@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.OuterMeasure.FastSubsequence
 
 /-!
 # Families which are Cauchy in measure
@@ -14,7 +15,8 @@ A family of functions `f i : α → E` with values in a pseudo-extended-metric s
 measure along a filter `l` if `μ {x | ε ≤ edist (f i x) (f j x)}` tends to `0` for every `ε > 0`,
 as `i` and `j` tend to `l`. A family which converges in measure is Cauchy in measure, and
 conversely a family which is Cauchy in measure converges in measure to every almost everywhere
-limit of one of its subsequences.
+limit of one of its subsequences. A sequence which is Cauchy in measure, with values in a complete
+space, has such a subsequence.
 
 No measurability is assumed: neither of the functions, nor of the events
 `{x | ε ≤ edist (f i x) (f j x)}`. This allows functions with values in a space of paths with the
@@ -32,6 +34,9 @@ The proof rests on the continuity from below of the outer measure, which holds f
   distance to the limit is only at most the lower limit of the distances to the subsequence. It
   applies to functions with values in a space of paths with the uniform distance, when the paths
   converge pointwise.
+
+* `MeasureTheory.exists_strictMono_ae_exists_tendsto_of_cauchy`: a sequence which is Cauchy in
+  measure, with values in a complete space, has an almost everywhere convergent subsequence.
 
 ## Provenance
 
@@ -116,5 +121,27 @@ theorem tendstoInMeasure_of_cauchy_of_ae_tendsto [PseudoEMetricSpace E]
     TendstoInMeasure μ f l g :=
   tendstoInMeasure_of_cauchy_of_ae_edist_le_liminf hf hφ <|
     hg.mono fun _ hx _ ↦ (tendsto_const_nhds.edist hx).liminf_eq.ge
+
+/-- A sequence of functions with values in a complete space which is Cauchy in measure has a
+subsequence which converges almost everywhere. No measurability is assumed. -/
+theorem exists_strictMono_ae_exists_tendsto_of_cauchy [PseudoEMetricSpace E] [CompleteSpace E]
+    {f : ℕ → α → E} (hf : ∀ ε : ℝ≥0∞, 0 < ε →
+      Tendsto (fun p : ℕ × ℕ ↦ μ {x | ε ≤ edist (f p.1 x) (f p.2 x)}) (atTop ×ˢ atTop) (𝓝 0)) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ x ∂μ, ∃ y, Tendsto (fun n ↦ f (φ n) x) atTop (𝓝 y) := by
+  -- a fast subsequence, whose increments are eventually at most `2⁻¹ ^ j`
+  obtain ⟨φ, hφ, h_lt⟩ := TauCeti.MeasureTheory.exists_strictMono_ae_eventually_lt (μ := μ)
+    (Q := fun _ n m x ↦ edist (f n x) (f m x)) (e := fun j ↦ 2⁻¹ ^ j) fun j ↦ by
+      rw [← prod_atTop_atTop_eq]
+      exact hf _ (ENNReal.pow_pos (by simp) j)
+  refine ⟨φ, hφ, h_lt.mono fun x hx ↦ ?_⟩
+  obtain ⟨N, hN⟩ := eventually_atTop.1 hx
+  have h_cauchy : CauchySeq fun n ↦ f (φ (n + N)) x := by
+    refine cauchySeq_of_edist_le_of_tsum_ne_top (fun n ↦ 2⁻¹ ^ (n + N)) (fun n ↦ ?_)
+      (ne_top_of_le_ne_top (b := ∑' n : ℕ, (2⁻¹ : ℝ≥0∞) ^ n) (by simp)
+        (tsum_comp_le_tsum_of_injective (add_left_injective N) _))
+    rw [edist_comm, Nat.succ_add]
+    exact (hN (n + N) le_add_self).le
+  obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete h_cauchy
+  exact ⟨y, (tendsto_add_atTop_iff_nat N).1 hy⟩
 
 end MeasureTheory

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
-import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 import TauCeti.Analysis.Normed.Group.InvOneAdd
 import TauCeti.MeasureTheory.Integral.Lebesgue.Div
 
@@ -44,45 +44,39 @@ theorem ae_eq_of_lintegral_div_le [IsFiniteMeasure μ] {X Y : Ω → ℝ≥0∞}
     (hXY : ∫⁻ ω, Y ω / X ω ∂μ ≤ μ {ω | X ω ≠ 0 ∧ X ω ≠ ∞})
     (hYX : ∫⁻ ω, X ω / Y ω ∂μ ≤ μ {ω | Y ω ≠ 0 ∧ Y ω ≠ ∞}) :
     X =ᵐ[μ] Y := by
-  have h1 := hX.ae_eq_zero_imp_and_eq_top_imp_of_lintegral_div_mul_ne_top hY aemeasurable_const
-    (by simpa using ne_top_of_le_ne_top (measure_ne_top _ _) hXY : ∫⁻ ω, Y ω / X ω * 1 ∂μ ≠ ∞)
-  have h2 := hY.ae_eq_zero_imp_and_eq_top_imp_of_lintegral_div_mul_ne_top hX aemeasurable_const
-    (by simpa using ne_top_of_le_ne_top (measure_ne_top _ _) hYX : ∫⁻ ω, X ω / Y ω * 1 ∂μ ≠ ∞)
-  simp only [ne_eq, one_ne_zero, not_false_eq_true, forall_const] at h1 h2
+  have hXY_top := ne_top_of_le_ne_top (measure_ne_top _ _) hXY
+  have hYX_top := ne_top_of_le_ne_top (measure_ne_top _ _) hYX
   set T := {ω | X ω ≠ 0 ∧ X ω ≠ ∞} with hT_def
   have hT : NullMeasurableSet T μ :=
     (hX.nullMeasurable (measurableSet_singleton 0).compl).inter
       (hX.nullMeasurable (measurableSet_singleton ∞).compl)
-  have hT_eq : μ {ω | Y ω ≠ 0 ∧ Y ω ≠ ∞} = μ T := by
-    refine measure_congr (eventuallyEqSet_iff.2 ?_)
-    filter_upwards [h1, h2] with ω h1 h2
+  -- `X` is positive and finite where `Y` is, and the two functions are equal elsewhere
+  have h_ae : ∀ᵐ ω ∂μ, (ω ∈ T ↔ Y ω ≠ 0 ∧ Y ω ≠ ∞) ∧ (ω ∉ T → X ω = Y ω) := by
+    filter_upwards [hX.ae_eq_zero_imp_eq_zero_of_lintegral_div_ne_top hY hXY_top,
+      hX.ae_eq_top_imp_eq_top_of_lintegral_div_ne_top hY hXY_top,
+      hY.ae_eq_zero_imp_eq_zero_of_lintegral_div_ne_top hX hYX_top,
+      hY.ae_eq_top_imp_eq_top_of_lintegral_div_ne_top hX hYX_top] with ω h1 h2 h3 h4
     simp only [hT_def, mem_ofPred_eq]
     grind
-  let d (ω : Ω) : ℝ≥0∞ := ‖(1 + X ω)⁻¹.toReal - (1 + Y ω)⁻¹.toReal‖ₑ ^ 2
-  have h_dist : AEMeasurable d μ := by fun_prop
-  have h_le : μ T + μ T + ∫⁻ ω, d ω ∂μ ≤ μ T + μ T := by
-    calc μ T + μ T + ∫⁻ ω, d ω ∂μ
-        = ∫⁻ ω, T.indicator 1 ω + T.indicator 1 ω + d ω ∂μ := by
-          have hT_ind : AEMeasurable (T.indicator (1 : Ω → ℝ≥0∞)) μ :=
-            aemeasurable_const.indicator₀ hT
-          rw [lintegral_add_right' _ h_dist, lintegral_add_left' hT_ind,
-            lintegral_indicator_one₀ hT]
-      _ ≤ ∫⁻ ω, Y ω / X ω + X ω / Y ω ∂μ := by
-          refine lintegral_mono_ae ?_
-          filter_upwards [h1, h2] with ω h1 h2
-          by_cases hω : X ω ≠ 0 ∧ X ω ≠ ∞
-          · have := ENNReal.two_add_sq_eNorm_toReal_inv_one_add_sub_le hω.1 hω.2 (y := Y ω)
-              (by grind) (by grind) 1 1
-            simpa [d, hT_def, hω, one_add_one_eq_two] using this
-          · have : X ω = Y ω := by grind
-            have hωT : ω ∉ T := by simpa only [hT_def, mem_ofPred_eq] using hω
-            simp [hωT, this, d]
-      _ ≤ μ T + μ T := by
-          refine (lintegral_add_left' (hY.div hX) _).trans_le ?_
-          exact add_le_add hXY (hYX.trans_eq hT_eq)
-  have h_zero : ∫⁻ ω, d ω ∂μ = 0 := by
-    simpa using (ENNReal.add_le_add_iff_left (by finiteness)).1 (h_le.trans_eq (add_zero _).symm)
-  filter_upwards [(lintegral_eq_zero_iff' h_dist).1 h_zero] with ω hω
-  exact ENNReal.sq_eNorm_toReal_inv_one_add_sub_eq_zero.1 hω
+  have hT_eq : μ {ω | Y ω ≠ 0 ∧ Y ω ≠ ∞} = μ T :=
+    measure_congr <| eventuallyEqSet_iff.2 <| h_ae.mono fun ω hω ↦ hω.1.symm
+  -- on `T`, the integral of the squared distance vanishes
+  have h_zero : ∫⁻ ω in T, ‖(1 + X ω)⁻¹.toReal - (1 + Y ω)⁻¹.toReal‖ₑ ^ 2 ∂μ = 0 := by
+    have h := TauCeti.MeasureTheory.lintegral_sq_eNorm_toReal_inv_one_add_sub_le
+      (μ := μ.restrict T) (a := 1) (b := 1) hX.restrict hY.restrict aemeasurable_const
+      aemeasurable_const (ae_restrict_mem₀ hT)
+      (by simpa using (setLIntegral_le_lintegral T _).trans hXY)
+      (by simpa using (setLIntegral_le_lintegral T _).trans (hYX.trans_eq hT_eq))
+    simpa using h
+  have h_dist : AEMeasurable
+      (fun ω ↦ ‖(1 + X ω)⁻¹.toReal - (1 + Y ω)⁻¹.toReal‖ₑ ^ 2) (μ.restrict T) := by
+    have := hX.restrict (s := T)
+    have := hY.restrict (s := T)
+    fun_prop
+  filter_upwards [(ae_restrict_iff'₀ hT).1 ((lintegral_eq_zero_iff' h_dist).1 h_zero), h_ae]
+    with ω h_zero h_ae
+  by_cases hω : ω ∈ T
+  · exact ENNReal.sq_eNorm_toReal_inv_one_add_sub_eq_zero.1 (h_zero hω)
+  · exact h_ae.2 hω
 
 end AEMeasurable

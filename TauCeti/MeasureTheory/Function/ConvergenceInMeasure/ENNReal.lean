@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Normed.Group.Real
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
-import TauCeti.Analysis.Normed.Group.InvOneAdd
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
-import TauCeti.MeasureTheory.OuterMeasure.FastSubsequence
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Cauchy
+import TauCeti.MeasureTheory.Integral.Lebesgue.Div
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
@@ -55,19 +55,17 @@ theorem exists_strictMono_ae_exists_tendsto_of_tendsto_lintegral {X : ℕ → α
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ a ∂μ, ∃ l, Tendsto (fun n ↦ X (φ n) a) atTop (𝓝 l) := by
   let f (n : ℕ) (a : α) : ℝ := (1 + X n a)⁻¹.toReal
   -- the sequence `f` is Cauchy in measure, by Markov's inequality
-  have h_meas (ε : ℝ≥0∞) (hε : ε ≠ 0) :
-      Tendsto (fun q : ℕ × ℕ ↦ μ {a | ε ≤ ‖f q.1 a - f q.2 a‖ₑ}) atTop (𝓝 0) := by
+  have h_meas (ε : ℝ≥0∞) (hε : 0 < ε) : Tendsto (fun q : ℕ × ℕ ↦
+      μ {a | ε ≤ edist (f q.1 a) (f q.2 a)}) (atTop ×ˢ atTop) (𝓝 0) := by
+    rw [prod_atTop_atTop_eq]
+    simp_rw [eDist_eq_eNorm_sub]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (tendsto_measure_ge_of_tendsto_lintegral (.of_forall fun q ↦ by fun_prop) h
-        (ENNReal.pow_pos hε.bot_lt p)) (fun _ ↦ zero_le) fun q ↦ ?_
+        (ENNReal.pow_pos hε p)) (fun _ ↦ zero_le) fun q ↦ ?_
     exact measure_mono (ofPred_subset_ofPred.2 fun a ha ↦ pow_le_pow_left₀ zero_le ha p)
-  -- so the increments of `f` along a subsequence are summable almost everywhere
-  obtain ⟨φ, hφ, h_sum⟩ := exists_strictMono_ae_forall_tsum_ne_top (κ := Unit) (μ := μ)
-    (Q := fun _ _ n m a ↦ ‖f n a - f m a‖ₑ) (by simp) fun _ _ ↦ h_meas
-  refine ⟨φ, hφ, h_sum.mono fun a ha ↦ ?_⟩
-  obtain ⟨g, hg⟩ := cauchySeq_tendsto_of_complete <|
-    cauchySeq_of_edist_le_of_tsum_ne_top (f := fun n ↦ f (φ n) a) _
-      (fun n ↦ by rw [edist_comm, eDist_eq_eNorm_sub]) (ha ())
+  obtain ⟨φ, hφ, h_ae⟩ := exists_strictMono_ae_exists_tendsto_of_cauchy h_meas
+  refine ⟨φ, hφ, h_ae.mono fun a ⟨g, hg⟩ ↦ ?_⟩
+  -- invert the map `x ↦ (1 + x)⁻¹`
   refine ⟨(ENNReal.ofReal g)⁻¹ - 1, ?_⟩
   have h_eq (n : ℕ) : X (φ n) a = (ENNReal.ofReal (f (φ n) a))⁻¹ - 1 := by
     rw [ENNReal.ofReal_toReal (by simp), inv_inv, ENNReal.add_sub_cancel_left (by simp)]
@@ -97,23 +95,7 @@ theorem exists_strictMono_ae_exists_tendsto_of_lintegral_div_mul_le [IsFiniteMea
   refine exists_strictMono_ae_exists_tendsto_of_tendsto_lintegral (p := 2) hX
     (prod_atTop_atTop_eq (α := ℕ) (β := ℕ) ▸
       ENNReal.tendsto_prod_nhds_zero_of_le_add hb hb (.of_forall fun ⟨j, k⟩ ↦ ?_))
-  let d (ω : α) : ℝ≥0∞ := ‖(1 + X j ω)⁻¹.toReal - (1 + X k ω)⁻¹.toReal‖ₑ ^ 2
-  have h : 2 * μ univ + ∫⁻ ω, d ω ∂μ ≤ 2 * μ univ +
-      (∫⁻ ω, 3 * (1 - a j ω) ∂μ + ∫⁻ ω, 3 * (1 - a k ω) ∂μ) := by
-    calc 2 * μ univ + ∫⁻ ω, d ω ∂μ
-        = ∫⁻ ω, 2 + d ω ∂μ := by rw [lintegral_add_left measurable_const, lintegral_const]
-      _ ≤ ∫⁻ ω, X k ω / X j ω * a j ω + X j ω / X k ω * a k ω +
-            (3 * (1 - a j ω) + 3 * (1 - a k ω)) ∂μ := by
-          refine lintegral_mono_ae ?_
-          filter_upwards [hX_ne j, hX_ne k] with ω hj hk
-          exact ENNReal.two_add_sq_eNorm_toReal_inv_one_add_sub_le hj.1 hj.2 hk.1 hk.2 _ _
-      _ = ∫⁻ ω, X k ω / X j ω * a j ω ∂μ + ∫⁻ ω, X j ω / X k ω * a k ω ∂μ +
-            (∫⁻ ω, 3 * (1 - a j ω) ∂μ + ∫⁻ ω, 3 * (1 - a k ω) ∂μ) := by
-          rw [lintegral_add_left' (by fun_prop), lintegral_add_left' (by fun_prop),
-            lintegral_add_left' (by fun_prop)]
-      _ ≤ _ := by
-          rw [two_mul]
-          gcongr <;> exact h_le _ _
-  exact (ENNReal.add_le_add_iff_left (by finiteness)).1 h
+  exact lintegral_sq_eNorm_toReal_inv_one_add_sub_le (hX j) (hX k) (ha j) (ha k) (hX_ne j)
+    (h_le k j) (h_le j k)
 
 end TauCeti.MeasureTheory
