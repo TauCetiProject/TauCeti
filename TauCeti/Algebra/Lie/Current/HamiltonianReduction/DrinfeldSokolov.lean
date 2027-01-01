@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.Lie.Current.HamiltonianReduction.Invariance
 import Mathlib.Algebra.CharZero.Infinite
+import TauCeti.Algebra.Lie.Current.HamiltonianReduction.Restriction
 import TauCeti.Topology.Algebra.Ring.Ideal
 
 /-!
@@ -65,6 +66,8 @@ it vanishes on the level set, and then it lies in the ideal
 
 * `TauCeti.CurrentAlgebra.evalFirstOrder_restrictSlice`: the first variations of the restriction of
   a function to a slice.
+* `TauCeti.CurrentAlgebra.restrictSlice_eq_hamiltonianMap`: restriction to a slice as a substitution
+  of linear functions.
 * `TauCeti.CurrentAlgebra.gradient_restrictSlice`: the gradient of the restriction of a function to
   a slice.
 * `TauCeti.CurrentAlgebra.extendSlice_restrictSlice_sub_mem_levelIdeal`: an invariant function
@@ -134,6 +137,19 @@ theorem restrictSlice_coord (i : ι) (j : ℤ) :
 theorem continuous_restrictSlice : Continuous (restrictSlice c κ f p) :=
   continuous_pullback _ _ _
 
+/-- Restriction to the slice `d + (f + ∑ j, q j ⊗ p j) dt` is the substitution
+`H_x ↦ H_(u x) + κ(f, x₋₁)` for the linear map `u x = (κ(p j, x))_j`. -/
+theorem restrictSlice_eq_hamiltonianMap : restrictSlice c κ f p =
+    hamiltonianMap c (Pi.basisFun K ν) (LinearMap.pi fun j ↦ κ (p j)) (κ f) := by
+  refine algHom_ext_of_continuous (continuous_restrictSlice c κ f p)
+    (continuous_hamiltonianMap ..) fun i j ↦ ?_
+  have h : (LinearMap.pi fun l ↦ κ (p l)) (c i) =
+      ∑ l, κ (p l) (c i) • Pi.basisFun K ν l := by
+    simpa only [Pi.basisFun_repr, LinearMap.pi_apply] using
+      ((Pi.basisFun K ν).sum_repr ((LinearMap.pi fun l ↦ κ (p l)) (c i))).symm
+  rw [restrictSlice_coord, hamiltonianMap_coord, h, TensorProduct.tmul_sum, map_sum, add_comm]
+  simp only [TensorProduct.tmul_smul, map_smul, hamiltonian_single_tmul]
+
 /-- The value of the restriction of `g` at `q` is the value of `g` at the connection
 `d + (f + ∑ j, q j ⊗ p j) dt`. -/
 @[simp]
@@ -177,6 +193,19 @@ theorem gradient_restrictSlice [Fintype ι] [DecidableEq ι] [DecidableEq ν]
     snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
     residueProductPairing_apply_eq_coeff_baseChange, TensorProduct.tmul_eq_smul_one_tmul]
   simp [HahnSeries.coeff_single_mul]
+
+variable {κ} {f p} {𝔫 : LieSubalgebra K 𝔤}
+
+/-- Functions in the ideal of the level set of `𝔫` restrict to zero on every slice in a direction
+orthogonal to `𝔫`. -/
+theorem restrictSlice_eq_zero_of_mem_levelIdeal (hp : ∀ j, ∀ x ∈ 𝔫, κ (p j) x = 0)
+    {g : LaurentCoordinateAlgebra ι K} (hg : g ∈ levelIdeal c κ 𝔫 (1 ⊗ₜ f)) :
+    restrictSlice c κ f p g = 0 := by
+  have hq : ∀ x ∈ 𝔫, (LinearMap.pi fun j ↦ κ (p j)) x = 0 := fun x hx ↦ by
+    ext j
+    rw [LinearMap.pi_apply, hp j x hx, Pi.zero_apply]
+  simpa only [RingHom.mem_ker, RingHom.coe_coe, ← restrictSlice_eq_hamiltonianMap] using
+    levelIdeal_le_ker_hamiltonianMap c (Pi.basisFun K ν) f hq hg
 
 end Restrict
 
@@ -348,17 +377,14 @@ theorem restrictSlice_eq_zero_iff {g : LaurentCoordinateAlgebra ι K}
       (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f))) :
     restrictSlice c κ f (fun j ↦ (p j : 𝔤)) g = 0 ↔
       g ∈ levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ext_of_forall_eval_eq fun q hq ↦ ?_⟩
-  · refine (mem_levelIdeal_iff_forall_evalConnection_eq_zero c hκb).2 fun A hA ↦ ?_
-    have hA' := (mem_levelSet_iff_sub_mem_layer_zero b hκ hκb.injective).1 hA
-    -- The value at `A` is the value at the normal form of `A`, which lies in the slice.
-    rw [← evalConnection_normalForm_of_mem_normalizer c hκ hκs t hg hA,
-      ← t.sliceConnection_normalFormCoordinates _ p hA',
-      ← eval_restrictSlice c κ f _ _ (exists_isPoleBound _), h, map_zero]
-  · rw [eval_restrictSlice, map_zero]
-    exact evalConnection_eq_zero_of_mem_levelIdeal c
-      ((mem_levelSet_iff_sub_mem_layer_zero b hκ hκb.injective).2
-        (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q)) h
+  refine ⟨fun h ↦ (mem_levelIdeal_iff_forall_evalConnection_eq_zero c hκb).2 fun A hA ↦ ?_,
+    restrictSlice_eq_zero_of_mem_levelIdeal c fun j _ ↦
+      t.apply_eq_zero_of_mem_ker_ad_e_of_mem_positiveNilradical hκ (p j).property⟩
+  have hA' := (mem_levelSet_iff_sub_mem_layer_zero b hκ hκb.injective).1 hA
+  -- The value at `A` is the value at the normal form of `A`, which lies in the slice.
+  rw [← evalConnection_normalForm_of_mem_normalizer c hκ hκs t hg hA,
+    ← t.sliceConnection_normalFormCoordinates _ p hA',
+    ← eval_restrictSlice c κ f _ _ (exists_isPoleBound _), h, map_zero]
 
 /-- The invariant extension of the restriction to the slice of a function in the normalizer agrees
 with the function modulo the ideal of the level set. -/
