@@ -8,11 +8,8 @@ module
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Basic
 public import TauCeti.MeasureTheory.Integral.EReal.Truncation
 import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow.Integral
-import TauCeti.Analysis.PositiveDefinite.Kernel.GaussianEnergy
-import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Gaussian
-import TauCeti.Analysis.SpecialFunctions.Log.PosLog
+import TauCeti.Analysis.PositiveDefinite.Kernel.Logarithmic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
-import TauCeti.Analysis.SpecialFunctions.Integrals.Frullani.Exp
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Positivity
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 
@@ -31,6 +28,12 @@ of two probability measures with the appropriate moments and finite self-interac
 nonnegative throughout `-2 < s < finrank ℝ E`. The growing case uses conditional negative
 definiteness, the logarithmic case Gaussian superposition, and the positive case the Riesz energy
 principle. This is the convexity input for the gas energy.
+
+The logarithmic development generalizes and reuses
+`TauCeti.Analysis.PositiveDefinite.Kernel.Logarithmic`, in particular its singular-logarithm
+representation `MeasureTheory.lintegral_ofReal_log_one_add_inv_sq_sub` and mixed-integrability
+argument `MeasureTheory.integrable_log_abs_sub_prod`. The Gaussian representation follows the
+proof of Anderson–Guionnet–Zeitouni, Lemma 2.6.2, as in that development.
 
 ## Main definitions
 
@@ -59,6 +62,8 @@ principle. This is the convexity input for the gas energy.
 * S. V. Borodachov, D. P. Hardin and E. B. Saff, *Discrete Energy on Rectifiable Sets*, Springer,
   2019, Theorems 4.4.5 and 4.4.7–4.4.8.
 * N. S. Landkof, *Foundations of Modern Potential Theory*, Springer, 1972, Theorem 1.15.
+* G. W. Anderson, A. Guionnet and O. Zeitouni, *An Introduction to Random Matrices*,
+  proof of Lemma 2.6.2, for the Gaussian representation of the logarithm.
 -/
 
 public section
@@ -470,9 +475,10 @@ private theorem log_norm_sub_le_log_one_add_add (x y : E) :
     (by positivity : 0 < 1 + ‖y‖).ne']
   exact Real.log_le_log hnorm hle
 
-private theorem exists_integrable_max_neg_log_norm_sub (μ : Measure E) [IsProbabilityMeasure μ]
+private theorem integrable_log_norm_sub_self (μ : Measure E) [IsProbabilityMeasure μ]
+    (hm : Integrable (fun x ↦ Real.log (1 + ‖x‖)) μ)
     (hfin : gasInteraction 0 μ < ⊤) :
-    ∃ a : ℝ, Integrable (fun z : E × E ↦ max (-Real.log ‖z.1 - z.2‖) a - a) (μ.prod μ) := by
+    Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod μ) := by
   let _ := nullSingletonClass_of_gasInteraction_zero_lt_top μ hfin
   have hdiag : ∀ᵐ z ∂μ.prod μ, z.1 ≠ z.2 := Measure.ae_fst_ne_snd_prod μ μ
   have htrunc : (⨅ a : ℝ, ((∫⁻ z : E × E,
@@ -484,200 +490,31 @@ private theorem exists_integrable_max_neg_log_norm_sub (μ : Measure E) [IsProba
     intro htop
     rw [htop, EReal.coe_ennreal_top, EReal.top_add_coe] at ha
     exact (lt_irrefl _ ha)
-  let k : E × E → ℝ := fun z ↦ -Real.log ‖z.1 - z.2‖
-  have hpt : ∀ᵐ z ∂μ.prod μ, (gasKernel 0 (z.1 - z.2) - a).toENNReal =
-      ENNReal.ofReal (max (k z) a - a) := by
-    filter_upwards [hdiag] with z hz
-    rw [gasKernel_zero_apply_of_ne_zero (sub_ne_zero.mpr hz), ← EReal.coe_sub,
-      EReal.real_coe_toENNReal]
-    rcases le_total (k z) a with h | h
-    · rw [max_eq_right h, sub_self, ENNReal.ofReal_zero,
-        ENNReal.ofReal_of_nonpos (sub_nonpos.mpr h)]
-    · rw [max_eq_left h]
-  have hmeas : AEStronglyMeasurable (fun z : E × E ↦ max (-Real.log ‖z.1 - z.2‖) a - a)
-      (μ.prod μ) :=
-    (((Real.measurable_log.comp (measurable_fst.sub measurable_snd).norm).neg.max
-      measurable_const).sub measurable_const).aestronglyMeasurable
-  refine ⟨a, (lintegral_ofReal_ne_top_iff_integrable hmeas
-    (.of_forall fun z ↦ sub_nonneg.mpr (le_max_right _ _))).mp ?_⟩
-  rwa [← lintegral_congr_ae hpt]
-
-private theorem integrable_min_neg_log_norm_sub (μ : Measure E) [IsProbabilityMeasure μ]
-    (hm : Integrable (fun x ↦ Real.log (1 + ‖x‖)) μ) (a : ℝ) :
-    Integrable (fun z : E × E ↦ min (-Real.log ‖z.1 - z.2‖ - a) 0) (μ.prod μ) := by
-  have hmajor : Integrable (fun z : E × E ↦ |a| +
-      (Real.log (1 + ‖z.1‖) + Real.log (1 + ‖z.2‖))) (μ.prod μ) :=
-    (integrable_const _).add ((hm.comp_fst μ).add (hm.comp_snd μ))
-  apply hmajor.mono (f := fun z : E × E ↦ min (-Real.log ‖z.1 - z.2‖ - a) 0)
-    ((((Real.measurable_log.comp
-    (measurable_fst.sub measurable_snd).norm).neg.sub measurable_const).min
-      measurable_const).aestronglyMeasurable)
-  filter_upwards with z
-  have hnon : 0 ≤ |a| + (Real.log (1 + ‖z.1‖) + Real.log (1 + ‖z.2‖)) :=
-    add_nonneg (abs_nonneg _) (add_nonneg
-      (Real.log_nonneg (by linarith [norm_nonneg z.1]))
-      (Real.log_nonneg (by linarith [norm_nonneg z.2])))
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hnon]
-  rcases le_total 0 (-Real.log ‖z.1 - z.2‖ - a) with h | h
-  · rw [min_eq_right h, abs_zero]
-    exact hnon
-  rw [min_eq_left h, abs_of_nonpos h]
-  have ha' : a ≤ |a| := le_abs_self a
-  have hlog := log_norm_sub_le_log_one_add_add z.1 z.2
-  linarith
-
-private theorem integrable_log_norm_sub_self (μ : Measure E) [IsProbabilityMeasure μ]
-    (hm : Integrable (fun x ↦ Real.log (1 + ‖x‖)) μ)
-    (hfin : gasInteraction 0 μ < ⊤) :
-    Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod μ) := by
-  obtain ⟨a, hq⟩ := exists_integrable_max_neg_log_norm_sub μ hfin
-  have hmin := integrable_min_neg_log_norm_sub μ hm a
-  let k : E × E → ℝ := fun z ↦ -Real.log ‖z.1 - z.2‖
-  have hk : Integrable k (μ.prod μ) := by
-    have h := (hq.add hmin).add (integrable_const a)
-    refine h.congr (.of_forall fun z ↦ ?_)
-    dsimp only [Pi.add_apply]
-    rcases le_total (k z) a with h | h
-    · rw [max_eq_right h, min_eq_left (sub_nonpos.mpr h)]
-      ring
-    · rw [max_eq_left h, min_eq_right (sub_nonneg.mpr h)]
-      ring
-  exact hk.neg.congr (.of_forall fun z ↦ by simp [k])
-
-private theorem log_one_add_inv_sq_nonneg (r : ℝ) : 0 ≤ Real.log (1 + (r ^ 2)⁻¹) :=
-  Real.log_nonneg (le_add_of_nonneg_right (by positivity))
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem abs_log_norm_sub_le (x y : E) :
-    |Real.log ‖x - y‖| ≤ Real.log (1 + ‖x‖) + Real.log (1 + ‖y‖) +
-      Real.log (1 + (‖x - y‖ ^ 2)⁻¹) / 2 := by
-  have hA : 0 ≤ Real.log (1 + ‖x‖) := Real.log_nonneg (by linarith [norm_nonneg x])
-  have hB : 0 ≤ Real.log (1 + ‖y‖) := Real.log_nonneg (by linarith [norm_nonneg y])
-  have hC := log_one_add_inv_sq_nonneg ‖x - y‖
-  rcases eq_or_ne x y with rfl | hxy
-  · simp only [sub_self, norm_zero, Real.log_zero, abs_zero, zero_pow, inv_zero, add_zero,
-      ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true]
-    positivity
-  have ht : 0 < ‖x - y‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hxy)
-  have hu : 0 < ‖x - y‖ ^ 2 := sq_pos_of_pos ht
-  rw [abs_le]
-  constructor
-  · have he : -Real.log ‖x - y‖ = Real.log ((‖x - y‖ ^ 2)⁻¹) / 2 := by
-      rw [Real.log_inv, Real.log_pow]
-      push_cast
-      ring
-    have hle : Real.log ((‖x - y‖ ^ 2)⁻¹) ≤ Real.log (1 + (‖x - y‖ ^ 2)⁻¹) :=
-      Real.log_le_log (inv_pos.mpr hu) (by linarith)
-    linarith
-  · have h := log_norm_sub_le_log_one_add_add x y
-    linarith
-
-private theorem integrable_log_one_add_inv_sq_sub {α : Measure (E × E)} [IsFiniteMeasure α]
-    (hlog : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) α) :
-    Integrable (fun z : E × E ↦ Real.log (1 + (‖z.1 - z.2‖ ^ 2)⁻¹)) α := by
-  refine ((integrable_const (Real.log 2)).add (hlog.norm.const_mul 2)).mono'
-    (Measurable.aestronglyMeasurable (by fun_prop)) (.of_forall fun z ↦ ?_)
-  have h₀ := log_one_add_inv_sq_nonneg ‖z.1 - z.2‖
-  have h := Real.log_one_add_le_abs_log_add_log_two ((‖z.1 - z.2‖ ^ 2)⁻¹)
-  rw [Real.log_inv, abs_neg, Real.log_pow, abs_mul] at h
-  rw [Real.norm_eq_abs, abs_of_nonneg h₀]
-  push_cast at h
-  rw [abs_two] at h
-  simp only [Pi.add_apply, Real.norm_eq_abs]
-  linarith
-
-private theorem lintegral_ofReal_log_one_add_inv_sq_sub {α : Measure (E × E)} [SFinite α]
-    (hdiag : ∀ᵐ z ∂α, z.1 ≠ z.2) :
-    ∫⁻ z, ENNReal.ofReal (Real.log (1 + (‖z.1 - z.2‖ ^ 2)⁻¹)) ∂α =
-      ∫⁻ t in Ioi 0, ENNReal.ofReal (t⁻¹ * (1 - Real.exp (-t))) *
-        ∫⁻ z, ENNReal.ofReal (Real.exp (-(t * ‖z.1 - z.2‖ ^ 2))) ∂α := by
-  have hpt (z : E × E) (hz : z.1 ≠ z.2) :
-      ENNReal.ofReal (Real.log (1 + (‖z.1 - z.2‖ ^ 2)⁻¹)) =
-        ∫⁻ t in Ioi 0, ENNReal.ofReal (t⁻¹ * (1 - Real.exp (-t))) *
-          ENNReal.ofReal (Real.exp (-(t * ‖z.1 - z.2‖ ^ 2))) := by
-    set u := ‖z.1 - z.2‖ ^ 2
-    have hu : 0 < u := sq_pos_of_pos (norm_pos_iff.mpr (sub_ne_zero.mpr hz))
-    have hcongr : EqOn (fun t ↦ ENNReal.ofReal (t⁻¹ * (1 - Real.exp (-t))) *
-          ENNReal.ofReal (Real.exp (-(t * u))))
-        (fun t ↦ ENNReal.ofReal (t⁻¹ * (Real.exp (-(u * t)) - Real.exp (-((u + 1) * t)))))
-        (Ioi 0) := by
-      intro t ht
-      have ht : 0 < t := ht
-      have h₁ : 0 ≤ t⁻¹ * (1 - Real.exp (-t)) :=
-        mul_nonneg (inv_nonneg.2 ht.le) (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith)))
-      dsimp only
-      rw [← ENNReal.ofReal_mul h₁, show -((u + 1) * t) = -(t * u) + -t by ring, Real.exp_add,
-        show -(u * t) = -(t * u) by ring]
-      congr 1
-      ring
-    rw [setLIntegral_congr_fun measurableSet_Ioi hcongr,
-      ← ofReal_integral_eq_lintegral_ofReal (Real.integrableOn_inv_mul_exp_neg_mul_sub hu
-        (by linarith)), Real.integral_Ioi_inv_mul_exp_neg_mul_sub hu (by linarith),
-      add_div, div_self hu.ne', one_div]
-    · refine (ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t ht ↦ ?_)
-      have ht : 0 < t := ht
-      exact mul_nonneg (inv_nonneg.2 ht.le) (sub_nonneg.2 (Real.exp_le_exp.2 (by nlinarith)))
-  rw [lintegral_congr_ae (hdiag.mono fun z hz ↦ hpt z hz), lintegral_lintegral_swap
-    (Measurable.aemeasurable (by fun_prop))]
-  refine lintegral_congr fun t ↦ ?_
-  exact lintegral_const_mul _ (by fun_prop)
-
-private theorem two_mul_lintegral_ofReal_log_one_add_inv_sq_sub_le (μ ν : Measure E)
-    [IsFiniteMeasure μ] [IsFiniteMeasure ν] [NullSingletonClass μ] [NullSingletonClass ν] :
-    2 * ∫⁻ z, ENNReal.ofReal (Real.log (1 + (‖z.1 - z.2‖ ^ 2)⁻¹)) ∂μ.prod ν ≤
-      (∫⁻ z, ENNReal.ofReal (Real.log (1 + (‖z.1 - z.2‖ ^ 2)⁻¹)) ∂μ.prod μ) +
-        ∫⁻ z, ENNReal.ofReal (Real.log (1 + (‖z.1 - z.2‖ ^ 2)⁻¹)) ∂ν.prod ν := by
-  have hexp (α : Measure (E × E)) [IsFiniteMeasure α] (t : ℝ) (ht : 0 ≤ t) :
-      ∫⁻ z, ENNReal.ofReal (Real.exp (-(t * ‖z.1 - z.2‖ ^ 2))) ∂α =
-        ENNReal.ofReal (∫ z, Real.exp (-(t * ‖z.1 - z.2‖ ^ 2)) ∂α) :=
-    (ofReal_integral_eq_lintegral_ofReal (integrable_exp_neg_mul_sq_norm_sub α ht)
-      (.of_forall fun _ ↦ (Real.exp_pos _).le)).symm
-  rw [← lintegral_add_measure,
-    lintegral_ofReal_log_one_add_inv_sq_sub (Measure.ae_fst_ne_snd_prod μ ν),
-    lintegral_ofReal_log_one_add_inv_sq_sub
-      (ae_add_measure_iff.2 ⟨Measure.ae_fst_ne_snd_prod μ μ, Measure.ae_fst_ne_snd_prod ν ν⟩),
-    ← lintegral_const_mul' 2 _ (by simp)]
-  refine lintegral_mono_ae ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t ht ↦ ?_))
-  have ht : 0 < t := ht
-  rw [mul_left_comm]
-  gcongr
-  have hG := integral_norm_charFun_sub_sq_stdGaussian (μ := μ) (ν := ν) ht.le
-  have hD : 0 ≤ ∫ ξ, ‖charFun μ (√(2 * t) • ξ) - charFun ν (√(2 * t) • ξ)‖ ^ 2
-      ∂stdGaussian E := integral_nonneg fun ξ ↦ sq_nonneg _
-  rw [lintegral_add_measure, hexp _ t ht.le, hexp _ t ht.le, hexp _ t ht.le,
-    ← ENNReal.ofReal_add (integral_nonneg fun _ ↦ (Real.exp_pos _).le)
-      (integral_nonneg fun _ ↦ (Real.exp_pos _).le),
-    ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two]
-  exact ENNReal.ofReal_le_ofReal (by linarith)
-
-private theorem integrable_log_norm_sub_prod (μ ν : Measure E)
-    [IsFiniteMeasure μ] [IsFiniteMeasure ν] [NullSingletonClass μ] [NullSingletonClass ν]
-    (hmμ : Integrable (fun x ↦ Real.log (1 + ‖x‖)) μ)
-    (hmν : Integrable (fun x ↦ Real.log (1 + ‖x‖)) ν)
-    (hμ : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod μ))
-    (hν : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (ν.prod ν)) :
-    Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod ν) := by
-  let L : E × E → ℝ := fun z ↦ Real.log (1 + (‖z.1 - z.2‖ ^ 2)⁻¹)
-  have hL0 (z : E × E) : 0 ≤ L z := log_one_add_inv_sq_nonneg _
-  have hself (ρ : Measure E) [IsFiniteMeasure ρ]
-      (hρ : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (ρ.prod ρ)) :
-      ∫⁻ z, ENNReal.ofReal (L z) ∂ρ.prod ρ < ∞ :=
-    (hasFiniteIntegral_iff_ofReal (.of_forall hL0)).1
-      (integrable_log_one_add_inv_sq_sub hρ).2
-  have hcross : ∫⁻ z, ENNReal.ofReal (L z) ∂μ.prod ν < ∞ := by
-    have h2 := two_mul_lintegral_ofReal_log_one_add_inv_sq_sub_le μ ν
-    rw [two_mul] at h2
-    exact (le_add_right le_rfl).trans_lt
-      (h2.trans_lt (ENNReal.add_lt_top.2 ⟨hself μ hμ, hself ν hν⟩))
-  have hLint : Integrable L (μ.prod ν) :=
-    ⟨Measurable.aestronglyMeasurable (by fun_prop),
-      (hasFiniteIntegral_iff_ofReal (.of_forall hL0)).2 hcross⟩
-  refine (((hmμ.comp_fst ν).add ((hmν.comp_snd μ).add (hLint.div_const 2))).mono'
-    (Measurable.aestronglyMeasurable (by fun_prop)) (.of_forall fun z ↦ ?_))
-  rw [Real.norm_eq_abs]
-  have := abs_log_norm_sub_le z.1 z.2
-  simp only [Pi.add_apply, L]
-  linarith
+  have hk : Integrable (fun z : E × E ↦
+      ((gasKernel 0 (z.1 - z.2) - a).toENNReal).toReal) (μ.prod μ) :=
+    integrable_toReal_of_lintegral_ne_top (by fun_prop) hlin
+  have hlower : Integrable (fun z : E × E ↦
+      -(Real.log (1 + ‖z.1‖) + Real.log (1 + ‖z.2‖))) (μ.prod μ) :=
+    ((hm.comp_fst μ).add (hm.comp_snd μ)).neg
+  have hupper : Integrable (fun z : E × E ↦
+      ((gasKernel 0 (z.1 - z.2) - a).toENNReal).toReal + a) (μ.prod μ) :=
+    hk.add (integrable_const a)
+  have hlog : Integrable (fun z : E × E ↦ -Real.log ‖z.1 - z.2‖) (μ.prod μ) := by
+    refine integrable_of_le_of_le
+      ((Real.measurable_log.comp (measurable_fst.sub measurable_snd).norm).neg.aestronglyMeasurable)
+      (.of_forall fun z ↦ ?_) ?_ hlower hupper
+    · dsimp only [Pi.neg_apply]
+      have h := log_norm_sub_le_log_one_add_add z.1 z.2
+      linarith
+    · filter_upwards [hdiag] with z hz
+      rw [gasKernel_zero_apply_of_ne_zero (sub_ne_zero.mpr hz), ← EReal.coe_sub,
+        EReal.real_coe_toENNReal, ENNReal.toReal_ofReal']
+      rcases le_total (-Real.log ‖z.1 - z.2‖) a with h | h
+      · rw [max_eq_right (sub_nonpos.mpr h)]
+        simpa only [zero_add] using h
+      · rw [max_eq_left (sub_nonneg.mpr h)]
+        linarith
+  exact hlog.neg.congr (.of_forall fun z ↦ by simp)
 
 /-- For two probability measures with logarithmic moments and finite self-interactions, the
 logarithmic mutual interaction is the Bochner integral of `-log ‖x - y‖`. -/
@@ -692,7 +529,7 @@ theorem gasMutualInteraction_eq_integral_of_zero (μ ν : Measure E)
   let _ := nullSingletonClass_of_gasInteraction_zero_lt_top ν hνf
   have hμ := integrable_log_norm_sub_self μ hmμ hμf
   have hν := integrable_log_norm_sub_self ν hmν hνf
-  have hcross := integrable_log_norm_sub_prod μ ν hmμ hmν hμ hν
+  have hcross := MeasureTheory.integrable_log_norm_sub_prod μ ν hμ hν
   rw [gasMutualInteraction_def]
   apply truncatedIntegral_eq_integral hcross.neg
   filter_upwards [Measure.ae_fst_ne_snd_prod μ ν] with z hz
@@ -725,127 +562,6 @@ theorem gasInteractionDiff_eq_integral_of_zero (μ ν : Measure E)
   have hmul (x : ℝ) : (2 : EReal) * (x : EReal) = ((2 * x : ℝ) : EReal) := by norm_cast
   rw [hmul, ← EReal.coe_add, ← EReal.coe_sub]
 
-open RieszGasKernel in
-private theorem integrableOn_and_two_mul_integral_gasKernel_zero (ρ σ : Measure E)
-    [IsProbabilityMeasure ρ] [IsProbabilityMeasure σ] [NullSingletonClass σ]
-    (hk : Integrable (fun z : E × E ↦ (gasKernel 0 (z.1 - z.2)).toReal) (ρ.prod σ)) :
-    IntegrableOn (fun t : ℝ ↦ t⁻¹ * ((∫ z : E × E,
-        Real.exp (-(Real.pi * ‖z.1 - z.2‖ ^ 2 * t)) ∂ρ.prod σ) - Real.exp (-(Real.pi * t))))
-      (Ioi 0) ∧
-    2 * (∫ z : E × E, (gasKernel 0 (z.1 - z.2)).toReal ∂ρ.prod σ) =
-      ∫ t in Ioi (0 : ℝ), t⁻¹ * ((∫ z : E × E,
-        Real.exp (-(Real.pi * ‖z.1 - z.2‖ ^ 2 * t)) ∂ρ.prod σ) - Real.exp (-(Real.pi * t))) := by
-  let sub : E × E → E := fun z ↦ z.1 - z.2
-  let η : Measure E := (ρ.prod σ).map sub
-  have hsub : Measurable sub := by fun_prop
-  have hmap (f : E → ℝ) (hf : Measurable f) : ∫ w, f w ∂η = ∫ z, f (sub z) ∂ρ.prod σ :=
-    integral_map hsub.aemeasurable hf.aestronglyMeasurable
-  have hp0 : ∀ᵐ w ∂η, w ≠ 0 := by
-    simp only [η]
-    exact (ae_map_iff hsub.aemeasurable (p := fun w ↦ w ≠ 0)
-      (measurableSet_singleton (0 : E)).compl).2
-        ((Measure.ae_fst_ne_snd_prod ρ σ).mono fun z hz ↦ sub_ne_zero.mpr hz)
-  have hp : ∀ᵐ w ∂η, (1 : ℝ) ≠ 0 → w ≠ 0 := hp0.mono fun w hw _ ↦ hw
-  have hk' : Integrable (fun w ↦ (gasKernel 0 w).toReal) η :=
-    (integrable_map_measure (measurable_gasKernel 0).ereal_toReal.aestronglyMeasurable
-      hsub.aemeasurable).2 (by simpa [Function.comp_def, sub] using hk)
-  have hg : Integrable (fun w ↦ (gasKernel 0 w).toReal • (1 : ℝ)) η := by simpa using hk'
-  have hformula := gaussianConstant_smul_integral_gasKernel_smul_sub_gaussianOffset
-    (s := 0) (μ := η) (f := fun _ ↦ (1 : ℝ)) (by norm_num) (fun _ ↦ hp) hg
-      (fun _ ↦ integrable_const 1)
-  have hformula0 : 2 * (∫ w, (gasKernel 0 w).toReal ∂η) =
-      ∫ t in Ioi (0 : ℝ), t⁻¹ * ((∫ w, Real.exp (-(Real.pi * ‖w‖ ^ 2 * t)) ∂η) -
-        Real.exp (-(Real.pi * t)) * ∫ _, (1 : ℝ) ∂η) := by
-    simpa only [gaussianConstant_zero, gaussianOffset_zero, zero_div, zero_sub,
-      Real.rpow_neg_one, smul_eq_mul, mul_one] using hformula
-  have hformula' : 2 * (∫ z : E × E, (gasKernel 0 (z.1 - z.2)).toReal ∂ρ.prod σ) =
-      ∫ t in Ioi (0 : ℝ), t⁻¹ * ((∫ z : E × E,
-        Real.exp (-(Real.pi * ‖z.1 - z.2‖ ^ 2 * t)) ∂ρ.prod σ) - Real.exp (-(Real.pi * t))) := by
-    rw [← hmap (fun w ↦ (gasKernel 0 w).toReal) (by fun_prop)]
-    rw [hformula0]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-    rw [hmap (fun w ↦ Real.exp (-(Real.pi * ‖w‖ ^ 2 * t))) (by fun_prop),
-      hmap (fun _ ↦ (1 : ℝ)) measurable_const]
-    simp only [sub, integral_const, probReal_univ, one_smul, mul_one]
-  refine ⟨?_, hformula'⟩
-  have hjoint := integrable_compensatedGaussian_smul (s := 0) (μ := η)
-    (f := fun _ ↦ (1 : ℝ)) (by norm_num) (fun _ ↦ hp) hg
-  refine IntegrableOn.congr_fun hjoint.integral_prod_right (fun t ht ↦ ?_) measurableSet_Ioi
-  have ht : 0 < t := ht
-  have hexp : Integrable (fun w ↦ Real.exp (-(Real.pi * ‖w‖ ^ 2 * t))) η :=
-    (integrable_const (1 : ℝ)).mono' (by fun_prop) (.of_forall fun w ↦ by
-      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-      exact Real.exp_le_one_iff.mpr (neg_nonpos.mpr
-        (mul_nonneg (mul_nonneg Real.pi_pos.le (sq_nonneg _)) ht.le)))
-  simp only [Function.uncurry_apply_pair, compensatedGaussian_zero, smul_eq_mul, mul_one]
-  simp_rw [integral_const_mul]
-  rw [integral_sub hexp (integrable_const _),
-    hmap (fun w ↦ Real.exp (-(Real.pi * ‖w‖ ^ 2 * t))) (by fun_prop),
-    hmap (fun _ ↦ Real.exp (-(Real.pi * t))) measurable_const]
-  simp only [sub, integral_const, probReal_univ, one_smul]
-
-private theorem gaussian_scale_nonneg (μ ν : Measure E) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (t : ℝ) (ht : 0 < t) :
-    0 ≤ t⁻¹ * ((∫ z : E × E, Real.exp (-(Real.pi * ‖z.1 - z.2‖ ^ 2 * t)) ∂μ.prod μ) -
-        Real.exp (-(Real.pi * t))) +
-      t⁻¹ * ((∫ z : E × E, Real.exp (-(Real.pi * ‖z.1 - z.2‖ ^ 2 * t)) ∂ν.prod ν) -
-        Real.exp (-(Real.pi * t))) -
-      2 * (t⁻¹ * ((∫ z : E × E, Real.exp (-(Real.pi * ‖z.1 - z.2‖ ^ 2 * t)) ∂μ.prod ν) -
-        Real.exp (-(Real.pi * t)))) := by
-  have hG := integral_norm_charFun_sub_sq_stdGaussian (μ := μ) (ν := ν)
-    (c := Real.pi * t) (mul_nonneg Real.pi_pos.le ht.le)
-  have hG' : (∫ ξ, ‖charFun μ (√(2 * (Real.pi * t)) • ξ) -
-        charFun ν (√(2 * (Real.pi * t)) • ξ)‖ ^ 2 ∂stdGaussian E) =
-      (∫ z : E × E, Real.exp (-(Real.pi * ‖z.1 - z.2‖ ^ 2 * t)) ∂μ.prod μ) +
-        (∫ z : E × E, Real.exp (-(Real.pi * ‖z.1 - z.2‖ ^ 2 * t)) ∂ν.prod ν) -
-      2 * ∫ z : E × E, Real.exp (-(Real.pi * ‖z.1 - z.2‖ ^ 2 * t)) ∂μ.prod ν := by
-    simpa only [mul_right_comm] using hG
-  have hchar : 0 ≤ ∫ ξ, ‖charFun μ (√(2 * (Real.pi * t)) • ξ) -
-      charFun ν (√(2 * (Real.pi * t)) • ξ)‖ ^ 2 ∂stdGaussian E :=
-    integral_nonneg fun ξ ↦ sq_nonneg _
-  calc
-    _ = t⁻¹ * ((∫ z : E × E, Real.exp (-(Real.pi * ‖z.1 - z.2‖ ^ 2 * t)) ∂μ.prod μ) +
-        (∫ z : E × E, Real.exp (-(Real.pi * ‖z.1 - z.2‖ ^ 2 * t)) ∂ν.prod ν) -
-        2 * ∫ z : E × E, Real.exp (-(Real.pi * ‖z.1 - z.2‖ ^ 2 * t)) ∂μ.prod ν) := by
-      ring
-    _ = t⁻¹ * ∫ ξ, ‖charFun μ (√(2 * (Real.pi * t)) • ξ) -
-        charFun ν (√(2 * (Real.pi * t)) • ξ)‖ ^ 2 ∂stdGaussian E := by rw [hG']
-    _ ≥ 0 := mul_nonneg (inv_nonneg.mpr ht.le) hchar
-
-private theorem integral_gasKernel_zero_diff_nonneg (μ ν : Measure E)
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] [NullSingletonClass μ] [NullSingletonClass ν]
-    (hkμ : Integrable (fun z : E × E ↦ (gasKernel 0 (z.1 - z.2)).toReal) (μ.prod μ))
-    (hkν : Integrable (fun z : E × E ↦ (gasKernel 0 (z.1 - z.2)).toReal) (ν.prod ν))
-    (hkc : Integrable (fun z : E × E ↦ (gasKernel 0 (z.1 - z.2)).toReal) (μ.prod ν)) :
-    0 ≤ (∫ z : E × E, (gasKernel 0 (z.1 - z.2)).toReal ∂μ.prod μ) +
-      (∫ z : E × E, (gasKernel 0 (z.1 - z.2)).toReal ∂ν.prod ν) -
-      2 * ∫ z : E × E, (gasKernel 0 (z.1 - z.2)).toReal ∂μ.prod ν := by
-  obtain ⟨hiμ, hμ⟩ := integrableOn_and_two_mul_integral_gasKernel_zero μ μ hkμ
-  obtain ⟨hiν, hν⟩ := integrableOn_and_two_mul_integral_gasKernel_zero ν ν hkν
-  obtain ⟨hic, hc⟩ := integrableOn_and_two_mul_integral_gasKernel_zero μ ν hkc
-  let A := ∫ z : E × E, (gasKernel 0 (z.1 - z.2)).toReal ∂μ.prod μ
-  let B := ∫ z : E × E, (gasKernel 0 (z.1 - z.2)).toReal ∂ν.prod ν
-  let C := ∫ z : E × E, (gasKernel 0 (z.1 - z.2)).toReal ∂μ.prod ν
-  let Rμ : ℝ → ℝ := fun t ↦ t⁻¹ * ((∫ z : E × E,
-    Real.exp (-(Real.pi * ‖z.1 - z.2‖ ^ 2 * t)) ∂μ.prod μ) - Real.exp (-(Real.pi * t)))
-  let Rν : ℝ → ℝ := fun t ↦ t⁻¹ * ((∫ z : E × E,
-    Real.exp (-(Real.pi * ‖z.1 - z.2‖ ^ 2 * t)) ∂ν.prod ν) - Real.exp (-(Real.pi * t)))
-  let Rc : ℝ → ℝ := fun t ↦ t⁻¹ * ((∫ z : E × E,
-    Real.exp (-(Real.pi * ‖z.1 - z.2‖ ^ 2 * t)) ∂μ.prod ν) - Real.exp (-(Real.pi * t)))
-  have hdiff : 2 * (A + B - 2 * C) =
-      ∫ t in Ioi (0 : ℝ), (Rμ + Rν - fun t ↦ 2 * Rc t) t := by
-    rw [integral_sub' (hiμ.add hiν) (hic.const_mul 2), integral_add' hiμ hiν,
-      integral_const_mul]
-    dsimp only [A, B, C, Rμ, Rν, Rc] at hμ hν hc ⊢
-    linarith
-  have hnonneg : 0 ≤ ∫ t in Ioi (0 : ℝ), (Rμ + Rν - fun t ↦ 2 * Rc t) t := by
-    apply setIntegral_nonneg measurableSet_Ioi
-    intro t ht
-    change 0 ≤ Rμ t + Rν t - 2 * Rc t
-    exact gaussian_scale_nonneg μ ν t ht
-  change 0 ≤ A + B - 2 * C
-  linarith
-
 /-- Conditional positive definiteness of the logarithmic gas kernel. -/
 theorem gasInteractionDiff_nonneg_of_zero (μ ν : Measure E)
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
@@ -857,16 +573,9 @@ theorem gasInteractionDiff_nonneg_of_zero (μ ν : Measure E)
   let _ := nullSingletonClass_of_gasInteraction_zero_lt_top ν hνf
   have hμlog := integrable_log_norm_sub_self μ hmμ hμf
   have hνlog := integrable_log_norm_sub_self ν hmν hνf
-  have hcrosslog := integrable_log_norm_sub_prod μ ν hmμ hmν hμlog hνlog
-  have hkμ : Integrable (fun z : E × E ↦ (gasKernel 0 (z.1 - z.2)).toReal) (μ.prod μ) :=
-    hμlog.neg.congr (.of_forall fun z ↦ by simp)
-  have hkν : Integrable (fun z : E × E ↦ (gasKernel 0 (z.1 - z.2)).toReal) (ν.prod ν) :=
-    hνlog.neg.congr (.of_forall fun z ↦ by simp)
-  have hkc : Integrable (fun z : E × E ↦ (gasKernel 0 (z.1 - z.2)).toReal) (μ.prod ν) :=
-    hcrosslog.neg.congr (.of_forall fun z ↦ by simp)
   rw [gasInteractionDiff_eq_integral_of_zero μ ν hmμ hmν hμf hνf]
-  exact EReal.coe_nonneg.mpr (by
-    simpa only [toReal_gasKernel_zero] using integral_gasKernel_zero_diff_nonneg μ ν hkμ hkν hkc)
+  have h := MeasureTheory.integral_log_norm_sub_add_le (μ := μ) (ν := ν) (by simp) hμlog hνlog
+  exact EReal.coe_nonneg.mpr (by simp only [integral_neg]; linarith)
 
 /-- Conditional positive definiteness for `-2 < s < finrank ℝ E`. The positive case is the Riesz
 energy principle rescaled by `s⁻¹`; the logarithmic case is proved by Gaussian superposition. -/
