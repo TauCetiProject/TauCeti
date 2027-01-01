@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CompletelyMonotone.Bernstein.LevyKhintchine.Basic
 public import TauCeti.Probability.InfinitelyDivisible.LevyTriplet
+import TauCeti.MeasureTheory.Measure.NNReal
 
 /-!
 # Subordinator Laplace exponent

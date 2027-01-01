@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Points
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.RingTheory.AlgebraicIndependent.Transcendental
 import TauCeti.Data.ENat.Lattice
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 
@@ -41,8 +42,13 @@ points, such as universal homeomorphisms.
 
 * `TauCeti.FunctorOfPoints.Perfect.pointSet.exists_isAlgClosed_mk_eq_toENat_trdeg_eq`: every point
   is defined over an algebraically closed field with the transcendence degree of the point.
+* `TauCeti.FunctorOfPoints.Perfect.pointSet.trdeg_eq_zero_iff`: the points of transcendence degree
+  `0` are those defined over an algebraic extension.
 * `TauCeti.FunctorOfPoints.Perfect.IsFieldwiseEmbedding.dimension_le`: the dimension is monotone
   for fieldwise embeddings.
+* `TauCeti.FunctorOfPoints.Perfect.IsFieldwiseEmbedding.dimension_le_of_range_subset`: the source
+  of a fieldwise embedding into `F` whose points lift along `G ⟶ F` has at most the dimension of
+  `G`.
 * `TauCeti.FunctorOfPoints.Perfect.dimension_eq_iSup` and
   `TauCeti.FunctorOfPoints.Perfect.dimension_toFunctor_eq_iSup`: the dimension of `F` is the
   supremum of the dimensions of the members of a covering or stratification.
@@ -144,6 +150,21 @@ theorem exists_isAlgClosed_mk_eq_toENat_trdeg_eq (x : pointSet F) :
   exact ⟨Ω, inferInstance, inferInstance, inferInstance, E.property, F.map i y,
     pointSet.mk_map hK _ i y, by rw [← h, ← trdeg_eq_of_isAlgebraic_top (S := K)]⟩
 
+/-- A point has transcendence degree `0` exactly when it is defined over a perfect field which is
+algebraic over `k`. -/
+protected theorem trdeg_eq_zero_iff {x : pointSet F} : x.trdeg = 0 ↔
+    ∃ (K : PerfectFpAlgCat.{w} p k) (hK : IsField K.obj) (y : F.obj K),
+      mk hK y = x ∧ Algebra.IsAlgebraic k K.obj := by
+  have h {K : PerfectFpAlgCat.{w} p k} (hK : IsField K.obj) :
+      (Algebra.trdeg k K.obj).toENat = 0 ↔ Algebra.IsAlgebraic k K.obj := by
+    let := hK.toField
+    rw [Cardinal.toENat_eq_zero, trdeg_eq_zero_iff]
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · obtain ⟨K, hK, y, hy, hKy⟩ := x.exists_mk_eq_toENat_trdeg_eq
+    exact ⟨K, hK, y, hy, (h hK).1 (hKy.trans hx)⟩
+  · rintro ⟨K, hK, y, rfl, hKalg⟩
+    exact nonpos_iff_eq_zero.1 ((trdeg_mk_le hK y).trans_eq ((h hK).2 hKalg))
+
 /-- Natural maps do not increase the transcendence degree of points. -/
 theorem trdeg_map_le (f : G ⟶ F) (x : pointSet G) : (map f x).trdeg ≤ x.trdeg :=
   le_trdeg_iff.2 fun K hK y hy ↦ by
@@ -215,6 +236,18 @@ theorem dimension_le_of_map_surjective (f : G ⟶ F) (hf : Function.Surjective (
 theorem IsFieldwiseEmbedding.dimension_le {f : G ⟶ F} (hf : IsFieldwiseEmbedding f) :
     dimension G ≤ dimension F :=
   dimension_le_iff.2 fun x ↦ hf.trdeg_map x ▸ trdeg_le_dimension _
+
+/-- Let `i : H ⟶ F` be a fieldwise embedding. If every point of `F` in the image of `i` is in the
+image of `f : G ⟶ F`, then `H` has at most the dimension of `G`. The image of `f` may be larger
+than that of `i`. -/
+theorem IsFieldwiseEmbedding.dimension_le_of_range_subset {H : PerfectFpAlgCat.{w} p k ⥤ Type v}
+    {i : H ⟶ F} (hi : IsFieldwiseEmbedding i) (f : G ⟶ F)
+    (h : Set.range (pointSet.map i) ⊆ Set.range (pointSet.map f)) :
+    dimension H ≤ dimension G :=
+  dimension_le_iff.2 fun x ↦ by
+    obtain ⟨y, hy⟩ := h ⟨x, rfl⟩
+    rw [← hi.trdeg_map, ← hy]
+    exact (WithBot.coe_le_coe.2 (pointSet.trdeg_map_le f _)).trans (trdeg_le_dimension _)
 
 /-- **The dimension is the supremum over a covering.** If `F` is covered by the images of fieldwise
 embeddings `G i ⟶ F`, in the sense that every point of `F` is in the image of some `G i`, then the

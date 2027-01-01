@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Coarsen
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Framed
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.LineBundleAction
-public import TauCeti.AlgebraicGeometry.VectorBundle.PoleBound
+public import TauCeti.AlgebraicGeometry.VectorBundle.Pole.Locus
 import TauCeti.Order.Fin.Induction
 
 /-!
@@ -26,6 +26,8 @@ is the condition `t ^ N Λ ⊆ Λ' ⊆ t ^ (-N) Λ` on two lattices `Λ` and `Λ
 * `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded.restrict`,
   `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded.pullback`: restriction to smaller opens
   and pullback along a morphism of schemes;
+* `TauCeti.AlgebraicGeometry.ModificationChain.exists_forall_isPoleBounded_pullback_iff`: bounds on
+  the poles are closed conditions on the base of a family;
 * `TauCeti.AlgebraicGeometry.FramedModificationChain.isPoleBounded_top_iff_nonempty_iso_trivial`: if
   restriction to the `U_j` is faithful, a framed chain has no poles if and only if it is trivial;
 * `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded_top_eq_essImage_const`: under the same
@@ -210,6 +212,35 @@ theorem isPoleBounded_actionObj_iff (L : InvertibleSheaf X) {C : ModificationCha
   refine ⟨fun h ↦ ?_, key L⟩
   exact (isPoleBounded I J).prop_of_iso ((αₗ L.dual L C).symm ≪≫
     ((curriedAction _ _).mapIso (InvertibleSheaf.dualTensorUnitIso L)).app C ≪≫ λₗ C) (key L.dual h)
+
+/-- **Bounds on the poles of a chain are closed conditions on the base.** Let the poles of the
+modifications of a chain on `X` and of their inverses be bounded by `I_j * I'_j` and `J_j * J'_j`,
+where the `I'_j` and `J'_j` are ideal sheaves of relative effective Cartier divisors on `X` over `S`
+which are finite and of finite presentation over `S`. Then there is an ideal sheaf `K` on `S` such
+that, for every base change `X'` of `X` along a morphism `t : S' ⟶ S` and all scheme-theoretically
+dense opens `W_j` of `X'` over `U_j` with quasi-compact inclusions, the poles of the pullback of the
+chain to the `W_j` are bounded by the inverse images of the `I_j` and `J_j` if and only if `t`
+factors through `V(K)`. -/
+theorem exists_forall_isPoleBounded_pullback_iff {S : Scheme.{u}} {π : X ⟶ S}
+    (hI' : ∀ j, (I' j).IsRelativeEffectiveCartier π)
+    (hJ' : ∀ j, (J' j).IsRelativeEffectiveCartier π)
+    [∀ j, IsFinite ((I' j).subschemeι ≫ π)] [∀ j, IsFinite ((J' j).subschemeι ≫ π)]
+    [∀ j, LocallyOfFinitePresentation ((I' j).subschemeι ≫ π)]
+    [∀ j, LocallyOfFinitePresentation ((J' j).subschemeι ≫ π)]
+    {C : ModificationChain n U} (hC : isPoleBounded (I * I') (J * J') C) :
+    ∃ K : S.IdealSheafData, ∀ {S' X' : Scheme.{u}} {t : S' ⟶ S} {g : X' ⟶ X} {π' : X' ⟶ S'}
+      (_ : IsPullback g π' π t) {W : Fin k → X'.Opens} (hW : ∀ j, W j ≤ g ⁻¹ᵁ U j)
+      [∀ j, QuasiCompact (ι (W j))] [∀ j, IsSchemeTheoreticallyDominant (ι (W j))],
+      isPoleBounded (fun j ↦ (I j).comap g) (fun j ↦ (J j).comap g)
+        ((ModificationChain.pullback g hW).obj C) ↔ K ≤ t.ker := by
+  choose K hK using fun j ↦ exists_forall_hasPolesBoundedBy_pullbackOpenHom_iff (hI' j)
+    (isPoleBounded_iff.mp hC j).1
+  choose K' hK' using fun j ↦ exists_forall_hasPolesBoundedBy_pullbackOpenHom_iff (hJ' j)
+    (isPoleBounded_iff.mp hC j).2
+  refine ⟨⨆ j, K j ⊔ K' j, fun H W hW _ _ ↦ ?_⟩
+  simp only [isPoleBounded_iff, pullback_obj_modification_hom, pullback_obj_modification_inv,
+    iSup_le_iff, sup_le_iff]
+  exact forall_congr' fun j ↦ and_congr (hK j H (hW j)) (hK' j H (hW j))
 
 /-- **The poles of a chain are bounded.** Let `X` be quasi-compact and let `U_j` be quasi-compactly
 embedded, scheme-theoretically dense opens containing the complements of the zero loci of locally

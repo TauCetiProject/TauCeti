@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Equivariant
+public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.ProjectionTorsor
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Stabilizer
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Transitive
 public import TauCeti.AlgebraicGeometry.Over
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
+import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mod
 
 /-!
 # Homogeneous varieties are quotients by stabilizers
@@ -38,8 +41,12 @@ section is closed, its stabilizer is `gPg⁻¹`. Over an algebraically closed fi
 point is such a translate, so `G(k)` acts transitively on the rational points of `G/P`, and the
 stabilizer of every rational point is a conjugate of `P`.
 
-Neither `G` nor `N` need be reduced: no smoothness hypothesis on the stabilizer is needed.
-Smoothness of `X`, as for a homogeneous variety, in particular supplies its reducedness.
+Over any commutative base ring, let `P` be smooth and let `x` be a section of `G/P`, which need not
+lift to `G`. Then the orbit map `g ↦ g • x` is smooth: over the fibre of the projection `G ⟶ G/P`
+at `x`, which is a smooth cover of the base, it is a translate of this projection.
+
+The representation of `G/N` by `X` needs neither `G` nor `N` to be reduced, and no smoothness of the
+stabilizer. Smoothness of `X`, as for a homogeneous variety, in particular supplies its reducedness.
 
 ## Main declarations
 
@@ -59,6 +66,8 @@ Smoothness of `X`, as for a homogeneous variety, in particular supplies its redu
 * `CommHopfAlgCat.exists_smul_representedQuotientProjection_one_eq`: over an algebraically
   closed field, every rational point of a represented quotient `G/P` is a translate of the
   identity coset, so the quotient action is transitive on rational points.
+* `CommHopfAlgCat.smooth_orbitMap_left`: for smooth `P`, the orbit map of every section of `G/P` is
+  smooth.
 
 ## References
 
@@ -67,7 +76,7 @@ Smoothness of `X`, as for a homogeneous variety, in particular supplies its redu
 
 public section
 
-open CategoryTheory MonoidalCategory AlgebraicGeometry Opposite
+open CategoryTheory Limits MonoidalCategory AlgebraicGeometry Opposite
 open scoped CategoryTheory.MonObj
 
 namespace TauCeti.SchemeAction
@@ -243,6 +252,55 @@ theorem stabilizerHopfIdeal_representedQuotientProjection
   simpa only [hpx, p, toUnit_comp_specSectionsMulEquiv_symm, MulEquiv.symm_apply_apply, x₀,
     stabilizerHopfIdeal_representedQuotientProjection_one] using
     SchemeAction.stabilizerHopfIdeal_smul H x₀ p
+
+/-- The orbit map of the identity coset of a represented quotient `G/P` is the projection from
+`G`. -/
+theorem orbitMap_representedQuotientProjection_one :
+    orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))
+        (η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))] ≫
+          representedQuotientProjection H I eI) = representedQuotientProjection H I eI := by
+  have h := comp_orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) (𝟙 _)
+    η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))]
+  rw [Category.id_comp, TauCeti.ModObj.regular_smul_eq_mul, ← Hom.one_def, mul_one] at h
+  rw [← orbitMap_comp, h, Category.id_comp]
+
+include eI in
+/-- **Orbit maps of a homogeneous quotient are smooth.** If `X` represents the quotient `G/P` by a
+smooth closed subgroup, with its quotient action, then the orbit map `g ↦ g • x` of every section
+`x` of `X` is smooth, even if `x` does not lift to a section of `G`. -/
+theorem smooth_orbitMap_left [Smooth (quotientSpec H I).X.hom]
+    (x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ X) :
+    Smooth (orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x).left := by
+  let q := representedQuotientProjection H I eI
+  have : Surjective q.left :=
+    inferInstanceAs (Surjective (representedQuotientProjection H I eI).left)
+  have : Smooth q.left := inferInstanceAs (Smooth (representedQuotientProjection H I eI).left)
+  have : IsAffineHom q.left :=
+    inferInstanceAs (IsAffineHom (representedQuotientProjection H I eI).left)
+  -- The fibre `Z` of the projection over `x` covers the base, and `x` lifts to `G` over `Z`.
+  -- The source of `x.left` is `Spec R` by unfolding the tensor unit of `Over (Spec R)`.
+  let s : Spec (CommRingCat.of R) ⟶ X.left := x.left
+  have hs : s ≫ X.hom = 𝟙 _ := (Over.w x).trans (by simp)
+  let Z : Over (Spec (CommRingCat.of R)) := Over.mk (pullback.snd q.left s)
+  let g : Z ⟶ (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)) :=
+    Over.homMk (pullback.fst q.left s) (by
+      rw [← Over.w q, pullback.condition_assoc, hs, Category.comp_id]
+      exact (Over.mk_hom _).symm)
+  have hZ : ((@Surjective ⊓ @Flat ⊓ @QuasiCompact) : MorphismProperty Scheme) Z.hom :=
+    ⟨⟨inferInstanceAs (Surjective (pullback.snd q.left s)),
+      inferInstanceAs (Flat (pullback.snd q.left s))⟩,
+      inferInstanceAs (QuasiCompact (pullback.snd q.left s))⟩
+  have : ((@Surjective ⊓ @Flat ⊓ @QuasiCompact) :
+      MorphismProperty Scheme.{u}).IsStableUnderBaseChange :=
+    have : ((@Surjective ⊓ @Flat) : MorphismProperty Scheme.{u}).IsStableUnderBaseChange := .inf
+    .inf
+  refine MorphismProperty.orbitMap_left_of_smul_eq (P := @Smooth) g ?_ hZ
+    (y := η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))] ≫ q)
+    (by rwa [orbitMap_representedQuotientProjection_one])
+  rw [TauCeti.ModObj.smul_toUnit_comp_one_comp q g]
+  ext1
+  rw [Over.comp_left, Over.comp_left, Over.toUnit_left]
+  exact pullback.condition
 
 end Ring
 

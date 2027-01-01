@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Tensor.Pi.External
-import TauCeti.LinearAlgebra.PiTensorProduct.Dual
 import TauCeti.LinearAlgebra.PiTensorProduct.Map
 import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Basic
 
@@ -20,8 +19,8 @@ the factors (`Representation.invariants_piExternalTensor`). The vector spaces ma
 infinite-dimensional, and nothing is assumed about the groups or the characteristic.
 
 The proof contracts an invariant tensor with linear functionals in all slots but one. The result is
-an invariant vector of the remaining factor, so the tensor is not changed by applying in that slot
-a linear projection of `V i` onto its invariants.
+an invariant vector of the remaining factor, and contractions detect whether a tensor lies in the
+tensor product of given subspaces (`TauCeti.PiTensorProduct.mem_range_map_subtype_iff`).
 
 ## Main results
 
@@ -38,26 +37,6 @@ open scoped TensorProduct
 variable {ι : Type*} [Finite ι] {k : Type*} [Field k] {V : ι → Type*} [∀ i, AddCommGroup (V i)]
   [∀ i, Module k (V i)]
 
-namespace TauCeti.PiTensorProduct
-
-open _root_.PiTensorProduct
-
-/-- A tensor fixed by a group acting in the slot `i` is fixed by every endomorphism of `V i` that is
-the identity on the invariants. -/
-private theorem map_update_eq_self [DecidableEq ι] {x : ⨂[k] i, V i} {i : ι} {G : Type*} [Group G]
-    (ρ : Representation k G (V i))
-    (hx : ∀ g, PiTensorProduct.map (Function.update (fun _ ↦ LinearMap.id) i (ρ g)) x = x)
-    {p : Module.End k (V i)} (hp : ∀ v ∈ ρ.invariants, p v = v) :
-    PiTensorProduct.map (Function.update (fun _ ↦ LinearMap.id) i p) x = x := by
-  refine eq_of_forall_dualDistrib_eq fun φ ↦ ?_
-  have := Fintype.ofFinite ι
-  have hv : contractExcept φ i x ∈ ρ.invariants := fun g ↦ by
-    rw [← contractExcept_map_update, hx]
-  rw [← Function.update_eq_self i φ, ← apply_contractExcept, ← apply_contractExcept,
-    contractExcept_map_update, hp _ hv]
-
-end TauCeti.PiTensorProduct
-
 namespace Representation
 
 open PiTensorProduct TauCeti.PiTensorProduct
@@ -71,20 +50,9 @@ theorem invariants_piExternalTensor : (piExternalTensor ρ).invariants =
   classical
   have := Fintype.ofFinite ι
   refine le_antisymm (fun x hx ↦ ?_) ?_
-  · choose q hq using fun i ↦ (ρ i).invariants.subtype.exists_leftInverse_of_injective
-      (ρ i).invariants.ker_subtype
-    let p (i : ι) : Module.End k (V i) := (ρ i).invariants.subtype ∘ₗ q i
-    have hp (i : ι) (v : V i) (hv : v ∈ (ρ i).invariants) : p i v = v :=
-      congrArg Subtype.val (LinearMap.congr_fun (hq i) ⟨v, hv⟩)
-    -- Applying the projections `p i` in all the slots does not change `x`.
-    have key : PiTensorProduct.map p x = x :=
-      mapsTo_map_of_mapsTo_map_update (P := {x}) (fun i ↦ Set.mapsTo_singleton.2 <|
-        map_update_eq_self (ρ i) (fun g ↦ by
-          rw [← piExternalTensor_mulSingle]
-          exact hx (Pi.mulSingle i g)) (hp i)) rfl
-    refine ⟨PiTensorProduct.map q x, ?_⟩
-    rw [← LinearMap.comp_apply, ← PiTensorProduct.map_comp]
-    exact key
+  · -- The contractions of an invariant tensor are invariant vectors of the factors.
+    refine mem_range_map_subtype_iff.2 fun j φ g ↦ ?_
+    rw [← contractExcept_map_update, ← piExternalTensor_mulSingle, hx (Pi.mulSingle j g)]
   · rintro _ ⟨y, rfl⟩ g
     rw [piExternalTensor_apply, ← LinearMap.comp_apply, ← PiTensorProduct.map_comp]
     congr 2

@@ -20,7 +20,9 @@ the sets, without any disjointness or measurability assumption. This is the fini
 covering a compact space becomes a global one. In the other direction, the sum of Lebesgue
 integrals over disjoint right intervals at separated points is bounded by the integral over the
 enclosing interval, and the integrals over the consecutive intervals `(a (k + 1), a k]` of an
-antitone sequence add up to the integral over their union. For a monotone sequence `t`, the
+antitone sequence add up to the integral over their union. For any pairwise almost everywhere
+disjoint family of null-measurable sets, countable or not, the integrals over the sets add up to at
+most the integral over their union. For a monotone sequence `t`, the
 integrals over the overlapping intervals `[t j, t (j + k + 1))` add up to at most `k + 1` times
 the integral over their union, since each point lies in at most `k + 1` of them.
 
@@ -50,6 +52,8 @@ measurability assumption on the index type or `f`
 * `MeasureTheory.tsum_mul_measure_le_lintegral_of_measurePreserving`: the bound
   `(∑ᵢ a i) * ν B ≤ ∫ f dμ` from measure-preserving maps `T i` with pairwise `μ`-a.e. disjoint
   preimages `T i ⁻¹' B` of a `ν`-null-measurable set `B` on which `f ≥ a i` almost everywhere.
+* `TauCeti.tsum_setLIntegral_le_setLIntegral_iUnion₀`: `∑ᵢ ∫_{s i} f ≤ ∫_{⋃ i, s i} f` for a
+  pairwise almost everywhere disjoint family of null-measurable sets, countable or not.
 * `TauCeti.sum_lintegral_Ioc_of_antitone`: `∑_{k < K} ∫_{(a (k + 1), a k]} g = ∫_{(a K, a 0]} g`
   for an antitone sequence `a`.
 * `Monotone.sum_setLIntegral_Ico_le`:
@@ -116,6 +120,17 @@ theorem mul_measure_le_setLIntegral_iUnion {ι : Type*} [Countable ι] {κ : ℝ
     _ = ∑' i, κ * μ (A i ∩ C i) := ENNReal.tsum_mul_left.symm
     _ ≤ ∑' i, ∫⁻ x in A i, g x ∂μ := tsum_le_tsum h
     _ = ∫⁻ x in ⋃ i, A i, g x ∂μ := (lintegral_iUnion₀ hA hd g).symm
+
+/-- The integrals over the sets of a pairwise a.e. disjoint family of null-measurable sets add up to
+at most the integral over the union of the family. The family need not be countable; for a countable
+family equality holds, by `MeasureTheory.lintegral_iUnion₀`. -/
+theorem tsum_setLIntegral_le_setLIntegral_iUnion₀ {ι : Type*} {s : ι → Set α}
+    (hs : ∀ i, NullMeasurableSet (s i) μ) (hd : Pairwise (Function.onFun (AEDisjoint μ) s))
+    (f : α → ℝ≥0∞) : ∑' i, ∫⁻ x in s i, f x ∂μ ≤ ∫⁻ x in ⋃ i, s i, f x ∂μ := by
+  rw [tsum_eq_iSup_sum]
+  refine iSup_le fun t ↦ ?_
+  rw [← lintegral_biUnion_finset₀ (hd.set_pairwise _) fun i _ ↦ hs i]
+  exact lintegral_mono_set (iUnion₂_subset_iUnion _ _)
 
 /-- The Lebesgue integrals over the consecutive intervals `(a (k + 1), a k]`, `k < K`, of an
 antitone sequence `a` add up to the integral over `(a K, a 0]`. -/
@@ -190,15 +205,15 @@ theorem tsum_mul_measure_le_lintegral_of_measurePreserving {α β ι : Type*} [M
     (h_disjoint : Pairwise (Function.onFun (AEDisjoint μ) fun i ↦ T i ⁻¹' B)) {a : ι → ℝ≥0∞}
     {f : α → ℝ≥0∞} (h_le : ∀ i, ∀ᵐ x ∂μ, T i x ∈ B → a i ≤ f x) :
     (∑' i, a i) * ν B ≤ ∫⁻ x, f x ∂μ := by
-  rw [← ENNReal.tsum_mul_right, tsum_eq_iSup_sum]
-  refine iSup_le fun s ↦ ?_
   have hB' (i : ι) : NullMeasurableSet (T i ⁻¹' B) μ := hB.preimage (hT i).quasiMeasurePreserving
-  calc ∑ i ∈ s, a i * ν B
-      = ∑ i ∈ s, a i * μ (T i ⁻¹' B) := by simp_rw [(hT _).measure_preimage hB]
-    _ ≤ ∑ i ∈ s, ∫⁻ x in T i ⁻¹' B, f x ∂μ :=
-        Finset.sum_le_sum fun i _ ↦ TauCeti.mul_measure_le_setLIntegral_ae₀ (hB' i) (h_le i)
-    _ = ∫⁻ x in ⋃ i ∈ s, T i ⁻¹' B, f x ∂μ :=
-        (lintegral_biUnion_finset₀ (h_disjoint.set_pairwise _) (fun i _ ↦ hB' i) f).symm
+  calc (∑' i, a i) * ν B
+      = ∑' i, a i * μ (T i ⁻¹' B) := by
+        rw [← ENNReal.tsum_mul_right]
+        simp_rw [(hT _).measure_preimage hB]
+    _ ≤ ∑' i, ∫⁻ x in T i ⁻¹' B, f x ∂μ :=
+        tsum_le_tsum fun i ↦ TauCeti.mul_measure_le_setLIntegral_ae₀ (hB' i) (h_le i)
+    _ ≤ ∫⁻ x in ⋃ i, T i ⁻¹' B, f x ∂μ :=
+        TauCeti.tsum_setLIntegral_le_setLIntegral_iUnion₀ hB' h_disjoint f
     _ ≤ ∫⁻ x, f x ∂μ := setLIntegral_le_lintegral _ _
 
 end MeasureTheory

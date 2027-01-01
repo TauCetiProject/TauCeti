@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.AlgebraicGeometry.Cone.Action
 public import TauCeti.AlgebraicGeometry.RelativeSpec.SymmetricAlgebra.Grading
-public import TauCeti.AlgebraicGeometry.Stack.ActionQuotient
+public import TauCeti.AlgebraicGeometry.Stack.Quotient.Over
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.MonoidAction
 
 /-!
