@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
 public import TauCeti.CategoryTheory.Monoidal.ListTensor
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.RetractHull
-import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Kernel
 import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
@@ -355,32 +354,10 @@ theorem IsLinearlySplitExact.map {A : Type x} [CommRing A] {D : Type v'} [AddCom
   refine ⟨?_, ⟨T r, by rw [hF, ← comp, hr, id]⟩, ⟨T s, by rw [hF, ← comp, hs, id]⟩⟩
   rwa [← exact_toLinearMap_iff, hF, hF]
 
-section NatIso
-
-variable {𝒜 : Type*} [Category* 𝒜] {F G : 𝒜 ⥤ FGComoduleCat.{u, v, w} R C}
-
-/-- If a functor `F` to finitely generated comodules sends a sequence to an exact one, then so does
-an isomorphic functor. -/
-theorem exact_map_of_natIso (e : F ≅ G) {X Y Z : 𝒜} {f : X ⟶ Y} {g : Y ⟶ Z}
-    (h : Function.Exact (F.map f) (F.map g)) : Function.Exact (G.map f) (G.map g) :=
-  let ε (X : 𝒜) : F.obj X ≃ₗ[R] G.obj X := ComoduleCat.isoToLinearEquiv R C (incl.mapIso (e.app X))
-  have hG {X Y : 𝒜} (f : X ⟶ Y) :
-      (G.map f).hom.toLinearMap ∘ₗ ε X = ε Y ∘ₗ (F.map f).hom.toLinearMap :=
-    LinearMap.ext fun x ↦ (ConcreteCategory.congr_hom (e.hom.naturality f) x).symm
-  exact_toLinearMap_iff.mp <|
-    .of_ladder_linearEquiv_of_exact (hG f) (hG g) (exact_toLinearMap_iff.mpr h)
-
-/-- If a functor `F` to finitely generated comodules sends `f` to a surjection, then so does an
-isomorphic functor. -/
-theorem surjective_map_of_natIso (e : F ≅ G) {X Y : 𝒜} {f : X ⟶ Y}
-    (h : Function.Surjective (F.map f)) : Function.Surjective (G.map f) := fun y ↦ by
-  obtain ⟨y, rfl⟩ := (ConcreteCategory.bijective_of_isIso (e.hom.app Y)).surjective y
-  obtain ⟨x, rfl⟩ := h y
-  exact ⟨e.hom.app X x, (ConcreteCategory.congr_hom (e.hom.naturality f) x).symm⟩
-
 /-- If a functor `F` to finitely generated comodules sends a sequence to a linearly split exact one,
 then so does an isomorphic functor. -/
-theorem IsLinearlySplitExact.map_of_natIso (e : F ≅ G) {X Y Z : 𝒜} {f : X ⟶ Y} {g : Y ⟶ Z}
+theorem IsLinearlySplitExact.map_of_natIso {𝒜 : Type*} [Category* 𝒜]
+    {F G : 𝒜 ⥤ FGComoduleCat.{u, v, w} R C} (e : F ≅ G) {X Y Z : 𝒜} {f : X ⟶ Y} {g : Y ⟶ Z}
     (h : IsLinearlySplitExact (F.map f) (F.map g)) :
     IsLinearlySplitExact (G.map f) (G.map g) := by
   let ε (X : 𝒜) : F.obj X ≃ₗ[R] G.obj X := ComoduleCat.isoToLinearEquiv R C (incl.mapIso (e.app X))
@@ -396,8 +373,6 @@ theorem IsLinearlySplitExact.map_of_natIso (e : F ≅ G) {X Y Z : 𝒜} {f : X �
   · exact (hG g _).trans ((congrArg (ε Z) (LinearMap.congr_fun hs _)).trans
       ((ε Z).apply_symm_apply z))
 
-end NatIso
-
 /-- Corestriction along a morphism of coalgebras preserves linearly split exact sequences. -/
 theorem IsLinearlySplitExact.corestrict {D : Type x} [AddCommMonoid D] [Module R D] [Coalgebra R D]
     {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z} (h : IsLinearlySplitExact f g)
@@ -410,8 +385,10 @@ theorem IsLinearlySplitExact.corestrict {D : Type x} [AddCommMonoid D] [Module R
 
 /-- A sequence of finitely generated comodules is linearly split exact if and only if its
 corestriction along a morphism of coalgebras is. -/
-theorem isLinearlySplitExact_corestrict_iff {D : Type x} [AddCommMonoid D] [Module R D]
-    [Coalgebra R D] {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z} (φ : C →ₗc[R] D) :
+@[simp]
+theorem _root_.CoalgHom.isLinearlySplitExact_corestrict_iff {D : Type x} [AddCommMonoid D]
+    [Module R D] [Coalgebra R D] (φ : C →ₗc[R] D) {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y}
+    {g : Y ⟶ Z} :
     IsLinearlySplitExact ((FGComoduleCat.corestrict φ).map f) ((FGComoduleCat.corestrict φ).map g) ↔
       IsLinearlySplitExact f g :=
   -- Corestriction changes neither the underlying modules nor the underlying maps.

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.HomogeneousPolynomial.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Dual
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.TensorGenerator
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Tensor.IntegralGenerator
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Dual
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.TensorGenerator
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
@@ -133,7 +133,7 @@ theorem exists_forall_exists_isLeftResolution_tensorThickHull :
 theorem exists_isIntegralTensorGenerator :
     ∃ U : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R n), IsIntegralTensorGenerator U := by
   obtain ⟨U, hU, h⟩ := exists_forall_exists_isLeftResolution_tensorThickHull R n
-  refine ⟨U, hU, fun A _ _ ↦ exists_isLeftResolution_of_comp_eq_id
+  refine ⟨U, hU, fun A _ _ ↦ BialgHom.exists_isLeftResolution_of_comp_eq_id
     (coordinateHopfAlgebraBaseChangeIso.{u, u} R A n).hom.hom
     (coordinateHopfAlgebraBaseChangeIso.{u, u} R A n).inv.hom
     (congrArg CommHopfAlgCat.Hom.hom (coordinateHopfAlgebraBaseChangeIso.{u, u} R A n).hom_inv_id)

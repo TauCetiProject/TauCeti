@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import TauCeti.Algebra.Coalgebra.Comodule.Zero
+import Mathlib.Algebra.Exact.Basic
 
 /-!
 # Finitely generated comodules
@@ -44,6 +45,9 @@ this identification as a linear equivalence over a commutative semiring.
 * `TauCeti.FGComoduleCat.isZero_of_subsingleton`: comodules with one element are zero objects.
 * `TauCeti.FGComoduleCat.exact_toLinearMap_iff`: exactness in terms of the underlying linear maps.
 * `TauCeti.FGComoduleCat.exact_comp_iff_of_injective`: exactness after an injective morphism.
+* `TauCeti.FGComoduleCat.exact_map_of_natIso`: isomorphic functors to finitely generated comodules
+  send the same sequences to exact ones.
+* `TauCeti.FGComoduleCat.exact_zero_iff_surjective`: surjectivity in terms of exactness.
 * `TauCeti.FGComoduleCat.isSplitMono_forget₂_map_iff`: the forgetful functor to semimodules sends a
   morphism to a split monomorphism exactly when the morphism has a linear retraction. Then the
   morphism stays injective after the tensor product with every module
@@ -310,6 +314,18 @@ theorem exact_comp_iff_of_injective {X Y Z W : FGComoduleCat.{u, v, w} R C} {f :
   rw [← exact_toLinearMap_iff, ← exact_toLinearMap_iff, toLinearMap_comp]
   exact Function.Injective.comp_exact_iff_exact (i := i.hom.toLinearMap) hi
 
+/-- If a functor `F` to finitely generated comodules sends a sequence to an exact one, then so does
+an isomorphic functor. -/
+theorem exact_map_of_natIso {𝒜 : Type*} [Category* 𝒜] {F G : 𝒜 ⥤ FGComoduleCat.{u, v, w} R C}
+    (e : F ≅ G) {X Y Z : 𝒜} {f : X ⟶ Y} {g : Y ⟶ Z} (h : Function.Exact (F.map f) (F.map g)) :
+    Function.Exact (G.map f) (G.map g) :=
+  let ε (X : 𝒜) : F.obj X ≃ₗ[R] G.obj X := ComoduleCat.isoToLinearEquiv R C (incl.mapIso (e.app X))
+  have hG {X Y : 𝒜} (f : X ⟶ Y) :
+      (G.map f).hom.toLinearMap ∘ₗ ε X = ε Y ∘ₗ (F.map f).hom.toLinearMap :=
+    LinearMap.ext fun x ↦ (ConcreteCategory.congr_hom (e.hom.naturality f) x).symm
+  exact_toLinearMap_iff.mp <|
+    .of_ladder_linearEquiv_of_exact (hG f) (hG g) (exact_toLinearMap_iff.mpr h)
+
 /-- The forgetful functor to semimodules sends a morphism of finitely generated comodules to a split
 monomorphism exactly when the morphism has a linear retraction. The retraction need not be a
 morphism of comodules. -/
@@ -334,6 +350,13 @@ theorem rTensor_injective_of_isSplitMono_forget₂_map {M N : FGComoduleCat.{u, 
 @[simp]
 theorem zero_apply {M N : FGComoduleCat.{u, v, w} R C} (m : M) : (0 : M ⟶ N) m = 0 :=
   rfl
+
+/-- A morphism is surjective exactly when the sequence with a zero morphism after it is exact. So a
+functor which preserves zero morphisms and exact sequences preserves surjections. -/
+@[simp]
+theorem exact_zero_iff_surjective {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} :
+    Function.Exact f (0 : Y ⟶ Z) ↔ Function.Surjective f :=
+  forall_congr' fun y ↦ iff_true_left (FGComoduleCat.zero_apply y)
 
 /-- Addition of morphisms acts by pointwise addition. -/
 @[simp]

@@ -68,8 +68,6 @@ lemma mapListTensorIso_hom_naturality {X Y : ι → C} (f : ∀ a, X a ⟶ Y a) 
   | cons a l ih =>
     simp only [listTensorMap_cons, mapListTensorIso_cons, Iso.trans_hom, Iso.symm_hom,
       whiskerLeftIso_hom, Monoidal.μIso_inv, Category.assoc]
-    rw [← OplaxMonoidal.δ_natural_assoc, tensorHom_def, Category.assoc, tensorHom_def,
-      ← MonoidalCategory.whiskerLeft_comp, ih, MonoidalCategory.whiskerLeft_comp,
-      whisker_exchange_assoc]
+    rw [← OplaxMonoidal.δ_natural_assoc, tensorHom_comp_whiskerLeft, ih, whiskerLeft_comp_tensorHom]
 
 end CategoryTheory.Functor

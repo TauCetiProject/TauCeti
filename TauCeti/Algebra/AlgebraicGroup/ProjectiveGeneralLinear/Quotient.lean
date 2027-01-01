@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Center.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
+public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
 import Mathlib.RingTheory.Localization.Away.AdjoinRoot
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
@@ -39,6 +40,8 @@ the center of `GLₙ` (`TauCeti.ProjectiveGeneralLinear.kernelHopfIdeal_conjugat
   of `PGLₙ` lifts to `GLₙ` Zariski-locally.
 * `TauCeti.ProjectiveGeneralLinear.exists_lift_conjugationMap`: hence every point of `PGLₙ` lifts
   to `GLₙ` after a faithfully flat, finitely presented extension of its value algebra.
+* `TauCeti.ProjectiveGeneralLinear.isEffective_conjugationMap`: descent along the coordinate map of
+  `GLₙ → PGLₙ` is effective.
 * `TauCeti.ProjectiveGeneralLinear.isIso_kernelFppfQuotientHom_conjugationMap`: `PGLₙ` is the fppf
   quotient of `GLₙ` by the kernel of the conjugation homomorphism, over any commutative ring.
 * `TauCeti.ProjectiveGeneralLinear.centerQuotientFppfIso`: over a field, `PGLₙ` is the fppf
@@ -110,6 +113,21 @@ theorem exists_lift_conjugationMap (A : CommAlgCat.{u} R)
     rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply (conjugationMap n R)
       (CommAlgCat.of R (S c)) (g c c.property) x, HopfAlgebra.mapPoints_apply] at this
     simpa [φ, S] using this
+
+/-- Descent along the coordinate map of `GLₙ → PGLₙ` is effective, because the universal point of
+`PGLₙ` lifts to `GLₙ` after a faithfully flat extension. -/
+theorem isEffective_conjugationMap (R : Type u) [CommRing R] :
+    letI := (conjugationMap n R).hom.toAlgHom.toAlgebra
+    Algebra.IsEffective (coordinateHopfAlgebra n R) (GeneralLinear.coordinateHopfAlgebra R n) := by
+  let := (conjugationMap n R).hom.toAlgHom.toAlgebra
+  obtain ⟨S, φ, z, hφ, -, hz⟩ := exists_lift_conjugationMap n
+    (CommAlgCat.of R (coordinateHopfAlgebra n R)) (AlgHom.id R _)
+  let : Algebra (coordinateHopfAlgebra n R) S := φ.hom.toRingHom.toAlgebra
+  have : Module.FaithfullyFlat (coordinateHopfAlgebra n R) S := hφ
+  let z' : GeneralLinear.coordinateHopfAlgebra R n →ₐ[coordinateHopfAlgebra n R] S :=
+    { z.toRingHom with commutes' := fun x ↦ DFunLike.congr_fun hz x }
+  exact .of_isEffective_tensorProduct_of_faithfullyFlat _ _ S
+    (.of_section (Algebra.TensorProduct.lift (.id S S) z' fun _ _ ↦ .all _ _))
 
 /-- **`GLₙ → PGLₙ` is an fppf quotient map**: over any commutative ring, the comparison from the
 fppf quotient of `GLₙ` by the kernel of the conjugation homomorphism to `PGLₙ` is an isomorphism

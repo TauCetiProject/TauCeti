@@ -156,9 +156,9 @@ end Center
 
 /-- Restricting the base change to `K` of a homomorphism `D(X) → G`, as a point with values in
 `K[X]`, to a point over `k` gives the homomorphism with its coefficients mapped to `K`. -/
-theorem _root_.BialgHom.baseChangePointsMulEquiv_symm_monoidAlgebraBaseChange {H : Type v}
-    [CommRing H] [_root_.Bialgebra k H] {X : Type*} [CommMonoid X]
-    (ν : H →ₐc[k] MonoidAlgebra k X) :
+theorem _root_.BialgHom.baseChangePointsMulEquiv_symm_monoidAlgebraBaseChange
+    {k K H X : Type*} [CommSemiring k] [CommSemiring K] [Algebra k K] [Semiring H]
+    [_root_.Bialgebra k H] [CommMonoid X] (ν : H →ₐc[k] MonoidAlgebra k X) :
     (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := MonoidAlgebra K X)).symm
         (toConv (ν.monoidAlgebraBaseChange K).toAlgHom) =
       AlgHom.mapValue (MonoidAlgebra.mapAlgHom X (Algebra.ofId k K)) (toConv ν.toAlgHom) :=
@@ -166,7 +166,7 @@ theorem _root_.BialgHom.baseChangePointsMulEquiv_symm_monoidAlgebraBaseChange {H
 
 variable (K) in
 /-- **Base change of a central homomorphism `D(X) → G` is central.** -/
-theorem IsCentralPoint.monoidAlgebraBaseChange {H : Type v} [CommRing H] [_root_.Bialgebra k H]
+theorem IsCentralPoint.monoidAlgebraBaseChange {H : Type v} [Ring H] [_root_.Bialgebra k H]
     {X : Type*} [CommMonoid X] {ν : H →ₐc[k] MonoidAlgebra k X}
     (hν : IsCentralPoint (toConv ν.toAlgHom)) :
     IsCentralPoint (toConv (ν.monoidAlgebraBaseChange K).toAlgHom) := by

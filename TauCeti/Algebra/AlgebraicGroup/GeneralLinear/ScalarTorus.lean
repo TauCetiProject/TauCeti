@@ -69,13 +69,20 @@ noncomputable def scalarCoordinateMap :
   (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp
     (weightCocharacter fun _ ↦ 1)
 
+/-- `scalarCoordinateMap` is the weight cocharacter with every weight equal to `1`, followed by the
+identification of `R[T;T⁻¹]` with the monoid algebra of `Multiplicative ℤ`. -/
+theorem scalarCoordinateMap_def : scalarCoordinateMap R n =
+    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp
+      (weightCocharacter fun _ ↦ 1) :=
+  (rfl)
+
 variable {R n} in
 /-- On points, `scalarCoordinateMap` is the scalar-matrix map. -/
 theorem mapDomain_scalarCoordinateMap {A : Type*} [CommRing A] [Algebra R A]
     (t : WithConv (MonoidAlgebra R (Multiplicative ℤ) →ₐ[R] A)) :
     BialgHom.mapDomain (scalarCoordinateMap R n) t = scalarTorusPoints n
       (BialgHom.mapDomain (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom t) := by
-  rw [scalarCoordinateMap, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+  rw [scalarCoordinateMap_def, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
     mapDomain_weightCocharacter, weightCocharacterPoints_const_one]
 
 /-- Scalar matrices are central, over every commutative ring. -/

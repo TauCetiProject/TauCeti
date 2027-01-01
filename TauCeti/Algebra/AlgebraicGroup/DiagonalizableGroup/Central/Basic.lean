@@ -42,6 +42,9 @@ centralizer ideal `BialgHom.centralizerHopfIdeal π`.
 * `TauCeti.DiagonalizableGroup.weightSubcomodule`: the weight spaces of a central diagonalizable
   subgroup are subcomodules, and the representation is their internal direct sum
   (`TauCeti.DiagonalizableGroup.isInternal_weightSubcomodule`).
+* `TauCeti.DiagonalizableGroup.weightSubcomoduleProj`,
+  `TauCeti.DiagonalizableGroup.mapWeightSubcomodule`: the linear projection onto a weight
+  subcomodule, and the restriction of a comodule morphism to the weight subcomodules.
 * `BialgHom.exists_groupLike_map_eq_single_pow_of_weightSpace_ne_bot`: a positive power of each
   occurring weight of a central diagonalizable subgroup extends to a character of the ambient
   group.
@@ -204,6 +207,61 @@ theorem isInternal_weightSubcomodule [DecidableEq X] :
   simp only [weightSubcomodule_toSubmodule]
   -- `isInternal_weightSpace` is stated for the classical decidability instance on `X`.
   convert isInternal_weightSpace V π
+
+section WeightSubcomodule
+
+variable (π) (hπ) (x : X)
+
+section
+variable (V : Type*) [AddCommGroup V] [Module R V] [Comodule R C V]
+
+/-- The weight subcomodules of a finitely generated comodule are finitely generated. -/
+instance finite_weightSubcomodule [Module.Finite R V] :
+    Module.Finite R (weightSubcomodule V π hπ x) :=
+  (Module.Finite.equiv_iff (weightSubcomodule V π hπ x).toSubmoduleEquiv).mpr <| by
+    rw [weightSubcomodule_toSubmodule]
+    infer_instance
+
+/-- The linear projection of a comodule onto a weight subcomodule, along the other ones. -/
+noncomputable def weightSubcomoduleProj : V →ₗ[R] weightSubcomodule V π hπ x :=
+  (Comodule.convolutionAction (π.convPrecomp (.toConv (Comodule.monoidCoeff R X x)))).codRestrict
+    (weightSubcomodule V π hπ x).toSubmodule fun v ↦ mem_weightSubcomodule.mpr
+      (convolutionAction_convPrecomp_monoidCoeff_mem_weightSpace π x v)
+
+/-- The projection onto the weight subcomodule for `x` is the action of the coefficient at `x`. -/
+theorem coe_weightSubcomoduleProj (v : V) : (weightSubcomoduleProj π hπ x V v : V) =
+    Comodule.convolutionAction (π.convPrecomp (.toConv (Comodule.monoidCoeff R X x))) v :=
+  (rfl)
+
+/-- The projection onto a weight subcomodule is the identity there. -/
+@[simp]
+theorem weightSubcomoduleProj_coe (v : weightSubcomodule V π hπ x) :
+    weightSubcomoduleProj π hπ x V v = v :=
+  Subtype.ext <|
+    convolutionAction_convPrecomp_monoidCoeff_of_mem (mem_weightSubcomodule.mp v.property)
+end
+
+section
+variable {V W : Type*} [AddCommGroup V] [Module R V] [Comodule R C V]
+  [AddCommGroup W] [Module R W] [Comodule R C W]
+
+/-- The restriction of a comodule morphism to the weight subcomodules. -/
+noncomputable def mapWeightSubcomodule (f : Comodule.Hom R C V W) :
+    Comodule.Hom R C (weightSubcomodule V π hπ x) (weightSubcomodule W π hπ x) :=
+  (f.comp (weightSubcomodule V π hπ x).subtype).codRestrict (weightSubcomodule W π hπ x) fun v ↦ by
+    rw [Comodule.Hom.comp_apply, Subcomodule.subtype_apply]
+    exact mem_weightSubcomodule.mpr (map_mem_weightSpace π f (mem_weightSubcomodule.mp v.property))
+
+/-- `mapWeightSubcomodule f` is given by the values of `f`. -/
+@[simp]
+theorem coe_mapWeightSubcomodule (f : Comodule.Hom R C V W) (v : weightSubcomodule V π hπ x) :
+    (mapWeightSubcomodule π hπ x f v : W) = f v := by
+  rw [mapWeightSubcomodule, Comodule.Hom.codRestrict_apply, Comodule.Hom.comp_apply,
+    Subcomodule.subtype_apply]
+
+end
+
+end WeightSubcomodule
 
 end TauCeti.DiagonalizableGroup
 

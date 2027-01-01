@@ -46,21 +46,6 @@ universe u
 
 variable (n : ℕ) (R : Type u) [CommRing R]
 
-/-- Descent along the coordinate map of `GLₙ → PGLₙ` is effective, because the universal point of
-`PGLₙ` lifts to `GLₙ` after a faithfully flat extension. -/
-theorem isEffective_conjugationMap :
-    letI := (conjugationMap n R).hom.toAlgHom.toAlgebra
-    Algebra.IsEffective (coordinateHopfAlgebra n R) (GeneralLinear.coordinateHopfAlgebra R n) := by
-  let := (conjugationMap n R).hom.toAlgHom.toAlgebra
-  obtain ⟨S, φ, z, hφ, -, hz⟩ := exists_lift_conjugationMap n
-    (CommAlgCat.of R (coordinateHopfAlgebra n R)) (AlgHom.id R _)
-  let : Algebra (coordinateHopfAlgebra n R) S := φ.hom.toRingHom.toAlgebra
-  have : Module.FaithfullyFlat (coordinateHopfAlgebra n R) S := hφ
-  let z' : GeneralLinear.coordinateHopfAlgebra R n →ₐ[coordinateHopfAlgebra n R] S :=
-    { z.toRingHom with commutes' := fun x ↦ DFunLike.congr_fun hz x }
-  exact .of_isEffective_tensorProduct_of_faithfullyFlat _ _ S
-    (.of_section (Algebra.TensorProduct.lift (.id S S) z' fun _ _ ↦ .all _ _))
-
 /-- The kernel of `GLₙ → PGLₙ` consists of the scalar matrices, on points over every algebra. -/
 theorem mapDomain_conjugationMap_eq_one_iff {A : Type*} [CommRing A] [Algebra R A]
     (g : WithConv (GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] A)) :
@@ -71,14 +56,12 @@ theorem mapDomain_conjugationMap_eq_one_iff {A : Type*} [CommRing A] [Algebra R 
   let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
   refine ⟨fun ⟨a, ha⟩ ↦ ?_, fun ⟨t, ht⟩ ↦ ⟨MultiplicativeGroup.pointsMulEquiv
     (BialgHom.mapDomain e.toBialgHom t), ?_⟩⟩
-  · refine ⟨BialgHom.mapDomain e.symm.toBialgHom (MultiplicativeGroup.pointsMulEquiv.symm a), ?_⟩
-    have he : BialgHom.mapDomain e.toBialgHom (BialgHom.mapDomain e.symm.toBialgHom
-        ((MultiplicativeGroup.pointsMulEquiv (R := R) (A := A)).symm a)) =
-          (MultiplicativeGroup.pointsMulEquiv (R := R) (A := A)).symm a :=
-      ofConv_injective <| AlgHom.ext fun x ↦ by simp [BialgHom.mapDomain_apply]
-    rw [GeneralLinear.mapDomain_scalarCoordinateMap, he]
-    exact (GeneralLinear.pointsMulEquiv n).injective <| by
-      rw [GeneralLinear.pointsMulEquiv_scalarTorusPoints, MulEquiv.apply_symm_apply, ha]
+  · obtain ⟨t, ht⟩ := (e.mapDomainMulEquiv (A := A)).surjective
+      (MultiplicativeGroup.pointsMulEquiv.symm a)
+    rw [BialgEquiv.mapDomainMulEquiv_apply] at ht
+    refine ⟨t, (GeneralLinear.pointsMulEquiv n).injective ?_⟩
+    rw [GeneralLinear.mapDomain_scalarCoordinateMap, ht,
+      GeneralLinear.pointsMulEquiv_scalarTorusPoints, MulEquiv.apply_symm_apply, ha]
   · rw [← ht, GeneralLinear.mapDomain_scalarCoordinateMap,
       GeneralLinear.pointsMulEquiv_scalarTorusPoints]
 

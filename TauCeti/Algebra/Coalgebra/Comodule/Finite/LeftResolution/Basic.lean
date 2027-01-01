@@ -31,8 +31,8 @@ comodule that it covers.
 
 ## Main results
 
-* `TauCeti.FGComoduleCat.IsLeftResolution.map`: functors which preserve surjections and exact
-  sequences preserve left resolutions.
+* `TauCeti.FGComoduleCat.IsLeftResolution.map`: functors which preserve zero morphisms and
+  exact sequences preserve left resolutions.
 * `TauCeti.FGComoduleCat.exists_isLeftResolution`: left resolutions from covers.
 * `CoalgHom.exists_isLeftResolution_corestrict`: left resolutions of a corestricted comodule by
   corestrictions.
@@ -77,20 +77,20 @@ theorem IsLeftResolution.of {X : ℕ → FGComoduleCat.{u, v, w} R C} {d : ∀ n
   exact isLeftResolution_iff.mpr
     ⟨surjective, (h 0).symm ▸ exact_zero, fun n ↦ (h (n + 1)).symm ▸ (h n).symm ▸ exact_succ n⟩
 
-/-- A functor which preserves surjections and exact sequences carries left resolutions to left
+/-- A functor which preserves zero morphisms and exact sequences carries left resolutions to left
 resolutions. -/
 theorem IsLeftResolution.map {A : Type*} [CommRing A] {D : Type*} [AddCommMonoid D] [Module A D]
     [Coalgebra A D] (F : FGComoduleCat.{u, v, w} R C ⥤ FGComoduleCat.{_, _, x} A D)
     [F.PreservesZeroMorphisms]
-    (surjective : ∀ {X Y : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y},
-      Function.Surjective f → Function.Surjective (F.map f))
     (exact : ∀ {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z},
       Function.Exact f g → Function.Exact (F.map f) (F.map g))
     {K : ChainComplex (FGComoduleCat.{u, v, w} R C) ℕ} {V : FGComoduleCat.{u, v, w} R C}
     {ε : K.X 0 ⟶ V} (h : IsLeftResolution ε) :
     IsLeftResolution (K := (F.mapHomologicalComplex _).obj K) (F.map ε) := by
   obtain ⟨h, h₀, h₁⟩ := isLeftResolution_iff.mp h
-  exact isLeftResolution_iff.mpr ⟨surjective h, exact h₀, fun n ↦ exact (h₁ n)⟩
+  refine isLeftResolution_iff.mpr ⟨?_, exact h₀, fun n ↦ exact (h₁ n)⟩
+  rw [← exact_zero_iff_surjective (Z := F.obj V), ← F.map_zero V V]
+  exact exact (exact_zero_iff_surjective.mpr h)
 
 /-- Restriction along a morphism of coalgebras carries left resolutions to left resolutions. -/
 theorem IsLeftResolution.corestrict {D : Type x} [AddCommMonoid D] [Module R D] [Coalgebra R D]

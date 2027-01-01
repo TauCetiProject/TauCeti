@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.MonoidalComp
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Basic
@@ -23,9 +22,11 @@ sequences which split over `A`. We also require that the resolution has bounded 
 form that the matrix coefficients of all its terms lie in one finitely generated submodule of the
 coordinate ring. So infinite resolutions are allowed, but only finitely many weights occur in them.
 
-Generation in this sense makes no use of division by integers or of complete reducibility. It is
-what allows to check statements about all representations of `G`, over all coefficient rings, on the
-tensor powers of one of them.
+Generation in this sense makes no use of division by integers or of complete reducibility. Consider a
+property of finite projective representations which passes from the tensor powers of `A ⊗ U` to the
+thick tensor hull of `A ⊗ U`, and from the terms of a left resolution with bounded matrix
+coefficients to the representation that it resolves. Such a property can be checked on the tensor
+powers of `A ⊗ U`.
 
 ## Main definition
 
@@ -33,10 +34,8 @@ tensor powers of one of them.
 
 ## Main results
 
-* `TauCeti.FGComoduleCat.exists_isLeftResolution_of_comp_eq_id`: the resolutions over one
-  coefficient ring can be found after an isomorphism of coordinate rings.
-* `TauCeti.FGComoduleCat.exists_fg_forall_matrixCoefficientSubmodule_le_of_iso_biproduct`: finite
-  direct sums of members of a finite family have bounded matrix coefficients.
+* `BialgHom.exists_isLeftResolution_of_comp_eq_id`: the resolutions over one coefficient ring can be
+  found after an isomorphism of coordinate rings.
 
 ## References
 
@@ -47,33 +46,12 @@ tensor powers of one of them.
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory
 open scoped TensorProduct
 
 namespace TauCeti.FGComoduleCat
 
 universe u v w y
-
-section Bounded
-
-variable {R : Type u} [CommRing R] {C : Type v} [AddCommGroup C] [Module R C] [Coalgebra R C]
-
-/-- Comodules which are finite direct sums of members of one finite family of finite projective
-comodules have all their matrix coefficients in one finitely generated submodule. -/
-theorem exists_fg_forall_matrixCoefficientSubmodule_le_of_iso_biproduct {κ J : Type*} [Finite κ]
-    (T : κ → FGComoduleCat.{u, v, w} R C) [∀ k, Module.Projective R (T k)]
-    {K : J → FGComoduleCat.{u, v, w} R C}
-    (hK : ∀ j, ∃ (ι : Type) (_ : Finite ι) (d : ι → κ), Nonempty (K j ≅ ⨁ fun x ↦ T (d x))) :
-    ∃ E : Submodule R C, E.FG ∧
-      ∀ j, Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := K j) ≤ E := by
-  refine ⟨⨆ k, Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := T k),
-    Submodule.fg_iSup _ fun k ↦ Module.Finite.iff_fg.mp inferInstance, fun j ↦ ?_⟩
-  obtain ⟨ι, _, d, ⟨e⟩⟩ := hK j
-  rw [matrixCoefficientSubmodule_eq_of_iso e, matrixCoefficientSubmodule_biproduct]
-  exact iSup_le fun x ↦ le_iSup
-    (fun k ↦ Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := T k)) (d x)
-
-end Bounded
 
 section ChangeOfCoalgebra
 
@@ -85,7 +63,7 @@ bialgebras with a retraction `g`, for instance an isomorphism, and let `W` be a 
 all finite projective `D`-comodules have left resolutions with bounded matrix coefficients and with
 terms in the thick tensor hull of `W`, regarded as a `D`-comodule, then the same holds for
 `C`-comodules and the thick tensor hull of `W`. -/
-theorem exists_isLeftResolution_of_comp_eq_id (f : C →ₐc[R] D) (g : D →ₐc[R] C)
+theorem _root_.BialgHom.exists_isLeftResolution_of_comp_eq_id (f : C →ₐc[R] D) (g : D →ₐc[R] C)
     (hgf : g.comp f = .id R C) {W : FGComoduleCat.{u, v, u} R C}
     (h : ∀ V : FGComoduleCat.{u, y, u} R D, isProjective R D V →
       ∃ (K : ChainComplex (FGComoduleCat.{u, y, u} R D) ℕ) (ε : K.X 0 ⟶ V), IsLeftResolution ε ∧
@@ -102,10 +80,9 @@ theorem exists_isLeftResolution_of_comp_eq_id (f : C →ₐc[R] D) (g : D →ₐ
     eqToIso (by rw [hgf]) ≪≫ corestrictBialgHomId R C
   obtain ⟨K, ε, hε, hK, E, hE, hKE⟩ := h (F.obj V)
     ((f.toCoalgHom.isProjective_corestrict_obj_iff V).mpr hV)
-  -- `G` changes neither the underlying modules nor the underlying maps, so it preserves surjections
-  -- and exact sequences.
+  -- `G` changes neither the underlying modules nor the underlying maps, so it preserves exactness.
   refine ⟨(G.mapHomologicalComplex _).obj K, G.map ε ≫ i.hom.app V,
-    (hε.map G (fun h ↦ h) (fun h ↦ h)).comp_iso (incl.mapIso (i.app V)), fun n ↦ ?_,
+    (hε.map G fun h ↦ h).comp_iso (incl.mapIso (i.app V)), fun n ↦ ?_,
     E.map g.toCoalgHom.toLinearMap, hE.map _, fun n ↦ ?_⟩
   · exact tensorThickHull_le_iff.mpr
       ((tensorThickHull W).prop_of_iso (i.app W).symm (tensorThickHull_self W)) _

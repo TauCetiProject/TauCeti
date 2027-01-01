@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
+import TauCeti.Algebra.Bialgebra.BiInvariant
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.LinearAlgebra.Submodule.EqOn
@@ -40,8 +41,11 @@ the regular representation are then finite in number, and with `x` all powers of
   determined by its weight submodules in the regular comodule.
 * `TauCeti.DiagonalizableGroup.weightSpace_self_one_eq_top_iff`: a homomorphism for which every
   vector of the regular representation has weight `1` is trivial.
-* `TauCeti.DiagonalizableGroup.ofConv_mul_mapDomain_apply_of_mem_weightSpace_one`: functions of
-  weight `1` are invariant under translation by `D(X)`.
+* `TauCeti.DiagonalizableGroup.comp_eq_unitBialgHom_comp_counitBialgHom_iff`: a composite
+  `D(X) → G → Q` is trivial exactly when all functions on `Q` have weight `1` on `G`.
+* `TauCeti.DiagonalizableGroup.ofConv_mul_mapDomain_apply_of_mem_weightSpace`: translation by a
+  point of `D(X)` multiplies a function of weight `x` by the value of the character `x`. In
+  particular functions of weight `1` are invariant.
 * `TauCeti.DiagonalizableGroup.coalgHom_apply_mem_weightSpace`: coalgebra morphisms preserve the
   weights of the regular comodules.
 * `TauCeti.DiagonalizableGroup.single_mem_weightSpace`: on the functions on `D(Y)`, the basis
@@ -53,6 +57,7 @@ the regular representation are then finite in number, and with `x` all powers of
 public section
 
 open WithConv
+open scoped TensorProduct
 
 namespace TauCeti.DiagonalizableGroup
 
@@ -142,6 +147,34 @@ theorem weightSpace_self_one_eq_top_iff [Monoid X] {π : C →ₐc[R] MonoidAlge
   · rw [hx, h]
   · exact weightSpace_eq_bot_of_eq_top h hx
 
+/-- For homomorphisms `D(X) → G → Q`, the composite is trivial exactly when the pullback to `G` of
+every function on `Q` has weight `1`. -/
+theorem comp_eq_unitBialgHom_comp_counitBialgHom_iff [Monoid X] {B : Type*} [Semiring B]
+    [Bialgebra R B] {π : C →ₐc[R] MonoidAlgebra R X} {f : B →ₐc[R] C} :
+    π.comp f = (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R B) ↔
+      ∀ b, f b ∈ weightSpace C π.toCoalgHom 1 := by
+  refine ⟨fun h b ↦ coalgHom_apply_mem_weightSpace f.toCoalgHom (congrArg BialgHom.toCoalgHom h)
+    (weightSpace_self_one_eq_top_iff (π := (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp
+      (Bialgebra.counitBialgHom R B)) |>.mpr rfl ▸ Submodule.mem_top),
+    fun h ↦ BialgHom.ext fun b ↦ ?_⟩
+  refine (map_eq_counit_smul_single_of_mem_weightSpace π.toCoalgHom (h b)).trans ?_
+  simp [MonoidAlgebra.one_def, Algebra.algebraMap_eq_smul_one]
+
+/-- **Translation of functions of weight `x`.** For a homomorphism `D(X) → G` of affine groups,
+translating a function on `G` of weight `x` by the image of a point `t` of `D(X)` multiplies it by
+the value of the character `x` at `t`. -/
+theorem ofConv_mul_mapDomain_apply_of_mem_weightSpace [Monoid X] {A : Type*} [CommSemiring A]
+    [Algebra R A] {π : C →ₐc[R] MonoidAlgebra R X} {x : X} {c : C}
+    (hc : c ∈ weightSpace C π.toCoalgHom x) (g : WithConv (C →ₐ[R] A))
+    (t : WithConv (MonoidAlgebra R X →ₐ[R] A)) :
+    (g * BialgHom.mapDomain π t).ofConv c =
+      g.ofConv c * t.ofConv (MonoidAlgebra.single x 1) := by
+  have hc' : (π : C →ₐ[R] MonoidAlgebra R X).toLinearMap.lTensor C (Coalgebra.comul (R := R) c) =
+      c ⊗ₜ[R] MonoidAlgebra.single x 1 := by
+    rwa [mem_weightSpace, Comodule.instSelf_coact] at hc
+  rw [BialgHom.mapDomain_apply, ← toConv_ofConv g, AlgHom.convMul_toConv_comp_apply, hc',
+    Algebra.TensorProduct.lift_tmul]
+
 /-- **Functions of weight `1` are invariant under translation.** For a homomorphism `D(X) → G` of
 affine groups, a function on `G` of weight `1` takes the same value at a point `g` of `G` and at its
 product with the image of a point `t` of `D(X)`. -/
@@ -149,14 +182,7 @@ theorem ofConv_mul_mapDomain_apply_of_mem_weightSpace_one [Monoid X] {A : Type*}
     [Algebra R A] {π : C →ₐc[R] MonoidAlgebra R X} {c : C} (hc : c ∈ weightSpace C π.toCoalgHom 1)
     (g : WithConv (C →ₐ[R] A)) (t : WithConv (MonoidAlgebra R X →ₐ[R] A)) :
     (g * BialgHom.mapDomain π t).ofConv c = g.ofConv c := by
-  rw [mem_weightSpace, Comodule.instSelf_coact] at hc
-  have key := congrArg (Algebra.TensorProduct.lift g.ofConv t.ofConv fun _ _ ↦ .all _ _) hc
-  rw [Algebra.TensorProduct.lift_tmul, ← MonoidAlgebra.one_def, map_one, mul_one] at key
-  rw [← key, AlgHom.convMul_apply]
-  generalize Coalgebra.comul (R := R) c = z
-  induction z using TensorProduct.inductionOn with
-  | add y z hy hz => simp only [map_add, hy, hz]
-  | tmul a b => simp [BialgHom.mapDomain_apply]
+  rw [ofConv_mul_mapDomain_apply_of_mem_weightSpace hc, ← MonoidAlgebra.one_def, map_one, mul_one]
 
 /-- **Homomorphisms to finite group schemes.** If `X` is cancellative and has no torsion, and `C` is
 a finite module over `R`, then every homomorphism `D(X) → Spec C` is trivial. -/

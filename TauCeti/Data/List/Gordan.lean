@@ -13,7 +13,7 @@ import Mathlib.Data.Finsupp.Multiset
 import Mathlib.GroupTheory.Finiteness
 
 /-!
-# Words with trivial product
+# Gordan's lemma for words
 
 Let `f : ι → M` be a finite family of elements of a commutative monoid. The words in `ι` on which
 the product of `f` is `1` are, up to the order of the letters, the concatenations of the members of
@@ -49,7 +49,8 @@ theorem List.exists_finite_forall_perm_flatten_of_prod_map_eq_one {ι M : Type*}
     simp [φ]
   have hlist (a : ι → ℕ) : ∃ l : List ι, (l.count ·) = a :=
     ⟨(Finsupp.toMultiset (Finsupp.equivFunOnFinite.symm a)).toList, funext fun i ↦ by
-      rw [← Multiset.coe_count, Multiset.coe_toList, Finsupp.count_toMultiset]; rfl⟩
+      rw [← Multiset.coe_count, Multiset.coe_toList, Finsupp.count_toMultiset,
+        Finsupp.coe_equivFunOnFinite_symm]⟩
   choose w hw using hlist
   obtain ⟨T, hT, hTf⟩ := (AddSubmonoid.fg_iff _).mp <|
     AddSubmonoid.fg_of_subtractive (P := AddMonoidHom.mker φ) fun a ha b hab ↦ by
@@ -62,18 +63,9 @@ theorem List.exists_finite_forall_perm_flatten_of_prod_map_eq_one {ι M : Type*}
   have hmem : (l.count ·) ∈ AddSubmonoid.closure T := by
     rw [hT]
     exact (hφ l).trans (congrArg _ hl)
-  clear hl
-  generalize ha : (l.count ·) = a at hmem
-  induction hmem using AddSubmonoid.closure_induction generalizing l with
-  | mem a haT =>
-    exact ⟨[w a], by simpa using ⟨a, haT, rfl⟩, List.perm_iff_count.mpr fun i ↦ by
-      simpa using congr_fun (ha.trans (hw a).symm) i⟩
-  | zero => exact ⟨[], by simp, List.perm_iff_count.mpr fun i ↦ by simpa using congr_fun ha i⟩
-  | add a b _ _ iha ihb =>
-    obtain ⟨L, hL, hLa⟩ := iha (w a) (hw a)
-    obtain ⟨L', hL', hLb⟩ := ihb (w b) (hw b)
-    refine ⟨L ++ L', fun m hm ↦ (List.mem_append.mp hm).elim (hL m) (hL' m), ?_⟩
-    rw [List.flatten_append]
-    refine .trans (List.perm_iff_count.mpr fun i ↦ ?_) (hLa.append hLb)
-    rw [List.count_append]
-    exact (congr_fun ha i).trans (congrArg₂ (· + ·) (congr_fun (hw a) i) (congr_fun (hw b) i)).symm
+  obtain ⟨L, hL, hsum⟩ := AddSubmonoid.exists_list_of_mem_closure hmem
+  refine ⟨L.map w, fun m hm ↦ ?_, List.perm_iff_count.mpr fun i ↦ ?_⟩
+  · obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hm
+    exact ⟨a, hL a ha, rfl⟩
+  · rw [← congr_fun hsum i, Pi.list_sum_apply, List.count_flatten, List.map_map]
+    exact congrArg List.sum (List.map_congr_left fun a _ ↦ (congr_fun (hw a) i).symm)
