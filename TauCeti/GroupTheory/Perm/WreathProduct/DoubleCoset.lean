@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Perm.DoubleCoset
 public import TauCeti.GroupTheory.Perm.WreathProduct.Basic
+import Mathlib.Data.Bool.Basic
 import TauCeti.GroupTheory.DoubleCoset.Map
 
 /-!
@@ -16,25 +17,23 @@ For a colouring `c : ι → κ`, the elements of the wreath product `WreathProdu
 permutation preserves the colour of every point form a subgroup. For a subset `A ⊆ ι`, the block
 subgroup consists of those elements whose top permutation preserves `A` and its complement.
 
-On a finite index type, the double cosets of two block subgroups are classified by `2 × 2`
-contingency tables. Each element is classified by `TauCeti.contingencyTable` applied to its top
-permutation. These results are derived from the corresponding statements for the symmetric
-group in `TauCeti.GroupTheory.Perm.DoubleCoset`. The subgroup associated to a colouring is the
-product of the wreath products on its fibres, which describes the intersections appearing in
-Mackey's formula.
+On a finite index type, the double cosets of two fibre subgroups are classified by the
+level matrices of their top permutations. The block case uses Boolean membership indicators.
+The subgroup associated to a colouring is the product of the wreath products on its fibres,
+which describes the intersections appearing in Mackey's formula.
 
 ## Main definitions
 
 * `TauCeti.WreathProduct.fiberSubgroup`: elements whose top permutation preserves a colouring.
 * `TauCeti.WreathProduct.blockSubgroup`: elements whose top permutation preserves a subset.
-* `TauCeti.WreathProduct.doubleCosetQuotientEquivContingencyTables`: the bijection induced by the
-  contingency table.
+* `TauCeti.WreathProduct.doubleCosetQuotientEquivLevelMatrices`: the bijection induced by
+  the level matrix.
 * `TauCeti.WreathProduct.fiberSubgroupMulEquivPi`: decomposition over the fibres of a colouring.
 
 ## Main results
 
-* `TauCeti.WreathProduct.mem_doubleCoset_iff_contingencyTable_eq`: two elements lie in the same
-  double coset if and only if their top permutations have the same contingency table.
+* `TauCeti.WreathProduct.mem_doubleCoset_fiberSubgroup_iff_levelMatrix_eq`: the double-coset
+  criterion in terms of level matrices of top permutations.
 * `TauCeti.WreathProduct.mem_doubleCoset_fiberSubgroup_iff_occCount_eq`: classification
   of double cosets for arbitrary colourings.
 * `TauCeti.WreathProduct.fiberSubgroup_inf_map_conj`: the intersection with a conjugate for
@@ -47,6 +46,8 @@ Mackey's formula.
 -/
 
 public section
+
+open Finset
 
 namespace TauCeti.WreathProduct
 
@@ -87,6 +88,16 @@ theorem mem_blockSubgroup_iff {A : Set ι} {w : WreathProduct D ι} :
   rw [blockSubgroup_eq_fiberSubgroup, mem_fiberSubgroup]
   exact forall_congr' fun _ ↦ ⟨iff_of_eq, propext⟩
 
+open Bool in
+/-- A block subgroup is the fibre subgroup for the Boolean membership indicator, which
+allows the level-matrix classification to be applied with Boolean labels. -/
+theorem blockSubgroup_eq_fiberSubgroup_decide (A : Set ι) [DecidablePred (· ∈ A)] :
+    blockSubgroup D A = fiberSubgroup D (fun x ↦ decide (x ∈ A)) := by
+  ext w
+  rw [mem_blockSubgroup_iff, mem_fiberSubgroup]
+  exact forall_congr' fun _ ↦ ⟨decide_congr, fun h ↦ by
+    simpa only [decide_eq_true_eq] using iff_of_eq (congrArg (· = true) h)⟩
+
 /-- An element of the base group, that is, an element with trivial top permutation, lies in
 every fibre subgroup. -/
 theorem mem_fiberSubgroup_of_right_eq_one {κ : Type*} {c : ι → κ} {w : WreathProduct D ι}
@@ -104,16 +115,6 @@ theorem right_mem_fiberSubgroup_iff {κ : Type*} {c : ι → κ} {w : WreathProd
     w.right ∈ TauCeti.fiberSubgroup c ↔ w ∈ fiberSubgroup D c := by
   rw [TauCeti.mem_fiberSubgroup, mem_fiberSubgroup]
 
-/-- The contingency table is invariant under multiplication by the block subgroups on either
-side. -/
-theorem contingencyTable_mul_mul {A C : Set ι} {h k : WreathProduct D ι}
-    (hh : h ∈ blockSubgroup D A) (hk : k ∈ blockSubgroup D C) (g : WreathProduct D ι) :
-    TauCeti.contingencyTable A C (h * g * k).right =
-      TauCeti.contingencyTable A C g.right := by
-  simp only [SemidirectProduct.mul_right]
-  exact TauCeti.contingencyTable_mul_mul (right_mem_fiberSubgroup_iff.mpr hh)
-    (right_mem_fiberSubgroup_iff.mpr hk) g.right
-
 /-- Two elements of a wreath product on a finite index type lie in the same double coset of two
 fibre subgroups if and only if every pair of colours occurs equally often for their top
 permutations. -/
@@ -127,54 +128,58 @@ theorem mem_doubleCoset_fiberSubgroup_iff_occCount_eq [Finite ι] {κ κ' : Type
     DoubleCoset.mem_doubleCoset_comap_iff_of_surjective SemidirectProduct.rightHom_surjective]
   exact TauCeti.mem_doubleCoset_fiberSubgroup_iff_occCount_eq c c' g.right g'.right
 
-/-- Two elements of a wreath product on a finite index type lie in the same double coset of two
-block subgroups if and only if their top permutations have the same contingency table. -/
-theorem mem_doubleCoset_iff_contingencyTable_eq [Finite ι] (A C : Set ι)
+section LevelMatrix
+
+variable {κ κ' : Type*} [Fintype ι] [DecidableEq κ] [DecidableEq κ']
+
+/-- Two elements of the wreath product lie in the same double coset of the subgroups preserving
+the labellings if and only if their top permutations have the same level matrix. -/
+theorem mem_doubleCoset_fiberSubgroup_iff_levelMatrix_eq (c : ι → κ) (c' : ι → κ')
     (g g' : WreathProduct D ι) :
-    g' ∈ DoubleCoset.doubleCoset g (blockSubgroup D A : Set (WreathProduct D ι))
-        (blockSubgroup D C : Set (WreathProduct D ι)) ↔
-      TauCeti.contingencyTable A C g.right = TauCeti.contingencyTable A C g'.right := by
-  rw [blockSubgroup_eq_fiberSubgroup, blockSubgroup_eq_fiberSubgroup,
-    fiberSubgroup_eq_comap, fiberSubgroup_eq_comap,
+    g' ∈ DoubleCoset.doubleCoset g (fiberSubgroup D c : Set (WreathProduct D ι))
+        (fiberSubgroup D c') ↔ levelMatrix c' c g.right = levelMatrix c' c g'.right := by
+  rw [fiberSubgroup_eq_comap c, fiberSubgroup_eq_comap c',
     DoubleCoset.mem_doubleCoset_comap_iff_of_surjective SemidirectProduct.rightHom_surjective]
-  exact TauCeti.mem_doubleCoset_iff_contingencyTable_eq A C g.right g'.right
+  exact TauCeti.mem_doubleCoset_fiberSubgroup_iff_levelMatrix_eq c c' g.right g'.right
 
-/-- Every nonnegative integer table with the cardinalities of the blocks and their complements
-as margins is the contingency table of some element of the wreath product. -/
-theorem exists_contingencyTable_eq [Finite ι] {A C : Set ι}
-    {t : ℕ × ℕ × ℕ × ℕ} (ht : t ∈ TauCeti.contingencyTables A C) :
-    ∃ g : WreathProduct D ι, TauCeti.contingencyTable A C g.right = t := by
-  obtain ⟨σ, hσ⟩ := TauCeti.exists_contingencyTable_eq ht
-  refine ⟨SemidirectProduct.inr σ, ?_⟩
-  rw [SemidirectProduct.right_inr]
-  exact hσ
+variable [Fintype κ] [Fintype κ']
 
-/-- On a finite index type, the double cosets of two block subgroups correspond bijectively, via
-the contingency table, to the nonnegative integer tables with the cardinalities of the blocks and
-their complements as margins. -/
-noncomputable def doubleCosetQuotientEquivContingencyTables [Finite ι] (A C : Set ι) :
-    DoubleCoset.Quotient (blockSubgroup D A : Set (WreathProduct D ι))
-      (blockSubgroup D C : Set (WreathProduct D ι)) ≃ TauCeti.contingencyTables A C :=
-  (DoubleCoset.quotientEquivOfSurjective
-      (SemidirectProduct.rightHom_surjective :
-        Function.Surjective (SemidirectProduct.rightHom : WreathProduct D ι →* Equiv.Perm ι))
-      (H := blockSubgroup D A) (K := blockSubgroup D C)
-      (H' := TauCeti.fiberSubgroup (fun x ↦ x ∈ A))
-      (K' := TauCeti.fiberSubgroup (fun x ↦ x ∈ C))
-      ((blockSubgroup_eq_fiberSubgroup A).trans (fiberSubgroup_eq_comap _))
-      ((blockSubgroup_eq_fiberSubgroup C).trans (fiberSubgroup_eq_comap _))).trans
-    (TauCeti.doubleCosetQuotientEquivContingencyTables A C)
+/-- Every matrix with the prescribed level-set sizes as margins is realized by the top
+permutation of a wreath product element. -/
+theorem exists_levelMatrix_right_eq_of_hasMarginals (c : ι → κ) (c' : ι → κ')
+    {A : Matrix κ' κ ℕ}
+    (hA : A.HasMarginals (fun i ↦ #{x | c' x = i}) (fun j ↦ #{x | c x = j})) :
+    ∃ g : WreathProduct D ι, levelMatrix c' c g.right = A := by
+  obtain ⟨σ, hσ⟩ := exists_levelMatrix_eq_of_hasMarginals c' c hA
+  exact ⟨SemidirectProduct.inr σ, by rwa [SemidirectProduct.right_inr]⟩
+
+/-- Level matrices of top permutations classify the double cosets of the subgroups preserving
+the two labellings. -/
+noncomputable def doubleCosetQuotientEquivLevelMatrices (c : ι → κ) (c' : ι → κ') :
+    DoubleCoset.Quotient (fiberSubgroup D c : Set (WreathProduct D ι)) (fiberSubgroup D c') ≃
+      {A : Matrix κ' κ ℕ // A.HasMarginals (fun i ↦ #{x | c' x = i}) (fun j ↦ #{x | c x = j})} :=
+  (DoubleCoset.quotientEquivOfSurjective SemidirectProduct.rightHom_surjective
+      (fiberSubgroup_eq_comap c) (fiberSubgroup_eq_comap c')).trans
+    (TauCeti.doubleCosetQuotientEquivLevelMatrices c c')
 
 @[simp]
-theorem doubleCosetQuotientEquivContingencyTables_mk [Finite ι] (A C : Set ι)
+theorem doubleCosetQuotientEquivLevelMatrices_apply_mk (c : ι → κ) (c' : ι → κ')
     (g : WreathProduct D ι) :
-    (doubleCosetQuotientEquivContingencyTables A C (DoubleCoset.mk _ _ g) : ℕ × ℕ × ℕ × ℕ) =
-      TauCeti.contingencyTable A C g.right := by
-  -- The equivalence first sends the double coset of g to that of its top permutation.
-  rw [doubleCosetQuotientEquivContingencyTables, Equiv.trans_apply,
+    (doubleCosetQuotientEquivLevelMatrices c c' (DoubleCoset.mk _ _ g) : Matrix κ' κ ℕ) =
+      levelMatrix c' c g.right := by
+  rw [doubleCosetQuotientEquivLevelMatrices, Equiv.trans_apply,
     DoubleCoset.quotientEquivOfSurjective_apply_mk,
-    TauCeti.doubleCosetQuotientEquivContingencyTables_mk,
-    SemidirectProduct.rightHom_eq_right]
+    TauCeti.doubleCosetQuotientEquivLevelMatrices_apply_mk, SemidirectProduct.rightHom_eq_right]
+
+@[simp]
+theorem doubleCosetQuotientEquivLevelMatrices_symm_apply_levelMatrix (c : ι → κ) (c' : ι → κ')
+    (g : WreathProduct D ι) :
+    (doubleCosetQuotientEquivLevelMatrices c c').symm ⟨levelMatrix c' c g.right, by simp⟩ =
+      DoubleCoset.mk _ _ g := by
+  apply (Equiv.symm_apply_eq _).2
+  exact Subtype.ext (doubleCosetQuotientEquivLevelMatrices_apply_mk c c' g).symm
+
+end LevelMatrix
 
 section Fibers
 
