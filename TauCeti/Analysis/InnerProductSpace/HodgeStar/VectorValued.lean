@@ -182,9 +182,7 @@ theorem vectorFormInner_eq_sum_powersetCard {ι : Type*} [Fintype ι] [LinearOrd
       B (F (ιMulti ℝ k (b ∘ powersetCard.ofFinEmbEquiv.symm s)))
         (G (ιMulti ℝ k (b ∘ powersetCard.ofFinEmbEquiv.symm s))) := by
   rw [vectorFormInner_eq_sum (b.exteriorPower k)]
-  refine Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [← OrthonormalBasis.coe_toBasis, OrthonormalBasis.toBasis_exteriorPower, basis_apply,
-    ιMulti_family, OrthonormalBasis.coe_toBasis]
+  simp only [b.exteriorPower_apply]
 
 /-- **The pairing of two-forms in a frame**: for an orthonormal basis `e` indexed by `Fin 4`,
 `⟨F, G⟩ = ∑_{i < j} B (F (eᵢ ∧ eⱼ), G (eᵢ ∧ eⱼ))`. -/
