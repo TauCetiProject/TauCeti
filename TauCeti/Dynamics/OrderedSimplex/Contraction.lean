@@ -481,4 +481,53 @@ theorem eventual_contraction (d : ℕ) :
   · rw [div_lt_one (by positivity)]
     linarith
 
+/-- The derivative within the ordered simplex of the delay of a word is bounded by a partial
+geometric sum whose ratio comes from the contraction of the word maps. -/
+theorem norm_fderivWithin_wordDelay_le_sum (u : List (ℕ × Fin d)) {x : Fin d → ℝ}
+    (hx : x ∈ orderedSimplex d) :
+    ‖fderivWithin ℝ (wordDelay u) (orderedSimplex d) x‖ ≤
+      2 * (8 * ((d : ℝ) + 1) ^ 2) * ∑ j ∈ Finset.range u.length, ((40 * (d : ℝ) + 39) / (40 * (d :
+          ℝ) + 41)) ^ j := by
+  induction u using List.reverseRecOn with
+  | nil =>
+    have hnil : wordDelay ([] : List (ℕ × Fin d)) = fun _ => 0 := funext wordDelay_nil
+    rw [hnil]
+    simp
+  | append_singleton u a ih =>
+    have hux := wordMap_mem_orderedSimplex u hx
+    have hT := ((contDiffOn_wordDelay u 1).differentiableOn one_ne_zero x hx).hasFDerivWithinAt
+    have hF := ((contDiffOn_wordMap u 1).differentiableOn one_ne_zero x hx).hasFDerivWithinAt
+    have ha :=
+      ((contDiffOn_branchDelay a (n := 1)).differentiableOn one_ne_zero _ hux).hasFDerivWithinAt
+    have heq : wordDelay (u ++ [a]) = wordDelay u + branchDelay a ∘ wordMap u := by
+      funext y
+      simp
+    rw [heq, (hT.add (ha.comp x hF (mapsTo_wordMap u))).fderivWithin
+      (uniqueDiffOn_orderedSimplex d x hx)]
+    have hcomp :
+        ‖(fderivWithin ℝ (branchDelay a) (orderedSimplex d) (wordMap u x)).comp
+          (fderivWithin ℝ (wordMap u) (orderedSimplex d) x)‖ ≤
+          2 * ((8 * ((d : ℝ) + 1) ^ 2) * ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) ^ u.length) :=
+      (ContinuousLinearMap.opNorm_comp_le _ _).trans <|
+        mul_le_mul (norm_fderivWithin_branchDelay_le_two a hux)
+          (norm_fderivWithin_wordMap_le u hx) (norm_nonneg _) (by norm_num)
+    refine (norm_add_le _ _).trans ?_
+    simp only [List.length_append, List.length_singleton, Finset.sum_range_succ]
+    linarith
+
+/-- On the ordered simplex, the derivatives of the delays of all words are bounded by one
+constant, depending only on the dimension. -/
+theorem norm_fderivWithin_wordDelay_le (u : List (ℕ × Fin d)) {x : Fin d → ℝ}
+    (hx : x ∈ orderedSimplex d) :
+    ‖fderivWithin ℝ (wordDelay u) (orderedSimplex d) x‖ ≤
+      2 * (8 * ((d : ℝ) + 1) ^ 2) /
+        (1 - ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41))) := by
+  refine (norm_fderivWithin_wordDelay_le_sum u hx).trans ?_
+  have hρ : ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) < 1 := by
+    rw [div_lt_one (by positivity)]
+    linarith
+  rw [le_div_iff₀ (sub_pos.2 hρ), mul_assoc, geom_sum_mul_neg]
+  have hp : 0 ≤ ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) ^ u.length := by positivity
+  nlinarith
+
 end TauCeti

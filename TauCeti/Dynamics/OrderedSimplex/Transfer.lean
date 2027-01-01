@@ -349,6 +349,70 @@ theorem norm_transferOp_iterate_le_of_bound {s : ℂ} (hs : 1 < s.re) {f : (Fin 
 
 /-! ### Continuity -/
 
+/-- On the ordered simplex, the real weight of a word is at most the product of bounds for its
+letters. -/
+theorem exp_neg_mul_wordDelay_le_prod {σ : ℝ} (hσ : 0 ≤ σ) (u : List (ℕ × Fin d))
+    {x : Fin d → ℝ} (hx : x ∈ orderedSimplex d) :
+    Real.exp (-σ * wordDelay u x) ≤
+      (u.map fun a => (((a.1 : ℝ) + 3) / 2) ^ (-σ)).prod := by
+  induction u generalizing x with
+  | nil => simp
+  | cons a u ih =>
+    have hbranch : Real.exp (-σ * branchDelay a x) ≤ (((a.1 : ℝ) + 3) / 2) ^ (-σ) := by
+      have h := norm_branchWeight_le a (s := (σ : ℂ)) (by simpa using hσ) hx
+      rwa [norm_branchWeight, Complex.ofReal_re] at h
+    simp only [wordDelay_cons, mul_add, Real.exp_add, List.map_cons, List.prod_cons]
+    exact mul_le_mul hbranch (ih (branchMap_mem_orderedSimplex a hx)) (Real.exp_pos _).le
+      (by positivity)
+
+/-- For `σ > 1`, the products of the letter bounds are summable over words of any fixed
+length. -/
+theorem summable_prod_add_three_div_two_rpow {σ : ℝ} (hσ : 1 < σ) (m : ℕ) :
+    Summable fun u : Fin m → ℕ × Fin d =>
+      ∏ i : Fin m, ((((u i).1 : ℝ) + 3) / 2) ^ (-σ) := by
+  induction m with
+  | zero => exact Summable.of_finite
+  | succ m ih =>
+    rw [← (Fin.consEquiv fun _ => ℕ × Fin d).summable_iff]
+    have hp := (summable_add_three_div_two_rpow (d := d) hσ).mul_of_nonneg ih
+      (fun _ => by positivity) (fun _ => Finset.prod_nonneg fun _ _ => by positivity)
+    convert hp using 1
+    funext p
+    simp [Fin.prod_univ_succ, Fin.consEquiv]
+
+/-- Iterates of the transfer operator at a real parameter, applied to a bounded real function, are
+given by a real series over words. -/
+theorem transferOp_iterate_ofReal_re {σ : ℝ} (hσ : 1 < σ)
+    {h : (Fin d → ℝ) → ℝ} {K : ℝ} (hh : ∀ y ∈ orderedSimplex d, ‖h y‖ ≤ K)
+    (m : ℕ) {w : Fin d → ℝ} (hw : w ∈ orderedSimplex d) :
+    ((transferOp d (σ : ℂ))^[m] (fun y => (h y : ℂ)) w).re =
+      ∑' u : Fin m → ℕ × Fin d,
+        Real.exp (-σ * wordDelay (List.ofFn u) w) * h (wordMap (List.ofFn u) w) := by
+  rw [transferOp_iterate_apply (s := (σ : ℂ)) (f := fun y => (h y : ℂ)) (C := K)
+    (by simpa using hσ) (fun y hy => by simpa using hh y hy) m hw]
+  have hterm : ∀ u : Fin m → ℕ × Fin d,
+      Complex.exp (-(σ : ℂ) * wordDelay (List.ofFn u) w) * (h (wordMap (List.ofFn u) w) : ℂ) =
+        ((Real.exp (-σ * wordDelay (List.ofFn u) w) * h (wordMap (List.ofFn u) w) : ℝ) : ℂ) := by
+    intro u
+    push_cast
+    rfl
+  rw [tsum_congr hterm, ← Complex.ofReal_tsum, Complex.ofReal_re]
+
+/-- Iterates of the transfer operator are dominated by the iterates at the real part of the
+parameter, applied to the norm of a bounded function. -/
+theorem norm_transferOp_iterate_le {s : ℂ} (hs : 1 < s.re) {f : (Fin d → ℝ) → ℂ} {C : ℝ}
+    (hf : ∀ y ∈ orderedSimplex d, ‖f y‖ ≤ C) (m : ℕ) {w : Fin d → ℝ}
+    (hw : w ∈ orderedSimplex d) :
+    ‖(transferOp d s)^[m] f w‖ ≤
+      ((transferOp d (s.re : ℂ))^[m] (fun y => (‖f y‖ : ℂ)) w).re := by
+  rw [transferOp_iterate_ofReal_re (h := fun y => ‖f y‖) hs
+      (fun y hy => by simpa using hf y hy) m hw,
+    transferOp_iterate_apply hs hf m hw]
+  refine (norm_tsum_le_tsum_norm (summable_norm_exp_wordDelay_mul hs hf m hw)).trans_eq ?_
+  refine tsum_congr fun u => ?_
+  rw [norm_mul, Complex.norm_exp]
+  simp
+
 /-- For `1 < Re s`, the transfer operator maps functions continuous on the simplex to functions
 continuous on the simplex: on the compact simplex `f` is bounded, and the series converges
 uniformly by the Weierstrass M-test. -/
