@@ -9,6 +9,8 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Basic
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Complete
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Critical
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Schwartz
+import TauCeti.MeasureTheory.Integral.Bochner.Markov
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # The product estimates in homogeneous Besov spaces fail at the endpoints
@@ -48,7 +50,7 @@ public section
 
 noncomputable section
 
-open FourierTransform MeasureTheory Metric Module TemperedDistribution Topology Filter
+open MeasureTheory Module TemperedDistribution
 open scoped ENNReal SchwartzMap
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -111,42 +113,6 @@ namespace HomogeneousBesovSpace
 variable (φ : ContDiffBump (0 : E))
 
 /-! ### The upper endpoint -/
-
-/-- If `∫ a²ᵐ b² ≤ K M²ᵐ` for every `m` and `b 0 ≠ 0`, then `|a 0| ≤ M`. -/
-private theorem abs_apply_zero_le_of_forall_integral_le {a b : E → ℝ} (ha : Continuous a)
-    (hb : Continuous b) (hb₀ : b 0 ≠ 0)
-    (hi : ∀ m : ℕ, Integrable fun x ↦ a x ^ (2 * m) * b x ^ 2) {K M : ℝ} (hM : 0 ≤ M)
-    (h : ∀ m : ℕ, ∫ x, a x ^ (2 * m) * b x ^ 2 ≤ K * M ^ (2 * m)) : |a 0| ≤ M := by
-  by_contra! hlt
-  obtain ⟨c, hMc, hca⟩ := exists_between hlt
-  have hc : 0 < c := hM.trans_lt hMc
-  have hb₁ : 0 < b 0 ^ 2 := by positivity
-  -- On a ball around the origin `|a| ≥ c` and `b² ≥ b(0)² / 2`.
-  obtain ⟨ρ, hρ, hball⟩ := Metric.eventually_nhds_iff_ball.1
-    ((ha.abs.tendsto 0 |>.eventually_const_lt hca).and
-      ((hb.pow 2).tendsto 0 |>.eventually_const_lt (half_lt_self hb₁)))
-  set V := (volume : Measure E).real (ball 0 ρ)
-  have hV : 0 < V := ENNReal.toReal_pos (measure_ball_pos volume 0 hρ).ne' measure_ball_lt_top.ne
-  have hm (m : ℕ) : V * (b 0 ^ 2 / 2) ≤ K * ((M / c) ^ 2) ^ m := by
-    have h1 : V * (c ^ (2 * m) * (b 0 ^ 2 / 2)) ≤ K * M ^ (2 * m) := calc
-      V * (c ^ (2 * m) * (b 0 ^ 2 / 2)) = ∫ _ in ball (0 : E) ρ, c ^ (2 * m) * (b 0 ^ 2 / 2) := by
-          rw [setIntegral_const, smul_eq_mul]
-      _ ≤ ∫ x in ball (0 : E) ρ, a x ^ (2 * m) * b x ^ 2 := by
-          refine setIntegral_mono_on (integrableOn_const measure_ball_lt_top.ne)
-            (hi m).integrableOn measurableSet_ball fun x hx ↦ ?_
-          rw [← (even_two_mul m).pow_abs (a x)]
-          gcongr
-          · exact (hball x hx).1.le
-          · exact (hball x hx).2.le
-      _ ≤ ∫ x, a x ^ (2 * m) * b x ^ 2 := setIntegral_le_integral (hi m) <| .of_forall fun x ↦
-          mul_nonneg ((even_two_mul m).pow_nonneg _) (sq_nonneg _)
-      _ ≤ _ := h m
-    rw [← pow_mul, div_pow, ← mul_div_assoc K, le_div_iff₀ (by positivity)]
-    linarith
-  have hlim := (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (M / c) ^ 2) (by positivity)
-    (pow_lt_one₀ (by positivity) ((div_lt_one hc).2 hMc) two_ne_zero)).const_mul K
-  rw [mul_zero] at hlim
-  exact (ge_of_tendsto' hlim hm).not_gt (by positivity)
 
 /-- The pairing `u ↦ ∫ f u` with a Schwartz function `f` is bounded on the Schwartz functions of
 `\dot B^s_{2,r}` for `s < n / 2`. -/
@@ -236,18 +202,22 @@ theorem not_exists_norm_mul_le {s : ℝ} (hs : -((finrank ℝ E : ℝ) / 2) < s)
             mul_le_mul (le_max_left _ _) hwn (norm_nonneg _) (le_max_right _ _)
         _ = _ := by ring
   rw [hre (hg 0), Complex.norm_real, Real.norm_eq_abs]
-  refine abs_apply_zero_le_of_forall_integral_le (a := fun x ↦ (g x).re) (b := fun x ↦ (f x).re)
-    (K := max K 0 * ‖hmem.toHomogeneousBesovSpace‖) (by fun_prop) (by fun_prop) ?_
-    (fun m ↦ ?_) hM fun m ↦ ?_
-  · exact fun h ↦ hf₀ (Complex.ext h (hf 0))
-  · obtain ⟨h, hh, -⟩ := hpow m
-    have hi := (SchwartzMap.pairing (ContinuousLinearMap.mul ℂ ℂ) f h).integrable (μ := volume)
-    refine hi.re.congr (.of_forall fun x ↦ ?_)
-    simp only [pairing_mul_apply, hh, RCLike.re_eq_complex_re, Complex.ofReal_re]
-  · obtain ⟨h, hh, hle⟩ := hpow m
-    simp_rw [hh] at hle
-    rw [integral_complex_ofReal, Complex.norm_real] at hle
-    exact (le_abs_self _).trans hle
+  -- The even moments of `g` against `f²` bound `|g|` by `M` where `f ≠ 0`, so at the origin.
+  have hae : ∀ᵐ x, (f x).re ^ 2 ≠ 0 → |(g x).re| ≤ M := by
+    refine ae_abs_le_of_integral_pow_mul_le (M := max K 0 * ‖hmem.toHomogeneousBesovSpace‖) hM
+      (.of_forall fun _ ↦ sq_nonneg _) (fun m ↦ ?_) fun m ↦ ?_
+    · obtain ⟨h, hh, -⟩ := hpow m
+      have hi := (SchwartzMap.pairing (ContinuousLinearMap.mul ℂ ℂ) f h).integrable (μ := volume)
+      refine hi.re.congr (.of_forall fun x ↦ ?_)
+      simp only [pairing_mul_apply, hh, RCLike.re_eq_complex_re, Complex.ofReal_re]
+    · obtain ⟨h, hh, hle⟩ := hpow m
+      simp_rw [hh] at hle
+      rw [integral_complex_ofReal, Complex.norm_real] at hle
+      exact (le_abs_self _).trans hle
+  have hU : IsOpen {x | (f x).re ^ 2 ≠ 0} := isOpen_ne_fun (by fun_prop) (by fun_prop)
+  exact ContinuousOn.le_of_ae_le (f := fun x ↦ |(g x).re|) (g := fun _ ↦ M) hU (by fun_prop)
+    (by fun_prop) ((ae_restrict_iff' hU.measurableSet).2 hae) 0
+    (pow_ne_zero 2 fun h ↦ hf₀ (Complex.ext h (hf 0)))
 
 /-- **Dimension four, `σ = 1`.** On a four-dimensional space no constant `C` satisfies
 `‖f g‖_{\dot H^1} ≤ C ‖f‖_{\dot H^1} ‖g‖_{\dot H^2}` for all real Schwartz functions `f` and `g`. -/
