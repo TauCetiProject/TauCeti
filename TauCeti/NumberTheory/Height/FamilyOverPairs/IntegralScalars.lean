@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
+import TauCeti.Algebra.Module.Lattice.BaseChange
 
 /-!
 # Local integers of a pair and integral scalars of its embedding
@@ -60,21 +61,16 @@ theorem mem_restrictIntegers {ι : PrimePadicIso}
     x ∈ ι.restrictIntegers L ↔ x ∈ L :=
   Iff.rfl
 
-/-- Restricting a submodule along an equality of subrings of `ℂ` preserves full lattices. -/
-private theorem isFullLattice_comap_inclusion {V : Type*} [AddCommGroup V] [Module ℂ V]
-    {A B : Subring ℂ} (h : A = B) (L : Submodule B V) [hL : L.IsFullLattice ℂ] :
-    (L.comap (σ₁₂ := Subring.inclusion h.le)
-      { toFun := id
-        map_add' _ _ := rfl
-        map_smul' _ _ := rfl }).IsFullLattice ℂ := by
-  subst h
-  exact hL
-
 /-- A full lattice over the integral scalars of the embedding of `ι` is a full lattice over the
 local integers `ι.integers`. -/
 instance isFullLattice_restrictIntegers {V : Type*} [AddCommGroup V] [Module ℂ V]
     (ι : PrimePadicIso) (L : Submodule (RingHom.integralScalarSubring ι.iso.toRingHom) V)
-    [L.IsFullLattice ℂ] : (ι.restrictIntegers L).IsFullLattice ℂ :=
-  isFullLattice_comap_inclusion ι.integers_eq_integralScalarSubring L
+    [L.IsFullLattice ℂ] : (ι.restrictIntegers L).IsFullLattice ℂ := by
+  let : Algebra ι.integers (RingHom.integralScalarSubring ι.iso.toRingHom) :=
+    (Subring.inclusion ι.integers_eq_integralScalarSubring.le).toAlgebra
+  have : IsScalarTower ι.integers (RingHom.integralScalarSubring ι.iso.toRingHom) V :=
+    .of_algebraMap_smul fun _ _ ↦ rfl
+  exact Submodule.IsFullLattice.restrictScalars_of_surjective (A := ι.integers)
+    (fun ⟨z, hz⟩ ↦ ⟨⟨z, ι.integers_eq_integralScalarSubring.ge hz⟩, rfl⟩) L
 
 end TauCeti.PrimePadicIso
