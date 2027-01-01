@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Properties
 public import TauCeti.Topology.Homotopy.HomotopyGroup.BasepointChange
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Prod
+import TauCeti.CategoryTheory.Category.ULift
 import TauCeti.Topology.Homotopy.HomotopyGroup.HomotopyEquiv
 import TauCeti.Topology.Homotopy.HomotopyGroup.Product
 
@@ -52,6 +54,8 @@ weak homotopy equivalence of classifying spaces, for example if it is a left adj
 * `CategoryTheory.Functor.isWeakHomotopyEquivalence_classifyingSpaceMap`,
   `CategoryTheory.Functor.isWeakHomotopyEquivalence_classifyingSpaceMap_of_isRightAdjoint`: left
   and right adjoints induce weak homotopy equivalences of classifying spaces.
+* `TauCeti.CategoryTheory.classifyingSpace.isWeakHomotopyEquivalence_mapOfFunctor`: a left adjoint
+  between categories in different universes induces a weak homotopy equivalence.
 * `CategoryTheory.Functor.isWeakHomotopyEquivalence_prodMk_classifyingSpaceMap`: the components
   of a functor `E ⥤ C × D` which induces a weak homotopy equivalence of classifying spaces, for
   example of a left adjoint, induce a weak homotopy equivalence `BE → BC × BD`.
@@ -61,7 +65,7 @@ weak homotopy equivalence of classifying spaces, for example if it is a left adj
 
 public section
 
-universe v u
+universe v₁ v₂ v u₁ u₂ u
 
 namespace CategoryTheory.Functor
 
@@ -241,3 +245,28 @@ theorem classifyingSpaceHomotopyGroupHom_app_comp {F F' : C ⥤ D} (η : F ⟶ F
     homotopyGroupTransport_trans, Function.comp_apply]
 
 end CategoryTheory.NatTrans
+
+open CategoryTheory
+
+namespace TauCeti.CategoryTheory.classifyingSpace
+
+/-- **A left adjoint induces a weak homotopy equivalence** of classifying spaces, for categories in
+arbitrary universes. In particular an equivalence of categories does. -/
+theorem isWeakHomotopyEquivalence_mapOfFunctor {C : Type u₁} [Category.{v₁} C] {D : Type u₂}
+    [Category.{v₂} D] (F : C ⥤ D) [F.IsLeftAdjoint] :
+    (mapOfFunctor F).IsWeakHomotopyEquivalence := by
+  -- Compare `F` with the functor `F'` which it induces between small categories in one universe.
+  let F' : AsSmall.{max u₂ v₂} C ⥤ AsSmall.{max u₁ v₁} D := AsSmall.down ⋙ F ⋙ AsSmall.up
+  have h : (asSmallHomeomorph D).toContinuousMap.comp (mapOfFunctor F) =
+      F'.classifyingSpaceMap.hom.comp (asSmallHomeomorph C).toContinuousMap := by
+    have hC : (asSmallHomeomorph.{max u₂ v₂} C).toContinuousMap = mapOfFunctor AsSmall.up :=
+      ContinuousMap.ext asSmallHomeomorph_apply_eq_mapOfFunctor
+    have hD : (asSmallHomeomorph.{max u₁ v₁} D).toContinuousMap = mapOfFunctor AsSmall.up :=
+      ContinuousMap.ext asSmallHomeomorph_apply_eq_mapOfFunctor
+    simp only [hC, hD, ← mapOfFunctor_eq_classifyingSpaceMap, ← mapOfFunctor_comp, F',
+      ← Functor.assoc, AsSmall.up_comp_down, Functor.id_comp]
+  rw [← (asSmallHomeomorph D).isWeakHomotopyEquivalence.postcomp_iff, h]
+  exact F'.isWeakHomotopyEquivalence_classifyingSpaceMap.comp
+    (asSmallHomeomorph C).isWeakHomotopyEquivalence
+
+end TauCeti.CategoryTheory.classifyingSpace

@@ -66,6 +66,8 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.integral_apply_congr`: `(V ●[B] X) t ω` depends only on the path of `X`
   at `ω` up to time `t`, and `TauCeti.SimpleProcess.integral_apply_congr_ae` is its almost sure
   version.
+* `TauCeti.SimpleProcess.integral_apply_min_of_forall_snd_le`: the elementary integral is constant
+  after the right endpoints of the intervals of the simple process.
 * `TauCeti.SimpleProcess.integral_apply_eq_of_sub_bot`: it depends only on the increments of that
   path from `⊥`.
 * `TauCeti.SimpleProcess.integral_apply_sub_integral_apply_eq_sum`: the increments of the elementary
@@ -735,6 +737,16 @@ theorem integral_apply_congr_ae (V : SimpleProcess E 𝓕) {X Y : ι → Ω → 
   filter_upwards [hp] with ω hω
   simp only [integral_apply]
   exact Finset.sum_congr rfl fun p hpV ↦ by rw [(hω p hpV).1, (hω p hpV).2]
+
+/-- The elementary integral is constant after the right endpoints of the intervals of the simple
+process. -/
+theorem integral_apply_min_of_forall_snd_le (V : SimpleProcess E 𝓕) (X : ι → Ω → F) {T : ι}
+    (hT : ∀ p ∈ V.value.support, p.2 ≤ T) (t : ι) : (V ●[B] X) (min T t) = (V ●[B] X) t := by
+  ext ω
+  simp only [integral_apply]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  rw [← min_assoc, ← min_assoc, min_eq_left (hT p hp),
+    min_eq_left ((V.le_of_mem_support_value p hp).trans (hT p hp))]
 
 /-- `(V ●[B] X) t ω` depends only on the increments from `⊥` of the path of `X` at `ω` on
 `[⊥, t]`. -/

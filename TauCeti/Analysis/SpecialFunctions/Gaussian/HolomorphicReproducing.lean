@@ -9,10 +9,8 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
-import Mathlib.Analysis.Complex.MeanValue
-import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.Complex.CircleInvariantWeight
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Reproducing
-import TauCeti.MeasureTheory.Measure.Haar.ComplexRotation
 
 /-!
 # Reproducing formula for entire functions with an integrable Gaussian weight
@@ -28,10 +26,9 @@ the weight `exp (-|w|²)`. For an entire function `F` on `ι → ℂ` with
 
 The first statement reduces, after the translation `w = z + u`, to the Gaussian mean value
 property `∫ H(u) exp (-|u|²) dμ = H(0)` of an entire `H`. This holds because the measure and the
-weight are invariant under the rotations `u ↦ e^{iθ} u` (`MeasureTheory.Measure.
-integral_comp_smul_of_norm_eq_one`), and averaging over `θ` replaces `H(u)` by the circle average
-of `λ ↦ H(λ u)`, which is `H(0)` (`DiffContOnCl.circleAverage`). The exponential case of the
-reproducing formula is `TauCeti.integral_cexp_reproducing`.
+weight are invariant under the rotations `u ↦ e^{iθ} u`
+(`Differentiable.integral_smul_eq_smul_apply_zero`). The exponential case of the reproducing formula
+is `TauCeti.integral_cexp_reproducing`.
 
 ## Main results
 
@@ -95,45 +92,14 @@ private theorem norm_mul_cexp_sum_conj_mul_mul_cexp_neg_sum_le (F : (ι → ℂ)
 theorem integral_mul_cexp_neg_sum_norm_sq_volume {H : (ι → ℂ) → ℂ}
     (hH : Differentiable ℂ H) (hi : Integrable fun u ↦ H u * cexp (-∑ i, (‖u i‖ : ℂ) ^ 2)) :
     ∫ u, H u * cexp (-∑ i, (‖u i‖ : ℂ) ^ 2) = H 0 * (π : ℂ) ^ Fintype.card ι := by
-  set g : (ι → ℂ) → ℂ := fun u ↦ H u * cexp (-∑ i, (‖u i‖ : ℂ) ^ 2) with hg
-  have hgc : Continuous g := by have := hH.continuous; fun_prop
-  have hc (θ : ℝ) : ‖circleMap 0 1 θ‖ = 1 := by simp
-  have hrot (θ : ℝ) (f : (ι → ℂ) → ℂ) :=
-    volume.integral_comp_smul_of_norm_eq_one (hc θ) f
-  have hrotn (θ : ℝ) (f : (ι → ℂ) → ℝ) :=
-    volume.integral_comp_smul_of_norm_eq_one (hc θ) f
-  -- Averaging over the angle, the inner integral is a circle average of `λ ↦ H (λ • u)`.
-  have hcirc (u : ι → ℂ) : ∫ θ in Set.Ioc 0 (2 * π), g (circleMap 0 1 θ • u) =
-      2 * π * (H 0 * cexp (-∑ i, (‖u i‖ : ℂ) ^ 2)) := by
-    have hmean := ((hH.comp (differentiable_id.smul_const u)).diffContOnCl
-      (s := Metric.ball 0 |1|)).circleAverage
-    simp only [Real.circleAverage_def, Function.comp_def, id_eq, zero_smul] at hmean
-    simp only [hg, Pi.smul_apply, smul_eq_mul, norm_mul, hc, one_mul]
-    rw [integral_mul_const, ← intervalIntegral.integral_of_le Real.two_pi_pos.le, ← hmean,
-      real_smul]
-    push_cast
-    field_simp
-  have hint : Integrable (Function.uncurry fun θ u ↦ g (circleMap 0 1 θ • u))
-      ((volume.restrict (Set.Ioc 0 (2 * π))).prod volume) := by
-    refine (integrable_prod_iff (hgc.comp (((continuous_circleMap 0 1).comp
-      continuous_fst).smul continuous_snd)).aestronglyMeasurable).2
-      ⟨ae_of_all _ fun θ ↦ ?_, ?_⟩
-    · exact ((volume.measurePreserving_smul_of_norm_eq_one (hc θ)).integrable_comp
-        hgc.aestronglyMeasurable).2 hi
-    · exact (integrable_const (∫ u, ‖g u‖)).congr
-        (ae_of_all _ fun θ ↦ (hrotn θ fun u ↦ ‖g u‖).symm)
+  -- The weight is the real function `exp (-|u|²)`, which is invariant under rotations.
+  have hw (u : ι → ℂ) : cexp (-∑ i, (‖u i‖ : ℂ) ^ 2) = (Real.exp (-∑ i, ‖u i‖ ^ 2) : ℝ) := by
+    simp only [ofReal_exp, ofReal_neg, ofReal_sum, ofReal_pow]
   have hgauss : ∫ u : ι → ℂ, cexp (-∑ i, (‖u i‖ : ℂ) ^ 2) = (π : ℂ) ^ Fintype.card ι := by
     simpa using integral_cexp_neg_sum_mul_norm_sq_add (ι := ι) (a := fun _ ↦ 1) (by simp) 0 0
-  have hswap : ∫ θ in Set.Ioc 0 (2 * π), ∫ u, g (circleMap 0 1 θ • u) =
-      ∫ u, ∫ θ in Set.Ioc 0 (2 * π), g (circleMap 0 1 θ • u) :=
-    integral_integral_swap hint
-  rw [integral_congr_ae (ae_of_all _ fun θ ↦ hrot θ g),
-    integral_congr_ae (ae_of_all _ hcirc)] at hswap
-  simp only [setIntegral_const, Real.volume_real_Ioc_of_le Real.two_pi_pos.le,
-    integral_const_mul, hgauss, sub_zero, real_smul] at hswap
-  have h2π : (2 * π : ℂ) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
-  push_cast at hswap
-  exact mul_left_cancel₀ h2π hswap
+  simp only [hw, mul_comm (H _), ← real_smul] at hi hgauss ⊢
+  rw [hH.integral_smul_eq_smul_apply_zero (fun c u hc ↦ by simp [hc]) hi, real_smul,
+    ← integral_complex_ofReal, hgauss, mul_comm]
 
 /-- **Gaussian mean value property.** For an entire function `H` on `ι → ℂ` such that
 `H(u) exp (-|u|²)` is integrable, `∫ H(u) exp (-|u|²) dμ = H(0)` for the measure

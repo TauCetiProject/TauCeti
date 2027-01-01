@@ -13,7 +13,7 @@ import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.PDE.Quasilinear.SecondDerivatives.Basic
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!

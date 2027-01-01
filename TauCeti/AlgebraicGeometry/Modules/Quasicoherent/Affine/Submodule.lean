@@ -17,6 +17,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Epi
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Exactness
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -79,6 +80,8 @@ the sheaf inclusion induced by `SheafOfModules.Submodule.homOfLE` gives the shor
   `U`, the sections of the submodule are `N(U)`.
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.sectionsQuotientEquiv D U`: over an affine
   open `U`, the sections of the quotient are `Γ(M, U) ⧸ N(U)`.
+* `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.quotientMap D D' φ h`: the morphism
+  `M / N ⟶ M' / N'` induced by a morphism `φ : M ⟶ M'` mapping `N` into `N'`.
 * `D₁ ⊓ D₂` for `D₁ D₂ : M.AffineSubmoduleData`: the intersection, with
   `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.submodule_inf`.
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.submoduleOf U V`: the inverse image of
@@ -111,6 +114,8 @@ the sheaf inclusion induced by `SheafOfModules.Submodule.homOfLE` gives the shor
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.isIso_desc`: an epimorphism out of `M`
   onto a quasi-coherent module whose kernel over the members of an affine open cover is the given
   submodule induces an isomorphism from the quotient.
+* `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.mono_quotientMap`: the induced morphism
+  `M / N ⟶ M' / N'` is a monomorphism when the inverse image of `N'` lies in `N`.
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.exact_ι_of_ker_appₗ_eq`: a morphism
   `f : M ⟶ P` whose kernel over every affine open is the given submodule makes `N ⟶ M ⟶ P` exact.
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.sections_inf` and
@@ -581,6 +586,41 @@ theorem isIso_desc {P : X.Modules} [P.IsQuasicoherent] (φ : M ⟶ P) [Epi φ] (
 
 end Quotient
 
+section QuotientMap
+
+variable {M' : X.Modules} [M'.IsQuasicoherent] (D' : M'.AffineSubmoduleData) (φ : M ⟶ M')
+
+/-- The morphism `M / N ⟶ M' / N'` induced by a morphism `φ : M ⟶ M'` mapping `N` into `N'`. -/
+def quotientMap (h : ∀ W, D.submodule W ≤ (D'.submodule W).comap (φ.appₗ W)) :
+    D.quotient ⟶ D'.quotient :=
+  D.desc (φ ≫ D'.π) <| by
+    rw [← Category.assoc, comp_π_eq_zero_iff]
+    intro W s
+    rw [Hom.comp_app, ConcreteCategory.comp_apply]
+    simpa only [Submodule.mem_comap, Hom.appₗ_apply] using h W (D.ι_app_mem_submodule W s)
+
+variable {D D' φ} (h : ∀ W, D.submodule W ≤ (D'.submodule W).comap (φ.appₗ W))
+
+/-- The induced morphism of quotients is compatible with the projections. -/
+@[reassoc (attr := simp)]
+theorem π_quotientMap : D.π ≫ quotientMap D D' φ h = φ ≫ D'.π :=
+  π_desc _ _ _
+
+/-- The induced morphism of quotients `M / N ⟶ M' / N'` is a monomorphism when the inverse image of
+`N'` along `φ` lies in `N`. -/
+theorem mono_quotientMap (hcomap : ∀ W, (D'.submodule W).comap (φ.appₗ W) ≤ D.submodule W) :
+    Mono (quotientMap D D' φ h) := by
+  refine Hom.mono_of_injective_app_of_isBasis _ X.isBasis_range_affineOpens fun W ↦
+    (injective_iff_map_eq_zero _).2 fun t ht ↦ ?_
+  -- Lift the section `t` of the quotient to a section `s` of `M`.
+  obtain ⟨s, rfl⟩ := D.π.app_surjective_of_epi_of_isAffineOpen W W.property t
+  rw [← Hom.comp_app_apply, π_quotientMap, Hom.comp_app_apply, π_app_eq_zero_iff, sections_eq,
+    ← Hom.appₗ_apply] at ht
+  rw [π_app_eq_zero_iff, sections_eq]
+  exact hcomap W ht
+
+end QuotientMap
+
 /-- Restriction of sections between affine opens `V ≤ U` is a flat base change, so the spans of
 the restrictions of submodules over `U` commute with intersections. -/
 private theorem span_map_image_inf {U V : X.affineOpens} (h : (V : X.Opens) ≤ U)
@@ -746,13 +786,10 @@ def subquotientMap (U V U' V' : M.AffineSubmoduleData)
     (hU : ∀ W, U.submodule W ⊓ V.submodule W ≤ U'.submodule W)
     (hV : ∀ W, V.submodule W ≤ V'.submodule W) :
     (U.submoduleOf V).quotient ⟶ (U'.submoduleOf V').quotient :=
-  (U.submoduleOf V).desc (V.inclusion V' hV ≫ (U'.submoduleOf V').π) <| by
-    rw [← Category.assoc, comp_submoduleOf_π_eq_zero_iff,
-      Category.assoc (U.submoduleOf V).ι, inclusion_ι, comp_π_eq_zero_iff]
-    intro W s
-    rw [Hom.comp_app, ConcreteCategory.comp_apply]
-    refine hU W ⟨?_, V.ι_app_mem_submodule W _⟩
-    simpa using (U.submoduleOf V).ι_app_mem_submodule W s
+  quotientMap _ _ (V.inclusion V' hV) fun W s hs ↦ by
+    simp only [submodule_submoduleOf, Submodule.mem_comap, Hom.appₗ_apply,
+      ι_app_inclusion_app] at hs ⊢
+    exact hU W ⟨hs, V.ι_app_mem_submodule W s⟩
 
 variable {U V} {U' V' : M.AffineSubmoduleData}
   (hU : ∀ W, U.submodule W ⊓ V.submodule W ≤ U'.submodule W)
@@ -763,29 +800,16 @@ variable {U V} {U' V' : M.AffineSubmoduleData}
 theorem π_subquotientMap :
     (U.submoduleOf V).π ≫ subquotientMap U V U' V' hU hV =
       V.inclusion V' hV ≫ (U'.submoduleOf V').π :=
-  π_desc _ _ _
+  π_quotientMap _
 
 /-- The induced morphism of subquotients `V / (V ∩ U) ⟶ V' / (V' ∩ U')` is a monomorphism when
 `U' ∩ V` lies in `U`. -/
 theorem mono_subquotientMap (hinf : ∀ W, U'.submodule W ⊓ V.submodule W ≤ U.submodule W) :
-    Mono (subquotientMap U V U' V' hU hV) := by
-  refine Preadditive.mono_of_cancel_zero _ fun {G} g hg ↦ hom_ext_of_isAffineOpen fun W hW ↦ ?_
-  ext s
-  -- Lift the section `g s` of the subquotient to a section `t` of `V`.
-  obtain ⟨t, ht⟩ := (U.submoduleOf V).π.app_surjective_of_epi_of_isAffineOpen W hW (g.app W s)
-  have hπ : (subquotientMap U V U' V' hU hV).app W ((U.submoduleOf V).π.app W t) =
-      (U'.submoduleOf V').π.app W ((V.inclusion V' hV).app W t) := by
-    simpa only [Hom.comp_app, ConcreteCategory.comp_apply] using
-      congrArg (·.app W t) (π_subquotientMap hU hV)
-  have hg0 : (subquotientMap U V U' V' hU hV).app W (g.app W s) = 0 := by
-    simpa only [Hom.comp_app, ConcreteCategory.comp_apply, Hom.zero_app,
-      AddCommGrpCat.zero_apply] using congrArg (·.app W s) hg
-  -- The image of `t` in `V'` lies in `U'`, so `t` lies in `U' ∩ V`, hence in `U`.
-  have ht' : V.ι.app W t ∈ U'.submodule ⟨W, hW⟩ := by
-    rw [← V.ι_app_inclusion_app V' hV, ← submoduleOf_π_app_eq_zero_iff U' V' ⟨W, hW⟩, ← hπ, ht, hg0]
-  rw [Hom.zero_app, AddCommGrpCat.zero_apply, ← ht]
-  exact (U.submoduleOf_π_app_eq_zero_iff V ⟨W, hW⟩ t).mpr
-    (hinf _ ⟨ht', V.ι_app_mem_submodule ⟨W, hW⟩ t⟩)
+    Mono (subquotientMap U V U' V' hU hV) :=
+  mono_quotientMap _ fun W s hs ↦ by
+    simp only [submodule_submoduleOf, Submodule.mem_comap, Hom.appₗ_apply,
+      ι_app_inclusion_app] at hs ⊢
+    exact hinf W ⟨hs, V.ι_app_mem_submodule W s⟩
 
 end Subquotient
 

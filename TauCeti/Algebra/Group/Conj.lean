@@ -84,6 +84,8 @@ conjugacy, with no finiteness assumption.
   with `ConjClasses.map_pow` the consequence that the power is natural in the monoid, and
   `ConjClasses.carrier_map_of_surjective` the carrier of the image under a surjective
   homomorphism of groups.
+* `ConjClasses.map_injective_iff`: `ConjClasses.map f` is injective exactly when `f` reflects
+  conjugacy.
 * `ConjClasses.map_coeHom_injective`: the conjugacy classes of units inject into the conjugacy
   classes of the monoid.
 * `MulEquiv.conjClassesEquiv`: a multiplicative equivalence induces an equivalence of
@@ -588,6 +590,23 @@ theorem pow_mul (C : ConjClasses M) (i j : ℕ) : (C ^ i) ^ j = C ^ (i * j) := b
 theorem map_mk {N : Type*} [Monoid N] (f : M →* N) (a : M) :
     map f (ConjClasses.mk a) = ConjClasses.mk (f a) := rfl
 
+/-- The class of `a` maps to the class of `b` exactly when `b` is conjugate to `f a`. -/
+theorem map_mk_eq_mk_iff_isConj {N : Type*} [Monoid N] {f : M →* N} {a : M} {b : N} :
+    map f (ConjClasses.mk a) = ConjClasses.mk b ↔ IsConj b (f a) := by
+  rw [map_mk, mk_eq_mk_iff_isConj, isConj_comm]
+
+/-- A conjugacy class maps to the class of `b` exactly when `b` is conjugate to the image of the
+chosen representative. -/
+theorem map_eq_mk_iff_isConj_out {N : Type*} [Monoid N] {f : M →* N} {C : ConjClasses M} {b : N} :
+    map f C = ConjClasses.mk b ↔ IsConj b (f C.out) := by
+  rw [← map_mk_eq_mk_iff_isConj, mk_out]
+
+/-- The map on conjugacy classes induced by a homomorphism `f` is injective exactly when `f`
+reflects conjugacy. -/
+theorem map_injective_iff {N : Type*} [Monoid N] {f : M →* N} :
+    Function.Injective (map f) ↔ ∀ a b, IsConj (f a) (f b) → IsConj a b := by
+  simp only [Function.Injective, forall_isConj, map_mk, mk_eq_mk_iff_isConj]
+
 /-- Under a surjective homomorphism of groups, the image of a conjugacy class is the class whose
 members are the images of its members. -/
 theorem carrier_map_of_surjective {G H : Type*} [Group G] [Group H] {f : G →* H}
@@ -780,10 +799,8 @@ theorem mk_ne_mk_of_orderOf_ne {a b : M} (h : orderOf a ≠ orderOf b) :
 /-- Two units that are conjugate in the monoid `M` are conjugate in the group of units, so the
 conjugacy classes of units inject into the conjugacy classes of `M`. -/
 theorem map_coeHom_injective (M : Type*) [Monoid M] :
-    Function.Injective (ConjClasses.map (Units.coeHom M)) := by
-  refine ConjClasses.forall_isConj.mpr fun u ↦ ConjClasses.forall_isConj.mpr fun v h ↦ ?_
-  rw [ConjClasses.map_mk, ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj] at h
-  exact ConjClasses.mk_eq_mk_iff_isConj.mpr (IsConj.units_val_iff.mp h)
+    Function.Injective (ConjClasses.map (Units.coeHom M)) :=
+  map_injective_iff.mpr fun _ _ ↦ IsConj.units_val_iff.mp
 
 /-- **A nonidentity square in the cyclic group of order four.** The generator has order four, its
 class squares to the class of the element of order two, and those two classes are distinct. A group

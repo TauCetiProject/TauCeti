@@ -99,7 +99,7 @@ are:
   `|⟪ω, F⟫ / 2 - (r / 8) (1 - |α|² + |β|²)| ≤ √2 |η| / 4`
   (`abs_inner_div_two_sub_le_of_add_hodgeStar_eq`), and they are the special cases of the same
   bounds for any two-vector whose `ω`-component satisfies the projected equation up to an error
-  `P`. Besides it, the bound on `δ` by the `ω`-component uses only `|α|² + |β|² ≤ 1 + K / r`
+  `P`. Besides it, the bound on `δ` by the `ω`-component uses only `|α|² ≤ 1 + K / r`
   (`div_mul_abs_one_sub_sub_le_add_of_abs_sub_le`), while the bound on the Hermitian part uses
   only the coarse anti-self-dual bound and a bound `r |β|² ≤ B`
   (`hermitianForm_apply_self_le_of_abs_inner_div_two_sub_le`), here with `B = 2 K`
@@ -177,7 +177,7 @@ theorem abs_mul_one_sub_add_sub_mul_max_le {s t r B D : ℝ} (hr : 0 ≤ r) (ht 
 
 /-- The coarse anti-self-dual bound `x ≤ (r / (4 √2)) (1 + C / √r) w + K`, divided by `√2`, reads
 `x / √2 ≤ r w / 8 + C √r w / 8 + K / √2`. -/
-private theorem div_sqrt_two_le_of_le_mul_add {x r C K w : ℝ} (hr : 0 < r)
+theorem div_sqrt_two_le_of_le_mul_add {x r C K w : ℝ} (hr : 0 < r)
     (h : x ≤ r / (4 * √2) * (1 + C / √r) * w + K) :
     x / √2 ≤ r / 8 * w + C * √r * w / 8 + K / √2 := by
   have hs2 : 0 < √2 := Real.sqrt_pos.2 two_pos
@@ -236,25 +236,25 @@ private theorem sq_add_mul_le_sq_max_add {s b r K : ℝ} (hs : 0 ≤ s) (hb : 0 
     nlinarith
 
 /-- **The spinor defect is controlled by the `ω`-component.** If `0 ≤ t`, `0 ≤ C` and
-`s + t ≤ 1 + C / r` with `r > 0`, then `r |1 - s - t| ≤ r (1 - s + t) + 2 C`. With `s = |α|²` and
+`s ≤ 1 + C / r` with `r > 0`, then `r |1 - s - t| ≤ r (1 - s + t) + 2 C`. With `s = |α|²` and
 `t = |β|²`, the right side is the `ω`-component of the large-parameter curvature equation up to
 the constant `2 C`. -/
 theorem mul_abs_one_sub_sub_le {s t r C : ℝ} (hr : 0 < r) (hC : 0 ≤ C) (ht : 0 ≤ t)
-    (hst : s + t ≤ 1 + C / r) :
+    (hs : s ≤ 1 + C / r) :
     r * |1 - s - t| ≤ r * (1 - s + t) + 2 * C := by
-  have h : r * (s + t) ≤ r + C := by
-    calc r * (s + t) ≤ r * (1 + C / r) := mul_le_mul_of_nonneg_left hst hr.le
+  have h : r * s ≤ r + C := by
+    calc r * s ≤ r * (1 + C / r) := mul_le_mul_of_nonneg_left hs hr.le
       _ = r + C := by field_simp
   rcases abs_cases (1 - s - t) with ⟨h₁, _⟩ | ⟨h₁, _⟩ <;> rw [h₁] <;> nlinarith
 
 /-- **The spinor defect is controlled by the projected curvature equation.** If `k / 2` is
-`(r / 8) (1 - s + t)` up to `P`, with `r > 0`, `0 ≤ C`, `0 ≤ t` and `s + t ≤ 1 + C / r`, then
+`(r / 8) (1 - s + t)` up to `P`, with `r > 0`, `0 ≤ C`, `0 ≤ t` and `s ≤ 1 + C / r`, then
 `(r / 4) |1 - s - t| ≤ k + C / 2 + 2 P`. With `s = |α|²`, `t = |β|²` and `k = ⟪ω, F⟫`, this bounds
 the defect density by the `ω`-component of the curvature. -/
 theorem div_mul_abs_one_sub_sub_le_add_of_abs_sub_le {k s t r C P : ℝ} (hr : 0 < r) (hC : 0 ≤ C)
-    (ht : 0 ≤ t) (hst : s + t ≤ 1 + C / r) (hk : |k / 2 - r / 8 * (1 - s + t)| ≤ P) :
+    (ht : 0 ≤ t) (hs : s ≤ 1 + C / r) (hk : |k / 2 - r / 8 * (1 - s + t)| ≤ P) :
     r / 4 * |1 - s - t| ≤ k + C / 2 + 2 * P := by
-  linarith [mul_abs_one_sub_sub_le hr hC ht hst, (abs_le.1 hk).1]
+  linarith [mul_abs_one_sub_sub_le hr hC ht hs, (abs_le.1 hk).1]
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
   {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)}
@@ -431,18 +431,18 @@ theorem abs_inner_div_two_sub_le (hr : 1 ≤ r) {K : ℝ}
     _ ≤ K / 4 + √2 * ‖η‖ / 4 := by linarith
 
 /-- **The defect density is bounded by the `ω`-component**: if
-`F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η` with `r > 0`, `K ≥ 0` and `‖φ‖² + ‖β‖² ≤ 1 + K / r`,
-then the defect density `δ = (r / 4) |1 - ‖φ‖² - ‖β‖²|` satisfies
+`F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η` with `r > 0`, `K ≥ 0` and `‖φ‖² ≤ 1 + K / r`, then
+the defect density `δ = (r / 4) |1 - ‖φ‖² - ‖β‖²|` satisfies
 `δ ≤ ⟪ω, F⟫ + K / 2 + √2 ‖η‖ / 2`. Where `‖φ‖² + ‖β‖² ≤ 1` this is the formula for `⟪ω, F⟫` with
-the nonnegative term `(r / 2) ‖β‖²` dropped; elsewhere `δ ≤ K / 4` and
-`⟪ω, F⟫ ≥ -K / 4 - √2 ‖η‖ / 2`. This bounds the defect density by the Kähler component of `F`, as
-Taubes's monotonicity inequality for the defect energy requires. -/
+the nonnegative term `(r / 2) ‖β‖²` dropped; elsewhere
+`δ = ⟪ω, F⟫ + (r / 2) (‖φ‖² - 1) + ⟪ω, η⟫ / 2`. This bounds the defect density by
+the Kähler component of `F`, as Taubes's monotonicity inequality for the defect energy requires. -/
 theorem div_mul_abs_one_sub_sub_le_inner_add (hr : 0 < r) {K : ℝ} (hK : 0 ≤ K)
-    (hφβ : ‖φ‖ ^ 2 + ‖β‖ ^ 2 ≤ 1 + K / r)
+    (hφK : ‖φ‖ ^ 2 ≤ 1 + K / r)
     (hF : F + o.hodgeStar hkl F =
       (r / 4) • ω - (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - η) :
     r / 4 * |1 - ‖φ‖ ^ 2 - ‖β‖ ^ 2| ≤ ⟪ω, F⟫ + K / 2 + √2 * ‖η‖ / 2 := by
-  linarith [div_mul_abs_one_sub_sub_le_add_of_abs_sub_le hr hK (sq_nonneg ‖β‖) hφβ
+  linarith [div_mul_abs_one_sub_sub_le_add_of_abs_sub_le hr hK (sq_nonneg ‖β‖) hφK
     (abs_inner_div_two_sub_le_of_add_hodgeStar_eq hQ hkl hω hω₂ hφ hβ hr.le hF)]
 
 end SelfDual

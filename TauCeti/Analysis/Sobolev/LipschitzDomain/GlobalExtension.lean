@@ -27,7 +27,7 @@ and an interior cutoff `ψ₀` supported in `Ω`, all bounded together with thei
 `M i` and `M₀`. The operator sends `u` to the zero extension of `ψ₀ u` plus the sum of the
 graph-reflection extensions of the `ψ i u` through their charts
 (`TauCeti.W1p.lipschitzChartExtensionL`). When `ψ₀ + ∑ i, ψ i = 1` on `Ω` it is a right inverse
-of restriction, and its norm is at most
+of restriction, and when `0 ≤ M₀` its operator norm is at most
 
 `2 M₀ + ∑ i, 4 M i (1 + K i)²`
 
@@ -108,59 +108,60 @@ of `Ω`, the `i`-th with coordinates `e i`, graph `φ i` of Lipschitz constant `
 `Ω`, all bounded together with their gradients on `Ω`, this is the operator
 `W^{1,p}(Ω) → W^{1,p}(ℝ × E)` sending `u` to the zero extension of `ψ₀ u` plus the sum of the
 reflection extensions of the `ψ i u` through their charts. When the cutoffs sum to one on `Ω` it
-is an extension operator (`TauCeti.W1p.restrictL_lipschitzChartCoverExtensionL`). Its norm is at
-most `2 M₀ + ∑ i, 4 M i (1 + K i)²`, in terms of the Lipschitz constants of the charts and the
-bounds of the cutoffs (`TauCeti.W1p.norm_lipschitzChartCoverExtensionL_le`). -/
+is an extension operator (`TauCeti.W1p.restrictL_lipschitzChartCoverExtensionL`). When `0 ≤ M₀`,
+its operator norm is at most `2 M₀ + ∑ i, 4 M i (1 + K i)²`, in terms of the Lipschitz constants
+of the charts and the bounds of the cutoffs
+(`TauCeti.W1p.opNorm_lipschitzChartCoverExtensionL_le`). -/
 def W1p.lipschitzChartCoverExtensionL
     (h : ∀ i, (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith (K i) (e i) (φ i) (a i) (b i))
-    (ψ₀ : WithLp 2 (ℝ × E) → ℝ) (hψ₀ : ContDiff ℝ ∞ ψ₀) (hM₀ : 0 ≤ M₀)
+    (ψ₀ : WithLp 2 (ℝ × E) → ℝ) (hψ₀ : ContDiff ℝ ∞ ψ₀)
     (hψ₀M : ∀ x ∈ Ω, |ψ₀ x| ≤ M₀) (hg₀M : ∀ x ∈ Ω, ‖∇ ψ₀ x‖ ≤ M₀) (hs₀ : tsupport ψ₀ ⊆ Ω)
-    (ψ : ι → WithLp 2 (ℝ × E) → ℝ) (hψ : ∀ i, ContDiff ℝ ∞ (ψ i)) (hM : ∀ i, 0 ≤ M i)
+    (ψ : ι → WithLp 2 (ℝ × E) → ℝ) (hψ : ∀ i, ContDiff ℝ ∞ (ψ i))
     (hψM : ∀ i, ∀ x ∈ Ω, |ψ i x| ≤ M i) (hgM : ∀ i, ∀ x ∈ Ω, ‖∇ (ψ i) x‖ ≤ M i)
     (hs : ∀ i, tsupport (ψ i) ⊆ e i ⁻¹' normalCylinder (a i - 2 * K i * b i) (b i)) :
     W1p volume Ω p →L[ℝ] W1p volume (⊤ : Opens (WithLp 2 (ℝ × E))) p :=
-  W1p.localizeL le_top ψ₀ hψ₀ hM₀ hψ₀M hg₀M (fun _ hx => hs₀ hx.2) +
-    ∑ i, W1p.lipschitzChartExtensionL (h i) (ψ i) (hψ i) (hM i) (hψM i) (hgM i) (hs i)
+  W1p.localizeL le_top ψ₀ hψ₀ hψ₀M hg₀M (fun _ hx => hs₀ hx.2) +
+    ∑ i, W1p.lipschitzChartExtensionL (h i) (ψ i) (hψ i) (hψM i) (hgM i) (hs i)
 
 /-- The extension of a chart cover is the zero extension of the interior piece plus the sum of
 the chart extensions of the boundary pieces. -/
 theorem W1p.lipschitzChartCoverExtensionL_apply
     (h : ∀ i, (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith (K i) (e i) (φ i) (a i) (b i))
-    (hψ₀ : ContDiff ℝ ∞ ψ₀) (hM₀ : 0 ≤ M₀)
+    (hψ₀ : ContDiff ℝ ∞ ψ₀)
     (hψ₀M : ∀ x ∈ Ω, |ψ₀ x| ≤ M₀) (hg₀M : ∀ x ∈ Ω, ‖∇ ψ₀ x‖ ≤ M₀) (hs₀ : tsupport ψ₀ ⊆ Ω)
-    (hψ : ∀ i, ContDiff ℝ ∞ (ψ i)) (hM : ∀ i, 0 ≤ M i)
+    (hψ : ∀ i, ContDiff ℝ ∞ (ψ i))
     (hψM : ∀ i, ∀ x ∈ Ω, |ψ i x| ≤ M i) (hgM : ∀ i, ∀ x ∈ Ω, ‖∇ (ψ i) x‖ ≤ M i)
     (hs : ∀ i, tsupport (ψ i) ⊆ e i ⁻¹' normalCylinder (a i - 2 * K i * b i) (b i))
     (u : W1p volume Ω p) :
-    W1p.lipschitzChartCoverExtensionL h ψ₀ hψ₀ hM₀ hψ₀M hg₀M hs₀ ψ hψ hM hψM hgM hs u =
-      W1p.localizeL le_top ψ₀ hψ₀ hM₀ hψ₀M hg₀M (fun _ hx => hs₀ hx.2) u +
-        ∑ i, W1p.lipschitzChartExtensionL (h i) (ψ i) (hψ i) (hM i) (hψM i) (hgM i) (hs i) u := by
+    W1p.lipschitzChartCoverExtensionL h ψ₀ hψ₀ hψ₀M hg₀M hs₀ ψ hψ hψM hgM hs u =
+      W1p.localizeL le_top ψ₀ hψ₀ hψ₀M hg₀M (fun _ hx => hs₀ hx.2) u +
+        ∑ i, W1p.lipschitzChartExtensionL (h i) (ψ i) (hψ i) (hψM i) (hgM i) (hs i) u := by
   simp only [W1p.lipschitzChartCoverExtensionL, add_apply, sum_apply]
 
 /-- **The extension of a chart cover is a right inverse of restriction** when the interior and
 boundary cutoffs sum to one on `Ω`. -/
 theorem W1p.restrictL_lipschitzChartCoverExtensionL
     (h : ∀ i, (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith (K i) (e i) (φ i) (a i) (b i))
-    (hψ₀ : ContDiff ℝ ∞ ψ₀) (hM₀ : 0 ≤ M₀)
+    (hψ₀ : ContDiff ℝ ∞ ψ₀)
     (hψ₀M : ∀ x ∈ Ω, |ψ₀ x| ≤ M₀) (hg₀M : ∀ x ∈ Ω, ‖∇ ψ₀ x‖ ≤ M₀) (hs₀ : tsupport ψ₀ ⊆ Ω)
-    (hψ : ∀ i, ContDiff ℝ ∞ (ψ i)) (hM : ∀ i, 0 ≤ M i)
+    (hψ : ∀ i, ContDiff ℝ ∞ (ψ i))
     (hψM : ∀ i, ∀ x ∈ Ω, |ψ i x| ≤ M i) (hgM : ∀ i, ∀ x ∈ Ω, ‖∇ (ψ i) x‖ ≤ M i)
     (hs : ∀ i, tsupport (ψ i) ⊆ e i ⁻¹' normalCylinder (a i - 2 * K i * b i) (b i))
     (hsum : ∀ x ∈ Ω, ψ₀ x + ∑ i, ψ i x = 1) (u : W1p volume Ω p) :
     W1p.restrictL le_top
-      (W1p.lipschitzChartCoverExtensionL h ψ₀ hψ₀ hM₀ hψ₀M hg₀M hs₀ ψ hψ hM hψM hgM hs u) = u := by
-  have h₀ := W1p.restrictL_localizeL (le_top : Ω ≤ ⊤) hψ₀ hM₀ hψ₀M hg₀M
+      (W1p.lipschitzChartCoverExtensionL h ψ₀ hψ₀ hψ₀M hg₀M hs₀ ψ hψ hψM hgM hs u) = u := by
+  have h₀ := W1p.restrictL_localizeL (le_top : Ω ≤ ⊤) hψ₀ hψ₀M hg₀M
     (fun _ hx => hs₀ hx.2) u
   rw [W1p.lipschitzChartCoverExtensionL_apply, map_add, map_sum, h₀]
   simp only [W1p.restrictL_lipschitzChartExtensionL]
   apply W1p.ext_value
   apply Lp.ext
-  filter_upwards [W1p.value_add_ae (W1p.contDiffSMul ψ₀ hψ₀ hM₀ hψ₀M hg₀M u)
-      (∑ i, W1p.contDiffSMul (ψ i) (hψ i) (hM i) (hψM i) (hgM i) u),
+  filter_upwards [W1p.value_add_ae (W1p.contDiffSMul ψ₀ hψ₀ hψ₀M hg₀M u)
+      (∑ i, W1p.contDiffSMul (ψ i) (hψ i) (hψM i) (hgM i) u),
     W1p.value_finsetSum_ae Finset.univ
-      fun i => W1p.contDiffSMul (ψ i) (hψ i) (hM i) (hψM i) (hgM i) u,
-    W1p.value_contDiffSMul_ae hψ₀ hM₀ hψ₀M hg₀M u,
-    ae_all_iff.2 fun i => W1p.value_contDiffSMul_ae (hψ i) (hM i) (hψM i) (hgM i) u,
+      fun i => W1p.contDiffSMul (ψ i) (hψ i) (hψM i) (hgM i) u,
+    W1p.value_contDiffSMul_ae hψ₀ hψ₀M hg₀M u,
+    ae_all_iff.2 fun i => W1p.value_contDiffSMul_ae (hψ i) (hψM i) (hgM i) u,
     ae_restrict_mem Ω.isOpen.measurableSet] with x hadd hsum' hx₀ hi hx
   rw [hadd, Pi.add_apply, hsum', hx₀]
   simp only [hi, smul_eq_mul, ← Finset.sum_mul, ← add_mul, hsum x hx, one_mul]
@@ -169,26 +170,26 @@ theorem W1p.restrictL_lipschitzChartCoverExtensionL
 nonnegative on `Ω`. -/
 theorem W1p.value_lipschitzChartCoverExtensionL_ae_nonneg
     (h : ∀ i, (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith (K i) (e i) (φ i) (a i) (b i))
-    (hψ₀ : ContDiff ℝ ∞ ψ₀) (hM₀ : 0 ≤ M₀)
+    (hψ₀ : ContDiff ℝ ∞ ψ₀)
     (hψ₀M : ∀ x ∈ Ω, |ψ₀ x| ≤ M₀) (hg₀M : ∀ x ∈ Ω, ‖∇ ψ₀ x‖ ≤ M₀) (hs₀ : tsupport ψ₀ ⊆ Ω)
-    (hψ : ∀ i, ContDiff ℝ ∞ (ψ i)) (hM : ∀ i, 0 ≤ M i)
+    (hψ : ∀ i, ContDiff ℝ ∞ (ψ i))
     (hψM : ∀ i, ∀ x ∈ Ω, |ψ i x| ≤ M i) (hgM : ∀ i, ∀ x ∈ Ω, ‖∇ (ψ i) x‖ ≤ M i)
     (hs : ∀ i, tsupport (ψ i) ⊆ e i ⁻¹' normalCylinder (a i - 2 * K i * b i) (b i))
     (hψ₀0 : ∀ x ∈ Ω, 0 ≤ ψ₀ x) (hψ0 : ∀ i, ∀ x ∈ Ω, 0 ≤ ψ i x) {u : W1p volume Ω p}
     (hu : ∀ᵐ x ∂volume.restrict Ω, 0 ≤ W1p.value u x) :
     ∀ᵐ x ∂volume, 0 ≤ W1p.value
-      (W1p.lipschitzChartCoverExtensionL h ψ₀ hψ₀ hM₀ hψ₀M hg₀M hs₀ ψ hψ hM hψM hgM hs u) x := by
+      (W1p.lipschitzChartCoverExtensionL h ψ₀ hψ₀ hψ₀M hg₀M hs₀ ψ hψ hψM hgM hs u) x := by
   rw [W1p.lipschitzChartCoverExtensionL_apply]
   have hadd := W1p.value_add_ae (Omega := (⊤ : Opens (WithLp 2 (ℝ × E))))
-    (W1p.localizeL le_top ψ₀ hψ₀ hM₀ hψ₀M hg₀M (fun _ hx => hs₀ hx.2) u)
-    (∑ i, W1p.lipschitzChartExtensionL (h i) (ψ i) (hψ i) (hM i) (hψM i) (hgM i) (hs i) u)
+    (W1p.localizeL le_top ψ₀ hψ₀ hψ₀M hg₀M (fun _ hx => hs₀ hx.2) u)
+    (∑ i, W1p.lipschitzChartExtensionL (h i) (ψ i) (hψ i) (hψM i) (hgM i) (hs i) u)
   have hsum := W1p.value_finsetSum_ae (Omega := (⊤ : Opens (WithLp 2 (ℝ × E)))) Finset.univ
-    fun i => W1p.lipschitzChartExtensionL (h i) (ψ i) (hψ i) (hM i) (hψM i) (hgM i) (hs i) u
-  have h₀ := W1p.value_localizeL_ae le_top hψ₀ hM₀ hψ₀M hg₀M (fun _ hx => hs₀ hx.2) u
+    fun i => W1p.lipschitzChartExtensionL (h i) (ψ i) (hψ i) (hψM i) (hgM i) (hs i) u
+  have h₀ := W1p.value_localizeL_ae le_top hψ₀ hψ₀M hg₀M (fun _ hx => hs₀ hx.2) u
   simp only [Opens.coe_top, Measure.restrict_univ] at hadd hsum h₀
   have hu' := (ae_restrict_iff' Ω.isOpen.measurableSet).1 hu
   filter_upwards [hadd, hsum, h₀, hu', ae_all_iff.2 fun i =>
-    W1p.value_lipschitzChartExtensionL_ae_nonneg (h i) (hψ i) (hM i) (hψM i) (hgM i) (hs i)
+    W1p.value_lipschitzChartExtensionL_ae_nonneg (h i) (hψ i) (hψM i) (hgM i) (hs i)
       (hψ0 i) hu] with x hadd hsum h₀ hux hi
   rw [hadd, Pi.add_apply, hsum, h₀]
   refine add_nonneg ?_ (Finset.sum_nonneg fun i _ => hi i)
@@ -196,38 +197,42 @@ theorem W1p.value_lipschitzChartCoverExtensionL_ae_nonneg
   · simpa only [indicator_of_mem hxΩ, smul_eq_mul] using mul_nonneg (hψ₀0 x hxΩ) (hux hxΩ)
   · simp only [indicator_of_notMem hxΩ, le_refl]
 
-/-- **The norm of the extension of a chart cover is bounded by the chart Lipschitz constants and
-the cutoff bounds:** it is at most `2 M₀ + ∑ i, 4 M i (1 + K i)²`, for every `1 ≤ p ≤ ∞`, where
-`M₀` and `M i` bound the cutoffs and their gradients on `Ω` and `K i` is the Lipschitz constant of
-the `i`-th chart. -/
+/-- **The extension of `u` by a chart cover is bounded by the chart Lipschitz constants and the
+cutoff bounds:** its norm is at most `(2 M₀ + ∑ i, 4 M i (1 + K i)²) ‖u‖`, for every
+`1 ≤ p ≤ ∞`, where `M₀` and `M i` bound the cutoffs and their gradients on `Ω` and `K i` is the
+Lipschitz constant of the `i`-th chart. -/
 theorem W1p.norm_lipschitzChartCoverExtensionL_le
     (h : ∀ i, (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith (K i) (e i) (φ i) (a i) (b i))
-    (hψ₀ : ContDiff ℝ ∞ ψ₀) (hM₀ : 0 ≤ M₀)
+    (hψ₀ : ContDiff ℝ ∞ ψ₀)
     (hψ₀M : ∀ x ∈ Ω, |ψ₀ x| ≤ M₀) (hg₀M : ∀ x ∈ Ω, ‖∇ ψ₀ x‖ ≤ M₀) (hs₀ : tsupport ψ₀ ⊆ Ω)
-    (hψ : ∀ i, ContDiff ℝ ∞ (ψ i)) (hM : ∀ i, 0 ≤ M i)
+    (hψ : ∀ i, ContDiff ℝ ∞ (ψ i))
     (hψM : ∀ i, ∀ x ∈ Ω, |ψ i x| ≤ M i) (hgM : ∀ i, ∀ x ∈ Ω, ‖∇ (ψ i) x‖ ≤ M i)
     (hs : ∀ i, tsupport (ψ i) ⊆ e i ⁻¹' normalCylinder (a i - 2 * K i * b i) (b i))
     (u : W1p volume Ω p) :
-    ‖W1p.lipschitzChartCoverExtensionL h ψ₀ hψ₀ hM₀ hψ₀M hg₀M hs₀ ψ hψ hM hψM hgM hs u‖ ≤
+    ‖W1p.lipschitzChartCoverExtensionL h ψ₀ hψ₀ hψ₀M hg₀M hs₀ ψ hψ hψM hgM hs u‖ ≤
       (2 * M₀ + ∑ i, 4 * M i * (1 + K i) ^ 2) * ‖u‖ := by
   rw [W1p.lipschitzChartCoverExtensionL_apply, add_mul, Finset.sum_mul]
-  exact (norm_add_le _ _).trans (add_le_add (W1p.norm_localizeL_le _ _ _ _ _ _ _)
+  exact (norm_add_le _ _).trans (add_le_add (W1p.norm_localizeL_le _ _ _ _ _ _)
     ((norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ =>
-      W1p.norm_lipschitzChartExtensionL_le (h i) (hψ i) (hM i) (hψM i) (hgM i) (hs i) u)))
+      W1p.norm_lipschitzChartExtensionL_le (h i) (hψ i) (hψM i) (hgM i) (hs i) u)))
 
-/-- The extension of a chart cover has operator norm at most `2 M₀ + ∑ i, 4 M i (1 + K i)²`. -/
+/-- The extension of a chart cover has operator norm at most `2 M₀ + ∑ i, 4 M i (1 + K i)²` when
+`0 ≤ M₀`. -/
 theorem W1p.opNorm_lipschitzChartCoverExtensionL_le
     (h : ∀ i, (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith (K i) (e i) (φ i) (a i) (b i))
     (hψ₀ : ContDiff ℝ ∞ ψ₀) (hM₀ : 0 ≤ M₀)
     (hψ₀M : ∀ x ∈ Ω, |ψ₀ x| ≤ M₀) (hg₀M : ∀ x ∈ Ω, ‖∇ ψ₀ x‖ ≤ M₀) (hs₀ : tsupport ψ₀ ⊆ Ω)
-    (hψ : ∀ i, ContDiff ℝ ∞ (ψ i)) (hM : ∀ i, 0 ≤ M i)
+    (hψ : ∀ i, ContDiff ℝ ∞ (ψ i))
     (hψM : ∀ i, ∀ x ∈ Ω, |ψ i x| ≤ M i) (hgM : ∀ i, ∀ x ∈ Ω, ‖∇ (ψ i) x‖ ≤ M i)
     (hs : ∀ i, tsupport (ψ i) ⊆ e i ⁻¹' normalCylinder (a i - 2 * K i * b i) (b i)) :
-    ‖W1p.lipschitzChartCoverExtensionL (p := p) h ψ₀ hψ₀ hM₀ hψ₀M hg₀M hs₀ ψ hψ hM hψM hgM hs‖ ≤
-      2 * M₀ + ∑ i, 4 * M i * (1 + K i) ^ 2 :=
-  ContinuousLinearMap.opNorm_le_bound _
+    ‖W1p.lipschitzChartCoverExtensionL (p := p) h ψ₀ hψ₀ hψ₀M hg₀M hs₀ ψ hψ hψM hgM hs‖ ≤
+      2 * M₀ + ∑ i, 4 * M i * (1 + K i) ^ 2 := by
+  have hM (i) : 0 ≤ M i := by
+    obtain ⟨x, hx⟩ := (h i).nonempty
+    exact (abs_nonneg _).trans (hψM i x hx)
+  exact ContinuousLinearMap.opNorm_le_bound _
     (add_nonneg (by positivity) (Finset.sum_nonneg fun i _ => by have := hM i; positivity))
-    (W1p.norm_lipschitzChartCoverExtensionL_le h hψ₀ hM₀ hψ₀M hg₀M hs₀ hψ hM hψM hgM hs)
+    (W1p.norm_lipschitzChartCoverExtensionL_le h hψ₀ hψ₀M hg₀M hs₀ hψ hψM hgM hs)
 
 end ChartCover
 
@@ -248,18 +253,18 @@ theorem W1p.exists_extensionL_of_isLipschitzDomainWith
   -- gradients since they have compact support.
   obtain ⟨t, e, φ, a, b, ψ₀, ψ, hchart, ⟨hψ₀, hψ₀r, hψ₀c, hψ₀Ω⟩, hψ, hsum⟩ :=
     hΩ.exists_contDiff_partitionOfUnity hb
-  obtain ⟨M₀, hM₀, hψ₀M, hg₀M⟩ := (hψ₀.of_le (by simp)).exists_abs_le_and_norm_gradient_le hψ₀c
-  choose M hM hψM hgM using fun i : t =>
+  obtain ⟨M₀, -, hψ₀M, hg₀M⟩ := (hψ₀.of_le (by simp)).exists_abs_le_and_norm_gradient_le hψ₀c
+  choose M _ hψM hgM using fun i : t =>
     ((hψ i i.property).1.of_le (by simp)).exists_abs_le_and_norm_gradient_le
       (hψ i i.property).2.2.1
   refine ⟨W1p.lipschitzChartCoverExtensionL (K := fun _ => L)
-      (fun i : t => (hchart i i.property).2.2.1) ψ₀ hψ₀ hM₀ (fun x _ => hψ₀M x)
-      (fun x _ => hg₀M x) hψ₀Ω (fun i : t => ψ i) (fun i : t => (hψ i i.property).1) hM
+      (fun i : t => (hchart i i.property).2.2.1) ψ₀ hψ₀ (fun x _ => hψ₀M x)
+      (fun x _ => hg₀M x) hψ₀Ω (fun i : t => ψ i) (fun i : t => (hψ i i.property).1)
       (fun i x _ => hψM i x) (fun i x _ => hgM i x) (fun i : t => (hψ i i.property).2.2.2),
     ContinuousLinearMap.ext fun u => ?_, fun u hu => ?_⟩
-  · refine W1p.restrictL_lipschitzChartCoverExtensionL _ _ _ _ _ _ _ _ _ _ _ (fun x hx => ?_) u
+  · refine W1p.restrictL_lipschitzChartCoverExtensionL _ _ _ _ _ _ _ _ _ (fun x hx => ?_) u
     rw [← hsum x (subset_closure hx), Finset.sum_coe_sort t (fun i => ψ i x)]
-  · exact W1p.value_lipschitzChartCoverExtensionL_ae_nonneg _ _ _ _ _ _ _ _ _ _ _
+  · exact W1p.value_lipschitzChartCoverExtensionL_ae_nonneg _ _ _ _ _ _ _ _ _
       (fun x _ => (hψ₀r (mem_range_self x)).1)
       (fun (i : t) x _ => ((hψ i i.property).2.1 (mem_range_self x)).1) hu
 

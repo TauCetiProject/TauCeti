@@ -58,8 +58,12 @@ state of the harmonic oscillator obtained from the Witten Laplacian at a nondege
 * `TauCeti.mextDeriv_exp_mul_smul`: `d (e^{t f} φ) = e^{t f} (dφ + t df ∧ φ)` for rough forms.
 * `TauCeti.wittenExtDerivₗ_apply`: `d_t φ = dφ + t df ∧ φ`.
 * `TauCeti.wittenExtDerivₗ_eq_add_smul`: `d_t = d + t ε_f` as linear maps.
+* `TauCeti.expSMulEquiv_expSMulEquiv_of_forall_add_eq`: multiplications by exponentials compose.
+* `ContMDiffMap.wittenExtDerivₗ_expSMulEquiv_neg`: conjugation by `e^{-t g}` turns `d_t` for `f`
+  into `d_t` for `f - g`.
 * `TauCeti.wittenExtDerivₗ_comp_wittenExtDerivₗ`, `TauCeti.wittenExtDerivₗ_wittenExtDerivₗ`:
   `d_t ∘ d_t = 0`.
+* `TauCeti.wittenExtDerivₗ_eq_zero_of_finrank_le`: `d_t` vanishes from the top degree on.
 * `TauCeti.wittenComplexIso`: multiplication by `e^{t f}` identifies the Witten complex with the
   de Rham complex.
 * `TauCeti.wittenCohomologyIso`: the cohomology of `d_t` is de Rham cohomology.
@@ -75,6 +79,8 @@ state of the harmonic oscillator obtained from the Witten Laplacian at a nondege
   preserve compact support.
 * `TauCeti.expSMulEquiv_mpullback`, `TauCeti.wittenExtDerivₗ_mpullback`: pullback along a smooth
   map `φ` carries multiplication by `e^{t f}` and `d_t` for `f` to those for `f ∘ φ`.
+* `TauCeti.mpullback_expSMulEquiv_apply`: the value of the pullback of `e^{t f} α` is
+  `e^{t f(φ x)}` times that of the pullback of `α`.
 
 ## References
 
@@ -167,6 +173,14 @@ theorem expSMulEquiv_symm (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) :
 theorem expSMulEquiv_zero (f : C^∞⟮I, M; ℝ⟯) : expSMulEquiv k f 0 = LinearEquiv.refl ℝ _ :=
   LinearEquiv.ext fun φ ↦ Subtype.ext <| by simp
 
+/-- Multiplications by `e^{s f}` and `e^{t g}` compose to multiplication by `e^{r h}`, if
+`s f + t g = r h`. -/
+theorem expSMulEquiv_expSMulEquiv_of_forall_add_eq {f g h : C^∞⟮I, M; ℝ⟯} {s t r : ℝ}
+    (hfg : ∀ x, s * f x + t * g x = r * h x) (φ : SmoothForm I M ℝ k) :
+    expSMulEquiv k f s (expSMulEquiv k g t φ) = expSMulEquiv k h r φ :=
+  Subtype.ext <| funext fun x ↦ by
+    simp only [coe_expSMulEquiv, smul_smul, ← Real.exp_add, hfg]
+
 end Gauge
 
 variable [IsManifold I 2 M]
@@ -188,6 +202,19 @@ theorem expSMulEquiv_wittenExtDerivₗ (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (φ 
     expSMulEquiv (k + 1) f t (wittenExtDerivₗ f t k φ) =
       mextDerivₗ I k (expSMulEquiv k f t φ) := by
   rw [wittenExtDerivₗ_def, ← expSMulEquiv_symm, LinearEquiv.apply_symm_apply]
+
+/-- Conjugation by `e^{-t g}` turns the Witten differential of `f` into that of `f - g`:
+`d_{f,t} (e^{-t g} φ) = e^{-t g} d_{f-g,t} φ`. -/
+theorem _root_.ContMDiffMap.wittenExtDerivₗ_expSMulEquiv_neg (f g : C^∞⟮I, M; ℝ⟯) (t : ℝ)
+    (φ : SmoothForm I M ℝ k) :
+    wittenExtDerivₗ f t k (expSMulEquiv k g (-t) φ) =
+      expSMulEquiv (k + 1) g (-t) (wittenExtDerivₗ (f - g) t k φ) := by
+  have h (x : M) : t * f x + -t * g x = t * (f - g) x := by
+    rw [ContMDiffMap.coe_sub, Pi.sub_apply]
+    ring
+  refine (expSMulEquiv (k + 1) f t).injective ?_
+  rw [expSMulEquiv_wittenExtDerivₗ, expSMulEquiv_expSMulEquiv_of_forall_add_eq h,
+    expSMulEquiv_expSMulEquiv_of_forall_add_eq h, expSMulEquiv_wittenExtDerivₗ]
 
 /-- **Witten-exact forms are the `e^{-t f}`-multiples of exact forms**: a `(k + 1)`-form `α` is
 `d_t g` for some `k`-form `g` exactly when `e^{t f} α` is exact. -/
@@ -244,6 +271,12 @@ theorem wittenExtDerivₗ_zero (f : C^∞⟮I, M; ℝ⟯) (k : ℕ) :
   funext x
   ext v
   rw [wittenExtDerivₗ_apply, zero_mul, add_zero, mextDerivₗ_apply]
+
+/-- **The Witten differential vanishes from the top degree on**: `d_t = 0` on `k`-forms when `k` is
+at least the dimension of the model space, since there are no nonzero `(k + 1)`-forms. -/
+theorem wittenExtDerivₗ_eq_zero_of_finrank_le [FiniteDimensional ℝ E]
+    (hk : Module.finrank ℝ E ≤ k) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) : wittenExtDerivₗ f t k = 0 :=
+  LinearMap.ext fun _ ↦ SmoothForm.eq_zero_of_finrank_lt (Nat.lt_succ_of_le hk) _
 
 /-- **The Witten differential squares to zero.** -/
 @[simp]
@@ -461,6 +494,14 @@ theorem expSMulEquiv_mpullback [IsManifold I 1 M] [IsManifold I' 1 M'] {φ : M �
   funext x
   ext v
   simp [coe_expSMulEquiv, hcomp]
+
+/-- The value of the pullback of `e^{t f} α` along any map `φ`:
+`(φ^* (e^{t f} α))_x(v) = e^{t f(φ x)} (φ^* α)_x(v)`. -/
+theorem mpullback_expSMulEquiv_apply [IsManifold I' 1 M'] (φ : M → M') (f : C^∞⟮I', M'; ℝ⟯)
+    (t : ℝ) (α : SmoothForm I' M' ℝ k) (x : M) (v : Fin k → TangentSpace I x) :
+    mpullback I I' φ (expSMulEquiv k f t α).val x v =
+      Real.exp (t * f (φ x)) * mpullback I I' φ α.val x v := by
+  rw [coe_expSMulEquiv, mpullback_fun_smul, smul_apply, smul_eq_mul]
 
 /-- Pullback along a smooth map `φ` carries the Witten differential `d_t` of `f` to that of
 `f ∘ φ`: `d_t^{f ∘ φ} φ^* α = φ^* d_t^f α`. -/

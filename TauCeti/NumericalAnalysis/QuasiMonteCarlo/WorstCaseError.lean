@@ -13,6 +13,7 @@ public import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
 public import TauCeti.NumericalAnalysis.QuasiMonteCarlo.WeightedKernel
 import TauCeti.Analysis.InnerProductSpace.Reproducing
 import TauCeti.Analysis.InnerProductSpace.UnitVector
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # The worst-case error of a quasi-Monte Carlo rule
@@ -42,11 +43,14 @@ For `n = 0` the rule is `0` and the first formula reduces to the second.
   space whose kernel vectors are Bochner integrable.
 * `TauCeti.worstCaseError_sq_eq`: the formulas for `e(P)²` and `e₀²` for a jointly continuous
   scalar kernel `k`.
+* `MeasureTheory.MemLp.exists_worstCaseError_sq_le` gives an equal-weight rule for every
+  `n ≥ 1` when the kernel vectors are square integrable.
 
 ## References
 
 * J. Dick, F. Y. Kuo and I. H. Sloan, *High-dimensional integration: the quasi-Monte Carlo way*,
-  Acta Numerica 22 (2013), 133–288, Definition 3.4 and Theorem 3.5, (3.9)–(3.10), p. 169.
+  Acta Numerica 22 (2013), 133–288, Definition 3.4 and Theorem 3.5, (3.9)–(3.10), p. 169,
+  and Lemma 4.2, p. 184.
 -/
 
 public section
@@ -224,5 +228,43 @@ theorem worstCaseError_sq_eq (H : Type*) [NormedAddCommGroup H] [InnerProductSpa
   · rw [← worstCaseError_fin_zero H (Fin.elim0 : Fin 0 → Cube s),
       worstCaseError_sq_eq_of_integrable H hint]
     simp [hKk]
+
+open ProbabilityTheory
+
+variable {s : ℕ} {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  [RKHS ℝ H (Cube s) ℝ]
+
+/-- **Equal-weight rules with squared error of order `1 / n`.** In a reproducing kernel Hilbert
+space on the unit cube whose kernel vectors are square integrable, for every `n ≥ 1` there are `n`
+points, repetitions allowed, with `e(P) ^ 2 ≤ (∫ K(x, x) dx) / n`. -/
+theorem _root_.MeasureTheory.MemLp.exists_worstCaseError_sq_le
+    (hK : MemLp (fun x : Cube s ↦ RKHS.kerFun H x (1 : ℝ)) 2)
+    {n : ℕ} (hn : 0 < n) :
+    ∃ P : Fin n → Cube s,
+      worstCaseError H P ^ 2 ≤ ENNReal.ofReal ((∫ x, RKHS.kernel H x x 1) / n) := by
+  borelize H
+  have : NeZero n := ⟨hn.ne'⟩
+  set Z : Cube s → H := fun x ↦ RKHS.kerFun H x (1 : ℝ)
+  let μ : Measure (Fin n → Cube s) := Measure.pi fun _ ↦ volume
+  -- The mean over random points of the squared error is the variance of `Z` divided by `n`.
+  have hmean : ∫ P, ‖finiteMean ℝ (fun i ↦ Z (P i)) - ∫ x, Z x‖ ^ 2 ∂μ ≤
+      (∫ x, RKHS.kernel H x x 1) / n := by
+    refine (integral_norm_finiteMean_sub_sq_le_of_forall_le
+      (X := fun (i : Fin n) (P : Fin n → Cube s) ↦ Z (P i))
+      (fun i ↦ hK.comp_measurePreserving (measurePreserving_eval _ i))
+      (fun i ↦ integral_comp_eval hK.aestronglyMeasurable)
+      (fun i j hij ↦ (iIndepFun_pi fun _ ↦ hK.aestronglyMeasurable.aemeasurable).indepFun hij)
+      fun i ↦ ?_).trans_eq (by rw [Fintype.card_fin])
+    refine (integral_comp_eval (μ := fun _ : Fin n ↦ (volume : Measure (Cube s)))
+      (f := fun x ↦ ‖Z x - ∫ y, Z y‖ ^ 2)
+      ((hK.aestronglyMeasurable.sub aestronglyMeasurable_const).norm.pow 2)).trans_le ?_
+    exact hK.integral_norm_kerFun_sub_sq.trans_le (sub_le_self _ (sq_nonneg _))
+  have hdev := (hK.finiteMean_pi (ι := Fin n)).sub (memLp_const (∫ x, Z x))
+  obtain ⟨P, hP⟩ := exists_le_integral (μ := μ)
+    ((memLp_two_iff_integrable_sq_norm hdev.aestronglyMeasurable).1 hdev)
+  refine ⟨P, ?_⟩
+  rw [worstCaseError_eq_enorm_integral_kerFun_sub H (hK.integrable one_le_two), ← ofReal_norm,
+    ← ENNReal.ofReal_pow (norm_nonneg _), norm_sub_rev]
+  simpa [finiteMean_eq_inv_smul_sum] using ENNReal.ofReal_le_ofReal (hP.trans hmean)
 
 end TauCeti
