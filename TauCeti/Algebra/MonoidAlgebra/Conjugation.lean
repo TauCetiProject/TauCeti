@@ -61,4 +61,15 @@ theorem conjNormalAlgAut_single (g : G) (n : N) (a : A) :
     conjNormalAlgAut R A N g (single n a) = single (MulAut.conjNormal g n) a :=
   domCongr_single _ _ _
 
+/-- Moving a group element past an element of the normal subgroup algebra conjugates
+the latter. Both products are taken in the ambient group algebra. -/
+theorem of_mul_mapDomain_subtype (R : Type*) [CommSemiring R] [Algebra R A]
+    (g : G) (x : A[N]) :
+    of A G g * mapDomain N.subtype x =
+      mapDomain N.subtype (conjNormalAlgAut R A N g x) * of A G g := by
+  induction x using induction_linear with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, mapDomain_add, mul_add, add_mul, hx, hy]
+  | single n a => simp [of_apply, single_mul_single, MulAut.conjNormal_apply, mul_assoc]
+
 end MonoidAlgebra

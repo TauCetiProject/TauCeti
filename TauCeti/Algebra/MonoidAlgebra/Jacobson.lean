@@ -104,6 +104,32 @@ theorem _root_.IsIdempotentElem.eq_zero_of_forall_coeff_mem_jacobson {R G : Type
   by_contra hg
   exact hg ((Submodule.mem_bot R).1 (h0 ▸ hI g (Finsupp.mem_support_iff.2 hg)))
 
+/-- A coefficient map with kernel in the Jacobson radical detects vanishing of
+idempotents, even for an infinite monoid. -/
+theorem _root_.IsIdempotentElem.mapRingHom_eq_zero_iff_of_ker_le_jacobson
+    {R S M : Type*} [CommRing R] [Semiring S] [Monoid M] {φ : R →+* S}
+    (hφ : RingHom.ker φ ≤ Ring.jacobson R) {x : MonoidAlgebra R M} (hx : IsIdempotentElem x) :
+    MonoidAlgebra.mapRingHom M φ x = 0 ↔ x = 0 := by
+  refine ⟨fun h ↦ hx.eq_zero_of_forall_coeff_mem_jacobson fun m ↦ hφ ?_,
+    fun h ↦ by rw [h, map_zero]⟩
+  rw [RingHom.mem_ker, ← MonoidAlgebra.coeff_mapRingHom, h, MonoidAlgebra.coeff_zero, zero_apply]
+
+/-- Commuting idempotents in a monoid algebra are equal if they agree after a change of
+coefficients whose kernel lies in the Jacobson radical. -/
+theorem _root_.IsIdempotentElem.mapRingHom_eq_iff_of_commute
+    {R S M : Type*} [CommRing R] [Semiring S] [Monoid M] {φ : R →+* S}
+    (hφ : RingHom.ker φ ≤ Ring.jacobson R) {x y : MonoidAlgebra R M}
+    (hx : IsIdempotentElem x) (hy : IsIdempotentElem y) (hxy : Commute x y) :
+    MonoidAlgebra.mapRingHom M φ x = MonoidAlgebra.mapRingHom M φ y ↔ x = y := by
+  let π := MonoidAlgebra.mapRingHom M φ
+  have absorb {a b : MonoidAlgebra R M} (ha : IsIdempotentElem a) (hb : IsIdempotentElem b)
+      (hab : Commute a b) (h : π a = π b) : a = a * b := by
+    have he := ha.mul_of_commute ((Commute.one_right a).sub_right hab) hb.one_sub
+    rw [← sub_eq_zero, ← mul_one_sub, ← he.mapRingHom_eq_zero_iff_of_ker_le_jacobson hφ]
+    exact (map_mul π _ _).trans (by rw [h, ← map_mul, hb.mul_one_sub_self, map_zero])
+  exact ⟨fun h ↦ (absorb hx hy hxy h).trans (hxy.eq.trans (absorb hy hx hxy.symm h.symm).symm),
+    congrArg π⟩
+
 end Coefficients
 
 section GroupMap
