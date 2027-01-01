@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ExactSequence
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HomologyFunctorAccessible
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Homology and exact colimits
@@ -19,10 +21,12 @@ every shape whose colimits are exact (an instance of
 the short complex of a homological complex at one degree preserves all existing colimits. This
 file deduces that homology of homological complexes commutes with such colimits, and reads off
 quasi-isomorphisms out of a coproduct, coproducts of quasi-isomorphisms and, more generally,
-colimits of quasi-isomorphisms.
+colimits of quasi-isomorphisms. It also records that such colimits of exact sequences are exact.
 
 ## Main results
 
+* `CategoryTheory.ComposableArrows.exact_mk₂_colimMap`: a colimit, of any exact shape, of exact
+  sequences `G₁ ⟶ G₂ ⟶ G₃` is exact.
 * `TauCeti.homologicalComplexHomologyFunctor_preservesColimitsOfShape`: homology of homological
   complexes preserves colimits of any exact shape.
 * `TauCeti.quasiIsoAt_sigmaDesc_iff`: a map out of a coproduct is a quasi-isomorphism in a degree
@@ -35,6 +39,23 @@ colimits of quasi-isomorphisms.
 -/
 
 public section
+
+namespace CategoryTheory.ComposableArrows
+
+open Limits
+
+/-- **Colimits of exact sequences.** When colimits of shape `J` are exact, a sequence
+`G₁ ⟶ G₂ ⟶ G₃` of diagrams of shape `J` which is exact at every object of `J` induces an exact
+sequence of colimits. -/
+lemma exact_mk₂_colimMap {C : Type*} [Category* C] [Abelian C] {J : Type*} [Category* J]
+    [HasColimitsOfShape J C] [HasExactColimitsOfShape J C] {G₁ G₂ G₃ : J ⥤ C} (a : G₁ ⟶ G₂)
+    (b : G₂ ⟶ G₃) (h : ∀ j, (mk₂ (a.app j) (b.app j)).Exact) :
+    (mk₂ (colimMap a) (colimMap b)).Exact := by
+  let S : ShortComplex (J ⥤ C) := ShortComplex.mk a b (by ext j; exact (h j).toIsComplex.zero 0)
+  exact ((ShortComplex.exact_of_forall_evaluation S fun j ↦ (h j).exact 0).map
+    colim).exact_toComposableArrows
+
+end CategoryTheory.ComposableArrows
 
 namespace TauCeti
 

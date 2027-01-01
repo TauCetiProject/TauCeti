@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
 public import TauCeti.Algebra.Homology.SpectralObject.ConvergenceBounds
 public import TauCeti.Algebra.Homology.SpectralObject.SpectralSequenceMap
 public import TauCeti.Algebra.Homology.SpectralSequence.Colimit
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.Algebra.Homology.ShortComplex.Colimit
 
 /-!
 # Colimits of spectral objects
@@ -40,8 +40,6 @@ bounded-below complex as a colimit over covers, is shown to converge.
 ## Main definitions
 
 * `CategoryTheory.Abelian.SpectralObject.hFunctor n`: the functor `X ↦ X.H n`.
-* `CategoryTheory.Abelian.SpectralObject.spectralSequenceFunctor data`: the functor sending a
-  spectral object to its spectral sequence.
 
 ## Main results
 
@@ -77,14 +75,6 @@ def hFunctor (n : ℤ) : SpectralObject C ι ⥤ ComposableArrows ι 1 ⥤ C whe
 section Colimit
 
 variable {J : Type*} [Category* J] [HasColimitsOfShape J C] [HasExactColimitsOfShape J C]
-
-/-- The colimit of a diagram of exact sequences `G₁ ⟶ G₂ ⟶ G₃` is exact, when colimits of shape `J`
-are exact. -/
-private lemma exact_mk₂_colimMap {G₁ G₂ G₃ : J ⥤ C} (a : G₁ ⟶ G₂) (b : G₂ ⟶ G₃)
-    (h : ∀ j, (mk₂ (a.app j) (b.app j)).Exact) : (mk₂ (colimMap a) (colimMap b)).Exact := by
-  let S : ShortComplex (J ⥤ C) := ShortComplex.mk a b (by ext j; exact (h j).toIsComplex.zero 0)
-  exact ((ShortComplex.exact_of_forall_evaluation S fun j ↦ (h j).exact 0).map
-    colim).exact_toComposableArrows
 
 variable (F : J ⥤ SpectralObject C ι)
 
@@ -139,8 +129,13 @@ private noncomputable def isColimitColimitCocone : IsColimit (colimitCocone F) w
         simp only [NatTrans.comp_app, pointwiseCocone_ι_app_app, Functor.mapCocone_ι_app,
           hFunctor_map] at h₀ h₁
         rw [ι_colimMap_assoc, δDiagram_app]
-        exact (congrArg (_ ≫ ·) h₁).trans (((s.ι.app j).comm n₀ n₁ h f g).trans
-          ((h₀ =≫ _).symm.trans (Category.assoc _ _ _))) }
+        -- rewrite the component of `s` in degree `n₁`, cross its compatibility with the
+        -- connecting maps, and fold the component in degree `n₀` back
+        calc
+          _ = (F.obj j).δ f g n₀ n₁ h ≫ ((s.ι.app j).hom n₁).app (mk₁ f) := congr(_ ≫ $h₁)
+          _ = ((s.ι.app j).hom n₀).app (mk₁ g) ≫ s.pt.δ f g n₀ n₁ h := (s.ι.app j).comm n₀ n₁ h f g
+          _ = (_ ≫ _) ≫ s.pt.δ f g n₀ n₁ h := congr($(h₀.symm) ≫ _)
+          _ = _ := Category.assoc _ _ _ }
   fac s j := Hom.ext <| funext fun n ↦
      (pointwiseIsColimit (F ⋙ hFunctor n)).fac ((hFunctor n).mapCocone s) j
   uniq s m hm := Hom.ext <| funext fun n ↦
@@ -167,13 +162,6 @@ section SpectralSequence
 
 variable {ι κ : Type*} [Preorder ι] {c : ℤ → ComplexShape κ} {r₀ : ℤ}
   (data : SpectralSequenceDataCore ι c r₀) [∀ X : SpectralObject C ι, X.HasSpectralSequence data]
-
-/-- The functor sending a spectral object to its spectral sequence for the recipe `data`, and a
-morphism of spectral objects to the induced morphism of spectral sequences. -/
-@[expose, simps]
-noncomputable def spectralSequenceFunctor : SpectralObject C ι ⥤ SpectralSequence C c r₀ where
-  obj X := X.spectralSequence data
-  map φ := spectralSequenceMap data φ
 
 variable {J : Type*} [Category* J] [HasColimitsOfShape J C] [HasExactColimitsOfShape J C]
   [data.HasFirstPageComputation]
@@ -211,9 +199,9 @@ private noncomputable def isColimitFirstPageX {F : J ⥤ SpectralObject C ι} {s
       ((SpectralSequence.pageFunctor C c r₀ r₀ le_rfl).mapCocone
         ((spectralSequenceFunctor data).mapCocone s)))
     (Cocone.ext (s.pt.spectralSequenceFirstPageXIso data pq _ _ rfl rfl (data.deg pq) rfl).symm
-      fun j ↦ (Category.assoc _ _ _).trans ((congrArg
-        (((F.obj j).spectralSequenceFirstPageXIso data pq _ _ rfl rfl (data.deg pq) rfl).hom ≫ ·)
-          (firstPageXIso_inv_naturality data (s.ι.app j) pq)).trans (Iso.hom_inv_id_assoc _ _)))
+      fun j ↦ by
+        rw [Cocone.precompose_obj_ι, NatTrans.comp_app, Category.assoc]
+        exact ((Iso.inv_comp_eq _).1 (firstPageXIso_inv_naturality data (s.ι.app j) pq).symm).symm)
     (isColimitOfPreserves ((evaluation _ C).obj (mk₁ (homOfLE (data.le₁₂' pq rfl rfl))))
       (isColimitOfPreserves (hFunctor (data.deg pq)) hs))
 
@@ -245,11 +233,14 @@ theorem HasConvergenceBounds.of_isColimit {n a b : ℤ}
     fun i hi ↦ (hsD (n + 1) _).isZero_pt (Functor.isZero _ fun j ↦ (h j).isZero_H_add_one i hi),
     fun j hj ↦ ?_⟩
   -- the map of colimits induced by the isomorphisms `H^n(⊥ ≤ j) ⟶ H^n(⊥ ≤ ⊤)`
+  let α := twoδ₂Toδ₁ (homOfLE (bot_le : (⊥ : EInt) ≤ j)) (homOfLE (le_top : (j : EInt) ≤ ⊤))
+    (homOfLE bot_le) (Subsingleton.elim _ _)
+  have (k : J) : IsIso (((F.obj k).H n).map α) := (h k).isIso_H_map j hj
+  let e₀ (k : J) := asIso (((F.obj k).H n).map α)
   let e := IsColimit.coconePointsIsoOfNatIso (hsD n _) (hsD n _)
-    (NatIso.ofComponents (fun k ↦ @asIso _ _ _ _ _ ((h k).isIso_H_map j hj))
-      fun f ↦ (((F.map f).hom n).naturality _).symm)
-  have : e.hom = (s.pt.H n).map (twoδ₂Toδ₁ (homOfLE (bot_le : (⊥ : EInt) ≤ j))
-      (homOfLE (le_top : (j : EInt) ≤ ⊤)) (homOfLE bot_le) (Subsingleton.elim _ _)) :=
+    (NatIso.ofComponents e₀
+      fun f ↦ (((F.map f).hom n).naturality α).symm)
+  have : e.hom = (s.pt.H n).map α :=
     (hsD n _).hom_ext fun k ↦ by
       rw [IsColimit.comp_coconePointsIsoOfNatIso_hom]
       exact ((s.ι.app k).hom n).naturality _

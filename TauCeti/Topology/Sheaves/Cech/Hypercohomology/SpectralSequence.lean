@@ -256,11 +256,13 @@ lemma cechHypercohomologySpectralObjectAbutmentIso_hom (n : ℤ) :
 
 /-- **Strong convergence of the internal-degree spectral sequence of Čech hypercohomology.** For a
 presheaf `P` of integer-graded complexes on a topological space that vanishes below a fixed degree
-`b` at every open, the internal-degree spectral sequence, with `E₁^{s,t} = H^t(X; P^s)`
-(`cechHypercohomologySpectralSequenceFirstPageXIso`), converges strongly in every total degree to
+`b` at every open, the internal-degree spectral sequence converges strongly in every total degree to
 the filtered abutment of the spectral object of Čech hypercohomology, whose underlying object in
 degree `n` is the Čech hypercohomology `H^n(X; P)` (`cechHypercohomologySpectralObjectAbutmentIso`).
--/
+
+If moreover coproducts indexed by types in `Type` and products indexed by the powers `X^{n+1}` are
+exact in `A`, as for modules, then the first page is `E₁^{s,t} = H^t(X; P^s)`
+(`cechHypercohomologySpectralSequenceFirstPageXIso`). -/
 def cechHypercohomologySpectralSequenceStrongConvergence {b : ℤ}
     (hP : ∀ U q, q < b → IsZero ((P.obj U).X q)) :
     (cechHypercohomologySpectralSequence X A P).StrongConvergence

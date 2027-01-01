@@ -31,6 +31,8 @@ which is functorial in `φ`.
 * `CategoryTheory.Abelian.SpectralObject.spectralSequencePageMap data φ r`: the morphism of pages.
 * `CategoryTheory.Abelian.SpectralObject.spectralSequenceMap data φ`: the morphism of spectral
   sequences.
+* `CategoryTheory.Abelian.SpectralObject.spectralSequenceFunctor data`: the functor sending a
+  spectral object to its spectral sequence.
 
 ## Main results
 
@@ -280,6 +282,19 @@ lemma spectralSequenceMap_comp :
     spectralSequenceMap data (φ ≫ ψ) = spectralSequenceMap data φ ≫ spectralSequenceMap data ψ := by
   ext r hr : 2
   simp
+
+section Functor
+
+variable [∀ X : SpectralObject C ι, X.HasSpectralSequence data]
+
+/-- The functor sending a spectral object to its spectral sequence for the recipe `data`, and a
+morphism of spectral objects to the induced morphism of spectral sequences. -/
+@[expose, implicit_reducible, simps]
+noncomputable def spectralSequenceFunctor : SpectralObject C ι ⥤ SpectralSequence C c r₀ where
+  obj X := X.spectralSequence data
+  map φ := spectralSequenceMap data φ
+
+end Functor
 
 section IsIso
 

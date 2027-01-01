@@ -62,6 +62,9 @@ is the pagewise filtered colimit of the fixed-family spectral sequences.
   objects over a preorder of families.
 * `TauCeti.CategoryTheory.cechTotalSpectralObjectAbutmentIso`: for `ι' = EInt` and `Φ.obj ⊥`
   zero, the abutment is the total Čech cohomology of `Φ.obj ⊤`.
+* `TauCeti.CategoryTheory.cechTotalSpectralSequenceDiagramIso Φ E hE`: for `ι' = EInt`, the diagram
+  of spectral sequences is the diagram of spectral objects followed by the spectral sequence
+  functor.
 * `TauCeti.CategoryTheory.cechTotalSpectralSequence Φ E hE`: for `ι' = EInt`, the colimit of the
   spectral sequences over the preorder of families.
 
@@ -561,6 +564,28 @@ lemma cechTotalSpectralSequenceDiagram_map {i j : J} (f : i ⟶ j) (φ : E j ⟶
       spectralSequenceMap coreE₂Cohomological (cechTotalSpectralObjectMap Φ φ) := by
   dsimp only [cechTotalSpectralSequenceDiagram]
   rw [cechTotalSpectralObjectDiagram_map Φ E hE f φ]
+
+open Abelian.SpectralObject in
+/-- The diagram of spectral sequences `cechTotalSpectralSequenceDiagram` is the diagram of spectral
+objects `cechTotalSpectralObjectDiagram` followed by the functor sending a spectral object to its
+spectral sequence. Its components are identities. -/
+def cechTotalSpectralSequenceDiagramIso :
+    cechTotalSpectralSequenceDiagram Φ E hE ≅
+      cechTotalSpectralObjectDiagram Φ E hE ⋙ spectralSequenceFunctor coreE₂Cohomological :=
+  NatIso.ofComponents (fun j ↦ Iso.refl (cechTotalSpectralObject Φ (E j).obj).E₂SpectralSequence)
+    fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
+
+@[simp]
+lemma cechTotalSpectralSequenceDiagramIso_hom_app (j : J) :
+    (cechTotalSpectralSequenceDiagramIso Φ E hE).hom.app j =
+      𝟙 (cechTotalSpectralObject Φ (E j).obj).E₂SpectralSequence :=
+  (rfl)
+
+@[simp]
+lemma cechTotalSpectralSequenceDiagramIso_inv_app (j : J) :
+    (cechTotalSpectralSequenceDiagramIso Φ E hE).inv.app j =
+      𝟙 (cechTotalSpectralObject Φ (E j).obj).E₂SpectralSequence :=
+  (rfl)
 
 variable [HasColimitsOfShape J A] [HasExactColimitsOfShape J A]
 
