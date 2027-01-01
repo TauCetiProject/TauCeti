@@ -51,6 +51,8 @@ in the opposite order, so the Möbius part is a homomorphism to `GL₂(R)ᵐᵒ�
 * `Model.exists_map_transform`: every `Model.transform` is the image under a ring homomorphism of
   one over a domain of characteristic zero.
 * `CoordChange.scalar_smul`, `Model.involution_smul`: these changes of coordinates fix the model.
+* `CoordChange.two_mul_t_add_homogSubst_h`: if `(M, e, t)` fixes the model, then
+  `2t + h ∘_{g+1} M = e h`.
 * `Model.commute_involution`: the hyperelliptic involution commutes with every change of
   coordinates fixing the model.
 
@@ -577,7 +579,7 @@ theorem rescale_smul_h (u : Rˣ) (W : Model R g) :
   simp only [mul_zero, zero_add, map_zero, add_zero]
   rw [← mul_assoc, ← C_mul, hu]
 
-/-! ### Changes of coordinates fixing every model -/
+/-! ### Changes of coordinates fixing a model -/
 
 /-- The scalar triples `(λ, λ ^ (g + 1), 0)` act trivially on every model, so the action of
 `CoordChange R g` on models is not faithful as soon as `R` has a unit `λ ≠ 1`. -/
@@ -592,6 +594,15 @@ theorem scalar_smul (l : Rˣ) (W : Model R g) : (scalar l : CoordChange R g) •
   · simp only [smul_h, scalar_M, scalar_e, scalar_t, Matrix.GeneralLinearGroup.coe_scalar,
       homogSubst_scalar W.h W.natDegree_h_le, C_pow]
     linear_combination W.h * hl
+
+/-- A change of coordinates `(M, e, t)` fixing the model fixes `h`, which reads
+`2t + h ∘_{g+1} M = e h`. -/
+theorem two_mul_t_add_homogSubst_h {W : Model R g} {γ : CoordChange R g} (hγ : γ • W = W) :
+    2 * γ.t + W.h.homogSubst (g + 1) γ.M = C (γ.e : R) * W.h := by
+  have hh := congrArg Model.h hγ
+  rw [smul_h] at hh
+  have hu : C (γ.e : R) * C ((γ.e⁻¹ : Rˣ) : R) = 1 := by rw [← C_mul, Units.mul_inv, C_1]
+  linear_combination C (γ.e : R) * hh - (2 * γ.t + W.h.homogSubst (g + 1) γ.M) * hu
 
 end CoordChange
 
@@ -636,18 +647,13 @@ theorem involution_mul_involution (W : Model R g) : W.involution * W.involution 
 theorem commute_involution (W : Model R g) {γ : CoordChange R g} (hγ : γ • W = W) :
     Commute W.involution γ := by
   -- Both products are `(M, -e, t')`; the two shears `t - e h` and `-t - h ∘ M` agree because `γ`
-  -- fixes `h`, that is, `2t + h ∘ M = e h`.
-  have hh := congrArg Model.h hγ
-  rw [CoordChange.smul_h] at hh
-  have hu : C (γ.e : R) * C ((γ.e⁻¹ : Rˣ) : R) = 1 := by rw [← C_mul, Units.mul_inv, C_1]
-  have key : 2 * γ.t + W.h.homogSubst (g + 1) γ.M = C (γ.e : R) * W.h := by
-    linear_combination C (γ.e : R) * hh - (2 * γ.t + W.h.homogSubst (g + 1) γ.M) * hu
+  -- fixes `h` (`CoordChange.two_mul_t_add_homogSubst_h`).
   ext : 1
   · simp
   · simp [mul_comm]
   · simp only [CoordChange.mul_t, involution_t, involution_e, involution_M, Units.val_neg,
       Units.val_one, map_neg, map_one, homogSubst_one _ γ.natDegree_t_le, neg_homogSubst]
-    linear_combination key
+    linear_combination CoordChange.two_mul_t_add_homogSubst_h hγ
 
 end Model
 
