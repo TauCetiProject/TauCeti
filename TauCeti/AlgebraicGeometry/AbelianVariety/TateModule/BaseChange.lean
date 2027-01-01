@@ -88,7 +88,7 @@ theorem baseChangeEquiv_geometricPointsBaseChange (A : AbelianVariety K)
 theorem geometricPointsBaseChange_injective (A : AbelianVariety K)
     (σ : SeparableClosure K →ₐ[K] SeparableClosure L) :
     Function.Injective (A.geometricPointsBaseChange σ) :=
-  (Points.baseChangeEquiv A L _).symm.injective.comp (Points.map_injective σ)
+  (Points.baseChangeEquiv A L _).symm.injective.comp (Points.map_injective σ σ.injective)
 
 /-- **Torsion points do not change under extension of the separably closed field.** For an
 integer `ℓ` invertible in `K`, the map `A(Kˢᵉᵖ) → A_L(Lˢᵉᵖ)` induced by a `K`-embedding

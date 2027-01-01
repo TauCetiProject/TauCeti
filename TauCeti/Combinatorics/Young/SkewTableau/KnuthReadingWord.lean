@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.Intervals
-public import TauCeti.Combinatorics.Young.Schensted.KnuthEquiv
-public import TauCeti.Combinatorics.Young.SkewTableau.Basic
+public import TauCeti.Combinatorics.Young.Schensted.WordShape
+public import TauCeti.Combinatorics.Young.SkewTableau.Restrict
 
 /-!
 # The Knuth reading word of a skew tableau
@@ -34,6 +34,16 @@ segments of the row (`TauCeti.SkewSemistandardYoungTableau.rowSegment`), and the
 can be split at a row
 (`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_eq_append`).
 
+The word of the restriction of a tableau to an interval of letters is obtained by deleting the other
+letters (`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_restrict`), which is compatible with
+Knuth equivalence (`List.KnuthEquiv.filter`). The word of each row restricts in the same way
+(`TauCeti.SkewSemistandardYoungTableau.rowKnuthReadingWord_restrict`).
+
+For a tableau of straight shape, the insertion tableau of the word has the rows of the tableau
+(`TauCeti.SkewSemistandardYoungTableau.robinsonSchensted_knuthReadingWord_fst`). So two tableaux of
+straight shape whose words are Knuth equivalent are equal, their shapes included
+(`TauCeti.SkewSemistandardYoungTableau.knuthEquiv_knuthReadingWord_iff_eq`).
+
 ## Main definitions
 
 * `TauCeti.SkewSemistandardYoungTableau.rowSegment`: the entries of a row in an interval of
@@ -52,7 +62,13 @@ can be split at a row
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. The word is
   `EnumerativeCombinatorics.SkewFilling.readingWord` in `EnumerativeCombinatorics/Definitions.lean`,
-  there for a filling of any finite set of cells, and
+  there for a filling of any finite set of cells;
+  `TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_restrict` is
+  `EnumerativeCombinatorics.readingWord_restrictEntries` in
+  `EnumerativeCombinatorics/YoungTableau/Evacuation/PermSharp.lean`;
+  `TauCeti.SkewSemistandardYoungTableau.knuthEquiv_knuthReadingWord_iff_eq` is
+  `EnumerativeCombinatorics.SkewFilling.eq_of_isStraight_of_knuthEquiv` in
+  `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/OfRows.lean`, there for distinct entries; and
   `SemistandardYoungTableau.knuthReadingWord_symm_botEquiv` is
   `EnumerativeCombinatorics.SkewFilling.readingWord_ofSSYT` in
   `EnumerativeCombinatorics/YoungTableau/Knuth/KnuthReadingWord.lean`.
@@ -282,6 +298,71 @@ equal. -/
 theorem knuthReadingWord_inj {T U : SkewSemistandardYoungTableau inner outer} :
     T.knuthReadingWord = U.knuthReadingWord ↔ T = U :=
   knuthReadingWord_injective.eq_iff
+
+/-- A row of the Knuth reading word of a restriction to the letters in `[k, l)` consists of the
+letters of that row of the Knuth reading word in this interval. -/
+@[simp]
+theorem rowKnuthReadingWord_restrict (T : SkewSemistandardYoungTableau inner outer)
+    {μ ν : YoungDiagram} {k l : ℕ} (hkl : k ≤ l) (hμ : T.splitShape k = μ)
+    (hν : T.splitShape l = ν) (i : ℕ) :
+    (T.restrict hkl hμ hν).rowKnuthReadingWord i =
+      (T.rowKnuthReadingWord i).filter (· ∈ Set.Ico k l) := by
+  simp only [← reverse_rowReadingWord, rowReadingWord_restrict, filter_reverse]
+
+/-- **The Knuth reading word of a restriction** to the letters in `[k, l)` consists of the letters
+of the Knuth reading word in this interval. -/
+@[simp]
+theorem knuthReadingWord_restrict (T : SkewSemistandardYoungTableau inner outer)
+    {μ ν : YoungDiagram} {k l : ℕ} (hkl : k ≤ l) (hμ : T.splitShape k = μ)
+    (hν : T.splitShape l = ν) :
+    (T.restrict hkl hμ hν).knuthReadingWord = T.knuthReadingWord.filter (· ∈ Set.Ico k l) := by
+  simp only [knuthReadingWord_eq_reverse_readingWord, readingWord_restrict, filter_reverse]
+
+/-! ### Straight shapes -/
+
+/-- **The rows of a skew tableau of straight shape form a tableau**: they are nonempty and weakly
+increasing, and the columns are strictly increasing. -/
+theorem isTableauRows_map_rowKnuthReadingWord {μ : YoungDiagram}
+    (T : SkewSemistandardYoungTableau ⊥ μ) :
+    ((range (μ.colLen 0)).map T.rowKnuthReadingWord).IsTableauRows := by
+  refine ⟨?_, by simp [sortedLE_rowKnuthReadingWord], Pairwise.isChain ?_⟩
+  · simp [← length_eq_zero_iff, YoungDiagram.rowLen_eq_zero_iff]
+  · refine pairwise_map.mpr ((pairwise_lt_range (n := μ.colLen 0)).imp fun {i k} hik => ?_)
+    refine ⟨by simpa using μ.rowLen_anti i k hik.le, fun j _ hj => ?_⟩
+    have hmem : (k, j) ∈ μ := YoungDiagram.mem_iff_lt_rowLen.mpr (by simpa using hj)
+    simpa using T.col_strict hik (YoungDiagram.notMem_bot _) hmem
+
+/-- **Inserting the Knuth reading word of a tableau of straight shape gives back its rows.** -/
+@[simp]
+theorem robinsonSchensted_knuthReadingWord_fst {μ : YoungDiagram}
+    (T : SkewSemistandardYoungTableau ⊥ μ) :
+    (robinsonSchensted T.knuthReadingWord).1 = (range (μ.colLen 0)).map T.rowKnuthReadingWord := by
+  rw [knuthReadingWord_eq_rowsKnuthReadingWord,
+    T.isTableauRows_map_rowKnuthReadingWord.robinsonSchensted_rowsKnuthReadingWord]
+
+/-- The shape of the Knuth reading word of a tableau of straight shape is the shape of the
+tableau. -/
+@[simp]
+theorem wordShape_knuthReadingWord {μ : YoungDiagram} (T : SkewSemistandardYoungTableau ⊥ μ) :
+    T.knuthReadingWord.wordShape = μ := by
+  have h : T.knuthReadingWord.wordShape.rowLens = μ.rowLens := by
+    rw [rowLens_wordShape, robinsonSchensted_knuthReadingWord_fst]
+    simp [YoungDiagram.rowLens, Function.comp_def]
+  exact YoungDiagram.equivListRowLens.injective (Subtype.ext h)
+
+/-- **Tableaux of straight shape with Knuth equivalent reading words are equal**, their shapes
+included. -/
+@[simp]
+theorem knuthEquiv_knuthReadingWord_iff_eq {μ ν : YoungDiagram}
+    {U : SkewSemistandardYoungTableau ⊥ μ} {V : SkewSemistandardYoungTableau ⊥ ν} :
+    KnuthEquiv U.knuthReadingWord V.knuthReadingWord ↔
+      (⟨μ, U⟩ : Σ μ, SkewSemistandardYoungTableau ⊥ μ) = ⟨ν, V⟩ := by
+  refine ⟨fun h => ?_, fun h => by cases h; exact .refl _⟩
+  obtain rfl : μ = ν := by simpa using h.wordShape_eq
+  have hrows := h.robinsonSchensted_fst_eq
+  rw [robinsonSchensted_knuthReadingWord_fst, robinsonSchensted_knuthReadingWord_fst] at hrows
+  refine congrArg (Sigma.mk μ) (knuthReadingWord_inj.mp ?_)
+  rw [knuthReadingWord_eq_rowsKnuthReadingWord, knuthReadingWord_eq_rowsKnuthReadingWord, hrows]
 
 end TauCeti.SkewSemistandardYoungTableau
 

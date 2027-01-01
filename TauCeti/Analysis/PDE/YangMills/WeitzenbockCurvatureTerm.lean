@@ -209,7 +209,7 @@ theorem vectorFormInner_weitzenbockCurvatureTerm_of_vectorFormHodgeStar_eq_self
   obtain ⟨h23, h13, h12⟩ := o.apply_ιMulti_two_of_vectorFormHodgeStar_eq_self hkl he hω
   -- The trilinear form `B x ⁅y, z⁆` is invariant under cyclic permutations.
   have hc (x y z : V) : B y ⁅z, x⁆ = B x ⁅y, z⁆ := by
-    rw [hB.eq, hinv.apply_lie_cyclic hB, hB.eq]
+    rw [hB.eq, hinv.apply_lie_cyclic, hB.eq]
   rw [B.vectorFormInner_two_eq_sum_fin_four e]
   simp only [weitzenbockCurvatureTerm_apply_ιMulti e, Fin.sum_univ_four, ιMulti_two_swap_of_lt e,
     Fin.reduceLT, h23, h13, h12, ιMulti_two_self, map_neg, map_zero, lie_zero, zero_lie, lie_neg,

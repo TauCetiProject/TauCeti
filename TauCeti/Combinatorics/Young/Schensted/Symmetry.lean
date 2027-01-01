@@ -95,9 +95,7 @@ theorem findIdx?_robinsonSchensted_ofFn_eq_some (σ : Equiv.Perm (Fin n)) (k : F
 /-- The insertion tableau of `σ` has the recording word of `σ⁻¹` as its row word. -/
 theorem rowWord_snd_fst_rsk_apply (σ : Equiv.Perm (Fin n)) :
     (rsk n σ).2.1.rowWord = (robinsonSchensted (ofFn ⇑σ⁻¹)).2 := by
-  have hcard : (YoungDiagram.ofPartition (rsk n σ).1).card = n :=
-    YoungDiagram.card_ofPartition _
-  refine ext_getElem (by simp [hcard]) fun k hk hk' => ?_
+  refine ext_getElem (by simp) fun k hk hk' => ?_
   have hkn : k < n := by simpa using hk'
   apply Option.some.inj
   rw [StandardYoungTableau.getElem_rowWord, ← StandardYoungTableau.findIdx?_mem_toRows,

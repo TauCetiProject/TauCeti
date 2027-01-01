@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
@@ -58,6 +59,17 @@ algebra.
   `TauCeti.GeneralLinear.map_comul_map_mk_genericMatrix` and
   `TauCeti.GeneralLinear.map_antipode_map_mk_genericMatrix`: the generic matrix modulo a Hopf ideal
   is the universal matrix of the closed subgroup of `GLₙ` cut out by that ideal.
+* `TauCeti.GeneralLinear.coordinateBialgHomOfGroupLike`: the coordinate morphism of a group-like
+  element, that is, a character as a homomorphism to `GL₁`. It is inverse to taking the image of the
+  determinant (`TauCeti.GeneralLinear.mapGroupLike_coordinateBialgHomOfGroupLike` and
+  `TauCeti.GeneralLinear.coordinateBialgHomOfGroupLike_mapGroupLike`), and natural in the group
+  (`TauCeti.GeneralLinear.comp_coordinateBialgHomOfGroupLike`).
+* `TauCeti.GeneralLinear.coordinateBialgHomOfDiagonal`: the coordinate morphism of a diagonal matrix
+  of group-like elements, that is, `n` characters as a homomorphism to the diagonal torus of `GLₙ`,
+  with its values on points
+  (`TauCeti.GeneralLinear.pointsMulEquiv_mapDomain_coordinateBialgHomOfDiagonal`), its determinant
+  (`TauCeti.GeneralLinear.mapGroupLike_coordinateBialgHomOfDiagonal`) and its naturality
+  (`TauCeti.GeneralLinear.comp_coordinateBialgHomOfDiagonal`).
 
 ## References
 
@@ -243,5 +255,152 @@ theorem coordinateBialgHomOfMultiplicative_map_genericMatrix
   rw [coordinateBialgHomOfMultiplicative_X, Matrix.map_apply, genericMatrix_apply]
 
 end CoordinateMorphism
+
+/-! ### Characters as morphisms to `GL₁`
+
+A multiplicative matrix of size one is a group-like element, so a character of an affine group
+scheme is a homomorphism to `GL₁`. -/
+
+section GroupLike
+
+variable [CommRing R] {S : Type v} [CommRing S] [HopfAlgebra R S]
+
+/-- **The homomorphism to `GL₁` of a character**: the morphism of commutative Hopf algebras out of
+the coordinate algebra of `GL₁` sending the generic entry to the group-like element `g`. -/
+noncomputable def coordinateBialgHomOfGroupLike (g : _root_.GroupLike R S) :
+    coordinateHopfAlgebra R 1 →ₐc[R] S :=
+  coordinateBialgHomOfMultiplicative R 1 (Matrix.of fun _ _ ↦ (g : S))
+    (by ext i j; simp [Matrix.mul_apply])
+    (by ext i j; obtain rfl := Subsingleton.elim i j; simp)
+
+/-- The morphism of a group-like element `g` sends the generic entry to `g`. -/
+@[simp]
+theorem coordinateBialgHomOfGroupLike_X (g : _root_.GroupLike R S) (i j : Fin 1) :
+    coordinateBialgHomOfGroupLike R g (coordinateHopfAlgebraAlgEquiv R 1
+      (coordinateRingMap R 1 (MvPolynomial.X (i, j)))) = g :=
+  coordinateBialgHomOfMultiplicative_X ..
+
+/-- The morphism of a group-like element `g` carries the generic matrix of size one to `(g)`. -/
+@[simp]
+theorem map_genericMatrix_coordinateBialgHomOfGroupLike (g : _root_.GroupLike R S) :
+    (genericMatrix R 1).map (coordinateBialgHomOfGroupLike R g) = Matrix.of fun _ _ ↦ (g : S) :=
+  map_genericMatrix_coordinateBialgHomOfMultiplicative ..
+
+/-- The morphism of a group-like element `g` carries the determinant to `g`. -/
+@[simp]
+theorem mapGroupLike_coordinateBialgHomOfGroupLike (g : _root_.GroupLike R S) :
+    (coordinateBialgHomOfGroupLike R g).mapGroupLike (determinantGroupLike R 1) = g :=
+  GroupLike.val_injective <| by simp
+
+/-- **Homomorphisms to `GL₁` are characters**: every morphism out of the coordinate algebra of `GL₁`
+is the morphism of the image of the determinant. -/
+@[simp]
+theorem coordinateBialgHomOfGroupLike_mapGroupLike (φ : coordinateHopfAlgebra R 1 →ₐc[R] S) :
+    coordinateBialgHomOfGroupLike R (φ.mapGroupLike (determinantGroupLike R 1)) = φ := by
+  refine coordinateHopfAlgebra_bialgHom_ext R 1 fun i j ↦ ?_
+  rw [coordinateBialgHomOfGroupLike_X, val_mapGroupLike_determinantGroupLike, Matrix.det_fin_one,
+    Matrix.map_apply, genericMatrix_apply, Subsingleton.elim i 0, Subsingleton.elim j 0]
+
+/-- The morphism of the determinant of `GL₁` is the identity. -/
+@[simp]
+theorem coordinateBialgHomOfGroupLike_determinantGroupLike :
+    coordinateBialgHomOfGroupLike R (determinantGroupLike R 1) = BialgHom.id R _ := by
+  simpa using coordinateBialgHomOfGroupLike_mapGroupLike R (BialgHom.id R _)
+
+/-- **Naturality of the homomorphism to `GL₁` of a character**: restricting the character `g` along
+`f` restricts its homomorphism to `GL₁`. -/
+@[simp]
+theorem comp_coordinateBialgHomOfGroupLike {T : Type*} [CommRing T] [HopfAlgebra R T]
+    (f : S →ₐc[R] T) (g : _root_.GroupLike R S) :
+    f.comp (coordinateBialgHomOfGroupLike R g) =
+      coordinateBialgHomOfGroupLike R (f.mapGroupLike g) := by
+  rw [← coordinateBialgHomOfGroupLike_mapGroupLike R (f.comp _), BialgHom.mapGroupLike_comp,
+    MonoidHom.comp_apply, mapGroupLike_coordinateBialgHomOfGroupLike]
+
+/-- **The homomorphism to `GL₁` of a character on points**: the image of a point `x` is the
+invertible matrix of size one whose determinant is the value of the character at `x`. -/
+theorem det_pointsMulEquiv_mapDomain_coordinateBialgHomOfGroupLike {A : Type*} [CommRing A]
+    [Algebra R A] (g : _root_.GroupLike R S) (x : WithConv (S →ₐ[R] A)) :
+    Matrix.GeneralLinearGroup.det
+        (pointsMulEquiv 1 (BialgHom.mapDomain (coordinateBialgHomOfGroupLike R g) x)) =
+      g.characterValue A x := by
+  rw [← characterValue_determinantGroupLike, GroupLike.characterValue_mapDomain,
+    mapGroupLike_coordinateBialgHomOfGroupLike]
+
+/-! ### Diagonal matrices of group-like elements -/
+
+variable {n : ℕ}
+
+/-- The morphism of coordinate Hopf algebras `O(GLₙ) ⟶ S` of a family of `n` group-like elements of
+a commutative Hopf algebra `S`: it sends the generic matrix to the diagonal matrix with these
+entries. Contravariantly, this is the homomorphism to the diagonal torus of `GLₙ` given by `n`
+characters of an affine group. For the coordinate morphism of a diagonal representation of a
+diagonalizable group, with respect to any basis, see
+`TauCeti.DiagonalizableGroup.diagonalCoordinateMap`. -/
+noncomputable def coordinateBialgHomOfDiagonal (g : Fin n → _root_.GroupLike R S) :
+    coordinateHopfAlgebra R n →ₐc[R] S :=
+  coordinateBialgHomOfMultiplicative R n (Matrix.diagonal fun i ↦ (g i : S))
+    (by
+      ext i j
+      obtain rfl | h := eq_or_ne i j
+      · simp [Matrix.diagonal_map]
+      · simp [h, Matrix.diagonal_map])
+    (by
+      rw [Matrix.diagonal_map (map_zero _)]
+      simp)
+
+/-- The coordinate morphism of a family of group-like elements sends the generic matrix entries to
+the entries of the diagonal matrix. -/
+@[simp]
+theorem coordinateBialgHomOfDiagonal_X (g : Fin n → _root_.GroupLike R S) (i j : Fin n) :
+    coordinateBialgHomOfDiagonal R g (coordinateHopfAlgebraAlgEquiv R n
+      (coordinateRingMap R n (MvPolynomial.X (i, j)))) = Matrix.diagonal (fun i ↦ (g i : S)) i j :=
+  coordinateBialgHomOfMultiplicative_X ..
+
+/-- The image of the generic matrix under the coordinate morphism of a family of group-like
+elements is the diagonal matrix with these entries. -/
+@[simp]
+theorem map_genericMatrix_coordinateBialgHomOfDiagonal (g : Fin n → _root_.GroupLike R S) :
+    (genericMatrix R n).map (coordinateBialgHomOfDiagonal R g) =
+      Matrix.diagonal fun i ↦ (g i : S) :=
+  map_genericMatrix_coordinateBialgHomOfMultiplicative ..
+
+/-- The determinant of the homomorphism to the diagonal torus given by `n` characters is their
+product. -/
+@[simp]
+theorem mapGroupLike_coordinateBialgHomOfDiagonal (g : Fin n → _root_.GroupLike R S) :
+    (coordinateBialgHomOfDiagonal R g).mapGroupLike (determinantGroupLike R n) = ∏ i, g i :=
+  GroupLike.val_injective <| by
+    rw [val_mapGroupLike_determinantGroupLike, map_genericMatrix_coordinateBialgHomOfDiagonal,
+      Matrix.det_diagonal, ← GroupLike.valMonoidHom_apply, map_prod]
+    simp
+
+/-- For a single character, the homomorphism to the diagonal torus of `GL₁` is the character. -/
+@[simp]
+theorem coordinateBialgHomOfDiagonal_fin_one (g : Fin 1 → _root_.GroupLike R S) :
+    coordinateBialgHomOfDiagonal R g = coordinateBialgHomOfGroupLike R (g 0) :=
+  coordinateHopfAlgebra_bialgHom_ext R 1 fun i j ↦ by simp [Subsingleton.elim i 0,
+    Subsingleton.elim j 0]
+
+/-- Composing the coordinate morphism of a family of group-like elements with a bialgebra morphism
+gives that of the images. -/
+@[simp]
+theorem comp_coordinateBialgHomOfDiagonal {T : Type*} [CommRing T] [HopfAlgebra R T]
+    (f : S →ₐc[R] T) (g : Fin n → _root_.GroupLike R S) :
+    f.comp (coordinateBialgHomOfDiagonal R g) =
+      coordinateBialgHomOfDiagonal R fun i ↦ f.mapGroupLike (g i) :=
+  coordinateHopfAlgebra_bialgHom_ext R n fun i j ↦ by
+    simp [Matrix.diagonal_apply, apply_ite f]
+
+/-- On points, the homomorphism to `GLₙ` given by `n` characters is the diagonal matrix of their
+values. -/
+theorem pointsMulEquiv_mapDomain_coordinateBialgHomOfDiagonal {A : Type*} [CommRing A]
+    [Algebra R A] (g : Fin n → _root_.GroupLike R S) (x : WithConv (S →ₐ[R] A)) :
+    pointsMulEquiv n (BialgHom.mapDomain (coordinateBialgHomOfDiagonal R g) x) =
+      Matrix.GeneralLinearGroup.diagonal fun i ↦ (g i).characterValue A x := by
+  ext i j
+  simp [Matrix.diagonal_apply, apply_ite x.ofConv]
+
+end GroupLike
 
 end TauCeti.GeneralLinear

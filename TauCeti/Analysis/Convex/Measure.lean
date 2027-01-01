@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.Analysis.Normed.Affine.Simplex
 
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Topology
@@ -41,6 +42,9 @@ everywhere on `closure s` exactly when `g` is nonzero almost everywhere for `μ.
 (`Convex.ae_mem_closure_imp_indicator_interior_ne_zero_iff`). A convex set has positive Haar
 measure exactly when its interior is nonempty, equivalently when its affine span is the whole space
 (`Convex.addHaar_pos_iff_interior_nonempty`, `Convex.addHaar_pos_iff_affineSpan_eq_top`).
+
+In dimension `d`, the convex hull of at most `d` points lies in a proper affine subspace, so it is a
+null set (`Finset.addHaar_convexHull_eq_zero_of_card_le`).
 
 For the same reason, convex sets with disjoint interiors are almost everywhere disjoint
 (`Convex.aedisjoint_of_disjoint_interior`), and so are unions of countably many of them
@@ -127,6 +131,12 @@ theorem Convex.ae_withDensity_restrict_mem_interior (hs : Convex ℝ s) (μ : Me
     ∀ᵐ x ∂(μ.restrict s).withDensity g, x ∈ interior s := by
   rw [hs.restrict_eq_restrict_interior μ]
   exact (withDensity_absolutelyContinuous _ g).ae_le (ae_restrict_mem isOpen_interior.measurableSet)
+
+/-- In a real space of dimension `d`, the convex hull of at most `d` points is a null set. -/
+theorem Finset.addHaar_convexHull_eq_zero_of_card_le {s : Finset E} (hs : s.card ≤ finrank ℝ E)
+    (μ : Measure E) [IsAddHaarMeasure μ] : μ (convexHull ℝ (s : Set E)) = 0 :=
+  measure_mono_null (convexHull_subset_affineSpan _) <| μ.addHaar_affineSubspace _ <| by
+    simpa using affineSpan_image_ne_top_of_encard_le_finrank ℝ (s := (s : Set E)) (by simpa) id
 
 variable {μ : Measure E} [IsAddHaarMeasure μ]
 

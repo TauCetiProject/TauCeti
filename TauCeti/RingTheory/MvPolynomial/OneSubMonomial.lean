@@ -31,6 +31,7 @@ the map from the polynomial ring to this group ring, a toric ideal.
   polynomials.
 * `MvPolynomial.constantCoeff_prod_one_sub_monomial`: a product of polynomials `1 - r x^γ` with
   `γ ≠ 0` has constant coefficient `1`.
+* `MvPolynomial.prod_one_sub_monomial_ne_zero`: such a product is not zero.
 * `MvPolynomial.mem_of_mem_support_prod_one_sub_monomial`: the exponents of a product of
   polynomials `1 - r x^γ` lie in every submonoid containing the `γ`.
 * `MvPolynomial.monomial_add_nsmul_sub_monomial_mem_span`: exponents that differ by a multiple of
@@ -62,6 +63,12 @@ theorem constantCoeff_prod_one_sub_monomial {α : Type*} {s : Finset α} {γ : �
     constantCoeff (∏ a ∈ s, (1 - monomial (γ a) (r a))) = 1 := by
   rw [map_prod]
   exact Finset.prod_eq_one fun a ha => constantCoeff_one_sub_monomial (hγ a ha) (r a)
+
+/-- Over a nontrivial commutative ring, a product of polynomials `1 - r x^γ` with `γ ≠ 0` is not
+zero. -/
+theorem prod_one_sub_monomial_ne_zero [Nontrivial R] {α : Type*} {s : Finset α} {γ : α → σ →₀ ℕ}
+    (hγ : ∀ a ∈ s, γ a ≠ 0) (r : α → R) : ∏ a ∈ s, (1 - monomial (γ a) (r a)) ≠ 0 := fun h => by
+  simpa [h] using constantCoeff_prod_one_sub_monomial hγ r
 
 /-- The exponents of a product of polynomials `1 - r x^γ` lie in every submonoid containing
 the `γ`. -/

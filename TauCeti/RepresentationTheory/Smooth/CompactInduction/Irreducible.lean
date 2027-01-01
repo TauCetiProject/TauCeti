@@ -12,7 +12,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.RepresentationTheory.Coinduced.Reciprocity
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.SemisimpleRestriction
-import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey
+import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey.Basic
 import TauCeti.RepresentationTheory.Smooth.Schur
 import TauCeti.RepresentationTheory.Smooth.Semisimple
 

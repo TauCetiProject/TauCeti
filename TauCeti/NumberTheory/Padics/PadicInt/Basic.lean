@@ -150,6 +150,7 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   same comparisons for integers in `ℤ_[p]`, read off from `padicValInt`.
 * `PadicInt.norm_coe_sub_intCast`: the distance in `ℚ_[p]` from `x : ℤ_[p]` to an integer is its
   distance in `ℤ_[p]`.
+* `PadicInt.exists_natCast_eq_mod_add_mul`: a natural number `n` lies in `n % m + m ℤ_p`.
 * `PadicInt.isInteger_iff_norm_le_one`, `PadicInt.isInteger_ratCast_iff`: a `p`-adic number lies in
   `ℤ_[p]` exactly when its norm is at most `1`, and a rational number does exactly when its
   `p`-adic valuation is nonnegative.
@@ -799,6 +800,13 @@ theorem norm_intCast_lt_norm_intCast_iff {m n : ℤ} :
 `ℤ_[p]`. -/
 theorem norm_coe_sub_intCast (x : ℤ_[p]) (a : ℤ) : ‖(x : ℚ_[p]) - a‖ = ‖x - a‖ := by
   rw [← PadicInt.coe_intCast, ← PadicInt.coe_sub, ← PadicInt.norm_def]
+
+/-- A natural number `n` lies in `n % m + m ℤ_p`. -/
+theorem exists_natCast_eq_mod_add_mul (n m : ℕ) :
+    ∃ z : ℤ_[p], (n : ℚ_[p]) = ((n % m : ℕ) : ℚ_[p]) + m * z :=
+  ⟨(n / m : ℕ), by
+    rw [PadicInt.coe_natCast]
+    exact_mod_cast (Nat.mod_add_div n m).symm⟩
 
 /-- A `p`-adic number is the image of a `p`-adic integer exactly when its norm is at most `1`. -/
 theorem isInteger_iff_norm_le_one {x : ℚ_[p]} : IsLocalization.IsInteger ℤ_[p] x ↔ ‖x‖ ≤ 1 :=

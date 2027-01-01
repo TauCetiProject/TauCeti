@@ -20,6 +20,8 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Basic
 import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.Algebra.HopfAlgebra.GroupLike.FiniteGeneration
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
+import TauCeti.Algebra.Coalgebra.BaseChange
+import TauCeti.Algebra.Coalgebra.Cocommutative
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
 /-!
@@ -47,6 +49,8 @@ with `X →* Lˣ` it acts by `b ↦ σ ∘ b ∘ σ⁻¹`.
 * `TauCeti.MultiplicativeType.splitsOver_iff_groupLikeSpannedProperty_baseChange`: for groups of
   finite type over a commutative ring and an algebra which is a field, comparison with
   `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty`.
+* `TauCeti.MultiplicativeType.SplitsOver.isCocomm`: a group that splits over a faithfully flat
+  algebra is commutative.
 * `TauCeti.MultiplicativeType.val_splitPointsMulEquiv_apply`: the homomorphism attached to a point
   sends a character to its value at the point.
 * `TauCeti.MultiplicativeType.exists_forall_valuation_apply_le`: every function on `Spec H` has
@@ -103,6 +107,16 @@ theorem SplitsOver.finiteType {k L H : Type*} [CommRing k] [CommRing L] [Algebra
   have := TauCeti.GroupLike.finiteType_of_fg_of_groupLikeSetSpan_eq_top L (L ⊗[k] H)
     (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mpr hsplit)
   exact .of_finiteType_tensorProduct_of_faithfullyFlat L
+
+/-- A group which splits over a faithfully flat algebra is commutative. -/
+theorem SplitsOver.isCocomm {k L H : Type*} [CommRing k] [CommRing L] [Algebra k L]
+    [Module.FaithfullyFlat k L] [CommRing H] [HopfAlgebra k H] (hsplit : SplitsOver k L H) :
+    Coalgebra.IsCocomm k H := by
+  -- `L ⊗[k] H` is a quotient of the group algebra on the characters, which is cocommutative.
+  have : Coalgebra.IsCocomm L (L ⊗[k] H) := TauCeti.Coalgebra.IsCocomm.of_surjective
+    (MonoidAlgebra.liftGroupLikeBialgHom (R := L) (A := L ⊗[k] H))
+      ((GroupLike.liftGroupLikeBialgHom_surjective_iff_span_eq_top L (L ⊗[k] H)).mpr hsplit)
+  exact TauCeti.Coalgebra.IsCocomm.of_baseChange (K := L)
 
 section Points
 
