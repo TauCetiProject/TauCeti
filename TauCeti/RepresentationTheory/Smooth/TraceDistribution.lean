@@ -75,9 +75,10 @@ projective module `V`, the trace distribution is `∫ f dμ` times the rank func
   (`Representation.traceDistribution_eq_projectiveTrace_of_isCompact`).
 * `Representation.traceDistribution_eq_projectiveTrace_integratedAction`: on a finite projective
   module the trace may be taken on the whole module.
-* `Representation.trace_integratedAction_ofMeasureRCLike`: on a finite-dimensional real or complex
-  representation, the trace of the integrated action of `f` is the integral of `f` against the
-  character.
+* `Representation.projectiveTrace_integratedAction`: on a finite projective module the trace of the
+  integrated action of `f` is the integral of `f` against the character. For a real or complex
+  representation and a measure, this is
+  `Representation.trace_integratedAction_ofMeasureRCLike`.
 * `Representation.traceDistribution_conj`: invariance under conjugation of test functions and
   right translation of Haar measures.
 * `Representation.traceDistribution_conj_left`: conjugating the test function multiplies the trace
@@ -457,6 +458,28 @@ theorem traceDistribution_eq_projectiveTrace_integratedAction [ρ.IsSmooth]
   refine congrArg (LinearMap.projectiveTrace A V) (LinearMap.ext fun v ↦ ?_)
   simp [e, LinearEquiv.conj_apply]
 
+omit [T2Space G] in
+/-- **The trace of the integrated action is the integral against the character.** On a finitely
+generated projective module, `tr (∫ f(g) ρ(g) dμ(g))` is `∫ f(g) tr ρ(g) dμ(g)`. -/
+theorem projectiveTrace_integratedAction [ρ.IsSmooth] (f : compactlySupported A G A)
+    (μ : HaarMeasureWithValues A G) :
+    LinearMap.projectiveTrace A V (μ.integratedAction ρ f) =
+      μ.integral (compactlySupported.smulLocallyConstant f
+        ⟨fun g ↦ LinearMap.projectiveTrace A V (ρ g), ρ.isLocallyConstant_of_isSmooth.comp _⟩) := by
+  -- The integrated action is an integral of endomorphisms, with which the trace commutes.
+  have h : μ.integratedAction ρ f =
+      μ.integral (compactlySupported.smulLocallyConstant f ⟨ρ, ρ.isLocallyConstant_of_isSmooth⟩) :=
+    LinearMap.ext fun v ↦ by
+      rw [integratedAction_apply]
+      refine .trans ?_ (CompactOpensAddContent.integral_comp_comm _ (LinearMap.applyₗ v) _)
+      congr 1
+      ext g
+      simp
+  rw [h, ← CompactOpensAddContent.integral_comp_comm]
+  congr 1
+  ext g
+  simp
+
 /-- **The trace distribution of a trivial representation.** On a finitely generated projective
 module `V` with trivial action, `tr.dist(f, μ) = (∫ f dμ) · tr(id_V)`. -/
 theorem traceDistribution_trivial (f : compactlySupported A G A) (μ : HaarMeasureWithValues A G) :
@@ -484,15 +507,8 @@ theorem trace_integratedAction_ofMeasureRCLike {𝕜 G V : Type*} [RCLike 𝕜] 
     (f : compactlySupported 𝕜 G 𝕜) :
     LinearMap.trace 𝕜 V ((ofMeasureRCLike 𝕜 m).integratedAction ρ f) =
       ∫ g, (f : LocallyConstant G 𝕜) g * ρ.character g ∂m := by
-  let b := Module.finBasis 𝕜 V
-  simp_rw [character, LinearMap.trace_eq_matrix_trace 𝕜 b, Matrix.trace, Matrix.diag,
-    LinearMap.toMatrix_apply, Finset.mul_sum]
-  rw [integral_finsetSum]
-  · exact Finset.sum_congr rfl fun i _ ↦
-      map_integratedAction_ofMeasureRCLike m ρ (b.coord i) f (b i)
-  · intro i _
-    refine (compactlySupported.integrable m
-      (compactlySupported.map (b.coord i) (ρ.orbitIntegrand f (b i)))).congr (.of_forall fun g ↦ ?_)
-    simp
+  rw [← LinearMap.projectiveTrace_eq_trace, projectiveTrace_integratedAction,
+    integral_ofMeasureRCLike]
+  simp [character, LinearMap.projectiveTrace_eq_trace]
 
 end Representation

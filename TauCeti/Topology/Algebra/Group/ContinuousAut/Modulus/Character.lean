@@ -10,6 +10,7 @@ public import Mathlib.Data.Int.Cast.Lemmas
 public import Mathlib.Data.Rat.Cast.Lemmas
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # The modulus character with values in a ring of coefficients, and its square root
@@ -47,6 +48,9 @@ is a character `P →* Aˣ`, written `Subgroup.modulusChar` here. There are two 
 * `Subgroup.unitsMap_comp_modulusChar`: compatibility with changes of coefficients.
 * `Subgroup.modulusChar_apply_eq_one_of_mem`: the character is trivial on the elements of `N` that
   lie in a compact open subgroup of `N`.
+* `Subgroup.continuous_modulusExponent`: the exponent is continuous.
+* `Subgroup.modulusChar_apply_eq_one_of_mem_of_isCompact`: the character is trivial on the compact
+  subgroups of `P`.
 * `Subgroup.isSmoothCharacter_modulusChar`: the character is smooth.
 
 ## References
@@ -209,14 +213,41 @@ theorem modulusChar_mul_natCast_eq_one {A : Type*} [Semiring A] {u : Aˣ} (hu : 
 
 end SeparatelyContinuousMul
 
-/-- **The modulus character is smooth**: its kernel is open. -/
-theorem isSmoothCharacter_modulusChar {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] {N P : Subgroup G} [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
-    (hP : P ≤ normalizer (N : Set G)) {q : ℕ} (hq : 1 < q)
-    (h : ∀ p : P, ∃ k : ℤ, N.conjModulus (inclusion hP p) = (q : ℚ≥0) ^ k)
-    {A : Type*} [Monoid A] (u : Aˣ) : IsSmoothCharacter (N.modulusChar hP hq h u) :=
-  isSmoothCharacter_iff.2 <| isOpen_mono (H₁ := N.conjModulus.ker.comap (inclusion hP))
-    (fun _ hp ↦ modulusChar_apply_eq_one hP hq h u hp)
+section IsTopologicalGroup
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {N P : Subgroup G}
+  [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N] (hP : P ≤ normalizer (N : Set G)) {q : ℕ}
+  (hq : 1 < q) (h : ∀ p : P, ∃ k : ℤ, N.conjModulus (inclusion hP p) = (q : ℚ≥0) ^ k)
+  {A : Type*} [Monoid A] (u : Aˣ)
+
+/-- The kernel of the exponent of the conjugation modulus is open. -/
+theorem isOpen_ker_modulusExponent : IsOpen ((N.modulusExponent hP hq h).ker : Set P) :=
+  isOpen_mono (H₁ := N.conjModulus.ker.comap (inclusion hP))
+    (fun _ hp ↦ modulusExponent_eq_of_conjModulus_eq hP hq h (k := 0) <|
+      (MonoidHom.mem_ker.1 hp).trans (zpow_zero _).symm)
     (N.isOpen_ker_conjModulus.preimage (continuous_inclusion hP))
+
+/-- The exponent of the conjugation modulus is continuous. -/
+theorem continuous_modulusExponent : Continuous (N.modulusExponent hP hq h) :=
+  (MonoidHom.continuous_iff_isOpen_ker _).2 (isOpen_ker_modulusExponent hP hq h)
+
+/-- **The modulus character is smooth**: its kernel is open. -/
+theorem isSmoothCharacter_modulusChar : IsSmoothCharacter (N.modulusChar hP hq h u) :=
+  isSmoothCharacter_iff.2 <| isOpen_mono (fun p hp ↦ by
+    rw [MonoidHom.mem_ker, modulusChar_apply, MonoidHom.mem_ker.1 hp, toAdd_one, zpow_zero])
+    (isOpen_ker_modulusExponent hP hq h)
+
+/-- **The modulus character is trivial on compact subgroups** of `P`, since a compact group has no
+nontrivial continuous homomorphism to `ℤ`. -/
+theorem modulusChar_apply_eq_one_of_mem_of_isCompact {K : Subgroup P} (hK : IsCompact (K : Set P))
+    {p : P} (hp : p ∈ K) : N.modulusChar hP hq h u p = 1 := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  let f : K →ₜ* Multiplicative ℤ := ⟨(N.modulusExponent hP hq h).comp K.subtype,
+    (continuous_modulusExponent hP hq h).comp continuous_subtypeVal⟩
+  have hf : N.modulusExponent hP hq h p = 1 :=
+    DFunLike.congr_fun f.eq_one_of_isMulTorsionFree ⟨p, hp⟩
+  rw [modulusChar_apply, hf, toAdd_one, zpow_zero]
+
+end IsTopologicalGroup
 
 end Subgroup

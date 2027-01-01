@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Character.Twist
+public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Category
 public import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
@@ -32,6 +33,8 @@ as an object of the smooth category.
 * `TauCeti.IsSmoothCharacter.isSmooth_charTwist`,
   `TauCeti.IsSmoothCharacter.isSmooth_charTwist_iff`: the twist of a representation by a smooth
   character is smooth exactly when the representation is.
+* `TauCeti.IsSmoothCharacter.isAdmissible_charTwist`: the twist of an admissible representation by a
+  smooth character trivial on the compact open subgroups is admissible.
 * `TauCeti.IsSmoothCharacter.toSubmodule_smoothVectors_charTwist`,
   `TauCeti.IsSmoothCharacter.mem_smoothVectors_charTwist_iff`: the twist by a smooth character has
   the same smooth vectors.
@@ -119,6 +122,17 @@ universe u
 
 variable {A : Type u} [CommRing A] {G : Type*} [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] {χ : G →* Aˣ}
+
+/-- The twist of an admissible representation by a smooth character that is trivial on the compact
+open subgroups is admissible: it has the same invariants under these subgroups. -/
+theorem IsSmoothCharacter.isAdmissible_charTwist (hχ : IsSmoothCharacter χ)
+    (hχK : ∀ U : OpenSubgroup G, IsCompact (U : Set G) → (U : Subgroup G) ≤ χ.ker) {V : Type*}
+    [AddCommGroup V] [Module A V] (ρ : Representation A G V) [IsAdmissible ρ] :
+    IsAdmissible (charTwist χ ρ) where
+  toIsSmooth := hχ.isSmooth_charTwist ρ
+  finite_invariants U hU := by
+    rw [charTwist_comp_subtype_of_le_ker χ ρ (hχK U hU)]
+    exact IsAdmissible.finite_invariants U hU
 
 /-- The character line `A(χ)` as an object of the smooth category. -/
 noncomputable abbrev IsSmoothCharacter.smoothRep (hχ : IsSmoothCharacter χ) : SmoothRep.{u} A G :=

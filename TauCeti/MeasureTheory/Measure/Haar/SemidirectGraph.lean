@@ -29,7 +29,7 @@ along `Subgroup.semidirectGraphHomeomorph` yields:
   `μU.prod μH` is zero by definition when `μH` is not s-finite). Bi-invariance follows when the
   additional hypotheses of `TauCeti.isMulRightInvariant_map_semidirectGraphHomeomorph` hold.
 
-If a subgroup `P` of a second countable group `G` is homeomorphic to `M × N` by multiplication, for
+If a subgroup `P` of a topological group `G` is homeomorphic to `M × N` by multiplication, for
 subgroups `M` and `N` such that `M` normalizes `N`, then `P` is the image of the semidirect graph of
 `N` and the inclusion of `M`, so the product of s-finite Haar measures on `M` and `N` is a Haar
 measure on `P`
@@ -210,22 +210,27 @@ theorem isHaarMeasure_map_semidirectGraphHomeomorph [BorelSpace (U × H)]
     (Subgroup.measurable_semidirectGraphAction_inv_apply_mul hU hι)
   {}
 
-/-- **Haar measure on a product `P = M N` of subgroups** of a second countable group. Let `M`
-normalize `N` and let multiplication be a homeomorphism `e` from `M × N` onto the subgroup `P`. Then
-the image of the product of s-finite Haar measures on `M` and `N` is a (left) Haar measure on
-`P`. -/
+/-- **Haar measure on a product `P = M N` of subgroups** of a topological group. Let `M` normalize
+`N` and let multiplication be a homeomorphism `e` from `M × N` onto the subgroup `P`. Then the image
+of the product of s-finite Haar measures on `M` and `N` is a (left) Haar measure on `P`. The product
+`M × N` has to be a Borel space, for instance because `M` or `N` is second countable. -/
 @[to_additive
-/-- **Haar measure on a sum `P = M + N` of additive subgroups** of a second countable group. Let `M`
+/-- **Haar measure on a sum `P = M + N` of additive subgroups** of a topological group. Let `M`
 normalize `N` and let addition be a homeomorphism `e` from `M × N` onto the additive subgroup `P`.
 Then the image of the product of s-finite additive Haar measures on `M` and `N` is a (left) additive
-Haar measure on `P`. -/]
+Haar measure on `P`. The product `M × N` has to be a Borel space, for instance because `M` or `N` is
+second countable. -/]
 theorem isHaarMeasure_map_of_coe_eq_mul {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
-    {M N P : Subgroup G} (hMN : M ≤ Subgroup.normalizer (N : Set G)) (e : M × N ≃ₜ P)
+    [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G] {M N P : Subgroup G}
+    [BorelSpace (M × N)] (hMN : M ≤ Subgroup.normalizer (N : Set G)) (e : M × N ≃ₜ P)
     (he : ∀ p, (e p : G) = p.1 * p.2) (μM : Measure M) (μN : Measure N) [SFinite μM] [SFinite μN]
     [μM.IsHaarMeasure] [μN.IsHaarMeasure] : ((μM.prod μN).map e).IsHaarMeasure := by
   -- The first projection is an isomorphism from the semidirect graph of `N` and `M → G` onto `P`.
   have hN (m : M) : M.subtype m ∈ Subgroup.normalizer (N : Set G) := hMN m.property
+  have : BorelSpace (N × M) := MeasurableEquiv.prodComm.measurableEmbedding.borelSpace
+    (Homeomorph.prodComm N M).isInducing
+  let _ : MeasurableSpace (N.semidirectGraph M.subtype hN) := borel _
+  have : BorelSpace (N.semidirectGraph M.subtype hN) := ⟨rfl⟩
   let E := N.semidirectGraphHomeomorph M.subtype hN continuous_subtypeVal
   let ψ := E.symm.trans ((Homeomorph.prodComm N M).trans e)
   have hψ (s) : (ψ s : G) = (s : G × M).1 := by

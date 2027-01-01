@@ -58,8 +58,8 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
   `TauCeti.borelModulusChar` of the diagonal entries.
 * `TauCeti.blockModulusChar_apply_eq_normalizedAbsCpowCharacter`: for `u = q ^ s` in `ℂ` the
   character is `p ↦ |det(Ad(p) | 𝔫)| ^ s`.
-* `TauCeti.blockModulusChar_fin_two_apply_inclusion`: for `GL₂` the character for the positive
-  square root of `q` is `diag(α, β) ↦ |α/β|^{1/2}` on the diagonal subgroup.
+* `TauCeti.blockModulusChar_fin_two_apply_inclusion`: for `GL₂` and `u = q ^ s` the character is
+  `diag(α, β) ↦ |α/β| ^ s` on the diagonal subgroup.
 * `Units.isSmoothCharacter_blockModulusChar`: the character is smooth.
 
 ## References
@@ -283,14 +283,14 @@ theorem blockModulusChar_apply_eq_normalizedAbsCpowCharacter {r : ℂˣ} {s : �
   rw [Units.blockModulusChar_apply, coe_normalizedAbsCpowCharacter_apply_eq_zpow]
   simp [hr, Complex.cpow_neg]
 
-/-- **The square root of the modulus character of the upper triangular subgroup of `GL₂(F)`** is
-`diag(α, β) ↦ |α/β|^{1/2}` on the diagonal subgroup, for the positive square root `r` of the order
-of the residue field. -/
-theorem blockModulusChar_fin_two_apply_inclusion {r : ℂˣ}
-    (hr : (r : ℂ) = (Nat.card 𝓀[F] : ℂ) ^ (1 / 2 : ℂ)) (a : leviSubgroup (id : Fin 2 → Fin 2) F) :
+/-- **Complex powers of the modulus character of the upper triangular subgroup of `GL₂(F)`**: if
+`r = q ^ s` for the order `q` of the residue field, the modulus character for `r` is
+`diag(α, β) ↦ |α/β| ^ s` on the diagonal subgroup. For `s = 1 / 2` this is `δ_P^{1/2}`. -/
+theorem blockModulusChar_fin_two_apply_inclusion {r : ℂˣ} {s : ℂ}
+    (hr : (r : ℂ) = (Nat.card 𝓀[F] : ℂ) ^ s) (a : leviSubgroup (id : Fin 2 → Fin 2) F) :
     blockModulusChar F (id : Fin 2 → Fin 2) r
         (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup a) =
-      normalizedAbsCpowCharacter F (1 / 2)
+      normalizedAbsCpowCharacter F s
         ((piUnitsEquivLeviSubgroup Function.injective_id).symm a 0 /
           (piUnitsEquivLeviSubgroup Function.injective_id).symm a 1) := by
   obtain ⟨t, rfl⟩ := (piUnitsEquivLeviSubgroup (R := F) Function.injective_id).surjective a

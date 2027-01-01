@@ -368,12 +368,11 @@ private theorem mul_traceDistribution_indFunctor_obj (hG : HasCofinalUnitProOrde
     tsum_fintype, RCLike.real_smul_eq_coe_mul]
   · -- The trace is cyclic.
     have h := (congrArg (LinearMap.projectiveTrace 𝕜 _)
-      (integratedActionInvariants_eq_sum X hH hK hHK μ ν κ hf₁ hf₂)).trans
-        (LinearMap.projectiveTrace_sum_comp _ _ _)
+      (integratedActionInvariants_eq_sum X hH hK hHK μ ν κ hf₁ hf₂)).trans (_root_.map_sum _ _ _)
     refine (congrArg (_ * ·) h).trans ?_
     rw [Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
-    rw [LinearMap.smul_comp, evalInvariants_comp_spread, map_smul,
+    rw [LinearMap.projectiveTrace_cyclic, LinearMap.smul_comp, evalInvariants_comp_spread, map_smul,
       LinearMap.projectiveTrace_eq_trace, smul_eq_mul, ← mul_assoc,
       mul_inv_cancel_left₀ <| RCLike.ofReal_ne_zero.2 <| measureReal_div_mul_ne_zero hH hK μ ν κ]
   · have hk : (k : G) ∈ K₀ := Subgroup.mem_subgroupOf.1 hk
@@ -455,8 +454,10 @@ theorem traceDistribution_indFunctor_obj_of_homeomorph {M N : Subgroup G}
     have : e (m, n) = e (m, 1) * e (1, n) := Subtype.ext (by simp [he])
     rw [this, character, map_mul, hσ, mul_one, character]
   rw [traceDistribution_indFunctor_obj X hG hH hK hHK μ ((μM.prod μN).map e) κ f,
-    ← e.toMeasurableEquiv_coe, measureReal_map_prod_subgroupOf e.toMeasurableEquiv he hKM μM μN,
-    e.toMeasurableEquiv_coe, e.isClosedEmbedding.measurableEmbedding.integral_map]
+    ← e.toMeasurableEquiv_coe, measureReal_def _ (K.subgroupOf H : Set H),
+    map_prod_apply_subgroupOf e.toMeasurableEquiv he hKM μM μN, ENNReal.toReal_mul,
+    ← measureReal_def, ← measureReal_def, e.toMeasurableEquiv_coe,
+    e.isClosedEmbedding.measurableEmbedding.integral_map]
   congr 1
   -- Fubini on `M × N`, and then on `K × N` for fixed `m`.
   have hint := (integrable_conj_mul hH 1 ((μM.prod μN).map e) κ f (θ := X.obj.ρ.character)

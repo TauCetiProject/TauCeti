@@ -73,8 +73,8 @@ product measures without `MeasurableMul₂ G`.
 * `TauCeti.measurePreserving_skew_mul_left`: if `T` carries `μ` to `μ'` and `ν` is left invariant,
   the skew product `(x, z) ↦ (T x, f x * z)` carries `μ.prod ν` to `μ'.prod ν` for measurable `f`;
   its additive form is `TauCeti.measurePreserving_skew_add_left`.
-* `TauCeti.measureReal_map_prod_subgroupOf`: the measure of `P ∩ K` for the image of a product
-  measure on `P = M N`; its additive form is `TauCeti.measureReal_map_prod_addSubgroupOf`.
+* `TauCeti.map_prod_apply_subgroupOf`: the measure of `P ∩ K` for the image of a product
+  measure on `P = M N`; its additive form is `TauCeti.map_prod_apply_addSubgroupOf`.
 * `MeasureTheory.Measure.measurePreserving_prod_apply_inv_inv`: for s-finite measures invariant
   under inversion, `(u, h) ↦ (φ h u⁻¹, h⁻¹)` preserves the product measure when `φ` is jointly
   measurable and every `φ h` preserves the first measure; its additive form is
@@ -361,18 +361,18 @@ theorem measurePreserving_skew_mul_left {X Y G : Type*} [MeasurableSpace X] [Mea
 equivalence `e` from `M × N` onto the subgroup `P`, and let `K` be a subgroup such that `m n ∈ K`
 implies `m ∈ K`. For the image on `P` of a product measure `μM.prod μN` with `μN` s-finite, the
 measure of `P ∩ K` is the product of the measures of `M ∩ K` and `N ∩ K`. -/
-@[to_additive measureReal_map_prod_addSubgroupOf
+@[to_additive map_prod_apply_addSubgroupOf
 /-- **The measure of `P ∩ K` in the coordinates `P = M + N`.** Let addition be a measurable
 equivalence `e` from `M × N` onto the additive subgroup `P`, and let `K` be an additive subgroup
 such that `m + n ∈ K` implies `m ∈ K`. For the image on `P` of a product measure `μM.prod μN` with
 `μN` s-finite, the measure of `P ∩ K` is the product of the measures of `M ∩ K` and `N ∩ K`. -/]
-theorem measureReal_map_prod_subgroupOf {G : Type*} [Group G] [MeasurableSpace G]
+theorem map_prod_apply_subgroupOf {G : Type*} [Group G] [MeasurableSpace G]
     {M N P K : Subgroup G} (e : M × N ≃ᵐ P) (he : ∀ p, (e p : G) = p.1 * p.2)
     (hK : ∀ (m : M) (n : N), (m * n : G) ∈ K → (m : G) ∈ K) (μM : Measure M) (μN : Measure N)
-    [SFinite μN] : ((μM.prod μN).map e).real (K.subgroupOf P) =
-      μM.real (K.subgroupOf M) * μN.real (K.subgroupOf N) := by
-  rw [← measureReal_prod_prod, measureReal_def, measureReal_def, e.map_apply]
-  congr 2
+    [SFinite μN] : (μM.prod μN).map e (K.subgroupOf P) =
+      μM (K.subgroupOf M) * μN (K.subgroupOf N) := by
+  rw [← Measure.prod_prod, e.map_apply]
+  congr 1
   ext p
   simp only [Set.mem_preimage, SetLike.mem_coe, Subgroup.mem_subgroupOf, Set.mem_prod, he]
   exact ⟨fun h ↦ ⟨hK _ _ h, (K.mul_mem_cancel_left (hK _ _ h)).1 h⟩, fun h ↦ mul_mem h.1 h.2⟩

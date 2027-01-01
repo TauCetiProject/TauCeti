@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Induction.Exact
 public import TauCeti.RepresentationTheory.Smooth.Induction.Parabolic
 public import TauCeti.RepresentationTheory.Smooth.Twist
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
+import TauCeti.RepresentationTheory.Smooth.Induction.Admissible
 import TauCeti.RepresentationTheory.Smooth.Induction.Twist
 import TauCeti.RepresentationTheory.Smooth.Twist.Res
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Extension
@@ -53,6 +55,10 @@ Normalized induction is transitive for nested parabolic subgroups `Q ≤ P`, bec
   `f (p * g) = δ p • σ (φ p) (f g)`.
 * `TauCeti.SmoothRep.preservesHomology_twistedParabolicInd`: the functor is exact if smooth
   induction from `P` to `G` is, for instance when `G` is locally profinite and `G ⧸ P` is compact.
+* `TauCeti.SmoothRep.isAdmissible_twistedParabolicInd_obj`: the functor preserves admissibility if
+  `P` is closed, `G ⧸ P` is compact, `φ` is open and `δ` is trivial on the compact open subgroups of
+  `P`. The last condition holds for normalized parabolic induction
+  (`TauCeti.SmoothRep.isAdmissible_normalizedParabolicInd_obj`).
 * `TauCeti.SmoothRep.normalizedParabolicIndCompIso_hom_app_hom_hom_apply_val_val`,
   `TauCeti.SmoothRep.normalizedParabolicIndCompIso_inv_app_hom_hom_apply_val_val_val_val`: formulas
   for the transitivity isomorphism.
@@ -220,6 +226,24 @@ instance preservesHomology_twistedParabolicInd (φ : P →ₜ* M) {δ : P →* A
   Functor.preservesHomology_comp (resFunctor A φ) (twist δ hδ ⋙ indFunctor.{u, v, w} A P)
 
 end Exact
+
+/-- **Twisted parabolic induction preserves admissibility**, over every commutative ring, if `P` is
+closed with compact quotient `G ⧸ P`, the projection `φ` to the Levi quotient is open and the
+character `δ` is trivial on the compact open subgroups of `P`. -/
+theorem isAdmissible_twistedParabolicInd_obj {A : Type u} [CommRing A] {G : Type v} [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] {P : Subgroup G} [CompactSpace (G ⧸ P)]
+    {M : Type v'} [Group M] [TopologicalSpace M] {φ : P →ₜ* M} (hφ : IsOpenMap φ)
+    (hP : IsClosed (P : Set G)) {δ : P →* Aˣ} (hδ : IsSmoothCharacter δ)
+    (hδK : ∀ U : OpenSubgroup P, IsCompact (U : Set P) → (U : Subgroup P) ≤ δ.ker)
+    (W : SmoothRep.{max v w} A M) [IsAdmissible W.obj.ρ] :
+    IsAdmissible ((twistedParabolicInd.{u, v, v', w} A P φ hδ).obj W).obj.ρ := by
+  have : IsAdmissible ((resFunctor A φ).obj W).obj.ρ :=
+    IsAdmissible.comp (ρ := W.obj.ρ) (φ := φ.toMonoidHom) φ.continuous hφ
+  -- The functor is by definition smooth induction after `twist δ hδ`, and that twist is by
+  -- definition `charTwist`.
+  have : IsAdmissible ((twist δ hδ).obj ((resFunctor A φ).obj W)).obj.ρ :=
+    hδ.isAdmissible_charTwist hδK ((resFunctor A φ).obj W).obj.ρ
+  exact isAdmissible_indFunctor_obj ((twist δ hδ).obj ((resFunctor A φ).obj W)) hP
 
 section Transitivity
 
@@ -414,6 +438,19 @@ noncomputable abbrev normalizedParabolicInd (φ : P →ₜ* M) (hP : P ≤ Subgr
     (h : ∀ p : P, ∃ k : ℤ, N.conjModulus (Subgroup.inclusion hP p) = (q : ℚ≥0) ^ k) (r : Aˣ) :
     SmoothRep.{max v w} A M ⥤ SmoothRep.{max v w} A G :=
   twistedParabolicInd.{u, v, v', w} A P φ (Subgroup.isSmoothCharacter_modulusChar hP hq h r)
+
+variable {A} in
+/-- **Normalized parabolic induction preserves admissibility**, over every commutative ring, if `P`
+is closed with compact quotient `G ⧸ P` and the projection `φ` to the Levi quotient is open. -/
+theorem isAdmissible_normalizedParabolicInd_obj [CompactSpace (G ⧸ P)] {φ : P →ₜ* M}
+    (hφ : IsOpenMap φ) (hPc : IsClosed (P : Set G)) (hP : P ≤ Subgroup.normalizer (N : Set G))
+    {q : ℕ} (hq : 1 < q)
+    (h : ∀ p : P, ∃ k : ℤ, N.conjModulus (Subgroup.inclusion hP p) = (q : ℚ≥0) ^ k) (r : Aˣ)
+    (W : SmoothRep.{max v w} A M) [IsAdmissible W.obj.ρ] :
+    IsAdmissible ((normalizedParabolicInd.{u, v, v', w} A φ hP hq h r).obj W).obj.ρ := by
+  -- `normalizedParabolicInd` is by definition `twistedParabolicInd` for the modulus character.
+  exact isAdmissible_twistedParabolicInd_obj.{u, v, v', w} hφ hPc _ (fun U hU p hp ↦
+    Subgroup.modulusChar_apply_eq_one_of_mem_of_isCompact hP hq h r hU hp) W
 
 section Transitivity
 

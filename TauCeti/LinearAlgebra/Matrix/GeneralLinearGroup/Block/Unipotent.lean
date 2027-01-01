@@ -32,6 +32,8 @@ are described here without reference to the blocks.
   are fixed.
 * `Matrix.reindexGL_sumCompl_upperBlockGL_mem_upperUnitriangularGroup`: if the first block is an
   initial segment, the matrix is upper unitriangular.
+* `TauCeti.unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono`: for a strictly
+  increasing level function the block upper unitriangular matrices are the upper unitriangular ones.
 * `TauCeti.mem_unitriangularSubgroup_iff_exists_reindexGL_upperBlockGL`: these matrices form the
   block upper unitriangular subgroup for the two blocks.
 * `Matrix.reindexGL_sumCompl_upperBlockGL_eq_leftCornerGL`: if the last coordinate lies in the
@@ -145,6 +147,20 @@ namespace TauCeti
 open Matrix
 
 variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+
+/-- For a strictly increasing level function, the block upper unitriangular matrices are the upper
+unitriangular matrices. -/
+@[simp]
+theorem unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono {R m α : Type*} [CommRing R]
+    [Fintype m] [LinearOrder m] [LinearOrder α] {b : m → α} (hb : StrictMono b) :
+    unitriangularSubgroup b R = upperUnitriangularGroup m R := by
+  ext g
+  rw [mem_unitriangularSubgroup, UpperUnitriangularGroup.mem_iff, blockUnitriangular_iff,
+    isUpperUnitriangular_def]
+  refine and_congr ⟨fun h i j hij ↦ h (hb hij), fun h i j hij ↦ h (hb.lt_iff_lt.1 hij)⟩
+    ⟨fun h i ↦ by rw [h rfl, one_apply_eq], fun h i j hij ↦ ?_⟩
+  obtain rfl := hb.injective hij
+  rw [h, one_apply_eq]
 
 /-- The matrices `fromBlocks 1 X 0 1`, relabelled along `{i // p i} ⊕ {i // ¬ p i} ≃ n`, are the
 block upper unitriangular matrices for the two blocks, the one with `p i` first. -/
