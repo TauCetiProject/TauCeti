@@ -68,6 +68,8 @@ sheaf with value a zero object is zero (`CategoryTheory.Sheaf.isZero_constantShe
   with the inverse comparison is the unit of `u^* ⊣ u_*` on sections over `T`.
 * `CategoryTheory.Sheaf.constantSheafCompComposeAndSheafifyIso`: `Sheaf.composeAndSheafify J G`
   sends the constant sheaf with value `X` to the constant sheaf with value `G X`.
+* `CategoryTheory.toSheafify_comp_constantCommuteCompose_inv_app_hom`: the inverse comparison
+  carries the canonical map to the sheafification to the corresponding canonical map.
 * `CategoryTheory.Sheaf.isConstant_constantSheaf_obj`: every constant sheaf
   `(constantSheaf J D).obj X` is constant.
 -/
@@ -122,6 +124,36 @@ theorem constantSheaf_hom_ext {A : D} {F : Sheaf J D} {f g : (constantSheaf J D)
   Sheaf.hom_ext (sheafify_hom_ext J _ _ F.property h)
 
 end ConstantPresheafRestriction
+
+section ChangeCoefficients
+
+variable {C : Type*} [Category* C] (J : GrothendieckTopology C)
+  {D B : Type*} [Category* D] [Category* B] [HasWeakSheafify J D] [HasWeakSheafify J B]
+  (F : D ⥤ B) [J.HasSheafCompose F] [J.PreservesSheafification F]
+
+/-- The comparison between the constant sheaf of the changed coefficients and the change
+of coefficients of the constant sheaf sends the canonical constant sections to each other. -/
+@[reassoc]
+lemma toSheafify_comp_constantCommuteCompose_inv_app_hom (M : D) :
+    toSheafify J ((Functor.const Cᵒᵖ).obj (F.obj M)) ≫
+      ((constantCommuteCompose J F).inv.app M).hom =
+    (Functor.constComp Cᵒᵖ M F).inv ≫
+      Functor.whiskerRight (toSheafify J ((Functor.const Cᵒᵖ).obj M)) F := by
+  have h : Functor.whiskerRight (toSheafify J ((Functor.const Cᵒᵖ).obj M)) F ≫
+      ((constantCommuteCompose J F).hom.app M).hom =
+      (Functor.constComp Cᵒᵖ M F).hom ≫
+        toSheafify J ((Functor.const Cᵒᵖ).obj (F.obj M)) := by
+    rw [constantCommuteCompose_hom_app_hom, ← Category.assoc, sheafComposeIso_inv_fac,
+      ← toSheafify_naturality]
+  -- Cancel the comparison isomorphism. The identity on the sheaf is an identity on its
+  -- underlying presheaf by definition, so its composite is reduced by definitional equality.
+  rw [← cancel_mono ((constantCommuteCompose J F).hom.app M).hom, Category.assoc]
+  rw [← ObjectProperty.FullSubcategory.comp_hom, Iso.inv_hom_id_app,
+    ObjectProperty.FullSubcategory.id_hom]
+  erw [Category.comp_id]
+  rw [Category.assoc, h, ← Category.assoc, Iso.inv_hom_id, Category.id_comp]
+
+end ChangeCoefficients
 
 end CategoryTheory
 
