@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Equilibrium
+public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Equilibrium.Basic
+import TauCeti.MeasureTheory.Measure.Comap
+import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
 # Equilibrium measures of points and under similarities
@@ -48,14 +50,14 @@ theorem isEquilibriumMeasure_image_iff {f : α → β} (hfm : MeasurableEmbeddin
   -- Every probability measure carried by `f '' K` is an image under `f`.
   have hsurj (ν : ProbabilityMeasure β) (hν : (ν : Measure β) (f '' K)ᶜ = 0) :
       ∃ μ : ProbabilityMeasure α, μ.map f = ν := by
-    have hmap : ((ν : Measure β).comap f).map f = ν := by
-      rw [hfm.map_comap, Measure.restrict_eq_self_of_ae_mem]
-      exact (measure_eq_zero_iff_ae_notMem.1 hν).mono fun x hx =>
+    have hrange : ∀ᵐ y ∂(ν : Measure β), y ∈ range f :=
+      (measure_eq_zero_iff_ae_notMem.1 hν).mono fun _ hx =>
         image_subset_range f K (not_not.1 hx)
-    have : IsProbabilityMeasure ((ν : Measure β).comap f) := by
-      refine ⟨?_⟩
-      rw [← preimage_univ (f := f), ← hfm.map_apply, hmap, measure_univ]
-    exact ⟨⟨_, this⟩, Subtype.ext hmap⟩
+    have hmap := (hfm.measurePreserving_comap hrange).map_eq
+    have : IsProbabilityMeasure (((ν : Measure β).comap f).map f) := hmap.symm ▸ inferInstance
+    have hp := Measure.isProbabilityMeasure_of_map (μ := (ν : Measure β).comap f)
+      hfm.measurable.aemeasurable
+    exact ⟨⟨_, hp⟩, toMeasure_injective ((toMeasure_map _).trans hmap)⟩
   have henergy (μ₁ μ₂ : ProbabilityMeasure α) :
       (μ₁.map f).logarithmicEnergy ≤ (μ₂.map f).logarithmicEnergy ↔
         μ₁.logarithmicEnergy ≤ μ₂.logarithmicEnergy := by
@@ -77,18 +79,16 @@ theorem isEquilibriumMeasure_image_iff {f : α → β} (hfm : MeasurableEmbeddin
 
 /-- The equilibrium measure of a one-point set is the point mass, the only probability measure
 carried by it. -/
+@[simp]
 theorem isEquilibriumMeasure_singleton_iff [MeasurableSingletonClass α] {x : α}
     {μ : ProbabilityMeasure α} :
     IsEquilibriumMeasure {x} μ ↔ (μ : Measure α) = Measure.dirac x := by
   have hdirac (ν : ProbabilityMeasure α) (hν : (ν : Measure α) {x}ᶜ = 0) :
-      (ν : Measure α) = Measure.dirac x := by
-    have h1 : (ν : Measure α) {x} = 1 := by
-      rw [← prob_compl_eq_zero_iff (measurableSet_singleton x), hν]
-    have hres : (ν : Measure α).restrict {x} = ν :=
-      Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hν)
-    rw [← hres, Measure.restrict_singleton, h1, one_smul]
+      (ν : Measure α) = Measure.dirac x :=
+    Measure.eq_dirac_of_measure_singleton_eq_one
+      ((prob_compl_eq_zero_iff (measurableSet_singleton x)).1 hν)
   refine ⟨fun h => hdirac μ (isEquilibriumMeasure_iff.1 h).1, fun h =>
     isEquilibriumMeasure_iff.2 ⟨by simp [h], fun ν hν => ?_⟩⟩
-  rw [Subtype.ext (h.trans (hdirac ν hν).symm)]
+  rw [toMeasure_injective (h.trans (hdirac ν hν).symm)]
 
 end MeasureTheory.ProbabilityMeasure

@@ -9,13 +9,14 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Convex.Segment
 
 /-!
-# Open segments between real points of `ℂ`
+# Segments between real points of `ℂ`
 
 The open segment of `ℂ` joining two real points is the image of the corresponding open segment
 of `ℝ`. This file records its description in coordinates.
 
 ## Main results
 
+* `Complex.ofReal_image_segment` and `Complex.ofReal_image_Icc_eq_segment`: real segments in `ℂ`.
 * `Complex.mem_openSegment_ofReal`: `w ∈ openSegment ℝ (a : ℂ) b` exactly when `w` is real with
   `re w ∈ openSegment ℝ a b`.
 * `Complex.mem_openSegment_zero_one`: `w ∈ openSegment ℝ 0 1` exactly when `w` is real
@@ -25,6 +26,16 @@ of `ℝ`. This file records its description in coordinates.
 public section
 
 namespace Complex
+
+/-- The real inclusion carries a segment to the segment joining the images of its endpoints. -/
+theorem ofReal_image_segment (a b : ℝ) :
+    ((↑) : ℝ → ℂ) '' segment ℝ a b = segment ℝ (a : ℂ) b :=
+  image_segment ℝ ofRealCLM.toLinearMap.toAffineMap a b
+
+/-- An ordered real interval maps to the complex segment with the same endpoints. -/
+theorem ofReal_image_Icc_eq_segment {a b : ℝ} (h : a ≤ b) :
+    ((↑) : ℝ → ℂ) '' Set.Icc a b = segment ℝ (a : ℂ) b := by
+  rw [← segment_eq_Icc h, ofReal_image_segment]
 
 /-- A point of `ℂ` lies on the open segment joining two real points exactly when it is real and
 its real part lies on the open segment joining them in `ℝ`. -/
