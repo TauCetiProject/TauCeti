@@ -114,16 +114,9 @@ is `2 a ≤ 1`, the offspring law is bounded, so that its `L log L` moment is fi
 theorem ae_tendsto_div_pow_zero_bernoulliMeasure_two_zero {a : I}
     (h : IsGaltonWatson (bernoulliMeasure 2 0 a) Z μ) (ha : (a : ℝ) ≤ 1 / 2) :
     ∀ᵐ ω ∂μ, Tendsto (fun n ↦ (Z n ω : ℝ) / (2 * a) ^ n) atTop (𝓝 0) := by
-  have hq : (bernoulliMeasure 2 0 a).extinctionProb = 1 := by
-    rw [extinctionProb_bernoulliMeasure_two_zero, max_eq_right (by linarith),
-      div_self (by linarith)]
-  generalize 2 * (a : ℝ) = c
-  have hmeas : MeasurableSet {x : ℕ → ℕ | Tendsto (fun n ↦ (x n : ℝ) / c ^ n) atTop (𝓝 0)} :=
-    measurableSet_tendsto _ fun n ↦ by fun_prop
-  have h1 := (isGaltonWatson_coord (ν := bernoulliMeasure 2 0 a)
-    ).measureReal_setOf_tendsto_div_pow_zero_eq_extinctionProb_or_eq_one c
-  rw [hq, or_self, measureReal_def, ENNReal.toReal_eq_one_iff] at h1
-  exact (isGaltonWatson_iff.1 h).ae ((mem_ae_iff_prob_eq_one hmeas).2 h1)
+  refine h.ae_tendsto_div_pow_zero_of_extinctionProb_eq_one ?_ _
+  rw [extinctionProb_bernoulliMeasure_two_zero, max_eq_right (by linarith),
+    div_self (by linarith)]
 
 /-! ### A second moment is not needed -/
 
