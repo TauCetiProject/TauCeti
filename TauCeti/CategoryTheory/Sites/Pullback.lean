@@ -817,8 +817,8 @@ conjugate to the identity of the sheaf pushforward along `G`. -/
 @[simp]
 lemma conjugateEquiv_sheafPullbackIso_hom :
     conjugateEquiv (adj.sheafPushforwardContinuous J K) (G.sheafAdjunctionContinuous A K J)
-      (adj.sheafPullbackIso A J K).hom = 𝟙 _ :=
-  conjugateEquiv_leftAdjointUniq_hom _ _
+      (adj.sheafPullbackIso A J K).hom = 𝟙 _ := by
+  rw [sheafPullbackIso_eq_leftAdjointUniq, conjugateEquiv_leftAdjointUniq_hom]
 
 /-- Let `F ⊣ G` be an adjunction of continuous endofunctors, with conjugate isomorphisms
 `e : F ≅ 𝟭 C` and `e' : G ≅ 𝟭 C`. The comparison with `𝟭` of the sheaf pullback along `G` is its

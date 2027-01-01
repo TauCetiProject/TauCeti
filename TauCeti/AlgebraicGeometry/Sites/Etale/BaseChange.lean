@@ -430,6 +430,9 @@ theorem smallEtaleMapCongr_refl {X Y : Scheme.{u}} (j : X ⟶ Y) [Etale j] :
     smallEtaleMapCongr (rfl : j = j) = Iso.refl j.smallEtaleMap := by
   ext W : 3
   apply Etale.hom_ext
+  rw [Iso.refl_hom, NatTrans.id_app, Etale.id_left]
+  -- The two sides are `𝟙 W.left` and the identity of `(j.smallEtaleMap.obj W).left`, an object
+  -- which is `W.left` only by unfolding `smallEtaleMap`.
   exact smallEtaleMapCongr_hom_app_left rfl W
 
 /-- `smallEtaleBaseChangeCongr` at `rfl` is the identity natural isomorphism. -/

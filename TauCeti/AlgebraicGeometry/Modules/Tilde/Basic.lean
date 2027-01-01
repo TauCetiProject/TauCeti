@@ -425,8 +425,9 @@ theorem conjugateEquiv_tildeFunctorCompPullbackIso_inv :
   let e := pushforwardCompModuleSpecΓFunctorIso φ
   let adj' := adj₁.ofNatIsoRight e
   have h₁ : conjugateEquiv adj₁ adj' (𝟙 _) = e.hom := adj₁.conjugateEquiv_self_ofNatIsoRight e
-  have h₂ : conjugateEquiv adj' adj₂ (tildeFunctorCompPullbackIso φ).inv = 𝟙 _ :=
-    Adjunction.conjugateEquiv_leftAdjointUniq_inv _ _
+  have h₂ : conjugateEquiv adj' adj₂ (tildeFunctorCompPullbackIso φ).inv = 𝟙 _ := by
+    rw [tildeFunctorCompPullbackIso]
+    exact Adjunction.conjugateEquiv_leftAdjointUniq_inv _ _
   change conjugateEquiv adj₁ adj₂ _ = e.hom
   rw [← Category.comp_id (tildeFunctorCompPullbackIso φ).inv,
     ← conjugateEquiv_comp adj₁ adj' adj₂, h₁, h₂, Category.comp_id]

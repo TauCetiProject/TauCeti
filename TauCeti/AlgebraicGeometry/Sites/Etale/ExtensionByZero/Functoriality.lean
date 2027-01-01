@@ -47,6 +47,9 @@ The coefficients are an arbitrary category `A` for which the functors involved e
   Cartesian square is an isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroBaseChangeMap_paste` and
   `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroBaseChangeMap_comp`: pasting of squares.
+* `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroBaseChangeMap_id_right` and
+  `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroBaseChangeMap_id_left`: the base-change
+  maps of the squares with `g = 𝟙 X` and with `j = 𝟙 X`.
 
 ## References
 
@@ -444,6 +447,7 @@ theorem smallEtaleExtensionByZeroBaseChangeMap_app_counit (w : g' ≫ j = j' ≫
 
 /-- The base-change map `j'_! g'^* ⟶ g^* j_!` for extension by zero is conjugate to the base-change
 map `j^* g_* ⟶ g'_* j'^*` for direct images. -/
+@[simp]
 theorem conjugateEquiv_smallEtaleExtensionByZeroBaseChangeMap (w : g' ≫ j = j' ≫ g) :
     conjugateEquiv ((j.smallEtaleExtensionByZeroAdjunction A).comp (g.smallEtaleAdjunction A))
         ((g'.smallEtaleAdjunction A).comp (j'.smallEtaleExtensionByZeroAdjunction A))
@@ -480,6 +484,60 @@ theorem smallEtaleExtensionByZeroBaseChangeIso_hom (sq : IsPullback g' j' j g) :
   (rfl)
 
 end BaseChange
+
+section Identity
+
+/-- **Base change along an identity.** For the square `𝟙 U ≫ j = j ≫ 𝟙 X`, the base-change map
+`j_! (𝟙 U)^* ⟶ (𝟙 X)^* j_!` is the composite of the comparisons `(𝟙 U)^* ≅ 𝟭` and
+`𝟭 ≅ (𝟙 X)^*`. -/
+theorem smallEtaleExtensionByZeroBaseChangeMap_id_right {U X : Scheme.{u}} (j : U ⟶ X) [Etale j]
+    [(j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology U)
+      (smallEtaleTopology X)).IsRightAdjoint] (w : 𝟙 U ≫ j = j ≫ 𝟙 X) :
+    j.smallEtaleExtensionByZeroBaseChangeMap A (𝟙 X) j (𝟙 U) w =
+      (Functor.isoWhiskerRight (smallEtalePullbackId U A) (j.smallEtaleExtensionByZero A) ≪≫
+        Functor.leftUnitor _ ≪≫ (Functor.rightUnitor _).symm ≪≫
+          Functor.isoWhiskerLeft (j.smallEtaleExtensionByZero A)
+            (smallEtalePullbackId X A).symm).hom := by
+  let adj := j.smallEtaleExtensionByZeroAdjunction A
+  apply (mateEquiv adj adj).injective
+  rw [mateEquiv_smallEtaleExtensionByZeroBaseChangeMap, smallEtalePullbackSquareIso_id, eq_comm,
+    Adjunction.mateEquiv_eq_iff_unit]
+  intro F
+  have h := (smallEtalePullbackId U A).hom.naturality (adj.unit.app F)
+  simp only [Functor.id_obj, Functor.comp_obj, Functor.id_map] at h
+  simp [reassoc_of% h]
+
+/-- **Base change for the extension by zero along an identity.** For the square
+`g ≫ 𝟙 X = 𝟙 X' ≫ g`, the base-change map `(𝟙 X')_! g^* ⟶ g^* (𝟙 X)_!` is the composite of the
+comparisons `(𝟙 X')_! ≅ 𝟭` and `𝟭 ≅ (𝟙 X)_!`. -/
+theorem smallEtaleExtensionByZeroBaseChangeMap_id_left {X X' : Scheme.{u}} (g : X' ⟶ X)
+    [(g.smallEtalePushforward A).IsRightAdjoint] (w : g ≫ 𝟙 X = 𝟙 X' ≫ g) :
+    (𝟙 X : X ⟶ X).smallEtaleExtensionByZeroBaseChangeMap A g (𝟙 X') g w =
+      (Functor.isoWhiskerLeft (g.smallEtalePullback A) (smallEtaleExtensionByZeroId A X') ≪≫
+        Functor.rightUnitor _ ≪≫ (Functor.leftUnitor _).symm ≪≫
+          Functor.isoWhiskerRight (smallEtaleExtensionByZeroId A X).symm
+            (g.smallEtalePullback A)).hom := by
+  let adj := (𝟙 X : X ⟶ X).smallEtaleExtensionByZeroAdjunction A
+  let adj' := (𝟙 X' : X' ⟶ X').smallEtaleExtensionByZeroAdjunction A
+  apply (mateEquiv adj adj').injective
+  rw [mateEquiv_smallEtaleExtensionByZeroBaseChangeMap,
+    ← smallEtalePullbackSquareIso_symm _ _ _ _ A w.symm, smallEtalePullbackSquareIso_id, eq_comm,
+    Adjunction.mateEquiv_eq_iff_unit]
+  intro F
+  -- The comparisons of extensions by zero are conjugate to those of inverse images.
+  have h₁ := unit_conjugateEquiv .id adj' (smallEtaleExtensionByZeroId A X').hom
+    ((g.smallEtalePullback A).obj F)
+  have h₂ := unit_conjugateEquiv adj .id (smallEtaleExtensionByZeroId A X).inv F
+  have h₃ := (smallEtalePullbackId X' A).inv.naturality
+    ((g.smallEtalePullback A).map ((smallEtaleExtensionByZeroId A X).inv.app F))
+  rw [conjugateEquiv_smallEtaleExtensionByZeroId_hom] at h₁
+  rw [conjugateEquiv_smallEtaleExtensionByZeroId_inv] at h₂
+  simp only [Adjunction.id, Functor.id_obj, Functor.comp_obj, Functor.id_map, NatTrans.id_app,
+    Category.id_comp] at h₁ h₂ h₃
+  rw [← h₂] at h₃
+  simpa [← reassoc_of% h₁, ← h₂] using h₃
+
+end Identity
 
 section Pasting
 
