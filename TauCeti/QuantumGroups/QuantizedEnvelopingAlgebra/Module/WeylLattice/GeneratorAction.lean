@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice.BaseChange
+public import TauCeti.Order.Superfluous
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Generators
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
@@ -33,10 +34,13 @@ over `A` it is the largest proper submodule. So `k ⊗_A V_A(λ)` has a simple h
 
 ## Main results
 
-These theorems are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`, for a field `k` over `A`.
+These theorems are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`, for a commutative
+`A`-algebra `R` and a field `k` over `A`.
 
-* `eq_top_of_baseChangeWeylLatticeBasisOfSubsingleton_repr_zero_ne_zero`: a submodule of
-  `k ⊗_A V_A(λ)` which contains a vector with nonzero coefficient at `b_0` is everything.
+* `eq_top_of_isUnit_baseChangeWeylLatticeBasisOfSubsingleton_repr_zero`: a submodule of
+  `R ⊗_A V_A(λ)` which contains a vector whose coefficient at `b_0` is a unit is everything.
+* `isSuperfluous_baseChangeWeylLatticeRadicalOfSubsingleton`: `N` is superfluous, that is, a
+  submodule `S` with `N + S = R ⊗_A V_A(λ)` is everything.
 * `isGreatest_baseChangeWeylLatticeRadicalOfSubsingleton` and
   `jacobson_baseChange_weylLattice_of_subsingleton`: `N` is the largest proper submodule and the
   Jacobson radical of `k ⊗_A V_A(λ)`.
@@ -328,8 +332,9 @@ noncomputable def baseChangeWeylLatticeRadicalOfSubsingleton :
     Submodule (R ⊗[ℤ[T;T⁻¹]] integralForm D K) (R ⊗[ℤ[T;T⁻¹]] weylLattice D K lam) where
   toAddSubmonoid := (radicalAux hn R).toAddSubmonoid
   smul_mem' u _ hx := by
-    refine smul_mem_of_forall_generators_smul_mem (S := radicalAux hn R)
-      (isGenericQuantumParameter_laurentParameter K) ?_ ?_ ?_ u hx
+    have hv := isGenericQuantumParameter_laurentParameter K
+    refine smul_mem_of_forall_generators_smul_mem (S := radicalAux hn R) hv.sub_inv_ne_zero
+      (fun _ => simpleToralBinomial_mem_integralFormTorus D (.inl hv)) ?_ ?_ ?_ u hx
     · intro l r x hx
       obtain rfl := Subsingleton.elim i l
       exact quantumDividedPower_e_smul_mem_radicalAux hn R r hx
@@ -349,6 +354,7 @@ theorem mem_baseChangeWeylLatticeRadicalOfSubsingleton
 
 /-- `b_j` is in `baseChangeWeylLatticeRadicalOfSubsingleton` if and only if `[n choose j]_(vᵢ)`
 vanishes in `R`. -/
+@[simp↓]
 theorem basis_mem_baseChangeWeylLatticeRadicalOfSubsingleton_iff {j : Fin (n + 1)} :
     baseChangeWeylLatticeBasisOfSubsingleton (K := K) R i hn j ∈
         baseChangeWeylLatticeRadicalOfSubsingleton hn R ↔
@@ -361,6 +367,54 @@ theorem basis_mem_baseChangeWeylLatticeRadicalOfSubsingleton_iff {j : Fin (n + 1
   · rw [h, zero_mul]
   · rw [Basis.repr_self, Finsupp.single_eq_of_ne hm, mul_zero]
 
+variable {R} in
+/-- A submodule of `R ⊗_A V_A(λ)` which contains a vector whose coefficient at `b_0 = 1 ⊗ v_λ` is a
+unit is everything. -/
+theorem eq_top_of_isUnit_baseChangeWeylLatticeBasisOfSubsingleton_repr_zero
+    {S : Submodule (R ⊗[ℤ[T;T⁻¹]] integralForm D K) (R ⊗[ℤ[T;T⁻¹]] weylLattice D K lam)}
+    {x : R ⊗[ℤ[T;T⁻¹]] weylLattice D K lam} (hx : x ∈ S)
+    (h0 : IsUnit ((baseChangeWeylLatticeBasisOfSubsingleton R i hn).repr x 0)) : S = ⊤ := by
+  set w := baseChangeWeylLatticeBasisOfSubsingleton (K := K) R i hn
+  -- `F^(n)` maps `b_0` to `b_n` and kills the other `b_m`, and `E^(n)` maps `b_n` to `b_0`.
+  have hF0 := one_tmul_quantumDividedPower_f_smul_baseChangeWeylLatticeBasisOfSubsingleton
+    (K := K) hn R (j := 0) (r := n) (by omega)
+  have hEn := one_tmul_quantumDividedPower_e_smul_baseChangeWeylLatticeBasisOfSubsingleton
+    (K := K) hn R (j := Fin.last n) (r := n) (by simp)
+  simp only [zero_add, Fin.val_last, Nat.sub_self, laurentQuantumBinomialAt_self, map_one, one_smul,
+    Fin.mk_zero'] at hF0 hEn
+  have hF : ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]]
+      (⟨_, quantumDividedPower_f_mem_integralForm (D := D) (K := K) i n⟩ : integralForm D K)) • x =
+        w.repr x 0 • w (Fin.last n) := by
+    conv_lhs => rw [← w.sum_repr x, Finset.smul_sum]
+    rw [Finset.sum_eq_single 0 (fun m _ hm => ?_) (by simp), smul_comm]
+    · exact congrArg (w.repr x 0 • ·) hF0
+    · have hm0 : 0 < (m : ℕ) := Fin.pos_iff_ne_zero.mpr hm
+      rw [smul_comm,
+        one_tmul_quantumDividedPower_f_smul_baseChangeWeylLatticeBasisOfSubsingleton_of_lt
+          hn R (by omega), smul_zero]
+  have hn' : w (Fin.last n) ∈ S :=
+    ((S.restrictScalars R).smul_mem_iff_of_isUnit h0).mp (hF ▸ S.smul_mem _ hx)
+  refine eq_top_of_one_tmul_weylLatticeHighestVector_mem ?_
+  rw [← baseChangeWeylLatticeBasisOfSubsingleton_zero R i hn, ← hEn]
+  exact S.smul_mem _ hn'
+
+/-- **`baseChangeWeylLatticeRadicalOfSubsingleton` is a superfluous submodule of `R ⊗_A V_A(λ)`**,
+for every commutative `A`-algebra `R`: a submodule which together with it generates everything is
+everything. -/
+theorem isSuperfluous_baseChangeWeylLatticeRadicalOfSubsingleton :
+    IsSuperfluous (baseChangeWeylLatticeRadicalOfSubsingleton (K := K) hn R) := by
+  refine isSuperfluous_iff.mpr fun S hS => ?_
+  obtain ⟨y, hy, s, hs, hys⟩ := Submodule.mem_sup.mp
+    (hS.ge Submodule.mem_top : (b) 0 ∈ baseChangeWeylLatticeRadicalOfSubsingleton hn R ⊔ S)
+  refine eq_top_of_isUnit_baseChangeWeylLatticeBasisOfSubsingleton_repr_zero hn hs ?_
+  -- The coefficient of `y` at `b_0` is `0`, so that of `s` is `1`.
+  have hy0 := (mem_baseChangeWeylLatticeRadicalOfSubsingleton hn R).mp hy 0
+  rw [Fin.val_zero, laurentQuantumBinomialAt_zero_right, map_one, one_mul] at hy0
+  have hs0 := congrArg (fun z => (b).repr z 0) hys
+  simp only [map_add, add_apply, hy0, zero_add, Basis.repr_self, Finsupp.single_eq_same] at hs0
+  rw [hs0]
+  exact isUnit_one
+
 end Radical
 
 /-! ### The simple head and simplicity -/
@@ -368,36 +422,6 @@ end Radical
 section Field
 
 variable {k : Type*} [Field k] [Algebra ℤ[T;T⁻¹] k]
-
-/-- A submodule of `k ⊗_A V_A(λ)` which contains a vector with nonzero coefficient at
-`b_0 = 1 ⊗ v_λ` is everything. -/
-theorem eq_top_of_baseChangeWeylLatticeBasisOfSubsingleton_repr_zero_ne_zero
-    {S : Submodule (k ⊗[ℤ[T;T⁻¹]] integralForm D K) (k ⊗[ℤ[T;T⁻¹]] weylLattice D K lam)}
-    {x : k ⊗[ℤ[T;T⁻¹]] weylLattice D K lam} (hx : x ∈ S)
-    (h0 : (baseChangeWeylLatticeBasisOfSubsingleton k i hn).repr x 0 ≠ 0) : S = ⊤ := by
-  set b := baseChangeWeylLatticeBasisOfSubsingleton (K := K) k i hn
-  -- `F^(n)` maps `b_0` to `b_n` and kills the other `b_m`, and `E^(n)` maps `b_n` to `b_0`.
-  have hF0 := one_tmul_quantumDividedPower_f_smul_baseChangeWeylLatticeBasisOfSubsingleton
-    (K := K) hn k (j := 0) (r := n) (by omega)
-  have hEn := one_tmul_quantumDividedPower_e_smul_baseChangeWeylLatticeBasisOfSubsingleton
-    (K := K) hn k (j := Fin.last n) (r := n) (by simp)
-  simp only [zero_add, Fin.val_last, Nat.sub_self, laurentQuantumBinomialAt_self, map_one, one_smul,
-    Fin.mk_zero'] at hF0 hEn
-  have hF : ((1 : k) ⊗ₜ[ℤ[T;T⁻¹]]
-      (⟨_, quantumDividedPower_f_mem_integralForm (D := D) (K := K) i n⟩ : integralForm D K)) • x =
-        b.repr x 0 • b (Fin.last n) := by
-    conv_lhs => rw [← b.sum_repr x, Finset.smul_sum]
-    rw [Finset.sum_eq_single 0 (fun m _ hm => ?_) (by simp), smul_comm]
-    · exact congrArg (b.repr x 0 • ·) hF0
-    · have hm0 : 0 < (m : ℕ) := Fin.pos_iff_ne_zero.mpr hm
-      rw [smul_comm,
-        one_tmul_quantumDividedPower_f_smul_baseChangeWeylLatticeBasisOfSubsingleton_of_lt
-          hn k (by omega), smul_zero]
-  have hn' : b (Fin.last n) ∈ S :=
-    ((S.restrictScalars k).smul_mem_iff h0).mp (hF ▸ S.smul_mem _ hx)
-  refine eq_top_of_one_tmul_weylLatticeHighestVector_mem ?_
-  rw [← baseChangeWeylLatticeBasisOfSubsingleton_zero k i hn, ← hEn]
-  exact S.smul_mem _ hn'
 
 variable (k) in
 /-- **The specialized Weyl module `k ⊗_A V_A(λ)` has a simple head**, for every image of `v` in the
@@ -415,8 +439,8 @@ theorem isGreatest_baseChangeWeylLatticeRadicalOfSubsingleton :
     by_contra hj
     -- The coefficient of `Eᵢ^(j) x` at `b_0` is `[n choose j] x_j`.
     rw [← repr_quantumDividedPower_e_smul_zero] at hj
-    exact hS (eq_top_of_baseChangeWeylLatticeBasisOfSubsingleton_repr_zero_ne_zero hn
-      (S.smul_mem _ hx) hj)
+    exact hS (eq_top_of_isUnit_baseChangeWeylLatticeBasisOfSubsingleton_repr_zero hn
+      (S.smul_mem _ hx) (isUnit_iff_ne_zero.mpr hj))
 
 variable (k) in
 /-- **The Jacobson radical of `k ⊗_A V_A(λ)`** is `baseChangeWeylLatticeRadicalOfSubsingleton`: the

@@ -5,18 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Generators
 
 /-!
 # Linear maps over scalar extensions of the integral form
 
-Let `A = ℤ[v, v⁻¹]`, let `K` be a field over `A` in which `v` is not a root of unity, and let
-`U_A = integralForm D K` be Lusztig's integral form of the quantized enveloping algebra. For a
-commutative `A`-algebra `R`, an `R`-linear map between modules over `R ⊗_A U_A` is linear over
-`R ⊗_A U_A` if it commutes with the elements `1 ⊗ x`, for `x` one of the divided powers `Eᵢ^(m)`,
-`Fᵢ^(m)` and the toral binomials `[K_y; c choose m]`. The parameter may be a root of unity in `R`.
+Let `A = ℤ[v, v⁻¹]`, let `K` be a field over `A` in which `v` is not a root of unity, or in which
+`v ≠ v⁻¹` if every `dᵢ` is `1`, and let `U_A = integralForm D K` be Lusztig's integral
+form of the quantized enveloping algebra. For a commutative `A`-algebra `R`, an `R`-linear map
+between modules over `R ⊗_A U_A` is linear over `R ⊗_A U_A` if it commutes with the elements
+`1 ⊗ x`, for `x` one of the divided powers `Eᵢ^(m)`, `Fᵢ^(m)` and the toral binomials
+`[K_y; c choose m]`. The parameter may be a root of unity in `R`.
 
 ## Main definitions
 
@@ -44,7 +45,9 @@ variable {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R] {M N : Type*}
 three families of generators `Eᵢ^(m)`, `Fᵢ^(m)` and `[K_y; c choose m]` of `U_A`, as an
 `R ⊗_A U_A`-linear map. -/
 noncomputable def linearMapOfGenerators
-    (hv : IsGenericQuantumParameter (laurentParameter K)) (φ : M →ₗ[R] N)
+    (hv : laurentParameter K - (laurentParameter K)⁻¹ ≠ 0)
+    (hK : ∀ i m, simpleToralBinomial D (laurentParameter K) i m ∈ integralFormTorus D K)
+    (φ : M →ₗ[R] N)
     (he : ∀ i m x, φ (((1 : R) ⊗ₜ[ℤ[T;T⁻¹]]
         (⟨_, quantumDividedPower_e_mem_integralForm i m⟩ : integralForm D K)) • x) =
       ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]]
@@ -61,7 +64,7 @@ noncomputable def linearMapOfGenerators
   toFun := φ
   map_add' := map_add φ
   map_smul' := by
-    refine φ.toAddMonoidHom.map_smul_of_adjoin_eq_top (adjoin_one_tmul_generators_eq_top D R hv)
+    refine φ.toAddMonoidHom.map_smul_of_adjoin_eq_top (adjoin_one_tmul_generators_eq_top D R hv hK)
       (fun r x => ?_) ?_
     · rw [algebraMap_smul, algebraMap_smul]
       exact map_smul φ r x
@@ -69,7 +72,7 @@ noncomputable def linearMapOfGenerators
       exacts [he i m x, hf i m x, ht y c m x]
 
 @[simp]
-theorem coe_linearMapOfGenerators (hv) (φ : M →ₗ[R] N) (he hf ht) :
-    ⇑(linearMapOfGenerators (D := D) (K := K) hv φ he hf ht) = φ := (rfl)
+theorem coe_linearMapOfGenerators (hv hK) (φ : M →ₗ[R] N) (he hf ht) :
+    ⇑(linearMapOfGenerators (D := D) (K := K) hv hK φ he hf ht) = φ := (rfl)
 
 end TauCeti.QuantizedEnvelopingAlgebra

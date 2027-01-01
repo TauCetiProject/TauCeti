@@ -42,13 +42,11 @@ lattice in the degree-`n` part of the quantum plane. It is diagonal in the `A`-b
   `TauCeti.QuantumPlane.range_baseChange_weylLatticeToMonomialLattice`: over a field `k` over `A`,
   the kernel of `k ⊗ C_n` is spanned by the `1 ⊗ b_j` for which `[n choose j]_(vᵢ)` vanishes in `k`,
   and its image by the `1 ⊗ w_j` for which it does not.
-
-* `TauCeti.QuantumPlane.restrictScalars_ker_baseChangeWeylLatticeToMonomialLattice` and
-  `TauCeti.QuantumPlane.restrictScalars_range_baseChangeWeylLatticeToMonomialLattice`: the same for
-  the kernel and the image of the map of `R ⊗_A U_A`-modules.
-* `TauCeti.QuantumPlane.ker_baseChangeWeylLatticeToMonomialLattice_eq_bot_iff`: over an integral
-  domain `R` over `A`, this kernel is `0` if and only if no `[n choose j]_(vᵢ)` with `j ≤ n`
-  vanishes in `R`.
+* `TauCeti.QuantumPlane.restrictScalars_baseChangeWeylLatticeToMonomialLattice`: over `R`, the map
+  `TauCeti.QuantumPlane.baseChangeWeylLatticeToMonomialLattice` is `LinearMap.baseChange` of `C_n`.
+  So the two results above also describe its kernel and its image.
+* `TauCeti.QuantumPlane.ker_baseChangeWeylLatticeToMonomialLattice_eq_bot_iff`: this kernel is `0`
+  if and only if no `[n choose j]_(vᵢ)` with `j ≤ n` is a zero divisor in `R`.
 
 ## References
 
@@ -319,60 +317,20 @@ theorem restrictScalars_baseChangeWeylLatticeToMonomialLattice :
   rw [LinearMap.restrictScalars_apply, baseChangeWeylLatticeToMonomialLattice,
     CentralBaseChange.coe_map, LinearMap.baseChange_eq_lTensor]
 
-/-- `baseChangeWeylLatticeToMonomialLattice` maps `1 ⊗ b_j` to `[n choose j]_(vᵢ) (1 ⊗ w_j)`. -/
-theorem baseChangeWeylLatticeToMonomialLattice_basis (j : Fin (n + 1)) :
-    let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
-    have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
-    baseChangeWeylLatticeToMonomialLattice K hω n R
-        (baseChangeWeylLatticeBasisOfSubsingleton R i
-          (D.coweight_nsmul_of_coweight_eq_one hω n) j) =
-      algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i n j) •
-        baseChangeMonomialLatticeBasis K hω n R j := by
-  intro _ _
-  rw [← LinearMap.restrictScalars_apply R, restrictScalars_baseChangeWeylLatticeToMonomialLattice]
-  exact baseChange_weylLatticeToMonomialLattice_basis hω R j
-
-/-- **The kernel of the scalar extension of `C_n`**, over a commutative `A`-algebra `R` without zero
-divisors: it is spanned over `R` by the `1 ⊗ b_j` for which `[n choose j]_(vᵢ)` vanishes in `R`. -/
-theorem restrictScalars_ker_baseChangeWeylLatticeToMonomialLattice [NoZeroDivisors R] :
-    let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
-    have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
-    (LinearMap.ker (baseChangeWeylLatticeToMonomialLattice K hω n R)).restrictScalars R =
-      Submodule.span R
-        (baseChangeWeylLatticeBasisOfSubsingleton R i (D.coweight_nsmul_of_coweight_eq_one hω n) ''
-          {j | algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i n j) = 0}) := by
-  intro _ _
-  rw [← LinearMap.ker_restrictScalars, restrictScalars_baseChangeWeylLatticeToMonomialLattice]
-  exact ker_baseChange_weylLatticeToMonomialLattice hω R
-
-/-- **The image of the scalar extension of `C_n`** to a field `k`: it is spanned over `k` by the
-`1 ⊗ w_j` for which `[n choose j]_(vᵢ)` does not vanish in `k`. -/
-theorem restrictScalars_range_baseChangeWeylLatticeToMonomialLattice (k : Type*) [Field k]
-    [Algebra ℤ[T;T⁻¹] k] :
-    let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
-    have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
-    (LinearMap.range (baseChangeWeylLatticeToMonomialLattice K hω n k)).restrictScalars k =
-      Submodule.span k (baseChangeMonomialLatticeBasis K hω n k ''
-        {j | algebraMap ℤ[T;T⁻¹] k (laurentQuantumBinomialAt D i n j) ≠ 0}) := by
-  intro _ _
-  rw [← LinearMap.range_restrictScalars, restrictScalars_baseChangeWeylLatticeToMonomialLattice]
-  exact range_baseChange_weylLatticeToMonomialLattice hω k
-
-/-- Over an integral domain `R`, the kernel of the scalar extension of `C_n` is `0` if and only if
-no `[n choose j]_(vᵢ)` with `j ≤ n` vanishes in `R`. -/
-theorem ker_baseChangeWeylLatticeToMonomialLattice_eq_bot_iff [IsDomain R] :
+/-- The kernel of the scalar extension of `C_n` to `R` is `0` if and only if no
+`[n choose j]_(vᵢ)` with `j ≤ n` is a zero divisor in `R`. -/
+theorem ker_baseChangeWeylLatticeToMonomialLattice_eq_bot_iff :
     let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
     have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
     LinearMap.ker (baseChangeWeylLatticeToMonomialLattice K hω n R) = ⊥ ↔
-      ∀ j ≤ n, algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i n j) ≠ 0 := by
+      ∀ j ≤ n, algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i n j) ∈ nonZeroDivisors R := by
   intro _ _
   rw [LinearMap.ker_eq_bot, ← LinearMap.coe_restrictScalars R,
-    Basis.injective_iff_forall_isLeftRegular_of_apply_eq_smul
-      (baseChangeWeylLatticeBasisOfSubsingleton R i (D.coweight_nsmul_of_coweight_eq_one hω n))
+    restrictScalars_baseChangeWeylLatticeToMonomialLattice,
+    Basis.injective_iff_forall_isLeftRegular_of_apply_eq_smul _
       (baseChangeMonomialLatticeBasis K hω n R)
-      (g := (baseChangeWeylLatticeToMonomialLattice K hω n R).restrictScalars R)
-      (baseChangeWeylLatticeToMonomialLattice_basis hω R)]
-  simp only [isLeftRegular_iff_isRegular, isRegular_iff_ne_zero]
+      (baseChange_weylLatticeToMonomialLattice_basis hω R)]
+  simp only [isLeftRegular_iff_isRegular, isRegular_iff_mem_nonZeroDivisors]
   exact ⟨fun h j hj => h ⟨j, by omega⟩, fun h j => h j j.is_le⟩
 
 end TauCeti.QuantumPlane
