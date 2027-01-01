@@ -59,6 +59,14 @@ identification is not proved here.
   `TauCeti.RamifiedWittVector.intervalRingMap_intervalRingFrobenius`,
   `TauCeti.RamifiedWittVector.intervalRingMap_intervalRingRestrict`: the three kinds of maps
   commute.
+* `TauCeti.RamifiedWittVector.intervalRingRestrict_toIntervalRing`,
+  `TauCeti.RamifiedWittVector.intervalRingFrobenius_toIntervalRing`,
+  `TauCeti.RamifiedWittVector.intervalRingMap_toIntervalRing`: the three kinds of maps on the image
+  of integral Witt vectors. For restriction, also with `π` inverted
+  (`TauCeti.RamifiedWittVector.intervalRingRestrict_awayToIntervalRing`).
+* `TauCeti.RamifiedWittVector.map_intervalRingUniformizer_zpow`,
+  `TauCeti.RamifiedWittVector.intervalRingRestrict_intervalRingUniformizer_zpow`: these maps
+  preserve the integer powers of `π`.
 
 ## References
 
@@ -305,6 +313,26 @@ private theorem coe_intervalRingRestrict :
         (max_gaussNorm_le hpow hπ hc hr h₁ h₁₂ h₂) :=
   rfl
 
+/-- Restriction to a subinterval is the identity on integral Witt vectors. -/
+@[simp]
+theorem intervalRingRestrict_toIntervalRing {A' : Subalgebra O A} {hA' : ∀ a ∈ A', f a ≤ 1}
+    (x : W A') :
+    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ (toIntervalRing hpow hπ hc hr hs hA' x) =
+      toIntervalRing hpow hπ hc _ _ hA' x := by
+  rw [toIntervalRing_apply, AlgHom.commutes, toIntervalRing_apply]
+
+/-- Restriction to a subinterval is the identity on `W(A⁺)[1 / π]`. -/
+@[simp]
+theorem intervalRingRestrict_awayToIntervalRing {A' : Subalgebra O A} {hA' : ∀ a ∈ A', f a ≤ 1}
+    (x : Localization.Away (algebraMap O (W A') π)) :
+    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ (awayToIntervalRing hpow hπ hc hr hs hA' x) =
+      awayToIntervalRing hpow hπ hc _ _ hA' x := by
+  have key : ((intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂).restrictScalars O).comp
+      (awayToIntervalRing hpow hπ hc hr hs hA') = awayToIntervalRing hpow hπ hc _ _ hA' :=
+    IsLocalization.algHom_ext (.powers (algebraMap O (W A') π)) <| AlgHom.ext fun x ↦ by
+      simp [Algebra.algHom]
+  exact DFunLike.congr_fun key x
+
 @[fun_prop]
 theorem continuous_intervalRingRestrict :
     Continuous (intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂) := by
@@ -350,6 +378,37 @@ theorem norm_eq_max_norm_intervalRingRestrict {a b : ℝ} (hra : r ≤ a) (has :
     have := pow_pos hc.1 n
     rw [max_div_div_right this.le]
     exact div_le_div_of_nonneg_right (max_le_max (le_max_left _ _) (le_max_right _ _)) this.le
+
+/-- Restriction to a subinterval preserves the integer powers of `π`. -/
+@[simp]
+theorem intervalRingRestrict_intervalRingUniformizer_zpow (n : ℤ) :
+    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂
+        ((intervalRingUniformizer hpow hπ hc hr hs ^ n : Bˣ) : B) =
+      ((intervalRingUniformizer hpow hπ hc _ _ ^ n : (IntervalRing hpow hπ hc (hr.trans_le h₁)
+        ((hr.trans_le h₁).trans_le h₁₂))ˣ) : IntervalRing hpow hπ hc _ _) :=
+  map_intervalRingUniformizer_zpow hpow hπ hc hr hs
+    ((intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂).restrictScalars O) n
+
+/-- Restriction to a subinterval preserves the inverses of the integer powers of `π`. This is the
+simp-normal form of `intervalRingRestrict_intervalRingUniformizer_zpow` for negated exponents. -/
+@[simp]
+theorem intervalRingRestrict_intervalRingUniformizer_zpow_inv (n : ℤ) :
+    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂
+        (((intervalRingUniformizer hpow hπ hc hr hs ^ n)⁻¹ : Bˣ) : B) =
+      (((intervalRingUniformizer hpow hπ hc _ _ ^ n)⁻¹ : (IntervalRing hpow hπ hc (hr.trans_le h₁)
+        ((hr.trans_le h₁).trans_le h₁₂))ˣ) : IntervalRing hpow hπ hc _ _) :=
+  map_intervalRingUniformizer_zpow_inv hpow hπ hc hr hs
+    ((intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂).restrictScalars O) n
+
+/-- Restriction to a subinterval preserves the inverse of `π`. -/
+@[simp]
+theorem intervalRingRestrict_intervalRingUniformizer_inv :
+    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂
+        (((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) =
+      (((intervalRingUniformizer hpow hπ hc _ _)⁻¹ : (IntervalRing hpow hπ hc (hr.trans_le h₁)
+        ((hr.trans_le h₁).trans_le h₁₂))ˣ) : IntervalRing hpow hπ hc _ _) :=
+  map_intervalRingUniformizer_inv hpow hπ hc hr hs
+    ((intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂).restrictScalars O)
 
 /-- Restriction of an interval to itself is the identity. -/
 @[simp]
@@ -399,6 +458,15 @@ theorem intervalRingFrobenius_algebraMap (x : Wᵇ) :
     intervalRingFrobenius hpow hπ hc hr hs (algebraMap Wᵇ _ x) =
       algebraMap Wᵇ B (boundedFrobenius _ _ hπ x) :=
   intervalRingExtend_algebraMap _ x
+
+/-- On integral Witt vectors, the Frobenius is the Frobenius of ramified Witt vectors. -/
+@[simp]
+theorem intervalRingFrobenius_toIntervalRing {A' : Subalgebra O A} {hA' : ∀ a ∈ A', f a ≤ 1}
+    (x : W A') :
+    intervalRingFrobenius hpow hπ hc hr hs (toIntervalRing hpow hπ hc _ _ hA' x) =
+      toIntervalRing hpow hπ hc hr hs hA' (frobenius x) := by
+  rw [toIntervalRing_apply, intervalRingFrobenius_algebraMap, toIntervalRing_apply]
+  exact congrArg _ (Subtype.ext (by simp [map_frobenius]))
 
 @[fun_prop]
 theorem continuous_intervalRingFrobenius :
@@ -506,6 +574,19 @@ theorem intervalRingMap_algebraMap (x : Wᵇ) :
     intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg (algebraMap Wᵇ B x) =
       algebraMap _ (IntervalRing hpow' hπ' hc hr hs) (boundedMap _ _ hπ _ _ hπ' g hg x) :=
   intervalRingExtend_algebraMap _ x
+
+/-- **Functoriality of the map `W(A⁺) → B_[r,s]`.** On integral Witt vectors, the map induced by `g`
+is the map of ramified Witt vectors induced by the restriction `g₀` of `g` to subalgebras on which
+the seminorms are at most `1`. -/
+theorem intervalRingMap_toIntervalRing {S : Subalgebra O A} {S' : Subalgebra O A'}
+    {hS : ∀ a ∈ S, f a ≤ 1} {hS' : ∀ a ∈ S', f' a ≤ 1} (g₀ : S →ₐ[O] S')
+    (h : ∀ a, (g₀ a : A') = g a) (x : W S) :
+    intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg (toIntervalRing hpow hπ hc hr hs hS x) =
+      toIntervalRing hpow' hπ' hc hr hs hS' (map g₀ x) := by
+  rw [toIntervalRing_apply, intervalRingMap_algebraMap, toIntervalRing_apply]
+  refine congrArg _ (Subtype.ext ?_)
+  ext n
+  simp [h]
 
 @[fun_prop]
 theorem continuous_intervalRingMap :

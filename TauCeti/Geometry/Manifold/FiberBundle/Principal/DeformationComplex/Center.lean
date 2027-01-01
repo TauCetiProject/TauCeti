@@ -172,6 +172,16 @@ theorem mem_adDerivedCohomologyOne_iff_centerClass_eq_zero {c : adCohomologyOne 
     c ∈ adDerivedCohomologyOne hβ hA ↔ adCohomologyOne.centerClass hβ hA c = 0 :=
   LinearMap.mem_ker
 
+/-- The class of a closed one-form `b` lies in `H¹_A(𝔨_ss, P)` exactly when the central part of `b`
+is the covariant derivative of a central section. -/
+theorem adCohomologyOne.mk_mem_adDerivedCohomologyOne_iff
+    {b : LinearMap.ker (adCovariantExtDeriv hβ hA)} :
+    adCohomologyOne.mk hβ hA b ∈ adDerivedCohomologyOne hβ hA ↔
+      ∃ ξ, adCovariantDeriv hβ hA (adCenterProjection G P IB IG 0 ξ) =
+        adCenterProjection G P IB IG 1 b := by
+  rw [mem_adDerivedCohomologyOne_iff_centerClass_eq_zero, adCohomologyOne.centerClass_mk,
+    adCenterCohomology.mk_eq_zero_iff, mem_adCenterExactForms_iff_adCovariantDeriv hβ hA]
+
 /-- **`H¹_A(𝔨_ss, P)` consists of the classes of the closed one-forms with values in the derived
 algebra**, the one-forms `b` with `d_A b = 0` and `p_𝔷 b = 0`
 (`TauCeti.PrincipalBundle.adCenterProjection_eq_zero_iff`). -/
@@ -179,11 +189,9 @@ theorem mem_adDerivedCohomologyOne_iff {c : adCohomologyOne hβ hA} :
     c ∈ adDerivedCohomologyOne hβ hA ↔
       ∃ b : LinearMap.ker (adCovariantExtDeriv hβ hA),
         adCenterProjection G P IB IG 1 b = 0 ∧ adCohomologyOne.mk hβ hA b = c := by
-  rw [mem_adDerivedCohomologyOne_iff_centerClass_eq_zero]
   constructor
   · obtain ⟨b, rfl⟩ := adCohomologyOne.mk_surjective hβ hA c
-    rw [adCohomologyOne.centerClass_mk, adCenterCohomology.mk_eq_zero_iff,
-      mem_adCenterExactForms_iff_adCovariantDeriv hβ hA]
+    rw [adCohomologyOne.mk_mem_adDerivedCohomologyOne_iff]
     rintro ⟨ξ, hξ⟩
     -- `p_𝔷 b = d_A (p_𝔷 ξ)`, so `b - p_𝔷 b` represents the class of `b`.
     have hb := ((mem_adCenterClosedForms_one_iff hβ hA).1
@@ -193,8 +201,8 @@ theorem mem_adDerivedCohomologyOne_iff {c : adCohomologyOne hβ hA} :
     · rw [map_sub, sub_eq_self, adCohomologyOne.mk_eq_zero_iff]
       exact ⟨_, hξ⟩
   · rintro ⟨b, hb, rfl⟩
-    rw [adCohomologyOne.centerClass_mk, adCenterCohomology.mk_eq_zero_iff]
-    simp [hb]
+    exact (adCohomologyOne.mk_mem_adDerivedCohomologyOne_iff hβ hA).2
+      ⟨0, by rw [map_zero, map_zero, hb]⟩
 
 /-- The **splitting of the first cohomology**
 `H¹_A(B; ad P) ≃ H¹(B; 𝔷_P) × H¹_A(𝔨_ss, P)` of a connection form `A` into its central and its

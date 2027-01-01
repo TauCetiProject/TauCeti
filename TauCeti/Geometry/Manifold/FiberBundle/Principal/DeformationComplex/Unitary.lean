@@ -20,7 +20,7 @@ Let `P → B` be a smooth principal `U(n)`-bundle, `n ≠ 0`, of any degree, and
 form on `P`. The Lie algebra splits as `𝔲(n) = iℝ · 1 ⊕ 𝔰𝔲(n)` into scalar and trace-free matrices,
 and `U(n)` is connected, so its adjoint action fixes the scalars. This file specialises the
 splitting of `TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.Center` to
-`U(n)`.
+`U(n)`, with any structure of a finite-dimensional real Lie group on the topological group `U(n)`.
 
 * **The first cohomology keeps a central part.** When `H¹_A(B; ad P)` is finite-dimensional,
   `dim H¹_A(B; ad P) = dim H¹_dR(B) + dim H¹_A(𝔰𝔲(n), P)`
@@ -67,6 +67,9 @@ attribute [local instance] Matrix.l2OpNormedAlgebraReal
 section General
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
+  {EU : Type*} [NormedAddCommGroup EU] [NormedSpace ℝ EU] [FiniteDimensional ℝ EU]
+  {HU : Type*} [TopologicalSpace HU] {IU : ModelWithCorners ℝ EU HU} [IU.Boundaryless]
+  [ChartedSpace HU (Matrix.unitaryGroup n ℂ)] [LieGroup IU ∞ (Matrix.unitaryGroup n ℂ)]
   {B : Type*} {P : B → Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [IB.Boundaryless]
@@ -74,15 +77,11 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
   [TopologicalSpace (TotalSpace (Matrix.unitaryGroup n ℂ) P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle (Matrix.unitaryGroup n ℂ) P] [∀ b, MulAction (Matrix.unitaryGroup n ℂ)ᵐᵒᵖ (P b)]
   [PrincipalBundle (Matrix.unitaryGroup n ℂ) P]
-  [ContMDiffFiberBundle ∞ (Matrix.unitaryGroup n ℂ) P IB (Unitary.model (Matrix n n ℂ))]
-  {β : GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (Matrix.unitaryGroup n ℂ) →L[ℝ]
-    GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (Matrix.unitaryGroup n ℂ) →L[ℝ]
-      GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (Matrix.unitaryGroup n ℂ)}
-  (hβ : ∀ a b : GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (Matrix.unitaryGroup n ℂ),
-    β a b = ⁅a, b⁆)
-  {A : SmoothForm (IB.prod (Unitary.model (Matrix n n ℂ)))
-    (ManifoldTotalSpace (Matrix.unitaryGroup n ℂ) P)
-    (GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (Matrix.unitaryGroup n ℂ)) 1}
+  [ContMDiffFiberBundle ∞ (Matrix.unitaryGroup n ℂ) P IB IU]
+  {β : EU →L[ℝ] EU →L[ℝ] EU}
+  (hβ : ∀ a b : GroupLieAlgebra IU (Matrix.unitaryGroup n ℂ), β a b = ⁅a, b⁆)
+  {A : SmoothForm (IB.prod IU)
+    (ManifoldTotalSpace (Matrix.unitaryGroup n ℂ) P) EU 1}
   (hA : IsConnectionForm A)
 
 /-- **The first cohomology of a unitary bundle keeps the central part `H¹_dR(B)`**:
@@ -102,8 +101,7 @@ not covariant derivatives `d_A b`. -/
 theorem range_adCovariantExtDeriv_ne_top_unitaryGroup [Nonempty n] [FiniteDimensional ℝ EB]
     [T2Space B] [CompactSpace B] [ConnectedSpace B] (o : Manifold.Orientation IB B (Fin 2)) :
     LinearMap.range (adCovariantExtDeriv hβ hA) ≠ ⊤ :=
-  have : Nontrivial (Lie.centerSubmodule (Unitary.model (Matrix n n ℂ))
-      (Matrix.unitaryGroup n ℂ)) :=
+  have : Nontrivial (Lie.centerSubmodule IU (Matrix.unitaryGroup n ℂ)) :=
     Module.nontrivial_of_finrank_eq_succ finrank_centerSubmodule_unitaryGroup
   have : Nontrivial (deRhamCohomology IB B 2) :=
     Module.nontrivial_of_finrank_eq_succ (finrank_deRhamCohomology_top o)
@@ -114,10 +112,10 @@ variable {Q : B → Type*} [TopologicalSpace (TotalSpace Circle Q)] [∀ b, Topo
   [FiberBundle Circle Q] [∀ b, MulAction Circleᵐᵒᵖ (Q b)] [PrincipalBundle Circle Q]
   [ContMDiffFiberBundle ∞ Circle Q IB (𝓡 1)]
   [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B] {f : ∀ b, P b → Q b}
-  {hf : ContMDiff (IB.prod (Unitary.model (Matrix n n ℂ))) (IB.prod (𝓡 1)) ∞
+  {hf : ContMDiff (IB.prod IU) (IB.prod (𝓡 1)) ∞
     (fiberwiseMap (F := Matrix.unitaryGroup n ℂ) (F' := Circle) f)}
 
-omit [IB.Boundaryless] in
+omit [IB.Boundaryless] [IU.Boundaryless] in
 include hA in
 /-- **Fixing the determinant connection is fixing the central part.** Let `f : P → Q` be a smooth
 map from a principal `U(n)`-bundle to a principal `U(1)`-bundle which is equivariant along the
@@ -125,16 +123,31 @@ determinant. Two connection forms `A` and `A'` on `P` have the same pushforward 
 determinant connection, exactly when the tensorial one-form `A - A'` has values in `𝔰𝔲(n)`. -/
 theorem pushforwardForm_detCircle_eq_iff_adCenterProjection_sub_eq_zero
     (hfφ : ∀ b (p : P b) (g : Matrix.unitaryGroup n ℂ), f b (op g • p) = op (detCircle g) • f b p)
-    {A' : SmoothForm (IB.prod (Unitary.model (Matrix n n ℂ)))
-      (ManifoldTotalSpace (Matrix.unitaryGroup n ℂ) P)
-      (GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (Matrix.unitaryGroup n ℂ)) 1}
+    {A' : SmoothForm (IB.prod IU)
+      (ManifoldTotalSpace (Matrix.unitaryGroup n ℂ) P) EU 1}
     (hA' : IsConnectionForm A') :
-    pushforwardForm (Unitary.model (Matrix n n ℂ)) (𝓡 1) f hf detCircle A =
-        pushforwardForm (Unitary.model (Matrix n n ℂ)) (𝓡 1) f hf detCircle A' ↔
-      adCenterProjection (Matrix.unitaryGroup n ℂ) P IB (Unitary.model (Matrix n n ℂ)) 1
+    pushforwardForm IU (𝓡 1) f hf detCircle A = pushforwardForm IU (𝓡 1) f hf detCircle A' ↔
+      adCenterProjection (Matrix.unitaryGroup n ℂ) P IB IU 1
         ⟨_, mem_adTensorialForms.2 (hA.isAdTensorialForm_sub hA')⟩ = 0 :=
-  pushforwardForm_eq_iff_adCenterProjection_sub_eq_zero hA Matrix.UnitaryGroup.contMDiff_detCircle
-    hfφ (fun _ ↦ centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap.symm) hA'
+  pushforwardForm_eq_iff_adCenterProjection_sub_eq_zero hA
+    Matrix.UnitaryGroup.contMDiff_detCircle hfφ
+    (fun _ ↦ centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap.symm) hA'
+
+omit [IB.Boundaryless] [IU.Boundaryless] in
+include hA in
+/-- For a one-form `c` with central values, `A + η` has the determinant connection of `A + c`
+exactly when the central part of `η` is `c`. -/
+theorem pushforwardForm_detCircle_add_eq_iff_adCenterProjection_eq
+    (hfφ : ∀ b (p : P b) (g : Matrix.unitaryGroup n ℂ), f b (op g • p) = op (detCircle g) • f b p)
+    {c : adTensorialForms (Matrix.unitaryGroup n ℂ) P IB IU 1}
+    (hc : adCenterProjection (Matrix.unitaryGroup n ℂ) P IB IU 1 c = c)
+    (η : adTensorialForms (Matrix.unitaryGroup n ℂ) P IB IU 1) :
+    pushforwardForm IU (𝓡 1) f hf detCircle (A + (η : SmoothForm _ _ EU 1)) =
+        pushforwardForm IU (𝓡 1) f hf detCircle (A + (c : SmoothForm _ _ EU 1)) ↔
+      adCenterProjection (Matrix.unitaryGroup n ℂ) P IB IU 1 η = c :=
+  pushforwardForm_add_eq_iff_adCenterProjection_eq hA
+    Matrix.UnitaryGroup.contMDiff_detCircle hfφ
+    (fun _ ↦ centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap.symm) hc η
 
 end General
 
@@ -143,6 +156,9 @@ end General
 section Surface
 
 variable {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
+  {EU : Type*} [NormedAddCommGroup EU] [NormedSpace ℝ EU] [FiniteDimensional ℝ EU]
+  {HU : Type*} [TopologicalSpace HU] {IU : ModelWithCorners ℝ EU HU} [IU.Boundaryless]
+  [ChartedSpace HU (Matrix.unitaryGroup n ℂ)] [LieGroup IU ∞ (Matrix.unitaryGroup n ℂ)]
   {B : Type} {P : B → Type*}
   {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
   [TopologicalSpace B] [ChartedSpace EB B] [IsManifold 𝓘(ℝ, EB) ∞ B] [T2Space B] [CompactSpace B]
@@ -150,15 +166,11 @@ variable {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
   [TopologicalSpace (TotalSpace (Matrix.unitaryGroup n ℂ) P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle (Matrix.unitaryGroup n ℂ) P] [∀ b, MulAction (Matrix.unitaryGroup n ℂ)ᵐᵒᵖ (P b)]
   [PrincipalBundle (Matrix.unitaryGroup n ℂ) P]
-  [ContMDiffFiberBundle ∞ (Matrix.unitaryGroup n ℂ) P 𝓘(ℝ, EB) (Unitary.model (Matrix n n ℂ))]
-  {β : GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (Matrix.unitaryGroup n ℂ) →L[ℝ]
-    GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (Matrix.unitaryGroup n ℂ) →L[ℝ]
-      GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (Matrix.unitaryGroup n ℂ)}
-  (hβ : ∀ a b : GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (Matrix.unitaryGroup n ℂ),
-    β a b = ⁅a, b⁆)
-  {A : SmoothForm (𝓘(ℝ, EB).prod (Unitary.model (Matrix n n ℂ)))
-    (ManifoldTotalSpace (Matrix.unitaryGroup n ℂ) P)
-    (GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (Matrix.unitaryGroup n ℂ)) 1}
+  [ContMDiffFiberBundle ∞ (Matrix.unitaryGroup n ℂ) P 𝓘(ℝ, EB) IU]
+  {β : EU →L[ℝ] EU →L[ℝ] EU}
+  (hβ : ∀ a b : GroupLieAlgebra IU (Matrix.unitaryGroup n ℂ), β a b = ⁅a, b⁆)
+  {A : SmoothForm (𝓘(ℝ, EB).prod IU)
+    (ManifoldTotalSpace (Matrix.unitaryGroup n ℂ) P) EU 1}
 
 /-- **The first cohomology of a unitary bundle over a closed surface of genus `g`** keeps a central
 part of dimension `2g`, in every degree of the bundle: when `H¹_A(B; ad P)` is finite-dimensional,

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Divisors
+public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic
 public import TauCeti.AlgebraicGeometry.RationalPoint.Frobenius
 import TauCeti.AlgebraicGeometry.RationalPoint.ResidueField
@@ -19,15 +19,23 @@ For a scheme of finite type over a finite field, each closed point of degree `m`
 `m` points over the degree-`r` extension if `m ∣ r`, and contributes zero otherwise. The
 points over it are indexed by embeddings of its residue field into the extension. Grouping by
 degree gives the divisor sum for the extension point count, with finitely many closed points
-of each degree. This sum relates point counts to the Euler factors indexed by closed points.
+of each degree. Möbius inversion recovers the number of closed points of degree `r` from the
+extension point counts: `r a_r = ∑_{d ∣ r} μ(d) N_{r/d}`, so this Möbius sum is nonnegative and
+divisible by `r`. These sums relate point counts to the Euler factors indexed by closed points.
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.closedPointsOfDegree`: the set of closed points of a given degree.
 * `AlgebraicGeometry.Scheme.Hom.finite_closedPointsOfDegree`: each degree has finitely many
   closed points.
+* `AlgebraicGeometry.Scheme.Hom.finite_setOf_residueDegree_le`: there are finitely many
+  closed points of degree at most `n`.
+* `AlgebraicGeometry.Scheme.Hom.closedPointCount_SpecMap_algebraMap`: the spectrum of a field
+  extension of degree `d` has one closed point, of degree `d`.
 * `AlgebraicGeometry.Scheme.Hom.pointCount_eq_sum_closedPointDegrees`: the extension point
   count is the divisor sum of the degree times the number of closed points of that degree.
+* `AlgebraicGeometry.Scheme.Hom.natCast_mul_closedPointCount_eq_sum_moebius_mul_pointCount`:
+  the Möbius-inverted form `r a_r = ∑_{d ∣ r} μ(d) N_{r/d}` of the divisor sum.
 
 ## References
 
@@ -37,6 +45,7 @@ of each degree. This sum relates point counts to the Euler factors indexed by cl
 public section
 
 open CategoryTheory Polynomial
+open scoped ArithmeticFunction.Moebius
 
 universe u
 
@@ -64,6 +73,18 @@ residue degree. -/
 theorem closedPointCount_def (a : X ⟶ Spec (.of k)) (d : ℕ) :
     a.closedPointCount d = Nat.card (a.closedPointsOfDegree d) :=
   (rfl)
+
+/-- The spectrum of a field extension `L/k` has a single point, which is closed of degree
+`[L : k]`. So it has one closed point of degree `[L : k]` and none of any other degree. -/
+theorem closedPointCount_SpecMap_algebraMap (r : ℕ) :
+    (Spec.map (CommRingCat.ofHom (algebraMap k L))).closedPointCount r =
+      if Module.finrank k L = r then 1 else 0 := by
+  have h : (Spec.map (CommRingCat.ofHom (algebraMap k L))).closedPointsOfDegree r =
+      {_x | Module.finrank k L = r} := by
+    ext x
+    simp [isClosed_discrete]
+  rw [closedPointCount_def, h]
+  split_ifs with hr <;> simp [hr]
 
 /-- The fibre of the image map from `L`-valued points over `Spec k` at a point `x` has
 `[κ(x) : k]` elements if the residue degree divides `[L : k]`, and zero otherwise. -/
@@ -141,6 +162,14 @@ theorem finite_closedPointsOfDegree [Finite k] (a : X ⟶ Spec (.of k)) [Locally
     exact ⟨hc, by rw [hdeg, he]⟩
   exact h.to_subtype
 
+/-- A finite-type scheme over a finite field has finitely many closed points of degree at most
+`n`. -/
+theorem finite_setOf_residueDegree_le [Finite k] (a : X ⟶ Spec (.of k)) [LocallyOfFiniteType a]
+    [QuasiCompact a] (n : ℕ) : {x : closedPoints X | a.residueDegree x.val ≤ n}.Finite :=
+  (((Set.finite_Iic n).biUnion fun d _ ↦ Set.finite_coe_iff.mp
+    (a.finite_closedPointsOfDegree d)).preimage Subtype.val_injective.injOn).subset
+    fun x hx ↦ Set.mem_biUnion (x := a.residueDegree x.val) hx ⟨x.property, rfl⟩
+
 /-- The point count over a finite extension is the sum of degrees of the closed points
 whose degree divides the extension degree, grouped by degree. -/
 theorem numberOfRationalPoints_eq_sum_closedPointDegrees [Finite L]
@@ -191,5 +220,34 @@ theorem pointCount_eq_sum_closedPointDegrees [Finite k] (a : X ⟶ Spec (.of k))
     a.pointCount r = ∑ d ∈ r.divisors, d * a.closedPointCount d := by
   rw [a.pointCount_def, a.numberOfRationalPoints_eq_sum_closedPointDegrees,
     TauCeti.finrank_splittingField_X_pow_card_pow_sub_X hr]
+
+/-- **Closed-point Möbius inversion.** The number `a_r` of closed points of degree `r` is
+recovered from the extension point counts by `r a_r = ∑_{d ∣ r} μ(d) N_{r/d}`. For `r = 0` both
+sides vanish. -/
+theorem natCast_mul_closedPointCount_eq_sum_moebius_mul_pointCount [Finite k]
+    (a : X ⟶ Spec (.of k)) [LocallyOfFiniteType a] [QuasiCompact a] (r : ℕ) :
+    (r : ℤ) * a.closedPointCount r = ∑ d ∈ r.divisors, μ d * a.pointCount (r / d) := by
+  rcases Nat.eq_zero_or_pos r with rfl | hr
+  · simp
+  have h := (ArithmeticFunction.sum_eq_iff_sum_mul_moebius_eq (R := ℤ)
+    (f := fun d ↦ (d : ℤ) * a.closedPointCount d) (g := fun n ↦ (a.pointCount n : ℤ))).1
+    (fun n hn ↦ by exact_mod_cast (a.pointCount_eq_sum_closedPointDegrees hn.ne').symm) r hr
+  simp only [Int.cast_id] at h
+  rw [← h, Nat.sum_divisorsAntidiagonal (fun d n ↦ μ d * (a.pointCount n : ℤ))]
+
+/-- The Möbius sum `∑_{d ∣ r} μ(d) N_{r/d}` of the extension point counts is divisible by `r`:
+the quotient is the number of closed points of degree `r`. -/
+theorem natCast_dvd_sum_moebius_mul_pointCount [Finite k] (a : X ⟶ Spec (.of k))
+    [LocallyOfFiniteType a] [QuasiCompact a] (r : ℕ) :
+    (r : ℤ) ∣ ∑ d ∈ r.divisors, μ d * a.pointCount (r / d) :=
+  ⟨_, (a.natCast_mul_closedPointCount_eq_sum_moebius_mul_pointCount r).symm⟩
+
+/-- The Möbius sum `∑_{d ∣ r} μ(d) N_{r/d}` of the extension point counts is nonnegative: it is
+`r` times the number of closed points of degree `r`. -/
+theorem sum_moebius_mul_pointCount_nonneg [Finite k] (a : X ⟶ Spec (.of k))
+    [LocallyOfFiniteType a] [QuasiCompact a] (r : ℕ) :
+    0 ≤ ∑ d ∈ r.divisors, μ d * (a.pointCount (r / d) : ℤ) := by
+  rw [← a.natCast_mul_closedPointCount_eq_sum_moebius_mul_pointCount r]
+  positivity
 
 end AlgebraicGeometry.Scheme.Hom

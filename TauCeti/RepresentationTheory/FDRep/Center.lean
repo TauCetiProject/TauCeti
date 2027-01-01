@@ -29,6 +29,8 @@ If `G` is finite, objects of this centre are the finite-dimensional Yetter–Dri
   `CategoryTheory.Center.fdRep_rightTrace_eq_smul`: both traces are the linear trace.
 * `CategoryTheory.Center.fdRep_leftDim_eq_smul`, `CategoryTheory.Center.fdRep_rightDim_eq_smul`:
   both dimensions are the dimension of the underlying vector space.
+* `CategoryTheory.Center.fdRep_finrank_pos`: a nonzero object has positive dimension. Here `G` may
+  be a monoid.
 
 ## References
 
@@ -42,6 +44,15 @@ open CategoryTheory MonoidalCategory Module TauCeti
 namespace CategoryTheory.Center
 
 universe u v
+
+/-- A nonzero object of the Drinfeld centre of the representations of a monoid has positive
+dimension. -/
+theorem fdRep_finrank_pos {k : Type u} {G : Type v} [Field k] [Monoid G]
+    (X : Center (FDRep k G)) (hX : ¬ Limits.IsZero X) : 0 < finrank k X.1 := by
+  refine Nat.pos_of_ne_zero fun h ↦ hX ((Limits.IsZero.iff_id_eq_zero X).2 (Center.Hom.ext ?_))
+  have := finrank_zero_iff.1 h
+  ext x
+  exact Subsingleton.elim (α := X.1) _ _
 
 variable {k : Type u} {G : Type v} [Field k] [Group G]
 
@@ -58,7 +69,7 @@ theorem fdRep_leftTrace_eq_smul {Z : Center (FDRep k G)} (f : Z ⟶ Z) :
     leftTrace f = LinearMap.trace k Z.1 f.f.hom.hom.hom • 𝟙 (𝟙_ (Center (FDRep k G))) := by
   ext : 1
   rw [Center.leftTrace_f, ← trace_eq_leftTrace, FDRep.trace_eq_smul, Center.smul_f, Center.id_f]
-  -- The underlying object of the unit of the centre is the unit (`Center.tensorUnit_fst`).
+  -- By definition, the underlying object of the unit of the centre is the unit.
   rfl
 
 /-- **The right trace in the Drinfeld centre** of `FDRep k G` is the linear trace. -/

@@ -54,55 +54,40 @@ variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
 open _root_.AlgebraicGeometry.Scheme.Modules
 
-/-- Pullback from quasicoherent sheaves to modules is the composite of the strong symmetric
-monoidal inclusion and module pullback. -/
-instance _root_.AlgebraicGeometry.Scheme.Modules.pullbackToModulesBraided :
-    ((ObjectProperty.ι _ : QuasicoherentSheaf Y ⥤ Y.Modules) ⋙ pullback f).Braided := by
-  -- Synthesize with abstract carriers before specializing to the scheme-module aliases.
-  let braidedComp {C D : Type (u + 1)} [Category.{u} C] [Category.{u} D]
-      [MonoidalCategory C] [MonoidalCategory D] [BraidedCategory C] [BraidedCategory D]
-      (P : ObjectProperty C) [P.IsMonoidal] (G : C ⥤ D) [G.Braided] :
-      (P.ι ⋙ G).Braided := inferInstance
-  exact braidedComp (C := Y.Modules) (D := X.Modules) _ (pullback f)
-
+-- Give the next three comparisons priority over the generic composition rules. Otherwise
+-- `simp` reduces the inclusion comparisons to identities but leaves their images under pullback.
 /-- The inverse tensor comparison is the canonical module-pullback tensor comparison. -/
-@[simp]
+@[simp high]
 theorem _root_.AlgebraicGeometry.Scheme.Modules.pullbackToModules_δ
     (E F : QuasicoherentSheaf Y) :
-    δ ((ObjectProperty.ι _ : QuasicoherentSheaf Y ⥤ Y.Modules) ⋙ pullback f) E F =
-      δ (pullback f) E.obj F.obj := by
+    δ (QuasicoherentSheaf.toModules Y ⋙ pullback f) E F = δ (pullback f) E.obj F.obj := by
   -- The full-subcategory inclusion contributes an identity tensor comparison.
   exact (congrArg (· ≫ δ (pullback f) E.obj F.obj)
     ((pullback f).map_id (E.obj ⊗ F.obj))).trans (Category.id_comp _)
 
 /-- The inverse unit comparison is the canonical structure-sheaf identification. -/
-@[simp]
+@[simp high]
 theorem _root_.AlgebraicGeometry.Scheme.Modules.pullbackToModules_η :
-    η ((ObjectProperty.ι _ : QuasicoherentSheaf Y ⥤ Y.Modules) ⋙ pullback f) =
-      (pullbackObjUnitIso f).hom := by
+    η (QuasicoherentSheaf.toModules Y ⋙ pullback f) = (pullbackObjUnitIso f).hom := by
   -- The full-subcategory inclusion contributes an identity unit comparison.
   exact (congrArg (· ≫ η (pullback f))
     ((pullback f).map_id (𝟙_ Y.Modules))).trans
       ((Category.id_comp _).trans (pullback_η f))
 
 /-- The tensor comparison on quasicoherent inputs is the module-pullback comparison. -/
-@[simp]
+@[simp high]
 theorem _root_.AlgebraicGeometry.Scheme.Modules.pullbackToModules_μ
     (E F : QuasicoherentSheaf Y) :
-    μ ((ObjectProperty.ι _ : QuasicoherentSheaf Y ⥤ Y.Modules) ⋙ pullback f) E F =
-      μ (pullback f) E.obj F.obj := by
-  simp only [← Functor.Monoidal.inv_δ
-    ((ObjectProperty.ι _ : QuasicoherentSheaf Y ⥤ Y.Modules) ⋙ pullback f),
+    μ (QuasicoherentSheaf.toModules Y ⋙ pullback f) E F = μ (pullback f) E.obj F.obj := by
+  simp only [← Functor.Monoidal.inv_δ (QuasicoherentSheaf.toModules Y ⋙ pullback f),
     pullbackToModules_δ]
   exact Functor.Monoidal.inv_δ (pullback f) E.obj F.obj
 
+-- Here `comp_ε` and `toModules_ε` already give the desired simp normal form.
 /-- The unit comparison is the inverse structure-sheaf identification. -/
-@[simp]
 theorem _root_.AlgebraicGeometry.Scheme.Modules.pullbackToModules_ε :
-    ε ((ObjectProperty.ι _ : QuasicoherentSheaf Y ⥤ Y.Modules) ⋙ pullback f) =
-      (pullbackObjUnitIso f).inv := by
-  simp only [← Functor.Monoidal.inv_η
-    ((ObjectProperty.ι _ : QuasicoherentSheaf Y ⥤ Y.Modules) ⋙ pullback f),
+    ε (QuasicoherentSheaf.toModules Y ⋙ pullback f) = (pullbackObjUnitIso f).inv := by
+  simp only [← Functor.Monoidal.inv_η (QuasicoherentSheaf.toModules Y ⋙ pullback f),
     pullbackToModules_η, IsIso.Iso.inv_hom]
 
 namespace QuasicoherentSheaf
@@ -110,9 +95,7 @@ namespace QuasicoherentSheaf
 /-- Pullback of quasicoherent sheaves is strong symmetric monoidal for every scheme morphism. -/
 instance pullbackBraided : (pullback f).Braided := by
   -- Lift the module comparisons first, then transport them using the public pullback equations.
-  let F : QuasicoherentSheaf Y ⥤ X.Modules :=
-    (ObjectProperty.ι _ : QuasicoherentSheaf Y ⥤ Y.Modules) ⋙ Scheme.Modules.pullback f
-  letI : F.Braided := Scheme.Modules.pullbackToModulesBraided f
+  let F : QuasicoherentSheaf Y ⥤ X.Modules := toModules Y ⋙ Scheme.Modules.pullback f
   let H : QuasicoherentSheaf Y ⥤ QuasicoherentSheaf X :=
     (_root_.SheafOfModules.isQuasicoherent X.ringCatSheaf).lift
       F (fun E ↦ Scheme.Modules.isQuasicoherent_pullback f E.obj)
@@ -151,8 +134,7 @@ theorem pullback_δ_hom (E F : QuasicoherentSheaf Y) :
             eqToHom (C := X.Modules) (pullback_obj_obj f F).symm) := by
   -- Compute only the transported comparison; the canonical pullback remains opaque.
   change (eqToHom (C := X.Modules) (pullback_obj_obj f (E ⊗ F)) ≫
-    δ ((ObjectProperty.ι _ : QuasicoherentSheaf Y ⥤ Y.Modules) ⋙
-      Scheme.Modules.pullback f) E F) ≫ _ = _
+    δ (toModules Y ⋙ Scheme.Modules.pullback f) E F) ≫ _ = _
   erw [Category.assoc]
   exact congrArg (fun t ↦ eqToHom (C := X.Modules) (pullback_obj_obj f (E ⊗ F)) ≫ t ≫
     (eqToHom (C := X.Modules) (pullback_obj_obj f E).symm ⊗ₘ
@@ -166,8 +148,7 @@ theorem pullback_η_hom :
       eqToHom (C := X.Modules) (pullback_obj_obj f (𝟙_ (QuasicoherentSheaf Y))) ≫
         (Scheme.Modules.pullbackObjUnitIso f).hom := by
   -- Compute the transported unit comparison without unfolding canonical pullback.
-  change _ ≫ η ((ObjectProperty.ι _ : QuasicoherentSheaf Y ⥤ Y.Modules) ⋙
-    Scheme.Modules.pullback f) = _
+  change _ ≫ η (toModules Y ⋙ Scheme.Modules.pullback f) = _
   exact congrArg (eqToHom (C := X.Modules)
     (pullback_obj_obj f (𝟙_ (QuasicoherentSheaf Y))) ≫ ·)
     (Scheme.Modules.pullbackToModules_η f)
@@ -179,11 +160,9 @@ theorem pullback_μ_hom (E F : QuasicoherentSheaf Y) :
     (μ (pullback f) E F).hom =
       (eqToHom (C := X.Modules) (pullback_obj_obj f E) ⊗ₘ
         eqToHom (C := X.Modules) (pullback_obj_obj f F)) ≫
-        inv (δ ((ObjectProperty.ι _ : QuasicoherentSheaf Y ⥤ Y.Modules) ⋙
-          Scheme.Modules.pullback f) E F) ≫
+        inv (δ (toModules Y ⋙ Scheme.Modules.pullback f) E F) ≫
             eqToHom (C := X.Modules) (pullback_obj_obj f (E ⊗ F)).symm := by
-  let G := (ObjectProperty.ι _ : QuasicoherentSheaf Y ⥤ Y.Modules) ⋙ Scheme.Modules.pullback f
-  let : G.Braided := Scheme.Modules.pullbackToModulesBraided f
+  let G := toModules Y ⋙ Scheme.Modules.pullback f
   -- The lifted tensor comparison has the underlying map of `G`.
   let t := eqToHom (C := X.Modules) (pullback_obj_obj f E) ⊗ₘ
     eqToHom (C := X.Modules) (pullback_obj_obj f F)
@@ -197,8 +176,7 @@ theorem pullback_μ_hom (E F : QuasicoherentSheaf Y) :
 theorem pullback_ε_hom :
     (ε (pullback f)).hom = (Scheme.Modules.pullbackObjUnitIso f).inv ≫
       eqToHom (C := X.Modules) (pullback_obj_obj f (𝟙_ (QuasicoherentSheaf Y))).symm := by
-  let G := (ObjectProperty.ι _ : QuasicoherentSheaf Y ⥤ Y.Modules) ⋙ Scheme.Modules.pullback f
-  let : G.Braided := Scheme.Modules.pullbackToModulesBraided f
+  let G := toModules Y ⋙ Scheme.Modules.pullback f
   -- The lifted unit comparison has the underlying map of `G`.
   change ε G ≫ _ = _
   exact congrArg (· ≫ eqToHom (C := X.Modules)

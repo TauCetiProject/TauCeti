@@ -7,13 +7,16 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Topology.Perfect
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import Mathlib.Tactic.Module
 
@@ -31,11 +34,14 @@ This file collects general results about `iteratedDeriv`:
 * `TauCeti.contDiff_of_finite_derivative_tower`, `TauCeti.iteratedDeriv_eq_of_derivative_tower`,
   `TauCeti.contDiff_of_derivative_tower`: in a finite or infinite sequence of functions linked by
   ordinary derivatives, the iterated derivatives of the initial function are the later functions,
-  and the initial function is `C^m` or smooth.
+  and the initial function is smooth if the sequence is infinite, and `C^m` if the sequence ends
+  with a continuous `m`-th function.
 * `ContDiffOn.hasDerivAt_and_hasDerivAt_deriv`: a function that is `C²` on an open set has
   derivative `deriv f` there, and `deriv f` has derivative `iteratedDeriv 2 f` there.
 * `ContDiffOn.iteratedDeriv_of_isOpen`: on an open set, the `n`-th derivative of a `C^(m + n)`
   function is `C^m`.
+* `TauCeti.sum_smul_iteratedDeriv_sum_eq_zero`: a linear combination of sufficiently smooth
+  solutions of a linear differential equation at a point is again a solution.
 * `TauCeti.iteratedDeriv_const_pi`: the `k`-th iterated derivative of a constant-across-coordinates
   family `ζ ↦ fun _ : α ↦ g ζ` is the constant family of `k`-th iterated derivatives.
 * `TauCeti.iteratedDerivInr`: the `k`-th iterated derivative of `f : (σ ⊕ τ → 𝕜) → F` in the
@@ -65,6 +71,19 @@ This file collects general results about `iteratedDeriv`:
 public section
 
 open scoped ContDiff Topology
+
+/-- On a set without isolated points, every iterated derivative of a function vanishing
+on the set also vanishes there, even at points where differentiability fails. -/
+theorem Preperfect.iteratedDeriv_eqOn_zero {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {s : Set 𝕜} {f : 𝕜 → E}
+    (hs : Preperfect s) (hf : Set.EqOn f 0 s) (n : ℕ) : Set.EqOn (iteratedDeriv n f) 0 s := by
+  induction n with
+  | zero => simpa using hf
+  | succ n ih =>
+    intro x hx
+    rw [iteratedDeriv_succ]
+    exact deriv_zero_of_frequently_const (c := 0)
+      ((accPt_iff_frequently_nhdsNE.mp (hs x hx)).mono fun _ hy => ih hy)
 
 /-- If one of the functions in a chain of derivatives on a convex set vanishes identically and all
 earlier members vanish at one point, then the first one vanishes identically. -/
@@ -162,6 +181,22 @@ theorem _root_.ContDiffOn.iteratedDeriv_of_isOpen {f : 𝕜 → E} {s : Set 𝕜
   | succ n ih =>
     rw [iteratedDeriv_succ']
     exact ih (hf.deriv_of_isOpen hs (by rw [Nat.cast_succ, add_assoc]))
+
+/-- **Superposition.** If functions of class `C^(m - 1)` at a point `z` satisfy the linear
+differential equation `∑ i < m, aᵢ y⁽ⁱ⁾ = 0` at `z`, then so does every linear combination of
+them. -/
+theorem sum_smul_iteratedDeriv_sum_eq_zero {ι : Type*} [Fintype ι] {m : ℕ} {a : Fin m → 𝕜}
+    {f : ι → 𝕜 → E} {z : 𝕜} (hf : ∀ j, ContDiffAt 𝕜 (m - 1 : ℕ) (f j) z)
+    (hsol : ∀ j, ∑ i, a i • iteratedDeriv i (f j) z = 0) (c : ι → 𝕜) :
+    ∑ i, a i • iteratedDeriv i (fun w ↦ ∑ j, c j • f j w) z = 0 := by
+  have hd (i : Fin m) : iteratedDeriv i (fun w ↦ ∑ j, c j • f j w) z =
+      ∑ j, c j • iteratedDeriv i (f j) z := by
+    rw [iteratedDeriv_fun_sum (f := fun j w ↦ c j • f j w) fun j _ ↦
+      contDiffAt_const.smul ((hf j).of_le (by exact_mod_cast (by omega : (i : ℕ) ≤ m - 1)))]
+    simp only [iteratedDeriv_fun_const_smul_field]
+  simp only [hd, Finset.smul_sum, smul_comm (a _)]
+  rw [Finset.sum_comm]
+  simp [← Finset.smul_sum, hsol]
 
 variable {σ τ F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 

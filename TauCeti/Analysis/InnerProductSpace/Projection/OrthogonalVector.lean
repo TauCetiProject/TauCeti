@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # Orthogonal vectors and projected bases
@@ -30,6 +31,8 @@ near `x₀`.
 * `TauCeti.exists_ne_zero_forall_inner_eq_zero_of_card_lt_finrank`,
   `TauCeti.exists_norm_eq_one_forall_inner_eq_zero_of_card_lt_finrank`: a finite set of fewer than
   `finrank 𝕜 E` vectors has a common nonzero, and hence a common unit, orthogonal vector.
+* `TauCeti.exists_mem_norm_eq_one_forall_inner_eq_zero`: an infinite-dimensional subspace contains
+  a unit vector orthogonal to a given finite set.
 * `TauCeti.exists_norm_eq_one_eq_norm_smul_forall_inner_eq_zero_of_card_lt_finrank`: a vector
   orthogonal to a finite set of fewer than `finrank 𝕜 E` vectors is a nonnegative multiple of a
   unit vector orthogonal to them.
@@ -81,6 +84,21 @@ theorem exists_norm_eq_one_forall_inner_eq_zero_of_card_lt_finrank (s : Finset E
   obtain ⟨e, he₀, he⟩ := exists_ne_zero_forall_inner_eq_zero_of_card_lt_finrank s hs
   exact ⟨(‖e‖⁻¹ : 𝕜) • e, norm_smul_inv_norm he₀, fun u hu ↦ by
     rw [inner_smul_right, he u hu, mul_zero]⟩
+
+/-- An infinite-dimensional subspace of an inner product space contains a unit vector orthogonal to
+every vector of a given finite set. -/
+theorem exists_mem_norm_eq_one_forall_inner_eq_zero {S : Submodule 𝕜 E}
+    (hS : ¬FiniteDimensional 𝕜 S) (t : Finset E) :
+    ∃ x ∈ S, ‖x‖ = 1 ∧ ∀ y ∈ t, ⟪y, x⟫_𝕜 = 0 := by
+  -- Otherwise the rank of `S` is at most that of the span `W` of `t`.
+  set W := Submodule.span 𝕜 (t : Set E)
+  obtain ⟨x, ⟨hxS, hx⟩, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (p := S ⊓ Wᗮ) fun h ↦
+    hS <| Module.rank_lt_aleph0_iff.1 <|
+      (Submodule.rank_le_of_disjoint_orthogonal S W (disjoint_iff.2 h)).trans_lt
+        (Module.rank_lt_aleph0 𝕜 W)
+  refine ⟨(‖x‖⁻¹ : 𝕜) • x, S.smul_mem _ hxS, norm_smul_inv_norm hx0, fun y hy ↦ ?_⟩
+  rw [inner_smul_right, Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span hy) hx,
+    mul_zero]
 
 /-- A vector `y` orthogonal to a finite set of fewer than `finrank 𝕜 E` vectors is `‖y‖ • e` for a
 unit vector `e` orthogonal to them. For `y = 0` any common orthogonal unit vector works. -/

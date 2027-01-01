@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Basic
 
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
+import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Critical
 import TauCeti.RingTheory.Valuation.Irreducible
 
 /-!
@@ -45,53 +46,25 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 private theorem coe_neg_one_sub_one : ((-1 : Kˣ) : K) - 1 = -(2 : K) := by push_cast; ring
 
+/-- At or below depth `v_K(2)`, `z ^ 2 ∈ U(K, 2 * i)` if and only if `z ∈ U(K, i)`. -/
+theorem sq_mem_unitFiltration_two_mul_iff (h2 : (2 : K) ≠ 0) {i : ℕ}
+    (hi : i ≤ natCastValuation K 2 h2) (z : Kˣ) :
+    z ^ 2 ∈ unitFiltration K (2 * i) ↔ z ∈ unitFiltration K i :=
+  SetLike.ext_iff.mp (comap_powMonoidHom_unitFiltration_mul_of_prime Nat.prime_two h2
+    (i := i) (by simpa using hi)) z
+
 /-- At or below depth `v_K(2)`, squaring carries `U(K, i)` into `U(K, 2 * i)`. -/
 theorem sq_mem_unitFiltration_two_mul (h2 : (2 : K) ≠ 0) {i : ℕ}
     (hi : i ≤ natCastValuation K 2 h2) {z : Kˣ} (hz : z ∈ unitFiltration K i) :
-    z ^ 2 ∈ unitFiltration K (2 * i) := by
-  rcases eq_or_ne i 0 with rfl | hi0
-  · rw [Nat.mul_zero]; rw [mem_unitFiltration_zero] at hz ⊢
-    rw [Units.val_pow_eq_pow_val, map_pow, hz, one_pow]
-  · obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
-    have hπ1 : valuation K (π : K) < 1 := Valuation.integer.v_irreducible_lt_one hπ
-    rw [mem_unitFiltration_iff_valuation_sub_one_le hi0 hπ] at hz
-    rw [mem_unitFiltration_iff_valuation_sub_one_le (by omega) hπ,
-      show ((z ^ 2 : Kˣ) : K) - 1 = 2 * ((z : K) - 1) + ((z : K) - 1) ^ 2 by push_cast; ring]
-    refine ((valuation K).map_add _ _).trans (max_le ?_ ?_)
-    · rw [map_mul, show valuation K (2 : K) = _ from valuation_natCast_eq_pow hπ 2 h2]
-      exact (mul_le_mul' le_rfl hz).trans <| (pow_add _ _ _).symm.trans_le <|
-        pow_le_pow_right_of_le_one hπ1.le (by omega)
-    · rw [map_pow, show 2 * i = i * 2 by ring, pow_mul]
-      exact pow_le_pow_left₀ zero_le hz 2
+    z ^ 2 ∈ unitFiltration K (2 * i) :=
+  (sq_mem_unitFiltration_two_mul_iff h2 hi z).2 hz
 
 /-- Conversely, at or below depth `v_K(2)`, any unit whose square lies in `U(K, 2 * i)` already
 lies in `U(K, i)`. -/
 theorem mem_unitFiltration_of_sq_mem_two_mul (h2 : (2 : K) ≠ 0) {i : ℕ}
     (hi : i ≤ natCastValuation K 2 h2) {z : Kˣ} (hz2 : z ^ 2 ∈ unitFiltration K (2 * i)) :
-    z ∈ unitFiltration K i := by
-  rcases eq_or_ne i 0 with rfl | hi0
-  · rw [Nat.mul_zero, mem_unitFiltration_zero, Units.val_pow_eq_pow_val, map_pow,
-      pow_eq_one_iff_left (by decide : 2 ≠ 0)] at hz2
-    exact (mem_unitFiltration_zero z).mpr hz2
-  · obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
-    rw [mem_unitFiltration_iff_valuation_sub_one_le (by omega) hπ] at hz2
-    rw [mem_unitFiltration_iff_valuation_sub_one_le hi0 hπ]
-    by_contra! hgt
-    have hlt2 : valuation K (2 : K) < valuation K ((z : K) - 1) := by
-      rw [show valuation K (2 : K) = _ from valuation_natCast_eq_pow hπ 2 h2]
-      exact (pow_le_pow_right_of_le_one (Valuation.integer.v_irreducible_lt_one hπ).le hi).trans_lt
-        hgt
-    have hplus : valuation K ((z : K) + 1) = valuation K ((z : K) - 1) := by
-      rw [show (z : K) + 1 = ((z : K) - 1) + 2 by ring, (valuation K).map_add_eq_of_lt_left hlt2]
-    rw [show ((z ^ 2 : Kˣ) : K) - 1 = ((z : K) - 1) * ((z : K) + 1) by push_cast; ring,
-      map_mul, hplus, ← sq, show 2 * i = i * 2 by ring, pow_mul] at hz2
-    exact hz2.not_gt (pow_lt_pow_left₀ hgt zero_le (by decide))
-
-/-- At or below depth `v_K(2)`, `z ^ 2 ∈ U(K, 2 * i)` if and only if `z ∈ U(K, i)`. -/
-theorem sq_mem_unitFiltration_two_mul_iff (h2 : (2 : K) ≠ 0) {i : ℕ}
-    (hi : i ≤ natCastValuation K 2 h2) (z : Kˣ) :
-    z ^ 2 ∈ unitFiltration K (2 * i) ↔ z ∈ unitFiltration K i :=
-  ⟨mem_unitFiltration_of_sq_mem_two_mul h2 hi, sq_mem_unitFiltration_two_mul h2 hi⟩
+    z ∈ unitFiltration K i :=
+  (sq_mem_unitFiltration_two_mul_iff h2 hi z).1 hz2
 
 /-- If `w ^ 2 ∈ U(K, 2 v_K(2) + 1)`, then either `w` or `-w` lies in `U(K, v_K(2) + 1)`. -/
 theorem mem_or_neg_mem_unitFiltration_succ_of_sq_mem (h2 : (2 : K) ≠ 0) {w : Kˣ}

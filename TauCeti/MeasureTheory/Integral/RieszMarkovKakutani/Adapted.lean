@@ -29,6 +29,8 @@ unbounded functions. As there, `μ` need not be finite.
 ## Main definitions and results
 
 * `TauCeti.IsAdapted`: adapted subspaces of `C(X, ℝ)`.
+* `TauCeti.isAdapted_of_one_mem` shows that when `X` is compact, every subspace of `C(X, ℝ)`
+  containing `1` is adapted.
 * `TauCeti.isAdapted_top`: on a compact space, `C(X, ℝ)` itself is adapted.
 * `TauCeti.isAdapted_toSubmodule_of_tendsto_atTop`: a subalgebra of `C(X, ℝ)` containing a
   function that tends to infinity along the cocompact filter is adapted.
@@ -80,13 +82,23 @@ structure IsAdapted (E : Submodule ℝ C(X, ℝ)) : Prop where
   exists_dominating : ∀ f ∈ E, 0 ≤ f → ∃ g ∈ E, 0 ≤ g ∧
     ∀ ε : ℝ, 0 < ε → ∃ K : Set X, IsCompact K ∧ ∀ x ∉ K, |f x| ≤ ε * |g x|
 
+/-- On a compact space, every subspace of continuous real functions containing `1` is adapted. -/
+theorem isAdapted_of_one_mem [CompactSpace X] {E : Submodule ℝ C(X, ℝ)} (h1 : 1 ∈ E) :
+    IsAdapted E where
+  exists_eq_sub f hf := by
+    have hc : ContinuousMap.const X ‖f‖ ∈ E := by
+      convert E.smul_mem ‖f‖ h1 using 1
+      ext
+      simp
+    refine ⟨_, add_mem hf hc, _, hc, fun x ↦ ?_, fun _ ↦ norm_nonneg f, by simp⟩
+    simpa using neg_le_iff_add_nonneg.1 (neg_le_of_abs_le (f.norm_coe_le_norm x))
+  exists_pos _ := ⟨1, h1, fun _ ↦ zero_le_one, one_pos⟩
+  exists_dominating f hfE hf :=
+    ⟨f, hfE, hf, fun _ _ ↦ ⟨univ, isCompact_univ, fun _ hx ↦ (hx (mem_univ _)).elim⟩⟩
+
 /-- On a compact space, the space `C(X, ℝ)` of all continuous functions is adapted. -/
-theorem isAdapted_top [CompactSpace X] : IsAdapted (⊤ : Submodule ℝ C(X, ℝ)) where
-  exists_eq_sub f _ :=
-    ⟨f⁺, trivial, f⁻, trivial, posPart_nonneg f, negPart_nonneg f, (posPart_sub_negPart f).symm⟩
-  exists_pos _ := ⟨1, trivial, fun _ ↦ zero_le_one, one_pos⟩
-  exists_dominating f _ hf :=
-    ⟨f, trivial, hf, fun _ _ ↦ ⟨univ, isCompact_univ, fun _ hx ↦ (hx (mem_univ _)).elim⟩⟩
+theorem isAdapted_top [CompactSpace X] : IsAdapted (⊤ : Submodule ℝ C(X, ℝ)) :=
+  isAdapted_of_one_mem trivial
 
 /-- A subalgebra of `C(X, ℝ)` containing a function that tends to infinity along the cocompact
 filter is adapted. -/

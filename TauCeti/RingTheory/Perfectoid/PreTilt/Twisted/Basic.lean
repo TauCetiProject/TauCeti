@@ -322,6 +322,7 @@ theorem changePolynomial_symm : (changePolynomial (Q := Q) (P := P)).symm =
   simp only [changePolynomial, RingEquiv.symm_trans, RingEquiv.symm_symm]
 
 /-- Changing to the same polynomial gives the identity equivalence. -/
+@[simp]
 theorem changePolynomial_refl : changePolynomial (Q := Q) (P := Q) = RingEquiv.refl T :=
   RingEquiv.self_trans_symm _
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
@@ -48,6 +49,10 @@ matrix `x`, and so fixes `x` when `l ᵥ* x = 0`.
   `(1 + vecMulVec u l) * x = x` for every column `u`.
 * `Matrix.one_add_vecMulVec_mul_apply` and `Matrix.isUnit_one_add_vecMulVec`: the rows of
   `(1 + vecMulVec u v) * A`, and the invertibility of `1 + vecMulVec u v` when `v ⬝ᵥ u = 0`.
+* `Matrix.GeneralLinearGroup.coe_mul_one_add_vecMulVec_mul_inv`: conjugating `1 + u vᵀ` by `g`
+  gives `1 + (g u) (vᵀ g⁻¹)`.
+* `Matrix.GeneralLinearGroup.coe_mul_one_add_single_mul_inv`: the case of an elementary matrix
+  `1 + c Eᵢⱼ`.
 * `Matrix.one_sub_smul_vecMulVec_mulVec`: the matrix `1 - c v wᵀ`, such as a Householder
   reflection, sends `x` to `x - c v (w ⬝ᵥ x)`.
 * `Matrix.det_toSquareBlockProp_diagonal_sub_smul_vecMulVec`: leading block determinant of
@@ -221,6 +226,23 @@ theorem isUnit_one_add_vecMulVec {S : Type*} [Ring S] {u v : n → S} (h : v ⬝
     IsUnit (1 + vecMulVec u v) := by
   have hu := (TauCeti.oneSubVecMulVecGL (-1) u (-v) (by simp [h])).isUnit
   rwa [TauCeti.coe_oneSubVecMulVecGL, vecMulVec_neg, sub_neg_eq_add] at hu
+
+/-- **Conjugating a rank-one perturbation of the identity.** Conjugating `1 + u vᵀ` by an
+invertible matrix `g` gives `1 + (g u) (vᵀ g⁻¹)`. -/
+theorem GeneralLinearGroup.coe_mul_one_add_vecMulVec_mul_inv {S : Type*} [Semiring S]
+    (g : GL n S) (u v : n → S) :
+    (g : Matrix n n S) * (1 + vecMulVec u v) * ((g⁻¹ : GL n S) : Matrix n n S) =
+      1 + vecMulVec ((g : Matrix n n S) *ᵥ u) (v ᵥ* ((g⁻¹ : GL n S) : Matrix n n S)) := by
+  rw [Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, Units.mul_inv, mul_vecMulVec, vecMulVec_mul]
+
+/-- **Conjugating an elementary matrix.** Conjugating `1 + c Eᵢⱼ` by an invertible matrix `g` gives
+`1 + u (c v)`, where `u` is the `i`-th column of `g` and `v` is the `j`-th row of `g⁻¹`. -/
+theorem GeneralLinearGroup.coe_mul_one_add_single_mul_inv {S : Type*} [Semiring S]
+    (g : GL n S) (i j : n) (c : S) :
+    (g : Matrix n n S) * (1 + single i j c) * ((g⁻¹ : GL n S) : Matrix n n S) =
+      1 + vecMulVec ((g : Matrix n n S).col i) (c • ((g⁻¹ : GL n S) : Matrix n n S).row j) := by
+  rw [← one_mul c, ← vecMulVec_single_single, coe_mul_one_add_vecMulVec_mul_inv, mulVec_single_one,
+    single_vecMul, one_mul]
 
 /-- The matrix `1 - c v wᵀ` sends `x` to `x - c v (w ⬝ᵥ x)`, with the scalar `w ⬝ᵥ x` acting on
 the right of `v`. -/

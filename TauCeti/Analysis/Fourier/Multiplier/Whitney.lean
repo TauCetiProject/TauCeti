@@ -112,4 +112,22 @@ theorem IsFourierSymbol.fourierMultiplierBound_of_dyadicWhitney_sums
   simpa only [Finset.sum_const, nsmul_eq_mul, card_dyadicWhitneyShapes,
     ENNReal.coe_mul, ENNReal.coe_natCast, mul_assoc] using h
 
+/-- The number of Whitney shapes in dimension `n`, multiplied by the cost of two
+comparisons between real signs and complex phases, is at most `8 ^ n`. -/
+theorem _root_.Nat.dyadicWhitneyShapeCount_mul_pi_div_two_sq_le (n : ℕ) :
+    (↑(2 ^ n * (2 ^ n - 1) : ℕ) : ℝ≥0∞) * ENNReal.ofReal (Real.pi / 2) ^ 2 ≤ 8 ^ n := by
+  have hπ : ENNReal.ofReal (Real.pi / 2) ≤ 2 := by
+    simpa using ENNReal.ofReal_le_ofReal Real.pi_div_two_le_two
+  have h : 4 * (2 ^ n - 1 : ℕ) ≤ (2 ^ n) ^ 2 := by
+    simpa only [mul_one, Nat.sub_add_cancel (one_le_pow₀ (by decide : 1 ≤ (2 : ℕ)))] using
+      four_mul_le_sq_add (2 ^ n - 1 : ℕ) 1
+  have hc : (2 ^ n * (2 ^ n - 1) : ℕ) * 2 ^ 2 ≤ 8 ^ n := by
+    calc
+      _ = 2 ^ n * (4 * (2 ^ n - 1)) := by ring
+      _ ≤ 2 ^ n * (2 ^ n) ^ 2 := Nat.mul_le_mul_left _ h
+      _ = 8 ^ n := by
+        rw [← pow_mul, mul_comm n, pow_mul, ← mul_pow]
+        norm_num
+  exact (mul_le_mul_right (pow_le_pow_left₀ (by positivity) hπ 2) _).trans (by exact_mod_cast hc)
+
 end TauCeti

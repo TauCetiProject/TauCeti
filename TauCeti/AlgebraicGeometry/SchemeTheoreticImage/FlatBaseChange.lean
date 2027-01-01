@@ -20,6 +20,23 @@ The isomorphism respects both the closed immersion and the map from the source.
 In particular, schematic closures can be compared after localization or completion
 without discarding nilpotents. No reducedness or Noetherian hypothesis is needed.
 
+If the base change of the morphism is a closed immersion, then the base change of the map from the
+source to the image is an isomorphism. This applies to a morphism which is a closed immersion over
+an open of its target.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Hom.ker_eq_comap_of_isPullback_of_flat`: the ideal sheaf of the image
+  commutes with flat base change.
+* `AlgebraicGeometry.Scheme.Hom.imagePullbackIso`: the comparison of the image after base change
+  with the base change of the image.
+* `AlgebraicGeometry.Scheme.Hom.isIso_of_isPullback_toImage`: a quasi-compact morphism which becomes
+  a closed immersion after a flat base change becomes an isomorphism onto the base change of its
+  scheme-theoretic image.
+* `AlgebraicGeometry.Scheme.Hom.isIso_toImage_morphismRestrict`: a quasi-compact morphism which is a
+  closed immersion over an open `U` of its target is an isomorphism onto its scheme-theoretic image
+  over `U`.
+
 ## References
 
 * The Stacks Project, Tag 081I (flat base change of scheme-theoretic images).
@@ -55,6 +72,30 @@ theorem ker_eq_comap_of_isPullback_of_flat (f : X ⟶ Y) {g : Y' ⟶ Y}
       simpa only [Scheme.IdealSheafData.ker_subschemeι] using
         Scheme.IdealSheafData.ker_eq_comap_of_isPullback f.imageι
           (IsPullback.of_hasPullback f.imageι g).flip
+
+/-- Let `f : X ⟶ Y` be quasi-compact and let `g ≫ i` be the base change of the factorization
+`X ⟶ f.image ⟶ Y` of `f` along a flat morphism `u : Y' ⟶ Y`. If `g ≫ i` is a closed immersion, then
+`g` is an isomorphism: over `Y'`, the source of `f` is its scheme-theoretic image. -/
+theorem isIso_of_isPullback_toImage (f : X ⟶ Y) [QuasiCompact f] {Z : Scheme.{u}} {u : Y' ⟶ Y}
+    [Flat u] {a : X' ⟶ X} {g : X' ⟶ Z} {b : Z ⟶ f.image} {i : Z ⟶ Y'}
+    (hg : IsPullback a g f.toImage b) (hi : IsPullback b i f.imageι u)
+    (h : IsClosedImmersion (g ≫ i)) : IsIso g := by
+  have : Flat b := MorphismProperty.of_isPullback hi.flip ‹_›
+  have : IsClosedImmersion i := MorphismProperty.of_isPullback hi inferInstance
+  have : IsSchemeTheoreticallyDominant g := .of_isPullback hg
+  have := IsClosedImmersion.of_comp_isClosedImmersion g i
+  exact IsClosedImmersion.isIso_iff_ker_eq_bot.mpr g.ker_eq_bot
+
+/-- If a quasi-compact morphism `f : X ⟶ Y` is a closed immersion over an open `U` of `Y`, then the
+morphism from `X` to the scheme-theoretic image of `f` is an isomorphism over `U`. -/
+theorem isIso_toImage_morphismRestrict (f : X ⟶ Y) [QuasiCompact f] (U : Y.Opens)
+    [IsClosedImmersion (f ∣_ U)] : IsIso (f.toImage ∣_ f.imageι ⁻¹ᵁ U) := by
+  have h : f.toImage ∣_ f.imageι ⁻¹ᵁ U ≫ f.imageι ∣_ U =
+      (X.isoOfEq (by rw [← Scheme.Hom.comp_preimage, f.toImage_imageι])).hom ≫ f ∣_ U := by
+    rw [← cancel_mono U.ι]
+    simp
+  exact f.isIso_of_isPullback_toImage (isPullback_morphismRestrict f.toImage _).flip
+    (isPullback_morphismRestrict f.imageι U).flip (h ▸ inferInstance)
 
 variable (f : X ⟶ Y) (g : Y' ⟶ Y) [QuasiCompact f] [Flat g]
 

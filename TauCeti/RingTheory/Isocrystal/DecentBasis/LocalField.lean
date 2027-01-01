@@ -8,8 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes
-import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
-import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
 import TauCeti.RingTheory.Isocrystal.DecentBasis.GeneralLinearGroup
 
@@ -70,23 +68,6 @@ namespace TauCeti.MaxUnramifiedCompletion
 
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
-
-/-- **Reduction to the ring of integers of `Breve E`.** To prove a statement about `Breve E` and
-`σ`, one may use that `σ` restricts to an endomorphism of the complete discrete valuation ring
-`𝒪[Breve E]` which lifts a nontrivial power of Frobenius, and that every uniformizer of `E` is
-the image of a uniformizer of `𝒪[Breve E]` which is fixed by `σ`. -/
-private theorem of_integer_breve {P : Prop}
-    (h : ∀ {p f : ℕ} [Fact p.Prime] [CharP 𝓀[Breve E] p] {φ : 𝒪[Breve E] →+* 𝒪[Breve E]},
-      (∀ x, (frobenius E : Breve E →+* Breve E) (algebraMap 𝒪[Breve E] (Breve E) x) =
-        algebraMap 𝒪[Breve E] (Breve E) (φ x)) → f ≠ 0 →
-      (∀ x, IsLocalRing.residue 𝒪[Breve E] (φ x) = IsLocalRing.residue 𝒪[Breve E] x ^ p ^ f) →
-      (∀ {π : 𝒪[E]}, Irreducible π → ∃ ϖ, Irreducible ϖ ∧ φ ϖ = ϖ ∧
-        algebraMap 𝒪[Breve E] (Breve E) ϖ = algebraMap E (Breve E) π) → P) : P := by
-  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  refine h (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
-    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ
-    fun {π} hπ ↦ ⟨_, hπ.algebraMap_integer_breve, by simp,
-      algebraMap_algebraMap_integer_breve π⟩
 
 /-- **The Newton vector of an isocrystal over `Breve E`.** Let `π` be a uniformizer of the
 nonarchimedean local field `E`. For every injective endomorphism `Φ` of a finite-dimensional

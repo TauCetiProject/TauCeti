@@ -28,7 +28,8 @@ extends to a homomorphism `C_I →* SK₁(A, I)` from the universal Mennicke gro
 If `A` has Bass stable range at most two, surjective stability makes `SL₂(A, I) →* SK₁(A, I)`
 surjective, so **every element of `SK₁(A, I)` is a single symbol `[b/a]`** and `C_I →* SK₁(A, I)`
 is surjective. This applies to Dedekind domains, and to any commutative ring in which every nonzero
-prime ideal is maximal.
+prime ideal is maximal. Since `K₁(A, A) →* K₁(A)` is an isomorphism, it also follows, in stable
+range two, that the absolute group `SK₁(A)` is trivial if `C_A` is.
 
 ## Main definitions
 
@@ -52,6 +53,8 @@ prime ideal is maximal.
   of `SK₁(A, I)` is a symbol, and `C_I →* SK₁(A, I)` is surjective.
 * `TauCeti.specialIdealAlgebraicK1.mennickeSymbol_surjective_of_dimensionLEOne`: the case of a
   ring in which every nonzero prime ideal is maximal, such as a Dedekind domain.
+* `TauCeti.specialAlgebraicK1_eq_bot_of_subsingleton_mennickeGroup_top`: in stable range two,
+  `SK₁(A) = 1` if the universal Mennicke group of the unit ideal is trivial.
 
 ## References
 
@@ -124,18 +127,11 @@ theorem map_mennickeSymbol {J : Ideal B} (f : A →+* B) (h : I.toTwoSided ≤ J
     (p : MennickePair I) :
     map f h (mennickeSymbol I p) =
       mennickeSymbol J (p.map f (Ideal.toTwoSided_le_comap_toTwoSided_iff.1 h)) := by
-  have hmem : SpecialLinearGroup.map f (p.toSL : SpecialLinearGroup (Fin 2) A) ∈
-      (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk J)).ker :=
-    SpecialLinearGroup.mem_ker_map_quotientMk_iff.2 fun i j ↦ by
-      simpa [Matrix.one_apply, apply_ite f] using
-        Ideal.toTwoSided_le_comap_toTwoSided_iff.1 h
-          (SpecialLinearGroup.mem_ker_map_quotientMk_iff.1 p.toSL.property i j)
-  have hrow : MennickePair.ofSL ⟨_, hmem⟩ =
-      p.map f (Ideal.toTwoSided_le_comap_toTwoSided_iff.1 h) := by
+  have hf := Ideal.toTwoSided_le_comap_toTwoSided_iff.1 h
+  have hrow : MennickePair.ofSL (SpecialLinearGroup.kerMap f hf p.toSL) = p.map f hf := by
     refine Eq.trans ?_ (congrArg (MennickePair.map f _) p.ofSL_toSL)
     ext <;> simp [-MennickePair.ofSL_toSL]
-  rw [← hrow, mennickeSymbol_ofSL, mennickeSymbol_def]
-  exact map_mkSL_of_coe_eq_map f h rfl
+  rw [← hrow, mennickeSymbol_ofSL, mennickeSymbol_def, map_mkSL]
 
 /-- **Transposition inverts the class** of a matrix of `SL₂(A, I)` in `SK₁(A, I)`. -/
 theorem mkSL_two_eq_inv_of_transpose
@@ -214,6 +210,18 @@ theorem ofMennickeGroup_surjective (hA : HasStableRangeLE A 2) :
 theorem mennickeSymbol_surjective_of_dimensionLEOne [Ring.DimensionLEOne A] :
     Function.Surjective (mennickeSymbol I) :=
   mennickeSymbol_surjective (hasStableRangeLE_two_of_dimensionLEOne A)
+
+/-- **`SK₁(A)` vanishes when the universal Mennicke group of the unit ideal is trivial**, for a
+commutative ring `A` of Bass stable range at most two: the homomorphism `K₁(A, A) →* K₁(A)` is
+surjective, and `C_A` surjects onto `SK₁(A, A)`. -/
+theorem _root_.TauCeti.specialAlgebraicK1_eq_bot_of_subsingleton_mennickeGroup_top
+    (hA : HasStableRangeLE A 2) [Subsingleton (MennickeGroup (⊤ : Ideal A))] :
+    specialAlgebraicK1 A = ⊥ := by
+  have := (ofMennickeGroup_surjective (I := ⊤) hA).subsingleton
+  rw [show (⊤ : Ideal A).toTwoSided = ⊤ by ext; simp] at this
+  rw [← Subgroup.map_comap_eq_self_of_surjective idealAlgebraicK1.toAlgebraicK1_bijective_top.2
+    (specialAlgebraicK1 A), comap_toAlgebraicK1_specialAlgebraicK1,
+    (specialIdealAlgebraicK1 _).eq_bot_of_subsingleton, Subgroup.map_bot]
 
 end specialIdealAlgebraicK1
 

@@ -10,9 +10,9 @@ public import TauCeti.GroupTheory.Perm.Parabolic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
-public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
+public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Slopes
 public import TauCeti.RingTheory.WittVector.FractionRing
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
+import TauCeti.GroupTheory.Perm.LongestElement
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.Fundamental
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.WittVector.Complete
@@ -66,6 +66,8 @@ subgroups and replaces `(x, μ, y)` by `(w₀ x, μ, y w₀)`. This does not cha
   `TauCeti.ADLV.affineDeligneLusztigPoints_eq_empty_breve_of_mem_parabolic`: the same over the
   fraction field of the Witt vectors of an algebraically closed field, and over the completion
   `Breve E` of the maximal unramified extension of a nonarchimedean local field `E`.
+* `TauCeti.ADLV.eq_univ_of_affineDeligneLusztigPoints_nonempty_of_mem_parabolic`: the
+  contrapositive of the emptiness criterion, for `x t_λ y` with `λ` nonincreasing.
 
 ## References
 
@@ -130,13 +132,10 @@ theorem sum_neg_left_le_prefixSum_of_nonempty {α : Type*} [LinearOrder α] {ν 
   -- `b` is `σ`-conjugate to the block diagonal matrix `a * m`
   rw [← TwistedConjClasses.mk_inv_mul_mul (g * g') b, ← twistedConjugate_apply,
     ← twistedConjugate_twistedConjugate, h] at hb
-  have hm : iwahoriWeylLift u w ∈ leviSubgroup ν L := by
-    rw [iwahoriWeylLift_apply]
-    exact mul_mem (diagGL_mem_leviSubgroup ν _) (permutationGL_mem_leviSubgroup hν)
   have hzero {g : GL (Fin n) L} (hg : g ∈ leviSubgroup ν L) (i j) (hij : ¬ (ν i ≤ c ↔ ν j ≤ c)) :
       g.val i j = 0 := (mem_leviSubgroup ν).1 hg i j fun h ↦ hij (h ▸ .rfl)
   have hle := hb.ord_det_toBlock_le_prefixSum hv hvπ hs (P := (ν · ≤ c))
-    fun i j hj hi ↦ hzero (mul_mem ha.1 hm) i j (by tauto)
+    fun i j hj hi ↦ hzero (mul_mem ha.1 (iwahoriWeylLift_mem_leviSubgroup u hν)) i j (by tauto)
   -- the block of `a` is the image of an invertible matrix over `O`
   have hdet : v (a.val.toBlock (ν · ≤ c) (ν · ≤ c)).det = 1 := by
     obtain ⟨g, -, rfl⟩ := ha.2
@@ -235,6 +234,49 @@ theorem affineDeligneLusztigPoints_eq_empty_of_mem_parabolic
     hs hμ hy ((permCoxeterSystem n).parabolic_mono
       (Set.subset_compl_singleton_iff.2 hi) hη) (hgap i hi)
 
+/-- **Nonemptiness forces full support**, for elements `w = x t_λ y` with `λ` nonincreasing, where
+`t_λ` lifts to the diagonal matrix with entries `π ^ (-λ i)`. Suppose that `λ` is not constant on
+the inversions of `y⁻¹`. Let `J` be a set of simple reflections such that, for all `i < n - 1` which
+are not in `J`, the sum of the `n - 1 - i` greatest Newton slopes of `b` is less than the sum of the
+`n - 1 - i` greatest entries of `-λ`. If the affine Deligne–Lusztig set of `b` and `w` at Iwahori
+level is nonempty and `y x` lies in the standard parabolic subgroup for `J`, then `J` contains all
+simple reflections. The totals of the Newton slopes and of `-λ` need not agree. -/
+theorem eq_univ_of_affineDeligneLusztigPoints_nonempty_of_mem_parabolic
+    {x y : Perm (Fin n)} {lam : Fin n → ℤ} (hlam : Antitone lam)
+    (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → lam i ≠ lam j)
+    {J : Set (Fin (n - 1))}
+    (hlt : ∀ i ∉ J, prefixSum (n - 1 - i) s < prefixSum (n - 1 - i) fun i ↦ (-lam i.rev : ℚ))
+    (hX : (affineDeligneLusztigPoints (GeneralLinearGroup.map σ) I b
+      (iwahoriWeylLift u (.inr x * .inl (fun i ↦ .ofAdd (lam i)) * .inr y))).Nonempty)
+    (hJ : y * x ∈ (permCoxeterSystem n).parabolic J) : J = Set.univ := by
+  by_contra hJu
+  -- rewrite `w` for the opposite dominant vector `μ`, by conjugation with the order reversal
+  let μ (i : Fin n) : ℤ := -lam i.rev
+  have hμ : Antitone μ := fun i j hij ↦ neg_le_neg (hlam (Fin.rev_le_rev.2 hij))
+  have hw : (.inr x * .inl (fun i ↦ .ofAdd (lam i)) * .inr y :
+      PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)) =
+        .inr (x * Fin.revPerm) * .inl (fun i ↦ .ofAdd (-μ i)) * .inr (Fin.revPerm * y) := by
+    ext i <;> simp [μ]
+  rw [hw, affineDeligneLusztigPoints_eq_empty_of_mem_parabolic hσ hf hφ hπ hφπ hu hb hs hμ
+    (J := Fin.rev ⁻¹' J) ?_ ?_ ?_ ?_] at hX
+  · exact Set.not_nonempty_empty hX
+  · intro i j hij h
+    have hinv (k) : (Fin.revPerm * y).symm k = y⁻¹ k.rev := by
+      rw [Equiv.symm_apply_eq]
+      simp
+    have hne : y⁻¹ j.rev ≠ y⁻¹ i.rev := by simpa using hij.ne'
+    rw [hinv, hinv]
+    exact hne.lt_of_le (not_lt.1 fun h' ↦
+      hy j.rev i.rev (Fin.rev_lt_rev.2 hij) h' (neg_injective h).symm)
+  · exact fun h ↦ hJu <| Set.preimage_injective.2 Fin.rev_surjective <|
+      h.trans Set.preimage_univ.symm
+  · rw [show Fin.revPerm * y * (x * Fin.revPerm) = Fin.revPerm * (y * x) * Fin.revPerm by group]
+    exact revPerm_mul_mul_revPerm_mem_parabolic_iff.2 hJ
+  · intro i hi
+    have h := hlt i.rev hi
+    rw [Fin.val_rev, show n - 1 - (n - 1 - (i + 1)) = (i : ℕ) + 1 by omega] at h
+    simpa [μ, Int.cast_prefixSum] using h
+
 end DiscreteValuationRing
 
 section WittVector
@@ -299,14 +341,10 @@ theorem affineDeligneLusztigPoints_eq_empty_breve_of_mem_parabolic (hπ : Irredu
     affineDeligneLusztigPoints Φ
       ((iwahori (Fin n) 𝒪[Breve E]).map (GeneralLinearGroup.map (algebraMap 𝒪[Breve E] (Breve E))))
       b (iwahoriWeylLift u (.inr x * .inl (fun j ↦ .ofAdd (-μ j)) * .inr y)) = ∅ := by
-  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  rw [← hu] at hb
-  rw [← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) π,
-    ← Algebra.algebraMap_ofSubsemiring_apply] at hu
-  exact affineDeligneLusztigPoints_eq_empty_of_mem_parabolic (O := 𝒪[Breve E])
-    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
-    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ hπ.algebraMap_integer_breve (by simp)
-    hu hb hs hμ hy hJ hη hgap
+  refine of_integer_breve (E := E) fun hσ hf hφ h ↦ ?_
+  obtain ⟨ϖ, hϖ, hφϖ, hϖπ⟩ := h hπ
+  exact affineDeligneLusztigPoints_eq_empty_of_mem_parabolic hσ hf hφ hϖ hφϖ (hu.trans hϖπ.symm)
+    (hu ▸ hb) hs hμ hy hJ hη hgap
 
 end LocalField
 

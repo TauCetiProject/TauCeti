@@ -118,8 +118,8 @@ private lemma morseBrokenTrajectorySpaceComp_apply_eq_levelPoint {q : criticalPo
   set e₁ := h.morseBrokenTrajectorySpaceEquivSlice hf (hdense p q) hpq
   set e₂ := h.morseBrokenTrajectorySpaceEquivSlice hf (hdense q r) hqr
   rw [coe_morseBrokenTrajectorySpaceComp_apply,
-    concatLevelRecords_of_lt (hq := fun i ↦ hc i q) (h := hq.2),
-    concatLevelRecords_of_gt (hq := fun i ↦ hc i q) (h := hq.1), ← e₁.symm_apply_apply u,
+    concatLevelRecords_of_lt (hb := fun i ↦ hc i q) (h := hq.2),
+    concatLevelRecords_of_gt (hb := fun i ↦ hc i q) (h := hq.1), ← e₁.symm_apply_apply u,
     ← e₂.symm_apply_apply v, coe_morseBrokenTrajectorySpaceEquivSlice_symm_apply,
     coe_morseBrokenTrajectorySpaceEquivSlice_symm_apply, Equiv.apply_symm_apply,
     Equiv.apply_symm_apply]

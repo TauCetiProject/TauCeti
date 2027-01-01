@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
+public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.Algebra.MonoidAlgebra.MapDomain.Lift
+import TauCeti.GroupTheory.FiniteAbelian.Duality
+import TauCeti.GroupTheory.OrderOfElement.Commute
 
 /-!
 # Evaluating a group algebra through a pairing
@@ -21,12 +25,21 @@ these evaluations detect whether an element of `k[A]` is zero, if `B` separates 
 support (`AddMonoidAlgebra.eq_zero_of_forall_lift_pairingChar_eq_zero`). More generally, two
 elements of a monoid algebra are equal if they have the same evaluations through a pairing that
 separates the elements of their supports (`MonoidAlgebra.eq_of_forall_lift_mul_flip_eq`, with the
-additive form `AddMonoidAlgebra.eq_of_forall_lift_mul_flip_eq`).
+additive form `AddMonoidAlgebra.eq_of_forall_lift_mul_flip_eq`). In particular, if the
+multiplicative maps from `G` to a domain separate the elements of `G`, then the algebra
+homomorphisms from `k[G]` to this domain separate the elements of `k[G]`
+(`MonoidAlgebra.eq_of_forall_algHom_apply_eq`).
 
 If `A` is a group, and `B` and `r` are trivial on a normal subgroup `T`, the evaluations factor
 through `k[A ⧸ T]`. They then detect whether the image of an element there is zero, if `B` separates
 the classes modulo `T` of the elements of its support
 (`AddMonoidAlgebra.mapDomain_mk_eq_zero_iff_forall_lift_pairingChar`).
+
+Let `G` be a finitely generated commutative group and let `k` be a separably closed field. The
+characters `G →* kˣ` of finite order invertible in `k` are the torsion points of order invertible
+in `k` of the diagonalizable group with character group `G`. An element of `k[G]` that vanishes at
+all of them vanishes at each character
+(`MonoidAlgebra.lift_eq_zero_of_forall_natCast_orderOf_ne_zero`), so that these points are dense.
 -/
 
 public section
@@ -79,6 +92,64 @@ theorem MonoidAlgebra.eq_of_forall_lift_mul_flip_eq {R A G X : Type*} [CommSemir
       simpa [sub_mul, mul_assoc] using hx
   · simp only [Finset.mem_union, Finsupp.mem_support_iff, not_or, not_not] at hg
     rw [hg.1, hg.2]
+
+/-- **If characters separate the elements of a monoid, then points separate the elements of its
+monoid algebra.** Let `A` be a domain that is a faithful algebra over `R`. If the homomorphisms
+`G →* A` separate the elements of `G`, then the algebra homomorphisms `R[G] → A` separate the
+elements of `R[G]`. -/
+theorem MonoidAlgebra.eq_of_forall_algHom_apply_eq {R A G : Type*} [CommSemiring R] [CommRing A]
+    [IsDomain A] [Algebra R A] [FaithfulSMul R A] [Monoid G]
+    (hG : ∀ g g' : G, (∀ χ : G →* A, χ g = χ g') → g = g') {a b : MonoidAlgebra R G}
+    (h : ∀ f : MonoidAlgebra R G →ₐ[R] A, f a = f b) : a = b :=
+  eq_of_forall_lift_mul_flip_eq (A := A) (P := MonoidHom.eval) (r := 1) (by simp)
+    (Function.Injective.injOn fun g g' hg ↦ hG g g' (DFunLike.congr_fun hg)) fun _ ↦ h _
+
+/-- **The torsion points of a diagonalizable group are dense.** Let `G` be a finitely generated
+commutative group, `k` a separably closed field and `K` a domain over `k`. If an element of
+`K[G]` vanishes at each character `G →* kˣ` whose order is finite and invertible in `k`, then it
+vanishes at each character `G →* Kˣ`. The group `G` can have `p`-torsion for the characteristic `p`
+of `k`, and then the element is not always zero. -/
+theorem MonoidAlgebra.lift_eq_zero_of_forall_natCast_orderOf_ne_zero {k K G : Type*} [Field k]
+    [IsSepClosed k] [CommRing K] [IsDomain K] [Algebra k K] [CommGroup G] [IsMulFG G]
+    {a : MonoidAlgebra K G}
+    (h : ∀ χ : G →* kˣ, (orderOf χ : k) ≠ 0 →
+      MonoidAlgebra.lift K K G (((algebraMap k K : k →* K).comp (Units.coeHom k)).comp χ) a = 0)
+    (z : G →* Kˣ) : MonoidAlgebra.lift K K G ((Units.coeHom K).comp z) a = 0 := by
+  -- The group `T` of the torsion characters, and the subgroup `P.ker` on which they are trivial.
+  let T : Submonoid (G →* kˣ) :=
+    { carrier := {χ | (orderOf χ : k) ≠ 0}
+      one_mem' := by simp
+      mul_mem' {χ χ'} hχ hχ' := (Commute.all χ χ').natCast_orderOf_mul_ne_zero hχ hχ' }
+  let P : G →* T →* kˣ := T.subtype.flip
+  have hz : P.ker ≤ z.ker := fun x hx ↦ by
+    by_contra hzx
+    obtain ⟨φ, hφ, hφx⟩ := CommGroup.exists_natCast_orderOf_ne_zero_and_apply_ne_one k
+      (a := z.rangeRestrict x) (fun h ↦ hzx (congrArg Subtype.val h)) fun h0 h0' ↦ by
+        -- The order of `z x` is the order of a root of unity in `K`, so it is nonzero in `K`.
+        have : NeZero (orderOf (z x)) := ⟨by simpa [← Subgroup.orderOf_coe] using h0⟩
+        have hprim := (IsPrimitiveRoot.orderOf (z x)).map_of_injective
+          (f := Units.coeHom K) Units.val_injective
+        refine hprim.neZero'.out ?_
+        rw [← Subgroup.orderOf_coe, MonoidHom.coe_rangeRestrict] at h0'
+        rw [← map_natCast (algebraMap k K), h0', map_zero]
+    have hT : (orderOf (φ.comp z.rangeRestrict) : k) ≠ 0 := ne_zero_of_dvd_ne_zero hφ
+      (Nat.cast_dvd_cast (orderOf_map_dvd (MonoidHom.compHom' z.rangeRestrict) φ))
+    exact hφx (by simpa [P] using
+      DFunLike.congr_fun (MonoidHom.mem_ker.1 hx) ⟨φ.comp z.rangeRestrict, hT⟩)
+  -- The characters in `T` separate the elements of `G ⧸ P.ker`, so the image of `a` there is zero.
+  have ha : MonoidAlgebra.mapDomain (QuotientGroup.mk' P.ker) a = 0 := by
+    refine MonoidAlgebra.eq_of_forall_lift_mul_flip_eq (A := K) (X := T)
+      (P := (MonoidHom.compHom ((algebraMap k K : k →* K).comp (Units.coeHom k))).comp
+        (QuotientGroup.kerLift P)) (r := 1) (by simp) (Function.Injective.injOn fun y y' hy ↦
+          QuotientGroup.kerLift_injective P (MonoidHom.ext fun χ ↦ Units.ext
+            ((algebraMap k K).injective (by simpa using DFunLike.congr_fun hy χ)))) fun χ ↦ ?_
+    rw [map_zero, MonoidAlgebra.lift_mapDomain]
+    exact (congrArg (fun ψ ↦ MonoidAlgebra.lift K K G ψ a)
+      (MonoidHom.ext fun x ↦ by simp [P])).trans (h χ.val χ.property)
+  have hz' : (Units.coeHom K).comp z =
+      ((Units.coeHom K).comp (QuotientGroup.lift P.ker z hz)).comp (QuotientGroup.mk' P.ker) :=
+    MonoidHom.ext fun x ↦ by simp
+  rw [hz', ← MonoidAlgebra.lift_mapDomain, ha, map_zero]
 
 namespace AddMonoidAlgebra
 

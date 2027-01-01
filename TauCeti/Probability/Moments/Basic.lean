@@ -16,6 +16,8 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Basic facts about moments and moment-generating functions
@@ -40,6 +42,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   can be computed on the law of the variable.
 * `TauCeti.centralMoment_eq_integral_sub_pow`: the central moment of a variable with known mean
   `m` is the integral of `(X - m) ^ n`.
+* `TauCeti.integral_sub_pow_eq_sum_moment`: the binomial expansion of `∫ (X - c) ^ n` into the
+  moments of `X`.
 * `MeasureTheory.Measure.integral_pow_map_const_mul`: the moments of a dilation of a measure on
   `ℝ`: `∫ xⁿ d(μ ∘ (c ·)⁻¹) = cⁿ ∫ xⁿ dμ`.
 * `TauCeti.integral_add_mul_sq`: the second moment of an affine function of a square-integrable
@@ -155,6 +159,17 @@ theorem centralMoment_eq_integral_sub_pow {m : ℝ} (hmean : ∫ ω, X ω ∂μ 
     centralMoment X n μ = ∫ ω, (X ω - m) ^ n ∂μ := by
   simp only [centralMoment, Pi.sub_apply, Pi.pow_apply, hmean]
 
+/-- **Binomial expansion of a shifted moment.** If `X ^ k` is integrable for every `k ≤ n`, the
+integral of `(X - c) ^ n` is `∑ₖ (n choose k) (-c) ^ (n - k)` times the moment of order `k`. -/
+theorem integral_sub_pow_eq_sum_moment {n : ℕ}
+    (h : ∀ k ≤ n, Integrable (fun ω ↦ X ω ^ k) μ) (c : ℝ) :
+    ∫ ω, (X ω - c) ^ n ∂μ =
+      ∑ k ∈ Finset.range (n + 1), moment X k μ * (-c) ^ (n - k) * (n.choose k : ℝ) := by
+  simp_rw [sub_eq_add_neg, add_pow]
+  rw [integral_finsetSum _ fun k hk ↦
+    ((h k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))).mul_const _).mul_const _]
+  simp_rw [integral_mul_const, moment_def, Pi.pow_apply]
+
 /-- **Moments of a dilation.** The `n`-th moment of the image of a measure `μ` on `ℝ` under
 `x ↦ c x` is `cⁿ` times the `n`-th moment of `μ`. -/
 theorem _root_.MeasureTheory.Measure.integral_pow_map_const_mul (μ : Measure ℝ) (c : ℝ) (n : ℕ) :
@@ -189,16 +204,11 @@ theorem mgf_lt_measureReal_univ_of_nonneg_of_neg [IsFiniteMeasure μ] (hX0 : 0 �
   have hle : ∀ᵐ ω ∂μ, Real.exp (t * X ω) ≤ 1 := by
     filter_upwards [hX0] with ω hω
     exact Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg ht.le hω)
-  -- `1 - exp (t * X)` is nonnegative and vanishes exactly where `X` does.
-  have hdiff : 0 < ∫ ω, (1 - Real.exp (t * X ω)) ∂μ := by
-    rw [integral_pos_iff_support_of_nonneg_ae (hle.mono fun ω hω ↦ sub_nonneg.2 hω)
-      ((integrable_const 1).sub hint)]
-    refine pos_iff_ne_zero.2 fun h0 ↦ hpos <| measure_mono_null (fun ω hω ↦ ?_) h0
-    have : t * X ω < 0 := mul_neg_of_neg_of_pos ht hω
-    simp [Function.mem_support, sub_eq_zero, (Real.exp_lt_one_iff.2 this).ne']
-  rw [integral_sub (integrable_const 1) hint, integral_const, smul_eq_mul, mul_one] at hdiff
-  rw [mgf]
-  linarith
+  -- The bound is strict where `X` is positive.
+  have hlt : ∃ᵐ ω ∂μ, Real.exp (t * X ω) < 1 := (frequently_ae_iff.2 hpos).mono fun ω hω ↦
+    Real.exp_lt_one_iff.2 (mul_neg_of_neg_of_pos ht hω)
+  simpa [mgf] using
+    integral_strict_mono_of_ae_le_of_frequently_ae_lt hint (integrable_const 1) hle hlt
 
 /-- **The moment-generating function of a convolution is the product of the two
 moment-generating functions.** This is the transform companion of `MeasureTheory.charFun_conv`.
@@ -716,5 +726,14 @@ theorem _root_.AEMeasurable.mgf_le_tilt [IsFiniteMeasure μ] {S : Ω → ℝ} (h
           E.indicator (fun _ ↦ exp (a * y)) ω) (hb'.add hi) hc', integral_add hb' hi,
           integral_const_mul, integral_const_mul, hindicator]
         rfl
+
+/-- Weighting by an almost everywhere nonnegative power shifts the moments by its exponent. -/
+theorem moment_withDensity_pow {X : Ω → ℝ} {d : ℕ} (hX : AEMeasurable X μ)
+    (hpos : ∀ᵐ ω ∂μ, 0 ≤ X ω ^ d) (k : ℕ) :
+    moment X k (μ.withDensity fun ω ↦ ENNReal.ofReal (X ω ^ d)) = ∫ ω, X ω ^ (d + k) ∂μ := by
+  simp only [moment_def, Pi.pow_apply]
+  rw [TauCeti.MeasureTheory.integral_withDensity_ofReal (ρ := fun ω ↦ X ω ^ d)
+    (hX.pow_const d) hpos]
+  simp only [smul_eq_mul, pow_add]
 
 end ProbabilityTheory

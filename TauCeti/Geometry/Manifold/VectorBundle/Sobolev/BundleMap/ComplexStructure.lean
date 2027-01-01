@@ -41,6 +41,8 @@ components of the localizations, so `H^{s,p}(V)` is not a complex normed space.
   `H^{s,p}(V)`.
 * `TauCeti.SquareChartPartition.besselPotentialAlmostComplexStructure`: the same as an almost
   complex structure.
+* `TauCeti.SquareChartPartition.sobolevAlmostComplexStructure`: multiplication by `i` on `H^s(V)` as
+  an almost complex structure.
 * `TauCeti.SquareChartPartition.sobolevComplexStructureL`: the case `p = 2`, multiplication by `i`
   on the spaces `H^s(V)` of distributional sections, with square `-1`
   (`TauCeti.SquareChartPartition.sobolevComplexStructureL_sobolevComplexStructureL`).
@@ -203,6 +205,19 @@ theorem sobolevComplexStructureL_sobolevComplexStructureL (ψ : A.sobolevSpace s
   refine A.toDistribution_injective s ?_
   rw [toDistribution_sobolevComplexStructureL, toDistribution_sobolevComplexStructureL, map_neg,
     hψ, h]
+
+variable (A s) in
+/-- **The complex structure of `H^s`.** Multiplication by `i` in the fibres of the complex vector
+bundle `V` is an almost complex structure on the space `H^s(V)` of distributional sections. -/
+def sobolevAlmostComplexStructure : AlmostComplexStructure (A.sobolevSpace s) where
+  toLinearMap := A.sobolevComplexStructureL s
+  square_neg := LinearMap.ext sobolevComplexStructureL_sobolevComplexStructureL
+
+/-- The almost complex structure of `H^s(V)` is multiplication by `i`. -/
+@[simp]
+theorem sobolevAlmostComplexStructure_apply (ψ : A.sobolevSpace s) :
+    A.sobolevAlmostComplexStructure s ψ = A.sobolevComplexStructureL s ψ :=
+  (rfl)
 
 /-- Multiplication by `i` is injective on `H^s(V)`. -/
 @[simp]
