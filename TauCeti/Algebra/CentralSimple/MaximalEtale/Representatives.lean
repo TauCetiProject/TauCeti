@@ -139,9 +139,12 @@ theorem existsUnique_smul_mem (hS : IsMaximalEtaleTransversal S) {a : A}
     rw [hu]
     exact Algebra.self_mem_adjoin_singleton K a
   · rintro ⟨u, hu⟩
-    exact ⟨u⁻¹, ((hS.isMaximalEtale F hF).map
-      (MulSemiringAction.toAlgEquiv K A u⁻¹)).eq_adjoin_singleton
-      (Subalgebra.mem_map.2 ⟨u • a, hu, by simp⟩) ha.squarefree⟩
+    have h : (MulSemiringAction.toAlgEquiv K A u⁻¹).toAlgHom =
+        MulSemiringAction.toAlgHom K A u⁻¹ := AlgHom.ext fun x ↦ by simp
+    have hmax := (hS.isMaximalEtale F hF).map (MulSemiringAction.toAlgEquiv K A u⁻¹)
+    rw [h] at hmax
+    exact ⟨u⁻¹, hmax.eq_adjoin_singleton (Subalgebra.mem_map_toAlgHom_iff.2 (by rwa [inv_inv]))
+      ha.squarefree⟩
 
 end IsMaximalEtaleTransversal
 

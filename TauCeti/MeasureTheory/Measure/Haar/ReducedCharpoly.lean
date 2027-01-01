@@ -56,8 +56,9 @@ theorem ae_separable_reducedCharpoly (μ : Measure A) [μ.IsAddHaarMeasure] :
   let F : A →ₗ[K] Matrix (Fin (deg K A)) (Fin (deg K A)) L :=
     e.toLinearMap.restrictScalars K ∘ₗ
       (Algebra.TensorProduct.includeRight : A →ₐ[K] L ⊗[K] A).toLinearMap
-  have hF (a : A) : (F.toAffineMap a).discr ≠ 0 ↔ (reducedCharpoly K A a).Separable :=
-    discr_ne_zero_iff_separable_reducedCharpoly e a
+  have hF (a : A) : (F.toAffineMap a).discr ≠ 0 ↔ (reducedCharpoly K A a).Separable := by
+    have hFa : F.toAffineMap a = e (1 ⊗ₜ a) := by simp [F]
+    rw [hFa, discr_ne_zero_iff_separable_reducedCharpoly]
   obtain ⟨a₀, ha₀⟩ := exists_separable_reducedCharpoly K A
   exact (ae_discr_affineMap_apply_ne_zero μ .rfl F.toAffineMap ((hF a₀).2 ha₀)).mono
     fun a ↦ (hF a).1
@@ -68,6 +69,7 @@ end MeasureTheory.Measure
 a nondiscrete, locally compact, second countable field. Almost every element of `A`, for additive
 Haar measure, is conjugate, by a unit of `A`, to an element of exactly one member of `S`. -/
 theorem TauCeti.Algebra.IsMaximalEtaleTransversal.ae_existsUnique_smul_mem
-    {S : Set (Subalgebra K A)} (hS : IsMaximalEtaleTransversal S) (μ : Measure A) [μ.IsAddHaarMeasure] :
+    {S : Set (Subalgebra K A)} (hS : IsMaximalEtaleTransversal S) (μ : Measure A)
+    [μ.IsAddHaarMeasure] :
     ∀ᵐ a ∂μ, ∃! F, F ∈ S ∧ ∃ u : ConjAct Aˣ, u • a ∈ F :=
   (Measure.ae_separable_reducedCharpoly K μ).mono fun _ ha ↦ hS.existsUnique_smul_mem ha
