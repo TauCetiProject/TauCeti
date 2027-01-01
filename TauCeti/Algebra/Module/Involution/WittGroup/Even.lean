@@ -386,11 +386,17 @@ theorem equivSymmetricWittGroup_symm_mk [Subsingleton J.TateZero]
 
 end EvenSymmetricWittGroup
 
-/-! ### Alternating forms -/
+/-! ### The identity involution and alternating forms -/
 
-section Alternating
+section Trivial
 
 variable {S : Type u} [CommRing S] {N : Type v} [AddCommGroup N] [Module S N]
+
+/-- For the identity involution on a module over a commutative ring, a form is even if and only if
+its diagonal values are divisible by two. -/
+theorem NonsingularSymmetricForm.isEven_trivial_iff
+    {X : (trivial S N).NonsingularSymmetricForm} : X.IsEven ↔ ∀ x, Even (X.form x x) := by
+  simp [isEven_iff, Even, eq_comm]
 
 /-- For the sign twist of the identity involution on a module over a commutative ring, the even
 forms are the alternating ones. -/
@@ -415,9 +421,7 @@ theorem NonsingularSymmetricForm.IsEven.isMetabolic_neg_trivial
   have hBX (x y : X.carrier) : B x y = i (X.form x y) := LinearMap.mk₂_apply ..
   have hB : B.IsAlt := fun x ↦ by rw [hBX, isEven_neg_trivial_iff.1 hX x, map_zero]
   obtain ⟨L, -, hL⟩ := hB.exists_le_isLagrangian (U := ⊥) bot_le
-  refine isMetabolic_iff.2 ⟨L, hL.isComplemented, fun x ↦ hL.mem_iff.trans ?_⟩
-  refine forall₂_congr fun y _ ↦ ?_
-  rw [hB.isRefl.eq_iff, hBX, map_eq_zero_iff i hi, LinearEquiv.coe_toLinearMap]
+  exact isMetabolic_iff.2 ⟨L, (isLagrangian_iff_of_apply_eq hB.isRefl i hi hBX).1 hL⟩
 
 namespace EvenSymmetricWittGroup
 
@@ -438,6 +442,6 @@ theorem subsingleton_trivial_of_two_eq_zero (h : (2 : S) = 0) :
 
 end EvenSymmetricWittGroup
 
-end Alternating
+end Trivial
 
 end TauCeti.ModuleWithInvolution

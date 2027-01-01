@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Involution.FormDual
+public import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basic
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.LinearAlgebra.Submodule.Compl
@@ -42,6 +43,8 @@ pair `(x, x)`.
 
 ## Main results
 
+* `TauCeti.ModuleWithInvolution.isLagrangian_iff_of_apply_eq`: the comparison with Lagrangians of
+  bilinear forms, for coefficients which embed into the base ring.
 * `TauCeti.ModuleWithInvolution.IsLagrangian.mkQ_comp_bijective`: for a nonsingular pairing `b` the
   quotient of `P` by a Lagrangian `N` is isomorphic to `DN`, by a map given by `b⁻¹`.
 * `TauCeti.ModuleWithInvolution.IsLagrangian.inverseForm_comp_formDualMap_mkQ` and
@@ -108,6 +111,21 @@ theorem IsLagrangian.map (h : IsLagrangian b N) (g : P ≃ₗ[R] Q)
   mem_iff := g.surjective.forall.2 fun x ↦ by
     rw [Submodule.mem_map_equiv, g.symm_apply_apply, h.mem_iff x, g.surjective.forall]
     simp [hg]
+
+/-- Let `B` be a reflexive bilinear form which is the composition of a pairing `b` with an injective
+map `i` from the coefficients to a commutative ring. Then `B` and `b` have the same Lagrangians. -/
+theorem isLagrangian_iff_of_apply_eq {S N F : Type*} [CommRing S] [AddCommGroup N] [Module S N]
+    {J : ModuleWithInvolution S N} [Module S P] {b : P →ₗ[S] J.FormDual P}
+    {B : LinearMap.BilinForm S P} (hB : B.IsRefl) [FunLike F N S] [ZeroHomClass F N S] (i : F)
+    (hi : Function.Injective i) (h : ∀ x y, B x y = i (b x y)) {L : Submodule S P} :
+    B.IsLagrangian L ↔ IsLagrangian b L := by
+  have hmem (x : P) : x ∈ B.orthogonal L ↔ ∀ y ∈ L, b x y = 0 := by
+    rw [LinearMap.BilinForm.mem_orthogonal_iff]
+    refine forall₂_congr fun y _ ↦ ?_
+    rw [hB.eq_iff, h, map_eq_zero_iff i hi]
+  refine ⟨fun hL ↦ ⟨hL.isComplemented, fun x ↦ ?_⟩, fun hL ↦ ⟨hL.isComplemented, ?_⟩⟩
+  · rw [← hmem, hL.orthogonal_eq]
+  · exact Submodule.ext fun x ↦ (hmem x).trans (hL.mem_iff x).symm
 
 /-- The product of Lagrangians is a Lagrangian of the orthogonal sum. -/
 theorem IsLagrangian.prod {b : P ≃ₗ[R] J.FormDual P} {b' : Q ≃ₗ[R] J.FormDual Q}
