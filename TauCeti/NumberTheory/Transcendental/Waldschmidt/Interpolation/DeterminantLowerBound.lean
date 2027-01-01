@@ -101,34 +101,6 @@ private theorem exists_intCast_mul_waldschmidtOperatorEntry_eq [CharZero K]
     refine (l1Norm_smul_le _ _).trans ?_
     rw [Int.norm_cast_rat, Int.norm_eq_abs]
 
-/-- **The local bound on an integral entry.** At an absolute value `v`, a value
-`Q(β) α₁^(e₁) ⋯ αₘ^(eₘ)` with `Q` integral of total degree at most `T` and `|e_j| ≤ N_j` is at most
-`ℓ(Q) max(v(β), 1) ^ T ∏_j (max(v(α_j), 1) max(v(α_j⁻¹), 1)) ^ N_j`, where `ℓ(Q)` is the length
-of `Q`. -/
-private theorem apply_aeval_mul_prod_zpow_le (v : AbsoluteValue K ℝ) (α b : Fin (n + 1) → K)
-    {Q : MvPolynomial (Fin (n + 1)) ℤ} {T : ℕ} (hQ : Q.totalDegree ≤ T) {e : Fin (n + 1) → ℤ}
-    {N : Fin (n + 1) → ℕ} (he : ∀ j, (e j).natAbs ≤ N j) :
-    v (aeval b Q * ∏ j, α j ^ e j) ≤ (∑ μ ∈ Q.support, |(Q.coeff μ : ℝ)|) *
-      (max (⨆ i, v (b i)) 1 ^ T * ∏ j, (max (v (α j)) 1 * max (v (α j)⁻¹) 1) ^ N j) := by
-  rw [v.map_mul, ← mul_assoc]
-  exact mul_le_mul (v.apply_aeval_le_of_totalDegree_le hQ (le_max_right _ _)
-    fun i ↦ le_max_of_le_left (Finite.le_ciSup_of_le i le_rfl)) (v.apply_prod_zpow_le he α)
-    (v.nonneg _) (by positivity)
-
-/-- **The local bound on an integral entry at a nonarchimedean place.** At a nonarchimedean
-absolute value `v`, a value `Q(β) α₁^(e₁) ⋯ αₘ^(eₘ)` with `Q` integral of total degree at most `T`
-and `|e_j| ≤ N_j` is at most `max(v(β), 1) ^ T ∏_j (max(v(α_j), 1) max(v(α_j⁻¹), 1)) ^ N_j`. -/
-private theorem apply_aeval_mul_prod_zpow_le_of_isNonarchimedean {v : AbsoluteValue K ℝ}
-    (hv : IsNonarchimedean v) (α b : Fin (n + 1) → K) {Q : MvPolynomial (Fin (n + 1)) ℤ} {T : ℕ}
-    (hQ : Q.totalDegree ≤ T) {e : Fin (n + 1) → ℤ} {N : Fin (n + 1) → ℕ}
-    (he : ∀ j, (e j).natAbs ≤ N j) :
-    v (aeval b Q * ∏ j, α j ^ e j) ≤
-      max (⨆ i, v (b i)) 1 ^ T * ∏ j, (max (v (α j)) 1 * max (v (α j)⁻¹) 1) ^ N j := by
-  rw [v.map_mul]
-  exact mul_le_mul (hv.apply_aeval_le_of_totalDegree_le hQ (le_max_right _ _)
-    fun i ↦ le_max_of_le_left (Finite.le_ciSup_of_le i le_rfl)) (v.apply_prod_zpow_le he α)
-    (v.nonneg _) (by positivity)
-
 /-- The local factors at `v` of the tuples `β`, `(α_j, …, α_j)` and `(α_j⁻¹, …, α_j⁻¹)`, raised to
 the powers `T L`, `T₁ S_j L` and `T₁ S_j L`, multiply to the `L`-th power of the bound
 `max(v(β), 1) ^ T ∏_j (max(v(α_j), 1) max(v(α_j⁻¹), 1)) ^ (T₁ S_j)` on one column. -/
@@ -161,15 +133,15 @@ variable [NumberField K] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- **Liouville's inequality for a determinant with bounded columns.** Let `A` be a square matrix
 of size `L` over a number field `K` of degree `D` with `A.det ≠ 0`. Suppose that at every
-absolute value `v` of `K` the entries of column `c` are at most `C_c G(v)`, and at most `G(v)` when
-`v` is nonarchimedean, where
+archimedean place `v` of `K` the entries of column `c` are at most `C_c G(v)`, and at every
+nonarchimedean place at most `G(v)`, where
 `G(v) = max(v(β), 1) ^ T ∏_j (max(v(α_j), 1) max(v(α_j⁻¹), 1)) ^ (T₁ S_j)`. Then
 `1 ≤ (L! ∏_c C_c) ^ (D - 1) (H(1 : β) ^ T ∏_j H(α_j) ^ (2 T₁ S_j)) ^ L |φ (A.det)|`. -/
 private theorem one_le_mul_norm_det_of_apply_le (φ : K →+* ℂ) {A : Matrix ι ι K}
     (hA : A.det ≠ 0) (α b : Fin (n + 1) → K) {T T₁ : ℕ} {S : Fin (n + 1) → ℕ} {C : ι → ℝ}
-    (harch : ∀ (v : AbsoluteValue K ℝ) r c, v (A r c) ≤ C c * (max (⨆ i, v (b i)) 1 ^ T *
+    (harch : ∀ v ∈ archAbsVal, ∀ r c, v (A r c) ≤ C c * (max (⨆ i, v (b i)) 1 ^ T *
       ∏ j, (max (v (α j)) 1 * max (v (α j)⁻¹) 1) ^ (T₁ * S j)))
-    (hnon : ∀ v : AbsoluteValue K ℝ, IsNonarchimedean v → ∀ r c, v (A r c) ≤
+    (hnon : ∀ v ∈ nonarchAbsVal, ∀ r c, v (A r c) ≤
       max (⨆ i, v (b i)) 1 ^ T * ∏ j, (max (v (α j)) 1 * max (v (α j)⁻¹) 1) ^ (T₁ * S j)) :
     1 ≤ ((Fintype.card ι).factorial * ∏ c, C c) ^ (Module.finrank ℚ K - 1) *
       (mulHeightAff b ^ T * ∏ j, mulHeight₁ (α j) ^ (2 * (T₁ * S j))) ^ Fintype.card ι *
@@ -182,14 +154,14 @@ private theorem one_le_mul_norm_det_of_apply_le (φ : K →+* ℂ) {A : Matrix �
     (fun k : Option (Fin (n + 1) ⊕ Fin (n + 1)) ↦ k.elim (T * Fintype.card ι)
       (Sum.elim (fun j ↦ T₁ * S j * Fintype.card ι) fun j ↦ T₁ * S j * Fintype.card ι))
     (C := (Fintype.card ι).factorial * ∏ c, C c)
-    (fun v _ ↦ by
+    (fun v hv ↦ by
       rw [prod_max_iSup_pow_eq_pow, mul_assoc]
-      refine (Matrix.abv_det_le_factorial_prod' A v (harch v)).trans_eq ?_
+      refine (Matrix.abv_det_le_factorial_prod' A v (harch v hv)).trans_eq ?_
       rw [prod_mul_distrib, prod_const, card_univ])
     (fun v hv ↦ by
       rw [prod_max_iSup_pow_eq_pow]
       refine (Matrix.abv_det_le_prod_of_le' A (isNonarchimedean v hv)
-        (hnon v (isNonarchimedean v hv))).trans_eq ?_
+        (hnon v hv)).trans_eq ?_
       rw [prod_const, card_univ])
   rwa [prod_mulHeightAff_pow_eq_pow] at key
 
@@ -245,14 +217,14 @@ theorem one_le_mul_norm_det_waldschmidtInterpolationMatrix (φ : K →+* ℂ)
     exact Nat.mul_le_mul (ht r) (hs c j)
   have harchE (v : AbsoluteValue K ℝ) (r c : ι) : v (M' r c) ≤ (|(a c : ℝ)| * H c) * G v := by
     rw [hM'Q]
-    exact (apply_aeval_mul_prod_zpow_le v α b ((hQdeg r c).trans (hF r)) (he r c)).trans
+    exact (v.apply_aeval_mul_prod_zpow_le α b ((hQdeg r c).trans (hF r)) (he r c)).trans
       (mul_le_mul_of_nonneg_right ((hQlen r c).trans
         (mul_le_mul_of_nonneg_left (hH r c) (abs_nonneg _))) (by positivity))
   have hnonE (v : AbsoluteValue K ℝ) (hv : IsNonarchimedean v) (r c : ι) : v (M' r c) ≤ G v := by
     rw [hM'Q]
-    exact apply_aeval_mul_prod_zpow_le_of_isNonarchimedean hv α b ((hQdeg r c).trans (hF r))
-      (he r c)
-  have key := one_le_mul_norm_det_of_apply_le φ hz α b harchE hnonE
+    exact hv.apply_aeval_mul_prod_zpow_le α b ((hQdeg r c).trans (hF r)) (he r c)
+  have key := one_le_mul_norm_det_of_apply_le φ hz α b (fun v _ ↦ harchE v)
+    fun v hv ↦ hnonE v (isNonarchimedean v hv)
   have hnorm : ‖φ M'.det‖ = (∏ c, |(a c : ℝ)|) * ‖φ M.det‖ := by
     rw [hdet, map_mul, norm_mul, map_prod, norm_prod]
     simp [Complex.norm_intCast]

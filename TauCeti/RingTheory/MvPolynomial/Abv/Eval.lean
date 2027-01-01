@@ -61,6 +61,10 @@ These are the local estimates behind height bounds for values of polynomials.
 * `AbsoluteValue.apply_aeval_le_of_totalDegree_le` and
   `IsNonarchimedean.apply_aeval_le_of_totalDegree_le`: bounds in terms of a common coordinate
   bound raised to the total degree.
+* `AbsoluteValue.apply_aeval_mul_prod_zpow_le` and
+  `IsNonarchimedean.apply_aeval_mul_prod_zpow_le`: the same bounds for `v(Q(b) ∏ j, α_j ^ e_j)`,
+  with `B = max(⨆ i, v(b_i), 1)` and the factor `∏ j, (max(v(α_j), 1) max(v(α_j⁻¹), 1)) ^ N j`
+  of `AbsoluteValue.apply_prod_zpow_le` for the Laurent monomial.
 * `IsNonarchimedean.eval_mvPolynomial_le_iSup_coeff_mul_pow`: over a commutative semiring,
   the coefficient supremum times the degree power of the indexed supremum of the coordinate
   absolute values bounds homogeneous evaluation. The coordinate supremum is a maximum for a
@@ -205,6 +209,21 @@ theorem apply_aeval_le_of_totalDegree_le (v : AbsoluteValue R ℝ) {P : MvPolyno
   exact mul_le_mul hc (v.apply_finsupp_prod_pow_le ((le_totalDegree hs).trans hd) hB hx)
     (v.nonneg _) (abs_nonneg _)
 
+omit [Fintype ι] in
+/-- **The bound for an integer polynomial times a Laurent monomial.** At an absolute value `v`,
+a value `Q(b) ∏ j, α_j ^ e_j` with `Q` integral of total degree at most `T` and `|e_j| ≤ N_j` is
+at most `ℓ(Q) max(v(b), 1) ^ T ∏ j, (max(v(α_j), 1) max(v(α_j⁻¹), 1)) ^ N_j`, where
+`v(b) = ⨆ i, v(b_i)` and `ℓ(Q)` is the length of `Q`. -/
+theorem apply_aeval_mul_prod_zpow_le [Finite ι] {K : Type*} [Field K] (v : AbsoluteValue K ℝ)
+    {κ : Type*} [Fintype κ] (α : κ → K) (b : ι → K) {Q : MvPolynomial ι ℤ} {T : ℕ}
+    (hQ : Q.totalDegree ≤ T) {e : κ → ℤ} {N : κ → ℕ} (he : ∀ j, (e j).natAbs ≤ N j) :
+    v (aeval b Q * ∏ j, α j ^ e j) ≤ (∑ μ ∈ Q.support, |(Q.coeff μ : ℝ)|) *
+      (max (⨆ i, v (b i)) 1 ^ T * ∏ j, (max (v (α j)) 1 * max (v (α j)⁻¹) 1) ^ N j) := by
+  rw [v.map_mul, ← mul_assoc]
+  exact mul_le_mul (v.apply_aeval_le_of_totalDegree_le hQ (le_max_right _ _)
+    fun i ↦ le_max_of_le_left (Finite.le_ciSup_of_le i le_rfl)) (v.apply_prod_zpow_le he α)
+    (v.nonneg _) (mul_nonneg (sum_nonneg fun _ _ ↦ abs_nonneg _) (by positivity))
+
 /-- **The trivial bound for the value of a polynomial.** If `P` has partial degrees
 `degreeOf i P ≤ L i` and coefficients of absolute value at most `B`, then
 `v(P(x)) ≤ B ∏ i, (L i + 1) ∏ i, max(v(x_i), 1) ^ L i`. -/
@@ -324,6 +343,22 @@ theorem apply_aeval_le_of_totalDegree_le {v : AbsoluteValue R ℝ} (hv : IsNonar
   exact (mul_le_mul (hv.apply_intCast_le_one (by simp) v.map_one v.map_neg)
     (v.apply_finsupp_prod_pow_le ((le_totalDegree hs).trans hd) hB hx)
     (v.nonneg _) zero_le_one).trans_eq (one_mul _)
+
+omit [Fintype ι] in
+/-- **The bound for an integer polynomial times a Laurent monomial at a nonarchimedean
+absolute value.** At a nonarchimedean `v`, a value `Q(b) ∏ j, α_j ^ e_j` with `Q` integral of
+total degree at most `T` and `|e_j| ≤ N_j` is at most
+`max(v(b), 1) ^ T ∏ j, (max(v(α_j), 1) max(v(α_j⁻¹), 1)) ^ N_j`, where `v(b) = ⨆ i, v(b_i)`. -/
+theorem apply_aeval_mul_prod_zpow_le [Finite ι] {K : Type*} [Field K] {v : AbsoluteValue K ℝ}
+    (hv : IsNonarchimedean v) {κ : Type*} [Fintype κ] (α : κ → K) (b : ι → K)
+    {Q : MvPolynomial ι ℤ} {T : ℕ} (hQ : Q.totalDegree ≤ T) {e : κ → ℤ} {N : κ → ℕ}
+    (he : ∀ j, (e j).natAbs ≤ N j) :
+    v (aeval b Q * ∏ j, α j ^ e j) ≤
+      max (⨆ i, v (b i)) 1 ^ T * ∏ j, (max (v (α j)) 1 * max (v (α j)⁻¹) 1) ^ N j := by
+  rw [v.map_mul]
+  exact mul_le_mul (hv.apply_aeval_le_of_totalDegree_le hQ (le_max_right _ _)
+    fun i ↦ le_max_of_le_left (Finite.le_ciSup_of_le i le_rfl)) (v.apply_prod_zpow_le he α)
+    (v.nonneg _) (by positivity)
 
 end IsNonarchimedean
 

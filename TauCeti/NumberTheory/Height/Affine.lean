@@ -67,7 +67,7 @@ scalar heights of the coordinates.
   tuple of ones have affine height `1`.
 * `Height.mulHeightAff_unique`, `Height.mulHeightAff_fin_one`: on a one-element tuple the
   affine height is `Height.mulHeight₁`; `Height.mulHeightAff_const`: so it is on a constant
-  tuple.
+  tuple over any nonempty index type.
 * `Height.exists_mulHeightAff_smul_ne`: the affine height is not invariant under scaling.
 
 ## Implementation notes
@@ -399,18 +399,23 @@ lemma logHeight₁_le_logHeightAff [Finite ι] (x : ι → K) (i : ι) :
     logHeight₁ (x i) ≤ logHeightAff x :=
   log_le_log (mulHeight₁_pos _) (mulHeight₁_le_mulHeightAff x i)
 
-/-- The affine height of a constant tuple on a nonempty finite index type is the height of its
-value. -/
+/-- The affine height of a constant tuple on a nonempty index type is the height of its value.
+No finiteness is needed: the coordinates take only the values `1` and `x`. -/
 @[simp]
-lemma mulHeightAff_const [Finite ι] [Nonempty ι] (x : K) :
+lemma mulHeightAff_const [Nonempty ι] (x : K) :
     mulHeightAff (fun _ : ι ↦ x) = mulHeight₁ x := by
-  refine le_antisymm ?_ (mulHeight₁_le_mulHeightAff (fun _ : ι ↦ x) (Classical.arbitrary ι))
-  simpa [Function.comp_def, mulHeightAff_fin_one] using
-    mulHeightAff_comp_le (fun _ : ι ↦ (0 : Fin 1)) ![x]
+  have key (v : AbsoluteValue K ℝ) : ⨆ o : Option ι, v (o.elim 1 fun _ ↦ x) = max (v x) 1 := by
+    refine ciSup_eq_of_forall_le_of_forall_lt_exists_gt (fun o ↦ ?_) fun c hc ↦ ?_
+    · cases o <;> simp
+    rcases le_total 1 (v x) with h | h
+    · exact ⟨some (Classical.arbitrary ι), by simpa [max_eq_left h] using hc⟩
+    · exact ⟨none, by simpa [max_eq_right h] using hc⟩
+  have hx : (fun o : Option ι ↦ o.elim 1 fun _ ↦ x) ≠ 0 := fun h ↦ one_ne_zero (congrFun h none)
+  simp only [mulHeightAff_def, mulHeight_eq hx, key, mulHeight₁_eq]
 
 /-- The logarithmic form of `Height.mulHeightAff_const`. -/
 @[simp]
-lemma logHeightAff_const [Finite ι] [Nonempty ι] (x : K) :
+lemma logHeightAff_const [Nonempty ι] (x : K) :
     logHeightAff (fun _ : ι ↦ x) = logHeight₁ x := by
   rw [logHeightAff_eq_log_mulHeightAff, mulHeightAff_const, logHeight₁_eq_log_mulHeight₁]
 
