@@ -190,6 +190,32 @@ theorem restrictedLaurentAlgEquiv_ofFactorUnit_zpow {i : ι} {x : K i}
     RestrictedProduct.mulSingle_one, restrictedProductFinsupp_mulSingle, toAdd_ofAdd, map_zpow,
     toAdd_zpow, smul_eq_mul]
 
+/-- `restrictedLaurentAlgEquiv` on the unit coming from `x ∈ K i`: the monomial with exponent `v i x`
+at `i` and `0` elsewhere. -/
+@[simp]
+theorem restrictedLaurentAlgEquiv_ofFactorUnit {i : ι} {x : K i}
+    (hx : ((1, x) : G i × K i) ∈ normalizer ((H i).prod (V i) : Set (G i × K i))) :
+    restrictedLaurentAlgEquiv R hv hV
+        (ofFactorUnit (fun i ↦ (H i).prod (V i)) R hx :
+          𝕋 (⊤ : Submonoid (RestrictedProductGroup fun i ↦ (H i).prod (V i)))
+            (integralSubgroup fun i ↦ (H i).prod (V i)) R) =
+      AddMonoidAlgebra.single (Finsupp.single i (v i x).toAdd) 1 := by
+  simpa only [zpow_one, _root_.one_mul] using
+    restrictedLaurentAlgEquiv_ofFactorUnit_zpow R hv hV hx 1
+
+/-- `restrictedLaurentAlgEquiv` on the inverse of the unit coming from `x ∈ K i`: the monomial with
+exponent `-v i x` at `i` and `0` elsewhere. -/
+@[simp]
+theorem restrictedLaurentAlgEquiv_ofFactorUnit_inv {i : ι} {x : K i}
+    (hx : ((1, x) : G i × K i) ∈ normalizer ((H i).prod (V i) : Set (G i × K i))) :
+    restrictedLaurentAlgEquiv R hv hV
+        (↑(ofFactorUnit (fun i ↦ (H i).prod (V i)) R hx)⁻¹ :
+          𝕋 (⊤ : Submonoid (RestrictedProductGroup fun i ↦ (H i).prod (V i)))
+            (integralSubgroup fun i ↦ (H i).prod (V i)) R) =
+      AddMonoidAlgebra.single (Finsupp.single i (-(v i x).toAdd)) 1 := by
+  simpa only [_root_.zpow_neg_one, _root_.neg_one_mul] using
+    restrictedLaurentAlgEquiv_ofFactorUnit_zpow R hv hV hx (-1)
+
 section Uniformizer
 
 variable {t : ∀ i, K i} (ht : ∀ i, v i (t i) = .ofAdd 1)

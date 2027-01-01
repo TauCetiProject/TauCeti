@@ -324,6 +324,21 @@ theorem globalLaurentAlgEquiv_globalSimilitudeUnit_zpow (i : ι) (n : ℤ) :
   rw [HeckeCosetModule.restrictedLaurentAlgEquiv_ofFactorUnit_zpow,
     normalizedValuation_padicPrimeUnit, toAdd_ofAdd, _root_.mul_one]
 
+/-- `globalLaurentAlgEquiv` sends `U_i` to the variable with index `i`. -/
+theorem globalLaurentAlgEquiv_globalSimilitudeUnit (i : ι) :
+    globalLaurentAlgEquiv W m q R
+        (globalSimilitudeUnit W m q R i : GlobalSimilitudeHeckeRing W m q R) =
+      AddMonoidAlgebra.single (Finsupp.single i 1) 1 := by
+  simpa only [zpow_one] using globalLaurentAlgEquiv_globalSimilitudeUnit_zpow W m q R i 1
+
+/-- `globalLaurentAlgEquiv` sends `U_i⁻¹` to the inverse of the variable with index `i`. -/
+theorem globalLaurentAlgEquiv_globalSimilitudeUnit_inv (i : ι) :
+    globalLaurentAlgEquiv W m q R
+        (↑(globalSimilitudeUnit W m q R i)⁻¹ : GlobalSimilitudeHeckeRing W m q R) =
+      AddMonoidAlgebra.single (Finsupp.single i (-1)) 1 := by
+  simpa only [_root_.zpow_neg_one] using
+    globalLaurentAlgEquiv_globalSimilitudeUnit_zpow W m q R i (-1)
+
 /-- The inverse of `globalLaurentAlgEquiv` sends the `n`-th power of the variable with index `i` to
 `U_i ^ n`, for every integer `n`. -/
 @[simp]
@@ -335,8 +350,7 @@ theorem globalLaurentAlgEquiv_symm_single_single (i : ι) (n : ℤ) :
 /-! ### Restriction of `U_i` and `U_i⁻¹` to the unitary group -/
 
 /-- **`U_i ^ n` restricts to `0` on the unitary group** for every integer `n ≠ 0`, although it is a
-unit. So restriction of functions sends `U_i` and `U_i⁻¹` to `0` but their product `1` to `1`: when
-`R` is nontrivial, it is not multiplicative on the whole Hecke ring. -/
+unit. -/
 @[simp]
 theorem globalSimilitudeUnit_zpow_apply_mk_one (i : ι) {n : ℤ} (hn : n ≠ 0)
     (g : (⊤ : Submonoid (GlobalUnitary W m q))) :
@@ -347,6 +361,26 @@ theorem globalSimilitudeUnit_zpow_apply_mk_one (i : ι) {n : ℤ} (hn : n ≠ 0)
   rw [val_globalSimilitudeUnit_zpow]
   refine HeckeCosetModule.single_mk_apply_mk_of_snd_notMem_of_snd_mem R (i := i) ?_ (by simp) 1
   simpa using Padic.padicPrimeUnit_zpow_mem_unitFiltration_zero_iff (p := q i) |>.not.mpr hn
+
+/-- **`U_i` restricts to `0` on the unitary group**, although it is a unit. -/
+@[simp]
+theorem globalSimilitudeUnit_apply_mk_one (i : ι) (g : (⊤ : Submonoid (GlobalUnitary W m q))) :
+    (globalSimilitudeUnit W m q R i : GlobalSimilitudeHeckeRing W m q R)
+      (HeckeCoset.mk (globalSimilitudeInt W m q) (globalSimilitudeInt W m q)
+        ⟨(globalSimilitudeSplit W m q).symm (g, 1), Submonoid.mem_top _⟩) = 0 := by
+  simpa only [zpow_one] using globalSimilitudeUnit_zpow_apply_mk_one W m q R i one_ne_zero g
+
+/-- **`U_i⁻¹` restricts to `0` on the unitary group.** So restriction of functions sends `U_i` and
+`U_i⁻¹` to `0` but their product `1` to `1`: when `R` is nontrivial, it is not multiplicative on the
+whole Hecke ring. -/
+@[simp]
+theorem globalSimilitudeUnit_inv_apply_mk_one (i : ι)
+    (g : (⊤ : Submonoid (GlobalUnitary W m q))) :
+    (↑(globalSimilitudeUnit W m q R i)⁻¹ : GlobalSimilitudeHeckeRing W m q R)
+      (HeckeCoset.mk (globalSimilitudeInt W m q) (globalSimilitudeInt W m q)
+        ⟨(globalSimilitudeSplit W m q).symm (g, 1), Submonoid.mem_top _⟩) = 0 := by
+  simpa only [_root_.zpow_neg_one] using
+    globalSimilitudeUnit_zpow_apply_mk_one W m q R i (neg_ne_zero.mpr one_ne_zero) g
 
 /-- `U_i` is not supported on unit similitudes. -/
 theorem globalSimilitudeUnit_notMem_globalUnitSimilitudeSubalgebra [Nontrivial R] (i : ι) :

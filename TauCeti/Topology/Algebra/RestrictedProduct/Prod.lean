@@ -16,6 +16,11 @@ the restricted products of the `G i` with respect to the `U i` and of the `K i` 
 For instance, when the points of a group over every `ℚ_p` split as a product `G p × K p`, compatibly
 with the integral points, so do its points over the finite adeles.
 
+The subgroups are given as elements of `Subgroup (G i)`, as in `TauCeti.integralSubgroup`, so that
+the coordinate lemmas are found by `simp`. For a family `U i : S i` in any `SubgroupClass`, apply the
+results to `Subgroup.ofClass (U i)`. Everything here is also stated for additive groups
+(`TauCeti.addRestrictedProductProd`, …).
+
 For a finite family of restricted products over the same index type, see
 `TauCeti.piRestrictedProduct`. For a restricted product over a sum of two index types, see
 `TauCeti.restrictedProductSum`.
@@ -45,6 +50,9 @@ variable {ι : Type*} {G K : ι → Type*} [∀ i, Group (G i)] [∀ i, Group (K
 
 /-- **The restricted product of the `G i × K i` with respect to the `U i × V i` is the product of
 the two restricted products**, by separating the components of each coordinate. -/
+@[to_additive addRestrictedProductProd /-- **The additive restricted product of the `G i × K i`
+with respect to the `U i × V i` is the product of the two additive restricted products**, by
+separating the components of each coordinate. -/]
 def restrictedProductProd :
     (Πʳ i, [G i × K i, ((U i).prod (V i) : Set (G i × K i))]_[𝓕]) ≃*
       (Πʳ i, [G i, (U i : Set (G i))]_[𝓕]) × Πʳ i, [K i, (V i : Set (K i))]_[𝓕] where
@@ -57,28 +65,33 @@ def restrictedProductProd :
   map_mul' _ _ := rfl
 
 /-- The first components of the coordinates. -/
-@[simp]
+@[to_additive (attr := simp) addRestrictedProductProd_apply_fst
+  /-- The first components of the coordinates. -/]
 theorem restrictedProductProd_apply_fst
     (x : Πʳ i, [G i × K i, ((U i).prod (V i) : Set (G i × K i))]_[𝓕]) (i : ι) :
     (restrictedProductProd U V x).1 i = (x i).1 :=
   (rfl)
 
 /-- The second components of the coordinates. -/
-@[simp]
+@[to_additive (attr := simp) addRestrictedProductProd_apply_snd
+  /-- The second components of the coordinates. -/]
 theorem restrictedProductProd_apply_snd
     (x : Πʳ i, [G i × K i, ((U i).prod (V i) : Set (G i × K i))]_[𝓕]) (i : ι) :
     (restrictedProductProd U V x).2 i = (x i).2 :=
   (rfl)
 
 /-- The coordinates of the element with given components. -/
-@[simp]
+@[to_additive (attr := simp) addRestrictedProductProd_symm_apply
+  /-- The coordinates of the element with given components. -/]
 theorem restrictedProductProd_symm_apply
     (y : (Πʳ i, [G i, (U i : Set (G i))]_[𝓕]) × Πʳ i, [K i, (V i : Set (K i))]_[𝓕]) (i : ι) :
     (restrictedProductProd U V).symm y i = (y.1 i, y.2 i) :=
   (rfl)
 
 /-- `restrictedProductProd` carries the integral points to the product of the integral points. -/
-@[simp]
+@[to_additive (attr := simp) addRestrictedProductProd_mem_prod_integralAddSubgroup_iff
+  /-- `addRestrictedProductProd` carries the integral points to the product of the integral
+  points. -/]
 theorem restrictedProductProd_mem_prod_integralSubgroup_iff
     (x : Πʳ i, [G i × K i, ((U i).prod (V i) : Set (G i × K i))]) :
     restrictedProductProd U V x ∈ (integralSubgroup U).prod (integralSubgroup V) ↔
@@ -87,7 +100,8 @@ theorem restrictedProductProd_mem_prod_integralSubgroup_iff
     restrictedProductProd_apply_snd, forall_and]
 
 /-- An element supported at one index has its components supported there. -/
-@[simp]
+@[to_additive (attr := simp) addRestrictedProductProd_single
+  /-- An element supported at one index has its components supported there. -/]
 theorem restrictedProductProd_mulSingle [DecidableEq ι] (i : ι) (g : G i × K i) :
     restrictedProductProd U V (RestrictedProduct.mulSingle (fun i ↦ (U i).prod (V i)) i g) =
       (RestrictedProduct.mulSingle U i g.1, RestrictedProduct.mulSingle V i g.2) := by
