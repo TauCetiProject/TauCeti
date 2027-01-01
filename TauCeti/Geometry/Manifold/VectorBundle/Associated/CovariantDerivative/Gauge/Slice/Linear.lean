@@ -275,7 +275,7 @@ theorem linearizedSliceToCohomology_gaugePullback {u : gaugeGroup G P IB IG}
 `b + d_{Θ + η} ξ` is an element of the linearized slice at `η` with the class of `b`. -/
 private theorem exists_linearizedSliceToCohomology_add_adCovariantDeriv_eq_mk
     (hF : ∀ p v z, β ((gaugeCurvature β (Θ + η.val)).val p v) z = 0)
-    (b : LinearMap.ker (adCovariantExtDeriv hβ
+    (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ
       (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property))))
     {ξ : adTensorialForms G P IB IG 0} :
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
