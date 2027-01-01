@@ -19,23 +19,27 @@ idempotent completion of the linear Temperley–Lieb category. When `[1], …, [
 that is, the sum of the `X_c` over `c = |a - b|, |a - b| + 2, …, a + b`. This is the generic fusion
 rule; the case `a ≥ 1`, `b = 1` is `TauCeti.TLCat.clebschGordanIso`.
 
-When only `[1], …, [n]` are units and `[n + 1] = 0`, the hypothesis fails for `a + b > n`. What
-holds then is a relation between morphisms with a truncated sum, modulo negligible morphisms, see
-`TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Completeness`. This needs the lemmas on `p_j`
-and `i_j` for a given `j` when not all of `[1], …, [a + b]` are units, so each of them states which
-quantum integers have to be units.
+When only `[1], …, [n]` are units and `[n + 1] = 0`, over a nontrivial ring, the hypothesis fails
+for `a + b > n`. What holds then is a relation between morphisms with a truncated sum, modulo
+negligible morphisms, see `TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Completeness`. This
+needs the lemmas on `p_j` and `i_j` for a given `j` when not all of `[1], …, [a + b]` are units, so
+each of them states which quantum integers have to be units.
 
 The projection `p_j` onto the summand `X_(a+b-2j)` caps off `j` nested pairs of strands between the
 two factors, with a projection `f_k ⊗ f_l` before each cap, and ends with `f_(a+b-2j)`. The
-inclusion `i_j` is its mirror image, with cups. So `p_0` and `i_0` are `f_(a+b)`.
+inclusion `i_j` is its mirror image, with cups (`TauCeti.TLCat.dagger_fusionProj`). So `p_0` and
+`i_0` are `f_(a+b)`.
 
-Suppose again that `[1], …, [a + b]` are units, and let `0 ≤ j ≤ min a b`. By the recursion of
-`TauCeti.TLCat.fusionCupMid_comp_fusionCapMid_succ_succ`, inserting a cup and a cap between the two
-factors multiplies `i_j` by a ratio of quantum integers, so `i_j ≫ p_j` is `θ_j f_(a+b-2j)` for an
-explicit unit `θ_j`. The composites `θ_j⁻¹ p_j ≫ i_j` add up to `f_a ⊗ f_b`: by induction, the
-terms with `j ≥ 1` add up to an endomorphism that agrees with `f_a ⊗ f_b` after composition with the
-morphism `TauCeti.TLCat.fusionCapMid`, so the difference is killed by every generator, and it is
-`f_(a+b)` by uniqueness. Division is `Ring.inverse`, as in the definition of `f_n`.
+Suppose again that `[1], …, [a + b]` are units, and let `0 ≤ j ≤ min a b`. For `j ≥ 1`, the last cup
+of `i_j` and the first cap of `p_j` join the two factors. By the recursion of
+`TauCeti.TLCat.fusionCupMid_comp_fusionCapMid_succ_succ`, inserting this cup and cap after the
+inclusion `i_(j-1)` for `a - 1` and `b - 1` multiplies it by a ratio of quantum integers
+(`TauCeti.TLCat.fusionIncl_comp_fusionCupMid_comp_fusionCapMid`). So, by induction on `j`,
+`i_j ≫ p_j` is `θ_j f_(a+b-2j)` for an explicit unit `θ_j`. The composites `θ_j⁻¹ p_j ≫ i_j` add up
+to `f_a ⊗ f_b`: by induction, the terms with `j ≥ 1` add up to an endomorphism that agrees with
+`f_a ⊗ f_b` after composition with the morphism `TauCeti.TLCat.fusionCapMid`, so the difference is
+killed by every generator, and it is `f_(a+b)` by uniqueness. Division is `Ring.inverse`, as in the
+definition of `f_n`.
 
 As for one strand, the decomposition is first stated in the idempotent completion as a bilimit
 bicone, and it becomes an isomorphism with a biproduct in the additive and idempotent envelope
@@ -69,7 +73,9 @@ All of these hold when `[1], …, [a + b]` are units. The first three need fewer
   exactly when the quantum integers in its definition are units
   (`TauCeti.TLCat.isUnit_fusionScalar_iff`).
 * `TauCeti.TLCat.exists_jonesWenzlHom_comp_comp_tensorHom_eq_smul_fusionIncl`: every morphism from
-  `f_(a+b-2j)` to `f_a ⊗ f_b` is a multiple of `i_j`, for `j ≤ max a b`.
+  `f_(a+b-2j)` to `f_a ⊗ f_b` is a multiple of `i_j`, except when `j > a = b`.
+  `TauCeti.TLCat.exists_tensorHom_comp_comp_jonesWenzlHom_eq_smul_fusionProj` is its mirror image:
+  with the same exception, every morphism from `f_a ⊗ f_b` to `f_(a+b-2j)` is a multiple of `p_j`.
 * `TauCeti.TLCat.sum_smul_fusionProj_comp_fusionIncl`: `∑_j θ_j⁻¹ p_j ≫ i_j = f_a ⊗ f_b`, over
   `0 ≤ j ≤ min a b`.
 * `TauCeti.TLCat.fusionIsBilimit`: the bicone is a bilimit.
@@ -165,6 +171,26 @@ theorem fusionIncl_eq_zero_of_min_lt (hj : min a b < j) : fusionIncl δ a b j = 
     | 0, b => simp [fusionIncl]
     | a + 1, 0 => simp [fusionIncl]
 
+/-- Vertical reflection turns `p_j` into `i_j`. -/
+theorem dagger_fusionProj (a b j : ℕ) : dagger (fusionProj δ a b j) = fusionIncl δ a b j := by
+  induction j generalizing a b with
+  | zero =>
+    rw [fusionProj_zero, fusionIncl_zero]
+    exact dagger_jonesWenzlHom (a + b)
+  | succ j ih =>
+    match a, b with
+    | a + 1, b + 1 =>
+      rw [fusionProj_succ, fusionIncl_succ, dagger_comp, dagger_comp, dagger_eqToHom, ih,
+        dagger_fusionCapMid, Category.assoc]
+    | 0, b => rw [fusionProj_eq_zero_of_min_lt (by omega), fusionIncl_eq_zero_of_min_lt (by omega),
+        dagger_zero]
+    | a + 1, 0 => rw [fusionProj_eq_zero_of_min_lt (by omega),
+        fusionIncl_eq_zero_of_min_lt (by omega), dagger_zero]
+
+/-- Vertical reflection turns `i_j` into `p_j`. -/
+theorem dagger_fusionIncl (a b j : ℕ) : dagger (fusionIncl δ a b j) = fusionProj δ a b j := by
+  rw [← dagger_fusionProj, dagger_dagger]
+
 /-! ### The normalization -/
 
 variable (δ) in
@@ -221,17 +247,19 @@ theorem isUnit_fusionScalar (hja : j ≤ a) (hjb : j ≤ b)
   isUnit_fusionScalar_iff.2 fun i hi ↦ by
     refine ⟨h _ ?_, h _ ?_, h _ ?_, h _ ?_⟩ <;> rw [Finset.mem_Icc] <;> omega
 
-/-- `θ_j` vanishes for `j ≥ 1` if `[a + b + 1 - j]` does. -/
-theorem fusionScalar_eq_zero_of_qInt_eq_zero (hj : j ≠ 0) (h : qInt R δ (a + b + 1 - j) = 0) :
-    fusionScalar δ a b j = 0 := by
+/-- `θ_j` vanishes if one of its factors `[a + b + 1 - j - i]` with `i < j` does. -/
+theorem fusionScalar_eq_zero_of_qInt_eq_zero {i : ℕ} (hi : i < j)
+    (h : qInt R δ (a + b + 1 - j - i) = 0) : fusionScalar δ a b j = 0 := by
   rw [fusionScalar_def]
-  exact Finset.prod_eq_zero (Finset.mem_range.mpr (Nat.pos_of_ne_zero hj)) (by simp [h])
+  exact Finset.prod_eq_zero (Finset.mem_range.mpr hi) (by simp [h])
 
-/-- If `θ_j = 0`, and `[1], …, [a]` and `[1], …, [b]` are units, then `[1], …, [a + b - 2 j]` are
-units: those not among the former are coprime to every factor of `θ_j`. -/
-theorem isUnit_qInt_of_fusionScalar_eq_zero
+/-- If `θ_j [a + b - 2 j + 1] = 0`, in particular if `θ_j = 0`, and `[1], …, [a]` and `[1], …, [b]`
+are units, then `[1], …, [a + b - 2 j]` are units: those not among the former are coprime to
+`[a + b - 2 j + 1]` and to every factor of `θ_j`. -/
+theorem isUnit_qInt_of_fusionScalar_mul_qInt_eq_zero
     (ha : ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k))
-    (hb : ∀ k ∈ Finset.Icc 1 b, IsUnit (qInt R δ k)) (hθ : fusionScalar δ a b j = 0) :
+    (hb : ∀ k ∈ Finset.Icc 1 b, IsUnit (qInt R δ k))
+    (hθ : fusionScalar δ a b j * qInt R δ (a + b - 2 * j + 1) = 0) :
     ∀ k ∈ Finset.Icc 1 (a + b - 2 * j), IsUnit (qInt R δ k) := by
   intro k hk
   rw [Finset.mem_Icc] at hk
@@ -240,19 +268,18 @@ theorem isUnit_qInt_of_fusionScalar_eq_zero
       fun h ↦ hb m (Finset.mem_Icc.mpr ⟨h₁, h⟩)
   by_cases hkm : k ≤ max a b
   · exact hab k hk.1 hkm
+  -- The greatest common divisor of `k` and a number `l > k` with `l - k ≤ max a b` is at most
+  -- `max a b`, because it divides their difference.
+  have hg (l : ℕ) (hl : k < l) (hl' : l - k ≤ max a b) : IsCoprime (qInt R δ k) (qInt R δ l) := by
+    have hd := Nat.le_of_dvd (by omega) (Nat.dvd_sub (Nat.gcd_dvd_right k l) (Nat.gcd_dvd_left k l))
+    exact isCoprime_qInt_iff.2 (hab _ (Nat.gcd_pos_of_pos_left _ hk.1) (by omega))
   rw [← isCoprime_zero_right, ← hθ, fusionScalar_def]
-  refine IsCoprime.prod_right fun i hi ↦ ?_
+  refine (IsCoprime.prod_right fun i hi ↦ ?_).mul_right (hg _ (by omega) (by omega))
   rw [Finset.mem_range] at hi
-  -- The greatest common divisor of `k` and `a + b + 1 - j - i` is at most `max a b`, because it
-  -- divides their difference.
-  have hg : IsUnit (qInt R δ (k.gcd (a + b + 1 - j - i))) := by
-    have hd := Nat.le_of_dvd (by omega)
-      (Nat.dvd_sub (Nat.gcd_dvd_right k (a + b + 1 - j - i)) (Nat.gcd_dvd_left k _))
-    exact hab _ (Nat.gcd_pos_of_pos_left _ hk.1) (by omega)
   rw [isCoprime_mul_unit_right_right (hab (b - i) (by omega) (by omega)).ringInverse,
     isCoprime_mul_unit_right_right (hab (a - i) (by omega) (by omega)).ringInverse,
-    isCoprime_mul_unit_left_right (hab (j - i) (by omega) (by omega)), isCoprime_qInt_iff]
-  exact hg
+    isCoprime_mul_unit_left_right (hab (j - i) (by omega) (by omega))]
+  exact hg _ (by omega) (by omega)
 
 /-! ### The composites on the summands -/
 
@@ -523,15 +550,8 @@ theorem fusionIncl_comp_tensorHom_jonesWenzlHom (j : ℕ)
     (hb : ∀ k ∈ Finset.Icc 1 (b - 1), IsUnit (qInt R δ k))
     (h : j = 0 → ∀ k ∈ Finset.Icc 1 (a + b), IsUnit (qInt R δ k)) :
     fusionIncl δ a b j ≫ (jonesWenzlHom δ a ⊗ₘ jonesWenzlHom δ b) = fusionIncl δ a b j := by
-  match a, b, j with
-  | a, b, 0 =>
-    rw [fusionIncl_zero]
-    exact jonesWenzlHom_comp_tensorHom_jonesWenzlHom (h rfl)
-  | a + 1, b + 1, j + 1 =>
-    rw [fusionIncl_succ, Category.assoc, Category.assoc,
-      fusionCupMid_comp_tensorHom_jonesWenzlHom (a := a) (b := b) ha hb]
-  | 0, b, j + 1 => rw [fusionIncl_eq_zero_of_min_lt (by omega), zero_comp]
-  | a + 1, 0, j + 1 => rw [fusionIncl_eq_zero_of_min_lt (by omega), zero_comp]
+  simpa only [dagger_comp, dagger_fusionProj, dagger_tensorHom_jonesWenzlHom] using
+    congrArg dagger (tensorHom_jonesWenzlHom_comp_fusionProj j ha hb h)
 
 /-- `p_j` absorbs `f_(a+b-2j)`, when `[1], …, [a + b - 2 j - 1]` are units. -/
 @[reassoc]
@@ -557,25 +577,17 @@ theorem fusionProj_comp_jonesWenzlHom (j : ℕ)
 theorem jonesWenzlHom_comp_fusionIncl (j : ℕ)
     (h : ∀ k ∈ Finset.Icc 1 (a + b - 2 * j - 1), IsUnit (qInt R δ k)) :
     jonesWenzlHom δ (a + b - 2 * j) ≫ fusionIncl δ a b j = fusionIncl δ a b j := by
-  induction j generalizing a b with
-  | zero =>
-    rw [fusionIncl_zero]
-    exact jonesWenzlHom_comp_self h
-  | succ j ih =>
-    match a, b with
-    | a + 1, b + 1 =>
-      rw [fusionIncl_succ, eqToHom_naturality_assoc (jonesWenzlHom δ)
-          (by omega : a + 1 + (b + 1) - 2 * (j + 1) = a + b - 2 * j),
-        reassoc_of% ih (a := a) (b := b) (isUnit_qInt_of_le (by omega) h)]
-    | 0, b => rw [fusionIncl_eq_zero_of_min_lt (by omega), comp_zero]
-    | a + 1, 0 => rw [fusionIncl_eq_zero_of_min_lt (by omega), comp_zero]
+  simpa only [dagger_comp, dagger_fusionProj, dagger_jonesWenzlHom] using
+    congrArg dagger (fusionProj_comp_jonesWenzlHom j h)
 
-/-! ### Morphisms into the tensor product -/
+/-! ### Morphisms into and out of the tensor product -/
 
-/-- **The morphisms from `f_(a+b-2j)` to `f_a ⊗ f_b` are the multiples of `i_j`**, for
-`j ≤ max a b`, when `[1], …, [a]`, `[1], …, [b]` and `[1], …, [a + b - 2 j]` are units. This holds
-also when `i_j ≫ p_j` is zero. For `min a b < j ≤ max a b` the only such morphism is zero. -/
-theorem exists_jonesWenzlHom_comp_comp_tensorHom_eq_smul_fusionIncl (hj : j ≤ max a b)
+/-- **The morphisms from `f_(a+b-2j)` to `f_a ⊗ f_b` are the multiples of `i_j`**, when
+`[1], …, [a]`, `[1], …, [b]` and `[1], …, [a + b - 2 j]` are units. This holds also when `i_j ≫ p_j`
+is zero. If `a ≠ b`, then the only such morphism for `j > min a b` is zero. If `a = b`, then `j` has
+to be at most `a`: for `j > a` the source is still `f_0`, and `i_j = 0`, but `i_a` is a morphism
+from `f_0` to `f_a ⊗ f_a`. -/
+theorem exists_jonesWenzlHom_comp_comp_tensorHom_eq_smul_fusionIncl (hj : a = b → j ≤ a)
     (ha : ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k))
     (hb : ∀ k ∈ Finset.Icc 1 b, IsUnit (qInt R δ k))
     (h : ∀ k ∈ Finset.Icc 1 (a + b - 2 * j), IsUnit (qInt R δ k))
@@ -618,6 +630,24 @@ theorem exists_jonesWenzlHom_comp_comp_tensorHom_eq_smul_fusionIncl (hj : j ≤ 
       (isUnit_qInt_of_le (Nat.sub_le _ _) ha') hb]
     rw [← eqToHom_naturality_assoc (jonesWenzlHom δ) hc, eqToHom_trans_assoc, eqToHom_refl,
       Category.id_comp]
+
+/-- **The morphisms from `f_a ⊗ f_b` to `f_(a+b-2j)` are the multiples of `p_j`**, when
+`[1], …, [a]`, `[1], …, [b]` and `[1], …, [a + b - 2 j]` are units, and `j ≤ a` if `a = b`. This is
+`exists_jonesWenzlHom_comp_comp_tensorHom_eq_smul_fusionIncl` upside down. -/
+theorem exists_tensorHom_comp_comp_jonesWenzlHom_eq_smul_fusionProj (hj : a = b → j ≤ a)
+    (ha : ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k))
+    (hb : ∀ k ∈ Finset.Icc 1 b, IsUnit (qInt R δ k))
+    (h : ∀ k ∈ Finset.Icc 1 (a + b - 2 * j), IsUnit (qInt R δ k))
+    (g : (of (a + b) : TLCat R δ) ⟶ of (a + b - 2 * j)) :
+    ∃ r : R, (jonesWenzlHom δ a ⊗ₘ jonesWenzlHom δ b : of a ⊗ of b ⟶ (of (a + b) : TLCat R δ)) ≫
+      g ≫ jonesWenzlHom δ (a + b - 2 * j) = r • fusionProj δ a b j := by
+  obtain ⟨r, hr⟩ :=
+    exists_jonesWenzlHom_comp_comp_tensorHom_eq_smul_fusionIncl hj ha hb h (dagger g)
+  have h' := congrArg dagger hr
+  rw [dagger_comp, dagger_comp, dagger_dagger, dagger_smul_eq_smul_dagger, dagger_fusionIncl,
+    Category.assoc] at h'
+  exact ⟨r, (congrArg₂ (· ≫ g ≫ ·) (dagger_tensorHom_jonesWenzlHom _ _).symm
+    (dagger_jonesWenzlHom _).symm).trans h'⟩
 
 /-! ### The decomposition in the idempotent completion -/
 

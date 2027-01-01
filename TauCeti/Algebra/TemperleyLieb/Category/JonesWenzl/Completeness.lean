@@ -47,8 +47,9 @@ remaining `a, b < n` the proof is by induction. The step from `a` and `b` to `a 
 
 ## Main results
 
-* `TauCeti.TLCat.fusionProj_mem_negligibleIdeal`: `p_j` is negligible if `θ_j = 0`, when
-  `[1], …, [a]` and `[1], …, [b]` are units.
+* `TauCeti.TLCat.fusionProj_mem_negligibleIdeal`, `TauCeti.TLCat.fusionIncl_mem_negligibleIdeal`:
+  `p_j` and `i_j` are negligible if `θ_j [a + b - 2 j + 1] = 0`, when `[1], …, [a]` and
+  `[1], …, [b]` are units.
 * `TauCeti.TLCat.tensorHom_jonesWenzlHom_sub_sum_mem_negligibleIdeal`: completeness modulo
   negligible morphisms.
 
@@ -69,19 +70,22 @@ universe u
 
 variable {R : Type u} [CommRing R] {δ : R} {a b j n : ℕ}
 
-/-! ### Negligible projections -/
+/-! ### Negligible projections and inclusions -/
 
-/-- **The projection `p_j` is negligible when `θ_j = 0`**, if `[1], …, [a]` and `[1], …, [b]` are
-units. For `j ≤ min a b`, a morphism from `f_(a+b-2j)` back to `f_a ⊗ f_b` is a multiple of `i_j`,
-and `i_j ≫ p_j = θ_j f_(a+b-2j)`. For `j > min a b` already `p_j` is zero. -/
+/-- **The projection `p_j` is negligible when `θ_j [a + b - 2 j + 1] = 0`**, if `[1], …, [a]` and
+`[1], …, [b]` are units. This covers the case `θ_j = 0` and the case `[a + b - 2 j + 1] = 0`. In the
+second case already the target `f_(a+b-2j)` is negligible. For `j ≤ min a b`, a morphism from
+`f_(a+b-2j)` back to `f_a ⊗ f_b` is a multiple of `i_j`, and the trace of
+`i_j ≫ p_j = θ_j f_(a+b-2j)` is `θ_j [a + b - 2 j + 1]`. For `j > min a b` already `p_j` is zero. -/
 theorem fusionProj_mem_negligibleIdeal
     (ha : ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k))
-    (hb : ∀ k ∈ Finset.Icc 1 b, IsUnit (qInt R δ k)) (hθ : fusionScalar δ a b j = 0) :
+    (hb : ∀ k ∈ Finset.Icc 1 b, IsUnit (qInt R δ k))
+    (hθ : fusionScalar δ a b j * qInt R δ (a + b - 2 * j + 1) = 0) :
     fusionProj δ a b j ∈ (negligibleIdeal R δ).hom (of a ⊗ of b) (of (a + b - 2 * j)) := by
   by_cases hj : min a b < j
   · rw [fusionProj_eq_zero_of_min_lt hj]
     exact zero_mem _
-  have h := isUnit_qInt_of_fusionScalar_eq_zero ha hb hθ
+  have h := isUnit_qInt_of_fusionScalar_mul_qInt_eq_zero ha hb hθ
   rw [mem_negligibleIdeal_iff_isLeftNegligible, isLeftNegligible_iff]
   intro g
   obtain ⟨r, hr⟩ := exists_jonesWenzlHom_comp_comp_tensorHom_eq_smul_fusionIncl (a := a) (b := b)
@@ -100,8 +104,18 @@ theorem fusionProj_mem_negligibleIdeal
       rw [hr, Linear.comp_smul, leftTrace_smul, leftTrace_comm]
     _ = 0 := by
       rw [fusionIncl_comp_fusionProj j (isUnit_qInt_of_le (min_le_left _ _) ha)
-        (isUnit_qInt_of_le (min_le_left _ _) hb) (isUnit_qInt_of_le (min_le_left _ _) h), hθ,
-        zero_smul, leftTrace_zero, smul_zero]
+        (isUnit_qInt_of_le (min_le_left _ _) hb) (isUnit_qInt_of_le (min_le_left _ _) h),
+        ((isLeftNegligible_smul_jonesWenzlHom_iff h).2 hθ).leftTrace_eq_zero, smul_zero]
+
+/-- **The inclusion `i_j` is negligible when `θ_j [a + b - 2 j + 1] = 0`**, if `[1], …, [a]` and
+`[1], …, [b]` are units. This is `fusionProj_mem_negligibleIdeal` upside down. -/
+theorem fusionIncl_mem_negligibleIdeal
+    (ha : ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k))
+    (hb : ∀ k ∈ Finset.Icc 1 b, IsUnit (qInt R δ k))
+    (hθ : fusionScalar δ a b j * qInt R δ (a + b - 2 * j + 1) = 0) :
+    fusionIncl δ a b j ∈ (negligibleIdeal R δ).hom (of (a + b - 2 * j)) (of a ⊗ of b) := by
+  rw [← dagger_fusionProj, dagger_mem_negligibleIdeal_iff]
+  exact fusionProj_mem_negligibleIdeal ha hb hθ
 
 /-! ### Completeness modulo negligible morphisms -/
 
@@ -156,8 +170,8 @@ private theorem fusionCapMid_sub_comp_sum_mem_negligibleIdeal (ha : a + 1 ≤ n)
       (negligibleIdeal R δ).hom _ _ := by
     have hp := fusionProj_mem_negligibleIdeal (δ := δ) (a := a + 1) (b := b + 1)
       (j := a + b + 1 - n + 1) (isUnit_qInt_of_le ha h) (isUnit_qInt_of_le hb h)
-      (fusionScalar_eq_zero_of_qInt_eq_zero (by omega)
-        (by rwa [show a + 1 + (b + 1) + 1 - (a + b + 1 - n + 1) = n + 1 by omega]))
+      (by rw [fusionScalar_eq_zero_of_qInt_eq_zero (i := 0) (by omega)
+        (by rwa [show a + 1 + (b + 1) + 1 - (a + b + 1 - n + 1) - 0 = n + 1 by omega]), zero_mul])
     rw [fusionProj_succ, ← Category.assoc] at hp
     simpa using (negligibleIdeal R δ).comp_mem_right (eqToHom (congrArg of
       (by omega : a + 1 + (b + 1) - 2 * (a + b + 1 - n + 1) = a + b - 2 * (a + b + 1 - n)))) hp

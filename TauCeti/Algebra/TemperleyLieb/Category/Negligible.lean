@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.TemperleyLieb.Category.Dagger
 public import TauCeti.Algebra.TemperleyLieb.Category.MarkovTrace
 public import TauCeti.Algebra.TemperleyLieb.Category.Pivotal.Spherical
 public import TauCeti.Algebra.TemperleyLieb.Trace.Radical
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Negligible
+import TauCeti.Algebra.TemperleyLieb.Category.Adjoint
 
 /-!
 # The negligible ideal of the Temperley–Lieb category
@@ -42,6 +44,7 @@ The negligible Jones–Wenzl projections, and the negligible ideal over a field,
 ## Main results
 
 * `TauCeti.TLCat.mem_negligibleIdeal_iff`: negligibility in terms of the Markov trace.
+* `TauCeti.TLCat.dagger_mem_negligibleIdeal_iff`: vertical reflection preserves negligibility.
 * `TauCeti.TemperleyLieb.IsMarkovTrace.asHom_toTLAlg_mem_negligibleIdeal_iff`: the negligible
   endomorphisms of `n` strands are the trace radical of the presented algebra.
 
@@ -94,6 +97,17 @@ theorem mem_negligibleIdeal_iff {X Y : TLCat R δ} {f : X ⟶ Y} :
       ∀ g : Y ⟶ X, TLAlg.trace R δ X.as (End.of (f ≫ g)) = 0 := by
   rw [mem_negligibleIdeal_iff_isLeftNegligible, isLeftNegligible_iff]
   exact forall_congr' fun g ↦ by rw [← trace_eq_leftTrace, trace_eq_smul, smul_id_eq_zero_iff]
+
+/-- Vertical reflection preserves negligibility, because it preserves the Markov trace. -/
+theorem dagger_mem_negligibleIdeal_iff {X Y : TLCat R δ} {f : X ⟶ Y} :
+    dagger f ∈ (negligibleIdeal R δ).hom Y X ↔ f ∈ (negligibleIdeal R δ).hom X Y := by
+  suffices h : ∀ {X Y : TLCat R δ} {f : X ⟶ Y}, f ∈ (negligibleIdeal R δ).hom X Y →
+      dagger f ∈ (negligibleIdeal R δ).hom Y X from ⟨fun hf ↦ by simpa using h hf, h⟩
+  intro X Y f hf
+  rw [mem_negligibleIdeal_iff]
+  intro g
+  have h := mem_negligibleIdeal_iff.1 ((negligibleIdeal R δ).comp_mem_left (dagger g) hf) (𝟙 _)
+  rwa [Category.comp_id, ← TLAlg.trace_star, ← End.of_dagger, dagger_comp, dagger_dagger] at h
 
 /-- Over a nontrivial ring the negligible ideal is not everything: the identity of the unit object
 is not zero. -/

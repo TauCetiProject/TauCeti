@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.TemperleyLieb.Category.Dagger
 public import TauCeti.Algebra.TemperleyLieb.Category.Rigid
 public import TauCeti.Algebra.TemperleyLieb.Category.Tower
 public import TauCeti.CategoryTheory.Monoidal.Rigid.MiddleCap
@@ -23,6 +24,7 @@ middle cup with a generator of the Temperley–Lieb algebra.
 
 * `TauCeti.TLCat.capMid_eq`, `TauCeti.TLCat.cupMid_eq`: up to transport, the middle cap is
   `1_a ⊗ cap ⊗ 1_b` and the middle cup is `1_a ⊗ cup ⊗ 1_b`.
+* `TauCeti.TLCat.dagger_capMid`, `TauCeti.TLCat.dagger_cupMid`: vertical reflection exchanges them.
 * `TauCeti.TLCat.capMid_of_zero`, `TauCeti.TLCat.cupMid_of_zero`: the case `b = 0`.
 * `TauCeti.TLCat.capMid_comp_cupMid`: a middle cap followed by a middle cup is the generator with
   index `a`.
@@ -77,6 +79,18 @@ theorem cupMid_eq (a b : ℕ) :
   -- The first transport is between two forms of `of (a + b)` that agree by definition
   -- (`TLCat.tensorObj_of`).
   exact Category.id_comp _
+
+/-- Vertical reflection turns the middle cap into the middle cup. -/
+theorem dagger_capMid (a b : ℕ) :
+    dagger (capMid (of 1) (of 1) (of a) (of b : TLCat R δ)) =
+      cupMid (of 1) (of 1) (of a) (of b) := by
+  rw [capMid_eq, cupMid_eq, dagger_comp, dagger_eqToHom, dagger_whiskerLeft_cap_whiskerRight]
+
+/-- Vertical reflection turns the middle cup into the middle cap. -/
+theorem dagger_cupMid (a b : ℕ) :
+    dagger (cupMid (of 1) (of 1) (of a) (of b : TLCat R δ)) =
+      capMid (of 1) (of 1) (of a) (of b) := by
+  rw [← dagger_capMid, dagger_dagger]
 
 /-- With no strand to its right, the middle cap to the right of `a` strands is the cap on the
 last two strands. -/
