@@ -13,18 +13,16 @@ public import TauCeti.RingTheory.Huber.TensorProduct.Finite.Pushout
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.GlueMorphisms
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Points
 import TauCeti.RingTheory.Huber.TensorProduct.TopologicallyFiniteType
-import TauCeti.Topology.Algebra.Module.Finite
 
 /-!
 # Fibre products of affinoid adic spaces
 
-Let `(A, A⁺)`, `(B, B⁺)` and `(C, C⁺)` be Huber pairs whose adic spectra are sheafy, with `B` and
-`C` complete and Hausdorff (`A` need not be), and let `(E, E⁺)` be a sheafy complete Hausdorff
-Huber pair fitting into a completed pushout square `TauCeti.Huber.IsCompletedPushout f g i j` (in
-particular, Huber's completed tensor product `(B, B⁺) ⊗̂_A (C, C⁺)` along adic structure maps).
-This file proves that `Spa(E, E⁺)` is a pullback of `Spa(B, B⁺) ⟶ Spa(A, A⁺)` and
-`Spa(C, C⁺) ⟶ Spa(A, A⁺)` in Wedhorn's category `TauCeti.AdicSpace` of adic spaces
-(`TauCeti.AdicSpace.isPullback_ofPair_of_isCompletedPushout`,
+Let `(A, A⁺)`, `(B, B⁺)`, `(C, C⁺)` and `(E, E⁺)` be Huber pairs whose adic spectra are sheafy, not
+necessarily complete or Hausdorff, fitting into a completed pushout square
+`TauCeti.Huber.IsCompletedPushout f g i j` (in particular, `(E, E⁺)` can be Huber's completed tensor
+product `(B, B⁺) ⊗̂_A (C, C⁺)` along adic structure maps). This file proves that `Spa(E, E⁺)` is a
+pullback of `Spa(B, B⁺) ⟶ Spa(A, A⁺)` and `Spa(C, C⁺) ⟶ Spa(A, A⁺)` in Wedhorn's category
+`TauCeti.AdicSpace` of adic spaces (`TauCeti.AdicSpace.isPullback_ofPair_of_isCompletedPushout`,
 `TauCeti.AdicSpace.affinoid_isPullback`).
 
 The universal property is tested against arbitrary adic spaces `X`, not only affinoid ones:
@@ -55,9 +53,8 @@ the fibre product (`TauCeti.AdicSpace.exists_ofPair_point_of_isCompletedPushout`
 
 For a finite `A`-algebra `B` with its natural topology the fibre product is given by the uncompleted
 tensor product `C ⊗[A] B`, with its natural topology over `C` and with plus ring the integral
-closure of the image of `C⁺`. As a finite `C`-algebra it is already complete for this topology. When
-`B` and `C ⊗[A] B` are Hausdorff for their natural topologies and the Huber pairs that occur,
-including `(C ⊗[A] B, (C ⊗[A] B)⁺)`, are sheafy, the fibre product is `Spa(C ⊗[A] B, (C ⊗[A] B)⁺)`
+closure of the image of `C⁺`. When the Huber pairs that occur, including
+`(C ⊗[A] B, (C ⊗[A] B)⁺)`, are sheafy, the fibre product is `Spa(C ⊗[A] B, (C ⊗[A] B)⁺)`
 (`TauCeti.AdicSpace.isPullback_comapOfPair_finiteAlgebra`).
 
 ## Main results
@@ -65,11 +62,11 @@ including `(C ⊗[A] B, (C ⊗[A] B)⁺)`, are sheafy, the fibre product is `Spa
 * `TauCeti.ValuationSpectrum.existsUnique_presentationLimitPreAdicSpace_lift_of_isCompletedPushout`:
   the pre-adic universal property of a completed pushout against any adic test space `X`.
 * `TauCeti.AdicSpace.isPullback_ofPresentation_of_isCompletedPushout`,
-  `TauCeti.AdicSpace.isPullback_ofPair_of_isCompletedPushout`: any sheafy complete Hausdorff
-  completed pushout gives a pullback square in `AdicSpace`.
+  `TauCeti.AdicSpace.isPullback_ofPair_of_isCompletedPushout`: any completed pushout of sheafy
+  Huber pairs gives a pullback square in `AdicSpace`.
 * `TauCeti.AdicSpace.isPullback_comapOfPair_finiteAlgebra`: the uncompleted affinoid formula
   `Spa(C ⊗[A] B, (C ⊗[A] B)⁺)` for the base change of `Spa` of a finite `A`-algebra `B`, when
-  `B` and `C ⊗[A] B` are Hausdorff and the pairs that occur are sheafy.
+  the pairs that occur are sheafy.
 * `TauCeti.AdicSpace.affinoid_isPullback`: `Spa((B, B⁺) ⊗̂_A (C, C⁺))` is the pullback of
   `Spa(B, B⁺)` and `Spa(C, C⁺)` over `Spa(A, A⁺)` in `AdicSpace` whenever it is sheafy.
 * `TauCeti.AdicSpace.affinoid_isPullback_of_isStablySheafyRing_left`,
@@ -143,12 +140,9 @@ section UniversalProperty
 
 variable {A B C E : Type u}
   [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
-  [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B]
-  [CompleteSpace B] [T0Space B] [IsHuberRing B]
-  [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C]
-  [CompleteSpace C] [T0Space C] [IsHuberRing C]
-  [CommRing E] [UniformSpace E] [IsUniformAddGroup E] [IsTopologicalRing E]
-  [CompleteSpace E] [T0Space E] [IsHuberRing E]
+  [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
+  [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C]
+  [CommRing E] [TopologicalSpace E] [IsTopologicalRing E] [IsHuberRing E]
   {S : Pair A} {T : Pair B} {U : Pair C} {W : Pair E}
   (PA : PairOfDefinition A) (PB : PairOfDefinition B)
   (PC : PairOfDefinition C) (PE : PairOfDefinition E)
@@ -191,13 +185,8 @@ theorem existsUnique_presentationLimitPreAdicSpacePairComap_of_isCompletedPushou
   let a := presentationLimitHomPairHom PB PD T V hB hD u
   let b := presentationLimitHomPairHom PC PD U V hC hD v
   have hab : a.comp f = b.comp g := by
-    have h := congrArg (presentationLimitHomPairHom PA PD S V hA hD) huv
-    rw [presentationLimitHomPairHom_comp PA PB PD S T V hA hB hD,
-      presentationLimitHomPairHom_comp PA PC PD S U V hA hC hD,
-      presentationLimitHomPairHom_presentationLimitPreAdicSpacePairComap PA PB S T hA hB hsheafB,
-      presentationLimitHomPairHom_presentationLimitPreAdicSpacePairComap PA PC S U hA hC hsheafC]
-      at h
-    exact h
+    simpa only [presentationLimitHomPairHom_comp_pairComap] using
+      congrArg (presentationLimitHomPairHom PA PD S V hA hD) huv
   refine ⟨presentationLimitPreAdicSpacePairComap PE PD hE hD hsheafD (hpush.desc a b hab),
     ⟨?_, ?_⟩, ?_⟩
   · rw [← presentationLimitPreAdicSpacePairComap_comp PB PE PD hB hE hD hsheafE hsheafD,
@@ -210,16 +199,10 @@ theorem existsUnique_presentationLimitPreAdicSpacePairComap_of_isCompletedPushou
     refine presentationLimitPreAdicSpace_hom_ext_pairHom PE PD W V hE hD hsheafD ?_
     rw [presentationLimitHomPairHom_presentationLimitPreAdicSpacePairComap PE PD W V hE hD hsheafD]
     refine hpush.hom_ext ?_ ?_
-    · have hi := congrArg (presentationLimitHomPairHom PB PD T V hB hD) hli
-      rw [presentationLimitHomPairHom_comp PB PE PD T W V hB hE hD,
-        presentationLimitHomPairHom_presentationLimitPreAdicSpacePairComap PB PE T W hB hE hsheafE]
-        at hi
-      exact hi.trans (hpush.desc_comp_left a b hab).symm
-    · have hj := congrArg (presentationLimitHomPairHom PC PD U V hC hD) hlj
-      rw [presentationLimitHomPairHom_comp PC PE PD U W V hC hE hD,
-        presentationLimitHomPairHom_presentationLimitPreAdicSpacePairComap PC PE U W hC hE hsheafE]
-        at hj
-      exact hj.trans (hpush.desc_comp_right a b hab).symm
+    · rw [hpush.desc_comp_left,
+        ← presentationLimitHomPairHom_comp_pairComap (hsheafC := hsheafE), hli]
+    · rw [hpush.desc_comp_right,
+        ← presentationLimitHomPairHom_comp_pairComap (hsheafC := hsheafE), hlj]
 
 include hA hsheafB hsheafC hpush in
 /-- **Joint monomorphicity out of any adic space**: two morphisms `X ⟶ Spa(E, E⁺)` out of an adic
@@ -335,16 +318,13 @@ section CompletedPushout
 
 variable {A B C E : Type u}
   [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
-  [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B]
-  [CompleteSpace B] [T0Space B] [IsHuberRing B]
-  [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C]
-  [CompleteSpace C] [T0Space C] [IsHuberRing C]
-  [CommRing E] [UniformSpace E] [IsUniformAddGroup E] [IsTopologicalRing E]
-  [CompleteSpace E] [T0Space E] [IsHuberRing E]
+  [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
+  [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C]
+  [CommRing E] [TopologicalSpace E] [IsTopologicalRing E] [IsHuberRing E]
 
 /-- **Pullback square in `AdicSpace` for explicit presentations**: any completed pushout square of
-sheafy Huber pairs, complete and Hausdorff except possibly for the base `(A, A⁺)`, induces a
-pullback square of their presentation-limit adic spaces. -/
+sheafy Huber pairs, complete or not, induces a pullback square of their presentation-limit adic
+spaces. -/
 theorem isPullback_ofPresentation_of_isCompletedPushout
     {S : Pair A} {T : Pair B} {U : Pair C} {W : Pair E}
     (PA : PairOfDefinition A) (PB : PairOfDefinition B)
@@ -396,8 +376,8 @@ theorem isPullback_ofPresentation_of_isCompletedPushout
         comapOfPresentation_hom] using congrArg InducedCategory.Hom.hom hm₂
 
 /-- **Pullback square in `AdicSpace` for a completed pushout of Huber pairs**: any completed
-pushout square `IsCompletedPushout f g i j` of sheafy Huber pairs, complete and Hausdorff except
-possibly for the base `(A, A⁺)`, induces a pullback square in `AdicSpace`. -/
+pushout square `IsCompletedPushout f g i j` of sheafy Huber pairs, complete or not, induces a
+pullback square in `AdicSpace`. -/
 theorem isPullback_ofPair_of_isCompletedPushout
     {S : Pair A} {T : Pair B} {U : Pair C} {W : Pair E}
     (hS : IsSheafyForEveryPresentation S.plus)
@@ -429,38 +409,28 @@ end CompletedPushout
 section FiniteAlgebra
 
 variable {A B C : Type u}
-  [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
-  [CompleteSpace A] [IsHuberRing A]
-  [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C]
-  [CompleteSpace C] [T2Space C] [IsHuberRing C]
+  [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+  [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C]
   [CommRing B]
 
 /-- **The affinoid formula for the base change of a finite morphism.** Let `B` be a finite
-`A`-algebra and `f : (A, A⁺) → (C, C⁺)` a morphism of Huber pairs, where `A` is complete, `C` is
-complete and Hausdorff, and `B` and `C ⊗[A] B` are Hausdorff for their natural topologies over `A`
-and `C`; as finite modules over complete Huber rings they are automatically complete. If the Huber
-pairs that occur are sheafy, then `Spa(C ⊗[A] B, (C ⊗[A] B)⁺)` is the fibre product of `Spa(B, B⁺)`
-and `Spa(C, C⁺)` over `Spa(A, A⁺)`. The tensor product is not completed. -/
+`A`-algebra and `f : (A, A⁺) → (C, C⁺)` a morphism of Huber pairs, where `B` and `C ⊗[A] B` carry
+their natural topologies over `A` and `C`. If the Huber pairs that occur are sheafy, then
+`Spa(C ⊗[A] B, (C ⊗[A] B)⁺)` is the fibre product of `Spa(B, B⁺)` and `Spa(C, C⁺)` over
+`Spa(A, A⁺)`. The tensor product is not completed. -/
 theorem isPullback_comapOfPair_finiteAlgebra [TopologicalSpace B] [IsTopologicalRing B]
-    [IsHuberRing B] [T2Space B] [Algebra A B] [Algebra A C]
+    [IsHuberRing B] [Algebra A B] [Algebra A C]
     [Module.Finite A B] [IsModuleTopology A B] [TopologicalSpace (C ⊗[A] B)]
-    [IsTopologicalRing (C ⊗[A] B)] [IsHuberRing (C ⊗[A] B)] [T2Space (C ⊗[A] B)]
-    [IsModuleTopology C (C ⊗[A] B)] {S : Pair A} {T : Pair C}
+    [IsTopologicalRing (C ⊗[A] B)] [IsHuberRing (C ⊗[A] B)] [IsModuleTopology C (C ⊗[A] B)]
+    {S : Pair A} {T : Pair C}
     (f : Pair.Hom S T) (hf : f.toRingHom = algebraMap A C)
     (hS : IsSheafyForEveryPresentation S.plus) (hT : IsSheafyForEveryPresentation T.plus)
     (hB : IsSheafyForEveryPresentation (S.finiteAlgebra B).plus)
     (hE : IsSheafyForEveryPresentation (T.finiteAlgebra (C ⊗[A] B)).plus) :
     IsPullback (comapOfPair hB hE (Pair.finiteAlgebra.includeRight f hf))
       (comapOfPair hT hE (Pair.finiteAlgebra.algebraHom T (C ⊗[A] B)))
-      (comapOfPair hS hB (Pair.finiteAlgebra.algebraHom S B)) (comapOfPair hS hT f) := by
-  let : UniformSpace B := IsTopologicalAddGroup.rightUniformSpace B
-  have : IsUniformAddGroup B := isUniformAddGroup_of_addCommGroup
-  let : UniformSpace (C ⊗[A] B) := IsTopologicalAddGroup.rightUniformSpace _
-  have : IsUniformAddGroup (C ⊗[A] B) := isUniformAddGroup_of_addCommGroup
-  have : CompleteSpace B := completeSpace_of_isModuleTopology (A := A)
-  have : CompleteSpace (C ⊗[A] B) := completeSpace_of_isModuleTopology (A := C)
-  exact isPullback_ofPair_of_isCompletedPushout hS hB hT hE
-    (Pair.finiteAlgebra.isCompletedPushout f hf)
+      (comapOfPair hS hB (Pair.finiteAlgebra.algebraHom S B)) (comapOfPair hS hT f) :=
+  isPullback_ofPair_of_isCompletedPushout hS hB hT hE (Pair.finiteAlgebra.isCompletedPushout f hf)
 
 end FiniteAlgebra
 
@@ -468,10 +438,8 @@ section CompletedTensor
 
 variable {A B C : Type u}
   [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
-  [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B]
-  [CompleteSpace B] [T0Space B] [IsHuberRing B]
-  [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C]
-  [CompleteSpace C] [T0Space C] [IsHuberRing C]
+  [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
+  [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C]
   [Algebra A B] [Algebra A C]
   [IsAdicHom (algebraMap A B)] [IsAdicHom (algebraMap A C)]
 
@@ -506,11 +474,10 @@ theorem isPullback_ofPresentation_completedTensor
     hsheafA hsheafB hsheafC hsheafE (Pair.completedTensor.isCompletedPushout f g hf hg)
 
 /-- **Fibre product of affinoid adic spaces** (Huber 1994, Proposition 3.7; Huber 1996, Proposition
-1.2.2; Wedhorn, Theorem 8.56): let `(A, A⁺)`, `(B, B⁺)` and `(C, C⁺)` be sheafy Huber pairs with
-`B` and `C` complete and Hausdorff, and `f : (A, A⁺) → (B, B⁺)`, `g : (A, A⁺) → (C, C⁺)` adic
-morphisms of Huber pairs. Whenever the completed tensor product `(B, B⁺) ⊗̂_A (C, C⁺)` is sheafy,
-its adic spectrum is the pullback of `Spa(B, B⁺) ⟶ Spa(A, A⁺)` and `Spa(C, C⁺) ⟶ Spa(A, A⁺)` in
-`AdicSpace`. -/
+1.2.2; Wedhorn, Theorem 8.56): let `(A, A⁺)`, `(B, B⁺)` and `(C, C⁺)` be sheafy Huber pairs, not
+necessarily complete, and `f : (A, A⁺) → (B, B⁺)`, `g : (A, A⁺) → (C, C⁺)` adic morphisms of Huber
+pairs. Whenever the completed tensor product `(B, B⁺) ⊗̂_A (C, C⁺)` is sheafy, its adic spectrum is
+the pullback of `Spa(B, B⁺) ⟶ Spa(A, A⁺)` and `Spa(C, C⁺) ⟶ Spa(A, A⁺)` in `AdicSpace`. -/
 theorem affinoid_isPullback
     {S : Pair A} {T : Pair B} {U : Pair C}
     (hS : IsSheafyForEveryPresentation S.plus)
@@ -527,11 +494,17 @@ theorem affinoid_isPullback
   isPullback_ofPair_of_isCompletedPushout hS hT hU hTU
     (Pair.completedTensor.isCompletedPushout f g hf hg)
 
+end CompletedTensor
+
 /-- **Unconditional affinoid fibre product over a stably sheafy left factor** (Wedhorn,
 Theorem 8.56): when `B` is stably sheafy and `A → C` is topologically of finite type, the completed
 tensor product `(B, B⁺) ⊗̂_A (C, C⁺)` is automatically sheafy and gives a pullback square in
 `AdicSpace`. -/
-theorem affinoid_isPullback_of_isStablySheafyRing_left
+theorem affinoid_isPullback_of_isStablySheafyRing_left {A B C : Type u}
+    [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+    [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B] [IsHuberRing B]
+    [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C]
+    [Algebra A B] [Algebra A C] [IsAdicHom (algebraMap A B)] [IsAdicHom (algebraMap A C)]
     {S : Pair A} {T : Pair B} {U : Pair C}
     (hS : IsSheafyForEveryPresentation S.plus)
     (hU : IsSheafyForEveryPresentation U.plus)
@@ -555,7 +528,11 @@ theorem affinoid_isPullback_of_isStablySheafyRing_left
 /-- **Unconditional affinoid fibre product over a stably sheafy right factor**: symmetric form of
 `affinoid_isPullback_of_isStablySheafyRing_left` when `C` is stably sheafy and `A → B` is
 topologically of finite type. -/
-theorem affinoid_isPullback_of_isStablySheafyRing_right
+theorem affinoid_isPullback_of_isStablySheafyRing_right {A B C : Type u}
+    [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+    [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
+    [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C] [IsHuberRing C]
+    [Algebra A B] [Algebra A C] [IsAdicHom (algebraMap A B)] [IsAdicHom (algebraMap A C)]
     {S : Pair A} {T : Pair B} {U : Pair C}
     (hS : IsSheafyForEveryPresentation S.plus)
     (hT : IsSheafyForEveryPresentation T.plus)
@@ -575,8 +552,6 @@ theorem affinoid_isPullback_of_isStablySheafyRing_right
       (comapOfPair hS
         (hC.isSheafyRing.isSheafyForEveryPresentation U.isRingOfIntegralElements) g) :=
   affinoid_isPullback hS hT _ _ f g hf hg
-
-end CompletedTensor
 
 section Points
 

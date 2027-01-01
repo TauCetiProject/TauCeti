@@ -5,37 +5,39 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Basic
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ClosedImmersion.Affinoid
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ClosedImmersion.Mono
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.GlueMorphisms
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Hom.Spa
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ClosedImmersion.Basic
+
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 
 /-!
 # The factorisation property of closed immersions
 
-Let `(A, A⁺)` be a Huber pair, not necessarily complete, `J ⊆ A` a closed ideal, and
-suppose the structure presheaves of `Spa(A, A⁺)` and `Spa(A ⧸ J, (A ⧸ J)⁺)` are sheaves, so that
-the quotient morphism `i : Spa(A ⧸ J, (A ⧸ J)⁺) ⟶ Spa(A, A⁺)` is a closed immersion of adic
-spaces. This file proves its universal property: a morphism `f : X ⟶ Spa(A, A⁺)` out of an adic
-space `X` factors through `i` exactly when its global-sections map `A → 𝒪_X(X)`
-(`TauCeti.ValuationSpectrum.presentationLimitAppTop`) kills `J`, and the factorisation is then
-unique. This is the closed-subspace counterpart of the universal property of `Spec (A ⧸ J)` in
-algebraic geometry.
+Let `(A, A⁺)` be a Huber pair, not necessarily complete, and `J ⊆ A` an ideal such that the
+structure presheaf of `Spa(A ⧸ J, (A ⧸ J)⁺)` is a sheaf, so that there is a quotient morphism
+`i : Spa(A ⧸ J, (A ⧸ J)⁺) ⟶ Spa(A, A⁺)`. This file proves its universal property: a morphism
+`f : X ⟶ Spa(A, A⁺)` out of an adic space `X` factors through `i` exactly when its global-sections
+map `A → 𝒪_X(X)` (`TauCeti.ValuationSpectrum.presentationLimitAppTop`) kills `J`, and the
+factorisation is then unique. This is the closed-subspace counterpart of the universal property of
+`Spec (A ⧸ J)` in algebraic geometry. The ideal `J` need not be closed and `Spa(A, A⁺)` need not be
+sheafy; when both hold, `i` is a closed immersion of adic spaces
+(`TauCeti.ValuationSpectrum.isClosedImmersion_presentationLimitPreAdicSpaceQuotientComap`).
 
-* Necessity holds for every source: the global-sections map of `i` is the quotient map
-  `A → A ⧸ J` followed by the canonical map from `A ⧸ J` to the global sections of
-  `Spa(A ⧸ J, (A ⧸ J)⁺)`, so it kills `J`, and so does that of every `g ≫ i`.
-* Uniqueness holds because `i` is a monomorphism of sheafy pre-adic spaces
-  (`TauCeti.SheafyPreAdicSpace.mono_of_isClosedImmersion`).
-* For existence, cover `X` by its open affinoid subspaces `U ≅ Spa(B, B⁺)`, with `B` complete and
-  Hausdorff (`TauCeti.PreAdicSpace.isAffinoid_iff_exists_complete`). The restriction of `f` to
-  `U` is a morphism of affinoid spectra whose ring map `A → B` kills `J`, so it factors through
-  `i` (`TauCeti.ValuationSpectrum.exists_comp_presentationLimitPreAdicSpaceQuotientComap_eq`).
-  Since `i` is a monomorphism, these local factorisations glue
-  (`TauCeti.SheafyPreAdicSpace.exists_comp_eq_of_iSup_eq_top`).
+* Necessity holds for every source: the global-sections map of `g ≫ i` is the quotient map
+  `A → A ⧸ J` followed by the global-sections map of `g`, so it kills `J`.
+* Uniqueness holds for every sheafy source: the quotient map is surjective, so `g ≫ i` determines
+  the global-sections map of `g`, which determines `g`
+  (`TauCeti.ValuationSpectrum.presentationLimitAppTop_injective`).
+* For existence, the global-sections map of `f` descends to a continuous ring map
+  `A ⧸ J → 𝒪_X(X)`. It carries `(A ⧸ J)⁺`, the integral closure of the image of `A⁺`, into the
+  integral sections, because these are integrally closed in `𝒪_X(X)`. So it is the global-sections
+  map of a morphism `X ⟶ Spa(A ⧸ J, (A ⧸ J)⁺)`
+  (`TauCeti.ValuationSpectrum.exists_presentationLimitAppTop_eq`).
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.presentationLimitAppTop_comp_quotientComap`: the global-sections map
+  of `g ≫ i` is the quotient map followed by that of `g`.
 * `TauCeti.ValuationSpectrum.le_ker_presentationLimitAppTop_comp_quotientComap`: the
   global-sections map of a morphism factoring through `i` kills `J`.
 * `TauCeti.ValuationSpectrum.existsUnique_comp_presentationLimitPreAdicSpaceQuotientComap_eq`:
@@ -67,9 +69,24 @@ variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
 section Huber
 
 variable [IsHuberRing A] (P : PairOfDefinition A) (S : Pair A)
-  (hS : P.ringOfDefinition ≤ S.plus) (J : Ideal A) (hJ : IsClosed (J : Set A))
+  (hS : P.ringOfDefinition ≤ S.plus) (J : Ideal A)
   (hsheafJ : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa (S.quotient J).plus))
     (presentationLimitPresheaf (P.quotient J) (S.quotient J).plus))
+
+/-- **Global sections of a morphism through the quotient morphism.** For an ideal `J` of a Huber
+ring `A` and the quotient morphism `i : Spa(A ⧸ J, (A ⧸ J)⁺) ⟶ Spa(A, A⁺)`, the global-sections map
+`A → 𝒪_X(X)` of `g ≫ i` is the quotient map `A → A ⧸ J` followed by that of `g`. -/
+theorem presentationLimitAppTop_comp_quotientComap
+    (g : X ⟶ presentationLimitPreAdicSpace (P.quotient J) (S.quotient J).plus
+      (S.quotient J).isRingOfIntegralElements.isPowerBounded_of_mem
+      (P.quotient_ringOfDefinition_le_quotient_plus hS J)) :
+    presentationLimitAppTop P S.plus _ hS
+        (g ≫ presentationLimitPreAdicSpaceQuotientComap S P hS J hsheafJ) =
+      (presentationLimitAppTop (P.quotient J) (S.quotient J).plus _ _ g).comp
+        (Ideal.Quotient.mk J) := by
+  rw [presentationLimitAppTop_comp, presentationLimitPreAdicSpaceQuotientComap_def,
+    presentationLimitAppTop_presentationLimitPreAdicSpaceComap, ← RingHom.comp_assoc,
+    presentationLimitAppTop_eq_appTop_comp]
 
 /-- **A morphism factoring through the quotient morphism kills `J` on global sections.** For an
 ideal `J` of a Huber ring `A`, the global-sections map
@@ -81,80 +98,55 @@ theorem le_ker_presentationLimitAppTop_comp_quotientComap
       (P.quotient_ringOfDefinition_le_quotient_plus hS J)) :
     J ≤ RingHom.ker (presentationLimitAppTop P S.plus _ hS
       (g ≫ presentationLimitPreAdicSpaceQuotientComap S P hS J hsheafJ)) := by
-  refine le_trans ?_ (ker_presentationLimitAppTop_le_comp P S.plus _ hS g _)
-  rw [presentationLimitPreAdicSpaceQuotientComap_def,
-    presentationLimitAppTop_presentationLimitPreAdicSpaceComap]
   intro a ha
-  rw [RingHom.mem_ker, RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem.mpr ha, map_zero]
+  rw [presentationLimitAppTop_comp_quotientComap, RingHom.mem_ker, RingHom.comp_apply,
+    Ideal.Quotient.eq_zero_iff_mem.mpr ha, map_zero]
 
-include hJ in
-/-- **The factorisation property of the quotient morphism.** Let `A` be a Huber ring and
-`J` a closed ideal, and suppose `Spa(A, A⁺)` and `Spa(A ⧸ J, (A ⧸ J)⁺)` are sheafy. Then
-a morphism `f : X ⟶ Spa(A, A⁺)` out of an adic space whose global-sections map `A → 𝒪_X(X)` kills
-`J` factors uniquely through the quotient morphism `Spa(A ⧸ J, (A ⧸ J)⁺) ⟶ Spa(A, A⁺)`. -/
-theorem existsUnique_comp_presentationLimitPreAdicSpaceQuotientComap_eq
-    (hsheaf : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa S.plus))
-      (presentationLimitPresheaf P S.plus))
-    (hX : isAdic X)
+/-- **The factorisation property of the quotient morphism.** Let `A` be a Huber ring and `J` an
+ideal, and suppose `Spa(A ⧸ J, (A ⧸ J)⁺)` is sheafy. Then a morphism `f : X ⟶ Spa(A, A⁺)` out of an
+adic space whose global-sections map `A → 𝒪_X(X)` kills `J` factors uniquely through the quotient
+morphism `Spa(A ⧸ J, (A ⧸ J)⁺) ⟶ Spa(A, A⁺)`. -/
+theorem existsUnique_comp_presentationLimitPreAdicSpaceQuotientComap_eq (hX : isAdic X)
     (f : X ⟶ presentationLimitPreAdicSpace P S.plus S.isRingOfIntegralElements.isPowerBounded_of_mem
       hS)
     (hf : J ≤ RingHom.ker (presentationLimitAppTop P S.plus _ hS f)) :
     ∃! g, g ≫ presentationLimitPreAdicSpaceQuotientComap S P hS J hsheafJ = f := by
-  let i := presentationLimitPreAdicSpaceQuotientComap S P hS J hsheafJ
-  let Y : SheafyPreAdicSpace.{u} := ⟨presentationLimitPreAdicSpace P S.plus
-    S.isRingOfIntegralElements.isPowerBounded_of_mem hS, hsheaf⟩
-  let Z : SheafyPreAdicSpace.{u} := ⟨presentationLimitPreAdicSpace (P.quotient J)
-    (S.quotient J).plus (S.quotient J).isRingOfIntegralElements.isPowerBounded_of_mem
-    (P.quotient_ringOfDefinition_le_quotient_plus hS J), hsheafJ⟩
-  let X' : SheafyPreAdicSpace.{u} := ⟨X, hX.isSheafy⟩
-  let i' : Z ⟶ Y := ObjectProperty.homMk i
-  have : Mono i' := SheafyPreAdicSpace.mono_of_isClosedImmersion i'
-    (isClosedImmersion_presentationLimitPreAdicSpaceQuotientComap S P hS J hsheafJ hJ)
-  -- on each open affinoid subspace `U ≅ Spa(B, B⁺)`, the restriction of `f` factors through `i`
-  have hloc (U : X.affinoidOpens) : ∃ g : X.restrict U.val.isOpenEmbedding ⟶ Z.obj,
-      g ≫ i = X.ofRestrict U.val.isOpenEmbedding ≫ f := by
-    obtain ⟨B, _, _, _, _, _, _, _, T, P', hT, ⟨e⟩⟩ := (isAffinoid_iff_exists_complete _).mp
-      ((mem_propOpens_iff _).mp U.property)
-    have hsheafT : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa T.plus))
-        (presentationLimitPresheaf P' T.plus) :=
-      ObjectProperty.prop_of_iso isSheafy e (isSheafy_restrict _ hX.isSheafy)
-    have hf' : J ≤ RingHom.ker (presentationLimitHomPairHom P P' S T hS hT
-        ((e.inv ≫ X.ofRestrict U.val.isOpenEmbedding) ≫ f)).toRingHom := by
-      rw [presentationLimitHomPairHom_toRingHom, ker_presentationLimitHomRingHom]
-      exact hf.trans (ker_presentationLimitAppTop_le_comp P S.plus _ hS _ f)
-    obtain ⟨g, hg⟩ := exists_comp_presentationLimitPreAdicSpaceQuotientComap_eq P P' S T hS hT J
-      hsheafJ hsheafT _ hf'
-    exact ⟨e.hom ≫ g, by rw [Category.assoc, hg, Category.assoc, e.hom_inv_id_assoc]⟩
-  choose g hg using hloc
-  -- the local factorisations glue, since `i` is a monomorphism of sheafy pre-adic spaces
-  obtain ⟨g', hg'⟩ := SheafyPreAdicSpace.exists_comp_eq_of_iSup_eq_top i'
-    (ObjectProperty.homMk f : X' ⟶ Y) (fun U : X.affinoidOpens ↦ U.val)
-    ((sSup_eq_iSup' _).symm.trans ((isLocallyAffinoid_iff_sSup_eq_top X).mp hX.isLocallyAffinoid))
-    g hg
-  refine ⟨g'.hom, congrArg InducedCategory.Hom.hom hg', fun g'' hg'' ↦ ?_⟩
-  -- uniqueness: `i` is a monomorphism
-  have h : (ObjectProperty.homMk g'' : X' ⟶ Z) ≫ i' = g' ≫ i' := by
-    ext1
-    exact hg''.trans (congrArg InducedCategory.Hom.hom hg').symm
-  exact congrArg InducedCategory.Hom.hom ((cancel_mono i').mp h)
+  -- the global-sections map of `f` descends to `A ⧸ J`
+  let ψ := Ideal.Quotient.lift J (presentationLimitAppTop P S.plus _ hS f)
+    fun _ ha ↦ RingHom.mem_ker.mp (hf ha)
+  have hψ : Continuous ψ :=
+    continuous_coinduced_dom.mpr (continuous_presentationLimitAppTop P S.plus _ hS f)
+  -- it preserves integral elements, because the integral sections are integrally closed; `ψ'` is
+  -- `ψ` with the sections written through `toRingPresheafedSpace`, as in the instance saying so,
+  -- which agrees with the codomain of `ψ` only up to unfolding
+  let ψ' : A ⧸ J →+* X.toRingPresheafedSpace.presheaf.obj (Opposite.op (⊤ : Opens X)) := ψ
+  have hψplus : (S.quotient J).plus ≤ (X.plusSubring ⊤).comap ψ' := by
+    rw [Pair.quotient_plus, Subring.integralClosure_subring_le_iff]
+    exact Subring.map_le_iff_le_comap.mpr fun _ ha ↦
+      presentationLimitAppTop_mem_plus P S.plus _ hS f ha
+  obtain ⟨g, hg⟩ := exists_presentationLimitAppTop_eq (P.quotient J) (S.quotient J).plus
+    (S.quotient J).isRingOfIntegralElements.isPowerBounded_of_mem
+    (P.quotient_ringOfDefinition_le_quotient_plus hS J) hX ψ hψ hψplus
+  have hgf : g ≫ presentationLimitPreAdicSpaceQuotientComap S P hS J hsheafJ = f :=
+    presentationLimitAppTop_injective P S.plus _ hS hX.isSheafy <| by
+      rw [presentationLimitAppTop_comp_quotientComap, hg, Ideal.Quotient.lift_comp_mk]
+  refine ⟨g, hgf, fun g' hg' ↦ presentationLimitAppTop_injective _ _ _ _ hX.isSheafy <|
+    Ideal.Quotient.ringHom_ext ?_⟩
+  rw [← presentationLimitAppTop_comp_quotientComap P S hS J hsheafJ,
+    ← presentationLimitAppTop_comp_quotientComap P S hS J hsheafJ, hg', hgf]
 
-include hJ in
-/-- **Morphisms into the closed subspace cut out by `J`.** Let `A` be a Huber
-ring and `J` a closed ideal, and suppose `Spa(A, A⁺)` and `Spa(A ⧸ J, (A ⧸ J)⁺)` are sheafy. A
-morphism `f : X ⟶ Spa(A, A⁺)` out of an adic space factors through the quotient morphism
-`Spa(A ⧸ J, (A ⧸ J)⁺) ⟶ Spa(A, A⁺)` exactly when its global-sections map `A → 𝒪_X(X)` kills `J`;
-the factorisation is then unique
+/-- **Morphisms into the closed subspace cut out by `J`.** Let `A` be a Huber ring and `J` an ideal,
+and suppose `Spa(A ⧸ J, (A ⧸ J)⁺)` is sheafy. A morphism `f : X ⟶ Spa(A, A⁺)` out of an adic space
+factors through the quotient morphism `Spa(A ⧸ J, (A ⧸ J)⁺) ⟶ Spa(A, A⁺)` exactly when its
+global-sections map `A → 𝒪_X(X)` kills `J`; the factorisation is then unique
 (`existsUnique_comp_presentationLimitPreAdicSpaceQuotientComap_eq`). -/
-theorem exists_comp_presentationLimitPreAdicSpaceQuotientComap_eq_iff
-    (hsheaf : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa S.plus))
-      (presentationLimitPresheaf P S.plus))
-    (hX : isAdic X)
+theorem exists_comp_presentationLimitPreAdicSpaceQuotientComap_eq_iff (hX : isAdic X)
     (f : X ⟶ presentationLimitPreAdicSpace P S.plus S.isRingOfIntegralElements.isPowerBounded_of_mem
       hS) :
     (∃ g, g ≫ presentationLimitPreAdicSpaceQuotientComap S P hS J hsheafJ = f) ↔
       J ≤ RingHom.ker (presentationLimitAppTop P S.plus _ hS f) := by
   refine ⟨fun ⟨g, hg⟩ ↦ ?_, fun hf ↦
-    (existsUnique_comp_presentationLimitPreAdicSpaceQuotientComap_eq P S hS J hJ hsheafJ hsheaf hX
+    (existsUnique_comp_presentationLimitPreAdicSpaceQuotientComap_eq P S hS J hsheafJ hX
       f hf).exists⟩
   subst hg
   exact le_ker_presentationLimitAppTop_comp_quotientComap P S hS J hsheafJ g

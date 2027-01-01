@@ -53,10 +53,8 @@ universe u
 
 variable {A B C : Type u}
   [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
-  [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B]
-  [CompleteSpace B] [T0Space B] [IsHuberRing B]
-  [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C]
-  [CompleteSpace C] [T0Space C] [IsHuberRing C]
+  [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
+  [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C]
   [Algebra A B] [Algebra A C]
   [IsAdicHom (algebraMap A B)] [IsAdicHom (algebraMap A C)]
   {Z X Y S : AdicSpace.{u}}

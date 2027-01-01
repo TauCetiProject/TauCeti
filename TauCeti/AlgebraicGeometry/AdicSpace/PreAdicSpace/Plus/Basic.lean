@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Hom
 
 import Mathlib.RingTheory.Valuation.Integers
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.RingTheory.Valuation.Integral.Basic
 
 /-!
 # The integral sections `𝒪_X⁺` of a pre-adic space
@@ -43,6 +46,8 @@ For the pre-adic space `Spa(A, A⁺)` of a Huber pair, `𝒪_X⁺(U)` is the plu
 
 * `TauCeti.PreAdicSpace.mem_plusSubring_iff`: a section lies in `𝒪_X⁺(U)` exactly when its germ at
   every point of `U` is sub-unit for the stalk valuation.
+* `TauCeti.PreAdicSpace.isIntegrallyClosedIn_plusSubring`: `𝒪_X⁺(U)` is integrally closed in
+  `𝒪_X(U)`.
 * `TauCeti.PreAdicSpace.plusSubring_le_comap`: restriction preserves integral sections.
 * `TauCeti.PreAdicSpace.Hom.plusSubring_le_comap`: morphisms of pre-adic spaces preserve integral
   sections.
@@ -87,6 +92,13 @@ theorem mem_plusSubring_iff {U : Opens X} {f : X.toRingPresheafedSpace.presheaf.
   refine Subtype.forall.trans (forall_congr' fun x ↦ forall_congr' fun hx ↦ ?_)
   rw [Subring.mem_comap, Valuation.mem_integer_iff, ← map_one (X.stalkValuation x).valuation,
     ValuationSpectrum.valuation_le_iff]
+
+/-- **The integral sections are integrally closed**: a section over `U` that is integral over
+`𝒪_X⁺(U)` lies in `𝒪_X⁺(U)`, because the integers of each stalk valuation are integrally closed. -/
+instance isIntegrallyClosedIn_plusSubring (U : Opens X) :
+    IsIntegrallyClosedIn (X.plusSubring U) (X.toRingPresheafedSpace.presheaf.obj (op U)) :=
+  Subring.isIntegrallyClosedIn_iff.mpr fun _ hf ↦ Subring.mem_iInf.mpr fun x ↦
+    Subring.integralClosure_subring_le_iff.mpr (iInf_le _ x) ((mem_integralClosure_iff _ _).mpr hf)
 
 /-- **Restriction preserves integral sections**: for opens `V ⊆ U`, the restriction map
 `𝒪_X(U) → 𝒪_X(V)` carries `𝒪_X⁺(U)` into `𝒪_X⁺(V)`. -/

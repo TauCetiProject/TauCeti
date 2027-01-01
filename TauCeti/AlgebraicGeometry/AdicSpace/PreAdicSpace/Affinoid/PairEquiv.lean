@@ -36,6 +36,8 @@ complete.
 * `TauCeti.ValuationSpectrum.presentationLimitHomPairHom_presentationLimitPreAdicSpacePairComap`,
   `TauCeti.ValuationSpectrum.presentationLimitPreAdicSpacePairComap_presentationLimitHomPairHom`:
   the two inverse identities for complete Hausdorff `B`.
+* `TauCeti.ValuationSpectrum.presentationLimitHomPairHom_comp_pairComap`: recovery is natural in
+  the target pair, of which neither ring has to be complete.
 * `TauCeti.ValuationSpectrum.presentationLimitAppTop_pairComap`,
   `TauCeti.ValuationSpectrum.presentationLimitAppTop_comp_pairComap`: the global-sections map of
   the induced morphism, and naturality of global-sections maps in the Huber pair. Neither needs
@@ -270,6 +272,27 @@ theorem presentationLimitHomPairHom_presentationLimitPreAdicSpacePairComap (φ :
     P S.plus S.isRingOfIntegralElements.isPowerBounded_of_mem hS
     P' T.plus T.isRingOfIntegralElements.isPowerBounded_of_mem hT
     φ.toRingHom φ.continuous_toRingHom φ.map_mem_plus hsheaf
+
+/-- **Naturality of recovery in the target pair**: the pair morphism of
+`f : Spa(B, B⁺) ⟶ Spa(C, C⁺)` followed by the morphism induced by `χ : (A, A⁺) → (C, C⁺)` is `χ`
+followed by the pair morphism of `f`. Only `B` has to be complete and Hausdorff. -/
+@[simp]
+theorem presentationLimitHomPairHom_comp_pairComap {C : Type u} [CommRing C] [TopologicalSpace C]
+    [IsTopologicalRing C] [IsHuberRing C] (Q : PairOfDefinition C) (U : Pair C)
+    (hU : Q.ringOfDefinition ≤ U.plus)
+    (hsheafC : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa U.plus))
+      (presentationLimitPresheaf Q U.plus)) (χ : Pair.Hom S U)
+    (f : presentationLimitPreAdicSpace P' T.plus
+      T.isRingOfIntegralElements.isPowerBounded_of_mem hT ⟶
+      presentationLimitPreAdicSpace Q U.plus
+        U.isRingOfIntegralElements.isPowerBounded_of_mem hU) :
+    presentationLimitHomPairHom P P' S T hS hT
+        (f ≫ presentationLimitPreAdicSpacePairComap P Q hS hU hsheafC χ) =
+      (presentationLimitHomPairHom Q P' U T hU hT f).comp χ := by
+  apply Pair.Hom.ext
+  simp only [presentationLimitHomPairHom_toRingHom, Pair.Hom.toRingHom_comp,
+    presentationLimitHomRingHom_eq_comp_presentationLimitAppTop,
+    presentationLimitAppTop_comp_pairComap, RingHom.comp_assoc]
 
 /-- **Every morphism between affinoid spectra is induced by its pair morphism**: for complete
 Hausdorff `B` and sheafy `Spa(B, B⁺)`, a pre-adic morphism

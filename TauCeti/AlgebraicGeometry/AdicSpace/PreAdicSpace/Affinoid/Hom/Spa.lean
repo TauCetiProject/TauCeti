@@ -45,11 +45,10 @@ adic space has one, and it is unique.
 
 ## Main results
 
-* `TauCeti.ValuationSpectrum.exists_presentationLimitAppTop_eq_of_iso`: the construction for a
-  source isomorphic to a sheafy `Spa(B, B⁺)` with `B` complete and Hausdorff and `B⁺` integrally
-  closed in `B`.
 * `TauCeti.ValuationSpectrum.exists_presentationLimitAppTop_eq`: the construction for an adic
   source, by gluing over the open affinoid subspaces.
+* `TauCeti.ValuationSpectrum.exists_presentationLimitAppTop_eq_of_iso`: the same for a source
+  isomorphic to a sheafy `Spa(B, B⁺)`.
 * `TauCeti.AdicSpace.homSpaEquiv_comp`: naturality in the source. Naturality in the Huber pair is
   `TauCeti.ValuationSpectrum.presentationLimitAppTop_comp_pairComap`.
 * `TauCeti.AdicSpace.comp_homSpaMap`, `TauCeti.AdicSpace.homSpaMap_homSpaMap`: `homSpaMap` is
@@ -84,12 +83,11 @@ variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   (P : PairOfDefinition A) (Aplus : Subring A)
   (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (hP : P.ringOfDefinition ≤ Aplus)
 
-/-- **Morphisms from an affinoid into `Spa(A, A⁺)` from global sections.** If `X` is isomorphic to
-`Spa(B, B⁺)` with sheafy structure presheaf, where `B` is complete and Hausdorff and `B⁺` is
-integrally closed in `B`, every continuous ring map `A → 𝒪_X(X)` carrying `A⁺` into `𝒪_X⁺(X)` is
-the global-sections map of a morphism `X ⟶ Spa(A, A⁺)`. -/
-theorem exists_presentationLimitAppTop_eq_of_iso {B : Type u} [CommRing B] [UniformSpace B]
-    [IsUniformAddGroup B] [IsTopologicalRing B] [CompleteSpace B] [T0Space B]
+/-- The construction of `exists_presentationLimitAppTop_eq` for a source isomorphic to a sheafy
+`Spa(B, B⁺)` with `B` complete and Hausdorff and `B⁺` integrally closed in `B`: the ring map `A → B`
+given by `φ` induces the morphism. -/
+private theorem exists_presentationLimitAppTop_eq_of_iso_complete {B : Type u} [CommRing B]
+    [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B] [CompleteSpace B] [T0Space B]
     (P' : PairOfDefinition B) (Bplus : Subring B) [IsIntegrallyClosedIn Bplus B]
     (hBplus : ∀ ⦃b⦄, b ∈ Bplus → IsPowerBounded b) (hP' : P'.ringOfDefinition ≤ Bplus)
     {X : PreAdicSpace.{u}}
@@ -133,7 +131,7 @@ theorem exists_presentationLimitAppTop_eq {X : PreAdicSpace.{u}} (hX : PreAdicSp
     obtain ⟨B, _, _, _, _, _, _, _, T, P', hT, hsheaf, ⟨e⟩⟩ :=
       hX.isSheafy.exists_complete_isSheaf_of_mem_affinoidOpens i.property
     have := T.isRingOfIntegralElements.isIntegrallyClosedIn
-    exact exists_presentationLimitAppTop_eq_of_iso P Aplus hAplus hP P' T.plus
+    exact exists_presentationLimitAppTop_eq_of_iso_complete P Aplus hAplus hP P' T.plus
       T.isRingOfIntegralElements.isPowerBounded_of_mem hT hsheaf e _
       ((X.ofRestrict (U i).isOpenEmbedding).continuous_appTop.comp hφ)
       fun a ha ↦ (X.ofRestrict (U i).isOpenEmbedding).appTop_mem_plusSubring (hplus a ha)
@@ -157,6 +155,25 @@ theorem exists_presentationLimitAppTop_eq {X : PreAdicSpace.{u}} (hX : PreAdicSp
   refine PreAdicSpace.ext_of_appTop_ofRestrict hX.isSheafy U hU fun i ↦ ?_
   rw [← RingHom.comp_apply, ← presentationLimitAppTop_comp, PreAdicSpace.ofRestrict_glueMorphisms,
     hf, RingHom.comp_apply]
+
+/-- **Morphisms from an affinoid into `Spa(A, A⁺)` from global sections.** If `X` is isomorphic to
+`Spa(B, B⁺)` with sheafy structure presheaf, every continuous ring map `A → 𝒪_X(X)` carrying `A⁺`
+into `𝒪_X⁺(X)` is the global-sections map of a morphism `X ⟶ Spa(A, A⁺)`. The ring `B` need not be
+complete, and `B⁺` need not be integrally closed. -/
+theorem exists_presentationLimitAppTop_eq_of_iso {B : Type u} [CommRing B] [TopologicalSpace B]
+    [IsTopologicalRing B] (P' : PairOfDefinition B) (Bplus : Subring B)
+    (hBplus : ∀ ⦃b⦄, b ∈ Bplus → IsPowerBounded b) (hP' : P'.ringOfDefinition ≤ Bplus)
+    {X : PreAdicSpace.{u}}
+    (hsheaf : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa Bplus))
+      (presentationLimitPresheaf P' Bplus))
+    (e : X ≅ presentationLimitPreAdicSpace P' Bplus hBplus hP')
+    (φ : A →+* (X.toPresheafedSpace.presheaf.obj (Opposite.op ⊤)).obj) (hφ : Continuous φ)
+    (hplus : ∀ a ∈ Aplus, φ a ∈ X.plusSubring ⊤) :
+    ∃ f : X ⟶ presentationLimitPreAdicSpace P Aplus hAplus hP,
+      presentationLimitAppTop P Aplus hAplus hP f = φ :=
+  exists_presentationLimitAppTop_eq P Aplus hAplus hP
+    (ObjectProperty.prop_of_iso _ e.symm
+      (isAdic_presentationLimitPreAdicSpace P' Bplus hBplus hP' hsheaf)) φ hφ hplus
 
 end ValuationSpectrum
 
