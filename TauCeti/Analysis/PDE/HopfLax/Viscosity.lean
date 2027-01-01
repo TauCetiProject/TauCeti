@@ -64,9 +64,10 @@ into the Hamilton–Jacobi equation.
   `H` convex and superlinear, the Hopf–Lax value is a viscosity solution of `∂ₜu + H(∇u) = 0`
   (Evans, §10.3.4, Theorem 3, existence).
 * `TauCeti.IsViscositySolution.eqOn_update_hopfLax_legendreTransformToReal`: for a Lipschitz datum
-  `g`, every bounded uniformly continuous viscosity solution on `(0, T) × E` with initial datum
-  `g` is the Hopf–Lax value extended by `g` at time `0` (Evans, §10.3.4, Theorem 3, uniqueness).
-  The datum is then bounded, as the value of a bounded solution at time `0`.
+  `g`, every viscosity solution on `(0, T) × E` that is bounded and uniformly continuous on
+  `[0, T] × E` and has initial datum `g` is on `[0, T]` the Hopf–Lax value extended by `g` at time
+  `0` (Evans, §10.3.4, Theorem 3, uniqueness). When `0 ≤ T`, the datum is then bounded, as the value
+  of a bounded solution at time `0`.
 
 ## References
 
@@ -192,8 +193,9 @@ Let `H` be a convex superlinear Hamiltonian on a finite-dimensional real inner p
 `L = H*` its real Legendre transform, and `g` a Lipschitz datum. If `v` is a viscosity
 solution of `∂ₜv + H(∇v) = 0` in `(0, T) × E` that is bounded and uniformly continuous on
 `[0, T] × E` with `v (0, ·) = g`, then on `[0, T]` it agrees with the Hopf–Lax value of `g` for
-`L` extended by `g` at time `0`. The datum `g = v (0, ·)` is then bounded, so this is the
-uniqueness of the bounded uniformly continuous solution for bounded Lipschitz data. -/
+`L` extended by `g` at time `0`. When `0 ≤ T`, the datum `g = v (0, ·)` is then bounded, so this is
+the uniqueness of the bounded uniformly continuous solution for bounded Lipschitz data. When
+`T < 0`, the interval `[0, T]` is empty and there is nothing to prove. -/
 theorem IsViscositySolution.eqOn_update_hopfLax_legendreTransformToReal {T : ℝ} {v : ℝ → E → ℝ}
     (hv : IsViscositySolution (evolutionEquation fun _ p ↦ H p) (Ioo 0 T ×ˢ univ) (uncurry v))
     (hvc : UniformContinuousOn (uncurry v) (Icc 0 T ×ˢ univ))

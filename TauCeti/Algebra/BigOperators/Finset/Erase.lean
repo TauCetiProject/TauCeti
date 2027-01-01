@@ -44,6 +44,9 @@ product over the same interval of the subtype without that element, times the re
 * `Finset.prod_mul_mul_eq_prod_mul_mul_of_eq_outside_two`,
   `Finset.sum_add_add_eq_sum_add_add_of_eq_outside_two`: for distinct `a, b ∈ s` and two functions
   that agree outside `{a, b}`, the products (sums) on `s` differ only by the values at `a` and `b`.
+* `Function.Injective.prod_comp_eq_prod_erase`, `Function.Injective.sum_comp_eq_sum_erase`: a
+  product (sum) of `g ∘ f`, for an injection `f` onto the complement of `{i₀}`, is the product (sum)
+  of `g` over `univ.erase i₀`.
 * `Fintype.prod_smul_eq_smul_prod_erase_smul`, `Fintype.sum_vadd_eq_vadd_sum_erase_vadd`: scaling
   a family `x` by the product of all entries of `m` scales each `xᵢ` by `mᵢ` and by the product of
   the other entries of `m`.
@@ -166,6 +169,24 @@ theorem prod_mul_mul_eq_prod_mul_mul_of_eq_outside_two {ι M : Type*} [CommMonoi
   ac_rfl
 
 end Finset
+
+namespace Function.Injective
+
+/-- **Reindexing a product along an injection onto the complement of one index**: if the range of
+the injective map `f` is the complement of `{i₀}`, the product of `g ∘ f` is the product of `g` over
+the indices other than `i₀`. -/
+@[to_additive /-- **Reindexing a sum along an injection onto the complement of one index**: if the
+range of the injective map `f` is the complement of `{i₀}`, the sum of `g ∘ f` is the sum of `g`
+over the indices other than `i₀`. -/]
+theorem prod_comp_eq_prod_erase {ι κ M : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
+    [CommMonoid M] {f : ι → κ} (hf : Injective f) {i₀ : κ} (hrange : Set.range f = {i₀}ᶜ)
+    (g : κ → M) : ∏ j, g (f j) = ∏ i ∈ Finset.univ.erase i₀, g i := by
+  rw [← Finset.prod_image hf.injOn]
+  congr 1
+  ext i
+  simpa [eq_comm] using Set.ext_iff.mp hrange i
+
+end Function.Injective
 
 namespace Fintype
 

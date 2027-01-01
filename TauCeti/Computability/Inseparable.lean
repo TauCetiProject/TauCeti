@@ -8,6 +8,8 @@ module
 public import Mathlib.Computability.PartrecCode
 public import Mathlib.Computability.RE
 import TauCeti.Computability.Enumeration.Domain
+import TauCeti.Computability.Partrec.Code
+import TauCeti.Computability.RE
 
 /-!
 # Computably inseparable sets
@@ -126,26 +128,13 @@ theorem disjoint_diagonalFiber {b b' : ℕ} (h : b ≠ b') :
 `b`. -/
 private theorem exists_computable_dom_eval_iff_mem_diagonalFiber :
     ∃ g : ℕ → Code, Computable g ∧ ∀ b e, ((g b).eval e).Dom ↔ e ∈ diagonalFiber b := by
-  -- on the input `⟨b, e⟩`, run `φ_e(e)` and halt with output `0` exactly when it returns `b`
-  let F : ℕ →. ℕ := fun n => ((Denumerable.ofNat Code n.unpair.2).eval n.unpair.2).bind
-    fun y => cond (y == n.unpair.1) (Part.some 0) Part.none
-  have hF : Partrec F := by
-    have hu : Primrec fun n : ℕ => n.unpair := Primrec.unpair
-    refine Partrec.bind (Code.eval_part.comp
-      ((Primrec.ofNat Code).comp (Primrec.snd.comp hu)).to_comp
-      (Primrec.snd.comp hu).to_comp) ?_
-    exact Partrec.cond (Primrec.beq.comp Primrec.snd
-      (Primrec.fst.comp (hu.comp Primrec.fst))).to_comp
-      (Partrec.const' _) Partrec.none
-  obtain ⟨c, hc⟩ := Code.exists_code.1 (Partrec.nat_iff.1 hF)
-  refine ⟨Code.curry c, (Code.primrec₂_curry.comp (Primrec.const c) Primrec.id).to_comp,
-    fun b e => ?_⟩
-  rw [Code.eval_curry, hc, mem_diagonalFiber, Part.dom_iff_mem]
-  simp only [F, Nat.unpair_pair, Part.mem_bind_iff]
-  constructor
-  · rintro ⟨_, y, hy, hb⟩
-    cases hyb : y == b <;> simp_all
-  · exact fun hb => ⟨0, b, hb, by simp⟩
+  have hre : REPred fun p : ℕ × ℕ =>
+      (p.2, p.1) ∈ (PFun.graph fun e : ℕ => (Denumerable.ofNat Code e).eval e) :=
+    (Code.partrec₂_eval_ofNat.comp Computable.id Computable.id).rePred_mem_graph.comp
+      (Computable.snd.pair Computable.fst)
+  refine ⟨hre.to₂.specialize, hre.to₂.primrec_specialize.to_comp, fun b e => ?_⟩
+  rw [← Encodable.encode_nat e, hre.to₂.eval_specialize]
+  simp [Part.assert, PFun.graph, mem_diagonalFiber]
 
 /-- A **c.e. index of the diagonal fiber** over `b`: a code whose domain is the set of indices `e`
 with `φ_e(e) = b`. It depends computably on `b`. -/

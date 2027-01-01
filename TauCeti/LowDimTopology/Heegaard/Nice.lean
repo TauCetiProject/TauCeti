@@ -49,7 +49,8 @@ the hat differential moving two points is an empty embedded rectangle, with mult
 one, is proved in `TauCeti.LowDimTopology.Heegaard.Rectangle`, assuming that the boundary of every
 region without basepoints is connected (`TauCeti.HeegaardRegionSystem.IsConnectedCrossingSign`).
 The corresponding statement for a domain moving one
-point, including the case of a domain made of squares only, is not proved here.
+point, which is an empty embedded bigon, is proved under the same assumption in
+`TauCeti.LowDimTopology.Heegaard.EmptyBigon`.
 
 ## Main definitions
 

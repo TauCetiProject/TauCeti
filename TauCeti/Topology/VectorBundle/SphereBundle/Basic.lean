@@ -218,6 +218,11 @@ variable {F E} in
 theorem mem_sphereBundle {v : TotalSpace F E} : v ∈ sphereBundle F E ↔ ‖v.snd‖ = 1 :=
   Iff.rfl
 
+variable {F E} in
+/-- The zero section lies in the unit disc bundle. -/
+theorem zeroSection_mem_discBundle (b : B) : zeroSection F E b ∈ discBundle F E :=
+  mem_discBundle.2 (norm_zero.trans_le zero_le_one)
+
 /-- The unit sphere bundle lies in the unit disc bundle. -/
 theorem sphereBundle_subset_discBundle : sphereBundle F E ⊆ discBundle F E :=
   gaugeSphereBundle_subset_gaugeDiscBundle _
@@ -558,6 +563,46 @@ theorem eq_or_eq_sphereBundleNeg_of_sphereBundleProj_eq (hF : Module.finrank ℝ
   · exact .inr (Subtype.ext (congrArg (TotalSpace.mk _) h))
 
 end Neg
+
+/-- The zero section of a bundle with a Riemannian metric lies in the unit disc bundle. The zero
+vectors are those of the given additive structure on the fibres, which the norm of the metric keeps
+definitionally; for a normal bundle that is slow to check in place. -/
+theorem zeroSection_mem_discBundle_of_riemannianBundle {B F : Type*} {E : B → Type*}
+    [∀ b, TopologicalSpace (E b)] [∀ b, AddCommGroup (E b)] [∀ b, Module ℝ (E b)]
+    [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)] [RiemannianBundle E]
+    (b : B) : zeroSection F E b ∈ discBundle F E :=
+  zeroSection_mem_discBundle (F := F) (E := E) b
+
+section Maps
+
+/-! ### Maps from the disc bundle
+
+A map `Φ` from the total space restricts to the unit disc bundle. -/
+
+variable {B F : Type*} {E : B → Type*} [∀ b, NormedAddCommGroup (E b)]
+  [TopologicalSpace (TotalSpace F E)] {X : Type*} [TopologicalSpace X] {Φ : TotalSpace F E → X}
+
+/-- A continuous injective map from the total space to a Hausdorff space restricts to a closed
+embedding of the unit disc bundle, if the latter is compact. -/
+theorem _root_.Continuous.isClosedEmbedding_comp_val_discBundle [CompactSpace (discBundle F E)]
+    [T2Space X] (hc : Continuous Φ) (hi : Function.Injective Φ) :
+    Topology.IsClosedEmbedding fun v : discBundle F E ↦ Φ v :=
+  (hc.comp continuous_subtypeVal).isClosedEmbedding (hi.comp Subtype.val_injective)
+
+/-- An open map from the total space maps the open disc bundle onto an open set, if the fibre norm
+is continuous. -/
+theorem _root_.IsOpenMap.isOpen_image_norm_lt_one [ContinuousFiberNorm F E] (ho : IsOpenMap Φ) :
+    IsOpen ((fun v : discBundle F E ↦ Φ v) '' {v | ‖(v : TotalSpace F E).snd‖ < 1}) := by
+  have hU : {v : TotalSpace F E | ‖v.snd‖ < 1} ⊆ discBundle F E := fun _ hv ↦
+    mem_discBundle.2 (le_of_lt hv)
+  have h : (fun v : discBundle F E ↦ Φ v) '' {v | ‖(v : TotalSpace F E).snd‖ < 1} =
+      Φ '' {v | ‖v.snd‖ < 1} := by
+    rw [← image_image Φ Subtype.val]
+    exact congrArg (Φ '' ·) (Subtype.coe_image_of_subset hU)
+  rw [h]
+  exact ho _ (isOpen_lt ContinuousFiberNorm.continuous_norm continuous_const)
+
+end Maps
 
 section Closed
 

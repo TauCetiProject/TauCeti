@@ -61,7 +61,8 @@ in that at `c • A`. So conjugation by `c` maps `I_T` into `I_{T'}` and `D_T` i
 * `TauCeti.GaloisRep.map_inertiaSubgroup_subset_inertiaAbove`: the inertia group of a place of `Ω`
   above a place of `T` lies in `I_T`.
 * `TauCeti.GaloisRep.inertiaAbove_mono`, `TauCeti.GaloisRep.inertiaAbove_empty`,
-  `TauCeti.GaloisRep.inertiaAbove_union`: `I_T` is monotone in `T`, and a union over `T`.
+  `TauCeti.GaloisRep.inertiaAbove_union`, `TauCeti.GaloisRep.inv_mem_inertiaAbove`: `I_T` is
+  monotone in `T`, a union over `T`, and closed under inversion.
 * `TauCeti.GaloisRep.restrictScalars_mem_inertiaAbove`: for a tower `E ⊆ L ⊆ Ω`, an element of
   the inertia above a set `U` of places of `L` lies, over `E`, in the inertia above every set
   containing the places of `E` below `U`.
@@ -69,7 +70,8 @@ in that at `c • A`. So conjugation by `c` maps `I_T` into `I_{T'}` and `D_T` i
   `TauCeti.GaloisRep.decompositionSubgroup_subset_decompositionAbove`: membership in `D_T`, and
   the decomposition group of a place of `Ω` above a place of `T` lies in `D_T`.
 * `TauCeti.GaloisRep.decompositionAbove_mono`, `TauCeti.GaloisRep.decompositionAbove_empty`,
-  `TauCeti.GaloisRep.decompositionAbove_union`: `D_T` is monotone in `T`, and a union over `T`.
+  `TauCeti.GaloisRep.decompositionAbove_union`, `TauCeti.GaloisRep.inv_mem_decompositionAbove`:
+  `D_T` is monotone in `T`, a union over `T`, and closed under inversion.
 * `TauCeti.GaloisRep.inertiaAbove_subset_decompositionAbove`: `I_T ⊆ D_T`.
 * `ValuationSubring.IsCenteredAt.ringEquiv_smul_equivOfRingEquiv`: a ring automorphism `c` of `Ω`
   restricting to `τ` on `E` moves the places of `Ω` above `v` to places above `τ(v)`.
@@ -138,6 +140,11 @@ theorem inertiaAbove_empty : inertiaAbove E Ω ∅ = ∅ := by
 theorem inertiaAbove_union : inertiaAbove E Ω (T ∪ T') = inertiaAbove E Ω T ∪ inertiaAbove E Ω T' :=
   Set.biUnion_union T T' _
 
+/-- `I_T` is closed under inversion. -/
+theorem inv_mem_inertiaAbove (hσ : σ ∈ inertiaAbove E Ω T) : σ⁻¹ ∈ inertiaAbove E Ω T := by
+  obtain ⟨v, hv, A, hA, hσA⟩ := mem_inertiaAbove_iff.mp hσ
+  exact mem_inertiaAbove_iff.mpr ⟨v, hv, A, hA, inv_mem hσA⟩
+
 /-- **Inertia above along a tower.** For a tower of fields `E ⊆ L ⊆ Ω`, an element of the inertia
 above a set `U` of finite places of `L` lies, read over `E`, in the inertia above every set `T` of
 finite places of `E` containing the places below `U`: an inertia group of a place of `Ω` over `L`
@@ -186,6 +193,12 @@ theorem decompositionAbove_empty : decompositionAbove E Ω ∅ = ∅ := by
 theorem decompositionAbove_union :
     decompositionAbove E Ω (T ∪ T') = decompositionAbove E Ω T ∪ decompositionAbove E Ω T' :=
   Set.biUnion_union T T' _
+
+/-- `D_T` is closed under inversion. -/
+theorem inv_mem_decompositionAbove (hσ : σ ∈ decompositionAbove E Ω T) :
+    σ⁻¹ ∈ decompositionAbove E Ω T := by
+  obtain ⟨v, hv, A, hA, hσA⟩ := mem_decompositionAbove_iff.mp hσ
+  exact mem_decompositionAbove_iff.mpr ⟨v, hv, A, hA, inv_mem hσA⟩
 
 /-- The inertia above `T` lies in the decomposition above `T`: `I_T ⊆ D_T`. -/
 theorem inertiaAbove_subset_decompositionAbove : inertiaAbove E Ω T ⊆ decompositionAbove E Ω T :=
