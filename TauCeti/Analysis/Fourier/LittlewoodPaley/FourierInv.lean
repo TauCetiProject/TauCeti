@@ -20,7 +20,8 @@ the critical homogeneous Besov expression used in the refined Sobolev inequality
 ## Main definitions
 
 * `ContDiffBump.littlewoodPaleyFourierInv`: the continuous Littlewood–Paley block.
-* `ContDiffBump.littlewoodPaleyBesovSup`: the supremum of the weighted blocks.
+* `ContDiffBump.littlewoodPaleyBesovSup`: the supremum of the weighted blocks, which vanishes at
+  zero, is absolutely homogeneous and is subadditive.
 -/
 
 public section
@@ -76,6 +77,7 @@ theorem continuous_littlewoodPaleyFourierInv (φ : ContDiffBump (0 : V)) (j : �
   (ContDiffBump.integrable_littlewoodPaley_smul_fourier φ j f).continuous_fourierInv
 
 /-- The continuous Littlewood–Paley blocks are additive in the function. -/
+@[simp]
 theorem littlewoodPaleyFourierInv_add (φ : ContDiffBump (0 : V)) (j : ℤ)
     (f g : Lp F 2 (volume : Measure V)) (x : V) :
     littlewoodPaleyFourierInv φ j (f + g) x =
@@ -96,6 +98,7 @@ theorem littlewoodPaleyFourierInv_add (φ : ContDiffBump (0 : V)) (j : ℤ)
       (continuous_littlewoodPaleyFourierInv φ j g))) x
 
 /-- The continuous Littlewood–Paley blocks commute with complex scalar multiplication. -/
+@[simp]
 theorem littlewoodPaleyFourierInv_smul (φ : ContDiffBump (0 : V)) (j : ℤ) (c : ℂ)
     (f : Lp F 2 (volume : Measure V)) (x : V) :
     littlewoodPaleyFourierInv φ j (c • f) x = c • littlewoodPaleyFourierInv φ j f x := by
@@ -163,5 +166,38 @@ theorem littlewoodPaleyBesovSup_le_iff (φ : ContDiffBump (0 : V))
         (((2 : ℝ) ^ j) ^ (-(((Module.finrank ℝ V : ℝ) - 2) / 2)) *
           ‖littlewoodPaleyFourierInv φ j f x‖) ≤ c := by
   simp only [littlewoodPaleyBesovSup_def, iSup_le_iff]
+
+/-- The Besov supremum vanishes on the zero function. -/
+@[simp]
+theorem littlewoodPaleyBesovSup_zero (φ : ContDiffBump (0 : V)) :
+    littlewoodPaleyBesovSup φ (0 : Lp F 2 (volume : Measure V)) = 0 := by
+  simp [littlewoodPaleyBesovSup_def]
+
+/-- The Besov supremum is absolutely homogeneous under complex scalar multiplication. -/
+@[simp]
+theorem littlewoodPaleyBesovSup_smul (φ : ContDiffBump (0 : V)) (c : ℂ)
+    (f : Lp F 2 (volume : Measure V)) :
+    littlewoodPaleyBesovSup φ (c • f) = ‖c‖ₑ * littlewoodPaleyBesovSup φ f := by
+  simp only [littlewoodPaleyBesovSup_def, littlewoodPaleyFourierInv_smul, norm_smul,
+    ENNReal.mul_iSup]
+  refine iSup_congr fun j ↦ iSup_congr fun x ↦ ?_
+  rw [mul_left_comm, ENNReal.ofReal_mul (norm_nonneg c), ofReal_norm]
+
+/-- The Besov supremum is subadditive. -/
+theorem littlewoodPaleyBesovSup_add_le (φ : ContDiffBump (0 : V))
+    (f g : Lp F 2 (volume : Measure V)) :
+    littlewoodPaleyBesovSup φ (f + g) ≤
+      littlewoodPaleyBesovSup φ f + littlewoodPaleyBesovSup φ g := by
+  refine (littlewoodPaleyBesovSup_le_iff φ _ _).2 fun j x ↦ ?_
+  set w : ℝ := ((2 : ℝ) ^ j) ^ (-(((Module.finrank ℝ V : ℝ) - 2) / 2))
+  have hw : 0 ≤ w := by positivity
+  have hle : w * ‖littlewoodPaleyFourierInv φ j (f + g) x‖ ≤
+      w * ‖littlewoodPaleyFourierInv φ j f x‖ +
+        w * ‖littlewoodPaleyFourierInv φ j g x‖ := by
+    rw [littlewoodPaleyFourierInv_add, ← mul_add]
+    exact mul_le_mul_of_nonneg_left (norm_add_le _ _) hw
+  refine (ENNReal.ofReal_le_ofReal hle).trans ?_
+  rw [ENNReal.ofReal_add (mul_nonneg hw (norm_nonneg _)) (mul_nonneg hw (norm_nonneg _))]
+  exact add_le_add (le_littlewoodPaleyBesovSup φ f j x) (le_littlewoodPaleyBesovSup φ g j x)
 
 end ContDiffBump

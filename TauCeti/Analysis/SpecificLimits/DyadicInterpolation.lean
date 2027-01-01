@@ -194,4 +194,17 @@ theorem _root_.ENNReal.tsum_mul_two_rpow_le {β θ : ℝ} (hβ : 0 < β) (hθ : 
     rw [mul_comm]
     gcongr
   · exact tsum_dyadic_high_le hβ hθ a k hE0 hEt hk2
+
+/-- For `β > 0`, the constant in `ENNReal.tsum_mul_two_rpow_le` is finite. -/
+theorem _root_.ENNReal.inv_one_sub_two_rpow_add_two_rpow_ne_top {β θ : ℝ} (hβ : 0 < β) :
+    (1 - (2 : ℝ≥0∞) ^ (-β))⁻¹ + (2 : ℝ≥0∞) ^ (β * (θ - 1)) ≠ ∞ := by
+  apply ENNReal.add_ne_top.2
+  refine ⟨ENNReal.inv_ne_top.2 ?_,
+    ENNReal.rpow_ne_top_of_ne_zero (y := β * (θ - 1)) (by norm_num) (by norm_num)⟩
+  have hlt : (2 : ℝ≥0∞) ^ (-β) < 1 := by
+    have h := ENNReal.rpow_lt_rpow_of_exponent_lt (x := (2 : ℝ≥0∞))
+      (by norm_num) (by norm_num) (show -β < 0 by linarith)
+    simpa using h
+  exact (tsub_pos_iff_lt.2 hlt).ne'
+
 end

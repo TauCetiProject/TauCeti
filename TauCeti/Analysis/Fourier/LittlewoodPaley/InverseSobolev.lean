@@ -28,7 +28,8 @@ extraction of profiles.
 
 * TauCeti.exists_eLpNorm_le_mul_rpow_mul_littlewoodPaleyBesovSup_rpow:
   the refined Sobolev inequality.
-* TauCeti.exists_inverse_sobolev: the inverse Sobolev inequality.
+* TauCeti.exists_mul_rpow_le_rpow_mul_norm_littlewoodPaleyFourierInv:
+  the inverse Sobolev inequality.
 
 ## References
 
@@ -259,17 +260,6 @@ private theorem exists_tsum_lintegral_two_rpow_mul_littlewoodPaleyFourierInv_sq_
         exact hCS m hm f
     _ = (CS : ℝ≥0∞) ^ 2 * Lp.eHomogeneousSobolevNorm f 1 ^ 2 := mul_pow _ _ _
 
-private theorem inv_one_sub_two_rpow_add_two_rpow_ne_top {β θ : ℝ} (hβ : 0 < β) :
-    (1 - (2 : ℝ≥0∞) ^ (-β))⁻¹ + (2 : ℝ≥0∞) ^ (β * (θ - 1)) ≠ ∞ := by
-  apply ENNReal.add_ne_top.2
-  refine ⟨ENNReal.inv_ne_top.2 ?_,
-    ENNReal.rpow_ne_top_of_ne_zero (y := β * (θ - 1)) (by norm_num) (by norm_num)⟩
-  have hlt : (2 : ℝ≥0∞) ^ (-β) < 1 := by
-    have h := ENNReal.rpow_lt_rpow_of_exponent_lt (x := (2 : ℝ≥0∞))
-      (by norm_num) (by norm_num) (show -β < 0 by linarith)
-    simpa using h
-  exact (tsub_pos_iff_lt.2 hlt).ne'
-
 private theorem lintegral_tsum_sq_littlewoodPaleyFourierInv_le_of_ne_top
     (hd : 3 ≤ Module.finrank ℝ V) (φ : ContDiffBump (0 : V)) :
     ∃ C : ℝ≥0, ∀ f : Lp F 2 (volume : Measure V),
@@ -287,7 +277,7 @@ private theorem lintegral_tsum_sq_littlewoodPaleyFourierInv_le_of_ne_top
     exists_tsum_lintegral_two_rpow_mul_littlewoodPaleyFourierInv_sq_le (F := F) φ
   set K : ℝ≥0∞ := (1 - (2 : ℝ≥0∞) ^ (-(d - 2)))⁻¹ +
     (2 : ℝ≥0∞) ^ ((d - 2) * (d / (d - 2) - 1))
-  have hKt : K ≠ ∞ := inv_one_sub_two_rpow_add_two_rpow_ne_top hdm
+  have hKt : K ≠ ∞ := ENNReal.inv_one_sub_two_rpow_add_two_rpow_ne_top hdm
   have hθ0 : 0 < d / (d - 2) := div_pos (by linarith) hdm
   have hKθ : K ^ (d / (d - 2)) ≠ ∞ :=
     ENNReal.rpow_ne_top_of_nonneg hθ0.le hKt
@@ -507,7 +497,8 @@ private theorem rpow_div_two_le_of_le_mul_rpow_mul_rpow {d C A ε b : ℝ}
 In dimension d ≥ 3, if a function has homogeneous Sobolev seminorm at most A and critical
 Lebesgue norm at least ε > 0, then some weighted continuous Littlewood–Paley block
 is at least c A (ε / A) ^ (d / 2) at some point. -/
-theorem exists_inverse_sobolev (hd : 3 ≤ Module.finrank ℝ V) (φ : ContDiffBump (0 : V)) :
+theorem exists_mul_rpow_le_rpow_mul_norm_littlewoodPaleyFourierInv
+    (hd : 3 ≤ Module.finrank ℝ V) (φ : ContDiffBump (0 : V)) :
     ∃ c : ℝ, 0 < c ∧ ∀ (f : Lp F 2 (volume : Measure V)) (A ε : ℝ),
       Lp.eHomogeneousSobolevNorm f 1 ≤ ENNReal.ofReal A → 0 < ε →
       ENNReal.ofReal ε ≤
@@ -555,15 +546,17 @@ theorem exists_inverse_sobolev (hd : 3 ≤ Module.finrank ℝ V) (φ : ContDiffB
           have h1 : C ^ (d / 2) ≠ 0 := (Real.rpow_pos_of_pos hC _).ne'
           have h2 : A ^ ((d - 2) / 2) ≠ 0 := (Real.rpow_pos_of_pos hA0 _).ne'
           field_simp
-  obtain ⟨j, x₀, hj⟩ := ENNReal.exists_half_toReal_iSup_iSup_le (u := fun (j : ℤ) (x : V) ↦
-    ((2 : ℝ) ^ j) ^ (-((d - 2) / 2)) * ‖littlewoodPaleyFourierInv φ j f x‖)
-    (fun _ _ ↦ by positivity)
-    (by simpa only [B, ContDiffBump.littlewoodPaleyBesovSup_def, d] using hBt)
-    (by simpa only [B, ContDiffBump.littlewoodPaleyBesovSup_def, d] using hB0)
+  obtain ⟨⟨j, x₀⟩, hj⟩ := ENNReal.exists_lt_of_lt_toReal_iSup
+    (u := fun p : ℤ × V ↦
+      ((2 : ℝ) ^ p.1) ^ (-((d - 2) / 2)) * ‖littlewoodPaleyFourierInv φ p.1 f p.2‖)
+    (c := B.toReal / 2) (by positivity)
+    (by
+      rw [iSup_prod]
+      simpa only [B, ContDiffBump.littlewoodPaleyBesovSup_def, d] using half_lt_self hB0)
   refine ⟨j, x₀, ?_⟩
   calc C ^ (-(d / 2)) / 2 * A * (ε / A) ^ (d / 2)
       = (C ^ (-(d / 2)) * A * (ε / A) ^ (d / 2)) / 2 := by ring
     _ ≤ B.toReal / 2 := by gcongr
-    _ ≤ _ := by simpa only [B, ContDiffBump.littlewoodPaleyBesovSup_def, d] using hj
+    _ ≤ _ := hj.le
 
 end TauCeti
