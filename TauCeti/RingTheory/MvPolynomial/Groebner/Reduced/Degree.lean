@@ -5,7 +5,7 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
+public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced.Basic
 import TauCeti.Data.Finsupp.MonomialOrder.Weight
 import TauCeti.RingTheory.MvPolynomial.Groebner.ChangeOrder
 

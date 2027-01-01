@@ -10,6 +10,7 @@ public import Mathlib.Data.Finsupp.Weight
 import TauCeti.Analysis.Convex.Polyhedron.SmallSolution
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.Geometry.Convex.Cone.Alternative
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Finitely many comparisons of a monomial order are realized by weights
@@ -185,7 +186,7 @@ private theorem exists_pos_weight_le_lt [Fintype σ] {ι : Type*} [Finite ι] {a
     (fun i ↦ Nat.cast_pos.2 (hw₀ i)) fun j ↦ by
       have hcast : (A.map (Int.cast : ℤ → ℚ) *ᵥ fun i ↦ (w₀ i : ℚ)) j =
           ((A *ᵥ fun i ↦ (w₀ i : ℤ)) j : ℤ) := by
-        simp [Matrix.mulVec, dotProduct]
+        simpa using congrFun (Matrix.map_intCast_mulVec (R := ℚ) A (fun i ↦ (w₀ i : ℤ))) j
       rw [hcast, hA, Int.cast_pos, sub_pos]
       exact_mod_cast hlt₀ j
   lift y to σ → ℕ using fun i ↦ (hy i).le

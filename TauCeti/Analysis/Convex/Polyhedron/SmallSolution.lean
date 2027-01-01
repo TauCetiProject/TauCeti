@@ -11,7 +11,9 @@ import TauCeti.Analysis.Convex.Polyhedron.IntegralVertex
 import TauCeti.Analysis.Convex.Polyhedron.LinearProgram
 import TauCeti.Data.Fintype.Lattice
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Small positive integer solutions of strict linear inequalities
@@ -119,13 +121,14 @@ private theorem exists_pos_mulVec_pos_le_of_finite [Finite ι] {A : Matrix ι σ
   rw [hR] at hz hρ
   set D := R.submatrix ρ id
   -- By Cramer's rule `|det D| • z` is the integer vector of the absolute values of minors.
-  have hDz : D.map (Int.castRingHom 𝕜) *ᵥ z = Int.castRingHom 𝕜 ∘ (1 : σ → ℤ) := by
+  have hDz : D.map (Int.castRingHom 𝕜) *ᵥ z =
+      (1 : 𝕜) • (Int.castRingHom 𝕜 ∘ (1 : σ → ℤ)) := by
     ext k
     simpa [D, ← hR, mulVec, dotProduct] using hρ k
   have hcramer (j : σ) : (cramer D 1 j : 𝕜) = D.det * z j := by
-    rw [cramer_eq_adjugate_mulVec, ← Int.coe_castRingHom, RingHom.map_mulVec, ← hDz, mulVec_mulVec,
-      ← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, RingHom.map_adjugate, adjugate_mul,
-      smul_mulVec, one_mulVec, ← RingHom.map_det, Pi.smul_apply, smul_eq_mul]
+    rw [Int.cast_det, ← Int.coe_castRingHom, RingHom.map_cramer_apply, cramer_apply]
+    simpa only [one_mul] using
+      (det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul (i := j) hDz).symm
   have hzpos (j : σ) : 0 < z j := one_pos.trans_le (hz (.inr j))
   have hy (j : σ) : ((|cramer D 1 j| : ℤ) : 𝕜) = |(D.det : 𝕜)| * z j := by
     rw [Int.cast_abs, hcramer, abs_mul, abs_of_pos (hzpos j)]
@@ -134,11 +137,9 @@ private theorem exists_pos_mulVec_pos_le_of_finite [Finite ι] {A : Matrix ι σ
   · rw [← Int.cast_pos (R := 𝕜), hy]
     exact mul_pos hdet' (hzpos j)
   · rw [← Int.cast_pos (R := 𝕜)]
-    have hcast : ((A *ᵥ fun j ↦ |cramer D 1 j|) i : 𝕜) =
-        |(D.det : 𝕜)| * (A.map (Int.cast : ℤ → 𝕜) *ᵥ z) i := by
-      simp only [mulVec, dotProduct, Int.cast_sum, Int.cast_mul, hy, map_apply, Finset.mul_sum,
-        mul_left_comm]
-    rw [hcast]
+    rw [← congrFun (map_intCast_mulVec (R := 𝕜) A (fun j ↦ |cramer D 1 j|)) i,
+      show (fun j ↦ ((|cramer D 1 j| : ℤ) : 𝕜)) = |(D.det : 𝕜)| • z from funext hy,
+      mulVec_smul, Pi.smul_apply, smul_eq_mul]
     exact mul_pos hdet' (one_pos.trans_le (hz (.inl i)))
   · have hD (k j) : |D k j| ≤ max K 1 := by
       rcases hk : ρ k with i | i
