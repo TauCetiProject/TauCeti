@@ -8,15 +8,15 @@ module
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Data.Matrix.Basis
 public import TauCeti.RingTheory.HochschildCohomology.CupProduct.GradedAlgebra
-public import TauCeti.RingTheory.HochschildCohomology.Separable
 import TauCeti.Examples.RingTheory.HochschildCohomology.CupProduct.GradedCommutative
+import TauCeti.RingTheory.HochschildCohomology.CupProduct.Separable
 
 /-!
 # Examples of Hochschild cohomology algebras
 
 * The Hochschild cohomology algebra of a separable algebra is its centre
-  (`TauCeti.Examples.gradedHochschildBimoduleCohomologyZeroAlgHom_bijective_of_separable`). In
-  particular `HH^•(R, R) = R` for every commutative ring `R`
+  (`TauCeti.gradedHochschildBimoduleCohomologyZeroAlgHom_bijective_of_isSeparabilityIdempotent`), so
+  `HH^•(R, R) = R` for every commutative ring `R`
   (`TauCeti.Examples.algebraMap_gradedHochschildBimoduleCohomology_self_bijective`).
 * For the derivative `∂` of `R[X]`, `[∂]² = 0` in `HH^•(R[X], R[X])`
   (`TauCeti.Examples.cup_mk_derivative_mk_derivative`), although the cochain `∂ ∪ ∂` takes the value
@@ -29,32 +29,18 @@ import TauCeti.Examples.RingTheory.HochschildCohomology.CupProduct.GradedCommuta
 
 public section
 
-open scoped TensorProduct
-
 namespace TauCeti.Examples
 
 open hochschildBimoduleCohomology
-
-section Separable
-
-variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
-
-/-- **The Hochschild cohomology algebra of a separable algebra is its centre.** -/
-theorem gradedHochschildBimoduleCohomologyZeroAlgHom_bijective_of_separable {e : A ⊗[R] A}
-    (he : IsSeparabilityIdempotent R A e) :
-    Function.Bijective (gradedHochschildBimoduleCohomologyZeroAlgHom R A) :=
-  gradedHochschildBimoduleCohomologyZeroAlgHom_bijective_iff.2
-    (subsingleton_succ_of_isSeparabilityIdempotent A he)
 
 /-- **The Hochschild cohomology algebra of the ground ring is the ground ring.** -/
 theorem algebraMap_gradedHochschildBimoduleCohomology_self_bijective (R : Type*) [CommRing R] :
     Function.Bijective (algebraMap R (gradedHochschildBimoduleCohomology R R)) := by
   rw [← (gradedHochschildBimoduleCohomologyZeroAlgHom R R).comp_algebraMap]
-  refine (gradedHochschildBimoduleCohomologyZeroAlgHom_bijective_of_separable
-    (isSeparabilityIdempotent_one_tmul_one R)).comp ⟨fun r s h ↦ congrArg Subtype.val h, fun z ↦ ?_⟩
-  exact ⟨z, Subtype.ext rfl⟩
-
-end Separable
+  refine (gradedHochschildBimoduleCohomologyZeroAlgHom_bijective_of_isSeparabilityIdempotent
+    (isSeparabilityIdempotent_one_tmul_one R)).comp ⟨fun r s h ↦ ?_, fun z ↦ ?_⟩
+  · simpa using congrArg Subtype.val h
+  · exact ⟨z, Subtype.ext (by simp)⟩
 
 section Polynomial
 

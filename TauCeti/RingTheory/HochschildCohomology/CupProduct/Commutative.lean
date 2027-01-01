@@ -237,7 +237,7 @@ variable (k A) in
 over `k`. -/
 def gradedHochschildCommBimoduleCohomologyRingEquiv :
     gradedHochschildCommBimoduleCohomology k A ≃+* gradedHochschildBimoduleCohomology k A :=
-  DirectSum.ringEquivCongr (fun n ↦ hochschildCommBimoduleCohomologyAddEquiv k A A n) addEquiv_gMul
+  DirectSum.congrRingEquiv (fun n ↦ hochschildCommBimoduleCohomologyAddEquiv k A A n) addEquiv_gMul
 
 /-- In degree `n`, the identification of the Hochschild cohomology algebras over `A` and over `k` is
 `TauCeti.hochschildCommBimoduleCohomologyAddEquiv`. -/
@@ -248,7 +248,18 @@ theorem gradedHochschildCommBimoduleCohomologyRingEquiv_of {n : ℕ}
         (DirectSum.of (fun n ↦ hochschildCommBimoduleCohomology k A A n) n x) =
       DirectSum.of (fun n ↦ hochschildBimoduleCohomology k A A n) n
         (hochschildCommBimoduleCohomologyAddEquiv k A A n x) :=
-  DirectSum.ringEquivCongr_of _ addEquiv_gMul n x
+  DirectSum.congrRingEquiv_of _ addEquiv_gMul n x
+
+/-- In degree `n`, the inverse of the identification of the Hochschild cohomology algebras over `A`
+and over `k` is the inverse of `TauCeti.hochschildCommBimoduleCohomologyAddEquiv`. -/
+@[simp]
+theorem gradedHochschildCommBimoduleCohomologyRingEquiv_symm_of {n : ℕ}
+    (x : hochschildBimoduleCohomology k A A n) :
+    (gradedHochschildCommBimoduleCohomologyRingEquiv k A).symm
+        (DirectSum.of (fun n ↦ hochschildBimoduleCohomology k A A n) n x) =
+      DirectSum.of (fun n ↦ hochschildCommBimoduleCohomology k A A n) n
+        ((hochschildCommBimoduleCohomologyAddEquiv k A A n).symm x) :=
+  DirectSum.congrRingEquiv_symm_of _ addEquiv_gMul n x
 
 /-- The structure map of the `A`-algebra `⨁ n, HHⁿ(A, A)` is the inclusion of `A`, which is its own
 centre, as the part of degree zero of the Hochschild cohomology algebra. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.HochschildCohomology.Bimodule
-import TauCeti.RingTheory.HochschildCohomology.Functoriality
+public import TauCeti.RingTheory.HochschildCohomology.Functoriality
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
 
 /-!
@@ -26,6 +26,8 @@ values of a cocycle with coefficients in any bimodule by a central element of `A
 
 * `TauCeti.smul_mem_hochschildBimoduleCocycles_of_mem_center`: central multiples of cocycles are
   cocycles.
+* `AlgEquiv.hochschildBimoduleCohomologyCongr_centerEquiv`: the isomorphism of the centre with
+  `HH⁰(A, A)` is natural for isomorphisms of algebras.
 
 ## References
 
@@ -105,3 +107,27 @@ theorem coe_centerEquiv_symm_mk (ψ : hochschildBimoduleCocycles R A A 0) :
 end hochschildBimoduleCohomology
 
 end TauCeti
+
+namespace AlgEquiv
+
+open TauCeti
+
+universe u v
+
+variable {R : Type u} {A B : Type v} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R B]
+
+/-- On `HH⁰(A, A)`, which is the centre of `A`, the transport along `e` is the isomorphism of
+centres induced by `e`. -/
+@[simp]
+theorem hochschildBimoduleCohomologyCongr_centerEquiv (e : A ≃ₐ[R] B)
+    (z : Subalgebra.center R A) :
+    e.hochschildBimoduleCohomologyCongr e.toLinearEquiv (fun a x ↦ by simp) (fun a x ↦ by simp) 0
+        (hochschildBimoduleCohomology.centerEquiv R A z) =
+      hochschildBimoduleCohomology.centerEquiv R B (Subalgebra.centerCongr e z) := by
+  rw [hochschildBimoduleCohomology.centerEquiv_apply,
+    hochschildBimoduleCohomology.centerEquiv_apply, hochschildBimoduleCohomologyCongr_mk]
+  have hz : (Subalgebra.centerCongr e z : B) = e z :=
+    Subalgebra.centerCongr_symm_apply_coe e.symm z
+  exact congrArg _ (Subtype.ext (MultilinearMap.ext fun a ↦ by simp [hz]))
+
+end AlgEquiv

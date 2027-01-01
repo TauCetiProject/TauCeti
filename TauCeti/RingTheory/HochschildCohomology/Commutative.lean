@@ -295,6 +295,17 @@ noncomputable def hochschildCommBimoduleCohomologyAddEquiv (n : ℕ) :
     hochschildCommBimoduleCohomology k R M n ≃+ hochschildBimoduleCohomology k R M n :=
   (hochschildCommBimoduleCohomologyRestrictScalarsIso k R M n).toLinearEquiv.toAddEquiv
 
+/-- The additive isomorphism `TauCeti.hochschildCommBimoduleCohomologyAddEquiv` is the map of
+`TauCeti.hochschildCommBimoduleCohomologyRestrictScalarsIso`. -/
+-- Not `@[simp]`: the additive isomorphism is the normal form, since its domain is the `R`-module
+-- `HHⁿ(R, M)` itself. Restriction of scalars does not change the underlying type of a module, so
+-- the two sides agree by definition.
+theorem hochschildCommBimoduleCohomologyAddEquiv_apply {n : ℕ}
+    (x : hochschildCommBimoduleCohomology k R M n) :
+    hochschildCommBimoduleCohomologyAddEquiv k R M n x =
+      (hochschildCommBimoduleCohomologyRestrictScalarsIso k R M n).hom x :=
+  (rfl)
+
 /-- The identification of Hochschild cohomology as an `R`-module with Hochschild cohomology over `k`
 sends the class of a cycle to the class of the same cocycle. -/
 @[simp]
@@ -304,7 +315,8 @@ theorem hochschildCommBimoduleCohomologyAddEquiv_homologyπ {n : ℕ}
         ((hochschildCommBimoduleCochainComplex k R M).homologyπ n z) =
       hochschildBimoduleCohomology.mk k R M n
         ⟨_, hochschildCommBimoduleCochainComplex_iCycles_mem z⟩ :=
-  hochschildCommBimoduleCohomologyRestrictScalarsIso_hom_homologyπ z
+  (hochschildCommBimoduleCohomologyAddEquiv_apply k R M _).trans
+    (hochschildCommBimoduleCohomologyRestrictScalarsIso_hom_homologyπ z)
 
 section Derivation
 

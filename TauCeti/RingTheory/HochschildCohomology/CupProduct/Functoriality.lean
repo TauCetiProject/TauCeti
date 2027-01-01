@@ -70,6 +70,7 @@ variable {R : Type u} {A B : Type v} [CommRing R] [Ring A] [Algebra R A] [Ring B
 /-- **Naturality of the cup product on Hochschild cohomology**: if `f : B → A` is multiplicative
 and intertwines the actions through `φ : A → B`, then the map `HH^•(B, B) → HH^•(A, A)` that they
 induce preserves the cup product. -/
+@[simp]
 theorem NonUnitalAlgHom.hochschildBimoduleCohomologyMap_cup (φ : A →ₙₐ[R] B) (f : B →ₙₐ[R] A)
     (hl : ∀ (a : A) (x : B), f.toLinearMap (φ a • x) = a • f.toLinearMap x)
     (hr : ∀ (a : A) (x : B), f.toLinearMap (op (φ a) • x) = op a • f.toLinearMap x)
@@ -86,6 +87,7 @@ theorem NonUnitalAlgHom.hochschildBimoduleCohomologyMap_cup (φ : A →ₙₐ[R]
 namespace AlgEquiv
 
 /-- **An isomorphism of algebras preserves the cup product on Hochschild cohomology.** -/
+@[simp]
 theorem hochschildBimoduleCohomologyCongr_cup (e : A ≃ₐ[R] B) (h : p + q = n)
     (α : hochschildBimoduleCohomology R A A p) (β : hochschildBimoduleCohomology R A A q) :
     e.hochschildBimoduleCohomologyCongr e.toLinearEquiv (fun a x ↦ by simp) (fun a x ↦ by simp) n
@@ -95,12 +97,11 @@ theorem hochschildBimoduleCohomologyCongr_cup (e : A ≃ₐ[R] B) (h : p + q = n
           (fun a x ↦ by simp) p α)
         (e.hochschildBimoduleCohomologyCongr e.toLinearEquiv (fun a x ↦ by simp)
           (fun a x ↦ by simp) q β) := by
-  obtain ⟨ψ, rfl⟩ := mk_surjective R A A p α
-  obtain ⟨χ, rfl⟩ := mk_surjective R A A q β
-  simp only [cup_mk_mk, hochschildBimoduleCohomologyCongr_mk]
-  congr 2
-  exact mapLinearMap_hochschildCupProduct h e.symm.toLinearMap e.toAlgHom.toNonUnitalAlgHom ψ.val
-    χ.val
+  have hf : e.toLinearEquiv.toLinearMap = e.toAlgHom.toNonUnitalAlgHom.toLinearMap := by
+    ext
+    simp
+  simp only [← LinearEquiv.coe_toLinearMap, toLinearMap_hochschildBimoduleCohomologyCongr, hf]
+  exact NonUnitalAlgHom.hochschildBimoduleCohomologyMap_cup ..
 
 /-- **An isomorphism of algebras preserves the unit class of Hochschild cohomology.** -/
 @[simp]

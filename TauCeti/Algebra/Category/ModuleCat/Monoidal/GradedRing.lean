@@ -36,6 +36,9 @@ morphisms they induce out of the tensor products follow:
   laws, associativity and graded commutativity, in the form used here and by
   `CategoryTheory.GradedObject.monObjOfHomogeneous`.
 
+A graded ring or algebra built from bilinear maps alone needs no morphisms out of tensor products:
+use `TauCeti.DirectSum.gRingOfBilinear` and `TauCeti.DirectSum.gAlgebraOfBilinear`.
+
 Through Mathlib's instances on direct sums these make `⨁ i, M i` a (commutative) `R`-algebra in
 which `DirectSum.of _ i a * DirectSum.of _ j b = DirectSum.of _ (i + j) (mul i j (a ⊗ₜ b))`.
 This is the graded analogue of `ModuleCat.MonModuleEquivalenceAlgebra.MonObj.toRing`, which

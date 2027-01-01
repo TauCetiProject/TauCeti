@@ -17,20 +17,23 @@ one for each proof `h` of `i + j = n`, whose unit and associativity laws are the
 elements of a single `A n`, without casts. This file turns such a family into Mathlib's graded
 algebra structure, so that `⨁ i, A i` is an `R`-algebra.
 
-It also shows that a family of isomorphisms `A i ≃ B i` which preserves the homogeneous products of
-two graded rings or algebras is an isomorphism `⨁ i, A i ≃ ⨁ i, B i` of rings or algebras. Such a
-family preserves the unit, since it is surjective.
+It also shows that a family of linear isomorphisms `A i ≃ B i` which preserves the homogeneous
+products of two graded algebras is an isomorphism `⨁ i, A i ≃ ⨁ i, B i` of algebras. Such a family
+preserves the unit, since it is surjective. The version for additive isomorphisms and rings is
+`TauCeti.DirectSum.congrRingEquiv`.
 
 The modules may live in any universe. `TauCeti.ModuleCat.gRingOfHomogeneous` is the analogue for
-multiplications given as morphisms out of the tensor products in `ModuleCat R`.
+multiplications given as morphisms out of the tensor products in `ModuleCat R`; the lemmas
+`TauCeti.ModuleCat.one_mul_of_bilinear` and its companions give the laws of such morphisms, as
+needed for monoid objects and commutative graded rings, when they come from bilinear maps.
 
 ## Main definitions
 
 * `TauCeti.DirectSum.gRingOfBilinear`: the `DirectSum.GRing` structure of a family of bilinear
   products.
 * `TauCeti.DirectSum.gAlgebraOfBilinear`: its `DirectSum.GAlgebra` structure.
-* `TauCeti.DirectSum.ringEquivCongr`, `TauCeti.DirectSum.algEquivCongr`: the isomorphism of direct
-  sums given by isomorphisms in each degree which preserve products.
+* `TauCeti.DirectSum.congrAlgEquiv`: the isomorphism of direct sums given by linear isomorphisms in
+  each degree which preserve products.
 -/
 
 public section
@@ -41,16 +44,17 @@ namespace TauCeti.DirectSum
 
 section Bilinear
 
-variable {R ι : Type*} [CommSemiring R] [AddMonoid ι] {A : ι → Type*} [∀ i, AddCommGroup (A i)]
-  [∀ i, Module R (A i)] (mul : ∀ i j n, i + j = n → A i →ₗ[R] A j →ₗ[R] A n) (one : A 0)
-
-omit [AddMonoid ι] in
 /-- As an element of the graded monoid, a product does not depend on the name of its degree. -/
-theorem gradedMonoid_mk_bilinear [Add ι] (mul : ∀ i j n, i + j = n → A i →ₗ[R] A j →ₗ[R] A n)
+theorem gradedMonoid_mk_bilinear {R ι : Type*} [CommSemiring R] [Add ι] {A : ι → Type*}
+    [∀ i, AddCommMonoid (A i)] [∀ i, Module R (A i)]
+    (mul : ∀ i j n, i + j = n → A i →ₗ[R] A j →ₗ[R] A n)
     {i j n n' : ι} (h : i + j = n) (h' : i + j = n') (a : A i) (b : A j) :
     GradedMonoid.mk n (mul i j n h a b) = GradedMonoid.mk n' (mul i j n' h' a b) := by
   subst h h'
   rfl
+
+variable {R ι : Type*} [CommSemiring R] [AddMonoid ι] {A : ι → Type*} [∀ i, AddCommGroup (A i)]
+  [∀ i, Module R (A i)] (mul : ∀ i j n, i + j = n → A i →ₗ[R] A j →ₗ[R] A n) (one : A 0)
 
 /-- **The graded ring of a family of bilinear products** `mul i j n h : A i → A j → A n`, for
 `h : i + j = n`, which is associative with a two-sided unit `one` in degree zero. -/
@@ -125,47 +129,48 @@ end Bilinear
 
 section Congr
 
-variable {ι : Type*} [DecidableEq ι] [Add ι] {A B : ι → Type*} [∀ i, AddCommMonoid (A i)]
-  [∀ i, AddCommMonoid (B i)]
+variable {R ι : Type*} [Semiring R] [DecidableEq ι] [Add ι] {A B : ι → Type*}
+  [∀ i, AddCommMonoid (A i)] [∀ i, AddCommMonoid (B i)] [∀ i, Module R (A i)]
+  [∀ i, Module R (B i)]
   [_root_.DirectSum.GNonUnitalNonAssocSemiring A] [_root_.DirectSum.GNonUnitalNonAssocSemiring B]
 
-/-- Additive isomorphisms `e i : A i ≃+ B i` which preserve the homogeneous products form an
-isomorphism of rings `⨁ i, A i ≃+* ⨁ i, B i`. -/
-def ringEquivCongr (e : ∀ i, A i ≃+ B i)
-    (he : ∀ {i j : ι} (a : A i) (b : A j),
-      e (i + j) (GradedMonoid.GMul.mul a b) = GradedMonoid.GMul.mul (e i a) (e j b)) :
-    (⨁ i, A i) ≃+* ⨁ i, B i where
-  __ := DFinsupp.mapRange.addEquiv e
-  map_mul' := map_mul_of_forall_gMul (fun i ↦ (e i).toAddMonoidHom) he
+variable (e : ∀ i, A i ≃ₗ[R] B i)
+  (he : ∀ {i j : ι} (a : A i) (b : A j),
+    e (i + j) (GradedMonoid.GMul.mul a b) = GradedMonoid.GMul.mul (e i a) (e j b))
 
-/-- The isomorphism `TauCeti.DirectSum.ringEquivCongr` is the given one in each degree. -/
-@[simp]
-theorem ringEquivCongr_of (e : ∀ i, A i ≃+ B i)
-    (he : ∀ {i j : ι} (a : A i) (b : A j),
-      e (i + j) (GradedMonoid.GMul.mul a b) = GradedMonoid.GMul.mul (e i a) (e j b))
-    (i : ι) (a : A i) :
-    ringEquivCongr e he (_root_.DirectSum.of A i a) = _root_.DirectSum.of B i (e i a) :=
-  _root_.DirectSum.map_of (fun i ↦ (e i).toAddMonoidHom) i a
-
-variable {R : Type*} [Semiring R] [∀ i, Module R (A i)] [∀ i, Module R (B i)]
+include he in
+/-- The isomorphism `DirectSum.congrLinearEquiv` preserves products if its components do. -/
+private theorem congrLinearEquiv_mul (x y : ⨁ i, A i) :
+    _root_.DirectSum.congrLinearEquiv e (x * y) =
+      _root_.DirectSum.congrLinearEquiv e x * _root_.DirectSum.congrLinearEquiv e y :=
+  -- the function underlying `DirectSum.congrLinearEquiv e` is `DirectSum.map`, by definition
+  map_mul_of_forall_gMul (fun i ↦ (e i).toAddEquiv.toAddMonoidHom) he x y
 
 /-- Linear isomorphisms `e i : A i ≃ₗ[R] B i` which preserve the homogeneous products form an
 isomorphism of algebras `⨁ i, A i ≃ₐ[R] ⨁ i, B i`. -/
-def algEquivCongr (e : ∀ i, A i ≃ₗ[R] B i)
-    (he : ∀ {i j : ι} (a : A i) (b : A j),
-      e (i + j) (GradedMonoid.GMul.mul a b) = GradedMonoid.GMul.mul (e i a) (e j b)) :
-    (⨁ i, A i) ≃ₐ[R] ⨁ i, B i :=
-  AlgEquiv.ofLinearEquiv (DFinsupp.mapRange.linearEquiv e)
-    (map_mul (ringEquivCongr (fun i ↦ (e i).toAddEquiv) he))
+def congrAlgEquiv : (⨁ i, A i) ≃ₐ[R] ⨁ i, B i :=
+  AlgEquiv.ofLinearEquiv (_root_.DirectSum.congrLinearEquiv e) (congrLinearEquiv_mul e he)
 
-/-- The isomorphism `TauCeti.DirectSum.algEquivCongr` is the given one in each degree. -/
+/-- The isomorphism `TauCeti.DirectSum.congrAlgEquiv` acts componentwise. -/
 @[simp]
-theorem algEquivCongr_of (e : ∀ i, A i ≃ₗ[R] B i)
-    (he : ∀ {i j : ι} (a : A i) (b : A j),
-      e (i + j) (GradedMonoid.GMul.mul a b) = GradedMonoid.GMul.mul (e i a) (e j b))
-    (i : ι) (a : A i) :
-    algEquivCongr e he (_root_.DirectSum.of A i a) = _root_.DirectSum.of B i (e i a) :=
-  ringEquivCongr_of (fun i ↦ (e i).toAddEquiv) he i a
+theorem congrAlgEquiv_apply (x : ⨁ i, A i) (i : ι) : congrAlgEquiv e he x i = e i (x i) := by
+  rw [congrAlgEquiv, AlgEquiv.ofLinearEquiv_apply, _root_.DirectSum.coe_congrLinearEquiv,
+    _root_.DirectSum.lmap_apply, LinearEquiv.coe_toLinearMap]
+
+/-- The isomorphism `TauCeti.DirectSum.congrAlgEquiv` is the given one in each degree. -/
+@[simp]
+theorem congrAlgEquiv_of (i : ι) (a : A i) :
+    congrAlgEquiv e he (_root_.DirectSum.of A i a) = _root_.DirectSum.of B i (e i a) := by
+  rw [congrAlgEquiv, AlgEquiv.ofLinearEquiv_apply, _root_.DirectSum.coe_congrLinearEquiv,
+    ← _root_.DirectSum.lof_eq_of R, _root_.DirectSum.lmap_lof, LinearEquiv.coe_toLinearMap,
+    _root_.DirectSum.lof_eq_of]
+
+/-- The inverse of `TauCeti.DirectSum.congrAlgEquiv` is the given inverse in each degree. -/
+@[simp]
+theorem congrAlgEquiv_symm_of (i : ι) (b : B i) :
+    (congrAlgEquiv e he).symm (_root_.DirectSum.of B i b) =
+      _root_.DirectSum.of A i ((e i).symm b) := by
+  rw [AlgEquiv.symm_apply_eq, congrAlgEquiv_of, LinearEquiv.apply_symm_apply]
 
 end Congr
 
