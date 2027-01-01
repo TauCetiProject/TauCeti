@@ -105,9 +105,15 @@ private theorem tangentPullbackMap_val (f : C(M, N)) (z : M × M) :
 
 omit [ChartedSpace H M] in
 private theorem isOpenEmbedding_tangentPullbackMap {f : C(M, N)} (hf : IsOpenEmbedding f) :
-    IsOpenEmbedding (tangentPullbackMap (H := H) f) :=
-  (hf.isLocalHomeomorph.pullback_snd (tangent H N).proj.continuous).isOpenEmbedding_of_comp
-    (hf.prodMap hf) (Continuous.subtype_mk (by fun_prop) _)
+    IsOpenEmbedding (tangentPullbackMap (H := H) f) := by
+  have hc : Continuous (tangentPullbackMap (H := H) f) := by
+    refine IsEmbedding.subtypeVal.isInducing.continuous_iff.mpr ?_
+    simp only [Function.comp_def, tangentPullbackMap_val]
+    fun_prop
+  have h : Function.Pullback.snd ∘ tangentPullbackMap (H := H) f = Prod.map f f :=
+    funext fun z => congrArg Prod.snd (tangentPullbackMap_val f z)
+  exact (hf.isLocalHomeomorph.pullback_snd (tangent H N).proj.continuous).isOpenEmbedding_of_comp
+    (h ▸ hf.prodMap hf) hc
 
 /-- The tangent microbundle is natural under open embeddings: that of `M` is equivalent to the
 pullback of that of `N`, through `(x, y) ↦ (x, (f x, f y))` on all of `M × M`. -/
@@ -158,6 +164,37 @@ theorem tangentEquivPullback_apply_val (z : M × M) :
     ((tangentEquivPullback (H := H) f hf).toOpenPartialHomeomorph z).val =
       (z.1, (f z.1, f z.2)) := by
   rw [coe_tangentEquivPullback, tangentPullbackMap_val]
+
+@[simp]
+theorem tangentEquivPullback_apply_fst (z : M × M) :
+    ((tangentEquivPullback (H := H) f hf).toOpenPartialHomeomorph z).fst = z.1 := by
+  rw [Function.Pullback.fst, tangentEquivPullback_apply_val]
+
+@[simp]
+theorem tangentEquivPullback_apply_snd (z : M × M) :
+    ((tangentEquivPullback (H := H) f hf).toOpenPartialHomeomorph z).snd = (f z.1, f z.2) := by
+  rw [Function.Pullback.snd, tangentEquivPullback_apply_val]
+
+private theorem tangentEquivPullback_symm_apply (w : (f : M → N).Pullback (tangent H N).proj) :
+    (tangentEquivPullback (H := H) f hf).toOpenPartialHomeomorph.symm w =
+      (w.fst, Function.extend f id (fun _ => w.fst) w.snd.2) := by
+  simp only [tangentEquivPullback, OpenPartialHomeomorph.coe_ofContinuousOpen_symm,
+    PartialEquiv.coe_symm_mk]
+
+@[simp]
+theorem tangentEquivPullback_symm_apply_fst (w : (f : M → N).Pullback (tangent H N).proj) :
+    ((tangentEquivPullback (H := H) f hf).toOpenPartialHomeomorph.symm w).1 = w.fst := by
+  rw [tangentEquivPullback_symm_apply]
+
+/-- On the image, the inverse of `tangentEquivPullback` takes the second coordinate to the point
+of `M` mapping to it. -/
+theorem apply_tangentEquivPullback_symm_snd {w : (f : M → N).Pullback (tangent H N).proj}
+    (hw : w.snd.2 ∈ range f) :
+    f ((tangentEquivPullback (H := H) f hf).toOpenPartialHomeomorph.symm w).2 = w.snd.2 := by
+  obtain ⟨y, hy⟩ := hw
+  rw [tangentEquivPullback_symm_apply, ← hy]
+  dsimp only
+  exact congrArg f (hf.injective.extend_apply id _ y)
 
 @[simp]
 theorem mem_tangentEquivPullback_target (w : (f : M → N).Pullback (tangent H N).proj) :
