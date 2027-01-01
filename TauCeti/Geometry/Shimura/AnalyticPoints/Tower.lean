@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Category.TopCat.Basic
-public import TauCeti.Geometry.Shimura.ShimuraData.Level
-public import TauCeti.Geometry.Shimura.AnalyticPoints.RightTranslation
+public import TauCeti.Geometry.Shimura.AnalyticPoints.Basic
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Translation
 
 /-!
 # The tower of analytic points of a Shimura variety
@@ -33,7 +33,7 @@ stated with the transition map between them.
 ## Main results
 
 * `TauCeti.Shimura.PureDatum.analyticTowerTranslation_hom_app`: at the level `K`, right translation
-  by `g` on the tower is `TauCeti.Shimura.AnalyticPoints.rightTranslation g`.
+  by `g` on the tower is `TauCeti.AdelicPoints.LocallySymmetricSpace.rightTranslation g`.
 * `TauCeti.Shimura.PureDatum.analyticTowerTranslation_one_hom`,
   `TauCeti.Shimura.PureDatum.analyticTowerTranslation_mul_hom`: the action laws.
 
@@ -50,6 +50,8 @@ open scoped TauCeti.PointTopology
 
 namespace TauCeti.Shimura.PureDatum
 
+open AdelicPoints (LocallySymmetricSpace)
+
 noncomputable section
 
 variable (D : PureDatum)
@@ -59,15 +61,15 @@ topological spaces. An inclusion `K' ≤ K` induces the change-of-level map
 `[x, a]_{K'} ↦ [x, a]_K`. -/
 abbrev analyticTower : D.Level ⥤ TopCat.{0} where
   obj K := TopCat.of (AnalyticPoints D K.toSubgroup)
-  map f := TopCat.ofHom ⟨AnalyticPoints.levelMap (leOfHom f),
-    (AnalyticPoints.isOpenQuotientMap_levelMap _).continuous⟩
+  map f := TopCat.ofHom ⟨LocallySymmetricSpace.levelMap (leOfHom f),
+    (LocallySymmetricSpace.isOpenQuotientMap_levelMap _).continuous⟩
 
 /-- **Right translation on the tower** by `g ∈ G(𝔸_f)`: the isomorphism from the tower to its
 reindexing along `K ↦ g⁻¹ K g`, given at the level `K` by `[x, a] ↦ [x, a g]`. -/
 def analyticTowerTranslation (g : D.FiniteAdelicPoints) :
     D.analyticTower ≅ (CompactOpenSubgroup.rightConjEquivalence g).functor ⋙ D.analyticTower :=
-  NatIso.ofComponents (fun K ↦ TopCat.isoOfHomeo <| AnalyticPoints.rightTranslationHomeomorph g
-    fun _ ↦ CompactOpenSubgroup.inv_mul_mul_mem_rightConjEquivalence_functor_obj) fun f ↦ by
+  NatIso.ofComponents (fun K ↦ TopCat.isoOfHomeo <| LocallySymmetricSpace.translate g
+    fun _ ↦ CompactOpenSubgroup.inv_mul_mul_mem_rightConjEquivalence_functor_obj.symm) fun f ↦ by
       ext s
       simp
 
@@ -78,9 +80,9 @@ variable {D}
 @[simp]
 theorem analyticTowerTranslation_hom_app (g : D.FiniteAdelicPoints) (K : D.Level) :
     (D.analyticTowerTranslation g).hom.app K =
-      TopCat.ofHom ⟨AnalyticPoints.rightTranslation g fun _ ↦
+      TopCat.ofHom ⟨LocallySymmetricSpace.rightTranslation g fun _ ↦
           CompactOpenSubgroup.inv_mul_mul_mem_rightConjEquivalence_functor_obj.2,
-        (AnalyticPoints.isOpenQuotientMap_rightTranslation _).continuous⟩ := by
+        (LocallySymmetricSpace.isOpenQuotientMap_rightTranslation _).continuous⟩ := by
   ext s
   simp [analyticTowerTranslation]
 
@@ -89,8 +91,8 @@ translation `Sh_{g⁻¹ K g}(G, X) → Sh_K(G, X)` by `g⁻¹`. -/
 @[simp]
 theorem analyticTowerTranslation_inv_app (g : D.FiniteAdelicPoints) (K : D.Level) :
     (D.analyticTowerTranslation g).inv.app K =
-      TopCat.ofHom ⟨AnalyticPoints.rightTranslation g⁻¹ fun _ hk ↦ by simpa using hk,
-        (AnalyticPoints.isOpenQuotientMap_rightTranslation _).continuous⟩ := by
+      TopCat.ofHom ⟨LocallySymmetricSpace.rightTranslation g⁻¹ fun _ hk ↦ by simpa using hk,
+        (LocallySymmetricSpace.isOpenQuotientMap_rightTranslation _).continuous⟩ := by
   ext s
   simp [analyticTowerTranslation]
 
