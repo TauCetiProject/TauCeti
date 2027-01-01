@@ -11,6 +11,7 @@ public import TauCeti.Probability.OrnsteinUhlenbeck.Variance
 
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Matrix.PosSemidef.Block
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Function.Sign
@@ -55,7 +56,7 @@ private theorem integral_sign_mul_ouSemigroup_sign {t : ℝ} (ht : 0 ≤ t) (i :
       (stdGaussian (EuclideanSpace ℝ ι) ⊗ₘ ouKernel t) := by
     simp_rw [← Real.sign_mul]
     exact (AEMeasurable.memLp_real_sign (by fun_prop) 1).integrable le_rfl
-  have hS := posSemidef_fromBlocks_one_exp_neg_smul_one (ι := ι) ht
+  have hS := Matrix.posSemidef_fromBlocks_one_smul_one (ι := ι) (c := exp (-t)) (by simpa using ht)
   simp_rw [ouSemigroup_def, ← integral_const_mul]
   rw [← Measure.integral_compProd hint, stdGaussian_compProd_ouKernel ht,
     integral_map (by fun_prop) (by fun_prop)]

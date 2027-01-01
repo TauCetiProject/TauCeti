@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.OrnsteinUhlenbeck.Mehler
+import TauCeti.Analysis.Matrix.PosSemidef.Block
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Probability.Distributions.Gaussian.Conditional.Basic
 
@@ -25,21 +26,6 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-omit [Fintype ι] in
-/-- For `t ≥ 0` the covariance matrix of the stationary law at times `0` and `t` is positive
-semidefinite. -/
-theorem posSemidef_fromBlocks_one_exp_neg_smul_one {t : ℝ} (ht : 0 ≤ t) :
-    (fromBlocks (1 : Matrix ι ι ℝ) (Real.exp (-t) • 1) (Real.exp (-t) • 1)
-      (1 : Matrix ι ι ℝ)).PosSemidef := by
-  -- A convex combination of the identity and the covariance of two equal vectors.
-  have h : fromBlocks (1 : Matrix ι ι ℝ) (Real.exp (-t) • 1) (Real.exp (-t) • 1) 1 =
-      (1 - Real.exp (-t)) • (1 : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ) +
-        Real.exp (-t) • (1 : Matrix ι ι ℝ).submatrix (Sum.elim id id) (Sum.elim id id) := by
-    ext (i | i) (j | j) <;> by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
-  rw [h]
-  exact (PosSemidef.one.smul (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith)))).add
-    ((PosSemidef.one.submatrix _).smul (Real.exp_pos _).le)
-
 -- We use `EuclideanSpace.map_snd_fst_multivariateGaussian` to condition on the second block.
 -- The Schur complement gives the noise covariance, and reversibility puts the two blocks in
 -- chronological order.
@@ -57,7 +43,7 @@ theorem stdGaussian_compProd_ouKernel {t : ℝ} (ht : 0 ≤ t) :
   have hSchur : 1 - B * B = (1 - Real.exp (-2 * t)) • (1 : Matrix ι ι ℝ) := by
     rw [← sq, sub_smul, one_smul]
     simp only [B, smul_pow, one_pow, Real.exp_neg_sq]
-  have hS : S.PosSemidef := posSemidef_fromBlocks_one_exp_neg_smul_one ht
+  have hS : S.PosSemidef := posSemidef_fromBlocks_one_smul_one (by simpa using ht)
   have h₂₂ : (S.submatrix Sum.inr Sum.inr).PosDef := by
     simp [S, ← toBlocks₂₂_eq_submatrix, PosDef.one]
   have hk : EuclideanSpace.gaussianCondKernel 0 S = ouKernel t := by

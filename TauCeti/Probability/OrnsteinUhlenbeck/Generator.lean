@@ -37,6 +37,8 @@ linearity on twice differentiable functions.
 * `TauCeti.Probability.ouGenerator_eq_gibbsGenerator`: `L` is the generator of the Gibbs law of
   `‖x‖² / 2`.
 * `TauCeti.Probability.ouGenerator_eq_sum`: `L f x = ∑ i, (∂ᵢ² f x - xᵢ ∂ᵢ f x)`.
+* `TauCeti.Probability.ouGenerator_comp_inner`: `L` maps a function `h ⟪v, x⟫` of one linear
+  functional to `‖v‖² h'' ⟪v, x⟫ - ⟪v, x⟫ h' ⟪v, x⟫`.
 * `TauCeti.Probability.ouGenerator_comp_eval`: `L` maps a function `h (x i)` of one coordinate to
   `h'' (x i) - x i * h' (x i)`.
 * `TauCeti.Probability.ouGenerator_add`, `TauCeti.Probability.ouGenerator_smul`,
@@ -101,19 +103,26 @@ theorem ouGenerator_eq_sum [DecidableEq ι] (f : EuclideanSpace ℝ ι → ℝ)
     ← Finset.sum_sub_distrib]
   simp [b, iteratedFDeriv_two_apply]
 
+/-- The Ornstein–Uhlenbeck generator on a function of one linear functional:
+`L (h ⟪v, ·⟫) x = ‖v‖² h'' ⟪v, x⟫ - ⟪v, x⟫ h' ⟪v, x⟫`. -/
+theorem ouGenerator_comp_inner {h h' : ℝ → ℝ} {h'' : ℝ} {v x : EuclideanSpace ℝ ι}
+    (hh : ∀ᶠ y in 𝓝 ⟪v, x⟫, HasDerivAt h (h' y) y) (hh' : HasDerivAt h' h'' ⟪v, x⟫) :
+    ouGenerator (fun y ↦ h ⟪v, y⟫) x = ‖v‖ ^ 2 * h'' - ⟪v, x⟫ * h' ⟪v, x⟫ := by
+  have hd : deriv h =ᶠ[𝓝 ⟪v, x⟫] h' := hh.mono fun y hy ↦ hy.deriv
+  rw [ouGenerator_eq_laplacian_sub_fderiv, laplacian_comp_inner, fderiv_comp_inner, hd.deriv_eq,
+    hh'.deriv, hd.eq_of_nhds]
+  simp
+
 /-- The Ornstein–Uhlenbeck generator acts on a function of one coordinate as the one-dimensional
 operator: `L (h (x i)) = h'' (x i) - x i * h' (x i)`. -/
 theorem ouGenerator_comp_eval {h h' : ℝ → ℝ} {h'' : ℝ} {i : ι} {x : EuclideanSpace ℝ ι}
     (hh : ∀ᶠ y in 𝓝 (x i), HasDerivAt h (h' y) y) (hh' : HasDerivAt h' h'' (x i)) :
     ouGenerator (fun y ↦ h (y i)) x = h'' - x i * h' (x i) := by
   classical
-  have hd : deriv h =ᶠ[𝓝 (x i)] h' := hh.mono fun y hy ↦ hy.deriv
   have hi (y : EuclideanSpace ℝ ι) : y i = ⟪EuclideanSpace.single i (1 : ℝ), y⟫ := by
     simp [EuclideanSpace.inner_single_left]
-  simp_rw [hi] at hd hh' ⊢
-  rw [ouGenerator_eq_laplacian_sub_fderiv, laplacian_comp_inner, fderiv_comp_inner, hd.deriv_eq,
-    hh'.deriv, hd.eq_of_nhds]
-  simp
+  simp_rw [hi] at hh hh' ⊢
+  simpa using ouGenerator_comp_inner hh hh'
 
 /-- The Ornstein–Uhlenbeck generator annihilates constants. -/
 @[simp]
