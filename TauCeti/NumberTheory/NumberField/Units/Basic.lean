@@ -166,23 +166,6 @@ theorem val_map_algebraMap_ringOfIntegers_subfield (F : Subfield K) (u : (𝓞 F
   rw [← val_unitsMap_algebraMap_ringOfIntegers_subfield]
   simp [← IsScalarTower.algebraMap_apply]
 
-/-- The inclusion of the integral units of a subfield into those of the ambient field is
-injective. -/
-theorem unitsMap_algebraMap_ringOfIntegers_subfield_injective (F : Subfield K) :
-    Function.Injective (Units.map (algebraMap (𝓞 F) (𝓞 K)).toMonoidHom) := by
-  intro a b h
-  apply NumberField.Units.coe_injective F
-  apply Subtype.ext
-  have h' := congrArg (fun x : (𝓞 K)ˣ ↦ (x : K)) h
-  simpa only [val_unitsMap_algebraMap_ringOfIntegers_subfield] using h'
-
-/-- The inclusion of the integral units of a subfield preserves negation. -/
-theorem unitsMap_algebraMap_ringOfIntegers_subfield_neg (F : Subfield K) (u : (𝓞 F)ˣ) :
-    Units.map (algebraMap (𝓞 F) (𝓞 K)).toMonoidHom (-u) =
-      -Units.map (algebraMap (𝓞 F) (𝓞 K)).toMonoidHom u := by
-  ext
-  simp
-
 /-- An integral unit of `K` whose value lies in the subfield `F` comes from an integral unit
 of `F`. -/
 theorem exists_unitsMap_algebraMap_ringOfIntegers_subfield_eq (F : Subfield K) (x : (𝓞 K)ˣ)

@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Units.Basic
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
-import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
+import TauCeti.NumberTheory.NumberField.Units.Dirichlet
 import TauCeti.NumberTheory.NumberField.Units.Basic
 import TauCeti.Algebra.BigOperators.Group.SignedProd
 
@@ -21,7 +21,7 @@ additive, and its parity detects whether a unit is a square up to sign.
 
 ## Main results
 
-* `TauCeti.exists_unit_forall_eq_zpow_or_neg_zpow`: existence in a real quadratic field.
+* `TauCeti.nonempty_signedGen`: existence in a real quadratic field.
 * `TauCeti.SignedGen.exp`: the exponent relative to a signed generator.
 * `TauCeti.SignedGen.parity_eq_zero_iff`: even exponents characterize squares up to sign.
 -/
@@ -43,9 +43,9 @@ structure SignedGen (F : Type*) [Field F] where
 theorem nonempty_signedGen (F : Type*) [Field F] [NumberField F] [IsTotallyReal F]
     (hF : Module.finrank ℚ F = 2) : Nonempty (SignedGen F) := by
   classical
-  have hr : NumberField.Units.rank F = 1 := by
-    rw [NumberField.Units.rank, InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
-      IsTotallyReal.nrComplexPlaces_eq_zero, ← IsTotallyReal.finrank, hF]
+  obtain ⟨w⟩ : Nonempty (InfinitePlace F) := inferInstance
+  have hr : NumberField.Units.rank F = 1 :=
+    NumberField.Units.rank_eq_one_of_finrank_eq_two_of_isReal hF (IsTotallyReal.isReal w)
   let i0 : Fin (NumberField.Units.rank F) := ⟨0, by omega⟩
   have hall : ∀ j : Fin (NumberField.Units.rank F), j = i0 := by
     intro j
@@ -57,10 +57,6 @@ theorem nonempty_signedGen (F : Type*) [Field F] [NumberField F] [IsTotallyReal 
   have hprod (e : Fin (NumberField.Units.rank F) → ℤ) :
       ∏ j, NumberField.Units.fundSystem F j ^ e j = ε ^ e i0 :=
     Fintype.prod_eq_single i0 fun j hj ↦ (hj (hall j)).elim
-  have hneg : (-1 : (𝓞 F)ˣ) ∈ NumberField.Units.torsion F := by
-    -- The torsion subgroup consists of the elements of finite order.
-    change IsOfFinOrder (-1 : (𝓞 F)ˣ)
-    exact isOfFinOrder_iff_pow_eq_one.2 ⟨2, by norm_num, by ext; simp⟩
   refine ⟨⟨ε, fun η ↦ ?_⟩⟩
   obtain ⟨⟨ζ, e⟩, hx, hu⟩ := NumberField.Units.exist_unique_eq_mul_prod F η
   have : IsSemireal F := TauCeti.NumberField.Units.isSemireal_of_isTotallyReal F
@@ -73,7 +69,7 @@ theorem nonempty_signedGen (F : Type*) [Field F] [NumberField F] [IsTotallyReal 
   · rintro n (hn | hn)
     · have := hu (1, fun _ ↦ n) (by simp [hprod, hn])
       exact congrArg (fun p ↦ p.2 i0) this
-    · have := hu (⟨-1, hneg⟩, fun _ ↦ n) (by simp [hprod, hn])
+    · have := hu (⟨-1, neg_one_mem_torsion⟩, fun _ ↦ n) (by simp [hprod, hn])
       exact congrArg (fun p ↦ p.2 i0) this
 
 /-- The unique exponent expressing a unit as a power of the given generator, up to sign. -/
@@ -156,13 +152,5 @@ theorem SignedGen.parity_generator_eq_one {F : Type*} [Field F] (S : SignedGen F
   have hc := congrArg (fun z : ℤ ↦ (z : ZMod 2)) h
   simp only [Int.cast_one, Int.cast_mul] at hc
   exact (show ∀ x y : ZMod 2, (1 : ZMod 2) = x * y → y = 1 by decide) _ _ hc
-
-/-- A totally real quadratic field has a unit such that every integral unit is a unique integral
-power of it, up to sign. -/
-theorem exists_unit_forall_eq_zpow_or_neg_zpow (F : Type*) [Field F] [NumberField F]
-    [IsTotallyReal F] (hF : Module.finrank ℚ F = 2) :
-    ∃ ε : (𝓞 F)ˣ, ∀ η : (𝓞 F)ˣ, ∃! m : ℤ, η = ε ^ m ∨ η = -(ε ^ m) := by
-  obtain ⟨S⟩ := nonempty_signedGen F hF
-  exact ⟨S.ε, S.rep⟩
 
 end TauCeti

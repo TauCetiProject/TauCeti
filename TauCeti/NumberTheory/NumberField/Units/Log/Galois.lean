@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Units.Basic
 import Mathlib.FieldTheory.Galois.Basic
-import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
+import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
 import Mathlib.RingTheory.Norm.Transitivity
 
 /-!
@@ -64,28 +64,15 @@ value one is `1` or `-1`. -/
 theorem eq_one_or_neg_one_of_forall_log_norm_algEquiv_eq_zero [IsGalois ℚ K] [IsTotallyReal K]
     (φ : K →+* ℂ) (v : (𝓞 K)ˣ)
     (hv : ∀ g : K ≃ₐ[ℚ] K, Real.log ‖φ (g (v : K))‖ = 0) : v = 1 ∨ v = -1 := by
-  classical
-  let e : (K ≃ₐ[ℚ] K) → (K →+* ℂ) := fun g ↦ φ.comp g.toRingHom
-  have he : Function.Injective e := by
-    intro g h H
-    ext x
-    apply φ.injective
-    exact DFunLike.congr_fun H x
-  have hc : Nat.card (K ≃ₐ[ℚ] K) = Nat.card (K →+* ℂ) := by
-    rw [IsGalois.card_aut_eq_finrank, Nat.card_eq_fintype_card, NumberField.Embeddings.card]
-  have hs := ((Nat.bijective_iff_injective_and_card e).2 ⟨he, hc⟩).2
   have : IsSemireal K := isSemireal_of_isTotallyReal K
   suffices h : v ∈ NumberField.Units.torsion K from
     torsion_eq_one_or_neg_one_of_isSemireal ⟨v, h⟩
   rw [NumberField.Units.mem_torsion]
   intro w
-  obtain ⟨g, hg⟩ := hs w.embedding
-  have h := hv g
-  have hnorm : ‖φ (g (v : K))‖ = 1 := by
-    have hpos : 0 < ‖φ (g (v : K))‖ := by simp
-    have hex := congrArg Real.exp h
-    simpa [Real.exp_log hpos] using hex
-  rw [← InfinitePlace.mk_embedding w, InfinitePlace.apply, ← hg]
-  exact hnorm
+  obtain ⟨σ, rfl⟩ := InfinitePlace.exists_smul_eq_of_comap_eq (k := ℚ)
+    (w := .mk φ) (w' := w) (Subsingleton.elim _ _)
+  rw [InfinitePlace.smul_apply, InfinitePlace.apply]
+  have hpos : 0 < ‖φ (σ.symm (v : K))‖ := by simp
+  simpa [Real.exp_log hpos] using congrArg Real.exp (hv σ.symm)
 
 end TauCeti.NumberField.Units

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Basic
+import TauCeti.FieldTheory.Galois.Basic
 
 /-!
 # Intermediate fields of relative degree two
@@ -26,22 +27,19 @@ namespace IntermediateField
 /-- If `K / E` is Galois and `K / F` has degree two for an intermediate field `F`, then the
 elements of `F` are exactly the elements fixed by a single nontrivial automorphism of `K / E`. -/
 theorem exists_algEquiv_ne_one_forall_mem_iff {E K : Type*} [Field E] [Field K] [Algebra E K]
-    [IsGalois E K] [FiniteDimensional E K] (F : IntermediateField E K)
+    [IsGalois E K] (F : IntermediateField E K)
     (hF : Module.finrank F K = 2) :
     ∃ σ : K ≃ₐ[E] K, σ ≠ 1 ∧ ∀ x, x ∈ F ↔ σ x = x := by
-  have hcard : Nat.card F.fixingSubgroup = 2 := by
-    rw [IsGalois.card_fixingSubgroup_eq_finrank, hF]
-  obtain ⟨y, hy, huniq⟩ := (Nat.card_eq_two_iff' (1 : F.fixingSubgroup)).1 hcard
-  refine ⟨y, fun h ↦ hy (Subtype.ext h), fun x ↦ ⟨?_, ?_⟩⟩
+  have : Algebra.IsQuadraticExtension F K := ⟨hF⟩
+  obtain ⟨σ, hσ⟩ := Algebra.IsQuadraticExtension.exists_algEquiv_ne_one F K
+  refine ⟨σ.restrictScalars E, fun h ↦ hσ (AlgEquiv.ext fun y ↦ DFunLike.congr_fun h y),
+    fun x ↦ ?_⟩
+  rw [AlgEquiv.restrictScalars_apply,
+    ← Algebra.IsQuadraticExtension.mem_range_algebraMap_iff_apply_eq_self F K hσ]
+  constructor
   · intro hx
-    exact (IntermediateField.mem_fixingSubgroup_iff _ _).1 y.property x hx
-  · intro hx
-    rw [← IsGalois.fixedField_fixingSubgroup F, IntermediateField.mem_fixedField_iff]
-    intro f hf
-    by_cases h1 : (⟨f, hf⟩ : F.fixingSubgroup) = 1
-    · have : f = 1 := congrArg Subtype.val h1
-      simp [this]
-    · have hfy : f = y := congrArg Subtype.val (huniq ⟨f, hf⟩ h1)
-      rw [hfy, hx]
+    exact ⟨⟨x, hx⟩, rfl⟩
+  · rintro ⟨y, rfl⟩
+    exact y.property
 
 end IntermediateField
