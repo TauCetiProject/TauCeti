@@ -61,6 +61,8 @@ When the groups are abelian this orbit set is the cokernel of the shift map
 * `TauCeti.GroupTower.limOneEquivConj`: change of the reference family.
 * `TauCeti.GroupTower.exists_mul_map_inv_eq`: if every transition map is surjective, every
   family is in the orbit of the identity family, so that `limEquivConj` applies to it.
+* `TauCeti.GroupTower.exists_mem_mul_map_inv_eq`: the same for a family in subgroups `Aₙ` such that
+  `Aₙ` is contained in the image of `Aₙ₊₁`.
 * `TauCeti.GroupTower.Hom.mem_range_limMap_iff`: when the transition maps are surjective on the
   kernels of a morphism of towers, a compatible family lies in the image of the induced map of
   limits exactly when each of its coordinates is an image.
@@ -375,6 +377,20 @@ theorem exists_mul_map_inv_eq (h : ∀ n, Function.Surjective (r n)) (x : ∀ n,
   have := r.isPretransitive_of_surjective h
   obtain ⟨y, hy⟩ := MulAction.exists_smul_eq (∀ n, G n) (⟨1⟩ : r.Twisted) ⟨x⟩
   exact ⟨y, fun n ↦ by simpa using congrFun (congrArg Twisted.val hy) n⟩
+
+/-- If every transition map carries `Aₙ₊₁` onto a group that contains `Aₙ`, then every family `x`
+with `xₙ ∈ Aₙ` is of the form `xₙ = yₙ rₙ(yₙ₊₁)⁻¹` with `yₙ ∈ Aₙ`. -/
+theorem exists_mem_mul_map_inv_eq {A : ∀ n, Subgroup (G n)}
+    (hA : ∀ n, A n ≤ (A (n + 1)).map (r n)) {x : ∀ n, G n} (hx : ∀ n, x n ∈ A n) :
+    ∃ y : ∀ n, G n, (∀ n, y n ∈ A n) ∧ ∀ n, y n * (r n (y (n + 1)))⁻¹ = x n := by
+  have h (n : ℕ) (z : A n) : ∃ z' : A (n + 1), r n z' = (x n)⁻¹ * z := by
+    obtain ⟨z', hz', h⟩ := hA n (mul_mem (inv_mem (hx n)) z.property)
+    exact ⟨⟨z', hz'⟩, h⟩
+  choose next hnext using h
+  let y (n : ℕ) : A n := Nat.rec (motive := fun n ↦ A n) 1 next n
+  have hy (n : ℕ) : r n (y (n + 1) : G (n + 1)) = (x n)⁻¹ * (y n : G n) := hnext n (y n)
+  exact ⟨fun n ↦ y n, fun n ↦ (y n).property, fun n ↦ by
+    rw [hy, mul_inv_rev, inv_inv, mul_inv_cancel_left]⟩
 
 /-- Changing the reference family: right translation by `x⁻¹` identifies `lim¹` of `r` with
 `lim¹` of the conjugated tower `r.conj x`, carrying the class of `x` to the base point. -/
