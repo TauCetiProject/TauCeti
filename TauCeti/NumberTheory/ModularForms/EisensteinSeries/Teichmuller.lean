@@ -34,7 +34,8 @@ coefficient reducing to `0`: the scaled series is congruent to `1`.
 
 In Ribet's removal of the coefficient-prime part of the nebentypus, a form of nebentypus `ε ωⁱ` is
 multiplied by this series, which removes the factor `ωⁱ` from the nebentypus and raises the weight
-by `i` without changing the reduction of the `q`-expansion (`ModularForm.qExpansion_mul`).
+by `i` without changing the reduction of the `q`-expansion
+(`TauCeti.exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_mul_pow`).
 
 ## Main results
 
