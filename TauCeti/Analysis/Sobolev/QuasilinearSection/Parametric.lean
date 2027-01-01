@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ParametricSum
 import TauCeti.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.Fredholm.LevelSet.Parametric
+import TauCeti.Analysis.Fredholm.LevelSet.Parametric.Basic
 import TauCeti.Analysis.Sobolev.QuasilinearSection.Smooth
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
