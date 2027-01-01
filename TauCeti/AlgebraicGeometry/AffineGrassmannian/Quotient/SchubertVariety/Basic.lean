@@ -194,14 +194,9 @@ theorem isConstantLoopStable_positiveLoopOrbitClosure_of_projective {K : Type u}
     [_root_.Bialgebra k K] [Module.Projective k K] (π : H →ₐc[k] K)
     (x : WithConv (H →ₐ[k] k⸨X⸩)) : IsConstantLoopStable π (positiveLoopOrbitClosure x) := by
   refine isConstantLoopStable_iff.mpr fun R _ _ p y hy ↦ ?_
-  -- The constant loop of `p` is a specialization of the constant loop of the universal point.
-  have hp : AlgHom.mapValue (IsScalarTower.toAlgHom k R R⟦X⟧) (BialgHom.mapDomain π p) =
-      AlgHom.mapValue (PowerSeries.mapAlgHom p.ofConv)
-        (AlgHom.mapValue (IsScalarTower.toAlgHom k K K⟦X⟧)
-          (BialgHom.mapDomain π (toConv (AlgHom.id k K)))) := by
-    ext h : 2
-    simp [PowerSeries.mapAlgHom_apply]
-  rw [← positiveLoopPerm_mapValue_toAlgHom, hp]
+  -- The constant loop of `p` is a specialization of the constant loop of the point `π` over `K`.
+  rw [← positiveLoopPerm_constantPositiveLoop, ← toConv_ofConv p, BialgHom.mapDomain_toConv,
+    constantPositiveLoop_naturality]
   exact positiveLoopPerm_mapValue_mem_positiveLoopOrbitClosure _ p.ofConv hy
 
 variable [Module.Projective k (positiveLoopHopfAlgebra k H)]
