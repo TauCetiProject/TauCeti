@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.Mass.Slice.Basic
 import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Analysis.Distribution.Mass.Measurable
 import TauCeti.Analysis.Normed.Module.Alternating.SecondCountable
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Ordered iterated slicing of currents
@@ -36,6 +37,8 @@ every `y ∈ ℝʳ` uses that the slices depend measurably on their levels.
 * `Distribution.iteratedSlice_comp_extDerivCLM`: the boundary law `∂⟨T, u, y⟩ = (-1)ʳ ⟨∂T, u, y⟩`.
 * `Distribution.measurable_iteratedSlice_apply`, `Distribution.measurable_mass_iteratedSlice`: an
   iterated slice, and its mass, depend measurably on the levels.
+* `Distribution.ae_iteratedSlice_of_ae_slice`: a property of currents that passes to almost every
+  slice, and is null-measurable in families, passes to almost every iterated slice.
 * `Distribution.ae_isNormal_iteratedSlice_of_lipschitzOnWith`: almost every iterated slice of a
   normal current by Lipschitz functions is normal.
 * `Distribution.ae_dsupport_iteratedSlice_subset_of_lipschitzOnWith`: almost every one is supported
@@ -186,7 +189,45 @@ theorem measurable_mass_iteratedSlice (h : k + r = n) (T : 𝓓(Ω, E [⋀^Fin n
       (fun _ => measurable_const) u φ).comp (measurable_prodMk_left (x := ()))
   · simp [mass_eq_zero_of_not_finiteDimensional hE]
 
+/-- **Properties of almost every iterated slice.** Let `P` be a property of currents that holds on a
+null-measurable set of parameters for every weakly measurable family of `k`-currents, and that
+passes from a current to almost every slice by each function `uᵢ`. If `P` holds for `T`, then it
+holds for the iterated slice `⟨T, u, y⟩` for almost every `y ∈ ℝʳ`. -/
+theorem ae_iteratedSlice_of_ae_slice {P : ∀ {m : ℕ}, (𝓓(Ω, E [⋀^Fin m]→L[ℝ] F) →L[ℝ] ℝ) → Prop}
+    (hP : ∀ (s : ℕ) (S : ℝ × (Fin s → ℝ) → 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ),
+      (∀ φ, Measurable fun p => S p φ) → NullMeasurableSet {p | P (S p)})
+    (h : k + r = n) {T : 𝓓(Ω, E [⋀^Fin n]→L[ℝ] F) →L[ℝ] ℝ} (hT : P T) {u : Fin r → E → ℝ}
+    (hu : ∀ (i : Fin r) {m : ℕ} (S : 𝓓(Ω, E [⋀^Fin (m + 1)]→L[ℝ] F) →L[ℝ] ℝ), P S →
+      ∀ᵐ t, P (slice S (u i) t)) :
+    ∀ᵐ y, P (iteratedSlice h T u y) := by
+  subst h
+  induction r with
+  | zero => exact .of_forall fun y => by rwa [iteratedSlice_finZero]
+  | succ r ih =>
+    have hS := hP r (fun p => iteratedSlice rfl (slice T (u 0) p.1) (Fin.tail u) p.2)
+      fun φ => measurable_iteratedSlice_apply rfl (measurable_slice_apply_level T (u 0)) _ φ
+    have hprod : ∀ᵐ p : ℝ × (Fin r → ℝ),
+        P (iteratedSlice rfl (slice T (u 0) p.1) (Fin.tail u) p.2) := by
+      refine (Measure.ae_prod_iff_ae_ae₀ hS).2 ?_
+      filter_upwards [hu 0 T hT] with t ht using ih ht fun i => hu i.succ
+    filter_upwards [(volume_preserving_piFinSuccAbove (fun _ => ℝ) 0).quasiMeasurePreserving.ae
+      hprod] with y hy
+    rw [iteratedSlice_succ rfl]
+    exact hy
+
 end Measurable
+
+/-- **An iterated slice is supported in the support of the current**, for all levels and without
+hypotheses on `T` or `u`. -/
+theorem dsupport_iteratedSlice_subset_dsupport (h : k + r = n)
+    (T : 𝓓(Ω, E [⋀^Fin n]→L[ℝ] F) →L[ℝ] ℝ) (u : Fin r → E → ℝ) (y : Fin r → ℝ) :
+    dsupport (iteratedSlice h T u y) ⊆ dsupport T := by
+  subst h
+  induction r with
+  | zero => rw [iteratedSlice_finZero]
+  | succ r ih =>
+    rw [iteratedSlice_succ rfl]
+    exact (ih _ _ _).trans (dsupport_slice_subset_dsupport T (u 0) (y 0))
 
 /-! ### Slicing normal currents by Lipschitz functions -/
 
@@ -230,13 +271,6 @@ private theorem ae_allSlicesNormal [SecondCountableTopology F]
       filter_upwards [ih ht fun i => hu i.succ] with z hz using ⟨ht, hz⟩
     exact (volume_preserving_piFinSuccAbove (fun _ => ℝ) 0).quasiMeasurePreserving.ae h
 
-private theorem AllSlicesNormal.isNormal {T : 𝓓(Ω, E [⋀^Fin (k + r)]→L[ℝ] F) →L[ℝ] ℝ}
-    (hT : IsNormal T) {u : Fin r → E → ℝ} {y : Fin r → ℝ} (h : AllSlicesNormal T u y) :
-    IsNormal (iteratedSlice rfl T u y) := by
-  induction r with
-  | zero => exact hT
-  | succ r ih => exact ih h.1 h.2
-
 private theorem AllSlicesNormal.dsupport_subset {T : 𝓓(Ω, E [⋀^Fin (k + r)]→L[ℝ] F) →L[ℝ] ℝ}
     (hT : IsNormal T) {u : Fin r → E → ℝ} (hu : ∀ i, Continuous (u i)) {y : Fin r → ℝ}
     (h : AllSlicesNormal T u y) :
@@ -255,8 +289,9 @@ theorem ae_isNormal_iteratedSlice_of_lipschitzOnWith [SecondCountableTopology F]
     {T : 𝓓(Ω, E [⋀^Fin n]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsNormal T) {u : Fin r → E → ℝ}
     {L : Fin r → ℝ≥0} (hu : ∀ i, LipschitzOnWith (L i) (u i) Ω) :
     ∀ᵐ y, IsNormal (iteratedSlice h T u y) := by
-  subst h
-  filter_upwards [ae_allSlicesNormal hT hu] with y hy using hy.isNormal hT
+  exact ae_iteratedSlice_of_ae_slice (P := fun {_} S => IsNormal S)
+    (fun _ _ hS => (measurableSet_isNormal hS).nullMeasurableSet) h hT
+    fun i _ _ hS => ae_isNormal_slice_of_lipschitzOnWith hS (hu i)
 
 /-- **Support of an iterated slice.** If `T` is a normal current and the functions `uᵢ` are
 continuous, and Lipschitz on `Ω`, then for almost every `y ∈ ℝʳ` the slice `⟨T, u, y⟩` is supported
