@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Lift.Cocycle
 import TauCeti.Geometry.Manifold.NonabelianCechH1.SU2
 import TauCeti.Geometry.Manifold.SmoothGoodCover.CocycleLift
 import TauCeti.Geometry.Manifold.SmoothGoodCover.ModTwo
+import TauCeti.Geometry.Manifold.SmoothGoodCover.Trivialization
 
 /-!
 # Principal `SO(3)`-bundles with `w₂ ≠ 0` over a closed surface
@@ -31,7 +32,8 @@ the cocycle identity up to signs (`TauCeti.SmoothGoodCover.exists_isCocycleLift`
 a coboundary, since `H²(B; ℤ/2)` has only one nonzero class
 (`TauCeti.SmoothGoodCover.exists_forall_eq_add_modTwo`), and after changing the signs of the lifts
 they are equal. Lifts with equal signs are cohomologous because `SU(2)` is a three-sphere
-(`TauCeti.exists_contMDiffOn_mul_eq_mul_of_center`), and hence so are the transition cocycles.
+(`TauCeti.SU2.exists_contMDiffOn_mul_eq_mul_of_mem_center`), and hence so are the transition
+cocycles.
 
 The base lies in `Type`, as in the comparison of Čech and singular cohomology. As for the smooth
 structures of `SU(2)` and `SO(3)`, matrices carry the `ℓ²` operator norm: the statements are made
@@ -123,24 +125,6 @@ private theorem defect_sum_eq_zero {C : SmoothGoodCover IB (M := B)}
   rw [add_right_comm (ε j k l), hd.defect_add hχ hcen hi hj hk hl, add_right_comm (ε i k l),
     CharTwo.add_self_eq_zero, zero_add, CharTwo.add_self_eq_zero]
 
-omit [CompactSpace B] [ConnectedSpace B] [∀ b, MulAction SO3ᵐᵒᵖ (P b)] [PrincipalBundle SO3 P]
-  [ContMDiffFiberBundle ∞ SO3 P IB I₃] [∀ b, MulAction SO3ᵐᵒᵖ (Q b)] [PrincipalBundle SO3 Q]
-  [ContMDiffFiberBundle ∞ SO3 Q IB I₃] in
-variable (IB P Q) in
-/-- A smooth good cover over whose members two principal bundles are both trivialized. -/
-private theorem exists_smoothGoodCover_subset_baseSet [FiniteDimensional ℝ EB]
-    [SecondCountableTopology B] :
-    ∃ (C : SmoothGoodCover IB (M := B)) (u : C.Index → B),
-      (∀ a, (C.openSet a : Set B) ⊆ (trivializationAt SO3 P (u a)).baseSet) ∧
-        ∀ a, (C.openSet a : Set B) ⊆ (trivializationAt SO3 Q (u a)).baseSet := by
-  obtain ⟨C, hC⟩ := exists_smoothGoodCover_refining (I := IB)
-    (fun x : B ↦ (⟨(trivializationAt SO3 P x).baseSet ∩ (trivializationAt SO3 Q x).baseSet,
-      (trivializationAt SO3 P x).open_baseSet.inter
-        (trivializationAt SO3 Q x).open_baseSet⟩ : Opens B))
-    fun x ↦ ⟨x, mem_baseSet_trivializationAt SO3 P x, mem_baseSet_trivializationAt SO3 Q x⟩
-  choose u hu using hC
-  exact ⟨C, u, fun a _ hx ↦ (hu a hx).1, fun a _ hx ↦ (hu a hx).2⟩
-
 /-- **Principal `SO(3)`-bundles with `w₂ ≠ 0` over a closed connected surface are isomorphic.** Two
 smooth principal `SO(3)`-bundles over a closed connected surface, neither of which lifts to `SU(2)`
 along the double cover `SU(2) → SO(3)`, are isomorphic by an equivariant isomorphism over the base
@@ -153,7 +137,7 @@ theorem exists_equivariant_of_not_liftsAlong_toSO3 (hE : finrank ℝ EB = 2)
   have : FiniteDimensional ℝ EB := .of_finrank_pos (by omega)
   have : SecondCountableTopology HB := IB.secondCountableTopology
   have : SecondCountableTopology B := ChartedSpace.secondCountable_of_sigmaCompact HB B
-  obtain ⟨C, u, hUP, hUQ⟩ := exists_smoothGoodCover_subset_baseSet IB P Q
+  obtain ⟨C, u, hUP, hUQ⟩ := exists_smoothGoodCover_subset_baseSet IB SO3 P SO3 Q
   have hcP := isContMDiffGroupCocycle_coordChange IB I₃ ∞ (fun a ↦ trivializationAt SO3 P (u a)) hUP
   have hcQ := isContMDiffGroupCocycle_coordChange IB I₃ ∞ (fun a ↦ trivializationAt SO3 Q (u a)) hUQ
   obtain ⟨χ, hχ, hχr⟩ := exists_injective_range_eq_ker
@@ -173,7 +157,7 @@ theorem exists_equivariant_of_not_liftsAlong_toSO3 (hE : finrank ℝ EB = 2)
     (not_exists_defect_eq hP _ hUP hχr hd) (not_exists_defect_eq hQ _ hUQ hχr hd')
   -- After a twist the two families of lifts have the same defect, so they are cohomologous.
   have hd'' := hd'.twist hker hcen v
-  obtain ⟨s, hs, hsd⟩ := exists_contMDiffOn_mul_eq_mul_of_center (I := IB) (by omega)
+  obtain ⟨s, hs, hsd⟩ := SU2.exists_contMDiffOn_mul_eq_mul_of_mem_center (I := IB) (by omega)
     (fun i ↦ (C.openSet i).isOpen) C.covers hd.contMDiffOn hd''.contMDiffOn
     fun i j k b hb ↦ ⟨_, hcenter _, hd.mul_eq i j k b hb, by
       rw [hd''.mul_eq i j k b hb, hv i j k b hb.1.1 hb.1.2 hb.2, sub_eq_add_neg,

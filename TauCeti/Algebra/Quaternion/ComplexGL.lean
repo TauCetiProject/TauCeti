@@ -85,6 +85,11 @@ theorem coe_unitsToGL_specialUnitaryGroupToUnits (g : specialUnitaryGroup (Fin 2
     (unitsToGL (specialUnitaryGroupToUnits g) : Matrix (Fin 2) (Fin 2) ℂ) = g := by
   rw [coe_unitsToGL, coe_specialUnitaryGroupToUnits, coe_unitaryEquivSpecialUnitaryGroup_symm_apply]
 
+/-- The matrix of the unit quaternion attached to `g : SU(2)` is `g`, stated in the quaternions. -/
+theorem toComplexMatrix_specialUnitaryGroupToUnits (g : specialUnitaryGroup (Fin 2) ℂ) :
+    toComplexMatrix (specialUnitaryGroupToUnits g : ℍ[ℝ]) = g := by
+  rw [← coe_unitsToGL, coe_unitsToGL_specialUnitaryGroupToUnits]
+
 theorem norm_specialUnitaryGroupToUnits (g : specialUnitaryGroup (Fin 2) ℂ) :
     ‖(specialUnitaryGroupToUnits g : ℍ[ℝ])‖ = 1 := by
   rw [coe_specialUnitaryGroupToUnits]

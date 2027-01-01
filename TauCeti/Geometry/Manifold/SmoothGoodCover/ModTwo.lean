@@ -7,22 +7,17 @@ module
 
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Data.Nat.Prime.Basic
-public import TauCeti.AlgebraicTopology.Cohomology.Cap.RestrictScalars
-public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.TopHomology
 public import TauCeti.Geometry.Manifold.SmoothGoodCover.SingularCohomology
 import Mathlib.Algebra.CharP.Two
 import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
-import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
+import TauCeti.AlgebraicTopology.Cohomology.Manifold.TopDegree
 import TauCeti.Geometry.Manifold.ModelTransport.Homeomorph
 
 /-!
 # Top cocycles modulo two on a smooth good cover
 
 Let `M` be a closed connected manifold of dimension `n`, not assumed orientable. Its top cohomology
-`Hⁿ(M; ℤ/2)` has at most one nonzero class (`TauCeti.singularCohomology_modTwo_eq_of_ne_zero`): by
-universal coefficients it is the dual of `Hₙ(M; ℤ/2)`, which embeds in the local homology at any
-point.
+`Hⁿ(M; ℤ/2)` has at most one nonzero class (`TauCeti.singularCohomology_modTwo_eq_of_ne_zero`).
 
 On a smooth good cover `C` of `M`, Čech cohomology with constant coefficients is the singular
 cohomology of `M` (`TauCeti.SmoothGoodCover.cechHomologyLocallyConstantIsoSingularCohomology`). So
@@ -36,15 +31,12 @@ The manifold lies in `Type`, as in the comparison of Čech and singular cohomolo
 
 ## Main results
 
-* `TauCeti.singularCohomology_modTwo_eq_of_ne_zero`: `Hⁿ(M; ℤ/2)` has at most one nonzero class.
 * `TauCeti.SmoothGoodCover.exists_forall_eq_add_sum_modTwo`,
   `TauCeti.SmoothGoodCover.exists_forall_eq_add_modTwo`: two top cocycles modulo two which are not
   coboundaries differ by a coboundary.
 
 ## References
 
-* A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Theorem 3.26 and Theorem 3.2
-  (top homology of a closed manifold, universal coefficients).
 * R. Bott and L. W. Tu, *Differential Forms in Algebraic Topology*, Graduate Texts in Mathematics
   82, Springer, 1982, §8 and §15 (Čech and singular cohomology of a good cover).
 -/
@@ -53,90 +45,10 @@ public section
 
 noncomputable section
 
-open CategoryTheory Module MonoidalCategory TopologicalSpace Set
+open CategoryTheory Module TopologicalSpace Set
 open scoped Simplicial
 
 namespace TauCeti
-
-universe w
-
-section TopClass
-
-section Field
-
-variable (k : Type w) [Field k] {M E : Type w} [TopologicalSpace M] [T2Space M]
-  [CompactSpace M] [ConnectedSpace M]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M]
-
-/-- The top singular homology of a closed connected manifold over a field is at most a line: it
-embeds in the field, by restriction to the local homology at a point. -/
-private theorem exists_injective_singularHomology_top {n : ℕ} (hn : finrank ℝ E = n) :
-    ∃ f : (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} k) n).obj
-      (ModuleCat.of k k)).obj (TopCat.of M) : ModuleCat.{w} k) →ₗ[k] k, Function.Injective f := by
-  obtain ⟨x⟩ := ‹ConnectedSpace M›.toNonempty
-  let e := (localHomologySingletonIso (ModuleCat.of k k) (chartAt E x) (mem_chart_source E x) hn)
-  exact ⟨e.toLinearEquiv.toLinearMap ∘ₗ singularHomologyToLocalHomology (ModuleCat.of k k) x n,
-    e.toLinearEquiv.injective.comp (singularHomologyToLocalHomology_injective _ hn x)⟩
-
-end Field
-
-variable {M E : Type} [TopologicalSpace M] [T2Space M]
-  [CompactSpace M] [ConnectedSpace M]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [ChartedSpace E M]
-
-/-- **The top cohomology modulo two has at most one nonzero class.** Let `M` be a closed connected
-`n`-manifold. Two nonzero classes in the singular cohomology `Hⁿ(M; ℤ/2)` are equal. -/
-theorem singularCohomology_modTwo_eq_of_ne_zero {n : ℕ} (hn : finrank ℝ E = n)
-    {a b : (TopCat.of M).singularCohomology (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ (ZMod 2)) n}
-    (ha : a ≠ 0) (hb : b ≠ 0) : a = b := by
-  have : FiniteDimensional ℝ E := .of_locallyCompact_manifold M (modelWithCornersSelf ℝ E)
-  let X := TopCat.of M
-  let f := Int.castRingHom (ZMod 2)
-  -- The `ℤ`-linear structure found by instance search is equal to that of a category of modules.
-  suffices ∀ (L : Linear ℤ (ModuleCat.{0} ℤ)) (a b : @TopCat.singularCohomology _ _ _ _
-      (ModuleCat.of ℤ ℤ) ℤ _ L (ModuleCat.of ℤ (ZMod 2)) X n), a ≠ 0 → b ≠ 0 → a = b from
-    this _ a b ha hb
-  clear! a b
-  intro L a b ha hb
-  obtain rfl := Subsingleton.elim L ModuleCat.instLinear
-  let _ : Linear ℤ (ModuleCat.{0} ℤ) := ModuleCat.instLinear
-  -- Change the chain coefficients to `ULift ℤ`, read `ZMod 2` as the restriction of scalars of
-  -- the unit module, and then read the cochains over `ℤ` as cochains over `ZMod 2`.
-  let v : ModuleCat.of ℤ (ZMod 2) ≅
-      (ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{0} (ZMod 2))) :=
-    (AddEquiv.toIntLinearEquiv (M := ModuleCat.of ℤ (ZMod 2))
-      (M₂ := (ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{0} (ZMod 2))))
-      (AddEquiv.refl (ZMod 2))).toModuleIso
-  let e := X.singularCohomologyChainCoefficientIso ℤ (ModuleCat.of ℤ (ZMod 2)) integralCoeffIso n ≪≫
-    X.singularCohomologyValueIso ℤ v n ≪≫
-      (asIso (X.restrictScalarsCohomologyMap f (ModuleCat.uliftUnitToRestrictScalars f) n)).symm
-  -- Over the field `ZMod 2` the cohomology is the dual of a space embedded in the line `ZMod 2`.
-  let F := X.singularCohomologyDualEquiv (k := ZMod 2) n
-  obtain ⟨ι, hι⟩ := exists_injective_singularHomology_top (ZMod 2) (M := M) hn
-  have key (x y : Dual (ZMod 2) (((AlgebraicTopology.singularHomologyFunctor
-      (ModuleCat.{0} (ZMod 2)) n).obj (ModuleCat.of (ZMod 2) (ZMod 2))).obj X))
-      (hx : x ≠ 0) (hy : y ≠ 0) : x = y := by
-    have two (r s : ZMod 2) (hr : r ≠ 0) (hs : s ≠ 0) : r = s := by revert r s; decide
-    ext u
-    by_cases hu : u = 0
-    · simp [hu]
-    have huniq (w) (hw : w ≠ 0) : w = u :=
-      hι (two _ _ (by simpa using hι.ne hw) (by simpa using hι.ne hu))
-    have hne (z : Dual (ZMod 2) (((AlgebraicTopology.singularHomologyFunctor
-        (ModuleCat.{0} (ZMod 2)) n).obj (ModuleCat.of (ZMod 2) (ZMod 2))).obj X))
-        (hz : z ≠ 0) : z u ≠ 0 :=
-      fun h ↦ hz (LinearMap.ext fun w ↦ by
-        by_cases hw : w = 0
-        · simp [hw]
-        · simp [huniq w hw, h])
-    exact two _ _ (hne x hx) (hne y hy)
-  have hinj : Function.Injective fun c ↦ F (e.hom c) :=
-    F.injective.comp e.toLinearEquiv.injective
-  have hzero : F (e.hom 0) = 0 := (congrArg F (map_zero e.toLinearEquiv)).trans (map_zero F)
-  exact hinj (key _ _ (fun h ↦ ha (hinj (h.trans hzero.symm)))
-    fun h ↦ hb (hinj (h.trans hzero.symm)))
-
-end TopClass
 
 namespace SmoothGoodCover
 

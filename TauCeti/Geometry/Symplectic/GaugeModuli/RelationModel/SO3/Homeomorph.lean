@@ -96,9 +96,8 @@ variable {b₀ : B} {g : ℕ} (hB : finrank ℝ EB = 2)
 include hB
 
 /-- **Every representation with `w₂ ≠ 0` is the holonomy of a flat connection on `P`**: over a
-closed surface, the holonomy map from the moduli space of flat connections on a principal
-`SO(3)`-bundle with `w₂ ≠ 0` to the holonomy model is surjective. The flat bundle of such a
-representation has `w₂ ≠ 0`, so it is isomorphic to `P`. -/
+closed orientable surface, the holonomy map from the moduli space of flat connections on a principal
+`SO(3)`-bundle with `w₂ ≠ 0` to the holonomy model is surjective. -/
 theorem flatModuliToRelationModuliSO3_surjective :
     Surjective (flatModuliToRelationModuliSO3 e hy₀ hP) := by
   have : LocallyPathConnectedSpace B := IB.locallyPathConnectedSpace_of_chartedSpace B
@@ -122,9 +121,10 @@ theorem flatModuliToRelationModuliSO3_surjective :
   exact Set.mem_preimage.2 (hx ▸ hmem)
 
 /-- **The moduli space of flat connections with `w₂ ≠ 0` is the `SO(3)` holonomy model.** For a
-principal `SO(3)`-bundle `P` with `w₂ ≠ 0` over a closed surface of genus `g`, the holonomy is a
-homeomorphism from the moduli space of flat connections on `P`, with the quotient of the weak
-Whitney topology, to the space of conjugacy classes of `SO(3)`-tuples of class `w₂ ≠ 0`. -/
+principal `SO(3)`-bundle `P` with `w₂ ≠ 0` over a closed orientable surface of genus `g`, the
+holonomy is a homeomorphism from the moduli space of flat connections on `P`, with the quotient of
+the weak Whitney topology, to the space of conjugacy classes of `SO(3)`-tuples of class
+`w₂ ≠ 0`. -/
 def flatModuliHomeomorphRelationModuliSO3 :
     flatModuli SO3 P IB I₃ hβ₃ ≃ₜ relationModuliSO3 (-1) g :=
   (isOpenEmbedding_flatModuliToRelationModuliSO3 e hy₀ hP).toHomeomorphOfSurjective
@@ -140,14 +140,14 @@ theorem coe_flatModuliHomeomorphRelationModuliSO3 :
 include e hP
 
 /-- The moduli space of flat connections on a principal `SO(3)`-bundle with `w₂ ≠ 0` over a closed
-surface is compact. -/
+orientable surface is compact. -/
 theorem compactSpace_flatModuli_of_not_liftsAlong :
     CompactSpace (flatModuli SO3 P IB I₃ hβ₃) := by
   obtain ⟨y₀, hy₀⟩ := ManifoldTotalSpace.proj_surjective SO3 P b₀
   exact (flatModuliHomeomorphRelationModuliSO3 hB e hy₀ hP).symm.compactSpace
 
-/-- **Every bundle with `w₂ ≠ 0` over a closed surface of positive genus is flat**, and the moduli
-space of its flat connections is connected. -/
+/-- **Every principal `SO(3)`-bundle with `w₂ ≠ 0` over a closed orientable surface of positive
+genus is flat**, and the moduli space of its flat connections is connected. -/
 theorem connectedSpace_flatModuli_of_not_liftsAlong (hg : 1 ≤ g) :
     ConnectedSpace (flatModuli SO3 P IB I₃ hβ₃) := by
   obtain ⟨y₀, hy₀⟩ := ManifoldTotalSpace.proj_surjective SO3 P b₀

@@ -72,6 +72,8 @@ map this multiple is the degree of the map with coefficients in `K`, the mod `2`
 * `TauCeti.IsFundamentalClass.existsUnique_eq_smul`: on a connected manifold, with
   coefficients in a Dedekind-finite ring `K`, every top-dimensional class is `c • μ` for a unique
   `c : K`.
+* `TauCeti.rank_singularHomology_le_one`: over a division ring, the top homology of a compact
+  connected manifold has dimension at most one.
 * `TauCeti.localHomologyTransport_eq_of_span_eq_top`: when `1` is the only unit of the
   coefficients, transport of local homology sends the generator to the generator.
 * `TauCeti.existsUnique_isFundamentalClass_of_subsingleton_units`: when `1` is the only unit of the
@@ -449,6 +451,22 @@ theorem IsFundamentalClass.existsUnique_eq_smul [T2Space M] [ConnectedSpace M]
   have key (c : K) : γ = c • μ ↔ c = e γ * ↑u⁻¹ := by
     rw [← e.injective.eq_iff, map_smul, smul_eq_mul, ← hu, eq_comm, Units.eq_mul_inv_iff_mul_eq]
   exact ⟨e γ * ↑u⁻¹, (key _).2 rfl, fun c hc ↦ (key c).1 hc⟩
+
+include hn in
+/-- **The top homology of a closed connected manifold over a division ring is at most a line**:
+`dim Hₙ(M; K) ≤ 1` for a compact connected `n`-manifold `M`. -/
+theorem rank_singularHomology_le_one [T2Space M] [CompactSpace M] [ConnectedSpace M]
+    (K : Type w) [DivisionRing K] :
+    Module.rank K (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} K) n).obj
+      (ModuleCat.of K K)).obj (TopCat.of M) : ModuleCat.{w} K) ≤ 1 := by
+  by_cases h : ∃ μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of K K) n :
+      ModuleCat.{w} K), μ ≠ 0
+  · obtain ⟨μ, hμ⟩ := h
+    refine rank_le_one_iff.2 ⟨μ, fun γ ↦ ?_⟩
+    obtain ⟨c, hc, -⟩ := ((isFundamentalClass_iff_ne_zero hn μ).2 hμ).existsUnique_eq_smul hn γ
+    exact ⟨c, hc.symm⟩
+  · push Not at h
+    exact rank_le_one_iff.2 ⟨0, fun γ ↦ ⟨0, (smul_zero _).trans (h γ).symm⟩⟩
 
 end Manifold
 

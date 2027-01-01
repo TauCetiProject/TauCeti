@@ -74,16 +74,18 @@ theorem exists_contMDiffOn_forall_ne_zero_of_linearCocycle (hdim : finrank ℝ E
     exists_continuous_section_forall_ne_zero_of_finrank_lt I (V := Z.Fiber) hdim
   obtain ⟨s, hs⟩ := exists_contMDiffSection_forall_ne_zero_of_continuous (I := I)
     (n := (⊤ : ℕ∞)) ht ht₀
+  -- The transition maps are injective on `F`.
+  have h0 {i x} (hx : x ∈ U i) {v : F} (h : A (indexAt x) i x v = 0) : v = 0 :=
+    calc v = A (indexAt x) (indexAt x) x v := (hself _ x (hindex x) _).symm
+      _ = A i (indexAt x) x (A (indexAt x) i x v) :=
+        (hcomp _ i _ x ⟨⟨hindex x, hx⟩, hindex x⟩ _).symm
+      _ = 0 := by rw [h, map_zero]
   refine ⟨fun i x ↦ A (indexAt x) i x (s x), fun i ↦ ?_, fun i x hx h ↦ hs x ?_, fun i j x hx ↦
     (hcomp _ _ _ x ⟨⟨hindex x, hx.1⟩, hx.2⟩ _).symm⟩
   · have : MemTrivializationAtlas (Z.localTriv i) := ⟨mem_range_self i⟩
     exact ((Z.localTriv i).contMDiffOn_section_baseSet_iff (n := ∞) (IB := I) (s := s)).1
       s.contMDiff.contMDiffOn
-  · let v : F := s x
-    change v = 0
-    calc v = A (indexAt x) (indexAt x) x v := (hself _ x (hindex x) _).symm
-      _ = A i (indexAt x) x (A (indexAt x) i x v) :=
-        (hcomp _ i _ x ⟨⟨hindex x, hx⟩, hindex x⟩ _).symm
-      _ = 0 := (congrArg _ h).trans (map_zero _)
+  · -- The fibre `Z.Fiber x` is `F` by definition.
+    exact h0 hx h
 
 end TauCeti
