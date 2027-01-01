@@ -145,15 +145,23 @@ section ExpChar
 variable {p n : ℕ} [ExpChar K p] {x y : F} (h : IsHermitianCoordinates K (p ^ n) x y)
 include h
 
+/-- The tangent identity `tangent_pow_add_self` in `F`, for a point `(a, b)` of the affine curve
+over `K`. -/
+private theorem tangent_pow_add_self_algebraMap {a b : K}
+    (hab : b ^ p ^ n + b = a ^ (p ^ n + 1)) :
+    (y - algebraMap K F b - algebraMap K F (a ^ p ^ n) * (x - algebraMap K F a)) ^ p ^ n +
+        (y - algebraMap K F b - algebraMap K F (a ^ p ^ n) * (x - algebraMap K F a)) =
+      (x - algebraMap K F a) ^ p ^ n * (x - algebraMap K F (a ^ (p ^ n) ^ 2)) := by
+  have : ExpChar F p := expChar_of_injective_algebraMap (algebraMap K F).injective p
+  have hab' := congrArg (algebraMap K F) hab
+  simp only [map_add, map_pow] at hab'
+  simpa only [← map_pow] using tangent_pow_add_self hab' x y h.equation
+
 /-- The tangent at a point of the affine curve is nonzero. -/
 theorem tangent_ne_zero {a b : K} (hab : b ^ p ^ n + b = a ^ (p ^ n + 1)) :
     y - algebraMap K F b - algebraMap K F (a ^ p ^ n) * (x - algebraMap K F a) ≠ 0 := by
   intro hT
-  have : ExpChar F p := expChar_of_injective_algebraMap (algebraMap K F).injective p
-  have hab' := congrArg (algebraMap K F) hab
-  simp only [map_add, map_pow] at hab'
-  have hTid := tangent_pow_add_self hab' x y h.equation
-  simp only [← map_pow] at hTid
+  have hTid := h.tangent_pow_add_self_algebraMap hab
   rw [hT, zero_pow (expChar_pow_pos K p n).ne', zero_add] at hTid
   exact mul_ne_zero (pow_ne_zero _ (h.transcendental_x.sub_algebraMap_ne_zero a))
     (h.transcendental_x.sub_algebraMap_ne_zero _) hTid.symm
@@ -168,11 +176,7 @@ theorem ord_tangent_eq (hq : 1 < p ^ n) {Q : Place K F} {a b : K}
         Q.ord (x - algebraMap K F (a ^ (p ^ n) ^ 2)) := by
   have hab := pow_add_self_eq_pow_succ h.equation ha hb
   have hT0 := h.tangent_ne_zero hab
-  have : ExpChar F p := expChar_of_injective_algebraMap (algebraMap K F).injective p
-  have hab' := congrArg (algebraMap K F) hab
-  simp only [map_add, map_pow] at hab'
-  have hTid := tangent_pow_add_self hab' x y h.equation
-  simp only [← map_pow] at hTid
+  have hTid := h.tangent_pow_add_self_algebraMap hab
   set q := p ^ n
   set T := y - algebraMap K F b - algebraMap K F (a ^ q) * (x - algebraMap K F a)
   have hTv : Q.valuation T < 1 := by
