@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.LocallyConstant.Basic
@@ -177,40 +176,21 @@ theorem tensorProduct_smul_eq_self_iff_exists_one_tmul_eq {k L A : Type*} [CommR
     (hσ : {x | σ x = x} = Set.range (algebraMap k L)) (x : L ⊗[k] A) :
     σ • x = x ↔ ∃ a : A, 1 ⊗ₜ[k] a = x := by
   let := Module.addCommMonoidToAddCommGroup k (M := A)
+  -- `k → L` followed by `σ - 1` is exact, and remains so after tensoring with the flat module `A`.
+  let f : L →ₗ[k] L := σ.toLinearMap - LinearMap.id
+  have h : Function.Exact (Algebra.linearMap k L) f := fun y ↦ by
+    rw [LinearMap.sub_apply, LinearMap.id_apply, sub_eq_zero]
+    exact Set.ext_iff.1 hσ y
+  have hx := Module.Flat.rTensor_exact A h x
+  rw [LinearMap.rTensor_sub, LinearMap.sub_apply, sub_eq_zero, LinearMap.rTensor_id,
+    LinearMap.id_apply, LinearMap.rTensor_def, ScalarAut.tensorProductMap_eq_smul] at hx
+  rw [hx]
   constructor
-  · intro hx
-    -- By flatness, `x` comes from `A ⊗ L^σ`, and the elements of `L^σ` come from `k`.
-    let S := LinearMap.eqLocus σ.toLinearMap (LinearMap.id : L →ₗ[k] L)
-    have hcomm (y : L ⊗[k] A) : TensorProduct.comm k L A (σ • y) =
-        σ.toLinearMap.lTensor A (TensorProduct.comm k L A y) := by
-      induction y using TensorProduct.inductionOn with
-      | tmul l a => simp [ScalarAut.smul_tmul]
-      | add y z hy hz => rw [ScalarAut.smul_add_tensor, map_add, hy, hz, map_add, map_add]
-    have hx' : TensorProduct.comm k L A x ∈ LinearMap.eqLocus
-        (TensorProduct.AlgebraTensorModule.lTensor k A σ.toLinearMap)
-        (TensorProduct.AlgebraTensorModule.lTensor k A (LinearMap.id : L →ₗ[k] L)) := by
-      rw [LinearMap.mem_eqLocus]
-      simpa [hx] using (hcomm x).symm
-    have h := Module.Flat.eqLocus_lTensor_eq (S := k) (M := A) σ.toLinearMap
-      (LinearMap.id : L →ₗ[k] L)
-    rw [h] at hx'
-    obtain ⟨y, hy⟩ := hx'
-    rw [TensorProduct.AlgebraTensorModule.coe_lTensor] at hy
-    have key (y : A ⊗[k] S) : ∃ a : A, a ⊗ₜ[k] (1 : L) = S.subtype.lTensor A y := by
-      induction y using TensorProduct.inductionOn with
-      | tmul a l =>
-        obtain ⟨c, hc⟩ := hσ.subset (LinearMap.mem_eqLocus.mp l.property)
-        exact ⟨c • a, by
-          rw [LinearMap.lTensor_tmul, Submodule.subtype_apply, ← hc, TensorProduct.smul_tmul,
-            Algebra.algebraMap_eq_smul_one]⟩
-      | add y z hy hz =>
-        obtain ⟨a, ha⟩ := hy
-        obtain ⟨b, hb⟩ := hz
-        exact ⟨a + b, by rw [TensorProduct.add_tmul, ha, hb, map_add]⟩
-    obtain ⟨a, ha⟩ := key y
-    exact ⟨a, (TensorProduct.comm k L A).injective (by rw [TensorProduct.comm_tmul, ha, hy])⟩
+  · rintro ⟨y, rfl⟩
+    obtain ⟨a, rfl⟩ := (TensorProduct.lid k A).symm.surjective y
+    exact ⟨a, by simp⟩
   · rintro ⟨a, rfl⟩
-    rw [ScalarAut.smul_tmul, map_one]
+    exact ⟨1 ⊗ₜ[k] a, by simp⟩
 
 variable {k L A : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L]
 variable [AddCommMonoid A] [Module k A] [Module.Free k A] [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
@@ -547,7 +527,6 @@ theorem exists_forall_one_tmul_eq {k L A B : Type*} [CommRing k] [CommRing L] [A
     [FaithfulSMul k L] [Semiring A] [Semiring B] [Algebra k A] [Algebra k B] [Module.Flat k B]
     (φ : A →ₐ[k] L ⊗[k] B) (hφ : ∀ a, ∃ b : B, 1 ⊗ₜ[k] b = φ a) :
     ∃ f : A →ₐ[k] B, ∀ a, 1 ⊗ₜ[k] f a = φ a := by
-  let := Module.addCommMonoidToAddCommGroup k (M := B)
   let e := AlgEquiv.ofInjective (Algebra.TensorProduct.includeRight : B →ₐ[k] L ⊗[k] B)
     (Algebra.TensorProduct.includeRight_injective (FaithfulSMul.algebraMap_injective k L))
   let g := φ.codRestrict (Algebra.TensorProduct.includeRight : B →ₐ[k] L ⊗[k] B).range hφ
@@ -606,7 +585,6 @@ theorem existsUnique_map_eq_iff :
   · rintro ⟨f, rfl, _⟩ σ x
     exact TauCeti.ScalarAut.baseChangeMap_smul f σ x
   · intro hF
-    let := Module.addCommMonoidToAddCommGroup k (M := B)
     refine ⟨F.galoisDescend hF, F.map_galoisDescend hF, fun f hf ↦ ?_⟩
     ext a
     apply Algebra.TensorProduct.includeRight_injective (A := L)
@@ -627,8 +605,6 @@ of `L`, for free algebras along an injective extension `L / k` whose automorphis
 scalars from `k` as invariants. -/
 noncomputable def galoisDescend (e : L ⊗[k] A ≃ₐ[L] L ⊗[k] B)
     (he : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A), e (σ • x) = σ • e x) : A ≃ₐ[k] B := by
-  letI := Module.addCommMonoidToAddCommGroup k (M := A)
-  letI := Module.addCommMonoidToAddCommGroup k (M := B)
   refine .ofAlgHom ((e : L ⊗[k] A →ₐ[L] L ⊗[k] B).galoisDescend fun σ x ↦ ?_)
     ((e.symm : L ⊗[k] B →ₐ[L] L ⊗[k] A).galoisDescend fun σ x ↦ ?_)
     (AlgHom.ext fun b ↦ Algebra.TensorProduct.includeRight_injective (A := L)
