@@ -21,7 +21,9 @@ import TauCeti.Data.Matrix.DiagonalBlocks
 
 `Matrix.HasMarginals` records the row and column sums used in matrix scaling and transportation.
 `Matrix.transportPolytope` consists of the nonnegative matrices with those sums.
-The two families of sums have the same total (`Matrix.HasMarginals.sum_eq`).
+The two families of sums have the same total (`Matrix.HasMarginals.sum_eq`). They are constant with
+the same value exactly when every row sum is equal to every column sum
+(`Matrix.exists_hasMarginals_const_iff`).
 These sums bound the entries of a nonnegative matrix and determine its cost whenever each
 entry's unit cost splits into a row price and a column price.
 
@@ -77,6 +79,32 @@ theorem HasMarginals.sum_eq [AddCommMonoid R] {P : Matrix ι κ R} {a : ι → R
     (hP : HasMarginals P a b) : ∑ i, a i = ∑ j, b j := by
   simp only [← hP.1, ← hP.2]
   exact Finset.sum_comm
+
+/-- The row and column sums of a matrix are all equal to one value exactly when every row sum is
+equal to every column sum. -/
+theorem exists_hasMarginals_const_iff [AddCommMonoid R] {P : Matrix ι κ R} :
+    (∃ r, P.HasMarginals (fun _ => r) fun _ => r) ↔ ∀ i j, ∑ l, P i l = ∑ k, P k j := by
+  refine ⟨fun ⟨r, hr, hc⟩ i j => (hr i).trans (hc j).symm, fun h => ?_⟩
+  cases isEmpty_or_nonempty ι
+  · exact ⟨0, by simp⟩
+  cases isEmpty_or_nonempty κ
+  · exact ⟨0, by simp⟩
+  let i₀ := Classical.arbitrary ι
+  let j₀ := Classical.arbitrary κ
+  exact ⟨∑ l, P i₀ l, fun i => (h i j₀).trans (h i₀ j₀).symm, fun j => (h i₀ j).symm⟩
+
+/-- A matrix with zero row and column sums is zero if it vanishes outside one row and one column. -/
+theorem HasMarginals.eq_zero_of_forall_ne [AddCommMonoid R] {P : Matrix ι κ R}
+    (hP : P.HasMarginals 0 0) {i₀ : ι} {j₀ : κ} (h : ∀ i ≠ i₀, ∀ j ≠ j₀, P i j = 0) : P = 0 := by
+  obtain ⟨hr, hc⟩ := (hasMarginals_def _ _ _).1 hP
+  have hrow (i : ι) (hi : i ≠ i₀) (j : κ) : P i j = 0 := by
+    obtain rfl | hj := eq_or_ne j j₀
+    · exact (Fintype.sum_eq_single j (h i hi)).symm.trans (hr i)
+    · exact h i hi j hj
+  ext i j
+  obtain rfl | hi := eq_or_ne i i₀
+  · exact (Fintype.sum_eq_single i fun k hk => hrow k hk j).symm.trans (hc j)
+  · exact hrow i hi j
 
 /-- If all row and column sums of a matrix are nonzero, then every row and every column has a
 nonzero entry. -/

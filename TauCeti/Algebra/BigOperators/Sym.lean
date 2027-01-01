@@ -34,6 +34,11 @@ written over unordered pairs, such as the Hamiltonian of a lattice spin system, 
 their ordered-pair form through these lemmas. In particular the square of a sum is the sum of the
 squares plus twice the sum of the products over the non-diagonal unordered pairs
 (`Finset.sq_sum_eq_sum_sq_add_two_mul_sum_sym2`).
+
+The unordered pairs from `s` that contain a given element `a` of `s` are the pairs `s(a, b)`, one
+for each `b` in `s`, so a sum or a product over them is a sum or a product over `s`
+(`Finset.sum_sym2_filter_mem`, `Finset.prod_sym2_filter_mem`). For a function on unordered pairs,
+read as a symmetric matrix, this is the sum of a row.
 -/
 
 public section
@@ -82,6 +87,24 @@ end Finset
 namespace Finset
 
 variable {α : Type*} [DecidableEq α]
+
+/-- The product over the unordered pairs from `s` that contain an element `a` of `s` is the product
+over the pairs `s(a, b)` for `b` in `s`. -/
+@[to_additive
+/-- The sum over the unordered pairs from `s` that contain an element `a` of `s` is the sum over the
+pairs `s(a, b)` for `b` in `s`. -/]
+theorem prod_sym2_filter_mem {M : Type*} [CommMonoid M] {s : Finset α} {a : α} (ha : a ∈ s)
+    (f : Sym2 α → M) : ∏ z ∈ s.sym2 with a ∈ z, f z = ∏ b ∈ s, f s(a, b) := by
+  have h : {z ∈ s.sym2 | a ∈ z} = s.map (Sym2.mkEmbedding a) := by
+    ext z
+    simp only [mem_filter, mem_map, Sym2.mkEmbedding_apply]
+    constructor
+    · rintro ⟨hz, b, rfl⟩
+      exact ⟨b, (mk_mem_sym2_iff.1 hz).2, rfl⟩
+    · rintro ⟨b, hb, rfl⟩
+      exact ⟨mk_mem_sym2_iff.2 ⟨ha, hb⟩, Sym2.mem_mk_left a b⟩
+  rw [h, prod_map]
+  simp only [Sym2.mkEmbedding_apply]
 
 omit [DecidableEq α] in
 /-- A double sum over the ordered pairs of `s` is a sum over the unordered pairs `s.sym2`, in which
