@@ -65,6 +65,8 @@ away from a finite set of primes.
   to every ideal coprime to `(p)`.
 * `TauCeti.GlobalNumberFields.Modulus.isCoprime_span_natCast_spanNat_finitePart_iff`: the ideal
   `(p)` is coprime to the finite part of `(n)` exactly when `p` and `n` are coprime.
+* `TauCeti.GlobalNumberFields.Modulus.isCoprime_one_finitePart`: every ideal is coprime to the
+  finite part of the trivial modulus.
 * `TauCeti.GlobalNumberFields.Modulus.wellFounded_dvd_and_ne`: strict divisibility of moduli is
   well founded.
 * `TauCeti.GlobalNumberFields.Modulus.mem_support_iff`: membership in the support is divisibility
@@ -359,6 +361,11 @@ def one (K : Type*) [Field K] [NumberField K] : Modulus K where
   ext v
   rw [mem_support_iff, one_finitePart]
   simpa only [Finset.notMem_empty, iff_false, ← Ideal.one_eq_top] using v.prime.not_dvd_one
+
+/-- Every ideal is coprime to the finite part of the trivial modulus, which is the unit ideal. -/
+theorem isCoprime_one_finitePart (I : Ideal (𝓞 K)) : IsCoprime I (one K).finitePart := by
+  rw [one_finitePart, ← Ideal.one_eq_top]
+  exact isCoprime_one_right
 
 theorem one_dvd (𝔪 : Modulus K) : one K ∣ 𝔪 :=
   dvd_iff.mpr ⟨by rw [one_finitePart, ← Ideal.one_eq_top]; exact _root_.one_dvd _, by simp⟩

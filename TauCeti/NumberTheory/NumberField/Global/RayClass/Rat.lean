@@ -78,6 +78,8 @@ and a class with positive sign is determined by its residue.
   `TauCeti.GlobalNumberFields.subsingleton_rayClassGroup_spanNat_rat`: for `n > 2` only the unit
   `1` is congruent to one modulo `(n)`, and for `φ(n) ≤ 2` the ray class group modulo `(n)` is
   trivial.
+* `TauCeti.GlobalNumberFields.subsingleton_rayClassGroup_one_rat`: the ray class group of `ℚ` for
+  the trivial modulus is trivial.
 * `TauCeti.GlobalNumberFields.mem_support_rat_iff`,
   `TauCeti.GlobalNumberFields.image_absNorm_support_rat`, and
   `TauCeti.GlobalNumberFields.isPrimeTo_span_natCast_support_iff`: finite prime support of
@@ -448,6 +450,10 @@ theorem subsingleton_rayClassGroup_spanNat_rat [NeZero n] (h : n.totient ≤ 2) 
     interval_cases n <;> simp_all
   · have := two_mul_card_rayClassGroup_spanNat_rat h2
     omega
+
+/-- The ray class group of `ℚ` for the trivial modulus, the class group of `ℤ`, is trivial. -/
+instance subsingleton_rayClassGroup_one_rat : Subsingleton (RayClassGroup (Modulus.one ℚ)) :=
+  Modulus.spanNat_one (K := ℚ) ▸ subsingleton_rayClassGroup_spanNat_rat (n := 1) (by simp)
 
 /-- The finite part of `ratModulus n hn` has absolute norm `n`. -/
 -- Not a `simp` lemma: `ratModulus_finitePart` and `Ideal.absNorm_span_singleton` rewrite the LHS.

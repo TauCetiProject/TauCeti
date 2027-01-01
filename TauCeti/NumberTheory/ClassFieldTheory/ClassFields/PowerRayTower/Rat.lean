@@ -12,6 +12,7 @@ public import Mathlib.NumberTheory.Padics.ProperSpace
 public import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Data.Nat.Totient
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 
 /-!
@@ -75,12 +76,6 @@ private theorem topologicalClosure_map_diagonal_one_rat :
   refine IsClosed.subgroup_topologicalClosure_eq ?_
   exact (Set.toFinite _).isClosed
 
-/-- The ideal `(p)` is coprime to the finite part of the trivial modulus of `ℚ`. -/
-private theorem isCoprime_span_one_rat :
-    IsCoprime (Ideal.span {(p : 𝓞 ℚ)}) (Modulus.one ℚ).finitePart := by
-  rw [← Modulus.spanNat_one]
-  exact Modulus.isCoprime_span_natCast_spanNat_finitePart_iff.mpr (Nat.coprime_one_right p)
-
 section NeZero
 
 variable [NeZero p]
@@ -96,7 +91,8 @@ theorem ker_localUnitsToRayTower_spanNat_rat (hm : 2 < m) (hpm : p.Coprime m) :
 `ℚ` are exactly `±1`. -/
 theorem ker_localUnitsToRayTower_one_rat :
     (localUnitsToRayTower p (Modulus.one ℚ)).ker = Subgroup.zpowers (-1) := by
-  rw [(isCoprime_span_one_rat p).ker_localUnitsToRayTower, topologicalClosure_map_diagonal_one_rat]
+  rw [(Modulus.isCoprime_one_finitePart _).ker_localUnitsToRayTower,
+    topologicalClosure_map_diagonal_one_rat]
 
 /-- For `m > 2` and `p ≠ 1` prime to `m`, the diagonal unit `-1` acts nontrivially on the ray class
 tower of `ℚ` of modulus `(m)`, as it is not congruent to one modulo `m`. -/
@@ -116,11 +112,6 @@ variable [Fact p.Prime]
 
 /-! ### The modulus `(m)` with `φ(m) = 2` -/
 
-/-- `φ(m) = 2` forces `m > 2`, since `φ(1) = φ(2) = 1`. -/
-private theorem two_lt_of_totient_eq_two (hm : m.totient = 2) : 2 < m := by
-  by_contra h
-  interval_cases m <;> simp_all
-
 /-- For `φ(m) = 2` and `p` prime to `m`, the action of the `p`-adic units on the ray class tower of
 `ℚ` of modulus `(m)` is faithful and gives every automorphism: `ℤ_pˣ ≃ₜ* Gal(ℚ(p^∞ m)/ℚ)`. It is
 `IsCoprime.localUnitsQuotientRayTowerEquiv`, whose quotient is here by the trivial subgroup. -/
@@ -129,9 +120,10 @@ def ratPadicUnitsRayTowerEquiv (hm : m.totient = 2) (hpm : p.Coprime m) :
   have := subsingleton_rayClassGroup_spanNat_rat hm.le
   (ratLocalUnitsEquiv p).symm.trans <|
     (ContinuousMulEquiv.quotientKerEquivOfRightInverse (.id _) id continuous_id
-      (show Function.RightInverse id (ContinuousMonoidHom.id _) from fun _ ↦ rfl) (by
-        rw [topologicalClosure_map_diagonal_spanNat_rat_eq_bot p (two_lt_of_totient_eq_two hm)]
-        exact MonoidHom.ker_id.symm)).symm.trans
+      (fun _ ↦ by rw [ContinuousMonoidHom.coe_id, id_eq, id_eq]) (by
+        rw [topologicalClosure_map_diagonal_spanNat_rat_eq_bot p
+          (TauCeti.Nat.one_lt_totient_iff.mp (by omega)), ContinuousMonoidHom.toMonoidHom_id,
+          MonoidHom.ker_id])).symm.trans
     (Modulus.isCoprime_span_natCast_spanNat_finitePart_iff.mpr hpm).localUnitsQuotientRayTowerEquiv
 
 /-- The isomorphism `ℤ_pˣ ≃ₜ* Gal(ℚ(p^∞ m)/ℚ)` is the action of the local units above `p`. -/
@@ -151,21 +143,18 @@ factors through an isomorphism `ℤ_pˣ ⧸ {±1} ≃ₜ* Gal(ℚ(p^∞)/ℚ)`. 
 `IsCoprime.localUnitsQuotientRayTowerEquiv`, whose quotient is here by `{±1}`. -/
 def ratPadicUnitsQuotientRayTowerEquiv :
     (ℤ_[p]ˣ ⧸ Subgroup.zpowers (-1)) ≃ₜ* Gal(rayTowerField p (Modulus.one ℚ)/ℚ) :=
-  have : Subsingleton (RayClassGroup (Modulus.one ℚ)) := Modulus.spanNat_one (K := ℚ) ▸
-    subsingleton_rayClassGroup_spanNat_rat (n := 1) (by simp)
   ((ratLocalUnitsEquiv p).symm.quotientCongr _ _ <| by
       rw [MonoidHom.map_zpowers, topologicalClosure_map_diagonal_one_rat, MulEquiv.coe_toMonoidHom]
       -- The underlying multiplicative equivalence applies as `(ratLocalUnitsEquiv p).symm`.
       exact congrArg _ ((ratLocalUnitsEquiv p).symm_apply_eq.mpr
         (ratLocalUnitsEquiv_neg_one p).symm)).trans
-    (isCoprime_span_one_rat p).localUnitsQuotientRayTowerEquiv
+    (Modulus.isCoprime_one_finitePart _).localUnitsQuotientRayTowerEquiv
 
 /-- The isomorphism `ℤ_pˣ ⧸ {±1} ≃ₜ* Gal(ℚ(p^∞)/ℚ)` sends the class of `u` to the action of the
 local unit `u` above `p`. -/
 @[simp] theorem ratPadicUnitsQuotientRayTowerEquiv_mk (u : ℤ_[p]ˣ) :
     ratPadicUnitsQuotientRayTowerEquiv p u =
       localUnitsToRayTower p (Modulus.one ℚ) ((ratLocalUnitsEquiv p).symm u) := by
-  -- `simp` also removes the local instance in the body of the definition.
   simp only [ratPadicUnitsQuotientRayTowerEquiv, ContinuousMulEquiv.trans_apply,
     ContinuousMulEquiv.quotientCongr_mk, IsCoprime.localUnitsQuotientRayTowerEquiv_mk]
 
