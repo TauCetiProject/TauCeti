@@ -10,8 +10,8 @@ public import TauCeti.CategoryTheory.Monoidal.Diagram.RigidObject.Replacement
 /-!
 # Rotation of coupons with parity boundaries
 
-A half-turn takes the right mate and identifies the chosen duals with the reversed
-parity words via `TauCeti.ParityWord.evalDualIso`. We compare the second such identification
+A half-turn takes the right mate and identifies the chosen duals with the reversed,
+parity-switched words via `TauCeti.ParityWord.evalDualIso`. We compare the second identification
 with the mate of the first using the pivotal structure. Thus two turns of any coupon
 recover its original map after transporting the two boundary words.
 -/
@@ -58,6 +58,7 @@ private theorem turn_singleton (a : α) (p q : ZMod 2) (h : dual [(a, p)] = [(a,
   unfold turn
   rw [d, evalDualIso_nil]
   rw! [dual_nil]
+  -- The empty prefix evaluates to the unit, so the inverse append map is the left unitor.
   erw [evalAppendIso_nil]
   simp only [Iso.trans_hom, Iso.symm_hom, eqToIso.hom, tensorIso_hom, Category.assoc,
     eqToHom_trans, eqToHom_refl, Category.comp_id, Iso.symm_inv]
@@ -66,6 +67,8 @@ private theorem turn_singleton (a : α) (p q : ZMod 2) (h : dual [(a, p)] = [(a,
   rw [← rightDualUnitIso_hom] at u
   rw [← cancel_epi (ρ_ X).rightAdjointMate.hom, Iso.rightAdjointMate_hom,
     tensorHom_def, Category.assoc]
+  -- The singleton evaluates to X ⊗ 𝟙_ C, also under the chosen dual, and
+  -- (eval f [])ᘁ reduces to the chosen dual of the unit in the unitality equation u.
   erw [leftUnitor_naturality]
   erw [← reassoc_of% u, Iso.inv_hom_id_assoc, ← comp_rightAdjointMate_assoc,
     Iso.inv_hom_id, rightAdjointMate_id, Category.id_comp]
@@ -100,6 +103,7 @@ private theorem turn_singleton_mate (a : α) (p : ZMod 2) :
       (ρ_ (f a)).invᘁ ≫ (ρ_ (f a)ᘁ).inv := by
     have d := evalDualIso_cons_zero f a []
     rw [← Iso.refl_trans (ρ_ (f a)ᘁ).symm] at d
+    -- At residues zero and one, iteratedRightDual computes to f a and (f a)ᘁ.
     exact (turn_singleton f a 0 1 _ (Iso.refl _) d).trans
       (by erw [Iso.refl_hom, Category.id_comp]; rfl)
   have o : turn f [(a, 1)] [(a, 0)] (by simp [show (1 : ZMod 2) + 1 = 0 by decide]) =
@@ -138,8 +142,8 @@ private theorem turn_mate (L A : ParityWord α) (h : L.dual = A) :
       (turn_singleton_mate f a p)
       (ih _ rfl)
 
-/-- The mate of the boundary comparison is the comparison for the reversed boundary
-followed by the pivotal isomorphism, after identifying the twice-reversed word. -/
+/-- The mate of the boundary comparison is the comparison for the dual boundary
+followed by the pivotal isomorphism, after identifying the twice-dual word. -/
 @[reassoc]
 theorem evalDualIso_hom_rightAdjointMate (L : ParityWord α) :
     (evalDualIso f L).homᘁ = (evalDualIso f L.dual).hom ≫
@@ -147,14 +151,15 @@ theorem evalDualIso_hom_rightAdjointMate (L : ParityWord α) :
   simpa only [turn, eqToHom_refl, Category.comp_id, Category.assoc] using
     turn_mate f L _ rfl
 
-/-- Rotating a coupon by a half-turn reverses its boundaries and takes its right mate. -/
+/-- A half-turn takes the right mate of a coupon from `L` to `M`. Via `evalDualIso` it maps
+`M.dual` to `L.dual`, reversing each word and switching every port's parity. -/
 noncomputable def halfTurn {L M : ParityWord α} (u : eval f L ⟶ eval f M) :
     eval f M.dual ⟶ eval f L.dual :=
   (evalDualIso f M).inv ≫ uᘁ ≫ (evalDualIso f L).hom
 
 variable {L M N : ParityWord α}
 
-/-- The map on the reversed boundaries is the mate conjugated by the dual comparisons. -/
+/-- The map on the dual boundaries is the mate conjugated by the dual comparisons. -/
 theorem halfTurn_def (u : eval f L ⟶ eval f M) :
     halfTurn f u = (evalDualIso f M).inv ≫ uᘁ ≫ (evalDualIso f L).hom := (rfl)
 
@@ -162,12 +167,29 @@ theorem halfTurn_def (u : eval f L ⟶ eval f M) :
     halfTurn f (𝟙 (eval f L)) = 𝟙 (eval f L.dual) := by
   simp [halfTurn_def]
 
+/-- A half-turn transports a boundary equality in the opposite direction on dual words. -/
+@[simp] theorem halfTurn_eqToHom (h : L = M) :
+    halfTurn f (eqToHom (congrArg (eval f) h)) =
+      eqToHom (congrArg (fun N ↦ eval f N.dual) h.symm) := by
+  subst M
+  simp
+
+/-- Transporting a coupon along generator isomorphisms commutes with a half-turn. -/
+theorem halfTurn_naturality {f g : α → C} (e : ∀ a, f a ≅ g a) (u : eval f L ⟶ eval f M) :
+    halfTurn g ((evalIso e L).inv ≫ u ≫ (evalIso e M).hom) =
+      (evalIso e M.dual).inv ≫ halfTurn f u ≫ (evalIso e L.dual).hom := by
+  have h := (CommSq.horiz_inv ⟨evalDualIso_hom_naturality (fun a ↦ (e a).symm) M⟩).w
+  rw [evalIso_symm, evalIso_symm, Iso.symm_hom, Iso.symm_inv] at h
+  simp only [halfTurn_def, comp_rightAdjointMate, Category.assoc]
+  rw [evalDualIso_hom_naturality, reassoc_of% h]
+
 /-- Rotation reverses the order of stacked coupons. -/
 @[simp] theorem halfTurn_comp (u : eval f L ⟶ eval f M) (v : eval f M ⟶ eval f N) :
     halfTurn f (u ≫ v) = halfTurn f v ≫ halfTurn f u := by
   simp [halfTurn_def, comp_rightAdjointMate]
 
-/-- Two half-turns recover the original coupon, including for empty boundaries. -/
+/-- Two half-turns recover the original coupon after transporting its boundaries along
+`dual_dual`, including when either boundary is empty. -/
 @[simp] theorem halfTurn_halfTurn (u : eval f L ⟶ eval f M) :
     halfTurn f (halfTurn f u) = eqToHom (congrArg (eval f) (dual_dual L)) ≫ u ≫
       eqToHom (congrArg (eval f) (dual_dual M).symm) := by
