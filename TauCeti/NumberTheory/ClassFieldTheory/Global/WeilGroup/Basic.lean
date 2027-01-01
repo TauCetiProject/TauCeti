@@ -41,7 +41,9 @@ the sequence does not matter.
 
 * `TauCeti.ClassFieldTheory.GlobalWeilGroup K`: the global Weil group `W_K`.
 * `TauCeti.ClassFieldTheory.globalWeilToAbsolute K`: the continuous homomorphism from `W_K` to the
-  absolute Galois group of `K`.
+  absolute Galois group of `K`, as the Galois group of the separable closure `Kˢ`.
+* `TauCeti.ClassFieldTheory.globalWeilToAbsoluteGaloisGroup K`: the same homomorphism, with values
+  in the Galois group of the algebraic closure.
 * `AlgHom.globalWeilToRelative ι`: the continuous homomorphism `W_K → W_{L/K}` for a finite Galois
   extension `L/K` with an embedding `ι : L → Kˢ`.
 
@@ -176,6 +178,25 @@ theorem denseRange_globalWeilToAbsolute : DenseRange (globalWeilToAbsolute K) :=
   (weilTowerHom K).denseRange_limToGaloisGroup _ _
     (fun n ↦ (isOpenQuotientMap_weilTower K n).surjective)
     fun n ↦ (relativeGlobalWeilExtension K (weilField K n)).rightHom_surjective.denseRange
+
+/-- **The homomorphism from the global Weil group to the absolute Galois group** `Gal(Kᵃˡᵍ/K)`. It
+is `TauCeti.ClassFieldTheory.globalWeilToAbsolute`, followed by the isomorphism from
+`Gal(Kˢ/K)`. -/
+def globalWeilToAbsoluteGaloisGroup : GlobalWeilGroup K →ₜ* Field.absoluteGaloisGroup K :=
+  (absoluteGaloisGroupRestrictEquiv K).symm.toContinuousMonoidHom.comp (globalWeilToAbsolute K)
+
+variable {K} in
+theorem globalWeilToAbsoluteGaloisGroup_apply (w : GlobalWeilGroup K) :
+    globalWeilToAbsoluteGaloisGroup K w =
+      (absoluteGaloisGroupRestrictEquiv K).symm (globalWeilToAbsolute K w) :=
+  (rfl)
+
+variable {K} in
+@[simp]
+theorem absoluteGaloisGroupRestrictEquiv_globalWeilToAbsoluteGaloisGroup (w : GlobalWeilGroup K) :
+    absoluteGaloisGroupRestrictEquiv K (globalWeilToAbsoluteGaloisGroup K w) =
+      globalWeilToAbsolute K w :=
+  (absoluteGaloisGroupRestrictEquiv K).apply_symm_apply _
 
 /-! ### Conjugation by idele classes -/
 

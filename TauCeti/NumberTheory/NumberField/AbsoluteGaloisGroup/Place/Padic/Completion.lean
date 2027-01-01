@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.SeparableClosure
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Basic
@@ -50,9 +50,12 @@ decomposition map and moves `Q`.
 * `IsDedekindDomain.HeightOneSpectrum.exists_decompositionMap_eq_conj`: the decomposition maps along
   two embeddings are conjugate in `G_K`.
 * `IsDedekindDomain.HeightOneSpectrum.exists_range_decompositionMap_eq`: for every prime `Q` over
-  `v` there is an embedding `τ` whose decomposition map has image `D_Q` and maps inertia onto `I_Q`.
+  `v` there is an embedding `τ` whose decomposition map has image `D_Q`, maps inertia onto `I_Q` and
+  matches the arithmetic Frobenius lifts with the arithmetic Frobenius elements at `Q`.
 * `IsDedekindDomain.HeightOneSpectrum.exists_isMaximal_range_decompositionMap_eq`: for every
-  embedding `τ` there is a maximal ideal `Q` over `v` with these two properties.
+  embedding `τ` there is a maximal ideal `Q` over `v` with these properties.
+* `IsDedekindDomain.HeightOneSpectrum.mem_frobeniusSet_singleton_iff_exists_decompositionMap`: the
+  arithmetic Frobenius elements above `v` are the images of the arithmetic Frobenius lifts of `K_v`.
 * `exists_decompositionGroup_eq_map_conj_range_absoluteGaloisGroup_map`, in the same namespace:
   `D_Q` is conjugate in `G_K` to the image of Mathlib's `Field.absoluteGaloisGroup.map`.
 -/
@@ -208,11 +211,31 @@ end LocalAction
 
 end DecompositionMap
 
-/-- **Decomposition and inertia groups arise from the local Galois group.** For a finite place `v`
-of a number field `K` and a prime `Q` of the integral closure of `𝓞 K` in `K^alg` lying over `v`,
-there is an embedding `τ : Kˢ →ₐ[K] K_vˢ` of separable closures whose decomposition map
-`G_{K_v} → G_K` has image `decompositionGroup K Q` and maps the inertia group of `K_v` onto
-`inertiaGroup K Q`. -/
+/-- At the place of an embedding `e : K^alg →+* PadicAlgCl p` that is the valuation subring at `Q`,
+the isomorphism `G_{K_v} ≃ D_Q` matches the arithmetic Frobenius lifts of `K_v` with the arithmetic
+Frobenius elements at `Q`. -/
+private theorem isArithFrobeniusLift_iff_isArithFrobAtIntegralPrime {p : ℕ} [Fact p.Prime]
+    (e : AlgebraicClosure K →+* PadicAlgCl p)
+    (Q : Ideal (integralClosure (𝓞 K) (AlgebraicClosure K))) [Q.IsPrime]
+    (he : (integerValuationSubring p).comap e = Q.valuationSubringAtPrime (AlgebraicClosure K))
+    (σ : Field.absoluteGaloisGroup (((e.comp (algebraMap K _)).padicPrime p).adicCompletion K)) :
+    IsArithFrobeniusLift _ σ ↔
+      IsArithFrobAtIntegralPrime (absoluteGaloisGroupEquivDecompositionSubgroup K e σ).val Q := by
+  -- `Q` lies over the place of `K` induced by `e`, because both are centres of the same subring.
+  have hQ : Q.under (𝓞 K) = _ := Ideal.isCenteredAt_valuationSubringAtPrime.under.unique
+    (he ▸ ValuationSubring.liesOver_comap_integerValuationSubring (K := K) p e rfl)
+  refine .trans ?_ (isArithFrobAtIntegralPrime_iff_residue Q).symm
+  rw [isArithFrobeniusLift_iff_residue_smul_eq_pow, ← he, hQ,
+    natCard_residueField_adicCompletion_eq_absNorm, Ideal.absNorm_apply, Submodule.cardQuot_apply]
+  exact ⟨fun h ↦ ⟨Subtype.property _, IsLocalRing.residue_surjective.forall.2 h⟩,
+    fun ⟨_, h⟩ y ↦ h (IsLocalRing.residue _ y)⟩
+
+/-- **Decomposition and inertia groups and Frobenius elements arise from the local Galois group.**
+For a finite place `v` of a number field `K` and a prime `Q` of the integral closure of `𝓞 K` in
+`K^alg` lying over `v`, there is an embedding `τ : Kˢ →ₐ[K] K_vˢ` of separable closures whose
+decomposition map `G_{K_v} → G_K` has image `decompositionGroup K Q`, maps the inertia group of
+`K_v` onto `inertiaGroup K Q`, and maps an element to an arithmetic Frobenius element at `Q` exactly
+when it is an arithmetic Frobenius lift. -/
 theorem exists_range_decompositionMap_eq
     (Q : Ideal (integralClosure (𝓞 K) (AlgebraicClosure K))) [Q.IsPrime] [Q.LiesOver v.asIdeal] :
     ∃ τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K),
@@ -220,7 +243,10 @@ theorem exists_range_decompositionMap_eq
         Field.absoluteGaloisGroup K).range = decompositionGroup K Q ∧
       (separableClosureInertiaSubgroup (v.adicCompletion K)).map
         (v.decompositionMap τ : AbsoluteGaloisGroup (v.adicCompletion K) →*
-          Field.absoluteGaloisGroup K) = inertiaGroup K Q := by
+          Field.absoluteGaloisGroup K) = inertiaGroup K Q ∧
+      ∀ σ : Field.absoluteGaloisGroup (v.adicCompletion K), IsArithFrobAtIntegralPrime
+        (v.decompositionMap τ (absoluteGaloisGroupRestrictEquiv _ σ)) Q ↔
+          IsArithFrobeniusLift _ σ := by
   have : Fact (ringChar (𝓞 K ⧸ v.asIdeal)).Prime := ⟨CharP.prime_ringChar _⟩
   obtain ⟨e, he, hv⟩ := ValuationSubring.exists_padicEmbedding_of_liesOver v Q
   rw [← hv]
@@ -245,7 +271,7 @@ theorem exists_range_decompositionMap_eq
     rw [mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem K e,
       inertiaGroup_eq_map_inertiaSubgroup, ← he]
     exact (Subgroup.mem_map_iff_mem (Subgroup.subtype_injective _)).symm
-  refine ⟨SetLike.ext fun g ↦ ⟨?_, fun hg ↦ ?_⟩, SetLike.ext fun g ↦ ⟨?_, fun hg ↦ ?_⟩⟩
+  refine ⟨SetLike.ext fun g ↦ ⟨?_, fun hg ↦ ?_⟩, SetLike.ext fun g ↦ ⟨?_, fun hg ↦ ?_⟩, fun σ ↦ ?_⟩
   · rintro ⟨σ, rfl⟩
     obtain ⟨σ, rfl⟩ := (absoluteGaloisGroupRestrictEquiv _).surjective σ
     rw [decompositionGroup_eq_decompositionSubgroup, ← he]
@@ -259,11 +285,14 @@ theorem exists_range_decompositionMap_eq
   · obtain ⟨σ, rfl⟩ := hD g (Ideal.inertia_le_stabilizer Q hg)
     exact ⟨_, absoluteGaloisGroupRestrictEquiv_mem_separableClosureInertiaSubgroup_iff.2
       ((hI σ).2 hg), hmap σ⟩
+  · rw [hmap, isArithFrobeniusLift_iff_isArithFrobAtIntegralPrime e Q he]
 
 /-- **Every embedding induces a prime.** For a finite place `v` of a number field `K` and any
 embedding `τ : Kˢ →ₐ[K] K_vˢ` of separable closures, there is a maximal ideal `Q` of the integral
 closure of `𝓞 K` in `K^alg` over `v` such that the decomposition map `G_{K_v} → G_K` along `τ` has
-image `decompositionGroup K Q` and maps the inertia group of `K_v` onto `inertiaGroup K Q`. -/
+image `decompositionGroup K Q`, maps the inertia group of `K_v` onto `inertiaGroup K Q`, and maps an
+element to an arithmetic Frobenius element at `Q` exactly when it is an arithmetic Frobenius
+lift. -/
 theorem exists_isMaximal_range_decompositionMap_eq
     (τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K)) :
     ∃ Q : Ideal (integralClosure (𝓞 K) (AlgebraicClosure K)), Q.IsMaximal ∧
@@ -272,10 +301,13 @@ theorem exists_isMaximal_range_decompositionMap_eq
         Field.absoluteGaloisGroup K).range = decompositionGroup K Q ∧
       (separableClosureInertiaSubgroup (v.adicCompletion K)).map
         (v.decompositionMap τ : AbsoluteGaloisGroup (v.adicCompletion K) →*
-          Field.absoluteGaloisGroup K) = inertiaGroup K Q := by
+          Field.absoluteGaloisGroup K) = inertiaGroup K Q ∧
+      ∀ σ : Field.absoluteGaloisGroup (v.adicCompletion K), IsArithFrobAtIntegralPrime
+        (v.decompositionMap τ (absoluteGaloisGroupRestrictEquiv _ σ)) Q ↔
+          IsArithFrobeniusLift _ σ := by
   obtain ⟨Q, hQ, hQv⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral
     (S := integralClosure (𝓞 K) (AlgebraicClosure K)) v.asIdeal
-  obtain ⟨τ₀, hD, hI⟩ := v.exists_range_decompositionMap_eq Q
+  obtain ⟨τ₀, hD, hI, hF⟩ := v.exists_range_decompositionMap_eq Q
   -- `τ` differs from the embedding `τ₀` attached to `Q` by some `g ∈ G_K`, and induces `g⁻¹ • Q`.
   obtain ⟨g, hg⟩ := v.exists_decompositionMap_eq_conj τ₀ τ
   have hconj : (v.decompositionMap τ :
@@ -283,12 +315,37 @@ theorem exists_isMaximal_range_decompositionMap_eq
       (MulAut.conj g⁻¹).toMonoidHom.comp (v.decompositionMap τ₀ :
         AbsoluteGaloisGroup (v.adicCompletion K) →* Field.absoluteGaloisGroup K) :=
     MonoidHom.ext fun σ ↦ by simp [hg]
-  refine ⟨g⁻¹ • Q, inferInstance, ?_, ?_, ?_⟩
+  refine ⟨g⁻¹ • Q, inferInstance, ?_, ?_, ?_, fun σ ↦ ?_⟩
   · rw [Ideal.under_smul, ← Ideal.over_def Q v.asIdeal]
   · rw [hconj, MonoidHom.range_comp, hD]
     exact (MulAction.stabilizer_smul_eq_stabilizer_map_conj g⁻¹ Q).symm
   · rw [hconj, ← Subgroup.map_map, hI]
     exact (Ideal.inertia_smul g⁻¹ Q).symm
+  · rw [← hF, hg]
+    exact ⟨fun h ↦ by simpa [mul_assoc] using h.conj g, fun h ↦ by simpa using h.conj g⁻¹⟩
+
+/-- **Arithmetic Frobenius lifts of `K_v` map to arithmetic Frobenius elements above `v`** under the
+decomposition map along any embedding. -/
+theorem decompositionMap_mem_frobeniusSet_singleton
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
+    {σ : Field.absoluteGaloisGroup (v.adicCompletion K)} (hσ : IsArithFrobeniusLift _ σ) :
+    v.decompositionMap τ (absoluteGaloisGroupRestrictEquiv _ σ) ∈ frobeniusSet {v} := by
+  obtain ⟨Q, hQ, hQv, -, -, hF⟩ := v.exists_isMaximal_range_decompositionMap_eq τ
+  exact mem_frobeniusSet.2 ⟨v, rfl, Q, hQ, hQv, (hF σ).2 hσ⟩
+
+/-- **The arithmetic Frobenius elements above `v` are those of `K_v`**: they are the images of the
+arithmetic Frobenius lifts of `K_v` under the decomposition maps along all embeddings. -/
+theorem mem_frobeniusSet_singleton_iff_exists_decompositionMap {g : Field.absoluteGaloisGroup K} :
+    g ∈ frobeniusSet {v} ↔ ∃ τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K),
+      ∃ σ : Field.absoluteGaloisGroup (v.adicCompletion K), IsArithFrobeniusLift _ σ ∧
+        v.decompositionMap τ (absoluteGaloisGroupRestrictEquiv _ σ) = g := by
+  refine ⟨fun hg ↦ ?_, fun ⟨τ, σ, hσ, h⟩ ↦ h ▸ v.decompositionMap_mem_frobeniusSet_singleton τ hσ⟩
+  obtain ⟨w, hw, Q, _, hQ, hg⟩ := mem_frobeniusSet.1 hg
+  have : Q.LiesOver v.asIdeal := ⟨(hQ.trans (congrArg asIdeal hw)).symm⟩
+  obtain ⟨τ, hD, -, hF⟩ := v.exists_range_decompositionMap_eq Q
+  obtain ⟨σ, rfl⟩ := hD.ge hg.mem_stabilizer
+  obtain ⟨σ, rfl⟩ := (absoluteGaloisGroupRestrictEquiv _).surjective σ
+  exact ⟨τ, σ, (hF σ).1 hg, rfl⟩
 
 /-- **The decomposition group at `Q` is conjugate to the image of the local Galois group** under
 Mathlib's `Field.absoluteGaloisGroup.map`: there is `a ∈ G_K` such that `D_Q` is the conjugate by
