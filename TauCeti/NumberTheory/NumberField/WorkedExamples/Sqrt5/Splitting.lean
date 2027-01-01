@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Quadratic.Splitting
 import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 import TauCeti.NumberTheory.LegendreSymbol.Five
 import TauCeti.NumberTheory.NumberField.Minpoly
+import TauCeti.NumberTheory.NumberField.Quadratic.DecompositionLaw
 import TauCeti.NumberTheory.NumberField.Quadratic.TotalRamification
 import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt5.Invariants
 
@@ -30,6 +31,7 @@ remain restricted to odd primes: `5` is a square modulo `2`, although `2` is ine
   there are two primes above `p` if and only if `legendreSym p 5 = 1`.
 * `TauCeti.NumberField.Sqrt5.ncard_primesOver_eq_two_iff_mod_five`: for any prime `p`, there
   are two primes above `p` if and only if `p % 5 = 1 ∨ p % 5 = 4`.
+* `TauCeti.NumberField.Sqrt5.isPrime_span_natCast`: if `p % 5 = 2 ∨ p % 5 = 3`, then `p` is inert.
 -/
 
 public section
@@ -89,5 +91,24 @@ theorem ncard_primesOver_eq_two_iff_mod_five (hmin : minpoly ℤ θ = X ^ 2 - X 
   · have hp : p = 2 := by simpa only [ne_eq, not_not] using hodd
     subst p
     norm_num [ncard_primesOver_two_eq_one hmin hgen]
+
+/-- **The inert primes of `ℚ(√5)`.** If `p ≡ ±2 (mod 5)`, then `p` generates a prime ideal. -/
+theorem isPrime_span_natCast (hmin : minpoly ℤ θ = X ^ 2 - X - 1)
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) {p : ℕ} [Fact p.Prime]
+    (hp : p % 5 = 2 ∨ p % 5 = 3) : (Ideal.span {(p : 𝓞 K)}).IsPrime := by
+  obtain rfl | hodd := eq_or_ne p 2
+  · simpa [Ideal.map_span] using isPrime_map_span_two hmin hgen
+  have h0 : ((5 : ℤ) : ZMod p) ≠ 0 := by
+    rw [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]
+    intro h
+    have := (Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_five).1 (by exact_mod_cast h)
+    lia
+  rw [← Multiquadratic.fundamentalDiscriminantChar_discr_eq_neg_one_iff_isPrime
+    (finrank_eq_two hmin hgen) p, ← Int.cast_natCast,
+    Multiquadratic.fundamentalDiscriminantChar_natCast_eq_legendreSym _ hodd,
+    discr_eq_five hmin hgen]
+  refine (legendreSym.eq_one_or_neg_one p h0).resolve_left fun h ↦ ?_
+  have := (legendreSym_five_eq_one_iff hodd).1 h
+  lia
 
 end TauCeti.NumberField.Sqrt5
