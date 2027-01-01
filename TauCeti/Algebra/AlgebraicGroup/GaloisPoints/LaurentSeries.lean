@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Etale.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cohomology
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Kummer
@@ -25,19 +26,23 @@ import TauCeti.RingTheory.PowerSeries.ResidueField
 /-!
 # Galois cohomology of affine groups over `K⸨X⸩`
 
-Let `K` be an algebraically closed field. This file computes some Galois cohomology sets of affine
-groups over `K⸨X⸩`.
+Let `K` be a separably closed field. This file computes some Galois cohomology sets of affine groups
+over `K⸨X⸩`.
 
 For `n` nonzero in `K`, Kummer theory identifies `H¹(K⸨X⸩, μₙ)` with the `n`-th power classes of
 `K⸨X⸩`, and the order identifies these with `ℤ/n`. So the group is cyclic, and the Kummer class of
-`X` is a generator. This only uses that every element of `K` is an `n`-th power, so it also holds
-for `K` separably closed.
+`X` is a generator. This only uses that every element of `K` is an `n`-th power.
 
-If `K` has characteristic zero, the absolute Galois group of `K⸨X⸩` has cohomological dimension one.
-So `H²(K⸨X⸩, N)` is trivial for every finite commutative `N`, for instance for `μₙ`, and triviality
-of `H¹` passes along central isogenies `G → Q` with `G` of finite type. For example
-`H¹(K⸨X⸩, PGLₙ)` is trivial. As tori have trivial `H¹` too, `H¹(K⸨X⸩, G)` is trivial for a reductive
-group `G` as soon as it is trivial for some central cover of the derived subgroup of `G`.
+The absolute Galois group of `K⸨X⸩` has `p`-cohomological dimension at most one for every prime `p`
+nonzero in `K`. So `H²(K⸨X⸩, N)` is trivial for a finite commutative `N`, for instance for `μₙ`, and
+triviality of `H¹` passes along a central isogeny `G → Q` with étale kernel `N` and `G` of finite
+type, if the order of the group of points of `N` over a separable closure is nonzero in `K`. For
+example `H¹(K⸨X⸩, PGLₙ)` is trivial for `n` nonzero in `K`. In characteristic zero the conditions on
+`N` always hold.
+
+If `K` is algebraically closed, tori have trivial `H¹` too. So if moreover `K` has characteristic
+zero, `H¹(K⸨X⸩, G)` is trivial for a reductive group `G` as soon as it is trivial for some central
+cover of the derived subgroup of `G`.
 
 In coordinate Hopf algebras arrows reverse: a homomorphism `G → Q` is a morphism `f : Q ⟶ G`.
 
@@ -47,17 +52,25 @@ In coordinate Hopf algebras arrows reverse: a homomorphism `G → Q` is a morphi
 
 ## Main results
 
+* `TauCeti.LaurentSeries.galoisH1RootsOfUnityEquiv_symm_ofAdd_one`: the Kummer class of `X`
+  corresponds to the generator `1` of `ℤ/n`.
 * `TauCeti.torusCommHopfAlgProperty.subsingleton_galoisH1_laurentSeries`: `H¹(K⸨X⸩, T)` is trivial
-  for every torus `T`.
-* `TauCeti.LaurentSeries.subsingleton_H2_of_moduleFinite`: `H²(K⸨X⸩, N)` is trivial for every finite
-  commutative group scheme `N`.
-* `TauCeti.CommHopfAlgCat.IsCentralIsogeny.subsingleton_galoisH1_laurentSeries`: triviality of `H¹`
-  passes along a central isogeny `G → Q` over `K⸨X⸩` if the Galois action on the points of `G` over
-  a separable closure is continuous, for instance if `G` is of finite type.
+  for every torus `T` if `K` is algebraically closed.
+* `TauCeti.LaurentSeries.subsingleton_H2_of_natCard_ne_zero`: `H²(K⸨X⸩, N)` is trivial for a finite
+  commutative group scheme `N` if the order of its group of points over a separable closure is
+  nonzero in `K`. In characteristic zero this is
+  `TauCeti.LaurentSeries.subsingleton_H2_of_moduleFinite`, without a condition on `N`.
+* `TauCeti.CommHopfAlgCat.IsCentralIsogeny.subsingleton_galoisH1_laurentSeries_of_natCard_ne_zero`:
+  triviality of `H¹` passes along a central isogeny `G → Q` over `K⸨X⸩` with étale kernel `N`, under
+  the same condition on `N`, if the Galois action on the points of `G` over a separable closure is
+  continuous, for instance if `G` is of finite type. In characteristic zero this is
+  `TauCeti.CommHopfAlgCat.IsCentralIsogeny.subsingleton_galoisH1_laurentSeries`, without a condition
+  on `N`.
 * `TauCeti.ProjectiveGeneralLinear.subsingleton_galoisH1_laurentSeries`: `H¹(K⸨X⸩, PGLₙ)` is
-  trivial.
+  trivial if `n = 0` or `n` is nonzero in `K`.
 * `TauCeti.reductiveCommHopfAlgProperty.subsingleton_galoisH1_laurentSeries`: a reductive group over
-  `K⸨X⸩` has trivial `H¹` if a central cover of its derived subgroup does.
+  `K⸨X⸩` has trivial `H¹` if a central cover of its derived subgroup does, for `K` algebraically
+  closed of characteristic zero.
 
 ## References
 
@@ -102,8 +115,7 @@ theorem galoisH1RootsOfUnityEquiv_absoluteKummerEquiv_mk (a : K⸨X⸩ˣ) :
   rw [galoisH1RootsOfUnityEquiv, MulEquiv.trans_apply, MulEquiv.symm_apply_apply,
     powerClassEquivZMod_mk]
 
-/-- The class of `m` modulo `n` corresponds to the Kummer class of `X ^ m`. In particular the Kummer
-class of `X` generates `H¹(K⸨X⸩, μₙ)`. -/
+/-- The class of `m` modulo `n` corresponds to the Kummer class of `X ^ m`. -/
 @[simp]
 theorem galoisH1RootsOfUnityEquiv_symm_ofAdd_intCast (m : ℤ) :
     (galoisH1RootsOfUnityEquiv hpow hn).symm (.ofAdd (m : ZMod n)) =
@@ -111,6 +123,15 @@ theorem galoisH1RootsOfUnityEquiv_symm_ofAdd_intCast (m : ℤ) :
         (QuotientGroup.mk (unitX ^ m)) := by
   rw [galoisH1RootsOfUnityEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_symm,
     powerClassEquivZMod_symm_ofAdd_intCast]
+
+/-- The Kummer class of `X` corresponds to the generator `1` of `ℤ/n`, so it generates
+`H¹(K⸨X⸩, μₙ)`. -/
+@[simp]
+theorem galoisH1RootsOfUnityEquiv_symm_ofAdd_one :
+    (galoisH1RootsOfUnityEquiv hpow hn).symm (.ofAdd 1) =
+      absoluteKummerEquiv K⸨X⸩ n (by simpa using (algebraMap K K⸨X⸩).injective.ne hn)
+        (QuotientGroup.mk unitX) := by
+  simpa using galoisH1RootsOfUnityEquiv_symm_ofAdd_intCast hpow hn 1
 
 /-- The isomorphism `galoisH1RootsOfUnityEquiv` sends the class of the Kummer cocycle `σ ↦ σ(α)/α`,
 with `αⁿ = a`, to the order of `a` modulo `n`. -/
@@ -127,16 +148,59 @@ end LaurentSeries
 
 end Kummer
 
-variable {K : Type u} [Field K] [IsAlgClosed K]
+variable {K : Type u} [Field K]
 
 /-- **`H¹(K⸨X⸩, T)` is trivial for every torus `T`**, for `K` algebraically closed of any
 characteristic. -/
-theorem torusCommHopfAlgProperty.subsingleton_galoisH1_laurentSeries
+theorem torusCommHopfAlgProperty.subsingleton_galoisH1_laurentSeries [IsAlgClosed K]
     {T : FiniteTypeCommHopfAlgCat.{u, u} K⸨X⸩} (hT : torusCommHopfAlgProperty K⸨X⸩ T) :
     Subsingleton (GaloisH1 K⸨X⸩ T) :=
   hT.subsingleton_nonabelianH1_of_isAlgClosed_residueField K⟦X⟧ _
 
-variable [CharZero K]
+section SepClosed
+
+variable [IsSepClosed K]
+
+/-- **`H²(K⸨X⸩, N)` is trivial for a finite commutative group scheme `N`** if `K` is separably
+closed and the order of the group of points of `N` over a separable closure is nonzero in `K`. -/
+theorem LaurentSeries.subsingleton_H2_of_natCard_ne_zero (N : Type u) [CommRing N]
+    [_root_.HopfAlgebra K⸨X⸩ N] [Coalgebra.IsCocomm K⸨X⸩ N] [Module.Finite K⸨X⸩ N]
+    (hN : (Nat.card (GaloisPoints K⸨X⸩ N (SeparableClosure K⸨X⸩)) : K) ≠ 0) :
+    Subsingleton (ContCohomology.H2 (AbsoluteGaloisGroup K⸨X⸩)
+      (Additive (GaloisPoints K⸨X⸩ N (SeparableClosure K⸨X⸩)))) :=
+  GaloisPoints.subsingleton_H2_of_forall_orderOf_eq N fun _ _ ⟨x, hx⟩ ↦
+    LaurentSeries.cohomologicalDimensionAt_absoluteGaloisGroup_le_one <|
+      ne_zero_of_dvd_ne_zero hN (Nat.cast_dvd_cast (hx ▸ orderOf_dvd_natCard x))
+
+/-- **Triviality of `H¹` passes along central isogenies over `K⸨X⸩`** with étale kernel, for `K`
+separably closed: if `G → Q` is such an isogeny, the order of the group of points of its kernel over
+a separable closure is nonzero in `K`, the Galois action on the points of `G` over a separable
+closure is continuous, for instance because `G` is of finite type, and `H¹(K⸨X⸩, G)` is trivial,
+then so is `H¹(K⸨X⸩, Q)`. -/
+theorem CommHopfAlgCat.IsCentralIsogeny.subsingleton_galoisH1_laurentSeries_of_natCard_ne_zero
+    {Q G : _root_.CommHopfAlgCat.{u} K⸨X⸩} {f : Q ⟶ G} (hf : IsCentralIsogeny f)
+    [ContinuousSMul (AbsoluteGaloisGroup K⸨X⸩) (GaloisPoints K⸨X⸩ G (SeparableClosure K⸨X⸩))]
+    [Algebra.Etale K⸨X⸩ (G ⧸ (kernelHopfIdeal f).toIdeal)]
+    (hN : (Nat.card (GaloisPoints K⸨X⸩ (G ⧸ (kernelHopfIdeal f).toIdeal)
+      (SeparableClosure K⸨X⸩)) : K) ≠ 0)
+    [Subsingleton (GaloisH1 K⸨X⸩ G)] : Subsingleton (GaloisH1 K⸨X⸩ Q) :=
+  hf.subsingleton_galoisH1_of_forall_orderOf_eq fun _ _ ⟨x, hx⟩ ↦
+    LaurentSeries.cohomologicalDimensionAt_absoluteGaloisGroup_le_one <|
+      ne_zero_of_dvd_ne_zero hN (Nat.cast_dvd_cast (hx ▸ orderOf_dvd_natCard x))
+
+/-- **`H¹(K⸨X⸩, PGLₙ)` is trivial** for `K` separably closed if either `n = 0` as a natural number,
+or `n` is nonzero in `K`. -/
+theorem ProjectiveGeneralLinear.subsingleton_galoisH1_laurentSeries {n : ℕ}
+    (hn : n ≠ 0 → (n : K) ≠ 0) :
+    Subsingleton (GaloisH1 K⸨X⸩ (coordinateHopfAlgebra n K⸨X⸩)) :=
+  subsingleton_galoisH1 (fun h ↦ by simpa using (algebraMap K K⸨X⸩).injective.ne (hn h))
+    fun _ hp ↦ LaurentSeries.cohomologicalDimensionAt_absoluteGaloisGroup_le_one <|
+      have hp := Nat.mem_primeFactors.1 hp
+      ne_zero_of_dvd_ne_zero (hn hp.2.2) (Nat.cast_dvd_cast hp.2.1)
+
+end SepClosed
+
+variable [IsAlgClosed K] [CharZero K]
 
 /-- **`H²(K⸨X⸩, N)` is trivial for every finite commutative group scheme `N`**, for instance for
 `μₙ`, if `K` is algebraically closed of characteristic zero. -/
@@ -160,13 +224,6 @@ theorem CommHopfAlgCat.IsCentralIsogeny.subsingleton_galoisH1_laurentSeries
   have := hf.isIsogeny.algebraEtale_quotient_kernelHopfIdeal_of_charZero
   hf.subsingleton_galoisH1 (LaurentSeries.cohomologicalDimension_absoluteGaloisGroup K).le
 
-/-- **`H¹(K⸨X⸩, PGLₙ)` is trivial** for `K` algebraically closed of characteristic zero. -/
-instance ProjectiveGeneralLinear.subsingleton_galoisH1_laurentSeries (n : ℕ) :
-    Subsingleton (GaloisH1 K⸨X⸩ (coordinateHopfAlgebra n K⸨X⸩)) :=
-  have : CharZero K⸨X⸩ := HahnSeries.charZero
-  subsingleton_galoisH1 Nat.cast_ne_zero.2
-    (LaurentSeries.cohomologicalDimension_absoluteGaloisGroup K).le
-
 /-- **Reductive groups over `K⸨X⸩`.** Let `K` be algebraically closed of characteristic zero, and
 let `S → G_der` be a central isogeny onto the derived subgroup of a reductive group `G` over `K⸨X⸩`.
 If `H¹(K⸨X⸩, S)` is trivial, then so is `H¹(K⸨X⸩, G)`. -/
@@ -178,7 +235,8 @@ theorem reductiveCommHopfAlgProperty.subsingleton_galoisH1_laurentSeries
     Subsingleton (GaloisH1 K⸨X⸩ G) :=
   have : CharZero K⸨X⸩ := HahnSeries.charZero
   hG.subsingleton_galoisH1_of_isCentralIsogeny
-    (fun _ hT ↦ hT.subsingleton_galoisH1_laurentSeries)
-    (LaurentSeries.cohomologicalDimension_absoluteGaloisGroup K).le hf
+    (fun _ hT ↦ hT.subsingleton_galoisH1_laurentSeries) hf fun _ hp _ ↦
+      LaurentSeries.cohomologicalDimensionAt_absoluteGaloisGroup_le_one
+        (Nat.cast_ne_zero.2 hp.ne_zero)
 
 end TauCeti

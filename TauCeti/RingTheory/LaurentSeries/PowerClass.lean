@@ -27,6 +27,8 @@ the class of `X` is a generator.
 
 * `TauCeti.LaurentSeries.mem_powerSubgroup_iff_dvd_order`: a unit of `K⸨X⸩` is an `n`-th power
   exactly when `n` divides its order.
+* `TauCeti.LaurentSeries.powerClassEquivZMod_symm_ofAdd_one`: the class of `X` corresponds to the
+  generator `1` of `ℤ/n`.
 
 ## References
 
@@ -83,13 +85,20 @@ theorem powerClassEquivZMod_mk (hpow : Function.Surjective fun a : K ↦ a ^ n)
   rw [powerClassEquivZMod, QuotientGroup.liftEquiv_mk, MonoidHom.comp_apply, unitOrderHom_apply,
     toMultiplicativeZMod_ofAdd]
 
-/-- The class of `m` modulo `n` corresponds to the class of `X ^ m`. In particular the class of `X`
-generates the `n`-th power classes. -/
+/-- The class of `m` modulo `n` corresponds to the class of `X ^ m`. -/
 @[simp]
 theorem powerClassEquivZMod_symm_ofAdd_intCast (hpow : Function.Surjective fun a : K ↦ a ^ n)
     (hn : (n : K) ≠ 0) (m : ℤ) :
     (powerClassEquivZMod hpow hn).symm (.ofAdd (m : ZMod n)) = QuotientGroup.mk (unitX ^ m) := by
   rw [MulEquiv.symm_apply_eq, powerClassEquivZMod_mk, val_unitX_zpow,
     HahnSeries.order_single one_ne_zero]
+
+/-- The class of `X` corresponds to the generator `1` of `ℤ/n`, so it generates the `n`-th power
+classes. -/
+@[simp]
+theorem powerClassEquivZMod_symm_ofAdd_one (hpow : Function.Surjective fun a : K ↦ a ^ n)
+    (hn : (n : K) ≠ 0) :
+    (powerClassEquivZMod hpow hn).symm (.ofAdd 1) = QuotientGroup.mk unitX := by
+  simpa using powerClassEquivZMod_symm_ofAdd_intCast hpow hn 1
 
 end TauCeti.LaurentSeries
