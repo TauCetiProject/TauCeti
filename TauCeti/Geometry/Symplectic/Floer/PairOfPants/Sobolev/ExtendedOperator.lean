@@ -28,6 +28,14 @@ general parameters at which `D_{p,u}` is not onto.
 * `TauCeti.SymplecticForm.floerPairOfPantsExtendedOperator`: the extended operator of a family of
   data on the pair of pants.
 
+## Main results
+
+In the namespace `TauCeti.SymplecticForm`, for a family of data with the same ends:
+
+* `pairOfPantsFamily_eq_of_notMem_truncation`: off a compact subset of `S` the data do not depend on
+  the parameter.
+* `floerParameterDeriv_eq_zero_of_notMem_truncation`: there the parameter derivative vanishes.
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., AMS Colloquium
@@ -36,7 +44,7 @@ general parameters at which `D_{p,u}` is not onto.
 
 public section
 
-open MeasureTheory TauCeti.ThricePuncturedSphere TauCeti.ConformalSobolev TauCeti.Floer
+open MeasureTheory Set TauCeti.ThricePuncturedSphere TauCeti.ConformalSobolev TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
 
@@ -70,5 +78,50 @@ theorem floerPairOfPantsExtendedOperator_def (ω : SymplecticForm V)
         (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
         (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u p :=
   (rfl)
+
+section Core
+
+variable {ω : SymplecticForm V} {K : P → ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
+  {J : P → ℝ × ℝ → V → AlmostComplexStructure V}
+  {Je : Puncture → ℝ → V → AlmostComplexStructure V} {O : Set P}
+
+omit [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ V] in
+/-- **Off the compact core the data of a family with fixed ends do not depend on the parameter.**
+For `p ∈ O` let `K_p` be `H_q(t) dt` beyond the height `T₀` on every end `q`, and let `J_p` be
+`J_r(t, x)` there, in the positive end charts, for the same `H_q` and `J_r`. Over the points of `S`
+outside the truncation at the height `max T₀ 2` the data at any two parameters in `O` are equal. -/
+theorem pairOfPantsFamily_eq_of_notMem_truncation
+    (hKH : ∀ p ∈ O, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hJeq : ∀ p ∈ O, ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J p (positiveEndChart r ζ) = Je r ζ.2)
+    {p p' : P} (hp : p ∈ O) (hp' : p' ∈ O) {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
+    (hzT : z ∉ Complex.equivRealProdCLM.symm ⁻¹' truncation (max T₀ 2)) :
+    J p z = J p' z ∧
+      K p (Complex.equivRealProdCLM.symm z) = K p' (Complex.equivRealProdCLM.symm z) := by
+  obtain ⟨r, hr⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzT
+  refine ⟨?_, (eq_pairOfPantsPerturbation_of_forall_eq_smul_endAngularForm (hKH p hp r)
+    hr.le).trans (eq_pairOfPantsPerturbation_of_forall_eq_smul_endAngularForm (hKH p' hp' r)
+      hr.le).symm⟩
+  have hζ : T₀ ≤ (positiveEndCoord r z).1 := (le_max_left _ _).trans hr.le
+  have hzζ := positiveEndChart_positiveEndCoord r
+    (Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) r)
+  rw [← hzζ, hJeq p hp r _ hζ, hJeq p' hp' r _ hζ]
+
+/-- Off the compact core the parameter derivative of a family with fixed ends vanishes, since there
+the data do not depend on the parameter. -/
+theorem floerParameterDeriv_eq_zero_of_notMem_truncation (hO : IsOpen O)
+    (hKH : ∀ p ∈ O, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hJeq : ∀ p ∈ O, ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J p (positiveEndChart r ζ) = Je r ζ.2)
+    {p₀ : P} (hp₀ : p₀ ∈ O) (u : ℝ × ℝ → V) {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
+    (hzT : z ∉ Complex.equivRealProdCLM.symm ⁻¹' truncation (max T₀ 2)) :
+    ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
+      (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
+      (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u p₀ z = 0 :=
+  ω.floerParameterDeriv_eq_zero u (Filter.mem_of_superset (hO.mem_nhds hp₀) fun q hq ↦ by
+    obtain ⟨hJq, hKq⟩ := pairOfPantsFamily_eq_of_notMem_truncation hKH hJeq hq hp₀ hz hzT
+    exact ⟨by simp only [hJq], by simp only [hKq], by simp only [hKq]⟩)
+
+end Core
 
 end TauCeti.SymplecticForm

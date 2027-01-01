@@ -52,6 +52,8 @@ affinely independent.
   `f a = l a` and `f a = u a`, and the points of `A` in all the slabs `l a ≤ f a ≤ u a` form a
   finite set `s`, then `s` is a lower face for the heights `∑ a, w a * f a ^ 2` with positive
   weights `w a`.
+* `Set.IsLowerFace.const_mul_add`: lower faces remain lower faces when the heights are multiplied by
+  a positive constant and an affine function is added.
 * `Set.IsLowerFace.image`: lower faces are preserved by maps with an affine left inverse.
 * `Set.isLowerFace_image_iff`: the lower faces of the image under an affine map with an affine left
   inverse are the images of the lower faces.
@@ -181,6 +183,16 @@ theorem IsGenericHeight.affineIndependent (h : A.IsGenericHeight ω) (hs : A.IsL
   h s hs.subset (hs.2.imp fun _ hg => hg.1)
 
 end Ring
+
+/-- Lower faces remain lower faces when the heights are multiplied by a positive constant and an
+affine function is added. -/
+theorem IsLowerFace.const_mul_add {𝕜 E : Type*} [CommRing 𝕜] [PartialOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] {A : Set E} {ω : E → 𝕜} {s : Finset E}
+    (h : A.IsLowerFace ω s) {r : 𝕜} (hr : 0 < r) (f : E →ᵃ[𝕜] 𝕜) :
+    A.IsLowerFace (fun x => r * ω x + f x) s := by
+  obtain ⟨hsA, g, hg, hlt⟩ := h
+  refine ⟨hsA, r • g + f, fun x hx => by simp [hg x hx], fun x hx hxs => ?_⟩
+  simpa using mul_lt_mul_of_pos_left (hlt x hx hxs) hr
 
 /-- **Slabs cut out lower faces.** Let `f a` be finitely many affine functions such that no point of
 `A` lies strictly between the hyperplanes `f a = l a` and `f a = u a`, where `l a ≤ u a`. If the

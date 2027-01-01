@@ -49,8 +49,10 @@ injectivity and exactness along any injective one (`Representation.IntertwiningM
 The objectwise construction, dimension theorem, and functor on `FDRep` allow the scalar field and
 group to live in separate universes. It uses a small model of Mathlib's induced carrier, compared by
 `indFDRepForgetEquiv`. The comparison isomorphism and natural isomorphism into Mathlib's `Rep`
-category retain a common universe because that category is indexed by one carrier universe. The
-corresponding character formula is in `TauCeti.RepresentationTheory.Induction.Character`.
+category retain a common universe because that category is indexed by one carrier universe.
+`indFDRepForgetIso_hom_hom_apply` and `indFDRepForgetIso_inv_hom_apply` identify the two directions
+of the comparison isomorphism with the equivalence on vectors. The corresponding character formula
+is in `TauCeti.RepresentationTheory.Induction.Character`.
 
 ## References
 
@@ -439,6 +441,22 @@ noncomputable def indFDRepForgetIso {k G : Type u} [Field k] [Group G]
       Rep.ind S.subtype ((forget₂ (FDRep k S) (Rep k S)).obj A) :=
   Rep.mkIso (indFDRepForgetEquiv A)
 
+/-- The comparison isomorphism acts by the small-carrier equivalence. -/
+@[simp]
+theorem indFDRepForgetIso_hom_hom_apply {k G : Type u} [Field k] [Group G]
+    {S : Subgroup G} [S.FiniteIndex] (A : FDRep k S)
+    (x : (forget₂ (FDRep k G) (Rep k G)).obj (indFDRep A)) :
+    (indFDRepForgetIso A).hom.hom x = indFDRepForgetEquiv A x :=
+  (rfl)
+
+/-- The inverse comparison isomorphism acts by the inverse small-carrier equivalence. -/
+@[simp]
+theorem indFDRepForgetIso_inv_hom_apply {k G : Type u} [Field k] [Group G]
+    {S : Subgroup G} [S.FiniteIndex] (A : FDRep k S)
+    (x : Rep.ind S.subtype ((forget₂ (FDRep k S) (Rep k S)).obj A)) :
+    (indFDRepForgetIso A).inv.hom x = (indFDRepForgetEquiv A).symm x :=
+  (rfl)
+
 /-- The conjugated induced intertwiner between the forgotten small-carrier models. -/
 private noncomputable def indFDRepMapUnderlying {k : Type u} {G : Type v} [Field k]
     [Group G] {S : Subgroup G} [S.FiniteIndex] {A B : FDRep k S} (f : A ⟶ B) :
@@ -501,11 +519,9 @@ theorem forget₂_map_indFDRepMap {k G : Type u} [Field k] [Group G] {S : Subgro
     Representation.IntertwiningMap.comp_toLinearMap, LinearMap.coe_comp,
     Representation.IntertwiningMap.coe_toLinearMap, Function.comp_apply,
     forget₂_map_indFDRepMap_apply, Rep.indFunctor_map]
-  -- `Rep.mkIso_hom_hom_apply` and `Rep.mkIso_inv_hom_apply` state the two remaining steps, but
-  -- `rw`/`simp` cannot match them: as in `indFDRepMapUnderlying_hom_apply`, the goal's `Semiring k`
-  -- comes from `Field` while the lemmas' comes from `CommRing`, so `erw` matches up to instances.
-  unfold indFDRepForgetIso
-  erw [Rep.mkIso_hom_hom_apply, Rep.mkIso_inv_hom_apply]
+  -- As in `indFDRepMapUnderlying_hom_apply`, the `Field` and `CommRing` paths to `Semiring k`
+  -- agree at the default transparency of `erw`, but not at the transparency used by `simp`.
+  erw [indFDRepForgetIso_hom_hom_apply A x, indFDRepForgetIso_inv_hom_apply B]
 
 /-- **Induction of intertwiners from a finite-index subgroup is additive**,
 `indFDRepMap (f + g) = indFDRepMap f + indFDRepMap g`.  This is what makes `indFDRepFunctor` an

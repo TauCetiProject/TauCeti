@@ -17,7 +17,9 @@ import TauCeti.MeasureTheory.Function.Lp.Const
 # Riemannian volume of the round circle
 
 `TauCeti.riemannianVolume_circle_eq_circleArcLength` rewrites round-circle volume integrals
-as arclength integrals, so the existing arclength API applies directly.
+as arclength integrals, so the existing arclength API applies directly. The same holds for every
+metric in which `Circle.exp` has unit speed
+(`TauCeti.riemannianVolume_eq_circleArcLength_of_norm_curveVelocity_circleExp`).
 `TauCeti.riemannianVolume_circle_univ` gives the total mass `2 * π`, and
 `TauCeti.norm_const_one_circle_sq` the squared `L²` norm `2 * π` of the constant function `1`.
 
@@ -30,12 +32,18 @@ additive circle.
 public section
 
 open MeasureTheory Real Set
-open scoped Bundle ENNReal Manifold TauCeti.RoundCircle
+open Bundle
+open scoped ENNReal Manifold
 
 namespace TauCeti
 
-/-- The Riemannian volume measure of the round circle is its unnormalized arclength measure. -/
-theorem riemannianVolume_circle_eq_circleArcLength :
+/-- For a Riemannian metric on the circle in which `Circle.exp` has unit speed, the Riemannian
+volume is the unnormalized arclength measure. -/
+theorem riemannianVolume_eq_circleArcLength_of_norm_curveVelocity_circleExp
+    {_ : RiemannianBundle (fun z : Circle ↦ TangentSpace (𝓡 1) z)}
+    {_ : IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin 1))
+      (fun z : Circle ↦ TangentSpace (𝓡 1) z)}
+    (h : ∀ t : ℝ, ‖Manifold.curveVelocity (𝓡 1) Circle.exp t‖ = 1) :
     riemannianVolume (𝓡 1) Circle = circleArcLength := by
   have : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
   let e := AddCircle.diffeomorphCircle (2 * π) 1
@@ -45,11 +53,17 @@ theorem riemannianVolume_circle_eq_circleArcLength :
   -- Transport the speed function together with its tangent fibers before rewriting the measure.
   have hspeed : (fun t ↦ ‖Manifold.curveVelocity (𝓡 1) (fun r : ℝ ↦ e r) t‖ₑ) = 1 :=
     (congrArg (fun γ : ℝ → Circle ↦ fun t ↦ ‖Manifold.curveVelocity (𝓡 1) γ t‖ₑ) he).trans
-      (funext fun t ↦ by
-        simp only [← ofReal_norm, norm_curveVelocity_circleExp, ENNReal.ofReal_one, Pi.one_apply])
+      (funext fun t ↦ by simp only [← ofReal_norm, h, ENNReal.ofReal_one, Pi.one_apply])
   have hvol := e.map_withDensity_enorm_curveVelocity_addCircle one_ne_zero 0
   rw [hspeed, withDensity_one, he] at hvol
   exact hvol.symm.trans (measurePreserving_circleExp_restrict_Ioc 0).map_eq
+
+open scoped TauCeti.RoundCircle
+
+/-- The Riemannian volume measure of the round circle is its unnormalized arclength measure. -/
+theorem riemannianVolume_circle_eq_circleArcLength :
+    riemannianVolume (𝓡 1) Circle = circleArcLength :=
+  riemannianVolume_eq_circleArcLength_of_norm_curveVelocity_circleExp norm_curveVelocity_circleExp
 
 /-- The Riemannian volume measure of the round unit circle has total mass `2 * π`. -/
 @[simp]

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.ContinuedFractions.Pincherle
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.SpecificLimits.VanishingMultiplier
 
 /-!
 # Continued fractions from a backward recurrence
@@ -22,7 +23,7 @@ The recurrence for `g` is adjoint to the three-term recurrence `y(n + 1) = bₙ 
 of the continuants: for every solution `y` the quantity `y(n + 1) g(n) + aₙ₊₁ y(n) g(n + 1)` does
 not depend on `n` (`TauCeti.IsRecurrenceSolution.mul_add_mul_eq`). For the numerators and
 denominators it has the values `a₁ g(1)` and `g(0)`. This gives the value of the continued fraction
-in the two cases below. Neither needs the partial numerators to be nonzero, so a convergence theorem
+in the three cases below. None needs the partial numerators to be nonzero, so a convergence theorem
 and its terminating cases can be proved together.
 
 ## Main results
@@ -34,6 +35,8 @@ and its terminating cases can be proved together.
   if `g(0) ≠ 0` and eventually `g(n) > 0`, `aₙ ≤ 0` and `-aₙ₊₂ g(n + 2) ≤ ρ g(n)` with `ρ < 1`, the
   convergents tend to `a₁ g(1)/g(0)`, and the solution `(-1)ⁿ a₁ ⋯ aₙ g(n)` of the recurrence of
   the continuants (`TauCeti.isRecurrenceSolution_of_backward`) is minimal.
+* `TauCeti.tendsto_convs_contFrac_of_backward_of_tendsto_div`: over a normed field, if `g(0) ≠ 0`
+  and `bₙ₊₁ g(n + 1)/g(n) → 1`, the convergents tend to `a₁ g(1)/g(0)`.
 
 ## References
 
@@ -221,5 +224,43 @@ theorem isMinimalSolution_of_backward
     (by simpa using hg0) h.1 (by simpa using h.2)
 
 end Real
+
+section NormedField
+
+variable {K : Type*} [NormedField K] {a b g : ℕ → K}
+
+/-- **Convergence from a slowly varying solution of the backward recurrence.** Let
+`g(n) = bₙ₊₁ g(n + 1) + aₙ₊₂ g(n + 2)` for all `n`, with `g(0) ≠ 0`. If `bₙ₊₁ g(n + 1)/g(n) → 1`,
+the denominators of `contFrac a b` are eventually nonzero and its convergents tend to
+`a₁ g(1)/g(0)`. In particular this holds if every `bₙ` is `1` and `g` has a nonzero limit. -/
+theorem tendsto_convs_contFrac_of_backward_of_tendsto_div
+    (hg : ∀ n, g n = b (n + 1) * g (n + 1) + a (n + 2) * g (n + 2)) (hg0 : g 0 ≠ 0)
+    (hlim : Tendsto (fun n => b (n + 1) * g (n + 1) / g n) atTop (𝓝 1)) :
+    (∀ᶠ n in atTop, (contFrac a b).dens n ≠ 0) ∧
+      Tendsto (contFrac a b).convs atTop (𝓝 (a 1 * g 1 / g 0)) := by
+  -- By the convention `x / 0 = 0`, the limit `1` forces `g(n) ≠ 0` for large `n`.
+  have hne : ∀ᶠ n in atTop, g n ≠ 0 :=
+    (hlim.eventually_ne one_ne_zero).mono fun n hn h => hn (by rw [h, div_zero])
+  have hr : Tendsto (fun n => a (n + 2) * g (n + 2) / g n) atTop (𝓝 0) := by
+    have h := hlim.const_sub 1
+    rw [sub_self] at h
+    refine h.congr' (hne.mono fun n hn => ?_)
+    rw [one_sub_div hn, div_left_inj₀ hn]
+    linear_combination hg n
+  -- The invariant is a recursion for `y(n) g(n)` with multiplier `aₙ₊₂ g(n + 2)/g(n)`.
+  have key {y : ℕ → K} {d : K}
+      (hy : ∀ n, y (n + 1) * g (n + 1) + a (n + 2) * y n * g (n + 2) = d) :
+      Tendsto (fun n => y n * g n) atTop (𝓝 d) := by
+    refine hr.tendsto_of_tendsto_add_smul (tendsto_const_nhds.congr' (hne.mono fun n hn => ?_))
+    simp only [smul_eq_mul]
+    rw [← hy n]
+    field_simp
+  have hA := key fun _ => contFrac_nums_mul_add_mul_eq fun k _ => hg k
+  have hB := key fun _ => contFrac_dens_mul_add_mul_eq fun k _ => hg k
+  refine ⟨(hB.eventually_ne hg0).mono fun n hn => left_ne_zero_of_mul hn,
+    (hA.div hB hg0).congr' (hne.mono fun n hn => ?_)⟩
+  rw [Pi.div_apply, mul_div_mul_right _ _ hn, GenContFract.conv_eq_num_div_den]
+
+end NormedField
 
 end TauCeti
