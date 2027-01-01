@@ -19,8 +19,9 @@ algebra, of dimension `m` over `ℚ`. The degree `deg : End⁰ A → ℚ` is mul
 homogeneous polynomial function of degree `2g`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.End.exists_isHomogeneous_eval_eq_degRat`), and so is the
 regular norm `N`, the determinant of left multiplication on `End⁰ A`, with degree `m`. Two such
-functions on a division algebra are powers of one another
-(`MonoidHom.apply_pow_finrank_eq_norm_pow`), which gives
+functions `δ₁`, `δ₂`, of degrees `d₁`, `d₂`, on a division algebra of finite dimension satisfy
+`δ₁ x ^ d₂ = δ₂ x ^ d₁` (`MonoidHom.apply_pow_eq_apply_pow`). For the degree and the norm this is
+`MonoidHom.apply_pow_finrank_eq_norm_pow`, which gives
 
 `deg x ^ m = N(x) ^ (2g)`,
 
@@ -51,10 +52,10 @@ universe u
 
 variable {K : Type u} [Field K] {A : AbelianVariety K}
 
-/-- **The degree is a power of the regular norm.** For a simple abelian variety `A` of dimension
-`g`, with rational endomorphism algebra `End⁰ A` of dimension `m` over `ℚ`, every `x ∈ End⁰ A`
-satisfies `deg x ^ m = N(x) ^ (2g)`, where `N` is the regular norm, the determinant of left
-multiplication on `End⁰ A`. -/
+/-- **Comparison of the degree with the regular norm.** For a simple abelian variety `A` of
+dimension `g`, with rational endomorphism algebra `End⁰ A` of dimension `m` over `ℚ`, every
+`x ∈ End⁰ A` satisfies `deg x ^ m = N(x) ^ (2g)`, where `N` is the regular norm, the determinant of
+left multiplication on `End⁰ A`. -/
 theorem End.degRat_pow_finrank_eq_norm_pow (hA : IsSimple A) {g : ℕ} (hg : A.dim = g)
     (x : End0 A) : End.degRat A x ^ finrank ℚ (End0 A) = Algebra.norm ℚ x ^ (2 * g) := by
   have : IsDomain (End0 A) := by
@@ -63,8 +64,8 @@ theorem End.degRat_pow_finrank_eq_norm_pow (hA : IsSimple A) {g : ℕ} (hg : A.d
   exact MonoidHom.apply_pow_finrank_eq_norm_pow (End.degRat A)
     (fun _ e ↦ End.exists_isHomogeneous_eval_eq_degRat hg e) x
 
-/-- **The degree of an endomorphism is a power of its regular norm.** For a simple abelian variety
-`A` of dimension `g`, with `End A` of rank `m`, every endomorphism `f` satisfies
+/-- **Comparison of the degree of an endomorphism with its regular norm.** For a simple abelian
+variety `A` of dimension `g`, with `End A` of rank `m`, every endomorphism `f` satisfies
 `deg f ^ m = N(f) ^ (2g)`, where `N` is the regular norm over `ℤ`, the determinant of left
 multiplication on `End A`. -/
 theorem deg_pow_finrank_eq_norm_pow (hA : IsSimple A) {g : ℕ} (hg : A.dim = g) (f : End A) :

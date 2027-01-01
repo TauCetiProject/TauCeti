@@ -31,6 +31,8 @@ basis elements, and over an algebra without zero divisors its only zero is `0`.
 * `Module.Basis.eval_normForm_eq_zero_iff`: if the algebra is a domain, the only zero of the norm
   form is `0`.
 * `Module.Basis.anisotropic_normForm`: the norm form of a domain is anisotropic.
+* `Algebra.exists_isHomogeneous_eval_eq_norm`: on the combinations of any finite family in a free
+  algebra, the norm is a homogeneous polynomial in the coefficients, of degree the rank.
 
 ## References
 
@@ -145,3 +147,31 @@ theorem anisotropic_normForm [IsDomain A] : b.normForm.Anisotropic :=
   anisotropic_iff.mpr fun x hx ↦ (b.eval_normForm_eq_zero_iff x).mp hx
 
 end Module.Basis
+
+namespace Algebra
+
+variable (R : Type*) {D ι : Type*} [CommRing R] [Ring D] [Algebra R D] [Module.Free R D]
+
+/-- **The regular norm is a homogeneous polynomial function.** For every finite family `e` in an
+`R`-algebra `D` that is free as an `R`-module, the norm `N_{D/R}(∑ᵢ cᵢ eᵢ)` is a homogeneous
+polynomial of degree the rank of `D` in the coefficients `c`: the determinant polynomial of left
+multiplication. If `D` has infinite rank, the norm is `1` and the rank is `0`. -/
+theorem exists_isHomogeneous_eval_eq_norm [Fintype ι] (e : ι → D) :
+    ∃ P : MvPolynomial ι R, P.IsHomogeneous (Module.finrank R D) ∧
+      ∀ c, P.eval c = Algebra.norm R (∑ i, c i • e i) := by
+  classical
+  by_cases hD : Module.Finite R D
+  · let φ : (ι → R) →ₗ[R] Module.End R D :=
+      (Algebra.lmul R D).toLinearMap ∘ₗ Fintype.linearCombination R e
+    refine ⟨LinearMap.detPoly φ (Pi.basisFun R ι), LinearMap.isHomogeneous_detPoly _ _,
+      fun c ↦ ?_⟩
+    rw [LinearMap.eval_detPoly_eq_det, Algebra.norm_apply]
+    simp [φ, Fintype.linearCombination_apply]
+  · rcases subsingleton_or_nontrivial R with hR | hR
+    · exact ⟨0, MvPolynomial.isHomogeneous_zero _ _ _, fun _ ↦ Subsingleton.elim _ _⟩
+    refine ⟨1, ?_, fun c ↦ ?_⟩
+    · rw [Module.finrank_of_not_finite hD]
+      exact MvPolynomial.isHomogeneous_one _ _
+    · rw [map_one, Algebra.norm_eq_one_of_not_module_finite hD]
+
+end Algebra

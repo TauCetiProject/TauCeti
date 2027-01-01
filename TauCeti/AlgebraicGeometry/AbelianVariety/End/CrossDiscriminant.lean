@@ -46,11 +46,11 @@ For simple `A`, the rational endomorphism algebra `End⁰ A` is a division algeb
 with an isogeny `φ : A ⟶ B` and postcomposing with a quasi-inverse `ψ` carry `Hom(B, A)` and
 `Hom(A, B)` to full lattices in `End⁰ A`, whose products are `deg φ` times the composites. The bound
 `N(μ * ν) ^ 2 ≤ c(M, M')` for full lattices in a division algebra
-(`Module.Basis.exists_norm_mul_sq_le_crossDiscr`) then gives nonzero `f : B ⟶ A` and `g : A ⟶ B`
-with `N(f ∘ g) ^ 2 ≤ c(Hom(B, A), Hom(A, B))`. Both are isogenies, and the degree of `f ∘ g` is a
-power of its regular norm, `deg (f ∘ g) ^ m = N(f ∘ g) ^ (2g)`, where `g` is the dimension of `A`
-and `m` the rank of `End A` (`AbelianVariety.deg_pow_finrank_eq_norm_pow`). Hence
-`deg f ≤ deg (f ∘ g) ≤ c(Hom(B, A), Hom(A, B)) ^ g`.
+(`Module.Basis.exists_norm_mul_sq_le_crossDiscr`) then gives nonzero `f : B ⟶ A` and
+`f' : A ⟶ B` with `N(f ∘ f') ^ 2 ≤ c(Hom(B, A), Hom(A, B))`. Both are isogenies, and the degree of
+`f ∘ f'` is related to its regular norm by `deg (f ∘ f') ^ m = N(f ∘ f') ^ (2g)`, where `g` is the
+dimension of `A` and `m` the rank of `End A` (`AbelianVariety.deg_pow_finrank_eq_norm_pow`). Hence
+`deg f ≤ deg (f ∘ f') ≤ c(Hom(B, A), Hom(A, B)) ^ g`.
 
 The homomorphism groups of abelian varieties are finitely generated free `ℤ`-modules
 (`TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Finite`), so they have bases, and the
@@ -71,8 +71,8 @@ traces above are traces on free modules of finite rank.
 * `AbelianVariety.crossDiscr_compTracePairing_self`: for `B = A` the cross-discriminant of a family
   with itself is the square of its regular discriminant.
 * `AbelianVariety.exists_norm_compEnd_sq_le_crossDiscr`: for simple `A` isogenous to `B`, some
-  nonzero `f : B ⟶ A` and `g : A ⟶ B` have `N(f ∘ g) ^ 2 ≤ c(Hom(B, A), Hom(A, B))`, where `N` is
-  the regular norm on `End A`.
+  nonzero `f : B ⟶ A` and `f' : A ⟶ B` have `N(f ∘ f') ^ 2 ≤ c(Hom(B, A), Hom(A, B))`, where `N`
+  is the regular norm on `End A`.
 * `AbelianVariety.exists_isIsogeny_deg_le_crossDiscr_pow`: for simple `A` of dimension `g`
   isogenous to `B`, some isogeny `B ⟶ A` has degree at most `c(Hom(B, A), Hom(A, B)) ^ g`.
 
