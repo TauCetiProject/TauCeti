@@ -303,7 +303,7 @@ theorem algebraMap_intertwiningMap_polynomialRep_comp_surjective {G : Type*} [Mo
 matrices.** Let every `d choose n` be nonzero in the field `K`, and let `φ : G →* GL₂(K)` have
 image containing `!![1, t; 0, 1]` and `!![1, 0; t, 1]` for `d + 1` distinct values `t = x i`.
 Then the operators by which `G` acts on `Symᵈ(K²)` span all its `K`-linear endomorphisms. -/
-theorem span_range_symPowerRep_comp_eq_top {G : Type*} [Monoid G]
+theorem span_range_symPowerRep_comp_eq_top {K : Type*} [Field K] {G : Type*} [Monoid G]
     (φ : G →* GL (Fin 2) K) (hd : ∀ n ≤ d, (d.choose n : K) ≠ 0) {x : Fin (d + 1) → K}
     (hx : Function.Injective x)
     (hu : ∀ i, ∃ g, (φ g : Matrix (Fin 2) (Fin 2) K) = transvection 0 1 (x i))
