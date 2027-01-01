@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Semiclassical
 public import TauCeti.Geometry.Lie.Exponential.BCH.ModelSpace
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.LocalMul
 
@@ -26,8 +27,10 @@ character `𝐞 ⟪x ∗ y, η⟫` against the transforms of two symbols. Writin
 
 (`TauCeti.bchExp`), and expanding `Ω` in a Taylor series at the origin turns the star product into
 the formal series `a ⋆ b ∼ ∑ j, C j (a, b)`, and the rescaled star product into
-`a ⋆_h b ∼ ∑ j, h ^ j C j (a, b)`. This file defines the coefficients `C j` and proves the
-properties of them that do not involve the remainder.
+`a ⋆_h b ∼ ∑ j, h ^ j C j (a, b)`. This file defines the coefficients `C j` and proves that they
+are bilinear on inputs of class `C^j`, that `C 0 (a, b) = a b`, their rescaling law, that `C j`
+vanishes for `j ≥ 1` on constants and for commutative groups, and the global and semiclassical
+symbol orders of `C j`.
 
 The Taylor coefficient of `Ω` of degree `P` in `x`, `Q` in `y` and `k` in `η`
 (`TauCeti.bchTaylorCoeff`) is a homogeneous polynomial of degree `k` in `η`. In the monomial
@@ -146,7 +149,10 @@ polynomial of degree `k`. -/
 theorem isGlobalSymbol_bchTaylorCoeff (P Q k : ℕ) (u : Fin P → E) (v : Fin Q → E) :
     IsGlobalSymbol k (bchTaylorCoeff G P Q k u v) := by
   rw [funext (bchTaylorCoeff_def G P Q k u v)]
-  simpa using (isGlobalSymbol_const _).mul (ContinuousMultilinearMap.isGlobalSymbol_apply_const _)
+  simpa only [zero_add] using (isGlobalSymbol_const ((P ! * Q ! * k ! : ℕ) : ℂ)⁻¹).mul
+    (ContinuousMultilinearMap.isGlobalSymbol_apply_const (iteratedFDeriv ℝ k
+      (fun ζ ↦ iteratedFDeriv ℝ (P + Q) (fun xy ↦ bchExp G xy ζ) 0
+        (Fin.append (fun i ↦ (u i, 0)) (fun i ↦ (0, v i)))) 0))
 
 /-- The Taylor coefficients of degree `0` in `η` and positive degree in `(x, y)` vanish, since
 `Ω(x, y, 0) = 1`. -/
@@ -204,18 +210,6 @@ theorem bchCoeff_def (j : ℕ) (a b : E → ℂ) (η : E) :
     else 0 :=
   (rfl)
 
-omit [FiniteDimensional ℝ E] in
-/-- `iteratedFDeriv` commutes with complex scalar multiples, with no smoothness hypothesis: for
-`c ≠ 0`, multiplication by `c` is a continuous linear equivalence. -/
-private theorem iteratedFDeriv_complex_smul_apply (c : ℂ) (f : E → ℂ) (x : E) (n : ℕ) :
-    iteratedFDeriv ℝ n (c • f) x = c • iteratedFDeriv ℝ n f x := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp
-  · have h := (ContinuousLinearEquiv.smulLeft (R₁ := ℝ) (M₁ := ℂ)
-      (Units.mk0 c hc)).iteratedFDeriv_comp_left (f := f) (x := x) (i := n)
-    ext v
-    simpa [Function.comp_def, Pi.smul_def] using congr($h v)
-
 /-- `C j` is additive in its first argument, at a point where both summands are `C^j`. -/
 theorem bchCoeff_add_left {j : ℕ} {a a' : E → ℂ} {η : E} (ha : ContDiffAt ℝ j a η)
     (ha' : ContDiffAt ℝ j a' η) (b : E → ℂ) :
@@ -241,20 +235,22 @@ theorem bchCoeff_add_right {j : ℕ} (a : E → ℂ) {b b' : E → ℂ} {η : E}
   · simp
 
 /-- `C j` is homogeneous in its first argument. -/
+@[simp]
 theorem bchCoeff_smul_left (j : ℕ) (c : ℂ) (a b : E → ℂ) :
     bchCoeff G j (c • a) b = c • bchCoeff G j a b := by
   ext η
-  simp only [bchCoeff_def, iteratedFDeriv_complex_smul_apply, Pi.smul_apply, smul_apply,
-    smul_eq_mul, mul_sum, mul_ite, mul_zero]
+  simp only [bchCoeff_def, Pi.smul_def, iteratedFDeriv_fun_const_smul_apply]
+  simp only [smul_apply, smul_eq_mul, mul_sum, mul_ite, mul_zero]
   exact sum_congr rfl fun P _ ↦ sum_congr rfl fun Q _ ↦ if_congr Iff.rfl
     (sum_congr rfl fun i _ ↦ sum_congr rfl fun l _ ↦ by ring) rfl
 
 /-- `C j` is homogeneous in its second argument. -/
+@[simp]
 theorem bchCoeff_smul_right (j : ℕ) (c : ℂ) (a b : E → ℂ) :
     bchCoeff G j a (c • b) = c • bchCoeff G j a b := by
   ext η
-  simp only [bchCoeff_def, iteratedFDeriv_complex_smul_apply, Pi.smul_apply, smul_apply,
-    smul_eq_mul, mul_sum, mul_ite, mul_zero]
+  simp only [bchCoeff_def, Pi.smul_def, iteratedFDeriv_fun_const_smul_apply]
+  simp only [smul_apply, smul_eq_mul, mul_sum, mul_ite, mul_zero]
   exact sum_congr rfl fun P _ ↦ sum_congr rfl fun Q _ ↦ if_congr Iff.rfl
     (sum_congr rfl fun i _ ↦ sum_congr rfl fun l _ ↦ by ring) rfl
 
@@ -287,6 +283,7 @@ theorem bchCoeff_comp_smul (j : ℕ) (a b : E → ℂ) (h : ℝ) (η : E) :
 
 /-- For `j ≥ 1`, `C j (a, b) = 0` when `a` is constant: every term differentiates `a`, except the
 term of degree `0` in `η`, whose Taylor coefficient vanishes. -/
+@[simp]
 theorem bchCoeff_const_left {j : ℕ} (hj : j ≠ 0) (c : ℂ) (b : E → ℂ) :
     bchCoeff G j (fun _ ↦ c) b = 0 := by
   ext η
@@ -302,6 +299,7 @@ theorem bchCoeff_const_left {j : ℕ} (hj : j ≠ 0) (c : ℂ) (b : E → ℂ) :
 
 /-- For `j ≥ 1`, `C j (a, b) = 0` when `b` is constant: every term differentiates `b`, except the
 term of degree `0` in `η`, whose Taylor coefficient vanishes. -/
+@[simp]
 theorem bchCoeff_const_right {j : ℕ} (hj : j ≠ 0) (a : E → ℂ) (c : ℂ) :
     bchCoeff G j a (fun _ ↦ c) = 0 := by
   ext η
@@ -317,6 +315,7 @@ theorem bchCoeff_const_right {j : ℕ} (hj : j ≠ 0) (a : E → ℂ) (c : ℂ) 
 
 /-- **The abelian case**: for a commutative group, `C j = 0` for every `j ≥ 1`, since then
 `x ∗ y = x + y` near the origin and the BCH exponential is `1` there. -/
+@[simp]
 theorem bchCoeff_eq_zero_of_isMulCommutative [IsMulCommutative G] {j : ℕ} (hj : j ≠ 0)
     (a b : E → ℂ) : bchCoeff G j a b = 0 := by
   ext η
@@ -349,8 +348,10 @@ theorem IsGlobalSymbol.bchCoeff {m₁ m₂ : ℝ} {a b : E → ℂ} (ha : IsGlob
           (ContinuousLinearMap.mul ℝ ℂ).bilinearComp
             (ContinuousMultilinearMap.apply ℝ (fun _ : Fin P ↦ E) ℂ (stdOrthonormalBasis ℝ E ∘ i))
             (ContinuousMultilinearMap.apply ℝ (fun _ : Fin Q ↦ E) ℂ (stdOrthonormalBasis ℝ E ∘ l))
-    simpa using (IsGlobalSymbol.sum _ fun i _ ↦ IsGlobalSymbol.sum _ fun l _ ↦
-      hterm i l).const_smul ((2 * π * I) ^ (P + Q))⁻¹
+    convert (IsGlobalSymbol.sum univ fun i _ ↦ IsGlobalSymbol.sum univ fun l _ ↦
+      hterm i l).const_smul ((2 * π * I) ^ (P + Q))⁻¹ using 2
+    simp only [ContinuousLinearMap.bilinearComp_apply, ContinuousLinearMap.mul_apply',
+      ContinuousMultilinearMap.apply_apply, smul_eq_mul]
   · exact IsGlobalSymbol.zero
 
 /-- The term of multidegree `(P, Q, P + Q - j)` of `h ^ (2 δ j) C j (a h, b h)`, with the weight
