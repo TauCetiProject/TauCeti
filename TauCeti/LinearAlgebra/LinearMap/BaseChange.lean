@@ -19,6 +19,8 @@ The canonical map from `A ⊗[R] Hom_R(M,N)` to `Hom_A(A ⊗[R] M, A ⊗[R] N)` 
 (`LinearMap.isBaseChange_baseChangeHom` in `TauCeti.LinearAlgebra.TensorProduct.Hom`);
 no finiteness condition is needed on `N` or on the commutative value algebra `A`.
 This comparison allows a scalar-extended Hom representation to act on scalar-extended vectors.
+Extension of scalars of endomorphisms as an algebra map, `Module.End.baseChangeHom`, is linear
+base change (`Module.End.baseChangeHom_apply`).
 
 The `A`-linear extension `A ⊗[R] M → N` of a surjective `R`-linear map from `M` to an `A`-module
 `N` is surjective (`LinearMap.liftBaseChange_surjective`). For `R → A → B` and a `B`-module `N`, it
@@ -112,6 +114,18 @@ theorem comp_mem_span_image_baseChangeHom {P : Type*} [AddCommMonoid P] [Module 
   exact Submodule.subset_span ⟨f ∘ₗ g, h f hf g hg, baseChange_comp ..⟩
 
 end LinearMap
+
+namespace Module.End
+
+variable {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [AddCommMonoid M]
+  [Module R M]
+
+/-- Base change of endomorphisms as an algebra map is linear base change. -/
+@[simp]
+theorem baseChangeHom_apply (f : Module.End R M) : baseChangeHom R A M f = f.baseChange A :=
+  LinearMap.baseChangeHom_apply ..
+
+end Module.End
 
 namespace TensorProduct.AlgebraTensorModule
 
