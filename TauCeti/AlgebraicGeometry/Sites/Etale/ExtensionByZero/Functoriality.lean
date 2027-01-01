@@ -1,0 +1,299 @@
+/-
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Sites.Etale.DirectImage.BaseChange
+public import TauCeti.AlgebraicGeometry.Sites.Etale.ExtensionByZero
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback.Assoc
+import TauCeti.CategoryTheory.Adjunction.Mates
+
+/-!
+# Composition and base change for extension by zero on the small étale site
+
+Extension by zero `j_!` along an étale morphism `j` is left adjoint to the inverse image `j^*`.
+Comparisons between inverse images therefore give comparisons between extensions by zero.
+
+* **Composition**: `(𝟙 X)_! ≅ 𝟭` and `(j ≫ k)_! ≅ j_! ⋙ k_!` correspond under the adjunctions to
+  the comparisons `(𝟙 X)^* ≅ 𝟭` and `(j ≫ k)^* ≅ k^* ⋙ j^*`.
+* **Base change**: a commutative square `g' ≫ j = j' ≫ g` with `j` and `j'` étale gives a map
+  `j'_! g'^* F ⟶ g^* j_! F`, natural in `F`. It is the mate of the comparison
+  `g'^* j^* ≅ j'^* g^*`. If the square is Cartesian, the map is an isomorphism, for an arbitrary
+  morphism `g`. Indeed, it is conjugate to the base-change map `j^* g_* ⟶ g'_* j'^*` of direct
+  images.
+* **Pasting**: the base-change maps are compatible with composition of the morphisms `g` and with
+  composition of the étale morphisms `j`.
+
+The coefficients are an arbitrary category `A` for which the functors involved exist.
+
+## Main declarations
+
+* `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroId` and
+  `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroComp`: extension by zero along an identity
+  and along a composite.
+* `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroBaseChangeMap`: the base-change map.
+* `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroBaseChangeIso`: the base-change
+  isomorphism of a Cartesian square.
+* `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroBaseChangeMap_paste` and
+  `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroBaseChangeMap_comp`: pasting of squares.
+
+## References
+
+* The Stacks Project, Section 59.70, Extension by zero (tag 03S2).
+-/
+
+public section
+
+universe u
+
+open CategoryTheory Limits
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+variable (A : Type*) [Category* A]
+
+section Composition
+
+variable {X Y Z : Scheme.{u}}
+
+/-- Extension by zero along `𝟙 X` is naturally isomorphic to the identity functor. -/
+noncomputable def smallEtaleExtensionByZeroId (X : Scheme.{u})
+    [((𝟙 X : X ⟶ X).smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
+      (smallEtaleTopology X)).IsRightAdjoint] :
+    (𝟙 X : X ⟶ X).smallEtaleExtensionByZero A ≅ 𝟭 (Sheaf (smallEtaleTopology X) A) :=
+  ((𝟙 X : X ⟶ X).smallEtaleExtensionByZeroAdjunction A).leftAdjointIdIso (smallEtalePullbackId X A)
+
+/-- Under the adjunctions, the comparison `(𝟙 X)_! ≅ 𝟭` corresponds to the inverse of
+`(𝟙 X)^* ≅ 𝟭`. -/
+@[simp]
+theorem conjugateEquiv_smallEtaleExtensionByZeroId_hom (X : Scheme.{u})
+    [((𝟙 X : X ⟶ X).smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
+      (smallEtaleTopology X)).IsRightAdjoint] :
+    conjugateEquiv .id ((𝟙 X : X ⟶ X).smallEtaleExtensionByZeroAdjunction A)
+        (smallEtaleExtensionByZeroId A X).hom =
+      (smallEtalePullbackId X A).inv :=
+  Adjunction.conjugateEquiv_leftAdjointIdIso_hom _ _
+
+variable (j : X ⟶ Y) (k : Y ⟶ Z) [Etale j] [Etale k]
+  [(j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
+    (smallEtaleTopology Y)).IsRightAdjoint]
+  [(k.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology Y)
+    (smallEtaleTopology Z)).IsRightAdjoint]
+
+/-- If extension by zero exists along the étale morphisms `j` and `k`, then it exists along
+`j ≫ k`. -/
+theorem isRightAdjoint_sheafPushforwardContinuous_smallEtaleMap_comp :
+    ((j ≫ k).smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
+      (smallEtaleTopology Z)).IsRightAdjoint :=
+  Functor.isRightAdjoint_of_iso
+    (Functor.sheafPushforwardContinuousComp' (smallEtaleMapComp j k).symm A
+      (smallEtaleTopology X) (smallEtaleTopology Y) (smallEtaleTopology Z))
+
+variable [((j ≫ k).smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
+    (smallEtaleTopology Z)).IsRightAdjoint]
+
+/-- **Composition of extensions by zero**: `(j ≫ k)_! ≅ j_! ⋙ k_!` for étale `j` and `k`. -/
+noncomputable def smallEtaleExtensionByZeroComp :
+    (j ≫ k).smallEtaleExtensionByZero A ≅
+      j.smallEtaleExtensionByZero A ⋙ k.smallEtaleExtensionByZero A :=
+  (Adjunction.leftAdjointCompIso (j.smallEtaleExtensionByZeroAdjunction A)
+    (k.smallEtaleExtensionByZeroAdjunction A) ((j ≫ k).smallEtaleExtensionByZeroAdjunction A)
+    (j.smallEtalePullbackComp k A).symm).symm
+
+/-- Under the adjunctions, the comparison `(j ≫ k)_! ≅ j_! ⋙ k_!` corresponds to the inverse of
+`(j ≫ k)^* ≅ k^* ⋙ j^*`. -/
+@[simp]
+theorem conjugateEquiv_smallEtaleExtensionByZeroComp_hom :
+    conjugateEquiv
+        ((j.smallEtaleExtensionByZeroAdjunction A).comp (k.smallEtaleExtensionByZeroAdjunction A))
+        ((j ≫ k).smallEtaleExtensionByZeroAdjunction A)
+        (j.smallEtaleExtensionByZeroComp A k).hom =
+      (j.smallEtalePullbackComp k A).inv :=
+  Adjunction.conjugateEquiv_leftAdjointCompIso_inv _ _ _ _
+
+/-- Under the adjunctions, the inverse of the comparison `(j ≫ k)_! ≅ j_! ⋙ k_!` corresponds to
+`(j ≫ k)^* ≅ k^* ⋙ j^*`. -/
+@[simp]
+theorem conjugateEquiv_smallEtaleExtensionByZeroComp_inv :
+    conjugateEquiv ((j ≫ k).smallEtaleExtensionByZeroAdjunction A)
+        ((j.smallEtaleExtensionByZeroAdjunction A).comp (k.smallEtaleExtensionByZeroAdjunction A))
+        (j.smallEtaleExtensionByZeroComp A k).inv =
+      (j.smallEtalePullbackComp k A).hom :=
+  congrArg Iso.inv (Iso.ext (j.conjugateEquiv_smallEtaleExtensionByZeroComp_hom A k) :
+    conjugateIsoEquiv _ _ (j.smallEtaleExtensionByZeroComp A k) =
+      (j.smallEtalePullbackComp k A).symm)
+
+end Composition
+
+section BaseChange
+
+variable {U X U' X' : Scheme.{u}} (j : U ⟶ X) (g : X' ⟶ X) (j' : U' ⟶ X') (g' : U' ⟶ U)
+  [Etale j] [Etale j']
+  [(j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology U)
+    (smallEtaleTopology X)).IsRightAdjoint]
+  [(j'.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology U')
+    (smallEtaleTopology X')).IsRightAdjoint]
+  [(g.smallEtalePushforward A).IsRightAdjoint] [(g'.smallEtalePushforward A).IsRightAdjoint]
+
+/-- **The base-change map for extension by zero.** For a commutative square `g' ≫ j = j' ≫ g` with
+`j` and `j'` étale, this is the natural map `j'_! g'^* F ⟶ g^* j_! F`. It is the mate of the
+comparison `g'^* j^* ≅ j'^* g^*` of inverse images. -/
+noncomputable def smallEtaleExtensionByZeroBaseChangeMap (w : g' ≫ j = j' ≫ g) :
+    g'.smallEtalePullback A ⋙ j'.smallEtaleExtensionByZero A ⟶
+      j.smallEtaleExtensionByZero A ⋙ g.smallEtalePullback A :=
+  (mateEquiv (j.smallEtaleExtensionByZeroAdjunction A)
+    (j'.smallEtaleExtensionByZeroAdjunction A)).symm (g.smallEtalePullbackSquareIso j g' j' A w).hom
+
+/-- The mate of the base-change map for extension by zero is the comparison of inverse images. -/
+theorem mateEquiv_smallEtaleExtensionByZeroBaseChangeMap (w : g' ≫ j = j' ≫ g) :
+    mateEquiv (j.smallEtaleExtensionByZeroAdjunction A) (j'.smallEtaleExtensionByZeroAdjunction A)
+        (j.smallEtaleExtensionByZeroBaseChangeMap A g j' g' w) =
+      (g.smallEtalePullbackSquareIso j g' j' A w).hom :=
+  Equiv.apply_symm_apply _ _
+
+/-- The transpose of the base-change map `j'_! g'^* F ⟶ g^* j_! F` is the composite
+`g'^* F ⟶ g'^* j^* j_! F ≅ j'^* g^* j_! F` of the unit and the comparison of inverse images. -/
+@[reassoc]
+theorem unit_smallEtaleExtensionByZeroBaseChangeMap_app (w : g' ≫ j = j' ≫ g)
+    (F : Sheaf (smallEtaleTopology U) A) :
+    (j'.smallEtaleExtensionByZeroAdjunction A).unit.app ((g'.smallEtalePullback A).obj F) ≫
+        (j'.smallEtalePullback A).map
+          ((j.smallEtaleExtensionByZeroBaseChangeMap A g j' g' w).app F) =
+      (g'.smallEtalePullback A).map ((j.smallEtaleExtensionByZeroAdjunction A).unit.app F) ≫
+        (g.smallEtalePullbackSquareIso j g' j' A w).hom.app
+          ((j.smallEtaleExtensionByZero A).obj F) :=
+  (unit_mateEquiv_symm (j.smallEtaleExtensionByZeroAdjunction A)
+    (j'.smallEtaleExtensionByZeroAdjunction A) _ F).symm
+
+/-- The base-change map followed by `g^*` of the counit `j_! j^* F ⟶ F` is the composite
+`j'_! g'^* j^* F ≅ j'_! j'^* g^* F ⟶ g^* F` of the comparison of inverse images and the counit. -/
+@[reassoc]
+theorem smallEtaleExtensionByZeroBaseChangeMap_app_counit (w : g' ≫ j = j' ≫ g)
+    (F : Sheaf (smallEtaleTopology X) A) :
+    (j.smallEtaleExtensionByZeroBaseChangeMap A g j' g' w).app ((j.smallEtalePullback A).obj F) ≫
+        (g.smallEtalePullback A).map ((j.smallEtaleExtensionByZeroAdjunction A).counit.app F) =
+      (j'.smallEtaleExtensionByZero A).map
+          ((g.smallEtalePullbackSquareIso j g' j' A w).hom.app F) ≫
+        (j'.smallEtaleExtensionByZeroAdjunction A).counit.app ((g.smallEtalePullback A).obj F) :=
+  (mateEquiv_counit_symm (j.smallEtaleExtensionByZeroAdjunction A)
+    (j'.smallEtaleExtensionByZeroAdjunction A) _ F).symm
+
+/-- The base-change map `j'_! g'^* ⟶ g^* j_!` for extension by zero is conjugate to the base-change
+map `j^* g_* ⟶ g'_* j'^*` for direct images. -/
+theorem conjugateEquiv_smallEtaleExtensionByZeroBaseChangeMap (w : g' ≫ j = j' ≫ g) :
+    conjugateEquiv ((j.smallEtaleExtensionByZeroAdjunction A).comp (g.smallEtaleAdjunction A))
+        ((g'.smallEtaleAdjunction A).comp (j'.smallEtaleExtensionByZeroAdjunction A))
+        (j.smallEtaleExtensionByZeroBaseChangeMap A g j' g' w) =
+      g.smallEtalePushforwardBaseChangeMap j g' j' A w := by
+  rw [← iterated_mateEquiv_conjugateEquiv, mateEquiv_smallEtaleExtensionByZeroBaseChangeMap,
+    smallEtalePushforwardBaseChangeMap_def]
+
+variable {j g j' g'}
+
+/-- **Base change for extension by zero.** For a Cartesian square with `j` étale and `g` arbitrary,
+the base-change map `j'_! g'^* ⟶ g^* j_!` is an isomorphism. -/
+theorem isIso_smallEtaleExtensionByZeroBaseChangeMap (sq : IsPullback g' j' j g) :
+    IsIso (j.smallEtaleExtensionByZeroBaseChangeMap A g j' g' sq.w) := by
+  have := isIso_smallEtalePushforwardBaseChangeMap_of_isPullback sq A
+  rw [← conjugateEquiv_smallEtaleExtensionByZeroBaseChangeMap] at this
+  exact conjugateEquiv_of_iso
+    ((j.smallEtaleExtensionByZeroAdjunction A).comp (g.smallEtaleAdjunction A))
+    ((g'.smallEtaleAdjunction A).comp (j'.smallEtaleExtensionByZeroAdjunction A)) _
+
+/-- **Base change for extension by zero**, as an isomorphism `j'_! g'^* ≅ g^* j_!`, for a Cartesian
+square with `j` étale and `g` arbitrary. -/
+noncomputable def smallEtaleExtensionByZeroBaseChangeIso (sq : IsPullback g' j' j g) :
+    g'.smallEtalePullback A ⋙ j'.smallEtaleExtensionByZero A ≅
+      j.smallEtaleExtensionByZero A ⋙ g.smallEtalePullback A :=
+  have := isIso_smallEtaleExtensionByZeroBaseChangeMap A sq
+  asIso (j.smallEtaleExtensionByZeroBaseChangeMap A g j' g' sq.w)
+
+/-- The forward map of the base-change isomorphism is the base-change map. -/
+@[simp]
+theorem smallEtaleExtensionByZeroBaseChangeIso_hom (sq : IsPullback g' j' j g) :
+    (smallEtaleExtensionByZeroBaseChangeIso A sq).hom =
+      j.smallEtaleExtensionByZeroBaseChangeMap A g j' g' sq.w :=
+  (rfl)
+
+end BaseChange
+
+section Pasting
+
+attribute [local instance] isRightAdjoint_smallEtalePushforward_comp
+
+/-- **Base change in two steps.** The base-change map for extension by zero along `h ≫ g` is the
+base-change map along `h`, followed by `h^*` of the base-change map along `g`, up to the
+comparisons for the inverse images along the composites `h' ≫ g'` and `h ≫ g`. -/
+theorem smallEtaleExtensionByZeroBaseChangeMap_paste {U X U' X' U'' X'' : Scheme.{u}}
+    (j : U ⟶ X) (j' : U' ⟶ X') (j'' : U'' ⟶ X'') [Etale j] [Etale j'] [Etale j'']
+    (g : X' ⟶ X) (g' : U' ⟶ U) (h : X'' ⟶ X') (h' : U'' ⟶ U')
+    [(j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology U)
+      (smallEtaleTopology X)).IsRightAdjoint]
+    [(j'.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology U')
+      (smallEtaleTopology X')).IsRightAdjoint]
+    [(j''.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology U'')
+      (smallEtaleTopology X'')).IsRightAdjoint]
+    [(g.smallEtalePushforward A).IsRightAdjoint] [(g'.smallEtalePushforward A).IsRightAdjoint]
+    [(h.smallEtalePushforward A).IsRightAdjoint] [(h'.smallEtalePushforward A).IsRightAdjoint]
+    (w : g' ≫ j = j' ≫ g) (w' : h' ≫ j' = j'' ≫ h) :
+    j.smallEtaleExtensionByZeroBaseChangeMap A (h ≫ g) j'' (h' ≫ g')
+        (CommSq.horiz_comp ⟨w'⟩ ⟨w⟩).w =
+      ((TwoSquare.hComp (j.smallEtaleExtensionByZeroBaseChangeMap A g j' g' w)
+        (j'.smallEtaleExtensionByZeroBaseChangeMap A h j'' h' w')).whiskerTop
+          (h'.smallEtalePullbackComp g' A).hom).whiskerBottom (h.smallEtalePullbackComp g A).inv := by
+  apply (mateEquiv (j.smallEtaleExtensionByZeroAdjunction A)
+    (j''.smallEtaleExtensionByZeroAdjunction A)).injective
+  rw [Adjunction.mateEquiv_whiskerBottom, Adjunction.mateEquiv_whiskerTop,
+    mateEquiv_vcomp _ (j'.smallEtaleExtensionByZeroAdjunction A),
+    mateEquiv_smallEtaleExtensionByZeroBaseChangeMap,
+    mateEquiv_smallEtaleExtensionByZeroBaseChangeMap,
+    mateEquiv_smallEtaleExtensionByZeroBaseChangeMap]
+  ext F : 2
+  simp [smallEtalePullbackSquareIso_hom_app_comp A j j' j'' g g' w h h' w'
+    (CommSq.horiz_comp ⟨w'⟩ ⟨w⟩).w]
+
+/-- **Base change for a composite of étale morphisms.** The base-change map for extension by zero
+along `j ≫ k` is `k'_!` of the base-change map for `j`, followed by the base-change map for `k`, up
+to the comparisons for the extensions by zero along the composites `j' ≫ k'` and `j ≫ k`. -/
+theorem smallEtaleExtensionByZeroBaseChangeMap_comp {U V X U' V' X' : Scheme.{u}}
+    (j : U ⟶ V) (k : V ⟶ X) (j' : U' ⟶ V') (k' : V' ⟶ X')
+    [Etale j] [Etale k] [Etale j'] [Etale k'] (g : X' ⟶ X) (g' : V' ⟶ V) (g'' : U' ⟶ U)
+    [(j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology U)
+      (smallEtaleTopology V)).IsRightAdjoint]
+    [(k.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology V)
+      (smallEtaleTopology X)).IsRightAdjoint]
+    [(j'.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology U')
+      (smallEtaleTopology V')).IsRightAdjoint]
+    [(k'.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology V')
+      (smallEtaleTopology X')).IsRightAdjoint]
+    [((j ≫ k).smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology U)
+      (smallEtaleTopology X)).IsRightAdjoint]
+    [((j' ≫ k').smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology U')
+      (smallEtaleTopology X')).IsRightAdjoint]
+    [(g.smallEtalePushforward A).IsRightAdjoint] [(g'.smallEtalePushforward A).IsRightAdjoint]
+    [(g''.smallEtalePushforward A).IsRightAdjoint]
+    (w : g' ≫ k = k' ≫ g) (w' : g'' ≫ j = j' ≫ g') :
+    (j ≫ k).smallEtaleExtensionByZeroBaseChangeMap A g (j' ≫ k') g''
+        (CommSq.vert_comp ⟨w'⟩ ⟨w⟩).w =
+      ((TwoSquare.vComp (j.smallEtaleExtensionByZeroBaseChangeMap A g' j' g'' w')
+        (k.smallEtaleExtensionByZeroBaseChangeMap A g k' g' w)).whiskerLeft
+          (j.smallEtaleExtensionByZeroComp A k).inv).whiskerRight
+          (j'.smallEtaleExtensionByZeroComp A k').hom := by
+  apply (mateEquiv ((j ≫ k).smallEtaleExtensionByZeroAdjunction A)
+    ((j' ≫ k').smallEtaleExtensionByZeroAdjunction A)).injective
+  rw [mateEquiv_conjugateEquiv_vcomp _
+      ((j'.smallEtaleExtensionByZeroAdjunction A).comp (k'.smallEtaleExtensionByZeroAdjunction A)),
+    conjugateEquiv_mateEquiv_vcomp _
+      ((j.smallEtaleExtensionByZeroAdjunction A).comp (k.smallEtaleExtensionByZeroAdjunction A)),
+    mateEquiv_hcomp, conjugateEquiv_smallEtaleExtensionByZeroComp_hom,
+    conjugateEquiv_smallEtaleExtensionByZeroComp_inv,
+    mateEquiv_smallEtaleExtensionByZeroBaseChangeMap,
+    mateEquiv_smallEtaleExtensionByZeroBaseChangeMap,
+    mateEquiv_smallEtaleExtensionByZeroBaseChangeMap]
+  exact smallEtalePullbackSquareIso_hom_paste A g g' g'' k k' w.symm j j' w'.symm
+
+end Pasting
+
+end AlgebraicGeometry.Scheme.Hom
