@@ -10,8 +10,7 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Restrict
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.Topology.Compactness.Lindelof
-import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
-import Mathlib.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Measure.WithDensity.ContinuousOn
 
 /-!
 # Gluing measures along a cover
@@ -109,9 +108,7 @@ theorem _root_.MeasurableSet.measure_eq_setLIntegral_of_forall_nhds [Topological
       rw [← restrict_withDensity hW.measurableSet, ← restrict_withDensity hW.measurableSet,
         ← restrict_congr_mono inter_subset_left (hνg x hx),
         ← restrict_congr_mono inter_subset_right (hνg y hy)]
-    rw [withDensity_eq_iff_of_sigmaFinite (hgx.aemeasurable hW.measurableSet)
-      (hgy.aemeasurable hW.measurableSet)] at h
-    exact (eqOn_open_of_ae_eq h hW hgx hgy ⟨hyx, hxu y hy⟩).trans (hgf y hy)
+    exact ((withDensity_restrict_eq_iff_eqOn hW hgx hgy).1 h ⟨hyx, hxu y hy⟩).trans (hgf y hy)
   have hrestr : (ν.restrict s).restrict s = ((μ.withDensity f).restrict s).restrict s := by
     refine restrict_eq_restrict_of_forall_nhds fun x hx ↦ ⟨u x, (hu x hx).mem_nhds (hxu x hx), ?_⟩
     have hsu := (hu x hx).measurableSet.inter hs
