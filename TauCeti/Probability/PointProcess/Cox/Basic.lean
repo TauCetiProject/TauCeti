@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.PointProcess.Poisson.PointProcess
 
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.PointProcess.Poisson.Construction
 import TauCeti.Probability.PointProcess.Poisson.Existence
 import TauCeti.Probability.PointProcess.Poisson.Law
@@ -26,9 +27,11 @@ measurable set `C` of locally finite measures,
 The event `Λ ∈ C` cannot be omitted: without it, the identities only describe the law of `N`, and
 they would also hold for a copy of `N` that is independent of `Λ`.
 
-The laws of the Poisson processes with intensity `λ` form a Markov kernel `κ` from the locally
-finite measures to the point measures. It is the only kernel with these fibres, and the window
-identities hold exactly when the pair `(Λ, N)` has the law `(P.map Λ) ⊗ₘ κ`.
+On a weakly locally compact σ-compact space with a countably generated σ-algebra,
+`exists_poissonPointKernel` gives the unique kernel `κ` of Poisson laws indexed by intensity.
+The window characterizations below instead assume a σ-compact R₁ space with measurable open
+sets. For the joint law and mixture we take such a kernel as given and assume `P` is finite.
+The deterministic case assumes `P` is a probability measure and needs no kernel.
 
 ## Main definitions
 
@@ -37,8 +40,6 @@ identities hold exactly when the pair `(Λ, N)` has the law `(P.map Λ) ⊗ₘ �
 
 ## Main results
 
-* `TauCeti.Probability.exists_poissonPointKernel`: there is exactly one kernel whose value at each
-  locally finite measure `l` is the law of a Poisson process with intensity `l`.
 * `TauCeti.Probability.isCoxOnWindows_iff_map_eq_compProd`: the Cox property holds if and only if
   the joint law of `(Λ, N)` is the composition-product of the law of `Λ` with the Poisson kernel.
 * `TauCeti.Probability.IsCoxOnWindows.map_eq_bind`: the law of a Cox process is the mixture of the
@@ -121,34 +122,6 @@ section Kernel
 
 variable {κ : Kernel (LocallyFiniteMeasure S) (PointMeasure S)}
 
-/-- A kernel whose fibres are laws of Poisson processes is a Markov kernel. -/
-private theorem isMarkovKernel_of_isPoissonPointProcess
-    (hκ : ∀ l, IsPoissonPointProcess (κ l) id (l : Measure S)) : IsMarkovKernel κ :=
-  ⟨fun l ↦ IsPoissonRandomMeasure.isProbabilityMeasure (hκ l)⟩
-
-/-- **The Poisson kernel**: on a weakly locally compact σ-compact space with an arbitrary σ-algebra,
-there is a kernel whose value at every locally finite measure `l` is the law of a Poisson process
-with intensity `l`, and it is the only such kernel. -/
-theorem exists_poissonPointKernel [WeaklyLocallyCompactSpace S] [SigmaCompactSpace S] :
-    ∃ κ : Kernel (LocallyFiniteMeasure S) (PointMeasure S),
-      (∀ l : LocallyFiniteMeasure S, IsPoissonPointProcess (κ l) id (l : Measure S)) ∧
-        ∀ κ' : Kernel (LocallyFiniteMeasure S) (PointMeasure S),
-          (∀ l, IsPoissonPointProcess (κ' l) id (l : Measure S)) → κ' = κ := by
-  have hex (l : LocallyFiniteMeasure S) := Measure.exists_isPoissonPointProcess (l : Measure S)
-  choose Q _ hQ using hex
-  have hm : Measurable Q := by
-    simpa only [Measure.map_id] using
-      IsPoissonPointProcess.measurable_map LocallyFiniteMeasure.measurable_toMeasure hQ
-  refine ⟨⟨Q, hm⟩, hQ, fun κ' hκ' ↦ Kernel.ext fun l ↦ ?_⟩
-  simpa only [Measure.map_id, Kernel.coe_mk] using ((hκ' l).identDistrib (hQ l)).map_eq
-
-/-- Prescribing the counts of finitely many measurable windows is a measurable event. -/
-private theorem measurableSet_setOf_forall_count_eq {n : ℕ} {A : Fin n → Set S}
-    (hA : ∀ i, MeasurableSet (A i)) (k : Fin n → ℕ) :
-    MeasurableSet {ξ : PointMeasure S | ∀ i, ξ.count (A i) = (k i : ℕ∞)} := by
-  rw [ofPred_forall]
-  exact .iInter fun i ↦ PointMeasure.measurable_count (hA i) (measurableSet_singleton _)
-
 /-- The mass that the composition-product with the Poisson kernel gives to the event of a window
 identity is the right-hand side of the identity. -/
 private theorem compProd_prod_setOf_forall_count_eq [SFinite P]
@@ -159,7 +132,7 @@ private theorem compProd_prod_setOf_forall_count_eq [SFinite P]
     (P.map Λ ⊗ₘ κ) (C ×ˢ {ξ | ∀ i, ξ.count (A i) = (k i : ℕ∞)}) =
       ∫⁻ ω in Λ ⁻¹' C, ∏ i, poissonMeasure ((Λ ω : Measure S) (A i)).toNNReal {k i} ∂P := by
   have := isMarkovKernel_of_isPoissonPointProcess hκ
-  have hE := measurableSet_setOf_forall_count_eq (fun i ↦ (hA i).1) k
+  have hE := PointMeasure.measurableSet_setOf_forall_count_eq (fun i ↦ (hA i).1) (fun i ↦ k i)
   rw [Measure.compProd_apply_prod hC hE, setLIntegral_map hC (κ.measurable_coe hE) hΛ]
   exact lintegral_congr fun ω ↦ (hκ (Λ ω)).measure_setOf_forall_count_eq (fun i ↦ (hA i).1)
     (fun i ↦ (hκ (Λ ω)).measure_lt_top_of_isCompact_closure (hA i).1 (hA i).2) hd k
@@ -182,25 +155,20 @@ theorem isCoxOnWindows_iff_map_eq_compProd [R1Space S] [SigmaCompactSpace S]
         ((P.map Λ ⊗ₘ κ).restrict (C ×ˢ univ)).map Prod.snd := by
       refine PointMeasure.map_eq_of_forall_measure_count_eq hN.aemeasurable
         measurable_snd.aemeasurable fun n A k hA hd ↦ ?_
-      have hE := measurableSet_setOf_forall_count_eq (fun i ↦ (hA i).1) k
+      have hE := PointMeasure.measurableSet_setOf_forall_count_eq (fun i ↦ (hA i).1) (fun i ↦ k i)
       have hEN : MeasurableSet {ω | ∀ i, (N ω).count (A i) = (k i : ℕ∞)} := hN hE
-      have hEs : MeasurableSet {p : LocallyFiniteMeasure S × PointMeasure S |
-        ∀ i, p.2.count (A i) = (k i : ℕ∞)} := measurable_snd hE
-      rw [Measure.restrict_apply hEN, Measure.restrict_apply hEs]
-      convert (h.measure_setOf_mem_and_forall_count_eq (fun i ↦ (hA i).1) (fun i ↦ (hA i).2)
-        hd k hC).trans (compProd_prod_setOf_forall_count_eq hκ hΛ hA hd k hC).symm using 2
-      · ext ω
-        simp [and_comm]
-      · ext p
-        simp [and_comm]
+      have hr := Measure.map_snd_restrict_prod_apply (P.map Λ ⊗ₘ κ) C univ hE
+      rw [Measure.map_apply measurable_snd hE, inter_univ] at hr
+      rw [Measure.restrict_apply hEN, inter_comm]
+      exact (h.measure_setOf_mem_and_forall_count_eq (fun i ↦ (hA i).1) (fun i ↦ (hA i).2)
+        hd k hC).trans (hr.trans (compProd_prod_setOf_forall_count_eq hκ hΛ hA hd k hC)).symm
     have hB' := congrArg (fun Q ↦ Q B) hlaw
-    simp only [Measure.map_apply hN hB, Measure.map_apply measurable_snd hB,
-      Measure.restrict_apply (hN hB), Measure.restrict_apply (measurable_snd hB)] at hB'
-    rw [Measure.map_apply hΛN (hC.prod hB), mk_preimage_prod, inter_comm, hB', prod_eq,
-      prod_eq, preimage_univ, inter_univ, inter_comm]
+    rw [Measure.map_apply hΛN (hC.prod hB), mk_preimage_prod]
+    simpa only [Measure.map_apply hN hB, Measure.restrict_apply (hN hB),
+      Measure.map_snd_restrict_prod_apply _ C univ hB, inter_univ, inter_comm] using hB'
   · intro h
     refine isCoxOnWindows_iff.2 ⟨hΛ, hN, fun n A k C hA hd hC ↦ ?_⟩
-    have hE := measurableSet_setOf_forall_count_eq (fun i ↦ (hA i).1) k
+    have hE := PointMeasure.measurableSet_setOf_forall_count_eq (fun i ↦ (hA i).1) (fun i ↦ k i)
     rw [← compProd_prod_setOf_forall_count_eq hκ hΛ hA hd k hC, ← h,
       Measure.map_apply hΛN (hC.prod hE)]
     -- The event is, by definition, the preimage of `C ×ˢ {ξ | …}` under `(Λ, N)`.
@@ -220,6 +188,7 @@ end Kernel
 /-- **Cox processes with a deterministic director are Poisson processes**: on a σ-compact R₁ space
 whose open sets are measurable, the Cox property with constant director `l`, tested on bounded
 windows, is the Poisson property with intensity `l`. -/
+@[simp]
 theorem isCoxOnWindows_const_iff [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S]
     [IsProbabilityMeasure P] {l : LocallyFiniteMeasure S} :
     IsCoxOnWindows P (fun _ ↦ l) N ↔ IsPoissonPointProcess P N (l : Measure S) := by

@@ -52,7 +52,7 @@ namespace TauCeti.PointMeasure
 variable [TopologicalSpace S]
 
 /-- Equality of underlying-measure laws gives equality of point-measure laws. -/
-private theorem map_eq_of_map_toMeasure_eq {P : Measure Ω} {P' : Measure Ω'}
+theorem map_eq_of_map_toMeasure_eq {P : Measure Ω} {P' : Measure Ω'}
     {N : Ω → PointMeasure S} {N' : Ω' → PointMeasure S}
     (hN : AEMeasurable N P) (hN' : AEMeasurable N' P')
     (h : P.map (fun ω ↦ (N ω : Measure S)) = P'.map (fun ω ↦ (N' ω : Measure S))) :

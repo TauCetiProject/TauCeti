@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.Probability.RandomMeasure.Law
 
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.NatCast
 import TauCeti.MeasureTheory.Measure.ProductKernel
 import TauCeti.Probability.Distributions.Poisson.Measurability
 
@@ -96,19 +98,11 @@ theorem IsPoissonRandomMeasure.measure_setOf_forall_eval_eq (h : IsPoissonRandom
     {ι : Type*} [Fintype ι] {A : ι → Set X} (hA : ∀ i, MeasurableSet (A i))
     (hfin : ∀ i, Λ (A i) < ∞) (hd : Pairwise (Disjoint on A)) (k : ι → ℕ) :
     P {ω | ∀ i, N ω (A i) = k i} = ∏ i, poissonMeasure (Λ (A i)).toNNReal {k i} := by
-  have hset : {ω | ∀ i, N ω (A i) = k i} =
-      ⋂ i ∈ Finset.univ, (fun ω ↦ N ω (A i)) ⁻¹' {(k i : ℝ≥0∞)} := by
-    ext ω
-    simp
-  rw [hset, (h.iIndepFun_eval hA hd).measure_inter_preimage_eq_mul _
-    fun i _ ↦ measurableSet_singleton _]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  have hk : (Nat.cast : ℕ → ℝ≥0∞) ⁻¹' {(k i : ℝ≥0∞)} = {k i} := by
-    ext m
-    simp
-  have hlaw := h.hasLaw (hA i) (hfin i)
-  rw [← Measure.map_apply_of_aemeasurable hlaw.aemeasurable (measurableSet_singleton _),
-    hlaw.map_eq, Measure.map_apply .of_discrete (measurableSet_singleton _), hk]
+  have hlaw := (h.iIndepFun_eval hA hd).hasLaw_pi fun i ↦ h.hasLaw (hA i) (hfin i)
+  have heq := congrArg (fun Q ↦ Q {fun i ↦ (k i : ℝ≥0∞)}) hlaw.map_eq
+  simpa only [Measure.map_apply_of_aemeasurable hlaw.aemeasurable (measurableSet_singleton _),
+    preimage, mem_singleton_iff, funext_iff, Measure.pi_singleton,
+    Measure.map_natCast_singleton] using heq
 
 /-- Poisson random measures with the same intensity have the same law, including on
 arbitrary measurable location spaces and on different sample spaces. This does not assert

@@ -10,10 +10,10 @@ public import TauCeti.Probability.PointProcess.Poisson.Basic
 
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.Probability.Independence.Integration
-import TauCeti.MeasureTheory.Measure.Comap
 import TauCeti.Probability.Distributions.Poisson.Mixed.Basic
 import TauCeti.Probability.PointProcess.Poisson.Law
 import TauCeti.Probability.PointProcess.Poisson.Simplicity
+import TauCeti.Probability.RandomMeasure.CountLaw
 
 /-!
 # Poisson point processes
@@ -114,10 +114,8 @@ theorem IsPoissonPointProcess.identDistrib {Ω' : Type*} [MeasurableSpace Ω'] {
     {N' : Ω' → PointMeasure S} (h : IsPoissonPointProcess P N Λ)
     (h' : IsPoissonPointProcess P' N' Λ) : IdentDistrib N N' P P' := by
   refine ⟨h.measurable.aemeasurable, h'.measurable.aemeasurable, ?_⟩
-  refine Measure.map_injective_of_comap PointMeasure.measurableSpace_eq_comap ?_
-  rw [Measure.map_map PointMeasure.measurable_toMeasure h.measurable,
-    Measure.map_map PointMeasure.measurable_toMeasure h'.measurable]
-  exact (IsPoissonRandomMeasure.identDistrib h h').map_eq
+  exact PointMeasure.map_eq_of_map_toMeasure_eq h.measurable.aemeasurable
+    h'.measurable.aemeasurable (IsPoissonRandomMeasure.identDistrib h h').map_eq
 
 /-- If the intensity `Λ t` depends measurably on a parameter `t`, then so does the law, on the
 point measures, of a Poisson point process with intensity `Λ t`. -/
