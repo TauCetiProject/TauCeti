@@ -9,7 +9,9 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.LocalField
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.OddPrimary
+public import TauCeti.NumberTheory.LocalField.ProP.SqrtNegTwo
 public import TauCeti.NumberTheory.LocalField.Unramified.Basic
+public import TauCeti.NumberTheory.LocalField.WorkedExamples.DyadicSqrt.Two
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.GaussianField
 public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 import Mathlib.NumberTheory.Cyclotomic.Gal
@@ -257,45 +259,31 @@ theorem natCard_primary_two_of_isUnramified {p : ℕ} [hp : Fact p.Prime] (L : T
     have := hp.out.two_le
     omega
 
-section SqrtTwoPadic
-
-/-- The field `ℚ_2(√2)`. -/
-local notation "ℚ₂√2" => QuadraticAlgebra ℚ_[2] 2 0
-
 /-- The `2`-primary part of `W_2(ℚ_2(√2))` has order `16`. The largest order of a root of unity of
 two-power order in `ℚ_2(√2, i)` is `8`, and `ℚ_2(√2)` is exceptional. -/
-theorem natCard_primary_sqrtTwoPadic_two_two :
-    Nat.card (primary ℚ₂√2 (AlgebraicClosure ℚ₂√2) 2 2) = 16 := by
-  have : CharZero ℚ₂√2 := charZero_of_injective_algebraMap (algebraMap ℚ_[2] ℚ₂√2).injective
-  have hF : Module.finrank ℚ_[2] ℚ₂√2 = 2 := QuadraticAlgebra.finrank_eq_two _ _
-  let E := CyclotomicField 4 ℚ₂√2
-  have : IsCyclotomicExtension {4} ℚ₂√2 E := CyclotomicField.isCyclotomicExtension 4 ℚ₂√2
+theorem natCard_primary_dyadicSqrtTwo_two_two :
+    Nat.card (primary DyadicSqrtTwo (AlgebraicClosure DyadicSqrtTwo) 2 2) = 16 := by
+  let E := CyclotomicField 4 DyadicSqrtTwo
+  have : IsCyclotomicExtension {4} DyadicSqrtTwo E :=
+    CyclotomicField.isCyclotomicExtension 4 DyadicSqrtTwo
   obtain ⟨ζ, hζ⟩ : ∃ ζ : E, IsPrimitiveRoot ζ (2 ^ 3) :=
-    IsCyclotomicExtension.exists_isPrimitiveRoot_eight E (.inl isSquare_two_sqrtTwoPadic)
-  rw [natCard_primary_two_of_isExceptional E isExceptional_sqrtTwoPadic hζ
+    IsCyclotomicExtension.exists_isPrimitiveRoot_eight E (.inl isSquare_two_dyadicSqrtTwo)
+  rw [natCard_primary_two_of_isExceptional E isExceptional_dyadicSqrtTwo hζ
     (IsCyclotomicExtension.not_isPrimitiveRoot_of_finrank_mul_totient_lt (m := 4)
-      (irreducible_cyclotomic_prime_pow_ratPadic 2 4) (by rw [hF]; decide) E)
+      (irreducible_cyclotomic_prime_pow_ratPadic 2 4)
+      (by rw [DyadicSqrtTwo.finrank_eq_two]; decide) E)
     two_ne_zero even_two, padicValInt_two_two]
   norm_num
 
-end SqrtTwoPadic
-
-section SqrtNegTwoPadic
-
-/-- The field `ℚ_2(√-2)`. -/
-local notation "ℚ₂√-2" => QuadraticAlgebra ℚ_[2] (-2) 0
-
 /-- The `2`-primary part of `W_2(ℚ_2(√-2))` has order `8`. The largest order of a root of unity of
 two-power order in `ℚ_2(√-2, i)` is `8`, as for `ℚ_2(√2)`, but `ℚ_2(√-2)` is not exceptional. -/
-theorem natCard_primary_sqrtNegTwoPadic_two_two :
-    Nat.card (primary ℚ₂√-2 (AlgebraicClosure ℚ₂√-2) 2 2) = 8 := by
+theorem natCard_primary_ratPadicSqrtNegTwo_two_two :
+    Nat.card (primary RatPadicSqrtNegTwo (AlgebraicClosure RatPadicSqrtNegTwo) 2 2) = 8 := by
   rw [natCard_primary_two_of_irreducible_cyclotomic_of_isSquare_neg_two (k := ℚ_[2])
     (irreducible_cyclotomic_prime_pow_ratPadic 2 4)
-    (by rw [QuadraticAlgebra.finrank_eq_two]; norm_num) isSquare_neg_two_sqrtNegTwoPadic
+    (by rw [finrank_ratPadicSqrtNegTwo]; norm_num) isSquare_neg_two_ratPadicSqrtNegTwo
     two_ne_zero, ite_eq_right (by decide), padicValInt_two_two]
   norm_num
-
-end SqrtNegTwoPadic
 
 end LocalField
 

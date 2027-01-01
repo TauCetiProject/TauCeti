@@ -72,11 +72,6 @@ theorem omega_pow_of_even {R : Type*} [CommSemiring R] {r : R} {n : ℕ} (hn : E
   conv_lhs => rw [← Nat.two_mul_div_two_of_even hn]
   rw [pow_mul, sq, omega_mul_omega_eq_algebraMap, map_zero, zero_mul, add_zero, ← map_pow]
 
-/-- In `R[X] / (X² - r)` the element `r` is the square of `ω`. -/
-theorem isSquare_algebraMap {R : Type*} [CommSemiring R] (r : R) :
-    IsSquare (algebraMap R (QuadraticAlgebra R r 0) r) :=
-  ⟨ω, by rw [omega_mul_omega_eq_algebraMap, map_zero, zero_mul, add_zero]⟩
-
 /-- An element of `QuadraticAlgebra R a b` with zero imaginary part is the image of its real
 part. -/
 theorem algebraMap_re_of_im_eq_zero {R : Type*} [CommSemiring R] {a b : R}

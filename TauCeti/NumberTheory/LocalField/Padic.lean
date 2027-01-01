@@ -75,9 +75,7 @@ concrete p-adic norm and valuation APIs.
   `p ≢ 1 (mod 4)`; its case `p = 2` is the instance `Fact (¬ IsSquare (-1 : ℚ_[2]))`, which makes
   the quadratic algebra `ℚ_2(i)` a field.
 * `Padic.not_isSquare_intCast_of_not_isSquare_zmod`: an integer that is not a square modulo a
-  power of `p` is not a square in `ℚ_[p]`; `Padic.not_isSquare_two` and
-  `Padic.not_isSquare_neg_two` (`2` and `-2` in `ℚ_[2]`, also as instances, which make the
-  quadratic algebras `ℚ_2(√2)` and `ℚ_2(√-2)` fields), `Padic.not_isSquare_five` (`5` in `ℚ_[2]`),
+  power of `p` is not a square in `ℚ_[p]`; `Padic.not_isSquare_five` (`5` in `ℚ_[2]`),
   `Padic.not_isSquare_neg_three_padicTwo` (`-3` in `ℚ_[2]`) and `Padic.not_isSquare_neg_three`
   (`-3` in `ℚ_[5]`) are its instances.
 * `Padic.irreducible_X_sq_add_X_add_one`: `X² + X + 1` is irreducible over `ℚ_[5]`.
@@ -297,24 +295,6 @@ theorem not_isSquare_neg_one_of_mod_four_ne_one (hp : p % 4 ≠ 1) :
 /-- `-1` is not a square in `ℚ_2`, so the quadratic algebra `ℚ_2(i)` is a field. -/
 instance : Fact (¬ IsSquare (-1 : ℚ_[2])) :=
   ⟨not_isSquare_neg_one_of_mod_four_ne_one 2 (by decide)⟩
-
-/-- `2` is not a square in `ℚ_[2]`, since no square is `2` modulo `4`. -/
-theorem not_isSquare_two : ¬ IsSquare (2 : ℚ_[2]) := by
-  have h := not_isSquare_intCast_of_not_isSquare_zmod (p := 2) (a := 2) (k := 2)
-    (by rintro ⟨x, hx⟩; revert x hx; decide)
-  simpa using h
-
-/-- `-2` is not a square in `ℚ_[2]`, since no square is `2` modulo `4`. -/
-theorem not_isSquare_neg_two : ¬ IsSquare (-2 : ℚ_[2]) := by
-  have h := not_isSquare_intCast_of_not_isSquare_zmod (p := 2) (a := -2) (k := 2)
-    (by rintro ⟨x, hx⟩; revert x hx; decide)
-  simpa using h
-
-/-- `2` is not a square in `ℚ_2`, so `QuadraticAlgebra ℚ_[2] 2 0` is the field `ℚ_2(√2)`. -/
-instance : Fact (¬ IsSquare (2 : ℚ_[2])) := ⟨not_isSquare_two⟩
-
-/-- `-2` is not a square in `ℚ_2`, so `QuadraticAlgebra ℚ_[2] (-2) 0` is the field `ℚ_2(√-2)`. -/
-instance : Fact (¬ IsSquare (-2 : ℚ_[2])) := ⟨not_isSquare_neg_two⟩
 
 /-- `5` is not a square in `ℚ_[2]`, since no square is `5` modulo `8`. -/
 theorem not_isSquare_five : ¬IsSquare (5 : ℚ_[2]) := by
