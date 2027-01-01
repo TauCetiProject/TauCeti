@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
+public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeZero
 public import Mathlib.Topology.LocallyConstant.Algebra
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
@@ -33,7 +34,6 @@ separation or completeness hypotheses on the model.
 
 * `TauCeti.mem_closedForms_zero_iff`: a smooth `0`-form is closed exactly when its
   function is locally constant.
-* `TauCeti.mextDerivₗ_ofFunction_const`: the differential of a constant function vanishes.
 * `TauCeti.SmoothForm.apply_eq_of_mextDerivₗ_eq_zero`: on a preconnected manifold, a smooth
   vector-valued `0`-form with zero exterior derivative is constant.
 * `TauCeti.SmoothForm.apply_sub_apply_eq_of_mextDerivₗ_eq`: on a preconnected manifold, two smooth
@@ -80,21 +80,8 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 /-- A smooth real `0`-form is closed exactly when its function is locally constant. -/
 theorem mem_closedForms_zero_iff (φ : SmoothForm I M ℝ 0) :
-    φ ∈ closedForms I M 0 ↔ IsLocallyConstant fun x ↦ φ.val x 0 := by
-  have hφ : IsSmoothForm I ∞ (RoughForm.ofFunction I fun x ↦ φ.val x 0) := by
-    rw [← RoughForm.eq_ofFunction, isSmoothForm_def]
-    exact φ.contMDiff
-  have h := mextDeriv_ofFunction_eq_zero_iff
-    ((isSmoothForm_ofFunction_iff.mp hφ).mdifferentiable (by simp))
-  rwa [← RoughForm.eq_ofFunction, ← mem_closedForms] at h
-
-/-- The exterior derivative of a constant vector-valued function vanishes. -/
-@[simp]
-theorem mextDerivₗ_ofFunction_const {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (c : F) :
-    mextDerivₗ I 0 (SmoothForm.ofFunction (ContMDiffMap.const c : C^∞⟮I, M; 𝓘(ℝ, F), F⟯)) = 0 := by
-  refine Subtype.ext (funext fun x ↦ ?_)
-  rw [mextDerivₗ_apply, SmoothForm.coe_ofFunction]
-  exact mextDeriv_ofFunction_apply_eq_zero_iff.2 mfderiv_const
+    φ ∈ closedForms I M 0 ↔ IsLocallyConstant fun x ↦ φ.val x 0 :=
+  (mem_closedForms_iff_mextDerivₗ_eq_zero I φ).trans (mextDerivₗ_zero_eq_zero_iff I φ)
 
 omit [IsManifold I 2 M] in
 /-- The constant `0`-form with value `c` takes the value `c` at every point. Not `@[simp]`: `simp`

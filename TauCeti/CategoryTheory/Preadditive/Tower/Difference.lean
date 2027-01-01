@@ -35,6 +35,8 @@ products is needed for this.
 ## Main declarations
 
 * `CategoryTheory.Functor.towerDifference`: the product–difference map `1 - s` of a tower.
+* `CategoryTheory.Functor.hasProduct_ofOpSequence_obj`: the product needed for the tower of a
+  sequence of morphisms comes from the underlying family.
 * `CategoryTheory.Functor.towerDifference_naturality`: it is natural in morphisms of towers.
 * `CategoryTheory.Functor.exists_comp_towerDifference_eq`: if every morphism from `T` to a term
   lifts along the transitions from the index `k` on, the equation `x ≫ F.towerDifference = y` has a
@@ -79,6 +81,14 @@ universe v u
 namespace Functor
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
+
+/-- The terms of the tower given by a sequence of morphisms `X (n + 1) ⟶ X n` have a product
+when the family `X` has one. -/
+instance hasProduct_ofOpSequence_obj {C : Type*} [Category* C] {X : ℕ → C}
+    (f : ∀ n, X (n + 1) ⟶ X n) [h : HasProduct X] :
+    HasProduct fun n : ℕ ↦ (ofOpSequence f).obj (op n) :=
+  -- `(ofOpSequence f).obj (op n)` is `X n` by definition.
+  h
 
 section Difference
 
@@ -233,10 +243,11 @@ lemma map_towerDifference_comp_piComparison {D : Type*} [Category* D] [Preadditi
 product–difference map to any tower isomorphic to the image tower. -/
 theorem isIso_towerDifference_of_map {D : Type*} [Category* D] [Preadditive D]
     (H : C ⥤ D) [H.Additive] {F : ℕᵒᵖ ⥤ C} {G : ℕᵒᵖ ⥤ D}
-    [HasProduct fun n : ℕ ↦ F.obj (op n)] [HasProduct fun n : ℕ ↦ H.obj (F.obj (op n))]
-    [HasProduct fun n : ℕ ↦ G.obj (op n)]
+    [HasProduct fun n : ℕ ↦ F.obj (op n)] [HasProduct fun n : ℕ ↦ G.obj (op n)]
     [PreservesLimit (Discrete.functor fun n : ℕ ↦ F.obj (op n)) H]
     (α : F ⋙ H ⟶ G) [IsIso α] (h : IsIso F.towerDifference) : IsIso G.towerDifference := by
+  have : HasProduct fun n : ℕ ↦ H.obj (F.obj (op n)) :=
+    HasLimit.mk ⟨_, isLimitOfHasProductOfPreservesLimit H fun n : ℕ ↦ F.obj (op n)⟩
   have : IsIso (F ⋙ H).towerDifference := by
     refine (isIso_comp_left_iff (piComparison H (fun n : ℕ ↦ F.obj (op n))) _).mp ?_
     rw [← map_towerDifference_comp_piComparison]

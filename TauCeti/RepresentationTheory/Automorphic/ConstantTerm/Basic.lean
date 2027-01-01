@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.Analysis.Asymptotics.ModerateGrowth
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
+public import TauCeti.Topology.Algebra.Group.Height
 import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Integral.Average
@@ -39,7 +40,10 @@ and for Borel measurable left `Γ`-invariant `f` it is the average over any fund
 (`Subgroup.constantTerm_eq_setAverage`). It can also be written as an integral against a compactly
 supported probability measure on `N`, the same for all `f`
 (`Subgroup.exists_isProbabilityMeasure_constantTerm_eq_integral`); regularity and growth of `f` pass
-to the constant term through this formula.
+to the constant term through this formula. A bound of `f` by a power of a height passes to the
+constant term without any measurability, since `f` takes on `N g` only the values that it takes on
+`C g` for a fixed compact subset `C` of `N`
+(`Subgroup.exists_isCompact_forall_exists_apply_mul_eq`).
 
 ## Main results
 
@@ -62,6 +66,8 @@ to the constant term through this formula.
   integrable over the compact space `(Γ ∩ N) \ N`.
 * `Subgroup.continuous_constantTerm`, `TauCeti.HasModerateGrowth.constantTerm`: the constant term is
   continuous, and has moderate growth if `f` does.
+* `TauCeti.GroupHeight.exists_forall_norm_constantTerm_le`: if `f` is bounded by a multiple of a
+  real power of a height, so is its constant term, with the same exponent.
 
 ## References
 
@@ -465,3 +471,22 @@ theorem TauCeti.HasModerateGrowth.constantTerm {𝒢 V : Type*} [Group 𝒢] [To
   rw [hρ hf hinv]
   refine (norm_integral_le_of_norm_le_const (C := A * H g ^ r) ?_).trans_eq (by simp)
   filter_upwards [hρC] with n hn using h (⟨n, mem_image_of_mem _ hn⟩, g)
+
+/-- **The constant term does not raise the growth exponent, with a uniform constant.** For a height
+`H` and a real exponent `r`, also a negative one, there is a constant `C` such that
+`‖f‖ ≤ A * H ^ r` implies `‖f_N‖ ≤ C * A * H ^ r`, for all left `Γ ∩ N`-invariant functions `f`. -/
+theorem TauCeti.GroupHeight.exists_forall_norm_constantTerm_le.{w} {𝒢 : Type*} [Group 𝒢]
+    [TopologicalSpace 𝒢] [IsTopologicalGroup 𝒢] (H : TauCeti.GroupHeight 𝒢) (Γ N : Subgroup 𝒢)
+    [LocallyCompactSpace N] [CompactSpace (N ⧸ Γ.subgroupOf N)] (r : ℝ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {V : Type w} [NormedAddCommGroup V] [NormedSpace ℝ V] {f : 𝒢 → V},
+      (∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) → ∀ {A : ℝ}, (∀ x, ‖f x‖ ≤ A * H x ^ r) →
+        ∀ x, ‖Γ.constantTerm N f x‖ ≤ C * A * H x ^ r := by
+  obtain ⟨S, -, hS, hfS⟩ := Γ.exists_isCompact_forall_exists_apply_mul_eq N
+  obtain ⟨C, hC, hmul⟩ := H.exists_forall_mem_mul_rpow_le hS r
+  refine ⟨C, hC, fun {V _ _ f} hinv A hA x ↦ Subgroup.norm_constantTerm_le fun n hn ↦ ?_⟩
+  have hA₀ : 0 ≤ A := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hA 1))
+    (Real.rpow_pos_of_pos (H.pos 1) r)
+  obtain ⟨k, hk, hnk⟩ := hfS hinv n hn x
+  calc ‖f (n * x)‖ ≤ A * H (k * x) ^ r := hnk ▸ hA _
+    _ ≤ A * (C * H x ^ r) := mul_le_mul_of_nonneg_left (hmul k hk x) hA₀
+    _ = C * A * H x ^ r := by ring

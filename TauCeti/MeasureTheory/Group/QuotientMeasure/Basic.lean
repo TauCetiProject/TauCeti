@@ -95,7 +95,7 @@ variable {H X : Type*} [Group H] [MulAction H X] [MeasurableSpace H] [Measurable
 
 /-! ### Translation of an integral over the orbit space -/
 
-omit [MeasurableSpace H] in
+omit [MeasurableSpace H] [MeasurableSpace X] in
 /-- **Translation of an integral over `H \ X`**: if an action of `L` on `X` commutes with that of
 `H`, and `ρ` is an `L`-invariant measure on `H \ X`, then the integral over `H \ X` of a translate
 of an `H`-invariant function `f` on `X` is that of `f`. No measurability or integrability of `f` is
@@ -105,9 +105,10 @@ commutes with that of `H`, and `ρ` is an `L`-invariant measure on `H \ X`, then
 `H \ X` of a translate of an `H`-invariant function `f` on `X` is that of `f`. No measurability or
 integrability of `f` is needed. -/]
 theorem integral_smul_out_eq_self {L : Type*} [Group L] [MulAction L X] [SMulCommClass L H X]
-    [MeasurableConstSMul L X] (ρ : Measure (orbitRel.Quotient H X))
-    [SMulInvariantMeasure L (orbitRel.Quotient H X) ρ] {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : X → E} (hf : ∀ (h : H) (x : X), f (h • x) = f x) (l : L) :
+    [MeasurableSpace (orbitRel.Quotient H X)] [MeasurableConstSMul L (orbitRel.Quotient H X)]
+    (ρ : Measure (orbitRel.Quotient H X)) [SMulInvariantMeasure L (orbitRel.Quotient H X) ρ]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : X → E}
+    (hf : ∀ (h : H) (x : X), f (h • x) = f x) (l : L) :
     ∫ q, f (l • q.out) ∂ρ = ∫ q, f q.out ∂ρ := by
   simp only [TauCeti.MulAction.apply_smul_out_of_smul_invariant hf]
   exact integral_smul_eq_self (fun q : orbitRel.Quotient H X ↦ f q.out)

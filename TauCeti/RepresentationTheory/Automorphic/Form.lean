@@ -117,6 +117,12 @@ theorem smul (hf : IsAutomorphicForm Γ K height f) (c : ℂ) :
   ⟨(leftInvariant I Γ).smul_mem c hf.left, hf.compactFinite.smul c, hf.centerFinite.smul c,
     hf.growth.const_smul c⟩
 
+/-- Automorphic forms for `Γ` are automorphic forms for every smaller subgroup. -/
+theorem of_le {Γ' : Subgroup (G × D)} (hf : IsAutomorphicForm Γ K height f) (hΓ : Γ' ≤ Γ) :
+    IsAutomorphicForm Γ' K height f :=
+  { hf with
+    left := mem_leftInvariant_iff.mpr fun γ hγ ↦ mem_leftInvariant_iff.mp hf.left γ (hΓ hγ) }
+
 /-- If nonnegative heights satisfy `HasModerateGrowth h' height` and
 `HasModerateGrowth height h'`, they give the same automorphic forms. -/
 theorem height_change {h' : G × D → ℝ} (h₀ : ∀ p, 0 ≤ height p) (h₀' : ∀ p, 0 ≤ h' p)

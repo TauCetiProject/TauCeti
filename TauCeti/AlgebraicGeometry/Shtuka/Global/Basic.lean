@@ -239,6 +239,15 @@ theorem isoMk_hom_hom_hom {E F : GlobalShtuka ha c n x} (e : E.chain ≅ F.chain
 theorem isoMk_inv_hom_hom {E F : GlobalShtuka ha c n x} (e : E.chain ≅ F.chain) (h) :
     (isoMk e h).inv.hom.hom = e.inv := (rfl)
 
+/-- If an isomorphism of global shtukas is given by `b` on the `j`-th bundles, its inverse is given
+by the inverse of `b`. -/
+theorem inv_hom_hom_app_eq {E F : GlobalShtuka ha c n x} (e : E ≅ F) (j : Fin (m + 1))
+    (b : (E.chain.bundle j).obj ≅ (F.chain.bundle j).obj) (h : e.hom.hom.hom.app j = b.hom) :
+    e.inv.hom.hom.app j = b.inv :=
+  -- The components of `mapIso` are `e.hom.hom.hom.app j` and `e.inv.hom.hom.app j`, by definition.
+  (Iso.inv_eq_inv ((forget ha c n x ⋙ ModificationChain.bundleFunctor n _ j ⋙
+    FixedRank.toFiniteLocallyFree _ n).mapIso e) b).mpr h
+
 /-- Two morphisms of global shtukas are equal if they agree on all bundles. -/
 @[ext]
 theorem hom_ext {E F : GlobalShtuka ha c n x} {φ ψ : E ⟶ F}

@@ -43,7 +43,8 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   for integrable `g` and `w` with values on a vertical line of absolute convergence, the
   hypothesis of Fubini's theorem for a vertical integral of a Mellin transform.
 * `TauCeti.hasMellin_congr_ae`, `TauCeti.hasMellin_congr`: functions agreeing almost everywhere
-  or pointwise on `(0, ∞)` have the same Mellin transform and convergence.
+  or pointwise on `(0, ∞)` have the same Mellin transform and convergence;
+  `TauCeti.mellinConvergent_congr_ae` is the statement for the convergence alone.
 * `TauCeti.mellinConvergent_indicator_Ioi_iff`: convergence of the Mellin transform of an
   upper-tail indicator is integrability of the upper Mellin integrand.
 * `TauCeti.mellin_indicator_Ioi`, `TauCeti.mellin_indicator_Ici`: the Mellin transform of an
@@ -205,6 +206,12 @@ theorem hasMellin_congr_ae {f g : ℝ → E} (h : f =ᵐ[volume.restrict (Ioi 0)
   have h' := h.mono fun t ht ↦ congrArg (fun z : E ↦ (t : ℂ) ^ (s - 1) • z) ht
   simp only [HasMellin, MellinConvergent, IntegrableOn, mellin,
     integrable_congr h', integral_congr_ae h']
+
+/-- Convergence of the Mellin transform only depends on the values almost everywhere on
+`(0, ∞)`. -/
+theorem mellinConvergent_congr_ae {f g : ℝ → E} (h : f =ᵐ[volume.restrict (Ioi 0)] g) {s : ℂ} :
+    MellinConvergent f s ↔ MellinConvergent g s :=
+  ⟨fun hf ↦ ((hasMellin_congr_ae h).1 ⟨hf, rfl⟩).1, fun hg ↦ ((hasMellin_congr_ae h).2 ⟨hg, rfl⟩).1⟩
 
 /-- Functions that agree on `(0, ∞)` have the same Mellin transform, with the same convergence. -/
 theorem hasMellin_congr {f g : ℝ → E} (h : EqOn f g (Ioi 0)) {s : ℂ} {m : E} :
@@ -760,6 +767,13 @@ theorem _root_.MellinConvergent.integrable_exp_neg_rpow_smul {f : ℝ → E} {c 
     Integrable (fun u ↦ Real.exp (-u) ^ c • f (Real.exp (-u))) := by
   simpa only [← Real.exp_mul, neg_mul, mul_comm c] using
     (mellinConvergent_ofReal_iff_integrable_exp_smul f c).1 hf
+
+/-- At a real parameter, absolute Mellin convergence of `f` at `c` is integrability of
+`u ↦ e^{cu} f(e^u)` on the real line. -/
+theorem mellinConvergent_ofReal_iff_integrable_exp_smul_comp_exp (f : ℝ → E) (c : ℝ) :
+    MellinConvergent f c ↔ Integrable (fun u : ℝ ↦ Real.exp (c * u) • f (Real.exp u)) := by
+  rw [mellinConvergent_ofReal_iff_integrable_exp_smul]
+  exact ⟨fun h ↦ by simpa using h.comp_neg, fun h ↦ by simpa using h.comp_neg⟩
 
 /-- The Mellin transform in logarithmic coordinates: `𝓜f(s) = ∫_ℝ e^{-su} f(e^{-u}) du`. -/
 theorem mellin_eq_integral_exp_smul (f : ℝ → E) (s : ℂ) :

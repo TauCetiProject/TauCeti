@@ -50,6 +50,8 @@ A parameter has **large gap `A`** if it has gap `500 n³ + A`
 * `TauCeti.DiscreteSeries.casimirValue_eq_sum_paramAddRho_mul`: for distinct entries of the parity
   of `n - 1`, `κ_λ = ∑_a (λ + ρ)_a (λ - ρ)_a`, an integer.
 * `TauCeti.DiscreteSeries.weylDimensionOfParam_pos`: `dim(λ) > 0`.
+* `TauCeti.DiscreteSeries.HasLargeGap.exists_hasGap_lt`: a parameter of large gap `A` has a gap
+  exceeding `4 n² + A + 1`.
 * `TauCeti.DiscreteSeries.exists_hasLargeGap`: parameters of every large gap exist.
 
 ## References
@@ -157,6 +159,16 @@ theorem HasLargeGap.hasGap {A : ℕ} {s : ι → ℤˣ} (h : HasLargeGap A s l) 
 theorem HasLargeGap.mono {A A' : ℕ} {s : ι → ℤˣ} (h : HasLargeGap A s l) (hle : A' ≤ A) :
     HasLargeGap A' s l :=
   HasGap.mono h (by omega)
+
+/-- A parameter of large gap `A` has a gap exceeding `4 n² + A + 1`: the gap `500 n³ + A` itself
+for `n ≠ 0`, and any gap at all for `n = 0`. -/
+theorem HasLargeGap.exists_hasGap_lt {A : ℕ} {s : ι → ℤˣ} (hg : HasLargeGap A s l) :
+    ∃ h, HasGap h s l ∧ 4 * card ι ^ 2 + A + 1 < h := by
+  cases isEmpty_or_nonempty ι
+  · exact ⟨A + 2, ⟨hg.hasGap.injective, isEmptyElim, isEmptyElim⟩, by simp⟩
+  · refine ⟨_, hg.hasGap, ?_⟩
+    have hn : 0 < card ι := card_pos
+    nlinarith [Nat.pow_le_pow_right hn (show 2 ≤ 3 by norm_num), Nat.pow_pos (n := 2) hn]
 
 /-- Every sign vector carries doubled parameters of every large gap. -/
 theorem exists_hasLargeGap (A : ℕ) (s : ι → ℤˣ) : ∃ l : ι → ℤ, HasLargeGap A s l :=
