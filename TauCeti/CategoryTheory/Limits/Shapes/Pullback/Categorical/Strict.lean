@@ -89,6 +89,12 @@ theorem hom_ext {X Y : StrictCategoricalPullback F G} {φ ψ : X ⟶ Y}
     (hf : φ.fst = ψ.fst) (hs : φ.snd = ψ.snd) : φ = ψ :=
   StrictCategoricalPullback.Hom.ext hf hs
 
+/-- The image under `F` of the first component of a morphism is the image under `G` of its second
+component, conjugated by the identifications of the endpoints. -/
+theorem map_fst_eq {X Y : StrictCategoricalPullback F G} (φ : X ⟶ Y) :
+    F.map φ.fst = eqToHom X.eq ≫ G.map φ.snd ≫ eqToHom Y.eq.symm :=
+  ((comp_eqToHom_iff Y.eq _ _).mp φ.eq).trans (Category.assoc _ _ _)
+
 /-- The first component of an identity morphism is an identity. -/
 @[simp]
 theorem id_fst (X : StrictCategoricalPullback F G) :
@@ -160,8 +166,7 @@ theorem π₂_map {X Y : StrictCategoricalPullback F G} (φ : X ⟶ Y) :
 /-- The strict pullback square commutes. -/
 theorem π₁_comp_eq_π₂_comp :
     π₁ F G ⋙ F = π₂ F G ⋙ G :=
-  Functor.ext (fun X => X.eq) fun _ Y φ =>
-    ((comp_eqToHom_iff Y.eq _ _).mp φ.eq).trans (Category.assoc _ _ _)
+  Functor.ext (fun X => X.eq) fun _ _ φ => map_fst_eq φ
 
 /-! ### The universal property -/
 

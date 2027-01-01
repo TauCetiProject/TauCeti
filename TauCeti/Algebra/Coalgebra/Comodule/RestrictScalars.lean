@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.ScalarExtension
+public import Mathlib.CategoryTheory.Adjunction.Basic
 
 /-!
 # Restriction of scalars for comodules over a base-changed coalgebra
@@ -20,10 +22,14 @@ restriction to the original field.
 
 The restricted coaction is `A`-linear, and an `A`-linear map that respects the restricted
 coactions is a morphism of comodules over `A ⊗[R] C` (`Comodule.Hom.ofRestrictScalars`).
+Scalar extension of comodules is left adjoint to restriction of scalars
+(`Comodule.Hom.liftBaseChangeEquiv`), naturally in both comodules
+(`Comodule.Hom.liftBaseChangeEquiv_comp` and `Comodule.Hom.comp_liftBaseChangeEquiv`).
 
 `ComoduleCat.restrictScalars` packages the construction as a functor between the
 categories of all comodules. It restricts the module action along `algebraMap R A`
-and preserves the underlying carriers and functions.
+and preserves the underlying carriers and functions. It is right adjoint to
+`ComoduleCat.baseChange` (`ComoduleCat.baseChangeAdjunction`).
 
 ## References
 
@@ -236,6 +242,123 @@ theorem Hom.restrictScalars_comp {P : Type*} [AddCommMonoid P] [Module A P] [Mod
   ext m
   simp
 
+section LiftBaseChange
+
+variable {V : Type*} [AddCommMonoid V] [Module R V] [Comodule R C V]
+
+/-- **Scalar extension of comodules is left adjoint to restriction of scalars.** Let `V` be a
+`C`-comodule and `M` a comodule over `A ⊗[R] C`. A morphism `f : V → M` of `C`-comodules to the
+restriction of `M` corresponds to the morphism `a ⊗ v ↦ a • f v` of comodules over `A ⊗[R] C` from
+the scalar extension of `V`, whose underlying linear map is `LinearMap.liftBaseChange A f`. -/
+noncomputable def Hom.liftBaseChangeEquiv :
+    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+    letI := Comodule.baseChange (R := R) (H := C) (M := V) A
+    Hom R C V M ≃ Hom A (A ⊗[R] C) (A ⊗[R] V) M :=
+  letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+  letI := Comodule.baseChange (R := R) (H := C) (M := V) A
+  { toFun f := .ofRestrictScalars (f.toLinearMap.liftBaseChange A) fun x ↦ by
+      induction x with
+      | add x y hx hy => simp only [map_add, hx, hy]
+      | tmul a v =>
+        rw [LinearMap.liftBaseChange_tmul, restrictScalarsCoact_smul,
+          restrictScalarsCoact_baseChange_tmul, ← restrictScalars_coact,
+          coact_apply_of_toLinearMap_eq f rfl]
+        induction coact (R := R) (C := C) v with
+        | add x y hx hy => simp only [map_add, smul_add, hx, hy]
+        | tmul v c => simp [TensorProduct.smul_tmul']
+    invFun g :=
+      { toLinearMap := (LinearMap.liftBaseChangeEquiv A).symm g.toLinearMap
+        map_coact := by
+          let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := A ⊗[R] V)
+          have hg : (LinearMap.liftBaseChangeEquiv A).symm g.toLinearMap =
+              (g.restrictScalars (R := R)).toLinearMap ∘ₗ TensorProduct.mk R A V 1 := by
+            ext v
+            simp
+          ext v
+          have h := (g.restrictScalars (R := R)).map_coact_apply (1 ⊗ₜ v)
+          rw [restrictScalars_coact, restrictScalarsCoact_baseChange_tmul,
+            ← LinearMap.rTensor_def, ← LinearMap.rTensor_comp_apply, ← hg] at h
+          rw [LinearMap.comp_apply, LinearMap.comp_apply, ← LinearMap.rTensor_def, h,
+            LinearMap.liftBaseChangeEquiv_symm_apply, Hom.coe_toLinearMap, restrictScalars_coact,
+            Hom.restrictScalars_apply] }
+    left_inv f := Hom.ext fun v ↦ by simp [← Hom.coe_toLinearMap]
+    right_inv g := Hom.ext <| LinearMap.congr_fun <|
+      (LinearMap.liftBaseChangeEquiv A).apply_symm_apply g.toLinearMap }
+
+/-- The linear map underlying `Hom.liftBaseChangeEquiv f` is `LinearMap.liftBaseChange A f`. -/
+@[simp]
+theorem Hom.liftBaseChangeEquiv_toLinearMap
+    (f : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M); Hom R C V M) :
+    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+    letI := Comodule.baseChange (R := R) (H := C) (M := V) A
+    (liftBaseChangeEquiv f).toLinearMap = f.toLinearMap.liftBaseChange A :=
+  (rfl)
+
+/-- The morphism `Hom.liftBaseChangeEquiv f` sends `a ⊗ v` to `a • f v`. -/
+@[simp]
+theorem Hom.liftBaseChangeEquiv_tmul
+    (f : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M); Hom R C V M)
+    (a : A) (v : V) :
+    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+    letI := Comodule.baseChange (R := R) (H := C) (M := V) A
+    liftBaseChangeEquiv f (a ⊗ₜ[R] v) = a • f v := by
+  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+  let := Comodule.baseChange (R := R) (H := C) (M := V) A
+  rw [← Hom.coe_toLinearMap, liftBaseChangeEquiv_toLinearMap, LinearMap.liftBaseChange_tmul,
+    Hom.coe_toLinearMap]
+
+/-- The linear map underlying the morphism of `C`-comodules corresponding to `g` is the linear map
+corresponding to `g` under `LinearMap.liftBaseChangeEquiv`. -/
+@[simp]
+theorem Hom.liftBaseChangeEquiv_symm_toLinearMap
+    (g : letI := Comodule.baseChange (R := R) (H := C) (M := V) A;
+      Hom A (A ⊗[R] C) (A ⊗[R] V) M) :
+    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+    letI := Comodule.baseChange (R := R) (H := C) (M := V) A
+    (liftBaseChangeEquiv.symm g).toLinearMap =
+      (LinearMap.liftBaseChangeEquiv A).symm g.toLinearMap :=
+  (rfl)
+
+/-- The morphism of `C`-comodules corresponding to `g` sends `v` to `g (1 ⊗ v)`. -/
+@[simp]
+theorem Hom.liftBaseChangeEquiv_symm_apply
+    (g : letI := Comodule.baseChange (R := R) (H := C) (M := V) A;
+      Hom A (A ⊗[R] C) (A ⊗[R] V) M) (v : V) :
+    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+    letI := Comodule.baseChange (R := R) (H := C) (M := V) A
+    liftBaseChangeEquiv.symm g v = g (1 ⊗ₜ[R] v) := by
+  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+  let := Comodule.baseChange (R := R) (H := C) (M := V) A
+  rw [← Hom.coe_toLinearMap, liftBaseChangeEquiv_symm_toLinearMap,
+    LinearMap.liftBaseChangeEquiv_symm_apply, Hom.coe_toLinearMap]
+
+/-- The adjunction `Hom.liftBaseChangeEquiv` is natural in the comodule over `C`. -/
+theorem Hom.liftBaseChangeEquiv_comp {W : Type*} [AddCommMonoid W] [Module R W] [Comodule R C W]
+    (f : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M); Hom R C V M)
+    (h : Hom R C W V) :
+    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+    letI := Comodule.baseChange (R := R) (H := C) (M := V) A
+    letI := Comodule.baseChange (R := R) (H := C) (M := W) A
+    liftBaseChangeEquiv (f.comp h) = (liftBaseChangeEquiv f).comp (Hom.baseChange A h) := by
+  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+  let := Comodule.baseChange (R := R) (H := C) (M := V) A
+  let := Comodule.baseChange (R := R) (H := C) (M := W) A
+  exact Hom.toLinearMap_injective <| by simp [LinearMap.liftBaseChange_comp]
+
+/-- The adjunction `Hom.liftBaseChangeEquiv` is natural in the comodule over `A ⊗[R] C`. -/
+theorem Hom.comp_liftBaseChangeEquiv (g : Hom A (A ⊗[R] C) M N)
+    (f : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M); Hom R C V M) :
+    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := N)
+    letI := Comodule.baseChange (R := R) (H := C) (M := V) A
+    g.comp (liftBaseChangeEquiv f) = liftBaseChangeEquiv ((g.restrictScalars (R := R)).comp f) := by
+  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := N)
+  let := Comodule.baseChange (R := R) (H := C) (M := V) A
+  exact Hom.toLinearMap_injective <| by simp [LinearMap.comp_liftBaseChange]
+
+end LiftBaseChange
+
 end TauCeti.Comodule
 
 namespace TauCeti.ComoduleCat
@@ -331,5 +454,101 @@ instance restrictScalars_faithful : (restrictScalars R A C).Faithful where
     simp only [hom_ofHom, restrictScalars_map_apply] at hm
     -- Compute the object carrier after rewriting the morphism functions.
     simpa only [restrictScalars, hom_ofHom] using hm
+
+section Adjunction
+
+/-- **Scalar extension of comodules is left adjoint to restriction of scalars.** The bijection on
+morphisms is `Comodule.Hom.liftBaseChangeEquiv`. -/
+noncomputable def baseChangeAdjunction :
+    baseChange.{u, w, max v x, v} R C A ⊣ restrictScalars.{u, v, w, max v x} R A C :=
+  Adjunction.mkOfHomEquiv
+    { homEquiv := fun M N ↦
+        letI := Module.compHom N (algebraMap R A)
+        letI := IsScalarTower.of_compHom R A N
+        (Comodule.Hom.liftBaseChangeEquiv (R := R) (A := A) (C := C) (M := N) (V := M)).symm
+      homEquiv_naturality_left_symm := by
+        intro M' M N f g
+        let := Module.compHom N (algebraMap R A)
+        have := IsScalarTower.of_compHom R A N
+        let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := N)
+        -- The object `(restrictScalars R A C).obj N` is `N` with these structures by definition.
+        let g' : Comodule.Hom R C M N := g
+        exact Comodule.Hom.liftBaseChangeEquiv_comp g' f
+      homEquiv_naturality_right := by
+        intro M N N' f g
+        let := Module.compHom N (algebraMap R A)
+        have := IsScalarTower.of_compHom R A N
+        let := Module.compHom N' (algebraMap R A)
+        have := IsScalarTower.of_compHom R A N'
+        let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := N)
+        let := Comodule.baseChange (R := R) (H := C) (M := M) A
+        -- The object `(baseChange R C A).obj M` is `A ⊗[R] M` by definition.
+        let f' : Comodule.Hom A (A ⊗[R] C) (A ⊗[R] M) N := f
+        have h := Comodule.Hom.comp_liftBaseChangeEquiv g
+          (Comodule.Hom.liftBaseChangeEquiv.symm f')
+        rw [Equiv.apply_symm_apply] at h
+        exact (Equiv.symm_apply_eq _).mpr h }
+
+/-- Scalar extension of comodules is a left adjoint functor. -/
+instance : (baseChange.{u, w, max v x, v} R C A).IsLeftAdjoint :=
+  (baseChangeAdjunction.{u, v, w, x} R A C).isLeftAdjoint
+
+/-- Restriction of scalars of comodules is a right adjoint functor. -/
+instance : (restrictScalars.{u, v, w, max v x} R A C).IsRightAdjoint :=
+  (baseChangeAdjunction.{u, v, w, x} R A C).isRightAdjoint
+
+variable {M : ComoduleCat.{u, w, max v x} R C} {N : ComoduleCat.{v, max v w, max v x} A (A ⊗[R] C)}
+
+/-- The adjunction sends a morphism out of a scalar extension to the morphism `m ↦ g (1 ⊗ m)`. -/
+@[simp]
+theorem baseChangeAdjunction_homEquiv (g : (baseChange R C A).obj M ⟶ N) :
+    letI := Module.compHom N (algebraMap R A)
+    letI := IsScalarTower.of_compHom R A N
+    (baseChangeAdjunction R A C).homEquiv M N g =
+      (Comodule.Hom.liftBaseChangeEquiv (R := R) (A := A) (C := C) (M := N) (V := M)).symm g := by
+  rw [baseChangeAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
+  -- The right side is the bijection from the definition of the adjunction.
+  rfl
+
+/-- The inverse of the adjunction sends `f` to the morphism `a ⊗ m ↦ a • f m`. -/
+@[simp]
+theorem baseChangeAdjunction_homEquiv_symm (f : M ⟶ (restrictScalars R A C).obj N) :
+    letI := Module.compHom N (algebraMap R A)
+    letI := IsScalarTower.of_compHom R A N
+    ((baseChangeAdjunction R A C).homEquiv M N).symm f =
+      Comodule.Hom.liftBaseChangeEquiv (R := R) (A := A) (C := C) (M := N) (V := M) f := by
+  rw [baseChangeAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
+  -- The bijection was defined as the inverse of `Comodule.Hom.liftBaseChangeEquiv`.
+  rfl
+
+variable (M N)
+
+/-- The unit of the adjunction sends `m` to `1 ⊗ m`. -/
+-- The objects are given explicitly here and in the next lemma because `simp` rewrites the composite
+-- functors in the types of the unit and the counit by `Functor.comp_obj` and `Functor.id_obj`.
+@[simp]
+theorem baseChangeAdjunction_unit_app_apply (m : M) :
+    hom R C (M := M) (N := (restrictScalars R A C).obj ((baseChange R C A).obj M))
+      ((baseChangeAdjunction R A C).unit.app M) m = (1 : A) ⊗ₜ[R] m := by
+  let := Module.compHom ((baseChange R C A).obj M) (algebraMap R A)
+  have := IsScalarTower.of_compHom R A ((baseChange R C A).obj M)
+  rw [← Adjunction.homEquiv_id, baseChangeAdjunction_homEquiv]
+  -- The identity morphism fixes `1 ⊗ m`.
+  exact Comodule.Hom.liftBaseChangeEquiv_symm_apply (M := (baseChange R C A).obj M) _ m
+
+/-- The counit of the adjunction sends `a ⊗ n` to `a • n`. -/
+@[simp]
+theorem baseChangeAdjunction_counit_app_tmul (a : A) (n : N) :
+    letI := Module.compHom N (algebraMap R A)
+    hom A (A ⊗[R] C) (M := (baseChange R C A).obj ((restrictScalars R A C).obj N)) (N := N)
+      ((baseChangeAdjunction R A C).counit.app N) (a ⊗ₜ[R] n) = a • n := by
+  let := Module.compHom N (algebraMap R A)
+  have := IsScalarTower.of_compHom R A N
+  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := N)
+  rw [← Adjunction.homEquiv_symm_id, baseChangeAdjunction_homEquiv_symm]
+  -- The identity morphism of `(restrictScalars R A C).obj N` is the identity of `N`.
+  exact Comodule.Hom.liftBaseChangeEquiv_tmul (Comodule.Hom.id R C N) a n
+
+end Adjunction
 
 end TauCeti.ComoduleCat

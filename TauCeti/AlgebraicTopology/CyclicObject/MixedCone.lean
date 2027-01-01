@@ -400,6 +400,17 @@ lemma mixedComplex_complex :
       ((AlgebraicTopology.alternatingFaceMapComplex C).obj X.toSimplicial).extend e := by
   rw [← toPrecyclic_hochschildComplex, mixedComplex, MixedComplex.ofContraction_complex]
 
+/-- In natural degrees, the differential of the mixed complex of a cyclic object is the Hochschild
+differential `b`. -/
+lemma mixedComplex_d :
+    X.mixedComplex.complex.d (n + 1 : ℕ) n =
+      (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f (n + 1))).hom ≫
+        X.toPrecyclic.hochschildBoundary n ≫
+          (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).inv := by
+  rw [← PrecyclicObject.hochschildComplex_d]
+  -- The complex underlying `mixedComplex` is by definition `hochschildComplex.extend e`.
+  exact extend_d_eq _ e _ _
+
 /-- In natural degrees, the operator `B` of the mixed complex of a cyclic object is Connes' operator
 `(1 - T) s N`. -/
 lemma mixedComplex_B :
@@ -454,6 +465,16 @@ lemma mixedComplexMap_hom {X Y : CyclicObject C} (f : X ⟶ Y) :
     (mixedComplexMap f).hom =
       extendMap (PrecyclicObject.hochschildComplexMap (toPrecyclicMap f)) e :=
   MixedComplex.ofContractionMap_hom ..
+
+/-- In natural degrees, the map of mixed complexes induced by a morphism of cyclic objects is the
+component of that morphism. -/
+lemma mixedComplexMap_hom_f {X Y : CyclicObject C} (f : X ⟶ Y) (n : ℕ) :
+    (mixedComplexMap f).hom.f n =
+      (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).hom ≫
+        (toPrecyclicMap f).app n ≫
+          (Y.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).inv := by
+  rw [mixedComplexMap_hom, extendMap_f _ e (embeddingDownNatDownInt_f n),
+    PrecyclicObject.hochschildComplexMap_f]
 
 @[simp]
 lemma mixedComplexMap_id : mixedComplexMap (𝟙 X) = 𝟙 X.mixedComplex :=

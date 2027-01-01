@@ -51,7 +51,7 @@ end ShiftDiag
 
 section Ring
 
-variable {R Γ₀ n : Type*} [Ring R] [LinearOrderedCommGroupWithZero Γ₀] [Fintype n]
+variable {R Γ₀ n : Type*} [Ring R] [LinearOrderedCommMonoidWithZero Γ₀] [Fintype n]
 
 /-- At a row `p` where `A` is strictly diagonally dominant and `x` attains its maximum valuation,
 `v ((A *ᵥ x) p) = v (A p p) * v (x p)`. -/

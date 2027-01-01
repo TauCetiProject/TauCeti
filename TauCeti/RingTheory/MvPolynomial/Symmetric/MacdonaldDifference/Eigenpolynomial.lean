@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Commute
-import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.LinearAlgebra.Eigenspace.TriangularEigenvector
 import TauCeti.LinearAlgebra.Matrix.Triangular.Eigenvector
 
@@ -166,8 +165,8 @@ theorem existsUnique_macdonald_of_forall_exists_isUnit_sub {q t : R} {S : Set �
   refine congrArg Subtype.val ((msymmBasis (Fin N) R n).repr.injective (DFunLike.coe_injective
     (Eq.trans ?_ hpv.symm)) : (⟨_, hmem⟩ : symmetricHomogeneousSubmodule (Fin N) R n) = p)
   rw [funext (msymmBasis_repr_sum_smul_msymm c)]
-  refine eq_triangularEigenvector hX hsep' hcl (fun s hs ↦ by_contra fun hne ↦ hs (hc _ hne))
-    fun r ↦ ?_
+  refine eq_triangularEigenvector hX (fun u hu ↦ (hsep' u hu).imp fun _ h ↦ h.isRegular.left)
+    hcl (fun s hs ↦ by_contra fun hne ↦ hs (hc _ hne)) fun r ↦ ?_
   obtain ⟨e, he⟩ := h r r.property
   have hev := (difference_eq_mul_iff_mulVec_eq_smul hmem).1 he
   rwa [funext (msymmBasis_repr_sum_smul_msymm c),
@@ -192,10 +191,8 @@ theorem existsUnique_macdonald_of_one_mem (hqt : AlgebraicIndependent k ![q, t])
         P = ∑ ν, c ν • msymm (Fin N) K ν) ∧
       ∀ r ∈ S, ∃ e : K, difference q t r P = algebraMap K _ e * algebraMap _ _ P := by
   have : Nontrivial k := (algebraMap k K).domain_nontrivial
-  refine existsUnique_macdonald_of_forall_exists_isUnit_sub fun ν hν hlamν ↦
-    ⟨1, hS, isUnit_iff_ne_zero.2 (sub_ne_zero.2 fun h ↦ ?_)⟩
-  obtain ⟨hdom, hne⟩ := Nat.Partition.strictlyDominates_iff.1 hlamν
-  exact hne (eigenvalue_one_injOn hqt (hdom.card_parts_le.trans hν) hν h)
+  exact existsUnique_macdonald_of_forall_exists_isUnit_sub fun ν hν hlamν ↦
+    ⟨1, hS, isUnit_eigenvalue_one_sub_of_injOn (eigenvalue_one_injOn hqt) hν hlamν⟩
 
 /-- **Existence and uniqueness of the Macdonald polynomials** over a field `K`, for `q` and `t`
 algebraically independent over a commutative ring `k`, such as `ℚ`: for every partition `λ` of `n`

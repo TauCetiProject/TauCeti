@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.RingTheory.Nilpotent.Defs
-public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.LinearAlgebra.Matrix.Reindex
 import Mathlib.Order.Extension.Linear
@@ -70,6 +69,9 @@ business importing Lie-algebra theory.
 * `Matrix.mulVec_apply_eq_zero_of_isUpperSet` and `Matrix.mulVec_apply_of_minimal` — a matrix
   triangular for a partial order preserves vectors supported on an upper set, and acts on the
   coordinate of a minimal element of the support by its diagonal entry.
+* `Matrix.eq_of_forall_mulVec_eq_smul` — two joint eigenvectors, with the same eigenvalues, of a
+  family of matrices triangular for a partial order are equal when, at every index where they
+  differ, some eigenvalue minus the diagonal entry of its matrix is left regular.
 * `Matrix.BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt` — for an injective ranking `o`,
   `(D.toBlock (o · ≤ o k) (o · ≤ o k)).det = D k k * (D.toBlock (o · < o k) (o · < o k)).det`.
 * `Matrix.IsLowerTriangular.eq_one_of_mul_transpose_self_eq_one` — a lower-triangular orthogonal
@@ -140,6 +142,7 @@ business importing Lie-algebra theory.
   unit `Eᵢⱼ` whose row is the least index, respectively whose column is the greatest, and
   `Matrix.IsUpperUnitriangular.eq_one_add_single` — an upper-unitriangular matrix vanishing away
   from the diagonal and one off-diagonal position `(i, j)` is `1 + t Eᵢⱼ`.
+* `Matrix.isNilpotent_of_weight_lt`: a strict increase of weights implies nilpotency.
 * `Matrix.isNilpotent_of_apply_eq_zero_of_le` — a matrix that is strictly block triangular for a
   ranking of its indices, not necessarily injective, is nilpotent.
 * `Matrix.StrictBlockTriangular.mul_eq_zero` — the product of two strictly block triangular
@@ -152,9 +155,6 @@ business importing Lie-algebra theory.
 * `Matrix.exists_ne_zero_forall_mulVec_eq_zero_of_invariant_submodule` — a nonzero submodule
   invariant under a family of strictly upper-triangular matrices contains a nonzero vector
   annihilated by the whole family.
-* `Matrix.BlockTriangular.isIdempotentElem_blockDiagonalPart` — the block-diagonal part of a
-  block triangular idempotent is idempotent. The projection `Matrix.blockDiagonalPart` is defined
-  in `TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart`.
 * `Matrix.updateCol_mul_updateCol_apply_of_lt` — replacing the same column of both factors of a
   product with an upper-triangular right factor leaves the earlier columns of the product
   unchanged.
@@ -340,6 +340,22 @@ theorem mulVec_apply_of_minimal {T R : Type*} [Fintype T] [LE T]
   by_cases hr : r ∈ U
   · rw [hY m r fun hrm' ↦ hrm (hm r hr hrm'), zero_mul]
   · rw [hv r hr, mul_zero]
+
+/-- **Uniqueness of joint eigenvectors of triangular matrices**: let every `X i` be lower
+triangular for a partial order on the indices, and let `v` and `w` be joint eigenvectors of the
+`X i` with the same eigenvalues `c i`. If at every index `u` where `v` and `w` differ some
+`c i - X i u u` is left regular, then `v = w`. The matrices need not commute. -/
+theorem eq_of_forall_mulVec_eq_smul {ι T R : Type*} [Fintype T] [PartialOrder T]
+    [NonUnitalNonAssocRing R] {X : ι → Matrix T T R} (hX : ∀ i s r, ¬ r ≤ s → X i s r = 0)
+    {c : ι → R} {v w : T → R} (hsep : ∀ u, v u ≠ w u → ∃ i, IsLeftRegular (c i - X i u u))
+    (hv : ∀ i, X i *ᵥ v = c i • v) (hw : ∀ i, X i *ᵥ w = c i • w) : v = w := by
+  by_contra hne
+  obtain ⟨m, hm⟩ := {s | v s ≠ w s}.toFinite.exists_minimal (Function.ne_iff.1 hne)
+  obtain ⟨i, hi⟩ := hsep m hm.prop
+  have key := mulVec_apply_of_minimal (hX i) (U := {s | v s ≠ w s}) (v := v - w)
+    (fun s hs ↦ sub_eq_zero.2 (not_not.1 hs)) (fun r hr hrm ↦ hm.eq_of_le hr hrm)
+  rw [mulVec_sub, hv i, hw i, ← smul_sub, Pi.smul_apply, smul_eq_mul, Pi.sub_apply] at key
+  exact hm.prop (sub_eq_zero.1 (hi.mul_left_eq_zero_iff.1 (by rw [sub_mul, key, sub_self])))
 
 /-- For a block-triangular matrix `D` with an injective ranking `o`, the closed initial-segment
 minor at `k` equals `D k k` times the strict initial-segment minor at `k`. -/
@@ -564,6 +580,14 @@ theorem isNilpotent_of_apply_eq_zero_of_le [Fintype m] [DecidableEq m] {α : Typ
     _root_.IsNilpotent M :=
   ⟨Fintype.card m, pow_card_eq_zero_of_apply_eq_zero_of_le hM⟩
 
+/-- A matrix is nilpotent if its nonzero entries strictly increase a weight in a preorder. -/
+theorem isNilpotent_of_weight_lt [Fintype m] [DecidableEq m] {A : Type*} [Preorder A]
+    {X : Matrix m m S} (f : m → A) (hf : ∀ i j, X i j ≠ 0 → f i < f j) :
+    IsNilpotent X := by
+  obtain ⟨r, _, hr⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt f
+  refine isNilpotent_of_apply_eq_zero_of_le (b := r) fun i j hij ↦ ?_
+  exact not_not.mp fun h ↦ (hr i j (hf i j h)).not_ge hij
+
 /-- The product of two strictly block triangular matrices for the same partition of the indices
 into two blocks, given by a ranking `b : m → Bool`, vanishes. In particular a matrix supported on
 the strictly upper off-diagonal block of a two-block partition squares to zero. -/
@@ -594,50 +618,6 @@ theorem isNilpotent_of_isUpperTriangular_of_diag_eq_zero [Fintype m] [LinearOrde
   ⟨Fintype.card m, pow_card_eq_zero_of_isUpperTriangular_of_diag_eq_zero htri hdiag⟩
 
 end Nilpotence
-
-section BlockDiagonalPart
-
-variable {S α : Type*} {b : m → α}
-
-variable [LinearOrder α]
-
-theorem blockTriangular_blockDiagonalPart [Zero S] (M : Matrix m m S) :
-    (M.blockDiagonalPart b).BlockTriangular b :=
-  fun _ _ h ↦ by simp [h.ne']
-
-/-- For a block triangular matrix, the difference from its block-diagonal part vanishes wherever
-the ranking does not strictly increase from row to column. -/
-theorem BlockTriangular.sub_blockDiagonalPart_apply_eq_zero_of_le [AddGroup S] {M : Matrix m m S}
-    (hM : M.BlockTriangular b) ⦃i j : m⦄ (hij : b j ≤ b i) :
-    (M - M.blockDiagonalPart b) i j = 0 := by
-  rcases hij.lt_or_eq with h | h
-  · simp [hM h, h.ne']
-  · simp [h]
-
-/-- The block-diagonal part of a block triangular idempotent matrix is idempotent. -/
-theorem BlockTriangular.isIdempotentElem_blockDiagonalPart [NonUnitalNonAssocSemiring S] [Fintype m]
-    {M : Matrix m m S}
-    (hM : M.BlockTriangular b) (hMM : IsIdempotentElem M) :
-    IsIdempotentElem (M.blockDiagonalPart b) := by
-  rw [IsIdempotentElem]
-  ext i j
-  rw [Matrix.mul_apply, blockDiagonalPart_apply]
-  split_ifs with hij
-  · -- Only the indices `l` of the rank of `i` and `j` contribute to `(M * M) i j`.
-    conv_rhs => rw [← hMM.eq, Matrix.mul_apply]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [blockDiagonalPart_apply, blockDiagonalPart_apply]
-    by_cases hl : b i = b l
-    · rw [ite_eq_left hl, ite_eq_left (hl ▸ hij)]
-    · rw [ite_eq_right hl, zero_mul]
-      rcases lt_or_gt_of_ne hl with h | h
-      · rw [hM (show b j < b l from hij ▸ h), mul_zero]
-      · rw [hM h, zero_mul]
-  · refine Finset.sum_eq_zero fun l _ ↦ ?_
-    rw [blockDiagonalPart_apply, blockDiagonalPart_apply]
-    split_ifs with h1 h2 <;> simp_all
-
-end BlockDiagonalPart
 
 variable [NonUnitalNonAssocSemiring R] {n : Type*} [Fintype n] [LinearOrder n]
   {A B : Matrix n n R}

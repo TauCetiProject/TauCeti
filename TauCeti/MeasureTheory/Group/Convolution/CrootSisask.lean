@@ -170,33 +170,36 @@ private theorem lintegral_inv_mul_pow_eq {A : Set G} [IsProbabilityMeasure μ[|A
 independently from Mathlib's conditional measure `μ[|A]` (the normalised restriction
 `(μ A)⁻¹ • μ.restrict A`) approximates `μ_A ⋆ₘ[μ] f` by the empirical average
 `k⁻¹ ∑ i, f (aᵢ⁻¹ * ·)` with expected `2m`-th power `L^{2m}` error at most
-`(16m / k)^m ‖f‖_{2m}^{2m}`. Only left invariance and `s`-finiteness of `μ` are required. -/
+`(16m / k)^m ‖f‖_{2m}^{2m}`. Only left invariance and `s`-finiteness of `μ` are required.
+If `μ A` is `0` or `∞` then `μ[|A] = 0` and the left side vanishes; if `m ≥ 1` and `f ∉ L^{2m}(μ)`
+then the right side is infinite. -/
 theorem lintegral_eLpNorm_avg_sub_mconvolution_pow_le
-    {A : Set G} (hA : NullMeasurableSet A μ) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞)
-    (m : ℕ) {k : ℕ} (hk : 1 ≤ k) {f : G → 𝕜} (hf : MemLp f (2 * m) μ) :
+    {A : Set G} (hA : NullMeasurableSet A μ) (m : ℕ) {k : ℕ} (hk : 1 ≤ k) {f : G → 𝕜}
+    (hf : AEStronglyMeasurable f μ) :
     ∫⁻ a, eLpNorm
         (fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f ((a i)⁻¹ * x) -
           ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) x)
         (2 * m) μ ^ (2 * m) ∂Measure.pi (fun _ : Fin k ↦ μ[|A]) ≤
       ENNReal.ofReal ((16 * (m : ℝ) / k) ^ m) * eLpNorm f (2 * m) μ ^ (2 * m) := by
-  have : IsProbabilityMeasure μ[|A] := cond_isProbabilityMeasure_of_finite hA₀ hA₁
+  rcases eq_zero_or_isProbabilityMeasure μ[|A] with hν | hν
+  · have hP : Measure.pi (fun _ : Fin k ↦ μ[|A]) = 0 := by
+      rw [← Measure.measure_univ_eq_zero, Measure.pi_univ]
+      simp [hν, Nat.one_le_iff_ne_zero.1 hk]
+    simp [hP]
   set P := Measure.pi (fun _ : Fin k ↦ μ[|A])
   rcases eq_or_ne m 0 with rfl | hm0
   · simp only [Nat.cast_zero, mul_zero, pow_zero, ENNReal.ofReal_one, one_mul, lintegral_one]
     exact (measure_univ : P Set.univ = 1).le
   have hm : 1 ≤ m := Nat.one_le_iff_ne_zero.2 hm0
-  set f₀ : G → 𝕜 := hf.aestronglyMeasurable.mk f
-  have hff₀ : f =ᵐ[μ] f₀ := hf.aestronglyMeasurable.ae_eq_mk
-  have hf₀m : Measurable f₀ := hf.aestronglyMeasurable.stronglyMeasurable_mk.measurable
+  set f₀ : G → 𝕜 := hf.mk f
+  have hff₀ : f =ᵐ[μ] f₀ := hf.ae_eq_mk
+  have hf₀m : Measurable f₀ := hf.stronglyMeasurable_mk.measurable
   have hmeas_g : Measurable (fun p : (Fin k → G) × G ↦
       ‖(k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((p.1 i)⁻¹ * p.2) -
         ∫ y, f₀ (y⁻¹ * p.2) ∂μ[|A]‖ₑ ^ (2 * m)) :=
     (measurable_avg_sub_cond (μ := μ) (A := A) k hf₀m).eNorm.pow_const (2 * m)
   have hmeas_f : Measurable (fun p : G × G ↦ ‖f₀ (p.1⁻¹ * p.2)‖ₑ ^ (2 * m)) :=
     (hf₀m.comp (measurable_fst.inv.mul measurable_snd)).eNorm.pow_const (2 * m)
-  have hslice_mem : ∀ᵐ x ∂μ, MemLp (fun y ↦ f₀ (y⁻¹ * x)) (2 * m) μ[|A] :=
-    (((hf.ae_eq hff₀).comp_snd μ[|A]).comp_measurePreserving
-      (measurePreserving_prod_inv_mul_swap μ μ[|A])).ae_memLp_prod_right
   calc ∫⁻ a, eLpNorm
           (fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f ((a i)⁻¹ * x) -
             ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) x) (2 * m) μ ^ (2 * m) ∂P
@@ -207,12 +210,13 @@ theorem lintegral_eLpNorm_avg_sub_mconvolution_pow_le
     _ ≤ ENNReal.ofReal ((16 * (m : ℝ) / k) ^ m) * ∫⁻ x, ∫⁻ y, ‖f₀ (y⁻¹ * x)‖ₑ ^ (2 * m) ∂μ[|A] ∂μ :=
         by
           rw [← lintegral_const_mul _ hmeas_f.lintegral_prod_left']
-          refine lintegral_mono_ae (hslice_mem.mono fun x hZx ↦ ?_)
+          refine lintegral_mono fun x ↦ ?_
           have hsmul (a : Fin k → G) : (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x) =
               (k : ℝ)⁻¹ • ∑ i : Fin k, f₀ ((a i)⁻¹ * x) := by
             rw [RCLike.real_smul_eq_coe_mul]; simp
           have : ProperSpace 𝕜 := FiniteDimensional.proper_real 𝕜
-          have hpt := TauCeti.Probability.lintegral_enorm_avg_sub_integral_pow_le (E := 𝕜) hk hZx
+          have hpt := TauCeti.Probability.lintegral_enorm_avg_sub_integral_pow_le (E := 𝕜)
+            (ν := μ[|A]) (m := m) hk (hf₀m.comp (measurable_inv.mul_const x)).aestronglyMeasurable
           have hcongr : (∫⁻ a, ‖(k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x) -
                 ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]‖ₑ ^ (2 * m) ∂P) =
               ∫⁻ a, ‖(k : ℝ)⁻¹ • ∑ i : Fin k, f₀ ((a i)⁻¹ * x) -
@@ -226,23 +230,23 @@ theorem lintegral_eLpNorm_avg_sub_mconvolution_pow_le
 independently from Mathlib's conditional measure `μ[|A]` (the normalised restriction
 `(μ A)⁻¹ • μ.restrict A`), the expected `2m`-th power of the `L^{2m}` norm of
 `k⁻¹ ∑ i, f (aᵢ⁻¹ * ·) - μ_A ⋆ₘ[μ] f` is at most `(16m / k)^m ‖f‖_{2m}^{2m}`. Only left
-invariance and `s`-finiteness of `μ` are required. -/
+invariance and `s`-finiteness of `μ` are required. If `μ A` is `0` or `∞` then `μ[|A] = 0` and the
+left side vanishes. -/
 theorem integral_lpNorm_avg_sub_mconvolution_pow_le
-    {A : Set G} (hA : NullMeasurableSet A μ) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞)
-    (m : ℕ) {k : ℕ} (hk : 1 ≤ k) {f : G → 𝕜} (hf : MemLp f (2 * m) μ) :
+    {A : Set G} (hA : NullMeasurableSet A μ) (m : ℕ) {k : ℕ} (hk : 1 ≤ k) {f : G → 𝕜}
+    (hf : MemLp f (2 * m) μ) :
     ∫ a, lpNorm
         (fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f ((a i)⁻¹ * x) -
           ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) x)
         (2 * m) μ ^ (2 * m) ∂Measure.pi (fun _ : Fin k ↦ μ[|A]) ≤
       (16 * (m : ℝ) / k) ^ m * lpNorm f (2 * m) μ ^ (2 * m) := by
   set P := Measure.pi (fun _ : Fin k ↦ μ[|A])
-  have : IsProbabilityMeasure μ[|A] := cond_isProbabilityMeasure_of_finite hA₀ hA₁
   set F : (Fin k → G) → ℝ≥0∞ := fun a ↦ eLpNorm
       (fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f ((a i)⁻¹ * x) -
         ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) x) (2 * m) μ ^ (2 * m)
   have hle : ∫⁻ a, F a ∂P ≤
       ENNReal.ofReal ((16 * (m : ℝ) / k) ^ m) * eLpNorm f (2 * m) μ ^ (2 * m) :=
-    lintegral_eLpNorm_avg_sub_mconvolution_pow_le hA hA₀ hA₁ m hk hf
+    lintegral_eLpNorm_avg_sub_mconvolution_pow_le hA m hk hf.aestronglyMeasurable
   have hRHS_ne_top : ENNReal.ofReal ((16 * (m : ℝ) / k) ^ m) * eLpNorm f (2 * m) μ ^ (2 * m) ≠ ∞ :=
     ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.pow_ne_top hf.eLpNorm_lt_top.ne)
   have hF_meas : AEMeasurable F P := by
@@ -370,8 +374,7 @@ private theorem exists_fiber_measureReal_le {A S : Set G}
     ENNReal.toReal_ofReal (div_nonneg measureReal_nonneg (by positivity))] at hle_real
 
 /-- Bad-tuple probability bound via Markov's inequality and the empirical sampling estimate. -/
-private theorem measure_bad_tuples_le {A : Set G} (hA : MeasurableSet A)
-    (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) {m k : ℕ} (hk : 1 ≤ k)
+private theorem measure_bad_tuples_le {A : Set G} (hA : MeasurableSet A) {m k : ℕ} (hk : 1 ≤ k)
     {f f₀ : G → 𝕜} (hf : MemLp f (2 * m) μ) (hff₀ : f =ᵐ[μ] f₀) (hf₀m : Measurable f₀)
     {ε : ℝ} (hε₀ : 0 < ε) (hconst : (16 * (m : ℝ) / k) ^ m ≤ (1 / 2 : ℝ) * (ε / 2) ^ (2 * m))
     (hf0 : eLpNorm f (2 * m) μ ≠ 0) :
@@ -383,7 +386,6 @@ private theorem measure_bad_tuples_le {A : Set G} (hA : MeasurableSet A)
   set h₀ : G → 𝕜 := fun x ↦ ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]
   set t : ℝ≥0∞ := ENNReal.ofReal (ε / 2) * eLpNorm f (2 * m) μ
   set P := Measure.pi (fun _ : Fin k ↦ μ[|A])
-  have : IsProbabilityMeasure μ[|A] := cond_isProbabilityMeasure_of_finite hA₀ hA₁
   have hmarkov : t ^ (2 * m) * P {a | t ^ (2 * m) ≤ eLpNorm (g₀ a - h₀) (2 * m) μ ^ (2 * m)} ≤
       ∫⁻ a, eLpNorm (g₀ a - h₀) (2 * m) μ ^ (2 * m) ∂P :=
     mul_meas_ge_le_lintegral₀
@@ -405,7 +407,8 @@ private theorem measure_bad_tuples_le {A : Set G} (hA : MeasurableSet A)
             congrArg (· ^ (2 * m))
               (eLpNorm_congr_ae (avg_sub_mconvolution_ae_eq hA.nullMeasurableSet hff₀ a)).symm
       _ ≤ ENNReal.ofReal ((16 * (m : ℝ) / k) ^ m) * eLpNorm f (2 * m) μ ^ (2 * m) :=
-          lintegral_eLpNorm_avg_sub_mconvolution_pow_le hA.nullMeasurableSet hA₀ hA₁ m hk hf
+          lintegral_eLpNorm_avg_sub_mconvolution_pow_le hA.nullMeasurableSet m hk
+            hf.aestronglyMeasurable
       _ ≤ ENNReal.ofReal ((1 / 2 : ℝ) * (ε / 2) ^ (2 * m)) * eLpNorm f (2 * m) μ ^ (2 * m) := by
           gcongr
       _ = (2 : ℝ≥0∞)⁻¹ * t ^ (2 * m) := by
@@ -433,7 +436,7 @@ private theorem measure_good_tuples_ge {A : Set G} (hA : MeasurableSet A)
   set t : ℝ≥0∞ := ENNReal.ofReal (ε / 2) * eLpNorm f (2 * m) μ
   set P := Measure.pi (fun _ : Fin k ↦ μ[|A])
   have hbad : P {a | t < eLpNorm (g₀ a - h₀) (2 * m) μ} ≤ (2 : ℝ≥0∞)⁻¹ :=
-    measure_bad_tuples_le hA hA₀ hA₁ hk hf hff₀ hf₀m hε₀ hconst hf0
+    measure_bad_tuples_le hA hk hf hff₀ hf₀m hε₀ hconst hf0
   have huniv : P (Set.univ.pi fun _ : Fin k ↦ A) = 1 := by
     rw [Measure.pi_pi]
     simp [cond_apply_self hA₀ hA₁]

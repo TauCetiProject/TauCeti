@@ -9,9 +9,9 @@ public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.PowerSeries.Primitive
 import Mathlib.Algebra.Module.Rat
-import Mathlib.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.ImplicitFunction
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
+import TauCeti.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -21,7 +21,9 @@ A first-order differential equation `y' = Φ(y)` for formal power series, with i
 `y(0) = c`, has exactly one solution over a commutative `ℚ`-algebra as soon as the right-hand side
 `Φ` respects congruences modulo powers of `X`: if `y ≡ z` modulo `Xⁿ`, then `Φ(y) ≡ Φ(z)` modulo
 `Xⁿ`. Indeed, the equation `(n + 1) [Xⁿ⁺¹] y = [Xⁿ] Φ(y)` then determines the coefficients of `y`
-one after the other. Uniqueness only needs division by positive integers to be unique.
+one after the other. Uniqueness only needs division by positive integers to be unique. The same
+holds for systems, where `y` is a family of series, possibly infinite, and the congruences are
+imposed on all its members.
 
 This covers the classical equations of formal calculus:
 
@@ -39,6 +41,9 @@ series `C c + a` for the fixed points `a` of `a ↦ ∫ Φ(C c + a)`.
 
 ## Main results
 
+* `PowerSeries.eq_of_forall_derivative_eq_of_X_pow_dvd`,
+  `PowerSeries.existsUnique_forall_derivative_eq_of_X_pow_dvd`: uniqueness and existence for a
+  system `y' = Φ(y)`.
 * `PowerSeries.eq_of_derivative_eq_of_X_pow_dvd`,
   `PowerSeries.existsUnique_derivative_eq_of_X_pow_dvd`: uniqueness and existence for `y' = Φ(y)`.
 * `PowerSeries.derivative_eq_mul_iff`: `y' = a y` and `y(0) = c` if and only if
@@ -74,6 +79,62 @@ variable {R : Type*} [CommRing R]
 
 section General
 
+/-- **Uniqueness for a system `y' = Φ(y)`.** Over a ring with unique division by positive integers,
+let `Φ` respect congruences modulo powers of `X` between families of series with constant
+coefficients `c`. Then two families with constant coefficients `c` that both solve `y' = Φ(y)` are
+equal. -/
+theorem eq_of_forall_derivative_eq_of_X_pow_dvd {ι : Type*} [HasUniqueDiv R]
+    {Φ : (ι → R⟦X⟧) → ι → R⟦X⟧} {c : ι → R}
+    (hΦ : ∀ {y z : ι → R⟦X⟧} {n : ℕ}, (∀ i, constantCoeff (y i) = c i) →
+      (∀ i, constantCoeff (z i) = c i) → (∀ i, X ^ n ∣ y i - z i) → ∀ i, X ^ n ∣ Φ y i - Φ z i)
+    {y z : ι → R⟦X⟧} (hy : ∀ i, constantCoeff (y i) = c i) (hz : ∀ i, constantCoeff (z i) = c i)
+    (hdy : ∀ i, d⁄dX (y i) = Φ y i) (hdz : ∀ i, d⁄dX (z i) = Φ z i) : y = z := by
+  funext i
+  ext n
+  induction n using Nat.strong_induction_on generalizing i with
+  | ind n ih =>
+    rcases n with _ | n
+    · simp only [coeff_zero_eq_constantCoeff_apply, hy, hz]
+    have he (i : ι) : X ^ (n + 1) ∣ y i - z i := X_pow_dvd_iff.mpr fun k hk ↦ by
+      rw [map_sub, ih k hk, sub_self]
+    have hd := X_pow_dvd_iff.mp (hΦ hy hz he i) n n.lt_succ_self
+    rw [map_sub, ← hdy, ← hdz, sub_eq_zero, coeff_derivative, coeff_derivative] at hd
+    apply nsmul_right_injective (Nat.succ_ne_zero n)
+    simpa only [nsmul_eq_mul, Nat.cast_succ, mul_comm ((n : R) + 1)] using hd
+
+/-- **Existence and uniqueness for a system `y' = Φ(y)`.** Over a commutative `ℚ`-algebra, let `Φ`
+respect congruences modulo powers of `X` between families of series with constant coefficients `c`.
+Then exactly one family `y` has constant coefficients `c` and solves `y' = Φ(y)`. The family may be
+infinite. -/
+theorem existsUnique_forall_derivative_eq_of_X_pow_dvd {ι : Type*} [Algebra ℚ R]
+    (Φ : (ι → R⟦X⟧) → ι → R⟦X⟧) (c : ι → R)
+    (hΦ : ∀ {y z : ι → R⟦X⟧} {n : ℕ}, (∀ i, constantCoeff (y i) = c i) →
+      (∀ i, constantCoeff (z i) = c i) → (∀ i, X ^ n ∣ y i - z i) → ∀ i, X ^ n ∣ Φ y i - Φ z i) :
+    ∃! y : ι → R⟦X⟧, (∀ i, constantCoeff (y i) = c i) ∧ ∀ i, d⁄dX (y i) = Φ y i := by
+  -- The solutions are the families `C c + a` for the fixed points `a` of `a ↦ ∫ Φ(C c + a)`, a map
+  -- of families of zero-constant series that raises the order of differences by one.
+  have hC {a : ι → R⟦X⟧} (ha : ∀ i, constantCoeff (a i) = 0) (i : ι) :
+      constantCoeff (C (c i) + a i) = c i := by
+    rw [map_add, constantCoeff_C, ha, add_zero]
+  obtain ⟨a, ha, -⟩ := MvPowerSeries.existsUnique_fixedPoint_of_order_sub (ι := ι)
+    (fun a ↦ ⟨fun i ↦ primitive (Φ (fun j ↦ C (c j) + a.val j) i),
+      fun _ ↦ constantCoeff_primitive _⟩)
+    fun {a b n} hab i ↦ by
+      rw [← order_eq_order, ← map_sub, nat_le_order_iff]
+      have hd := X_pow_dvd_iff.mp <| hΦ (hC a.prop) (hC b.prop) (n := n) (fun j ↦ by
+        rw [add_sub_add_left_eq_sub, X_pow_dvd_iff_le_order, order_eq_order]
+        exact hab j) i
+      rintro (_ | k) hk
+      · exact coeff_zero_primitive _
+      · rw [coeff_succ_primitive, hd k (Nat.succ_lt_succ_iff.mp hk), smul_zero]
+  have hy := hC a.prop
+  have hdy (i : ι) : d⁄dX (C (c i) + a.val i) = Φ (fun j ↦ C (c j) + a.val j) i :=
+    (eq_C_add_primitive_iff.mp (congrArg (C (c i) + ·)
+      (congrFun (congrArg Subtype.val ha) i).symm)).1
+  have : HasUniqueDiv R := .of_module_rat R
+  exact ⟨_, ⟨hy, hdy⟩, fun z hz ↦
+    eq_of_forall_derivative_eq_of_X_pow_dvd hΦ hz.1 hy hz.2 hdy⟩
+
 /-- **Uniqueness for `y' = Φ(y)`.** Over a ring with unique division by positive integers, let `Φ`
 respect congruences modulo powers of `X` between series of constant coefficient `c`. Then two
 series of constant coefficient `c` that both solve `y' = Φ(y)` are equal. -/
@@ -81,18 +142,11 @@ theorem eq_of_derivative_eq_of_X_pow_dvd [HasUniqueDiv R] {Φ : R⟦X⟧ → R�
     (hΦ : ∀ {y z : R⟦X⟧} {n : ℕ}, constantCoeff y = c → constantCoeff z = c →
       X ^ n ∣ y - z → X ^ n ∣ Φ y - Φ z)
     {y z : R⟦X⟧} (hy : constantCoeff y = c) (hz : constantCoeff z = c)
-    (hdy : d⁄dX y = Φ y) (hdz : d⁄dX z = Φ z) : y = z := by
-  ext n
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    rcases n with _ | n
-    · simp only [coeff_zero_eq_constantCoeff_apply, hy, hz]
-    have he : X ^ (n + 1) ∣ y - z := X_pow_dvd_iff.mpr fun k hk ↦ by
-      rw [map_sub, ih k hk, sub_self]
-    have hd := X_pow_dvd_iff.mp (hΦ hy hz he) n n.lt_succ_self
-    rw [map_sub, ← hdy, ← hdz, sub_eq_zero, coeff_derivative, coeff_derivative] at hd
-    apply nsmul_right_injective (Nat.succ_ne_zero n)
-    simpa only [nsmul_eq_mul, Nat.cast_succ, mul_comm ((n : R) + 1)] using hd
+    (hdy : d⁄dX y = Φ y) (hdz : d⁄dX z = Φ z) : y = z :=
+  congrFun (eq_of_forall_derivative_eq_of_X_pow_dvd (ι := Unit) (Φ := fun y i ↦ Φ (y i))
+    (c := fun _ ↦ c) (y := fun _ ↦ y) (z := fun _ ↦ z)
+    (fun hy hz h i ↦ hΦ (hy i) (hz i) (h i)) (fun _ ↦ hy) (fun _ ↦ hz) (fun _ ↦ hdy)
+    fun _ ↦ hdz) ()
 
 /-- **Existence and uniqueness for `y' = Φ(y)`.** Over a commutative `ℚ`-algebra, let `Φ` respect
 congruences modulo powers of `X` between series of constant coefficient `c`. Then exactly one
@@ -101,25 +155,11 @@ theorem existsUnique_derivative_eq_of_X_pow_dvd [Algebra ℚ R] (Φ : R⟦X⟧ �
     (hΦ : ∀ {y z : R⟦X⟧} {n : ℕ}, constantCoeff y = c → constantCoeff z = c →
       X ^ n ∣ y - z → X ^ n ∣ Φ y - Φ z) :
     ∃! y : R⟦X⟧, constantCoeff y = c ∧ d⁄dX y = Φ y := by
-  -- The solutions are the series `C c + a` for the fixed points `a` of `a ↦ ∫ Φ(C c + a)`, a map
-  -- of zero-constant series that raises the order of differences by one.
-  have hC {a : R⟦X⟧} (ha : constantCoeff a = 0) : constantCoeff (C c + a) = c := by
-    rw [map_add, constantCoeff_C, ha, add_zero]
-  obtain ⟨a, ha, -⟩ := MvPowerSeries.existsUnique_fixedPoint_of_order_sub (ι := Unit)
-    (fun a ↦ ⟨fun _ ↦ primitive (Φ (C c + a.val ())), fun _ ↦ constantCoeff_primitive _⟩)
-    fun {a b n} hab _ ↦ by
-      rw [← order_eq_order, ← map_sub, nat_le_order_iff]
-      have hd := X_pow_dvd_iff.mp <| hΦ (hC (a.prop ())) (hC (b.prop ())) <| by
-        rw [add_sub_add_left_eq_sub, X_pow_dvd_iff, ← nat_le_order_iff, order_eq_order]
-        exact hab ()
-      rintro (_ | i) hi
-      · exact coeff_zero_primitive _
-      · rw [coeff_succ_primitive, hd i (Nat.succ_lt_succ_iff.mp hi), smul_zero]
-  have hy := hC (a.prop ())
-  have hdy : d⁄dX (C c + a.val ()) = Φ (C c + a.val ()) :=
-    (eq_C_add_primitive_iff.mp (congrArg (C c + ·) (congrFun (congrArg Subtype.val ha) ()).symm)).1
+  obtain ⟨y, ⟨hy, hdy⟩, -⟩ := existsUnique_forall_derivative_eq_of_X_pow_dvd (ι := Unit)
+    (fun y i ↦ Φ (y i)) (fun _ ↦ c) fun hy hz h i ↦ hΦ (hy i) (hz i) (h i)
   have : HasUniqueDiv R := .of_module_rat R
-  exact ⟨_, ⟨hy, hdy⟩, fun z hz ↦ eq_of_derivative_eq_of_X_pow_dvd hΦ hz.1 hy hz.2 hdy⟩
+  exact ⟨y (), ⟨hy (), hdy ()⟩, fun z hz ↦
+    eq_of_derivative_eq_of_X_pow_dvd hΦ hz.1 (hy ()) hz.2 (hdy ())⟩
 
 end General
 

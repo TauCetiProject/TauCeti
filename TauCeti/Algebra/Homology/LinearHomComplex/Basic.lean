@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplex
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.Algebra.Homology.HomotopyCategory.HomComplex.Basic
 
 /-!
@@ -18,7 +19,8 @@ Mathlib's `CochainComplex.HomComplex.Cochain F G n` is the `R`-module of degree-
 `δ z = d_G ∘ z + (-1)^{n+1} z ∘ d_F`, already known to be `R`-linear and square-zero.  Mathlib
 assembles this data into `CochainComplex.linearHomComplex R F G`, a cochain complex of
 `R`-modules, and `CochainComplex.HomComplex F G`, its additive-group-valued counterpart.
-This file supplies the comparison isomorphism and functoriality of the module-valued complex.
+This file supplies the comparison isomorphism and functoriality of the module-valued complex,
+including the action of an `R`-linear functor on it.
 
 That complex is the object a differential graded category is enriched in: a DG category over `R`
 is a category enriched in `CochainComplex (ModuleCat R) ℤ`, and `CochainComplex C ℤ` is the
@@ -32,11 +34,16 @@ complexes.
   postcomposition by a morphism of cochain complexes, as morphisms of `R`-linear Hom complexes.
 * `TauCeti.linearHomComplexFunctor`: the two variances bundled into a bifunctor, contravariant in
   the source and covariant in the target.
+* `TauCeti.linearHomComplexMap`: the action of an `R`-linear functor on `R`-linear Hom
+  complexes, applying the functor to every component of a cochain.
 
 ## Main results
 
 * `TauCeti.forget₂LinearHomComplexIso`: forgetting the `R`-module structure degreewise recovers
   Mathlib's `CochainComplex.HomComplex`.
+* `TauCeti.linearHomComplexPrecomp_linearHomComplexMap` and
+  `TauCeti.linearHomComplexPostcomp_linearHomComplexMap`: the action of an `R`-linear functor
+  commutes with precomposition and postcomposition.
 * `CochainComplex.HomComplex.δ_v_apply_of_d_eq_zero` and
   `CochainComplex.HomComplex.Cochain.v_apply_mem_ker_of_δ_eq_zero`: element-level formulas for the
   differential of a cochain of complexes of modules on an element killed by the source
@@ -50,6 +57,8 @@ complexes.
   of an element of the `R`-linear Hom complex.
 * `CochainComplex.HomComplex.Cochain.ext_linearHomComplex`: a cochain from a complex of modules
   to the Hom complex of two complexes of modules is determined by its values on pairs of elements.
+* `TauCeti.linearHomComplex_hom_ext`: likewise, a morphism of complexes into the Hom complex of
+  two complexes of modules is determined by its values on pairs of elements.
 
 The cochain modules, the differential `δ`, its `R`-linearity and the Leibniz rule for composition
 are supplied by Mathlib.
@@ -230,6 +239,70 @@ instance isIso_linearHomComplexPrecomp (φ : F₁ ⟶ F₂) [IsIso φ] (G : Coch
     IsIso (linearHomComplexPrecomp R φ G) :=
   inferInstanceAs (IsIso (((linearHomComplexFunctor R).map φ.op).app G))
 
+section Map
+
+variable {D : Type*} [Category.{v} D] [Preadditive D] [Linear R D] (Φ : C ⥤ D) [Φ.Additive]
+  [Φ.Linear R]
+
+private def cochainMap (F G : CochainComplex C ℤ) (n : ℤ) :
+    Cochain F G n →ₗ[R] Cochain ((Φ.mapHomologicalComplex _).obj F)
+      ((Φ.mapHomologicalComplex _).obj G) n where
+  toFun z := z.map Φ
+  map_add' z z' := Cochain.map_add z z' Φ
+  map_smul' r z := by
+    ext p q hpq
+    simp [Φ.map_smul]
+
+/-- An `R`-linear functor `Φ` acts on `R`-linear Hom complexes: a cochain `z` from `F` to `G` goes
+to the cochain `Φ z` from `Φ F` to `Φ G`, applying `Φ` to every component. It commutes with the
+differentials by `CochainComplex.HomComplex.δ_map`. -/
+def linearHomComplexMap (F G : CochainComplex C ℤ) :
+    linearHomComplex R F G ⟶
+      linearHomComplex R ((Φ.mapHomologicalComplex _).obj F)
+        ((Φ.mapHomologicalComplex _).obj G) where
+  f n := ModuleCat.ofHom (cochainMap R Φ F G n)
+  comm' n m _ := ModuleCat.hom_ext (LinearMap.ext fun z => δ_map n m z Φ)
+
+variable {R}
+
+@[simp]
+lemma linearHomComplexMap_f_apply (F G : CochainComplex C ℤ) (n : ℤ)
+    (z : ModuleCat.of R (Cochain F G n)) :
+    (dsimp% only [linearHomComplex_X]
+      ModuleCat.Hom.hom ((linearHomComplexMap R Φ F G).f n) z) =
+      ((z : Cochain F G n).map Φ : ModuleCat.of R (Cochain _ _ n)) :=
+  (rfl)
+
+variable (R)
+
+/-- Applying an `R`-linear functor `Φ` commutes with precomposition: precomposing with `φ` and then
+applying `Φ` is applying `Φ` and then precomposing with `Φ φ`. -/
+@[reassoc]
+lemma linearHomComplexPrecomp_linearHomComplexMap (φ : F₁ ⟶ F₂) (G : CochainComplex C ℤ) :
+    linearHomComplexPrecomp R φ G ≫ linearHomComplexMap R Φ F₁ G =
+      linearHomComplexMap R Φ F₂ G ≫
+        linearHomComplexPrecomp R ((Φ.mapHomologicalComplex _).map φ) _ := by
+  ext n (z : ModuleCat.of R (Cochain F₂ G n))
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.coe_comp,
+    Function.comp_apply]
+  rw [linearHomComplexPrecomp_f_apply, linearHomComplexMap_f_apply, linearHomComplexMap_f_apply,
+    linearHomComplexPrecomp_f_apply, Cochain.map_comp, Cochain.map_ofHom]
+
+/-- Applying an `R`-linear functor `Φ` commutes with postcomposition: postcomposing with `ψ` and
+then applying `Φ` is applying `Φ` and then postcomposing with `Φ ψ`. -/
+@[reassoc]
+lemma linearHomComplexPostcomp_linearHomComplexMap (F : CochainComplex C ℤ) (ψ : G₁ ⟶ G₂) :
+    linearHomComplexPostcomp R F ψ ≫ linearHomComplexMap R Φ F G₂ =
+      linearHomComplexMap R Φ F G₁ ≫
+        linearHomComplexPostcomp R _ ((Φ.mapHomologicalComplex _).map ψ) := by
+  ext n (z : ModuleCat.of R (Cochain F G₁ n))
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.coe_comp,
+    Function.comp_apply]
+  rw [linearHomComplexPostcomp_f_apply, linearHomComplexMap_f_apply, linearHomComplexMap_f_apply,
+    linearHomComplexPostcomp_f_apply, Cochain.map_comp, Cochain.map_ofHom]
+
+end Map
+
 end Functoriality
 
 end TauCeti
@@ -327,3 +400,18 @@ theorem ext_linearHomComplex {R : Type v} [CommRing R]
     Cochain.ext _ _ fun a b hab => ModuleCat.hom_ext <| LinearMap.ext fun y => h p q hpq x a b hab y
 
 end CochainComplex.HomComplex.Cochain
+
+namespace TauCeti
+
+/-- Two morphisms from a complex of modules to the `R`-linear Hom complex of two complexes of
+modules agree as soon as their values agree on all pairs of elements. -/
+theorem linearHomComplex_hom_ext {R : Type v} [CommRing R]
+    {N L M : CochainComplex (ModuleCat.{v} R) ℤ} {φ ψ : N ⟶ linearHomComplex R L M}
+    (h : ∀ (p a b : ℤ) (hab : a + p = b) (x : N.X p) (f : L.X a),
+      (((φ.f p).hom x : Cochain L M p).v a b hab).hom f =
+        (((ψ.f p).hom x : Cochain L M p).v a b hab).hom f) :
+    φ = ψ :=
+  HomologicalComplex.hom_ext _ _ fun p => ModuleCat.hom_ext <| LinearMap.ext fun x =>
+    Cochain.ext _ _ fun a b hab => ModuleCat.hom_ext <| LinearMap.ext fun f => h p a b hab x f
+
+end TauCeti

@@ -55,8 +55,10 @@ closed form defines the Laplacian of `Γ \ ℍ`.
   in every `Lᵖ(Γ \ ℍ, μ_Γ)`; in particular it is integrable (`Subgroup.integrable_periodize`).
 * `Subgroup.hyperbolicLaplacian_periodize`: `Δ (periodize h) = periodize (Δ h)`.
 * `Subgroup.locallyIntegrable_comp_quotientMk`: the lift to `ℍ` of a locally integrable function on
-  `Γ \ ℍ` is locally integrable.
-* `Subgroup.integral_mul_periodize`: the unfolding identity.
+  `Γ \ ℍ` is locally integrable; the converse is `Subgroup.locallyIntegrable_of_comp_quotientMk`.
+* `Subgroup.periodize_mk_eq_tsum_map_mk'`: the periodization as a sum over the image of `Γ` in
+  `PSL(2, ℤ)`.
+* `Subgroup.integral_mul_periodize`, `Subgroup.integral_mul_conj_periodize`: the unfolding identity.
 * `Subgroup.integral_periodize_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_periodize`: the
   symmetry of `Δ` on periodizations, `∫ periodize (Δ h₁) · conj (periodize h₂) dμ_Γ =
   ∫ periodize h₁ · conj (periodize (Δ h₂)) dμ_Γ`.
@@ -106,6 +108,16 @@ def periodize (h : ℍ → E) : orbitRel.Quotient Γ ℍ → E :=
 theorem periodize_mk (h : ℍ → E) (z : ℍ) :
     Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z) = ∑' g : Γ.map sl2zToPSL2R, h (g • z) :=
   (rfl)
+
+/-- The periodization at the orbit of `z` is the orbit sum over the image of `Γ` in `PSL(2, ℤ)`. -/
+theorem periodize_mk_eq_tsum_map_mk' (h : ℍ → E) (z : ℍ) :
+    Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z) =
+      ∑' γ : Γ.map (QuotientGroup.mk' (center SL(2, ℤ))), h ((γ : PSL(2, ℤ)) • z) := by
+  rw [periodize_mk, ← map_psl2zToPSL2R_map_mk',
+    ← ((Γ.map (QuotientGroup.mk' (center SL(2, ℤ)))).equivMapOfInjective _
+      psl2zToPSL2R_injective).toEquiv.tsum_eq]
+  simp only [Subgroup.smul_def, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv,
+    coe_equivMapOfInjective_apply, psl2zToPSL2R_smul]
 
 /-- The periodization of the zero function vanishes. -/
 @[simp]
@@ -331,6 +343,16 @@ theorem integral_mul_periodize {f : orbitRel.Quotient Γ ℍ → ℂ}
   refine setIntegral_congr_fun₀ hs.nullMeasurableSet fun z _ ↦ ?_
   simp only [periodize_mk, quotientMk_smul, tsum_mul_left]
 
+/-- **The unfolding identity for the sesquilinear pairing**: for `f` locally integrable on `Γ \ ℍ`
+and `h` continuous with compact support on `ℍ`,
+`∫_{Γ \ ℍ} f · conj (periodize h) dμ_Γ = ∫_ℍ f(Γ z) conj (h z) dμ`. -/
+theorem integral_mul_conj_periodize {f : orbitRel.Quotient Γ ℍ → ℂ}
+    (hf : LocallyIntegrable f Γ.quotientVolume) (hh : HasCompactSupport h) (hc : Continuous h) :
+    ∫ x, f x * conj (Γ.periodize h x) ∂Γ.quotientVolume =
+      ∫ z, f (Quotient.mk (orbitRel Γ ℍ) z) * conj (h z) := by
+  simp_rw [← periodize_conj]
+  exact Γ.integral_mul_periodize hf (hh.comp_left (map_zero _)) (Complex.continuous_conj.comp hc)
+
 variable {Γ}
 
 /-- The pairing of the periodizations of `Δ h₁` and `h₂` over `Γ \ ℍ`, unfolded to `ℍ`. -/
@@ -340,11 +362,8 @@ private theorem integral_periodize_hyperbolicLaplacian_mul_conj_eq {h₁ h₂ : 
     ∫ x, Γ.periodize (hyperbolicLaplacian h₁) x * conj (Γ.periodize h₂ x) ∂Γ.quotientVolume =
       ∫ z, hyperbolicLaplacian (fun z ↦ Γ.periodize h₁ (Quotient.mk (orbitRel Γ ℍ) z)) z *
         conj (h₂ z) := by
-  simp_rw [← periodize_conj]
-  rw [integral_mul_periodize Γ (h := fun z ↦ conj (h₂ z))
-    (Γ.integrable_periodize hh₁.hyperbolicLaplacian
-      (continuous_hyperbolicLaplacian hC₁)).locallyIntegrable
-    (hh₂.comp_left (map_zero _)) (Complex.continuous_conj.comp hc₂),
+  rw [Γ.integral_mul_conj_periodize (Γ.integrable_periodize hh₁.hyperbolicLaplacian
+      (continuous_hyperbolicLaplacian hC₁)).locallyIntegrable hh₂ hc₂,
     hyperbolicLaplacian_periodize hh₁ hC₁]
 
 variable (Γ)
@@ -364,12 +383,9 @@ theorem integral_periodize_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_per
       (continuous_of_contDiffOn_comp_ofComplex hC₂),
     integral_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_hyperbolicLaplacian
       (fun z _ ↦ (contDiffOn_periodize hh₁ hC₁).contDiffAt_coe_upperHalfPlane z) hC₂ hh₂]
-  simp_rw [← periodize_conj]
-  exact (integral_mul_periodize Γ (h := fun z ↦ conj (hyperbolicLaplacian h₂ z))
-    (Γ.integrable_periodize hh₁
-      (continuous_of_contDiffOn_comp_ofComplex hC₁)).locallyIntegrable
-    (hh₂.hyperbolicLaplacian.comp_left (map_zero _))
-    (Complex.continuous_conj.comp (continuous_hyperbolicLaplacian hC₂))).symm
+  exact (Γ.integral_mul_conj_periodize (Γ.integrable_periodize hh₁
+    (continuous_of_contDiffOn_comp_ofComplex hC₁)).locallyIntegrable
+    hh₂.hyperbolicLaplacian (continuous_hyperbolicLaplacian hC₂)).symm
 
 variable {Γ}
 

@@ -40,6 +40,7 @@ is the canonical `TopCat.singularCochainComplex`, and restrictions are the compo
 coefficient object `ℤ` and the cochain value object the specified abelian group in the
 category of `ℤ`-modules. These complexes supply the presheaf and sheafification used in
 the singular-cochain resolution of the constant sheaf on Hausdorff CW complexes.
+Changing cochain values commutes with the augmentations and with taking germs.
 The constant presheaf maps to degree-zero cochains by the native constant-cochain construction;
 this augmentation has zero coboundary. Sheafification induces a cochain map from the constant
 sheaf in degree zero, compatible with the presheaf sheafification units. In degree zero, the
@@ -57,6 +58,8 @@ of restrictions and first-plus descent are adapted from Paul-Lez/HodgeConjecture
 * [Cochain.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Definitions/AlgebraicTopology/Singular/Sheaf/Cochain.lean)
 * [Degree-zero descent](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/CochainDescent.lean)
 * [CochainFlasque.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/CochainFlasque.lean)
+* [SingularSheafComparison.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicGeometry/Cohomology/SingularSheafComparison.lean)
+  provides context for the coefficient naturality of the comparison of augmented resolutions.
 -/
 
 public section
@@ -180,6 +183,77 @@ theorem constantToSingularCochainPresheafComplex_f_zero :
   CochainComplex.fromSingle₀Equiv_symm_apply_f_zero _ _
 
 
+section Coefficients
+
+variable {M N P : C}
+
+/-- Postcomposition by a coefficient morphism on the singular cochain presheaf complex. -/
+def singularCochainPresheafValueMap (g : M ⟶ N) :
+    X.singularCochainPresheafComplex R k M ⟶ X.singularCochainPresheafComplex R k N :=
+  Functor.asHomologicalComplexMap <|
+    Functor.whiskerLeft
+      ((Opens.toTopCat X).op ⋙ ((AlgebraicTopology.singularChainComplexFunctor C).obj R).op) <|
+      Functor.whiskerRight
+        (NatTrans.op (((linearYoneda k C).map g).rightOp.mapHomologicalComplex (.down ℕ)))
+        (HomologicalComplex.unopFunctor _ _)
+
+/-- On sections, the coefficient map postcomposes with the given morphism. -/
+@[simp]
+theorem singularCochainPresheafValueMap_f_app_apply (g : M ⟶ N) (U : Opens X) (n : ℕ)
+    (a : ((X.singularCochainPresheafComplex R k M).X n).obj (op U)) :
+    X.singularCochainPresheafSectionEquiv R k N U n
+        (((X.singularCochainPresheafValueMap R k g).f n).app (op U) a) =
+      X.singularCochainPresheafSectionEquiv R k M U n a ≫ g := by
+  rfl
+
+@[simp]
+theorem singularCochainPresheafValueMap_id (M : C) :
+    X.singularCochainPresheafValueMap R k (𝟙 M) = 𝟙 _ := by
+  -- Whiskering identities gives the identity on the displayed functor, whose
+  -- associated map of complexes is definitionally the identity in every degree.
+  simp [singularCochainPresheafValueMap, singularCochainPresheafComplex,
+    TauCeti.ChainComplex.linearYonedaFunctor]
+  rfl
+
+@[reassoc]
+theorem singularCochainPresheafValueMap_comp (g : M ⟶ N) (h : N ⟶ P) :
+    X.singularCochainPresheafValueMap R k (g ≫ h) =
+      X.singularCochainPresheafValueMap R k g ≫ X.singularCochainPresheafValueMap R k h := by
+  simp [singularCochainPresheafValueMap, singularCochainPresheafComplex,
+    TauCeti.ChainComplex.linearYonedaFunctor]
+
+/-- Changing the value of a constant cochain commutes with the presheaf augmentation. -/
+@[reassoc]
+theorem singularCochainPresheafAugmentation_naturality (g : M ⟶ N) :
+    (Functor.const (Opens X)ᵒᵖ).map (((linearYoneda k C).map g).app (op R)) ≫
+        X.singularCochainPresheafAugmentation R k N =
+      X.singularCochainPresheafAugmentation R k M ≫
+        (X.singularCochainPresheafValueMap R k g).f 0 := by
+  ext U a
+  apply (X.singularCochainPresheafSectionEquiv R k N U.unop 0).injective
+  rw [NatTrans.comp_app, NatTrans.comp_app, ModuleCat.hom_comp, ModuleCat.hom_comp,
+    LinearMap.comp_apply, LinearMap.comp_apply]
+  rw [singularCochainPresheafValueMap_f_app_apply,
+    singularCochainPresheafAugmentation_app_apply, singularCochainPresheafAugmentation_app_apply,
+    SSet.constCochain_comp]
+  -- The constant functor evaluates this coefficient morphism at every open as postcomposition.
+  rfl
+
+/-- The constant presheaf augmentation is natural in the coefficient object. -/
+@[reassoc]
+theorem constantToSingularCochainPresheafComplex_naturality (g : M ⟶ N) :
+    (CochainComplex.single₀ (X.Presheaf (ModuleCat.{w} k))).map
+        ((Functor.const (Opens X)ᵒᵖ).map (((linearYoneda k C).map g).app (op R))) ≫
+        X.constantToSingularCochainPresheafComplex R k N =
+      X.constantToSingularCochainPresheafComplex R k M ≫
+        X.singularCochainPresheafValueMap R k g := by
+  apply HomologicalComplex.from_single_hom_ext
+  simpa only [HomologicalComplex.comp_f, CochainComplex.single₀_map_f_zero,
+    constantToSingularCochainPresheafComplex_f_zero] using
+    X.singularCochainPresheafAugmentation_naturality R k g
+
+end Coefficients
+
 section Sheafification
 
 variable [HasWeakSheafify (Opens.grothendieckTopology X) (ModuleCat.{w} k)]
@@ -289,6 +363,73 @@ theorem constantToSingularCochainSheafComplex_f_zero_unit :
   exact (toSheafify_naturality (Opens.grothendieckTopology X)
     (X.singularCochainPresheafAugmentation R k M)).symm
 
+section Coefficients
+
+variable {M N P : C}
+
+/-- The coefficient map on singular cochain sheaves is the sheafification of postcomposition. -/
+def singularCochainSheafValueMap (g : M ⟶ N) :
+    X.singularCochainSheafComplex R k M ⟶ X.singularCochainSheafComplex R k N :=
+  ((presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).mapHomologicalComplex
+    (.up ℕ)).map (X.singularCochainPresheafValueMap R k g)
+
+/-- The degreewise coefficient map is the sheafification of the presheaf map. -/
+theorem singularCochainSheafValueMap_f (g : M ⟶ N) (n : ℕ) :
+    (X.singularCochainSheafValueMap R k g).f n =
+      eqToHom (X.singularCochainSheafComplex_X R k M n) ≫
+        (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).map
+          ((X.singularCochainPresheafValueMap R k g).f n) ≫
+        eqToHom (X.singularCochainSheafComplex_X R k N n).symm := by
+  -- The degree objects are the sheafifications by definition, so both transports are identities.
+  change (presheafToSheaf _ _).map _ = 𝟙 _ ≫ (presheafToSheaf _ _).map _ ≫ 𝟙 _
+  simp only [Category.id_comp, Category.comp_id]
+
+@[simp]
+theorem singularCochainSheafValueMap_id (M : C) :
+    X.singularCochainSheafValueMap R k (𝟙 M) = 𝟙 _ := by
+  rw [singularCochainSheafValueMap, singularCochainPresheafValueMap_id]
+  exact CategoryTheory.Functor.map_id _ _
+
+@[reassoc]
+theorem singularCochainSheafValueMap_comp (g : M ⟶ N) (h : N ⟶ P) :
+    X.singularCochainSheafValueMap R k (g ≫ h) =
+      X.singularCochainSheafValueMap R k g ≫ X.singularCochainSheafValueMap R k h := by
+  rw [singularCochainSheafValueMap, singularCochainPresheafValueMap_comp]
+  exact CategoryTheory.Functor.map_comp _ _ _
+
+/-- Taking germs commutes with changing cochain values. -/
+@[reassoc]
+theorem singularCochainSheafificationUnit_naturality (g : M ⟶ N) :
+    X.singularCochainPresheafValueMap R k g ≫ X.singularCochainSheafificationUnit R k N =
+      X.singularCochainSheafificationUnit R k M ≫
+        ((sheafToPresheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).mapHomologicalComplex
+          (.up ℕ)).map (X.singularCochainSheafValueMap R k g) :=
+  ((sheafificationAdjunction (Opens.grothendieckTopology X) (ModuleCat.{w} k)).mapHomologicalComplex
+    (.up ℕ)).unit.naturality _
+
+/-- The constant-sheaf augmentation is natural in the cochain values. -/
+@[reassoc]
+theorem constantToSingularCochainSheafComplex_naturality (g : M ⟶ N) :
+    (CochainComplex.single₀ (X.Sheaf (ModuleCat.{w} k))).map
+        ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).map
+          (((linearYoneda k C).map g).app (op R))) ≫
+        X.constantToSingularCochainSheafComplex R k N =
+      X.constantToSingularCochainSheafComplex R k M ≫ X.singularCochainSheafValueMap R k g := by
+  apply HomologicalComplex.from_single_hom_ext
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, CochainComplex.single₀_map_f_zero,
+    constantToSingularCochainSheafComplex_f_zero, constantToSingularCochainSheafComplex_f_zero]
+  let F := presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)
+  -- The degree-zero sheaf augmentation formula has identity transports since its
+  -- terms are degreewise sheafifications. This exposes the presheaf square to map_comp.
+  change F.map ((Functor.const (Opens X)ᵒᵖ).map (((linearYoneda k C).map g).app (op R))) ≫
+    (F.map (X.singularCochainPresheafAugmentation R k N) ≫ 𝟙 _) =
+    (F.map (X.singularCochainPresheafAugmentation R k M) ≫ 𝟙 _) ≫
+      F.map ((X.singularCochainPresheafValueMap R k g).f 0)
+  rw [Category.comp_id, Category.comp_id, ← F.map_comp, ← F.map_comp,
+    singularCochainPresheafAugmentation_naturality]
+
+end Coefficients
+
 end Sheafification
 
 /-- A raw singular cochain on a smaller open extends to the larger open in each degree. -/
@@ -326,6 +467,29 @@ theorem singularCochainPresheafComplex_evaluation_obj (U : Opens X) :
     (((evaluation (Opens X)ᵒᵖ (ModuleCat.{w} k)).obj (op U)).mapHomologicalComplex
       (ComplexShape.up ℕ)).obj (X.singularCochainPresheafComplex R k M) =
       ((Opens.toTopCat X).obj U).singularCochainComplex R k M := by rfl
+
+/-- On each open, the presheaf coefficient map agrees with postcomposition on ordinary
+singular cochains. -/
+@[reassoc]
+theorem singularCochainPresheafValueMap_evaluation {N : C} (g : M ⟶ N) (U : Opens X) :
+    (((evaluation (Opens X)ᵒᵖ (ModuleCat.{w} k)).obj (op U)).mapHomologicalComplex
+      (ComplexShape.up ℕ)).map (X.singularCochainPresheafValueMap R k g) ≫
+        eqToHom (X.singularCochainPresheafComplex_evaluation_obj R k N U) =
+      eqToHom (X.singularCochainPresheafComplex_evaluation_obj R k M U) ≫
+        ((toSSet.obj ((Opens.toTopCat X).obj U)).chainComplex R).linearYonedaObjMap k g := by
+  ext n : 1
+  simp only [HomologicalComplex.comp_f, HomologicalComplex.eqToHom_f,
+    Functor.mapHomologicalComplex_map_f]
+  apply ConcreteCategory.hom_ext
+  intro a
+  let K := (toSSet.obj ((Opens.toTopCat X).obj U)).chainComplex R
+  -- The evaluation and section equivalences have identity carriers. The cochain map
+  -- formula uses these carriers as morphisms, so expose them to apply the two formulas.
+  change X.singularCochainPresheafSectionEquiv R k N U n
+    (((X.singularCochainPresheafValueMap R k g).f n).app (op U) a) =
+      (K.linearYonedaObjMap k g).f n (X.singularCochainPresheafSectionEquiv R k M U n a)
+  rw [ChainComplex.linearYonedaObjMap_f_hom_apply]
+  exact X.singularCochainPresheafValueMap_f_app_apply R k g U n a
 
 /-- Degreewise sections are the terms of the canonical singular cochain complex. -/
 @[simp]

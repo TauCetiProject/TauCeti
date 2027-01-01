@@ -76,6 +76,9 @@ constant coefficient of `X ^ m - s`.
 * `Polynomial.rootSetCompXAddCEquiv`: the bijection `x ↦ x + t` from the roots of `f(X + t)` to
   the roots of `f`.
 * `Polynomial.separable_comp_X_add_C_iff`: `f(X + t)` is separable exactly when `f` is.
+* `Polynomial.finite_setOf_not_isCoprime_comp_X_add_C_mul`: over a field, for nonzero `f`, `g` and
+  `a ≠ b`, the translates `f(X + s a)` and `g(X + s b)` fail to be coprime for only finitely many
+  `s`.
 * `Polynomial.finite_setOf_not_isCoprime_comp_X_add_C`: over a field of characteristic zero,
   nonzero `f(X)` and `g(X + h)` fail to be coprime for only finitely many `h ∈ ℕ`.
 * `Polynomial.isRoot_iff_of_rootMultiplicity`: if every root of a nonzero polynomial is among
@@ -97,6 +100,8 @@ constant coefficient of `X ^ m - s`.
   linear factors over a finite family are the values of the family.
 * `Polynomial.roots_eq_map_of_eq_C_mul_prod_X_sub_C`: the same for a nonzero polynomial presented
   as its leading coefficient times such a product.
+* `Polynomial.Splits.eq_C_leadingCoeff_mul_prod_X_sub_C`: a separable split polynomial over a domain
+  is its leading coefficient times the product of the `X - x` over its set of roots.
 * `Polynomial.prod_one_sub_C_inv_mul_X_eq_C_mul_prod_X_sub_C`: over a field, a finite product of
   normalised factors `1 - αᵢ⁻¹ X` with nonzero `αᵢ` factors as `C (∏ (-αᵢ)⁻¹) * ∏ (X - C αᵢ)`.
 * `Polynomial.Monic.rel_roots_iff_exists_prod_X_sub_C`: for split monic polynomials, the root
@@ -277,21 +282,29 @@ theorem separable_comp_X_add_C_iff {t : F} :
   refine ⟨fun h => ?_, fun h => h.comp_X_add_C t⟩
   simpa [comp_assoc, add_assoc] using h.comp_X_add_C (-t)
 
+/-- For nonzero polynomials `f` and `g` over a field `K` and `a ≠ b` in `K`, the translates
+`f(X + s a)` and `g(X + s b)` fail to be coprime for only finitely many `s ∈ K`. -/
+theorem finite_setOf_not_isCoprime_comp_X_add_C_mul {K : Type*} [Field K] {f g : K[X]}
+    (hf : f ≠ 0) (hg : g ≠ 0) {a b : K} (hab : a ≠ b) :
+    {s : K | ¬IsCoprime (f.comp (X + C (s * a))) (g.comp (X + C (s * b)))}.Finite := by
+  -- a common root `α` in an algebraic closure gives the roots `u = α + s a` of `f` and
+  -- `v = α + s b` of `g`, and then `s = (u - v) / (a - b)`
+  let A := AlgebraicClosure K
+  refine ((Set.Finite.image2 (fun u v ↦ (u - v) / algebraMap K A (a - b)) (f.rootSet_finite A)
+    (g.rootSet_finite A)).preimage (algebraMap K A).injective.injOn).subset fun s hs ↦ ?_
+  obtain ⟨α, hα⟩ := not_forall.1 (mt (isCoprime_iff_aeval_ne_zero_of_isAlgClosed K A _ _).2 hs)
+  simp only [not_or, not_not, aeval_comp, map_add, aeval_X, aeval_C] at hα
+  refine Set.mem_image2.2 ⟨_, (mem_rootSet_of_ne hf).2 hα.1, _, (mem_rootSet_of_ne hg).2 hα.2, ?_⟩
+  rw [div_eq_iff ((_root_.map_ne_zero _).2 (sub_ne_zero.2 hab)), add_sub_add_left_eq_sub, ← map_sub,
+    ← mul_sub, map_mul]
+
 /-- In characteristic zero, two nonzero polynomials `f` and `g` have a common factor
 `gcd (f(X), g(X + h)) ≠ 1` for only finitely many `h ∈ ℕ`. -/
 theorem finite_setOf_not_isCoprime_comp_X_add_C {K : Type*} [Field K] [CharZero K]
     {f g : K[X]} (hf : f ≠ 0) (hg : g ≠ 0) :
     {h : ℕ | ¬IsCoprime f (g.comp (X + C (h : K)))}.Finite := by
-  -- a common root `α` of `f` and `g(X + h)` in an algebraic closure makes `h` the difference
-  -- of the roots `α + h` of `g` and `α` of `f`
-  let A := AlgebraicClosure K
-  refine ((Set.Finite.image2 (· - ·) (g.rootSet_finite A) (f.rootSet_finite A)).preimage
-    (Nat.cast_injective (R := A)).injOn).subset fun h hh ↦ ?_
-  obtain ⟨α, hα⟩ := not_forall.1 (mt (isCoprime_iff_aeval_ne_zero_of_isAlgClosed K A f
-    (g.comp (X + C (h : K)))).2 hh)
-  simp only [not_or, not_not, aeval_comp, map_add, aeval_X, map_natCast] at hα
-  exact Set.mem_image2.2 ⟨α + h, (mem_rootSet_of_ne hg).2 hα.2, α, (mem_rootSet_of_ne hf).2 hα.1,
-    add_sub_cancel_left α _⟩
+  simpa using (finite_setOf_not_isCoprime_comp_X_add_C_mul hf hg (zero_ne_one' K)).preimage
+    (Nat.cast_injective (R := K)).injOn
 
 /-- If every root of a nonzero polynomial `p` is some `θ i`, and the multiplicity of each `θ i`
 as a root of `p` is `m i`, then the roots of `p` are the `θ i` with `0 < m i`. -/
@@ -399,6 +412,17 @@ theorem roots_eq_map_of_eq_C_mul_prod_X_sub_C {ι : Type*} {s : Finset ι}
     p.roots = s.val.map x := by
   rw [hpx]
   exact roots_C_mul_prod_X_sub_C s x (leadingCoeff_ne_zero.2 hp)
+
+/-- A separable split polynomial over a domain whose set of roots is the finite set `s` is its
+leading coefficient times `∏ x ∈ s, (X - x)`. -/
+theorem Splits.eq_C_leadingCoeff_mul_prod_X_sub_C {p : F[X]} (hp : p.Splits) (hsep : p.Separable)
+    {s : Finset F} (h : ∀ x, x ∈ s ↔ p.eval x = 0) :
+    p = C p.leadingCoeff * ∏ x ∈ s, (X - C x) := by
+  have hroots : p.roots = s.val :=
+    (Multiset.Nodup.ext (nodup_roots hsep) s.nodup).2 fun x ↦ by
+      rw [mem_roots hsep.ne_zero, IsRoot.def, Finset.mem_val, h]
+  conv_lhs => rw [hp.eq_prod_roots, hroots]
+  rw [Finset.prod_eq_multiset_prod]
 
 /-- **Matching roots as a multiset relation.** For split monic polynomials `f` and `g`, the root
 multisets are related by `Multiset.Rel r` exactly when `f` and `g` are the products of the linear

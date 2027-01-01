@@ -445,6 +445,19 @@ theorem computesAll_of_isEmpty {ι : Type*} [IsEmpty ι] (f : ι → MvPolynomia
     ComputesAll f s :=
   ⟨fun _ ↦ .const 0, isEmptyElim⟩
 
+/-- A family of variables and constants can be computed with one input gate per index. -/
+theorem computesAll_of_isProjEntry {ι : Type*} [Fintype ι] {f : ι → MvPolynomial V R}
+    (hf : ∀ i, IsProjEntry (f i)) : ComputesAll f (Fintype.card ι) := by
+  let e := Fintype.equivFin ι
+  have h (k : Fin (Fintype.card ι)) :
+      ∃ g : Gate V R k, ∀ l, g.eval l = f (e.symm k) := by
+    rcases isProjEntry_iff.mp (hf (e.symm k)) with ⟨v, hv⟩ | ⟨a, ha⟩
+    · exact ⟨.var v, fun l ↦ (Gate.eval_var v l).trans hv.symm⟩
+    · exact ⟨.const a, fun l ↦ (Gate.eval_const a l).trans ha.symm⟩
+  choose c hc using h
+  refine computesAll_iff.mpr ⟨c, fun i ↦ ⟨e i, ?_⟩⟩
+  rw [Circuit.val_apply, hc, e.symm_apply_apply]
+
 /-- A constant nonempty family is computed exactly when its value is. -/
 theorem computesAll_const_iff {ι : Type*} [Nonempty ι] :
     ComputesAll (fun _ : ι ↦ f) s ↔ Computes f s := by

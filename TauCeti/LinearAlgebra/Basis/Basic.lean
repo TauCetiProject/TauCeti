@@ -47,6 +47,8 @@ vectors indexed by `κ` are parametrized by their values on the vectors indexed 
   coordinate in a basis `b`, in the multiplication order valid over a noncommutative semiring.
 * `Module.Basis.repr_finsetSum_smul_self_apply`: the `i`-th coordinate of `∑ j ∈ S, f j • b j`
   is `f i` if `i ∈ S` or `f i = 0`.
+* `Module.Basis.repr_sum_nsmul_self_apply`: the coordinates of `∑ j, m j • b j` for natural `m j`
+  are the `m j`.
 * `Module.Basis.sum_smul_eq_sum_repr`: expanding a `Finset` linear combination `∑ j ∈ s, c j • u j`
   in a finite basis `b`.
 * `Module.Basis.map_sum_smul`: over a commutative semiring, expanding the image of a finite
@@ -90,6 +92,8 @@ vectors indexed by `κ` are parametrized by their values on the vectors indexed 
   values on a finite integer basis, weighted by the coordinates.
 * `Module.Basis.addSubgroupClosure_range_eq_top`: a `ℤ`-basis of an abelian group generates it
   as an additive group.
+* `Module.Basis.subgroupClosure_range_toMul_eq_top`: a `ℤ`-basis of `Additive G`, for a commutative
+  group `G`, generates `G`.
 * `Module.Basis.addMonoidHom_comp_ne_zero`: an additive map preserving one takes a nonzero value
   on some integer basis vector if `1 ≠ 0` in the target.
 * `Module.Basis.ne_neg`: over a ring in which `2 ≠ 0`, no basis vector is the negative of a basis
@@ -209,6 +213,12 @@ theorem repr_finsetSum_smul_self_apply (b : Basis ι R M) (S : Finset ι) (f : �
   split_ifs with hi
   · rfl
   · exact (hf hi).symm
+
+/-- The coordinates of a linear combination of the vectors of a finite basis with natural
+coefficients are these coefficients. -/
+theorem repr_sum_nsmul_self_apply [Fintype ι] (b : Basis ι R M) (m : ι → ℕ) (i : ι) :
+    b.repr (∑ j, m j • b j) i = m i := by
+  simpa only [Nat.cast_smul_eq_nsmul] using congrFun (b.repr_sum_self fun j ↦ (m j : R)) i
 
 /-- The coordinate of a finitely supported combination of scaled basis vectors is the
 corresponding coefficient times the scaling factor. -/
@@ -415,6 +425,14 @@ theorem apply_eq_sum_repr_zsmul {M N F : Type*} [AddCommGroup M] [AddCommGroup N
 theorem addSubgroupClosure_range_eq_top {M : Type*} [AddCommGroup M] (b : Basis ι ℤ M) :
     AddSubgroup.closure (Set.range b) = ⊤ := by
   rw [← Submodule.span_int_eq_addSubgroupClosure, b.span_eq, Submodule.top_toAddSubgroup]
+
+/-- A `ℤ`-basis of the additive form of a commutative group generates the group. -/
+@[simp]
+theorem subgroupClosure_range_toMul_eq_top {G : Type*} [CommGroup G]
+    (b : Basis ι ℤ (Additive G)) : Subgroup.closure (Set.range fun i ↦ (b i).toMul) = ⊤ := by
+  apply Subgroup.toAddSubgroup.injective
+  rw [Subgroup.toAddSubgroup_closure, map_top, ← b.addSubgroupClosure_range_eq_top,
+    Set.range_comp', Additive.toMul.injective.preimage_image]
 
 /-- An additive map preserving one cannot vanish on an integer basis if `1 ≠ 0` in the target.
 The basis need not be finite. -/

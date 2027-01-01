@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.IneffectiveKernel
 import TauCeti.Geometry.Lie.Exponential.LocallyConstant
-import TauCeti.Geometry.Manifold.DifferentialForm.ExtDeriv
+import TauCeti.Geometry.Manifold.DifferentialForm.DegreeZero
 import TauCeti.Geometry.Manifold.FiberBundle.LocallyConnected
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
@@ -147,9 +147,7 @@ theorem isLocallyConstant_iff_forall_mem_center_and_gaugeCovariantDeriv_eq_zero
         gaugeCovariantDeriv β A ξ = 0 := by
   -- `ξ` is locally constant exactly when `dξ = 0`.
   have hd : (IsLocallyConstant fun x ↦ ξ.val x 0) ↔ mextDeriv ξ.val = 0 := by
-    conv_rhs => rw [SmoothForm.eq_ofFunction ξ, SmoothForm.coe_ofFunction]
-    exact (mextDeriv_ofFunction_eq_zero_iff
-      (ξ.contMDiff_apply_zero.mdifferentiable (by simp))).symm
+    rw [← mextDerivₗ_zero_eq_zero_iff (IB.prod IG) ξ, ← ZeroMemClass.coe_eq_zero, mextDerivₗ_apply]
   refine ⟨fun hc ↦ ?_, fun ⟨hz, hA⟩ ↦ hd.2 ?_⟩
   · -- `-[ζ, ξ(x)] = dξ(ζ♯) = 0`.
     have hz (x : ManifoldTotalSpace G P) : ξ.val x 0 ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G) :=

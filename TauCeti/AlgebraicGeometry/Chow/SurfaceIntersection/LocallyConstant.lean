@@ -14,7 +14,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Semicontinuity
 import TauCeti.AlgebraicGeometry.Fibers.Composition
-import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
+import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
 # Intersection numbers in families of surfaces are locally constant
@@ -27,10 +27,10 @@ is a locally constant function of `s`.
 The intersection number is the second mixed difference of the Euler characteristic, which is locally
 constant on the fibres of a proper flat family. The Euler characteristic entering the definition is
 truncated: it is the alternating sum of the dimensions of `H⁰`, `H¹` and `H²`. Local constancy holds
-for the alternating sum over all degrees in which some fibre has cohomology. The two agree when the
-cohomology of the fibres vanishes in degrees at least three. We do not use this vanishing, but only
-the fact that every truncation below `n ≥ 3` computes the intersection number on a proper integral
-surface with factorial local rings
+for the alternating sum over all degrees in which some fibre has cohomology. The two agree
+because the cohomology of the fibres vanishes in degrees at least three, so every truncation below
+`n ≥ 3` computes the intersection number on a quasi-compact quasi-separated scheme of dimension at
+most two
 (`TauCeti.AlgebraicGeometry.Chow.classIntersectionNumber_eq_of_three_le`).
 
 ## Main results
@@ -79,8 +79,8 @@ theorem isLocallyConstant_classIntersectionNumber_fiber [SmoothOfRelativeDimensi
     f.isProper_fiberToSpecResidueField s
   have : SmoothOfRelativeDimension 2 (f.fiber s ↘ Spec (.of (S.residueField s))) :=
     Scheme.Hom.smoothOfRelativeDimension_fiberToSpecResidueField 2 f s
-  have : Smooth (f.fiber s ↘ Spec (.of (S.residueField s))) := SmoothOfRelativeDimension.smooth 2 _
-  have : IsRegular (f.fiber s) := IsRegular.of_smooth (f.fiber s ↘ Spec (.of (S.residueField s)))
+  have : IsNoetherian (f.fiber s) :=
+    isNoetherian_of_finiteType (f.fiber s ↘ Spec (.of (S.residueField s)))
   have hdim := topologicalKrullDim_eq_of_smoothOfRelativeDimension (n := 2)
     (f.fiber s ↘ Spec (.of (S.residueField s)))
   rw [classIntersectionNumber_eq_of_three_le _ hdim.le hn₃]

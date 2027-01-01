@@ -74,8 +74,8 @@ The isomorphism is built from a choice of such a step for each proper subspace o
   `B × (F ∖ {0})` is homotopy equivalent to `Sᵈ × B` by `(b, x) ↦ (e x / ‖e x‖, b)`.
 * `TauCeti.prodThomPairPuncturedHomotopyEquivSphere`: the same without coordinates,
   `B × (F ∖ {0}) ≃ₕ S × B` for `S` the unit sphere of `F`.
-* `TauCeti.shortExact_singularHomology_prodThomPair`: the long exact sequence of the Thom pair
-  breaks up into short exact sequences
+* `TauCeti.shortExact_singularHomology_prodThomPair`: for `F ≠ 0`, the long exact sequence of the
+  Thom pair breaks up into short exact sequences
   `0 ⟶ Hₘ₊₁(B × F, B × (F ∖ {0})) ⟶ Hₘ(B × (F ∖ {0})) ⟶ Hₘ(B × F) ⟶ 0`, since the punctured
   product bundle has a section.
 * `TauCeti.isZero_singularHomology_prodThomPair`: `Hₙ(B × F, B × (F ∖ {0})) = 0` for
@@ -100,8 +100,8 @@ The isomorphism is built from a choice of such a step for each proper subspace o
 
 ## References
 
-* A. Hatcher, *Algebraic Topology*, Section 4.D, Theorem 4D.10 and its proof (the Thom
-  isomorphism, first over a trivializing open set and then by Mayer–Vietoris).
+* A. Hatcher, *Algebraic Topology*, Section 4.D, Corollary 4D.9 (the Thom isomorphism in
+  cohomology, given a Thom class) and Theorem 4D.10 (existence of Thom classes).
 * J. W. Milnor, J. D. Stasheff, *Characteristic Classes*, Annals of Mathematics Studies 76,
   Princeton (1974), §10.
 * The contractible-base normal-fibre comparison is adapted from

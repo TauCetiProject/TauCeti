@@ -8,8 +8,9 @@ module
 public import Mathlib.Dynamics.HittingTime
 public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.Process.SingleJump.Basic
+public import TauCeti.Probability.Process.StopIndicator
 import Mathlib.Topology.Metrizable.Urysohn
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Processes stopped strictly before a random time
@@ -47,6 +48,8 @@ Bichteler–Dellacherie theorem.
   does not jump at `τ` (`MeasureTheory.leftLimProcess_stoppedProcessBefore_of_eq_coe`).
 * `MeasureTheory.norm_stoppedProcessBefore_le`: for a path with left limits, a bound of `X` at time
   `⊥` and strictly before `τ` is a bound of `X^{τ-}`.
+* `MeasureTheory.norm_stopIndicator_le_add_norm_jump`: hence a bound `c` of `X` strictly before `τ`
+  gives the bound `c + ‖X_τ - X_{τ-}‖` of `1_{τ > ⊥} X^τ`, where the jump is zero if `τ = ⊤`.
 * `MeasureTheory.StronglyAdapted.stoppedProcessBefore`: `X^{τ-}` is strongly adapted if `X` is
   strongly adapted with left limits and `τ` is a stopping time.
 
@@ -333,6 +336,30 @@ theorem norm_stoppedProcessBefore_le (hX : ∀ r, ∃ l, Tendsto (X · ω) (𝓝
     ‖stoppedProcessBefore X τ t ω‖ ≤ c :=
   stoppedProcessBefore_mem_of_isClosed (A := {x | ‖x‖ ≤ c})
     (isClosed_le continuous_norm continuous_const) hX h0 h t
+
+/-- If the norm of `X` is at most `c ≥ 0` strictly before `τ`, then `1_{τ > ⊥} X^τ` is bounded in
+norm by `c` plus the norm of the jump of `X` at `τ`. The path needs a left limit at the time `τ`
+only, where `τ` is finite. The jump is zero where `τ = ⊤`: it is evaluated at `(τ ω).untopD ⊥`, and
+there is no jump at the time `⊥`. -/
+theorem norm_stopIndicator_le_add_norm_jump
+    (hX : ∀ r : ι, τ ω = r → ∃ l, Tendsto (X · ω) (𝓝[<] r) (𝓝 l))
+    (hc : 0 ≤ c) (h : ∀ s : ι, s < τ ω → ‖X s ω‖ ≤ c) (t : ι) :
+    ‖stopIndicator τ X t ω‖ ≤
+      c + ‖X ((τ ω).untopD ⊥) ω - leftLimProcess X ((τ ω).untopD ⊥) ω‖ := by
+  rcases eq_bot_or_bot_lt (τ ω) with h0 | h0
+  · simpa [stopIndicator_apply_of_eq_bot h0] using add_nonneg hc (norm_nonneg _)
+  rcases lt_or_ge (t : WithTop ι) (τ ω) with ht | ht
+  · rw [stopIndicator_apply_of_lt ht]
+    exact (h t ht).trans (le_add_of_nonneg_right (norm_nonneg _))
+  -- From `τ = r` on, the value is `X r`, and the left value at `r` is bounded by `c`.
+  obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top WithTop.coe_ne_top ht)
+  have hr0 : ¬ IsMin r := mt isMin_iff_eq_bot.1 (WithTop.coe_lt_coe.1 (hr ▸ h0)).ne'
+  have hleft : ‖leftLimProcess X r ω‖ ≤ c := leftLimProcess_mem_of_isClosed (A := {x | ‖x‖ ≤ c})
+    (isClosed_le continuous_norm continuous_const) hr0 (hX r hr.symm)
+    fun s hs ↦ h s (hr ▸ WithTop.coe_lt_coe.2 hs)
+  rw [stopIndicator_apply_eq_of_le hr.ge (WithTop.coe_le_coe.1 (hr ▸ ht)),
+    stopIndicator_apply_of_le h0 hr.le, ← hr, WithTop.untopD_coe]
+  exact (norm_le_norm_add_norm_sub' _ _).trans (add_le_add_left hleft _)
 
 end Bound
 

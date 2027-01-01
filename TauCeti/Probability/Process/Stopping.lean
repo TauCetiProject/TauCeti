@@ -18,7 +18,8 @@ import TauCeti.Order.WithBot
 /-!
 # Stopping times and stopped paths
 
-A stopping time remains a stopping time for a larger filtration. This transports stopping
+A stopping time remains a stopping time for a larger filtration, with a larger stopping σ-algebra
+(`MeasureTheory.IsStoppingTime.measurableSpace_mono_filtration`). This transports stopping
 arguments and localizing sequences when augmenting a filtration. Finite and countable suprema
 preserve the stopping-time property (`MeasureTheory.IsStoppingTime.iSup`, for any filtration). The
 first time of a finite set at which one of finitely many events, each known at its time, occurs is a
@@ -61,12 +62,16 @@ Consequently, for a second-countable order topology on time, conditioning a vari
 the past of `σ` or on the past of `min σ τ` gives the same result
 (`MeasureTheory.condExp_min_stopping_time_ae_eq_of_stronglyMeasurable`). This second identity
 needs no integrability, since both of its sides vanish for a function which is not integrable. It
-reduces optional sampling of a martingale at two stopping times `σ`, `τ` with `τ` bounded to
-sampling at the ordered times `min σ τ ≤ τ`.
+gives the tower property at two stopping times: conditioning on the past of `τ` and then on the past
+of `σ` is conditioning on the past of `min σ τ`
+(`MeasureTheory.condExp_condExp_stopping_time_ae_eq`). This reduces optional sampling of a
+martingale at two stopping times `σ`, `τ` to sampling at each of the times `min σ τ` and `τ`.
 
 Stopping preserves path continuity, right continuity at each time or globally
 (`IsRightContinuous.stoppedProcess`), monotonicity (`Monotone.stoppedProcess`), and the càdlàg
 property globally (`IsCadlag.stoppedProcess`), including when the stopping time is infinite.
+A process stopped at a deterministic time `T` has the value of the process at `min t T` at time `t`
+(`MeasureTheory.stoppedProcess_const_coe`).
 Before a deterministic time `j`, stopping at `min j τ` is stopping at `τ`
 (`MeasureTheory.stoppedProcess_min_eq_stoppedProcess`). These pathwise facts require no
 measurability or stopping-time hypothesis and let local-martingale, stochastic-integral, and
@@ -154,6 +159,13 @@ theorem mono_filtration {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω}
     {ℱ 𝒢 : Filtration ι mΩ} {τ : Ω → WithTop ι}
     (hτ : IsStoppingTime ℱ τ) (h : ℱ ≤ 𝒢) : IsStoppingTime 𝒢 τ :=
   fun t => h t _ (hτ.measurableSet_le t)
+
+/-- The stopping σ-algebra of a stopping time grows with the filtration. Mathlib's
+`MeasureTheory.IsStoppingTime.measurableSpace_mono` compares two times for the same filtration. -/
+theorem measurableSpace_mono_filtration {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω}
+    {ℱ 𝒢 : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) (h : ℱ ≤ 𝒢) :
+    hτ.measurableSpace ≤ (hτ.mono_filtration h).measurableSpace :=
+  fun s hs ↦ ⟨iSup_mono h s hs.1, fun i ↦ h i _ (hs.2 i)⟩
 
 /-- The supremum of a countable family of stopping times is a stopping time, for any filtration:
 `{⨆ n, τ n ≤ i}` is the countable intersection of the events `{τ n ≤ i}`. -/
@@ -404,6 +416,17 @@ theorem condExp_min_stopping_time_ae_eq_of_stronglyMeasurable (hσ : IsStoppingT
   simp only [mem_compl_iff, mem_ofPred_eq, not_le] at hω ⊢
   exact hω.le
 
+/-- **Tower property** at two stopping times, which need not be comparable: conditioning on the past
+of `τ` and then on the past of `σ` is conditioning on the past of `min σ τ`. -/
+theorem condExp_condExp_stopping_time_ae_eq (hσ : IsStoppingTime ℱ σ) (hτ : IsStoppingTime ℱ τ)
+    [SigmaFinite (μ.trim (hσ.min hτ).measurableSpace_le)] :
+    μ[μ[f | hτ.measurableSpace] | hσ.measurableSpace] =ᵐ[μ]
+      μ[f | (hσ.min hτ).measurableSpace] :=
+  have hle := (hσ.min hτ).measurableSpace_mono hτ fun _ ↦ min_le_right _ _
+  have : SigmaFinite (μ.trim hτ.measurableSpace_le) := sigmaFiniteTrim_mono _ hle
+  (condExp_min_stopping_time_ae_eq_of_stronglyMeasurable hσ hτ
+    stronglyMeasurable_condExp).symm.trans (condExp_condExp_of_le hle hτ.measurableSpace_le)
+
 end ConditionalExpectation
 
 end MeasureTheory
@@ -496,6 +519,15 @@ theorem stoppedProcess_mem {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
 theorem stoppedProcess_apply {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
     (u : ι → Ω → E) (τ : Ω → WithTop ι) (i : ι) (ω : Ω) :
     stoppedProcess u τ i ω = u (min (i : WithTop ι) (τ ω)).untopA ω := rfl
+
+/-- A process stopped at a deterministic time `T` takes at time `t` its value at `min t T`. -/
+@[simp]
+theorem stoppedProcess_const_coe {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι] (u : ι → Ω → E)
+    (T t : ι) :
+    stoppedProcess u (fun _ ↦ (T : WithTop ι)) t = u (min t T) := by
+  ext ω
+  rw [stoppedProcess_apply, ← WithTop.coe_min, WithTop.untopA_eq_untop WithTop.coe_ne_top,
+    WithTop.untop_coe]
 
 /-- The stopped value of a process restricted to a set of sample points is the restriction of its
 stopped value. -/
