@@ -137,6 +137,7 @@ theorem _root_.Set.IsConvexPolytope.finite_faces {K : NonemptyCompacts E}
 
 /-- Forgetting the compact-set bundling identifies the `k`-faces of `K` with its nonempty
 exposed subsets whose vector spans have finrank `k`. -/
+@[simp]
 theorem image_coe_faces (k : ℕ) (K : NonemptyCompacts E) :
     ((↑) : NonemptyCompacts E → Set E) '' faces k K =
       {F | IsExposed ℝ (K : Set E) F ∧ F.Nonempty ∧ finrank ℝ (vectorSpan ℝ F) = k} := by
@@ -146,13 +147,6 @@ theorem image_coe_faces (k : ℕ) (K : NonemptyCompacts E) :
     exact ⟨(mem_faces.mp hG).1, G.nonempty, (mem_faces.mp hG).2⟩
   · rintro ⟨hF, hne, hdim⟩
     exact ⟨⟨⟨F, hF.isCompact_of_isCompact K.isCompact⟩, hne⟩, mem_faces.mpr ⟨hF, hdim⟩, rfl⟩
-
-/-- A set belongs to the coercion image of the `k`-faces of `K` exactly when it is a
-nonempty exposed subset whose vector span has finrank `k`. -/
-theorem mem_image_coe_faces {k : ℕ} {K : NonemptyCompacts E} {F : Set E} :
-    F ∈ ((↑) : NonemptyCompacts E → Set E) '' faces k K ↔
-      IsExposed ℝ (K : Set E) F ∧ F.Nonempty ∧ finrank ℝ (vectorSpan ℝ F) = k := by
-  simp only [image_coe_faces, Set.mem_ofPred_eq]
 
 /-- The **`k`-faces of a set of cells** `T`: the `k`-faces of its cells. -/
 def tessFaces (k : ℕ) (T : Set (NonemptyCompacts E)) : Set (NonemptyCompacts E) :=

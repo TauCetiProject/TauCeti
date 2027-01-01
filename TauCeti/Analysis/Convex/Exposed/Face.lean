@@ -185,6 +185,7 @@ theorem _root_.IsExposed.minExposedFace_subset {K F : Set X} {x : X} (hF : IsExp
 
 /-- At a point outside `K`, no exposed subset of `K` contains the point, so the intersection
 defining the minimal exposed face is `univ`. -/
+@[simp]
 theorem minExposedFace_eq_univ_of_notMem {K : Set X} {x : X} (hx : x ∉ K) :
     K.minExposedFace 𝕜 x = univ := by
   refine eq_univ_of_forall fun _ => (mem_minExposedFace_iff 𝕜).mpr fun F hF hxF => ?_

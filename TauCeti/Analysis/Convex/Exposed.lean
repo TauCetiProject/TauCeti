@@ -350,28 +350,6 @@ theorem image_of_leftInvOn {W : Type*} [AddCommMonoid W] [TopologicalSpace W] [M
     refine ⟨hxK, fun z hz => ?_⟩
     simpa only [hgf hz, hgf hxK] using hmax (f z) ⟨z, hz, rfl⟩
 
-/-- A continuous linear map `P` onto a submodule `S` containing `K` maps exposed subsets
-of `K` to exposed subsets of its image when `P` fixes every point of `S`. -/
-theorem image_of_proj {S : Submodule 𝕜 E} {P : E →L[𝕜] S} {K F : Set E}
-    (hF : IsExposed 𝕜 K F)
-    (hP : Function.LeftInverse P ((↑) : S → E)) (hKS : K ⊆ S) :
-    IsExposed 𝕜 (P '' K) (P '' F) := by
-  have hInv : Set.LeftInvOn S.subtypeL P (S : Set E) :=
-    (Subtype.range_val (s := (S : Set E))) ▸ hP.rightInvOn_range
-  exact hF.image_of_leftInvOn (g := S.subtypeL) (hInv.mono hKS)
-
-/-- If the continuous linear map `P` fixes the points of the submodule `S` containing `K`,
-the inclusion of `S` maps exposed subsets `G` of `P '' K` to exposed subsets of `K`. -/
-theorem coe_image_of_proj {S : Submodule 𝕜 E} {P : E →L[𝕜] S} {K : Set E}
-    {G : Set S} (hG : IsExposed 𝕜 (P '' K) G)
-    (hP : Function.LeftInverse P ((↑) : S → E)) (hKS : K ⊆ S) :
-    IsExposed 𝕜 K ((↑) '' G : Set E) := by
-  have hInv : Set.LeftInvOn S.subtypeL P (S : Set E) :=
-    (Subtype.range_val (s := (S : Set E))) ▸ hP.rightInvOn_range
-  have himage := hG.image_of_leftInvOn (f := S.subtypeL) (g := P) (hP.leftInvOn _)
-  rw [(hInv.mono hKS).image_image' (fun _ hx => hx)] at himage
-  exact himage
-
 end Projection
 
 section Compact

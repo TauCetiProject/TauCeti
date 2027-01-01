@@ -411,41 +411,35 @@ private theorem IsCell.ite_neg_one_pow_finrank_direction_comap_sliceMap
       else
         (-1 : ℤ) ^ (finrank ℝ A.direction - 1) *
           Set.indicator (Ioo (sInf (f '' C)) (sSup (f '' C))) 1 t := by
+  have hs := slice_nonempty_iff f he t C
+  have hcontribution (d : ℕ) (hd : (slice f e t C).Nonempty →
+      finrank ℝ (AffineSubspace.comap (sliceMap f e t) A).direction = d) :
+      (if (slice f e t C).Nonempty then
+        (-1 : ℤ) ^ finrank ℝ (AffineSubspace.comap (sliceMap f e t) A).direction else 0) =
+      (-1 : ℤ) ^ d * Set.indicator (f '' C) 1 t := by
+    by_cases hn : (slice f e t C).Nonempty
+    · simp only [ite_eq_left hn, hd hn, Set.indicator_of_mem (hs.mp hn), Pi.one_apply, mul_one]
+    · have hnot : t ∉ f '' C := fun ht => hn (hs.mpr ht)
+      simp only [ite_eq_right hn, Set.indicator_of_notMem hnot, mul_zero]
+  have hrank (hn : (slice f e t C).Nonempty) :=
+    finrank_direction_comap_sliceMap f e t A (hn.mono fun _ hw => hC.subset hw)
   by_cases hi : ∀ v ∈ A.direction, f v = 0
-  · rw [ite_eq_left hi]
-    by_cases hne : (slice f e t C).Nonempty
-    · rw [ite_eq_left hne,
-        finrank_direction_comap_sliceMap f e t A (hne.mono fun _ hw => hC.subset hw),
-        ite_eq_left hi]
-      have ht : t = f p := by
-        obtain ⟨w, hw'⟩ := hne
-        have hwt : f (sliceMap f e t w) = t := by simp [sliceMap_apply, he]
-        rw [← hwt]
+  · have himage : f '' C = {f p} := by
+      ext y
+      simp only [Set.mem_image, Set.mem_singleton_iff]
+      constructor
+      · rintro ⟨v, hv, rfl⟩
         exact LinearMap.apply_eq_of_direction_le_ker (f : V →ₗ[ℝ] ℝ) (P := (A : Set V))
-          (by rw [AffineSubspace.affineSpan_coe]
-              exact fun v hv => LinearMap.mem_ker.2 (hi v hv)) (hC.subset hw') (hC.subset hp)
-      simp [ht]
-    · have ht : t ≠ f p := by
-        intro ht
-        apply hne
-        rw [slice_nonempty_iff f he]
-        exact ⟨p, hp, ht.symm⟩
-      simp [hne, ht]
-  · rw [ite_eq_right hi]
-    by_cases hne : (slice f e t C).Nonempty
-    · rw [ite_eq_left hne,
-        finrank_direction_comap_sliceMap f e t A (hne.mono fun _ hw => hC.subset hw),
-        ite_eq_right hi]
-      have ht : t ∈ Ioo (sInf (f '' C)) (sSup (f '' C)) := by
-        rw [← (hC.image_eq_Ioo f hi).1]
-        exact (slice_nonempty_iff f he t C).1 hne
-      simp [ht]
-    · have ht : t ∉ Ioo (sInf (f '' C)) (sSup (f '' C)) := by
-        intro ht
-        apply hne
-        rw [slice_nonempty_iff f he, (hC.image_eq_Ioo f hi).1]
-        exact ht
-      simp [hne, ht]
+          (by
+            rw [AffineSubspace.affineSpan_coe]
+            exact fun w hw => LinearMap.mem_ker.2 (hi w hw))
+          (hC.subset hv) (hC.subset hp)
+      · rintro rfl
+        exact ⟨p, hp, rfl⟩
+    rw [ite_eq_left hi, ← himage]
+    exact hcontribution _ fun hn => by rw [hrank hn, ite_eq_left hi]
+  · rw [ite_eq_right hi, ← (hC.image_eq_Ioo f hi).1]
+    exact hcontribution _ fun hn => by rw [hrank hn, ite_eq_right hi]
 
 -- In a subsingleton space every cell is the whole space.
 private theorem IsCell.sum_mul_neg_one_pow_finrank_direction_of_subsingleton
@@ -574,15 +568,15 @@ private theorem isCell_intrinsicInterior {F : Set E} (hFp : IsConvexPolytope F)
   · intro x hx
     exact intrinsicInterior_mem_nhdsWithin_affineSpan hx
 
-/-- The nonempty exposed subsets of a convex polytope. -/
+/-- The nonempty exposed subsets of `K`. -/
 private def nonemptyExposedFaces (K : Set E) : Set (Set E) := {F | IsExposed ℝ K F ∧ F.Nonempty}
 
-private theorem finite_exposedFaces {K : Set E} (hK : IsConvexPolytope K) :
+private theorem finite_nonemptyExposedFaces {K : Set E} (hK : IsConvexPolytope K) :
     (nonemptyExposedFaces K).Finite :=
   hK.finite_setOf_isExposed.subset fun _ h => h.1
 
-private theorem mem_toFinset_finite_exposedFaces {K F : Set E} (hK : IsConvexPolytope K) :
-    F ∈ (finite_exposedFaces hK).toFinset ↔ IsExposed ℝ K F ∧ F.Nonempty := by
+private theorem mem_toFinset_finite_nonemptyExposedFaces {K F : Set E} (hK : IsConvexPolytope K) :
+    F ∈ (finite_nonemptyExposedFaces hK).toFinset ↔ IsExposed ℝ K F ∧ F.Nonempty := by
   simp [Set.Finite.mem_toFinset, nonemptyExposedFaces]
 
 end Faces
@@ -594,24 +588,26 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- The indicators of the relative interiors of the nonempty exposed faces of a polytope sum to
 the indicator of the polytope. -/
 private theorem sum_indicator_intrinsicInterior {K : Set E} (hK : IsConvexPolytope K) (x : E) :
-    ∑ F : (finite_exposedFaces hK).toFinset,
+    ∑ F : (finite_nonemptyExposedFaces hK).toFinset,
       (1 : ℤ) * Set.indicator (intrinsicInterior ℝ (F : Set E)) 1 x = Set.indicator K 1 x := by
   classical
   by_cases hx : x ∈ K
   · obtain ⟨F0, hF0, huniq⟩ :=
       hK.isConvexPolyhedron.existsUnique_isExposed_and_mem_intrinsicInterior hx
-    have hF0SF : F0 ∈ (finite_exposedFaces hK).toFinset :=
-      (mem_toFinset_finite_exposedFaces hK).2 ⟨hF0.1, ⟨x, intrinsicInterior_subset hF0.2⟩⟩
+    have hF0SF : F0 ∈ (finite_nonemptyExposedFaces hK).toFinset :=
+      (mem_toFinset_finite_nonemptyExposedFaces hK).2 ⟨hF0.1, ⟨x, intrinsicInterior_subset hF0.2⟩⟩
     rw [Set.indicator_of_mem hx, Pi.one_apply]
-    rw [Fintype.sum_eq_single (⟨F0, hF0SF⟩ : (finite_exposedFaces hK).toFinset)]
+    rw [Fintype.sum_eq_single (⟨F0, hF0SF⟩ : (finite_nonemptyExposedFaces hK).toFinset)]
     · simp [Set.indicator_of_mem hF0.2]
     · intro F hF
       have hn : x ∉ intrinsicInterior ℝ (F : Set E) := fun hxF =>
-        hF (Subtype.ext (huniq F ⟨((mem_toFinset_finite_exposedFaces hK).1 F.property).1, hxF⟩))
+        hF (Subtype.ext (huniq F
+          ⟨((mem_toFinset_finite_nonemptyExposedFaces hK).1 F.property).1, hxF⟩))
       simp [Set.indicator_of_notMem hn]
   · rw [Set.indicator_of_notMem hx]
     refine Finset.sum_eq_zero fun F _ => ?_
-    have hFK : (F : Set E) ⊆ K := ((mem_toFinset_finite_exposedFaces hK).1 F.property).1.subset
+    have hFK : (F : Set E) ⊆ K :=
+      ((mem_toFinset_finite_nonemptyExposedFaces hK).1 F.property).1.subset
     have : x ∉ intrinsicInterior ℝ (F : Set E) := fun h => hx (hFK (intrinsicInterior_subset h))
     simp [Set.indicator_of_notMem this]
 
@@ -619,15 +615,15 @@ private theorem sum_indicator_intrinsicInterior {K : Set E} (hK : IsConvexPolyto
 nonempty exposed faces. -/
 private theorem sum_exposed_eq_one_of_finiteDimensional {K : Set E} (hK : IsConvexPolytope K)
     (hne : K.Nonempty) :
-    ∑ F ∈ (finite_exposedFaces hK).toFinset,
+    ∑ F ∈ (finite_nonemptyExposedFaces hK).toFinset,
       (-1 : ℤ) ^ finrank ℝ (vectorSpan ℝ F) = 1 := by
   classical
-  let SF := (finite_exposedFaces hK).toFinset
+  let SF := (finite_nonemptyExposedFaces hK).toFinset
   let C : SF → Set E := fun F => intrinsicInterior ℝ (F : Set E)
   let A : SF → AffineSubspace ℝ E := fun F => affineSpan ℝ (F : Set E)
   have hcell : ∀ F : SF, IsCell (C F) (A F) := by
     intro F
-    have hF := (mem_toFinset_finite_exposedFaces hK).1 F.property
+    have hF := (mem_toFinset_finite_nonemptyExposedFaces hK).1 F.property
     exact isCell_intrinsicInterior (hK.of_isExposed hF.1) hF.2
   have hsum := sum_indicator_intrinsicInterior hK
   have hmain := euler_cells_aux (finrank ℝ E) (V := E) rfl C A (fun _ => 1) hcell K
@@ -649,7 +645,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The Euler relation for a polytope, as a sum over its nonempty exposed faces. -/
 private theorem sum_exposed_eq_one {K : Set E} (hK : IsConvexPolytope K) (hne : K.Nonempty) :
-    ∑ F ∈ (finite_exposedFaces hK).toFinset,
+    ∑ F ∈ (finite_nonemptyExposedFaces hK).toFinset,
       (-1 : ℤ) ^ finrank ℝ (vectorSpan ℝ F) = 1 := by
   classical
   -- `K` lies in the finite-dimensional span `S` of its extreme points; `P` projects onto `S`.
@@ -674,17 +670,20 @@ private theorem sum_exposed_eq_one {K : Set E} (hK : IsConvexPolytope K) (hne : 
   -- `G ↦ (↑) '' G`, and it keeps the dimension.
   refine Finset.sum_nbij' (fun F => P '' F) (fun G => (↑) '' G) ?_ ?_ ?_ ?_ ?_
   · intro F hF
-    obtain ⟨hFexp, hFne⟩ := (mem_toFinset_finite_exposedFaces hK).1 hF
-    exact (mem_toFinset_finite_exposedFaces hK').2 ⟨hFexp.image_of_proj hP hKS, hFne.image _⟩
+    obtain ⟨hFexp, hFne⟩ := (mem_toFinset_finite_nonemptyExposedFaces hK).1 hF
+    exact (mem_toFinset_finite_nonemptyExposedFaces hK').2
+      ⟨hFexp.image_of_leftInvOn (g := S.subtypeL) (hInv.mono hKS), hFne.image _⟩
   · intro G hG
-    obtain ⟨hGexp, hGne⟩ := (mem_toFinset_finite_exposedFaces hK').1 hG
-    exact (mem_toFinset_finite_exposedFaces hK).2 ⟨hGexp.coe_image_of_proj hP hKS, hGne.image _⟩
+    obtain ⟨hGexp, hGne⟩ := (mem_toFinset_finite_nonemptyExposedFaces hK').1 hG
+    have h := hGexp.image_of_leftInvOn (f := ((↑) : S → E)) (g := P) (hP.leftInvOn _)
+    rw [hleft K Subset.rfl] at h
+    exact (mem_toFinset_finite_nonemptyExposedFaces hK).2 ⟨h, hGne.image _⟩
   · intro F hF
-    exact hleft F ((mem_toFinset_finite_exposedFaces hK).1 hF).1.subset
+    exact hleft F ((mem_toFinset_finite_nonemptyExposedFaces hK).1 hF).1.subset
   · intro G _
     exact (hP.leftInvOn G).image_image' Subset.rfl
   · intro F hF
-    have hFK := ((mem_toFinset_finite_exposedFaces hK).1 hF).1.subset
+    have hFK := ((mem_toFinset_finite_nonemptyExposedFaces hK).1 hF).1.subset
     have hinj : Function.Injective S.subtype.toAffineMap := by
       simpa only [LinearMap.coe_toAffineMap, Submodule.coe_subtype] using
         (Subtype.val_injective : Function.Injective (Subtype.val : S → E))
@@ -702,22 +701,22 @@ theorem _root_.Set.IsConvexPolytope.sum_neg_one_pow_mul_ncard_faces_eq_one
     ∑ k ∈ Finset.range (finrank ℝ (vectorSpan ℝ (K : Set E)) + 1),
       (-1 : ℤ) ^ k * (faces k K).ncard = 1 := by
   classical
-  let SF := (finite_exposedFaces hK).toFinset
+  let SF := (finite_nonemptyExposedFaces hK).toFinset
   have hmem (F : Set E) : F ∈ SF ↔ IsExposed ℝ (K : Set E) F ∧ F.Nonempty :=
-    mem_toFinset_finite_exposedFaces hK
+    mem_toFinset_finite_nonemptyExposedFaces hK
   have hcard : ∀ k, (faces k K).ncard =
       (SF.filter fun F => finrank ℝ (vectorSpan ℝ F) = k).card := by
     intro k
     rw [← Set.ncard_coe_finset, ← Set.ncard_image_of_injective _ SetLike.coe_injective]
     congr 1
     ext F
-    simp only [mem_image_coe_faces, Finset.coe_filter, Set.mem_ofPred_eq, hmem, and_assoc]
+    simp only [image_coe_faces, Finset.coe_filter, Set.mem_ofPred_eq, hmem, and_assoc]
   have hle : ∀ F ∈ SF, finrank ℝ (vectorSpan ℝ F) ∈
       Finset.range (finrank ℝ (vectorSpan ℝ (K : Set E)) + 1) := by
     intro F hF
     have := hK.finiteDimensional_vectorSpan
     rw [Finset.mem_range, Nat.lt_succ_iff]
-    have h := vectorSpan_mono ℝ ((mem_toFinset_finite_exposedFaces hK).1 hF).1.subset
+    have h := vectorSpan_mono ℝ ((mem_toFinset_finite_nonemptyExposedFaces hK).1 hF).1.subset
     exact Submodule.finrank_mono h
   calc
     _ = ∑ F ∈ SF, (-1 : ℤ) ^ finrank ℝ (vectorSpan ℝ F) := by
