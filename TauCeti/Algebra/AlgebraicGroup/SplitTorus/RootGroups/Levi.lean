@@ -214,8 +214,8 @@ has root groups for the root datum `b.leviPairing J`, whose roots are the roots 
 noncomputable def standardLevi :
     (T.codRestrict (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal
       (P.toLinearMap.coweightCocharacter y))).RootGroups (b.leviPairing J) :=
-  -- The cast is needed: the body of `leviPairing` is not exposed, so `leviPairing_def` does not hold
-  -- by `rfl` here.
+  -- The cast is needed: the body of `leviPairing` is not exposed, so `leviPairing_def` does not
+  -- hold by `rfl` here.
   (b.leviPairing_def J).symm ▸
     D.levi (P.toLinearMap.coweightCocharacter y) (· ∈ leviRoots P b J) fun i ↦ by
       rw [LinearMap.pairing_coweightCocharacter]
