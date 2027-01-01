@@ -168,7 +168,7 @@ theorem directedGeodesicNetworkVertices_eq_pair_of_injOn {e : X × ℝ → X × 
     exact hne r hr (he r ⟨(hs.trans hr.1).le, (hr.2.trans hu.2).le⟩)
 
 /-- The Dirichlet network has no interior vertices. -/
-theorem directedGeodesicNetworkVertices_dirichletMetric (p q : ℝ × ℝ) :
+@[simp] theorem directedGeodesicNetworkVertices_dirichletMetric (p q : ℝ × ℝ) :
     directedGeodesicNetworkVertices dirichletMetric p q = {p, q} := by
   apply directedGeodesicNetworkVertices_eq_pair_of_injOn
   rintro ⟨x, s⟩ hx ⟨y, t⟩ hy (hst : s = t)
