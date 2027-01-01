@@ -21,8 +21,8 @@ and Casimir `n (n + 2) / 4`. The reflection `A = diag(1, -1)` acts on it by
 
 These modules are the twists of the symmetric powers of the standard representation of `GL₂(ℝ)` by
 characters of the determinant
-(`TauCeti.exists_bijective_gl2FiniteGKModuleHom_gl2CoefficientGKModule`). They are all the irreducible
-finite-dimensional `(𝔤𝔩₂(ℂ), O(2))`-modules with compact weights
+(`TauCeti.exists_bijective_gl2FiniteGKModuleHom_gl2CoefficientGKModule`). They are all the
+irreducible finite-dimensional `(𝔤𝔩₂(ℂ), O(2))`-modules with compact weights
 (`TauCeti.GKModule.IsIrreducible.exists_bijective_gl2FiniteGKModuleHom`).
 
 ## Main definitions

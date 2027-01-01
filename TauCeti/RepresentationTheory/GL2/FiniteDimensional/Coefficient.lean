@@ -31,10 +31,10 @@ Let `u = (1, i)` and `w = (1, -i)` be the columns of the Cayley matrix `C`, the 
 rotations, and `n = a - b`. The vectors `(-1)^i u^i w^{n-i} ⊗ 1`, up to the common scalar
 `det(C)^b`, are the images under `C` of the signed monomials `(-1)^i x^i y^{n-i} ⊗ 1`. They form the
 basis `TauCeti.gl2CoefficientCompactBasis a b`, of compact weights `2i - n`. The raising operator
-satisfies `X_c w = u` and `X_c u = 0`, and the reflection `A = diag(1, -1)` exchanges `u` and `w` and
-has determinant `-1`. So they satisfy the relations of the weight vectors `v_{2i-n}`, with the sign
-`(-1)^{n+b} = (-1)^a` for `A`. The sign `δ` is thus the parity of the highest weight `a`, and not
-that of the exponent `b` of the determinant.
+satisfies `X_c w = u` and `X_c u = 0`, and the reflection `A = diag(1, -1)` exchanges `u` and `w`
+and has determinant `-1`. So they satisfy the relations of the weight vectors `v_{2i-n}`, with the
+sign `(-1)^{n+b} = (-1)^a` for `A`. The sign `δ` is thus the parity of the highest weight `a`, and
+not that of the exponent `b` of the determinant.
 
 ## Main definitions
 
@@ -180,7 +180,8 @@ private theorem compactFamily_of_eq {ℓ : ℤ} (i : Fin ((a - b).toNat + 1))
 private theorem isWeightFamily_compactFamily (hab : b ≤ a) (s : ℂ) :
     IsWeightFamily (gl2CoefficientGKModule a b s)
       (gl2FiniteWeights (a - b).toNat) (a : ZMod 2) (-((a - b).toNat : ℂ))
-      fun ℓ ↦ ((isRationalRep_gl2CoefficientRep a b).gkSpaceEquiv s).symm (compactFamily a b ℓ) where
+      fun ℓ ↦ ((isRationalRep_gl2CoefficientRep a b).gkSpaceEquiv s).symm
+        (compactFamily a b ℓ) where
   mem {ℓ} hℓ := by
     obtain ⟨i, hi⟩ := mem_gl2FiniteWeights_iff_exists_fin.1 hℓ
     rw [IsRationalRep.compactWeightSpace_gkModule, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,

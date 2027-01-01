@@ -78,7 +78,8 @@ theorem coe_symPowerRepEquivPolynomialRep_differential (h : IsRationalRep (symPo
     (X : Matrix (Fin n) (Fin n) ℂ) (x : Sym[ℂ]^d(Fin n → ℂ)) :
     (symPowerRepEquivPolynomialRep ℂ n d (h.differential X x) : MvPolynomial (Fin n) ℂ) =
       ∑ i, ∑ j, X i j •
-        polynomialOperator ℂ i j (symPowerRepEquivPolynomialRep ℂ n d x : MvPolynomial (Fin n) ℂ) := by
+        polynomialOperator ℂ i j
+          (symPowerRepEquivPolynomialRep ℂ n d x : MvPolynomial (Fin n) ℂ) := by
   ext s
   refine h.apply_differential_eq_of_hasDerivAt
     (lcoeff ℂ s ∘ₗ (homogeneousSubmodule (Fin n) ℂ d).subtype ∘ₗ
@@ -96,7 +97,8 @@ theorem coe_symPowerRepEquivPolynomialRep_differential_single
     (h : IsRationalRep (symPowerRep ℂ n d)) (i j : Fin n) (x : Sym[ℂ]^d(Fin n → ℂ)) :
     (symPowerRepEquivPolynomialRep ℂ n d (h.differential (Matrix.single i j 1) x) :
         MvPolynomial (Fin n) ℂ) =
-      polynomialOperator ℂ i j (symPowerRepEquivPolynomialRep ℂ n d x : MvPolynomial (Fin n) ℂ) := by
+      polynomialOperator ℂ i j
+        (symPowerRepEquivPolynomialRep ℂ n d x : MvPolynomial (Fin n) ℂ) := by
   rw [coe_symPowerRepEquivPolynomialRep_differential, Finset.sum_eq_single i,
     Finset.sum_eq_single j]
   · simp

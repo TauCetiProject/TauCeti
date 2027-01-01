@@ -12,11 +12,12 @@ public import TauCeti.RepresentationTheory.GL2.CompactWeight.WeightSpace.Basic
 /-!
 # Compact weights of the `(𝔤𝔩₂(ℂ), O(2))`-module of a rational representation
 
-A rational representation `ρ` of `GL₂(ℂ)` has compact weight spaces `TauCeti.compactWeightSpace ρ ℓ`,
-on which the rotation `r_θ ∈ GL₂(ℂ)` acts by `e^{iℓθ}`, and so has its `(𝔤𝔩₂(ℂ), O(2))`-module
-`TauCeti.IsRationalRep.gkModule hρ s`, where `r_θ` is taken in `O(2)`. Since `O(2)` acts on the
-latter through `ρ`, the two agree, for every `s`. In the same way the reflection `A = diag(1, -1)`
-of `O(2)` is conjugate by the Cayley matrix to the permutation matrix `[[0, 1], [1, 0]]`.
+A rational representation `ρ` of `GL₂(ℂ)` has compact weight spaces
+`TauCeti.compactWeightSpace ρ ℓ`, on which the rotation `r_θ ∈ GL₂(ℂ)` acts by `e^{iℓθ}`, and so has
+its `(𝔤𝔩₂(ℂ), O(2))`-module `TauCeti.IsRationalRep.gkModule hρ s`, where `r_θ` is taken in `O(2)`.
+Since `O(2)` acts on the latter through `ρ`, the two agree, for every `s`. In the same way the
+reflection `A = diag(1, -1)` of `O(2)` is conjugate by the Cayley matrix to the permutation matrix
+`[[0, 1], [1, 0]]`.
 
 ## Main results
 
