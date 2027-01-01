@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Jacobson.Radical
+public import TauCeti.RingTheory.TowerLimit
 public import TauCeti.RingTheory.WittVector.Truncated.Ghost
 
 import TauCeti.RingTheory.Jacobson.Basic
@@ -20,9 +21,10 @@ its ghost components are units (`TruncatedWittVector.isUnit_iff_forall_isUnit_gh
 particular, an integer invertible in `R` is invertible in every `W_n(R)`, and conversely when `n`
 is positive, so `W_n(R)` is a `ℤ_(p)`-algebra whenever `R` is one.
 
-A Witt vector `x : W(R)` is a unit exactly when all of its truncations are
-(`WittVector.isUnit_iff_forall_isUnit_truncate`), since the inverses of the truncations are
-compatible. The `n`-th ghost component of `x` is `x₀ ^ (p ^ n)` modulo `p`
+The ring `W(R)` is the limit of the tower of its truncations `W_n(R)`
+(`WittVector.isRingTowerLimit_truncate`), so a Witt vector `x : W(R)` is a unit exactly when all of
+its truncations are (`WittVector.isUnit_iff_forall_isUnit_truncate`). The `n`-th ghost component
+of `x` is `x₀ ^ (p ^ n)` modulo `p`
 (`WittVector.natCast_dvd_ghostComponent_sub_coeff_zero_pow`), so when `p` lies in the Jacobson
 radical of `R`, the Witt vector `x` is a unit exactly when its zeroth coordinate `x₀` is
 (`WittVector.isUnit_iff_isUnit_coeff_zero_of_natCast_mem_jacobson`). This holds for instance over
@@ -94,28 +96,29 @@ namespace WittVector
 
 variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
 
+/-- `W(R)` is the limit of the tower `⋯ → W_2(R) → W_1(R) → W_0(R)` of its truncations. -/
+theorem isRingTowerLimit_truncate :
+    TauCeti.IsRingTowerLimit
+      (fun n ↦ TruncatedWittVector.truncate (p := p) (R := R) n.le_succ)
+      (fun n ↦ truncate (p := p) (R := R) n) where
+  comp_eq n := TruncatedWittVector.truncate_comp_wittVector_truncate n.le_succ
+  existsUnique x hx := by
+    -- The `k`-th coordinate of a compatible family can be read off at any length above `k`.
+    have hcoeff {k n : ℕ} (hk : k < n) :
+        (x n).coeff ⟨k, hk⟩ = (x (k + 1)).coeff (Fin.last k) := by
+      induction n, hk using Nat.le_induction with
+      | base => exact congrArg (fun i ↦ (x (k + 1)).coeff i) (Fin.ext (Fin.val_last k).symm)
+      | succ n hk ih =>
+        rw [← ih, ← hx n, TruncatedWittVector.coeff_truncate, Fin.castLE_mk]
+    refine ⟨mk p fun k ↦ (x (k + 1)).coeff (Fin.last k), fun n ↦ ?_, fun y hy ↦ ?_⟩
+    · exact TruncatedWittVector.ext fun i ↦ by rw [coeff_truncate, coeff_mk, ← hcoeff i.isLt]
+    · ext k
+      simp [← hy (k + 1)]
+
 /-- A Witt vector is a unit exactly when all of its truncations are units. -/
 theorem isUnit_iff_forall_isUnit_truncate {x : WittVector p R} :
-    IsUnit x ↔ ∀ n, IsUnit (truncate n x) := by
-  refine ⟨fun hx n ↦ hx.map _, fun hx ↦ ?_⟩
-  -- The inverses of the truncations are compatible under restriction, so their coordinates are
-  -- the coordinates of a single Witt vector `y`, which is then an inverse of `x`.
-  have hcompat {m n : ℕ} (h : m ≤ n) : TruncatedWittVector.truncate h ↑(hx n).unit⁻¹ =
-      (↑(hx m).unit⁻¹ : TruncatedWittVector p m R) := by
-    refine (Units.inv_eq_of_mul_eq_one_left ?_).symm
-    rw [IsUnit.unit_spec, ← TruncatedWittVector.truncate_wittVector_truncate h x, ← map_mul,
-      IsUnit.val_inv_mul, map_one]
-  let y : WittVector p R :=
-    mk p fun k ↦ (↑(hx (k + 1)).unit⁻¹ : TruncatedWittVector p (k + 1) R).coeff (Fin.last k)
-  have hy (n : ℕ) : truncate n y = ↑(hx n).unit⁻¹ := by
-    refine TruncatedWittVector.ext fun i ↦ ?_
-    rw [coeff_truncate, coeff_mk, ← hcompat (Nat.succ_le_of_lt i.isLt),
-      TruncatedWittVector.coeff_truncate]
-    rfl
-  refine IsUnit.of_mul_eq_one y (sub_eq_zero.1 ?_)
-  rw [← Ideal.mem_bot, ← TruncatedWittVector.iInf_ker_truncate, Submodule.mem_iInf]
-  intro n
-  rw [RingHom.mem_ker, map_sub, map_mul, hy, IsUnit.mul_val_inv, map_one, sub_self]
+    IsUnit x ↔ ∀ n, IsUnit (truncate n x) :=
+  isRingTowerLimit_truncate.isUnit_iff_forall_isUnit_π
 
 /-- The `n`-th ghost component of a Witt vector `x` is `x₀ ^ (p ^ n)` modulo `p`. -/
 theorem natCast_dvd_ghostComponent_sub_coeff_zero_pow (n : ℕ) (x : WittVector p R) :

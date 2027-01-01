@@ -37,7 +37,8 @@ properties of `u₀` that make `V'` work are:
 Then `V'` restricts to an additive bijection `W^(R) ≃ I^_R`
 (`RingHom.zinkVerschiebungEquiv`). Its inverse `V'⁻¹` is Frobenius-semilinear,
 `V'⁻¹ (b a) = F b · V'⁻¹ a` (`RingHom.zinkVerschiebungEquiv_symm_smul`), and satisfies
-`F a = p u₀ · V'⁻¹ a` on `I^_R` (`RingHom.coe_zinkRingFrobenius_eq`), where
+`F a = p u₀ · V'⁻¹ a` on `I^_R`
+(`RingHom.coe_zinkRingFrobenius_eq_mul_zinkVerschiebungEquiv_symm`), where
 `p u₀ = F (V u₀)` is `p` for odd `p` and `2 - [4]` for `p = 2`
 (`WittVector.natCast_mul_zinkUnit_of_eq_two`). The reduction `W^(R) → W(k)` carries `V'` to the
 Verschiebung of `W(k)` (`RingHom.zinkRingReduction_zinkVerschiebungEquiv`).
@@ -58,7 +59,8 @@ with vanishing zeroth coordinate, which is `V t` for some `t ∈ W^(𝔞)`; then
 
 * `RingHom.zinkVerschiebung_mem_zinkRing`: `V'` preserves Zink's ring, for every prime `p`.
 * `RingHom.exists_zinkVerschiebung_eq`: every element of `I^_R` is `V' x` for some `x ∈ W^(R)`.
-* `RingHom.zinkVerschiebungEquiv_symm_smul`, `RingHom.coe_zinkRingFrobenius_eq`: `V'⁻¹` is
+* `RingHom.zinkVerschiebungEquiv_symm_smul`,
+  `RingHom.coe_zinkRingFrobenius_eq_mul_zinkVerschiebungEquiv_symm`: `V'⁻¹` is
   Frobenius-semilinear, and `F = p u₀ · V'⁻¹` on `I^_R`.
 * `WittVector.isUnit_zinkUnit`, `WittVector.natCast_mul_zinkUnit_of_eq_two`: `u₀` is a unit, and
   `2 u₀ = 2 - [4]` for `p = 2`.
@@ -186,6 +188,7 @@ theorem coeff_zero_zinkVerschiebung (x : 𝕎 R) : (zinkVerschiebung p R x).coef
   verschiebung_coeff_zero _
 
 /-- The modified Verschiebung is compatible with every ring homomorphism. -/
+@[simp]
 theorem map_zinkVerschiebung {S : Type*} [CommRing S] (f : R →+* S) (x : 𝕎 R) :
     map f (zinkVerschiebung p R x) = zinkVerschiebung p S (map f x) := by
   rw [zinkVerschiebung_apply, zinkVerschiebung_apply, map_verschiebung, map_mul, map_zinkUnit]
@@ -282,7 +285,7 @@ variable (π hπ) in
 /-- **The modified Verschiebung of Zink's ring**: the additive bijection `V' : W^(R) ≃ I^_R`,
 `x ↦ V (u₀ x)`. It is the Verschiebung for odd `p` (`WittVector.zinkVerschiebung_of_ne_two`).
 Its inverse `V'⁻¹` is Frobenius-semilinear (`zinkVerschiebungEquiv_symm_smul`) with
-`F = p u₀ · V'⁻¹` on `I^_R` (`coe_zinkRingFrobenius_eq`). -/
+`F = p u₀ · V'⁻¹` on `I^_R` (`coe_zinkRingFrobenius_eq_mul_zinkVerschiebungEquiv_symm`). -/
 def zinkVerschiebungEquiv : zinkRing π hπ ≃+ zinkIdeal π hπ :=
   AddEquiv.ofBijective (({
       toFun x := ⟨⟨zinkVerschiebung p R x, zinkVerschiebung_mem_zinkRing x.property⟩,
@@ -323,7 +326,7 @@ theorem zinkVerschiebungEquiv_symm_smul (b : zinkRing π hπ) (a : zinkIdeal π 
 
 /-- On `I^_R`, the Frobenius is `p u₀ · V'⁻¹`. Here `p u₀` is `p` for odd `p`, and `2 - [4]` for
 `p = 2` (`WittVector.natCast_mul_zinkUnit_of_eq_two`). -/
-theorem coe_zinkRingFrobenius_eq (a : zinkIdeal π hπ) :
+theorem coe_zinkRingFrobenius_eq_mul_zinkVerschiebungEquiv_symm (a : zinkIdeal π hπ) :
     (zinkRingFrobenius π hπ a : 𝕎 R) =
       p * zinkUnit p R * ((zinkVerschiebungEquiv π hπ).symm a : 𝕎 R) := by
   rw [coe_zinkRingFrobenius, ← zinkVerschiebung_zinkVerschiebungEquiv_symm,
