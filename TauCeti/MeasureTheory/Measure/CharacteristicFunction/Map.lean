@@ -59,8 +59,8 @@ theorem _root_.AEMeasurable.charFun_map_sub_const [BorelSpace E] {Ω : Type*} [M
   simp
 
 omit [OpensMeasurableSpace E] in
-/-- Translating a law by `-c` moves its characteristic function at `t` away from `1` by at most
-`‖t‖ * ‖c‖`. -/
+/-- After translating a law `μ` by `-c`, the distance of its characteristic function at `t`
+from `1` is at most `‖1 - charFun μ t‖ + ‖t‖ * ‖c‖`. -/
 theorem norm_charFun_map_sub_const_sub_one_le [BorelSpace E] {μ : Measure E} (c t : E) :
     ‖charFun (μ.map fun x ↦ x - c) t - 1‖ ≤ ‖1 - charFun μ t‖ + ‖t‖ * ‖c‖ := by
   have hs := (aemeasurable_id (μ := μ)).charFun_map_sub_const c t

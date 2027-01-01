@@ -18,6 +18,7 @@ import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.PowSubExp
+import TauCeti.MeasureTheory.Integral.Bochner.Truncation
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.Probability.InfinitelyDivisible.Exponent
@@ -73,18 +74,6 @@ def clippedMean (μ : Measure ℝ) : ℝ := ∫ x, clipUnit x ∂μ
 theorem clippedMean_def (μ : Measure ℝ) :
     clippedMean μ = ∫ x, clipUnit x ∂μ := (rfl)
 
-/-- Clipping to `[-1, 1]` is integrable against a finite measure. -/
-theorem integrable_clipUnit {μ : Measure ℝ} [IsFiniteMeasure μ] :
-    Integrable clipUnit μ :=
-  Integrable.of_bound continuous_clipUnit.aestronglyMeasurable 1 <| .of_forall fun x ↦ by
-    simpa [Real.norm_eq_abs] using abs_le.2 (clipUnit_mem_Icc x)
-
-/-- Clipping the translate `y - c` to `[-1, 1]` is integrable against a finite measure. -/
-theorem integrable_clipUnit_sub_const {μ : Measure ℝ} [IsFiniteMeasure μ] (c : ℝ) :
-    Integrable (fun y : ℝ ↦ clipUnit (y - c)) μ :=
-  Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1 <| .of_forall fun y ↦ by
-    simpa [Real.norm_eq_abs] using abs_le.2 (clipUnit_mem_Icc (y - c))
-
 /-- The clipped mean of a probability measure is at most `ε` plus the mass outside `[-ε, ε]`. -/
 theorem abs_clippedMean_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {ε : ℝ} (hε : 0 ≤ ε) :
     |clippedMean μ| ≤ ε + μ.real {x | ε < |x|} := by
@@ -136,13 +125,6 @@ private theorem inner_boundedDiffMoment_ge {μ : Measure ℝ} [IsProbabilityMeas
   rw [integral_indicator_const _ hA, smul_eq_mul] at this
   linarith
 
-private theorem sq_clip_sub_clip_le_four (x y : ℝ) : (clipUnit x - clipUnit y) ^ 2 ≤ 4 := by
-  have h : |clipUnit x - clipUnit y| ≤ 2 :=
-    (abs_sub _ _).trans
-      (by linarith [abs_le.2 (clipUnit_mem_Icc x), abs_le.2 (clipUnit_mem_Icc y)])
-  rw [← sq_abs]
-  nlinarith [abs_nonneg (clipUnit x - clipUnit y)]
-
 private theorem sq_clip_sub_center_le {μ : Measure ℝ} [IsProbabilityMeasure μ] (y : ℝ) :
     (clipUnit y - clippedMean μ) ^ 2 ≤ 4 * ∫ x, min 1 ((x - y) ^ 2) ∂μ := by
   set c := clippedMean μ
@@ -153,7 +135,7 @@ private theorem sq_clip_sub_center_le {μ : Measure ℝ} [IsProbabilityMeasure �
         (Continuous.aestronglyMeasurable (by have := continuous_clipUnit; fun_prop)) 4 <|
         .of_forall fun x ↦ by
       rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-      exact sq_clip_sub_clip_le_four x y
+      exact sq_clipUnit_sub_clipUnit_le_four x y
   have hJ := (Even.convexOn_pow (n := 2) even_two).map_integral_le
     (continuousOn_pow 2) isClosed_univ (.of_forall fun _ ↦ mem_univ _) hf hf2
   have heq : ∫ x, clipUnit x - clipUnit y ∂μ = c - clipUnit y := by
@@ -166,7 +148,7 @@ private theorem sq_clip_sub_center_le {μ : Measure ℝ} [IsProbabilityMeasure �
     have h1 : (clipUnit x - clipUnit y) ^ 2 ≤ (x - y) ^ 2 := by
       simpa only [sq_abs] using
         pow_le_pow_left₀ (abs_nonneg _) (abs_clipUnit_sub_clipUnit_le x y) 2
-    have h2 : (clipUnit x - clipUnit y) ^ 2 ≤ 4 := sq_clip_sub_clip_le_four x y
+    have h2 : (clipUnit x - clipUnit y) ^ 2 ≤ 4 := sq_clipUnit_sub_clipUnit_le_four x y
     rcases le_total 1 ((x - y) ^ 2) with h | h
     · rw [min_eq_left h]; linarith
     · rw [min_eq_right h]; nlinarith [sq_nonneg (x - y)]
@@ -417,7 +399,7 @@ private theorem sum_boundedDiffMoment_le_of_prod_charFun {ι : Type*} [Fintype �
     ∑ i, boundedDiffMoment (ρ i) ≤ 28 * r⁻¹ ^ 2 := by
   have hpt (u : ℝ) (hu : u ∈ Icc (0 : ℝ) 1) :
       ∑ j, (1 - ‖charFun (ρ j) (r * u)‖ ^ 2) ≤ 2 :=
-    sum_one_sub_norm_charFun_sq_le _ _ _
+    Finset.univ.sum_one_sub_norm_sq_le_two (z := fun j ↦ charFun (ρ j) (r * u))
       (h _ ⟨mul_nonneg hr.le hu.1, mul_le_of_le_one_right hr.le hu.2⟩)
   have hci (j : ι) :
       Continuous fun u : ℝ ↦ 1 - ‖charFun (ρ j) (r * u)‖ ^ 2 := by
@@ -441,8 +423,8 @@ private theorem sum_boundedDiffMoment_le_of_prod_charFun {ι : Type*} [Fintype �
         norm_num
         ring
 
-/-- If independent row sums converge in distribution, the sums over the rows of
-`boundedDiffMoment` of the summands' laws are eventually bounded. -/
+/-- If the variables within each row are independent and the row sums converge in distribution,
+the sums over the rows of `boundedDiffMoment` of the summands' laws are eventually bounded. -/
 theorem exists_eventually_sum_boundedDiffMoment_le
     {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {m : ℕ → ℕ}
     {μ : ∀ n, Measure (Ω n)} [∀ n, IsProbabilityMeasure (μ n)]
