@@ -45,8 +45,8 @@ pullback comparison. -/
 def mapLeftSquareIso : (fst α' β ≫ κ) ≫ α ≅ snd α' β ≫ β :=
   α_ _ _ _ ≪≫ whiskerLeftIso (fst α' β) e.symm ≪≫ iso α' β
 
--- The body is exposed because the statements of `mapLeft_app_obj_iso_hom` and of the component
--- lemmas below compare morphisms whose sources and targets agree only after unfolding `mapLeft`.
+-- The body is exposed because the statements of the component lemmas below compare morphisms whose
+-- sources and targets agree only after unfolding `mapLeft`.
 /-- Change the left factor of the 2-fibre product using an invertible triangle. -/
 @[expose]
 def mapLeft : twoFiberProduct α' β ⟶ twoFiberProduct α β :=
@@ -70,13 +70,6 @@ lemma mapLeftSquareIso_hom_app (U : LocallyDiscrete Cᵒᵖ) (x : (twoFiberProdu
   -- is by definition the structure isomorphism of `x`.
   change 𝟙 _ ≫ (e.inv.as.app U).toNatTrans.app x.fst ≫ x.iso.hom = _
   exact Category.id_comp _
-
-/-- The structure isomorphism of the image of `x` under the comparison is that of `x` composed
-with the inverse of `e`. -/
-lemma mapLeft_app_obj_iso_hom (U : LocallyDiscrete Cᵒᵖ) (x : (twoFiberProduct α' β).obj U) :
-    (((mapLeft β κ e).app U).toFunctor.obj x).iso.hom =
-      (e.inv.as.app U).toNatTrans.app x.fst ≫ x.iso.hom :=
-  mapLeftSquareIso_hom_app β κ e U x
 
 /-- The left projection of the comparison is the original left projection followed by the chosen
 map of left-hand factors. -/
@@ -303,8 +296,10 @@ theorem exists_nonempty_comp_mapLeft_iso {z₁ z₂ : B ⟶ H} (s₁ : B ⟶ two
     (Iso.inv_hom_id ((s₁.app X).toFunctor.obj k).iso) hc
   have hiso : (((mapLeft β (𝟙 B) ε').app X).toFunctor.obj ((s₁.app X).toFunctor.obj k)).iso.hom =
       (ε.inv.as.app X).toNatTrans.app _ ≫ ((s₁.app X).toFunctor.obj k).iso.hom :=
-    -- The component of `ε'.inv` is that of `ε.inv` after an identity.
-    (mapLeft_app_obj_iso_hom β (𝟙 B) ε' X _).trans (congrArg (· ≫ _) (Category.id_comp _))
+    -- By definition of `mapLeft`, the left-hand side is the component of `mapLeftSquareIso`. The
+    -- component of `ε'.inv` is that of `ε.inv` after an identity.
+    (mapLeftSquareIso_hom_app β (𝟙 B) ε' X ((s₁.app X).toFunctor.obj k)).trans
+      (congrArg (· ≫ _) (Category.id_comp _))
   exact (congrArg (· ≫ _) ((congrArg (z₂.app X).toFunctor.map h₁).trans
     (Functor.map_comp _ _ _))).trans <| key.trans <| (Category.assoc _ _ _).symm.trans <|
       congrArg₂ (· ≫ ·) hiso.symm

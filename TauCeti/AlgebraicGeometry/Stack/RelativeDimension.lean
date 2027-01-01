@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
 import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
 import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftEquiv
 import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.Pasting
+import TauCeti.Topology.LocallyConstant.Basic
 
 /-!
 # Relative dimension of a morphism of stacks at a point
@@ -123,11 +124,11 @@ private theorem IsRelDimAt.unique {y : (ofScheme T).toSchPseudofunctor ⟶ Y}
     ← a₂.fiberDimAt_comp_of_flat_of_locallyQuasiFinite h₂, hcomp]
 
 /-- Étale charts are transported along equivalences of 2-fibre products over `T`. -/
-private theorem IsRelDimAt.map {y y' : (ofScheme T).toSchPseudofunctor ⟶ Y}
+private theorem IsRelDimAt.map {f' : X ⟶ Y} {y y' : (ofScheme T).toSchPseudofunctor ⟶ Y}
     {r : pointSet (twoFiberProduct.{u + 1, u} y f)} {n : WithBot ℕ∞} (hn : IsRelDimAt r n)
-    (G : twoFiberProduct.{u + 1, u} y f ⟶ twoFiberProduct.{u + 1, u} y' f)
+    (G : twoFiberProduct.{u + 1, u} y f ⟶ twoFiberProduct.{u + 1, u} y' f')
     [∀ S, (G.app S).toFunctor.IsEquivalence]
-    (eG : G ≫ twoFiberProduct.fst.{u + 1, u} y' f ≅ twoFiberProduct.fst.{u + 1, u} y f) :
+    (eG : G ≫ twoFiberProduct.fst.{u + 1, u} y' f' ≅ twoFiberProduct.fst.{u + 1, u} y f) :
     IsRelDimAt (pointSetMap G r) n := by
   obtain ⟨W, h, ψ, w, hψ, e, rfl, hn⟩ := hn
   exact ⟨W, h, ψ ≫ G, w, hψ.comp_of_isEquivalence G,
@@ -291,15 +292,12 @@ theorem relDimAt_eq_of_iso {f f' : X ⟶ Y} (e : f ≅ f') : relDimAt f = relDim
       ∃ (T : Scheme.{u}) (y : (ofScheme T).toSchPseudofunctor ⟶ Y)
         (r : pointSet (twoFiberProduct.{u + 1, u} y f')),
           pointSetMap (twoFiberProduct.snd.{u + 1, u} y f') r = p ∧ IsRelDimAt r n := by
-    rintro ⟨T, y, r, rfl, W, h, ψ, w, hψ, hfst, rfl, hn⟩
+    rintro ⟨T, y, r, rfl, hn⟩
     let G := twoFiberProduct.mapRight.{u + 1, u} y (𝟙 X) (e ≪≫ (λ_ f').symm)
-    refine ⟨T, y, pointSetMap G (pointSetOfHom ψ w), ?_, W, h, ψ ≫ G, w,
-      hψ.comp_of_isEquivalence G, ?_, (pointSetMap_pointSetOfHom ψ G w).symm, hn⟩
-    · exact (congrFun (pointSetMap_comp G _) _).symm.trans (congrFun (pointSetMap_eq_of_iso
-        (twoFiberProduct.mapRightCompSnd.{u + 1, u} y (𝟙 X) _ ≪≫ ρ_ _)) _)
-    · rw [← hfst]
-      exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
-        whiskerLeftIso ψ (twoFiberProduct.mapRightCompFst.{u + 1, u} y (𝟙 X) _))
+    exact ⟨T, y, pointSetMap G r, (congrFun (pointSetMap_comp G _) r).symm.trans
+      (congrFun (pointSetMap_eq_of_iso
+        (twoFiberProduct.mapRightCompSnd.{u + 1, u} y (𝟙 X) _ ≪≫ ρ_ _)) r),
+      hn.map G (twoFiberProduct.mapRightCompFst.{u + 1, u} y (𝟙 X) _)⟩
   funext p
   exact congrArg sInf (Set.ext fun n ↦ ⟨key e, key e.symm⟩)
 
@@ -496,39 +494,28 @@ theorem isLocallyConstant_relDimAt (hf : RepresentableProperty Spaces.SmoothSpac
   have hf' : RepresentableProperty Spaces.LocallyOfFiniteTypeSpace f :=
     hf.locallyOfFiniteTypeSpace_of_smoothSpace
   refine fun s ↦ isOpen_pointSet_iff.2 fun U a ↦ ?_
-  -- `U` maps to `U ×_Y X`; pull back an étale chart `W` of the latter to a chart `V` of `U`.
+  -- `a` factors through `δ : U ⟶ U ×_Y X`, so it is enough to treat the base change `U ×_Y X`.
   let δ : (ofScheme U).toSchPseudofunctor ⟶ twoFiberProduct.{u + 1, u} (a ≫ f) f :=
     twoFiberProduct.lift.{u + 1, u} (a ≫ f) f (𝟙 _) a (λ_ _)
+  let π := twoFiberProduct.snd.{u + 1, u} (a ≫ f) f
+  have ha : pointSetOfHom a = pointSetMap π ∘ pointSetOfHom δ := by
+    rw [← pointSetOfHom_eq_of_iso (twoFiberProduct.liftCompSnd.{u + 1, u} (a ≫ f) f (𝟙 _) a (λ_ _))]
+    exact funext fun t ↦ (pointSetMap_pointSetOfHom δ π t).symm
+  suffices h : IsLocallyConstant (relDimAt f ∘ pointSetMap π) by
+    rw [ha]
+    exact (h s).preimage (continuous_pointSetOfHom δ)
+  -- On an étale atlas `W` of `U ×_Y X` it is the local fibre dimension of `W ⟶ U`.
   obtain ⟨W, ψ, hψa⟩ := ((isRepresentableBySpaces_iff f).1 hf.isRepresentableBySpaces
     (a ≫ f)).exists_etaleAtlas
-  have hψ := hψa.etale
   obtain ⟨h, e⟩ := exists_ofSheafMap_yoneda_map_eq (ψ ≫ twoFiberProduct.fst.{u + 1, u} (a ≫ f) f)
   have : Smooth h := Spaces.SmoothSpace.yoneda_map_iff.1 <|
-    hf.prop_of_isEtaleSpace (fun _ _ _ h ↦ h.smoothSpace) hψ e
-  obtain ⟨V, χ, c, d, hχ, hc, hd, hV⟩ :=
-    hψ.isRepresentableBySpaces.exists_chart_twoFiberProduct_ofScheme δ
-  have : Etale c := Spaces.IsEtaleSpace.yoneda_map_iff.1 <|
-    (representableProperty_ofSheafMap_yoneda_map_iff c).1 <| hc ▸ hχ.comp (hψ.baseChange δ)
-  have hcs : Function.Surjective c := fun t ↦ by
-    obtain ⟨w, hw⟩ := hψa.smoothAtlas.pointSetOfHom_surjective (pointSetOfHom δ t)
-    obtain ⟨v, hv, -⟩ := hV t w hw.symm
-    exact ⟨v, hv⟩
-  -- On `V` the relative dimension is the local fibre dimension of `h`.
-  have key (v : V) : (relDimAt f (pointSetOfHom a (c v)) : WithBot ℕ∞) = h.fiberDimAt (d v) := by
-    rw [fiberDimAt_eq_relDimAt hf' hψ e, ← pointSetOfHom_ofSheafMap_yoneda_map_comp,
-      ← pointSetOfHom_ofSheafMap_yoneda_map_comp]
-    refine congrArg (fun p ↦ (relDimAt f p : WithBot ℕ∞)) (congrFun (pointSetOfHom_eq_of_iso ?_) v)
-    exact eqToIso (congrArg (· ≫ a) hc.symm) ≪≫ α_ _ _ _ ≪≫ whiskerLeftIso χ
-      (whiskerLeftIso _ (twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _).symm ≪≫
-        (α_ _ _ _).symm ≪≫ whiskerRightIso (twoFiberProduct.iso.{u + 1, u} δ ψ) _ ≪≫ α_ _ _ _) ≪≫
-          (α_ _ _ _).symm ≪≫ eqToIso (congrArg (· ≫ _) hd)
-  have hopen := (h.isLocallyConstant_fiberDimAt ((↑) '' s)).preimage d.continuous
-  convert c.isOpenMap _ hopen using 1
-  rw [← hcs.image_preimage (pointSetOfHom a ⁻¹' _)]
-  congr 1
-  ext v
-  simp only [Set.mem_preimage, ← key v]
-  exact ((Nat.cast_injective (R := WithBot ℕ∞)).mem_set_image).symm
+    hf.prop_of_isEtaleSpace (fun _ _ _ h ↦ h.smoothSpace) hψa.etale e
+  refine hψa.smoothAtlas.isOpenQuotientMap.isQuotientMap.isLocallyConstant_comp_iff.1
+    (.desc _ ((↑) : ℕ → WithBot ℕ∞) ?_ Nat.cast_injective)
+  convert h.isLocallyConstant_fiberDimAt using 1
+  ext1 w
+  simp only [Function.comp_apply, π, fiberDimAt_eq_relDimAt hf' hψa.etale e,
+    pointSetMap_pointSetOfHom]
 
 end SchPseudofunctor
 

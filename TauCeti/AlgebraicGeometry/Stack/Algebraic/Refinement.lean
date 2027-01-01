@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic.FiberProduct
 public import TauCeti.AlgebraicGeometry.Stack.OfSheaf.SchemeMap
 import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Descent
-import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
+import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.Pasting
 
 /-!
 # Refinement and base change of smooth atlases
@@ -101,21 +101,14 @@ theorem SmoothAtlas.exists_baseChange {q : Z ⟶ (ofScheme V).toSchPseudofunctor
       exists_isEquivalence_twoFiberProduct_ofSchemeMap (.of_hasPullback g t)
     exact ⟨l, hl, hl'⟩
   obtain ⟨l, _, hl⟩ := hl
-  let π := twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} q (ofSchemeMap t) u
-  let E := π.equivalenceOfIsEquivalence
-  have hE := E.isEquivalence_inv_app
-  let κ := l ≫ E.inv
-  have hκ (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (κ.app S).toFunctor.IsEquivalence :=
-    Pseudofunctor.StrongTrans.isEquivalence_comp_app l E.inv S
+  let κ := twoFiberProduct.pastingLift.{u + 1, u} q (ofSchemeMap t) u l
+  have hκ (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (κ.app S).toFunctor.IsEquivalence := inferInstance
   refine ⟨κ ≫ twoFiberProduct.snd.{u + 1, u} u (twoFiberProduct.fst.{u + 1, u} q (ofSchemeMap t)),
     smoothAtlas_iff_representableProperty.2 ((representableProperty_iff_of_sourceEquiv κ
       (Iso.refl _)).2 ((smoothAtlas_iff_representableProperty.1 hu).baseChange_snd _)), ?_⟩
   rw [← hl]
-  -- By definition, `E.hom` is `π`.
-  exact eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
-    whiskerLeftIso κ
-      (twoFiberProduct.pullbackRightPullbackFstCompSnd.{u + 1, u} q (ofSchemeMap t) u).symm ≪≫
-    α_ _ _ _ ≪≫ whiskerLeftIso l (E.invCompCompIso _))
+  exact eq_of_iso_of_isDiscrete
+    (twoFiberProduct.pastingLiftCompSndCompSnd.{u + 1, u} q (ofSchemeMap t) u l)
 
 /-- **Presentation of a morphism by schemes.** Let `f : X ⟶ Y` be a morphism from a stack with a
 smooth atlas, and `v : V ⟶ Y` a smooth atlas. Then `X ×_Y V` has a smooth atlas `U`, and the

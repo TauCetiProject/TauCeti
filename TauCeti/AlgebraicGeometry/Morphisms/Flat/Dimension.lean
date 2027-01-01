@@ -125,11 +125,6 @@ theorem Scheme.Hom.topologicalKrullDimAt_eq_of_flat_of_locallyQuasiFinite (f : X
   rw [f.topologicalKrullDimAt_eq_add_of_resLE f.isOpenMap (V := ⊤) (d := 0) trivial, add_zero]
   -- The restrictions of `f` are flat and locally quasi-finite.
   intro U W hUW _ _
-  have : LocallyQuasiFinite (f.resLE W U hUW) := by
-    have : LocallyQuasiFinite (f.resLE W U hUW ≫ W.ι) := by
-      rw [Scheme.Hom.resLE_comp_ι]
-      infer_instance
-    exact .of_comp _ W.ι
   rw [add_zero]
   exact (f.resLE W U hUW).topologicalKrullDim_eq_of_flat_of_surjective_of_locallyQuasiFinite
 

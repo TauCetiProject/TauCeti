@@ -95,8 +95,8 @@ private theorem exists_eq_add (u : U) (n : ℕ) : ∃ d : WithTop ℤ,
     | top => exact ⟨⊤, by rw [WithBot.coe_top, toEInt_top, top_add, WithBot.coe_top]⟩
     | coe m =>
       refine ⟨((m - n : ℤ) : WithTop ℤ), ?_⟩
-      rw [← WithTop.coe_add, sub_add_cancel, ← toEInt_natCast_eq_coe_coe]
-      norm_cast
+      rw [← WithTop.coe_add, sub_add_cancel]
+      exact toEInt_natCast m
 
 /-- **Independence of the smooth chart** (Stacks, Lemma 100.12.1 (0AFM)): on an étale chart `W` of
 `U ×_X V`, both corrected dimensions become the dimension of `W` minus the sum of the two relative
@@ -168,7 +168,7 @@ theorem dimAt_eq_sub [IsLocallyNoetherian U] {a : (ofScheme U).toSchPseudofuncto
     (hn : topologicalKrullDimAt U u = n) :
     dimAt X (pointSetOfHom a u) = ((n - relDimAt a (schemeEquivPointSet U u) : ℤ) : WithTop ℤ) :=
   IsDimAt.dimAt_eq ⟨U, a, u, ha, ‹_›, rfl, by
-    rw [hn, ← WithTop.coe_add, sub_add_cancel, toEInt_natCast_eq_coe_coe]⟩
+    rw [hn, ← WithTop.coe_add, sub_add_cancel, toEInt_natCast, WithBotTop.coe, Function.comp_apply]⟩
 
 /-- If `U` has infinite dimension at `u`, then `X` has infinite dimension at the image of `u` under
 a smooth morphism `h_U ⟶ X`. -/

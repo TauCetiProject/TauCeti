@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # Pasting 2-fibre products
@@ -97,10 +98,9 @@ noncomputable def pastingLift : M ⟶ twoFiberProduct γ (fst α β) :=
 
 /-- The lift `pastingLift` followed by the pasting equivalence is the original map. -/
 noncomputable def pastingLiftComp : pastingLift α β γ L ≫ pullbackRightPullbackFst α β γ ≅ L :=
-  -- The counit concerns `(pullbackRightPullbackFst α β γ).equivalenceOfIsEquivalence.hom`, which is
-  -- `pullbackRightPullbackFst α β γ` by definition (`equivalenceOfIsEquivalence_hom`).
-  α_ _ _ _ ≪≫
-    whiskerLeftIso L (pullbackRightPullbackFst α β γ).equivalenceOfIsEquivalence.counit ≪≫ ρ_ L
+  -- The inverse of `equivalenceOfIsEquivalence.symm` is `pullbackRightPullbackFst α β γ` by
+  -- definition (`Equivalence.symm_inv`, `equivalenceOfIsEquivalence_hom`).
+  (pullbackRightPullbackFst α β γ).equivalenceOfIsEquivalence.symm.compCompInvIso L
 
 /-- The first projection of the lift is that of the original map. -/
 noncomputable def pastingLiftCompFst :
