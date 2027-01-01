@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.FormalGroup.LubinTate.FormalModule
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Perfection
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Reduction
 public import TauCeti.SetTheory.Cardinal.Finite
-import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # The universal cover of a Lubin–Tate formal module and the perfection
@@ -99,7 +99,7 @@ theorem bijective_act_uniformizer
     Function.Bijective (((hg.formalModule hπ).act π).toTopNilpotentPointHom A) :=
   ((hg.formalModule_act_uniformizer hπ).symm ▸ hg : IsLubinTateSeries π _
     ((hg.formalModule hπ).act π).toPowerSeries).bijective_toTopNilpotentPointHom
-      (maximalIdeal_le_ker_algebraMap hπ.maximalIdeal_eq.le hπA) hinj hroot
+      (Ideal.le_ker_of_le_span_singleton hπ.maximalIdeal_eq.le hπA) hinj hroot
 
 variable {S T : Type*} [CommRing S] [Algebra O S] [UniformSpace S] [IsUniformAddGroup S]
   [CompleteSpace S] [T2Space S] [IsTopologicalRing S] [IsLinearTopology S S]

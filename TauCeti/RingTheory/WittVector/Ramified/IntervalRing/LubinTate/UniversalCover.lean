@@ -14,6 +14,7 @@ public import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
@@ -292,7 +293,7 @@ private theorem bijective_toTopNilpotentPointHom_act_self [IsUniformAddGroup A']
     [CompleteSpace A'] [IsTopologicalRing A'] [IsLinearTopology A' A'] :
     Function.Bijective ((ρ.act π).toTopNilpotentPointHom A') :=
   (isLubinTateSeries_act_self ρ hlog).bijective_toTopNilpotentPointHom
-    (A'.ker_algebraMap ▸ maximalIdeal_le_ker_algebraMap (le_of_eq Fact.out) hπ)
+    (A'.ker_algebraMap ▸ Ideal.le_ker_of_le_span_singleton (le_of_eq Fact.out) hπ)
     (fun x _ y _ hxy ↦ Subtype.ext <| (powMulEquiv A q).injective <| by
       simpa [powMulEquiv_apply] using congrArg Subtype.val hxy)
     fun _ ↦ exists_pow_natCard_residueField_eq hpow hA'' hf _

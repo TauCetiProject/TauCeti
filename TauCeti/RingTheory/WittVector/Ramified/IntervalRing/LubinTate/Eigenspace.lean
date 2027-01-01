@@ -12,10 +12,12 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Rounding
 import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.RingTheory.Ideal.Span.Basic
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
-import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 import TauCeti.Topology.MetricSpace.Ultra.Completion
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # Teichmüller series and the eigenspace of the Frobenius for the eigenvalue `π`
@@ -138,20 +140,8 @@ private theorem norm_frobenius_sub_le_of_norm_sub_le {b g : B[hr, q*hr]}
   have hgb := (IsUltrametricDist.norm_eq_of_norm_sub_le_mul
     (pow_lt_one₀ hc0.le hc.2 two_ne_zero) hg).le
   refine ⟨hgb, (hR g).trans (by gcongr), ?_⟩
-  -- Since `b` is an eigenvector, the defect of `g` is the defect of `g - b`.
-  have hφb : boundaryFrobenius hpow hπ hc hr b =
-      algebraMap O B[hr, hr] π * boundaryRestrict hpow hπ hc hr b := by
-    rw [boundaryFrobenius_apply, boundaryRestrict_apply, mem_frobeniusEigenspace.1 hb]
-  have hdefect : boundaryFrobenius hpow hπ hc hr g -
-      algebraMap O B[hr, hr] π * boundaryRestrict hpow hπ hc hr g =
-      boundaryFrobenius hpow hπ hc hr (g - b) -
-        algebraMap O B[hr, hr] π * boundaryRestrict hpow hπ hc hr (g - b) := by
-    simp only [map_sub, mul_sub, hφb]
-    abel
-  rw [hdefect, ← mul_assoc, ← sq]
-  refine (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le ?_ ?_)
-  · exact (norm_boundaryFrobenius_le _).trans hg
-  · exact (hR _).trans ((mul_le_of_le_one_left (norm_nonneg _) hc.2.le).trans hg)
+  rw [← mul_assoc, ← sq]
+  exact (norm_boundaryFrobenius_sub_algebraMap_mul_boundaryRestrict_le hb g).trans hg
 
 /-- An eigenvector `b` is close to a finite sum `∑ₙ πⁿ [dₙ]` for which `dₙ ^ q` is close to
 `dₙ₋₁`. -/
@@ -256,7 +246,7 @@ private theorem exists_norm_teichmullerMonomial_sub_le {M : ℝ} (hM : 0 < M) {d
   have hc0 := hc.1
   have hq : 2 ≤ q := Finite.one_lt_card
   have hle : maximalIdeal O ≤ RingHom.ker (algebraMap O A) :=
-    maximalIdeal_le_ker_algebraMap (le_of_eq Fact.out) hπ
+    Ideal.le_ker_of_le_span_singleton (le_of_eq Fact.out) hπ
   have hadd (y z : A) : f (y + z) ^ r ≤ max (f y ^ r) (f z ^ r) :=
     (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ).rpow (apply_nonneg f)
       hr.le y z
@@ -497,9 +487,8 @@ theorem bijOn_teichmullerSeries
     (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) :
     Set.BijOn Θ[hr, q*(hr.trans_le hrs)] {a | f a < 1}
       (frobeniusEigenspace hpow hπ hc hr hrs π) := by
-  refine ⟨fun a _ ↦ teichmullerSeries_mem_frobeniusEigenspace a,
-    teichmullerSeries_injOn fun a ha ↦ ?_, surjOn_teichmullerSeries hf⟩
-  exact (specializes_iff_pure.2 (hf.ge_iff.2 fun ε hε ↦ by simpa [ha] using hε)).eq
+  exact ⟨fun a _ ↦ teichmullerSeries_mem_frobeniusEigenspace a,
+    teichmullerSeries_injOn fun _ ha ↦ hf.eq_of_apply_nonpos ha.le, surjOn_teichmullerSeries hf⟩
 
 variable (hpow hπ hc hr hrs) in
 /-- The bijection of `TauCeti.RamifiedWittVector.bijOn_teichmullerSeries` as an equivalence between
