@@ -1,0 +1,334 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Reducible.Basic
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.Configuration.Topology
+public import Mathlib.Topology.Maps.OpenQuotient
+import Mathlib.Topology.Algebra.ConstMulAction
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Embedding
+
+/-!
+# The space of gauge orbits of smooth Seiberg–Witten configurations
+
+Let `s` be a smooth `Spinᶜ` structure of rank four over a compact manifold `X`. This file studies
+the quotient of the smooth configurations `(A, ψ)`, with the `H^r` topology
+(`TauCeti.SpinCStructure.MonopoleConfiguration.WithSobolevTopology`), by the smooth gauge group
+`C^∞(X, U(1))`. Three gauge-invariant conditions on configurations are considered as subsets of the
+quotient:
+
+* `ψ = 0`, the reducible configurations. They form a closed set, so the irreducible ones form an
+  open set;
+* `ψ (x i) ∈ K i` for given points `x i` of `X` and complex subspaces `K i` of the fibres of `W⁺`.
+  By the Sobolev embedding this is a closed condition for `dim X < 2 r`;
+* the Seiberg–Witten equations with perturbation `η`. The resulting set is the solution quotient
+  `TauCeti.SpinCStructure.MonopoleModuli`.
+
+Whether the space of gauge orbits is Hausdorff is not discussed here.
+
+## Main definitions
+
+* `TauCeti.SpinCStructure.GaugeOrbitSpace`: the smooth configurations modulo gauge, with the
+  quotient of the `H^r` topology. It is second countable.
+* `TauCeti.SpinCStructure.reducibleOrbits`, `TauCeti.SpinCStructure.spinorValueOrbits` and
+  `TauCeti.SpinCStructure.solutionOrbits`: the three subsets above.
+* `TauCeti.SpinCStructure.monopoleModuliEquivSolutionOrbits`: the solution quotient is the set of
+  gauge orbits of solutions.
+
+## Main results
+
+* `TauCeti.SpinCStructure.isOpenQuotientMap_gaugeOrbit`: the orbit map is an open quotient map for
+  the `H^r` topology.
+* `TauCeti.SpinCStructure.tendsto_gaugeOrbit`: a criterion for the convergence of gauge orbits.
+* `TauCeti.SpinCStructure.isClosed_reducibleOrbits`,
+  `TauCeti.SpinCStructure.isClosed_spinorValueOrbits`: the first two subsets are closed.
+* `TauCeti.SpinCStructure.disjoint_solutionOrbits_reducibleOrbits`: off the wall there are no
+  reducible solutions.
+
+## References
+
+* J. W. Morgan, *The Seiberg–Witten equations and applications to the topology of smooth
+  four-manifolds*, Mathematical Notes 44, Princeton University Press, 1996, Chapters 4 and 5.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Module CliffordAlgebra CliffordAlgebra.spinCGroup TauCeti.CliffordAlgebra
+  TauCeti.PrincipalBundle
+open TauCeti.ManifoldTotalSpace (fiberwiseMap)
+open Filter
+open scoped Manifold ContDiff Topology
+
+namespace TauCeti.SpinCStructure
+
+/-- The proof that the standard form on `ℝ⁴` is nonzero, on which `Spinᶜ(4)` depends. -/
+local notation "hpos" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0)
+local notation "SpinC" => spinCGroup (realCliffordForm 4 0) hpos
+
+local notation "EuclideanOrthogonal" =>
+  unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
+
+local notation "IO" => Unitary.model (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
+
+local notation "IC" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡 1)
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
+  {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)}
+  {hQ : ∀ v, Q v = -‖v‖ ^ 2} {b : OrthonormalBasis (Fin 4) ℝ V}
+  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
+  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
+  {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {X : Type*} [TopologicalSpace X] [ChartedSpace E X] [IsManifold 𝓘(ℝ, E) ∞ X]
+
+/-! ### The space of gauge orbits -/
+
+section Orbits
+
+variable {F : Type*} {N : X → Type*} [TopologicalSpace (TotalSpace F N)]
+  [∀ x, NormedAddCommGroup (N x)] [∀ x, InnerProductSpace ℝ (N x)]
+  {s : SpinCStructure F N 4} [ContMDiffFiberBundle ∞ SpinC s.P 𝓘(ℝ, E) IC]
+
+local notation "𝒢" => C^∞⟮𝓘(ℝ, E), X; 𝓡 1, Circle⟯
+
+open MonopoleConfiguration
+
+private theorem smul_mem_setOf_spinor_mem {J : Type*} (x : J → X)
+    (K : ∀ i, Submodule ℂ (s.halfSpinorBundle o hQ b ρ hρ 1 (x i))) (u : 𝒢)
+    (c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)) (hc : ∀ i, c.spinor (x i) ∈ K i) (i : J) :
+    (u • c).spinor (x i) ∈ K i := by
+  rw [spinor_smul_apply]
+  exact (K i).smul_mem _ (hc i)
+
+variable [FiniteDimensional ℝ E]
+  {κ₁ κ₂ : Type*} [Fintype κ₁] [Fintype κ₂]
+  (P₁ : SquareChartPartition κ₁ 𝓘(ℝ, E) ((E [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] ℝ)
+    fun x : X ↦ (TangentSpace 𝓘(ℝ, E) x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x) →L[ℝ]
+      DensityBundle 𝓘(ℝ, E) X x)
+  (P₂ : SquareChartPartition κ₂ 𝓘(ℝ, E) (o.HalfSpinModel hQ b ρ hρ 1 →L[ℝ] ℝ)
+    fun x ↦ s.halfSpinorBundle o hQ b ρ hρ 1 x →L[ℝ] DensityBundle 𝓘(ℝ, E) X x)
+  (r : ℝ)
+
+/-- **The space of gauge orbits** of smooth configurations `(A, ψ)` under the smooth gauge group
+`C^∞(X, U(1))`, with the quotient of the `H^r` topology. -/
+abbrev GaugeOrbitSpace : Type _ :=
+  MulAction.orbitRel.Quotient 𝒢 (WithSobolevTopology P₁ P₂ r)
+
+/-- The gauge orbit of a configuration. -/
+def gaugeOrbit (c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)) : GaugeOrbitSpace P₁ P₂ r :=
+  Quotient.mk _ (withSobolevTopologyEquiv P₁ P₂ r c)
+
+theorem gaugeOrbit_surjective : Function.Surjective (gaugeOrbit P₁ P₂ r) := by
+  rintro ⟨c⟩
+  exact ⟨(withSobolevTopologyEquiv P₁ P₂ r).symm c, congrArg _ (Equiv.apply_symm_apply _ c)⟩
+
+/-- Two configurations have the same gauge orbit exactly when they are gauge equivalent. -/
+theorem gaugeOrbit_eq_gaugeOrbit_iff {c c' : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)} :
+    gaugeOrbit P₁ P₂ r c = gaugeOrbit P₁ P₂ r c' ↔ ∃ u : 𝒢, u • c' = c := by
+  refine Quotient.eq.trans (MulAction.orbitRel_apply.trans (exists_congr fun u ↦ ?_))
+  rw [← (withSobolevTopologyEquiv P₁ P₂ r).apply_eq_iff_eq, withSobolevTopologyEquiv_smul]
+
+@[simp]
+theorem gaugeOrbit_smul (u : 𝒢) (c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)) :
+    gaugeOrbit P₁ P₂ r (u • c) = gaugeOrbit P₁ P₂ r c :=
+  (gaugeOrbit_eq_gaugeOrbit_iff P₁ P₂ r).2 ⟨u, rfl⟩
+
+/-- The orbit of `c` lies in the set of orbits of a gauge-invariant set `S` exactly when `c ∈ S`. -/
+theorem gaugeOrbit_mem_image_iff {S : Set (s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E))}
+    (hS : ∀ (u : 𝒢), ∀ c ∈ S, u • c ∈ S) {c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)} :
+    gaugeOrbit P₁ P₂ r c ∈ gaugeOrbit P₁ P₂ r '' S ↔ c ∈ S := by
+  refine ⟨?_, Set.mem_image_of_mem _⟩
+  rintro ⟨c', hc', h⟩
+  obtain ⟨u, rfl⟩ := (gaugeOrbit_eq_gaugeOrbit_iff P₁ P₂ r).1 h.symm
+  exact hS u c' hc'
+
+/-- **The reducible orbits**, those of the configurations with zero spinor. -/
+def reducibleOrbits : Set (GaugeOrbitSpace P₁ P₂ r) :=
+  gaugeOrbit P₁ P₂ r '' {c | c.spinor = 0}
+
+@[simp]
+theorem gaugeOrbit_mem_reducibleOrbits {c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)} :
+    gaugeOrbit P₁ P₂ r c ∈ reducibleOrbits P₁ P₂ r ↔ c.spinor = 0 :=
+  gaugeOrbit_mem_image_iff P₁ P₂ r fun u _ hc ↦ (spinor_smul_eq_zero_iff u _).2 hc
+
+/-- **The orbits with constrained spinor values**: those of the configurations `(A, ψ)` with
+`ψ (x i) ∈ K i` for all `i`, for points `x i` and complex subspaces `K i` of the fibres of `W⁺`. For
+the kernel `K i` of a complex-linear map this prescribes zeros of a component of the spinor. -/
+def spinorValueOrbits {J : Type*} (x : J → X)
+    (K : ∀ i, Submodule ℂ (s.halfSpinorBundle o hQ b ρ hρ 1 (x i))) :
+    Set (GaugeOrbitSpace P₁ P₂ r) :=
+  gaugeOrbit P₁ P₂ r '' {c | ∀ i, c.spinor (x i) ∈ K i}
+
+@[simp]
+theorem gaugeOrbit_mem_spinorValueOrbits {J : Type*} {x : J → X}
+    {K : ∀ i, Submodule ℂ (s.halfSpinorBundle o hQ b ρ hρ 1 (x i))}
+    {c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)} :
+    gaugeOrbit P₁ P₂ r c ∈ spinorValueOrbits P₁ P₂ r x K ↔ ∀ i, c.spinor (x i) ∈ K i :=
+  gaugeOrbit_mem_image_iff P₁ P₂ r (smul_mem_setOf_spinor_mem x K)
+
+variable [MeasurableSpace E] [BorelSpace E] [T2Space X] [CompactSpace X]
+
+instance : SecondCountableTopology (GaugeOrbitSpace P₁ P₂ r) :=
+  ContinuousConstSMul.secondCountableTopology
+
+/-- **The orbit map is an open quotient map** from the configurations with the `H^r` topology. So a
+gauge-invariant function is continuous on the gauge orbits exactly when it is continuous on the
+configurations, and the orbits of the configurations in an open set form an open set. -/
+theorem isOpenQuotientMap_gaugeOrbit :
+    IsOpenQuotientMap (gaugeOrbit P₁ P₂ r ∘ (withSobolevTopologyEquiv P₁ P₂ r).symm) := by
+  have h : gaugeOrbit P₁ P₂ r ∘ (withSobolevTopologyEquiv P₁ P₂ r).symm = Quotient.mk _ :=
+    funext fun c ↦ by rw [Function.comp_apply, gaugeOrbit, Equiv.apply_symm_apply]
+  exact h ▸ MulAction.isOpenQuotientMap_quotientMk
+
+/-- **Convergence of gauge orbits.** The orbits of configurations `c j` converge to the orbit of
+`c₀` as soon as the `c j` have connections `A₀ + π^* (i θ j)`, `A₀` the connection of `c₀`, with
+`θ j → 0` in `H^r`, and spinors converging in `H^r` to that of `c₀`. -/
+theorem tendsto_gaugeOrbit {J : Type*} {l : Filter J}
+    {c : J → s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)}
+    {c₀ : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)}
+    (hθ : Tendsto (fun j ↦ P₁.ofContMDiffSection r
+      (SmoothBundleForm.toContMDiffSection
+        (relativeOneForm c₀.connection (c j).connection))) l (𝓝 0))
+    (hψ : Tendsto (fun j ↦ P₂.ofContMDiffSection r (c j).spinor) l
+      (𝓝 (P₂.ofContMDiffSection r c₀.spinor))) :
+    Tendsto (fun j ↦ gaugeOrbit P₁ P₂ r (c j)) l (𝓝 (gaugeOrbit P₁ P₂ r c₀)) := by
+  simpa only [Function.comp_def, Equiv.symm_apply_apply] using
+    ((isOpenQuotientMap_gaugeOrbit P₁ P₂ r).continuous.tendsto _).comp
+      ((tendsto_withSobolevTopologyEquiv_iff P₁ P₂ r).2 ⟨hθ, hψ⟩)
+
+/-- The orbits of a gauge-invariant set of configurations which is closed in the `H^r` topology form
+a closed set. -/
+theorem isClosed_image_gaugeOrbit {S : Set (s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E))}
+    (hS : ∀ (u : 𝒢), ∀ c ∈ S, u • c ∈ S)
+    (hcl : IsClosed ((withSobolevTopologyEquiv P₁ P₂ r).symm ⁻¹' S)) :
+    IsClosed (gaugeOrbit P₁ P₂ r '' S) := by
+  refine (isOpenQuotientMap_gaugeOrbit P₁ P₂ r).isQuotientMap.isClosed_preimage.1 ?_
+  convert hcl using 1
+  ext c
+  exact gaugeOrbit_mem_image_iff P₁ P₂ r hS
+
+/-- The reducible orbits form a closed set, so the irreducible ones form an open set. -/
+theorem isClosed_reducibleOrbits : IsClosed (reducibleOrbits P₁ P₂ r) := by
+  refine isClosed_image_gaugeOrbit P₁ P₂ r (fun u _ hc ↦ (spinor_smul_eq_zero_iff u _).2 hc) ?_
+  convert (isClosed_singleton (x := 0)).preimage
+    (continuous_ofContMDiffSection_spinor P₁ P₂ r) using 1
+  ext c
+  exact ((P₂.ofContMDiffSection_injective r).eq_iff' (map_zero _)).symm
+
+/-- Constraints on the values of the spinor at points are closed conditions on the gauge orbit in
+the `H^r` topology, for `dim X < 2 r`: then `H^r` sections are continuous. -/
+theorem isClosed_spinorValueOrbits (hr : finrank ℝ E < 2 * r) {J : Type*} (x : J → X)
+    (K : ∀ i, Submodule ℂ (s.halfSpinorBundle o hQ b ρ hρ 1 (x i))) :
+    IsClosed (spinorValueOrbits P₁ P₂ r x K) := by
+  refine isClosed_image_gaugeOrbit P₁ P₂ r (smul_mem_setOf_spinor_mem x K) ?_
+  simp only [Set.ofPred_forall, Set.preimage_iInter]
+  refine isClosed_iInter fun i ↦ (K i).isClosed_of_finiteDimensional.preimage ?_
+  have h := (P₂.continuous_totalSpace_continuousSection hr).comp
+    ((continuous_ofContMDiffSection_spinor P₁ P₂ r).prodMk (continuous_const (y := x i)))
+  refine (FiberBundle.totalSpaceMk_isInducing (o.HalfSpinModel hQ b ρ hρ 1) _
+    (x i)).continuous_iff.2 (h.congr fun c ↦ ?_)
+  simp only [Function.comp_apply, SquareChartPartition.continuousSection_ofContMDiffSection]
+
+end Orbits
+
+/-! ### Orbits of solutions -/
+
+section Solutions
+
+variable [FiniteDimensional ℝ E] [T2Space X] [SigmaCompactSpace X]
+  [RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, E) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : X ↦ TangentSpace 𝓘(ℝ, E) x)]
+  [ContinuousFiberNorm E (fun x : X ↦ TangentSpace 𝓘(ℝ, E) x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ E)]
+  {s : SpinCStructure E (fun x : X ↦ TangentSpace 𝓘(ℝ, E) x) 4}
+  [ContMDiffFiberBundle ∞ SpinC s.P 𝓘(ℝ, E) IC]
+  {κ₁ κ₂ : Type*} [Fintype κ₁] [Fintype κ₂]
+  (P₁ : SquareChartPartition κ₁ 𝓘(ℝ, E) ((E [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] ℝ)
+    fun x : X ↦ (TangentSpace 𝓘(ℝ, E) x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x) →L[ℝ]
+      DensityBundle 𝓘(ℝ, E) X x)
+  (P₂ : SquareChartPartition κ₂ 𝓘(ℝ, E) (o.HalfSpinModel hQ b ρ hρ 1 →L[ℝ] ℝ)
+    fun x ↦ s.halfSpinorBundle o hQ b ρ hρ 1 x →L[ℝ] DensityBundle 𝓘(ℝ, E) X x)
+  (r : ℝ)
+  (hs : ContMDiff (𝓘(ℝ, E).prod IC) (𝓘(ℝ, E).prod IO) ∞
+    (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) s.frameFiber))
+  {cov : CovariantDerivative 𝓘(ℝ, E) E (fun x : X ↦ TangentSpace 𝓘(ℝ, E) x)}
+  [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+  -- Elaborating `cov` last keeps the norm of the model `E` from being chosen for the fibres.
+  (hcov : CovariantDerivative.IsMetricCompatible (I := 𝓘(ℝ, E)) (F := E)
+    (V := fun x : X ↦ TangentSpace 𝓘(ℝ, E) x) (by exact cov))
+  (η : SmoothForm 𝓘(ℝ, E) X ℝ 2)
+
+/-- **The gauge orbits of solutions** of the Seiberg–Witten equations with perturbation `η`, as a
+subset of the space of gauge orbits of smooth configurations with the `H^r` topology. As a set it is
+the solution quotient `TauCeti.SpinCStructure.MonopoleModuli`
+(`TauCeti.SpinCStructure.monopoleModuliEquivSolutionOrbits`). -/
+def solutionOrbits : Set (GaugeOrbitSpace P₁ P₂ r) :=
+  gaugeOrbit P₁ P₂ r '' {c | c.IsSolution hs hcov η}
+
+variable {hs hcov η}
+
+@[simp]
+theorem gaugeOrbit_mem_solutionOrbits {c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)} :
+    gaugeOrbit P₁ P₂ r c ∈ solutionOrbits P₁ P₂ r hs hcov η ↔ c.IsSolution hs hcov η :=
+  gaugeOrbit_mem_image_iff P₁ P₂ r fun u _ hc ↦
+    (MonopoleConfiguration.isSolution_smul_iff u).2 hc
+
+/-- Off the wall there are no reducible solutions. -/
+theorem disjoint_solutionOrbits_reducibleOrbits
+    {om : Manifold.Orientation 𝓘(ℝ, E) X (Fin (2 + 2))}
+    (hom : ∀ x, OrthonormalFrameLift.fiberOrientation s
+      (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = om.orientationAt x)
+    (h : η ∉ s.reducibleWall om) :
+    Disjoint (solutionOrbits P₁ P₂ r hs hcov η) (reducibleOrbits P₁ P₂ r) := by
+  refine Set.disjoint_left.2 fun β hβ hβ' ↦ ?_
+  obtain ⟨c, rfl⟩ := gaugeOrbit_surjective P₁ P₂ r β
+  exact ((gaugeOrbit_mem_solutionOrbits P₁ P₂ r).1 hβ).spinor_ne_zero hom h
+    ((gaugeOrbit_mem_reducibleOrbits P₁ P₂ r).1 hβ')
+
+variable (hs hcov η) in
+/-- The inclusion of the solutions into the configurations with the `H^r` topology, as a
+gauge-equivariant map. -/
+private def solutionsInclusion :
+    monopoleSolutions o hQ b ρ hρ hs hcov η →[C^∞⟮𝓘(ℝ, E), X; 𝓡 1, Circle⟯]
+      MonopoleConfiguration.WithSobolevTopology P₁ P₂ r where
+  toFun c := MonopoleConfiguration.withSobolevTopologyEquiv P₁ P₂ r c.val
+  map_smul' u c := MonopoleConfiguration.withSobolevTopologyEquiv_smul P₁ P₂ r u c.val
+
+private theorem range_orbitRelQuotientMap_solutionsInclusion :
+    Set.range (solutionsInclusion P₁ P₂ r hs hcov η).orbitRelQuotientMap =
+      solutionOrbits P₁ P₂ r hs hcov η := by
+  rw [MulActionHom.range_orbitRelQuotientMap, ← Set.range_comp]
+  ext β
+  constructor
+  · rintro ⟨c, rfl⟩
+    exact ⟨c.val, mem_monopoleSolutions.1 c.property, rfl⟩
+  · rintro ⟨c, hc, rfl⟩
+    exact ⟨⟨c, mem_monopoleSolutions.2 hc⟩, rfl⟩
+
+variable (hcov η) in
+/-- The solution quotient is the set of gauge orbits of solutions. -/
+def monopoleModuliEquivSolutionOrbits :
+    MonopoleModuli o hQ b ρ hρ hs hcov η ≃ solutionOrbits P₁ P₂ r hs hcov η :=
+  (Equiv.ofInjective _ ((solutionsInclusion P₁ P₂ r hs hcov η).orbitRelQuotientMap_injective
+    ((MonopoleConfiguration.withSobolevTopologyEquiv P₁ P₂ r).injective.comp
+      Subtype.val_injective) Function.surjective_id)).trans
+    (Set.equivOfEq (range_orbitRelQuotientMap_solutionsInclusion P₁ P₂ r))
+
+@[simp]
+theorem coe_monopoleModuliEquivSolutionOrbits_mk
+    (c : monopoleSolutions o hQ b ρ hρ hs hcov η) :
+    (monopoleModuliEquivSolutionOrbits P₁ P₂ r hcov η (Quotient.mk _ c) :
+      GaugeOrbitSpace P₁ P₂ r) = gaugeOrbit P₁ P₂ r c.val := by
+  rw [monopoleModuliEquivSolutionOrbits, Equiv.trans_apply, Set.equivOfEq_apply,
+    Equiv.ofInjective_apply]
+  exact MulActionHom.orbitRelQuotientMap_mk (solutionsInclusion P₁ P₂ r hs hcov η) c
+
+end Solutions
+
+end TauCeti.SpinCStructure

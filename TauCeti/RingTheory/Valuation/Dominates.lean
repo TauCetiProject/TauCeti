@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
+public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.Valuation.LocalSubring
 public import TauCeti.RingTheory.Valuation.Center
 public import TauCeti.RingTheory.Valuation.Composite.Basic
+import TauCeti.RingTheory.TensorProduct.Quotient
+import TauCeti.RingTheory.Valuation.Ramification.FundamentalInequality
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -46,8 +51,16 @@ and about `U ∩ κ(p)` on `R / p`, as in arguments by induction on the height.
   embedded in `K` only when it is a field.
 * `ValuationSubring.IsCenteredAt.dominates_of_isLocalization`: a valuation subring centred at `p`
   dominates the localization at `p`.
+* `Ideal.exists_valuationSubring_algHom_isUnit_iff`: for a prime `P` of an `R`-algebra `H` lying
+  over the maximal ideal of `R` and containing the kernel of a map from `H` to a field, a valuation
+  subring dominating `R` that contains the image of `H`, with the elements outside `P` as units.
+* `IsLocalRing.exists_valuationSubring_algHom_isUnit_iff`: the case where `H` has an integral
+  special fibre and `P` is the extension of the maximal ideal of `R`.
 * `ValuationSubring.Dominates.comap_dominates_quotient`: if `W ∘ U` dominates `R` and `W` is
   centred at `p`, then `U ∩ κ(p)` dominates `R / p`.
+* `ValuationRing.exists_valuationSubring_residue_eq`: a local homomorphism from a valuation ring to
+  an algebraically closed field extends to a valuation subring of any algebraic extension of the
+  fraction field.
 
 ## References
 
@@ -61,6 +74,7 @@ and about `U ∩ κ(p)` on `R / p`, as in arguments by induction on the height.
 public section
 
 open IsLocalRing
+open scoped TensorProduct
 
 namespace ValuationSubring
 
@@ -166,6 +180,54 @@ theorem IsCenteredAt.dominates_of_isLocalization {B : Type*} [CommRing B] [Algeb
   (IsLocalization.AtPrime.map_eq_maximalIdeal P S ▸
     h.map_of_isLocalization P.primeCompl disjoint_compl_left).dominates
 
+/-- **A dominating valuation with prescribed units.** Let `H` be an algebra over the local ring `R`,
+with a map to a field `L`, and let `P` be a prime of `H` that lies over the maximal ideal of `R` and
+contains the kernel of `H → L`. There is a valuation subring `V` of `L` that dominates `R` and
+contains the image of `H`, such that an element of `H` is a unit in `V` exactly when it is not in
+`P`. -/
+theorem _root_.Ideal.exists_valuationSubring_algHom_isUnit_iff {H L : Type*} [CommRing H]
+    [Algebra R H] [Field L] [Algebra H L] [Algebra R L] [IsScalarTower R H L] (P : Ideal H)
+    [P.IsPrime] [P.LiesOver (maximalIdeal R)] (hP : RingHom.ker (algebraMap H L) ≤ P) :
+    ∃ (V : ValuationSubring L) (_ : Algebra R V) (_ : IsScalarTower R V L)
+      (_ : IsLocalHom (algebraMap R V)) (x : H →ₐ[R] V),
+      (∀ h, (x h : L) = algebraMap H L h) ∧ ∀ h, IsUnit (x h) ↔ h ∉ P := by
+  obtain ⟨V, hV⟩ := P.exists_valuationSubring_isCenteredAt hP
+  have hVR : V.Dominates R := hV.under.dominates_iff.mpr (P.over_def (maximalIdeal R)).symm
+  let : Algebra R V :=
+    ((algebraMap R L).codRestrict V hVR.isCenteredAt.algebraMap_mem).toAlgebra
+  have hRV (r : R) : ((algebraMap R V r : V) : L) = algebraMap R L r := by
+    rw [RingHom.algebraMap_toAlgebra, RingHom.codRestrict_apply]
+  have : IsScalarTower R V L := .of_algebraMap_eq fun r ↦ (hRV r).symm
+  let x : H →ₐ[R] V :=
+    { (algebraMap H L).codRestrict V hV.algebraMap_mem with
+      commutes' r := Subtype.ext <| (IsScalarTower.algebraMap_apply R H L r).symm.trans
+        (hRV r).symm }
+  have hx (h : H) : (x h : L) = algebraMap H L h := RingHom.codRestrict_apply _ _ _ h
+  refine ⟨V, inferInstance, inferInstance, dominates_iff_isLocalHom.mp hVR, x, hx, fun h ↦ ?_⟩
+  rw [← hV.algebraMap_mem_nonunits_iff, ← hx, coe_mem_nonunits_iff, mem_maximalIdeal,
+    _root_.mem_nonunits_iff, not_not]
+
+/-- **A dominating valuation with generic reduction.** Let `H` be an algebra over the local ring `R`
+whose special fibre `κ ⊗ H` is a domain, with a map to a field `L` whose kernel is contained in the
+extension `m H` of the maximal ideal of `R`. There is a valuation subring `V` of `L` that dominates
+`R` and contains the image of `H`, such that an element of `H` is a unit in `V` exactly when it is
+not in `m H`. -/
+theorem _root_.IsLocalRing.exists_valuationSubring_algHom_isUnit_iff {H L : Type*} [CommRing H]
+    [Algebra R H] [IsDomain (ResidueField R ⊗[R] H)] [Field L] [Algebra H L] [Algebra R L]
+    [IsScalarTower R H L]
+    (hL : RingHom.ker (algebraMap H L) ≤ (maximalIdeal R).map (algebraMap R H)) :
+    ∃ (V : ValuationSubring L) (_ : Algebra R V) (_ : IsScalarTower R V L)
+      (_ : IsLocalHom (algebraMap R V)) (x : H →ₐ[R] V),
+      (∀ h, (x h : L) = algebraMap H L h) ∧
+        ∀ h, IsUnit (x h) ↔ h ∉ (maximalIdeal R).map (algebraMap R H) := by
+  have : ((maximalIdeal R).map (algebraMap R H)).IsPrime := by
+    rw [← ker_residue, ← ResidueField.algebraMap_eq,
+      ← Algebra.TensorProduct.ker_includeRight_of_surjective residue_surjective]
+    exact RingHom.ker_isPrime _
+  have : ((maximalIdeal R).map (algebraMap R H)).LiesOver (maximalIdeal R) :=
+    ⟨(Ideal.comap_map_eq_self_of_isMaximal _ Ideal.IsPrime.ne_top').symm⟩
+  exact Ideal.exists_valuationSubring_algHom_isUnit_iff _ hL
+
 /-- **Domination by a composite descends to the quotient** (Novacoski–Spivakovsky, Lemma 2.3):
 if the composite `W ∘ U` of a valuation subring `W` of `K` with a valuation subring `U` of its
 residue field dominates `R`, and `W` is centred at `p` on `R`, then the valuation subring
@@ -190,3 +252,56 @@ theorem Dominates.comap_dominates_quotient {W : ValuationSubring K}
 end Composite
 
 end ValuationSubring
+
+namespace ValuationRing
+
+/-- **Geometric points of a valuation ring extend to algebraic extensions.** Let `A` be a valuation
+ring with fraction field `K` and `L / K` an algebraic extension. A local homomorphism `f` from `A`
+to an algebraically closed field `Ω` extends to a valuation subring `V` of `L` with `V ∩ K = A`:
+there is a ring map from the residue field of `V` to `Ω` through which `f` factors. This is the
+extension theorem for places. -/
+theorem exists_valuationSubring_residue_eq {A K L Ω : Type*} [CommRing A] [IsDomain A]
+    [ValuationRing A] [Field K] [Algebra A K] [IsFractionRing A K] [Field L] [Algebra K L]
+    [Algebra.IsAlgebraic K L] [Algebra A L] [IsScalarTower A K L] [Field Ω] [IsAlgClosed Ω]
+    (f : A →+* Ω) [IsLocalHom f] :
+    ∃ (V : ValuationSubring L) (ψ : ResidueField V →+* Ω),
+      (∀ x : K, algebraMap K L x ∈ V ↔ x ∈ (algebraMap A K).range) ∧
+      ∀ a (ha : algebraMap A L a ∈ V), ψ (residue V ⟨algebraMap A L a, ha⟩) = f a := by
+  -- take for `V` a valuation subring dominating `A`; its residue field is algebraic over that of
+  -- `A`, so the map induced by `f` extends to it
+  obtain ⟨V, hV⟩ := ValuationSubring.exists_dominates L A
+  have hmem := hV.isCenteredAt.algebraMap_mem
+  -- `A` is the valuation ring of `w` on `K`; `w.valuationSubring` is by definition `w.integer`
+  let w := valuation A K
+  let e : A ≃+* w.valuationSubring := equivInteger A K
+  have hw : V.comap (algebraMap K L) = w.valuationSubring :=
+    ValuationSubring.comap_eq_of_map_maximalIdeal_le (e.symm : w.valuationSubring →+* A)
+      (algebraMap A L) (map_maximalIdeal_le _) hmem
+      (fun a ha ↦ (hV.isCenteredAt.algebraMap_mem_nonunits_iff a).mpr ha) (algebraMap K L)
+      fun x ↦ by
+        obtain ⟨a, rfl⟩ := e.surjective x
+        rw [RingHom.coe_coe, e.symm_apply_apply, coe_equivInteger_apply,
+          ← IsScalarTower.algebraMap_apply]
+  have hVK (x : K) : algebraMap K L x ∈ V ↔ x ∈ (algebraMap A K).range := by
+    rw [← ValuationSubring.mem_comap, hw, Valuation.mem_valuationSubring_iff,
+      ← Valuation.mem_integer_iff, mem_integer_iff, RingHom.mem_range]
+  obtain ⟨Γ, _, v, rfl⟩ : ∃ (Γ : Type _) (_ : LinearOrderedCommGroupWithZero Γ)
+      (v : Valuation L Γ), v.valuationSubring = V := ⟨_, _, _, V.valuationSubring_valuation⟩
+  -- the residue field of `v` is algebraic over that of `w`
+  have : w.HasExtension v := .ofComapInteger <| congrArg ValuationSubring.toSubring hw
+  let f' : w.valuationSubring →+* Ω := f.comp e.symm
+  have : IsLocalHom f' := RingHom.isLocalHom_comp f (e.symm : w.valuationSubring →+* A)
+  let : Algebra (ResidueField w.valuationSubring) Ω := (ResidueField.lift f').toAlgebra
+  let ψ : ResidueField v.valuationSubring →ₐ[ResidueField w.valuationSubring] Ω :=
+    IsAlgClosed.lift
+  refine ⟨_, ψ, hVK, fun a ha ↦ ?_⟩
+  have hea : algebraMap w.valuationSubring v.valuationSubring (e a) =
+      ⟨algebraMap A L a, ha⟩ := Subtype.ext <| by
+    rw [Valuation.HasExtension.coe_algebraMap_valuationSubring_eq, coe_equivInteger_apply,
+      ← IsScalarTower.algebraMap_apply]
+  have hψ : ψ (algebraMap _ _ (residue _ (e a))) = f a := by
+    rw [ψ.commutes, RingHom.algebraMap_toAlgebra, ResidueField.lift_residue_apply]
+    simp [f']
+  rwa [ResidueField.algebraMap_residue, hea] at hψ
+
+end ValuationRing

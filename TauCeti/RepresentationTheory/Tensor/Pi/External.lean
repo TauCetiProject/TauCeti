@@ -8,11 +8,12 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 public import Mathlib.RepresentationTheory.Irreducible
+public import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Basic
 public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
+import TauCeti.LinearAlgebra.PiTensorProduct.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Dual
 import TauCeti.LinearAlgebra.PiTensorProduct.Map
-import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Basic
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.Density
 
@@ -116,6 +117,23 @@ noncomputable def piExternalTensorSlot [DecidableEq ι] (ρ : ∀ i, Representat
 theorem piExternalTensorSlot_apply [DecidableEq ι] (ρ : ∀ i, Representation R (G i) (V i))
     (v : ∀ i, V i) (j : ι) (w : V j) :
     piExternalTensorSlot ρ v j w = PiTensorProduct.tprod R (Function.update v j w) :=
+  (rfl)
+
+/-- Contracting all slots but `j` against linear forms `φ i` intertwines the restriction of the
+external tensor product to `G j` with the factor `ρ j`. -/
+noncomputable def piExternalTensorContract [Fintype ι] [DecidableEq ι]
+    (ρ : ∀ i, Representation R (G i) (V i)) (φ : ∀ i, Module.Dual R (V i)) (j : ι) :
+    IntertwiningMap ((piExternalTensor ρ).comp (MonoidHom.mulSingle G j)) (ρ j) :=
+  (TauCeti.PiTensorProduct.contractExcept φ j).intertwiningMap_of_isIntertwiningMap _ _
+    fun g x ↦ by
+      rw [MonoidHom.comp_apply, MonoidHom.mulSingle_apply, piExternalTensor_mulSingle,
+        TauCeti.PiTensorProduct.contractExcept_map_update]
+
+@[simp]
+theorem piExternalTensorContract_apply [Fintype ι] [DecidableEq ι]
+    (ρ : ∀ i, Representation R (G i) (V i)) (φ : ∀ i, Module.Dual R (V i)) (j : ι)
+    (x : ⨂[R] i, V i) :
+    piExternalTensorContract ρ φ j x = TauCeti.PiTensorProduct.contractExcept φ j x :=
   (rfl)
 
 /-- In a tensor product basis the matrix entry of an external tensor product is the product of
@@ -283,14 +301,8 @@ theorem IsIrreducible.nonempty_equiv_of_piExternalTensor_comp_mulSingle [Decidab
   obtain ⟨u, hu⟩ := DFunLike.ne_iff.1 hT
   obtain ⟨φ, hφ⟩ :=
     TauCeti.PiTensorProduct.exists_contractExcept_ne_zero (x := T u) (by simpa using hu) j
-  -- Contracting the other slots intertwines the action of `G j` with `σ j`.
-  let C : IntertwiningMap ((piExternalTensor σ).comp (MonoidHom.mulSingle G j)) (σ j) :=
-    (TauCeti.PiTensorProduct.contractExcept φ j).intertwiningMap_of_isIntertwiningMap _ _
-      fun g y ↦ by
-        rw [MonoidHom.comp_apply, MonoidHom.mulSingle_apply, piExternalTensor_mulSingle,
-          TauCeti.PiTensorProduct.contractExcept_map_update]
-  refine nonempty_equiv_of_ne_zero (C.comp T) fun h ↦ hφ ?_
-  simpa [C] using DFunLike.congr_fun h u
+  refine nonempty_equiv_of_ne_zero ((piExternalTensorContract σ φ j).comp T) fun h ↦ hφ ?_
+  simpa using DFunLike.congr_fun h u
 
 variable {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
   {ρ : ∀ i, Representation k (G i) (V i)} {σ : ∀ i, Representation k (G i) (W i)}
@@ -302,12 +314,7 @@ theorem Equiv.nonempty_equiv_of_piExternalTensor [Nontrivial (⨂[k] i, V i)]
     (e : (Representation.piExternalTensor ρ).Equiv (Representation.piExternalTensor σ))
     (j : ι) [(ρ j).IsIrreducible] [(σ j).IsIrreducible] : Nonempty ((ρ j).Equiv (σ j)) := by
   classical
-  obtain ⟨v, hv⟩ : ∃ v, PiTensorProduct.tprod k v ≠ (0 : ⨂[k] i, V i) := by
-    by_contra! h
-    have : (LinearMap.id : (⨂[k] i, V i) →ₗ[k] _) = 0 :=
-      PiTensorProduct.ext (MultilinearMap.ext h)
-    obtain ⟨x, hx⟩ := exists_ne (0 : ⨂[k] i, V i)
-    exact hx (LinearMap.congr_fun this x)
+  obtain ⟨v, hv⟩ := PiTensorProduct.exists_tprod_ne_zero k V
   refine IsIrreducible.nonempty_equiv_of_piExternalTensor_comp_mulSingle (τ := ρ j) (σ := σ)
     (T := (e.toIntertwiningMap.res (MonoidHom.mulSingle G j)).comp (piExternalTensorSlot ρ v j))
     fun h ↦ hv ?_

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
+import TauCeti.Algebra.MonoidAlgebra.Units
 
 /-!
 # The restriction of the determinant to the diagonal torus of `GLₙ`
@@ -19,6 +20,8 @@ character `(1, …, 1)` of the diagonal torus, the product of the coordinate cha
 
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap_determinantGroupLike`: the determinant restricts
   to the character `(1, …, 1)`.
+* `TauCeti.GeneralLinear.diagonalTorusCoordinateMap_ringInverse_det_genericMatrix`: the inverse of
+  the determinant restricts to the inverse of the product of the coordinate characters.
 
 ## References
 
@@ -46,5 +49,21 @@ theorem diagonalTorusCoordinateMap_determinantGroupLike (R : Type u) [CommRing R
     ← SplitTorus.prod_ofAdd_single_eq_weightCharacter]
   simp only [← MonoidAlgebra.of_apply, map_prod]
   exact Fintype.prod_equiv Equiv.ulift.symm _ _ fun _ ↦ rfl
+
+/-- On the diagonal torus, the inverse of the determinant of the generic matrix is the inverse of
+the product of the coordinate characters. -/
+theorem diagonalTorusCoordinateMap_ringInverse_det_genericMatrix (R : Type u) [CommRing R] (n : ℕ) :
+    (diagonalTorusCoordinateMap (R := R) (N := n)).hom (Ring.inverse (genericMatrix R n).det) =
+      MonoidAlgebra.single
+        (Multiplicative.ofAdd (-∑ i, Finsupp.single (ULift.up i) (1 : ℤ))) (1 : R) := by
+  have hdet : (diagonalTorusCoordinateMap (R := R) (N := n)).hom (genericMatrix R n).det =
+      MonoidAlgebra.single (Multiplicative.ofAdd (∑ i, Finsupp.single (ULift.up i) (1 : ℤ)))
+        (1 : R) := by
+    rw [det_genericMatrix, ← BialgHom.val_mapGroupLike,
+      diagonalTorusCoordinateMap_determinantGroupLike,
+      ← SplitTorus.prod_ofAdd_single_eq_weightCharacter, ← ofAdd_sum,
+      ← Equiv.ulift.symm.sum_comp, Equiv.ulift_symm_apply]
+  rw [(isUnit_det_genericMatrix R n).map_ringInverse, hdet, MonoidAlgebra.ringInverse_single,
+    Ring.inverse_one, ofAdd_neg]
 
 end TauCeti.GeneralLinear

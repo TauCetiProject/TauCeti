@@ -92,11 +92,8 @@ private theorem eq_single_of_apply_eq_zero {z z' : P} (hzz : ∀ w, w = z ∨ w 
 private def gradingEquiv {z z' : P} (hzz : ∀ w, w = z ∨ w = z') {n : ℤ} (hz : n + ind z = 0)
     (hz' : n + ind z' ≠ 0) : rowFiniteTotalGrading M.grading ind n ≃ₗ[R] M where
   toFun f := (f : P →₀ M) z
-  invFun α := ⟨Finsupp.single z α, (mem_rowFiniteTotalGrading_iff _ _).2 fun w ↦ by
-    rw [hM.mem_grading_iff]
-    by_cases hw : w = z
-    · exact .inl (hw ▸ hz)
-    · exact .inr (Finsupp.single_eq_of_ne hw)⟩
+  invFun α := ⟨Finsupp.single z α,
+    single_mem_rowFiniteTotalGrading _ _ (hM.mem_grading_iff.2 (.inl hz))⟩
   left_inv f := Subtype.ext
     (eq_single_of_apply_eq_zero hzz (apply_eq_zero_of_add_ne_zero hM f.property hz')).symm
   right_inv α := by simp

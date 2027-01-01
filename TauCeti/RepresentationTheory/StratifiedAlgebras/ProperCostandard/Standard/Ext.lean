@@ -12,12 +12,15 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.R
 /-!
 # First extensions from standards to proper costandards
 
-The proper costandard at `j` is injective with respect to inclusions whose
-quotient is supported strictly below `j`. Extend a map to the ambient injective.
+Assume `E j` is injective and that each simple outside the strict lower set of `j`
+embeds essentially in its ambient module. Then the proper costandard at `j` is
+injective with respect to inclusions whose quotient is supported strictly below `j`.
+Extend a map to the ambient injective.
 Each defining test for the proper costandard then factors through the quotient,
 where it vanishes. This handles the increasing-label case of first-extension
 orthogonality without a stratification assumption. Relative projectivity
-handles the reverse inequality.
+handles the reverse inequality when the ambient modules outside the weak lower
+set of `j` are also injective.
 
 ## References
 
@@ -41,8 +44,9 @@ variable [Preorder I] {D : LabelledCovers.{u, v} R I} {ι : ∀ k, D.L k ⟶ E k
 variable [HasExt.{t} (ModuleCat.{v} R)]
 
 /-- If `i < j`, every first extension from the standard at `i` to the proper
-costandard at `j` vanishes. Outside the strict lower set of `j`, essential
-embeddings into the ambient modules suffice independently of the marks. -/
+costandard at `j` vanishes provided `E j` is injective and each simple outside
+the strict lower set of `j` embeds essentially in its ambient module. The marks
+are arbitrary. -/
 theorem ext_standardQuotient_properCostandard_eq_zero_of_lt [Injective (E j)]
     (hu : ∀ k, ¬ k < j → ∃ t : D.L k ⟶ E k, IsEssentialMono t) (hij : i < j)
     (x : Ext.{t} (standardQuotient D.P i) (properCostandard ι j) 1) : x = 0 := by
@@ -53,7 +57,9 @@ theorem ext_standardQuotient_properCostandard_eq_zero_of_lt [Injective (E j)]
         (supportedOn_standardQuotient D i) (fun h ↦ hk (lt_of_le_of_lt h hij)))) x
 
 /-- First extensions vanish for comparable labels even without a stratification.
-In particular this suffices for a total preorder, including tied labels. -/
+Assume `D.L k` embeds essentially in `E k` for every `k` with `¬ k < j`, and
+that `E j` and the `E k` with `¬ k ≤ j` are injective. This includes tied
+labels and permits arbitrary marks. -/
 theorem ext_standardQuotient_properCostandard_eq_zero_of_comparable
     [Injective (E j)] (hu : ∀ k, ¬ k < j → ∃ t : D.L k ⟶ E k, IsEssentialMono t)
     (hE : ∀ k, ¬ k ≤ j → Injective (E k))

@@ -11,6 +11,7 @@ import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.LinearAlgebra.Multilinear.Comp.Split
+import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
 # Morphisms of ungraded `A∞` right modules
@@ -760,6 +761,27 @@ theorem compMap_zero_right (n : ℕ) :
     compMap ψ (0 : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
       n = 0 := by ext; simp [compMap_apply]
 
+/-- If the maps of `ψ` with algebra inputs vanish, only the map of full arity of `φ` contributes to
+the composite terms of `ψ` after `φ`, followed by `ψ₁`. -/
+theorem compMap_apply_of_map_add_one_eq_zero_left (hψ : ∀ k, ψ (k + 1) = 0) (n : ℕ)
+    (a : Fin n → A) (m : M) : compMap ψ φ n a m = ψ 0 Fin.elim0 (φ n a m) := by
+  rw [compMap_apply, sum_eq_single (Fin.last n) (fun k _ hk => ?_) (by simp)]
+  · exact congr($(multilinearFamily_congr ψ (Nat.sub_self n) fun l =>
+      Fin.elim0 (Fin.cast (Nat.sub_self n) l)) (φ n a m))
+  · have h : ∀ j ≠ 0, ψ j = 0 := fun j hj => Nat.succ_pred_eq_of_ne_zero hj ▸ hψ _
+    rw [h (n - k) (by have := Fin.val_lt_last hk; omega), _root_.zero_apply, LinearMap.zero_apply]
+
+/-- If the maps of `φ` with algebra inputs vanish, only the map of full arity of `ψ` contributes to
+the composite terms of `ψ` after `φ`, evaluated on the image under `φ₁`. -/
+theorem compMap_apply_of_map_add_one_eq_zero_right (hφ : ∀ k, φ (k + 1) = 0) (n : ℕ)
+    (a : Fin n → A) (m : M) : compMap ψ φ n a m = ψ n a (φ 0 Fin.elim0 m) := by
+  rw [compMap_apply, sum_eq_single 0 (fun k _ hk => ?_) (by simp)]
+  · exact congr($(multilinearFamily_congr ψ (Nat.sub_zero n) fun l =>
+      congrArg a (Fin.ext (Nat.zero_add l))) $(congr($(multilinearFamily_congr φ
+        (Fin.val_zero (n + 1)) fun l => Fin.elim0 (Fin.cast (Fin.val_zero (n + 1)) l)) m)))
+  · have h : ∀ j ≠ 0, φ j = 0 := fun j hj => Nat.succ_pred_eq_of_ne_zero hj ▸ hφ _
+    rw [h k (Fin.val_ne_zero_iff.mpr hk), _root_.zero_apply, LinearMap.zero_apply, map_zero]
+
 /-- The composite terms are additive in the family applied last. -/
 theorem compMap_add_left
     (ψ' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M' →ₗ[R] M'')) (n : ℕ) :
@@ -975,10 +997,8 @@ at the images under the linear map. -/
 theorem comp_ofLinearMap_map_apply [CharP R 2] (L : M →ₗ[R] M')
     (hL : ∀ n a m, L (Mm.act n a m) = Mm'.act n a (L m)) (n : ℕ) (a : Fin n → A) (m : M) :
     (g.comp (ofLinearMap Mm Mm' L hL)).map n a m = g.map n a (L m) := by
-  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
-  refine (segOp_comp g _ b 0 n m).trans ?_
-  rw [sum_range_succ', sum_eq_zero fun k _ => by simp [segOp], zero_add]
-  simp [segOp]
+  rw [comp_map, compMap_apply_of_map_add_one_eq_zero_right _ _ (ofLinearMap_map_add_one L hL),
+    ofLinearMap_map_zero]
 
 /-- The composite with the identity on the source is the morphism itself. -/
 @[simp]
@@ -992,13 +1012,8 @@ components under the linear map. -/
 theorem ofLinearMap_comp_map_apply [CharP R 2] (L : M' →ₗ[R] M'')
     (hL : ∀ n a m, L (Mm'.act n a m) = Mm''.act n a (L m)) (n : ℕ) (a : Fin n → A) (m : M) :
     ((ofLinearMap Mm' Mm'' L hL).comp f).map n a m = L (f.map n a m) := by
-  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
-  refine (segOp_comp _ f b 0 n m).trans ?_
-  rw [sum_range_succ, sum_eq_zero fun k hk => ?_, zero_add, Nat.sub_self]
-  · simp [segOp]
-  · obtain ⟨j, hj⟩ : ∃ j, n - k = j + 1 := ⟨n - k - 1, by have := mem_range.mp hk; omega⟩
-    rw [hj]
-    simp [segOp]
+  rw [comp_map, compMap_apply_of_map_add_one_eq_zero_left _ _ (ofLinearMap_map_add_one L hL),
+    ofLinearMap_map_zero]
 
 /-- The composite with the identity on the target is the morphism itself. -/
 @[simp]

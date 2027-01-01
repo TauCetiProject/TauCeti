@@ -181,7 +181,7 @@ private theorem exists_nonneg_mem_w1p0Submodule_energyIntegrand_le
     {u : W1p mu Omega 2} {ψ : EuclideanSpace ℝ ι → ℝ} (hψ : ContDiff ℝ ∞ ψ)
     (hcpt : HasCompactSupport ψ) (hts : tsupport ψ ⊆ (Omega : Set (EuclideanSpace ℝ ι)))
     {m : ℝ} (hm : 0 < m)
-    (hum : ∀ᵐ x ∂mu.restrict Omega, x ∈ tsupport ψ → m ≤ W1p.value u x) {M : ℝ} (hM : 0 ≤ M)
+    (hum : ∀ᵐ x ∂mu.restrict Omega, x ∈ tsupport ψ → m ≤ W1p.value u x) {M : ℝ}
     (hψM : ∀ x ∈ Omega, |ψ x| ≤ M) (hgradM : ∀ x ∈ Omega, ‖∇ ψ x‖ ≤ M) :
     ∃ v : W1p mu Omega 2, v ∈ w1p0Submodule mu Omega 2 ∧
       (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value v x) ∧
@@ -194,20 +194,20 @@ private theorem exists_nonneg_mem_w1p0Submodule_energyIntegrand_le
   have hlam := h.pos
   obtain ⟨z, hzv, hzg⟩ := exists_value_gradient_positiveCutoff_inv (u := u) hm
   set F := positiveCutoff m fun t : ℝ => t⁻¹
-  set y := W1p.contDiffSMul ψ hψ hM hψM hgradM z
+  set y := W1p.contDiffSMul ψ hψ hψM hgradM z
   have hmem : ∀ᵐ x ∂mu.restrict Omega, x ∈ (Omega : Set (EuclideanSpace ℝ ι)) :=
     ae_restrict_mem Omega.isOpen.measurableSet
-  refine ⟨W1p.contDiffSMul ψ hψ hM hψM hgradM y,
-    W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by norm_num) hψ hM hψM hgradM
+  refine ⟨W1p.contDiffSMul ψ hψ hψM hgradM y,
+    W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by norm_num) hψ hψM hgradM
       hcpt hts y, ?_, ?_⟩
-  · filter_upwards [W1p.value_contDiffSMul_ae hψ hM hψM hgradM y,
-      W1p.value_contDiffSMul_ae hψ hM hψM hgradM z, hzv] with x hvx hyx hzx
+  · filter_upwards [W1p.value_contDiffSMul_ae hψ hψM hgradM y,
+      W1p.value_contDiffSMul_ae hψ hψM hgradM z, hzv] with x hvx hyx hzx
     rw [hvx, hyx, hzx, smul_eq_mul, smul_eq_mul, ← mul_assoc]
     exact mul_nonneg (mul_self_nonneg _)
       (positiveCutoff_nonneg hm (fun t ht => (inv_pos.2 ht).le) _)
-  filter_upwards [hmem, hum, W1p.gradient_contDiffSMul_ae hψ hM hψM hgradM y,
-    W1p.gradient_contDiffSMul_ae hψ hM hψM hgradM z,
-    W1p.value_contDiffSMul_ae hψ hM hψM hgradM z, hzv, hzg] with
+  filter_upwards [hmem, hum, W1p.gradient_contDiffSMul_ae hψ hψM hgradM y,
+    W1p.gradient_contDiffSMul_ae hψ hψM hgradM z,
+    W1p.value_contDiffSMul_ae hψ hψM hgradM z, hzv, hzg] with
       x hx hux hgv hgy hyv hzv hzg
   rw [energyIntegrand_apply, jetField_apply, jetField_apply, hgv, hgy, hyv, hzv, hzg]
   simp only [driftForm_apply, massForm_apply, Pi.zero_apply, inner_zero_left, zero_mul, add_zero]
@@ -244,11 +244,11 @@ theorem UniformlyEllipticOn.setIntegral_sq_mul_norm_gradient_sq_div_sq_le
     ∫ x in Omega, ψ x ^ 2 * ‖W1p.gradient u x‖ ^ 2 / W1p.value u x ^ 2 ∂mu ≤
       (2 * Lam / lam) ^ 2 * ∫ x in Omega, ‖∇ ψ x‖ ^ 2 ∂mu := by
   have hlam := h.pos
-  obtain ⟨M, hM, hψM, hgradM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
+  obtain ⟨M, -, hψM, hgradM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
   have hum' : ∀ᵐ x ∂mu.restrict Omega, x ∈ tsupport ψ → m ≤ W1p.value u x :=
     ae_restrict_of_ae ((ae_restrict_iff' (isClosed_tsupport ψ).measurableSet).1 hum)
   obtain ⟨v, hv, hnonneg, hpt⟩ := exists_nonneg_mem_w1p0Submodule_energyIntegrand_le h hψ hcpt
-    hts hm hum' hM (fun x _ => hψM x) (fun x _ => hgradM x)
+    hts hm hum' (fun x _ => hψM x) (fun x _ => hgradM x)
   have hsup := hu ⟨v, hv⟩ hnonneg
   simp only at hsup
   have hE := h.integrable_energyIntegrand_jetField (b := 0) (c := 0) (beta := 0) (gamma := 0)

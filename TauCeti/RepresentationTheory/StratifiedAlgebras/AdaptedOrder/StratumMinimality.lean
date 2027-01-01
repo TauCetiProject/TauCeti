@@ -12,8 +12,9 @@ import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard
 /-!
 # Comparing adapted preorders on fixed strata
 
-Use injective envelopes for the marked maps. The preorder on strata `Λ` bounds
-the projected essential relation when
+Let each ambient module be an injective envelope of its labelled simple.
+The marks may be arbitrary. The preorder on strata `Λ` bounds the projected
+essential relation when
 `ρ : I → Λ` is monotone for the competing adapted preorder
 on the labels `I` and the labelled standards agree up to isomorphism.
 A maximal label in the support of a proper costandard
@@ -47,16 +48,17 @@ variable [s : Preorder I] [Preorder Λ] {ρ : I → Λ}
 
 /-- The preorder on `Λ` bounds the projected essential relation of `r` if `ρ` is
 monotone for the competing adapted preorder `s` on `I` and
-the standards for `r` and `s` are isomorphic at each label. -/
+the standards for `r` and `s` are isomorphic at each label. Each ambient module
+is an injective envelope of its simple, independently of the marks. -/
 theorem IsAdapted.stratumEssentialLE_le_of_iso_standardQuotient
-    (hs : IsAdapted D) (hι : ∀ i, IsEssentialMono (ι i))
+    (hs : IsAdapted D) (ht : ∀ i, ∃ t : D.L i ⟶ E i, IsEssentialMono t)
     (hρ : Monotone ρ) (r : Preorder I)
     (e : ∀ i, Nonempty ((letI := r.toLE; standardQuotient D.P i) ≅
       (letI := s.toLE; standardQuotient D.P i))) :
     letI := r; stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
   let := s
   have hΔ := ((stratumEssentialLE_le_iff D (inferInstance : Preorder Λ)).mp
-    (stratumEssentialLE_le D (ι := ι) hρ (fun i ↦ ⟨ι i, (hι i).mono⟩))).1
+    (stratumEssentialLE_le D (ι := ι) hρ (fun i ↦ (ht i).imp fun _ h ↦ h.mono))).1
   let := r
   apply (stratumEssentialLE_le_iff D (inferInstance : Preorder Λ)).mpr
   refine ⟨fun j ↦ (D.supportedOn _).prop_of_iso (e j).some.symm (hΔ j), fun j ↦ ?_⟩
@@ -74,8 +76,8 @@ theorem IsAdapted.stratumEssentialLE_le_of_iso_standardQuotient
   have hkj : k ≠ j := fun h ↦ hi (h ▸ hρ hik)
   let := r
   have hu0 : u = 0 := zero_of_epi_comp (e k).some.hom
-    (hom_standardQuotient_properCostandard_eq_zero (fun _ ↦ ⟨ι k, (hι k).mono⟩)
-      (fun _ ↦ inferInstance) (fun _ ↦ ⟨ι j, hι j⟩) hkj _)
+    (hom_standardQuotient_properCostandard_eq_zero
+      (fun _ ↦ (ht k).imp fun _ h ↦ h.mono) (fun _ ↦ inferInstance) (fun _ ↦ ht j) hkj _)
   exact hg (by rw [← hu, hu0, comp_zero])
 
 end TauCeti.StratifiedAlgebras

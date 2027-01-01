@@ -15,8 +15,8 @@ import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Standard.Hom
 For each target `j`, assume that every simple at a label `k` with `¬ k < j` embeds
 essentially in `E k`. Assume injectivity of `E j` and of `E k` whenever `¬ k ≤ j`.
 Then standards have no first extensions to the proper costandard at `j`, for
-arbitrary marks. When the source label
-is strictly smaller, use relative injectivity. Otherwise the pseudostandard
+arbitrary marks. When the source label is strictly smaller, use relative
+injectivity. Otherwise the pseudostandard
 at the source is projective relative to the target, and adaptedness identifies
 the pseudostandard with the standard.
 
@@ -27,10 +27,11 @@ costandards then detect support on any module with a flag by quotients of
 these standards, even when the standards have infinite length.
 
 For the comparison of nonzero maps to the costandard and proper costandard,
-assume no other allowed label is tied with the target. Ties outside the flag
-are harmless. The ambient modules need to be injective only at the target
-and at labels outside its weak lower set. Essential embeddings outside its
-strict lower set may be chosen independently of the marks.
+assume that no other allowed label is tied with the target and that the target
+mark is monic if its label is allowed. Ties outside the flag are harmless.
+Only the target and labels outside its weak lower set require injective ambient
+modules. Essential embeddings outside its strict lower set may be chosen
+independently of the marks.
 
 ## References
 
