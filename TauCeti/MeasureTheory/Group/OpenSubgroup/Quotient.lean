@@ -84,16 +84,6 @@ theorem measurable_quotientGroup_mk_of_isOpen (hJ : IsOpen (J : Set G))
 
 variable [MeasurableMul G]
 
-omit [TopologicalSpace G] [SeparatelyContinuousMul G] [MeasurableSpace G] [OpensMeasurableSpace G]
-  [MeasurableMul G] in
-/-- The fibre of `G → G ⧸ J` over the coset of `a` is the preimage of `J` under left multiplication
-by `a⁻¹`. -/
-@[to_additive /-- The fibre of `G → G ⧸ J` over the coset of `a` is the preimage of `J` under left
-addition of `-a`. -/]
-private theorem preimage_quotientGroup_mk_singleton (a : G) :
-    (QuotientGroup.mk : G → G ⧸ J) ⁻¹' {(a : G ⧸ J)} = (fun y : G ↦ a⁻¹ * y) ⁻¹' J :=
-  Set.ext fun y ↦ by simp [eq_comm (b := (a : G ⧸ J)), QuotientGroup.eq]
-
 omit [TopologicalSpace G] [SeparatelyContinuousMul G] [OpensMeasurableSpace G] in
 /-- The left cosets of a subgroup `J` all have the measure of `J`, for a left-invariant measure. -/
 @[to_additive /-- The left cosets of an additive subgroup `J` all have the measure of `J`, for a
@@ -101,7 +91,7 @@ left-invariant measure. -/]
 theorem measure_preimage_quotientGroup_mk_singleton (μ : Measure G) [μ.IsMulLeftInvariant]
     (q : G ⧸ J) : μ ((QuotientGroup.mk : G → G ⧸ J) ⁻¹' {q}) = μ J := by
   obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective q
-  rw [preimage_quotientGroup_mk_singleton, measure_preimage_mul]
+  rw [Set.preimage_singleton, QuotientGroup.eq_class_eq_leftCoset, measure_smul]
 
 omit [TopologicalSpace G] [SeparatelyContinuousMul G] [OpensMeasurableSpace G] in
 /-- For a measurable subgroup `J`, which may have uncountably many cosets, `μ J * ∑' q : G ⧸ J, f q`
@@ -117,7 +107,8 @@ theorem mul_tsum_le_lintegral_comp_quotientGroup_mk (μ : Measure G) [μ.IsMulLe
     μ J * ∑' q : G ⧸ J, f q ≤ ∫⁻ y : G, f (y : G ⧸ J) ∂μ := by
   have hmeas (q : G ⧸ J) : MeasurableSet ((QuotientGroup.mk : G → G ⧸ J) ⁻¹' {q}) := by
     obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective q
-    exact preimage_quotientGroup_mk_singleton a ▸ measurable_const_mul a⁻¹ hJ
+    rw [Set.preimage_singleton, QuotientGroup.eq_class_eq_leftCoset]
+    exact hJ.const_smul a
   have hq (q : G ⧸ J) : ∫⁻ y in (QuotientGroup.mk : G → G ⧸ J) ⁻¹' {q}, f (y : G ⧸ J) ∂μ =
       μ J * f q := by
     rw [setLIntegral_congr_fun (g := fun _ ↦ f q) (hmeas q) fun y hy ↦ congrArg f hy,

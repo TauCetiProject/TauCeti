@@ -15,23 +15,24 @@ import TauCeti.Topology.Algebra.Group.Quotient.Basic
 # Square-integrability and spherical functions
 
 Let `G` be a topological group, `Z` a normal subgroup, for instance the centre, and `ρ` a
-representation of `G` which is square-integrable modulo `Z`. Its matrix coefficients are locally
-constant, so their square-integrability is a statement about sums: if the elements `x i` of `G` lie
-in distinct left cosets of `Z K`, for an open subgroup `K`, then `∑ |c (x i)| ^ 2` converges for
-every matrix coefficient `c`.
+representation of `G` which is square-integrable modulo `Z`. Its matrix coefficients for smooth
+linear forms are locally constant, so their square-integrability is a statement about sums: if the
+elements `x i` of `G` lie in distinct left cosets of `Z K`, for an open subgroup `K`, then
+`∑ |c (x i)| ^ 2` converges for every matrix coefficient `c` of a smooth linear form.
 
 Suppose that `K` is open and compact and that the Hecke algebra of `(G, K)` acts through a character
 on the nonzero space of `K`-fixed vectors of a representation `ρ`. Let `χ` be a character of `G`. If
-the twist of `ρ` by `χ` is smooth, then one of its matrix coefficients is a nonzero multiple of
-`χ φ`, where `φ` is the spherical function of the character of the Hecke algebra. So if the twist is
-square-integrable modulo `Z`, then `∑ |χ (x i) φ (x i)| ^ 2` converges for elements `x i` as above.
+the twist of `ρ` by `χ` is smooth, then one of its matrix coefficients, for a smooth linear form, is
+a nonzero multiple of `χ φ`, where `φ` is the spherical function of the character of the Hecke
+algebra. So if the twist is square-integrable modulo `Z`, then `∑ |χ (x i) φ (x i)| ^ 2` converges
+for elements `x i` as above.
 
 ## Main results
 
 * `Representation.IsIotaSquareIntegrableMod.summable_norm_matrixCoefficient_sq`: the sums over
-  cosets for an arbitrary matrix coefficient.
-* `Representation.HasSphericalCharacter.exists_matrixCoefficient_charTwist_eq`: a matrix coefficient
-  which is a multiple of `χ φ`.
+  cosets for the matrix coefficient of a vector and a smooth linear form.
+* `Representation.HasSphericalCharacter.exists_matrixCoefficient_charTwist_eq`: a matrix
+  coefficient, for a smooth linear form, which is a nonzero multiple of `χ φ`.
 
 ## References
 
@@ -86,9 +87,9 @@ theorem HasSphericalCharacter.exists_matrixCoefficient_charTwist_eq [CharZero E]
 
 /-- **Square-integrability as a sum over cosets.** Let `ρ` be square-integrable modulo `Z`, let `K`
 be an open subgroup and let the elements `x i` of `G` lie in distinct left cosets of `Z K`. Then the
-squares of the absolute values of a matrix coefficient at the `x i` have a finite sum. The measure
-on `G ⧸ Z` may be any left-invariant measure that is positive on nonempty open sets, for instance a
-Haar measure. -/
+squares of the absolute values at the `x i` of a matrix coefficient for a smooth linear form `l`
+have a finite sum. The measure on `G ⧸ Z` may be any left-invariant measure that is positive on
+nonempty open sets, for instance a Haar measure. -/
 theorem IsIotaSquareIntegrableMod.summable_norm_matrixCoefficient_sq {ι : E →+* ℂ}
     {Z : Subgroup G} [Z.Normal] [MeasurableSpace G] [BorelSpace (G ⧸ Z)] {μ : Measure (G ⧸ Z)}
     [μ.IsMulLeftInvariant] [μ.IsOpenPosMeasure] (h : IsIotaSquareIntegrableMod ι ρ Z μ)
