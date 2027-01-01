@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyTwo.Basic
 import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask.Blocks
+import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask.Rigidity
 
 /-!
 # An invariant graph of the permutation model of `Fi₂₂`
@@ -968,14 +969,9 @@ theorem testBit_graphRow_apply_apply {g : Equiv.Perm (Fin 3510)} (hg : g ∈ Fi2
 preserves the graph and fixes all of them. -/
 private theorem eq_one_of_forall_mem_seeds {g : Equiv.Perm (Fin 3510)}
     (hg : ∀ x y : Fin 3510, (graphRow (g x)).testBit (g y) = (graphRow x).testBit y)
-    (hB : ∀ s ∈ seeds, g s = s) : g = 1 := by
-  -- Such a permutation fixes the points that are alone in their cells,
-  have hfix : ∀ f ∈ fixedPts, g f = f := fun f hf ↦
-    apply_eq_of_bitRowCell_eq_two_pow hg hB
-      (beq_iff_eq.mp (List.all_eq_true.mp cells.2.1 f hf))
-  -- so it preserves their rows, which tell all the points apart.
-  exact Equiv.ext fun z ↦ apply_eq_of_bitPlanesCell_map_eq_two_pow hg hfix
-    (beq_iff_eq.mp (List.all_eq_true.mp cells.2.2 z (List.mem_range.mpr z.isLt)))
+    (hB : ∀ s ∈ seeds, g s = s) : g = 1 :=
+  eq_one_of_bitRowCell_of_bitPlanesCell (row := graphRow) (k := 3) (F := fixedPts)
+    hg hB cells.2.1 cells.2.2
 
 /-- A group of permutations of the `3510` points that preserve the graph with the rows
 `Fi22.graphRow` has at most `129123503308800 = 3510 * 693 * 512 * 240 * 36 * 6 * 2` elements. -/
