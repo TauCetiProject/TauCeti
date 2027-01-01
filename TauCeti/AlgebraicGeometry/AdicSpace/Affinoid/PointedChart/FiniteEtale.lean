@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.PointedChart.Basic
 public import TauCeti.RingTheory.Huber.Henselian.DenseSeparable
 public import TauCeti.RingTheory.Huber.ModuleTopology.Pair
-import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.PointedChart.Lift
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StablySheafy
 import TauCeti.RingTheory.Etale.AdjoinRoot
 import TauCeti.RingTheory.Huber.Pair.Finite.Basic

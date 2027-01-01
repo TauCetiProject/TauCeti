@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Basic
 public import TauCeti.RingTheory.Huber.WeightedEval.Map
 import TauCeti.RingTheory.Huber.AdicHom.Basic
-import TauCeti.RingTheory.Huber.RingOfDefinition
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Eval
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Newton
 
@@ -47,23 +46,6 @@ variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [Is
   [IsHuberRing C] [CompleteSpace C] [T2Space C]
   {φ : A →+* C} (hφ : Continuous φ) (P : PairOfDefinition A)
 
-omit [CompleteSpace C] [T2Space C] [IsUniformAddGroup C] in
-include hφ in
-/-- A ring of definition of `C` containing the image of a given one of `A` and finitely many given
-power-bounded elements. -/
-private theorem exists_pairOfDefinition_map_mem {ι : Type*} [Finite ι] {t : ι → C}
-    (ht : ∀ i, IsPowerBounded (t i)) :
-    ∃ Q : PairOfDefinition C, (∀ a ∈ P.ringOfDefinition, φ a ∈ Q.ringOfDefinition) ∧
-      ∀ i, t i ∈ Q.ringOfDefinition := by
-  classical
-  have := Fintype.ofFinite ι
-  obtain ⟨Q, hQ, -⟩ := (IsAdicHom.of_isTateRing hφ).exists_pairOfDefinition_map_eq P
-  refine ⟨Q.adjoin (Finset.univ.image t) (by simpa using ht), fun a ha ↦ ?_, fun i ↦ ?_⟩
-  · rw [PairOfDefinition.adjoin_ringOfDefinition]
-    exact Subring.subset_closure (.inl (hQ a ha))
-  · rw [PairOfDefinition.adjoin_ringOfDefinition]
-    exact Subring.subset_closure (.inr (by simp))
-
 variable {N : ℕ}
 
 omit [T2Space C] in
@@ -75,7 +57,8 @@ theorem continuousAt_weightedEval_tateSeries {g : tateSeries N A}
     (hx : ∀ i, IsPowerBounded (x i)) :
     ContinuousAt (fun t ↦ weightedEval φ t (g : MvPowerSeries (Fin N) A)) x := by
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
-  obtain ⟨Q, hPQ, hxQ⟩ := exists_pairOfDefinition_map_mem hφ P (t := fun o ↦ o.elim (φ ϖ) x)
+  obtain ⟨Q, hPQ, hxQ⟩ := (IsAdicHom.of_isTateRing hφ).exists_pairOfDefinition_map_mem P
+    (t := fun o ↦ o.elim (φ ϖ) x)
     (Option.forall.mpr ⟨.of_isTopologicallyNilpotent (hϖ.map hφ).isTopologicallyNilpotent, hx⟩)
   have hϖQ : φ ϖ ∈ Q.ringOfDefinition := hxQ none
   have hu := (hϖ.map hφ).isUnit
@@ -150,7 +133,7 @@ theorem exists_weightedEval_tateSeries_eq_zero {t : Fin N → C} (ht : ∀ i, Is
       ∀ i, weightedEval φ (fun j ↦ t j + φ ϖ ^ (e - k) * s j)
         (G i : MvPowerSeries (Fin N) A) = 0 := by
   have hϖ' := hϖ.map hφ
-  obtain ⟨Q, hPQ, hQ⟩ := exists_pairOfDefinition_map_mem hφ P
+  obtain ⟨Q, hPQ, hQ⟩ := (IsAdicHom.of_isTateRing hφ).exists_pairOfDefinition_map_mem P
     (t := Sum.elim (Sum.elim t r) ![φ ϖ, d]) (by
       simp [ht, hr, hd, Fin.forall_fin_two,
         IsPowerBounded.of_isTopologicallyNilpotent hϖ'.isTopologicallyNilpotent])
@@ -187,7 +170,7 @@ theorem eq_of_weightedEval_tateSeries_eq_zero {t : Fin N → C} (ht : ∀ i, IsP
     (hu0 : ∀ i, weightedEval φ u (G i : MvPowerSeries (Fin N) A) = 0)
     (hv0 : ∀ i, weightedEval φ v (G i : MvPowerSeries (Fin N) A) = 0) : u = v := by
   have hϖ' := hϖ.map hφ
-  obtain ⟨Q, hPQ, hQ⟩ := exists_pairOfDefinition_map_mem hφ P
+  obtain ⟨Q, hPQ, hQ⟩ := (IsAdicHom.of_isTateRing hφ).exists_pairOfDefinition_map_mem P
     (t := Sum.elim (Sum.elim t (Sum.elim r s)) ![φ ϖ, d]) (by
       simp [ht, hr, hs, hd, Fin.forall_fin_two,
         IsPowerBounded.of_isTopologicallyNilpotent hϖ'.isTopologicallyNilpotent])
