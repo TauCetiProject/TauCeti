@@ -56,8 +56,8 @@ folds to the loop, and the loop lifts to the arc.
   copies.
 * `TauCeti.pathConnectedSpace_doubleGlueData_iff`: the double is path-connected exactly when `X` is
   path-connected and `U` is nonempty.
-* `TauCeti.exists_injective_path_doubleGlueData_iff`: the two copies of a doubled point are joined
-  by an arc exactly when the point lies on a simple loop.
+* `TauCeti.exists_injective_path_doubleGlueData_iff`: when `U` is the complement of a point `x`, the
+  two copies of `x` are joined by an arc exactly when there is a simple loop based at `x`.
 
 ## References
 
