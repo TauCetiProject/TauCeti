@@ -29,7 +29,8 @@ with `−1`, or half-open with `0`.
 * `OneTruss.isChain_toFrame_sing`, `OneTruss.isChain_toFrame_reg`: they are chains for the
   frame order.
 * `OneTruss.IsClosed`, `OneTruss.IsOpen`, `OneTruss.IsHalfOpen`: the three endpoint types, with
-  `OneTruss.isClosed_iff_odd_card` and `OneTruss.isOpen_iff_odd_card`.
+  `OneTruss.isClosed_iff_odd_card_and_endMin_mem_sing` and
+  `OneTruss.isOpen_iff_odd_card_and_endMin_mem_reg`.
 * `OneTruss.ncard_sing_sub_ncard_reg`: `T` is closed with `#sing T − #reg T = 1`, or open with
   `−1`, or half-open with `0`.
 
@@ -163,14 +164,14 @@ lemma endMax_mem_reg_iff (t : OneTruss T) :
 
 /-- A finite nonempty 1-truss is closed exactly when it has an odd number of elements and a
 singular frame-minimum. -/
-lemma isClosed_iff_odd_card (t : OneTruss T) :
+lemma isClosed_iff_odd_card_and_endMin_mem_sing (t : OneTruss T) :
     t.IsClosed ↔ Odd (Fintype.card T) ∧ t.endMin ∈ t.sing := by
   simp only [IsClosed, t.endMax_mem_sing_iff, Nat.odd_iff]
   tauto
 
 /-- A finite nonempty 1-truss is open exactly when it has an odd number of elements and a
 regular frame-minimum. -/
-lemma isOpen_iff_odd_card (t : OneTruss T) :
+lemma isOpen_iff_odd_card_and_endMin_mem_reg (t : OneTruss T) :
     t.IsOpen ↔ Odd (Fintype.card T) ∧ t.endMin ∈ t.reg := by
   simp only [IsOpen, t.endMax_mem_reg_iff, Nat.odd_iff]
   tauto
@@ -188,8 +189,9 @@ lemma isClosed_or_isOpen_or_isHalfOpen (t : OneTruss T) :
     t.IsClosed ∨ t.IsOpen ∨ t.IsHalfOpen := by
   by_cases hodd : Odd (Fintype.card T)
   · by_cases hmin : t.endMin ∈ t.sing
-    · exact Or.inl ((t.isClosed_iff_odd_card).2 ⟨hodd, hmin⟩)
-    · exact Or.inr <| Or.inl ((t.isOpen_iff_odd_card).2 ⟨hodd, notMem_sing_iff.1 hmin⟩)
+    · exact Or.inl ((t.isClosed_iff_odd_card_and_endMin_mem_sing).2 ⟨hodd, hmin⟩)
+    · exact Or.inr <| Or.inl (
+      (t.isOpen_iff_odd_card_and_endMin_mem_reg).2 ⟨hodd, notMem_sing_iff.1 hmin⟩)
   · exact Or.inr <| Or.inr <| (t.isHalfOpen_iff_even_card).2 (Nat.not_odd_iff_even.1 hodd)
 
 lemma IsClosed.not_isOpen {t : OneTruss T} (h : t.IsClosed) : ¬ t.IsOpen := by
@@ -198,12 +200,12 @@ lemma IsClosed.not_isOpen {t : OneTruss T} (h : t.IsClosed) : ¬ t.IsOpen := by
 
 lemma IsClosed.not_isHalfOpen {t : OneTruss T} (h : t.IsClosed) : ¬ t.IsHalfOpen := by
   intro hh
-  exact (Nat.not_even_iff_odd.2 (t.isClosed_iff_odd_card.1 h).1)
+  exact (Nat.not_even_iff_odd.2 (t.isClosed_iff_odd_card_and_endMin_mem_sing.1 h).1)
     ((t.isHalfOpen_iff_even_card).1 hh)
 
 lemma IsOpen.not_isHalfOpen {t : OneTruss T} (h : t.IsOpen) : ¬ t.IsHalfOpen := by
   intro hh
-  exact (Nat.not_even_iff_odd.2 (t.isOpen_iff_odd_card.1 h).1)
+  exact (Nat.not_even_iff_odd.2 (t.isOpen_iff_odd_card_and_endMin_mem_reg.1 h).1)
     ((t.isHalfOpen_iff_even_card).1 hh)
 
 end Endpoints
@@ -295,13 +297,14 @@ theorem ncard_sing_sub_ncard_reg (t : OneTruss T) :
   have hreg := t.ncard_reg
   have hmin := (t.dim t.endMin).isLt
   rcases t.isClosed_or_isOpen_or_isHalfOpen with hcl | hop | hhalf
-  · obtain ⟨k, hk⟩ := (t.isClosed_iff_odd_card.1 hcl).1
-    have h0 : t.dim t.endMin = 0 := mem_sing_iff.1 (t.isClosed_iff_odd_card.1 hcl).2
+  · obtain ⟨k, hk⟩ := (t.isClosed_iff_odd_card_and_endMin_mem_sing.1 hcl).1
+    have h0 : t.dim t.endMin = 0 := mem_sing_iff.1
+      (t.isClosed_iff_odd_card_and_endMin_mem_sing.1 hcl).2
     rw [ite_eq_left h0] at hsing
     rw [ite_eq_right (by omega : ¬ t.dim t.endMin = 1)] at hreg
     exact Or.inl ⟨hcl, by omega⟩
-  · obtain ⟨k, hk⟩ := (t.isOpen_iff_odd_card.1 hop).1
-    have h1 : t.dim t.endMin = 1 := mem_reg_iff.1 (t.isOpen_iff_odd_card.1 hop).2
+  · obtain ⟨k, hk⟩ := (t.isOpen_iff_odd_card_and_endMin_mem_reg.1 hop).1
+    have h1 : t.dim t.endMin = 1 := mem_reg_iff.1 (t.isOpen_iff_odd_card_and_endMin_mem_reg.1 hop).2
     rw [ite_eq_right (by omega : ¬ t.dim t.endMin = 0)] at hsing
     rw [ite_eq_left h1] at hreg
     exact Or.inr <| Or.inl ⟨hop, by omega⟩

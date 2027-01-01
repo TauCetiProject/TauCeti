@@ -230,6 +230,21 @@ def const (t : OneTruss T) (s : OneTruss S) (b : S) : t.Hom s where
 lemma const_apply (t : OneTruss T) (s : OneTruss S) (b : S) (a : T) : const t s b a = b :=
   (rfl)
 
+/-- A constant map out of a nontrivial 1-truss is not injective. -/
+lemma not_injective_const [Nontrivial T] (t : OneTruss T) (s : OneTruss S) (b : S) :
+    ¬ Function.Injective (const t s b) :=
+  Function.not_injective_const
+
+/-- A constant map to a regular element is regular. -/
+lemma isRegular_const (t : OneTruss T) {s : OneTruss S} {b : S} (hb : b ∈ s.reg) :
+    (const t s b).IsRegular :=
+  (isRegular_iff_forall_mem_reg _).2 fun _ _ => by simpa using hb
+
+/-- A constant map to a singular element is singular. -/
+lemma isSingular_const (t : OneTruss T) {s : OneTruss S} {b : S} (hb : b ∈ s.sing) :
+    (const t s b).IsSingular :=
+  (isSingular_iff_forall_mem_sing _).2 fun _ _ => by simpa using hb
+
 end Hom
 
 /-! ### Isomorphisms are balanced maps -/
@@ -349,11 +364,8 @@ end Finite
 
 /-- The constant map `𝕋(3, 1) → 𝕋(1, 1)` is regular. -/
 lemma isRegular_const_coord_three_one :
-    (Hom.const (coord 3 1) (coord 1 1) (coord 1 1).endMin).IsRegular := by
-  intro a
-  have hy : (coord 1 1).dim (coord 1 1).endMin = 1 := coord_one_dim _
-  simp only [Hom.const_apply, hy]
-  exact Fin.le_last _
+    (Hom.const (coord 3 1) (coord 1 1) (coord 1 1).endMin).IsRegular :=
+  Hom.isRegular_const _ (mem_reg_iff.2 (coord_one_dim _))
 
 /-- The constant map `𝕋(3, 1) → 𝕋(1, 1)` is not singular: it sends the singular middle element
 to a regular element. -/
@@ -369,11 +381,8 @@ lemma not_isSingular_const_coord_three_one :
 
 /-- The constant map `𝕋(3, 0) → 𝕋(1, 0)` is singular. -/
 lemma isSingular_const_coord_three_zero :
-    (Hom.const (coord 3 0) (coord 1 0) (coord 1 0).endMin).IsSingular := by
-  intro a
-  have hy : (coord 1 0).dim (coord 1 0).endMin = 0 := coord_one_dim _
-  simp only [Hom.const_apply, hy]
-  exact Fin.zero_le _
+    (Hom.const (coord 3 0) (coord 1 0) (coord 1 0).endMin).IsSingular :=
+  Hom.isSingular_const _ (mem_sing_iff.2 (coord_one_dim _))
 
 /-- The constant map `𝕋(3, 0) → 𝕋(1, 0)` is not regular: it sends a regular element to a
 singular element. -/
@@ -391,19 +400,15 @@ lemma not_isRegular_const_coord_three_zero :
 from the comparison of regular maps with balanced maps. -/
 lemma not_injective_const_coord_three_one :
     ¬ Function.Injective (Hom.const (coord 3 1) (coord 1 1) (coord 1 1).endMin) := by
-  intro h
-  have he : (Coord.toFin.symm 0 : Coord 3 1) = Coord.toFin.symm 1 :=
-    h (by rw [Hom.const_apply, Hom.const_apply])
-  exact (by decide : (0 : Fin 3) ≠ 1) (Coord.toFin.symm.injective he)
+  have : Nontrivial (Coord 3 1) := (Coord.toFin (n := 3) (d := 1)).symm.injective.nontrivial
+  exact Hom.not_injective_const _ _ _
 
 /-- The constant map `𝕋(3, 0) → 𝕋(1, 0)` is not injective, so injectivity cannot be dropped
 from the comparison of singular maps with balanced maps. -/
 lemma not_injective_const_coord_three_zero :
     ¬ Function.Injective (Hom.const (coord 3 0) (coord 1 0) (coord 1 0).endMin) := by
-  intro h
-  have he : (Coord.toFin.symm 0 : Coord 3 0) = Coord.toFin.symm 1 :=
-    h (by rw [Hom.const_apply, Hom.const_apply])
-  exact (by decide : (0 : Fin 3) ≠ 1) (Coord.toFin.symm.injective he)
+  have : Nontrivial (Coord 3 0) := (Coord.toFin (n := 3) (d := 0)).symm.injective.nontrivial
+  exact Hom.not_injective_const _ _ _
 
 end OneTruss
 
