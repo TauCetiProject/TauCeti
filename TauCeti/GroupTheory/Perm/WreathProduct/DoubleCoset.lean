@@ -142,7 +142,7 @@ theorem mem_doubleCoset_iff_contingencyTable_eq [Finite ι] (A C : Set ι)
 /-- Every nonnegative integer table with the cardinalities of the blocks and their complements
 as margins is the contingency table of some element of the wreath product. -/
 theorem exists_contingencyTable_eq [Finite ι] {A C : Set ι}
-    {t : ℕ × ℕ × ℕ × ℕ} (ht : t ∈ TauCeti.ContingencyTables A C) :
+    {t : ℕ × ℕ × ℕ × ℕ} (ht : t ∈ TauCeti.contingencyTables A C) :
     ∃ g : WreathProduct D ι, TauCeti.contingencyTable A C g.right = t := by
   obtain ⟨σ, hσ⟩ := TauCeti.exists_contingencyTable_eq ht
   refine ⟨SemidirectProduct.inr σ, ?_⟩
@@ -154,7 +154,7 @@ the contingency table, to the nonnegative integer tables with the cardinalities 
 their complements as margins. -/
 noncomputable def doubleCosetQuotientEquivContingencyTables [Finite ι] (A C : Set ι) :
     DoubleCoset.Quotient (blockSubgroup D A : Set (WreathProduct D ι))
-      (blockSubgroup D C : Set (WreathProduct D ι)) ≃ TauCeti.ContingencyTables A C :=
+      (blockSubgroup D C : Set (WreathProduct D ι)) ≃ TauCeti.contingencyTables A C :=
   (DoubleCoset.quotientEquivOfSurjective
       (SemidirectProduct.rightHom_surjective :
         Function.Surjective (SemidirectProduct.rightHom : WreathProduct D ι →* Equiv.Perm ι))

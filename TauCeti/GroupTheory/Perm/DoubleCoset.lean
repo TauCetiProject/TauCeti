@@ -23,7 +23,7 @@ subgroup preserving `C` is the subgroup preserving a colouring with four colours
 ## Main definitions
 
 * `TauCeti.contingencyTable`: the four counts associated to a permutation.
-* `TauCeti.ContingencyTables`: nonnegative integer tables with prescribed margins.
+* `TauCeti.contingencyTables`: nonnegative integer tables with prescribed margins.
 * `TauCeti.doubleCosetQuotientEquivContingencyTables`: the bijection induced by the contingency
   table.
 
@@ -31,6 +31,8 @@ subgroup preserving `C` is the subgroup preserving a colouring with four colours
 
 * `TauCeti.mem_doubleCoset_fiberSubgroup_iff_occCount_eq`: classification of double
   cosets for arbitrary colourings by the occurrence counts of the paired colourings.
+* `TauCeti.contingencyTable_eq_iff_occCount_eq`: the occurrence-count characterization
+  of equality of contingency tables.
 * `TauCeti.fiberSubgroup_inf_map_conj`: the intersection with a conjugate for arbitrary colourings.
 * `TauCeti.mem_doubleCoset_iff_contingencyTable_eq`: two permutations lie in the same double coset
   if and only if they have the same contingency table.
@@ -65,7 +67,7 @@ theorem contingencyTable_def (A C : Set ι) (σ : Equiv.Perm ι) :
 
 /-- The nonnegative integer `2 × 2` tables whose row sums are the cardinalities of `C` and its
 complement and whose column sums are the cardinalities of `A` and its complement. -/
-def ContingencyTables (A C : Set ι) : Set (ℕ × ℕ × ℕ × ℕ) :=
+def contingencyTables (A C : Set ι) : Set (ℕ × ℕ × ℕ × ℕ) :=
   {t | t.1 + t.2.1 = Nat.card C ∧
        t.2.2.1 + t.2.2.2 = Nat.card (Cᶜ : Set ι) ∧
        t.1 + t.2.2.1 = Nat.card A ∧
@@ -73,7 +75,7 @@ def ContingencyTables (A C : Set ι) : Set (ℕ × ℕ × ℕ × ℕ) :=
 
 @[simp]
 theorem mem_contingencyTables_iff {A C : Set ι} {t : ℕ × ℕ × ℕ × ℕ} :
-    t ∈ ContingencyTables A C ↔
+    t ∈ contingencyTables A C ↔
       t.1 + t.2.1 = Nat.card C ∧
       t.2.2.1 + t.2.2.2 = Nat.card (Cᶜ : Set ι) ∧
       t.1 + t.2.2.1 = Nat.card A ∧
@@ -82,7 +84,7 @@ theorem mem_contingencyTables_iff {A C : Set ι} {t : ℕ × ℕ × ℕ × ℕ} 
 
 /-- Every contingency table arising from a permutation has the prescribed row and column sums. -/
 theorem contingencyTable_mem_contingencyTables [Finite ι] (A C : Set ι) (σ : Equiv.Perm ι) :
-    contingencyTable A C σ ∈ ContingencyTables A C := by
+    contingencyTable A C σ ∈ contingencyTables A C := by
   have split (p q : ι → Prop) :
       Nat.card {x : ι // p x ∧ q x} + Nat.card {x : ι // p x ∧ ¬ q x} =
         Nat.card {x : ι // p x} := by
@@ -112,22 +114,50 @@ theorem occCount_pair_mul_mul {κ κ' : Type*} {c : ι → κ} {c' : ι → κ'}
   exact Nat.card_congr (k.subtypeEquiv fun x ↦ by
     simp only [Equiv.Perm.mul_apply, mem_fiberSubgroup.mp hh, mem_fiberSubgroup.mp hk])
 
+open Classical in
+/-- A contingency table equals a given tuple precisely when every membership pair has the
+occurrence count specified by the corresponding entry of the tuple. -/
+theorem contingencyTable_eq_iff_forall_occCount_eq_ite (A C : Set ι) (σ : Equiv.Perm ι)
+    (t : ℕ × ℕ × ℕ × ℕ) :
+    contingencyTable A C σ = t ↔
+      ∀ p q : Prop, Function.occCount (fun x ↦ (x ∈ C, σ x ∈ A)) (p, q) =
+        if p then (if q then t.1 else t.2.1) else (if q then t.2.2.1 else t.2.2.2) := by
+  have count (b₁ b₂ : Bool) :
+      Function.occCount (fun x ↦ (x ∈ C, σ x ∈ A)) (b₁ = true, b₂ = true) =
+        Nat.card {x : ι // (if b₁ then x ∈ C else x ∉ C) ∧
+          (if b₂ then σ x ∈ A else σ x ∉ A)} := by
+    rw [Function.occCount_def, natCard_fiber_prop_pair]
+  constructor
+  · intro h p q
+    rw [← h]
+    by_cases hp : p <;> by_cases hq : q <;>
+      simpa [contingencyTable_def, hp, hq] using count (decide p) (decide q)
+  · intro h
+    rcases t with ⟨i, j, k, l⟩
+    have entry (b₁ b₂ : Bool) :=
+      (count b₁ b₂).symm.trans (h (b₁ = true) (b₂ = true))
+    simp only [contingencyTable_def, Prod.mk.injEq]
+    exact ⟨by simpa using entry true true, by simpa using entry true false,
+      by simpa using entry false true, by simpa using entry false false⟩
+
+/-- Two contingency tables agree exactly when the paired membership colourings have equal
+occurrence counts. -/
+theorem contingencyTable_eq_iff_occCount_eq (A C : Set ι) (σ τ : Equiv.Perm ι) :
+    contingencyTable A C σ = contingencyTable A C τ ↔
+      ∀ b, Function.occCount (fun x ↦ (x ∈ C, σ x ∈ A)) b =
+        Function.occCount (fun x ↦ (x ∈ C, τ x ∈ A)) b := by
+  simp only [contingencyTable_eq_iff_forall_occCount_eq_ite, Prod.forall]
+  exact ⟨fun h p q ↦ (h p q).trans
+    (((contingencyTable_eq_iff_forall_occCount_eq_ite A C τ _).mp rfl p q).symm),
+    fun h p q ↦ (h p q).trans
+      ((contingencyTable_eq_iff_forall_occCount_eq_ite A C τ _).mp rfl p q)⟩
+
 /-- The contingency table is invariant under multiplication on the left and on the right by
 permutations preserving the respective subsets. -/
 theorem contingencyTable_mul_mul {A C : Set ι} {h k : Equiv.Perm ι}
     (hh : h ∈ fiberSubgroup (fun x ↦ x ∈ A)) (hk : k ∈ fiberSubgroup (fun x ↦ x ∈ C))
     (σ : Equiv.Perm ι) : contingencyTable A C (h * σ * k) = contingencyTable A C σ := by
-  have key (b₁ b₂ : Bool) :
-      Nat.card {x : ι // (if b₁ then x ∈ C else x ∉ C) ∧
-        (if b₂ then (h * σ * k) x ∈ A else (h * σ * k) x ∉ A)} =
-      Nat.card {x : ι // (if b₁ then x ∈ C else x ∉ C) ∧
-        (if b₂ then σ x ∈ A else σ x ∉ A)} := by
-    rw [← natCard_fiber_prop_pair (fun x ↦ x ∈ C) (fun x ↦ (h * σ * k) x ∈ A),
-      ← natCard_fiber_prop_pair (fun x ↦ x ∈ C) (fun x ↦ σ x ∈ A)]
-    have := occCount_pair_mul_mul hh hk σ ((b₁ = true), (b₂ = true))
-    rwa [Function.occCount_def, Function.occCount_def] at this
-  simp only [contingencyTable_def, Prod.mk.injEq]
-  exact ⟨key true true, key true false, key false true, key false false⟩
+  exact (contingencyTable_eq_iff_occCount_eq A C _ σ).mpr (occCount_pair_mul_mul hh hk σ)
 
 /-- Two permutations of a finite type lie in the same double coset of the subgroups preserving two
 colourings if and only if every pair of colours occurs equally often for both. -/
@@ -165,34 +195,7 @@ theorem mem_doubleCoset_iff_contingencyTable_eq [Finite ι] (A C : Set ι) (σ �
     τ ∈ DoubleCoset.doubleCoset σ (fiberSubgroup (fun x ↦ x ∈ A) : Set (Equiv.Perm ι))
         (fiberSubgroup (fun x ↦ x ∈ C) : Set (Equiv.Perm ι)) ↔
       contingencyTable A C σ = contingencyTable A C τ := by
-  classical
-  rw [mem_doubleCoset_fiberSubgroup_iff_occCount_eq]
-  simp only [Function.occCount_def]
-  have fib (b₁ b₂ : Bool) :
-      (Nat.card {x : ι // (x ∈ C, σ x ∈ A) = ((b₁ = true), (b₂ = true))} =
-        Nat.card {x : ι // (x ∈ C, τ x ∈ A) = ((b₁ = true), (b₂ = true))}) ↔
-      (Nat.card {x : ι // (if b₁ then x ∈ C else x ∉ C) ∧
-          (if b₂ then σ x ∈ A else σ x ∉ A)} =
-        Nat.card {x : ι // (if b₁ then x ∈ C else x ∉ C) ∧
-          (if b₂ then τ x ∈ A else τ x ∉ A)}) := by
-    rw [natCard_fiber_prop_pair (fun x ↦ x ∈ C) (fun x ↦ σ x ∈ A),
-      natCard_fiber_prop_pair (fun x ↦ x ∈ C) (fun x ↦ τ x ∈ A)]
-  constructor
-  · intro h
-    have ht (b₁ b₂ : Bool) := (fib b₁ b₂).mp (h _)
-    simp only [contingencyTable_def, Prod.mk.injEq]
-    exact ⟨ht true true, ht true false, ht false true, ht false false⟩
-  · intro he ⟨p, q⟩
-    have hp : p = (decide p = true) := propext (by simp)
-    have hq : q = (decide q = true) := propext (by simp)
-    rw [hp, hq]
-    apply (fib (decide p) (decide q)).mpr
-    simp only [contingencyTable_def, Prod.mk.injEq] at he
-    cases decide p <;> cases decide q <;> simp only [Bool.false_eq_true, ↓reduceIte]
-    · exact he.2.2.2
-    · exact he.2.2.1
-    · exact he.2.1
-    · exact he.1
+  rw [mem_doubleCoset_fiberSubgroup_iff_occCount_eq, contingencyTable_eq_iff_occCount_eq]
 
 open Classical in
 private noncomputable def sourceColor (C U V : Set ι) (x : ι) : Bool × Bool :=
@@ -218,7 +221,7 @@ private theorem sourceColor_fst (C U V : Set ι) (x : ι) :
 
 open Classical in
 private theorem exists_perm_sourceColor_targetColor [Finite ι] {A C : Set ι}
-    {i j k l : ℕ} (ht : (i, j, k, l) ∈ ContingencyTables A C) :
+    {i j k l : ℕ} (ht : (i, j, k, l) ∈ contingencyTables A C) :
     ∃ (U V : Set ι) (σ : Equiv.Perm ι), U ⊆ C ∧ V ⊆ Cᶜ ∧
       U.ncard = i ∧ (C \ U).ncard = j ∧ V.ncard = k ∧ (Cᶜ \ V).ncard = l ∧
       ∀ x, sourceColor C U V x = (decide (x ∈ C), decide (σ x ∈ A)) := by
@@ -261,36 +264,30 @@ open Classical in
 /-- Every nonnegative integer table with the cardinalities of the subsets and their complements
 as margins is the contingency table of some permutation. -/
 theorem exists_contingencyTable_eq [Finite ι] {A C : Set ι}
-    {t : ℕ × ℕ × ℕ × ℕ} (ht : t ∈ ContingencyTables A C) :
+    {t : ℕ × ℕ × ℕ × ℕ} (ht : t ∈ contingencyTables A C) :
     ∃ σ : Equiv.Perm ι, contingencyTable A C σ = t := by
   obtain ⟨i, j, k, l⟩ := t
   obtain ⟨U, V, σ, hU, hV, hUc, hU2, hVc, hV2, hc⟩ :=
     exists_perm_sourceColor_targetColor ht
-  have fib (b₁ b₂ : Bool) :
-      Nat.card {x : ι // (if b₁ then x ∈ C else x ∉ C) ∧
-        (if b₂ then σ x ∈ A else σ x ∉ A)} =
-        if b₁ then (if b₂ then U.ncard else (C \ U).ncard)
-        else (if b₂ then V.ncard else (Cᶜ \ V).ncard) := by
-    rw [← natCard_fiber_decide_pair (fun x ↦ x ∈ C) (fun x ↦ σ x ∈ A),
-      ← card_sourceColor hU hV (b₁, b₂)]
-    simp only [hc]
-  refine ⟨σ, ?_⟩
-  simp only [contingencyTable_def, Prod.mk.injEq]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · simpa [hUc] using fib true true
-  · simpa [hU2] using fib true false
-  · simpa [hVc] using fib false true
-  · simpa [hV2] using fib false false
+  refine ⟨σ, (contingencyTable_eq_iff_forall_occCount_eq_ite A C σ _).mpr ?_⟩
+  intro p q
+  have count (b₁ b₂ : Bool) :
+      Function.occCount (fun x ↦ (x ∈ C, σ x ∈ A)) (b₁ = true, b₂ = true) =
+        if b₁ then (if b₂ then i else j) else (if b₂ then k else l) := by
+    rw [Function.occCount_def, natCard_fiber_prop_pair,
+      ← natCard_fiber_decide_pair (fun x ↦ x ∈ C) (fun x ↦ σ x ∈ A)]
+    simpa only [hc, hUc, hU2, hVc, hV2] using card_sourceColor hU hV (b₁, b₂)
+  simpa using count (decide p) (decide q)
 
 /-- On a finite type, the double cosets of the subgroups of permutations preserving two subsets
 correspond bijectively, via the contingency table, to the nonnegative integer tables with the
 cardinalities of the subsets and their complements as margins. -/
 noncomputable def doubleCosetQuotientEquivContingencyTables [Finite ι] (A C : Set ι) :
     DoubleCoset.Quotient (fiberSubgroup (fun x ↦ x ∈ A) : Set (Equiv.Perm ι))
-      (fiberSubgroup (fun x ↦ x ∈ C) : Set (Equiv.Perm ι)) ≃ ContingencyTables A C :=
+      (fiberSubgroup (fun x ↦ x ∈ C) : Set (Equiv.Perm ι)) ≃ contingencyTables A C :=
   let f := fun σ : Equiv.Perm ι ↦
     (⟨contingencyTable A C σ, contingencyTable_mem_contingencyTables A C σ⟩ :
-      ContingencyTables A C)
+      contingencyTables A C)
   (Quotient.congrRight fun a b ↦ DoubleCoset.rel_iff.trans
     ((DoubleCoset.mem_doubleCoset.symm.trans
       (mem_doubleCoset_iff_contingencyTable_eq A C a b)).trans
@@ -319,7 +316,7 @@ theorem fiberSubgroup_inf_map_conj {κ κ' : Type*} (c : ι → κ) (c' : ι →
 
 /-- The points whose membership in `A` and whose preimage's membership in `C`
 have prescribed truth values are counted on the domain side of the permutation. -/
-theorem natCard_fiber_prop_pair_inverse (A C : Set ι) (σ : Equiv.Perm ι) (b₁ b₂ : Bool) :
+theorem natCard_fiber_prop_pair_symm (A C : Set ι) (σ : Equiv.Perm ι) (b₁ b₂ : Bool) :
     Nat.card {x : ι // (x ∈ A, σ.symm x ∈ C) = ((b₁ = true), (b₂ = true))} =
       Nat.card {x : ι // (if b₂ then x ∈ C else x ∉ C) ∧
         (if b₁ then σ x ∈ A else σ x ∉ A)} := by
@@ -331,27 +328,27 @@ theorem natCard_fiber_prop_pair_inverse (A C : Set ι) (σ : Equiv.Perm ι) (b�
 contingency table. -/
 theorem natCard_fiber_true_true_eq_contingencyTable (A C : Set ι) (σ : Equiv.Perm ι) :
     Nat.card {x : ι // (x ∈ A, σ.symm x ∈ C) = (True, True)} = (contingencyTable A C σ).1 := by
-  simpa [contingencyTable_def] using natCard_fiber_prop_pair_inverse A C σ true true
+  simpa [contingencyTable_def] using natCard_fiber_prop_pair_symm A C σ true true
 
 /-- The points of `A` whose preimage under `σ` lies outside `C` are counted by the third entry of
 the contingency table. -/
 theorem natCard_fiber_true_false_eq_contingencyTable (A C : Set ι) (σ : Equiv.Perm ι) :
     Nat.card {x : ι // (x ∈ A, σ.symm x ∈ C) = (True, False)} =
       (contingencyTable A C σ).2.2.1 := by
-  simpa [contingencyTable_def] using natCard_fiber_prop_pair_inverse A C σ true false
+  simpa [contingencyTable_def] using natCard_fiber_prop_pair_symm A C σ true false
 
 /-- The points outside `A` whose preimage under `σ` lies in `C` are counted by the second entry of
 the contingency table. -/
 theorem natCard_fiber_false_true_eq_contingencyTable (A C : Set ι) (σ : Equiv.Perm ι) :
     Nat.card {x : ι // (x ∈ A, σ.symm x ∈ C) = (False, True)} =
       (contingencyTable A C σ).2.1 := by
-  simpa [contingencyTable_def] using natCard_fiber_prop_pair_inverse A C σ false true
+  simpa [contingencyTable_def] using natCard_fiber_prop_pair_symm A C σ false true
 
 /-- The points outside `A` whose preimage under `σ` lies outside `C` are counted by the fourth
 entry of the contingency table. -/
 theorem natCard_fiber_false_false_eq_contingencyTable (A C : Set ι) (σ : Equiv.Perm ι) :
     Nat.card {x : ι // (x ∈ A, σ.symm x ∈ C) = (False, False)} =
       (contingencyTable A C σ).2.2.2 := by
-  simpa [contingencyTable_def] using natCard_fiber_prop_pair_inverse A C σ false false
+  simpa [contingencyTable_def] using natCard_fiber_prop_pair_symm A C σ false false
 
 end TauCeti
