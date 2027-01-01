@@ -5,17 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 public import TauCeti.Algebra.CentralSimple.Splitting
 public import TauCeti.Algebra.Quaternion.ReducedCharpoly
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Classes
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Elliptic
 public import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.CentralSimple.Centralizer.Basic
 import TauCeti.Algebra.CentralSimple.Subfield
 import TauCeti.Algebra.Group.Conj
-import TauCeti.Algebra.Group.Subgroup.Centralizer
 import TauCeti.Algebra.Quaternion.MatrixSplitting
 import TauCeti.Algebra.Quaternion.SpecialLinear
 import TauCeti.Algebra.Ring.Subring.Center
@@ -318,9 +317,13 @@ noncomputable def centralizerMulEquiv {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin
     (h : IsMatching (u : ℍ[F,c₁,c₂,c₃]) (g : Matrix (Fin 2) (Fin 2) F))
     (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly) :
     Subgroup.centralizer {u} ≃* Subgroup.centralizer {g} :=
-  (Subalgebra.unitsCentralizerSingletonEquiv F u).trans <|
-    (Units.mapEquiv (h.centralizerAlgEquiv hg).toMulEquiv).trans
-      (Subalgebra.unitsCentralizerSingletonEquiv F g).symm
+  Subalgebra.centralizerUnitsCongr (h.centralizerAlgEquiv hg)
+
+theorem centralizerMulEquiv_def {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
+    (h : IsMatching (u : ℍ[F,c₁,c₂,c₃]) (g : Matrix (Fin 2) (Fin 2) F))
+    (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly) :
+    h.centralizerMulEquiv hg = Subalgebra.centralizerUnitsCongr (h.centralizerAlgEquiv hg) :=
+  (rfl)
 
 /-- The isomorphism of the centralizers in the unit groups is the one of the centralizers in the
 algebras. -/
@@ -331,9 +334,7 @@ theorem coe_centralizerMulEquiv {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
       Subalgebra.centralizer F {(u : ℍ[F,c₁,c₂,c₃])}) :
     ((h.centralizerMulEquiv hg w : GL (Fin 2) F) : Matrix (Fin 2) (Fin 2) F) =
       h.centralizerAlgEquiv hg ⟨(w : ℍ[F,c₁,c₂,c₃]ˣ), hw⟩ :=
-  (Subalgebra.coe_unitsCentralizerSingletonEquiv_symm_apply F g _).trans <|
-    congrArg (fun c ↦ (h.centralizerAlgEquiv hg c : Matrix (Fin 2) (Fin 2) F))
-      (Subtype.ext (Subalgebra.coe_unitsCentralizerSingletonEquiv_apply F u w))
+  Subalgebra.coe_centralizerUnitsCongr _ w hw
 
 /-- The inverse isomorphism of the centralizers in the unit groups is the one of the centralizers in
 the algebras. -/
@@ -343,15 +344,8 @@ theorem coe_centralizerMulEquiv_symm {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 
     (hw : ((w : GL (Fin 2) F) : Matrix (Fin 2) (Fin 2) F) ∈
       Subalgebra.centralizer F {(g : Matrix (Fin 2) (Fin 2) F)}) :
     (((h.centralizerMulEquiv hg).symm w : ℍ[F,c₁,c₂,c₃]ˣ) : ℍ[F,c₁,c₂,c₃]) =
-      (h.centralizerAlgEquiv hg).symm ⟨(w : GL (Fin 2) F), hw⟩ := by
-  obtain ⟨v, rfl⟩ := (h.centralizerMulEquiv hg).surjective w
-  have hv : ((v : ℍ[F,c₁,c₂,c₃]ˣ) : ℍ[F,c₁,c₂,c₃]) ∈
-      Subalgebra.centralizer F {(u : ℍ[F,c₁,c₂,c₃])} :=
-    Subalgebra.mem_centralizer_singleton_iff.2
-      (mem_centralizer_singleton_iff_commute_val.1 v.property)
-  have key : ⟨_, hw⟩ = h.centralizerAlgEquiv hg ⟨_, hv⟩ :=
-    Subtype.ext (h.coe_centralizerMulEquiv hg v hv)
-  rw [MulEquiv.symm_apply_apply, key, AlgEquiv.symm_apply_apply]
+      (h.centralizerAlgEquiv hg).symm ⟨(w : GL (Fin 2) F), hw⟩ :=
+  Subalgebra.coe_centralizerUnitsCongr_symm _ w hw
 
 /-- The isomorphism of the centralizers in the unit groups takes `u` to `g`. -/
 @[simp]
@@ -380,8 +374,7 @@ theorem isMatching_centralizerMulEquiv {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fi
     (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly) (w : Subgroup.centralizer {u}) :
     IsMatching ((w : ℍ[F,c₁,c₂,c₃]ˣ) : ℍ[F,c₁,c₂,c₃])
       ((h.centralizerMulEquiv hg w : GL (Fin 2) F) : Matrix (Fin 2) (Fin 2) F) := by
-  rw [h.coe_centralizerMulEquiv hg w (Subalgebra.mem_centralizer_singleton_iff.2
-    (mem_centralizer_singleton_iff_commute_val.1 w.property))]
+  rw [h.coe_centralizerMulEquiv hg w (Subalgebra.coe_mem_centralizer_singleton_iff.2 w.property)]
   exact h.isMatching_centralizerAlgEquiv hg _
 
 end IsMatching
@@ -472,6 +465,16 @@ theorem IsMatching.irreducible_charpoly_of_separable {x : ℍ[F,c₁,c₂,c₃]}
   rintro ⟨r, rfl⟩
   rw [h.charpoly_eq, coe_algebraMap, reducedCharpoly_coe] at hM
   exact (by decide : 2 ≠ 1) (hM.of_pow (not_isUnit_X_sub_C r) two_ne_zero).2
+
+/-- Let `x` match `M`, and let the quaternion algebra become a division algebra over the field `F`
+by the ring homomorphism `f`. If the image of the characteristic polynomial of `M` over `F` is
+separable, it is irreducible. -/
+theorem IsMatching.irreducible_map_charpoly_of_separable {R : Type*} [CommRing R] {a₁ a₂ a₃ : R}
+    {x : ℍ[R,a₁,a₂,a₃]} {M : Matrix (Fin 2) (Fin 2) R} (h : IsMatching x M) (f : R →+* F)
+    (h₁ : f a₁ = c₁) (h₂ : f a₂ = c₂) (h₃ : f a₃ = c₃) (hM : (M.charpoly.map f).Separable) :
+    Irreducible (M.charpoly.map f) := by
+  rw [← charpoly_map] at hM ⊢
+  exact (h.map f h₁ h₂ h₃).irreducible_charpoly_of_separable hM
 
 /-- **Matching is injective on conjugacy classes** of a quaternion division algebra. -/
 theorem matchingClass_injective : Function.Injective (matchingClass c₁ c₂ c₃) := by

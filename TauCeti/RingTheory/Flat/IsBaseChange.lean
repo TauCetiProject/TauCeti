@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+-- `Module.Flat K S` holds over a field `K`, as
+-- `IsBaseChange.exists_linearMap_eq_centralizerSingletonAlgEquiv` needs.
+public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
@@ -91,10 +94,12 @@ the equalizer of `f'` and `g'` is the `S`-span of the image under `i` of the equ
   injective right base-change map.
 * `IsBaseChange.of_left_exact_of_surjective`: the variant for an arbitrary `R`-algebra `S`, when
   the top row is short exact with flat right term.
-* `IsBaseChange.centralizerSingletonMap`: along a flat ring map, centralizers of elements in an
+* `IsBaseChange.centralizerMap_singleton`: along a flat ring map, centralizers of elements in an
   algebra commute with base change.
 * `IsBaseChange.centralizerSingletonAlgEquiv`: an isomorphism between the centralizers of an element
   of `A` and of an element of `A'` extends to the base changes along a flat ring map.
+* `IsBaseChange.exists_linearMap_eq_centralizerSingletonAlgEquiv`: over a field, this extension is
+  the restriction of a linear map between the base changes.
 * `IsBaseChange.injective_of_flat`: a base change map out of a flat module is injective when
   `algebraMap R S` is injective.
 * `IsBaseChange.injective_of_exact_of_flat`: an injection with flat cokernel stays injective after
@@ -223,10 +228,10 @@ theorem IsBaseChange.injective_of_exact_of_flat [Module.Flat R M₃]
 /-- **Centralizers commute with flat base change.** Let `S` be flat over `R` and let the
 `R`-algebra homomorphism `f : A → B` exhibit the `S`-algebra `B` as the base change of `A`. Then the
 centralizer of `f x` in `B` is the base change of the centralizer of `x` in `A`. -/
-theorem IsBaseChange.centralizerSingletonMap {A B : Type*} [Ring A] [Algebra R A] [Ring B]
+theorem IsBaseChange.centralizerMap_singleton {A B : Type*} [Ring A] [Algebra R A] [Ring B]
     [Algebra R B] [Algebra S B] [IsScalarTower R S B] [Module.Flat R S] {f : A →ₐ[R] B}
     (hf : IsBaseChange S f.toLinearMap) (x : A) :
-    IsBaseChange S (f.centralizerSingletonMap S x).toLinearMap := by
+    IsBaseChange S (f.centralizerMap S (Set.image_singleton (a := x)).ge).toLinearMap := by
   -- the centralizer of `z` is the kernel of `y ↦ z * y - y * z`
   have hR : Function.Exact (Subalgebra.centralizer R {x}).val.toLinearMap
       (LinearMap.mulLeft R x - LinearMap.mulRight R x) := fun y ↦ by
@@ -251,14 +256,14 @@ variable {S} {A B A' B' : Type*} [Ring A] [Algebra R A] [Ring B] [Algebra R B] [
 the centralizer of `φ x` to the one of `φ' x'`. -/
 noncomputable def IsBaseChange.centralizerSingletonAlgEquiv :
     Subalgebra.centralizer S {φ x} ≃ₐ[S] Subalgebra.centralizer S {φ' x'} :=
-  (hφ.centralizerSingletonMap S x).algEquiv.symm.trans <|
-    (Algebra.TensorProduct.congr .refl e).trans (hφ'.centralizerSingletonMap S x').algEquiv
+  (hφ.centralizerMap_singleton S x).algEquiv.symm.trans <|
+    (Algebra.TensorProduct.congr .refl e).trans (hφ'.centralizerMap_singleton S x').algEquiv
 
 @[simp]
-theorem IsBaseChange.centralizerSingletonAlgEquiv_centralizerSingletonMap
+theorem IsBaseChange.centralizerSingletonAlgEquiv_centralizerMap
     (c : Subalgebra.centralizer R {x}) :
-    hφ.centralizerSingletonAlgEquiv hφ' e (φ.centralizerSingletonMap S x c) =
-      φ'.centralizerSingletonMap S x' (e c) := by
+    hφ.centralizerSingletonAlgEquiv hφ' e (φ.centralizerMap S Set.image_singleton.ge c) =
+      φ'.centralizerMap S Set.image_singleton.ge (e c) := by
   simp [IsBaseChange.centralizerSingletonAlgEquiv]
 
 @[simp]
@@ -271,11 +276,23 @@ then its extension to the base changes is the restriction of the extension of `L
 theorem IsBaseChange.coe_centralizerSingletonAlgEquiv_apply (L : A →ₗ[R] A')
     (hL : ∀ c : Subalgebra.centralizer R {x}, L c = e c) (c : Subalgebra.centralizer S {φ x}) :
     (hφ.centralizerSingletonAlgEquiv hφ' e c : B') = hφ.lift (φ'.toLinearMap ∘ₗ L) (c : B) := by
-  refine LinearMap.congr_fun ((hφ.centralizerSingletonMap S x).algHom_ext
+  refine LinearMap.congr_fun ((hφ.centralizerMap_singleton S x).algHom_ext
     ((Subalgebra.val _).toLinearMap ∘ₗ (hφ.centralizerSingletonAlgEquiv hφ' e).toLinearMap)
     (hφ.lift (φ'.toLinearMap ∘ₗ L) ∘ₗ (Subalgebra.val _).toLinearMap) fun c ↦ ?_) c
   have h := hφ.lift_eq (φ'.toLinearMap ∘ₗ L) (c : A)
   simp_all
+
+/-- Over a field, the extension to the base changes of an isomorphism between the centralizers of
+`x ∈ A` and of `x' ∈ A'` is the restriction of a linear map between the base changes. -/
+theorem IsBaseChange.exists_linearMap_eq_centralizerSingletonAlgEquiv {K : Type*} [Field K]
+    [Algebra K S] [Algebra K A] [Algebra K B] [IsScalarTower K S B] [Algebra K A'] [Algebra K B']
+    [IsScalarTower K S B'] {φ : A →ₐ[K] B} {φ' : A' →ₐ[K] B'} (hφ : IsBaseChange S φ.toLinearMap)
+    (hφ' : IsBaseChange S φ'.toLinearMap) {x : A} {x' : A'}
+    (e : Subalgebra.centralizer K {x} ≃ₐ[K] Subalgebra.centralizer K {x'}) :
+    ∃ L : B →ₗ[S] B', ∀ c, (hφ.centralizerSingletonAlgEquiv hφ' e c : B') = L c := by
+  obtain ⟨L, hL⟩ := LinearMap.exists_extend (p := (Subalgebra.centralizer K {x}).toSubmodule)
+    ((Subalgebra.val _).toLinearMap ∘ₗ e.toLinearMap)
+  exact ⟨_, hφ.coe_centralizerSingletonAlgEquiv_apply hφ' e L (LinearMap.congr_fun hL)⟩
 
 end CentralizerEquiv
 

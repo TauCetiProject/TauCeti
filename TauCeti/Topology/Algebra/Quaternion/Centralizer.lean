@@ -9,7 +9,6 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.Algebra.Quaternion.Matching.BaseChange
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
-import TauCeti.Algebra.Group.Subgroup.Centralizer
 import TauCeti.Topology.Algebra.Algebra.Units
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
@@ -55,23 +54,13 @@ noncomputable def centralizerContinuousMulEquiv
     (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly) :
     Subgroup.centralizer {u} ≃ₜ* Subgroup.centralizer {g} where
   __ := h.centralizerMulEquiv hg
-  continuous_toFun :=
-    IsModuleTopology.continuous_subgroup_units_of_linearMap
-      (S := (Subalgebra.centralizer F {(u : ℍ[F,c₁,c₂,c₃])}).toSubmodule)
-      (φ := (h.centralizerMulEquiv hg).toMonoidHom)
-      ((Subalgebra.val _).toLinearMap ∘ₗ (h.centralizerAlgEquiv hg).toLinearMap)
-      (fun _ hw ↦ Subalgebra.mem_centralizer_singleton_iff.2
-        (TauCeti.mem_centralizer_singleton_iff_commute_val.1 hw))
-      fun w ↦ by simpa using h.coe_centralizerMulEquiv hg w _
-  continuous_invFun :=
+  continuous_toFun := by
+    simpa [centralizerMulEquiv_def] using
+      IsModuleTopology.continuous_centralizerUnitsCongr (h.centralizerAlgEquiv hg)
+  continuous_invFun := by
     have := IsModuleTopology.toContinuousAdd F ℍ[F,c₁,c₂,c₃]
-    IsModuleTopology.continuous_subgroup_units_of_linearMap
-      (S := (Subalgebra.centralizer F {(g : Matrix (Fin 2) (Fin 2) F)}).toSubmodule)
-      (φ := (h.centralizerMulEquiv hg).symm.toMonoidHom)
-      ((Subalgebra.val _).toLinearMap ∘ₗ (h.centralizerAlgEquiv hg).symm.toLinearMap)
-      (fun _ hw ↦ Subalgebra.mem_centralizer_singleton_iff.2
-        (TauCeti.mem_centralizer_singleton_iff_commute_val.1 hw))
-      fun w ↦ by simpa using h.coe_centralizerMulEquiv_symm hg w _
+    simpa [centralizerMulEquiv_def, Subalgebra.centralizerUnitsCongr_symm] using
+      IsModuleTopology.continuous_centralizerUnitsCongr (h.centralizerAlgEquiv hg).symm
 
 /-- The isomorphism of groups underlying `centralizerContinuousMulEquiv` is
 `centralizerMulEquiv`. -/
@@ -119,21 +108,19 @@ noncomputable def baseChangeCentralizerContinuousMulEquiv :
         {Units.map (mapAlgHom F S c₁ c₂ c₃ h₁ h₂ h₃ : ℍ[F,c₁,c₂,c₃] →* ℍ[S,d₁,d₂,d₃]) u} ≃ₜ*
       Subgroup.centralizer {GeneralLinearGroup.map (algebraMap F S) g} where
   __ := h.baseChangeCentralizerMulEquiv S h₁ h₂ h₃ hg
-  continuous_toFun :=
-    have ⟨L, hL⟩ := h.exists_linearMap_eq_baseChangeCentralizerAlgEquiv S h₁ h₂ h₃ hg
-    IsModuleTopology.continuous_subgroup_units_of_forall_eq L
-      (φ := (h.baseChangeCentralizerMulEquiv S h₁ h₂ h₃ hg).toMonoidHom) fun w ↦
-        (h.coe_baseChangeCentralizerMulEquiv S h₁ h₂ h₃ hg w
-          (Subalgebra.mem_centralizer_singleton_iff.2
-            (TauCeti.mem_centralizer_singleton_iff_commute_val.1 w.property))).trans (hL _)
-  continuous_invFun :=
+  continuous_toFun := by
+    obtain ⟨L, hL⟩ := h.exists_linearMap_eq_baseChangeCentralizerAlgEquiv S h₁ h₂ h₃ hg
+    simpa [baseChangeCentralizerMulEquiv_def] using
+      IsModuleTopology.continuous_centralizerUnitsCongr_of_forall_eq _ L hL
+  continuous_invFun := by
     have := IsModuleTopology.toContinuousAdd S ℍ[S,d₁,d₂,d₃]
-    have ⟨L, hL⟩ := h.exists_linearMap_eq_baseChangeCentralizerAlgEquiv_symm S h₁ h₂ h₃ hg
-    IsModuleTopology.continuous_subgroup_units_of_forall_eq L
-      (φ := (h.baseChangeCentralizerMulEquiv S h₁ h₂ h₃ hg).symm.toMonoidHom) fun w ↦
-        (h.coe_baseChangeCentralizerMulEquiv_symm S h₁ h₂ h₃ hg w
-          (Subalgebra.mem_centralizer_singleton_iff.2
-            (TauCeti.mem_centralizer_singleton_iff_commute_val.1 w.property))).trans (hL _)
+    obtain ⟨L, hL⟩ := h.exists_linearMap_eq_baseChangeCentralizerAlgEquiv_symm S h₁ h₂ h₃ hg
+    have hsymm := Subalgebra.centralizerUnitsCongr_symm
+      (u := Units.map (mapAlgHom F S c₁ c₂ c₃ h₁ h₂ h₃ : ℍ[F,c₁,c₂,c₃] →* ℍ[S,d₁,d₂,d₃]) u)
+      (v := GeneralLinearGroup.map (algebraMap F S) g)
+      (h.baseChangeCentralizerAlgEquiv S h₁ h₂ h₃ hg)
+    simpa [baseChangeCentralizerMulEquiv_def, hsymm] using
+      IsModuleTopology.continuous_centralizerUnitsCongr_of_forall_eq _ L hL
 
 /-- The isomorphism of groups underlying `baseChangeCentralizerContinuousMulEquiv` is
 `baseChangeCentralizerMulEquiv`. -/

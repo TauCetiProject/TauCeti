@@ -13,6 +13,7 @@ import TauCeti.Algebra.Group.Conj
 import TauCeti.Algebra.Quaternion.CentralSimple
 import TauCeti.Algebra.Quaternion.MatrixSplitting
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
+import TauCeti.Logic.Equiv.Set
 import TauCeti.NumberTheory.Quaternion.Ramification.Classification
 import TauCeti.NumberTheory.Quaternion.Ramification.Embedding
 import TauCeti.RingTheory.AdjoinRoot.Basic
@@ -34,15 +35,15 @@ at the hyperbolic elements if `D` is ramified at `v`.
 
 ## Main definitions
 
-* `TauCeti.QuaternionAlgebra.locallyEllipticConjClasses a b`: the set of elliptic conjugacy classes
-  of `GL₂(F)` which are elliptic at every place at which `ℍ[F,a,b]` is ramified.
+* `TauCeti.QuaternionAlgebra.ellipticAtRamifiedConjClasses a b`: the set of elliptic conjugacy
+  classes of `GL₂(F)` which are elliptic at every place at which `ℍ[F,a,b]` is ramified.
 
 ## Main results
 
 * `TauCeti.QuaternionAlgebra.exists_isMatching_iff_forall_irreducible`: the local–global principle
   for matching.
-* `TauCeti.QuaternionAlgebra.bijOn_matchingClass_locallyEllipticConjClasses`: the bijection between
-  conjugacy classes.
+* `TauCeti.QuaternionAlgebra.bijOn_matchingClass_ellipticAtRamifiedConjClasses`: the bijection
+  between conjugacy classes.
 * `TauCeti.QuaternionAlgebra.hasSum_ellipticConjClasses_iff`: the comparison of sums over the
   noncentral classes of `Dˣ` and over the elliptic classes of `GL₂(F)`.
 
@@ -64,15 +65,6 @@ open scoped Quaternion TensorProduct
 
 namespace TauCeti.QuaternionAlgebra
 
-/-- If `x` matches `M`, and the quaternion algebra is a division algebra over the extension `E`,
-then the characteristic polynomial of `M` is irreducible over `E` as soon as it is separable. -/
-private theorem irreducible_map_charpoly {F E : Type*} [Field F] [Field E] {c₁ c₂ c₃ : F}
-    {d₁ d₂ d₃ : E} [IsDomain ℍ[E,d₁,d₂,d₃]] {x : ℍ[F,c₁,c₂,c₃]} {M : Matrix (Fin 2) (Fin 2) F}
-    (h : IsMatching x M) (hM : M.charpoly.Separable) (f : F →+* E) (h₁ : f c₁ = d₁)
-    (h₂ : f c₂ = d₂) (h₃ : f c₃ = d₃) : Irreducible (M.charpoly.map f) := by
-  rw [← charpoly_map]
-  exact (h.map f h₁ h₂ h₃).irreducible_charpoly_of_separable (charpoly_map M f ▸ hM.map)
-
 variable {F : Type*} [Field F] [NumberField F] (a b : Fˣ)
 
 /-- **The local–global principle for matching.** Let `M` be a `2 × 2` matrix over a number field `F`
@@ -91,10 +83,10 @@ theorem exists_isMatching_iff_forall_irreducible {M : Matrix (Fin 2) (Fin 2) F}
     refine ⟨fun v hv ↦ ?_, fun w hw ↦ ?_⟩
     · have := (isDomain_iff_anisotropic_normForm _ _ _).2 <|
         (anisotropic_normForm_iff _ _ _).2 (isRamifiedAt_iff_forall_isUnit.1 hv)
-      exact irreducible_map_charpoly hx hM _ rfl (map_zero _) rfl
+      exact hx.irreducible_map_charpoly_of_separable _ rfl (map_zero _) rfl hM.map
     · have := (isDomain_iff_anisotropic_normForm _ _ _).2 <|
         (anisotropic_normForm_iff _ _ _).2 (isRamifiedAtReal_iff_forall_isUnit.1 hw)
-      exact irreducible_map_charpoly hx hM _ rfl (map_zero _) rfl
+      exact hx.irreducible_map_charpoly_of_separable _ rfl (map_zero _) rfl hM.map
   rintro ⟨hfin, hreal⟩
   by_cases hirr : Irreducible M.charpoly
   · -- the quadratic field `F[X]/(charpoly M)` embeds in `ℍ[F,a,b]`
@@ -120,7 +112,7 @@ theorem exists_isMatching_iff_forall_irreducible {M : Matrix (Fin 2) (Fin 2) F}
 **elliptic at every ramified place** of `ℍ[F,a,b]`: the characteristic polynomial of an element is
 irreducible over `F`, and over the completion of `F` at every finite and every real place at which
 `ℍ[F,a,b]` is ramified. -/
-def locallyEllipticConjClasses : Set (ConjClasses (GL (Fin 2) F)) :=
+def ellipticAtRamifiedConjClasses : Set (ConjClasses (GL (Fin 2) F)) :=
   {c ∈ ellipticConjClasses F |
     (∀ v : HeightOneSpectrum (𝓞 F), IsRamifiedAt a b v →
       c.map (GeneralLinearGroup.map (algebraMap F (v.adicCompletion F))) ∈
@@ -130,8 +122,8 @@ def locallyEllipticConjClasses : Set (ConjClasses (GL (Fin 2) F)) :=
 
 variable {a b}
 
-theorem mem_locallyEllipticConjClasses_iff {c : ConjClasses (GL (Fin 2) F)} :
-    c ∈ locallyEllipticConjClasses a b ↔ c ∈ ellipticConjClasses F ∧
+theorem mem_ellipticAtRamifiedConjClasses_iff {c : ConjClasses (GL (Fin 2) F)} :
+    c ∈ ellipticAtRamifiedConjClasses a b ↔ c ∈ ellipticConjClasses F ∧
       (∀ v : HeightOneSpectrum (𝓞 F), IsRamifiedAt a b v →
         c.map (GeneralLinearGroup.map (algebraMap F (v.adicCompletion F))) ∈
           ellipticConjClasses (v.adicCompletion F)) ∧
@@ -142,8 +134,8 @@ theorem mem_locallyEllipticConjClasses_iff {c : ConjClasses (GL (Fin 2) F)} :
 /-- The class of `g` is elliptic at every ramified place exactly when the characteristic polynomial
 of `g` is irreducible over `F` and over the completion at every ramified place. -/
 @[simp]
-theorem mk_mem_locallyEllipticConjClasses_iff {g : GL (Fin 2) F} :
-    ConjClasses.mk g ∈ locallyEllipticConjClasses a b ↔
+theorem mk_mem_ellipticAtRamifiedConjClasses_iff {g : GL (Fin 2) F} :
+    ConjClasses.mk g ∈ ellipticAtRamifiedConjClasses a b ↔
       Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly ∧
       (∀ v : HeightOneSpectrum (𝓞 F), IsRamifiedAt a b v →
         Irreducible ((g : Matrix (Fin 2) (Fin 2) F).charpoly.map
@@ -151,28 +143,28 @@ theorem mk_mem_locallyEllipticConjClasses_iff {g : GL (Fin 2) F} :
       ∀ w : {w : InfinitePlace F // w.IsReal}, IsRamifiedAtReal a b w →
         Irreducible ((g : Matrix (Fin 2) (Fin 2) F).charpoly.map
           (embedding_of_isReal w.property)) := by
-  simp [mem_locallyEllipticConjClasses_iff, ← charpoly_map]
+  simp [mem_ellipticAtRamifiedConjClasses_iff, ← charpoly_map]
 
-theorem locallyEllipticConjClasses_subset :
-    locallyEllipticConjClasses a b ⊆ ellipticConjClasses F :=
+theorem ellipticAtRamifiedConjClasses_subset :
+    ellipticAtRamifiedConjClasses a b ⊆ ellipticConjClasses F :=
   Set.sep_subset _ _
 
 /-- The set of classes which are elliptic at every ramified place depends only on the isomorphism
 class of the quaternion algebra. -/
-theorem locallyEllipticConjClasses_eq_of_nonempty_algEquiv {c d : Fˣ}
+theorem ellipticAtRamifiedConjClasses_eq_of_nonempty_algEquiv {c d : Fˣ}
     (h : Nonempty (ℍ[F,(a : F),(b : F)] ≃ₐ[F] ℍ[F,(c : F),(d : F)])) :
-    locallyEllipticConjClasses a b = locallyEllipticConjClasses c d := by
-  simp only [locallyEllipticConjClasses, isRamifiedAt_iff_of_nonempty_algEquiv h,
+    ellipticAtRamifiedConjClasses a b = ellipticAtRamifiedConjClasses c d := by
+  simp only [ellipticAtRamifiedConjClasses, isRamifiedAt_iff_of_nonempty_algEquiv h,
     isRamifiedAtReal_iff_of_nonempty_algEquiv h]
 
 /-- An elliptic class of `GL₂(F)` is elliptic at every ramified place of `ℍ[F,a,b]` exactly when it
 is the class matching some conjugacy class of `ℍ[F,a,b]ˣ`. -/
-theorem mem_locallyEllipticConjClasses_iff_mem_range {c : ConjClasses (GL (Fin 2) F)}
+theorem mem_ellipticAtRamifiedConjClasses_iff_mem_range {c : ConjClasses (GL (Fin 2) F)}
     (hc : c ∈ ellipticConjClasses F) :
-    c ∈ locallyEllipticConjClasses a b ↔ c ∈ Set.range (matchingClass (a : F) 0 (b : F)) := by
+    c ∈ ellipticAtRamifiedConjClasses a b ↔ c ∈ Set.range (matchingClass (a : F) 0 (b : F)) := by
   obtain ⟨g, rfl⟩ := ConjClasses.mk_surjective c
   rw [mk_mem_ellipticConjClasses_iff] at hc
-  rw [mk_mem_locallyEllipticConjClasses_iff, and_iff_right hc,
+  rw [mk_mem_ellipticAtRamifiedConjClasses_iff, and_iff_right hc,
     mk_mem_range_matchingClass_iff
       (notMem_range_scalar_of_irreducible_charpoly hc),
     exists_isMatching_iff_forall_irreducible a b hc.separable]
@@ -182,14 +174,14 @@ variable (a b)
 /-- **The bijection between conjugacy classes over a number field.** If `D = ℍ[F,a,b]` is a division
 algebra, matching is a bijection from the noncentral conjugacy classes of `Dˣ` to the elliptic
 conjugacy classes of `GL₂(F)` which are elliptic at every place at which `D` is ramified. -/
-theorem bijOn_matchingClass_locallyEllipticConjClasses [IsDomain ℍ[F,(a : F),(b : F)]] :
+theorem bijOn_matchingClass_ellipticAtRamifiedConjClasses [IsDomain ℍ[F,(a : F),(b : F)]] :
     Set.BijOn (matchingClass (a : F) 0 (b : F)) (ConjClasses.noncenter ℍ[F,(a : F),(b : F)]ˣ)
-      (locallyEllipticConjClasses a b) := by
+      (ellipticAtRamifiedConjClasses a b) := by
   refine ⟨fun c hc ↦ ?_, matchingClass_injective.injOn, fun c hc ↦ ?_⟩
-  · exact (mem_locallyEllipticConjClasses_iff_mem_range
+  · exact (mem_ellipticAtRamifiedConjClasses_iff_mem_range
       (matchingClass_mem_ellipticConjClasses_iff.2 hc)).2 ⟨c, rfl⟩
-  · have hell := locallyEllipticConjClasses_subset hc
-    obtain ⟨d, rfl⟩ := (mem_locallyEllipticConjClasses_iff_mem_range hell).1 hc
+  · have hell := ellipticAtRamifiedConjClasses_subset hc
+    obtain ⟨d, rfl⟩ := (mem_ellipticAtRamifiedConjClasses_iff_mem_range hell).1 hc
     exact ⟨d, matchingClass_mem_ellipticConjClasses_iff.1 hell, rfl⟩
 
 /-- **The comparison of the elliptic terms.** Let `D = ℍ[F,a,b]` be a division algebra over a number
@@ -201,14 +193,17 @@ theorem hasSum_ellipticConjClasses_iff [IsDomain ℍ[F,(a : F),(b : F)]] {E : Ty
     [AddCommMonoid E] [TopologicalSpace E] {s : ConjClasses ℍ[F,(a : F),(b : F)]ˣ → E}
     {t : ConjClasses (GL (Fin 2) F) → E}
     (hst : ∀ c ∈ ConjClasses.noncenter ℍ[F,(a : F),(b : F)]ˣ, t (matchingClass _ _ _ c) = s c)
-    (ht : ∀ c ∈ ellipticConjClasses F, c ∉ locallyEllipticConjClasses a b → t c = 0) {x : E} :
+    (ht : ∀ c ∈ ellipticConjClasses F, c ∉ ellipticAtRamifiedConjClasses a b → t c = 0) {x : E} :
     HasSum (fun c : ellipticConjClasses F ↦ t c) x ↔
       HasSum (fun c : ConjClasses.noncenter ℍ[F,(a : F),(b : F)]ˣ ↦ s c) x := by
-  let e := (bijOn_matchingClass_locallyEllipticConjClasses a b).equiv
-  let i := Set.inclusion (locallyEllipticConjClasses_subset (a := a) (b := b))
+  let e := (bijOn_matchingClass_ellipticAtRamifiedConjClasses a b).equiv _
+  let i := Set.inclusion (ellipticAtRamifiedConjClasses_subset (a := a) (b := b))
   have hi : Function.Injective (i ∘ e) := (Set.inclusion_injective _).comp e.injective
+  have he (c : ConjClasses.noncenter ℍ[F,(a : F),(b : F)]ˣ) :
+      (i (e c) : ConjClasses (GL (Fin 2) F)) = matchingClass (a : F) 0 (b : F) c := by
+    simp [i, e, Set.BijOn.equiv_apply]
   rw [← hi.hasSum_iff]
-  · exact iff_of_eq (congrArg (HasSum · x) (funext fun c ↦ hst c c.property))
+  · simp only [Function.comp_def, he, hst _ (Subtype.property _)]
   · intro c hc
     refine ht c c.property fun hc' ↦ hc ⟨e.symm ⟨c, hc'⟩, ?_⟩
     simp [i]
