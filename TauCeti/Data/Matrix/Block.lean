@@ -97,6 +97,8 @@ them.
   revision `72fead1`).
 * `Matrix.sum_smul_fromBlocks_zero₁₂_zero₂₁`: a block-diagonal matrix acts separately on the two
   parts of a family of vectors.
+* `Matrix.mul_eq_toCols₁_mul_toRows₁_add_toCols₂_mul_toRows₂`: a product over a sum-type inner index
+  is the sum of the products of the two blocks of columns with the two blocks of rows.
 * `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks₁₂_mul`, `Matrix.toBlocks₂₁_mul`,
   `Matrix.toBlocks₂₂_mul`: the four blocks of a product of block matrices.
 * `Matrix.mulVec_comp_inl`, `Matrix.mulVec_comp_inr`: the two blocks of a matrix-vector product.
@@ -142,8 +144,6 @@ them.
 * `Matrix.toCols₁_eq_fromRows_iff`, `Matrix.toCols₂_eq_fromRows_iff`: a block of columns is given
   by its two blocks.
 * `Matrix.toCols₁_one`, `Matrix.toCols₂_one`: the blocks of columns of the identity matrix.
-* `Matrix.mul_eq_toCols₁_mul_toRows₁_add_toCols₂_mul_toRows₂`: a product over a sum-type inner index
-  is the sum of the products of the two blocks of columns with the two blocks of rows.
 * `Matrix.toCols₁_mul_fromBlocks`, `Matrix.toCols₂_mul_fromBlocks`: the blocks of columns of a
   product with a block matrix on the right.
 * `Matrix.toRows₁_fromBlocks_mul`, `Matrix.toRows₂_fromBlocks_mul`: the blocks of rows of a
@@ -275,37 +275,108 @@ public theorem sum_smul_fromBlocks_zero₁₂_zero₂₁ {m n p q R E : Type*}
       Sum.elim (fun a ↦ ∑ j, A a j • x j) (fun d ↦ ∑ j, D d j • y j) i := by
   cases i <;> simp [Fintype.sum_sum_type]
 
+section RowsColsMul
+
+variable {R a b m n : Type*} [AddCommMonoid R] [Mul R] [Fintype m]
+
+/-- The first rows of a product are the product of the first rows with the right factor. -/
+public theorem toRows₁_mul (A : Matrix (a ⊕ b) m R) (B : Matrix m n R) :
+    (A * B).toRows₁ = A.toRows₁ * B := by
+  ext i j
+  simp only [toRows₁, of_apply, Matrix.mul_apply]
+
+/-- The last rows of a product are the product of the last rows with the right factor. -/
+public theorem toRows₂_mul (A : Matrix (a ⊕ b) m R) (B : Matrix m n R) :
+    (A * B).toRows₂ = A.toRows₂ * B := by
+  ext i j
+  simp only [toRows₂, of_apply, Matrix.mul_apply]
+
+/-- The first columns of a product are the left factor times the first columns. -/
+public theorem toCols₁_mul (A : Matrix n m R) (B : Matrix m (a ⊕ b) R) :
+    (A * B).toCols₁ = A * B.toCols₁ := by
+  ext i j
+  simp only [toCols₁, of_apply, Matrix.mul_apply]
+
+/-- The last columns of a product are the left factor times the last columns. -/
+public theorem toCols₂_mul (A : Matrix n m R) (B : Matrix m (a ⊕ b) R) :
+    (A * B).toCols₂ = A * B.toCols₂ := by
+  ext i j
+  simp only [toCols₂, of_apply, Matrix.mul_apply]
+
+end RowsColsMul
+
+section RowsCols
+
+variable {α l m n p : Type*} (M : Matrix (m ⊕ n) (l ⊕ p) α)
+
+/-! A block of rows followed by a block of columns, in either order, is a block. -/
+
+@[simp]
+public theorem toCols₁_toRows₁ : M.toRows₁.toCols₁ = M.toBlocks₁₁ := rfl
+
+@[simp]
+public theorem toCols₂_toRows₁ : M.toRows₁.toCols₂ = M.toBlocks₁₂ := rfl
+
+@[simp]
+public theorem toCols₁_toRows₂ : M.toRows₂.toCols₁ = M.toBlocks₂₁ := rfl
+
+@[simp]
+public theorem toCols₂_toRows₂ : M.toRows₂.toCols₂ = M.toBlocks₂₂ := rfl
+
+@[simp]
+public theorem toRows₁_toCols₁ : M.toCols₁.toRows₁ = M.toBlocks₁₁ := rfl
+
+@[simp]
+public theorem toRows₂_toCols₁ : M.toCols₁.toRows₂ = M.toBlocks₂₁ := rfl
+
+@[simp]
+public theorem toRows₁_toCols₂ : M.toCols₂.toRows₁ = M.toBlocks₁₂ := rfl
+
+@[simp]
+public theorem toRows₂_toCols₂ : M.toCols₂.toRows₂ = M.toBlocks₂₂ := rfl
+
+end RowsCols
+
 section ToBlocksMul
 
 variable {n o l m p q α : Type*} [Fintype l] [Fintype m] [AddCommMonoid α] [Mul α]
 
+/-- A product whose inner index is a sum type is the first columns of the left factor times the
+first rows of the right factor, plus the last columns times the last rows. -/
+public theorem mul_eq_toCols₁_mul_toRows₁_add_toCols₂_mul_toRows₂ (X : Matrix n (l ⊕ m) α)
+    (Y : Matrix (l ⊕ m) p α) :
+    X * Y = X.toCols₁ * Y.toRows₁ + X.toCols₂ * Y.toRows₂ := by
+  ext i j
+  simp only [Matrix.mul_apply, Matrix.add_apply, Fintype.sum_sum_type, toCols₁_apply,
+    toCols₂_apply, toRows₁_apply, toRows₂_apply]
+
 /-- The upper-left block of a product of block matrices. -/
 public theorem toBlocks₁₁_mul (B : Matrix (n ⊕ o) (l ⊕ m) α) (C : Matrix (l ⊕ m) (p ⊕ q) α) :
     (B * C).toBlocks₁₁ = B.toBlocks₁₁ * C.toBlocks₁₁ + B.toBlocks₁₂ * C.toBlocks₂₁ := by
-  ext i j
-  simp only [toBlocks₁₁, toBlocks₁₂, toBlocks₂₁, of_apply, Matrix.mul_apply, Matrix.add_apply,
-    Fintype.sum_sum_type]
+  rw [← toCols₁_toRows₁ (B * C), toRows₁_mul, toCols₁_mul,
+    mul_eq_toCols₁_mul_toRows₁_add_toCols₂_mul_toRows₂,
+    toCols₁_toRows₁, toCols₂_toRows₁, toRows₁_toCols₁, toRows₂_toCols₁]
 
 /-- The upper-right block of a product of block matrices. -/
 public theorem toBlocks₁₂_mul (B : Matrix (n ⊕ o) (l ⊕ m) α) (C : Matrix (l ⊕ m) (p ⊕ q) α) :
     (B * C).toBlocks₁₂ = B.toBlocks₁₁ * C.toBlocks₁₂ + B.toBlocks₁₂ * C.toBlocks₂₂ := by
-  ext i j
-  simp only [toBlocks₁₁, toBlocks₁₂, toBlocks₂₂, of_apply, Matrix.mul_apply, Matrix.add_apply,
-    Fintype.sum_sum_type]
+  rw [← toCols₂_toRows₁ (B * C), toRows₁_mul, toCols₂_mul,
+    mul_eq_toCols₁_mul_toRows₁_add_toCols₂_mul_toRows₂,
+    toCols₁_toRows₁, toCols₂_toRows₁, toRows₁_toCols₂, toRows₂_toCols₂]
 
 /-- The lower-left block of a product of block matrices. -/
 public theorem toBlocks₂₁_mul (B : Matrix (n ⊕ o) (l ⊕ m) α) (C : Matrix (l ⊕ m) (p ⊕ q) α) :
     (B * C).toBlocks₂₁ = B.toBlocks₂₁ * C.toBlocks₁₁ + B.toBlocks₂₂ * C.toBlocks₂₁ := by
-  ext i j
-  simp only [toBlocks₂₁, toBlocks₁₁, toBlocks₂₂, of_apply, Matrix.mul_apply, Matrix.add_apply,
-    Fintype.sum_sum_type]
+  rw [← toCols₁_toRows₂ (B * C), toRows₂_mul, toCols₁_mul,
+    mul_eq_toCols₁_mul_toRows₁_add_toCols₂_mul_toRows₂,
+    toCols₁_toRows₂, toCols₂_toRows₂, toRows₁_toCols₁, toRows₂_toCols₁]
 
 /-- The lower-right block of a product of block matrices. -/
 public theorem toBlocks₂₂_mul (B : Matrix (n ⊕ o) (l ⊕ m) α) (C : Matrix (l ⊕ m) (p ⊕ q) α) :
     (B * C).toBlocks₂₂ = B.toBlocks₂₁ * C.toBlocks₁₂ + B.toBlocks₂₂ * C.toBlocks₂₂ := by
-  ext i j
-  simp only [toBlocks₂₁, toBlocks₁₂, toBlocks₂₂, of_apply, Matrix.mul_apply, Matrix.add_apply,
-    Fintype.sum_sum_type]
+  rw [← toCols₂_toRows₂ (B * C), toRows₂_mul, toCols₂_mul,
+    mul_eq_toCols₁_mul_toRows₁_add_toCols₂_mul_toRows₂,
+    toCols₁_toRows₂, toCols₂_toRows₂, toRows₁_toCols₂, toRows₂_toCols₂]
 
 /-- The upper-left block of a product whose right factor has vanishing lower-left block is the
 product of the upper-left blocks. -/
@@ -900,36 +971,6 @@ end TauCeti
 
 namespace Matrix
 
-variable {R a b m n : Type*} [AddCommMonoid R] [Mul R] [Fintype m]
-
-/-- The first rows of a product are the product of the first rows with the right factor. -/
-public theorem toRows₁_mul (A : Matrix (a ⊕ b) m R) (B : Matrix m n R) :
-    (A * B).toRows₁ = A.toRows₁ * B := by
-  ext i j
-  simp only [toRows₁, of_apply, Matrix.mul_apply]
-
-/-- The last rows of a product are the product of the last rows with the right factor. -/
-public theorem toRows₂_mul (A : Matrix (a ⊕ b) m R) (B : Matrix m n R) :
-    (A * B).toRows₂ = A.toRows₂ * B := by
-  ext i j
-  simp only [toRows₂, of_apply, Matrix.mul_apply]
-
-/-- The first columns of a product are the left factor times the first columns. -/
-public theorem toCols₁_mul (A : Matrix n m R) (B : Matrix m (a ⊕ b) R) :
-    (A * B).toCols₁ = A * B.toCols₁ := by
-  ext i j
-  simp only [toCols₁, of_apply, Matrix.mul_apply]
-
-/-- The last columns of a product are the left factor times the last columns. -/
-public theorem toCols₂_mul (A : Matrix n m R) (B : Matrix m (a ⊕ b) R) :
-    (A * B).toCols₂ = A * B.toCols₂ := by
-  ext i j
-  simp only [toCols₂, of_apply, Matrix.mul_apply]
-
-end Matrix
-
-namespace Matrix
-
 variable {α l m n p : Type*}
 
 /-- The first block of columns of `M` is `fromRows B C` exactly when the left blocks of `M` are
@@ -962,50 +1003,9 @@ public theorem toCols₂_one : (1 : Matrix (n ⊕ m) (n ⊕ m) α).toCols₂ = f
 
 end ColsOne
 
-section RowsCols
-
-variable (M : Matrix (m ⊕ n) (l ⊕ p) α)
-
-/-! A block of rows followed by a block of columns, in either order, is a block. -/
-
-@[simp]
-public theorem toCols₁_toRows₁ : M.toRows₁.toCols₁ = M.toBlocks₁₁ := rfl
-
-@[simp]
-public theorem toCols₂_toRows₁ : M.toRows₁.toCols₂ = M.toBlocks₁₂ := rfl
-
-@[simp]
-public theorem toCols₁_toRows₂ : M.toRows₂.toCols₁ = M.toBlocks₂₁ := rfl
-
-@[simp]
-public theorem toCols₂_toRows₂ : M.toRows₂.toCols₂ = M.toBlocks₂₂ := rfl
-
-@[simp]
-public theorem toRows₁_toCols₁ : M.toCols₁.toRows₁ = M.toBlocks₁₁ := rfl
-
-@[simp]
-public theorem toRows₂_toCols₁ : M.toCols₁.toRows₂ = M.toBlocks₂₁ := rfl
-
-@[simp]
-public theorem toRows₁_toCols₂ : M.toCols₂.toRows₁ = M.toBlocks₁₂ := rfl
-
-@[simp]
-public theorem toRows₂_toCols₂ : M.toCols₂.toRows₂ = M.toBlocks₂₂ := rfl
-
-end RowsCols
-
 section ColsMulFromBlocks
 
 variable {o R : Type*} [Fintype m] [Fintype n] [AddCommMonoid R] [Mul R]
-
-/-- A product whose inner index is a sum type is the first columns of the left factor times the
-first rows of the right factor, plus the last columns times the last rows. -/
-public theorem mul_eq_toCols₁_mul_toRows₁_add_toCols₂_mul_toRows₂ (X : Matrix o (m ⊕ n) R)
-    (Y : Matrix (m ⊕ n) l R) :
-    X * Y = X.toCols₁ * Y.toRows₁ + X.toCols₂ * Y.toRows₂ := by
-  ext i j
-  simp only [Matrix.mul_apply, Matrix.add_apply, Fintype.sum_sum_type, toCols₁_apply,
-    toCols₂_apply, toRows₁_apply, toRows₂_apply]
 
 /-- The first columns of `X * fromBlocks A B C D` are `X₁ * A + X₂ * C`, where `X₁` and `X₂` are the
 first and last columns of `X`. -/
