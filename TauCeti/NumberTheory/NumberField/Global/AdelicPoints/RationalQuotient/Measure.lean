@@ -1,0 +1,348 @@
+/-
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
+public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.LatticeMeasure
+public import TauCeti.MeasureTheory.Group.HaarFactor
+public import TauCeti.MeasureTheory.Group.QuotientMeasure.Discrete
+public import TauCeti.MeasureTheory.Group.TypeTags
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RationalQuotient.SplitComponent
+import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Modulus.ModularCharacter
+import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
+import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
+
+/-!
+# The measure on the automorphic quotient
+
+Let `G = Spec H` be a connected reductive group over a number field `K`, and let `μ` be a Haar
+measure on `G(𝔸_K)`. This file defines the invariant measure on the automorphic quotient
+`G(K) \ G(𝔸_K)^1` attached to `μ`, with a normalization that depends on no choice.
+
+The Harish-Chandra map identifies `G(𝔸_K)` with `G(𝔸_K)^1 × a_G`. The space `a_G` has the Haar
+measure `λ` that gives the fundamental domains of the lattice `Hom_ℤ(X*_K(G), ℤ)` measure one
+(`TauCeti.RealCharacterSpace.latticeMeasure`). So there is exactly one measure on `G(𝔸_K)^1` whose
+product with `λ` is `μ`. Its quotient by the discrete subgroup `G(K)`, with counting measure, is the
+measure on `G(K) \ G(𝔸_K)^1`. The homeomorphism with `G(K) A_G(ℝ)^0 \ G(𝔸_K)` transports it to the
+other form of the automorphic quotient, where it is invariant under all of `G(𝔸_K)`.
+
+The constructions are defined for every left invariant measure `μ` that is finite on compact sets,
+so that they are linear in `μ`.
+
+## Main declarations
+
+* `TauCeti.AdelicPoints.normOneMeasure`: the measure on `G(𝔸_K)^1`, with
+  `TauCeti.AdelicPoints.measurePreserving_normOneMeasure_prod` and
+  `TauCeti.AdelicPoints.eq_normOneMeasure`, which characterize it.
+* `TauCeti.AdelicPoints.automorphicMeasure`: the measure on `G(K) \ G(𝔸_K)^1`. It is finite on
+  compact sets and invariant under right translation by `G(𝔸_K)^1`.
+* `TauCeti.AdelicPoints.measure_mul_eq_automorphicMeasure_mul`: the normalization
+  `μ(A · exp E) = vol([A]) λ(E)`, for a set `A` in `G(𝔸_K)^1` that embeds in the quotient.
+* `TauCeti.AdelicPoints.splitAutomorphicMeasure`: the measure on `G(K) A_G(ℝ)^0 \ G(𝔸_K)`. It is
+  invariant under right translation by `G(𝔸_K)`.
+
+## References
+
+* J. Arthur, *An introduction to the trace formula*, Clay Math. Proc. 4 (2005), §3, p. 16.
+* A. Borel, *Some finiteness properties of adele groups over number fields*, Publ. Math. IHÉS 16
+  (1963), Theorem 5.8, p. 22.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Measure MulAction NumberField TauCeti.CommHopfAlgCat
+open TauCeti.RealCharacterSpace (latticeMeasure)
+open scoped NNReal Pointwise
+
+universe u
+
+namespace TauCeti.AdelicPoints
+
+variable {K : Type u} [Field K] [NumberField K] {H : FiniteTypeCommHopfAlgCat.{u, u} K}
+  (hH : reductiveCommHopfAlgProperty K H)
+  [MeasurableSpace (AdelicPoints (𝓞 K) K H)] [BorelSpace (AdelicPoints (𝓞 K) K H)]
+  (μ : Measure (AdelicPoints (𝓞 K) K H)) [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant]
+
+/-! ### The measure on the norm-one subgroup -/
+
+private instance isFiniteMeasureOnCompacts_map_symm : IsFiniteMeasureOnCompacts
+    (μ.map (normOneProdRealCharacterSpaceEquiv hH).symm) :=
+  Measure.IsFiniteMeasureOnCompacts.map μ (normOneProdRealCharacterSpaceEquiv hH).symm.toHomeomorph
+
+private instance isMulLeftInvariant_map_symm :
+    (μ.map (normOneProdRealCharacterSpaceEquiv hH).symm).IsMulLeftInvariant :=
+  isMulLeftInvariant_map (normOneProdRealCharacterSpaceEquiv hH).symm.toMulEquiv.toMulHom
+    (normOneProdRealCharacterSpaceEquiv hH).symm.continuous.measurable
+    (normOneProdRealCharacterSpaceEquiv hH).symm.surjective
+
+variable (K H) in
+/-- The Haar measure on `a_G`, as a measure on the multiplicative type tag of `a_G`. -/
+private def latticeMeasureMul : Measure (Multiplicative (RealCharacterSpace K H)) :=
+  latticeMeasure K H
+
+private instance isHaarMeasure_latticeMeasureMul : IsHaarMeasure (latticeMeasureMul K H) :=
+  instIsHaarMeasureMultiplicative (latticeMeasure K H)
+
+/-- **The measure on `G(𝔸_K)^1` attached to a Haar measure on `G(𝔸_K)`**: the measure whose product
+with the Haar measure `latticeMeasure` on `a_G` is `μ`, for the decomposition
+`G(𝔸_K) = G(𝔸_K)^1 × a_G` (`TauCeti.AdelicPoints.measurePreserving_normOneMeasure_prod`). -/
+def normOneMeasure : Measure (normOne K H) :=
+  haarFstFactor (μ.map (normOneProdRealCharacterSpaceEquiv hH).symm) (latticeMeasureMul K H)
+
+/-- The multiplication `G(𝔸_K)^1 × a_G → G(𝔸_K)` is a homeomorphism, hence a measurable
+embedding. -/
+private theorem measurableEmbedding_mul_splitComponentSection :
+    MeasurableEmbedding (fun p : normOne K H × RealCharacterSpace K H ↦
+      (p.1 * splitComponentSection hH (.ofAdd p.2) : AdelicPoints (𝓞 K) K H)) := by
+  have h := ((Homeomorph.refl (normOne K H)).prodCongr Homeomorph.ofAdd).trans
+    (normOneProdRealCharacterSpaceEquiv hH).toHomeomorph |>.measurableEmbedding
+  convert h using 1
+  exact funext fun p ↦ (normOneProdRealCharacterSpaceEquiv_apply hH (p.1, .ofAdd p.2)).symm
+
+private theorem normOneMeasure_prod : (normOneMeasure hH μ).prod (latticeMeasure K H) =
+    μ.map (normOneProdRealCharacterSpaceEquiv hH).symm :=
+  haarFstFactor_prod (μ.map (normOneProdRealCharacterSpaceEquiv hH).symm) (latticeMeasureMul K H)
+
+/-- **The normalization of the measure on `G(𝔸_K)^1`**: multiplication `G(𝔸_K)^1 × a_G → G(𝔸_K)`,
+with `a_G` identified with `A_G(ℝ)^0`, carries the product of `normOneMeasure hH μ` and the Haar
+measure on `a_G` to `μ`. -/
+theorem measurePreserving_normOneMeasure_prod :
+    MeasurePreserving (fun p : normOne K H × RealCharacterSpace K H ↦
+        (p.1 * splitComponentSection hH (.ofAdd p.2) : AdelicPoints (𝓞 K) K H))
+      ((normOneMeasure hH μ).prod (latticeMeasure K H)) μ := by
+  refine ⟨(measurableEmbedding_mul_splitComponentSection hH).measurable, ?_⟩
+  rw [normOneMeasure_prod]
+  refine (Measure.map_map (measurableEmbedding_mul_splitComponentSection hH).measurable
+    (normOneProdRealCharacterSpaceEquiv hH).symm.continuous.measurable).trans ?_
+  convert Measure.map_id using 2
+  exact funext fun x ↦ (normOneProdRealCharacterSpaceEquiv_apply hH _).symm.trans
+    ((normOneProdRealCharacterSpaceEquiv hH).apply_symm_apply x)
+
+variable {μ} in
+/-- **Uniqueness of the measure on `G(𝔸_K)^1`**: a measure on `G(𝔸_K)^1` whose product with the Haar
+measure on `a_G` is carried to `μ` by multiplication is the measure `normOneMeasure hH μ`. -/
+theorem eq_normOneMeasure {ρ : Measure (normOne K H)}
+    (hρ : MeasurePreserving (fun p : normOne K H × RealCharacterSpace K H ↦
+        (p.1 * splitComponentSection hH (.ofAdd p.2) : AdelicPoints (𝓞 K) K H))
+      (ρ.prod (latticeMeasure K H)) μ) :
+    ρ = normOneMeasure hH μ := by
+  have h := measurableEmbedding_mul_splitComponentSection hH
+  have h_prod : ρ.prod (latticeMeasure K H) = (normOneMeasure hH μ).prod (latticeMeasure K H) := by
+    rw [← h.comap_map (ρ.prod _), hρ.map_eq]
+    conv_lhs => rw [← (measurePreserving_normOneMeasure_prod hH μ).map_eq, h.comap_map]
+  exact eq_haarFstFactor (h_prod.trans (normOneMeasure_prod hH μ))
+
+instance isFiniteMeasureOnCompacts_normOneMeasure :
+    IsFiniteMeasureOnCompacts (normOneMeasure hH μ) :=
+  isFiniteMeasureOnCompacts_haarFstFactor _ _
+
+instance isMulLeftInvariant_normOneMeasure : (normOneMeasure hH μ).IsMulLeftInvariant :=
+  isMulLeftInvariant_haarFstFactor _ _
+
+instance isHaarMeasure_normOneMeasure (μ : Measure (AdelicPoints (𝓞 K) K H)) [μ.IsHaarMeasure] :
+    (normOneMeasure hH μ).IsHaarMeasure :=
+  isHaarMeasure_haarFstFactor _ _
+
+/-- The measure on `G(𝔸_K)^1` is right invariant, as the group `G(𝔸_K)` is unimodular. -/
+instance isMulRightInvariant_normOneMeasure : (normOneMeasure hH μ).IsMulRightInvariant := by
+  have : (haar : Measure (AdelicPoints (𝓞 K) K H)).IsMulRightInvariant :=
+    isMulRightInvariant_of_modularCharacter_eq_one _ <|
+      DFunLike.congr_fun (modularCharacter_adelicPoints_eq_one hH)
+  have : μ.IsMulRightInvariant := by
+    rw [isMulLeftInvariant_eq_smul μ haar]
+    infer_instance
+  have : (μ.map (normOneProdRealCharacterSpaceEquiv hH).symm).IsMulRightInvariant :=
+    isMulRightInvariant_map (normOneProdRealCharacterSpaceEquiv hH).symm.toMulEquiv.toMulHom
+      (normOneProdRealCharacterSpaceEquiv hH).symm.continuous.measurable
+      (normOneProdRealCharacterSpaceEquiv hH).symm.surjective
+  exact isMulRightInvariant_haarFstFactor
+
+/-- Scaling the measure on `G(𝔸_K)` scales the measure on `G(𝔸_K)^1`. -/
+@[simp]
+theorem normOneMeasure_smul (c : ℝ≥0) :
+    normOneMeasure hH (c • μ) = c • normOneMeasure hH μ := by
+  have h := measurePreserving_normOneMeasure_prod hH μ
+  refine (eq_normOneMeasure hH ⟨h.measurable, ?_⟩).symm
+  rw [prod_smul_left, Measure.map_smul _ h.measurable.aemeasurable, h.map_eq]
+
+/-- **The measure of a product set**: `μ(A · exp E)` is the product of the measure of `A` in
+`G(𝔸_K)^1` and the measure of `E` in `a_G`. Here `exp E` is the set of `a ∈ A_G(ℝ)^0` with
+`H_G(a) ∈ E`. -/
+theorem measure_mul_eq_normOneMeasure_mul (A : Set (normOne K H))
+    (E : Set (RealCharacterSpace K H)) :
+    μ ((↑) '' A * {a ∈ (splitComponent H : Set (AdelicPoints (𝓞 K) K H)) |
+      (harishChandra K H a).toAdd ∈ E}) = normOneMeasure hH μ A * latticeMeasure K H E := by
+  have h := measurableEmbedding_mul_splitComponentSection hH
+  conv_lhs => rw [← (measurePreserving_normOneMeasure_prod hH μ).map_eq, h.map_apply]
+  rw [← Measure.prod_prod]
+  congr 1
+  ext p
+  refine ⟨?_, fun hp ↦ Set.mul_mem_mul ⟨p.1, hp.1, rfl⟩ ⟨splitComponentSection_mem hH _, ?_⟩⟩
+  · rintro ⟨_, ⟨a, ha, rfl⟩, b, ⟨hb, hbE⟩, hab⟩
+    have hp : (a, (harishChandra K H b).toAdd) = p := h.injective <| by
+      simpa [splitComponentSection_harishChandra hH hb] using hab
+    exact hp ▸ ⟨ha, hbE⟩
+  · simpa using hp.2
+
+/-- **Groups without rational characters.** If `G` has no nontrivial rational character, then
+`G(𝔸_K)^1` is all of `G(𝔸_K)`, and the measure on it is `μ`. -/
+theorem map_normOneMeasure_of_subsingleton [Subsingleton (GroupLike K H)] :
+    (normOneMeasure hH μ).map (↑) = μ := by
+  have h := measurePreserving_normOneMeasure_prod hH μ
+  rw [RealCharacterSpace.latticeMeasure_eq_dirac, Measure.prod_dirac] at h
+  have h_map := h.map_eq
+  rw [Measure.map_map h.measurable (by fun_prop)] at h_map
+  simpa [Function.comp_def] using h_map
+
+/-! ### The measure on the quotient of the norm-one subgroup -/
+
+private instance isClosed_rationalSubgroupOfNormOne :
+    IsClosed (rationalSubgroupOfNormOne K H : Set (normOne K H)) :=
+  Subgroup.isClosed_of_discreteTopology
+
+/-- **The measure on the automorphic quotient `G(K) \ G(𝔸_K)^1`** attached to a Haar measure `μ` on
+`G(𝔸_K)`: the quotient, by `G(K)` with counting measure, of the measure `normOneMeasure hH μ` on
+`G(𝔸_K)^1`. Its normalization is `TauCeti.AdelicPoints.measure_mul_eq_automorphicMeasure_mul`. -/
+def automorphicMeasure :
+    Measure (orbitRel.Quotient (rationalSubgroupOfNormOne K H) (normOne K H)) :=
+  (count : Measure (rationalSubgroupOfNormOne K H)).quotientMeasure (normOneMeasure hH μ)
+
+theorem automorphicMeasure_def : automorphicMeasure hH μ =
+    (count : Measure (rationalSubgroupOfNormOne K H)).quotientMeasure (normOneMeasure hH μ) := by
+  rw [automorphicMeasure]
+
+/-- The measure on `G(K) \ G(𝔸_K)^1` of a set is the measure of the part of a fundamental domain
+over it. -/
+instance quotientMeasureEqMeasurePreimage_automorphicMeasure :
+    QuotientMeasureEqMeasurePreimage (normOneMeasure hH μ) (automorphicMeasure hH μ) :=
+  Subgroup.quotientMeasureEqMeasurePreimage_quotientMeasure_count _ _
+
+/-- The measure on `G(K) \ G(𝔸_K)^1` is finite on compact sets. -/
+instance isFiniteMeasureOnCompacts_automorphicMeasure :
+    IsFiniteMeasureOnCompacts (automorphicMeasure hH μ) :=
+  isFiniteMeasureOnCompacts_quotientMeasure measurePreserving_cutoffMeasure
+
+/-- **Invariance**: the measure on `G(K) \ G(𝔸_K)^1` is invariant under the right translations
+`[x] ↦ [x g]` by the elements `g` of `G(𝔸_K)^1`, that is under the left action of the opposite
+group. -/
+instance smulInvariantMeasure_automorphicMeasure :
+    SMulInvariantMeasure (normOne K H)ᵐᵒᵖ
+      (orbitRel.Quotient (rationalSubgroupOfNormOne K H) (normOne K H))
+      (automorphicMeasure hH μ) :=
+  smulInvariantMeasure_quotientMeasure measurePreserving_cutoffMeasure _
+
+/-- **Linearity**: scaling the Haar measure on `G(𝔸_K)` by `c` scales the measure on
+`G(K) \ G(𝔸_K)^1` by `c`. -/
+@[simp]
+theorem automorphicMeasure_smul (c : ℝ≥0) :
+    automorphicMeasure hH (c • μ) = c • automorphicMeasure hH μ := by
+  rw [automorphicMeasure_def, normOneMeasure_smul, quotientMeasure_smul_right,
+    automorphicMeasure_def]
+
+/-- **The normalization of the measure on the automorphic quotient**: let `A` be a measurable set in
+`G(𝔸_K)^1` that contains at most one element of each coset `G(K) x`, and let `E` be a set in `a_G`.
+Then `μ(A · exp E) = vol([A]) λ(E)`, where `vol` is the measure on `G(K) \ G(𝔸_K)^1`, `λ` is the
+Haar measure on `a_G` that gives the fundamental domains of the lattice `Hom_ℤ(X*_K(G), ℤ)` measure
+one, and `exp E` is the set of `a ∈ A_G(ℝ)^0` with `H_G(a) ∈ E`. -/
+theorem measure_mul_eq_automorphicMeasure_mul {A : Set (normOne K H)} (hA : MeasurableSet A)
+    (h : A.InjOn (Quotient.mk (orbitRel (rationalSubgroupOfNormOne K H) (normOne K H))))
+    (E : Set (RealCharacterSpace K H)) :
+    μ ((↑) '' A * {a ∈ (splitComponent H : Set (AdelicPoints (𝓞 K) K H)) |
+      (harishChandra K H a).toAdd ∈ E}) =
+      automorphicMeasure hH μ (Quotient.mk _ '' A) * latticeMeasure K H E := by
+  rw [measure_mul_eq_normOneMeasure_mul hH, automorphicMeasure_def,
+    Subgroup.quotientMeasure_count_image_mk _ _ hA h]
+
+/-! ### The measure on the quotient by the split component -/
+
+include hH in
+/-- The quotient σ-algebra of `G(K) A_G(ℝ)^0 \ G(𝔸_K)` is the Borel σ-algebra, for `G` connected
+reductive. -/
+theorem borelSpace_rationalSplitQuotient :
+    BorelSpace (orbitRel.Quotient (rationalSplitSubgroup H) (AdelicPoints (𝓞 K) K H)) := by
+  have := polishSpace_of_weaklyLocallyCompactSpace (AdelicPoints (𝓞 K) K H)
+  have : T2Space (orbitRel.Quotient (rationalSplitSubgroup H) (AdelicPoints (𝓞 K) K H)) :=
+    (normOneQuotientHomeomorph hH).symm.isEmbedding.t2Space
+  have : SecondCountableTopology
+      (orbitRel.Quotient (rationalSplitSubgroup H) (AdelicPoints (𝓞 K) K H)) :=
+    ContinuousConstSMul.secondCountableTopology
+  exact Quotient.borelSpace
+
+/-- **The measure on the automorphic quotient `G(K) A_G(ℝ)^0 \ G(𝔸_K)`** attached to a Haar measure
+on `G(𝔸_K)`: the image of `automorphicMeasure hH μ` under the homeomorphism
+`TauCeti.AdelicPoints.normOneQuotientHomeomorph`. -/
+def splitAutomorphicMeasure :
+    Measure (orbitRel.Quotient (rationalSplitSubgroup H) (AdelicPoints (𝓞 K) K H)) :=
+  (automorphicMeasure hH μ).map (normOneQuotientHomeomorph hH)
+
+/-- The homeomorphism `G(K) \ G(𝔸_K)^1 ≃ₜ G(K) A_G(ℝ)^0 \ G(𝔸_K)` preserves the measures. -/
+theorem measurePreserving_normOneQuotientHomeomorph :
+    MeasurePreserving (normOneQuotientHomeomorph hH) (automorphicMeasure hH μ)
+      (splitAutomorphicMeasure hH μ) :=
+  have := borelSpace_rationalSplitQuotient hH
+  ⟨(normOneQuotientHomeomorph hH).measurable, rfl⟩
+
+/-- The measure on `G(K) A_G(ℝ)^0 \ G(𝔸_K)` is finite on compact sets. -/
+instance isFiniteMeasureOnCompacts_splitAutomorphicMeasure :
+    IsFiniteMeasureOnCompacts (splitAutomorphicMeasure hH μ) :=
+  have := borelSpace_rationalSplitQuotient hH
+  Measure.IsFiniteMeasureOnCompacts.map _ (normOneQuotientHomeomorph hH)
+
+/-- **Invariance**: the measure on `G(K) A_G(ℝ)^0 \ G(𝔸_K)` is invariant under right translation by
+all of `G(𝔸_K)`. The elements of `A_G(ℝ)^0` act trivially, since they are central. -/
+instance smulInvariantMeasure_splitAutomorphicMeasure :
+    SMulInvariantMeasure (AdelicPoints (𝓞 K) K H)ᵐᵒᵖ
+      (orbitRel.Quotient (rationalSplitSubgroup H) (AdelicPoints (𝓞 K) K H))
+      (splitAutomorphicMeasure hH μ) := by
+  have := borelSpace_rationalSplitQuotient hH
+  have h (s) := (measurePreserving_normOneQuotientHomeomorph hH μ).measure_preimage_equiv
+    (f := (normOneQuotientHomeomorph hH).toMeasurableEquiv) s
+  refine ⟨fun g s _ ↦ ?_⟩
+  have h_eq : normOneQuotientHomeomorph hH ⁻¹' ((g • ·) ⁻¹' s) =
+      (MulOpposite.op ((normOneProdRealCharacterSpaceEquiv hH).symm g.unop).1 • ·) ⁻¹'
+        (normOneQuotientHomeomorph hH ⁻¹' s) := by
+    ext q
+    have hq := normOneQuotientHomeomorph_symm_op_smul hH g.unop (normOneQuotientHomeomorph hH q)
+    rw [Homeomorph.symm_apply_apply, Homeomorph.symm_apply_eq, MulOpposite.op_unop] at hq
+    simp only [Set.mem_preimage, hq]
+  calc splitAutomorphicMeasure hH μ ((g • ·) ⁻¹' s)
+      = automorphicMeasure hH μ (normOneQuotientHomeomorph hH ⁻¹' ((g • ·) ⁻¹' s)) := (h _).symm
+    _ = automorphicMeasure hH μ (normOneQuotientHomeomorph hH ⁻¹' s) := by
+        rw [h_eq, measure_preimage_smul]
+    _ = splitAutomorphicMeasure hH μ s := h s
+
+/-- Scaling the Haar measure on `G(𝔸_K)` by `c` scales the measure on `G(K) A_G(ℝ)^0 \ G(𝔸_K)`
+by `c`. -/
+@[simp]
+theorem splitAutomorphicMeasure_smul (c : ℝ≥0) :
+    splitAutomorphicMeasure hH (c • μ) = c • splitAutomorphicMeasure hH μ := by
+  have := borelSpace_rationalSplitQuotient hH
+  rw [splitAutomorphicMeasure, automorphicMeasure_smul,
+    Measure.map_smul _ (normOneQuotientHomeomorph hH).measurable.aemeasurable,
+    splitAutomorphicMeasure]
+
+/-- **The normalization of the measure on `G(K) A_G(ℝ)^0 \ G(𝔸_K)`**: if a measurable set `A` in
+`G(𝔸_K)^1` contains at most one element of each coset `G(K) x`, then `μ(A · exp E) = vol([A]) λ(E)`
+for every set `E` in `a_G`, as in `TauCeti.AdelicPoints.measure_mul_eq_automorphicMeasure_mul`. -/
+theorem measure_mul_eq_splitAutomorphicMeasure_mul {A : Set (normOne K H)} (hA : MeasurableSet A)
+    (h : A.InjOn (Quotient.mk (orbitRel (rationalSubgroupOfNormOne K H) (normOne K H))))
+    (E : Set (RealCharacterSpace K H)) :
+    μ ((↑) '' A * {a ∈ (splitComponent H : Set (AdelicPoints (𝓞 K) K H)) |
+      (harishChandra K H a).toAdd ∈ E}) =
+      splitAutomorphicMeasure hH μ (Quotient.mk _ '' ((↑) '' A)) * latticeMeasure K H E := by
+  have := borelSpace_rationalSplitQuotient hH
+  have h_image : normOneQuotientHomeomorph hH '' (Quotient.mk _ '' A) =
+      Quotient.mk _ '' ((↑) '' A) := by
+    simp only [Set.image_image, normOneQuotientHomeomorph_mk]
+  rw [measure_mul_eq_automorphicMeasure_mul hH μ hA h, ← h_image, splitAutomorphicMeasure,
+    (normOneQuotientHomeomorph hH).measurableEmbedding.map_apply,
+    (normOneQuotientHomeomorph hH).preimage_image]
+
+end TauCeti.AdelicPoints

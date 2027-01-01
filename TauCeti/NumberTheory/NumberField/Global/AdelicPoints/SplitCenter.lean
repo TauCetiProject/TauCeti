@@ -19,6 +19,7 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.SplitCenter
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # The split component of an adelic group and the decomposition `G(𝔸) = G(𝔸)^1 × A_G(ℝ)^0`
@@ -57,6 +58,8 @@ topological groups `G(𝔸_K)^1 × A_G(ℝ)^0 ≃ G(𝔸_K)`.
 * `TauCeti.AdelicPoints.splitComponentEquiv`: the isomorphism `A_G(ℝ)^0 ≃ₜ* a_G`.
 * `TauCeti.AdelicPoints.normOneProdSplitComponentEquiv`: the decomposition
   `G(𝔸_K)^1 × A_G(ℝ)^0 ≃ₜ* G(𝔸_K)`.
+* `TauCeti.AdelicPoints.normOneProdRealCharacterSpaceEquiv`: the same decomposition with `A_G(ℝ)^0`
+  parametrized by `a_G`.
 
 ## References
 
@@ -439,5 +442,35 @@ theorem coe_normOneProdSplitComponentEquiv_symm_apply_fst (x : AdelicPoints (�
   rw [normOneProdSplitComponentEquiv, ContinuousMulEquiv.symm_symm,
     ContinuousMulEquiv.coe_kerProdOfRightInverseOfCommute_apply_fst, splitComponentProj_apply,
     ContinuousMonoidHom.subgroupSubtype_apply, coe_splitComponentEquiv_symm_apply]
+
+/-- **The decomposition `G(𝔸_K) = G(𝔸_K)^1 × a_G`.** The decomposition
+`TauCeti.AdelicPoints.normOneProdSplitComponentEquiv`, with `A_G(ℝ)^0` parametrized by `a_G` through
+the section of the Harish-Chandra map. -/
+def normOneProdRealCharacterSpaceEquiv :
+    normOne K H × Multiplicative (RealCharacterSpace K H) ≃ₜ* AdelicPoints (𝓞 K) K H :=
+  ((ContinuousMulEquiv.refl _).prodCongr (splitComponentEquiv hH).symm).trans
+    (normOneProdSplitComponentEquiv hH)
+
+/-- The decomposition `G(𝔸_K)^1 × a_G ≃ₜ* G(𝔸_K)` sends `(x, a)` to the product of `x` and the value
+of the section at `a`. -/
+@[simp]
+theorem normOneProdRealCharacterSpaceEquiv_apply
+    (x : normOne K H × Multiplicative (RealCharacterSpace K H)) :
+    normOneProdRealCharacterSpaceEquiv hH x = x.1 * splitComponentSection hH x.2 := by
+  simp [normOneProdRealCharacterSpaceEquiv]
+
+/-- The component of `x` in `a_G` is `H_G(x)`. -/
+@[simp]
+theorem normOneProdRealCharacterSpaceEquiv_symm_apply_snd (x : AdelicPoints (𝓞 K) K H) :
+    ((normOneProdRealCharacterSpaceEquiv hH).symm x).2 = harishChandra K H x := by
+  simp [normOneProdRealCharacterSpaceEquiv, ContinuousMulEquiv.symm_trans_apply]
+
+/-- The norm-one component of `x` is `x` times the inverse of the value of the section at
+`H_G(x)`. -/
+@[simp]
+theorem coe_normOneProdRealCharacterSpaceEquiv_symm_apply_fst (x : AdelicPoints (𝓞 K) K H) :
+    (((normOneProdRealCharacterSpaceEquiv hH).symm x).1 : AdelicPoints (𝓞 K) K H) =
+      x * (splitComponentSection hH (harishChandra K H x))⁻¹ := by
+  simp [normOneProdRealCharacterSpaceEquiv, ContinuousMulEquiv.symm_trans_apply]
 
 end TauCeti.AdelicPoints
