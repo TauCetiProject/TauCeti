@@ -32,9 +32,9 @@ uses that `θ` is inverse transpose in suitable matrix coordinates on `G`
 
 The group `G(ℝ)` need not be connected, and `G(ℝ)^θ` meets all its components. The condition that
 `G` is connected cannot be dropped from the statements that `θ` is a Cartan involution of `G(ℝ)` and
-that `G(ℝ)^θ` is a maximal compact subgroup. For the involution `θ(t, s) = (s * t⁻¹, s)` of `𝔾ₘ × μ₂`, which
-has compact twisted real points, the group `G(ℝ)^θ = {(±1, 1)}` is not maximal among the compact
-subgroups of `G(ℝ)`, as it is contained in `{±1} × {±1}`.
+that `G(ℝ)^θ` is a maximal compact subgroup. For the involution `θ(t, s) = (s * t⁻¹, s)` of
+`𝔾ₘ × μ₂`, which has compact twisted real points, the group `G(ℝ)^θ = {(±1, 1)}` is not maximal
+among the compact subgroups of `G(ℝ)`, as it is contained in `{±1} × {±1}`.
 
 ## Main results
 

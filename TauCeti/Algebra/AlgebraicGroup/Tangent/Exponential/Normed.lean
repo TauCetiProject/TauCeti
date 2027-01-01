@@ -15,6 +15,7 @@ import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Data.Nat.Choose.Cast
+import TauCeti.RingTheory.Derivation.FormalFlow
 
 /-!
 # The convergent exponential of a tangent vector
@@ -31,8 +32,12 @@ exp(b d) : H → B,   h ↦ ∑ₙ ε(Dⁿ h) / n! * bⁿ
 of `G` with values in `B`. No finiteness or smoothness of `H` is needed. The definition, the series,
 the scaling of `d` and the velocity at `0` do not need `B` to be commutative. The value at `0`, the
 group laws, naturality and the comparison with `expPointAt` are stated for commutative `B`, for
-which the points form a monoid. The series converges because every function `h` lies in a finite-dimensional subcomodule of `H`. This is stable under
-`D`, so `ε(Dⁿ h)` grows at most geometrically with `n`.
+which the points form a monoid.
+
+The coefficients `ε(Dⁿ h) / n!` are those of the formal integral curve `Derivation.formalCurve` of
+`D` at the identity, which is an algebra homomorphism `H → 𝕜⟦X⟧`. The series converges because every
+function `h` lies in a finite-dimensional subcomodule of `H`. This is stable under `D`, so `ε(Dⁿ h)`
+grows at most geometrically with `n`.
 
 If `D` is locally nilpotent, then the series is a finite sum, and the exponential is the algebraic
 `TauCeti.Bialgebra.expPointAt`, which exists over any base ring containing `ℚ`.
@@ -87,19 +92,13 @@ theorem exists_forall_norm_counit_iterate_leftInvariantDerivation_le {𝕜 H : T
 variable {𝕜 H : Type*} [RCLike 𝕜] [CommRing H] [Bialgebra 𝕜 H]
   (d : Derivation 𝕜 H (CounitAlgebra 𝕜 H 𝕜))
 
-/-- The divided iterates of a left-invariant derivation, evaluated at the identity, satisfy the
-Leibniz rule. -/
-private theorem inv_factorial_mul_counit_iterate_mul (n : ℕ) (x y : H) :
-    (n ! : 𝕜)⁻¹ * Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] (x * y)) =
-      ∑ ij ∈ antidiagonal n,
-        ((ij.1 ! : 𝕜)⁻¹ * Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[ij.1] x)) *
-        ((ij.2 ! : 𝕜)⁻¹ * Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[ij.2] y)) := by
-  rw [Derivation.iterate_apply_mul, map_sum, mul_sum]
-  refine sum_congr rfl fun ij hij ↦ ?_
-  rw [mem_antidiagonal] at hij
-  subst n
-  rw [map_nsmul, Bialgebra.counit_mul, nsmul_eq_mul, ← mul_assoc,
-    Nat.inv_factorial_mul_choose _ _ _ rfl, mul_mul_mul_comm]
+/-- The coefficients of the exponential series are those of the formal integral curve of the
+left-invariant derivation at the identity. -/
+private theorem coeff_formalCurve_leftInvariantDerivation (n : ℕ) (h : H) :
+    PowerSeries.coeff n ((leftInvariantDerivation d).formalCurve
+      (_root_.Bialgebra.counitAlgHom 𝕜 H) h) =
+        (n ! : 𝕜)⁻¹ * Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h) := by
+  rw [Derivation.coeff_formalCurve, _root_.Bialgebra.counitAlgHom_apply]
 
 section Ring
 
@@ -133,25 +132,23 @@ noncomputable def normedExp (b : B) : WithConv (H →ₐ[𝕜] B) :=
         rw [← (summable_norm_normedExp d b x).of_norm.tsum_add
           (summable_norm_normedExp d b y).of_norm]
         refine tsum_congr fun n ↦ ?_
-        rw [iterate_map_add, map_add, mul_add, add_smul]
+        simp only [← coeff_formalCurve_leftInvariantDerivation, map_add, add_smul]
       map_smul' c x := by
         rw [RingHom.id_apply, ← (summable_norm_normedExp d b x).of_norm.tsum_const_smul c]
         refine tsum_congr fun n ↦ ?_
-        have h := map_smul ((leftInvariantDerivation d).toLinearMap ^ n) c x
-        simp only [pow_apply_eq_iterate, Derivation.coeFn_coe] at h
-        rw [h, map_smul, smul_eq_mul, mul_left_comm, mul_smul] }
+        simp only [← coeff_formalCurve_leftInvariantDerivation, map_smul, smul_assoc] }
     (by
-      rw [LinearMap.coe_mk, AddHom.coe_mk, tsum_eq_single 0 fun n hn ↦ ?_]
-      · simp
-      · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-        rw [Function.iterate_succ_apply, Derivation.map_one_eq_zero, iterate_map_zero, map_zero,
-          mul_zero, zero_smul])
+      rw [LinearMap.coe_mk, AddHom.coe_mk, tsum_eq_single 0 fun n hn ↦ ?_] <;>
+        rw [← coeff_formalCurve_leftInvariantDerivation, map_one, PowerSeries.coeff_one]
+      · rw [ite_eq_left rfl, pow_zero, one_smul]
+      · rw [ite_eq_right hn, zero_smul])
     fun x y ↦ by
       simp only [LinearMap.coe_mk, AddHom.coe_mk]
       rw [tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm
         (summable_norm_normedExp d b x) (summable_norm_normedExp d b y)]
       refine tsum_congr fun n ↦ ?_
-      rw [inv_factorial_mul_counit_iterate_mul, sum_smul]
+      simp only [← coeff_formalCurve_leftInvariantDerivation, map_mul, PowerSeries.coeff_mul,
+        sum_smul]
       refine sum_congr rfl fun ij hij ↦ ?_
       rw [smul_mul_smul_comm, ← pow_add, mem_antidiagonal.1 hij]
 
@@ -183,21 +180,19 @@ theorem hasDerivAt_normedExp_smul_apply (b : B) (h : H) :
       (CounitAlgebra.algEquivSelf 𝕜 H 𝕜 (d h) • b) 0 := by
   let p : FormalMultilinearSeries 𝕜 𝕜 B := fun n ↦ ContinuousMultilinearMap.mkPiRing 𝕜 (Fin n)
     (((n ! : 𝕜)⁻¹ * Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h)) • b ^ n)
+  have hcoeff (n : ℕ) : p.coeff n =
+      ((n ! : 𝕜)⁻¹ * Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h)) • b ^ n := by
+    simp only [p, FormalMultilinearSeries.coeff, ContinuousMultilinearMap.mkPiRing_apply,
+      Pi.one_apply, prod_const_one, one_smul]
   have hp : HasFPowerSeriesAt (fun t : 𝕜 ↦ (normedExp d (t • b)).ofConv h) p 0 := by
     refine hasFPowerSeriesAt_iff.2 (.of_forall fun t ↦ ?_)
     convert hasSum_normedExp_apply d (t • b) h using 2 with n
-    · simp only [p, FormalMultilinearSeries.coeff, ContinuousMultilinearMap.mkPiRing_apply,
-        Pi.one_apply, prod_const_one, one_smul, smul_pow]
-      rw [smul_comm]
+    · rw [hcoeff, smul_pow, smul_comm]
     · rw [zero_add]
   convert hp.hasDerivAt using 1
-  have h1 : p.coeff 1 = ((1 ! : 𝕜)⁻¹ *
-      Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[1] h)) • b ^ 1 := by
-    simp only [p, FormalMultilinearSeries.coeff, ContinuousMultilinearMap.mkPiRing_apply,
-      Pi.one_apply, prod_const_one, one_smul]
-  refine Eq.trans ?_ h1.symm
-  rw [Function.iterate_one, counit_leftInvariantDerivation, Nat.factorial_one, Nat.cast_one,
-    inv_one, one_mul, pow_one]
+  rw [FormalMultilinearSeries.apply_eq_prod_smul_coeff, prod_const_one, one_smul, hcoeff,
+    Function.iterate_one, counit_leftInvariantDerivation, Nat.factorial_one, Nat.cast_one, inv_one,
+    one_mul, pow_one]
 
 end Ring
 
