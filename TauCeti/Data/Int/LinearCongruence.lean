@@ -22,6 +22,8 @@ solution in the canonical interval of representatives `[0, m)`. For odd `n`, the
 
 ## Main results
 
+* `Int.modEq_iff_exists_add_mul_modEq` characterizes `a ≡ x [ZMOD m]` for `j` coprime to `d`
+  by the existence of a shift `a + m * j * k` congruent to `x` modulo `m * d`.
 * `Int.exists_nonneg_lt_and_dvd_mul_sub`: for `0 < m`, an integer in `[0, m)` solving
   `a * r ≡ b (mod m)` whenever `Int.gcd a m ∣ b`.
 * `Int.exists_lt_add_mul_modEq`: with `a` coprime to `0 < n`, every residue class modulo `n`

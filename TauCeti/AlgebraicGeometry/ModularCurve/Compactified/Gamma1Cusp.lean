@@ -23,13 +23,12 @@ The class of `b` up to sign determines the orbit. For `d > 2`, choosing its repr
 identifies the fibre with the Galois group of the m-th cyclotomic field. For `d = 1` or
 `d = 2`, the Galois element with exponent `-1` fixes every label. When `m > 2` or `d > 2`,
 we count the labels by showing that simultaneous inversion acts freely on pairs.
-These calculations concern generic labels only and do not assert representability of a
-boundary stratum.
 
 We follow the split polygon description in B. Conrad, *Arithmetic moduli of generalized
-elliptic curves*, §4.3. For `d > 2`, we correct the component indexing printed in
-Theorem 4.3.4. Units modulo `d` up to sign index the components, and the primitive root
-varies within each Galois orbit.
+elliptic curves*, §4.3. For `d > 2`, the orbit indexing by units modulo `d` up to sign
+differs from the component indexing printed in Theorem 4.3.4. The primitive root varies
+within each orbit. Identifying these orbits with components of the boundary stratum
+lies beyond this calculation.
 -/
 
 public section
@@ -86,7 +85,7 @@ theorem two_mul_card_label (m d : ℕ) [NeZero m] [NeZero d] (h : 2 < m ∨ 2 < 
     2 * Nat.card (Label m d) = m.totient * d.totient := by
   have hne : ((-1 : (ZMod m)ˣ), (-1 : (ZMod d)ˣ)) ≠ 1 := by
     intro he
-    rw [Prod.mk_eq_one, Units.neg_eq_self_iff, Units.neg_eq_self_iff] at he
+    rw [Prod.mk_eq_one, Units.zmod_neg_eq_self_iff, Units.zmod_neg_eq_self_iff] at he
     omega
   have ho := orderOf_eq_prime (p := 2) (by simp [Prod.pow_def]) hne
   rw [mul_comm, ← ho, ← Nat.card_zpowers, Label,
@@ -96,7 +95,9 @@ theorem two_mul_card_label (m d : ℕ) [NeZero m] [NeZero d] (h : 2 < m ∨ 2 < 
 variable (m d) (K : Type*) [Field K] [NumberField K] [NeZero m]
   [IsCyclotomicExtension {m} ℚ K]
 
-/-- Translation by this label acts by the cyclotomic character on the root exponent. -/
+/-- The homomorphism sending `σ` to the class of `(galEquivZMod m K σ, 1)`.
+Multiplication by this class scales the root exponent by the cyclotomic character
+and leaves the polygon generator unchanged. -/
 noncomputable def galoisTranslation : Gal(K/ℚ) →* Label m d :=
   (QuotientGroup.mk' _).comp ((galEquivZMod m K).toMonoidHom.prod 1)
 
@@ -151,7 +152,7 @@ theorem galoisTranslation_mul_eq_self_iff (σ : Gal(K/ℚ)) (x : Label m d) :
   induction x using QuotientGroup.induction_on with
   | _ p =>
     obtain ⟨r, b⟩ := p
-    have hb : b = -b ↔ d = 1 ∨ d = 2 := eq_comm.trans b.neg_eq_self_iff
+    have hb : b = -b ↔ d = 1 ∨ d = 2 := eq_comm.trans b.zmod_neg_eq_self_iff
     simp [galoisTranslation_mul_mk, mk_eq_mk_iff, hb, ← neg_mul, eq_comm (a := r),
       mul_eq_right, neg_eq_iff_eq_neg]
 
