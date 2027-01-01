@@ -24,8 +24,9 @@ their pinnings have no nontrivial automorphisms. Hence all their forms are inner
 group is the only form which is a pinned twist.
 
 A split torus has no nontrivial inner automorphisms, so its forms are all pinned twists. The
-multiplicative group over `ℝ` has a form that is not split. It is constructed as the pinned twist by
-the homomorphism that sends complex conjugation to the inversion.
+multiplicative group over `ℝ` has a form, split by `ℂ`, that is not isomorphic to it over `ℝ`. The
+form is constructed as the pinned twist by the homomorphism that sends complex conjugation to the
+inversion.
 -/
 
 public section
@@ -41,9 +42,8 @@ universe u
 
 section RankOne
 
-variable {k L : Type u} [Field k] [Field L] [Algebra k L] [CharZero L]
-
-variable [IsAlgClosed L] [IsGalois k L] {H₁ : CommHopfAlgCat.{u} k}
+variable {k L : Type u} [Field k] [Field L] [Algebra k L] [CharZero L] [IsAlgClosed L]
+  [IsGalois k L] {H₁ : CommHopfAlgCat.{u} k}
 
 /-- Every form of `SL₂` is an inner form. -/
 example (e : CommHopfAlgCat.baseChange (K := L) H₁ ≅
@@ -111,8 +111,9 @@ theorem antipodeAction_ofAdd_one_ne_one :
     (inv_eq_iff_mul_eq_one.1 hg)
   norm_num [g] at h₁
 
-/-- **A real torus which is not split.** There is a group over `ℝ` which becomes isomorphic to the
-multiplicative group over `ℂ`, but is not isomorphic to it over `ℝ`. -/
+/-- **A nontrivial form of the real multiplicative group.** There is a group over `ℝ`
+which becomes isomorphic to the multiplicative group over `ℂ`, but is not isomorphic to it over
+`ℝ`. -/
 theorem exists_form_isEmpty_iso :
     ∃ (H₁ : CommHopfAlgCat.{0} ℝ) (_ : CommHopfAlgCat.baseChange (K := ℂ) H₁ ≅
       CommHopfAlgCat.baseChange (K := ℂ) (GeneralLinear.coordinateHopfAlgebra ℝ 1)),

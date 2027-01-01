@@ -44,8 +44,8 @@ then all forms are inner twists of `G`, and `G` itself is the only pinned twist.
   an inner twist between them.
 * `TauCeti.Pinning.bijOn_outerClass_pinnedForms`: every conjugacy class is the outer class of
   exactly one pinned twist.
-* `TauCeti.Pinning.IsPinnedTwist.nonempty_iso_iff_outerAction_eq_one`: a pinned twist is split
-  exactly when its outer action is trivial.
+* `TauCeti.Pinning.IsPinnedTwist.nonempty_iso_iff_outerAction_eq_one`: a pinned twist is
+  isomorphic to the group itself over `k` exactly when its outer action is trivial.
 * `TauCeti.Pinning.outerClass_bijective_of_isCocomm`: the forms of a split torus are classified by
   their outer classes.
 * `TauCeti.Pinning.pinnedForms_eq_singleton_of_subsingleton_pinnedAut`: if the pinning has no

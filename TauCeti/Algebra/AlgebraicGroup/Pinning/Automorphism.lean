@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Automorphism
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Adjoint
 import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Solvable
@@ -265,11 +264,7 @@ theorem pinnedAut_eq_top_of_isCocomm {k : Type u} [Field k] {H : CommHopfAlgCat.
   obtain ⟨φ, hφ⟩ := P.torus.mem_stabilizerAut_iff_exists_eq_reindex.1 <|
     P.torus.mem_stabilizerAut_iff.2 <| by
       rw [← comapOfIso_torus P σ.asIso, htorus, htorus]
-  refine ⟨φ, ext_rootVector (by rw [comapOfIso_torus, hφ, reindex_torus])
-    (by rw [hborel, hborel]) fun α hα _ ↦ ?_⟩
-  have hα' := ((SplitMaximalTorus.isPositiveRoot_iff _ _ _).1 hα.isPositiveRoot).1
-  rw [BialgHom.nontrivialAdjointWeights_eq_empty_of_isCentralPoint _
-    (HopfAlgebra.isCentralPoint_of_isCocomm _)] at hα'
-  exact absurd hα' (Set.notMem_empty _)
+  exact ⟨φ, ext_rootVector (by rw [comapOfIso_torus, hφ, reindex_torus]) (by rw [hborel, hborel])
+    fun α hα _ ↦ absurd hα (SplitMaximalTorus.not_isSimpleRoot_of_isCocomm _ _ α)⟩
 
 end TauCeti.Pinning
