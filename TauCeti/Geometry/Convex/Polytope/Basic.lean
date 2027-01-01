@@ -22,7 +22,7 @@ import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
 import TauCeti.Geometry.Convex.ConvexSpace.Module
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Polyhedron.Face
-import TauCeti.Analysis.Convex.Separation
+import TauCeti.Analysis.Convex.MinkowskiCaratheodory
 
 /-!
 # Convex polytopes and their vertices
@@ -256,17 +256,10 @@ theorem IsConvexPolytope.mem_intrinsicInterior_minExposedFace {X : Type*}
   have hF := hK.isExposed_minExposedFace hx
   have hxF := K.mem_minExposedFace x
   by_contra hxi
-  obtain ⟨l, hle, c, hc, hlt⟩ :=
-    (hF.convex hK.convex).exists_strongDual_forall_le_and_exists_lt_of_notMem_intrinsicInterior
-      ⟨x, hxF⟩ hxi
-  let G : Set X := {y ∈ K.minExposedFace x | ∀ z ∈ K.minExposedFace x, l z ≤ l y}
-  have hG : IsExposed ℝ (K.minExposedFace x) G := fun _ => ⟨l, rfl⟩
-  have hxG : x ∈ G := ⟨hxF, fun z hz => hle z hz⟩
-  have hFG := minExposedFace_subset (hF.trans_of_isConvexPolyhedron hG hK.isConvexPolyhedron) hxG
-  have hcG : c ∉ G := fun h => by
-    have := h.2 x hxF
-    linarith
-  exact hcG (hFG hc)
+  obtain ⟨G, hG, hxG, hlt⟩ :=
+    (hF.convex hK.convex).exists_isExposed_mem_finrank_vectorSpan_lt hxF hxi
+  exact hlt.not_ge (Submodule.finrank_mono (vectorSpan_mono ℝ
+    (minExposedFace_subset (hF.trans_of_isConvexPolyhedron hG hK.isConvexPolyhedron) hxG)))
 
 /-- Every point of a polytope lies in the relative interior of exactly one exposed face. -/
 theorem IsConvexPolytope.existsUnique_mem_intrinsicInterior_isExposed {X : Type*}

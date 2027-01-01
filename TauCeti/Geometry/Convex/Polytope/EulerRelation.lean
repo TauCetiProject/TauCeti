@@ -9,10 +9,12 @@ public import TauCeti.Geometry.Convex.Tessellation.Basic
 public import TauCeti.Geometry.Convex.Polytope.Basic
 
 import TauCeti.Analysis.Convex.Intrinsic
-import TauCeti.LinearAlgebra.AffineSpace.AffineMap
-import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
+import TauCeti.LinearAlgebra.AffineSpace.Span
+import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Order.Group.Finite
 import TauCeti.Topology.Order.OpenInterval
-import Mathlib.Analysis.Normed.Module.HahnBanach
+import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -173,8 +175,9 @@ private theorem finrank_direction_comap_sliceMap [FiniteDimensional ℝ V] (f : 
   by_cases hi : ∀ v ∈ A.direction, f v = 0
   · rw [ite_eq_left hi, hfr, inf_eq_left.2 fun v hv => LinearMap.mem_ker.2 (hi v hv)]
   · rw [ite_eq_right hi, hfr]
-    have := Submodule.finrank_inf_ker_add_one (f : V →ₗ[ℝ] ℝ) A.direction
+    have h := Module.Dual.finrank_ker_inf_add_one (f := (f : V →ₗ[ℝ] ℝ)) (U := A.direction)
       fun hle => hi fun v hv => LinearMap.mem_ker.1 (hle hv)
+    rw [inf_comm] at h
     omega
 
 end Slices
@@ -260,23 +263,14 @@ private theorem jump_sum {ι : Type*} (s : Finset ι) (T : Finset ℝ) (ε : ℝ
 /-- A positive step smaller than every positive difference of elements of T. -/
 private theorem exists_step (T : Finset ℝ) :
     ∃ ε > 0, ∀ a ∈ T, ∀ b ∈ T, a < b → a + ε < b := by
-  let D := ((T ×ˢ T).image fun p : ℝ × ℝ => p.2 - p.1).filter (0 < ·)
-  by_cases hD : D.Nonempty
-  · refine ⟨D.min' hD / 2, half_pos (Finset.min'_mem D hD |> fun h => (Finset.mem_filter.1 h).2),
-      ?_⟩
-    intro a ha b hb hab
-    have hmem : b - a ∈ D := by
-      refine Finset.mem_filter.2 ⟨Finset.mem_image.2 ⟨(a, b), Finset.mem_product.2 ⟨ha, hb⟩, rfl⟩,
-        sub_pos.2 hab⟩
-    have := D.min'_le _ hmem
-    have _hpos : 0 < D.min' hD := (Finset.mem_filter.1 (D.min'_mem hD)).2
-    linarith
-  · refine ⟨1, one_pos, ?_⟩
-    intro a ha b hb hab
-    exfalso
-    apply hD
-    refine ⟨b - a, Finset.mem_filter.2 ⟨Finset.mem_image.2
-      ⟨(a, b), Finset.mem_product.2 ⟨ha, hb⟩, rfl⟩, sub_pos.2 hab⟩⟩
+  obtain ⟨δ, hδ, h⟩ := TauCeti.exists_pos_forall_add_le_of_forall_lt
+    (f := fun p : {p : T × T // (p.1 : ℝ) < p.2} => (p.val.1 : ℝ))
+    (g := fun p => (p.val.2 : ℝ)) fun p => p.property
+  refine ⟨δ / 2, half_pos hδ, ?_⟩
+  intro a ha b hb hab
+  have := h ⟨(⟨a, ha⟩, ⟨b, hb⟩), hab⟩
+  dsimp only at this
+  linarith
 
 variable {T : Finset ℝ} {ε : ℝ}
 
@@ -550,14 +544,6 @@ private theorem sum_indicator_slice {V : Type*} [NormedAddCommGroup V] [NormedSp
     rfl
   exact hleft.trans (hfilter.trans h0)
 
-/-- A nontrivial real normed space has a continuous linear functional taking the value `1`. -/
-private theorem exists_strongDual_apply_eq_one {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [Nontrivial V] : ∃ (f : V →L[ℝ] ℝ) (e : V), f e = 1 := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  obtain ⟨f, -, hfv⟩ := exists_dual_vector ℝ v (norm_ne_zero_iff.mpr hv)
-  refine ⟨f, ‖v‖⁻¹ • v, ?_⟩
-  simp [hfv, hv]
-
 /-- If an integer combination of the indicators of finitely many cells is the indicator of a
 compact convex set `K`, the same combination of the signs `(-1) ^ dim` is `1` when `K` is
 nonempty and `0` otherwise. -/
@@ -595,7 +581,8 @@ private theorem euler_cells_aux : ∀ m : ℕ,
     -- the induction hypothesis to the slices, and finish with the one-variable count.
     have hpos : 0 < finrank ℝ V := by omega
     have : Nontrivial V := Module.nontrivial_of_finrank_pos hpos
-    obtain ⟨f, e, he⟩ := exists_strongDual_apply_eq_one (V := V)
+    obtain ⟨e, he0⟩ := exists_ne (0 : V)
+    obtain ⟨f, he⟩ := SeparatingDual.exists_eq_one (R := ℝ) he0
     have hf : (f : V →ₗ[ℝ] ℝ) ≠ 0 := fun h => by
       have h1 : (f : V →ₗ[ℝ] ℝ) e = 1 := by rw [ContinuousLinearMap.coe_coe]; exact he
       rw [h, LinearMap.zero_apply] at h1
@@ -632,8 +619,10 @@ private theorem euler_cells_aux : ∀ m : ℕ,
       refine Finset.mem_union_left _ (Finset.mem_biUnion.2 ⟨i, Finset.mem_univ _, ?_⟩)
       simp [hi]
     have hpA : ∀ i, p i ∈ A i := fun i => (hcell i).subset (hp i)
-    have hconst : ∀ i, cst i → ∀ x ∈ A i, f x = c i := fun i hi =>
-      (AffineSubspace.forall_eq_iff_forall_direction_eq_zero (f : V →ₗ[ℝ] ℝ) (A i) (hpA i)).2 hi
+    have hconst : ∀ i, cst i → ∀ x ∈ A i, f x = c i := fun i hi x hx =>
+      LinearMap.apply_eq_of_direction_le_ker (f : V →ₗ[ℝ] ℝ) (P := (A i : Set V))
+        (by rw [AffineSubspace.affineSpan_coe]
+            exact fun v hv => LinearMap.mem_ker.2 (hi v hv)) hx (hpA i)
     -- image description
     have himg : ∀ i, ¬ cst i →
         f '' C i = Ioo (a i) (b i) ∧ a i < b i := fun i hi =>

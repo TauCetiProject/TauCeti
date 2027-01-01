@@ -283,19 +283,3 @@ theorem lineMap_notMem_of_subset_iUnion {ι : Type*} (S : ι → AffineSubspace 
     exact (S i).lineMap_not_mem_of_not_mem_affineSpan_insert_of_ne_zero (hz i) ht hi
 
 end TauCeti
-
-/-- A linear map is constant on an affine subspace `A` through `p` iff it vanishes on the
-direction of `A`. -/
-theorem AffineSubspace.forall_eq_iff_forall_direction_eq_zero {k V W : Type*} [Ring k]
-    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W] (f : V →ₗ[k] W)
-    (A : AffineSubspace k V) {p : V} (hp : p ∈ A) :
-    (∀ x ∈ A, f x = f p) ↔ ∀ v ∈ A.direction, f v = 0 := by
-  constructor
-  · intro h v hv
-    have hv' : v + p ∈ A := by
-      simpa using AffineSubspace.vadd_mem_of_mem_direction hv hp
-    simpa using h _ hv'
-  · intro h x hx
-    have hxp : x - p ∈ A.direction := by
-      simpa [vsub_eq_sub] using AffineSubspace.vsub_mem_direction hx hp
-    simpa [sub_eq_zero] using h _ hxp

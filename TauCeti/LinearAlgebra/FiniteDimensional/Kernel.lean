@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Dimension bounds for kernels of linear maps
@@ -94,15 +93,3 @@ theorem LinearMap.finiteDimensional_and_finrank_ker_le_of_cut {K X X₁ X₂ Y Y
     exact h v hv (sub_eq_zero.1 h₁) (sub_eq_zero.1 h₂)
   exact ⟨Module.Finite.of_injective Φ hinj,
     (LinearMap.finrank_le_finrank_of_injective hinj).trans_eq Module.finrank_prod⟩
-
-/-- Intersecting a finite-dimensional subspace `D` with the kernel of a linear functional `f`
-that does not vanish on `D` lowers the dimension by one. -/
-theorem Submodule.finrank_inf_ker_add_one {K V : Type*} [DivisionRing K] [AddCommGroup V]
-    [Module K V] (f : V →ₗ[K] K) (D : Submodule K V) [FiniteDimensional K D]
-    (hD : ¬ D ≤ LinearMap.ker f) :
-    Module.finrank K ↥(D ⊓ LinearMap.ker f) + 1 = Module.finrank K D := by
-  have hg : f.domRestrict D ≠ 0 := fun h => hD fun v hv => by
-    simpa using LinearMap.congr_fun h ⟨v, hv⟩
-  have h := Module.Dual.finrank_ker_add_one_of_ne_zero hg
-  rwa [LinearMap.ker_domRestrict, ← Submodule.finrank_map_subtype_eq,
-    Submodule.map_comap_subtype] at h
