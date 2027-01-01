@@ -216,11 +216,14 @@ theorem IsDominantIntegral.reductiveBGGComplexXIso_inv_lof (hlam : IsDominantInt
         ((WithCentralWeight.of ζ).symm m) := by
   let (μ : Dual K H) := asModule K L (ReductiveVermaModule b ζ μ)
   refine DirectSum.ext fun u ↦ ?_
-  rw [reductiveBGGComplexXIso_inv_apply]
-  -- Componentwise, the inverse of `WithCentralWeight.of` is `DirectSum.lmap` of it.
-  exact congrArg (· u) (DirectSum.lmap_lof (fun u : {u //
-    (weylCoxeterSystem (IsKilling.rootSystem H) b).length u = i} ↦ (WithCentralWeight.of
-      (M := VermaModule b (dotAction (IsKilling.rootSystem H) b u lam)) ζ).symm.toLinearMap) w m)
+  -- The inclusions `DirectSum.lof` over `U(L)` and over `U([L, L])` are both `DirectSum.of`, which
+  -- does not mention the scalar ring (`DirectSum.lof_eq_of`). Componentwise, the inverse of
+  -- `WithCentralWeight.of` is then `DirectSum.lmap` of it over `K`.
+  rw [reductiveBGGComplexXIso_inv_apply, DirectSum.lof_eq_of, DirectSum.lof_eq_of]
+  simpa only [DirectSum.lmap_apply, LinearEquiv.coe_toLinearMap] using
+    congrArg (· u) (DirectSum.lmap_of (fun u : {u //
+      (weylCoxeterSystem (IsKilling.rootSystem H) b).length u = i} ↦ (WithCentralWeight.of
+        (M := VermaModule b (dotAction (IsKilling.rootSystem H) b u lam)) ζ).symm.toLinearMap) w m)
 
 /-- The differential of the BGG complex of `L` out of degree `i + 1` on an element `y`, read in the
 direct sums of `TauCeti.IsDominantIntegral.reductiveBGGComplex_X` and
@@ -272,13 +275,16 @@ theorem IsDominantIntegral.reductiveBGGComplex_d_lof (hlam : IsDominantIntegral 
   refine DirectSum.ext fun u ↦ ?_
   rw [reductiveBGGComplexXIso_hom_apply, reductiveBGGComplex_d_hom_apply,
     reductiveBGGComplexXIso_inv_lof, bggDifferential_lof]
-  -- Componentwise, `WithCentralWeight.of` is `DirectSum.lmap` of it, which is linear and commutes
+  -- The inclusions `DirectSum.lof` over `U(L)` and over `U([L, L])` are both `DirectSum.of`, which
+  -- does not mention the scalar ring (`DirectSum.lof_eq_of`). Componentwise,
+  -- `WithCentralWeight.of` is then `DirectSum.lmap` of it over `K`, which is linear and commutes
   -- with the inclusions of the summands (`DirectSum.lmap_of`).
+  simp only [DirectSum.lof_eq_of]
   refine congrArg (· u) ((map_sum (DirectSum.lmap fun u : {u //
     (weylCoxeterSystem (IsKilling.rootSystem H) b).length u = i} ↦ (WithCentralWeight.of
       (M := VermaModule b (dotAction (IsKilling.rootSystem H) b u lam)) ζ).toLinearMap) _ _).trans
     (Finset.sum_congr rfl fun _ _ ↦ ?_))
-  simp [DirectSum.lof_eq_of]
+  simp
 
 /-! ### The augmentation -/
 

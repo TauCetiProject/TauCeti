@@ -35,6 +35,8 @@ For the centre and the derived ideal of a reductive Lie algebra this is
 * `TauCeti.UniversalEnvelopingAlgebra.specializationOfIsCompl_ι`: the value on a generator.
 * `UniversalEnvelopingAlgebra.specializationOfIsCompl_envelopingEquivOfIsCompl_symm_tmul`: the
   specialization is `ζ ⊗ id` on `U(L) ≃ Sym(I) ⊗ U(J)`.
+* `UniversalEnvelopingAlgebra.specializationOfIsCompl_map_incl_left`: on `U(I)` the specialization
+  is the extension of `ζ` to `Sym(I)`.
 * `UniversalEnvelopingAlgebra.specializationOfIsCompl_map_incl_right`: the specialization is a
   retraction of the inclusion `U(J) → U(L)`; in particular it is surjective.
 * `TauCeti.UniversalEnvelopingAlgebra.restrictScalars_specializationOfIsCompl_ι_left_smul`: `I` acts
@@ -114,6 +116,15 @@ theorem _root_.UniversalEnvelopingAlgebra.specializationOfIsCompl_envelopingEqui
     specializationOfIsCompl R I J h ζ ((envelopingEquivOfIsCompl R I J h).symm (a ⊗ₜ[R] u)) =
       SymmetricAlgebra.lift ζ a • u := by
   simp [specializationOfIsCompl, -envelopingEquivOfIsCompl_symm_tmul]
+
+/-- On the inclusion of `I`, `TauCeti.UniversalEnvelopingAlgebra.specializationOfIsCompl` is the
+extension of `ζ` to `Sym(I)`, through the abelian comparison `U(I) ≃ Sym(I)`. -/
+@[simp]
+theorem _root_.UniversalEnvelopingAlgebra.specializationOfIsCompl_map_incl_left
+    (a : _root_.UniversalEnvelopingAlgebra R I) :
+    specializationOfIsCompl R I J h ζ (map R I.incl a) =
+      algebraMap R UJ (SymmetricAlgebra.lift ζ ((symmetricAlgebraEquiv R I).symm a)) := by
+  simp [specializationOfIsCompl, Algebra.algebraMap_eq_smul_one]
 
 /-- `TauCeti.UniversalEnvelopingAlgebra.specializationOfIsCompl` is a retraction of the inclusion
 `U(J) → U(L)`. -/

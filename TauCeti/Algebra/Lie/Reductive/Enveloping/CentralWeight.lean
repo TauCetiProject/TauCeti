@@ -50,6 +50,8 @@ such as the Bernstein–Gelfand–Gelfand complex of the derived ideal, into com
   `ζ` of its central component plus its component in the derived ideal.
 * `UniversalEnvelopingAlgebra.centralWeightHom_reductiveEnveloping_symm_tmul`: `centralWeightHom ζ`
   is `ζ ⊗ id` on `U(L) ≃ Sym(z(L)) ⊗ U([L, L])`.
+* `UniversalEnvelopingAlgebra.centralWeightHom_map_incl_center`: on `U(z(L))`,
+  `centralWeightHom ζ` is the extension of `ζ` to `Sym(z(L))`.
 * `UniversalEnvelopingAlgebra.centralWeightHom_map_incl_derivedSeries`: `centralWeightHom ζ` is a
   retraction of the inclusion `U([L, L]) → U(L)`; in particular it is surjective.
 * `TauCeti.UniversalEnvelopingAlgebra.restrictScalars_centralWeightHom_ι_center_smul`: the centre
@@ -141,6 +143,15 @@ theorem _root_.UniversalEnvelopingAlgebra.centralWeightHom_reductiveEnveloping_s
       SymmetricAlgebra.lift ζ a • u := by
   rw [centralWeightHom, reductiveEnveloping_def,
     specializationOfIsCompl_envelopingEquivOfIsCompl_symm_tmul]
+
+/-- On the inclusion of the centre, `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom ζ` is the
+extension of `ζ` to `Sym(z(L))`, through the abelian comparison `U(z(L)) ≃ Sym(z(L))`. -/
+@[simp]
+theorem _root_.UniversalEnvelopingAlgebra.centralWeightHom_map_incl_center
+    (a : _root_.UniversalEnvelopingAlgebra K (center K L)) :
+    centralWeightHom K L ζ (map K (center K L).incl a) =
+      algebraMap K UD (SymmetricAlgebra.lift ζ ((symmetricAlgebraEquiv K (center K L)).symm a)) :=
+  a.specializationOfIsCompl_map_incl_left K _ _ (isCompl_center_derivedSeries K L) ζ
 
 /-- `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom ζ` is a retraction of the inclusion
 `U([L, L]) → U(L)`. -/
