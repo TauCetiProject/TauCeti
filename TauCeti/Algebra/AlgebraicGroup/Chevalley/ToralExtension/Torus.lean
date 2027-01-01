@@ -15,10 +15,15 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Centralizer
 /-!
 # The split maximal torus of a toral extension
 
-Let `G` be the group scheme over `ℤ` of a toral extension `E` of a Chevalley datum `D`, with a torus
-of rank `r`. This torus is a closed split torus of `G` and is its own centralizer on the points over
-every algebraically closed field. So it is a split maximal torus of `G`. Its coroots, taken with
-respect to the root datum of `E`, are the coroots of `D`.
+Let `G` be the group scheme over `ℤ` of a toral extension `E : D.ToralExtension (Fin r)` of a
+Chevalley datum `D`, with a torus whose coordinates are indexed by `Fin r`. This torus is a closed
+split torus of `G` and is its own centralizer on the points over every algebraically closed field.
+So it is a split maximal torus of `G`. Its coroots, taken with respect to the root datum of `E`, are
+the coroots of `D`.
+
+`SplitMaximalTorus` numbers the coordinates of a torus, which is why the index type is `Fin r`. For a
+toral extension with another finite index type, first change the coordinates by
+`ToralExtension.map`. This does not change `G`, by `ToralExtension.definingIdeal_map`.
 
 ## Main definitions
 
@@ -35,6 +40,9 @@ respect to the root datum of `E`, are the coroots of `D`.
 
 * M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XXII, 1.13.
 * B. Conrad, *Reductive group schemes*, Definition 3.2.1 and Theorem 5.1.13.
+
+The construction follows `ChevalleyDatum.splitMaximalTorus` and
+`ChevalleyDatum.mulEquiv_corootPoints_splitMaximalTorus` in `Chevalley.Torus.Maximal`.
 -/
 
 public section
@@ -51,19 +59,11 @@ variable {t : DynkinType} {ht : t.Valid} {D : ChevalleyDatum t ht} {r : ℕ}
 /-- **The split maximal torus of the group scheme of a toral extension over `ℤ`.** It is the larger
 torus. -/
 noncomputable def splitMaximalTorus : SplitMaximalTorus ℤ E.coordinateHopfAlgebra r :=
-  .ofCentralizerLe E.torusCoordinateMap E.torusCoordinateMap_surjective <| by
-    intro k _ _ _ p hp
+  .ofCentralizerLe E.torusCoordinateMap E.torusCoordinateMap_surjective fun k _ _ _ ↦
     have : Infinite k := IsAlgClosed.instInfinite
-    let e := (E.pointsPresentation k).mulEquiv (A := CommAlgCat.of ℤ k)
-    have hc : e p ∈ Subgroup.centralizer (Set.range (E.torusPoints k)) := by
-      rw [Subgroup.mem_centralizer_iff] at hp ⊢
-      rintro _ ⟨s, rfl⟩
-      obtain ⟨q, rfl⟩ := (SplitTorus.pointsMulEquiv (R := ℤ)).surjective s
-      rw [← mulEquiv_mapDomain_torusCoordinateMap, ← map_mul, hp _ ⟨q, rfl⟩, map_mul]
-    rw [E.centralizer_range_torusPoints] at hc
-    obtain ⟨s, hs⟩ := hc
-    refine ⟨SplitTorus.pointsMulEquiv.symm s, e.injective ?_⟩
-    rw [mulEquiv_mapDomain_torusCoordinateMap, MulEquiv.apply_symm_apply, hs]
+    SplitTorus.centralizer_range_mapDomain_le_range _
+      ((E.pointsPresentation k).mulEquiv (A := CommAlgCat.of ℤ k)) _
+      (E.mulEquiv_mapDomain_torusCoordinateMap k) (E.centralizer_range_torusPoints k)
 
 /-- The split maximal torus is the torus of `E`, with lifted coordinate indices. -/
 @[simp]

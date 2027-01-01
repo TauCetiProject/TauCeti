@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Primitive
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.LinearMap
+import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.LinearMap
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Coefficient
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
@@ -27,8 +28,8 @@ lattice `ℤ^κ` acting faithfully and diagonally on the weight basis of `D`. It
 the torus of `D` and to act on each simple root vector through a character. The group scheme `G` of
 the extension is the smallest closed subgroup scheme of `GLₙ` over `ℤ` containing `T` and the root
 subgroups of `D`. It contains `G_D`. Since `D` has an irreducible Dynkin type, these are groups
-whose root system is irreducible. For `κ = Fin r` the group scheme `G` is
-reductive: see `ToralExtension.reductiveCommHopfAlgPropertyOver_coordinateHopfAlgebra`.
+whose root system is irreducible. The group scheme `G` is reductive: see
+`ToralExtension.reductiveCommHopfAlgPropertyOver_coordinateHopfAlgebra`.
 
 The first result is that `T` acts through a character on every root vector `e_γ`, not only on the
 simple ones, and on all divided powers `e_γ⁽ⁿ⁾`. The derivative of the action of a cocharacter of
@@ -42,6 +43,7 @@ simple roots. It follows that `t x_γ(u) t⁻¹ = x_γ(γ(t) u)` on points over 
 
 * `ChevalleyDatum.ToralExtension`: a larger split torus acting on the representation of a Chevalley
   datum.
+* `ToralExtension.map`: the same torus with other coordinates on its character lattice.
 * `ToralExtension.root`: the character of the larger torus on each root vector.
 * `ToralExtension.groupScheme` and `ToralExtension.points`: the group scheme over `ℤ` and its
   matrix-valued points.
@@ -57,6 +59,9 @@ simple roots. It follows that `t x_γ(u) t⁻¹ = x_γ(γ(t) u)` on points over 
   `ToralExtension.weight_eq_add_of_repr_integralDividedPower_ne_zero`: root vectors and their
   divided powers are eigenvectors of the larger torus.
 * `ToralExtension.ext`: a toral extension is determined by its weights.
+* `ToralExtension.root_reflectionPerm`: the characters on the root vectors satisfy the reflection
+  formula of the root datum of `t`.
+* `ToralExtension.definingIdeal_map`: the group scheme does not depend on the coordinates.
 * `ToralExtension.restrict_root`: the roots of the larger torus restrict to the roots of `D`.
 * `ToralExtension.restrict_surjective`: every character of the torus of `D` extends to the larger
   torus.
@@ -139,11 +144,65 @@ theorem root_def (γ : Fin t.numRoots) :
 theorem root_simpleIndex (i : Fin t.rank) : E.root (t.simpleIndex ht i) = E.simpleRoot i := by
   simp [root_def, Pi.single_apply, ite_smul]
 
+/-- The characters by which the larger torus acts on the root vectors satisfy the reflection formula
+of `t`. -/
+theorem root_reflectionPerm (α β : Fin t.numRoots) :
+    E.root ((t.simplyConnectedRootDatum ht).reflectionPerm α β) =
+      E.root β - (t.simplyConnectedRootDatum ht).pairing β α • E.root α := by
+  have h : t.simpleRootCoefficients ht ((t.simplyConnectedRootDatum ht).reflectionPerm α β) =
+      t.simpleRootCoefficients ht β -
+        (t.simplyConnectedRootDatum ht).pairing β α • t.simpleRootCoefficients ht α :=
+    (t.simpleRootCoefficients_eq_iff ht).mpr <| by
+      rw [Matrix.sub_vecMul, Matrix.smul_vecMul, vecMul_simpleRootCoefficients,
+        vecMul_simpleRootCoefficients, RootPairing.root_reflectionPerm,
+        RootPairing.reflection_apply_root]
+  simp only [root_def, h, Pi.sub_apply, Pi.smul_apply, sub_smul, smul_assoc,
+    Finset.sum_sub_distrib, Finset.smul_sum]
+
 /-- Opposite roots of `D` have opposite roots of the larger torus. -/
 @[simp]
 theorem root_reflectionPerm_self (γ : Fin t.numRoots) :
     E.root ((t.simplyConnectedRootDatum ht).reflectionPerm γ γ) = -E.root γ := by
-  simp [root_def, Finset.sum_neg_distrib]
+  rw [root_reflectionPerm, RootPairing.pairing_same, two_smul, sub_add_cancel_left]
+
+/-! ### Change of coordinates on the torus -/
+
+section Map
+
+variable {κ' : Type} (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ))
+
+/-- **Change of coordinates on the larger torus**, along an isomorphism `f` of character lattices.
+The characters of `E.map f` are those of `E` in the new coordinates. For a bijection `e : κ' ≃ κ` of
+index types, take `f = LinearEquiv.funCongrLeft ℤ ℤ e`. -/
+def map : D.ToralExtension κ' where
+  weight j := f (E.weight j)
+  simpleRoot i := f (E.simpleRoot i)
+  weight_eq_add_of_repr_ne_zero i j k h := by
+    rw [E.weight_eq_add_of_repr_ne_zero i j k h, map_add]
+    rcases i with i | i <;> simp
+  restrict := E.restrict ∘ₗ f.symm.toLinearMap
+  restrict_weight j := by simp
+  span_range_weight_eq_top := by
+    rw [Set.range_comp' f E.weight, ← LinearEquiv.coe_toLinearMap, Submodule.span_image,
+      E.span_range_weight_eq_top, Submodule.map_top, LinearEquiv.range]
+
+@[simp]
+theorem map_weight (j : Fin D.dim) : (E.map f).weight j = f (E.weight j) :=
+  (rfl)
+
+@[simp]
+theorem map_simpleRoot (i : Fin t.rank) : (E.map f).simpleRoot i = f (E.simpleRoot i) :=
+  (rfl)
+
+@[simp]
+theorem map_restrict : (E.map f).restrict = E.restrict ∘ₗ f.symm.toLinearMap :=
+  (rfl)
+
+@[simp]
+theorem map_root (γ : Fin t.numRoots) : (E.map f).root γ = f (E.root γ) := by
+  simp only [root_def, map_simpleRoot, map_sum, map_zsmul]
+
+end Map
 
 /-! ### The Cartan operators -/
 
@@ -384,6 +443,12 @@ noncomputable abbrev definingIdeal :
     D.lattice D.representation_mem_lattice D.isNilpotent_representation_rootGenerator D.basis
     E.weight
 
+/-- **The group scheme of a toral extension does not depend on the coordinates of the torus.** -/
+@[simp]
+theorem definingIdeal_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
+    (E.map f).definingIdeal = E.definingIdeal :=
+  kostantToralDefiningIdeal_linearMap (f := f.toLinearMap) _ _ _ _ _ _ _ E.weight f.injective
+
 /-- The points of the group scheme of a toral extension over a commutative ring, as a subgroup of
 the invertible matrices. -/
 noncomputable def points (A : Type v) [CommRing A] :
@@ -412,6 +477,10 @@ noncomputable abbrev pointsPresentation (A : Type v) [CommRing A] :
 /-- The integral coordinate Hopf algebra of the group scheme of a toral extension. -/
 noncomputable abbrev coordinateHopfAlgebra : _root_.CommHopfAlgCat ℤ :=
   CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra ℤ D.dim) E.definingIdeal
+
+/-- The coordinate algebra of a toral extension is of finite type over `ℤ`. -/
+instance finiteType_coordinateHopfAlgebra : Algebra.FiniteType ℤ E.coordinateHopfAlgebra :=
+  inferInstanceAs (Algebra.FiniteType ℤ (GeneralLinear.coordinateHopfAlgebra ℤ D.dim ⧸ _))
 
 /-- The group scheme of a toral extension is the spectrum of its coordinate algebra. -/
 theorem groupScheme_X_left :

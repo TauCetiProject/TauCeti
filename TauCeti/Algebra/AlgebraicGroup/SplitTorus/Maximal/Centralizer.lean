@@ -12,6 +12,8 @@ public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
+import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
@@ -36,6 +38,8 @@ field, and so it lies in the torus. This is `TauCeti.SplitMaximalTorus.ofDiagona
   image on geometric points is its own centralizer.
 * `TauCeti.SplitMaximalTorus.ofCentralizerLe`: the same for a torus with coordinates indexed by
   `Fin r`, which need not lie in the universe of the base ring.
+* `TauCeti.SplitTorus.centralizer_range_mapDomain_le_range`: the condition of `ofCentralizerLe` for
+  a group whose points are identified with another group, for instance a group of matrices.
 * `TauCeti.SplitMaximalTorus.ofDiagonalPoints`: the split maximal torus of a closed immersion by
   diagonal matrices with pairwise distinct weights.
 
@@ -55,6 +59,28 @@ namespace TauCeti
 universe u v
 
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
+
+/-- Let `ρ` be a homomorphism from a split torus to an affine group, on coordinate rings, and let
+`e` identify the points of this group over `A` with a group `G`, and the torus with the image of
+`f : (κ → Aˣ) → G`. If the image of `f` is its own centralizer in `G`, then the torus is its own
+centralizer on the points over `A`. -/
+theorem SplitTorus.centralizer_range_mapDomain_le_range {R : Type u} [CommRing R]
+    {K : CommHopfAlgCat.{u} R} {κ : Type} [Finite κ] {A G : Type*} [CommRing A] [Algebra R A]
+    [Group G] (ρ : K ⟶ (DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup κ)).obj)
+    (e : WithConv (K →ₐ[R] A) ≃* G) (f : (κ → Aˣ) →* G)
+    (he : ∀ q, e (ρ.hom.mapDomain q) = f (SplitTorus.pointsMulEquiv q))
+    (hf : Subgroup.centralizer (Set.range f) = f.range) :
+    Subgroup.centralizer (Set.range (ρ.hom.mapDomain (A := A))) ≤
+      (ρ.hom.mapDomain (A := A)).range := by
+  have h := e.symm.centralizer_image_eq_map (SplitTorus.pointsMulEquiv (R := R)).symm.toMonoidHom
+    (f := f) (f' := ρ.hom.mapDomain) (s := Set.univ)
+    (fun s ↦ by
+      rw [e.symm_apply_eq, he, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply])
+    (by rwa [Set.image_univ, Subgroup.centralizer_univ, CommGroup.center_eq_top,
+      ← MonoidHom.range_eq_map])
+  rw [MulEquiv.coe_toMonoidHom, Set.image_univ_of_surjective (MulEquiv.surjective _),
+    Set.image_univ] at h
+  exact h.trans_le (Subgroup.map_le_range _ _)
 
 namespace SplitMaximalTorus
 
@@ -116,13 +142,12 @@ noncomputable def ofCentralizerLe : SplitMaximalTorus R H r :=
   ofCentralizer (ρ ≫ (SplitTorus.uliftCoordinateRingIso R r).hom)
     (CommHopfAlgCat.comp_iso_hom_surjective hρ _) fun k _ _ _ p hp ↦ by
       have hs : Function.Surjective
-          (BialgHom.mapDomain (A := k) (SplitTorus.uliftCoordinateRingIso R r).hom.hom) := fun q ↦
-        ⟨SplitTorus.pointsMulEquiv.symm fun i ↦ SplitTorus.pointsMulEquiv q i.down,
-          SplitTorus.pointsMulEquiv.injective <| funext fun i ↦ by
-            rw [SplitTorus.pointsMulEquiv_mapDomain_uliftCoordinateRingIso,
-              MulEquiv.apply_symm_apply]⟩
+          (BialgHom.mapDomain (A := k) (SplitTorus.uliftCoordinateRingIso R r).hom.hom) := by
+        rw [← CommHopfAlgCat.coe_ofIso]
+        exact fun q ↦ (BialgEquiv.mapDomainMulEquiv _).surjective q |>.imp fun _ h ↦
+          (BialgEquiv.mapDomainMulEquiv_apply _ _).symm.trans h
       rw [CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp] at hp ⊢
-      rw [MonoidHom.range_comp, MonoidHom.range_eq_top.mpr hs, ← MonoidHom.range_eq_map]
+      rw [MonoidHom.range_comp_of_surjective _ _ hs]
       refine hcent k (Subgroup.mem_centralizer_iff.mpr ?_)
       rintro _ ⟨q, rfl⟩
       obtain ⟨t, rfl⟩ := hs q

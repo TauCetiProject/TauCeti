@@ -42,6 +42,9 @@ standard split torus.
 
 * `ToralExtension.rootDatum_pairing`: the roots and coroots pair
   as those of `t`.
+* `ToralExtension.restrictWeightLattice_weight`, `ToralExtension.restrictWeightLattice_root` and
+  `ToralExtension.restrictWeightLattice_simpleRoot`: the weights, the roots and the simple roots
+  restrict to those of `D`.
 * `ToralExtension.corootKer_rootDatum`: the characters that pair
   to zero with all coroots are those that are trivial on the torus of `D`.
 * `ToralExtension.hasCartanType_rootDatum` and
@@ -51,6 +54,9 @@ standard split torus.
 ## References
 
 * M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XXI, §6.
+
+The construction follows that of `ChevalleyDatum.rootDatum` and `ChevalleyDatum.coordinateRootDatum`
+in `Chevalley.Root.Datum` (The Tau Ceti contributors, Richard Eager).
 -/
 
 public section
@@ -62,21 +68,6 @@ variable {t : DynkinType} {ht : t.Valid} {D : ChevalleyDatum t ht} {κ : Type}
 section Restrict
 
 variable (E : D.ToralExtension κ)
-
-/-- The characters by which the larger torus acts on the root vectors satisfy the reflection formula
-of `t`. -/
-theorem root_reflectionPerm (α β : Fin t.numRoots) :
-    E.root ((t.simplyConnectedRootDatum ht).reflectionPerm α β) =
-      E.root β - (t.simplyConnectedRootDatum ht).pairing β α • E.root α := by
-  have h : t.simpleRootCoefficients ht ((t.simplyConnectedRootDatum ht).reflectionPerm α β) =
-      t.simpleRootCoefficients ht β -
-        (t.simplyConnectedRootDatum ht).pairing β α • t.simpleRootCoefficients ht α :=
-    (t.simpleRootCoefficients_eq_iff ht).mpr <| by
-      rw [Matrix.sub_vecMul, Matrix.smul_vecMul, vecMul_simpleRootCoefficients,
-        vecMul_simpleRootCoefficients, RootPairing.root_reflectionPerm,
-        RootPairing.reflection_apply_root]
-  simp only [root_def, h, Pi.sub_apply, Pi.smul_apply, sub_smul, smul_assoc,
-    Finset.sum_sub_distrib, Finset.smul_sum]
 
 /-- Restriction of characters from the larger torus to the torus of `D`, whose character lattice is
 the lattice `Λ(D)` spanned by the weights of `D`. In the chosen basis of `Λ(D)` this is
@@ -93,6 +84,13 @@ theorem weightLatticeBasis_repr_restrictWeightLattice (μ : κ → ℤ) :
 theorem restrictWeightLattice_surjective : Function.Surjective E.restrictWeightLattice :=
   D.weightLatticeBasis.equivFun.symm.surjective.comp E.restrict_surjective
 
+/-- The weights of the larger torus restrict to the weights of `D`. -/
+@[simp]
+theorem restrictWeightLattice_weight (j : Fin D.dim) :
+    E.restrictWeightLattice (E.weight j) = ⟨D.weight j, D.weight_mem_weightLattice j⟩ :=
+  D.weightLatticeBasis.repr.injective <| DFunLike.coe_injective <| by
+    rw [weightLatticeBasis_repr_restrictWeightLattice, restrict_weight, D.coordinateWeight_def]
+
 /-- The roots of the larger torus restrict to the roots of `D`. -/
 @[simp]
 theorem restrictWeightLattice_root (γ : Fin t.numRoots) :
@@ -100,6 +98,12 @@ theorem restrictWeightLattice_root (γ : Fin t.numRoots) :
   D.weightLatticeBasis.repr.injective <| DFunLike.coe_injective <| by
     rw [weightLatticeBasis_repr_restrictWeightLattice, restrict_root,
       weightLatticeBasis_repr_rootDatum_root]
+
+/-- The simple roots of the larger torus restrict to the simple roots of `D`. -/
+@[simp]
+theorem restrictWeightLattice_simpleRoot (i : Fin t.rank) :
+    E.restrictWeightLattice (E.simpleRoot i) = D.rootDatum.root (t.simpleIndex ht i) := by
+  rw [← root_simpleIndex, restrictWeightLattice_root]
 
 @[simp]
 theorem ker_restrictWeightLattice :
@@ -254,6 +258,14 @@ theorem coordinateRootDatum_root_apply (γ : Fin t.numRoots) (i : ULift.{0} (Fin
 theorem coordinateRootDatum_toLinearMap :
     E.coordinateRootDatum.toLinearMap = Module.Dual.eval ℤ _ :=
   RootPairing.mapDual_toLinearMap ..
+
+/-- On coweights, the coordinates act by restriction of linear forms along the coordinate map. -/
+@[simp]
+theorem rootDatumEquivCoordinate_coweightMap : E.rootDatumEquivCoordinate.coweightMap =
+    ((Pi.basisFun ℤ (Fin r)).reindex Equiv.ulift.symm).repr.toLinearMap.dualMap := by
+  refine LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦ ?_
+  simpa using (LinearMap.congr_fun (RootPairing.Hom.weight_coweight_transpose_apply _ _ φ
+    E.rootDatumEquivCoordinate.toHom) x).symm
 
 /-- The coordinates of a coroot are its values at the coordinate characters of the torus. -/
 @[simp]

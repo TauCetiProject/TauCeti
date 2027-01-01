@@ -34,6 +34,9 @@ on points. The torus `T_D` of `D` maps to `G` through `T`, by restriction of cha
 ## References
 
 * M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XXII, 1.13.
+
+The torus is treated as in `Chevalley.Torus.Coordinate` (The Tau Ceti contributors, Richard Eager),
+whose central declaration is `ChevalleyDatum.torusCoordinateMap`.
 -/
 
 public section
@@ -49,10 +52,6 @@ variable {t : DynkinType} {ht : t.Valid} {D : ChevalleyDatum t ht} {κ : Type}
 section Finite
 
 variable [Finite κ] (E : D.ToralExtension κ)
-
-/-- The coordinate algebra of a toral extension is of finite type over `ℤ`. -/
-instance finiteType_coordinateHopfAlgebra : Algebra.FiniteType ℤ E.coordinateHopfAlgebra :=
-  inferInstanceAs (Algebra.FiniteType ℤ (GeneralLinear.coordinateHopfAlgebra ℤ D.dim ⧸ _))
 
 /-! ### The inclusion of the group scheme of `D` -/
 

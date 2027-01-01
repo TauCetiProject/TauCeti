@@ -49,19 +49,11 @@ variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
 /-- **The split maximal torus of a Chevalley group scheme over `ℤ`.** It is the torus of `D`, with
 the coordinates given by the chosen basis of the weight lattice of `D`. -/
 noncomputable def splitMaximalTorus : SplitMaximalTorus ℤ D.coordinateHopfAlgebra t.rank :=
-  .ofCentralizerLe D.torusCoordinateMap D.torusCoordinateMap_surjective <| by
-    intro k _ _ _ p hp
+  .ofCentralizerLe D.torusCoordinateMap D.torusCoordinateMap_surjective fun k _ _ _ ↦
     have : Infinite k := IsAlgClosed.instInfinite
-    let e := (D.pointsPresentation k).mulEquiv (A := CommAlgCat.of ℤ k)
-    have hc : e p ∈ Subgroup.centralizer (Set.range (D.torusPoints k)) := by
-      rw [Subgroup.mem_centralizer_iff] at hp ⊢
-      rintro _ ⟨s, rfl⟩
-      obtain ⟨q, rfl⟩ := (SplitTorus.pointsMulEquiv (R := ℤ)).surjective s
-      rw [← mulEquiv_mapDomain_torusCoordinateMap, ← map_mul, hp _ ⟨q, rfl⟩, map_mul]
-    rw [D.centralizer_range_torusPoints] at hc
-    obtain ⟨s, hs⟩ := hc
-    refine ⟨SplitTorus.pointsMulEquiv.symm s, e.injective ?_⟩
-    rw [mulEquiv_mapDomain_torusCoordinateMap, MulEquiv.apply_symm_apply, hs]
+    SplitTorus.centralizer_range_mapDomain_le_range _
+      ((D.pointsPresentation k).mulEquiv (A := CommAlgCat.of ℤ k)) _
+      (D.mulEquiv_mapDomain_torusCoordinateMap k) (D.centralizer_range_torusPoints k)
 
 /-- The split maximal torus of `D` is its torus, with lifted coordinate indices. -/
 @[simp]

@@ -49,6 +49,9 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
   groups, for algebras in any universe.
 * `TauCeti.SplitMaximalTorus.RootGroups.opposite_mul_rootPoints`: the same relation in the other
   order.
+* `TauCeti.SplitMaximalTorus.RootGroups.range_sup_iSup_range_rootPoints_eq_top_iff`: the torus and
+  the root groups generate the points of `G` exactly when they do so after an identification of
+  these points with another group, for instance a group of matrices.
 * `TauCeti.SplitMaximalTorus.RootGroups.map_rootHom_reflectionPerm_comp_eq`: homomorphisms from `G`
   which agree on `T` and `x_i` agree on `x_{-i}`.
 
@@ -215,6 +218,32 @@ theorem opposite_mul_rootPoints (i : ι) (a b : A) (c : Aˣ) (hc : (c : A) = 1 +
         D.rootPoints (P.reflectionPerm i i) (.ofAdd (↑c⁻¹ * b)) := by
   have h := congrArg (·⁻¹) <| D.rootPoints_mul_opposite i (-a) (-b) c (by rw [hc]; ring)
   simpa only [mul_inv_rev, ← map_inv, ← ofAdd_neg, neg_neg, mul_neg, mul_assoc] using h
+
+/-- Let `e` identify the points of `G` over `A` with a group `G'`, the torus with the image of a
+homomorphism `f`, and the root groups with the images of homomorphisms `x i`. Then the torus and the
+root groups generate the points of `G` if and only if the images of `f` and the `x i` generate
+`G'`. -/
+theorem range_sup_iSup_range_rootPoints_eq_top_iff {G' : Type*} [Group G']
+    (e : WithConv (H →ₐ[R] A) ≃* G') {f : (Fin r → Aˣ) →* G'} {x : ι → Multiplicative A →* G'}
+    (hf : ∀ q, e (T.coordinateMap.hom.mapDomain q) =
+      f fun i ↦ SplitTorus.pointsMulEquiv q (ULift.up i))
+    (hx : ∀ i a, e (D.rootPoints i a) = x i a) :
+    (T.coordinateMap.hom.mapDomain (A := A)).range ⊔ ⨆ i, (D.rootPoints (A := A) i).range = ⊤ ↔
+      f.range ⊔ ⨆ i, (x i).range = ⊤ := by
+  have hT : (T.coordinateMap.hom.mapDomain (A := A)).range.map e.toMonoidHom = f.range := by
+    ext g
+    simp only [Subgroup.mem_map, MonoidHom.mem_range, exists_exists_eq_and,
+      MulEquiv.coe_toMonoidHom, hf]
+    refine ⟨fun ⟨q, hq⟩ ↦ ⟨_, hq⟩, fun ⟨s, hs⟩ ↦ ⟨(SplitTorus.pointsMulEquiv (R := R)).symm fun i ↦
+      s i.down, ?_⟩⟩
+    rwa [MulEquiv.apply_symm_apply]
+  have hX (i) : (D.rootPoints (A := A) i).range.map e.toMonoidHom = (x i).range := by
+    rw [MonoidHom.map_range]
+    exact congrArg _ (MonoidHom.ext (hx i))
+  rw [← hT, ← iSup_congr hX, ← Subgroup.map_iSup, ← Subgroup.map_sup]
+  have he : (⊤ : Subgroup (WithConv (H →ₐ[R] A))).map e.toMonoidHom = ⊤ :=
+    Subgroup.map_top_of_surjective _ e.surjective
+  rw [← he, (Subgroup.map_injective (f := e.toMonoidHom) e.injective).eq_iff]
 
 section Hom
 
