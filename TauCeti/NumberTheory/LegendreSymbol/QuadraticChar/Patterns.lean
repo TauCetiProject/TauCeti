@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
-import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Algebra.BigOperators.Finset.Powerset.CardWeight
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.MulChar.WeilBound
 
@@ -26,7 +26,7 @@ Expanding the indicator product `∏_{a ∈ A} (1 + ε a * η(x - a))` over all 
 plus a boundary contribution from `x ∈ A` in `[0, #A * 2 ^ (#A - 1)]`, and equals `q` plus a sum
 over nonempty subsets `T ⊆ A` of the character sums `∑_x η(∏_{a ∈ T} (x - a))`. Each of these is
 at most `(#T - 1) √q` in absolute value (`TauCeti.abs_sum_prod_quadraticChar_sub_le`); summing over
-the subsets uses `Finset.sum_powerset_card`.
+the subsets uses `Finset.sum_powerset_erase_empty_ite_card_eq_two`.
 
 For two shifts the character sum is exactly `-1`
 (`TauCeti.sum_prod_quadraticChar_sub_of_card_eq_two`), much smaller than Weil's `√q`. Using this
@@ -81,13 +81,6 @@ theorem abs_sum_prod_quadraticChar_sub_le (hF : ringChar F ≠ 2) {T : Finset F}
       ((∑ x : F, ∏ a ∈ T, quadraticChar F (x - a) : ℤ) : ℂ) := by
     simp only [ηC, MulChar.ringHomComp_apply, Int.coe_castRingHom, Int.cast_sum, Int.cast_prod]
   rwa [hsum, ← Complex.ofReal_intCast, Complex.norm_real, Real.norm_eq_abs] at hw
-
-/-- In odd characteristic, the sum of products over two distinct shifts of the quadratic character
-is exactly `-1`, while Weil's bound only gives `√q`. -/
-theorem sum_prod_quadraticChar_sub_of_card_eq_two (hF : ringChar F ≠ 2) {T : Finset F}
-    (hT : #T = 2) : ∑ x : F, ∏ a ∈ T, quadraticChar F (x - a) = -1 := by
-  obtain ⟨a, b, hab, rfl⟩ := card_eq_two.mp hT
-  simpa [prod_pair hab, sub_eq_add_neg, hab] using sum_quadraticChar_add_mul_add hF (-a) (-b)
 
 /-! ## The error bound -/
 
@@ -229,27 +222,6 @@ private theorem prod_one_add_mul_quadraticChar_of_notMem {A : Finset F} {ε : F 
     rcases hε a ha with h1 | h1 <;> rcases quadraticChar_dichotomy hxa with h2 | h2 <;>
       simp_all
 
--- proof-specific: the total of the bounds on the character sums in the pattern count.
-/-- Summing `(#T - 1) r` over the nonempty subsets `T ⊆ A`, but `1` instead of `r` when `#T = 2`,
-gives `(#A * 2 ^ (#A - 1) - 2 ^ #A + 1 - (#A).choose 2) r + (#A).choose 2`. -/
-private theorem sum_powerset_erase_card_sub_one_mul {ι : Type*} [DecidableEq ι] (A : Finset ι)
-    (r : ℝ) :
-    ∑ T ∈ A.powerset.erase ∅, (((#T : ℝ) - 1) * r - if #T = 2 then r - 1 else 0) =
-      ((#A : ℝ) * 2 ^ (#A - 1) - 2 ^ #A + 1 - (#A).choose 2) * r + (#A).choose 2 := by
-  have hcard : ∑ T ∈ A.powerset, (#T : ℝ) = (#A : ℝ) * 2 ^ (#A - 1) := by
-    exact_mod_cast A.sum_powerset_card
-  have hpairs : ∑ T ∈ A.powerset, (if #T = 2 then r - 1 else 0) = (#A).choose 2 * (r - 1) := by
-    rw [← sum_filter, ← powersetCard_eq_filter, sum_const, card_powersetCard, nsmul_eq_mul]
-  have hfull : ∑ T ∈ A.powerset, (((#T : ℝ) - 1) * r - if #T = 2 then r - 1 else 0) =
-      ((#A : ℝ) * 2 ^ (#A - 1) - 2 ^ #A) * r - (#A).choose 2 * (r - 1) := by
-    rw [sum_sub_distrib, hpairs, ← sum_mul, sum_sub_distrib, hcard]
-    -- It remains to read the sum of ones over the powerset as the real number `2 ^ #A`.
-    simp
-  have hsplit := add_sum_erase A.powerset
-    (fun T ↦ ((#T : ℝ) - 1) * r - if #T = 2 then r - 1 else 0) (empty_mem_powerset A)
-  simp only [card_empty, Nat.cast_zero, zero_sub, OfNat.zero_ne_ofNat, ite_false] at hsplit
-  linarith
-
 -- proof-specific: this error term cancels the boundary correction in the pattern count.
 /-- In odd characteristic, for signs `ε a = ±1` on `A`, the indicator products satisfy
 `|∑_x ∏_{a ∈ A} (1 + ε a * η(x - a)) - q| ≤ quadraticPatternError q #A - #A * 2 ^ (#A - 1)`. -/
@@ -269,7 +241,8 @@ private theorem abs_sum_prod_one_add_sub_card_le (hF : ringChar F ≠ 2) (A : Fi
       ∑ T ∈ A.powerset.erase ∅,
         ((∏ a ∈ T, ε a : ℤ) : ℝ) * ((∑ x : F, ∏ a ∈ T, quadraticChar F (x - a) : ℤ) : ℝ) := by
     exact_mod_cast hexp
-  have hsum := sum_powerset_erase_card_sub_one_mul A √(Nat.card F)
+  have hsum := A.sum_powerset_erase_empty_ite_card_eq_two √(Nat.card F) 1
+  rw [mul_one] at hsum
   rw [hcast, quadraticPatternError_def, add_right_comm, add_sub_cancel_right, ← hsum]
   refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun T hT ↦ ?_)
   have hTsub : T ⊆ A := mem_powerset.mp (mem_of_mem_erase hT)
@@ -279,10 +252,9 @@ private theorem abs_sum_prod_one_add_sub_card_le (hF : ringChar F ≠ 2) (A : Fi
   rw [abs_mul, hεabs, one_mul]
   split_ifs with h2
   · -- The sum over a pair of shifts is `-1`.
-    rw [sum_prod_quadraticChar_sub_of_card_eq_two hF h2, h2]
+    rw [sum_prod_quadraticChar_sub_of_card_eq_two hF h2]
     norm_num
-  · rw [sub_zero]
-    exact abs_sum_prod_quadraticChar_sub_le hF (ne_empty_iff_nonempty.mp (mem_erase.mp hT).1)
+  · exact abs_sum_prod_quadraticChar_sub_le hF (ne_empty_iff_nonempty.mp (mem_erase.mp hT).1)
 
 /-- **Prescribed quadratic-character patterns, sharp form.** Let `F` be a finite field of odd
 characteristic with `q` elements, `A ⊆ F` a finite set, and `ε : F → ℤ` with `ε a = 1` or

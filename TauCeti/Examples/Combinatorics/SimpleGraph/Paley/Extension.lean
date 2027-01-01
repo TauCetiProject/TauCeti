@@ -17,11 +17,13 @@ import TauCeti.Examples.Combinatorics.SimpleGraph.Paley.Basic
 The general threshold `n ^ 2 * 4 ^ (n - 1)` asks for order above `16` for extension on two vertices,
 and above `144` on three. The error bounds for two and three signs do much better.
 
-* Extension on two vertices holds for every order above five. The graph of order five and the
+* Extension on two vertices holds for the Paley graphs of every order `q ≡ 1 (mod 4)` above five
+  and for the tournaments of every order `q ≡ 3 (mod 4)` above five. The graph of order five and the
   tournament of order three show that some size restriction is necessary.
-* Extension on three vertices holds for every order above `25`, so for the Paley graphs of order
-  `29, 37, 41, 49, …, 113` and for the tournaments of order `27` and `31`. In the graph of order
-  `25` some triangle has no common neighbour, so for graphs the restriction is sharp.
+* Extension on three vertices holds for the Paley graphs of every order `q ≡ 1 (mod 4)` above `25`,
+  such as `29, 37, 41, 49, …, 113`, and for the tournaments of every order `q ≡ 3 (mod 4)` above
+  `25`, such as `27` and `31`. In the graph of order `25` some triangle has no common neighbour, so
+  for graphs the restriction is sharp.
 * The tournaments of order `19` and `23` also have extension on three vertices, by evaluation.
 
 Overlapping requests can fail even when the order is large enough.
@@ -138,56 +140,6 @@ example {A B : Finset (GaloisField 3 3)} (hAB : Disjoint A B) (hcard : #A + #B �
   paleyTournament_exists_adj_forall
     (quadraticPatternError_three_lt_iff.2 (by rw [GaloisField.card 3 3 three_ne_zero]; norm_num))
     hAB hcard
-
-/-- To choose arc directions for at most three vertices of a Paley tournament, it is enough to do so
-for three distinct vertices `0`, `1`, `c`: for two vertices `a`, `b` one of `b - a`, `a - b` is a
-square, so translations and multiplications by nonzero squares move one of the pairs `(a, b)`,
-`(b, a)` to `(0, 1)`. The arcs are certified by a set `Q` of nonzero squares: `z → x` when
-`x - z ∈ Q`, and `x → z` when `z - x ∈ Q`. -/
-theorem paleyTournament_exists_adj_forall_three {F : Type*} [Field F]
-    (hF : Nat.card F % 4 = 3) (Q : Finset F) (hQ : ∀ x ∈ Q, x ≠ 0 ∧ IsSquare x)
-    (h : ∀ c : F, c ≠ 0 ∧ c ≠ 1 → ∀ r s t : Bool, ∃ z : F,
-      (bif r then -z else z) ∈ Q ∧ (bif s then 1 - z else z - 1) ∈ Q ∧
-        (bif t then c - z else z - c) ∈ Q)
-    {A B : Finset F} (hAB : Disjoint A B) (hcard : #A + #B ≤ 3) :
-    ∃ z, z ∉ A ∧ z ∉ B ∧ (∀ a ∈ A, (paleyTournament F).Adj z a) ∧
-      ∀ b ∈ B, (paleyTournament F).Adj b z := by
-  classical
-  have : Finite F := Nat.finite_of_card_ne_zero (by omega)
-  have := Fintype.ofFinite F
-  obtain ⟨S, hS, hS3⟩ := exists_superset_card_eq ((card_union_le A B).trans hcard)
-    (show 3 ≤ Fintype.card F by rw [← Nat.card_eq_fintype_card]; omega)
-  -- Order the first two of the three vertices so that `b - a` is a square.
-  obtain ⟨a, b, c, hab, hac, hbc, hsq, rfl⟩ : ∃ a b c : F, a ≠ b ∧ a ≠ c ∧ b ≠ c ∧
-      IsSquare (b - a) ∧ S = {a, b, c} := by
-    obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := card_eq_three.mp hS3
-    rcases (isTournament_paleyTournament_iff.2 hF).adj_or_adj hab with hs | hs
-    · exact ⟨a, b, c, hab, hac, hbc, (paleyTournament_adj.1 hs).2, rfl⟩
-    · exact ⟨b, a, c, hab.symm, hbc, hac, (paleyTournament_adj.1 hs).2, insert_comm _ _ _⟩
-  have hd : b - a ≠ 0 := sub_ne_zero.2 hab.symm
-  obtain ⟨z, hza, hzb, hzc⟩ := h ((c - a) / (b - a))
-    ⟨div_ne_zero (sub_ne_zero.2 hac.symm) hd, by rw [ne_eq, div_eq_one_iff_eq hd]; grind⟩
-    (a ∈ A) (b ∈ A) (c ∈ A)
-  have key : ∀ x ∈ ({a, b, c} : Finset F),
-      (bif decide (x ∈ A) then (x - a) / (b - a) - z else z - (x - a) / (b - a)) ∈ Q := by
-    simp only [mem_insert, mem_singleton, forall_eq_or_imp, forall_eq]
-    exact ⟨by simpa using hza, by simpa [hd] using hzb, hzc⟩
-  -- Undo the normalization: the witness is `(b - a) z + a`.
-  have hscale (x : F) : x - ((b - a) * z + a) = (b - a) * ((x - a) / (b - a) - z) := by
-    field_simp
-    ring
-  have hA (x : F) (hx : x ∈ A) : (paleyTournament F).Adj ((b - a) * z + a) x := by
-    obtain ⟨h0, hs⟩ := hQ _ (by simpa [hx] using key x (hS (mem_union_left _ hx)))
-    refine paleyTournament_adj.2 ⟨(sub_ne_zero.1 ?_).symm, ?_⟩ <;> rw [hscale]
-    exacts [mul_ne_zero hd h0, hsq.mul hs]
-  have hB (x : F) (hx : x ∈ B) : (paleyTournament F).Adj x ((b - a) * z + a) := by
-    obtain ⟨h0, hs⟩ := hQ _
-      (by simpa [disjoint_right.1 hAB hx] using key x (hS (mem_union_right _ hx)))
-    refine paleyTournament_adj.2 ⟨(sub_ne_zero.1 ?_).symm, ?_⟩ <;>
-      rw [← neg_sub x, hscale, ← mul_neg, neg_sub]
-    exacts [mul_ne_zero hd h0, hsq.mul hs]
-  exact ⟨_, fun hz ↦ (paleyTournament_adj.1 (hA _ hz)).1 rfl,
-    fun hz ↦ (paleyTournament_adj.1 (hB _ hz)).1 rfl, hA, hB⟩
 
 local instance : Fact (Nat.Prime 19) := ⟨by norm_num⟩
 local instance : Fact (Nat.Prime 23) := ⟨by norm_num⟩

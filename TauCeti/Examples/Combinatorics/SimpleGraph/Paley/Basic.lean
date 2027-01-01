@@ -68,6 +68,7 @@ instance : Fact (¬IsSquare (2 : ZMod 5)) := ⟨by decide⟩
 abbrev F25 : Type := QuadraticAlgebra (ZMod 5) 2 0
 
 /-- `𝔽₂₅` has `25` elements. -/
+@[simp]
 theorem card_F25 : Fintype.card F25 = 25 :=
   rfl
 
