@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.RingTheory.LocalRing.Defs
-public import TauCeti.Algebra.Group.Idempotent
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
