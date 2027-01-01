@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 import TauCeti.Geometry.Lie.Haar.Exponential
 import TauCeti.Geometry.Lie.RealReductive.Polar
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
-import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # Real reductive groups are unimodular
@@ -21,7 +20,9 @@ need not be connected.
 
 ## Main results
 
-* `TauCeti.Lie.ReductiveCartanDatum.abs_det_tangentAd_eq_one`: `|det Ad g| = 1`.
+* `TauCeti.Lie.ReductiveCartanDatum.abs_det_Ad`,
+  `TauCeti.Lie.ReductiveCartanDatum.abs_det_tangentAd_eq_one`: `|det Ad g| = 1`, on left-invariant
+  derivations and on the tangent space at the identity.
 * `TauCeti.Lie.ReductiveCartanDatum.isMulRightInvariant`: a left Haar measure is right invariant.
 
 ## References
@@ -44,28 +45,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (C : ReductiveCartanDatum I G)
 include C
 
-/-- The adjoint action of a real reductive group has determinant of absolute value `1`. -/
+/-- The adjoint action of a real reductive group on left-invariant derivations has determinant of
+absolute value `1`, since it preserves the nondegenerate form `B`. -/
+theorem abs_det_Ad (g : G) : |LinearMap.det (Ad (I := I) g).toLinearEquiv.toLinearMap| = 1 := by
+  have := I.t2Space_of_lieGroup (G := G) ∞
+  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation
+      (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
+  exact (TauCeti.BilinForm.isIsometry_iff.2 (C.form_Ad g)).abs_det_eq_one
+    C.nondegenerate_form.1
+
+/-- The adjoint action of a real reductive group on its tangent space at the identity has
+determinant of absolute value `1`. -/
 theorem abs_det_tangentAd_eq_one (g : G) :
     |LinearMap.det (tangentAd (I := I) g).toLinearEquiv.toLinearMap| = 1 := by
-  classical
-  have := I.t2Space_of_lieGroup (G := G) ∞
-  have hi := ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)
-  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G) hi
-  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation hi
-  let b := Module.finBasis ℝ (LeftInvariantDerivation I G)
-  -- `Ad g` is an isometry of the nondegenerate form `B`, so its determinant has square `1`.
-  have hsq : LinearMap.det (Ad (I := I) g).toLinearEquiv.toLinearMap ^ 2 = 1 :=
-    TauCeti.BilinForm.IsIsometry.det_sq_eq_one b
-      (mem_nonZeroDivisors_of_ne_zero
-        ((LinearMap.BilinForm.nondegenerate_iff_det_ne_zero b).1 C.nondegenerate_form))
-      (TauCeti.BilinForm.isIsometry_iff.2 (C.form_Ad g))
-  have hdet : LinearMap.det (Ad (I := I) g).toLinearEquiv.toLinearMap =
-      LinearMap.det (tangentAd (I := I) g).toLinearEquiv.toLinearMap :=
-    LinearMap.det_eq_of_comp_eq e.toLinearEquiv
-      (LinearMap.ext fun Y ↦ leftInvariantDerivationLieEquivGroupLieAlgebra_Ad g Y)
-  rw [← hdet]
-  exact (pow_eq_one_iff_of_nonneg (abs_nonneg _) two_ne_zero).1 ((sq_abs _).trans hsq)
+  rw [det_tangentAd, C.abs_det_Ad]
 
 /-- **Real reductive groups are unimodular**: a left Haar measure is right invariant. -/
 theorem isMulRightInvariant [MeasurableSpace G] [BorelSpace G] (μ : Measure G)

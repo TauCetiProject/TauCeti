@@ -336,19 +336,20 @@ theorem finite_setOf_adelicTupleHeight_le (t : ℝ) :
 its height as a tuple of adeles, which has Euclidean norms at the infinite places. -/
 theorem mulHeightAff_le_adelicTupleHeight (x : ι → K) :
     Height.mulHeightAff x ≤ adelicTupleHeight (algebraMap K 𝔸[K] ∘ x) := by
-  have h1 (v : AbsoluteValue K ℝ) : 1 ≤ max (⨆ i, v (x i)) 1 := le_max_right _ _
+  have hle (w : InfinitePlace K) : max (⨆ i, w.val (x i)) 1 ≤
+      euclideanLocalHeight fun i ↦ algebraMap K (InfiniteAdeleRing K) (x i) w := by
+    refine max_le (Real.iSup_le (fun i ↦ ?_) (euclideanLocalHeight_pos _).le)
+      (one_le_euclideanLocalHeight _)
+    exact (InfiniteAdeleRing.norm_algebraMap_apply (x i) w).ge.trans
+      (norm_apply_le_euclideanLocalHeight (fun i ↦ algebraMap K (InfiniteAdeleRing K) (x i) w) i)
   rw [Height.mulHeightAff_eq, NumberField.prod_archAbsVal_eq fun v ↦ max (⨆ i, v (x i)) 1,
     NumberField.prod_nonarchAbsVal_eq fun v ↦ max (⨆ i, v (x i)) 1, adelicTupleHeight_def]
   have hfin := finprod_supLocalHeight_algebraMap x
   simp only [comp_apply, AdeleRing.algebraMap_fst_def, AdeleRing.algebraMap_snd_def] at hfin ⊢
   rw [hfin]
-  refine mul_le_mul_of_nonneg_right (Finset.prod_le_prod₀
-    (fun w _ ↦ pow_nonneg (zero_le_one.trans (h1 _)) _) fun w _ ↦ ?_)
-    (finprod_nonneg fun v ↦ zero_le_one.trans (h1 v.val))
-  refine pow_le_pow_left₀ (zero_le_one.trans (h1 _)) (max_le (Real.iSup_le (fun i ↦ ?_)
-    (euclideanLocalHeight_pos _).le) (one_le_euclideanLocalHeight _)) _
-  refine (InfiniteAdeleRing.norm_algebraMap_apply (x i) w).ge.trans
-    (norm_apply_le_euclideanLocalHeight (fun i ↦ algebraMap K (InfiniteAdeleRing K) (x i) w) i)
+  refine mul_le_mul_of_nonneg_right ?_ (finprod_nonneg fun v ↦ zero_le_one.trans (le_max_right _ _))
+  gcongr with w
+  exact hle w
 
 /-- **Counting tuples of bounded height.** The number of tuples of elements of `K` of height at most
 `t` is bounded by a polynomial in `t`, for `t ≥ 1`. -/

@@ -23,14 +23,15 @@ Let `G` be a real reductive group with maximal compact subgroup `K`, let `D` be 
 compact group, for instance a group of finite adelic points, and let `Δ` be a closed subgroup of
 `G × D` and `χ` a unitary character of `Δ`. Let `f` be a smooth function of finite level on `G × D`
 which transforms by `χ` under `Δ` and is finite under `K` and the centre of the enveloping algebra.
-This file shows that if `|f|` is in `Lᵖ(Δ \ (G × D))` for some `1 ≤ p ≤ ∞`, then `f` and all its
-derivatives are bounded by multiples of one power of a height.
+Suppose that for every compact set `S` the volume of `Δ ∩ g S g⁻¹` is bounded by a power of the
+height of `g`. This file shows that if `|f|` is in `Lᵖ(Δ \ (G × D))` for some `1 ≤ p ≤ ∞`, then `f`
+and all its derivatives are bounded by multiples of one power of the height.
 
 By Harish-Chandra's theorem `f` is a convolution `f * α` with a test function `α` on `G`. So
 `|f(g)|` is bounded by the `Lᵖ` norm of `f` over a translate `g S` of a fixed compact set
 (`TauCeti.adelicSmoothFunctions.exists_isCompact_forall_eNorm_le_eLpNorm`). That norm is at most the
-norm of `f` in `Lᵖ(Δ \ (G × D))` times a power of the height of `g`, if the volume of
-`Δ ∩ g S S⁻¹ g⁻¹` is bounded by such a power
+norm of `f` in `Lᵖ(Δ \ (G × D))` times a power of the height of `g`, by the bound for the volume of
+`Δ ∩ g S S⁻¹ g⁻¹`
 (`TauCeti.GroupHeight.exists_forall_eLpNorm_comp_mk_mul_le`).
 
 The condition on the volume holds for `Δ = Γ A`, where a negative power of the height is summable
@@ -106,20 +107,33 @@ private theorem exists_isCompact_forall_eNorm_le_setLIntegral (μ : Measure G) [
     (adelicSmoothFunctions.continuous f).comp (continuous_const_mul _)
   have hJf (y : G) {u : D} (hu : u ∈ U) : f.val (x * y, t * u) = f.val (x * y, t) :=
     mem_rightTranslationStabilizer.1 ((mem_level_iff.1 hJ).2 (x * y) (hUJ hu)) t
+  -- For `u ∈ U` the formula `f = f * α` bounds `|f (x, t)|` by an integral of `|f (x y, t u)|`.
+  have hslice (u : D) (hu : u ∈ U) : ‖f.val (x, t)‖ₑ ≤
+      ENNReal.ofReal B * ∫⁻ y in tsupport α, ‖f.val ((x, t) * (y, u))‖ₑ ∂μ := by
+    calc ‖f.val (x, t)‖ₑ ≤ ∫⁻ y, ‖α y * f.val (x * y, t)‖ₑ ∂μ := by
+          rw [← hα x t]
+          exact eNorm_integral_le_lintegral_eNorm _
+      _ = ∫⁻ y in tsupport α, ‖α y * f.val (x * y, t)‖ₑ ∂μ :=
+          (setLIntegral_eq_of_support_subset fun y hy ↦
+            subset_tsupport _ fun h ↦ hy (by simp [h])).symm
+      _ ≤ ∫⁻ y in tsupport α, ENNReal.ofReal B * ‖f.val ((x, t) * (y, u))‖ₑ ∂μ := by
+          refine lintegral_mono fun y ↦ ?_
+          rw [eNorm_mul, Prod.mk_mul_mk, hJf y hu, ← ofReal_norm (α y)]
+          gcongr
+          exact hB y
+      _ = _ := lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+  -- Integrate over `u ∈ U`.
+  have hU : ‖f.val (x, t)‖ₑ * μ' U ≤ ENNReal.ofReal B *
+      ∫⁻ z in tsupport α ×ˢ U, ‖f.val ((x, t) * z)‖ₑ ∂μ.prod μ' := by
+    calc ‖f.val (x, t)‖ₑ * μ' U = ∫⁻ _ in U, ‖f.val (x, t)‖ₑ ∂μ' := (setLIntegral_const _ _).symm
+      _ ≤ ∫⁻ u in U, ENNReal.ofReal B *
+            ∫⁻ y in tsupport α, ‖f.val ((x, t) * (y, u))‖ₑ ∂μ ∂μ' := setLIntegral_mono' hUm hslice
+      _ = _ := by
+          rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← Measure.prod_restrict,
+            lintegral_prod_symm _ hcont.eNorm.measurable.aemeasurable]
   rw [ENNReal.coe_toNNReal (ENNReal.div_ne_top ENNReal.ofReal_ne_top hU0),
-    ← ENNReal.mul_div_right_comm, ENNReal.le_div_iff_mul_le (.inl hU0) (.inl hUc.measure_lt_top.ne),
-    ← Measure.prod_restrict, lintegral_prod_symm _ hcont.eNorm.measurable.aemeasurable,
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← setLIntegral_const]
-  refine setLIntegral_mono' hUm fun u hu ↦ ?_
-  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← hα x t]
-  refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
-  rw [← setLIntegral_eq_of_support_subset (s := tsupport α) fun y hy ↦
-    subset_tsupport _ fun h ↦ hy (by simp [h])]
-  refine lintegral_mono fun y ↦ ?_
-  rw [eNorm_mul, Prod.mk_mul_mk, hJf y hu]
-  gcongr
-  rw [← ofReal_norm]
-  exact ENNReal.ofReal_le_ofReal (hB y)
+    ← ENNReal.mul_div_right_comm]
+  exact (ENNReal.le_div_iff_mul_le (.inl hU0) (.inl hUc.measure_lt_top.ne)).2 hU
 
 omit [SecondCountableTopology D] in
 /-- **A local mean value inequality.** Let `f` be finite under `K` and the centre of the enveloping
@@ -152,9 +166,9 @@ finite under `K` and the centre of the enveloping algebra and transform by a uni
 the closed subgroup `Δ`. Suppose that for every compact set `S` the volume of `Δ ∩ g S g⁻¹` is
 bounded by a power of the height of `g`. If `|f|` is in `Lᵖ` for a nonzero right invariant measure
 on `Δ \ (G × D)`, with `1 ≤ p ≤ ∞`, then `f` and all its derivatives are `O(H ^ N)` for one `N`. -/
-theorem exists_mem_uniformGrowth_of_memLp (μ : Measure G) [μ.IsHaarMeasure]
-    (μ' : Measure D) [μ'.IsHaarMeasure] [μ'.IsMulRightInvariant]
-    (ν : Measure Δ) [ν.IsMulRightInvariant] [IsFiniteMeasureOnCompacts ν] [ν.IsOpenPosMeasure]
+theorem exists_mem_uniformGrowth_of_memLp (μ' : Measure D) [μ'.IsHaarMeasure]
+    [μ'.IsMulRightInvariant] (ν : Measure Δ) [ν.IsMulRightInvariant] [IsFiniteMeasureOnCompacts ν]
+    [ν.IsOpenPosMeasure]
     (hν : ∀ S : Set (G × D), IsCompact S → ∃ (A : ℝ) (N : ℕ), ∀ g : G × D,
       ν {δ : Δ | g⁻¹ * δ * g ∈ S} ≤ ENNReal.ofReal (A * H g ^ N))
     {ρ : Measure (orbitRel.Quotient Δ (G × D))} [NeZero ρ]
@@ -169,6 +183,7 @@ theorem exists_mem_uniformGrowth_of_memLp (μ : Measure G) [μ.IsHaarMeasure]
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   have := Manifold.locallyCompact_of_finiteDimensional (M := G) I
   have := C.secondCountableTopology
+  let μ : Measure G := Measure.haar
   have := C.isMulRightInvariant μ
   -- If `f` is unbounded, then `ρ` is finite on compact sets.
   rcases exists_or_forall_not fun B : ℝ ↦ ∀ q : orbitRel.Quotient Δ (G × D), ‖f.val q.out‖ ≤ B with
@@ -191,11 +206,12 @@ theorem exists_mem_uniformGrowth_of_memLp (μ : Measure G) [μ.IsHaarMeasure]
     · exact ((adelicSmoothFunctions.continuous f).comp
         (continuous_const_mul g)).aestronglyMeasurable
     · simpa only [u, norm_apply_out_mk hf] using hA u g
-  have h' := ENNReal.toReal_mono (by finiteness [hfp.eLpNorm_ne_top]) h
-  rw [toReal_eNorm, ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
-    ENNReal.coe_toReal] at h'
-  rw [Real.rpow_natCast, Real.norm_of_nonneg (by positivity)]
-  exact h'.trans_eq (by ring)
+  calc ‖f.val g‖ ≤ c * (A * H g ^ N * (eLpNorm u p ρ).toReal) := by
+        simpa [ENNReal.toReal_ofReal (mul_nonneg hA0 (pow_nonneg hg N))] using
+          ENNReal.toReal_mono (by finiteness [hfp.eLpNorm_ne_top]) h
+    _ = c * (A * (eLpNorm u p ρ).toReal) * ‖H g ^ (N : ℝ)‖ := by
+        rw [Real.rpow_natCast, Real.norm_of_nonneg (by positivity)]
+        ring
 
 omit [IsClosed (Δ : Set (G × D))] in
 /-- **Functions in `Lᵖ` modulo `Γ A` are automorphic forms.** Let `Γ` be a subgroup over which a
@@ -205,8 +221,8 @@ unitary character under `A`, that is, `f` transforms under `Δ = Γ A` by a unit
 on `Γ`, and let `f` be finite under `K` and the centre of the enveloping algebra. If `|f|` is in
 `Lᵖ` for a nonzero right invariant measure on `Δ \ (G × D)`, with `1 ≤ p ≤ ∞`, then `f` is an
 automorphic form for `Γ`. -/
-theorem isAutomorphicForm_of_memLp_of_eq_sup (μ : Measure G) [μ.IsHaarMeasure]
-    (μ' : Measure D) [μ'.IsHaarMeasure] [μ'.IsMulRightInvariant]
+theorem isAutomorphicForm_of_memLp_of_eq_sup (μ' : Measure D) [μ'.IsHaarMeasure]
+    [μ'.IsMulRightInvariant]
     {Γ A : Subgroup (G × D)} (hΔ : Δ = Γ ⊔ A) (hA : A ≤ Subgroup.center (G × D))
     (hΓ : (H.comp Γ.subtype Γ.continuous_subtype).HasIntegrableInvPow (Measure.count : Measure Γ))
     {P : Type*} [MulOneClass P] [TopologicalSpace P] {π : G × D →* P} (hπ : Continuous π)
@@ -228,7 +244,7 @@ theorem isAutomorphicForm_of_memLp_of_eq_sup (μ : Measure G) [μ.IsHaarMeasure]
   have hΔc : IsClosed (Δ : Set (G × D)) :=
     hΔ ▸ Subgroup.isClosed_sup_of_isProperMap inferInstance hπ hΓπ hAπ
   have : LocallyCompactSpace Δ := hΔc.locallyCompactSpace
-  obtain ⟨N, hN⟩ := exists_mem_uniformGrowth_of_memLp (H := H) C μ μ' (Measure.haar : Measure Δ).inv
+  obtain ⟨N, hN⟩ := exists_mem_uniformGrowth_of_memLp (H := H) C μ' (Measure.haar : Measure Δ).inv
     (fun S hS ↦ GroupHeight.exists_forall_measure_conj_mem_le_of_eq_sup hΔ hA hπ hΓπ hAπ hΓ hS)
     hf hfK hfZ hp hfp
   have hleft := (mem_leftEquivariant_iff_of_eq_sup hΔ hA fun γ hγ ↦ by

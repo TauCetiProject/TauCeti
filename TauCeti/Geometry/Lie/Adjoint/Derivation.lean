@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.Tangent.BilinearForm
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # The adjoint action on left-invariant derivations
@@ -33,6 +34,8 @@ automatically an interior point.
 
 * `TauCeti.Lie.leftInvariantDerivationLieEquivGroupLieAlgebra_symm_mfderiv_conjDiffeomorph`:
   the inverse tangent identification intertwines the adjoint actions.
+
+* `TauCeti.Lie.det_tangentAd`: both adjoint actions have the same determinant.
 
 * `TauCeti.Lie.tangentBilinForm_adjointContinuousLinearMap`: the transport of bilinear forms is
   compatible with the adjoint actions.
@@ -86,6 +89,15 @@ theorem leftInvariantDerivationLieEquivGroupLieAlgebra_Ad
           (I := I) (G := G)
           (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) D) := by
   rw [Ad_apply, LieEquiv.apply_symm_apply]
+
+/-- The adjoint actions on the tangent space at the identity and on left-invariant derivations have
+the same determinant. -/
+theorem det_tangentAd (g : G) :
+    LinearMap.det (tangentAd (I := I) g).toLinearEquiv.toLinearMap =
+      LinearMap.det (Ad (I := I) g).toLinearEquiv.toLinearMap :=
+  (LinearMap.det_eq_of_comp_eq (leftInvariantDerivationLieEquivGroupLieAlgebra
+      (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))).toLinearEquiv
+    (LinearMap.ext fun D ↦ leftInvariantDerivationLieEquivGroupLieAlgebra_Ad g D)).symm
 
 /-- The inverse tangent identification intertwines the tangent and derivation adjoint actions. -/
 @[simp high]

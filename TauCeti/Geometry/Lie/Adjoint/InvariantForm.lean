@@ -179,9 +179,7 @@ theorem abs_det_Ad [CompactSpace G] (g : G) :
   have hsep : B.SeparatingLeft := fun X hX ↦ by
     by_contra h
     exact (hpos X h).ne' (hX X)
-  have h := (hB g).det_sq_eq_one (Module.finBasis ℝ _)
-    (mem_nonZeroDivisors_of_ne_zero ((LinearMap.separatingLeft_iff_det_ne_zero _).1 hsep))
-  exact (pow_eq_one_iff_of_nonneg (abs_nonneg _) two_ne_zero).1 ((sq_abs _).trans h)
+  exact (hB g).abs_det_eq_one hsep
 
 section AverageAdjoint
 

@@ -136,15 +136,15 @@ theorem mem_automorphicForms_of_memLp (hG : reductiveCommHopfAlgProperty K G)
   have hfin : (Measure.haar : Measure (FiniteAdelicPoints (𝓞 K) K G)).IsMulRightInvariant :=
     Measure.isMulRightInvariant_of_modularCharacter_eq_one _ <| DFunLike.congr_fun <|
       modularCharacter_finiteAdelicPoints_eq_one hG
-  exact adelicSmoothFunctions.isAutomorphicForm_of_memLp_of_eq_sup C Measure.haar Measure.haar hΔ hA
+  exact adelicSmoothFunctions.isAutomorphicForm_of_memLp_of_eq_sup C Measure.haar hΔ hA
     d.hasIntegrableInvPow_groupHeight_comp_rationalSubgroupOfInfinitePlacesFinite
     hπ hΓπ hAπ hχ hf hfK hfZ hp hfp
 
 /-- **Square integrable cuspidal functions are cusp forms.** Under the hypotheses of
-`mem_automorphicForms_of_memLp`, which include a Cartan datum with fixed subgroup `K_∞`, for
-instance if `|f|` is square integrable on `G(K) A \ G(𝔸_K)`, or bounded, suppose that the constant
-term of `f` along every maximal proper parabolic subgroup of `G` over `K` vanishes. Then `f` is a
-cusp form. -/
+`mem_automorphicForms_of_memLp`, including the Cartan datum `C` with fixed subgroup `K_∞`, suppose
+that the constant term of `f` along every maximal proper parabolic subgroup of `G` over `K`
+vanishes. Then `f` is a cusp form. The hypothesis that `|f|` is in `Lᵖ(ρ)` says for `p = 2` that
+`f` is square integrable on `G(K) A \ G(𝔸_K)`, and for `p = ∞` that `f` is bounded. -/
 theorem mem_cuspForms_of_memLp (hG : reductiveCommHopfAlgProperty K G)
     (C : Lie.ReductiveCartanDatum I (∀ w, InfiniteLocalPoints K G w))
     (hC : C.fixedSubgroup = d.compactSubgroupAtInfinity)
