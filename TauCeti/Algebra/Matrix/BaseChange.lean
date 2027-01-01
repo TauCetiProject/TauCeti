@@ -9,6 +9,8 @@ module
 -- whose statement also needs `Matrix`, the `⊗[R]` notation and the `S`-algebra structure on
 -- `S ⊗[R] Matrix n n R`; this Mathlib file supplies all of them.
 public import Mathlib.RingTheory.MatrixAlgebra
+-- `IsBaseChange` appears in the statement of `TauCeti.Algebra.isBaseChange_mapMatrix`.
+public import Mathlib.RingTheory.IsTensorProduct
 -- `TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv` is one of the four steps of
 -- `TauCeti.Algebra.matrixCoeffBaseChangeAlgEquiv`, and a compiled definition may not refer to a
 -- privately imported one, hence the public import. It re-exports
@@ -53,6 +55,8 @@ representation `AlgHom.fromBlocks ρ₁ ρ₂` is block diagonal with the base c
 as blocks (`TauCeti.Algebra.matrixBaseChangeAlgEquiv_map_fromBlocks`), and base change of a
 representation with block-triangular image is block triangular
 (`TauCeti.Algebra.blockTriangular_matrixBaseChangeAlgEquiv_map`).
+In terms of `IsBaseChange`, the entrywise map `Matrix n n R → Matrix n n S` is a base change
+(`TauCeti.Algebra.isBaseChange_mapMatrix`).
 
 The same statement with an arbitrary, possibly noncommutative, coefficient algebra `A` in place of
 `R` is `TauCeti.Algebra.matrixCoeffBaseChangeAlgEquiv`:
@@ -99,6 +103,12 @@ theorem matrixBaseChangeAlgEquiv_tmul (s : S) (M : Matrix n n R) :
 theorem matrixBaseChangeAlgEquiv_symm_single (i j : n) (x : S) :
     (matrixBaseChangeAlgEquiv R S n).symm (Matrix.single i j x) = x ⊗ₜ Matrix.single i j 1 := by
   simp [matrixBaseChangeAlgEquiv]
+
+/-- The entrywise map exhibits `Matrix n n S` as the base change to `S` of `Matrix n n R`. -/
+theorem isBaseChange_mapMatrix :
+    IsBaseChange S ((Algebra.ofId R S).mapMatrix (m := n)).toLinearMap :=
+  .of_equiv (matrixBaseChangeAlgEquiv R S n).toLinearEquiv fun M ↦ by
+    simpa using congrArg M.map (funext fun r ↦ (Algebra.ofId_apply S r).symm)
 
 variable {R S n} in
 /-- Extending scalars to matrices is natural in the commutative algebra: for an `R`-algebra map
