@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.InvariantFunction
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Group.Arithmetic
@@ -67,6 +68,10 @@ invariance of a measure `ρ` on `H \ G` is
   `Subgroup.locallyIntegrable_comp_mk`: for a nonzero right invariant measure on `H \ G` and a Haar
   measure on `G`, the pullback of functions from `H \ G` to `G` is bounded in `L¹` over compact
   sets, respects almost everywhere equality, and preserves local integrability.
+* `Subgroup.comp_mk_ae_eq_of_ae_eq_out`: if a left `H`-invariant function on `G` represents a
+  function on `H \ G` almost everywhere, then it is the pullback of that function almost everywhere.
+  Hence it is determined by this function if it is continuous
+  (`Subgroup.eq_of_continuous_of_ae_eq_out`).
 * `Subgroup.stronglyMeasurable_coeFn_Lp_comp_mk`, `Subgroup.locallyIntegrable_coeFn_Lp_comp_mk`:
   the pullbacks of classes in `Lᵖ(H \ G)` are strongly measurable and locally integrable.
 * `Subgroup.exists_eLpNorm_comp_mk_mul_le`: the pullbacks of functions on `H \ G` and their
@@ -385,6 +390,28 @@ theorem quasiMeasurePreserving_quotient_mk_of_isHaarMeasure :
   refine ⟨_, inter_mem_nhdsWithin _ hKx, nonpos_iff_eq_zero.1 ?_⟩
   rw [← Measure.restrict_apply hs', ← map_apply measurable_quotient_mk'' hs]
   exact (hc s).trans (by simp [h0])
+
+omit [LocallyCompactSpace H] in
+variable {ρ} in
+/-- If a left `H`-invariant function `F` on `G` represents the function `u` on `H \ G` almost
+everywhere, then the pullback of `u` to `G` is almost everywhere equal to `F`. -/
+theorem comp_mk_ae_eq_of_ae_eq_out {X : Type*} {F : G → X} (hF : ∀ (h : H) (g : G), F (h * g) = F g)
+    {u : orbitRel.Quotient H G → X} (hu : u =ᵐ[ρ] fun q ↦ F q.out) :
+    (fun x ↦ u (Quotient.mk (orbitRel H G) x)) =ᵐ[μ] F :=
+  ((H.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure μ ρ).ae_eq_comp hu).trans
+    (.of_forall (TauCeti.MulAction.apply_out_mk_of_smul_invariant hF))
+
+omit [LocallyCompactSpace H] in
+variable {ρ} in
+/-- Two continuous left `H`-invariant functions on `G` that agree almost everywhere on `H \ G` are
+equal. -/
+theorem eq_of_continuous_of_ae_eq_out {X : Type*} [TopologicalSpace X] [T2Space X] {F F' : G → X}
+    (hFc : Continuous F) (hFc' : Continuous F') (hF : ∀ (h : H) (g : G), F (h * g) = F g)
+    (hF' : ∀ (h : H) (g : G), F' (h * g) = F' g)
+    (h : (fun q : orbitRel.Quotient H G ↦ F q.out) =ᵐ[ρ] fun q ↦ F' q.out) : F = F' :=
+  (hFc.ae_eq_iff_eq haar hFc').1 <|
+    (H.comp_mk_ae_eq_of_ae_eq_out (ρ := ρ) haar hF .rfl).symm.trans
+      (H.comp_mk_ae_eq_of_ae_eq_out haar hF' h)
 
 omit [LocallyCompactSpace H] in
 variable {ρ} in

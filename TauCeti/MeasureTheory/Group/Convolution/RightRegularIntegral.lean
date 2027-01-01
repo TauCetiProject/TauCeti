@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
@@ -67,6 +68,8 @@ convolution almost everywhere.
   σ-finiteness of `μ`.
 * `TauCeti.continuous_integral_smul_apply_mul`: for an integrable `e : G → 𝕜` and an essentially
   bounded `F : G → E` (`MemLp F ∞ μ`), the convolution `g ↦ ∫ t, e t • F (g * t) ∂μ` is continuous.
+* `TauCeti.continuous_integral_smul_apply_mul_of_hasCompactSupport`: for a left-invariant `μ`, this
+  convolution is continuous if `e` is continuous of compact support and `F` is locally integrable.
 
 ## Provenance
 
@@ -310,6 +313,43 @@ theorem continuous_integral_smul_apply_mul [IsLocallyFiniteMeasure μ]
   rw [hF_eq]
   exact hF.lipschitzWith_integral_L1_smul.continuous.comp
     (Lp.continuous_leftTranslation_apply (𝕜 := 𝕜) ENNReal.one_ne_top (he.toL1 e))
+
+open scoped Pointwise in
+omit [FirstCountableTopology G] in
+/-- **Right-regular convolution of a locally integrable function is continuous.** For a
+left-invariant measure `μ`, a continuous `e : G → 𝕜` of compact support and a locally integrable
+`F : G → E`, the function `g ↦ ∫ t, e t • F (g * t) ∂μ` is continuous. -/
+theorem continuous_integral_smul_apply_mul_of_hasCompactSupport {𝕜 E : Type*} [NormedRing 𝕜]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {e : G → 𝕜}
+    {F : G → E} (he : Continuous e) (hec : HasCompactSupport e) (hF : LocallyIntegrable F μ) :
+    Continuous fun g => ∫ t, e t • F (g * t) ∂μ := by
+  obtain rfl | _ := hec.eq_zero_or_locallyCompactSpace_of_group he
+  · simp [continuous_const]
+  -- After `t ↦ g⁻¹ t` the variable `g` occurs only in the continuous factor.
+  have h (g : G) : ∫ t, e t • F (g * t) ∂μ = ∫ t, e (g⁻¹ * t) • F t ∂μ := by
+    simpa only [inv_mul_cancel_left] using
+      integral_mul_left_eq_self (μ := μ) (fun t => e (g⁻¹ * t) • F t) g
+  simp_rw [h]
+  -- Scalars act by bounded real linear maps, which depend continuously on the scalar.
+  let L (c : 𝕜) : E →L[ℝ] E :=
+    (DistribSMul.toAddMonoidHom E c).toRealLinearMap (continuous_const_smul c)
+  have hLx (c : 𝕜) (x : E) : L c x = c • x :=
+    congrFun (AddMonoidHom.coe_toRealLinearMap _ _) x
+  have hL : Continuous L := (LipschitzWith.of_dist_le_mul (K := 1) fun c d => by
+    rw [dist_eq_norm, NNReal.coe_one, one_mul, dist_eq_norm]
+    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun x => ?_
+    simpa [hLx, sub_smul] using norm_smul_le (c - d) x).continuous
+  refine continuous_iff_continuousAt.2 fun g₀ => ?_
+  obtain ⟨C, hC, hgC⟩ := exists_compact_mem_nhds g₀
+  have hK : IsCompact (C * tsupport e) := hC.mul hec
+  have hcont : Continuous fun p : G × G => L (e (p.1⁻¹ * p.2)) := by fun_prop
+  exact (continuousOn_integral_bilinear_of_locally_integrable_of_compact_support
+    (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).flip hK (f := fun g t => L (e (g⁻¹ * t)))
+    hcont.continuousOn
+    (fun g t hg ht => by
+      rw [image_eq_zero_of_notMem_tsupport fun h' => ht ⟨g, hg, _, h', mul_inv_cancel_left g t⟩]
+      ext; simp [hLx])
+    (hF.integrableOn_isCompact hK)).continuousAt hgC
 
 variable [MeasurableMul₂ G] [SFinite μ]
 
