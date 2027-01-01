@@ -26,6 +26,9 @@ integrand on every finite horizon, and the original integrand cut off at a level
 integrable (`TauCeti.LocallyBrownianIntegrable.brownianIntegrable_ite_le_energyLocalizer`).
 No stochastic integral or usual augmentation is constructed.
 
+Almost every path of the time integral of a locally Brownian-integrable integrand is continuous
+(`TauCeti.LocallyBrownianIntegrable.ae_continuous_integral_timeMeasure`).
+
 ## References
 
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
@@ -112,6 +115,13 @@ theorem brownianIntegrable_ite_le_energyLocalizer [IsFiniteMeasure P]
       (hH.isStronglyPredictable.isStoppingTime_energyLocalizer nnvolume C)) fun T ↦ ?_
   filter_upwards [Measure.quasiMeasurePreserving_snd.ae hH.ae_accumulatedEnergy_lt_top] with p hp
   simp only [Function.uncurry, nnvolume.finiteEnergyCutoff_of_lt_top (hp p.1)]
+
+/-- Almost every path of the time integral `t ↦ ∫ s, H s ω ∂TauCeti.Probability.timeMeasure t` of
+a locally Brownian-integrable integrand is continuous. -/
+theorem ae_continuous_integral_timeMeasure (hH : LocallyBrownianIntegrable ℱ P H) :
+    ∀ᵐ ω ∂P, Continuous fun t ↦ ∫ s, H s ω ∂TauCeti.Probability.timeMeasure t := by
+  filter_upwards [hH.ae_memLp_timeMeasure] with ω hω
+  exact Probability.continuous_integral_timeMeasure fun T ↦ (hω T).integrable one_le_two
 
 /-- On one sample-full event, the elapsed Bochner square energy
 `t ↦ ∫ s, H s ω ^ 2 ∂TauCeti.Probability.timeMeasure t` has continuous paths. -/

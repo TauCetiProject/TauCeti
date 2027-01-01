@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.StrongLaw
 public import TauCeti.Probability.Process.Predictable.Measure
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.Probability.StrongLaw
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 
 /-!
-# Continuous time truncation of predictable integrands
+# Truncation of predictable integrands
 
 On a fixed finite horizon, the predictable `Lᵖ` class of `1_(0,t] H` depends continuously
 on `t` for every `1 ≤ p < ∞`. In particular, applying a continuous linear stochastic-integral
@@ -22,6 +24,9 @@ For the time-product measure, continuity holds for every truncation time `t : �
 `T : ℝ≥0`, including `T = 0`; the horizon measure clips truncations past `T`.
 No finiteness of the sample measure, path regularity, Brownian process, completion, or
 usual-filtration assumption is needed.
+
+Truncating the values of a real process instead, by replacing those outside `(-A, A]` by `0`,
+preserves predictability (`MeasureTheory.IsStronglyPredictable.truncation`).
 
 ## References
 
@@ -109,3 +114,19 @@ theorem continuous_toLp_indicator_Ioc_predictableMeasure (ℱ : Filtration ℝ�
   · simp [Measure.prod_eq_zero_of_not_sfinite hP]
 
 end MeasureTheory.Filtration
+
+namespace MeasureTheory.IsStronglyPredictable
+
+/-- Replacing the values of a real predictable process outside `(-A, A]` by `0` gives a predictable
+process. This truncates the values, not the time. -/
+protected theorem truncation {Ω ι : Type*} [Preorder ι] [OrderBot ι] {m : MeasurableSpace Ω}
+    {ℱ : Filtration ι m} {H : ι → Ω → ℝ} (hH : IsStronglyPredictable ℱ H)
+    (A : ℝ) : IsStronglyPredictable ℱ fun t ω ↦ ProbabilityTheory.truncation (H · ω) A t := by
+  have h : Function.uncurry (fun t ω ↦ ProbabilityTheory.truncation (H · ω) A t) =
+      ProbabilityTheory.truncation (Function.uncurry H) A := by
+    ext p
+    simp only [ProbabilityTheory.truncation, Function.uncurry_def, Function.comp_apply]
+  rw [IsStronglyPredictable, h]
+  exact StronglyMeasurable.truncation hH A
+
+end MeasureTheory.IsStronglyPredictable

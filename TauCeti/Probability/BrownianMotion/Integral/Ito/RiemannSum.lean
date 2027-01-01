@@ -176,7 +176,7 @@ theorem tendstoInMeasure_sum_mul_sub_of_mul (hW : IsFilteredPreBrownianReal ℱ 
   -- The error of the sums is the Itô integral of these errors.
   have hG (k : ι) := (hI.simpleGains hW (hgrid k) fun j (_ : j < N k) ↦
     hK.stronglyAdapted (grid k j)).sub hJ
-  have h := (hW.tendstoInMeasure_isItoIntegral_of_energy (l := l) hG t fun ε hε ↦ by
+  have h := (hW.tendstoInMeasure_isItoIntegral_of_energy (l := l) (.of_forall hG) t fun ε hε ↦ by
     simpa only [Pi.sub_apply, ← sub_mul] using hE hε).add (tendstoInMeasure_const (J t))
   refine (h.congr_left fun k ↦ ae_of_all _ fun ω ↦ ?_).congr_right (ae_of_all _ fun ω ↦ ?_)
   · simp [← hlast k, Finance.simpleGains_apply_eq_sum (hgrid k) le_rfl]

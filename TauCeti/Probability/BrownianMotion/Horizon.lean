@@ -5,22 +5,33 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import TauCeti.Probability.BrownianMotion.Filtered
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import Mathlib.Probability.Independence.Process.HasIndepIncrements.IsGaussianProcess
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Completion
+import TauCeti.Probability.Independence.Filtration
+import TauCeti.Probability.Process.Filtration.Comp
 
 /-!
 # Brownian motion on a finite horizon
 
-A process `X` is a Brownian motion on `[0, T]` for a filtration `ℱ` if it starts at zero, its paths
-are continuous on `[0, T]`, it is adapted, and for `s ≤ t ≤ T` the increment `X t - X s` has law
-`N(0, t - s)` and is independent of `ℱ s`. Nothing is said about the increments after `T`. This is
-the conclusion of Girsanov's theorem for a density at time `T`: the corrected process is a Brownian
-motion up to `T`, but in general not afterwards.
+A process `X` is a Brownian motion on `[0, T]` for a filtration `ℱ` if almost every path starts at
+zero and is continuous on `[0, T]`, if `X` is adapted, and if for `s ≤ t ≤ T` the increment
+`X t - X s` has law `N(0, t - s)` and is independent of `ℱ s`. Nothing is said about the increments
+after `T`. This is the conclusion of Girsanov's theorem for a density at time `T`: the corrected
+process is a Brownian motion up to `T`, but in general not afterwards. The values `X t`, `t ≤ T`,
+form a centered Gaussian process with covariance `min s t`, which determines their joint laws.
 
 ## Main declarations
 
 * `TauCeti.Probability.IsBrownianOn`: Brownian motion on the horizon `T`, relative to a filtration.
 * `TauCeti.Probability.IsBrownianOn.mono`: restriction to a shorter horizon.
+* `TauCeti.Probability.IsBrownianOn.isGaussianProcess_restrict` and
+  `TauCeti.Probability.IsBrownianOn.covariance_eval`: on `[0, T]` the process is Gaussian, with
+  covariance `min s t`; its values have law `N(0, t)`
+  (`TauCeti.Probability.IsBrownianOn.hasLaw_eval`).
 * `TauCeti.Probability.IsBrownianOn.congr`: the property depends only on the paths up to time `T`,
   and on adaptedness.
 * `TauCeti.Probability.IsFilteredPreBrownianReal.isBrownianOn`: a pre-Brownian motion with
@@ -44,9 +55,9 @@ namespace TauCeti.Probability
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {X Y : ℝ≥0 → Ω → ℝ} {S T : ℝ≥0}
 
-/-- `X` is a **Brownian motion on the horizon `[0, T]`** for the filtration `ℱ` under `P`: it starts
-at zero, has continuous paths on `[0, T]`, is adapted to `ℱ`, and for `s ≤ t ≤ T` the increment
-`X t - X s` has law `N(0, t - s)` and is independent of `ℱ s`. -/
+/-- `X` is a **Brownian motion on the horizon `[0, T]`** for the filtration `ℱ` under `P`: almost
+every path starts at zero and is continuous on `[0, T]`, the process is adapted to `ℱ`, and for
+`s ≤ t ≤ T` the increment `X t - X s` has law `N(0, t - s)` and is independent of `ℱ s`. -/
 structure IsBrownianOn (ℱ : Filtration ℝ≥0 mΩ) (X : ℝ≥0 → Ω → ℝ) (T : ℝ≥0)
     (P : Measure Ω := by volume_tac) : Prop where
   /-- Almost every path starts at zero. -/
@@ -76,10 +87,35 @@ theorem mono (hX : IsBrownianOn ℱ X T P) (hST : S ≤ T) : IsBrownianOn ℱ X 
 
 /-- At a time `t ≤ T` a Brownian motion on `[0, T]` has law `N(0, t)`. -/
 theorem hasLaw_eval (hX : IsBrownianOn ℱ X T P) {t : ℝ≥0} (ht : t ≤ T) :
-    HasLaw (X t) (gaussianReal 0 t) P := by
-  refine (tsub_zero t ▸ hX.hasLaw_sub (zero_le (a := t)) ht).congr ?_
-  filter_upwards [hX.eval_zero_ae_eq_zero] with ω hω
-  simp [hω]
+    HasLaw (X t) (gaussianReal 0 t) P :=
+  (tsub_zero t ▸ hX.hasLaw_sub (zero_le (a := t)) ht).of_sub_of_ae_eq_zero hX.eval_zero_ae_eq_zero
+
+/-- The values `X t`, `t ≤ T`, of a Brownian motion on `[0, T]` form a Gaussian process. -/
+theorem isGaussianProcess_restrict (hX : IsBrownianOn ℱ X T P) :
+    IsGaussianProcess (fun t : Iic T ↦ X t) P := by
+  have := hX.isProbabilityMeasure
+  have hmono : Monotone fun t : Iic T ↦ (t : ℝ≥0) := Subtype.val_monotone _
+  have hA : Adapted (ℱ.comp hmono) fun t : Iic T ↦ X t :=
+    fun t ↦ by rw [Filtration.comp_apply]; exact (hX.stronglyAdapted t).measurable
+  exact HasIndepIncrements.isGaussianProcess (fun t ↦ (hX.hasLaw_eval t.property).hasGaussianLaw)
+    hX.eval_zero_ae_eq_zero (hA.hasIndepIncrements fun s t hst ↦ by
+      simpa only [Filtration.comp_apply] using hX.indep_sub hst t.property)
+
+/-- A Brownian motion on `[0, T]` has covariance `min s t` at the times `s` and `t` up to `T`. -/
+theorem covariance_eval (hX : IsBrownianOn ℱ X T P) {s t : ℝ≥0} (hs : s ≤ T) (ht : t ≤ T) :
+    cov[X s, X t; P] = min s t := by
+  wlog hst : s ≤ t generalizing s t
+  · rw [covariance_comm, min_comm]
+    exact this ht hs (le_of_not_ge hst)
+  have := hX.isProbabilityMeasure
+  have hXs := (hX.hasLaw_eval hs).hasGaussianLaw.memLp_two
+  have hd := (hX.hasLaw_sub hst ht).hasGaussianLaw.memLp_two
+  have hind : IndepFun (X s) (X t - X s) P := (indep_of_indep_of_le_right (hX.indep_sub hst ht)
+    (hX.stronglyAdapted s).measurable.comap_le).symm
+  have h := covariance_add_right hXs hXs hd
+  rwa [add_sub_cancel, hind.covariance_eq_zero hXs hd, add_zero, covariance_self hXs.aemeasurable,
+    (hX.hasLaw_eval hs).variance_eq, variance_id_gaussianReal, ← NNReal.coe_inj.2 (min_eq_left hst)]
+    at h
 
 /-- If almost every path of the adapted process `Y` agrees on `[0, T]` with the path of a Brownian
 motion on `[0, T]`, then `Y` is a Brownian motion on `[0, T]`. -/

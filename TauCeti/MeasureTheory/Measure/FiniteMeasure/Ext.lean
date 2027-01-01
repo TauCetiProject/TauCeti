@@ -36,16 +36,19 @@ On a pseudoemetric Borel space, finite measures are also determined by the integ
 `MeasureTheory.ext_of_forall_lintegral_eq_of_IsFiniteMeasure`, rescaling its thickened indicators
 to be `1`-Lipschitz.
 
-If one of two measures has the larger integrals of all nonnegative bounded continuous functions, but
-not the larger total mass, then the two measures are equal.
+On a Borel space whose closed sets have outer approximations by continuous functions, for example a
+pseudometrizable one, let `ν` be a finite measure. If `ν` gives every nonnegative bounded continuous
+function at least the integral which another measure gives it, but not a larger total mass, then the
+two measures are equal.
 
 ## Main results
 
 * `MeasureTheory.ext_of_forall_integral_eq_of_lipschitzWith` — finite Borel measures on a
   pseudoemetric space with the same integrals of all `1`-Lipschitz functions bounded by `1`
   are equal.
-* `MeasureTheory.eq_of_forall_lintegral_le_of_measure_univ_le` — if `∫⁻ g ∂μ ≤ ∫⁻ g ∂ν` for all
-  bounded continuous `g ≥ 0`, `ν` is finite and `ν univ ≤ μ univ`, then `μ = ν`.
+* `MeasureTheory.eq_of_forall_lintegral_le_of_measure_univ_le` — on a Borel space whose closed sets
+  have outer approximations, if `∫⁻ g ∂μ ≤ ∫⁻ g ∂ν` for all bounded continuous `g ≥ 0`, `ν` is
+  finite and `ν univ ≤ μ univ`, then `μ = ν`.
 * `TauCeti.MeasureTheory.ext_of_forall_mem_submonoid_integral_eq_of_polish` — two finite Borel
   measures on a Polish space with the same integrals on a point-separating submonoid of
   `E →ᵇ ℝ` are equal.

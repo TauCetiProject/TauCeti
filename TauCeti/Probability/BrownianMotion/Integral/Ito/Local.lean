@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.LocalProperty
+public import Mathlib.Probability.StrongLaw
 public import TauCeti.Probability.BrownianMotion.Integral.Energy.Localization
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.L2
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Stopping
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.BrownianMotion.Integral.Continuous
+import TauCeti.Probability.BrownianMotion.Integral.Ito.Energy
 import TauCeti.Probability.BrownianMotion.Integral.Progressive
 import TauCeti.Probability.BrownianMotion.Predictable
 import TauCeti.Probability.Martingale.Local.Congruence
@@ -19,6 +21,7 @@ import TauCeti.Probability.Process.Indistinguishable
 import TauCeti.Probability.Process.Patching
 import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.StrongLaw
 
 /-!
 # Local-martingale property and localized existence
@@ -46,6 +49,8 @@ stopping and localization stability (`TauCeti.Probability.IsItoIntegral.stoppedP
   existence of a strongly progressive continuous local-martingale Itô integral for
   `LocallyBrownianIntegrable` integrands (and predictable representative for strongly progressive
   inputs), without path continuity of `W`;
+* `TauCeti.Probability.IsItoIntegral.exists_isItoIntegral_truncation`: the Itô integrals of the
+  truncated integrands converge in probability to the Itô integral;
 * `TauCeti.Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_comp`: existence of the Itô
   integral of `g (B)` for a locally bounded Borel function `g`, up to a predictable representative.
 
@@ -256,6 +261,28 @@ theorem LocallyBrownianIntegrable.exists_isItoIntegral
       hH.ae_eventually_ite_le_energyLocalizer_eqOn.mono fun ω hω ↦
         (hω T).mono fun k hk ↦ (Probability.ae_mem_Ioc_timeMeasure T).mono fun s hs ↦ hk hs.2
   exact ⟨I, hI_ito, hI_prog, hI_ito.locally_martingale hW hI_prog⟩
+
+/-- **Approximation by Itô integrals of bounded integrands.** Let `I` be an Itô integral of `H`.
+Then there are Itô integrals `J A` of the truncations of `H`, whose values outside `(-A, A]` are
+replaced by `0`, and they converge in probability to `I` at every time as `A → ∞`. -/
+theorem Probability.IsItoIntegral.exists_isItoIntegral_truncation {I : ℝ≥0 → Ω → ℝ}
+    (hI : Probability.IsItoIntegral ℱ P W H I) (hW : Probability.IsFilteredPreBrownianReal ℱ W P) :
+    ∃ J : ℝ → ℝ≥0 → Ω → ℝ,
+      (∀ A, Probability.IsItoIntegral ℱ P W (fun t ω ↦ truncation (H · ω) A t) (J A)) ∧
+      ∀ T, TendstoInMeasure P (J · T) atTop (I T) := by
+  have hloc (A : ℝ) : LocallyBrownianIntegrable ℱ P fun t ω ↦ truncation (H · ω) A t := by
+    have e (t : ℝ≥0) (ω : Ω) : truncation (H · ω) A t =
+        (Function.uncurry H ⁻¹' Set.Ioc (-A) A).indicator (Function.uncurry H) (t, ω) := by
+      simp only [truncation, Function.comp_apply]
+      exact (Set.indicator_comp_right (g := id) (Function.uncurry H) (x := (t, ω))).symm
+    simpa only [e] using hI.locallyBrownianIntegrable.indicator
+      (hI.isStronglyPredictable.measurable measurableSet_Ioc)
+  choose J hJ _ using fun A ↦ (hloc A).exists_isItoIntegral hW
+  refine ⟨J, hJ, fun T ↦ hW.tendstoInMeasure_isItoIntegral_of_dominated (.of_forall hJ) hI
+    (G := fun s ω ↦ ‖H s ω‖)
+    (hI.locallyBrownianIntegrable.ae_memLp_timeMeasure.mono fun ω h ↦ (h T).norm)
+    (.of_forall fun ω ↦ .of_forall fun A ↦ .of_forall fun s ↦ abs_truncation_le_abs_self _ _ s)
+    (.of_forall fun ω ↦ .of_forall fun s ↦ tendsto_truncation (H · ω) s)⟩
 
 /-- **Existence of the Itô integral for strongly progressive integrands.** Against a
 filtered pre-Brownian motion, every strongly progressive integrand with almost surely finite
