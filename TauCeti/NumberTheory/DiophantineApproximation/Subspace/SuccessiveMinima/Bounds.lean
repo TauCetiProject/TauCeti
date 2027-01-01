@@ -13,8 +13,9 @@ import TauCeti.NumberTheory.Height.FundamentalInequality
 /-!
 # Successive minima of an approximation domain
 
-Let `K` be a number field of degree `d`, and let `μ l` be the successive minima over `K` of the
-approximation domain `TauCeti.NumberField.approxDomain S₀ L c Q`, that is, of the lattice
+Let `K` be a number field of degree `d`, let the forms `L` be linearly independent at the infinite
+places and at the places of `S₀`, let `0 < Q`, and let `μ l` be the successive minima over `K` of
+the approximation domain `TauCeti.NumberField.approxDomain S₀ L c Q`, that is, of the lattice
 `approxModule S₀ L c Q` with respect to the body `approxBody L c Q`. The product of their `d`-th
 powers is `Q ^ (-approxWeight S₀ c)` up to two constants that do not depend on `Q` or on the
 exponents `c`:
@@ -382,7 +383,8 @@ private theorem exists_pos_forall_mul_rpow_le_pow {S₀ : Finset (FinitePlace K)
     inv_le_iff_one_le_mul₀' (mul_pos hC' (Real.rpow_pos_of_pos (zero_lt_one.trans_le hQ) _))]
   exact one_le_mul_rpow_approxAbsWeight_mul_pow hLInf hLFin D hD c hQ ht.le hxΛ hx hxB
 
-/-- Each successive minimum over `K` of an approximation domain has `d`-th power at least
+/-- For forms independent at the infinite places and at `S₀`, each successive minimum over `K`, with
+index below `#ι`, of an approximation domain has `d`-th power at least
 `C * Q ^ (-approxAbsWeight S₀ c)`, with `C > 0` independent of `c` and of `Q ≥ 1`. -/
 private theorem exists_pos_forall_mul_rpow_le_successiveMinimum_pow
     {S₀ : Finset (FinitePlace K)} {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
@@ -400,7 +402,8 @@ private theorem exists_pos_forall_mul_rpow_le_successiveMinimum_pow
   exact h c hQ hpos (x ⟨l, hl⟩) (hxB _).1 (hx.ne_zero _)
     ((mixedEmbedding_mem_smul_approxBody_iff hpos).1 (hxB ⟨l, hl⟩).2)
 
-/-- Each successive minimum over `K` of an approximation domain has `d`-th power at most
+/-- For forms independent at the infinite places and at `S₀`, each successive minimum over `K`, with
+index below `#ι`, of an approximation domain has `d`-th power at most
 `C * Q ^ (#ι * approxAbsWeight S₀ c)`, with `C > 0` independent of `c` and of `Q ≥ 1`: Minkowski's
 upper bound on the product of all the minima, with every other minimum replaced by its lower
 bound. -/

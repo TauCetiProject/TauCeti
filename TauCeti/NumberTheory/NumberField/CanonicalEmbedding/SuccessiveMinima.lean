@@ -12,6 +12,7 @@ import Mathlib.Analysis.Convex.Measure
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Order.Module.Pointwise
 import TauCeti.Analysis.Convex.Gauge.StarConvex
+import TauCeti.Analysis.Convex.Star
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.LocallyConvex.Absorbent
 import TauCeti.LinearAlgebra.Dimension.Span
@@ -78,57 +79,83 @@ holds for any compact convex neighbourhood `B` of `0` balanced at every infinite
 
 ## Main results
 
+Over any field `K`, for any type `ι` and any `𝓞 K`-submodule `Λ` of `ι → K`:
+
 * `Submodule.successiveMinimum_of_rank_span_le`, `Submodule.successiveMinimum_of_finrank_span_le`
   and `Submodule.successiveMinimum_of_card_le`: the minima vanish from the rank of the `K`-span of
-  `Λ` on, in particular from `#ι` on.
+  `Λ` on, in particular from `#ι` on for finite `ι`. The version with `finrank` is for a
+  finite-dimensional span.
 * `Submodule.successiveMinimum_smul`: the minima scale inversely with positive dilations of `B`.
 * `Submodule.exists_pos_linearIndependent_mem_smul`: for an absorbent set `B` and `l` below the
   rank of the `K`-span of `Λ`, some positive dilate of `B` contains the images of `l + 1`
   vectors of `Λ` independent over `K`, so the infimum defining `μ l` is over a nonempty set.
+* `Submodule.monotoneOn_successiveMinimum`: for an absorbent set `B`, the minima are nondecreasing
+  below the rank of the `K`-span of `Λ`.
+* `Submodule.successiveMinimum_antitone_body`: at every index, the minima decrease when an
+  absorbent set `B` is enlarged.
+* `Submodule.successiveMinimum_antitone_lattice`: at every index and for every set `B`, the minima
+  decrease when `Λ` is enlarged within its `K`-span, if `K` is an algebraic extension of `ℚ`.
+* `Submodule.span_setOf_mem_eq_span_image`: for a set `B` star-shaped about zero and `t > 0` such
+  that the lattice points in `t • B` span a space of rank `r ≤ n`, any `n` independent vectors of
+  `Λ` realizing the first `n` minima span it with their first `r` members.
+
+For a number field `K`, a finite type `ι` and an `𝓞 K`-submodule `Λ` of `ι → K` with a discrete
+mixed image `Λ.mixedImage`, which need not be a full lattice:
+
 * `Submodule.exists_gauge_le_successiveMinimum`: for a bounded absorbent set `B` and `l` below the
   dimension of the `K`-span of `Λ`, there are `l + 1` independent vectors of `Λ` whose images have
   gauge at most `μ l`.
+* `Submodule.successiveMinimum_pos`: for a bounded absorbent set `B` and `l` below the dimension of
+  the `K`-span of `Λ`, the minimum `μ l` is positive.
 * `Submodule.isLeast_successiveMinimum`: for a bounded closed absorbent set `B` and `l` below the
   dimension of the `K`-span of `Λ`, the infimum defining `μ l` is attained.
+* `Submodule.exists_linearIndependent_mem_smul_successiveMinimum`: for a bounded closed absorbent
+  set `B` and `n` at most the dimension of the `K`-span of `Λ`, there are `n` vectors of `Λ`,
+  independent over `K`, the `l`-th of them with image in `μ l • B`.
 * `Submodule.successiveMinimum_le_iff`: for a bounded closed absorbent set `B` star-shaped about
   zero, `l` below the dimension of the `K`-span of `Λ` and `t > 0`, `μ l ≤ t` exactly when `t • B`
   contains the images of `l + 1` vectors of `Λ` independent over `K`.
-* `Submodule.successiveMinimum_pos` and `Submodule.monotoneOn_successiveMinimum`: below the
-  dimension of the `K`-span of `Λ`, the minima are positive for a bounded absorbent set `B`, and
-  nondecreasing in `l` for an absorbent set `B`.
-* `Submodule.successiveMinimum_antitone_body` and `Submodule.successiveMinimum_antitone_lattice`:
-  at every index, the minima decrease when an absorbent set `B` is enlarged, and when `Λ` is
-  enlarged within its `K`-span.
-* `Submodule.exists_linearIndependent_mem_smul_successiveMinimum`: for `n` at most the dimension of
-  the `K`-span of `Λ`, there are `n` vectors of `Λ`, independent over `K`, the `l`-th of them with
-  image in `μ l • B`.
-* `Submodule.successiveMin_mixedImage_le`,
-  `Submodule.successiveMinimum_le_successiveMin_mixedImage`,
-  `Submodule.successiveMinimum_zero_eq_successiveMin_mixedImage`, and
-  `Submodule.successiveMin_mixedImage_le_mul`: comparisons between `μ` and `λ`. They compare the
-  admissible dilations, so they need neither a discrete nor a full `Λ.mixedImage`.
-* `Submodule.finrank_span_setOf_mem` and `Submodule.span_setOf_mem_eq_span_image`: the rank and
-  initial-segment span of the lattice points in a positive dilate.
+* `Submodule.successiveMinimum_le_iff_lt_finrank_span` and `Submodule.finrank_span_setOf_mem`: for
+  the same `B` and `t`, the same threshold in terms of the dimension of the `K`-span of the lattice
+  points in `t • B`, and this dimension as the number of minima at most `t` with index below the
+  dimension of the `K`-span of `Λ`.
+
+For a number field `K`, a finite type `ι` and a convex body `B`, with any `Λ` in the comparisons
+between `μ` and `λ`, which work with the admissible dilations and so need neither a discrete nor a
+full `Λ.mixedImage`, and a full lattice `Λ.mixedImage` in Minkowski's theorem:
+
+* `Submodule.successiveMin_mixedImage_le`: `λ l ≤ μ l` for `l` below the dimension of the `K`-span
+  of `Λ`, if `0` is in the interior of `B`.
+* `Submodule.successiveMinimum_le_successiveMin_mixedImage`: `μ l ≤ λ (d * l)` for every `l`, if `0`
+  is in the interior of `B`.
+* `Submodule.successiveMinimum_zero_eq_successiveMin_mixedImage`: `μ 0 = λ 0`.
+* `Submodule.successiveMin_mixedImage_le_mul`: `λ (d * (l + 1) - 1) ≤ c_K * μ l` for every `l`, if
+  `B` is balanced at every infinite place.
 * `Submodule.prod_successiveMinimum_pow_mul_measure_le_two_pow_mul_covolume` and
   `Submodule.two_pow_div_factorial_mul_covolume_le_prod_successiveMinimum_pow_mul_measure`
-  (together with their `measureReal` counterparts): Minkowski's second theorem over `K`.
+  (together with their `measureReal` counterparts): Minkowski's second theorem over `K`, the upper
+  bound for a compact symmetric convex set `B`, and the lower bound for a compact convex
+  neighbourhood `B` of `0` balanced at every infinite place.
 
 ## Implementation notes
 
-Attainment uses finiteness: a bounded dilate of `B` holds the images of only finitely many vectors
-of `Λ`, so a single family is admissible for dilations arbitrarily close to `μ l`, and, if `B` is
-closed, also for `μ l` itself. In the same way no vector of `Λ` has gauge in some interval just
-above `μ l`, which bounds the gauge of an admissible family without closedness
-(`Submodule.exists_gauge_le_successiveMinimum`). That every dilation `t ≥ μ l` is admissible uses in
-addition that `B` is star-shaped about zero (`IsClosed.gauge_le_iff_mem_smul`). A single family
-realizing all the minima is then assembled one vector at a time, since `l + 1` independent vectors
-realizing `μ l` include one outside the span of the `l` already chosen; Cassels' greedy construction
-with its minimality clause is not needed.
+Let `K` be a number field, let `ι` be finite, let `Λ.mixedImage` be discrete, let `B` be bounded and
+absorbent, and let `l` be below the dimension of the `K`-span of `Λ`. Attainment uses finiteness: a
+bounded dilate of `B` holds the images of only finitely many vectors of `Λ`, so a single family is
+admissible for dilations arbitrarily close to `μ l`, and, if `B` is closed, also for `μ l` itself.
+In the same way no vector of `Λ` has gauge in some interval just above `μ l`, which bounds the gauge
+of an admissible family without closedness (`Submodule.exists_gauge_le_successiveMinimum`).
+Positivity follows from this bound, since the gauge of a bounded absorbent set vanishes only at
+zero. That every dilation `t ≥ μ l` is admissible uses that `B` is closed and star-shaped about zero
+(`IsClosed.gauge_le_iff_mem_smul`). For closed `B`, a single family realizing the minima is
+assembled one vector at a time, since `l + 1` independent vectors realizing `μ l` include one
+outside the span of the `l` already chosen; Cassels' greedy construction with its minimality clause
+is not needed.
 
-Admissible dilations exist for `l` below the rank of the `K`-span of `Λ`, because a positive dilate
-of an absorbent set contains any given finite family. Positivity follows from the gauge bound, since
-the gauge of a bounded absorbent set vanishes only at zero. For a full lattice `Λ.mixedImage` the
-dimension of the span is `#ι` (`Submodule.finrank_span_eq_card_of_isZLattice`).
+Over any field and for any `ι` and `Λ`, admissible dilations with respect to an absorbent set exist
+for `l` below the rank of the `K`-span of `Λ`, because a positive dilate of an absorbent set
+contains any given finite family. For a number field `K`, a finite `ι` and a full lattice
+`Λ.mixedImage`, the dimension of the span is `#ι` (`Submodule.finrank_span_eq_card_of_isZLattice`).
 
 The bounds on the index are stated with the cardinal `Module.rank` where `ι` may be infinite. Where
 `ι` is finite, the span is finite-dimensional and they use `Module.finrank`.
@@ -163,9 +190,10 @@ indexed from `0`, like `ZLattice.successiveMin`.
 
 From the rank of the `K`-span of `Λ` on, and so from `l = #ι` on, there is no such family, and the
 value is the junk value `sInf ∅ = 0` (`Submodule.successiveMinimum_of_rank_span_le`,
-`Submodule.successiveMinimum_of_card_le`). Below this rank, for finite `ι`, a discrete
-`Λ.mixedImage` and a convex body `B` with `0` in its interior, the infimum is attained and positive
-(`Submodule.successiveMinimum_le_iff`, `Submodule.successiveMinimum_pos`). -/
+`Submodule.successiveMinimum_of_card_le`). Below this rank, for a number field `K`, a finite `ι`, a
+discrete `Λ.mixedImage` and a bounded closed absorbent set `B`, such as a convex body with `0` in
+its interior, the infimum is attained and positive (`Submodule.isLeast_successiveMinimum`,
+`Submodule.successiveMinimum_pos`). -/
 noncomputable def successiveMinimum (Λ : Submodule (𝓞 K) (ι → K))
     (B : Set (ι → mixedSpace K)) (l : ℕ) : ℝ :=
   sInf {t : ℝ | 0 < t ∧ ∃ x : Fin (l + 1) → ι → K, LinearIndependent K x ∧
@@ -240,24 +268,6 @@ theorem successiveMinimum_of_card_le [Fintype ι] (Λ : Submodule (𝓞 K) (ι �
   successiveMinimum_of_finrank_span_le B <|
     (finrank_le _).trans ((finrank_fintype_fun_eq_card K).trans_le hl)
 
-/-- **Enlarging the body decreases the successive minima over `K`.** If `B ⊆ B'` and `B` is
-absorbent, then every successive minimum with respect to `B'` is at most the corresponding minimum
-with respect to `B`. No hypothesis on `Λ` is needed. -/
-theorem successiveMinimum_antitone_body (Λ : Submodule (𝓞 K) (ι → K))
-    {B B' : Set (ι → mixedSpace K)} (hB : Absorbent ℝ B) (hBB' : B ⊆ B') (l : ℕ) :
-    successiveMinimum Λ B' l ≤ successiveMinimum Λ B l := by
-  by_cases h : ∃ x : Fin (l + 1) → ι → K, LinearIndependent K x ∧ ∀ k, x k ∈ Λ
-  · obtain ⟨x, hx, hxΛ⟩ := h
-    obtain ⟨t, ht, hxB⟩ :=
-      hB.exists_pos_forall_mem_smul fun k j ↦ mixedEmbedding K (x k j)
-    exact csInf_le_csInf ⟨0, fun _ hs ↦ hs.1.le⟩ ⟨t, ht, x, hx, fun k ↦ ⟨hxΛ k, hxB k⟩⟩
-      fun s ⟨hs, y, hy, hyB⟩ ↦ ⟨hs, y, hy, fun k ↦ ⟨(hyB k).1, Set.smul_set_mono hBB' (hyB k).2⟩⟩
-  · -- Without `l + 1` independent vectors in `Λ`, both minima are `0`.
-    refine le_of_eq_of_le ?_ (successiveMinimum_nonneg Λ B l)
-    rw [successiveMinimum_def, ← Real.sInf_empty]
-    congr 1
-    exact Set.eq_empty_of_forall_notMem fun t ⟨_, x, hx, hxB⟩ ↦ h ⟨x, hx, fun k ↦ (hxB k).1⟩
-
 /-- For an absorbent set `B` and `l` below the rank of the `K`-span of `Λ`, which may be infinite,
 some positive dilate of `B` contains the images of `l + 1` vectors of `Λ` independent over `K`: the
 infimum defining `Submodule.successiveMinimum Λ B l` is over a nonempty set. -/
@@ -269,6 +279,18 @@ theorem exists_pos_linearIndependent_mem_smul {B : Set (ι → mixedSpace K)} (h
     (by rwa [Nat.cast_succ, Cardinal.natCast_add_one_le_iff])
   obtain ⟨t, ht, hxB⟩ := hB.exists_pos_forall_mem_smul fun k j ↦ mixedEmbedding K (x k j)
   exact ⟨t, ht, x, hx, fun k ↦ ⟨hxΛ k, hxB k⟩⟩
+
+/-- **Enlarging the body decreases the successive minima over `K`.** If `B ⊆ B'` and `B` is
+absorbent, then every successive minimum with respect to `B'` is at most the corresponding minimum
+with respect to `B`. No hypothesis on `Λ` is needed. -/
+theorem successiveMinimum_antitone_body (Λ : Submodule (𝓞 K) (ι → K))
+    {B B' : Set (ι → mixedSpace K)} (hB : Absorbent ℝ B) (hBB' : B ⊆ B') (l : ℕ) :
+    successiveMinimum Λ B' l ≤ successiveMinimum Λ B l := by
+  rcases le_or_gt (Module.rank K (span K (Λ : Set (ι → K)))) l with hl | hl
+  · exact (successiveMinimum_of_rank_span_le B' hl).trans_le (successiveMinimum_nonneg Λ B l)
+  · exact csInf_le_csInf ⟨0, fun _ ht ↦ ht.1.le⟩ (exists_pos_linearIndependent_mem_smul hB hl)
+      fun t ⟨ht, x, hx, hxB⟩ ↦
+        ⟨ht, x, hx, fun k ↦ ⟨(hxB k).1, Set.smul_set_mono hBB' (hxB k).2⟩⟩
 
 /-- The successive minima over `K` with respect to an absorbent set are nondecreasing below the
 rank of the `K`-span of `Λ`; if this rank is infinite, they are nondecreasing on all of `ℕ`. From a
@@ -314,13 +336,16 @@ theorem successiveMinimum_antitone_lattice [CharZero K] [Algebra.IsAlgebraic ℚ
       exact ⟨_, (hxB k).2, funext fun j ↦
         (Nat.cast_smul_eq_nsmul ℝ _ _).trans (map_nsmul (mixedEmbedding K) _ (x k j)).symm⟩
 
-/-- Let the `K`-span of `Λ` have rank at most `n`. Any family of `n` independent vectors of `Λ`
-realizing the successive minima with respect to a set `B` star-shaped about zero spans the lattice
-points in a positive dilate of `B` with its first `r` vectors, where `r` is the rank of those
-lattice points. Such a family exists for a discrete `Λ.mixedImage` and a bounded closed absorbent
-set, see `Submodule.exists_linearIndependent_mem_smul_successiveMinimum`. -/
-theorem span_setOf_mem_eq_span_image {B : Set (ι → mixedSpace K)} (hBs : StarConvex ℝ 0 B) {n : ℕ}
-    (hn : Module.rank K (span K (Λ : Set (ι → K))) ≤ n) {t : ℝ} (ht : 0 < t)
+/-- Let `B` be star-shaped about zero, let `0 < t`, and let the lattice points in `t • B` span a
+space of rank `r ≤ n` over `K`. Then any `n` independent vectors of `Λ` realizing the first `n`
+successive minima span these lattice points with their first `r` members. The rank of `Λ` itself is
+not bounded, and for finite `ι` one can take `n = r`. If `K` is a number field, `ι` is finite,
+`Λ.mixedImage` is discrete and `B` is bounded, closed and absorbent, then such a family exists for
+every `n` at most the dimension of the `K`-span of `Λ`, see
+`Submodule.exists_linearIndependent_mem_smul_successiveMinimum`. -/
+theorem span_setOf_mem_eq_span_image {B : Set (ι → mixedSpace K)} (hBs : StarConvex ℝ 0 B) {t : ℝ}
+    (ht : 0 < t) {n : ℕ}
+    (hn : Module.rank K (span K {a | a ∈ Λ ∧ (fun j ↦ mixedEmbedding K (a j)) ∈ t • B}) ≤ n)
     {x : Fin n → ι → K} (hx : LinearIndependent K x) (hxΛ : ∀ l, x l ∈ Λ)
     (hxB : ∀ l : Fin n, (fun j ↦ mixedEmbedding K (x l j)) ∈ successiveMinimum Λ B l • B) :
     span K {a | a ∈ Λ ∧ (fun j ↦ mixedEmbedding K (a j)) ∈ t • B} =
@@ -329,7 +354,7 @@ theorem span_setOf_mem_eq_span_image {B : Set (ι → mixedSpace K)} (hBs : Star
   let s : Set (ι → K) := {a | a ∈ Λ ∧ (fun j ↦ mixedEmbedding K (a j)) ∈ t • B}
   have hsΛ : s ⊆ Λ := fun _ ha ↦ ha.1
   let U := span K s
-  have hU : Module.rank K U ≤ n := (rank_mono (span_mono hsΛ)).trans hn
+  have hU : Module.rank K U ≤ n := hn
   have : Module.Finite K U := rank_lt_aleph0_iff.1 (hU.trans_lt Cardinal.natCast_lt_aleph0)
   have hle : span K (x '' {l | l.val < finrank K U}) ≤ U := by
     refine span_le.2 ?_
@@ -337,11 +362,7 @@ theorem span_setOf_mem_eq_span_image {B : Set (ι → mixedSpace K)} (hBs : Star
     have hμ : successiveMinimum Λ B l ≤ t :=
       successiveMinimum_le_of_lt_rank_span ht hsΛ (fun _ (ha : _ ∈ s) ↦ ha.2)
         (lt_rank_of_lt_finrank hl)
-    -- A dilate `c • B` with `0 ≤ c ≤ t` lies in `t • B`, as `B` is star-shaped about zero.
-    obtain ⟨z, hz, hzx⟩ := hxB l
-    refine subset_span ⟨hxΛ l, (successiveMinimum Λ B l / t) • z, hBs.smul_mem hz
-      (div_nonneg (successiveMinimum_nonneg Λ B l) ht.le) ((div_le_one ht).2 hμ), ?_⟩
-    exact (smul_smul _ _ _).trans ((congrArg (· • z) (mul_div_cancel₀ _ ht.ne')).trans hzx)
+    exact subset_span ⟨hxΛ l, hBs.smul_mono (successiveMinimum_nonneg Λ B l) hμ (hxB l)⟩
   have hdim : finrank K (span K (x '' {l | l.val < finrank K U})) = finrank K U := by
     rw [Set.image_eq_range]
     exact (finrank_span_eq_card (hx.comp _ Subtype.val_injective)).trans
@@ -350,10 +371,10 @@ theorem span_setOf_mem_eq_span_image {B : Set (ι → mixedSpace K)} (hBs : Star
 
 variable [NumberField K]
 
-/-- If the mixed image of `Λ` is discrete, `B` is bounded and absorbent and `l` is below the
-dimension of the `K`-span of `Λ`, there are `l + 1` vectors of `Λ` independent over `K` whose images
-have gauge at most the `l`-th successive minimum `μ l`. If `B` is not closed or not star-shaped
-about zero, the images need not lie in `μ l • B`; if it is both, see
+/-- If `K` is a number field, `ι` is finite, the mixed image of `Λ` is discrete, `B` is bounded and
+absorbent and `l` is below the dimension of the `K`-span of `Λ`, there are `l + 1` vectors of `Λ`
+independent over `K` whose images have gauge at most the `l`-th successive minimum `μ l`. If `B` is
+not closed or not star-shaped about zero, the images need not lie in `μ l • B`; if it is both, see
 `Submodule.successiveMinimum_le_iff`. The span is finite-dimensional because `ι` is finite. -/
 theorem exists_gauge_le_successiveMinimum [Finite ι] [DiscreteTopology Λ.mixedImage]
     {B : Set (ι → mixedSpace K)} (hB : Bornology.IsBounded B) (hBa : Absorbent ℝ B)
@@ -375,9 +396,9 @@ theorem exists_gauge_le_successiveMinimum [Finite ι] [DiscreteTopology Λ.mixed
   exact ⟨x, hx, fun k ↦ ⟨(hxB k).1, not_lt.1 fun h ↦ (hgap ⟨x k, (hxB k).1⟩ h).not_gt
     ((gauge_le_of_mem ht.le (hxB k).2).trans_lt htr)⟩⟩
 
-/-- Below the dimension of the `K`-span of `Λ`, the successive minima over `K` with respect to a
-bounded absorbent set are positive when the mixed image of `Λ` is discrete. The set need not be
-convex. -/
+/-- For a number field `K`, a finite `ι` and a discrete mixed image of `Λ`, the successive minima
+over `K` with respect to a bounded absorbent set are positive below the dimension of the `K`-span of
+`Λ`. The set need not be convex. -/
 theorem successiveMinimum_pos [Finite ι] [DiscreteTopology Λ.mixedImage]
     {B : Set (ι → mixedSpace K)} (hB : Bornology.IsBounded B) (hBa : Absorbent ℝ B)
     (hl : l < finrank K (span K (Λ : Set (ι → K)))) : 0 < successiveMinimum Λ B l := by
@@ -388,11 +409,11 @@ theorem successiveMinimum_pos [Finite ι] [DiscreteTopology Λ.mixedImage]
     fun h ↦ hx.ne_zero 0 ?_) (hxB 0).2
   exact funext fun j ↦ (map_eq_zero_iff _ (mixedEmbedding_injective K)).1 (congrFun h j)
 
-/-- **The successive minima over `K` are attained**: if the mixed image of `Λ` is discrete, `B` is
-bounded, closed and absorbent and `l` is below the dimension of the `K`-span of `Λ`, then the `l`-th
-successive minimum is the least `t > 0` for which `t • B` contains the images of `l + 1` vectors of
-`Λ` independent over `K`. The set `B` need not be star-shaped, and then larger dilates of `B` need
-not contain such images. -/
+/-- **The successive minima over `K` are attained**: if `K` is a number field, `ι` is finite, the
+mixed image of `Λ` is discrete, `B` is bounded, closed and absorbent and `l` is below the dimension
+of the `K`-span of `Λ`, then the `l`-th successive minimum is the least `t > 0` for which `t • B`
+contains the images of `l + 1` vectors of `Λ` independent over `K`. The set `B` need not be
+star-shaped, and then larger dilates of `B` need not contain such images. -/
 theorem isLeast_successiveMinimum [Finite ι] [DiscreteTopology Λ.mixedImage]
     {B : Set (ι → mixedSpace K)} (hB : Bornology.IsBounded B) (hBc : IsClosed B)
     (hBa : Absorbent ℝ B) (hl : l < finrank K (span K (Λ : Set (ι → K)))) :
@@ -423,11 +444,11 @@ theorem isLeast_successiveMinimum [Finite ι] [DiscreteTopology Λ.mixedImage]
     (Set.mem_smul_set_iff_inv_smul_mem₀ ht.1.ne' _ _).1 (ht.2.2 k).2)
     ((tendsto_inv₀ hμ.ne').smul_const _)
 
-/-- **The successive minima over `K` as thresholds.** Below the dimension of the `K`-span of `Λ` and
-for `t > 0`, the `l`-th successive minimum over `K` with respect to a bounded closed absorbent set
-`B` star-shaped about zero is at most `t` exactly when `t • B` contains the images of `l + 1`
-vectors of `Λ` independent over `K`. A convex body with zero in its interior is
-such a set. -/
+/-- **The successive minima over `K` as thresholds.** Let `K` be a number field, `ι` finite and the
+mixed image of `Λ` discrete. For `l` below the dimension of the `K`-span of `Λ` and `t > 0`, the
+`l`-th successive minimum over `K` with respect to a bounded closed absorbent set `B` star-shaped
+about zero is at most `t` exactly when `t • B` contains the images of `l + 1` vectors of `Λ`
+independent over `K`. A convex body with zero in its interior is such a set. -/
 theorem successiveMinimum_le_iff [Finite ι] [DiscreteTopology Λ.mixedImage]
     {B : Set (ι → mixedSpace K)} (hB : Bornology.IsBounded B) (hBc : IsClosed B)
     (hBs : StarConvex ℝ 0 B) (hBa : Absorbent ℝ B)
@@ -440,9 +461,10 @@ theorem successiveMinimum_le_iff [Finite ι] [DiscreteTopology Λ.mixedImage]
   exact ⟨x, hx, fun k ↦ ⟨(hxB k).1, (hBc.gauge_le_iff_mem_smul hBs (hBa _) ht).1
     ((hxB k).2.trans h)⟩⟩
 
-/-- **The successive minima over `K` are attained by one family**: for `n` at most the dimension of
-the `K`-span of `Λ`, there are `n` vectors of `Λ`, linearly independent over `K`, the `l`-th of
-which has its image in `μ l • B`. Here `B` is a bounded closed absorbent set. -/
+/-- **The successive minima over `K` are attained by one family**: for a number field `K`, a finite
+`ι`, a discrete mixed image of `Λ`, a bounded closed absorbent set `B` and `n` at most the dimension
+of the `K`-span of `Λ`, there are `n` vectors of `Λ`, linearly independent over `K`, the `l`-th of
+which has its image in `μ l • B`. -/
 theorem exists_linearIndependent_mem_smul_successiveMinimum [Finite ι]
     [DiscreteTopology Λ.mixedImage] {B : Set (ι → mixedSpace K)} (hB : Bornology.IsBounded B)
     (hBc : IsClosed B) (hBa : Absorbent ℝ B) {n : ℕ}
@@ -466,9 +488,10 @@ theorem exists_linearIndependent_mem_smul_successiveMinimum [Finite ι]
     · simpa using hyB j
     · simpa using hxB l
 
-/-- For `l` below the dimension of the `K`-span of `Λ`, a positive dilate of a bounded closed
-absorbent set star-shaped about zero contains lattice points spanning more than `l` dimensions
-exactly when its dilation factor is at least the `l`-th successive minimum. -/
+/-- For a number field `K`, a finite `ι`, a discrete mixed image of `Λ` and `l` below the dimension
+of the `K`-span of `Λ`, a positive dilate of a bounded closed absorbent set star-shaped about zero
+contains lattice points spanning more than `l` dimensions over `K` exactly when its dilation factor
+is at least the `l`-th successive minimum. -/
 theorem successiveMinimum_le_iff_lt_finrank_span [Finite ι] [DiscreteTopology Λ.mixedImage]
     {B : Set (ι → mixedSpace K)} (hB : Bornology.IsBounded B) (hBc : IsClosed B)
     (hBs : StarConvex ℝ 0 B) (hBa : Absorbent ℝ B)
@@ -490,8 +513,9 @@ example [Finite ι] [DiscreteTopology Λ.mixedImage] {B : Set (ι → mixedSpace
   (successiveMinimum_le_iff_lt_finrank_span hB hBc hBs hBa hl
     (successiveMinimum_pos hB hBa hl)).1 le_rfl
 
-/-- The rank of the lattice points in a positive dilate of a bounded closed absorbent set
-star-shaped about zero is the number of successive minima at most the dilation factor. Only indices
+/-- For a number field `K`, a finite `ι` and a discrete mixed image of `Λ`, the rank over `K` of the
+lattice points in a positive dilate of a bounded closed absorbent set star-shaped about zero is the
+number of successive minima at most the dilation factor. Only indices
 below the dimension `n` of the `K`-span of `Λ` are counted, since the minima have junk value zero
 from `n` on. For a full lattice, `n = #ι` by `Submodule.finrank_span_eq_card_of_isZLattice`. -/
 theorem finrank_span_setOf_mem [Finite ι] [DiscreteTopology Λ.mixedImage]
@@ -512,7 +536,8 @@ variable [Fintype ι]
 section Lattice
 
 open scoped Classical in
-/-- **The real minima are at most the minima over `K`**: below the dimension of the `K`-span of `Λ`,
+/-- **The real minima are at most the minima over `K`**: for a convex body `B` with `0` in its
+interior, below the dimension of the `K`-span of `Λ`,
 which is `#ι` for a full lattice, the `l`-th successive minimum of `Λ.mixedImage` is at most the
 `l`-th successive minimum of `Λ` over `K`. The mixed image need not be discrete. -/
 theorem successiveMin_mixedImage_le {B : ConvexBody (ι → mixedSpace K)}
@@ -533,7 +558,8 @@ theorem successiveMin_mixedImage_le {B : ConvexBody (ι → mixedSpace K)}
       (fun k ↦ mem_mixedImage.2 ⟨x k, (hxB k).1, rfl⟩) fun k ↦ (hxB k).2
 
 open scoped Classical in
-/-- **The minima over `K` are at most real minima of index `[K : ℚ]` times larger**: for every `l`,
+/-- **The minima over `K` are at most real minima of index `[K : ℚ]` times larger**: for a convex
+body `B` with `0` in its interior and every `l`,
 the `l`-th successive minimum of `Λ` over `K` is at most the `([K : ℚ] * l)`-th successive minimum
 of `Λ.mixedImage`. The mixed image need not be discrete. From the dimension of the `K`-span of `Λ`
 on, the left side is `0`. -/
@@ -685,7 +711,8 @@ private theorem prod_pow_finrank_eq (g : Fin (Fintype.card ι) → ℝ) :
 
 open scoped Classical in
 /-- Block-product lower bound on `∏ m, ZLattice.successiveMin Λ.mixedImage B m` in terms of the
-`[K : ℚ]`-th powers of `Λ.successiveMinimum B`. -/
+`[K : ℚ]`-th powers of `Λ.successiveMinimum B`, for a full lattice `Λ.mixedImage` and a convex body
+`B` with `0` in its interior. -/
 private theorem prod_successiveMinimum_pow_le_prod_successiveMin
     (Λ : Submodule (𝓞 K) (ι → K)) [DiscreteTopology Λ.mixedImage] [IsZLattice ℝ Λ.mixedImage]
     {B : ConvexBody (ι → mixedSpace K)}
@@ -704,8 +731,9 @@ private theorem prod_successiveMinimum_pow_le_prod_successiveMin
   exact Nat.le_add_right _ _
 
 open scoped Classical in
-/-- Block-product upper bound on `∏ m, ZLattice.successiveMin Λ.mixedImage B m` for a body balanced
-at every infinite place. -/
+/-- Block-product upper bound on `∏ m, ZLattice.successiveMin Λ.mixedImage B m` for a full
+lattice `Λ.mixedImage` and a convex body `B` with `0` in its interior, balanced at every infinite
+place. -/
 private theorem prod_successiveMin_le_integralBasisHouse_pow_mul_prod
     (Λ : Submodule (𝓞 K) (ι → K)) [DiscreteTopology Λ.mixedImage] [IsZLattice ℝ Λ.mixedImage]
     {B : ConvexBody (ι → mixedSpace K)}
@@ -770,7 +798,8 @@ theorem prod_successiveMinimum_pow_mul_measure_le_two_pow_mul_covolume
           ENNReal.ofReal (ZLattice.covolume Λ.mixedImage μ) := by rw [mixedEmbedding.finrank_pi]
 
 open scoped Classical in
-/-- **Minkowski's second theorem over `K`, upper bound** (`ℝ`-valued measure form):
+/-- **Minkowski's second theorem over `K`, upper bound** (`ℝ`-valued measure form): for a full
+`𝓞 K`-lattice `Λ` in `ι → K`, an additive Haar measure `μ` and a compact symmetric convex set `B`,
 `(∏ l, μ l ^ [K : ℚ]) * μ.real B ≤ 2 ^ ([K : ℚ] * card ι) * covolume Λ.mixedImage μ`. -/
 theorem prod_successiveMinimum_pow_mul_measureReal_le_two_pow_mul_covolume
     (Λ : Submodule (𝓞 K) (ι → K)) [DiscreteTopology Λ.mixedImage] [IsZLattice ℝ Λ.mixedImage]
@@ -836,8 +865,9 @@ theorem two_pow_div_factorial_mul_covolume_le_prod_successiveMinimum_pow_mul_mea
           rw [ENNReal.ofReal_mul hcK.le, mul_assoc]
 
 open scoped Classical in
-/-- **Minkowski's second theorem over `K`, lower bound** (`ℝ`-valued measure form): for a compact
-convex neighbourhood `B` of `0` balanced at every infinite place,
+/-- **Minkowski's second theorem over `K`, lower bound** (`ℝ`-valued measure form): for a full
+`𝓞 K`-lattice `Λ` in `ι → K`, an additive Haar measure `μ` and a compact convex neighbourhood `B` of
+`0` balanced at every infinite place,
 `2 ^ N / (N! · c_K ^ N) * covolume Λ.mixedImage μ ≤ (∏ l, μ l ^ [K : ℚ]) * μ.real B`. -/
 theorem two_pow_div_factorial_mul_covolume_le_prod_successiveMinimum_pow_mul_measureReal
     (Λ : Submodule (𝓞 K) (ι → K)) [DiscreteTopology Λ.mixedImage] [IsZLattice ℝ Λ.mixedImage]

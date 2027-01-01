@@ -38,8 +38,8 @@ is an integer, and about descent of integral elements along field extensions.
   number fields, every `ℤ`-basis of `𝓞 F` extends to a `ℤ`-basis of `𝓞 L`.
 * `IntermediateField.toSubalgebra_le_of_forall_isIntegral_mem`: an embedded number field lies
   in a rational subalgebra if all its algebraic integers lie there.
-* `Submodule.exists_zsmul_mem_of_mem_span`: a vector in the `K`-span of an `𝓞 K`-module has a
-  nonzero integer multiple in it.
+* `Submodule.exists_zsmul_mem_of_mem_span`: for an algebraic extension `K` of `ℚ`, a vector in the
+  `K`-span of an `𝓞 K`-submodule of a `K`-vector space has a nonzero integer multiple in it.
 -/
 
 public section

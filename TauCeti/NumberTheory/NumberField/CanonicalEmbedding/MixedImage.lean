@@ -64,6 +64,8 @@ is finitely generated, and it spans over `ℝ` exactly when `Λ` spans over `K`.
   exactly when the module spans `ι → K` over `K`.
 * `Submodule.isZLattice_mixedImage`, `Submodule.isZLattice_mixedImage_iff`: a discrete mixed
   image is a full lattice exactly when the module spans `ι → K` over `K`.
+* `Submodule.finrank_span_eq_card_of_isZLattice`: if the mixed image is a full lattice, the `K`-span
+  of the module has dimension `#ι`.
 * `Submodule.finite_setOf_gauge_le`: if the mixed image is discrete, only finitely many vectors of
   the module have a mixed embedding of bounded gauge with respect to a relatively compact absorbent
   set.

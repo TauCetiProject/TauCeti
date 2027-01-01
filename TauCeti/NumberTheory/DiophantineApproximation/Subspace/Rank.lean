@@ -17,24 +17,27 @@ In one direction no hypothesis is needed: for all forms and every real level, ev
 minimum over `K` of an approximation domain below the rank of its span is at most one. For a
 positive level and forms linearly independent at the infinite places and at the places of `S₀`,
 the converse holds as well: the rank of the span is exactly the number of minima at most one. For a
-nonnegative level, any family realizing the minima spans the domain with its first `r` vectors,
-where `r` is this rank; for independent forms and a positive level one exists by
+nonnegative level and any forms, let `r` be this rank and let `n ≥ r`. Then any `n` independent
+vectors of the module realizing the first `n` minima span the domain with their first `r` members;
+for independent forms and a positive level, such a family of `#ι` vectors exists by
 `TauCeti.NumberField.exists_linearIndependent_mem_smul_successiveMinimum_approx`. These
 statements let arguments about the dimensions and spans of domains use the geometry of their
 successive minima without choosing a new basis.
 
-Equivalently, below the ambient dimension a successive minimum is at most one exactly when its
-index is below the rank (`TauCeti.NumberField.successiveMinimum_approx_le_one_iff`); these minima
-are positive (`TauCeti.NumberField.successiveMinimum_approx_pos`) and nondecreasing
-(`TauCeti.NumberField.monotoneOn_successiveMinimum_approx`).
+Equivalently, for such forms and a positive level, a successive minimum below the ambient dimension
+is at most one exactly when its index is below the rank
+(`TauCeti.NumberField.successiveMinimum_approx_le_one_iff`); these minima are positive
+(`TauCeti.NumberField.successiveMinimum_approx_pos`) and, even without independence of the forms,
+nondecreasing (`TauCeti.NumberField.monotoneOn_successiveMinimum_approx`).
 
 The threshold is non-strict: vectors on the boundary of the closed approximation body belong
 to the domain. Only indices below the ambient dimension are counted, since later successive
 minima have junk value zero. The rank and spanning statements allow rank zero and full rank.
 
-When the domain spans a nonzero proper subspace, of rank `R`, the minima beyond the rank contain
-a large jump: some `k` with `R ≤ k < #ι` has `(μ (k - 1) / μ k) ^ (#ι - R) ≤ (μ (#ι - 1))⁻¹`
-(`TauCeti.NumberField.exists_div_pow_le_inv`). This chooses the splitting index `k` at which the
+When, for such forms and a positive level, the domain spans a nonzero proper subspace, of rank `R`,
+the minima beyond the rank contain a large jump: some `k` with `R ≤ k < #ι` has
+`(μ (k - 1) / μ k) ^ (#ι - R) ≤ (μ (#ι - 1))⁻¹` (`TauCeti.NumberField.exists_div_pow_le_inv`).
+This chooses the splitting index `k` at which the
 Plücker vectors of the `p`-subfamilies of the corrected family that meet the first `k` indices lie
 in an exterior-power approximation domain, where the jump `μ k / μ (k - 1)` makes the last
 minimum large.
@@ -76,8 +79,9 @@ theorem successiveMinimum_le_one_of_lt_finrank_approxSpan {S₀ : Finset (Finite
   exact (mem_approxDomain.1 hx).1
 
 open scoped Classical in
-/-- The rank of an approximation domain of positive level is the number of its successive
-minima over `K` at most one, including minima equal to one. -/
+/-- For forms independent at the infinite places and at `S₀`, the rank of an approximation domain of
+positive level is the number of its successive minima over `K`, with index below `#ι`, that are at
+most one, including minima equal to one. -/
 theorem finrank_approxSpan {S₀ : Finset (FinitePlace K)}
     {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
     (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
@@ -98,8 +102,9 @@ theorem finrank_approxSpan {S₀ : Finset (FinitePlace K)}
     ((convex_approxBody L c Q).starConvex (mem_of_mem_nhds h0)) (absorbent_nhds_zero h0) hn
     (t := (1 : ℝ)) zero_lt_one
 
-/-- Below `#ι`, a successive minimum over `K` of an approximation domain of positive level is at
-most one exactly when its index is below the rank of the domain. -/
+/-- For forms independent at the infinite places and at `S₀`, a successive minimum over `K`, with
+index below `#ι`, of an approximation domain of positive level is at most one exactly when its index
+is below the rank of the domain. -/
 theorem successiveMinimum_approx_le_one_iff {S₀ : Finset (FinitePlace K)}
     {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
     (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
@@ -119,27 +124,29 @@ theorem successiveMinimum_approx_le_one_iff {S₀ : Finset (FinitePlace K)}
     (hl.trans_eq hn.symm) one_pos
 
 open scoped Classical in
-/-- A family realizing the successive minima spans an approximation domain with its first
-`r` vectors, where `r` is the rank of the domain. The forms need not be independent, and the level
-may be zero. -/
+/-- Let `r` be the rank of an approximation domain of nonnegative level and let `r ≤ n`. Any `n`
+independent vectors of the module realizing its first `n` successive minima span the domain with
+their first `r` members. The forms need not be independent. At level zero the module may span a
+proper subspace of `ι → K`, and then it has no `#ι` independent vectors. -/
 theorem approxSpan_eq_span_image {S₀ : Finset (FinitePlace K)}
     {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
-    (c : AbsoluteValue K ℝ → ι → ℝ) {Q : ℝ} (hQ : 0 ≤ Q)
-    {x : Fin (Fintype.card ι) → ι → K} (hx : LinearIndependent K x)
+    (c : AbsoluteValue K ℝ → ι → ℝ) {Q : ℝ} (hQ : 0 ≤ Q) {n : ℕ}
+    (hn : finrank K (approxSpan S₀ L c Q) ≤ n) {x : Fin n → ι → K} (hx : LinearIndependent K x)
     (hxΛ : ∀ l, x l ∈ approxModule S₀ L c Q)
-    (hxB : ∀ l : Fin (Fintype.card ι), (fun j ↦ mixedEmbedding K (x l j)) ∈
+    (hxB : ∀ l : Fin n, (fun j ↦ mixedEmbedding K (x l j)) ∈
       (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) l • approxBody L c Q) :
     approxSpan S₀ L c Q =
       Submodule.span K (x '' {l | l.val < finrank K (approxSpan S₀ L c Q)}) := by
   have h0 : 0 ∈ approxBody L c Q := mem_approxBody.2 fun w i ↦ by
     simpa using Real.rpow_nonneg hQ _
-  rw [approxSpan_eq_span_mixedEmbedding c hQ]
+  rw [approxSpan_eq_span_mixedEmbedding c hQ] at hn ⊢
   exact Submodule.span_setOf_mem_eq_span_image ((convex_approxBody L c Q).starConvex h0)
-    ((Submodule.rank_le _).trans_eq rank_fun') (t := (1 : ℝ)) zero_lt_one hx hxΛ hxB
+    (t := (1 : ℝ)) zero_lt_one (by rw [← finrank_eq_rank]; exact_mod_cast hn) hx hxΛ hxB
 
 /-- **A jump among the successive minima beyond the rank** (Bombieri–Gubler (7.41)). Let the
-approximation domain at a positive level span a nonzero proper subspace, of rank `R`, and let
-`μ` be its successive minima over `K`. Then some `k` with `R ≤ k < #ι` has
+forms be independent at the infinite places and at `S₀`, let the approximation domain at a positive
+level span a nonzero proper subspace, of rank `R`, and let `μ` be its successive
+minima over `K`. Then some `k` with `R ≤ k < #ι` has
 `(μ (k - 1) / μ k) ^ (#ι - R) ≤ (μ (#ι - 1))⁻¹`.
 
 `R ≥ 1` is needed: it gives `μ (R - 1) ≤ 1`, which bounds the product of the ratios

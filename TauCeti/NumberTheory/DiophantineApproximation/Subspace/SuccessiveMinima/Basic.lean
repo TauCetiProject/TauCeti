@@ -11,10 +11,10 @@ public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.SuccessiveMini
 /-!
 # Basic properties of successive minima of an approximation domain
 
-For independent forms and positive level, the successive minima over the number field are
-positive and nondecreasing below the ambient dimension and are realized by one linearly
-independent family. This family supplies simultaneous infinite-place bounds for the balancing
-argument and the estimates on individual minima.
+For forms independent at the infinite places and at the places of `S₀`, and a positive level, the
+successive minima over the number field are positive and nondecreasing below the ambient dimension
+and are realized by one linearly independent family. This family supplies simultaneous
+infinite-place bounds for the balancing argument and the estimates on individual minima.
 -/
 
 public section
