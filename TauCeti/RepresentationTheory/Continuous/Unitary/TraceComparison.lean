@@ -14,9 +14,10 @@ import TauCeti.RepresentationTheory.Continuous.Integrated.CompactnessCriterion
 Let `G` be a locally profinite group that is not compact, and let `(πᵢ)` be strongly continuous
 representations of `G` on Hilbert spaces in which the vectors fixed by a compact open subgroup `J`
 form finite-dimensional spaces. The space `C_c^∞(G)` of locally constant functions with compact
-support acts on each of them. This file proves that the value `f(1)` is not a combination of the
-characters of the `πᵢ` with integral coefficients: if `∑ᵢ cᵢ tr πᵢ(f) = z f(1)` for every `f`, with
-a convergent series, and the nonzero `cᵢ` are bounded away from `0`, then `z = 0`.
+support acts on each of them by `πᵢ(f) v = ∫ g, f g • πᵢ g v ∂m`, for a fixed Haar measure `m` on
+`G`. This file proves that the value `f(1)` is not a combination of the characters of the `πᵢ` with
+integral coefficients: if `∑ᵢ cᵢ tr πᵢ(f) = z f(1)` for every `f`, with a convergent series, and the
+nonzero `cᵢ` are bounded away from `0`, then `z = 0`.
 
 This is a step in the comparison of two trace formulas. Consider the quotients by the centre of
 `GL(2)` and of the unit group of a quaternion algebra, that is, representations with trivial central
@@ -44,9 +45,10 @@ representation at `f`.
   irreducible unitary representations with the same traces up to multiples of `f(1)` are equivalent
   member by member along a bijection of the index types.
 
-The last two results are for irreducible unitary representations of a unimodular group, and assume
-that `πᵢ(f)` is Hilbert–Schmidt for every locally constant `f` with compact support. This holds if
-the vectors of `πᵢ` fixed by each compact open subgroup form a finite-dimensional space, by
+The last two results are for irreducible unitary representations of a unimodular group, that is, `m`
+is also invariant under inversion, and assume that `πᵢ(f)` is Hilbert–Schmidt for every locally
+constant `f` with compact support. This holds if the vectors of `πᵢ` fixed by each compact open
+subgroup form a finite-dimensional space, by
 `ContRepresentation.locallyConstantIntegratedOperator_mem_hilbertSchmidt`.
 
 ## Proof
@@ -86,8 +88,9 @@ variable {𝕜 G ι : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTop
 /-! ### The scalar term -/
 
 omit [T2Space G] in
-/-- If the series `∑ᵢ cᵢ tr πᵢ(e_J)` converges, where the nonzero `cᵢ` are bounded away from `0`,
-then only finitely many `πᵢ` with `cᵢ ≠ 0` have nonzero vectors fixed by `J`. -/
+/-- For a Haar measure, if the series `∑ᵢ cᵢ tr πᵢ(e_J)` converges, where the nonzero `cᵢ` are
+bounded away from `0`, then only finitely many `πᵢ` with `cᵢ ≠ 0` have nonzero vectors fixed by
+`J`. -/
 private theorem finite_setOf_invariants_ne_bot {c : ι → 𝕜} {δ : ℝ} (hδ : 0 < δ)
     (hc : ∀ i, c i ≠ 0 → δ ≤ ‖c i‖) (hfd : ∀ i, c i ≠ 0 →
       FiniteDimensional 𝕜 ((π i).restrict (J : Subgroup G).subtype).invariants)
@@ -105,11 +108,12 @@ private theorem finite_setOf_invariants_ne_bot {c : ι → 𝕜} {δ : ℝ} (hδ
   exact (hc i hi).trans (le_mul_of_one_le_right (norm_nonneg _) h1)
 
 include hJ in
-/-- **The scalar term vanishes.** Let `J` be a compact open subgroup of a noncompact group `G`, let
-`(πᵢ)` be strongly continuous representations of `G` on Hilbert spaces, and let `(cᵢ)` be
-coefficients whose nonzero values are bounded away from `0`, for instance integers. Suppose that the
-vectors of `πᵢ` fixed by `J` form a finite-dimensional space whenever `cᵢ ≠ 0`. If
-`∑ᵢ cᵢ tr πᵢ(f) = z f(1)` for every locally constant `f` with compact support, then `z = 0`. -/
+/-- **The scalar term vanishes.** Let `J` be a compact open subgroup of a noncompact group `G` with
+a Haar measure `m`, by which `πᵢ(f)` is defined, let `(πᵢ)` be strongly continuous representations
+of `G` on Hilbert spaces, and let `(cᵢ)` be coefficients whose nonzero values are bounded away from
+`0`, for instance integers. Suppose that the vectors of `πᵢ` fixed by `J` form a finite-dimensional
+space whenever `cᵢ ≠ 0`. If `∑ᵢ cᵢ tr πᵢ(f) = z f(1)` for every locally constant `f` with compact
+support, then `z = 0`. -/
 theorem eq_zero_of_hasSum_mul_trace_eq_mul_apply_one [NoncompactSpace G]
     {c : ι → 𝕜} {δ : ℝ} (hδ : 0 < δ) (hc : ∀ i, c i ≠ 0 → δ ≤ ‖c i‖)
     (hfd : ∀ i, c i ≠ 0 →
@@ -133,11 +137,12 @@ theorem eq_zero_of_hasSum_mul_trace_eq_mul_apply_one [NoncompactSpace G]
       𝕜 m f).1 ((mul_eq_zero_iff_left hz).1 h0)
 
 include hJ in
-/-- **The scalar terms agree.** Let `J` be a compact open subgroup of a noncompact group `G`, and
-let `(πᵢ)` and `(ρⱼ)` be families of strongly continuous representations of `G` on Hilbert spaces,
-in each of which the vectors fixed by `J` form a finite-dimensional space. If for every locally
-constant `f` with compact support the numbers `∑ᵢ tr πᵢ(f) - a f(1)` and `∑ⱼ tr ρⱼ(f) - b f(1)`
-agree, then `a = b`. Their common value `t` may depend on `f` in any way. -/
+/-- **The scalar terms agree.** Let `J` be a compact open subgroup of a noncompact group `G` with a
+Haar measure `m`, by which `πᵢ(f)` and `ρⱼ(f)` are defined, and let `(πᵢ)` and `(ρⱼ)` be families of
+strongly continuous representations of `G` on Hilbert spaces, in each of which the vectors fixed by
+`J` form a finite-dimensional space. If for every locally constant `f` with compact support the
+numbers `∑ᵢ tr πᵢ(f) - a f(1)` and `∑ⱼ tr ρⱼ(f) - b f(1)` agree, then `a = b`. Their common value
+`t` may depend on `f` in any way. -/
 theorem eq_of_hasSum_trace_add_mul_apply_one [NoncompactSpace G] {κ : Type*}
     {K : κ → Type*} [∀ j, NormedAddCommGroup (K j)] [∀ j, InnerProductSpace 𝕜 (K j)]
     [∀ j, NormedSpace ℝ (K j)] [∀ j, CompleteSpace (K j)] {ρ : ∀ j, ContRepresentation 𝕜 G (K j)}
@@ -188,12 +193,13 @@ section Irreducible
 variable {H : ι → Type*} [∀ i, NormedAddCommGroup (H i)] [∀ i, InnerProductSpace ℂ (H i)]
   [∀ i, CompleteSpace (H i)] {π : ∀ i, ContRepresentation ℂ G (H i)}
 
-/-- **Independence of characters with a scalar term.** Let `(πᵢ)` be strongly continuous
-irreducible unitary representations of a noncompact locally profinite unimodular group `G`, possibly
-equivalent to each other, and let `(cᵢ)` be coefficients whose nonzero values are bounded away from
-`0`, for instance integers. Suppose that `πᵢ(f)` is Hilbert–Schmidt for every test function `f`
-whenever `cᵢ ≠ 0`. If `∑ᵢ cᵢ tr πᵢ(f) = z f(1)` for every locally constant `f` with compact support,
-then the coefficients of each unitary equivalence class add up to zero; also `z = 0`, by
+/-- **Independence of characters with a scalar term.** Let `m` be a Haar measure that is invariant
+under inversion, by which `πᵢ(f)` is defined. Let `(πᵢ)` be strongly continuous irreducible unitary
+representations of a noncompact locally profinite unimodular group `G`, possibly equivalent to each
+other, and let `(cᵢ)` be coefficients whose nonzero values are bounded away from `0`, for instance
+integers. Suppose that `πᵢ(f)` is Hilbert–Schmidt for every test function `f` whenever `cᵢ ≠ 0`. If
+`∑ᵢ cᵢ tr πᵢ(f) = z f(1)` for every locally constant `f` with compact support, then the coefficients
+of each unitary equivalence class add up to zero; also `z = 0`, by
 `ContRepresentation.eq_zero_of_hasSum_mul_trace_eq_mul_apply_one`. -/
 theorem hasSum_unitarilyEquivalent_zero_of_hasSum_mul_trace [NoncompactSpace G]
     (hu : ∀ i, (π i).IsUnitary) (hπ : ∀ i v, Continuous fun g ↦ π i g v)
@@ -224,7 +230,8 @@ theorem hasSum_unitarilyEquivalent_zero_of_hasSum_mul_trace [NoncompactSpace G]
       h ((HaarMeasureWithValues.ofMeasureRCLike ℂ m).convolution
         (compactlySupported.involution ℂ G f) f)
 
-/-- **Comparison of two families of representations.** Let `(πᵢ)` and `(ρⱼ)` be families of
+/-- **Comparison of two families of representations.** Let `m` be a Haar measure that is invariant
+under inversion, by which `πᵢ(f)` and `ρⱼ(f)` are defined. Let `(πᵢ)` and `(ρⱼ)` be families of
 strongly continuous irreducible unitary representations of a noncompact locally profinite unimodular
 group `G`, all acting by Hilbert–Schmidt operators on locally constant functions with compact
 support. If for every such `f` the numbers `∑ᵢ tr πᵢ(f) - a f(1)` and `∑ⱼ tr ρⱼ(f) - b f(1)` agree,

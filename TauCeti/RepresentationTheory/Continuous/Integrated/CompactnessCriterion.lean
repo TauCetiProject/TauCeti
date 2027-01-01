@@ -13,12 +13,14 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.Convolution
 # Compactness of a group from the action of functions of a fixed level
 
 Let `J` be a compact open subgroup of a Hausdorff topological group `G`, and let `(πᵢ)` be strongly
-continuous representations of `G` on Banach spaces. Suppose that only finitely many `πᵢ` have
-nonzero vectors fixed by `J`, and that these vectors form finite-dimensional spaces. The
-`J`-bi-invariant functions with compact support act on these spaces of fixed vectors, and such a
-function acts by zero in `πᵢ` if it acts by zero on the fixed vectors of `πᵢ`. Hence the
-`J`-bi-invariant functions that act by zero in every `πᵢ` form a subspace of finite codimension. If
-this subspace is zero, then there are only finitely many double cosets of `J`, and `G` is compact.
+continuous representations of `G` on Banach spaces. A locally constant function `f` with compact
+support acts by `πᵢ(f) v = ∫ g, f g • πᵢ g v ∂m`, for a fixed Haar measure `m` on `G`. Suppose that
+only finitely many `πᵢ` have nonzero vectors fixed by `J`, and that these vectors form
+finite-dimensional spaces. The `J`-bi-invariant functions with compact support act on these spaces
+of fixed vectors, and such a function acts by zero in `πᵢ` if it acts by zero on the fixed vectors
+of `πᵢ`. Hence the `J`-bi-invariant functions that act by zero in every `πᵢ` form a subspace of
+finite codimension. If this subspace is zero, then there are only finitely many double cosets of
+`J`, and `G` is compact.
 
 ## Main results
 
@@ -40,9 +42,9 @@ variable {𝕜 G ι : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTop
   (m : Measure G) [m.IsHaarMeasure] {J : OpenSubgroup G} (hJ : IsCompact (J : Set G))
   {π : ∀ i, ContRepresentation 𝕜 G (V i)} (hπ : ∀ i v, Continuous fun g ↦ π i g v)
 
-/-- The `J`-bi-invariant functions that act by zero in a representation form a subspace of finite
-codimension, if the vectors fixed by `J` form a finite-dimensional space `W`: such a function acts
-by zero if it acts by zero on `W`, and it maps `W` to itself. -/
+/-- For a Haar measure, the `J`-bi-invariant functions that act by zero in a representation form a
+subspace of finite codimension, if the vectors fixed by `J` form a finite-dimensional space `W`:
+such a function acts by zero if it acts by zero on `W`, and it maps `W` to itself. -/
 private theorem coFG_ker_comp_subtype (i : ι)
     [FiniteDimensional 𝕜 ((π i).restrict (J : Subgroup G).subtype).invariants] :
     Submodule.CoFG (M := LinearMap.range (toCompactlySupported (A := 𝕜) J hJ))
@@ -68,9 +70,9 @@ private theorem coFG_ker_comp_subtype (i : ι)
   have h0 := congr(($hf ⟨_, hP.map_mem v⟩ : V i))
   exact congr($(hr f) v).symm.trans (by simpa [F, Φ] using h0)
 
-/-- The `J`-bi-invariant functions that act by zero in every `πᵢ` form a subspace of finite
-codimension, if only finitely many `πᵢ` have nonzero vectors fixed by `J` and these vectors form
-finite-dimensional spaces. -/
+/-- For a Haar measure, the `J`-bi-invariant functions that act by zero in every `πᵢ` form a
+subspace of finite codimension, if only finitely many `πᵢ` have nonzero vectors fixed by `J` and
+these vectors form finite-dimensional spaces. -/
 theorem coFG_iInf_ker_comp_subtype
     (hfd : ∀ i, FiniteDimensional 𝕜 ((π i).restrict (J : Subgroup G).subtype).invariants)
     (hfin : {i | ((π i).restrict (J : Subgroup G).subtype).invariants ≠ ⊥}.Finite) :
@@ -95,7 +97,8 @@ include hJ in
 /-- **A compactness criterion.** Let `J` be a compact open subgroup of `G`, and let `(πᵢ)` be
 strongly continuous representations on Banach spaces, of which only finitely many have nonzero
 vectors fixed by `J`, and these vectors form finite-dimensional spaces. If no nonzero
-`J`-bi-invariant function acts by zero in every `πᵢ`, then `G` is compact. -/
+`J`-bi-invariant function acts by zero in every `πᵢ`, for a Haar measure on `G`, then `G` is
+compact. -/
 theorem compactSpace_of_finite_setOf_invariants_ne_bot
     (hfd : ∀ i, FiniteDimensional 𝕜 ((π i).restrict (J : Subgroup G).subtype).invariants)
     (hfin : {i | ((π i).restrict (J : Subgroup G).subtype).invariants ≠ ⊥}.Finite)

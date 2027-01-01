@@ -41,7 +41,8 @@ Hecke function `f` (`Subgroup.IsHeckeFunction.comp_inv`), which gives an `A`-lin
 finite sum of its values times the indicators of the double cosets
 (`Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset`). These indicators are linearly
 independent (`Subgroup.HeckeFunctionAlgebra.linearIndependent_indicatorDoubleCoset`), so there are
-only finitely many of them if `𝓗(G, K; A)` is a finitely generated module
+only finitely many of them if `𝓗(G, K; A)` is a finitely generated module and `A` satisfies the
+strong rank condition, as every nontrivial commutative ring does
 (`Subgroup.HeckeFunctionAlgebra.finite_doubleCoset_of_finite`).
 
 The map `f ↦ h_f`, `h_f (x K, y K) = f (x⁻¹ y)`, is an isomorphism of `A`-algebras
@@ -213,7 +214,8 @@ theorem Subgroup.HeckeFunctionAlgebra.linearIndependent_indicatorDoubleCoset :
   simp [Set.indicator_apply, Pi.single_apply, hmem]
 
 variable (K A) in
-/-- If the Hecke functions form a finitely generated module, then there are only finitely many
+/-- If the Hecke functions form a finitely generated module over coefficients `A` that satisfy the
+strong rank condition, for instance a nontrivial commutative ring, then there are only finitely many
 double cosets of `K`. -/
 theorem Subgroup.HeckeFunctionAlgebra.finite_doubleCoset_of_finite [StrongRankCondition A]
     [Module.Finite A (K.HeckeFunctionAlgebra A)] : Finite (DoubleCoset.Quotient (K : Set G) K) :=

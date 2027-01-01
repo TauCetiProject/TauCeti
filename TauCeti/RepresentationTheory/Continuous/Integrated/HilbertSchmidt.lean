@@ -10,7 +10,6 @@ public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
 public import TauCeti.RepresentationTheory.Continuous.Integrated.LocallyConstant
 public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Isometry
-import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 import TauCeti.Analysis.OperatorIdeal.Family.Carrier
 import TauCeti.Analysis.OperatorIdeal.Family.HilbertSchmidt.Identity
 import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
@@ -48,7 +47,7 @@ converges.
   space.
 * `ContRepresentation.locallyConstantIntegratedOperator_mem_hilbertSchmidt`: if the vectors fixed by
   each compact open subgroup form a finite-dimensional space, then `π(f)` is Hilbert–Schmidt for
-  every locally constant `f`.
+  every locally constant `f`, if the measure is a Haar measure.
 * `ContRepresentation.summable_unitarilyEquivalent_of_summable_mul_sq_hilbertSchmidtNorm`:
   summability of the coefficients of an equivalence class.
 * `ContRepresentation.finite_setOf_unitarilyEquivalent_of_summable`: finiteness of multiplicities.
@@ -174,20 +173,9 @@ theorem locallyConstantIntegratedOperator_normalizedIndicator_mem_hilbertSchmidt
     locallyConstantIntegratedOperator π hπ μ
         (HeckeAlgebra.normalizedIndicator _ J hJ h).toCompactlySupported ∈
         ((hilbertSchmidt 𝕜).operatorGauge V V).finiteSubmodule ↔
-      FiniteDimensional 𝕜 (π.restrict (J : Subgroup G).subtype).invariants := by
-  have hP := isProj_locallyConstantIntegratedOperator_normalizedIndicator π hπ μ h
-  set P := locallyConstantIntegratedOperator π hπ μ
-    (HeckeAlgebra.normalizedIndicator _ J hJ h).toCompactlySupported
-  refine ⟨fun hHS ↦ (isCompactOperator_of_mem_finiteSubmodule_hilbertSchmidt
-    hHS).finiteDimensional_of_isProj hP, fun _ ↦ ?_⟩
-  -- `P` factors through the identity of the finite-dimensional space of fixed vectors.
-  set W := (π.restrict (J : Subgroup G).subtype).invariants
-  have hfac : P = W.subtypeL ∘L (ContinuousLinearMap.id 𝕜 W ∘L P.codRestrict W hP.map_mem) := by
-    ext v
-    simp
-  rw [hfac]
-  exact comp_left_mem_finiteSubmodule _
-    (comp_right_mem_finiteSubmodule id_mem_finiteSubmodule_hilbertSchmidt _)
+      FiniteDimensional 𝕜 (π.restrict (J : Subgroup G).subtype).invariants :=
+  mem_finiteSubmodule_hilbertSchmidt_iff_of_isProj
+    (isProj_locallyConstantIntegratedOperator_normalizedIndicator π hπ μ h)
 
 /-- If the vectors fixed by each compact open subgroup form a finite-dimensional space, then every
 `π(f)` with `f` locally constant of compact support is Hilbert–Schmidt, for a Haar measure. -/
