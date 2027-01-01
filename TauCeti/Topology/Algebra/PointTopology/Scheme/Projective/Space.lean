@@ -9,9 +9,12 @@ public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.HomogeneousCoordinates
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Charts
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
+import TauCeti.Analysis.Normed.Field.DivMul
 import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Field
+import TauCeti.Topology.Algebra.PointTopology.Scheme.Functoriality
 
 /-!
 # Points of projective space in homogeneous coordinates
@@ -29,10 +32,15 @@ the points, `v ↦ projPoint v` is continuous on the nonzero vectors: on the sta
 `D₊(X_k)` it is the chart map applied to the evaluation `X_i / X_k ↦ v i / v k`. So
 `ℙ(K^ι)(K)` is a continuous image of the nonzero vectors of `K^ι`.
 
-Over a nonarchimedean local field `K` every point has homogeneous coordinates in the valuation
-ring with one coordinate equal to `1`: divide by a coordinate of largest valuation. These
-coordinate vectors form a compact set, so `ℙ(K^ι)(K)` is compact. This is the projective case
-of the compactness of the points of a proper scheme over a local field.
+Suppose that `K` has a compact subset `B` such that every nonzero vector `v` of `K^ι` has a nonzero
+coordinate `v k` with all quotients `v i / v k` in `B`. Then every point has homogeneous
+coordinates in `B` with one coordinate equal to `1`. These coordinate vectors form a compact set, so
+`ℙ(K^ι)(K)` is compact
+(`TauCeti.SchemePointTopology.compactSpace_points_projToSpec_of_isCompact`). This applies to a
+nonarchimedean local field, with `B` the valuation ring, dividing by a coordinate of largest
+valuation; and to a normed field with compact closed balls, such as `ℂ`, and its universe lifts,
+with `B` the closed unit ball, dividing by a coordinate of largest norm. This is the projective case
+of the compactness of the points of a proper scheme over a locally compact field.
 
 ## Main declarations
 
@@ -43,9 +51,13 @@ of the compactness of the points of a proper scheme over a local field.
   coordinates, which may be chosen with a coordinate equal to `1`.
 * `TauCeti.SchemePointTopology.continuous_projPoint`: over a topological field, the point
   depends continuously on its nonzero coordinate vector.
+* `TauCeti.SchemePointTopology.compactSpace_points_projToSpec_of_isCompact`: the compactness
+  criterion above.
+* `TauCeti.SchemePointTopology.compactSpace_points_projToSpec_of_properSpace`: over a normed field
+  `K` with compact closed balls, such as `ℂ` or `ULift ℂ`, the `K`-points of `Proj (Sym_K M)` form a
+  compact space for every finite-dimensional `M`.
 * `TauCeti.SchemePointTopology.compactSpace_points_projToSpec_of_isNonarchimedeanLocalField`:
-  over a nonarchimedean local field `K`, the `K`-points of `Proj (Sym_K (ι → K))` form a compact
-  space.
+  the same over a nonarchimedean local field.
 
 ## References
 
@@ -58,11 +70,13 @@ public section
 open CategoryTheory AlgebraicGeometry HomogeneousLocalization TauCeti.SymmetricAlgebra
 open scoped TauCeti.PointTopology TauCeti.SchemePointTopology
 
-universe u
+-- Lean does not infer `u` and `v` from the universe `max u v` of the field, and the search for them
+-- is slow or times out. So the universes are given explicitly below.
+universe u v
 
 namespace TauCeti.SchemePointTopology
 
-variable {K : Type u} [Field K] {ι : Type u}
+variable {K : Type (max u v)} [Field K] {ι : Type v}
 
 section Coordinates
 
@@ -95,15 +109,15 @@ noncomputable def projPoint (v : ι → K) (hv : v ≠ 0) : Points (R := K) (pro
     obtain ⟨k, hk⟩ := Function.ne_iff.mp hv
     have h := (chartPoint (projToSpec K (ι → K))
       (CommAlgCat.of K (Away (homogeneousSubmodule K (ι → K)) (projCoord K k)))
-      _ (awayι_projCoord_projToSpec k) (projChartEval v (IsUnit.mk0 _ hk))).property
+      _ (awayι_projCoord_projToSpec.{u, v} k) (projChartEval v (IsUnit.mk0 _ hk))).property
     rw [chartPoint_val] at h
-    rw [fromOfGlobalSections_projEval_eq hk]
+    rw [fromOfGlobalSections_projEval_eq.{u, v} hk]
     exact h⟩
 
 /-- The underlying morphism of `projPoint v` is `Proj.fromOfGlobalSections` of the evaluation
 at `v`. -/
 theorem projPoint_val (v : ι → K) (hv : v ≠ 0) :
-    (projPoint v hv).val = Proj.fromOfGlobalSections (homogeneousSubmodule K (ι → K))
+    (projPoint.{u, v} v hv).val = Proj.fromOfGlobalSections (homogeneousSubmodule K (ι → K))
       ((Scheme.ΓSpecIso (.of K)).inv.hom.comp (projEval v : _ →+* K))
       (by exact map_irrelevant_comp_projEval_eq_top _ hv) :=
   (rfl)
@@ -111,7 +125,7 @@ theorem projPoint_val (v : ι → K) (hv : v ≠ 0) :
 /-- **Homogeneous coordinates are defined up to a scalar.** Rescaling the coordinates by a
 nonzero scalar does not change the point. -/
 theorem projPoint_smul {v : ι → K} (hv : v ≠ 0) {c : K} (hc : c ≠ 0) :
-    projPoint (c • v) (smul_ne_zero hc hv) = projPoint v hv :=
+    projPoint.{u, v} (c • v) (smul_ne_zero hc hv) = projPoint.{u, v} v hv :=
   Subtype.ext <| TauCeti.ProjectiveSpectrum.fromOfGlobalSections_eq_of_unit_rescaling _ _ _
     (Units.map (Scheme.ΓSpecIso (.of K)).inv.hom.toMonoidHom (Units.mk0 c hc))
     (fun n a ha ↦ by simp [projEval_smul_of_mem c v ha]) _
@@ -123,27 +137,29 @@ variable [DecidableEq ι]
 /-- On the standard chart `D₊(X_k)`, the point with homogeneous coordinates `v` is the chart
 applied to the evaluation `X_i / X_k ↦ v i / v k`. -/
 theorem projPoint_eq_chartPoint {v : ι → K} {k : ι} (hk : v k ≠ 0) :
-    projPoint v (Function.ne_iff.mpr ⟨k, hk⟩) = chartPoint (projToSpec K (ι → K))
+    projPoint.{u, v} v (Function.ne_iff.mpr ⟨k, hk⟩) = chartPoint (projToSpec K (ι → K))
       (CommAlgCat.of K (Away (homogeneousSubmodule K (ι → K)) (projCoord K k)))
-      _ (awayι_projCoord_projToSpec k) (projChartEval v (IsUnit.mk0 _ hk)) :=
+      _ (awayι_projCoord_projToSpec.{u, v} k) (projChartEval v (IsUnit.mk0 _ hk)) :=
   Subtype.ext <| by
-    rw [chartPoint_val, projPoint_val]
-    exact fromOfGlobalSections_projEval_eq hk
+    rw [chartPoint_val, projPoint_val.{u, v}]
+    exact fromOfGlobalSections_projEval_eq.{u, v} hk
 
 /-- The point with homogeneous coordinates `v` pulls the standard chart `D₊(X_k)` back to the
 basic open of `v k` in `Spec K`. -/
 theorem projPoint_preimage_basicOpen (v : ι → K) (hv : v ≠ 0) (k : ι) :
-    (projPoint v hv).val ⁻¹ᵁ Proj.basicOpen (homogeneousSubmodule K (ι → K)) (projCoord K k) =
+    (projPoint.{u, v} v hv).val ⁻¹ᵁ
+        Proj.basicOpen (homogeneousSubmodule K (ι → K)) (projCoord K k) =
       (Spec (.of K)).basicOpen ((Scheme.ΓSpecIso (.of K)).inv.hom (v k)) := by
-  rw [projPoint_val, Proj.fromOfGlobalSections_preimage_basicOpen _ _ _ one_pos (projCoord_mem k),
+  rw [projPoint_val.{u, v},
+    Proj.fromOfGlobalSections_preimage_basicOpen _ _ _ one_pos (projCoord_mem k),
     RingHom.comp_apply, RingHom.coe_coe, projEval_projCoord]
 
 /-- The point with homogeneous coordinates `v` lies on the standard chart `D₊(X_k)` exactly when
 `v k ≠ 0`. -/
 theorem projPoint_mem_basicOpen_iff (v : ι → K) (hv : v ≠ 0) (k : ι) :
-    (projPoint v hv).val (IsLocalRing.closedPoint K) ∈
+    (projPoint.{u, v} v hv).val (IsLocalRing.closedPoint K) ∈
         Proj.basicOpen (homogeneousSubmodule K (ι → K)) (projCoord K k) ↔ v k ≠ 0 := by
-  rw [← Scheme.Hom.mem_preimage (projPoint v hv).val (x := IsLocalRing.closedPoint K),
+  rw [← Scheme.Hom.mem_preimage (projPoint.{u, v} v hv).val (x := IsLocalRing.closedPoint K),
     projPoint_preimage_basicOpen]
   by_cases hk : v k = 0
   · rw [hk, map_zero, Scheme.basicOpen_zero]
@@ -156,15 +172,15 @@ end StandardChart
 /-- **Homogeneous coordinates are unique up to a scalar.** Two nonzero coordinate vectors give
 the same point exactly when they are proportional. -/
 theorem projPoint_eq_projPoint_iff {v w : ι → K} (hv : v ≠ 0) (hw : w ≠ 0) :
-    projPoint v hv = projPoint w hw ↔ ∃ c : K, c ≠ 0 ∧ w = c • v := by
+    projPoint.{u, v} v hv = projPoint.{u, v} w hw ↔ ∃ c : K, c ≠ 0 ∧ w = c • v := by
   classical
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨k, hk⟩ := Function.ne_iff.mp hv
     -- The point lies on the chart `D₊(X_k)`, so `w k ≠ 0` as well.
     have hwk : w k ≠ 0 := by
-      rw [← projPoint_mem_basicOpen_iff w hw k, ← h]
-      exact (projPoint_mem_basicOpen_iff v hv k).2 hk
-    rw [projPoint_eq_chartPoint hk, projPoint_eq_chartPoint hwk] at h
+      rw [← projPoint_mem_basicOpen_iff.{u, v} w hw k, ← h]
+      exact (projPoint_mem_basicOpen_iff.{u, v} v hv k).2 hk
+    rw [projPoint_eq_chartPoint.{u, v} hk, projPoint_eq_chartPoint.{u, v} hwk] at h
     have hα := chartPoint_injective _ _ _ _ h
     refine ⟨w k / v k, div_ne_zero hwk hk, funext fun i ↦ ?_⟩
     -- Compare the two evaluations at the chart coordinate `X_i / X_k`.
@@ -181,7 +197,7 @@ theorem projPoint_eq_projPoint_iff {v w : ι → K} (hv : v ≠ 0) (hw : w ≠ 0
 /-- **Every point has homogeneous coordinates.** Every `K`-point of `ℙ(K^ι)` is `projPoint v` for
 a coordinate vector `v` with some coordinate equal to `1`. -/
 theorem exists_projPoint_eq (x : Points (R := K) (projToSpec K (ι → K))) :
-    ∃ (v : ι → K) (hv : v ≠ 0) (k : ι), v k = 1 ∧ projPoint v hv = x := by
+    ∃ (v : ι → K) (hv : v ≠ 0) (k : ι), v k = 1 ∧ projPoint.{u, v} v hv = x := by
   classical
   have hspan : Submodule.span K (Set.range fun i : ι ↦ (Pi.single i 1 : ι → K)) = ⊤ := by
     simpa only [← Pi.basisFun_apply] using (Pi.basisFun K ι).span_eq
@@ -194,10 +210,10 @@ theorem exists_projPoint_eq (x : Points (R := K) (projToSpec K (ι → K))) :
   rw [← Proj.opensRange_awayι _ _ (projCoord_mem k) one_pos] at hk
   obtain ⟨α, rfl⟩ := (mem_range_chartPoint_iff_closedPoint (projToSpec K (ι → K))
     (CommAlgCat.of K (Away (homogeneousSubmodule K (ι → K)) (projCoord K k))) _
-    (awayι_projCoord_projToSpec k) x).2 hk
+    (awayι_projCoord_projToSpec.{u, v} k) x).2 hk
   obtain ⟨v, hk1, rfl⟩ := exists_eq_projChartEval k α
   have hk0 : v k ≠ 0 := hk1.trans_ne one_ne_zero
-  exact ⟨v, Function.ne_iff.mpr ⟨k, hk0⟩, k, hk1, projPoint_eq_chartPoint hk0⟩
+  exact ⟨v, Function.ne_iff.mpr ⟨k, hk0⟩, k, hk1, projPoint_eq_chartPoint.{u, v} hk0⟩
 
 end Points
 
@@ -220,7 +236,26 @@ theorem continuous_projEval {R : Type*} [CommSemiring R] [TopologicalSpace R]
     simp only [map_add]
     exact ha.add hb
 
-variable [TopologicalSpace K] [IsTopologicalDivisionRing K]
+variable [TopologicalSpace K]
+
+/-- **Affine coordinates are continuous.** The point whose homogeneous coordinates are `1` at `k`
+and those of `w` elsewhere depends continuously on `w`. Inversion need not be continuous on `K`. -/
+theorem continuous_projPoint_update [IsTopologicalSemiring K] [DecidableEq ι] (k : ι) :
+    Continuous fun w : ι → K ↦
+      projPoint.{u, v} (Function.update w k 1) (Function.ne_iff.mpr ⟨k, by simp⟩) := by
+  have hk (w : ι → K) : Function.update w k 1 k ≠ 0 := by simp
+  have h : Continuous fun w : ι → K ↦
+      projChartEval (Function.update w k 1) (IsUnit.mk0 _ (hk w)) := by
+    refine PointTopology.continuous_iff.2 fun z ↦ ?_
+    obtain ⟨n, a, ha, rfl⟩ := Away.mk_surjective _ (projCoord_mem k) z
+    simp only [projChartEval_awayMk, Function.update_self, one_pow, Ring.inverse_one, mul_one]
+    exact (continuous_projEval a).comp (continuous_id.update k continuous_const)
+  exact ((continuous_chartPoint (R := K) (projToSpec K (ι → K))
+    (CommAlgCat.of K (Away (homogeneousSubmodule K (ι → K)) (projCoord K k))) _
+    (awayι_projCoord_projToSpec.{u, v} k)).comp h).congr fun w ↦
+      (projPoint_eq_chartPoint.{u, v} (hk w)).symm
+
+variable [IsTopologicalDivisionRing K]
 
 variable [DecidableEq ι] in
 /-- On the coordinate vectors with `v k ≠ 0`, the chart evaluation `X_i / X_k ↦ v i / v k`
@@ -238,19 +273,19 @@ theorem continuous_projChartEval (k : ι) :
 homogeneous coordinates `v` depends continuously on the nonzero vector `v`, for the chart
 topology on the points of `ℙ(K^ι)`. -/
 theorem continuous_projPoint :
-    Continuous fun v : {v : ι → K // v ≠ 0} ↦ projPoint v.val v.property := by
+    Continuous fun v : {v : ι → K // v ≠ 0} ↦ projPoint.{u, v} v.val v.property := by
   classical
   have hchart (k : ι) : ContinuousOn
-      (fun v : {v : ι → K // v ≠ 0} ↦ projPoint v.val v.property) {v | v.val k ≠ 0} := by
+      (fun v : {v : ι → K // v ≠ 0} ↦ projPoint.{u, v} v.val v.property) {v | v.val k ≠ 0} := by
     rw [continuousOn_iff_continuous_domRestrict]
     have hw : Continuous fun w : {v : {v : ι → K // v ≠ 0} | v.val k ≠ 0} ↦
         (⟨w.val.val, w.property⟩ : {v : ι → K // v k ≠ 0}) :=
       (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
     have h1 := continuous_chartPoint (R := K) (projToSpec K (ι → K))
       (CommAlgCat.of K (Away (homogeneousSubmodule K (ι → K)) (projCoord K k))) _
-      (awayι_projCoord_projToSpec k)
-    exact (h1.comp ((continuous_projChartEval k).comp hw)).congr fun w ↦
-      (projPoint_eq_chartPoint w.property).symm
+      (awayι_projCoord_projToSpec.{u, v} k)
+    exact (h1.comp ((continuous_projChartEval.{u, v} k).comp hw)).congr fun w ↦
+      (projPoint_eq_chartPoint.{u, v} w.property).symm
   by_cases h : T1Space K
   · refine continuous_of_cover_nhds (s := fun k : ι ↦ {v : {v : ι → K // v ≠ 0} | v.val k ≠ 0})
       (fun v ↦ ?_) hchart
@@ -271,50 +306,89 @@ end Topology
 
 end Coordinates
 
-section LocalField
+section Compact
 
-open ValuativeRel
+variable [TopologicalSpace K] [IsTopologicalSemiring K]
 
-variable [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-
-/-- **Projective space over a nonarchimedean local field is compact.** For a nonarchimedean local
-field `K`, the `K`-points of `ℙ(K^ι) = Proj (Sym_K (ι → K))` form a compact space for the chart
-topology. -/
-instance compactSpace_points_projToSpec_of_isNonarchimedeanLocalField [Finite ι] :
+/-- The compactness criterion `compactSpace_points_projToSpec_of_isCompact` for `K^ι`. -/
+private theorem compactSpace_points_projToSpec_pi [Finite ι] {B : Set K} (hB : IsCompact B)
+    (hdiv : ∀ v : ι → K, v ≠ 0 → ∃ k, v k ≠ 0 ∧ ∀ i, v i / v k ∈ B) :
     CompactSpace (Points (R := K) (projToSpec K (ι → K))) := by
   classical
   have := Fintype.ofFinite ι
-  -- Every point has homogeneous coordinates in the valuation ring with one coordinate equal to
-  -- `1`, obtained by dividing by a coordinate of largest valuation, and these coordinate vectors
-  -- form a compact set `S`.
-  let S : Set (ι → K) := (Set.univ.pi fun _ ↦ {x | valuation K x ≤ 1}) ∩
-    ⋃ k, {v | v k = 1}
-  have hS : IsCompact S := by
-    refine (isCompact_univ_pi fun _ ↦
-      IsNonarchimedeanLocalField.isCompact_closedBall K 1).inter_right
-      (isClosed_iUnion_of_finite fun k ↦ isClosed_eq (continuous_apply k) continuous_const)
-  have hS0 : S ⊆ {v | v ≠ 0} := by
-    rintro v ⟨-, hv⟩ rfl
-    obtain ⟨_, hk⟩ := Set.mem_iUnion.mp hv
-    exact zero_ne_one hk
-  have hT : IsCompact (Subtype.val ⁻¹' S : Set {v : ι → K // v ≠ 0}) := by
-    rw [Topology.IsEmbedding.subtypeVal.isCompact_iff,
-      Set.image_preimage_eq_of_subset (by rwa [Subtype.range_coe_subtype])]
-    exact hS
-  refine ⟨?_⟩
-  convert hT.image (continuous_projPoint (K := K) (ι := ι))
-  refine (Set.eq_univ_of_forall fun x ↦ ?_).symm
-  obtain ⟨v, hv, -, -, rfl⟩ := exists_projPoint_eq x
+  -- Every point has homogeneous coordinates which are `1` at some `k` and in `B` elsewhere.
+  have hS := isCompact_iUnion fun k : ι ↦
+    (isCompact_univ_pi fun _ : ι ↦ hB).image (continuous_projPoint_update.{u, v} (K := K) k)
+  refine ⟨hS.of_isClosed_subset isClosed_univ fun x _ ↦ ?_⟩
+  obtain ⟨v, hv, -, -, rfl⟩ := exists_projPoint_eq.{u, v} x
+  obtain ⟨k, hvk, hk⟩ := hdiv v hv
+  have hc : (v k)⁻¹ ≠ 0 := inv_ne_zero hvk
+  have hu : Function.update ((v k)⁻¹ • v) k 1 = (v k)⁻¹ • v := by simp [hvk]
+  refine Set.mem_iUnion.2 ⟨k, (v k)⁻¹ • v, fun i _ ↦ ?_, ?_⟩
+  · simpa only [Pi.smul_apply, smul_eq_mul, inv_mul_eq_div] using hk i
+  · simpa only [hu] using projPoint_smul.{u, v} hv hc
+
+variable {K : Type u} [Field K] [TopologicalSpace K] [IsTopologicalSemiring K]
+
+/-- **A compactness criterion for projective space.** Let `K` be a field with a ring topology and
+`B` a compact subset of `K`, and let `M` be a `K`-vector space of finite dimension `n`. Suppose that
+every nonzero vector `v` of `Kⁿ` has a nonzero coordinate `v k` with all quotients `v i / v k` in
+`B`. Then the `K`-points of `Proj (Sym_K M)` form a compact space for the chart topology. For a
+normed field with compact closed balls, take `B` to be the closed unit ball and `v k` a coordinate
+of largest norm. -/
+theorem compactSpace_points_projToSpec_of_isCompact {B : Set K} (hB : IsCompact B)
+    (M : Type u) [AddCommGroup M] [Module K M] [Module.Finite K M]
+    (hdiv : ∀ v : Fin (Module.finrank K M) → K, v ≠ 0 → ∃ k, v k ≠ 0 ∧ ∀ i, v i / v k ∈ B) :
+    CompactSpace (Points (R := K) (projToSpec K M)) := by
+  -- Choose coordinates on `M`, indexed by a type in the universe of `K`.
+  let n := Module.finrank K M
+  have := compactSpace_points_projToSpec_pi.{u, u} (ι := ULift.{u} (Fin n)) hB fun v hv ↦ by
+    obtain ⟨k, hk, h⟩ := hdiv (fun i ↦ v ⟨i⟩)
+      fun h ↦ hv (funext fun i ↦ congrFun h i.down)
+    exact ⟨⟨k⟩, hk, fun i ↦ h i.down⟩
+  let e : (ULift.{u} (Fin n) → K) ≃ₗ[K] M :=
+    ((Module.finBasis K M).reindex Equiv.ulift.symm).equivFun.symm
+  let p := Proj.symmetricAlgebraMapIso K e
+  have hp : p.hom ≫ projToSpec K (ULift.{u} (Fin n) → K) = projToSpec K M :=
+    Proj.symmetricAlgebraMapIso_hom_projToSpec K e
+  have hp' : p.inv ≫ projToSpec K M = projToSpec K (ULift.{u} (Fin n) → K) := by
+    rw [Iso.inv_comp_eq, hp]
+  refine Function.Surjective.compactSpace
+    (continuous_map_of_isOpenImmersion (R := K) p.inv hp') fun y ↦ ⟨map p.hom hp y, Subtype.ext ?_⟩
+  rw [map_val, map_val, Category.assoc, p.hom_inv_id, Category.comp_id]
+
+end Compact
+
+section Instances
+
+variable (M : Type u) [AddCommGroup M]
+
+/-- **Projective space over a normed field with compact closed balls is compact.** This applies to
+`ℝ`, to `ℂ`, and to their universe lifts, such as `ULift ℂ`, the coefficient field of complex
+schemes in a higher universe. -/
+instance compactSpace_points_projToSpec_of_properSpace {K : Type u} [NormedField K] [ProperSpace K]
+    [Module K M] [Module.Finite K M] : CompactSpace (Points (R := K) (projToSpec K M)) :=
+  compactSpace_points_projToSpec_of_isCompact (isCompact_closedBall (0 : K) 1) M
+    fun v hv ↦ by simpa only [mem_closedBall_zero_iff] using
+      exists_ne_zero_and_forall_norm_div_le_one hv
+
+open ValuativeRel
+
+/-- **Projective space over a nonarchimedean local field is compact.** For a nonarchimedean local
+field `K` and a finite-dimensional `K`-vector space `M`, the `K`-points of `Proj (Sym_K M)` form a
+compact space for the chart topology. -/
+instance compactSpace_points_projToSpec_of_isNonarchimedeanLocalField {K : Type u} [Field K]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [Module K M]
+    [Module.Finite K M] :
+    CompactSpace (Points (R := K) (projToSpec K M)) := by
+  refine compactSpace_points_projToSpec_of_isCompact
+    (IsNonarchimedeanLocalField.isCompact_closedBall K 1) M fun v hv ↦ ?_
   obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hv
+  -- Divide by a coordinate of largest valuation.
   obtain ⟨k, -, hvk, hdiv⟩ := (valuation K).valuationSubring.exists_ne_zero_and_div_mem
     (s := Finset.univ) (g := v) ⟨i₀, Finset.mem_univ _, hi₀⟩
-  have hc : (v k)⁻¹ ≠ 0 := inv_ne_zero hvk
-  refine ⟨⟨(v k)⁻¹ • v, smul_ne_zero hc hv⟩, ⟨fun i _ ↦ ?_, Set.mem_iUnion.2 ⟨k, ?_⟩⟩,
-    projPoint_smul hv hc⟩
-  · simp only [Set.mem_ofPred_eq, Pi.smul_apply, smul_eq_mul, inv_mul_eq_div]
-    exact (Valuation.mem_valuationSubring_iff _ _).1 (hdiv i (Finset.mem_univ _))
-  · simp [hvk]
+  exact ⟨k, hvk, fun i ↦ (Valuation.mem_valuationSubring_iff _ _).1 (hdiv i (Finset.mem_univ _))⟩
 
-end LocalField
+end Instances
 
 end TauCeti.SchemePointTopology

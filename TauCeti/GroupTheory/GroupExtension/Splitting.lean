@@ -20,7 +20,9 @@ restricts to a bijection is the range of a splitting, `GroupExtension.Splitting.
 Equivalences of extensions and compatible multiplicative equivalences on the middle and quotient
 groups transport splittings in both directions, and a homomorphism of extensions of the same
 quotient carries splittings to splittings, preserving kernel conjugacy
-(`GroupExtension.IsConj.map`). These results allow splitting criteria to be
+(`GroupExtension.IsConj.map`). A homomorphism of the middle groups that covers an isomorphism of the
+quotients does the same (`GroupExtension.Splitting.mapOfMulEquiv`,
+`GroupExtension.IsConj.mapOfMulEquiv`). These results allow splitting criteria to be
 interpreted as existence criteria for actual subgroup complements. An endomorphism of the middle
 group that is compatible with the inclusion of the kernel and with a splitting is compatible with
 the projection, `GroupExtension.Splitting.rightHom_comp_eq_comp_rightHom`. This file also supplies
@@ -42,7 +44,7 @@ namespace GroupExtension
 variable {N E G : Type*} [Group N] [Group E] [Group G]
   {S : GroupExtension N E G}
 
-@[simp]
+@[to_additive (attr := simp)]
 theorem Splitting.toMonoidHom_apply (s : S.Splitting) (g : G) :
     s.toMonoidHom g = s g := (rfl)
 
@@ -234,6 +236,48 @@ theorem Equiv.nonempty_splitting_iff (e : S.Equiv S') :
     Nonempty S.Splitting ↔ Nonempty S'.Splitting :=
   e.splittingEquiv.nonempty_congr
 
+section MapOfMulEquiv
+
+variable {N' G' : Type*} [Group N'] [Group G'] {T : GroupExtension N' E' G'} (φ : E →* E')
+  (q : G ≃* G') (h : ∀ e, T.rightHom (φ e) = q (S.rightHom e))
+
+/-- A homomorphism `φ` of the middle groups of two extensions, covering an isomorphism `q` of the
+quotients, carries a splitting `s` to the splitting `φ ∘ s ∘ q⁻¹`. -/
+@[to_additive
+  /-- A homomorphism `φ` of the middle groups of two additive extensions, covering an isomorphism
+  `q` of the quotients, carries a splitting `s` to the splitting `φ ∘ s ∘ q⁻¹`. -/]
+def Splitting.mapOfMulEquiv (s : S.Splitting) : T.Splitting where
+  toMonoidHom := (φ.comp s.toMonoidHom).comp q.symm.toMonoidHom
+  rightInverse_rightHom g := by simp [h]
+
+@[to_additive (attr := simp)]
+theorem Splitting.mapOfMulEquiv_apply (s : S.Splitting) (g : G') :
+    s.mapOfMulEquiv φ q h g = φ (s (q.symm g)) :=
+  (rfl)
+
+/-- Transporting a splitting along `φ` over `q` and then along `ψ` over `r` is transporting it along
+`ψ ∘ φ` over `r ∘ q`. -/
+@[to_additive
+  /-- Transporting a splitting of additive extensions along `φ` over `q` and then along `ψ` over `r`
+  is transporting it along `ψ ∘ φ` over `r ∘ q`. -/]
+theorem Splitting.mapOfMulEquiv_mapOfMulEquiv {N'' E'' G'' : Type*} [Group N''] [Group E'']
+    [Group G''] {U : GroupExtension N'' E'' G''} (ψ : E' →* E'') (r : G' ≃* G'')
+    (hψ : ∀ e, U.rightHom (ψ e) = r (T.rightHom e)) (s : S.Splitting) :
+    (s.mapOfMulEquiv φ q h).mapOfMulEquiv ψ r hψ =
+      s.mapOfMulEquiv (ψ.comp φ) (q.trans r) (fun e ↦ by simp [hψ, h]) :=
+  (rfl)
+
+/-- A homomorphism of extensions covering an isomorphism of the quotients preserves kernel
+conjugacy of splittings. -/
+theorem IsConj.mapOfMulEquiv {t u : S.Splitting} (htu : S.IsConj t u) :
+    T.IsConj (t.mapOfMulEquiv φ q h) (u.mapOfMulEquiv φ q h) := by
+  obtain ⟨n, hn⟩ := htu
+  obtain ⟨n', hn'⟩ : φ (S.inl n) ∈ T.inl.range := by
+    rw [T.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, h, S.rightHom_inl, map_one]
+  exact ⟨n', funext fun g ↦ by simp [hn, hn']⟩
+
+end MapOfMulEquiv
+
 section Map
 
 variable {N' : Type*} [Group N'] {T : GroupExtension N' E' G} (φ : E →* E')
@@ -258,15 +302,19 @@ theorem Splitting.map_map {N'' E'' : Type*} [Group N''] [Group E''] {U : GroupEx
     (s.map φ hφ).map ψ hψ = s.map (ψ.comp φ) (fun e ↦ by simp [hψ, hφ]) :=
   (rfl)
 
+/-- Over the identity of the quotient, `GroupExtension.Splitting.mapOfMulEquiv` is
+`GroupExtension.Splitting.map`. -/
+@[simp]
+theorem Splitting.mapOfMulEquiv_refl (h : ∀ e, T.rightHom (φ e) = MulEquiv.refl G (S.rightHom e))
+    (s : S.Splitting) : s.mapOfMulEquiv φ (.refl G) h = s.map φ (by simpa using h) :=
+  (rfl)
+
 /-- A homomorphism of extensions of `G` compatible with the projections preserves kernel conjugacy
 of splittings. -/
 theorem IsConj.map {t u : S.Splitting} (h : S.IsConj t u) :
     T.IsConj (t.map φ hφ) (u.map φ hφ) := by
-  obtain ⟨n, hn⟩ := h
-  obtain ⟨n', hn'⟩ : φ (S.inl n) ∈ T.inl.range := by
-    rw [T.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, hφ, S.rightHom_inl]
-  refine ⟨n', funext fun g ↦ ?_⟩
-  simp [hn, hn']
+  simpa only [Splitting.mapOfMulEquiv_refl] using
+    h.mapOfMulEquiv φ (.refl G) fun e ↦ by simpa using hφ e
 
 end Map
 
@@ -284,21 +332,11 @@ def splittingEquivOfMulEquiv {N' E' G' : Type*} [Group N'] [Group E'] [Group G']
     (S' : GroupExtension N' E' G') (eE : E ≃* E') (eG : G ≃* G')
     (hright : S'.rightHom.comp eE.toMonoidHom = eG.toMonoidHom.comp S.rightHom) :
     S.Splitting ≃ S'.Splitting where
-  toFun s :=
-    { toMonoidHom := eE.toMonoidHom.comp ((s : G →* E).comp eG.symm.toMonoidHom)
-      rightInverse_rightHom g' := by
-        have h := DFunLike.congr_fun hright (s (eG.symm g'))
-        simpa only [MonoidHom.toFun_eq_coe, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-          MonoidHom.coe_ofClass, s.rightHom_splitting, eG.apply_symm_apply] using h }
-  invFun s' :=
-    { toMonoidHom := eE.symm.toMonoidHom.comp ((s' : G' →* E').comp eG.toMonoidHom)
-      rightInverse_rightHom g := by
-        simp only [MonoidHom.toFun_eq_coe, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-          MonoidHom.coe_ofClass]
-        have h := DFunLike.congr_fun hright (eE.symm (s' (eG g)))
-        simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, eE.apply_symm_apply,
-          s'.rightHom_splitting] at h
-        exact eG.injective h.symm }
+  toFun s := s.mapOfMulEquiv eE.toMonoidHom eG (DFunLike.congr_fun hright)
+  invFun s' := s'.mapOfMulEquiv eE.symm.toMonoidHom eG.symm fun e' ↦ by
+    obtain ⟨e, rfl⟩ := eE.surjective e'
+    have h : S'.rightHom (eE e) = eG (S.rightHom e) := DFunLike.congr_fun hright e
+    simp [h]
   left_inv s := DFunLike.ext _ _ fun _ => by simp
   right_inv s' := DFunLike.ext _ _ fun _ => by simp
 

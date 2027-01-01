@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.RestrictActing
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
-import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.GroupTheory.Index.Basic
 
 /-!
@@ -116,7 +115,8 @@ theorem finiteIndex_range [j.range.FiniteIndex] (h : IsRestriction φ φ' ψ) :
 /-- If `j` is injective, then `φ` has at most one restriction along `ψ`. -/
 theorem unique (hj : Function.Injective j) {φ₁ φ₂ : W' →* LGroup (ρ.comp j) K}
     (h₁ : IsRestriction φ φ₁ ψ) (h₂ : IsRestriction φ φ₂ ψ) : φ₁ = φ₂ :=
-  (MonoidHom.cancel_left (map_injective _ _ _ K Function.surjective_id hj)).mp
+  (MonoidHom.cancel_left (map_injective _ _ _ K
+    (BialgHom.mapDomain_injective_of_surjective _ Function.surjective_id) hj)).mp
     (h₁.map_comp.trans h₂.map_comp.symm)
 
 end IsRestriction
@@ -127,12 +127,12 @@ theorem exists_isRestriction (hj : Function.Injective j) (hψ : Function.Injecti
     (hrange : ψ.range = j.range.comap (rightHom.comp φ))
     (hφ : ∀ γ : Γ, ∃ (δ : Δ) (w : W), j δ * (φ w).right = γ) :
     ∃ φ' : W' →* LGroup (ρ.comp j) K, IsRestriction φ φ' ψ := by
-  have hmem (w : W') : (φ.comp ψ) w ∈
-      (map (σ := ρ.comp j) (𝟙 H) j (fun _ ↦ by simp) K).range := by
-    obtain ⟨δ, hδ⟩ : ψ w ∈ j.range.comap (rightHom.comp φ) := hrange ▸ ⟨w, rfl⟩
-    exact ⟨⟨(φ (ψ w)).left, δ⟩, SemidirectProduct.ext (by simp) (by simpa using hδ)⟩
-  exact ⟨(φ.comp ψ).codLift _ (map_injective _ _ _ K Function.surjective_id hj) hmem, hψ,
-    MonoidHom.comp_codLift .., fun w hw ↦ hrange ▸ Subgroup.mem_comap.mpr hw, hφ⟩
+  obtain ⟨φ', hφ'⟩ := (exists_map_comp_eq_iff (σ := ρ.comp j) (𝟙 H) j (fun _ ↦ by simp) K
+    (BialgHom.mapDomain_injective_of_surjective _ Function.surjective_id) hj
+    (ρ := φ.comp ψ)).mpr fun w ↦ ⟨⟨(φ (ψ w)).left, by simp⟩, by
+      have hw : ψ w ∈ j.range.comap (rightHom.comp φ) := hrange ▸ ⟨w, rfl⟩
+      simpa using hw⟩
+  exact ⟨φ', hψ, hφ', fun w hw ↦ hrange ▸ Subgroup.mem_comap.mpr hw, hφ⟩
 
 /-- On points, restriction of functions to `G ⋊ Δ` is the homomorphism of L-groups given by `j`. -/
 theorem mapDomain_restrictActing_semidirectPoint_eq_map {Γ Δ K : Type u} [Group Γ] [Finite Γ]

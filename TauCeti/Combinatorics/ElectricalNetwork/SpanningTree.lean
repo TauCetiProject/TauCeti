@@ -59,15 +59,19 @@ weight.
 * `TauCeti.ElectricalNetwork.det_submatrix_laplacian`: the rooted-forest theorem for a network.
 * `TauCeti.ElectricalNetwork.det_groundedLaplacian`: the determinant of the grounded Laplacian is
   the total weight of the spanning trees.
-* `TauCeti.ElectricalNetwork.sum_prod_edgeCond_pos_iff`: the total weight of the spanning trees is
-  positive exactly on a connected network.
+* `TauCeti.ElectricalNetwork.sum_forestWeight_edgeCond_pos_iff`: the total weight of the spanning
+  trees is positive exactly on a connected network.
+* `TauCeti.ElectricalNetwork.forestWeight_edgeCond_eq_one_of_cond_eq_one`,
+  `TauCeti.ElectricalNetwork.sum_forestWeight_edgeCond_eq_numSpanningTrees_of_cond_eq_one`: if
+  every edge has conductance `1`, every finite set of edges has weight `1`, and the total weight of
+  the spanning trees is their number.
 * `TauCeti.ElectricalNetwork.effResistance_eq_sum_rootedForests_div`: **Kirchhoff's formula** for
   the effective resistance.
 * `TauCeti.ElectricalNetwork.voltage_eq_sum_rootedForests_div`: the voltage at every vertex
   through the forests rooted at the two terminals.
-* `TauCeti.ElectricalNetwork.sum_prod_edgeCond_mem_div`: the edge probabilities of a random
+* `TauCeti.ElectricalNetwork.sum_forestWeight_edgeCond_mem_div`: the edge probabilities of a random
   spanning tree drawn with probability proportional to its weight.
-* `TauCeti.ElectricalNetwork.sum_prod_edgeCond_mul_pathCrossing`: the weighted sum over the
+* `TauCeti.ElectricalNetwork.sum_forestWeight_edgeCond_mul_pathCrossing`: the weighted sum over the
   spanning trees of the signed crossings of a pair, through the forests rooted at `{a, z}`.
 
 ## References
@@ -117,13 +121,13 @@ on the vertices off `R` is the total weight `∑_F ∏_{e ∈ F} c e` of the spa
 network rooted at `R`, the weight of an edge being its conductance. -/
 theorem det_submatrix_laplacian (R : Finset V) :
     (N.laplacian.submatrix (fun x : {x // x ∉ R} => x.val) fun x => x.val).det =
-      ∑ F ∈ N.graph.rootedForests R, ∏ e ∈ F, N.edgeCond e := by
+      ∑ F ∈ N.graph.rootedForests R, forestWeight N.edgeCond F := by
   rw [laplacian_eq_laplacian_weightMatrix, det_submatrix_laplacian_weightMatrix]
 
 /-- **The matrix-tree theorem for a network.** The determinant of the grounded Laplacian at any
 vertex is the total weight `∑_T ∏_{e ∈ T} c e` of the spanning trees of the network. -/
 theorem det_groundedLaplacian (z : V) :
-    (N.groundedLaplacian z).det = ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e := by
+    (N.groundedLaplacian z).det = ∑ T ∈ N.graph.spanningTrees, forestWeight N.edgeCond T := by
   rw [← rootedForests_singleton z, ← det_submatrix_laplacian,
     ← det_submatrix_equiv_self (Equiv.subtypeEquivRight fun x => by simp :
       {x // x ∉ ({z} : Finset V)} ≃ {x // x ≠ z})]
@@ -134,25 +138,48 @@ theorem det_groundedLaplacian (z : V) :
 omit [DecidableEq V] in
 /-- The weight `∏_{e ∈ F} c e` of a set of edges of a network is positive: every edge of the
 graph of a network has positive conductance. -/
-theorem prod_edgeCond_pos {F : Finset (Sym2 V)} (hF : F ⊆ N.graph.edgeFinset) :
-    0 < ∏ e ∈ F, N.edgeCond e :=
-  prod_pos fun _ he => N.edgeCond_pos_of_mem_edgeSet (mem_edgeFinset.1 (hF he))
+theorem forestWeight_edgeCond_pos {F : Finset (Sym2 V)} (hF : F ⊆ N.graph.edgeFinset) :
+    0 < forestWeight N.edgeCond F :=
+  forestWeight_pos fun _ he => N.edgeCond_pos_of_mem_edgeSet (mem_edgeFinset.1 (hF he))
 
 omit [DecidableEq V] in
 /-- The total weight `∑_T ∏_{e ∈ T} c e` of the spanning trees of a network is positive exactly
 when the network is connected; otherwise there is no spanning tree and it is `0`. -/
-theorem sum_prod_edgeCond_pos_iff :
-    0 < ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e ↔ N.graph.Connected :=
+theorem sum_forestWeight_edgeCond_pos_iff :
+    0 < ∑ T ∈ N.graph.spanningTrees, forestWeight N.edgeCond T ↔ N.graph.Connected :=
   ⟨fun h => spanningTrees_nonempty_iff.1 (nonempty_of_sum_ne_zero h.ne'),
-    fun h => sum_pos (fun _ hT => N.prod_edgeCond_pos (mem_spanningTrees.1 hT).1)
+    fun h => sum_pos (fun _ hT => N.forestWeight_edgeCond_pos (mem_spanningTrees.1 hT).1)
       (spanningTrees_nonempty_iff.2 h)⟩
+
+omit [DecidableEq V] [DecidableRel N.graph.Adj] [Fintype V] in
+/-- If every edge of a network has conductance `1`, then every finite set of edges has weight
+`1`. -/
+theorem forestWeight_edgeCond_eq_one_of_cond_eq_one
+    (h : ∀ ⦃x y⦄, N.graph.Adj x y → N.cond x y = 1) {F : Finset (Sym2 V)}
+    (hF : (F : Set (Sym2 V)) ⊆ N.graph.edgeSet) : forestWeight N.edgeCond F = 1 := by
+  refine forestWeight_eq_one fun e he => ?_
+  have hadj := hF he
+  induction e with | _ x y
+  rw [edgeCond_mk]
+  exact h hadj
+
+omit [DecidableEq V] [DecidableRel N.graph.Adj] [Fintype V] in
+/-- If every edge of a network has conductance `1`, the total weight of the spanning trees is their
+number. -/
+theorem sum_forestWeight_edgeCond_eq_numSpanningTrees_of_cond_eq_one
+    [Fintype N.graph.edgeSet] (h : ∀ ⦃x y⦄, N.graph.Adj x y → N.cond x y = 1) :
+    ∑ T ∈ N.graph.spanningTrees, forestWeight N.edgeCond T = N.graph.numSpanningTrees := by
+  rw [numSpanningTrees_def, ← nsmul_one, ← sum_const]
+  exact sum_congr rfl fun T hT =>
+    N.forestWeight_edgeCond_eq_one_of_cond_eq_one h
+      (Set.subset_toFinset.1 (mem_spanningTrees.1 hT).1)
 
 /-- The principal minor at `a` of the grounded Laplacian at `z ≠ a` is the total weight of the
 spanning forests rooted at `{a, z}`. -/
 private theorem det_submatrix_groundedLaplacian {a z : V} (h : a ≠ z) :
     ((N.groundedLaplacian z).submatrix (fun x : {x // x ≠ (⟨a, h⟩ : {x // x ≠ z})} => x.val)
         fun x => x.val).det =
-      ∑ F ∈ N.graph.rootedForests {a, z}, ∏ e ∈ F, N.edgeCond e := by
+      ∑ F ∈ N.graph.rootedForests {a, z}, forestWeight N.edgeCond F := by
   -- The vertices off `{a, z}` are the vertices other than `a` among those other than `z`.
   let e : {x // x ∉ ({a, z} : Finset V)} ≃ {x // x ≠ (⟨a, h⟩ : {x // x ≠ z})} :=
     ((Equiv.subtypeSubtypeEquivSubtypeExists (· ≠ z) (· ≠ ⟨a, h⟩)).trans
@@ -169,8 +196,8 @@ being the product of the conductances of its edges. On a disconnected network bo
 `0`. -/
 theorem effResistance_eq_sum_rootedForests_div {a z : V} (h : a ≠ z) :
     N.effResistance a z =
-      (∑ F ∈ N.graph.rootedForests {a, z}, ∏ e ∈ F, N.edgeCond e) /
-        ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e := by
+      (∑ F ∈ N.graph.rootedForests {a, z}, forestWeight N.edgeCond F) /
+        ∑ T ∈ N.graph.spanningTrees, forestWeight N.edgeCond T := by
   -- Cramer's rule: a diagonal entry of the inverse is a principal minor over the determinant.
   rw [effResistance_def, N.voltage_apply_of_ne h h, Matrix.inv_def, Matrix.smul_apply, smul_eq_mul,
     Ring.inverse_eq_inv, adjugate_apply_self_eq_det_submatrix, det_groundedLaplacian,
@@ -186,8 +213,8 @@ theorem voltage_eq_sum_rootedForests_div {a z : V} (h : a ≠ z) (x : V) :
     N.voltage a z x =
       (∑ F ∈ N.graph.rootedForests {a, z} with
           (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x a,
-          ∏ e ∈ F, N.edgeCond e) /
-        ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e := by
+          forestWeight N.edgeCond F) /
+        ∑ T ∈ N.graph.spanningTrees, forestWeight N.edgeCond T := by
   rcases eq_or_ne x a with rfl | hxa
   · rw [filter_true_of_mem fun _ _ => .rfl, ← effResistance_eq_sum_rootedForests_div N h,
       effResistance_def]
@@ -222,15 +249,15 @@ theorem voltage_eq_sum_rootedForests_div {a z : V} (h : a ≠ z) (x : V) :
 proportional to its weight, the product of the conductances of its edges, contains the pair
 `s(a, z)` with probability `c(a, z) R(a ↔ z)`. For `a = z`, for nonadjacent `a` and `z`, and on a
 disconnected network both sides are `0`. -/
-theorem sum_prod_edgeCond_mem_div (a z : V) :
-    (∑ T ∈ N.graph.spanningTrees with s(a, z) ∈ T, ∏ e ∈ T, N.edgeCond e) /
-        ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e =
+theorem sum_forestWeight_edgeCond_mem_div (a z : V) :
+    (∑ T ∈ N.graph.spanningTrees with s(a, z) ∈ T, forestWeight N.edgeCond T) /
+        ∑ T ∈ N.graph.spanningTrees, forestWeight N.edgeCond T =
       N.cond a z * N.effResistance a z := by
   by_cases h : N.graph.Adj a z
   · rw [sum_filter_spanningTrees_eq_mul_sum_rootedForests _ h, edgeCond_mk, mul_div_assoc,
       N.effResistance_eq_sum_rootedForests_div h.ne]
   -- Otherwise no spanning tree contains `s(a, z)`, and `c(a, z) R(a ↔ z) = 0`.
-  have hT : ∑ T ∈ N.graph.spanningTrees with s(a, z) ∈ T, ∏ e ∈ T, N.edgeCond e = 0 := by
+  have hT : ∑ T ∈ N.graph.spanningTrees with s(a, z) ∈ T, forestWeight N.edgeCond T = 0 := by
     refine sum_eq_zero fun T hT => absurd ?_ h
     rw [mem_filter, mem_spanningTrees] at hT
     exact N.graph.mem_edgeSet.1 (mem_edgeFinset.1 (hT.1.1 hT.2))
@@ -246,16 +273,16 @@ weight of the spanning trees, the left side is the expected crossing under the w
 spanning tree, and the forest formula for voltages turns the right side into the current
 `c(x, y) (v x - v y)` of the unit current from `a` to `z`. No hypothesis is needed: when `s(x, y)`
 is not an edge of the network both sides are `0`. -/
-theorem sum_prod_edgeCond_mul_pathCrossing (a z x y : V) :
-    ∑ T ∈ N.graph.spanningTrees, (∏ e ∈ T, N.edgeCond e) * pathCrossing T a z x y =
+theorem sum_forestWeight_edgeCond_mul_pathCrossing (a z x y : V) :
+    ∑ T ∈ N.graph.spanningTrees, forestWeight N.edgeCond T * pathCrossing T a z x y =
       N.cond x y * (∑ F ∈ N.graph.rootedForests {a, z} with
           (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x a,
-          ∏ e ∈ F, N.edgeCond e -
+          forestWeight N.edgeCond F -
         ∑ F ∈ N.graph.rootedForests {a, z} with
           (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable y a,
-          ∏ e ∈ F, N.edgeCond e) := by
+          forestWeight N.edgeCond F) := by
   by_cases h : N.graph.Adj x y
-  · rw [sum_prod_mul_pathCrossing _ h, edgeCond_mk]
+  · rw [sum_forestWeight_mul_pathCrossing _ h, edgeCond_mk]
   -- Otherwise no spanning tree contains `s(x, y)`, and `c(x, y) = 0` or `x = y`.
   rw [sum_eq_zero fun T hT => by
     rw [pathCrossing_of_notMem (fun hs => h (N.graph.mem_edgeSet.1

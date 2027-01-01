@@ -134,8 +134,9 @@ source of the enclosure hypothesis `Conformal/Crosscut/Inside.lean` consumes.
 
 ## References
 
-* K. Borsuk, *Über Schnitte der euklidischen Räume*, Math. Ann. **106** (1932).
-* S. Janiszewski, *Sur les coupures du plan faites par les continus*, Prace Mat.-Fiz. **26** (1913).
+* K. Borsuk, *Über Schnitte der n-dimensionalen Euklidischen Räume*, Math. Ann. **106** (1932).
+* Z. Janiszewski, *O rozcinaniu płaszczyzny przez kontinua* (*Sur les coupures du plan faites par
+  des continus*), Prace Mat.-Fiz. **26** (1913), Theorems A and B.
 * R. B. Burckel, *An Introduction to Classical Complex Analysis I*, §4 (logarithms and separation).
 * J. R. Munkres, *Topology*, §61–63 (the separation theorems of the plane).
 -/

@@ -40,6 +40,12 @@ point a section `s` is `∑ⱼ sʲ eⱼ` with smooth coefficients, so `⟨T, s�
 It is the same construction as for the distributional sections of `V`
 (`TauCeti.BundleDistribution.BundleWaveFrontSpace`), whose tests carry an extra density factor.
 
+A smooth bundle map `ϕ : V → W` gives a continuous linear map `T ↦ T ∘ ϕ` from `𝓓'_Γ(M; W)` to
+`𝓓'_Γ(M; V)`, for every `Γ` (`TauCeti.BundleTest.BundleDensityWaveFrontSpace.precompMapCLM`):
+contracting `T ∘ ϕ` with `s` is contracting `T` with the smooth section `ϕ s`. The construction
+follows that of `TauCeti.BundleDistribution.BundleWaveFrontSpace.mapCLM`, the action of a smooth
+bundle map on distributional sections.
+
 ## Main declarations
 
 * `TauCeti.BundleTest.BundleDensityWaveFrontSpace F V 𝕜 Γ`: the space `𝓓'_Γ` of functionals on the
@@ -49,8 +55,15 @@ It is the same construction as for the distributional sections of `V`
 * `TauCeti.BundleTest.BundleDensityWaveFrontSpace.continuous_iff`,
   `TauCeti.BundleTest.BundleDensityWaveFrontSpace.tendsto_nhds_iff`: continuity and convergence
   are those of the contractions.
+* `TauCeti.BundleTest.BundleDensityWaveFrontSpace.continuous_of_forall_exists_isVanishingOn_sub`:
+  continuity into `𝓓'_Γ` is local on `M`.
 * `TauCeti.BundleTest.BundleDensityWaveFrontSpace.supportedIn`: the members of `𝓓'_Γ` supported
   in a set.
+* `TauCeti.BundleTest.BundleDensityWaveFrontSpace.precompMapCLM`: precomposition with a smooth
+  bundle map, with `TauCeti.BundleTest.BundleDensityWaveFrontSpace.precompMapCLM_id` and
+  `TauCeti.BundleTest.BundleDensityWaveFrontSpace.precompMapCLM_precompMapCLM`.
+* `TauCeti.BundleTest.BundleDensityWaveFrontSpace.precompMapSupportedInCLM`: the same map on the
+  functionals supported in a fixed set.
 
 ## References
 
@@ -205,6 +218,21 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X]
     Continuous f ↔ ∀ s : Cₛ^∞⟮I; F, V⟯, Continuous fun a ↦ contractCLM s (f a) := by
   simp only [continuous_iInf_rng, continuous_induced_rng, coe_contractCLM, Function.comp_def]
 
+/-- **Continuity into `𝓓'_Γ` is local on `M`.** A map `f` into the space `𝓓'_Γ` of functionals on
+the tests of `V` is continuous when, near every point of `M`, it differs from a continuous map `g`
+by functionals which vanish on a fixed neighbourhood of that point. -/
+theorem continuous_of_forall_exists_isVanishingOn_sub {X : Type*} [TopologicalSpace X]
+    {f : X → BundleDensityWaveFrontSpace F V 𝕜 Γ}
+    (h : ∀ x : M, ∃ O ∈ 𝓝 x, ∃ g : X → BundleDensityWaveFrontSpace F V 𝕜 Γ, Continuous g ∧
+      ∀ a, IsVanishingOn ⇑((f a).toFunctional - (g a).toFunctional) O) : Continuous f :=
+  continuous_iff.2 fun s ↦ DensityWaveFrontSpace.continuous_of_forall_exists_isVanishingOn_sub
+    fun x ↦ by
+      obtain ⟨O, hO, g, hg, hfg⟩ := h x
+      refine ⟨O, hO, fun a ↦ contractCLM s (g a), (contractCLM s).continuous.comp hg,
+        fun a ↦ isVanishingOn_iff.2 fun φ hφ ↦ ?_⟩
+      rw [toFunctional_contractCLM, toFunctional_contractCLM, ← map_sub, smulSectionDualCLM_apply]
+      exact isVanishingOn_iff.1 (hfg a) _ ((closure_smulSectionCLM_ne_zero_subset s φ).trans hφ)
+
 /-- **Convergence in `𝓓'_Γ`** is convergence of all the contractions with smooth sections of `V`,
 in the normal topology of `𝓓'_Γ(M)`. -/
 theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {f : ι → BundleDensityWaveFrontSpace F V 𝕜 Γ}
@@ -270,6 +298,113 @@ def supportedIn (C : Set M) : Submodule 𝕜 (BundleDensityWaveFrontSpace F V �
 theorem mem_supportedIn {C : Set M} {u : BundleDensityWaveFrontSpace F V 𝕜 Γ} :
     u ∈ supportedIn F V 𝕜 Γ C ↔ dsupport ⇑u.toFunctional ⊆ C :=
   Iff.rfl
+
+/-! ### Precomposition with a smooth bundle map -/
+
+section Precomp
+
+variable [LindelofSpace M]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
+  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
+  [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W I]
+  {C : Set M}
+  (ϕ : ∀ x, V x →ₗ[ℝ] W x)
+  (hϕ : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, G)) ∞
+    (fun p : TotalSpace F V ↦ (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace G W)))
+
+/-- **Precomposition with a smooth bundle map is continuous in the normal topology.** For a smooth
+bundle map `ϕ` from `V` to `W`, the map `T ↦ T ∘ ϕ` is a continuous linear map from the
+functionals on the tests of `W` with wave front set in `Γ` to those on the tests of `V`. The set
+`Γ` is arbitrary. For `V = B₂*`, `W = B₁*` and `ϕ x τ = τ ∘ A x` this is the action of a smooth
+bundle map `A` from `B₁` to `B₂` on the distribution densities with values in `B₁`. -/
+def precompMapCLM :
+    BundleDensityWaveFrontSpace G W 𝕜 Γ →L[𝕜] BundleDensityWaveFrontSpace F V 𝕜 Γ where
+  toFun u := mk ((mapCLM ϕ hϕ).precompCompactConvergenceCLM 𝕜 u.toFunctional) <| by
+    -- `T ∘ ϕ` is the transpose of the local operator `s ↦ ϕ s` on smooth sections.
+    have h : (mapCLM ϕ hϕ).precompCompactConvergenceCLM 𝕜 u.toFunctional =
+        localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
+          ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) u.toFunctional := by
+      ext s
+      rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, localOperatorDualCLM_apply,
+        mapCLM_eq_localOperatorCLM]
+    rw [h]
+    exact (waveFrontSet_localOperatorDualCLM_mapLinearMap_subset hϕ _).trans
+      u.waveFrontSet_toFunctional_subset
+  map_add' u v := ext (by simp only [map_add, toFunctional_mk])
+  map_smul' a u := ext (by
+    simp only [map_smul, ContinuousLinearMap.precompCompactConvergenceCLM_smul, toFunctional_mk,
+      RingHom.id_apply])
+  cont := continuous_iff.2 fun s ↦
+    (contractCLM (ContMDiffSection.mapLinearMap ϕ hϕ s)).continuous.congr fun u ↦
+      ChartWaveFrontSpace.ext (by
+        simp only [toFunctional_contractCLM, toFunctional_mk,
+          smulSectionDualCLM_precompCompactConvergenceCLM_mapCLM])
+
+/-- The functional underlying `precompMapCLM ϕ hϕ u` is `T ∘ ϕ`, for the functional `T` of `u`. -/
+@[simp]
+theorem toFunctional_precompMapCLM (u : BundleDensityWaveFrontSpace G W 𝕜 Γ) :
+    (precompMapCLM ϕ hϕ u).toFunctional =
+      (mapCLM ϕ hϕ).precompCompactConvergenceCLM 𝕜 u.toFunctional :=
+  (rfl)
+
+/-- **Contracting `T ∘ ϕ` with a section** `s` of `V` is contracting `T` with the section `ϕ s` of
+`W`. -/
+theorem contractCLM_precompMapCLM (s : Cₛ^∞⟮I; F, V⟯)
+    (u : BundleDensityWaveFrontSpace G W 𝕜 Γ) :
+    contractCLM s (precompMapCLM ϕ hϕ u) =
+      contractCLM (ContMDiffSection.mapLinearMap ϕ hϕ s) u :=
+  ChartWaveFrontSpace.ext (by
+    simp only [toFunctional_contractCLM, toFunctional_precompMapCLM,
+      smulSectionDualCLM_precompCompactConvergenceCLM_mapCLM])
+
+/-- Precomposition with a bundle map commutes with the inclusions `𝓓'_Γ → 𝓓'_Γ'` for `Γ ⊆ Γ'`. -/
+theorem precompMapCLM_inclusionCLM (h : Γ ⊆ Γ') (u : BundleDensityWaveFrontSpace G W 𝕜 Γ) :
+    precompMapCLM ϕ hϕ (inclusionCLM h u) = inclusionCLM h (precompMapCLM ϕ hϕ u) :=
+  ext (by simp only [toFunctional_precompMapCLM, toFunctional_inclusionCLM])
+
+/-- Precomposition with the identity bundle map is the identity. -/
+@[simp]
+theorem precompMapCLM_id (u : BundleDensityWaveFrontSpace F V 𝕜 Γ) :
+    precompMapCLM (fun x ↦ (LinearMap.id : V x →ₗ[ℝ] V x)) contMDiff_id u = u := by
+  refine ext ?_
+  ext s
+  rw [toFunctional_precompMapCLM, ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,
+    mapCLM_id]
+
+/-- Precomposing with `ψ` and then with `ϕ` is precomposing with the family `x ↦ ψ x ∘ ϕ x`. -/
+theorem precompMapCLM_precompMapCLM {F₃ : Type*} [NormedAddCommGroup F₃] [NormedSpace ℝ F₃]
+    [FiniteDimensional ℝ F₃] {V₃ : M → Type*} [TopologicalSpace (TotalSpace F₃ V₃)]
+    [∀ x, AddCommGroup (V₃ x)] [∀ x, Module ℝ (V₃ x)] [∀ x, TopologicalSpace (V₃ x)]
+    [FiberBundle F₃ V₃] [VectorBundle ℝ F₃ V₃] [ContMDiffVectorBundle ∞ F₃ V₃ I]
+    (ψ : ∀ x, W x →ₗ[ℝ] V₃ x)
+    (hψ : ContMDiff (I.prod 𝓘(ℝ, G)) (I.prod 𝓘(ℝ, F₃)) ∞
+      (fun p : TotalSpace G W ↦ (⟨p.proj, ψ p.proj p.snd⟩ : TotalSpace F₃ V₃)))
+    (u : BundleDensityWaveFrontSpace F₃ V₃ 𝕜 Γ) :
+    precompMapCLM ϕ hϕ (precompMapCLM ψ hψ u) =
+      precompMapCLM (fun x ↦ (ψ x).comp (ϕ x)) (hψ.comp hϕ) u := by
+  refine ext ?_
+  ext s
+  simp only [toFunctional_precompMapCLM,
+    ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply]
+  exact congrArg _ (mapCLM_mapCLM ϕ hϕ ψ hψ s)
+
+/-- Precomposition with a smooth bundle map `ϕ` from `V` to `W`, as a continuous linear map
+between the functionals of `𝓓'_Γ` supported in a fixed set `C`: the support of `T ∘ ϕ` lies in that
+of `T`. -/
+def precompMapSupportedInCLM :
+    supportedIn G W 𝕜 Γ C →L[𝕜] supportedIn F V 𝕜 Γ C :=
+  (precompMapCLM ϕ hϕ).restrict fun u hu ↦ mem_supportedIn.2 <| by
+    rw [toFunctional_precompMapCLM]
+    exact (dsupport_precompCompactConvergenceCLM_mapCLM_subset ϕ hϕ _).trans (mem_supportedIn.1 hu)
+
+@[simp]
+theorem coe_precompMapSupportedInCLM (u : supportedIn G W 𝕜 Γ C) :
+    (precompMapSupportedInCLM ϕ hϕ u : BundleDensityWaveFrontSpace F V 𝕜 Γ) =
+      precompMapCLM ϕ hϕ u :=
+  (rfl)
+
+end Precomp
 
 end BundleDensityWaveFrontSpace
 

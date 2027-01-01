@@ -36,8 +36,8 @@ on the characteristic is needed.
 ## Main results
 
 * `TauCeti.tateUniformization_mul`: the Tate uniformisation is additive.
-* `TauCeti.tateUniformization_pow`, `TauCeti.addOrderOf_tateUniformization`: it sends powers to
-  multiples, and preserves the order.
+* `TauCeti.tateUniformization_pow`, `TauCeti.tateUniformization_zpow`,
+  `TauCeti.addOrderOf_tateUniformization`: it sends powers to multiples, and preserves the order.
 * `TauCeti.mk_tateUniformization_mem_exactOrder`: the point of a class of order `N` modulo `q^ℤ` is
   a marked point of exact order `N`.
 * `TauCeti.tateUniformizationHom`: the injective homomorphism `Additive (Kˣ / q^ℤ) →+ E_q(K)`.
@@ -138,6 +138,14 @@ theorem tateUniformization_pow [DecidableEq K] (q : Kˣ) (hq : ‖(q : K)‖ < 1
     (x : Kˣ ⧸ Subgroup.zpowers q) (n : ℕ) :
     tateUniformization q hq (x ^ n) = n • tateUniformization q hq x := by
   simpa using map_nsmul (tateUniformizationHom q hq) n (Additive.ofMul x)
+
+/-- The point of the `n`-th power of a parameter is `n` times the point of the parameter, for every
+integer `n`. -/
+@[simp]
+theorem tateUniformization_zpow [DecidableEq K] (q : Kˣ) (hq : ‖(q : K)‖ < 1)
+    (x : Kˣ ⧸ Subgroup.zpowers q) (n : ℤ) :
+    tateUniformization q hq (x ^ n) = n • tateUniformization q hq x := by
+  simpa using map_zsmul (tateUniformizationHom q hq) n (Additive.ofMul x)
 
 /-- The point of a parameter has the order of the parameter modulo `q^ℤ`. -/
 @[simp]

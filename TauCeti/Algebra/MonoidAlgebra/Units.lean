@@ -23,7 +23,8 @@ additive submonoid `S` of a lattice, the permitted exponents are precisely those
 unit group and the unit group of the monoid. `AddMonoidAlgebra.unitsEquiv` gives the additive
 version, with the additive unit group written multiplicatively.
 For an additive commutative group `Y`, `TauCeti.groupAlgebraUnit R y` is the monomial unit
-with exponent `y` and coefficient one.
+with exponent `y` and coefficient one. In the algebra of a group, `Ring.inverse` inverts the
+exponent and the coefficient of a monomial (`MonoidAlgebra.ringInverse_single`).
 
 The support argument uses Mathlib's `TwoUniqueProds` and
 `MonoidAlgebra.coeff_mul_mul_of_uniqueMul`: a product with singleton support cannot have
@@ -60,6 +61,15 @@ theorem coe_inv_unitsSingle (p : Rˣ × Mˣ) :
     (((unitsSingle p)⁻¹ : (MonoidAlgebra R M)ˣ) : MonoidAlgebra R M) =
       single ((p.2⁻¹ : Mˣ) : M) ((p.1⁻¹ : Rˣ) : R) := by
   rw [← map_inv, coe_unitsSingle, Prod.snd_inv, Prod.fst_inv]
+
+/-- Monomial units are natural in the monoid: the ring homomorphism induced by `φ : M →* N` keeps
+the coefficient unit and applies `φ` to the unit exponent. -/
+@[simp]
+theorem units_map_mapDomainRingHom_unitsSingle {N : Type*} [Monoid N] (φ : M →* N)
+    (p : Rˣ × Mˣ) :
+    Units.map (mapDomainRingHom R φ : MonoidAlgebra R M →* MonoidAlgebra R N) (unitsSingle p) =
+      unitsSingle (p.1, Units.map φ p.2) :=
+  Units.ext (by simp)
 
 /-- A monomial whose exponent and coefficient are units is a unit. -/
 @[to_additive (dont_translate := R) isUnit_single
@@ -99,6 +109,22 @@ theorem isUnit_single_iff [Nontrivial R] (a : M) (r : R) :
     exact ⟨u.isUnit, isUnit_iff_exists.mpr
       ⟨g.coeff ((u⁻¹ : Mˣ) : M), by simpa using hr, by simpa using hs⟩⟩
   · exact fun h ↦ isUnit_single h.1 h.2
+
+/-- The inverse of a monomial in a group algebra is the monomial with the inverse exponent and the
+inverse coefficient. Both sides vanish if the coefficient is not a unit. -/
+@[to_additive (dont_translate := R) (attr := simp)
+  /-- The inverse of a monomial in the algebra of an additive group is the monomial with the
+  opposite exponent and the inverse coefficient. Both sides vanish if the coefficient is not a
+  unit. -/]
+theorem ringInverse_single {R G : Type*} [Semiring R] [Group G] (g : G) (r : R) :
+    Ring.inverse (single g r) = single g⁻¹ (Ring.inverse r) := by
+  by_cases hr : IsUnit r
+  · exact left_inv_eq_right_inv
+      (Ring.inverse_mul_cancel _ (isUnit_single (Group.isUnit g) hr))
+      (by simp [single_mul_single, one_def, Ring.mul_inverse_cancel _ hr])
+  · have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun _ ↦ hr (isUnit_of_subsingleton r)
+    rw [Ring.inverse_non_unit _ hr, single_zero,
+      Ring.inverse_non_unit _ fun h ↦ hr ((isUnit_single_iff g r).mp h).2]
 
 /-- The coefficient unit and the unit exponent of a monomial unit are unique. -/
 theorem unitsSingle_injective [Nontrivial R] :
@@ -243,6 +269,16 @@ theorem coe_inv_unitsSingle (p : Rˣ × Multiplicative (AddUnits M)) :
     (((unitsSingle p)⁻¹ : (AddMonoidAlgebra R M)ˣ) : AddMonoidAlgebra R M) =
       single ((-p.2.toAdd : AddUnits M) : M) ((p.1⁻¹ : Rˣ) : R) := by
   rw [← map_inv, coe_unitsSingle, Prod.snd_inv, Prod.fst_inv, toAdd_inv]
+
+/-- Monomial units are natural in the additive monoid: the ring homomorphism induced by
+`φ : M →+ N` keeps the coefficient unit and applies `φ` to the additive unit exponent. -/
+@[simp]
+theorem units_map_mapDomainRingHom_unitsSingle {N : Type*} [AddMonoid N] (φ : M →+ N)
+    (p : Rˣ × Multiplicative (AddUnits M)) :
+    Units.map (mapDomainRingHom R φ : AddMonoidAlgebra R M →* AddMonoidAlgebra R N)
+        (unitsSingle p) =
+      unitsSingle (p.1, (AddUnits.map φ).toMultiplicative p.2) :=
+  Units.ext (by simp)
 
 /-- The coefficient unit and the additive unit exponent of a monomial unit are unique. -/
 theorem unitsSingle_injective [Nontrivial R] :

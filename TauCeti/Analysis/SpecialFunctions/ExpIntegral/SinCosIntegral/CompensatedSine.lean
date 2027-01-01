@@ -47,12 +47,10 @@ namespace TauCeti
 /-- `Ci(x) - sin x / x`, a primitive of `sin x / x ^ 2` on `(0, ∞)`. -/
 private noncomputable def ciPrimitive (x : ℝ) : ℝ := (cosIntegral x).re - Real.sin x / x
 
-private theorem hasDerivAt_ciPrimitive {x : ℝ} (hx : 0 < x) :
+private theorem hasDerivAt_ciPrimitive {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt ciPrimitive (Real.sin x / x ^ 2) x := by
-  have h1 : HasDerivAt (fun x : ℝ ↦ (cosIntegral x).re) (Real.cos x / x) x := by
-    have := (hasDerivAt_cosIntegral (Complex.ofReal_mem_slitPlane.2 hx)).real_of_complex
-    rwa [← Complex.ofReal_cos, ← Complex.ofReal_div, Complex.ofReal_re] at this
-  refine (h1.sub ((Real.hasDerivAt_sin x).div (hasDerivAt_id x) hx.ne')).congr_deriv ?_
+  refine ((hasDerivAt_re_cosIntegral hx).sub
+    ((Real.hasDerivAt_sin x).div (hasDerivAt_id x) hx)).congr_deriv ?_
   simp only [id]
   field_simp
   ring
@@ -70,9 +68,7 @@ private theorem tendsto_ciPrimitive_atTop : Tendsto ciPrimitive atTop (𝓝 0) :
 private theorem tendsto_ciPrimitive_sub_log : Tendsto (fun x ↦ ciPrimitive x - Real.log x) (𝓝[>] 0)
     (𝓝 (Real.eulerMascheroniConstant - 1)) := by
   have h1 : Tendsto (fun x : ℝ ↦ (cosIntegralCin x).re) (𝓝[>] 0) (𝓝 0) := by
-    have : Continuous fun x : ℝ ↦ (cosIntegralCin x).re :=
-      Complex.continuous_re.comp (differentiable_cosIntegralCin.continuous.comp (by fun_prop))
-    simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
+    simpa using (continuous_re_cosIntegralCin.tendsto 0).mono_left nhdsWithin_le_nhds
   have h2 : Tendsto (fun x : ℝ ↦ Real.sin x / x) (𝓝[>] 0) (𝓝 1) :=
     Real.tendsto_sin_div_nhdsNE_zero.mono_left (nhdsGT_le_nhdsNE 0)
   have := (h1.neg.add_const Real.eulerMascheroniConstant).sub h2
@@ -119,7 +115,7 @@ theorem integral_Ioi_truncate_sub_sin_div_sq {c : ℝ} (hc : 0 < c) :
     (hint.mono_set subset_union_left) (hint.mono_set subset_union_right)]
   have hd {x : ℝ} (hx : 0 < x) : HasDerivAt (fun x ↦ Real.log x - ciPrimitive x)
       ((x - Real.sin x) / x ^ 2) x := by
-    refine ((Real.hasDerivAt_log hx.ne').sub (hasDerivAt_ciPrimitive hx)).congr_deriv ?_
+    refine ((Real.hasDerivAt_log hx.ne').sub (hasDerivAt_ciPrimitive hx.ne')).congr_deriv ?_
     field_simp
   have h1 : ∫ x in Ioc 0 c, (Real.truncate c x - Real.sin x) / x ^ 2 =
       Real.log c - ciPrimitive c + (Real.eulerMascheroniConstant - 1) := by
@@ -144,7 +140,7 @@ theorem integral_Ioi_truncate_sub_sin_div_sq {c : ℝ} (hc : 0 < c) :
       ring
     rw [setIntegral_congr_fun measurableSet_Ioi hcongr,
       integral_Ioi_of_hasDerivAt_of_tendsto' (f := fun x ↦ -ciPrimitive x) (m := 0)
-        (fun x hx ↦ (hasDerivAt_ciPrimitive (hc.trans_le hx)).neg)
+        (fun x hx ↦ (hasDerivAt_ciPrimitive (hc.trans_le hx).ne').neg)
         ((hint.mono_set subset_union_right).congr_fun hcongr measurableSet_Ioi)
         (by simpa using tendsto_ciPrimitive_atTop.neg)]
     ring

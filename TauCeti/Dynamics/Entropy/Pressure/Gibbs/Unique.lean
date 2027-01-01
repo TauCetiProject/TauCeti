@@ -9,8 +9,6 @@ public import Mathlib.Dynamics.Ergodic.Ergodic
 public import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Basic
 public import TauCeti.Dynamics.Entropy.Pressure.Gibbs
 public import TauCeti.Dynamics.Expansive
-import Mathlib.Dynamics.Ergodic.Extreme
-import Mathlib.Dynamics.Ergodic.RadonNikodym
 import TauCeti.Dynamics.BirkhoffSum.Integrable
 import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Convex
 import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Expansive
@@ -29,10 +27,10 @@ import TauCeti.MeasureTheory.Measure.Regular
 /-!
 # Equilibrium states are absolutely continuous with respect to a Gibbs measure
 
-Let `T` be an expansive homeomorphism of a compact metric space and `μ` an invariant Gibbs
-probability for a continuous potential `φ`. Bowen's argument shows that the free energy
-`h_ν(T) + ∫ φ dν` of every invariant probability `ν` singular to `μ` is strictly less than the
-pressure `P(φ)`
+Let `T` be an expansive homeomorphism, or a positively expansive continuous map, of a compact metric
+space, and `μ` an invariant Gibbs probability for a continuous potential `φ`. Bowen's argument shows
+that the free energy `h_ν(T) + ∫ φ dν` of every invariant probability `ν` singular to `μ` is
+strictly less than the pressure `P(φ)`
 (`TauCeti.IsGibbsMeasure.measureEntropy_add_integral_lt_topologicalPressure_of_mutuallySingular`).
 
 The proof compares `ν` with `μ` along a partition adapted to Bowen balls of length `n`
@@ -49,6 +47,13 @@ Consequently every equilibrium state is absolutely continuous with respect to `�
 an equilibrium state singular to `μ`. If `μ` is moreover ergodic, it is the unique equilibrium
 state (`TauCeti.IsGibbsMeasure.isEquilibriumState_iff_eq`,
 `TauCeti.IsGibbsMeasure.existsUnique_isEquilibriumState`).
+
+The statements for positively expansive maps, such as one-sided subshifts, are in the namespace
+`TauCeti.IsPositivelyExpansive`, for example
+`TauCeti.IsPositivelyExpansive.isEquilibriumState_iff_eq`. The two cases share the proof: it uses
+expansiveness only through finiteness of the topological entropy, the closeness of points away from
+the ends of an orbit segment along which they stay `δ`-close, and the entropy bound for labels that
+are small for `n` steps.
 
 ## References
 
@@ -69,34 +74,21 @@ namespace TauCeti
 
 variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
 
-omit [CompactSpace X] [MeasurableSpace X] [BorelSpace X] in
-/-- Two points with the same label, for a label whose fibers lie in the Bowen balls
-`B_n(x i, 2 r)`, stay `4 r`-close during the times `0, …, n - 1`. -/
-private theorem dist_iterate_lt_of_label_eq {T : X → X} {r : ℝ} {n N : ℕ} {x : Fin N → X}
-    {ℓ : X → Fin N} (hmem : ∀ y, y ∈ (dynEntourage T {p | dist p.1 p.2 < 2 * r} n).ball (x (ℓ y)))
-    {y z : X} (hyz : ℓ y = ℓ z) {k : ℕ} (hk : k < n) : dist (T^[k] y) (T^[k] z) < 4 * r := by
-  simp only [ball_dynEntourage_eq_setOf_forall_dist_lt, mem_ofPred_eq] at hmem
-  have hy := hmem y k hk
-  have hz := hmem z k hk
-  rw [hyz] at hy
-  linarith [dist_triangle_left (T^[k] y) (T^[k] z) (T^[k] (x (ℓ z)))]
-
-/-- **Bowen's estimate along an adapted partition.** Let `T` be an expansive homeomorphism with
-constant `δ`, `ν` an invariant probability, and `μ` a probability satisfying the lower Gibbs bound
-at scale `r` with constant `K_G`, for a potential with the Bowen property at scale `2 r` with
-constant `K_B`, where `4 r ≤ δ`. For a label `ℓ` whose fibers lie between the Bowen balls
-`B_n(x i, r)` and `B_n(x i, 2 r)` and a union `C` of fibers,
-`n (h_ν(T) + ∫ φ dν) ≤ n P + K_B + log (2 K_G) + ν(C) log μ(C)`. -/
-private theorem natCast_mul_measureEntropy_add_integral_le {T : Equiv.Perm X} {δ : ℝ}
-    (h : IsExpansive T δ) (hT : Continuous T) (φ : C(X, ℝ)) {ν μ : Measure X}
-    [IsProbabilityMeasure ν] [IsProbabilityMeasure μ] (hνT : MeasurePreserving T ν ν)
-    {r K_B K_G : ℝ} (hrδ : 4 * r ≤ δ) (hK_G : 0 < K_G)
+/-- **Bowen's estimate along an adapted partition.** Let `ν` be an invariant probability, and `μ` a
+probability satisfying the lower Gibbs bound at scale `r` with constant `K_G`, for a potential with
+the Bowen property at scale `2 r` with constant `K_B`. For a label `ℓ` with `n h_ν(T) ≤ H_ν(ℓ)`
+whose fibers lie between the Bowen balls `B_n(x i, r)` and `B_n(x i, 2 r)` and a union `C` of
+fibers, `n (h_ν(T) + ∫ φ dν) ≤ n P + K_B + log (2 K_G) + ν(C) log μ(C)`. -/
+private theorem natCast_mul_measureEntropy_add_integral_le {T : X → X} (φ : C(X, ℝ))
+    {ν μ : Measure X} [IsProbabilityMeasure ν] [IsProbabilityMeasure μ]
+    (hνT : MeasurePreserving T ν ν) {r K_B K_G : ℝ} (hK_G : 0 < K_G)
     (hB : ∀ (n : ℕ) ⦃x y : X⦄, (∀ j < n, dist (T^[j] x) (T^[j] y) ≤ 2 * r) →
       |birkhoffSum T φ n x - birkhoffSum T φ n y| ≤ K_B)
     (hG : ∀ x, ∀ n : ℕ, 1 ≤ n →
       K_G⁻¹ * exp (-(n * (topologicalPressure T φ).toReal) + birkhoffSum T φ n x) ≤
         μ.real ((dynEntourage T {p | dist p.1 p.2 < r} n).ball x))
     {n : ℕ} (hn : 1 ≤ n) {N : ℕ} {x : Fin N → X} {ℓ : X → Fin N} (hℓ : Measurable ℓ)
+    (hH : n * measureEntropy ν T ≤ countablePartitionEntropy ν ℓ)
     (hsub : ∀ i, (dynEntourage T {p | dist p.1 p.2 < r} n).ball (x i) ⊆ ℓ ⁻¹' {i})
     (hmem : ∀ y, y ∈ (dynEntourage T {p | dist p.1 p.2 < 2 * r} n).ball (x (ℓ y)))
     (J : Finset (Fin N)) :
@@ -104,18 +96,6 @@ private theorem natCast_mul_measureEntropy_add_integral_le {T : Equiv.Perm X} {�
       n * (topologicalPressure T φ).toReal + K_B + log (2 * K_G) +
         ν.real (ℓ ⁻¹' J) * log (μ.real (ℓ ⁻¹' J)) := by
   set P := (topologicalPressure T φ).toReal
-  -- `T` as a measurable equivalence.
-  let e : X ≃ᵐ X := ⟨T, hT.measurable, hT.continuous_symm_of_equiv_compact_to_t2.measurable⟩
-  have he : e.toEquiv = T := rfl
-  have hcoe : ⇑e = ⇑T := by rw [← MeasurableEquiv.coe_toEquiv, he]
-  -- Entropy: the fibers of `ℓ` stay `4 r`-close for `n` steps, so `n h_ν(T) ≤ H_ν(ℓ)`.
-  have hH : n * measureEntropy ν T ≤ countablePartitionEntropy ν ℓ := by
-    have h' : IsExpansive e.toEquiv δ := by rwa [he]
-    have he' : MeasurePreserving e ν ν := by rwa [hcoe]
-    rw [← hcoe]
-    refine h'.natCast_mul_measureEntropy_le_countablePartitionEntropy he' hℓ fun y z hyz k hk ↦ ?_
-    rw [hcoe]
-    exact (dist_iterate_lt_of_label_eq hmem hyz hk).le.trans hrδ
   simp only [ball_dynEntourage_eq_setOf_forall_dist_lt, mem_ofPred_eq] at hmem
   have hHr : n * (measureEntropy ν T).toReal ≤ labelEntropy ν ℓ := by
     have := ENNReal.toReal_mono (countablePartitionEntropy_ne_top ν ℓ) hH
@@ -151,43 +131,20 @@ private theorem natCast_mul_measureEntropy_add_integral_le {T : Equiv.Perm X} {�
   have hcount := labelEntropy_add_integral_le_log_add_mul_log (ν := ν) hℓ ha J
   linarith [hHr, hS, hcount]
 
-omit [MeasurableSpace X] [BorelSpace X] in
-/-- **Unions of fibers inside an open set.** For an expansive homeomorphism with constant `δ`, a
-compact set `K` inside an open set `U` and `4 r ≤ δ`, there is `m` such that for every label `ℓ`
-whose fibers lie in Bowen balls `B_(2m+1)(x i, 2 r)`, a point sharing its label with a point of
-`T^[m] ⁻¹' K` lies in `T^[m] ⁻¹' U`. Two such points stay `δ`-close at the times `-m, …, m` around
-the time `m`, which by expansivity forces closeness at the time `m`. -/
-private theorem exists_iterate_mem_of_label_eq {T : Equiv.Perm X} {δ : ℝ} (h : IsExpansive T δ)
-    (hT : Continuous T) {K U : Set X} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) {r : ℝ}
-    (hrδ : 4 * r ≤ δ) :
-    ∃ m : ℕ, ∀ {N : ℕ} {x : Fin N → X} {ℓ : X → Fin N},
-      (∀ y, y ∈ (dynEntourage T {p | dist p.1 p.2 < 2 * r} (2 * m + 1)).ball (x (ℓ y))) →
-        ∀ y z, ℓ y = ℓ z → T^[m] z ∈ K → T^[m] y ∈ U := by
-  obtain ⟨ρ, hρ, hρU⟩ := hK.exists_thickening_subset_open hU hKU
-  obtain ⟨m, hm⟩ := h.exists_window hT hT.continuous_symm_of_equiv_compact_to_t2 hρ
-  refine ⟨m, fun {N x ℓ} hmem y z hyz hz ↦
-    hρU (Metric.mem_thickening_iff.2 ⟨_, hz, hm _ _ fun j hj ↦ ?_⟩)⟩
-  obtain ⟨hj₁, hj₂⟩ := abs_le.1 hj
-  have hl : (((j + m).toNat : ℕ) : ℤ) = j + m := Int.toNat_of_nonneg (by omega)
-  have hit (w : X) : (T ^ j) (T^[m] w) = T^[(j + m).toNat] w := by
-    simp only [← Equiv.Perm.coe_pow, ← Equiv.Perm.mul_apply, ← zpow_natCast, ← zpow_add, hl]
-  rw [hit, hit]
-  exact (dist_iterate_lt_of_label_eq hmem hyz (by omega)).le.trans hrδ
-
-/-- **Bowen's inequality for singular measures.** Let `T` be an expansive homeomorphism of a
-compact metric space, given as a continuous permutation, and `μ` an invariant Gibbs probability
-for a continuous potential `φ`. Every invariant probability `ν` singular to `μ` has free energy
-`h_ν(T) + ∫ φ dν` strictly below the topological pressure of `φ`. In particular `ν` is not an
-equilibrium state of `φ`. -/
-theorem IsGibbsMeasure.measureEntropy_add_integral_lt_topologicalPressure_of_mutuallySingular
-    {T : Equiv.Perm X} {φ : C(X, ℝ)} {μ ν : Measure X} [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] (hμ : IsGibbsMeasure T φ μ) {δ : ℝ} (h : IsExpansive T δ)
-    (hδ : 0 < δ) (hT : Continuous T) (hμT : MeasurePreserving T μ μ)
-    (hνT : MeasurePreserving T ν ν) (hνμ : ν ⟂ₘ μ) :
+/-- **Bowen's inequality for singular measures**, from the consequences of expansiveness that the
+proof uses: finite topological entropy (`hfin`), closeness away from the ends of orbit segments
+(`hw`) and the entropy bound for labels that are small for `n` steps (`hent`). -/
+private theorem measureEntropy_add_integral_lt_of_mutuallySingular_aux {T : X → X} {φ : C(X, ℝ)}
+    {μ ν : Measure X} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hμ : IsGibbsMeasure T φ μ)
+    {δ : ℝ} (hδ : 0 < δ) (hT : Continuous T) (hfin : coverEntropy T univ < ⊤)
+    (hw : ∀ ε > 0, ∃ m : ℕ, ∀ (n : ℕ) (x y : X), (∀ i < n, dist (T^[i] x) (T^[i] y) ≤ δ) →
+      ∀ i, m ≤ i → i + m < n → dist (T^[i] x) (T^[i] y) < ε)
+    (hent : ∀ (n N : ℕ) (ℓ : X → Fin N), Measurable ℓ →
+      (∀ y z, ℓ y = ℓ z → ∀ k < n, dist (T^[k] y) (T^[k] z) ≤ δ) →
+      n * measureEntropy ν T ≤ countablePartitionEntropy ν ℓ)
+    (hμT : MeasurePreserving T μ μ) (hνT : MeasurePreserving T ν ν) (hνμ : ν ⟂ₘ μ) :
     (measureEntropy ν T : EReal) + ∫ x, φ x ∂ν < topologicalPressure T φ := by
   have hX : Nonempty X := nonempty_of_isProbabilityMeasure ν
-  have hT' : Continuous T.symm := hT.continuous_symm_of_equiv_compact_to_t2
-  have hfin := h.coverEntropy_lt_top hT hT' hδ
   rw [← EReal.coe_ennreal_toReal (measureEntropy_ne_top_of_coverEntropy_lt_top hνT hfin),
     ← coe_toReal_topologicalPressure hfin φ, ← EReal.coe_add, EReal.coe_lt_coe_iff]
   refine lt_of_not_ge fun hle ↦ ?_
@@ -203,20 +160,17 @@ theorem IsGibbsMeasure.measureEntropy_add_integral_lt_topologicalPressure_of_mut
   -- A compact `K` with `ν(K) > 1/2` inside an open `U` with `μ(U) < exp (-2 (L + 1))`.
   obtain ⟨K, U, hKc, hUo, hKU, hνK, hμU⟩ := hνμ.exists_isCompact_subset_isOpen
     (ε₁ := 2⁻¹) (by norm_num) (ENNReal.ofReal_pos.2 (exp_pos (-(2 * (L + 1))))).ne'
-  obtain ⟨m, hm⟩ := exists_iterate_mem_of_label_eq h hT hKc hUo hKU hrδ
+  obtain ⟨m, hm⟩ := exists_forall_exists_finset_preimage_subset hw hKc hUo hKU
   have hνKm : 2⁻¹ ≤ ν.real (T^[m] ⁻¹' K) := by
     rw [measure_univ, ← ENNReal.inv_two_add_inv_two, ENNReal.add_lt_add_iff_right (by simp)]
       at hνK
     rw [(hνT.iterate m).measureReal_preimage hKc.measurableSet.nullMeasurableSet]
     simpa [measureReal_def] using ENNReal.toReal_mono (measure_ne_top ν K) hνK.le
-  -- The union `C` of the fibers meeting `T^[m] ⁻¹' K` of an adapted label of length `2 m + 1`.
+  -- A union `C` of fibers of an adapted label of length `2 m + 1`, between `T^[m] ⁻¹' K` and
+  -- `T^[m] ⁻¹' U`.
   obtain ⟨N, x, ℓ, hℓ, hsub, hmem⟩ := exists_measurable_label_ball_dynEntourage hT hr (2 * m + 1)
-  classical
-  set J : Finset (Fin N) := Finset.univ.filter fun i ↦ ∃ z, T^[m] z ∈ K ∧ ℓ z = i
-  have hKC : T^[m] ⁻¹' K ⊆ ℓ ⁻¹' J := fun z hz ↦ by simpa [J] using ⟨z, hz, rfl⟩
-  have hCU : ℓ ⁻¹' J ⊆ T^[m] ⁻¹' U := fun y hy ↦ by
-    obtain ⟨z, hz, hzy⟩ := (Finset.mem_filter.1 (Finset.mem_coe.1 (mem_preimage.1 hy))).2
-    exact hm hmem y z hzy.symm hz
+  obtain ⟨J, hKC, hCU⟩ := hm m le_rfl (2 * m + 1) (by omega) ℓ fun y z hyz i hi ↦
+    (dist_iterate_lt_of_label_eq hmem hyz hi).le.trans hrδ
   have hνC : 2⁻¹ ≤ ν.real (ℓ ⁻¹' J) := hνKm.trans (measureReal_mono hKC)
   have hμC : μ.real (ℓ ⁻¹' J) ≤ exp (-(2 * (L + 1))) := by
     refine (measureReal_mono hCU).trans ?_
@@ -230,11 +184,56 @@ theorem IsGibbsMeasure.measureEntropy_add_integral_lt_topologicalPressure_of_mut
         ℓ ⁻¹' J := (hsub _).trans (preimage_mono (singleton_subset_iff.2 (hKC hy)))
     exact ((mul_pos (inv_pos.2 (by linarith)) (exp_pos _)).trans_le
       (hG _ _ (by omega))).trans_le (measureReal_mono hsubC)
-  have key := natCast_mul_measureEntropy_add_integral_le h hT φ hνT hrδ (by linarith)
-    (fun n x y hxy ↦ hB n fun j hj ↦ (hxy j hj).trans hrB) hG (by omega) hℓ hsub hmem J
+  have key := natCast_mul_measureEntropy_add_integral_le φ hνT (by linarith)
+    (fun n x y hxy ↦ hB n fun j hj ↦ (hxy j hj).trans hrB) hG (by omega) hℓ
+    (hent _ _ ℓ hℓ fun y z hyz k hk ↦ (dist_iterate_lt_of_label_eq hmem hyz hk).le.trans hrδ)
+    hsub hmem J
   have hlog : log (μ.real (ℓ ⁻¹' J)) ≤ -(2 * (L + 1)) := by simpa using log_le_log hμC₀ hμC
   have hn : (0 : ℝ) ≤ ((2 * m + 1 : ℕ) : ℝ) := Nat.cast_nonneg _
   nlinarith [mul_le_mul_of_nonneg_left hle hn]
+
+/-- **Bowen's inequality for singular measures.** Let `T` be an expansive homeomorphism of a
+compact metric space, given as a continuous permutation, and `μ` an invariant Gibbs probability
+for a continuous potential `φ`. Every invariant probability `ν` singular to `μ` has free energy
+`h_ν(T) + ∫ φ dν` strictly below the topological pressure of `φ`. In particular `ν` is not an
+equilibrium state of `φ`. -/
+theorem IsGibbsMeasure.measureEntropy_add_integral_lt_topologicalPressure_of_mutuallySingular
+    {T : Equiv.Perm X} {φ : C(X, ℝ)} {μ ν : Measure X} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hμ : IsGibbsMeasure T φ μ) {δ : ℝ} (h : IsExpansive T δ)
+    (hδ : 0 < δ) (hT : Continuous T) (hμT : MeasurePreserving T μ μ)
+    (hνT : MeasurePreserving T ν ν) (hνμ : ν ⟂ₘ μ) :
+    (measureEntropy ν T : EReal) + ∫ x, φ x ∂ν < topologicalPressure T φ := by
+  have hT' : Continuous T.symm := hT.continuous_symm_of_equiv_compact_to_t2
+  -- `T` as a measurable equivalence `e`, whose underlying equivalence is `T` by definition.
+  let e : X ≃ᵐ X := ⟨T, hT.measurable, hT'.measurable⟩
+  have he : e.toEquiv = T := rfl
+  have hcoe : ⇑e = ⇑T := by rw [← MeasurableEquiv.coe_toEquiv, he]
+  refine measureEntropy_add_integral_lt_of_mutuallySingular_aux hμ hδ hT
+    (h.coverEntropy_lt_top hT hT' hδ) (fun _ hε ↦ h.exists_forall_dist_iterate_lt hT hT' hε)
+    (fun n N ℓ hℓ hsmall ↦ ?_) hμT hνT hνμ
+  have h' : IsExpansive e.toEquiv δ := by rwa [he]
+  have hνe : MeasurePreserving e ν ν := by rwa [hcoe]
+  rw [← hcoe]
+  refine h'.natCast_mul_measureEntropy_le_countablePartitionEntropy hνe hℓ fun y z hyz k hk ↦ ?_
+  rw [hcoe]
+  exact hsmall y z hyz k hk
+
+/-- **Bowen's inequality for singular measures.** Let `T` be a positively expansive
+continuous map of a compact metric space, and `μ` an invariant Gibbs probability for a continuous
+potential `φ`. Every invariant probability `ν` singular to `μ` has free energy
+`h_ν(T) + ∫ φ dν` strictly below the topological pressure of `φ`. In particular `ν` is not an
+equilibrium state of `φ`. -/
+theorem IsPositivelyExpansive.measureEntropy_add_integral_lt_topologicalPressure_of_mutuallySingular
+    {T : X → X} {φ : C(X, ℝ)} {μ ν : Measure X} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {δ : ℝ} (h : IsPositivelyExpansive T δ) (hμ : IsGibbsMeasure T φ μ) (hδ : 0 < δ)
+    (hT : Continuous T) (hμT : MeasurePreserving T μ μ) (hνT : MeasurePreserving T ν ν)
+    (hνμ : ν ⟂ₘ μ) :
+    (measureEntropy ν T : EReal) + ∫ x, φ x ∂ν < topologicalPressure T φ := by
+  refine measureEntropy_add_integral_lt_of_mutuallySingular_aux hμ hδ hT
+    (h.coverEntropy_lt_top hT hδ) (fun ε hε ↦ ?_) (fun n N ℓ hℓ hsmall ↦
+      h.natCast_mul_measureEntropy_le_countablePartitionEntropy hνT hℓ hsmall) hμT hνT hνμ
+  obtain ⟨m, hm⟩ := h.exists_forall_dist_iterate_lt hT hε
+  exact ⟨m, fun n x y hxy i _ hi ↦ hm n x y hxy i hi⟩
 
 /-- **Equilibrium states are absolutely continuous with respect to a Gibbs measure.** Let `T` be an
 expansive homeomorphism of a compact metric space, given as a continuous permutation, and `μ` an
@@ -243,25 +242,23 @@ absolutely continuous with respect to `μ`. -/
 theorem IsGibbsMeasure.absolutelyContinuous_of_isEquilibriumState {T : Equiv.Perm X}
     {φ : C(X, ℝ)} {μ : Measure X} [IsProbabilityMeasure μ] (hμ : IsGibbsMeasure T φ μ) {δ : ℝ}
     (h : IsExpansive T δ) (hδ : 0 < δ) (hT : Continuous T) (hμT : MeasurePreserving T μ μ)
-    {ν : ProbabilityMeasure X} (hν : IsEquilibriumState T φ ν) : (ν : Measure X) ≪ μ := by
-  have hνT := mem_invariantProbabilities.1 hν.mem_invariantProbabilities
-  set νs := (ν : Measure X).singularPart μ
-  have hdec : (ν : Measure X) = νs + μ.withDensity ((ν : Measure X).rnDeriv μ) :=
-    Measure.haveLebesgueDecomposition_add _ _
-  -- It suffices that the singular part `νs` vanishes.
-  refine (eq_or_ne νs 0).elim (fun hs0 ↦ by
-    rw [hdec, hs0, zero_add]
-    exact withDensity_absolutelyContinuous _ _) fun hs0 ↦ ?_
-  have hT' : Continuous T.symm := hT.continuous_symm_of_equiv_compact_to_t2
-  -- The normalized singular part `ρ` is an equilibrium state singular to `μ`.
-  have : NeZero νs := ⟨hs0⟩
-  obtain ⟨ρ, hρ⟩ : ∃ ρ : ProbabilityMeasure X, (ρ : Measure X) = (νs univ)⁻¹ • νs :=
-    ⟨⟨_, inferInstance⟩, rfl⟩
-  have hρe := hν.of_eq_add hT (h.coverEntropy_lt_top hT hT' hδ) (hνT.singularPart hμT) hdec hρ
-  have hsing : (ρ : Measure X) ⟂ₘ μ := hρ ▸ (Measure.mutuallySingular_singularPart _ _).smul _
-  exact ((hμ.measureEntropy_add_integral_lt_topologicalPressure_of_mutuallySingular h hδ hT hμT
-    (mem_invariantProbabilities.1 hρe.mem_invariantProbabilities) hsing).ne
-      hρe.pressure_eq.symm).elim
+    {ν : ProbabilityMeasure X} (hν : IsEquilibriumState T φ ν) : (ν : Measure X) ≪ μ :=
+  hν.absolutelyContinuous_of_mutuallySingular_lt hT
+    (h.coverEntropy_lt_top hT hT.continuous_symm_of_equiv_compact_to_t2 hδ) hμT
+    (fun _ hρT hρμ ↦ hμ.measureEntropy_add_integral_lt_topologicalPressure_of_mutuallySingular h hδ
+      hT hμT hρT hρμ)
+
+/-- **Equilibrium states are absolutely continuous with respect to a Gibbs measure.** Let `T` be a
+positively expansive continuous map of a compact metric space, and `μ` an invariant Gibbs
+probability for a continuous potential `φ`. Every equilibrium state of `φ` is absolutely continuous
+with respect to `μ`. -/
+theorem IsPositivelyExpansive.absolutelyContinuous_of_isEquilibriumState {T : X → X}
+    {φ : C(X, ℝ)} {μ : Measure X} [IsProbabilityMeasure μ] {δ : ℝ} (h : IsPositivelyExpansive T δ)
+    (hμ : IsGibbsMeasure T φ μ) (hδ : 0 < δ) (hT : Continuous T) (hμT : MeasurePreserving T μ μ)
+    {ν : ProbabilityMeasure X} (hν : IsEquilibriumState T φ ν) : (ν : Measure X) ≪ μ :=
+  hν.absolutelyContinuous_of_mutuallySingular_lt hT (h.coverEntropy_lt_top hT hδ) hμT
+    (fun _ hρT hρμ ↦ h.measureEntropy_add_integral_lt_topologicalPressure_of_mutuallySingular hμ hδ
+      hT hμT hρT hρμ)
 
 /-- **An ergodic Gibbs measure is the only equilibrium state.** Let `T` be an expansive
 homeomorphism of a compact metric space, given as a continuous permutation, and `μ` an ergodic
@@ -272,15 +269,8 @@ theorem IsGibbsMeasure.isEquilibriumState_iff_eq {T : Equiv.Perm X} {φ : C(X, �
     (hδ : 0 < δ) (hT : Continuous T) (hμe : Ergodic T (μ : Measure X))
     {ν : ProbabilityMeasure X} : IsEquilibriumState T φ ν ↔ ν = μ := by
   have hX : Nonempty X := nonempty_of_isProbabilityMeasure (μ : Measure X)
-  -- An equilibrium state is absolutely continuous with respect to the ergodic `μ`, hence `μ`.
-  have heq {ν : ProbabilityMeasure X} (hν : IsEquilibriumState T φ ν) : ν = μ :=
-    ProbabilityMeasure.toMeasure_injective (hμe.eq_of_absolutelyContinuous
-      (mem_invariantProbabilities.1 hν.mem_invariantProbabilities)
-      (hμ.absolutelyContinuous_of_isEquilibriumState h hδ hT hμe.toMeasurePreserving hν))
-  refine ⟨heq, fun hνμ ↦ ?_⟩
-  obtain ⟨η, hη⟩ := h.exists_isEquilibriumState hδ hT φ
-  rw [hνμ, ← heq hη]
-  exact hη
+  exact isEquilibriumState_iff_eq_of_ergodic hμe (h.exists_isEquilibriumState hδ hT φ) fun η hη ↦
+    hμ.absolutelyContinuous_of_isEquilibriumState h hδ hT hμe.toMeasurePreserving hη
 
 /-- **Uniqueness of the equilibrium state.** For an expansive homeomorphism of a compact metric
 space, given as a continuous permutation, a continuous potential with an ergodic invariant Gibbs
@@ -291,5 +281,26 @@ theorem IsGibbsMeasure.existsUnique_isEquilibriumState {T : Equiv.Perm X} {φ : 
     ∃! ν, IsEquilibriumState T φ ν :=
   ⟨μ, (hμ.isEquilibriumState_iff_eq h hδ hT hμe).2 rfl,
     fun _ hν ↦ (hμ.isEquilibriumState_iff_eq h hδ hT hμe).1 hν⟩
+
+/-- **An ergodic Gibbs measure is the only equilibrium state.** Let `T` be a positively expansive
+continuous map of a compact metric space, and `μ` an ergodic invariant Gibbs probability for a
+continuous potential `φ`. Then the equilibrium states of `φ` are exactly `μ`. -/
+theorem IsPositivelyExpansive.isEquilibriumState_iff_eq {T : X → X} {φ : C(X, ℝ)}
+    {μ : ProbabilityMeasure X} {δ : ℝ} (h : IsPositivelyExpansive T δ) (hμ : IsGibbsMeasure T φ μ)
+    (hδ : 0 < δ) (hT : Continuous T) (hμe : Ergodic T (μ : Measure X))
+    {ν : ProbabilityMeasure X} : IsEquilibriumState T φ ν ↔ ν = μ := by
+  have hX : Nonempty X := nonempty_of_isProbabilityMeasure (μ : Measure X)
+  exact isEquilibriumState_iff_eq_of_ergodic hμe (h.exists_isEquilibriumState hδ hT φ) fun η hη ↦
+    h.absolutelyContinuous_of_isEquilibriumState hμ hδ hT hμe.toMeasurePreserving hη
+
+/-- **Uniqueness of the equilibrium state.** For a positively expansive continuous map of a compact
+metric space, a continuous potential with an ergodic invariant Gibbs probability has exactly one
+equilibrium state. -/
+theorem IsPositivelyExpansive.existsUnique_isEquilibriumState {T : X → X} {φ : C(X, ℝ)}
+    {μ : ProbabilityMeasure X} {δ : ℝ} (h : IsPositivelyExpansive T δ) (hμ : IsGibbsMeasure T φ μ)
+    (hδ : 0 < δ) (hT : Continuous T) (hμe : Ergodic T (μ : Measure X)) :
+    ∃! ν, IsEquilibriumState T φ ν :=
+  ⟨μ, (h.isEquilibriumState_iff_eq hμ hδ hT hμe).2 rfl,
+    fun _ hν ↦ (h.isEquilibriumState_iff_eq hμ hδ hT hμe).1 hν⟩
 
 end TauCeti

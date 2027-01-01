@@ -45,11 +45,9 @@ theorem stronglyLocallyContractibleSpace_of_smooth (f : X ⟶ Spec (.of K)) [Smo
   have : Algebra.Smooth K A := smooth_Spec_algebraMap_iff.1 this
   obtain ⟨e, -, -, hz, -⟩ := Algebra.Smooth.exists_openPartialHomeomorph_points z
   refine ⟨e.target, inferInstance, e.open_target.stronglyLocallyContractibleSpace,
-    chartPoint f A i hi ∘ (↑) ∘ e.toHomeomorphSourceTarget.symm,
-    (isOpenEmbedding_chartPoint f A i hi).comp
-      (e.open_source.isOpenEmbedding_subtypeVal.comp
-        e.toHomeomorphSourceTarget.symm.isOpenEmbedding),
-    e.toHomeomorphSourceTarget ⟨z, hz⟩, ?_⟩
-  simp
+    chartPoint f A i hi ∘ e.target.domRestrict e.symm,
+    (isOpenEmbedding_chartPoint f A i hi).comp e.symm.isOpenEmbedding_restrict,
+    ⟨e z, e.map_source hz⟩, ?_⟩
+  simp [e.left_inv hz]
 
 end TauCeti.SchemePointTopology

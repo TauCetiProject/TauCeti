@@ -35,6 +35,8 @@ of the operations of `P` from some arity on does not make `P` left bounded.
 
 ## Main results
 
+* `TauCeti.TypeDAStructure.coeff_mem_morphisms`: the coefficient matrices of `P` are morphisms of
+  the underlying type `D` structure.
 * `TauCeti.TypeDAStructure.isLeftBounded_of_lt`: a bimodule whose operation `δ¹₁` strictly
   increases a height is left bounded.
 * `TauCeti.TypeDAStructure.toTypeD_restrict`: the type `D` structure underlying a restriction.
@@ -42,7 +44,8 @@ of the operations of `P` from some arity on does not make `P` left bounded.
   operations are left bounded.
 * `TauCeti.TypeDAStructure.isLeftBounded_identity`: the identity bimodule is left bounded.
 * `TauCeti.TypeDAHom.isLeftBounded_cone_iff`: the mapping cone of a homomorphism is left bounded
-  exactly when its source and target are.
+  exactly when its source and target are; `TauCeti.TypeDAHom.isLeftBounded_cone_or` is the form for
+  one-sided boundedness conditions.
 
 ## References
 
@@ -82,6 +85,14 @@ theorem toTypeD_idem : P.toTypeD.idem = P.idem :=
 @[simp]
 theorem toTypeD_coeff : P.toTypeD.coeff = P.coeff 0 Fin.elim0 :=
   (rfl)
+
+/-- The coefficient matrices of a type `DA` bimodule are morphisms of its underlying type `D`
+structure. -/
+theorem coeff_mem_morphisms (n : ℕ) (a : Fin n → A) :
+    P.coeff n a ∈ TypeDStructure.morphisms P.toTypeD P.toTypeD :=
+  TypeDStructure.mem_morphisms_iff.mpr fun y y' => by
+    rw [toTypeD_idem]
+    exact ⟨P.idem_mul_coeff n a y y', P.coeff_mul_idem n a y y'⟩
 
 /-- The type `D` structure underlying the restriction of `P` to generators closed under its
 operations is the restriction of the one underlying `P`. -/
@@ -157,6 +168,15 @@ theorem isLeftBounded_cone_iff (f : TypeDAHom P P') :
     TypeDStructure.ext (by simp) (by simp)
   rw [TypeDAStructure.isLeftBounded_iff, h, TypeDStructure.isBounded_cone_iff,
     TypeDAStructure.isLeftBounded_iff, TypeDAStructure.isLeftBounded_iff]
+
+/-- **One-sided boundedness passes to mapping cones.** If each of the source and the target of a
+homomorphism `f` is left bounded unless a condition `p` holds, then so is the mapping cone of `f`.
+In a box tensor product with these bimodules as second factor, `p` says that the operations of the
+first factor vanish from some arity on. -/
+theorem isLeftBounded_cone_or {p : Prop} (f : TypeDAHom P P') (h : P.IsLeftBounded ∨ p)
+    (h' : P'.IsLeftBounded ∨ p) : f.cone.IsLeftBounded ∨ p := by
+  rw [isLeftBounded_cone_iff, and_or_right]
+  exact ⟨h, h'⟩
 
 end TypeDAHom
 

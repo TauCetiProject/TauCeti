@@ -103,14 +103,12 @@ theorem topologicalKrullDim_reducedNonsmoothRemainder_add_one_le (S : Closeds X)
     topologicalKrullDim (g.reducedNonsmoothRemainder S : Set X) + 1 ≤
       topologicalKrullDim (S : Set X) := by
   let : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
-  have hS : Set.range (Scheme.IdealSheafData.vanishingIdeal S).subschemeι = (S : Set X) :=
-    (Scheme.IdealSheafData.range_subschemeι _).trans
-      (Scheme.IdealSheafData.coe_support_vanishingIdeal S)
   have hι := (Scheme.IdealSheafData.vanishingIdeal S).subschemeι.isEmbedding
   -- The remainder is the image of the nonsmooth locus under the closed embedding of the support.
   rw [coe_reducedNonsmoothRemainder,
-    (hι.homeomorphImage _).symm.isHomeomorph.topologicalKrullDim_eq, ← hS,
-    topologicalKrullDim_range_of_isPreimmersion]
+    (hι.homeomorphImage _).symm.isHomeomorph.topologicalKrullDim_eq,
+    ← Scheme.IdealSheafData.coe_support_vanishingIdeal S,
+    ← Scheme.IdealSheafData.topologicalKrullDim_subscheme]
   exact topologicalKrullDim_compl_smoothLocus_add_one_le _
 
 /-- **Dimension drop along the smooth closed filtration.** For a scheme locally of finite type over

@@ -29,23 +29,28 @@ unstable and stable manifolds of the critical points for this flow meet transver
 * among the smooth metrics, already with the topology of `C¹` convergence.
 
 No special form of the metric near the critical points is assumed, and `f` need only be `C²`.
-Only openness is treated here. Density of the Morse–Smale metrics is a separate statement, which
-together with this one makes them residual.
+If `f` is a Morse function, the Morse–Smale metrics are also dense, hence residual
+(`TauCeti.Geometry.Manifold.Morse.GradientFlow.Residual`).
 
 The rest points of the flow are the critical points of `f`, whatever the metric. Choose for each of
 them a compact neighbourhood `N p` containing no other critical point. By
 `Flow.hasTransverseStableSets_iff` the flow is Morse–Smale if and only if, for all critical points
 `p`, `q` and all `n : ℕ`, the unstable set of `p` and the stable set of `q` are transverse at the
-points whose orbit lies in `N p` up to time `0` and in `N q` from time `n` on. There are countably
-many such conditions, and each of them is open in the metric
+points whose orbit lies in `N p` up to time `0` and in `N q` from time `n` on
+(`Bundle.ContMDiffRiemannianMetric.hasTransverseStableSets_negGradientFlow_iff`). There are
+countably many such conditions, and each of them is open in the metric
 (`Bundle.ContMDiffRiemannianMetric.isOpen_frameTopology_setOf_forall_span_negGradientFlow_eq_top`),
 because the local stable and unstable manifolds depend `C¹` on the vector field
 (`TauCeti.eventually_forall_span_unstableSet_sup_span_stableSet_eq_top`).
 
 ## Main declarations
 
-* `Bundle.ContMDiffRiemannianMetric.isOpen_frameTopology_setOf_forall_span_negGradientFlow_eq_top`:
-  transversality along orbits confined near two critical points is open in the metric.
+* `Bundle.ContMDiffRiemannianMetric.hasTransverseStableSets_negGradientFlow_iff`: the Morse–Smale
+  condition in terms of orbits confined near two critical points.
+* `isOpen_frameTopology_setOf_forall_span_negGradientFlow_eq_top` and
+  `isOpen_chartCkTopology_setOf_forall_span_negGradientFlow_eq_top` (in the namespace
+  `Bundle.ContMDiffRiemannianMetric`): transversality along orbits confined near two critical points
+  is an open condition on a `C^k` metric, and on a smooth metric.
 * `isGδ_frameTopology_setOf_hasTransverseStableSets_negGradientFlow` and
   `isGδ_chartCkTopology_setOf_hasTransverseStableSets_negGradientFlow` (in the namespace
   `Bundle.ContMDiffRiemannianMetric`): the `C^k` metrics, and the smooth metrics, for which `f` is
@@ -128,6 +133,31 @@ section Topology
 
 variable (hf : ContMDiff I 𝓘(ℝ) 2 f)
 
+/-- **The Morse–Smale condition is a countable family of conditions on confined orbits.** Let `N`
+assign to each critical point `p` of `f` a compact neighbourhood containing no other critical point.
+The negative gradient flow of `f` is Morse–Smale if and only if, for all critical points `p`, `q`
+and all `n : ℕ`, the unstable set of `p` and the stable set of `q` are transverse at the points
+whose orbit lies in `N p` up to time `0` and in `N q` from time `n` on. -/
+theorem hasTransverseStableSets_negGradientFlow_iff [IsManifold I 2 M] {m : ℕ∞ω}
+    (g : ContMDiffRiemannianMetric I m E (fun x : M ↦ TangentSpace I x)) (hm : 1 ≤ m)
+    {N : M → Set M} (hN : ∀ p ∈ criticalPoints I f,
+      N p ∈ 𝓝 p ∧ IsCompact (N p) ∧ criticalPoints I f ∩ N p ⊆ {p}) :
+    (g.negGradientFlow hm hf).HasTransverseStableSets I ↔
+      ∀ p ∈ criticalPoints I f, ∀ q ∈ criticalPoints I f, ∀ n : ℕ,
+        let φ := g.negGradientFlow hm hf
+        ∀ y, (∀ t ≤ 0, φ t y ∈ N p) → (∀ t ≥ (n : ℝ), φ t y ∈ N q) →
+          Submodule.span ℝ (mtangentConeAt I (φ.unstableSet p) y) ⊔
+            Submodule.span ℝ (mtangentConeAt I (φ.stableSet q) y) = ⊤ := by
+  rw [Flow.hasTransverseStableSets_iff (N := N)
+    (g.contMDiff_negGradientFlow_apply _ hf) hf.continuous
+    (fun _ _ ht hy ↦ g.apply_negGradientFlow_lt _ hf ht hy) fun p hp ↦ ?_]
+  · simp only [forall_negGradientFlow_eq_self_iff]
+    exact ⟨fun h p hp q hq n y hyp hyq ↦ h p q hp hq n y hyp hyq,
+      fun h p q hp hq n y hyp hyq ↦ h p hp q hq n y hyp hyq⟩
+  · obtain ⟨h₁, h₂, h₃⟩ := hN p ((g.forall_negGradientFlow_eq_self_iff _ hf p).1 hp)
+    exact ⟨h₁, h₂, fun y hy hfix ↦
+      h₃ ⟨(g.forall_negGradientFlow_eq_self_iff _ hf y).1 hfix, hy⟩⟩
+
 section FiniteOrder
 
 variable {k : ℕ} [IsManifold I 2 M] [IsManifold I k M]
@@ -187,16 +217,8 @@ theorem isGδ_frameTopology_setOf_hasTransverseStableSets_negGradientFlow
       (hnd _ i.1.property) (hnd _ i.2.1.property) (hN _ i.1.property).2.1
       (hN _ i.2.1.property).2.1 (hN _ i.1.property).2.2 (hN _ i.2.1.property).2.2 0 i.2.2 using 1
   ext g
-  rw [mem_ofPred_eq, Flow.hasTransverseStableSets_iff (N := N)
-    (g.contMDiff_negGradientFlow_apply _ hf) hf.continuous
-    (fun _ _ ht hy ↦ g.apply_negGradientFlow_lt _ hf ht hy) fun p hp ↦ ?_]
-  · simp only [forall_negGradientFlow_eq_self_iff, mem_iInter, Prod.forall, Subtype.forall,
-      mem_ofPred_eq]
-    exact ⟨fun h p hp q hq n y hyp hyq ↦ h p q hp hq n y hyp hyq,
-      fun h p q hp hq n y hyp hyq ↦ h p hp q hq n y hyp hyq⟩
-  · obtain ⟨h₁, h₂, h₃⟩ := hN p ((g.forall_negGradientFlow_eq_self_iff _ hf p).1 hp)
-    exact ⟨h₁, h₂, fun y hy hfix ↦
-      h₃ ⟨(g.forall_negGradientFlow_eq_self_iff _ hf y).1 hfix, hy⟩⟩
+  simp only [mem_ofPred_eq, g.hasTransverseStableSets_negGradientFlow_iff hf _ hN, mem_iInter,
+    Prod.forall, Subtype.forall]
 
 end FiniteOrder
 
@@ -204,7 +226,30 @@ section Smooth
 
 variable [IsManifold I ∞ M] {k : ℕ∞} (hk : 1 ≤ k)
 
-include hk in
+include hk
+
+/-- **Transversality on confined orbits is an open condition on a smooth metric.** This is
+`isOpen_frameTopology_setOf_forall_span_negGradientFlow_eq_top` for smooth metrics, with the
+topology of `C^k` convergence for any `k ≥ 1`, including `k = ∞`. -/
+theorem isOpen_chartCkTopology_setOf_forall_span_negGradientFlow_eq_top {p q : M}
+    (hp : IsManifoldNondegenerateCriticalPoint I f p)
+    (hq : IsManifoldNondegenerateCriticalPoint I f q) {A B : Set M} (hA : IsCompact A)
+    (hB : IsCompact B) (hAp : criticalPoints I f ∩ A ⊆ {p}) (hBq : criticalPoints I f ∩ B ⊆ {q})
+    (a b : ℝ) :
+    IsOpen[chartCkTopology (I := I) (M := M) k]
+      {g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x) |
+        let φ := g.negGradientFlow (by simp) hf
+        ∀ y, (∀ t ≤ a, φ t y ∈ A) → (∀ t ≥ b, φ t y ∈ B) →
+          Submodule.span ℝ (mtangentConeAt I (φ.unstableSet p) y) ⊔
+            Submodule.span ℝ (mtangentConeAt I (φ.stableSet q) y) = ⊤} := by
+  have : IsManifold I 2 M := .of_le (n := ∞) (by simp)
+  simpa only [negGradientFlow_ofLE] using isOpen_chartCkTopology_of_forall_isOpen hk
+    (P := fun g ↦ let φ := g.negGradientFlow le_rfl hf
+      ∀ y, (∀ t ≤ a, φ t y ∈ A) → (∀ t ≥ b, φ t y ∈ B) →
+        Submodule.span ℝ (mtangentConeAt I (φ.unstableSet p) y) ⊔
+          Submodule.span ℝ (mtangentConeAt I (φ.stableSet q) y) = ⊤)
+    fun _ hg ↦ isOpen_setOf_forall_span_family hf hp hq hA hB hAp hBq a b hg
+
 /-- **The smooth Morse–Smale metrics form a `Gδ` set.** Let `f` be a `C²` function with
 nondegenerate critical points on a compact boundaryless manifold. The smooth metrics for which the
 unstable and stable sets of the negative gradient flow of `f` meet transversally form a `Gδ` set in
@@ -222,12 +267,8 @@ theorem isGδ_chartCkTopology_setOf_hasTransverseStableSets_negGradientFlow
   have hcover (x : M) : ∃ i, x ∈ U i := ⟨x, mem_baseSet_trivializationAt _ _ x⟩
   let := chartCkTopology (I := I) (M := M) k
   let := frameTopology I (1 : ℕ∞) e U hU
-  have hle : Continuous fun g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x) ↦
-      g.ofLE (m := (1 : ℕ∞)) (by simp) := by
-    rw [continuous_iff_le_induced, ← chartCkTopology_eq_induced_ofLE 1 e U hU hcover]
-    exact antitone_chartCkTopology hk
   have h := (isGδ_frameTopology_setOf_hasTransverseStableSets_negGradientFlow hf (k := 1) le_rfl
-    e U hU hcover hnd).preimage hle
+    e U hU hcover hnd).preimage (continuous_ofLE_chartCkTopology hk e U hU hcover)
   convert h using 1
   ext g
   exact iff_of_eq (congrArg (Flow.HasTransverseStableSets I)

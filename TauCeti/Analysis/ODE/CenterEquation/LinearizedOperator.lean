@@ -68,6 +68,10 @@ bounded from `W_u` to `L_u`
   of `x`.
 * `TauCeti.exists_forall_tailWeight_mul_norm_starProjection_comp_le`: the longitudinal part of a
   symmetric family solved by the velocity is controlled by the tail weight.
+* `TauCeti.DegenerateEndWeight.exists_bound_of_forall_le`: the hypotheses of the general
+  statements on `∂_s + B` hold with one constant once each holds with some constant.
+* `TauCeti.DegenerateEndWeight.exists_bound_ofVelocity_of_apply_eq_neg_deriv`: the hypotheses of the
+  general statements on `∂_s + B` hold along a degenerate tail.
 * `TauCeti.DegenerateEndWeight.exists_norm_weightedLpEmbedding_lineDerivOp_add_le_ofVelocity`,
   `TauCeti.DegenerateEndWeight.linearizedCLM_toWeightedSobolev_ofVelocity`: the linearized
   operator along a degenerate tail is bounded from `W_u` to `L_u`.
@@ -150,6 +154,23 @@ private theorem norm_toWeightedLp_bilinLeftCLM_le (hB : ContDiff ℝ ∞ B) {K :
       2 * K * ‖w.toWeightedSobolev q ξ‖ := by
   rw [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, norm_toWeightedLp, norm_toWeightedSobolev]
   exact w.norm_weightedLpEmbedding_bilinLeftCLM_le q hB hBK hPB ξ
+
+/-- **One constant for the bounds of the linearized operator.** If the weight data varies slowly
+with constant `K₂`, `‖B s‖ ≤ K` and `σ ‖P B‖ ≤ K₁ σ^{1/2}`, then these bounds, the hypotheses of the
+general statements on `TauCeti.DegenerateEndWeight.linearizedCLM`, hold with one constant. -/
+theorem exists_bound_of_forall_le {K K₁ K₂ : ℝ}
+    (hρ : ∀ s, |deriv (fun s ↦ √(w.weight s)) s| ≤ K₂ * √(w.weight s))
+    (hP : ∀ s, w.weight s * ‖deriv w.proj s‖ ≤ K₂ * √(w.weight s)) (hBK : ∀ s, ‖B s‖ ≤ K)
+    (hPB : ∀ s, w.weight s * ‖w.proj s ∘L B s‖ ≤ K₁ * √(w.weight s)) :
+    ∃ K', (∀ s, |deriv (fun s ↦ √(w.weight s)) s| ≤ K' * √(w.weight s)) ∧
+      (∀ s, w.weight s * ‖deriv w.proj s‖ ≤ K' * √(w.weight s)) ∧ (∀ s, ‖B s‖ ≤ K') ∧
+      ∀ s, w.weight s * ‖w.proj s ∘L B s‖ ≤ K' * √(w.weight s) := by
+  have hmul (s : ℝ) {k : ℝ} (h : k ≤ max K (max K₁ K₂)) :
+      k * √(w.weight s) ≤ max K (max K₁ K₂) * √(w.weight s) :=
+    mul_le_mul_of_nonneg_right h (Real.sqrt_nonneg _)
+  exact ⟨max K (max K₁ K₂), fun s ↦ (hρ s).trans (hmul s (by simp)),
+    fun s ↦ (hP s).trans (hmul s (by simp)), fun s ↦ (hBK s).trans (le_max_left _ _),
+    fun s ↦ (hPB s).trans (hmul s (by simp))⟩
 
 variable [CompleteSpace E]
 
@@ -332,23 +353,30 @@ namespace DegenerateEndWeight
 
 variable {v : ℝ → E} (q : ℝ≥0∞) [Fact (1 ≤ q)]
 
-/-- Along a degenerate tail, a bounded family of symmetric operators solved by the velocity and its
-longitudinal part are bounded by one constant, in the form of the hypotheses of
-`TauCeti.DegenerateEndWeight.norm_weightedLpEmbedding_bilinLeftCLM_le`. -/
-private theorem exists_bound_ofVelocity_of_apply_eq_neg_deriv (hv : ContDiff ℝ ∞ v)
+/-- **The bounds for the linearized operator along a degenerate tail.** Let the velocity `v = u_s`
+of a trajectory be smooth and never vanish, with the fold estimates `s⁻² = O(‖v s‖)` and
+`v' = O(s⁻³)` at `+∞`, and let `B` be a bounded family of symmetric operators that the velocity
+solves, `v' + B v = 0`. Then the weight data of the trajectory varies slowly, `B` is bounded and its
+longitudinal part is small, all with one constant. These are the hypotheses of the general
+statements on `TauCeti.DegenerateEndWeight.linearizedCLM`, such as
+`TauCeti.DegenerateEndWeight.linearizedCLM_toWeightedSobolev`. -/
+theorem exists_bound_ofVelocity_of_apply_eq_neg_deriv (hv : ContDiff ℝ ∞ v)
     (hne : ∀ s, v s ≠ 0) (hc : 0 < c) (hBK : ∀ s, ‖B s‖ ≤ K)
     (hB : ∀ s, (B s : E →ₗ[ℝ] E).IsSymmetric) (hBv : ∀ s, B s (v s) = -deriv v s)
     (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
     (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
-    ∃ K', (∀ s, ‖B s‖ ≤ K') ∧ ∀ s, (ofVelocity v c a hv hne hc).weight s *
-      ‖(ofVelocity v c a hv hne hc).proj s ∘L B s‖ ≤
-        K' * √((ofVelocity v c a hv hne hc).weight s) := by
-  obtain ⟨K', hK'⟩ := exists_forall_tailWeight_mul_norm_starProjection_comp_le (a := a)
-    (hv.of_le (by simp)) hne hc hB hBv hfold hfold'
-    (deriv_isBigO_of_apply_eq_neg_deriv (.of_forall hBK) (.of_forall hBv))
-  refine ⟨max K K', fun s ↦ (hBK s).trans (le_max_left _ _), fun s ↦ ?_⟩
-  rw [ofVelocity_weight, ofVelocity_proj]
-  exact (hK' s).trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.sqrt_nonneg _))
+    let w := ofVelocity v c a hv hne hc
+    ∃ K', (∀ s, |deriv (fun s ↦ √(w.weight s)) s| ≤ K' * √(w.weight s)) ∧
+      (∀ s, w.weight s * ‖deriv w.proj s‖ ≤ K' * √(w.weight s)) ∧ (∀ s, ‖B s‖ ≤ K') ∧
+      ∀ s, w.weight s * ‖w.proj s ∘L B s‖ ≤ K' * √(w.weight s) := by
+  intro w
+  have hbot : deriv v =O[atBot] v :=
+    deriv_isBigO_of_apply_eq_neg_deriv (.of_forall hBK) (.of_forall hBv)
+  obtain ⟨K₁, hK₁⟩ := exists_forall_tailWeight_mul_norm_starProjection_comp_le (a := a)
+    (hv.of_le (by simp)) hne hc hB hBv hfold hfold' hbot
+  obtain ⟨K₂, hρ, hP⟩ := exists_bound_ofVelocity (a := a) hv hne hc hfold hfold' hbot
+  exact w.exists_bound_of_forall_le hρ hP hBK fun s ↦ by
+    simpa only [w, ofVelocity_weight, ofVelocity_proj] using hK₁ s
 
 /-- **The linearized operator is bounded from `W_u` to `L_u` along a degenerate tail.** Let the
 velocity `v = u_s` of a trajectory be smooth and never vanish, with the fold estimates
@@ -364,13 +392,12 @@ theorem exists_norm_weightedLpEmbedding_lineDerivOp_add_le_ofVelocity
     ∃ C, ∀ ξ, ‖(ofVelocity v c a hv hne hc).weightedLpEmbedding q
         (∂_{(1 : ℝ)} ξ + TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hBs ξ)‖ ≤
       C * ‖(ofVelocity v c a hv hne hc).weightedSobolevEmbedding q ξ‖ := by
-  obtain ⟨C, hC⟩ := exists_norm_weightedLpEmbedding_lineDerivOp_le_ofVelocity (a := a) q hv hne hc
-    hfold hfold' (deriv_isBigO_of_apply_eq_neg_deriv (.of_forall hBK) (.of_forall hBv))
-  obtain ⟨K', hBK', hPB⟩ :=
+  obtain ⟨K', hρ, hP, hBK', hPB⟩ :=
     exists_bound_ofVelocity_of_apply_eq_neg_deriv (a := a) hv hne hc hBK hB hBv hfold hfold'
-  refine ⟨C + 2 * K', fun ξ ↦ ?_⟩
+  refine ⟨1 + 2 * K' + 2 * K', fun ξ ↦ ?_⟩
   rw [map_add, add_mul]
-  exact (norm_add_le _ _).trans (add_le_add (hC ξ)
+  exact (norm_add_le _ _).trans (add_le_add
+    ((ofVelocity v c a hv hne hc).norm_weightedLpEmbedding_lineDerivOp_le q hρ hP ξ)
     ((ofVelocity v c a hv hne hc).norm_weightedLpEmbedding_bilinLeftCLM_le q hBs hBK' hPB ξ))
 
 /-- **The linearized operator `∂_s + B : W_u → L_u` on test functions along a degenerate tail.**
@@ -386,12 +413,9 @@ theorem linearizedCLM_toWeightedSobolev_ofVelocity [CompleteSpace E] (hv : ContD
         ((ofVelocity v c a hv hne hc).toWeightedSobolev q ξ) =
       (ofVelocity v c a hv hne hc).toWeightedLp q
         (∂_{(1 : ℝ)} ξ + TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hBs ξ) := by
-  obtain ⟨K', hBK', hPB⟩ :=
+  obtain ⟨K', hρ, hP, hBK', hPB⟩ :=
     exists_bound_ofVelocity_of_apply_eq_neg_deriv (a := a) hv hne hc hBK hB hBv hfold hfold'
-  rw [linearizedCLM_eq_add, add_apply,
-    derivCLM_toWeightedSobolev_ofVelocity (a := a) q hv hne hc hfold hfold'
-      (deriv_isBigO_of_apply_eq_neg_deriv (.of_forall hBK) (.of_forall hBv)),
-    (ofVelocity v c a hv hne hc).pointwiseCLM_toWeightedSobolev q hBs hBK' hPB, map_add]
+  exact (ofVelocity v c a hv hne hc).linearizedCLM_toWeightedSobolev q hBs hρ hP hBK' hPB ξ
 
 /-- **The linearized operator `∂_s + B : W_u → L_u` in weak form along a degenerate tail.** Under
 the hypotheses of
@@ -410,18 +434,10 @@ theorem intervalIntegral_inv_sqrt_weight_smul_linearizedCLM_ofVelocity [Complete
         PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0 s =
       (ofVelocity v c a hv hne hc).evalCLM q b' x - (ofVelocity v c a hv hne hc).evalCLM q b x +
         ∫ s in b..b', B s ((ofVelocity v c a hv hne hc).evalCLM q s x) := by
-  obtain ⟨K₁, hBK₁, hPB⟩ :=
+  obtain ⟨K', hρ, hP, hBK', hPB⟩ :=
     exists_bound_ofVelocity_of_apply_eq_neg_deriv (a := a) hv hne hc hBK hB hBv hfold hfold'
-  obtain ⟨K₂, hρ, hP⟩ := exists_bound_ofVelocity (a := a) hv hne hc hfold hfold'
-    (deriv_isBigO_of_apply_eq_neg_deriv (.of_forall hBK) (.of_forall hBv))
-  have hmul (s : ℝ) {K : ℝ} (h : K ≤ max K₁ K₂) :
-      K * √((ofVelocity v c a hv hne hc).weight s) ≤
-        max K₁ K₂ * √((ofVelocity v c a hv hne hc).weight s) :=
-    mul_le_mul_of_nonneg_right h (Real.sqrt_nonneg _)
-  exact (ofVelocity v c a hv hne hc).intervalIntegral_inv_sqrt_weight_smul_linearizedCLM q hBs
-    (K := max K₁ K₂) (fun s ↦ (hρ s).trans (hmul s (le_max_right _ _)))
-    (fun s ↦ (hP s).trans (hmul s (le_max_right _ _))) (fun s ↦ (hBK₁ s).trans (le_max_left _ _))
-    (fun s ↦ (hPB s).trans (hmul s (le_max_left _ _))) x b b'
+  exact (ofVelocity v c a hv hne hc).intervalIntegral_inv_sqrt_weight_smul_linearizedCLM q hBs hρ
+    hP hBK' hPB x b b'
 
 end DegenerateEndWeight
 

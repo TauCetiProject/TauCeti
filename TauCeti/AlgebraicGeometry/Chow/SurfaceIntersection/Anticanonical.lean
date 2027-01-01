@@ -80,8 +80,8 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier
 
 open TauCeti.AlgebraicGeometry.Chow
 
-variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
-  [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] [IsIntegral X]
+variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+  [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))]
   {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
   [SmoothOfRelativeDimension 1 (I.subscheme ↘ Spec (.of k))]
   [GeometricallyConnected (I.subscheme ↘ Spec (.of k))]
@@ -89,8 +89,8 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsPr
 local notation "B" => classIntersectionNumber k X
 
 include hI in
-/-- **Adjunction with an anticanonical class.** If the canonical class of a smooth projective
-integral surface is `K = d⁻¹`, then a smooth geometrically connected effective Cartier curve `C`
+/-- **Adjunction with an anticanonical class.** If the canonical class of a smooth proper
+surface is `K = d⁻¹`, then a smooth geometrically connected effective Cartier curve `C`
 of class `c = [𝒪_X(C)]` satisfies `2g(C) - 2 = c · c - c · d`. -/
 theorem two_mul_genus_sub_two_eq_classIntersectionNumber_sub {d : LineBundleClass X}
     (hd : haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
@@ -99,7 +99,10 @@ theorem two_mul_genus_sub_two_eq_classIntersectionNumber_sub {d : LineBundleClas
       B (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ -
         B (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ d := by
   have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
-  have := isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
+  have := SmoothOfRelativeDimension.smooth 1 (I.subscheme ↘ Spec (.of k))
+  have : IsIntegral I.subscheme :=
+    GeometricallyIntegral.isIntegral_of_subsingleton (I.subscheme ↘ Spec (.of k))
+  have : Nonempty X := ⟨I.subschemeι (Classical.arbitrary I.subscheme)⟩
   have hX := (topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k))
     (n := 2)).le
   have h := hI.two_mul_genus_sub_two_eq_classIntersectionNumber (k := k)

@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Functor
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 
+import TauCeti.CategoryTheory.Monoidal.Limits
 import TauCeti.CategoryTheory.ObjectProperty.Retract
 
 /-!
@@ -19,6 +20,9 @@ relates this phenomenon for objects to the corresponding question for morphisms.
 
 If the tensor unit is itself zero, a tensor product vanishes only when both factors do
 (`CategoryTheory.Limits.IsZero.isZero_and_isZero_of_tensorUnit_of_tensorObj`).
+For morphisms the analogous result
+`CategoryTheory.Limits.IsZero.eq_zero_and_eq_zero_of_tensorUnit_of_tensorHom` rules out
+tensor zero-divisors even without assuming that tensoring preserves zero morphisms.
 
 ## References
 
@@ -93,6 +97,26 @@ theorem _root_.CategoryTheory.Limits.IsZero.isZero_and_isZero_of_tensorUnit_of_t
   exact ⟨(ObjectProperty.prop_of_retract IsZero r hxy).of_iso (ρ_ X).symm,
     (ObjectProperty.prop_of_retract IsZero s hxy).of_iso (λ_ Y).symm⟩
 
+/-- When the tensor unit is zero, a vanishing tensor product of morphisms forces both
+morphisms to vanish, even if tensoring does not preserve zero morphisms. -/
+theorem _root_.CategoryTheory.Limits.IsZero.eq_zero_and_eq_zero_of_tensorUnit_of_tensorHom
+    [HasZeroMorphisms C] (hu : IsZero (𝟙_ C)) {X Y Z W : C}
+    {f : X ⟶ Y} {g : Z ⟶ W} (h : f ⊗ₘ g = 0) : f = 0 ∧ g = 0 := by
+  have e := (IsZero.iff_id_eq_zero _).mp hu
+  constructor
+  · have a := congrArg (fun k => (𝟙 X ⊗ₘ (0 : 𝟙_ C ⟶ Z)) ≫ k ≫
+        (𝟙 Y ⊗ₘ (0 : W ⟶ 𝟙_ C))) h
+    simp only [tensorHom_comp_tensorHom, Category.comp_id, Category.id_comp, comp_zero,
+      zero_comp] at a
+    rw [← e, tensorHom_id] at a
+    exact (tensorUnitRight C).zero_of_map_zero f a
+  · have a := congrArg (fun k => ((0 : 𝟙_ C ⟶ X) ⊗ₘ 𝟙 Z) ≫ k ≫
+        ((0 : Y ⟶ 𝟙_ C) ⊗ₘ 𝟙 W)) h
+    simp only [tensorHom_comp_tensorHom, Category.comp_id, Category.id_comp, comp_zero,
+      zero_comp] at a
+    rw [← e, id_tensorHom] at a
+    exact (tensorUnitLeft C).zero_of_map_zero g a
+
 /-- The zero-product criterion for tensor products of morphisms. -/
 theorem noTensorZeroDivisorsHom_iff [HasZeroMorphisms C] :
     NoTensorZeroDivisorsHom C ↔ ∀ {X Y Z W : C} (f : X ⟶ Y) (g : Z ⟶ W),
@@ -103,6 +127,14 @@ theorem noTensorZeroDivisorsHom_iff [HasZeroMorphisms C] :
       Classical.byContradiction fun hg => h f ⟨hf, Z, W, g, hg, hfg⟩
   · rintro h X Y f ⟨hf, Z, W, g, hg, hfg⟩
     exact hg ((h f g hfg).resolve_left hf)
+
+/-- A zero tensor unit suffices to rule out tensor zero-divisors on morphisms.
+In particular this applies to the zero category. -/
+theorem _root_.CategoryTheory.Limits.IsZero.noTensorZeroDivisorsHom [HasZeroMorphisms C]
+    (hu : IsZero (𝟙_ C)) : NoTensorZeroDivisorsHom C := by
+  apply noTensorZeroDivisorsHom_iff.mpr
+  intro X Y Z W f g h
+  exact Or.inl (hu.eq_zero_and_eq_zero_of_tensorUnit_of_tensorHom h).1
 
 /-- The identity of a tensor zero-divisor is a tensor zero-divisor. -/
 theorem IsTensorZeroDivisor.id [HasZeroMorphisms C] {X : C} (h : IsTensorZeroDivisor X) :

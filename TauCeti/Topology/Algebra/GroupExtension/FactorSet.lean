@@ -49,6 +49,7 @@ continuous `2`-cocycle, so the two descriptions of the data are interchangeable.
 * `TauCeti.FactorSet.isClosedEmbedding_inl` and `TauCeti.FactorSet.isQuotientMap_rightHom`: for
   `G` a `T1` space the copy of `M` is a closed subgroup, and the projection to `G` is an open
   quotient map, so `1 → M → E_α → G → 1` is an extension of topological groups.
+* `TauCeti.FactorSet.isOpenEmbedding_inl`: for `G` discrete the copy of `M` is an open subgroup.
 * `TauCeti.FactorSet.continuous_canonicalSection`: the canonical section is continuous, so the
   extension built from a continuous factor set carries a continuous normalized section.
 * `TauCeti.FactorSet.continuous_map` and `TauCeti.FactorSet.continuous_mapExtension`: the
@@ -116,6 +117,13 @@ theorem continuous_right : Continuous (Extension.right : α.Extension → G) :=
 
 instance [T2Space M] [T2Space G] : T2Space α.Extension :=
   (homeomorphProd α).isEmbedding.t2Space
+
+instance [LocallyCompactSpace M] [LocallyCompactSpace G] : LocallyCompactSpace α.Extension :=
+  (homeomorphProd α).isClosedEmbedding.locallyCompactSpace
+
+instance [SecondCountableTopology M] [SecondCountableTopology G] :
+    SecondCountableTopology α.Extension :=
+  (homeomorphProd α).secondCountableTopology
 
 instance [CompactSpace M] [CompactSpace G] : CompactSpace α.Extension :=
   (homeomorphProd α).symm.compactSpace
@@ -210,6 +218,13 @@ theorem isClosedEmbedding_inl [T1Space G] : Topology.IsClosedEmbedding (inl α) 
   refine ⟨isEmbedding_inl α, ?_⟩
   rw [← MonoidHom.coe_range, range_inl_eq_ker_rightHom, MonoidHom.coe_ker]
   exact isClosed_singleton.preimage (continuous_rightHom α)
+
+/-- When `G` is discrete, the copy of `M` inside the twisted product is an open subgroup, and
+carries the topology of `M`. -/
+theorem isOpenEmbedding_inl [DiscreteTopology G] : Topology.IsOpenEmbedding (inl α) := by
+  refine ⟨isEmbedding_inl α, ?_⟩
+  rw [← MonoidHom.coe_range, range_inl_eq_ker_rightHom, MonoidHom.coe_ker]
+  exact (isOpen_discrete _).preimage (continuous_rightHom α)
 
 /-- The projection of the twisted product onto `G` is open: under
 `TauCeti.FactorSet.Extension.homeomorphProd` it is the projection `M × G → G`. -/

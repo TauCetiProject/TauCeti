@@ -9,30 +9,24 @@ public import Mathlib.Algebra.Field.ULift
 public import Mathlib.Analysis.Normed.Field.Basic
 
 /-!
-# The normed field structure on `ULift`
+# The universe lift of a normed field
 
-Mathlib makes `ULift K` a normed commutative ring when `K` is one, and a field when `K` is one. For
-a normed field `K` the two structures together make `ULift K` a normed field, nontrivially normed
-when `K` is. The topology is the one of `ULift.topologicalSpace`.
+The universe lift of a normed field is a normed field (`ULift.normedField`), with the norm of the
+underlying element, and it is nontrivially normed if the field is
+(`ULift.nontriviallyNormedField`). Mathlib has the corresponding instance for normed commutative
+rings (`ULift.normedCommRing`).
 -/
 
 public section
 
-universe u v
+/-- The universe lift of a normed field is a normed field. -/
+instance ULift.normedField {K : Type*} [NormedField K] : NormedField (ULift K) :=
+  { ULift.normedCommRing, ULift.field with
+    norm_mul := fun x y ↦ norm_mul x.down y.down }
 
-namespace ULift
-
-/-- The lift of a normed field to a higher universe is a normed field. -/
-instance normedField {K : Type u} [NormedField K] : NormedField (ULift.{v} K) where
-  __ := ULift.normedCommRing (α := K)
-  __ := ULift.field (α := K)
-  norm_mul x y := norm_mul x.down y.down
-
-/-- The lift of a nontrivially normed field to a higher universe is nontrivially normed. -/
-instance nontriviallyNormedField {K : Type u} [NontriviallyNormedField K] :
-    NontriviallyNormedField (ULift.{v} K) where
+/-- The universe lift of a nontrivially normed field is nontrivially normed. -/
+instance ULift.nontriviallyNormedField {K : Type*} [NontriviallyNormedField K] :
+    NontriviallyNormedField (ULift K) where
   non_trivial :=
     have ⟨x, hx⟩ := NormedField.exists_one_lt_norm K
     ⟨up x, hx⟩
-
-end ULift

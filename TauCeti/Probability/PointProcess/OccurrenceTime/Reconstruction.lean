@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.IntegerValued.Basic
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # Reconstruction from ordered occurrence times
@@ -92,6 +93,14 @@ theorem lintegral_occurrenceTimeMeasure (t : ℕ → ℝ≥0∞) (f : ℝ≥0 �
   rw [occurrenceTimeMeasure_def, lintegral_sum_measure]
   refine tsum_congr fun n => ?_
   split_ifs <;> simp
+
+/-- A property holds almost everywhere for the measure of a time sequence exactly when it holds at
+every finite entry. No measurability of the property is needed. -/
+theorem ae_occurrenceTimeMeasure_iff {t : ℕ → ℝ≥0∞} {p : ℝ≥0 → Prop} :
+    (∀ᵐ x ∂occurrenceTimeMeasure t, p x) ↔ ∀ n, t n ≠ ∞ → p (t n).toNNReal := by
+  rw [occurrenceTimeMeasure_def, Measure.ae_sum_iff]
+  refine forall_congr' fun n ↦ ?_
+  split_ifs with hn <;> simp [hn]
 
 /-- Every sequence of occurrences gives an integer-valued measure, even with accumulation. -/
 @[simp]
@@ -205,6 +214,13 @@ theorem IsIntegerValued.eq_occurrenceTimeMeasure [IsLocallyFiniteMeasure μ]
   intro t
   rw [hμ.apply_Iic_eq_tsum_occurrenceTime, occurrenceTimeMeasure_Iic]
 
+/-- A locally finite counting measure is carried by its finite occurrence times. -/
+theorem IsIntegerValued.ae_exists_eq_occurrenceTime [IsLocallyFiniteMeasure μ]
+    (hμ : μ.IsIntegerValued) : ∀ᵐ s : ℝ≥0 ∂μ, ∃ n, (s : ℝ≥0∞) = μ.occurrenceTime n := by
+  conv_rhs => rw [hμ.eq_occurrenceTimeMeasure]
+  rw [ae_occurrenceTimeMeasure_iff]
+  exact fun n hn ↦ ⟨n, ENNReal.coe_toNNReal hn⟩
+
 /-- On locally finite counting measures, equality of ordered occurrence sequences is
 equivalent to equality of measures. The integrality assumption is essential. -/
 @[simp]
@@ -239,11 +255,9 @@ theorem of_occurrenceTime
       (fun ω => (N' ω).occurrenceTime) P P')
     (hN : ∀ᵐ ω ∂P, IsLocallyFiniteMeasure (N ω) ∧ (N ω).IsIntegerValued)
     (hN' : ∀ᵐ ω ∂P', IsLocallyFiniteMeasure (N' ω) ∧ (N' ω).IsIntegerValued) :
-    IdentDistrib N N' P P' := by
-  have hRlaw := h.comp measurable_occurrenceTimeMeasure
-  exact (IdentDistrib.of_ae_eq hRlaw.aemeasurable_fst
-    (occurrenceTimeMeasure_occurrenceTime_ae_eq hN)).symm.trans
-      (hRlaw.trans (IdentDistrib.of_ae_eq hRlaw.aemeasurable_snd
-        (occurrenceTimeMeasure_occurrenceTime_ae_eq hN')))
+    IdentDistrib N N' P P' :=
+  (h.comp measurable_occurrenceTimeMeasure).congr
+    (occurrenceTimeMeasure_occurrenceTime_ae_eq hN)
+    (occurrenceTimeMeasure_occurrenceTime_ae_eq hN')
 
 end ProbabilityTheory.IdentDistrib
