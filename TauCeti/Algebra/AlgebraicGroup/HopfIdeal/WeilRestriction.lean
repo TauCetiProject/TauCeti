@@ -127,7 +127,8 @@ theorem mkQuotient_comp_quotientWeilRestrictionIso_hom :
 
 /-- The inverse of the identification is compatible with the maps from the coordinate Hopf algebra
 of `Res_{B/K} G`. -/
-@[reassoc (attr := simp)]
+-- not a `simp` lemma, since `simp` rewrites `(mkQuotient H I).hom` on the left-hand side
+@[reassoc]
 theorem mapBialgHom_mkQuotient_comp_quotientWeilRestrictionIso_inv :
     ofHom
         (TauCeti.Algebra.WeilRestriction.mapBialgHom K B (mkQuotient H I).hom) ≫

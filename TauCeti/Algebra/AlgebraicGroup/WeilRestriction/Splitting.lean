@@ -149,7 +149,7 @@ theorem conjugateMap_id (τ : B →ₐ[K] Ω) (H : _root_.CommHopfAlgCat.{v} B) 
   baseChangeMap_id H
 
 /-- The map of conjugates given by a composite is the composite. -/
-@[reassoc (attr := simp)]
+@[simp]
 theorem conjugateMap_comp (τ : B →ₐ[K] Ω) {H H' H'' : _root_.CommHopfAlgCat.{v} B} (f : H ⟶ H')
     (g : H' ⟶ H'') : conjugateMap τ (f ≫ g) = conjugateMap τ f ≫ conjugateMap τ g :=
   letI := (τ : B →+* Ω).toAlgebra
