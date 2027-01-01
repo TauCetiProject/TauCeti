@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.Analysis.Fourier.Bernstein
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
@@ -177,6 +178,14 @@ theorem memHomogeneousBesov_two (f : 𝓢(E, F)) (φ : ContDiffBump (0 : E)) {s 
   (f.memHomogeneousBesov_two_top φ le_rfl).of_lt_of_lt
     (f.memHomogeneousBesov_two_top φ (by linarith)) hs (lt_add_one s) hq
 
+/-- By Plancherel's theorem the cutoff `ψⱼ` and its kernel `𝓕⁻ ψⱼ` have the same `L²` norm. -/
+private theorem norm_toLp_two_littlewoodPaleySchwartz (φ : ContDiffBump (0 : E)) (j : ℤ) :
+    ‖(φ.littlewoodPaleySchwartz j).toLp 2 (volume : Measure E)‖ =
+      (eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) 2 volume).toReal := by
+  rw [← φ.coe_littlewoodPaleySchwartz, ← fourierInv_coe, ← norm_toLp]
+  have h := Lp.norm_fourier_eq ((𝓕⁻ (φ.littlewoodPaleySchwartz j)).toLp 2 (volume : Measure E))
+  rwa [toLp_fourier_eq, FourierTransform.fourier_fourierInv_eq] at h
+
 /-- **Low-frequency lower bound.** If `∫ f ≠ 0`, then the `L²` norms of the homogeneous blocks of
 the Schwartz function `f` are at least a multiple of `2^{jn/2}` at low frequencies, where `n` is the
 dimension of `E`. -/
@@ -187,40 +196,45 @@ private theorem exists_forall_le_norm_fourierMultiplierCLM_littlewoodPaley [Nont
         c * (2 : ℝ) ^ ((Module.finrank ℝ E : ℝ) / 2 * j) ≤
           ‖Lp.fourierMultiplierCLM F m (f.toLp 2)‖ := by
   have hf0 : 0 < ‖𝓕 f 0‖ := by
-    rw [norm_pos_iff, fourier_coe, Real.fourier_eq]
-    simpa using hf
+    rw [norm_pos_iff, fourier_coe, Real.fourier_apply_zero]
+    exact hf
   -- Near the origin `‖𝓕 f ξ‖ ≥ ‖𝓕 f 0‖ / 2`, and `ψⱼ` lives there for `j ≤ N`.
   obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1
     (((𝓕 f).continuous.norm.tendsto 0).eventually_const_lt (half_lt_self hf0))
   obtain ⟨N, hN⟩ := ((TauCeti.tendsto_zpow_atBot_nhds_zero_of_one_lt
     (one_lt_two (α := ℝ))).eventually_lt_const (div_pos hδ φ.rOut_pos)).exists_forall_of_atBot
   set K := ‖(φ.littlewoodPaleySchwartz 0).toLp 2 (volume : Measure E)‖
-  have hker (j : ℤ) : ‖(φ.littlewoodPaleySchwartz j).toLp 2 (volume : Measure E)‖ =
-      (eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) 2 volume).toReal := by
-    rw [← φ.coe_littlewoodPaleySchwartz, ← fourierInv_coe, ← norm_toLp]
-    have h := Lp.norm_fourier_eq ((𝓕⁻ (φ.littlewoodPaleySchwartz j)).toLp 2 (volume : Measure E))
-    rwa [toLp_fourier_eq, FourierTransform.fourier_fourierInv_eq] at h
   have hnorm (j : ℤ) : ‖(φ.littlewoodPaleySchwartz j).toLp 2 (volume : Measure E)‖ =
       (2 : ℝ) ^ ((Module.finrank ℝ E : ℝ) / 2 * j) * K := by
-    simp only [K, hker]
+    simp only [K, norm_toLp_two_littlewoodPaleySchwartz]
     rw [φ.eLpNorm_fourierInv_littlewoodPaley j 2, ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofNat, ← Real.rpow_intCast,
-      ← Real.rpow_mul zero_le_two]
+      ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofNat,
+      ← Real.rpow_intCast_mul zero_le_two]
     ring_nf
   have hK : 0 < K := by
-    simp only [K, hker]
+    simp only [K, norm_toLp_two_littlewoodPaleySchwartz]
     exact ENNReal.toReal_pos (φ.eLpNorm_fourierInv_littlewoodPaley_ne_zero 0 two_ne_zero)
       (φ.memLp_fourierInv_littlewoodPaley 0 2 two_ne_zero).eLpNorm_ne_top
   refine ⟨‖𝓕 f 0‖ / 2 * K, by positivity, N, fun j hj m hm ↦ ?_⟩
-  rw [← Lp.norm_fourier_eq, Lp.fourier_fourierMultiplierCLM, toLp_fourier_eq, mul_assoc, mul_comm K,
-    ← hnorm, ← Real.norm_of_nonneg (half_pos hf0).le, ← norm_smul]
+  have hlow : ‖𝓕 f 0‖ / 2 * K * (2 : ℝ) ^ ((Module.finrank ℝ E : ℝ) / 2 * j) =
+      ‖(‖𝓕 f 0‖ / 2) • (φ.littlewoodPaleySchwartz j).toLp 2 (volume : Measure E)‖ := by
+    rw [norm_smul, hnorm, Real.norm_of_nonneg (by positivity)]
+    ring
+  have hblock : ‖Lp.fourierMultiplierCLM F m (f.toLp 2)‖ = ‖m • (𝓕 f).toLp 2‖ := by
+    rw [← Lp.norm_fourier_eq, Lp.fourier_fourierMultiplierCLM, toLp_fourier_eq]
+  rw [hlow, hblock]
   refine Lp.norm_le_norm_of_ae_le ?_
   filter_upwards [Lp.coeFn_smul (‖𝓕 f 0‖ / 2) ((φ.littlewoodPaleySchwartz j).toLp 2),
     (φ.littlewoodPaleySchwartz j).coeFn_toLp two_ne_zero volume,
     Lp.coeFn_lpSMul (r := 2) m ((𝓕 f).toLp 2), hm, (𝓕 f).coeFn_toLp two_ne_zero volume]
     with ξ h₁ h₂ h₃ h₄ h₅
-  rw [h₁, Pi.smul_apply, h₂, h₃, Pi.smul_apply', h₄, h₅, norm_smul, norm_smul, mul_comm,
-    φ.littlewoodPaleySchwartz_apply, Real.norm_of_nonneg (half_pos hf0).le]
+  have hl : ‖((‖𝓕 f 0‖ / 2) • (φ.littlewoodPaleySchwartz j).toLp 2 (volume : Measure E)) ξ‖ =
+      ‖(φ.littlewoodPaley j ξ : ℂ)‖ * (‖𝓕 f 0‖ / 2) := by
+    rw [h₁, Pi.smul_apply, h₂, φ.littlewoodPaleySchwartz_apply, norm_smul,
+      Real.norm_of_nonneg (by positivity), mul_comm]
+  have hr : ‖(m • (𝓕 f).toLp 2) ξ‖ = ‖(φ.littlewoodPaley j ξ : ℂ)‖ * ‖𝓕 f ξ‖ := by
+    rw [h₃, Pi.smul_apply', h₄, h₅, norm_smul]
+  rw [hl, hr]
   by_cases hξ : ‖ξ‖ < δ
   · gcongr
     exact (hball (by simpa using hξ)).le
@@ -252,15 +266,16 @@ theorem memHomogeneousBesov_two_iff_of_integral_ne_zero [Nontrivial E] (f : 𝓢
         ((2 : ℝ) ^ (-(s + (Module.finrank ℝ E : ℝ) / 2))) ^ i) q := by
       have hinj : Function.Injective fun i : ℕ ↦ N - i := fun i k hik ↦ by simpa using hik
       refine (Memℓp.comp_injective hmem hinj).mono fun i ↦ ?_
-      rw [Real.norm_of_nonneg (by positivity), ← Real.rpow_natCast, ← Real.rpow_mul zero_le_two,
-        mul_assoc, ← Real.rpow_add two_pos]
-      calc c * (2 : ℝ) ^ ((s + (Module.finrank ℝ E : ℝ) / 2) * N +
-            -(s + (Module.finrank ℝ E : ℝ) / 2) * i)
-          = 2 ^ (s * (N - i : ℤ)) *
+      have hexp : (2 : ℝ) ^ (s * (N - i : ℤ)) * 2 ^ ((Module.finrank ℝ E : ℝ) / 2 * (N - i : ℤ)) =
+          2 ^ ((s + (Module.finrank ℝ E : ℝ) / 2) * N) *
+            (2 ^ (-(s + (Module.finrank ℝ E : ℝ) / 2))) ^ i := by
+        rw [← Real.rpow_mul_natCast zero_le_two, ← Real.rpow_add two_pos, ← Real.rpow_add two_pos]
+        push_cast
+        ring_nf
+      rw [Real.norm_of_nonneg (by positivity)]
+      calc _ = (2 : ℝ) ^ (s * (N - i : ℤ)) *
               (c * 2 ^ ((Module.finrank ℝ E : ℝ) / 2 * (N - i : ℤ))) := by
-            rw [mul_left_comm, ← Real.rpow_add two_pos]
-            push_cast
-            ring_nf
+            linear_combination (-c) * hexp
         _ ≤ _ := by
             gcongr
             exact hN _ (by omega) _ (hm _)

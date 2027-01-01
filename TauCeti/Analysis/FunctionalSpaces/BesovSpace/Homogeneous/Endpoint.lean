@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Basic
-import TauCeti.Analysis.Distribution.SchwartzSpace.Conjugation
-import TauCeti.Analysis.Distribution.TemperedDistribution.Support
-import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Annulus
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Complete
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Critical
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Schwartz
 
 /-!
@@ -37,9 +35,7 @@ A bound with constant `C` can be iterated: `‖gᵏ f‖ ≤ (C ‖g‖)ᵏ ‖f
 continuous on `\dot B^s_{2,r}` for `s < n/2`, so `∫ g²ᵐ f² ≤ K (C ‖g‖)²ᵐ` for every `m`. Letting
 `m → ∞` gives `|g 0| ≤ C ‖g‖` if `f 0 ≠ 0`. So `\dot B^{n/p}_{p,q}` would control the values of
 Schwartz functions. For `q > 1` it does not
-(`TauCeti.HomogeneousBesovSpace.not_exists_norm_apply_zero_le`). Indeed, let `ψⱼ` be the homogeneous
-Littlewood–Paley cutoffs. The function `g = ∑_{0 ≤ j < N} 2^{-jn} 𝓕⁻ ψⱼ` has `g 0 = N ∫ ψ₀`, while
-its norm is at most a multiple of `N^{1/q}`.
+(`TauCeti.HomogeneousBesovSpace.not_exists_norm_apply_zero_le`).
 
 ## References
 
@@ -53,7 +49,7 @@ public section
 noncomputable section
 
 open FourierTransform MeasureTheory Metric Module TemperedDistribution Topology Filter
-open scoped ENNReal SchwartzMap ComplexConjugate
+open scoped ENNReal SchwartzMap
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -65,121 +61,6 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem pairing_mul_apply (f g : 𝓢(E, ℂ)) (x : E) :
     SchwartzMap.pairing (ContinuousLinearMap.mul ℂ ℂ) f g x = f x * g x := by
   rw [SchwartzMap.pairing_apply_apply, ContinuousLinearMap.mul_apply']
-
-/-! ### Normalised Littlewood–Paley kernels -/
-
-/-- The kernel `2^{-jn} 𝓕⁻ ψⱼ`, as a Schwartz function. -/
-private def normalizedKernel (φ : ContDiffBump (0 : E)) (j : ℤ) : 𝓢(E, ℂ) :=
-  𝓕⁻ ((((2 : ℝ) ^ j) ^ finrank ℝ E)⁻¹ • φ.littlewoodPaleySchwartz j)
-
-section normalizedKernel
-
-variable (φ : ContDiffBump (0 : E))
-
-private theorem normalizedKernel_eq_smul (j : ℤ) :
-    normalizedKernel φ j = (((2 : ℝ) ^ j) ^ finrank ℝ E)⁻¹ • 𝓕⁻ (φ.littlewoodPaleySchwartz j) := by
-  rw [normalizedKernel, ← Complex.coe_smul, ← Complex.coe_smul, FourierTransform.fourierInv_smul]
-
-/-- The kernels are real, because the cutoffs `ψⱼ` are real and even. -/
-private theorem im_normalizedKernel (j : ℤ) (x : E) : (normalizedKernel φ j x).im = 0 := by
-  have hconj : SchwartzMap.conjCLM (φ.littlewoodPaleySchwartz j) = φ.littlewoodPaleySchwartz j := by
-    ext ξ
-    rw [SchwartzMap.conjCLM_apply, φ.littlewoodPaleySchwartz_apply, Complex.conj_ofReal]
-  have hneg : (fun ξ ↦ φ.littlewoodPaleySchwartz j (-ξ)) = φ.littlewoodPaleySchwartz j := by
-    ext ξ
-    rw [φ.littlewoodPaleySchwartz_apply, φ.littlewoodPaleySchwartz_apply,
-      φ.littlewoodPaley_apply, φ.littlewoodPaley_apply, smul_neg, smul_neg, φ.neg, φ.neg]
-  have heven : 𝓕⁻ (φ.littlewoodPaleySchwartz j) x = 𝓕 (φ.littlewoodPaleySchwartz j) x := by
-    rw [SchwartzMap.fourierInv_coe, SchwartzMap.fourier_coe, Real.fourierInv_eq_fourier_comp_neg,
-      hneg]
-  have h := SchwartzMap.fourierInv_conjCLM_apply (φ.littlewoodPaleySchwartz j) x
-  rw [hconj, ← heven] at h
-  rw [normalizedKernel_eq_smul, smul_apply, Complex.smul_im,
-    Complex.conj_eq_iff_im.1 h.symm, smul_zero]
-
-private theorem normalizedKernel_apply_zero (j : ℤ) :
-    normalizedKernel φ j 0 = ((∫ ξ, φ.littlewoodPaley 0 ξ : ℝ) : ℂ) := by
-  have h : 𝓕⁻ (φ.littlewoodPaleySchwartz j) 0 = ((∫ ξ, φ.littlewoodPaley j ξ : ℝ) : ℂ) := by
-    rw [SchwartzMap.fourierInv_coe, Real.fourierInv_eq, φ.coe_littlewoodPaleySchwartz]
-    simp only [inner_zero_right, AddChar.map_zero_eq_one, one_smul]
-    exact integral_ofReal
-  rw [normalizedKernel_eq_smul, smul_apply, h, φ.integral_littlewoodPaley volume j,
-    Complex.real_smul, ← Complex.ofReal_mul, inv_mul_cancel_left₀ (by positivity)]
-
-/-- `2^{jn/p} ‖2^{-jn} 𝓕⁻ ψⱼ‖_p` does not depend on `j`. -/
-private theorem two_rpow_mul_norm_toLp_normalizedKernel (p : ℝ≥0∞) [Fact (1 ≤ p)] (j : ℤ) :
-    2 ^ ((finrank ℝ E : ℝ) * p.toReal⁻¹ * j) *
-      ‖(normalizedKernel φ j).toLp p (volume : Measure E)‖ =
-        ‖(𝓕⁻ (φ.littlewoodPaleySchwartz 0)).toLp p (volume : Measure E)‖ := by
-  have h1 : (normalizedKernel φ j).toLp p (volume : Measure E) =
-      (((2 : ℝ) ^ j) ^ finrank ℝ E)⁻¹ • (𝓕⁻ (φ.littlewoodPaleySchwartz j)).toLp p volume := by
-    rw [normalizedKernel_eq_smul]
-    exact map_smul (SchwartzMap.toLpCLM ℝ ℂ p (volume : Measure E)) _ _
-  rw [h1, norm_smul, SchwartzMap.norm_toLp, SchwartzMap.norm_toLp, SchwartzMap.fourierInv_coe,
-    SchwartzMap.fourierInv_coe, φ.coe_littlewoodPaleySchwartz, φ.coe_littlewoodPaleySchwartz,
-    φ.eLpNorm_fourierInv_littlewoodPaley j p, ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal (by positivity), Real.norm_of_nonneg (by positivity), ← mul_assoc,
-    ← mul_assoc]
-  refine (congrArg (· * _) ?_).trans (one_mul _)
-  rw [← Real.rpow_natCast, ← Real.rpow_intCast, ← Real.rpow_mul zero_le_two,
-    ← Real.rpow_mul zero_le_two, ← Real.rpow_neg zero_le_two, ← Real.rpow_add two_pos,
-    ← Real.rpow_add two_pos]
-  convert Real.rpow_zero (2 : ℝ) using 2
-  ring
-
-/-- The spectrum of `2^{-jn} 𝓕⁻ ψⱼ` lies in the annulus `2^{j-1} rIn ≤ ‖ξ‖ ≤ 2^j rOut`. -/
-private theorem isVanishingOn_fourier_normalizedKernel (p : ℝ≥0∞) [Fact (1 ≤ p)] (j : ℤ)
-    {S : Set E} (hS : ∀ ξ ∈ S, ‖ξ‖ < 2 ^ j * (φ.rIn / 2) ∨ 2 ^ j * φ.rOut < ‖ξ‖) :
-    Distribution.IsVanishingOn
-      (𝓕 ((normalizedKernel φ j).toLp p (volume : Measure E) : 𝓢'(E, ℂ)) : 𝓢'(E, ℂ)) S := by
-  rw [Lp.toTemperedDistribution_toLp_eq, fourier_toTemperedDistributionCLM_eq, normalizedKernel,
-    FourierTransform.fourier_fourierInv_eq]
-  refine Distribution.IsVanishingOn.mono ?_
-    (SchwartzMap.isVanishingOn_toTemperedDistributionCLM_compl_tsupport volume _)
-  intro ξ hξ hmem
-  have hcomp : ⇑((((2 : ℝ) ^ j) ^ finrank ℝ E)⁻¹ • φ.littlewoodPaleySchwartz j) =
-      (fun t : ℝ ↦ (((2 : ℝ) ^ j) ^ finrank ℝ E)⁻¹ • (t : ℂ)) ∘ φ.littlewoodPaley j := by
-    ext1 η
-    rw [smul_apply, φ.littlewoodPaleySchwartz_apply, Function.comp_apply]
-  rw [hcomp] at hmem
-  have h := φ.tsupport_littlewoodPaley_subset j (tsupport_comp_subset (by simp) _ hmem)
-  have h' : (2 : ℝ) ^ (j - 1) * φ.rIn = 2 ^ j * (φ.rIn / 2) := by
-    rw [zpow_sub_one₀ two_ne_zero]
-    ring
-  rcases hS ξ hξ with hlt | hlt
-  · exact (h'.symm.trans_le h.1).not_gt hlt
-  · exact h.2.not_gt hlt
-
-/-- **Sums of normalised kernels.** At the critical order `n/p` the seminorm of a sum of `N`
-normalised kernels is at most a multiple of `N^{1/q}`. At every other order the sum still lies in
-the homogeneous Besov space. -/
-private theorem exists_toDistr_eq_sum_normalizedKernel (s : ℝ) :
-    ∃ C : ℝ, ∀ (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)] (t : Finset ℤ) (B : ℝ),
-      (∀ j ∈ t, 2 ^ (s * j) * ‖(normalizedKernel φ j).toLp p (volume : Measure E)‖ ≤ B) →
-      0 ≤ B →
-      ∃ v : HomogeneousBesovSpace ℂ φ s p q,
-        v.toDistr = ((∑ j ∈ t, normalizedKernel φ j : 𝓢(E, ℂ)) : 𝓢'(E, ℂ)) ∧
-          ‖v‖ ≤ C * (B * (t.card : ℝ) ^ q.toReal⁻¹) := by
-  obtain ⟨C, -, hC⟩ := HomogeneousBesovSpace.exists_toDistr_eq_sum_and_norm_le_of_annulus
-    (F := ℂ) φ s (half_pos φ.rIn_pos) φ.rOut
-  refine ⟨C, fun p q _ _ t B hB hB₀ ↦ ?_⟩
-  obtain ⟨v, hv, hvn⟩ := hC (q := q) t (fun j ↦ (normalizedKernel φ j).toLp p volume) hB₀
-    (fun j _ ↦ isVanishingOn_fourier_normalizedKernel φ p j fun ξ hξ ↦ .inr (by simpa using hξ))
-    (fun j _ ↦ isVanishingOn_fourier_normalizedKernel φ p j fun ξ hξ ↦ .inl (by simpa using hξ))
-    hB
-  refine ⟨v, hv.trans ?_, hvn⟩
-  rw [map_sum]
-  exact Finset.sum_congr rfl fun j _ ↦ Lp.toTemperedDistribution_toLp_eq _
-
-/-- The kernel `𝓕⁻ ψ₀` lies in every homogeneous Besov space. -/
-private theorem memHomogeneousBesov_normalizedKernel_zero (s : ℝ) (p q : ℝ≥0∞) [Fact (1 ≤ p)]
-    [Fact (1 ≤ q)] : (normalizedKernel φ 0 : 𝓢'(E, ℂ)).MemHomogeneousBesov φ s p q := by
-  obtain ⟨C, hC⟩ := exists_toDistr_eq_sum_normalizedKernel φ s
-  obtain ⟨v, hv, -⟩ := hC p q {0} _ (fun j hj ↦ by rw [Finset.mem_singleton.1 hj]) (by positivity)
-  rw [Finset.sum_singleton] at hv
-  exact hv ▸ HomogeneousBesovSpace.memHomogeneousBesov_toDistr v
-
-end normalizedKernel
 
 /-! ### The lower endpoint -/
 
@@ -220,61 +101,16 @@ theorem exists_forall_memHomogeneousBesov_and_not_memHomogeneousBesov_mul_self [
         (f : 𝓢'(E, ℂ)).MemHomogeneousBesov φ s p q) ∧
       ∀ q : ℝ≥0∞, q ≠ ∞ →
         ¬ (h : 𝓢'(E, ℂ)).MemHomogeneousBesov φ (-((finrank ℝ E : ℝ) / 2)) 2 q := by
-  have h0 : normalizedKernel φ 0 ≠ 0 := fun h ↦ by
-    have := normalizedKernel_apply_zero φ 0
-    rw [h, zero_apply, eq_comm, Complex.ofReal_eq_zero] at this
-    exact (φ.integral_littlewoodPaley_zero_pos volume).ne' this
-  exact ⟨normalizedKernel φ 0, SchwartzMap.pairing (ContinuousLinearMap.mul ℂ ℂ)
-    (normalizedKernel φ 0) (normalizedKernel φ 0), im_normalizedKernel φ 0, pairing_mul_apply _ _,
-    fun s p q _ _ ↦ memHomogeneousBesov_normalizedKernel_zero φ s p q, fun q hq ↦
-    not_memHomogeneousBesov_of_eq_mul_self φ (im_normalizedKernel φ 0) h0
-      (pairing_mul_apply _ _) hq⟩
+  obtain ⟨f, hf, hf₀, hmem⟩ := exists_forall_memHomogeneousBesov_and_apply_zero_ne_zero φ
+  have hf₁ : f ≠ 0 := fun h ↦ hf₀ (by rw [h, zero_apply])
+  exact ⟨f, SchwartzMap.pairing (ContinuousLinearMap.mul ℂ ℂ) f f, hf, pairing_mul_apply f f, hmem,
+    fun q hq ↦ not_memHomogeneousBesov_of_eq_mul_self φ hf hf₁ (pairing_mul_apply f f) hq⟩
 
 namespace HomogeneousBesovSpace
 
 variable (φ : ContDiffBump (0 : E))
 
 /-! ### The upper endpoint -/
-
-/-- **`\dot B^{n/p}_{p,q}` does not embed in `L^∞` for `q > 1`.** On a space of dimension `n ≥ 1`,
-for `1 ≤ p ≤ ∞` and `1 < q ≤ ∞`, no constant `C` satisfies `|g 0| ≤ C ‖g‖_{\dot B^{n/p}_{p,q}}` for
-every real Schwartz function `g` in `\dot B^{n/p}_{p,q}`. For `p = 2` and `q = 1` there is such a
-constant (`ContDiffBump.exists_eLpNorm_top_le_tsum_fourierMultiplierCLM_littlewoodPaley`). -/
-theorem not_exists_norm_apply_zero_le [Nontrivial E] (p : ℝ≥0∞) [Fact (1 ≤ p)] {q : ℝ≥0∞}
-    [Fact (1 ≤ q)] (hq : 1 < q) :
-    ¬ ∃ C : ℝ, ∀ (g : 𝓢(E, ℂ)) (v : HomogeneousBesovSpace ℂ φ (finrank ℝ E * p.toReal⁻¹) p q),
-      (∀ x, (g x).im = 0) → v.toDistr = g → ‖g 0‖ ≤ C * ‖v‖ := by
-  rintro ⟨C, hC⟩
-  obtain ⟨K, hK⟩ := exists_toDistr_eq_sum_normalizedKernel φ (finrank ℝ E * p.toReal⁻¹)
-  set B := ‖(𝓕⁻ (φ.littlewoodPaleySchwartz 0)).toLp p (volume : Measure E)‖
-  set c := ∫ ξ, φ.littlewoodPaley 0 ξ
-  have hc : 0 < c := φ.integral_littlewoodPaley_zero_pos volume
-  -- `N c ≤ C ‖g_N‖ ≤ A N^{1/q}` for every `N`.
-  set A := max C 0 * (K * B)
-  have hN (N : ℕ) : N * c ≤ A * (N : ℝ) ^ q.toReal⁻¹ := by
-    obtain ⟨v, hv, hvn⟩ := hK p q (Finset.Ico 0 (N : ℤ)) B
-      (fun j _ ↦ (two_rpow_mul_norm_toLp_normalizedKernel φ p j).le) (norm_nonneg _)
-    have h := hC _ v (fun x ↦ by
-      simp only [sum_apply, Complex.im_sum, im_normalizedKernel, Finset.sum_const_zero]) hv
-    rw [sum_apply, Finset.sum_congr rfl fun j _ ↦ normalizedKernel_apply_zero φ j,
-      Finset.sum_const, Int.card_Ico, sub_zero, Int.toNat_natCast, nsmul_eq_mul, norm_mul,
-      Complex.norm_natCast, Complex.norm_real, Real.norm_of_nonneg hc.le] at h
-    rw [Int.card_Ico, sub_zero, Int.toNat_natCast] at hvn
-    calc N * c ≤ C * ‖v‖ := h
-      _ ≤ max C 0 * (K * (B * (N : ℝ) ^ q.toReal⁻¹)) :=
-          mul_le_mul (le_max_left _ _) hvn (norm_nonneg _) (le_max_right _ _)
-      _ = A * (N : ℝ) ^ q.toReal⁻¹ := by ring
-  have hq' : q.toReal⁻¹ < 1 := by
-    rcases eq_or_ne q ∞ with rfl | hq'
-    · simp
-    · exact inv_lt_one_of_one_lt₀ (by simpa using (ENNReal.toReal_lt_toReal (by simp) hq').2 hq)
-  -- So `N^{1 - 1/q}` is bounded, which is false for `q > 1`.
-  obtain ⟨N, hN₁, hN₂⟩ := ((((tendsto_rpow_atTop (sub_pos.2 hq')).comp
-    tendsto_natCast_atTop_atTop).eventually_gt_atTop (A / c)).and (eventually_gt_atTop 0)).exists
-  have hN₀ : (0 : ℝ) < N := Nat.cast_pos.2 hN₂
-  rw [Function.comp_apply, Real.rpow_sub hN₀, Real.rpow_one, div_lt_div_iff₀ hc (by positivity)]
-    at hN₁
-  exact (hN N).not_gt hN₁
 
 /-- If `∫ a²ᵐ b² ≤ K M²ᵐ` for every `m` and `b 0 ≠ 0`, then `|a 0| ≤ M`. -/
 private theorem abs_apply_zero_le_of_forall_integral_le {a b : E → ℝ} (ha : Continuous a)
@@ -320,16 +156,16 @@ private theorem exists_norm_integral_mul_le [Nontrivial E] {s : ℝ} (hs : s < (
       ‖∫ x, f x * u x‖ ≤ K * ‖w‖ := by
   have hs' : RealizationCondition E s 2 r := .inl (by simpa [div_eq_mul_inv] using hs)
   let L : HomogeneousBesovSpace ℂ φ s 2 r →L[ℂ] ℂ :=
-    ⟨(PointwiseConvergenceCLM.evalCLM (RingHom.id ℂ) ℂ f).toLinearMap ∘ₗ realization hs',
-      (PointwiseConvergenceCLM.evalCLM (RingHom.id ℂ) ℂ f).continuous.comp
-        (continuous_realization hs')⟩
+    (PointwiseConvergenceCLM.evalCLM (RingHom.id ℂ) ℂ f).comp
+      ⟨realization hs', continuous_realization hs'⟩
   refine ⟨‖L‖, fun u w hw ↦ ?_⟩
   have hmem : w.toDistr ∈ vanishingAtLowFrequencies ℂ φ := by
     rw [hw, ← Lp.toTemperedDistribution_toLp_eq (p := 2), ← mem_vanishingAtLowFrequenciesLp,
       vanishingAtLowFrequenciesLp_eq_top φ ENNReal.ofNat_ne_top]
     exact Submodule.mem_top
   have hL : L w = ∫ x, f x * u x := by
-    have h : L w = realization hs' w f := rfl
+    have h : L w = realization hs' w f :=
+      (ContinuousLinearMap.comp_apply _ _ _).trans (PointwiseConvergenceCLM.evalCLM_apply _ _ _ _)
     rw [h, realization_eq_toDistr hs' w hmem, hw,
       SchwartzMap.toTemperedDistributionCLM_apply_apply volume u f]
     simp only [smul_eq_mul]
@@ -378,10 +214,9 @@ theorem not_exists_norm_mul_le {s : ℝ} (hs : -((finrank ℝ E : ℝ) / 2) < s)
   refine not_exists_norm_apply_zero_le φ p hq ⟨max C 0, fun g v hg hv ↦ ?_⟩
   set M := max C 0 * ‖v‖
   have hM : 0 ≤ M := by positivity
-  -- Test against `f = 𝓕⁻ ψ₀`, which is real with `f 0 ≠ 0`.
-  set f := normalizedKernel φ 0
-  have hf : ∀ x, (f x).im = 0 := im_normalizedKernel φ 0
-  have hmem := memHomogeneousBesov_normalizedKernel_zero φ s 2 r
+  -- Test against a real `f` with `f 0 ≠ 0`.
+  obtain ⟨f, hf, hf₀, hmem'⟩ := exists_forall_memHomogeneousBesov_and_apply_zero_ne_zero φ
+  have hmem := hmem' s 2 r
   obtain ⟨K, hK⟩ := exists_norm_integral_mul_le φ hs' r f
   have hre {z : ℂ} (hz : z.im = 0) : z = (z.re : ℂ) := Complex.ext rfl hz
   have hpow (m : ℕ) : ∃ h : 𝓢(E, ℂ),
@@ -404,7 +239,7 @@ theorem not_exists_norm_mul_le {s : ℝ} (hs : -((finrank ℝ E : ℝ) / 2) < s)
   refine abs_apply_zero_le_of_forall_integral_le (a := fun x ↦ (g x).re) (b := fun x ↦ (f x).re)
     (K := max K 0 * ‖hmem.toHomogeneousBesovSpace‖) (by fun_prop) (by fun_prop) ?_
     (fun m ↦ ?_) hM fun m ↦ ?_
-  · simpa [f, normalizedKernel_apply_zero] using (φ.integral_littlewoodPaley_zero_pos volume).ne'
+  · exact fun h ↦ hf₀ (Complex.ext h (hf 0))
   · obtain ⟨h, hh, -⟩ := hpow m
     have hi := (SchwartzMap.pairing (ContinuousLinearMap.mul ℂ ℂ) f h).integrable (μ := volume)
     refine hi.re.congr (.of_forall fun x ↦ ?_)
