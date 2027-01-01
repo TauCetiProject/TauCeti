@@ -18,8 +18,9 @@ If each factor is the internal direct sum of its homogeneous pieces, the total-d
 of their finite tensor product also form an internal direct sum. This equips the existing
 `TauCeti.PiTensorProduct.totalDegreePiece` with `DirectSum.Decomposition`, so that every tensor
 has a unique finite homogeneous expansion. The equivalence `totalDegreePieceEquiv` further splits
-each degree into multidegrees. In particular the construction applies to tensor
-products of total resolutions, where a comparison map is assembled degree by degree.
+each degree into multidegrees, and `multidegreePiece` is the part of one multidegree. In particular
+the construction applies to tensor products of total resolutions, where a comparison map is
+assembled degree by degree.
 
 The construction distributes the tensor product over the direct sums using Mathlib's
 `PiTensorProduct.ofDirectSumEquiv`, then collects multidegrees with the same sum. It needs no
@@ -104,16 +105,23 @@ noncomputable instance totalDegreePieceDecomposition :
     DirectSum.Decomposition (totalDegreePiece ι ℳ) :=
   (isInternal_totalDegreePiece ℳ).chooseDecomposition
 
+/-- Reassembling a tensor in one multidegree includes the tensor product of the homogeneous pieces
+in the tensor product of the ambient modules. -/
+theorem coe_totalDegreePieceEquiv_symm_lof (n : A) (p : {p : ι → A // ∑ i, p i = n})
+    (y : ⨂[R] i, ℳ i (p.val i)) :
+    ((totalDegreePieceEquiv ℳ n).symm (lof R _ _ p y) : ⨂[R] i, M i) =
+      _root_.PiTensorProduct.map (fun i ↦ (ℳ i (p.val i)).subtype) y := by
+  rw [coe_totalDegreePieceEquiv_symm, ← totalDegreeEquiv_symm_lof_comp_lof, LinearMap.comp_apply,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+
 /-- Reassembling a pure tensor in one multidegree includes each factor in its ambient module. -/
 @[simp]
 theorem coe_totalDegreePieceEquiv_symm_lof_tprod (n : A) (p : {p : ι → A // ∑ i, p i = n})
     (x : ∀ i, ℳ i (p.val i)) :
     ((totalDegreePieceEquiv ℳ n).symm (lof R _ _ p (tprod R x)) : ⨂[R] i, M i) =
       ⨂ₜ[R] i, (x i : M i) := by
-  rw [coe_totalDegreePieceEquiv_symm]
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_tprod,
-    Submodule.subtype_apply] using
-    DFunLike.congr_fun (totalDegreeEquiv_symm_lof_comp_lof ℳ n p) (tprod R x)
+  rw [coe_totalDegreePieceEquiv_symm_lof, map_tprod]
+  simp only [Submodule.subtype_apply]
 
 /-- Each multidegree component is the tensor product of the corresponding projections. -/
 theorem totalDegreePieceEquiv_apply (n : A) (x : totalDegreePiece ι ℳ n)
@@ -131,5 +139,43 @@ theorem totalDegreePieceEquiv_apply (n : A) (x : totalDegreePiece ι ℳ n)
   | smul_tprod r y =>
     simp only [map_smul, DirectSum.smul_apply, LinearEquiv.trans_apply, congr_tprod,
       ofDirectSumEquiv_tprod_apply, map_tprod, homogeneousProj_apply, decomposeLinearEquiv_apply]
+
+/-- The part of multidegree `p` of the piece of total degree `n = ∑ i, p i`: the image of the tensor
+product of the homogeneous pieces `ℳ i (p i)`, a summand of `totalDegreePieceEquiv`. -/
+noncomputable def multidegreePiece (n : A) (p : {p : ι → A // ∑ i, p i = n}) :
+    Submodule R (totalDegreePiece ι ℳ n) :=
+  (summand R (fun p : {p : ι → A // ∑ i, p i = n} ↦ ⨂[R] i, ℳ i (p.val i)) p).map
+    (totalDegreePieceEquiv ℳ n).symm.toLinearMap
+
+/-- The part of multidegree `p` is the image of the `p`-th summand under the inverse of
+`totalDegreePieceEquiv`. -/
+theorem multidegreePiece_def (n : A) (p : {p : ι → A // ∑ i, p i = n}) :
+    multidegreePiece ℳ n p =
+      (summand R (fun p : {p : ι → A // ∑ i, p i = n} ↦ ⨂[R] i, ℳ i (p.val i)) p).map
+        (totalDegreePieceEquiv ℳ n).symm.toLinearMap :=
+  (rfl)
+
+/-- A tensor of total degree `n` has multidegree `p` if it comes from the tensor product of the
+homogeneous pieces `ℳ i (p i)`. -/
+theorem mem_multidegreePiece {n : A} {p : {p : ι → A // ∑ i, p i = n}}
+    {z : totalDegreePiece ι ℳ n} :
+    z ∈ multidegreePiece ℳ n p ↔ (z : ⨂[R] i, M i) ∈
+      LinearMap.range (_root_.PiTensorProduct.map fun i ↦ (ℳ i (p.val i)).subtype) := by
+  rw [multidegreePiece_def, summand_def, ← LinearMap.range_comp]
+  simp only [LinearMap.mem_range, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Subtype.ext_iff, coe_totalDegreePieceEquiv_symm_lof]
+
+/-- A pure tensor of homogeneous factors of degrees `p` has multidegree `p`. -/
+theorem tprod_mem_multidegreePiece {n : A} {p : {p : ι → A // ∑ i, p i = n}} {x : ∀ i, M i}
+    (hx : ∀ i, x i ∈ ℳ i (p.val i)) {z : totalDegreePiece ι ℳ n}
+    (hz : (z : ⨂[R] i, M i) = ⨂ₜ[R] i, x i) : z ∈ multidegreePiece ℳ n p := by
+  rw [mem_multidegreePiece, hz]
+  exact ⟨⨂ₜ[R] i, ⟨x i, hx i⟩, map_tprod _ _⟩
+
+/-- A total-degree piece is the internal direct sum of its parts of the multidegrees with that
+sum. -/
+theorem isInternal_multidegreePiece (n : A) : DirectSum.IsInternal (multidegreePiece ℳ n) := by
+  rw [funext (multidegreePiece_def ℳ n)]
+  exact isInternal_summand.map_linearEquiv (totalDegreePieceEquiv ℳ n).symm
 
 end TauCeti.PiTensorProduct

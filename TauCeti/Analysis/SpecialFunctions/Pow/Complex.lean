@@ -118,12 +118,11 @@ derivatives in improper integrals such as Carlson's elliptic integrals.
   nontrivially normed field `𝕜` with `[NormedAlgebra 𝕜 ℂ]`.
 * `Complex.tendsto_ofReal_add_cpow_neg` -- for any complex `x` and real `s > 0`,
   `(t + x) ^ (-s)` tends to `0` as the real number `t` tends to `∞`.
-* `Complex.tendsto_natCast_cpow_neg_atTop` -- for `0 < re y`, `N ^ (-y)` tends to `0` along the
-  natural numbers.
+* `Complex.tendsto_natCast_cpow_neg_atTop` -- `N ^ (-y) → 0` as `N : ℕ` grows when `0 < re y`.
 * `Complex.tendsto_natCast_sub_div_natCast_cpow` -- for fixed `i` and any complex `s`,
   `((n - i) / n) ^ s` tends to `1` along the natural numbers.
-* `Complex.tendsto_ofReal_cpow_nhds_zero` -- for `0 < re s`, `x ^ s` tends to `0` as the real
-  number `x` tends to `0`.
+* `Complex.tendsto_cpow_nhds_zero` and `Complex.tendsto_ofReal_cpow_nhds_zero` -- for `0 < re s`,
+  `z ^ s` tends to `0` as the complex or real base `z` tends to `0`.
 * `Complex.continuousAt_neg_two_cpow_half_mul_inv`,
   `Complex.hasDerivAt_neg_two_cpow_half_mul_inv`,
   `Complex.tendsto_neg_two_cpow_half_mul_inv_atTop` -- continuity at `0`, derivative on `(0, ∞)` and
@@ -902,11 +901,16 @@ theorem tendsto_natCast_sub_div_natCast_cpow (s : ℂ) (i : ℕ) :
     field_simp
   simpa using hq.ofReal.cpow (tendsto_const_nhds (x := s)) (by simp)
 
+/-- A complex power with exponent of positive real part tends to zero at the origin. -/
+theorem tendsto_cpow_nhds_zero {s : ℂ} (hs : 0 < s.re) :
+    Tendsto (fun z : ℂ => z ^ s) (𝓝 0) (𝓝 0) := by
+  simpa [zero_cpow (ne_zero_of_re_pos hs)] using
+    (continuousAt_cpow_const_of_re_pos (z := 0) (by simp) hs).tendsto
+
 /-- For `0 < re s`, `x ^ s` tends to `0` as the real number `x` tends to `0`. -/
 theorem tendsto_ofReal_cpow_nhds_zero {s : ℂ} (hs : 0 < s.re) :
-    Tendsto (fun x : ℝ => (x : ℂ) ^ s) (𝓝 0) (𝓝 0) := by
-  simpa [zero_cpow (ne_zero_of_re_pos hs)] using
-    (continuousAt_ofReal_cpow_const 0 s (Or.inl hs)).tendsto
+    Tendsto (fun x : ℝ => (x : ℂ) ^ s) (𝓝 0) (𝓝 0) :=
+  (tendsto_cpow_nhds_zero hs).comp (by simpa using (continuous_ofReal.tendsto 0))
 
 /-- The function `t ↦ -2 (t + x)^(1/2) (t + y)⁻¹` is continuous at `0`, even when
 `x = 0` (as `re (1/2) > 0`). -/

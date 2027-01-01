@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import TauCeti.Analysis.Normed.Lp.ProdLp
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
@@ -36,16 +37,24 @@ space. The norm bounds for exponentials in a general normed algebra live in
 
 * `ContinuousLinearMap.exp_add_smul`, `ContinuousLinearMap.exp_add_smul_apply`: exponentials of
   scalar multiples of a bounded operator compose additively.
+* `ContinuousLinearMap.exp_neg_apply_exp_apply`: `exp (-A) (exp A x) = x`.
 * `ContinuousLinearMap.hasDerivAt_exp_smul_apply`, `ContinuousLinearMap.apply_exp_smul_apply`: the
   orbit `t ↦ exp (t • A) z` has derivative `exp (t • A) (A z)`, and `A` commutes with `exp (t • A)`.
 * `ContinuousLinearMap.comp_exp_of_comp_eq`: a bounded operator intertwining `A` with `B`
-  intertwines `exp A` with `exp B`.
+  intertwines `exp A` with `exp B`, and so maps the orbits `exp (t • A) x` to those of `B`
+  (`ContinuousLinearMap.apply_exp_smul_apply_of_comp_eq`).
 * `ContinuousLinearMap.expEquiv`: the exponential of a bounded operator as a continuous linear
   automorphism with inverse `exp (-B)`, with `ContinuousLinearMap.coe_expEquiv` and
   `ContinuousLinearMap.coe_expEquiv_symm` identifying it and its inverse with `exp B` and
   `exp (-B)`.
 * `ContinuousLinearMap.exp_apply_of_apply_eq_smul`: the exponential of an operator acts on an
-  eigenvector by the scalar exponential of the eigenvalue.
+  eigenvector by the scalar exponential of the eigenvalue, and
+  `ContinuousLinearMap.exp_smul_apply_of_apply_eq_smul`: if `A v = μ v`, then
+  `exp (t A) v = e ^ (μ t) v`.
+* `ContinuousLinearMap.exp_smul_sub_smul_id`: shifting `A` by `δ` rescales `exp (t A)` by
+  `e ^ (-δ t)`.
+* `ContinuousLinearMap.exp_withLpProdMap`: the exponential of a block sum on an `L^p` product is
+  the block sum of the exponentials.
 * `ContinuousLinearMap.exp_apply_eq_cos_smul_add_sin_smul`: the exponential of a real operator
   acting on a pair of vectors `x, y` by `x ↦ a y`, `y ↦ -a x` rotates `x` by the angle `a`.
 * `ContinuousLinearMap.exp_pi_div_sqrt_smul_apply_eq_neg`: if `B x = a y` and `B y = -b x` with
@@ -72,6 +81,7 @@ space. The norm bounds for exponentials in a general normed algebra live in
 public section
 
 open NormedSpace Topology
+open scoped ENNReal
 
 namespace ContinuousLinearMap
 
@@ -144,6 +154,37 @@ theorem comp_exp_of_comp_eq {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜
   have hB := (exp_series_hasSum_exp' (𝕂 := 𝕜) B).mapL ((compL 𝕜 X Y Y).flip ι)
   simp only [compL_apply, flip_apply, comp_smul, smul_comp, hpow] at hA hB
   exact hA.unique hB
+
+/-- A bounded operator `T` intertwining `A` with `B`, `T ∘ A = B ∘ T`, maps the orbits of the linear
+flow of `A` to those of `B`. -/
+theorem apply_exp_smul_apply_of_comp_eq {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    [CompleteSpace Y] {T : X →L[𝕜] Y} {A : X →L[𝕜] X} {B : Y →L[𝕜] Y} (h : T ∘L A = B ∘L T)
+    (t : 𝕜) (x : X) : T (exp (t • A) x) = exp (t • B) (T x) :=
+  congr($(T.comp_exp_of_comp_eq (A := t • A) (B := t • B) (by rw [comp_smul, h, smul_comp])) x)
+
+/-- The exponential of a block sum `A ⊕ B` on an `L^p` product is the block sum of the
+exponentials. -/
+theorem exp_withLpProdMap {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [CompleteSpace Y]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (A : X →L[𝕜] X) (B : Y →L[𝕜] Y) :
+    exp (A.withLpProdMap p B) = (exp A).withLpProdMap p (exp B) := by
+  -- The two projections intertwine the block sum with its blocks.
+  have h₁ := comp_exp_of_comp_eq (WithLp.fstL p 𝕜 X Y) (A := A.withLpProdMap p B) (B := A)
+    (by ext; simp)
+  have h₂ := comp_exp_of_comp_eq (WithLp.sndL p 𝕜 X Y) (A := A.withLpProdMap p B) (B := B)
+    (by ext; simp)
+  ext v
+  exact WithLp.ofLp_injective p <| Prod.ext (by simpa using congr($h₁ v))
+    (by simpa using congr($h₂ v))
+
+/-- The exponential of `-A` undoes the exponential of `A`. -/
+@[simp]
+theorem exp_neg_apply_exp_apply (A : X →L[𝕜] X) (x : X) : exp (-A) (exp A x) = x := by
+  simpa using (A.exp_add_smul_apply (-1) 1 x).symm
+
+/-- The exponential of `A` undoes the exponential of `-A`. -/
+@[simp]
+theorem exp_apply_exp_neg_apply (A : X →L[𝕜] X) (x : X) : exp A (exp (-A) x) = x := by
+  simpa only [neg_neg] using (-A).exp_neg_apply_exp_apply x
 
 /-- The exponential `exp B` of a continuous endomorphism of a Banach space, as a continuous linear
 automorphism with inverse `exp (-B)`. -/
@@ -245,6 +286,20 @@ end Matrix
 section Real
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
+
+/-- The linear flow of `A` acts on an eigenvector `v` with `A v = μ • v` by `e ^ (μ t)`. The
+statement also covers `v = 0`. -/
+theorem exp_smul_apply_of_apply_eq_smul {A : X →L[ℝ] X} {v : X} {μ : ℝ} (hv : A v = μ • v)
+    (t : ℝ) : exp (t • A) v = Real.exp (μ * t) • v := by
+  rw [Real.exp_eq_exp_ℝ]
+  exact (t • A).exp_apply_of_apply_eq_smul (by rw [smul_apply, hv, smul_smul, mul_comm])
+
+/-- Shifting the generator by a scalar `δ` rescales the linear flow by `e ^ (-δ t)`. -/
+theorem exp_smul_sub_smul_id (A : X →L[ℝ] X) (δ t : ℝ) :
+    exp (t • (A - δ • ContinuousLinearMap.id ℝ X)) = Real.exp (-(δ * t)) • exp (t • A) := by
+  rw [← exp_add_real_smul_one]
+  congr 1
+  rw [smul_sub, smul_smul, neg_smul, ← sub_eq_add_neg, one_def, mul_comm t]
 
 /-- **The exponential of an operator rotating a pair of vectors.** If `B x = a • y` and
 `B y = -(a • x)`, so that `B` acts on the span of `x` and `y` as `a` times a quarter turn, then

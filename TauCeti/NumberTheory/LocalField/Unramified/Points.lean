@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.FixedSubgroup
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.GroupTheory.FixedSubgroup.Coset
@@ -53,8 +53,14 @@ Iwahori–Weyl group and the Kottwitz homomorphism.
 * `TauCeti.MaxUnramifiedCompletion.fixedSubgroup_map_frobenius`,
   `TauCeti.MaxUnramifiedCompletion.comap_range_map_algebraMap_integer`: the same for matrices,
   `GL_n(Breve E)^σ = GL_n(E)` and `GL_n(E) ∩ GL_n(𝒪[Breve E]) = GL_n(𝒪[E])`.
+* `TauCeti.MaxUnramifiedCompletion.rationalPointsEquivTwistedCentralizer`: the group `G(E)` is the
+  twisted centralizer `J_1(E)` of the identity.
+* `TauCeti.MaxUnramifiedCompletion.mapValue_frobenius_mapValue_unramified`: the map from `G(E^{ur})`
+  to `G(Breve E)` commutes with the Frobenius automorphisms.
 * `TauCeti.MaxUnramifiedCompletion.surjOn_inv_mul_map_frobenius_range_map_algebraMap`: Lang's
   theorem for `GL_n(𝒪[Breve E])`.
+* `TauCeti.MaxUnramifiedCompletion.instGroupPointsBaseChange`: the group of points of `G_{Breve E}`,
+  as a scoped instance.
 
 ## References
 
@@ -66,6 +72,7 @@ Iwahori–Weyl group and the Kottwitz homomorphism.
 public section
 
 open ValuativeRel AlgHom Matrix
+open scoped TensorProduct
 
 namespace TauCeti.MaxUnramifiedCompletion
 
@@ -159,6 +166,56 @@ theorem algebraMap_rationalPointsContinuousMulEquiv_symm_apply_apply
   conv_rhs => rw [← (rationalPointsContinuousMulEquiv E H).apply_symm_apply y]
   rw [coe_rationalPointsContinuousMulEquiv, mapValue_apply, WithConv.ofConv_toConv,
     AlgHom.comp_apply, Algebra.ofId_apply]
+
+/-- **The group `J_1(E)` is `G(E)`.** Extension of scalars identifies `G(E)` with the twisted
+centralizer of `1` for the Frobenius of `Breve E`. -/
+noncomputable def rationalPointsEquivTwistedCentralizer : WithConv (H →ₐ[E] E) ≃*
+    AlgHom.twistedCentralizer (frobenius E : Breve E →ₐ[E] Breve E)
+      (1 : WithConv (H →ₐ[E] Breve E)) :=
+  (rationalPointsContinuousMulEquiv E H).toMulEquiv.trans
+    (MulEquiv.subgroupCongr (twistedCentralizer_one _).symm)
+
+variable {E H}
+
+/-- The identification of `G(E)` with `J_1(E)` is extension of scalars. -/
+@[simp]
+theorem coe_rationalPointsEquivTwistedCentralizer_apply (x : WithConv (H →ₐ[E] E)) :
+    (rationalPointsEquivTwistedCentralizer E H x : WithConv (H →ₐ[E] Breve E)) =
+      mapValue (Algebra.ofId E (Breve E)) x := by
+  rw [rationalPointsEquivTwistedCentralizer, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply]
+  exact coe_rationalPointsContinuousMulEquiv E H x
+
+/-- The rational point of an element of `J_1(E)` extends to that element. This is a `simp↓` lemma so
+that it fires before `simp` unfolds `mapValue` with `mapValue_apply`. -/
+@[simp↓]
+theorem mapValue_rationalPointsEquivTwistedCentralizer_symm
+    (x : AlgHom.twistedCentralizer (frobenius E : Breve E →ₐ[E] Breve E)
+      (1 : WithConv (H →ₐ[E] Breve E))) :
+    mapValue (Algebra.ofId E (Breve E)) ((rationalPointsEquivTwistedCentralizer E H).symm x) =
+      x := by
+  rw [← coe_rationalPointsEquivTwistedCentralizer_apply, MulEquiv.apply_symm_apply]
+
+/-- The map `G(E^{ur}) → G(Breve E)` carries the action of the arithmetic Frobenius of `E^{ur}` to
+that of the Frobenius of `Breve E`. -/
+theorem mapValue_frobenius_mapValue_unramified (x : WithConv (H →ₐ[E] Unramified E)) :
+    mapValue (frobenius E : Breve E →ₐ[E] Breve E)
+        (mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E)) x) =
+      mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E))
+        (mapValue (unramifiedFrobenius E : Unramified E →ₐ[E] Unramified E) x) := by
+  rw [mapValue_mapValue, mapValue_mapValue]
+  congr 2
+  ext x
+  simp only [AlgHom.comp_apply, coe_toAlgHom]
+  exact frobenius_coe x
+
+variable (E H)
+
+/-- The group of points of `G_{Breve E}`. This is the general instance
+`AlgHom.convGroupOfSemiring`, which instance search does not find: the two algebra structures on
+`Breve E ⊗[E] H` agree only after unfolding the field structure of the completion `Breve E`. -/
+noncomputable scoped instance instGroupPointsBaseChange (B : Type*) [CommSemiring B]
+    [Algebra (Breve E) B] : Group (WithConv (Breve E ⊗[E] H →ₐ[Breve E] B)) :=
+  AlgHom.convGroupOfSemiring (R := Breve E) (H := Breve E ⊗[E] H)
 
 /-! ### Invertible matrices -/
 

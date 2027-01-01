@@ -17,10 +17,10 @@ import TauCeti.RingTheory.Valuation.ValuativeRel.Comap
 If every valuation of `R` that is bounded by `1` on a subring `B` is also bounded by `1` at
 `x`, then `x` is integral over `B`.
 
-This is the hard direction of the correspondence Wedhorn records as Proposition 7.18, for
-which he gives only the citation [Hu2, Lemma 3.3]. Its strengthening to continuous valuations,
-Wedhorn's Proposition 7.18(1), is `TauCeti.Huber.isIntegral_of_forall_continuous_valuation_le_one`;
-that form is the one the comparison between two presentations of a rational subset uses.
+Wedhorn's Proposition 7.18(1) recovers open integrally closed subrings of an f-adic ring from
+continuous valuations. With the discrete topology, one can apply this to the integral closure
+of `B` in `R`. The continuous version used in comparing two presentations of a rational subset
+is `TauCeti.Huber.isIntegral_of_forall_continuous_valuation_le_one`.
 
 ## Method
 
@@ -105,8 +105,8 @@ private theorem isIntegral_of_forall_valuation_le_one_of_isDomain {R : Type*} [C
 /-- **The valuative criterion for integrality.** If `v x ≤ 1` for every valuation `v` of `R`
 satisfying `v b ≤ 1` for all `b ∈ B`, then `x` is integral over `B`.
 
-This is the hard direction of Wedhorn's Proposition 7.18, for an arbitrary commutative ring —
-the generality he states it in. The proof of the domain case goes through `Frac R`, and the
+Compare Wedhorn's Proposition 7.18(1) for continuous valuations of an f-adic ring. Here
+`R` carries no topology. The proof of the domain case goes through `Frac R`, and the
 general case is reduced to it by `isIntegral_of_forall_isMinimalPrime_map`, which asks only that
 `x` become integral in every minimal prime quotient. -/
 theorem isIntegral_of_forall_valuation_le_one {R : Type*} [CommRing R] {B : Subring R} {x : R}

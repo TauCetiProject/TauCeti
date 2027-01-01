@@ -56,6 +56,8 @@ statement holds only up to similarity.
   unit weights over a finite field represents every scalar.
 * `QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite_of_charTwo`: in
   characteristic two, a form of dimension `2 * m + 1` with trivial radical is `m ℍ ⊥ ⟨1⟩`.
+* `QuadraticForm.natCard_subtype_apply_eq_of_odd_finrank_of_charTwo`: in odd dimension with
+  trivial radical, each scalar is represented equally often in characteristic two.
 * `QuadraticForm.equivalent_of_finrank_radical_eq_of_finite_of_charTwo`: in characteristic two, two
   forms of the same dimension, with radicals of the same dimension and regular parts of odd rank,
   are isometric.
@@ -240,6 +242,33 @@ theorem equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite_of_charTwo [Fin
   rw [one_smul] at hrep
   exact e.trans ((QuadraticMap.Equivalent.refl _).prod
     (hrep.equivalent_of_finrank_eq (by rw [Module.finrank_self, hW₁])).symm)
+
+/-- Over a finite field of characteristic two, a quadratic form in dimension `2m + 1`
+with trivial radical represents each scalar exactly `q ^ (2m)` times, including zero. -/
+theorem natCard_subtype_apply_eq_of_odd_finrank_of_charTwo (Q : QuadraticForm K V)
+    (hQ : Q.radical = ⊥) {m : ℕ} (hdim : Module.finrank K V = 2 * m + 1) (c : K) :
+    Nat.card {v : V // Q v = c} = Nat.card K ^ (2 * m) := by
+  have : FiniteDimensional K V := Module.finite_of_finrank_eq_succ hdim
+  obtain ⟨e⟩ := equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite_of_charTwo hQ hdim
+  let H := QuadraticMap.pi fun _ : Fin m ↦ TauCeti.binaryQuadraticForm K 0 0
+  -- The last coordinate is the unique square root of the difference from c.
+  have hval (v : V) : H (e v).1 + (e v).2 * (e v).2 = Q v := by
+    simpa only [QuadraticMap.prod_apply, QuadraticMap.sq_apply] using e.map_app v
+  have hbij : Function.Bijective fun v : {v : V // Q v = c} ↦ (e v.val).1 := by
+    constructor
+    · rintro ⟨v, hv⟩ ⟨w, hw⟩ h
+      refine Subtype.ext (e.injective (Prod.ext h (CharTwo.mul_self_inj.mp ?_)))
+      have he : (e v).1 = (e w).1 := h
+      have hv' := hval v
+      rw [he, hv, ← hw, ← hval w] at hv'
+      exact add_left_cancel hv'
+    · intro x
+      obtain ⟨t, ht⟩ := isSquare_of_charTwo' (c - H x)
+      refine ⟨⟨e.symm (x, t), ?_⟩, by simp⟩
+      rw [← hval, e.apply_symm_apply]
+      exact (add_comm _ _).trans (sub_eq_iff_eq_add.mp ht).symm
+  rw [Nat.card_eq_of_bijective _ hbij]
+  simp [Nat.card_fun, pow_mul]
 
 /-- **Forms of odd regular rank over a finite field of characteristic two.** Two quadratic forms on
 spaces of the same dimension, whose radicals have the same dimension and whose regular parts have

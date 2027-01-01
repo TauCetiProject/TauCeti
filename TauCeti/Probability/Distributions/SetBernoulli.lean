@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Binomial
 public import Mathlib.Probability.Distributions.SetBernoulli
 public import TauCeti.Probability.Distributions.Bernoulli.Uniform
 public import TauCeti.Probability.StochasticOrder.UpperSets
 import Mathlib.Probability.Independence.InfinitePi
+import Mathlib.MeasureTheory.MeasurableSpace.NCard
+import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.Independence.Map
 import TauCeti.Probability.Process.Tail.InfinitePi
 
 /-!
@@ -16,12 +20,16 @@ import TauCeti.Probability.Process.Tail.InfinitePi
 
 Under Mathlib's `setBer(u, p)`, each element of `u` belongs to the random set with probability
 `p`, independently of the others. Pulling back along an embedding preserves this law on the
-pulled-back eligible set. For a finite set `F ⊆ u` this file computes the probability that every
-element of `F` belongs to the random set, `p ^ #F`, and the probability that none of them does,
-`(1 - p) ^ #F`. More generally, for disjoint finite `A, B ⊆ u`, all of `A` and none of `B`
-belong to it with probability `p ^ #A * (1 - p) ^ #B`, so the random set meets a finite `S ⊆ u`
-in exactly a given `A ⊆ S` with probability `p ^ #A * (1 - p) ^ (#S - #A)`. These are the
-cylinder events read off finitely many coordinates of the product measure behind `setBer(u, p)`.
+pulled-back eligible set, and the pullbacks along embeddings with pairwise disjoint images are
+independent. The trace `s ∩ D` of the random set on a set `D` is again a Bernoulli
+random set, with eligible set `u ∩ D`; traces on disjoint sets are independent. For a finite set
+`F ⊆ u` this file computes the probability that every element of `F` belongs to the random set,
+`p ^ #F`, and the probability that none of them does, `(1 - p) ^ #F`. More generally, for disjoint
+finite `A, B ⊆ u`, all of `A` and none of `B` belong to it with probability
+`p ^ #A * (1 - p) ^ #B`, so the random set meets a finite `S ⊆ u` in exactly a given `A ⊆ S` with
+probability `p ^ #A * (1 - p) ^ (#S - #A)`. For a finite `F` the number of elements of the random
+set in `F` has the binomial law `Bin(#(u ∩ F), p)`. These are the cylinder events read off
+finitely many coordinates of the product measure behind `setBer(u, p)`.
 
 The random sets `setBer(u, p)` for all parameters `p` are coupled monotonically: if `U` is a family
 of independent uniform random variables on `[0, 1]` indexed by `ι`, then `{i ∈ u | U i < p}` has law
@@ -37,6 +45,10 @@ has probability `0` or `1`.
 
 * `ProbabilityTheory.map_preimage_setBernoulli` — preimages under embeddings preserve the
   Bernoulli law on the pulled-back eligible set;
+* `ProbabilityTheory.map_pi_preimage_setBernoulli` — preimages under embeddings with pairwise
+  disjoint images are independent Bernoulli random sets;
+* `ProbabilityTheory.iIndepFun_inter_setBernoulli` — the traces on pairwise disjoint sets are
+  independent;
 * `ProbabilityTheory.setBernoulli_setOf_subset` — every element of `F` belongs to the random set
   with probability `p ^ #F`;
 * `ProbabilityTheory.setBernoulli_setOf_disjoint` — no element of `F` belongs to the random set
@@ -95,6 +107,114 @@ theorem map_preimage_setBernoulli {κ : Type*} (e : κ ↪ ι) (p : I) :
     MeasurableEquiv.setOfPred.measurable, hcomp,
     ← map_map (g := fun f : κ → Prop => {i | f i}) MeasurableEquiv.setOfPred.measurable
       hcoordMeas, hprod]
+
+/-- **Pulling back along disjoint embeddings.** An embedding `e` of a disjoint union `Σ k, α k`
+into `ι` is a family of embeddings of the types `α k` with pairwise disjoint images. The pullbacks
+of a Bernoulli random set along these embeddings are independent Bernoulli random sets, whose
+eligible sets are the pullbacks of `u`. -/
+theorem map_pi_preimage_setBernoulli {κ : Type*} {α : κ → Type*} (e : (Σ k, α k) ↪ ι) (p : I) :
+    setBer(u, p).map (fun s k ↦ (fun a : α k ↦ e ⟨k, a⟩) ⁻¹' s) =
+      infinitePi fun k ↦ setBer((fun a : α k ↦ e ⟨k, a⟩) ⁻¹' u, p) := by
+  have hset (k : κ) : Measurable fun P : α k → Prop ↦ {a | P a} :=
+    MeasurableEquiv.setOfPred.measurable
+  have hsets : Measurable fun (P : ∀ k, α k → Prop) (k : κ) ↦ {a | P k a} :=
+    .of_eval fun k ↦ (hset k).comp (measurable_pi_apply k)
+  have hpre : Measurable fun s : Set ι ↦ e ⁻¹' s :=
+    measurable_set_iff.2 fun i ↦ measurable_set_mem (e i)
+  have hsplit : Measurable fun (s : Set (Σ k, α k)) (k : κ) ↦ (Sigma.mk k : α k → _) ⁻¹' s :=
+    .of_eval fun k ↦ measurable_set_iff.2 fun a ↦ measurable_set_mem (⟨k, a⟩ : Σ k, α k)
+  have hcurry : (fun (s : Set (Σ k, α k)) (k : κ) ↦ (Sigma.mk k : α k → _) ⁻¹' s) ∘
+        (fun P : (Σ k, α k) → Prop ↦ {i | P i}) =
+      (fun (P : ∀ k, α k → Prop) (k : κ) ↦ {a | P k a}) ∘
+        MeasurableEquiv.piCurry fun _ _ ↦ Prop := by
+    funext P k
+    ext a
+    simp [MeasurableEquiv.coe_piCurry, Sigma.curry]
+  calc setBer(u, p).map (fun s k ↦ (fun a : α k ↦ e ⟨k, a⟩) ⁻¹' s)
+      -- pull back to the disjoint union, and then to each of its parts
+      _ = setBer(e ⁻¹' u, p).map fun s k ↦ (Sigma.mk k : α k → _) ⁻¹' s := by
+        rw [← map_preimage_setBernoulli e p, map_map hsplit hpre]
+        simp only [Function.comp_def, Set.preimage_preimage]
+      -- on indicators, the second step is currying
+      _ = ((infinitePi fun i : Σ k, α k ↦ Ber(i ∈ e ⁻¹' u, False, p)).map
+            (MeasurableEquiv.piCurry fun _ _ ↦ Prop)).map fun P k ↦ {a | P k a} := by
+        rw [setBernoulli_eq_map, map_map (f := fun P : (Σ k, α k) → Prop ↦ {i | P i}) hsplit
+          MeasurableEquiv.setOfPred.measurable, map_map hsets (MeasurableEquiv.measurable _),
+          hcurry]
+      _ = _ := by
+        rw [infinitePi_map_piCurry fun k (a : α k) ↦ Ber((⟨k, a⟩ : Σ k, α k) ∈ e ⁻¹' u, False, p),
+          infinitePi_map_pi _ hset]
+        simp only [setBernoulli_eq_map, Set.mem_preimage]
+
+variable (u) in
+/-- The trace `s ∩ D` on a set `D` of a Bernoulli random set of `setBer(u, p)` is a Bernoulli random
+set of `setBer(u ∩ D, p)`. -/
+theorem map_inter_setBernoulli (D : Set ι) (p : I) :
+    setBer(u, p).map (· ∩ D) = setBer(u ∩ D, p) := by
+  have hf : ∀ i, Measurable fun x : Prop => x ∧ i ∈ D := fun i =>
+    measurable_id.and measurable_const
+  have hcomp : (fun s : Set ι => s ∩ D) ∘ (fun P : ι → Prop => {i | P i}) =
+      (fun P : ι → Prop => {i | P i}) ∘ fun P i => P i ∧ i ∈ D := by
+    funext P
+    ext i
+    simp only [Function.comp_apply, Set.mem_inter_iff, Set.mem_ofPred_eq]
+  rw [setBernoulli_eq_map, setBernoulli_eq_map,
+    map_map (f := fun P : ι → Prop => {i | P i}) (measurable_id'.inter measurable_const)
+      MeasurableEquiv.setOfPred.measurable, hcomp,
+    ← map_map (g := fun P : ι → Prop => {i | P i}) MeasurableEquiv.setOfPred.measurable
+      (measurable_pi_iff.2 fun i => (measurable_pi_apply i).and measurable_const),
+    infinitePi_map_pi (μ := fun i : ι => Ber(i ∈ u, False, p)) hf]
+  congr 2
+  funext i
+  rw [map_bernoulliMeasure' _ _ (hf i)]
+  simp [Set.mem_inter_iff]
+
+/-- The traces `s ∩ D` and `s ∩ D'` of a Bernoulli random set on two disjoint sets are
+independent. -/
+theorem indepFun_inter_setBernoulli {D D' : Set ι} (hD : Disjoint D D') (p : I) :
+    IndepFun (· ∩ D) (· ∩ D') setBer(u, p) := by
+  -- The trace on `E` of the set `{i | P i}` is a function of the restriction of `P` to `E`.
+  have hφ : ∀ E : Set ι, Measurable fun x : E → Prop => {i | ∃ h : i ∈ E, x ⟨i, h⟩} := fun E =>
+    measurable_set_iff.2 fun i => by
+      by_cases hi : i ∈ E
+      · simpa [hi] using measurable_pi_apply (⟨i, hi⟩ : E)
+      · simp [hi]
+  have hcomp : ∀ E : Set ι, ((· ∩ E) ∘ fun P : ι → Prop => {i | P i}) =
+      (fun x : E → Prop => {i | ∃ h : i ∈ E, x ⟨i, h⟩}) ∘ fun P => E.domRestrict P := by
+    intro E
+    funext P
+    ext i
+    simp [and_comm]
+  have hset : Measurable fun P : ι → Prop => {i | P i} := MeasurableEquiv.setOfPred.measurable
+  rw [setBernoulli_eq_map, indepFun_map_iff_comp hset.aemeasurable
+    (measurable_id'.inter measurable_const).aemeasurable
+    (measurable_id'.inter measurable_const).aemeasurable, hcomp, hcomp]
+  exact (TauCeti.Probability.indepFun_domRestrict_infinitePi _ hD).comp (hφ D) (hφ D')
+
+/-- The traces `s ∩ D k` of a Bernoulli random set on pairwise disjoint sets are independent. -/
+theorem iIndepFun_inter_setBernoulli {κ : Type*} {D : κ → Set ι}
+    (hD : Pairwise (Function.onFun Disjoint D)) (p : I) :
+    iIndepFun (fun k s ↦ s ∩ D k) setBer(u, p) := by
+  classical
+  refine iIndepFun_iff_measure_inter_preimage_eq_mul.2 fun S A hA ↦ ?_
+  induction S using Finset.induction_on with
+  | empty => simp
+  | insert k S hk ih =>
+    have hA' : ∀ i ∈ S, MeasurableSet (A i) := fun i hi ↦ hA i (Finset.mem_insert_of_mem hi)
+    -- The events of the sets `D i`, `i ∈ S`, only read the trace on their union.
+    have hread : ⋂ i ∈ S, (· ∩ D i) ⁻¹' A i =
+        (· ∩ ⋃ i ∈ S, D i) ⁻¹' ⋂ i ∈ S, (· ∩ D i) ⁻¹' A i := by
+      ext s
+      simp only [Set.mem_iInter, Set.mem_preimage]
+      refine forall₂_congr fun i hi ↦ ?_
+      rw [Set.inter_assoc, Set.inter_eq_self_of_subset_right
+        (Set.subset_iUnion₂ (s := fun i _ ↦ D i) i hi)]
+    have hdisj : Disjoint (D k) (⋃ i ∈ S, D i) :=
+      Set.disjoint_iUnion₂_right.2 fun i hi ↦ hD (ne_of_mem_of_not_mem hi hk).symm
+    rw [Finset.set_biInter_insert, Finset.prod_insert hk, ← ih hA', hread]
+    exact (indepFun_inter_setBernoulli hdisj p).measure_inter_preimage_eq_mul _ _
+      (hA k (Finset.mem_insert_self k S)) <| S.measurableSet_biInter fun i hi ↦
+        (measurable_id'.inter measurable_const) (hA' i hi)
 
 /-- The elements `i` of a finite set `F ⊆ u` have the prescribed memberships `b i` in the random
 set of `setBer(u, p)` with probability `∏ i ∈ F, Ber(True, False, p) {b i}`: the event is the
@@ -202,6 +322,31 @@ theorem setBernoulli_real_setOf_inter_eq (p : I) {S A : Finset ι} (hS : (S : Se
     (hAS : A ⊆ S) :
     setBer(u, p).real {s | s ∩ S = A} = (p : ℝ) ^ #A * (1 - p : ℝ) ^ (#S - #A) := by
   simp [measureReal_def, setBernoulli_setOf_inter_eq p hS hAS]
+
+/-- For a finite eligible set `u`, the number of elements of a Bernoulli random set of
+`setBer(u, p)` has the binomial law `Bin(#u, p)`. -/
+theorem map_ncard_setBernoulli [Countable ι] (hu : u.Finite) (p : I) :
+    setBer(u, p).map Set.ncard = Bin(u.ncard, p) :=
+  Measure.ext_of_singleton fun k => by
+    rw [map_ncard_setBernoulli_singleton hu, binomial_singleton]
+
+/-- The number of elements in a finite set `F` of a Bernoulli random set of `setBer(u, p)` has the
+binomial law `Bin(#(u ∩ F), p)`. -/
+theorem setBernoulli_setOf_ncard_inter {F : Set ι} (hF : F.Finite) (p : I) (k : ℕ) :
+    setBer(u, p) {s | (s ∩ F).ncard = k} = Bin((u ∩ F).ncard, p) {k} := by
+  have : Finite F := hF
+  -- Both sides only see the trace on `F`, which we read on the finite type `F`.
+  let e := Function.Embedding.subtype (· ∈ F)
+  have hncard : ∀ s : Set ι, (e ⁻¹' s).ncard = (s ∩ F).ncard := fun s ↦ by
+    simp [e, Set.preimage, Set.ncard_subtype]
+  have hpre : Measurable fun s : Set ι => e ⁻¹' s :=
+    measurable_set_iff.2 fun i => measurable_set_mem (e i)
+  have hset : {s : Set ι | (s ∩ F).ncard = k} = (fun s => e ⁻¹' s) ⁻¹' (Set.ncard ⁻¹' {k}) := by
+    ext s
+    simp [hncard]
+  rw [hset, ← map_apply hpre (measurable_ncard (measurableSet_singleton k)),
+    map_preimage_setBernoulli, ← map_apply measurable_ncard (measurableSet_singleton k),
+    map_ncard_setBernoulli (Set.toFinite _), hncard]
 
 /-! ### The monotone coupling -/
 

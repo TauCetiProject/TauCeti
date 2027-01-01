@@ -58,6 +58,8 @@ operation is introduced.
 * `LaurentSeries.coeff_derivative_order_sub_one`: the coefficient of `X ^ (r - 1)` in `D f` is
   `r` times the leading coefficient of `f`, where `r = f.order`.
 * `LaurentSeries.orderTop_le_orderTop_derivative_add_one`: `ord f ≤ ord (D f) + 1`.
+* `LaurentSeries.coeff_neg_one_of_mul_eq_derivative`: if `f g = D f` with `f` nonzero, over a ring
+  without zero divisors, then the residue of `g` is the order of `f`.
 * `LaurentSeries.zero_le_orderTop_derivative`: `D` maps power series to power series.
 * `LaurentSeries.zero_le_orderTop_mul_derivative`: if `f` and `g` are power series, so is `f D g`.
 * `LaurentSeries.orderTop_derivative_eq_sub_one`: the order of `D f` is one less than the first
@@ -361,6 +363,30 @@ theorem orderTop_derivative_eq_order_sub_one_of_cast_ne_zero {R : Type*} [Ring R
     rintro rfl
     simp at h
 
+/-- **The residue of a logarithmic derivative is the order.** If `f * g` is the derivative of a
+nonzero Laurent series `f` over a ring without zero divisors, then the coefficient of `X⁻¹` in `g`
+is the order of `f`. No inverse of `f` is needed. -/
+theorem coeff_neg_one_of_mul_eq_derivative {R : Type*} [Ring R] [NoZeroDivisors R] {f g : R⸨X⸩}
+    (hf : f ≠ 0) (h : f * g = derivative R f) : g.coeff (-1) = (f.order : R) := by
+  -- Differentiation lowers the order by at most one, so `g` has order at least `-1`.
+  have hg : -1 ≤ g.order := by
+    rcases eq_or_ne g 0 with rfl | hg
+    · simp
+    have hle := orderTop_le_orderTop_derivative_add_one (R := R) f
+    rw [← h, HahnSeries.orderTop_mul, ← HahnSeries.order_eq_orderTop_of_ne_zero hf,
+      ← HahnSeries.order_eq_orderTop_of_ne_zero hg] at hle
+    norm_cast at hle
+    omega
+  -- Compare the coefficients of `X ^ (f.order - 1)`.
+  have hc : (f * g).coeff (f.order + -1) = f.leadingCoeff * g.coeff (-1) := by
+    rw [HahnSeries.leadingCoeff_eq]
+    exact HahnSeries.coeff_mul_add_of_forall_le
+      (fun _ hi ↦ HahnSeries.order_le_of_coeff_ne_zero hi)
+      fun _ hj ↦ hg.trans (HahnSeries.order_le_of_coeff_ne_zero hj)
+  rw [h, ← sub_eq_add_neg, coeff_derivative_order_sub_one, zsmul_eq_mul,
+    (Int.cast_commute _ _).eq] at hc
+  exact (mul_left_cancel₀ (HahnSeries.leadingCoeff_ne_zero.2 hf) hc).symm
+
 /-- **The kernel of the derivative.** Over a ring without additive torsion, for instance a field
 of characteristic zero, the Laurent series with derivative zero are exactly the constants. -/
 theorem derivative_eq_zero_iff_exists_C {R : Type*} [Ring R] [IsAddTorsionFree R] {f : R⸨X⸩} :
@@ -385,6 +411,22 @@ theorem derivative_map_addMonoidHom {R S V W F : Type*} [Semiring R] [Semiring S
 theorem derivative_mapRingHom {R S : Type*} [Ring R] [Ring S] (φ : R →+* S) (f : R⸨X⸩) :
     derivative S (mapRingHom φ f) = mapRingHom φ (derivative R f) := by
   simpa only [mapRingHom_apply] using derivative_map_addMonoidHom (R := R) φ f
+
+/-- Coefficient extension along a ring homomorphism commutes with the derivation `d/dX` of Laurent
+series. -/
+theorem _root_.TauCeti.mapRingHom_laurentSeriesAlgebraDerivation {R S : Type*} [CommRing R]
+    [CommRing S] (φ : R →+* S) (f : R⸨X⸩) :
+    mapRingHom φ (TauCeti.laurentSeriesAlgebraDerivation R f) =
+      TauCeti.laurentSeriesAlgebraDerivation S (mapRingHom φ f) := by
+  rw [TauCeti.laurentSeriesAlgebraDerivation_apply, TauCeti.laurentSeriesAlgebraDerivation_apply,
+    derivative_mapRingHom]
+
+/-- The derivation `d/dX` of Laurent series extends that of power series. -/
+theorem _root_.TauCeti.laurentSeriesAlgebraDerivation_ofPowerSeries {R : Type*} [CommRing R]
+    (f : PowerSeries R) :
+    TauCeti.laurentSeriesAlgebraDerivation R (ofPowerSeries ℤ R f) =
+      ofPowerSeries ℤ R (PowerSeries.derivative f) := by
+  rw [TauCeti.laurentSeriesAlgebraDerivation_apply, PowerSeries.coe_derivative]
 
 section Ramified
 

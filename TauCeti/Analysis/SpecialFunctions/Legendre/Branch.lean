@@ -27,8 +27,7 @@ bases and arguments, and the topology of `D` and `U`, are in `TauCeti.Analysis.C
 This file proves that the prefactors `((1 + z) / (1 - z))^s` and `(1 - z²)^s` are holomorphic on
 `D` and that `((z + 1) / (z - 1))^s` and `(z - 1)^s (z + 1)^s` are holomorphic on `U`, the
 logarithmic derivative `2 s / (1 - z²)` of `((1 + z) / (1 - z))^s` on `D` and of
-`((z + 1) / (z - 1))^s` off `[-1, 1]` (in particular on `U`), that the argument `(1 - z) / 2`
-lies in the cut plane `{w | 1 - w ∈ slitPlane}` of the hypergeometric function, and the branch
+`((z + 1) / (z - 1))^s` off `[-1, 1]` (in particular on `U`), and the branch
 identities between these powers: on all of `D` for `(1 - z²)^s` and `((1 + z) / (1 - z))^s`, on
 all of `U` for `((z + 1) / (z - 1))^s`, and on the right half-plane `0 < re z` for `(z² - 1)^s`.
 
@@ -75,13 +74,6 @@ open Set
 namespace Complex
 
 /-! ### The doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))` -/
-
-/-- The argument `(1 - z) / 2` of the hypergeometric function in the Ferrers function of the first
-kind and in `P^μ_ν(z)` lies in its cut plane exactly when `1 + z` lies in the slit plane. -/
-theorem one_sub_one_sub_div_two_mem_slitPlane_iff {z : ℂ} :
-    1 - (1 - z) / 2 ∈ slitPlane ↔ 1 + z ∈ slitPlane := by
-  rw [show 1 - (1 - z) / 2 = (1 + z) / 2 by ring]
-  simp [mem_slitPlane_iff]
 
 /-- On the doubly cut plane, the principal power of `1 - z²` splits:
 `(1 - z²)^s = (1 - z)^s (1 + z)^s`. -/

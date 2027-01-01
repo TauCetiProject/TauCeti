@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.Partitions
-public import TauCeti.Combinatorics.Young.Schensted.Shape
+public import TauCeti.Combinatorics.Young.Schensted.WordShape
 public import TauCeti.Combinatorics.Young.StandardTableau.LatticeWord
 public import TauCeti.Combinatorics.Young.StandardTableau.Rows
 public import TauCeti.GroupTheory.Perm.List
@@ -106,8 +106,8 @@ private noncomputable def rskMap {n : ℕ} (σ : Equiv.Perm (Fin n)) :
   let Q : StandardYoungTableau ν := (StandardYoungTableau.latticeWordEquiv ν).symm
     ⟨p.2, isLatticeWord_robinsonSchensted_snd w, fun i => by
       rw [← length_getD_robinsonSchensted_fst w]
-      rw [← YoungDiagram.getD_rowLens, ← hshape, map_length_castRows]
-      exact (getD_map p.1 [] (n := i) length).symm⟩
+      exact YoungDiagram.length_getD_of_map_length_eq_rowLens
+        (List.rowLens_tableauShape p.1 hp).symm i⟩
   have hμ : YoungDiagram.ofPartition μ = ν := YoungDiagram.ofPartition_toPartition hcard
   exact ⟨μ, castStandardYoungTableau hμ.symm P, castStandardYoungTableau hμ.symm Q⟩
 
@@ -176,9 +176,8 @@ private theorem rskMap_surjective {n : ℕ} : Function.Surjective (rskMap (n := 
   have hcontent : rows.flatten.Perm (finRange n) :=
     flatten_castRows_perm (YoungDiagram.card_ofPartition μ).symm P.flatten_toRows_perm
   have hshape (i : ℕ) : (rows.getD i []).length = Q.rowWord.count i := by
-    rw [Q.count_rowWord, ← YoungDiagram.getD_rowLens,
-      ← P.map_length_toRows, ← map_length_castRows]
-    exact (getD_map rows [] (n := i) length).symm
+    rw [Q.count_rowWord, YoungDiagram.length_getD_of_map_length_eq_rowLens]
+    rw [map_length_castRows, P.map_length_toRows]
   obtain ⟨w, hwRS⟩ := (exists_robinsonSchensted_eq_iff (p := (rows, Q.rowWord))).mpr
     ⟨hrows, Q.isLatticeWord_rowWord, hshape⟩
   have hw : w.Perm (finRange n) := by
@@ -234,5 +233,13 @@ theorem rowLens_ofPartition_rsk_apply {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     _ = _ := by
       have h := congrArg (map length) (map_val_toRows_rsk_apply σ)
       simpa only [List.map_map, Function.comp_def, List.length_map] using h
+
+/-- The diagram of the tableaux in `rsk n σ` is the shape of the insertion tableau of the word of
+`σ`. -/
+@[simp]
+theorem ofPartition_rsk_apply {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    YoungDiagram.ofPartition (TauCeti.rsk n σ).1 = (List.ofFn σ).wordShape :=
+  YoungDiagram.equivListRowLens.injective <| Subtype.ext <|
+    (rowLens_ofPartition_rsk_apply σ).trans (rowLens_wordShape _).symm
 
 end Equiv.Perm

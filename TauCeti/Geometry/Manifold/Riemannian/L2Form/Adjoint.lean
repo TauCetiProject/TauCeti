@@ -27,7 +27,13 @@ extensions of `Δ`.
 
 * `TauCeti.compactlySupportedForms.inner_toL2Form_mextDerivₗ`: `⟪dα, β⟫ = ⟪α, d*β⟫` in `L²`.
 * `TauCeti.compactlySupportedForms.inner_toL2Form_hodgeLaplacian`: `⟪Δα, β⟫ = ⟪α, Δβ⟫` in `L²`.
+* `TauCeti.compactlySupportedForms.inner_toL2Form_hodgeLaplacian_eq_add`:
+  `⟪Δα, β⟫ = ⟪dα, dβ⟫ + ⟪d*α, d*β⟫` in `L²`.
 * `TauCeti.compactlySupportedForms.inner_toL2Form_hodgeLaplacian_self_nonneg`: `0 ≤ ⟪Δα, α⟫`.
+* `TauCeti.SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg`,
+  `TauCeti.SmoothForm.sq_integralTopForm_inner_smul_riemannianVolumeForm_le`: the inner product of
+  `L²Ωᵏ(M)` gives `0 ≤ ∫_M |α|² vol` and the Cauchy–Schwarz inequality
+  `(∫_M ⟨α, β⟩ vol)² ≤ ∫_M |α|² vol * ∫_M |β|² vol` for compactly supported smooth forms.
 
 ## References
 
@@ -51,8 +57,29 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 section Oriented
 
-variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] {m l : ℕ}
+variable [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] {m l : ℕ}
+
+namespace compactlySupportedForms
+
+/-- On an oriented manifold the `L²` inner product of compactly supported smooth forms is the
+integral of the top form `⟨α, β⟩ vol`. -/
+theorem integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form
+    [IsManifold I 1 M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (o : Manifold.Orientation I M (Fin m))
+    (α β : compactlySupportedForms I M k) :
+    integralTopForm o (fun x ↦
+        alternatingFormInner (TangentSpace I x) k (α.val.val x) (β.val.val x) •
+          riemannianVolumeForm o x) =
+      ⟪toL2Form I M k α, toL2Form I M k β⟫_ℝ := by
+  have hcont := IsSmoothForm.continuous_alternatingFormInner
+    (α.val.isSmoothForm.of_le (by simp)) (β.val.isSmoothForm.of_le (by simp))
+  rw [inner_toL2Form, integralTopForm_smul_riemannianVolumeForm o hcont
+    (hasCompactSupport_of_compactlySupportedForms α fun x h ↦ by simp [h])]
+
+end compactlySupportedForms
+
+variable [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 /-- The Riemannian volume and the `L²` metric need only a continuous metric. -/
 local instance instIsContinuousRiemannianBundleTangentSpaceL2Form :
@@ -61,21 +88,6 @@ local instance instIsContinuousRiemannianBundleTangentSpaceL2Form :
     (IB := I) (n := 1) (F := E) (V := fun x : M ↦ TangentSpace I x)
 
 namespace compactlySupportedForms
-
-/-- On an oriented manifold the `L²` inner product of compactly supported smooth forms is the
-integral of the top form `⟨α, β⟩ vol`. -/
-theorem integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form
-    (o : Manifold.Orientation I M (Fin m))
-    (α β : compactlySupportedForms I M k) :
-    integralTopForm o (fun x ↦
-        alternatingFormInner (TangentSpace I x) k (α.val.val x) (β.val.val x) •
-          riemannianVolumeForm o x) =
-      ⟪toL2Form I M k α, toL2Form I M k β⟫_ℝ := by
-  -- `contMDiff_alternatingFormInner` needs `C^(∞ + 1)` charts.
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  rw [inner_toL2Form, integralTopForm_smul_riemannianVolumeForm o
-    (α.val.isSmoothForm.contMDiff_alternatingFormInner β.val.isSmoothForm).continuous
-    (hasCompactSupport_of_compactlySupportedForms α fun x h ↦ by simp [h])]
 
 /-- On a compact oriented manifold, the integral of the top form `|α|² vol` is the squared `L²` norm
 of the class of a smooth form `α`. -/
@@ -121,6 +133,22 @@ theorem inner_toL2Form_hodgeLaplacian (o : Manifold.Orientation I M (Fin m)) (hk
   exact SmoothForm.integralTopForm_inner_hodgeLaplacian_eq_inner_hodgeLaplacian o hkl α β
     (.inl α.property)
 
+/-- **The Dirichlet pairing in `L²`**: on an oriented boundaryless Riemannian manifold, strictly
+between degree `0` and the top degree, `⟪Δα, β⟫ = ⟪dα, dβ⟫ + ⟪d*α, d*β⟫` for compactly supported
+smooth forms `α` and `β`. -/
+theorem inner_toL2Form_hodgeLaplacian_eq_add (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + (l + 1) = m) (α β : compactlySupportedForms I M (k + 1)) :
+    ⟪toL2Form I M (k + 1) (hodgeLaplacian o hkl α), toL2Form I M (k + 1) β⟫_ℝ =
+      ⟪toL2Form I M (k + 1 + 1) (mextDerivₗ I M (k + 1) α),
+          toL2Form I M (k + 1 + 1) (mextDerivₗ I M (k + 1) β)⟫_ℝ +
+        ⟪toL2Form I M k (codifferential o hkl α), toL2Form I M k (codifferential o hkl β)⟫_ℝ := by
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  simp only [← integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form o,
+    coe_hodgeLaplacian, coe_mextDerivₗ, coe_codifferential]
+  exact SmoothForm.integralTopForm_inner_hodgeLaplacian_add_one_add_one o hkl α β
+    (.inl α.property)
+
 /-- **The Hodge Laplacian is nonnegative in `L²`**: on an oriented boundaryless Riemannian
 manifold, `0 ≤ ⟪Δα, α⟫` for every compactly supported smooth form `α`. -/
 theorem inner_toL2Form_hodgeLaplacian_self_nonneg (o : Manifold.Orientation I M (Fin m))
@@ -134,5 +162,52 @@ theorem inner_toL2Form_hodgeLaplacian_self_nonneg (o : Manifold.Orientation I M 
 end compactlySupportedForms
 
 end Oriented
+
+namespace SmoothForm
+
+variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [SigmaCompactSpace M] {m : ℕ}
+
+/-- **The `L²` energy of a compactly supported smooth form is nonnegative**, `0 ≤ ∫_M |α|² vol`, in
+every dimension. In positive dimension
+`TauCeti.RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg` needs neither
+smoothness nor compact support. -/
+theorem integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg
+    (o : Manifold.Orientation I M (Fin m)) {α : SmoothForm I M ℝ k}
+    (hα : α ∈ compactlySupportedForms I M k) :
+    0 ≤ integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) •
+      riemannianVolumeForm o x) := by
+  borelize M
+  have := I.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact H M
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
+  rw [compactlySupportedForms.integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form o
+    ⟨α, hα⟩ ⟨α, hα⟩]
+  exact real_inner_self_nonneg
+
+/-- **The Cauchy–Schwarz inequality for the `L²` pairing of forms**: compactly supported smooth
+`k`-forms satisfy `(∫_M ⟨α, β⟩ vol)² ≤ ∫_M |α|² vol * ∫_M |β|² vol`. -/
+theorem sq_integralTopForm_inner_smul_riemannianVolumeForm_le
+    (o : Manifold.Orientation I M (Fin m)) {α β : SmoothForm I M ℝ k}
+    (hα : α ∈ compactlySupportedForms I M k) (hβ : β ∈ compactlySupportedForms I M k) :
+    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (β.val x) •
+        riemannianVolumeForm o x) ^ 2 ≤
+      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) •
+          riemannianVolumeForm o x) *
+        integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (β.val x) (β.val x) •
+          riemannianVolumeForm o x) := by
+  borelize M
+  have := I.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact H M
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
+  have h := real_inner_mul_inner_self_le (compactlySupportedForms.toL2Form I M k ⟨α, hα⟩)
+    (compactlySupportedForms.toL2Form I M k ⟨β, hβ⟩)
+  simpa only [sq,
+    ← compactlySupportedForms.integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form o]
+    using h
+
+end SmoothForm
 
 end TauCeti

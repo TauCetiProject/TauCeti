@@ -170,6 +170,13 @@ theorem tangentProdNormalEquiv_apply (f : SmoothEmbedding I J n M N) (hn : n ≠
     f.tangentProdNormalEquiv hn x p = mfderiv I J f x p.1 + f.normalRepresentative x hn p.2 := by
   simp [tangentProdNormalEquiv, Submodule.prodEquivOfIsTopCompl_apply, normalRepresentative_apply]
 
+/-- A normal class vanishes if its orthogonal representative is tangent to the submanifold. -/
+theorem eq_zero_of_mfderiv_eq_normalRepresentative {f : SmoothEmbedding I J n M N} {hn : n ≠ 0}
+    {x : M} {u : TangentSpace I x} {v : f.isImmersion.NormalSpace x hn}
+    (h : mfderiv I J f x u = f.normalRepresentative x hn v) : v = 0 :=
+  (Prod.ext_iff.1 ((f.tangentProdNormalEquiv hn x).injective (a₁ := (u, 0)) (a₂ := (0, v))
+    (by simpa using h))).2.symm
+
 /-- The normal component of the inverse splitting of an ambient tangent vector is its normal
 class. -/
 @[simp]

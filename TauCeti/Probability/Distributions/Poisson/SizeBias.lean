@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.MeasureTheory.Measure.Weighted
 import TauCeti.Probability.Distributions.Poisson.Basic
+import TauCeti.Probability.SizeBias
 
 /-!
 # Size biasing the Poisson distribution
@@ -15,6 +16,9 @@ import TauCeti.Probability.Distributions.Poisson.Basic
 Weighting a Poisson law by the count gives its successor pushforward multiplied by the rate.
 Consequently, at positive rate its normalized size-biased law is the law of one plus the original
 count. At rate zero the total weight vanishes, so the normalized weighted measure is zero.
+In terms of test functions, for a Poisson count `W` of positive rate `r`, the identity
+`E[W f(W)] = r E[f(Y)]` holds for all bounded `f` exactly when `Y` has the law of `W + 1`
+(`ProbabilityTheory.HasLaw.hasLaw_map_succ_poissonMeasure_iff_forall_bounded`).
 
 The statements use the native natural-number carrier and `Measure.weighted`; no separate
 size-biased probability structure is needed. The unnormalized identity also describes integration
@@ -128,6 +132,17 @@ theorem withDensity_natCast_poissonMeasure (r : ℝ≥0) :
       ENNReal.ofReal_mul r.coe_nonneg, ENNReal.ofReal_natCast, ENNReal.ofReal_coe_nnreal]
       using congrArg ENNReal.ofReal hmass
 
+/-- **The size-bias identity of the Poisson law** in integral form, for every function on `ℕ`:
+`E[N f(N)] = r E[f(N + 1)]` for `N` Poisson of rate `r` and `f` with values in a real normed
+space. If `n ↦ f (n + 1)` is not integrable then both sides are `0`. -/
+theorem integral_natCast_smul_poissonMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (r : ℝ≥0) (f : ℕ → E) :
+    ∫ n, (n : ℝ) • f n ∂poissonMeasure r = (r : ℝ) • ∫ n, f (n + 1) ∂poissonMeasure r := by
+  have h := congrArg (fun ν : Measure ℕ ↦ ∫ k, f k ∂ν) (withDensity_natCast_poissonMeasure r)
+  rw [integral_withDensity_eq_integral_toReal_smul (by fun_prop) (by simp),
+    integral_smul_measure, integral_map (by fun_prop) .of_discrete] at h
+  simpa using h
+
 /-- The count weight of a set under a Poisson law is the rate times the mass of its preimage under
 `Nat.succ`: `∑_{n ∈ s} n Po(r){n} = r Po(r)(s - 1)`. -/
 theorem setLIntegral_natCast_poissonMeasure (r : ℝ≥0) (s : Set ℕ) :
@@ -199,5 +214,18 @@ theorem succ_poissonMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {
       ((poissonMeasure r).weighted (fun n : ℕ ↦ (n : ℝ≥0))) P := by
   rw [TauCeti.Probability.weighted_poissonMeasure, ite_eq_right hr]
   exact (hasLaw_map (by fun_prop : Measurable Nat.succ).aemeasurable).comp hX
+
+/-- **The size-bias identity of a Poisson count.** For a Poisson count `W` with rate `r ≠ 0`, a
+variable `Y` has the law of `W + 1` exactly when `E[W f(W)] = r E[f(Y)]` for every bounded
+`f : ℕ → ℝ`. -/
+theorem hasLaw_map_succ_poissonMeasure_iff_forall_bounded {Ω Ω' : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] {P : Measure Ω} {P' : Measure Ω'} {W : Ω → ℕ} {Y : Ω' → ℕ} {r : ℝ≥0}
+    (hW : HasLaw W (poissonMeasure r) P) (hr : r ≠ 0) :
+    HasLaw Y ((poissonMeasure r).map Nat.succ) P' ↔ ∀ f : ℕ → ℝ, (∃ C, ∀ k, |f k| ≤ C) →
+      ∫ ω, (W ω : ℝ) * f (W ω) ∂P = r * ∫ ω, f (Y ω) ∂P' := by
+  have hmean := hW.integral_natCast_poissonMeasure
+  have h := TauCeti.Probability.hasLaw_weighted_natCast_iff_forall_bounded (P' := P') (Y := Y)
+    (hmean.trans_ne (NNReal.coe_ne_zero.2 hr))
+  rwa [hW.map_eq, TauCeti.Probability.weighted_poissonMeasure, ite_eq_right hr, hmean] at h
 
 end ProbabilityTheory.HasLaw

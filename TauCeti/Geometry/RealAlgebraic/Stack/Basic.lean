@@ -44,7 +44,12 @@ cells `TauCeti.stackCells` of the stack in the ambient space.
   `TauCeti.pairwise_disjoint_sectorSet`, `TauCeti.disjoint_sectionSet_sectorSet`: the sections and
   sectors partition the cylinder.
 * `TauCeti.sectionSet_nonempty`, `TauCeti.sectorSet_nonempty`: over a nonempty base, every section
-  and every sector of a strictly ordered stack is nonempty.
+  and every sector of a stack is nonempty. For the sectors the stack is strictly ordered, with
+  values in a densely ordered type without endpoints.
+* `StrictMono.sectorSet_succ_nonempty`, `StrictMono.sectorSet_castSucc_nonempty`: if the functions
+  are strictly ordered at one point, with values in a densely ordered type, then every sector but
+  the lowest is nonempty when that type has no greatest element, and every sector but the highest
+  when it has no least element.
 * `TauCeti.sectorSet_castSucc_succ_eq_image`, `TauCeti.sectorSet_zero_eq_image`,
   `TauCeti.sectorSet_last_eq_image`: a bounded sector is the image of `X × (0, 1)`, and the lowest
   and highest sectors are the images of `X × (-∞, 0)` and `X × (0, ∞)`, under explicit maps that
@@ -65,6 +70,10 @@ cells `TauCeti.stackCells` of the stack in the ambient space.
   `TauCeti.pairwiseDisjoint_biUnion_stackCells`, `TauCeti.isConnected_of_mem_stackCells`: the
   ambient cells of a stack (and of a family of stacks over disjoint bases) partition the cylinder
   over their base, and over a connected base they are connected.
+* `StrictMono.ncard_stackCells`, `StrictMono.ncard_stackCells_of_noMinOrder`: a stack of `k`
+  functions that are strictly ordered at one point of the base, with values in a densely ordered
+  type without a greatest element or without a least element, has `2 * k + 1` cells. So does every
+  stack of `k` distinct functions with distinct sectors (`Function.Injective.ncard_stackCells`).
 * `TauCeti.isPartition_biUnion_stackCells`: the cells of strictly ordered stacks over the members of
   a partition of `α ^ n` partition `α ^ (n + 1)`.
 * `IsLocallyClosed.of_mem_stackCells`: over a locally closed base, the ambient cells of a
@@ -102,6 +111,10 @@ def sectionSet (θ : Fin k → X → α) (i : Fin k) : Set (X × α) :=
 theorem mem_sectionSet {θ : Fin k → X → α} {i : Fin k} {z : X × α} :
     z ∈ sectionSet θ i ↔ θ i z.1 = z.2 :=
   Iff.rfl
+
+/-- A section is the graph of its function. -/
+theorem sectionSet_eq_graph (θ : Fin k → X → α) (i : Fin k) : sectionSet θ i = (θ i).graph :=
+  (rfl)
 
 /-- A section is the range of the graph map of its function. -/
 theorem sectionSet_eq_range (θ : Fin k → X → α) (i : Fin k) :
@@ -263,31 +276,69 @@ theorem iUnion_sectionSet_union_iUnion_sectorSet (hθ : ∀ x, Monotone fun i �
     exact ⟨Fin.last k, fun i _ ↦ lt_of_le_of_ne (habove i) (hsec i),
       fun i hi ↦ absurd hi (not_le.2 (Fin.castSucc_lt_last i))⟩
 
+/-- If the functions of a stack are strictly ordered at `x`, with values in a densely ordered type
+without a greatest element, then each sector but the lowest has a point over `x`. -/
+theorem _root_.StrictMono.exists_mem_sectorSet_succ [DenselyOrdered α] [NoMaxOrder α] {x : X}
+    (hθ : StrictMono fun i ↦ θ i x) (i : Fin k) : ∃ t, (x, t) ∈ sectorSet θ i.succ := by
+  obtain ⟨t, ht, ht'⟩ : ∃ t, θ i x < t ∧ ∀ i', i < i' → t < θ i' x := by
+    cases k with
+    | zero => exact i.elim0
+    | succ k =>
+      cases i using Fin.lastCases with
+      | last =>
+        exact (exists_gt _).imp fun t ht ↦ ⟨ht, fun i' hi ↦ absurd hi (Fin.le_last i').not_gt⟩
+      | cast i =>
+        exact (exists_between (hθ i.castSucc_lt_succ)).imp fun t ht ↦
+          ⟨ht.1, fun i' hi ↦ ht.2.trans_le (hθ.monotone (Fin.castSucc_lt_iff_succ_le.1 hi))⟩
+  exact ⟨t, mem_sectorSet.2 ⟨fun i' hi ↦ (hθ.monotone (Fin.castSucc_lt_succ_iff.1 hi)).trans_lt ht,
+    fun i' hi ↦ ht' i' (Fin.succ_le_castSucc_iff.1 hi)⟩⟩
+
+/-- If the functions of a stack are strictly ordered at `x`, with values in a densely ordered type
+without a least element, then each sector but the highest has a point over `x`. -/
+theorem _root_.StrictMono.exists_mem_sectorSet_castSucc [DenselyOrdered α] [NoMinOrder α] {x : X}
+    (hθ : StrictMono fun i ↦ θ i x) (i : Fin k) : ∃ t, (x, t) ∈ sectorSet θ i.castSucc := by
+  obtain ⟨t, ht, ht'⟩ : ∃ t, t < θ i x ∧ ∀ i', i' < i → θ i' x < t := by
+    cases k with
+    | zero => exact i.elim0
+    | succ k =>
+      cases i using Fin.cases with
+      | zero =>
+        exact (exists_lt _).imp fun t ht ↦ ⟨ht, fun i' hi ↦ absurd hi (Fin.zero_le i').not_gt⟩
+      | succ i =>
+        exact (exists_between (hθ i.castSucc_lt_succ)).imp fun t ht ↦
+          ⟨ht.2, fun i' hi ↦ (hθ.monotone (Fin.le_castSucc_iff.2 hi)).trans_lt ht.1⟩
+  exact ⟨t, mem_sectorSet.2 ⟨fun i' hi ↦ ht' i' (Fin.castSucc_lt_castSucc_iff.1 hi),
+    fun i' hi ↦ ht.trans_le (hθ.monotone (Fin.castSucc_le_castSucc_iff.1 hi))⟩⟩
+
+/-- For pointwise strictly monotone `θ` with values in a densely ordered type without a greatest
+element, each sector but the lowest lies over the whole base. -/
+theorem fst_image_sectorSet_succ [DenselyOrdered α] [NoMaxOrder α]
+    (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i : Fin k) :
+    Prod.fst '' sectorSet θ i.succ = univ :=
+  eq_univ_of_forall fun x ↦
+    let ⟨t, ht⟩ := (hθ x).exists_mem_sectorSet_succ i
+    ⟨(x, t), ht, rfl⟩
+
+/-- For pointwise strictly monotone `θ` with values in a densely ordered type without a least
+element, each sector but the highest lies over the whole base. -/
+theorem fst_image_sectorSet_castSucc [DenselyOrdered α] [NoMinOrder α]
+    (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i : Fin k) :
+    Prod.fst '' sectorSet θ i.castSucc = univ :=
+  eq_univ_of_forall fun x ↦
+    let ⟨t, ht⟩ := (hθ x).exists_mem_sectorSet_castSucc i
+    ⟨(x, t), ht, rfl⟩
+
 /-- For pointwise strictly monotone `θ` with values in a densely ordered type without endpoints,
 each sector lies over the whole base. -/
 theorem fst_image_sectorSet [Nonempty α] [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder α]
     (hθ : ∀ x, StrictMono fun i ↦ θ i x) (j : Fin (k + 1)) :
     Prod.fst '' sectorSet θ j = univ := by
-  refine eq_univ_of_forall fun x ↦ ?_
-  suffices ∃ t, (x, t) ∈ sectorSet θ j by
-    obtain ⟨t, ht⟩ := this
-    exact ⟨(x, t), ht, rfl⟩
-  cases k with
-  | zero => simp
-  | succ k =>
-    have hm : ∀ x, Monotone fun i ↦ θ i x := fun x ↦ (hθ x).monotone
-    cases j using Fin.cases with
-    | zero =>
-      obtain ⟨t, ht⟩ := exists_lt (θ 0 x)
-      exact ⟨t, by rw [sectorSet_zero hm]; exact ht⟩
-    | succ j =>
-      cases j using Fin.lastCases with
-      | last =>
-        obtain ⟨t, ht⟩ := exists_gt (θ (Fin.last k) x)
-        exact ⟨t, by rw [Fin.succ_last, sectorSet_last hm]; exact ht⟩
-      | cast i =>
-        obtain ⟨t, ht⟩ := exists_between (hθ x i.castSucc_lt_succ)
-        exact ⟨t, by rw [sectorSet_castSucc_succ hm]; exact ht⟩
+  cases j using Fin.cases with
+  | succ i => exact fst_image_sectorSet_succ hθ i
+  | zero =>
+    cases k with
+    | zero => simp
+    | succ k => simpa using fst_image_sectorSet_castSucc hθ 0
 
 /-- Over a nonempty base, every sector of a pointwise strictly monotone stack with values in a
 densely ordered type without endpoints is nonempty. -/
@@ -296,6 +347,20 @@ theorem sectorSet_nonempty [Nonempty X] [Nonempty α] [DenselyOrdered α] [NoMin
     (sectorSet θ j).Nonempty := by
   rw [← image_nonempty (f := Prod.fst), fst_image_sectorSet hθ j]
   exact univ_nonempty
+
+/-- If the functions of a stack are strictly ordered at some point, with values in a densely ordered
+type without a greatest element, then every sector but the lowest is nonempty. -/
+theorem _root_.StrictMono.sectorSet_succ_nonempty [DenselyOrdered α] [NoMaxOrder α] {x : X}
+    (hθ : StrictMono fun i ↦ θ i x) (i : Fin k) : (sectorSet θ i.succ).Nonempty :=
+  let ⟨t, ht⟩ := hθ.exists_mem_sectorSet_succ i
+  ⟨(x, t), ht⟩
+
+/-- If the functions of a stack are strictly ordered at some point, with values in a densely ordered
+type without a least element, then every sector but the highest is nonempty. -/
+theorem _root_.StrictMono.sectorSet_castSucc_nonempty [DenselyOrdered α] [NoMinOrder α] {x : X}
+    (hθ : StrictMono fun i ↦ θ i x) (i : Fin k) : (sectorSet θ i.castSucc).Nonempty :=
+  let ⟨t, ht⟩ := hθ.exists_mem_sectorSet_castSucc i
+  ⟨(x, t), ht⟩
 
 /-! ### Parametrizations of the sectors -/
 
@@ -498,6 +563,16 @@ theorem continuous_cylinder : Continuous (cylinder S) := by
 theorem isEmbedding_cylinder : IsEmbedding (cylinder S) := by
   refine .of_comp continuous_cylinder (g := fun y ↦ (Fin.tail y, y 0)) (by fun_prop) ?_
   exact IsEmbedding.subtypeVal.prodMap .id
+
+/-- The image in `α ^ (n + 1)` of an open subset of the cylinder over `S` is open relative to every
+set lying over `S`. -/
+theorem _root_.IsOpen.preimage_val_image_cylinder {A : Set (S × α)} (hA : IsOpen A)
+    {E : Set (Fin (n + 1) → α)} (hE : E ⊆ Fin.tail ⁻¹' S) :
+    IsOpen (Subtype.val ⁻¹' (cylinder S '' A) : Set E) := by
+  obtain ⟨V, hV, hAV⟩ := isEmbedding_cylinder.isInducing.image_eq_isOpen_inter_range hA
+  rw [hAV, range_cylinder, preimage_inter,
+    preimage_val_eq_univ_of_subset (B := {y : Fin (n + 1) → α | Fin.tail y ∈ S}) hE, inter_univ]
+  exact hV.preimage continuous_subtypeVal
 
 /-- Forgetting the height identifies an ambient continuous section with its base by an
 open embedding. -/
@@ -726,6 +801,48 @@ theorem sUnion_biUnion_stackCells {𝒟 : Set (Set (Fin n → α))} {k : Set (Fi
 theorem tail_mem_of_mem_stackCells {E : Set (Fin (n + 1) → α)} (hE : E ∈ stackCells C θ)
     {v : Fin (n + 1) → α} (hv : v ∈ E) : Fin.tail v ∈ C := by
   rcases mem_stackCells.mp hE with ⟨i, rfl⟩ | ⟨j, rfl⟩ <;> exact (mem_image_cylinder.mp hv).1
+
+/-- A stack of `k` distinct functions whose `k + 1` sectors are distinct has `2 * k + 1` cells. -/
+theorem _root_.Function.Injective.ncard_stackCells (hθ : Injective θ)
+    (hsector : Injective (sectorSet θ)) : (stackCells C θ).ncard = 2 * k + 1 := by
+  have hcyl := cylinder_injective (S := C).image_injective
+  have hsection : Injective fun i ↦ cylinder C '' sectionSet θ i := by
+    simpa only [sectionSet_eq_graph, comp_def] using hcyl.comp (graph_injective.comp hθ)
+  have hsector' : Injective fun j ↦ cylinder C '' sectorSet θ j := hcyl.comp hsector
+  have hdisj : Disjoint (range fun i ↦ cylinder C '' sectionSet θ i)
+      (range fun j ↦ cylinder C '' sectorSet θ j) := by
+    refine disjoint_range_iff.2 fun i j ↦ hcyl.ne ?_
+    rcases isEmpty_or_nonempty C with hC | hC
+    · -- Over an empty base all sectors are empty, so there is only one, and there are no sections.
+      exact absurd (hsector (Subsingleton.elim (sectorSet θ i.succ) (sectorSet θ 0)))
+        (Fin.succ_ne_zero i)
+    · exact (disjoint_sectionSet_sectorSet θ i j).ne (sectionSet_nonempty θ i).ne_empty
+  rw [stackCells, ncard_union_eq hdisj (finite_range _) (finite_range _),
+    ncard_range_of_injective hsection, ncard_range_of_injective hsector', Nat.card_fin,
+    Nat.card_fin]
+  ring
+
+/-- A stack of `k` functions that are strictly ordered at some point of the base has `2 * k + 1`
+cells: `k` sections and `k + 1` sectors. The functions take values in a densely ordered type without
+a greatest element; if it has a least element, the lowest sector may be empty. -/
+theorem _root_.StrictMono.ncard_stackCells [DenselyOrdered α] [NoMaxOrder α] {x : C}
+    (hθ : StrictMono fun i ↦ θ i x) : (stackCells C θ).ncard = 2 * k + 1 := by
+  refine Injective.ncard_stackCells (fun i i' h ↦ hθ.injective (congrFun h x))
+    (Injective.of_lt_imp_ne fun j j' hj ↦ ?_)
+  -- The sectors are disjoint, and the higher of the two is nonempty.
+  obtain ⟨i, rfl⟩ := Fin.exists_succ_eq.2 (Fin.ne_zero_of_lt hj)
+  exact ((pairwise_disjoint_sectorSet θ hj.ne').ne (hθ.sectorSet_succ_nonempty i).ne_empty).symm
+
+/-- A stack of `k` functions that are strictly ordered at some point of the base has `2 * k + 1`
+cells also when the functions take values in a densely ordered type without a least element; if it
+has a greatest element, the highest sector may be empty. -/
+theorem _root_.StrictMono.ncard_stackCells_of_noMinOrder [DenselyOrdered α] [NoMinOrder α] {x : C}
+    (hθ : StrictMono fun i ↦ θ i x) : (stackCells C θ).ncard = 2 * k + 1 := by
+  refine Injective.ncard_stackCells (fun i i' h ↦ hθ.injective (congrFun h x))
+    (Injective.of_lt_imp_ne fun j j' hj ↦ ?_)
+  -- The sectors are disjoint, and the lower of the two is nonempty.
+  obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (Fin.ne_last_of_lt hj)
+  exact (pairwise_disjoint_sectorSet θ hj.ne).ne (hθ.sectorSet_castSucc_nonempty i).ne_empty
 
 /-- If `𝒟` is pairwise disjoint and each stack `θ C` is pointwise injective in its section index,
 the cells of all these stacks are pairwise disjoint. -/

@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LevyProcesses.Triplet
-import Mathlib.MeasureTheory.Measure.Portmanteau
-import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Probability.BrownianMotion.Regularity
 import TauCeti.Probability.LevyProcesses.Gaussian
-import TauCeti.Probability.LevyProcesses.SmallTime
-import TauCeti.Topology.Closure
-import TauCeti.Topology.Instances.NNReal.UniformGrid
+import TauCeti.Probability.LevyProcesses.Jump.Poisson
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Lévy processes with continuous paths
@@ -23,14 +20,13 @@ paths are almost surely continuous exactly when `ν = 0`. If moreover `σ² ≠ 
 process with continuous paths and `σ² ≠ 0`. The deterministic drift `t ↦ b t` has continuous paths
 and `σ² = 0`.
 
-Let `r > 0` with `ν {|x| = r} = 0`; there are arbitrarily small such `r`. If the paths are
-continuous, the increments over the intervals `[i / n, (i + 1) / n]`, `i < n`, are all smaller than
-`r` in absolute value with probability tending to `1`, whereas the probability that none of them
-exceeds `r` in absolute value tends to `exp (-ν {|x| > r})`. So `ν` does not charge `{|x| > r}`.
-Conversely, if `ν = 0`, the laws of `X` are Gaussian, and the Kolmogorov–Chentsov
-theorem for Brownian motion gives a modification of `X` with continuous paths. When the paths of `X`
-are right-continuous, `X` and this modification almost surely agree at all times at once. Without
-right-continuity they need not: see
+For a measurable set `B` with `0 ∉ B`, almost surely no jump of `X` lies in `B` if and only if
+`ν B = 0` (`TauCeti.IsLevyProcess.ae_forall_sub_leftLim_notMem_iff`). With `B` the set of nonzero
+sizes, `ν = 0` if and only if the paths almost surely have no jump, and a càdlàg path without jumps
+is continuous. For a Lévy process in law
+with `ν = 0`, whose paths need not be càdlàg, the laws of `X` are Gaussian, and the
+Kolmogorov–Chentsov theorem for Brownian motion gives a modification of `X` with continuous paths.
+The paths of `X` itself need not be continuous: see
 `TauCeti.exists_isLevyProcessInLaw_forall_not_isRightContinuous`.
 
 ## Main results
@@ -54,7 +50,7 @@ right-continuity they need not: see
 
 public section
 
-open MeasureTheory ProbabilityTheory Filter Topology Set
+open MeasureTheory ProbabilityTheory Set
 open scoped NNReal
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ}
@@ -66,29 +62,12 @@ namespace TauCeti
 theorem IsLevyProcessInLaw.levyMeasure_eq_zero_of_ae_continuous (hX : IsLevyProcessInLaw X P)
     (hT : HasLevyTriplet (P.map (X 1)) T) (hc : ∀ᵐ ω ∂P, Continuous fun t ↦ X t ω) :
     T.levyMeasure = 0 := by
-  have := hX.isProbabilityMeasure
-  by_contra hν
-  obtain ⟨x, hx, hxpos⟩ := LevyTriplet.exists_measureReal_abs_gt_pos hν
-  -- Choose `r ∈ (0, x)` such that `ν` does not charge `{|y| = r}`.
-  obtain ⟨r, ⟨hr, hrx⟩, hfr⟩ := exists_null_frontier_thickening T.levyMeasure {0} hx
-  have hs : {y : ℝ | r < |y|} = (Metric.closedBall 0 r)ᶜ := by ext; simp
-  have hfr' : T.levyMeasure (frontier {y | r < |y|}) = 0 := by
-    rw [hs, frontier_compl, frontier_closedBall _ hr.ne']
-    rwa [Metric.thickening_singleton, frontier_ball _ hr.ne'] at hfr
-  have hlim := hX.tendsto_measureReal_forall_sub_notMem hT hr
-    (ofPred_subset_ofPred.2 fun _ ↦ le_of_lt) hfr'
-  -- On a continuous path, the increments over fine grids are smaller than `r`.
-  have hone : Tendsto (fun n : ℕ ↦ P.real {ω | ∀ i < n,
-      dist (X ((i + 1) / n) ω) (X (i / n) ω) < r}) atTop (𝓝 1) := by
-    simpa [measureReal_def, Function.comp_def] using
-      (ENNReal.tendsto_toReal (measure_ne_top P univ)).comp <| tendsto_measure_of_ae_eventually_mem
-        (hc.mono fun ω hω ↦ hω.continuousOn.eventually_forall_dist_div_lt hr)
-  have hexp := le_of_tendsto_of_tendsto' hone hlim fun n ↦ measureReal_mono <|
-    ofPred_subset_ofPred.2 fun ω hω i hi his ↦
-      (hω i hi).not_gt (by simpa [Real.dist_eq] using his)
-  rw [Real.one_le_exp_iff, neg_nonneg] at hexp
-  exact hxpos.not_ge ((measureReal_mono (ofPred_subset_ofPred.2 fun _ ↦ hrx.trans)
-    (T.measure_abs_gt_lt_top hr).ne).trans hexp)
+  have hX' : IsLevyProcess X P := ⟨hX, hc.mono fun _ h ↦ h.isCadlag⟩
+  -- Continuous paths have no jump in `{0}ᶜ`, and a Lévy measure has no atom at `0`.
+  have h := (hX'.ae_forall_sub_leftLim_notMem_iff hT (measurableSet_singleton 0).compl (by simp)).1
+    (hc.mono fun ω hω t ↦ by simp [hω.continuousWithinAt.leftLim_eq])
+  rw [← Measure.measure_univ_eq_zero, ← union_compl_self {(0 : ℝ)}]
+  exact measure_union_null T.measure_zero h
 
 /-- A Lévy process in law with Lévy measure `0` has a modification with measurable coordinates, all
 of whose paths are continuous. Its own paths need not be continuous. -/
@@ -121,13 +100,11 @@ theorem IsLevyProcess.ae_continuous_iff (hX : IsLevyProcess X P)
     (hT : HasLevyTriplet (P.map (X 1)) T) :
     (∀ᵐ ω ∂P, Continuous fun t ↦ X t ω) ↔ T.levyMeasure = 0 := by
   refine ⟨hX.levyMeasure_eq_zero_of_ae_continuous hT, fun hν ↦ ?_⟩
-  obtain ⟨Y, -, hY, hYX⟩ := hX.exists_continuous_modification hT hν
-  -- Both paths are right-continuous, and they agree on a countable dense set of times.
-  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense ℝ≥0
-  filter_upwards [hX.ae_isCadlag, (ae_ball_iff hDc).2 fun t _ ↦ hYX t] with ω hω hD
-  exact (hY ω).congr fun t ↦ tendsto_nhds_unique_of_frequently_eq
-    ((hY ω).isRightContinuous t) (hω.isRightContinuous t)
-    ((hDd.frequently_mem_nhdsWithin isOpen_Ioi).mono fun s hs ↦ hD s hs)
+  filter_upwards [hX.ae_isCadlag, (hX.ae_forall_sub_leftLim_notMem_iff hT
+    (measurableSet_singleton 0).compl (by simp)).2 (by simp [hν])] with ω hω h
+  -- A càdlàg path without jumps is continuous.
+  exact continuous_iff_continuousAt.2 fun t ↦
+    hω.inseparable_leftLim_iff.1 (.symm (.of_eq (by simpa [sub_eq_zero] using h t)))
 
 /-- **Brownian motion with drift.** If the law of `X 1` has the triplet `(b, σ², 0)` with
 `σ² ≠ 0`, then the Lévy process `X` is a Brownian motion with drift: `(X t - b t) / σ` is a

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Basic
 public import Mathlib.Data.Int.ModEq
+import Mathlib.Algebra.Ring.Defs
 import TauCeti.Algebra.Group.Coprime
 
 /-!
@@ -18,7 +19,8 @@ if `a * b ^ k = 0`, then `a * b = 0`. In any monoid with zero, two elements that
 a group with zero, integer powers of an `n`-th root of unity depend only on the exponent modulo
 `n`, and `a ^ n * a⁻¹ ^ (n - 1) = a` for every `n ≠ 0`. In a `MulZeroClass`, two products with an
 `if _ then _ else 0` factor agree when the conditions are equivalent and the products of the
-branches agree under the condition.
+branches agree under the condition, and conditions on the two factors of a product can be dropped
+when they hold as soon as the product is nonzero.
 
 ## Main results
 
@@ -38,12 +40,16 @@ branches agree under the condition.
   `z ≠ 0` and `z ^ m = z`, then `z ^ (m - 1) = 1`.
 * `TauCeti.ne_zero_of_pow_eq`: in a monoid with zero, an element with a power equal to some
   `a ≠ 0, 1` is nonzero.
+* `TauCeti.pow_min_eq_pow_of_pow_eq_zero`: in a monoid with zero, if `m ^ e = 0`, then
+  `m ^ min n e = m ^ n`.
 * `TauCeti.pow_mul_inv_pow_sub_one`: in a group with zero, `a ^ n * a⁻¹ ^ (n - 1) = a` for
   `n ≠ 0`.
 * `TauCeti.eq_of_pow_eq_of_pow_succ_eq`: in a left-cancellative monoid with zero, two elements
   with equal `n`-th and `(n + 1)`-st powers are equal.
 * `TauCeti.mul_ite_zero_eq_mul_ite_zero`: `a * (if p then b else 0) = c * (if p' then d else 0)`
   when `p ↔ p'` and `p → a * b = c * d`.
+* `TauCeti.ite_zero_mul_ite_zero_eq_mul`: `(if p then a else 0) * (if q then b else 0) = a * b`
+  when `p` and `q` hold as soon as `a * b ≠ 0`.
 -/
 
 public section
@@ -131,6 +137,14 @@ theorem ne_zero_of_pow_eq {M : Type*} [MonoidWithZero M] {x a : M} {n : ℕ} (hx
     exact h1 (hx.symm.trans (pow_zero x))
   exact ne_zero_pow hn (hx.symm ▸ h0)
 
+/-- In a monoid with zero, if `m ^ e = 0`, truncating an exponent at `e` does not change the
+power of `m`: `m ^ min n e = m ^ n`. -/
+theorem pow_min_eq_pow_of_pow_eq_zero {M : Type*} [MonoidWithZero M] {m : M} {e : ℕ}
+    (hm : m ^ e = 0) (n : ℕ) : m ^ min n e = m ^ n := by
+  rcases le_total n e with h | h
+  · rw [min_eq_left h]
+  · rw [min_eq_right h, hm, pow_eq_zero_of_le h hm]
+
 /-- In a group with zero, `a ^ n * a⁻¹ ^ (n - 1) = a` for `n ≠ 0`. There is no hypothesis on `a`:
 both sides vanish when `a = 0`. -/
 theorem pow_mul_inv_pow_sub_one {G₀ : Type*} [GroupWithZero G₀] (a : G₀) {n : ℕ} (hn : n ≠ 0) :
@@ -165,5 +179,13 @@ theorem mul_ite_zero_eq_mul_ite_zero {R : Type*} [MulZeroClass R] {p p' : Prop} 
   by_cases hp : p
   · simpa [hp, h.1 hp] using habcd hp
   · simp [hp, mt h.2 hp]
+
+/-- In a `MulZeroClass`, replacing the factors of `a * b` by zero unless conditions `p` and `q` hold
+does not change the product, if both conditions hold whenever `a * b` is nonzero. -/
+theorem ite_zero_mul_ite_zero_eq_mul {R : Type*} [MulZeroClass R] {p q : Prop} [Decidable p]
+    [Decidable q] {a b : R} (h : a * b ≠ 0 → p ∧ q) :
+    (if p then a else 0) * (if q then b else 0) = a * b := by
+  rw [ite_zero_mul_ite_zero, ite_eq_left_iff]
+  exact fun hpq ↦ (not_imp_comm.1 h hpq).symm
 
 end TauCeti

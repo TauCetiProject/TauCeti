@@ -51,6 +51,14 @@ general case to these two. Along the way, `H⁰` inverts the truncation morphism
 
 * `CategoryTheory.Triangulated.TStructure.heartιCompHomologyZeroIso`: on the heart,
   `t.homologyZero` is naturally isomorphic to the identity functor.
+* `CategoryTheory.Triangulated.TStructure.homologyZero_map_bijective`: for `X ≤ 0` and `Y ≥ 0`, the
+  functor `t.homologyZero` is a bijection from the morphisms `X ⟶ Y` to those of `H⁰ X ⟶ H⁰ Y`.
+* `CategoryTheory.Triangulated.TStructure.map_heart_ι_iff`: for a class `P` of objects of the heart,
+  closed under isomorphisms, an object of `C` is isomorphic to one of `P` if and only if it is in
+  the heart and its `H⁰` is in `P`.
+* `CategoryTheory.Triangulated.TStructure.isLE_homologyZero_obj` and
+  `CategoryTheory.Triangulated.TStructure.isGE_homologyZero_obj`: bounds of `H⁰ X` for a second
+  t-structure `s`, from those of `X`.
 * `CategoryTheory.Triangulated.TStructure.isHomological_homologyZero`: `t.homologyZero` is a
   homological functor.
 * `CategoryTheory.Triangulated.TStructure.mono_homologyZero_map_mor₁_of_isGE`: for a
@@ -84,13 +92,9 @@ to the heart ([BBD][bbd-1982], 1.3.6). -/
 noncomputable def homologyZero : C ⥤ t.heart.FullSubcategory :=
   t.heart.lift (t.truncGELE 0 0) fun X ↦ by
     refine (t.mem_heart_iff _).2 ⟨?_, inferInstance⟩
-    -- The rotated truncation triangle puts the upper bound on the middle object.
-    let Y := (t.truncLE 0).obj X
-    have hY : t.IsLE Y 0 := t.isLE_truncLE_obj X 0 0 le_rfl
-    have : t.IsLE ((t.truncLT 0).obj Y) 1 := t.isLE_truncLT_obj Y 0 1
-    have hShift : t.IsLE (((t.truncLT 0).obj Y)⟦(1 : ℤ)⟧) 0 :=
-      t.isLE_shift _ 1 1 0
-    exact t.isLE₂ _ (rot_of_distTriang _ (t.triangleLTGE_distinguished 0 Y)) 0 hY hShift
+    have : t.IsLE ((t.truncLE 0).obj X) 0 := t.isLE_truncLE_obj X 0 0 le_rfl
+    rw [truncGELE, Functor.comp_obj]
+    infer_instance
 
 /-- After inclusion in `C`, the zeroth homology functor is naturally isomorphic
 to the composite truncation `t.truncGELE 0 0`. -/
@@ -344,7 +348,72 @@ lemma homologyZeroHomEquivOfIsGE_symm_apply_hom_fromHomologyZero {A : t.heart.Fu
     ((t.homologyZeroHomEquivOfIsGE A Y).symm f).hom ≫ t.fromHomologyZero Y = f :=
   (t.homologyZeroHomEquivOfIsGE A Y).apply_symm_apply f
 
+/-- A map from a nonpositive object to a nonnegative one factors through its map on
+zeroth cohomology. Use this explicitly since simp expands `homologyZero_map_hom` first. -/
+@[reassoc]
+lemma toHomologyZero_map_fromHomologyZero {X Y : C} (f : X ⟶ Y)
+    [t.IsLE X 0] [t.IsGE Y 0] :
+    t.toHomologyZero X ≫ (t.homologyZero.map f).hom ≫ t.fromHomologyZero Y = f := by
+  have hg : t.liftTruncLE f 0 ≫ (t.truncLEι 0).app Y = f := t.liftTruncLE_ι f 0
+  rw [← hg, Functor.map_comp, ObjectProperty.FullSubcategory.comp_hom, Category.assoc,
+    t.fromHomologyZero_naturality, ← t.toHomologyZero_naturality_assoc,
+    t.toHomologyZero_fromHomologyZero_assoc]
+
+/-- For `X ≤ 0` and `Y ≥ 0`, the functor `H⁰` is a bijection from the morphisms `X ⟶ Y` to the
+morphisms `H⁰ X ⟶ H⁰ Y`. -/
+lemma homologyZero_map_bijective (X Y : C) [t.IsLE X 0] [t.IsGE Y 0] :
+    Function.Bijective (t.homologyZero.map : (X ⟶ Y) → _) := by
+  refine ⟨fun f g h ↦ ?_, fun g ↦ ⟨t.toHomologyZero X ≫ g.hom ≫ t.fromHomologyZero Y, ?_⟩⟩
+  · rw [← t.toHomologyZero_map_fromHomologyZero f, h, t.toHomologyZero_map_fromHomologyZero]
+  · -- `H⁰` sends `X ⟶ H⁰ X` to the canonical morphism `H⁰ X ⟶ H⁰ (H⁰ X)`.
+    have h : t.homologyZero.map (t.toHomologyZero X) =
+        ObjectProperty.homMk (t.toHomologyZero (t.homologyZero.obj X).obj) :=
+      (t.homologyZeroHomEquivOfIsLE X _).injective
+        (by simpa [-homologyZero_map_hom] using (t.toHomologyZero_naturality _).symm)
+    refine (t.homologyZeroHomEquivOfIsGE _ Y).injective ?_
+    simp [-homologyZero_map_hom, h, t.fromHomologyZero_naturality,
+      t.toHomologyZero_map_fromHomologyZero_assoc]
+
 end IsGE
+
+/-- Let `P` be a class of objects of the heart of `t`, closed under isomorphisms. An object `X` of
+`C` is isomorphic to an object of `P` if and only if it lies in the heart and `H⁰ X` is in `P`. -/
+lemma map_heart_ι_iff (P : ObjectProperty t.heart.FullSubcategory) [P.IsClosedUnderIsomorphisms]
+    (X : C) : P.map t.heart.ι X ↔ t.heart X ∧ P (t.homologyZero.obj X) := by
+  constructor
+  · rintro ⟨Y, hY, ⟨e⟩⟩
+    -- `(t.heart.ι ⋙ t.homologyZero).obj Y` is `t.homologyZero.obj (t.heart.ι.obj Y)` by definition.
+    exact ⟨t.heart.prop_of_iso e (t.heart.prop_ι_obj Y),
+      P.prop_of_iso ((t.heartιCompHomologyZeroIso.app Y).symm ≪≫ t.homologyZero.mapIso e) hY⟩
+  · rintro ⟨hX, hP⟩
+    -- `t.heart.ι.obj ⟨X, hX⟩` is `X` by definition.
+    exact ⟨_, hP, ⟨t.heart.ι.mapIso (t.heartιCompHomologyZeroIso.app ⟨X, hX⟩)⟩⟩
+
+/-- Let `s` be a t-structure for which the objects `≤ -1` for `t` are `≤ n + 1`. If `X` is `≤ 0` for
+`t` and `≤ n` for `s`, then its cohomology `H⁰ X` for `t` is `≤ n` for `s`. -/
+lemma isLE_homologyZero_obj {s : TStructure C} {n : ℤ} (h : t.le (-1) ≤ s.le (n + 1)) (X : C)
+    [t.IsLE X 0] [s.IsLE X n] : s.IsLE (t.homologyZero.obj X).obj n := by
+  -- `H⁰ X` is `τ_{≥0} X`, the cone of `τ_{<0} X ⟶ X`.
+  have : s.IsLE ((t.truncLT 0).obj X) (n + 1) := ⟨h _ (t.isLE_truncLT_obj X 0 (-1)).le⟩
+  have : s.IsLE ((t.truncGE 0).obj X) n := by
+    simpa using s.isLE₃ _ (t.triangleLTGE_distinguished 0 X) n (by dsimp; infer_instance)
+      (by dsimp; infer_instance)
+  exact s.isLE_of_iso (X := (t.truncGE 0).obj X)
+    ((t.truncGE 0).mapIso (asIso ((t.truncLEι 0).app X)).symm ≪≫
+      (t.homologyZeroCompHeartιIso.app X).symm) n
+
+/-- Let `s` be a t-structure for which the objects `≥ 1` for `t` are `≥ n - 1`. If `X` is `≥ 0` for
+`t` and `≥ n` for `s`, then its cohomology `H⁰ X` for `t` is `≥ n` for `s`. -/
+lemma isGE_homologyZero_obj {s : TStructure C} {n : ℤ} (h : t.ge 1 ≤ s.ge (n - 1)) (X : C)
+    [t.IsGE X 0] [s.IsGE X n] : s.IsGE (t.homologyZero.obj X).obj n := by
+  -- `H⁰ X` is `τ_{≤0} X`, the fibre of `X ⟶ τ_{≥1} X`.
+  have : s.IsGE ((t.truncGE 1).obj X) (n - 1) := ⟨h _ (t.isGE_truncGE_obj X 1 1).ge⟩
+  have : s.IsGE ((t.truncLE 0).obj X) n := by
+    simpa using s.isGE₁ _ (t.triangleLEGE_distinguished 0 1 rfl X) n (by dsimp; infer_instance)
+      (by dsimp; infer_instance)
+  exact s.isGE_of_iso (X := (t.truncLE 0).obj X)
+    (asIso ((t.truncGEπ 0).app ((t.truncLE 0).obj X)) ≪≫
+      (t.homologyZeroCompHeartιIso.app X).symm) n
 
 section Homological
 
@@ -412,10 +481,7 @@ private lemma exact_homologyZero_of_isLE_of_isLE (T : Triangle C) (hT : T ∈ di
   set S := (shortComplexOfDistTriangle T hT).map t.homologyZero
   -- We show that the cokernel projection of `S.f` factors through `S.g`.
   rw [ShortComplex.exact_iff_mono_cokernel_desc]
-  have : t.IsLE (T.obj₁⟦(1 : ℤ)⟧) 0 :=
-    have := t.isLE_shift T.obj₁ 0 1 (-1)
-    t.isLE_of_le _ (-1) 0
-  have : t.IsLE T.obj₃ 0 := t.isLE₂ _ (rot_of_distTriang _ hT) 0 h₂ this
+  have : t.IsLE T.obj₃ 0 := t.isLE₃ _ hT 0 (t.isLE_of_le T.obj₁ 0 (0 + 1)) h₂
   let c : (t.homologyZero.obj T.obj₂).obj ⟶ (cokernel S.f).obj := (cokernel.π S.f).hom
   have hc : (t.homologyZero.map T.mor₁).hom ≫ c = 0 := by
     have h := congr_arg (·.hom) (cokernel.condition S.f)
@@ -451,11 +517,8 @@ private lemma exact_homologyZero_of_isLE (T : Triangle C) (hT : T ∈ distTriang
   obtain ⟨Z', v, w, h₁₂⟩ := distinguished_cocone_triangle (t.liftTruncLE T.mor₁ 0)
   let o := someOctahedron (t.liftTruncLE_ι T.mor₁ 0) h₁₂ (t.triangleLEGT_distinguished 0 T.obj₂)
     hT
-  have : t.IsLE (T.obj₁⟦(1 : ℤ)⟧) 0 :=
-    have := t.isLE_shift T.obj₁ 0 1 (-1)
-    t.isLE_of_le _ (-1) 0
   have : t.IsLE Z' 0 :=
-    t.isLE₂ _ (rot_of_distTriang _ h₁₂) 0 (by dsimp; infer_instance) (by dsimp; infer_instance)
+    t.isLE₃ _ h₁₂ 0 (t.isLE_of_le T.obj₁ 0 (0 + 1)) (by dsimp; infer_instance)
   have : IsIso ((t.truncLE 0).map o.m₁) := t.isIso₁_truncLE_map_of_isGE _ o.mem 0 1 rfl
     (by dsimp; exact t.isGE_truncGT_obj _ 0 1)
   have : IsIso (t.homologyZero.map o.m₁) := t.isIso_homologyZero_map_of_isIso_truncLE_map _

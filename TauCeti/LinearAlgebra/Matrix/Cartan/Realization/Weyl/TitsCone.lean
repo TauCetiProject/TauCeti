@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Coxeter
 public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
 public import Mathlib.GroupTheory.GroupAction.Quotient
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.Extend
 
 /-!
 # The fundamental domain of a Cartan realization
@@ -100,6 +102,18 @@ theorem smul_mem_titsCone_of_nonneg {lam : Dual K H} (hlam : lam ∈ R.titsCone 
   exact mul_nonneg hc (R.isDominant_iff.mp hw k)
 
 end Cone
+
+variable [LinearOrder K] [IsStrictOrderedRing K] in
+/-- For a finite Weyl group, every weight has a dominant translate. -/
+theorem titsCone_eq_univ_of_finite_weylGroup {B : Matrix I I K} (R : CartanRealization B H)
+    (hB : ∀ i, B i i = 2) [Finite (R.weylGroup hB)] : R.titsCone hB = Set.univ := by
+  obtain ⟨f, hf⟩ := R.root_linearIndependent.exists_linearMap_forall_apply_eq fun _ ↦ (1 : K)
+  refine Set.eq_univ_of_forall fun μ ↦ ?_
+  obtain ⟨w, hw⟩ := Finite.exists_max fun w : R.weylGroup hB ↦ f (w • μ)
+  refine (R.mem_titsCone_iff _).mpr ⟨w, R.isDominant_iff.mpr fun i ↦ ?_⟩
+  have hi := hw (R.weylSimple hB i * w)
+  rwa [mul_smul, weylSimple_smul, map_sub, map_smul f _ (R.root i), hf, smul_eq_mul, mul_one,
+    sub_le_self_iff] at hi
 
 variable {A : Matrix I I ℤ} (R : CartanRealization (A.map (Int.cast : ℤ → K)) H)
   (hdiag : ∀ i, A i i = 2) (hoff : ∀ i j, i ≠ j → A i j ≤ 0)
@@ -224,6 +238,16 @@ theorem parabolic_eq_stabilizer {lam : Dual K H} (hlam : R.IsDominant lam) :
       (smul_eq_zero.mp hzero_smul).resolve_right
         ((smul_eq_zero_iff_eq v).not.mpr (R.root_linearIndependent.ne_zero i))
     exact hvi ▸ mul_mem (ih _ (hn ▸ hv) v hvlam rfl) (cs.simple_mem_parabolic hilam)
+
+/-- Two elements of the Weyl group have the same minimal representative modulo the wall parabolic
+of a dominant weight exactly when their translates of the weight coincide. -/
+theorem minimalCosetRep_eq_iff_smul_eq {lam : Dual K H} (hlam : R.IsDominant lam) (u v : W) :
+    (R.weylCoxeterSystem hdiag hoff hzero).minimalCosetRep {i | lam (R.coroot i) = 0} u =
+      (R.weylCoxeterSystem hdiag hoff hzero).minimalCosetRep {i | lam (R.coroot i) = 0} v ↔
+      u • lam = v • lam := by
+  rw [CoxeterSystem.minimalCosetRep_eq_minimalCosetRep_iff,
+    R.parabolic_eq_stabilizer hdiag hoff hzero hlam,
+    ← TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer]
 
 /-- Cosets of the standard parabolic on the walls through a dominant weight are the weights
 in its orbit. -/

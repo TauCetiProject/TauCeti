@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.EquivalenceRelation
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
@@ -36,7 +37,8 @@ The composition of a point with the power map is the underlying morphism of its 
 Left whiskering in `Over S` is base change of the right factor along the second product
 projection, as expressed by `CategoryTheory.Over.isPullback_whiskerLeft`, and each product
 projection is a base change of the structure map of the other factor
-(`CategoryTheory.Over.isPullback_snd_left_fst_left`).
+(`CategoryTheory.Over.isPullback_snd_left_fst_left`). The two projections are jointly monic
+(`CategoryTheory.Over.jointlyMono₂_fst_left_snd_left`).
 
 This file also records `CategoryTheory.Over.exists_pullback_snd_comp_eq_of_pullback`: if
 the base change of `f : X ⊗ Y ⟶ Z` in `Over S` along `y ≫ Y.hom` factors through the second
@@ -66,8 +68,10 @@ objects: base change of group objects along `f ≫ g` is base change along `g` f
 along `f`. `CategoryTheory.Over.mapGrpPullbackCompOfEq` restates it for any `b` with `f ≫ g = b`.
 Consequently, by `CategoryTheory.Over.mapGrp_map_pullback_comp_eq`, homomorphisms of group objects
 that agree after base change along `g` and then along `f` agree after base change along `f ≫ g`.
-For monoid objects the comparison `Over.pullbackCompIsoOfEq` is a homomorphism
-(`CategoryTheory.Over.isMonHom_pullbackCompIsoOfEq_app_hom`).
+For monoid objects the comparisons `Over.pullbackCompIsoOfEq` and
+`Over.pullbackPullbackIsoOfComm` are homomorphisms
+(`CategoryTheory.Over.isMonHom_pullbackCompIsoOfEq_app_hom` and
+`CategoryTheory.Over.isMonHom_pullbackPullbackIsoOfComm_app_hom`).
 -/
 
 public section
@@ -143,6 +147,19 @@ first factor, and the first projection is a base change of the structure map of 
 theorem isPullback_snd_left_fst_left (G H : Over S) :
     IsPullback (snd G H).left (fst G H).left H.hom G.hom := by
   simpa only [Over.fst_left, Over.snd_left] using (IsPullback.of_hasPullback G.hom H.hom).flip
+
+/-- For a morphism `b : B ⟶ G` over `S`, the composite of `b × X` with the projection `G × X ⟶ X` is
+the base change of `B ⟶ S` along `X ⟶ S`. -/
+theorem isPullback_whiskerRight_snd_left {G B : Over S} (b : B ⟶ G) (X : Over S) :
+    IsPullback ((b ▷ X).left ≫ (snd G X).left) (fst B X).left X.hom B.hom := by
+  rw [← Over.comp_left, whiskerRight_snd]
+  exact isPullback_snd_left_fst_left B X
+
+/-- The projections of a product in the slice are jointly monic: the product is a subobject of the
+product of the underlying objects, if that exists. -/
+instance jointlyMono₂_fst_left_snd_left (G H : Over S) :
+    JointlyMono₂ (fst G H).left (snd G H).left where
+  right_cancellation _ _ _ h₁ h₂ := (isPullback_snd_left_fst_left G H).hom_ext h₂ h₁
 
 /-- The pullback of two sections `a` and `b` over the same base has equal projections to that base,
 so the map it induces to `pullback D.hom D'.hom` is the first projection followed by the pairing
@@ -431,6 +448,29 @@ instance (priority := low) isMonHom_pullbackCompIsoOfEq_app_hom {X Y Z : C} {a :
   NatTrans.isMonHom_app (F := Over.pullback b ⋙ Over.pullback a) (G := Over.pullback d) (X := M)
     (hF := Functor.monObjObj (F := Over.pullback a) ((Over.pullback b).obj M))
     (one := η[M]) (mul := μ[M]) _ (by simp) (by simp) (by simp) (by simp)
+
+/-- The comparison `Over.pullbackPullbackIsoOfComm` of an iterated base change of a monoid
+object along a commuting square with its base change in the other order is a homomorphism for the
+stepwise monoid structures. -/
+lemma isMonHom_pullbackPullbackIsoOfComm_app_hom
+    {T S T' S' : C} {j : T ⟶ S} {j' : T' ⟶ S'} {g : S' ⟶ S} {g' : T' ⟶ T}
+    (w : j' ≫ g = g' ≫ j) (X : Over S) [MonObj X] :
+    letI : MonObj ((Over.pullback g).obj X) := Functor.monObjObj (F := Over.pullback g) X
+    letI : MonObj ((Over.pullback j).obj X) := Functor.monObjObj (F := Over.pullback j) X
+    @IsMonHom (Over T') _ _ ((Over.pullback j').obj ((Over.pullback g).obj X))
+      ((Over.pullback g').obj ((Over.pullback j).obj X))
+      (Functor.monObjObj (F := Over.pullback j') ((Over.pullback g).obj X))
+      (Functor.monObjObj (F := Over.pullback g') ((Over.pullback j).obj X))
+      ((Over.pullbackPullbackIsoOfComm w).hom.app X) :=
+  let hsrc : MonObj ((Over.pullback j').obj ((Over.pullback g).obj X)) :=
+    Functor.monObjObj (F := Over.pullback j') ((Over.pullback g).obj X)
+  let hmid : MonObj ((Over.pullback g').obj ((Over.pullback j).obj X)) :=
+    Functor.monObjObj (F := Over.pullback g') ((Over.pullback j).obj X)
+  NatTrans.isMonHom_app
+    (F := Over.pullback g ⋙ Over.pullback j')
+    (G := Over.pullback j ⋙ Over.pullback g') (X := X)
+    (hF := hsrc) (hG := hmid) (one := η[X]) (mul := μ[X])
+    (Over.pullbackPullbackIsoOfComm w).hom (by simp) (by simp) (by simp) (by simp)
 
 namespace Hom
 

@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Basic.Real.Sign
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -44,8 +45,10 @@ that a pointwise bound `m ≤ K σ` on `[a, a + K]` gives `m ≤ ∫_a^{a+K} σ`
 bound `0 ≤ f ≤ c₁ g₁ + c₂ g₂` integrates to the same bound for the integrals, also when `g₂` is
 only controlled through its lower integral, and turns a bound
 on the Lebesgue integral of a nonnegative function into integrability and a bound on its Bochner
-integral. Finally, the set integrals of two integrable functions over any set differ by at most
-their `L¹` distance.
+integral. If the integral of a nonnegative function over a part of `s` is within `δ` of its integral
+over `s`, then its integral over any measurable part of `s` disjoint from the first is less than
+`δ`. Finally, the set integrals of two integrable functions over any set differ by at most their
+`L¹` distance.
 
 ## Main statements
 
@@ -85,6 +88,8 @@ their `L¹` distance.
   `s` integrates against a finite measure `μ` carried by `s` to at most `C μ(X)`.
 * `TauCeti.integral_eq_setIntegral_of_ae_eq_indicator`: if `f₀` is almost everywhere the zero
   extension `1_s f` and `Φ x 0 = 0`, then `∫ Φ x (f₀ x) = ∫_s Φ x (f x)`.
+* `MeasureTheory.Integrable.integral_sub_indicator_div_mul_eq`: pairing a scaled difference
+  of a constant and an indicator with a mean-zero function gives a scaled set integral.
 * `TauCeti.integral_indicator_one_smul`: for measurable `s`, `∫ 1_s • f = ∫_s f`.
   `TauCeti.integral_indicatorConstLp_one_smul` is the same for the `Lᵖ` class `𝟙_s`.
 * `TauCeti.integral_mul_eq_setIntegral_sub_mul`: if `h` vanishes off `B` and has integral zero,
@@ -96,6 +101,13 @@ their `L¹` distance.
   exponential `exp (t x I)` are integrable on a set of finite measure.
 * `MeasureTheory.setIntegral_eq_setIntegral_sdiff_iUnion_add_sum`: an integral over `T` splits along
   finitely many pairwise disjoint measurable subsets of `T` and the rest of `T`.
+* `MeasureTheory.setIntegral_Ioc_add_setIntegral_Ioc`: the integrals over the adjacent intervals
+  `(a, b]` and `(b, c]` add up to the integral over `(a, c]`, against any measure.
+* `MeasureTheory.setIntegral_prod_eq_setIntegral_prod_univ_indicator`: the integral over a rectangle
+  `S × B` of a function of the second coordinate is the integral over the strip `S × β` of its
+  product with the indicator of `B`.
+* `MeasureTheory.IntegrableOn.hasSum_setIntegral_Ioc`: along an unbounded monotone sequence `u`,
+  the integrals over the intervals `(u n, u (n + 1)]` add up to the integral over `(u 0, ∞)`.
 * `MeasureTheory.setIntegral_sub_const`: on a set `s` of finite measure,
   `∫_s (f - c) = ∫_s f - μ(s) • c`.
 * `MeasureTheory.setIntegral_mul_le_mul_setIntegral_abs`: the pairing of an integrable `f` on `Ω`
@@ -107,6 +119,9 @@ their `L¹` distance.
   with Bochner integral at most `E`.
 * `MeasureTheory.integrableOn_and_setIntegral_le_of_nonneg_of_setLIntegral_ofReal_le`: the
   same with pointwise nonnegativity on an arbitrary `Ω ⊆ S`.
+* `MeasureTheory.IntegrableOn.setLIntegral_ofReal_lt_of_setIntegral_lt_add`: if the integral of a
+  nonnegative `f` over `t ⊆ s` is within `δ` of its integral over `s`, then the Lebesgue integral of
+  `f` over every measurable part of `s` disjoint from `t` is less than `δ`.
 * `MeasureTheory.integral_conj_mul_self`: the integral of `conj (f x) * f x` is the real integral
   of `‖f x‖²`.
 * `Continuous.eq_zero_of_integral_conj_mul_self_eq_zero`: a continuous square-integrable function
@@ -563,6 +578,19 @@ theorem Continuous.eq_zero_of_integral_conj_mul_self_eq_zero {X 𝕜 : Type*} [T
 
 namespace MeasureTheory
 
+/-- Pairing a scaled difference of a constant and an indicator with an integrable function
+of integral zero gives the negative of its set integral divided by the same denominator. -/
+theorem Integrable.integral_sub_indicator_div_mul_eq {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {g : α → ℝ} {s : Set α} {p d : ℝ} (hg : Integrable g μ)
+    (hmean : ∫ x, g x ∂μ = 0) (hs : MeasurableSet s) :
+    ∫ x, (p - s.indicator 1 x) / d * g x ∂μ = -(∫ x in s, g x ∂μ) / d := by
+  have hi : Integrable (fun x ↦ s.indicator (fun _ ↦ (1 : ℝ)) x • g x) μ := by
+    simp_rw [← indicator_smul_apply_left, one_smul]
+    exact hg.indicator hs
+  simp_rw [div_mul_eq_mul_div₀, sub_mul, Pi.one_def, ← smul_eq_mul]
+  rw [integral_div, integral_sub (hg.fun_smul p) hi, MeasureTheory.integral_smul,
+    TauCeti.integral_indicator_one_smul hs, hmean, smul_zero, zero_sub]
+
 /-- If `a < b` and `μ [a, b]` is finite, the integral of half the difference of the shifted
 signs gives the mass of `(a, b)` plus half the mass of each endpoint. -/
 theorem Measure.integral_sign_sub_sub_sign_sub_div_two (μ : Measure ℝ) {a b : ℝ} (hab : a < b)
@@ -592,6 +620,29 @@ theorem setIntegral_eq_setIntegral_sdiff_iUnion_add_sum {α E ι : Type*} [Measu
   rw [setIntegral_union disjoint_sdiff_left (MeasurableSet.iUnion hAm)
     (hf.mono_set sdiff_subset) (hf.mono_set (iUnion_subset hAT)),
     integral_iUnion_fintype hAm hAd fun i ↦ hf.mono_set (hAT i)]
+
+/-- The integrals over the adjacent intervals `(a, b]` and `(b, c]` add up to the integral over
+`(a, c]`. The measure may charge points. -/
+theorem setIntegral_Ioc_add_setIntegral_Ioc {α E : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [MeasurableSpace α] [OpensMeasurableSpace α] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure α} {f : α → E} {a b c : α} (hab : a ≤ b) (hbc : b ≤ c)
+    (hf : IntegrableOn f (Ioc a c) μ) :
+    (∫ x in Ioc a b, f x ∂μ) + ∫ x in Ioc b c, f x ∂μ = ∫ x in Ioc a c, f x ∂μ := by
+  rw [← setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
+    (hf.mono_set (Ioc_subset_Ioc_right hbc)) (hf.mono_set (Ioc_subset_Ioc_left hab)),
+    Ioc_union_Ioc_eq_Ioc hab hbc]
+
+/-- For a monotone sequence `u` that is not bounded above, the integrals of `f` over the intervals
+`(u n, u (n + 1)]` add up to its integral over `(u 0, ∞)`. The measure may charge points. -/
+theorem IntegrableOn.hasSum_setIntegral_Ioc {α E : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [MeasurableSpace α] [OpensMeasurableSpace α] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure α} {f : α → E} {u : ℕ → α} (hf : IntegrableOn f (Ioi (u 0)) μ)
+    (hu : Monotone u) (hbdd : ¬BddAbove (range u)) :
+    HasSum (fun n ↦ ∫ x in Ioc (u n) (u (n + 1)), f x ∂μ) (∫ x in Ioi (u 0), f x ∂μ) := by
+  have hunion : ⋃ n, Ioc (u n) (u (n + 1)) = Ioi (u 0) :=
+    iUnion_Ioc_map_succ_eq_Ioi (fun n ↦ hu n.zero_le) hbdd
+  rw [← hunion] at hf ⊢
+  exact hasSum_integral_iUnion (fun _ ↦ measurableSet_Ioc) hu.pairwise_disjoint_on_Ioc_succ hf
 
 /-- Subtracting a constant `c` from a function integrable on a set `s` of finite measure subtracts
 `μ(s) • c` from its integral over `s`. -/
@@ -666,6 +717,32 @@ theorem integrableOn_and_setIntegral_le_of_nonneg_of_setLIntegral_ofReal_le {α 
     ((ae_restrict_iff₀ (aestronglyMeasurable_const.nullMeasurableSet_le hf)).2
       (ae_of_all _ hf0)) hΩS hE0 hE
 
+/-- Let `f` be integrable and almost everywhere nonnegative on `s`, and let `t` and `t'` be disjoint
+parts of `s`, with `t'` measurable. If the integral of `f` over `s` exceeds that over `t` by less
+than `δ`, then the Lebesgue integral of `f` over `t'` is less than `δ`. -/
+theorem IntegrableOn.setLIntegral_ofReal_lt_of_setIntegral_lt_add {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} {s t t' : Set α} {δ : ℝ} (hf : IntegrableOn f s μ)
+    (hf₀ : 0 ≤ᵐ[μ.restrict s] f) (ht : t ⊆ s) (ht' : t' ⊆ s) (htm : MeasurableSet t')
+    (hd : Disjoint t t') (h : ∫ x in s, f x ∂μ < ∫ x in t, f x ∂μ + δ) :
+    ∫⁻ x in t', ENNReal.ofReal (f x) ∂μ < ENNReal.ofReal δ := by
+  have hf₀' : 0 ≤ᵐ[μ.restrict t'] f := ae_restrict_of_ae_restrict_of_subset ht' hf₀
+  have hle := setIntegral_mono_set hf hf₀ (union_subset ht ht').eventuallySubset
+  rw [setIntegral_union hd htm (hf.mono_set ht) (hf.mono_set ht')] at hle
+  rw [← ofReal_integral_eq_lintegral_ofReal (hf.mono_set ht') hf₀',
+    ENNReal.ofReal_lt_ofReal_iff_of_nonneg (integral_nonneg_of_ae hf₀')]
+  linarith
+
+/-- The integral over `S × B` of a function `f` of the second coordinate is the integral over
+`S × β` of `f` times the indicator of `B`. -/
+theorem setIntegral_prod_eq_setIntegral_prod_univ_indicator {α β E : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [NormedAddCommGroup E] [NormedSpace ℝ E] (μ : Measure (α × β)) (S : Set α)
+    {B : Set β} (hB : MeasurableSet B) (f : β → E) :
+    ∫ p in S ×ˢ B, f p.2 ∂μ = ∫ p in S ×ˢ univ, B.indicator f p.2 ∂μ := by
+  simp only [← indicator_comp_right (s := B) (g := f) Prod.snd]
+  rw [setIntegral_indicator (measurable_snd hB), ← univ_prod, prod_inter_prod, inter_univ,
+    univ_inter]
+  rfl
+
 variable {α : Type*} {m : MeasurableSpace α} {μ : Measure α} {E : Type*} [NormedAddCommGroup E]
   [NormedSpace ℝ E]
 
@@ -737,3 +814,13 @@ theorem ContinuousOn.setIntegral_pos_of_mem_closure_interior {α : Type*} [Topol
   refine (((hf.mono interior_subset).isOpen_inter_preimage isOpen_interior isOpen_Ioi).measure_pos μ
     ⟨z, hz, hUf ⟨hzU, interior_subset hz⟩⟩).trans_le (measure_mono fun y hy ↦ ?_)
   exact ⟨ne_of_gt hy.2, interior_subset hy.1⟩
+
+/-- A nonnegative integrable function with zero set integral vanishes on the interior
+if it is continuous there and the measure is positive on nonempty open sets.
+This generalizes the vanishing step of `Function.Periodic.eqOn_zero_of_intervalIntegral_eq_zero`. -/
+theorem ContinuousOn.eqOn_zero_of_setIntegral_eq_zero {α : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] {μ : Measure α} [μ.IsOpenPosMeasure] {s : Set α} {f : α → ℝ}
+    (hf : ContinuousOn f (interior s)) (hfi : IntegrableOn f s μ)
+    (h0 : 0 ≤ᵐ[μ.restrict s] f) (h : ∫ x in s, f x ∂μ = 0) : EqOn f 0 (interior s) :=
+  Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset interior_subset
+    ((integral_eq_zero_iff_of_nonneg_ae h0 hfi).mp h)) isOpen_interior hf continuousOn_const

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.RingHom.Unramified
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
@@ -36,6 +37,9 @@ described here.
 * `CommHopfAlgCat.Hom.mono_loopGrassmannianMap_of_formallyUnramified`,
   `CommHopfAlgCat.Hom.loopGrassmannianMap_app_injective_of_formallyUnramified`: finite unramified
   homomorphisms induce monomorphisms of loop Grassmannians.
+* `CommHopfAlgCat.Hom.mono_loopGrassmannianMap_of_surjective`: so do closed immersions of affine
+  groups, and in particular the inclusion of the closed subgroup given by a Hopf ideal
+  (`CommHopfAlgCat.mono_loopGrassmannianMap_mkQuotient`).
 * `CommHopfAlgCat.Hom.mono_loopGrassmannianMap_of_formallyUnramified_kernel`: so do finite
   homomorphisms with formally unramified kernel.
 * `TauCeti.CommHopfAlgCat.IsCentralIsogeny.mono_loopGrassmannianMap_of_isUnit_rankAtStalk` and
@@ -71,6 +75,12 @@ theorem mono_loopGrassmannianMap_of_formallyUnramified (hfin : φ.hom.toAlgHom.F
   φ.mono_loopGrassmannianMap_iff.2 fun R g ↦
     (φ.loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app_iff hfin hφ R g).1
 
+/-- **Closed immersions of affine groups induce monomorphisms of loop Grassmannians.** Here the
+closed immersion is given by a surjective morphism `φ` of coordinate Hopf algebras. -/
+theorem mono_loopGrassmannianMap_of_surjective (hφ : Function.Surjective φ.hom) :
+    Mono (loopGrassmannianMap φ) :=
+  φ.mono_loopGrassmannianMap_of_formallyUnramified (.of_surjective _ hφ) (.of_surjective hφ)
+
 /-- The map of loop Grassmannians induced by a finite unramified homomorphism is injective on
 points over every commutative algebra, nonreduced ones included. -/
 theorem loopGrassmannianMap_app_injective_of_formallyUnramified (hfin : φ.hom.toAlgHom.Finite)
@@ -89,6 +99,17 @@ theorem mono_loopGrassmannianMap_of_formallyUnramified_kernel (hfin : φ.hom.toA
       hker)
 
 end CommHopfAlgCat.Hom
+
+namespace CommHopfAlgCat
+
+/-- The inclusion of the closed subgroup given by a Hopf ideal induces a monomorphism of loop
+Grassmannians. -/
+instance mono_loopGrassmannianMap_mkQuotient {k : Type u} [CommRing k] (H : CommHopfAlgCat.{v} k)
+    (I : HopfIdeal k H) :
+    Mono (mkQuotient H I).loopGrassmannianMap :=
+  (mkQuotient H I).mono_loopGrassmannianMap_of_surjective (mkQuotient_surjective H I)
+
+end CommHopfAlgCat
 
 namespace TauCeti.CommHopfAlgCat
 

@@ -70,6 +70,8 @@ of which vanishes because `Δ = (E₄³ - E₆²) / 1728` has no zeros.
   `TauCeti.ModularForm.exists_laurentQExpansion_j_coeff_eq_intCast`,
   `TauCeti.ModularForm.laurentQExpansion_j_mem_map_rangeS`: these coefficients are
   integers, so the Laurent `q`-expansion of `j` lifts along any ring homomorphism to `ℂ`.
+* `TauCeti.ModularForm.mapRingHom_laurentQExpansion_j`: every complex ring endomorphism fixes the
+  Laurent `q`-expansion of `j`, at every positive integer period.
 * `TauCeti.ModularForm.j_J_smul`: `j (-conj τ) = conj (j τ)`, from the integrality of these
   coefficients; hence `j τ` is real whenever `2 * τ.re` is an integer
   (`TauCeti.ModularForm.im_j_eq_zero_of_two_mul_re_eq_intCast`).
@@ -88,7 +90,7 @@ of which vanishes because `Δ = (E₄³ - E₆²) / 1728` has no zeros.
   identity; the orders of `E₄`, `E₆` and `j` at the elliptic points; VII.4 — the expansion
   `j = q⁻¹ + 744 + 196884 q + ⋯`.
 * D. Zagier, *Elliptic modular forms and their applications*, in *The 1-2-3 of Modular Forms*,
-  §5.2 — Ramanujan's differential equations for `E₂`, `E₄`, `E₆`.
+  §5.1, Proposition 15, (54) — Ramanujan's differential equations for `E₂`, `E₄`, `E₆`.
 -/
 
 public noncomputable section
@@ -108,6 +110,11 @@ theorem j_apply (z : ℍ) : j z = E₄ z ^ 3 / discriminant z := by rfl
 /-- The modular invariant is holomorphic on the upper half-plane. -/
 theorem j_mdifferentiable : MDiff j := by
   exact (ModularForm.holo' E₄).pow 3 |>.div (CuspForm.discriminant.holo') discriminant_ne_zero
+
+/-- The modular invariant, read in the coordinate of `ℂ`, is analytic at every point of the upper
+half-plane. -/
+theorem analyticAt_j_comp_ofComplex (z : ℍ) : AnalyticAt ℂ (j ∘ ofComplex) z :=
+  UpperHalfPlane.analyticAt_comp_ofComplex j_mdifferentiable z.im_pos
 
 -- Not `@[simp]`: `ModularGroup.sl_moeb` simplifies its left side, so it fails `simpNF`.
 /-- The weight factors cancel, so `j` is invariant under the action of `SL₂(ℤ)` on the upper
@@ -192,6 +199,24 @@ theorem E₆_ρ_ne_zero : E₆ ρ ≠ 0 :=
 theorem E₄_I_ne_zero : E₄ I ≠ 0 :=
   E₄_ne_zero_of_E₆_eq_zero E₆_I
 
+/-- The complex-coordinate derivative of `E₄` is nonzero at every upper-half-plane zero. -/
+theorem deriv_E₄_comp_ofComplex_ne_zero_of_eq_zero {z : ℍ} (hz : E₄ z = 0) :
+    deriv (E₄ ∘ ofComplex) (z : ℂ) ≠ 0 := by
+  intro h
+  apply E₆_ne_zero_of_E₄_eq_zero hz
+  have hD := congrFun Derivative.normalizedDerivOfComplex_E₄ z
+  rw [Derivative.normalizedDerivOfComplex, h, mul_zero] at hD
+  simpa [hz] using hD
+
+/-- The complex-coordinate derivative of `E₆` is nonzero at every upper-half-plane zero. -/
+theorem deriv_E₆_comp_ofComplex_ne_zero_of_eq_zero {z : ℍ} (hz : E₆ z = 0) :
+    deriv (E₆ ∘ ofComplex) (z : ℂ) ≠ 0 := by
+  intro h
+  apply E₄_ne_zero_of_E₆_eq_zero hz
+  have hD := congrFun Derivative.normalizedDerivOfComplex_E₆ z
+  rw [Derivative.normalizedDerivOfComplex, h, mul_zero] at hD
+  simpa [hz] using hD
+
 /-- The value `j ρ = 0`. -/
 @[simp]
 theorem j_ρ : j ρ = 0 := by
@@ -202,28 +227,34 @@ theorem j_ρ : j ρ = 0 := by
 theorem j_I : j I = 1728 := by
   simp
 
+/-- Every zero of `E₄` in the upper half-plane is simple in the complex coordinate. -/
+theorem analyticOrderAt_E₄_comp_ofComplex_of_eq_zero {z : ℍ} (hz : E₄ z = 0) :
+    analyticOrderAt (E₄ ∘ ofComplex) (z : ℂ) = 1 := by
+  refine (UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo E₄) z.im_pos)
+    |>.analyticOrderAt_eq_one_of_zero_deriv_ne_zero
+      (by simpa only [Function.comp_apply, ofComplex_apply] using hz)
+      (deriv_E₄_comp_ofComplex_ne_zero_of_eq_zero hz)
+
 /-- `E₄` has a simple zero at `ρ`. -/
 @[simp]
 theorem analyticOrderAt_E₄_comp_ofComplex_ρ :
-    analyticOrderAt (E₄ ∘ ofComplex) (ρ : ℂ) = 1 := by
-  refine (UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo E₄) ρ.im_pos)
+    analyticOrderAt (E₄ ∘ ofComplex) (ρ : ℂ) = 1 :=
+  analyticOrderAt_E₄_comp_ofComplex_of_eq_zero E₄_ρ
+
+/-- Every zero of `E₆` in the upper half-plane is simple in the complex coordinate. -/
+theorem analyticOrderAt_E₆_comp_ofComplex_of_eq_zero {z : ℍ} (hz : E₆ z = 0) :
+    analyticOrderAt (E₆ ∘ ofComplex) (z : ℂ) = 1 := by
+  refine (UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo E₆) z.im_pos)
     |>.analyticOrderAt_eq_one_of_zero_deriv_ne_zero
-      (by simp [ofComplex_apply]) fun h ↦ E₆_ρ_ne_zero ?_
-  have hD := congrFun Derivative.normalizedDerivOfComplex_E₄ ρ
-  rw [Derivative.normalizedDerivOfComplex, h, mul_zero] at hD
-  simpa using hD
+      (by simpa only [Function.comp_apply, ofComplex_apply] using hz)
+      (deriv_E₆_comp_ofComplex_ne_zero_of_eq_zero hz)
 
 /-- `E₆` has a simple zero at `i`. -/
 @[simp]
 theorem analyticOrderAt_E₆_comp_ofComplex_I :
     analyticOrderAt (E₆ ∘ ofComplex) Complex.I = 1 := by
   rw [← coe_I]
-  refine (UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo E₆) I.im_pos)
-    |>.analyticOrderAt_eq_one_of_zero_deriv_ne_zero
-      (by rw [Function.comp_apply, ofComplex_apply]; exact E₆_I) fun h ↦ E₄_I_ne_zero ?_
-  have hD := congrFun Derivative.normalizedDerivOfComplex_E₆ I
-  rw [Derivative.normalizedDerivOfComplex, h, mul_zero] at hD
-  simpa using hD
+  exact analyticOrderAt_E₆_comp_ofComplex_of_eq_zero E₆_I
 
 /-- The order of `fⁿ / Δ` is `n` times the order of `f`, as `Δ` has no zeros. -/
 private lemma analyticOrderAt_pow_div_discriminant {f : ℍ → ℂ} (hf : MDiff f) (n : ℕ)
@@ -337,8 +368,9 @@ expansion of `Δ` is `X` times the cube of the expansion of `E₄`. -/
 theorem qExpansion_qParam_mul_j_mul_qExpansion_discriminant :
     qExpansion 1 (fun τ : ℍ ↦ 𝕢 1 τ * j τ) * qExpansion 1 discriminant =
       PowerSeries.X * qExpansion 1 E₄ ^ 3 := by
-  have hΔ := ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-    one_mem_strictPeriods_SL
+  have hΔ : AnalyticAt ℂ (cuspFunction 1 CuspForm.discriminant) 0 := by
+    simpa only [CuspForm.coe_discriminant, Nat.cast_one] using
+      TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1)
   have hE := ModularFormClass.analyticAt_cuspFunction_zero (E₄.pow 3) one_pos
     one_mem_strictPeriods_SL
   have hq := TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam 1
@@ -544,6 +576,21 @@ theorem laurentQExpansion_j_mem_map_rangeS {R : Type*} [NonAssocRing R] (f : R �
   HahnSeries.mem_map_rangeS.mpr fun n ↦ by
     obtain ⟨m, hm⟩ := exists_laurentQExpansion_j_coeff_eq_intCast n
     exact ⟨m, (map_intCast f m).trans hm.symm⟩
+
+/-- The Laurent expansion of `j` at `∞`, at every positive integer period `N`, is fixed by every
+ring endomorphism of `ℂ`: its coefficients are integers. -/
+@[simp]
+theorem mapRingHom_laurentQExpansion_j (φ : ℂ →+* ℂ) (N : ℕ+) :
+    HahnSeries.mapRingHom φ (UpperHalfPlane.laurentQExpansion (N : ℕ) j) =
+      UpperHalfPlane.laurentQExpansion (N : ℕ) j := by
+  have h := UpperHalfPlane.laurentQExpansion_pnat_mul (mod_cast periodic_j_comp_ofComplex)
+    meromorphicAt_cuspFunction_j N
+  rw [mul_one] at h
+  rw [h, LaurentSeries.mapRingHom_expand]
+  congr 1
+  ext n
+  obtain ⟨m, hm⟩ := exists_laurentQExpansion_j_coeff_eq_intCast n
+  simp [hm]
 
 /-- **`j` commutes with complex conjugation**: `j (-conj τ) = conj (j τ)`, where
 `J • τ = -conj τ` is the reflection in the imaginary axis. The `q`-parameter of `-conj τ` is the

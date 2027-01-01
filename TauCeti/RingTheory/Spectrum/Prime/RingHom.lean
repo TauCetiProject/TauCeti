@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Contraction along surjections on prime spectra
@@ -18,6 +19,12 @@ import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 along a ring map is the unit ideal in terms of contracted primes.
 `PrimeSpectrum.iUnion_range_comap_eq_univ` says that a family of ring maps is jointly surjective on
 spectra if every prime is the kernel of a member of the family.
+`PrimeSpectrum.image_comap_zeroLocus_eq_of_comap_map_sup_le` gives a criterion for the image of the
+zero locus of an ideal to be closed.
+`PrimeSpectrum.comap_asIdeal_eq_ker` says that the point defined by a map to a field is the kernel
+of the map.
+`PrimeSpectrum.comap_bot_mem_zeroLocus_iff` says that the point defined by a map to a domain lies in
+the zero locus of an ideal exactly when the map kills the ideal.
 -/
 
 public section
@@ -55,6 +62,19 @@ theorem PrimeSpectrum.iUnion_range_comap_eq_univ {R X : Type*} [CommRing R] {K :
       Set.mem_singleton_iff])
   exact Set.mem_iUnion.2 ⟨x, ⟨P, hP⟩, PrimeSpectrum.ext hPq⟩
 
+/-- The point of `Spec B` defined by a map `φ` from `B` to a field is the kernel of `φ`. -/
+theorem PrimeSpectrum.comap_asIdeal_eq_ker {B K : Type*} [CommSemiring B] [Semifield K]
+    (φ : B →+* K) (s : PrimeSpectrum K) : (s.comap φ).asIdeal = RingHom.ker φ := by
+  rw [PrimeSpectrum.comap_asIdeal, Ideal.eq_bot_of_prime s.asIdeal, RingHom.ker_eq_comap_bot]
+
+/-- The point of `Spec B` defined by a map `φ` from `B` to a domain, for instance to a field, lies
+in the closed set `V(I)` exactly when `φ` kills `I`. -/
+theorem PrimeSpectrum.comap_bot_mem_zeroLocus_iff {B K : Type*} [CommRing B] [CommRing K]
+    [IsDomain K] (φ : B →+* K) (I : Ideal B) :
+    PrimeSpectrum.comap φ ⊥ ∈ PrimeSpectrum.zeroLocus (I : Set B) ↔ I ≤ RingHom.ker φ := by
+  rw [PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe, PrimeSpectrum.comap_asIdeal,
+    PrimeSpectrum.asIdeal_bot, RingHom.ker_eq_comap_bot]
+
 /-- The image of an ideal `I` along a ring map `f` is the unit ideal iff no prime of the target
 pulls back into the zero locus of `I`. -/
 theorem Ideal.map_eq_top_iff_forall_comap_notMem_zeroLocus {A B : Type*} [CommRing A]
@@ -64,3 +84,22 @@ theorem Ideal.map_eq_top_iff_forall_comap_notMem_zeroLocus {A B : Type*} [CommRi
   rw [← PrimeSpectrum.zeroLocus_empty_iff_eq_top, Ideal.map, PrimeSpectrum.zeroLocus_span,
     ← PrimeSpectrum.preimage_comap_zeroLocus, Set.eq_empty_iff_forall_notMem]
   rfl
+
+/-- **A criterion for the image of a closed set to be closed.** Let `f : R →+* S` be a ring map and
+`I` an ideal of `S`. If each prime `p` of `R` that contains the contraction of `I` also contains the
+contraction of the sum of `I` and the extension of `p`, then the image of the zero locus of `I` in
+the spectrum of `R` is the zero locus of the contraction of `I`. -/
+theorem PrimeSpectrum.image_comap_zeroLocus_eq_of_comap_map_sup_le {R S : Type*} [CommSemiring R]
+    [CommSemiring S] {f : R →+* S} {I : Ideal S}
+    (h : ∀ p : Ideal R, p.IsPrime → I.comap f ≤ p → (p.map f ⊔ I).comap f ≤ p) :
+    PrimeSpectrum.comap f '' PrimeSpectrum.zeroLocus (I : Set S) =
+      PrimeSpectrum.zeroLocus (I.comap f : Set R) := by
+  ext p
+  simp only [Set.mem_image, PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe]
+  refine ⟨?_, fun hp ↦ ?_⟩
+  · rintro ⟨q, hq, rfl⟩
+    rw [PrimeSpectrum.comap_asIdeal]
+    exact Ideal.comap_mono hq
+  · obtain ⟨q, hq, hIq, hqp⟩ :=
+      Ideal.exists_isPrime_le_comap_eq_of_comap_map_sup_le (h p.asIdeal p.isPrime hp)
+    exact ⟨⟨q, hq⟩, hIq, PrimeSpectrum.ext ((PrimeSpectrum.comap_asIdeal f _).trans hqp)⟩

@@ -269,10 +269,10 @@ local notation "ν" => riemannianVolume I M
 
 omit [T2Space M] in
 /-- The square of `h ∈ H¹(M)` lies in `L^{n/(n-2)}`, since `h ∈ L^{2n/(n-2)}`. -/
-private theorem memLp_toLp_sq (hn : 2 < Module.finrank ℝ E) (h : SobolevH1 I M) :
+private theorem memLp_toLp_sq (h : SobolevH1 I M) :
     MemLp (fun x ↦ toLp h x ^ 2)
       (ENNReal.ofReal ((Module.finrank ℝ E : ℝ) / ((Module.finrank ℝ E : ℝ) - 2))) ν := by
-  have hsq := (memLp_toLp hn le_rfl h).norm_rpow_div (q := 2) (Or.inr two_ne_zero)
+  have hsq := (memLp_toLp le_rfl h).norm_rpow_div (q := 2) (Or.inr two_ne_zero)
     ENNReal.ofNat_ne_top
   rw [show 2 * (Module.finrank ℝ E : ℝ) / ((Module.finrank ℝ E : ℝ) - 2) =
       2 * ((Module.finrank ℝ E : ℝ) / ((Module.finrank ℝ E : ℝ) - 2)) by ring,
@@ -293,7 +293,7 @@ private theorem lintegral_ofReal_abs_toLp_rpow_le (hn : 2 < Module.finrank ℝ E
   set p : ℝ := 2 * (Module.finrank ℝ E : ℝ) / ((Module.finrank ℝ E : ℝ) - 2)
   have hn' : (2 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hn
   have hp : 2 < p := by rw [lt_div_iff₀ (by linarith)]; linarith
-  have hmem := (memLp_toLp hn le_rfl h).integrable_norm_rpow
+  have hmem := (memLp_toLp le_rfl h).integrable_norm_rpow
     (ENNReal.ofReal_ne_zero_iff.2 (by linarith)) ENNReal.ofReal_ne_top
   rw [ENNReal.toReal_ofReal (by linarith)] at hmem
   have hI0 : 0 ≤ ∫ x, |toLp h x| ^ p ∂ν := integral_nonneg fun _ ↦ by positivity
@@ -324,7 +324,7 @@ private theorem integral_mul_toLp_le (hn : 2 < Module.finrank ℝ E) {V : M → 
   set c : ℝ := (2 ^ (s + 1)) ^ 2
   -- The square of `F ∘ w` lies in `L^{n/(n-2)}`, since `F ∘ w ∈ L^{2n/(n-2)}`.
   have hcrit : (2 * n / (n - 2)) = 2 * (n / (n - 2)) := by ring
-  have hsq' := memLp_toLp_sq hn h
+  have hsq' := memLp_toLp_sq h
   have hconj := Real.HolderConjugate.div_two_div_sub_two hn'
   have : (ENNReal.ofReal (n / 2)).HolderConjugate (ENNReal.ofReal (n / (n - 2))) :=
     ENNReal.holderConjugate_iff.2 hconj.inv_add_inv_ennreal

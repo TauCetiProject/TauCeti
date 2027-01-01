@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Properties
 public import TauCeti.CategoryTheory.FiberedCategory.Fibered.Comma
 public import TauCeti.Topology.Homotopy.MappingPath.Transport
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Prod
@@ -42,6 +43,9 @@ the inclusion by constant paths.
   `CategoryTheory.Functor.structuredArrowToHomotopyFiber F d`: the comparison maps.
 * `CategoryTheory.Functor.classifyingSpaceFiberMap F d`: the map from the classifying space of the
   strict fibre of `F` over `d` to the fibre of `BF` over `[d]`.
+* `TauCeti.CategoryTheory.classifyingSpace.toHomotopyFiber K F h`: for functors `K` and `F` in
+  arbitrary universes whose composite is constant at `d`, the lift of `BK` to the homotopy fibre of
+  `BF` over `[d]` by constant paths.
 
 ## Main results
 
@@ -53,10 +57,16 @@ the inclusion by constant paths.
   base change with transport.
 * `CategoryTheory.Functor.costructuredArrowToHomotopyFiber_comp_toCostructuredArrow` and
   `CategoryTheory.Functor.structuredArrowToHomotopyFiber_comp_toStructuredArrow`: the comparisons
-  on the strict fibre.
+  on the strict fibre. They are cases of
+  `CategoryTheory.Functor.costructuredArrowToHomotopyFiber_classifyingSpaceMap_val` and
+  `CategoryTheory.Functor.structuredArrowToHomotopyFiber_classifyingSpaceMap_val`, for functors
+  whose values are identity arrows.
 * `CategoryTheory.Functor.joined_costructuredArrowToHomotopyFiber_vertex_iff` and
   `CategoryTheory.Functor.joined_structuredArrowToHomotopyFiber_vertex_iff`: the path components of
   the images of vertices.
+* `TauCeti.CategoryTheory.classifyingSpace.map_comp_toHomotopyFiber`: naturality of
+  `toHomotopyFiber`. For the inclusion of the strict fibre it is the inclusion by constant paths
+  (`TauCeti.CategoryTheory.classifyingSpace.map_id_comp_toHomotopyFiber_fiberInclusion`).
 
 ## References
 
@@ -68,7 +78,7 @@ public section
 
 open TauCeti TauCeti.CategoryTheory TauCeti.CategoryTheory.classifyingSpace unitInterval
 
-universe v u
+universe v₁ v₂ v₃ v₄ v₅ v₆ v u₁ u₂ u₃ u₄ u₅ u₆ u
 
 namespace CategoryTheory.NatTrans
 
@@ -345,6 +355,26 @@ theorem coe_classifyingSpaceFiberMap (p : classifyingSpace (Fiber F d)) :
       (Fiber.fiberInclusion (p := F) (S := d)).classifyingSpaceMap p :=
   (rfl)
 
+/-- Let `K : J ⥤ CostructuredArrow F d` be a functor whose values are the identity arrows
+`F c = d`. The composite of `BK` and of the comparison `B(F ↓ d) → hofib(BF, [d])` is given by
+constant paths. -/
+theorem costructuredArrowToHomotopyFiber_classifyingSpaceMap_val {J : Type (max u v)}
+    [Category.{v} J] (K : J ⥤ CostructuredArrow F d)
+    (h : (K ⋙ CostructuredArrow.proj F d) ⋙ F = (Functor.const J).obj d)
+    (hK : whiskerLeft K (CostructuredArrow.ι d F) = eqToHom h) (p : classifyingSpace J) :
+    (F.costructuredArrowToHomotopyFiber d (K.classifyingSpaceMap p)).val =
+      ((K ⋙ CostructuredArrow.proj F d).classifyingSpaceMap p,
+        ContinuousMap.const I (vertex d)) := by
+  refine Prod.ext (by simp) (ContinuousMap.ext fun t ↦ ?_)
+  rw [costructuredArrowToHomotopyFiber_apply_val_snd_apply]
+  -- The two bracketings of the composite of `K`, the projection and `F` are equal by definition,
+  -- and so are the constant functors `K ⋙ (Functor.const _).obj d` and `(Functor.const J).obj d`.
+  refine (NatTrans.classifyingSpaceHomotopy_whiskerLeft_apply _ _ t p).symm.trans ?_
+  rw [hK]
+  refine (NatTrans.classifyingSpaceHomotopy_eqToHom_apply h t p).trans ?_
+  rw [h]
+  simp
+
 /-- On the strict fibre of `F` over `d`, the comparison `B(F ↓ d) → hofib(BF, [d])` is the inclusion
 of the fibre of `BF` by constant paths. -/
 theorem costructuredArrowToHomotopyFiber_comp_toCostructuredArrow :
@@ -357,16 +387,29 @@ theorem costructuredArrowToHomotopyFiber_comp_toCostructuredArrow :
       eqToHom (Fiber.fiberInclusion_comp_eq_const (p := F) (S := d)) := by
     ext X
     simp [eqToHom_app]
-  rw [costructuredArrowToHomotopyFiber_def]
-  refine (NatTrans.val_homotopyFiberLift_whiskerLeft _ _).symm.trans ?_
-  refine ContinuousMap.ext fun p ↦ MappingPathFiber.ext _ _ ?_ fun t ↦ ?_
-  · simp
-  · rw [h, MappingPathFiber.coe_toPath, ← MappingPathFiber.Lift.path_apply,
-      NatTrans.path_homotopyFiberLift_apply]
-    refine (NatTrans.classifyingSpaceHomotopy_eqToHom_apply _ _ p).trans
-      ((congrArg (fun G ↦ G.classifyingSpaceMap p)
-        (Fiber.fiberInclusion_comp_eq_const (p := F) (S := d))).trans ?_)
-    simp
+  refine ContinuousMap.ext fun p ↦ Subtype.ext ?_
+  refine (F.costructuredArrowToHomotopyFiber_classifyingSpaceMap_val d _ _ h p).trans ?_
+  rw [Fiber.toCostructuredArrow_comp_proj, ContinuousMap.comp_apply, MappingPathFiber.ofFiber_val,
+    coe_classifyingSpaceFiberMap]
+
+/-- Let `K : J ⥤ StructuredArrow d F` be a functor whose values are the identity arrows `d = F c`.
+The composite of `BK` and of the comparison `B(d ↓ F) → hofib(BF, [d])` is given by constant
+paths. -/
+theorem structuredArrowToHomotopyFiber_classifyingSpaceMap_val {J : Type (max u v)}
+    [Category.{v} J] (K : J ⥤ StructuredArrow d F)
+    (h : (Functor.const J).obj d = (K ⋙ StructuredArrow.proj d F) ⋙ F)
+    (hK : whiskerLeft K (StructuredArrow.ι d F) = eqToHom h) (p : classifyingSpace J) :
+    (F.structuredArrowToHomotopyFiber d (K.classifyingSpaceMap p)).val =
+      ((K ⋙ StructuredArrow.proj d F).classifyingSpaceMap p,
+        ContinuousMap.const I (vertex d)) := by
+  refine Prod.ext (by simp) (ContinuousMap.ext fun t ↦ ?_)
+  rw [structuredArrowToHomotopyFiber_apply_val_snd_apply]
+  -- The two bracketings of the composite of `K`, the projection and `F` are equal by definition,
+  -- and so are the constant functors `K ⋙ (Functor.const _).obj d` and `(Functor.const J).obj d`.
+  refine (NatTrans.classifyingSpaceHomotopy_whiskerLeft_apply _ _ (σ t) p).symm.trans ?_
+  rw [hK]
+  refine (NatTrans.classifyingSpaceHomotopy_eqToHom_apply h (σ t) p).trans ?_
+  simp
 
 /-- On the strict fibre of `F` over `d`, the comparison `B(d ↓ F) → hofib(BF, [d])` is the inclusion
 of the fibre of `BF` by constant paths. -/
@@ -380,14 +423,10 @@ theorem structuredArrowToHomotopyFiber_comp_toStructuredArrow :
       eqToHom (Fiber.fiberInclusion_comp_eq_const (p := F) (S := d)).symm := by
     ext X
     simp [eqToHom_app]
-  rw [structuredArrowToHomotopyFiber_def]
-  refine (NatTrans.val_homotopyFiberLiftSymm_whiskerLeft _ _).symm.trans ?_
-  refine ContinuousMap.ext fun p ↦ MappingPathFiber.ext _ _ ?_ fun t ↦ ?_
-  · simp
-  · rw [h, MappingPathFiber.coe_toPath, ← MappingPathFiber.Lift.path_apply,
-      NatTrans.path_homotopyFiberLiftSymm_apply]
-    refine (NatTrans.classifyingSpaceHomotopy_eqToHom_apply _ _ p).trans ?_
-    simp
+  refine ContinuousMap.ext fun p ↦ Subtype.ext ?_
+  refine (F.structuredArrowToHomotopyFiber_classifyingSpaceMap_val d _ _ h p).trans ?_
+  rw [Fiber.toStructuredArrow_comp_proj, ContinuousMap.comp_apply, MappingPathFiber.ofFiber_val,
+    coe_classifyingSpaceFiberMap]
 
 /-! ### Path components -/
 
@@ -441,3 +480,67 @@ theorem joined_structuredArrowToHomotopyFiber_vertex_iff {X : StructuredArrow d 
   exact joined_mk_vertex_iff (edge X.hom).symm q
 
 end CategoryTheory.Functor
+
+/-! ### Null composites in arbitrary universes -/
+
+open CategoryTheory
+
+namespace TauCeti.CategoryTheory.classifyingSpace
+
+variable {J : Type u₁} [Category.{v₁} J] {C : Type u₂} [Category.{v₂} C] {D : Type u₃}
+  [Category.{v₃} D] (K : J ⥤ C) (F : C ⥤ D) {d : D} (h : K ⋙ F = (Functor.const J).obj d)
+
+/-- For functors `K : J ⥤ C` and `F : C ⥤ D` whose composite is constant at `d`, the map from `BJ`
+to the homotopy fibre of `BF` over the vertex of `d`, given by `BK` and constant paths. The three
+categories may lie in different universes. -/
+noncomputable def toHomotopyFiber :
+    C(classifyingSpace J, MappingPathFiber (mapOfFunctor F) (vertex d)) :=
+  (MappingPathFiber.ofFiber _ _).comp
+    ⟨fun p ↦ ⟨mapOfFunctor K p, by
+      rw [Set.mem_preimage, ← ContinuousMap.comp_apply, ← mapOfFunctor_comp, h]
+      simp⟩, by fun_prop⟩
+
+/-- The points of the homotopy fibre of `BF` given by `toHomotopyFiber K F h`. -/
+@[simp]
+theorem toHomotopyFiber_val (p : classifyingSpace J) :
+    (toHomotopyFiber K F h p).val = (mapOfFunctor K p, ContinuousMap.const I (vertex d)) :=
+  MappingPathFiber.ofFiber_val ..
+
+/-- The map `toHomotopyFiber K F h` is a lift of `BK`. -/
+@[simp]
+theorem proj_comp_toHomotopyFiber :
+    (MappingPathFiber.proj _ _).comp (toHomotopyFiber K F h) = mapOfFunctor K := by
+  ext p
+  simp
+
+/-- The maps `toHomotopyFiber` are natural: functors `A`, `B` and `E` which carry `K`, `F` and `d`
+strictly to `K'`, `F'` and `d'` intertwine them with the map of homotopy fibres. -/
+theorem map_comp_toHomotopyFiber {J' : Type u₄} [Category.{v₄} J'] {C' : Type u₅}
+    [Category.{v₅} C'] {D' : Type u₆} [Category.{v₆} D'] {K' : J' ⥤ C'} {F' : C' ⥤ D'} {d' : D'}
+    (h' : K' ⋙ F' = (Functor.const J').obj d') {A : J ⥤ J'} {B : C ⥤ C'} {E : D ⥤ D'}
+    (hK : K ⋙ B = A ⋙ K') (hF : F ⋙ E = B ⋙ F') (hd : E.obj d = d') :
+    (MappingPathFiber.map (mapOfFunctor B) (mapOfFunctor E)
+      (by rw [← mapOfFunctor_comp, ← mapOfFunctor_comp, hF])
+      ((mapOfFunctor_vertex E d).trans (congrArg vertex hd))).comp (toHomotopyFiber K F h) =
+      (toHomotopyFiber K' F' h').comp (mapOfFunctor A) := by
+  refine ContinuousMap.ext fun p ↦ Subtype.ext ?_
+  have hB : mapOfFunctor B (mapOfFunctor K p) = mapOfFunctor K' (mapOfFunctor A p) := by
+    simpa using congr(mapOfFunctor $hK p)
+  ext <;> simp [hB, hd]
+
+/-- For the inclusion of the strict fibre of `F` over `d`, the map `toHomotopyFiber` is the map
+`F.classifyingSpaceFiberMap d` followed by the inclusion of the fibre of `BF` as constant paths. The
+two homotopy fibres are identified by `mapOfFunctor F = BF`. -/
+theorem map_id_comp_toHomotopyFiber_fiberInclusion {C D : Type (max u v)} [Category.{v} C]
+    [Category.{v} D] (F : C ⥤ D) (d : D) :
+    (MappingPathFiber.map (f' := F.classifyingSpaceMap.hom) (k' := vertex d) (.id _) (.id _)
+        (by rw [ContinuousMap.id_comp, ContinuousMap.comp_id, mapOfFunctor_eq_classifyingSpaceMap])
+        (ContinuousMap.id_apply _)).comp
+        (toHomotopyFiber Functor.Fiber.fiberInclusion F
+          (Functor.Fiber.fiberInclusion_comp_eq_const (S := d))) =
+      (MappingPathFiber.ofFiber F.classifyingSpaceMap.hom (vertex d)).comp
+        (F.classifyingSpaceFiberMap d) := by
+  refine ContinuousMap.ext fun p ↦ Subtype.ext ?_
+  simp [mapOfFunctor_eq_classifyingSpaceMap]
+
+end TauCeti.CategoryTheory.classifyingSpace

@@ -7,9 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 public import TauCeti.AlgebraicGeometry.Blowup.Restriction
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
-public import TauCeti.AlgebraicGeometry.Fibers.SchematicDensity
-import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Image
+import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
 /-!
 # Blowups of flat schemes over a Bezout domain
@@ -55,13 +54,11 @@ variable {X : Scheme.{u}} (I : X.IdealSheafData)
 domain `R`, then so is the blowup `Bl_I X` of `X` along any ideal sheaf `I`. -/
 theorem flat_blowupToBase_comp {R : Type u} [CommRing R] [IsDomain R] [IsBezout R]
     (toBase : X ⟶ Spec (.of R)) [Flat toBase] : Flat (I.blowupToBase ≫ toBase) := by
-  -- The complement of the exceptional divisor is dense, and it is `X ∖ V(I)`.
-  have := I.isEffectiveCartier_comap_blowupToBase.isSchemeTheoreticallyDominant_support_compl_ι
-  rw [compl_support_comap] at this
+  -- The complement of the exceptional divisor, the inverse image of `X ∖ V(I)`, is dense.
   have : Flat ((I.blowupToBase ⁻¹ᵁ I.support.compl).ι ≫ I.blowupToBase ≫ toBase) := by
     rw [← Category.assoc, ← morphismRestrict_ι]
     infer_instance
-  exact Scheme.Hom.flat_of_isSchemeTheoreticallyDominant_of_flat_comp
+  exact Scheme.Hom.flat_of_isSchemeTheoreticallyDominant_of_flat_comp (fun _ ↦ inferInstance)
     (I.blowupToBase ⁻¹ᵁ I.support.compl).ι _
 
 end AlgebraicGeometry.Scheme.IdealSheafData

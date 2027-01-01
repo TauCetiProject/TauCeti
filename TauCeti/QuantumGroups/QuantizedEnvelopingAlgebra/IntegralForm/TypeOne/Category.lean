@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Biproducts
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Graded
+import TauCeti.CategoryTheory.Functor.Basic
 import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
 /-!
@@ -35,6 +36,8 @@ object and finite products.
 * `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.eq_grading`,
   `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.isHomogeneous_hom`: the weight grading of an
   object is unique, and morphisms are graded.
+* `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.nonempty_iso_iff`: two objects are isomorphic
+  exactly when they are isomorphic as `U_k`-modules.
 
 ## References
 
@@ -118,6 +121,12 @@ theorem eq_grading (M : TypeOneModuleCat D k) {G : InternalGrading k M.obj X}
 theorem isHomogeneous_hom {M N : TypeOneModuleCat D k} (f : M ⟶ N) :
     LinearMap.IsHomogeneous (f.hom.hom.hom.restrictScalars k) M.grading.piece N.grading.piece 0 :=
   M.satisfiesWeightLaws_grading.isHomogeneous N.satisfiesWeightLaws_grading _
+
+/-- Two objects of `Rep_q(G)` are isomorphic exactly when they are isomorphic as `U_k`-modules. -/
+theorem nonempty_iso_iff (M N : TypeOneModuleCat D k) :
+    Nonempty (M ≅ N) ↔ Nonempty (M.obj ≃ₗ[IntegralFormBaseChange D k] N.obj) :=
+  (FiniteHopfModuleCat.isTypeOne D k).fullyFaithfulι.nonempty_iso_obj_iff.symm.trans
+    (FiniteHopfModuleCat.nonempty_iso_iff _ _)
 
 end TypeOneModuleCat
 

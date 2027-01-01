@@ -9,7 +9,7 @@ public import Mathlib.Algebra.DualNumber
 public import TauCeti.Analysis.ODE.Complex.IrregularSingularity.BlockSplitting
 public import TauCeti.Analysis.ODE.Complex.IrregularSingularity.LaurentClassification
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
-import TauCeti.RingTheory.PowerSeries.DifferentialEquation
+import TauCeti.RingTheory.PowerSeries.DifferentialEquation.Basic
 import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 
 /-!
@@ -125,6 +125,14 @@ theorem map_ofPowerSeries_normalFormMatrix (Λ : ι → R[X]) :
     (normalFormMatrix Λ).map (HahnSeries.ofPowerSeries ℤ R) = laurentNormalForm Λ := by
   rw [normalFormMatrix_def, laurentNormalForm_def, diagonal_map (map_zero _)]
 
+/-- Changing coefficients of a diagonal normal form maps its defining polynomials. -/
+@[simp]
+theorem map_normalFormMatrix {B : Type*} [CommRing B] (Λ : ι → R[X]) (f : R →+* B) :
+    (normalFormMatrix Λ).map (PowerSeries.map f) =
+      normalFormMatrix (fun i ↦ (Λ i).map f) := by
+  rw [normalFormMatrix_def, normalFormMatrix_def, diagonal_map (map_zero _)]
+  simp only [Polynomial.polynomial_map_coe]
+
 variable [Fintype ι]
 
 /-- **The gauge equation between normal forms is entrywise.** The equation
@@ -135,11 +143,11 @@ theorem isFormalGauge_normalFormMatrix_iff {Λ Λ' : ι → R[X]} {T : Matrix ι
       ∀ i j, X ^ (r + 1) * d⁄dX (T i j) = ((Λ i - Λ' j : R[X]) : R⟦X⟧) * T i j := by
   simp only [normalFormMatrix_def, isFormalGauge_diagonal_iff, Polynomial.coe_sub]
 
-omit [DecidableEq ι] in
 /-- **Formal gauges over the Laurent series.** `T` is a formal gauge transformation from `B` to `A`
 exactly when its image over the Laurent series satisfies the same gauge equation, with `X` read as
 the Laurent monomial `single 1 1`. -/
-theorem isFormalGauge_iff_map_ofPowerSeries {A B T : Matrix ι ι R⟦X⟧} :
+theorem isFormalGauge_iff_map_ofPowerSeries {m n : Type*} [Fintype m] [Fintype n]
+    {A : Matrix m m R⟦X⟧} {B : Matrix n n R⟦X⟧} {T : Matrix m n R⟦X⟧} :
     IsFormalGauge r A B T ↔
       HahnSeries.single (1 : ℤ) (1 : R) ^ (r + 1) •
         (T.map (HahnSeries.ofPowerSeries ℤ R)).map (LaurentSeries.derivative R) =
@@ -147,11 +155,13 @@ theorem isFormalGauge_iff_map_ofPowerSeries {A B T : Matrix ι ι R⟦X⟧} :
             T.map (HahnSeries.ofPowerSeries ℤ R) * B.map (HahnSeries.ofPowerSeries ℤ R) := by
   have hX : HahnSeries.single (1 : ℤ) (1 : R) ^ (r + 1) •
       (T.map (HahnSeries.ofPowerSeries ℤ R)).map (LaurentSeries.derivative R) =
-        ((X ^ (r + 1) : R⟦X⟧) • T.map d⁄dX).map (HahnSeries.ofPowerSeries ℤ R) := by
+        ((X ^ (r + 1) : R⟦X⟧) • T.powerSeriesDerivative).map (HahnSeries.ofPowerSeries ℤ R) := by
     ext i j
-    simp only [Matrix.smul_apply, map_apply, smul_eq_mul, ← PowerSeries.coe_derivative,
+    simp only [Matrix.smul_apply, map_apply, powerSeriesDerivative_apply, smul_eq_mul,
+      ← PowerSeries.coe_derivative,
       ← HahnSeries.ofPowerSeries_X, map_mul, map_pow]
-  rw [hX, ← Matrix.map_mul, ← Matrix.map_mul, ← Matrix.map_sub _ (map_sub _), isFormalGauge_iff]
+  rw [hX, ← Matrix.map_mul, ← Matrix.map_mul, ← Matrix.map_sub _ (map_sub _),
+    isFormalGauge_iff]
   exact (Matrix.map_injective HahnSeries.ofPowerSeries_injective).eq_iff.symm
 
 /-- **Uniqueness of the normal form.** If a gauge transformation `M` carries the normal form
@@ -198,6 +208,14 @@ theorem IsFormalGauge.coeff_zero_eq {A T : Matrix ι ι R⟦X⟧} {Λ : ι → R
     (h : IsFormalGauge r A (normalFormMatrix Λ) T) (hT : T.map constantCoeff = 1) (i : ι) :
     (Λ i).coeff 0 = constantCoeff (A i i) := by
   simpa using congrFun₂ (h.map_constantCoeff_eq hT) i i
+
+/-- A normalized gauge to a diagonal system forces the leading off-diagonal entries
+of the original system to vanish. -/
+theorem IsFormalGauge.constantCoeff_eq_zero_of_ne {A T : Matrix ι ι R⟦X⟧} {Λ : ι → R[X]}
+    (h : IsFormalGauge r A (normalFormMatrix Λ) T) (hT : T.map constantCoeff = 1)
+    {i j : ι} (hij : i ≠ j) : constantCoeff (A i j) = 0 := by
+  rw [← Matrix.map_apply (f := constantCoeff), ← h.map_constantCoeff_eq hT,
+    map_constantCoeff_normalFormMatrix, diagonal_apply_ne _ hij]
 
 /-- Existence of the formal normal form: the block splitting for the partition into singletons,
 followed by a diagonal gauge transformation. -/
@@ -303,9 +321,8 @@ theorem existsUnique_formalNormalForm_of_conj [Algebra ℚ R] (hr : r ≠ 0) (A 
   have hQ₀' : ((Q⁻¹ : GL ι R⟦X⟧) : Matrix ι ι R⟦X⟧).map constantCoeff = ↑P⁻¹ := by rw [hQ', hC]
   set A' : Matrix ι ι R⟦X⟧ := ((Q⁻¹ : GL ι R⟦X⟧) : Matrix ι ι R⟦X⟧) * A * Q
   have hgauge : IsFormalGauge r A A' Q := by
-    have hd : (Q : Matrix ι ι R⟦X⟧).map d⁄dX = 0 := by
-      ext
-      simp [Q]
+    have hd : (Q : Matrix ι ι R⟦X⟧).powerSeriesDerivative = 0 := by
+      rw [hQ, Matrix.powerSeriesDerivative_map_C]
     rw [isFormalGauge_iff, hd, smul_zero, eq_comm, sub_eq_zero]
     simp only [A', Matrix.mul_assoc, Units.mul_inv_cancel_left]
   have hA' : A'.map constantCoeff = diagonal D := by

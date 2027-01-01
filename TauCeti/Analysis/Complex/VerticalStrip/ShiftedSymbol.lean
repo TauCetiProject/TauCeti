@@ -1,0 +1,330 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import TauCeti.Analysis.Complex.VerticalStrip.Seminorm
+import Mathlib.Analysis.Analytic.Polynomial
+import Mathlib.Analysis.Calculus.FDeriv.Add
+import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+
+/-!
+# Moderate and rapid symbols on lattice-translated strips
+
+A real form of a real reductive group gives, for each involution `ϑ` of its real-form set, a real
+subspace `h*_ϑ` of the real Cartan dual (the `+1`-eigenspace of `ϑ`) and a discrete set `Y_ϑ` in the
+`-1`-eigenspace (the shifted lattice). The spectral symbols of Beuzart-Plessis, Liu, Zhang and Zhu
+are measured on the **lattice-translated strips**
+
+  `{α + ϖ | α ∈ h*_{ϑ,ℂ}, ‖Re α‖ ≤ M, ϖ ∈ Y_ϑ}`,
+
+where `h*_{ϑ,ℂ}` is the complexification of `h*_ϑ`, with the weighted seminorms
+
+  `p_{ϑ,M,r}(μ) = sup_{α, ϖ} ‖μ (α + ϖ)‖ (1 + ‖α + ϖ‖) ^ r`.
+
+A symbol is *moderate* for a set `Θ` of involutions if for every `ϑ ∈ Θ` and every width `M` some
+`p_{ϑ,M,r}(μ)` is finite, and *rapid* if all of them are. The bound in a moderate estimate is
+uniform over all translates by `Y_ϑ`, which is what distinguishes these spaces from the
+plain vertical strip symbols of `TauCeti.Analysis.Complex.VerticalStrip.Symbol`: on the compact
+torus `U(1)`, with `h*_ϑ = 0` and `Y_ϑ = ℤ`, the exponential `exp z` is not moderate, since `eⁿ`
+grows faster than every power of `1 + n`, although it is a moderate symbol on vertical strips.
+
+Everything here is stated in coordinates `ι → ℂ`, and only the pair `(h*_ϑ, Y_ϑ)` enters, so the
+data are an arbitrary real subspace `V` of `ι → ℝ` and an arbitrary set `Y ⊆ ι → ℝ`. The
+complexification of `V` consists of the `α : ι → ℂ` with real and imaginary parts in `V`. A set `Θ`
+of involutions becomes a set of such pairs. The trivial involution gives the pair `(⊤, {0})`, whose
+strips are the vertical strips, and the vertical strip symbols `TauCeti.moderateSymbols` and
+`TauCeti.rapidSymbols` are defined in `TauCeti.Analysis.Complex.VerticalStrip.Symbol` as the spaces
+of this file for `Θ = {(⊤, {0})}`.
+
+The seminorm `p_{V,Y,M,r}` is the weighted sup seminorm `TauCeti.eWeightedSupSeminorm` over the
+strip `TauCeti.shiftedStrip V Y M`, whose extended-seminorm, monotonicity and submultiplicativity
+API is proved for an arbitrary set in `TauCeti.Analysis.Asymptotics.WeightedSup`; the
+algebraic closure properties of the symbol spaces below are applications of it.
+
+## Main definitions
+
+* `TauCeti.shiftedStrip V Y M`: the lattice-translated strip of width `M`.
+* `TauCeti.shiftedModerateSymbols Θ`: the unital subalgebra of moderate symbols for a set `Θ` of
+  pairs `(V, Y)`.
+* `TauCeti.shiftedRapidSymbols Θ`: the subspace of rapid symbols for `Θ`.
+
+## Main results
+
+* `MvPolynomial.eval_mem_shiftedModerateSymbols`: a polynomial satisfies the exponent `-deg`
+  uniformly in all translates (`MvPolynomial.eWeightedSupSeminorm_eval_le`), so it is moderate.
+* `TauCeti.shiftedModerateSymbols_anti`, `TauCeti.shiftedRapidSymbols_anti`: enlarging `Θ` shrinks
+  both spaces; `TauCeti.shiftedModerateSymbols_union` and `TauCeti.shiftedRapidSymbols_union`
+  compute them for a union.
+* `TauCeti.eWeightedSupSeminorm_shiftedStrip_top_singleton_zero`: for the trivial involution the
+  seminorms are the vertical strip seminorms.
+* `TauCeti.shiftedRapidSymbols_le_shiftedModerateSymbols`, `TauCeti.mul_mem_shiftedRapidSymbols`:
+  rapid symbols are moderate, and the product of a moderate and a rapid symbol is rapid.
+
+## References
+
+* R. Beuzart-Plessis, Y. Liu, W. Zhang, X. Zhu, *Isolation of cuspidal spectrum, with application
+  to the Gan–Gross–Prasad conjecture*, Ann. of Math. (2) **194** (2021), §2.2, Definition 2.8 and
+  Remark 2.9, and §2.4.
+-/
+
+public section
+
+open Complex
+
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {ι : Type*} [Fintype ι]
+
+/-! ### Lattice-translated strips -/
+
+/-- The **lattice-translated strip** of width `M` attached to a real subspace `V` of `ι → ℝ` and a
+set `Y ⊆ ι → ℝ`: the points `α + ϖ` with `α` in the complexification of `V` (real and imaginary
+parts in `V`), `‖Re α‖ ≤ M`, and `ϖ ∈ Y` viewed in `ι → ℂ`. -/
+def shiftedStrip (V : Submodule ℝ (ι → ℝ)) (Y : Set (ι → ℝ)) (M : ℝ) : Set (ι → ℂ) :=
+  Set.image2 (fun (α : ι → ℂ) (ϖ : ι → ℝ) ↦ α + fun i ↦ (ϖ i : ℂ))
+    {α | (fun i ↦ (α i).re) ∈ V ∧ (fun i ↦ (α i).im) ∈ V ∧ ‖fun i ↦ (α i).re‖ ≤ M} Y
+
+variable {V V' : Submodule ℝ (ι → ℝ)} {Y Y' : Set (ι → ℝ)} {M M' : ℝ} {z : ι → ℂ}
+
+theorem mem_shiftedStrip_iff :
+    z ∈ shiftedStrip V Y M ↔ ∃ α : ι → ℂ, (fun i ↦ (α i).re) ∈ V ∧ (fun i ↦ (α i).im) ∈ V ∧
+      ‖fun i ↦ (α i).re‖ ≤ M ∧ ∃ ϖ ∈ Y, α + (fun i ↦ (ϖ i : ℂ)) = z := by
+  simp only [shiftedStrip, Set.mem_image2, Set.mem_ofPred_eq, and_assoc]
+
+theorem add_mem_shiftedStrip {α : ι → ℂ} (hre : (fun i ↦ (α i).re) ∈ V)
+    (him : (fun i ↦ (α i).im) ∈ V) (hM : ‖fun i ↦ (α i).re‖ ≤ M) {ϖ : ι → ℝ} (hϖ : ϖ ∈ Y) :
+    α + (fun i ↦ (ϖ i : ℂ)) ∈ shiftedStrip V Y M :=
+  Set.mem_image2_of_mem ⟨hre, him, hM⟩ hϖ
+
+/-- The strip grows with the subspace, the set of translates and the width. -/
+theorem shiftedStrip_mono (hV : V ≤ V') (hY : Y ⊆ Y') (hM : M ≤ M') :
+    shiftedStrip V Y M ⊆ shiftedStrip V' Y' M' :=
+  Set.image2_subset (fun _ hα ↦ ⟨hV hα.1, hV hα.2.1, hα.2.2.trans hM⟩) hY
+
+/-- For the whole space and the single translate `0`, the strip is the vertical strip
+`‖Re z‖ ≤ M`. -/
+@[simp]
+theorem shiftedStrip_top_singleton_zero :
+    shiftedStrip (⊤ : Submodule ℝ (ι → ℝ)) {0} M = {z | ‖fun i ↦ (z i).re‖ ≤ M} := by
+  ext z
+  simp only [shiftedStrip, Set.image2_singleton_right, Submodule.mem_top, true_and,
+    Pi.zero_apply, Complex.ofReal_zero, Set.mem_image, Set.mem_ofPred_eq]
+  exact ⟨fun ⟨α, hα, h⟩ ↦ h ▸ by simpa using hα, fun h ↦ ⟨z, h, by ext; simp⟩⟩
+
+/-- For the whole space and the single translate `0`, the weighted sup seminorm over the strip is
+the vertical strip seminorm. -/
+theorem eWeightedSupSeminorm_shiftedStrip_top_singleton_zero (M r : ℝ) (μ : (ι → ℂ) → ℂ) :
+    eWeightedSupSeminorm (shiftedStrip ⊤ {0} M) r μ = eVerticalStripSeminorm M r μ := by
+  rw [shiftedStrip_top_singleton_zero, eVerticalStripSeminorm_def]
+
+variable {Θ Θ' : Set (Submodule ℝ (ι → ℝ) × Set (ι → ℝ))} {μ ν : (ι → ℂ) → ℂ}
+
+/-! ### Moderate symbols -/
+
+/-- The **moderate symbols** for a set `Θ` of pairs `(V, Y)`, each a real subspace of `ι → ℝ` and
+a set of translates: the entire functions `μ` such that for every `(V, Y) ∈ Θ` and every width `M`
+some weighted sup seminorm `p_{V,Y,M,r}(μ)` over `TauCeti.shiftedStrip V Y M` is finite, that
+is, `μ` grows at most polynomially on the lattice-translated strip of width `M`, uniformly in the
+translates. They form a unital subalgebra of the functions on `ι → ℂ`. -/
+def shiftedModerateSymbols (Θ : Set (Submodule ℝ (ι → ℝ) × Set (ι → ℝ))) :
+    Subalgebra ℂ ((ι → ℂ) → ℂ) where
+  carrier := {μ | Differentiable ℂ μ ∧
+    ∀ VY ∈ Θ, ∀ M : ℝ, ∃ r : ℝ, eWeightedSupSeminorm (shiftedStrip VY.1 VY.2 M) r μ ≠ ∞}
+  mul_mem' {μ ν} hμ hν := by
+    simp only [Set.mem_ofPred_eq,
+      exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth, Set.domRestrict_eq,
+      Pi.mul_comp] at hμ hν ⊢
+    exact ⟨hμ.1.mul hν.1, fun VY hVY M ↦
+      (hμ.2 VY hVY M).mul (hν.2 VY hVY M) fun _ ↦ by positivity⟩
+  add_mem' {μ ν} hμ hν := by
+    simp only [Set.mem_ofPred_eq,
+      exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth, Set.domRestrict_eq,
+      Pi.add_comp] at hμ hν ⊢
+    exact ⟨hμ.1.add hν.1, fun VY hVY M ↦ (hμ.2 VY hVY M).add (hν.2 VY hVY M) fun _ ↦
+      le_add_of_nonneg_right (norm_nonneg _)⟩
+  algebraMap_mem' c := by
+    simp only [Set.mem_ofPred_eq, exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth,
+      Set.domRestrict_eq, Pi.algebraMap_def, Algebra.algebraMap_self, RingHom.id_apply,
+      Function.comp_def]
+    exact ⟨differentiable_const c, fun _ _ _ ↦ .const c⟩
+
+theorem mem_shiftedModerateSymbols_iff :
+    μ ∈ shiftedModerateSymbols Θ ↔ Differentiable ℂ μ ∧
+      ∀ VY ∈ Θ, ∀ M : ℝ, ∃ r : ℝ, eWeightedSupSeminorm (shiftedStrip VY.1 VY.2 M) r μ ≠ ∞ :=
+  Iff.rfl
+
+theorem differentiable_of_mem_shiftedModerateSymbols (hμ : μ ∈ shiftedModerateSymbols Θ) :
+    Differentiable ℂ μ :=
+  hμ.1
+
+/-- A moderate symbol is an entire function bounded on each lattice-translated strip by a
+multiple of `(1 + ‖z‖) ^ k`, for some natural number `k` depending on the pair and the width but
+not on the translate. -/
+theorem mem_shiftedModerateSymbols_iff_exists_norm_le :
+    μ ∈ shiftedModerateSymbols Θ ↔ Differentiable ℂ μ ∧ ∀ VY ∈ Θ, ∀ M : ℝ, ∃ C : ℝ, ∃ k : ℕ,
+      ∀ z ∈ shiftedStrip VY.1 VY.2 M, ‖μ z‖ ≤ C * (1 + ‖z‖) ^ k :=
+  and_congr_right fun _ ↦ forall₂_congr fun _ _ ↦ forall_congr' fun _ ↦
+    exists_eWeightedSupSeminorm_ne_top_iff_exists_norm_le
+
+/-- Enlarging `Θ` shrinks the moderate symbols. -/
+theorem shiftedModerateSymbols_anti (h : Θ ⊆ Θ') :
+    shiftedModerateSymbols Θ' ≤ shiftedModerateSymbols Θ :=
+  fun _ hμ ↦ ⟨hμ.1, fun VY hVY ↦ hμ.2 VY (h hVY)⟩
+
+/-- The moderate symbols for a union are those moderate for both sets. -/
+theorem shiftedModerateSymbols_union :
+    shiftedModerateSymbols (Θ ∪ Θ') = shiftedModerateSymbols Θ ⊓ shiftedModerateSymbols Θ' :=
+  le_antisymm (le_inf (shiftedModerateSymbols_anti Set.subset_union_left)
+      (shiftedModerateSymbols_anti Set.subset_union_right))
+    fun _ hμ ↦ ⟨hμ.1.1, fun VY hVY ↦ hVY.elim (hμ.1.2 VY) (hμ.2.2 VY)⟩
+
+end TauCeti
+
+namespace MvPolynomial
+
+open TauCeti
+
+variable {ι : Type*} [Fintype ι]
+
+/-- Every polynomial is a moderate symbol for every set `Θ`. -/
+theorem eval_mem_shiftedModerateSymbols (p : MvPolynomial ι ℂ)
+    (Θ : Set (Submodule ℝ (ι → ℝ) × Set (ι → ℝ))) :
+    (fun z ↦ eval z p) ∈ shiftedModerateSymbols Θ :=
+  ⟨differentiableOn_univ.mp (AnalyticOnNhd.eval_mvPolynomial p).differentiableOn, fun _ _ _ ↦
+    ⟨_, ne_top_of_le_ne_top ENNReal.ofReal_ne_top (p.eWeightedSupSeminorm_eval_le _)⟩⟩
+
+end MvPolynomial
+
+namespace TauCeti
+
+variable {ι : Type*} [Fintype ι] {Θ Θ' : Set (Submodule ℝ (ι → ℝ) × Set (ι → ℝ))}
+  {μ ν : (ι → ℂ) → ℂ}
+
+/-! ### Rapid symbols -/
+
+/-- The **rapid symbols** for a set `Θ` of pairs `(V, Y)`: the entire functions `μ` all of whose
+weighted sup seminorms `p_{V,Y,M,r}(μ)` over the strips `TauCeti.shiftedStrip V Y M` with
+`(V, Y) ∈ Θ` are finite, that is, `μ` decays faster than every
+power of `1 + ‖z‖` on each lattice-translated strip, uniformly in the translates. They form a
+subspace of the moderate symbols, and an ideal among them
+(`TauCeti.mul_mem_shiftedRapidSymbols`). -/
+def shiftedRapidSymbols (Θ : Set (Submodule ℝ (ι → ℝ) × Set (ι → ℝ))) :
+    Submodule ℂ ((ι → ℂ) → ℂ) where
+  carrier := {μ | Differentiable ℂ μ ∧
+    ∀ VY ∈ Θ, ∀ M r : ℝ, eWeightedSupSeminorm (shiftedStrip VY.1 VY.2 M) r μ ≠ ∞}
+  add_mem' {μ ν} hμ hν := by
+    simp only [Set.mem_ofPred_eq, forall_eWeightedSupSeminorm_ne_top_iff_hasRapidDecay,
+      Set.domRestrict_eq, Pi.add_comp] at hμ hν ⊢
+    exact ⟨hμ.1.add hν.1, fun VY hVY M ↦ (hμ.2 VY hVY M).add (hν.2 VY hVY M)⟩
+  zero_mem' := ⟨differentiable_const 0, fun _ _ M r ↦ by simp⟩
+  smul_mem' c μ hμ := by
+    simp only [Set.mem_ofPred_eq, forall_eWeightedSupSeminorm_ne_top_iff_hasRapidDecay,
+      Set.domRestrict_eq, Pi.smul_comp] at hμ ⊢
+    exact ⟨hμ.1.const_smul c, fun VY hVY M ↦ (hμ.2 VY hVY M).const_smul c⟩
+
+theorem mem_shiftedRapidSymbols_iff :
+    μ ∈ shiftedRapidSymbols Θ ↔ Differentiable ℂ μ ∧
+      ∀ VY ∈ Θ, ∀ M r : ℝ, eWeightedSupSeminorm (shiftedStrip VY.1 VY.2 M) r μ ≠ ∞ :=
+  Iff.rfl
+
+theorem differentiable_of_mem_shiftedRapidSymbols (hμ : μ ∈ shiftedRapidSymbols Θ) :
+    Differentiable ℂ μ :=
+  hμ.1
+
+/-- Natural exponents suffice in the definition of rapid symbols. -/
+theorem mem_shiftedRapidSymbols_iff_natCast :
+    μ ∈ shiftedRapidSymbols Θ ↔ Differentiable ℂ μ ∧
+      ∀ VY ∈ Θ, ∀ (M : ℝ) (k : ℕ), eWeightedSupSeminorm (shiftedStrip VY.1 VY.2 M) k μ ≠ ∞ :=
+  and_congr_right fun _ ↦ forall₂_congr fun _ _ ↦ ⟨fun h M k ↦ h M k, fun h M r ↦
+    ne_top_of_le_ne_top (h M ⌈r⌉₊) (eWeightedSupSeminorm_mono subset_rfl (Nat.le_ceil r))⟩
+
+/-- Rapid symbols are moderate symbols. -/
+theorem shiftedRapidSymbols_le_shiftedModerateSymbols :
+    shiftedRapidSymbols Θ ≤ Subalgebra.toSubmodule (shiftedModerateSymbols Θ) :=
+  fun _ hμ ↦ ⟨hμ.1, fun VY hVY M ↦ ⟨0, hμ.2 VY hVY M 0⟩⟩
+
+/-- **Rapid symbols are an ideal of the moderate symbols.** The product of a moderate symbol and a
+rapid symbol is a rapid symbol. -/
+theorem mul_mem_shiftedRapidSymbols (hμ : μ ∈ shiftedModerateSymbols Θ)
+    (hν : ν ∈ shiftedRapidSymbols Θ) :
+    μ * ν ∈ shiftedRapidSymbols Θ := by
+  simp only [mem_shiftedModerateSymbols_iff, mem_shiftedRapidSymbols_iff,
+    exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth,
+    forall_eWeightedSupSeminorm_ne_top_iff_hasRapidDecay, Set.domRestrict_eq,
+    Pi.mul_comp] at hμ hν ⊢
+  exact ⟨hμ.1.mul hν.1, fun VY hVY M ↦ (hμ.2 VY hVY M).mul_hasRapidDecay (hν.2 VY hVY M)⟩
+
+/-- Enlarging `Θ` shrinks the rapid symbols. -/
+theorem shiftedRapidSymbols_anti (h : Θ ⊆ Θ') :
+    shiftedRapidSymbols Θ' ≤ shiftedRapidSymbols Θ :=
+  fun _ hμ ↦ ⟨hμ.1, fun VY hVY ↦ hμ.2 VY (h hVY)⟩
+
+/-- The rapid symbols for a union are those rapid for both sets. -/
+theorem shiftedRapidSymbols_union :
+    shiftedRapidSymbols (Θ ∪ Θ') = shiftedRapidSymbols Θ ⊓ shiftedRapidSymbols Θ' :=
+  le_antisymm (le_inf (shiftedRapidSymbols_anti Set.subset_union_left)
+      (shiftedRapidSymbols_anti Set.subset_union_right))
+    fun _ hμ ↦ ⟨hμ.1.1, fun VY hVY ↦ hVY.elim (hμ.1.2 VY) (hμ.2.2 VY)⟩
+
+end TauCeti
+
+/-! ### Examples: the compact torus -/
+
+section Examples
+
+open TauCeti
+
+/-- On the compact torus `U(1)`, with `h*_ϑ = 0` and `Y_ϑ = ℤ`, the exponential `exp z` is not a
+moderate symbol: a bound `eⁿ ≤ C (1 + n) ^ k` uniform in the integers `n` fails. It is a moderate
+symbol on vertical strips. -/
+example : (fun z : Fin 1 → ℂ ↦ Complex.exp (z 0)) ∉
+    shiftedModerateSymbols {(⊥, Set.range fun n : ℤ ↦ fun _ : Fin 1 ↦ (n : ℝ))} := by
+  intro h
+  obtain ⟨C, k, hC⟩ := (mem_shiftedModerateSymbols_iff_exists_norm_le.1 h).2 _ rfl 0
+  -- The integer point `n` lies in the strip of width `0`, so `eⁿ ≤ C (1 + n) ^ k` for all `n`.
+  have hn (n : ℕ) : Real.exp n ≤ C * (1 + n) ^ k := by
+    have hz : (0 : Fin 1 → ℂ) + (fun i ↦ (((fun _ : Fin 1 ↦ ((n : ℤ) : ℝ)) i : ℝ) : ℂ)) ∈
+        shiftedStrip ⊥ (Set.range fun n : ℤ ↦ fun _ : Fin 1 ↦ (n : ℝ)) 0 :=
+      add_mem_shiftedStrip ((Submodule.mem_bot ℝ).2 rfl) ((Submodule.mem_bot ℝ).2 rfl) (by simp)
+        ⟨n, rfl⟩
+    have := hC _ hz
+    simp only [zero_add, Int.cast_natCast, Complex.norm_exp, Complex.ofReal_re,
+      pi_norm_const, Complex.norm_real, Real.norm_eq_abs, Nat.abs_cast] at this
+    exact this
+  -- But `e^{1 + n} / (1 + n) ^ k → ∞`.
+  have ht := (Real.tendsto_exp_div_pow_atTop k).comp
+    ((Filter.tendsto_atTop_add_const_left _ 1 tendsto_natCast_atTop_atTop))
+  obtain ⟨n, hn'⟩ := (ht.eventually_gt_atTop (Real.exp 1 * C)).exists
+  have hpos : (0 : ℝ) < (1 + n) ^ k := by positivity
+  simp only [Function.comp_apply, Real.exp_add, lt_div_iff₀ hpos] at hn'
+  nlinarith [hn n, Real.exp_pos 1]
+
+/-- On the compact torus `U(1)`, with `h*_ϑ = 0` and `Y_ϑ = ℤ`, every seminorm of `sin (π z)` is
+`0`, since the strips consist of the integers, although `sin (π z)` is not the zero function: these
+seminorms alone do not separate entire functions. -/
+example (M r : ℝ) :
+    eWeightedSupSeminorm (shiftedStrip ⊥ (Set.range fun n : ℤ ↦ fun _ : Fin 1 ↦ (n : ℝ)) M) r
+      (fun z ↦ Complex.sin (Real.pi * z 0)) = 0 ∧
+    Complex.sin (Real.pi * Complex.I) ≠ 0 := by
+  refine ⟨le_antisymm (eWeightedSupSeminorm_le_iff.2 fun z hz ↦ ?_) zero_le, ?_⟩
+  · obtain ⟨α, hre, him, -, -, ⟨n, rfl⟩, rfl⟩ := mem_shiftedStrip_iff.1 hz
+    have hα : α 0 = 0 := by
+      apply Complex.ext
+      · simpa using congrFun ((Submodule.mem_bot ℝ).1 hre) 0
+      · simpa using congrFun ((Submodule.mem_bot ℝ).1 him) 0
+    simp [hα, mul_comm (Real.pi : ℂ), Complex.sin_int_mul_pi]
+  · rw [Complex.sin_mul_I, mul_ne_zero_iff]
+    refine ⟨?_, Complex.I_ne_zero⟩
+    rw [← Complex.ofReal_sinh, Complex.ofReal_ne_zero]
+    exact Real.sinh_ne_zero.2 Real.pi_ne_zero
+
+end Examples

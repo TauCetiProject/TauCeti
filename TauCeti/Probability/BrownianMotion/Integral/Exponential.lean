@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.ExponentialMartingale
+public import TauCeti.Probability.BrownianMotion.Integral.Integrable
 public import TauCeti.Probability.BrownianMotion.Integral.L2
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.BrownianMotion.Tilted
 import TauCeti.Probability.Process.ElementaryDensity
@@ -25,8 +25,9 @@ no continuous integral process or strong SDE solution is asserted here.
 
 `coeFn_l2Integral_smul_toLp_exponentialMartingale` gives the integral equation, including zero
 parameters and zero horizons. `memLp_exponentialMartingale_predictableMeasure` supplies
-its integrand domain. For an increment pairing that does not require a predictable version,
-see `IsFilteredPreBrownianReal.setIntegral_exponentialMartingale_mul_sub` in
+its integrand domain, and `brownianIntegrable_exponentialMartingale` puts it in the domain of the
+integral with finite expected square energy. For an increment pairing that does not require a
+predictable version, see `IsFilteredPreBrownianReal.setIntegral_exponentialMartingale_mul_sub` in
 `TauCeti.Probability.BrownianMotion.Tilted`.
 
 ## References
@@ -83,6 +84,15 @@ theorem memLp_exponentialMartingale_predictableMeasure
     rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]
     exact exp_le_exp.mpr (mul_le_mul (le_abs_self c) (NNReal.coe_le_coe.mpr ht.2)
       t.coe_nonneg (abs_nonneg c))
+
+/-- The exponential martingale `exp (θ W_t - θ² t / 2)` of a predictable pre-Brownian motion `W`
+is a predictable integrand with finite expected square energy on every finite horizon. No
+condition on the paths of `W` is needed. -/
+theorem brownianIntegrable_exponentialMartingale
+    (hW : IsPreBrownianReal W P) (hpred : IsStronglyPredictable ℱ W) (θ : ℝ) :
+    TauCeti.BrownianIntegrable ℱ P (exponentialMartingale θ W) :=
+  TauCeti.brownianIntegrable_iff_memLp_predictableMeasure.2 ⟨hpred.exponentialMartingale θ,
+    fun T ↦ hW.memLp_exponentialMartingale_predictableMeasure hpred θ T (by simp)⟩
 
 end ProbabilityTheory.IsPreBrownianReal
 

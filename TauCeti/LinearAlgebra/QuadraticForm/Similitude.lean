@@ -8,9 +8,11 @@ module
 public import TauCeti.Algebra.Group.Subgroup.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension
 import TauCeti.Algebra.Group.Prod
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
+import TauCeti.LinearAlgebra.QuadraticForm.Isometry.OfSimilitude
 
 /-!
 # Similitudes of a quadratic map
@@ -48,6 +50,8 @@ matrix version, `TauCeti.QuadraticSimilitude.snd_eq_of_fst_eq` and
   of its polar form.
 * `QuadraticForm.IsDiscrNondegenerate.similitudeToLinearEquiv_injective`: the automorphism
   determines the multiplier, for a nondegenerate form of positive rank.
+* `QuadraticForm.IsDiscrNondegenerate.similitudeToLinearEquiv_scalarExtension_injective`: the same
+  for the extension of a nondegenerate form on a nonzero module to any algebra.
 * `QuadraticMap.IsometryEquiv.similitudeGroupCongr`: isometric quadratic maps have isomorphic
   groups of similitudes, compatibly with identities, composition and inverses.
 -/
@@ -156,11 +160,11 @@ theorem similitudeGroup_le_similitudeGroup_polarBilin {R M N : Type*} [CommRing 
     Q.similitudeGroup ≤ Q.polarBilin.similitudeGroup R := fun p hp ↦ by
   refine LinearMap.mem_similitudeGroup_iff.mpr fun x y ↦ ?_
   -- `p.1` is an isometry from `c • Q` to `Q`.
-  let e : ((p.2 : R) • Q).IsometryEquiv Q :=
-    { p.1 with map_app' := fun m ↦ (mem_similitudeGroup_iff.mp hp m).trans (smul_apply ..).symm }
-  have he (m : M) : e m = p.1 m := by rw [← IsometryEquiv.coe_toLinearEquiv]
-  rw [polarBilin_apply_apply, polarBilin_apply_apply, ← he, ← he, e.polar_apply, FunLike.coe_smul,
-    polar_smul, Units.smul_def]
+  have h := (IsometryEquiv.ofSimilitude p.1 (p.2 : R) (mem_similitudeGroup_iff.mp hp)).polar_apply
+    x y
+  rw [IsometryEquiv.ofSimilitude_apply, IsometryEquiv.ofSimilitude_apply] at h
+  rw [polarBilin_apply_apply, polarBilin_apply_apply, h, FunLike.coe_smul, polar_smul,
+    Units.smul_def]
 
 end QuadraticMap
 
@@ -178,6 +182,17 @@ theorem QuadraticForm.IsDiscrNondegenerate.similitudeToLinearEquiv_injective {R 
   have hx := DFunLike.congr_fun h x
   simp only [_root_.smul_apply, Units.smul_def, smul_eq_mul] at hx
   rw [sub_mul, hx, sub_self]
+
+/-- **The automorphism of a similitude of `q_A` determines its multiplier**, for a nondegenerate
+form `q` on a nonzero module and every `R`-algebra `A`, including the zero algebra. -/
+theorem QuadraticForm.IsDiscrNondegenerate.similitudeToLinearEquiv_scalarExtension_injective
+    {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Nontrivial V] {q : QuadraticForm R V}
+    (hq : q.IsDiscrNondegenerate) (A : Type*) [CommRing A] [Algebra R A] :
+    Function.Injective (q.scalarExtension A).similitudeToLinearEquiv := by
+  have := hq.free
+  have := hq.finite
+  exact (hq.scalarExtension A).similitudeToLinearEquiv_injective
+    ((Module.Free.chooseBasis R V).baseChange A)
 
 namespace QuadraticMap.IsometryEquiv
 

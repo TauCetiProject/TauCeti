@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Adjoint.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
+public import TauCeti.Geometry.Shimura.ShimuraData.AdjointHom
 public import TauCeti.Geometry.Shimura.ShimuraData.Torus
 import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
-import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
-import TauCeti.Algebra.AlgebraicGroup.Semisimple.Reductive
 
 /-!
 # The adjoint datum of a pure Shimura datum
@@ -34,9 +31,13 @@ homomorphism, for instance by a central isogeny, therefore have the same adjoint
 ## Main declarations
 
 * `TauCeti.Shimura.PureDatum.adjoint`: the adjoint datum.
+* `TauCeti.Shimura.PureDatum.isAdjointShimuraHom_centerQuotientι_comp`: a member of `X`, projected
+  to `G^ad`, satisfies SV1–SV3 there.
 * `TauCeti.Shimura.PureDatum.toAdjoint`: the projection to the adjoint datum.
 * `TauCeti.Shimura.PureDatum.isIso_toAdjoint_iff`: the projection is an isomorphism exactly when
   the group has trivial center.
+* `TauCeti.Shimura.PureDatum.toAdjoint_mapRationalPoints_eq_one_iff`: the rational points killed by
+  the projection are the central ones.
 * `TauCeti.Shimura.PureDatum.adjointLift`: the universal property of the projection.
 * `TauCeti.Shimura.PureDatum.adjointMap`: functoriality for surjective homomorphisms.
 * `TauCeti.Shimura.PureDatum.isIso_adjointMap`: a homomorphism with central kernel induces an
@@ -60,48 +61,26 @@ local notation "Fℝ" => CommHopfAlgCat.baseChangeFunctor (k := ℚ) (K := ℝ)
 
 variable (D : PureDatum)
 
-/-- The three axioms hold for every member of the class of composites with the projection to the
-adjoint group. -/
-private theorem adjoint_axioms
-    {x : (Fℝ).obj D.G.obj.centerQuotient.obj ⟶ S₀}
-    (hx : ShimuraData.ConjugacyClass.ofHom x =
-      D.X.map (CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι)) :
-    DeligneTorus.HasShimuraAdjointHodgeTypes x ∧
-      DeligneTorus.IsCartanInvolutionAtI
-        (CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotient.centerQuotientι ≫ x) ∧
-      IsNontrivialOnRationalQuotients
-        (CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotient.centerQuotientι ≫ x) := by
-  obtain ⟨h⟩ := (inferInstance : Nonempty D.Point)
-  have := D.G.property.isIso_centerQuotientι_centerQuotient
-  -- It suffices to check the axioms on the image of one member of `X`.
-  let E := ofHom ⟨D.G.obj.centerQuotient, D.G.property.semisimple_centerQuotient.reductive⟩
-    (CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι ≫ h.val)
-    ((D.sv1 h).comp_of_injective _ (CommHopfAlgCat.baseChangeMap_injective _
-      D.G.obj.faithfullyFlat_centerQuotientι.injective))
-    ((DeligneTorus.IsCartanInvolutionAtI.iso_hom_comp_iff
-      (e := (Fℝ).mapIso (asIso D.G.obj.centerQuotient.centerQuotientι))).mpr (D.sv2 h))
-    ((D.sv3 h).baseChangeMap_comp_of_faithfullyFlat _
-      D.G.obj.centerQuotient.faithfullyFlat_centerQuotientι)
-  have hX : D.X.map (CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι) = E.X := by
-    rw [ofHom_X, ← ShimuraData.ConjugacyClass.map_ofHom,
-      ShimuraData.ConjugacyClass.mem_orbit_iff.mp h.property]
-  let y : E.Point := ⟨x, ShimuraData.ConjugacyClass.mem_orbit_iff.mpr (hx.trans hX)⟩
-  exact ⟨E.sv1 y, E.sv2 y, E.sv3 y⟩
+/-- The composite of a member of a pure Shimura datum with the projection to the adjoint group
+satisfies SV1–SV3. -/
+theorem isAdjointShimuraHom_centerQuotientι_comp (h : D.Point) :
+    IsAdjointShimuraHom (A := D.G.obj.centerQuotient)
+      (CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι ≫ h.val) where
+  sv1 := (D.sv1 h).comp_of_injective _ (CommHopfAlgCat.baseChangeMap_injective _
+    D.G.obj.faithfullyFlat_centerQuotientι.injective)
+  sv2 := D.sv2 h
+  sv3 := D.sv3 h
 
 /-- **The adjoint datum** `(G^ad, X^ad)` of a pure Shimura datum `(G, X)`: the quotient of `G` by
 its scheme-theoretic center, with the full real conjugacy class of the composites
 `S → G_ℝ → G^ad_ℝ`. -/
 -- Coordinate morphisms into the adjoint datum have the center quotient as their type.
-@[expose, simps G X]
-def adjoint : PureDatum where
-  G := ⟨D.G.obj.centerQuotient, D.G.property.semisimple_centerQuotient.reductive⟩
-  X := D.X.map (CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι)
-  sv1 x := by
-    exact (adjoint_axioms D (ShimuraData.ConjugacyClass.mem_orbit_iff.mp x.property)).1
-  sv2 x := by
-    exact (adjoint_axioms D (ShimuraData.ConjugacyClass.mem_orbit_iff.mp x.property)).2.1
-  sv3 x := by
-    exact (adjoint_axioms D (ShimuraData.ConjugacyClass.mem_orbit_iff.mp x.property)).2.2
+@[expose, simps! G X]
+def adjoint : PureDatum :=
+  .ofAdjoint D.G (D.X.map (CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι)) <| by
+    obtain ⟨h⟩ := (inferInstance : Nonempty D.Point)
+    exact ⟨_, (ShimuraData.ConjugacyClass.map_eq_iff_mem_orbit _ h).mp rfl,
+      D.isAdjointShimuraHom_centerQuotientι_comp h⟩
 
 /-- The group of the adjoint datum is semisimple. -/
 theorem semisimple_adjoint : semisimpleCommHopfAlgProperty ℚ D.adjoint.G.obj :=
@@ -123,6 +102,13 @@ def toAdjoint : D ⟶ D.adjoint where
 @[simp]
 theorem toAdjoint_comap : D.toAdjoint.comap = D.G.obj.centerQuotientι :=
   (rfl)
+
+/-- A rational point is killed by the projection to the adjoint datum exactly when it is central. -/
+@[simp]
+theorem toAdjoint_mapRationalPoints_eq_one_iff {γ : D.RationalPoints} :
+    D.toAdjoint.mapRationalPoints γ = 1 ↔ HopfAlgebra.IsCentralPoint γ := by
+  rw [Hom.mapRationalPoints_apply]
+  exact D.G.obj.mapDomain_centerQuotientι_eq_one_iff (A := ℚ)
 
 /-- The projection to the adjoint datum is an epimorphism. -/
 instance : Epi D.toAdjoint :=
@@ -213,6 +199,15 @@ theorem toAdjoint_comp_adjointMap (f : D ⟶ E) (hf : Function.Injective f.comap
     D.toAdjoint ≫ adjointMap f hf = f ≫ E.toAdjoint :=
   toAdjoint_comp_adjointLift _ _
 
+/-- The coordinate morphism of the induced morphism of adjoint data, as a morphism of center
+quotients, commutes with the inclusions of center-coinvariant functions. -/
+@[reassoc]
+theorem adjointMap_comap_comp_centerQuotientι (f : D ⟶ E)
+    (hf : Function.Injective f.comap.hom) :
+    ((adjointMap f hf).comap : E.G.obj.centerQuotient.obj ⟶ D.G.obj.centerQuotient.obj) ≫
+      D.G.obj.centerQuotientι = E.G.obj.centerQuotientι ≫ f.comap :=
+  FiniteTypeCommHopfAlgCat.liftCenterQuotient_comp_centerQuotientι _ _
+
 /-- The identity induces the identity of the adjoint datum. -/
 @[simp]
 theorem adjointMap_id :
@@ -232,20 +227,14 @@ group homomorphism is surjective with central kernel, for instance a central iso
 isomorphism of adjoint data. -/
 theorem isIso_adjointMap (f : D ⟶ E) (hf : Function.Injective f.comap.hom)
     (hker : (CommHopfAlgCat.kernelHopfIdeal f.comap).IsCentral) : IsIso (adjointMap f hf) := by
-  rw [isIso_iff_isIso_comap]
-  have : Algebra.Smooth ℚ E.G.obj := E.G.property.smooth
-  apply FiniteTypeCommHopfAlgCat.isIso_liftCenterQuotient_of_faithfullyFlat
-  · exact RingHom.FaithfullyFlat.stableUnderComposition _ _
-      E.G.obj.faithfullyFlat_centerQuotientι
-      ((CommHopfAlgCat.faithfullyFlat_iff_injective_of_isGeometricallyReduced f.comap).mpr hf)
-  · rw [kernelHopfIdeal_comp_toAdjoint]
-    exact D.G.property.map_centerDefiningIdeal_eq f.comap hf hker
+  rw [isIso_iff_isIso_comap, D.G.property.centerQuotientIsoOfIsCentral_hom_unique f.comap hf hker
+    (adjointMap_comap_comp_centerQuotientι f hf)]
+  exact Iso.isIso_hom _
 
 /-- The adjoint datum of a torus datum has trivial group. -/
 theorem augmentation_adjoint_ofTorus_eq_bot (T : TorusCommHopfAlgCat ℚ)
     (h : (Fℝ).obj T.obj.obj ⟶ S₀) :
     HopfIdeal.augmentation ℚ (ofTorus T h).adjoint.G.obj.obj = ⊥ := by
-  have := torusCommHopfAlgProperty.isCocomm ℚ T.obj T.property
   have hG : (ofTorus T h).adjoint.G.obj = T.obj.centerQuotient := by
     simp only [adjoint_G, ofTorus_G]
   rw [hG]

@@ -16,9 +16,8 @@ import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.FlatDescent
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 
 /-!
@@ -83,8 +82,13 @@ universal family over `L(H)`
 image of the universal subgroup over `L(H)`, hence a subgroup scheme
 (`TauCeti.GroupScheme.exists_grpObj_isMonHom_comap`).
 
-The compatibility of `L` and of the universal subgroup with base change on `X` is not treated
-here.
+The compatibility of `L` with base change on `X` is
+`CategoryTheory.Over.isPullback_pullbackGrassmannianHom_grassmannianHopfIdealLocus`, and that of
+the universal family is
+`CategoryTheory.Over.isPullback_pullbackGrassmannianHopfIdealLocusFamilyMap`; the compatibility of
+the universal subgroup, with its group structure, is
+`CategoryTheory.Over.grassmannianUniversalSubgroup_pullback_eq_mapIso_baseChange`, in
+`TauCeti.AlgebraicGeometry.Grassmannian.Relative.UniversalSubgroup.BaseChange`.
 
 ## Main definitions
 
@@ -121,6 +125,9 @@ here.
   `AlgebraicGeometry.Scheme.Hom.locallyOfFinitePresentation_pullbackTildeUniversalSubgroup` and
   `AlgebraicGeometry.Scheme.Hom.finrank_pullbackTildeUniversalSubgroup`: it is finite locally free
   of constant rank `k` over `L_X`.
+* `CategoryTheory.Over.ker_grassmannianHopfIdealLocusFamilyToGrp_left`: the ideal sheaf of the
+  universal family in `G ×_X L` is the inverse image of that of the universal quotient closed
+  subscheme.
 * `CategoryTheory.Over.ker_grassmannianHopfIdealLocusFamilyToGrp_left_le_one`,
   `CategoryTheory.Over.ker_grassmannianHopfIdealLocusFamilyToGrp_left_le_mul` and
   `CategoryTheory.Over.ker_grassmannianHopfIdealLocusFamilyToGrp_left_le_inv`: the identity,
@@ -222,8 +229,7 @@ the universal subgroup `AlgebraicGeometry.Scheme.Hom.pullbackTildeUniversalSubgr
 @[expose] noncomputable def pullbackTildeGrassmannianHopfIdealLocusGrp :
     Grp (Over (f.pullbackTildeGrassmannianHopfIdealLocus H k).subscheme) :=
   (Over.pullback ((f.pullbackTildeGrassmannianHopfIdealLocus H k).subschemeι ≫
-      Modules.grassmannianToBase _ k)).mapGrp.obj
-    ((Over.pullback f).mapGrp.obj ((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))))
+      Modules.grassmannianToBase _ k)).mapGrp.obj (GroupScheme.hopfSpecOver H f)
 
 /-- The base change along `L_X ⟶ L` of the ambient group scheme `Spec H ×_{Spec R} L` of the
 affine universal subgroup is the ambient group scheme `(Spec H ×_{Spec R} X) ×_X L_X` of the
@@ -232,11 +238,9 @@ noncomputable def pullbackTildeGrassmannianHopfIdealLocusGrpIso :
     (Over.pullback (f.pullbackTildeGrassmannianHopfIdealLocusHom H k)).mapGrp.obj
         (schemeHopfIdealLocusGrp R H k) ≅
       f.pullbackTildeGrassmannianHopfIdealLocusGrp H k :=
-  (Over.mapGrpPullbackCompOfEq _
+  (Over.mapGrpPullbackPullbackIsoOfComm
       (f.isPullback_pullbackTildeGrassmannianHopfIdealLocusHom H k).w).app
-      ((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))) ≪≫
-    ((Over.mapGrpPullbackCompOfEq _ rfl).app
-      ((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H)))).symm
+    ((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H)))
 
 /-- The identification of ambient group schemes is compatible with the projections to `Spec H`. -/
 @[reassoc (attr := simp)]
@@ -250,26 +254,8 @@ theorem pullbackTildeGrassmannianHopfIdealLocusGrpIso_hom_hom_hom_left_fst_fst :
           ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k))
           (f.pullbackTildeGrassmannianHopfIdealLocusHom H k) ≫
         pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap R H)))
-          ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k) := by
-  let G := (hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))
-  have w := (f.isPullback_pullbackTildeGrassmannianHopfIdealLocusHom H k).w
-  -- Unfolding the definition, `h` is `Iso.trans_hom`, `Iso.symm_hom`, `Iso.app_hom`,
-  -- `Iso.app_inv`, `Grp.comp'`, `Mon.comp_hom'` and `Over.comp_left`, each of which holds by
-  -- `rfl`. They cannot be applied by `rw` or `simp`: the source of the first factor is the
-  -- `Functor.comp` object `((Over.pullback _).mapGrp ⋙ (Over.pullback _).mapGrp).obj G`, which
-  -- agrees with `(Over.pullback _).mapGrp.obj (schemeHopfIdealLocusGrp R H k)` only after
-  -- unfolding `schemeHopfIdealLocusGrp`.
-  have h : (f.pullbackTildeGrassmannianHopfIdealLocusGrpIso H k).hom.hom.hom.left =
-      ((Over.mapGrpPullbackCompOfEq _ w).hom.app G).hom.hom.left ≫
-        ((Over.mapGrpPullbackCompOfEq _ (rfl : _ ≫ f = _)).inv.app G).hom.hom.left :=
-    (rfl)
-  rw [h, Over.mapGrpPullbackCompOfEq_hom_app_hom_hom_eq_pullbackCompIsoOfEq_hom_app,
-    Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app]
-  -- For the same reason the intermediate objects of this composite match those of the
-  -- projection lemmas only up to unfolding, so we compose the lemmas rather than rewrite.
-  exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
-    (Over.pullbackCompIsoOfEq_inv_app_left_fst_fst _ G.X)).trans
-      (Over.pullbackCompIsoOfEq_hom_app_left_fst w G.X))
+          ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k) :=
+  Over.mapGrpPullbackPullbackIsoOfComm_hom_app_hom_hom_left_fst_fst _ _
 
 /-- **The universal subgroup over the Hopf-ideal locus of a pulled-back Hopf algebra.** For a
 commutative Hopf algebra `H` over `R` and `f : X ⟶ Spec R`, write `L_X` for the closed subscheme
@@ -450,6 +436,38 @@ instance isClosedImmersion_grassmannianHopfIdealLocusFamilyToGrp_left :
   MorphismProperty.of_isPullback
     (G.isPullback_grassmannianHopfIdealLocusFamily k).pullbackLift_pullbackLift_snd.flip
     inferInstance
+
+/-- **The universal family is cut out by the universal quotient.** The ideal sheaf of the universal
+family over the Hopf-ideal locus `L` in `G ×_X L` is the inverse image of the ideal sheaf of the
+universal quotient closed subscheme of `G(k, π_* 𝒪_G) ×_X G` along the morphism
+`G ×_X L ⟶ G(k, π_* 𝒪_G) ×_X G` induced by the inclusion of `L`. -/
+theorem ker_grassmannianHopfIdealLocusFamilyToGrp_left :
+    (G.grassmannianHopfIdealLocusFamilyToGrp k).left.ker =
+      (G.hom.grassmannianUniversalIdeal k).comap
+        (pullback.lift (pullback.snd G.hom _ ≫ (G.grassmannianHopfIdealLocus k).subschemeι)
+          (pullback.fst G.hom ((G.grassmannianHopfIdealLocus k).subschemeι ≫
+            Scheme.Modules.grassmannianToBase G.hom.pushforwardStructureAlgebra.X k))
+          ((Category.assoc _ _ _).trans pullback.condition.symm)) := by
+  have e : (G.grassmannianHopfIdealLocusFamilyToGrp k).left =
+      pullback.lift (G.grassmannianHopfIdealLocusFamilyι k ≫
+        (G.hom.grassmannianUniversalIdeal k).subschemeι ≫ pullback.snd _ _)
+        (G.grassmannianHopfIdealLocusFamilyHom k)
+        (by simpa [← pullback.condition] using
+          (G.isPullback_grassmannianHopfIdealLocusFamily k).w =≫
+            Scheme.Modules.grassmannianToBase _ k) :=
+    pullback.hom_ext ((G.grassmannianHopfIdealLocusFamilyToGrp_left_fst k).trans
+      (pullback.lift_fst _ _ _).symm) ((G.grassmannianHopfIdealLocusFamilyToGrp_left_snd k).trans
+      (pullback.lift_snd _ _ _).symm)
+  have hpb : IsPullback (G.grassmannianHopfIdealLocusFamilyToGrp k).left
+      (G.grassmannianHopfIdealLocusFamilyι k)
+      (pullback.lift (pullback.snd G.hom _ ≫ (G.grassmannianHopfIdealLocus k).subschemeι)
+        (pullback.fst G.hom _) ((Category.assoc _ _ _).trans pullback.condition.symm))
+      (G.hom.grassmannianUniversalIdeal k).subschemeι := by
+    rw [e]
+    exact (G.isPullback_grassmannianHopfIdealLocusFamily k).pullbackLift_pullbackLift_snd
+  rw [ker_eq_comap_of_isPullback _ hpb, ker_subschemeι]
+  -- the two sides differ only in the proof that the lifted morphism is well defined
+  rfl
 
 end Inclusion
 

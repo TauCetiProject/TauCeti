@@ -9,9 +9,11 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.Equivariance
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.Exponential
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
+import TauCeti.LinearAlgebra.Eigenspace.AlgHom
 
 /-!
 # Tangent matrices of representations
@@ -23,7 +25,11 @@ of the invariant derivation descends from the general-linear coordinate algebra,
 comes from an upper-unitriangular coefficient matrix or directly from nilpotence of the
 differentiated comodule action.
 
-These statements work over arbitrary commutative base rings. Tangent matrix entries may take
+Suppose a point of an affine group over a domain scales a tangent vector by a scalar
+that is not a root of unity. The vector acts nilpotently on each representation on a
+finite torsion-free module. Over a field, the invariant derivation is locally nilpotent.
+
+The other statements work over arbitrary commutative base rings. Tangent matrix entries may take
 values in any commutative coefficient algebra. No reducedness or characteristic assumption is
 needed.
 
@@ -41,6 +47,10 @@ needed.
 * `Derivation.exists_iterate_leftInvariantDerivation_eq_zero_of_isNilpotent_differential`:
   a surjective coordinate representation with nilpotent differentiated action makes the invariant
   derivation locally nilpotent.
+* `Derivation.isNilpotent_differential_of_adDerivation_eq_smul`,
+  `Derivation.exists_iterate_leftInvariantDerivation_eq_zero_of_adDerivation_eq_smul`: a point
+  that scales a tangent vector by a scalar that is not a root of unity gives these
+  nilpotence results.
 
 ## References
 
@@ -132,5 +142,45 @@ theorem exists_iterate_leftInvariantDerivation_eq_zero_of_isNilpotent_differenti
   exact hd.map (LinearMap.toMatrixAlgEquiv b).toRingHom
 
 end Differential
+
+section Scaled
+
+variable {k H M : Type*} [CommRing k] [IsDomain k] [CommRing H] [HopfAlgebra k H] [AddCommGroup M]
+  [Module k M] [Comodule k H M] {d : Derivation k H (Bialgebra.CounitAlgebra k H k)}
+  {g : WithConv (H →ₐ[k] k)} {c : k}
+
+/-- Let `g` be a point of an affine group over a domain. Suppose `Ad(g) d = c • d`
+and `c` is not a root of unity. Then `d` acts nilpotently on each representation
+on a finite torsion-free module. -/
+theorem isNilpotent_differential_of_adDerivation_eq_smul [Module.Finite k M]
+    [Module.IsTorsionFree k M] (hc : ¬IsOfFinOrder c)
+    (h : adDerivation k ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k).symm g) d = c • d) :
+    IsNilpotent (Comodule.differential (R := k) (H := H) (M := M) d) := by
+  refine (Algebra.IsIntegral.isIntegral (R := k) _).isAlgebraic.isNilpotent_of_mul_eq_smul_mul
+    ((Group.isUnit g).map (Comodule.basePointsRepresentation (H := H) M)) hc ?_
+  rw [Comodule.basePointsRepresentation_mul_differential, h, _root_.map_smul, smul_mul_assoc]
+
+end Scaled
+
+section ScaledField
+
+variable {k H : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
+  {d : Derivation k H (Bialgebra.CounitAlgebra k H k)}
+  {g : WithConv (H →ₐ[k] k)} {c : k}
+
+/-- **A tangent vector scaled by a rational point is nilpotent.** Let `Ad(g) d = c • d` for a point
+`g` of an affine group over a field, where `c` is not a root of unity. Then the invariant derivation
+of `d` is locally nilpotent. For the monodromy operator of a Weil–Deligne parameter, `g` is the
+image of a Frobenius element and `c` is a power of `q`. -/
+theorem exists_iterate_leftInvariantDerivation_eq_zero_of_adDerivation_eq_smul
+    (hc : ¬IsOfFinOrder c)
+    (h : adDerivation k ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k).symm g) d = c • d)
+    (x : H) : ∃ n, (Bialgebra.leftInvariantDerivation d)^[n] x = 0 := by
+  refine Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isNilpotent
+    (fun N hN ↦ ?_) x
+  have : Module.Finite k N := hN
+  exact isNilpotent_differential_of_adDerivation_eq_smul hc h
+
+end ScaledField
 
 end Derivation

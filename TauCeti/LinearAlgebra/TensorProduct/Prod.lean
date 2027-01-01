@@ -44,8 +44,12 @@ the product of its base changes to `A` and to `B`.
   transported to the scalar extensions of the coefficient products.
 * `TensorProduct.prodRight_rTensor`: `TensorProduct.prodRight` commutes with `f.rTensor` for a
   linear map `f` of the left factor.
+* `TensorProduct.lTensor_coprod_prodRight_symm`: `(f.coprod g).lTensor N` adds `f.lTensor N` and
+  `g.lTensor N`, under `TensorProduct.prodRight`.
 * `TensorProduct.prod_lTensor_injective_iff`: `f.lTensor N` and `g.lTensor N` are jointly injective
   exactly when `(f.prod g).lTensor N` is injective.
+* `TensorProduct.rTensor_inl_fst_add_inr_snd`: an element of `(M₂ × M₃) ⊗[R] M₁` is the sum of its
+  two components.
 -/
 
 public section
@@ -217,6 +221,14 @@ theorem prodRight_rTensor (f : M₁ →ₗ[R] M₁') (x : M₁ ⊗[R] (M₂ × M
     rw [map_add, map_add, hx, hy, map_add]
     ext <;> simp
 
+/-- An element of `(M₂ × M₃) ⊗[R] M₁` is the sum of the images of its two components. -/
+theorem rTensor_inl_fst_add_inr_snd (x : (M₂ × M₃) ⊗[R] M₁) :
+    (LinearMap.inl R M₂ M₃).rTensor M₁ ((LinearMap.fst R M₂ M₃).rTensor M₁ x) +
+      (LinearMap.inr R M₂ M₃).rTensor M₁ ((LinearMap.snd R M₂ M₃).rTensor M₁ x) = x := by
+  induction x with
+  | tmul m n => simp [← add_tmul]
+  | add x y hx hy => simp only [map_add]; rw [add_add_add_comm, hx, hy]
+
 end RTensor
 
 section LTensor
@@ -233,6 +245,21 @@ theorem prodRight_lTensor_prod (S : Type*) [Semiring S] [Algebra R S] [Module S 
   induction x with
   | tmul n m => simp
   | add x y hx hy => simp [hx, hy]
+
+/-- Tensoring a map out of a product, on a pair of tensors, adds the tensors of its two
+components. -/
+@[simp]
+theorem lTensor_coprod_prodRight_symm (S : Type*) [Semiring S] [Algebra R S] [Module S N]
+    [IsScalarTower R S N] (f : M₂ →ₗ[R] M₁) (g : M₃ →ₗ[R] M₁) (y : N ⊗[R] M₂) (z : N ⊗[R] M₃) :
+    (f.coprod g).lTensor N ((prodRight R S N M₂ M₃).symm (y, z)) =
+      f.lTensor N y + g.lTensor N z := by
+  obtain ⟨t, ht⟩ := (prodRight R S N M₂ M₃).surjective (y, z)
+  obtain ⟨rfl, rfl⟩ := Prod.ext_iff.mp ht
+  rw [Prod.mk.eta, LinearEquiv.symm_apply_apply]
+  clear ht
+  induction t with
+  | tmul n m => simp [tmul_add]
+  | add t t' h h' => simp [h, h', add_add_add_comm]
 
 /-- `f.lTensor N` and `g.lTensor N` are jointly injective if and only if `(f.prod g).lTensor N` is
 injective. The version for finite families is `TensorProduct.pi_lTensor_injective_iff`. -/
@@ -274,5 +301,17 @@ theorem prodRight_prodCongrOfBaseChange_apply (e : S ⊗[R] M ≃ₗ[S] S ⊗[R]
     TensorProduct.prodRight R S S N N' (e.prodCongrOfBaseChange f x) =
       Prod.map e f (TensorProduct.prodRight R S S M M' x) := by
   rw [prodCongrOfBaseChange_apply, LinearEquiv.apply_symm_apply]
+
+/-- Scalar extension commutes with the product of linear equivalences under tensor
+distributivity. -/
+theorem baseChange_prodCongr (e : M ≃ₗ[R] N) (f : M' ≃ₗ[R] N') :
+    (e.prodCongr f).baseChange R S _ _ =
+      (e.baseChange R S _ _).prodCongrOfBaseChange (f.baseChange R S _ _) := by
+  ext x
+  induction x using TensorProduct.inductionOn with
+  | tmul a p =>
+    apply (TensorProduct.prodRight R S S N N').injective
+    simp [prodCongr_apply, Prod.map]
+  | add x y hx hy => simp [hx, hy]
 
 end LinearEquiv
