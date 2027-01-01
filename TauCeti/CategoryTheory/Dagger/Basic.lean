@@ -312,9 +312,9 @@ theorem eq_comp_dagger_of_comp_eq {u : Y ⟶ Z} {v : Y ⟶ X} {w : Z ⟶ X}
     (hw : w ≫ dagger w = 𝟙 Z) (h : u ≫ w = v) : u = v ≫ dagger w := by
   rw [← h, Category.assoc, hw, Category.comp_id]
 
-/-- A coisometry `a`, with `dagger a ≫ a = 𝟙`, which satisfies `dagger t ≫ a = a` for an arrow
-`t = a ≫ s` that factors through it has `a ≫ dagger a = t`. In operator notation: taking adjoints in
-`a = a t† = a a† s† = s†` gives `s = a†`, so `t = s a = a† a`. -/
+/-- Let `a` be a coisometry, `dagger a ≫ a = 𝟙`, and let `t = a ≫ s` factor through `a`. If
+`dagger t ≫ a = a`, then `a ≫ dagger a = t`. In operator notation: if `a a† = 1`, `t = s a` and
+`a t† = a`, then `a† a = t`. -/
 theorem self_comp_dagger_eq_of_coisometry {a : X ⟶ Y} {t : X ⟶ X} (ha : dagger a ≫ a = 𝟙 Y)
     {s : Y ⟶ X} (hs : a ≫ s = t) (ht : dagger t ≫ a = a) : a ≫ dagger a = t := by
   have h : dagger s = a := by simpa [← hs, ha] using ht
