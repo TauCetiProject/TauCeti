@@ -50,6 +50,8 @@ restriction of `ρ` by a theorem.
   `N` is the same for `ρ` and for the restriction of `ρ` to `P`.
 * `Representation.map_coinvariantsKer_comp_subtype`: the operator of `g` carries the coinvariant
   kernel of a subgroup `N` onto that of `g N g⁻¹`.
+* `Representation.map_apply_eq_of_coinvariantsKer_comp_le`: a linear map that vanishes on the
+  coinvariant kernel of a restriction `ρ ∘ ψ` along `ψ : H → G` is constant on the orbits of `H`.
 -/
 
 public section
@@ -205,6 +207,18 @@ theorem coinvariantsKer_comp_subtype_subgroupOf {k G V : Type*} [CommRing k] [Gr
       Coinvariants.ker (ρ.comp N.subtype) := by
   rw [MonoidHom.comp_assoc, ← coinvariantsKer_comp_subtype_range, MonoidHom.range_comp,
     Subgroup.range_subtype, Subgroup.map_subgroupOf_eq_of_le h]
+
+/-- Let `ψ : H →* G` be a homomorphism of monoids. A linear map that vanishes on the coinvariant
+kernel of the restriction of `ρ` along `ψ` is constant on the orbits of `H`. For the inclusion of a
+subgroup `N`, this kernel is the span `V(N)` of the vectors `n v - v` with `n ∈ N`. -/
+theorem map_apply_eq_of_coinvariantsKer_comp_le {k G H V P : Type*} [CommRing k] [Monoid G]
+    [Monoid H] [AddCommGroup V] [Module k V] [AddCommMonoid P] [Module k P]
+    (ρ : Representation k G V) {ψ : H →* G} {f : V →ₗ[k] P}
+    (hf : Coinvariants.ker (ρ.comp ψ) ≤ LinearMap.ker f) (h : H) (v : V) :
+    f (ρ (ψ h) v) = f v := by
+  have h0 : f (ρ (ψ h) v - v) = 0 :=
+    LinearMap.mem_ker.1 (hf (Coinvariants.mem_ker_of_eq h v _ rfl))
+  rw [← sub_add_cancel (ρ (ψ h) v) v, map_add, h0, zero_add]
 
 open scoped Pointwise in
 /-- **Coinvariants of a conjugate subgroup.** The operator `ρ g` carries the augmentation submodule
