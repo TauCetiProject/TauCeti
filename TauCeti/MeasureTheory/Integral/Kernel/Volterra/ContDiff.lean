@@ -9,10 +9,10 @@ public import TauCeti.MeasureTheory.Integral.Kernel.Volterra.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.TangentCone.Prod
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.ContDiff.Uncurry
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Smooth Volterra kernels
@@ -100,13 +100,7 @@ theorem hasDerivAt_integral_volterra_mul {d : ℝ × ℝ → ℝ} {y : ℝ → �
     rw [intervalIntegral.integral_comp_add_left (fun s ↦ K r s * y s)]
     simp
   have hta : t - a ∈ Ioo 0 (T - a) := ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  have hnhds := Icc_mem_nhds hta.1 hta.2
-  have hF : HasDerivAt (fun u ↦ ∫ v in (0 : ℝ)..u, q v) (q (t - a)) (t - a) :=
-    intervalIntegral.integral_hasDerivAt_right
-      ((hq.mono (Icc_subset_Icc_right hta.2.le)).intervalIntegrable_of_Icc hta.1.le)
-      (hq.mono Ioo_subset_Icc_self |>.stronglyMeasurableAtFilter isOpen_Ioo _ hta)
-      (hq.continuousAt hnhds)
-  have h := (hF.comp_sub_const t a).congr_of_eventuallyEq
+  have h := ((hq.integral_hasDerivAt_of_mem_Ioo hta).comp_sub_const t a).congr_of_eventuallyEq
     (Filter.eventually_of_mem (Icc_mem_nhds ht.1 ht.2) hprim)
   refine h.congr_deriv ?_
   simp only [q, add_sub_cancel]

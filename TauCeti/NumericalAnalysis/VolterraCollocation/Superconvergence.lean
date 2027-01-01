@@ -9,8 +9,10 @@ public import TauCeti.NumericalAnalysis.CollocationMoment
 public import TauCeti.NumericalAnalysis.VolterraCollocation.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.Polynomial.OfFn
 import TauCeti.Analysis.Calculus.Taylor.Directional
 import TauCeti.Analysis.Polynomial.CoeffBound
+import TauCeti.Data.Finset.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Partition
 import TauCeti.MeasureTheory.Integral.Kernel.Volterra.ContDiff
 import TauCeti.Order.Fin.Basic
@@ -238,10 +240,6 @@ private theorem mem_triangle (x : CollocationCell T D c K g) {r v : ℝ} (hr : r
     (hv : v ∈ Icc 0 (x.a + r)) : (x.a + r, v) ∈ volterraTriangle T :=
   mem_volterraTriangle.2 ⟨hv.1, hv.2, by linarith [hr.2, x.add_le, x.le_T]⟩
 
-private theorem eval_eq_sum (x : CollocationCell T D c K g) (r : ℝ) :
-    x.p.eval r = ∑ k ∈ Finset.range m, x.p.coeff k * r ^ k :=
-  eval_eq_sum_range' x.natDegree_lt r
-
 /-- Integrals over `[0, a]` of a bounded function against `u` are bounded. -/
 private theorem abs_integral_mul_le (x : CollocationCell T D c K g) {φ : ℝ → ℝ} {A : ℝ}
     (hφ : ∀ v ∈ Icc 0 x.a, |φ v| ≤ A) : |∫ v in (0 : ℝ)..x.a, φ v * x.u v| ≤ A * D := by
@@ -346,7 +344,8 @@ private theorem iterate_eq (hK : ContinuousOn (Function.uncurry K) (volterraTria
     rw [uIcc_of_le (by linarith [hr.1])]
     exact hK.comp (f := fun v ↦ (x.a + r, v)) (by fun_prop) fun v hv ↦
       x.mem_triangle hr ⟨x.a_nonneg.trans hv.1, hv.2⟩
-  simp only [iterate, moment, x.eval_eq_sum, Finset.mul_sum, mul_left_comm (K _ _)]
+  simp only [iterate, moment, eval_eq_sum_range' x.natDegree_lt, Finset.mul_sum,
+    mul_left_comm (K _ _)]
   have hint (k : ℕ) : IntervalIntegrable
       (fun v ↦ x.p.coeff k * (K (x.a + r) v * (v - x.a) ^ k)) volume x.a (x.a + r) :=
     (hKr.mul (by fun_prop)).intervalIntegrable.const_mul _
@@ -423,22 +422,19 @@ private theorem exists_abs_coeff_mul_pow_sub_le_succ (hc : Function.Injective c)
   have hw := x.w_pos
   have hM0 : 0 ≤ M' := (abs_nonneg _).trans (hb x 0)
   -- `q` is the expansion of order `j + 1` of the iterated solution.
-  set q : ℝ[X] := ∑ i ∈ Finset.range (j + 1), C (b x i) * X ^ i
-  have hqc : q.coeff k = if k < j + 1 then b x k else 0 := by
-    simp [q, coeff_C_mul, coeff_X_pow]
-  have hq : q.natDegree < m := by
-    refine lt_of_le_of_lt (natDegree_sum_le_of_forall_le _ _ (n := j) fun i hi ↦ ?_) hj
-    exact (natDegree_C_mul_X_pow_le _ _).trans (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))
+  set q : ℝ[X] := ofFn (j + 1) fun i ↦ b x i
+  have hq : q.natDegree < m := (ofFn_natDegree_lt j.succ_pos _).trans_le hj
   have hdiff := hA (q := x.p - q)
     ((natDegree_sub_le _ _).trans_lt (max_lt x.natDegree_lt hq))
     (ε := M' * x.w ^ (j + 1)) hw.le (by positivity) (fun i ↦ by
       rw [eval_sub, x.eval_eq i]
       refine le_trans (le_of_eq ?_) ((hM' x _ (x.mul_mem hc01 i)).trans (mul_le_mul_of_nonneg_left
         (pow_le_pow_left₀ (x.mul_mem hc01 i).1 (x.mul_mem hc01 i).2 _) hM0))
-      simp [q, iterate, eval_finsetSum]) k
-  rw [coeff_sub, hqc] at hdiff
-  split_ifs at hdiff with hk
-  · rw [Nat.sub_eq_zero_of_le hk.le, pow_zero, mul_one]
+      rw [eval_ofFn, Fin.sum_univ_eq_sum_range (fun i ↦ b x i * (x.w * c _) ^ i), iterate]) k
+  rw [coeff_sub] at hdiff
+  rcases lt_or_ge k (j + 1) with hk | hk
+  · rw [ofFn_coeff_eq_val_of_lt _ hk] at hdiff
+    rw [Nat.sub_eq_zero_of_le hk.le, pow_zero, mul_one]
     have hle : |x.p.coeff k - b x k| ≤ A * M' * x.w ^ (j + 1 - k) := by
       rw [← pow_sub_mul_pow x.w hk.le, ← mul_assoc, ← mul_assoc] at hdiff
       exact le_of_mul_le_mul_right hdiff (pow_pos hw k)
@@ -448,8 +444,8 @@ private theorem exists_abs_coeff_mul_pow_sub_le_succ (hc : Function.Injective c)
     calc |x.p.coeff k| ≤ |b x k| + |x.p.coeff k - b x k| := by
           simpa using abs_add_le (b x k) (x.p.coeff k - b x k)
       _ ≤ _ := add_le_add (hb x k) (hle.trans (mul_le_mul_of_nonneg_left hpow (by positivity)))
-  · push Not at hk
-    rw [sub_zero, ← pow_sub_mul_pow x.w hk, ← mul_assoc, ← mul_assoc] at hdiff
+  · rw [ofFn_coeff_eq_zero_of_ge _ hk, sub_zero, ← pow_sub_mul_pow x.w hk, ← mul_assoc,
+      ← mul_assoc] at hdiff
     refine (le_of_mul_le_mul_right hdiff (pow_pos hw _)).trans ?_
     have h1 : 1 ≤ max 1 T ^ (j + 1) := one_le_pow₀ (le_max_left 1 T)
     nlinarith [mul_nonneg hA0 hM0]
@@ -493,7 +489,8 @@ private theorem exists_abs_integral_le {κ : ℕ} (hc : Function.Injective c)
   obtain ⟨M, hM⟩ := exists_abs_coeff_le (D := D) hc hc01 (Nat.le_add_right m κ) hK hg hT
   have hp : HasUniformExpansion (CollocationCell.w (T := T) (D := D) (c := c) (K := K) (g := g)) n
       fun x r ↦ x.p.eval r :=
-    (HasUniformExpansion.sum_pow w_le m fun x k _ ↦ hM x k).congr fun x r _ ↦ x.eval_eq_sum r
+    (HasUniformExpansion.sum_pow w_le m fun x k _ ↦ hM x k).congr fun x r _ ↦
+      eval_eq_sum_range' x.natDegree_lt r
   have hU : HasUniformExpansion (CollocationCell.w (T := T) (D := D) (c := c) (K := K) (g := g)) n
       iterate :=
     ((hasUniformExpansion_history hK hg hT).add (.sum (Finset.range m) fun k _ ↦
@@ -514,20 +511,17 @@ private theorem exists_abs_integral_le {κ : ℕ} (hc : Function.Injective c)
   have h := abs_integral_le_of_collocationMoment_eq_zero_of_abs_sub_eval_le (a := x.a)
     (b := x.a + x.w) hc hc01 hJ (ε := max M' 0 * x.w ^ n) (by linarith [x.w_pos])
     (F := fun s ↦ R x.τ s * (x.p.eval (s - x.a) - x.iterate (s - x.a)))
-    (q := ∑ k ∈ Finset.range n, b x k • (X - C x.a) ^ k) (fun j ↦ ?_) ?_ fun s hs ↦ ?_
+    (q := taylor (-x.a) (ofFn n fun k ↦ b x k)) (fun j ↦ ?_)
+    ((degree_taylor _ _).trans_lt (ofFn_degree_lt _)) fun s hs ↦ ?_
   · rwa [add_sub_cancel_left, ← mul_assoc] at h
   · simp only [add_sub_cancel_left, mul_comm (c j)]
     rw [x.eval_eq j, iterate, sub_self, mul_zero]
-  · refine (degree_sum_le _ _).trans_lt ((Finset.sup_lt_iff (WithBot.bot_lt_coe n)).2
-      fun k hk ↦ ?_)
-    refine (degree_smul_le _ _).trans_lt ?_
-    rw [degree_pow, degree_X_sub_C, nsmul_one]
-    exact Nat.cast_lt.2 (Finset.mem_range.1 hk)
   · have hr : s - x.a ∈ Icc 0 x.w := ⟨by linarith [hs.1], by linarith [hs.2]⟩
     have h' := hM' x _ hr
     simp only [Prod.smul_mk, smul_eq_mul, mul_zero, mul_one, Prod.mk_add_mk, add_zero,
       add_sub_cancel, Function.uncurry_apply_pair] at h'
-    simp only [eval_finsetSum, eval_smul, smul_eq_mul, eval_pow, eval_sub, eval_X, eval_C]
+    rw [taylor_eval, ← sub_eq_add_neg, eval_ofFn,
+      Fin.sum_univ_eq_sum_range (fun k ↦ b x k * (s - x.a) ^ k)]
     refine h'.trans (mul_le_mul (le_max_left _ _) (pow_le_pow_left₀ hr.1 hr.2 n)
       (pow_nonneg hr.1 n) (le_max_right _ _))
 
@@ -577,11 +571,6 @@ private theorem integral_eq_sum_add_of_eqOn (ht : IsVolterraMesh T h t) {i : Fin
   · exact intervalIntegral.integral_congr_Ioo_of_le hb.1 fun s hs ↦
       hF i le_rfl s ⟨hs.1, hs.2.trans_le hb.2⟩ hs.2
 
-private theorem filter_le_eq_insert (n : Fin N) :
-    Finset.univ.filter (· ≤ n) = insert n (Finset.univ.filter (· < n)) := by
-  ext k
-  simp [le_iff_eq_or_lt]
-
 /-- The integral up to the right end of the cell `n`, as a sum over all cells up to `n`. -/
 private theorem integral_eq_sum_of_eqOn (ht : IsVolterraMesh T h t) (n : Fin N) {f : ℝ → ℝ}
     {F : Fin N → ℝ → ℝ} (hf : IntervalIntegrable f volume 0 (t n.succ))
@@ -590,7 +579,9 @@ private theorem integral_eq_sum_of_eqOn (ht : IsVolterraMesh T h t) (n : Fin N) 
       ∫ s in t k.castSucc..t k.succ, F k s := by
   rw [integral_eq_sum_add_of_eqOn ht (right_mem_Icc.2 (sub_pos.1 (ht.sub_pos n)).le) hf
     fun k hk s hs _ ↦ hF k hk s hs, add_comm,
-    filter_le_eq_insert, Finset.sum_insert (by simp)]
+    show Finset.univ.filter (· ≤ n) = insert n (Finset.univ.filter (· < n)) from
+      Finset.filter_le_eq_insert_filter_lt (o := id) Function.injective_id n,
+    Finset.sum_insert (by simp)]
 
 /-- On the closed cell `k`, the Volterra integral of a function `u` that agrees with the
 collocation solution in the open cells, as in the collocation equations. -/
@@ -835,7 +826,9 @@ theorem volterraCollocation_nodal_error_le {κ : ℕ} (hc : Function.Injective c
   rw [hj, one_mul, add_sub_cancel, add_assoc] at h
   rw [h]
   convert hnodal n using 4
-  rw [filter_le_eq_insert, Finset.sum_insert (by simp), add_comm]
+  rw [show Finset.univ.filter (· ≤ n) = insert n (Finset.univ.filter (· < n)) from
+    Finset.filter_le_eq_insert_filter_lt (o := id) Function.injective_id n,
+    Finset.sum_insert (by simp), add_comm]
 
 end Mesh
 
