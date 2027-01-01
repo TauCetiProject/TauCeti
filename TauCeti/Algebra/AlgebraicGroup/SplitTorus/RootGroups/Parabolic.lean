@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 
 /-!
@@ -19,19 +20,19 @@ let `ψ` and `ψ'` be cocharacters of `T`. This file compares the dynamic subgro
 `P(ψ')` of `G` through the signs of the pairings `⟨α_i, ψ⟩` and `⟨α_i, ψ'⟩` with the roots.
 
 The point `x_i(a)` lies in `U(ψ)` if and only if `⟨α_i, ψ⟩ > 0` or `a = 0`, over every commutative
-algebra. For a smooth group and points over a field, the Lie algebras of the base change decide the
-inclusions: `P(ψ) ⊆ P(ψ')` if `⟨α_i, ψ'⟩ ≥ 0` whenever `⟨α_i, ψ⟩ ≥ 0`, and `U(ψ) ⊆ P(ψ')` if
-`⟨α_i, ψ'⟩ ≥ 0` whenever `⟨α_i, ψ⟩ > 0`. The first inclusion needs `G` connected over the field,
-because `P(ψ)` is the whole group for `ψ = 1`.
+algebra. If `K` is a field over the base with `G_K` smooth, then the Lie algebra of `G_K` gives two
+inclusions on points over every commutative `K`-algebra: `P(ψ) ⊆ P(ψ')` if `⟨α_i, ψ'⟩ ≥ 0` whenever
+`⟨α_i, ψ⟩ ≥ 0`, and `U(ψ) ⊆ P(ψ')` if `⟨α_i, ψ'⟩ ≥ 0` whenever `⟨α_i, ψ⟩ > 0`. The first inclusion
+needs `G_K` connected, because `P(ψ)` is the whole group for `ψ = 1`.
 
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_unipotent_cocharacter_iff`: the root groups
   in `U(ψ)`.
 * `TauCeti.SplitMaximalTorus.RootGroups.parabolic_cocharacter_le_parabolic_cocharacter`: the
-  inclusion `P(ψ) ⊆ P(ψ')` over a field.
+  inclusion `P(ψ) ⊆ P(ψ')` over algebras over a field.
 * `TauCeti.SplitMaximalTorus.RootGroups.unipotent_cocharacter_le_parabolic_cocharacter`: the
-  inclusion `U(ψ) ⊆ P(ψ')` over a field.
+  inclusion `U(ψ) ⊆ P(ψ')` over algebras over a field.
 
 ## References
 
@@ -72,21 +73,25 @@ end RootPoints
 
 section Field
 
-variable [Algebra.Smooth R H] {T : SplitMaximalTorus R H r}
-  {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P)
+variable [Algebra.FiniteType R H] [Module.Projective R (Bialgebra.CotangentSpace R H)]
+  {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P)
   (K : Type u) [Field K] [Algebra R K]
+  {A : Type*} [CommRing A] [Algebra R A] [Algebra K A] [IsScalarTower R K A]
   {ψ ψ' : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
 
 include D
 
 /-- **Inclusion of dynamic parabolic subgroups over a field.** If `⟨α_i, ψ'⟩ ≥ 0` for every root
 `α_i` with `⟨α_i, ψ⟩ ≥ 0`, then the dynamic parabolic subgroup of `ψ` lies in that of `ψ'` on points
-over every field `K` over `R` with `G_K` connected. -/
-theorem parabolic_cocharacter_le_parabolic_cocharacter [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))]
+over every commutative algebra over a field `K` over `R` with `G_K` connected. Here `G` is of finite
+type over `R` with projective cotangent space, so that `G_K` is smooth. -/
+theorem parabolic_cocharacter_le_parabolic_cocharacter
+    [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))]
     (h : ∀ i, 0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ →
       0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ') :
-    parabolic K (T.coordinateMap.hom.cocharacter ψ) ≤
-      parabolic K (T.coordinateMap.hom.cocharacter ψ') := by
+    parabolic A (T.coordinateMap.hom.cocharacter ψ) ≤
+      parabolic A (T.coordinateMap.hom.cocharacter ψ') := by
+  have := D.algebraSmooth_baseChange K
   intro g hg
   rw [← baseChangePointsMulEquiv_mem_parabolic_iff (S := K),
     ← BialgHom.cocharacter_monoidAlgebraBaseChange, ← hom_baseChange_coordinateMap,
@@ -99,12 +104,13 @@ theorem parabolic_cocharacter_le_parabolic_cocharacter [ConnectedSpace (PrimeSpe
 
 /-- **A dynamic unipotent subgroup inside a dynamic parabolic subgroup over a field.** If
 `⟨α_i, ψ'⟩ ≥ 0` for every root `α_i` with `⟨α_i, ψ⟩ > 0`, then the dynamic unipotent subgroup of `ψ`
-lies in the dynamic parabolic subgroup of `ψ'` on points over every field `K` over `R`. -/
-theorem unipotent_cocharacter_le_parabolic_cocharacter
+lies in the dynamic parabolic subgroup of `ψ'` on points over every commutative algebra over a field
+`K` over `R` with `G_K` smooth, if `G` is of finite type with projective cotangent space. -/
+theorem unipotent_cocharacter_le_parabolic_cocharacter [Algebra.Smooth K (K ⊗[R] H)]
     (h : ∀ i, 0 < DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ →
       0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ') :
-    unipotent K (T.coordinateMap.hom.cocharacter ψ) ≤
-      parabolic K (T.coordinateMap.hom.cocharacter ψ') := by
+    unipotent A (T.coordinateMap.hom.cocharacter ψ) ≤
+      parabolic A (T.coordinateMap.hom.cocharacter ψ') := by
   intro g hg
   rw [← baseChangePointsMulEquiv_mem_unipotent_iff (S := K),
     ← BialgHom.cocharacter_monoidAlgebraBaseChange, ← hom_baseChange_coordinateMap,

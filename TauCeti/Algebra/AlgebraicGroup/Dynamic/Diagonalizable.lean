@@ -54,8 +54,10 @@ projective.
   not `π` is surjective.
 * `BialgHom.HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff`: a point `x(a)` of a subgroup
   `𝔾ₐ` normalized through the character `α` lies in `Z_G(λ)` if and only if `⟨α, ψ⟩ = 0` or `a = 0`.
-* `BialgHom.HasConjugationWeight.mapDomain_mem_unipotent_cocharacter_iff`: the point `x(a)` lies in
-  `U_G(λ)` if and only if `0 < ⟨α, ψ⟩` or `a = 0`.
+* `BialgHom.HasConjugationWeight.mapDomain_mem_unipotent_cocharacter`: if `0 < ⟨α, ψ⟩`, then a
+  homomorphism `x : 𝔾ₐ → G` on which `D(X)` acts through `α` has its points in `U_G(λ)`.
+* `BialgHom.HasConjugationWeight.mapDomain_mem_unipotent_cocharacter_iff`: if `x` is a closed
+  immersion, the point `x(a)` lies in `U_G(λ)` if and only if `0 < ⟨α, ψ⟩` or `a = 0`.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker` and
   `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_ker`: `D(X) → G` factors through `Z_G(λ)`
   and `P_G(λ)`.
@@ -141,6 +143,16 @@ theorem mem_range_mapDomain_sup_unipotent_cocharacter_iff {A : Type*} [CommRing 
     exact Subgroup.mul_mem_sup ⟨t, rfl⟩ hu
 
 open AdditiveGroup Cocharacter LaurentPolynomial in
+/-- The constant Laurent family at the point `x(a)` of a homomorphism `x` from `𝔾ₐ` is the point of
+`x` with constant parameter `a`. -/
+theorem constPoint_mapDomain_gaPointsMulEquiv_symm {R H A : Type*} [CommSemiring R] [Semiring H]
+    [Bialgebra R H] [CommSemiring A] [Algebra R A] (x : H →ₐc[R] SymmetricAlgebra R R) (a : A) :
+    constPoint A (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
+      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (C a))) := by
+  rw [constPoint_apply, ← AlgHom.mapValue_apply, mapValue_mapDomain_gaPointsMulEquiv_symm,
+    IsScalarTower.coe_toAlgHom', ← LaurentPolynomial.C_eq_algebraMap]
+
+open AdditiveGroup Cocharacter LaurentPolynomial in
 /-- **A subgroup `𝔾ₐ` in the centralizer of a cocharacter.** Let `x : 𝔾ₐ → G` be a closed subgroup
 that `D(X)` normalizes through the character `α`, and let `ψ` be a cocharacter of `D(X)`. The point
 `x(a)` lies in the centralizer of the cocharacter of `ψ` exactly when `⟨α, ψ⟩ = 0` or `a = 0`. -/
@@ -151,15 +163,12 @@ theorem HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff {R H X A : Type*
     (ψ : X →* Multiplicative ℤ) (a : A) :
     x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ levi A (π.cocharacter ψ) ↔
       DiagonalizableGroup.pairing α ψ = 0 ∨ a = 0 := by
-  have hconst : constPoint A (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
-      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (C a))) := by
-    rw [constPoint_apply, ← AlgHom.mapValue_apply, mapValue_mapDomain_gaPointsMulEquiv_symm,
-      IsScalarTower.coe_toAlgHom', ← LaurentPolynomial.C_eq_algebraMap]
   have hmul := h.pointsHom_mul_mapDomain ψ (genericUnit A) (C a)
   have hT (n : ℤ) : C a * T n = C a ↔ n = 0 ∨ a = 0 := by
     rw [← single_eq_C_mul_T, ← single_eq_C, AddMonoidAlgebra.single_inj]
     tauto
-  rw [mem_levi_iff, conjugate_apply, hconst, genericPoint_eq_pointsHom, hmul, mul_inv_cancel_right,
+  rw [mem_levi_iff, conjugate_apply, constPoint_mapDomain_gaPointsMulEquiv_symm,
+    genericPoint_eq_pointsHom, hmul, mul_inv_cancel_right,
     (mapDomain_injective_of_surjective x hx).eq_iff]
   simp [hT]
 
@@ -241,9 +250,12 @@ open AdditiveGroup Cocharacter LaurentPolynomial
 variable {R H X A : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommRing A]
   [Algebra R A] {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
 
-/-- If `0 < ⟨α, ψ⟩`, then conjugation by `ψ(t)` multiplies the parameter of `x` by a positive power
-of `t`, which tends to `0`. Hence `x` lies in the dynamic unipotent subgroup of `ψ`. -/
-private theorem HasConjugationWeight.mapDomain_mem_unipotent_cocharacter
+/-- **A homomorphism from `𝔾ₐ` into the dynamic unipotent subgroup of a cocharacter.** Let
+`x : 𝔾ₐ → G` be a homomorphism on which `D(X)` acts through the character `α`, and let `ψ` be a
+cocharacter of `D(X)` with `0 < ⟨α, ψ⟩`. Then conjugation by `ψ(t)` multiplies the parameter of `x`
+by a positive power of `t`, which tends to `0`. Hence every point `x(a)` lies in the dynamic
+unipotent subgroup of the cocharacter of `ψ`. -/
+theorem HasConjugationWeight.mapDomain_mem_unipotent_cocharacter
     (h : x.HasConjugationWeight π α) (ψ : X →* Multiplicative ℤ)
     (hα : 0 < DiagonalizableGroup.pairing α ψ) (a : A) :
     x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ unipotent A (π.cocharacter ψ) := by
@@ -252,19 +264,18 @@ private theorem HasConjugationWeight.mapDomain_mem_unipotent_cocharacter
   have hF : ofPolyPoint A (x.mapDomain
       (gaPointsMulEquiv.symm (.ofAdd (Polynomial.C a * Polynomial.X ^ n)))) =
       conjugate A (π.cocharacter ψ) (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) := by
-    have h := h.pointsHom_mul_mapDomain ψ (genericUnit A) (C a)
-    rw [hn] at h
-    rw [conjugate_apply, constPoint_apply, ← AlgHom.mapValue_apply, ofPolyPoint_def,
-      mapValue_mapDomain_gaPointsMulEquiv_symm, mapValue_mapDomain_gaPointsMulEquiv_symm,
-      IsScalarTower.coe_toAlgHom', ← LaurentPolynomial.C_eq_algebraMap, genericPoint_eq_pointsHom,
-      h, mul_inv_cancel_right]
-    refine congrArg (fun b ↦ x.mapDomain (gaPointsMulEquiv.symm (.ofAdd b))) ?_
-    rw [mul_comm]
-    simp
+    -- Both sides are points of `x`, with parameters `a T ^ n` and `T ^ n a`.
+    have hparam : Polynomial.toLaurent (Polynomial.C a * Polynomial.X ^ n) =
+        C a * T (DiagonalizableGroup.pairing α ψ) := by
+      simp [hn]
+    rw [conjugate_apply, constPoint_mapDomain_gaPointsMulEquiv_symm, genericPoint_eq_pointsHom,
+      h.pointsHom_mul_mapDomain, mul_inv_cancel_right, ofPolyPoint_def,
+      mapValue_mapDomain_gaPointsMulEquiv_symm]
+    simp [hparam]
+  have hzero : Polynomial.aeval (0 : A) (Polynomial.C a * Polynomial.X ^ n) = 0 := by simp [hn0]
   refine mem_unipotent_iff.mpr ⟨mem_parabolic_of_eq hF, ?_⟩
   rw [limit_apply, extend_unique hF, evalZeroPoint_def, mapValue_mapDomain_gaPointsMulEquiv_symm,
-    AlgHom.restrictScalars_apply, map_mul, map_pow, Polynomial.aeval_X, zero_pow hn0, mul_zero,
-    ofAdd_zero, map_one, map_one]
+    AlgHom.restrictScalars_apply, hzero, ofAdd_zero, map_one, map_one]
 
 /-- **A subgroup `𝔾ₐ` in the dynamic unipotent subgroup of a cocharacter.** Let `x : 𝔾ₐ → G` be a
 closed subgroup that `D(X)` normalizes through the character `α`, and let `ψ` be a cocharacter of

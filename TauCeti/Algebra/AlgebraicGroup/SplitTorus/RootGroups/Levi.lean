@@ -17,7 +17,6 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 
 /-!
 # Generation of dynamic Levi subgroups by the torus and root groups
@@ -195,20 +194,16 @@ theorem levi_cocharacter_eq_range_sup_iSup_range_of_isAlgClosed
     exact congrArg _ (MonoidHom.ext (D.baseChange_rootPoints E i))
   have htorus : ((T.baseChange E).coordinateMap.hom.mapDomain (A := E)).range =
       (T.coordinateMap.hom.mapDomain (A := E)).range.map Φ.toMonoidHom := by
-    rw [MonoidHom.map_range, BialgHom.baseChangePointsMulEquiv_comp_mapDomain,
-      hom_baseChange_coordinateMap, BialgHom.monoidAlgebraBaseChange_def]
     let e := MonoidAlgebra.scalarTensorBialgEquiv R E
       (G := Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
-    ext g
-    constructor
-    · rintro ⟨t, rfl⟩
-      refine ⟨AlgHom.baseChangePointsMulEquiv.symm (e.toBialgHom.mapDomain t), ?_⟩
-      rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply,
-        BialgHom.mapDomain_comp, MonoidHom.comp_apply]
-    · rintro ⟨t, rfl⟩
-      refine ⟨e.mapDomainMulEquiv.symm (AlgHom.baseChangePointsMulEquiv t), ?_⟩
-      rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, MonoidHom.comp_apply,
-        ← e.mapDomainMulEquiv_apply, MulEquiv.apply_symm_apply, MulEquiv.coe_toMonoidHom]
+    have he : Function.Surjective (e.toBialgHom.mapDomain (A := E)) := fun t ↦
+      ⟨e.mapDomainMulEquiv.symm t, by rw [← e.mapDomainMulEquiv_apply, MulEquiv.apply_symm_apply]⟩
+    rw [MonoidHom.map_range, BialgHom.baseChangePointsMulEquiv_comp_mapDomain,
+      hom_baseChange_coordinateMap, BialgHom.monoidAlgebraBaseChange_def, BialgHom.mapDomain_comp]
+    refine SetLike.coe_injective ?_
+    rw [MonoidHom.coe_range, MonoidHom.coe_range, MonoidHom.coe_comp, MonoidHom.coe_comp,
+      he.range_comp]
+    exact ((MulEquiv.surjective _).range_comp _).symm
   refine Subgroup.map_injective (f := Φ.toMonoidHom) Φ.injective ?_
   rw [Subgroup.map_sup, Subgroup.map_iSup, ← htorus]
   simp_rw [Subgroup.map_iSup, ← hroot]

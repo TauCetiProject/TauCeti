@@ -50,9 +50,9 @@ cocharacter of a smooth affine group `G` over a commutative ring `R`, and let `�
 homomorphism of `R`-algebras to a local ring, such as a field. If the image under `φ` of a point
 `x ∈ G(A)` is a product `u q` with `u ∈ U_G(λ)(B)` and `q ∈ P_G(-λ)(B)`, then `x` is such a product
 over `A`. -/
-theorem exists_unipotent_mul_parabolic_eq_of_mapValue_of_isLocalHom {R H : Type u} [CommRing R]
+theorem exists_unipotent_mul_parabolic_eq_of_mapValue_of_isLocalHom {R H : Type*} [CommRing R]
     [CommRing H] [HopfAlgebra R H] [Algebra.Smooth R H] (l : H →ₐc[R] LaurentPolynomial R)
-    {A : Type v} [CommRing A] [Algebra R A] {B : Type*} [CommRing B] [IsLocalRing B] [Algebra R B]
+    {A : Type*} [CommRing A] [Algebra R A] {B : Type*} [CommRing B] [IsLocalRing B] [Algebra R B]
     (φ : A →ₐ[R] B) [IsLocalHom φ] {x : WithConv (H →ₐ[R] A)} {u q : WithConv (H →ₐ[R] B)}
     (hu : u ∈ unipotent B l) (hq : q ∈ parabolic B l.oppositeCocharacter)
     (hx : u * q = AlgHom.mapValue φ x) :

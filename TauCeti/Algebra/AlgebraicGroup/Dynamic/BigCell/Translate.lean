@@ -46,12 +46,19 @@ variable {R : Type v} {H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
 noncomputable def translatedBigCellCoordinateMap : H →ₐ[R] l.TripleBigCellRing :=
   l.tripleBigCellCoordinateMap.comp (leftTranslationAlgEquiv g).toAlgHom
 
+/-- The coordinate morphism of `(v, z, u) ↦ g v z u` is that of left translation by `g`, followed by
+that of `(v, z, u) ↦ v z u`. -/
+theorem translatedBigCellCoordinateMap_def :
+    l.translatedBigCellCoordinateMap g =
+      l.tripleBigCellCoordinateMap.comp (leftTranslationAlgEquiv g).toAlgHom :=
+  (rfl)
+
 /-- Translation by the identity does not change the big cell. -/
 @[simp]
 theorem translatedBigCellCoordinateMap_one :
     l.translatedBigCellCoordinateMap 1 = l.tripleBigCellCoordinateMap := by
   ext x
-  simp [translatedBigCellCoordinateMap]
+  simp [translatedBigCellCoordinateMap_def]
 
 /-- Composing a point of the product with the translated coordinate morphism multiplies the
 corresponding point of the big cell by `g` on the left. -/
@@ -59,7 +66,7 @@ theorem toConv_comp_translatedBigCellCoordinateMap {A : Type*} [CommRing A] [Alg
     (f : l.TripleBigCellRing →ₐ[R] A) :
     toConv (f.comp (l.translatedBigCellCoordinateMap g)) =
       AlgHom.mapValue (Algebra.ofId R A) g * toConv (f.comp l.tripleBigCellCoordinateMap) := by
-  rw [translatedBigCellCoordinateMap, ← AlgHom.comp_assoc]
+  rw [translatedBigCellCoordinateMap_def, ← AlgHom.comp_assoc]
   exact toConv_comp_leftTranslationAlgEquiv g (toConv (f.comp l.tripleBigCellCoordinateMap))
 
 /-- **The points of a translate of the big cell.** A point of `G` factors through the translate by
@@ -86,7 +93,7 @@ instance isOpenImmersion_specMap_translatedBigCellCoordinateMap [Algebra.Smooth 
         (leftTranslationAlgEquiv g).toRingEquiv.toCommRingCatIso.hom ≫
           CommRingCat.ofHom (S := l.TripleBigCellRing) l.tripleBigCellCoordinateMap.toRingHom := by
     ext x
-    simp [translatedBigCellCoordinateMap]
+    simp [translatedBigCellCoordinateMap_def]
   have := l.isOpenImmersion_specMap_tripleBigCellCoordinateMap
   rw [h, Spec.map_comp]
   infer_instance

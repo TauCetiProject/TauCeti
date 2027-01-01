@@ -47,7 +47,8 @@ any algebra, `w` is given, and `D(X) → G` need not be a closed immersion. The 
 * `BialgHom.conjugatesBy_one`, `BialgHom.ConjugatesBy.mul`: the unit point acts trivially, and if
   `n` and `m` act through `w` and `w'`, then `n m` acts through `w' ∘ w`.
 * `BialgHom.ConjugatesBy.inv`: if `G` is a group and `n` acts through an automorphism `w`, then
-  `n⁻¹` acts through `w⁻¹`.
+  `n⁻¹` acts through `w⁻¹`. `BialgHom.ConjugatesBy.mul_inv`: if `n⁻¹` and `m⁻¹` act through
+  automorphisms `w` and `w'`, then `(n m)⁻¹` acts through `w w'`.
 * `BialgHom.conjugatesBy_mapDomain`: the points of `D(X)` act trivially.
 * `BialgHom.ConjugatesBy.unique`: if `D(X)` is a closed subgroup of a group `G` and `B` is nonzero,
   then `n` determines `w`.
@@ -266,6 +267,17 @@ theorem ConjugatesBy.inv {w : X ≃* X} (h : π.ConjugatesBy n w.toMonoidHom) :
   (conjugatesBy_iff _).mpr fun t ↦ by
     rw [map_inv, inv_mul_eq_iff_eq_mul, ← mul_assoc, h.mapValue_mul_mapDomain,
       pointsMap_pointsMap_symm, mul_assoc, mul_inv_cancel, mul_one]
+
+/-- If `n⁻¹` and `m⁻¹` act on `D(X)` through the automorphisms `w` and `w'`, then `(n m)⁻¹` acts
+through `w w'`. So the points whose inverses act through a given group of automorphisms multiply in
+the same order as the automorphisms. -/
+theorem ConjugatesBy.mul_inv {m : WithConv (H →ₐ[R] B)} {w w' : MulAut X}
+    (hn : π.ConjugatesBy n⁻¹ w.toMonoidHom) (hm : π.ConjugatesBy m⁻¹ w'.toMonoidHom) :
+    π.ConjugatesBy (n * m)⁻¹ (w * w').toMonoidHom := by
+  have h : (w * w').toMonoidHom = w.toMonoidHom.comp w'.toMonoidHom :=
+    MonoidHom.ext fun x ↦ by simp
+  rw [mul_inv_rev, h]
+  exact hm.mul hn
 
 /-- If `D(X)` is a closed subgroup of a group `G`, then a point of `G` with values in a nonzero ring
 acts on it through at most one endomorphism of the characters. -/

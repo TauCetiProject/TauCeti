@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 import TauCeti.LinearAlgebra.RootSystem.Base.Integral
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.RingTheory.Localization.Away.Polynomial
 
 /-!
@@ -62,6 +63,8 @@ over a base with connected spectrum. It is not proved here that `P` is reduced.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylElement_reflectionPerm_self`: `n_{-i}(u) = n_i(-u⁻¹)`.
 * `TauCeti.SplitMaximalTorus.RootGroups.conjugatesBy_weylElement`: `n_i(u)` acts on `T` through the
   reflection `s_i`.
+* `TauCeti.SplitMaximalTorus.RootGroups.exists_mem_closure_conjugatesBy_inv`: every element of the
+  Weyl group of `P` lifts to a product of the `n_i(1)` for simple roots `α_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylElement_mul_pointsHom_cocharacter`: `n_i(u)` acts on the
   cocharacters of `T` through the coreflection of `α_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.normalizerCharacterHom_weylElement`: a rational Weyl element
@@ -361,6 +364,27 @@ theorem weylElement_reflectionPerm_self (i : ι) (u : Aˣ) :
   conv_rhs => arg 1; rw [weylElement_def]
   simp only [Units.val_neg, inv_neg, inv_inv, neg_neg, mul_assoc]
 
+/-- The Weyl element at a unit `u` is also `x_{-i}(-u⁻¹) x_i(u) x_{-i}(-u⁻¹)`, and hence
+`x_{-i}(-u⁻¹) x_i(u) n_i(1) = α_i^∨(-u) x_i(-u⁻¹)`. -/
+theorem opposite_mul_rootPoints_mul_weylElement (i : ι) (u : Aˣ) :
+    D.rootPoints (P.reflectionPerm i i) (.ofAdd (-(↑u⁻¹ : A))) * D.rootPoints i (.ofAdd (u : A)) *
+      D.weylElement i 1 =
+        T.corootPoints P i (-u) * D.rootPoints i (.ofAdd (-(↑u⁻¹ : A))) := by
+  have hn := D.weylElement_reflectionPerm_self i (-u⁻¹)
+  have hσ : P.reflectionPerm (P.reflectionPerm i i) (P.reflectionPerm i i) = i :=
+    P.indexNeg.neg_neg i
+  rw [weylElement_def, hσ] at hn
+  simp only [Units.val_neg, inv_neg, inv_inv, neg_neg] at hn
+  have h1 := D.weylElement_mul_rootPoints_self i (1 : Aˣ) (-(↑u⁻¹ : A))
+  simp only [inv_one, Units.val_one, one_pow, one_mul, neg_neg] at h1
+  have hc : T.corootPoints P i (-u) = D.weylElement i u * D.weylElement i 1 := by
+    rw [D.weylElement_eq_corootPoints_mul i u, mul_assoc, D.weylElement_mul_self, ← map_mul,
+      mul_neg_one]
+  rw [hc, mul_assoc (D.weylElement i u), h1, ← hn]
+  simp only [mul_assoc]
+  rw [← mul_assoc (D.rootPoints (P.reflectionPerm i i) _) (D.rootPoints (P.reflectionPerm i i) _),
+    ← map_mul, ← ofAdd_add, neg_add_cancel, ofAdd_zero, map_one, one_mul]
+
 /-- **A Weyl element acts on the torus through the reflection of its root:**
 `n_i(u) t n_i(u)⁻¹ = s_i(t)`. -/
 theorem weylElement_mul_mapDomain (i : ι)
@@ -382,6 +406,35 @@ theorem conjugatesBy_weylElement (i : ι) (u : Aˣ) :
   (BialgHom.conjugatesBy_iff _).mpr fun t ↦ by
     rw [mapValue_weylElement]
     exact D.weylElement_mul_mapDomain i t _
+
+/-- The inverse of a Weyl element also acts on the torus through the reflection of its root, here
+written as an element of the Weyl group of `P`. -/
+theorem conjugatesBy_weylElement_inv (i : ι) (u : Aˣ) :
+    T.coordinateMap.hom.ConjugatesBy (D.weylElement i u)⁻¹
+      (MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
+        (weylGroup.ofIdx P i : P.weylGroup)).toMonoidHom := by
+  rw [weylElement_inv, weylGroup.coe_ofIdx]
+  exact D.conjugatesBy_weylElement i (-u)
+
+/-- **The elements of the Weyl group lift to rational points.** For every `w` in the Weyl group of
+`P` and every base of `P`, some product `n` of the Weyl elements `n_i(1)` of the simple roots
+satisfies `(w χ)(t) = χ(n⁻¹ t n)` for all characters `χ` and points `t` of `T`. -/
+theorem exists_mem_closure_conjugatesBy_inv [Finite ι] (b : P.Base) (w : P.weylGroup) :
+    ∃ n ∈ Subgroup.closure (Set.range fun i : b.support ↦ D.weylElement (i : ι) (1 : Rˣ)),
+      T.coordinateMap.hom.ConjugatesBy n⁻¹ (MulDistribMulAction.toMulAut P.Aut
+        (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) w).toMonoidHom := by
+  have := b.isReduced
+  obtain ⟨l, rfl⟩ := exists_wordProd_eq P b w
+  induction l with
+  | nil =>
+    refine ⟨1, one_mem _, ?_⟩
+    rw [inv_one, wordProd_nil, Subgroup.coe_one, map_one]
+    exact BialgHom.conjugatesBy_one
+  | cons i l ih =>
+    obtain ⟨n, hn, hnw⟩ := ih
+    refine ⟨D.weylElement i 1 * n, mul_mem (Subgroup.subset_closure ⟨i, rfl⟩) hn, ?_⟩
+    rw [wordProd_cons, Subgroup.coe_mul, map_mul]
+    exact (D.conjugatesBy_weylElement_inv i 1).mul_inv hnw
 
 /-- **A Weyl element acts on cocharacters through the coreflection:**
 `n_i(u) λ_y(c) = λ_{s_i y}(c) n_i(u)`. -/
