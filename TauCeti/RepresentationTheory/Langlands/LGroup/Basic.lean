@@ -239,7 +239,9 @@ theorem disjoint_ker_map_ker_rightHom
     (hφ : Function.Injective (BialgHom.mapDomain (A := K) φ.hom)) :
     Disjoint (map φ f h K).ker (rightHom : LGroup σ K →* W).ker := by
   rw [Subgroup.disjoint_def]
-  refine fun {x} hx hx' ↦ SemidirectProduct.ext (hφ ?_) hx'
+  intro x hx hx'
+  rw [MonoidHom.mem_ker, rightHom_eq_right] at hx'
+  refine SemidirectProduct.ext (hφ ?_) (hx'.trans one_right.symm)
   rw [← map_left φ f h K x, (MonoidHom.mem_ker).mp hx, one_left, one_left, map_one]
 
 /-- If a homomorphism of L-groups is surjective on the points of the affine group, then it maps

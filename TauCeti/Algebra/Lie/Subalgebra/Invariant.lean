@@ -12,7 +12,6 @@ public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.LieHom
-import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Quotient
 import TauCeti.LinearAlgebra.Eigenspace.Trace
 import TauCeti.RepresentationTheory.Invariants.Semisimple
@@ -64,7 +63,7 @@ theorem exists_trace_toEnd_quotient_eq_intCast_neg {d : P}
     ∃ n : ℤ, n < 0 ∧
       LinearMap.trace k _ (LieModule.toEnd k P (L ⧸ P.toLieSubmodule) d) = n := by
   have : Nontrivial (L ⧸ P.toLieSubmodule) :=
-    Submodule.Quotient.nontrivial_iff.mpr fun h ↦ hP (toSubmodule_injective h)
+    Submodule.Quotient.nontrivial_iff.mpr (by simpa using hP)
   refine Module.End.exists_trace_eq_intCast_neg ?_
   rw [eq_top_iff, ← LinearMap.range_eq_top (f := (mk' P.toLieSubmodule : L →ₗ[k] _)).mpr
     (surjective_mk' _), LinearMap.range_eq_map, ← hd, Submodule.map_iSup]
@@ -74,7 +73,7 @@ theorem exists_trace_toEnd_quotient_eq_intCast_neg {d : P}
   · refine Submodule.mem_iSup_of_mem n (Submodule.mem_iSup_of_mem hn ?_)
     rw [mem_eigenspace_iff, LieModule.toEnd_apply_apply, ← LieModuleHom.map_lie,
       coe_bracket_of_module, ← LieAlgebra.ad_apply k, mem_eigenspace_iff.mp hx, map_smul]
-  · rw [(mk_eq_zero _).mpr (hdP n hn hx)]
+  · rw [(mk_eq_zero _).mpr ((mem_toLieSubmodule x).mpr (hdP n hn hx))]
     exact zero_mem _
 
 variable {Γ : Type*} [Group Γ] {ρ : Representation k Γ L}

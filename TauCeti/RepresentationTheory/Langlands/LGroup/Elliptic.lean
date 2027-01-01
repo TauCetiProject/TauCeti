@@ -143,9 +143,10 @@ theorem isEllipticIn_range_iff_isIrreducible_ofGL (φ : Θ →* LGroup σ k)
       (Matrix.GeneralLinearGroup.toLin.symm g)
     exact ⟨p, by simp [f, hp]⟩
   have hdisj : Disjoint f.ker (rightHom : LGroup σ k →* W).ker := by
-    refine Subgroup.disjoint_def.mpr fun {x} hx hx' ↦ ext_toGeneralLinear hσ ?_ hx'
-    rw [map_one]
-    exact Matrix.GeneralLinearGroup.toLin.injective (hx.trans (map_one _).symm)
+    refine Subgroup.disjoint_def.mpr fun {x} hx hx' ↦ ?_
+    rw [MonoidHom.mem_ker, rightHom_eq_right] at hx'
+    refine ext_toGeneralLinear hσ ?_ (hx'.trans one_right.symm)
+    simpa [f, MonoidHom.mem_ker] using hx
   have htop : (rightHom : LGroup σ k →* W).ker.map f = ⊤ := top_unique fun g _ ↦
     let ⟨p, hp⟩ := hinl g
     ⟨inl p, rightHom_inl p, hp⟩
@@ -231,8 +232,9 @@ private theorem isSemisimpleRepresentation_normalFactor_iff (hI : (normalFactor 
       Representation.IsSemisimpleRepresentation ((semidirectAdjoint σ k).comp Γ.subtype) := by
   rw [← MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _
     ((toFiniteForm h).subgroupMap_surjective Γ)]
-  have htop : ((normalFactor ρ).lieSubalgebra (B := k)).toSubmodule = ⊤ :=
-    congrArg _ (GrpObj.Action.lieSubalgebra_kerOfSurjective_coordinateInl_eq_top _ _)
+  have htop : ((normalFactor ρ).lieSubalgebra (B := k)).toSubmodule = ⊤ := by
+    rw [GrpObj.Action.lieSubalgebra_kerOfSurjective_coordinateInl_eq_top,
+      LieSubalgebra.top_toSubmodule]
   refine (Representation.Equiv.isSemisimpleRepresentation_iff (.mk
     ((ConstantGroup.semidirectLieEquiv ρ k).toLinearEquiv.trans (LinearEquiv.ofTop _ htop).symm)
     fun γ ↦ ?_)).symm
@@ -312,8 +314,10 @@ theorem IsParabolic.eq_top_of_invariants_le [CharZero k] (hP : IsParabolic H P)
   have := e.isSemisimpleRepresentation_iff.mp hΓ
   have hbot : I = ⊥ := hI.eq_bot_of_forall_mem_center
     (ρ := (semidirectAdjointDerivation k σ).comp Γ.subtype) hH
-    (fun γ x hx ↦ semidirectAdjointDerivation_mem_lieSubalgebra
-      ((hmem _).mp (hΓP γ.property)) hx) fun x hx _ ↦ by
+    (fun γ x hx ↦ by
+      rw [MonoidHom.comp_apply, subtype_apply]
+      exact semidirectAdjointDerivation_mem_lieSubalgebra ((hmem _).mp (hΓP γ.property)) hx)
+    fun x hx _ ↦ by
       obtain ⟨z, rfl⟩ := Derivation.tangentScalarExtensionEquiv.surjective x
       rw [← he, e.apply_mem_invariants_iff] at hx
       refine (FiniteTypeCommHopfAlgCat.forall_adjointRepresentation_eq_iff_mem_center
