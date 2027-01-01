@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgeb
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Basis
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.SerrePresentation
 import TauCeti.Algebra.Lie.Sl2.WeightString
-import TauCeti.Algebra.Lie.SpecialLinear.Diagonal
+import TauCeti.Algebra.Lie.SpecialLinear.Diagonal.Basic
 import TauCeti.Algebra.Lie.GeneralLinear.Finrank
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Dimension
 

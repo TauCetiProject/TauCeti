@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Basis.Root
 public import TauCeti.Algebra.Octonion.Serre
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
-import TauCeti.Algebra.Lie.SpecialLinear.Diagonal
+import TauCeti.Algebra.Lie.SpecialLinear.Diagonal.Basic
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 
 /-!

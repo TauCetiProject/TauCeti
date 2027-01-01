@@ -51,7 +51,8 @@ theorem coe_baseChangeEquiv_expGauge [Algebra ℚ B] {x : B ⊗[R] sl n R}
   have hgx : IsNilpotent (ad R (Matrix n n B) (g x)) :=
     ad_nilpotent_of_nilpotent ((hg x).symm ▸ hx)
   have hD : δ.matrixLieDerivation n (g x) = g (Lie.Derivation.ofDerivation _ δ x) := by
-    rw [hg, hg, coe_baseChangeEquiv_ofDerivation, matrixLieDerivation_apply]
+    rw [hg, hg, Lie.Derivation.ofDerivation_apply, coe_baseChangeEquiv_rTensor,
+      matrixLieDerivation_apply, coeFn_coe]
   rw [δ.matrixGauge_nilpotentExpUnit hx, ← hg, ← hg, ← hg]
   exact g.map_expGauge hD (g.isNilpotent_ad_of_injective hinj hgx) hgx a
 

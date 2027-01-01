@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.SpecialLinear.Diagonal
+public import TauCeti.Algebra.Lie.SpecialLinear.Diagonal.Basic
 public import TauCeti.Algebra.Lie.SpecialLinear.GraphAutomorphism
 
 /-!

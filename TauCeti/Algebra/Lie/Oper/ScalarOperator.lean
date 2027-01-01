@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Oper.Miura.Basic
-public import TauCeti.Algebra.Lie.SpecialLinear.Cartan.BaseChange
+public import TauCeti.Algebra.Lie.SpecialLinear.Diagonal.BaseChange
 public import TauCeti.Algebra.Lie.SpecialLinear.Root.PrincipalGrading
 public import TauCeti.RingTheory.Derivation.ScalarOperator.Factorization
 import TauCeti.Algebra.Lie.Derivation.Gauge.SpecialLinear
@@ -49,6 +49,9 @@ compares it with the Drinfeld–Sokolov normal form.
 
 ## Main results
 
+* `Derivation.slScalarOperator_eq_X_pow_add_sum` and `Derivation.prod_X_add_C_slDiagonalEntries_eq`:
+  the scalar operator and the product `(X + u₀) (X + u₁) ⋯ (X + uₘ)` in terms of their coefficients
+  of `1, X, …, X ^ (m - 1)`.
 * `Derivation.slScalarOperator_eq_iff_exists_expGauge_eq`: the scalar operator classifies gauge
   equivalence classes.
 * `IsSl2Triple.slScalarOperator_normalForm`, `IsSl2Triple.slScalarOperator_eq_iff_normalForm_eq` and
@@ -106,6 +109,15 @@ theorem coeff_slScalarOperator_succ (a : B ⊗[R] sl (Fin (m + 1)) R) :
 theorem coeff_slScalarOperator_eq_zero (a : B ⊗[R] sl (Fin (m + 1)) R) :
     coeff (δ.slScalarOperator a) m = 0 := by
   rw [slScalarOperator_def, coeff_scalarOperator_eq_trace, mem_sl_iff.1 (Subtype.property _)]
+
+/-- The scalar operator of a connection is determined by its coefficients of
+`1, X, …, X ^ (m - 1)`. -/
+theorem slScalarOperator_eq_X_pow_add_sum (a : B ⊗[R] sl (Fin (m + 1)) R) :
+    δ.slScalarOperator a =
+      X ^ (m + 1) + ∑ i : Fin m, C (coeff (δ.slScalarOperator a) i) * X ^ (i : ℕ) := by
+  conv_lhs => rw [eq_sum_fin_monomial fun i (hi : m + 2 ≤ i) ↦
+    natDegree_le_iff.1 (δ.natDegree_slScalarOperator_le a) i hi]
+  simp [Fin.sum_univ_castSucc, X_pow_eq_monomial, add_comm]
 
 variable {B' : Type*} [CommRing B'] [Algebra R B'] {δ} {δ' : Derivation R B' B'}
 
@@ -186,6 +198,23 @@ theorem slFactorCoeff_def (u : B ⊗[R] specialLinearDiagonalCartan m R) (i : Fi
       coeff (List.ofFn fun k ↦ (X + C (slDiagonalEntries R B m u k) : δ.OperatorRing)).prod i :=
   (rfl)
 
+/-- The scalar operator of the connection `δ + u`, for `u ∈ B ⊗ H` with diagonal entries
+`u₀, …, uₘ`, is the product `(X + u₀) (X + u₁) ⋯ (X + uₘ)`. -/
+theorem slScalarOperator_baseChange_incl (u : B ⊗[R] specialLinearDiagonalCartan m R) :
+    δ.slScalarOperator ((specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B u) =
+      (List.ofFn fun i ↦ (X + C (slDiagonalEntries R B m u i) : δ.OperatorRing)).prod := by
+  rw [slScalarOperator_def, coe_baseChangeEquiv_baseChange_incl,
+    δ.scalarOperator_eq_prod_of_isLowerTriangular (blockTriangular_diagonal _)]
+  simp only [diagonal_apply_eq]
+
+/-- **The coefficients `Derivation.slFactorCoeff` determine the product**: the product
+`(X + u₀) (X + u₁) ⋯ (X + uₘ)` is monic of order `m + 1` and has no term of order `m`. -/
+theorem prod_X_add_C_slDiagonalEntries_eq (u : B ⊗[R] specialLinearDiagonalCartan m R) :
+    (List.ofFn fun i ↦ (X + C (slDiagonalEntries R B m u i) : δ.OperatorRing)).prod =
+      X ^ (m + 1) + ∑ i : Fin m, C (δ.slFactorCoeff u i) * X ^ (i : ℕ) := by
+  simp only [slFactorCoeff_def, ← slScalarOperator_baseChange_incl]
+  exact δ.slScalarOperator_eq_X_pow_add_sum _
+
 variable {B' : Type*} [CommRing B'] [Algebra R B'] {δ} {δ' : Derivation R B' B'}
 
 /-- The coefficients of the product are natural in the differential algebra. -/
@@ -195,7 +224,7 @@ theorem slFactorCoeff_map (g : B →ₐ[R] B') (hg : ∀ b, δ' (g b) = g (δ b)
   have h (b : B) : (g : B →+* B') (δ b) = δ' ((g : B →+* B') b) := by simpa using (hg b).symm
   rw [slFactorCoeff_def, slFactorCoeff_def, ← RingHom.coe_coe g, ← OperatorRing.coeff_map _ h,
     map_list_prod, List.map_ofFn]
-  simp [Function.comp_def, slDiagonalEntries_map]
+  simp [Function.comp_def]
 
 end Derivation
 
@@ -347,12 +376,9 @@ private theorem bijective_coeff_slScalarOperator : Function.Bijective fun (q : �
   · have hq (q : ν → B) := sliceConnection_sub_mem_baseChange f (fun j ↦ (p j).property) q
     have h' : δ.slScalarOperator (sliceConnection f (fun j ↦ (p j : sl (Fin (m + 1)) K)) q) =
         δ.slScalarOperator (sliceConnection f (fun j ↦ (p j : sl (Fin (m + 1)) K)) q') := by
-      refine OreExtension.ext fun k ↦ ?_
-      rcases lt_trichotomy k m with hk | rfl | hk
-      · exact congrFun h ⟨k, hk⟩
-      · simp
-      · rw [δ.slScalarOperator_def, δ.slScalarOperator_def, δ.coeff_scalarOperator _ hk,
-          δ.coeff_scalarOperator _ hk]
+      rw [δ.slScalarOperator_eq_X_pow_add_sum]
+      simp only [congrFun h _]
+      exact (δ.slScalarOperator_eq_X_pow_add_sum _).symm
     refine sub_left_injective ((t.bijOn_slScalarOperator hf δ).injOn (hq q) (hq q') ?_)
     simpa only [add_sub_cancel] using h'
   · -- The operator with the prescribed coefficients is that of a companion matrix.

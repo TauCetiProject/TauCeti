@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.Finrank
-public import TauCeti.Algebra.Lie.SpecialLinear.Diagonal
+public import TauCeti.Algebra.Lie.SpecialLinear.Diagonal.Basic
 public import Mathlib.Data.Nat.Dist
 public import Mathlib.LinearAlgebra.Pi
 

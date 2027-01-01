@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Lie.Weights.RootSystem
 public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.Algebra.Lie.GeneralLinear.Radical
-public import TauCeti.Algebra.Lie.SpecialLinear.Diagonal
+public import TauCeti.Algebra.Lie.SpecialLinear.Diagonal.Basic
 public import TauCeti.Algebra.Lie.Sl2.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector

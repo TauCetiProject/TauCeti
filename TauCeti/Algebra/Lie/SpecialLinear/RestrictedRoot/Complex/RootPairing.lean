@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.RootPairing
-public import TauCeti.Algebra.Lie.SpecialLinear.Diagonal
+public import TauCeti.Algebra.Lie.SpecialLinear.Diagonal.Basic
 public import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.Complex.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Basic
 public import Mathlib.LinearAlgebra.RootSystem.BaseExists
