@@ -598,31 +598,19 @@ theorem TauCeti.differentiableOn_matrix_mul_apply {𝕜 : Type*} [NontriviallyNo
   simp_rw [Matrix.mul_apply]
   exact DifferentiableOn.fun_sum fun j _ ↦ (hM i j).mul (hN j k)
 
-/-- The determinant of a square matrix family with differentiable entries is differentiable on the
-common domain. -/
-theorem TauCeti.differentiableOn_matrix_det {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+open scoped Matrix.Norms.Operator in
+/-- Each entry of the inverse of a pointwise invertible matrix family with differentiable
+entries is differentiable on the common domain. -/
+theorem TauCeti.differentiableOn_matrix_inv_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {E R : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedCommRing R] [NormedAlgebra 𝕜 R]
-    {s : Set E} {ι : Type*} [Fintype ι] [DecidableEq ι] {M : E → Matrix ι ι R}
-    (hM : ∀ i j, DifferentiableOn 𝕜 (fun z ↦ M z i j) s) :
-    DifferentiableOn 𝕜 (fun z ↦ (M z).det) s := by
-  simp_rw [Matrix.det_apply']
-  exact DifferentiableOn.fun_sum fun σ _ ↦ DifferentiableOn.const_mul (fun x hx ↦
-    (HasFDerivWithinAt.finsetProd (u := Finset.univ) (g := fun i z ↦ M z (σ i) i) fun i _ ↦
-      (hM (σ i) i x hx).hasFDerivWithinAt).differentiableWithinAt) _
-
-/-- Each entry of the adjugate of a square matrix family with differentiable entries is
-differentiable on the common domain. -/
-theorem TauCeti.differentiableOn_matrix_adjugate_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {E R : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedCommRing R] [NormedAlgebra 𝕜 R]
-    {s : Set E} {ι : Type*} [Fintype ι] [DecidableEq ι] {M : E → Matrix ι ι R}
-    (hM : ∀ i j, DifferentiableOn 𝕜 (fun z ↦ M z i j) s) (i j : ι) :
-    DifferentiableOn 𝕜 (fun z ↦ (M z).adjugate i j) s := by
-  simp_rw [Matrix.adjugate_apply]
-  refine differentiableOn_matrix_det fun k l ↦ ?_
-  simp only [Matrix.updateRow_apply]
-  split_ifs
-  · exact differentiableOn_const _
-  · exact hM k l
+    {s : Set E} {ι : Type*} [Fintype ι] [DecidableEq ι] [HasSummableGeomSeries (Matrix ι ι R)]
+    {M : E → Matrix ι ι R} (hM : ∀ i j, DifferentiableOn 𝕜 (fun z ↦ M z i j) s)
+    (hu : ∀ z ∈ s, IsUnit (M z)) (i j : ι) :
+    DifferentiableOn 𝕜 (fun z ↦ (M z)⁻¹ i j) s := by
+  have hd : DifferentiableOn 𝕜 M s :=
+    differentiableOn_pi.2 fun k ↦ differentiableOn_pi.2 (hM k)
+  simp_rw [Matrix.nonsing_inv_eq_ringInverse]
+  exact differentiableOn_pi.1 (differentiableOn_pi.1 (hd.inverse hu) i) j
 
 /-- Precomposing matrix entries with nonzero scaling preserves differentiability off zero. -/
 theorem TauCeti.differentiableOn_matrix_apply_const_mul {𝕜 : Type*} [NontriviallyNormedField 𝕜]

@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.ODE.Complex.IrregularSingularity.ExponentialFlatness
 public import TauCeti.Analysis.ODE.Complex.IrregularSingularity.Family
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.Asymptotics.Gevrey.Poincare
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Matrix.Normed
+import TauCeti.Topology.Instances.Matrix
 import TauCeti.Analysis.ODE.Complex.ScalarLinear
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Rotation
 
@@ -95,26 +97,29 @@ structure IsSectorialSolution (r : ℕ) (U : Set P) (A : ℂ → P → Matrix ι
 variable {r : ℕ} {ρ : ℝ} {U V : Set P} {χ : B →ₐ[ℂ] ℂ} {A : ℂ → P → Matrix ι ι B}
   {T : P → Matrix ι ι B⟦X⟧} {Λ : P → ι → B[X]} {a b R : ℝ} {F F₁ F₂ : ℂ → P → Matrix ι ι B}
 
+/-- Restrict a family to a smaller arc, logarithmic radial bound and parameter set. -/
+theorem IsSectorialSolution.mono_of_log_le (h : IsSectorialSolution r U A Λ T a b R F)
+    {a₁ b₁ R₁ : ℝ} (hV : V ⊆ U) (ha : a ≤ a₁) (hb : b₁ ≤ b) (hR : Real.log R₁ ≤ Real.log R) :
+    IsSectorialSolution r V A Λ T a₁ b₁ R₁ F := by
+  have hsub : logSector a₁ b₁ R₁ ⊆ logSector a b R := fun _ hζ ↦
+    have hm := mem_logSector.1 hζ
+    mem_logSector.2 ⟨hm.1.trans_le hR, ha.trans_lt hm.2.1, hm.2.2.trans_le hb⟩
+  exact ⟨fun i j ↦ (h.differentiableOn i j).mono (prod_mono hsub hV),
+    fun u hu ζ hζ ↦ h.hasDerivAt u (hV hu) ζ (hsub hζ),
+    fun i j ↦ (h.hasSectorialExpansion i j).mono ha hb hV⟩
+
 /-- A family of sectorial solutions restricts to smaller sectors of positive radius and to smaller
 parameter sets. -/
 theorem IsSectorialSolution.mono (h : IsSectorialSolution r U A Λ T a b R F) {a₁ b₁ R₁ : ℝ}
     (hV : V ⊆ U) (ha : a ≤ a₁) (hb : b₁ ≤ b) (hR₁ : 0 < R₁) (hR : R₁ ≤ R) :
-    IsSectorialSolution r V A Λ T a₁ b₁ R₁ F where
-  differentiableOn i j := (h.differentiableOn i j).mono
-    (prod_mono (logSector_subset_logSector ha hb hR₁ hR) hV)
-  hasDerivAt u hu ζ hζ := h.hasDerivAt u (hV hu) ζ (logSector_subset_logSector ha hb hR₁ hR hζ)
-  hasSectorialExpansion i j := (h.hasSectorialExpansion i j).mono ha hb hV
+    IsSectorialSolution r V A Λ T a₁ b₁ R₁ F :=
+  h.mono_of_log_le hV ha hb (Real.log_le_log hR₁ hR)
 
 /-- A family of sectorial solutions restricts to sectors of the same radius over smaller arcs and to
 smaller parameter sets. The radius is arbitrary. -/
 theorem IsSectorialSolution.mono_arc (h : IsSectorialSolution r U A Λ T a b R F) {a₁ b₁ : ℝ}
-    (hV : V ⊆ U) (ha : a ≤ a₁) (hb : b₁ ≤ b) : IsSectorialSolution r V A Λ T a₁ b₁ R F := by
-  have hsub : logSector a₁ b₁ R ⊆ logSector a b R := fun ζ hζ ↦
-    have h' := mem_logSector.1 hζ
-    mem_logSector.2 ⟨h'.1, ha.trans_lt h'.2.1, h'.2.2.trans_le hb⟩
-  exact ⟨fun i j ↦ (h.differentiableOn i j).mono (prod_mono hsub hV),
-    fun u hu ζ hζ ↦ h.hasDerivAt u (hV hu) ζ (hsub hζ),
-    fun i j ↦ (h.hasSectorialExpansion i j).mono ha hb hV⟩
+    (hV : V ⊆ U) (ha : a ≤ a₁) (hb : b₁ ≤ b) : IsSectorialSolution r V A Λ T a₁ b₁ R F :=
+  h.mono_of_log_le hV ha hb le_rfl
 
 /-- Only the values of a family of sectorial solutions on the sector and over the parameter set
 matter: a family that agrees with it there is again a family of sectorial solutions. -/
@@ -165,9 +170,9 @@ theorem IsSectorialSolution.tendsto (h : IsSectorialSolution r U A Λ T a b R F)
 
 section Comparison
 
-section Complete
+section OpenUnits
 
-variable [CompleteSpace B]
+variable [IsOpenUnits B]
 
 /-- If the formal gauges have constant term `1`, a family of sectorial solutions is invertible near
 the vertex of every closed proper subsector, uniformly in the parameter: at every point near the
@@ -197,6 +202,12 @@ theorem IsSectorialSolution.eventually_isUnit (h : IsSectorialSolution r U A Λ 
     ∀ᶠ ζ in logSubsectorFilter a' b', IsUnit (F ζ u) :=
   (h.eventually_forall_isUnit (singleton_subset_iff.2 hu) (by simpa using hT) ha hb).mono
     fun _ hζ ↦ hζ u rfl
+
+end OpenUnits
+
+section Complete
+
+variable [CompleteSpace B]
 
 /-- If two sectorial solutions have the same formal gauge, with constant term `1`, the entries of
 `F₁⁻¹ F₂ - 1` are flat on closed proper subsectors. -/
