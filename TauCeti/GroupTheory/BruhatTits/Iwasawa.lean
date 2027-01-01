@@ -83,25 +83,6 @@ namespace Valuation
 
 variable [IsStrictOrderedRing R] (ψ : Valuation D)
 
-/-- If `u' u u'' ∈ M a` with `u ∈ U a` of nonpositive value and `u', u'' ∈ U (-a)`, then `u'` and
-`u''` have nonnegative value. -/
-private theorem mem_filtration_of_mul_mul_mem {i : ι} {u' u u'' : G} (hu : u ∈ D.U i)
-    (hu' : u' ∈ D.U (P.reflectionPerm i i)) (hu'' : u'' ∈ D.U (P.reflectionPerm i i))
-    (h : u' * u * u'' ∈ D.reflectionCoset i) (h0 : ψ i ⟨u, hu⟩ ≤ 0) :
-    u' ∈ ψ.filtration (P.reflectionPerm i i) 0 ∧ u'' ∈ ψ.filtration (P.reflectionPerm i i) 0 := by
-  have hneg : (0 : WithTop ℝ) ≤ -ψ i ⟨u, hu⟩ := by
-    obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.mp (ne_top_of_le_ne_top WithTop.zero_ne_top h0)
-    rw [← hk] at h0 ⊢
-    norm_cast at h0 ⊢
-    simpa using h0
-  refine ⟨ψ.mem_filtration_iff.mpr ⟨hu', ?_⟩, ψ.mem_filtration_iff.mpr ⟨hu'', ?_⟩⟩
-  · rw [ψ.apply_reflectionPerm_left_eq_neg_of_mul_mul_mem_reflectionCoset i ⟨u, hu⟩ ⟨u', hu'⟩
-      ⟨u'', hu''⟩ h]
-    exact_mod_cast hneg
-  · rw [ψ.apply_reflectionPerm_right_eq_neg_of_mul_mul_mem_reflectionCoset ⟨u, hu⟩ ⟨u', hu'⟩
-      ⟨u'', hu''⟩ h]
-    exact_mod_cast hneg
-
 variable {K : Subgroup G}
 
 /-- If `φ a` takes the value `0`, then `M a` meets every subgroup containing the elements of
@@ -114,7 +95,7 @@ private theorem exists_mem_reflectionCoset_mem {i : ι} (hi : (0 : ℝ) ∈ ψ.v
     exact WithTop.top_ne_coe hu
   obtain ⟨u', hu', u'', hu'', hm⟩ := D.exists_mul_mul_mem_reflectionCoset u.property hu1
   obtain ⟨h1, h2⟩ := ψ.mem_filtration_of_mul_mul_mem u.property hu' hu'' hm
-    (by rw [hu, WithTop.coe_zero])
+    (by rw [hu, neg_zero])
   exact ⟨_, hm, mul_mem (mul_mem (hK _ h1) (hK i ((ψ.coe_mem_filtration_iff u).mpr hu.ge)))
     (hK _ h2)⟩
 
@@ -124,7 +105,8 @@ private theorem mem_or_exists_eq_mul_mul {i : ι} (hK : ∀ j, ψ.filtration j 0
     (hu : u ∈ D.U (P.reflectionPerm i i)) :
     u ∈ K ∨ ∃ a ∈ D.U i, ∃ m ∈ D.reflectionCoset i, ∃ b ∈ K, u = a * m * b := by
   refine or_iff_not_imp_left.mpr fun huK ↦ ?_
-  have h0 : ψ _ ⟨u, hu⟩ ≤ 0 := by
+  have h0 : ψ _ ⟨u, hu⟩ ≤ (-0 : ℝ) := by
+    rw [neg_zero]
     by_contra h
     exact huK (hK _ (ψ.mem_filtration_iff.mpr ⟨hu, (not_le.mp h).le⟩))
   obtain ⟨u', hu', u'', hu'', hm⟩ :=

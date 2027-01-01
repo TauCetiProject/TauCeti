@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
@@ -15,6 +16,7 @@ import Mathlib.RingTheory.Localization.LocalizationLocalization
 import Mathlib.RingTheory.Localization.Submodule
 import Mathlib.RingTheory.Regular.Flat
 import TauCeti.Algebra.Regular.SMul
+import TauCeti.RingTheory.Flat.Localization
 import TauCeti.RingTheory.Localization.Colon
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Regular.Generators
@@ -67,6 +69,9 @@ weakly regular in the corresponding localization of `B`.
 * `RingTheory.Sequence.IsWeaklyRegular.of_map_of_isLocalization_away`: a sequence whose image is
   weakly regular in the localization away from `x` is weakly regular, if `x` is a nonzerodivisor
   modulo each proper prefix.
+* `RingTheory.Sequence.IsWeaklyRegular.map_of_isLocalization`: a sequence weakly regular in a
+  localization `M⁻¹R` is weakly regular in every flat algebra in which `M` is invertible, and
+  `RingTheory.Sequence.IsWeaklyRegular.map_of_isLocalization_away` is the case of `R[1/x]`.
 * `RingTheory.Sequence.IsWeaklyRegular.append_singleton_of_isLocalization_away`: if `x :: rs` is
   weakly regular and `rs` is weakly regular in `R[1/x]`, then `rs ++ [x]` is weakly regular. No
   Noetherian or local hypothesis is needed.
@@ -139,6 +144,28 @@ theorem IsWeaklyRegular.of_map_of_isLocalization_away {x : R} {rs : List R} {S :
   refine hS.of_map_of_isLocalization (Submonoid.powers x) fun m hm i hi ↦ ?_
   obtain ⟨n, rfl⟩ := (Submonoid.mem_powers_iff m x).mp hm
   exact (hx i hi).pow n
+
+/-- A sequence which is weakly regular in a localization `M⁻¹R` is weakly regular in every flat
+algebra in which the elements of `M` are invertible, for example in every further localization. -/
+theorem IsWeaklyRegular.map_of_isLocalization (M : Submonoid R) {rs : List R} {S : Type*}
+    [CommRing S] [Algebra R S] [IsLocalization M S]
+    (hS : IsWeaklyRegular S (rs.map (algebraMap R S))) {T : Type*} [CommRing T] [Algebra R T]
+    [Module.Flat R T] (hM : ∀ m : M, IsUnit (algebraMap R T m)) :
+    IsWeaklyRegular T (rs.map (algebraMap R T)) := by
+  obtain ⟨_, _, _⟩ := IsLocalization.exists_algebra_isScalarTower_flat M S hM
+  have h := hS.of_flat (S := T)
+  rwa [List.map_map, ← RingHom.coe_comp, ← IsScalarTower.algebraMap_eq] at h
+
+/-- A sequence which is weakly regular in the localization away from `x` is weakly regular in every
+flat algebra in which `x` is invertible. -/
+theorem IsWeaklyRegular.map_of_isLocalization_away {x : R} {rs : List R} {S : Type*}
+    [CommRing S] [Algebra R S] [IsLocalization.Away x S]
+    (hS : IsWeaklyRegular S (rs.map (algebraMap R S))) {T : Type*} [CommRing T] [Algebra R T]
+    [Module.Flat R T] (hx : IsUnit (algebraMap R T x)) :
+    IsWeaklyRegular T (rs.map (algebraMap R T)) := by
+  refine hS.map_of_isLocalization (.powers x) ?_
+  rintro ⟨_, n, rfl⟩
+  simpa using hx.pow n
 
 /-- **Weakly regular sequences from the special fibre and the generic fibre.** Let `x :: rs` be
 weakly regular, that is, `x` is a nonzerodivisor and `rs` is weakly regular modulo `x`. If the image

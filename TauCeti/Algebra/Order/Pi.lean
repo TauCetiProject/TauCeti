@@ -7,16 +7,23 @@ module
 
 public import Mathlib.Algebra.Notation.Pi.Basic
 public import Mathlib.Algebra.Order.Group.Abs
+public import Mathlib.Algebra.Order.Group.Int
 public import Mathlib.Algebra.Order.IsBotOne
 public import Mathlib.Algebra.Order.Pi
 public import Mathlib.Data.Set.Function
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Data.Nat.Cast.Order.Ring
 
 /-!
 # Pointwise order and single-coordinate functions
 
 A single-coordinate function is below a nonnegative function precisely when its value at the
 selected coordinate is below the other function's value there; when zero is the bottom element
-in each coordinate, this holds for every function.
+in each coordinate, this holds for every function. In a linearly ordered ring, the entries of a
+difference `Pi.single a' 1 - Pi.single a 1` of one-hot vectors have absolute value at most one.
+
+The `n`-th multiple of an integer-valued function that is strictly antitone on a set drops by at
+least `n` between any two points of the set (`StrictAntiOn.natCast_le_nsmul_sub_nsmul`).
 
 `MonotoneOn.abs_apply_sub_le` bounds the distance between two outputs of a monotone
 operator on families using the images of their pointwise maximum and minimum. This is the
@@ -47,6 +54,16 @@ theorem single_le_iff {ι : Type*} {α : ι → Type*} [DecidableEq ι]
     Pi.single i a ≤ f ↔ a ≤ f i :=
   single_le_iff_of_nonneg fun _ ↦ zero_le
 
+/-- In a linearly ordered ring, every entry of the difference `e_{a'} - e_a` of two one-hot
+vectors has absolute value at most one. -/
+theorem abs_single_sub_single_apply_le_one {ι R : Type*} [DecidableEq ι] [Ring R]
+    [LinearOrder R] [IsOrderedRing R] (a a' x : ι) :
+    |(Pi.single a' 1 - Pi.single a 1 : ι → R) x| ≤ 1 := by
+  have h (c : ι) : 0 ≤ (Pi.single c 1 : ι → R) x ∧ (Pi.single c 1 : ι → R) x ≤ 1 := by
+    rw [Pi.single_apply]
+    split_ifs <;> simp
+  exact abs_sub_le_of_nonneg_of_le (h a').1 (h a').2 (h a).1 (h a).2
+
 end Pi
 
 variable {ι κ G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
@@ -68,3 +85,11 @@ theorem MonotoneOn.abs_apply_sub_le {S : (ι → G) → κ → G} {I : Set G}
   have h₃ := hmono hinf hv' inf_le_left j
   have h₄ := hmono hinf hw' inf_le_right j
   exact abs_sub_le_iff.2 ⟨sub_le_sub h₁ h₄, sub_le_sub h₂ h₃⟩
+
+/-- If an integer-valued function `a` is strictly antitone on `s`, then `n • a` drops by at least
+`n` between any two points of `s`. -/
+theorem StrictAntiOn.natCast_le_nsmul_sub_nsmul {α : Type*} [Preorder α] {a : α → ℤ} {s : Set α}
+    (ha : StrictAntiOn a s) (n : ℕ) {x y : α} (hx : x ∈ s) (hy : y ∈ s) (hxy : x < y) :
+    (n : ℤ) ≤ (n • a) x - (n • a) y := by
+  rw [Pi.smul_apply, Pi.smul_apply, ← nsmul_sub, nsmul_eq_mul]
+  exact le_mul_of_one_le_right n.cast_nonneg (Int.le_sub_left_of_add_le (ha hx hy hxy))

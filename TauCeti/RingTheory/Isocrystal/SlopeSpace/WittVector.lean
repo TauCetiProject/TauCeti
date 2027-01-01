@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
-import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.RingTheory.Isocrystal.SlopeSpace.Existence
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
@@ -52,7 +51,7 @@ theorem iSup_slopeSpace_eq_top {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [I
   have := charP_of_noZeroDivisors p k
   rw [← map_natCast (algebraMap (WittVector p k) L) p]
   exact LinearMap.iSup_slopeSpace_eq_top hσ hr
-    ((IsLocalRing.residue _).map_pow_endomorphism_apply residue_frobenius r)
+    (residue_frobenius_pow r)
     (irreducible p) (map_natCast _ p) hΦ
 
 end WittVector

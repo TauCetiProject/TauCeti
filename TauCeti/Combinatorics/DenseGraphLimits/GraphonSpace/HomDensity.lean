@@ -67,7 +67,7 @@ space.
 
 * L. Lovász, *Large Networks and Graph Limits*, AMS Colloquium Publications 60 (2012), Lemma 10.23.
 * S. Janson, *Graphons, cut norm and distance, couplings and rearrangements*, NYJM Monographs 4
-  (2013), Lemma 7.2.
+  (2013), Lemma C.2 and (C.3) in its proof.
 -/
 
 public section

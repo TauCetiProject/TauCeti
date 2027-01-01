@@ -56,6 +56,8 @@ parameters, where the law is zero.
   weighted by `TauCeti.Probability.dirichletChartPDF`;
 * `TauCeti.Probability.lintegral_dirichletChartPDF_eq_one` records that this density has total
   mass one;
+* `TauCeti.Probability.lintegral_dirichletMeasure_fin_succ` writes integrals against a Dirichlet law
+  on `Fin (n + 1)` in the last `n` coordinates;
 * `TauCeti.Probability.map_coords_dirichletMeasure_eq_withDensity` and
   `TauCeti.Probability.rnDeriv_map_coords_dirichletMeasure` identify the law of the remaining
   coordinates and its Radon–Nikodym derivative;
@@ -899,6 +901,57 @@ theorem rnDeriv_map_coords_dirichletMeasure {a : ι → ℝ} (ha : ∀ i, 0 < a 
       =ᵐ[volume] dirichletChartPDF a i₀ := by
   rw [map_coords_dirichletMeasure_eq_withDensity ha i₀]
   exact Measure.rnDeriv_withDensity _ (measurable_dirichletChartPDF a i₀)
+
+/-- Integrals against a Dirichlet law on `Fin (n + 1)`, in the last `n` coordinates: the first
+coordinate is `1 - ∑ᵢ wᵢ`. -/
+theorem lintegral_dirichletMeasure_fin_succ {n : ℕ} {s : Fin (n + 1) → ℝ} (hs : ∀ j, 0 < s j)
+    (f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ≥0∞) :
+    ∫⁻ w, f w ∂dirichletMeasure s =
+      ENNReal.ofReal (Real.Gamma (∑ j, s j) / ∏ j, Real.Gamma (s j)) *
+        ∫⁻ w in {w : Fin n → ℝ | (∀ i, 0 < w i) ∧ ∑ i, w i < 1},
+          ENNReal.ofReal ((1 - ∑ i, w i) ^ (s 0 - 1) * ∏ i, w i ^ (s i.succ - 1)) *
+            f (WithLp.toLp 2 (Fin.cons (1 - ∑ i, w i) w)) := by
+  have hregion : MeasurableSet {w : Fin n → ℝ | (∀ i, 0 < w i) ∧ ∑ i, w i < 1} := by
+    measurability
+  set σ := finSuccAboveEquiv (0 : Fin (n + 1))
+  have hσ (w : Fin n → ℝ) (i : Fin n) :
+      MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) σ w (σ i) = w i :=
+    MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ ↦ ℝ) σ w i
+  have hσ' (i : Fin n) : ((σ i : {j : Fin (n + 1) // j ≠ 0}) : Fin (n + 1)) = i.succ := by
+    simp [σ, finSuccAboveEquiv_apply]
+  have hsum (w : Fin n → ℝ) :
+      ∑ j, MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) σ w j = ∑ i, w i := by
+    rw [← σ.sum_comp]
+    exact Finset.sum_congr rfl fun i _ ↦ hσ w i
+  rw [dirichletMeasure_eq_map_withDensity_dirichletChartPDF hs 0,
+    (measurable_dirichletChart.measurableEmbedding (dirichletChart_injective 0)).lintegral_map,
+    lintegral_withDensity_eq_lintegral_mul_non_measurable _ (measurable_dirichletChartPDF s 0)
+      (.of_forall fun x ↦ by simp [dirichletChartPDF_eq_ofReal]),
+    ← (volume_measurePreserving_piCongrLeft (fun _ ↦ ℝ) σ).lintegral_comp_emb
+      (MeasurableEquiv.measurableEmbedding _), ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    ← lintegral_indicator hregion]
+  refine lintegral_congr fun w ↦ ?_
+  have hmem : MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) σ w ∈ dirichletChartRegion (0 : Fin (n + 1)) ↔
+      w ∈ {w : Fin n → ℝ | (∀ i, 0 < w i) ∧ ∑ i, w i < 1} := by
+    rw [mem_dirichletChartRegion_iff, hsum, ← σ.forall_congr_right]
+    simp only [hσ, Set.mem_ofPred_eq]
+  by_cases hw : w ∈ {w : Fin n → ℝ | (∀ i, 0 < w i) ∧ ∑ i, w i < 1}
+  · have hchart : dirichletChart 0 (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) σ w) =
+        WithLp.toLp 2 (Fin.cons (1 - ∑ i, w i) w) := by
+      ext j
+      refine Fin.cases ?_ (fun i ↦ ?_) j
+      · simp [hsum]
+      · rw [← hσ', dirichletChart_apply_coe, hσ, hσ', PiLp.toLp_apply, Fin.cons_succ]
+    have hΓ : 0 ≤ Real.Gamma (∑ j, s j) / ∏ j, Real.Gamma (s j) :=
+      div_nonneg (Real.Gamma_pos_of_pos (Finset.sum_pos (fun j _ ↦ hs j) Finset.univ_nonempty)).le
+        (Finset.prod_nonneg fun j _ ↦ (Real.Gamma_pos_of_pos (hs j)).le)
+    rw [Set.indicator_of_mem hw, Pi.mul_apply, hchart,
+      dirichletChartPDF_of_mem s (hmem.2 hw), hsum, ← mul_assoc, ← ENNReal.ofReal_mul hΓ,
+      ← σ.prod_comp]
+    simp only [hσ, hσ']
+    ring_nf
+  · rw [Set.indicator_of_notMem hw, Pi.mul_apply, dirichletChartPDF_of_notMem s (mt hmem.1 hw),
+      zero_mul]
 
 end Probability
 

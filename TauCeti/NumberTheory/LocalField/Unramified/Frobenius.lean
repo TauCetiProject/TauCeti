@@ -22,6 +22,7 @@ import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.AlgebraicIndependent.Automorphism
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
+import TauCeti.RingTheory.LocalRing.DifferenceEquation
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.ValuativeRel.Frobenius
@@ -71,6 +72,10 @@ transcendence degree over both `E` and `E^{ur}`.
   and `σ` to the complete discrete valuation ring `𝒪[Breve E]` with a lift of a power of Frobenius.
 * `TauCeti.MaxUnramifiedCompletion.exists_minimalPeriod_frobenius_eq`: `σ` has elements of every
   minimal period `n ≠ 0`.
+* `TauCeti.MaxUnramifiedCompletion.surjective_sub_iterate_integerFrobenius` and
+  `TauCeti.MaxUnramifiedCompletion.surjective_commutatorMap_iterate_integerFrobenius`: Lang's
+  theorem for the additive group and for the units of `𝒪[Breve E]`: for `n ≠ 0`, every element has
+  the form `x - σⁿ x`, and every unit the form `x / σⁿ x` for a unit `x`.
 * `TauCeti.MaxUnramifiedCompletion.exists_frobenius_eq_mul`: `σ(y) = c y` has a nonzero solution
   for every `c` of valuation `1`.
 * `TauCeti.MaxUnramifiedCompletion.ker_normalizedValuation_subset_range_commutatorMap_iterate`:
@@ -112,7 +117,7 @@ transcendence degree over both `E` and `E^{ur}`.
   Ann. Sci. Éc. Norm. Supér. (4) 47 (2014), 723–764, Proposition 2.0.3.
 * X. He, *Some results on affine Deligne–Lusztig varieties*, Proc. ICM 2018, §4.3.
 * R. E. Kottwitz, *Isocrystals with additional structure. II*, Compositio Math. 109 (1997), §1.1.
-* [J.-P. Serre, *Corps Locaux*][serre1968], Chapter III, §5.
+* [J.-P. Serre, *Corps Locaux*][serre1968], Chapter III, §5, and Chapter XIII, §2.
 -/
 
 public section
@@ -419,6 +424,13 @@ theorem frobenius_pow_coe (n : ℕ) (x : Unramified E) :
     (frobenius E ^ n) (x : Breve E) = ((unramifiedFrobenius E ^ n) x : Breve E) := by
   rw [frobenius_eq_galAction, ← map_pow, galAction_coe]
 
+/-- The `n`-th power of Frobenius on `Breve E`, for an integer `n`, extends the `n`-th power of the
+arithmetic Frobenius of `E^{ur}`. -/
+@[simp]
+theorem frobenius_zpow_coe (x : Unramified E) (n : ℤ) :
+    (frobenius E ^ n) (x : Breve E) = ((unramifiedFrobenius E ^ n) x : Breve E) := by
+  rw [frobenius_eq_galAction, ← map_zpow, galAction_coe]
+
 /-- **The fixed field of `σ^n` (`n ≠ 0`) on `Breve E` is the unramified extension `E_n` of degree
 `n`.** -/
 theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
@@ -440,14 +452,9 @@ theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
   have : UniformContinuousConstSMul L (Unramified E) :=
     uniformContinuousConstSMul_of_continuousConstSMul L (Unramified E)
   have : ValuativeExtension L (Breve E) := ValuativeExtension.trans L (Unramified E) (Breve E)
-  have hsurjL : Function.Surjective (ValuativeExtension.mapValueGroupWithZero L (Breve E)) := by
-    have hcomp : Function.Surjective
-        ((ValuativeExtension.mapValueGroupWithZero L (Breve E)).comp
-          (ValuativeExtension.mapValueGroupWithZero E L)) := by
-      rw [ValuativeExtension.mapValueGroupWithZero_comp E L (Breve E)]
-      exact mapValueGroupWithZero_breve_surjective
-    rw [MonoidWithZeroHom.coe_comp] at hcomp
-    exact hcomp.of_comp
+  have hsurjL : Function.Surjective (ValuativeExtension.mapValueGroupWithZero L (Breve E)) :=
+    ValuativeExtension.mapValueGroupWithZero_surjective_of_isScalarTower E
+      mapValueGroupWithZero_breve_surjective
   have hfixL (z : L) :
       (frobenius E ^ n) (algebraMap L (Breve E) z) = algebraMap L (Breve E) z := by
     have hord : orderOf (frobeniusAlgEquiv (K := E) (L := L)) = n := by
@@ -630,17 +637,50 @@ theorem not_isAlgebraic : ¬ Algebra.IsAlgebraic E (Breve E) := by
   obtain ⟨x, hx⟩ := exists_transcendental E
   exact fun h ↦ hx (h.isAlgebraic x)
 
+/-- **Lang's theorem for the additive group of `𝒪[Breve E]`**: for `n ≠ 0`, every element of
+`𝒪[Breve E]` has the form `x - σⁿ x`. -/
+theorem surjective_sub_iterate_integerFrobenius {n : ℕ} (hn : n ≠ 0) :
+    Function.Surjective fun x ↦ x - (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E])^[n] x := by
+  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
+  have h := IsLocalRing.surjective_sum_mul_iterate
+    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E])) hf hφ
+    hπ.algebraMap_integer_breve.maximalIdeal_eq (by simp) {0, n}
+    (fun i ↦ if i = 0 then 1 else -1) ⟨0, by simp⟩
+  simpa [Finset.sum_pair hn.symm, hn, sub_eq_add_neg] using h
+
+/-- **Lang's theorem for the units of `𝒪[Breve E]`**: for `n ≠ 0`, every unit of `𝒪[Breve E]` has
+the form `x / σⁿ x` for a unit `x`. -/
+theorem surjective_commutatorMap_iterate_integerFrobenius {n : ℕ} (hn : n ≠ 0) :
+    Function.Surjective (MonoidHom.commutatorMap (Units.map
+      ((integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]) : 𝒪[Breve E] →* 𝒪[Breve E]))^[n]) := by
+  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
+  intro u
+  obtain ⟨x, hx⟩ := IsLocalRing.exists_units_map_eq_mul
+    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]) ^ n) (IsNoetherian.noetherian _)
+    (mul_ne_zero hf hn) (fun r ↦ by
+      rw [(IsLocalRing.residue 𝒪[Breve E]).map_pow_endomorphism_apply hφ, ← pow_mul]) u⁻¹
+  refine ⟨x, ?_⟩
+  have hval : Function.Semiconj Units.val (Units.map
+      ((integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]) : 𝒪[Breve E] →* 𝒪[Breve E]))
+      (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]) := fun _ ↦ by
+    rw [Units.coe_map, MonoidHom.coe_ofClass]
+  rw [MonoidHom.commutatorMap_apply, div_eq_iff_eq_mul, ← inv_mul_eq_iff_eq_mul]
+  refine Units.ext ?_
+  rw [(hval.iterate_right n).eq, ← RingHom.coe_pow, hx, Units.val_mul]
+
 /-- **Lang's theorem for `𝔾ₘ` over `Breve E`.** For every `c` of valuation `1`, the Frobenius
 eigenvector equation `σ(y) = c y` has a nonzero solution in `Breve E`. -/
 theorem exists_frobenius_eq_mul {c : Breve E} (hc : valuation (Breve E) c = 1) :
     ∃ y : Breve E, y ≠ 0 ∧ frobenius E y = c * y := by
-  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
   obtain ⟨u, rfl⟩ : ∃ u : 𝒪[Breve E]ˣ, ((u : 𝒪[Breve E]) : Breve E) = c :=
     ⟨((Valuation.integer.integers (valuation (Breve E))).isUnit_iff_valuation_eq_one
       (x := ⟨c, hc.le⟩)).2 hc |>.unit, by rw [IsUnit.unit_spec]⟩
-  obtain ⟨y, hy⟩ := TauCeti.IsLocalRing.exists_units_map_eq_mul
-    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E])) (IsNoetherian.noetherian _) hf hφ u
-  exact ⟨((y : 𝒪[Breve E]) : Breve E), by simp, by simpa using congrArg Subtype.val hy⟩
+  obtain ⟨y, hy⟩ := surjective_commutatorMap_iterate_integerFrobenius one_ne_zero u⁻¹
+  rw [MonoidHom.commutatorMap_apply, Function.iterate_one, div_eq_iff_eq_mul,
+    ← inv_mul_eq_iff_eq_mul, inv_inv] at hy
+  exact ⟨((y : 𝒪[Breve E]) : Breve E), by simp,
+    by simpa using congrArg (fun z : 𝒪[Breve E]ˣ ↦ ((z : 𝒪[Breve E]) : Breve E)) hy.symm⟩
 
 variable (E) in
 /-- **In characteristic zero, `Breve E` has infinite transcendence degree over `E`.** Following

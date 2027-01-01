@@ -52,6 +52,8 @@ pseudoholomorphic maps as well.
 
 ## Main results
 
+* `ContMDiff.degree_complexHomologicalOrientation_eq_degree`: for a proper `C¹` map of Riemann
+  surfaces, the degree defined through local homology is the mapping degree.
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap.degree_reindex_complexManifoldOrientation`: the
   mapping degree of a finite holomorphic map is its analytic degree.
 * `MDifferentiable.degree_reindex_complexManifoldOrientation_of_ne`: the same for a nonconstant
@@ -88,6 +90,23 @@ namespace TauCeti.RiemannSurface
 variable {X Y : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
   [TopologicalSpace Y] [ChartedSpace ℂ Y] [IsManifold 𝓘(ℂ) 1 Y] [T2Space X] [T2Space Y]
 
+/-- **The homological degree of a `C¹` map of Riemann surfaces is its mapping degree.** For a
+proper `C¹` map `f : X → Y` to a connected Riemann surface, the degree defined through local
+homology for the canonical homological orientations is the signed count `TauCeti.degree` of the
+preimages of a regular value for the canonical orientations, reindexed to `Fin 2`. -/
+theorem _root_.ContMDiff.degree_complexHomologicalOrientation_eq_degree [SigmaCompactSpace Y]
+    [PreconnectedSpace Y] {f : C(X, Y)} (hf : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) 1 f)
+    (hfp : IsProperMap f) :
+    (complexHomologicalOrientation X).degree (complexHomologicalOrientation Y)
+        Complex.finrank_real_complex f =
+      TauCeti.degree ((complexManifoldOrientation ℂ X).reindex
+          (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
+        ((complexManifoldOrientation ℂ Y).reindex
+          (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex))) f := by
+  rw [complexHomologicalOrientation_def, complexHomologicalOrientation_def]
+  exact Manifold.Orientation.degree_toHomologicalOrientation_eq_degree
+    Complex.finrank_real_complex _ _ hf hfp
+
 namespace FiniteHolomorphicMap
 
 /-- **The mapping degree of a finite holomorphic map is its analytic degree.** For the canonical
@@ -106,17 +125,8 @@ theorem degree_reindex_complexManifoldOrientation [CompactSpace X] [Preconnected
   have hf : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) 1 (⟨f, f.holomorphic.continuous⟩ : C(X, Y)) := by
     simpa only [modelWithCornersSelf_restrictScalars, ContinuousMap.coe_mk] using
       (f.holomorphic.contMDiff (n := 1)).restrictScalars ℝ
-  have h := Manifold.Orientation.degree_toHomologicalOrientation_eq_degree
-    Complex.finrank_real_complex
-    ((complexManifoldOrientation ℂ X).reindex
-      (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-    ((complexManifoldOrientation ℂ Y).reindex
-      (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-    hf f.holomorphic.continuous.isProperMap
-  rw [ContinuousMap.coe_mk, ← complexHomologicalOrientation_def,
-    ← complexHomologicalOrientation_def] at h
-  rw [← h]
-  exact degree_complexHomologicalOrientation f
+  exact (hf.degree_complexHomologicalOrientation_eq_degree
+    f.holomorphic.continuous.isProperMap).symm.trans (degree_complexHomologicalOrientation f)
 
 end FiniteHolomorphicMap
 
