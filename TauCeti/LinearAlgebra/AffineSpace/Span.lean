@@ -22,7 +22,7 @@ For a linear surjection `A : V → V'` and a nonempty set `S ⊆ V'`, the differ
 direction of the affine span of `S`. Taking the product with a fixed nonempty set preserves and
 reflects equality of affine spans, and for nonempty sets also equality of their directions.
 
-An affine equivalence preserves the dimension of the vector span of a set.
+An injective affine map preserves the finrank of the vector span of a set.
 
 The complement of an affine subspace through a point `p` is the translate by `p` of the complement
 of its direction.
@@ -57,6 +57,8 @@ constant on a nonempty set `W₁` whose affine span is a fiber of `ν`, then `ke
   of their vector spans.
 * `AffineSubspace.image_vaddConst_compl_direction`: the complement of an affine subspace through `p`
   is the image of the complement of its direction under `v ↦ v +ᵥ p`.
+* `AffineMap.finrank_vectorSpan_image_of_injective`: an injective affine map preserves the
+  finrank of the vector span of a set.
 * `AffineEquiv.finrank_vectorSpan_image`: an affine equivalence preserves the dimension of the
   vector span of a set.
 * `Function.Injective.closure_preimage_image_vsub_image`: for an injective additive map `f`, the
@@ -79,6 +81,20 @@ public section
 
 open scoped Pointwise
 
+namespace AffineMap
+
+/-- An injective affine map `f` preserves the finrank of the vector span of a set `s`. -/
+theorem finrank_vectorSpan_image_of_injective
+    {k V₁ V₂ P₁ P₂ : Type*} [Ring k] [AddCommGroup V₁] [Module k V₁] [AddTorsor V₁ P₁]
+    [AddCommGroup V₂] [Module k V₂] [AddTorsor V₂ P₂]
+    (f : P₁ →ᵃ[k] P₂) (hf : Function.Injective f) (s : Set P₁) :
+    Module.finrank k (vectorSpan k (f '' s)) = Module.finrank k (vectorSpan k s) := by
+  rw [← AffineMap.map_vectorSpan]
+  have hlin := f.linear_injective_iff.mpr hf
+  exact ((vectorSpan k s).equivMapOfInjective f.linear hlin).finrank_eq.symm
+
+end AffineMap
+
 namespace AffineEquiv
 
 /-- An affine equivalence preserves the dimension of the vector span of a set. -/
@@ -87,25 +103,10 @@ theorem finrank_vectorSpan_image {k V₁ V₂ P₁ P₂ : Type*} [Ring k] [AddCo
     [AddTorsor V₁ P₁] [AddCommGroup V₂] [Module k V₂] [AddTorsor V₂ P₂] (e : P₁ ≃ᵃ[k] P₂)
     (s : Set P₁) :
     Module.finrank k (vectorSpan k (e '' s)) = Module.finrank k (vectorSpan k s) := by
-  rw [← e.coe_toAffineMap, ← AffineMap.map_vectorSpan, linear_toAffineMap]
-  exact e.linear.finrank_map_eq _
+  rw [← e.coe_toAffineMap]
+  exact e.toAffineMap.finrank_vectorSpan_image_of_injective e.injective s
 
 end AffineEquiv
-
-namespace Submodule
-
-/-- Inclusion of a submodule `S` preserves the affine dimension of a subset of `S`. -/
-@[simp]
-theorem finrank_vectorSpan_image_subtype {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
-    (S : Submodule R V) (s : Set S) :
-    Module.finrank R (vectorSpan R ((Subtype.val : S → V) '' s)) =
-      Module.finrank R (vectorSpan R s) := by
-  -- The affine map of the subtype has the same underlying function.
-  change Module.finrank R (vectorSpan R (S.subtype.toAffineMap '' s)) = _
-  rw [← AffineMap.map_vectorSpan]
-  exact S.finrank_map_subtype_eq _
-
-end Submodule
 
 namespace AffineSubspace
 

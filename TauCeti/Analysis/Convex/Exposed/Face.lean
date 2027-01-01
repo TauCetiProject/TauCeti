@@ -148,10 +148,11 @@ variable (𝕜 : Type*) [Semiring 𝕜] [Preorder 𝕜] [TopologicalSpace 𝕜]
 variable {X : Type*} [AddCommMonoid X] [Module 𝕜 X] [TopologicalSpace X]
 
 /-- The *minimal exposed face* of `K` at `x`: the intersection of all exposed subsets of `K`
-that contain `x`. If no such subset exists then it is the entire space. For a point of a real
-convex polyhedron with continuous addition and scalar multiplication, it is the
+that contain `x`. If no such subset exists then it is the entire space. The intersection
+can fail to be exposed even at a point of `K`. For a point of a real convex polyhedron
+with continuous addition and scalar multiplication, it is the
 unique exposed face whose relative interior contains the point
-(`TauCeti.IsConvexPolyhedron.existsUnique_mem_intrinsicInterior_isExposed`). -/
+(`TauCeti.IsConvexPolyhedron.isExposed_and_mem_intrinsicInterior_iff_eq_minExposedFace`). -/
 def minExposedFace
     (K : Set X) (x : X) : Set X :=
   ⋂ F ∈ {F | IsExposed 𝕜 K F ∧ x ∈ F}, F
@@ -160,7 +161,7 @@ def minExposedFace
 containing `x`. -/
 theorem minExposedFace_def
     (K : Set X) (x : X) :
-    K.minExposedFace 𝕜 x = ⋂ F ∈ {F | IsExposed 𝕜 K F ∧ x ∈ F}, F := by rw [minExposedFace]
+    K.minExposedFace 𝕜 x = ⋂ F ∈ {F | IsExposed 𝕜 K F ∧ x ∈ F}, F := (rfl)
 
 /-- The point `x` belongs to its minimal exposed face in `K`. -/
 @[simp]
@@ -190,22 +191,14 @@ theorem minExposedFace_eq_univ_of_notMem {K : Set X} {x : X} (hx : x ∉ K) :
   obtain ⟨l, hl⟩ := hF ⟨x, hxF⟩
   exact (hx (hl ▸ hxF).1).elim
 
-/-- At a point of `K`, the minimal exposed face is contained in `K`. -/
-theorem minExposedFace_subset_of_mem {K : Set X} {x : X} (hx : x ∈ K) :
-    K.minExposedFace 𝕜 x ⊆ K := by
-  have he : IsExposed 𝕜 K K := by
-    intro _
-    refine ⟨0, ?_⟩
-    ext y
-    simp
-  exact he.minExposedFace_subset hx
-
 /-- If only finitely many exposed subsets of `P` contain a point `x` of `P`, its minimal
-exposed face is itself exposed. -/
-theorem Finite.isExposed_minExposedFace {X : Type*} [AddCommGroup X]
-    [Module ℝ X] [TopologicalSpace X] {P : Set X} {x : X}
-    (hfin : {F | IsExposed ℝ P F ∧ x ∈ F}.Finite) (hx : x ∈ P) :
-    IsExposed ℝ P (P.minExposedFace ℝ x) := by
+exposed face is itself exposed. The ordered ring structure and continuity of scalar addition
+allow finite nonempty intersections of exposed sets. -/
+theorem Finite.isExposed_minExposedFace {𝕜 X : Type*} [Ring 𝕜] [PartialOrder 𝕜]
+    [IsOrderedRing 𝕜] [TopologicalSpace 𝕜] [ContinuousAdd 𝕜] [AddCommMonoid X]
+    [Module 𝕜 X] [TopologicalSpace X] {P : Set X} {x : X}
+    (hfin : {F | IsExposed 𝕜 P F ∧ x ∈ F}.Finite) (hx : x ∈ P) :
+    IsExposed 𝕜 P (P.minExposedFace 𝕜 x) := by
   rw [minExposedFace_def, ← hfin.coe_toFinset, ← sInter_eq_biInter]
   exact IsExposed.sInter ⟨P, hfin.mem_toFinset.2 ⟨IsExposed.refl _, hx⟩⟩
     fun G hG => (hfin.mem_toFinset.1 hG).1

@@ -323,6 +323,13 @@ open Set Module
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] {P : Set E}
 
+/-- The minimal exposed face at a point `x` of a convex polyhedron is exposed. -/
+theorem isExposed_minExposedFace (hP : IsConvexPolyhedron P) {x : E} (hx : x ∈ P) :
+    IsExposed ℝ P (P.minExposedFace ℝ x) := by
+  have hfin : {F | IsExposed ℝ P F ∧ x ∈ F}.Finite :=
+    hP.finite_setOf_isExposed.subset fun _ h => h.1
+  exact hfin.isExposed_minExposedFace hx
+
 /-- A point lies in the relative interior of its minimal exposed face of a convex polyhedron.
 For a point outside the polyhedron, the family in the defining intersection is empty,
 so the intersection is the whole space. -/
@@ -330,9 +337,7 @@ theorem mem_intrinsicInterior_minExposedFace
     (hP : IsConvexPolyhedron P) (x : E) :
     x ∈ intrinsicInterior ℝ (P.minExposedFace ℝ x) := by
   by_cases hx : x ∈ P
-  · have hfin : {F | IsExposed ℝ P F ∧ x ∈ F}.Finite :=
-      hP.finite_setOf_isExposed.subset fun _ h => h.1
-    have hF := hfin.isExposed_minExposedFace hx
+  · have hF := hP.isExposed_minExposedFace hx
     have hxF := P.mem_minExposedFace_self ℝ x
     have hpoly := hF.isExtreme.isConvexPolyhedron hP (hF.convex hP.convex)
     by_contra hxi
@@ -346,18 +351,28 @@ theorem mem_intrinsicInterior_minExposedFace
 
 variable [ContinuousAdd E] [ContinuousSMul ℝ E]
 
-/-- Every point of a convex polyhedron lies in the relative interior of exactly one exposed face. -/
+/-- In a convex polyhedron with continuous addition and real scalar multiplication, an exposed
+face has a point `x` of the polyhedron in its relative interior exactly when it is the minimal
+exposed face at `x`. -/
+theorem isExposed_and_mem_intrinsicInterior_iff_eq_minExposedFace
+    (hP : IsConvexPolyhedron P) {F : Set E} {x : E} (hx : x ∈ P) :
+    IsExposed ℝ P F ∧ x ∈ intrinsicInterior ℝ F ↔ F = P.minExposedFace ℝ x := by
+  have hF := hP.isExposed_minExposedFace hx
+  constructor
+  · rintro ⟨hG, hxG⟩
+    have hFG := hG.minExposedFace_subset (intrinsicInterior_subset hxG)
+    exact ((hF.mono hG.subset hFG).eq_of_mem_intrinsicInterior
+      (P.mem_minExposedFace_self ℝ x) hxG).symm
+  · rintro rfl
+    exact ⟨hF, hP.mem_intrinsicInterior_minExposedFace x⟩
+
+/-- Every point of a convex polyhedron lies in the relative interior of exactly one exposed face
+when addition and real scalar multiplication are continuous. -/
 theorem existsUnique_mem_intrinsicInterior_isExposed
     (hP : IsConvexPolyhedron P) {x : E} (hx : x ∈ P) :
-    ∃! F, IsExposed ℝ P F ∧ x ∈ intrinsicInterior ℝ F := by
-  have hfin : {F | IsExposed ℝ P F ∧ x ∈ F}.Finite :=
-    hP.finite_setOf_isExposed.subset fun _ h => h.1
-  have hF := hfin.isExposed_minExposedFace hx
-  refine ⟨P.minExposedFace ℝ x, ⟨hF, hP.mem_intrinsicInterior_minExposedFace x⟩, ?_⟩
-  rintro G ⟨hG, hxG⟩
-  have hxGF : x ∈ G := intrinsicInterior_subset hxG
-  have hFG : P.minExposedFace ℝ x ⊆ G := hG.minExposedFace_subset hxGF
-  exact ((hF.mono hG.subset hFG).eq_of_mem_intrinsicInterior
-    (P.mem_minExposedFace_self ℝ x) hxG).symm
+    ∃! F, IsExposed ℝ P F ∧ x ∈ intrinsicInterior ℝ F :=
+  ⟨P.minExposedFace ℝ x,
+    (hP.isExposed_and_mem_intrinsicInterior_iff_eq_minExposedFace hx).2 rfl,
+    fun _ hF => (hP.isExposed_and_mem_intrinsicInterior_iff_eq_minExposedFace hx).1 hF⟩
 
 end TauCeti.IsConvexPolyhedron

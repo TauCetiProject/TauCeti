@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Convex.Tessellation.Basic
-public import TauCeti.Geometry.Convex.Polytope.Basic
 
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Intrinsic
@@ -15,14 +14,12 @@ import TauCeti.LinearAlgebra.AffineSpace.Span
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
-import TauCeti.Algebra.Order.Group.Finite
-import TauCeti.Topology.Algebra.Module.Complement
+import Mathlib.Algebra.Order.Field.Pi
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.Order.OpenInterval
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.Data.Set.Function
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Topology.Algebra.Affine
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
@@ -118,9 +115,10 @@ private theorem slice_nonempty_iff (f : V →L[ℝ] ℝ) {e : V} (he : f e = 1) 
   rfl
 
 /-- Slicing an affine subspace that the slice meets keeps its dimension if `f` vanishes on its
-direction and lowers it by one otherwise. -/
-private theorem finrank_direction_comap_sliceMap [FiniteDimensional ℝ V] (f : V →L[ℝ] ℝ)
-    (e : V) (t : ℝ) (A : AffineSubspace ℝ V)
+direction and lowers it by one otherwise. Only finite-dimensional directions are needed
+for the induction, and the proof uses the finite-dimensional kernel formula. -/
+private theorem finrank_direction_comap_sliceMap (f : V →L[ℝ] ℝ)
+    (e : V) (t : ℝ) (A : AffineSubspace ℝ V) [FiniteDimensional ℝ A.direction]
     (hne : (sliceMap f e t ⁻¹' (A : Set V)).Nonempty) :
     finrank ℝ (AffineSubspace.comap (sliceMap f e t) A).direction =
       @ite _ (∀ v ∈ A.direction, f v = 0) (Classical.propDecidable _) (finrank ℝ A.direction)
@@ -241,6 +239,11 @@ private theorem jump_indicator_Icc (hε0 : 0 < ε)
         simp
   rw [jump_apply, Finset.sum_congr rfl key, Finset.sum_ite_eq', ite_eq_left hb]
 
+private theorem jump_indicator_singleton (hε0 : 0 < ε)
+    (hε : ∀ a ∈ T, ∀ b ∈ T, a < b → a + ε < b) {a : ℝ} (ha : a ∈ T) :
+    jump T ε (Set.indicator {a} 1) = 1 := by
+  simpa only [Set.Icc_self] using jump_indicator_Icc hε0 hε ha ha le_rfl
+
 /-- For `a < b` in `T`, the open interval has jump `-1` when the positive step `ε`
 preserves strict order among the levels in `T`. -/
 private theorem jump_indicator_Ioo (hε0 : 0 < ε)
@@ -252,11 +255,8 @@ private theorem jump_indicator_Ioo (hε0 : 0 < ε)
     have hb' : {b} ⊆ Ioc a b := Set.singleton_subset_iff.mpr ⟨hab, le_rfl⟩
     rw [← Set.Ioc_sdiff_right, Set.indicator_sdiff hb',
       ← Set.Icc_sdiff_left, Set.indicator_sdiff ha']
-  have hleft : jump T ε (Set.indicator {a} 1) = 1 := by
-    simpa only [Set.Icc_self] using jump_indicator_Icc hε0 hε ha ha le_rfl
-  have hright : jump T ε (Set.indicator {b} 1) = 1 := by
-    simpa only [Set.Icc_self] using jump_indicator_Icc hε0 hε hb hb le_rfl
-  rw [hsplit, map_sub, map_sub, jump_indicator_Icc hε0 hε ha hb hab.le, hleft, hright]
+  rw [hsplit, map_sub, map_sub, jump_indicator_Icc hε0 hε ha hb hab.le,
+    jump_indicator_singleton hε0 hε ha, jump_indicator_singleton hε0 hε hb]
   norm_num
 
 open Classical in
@@ -287,23 +287,23 @@ section PreimageCell
 variable {W V : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
   [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- The pull-back of a cell along an injective continuous affine map from a
-finite-dimensional space is a cell, whenever the pull-back is nonempty. -/
+/-- The nonempty pull-back of a cell along an injective affine map `φ` from a
+finite-dimensional space is a cell in `A.comap φ`. Finite dimensionality gives continuity
+of `φ` and boundedness of the pull-back. -/
 private theorem IsCell.preimage_of_nonempty [FiniteDimensional ℝ W]
     (φ : W →ᵃ[ℝ] V) (hφ : Function.Injective φ)
     {C : Set V} {A : AffineSubspace ℝ V} (hC : IsCell C A)
-    (B : AffineSubspace ℝ W) (hB : (B : Set W) = φ ⁻¹' (A : Set V))
     (hne : (φ ⁻¹' C).Nonempty) :
-    IsCell (φ ⁻¹' C) B := by
+    IsCell (φ ⁻¹' C) (A.comap φ) := by
   refine ⟨?_, hne, hC.convex.affine_preimage φ, ?_, ?_⟩
   · intro w hw
     have : φ w ∈ A := hC.subset hw
-    rw [hB]
+    rw [AffineSubspace.coe_comap]
     exact this
   · obtain ⟨K, hK⟩ := AffineMap.antilipschitzWith_of_finiteDimensional hφ
     exact hK.isBounded_preimage hC.bounded
   · intro w hw
-    rw [hB]
+    rw [AffineSubspace.coe_comap]
     exact φ.continuous_of_finiteDimensional.continuousWithinAt.preimage_mem_nhdsWithin''
       (hC.mem_nhdsWithin (φ w) hw) rfl
 
@@ -333,7 +333,11 @@ private theorem sum_mul_neg_one_pow_eq_ite {ι : Type*} [Fintype ι] (d : ι →
   let TK : Finset ℝ := {sInf K, sSup K}
   let T : Finset ℝ :=
     Finset.univ.biUnion (fun i => if cst i then {c i} else {a i, b i}) ∪ TK
-  obtain ⟨ε, hε0, hε⟩ := T.exists_pos_forall_add_lt_of_mem
+  obtain ⟨ε, hε0, hε⟩ := Pi.exists_forall_pos_add_lt
+    (x := fun p : {p : T × T // (p.1 : ℝ) < p.2} => (p.val.1 : ℝ))
+    (y := fun p => (p.val.2 : ℝ)) fun p => p.property
+  have hstep (a : ℝ) (ha : a ∈ T) (b : ℝ) (hb : b ∈ T) (hab : a < b) : a + ε < b :=
+    hε ⟨(⟨a, ha⟩, ⟨b, hb⟩), hab⟩
   have hT (i : ι) {x : ℝ} (hx : x ∈ (if cst i then {c i} else {a i, b i} : Finset ℝ)) :
       x ∈ T := Finset.mem_union_left _ (Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, hx⟩)
   have hcT (i : ι) (hi : cst i) : c i ∈ T := hT i (by simp [hi])
@@ -345,14 +349,13 @@ private theorem sum_mul_neg_one_pow_eq_ite {ι : Type*} [Fintype ι] (d : ι →
     · have hw' : hw i = ((-1 : ℤ) ^ d i) • Set.indicator {c i} 1 := by
         ext t
         simp only [hw, ite_eq_left hi, Pi.smul_apply, smul_eq_mul]
-      have hpoint : jump T ε (Set.indicator {c i} 1) = 1 := by
-        simpa only [Set.Icc_self] using jump_indicator_Icc hε0 hε (hcT i hi) (hcT i hi) le_rfl
-      rw [hw', map_smul, hpoint, smul_eq_mul, mul_one]
+      rw [hw', map_smul, jump_indicator_singleton hε0 hstep (hcT i hi), smul_eq_mul, mul_one]
     · have hw' : hw i = ((-1 : ℤ) ^ (d i - 1)) •
           Set.indicator (Ioo (a i) (b i)) 1 := by
         ext t
         simp only [hw, ite_eq_right hi, Pi.smul_apply, smul_eq_mul]
-      rw [hw', map_smul, smul_eq_mul, jump_indicator_Ioo hε0 hε (haT i hi) (hbT i hi) (himg i hi)]
+      rw [hw', map_smul, smul_eq_mul,
+        jump_indicator_Ioo hε0 hstep (haT i hi) (hbT i hi) (himg i hi)]
       obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (hdim0 i hi)
       rw [hk]
       simp [pow_succ]
@@ -366,7 +369,7 @@ private theorem sum_mul_neg_one_pow_eq_ite {ι : Type*} [Fintype ι] (d : ι →
     _ = jump T ε (∑ i, n i • hw i) := by simp only [map_sum, map_smul, smul_eq_mul]
     _ = jump T ε (Set.indicator K 1) := by rw [hfun]
     _ = if K.Nonempty then 1 else 0 := by
-      exact jump_indicator_of_isCompact_preconnected hε0 hε hKk hKc ha hb
+      exact jump_indicator_of_isCompact_preconnected hε0 hstep hKk hKc ha hb
 
 open Classical in
 /-- Restricted to a slice, an indicator identity for cells becomes one for the cells that
@@ -396,8 +399,8 @@ private theorem sum_indicator_slice {V : Type*} [NormedAddCommGroup V] [NormedSp
 open Classical in
 /-- The signed contribution of the slice of a single cell at level `t`. -/
 private theorem IsCell.ite_neg_one_pow_finrank_direction_comap_sliceMap
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-    {C : Set V} {A : AffineSubspace ℝ V} (hC : IsCell C A)
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {C : Set V} {A : AffineSubspace ℝ V} [FiniteDimensional ℝ A.direction] (hC : IsCell C A)
     (f : V →L[ℝ] ℝ) {e : V} (he : f e = 1) (t : ℝ) {p : V} (hp : p ∈ C) :
     (if (slice f e t C).Nonempty then
         (-1 : ℤ) ^ finrank ℝ (AffineSubspace.comap (sliceMap f e t) A).direction else 0) =
@@ -516,7 +519,7 @@ private theorem euler_cells_aux : ∀ m : ℕ,
         (fun i : ι' => AffineSubspace.comap (sliceMap f e t) (A i))
         (fun i : ι' => n i)
         (fun i => IsCell.preimage_of_nonempty (sliceMap f e t) (injective_sliceMap f e t)
-          (hcell i) _ (AffineSubspace.coe_comap _ _) i.property)
+          (hcell i) i.property)
         (slice f e t K)
         (hKc.affine_preimage _)
         ((ContinuousAffineMap.isClosedEmbedding_of_injective
@@ -656,12 +659,13 @@ private theorem sum_exposed_eq_one {K : Set E} (hK : IsConvexPolytope K) (hne : 
     intro x hx
     rw [← hK.convexHull_extremePoints] at hx
     exact convexHull_min Submodule.subset_span (Submodule.span ℝ _).convex hx
-  obtain ⟨P, hP⟩ := Submodule.ClosedComplemented.of_finiteDimensional S
+  obtain ⟨P, hproj⟩ := Submodule.ClosedComplemented.of_finiteDimensional S
+  have hP : Function.LeftInverse P ((↑) : S → E) := hproj
+  have hInv : Set.LeftInvOn ((↑) : S → E) P (S : Set E) :=
+    (Subtype.range_val (s := (S : Set E))) ▸ hP.rightInvOn_range
   have hleft : ∀ F ⊆ K, ((↑) '' (P '' F) : Set E) = F := by
     intro F hF
-    have hInv : Set.LeftInvOn ((↑) : S → E) P F :=
-      fun _ hx => P.coe_apply_of_leftInverse hP (hKS (hF hx))
-    exact hInv.image_image' Subset.rfl
+    exact (hInv.mono (hF.trans hKS)).image_image' Subset.rfl
   have hK' : IsConvexPolytope (P '' K) := by
     exact hK.image (P : E →ₗ[ℝ] S).toAffineMap
   refine Eq.trans ?_ (sum_exposed_eq_one_of_finiteDimensional hK' (hne.image P))
@@ -678,14 +682,20 @@ private theorem sum_exposed_eq_one {K : Set E} (hK : IsConvexPolytope K) (hne : 
     simp only [Set.Finite.mem_toFinset, nonemptyExposedFaces, Set.mem_ofPred_eq] at hF
     exact hleft F hF.1.subset
   · intro G _
-    have hInv : Set.LeftInvOn P ((↑) : S → E) G := fun y _ => hP y
-    exact hInv.image_image' Subset.rfl
+    exact (hP.leftInvOn G).image_image' Subset.rfl
   · intro F hF
     simp only [Set.Finite.mem_toFinset, nonemptyExposedFaces, Set.mem_ofPred_eq] at hF
-    rw [← S.finrank_vectorSpan_image_subtype (P '' F), hleft F hF.1.subset]
+    have hdim := S.subtype.toAffineMap.finrank_vectorSpan_image_of_injective
+      (show Function.Injective S.subtype.toAffineMap from Subtype.val_injective) (P '' F)
+    -- The subtype affine map has the same underlying function as the inclusion.
+    change Module.finrank ℝ (vectorSpan ℝ ((↑) '' (P '' F) : Set E)) = _ at hdim
+    rw [hleft F hF.1.subset] at hdim
+    rw [hdim]
 
-/-- The **Euler relation** for a nonempty compact convex polytope `K`: the alternating sum
-of its `k`-dimensional face counts over `0 ≤ k ≤ dim K` is `1`. -/
+/-- The **Euler relation** for a nonempty compact convex polytope `K` in a real normed
+space: the alternating sum of its `k`-dimensional face counts over `0 ≤ k ≤ dim K` is `1`.
+Each count is the cardinality of a finite set by `Set.IsConvexPolytope.finite_faces`.
+The top-dimensional faces include `K` itself by reflexivity of exposedness and `mem_faces`. -/
 theorem _root_.Set.IsConvexPolytope.sum_neg_one_pow_mul_ncard_faces_eq_one
     {K : TopologicalSpace.NonemptyCompacts E}
     (hK : IsConvexPolytope (K : Set E)) :
