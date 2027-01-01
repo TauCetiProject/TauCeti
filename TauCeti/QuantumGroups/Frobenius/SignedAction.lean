@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Presentation.Serre.Signed.Action
 public import TauCeti.Algebra.Lie.Presentation.Serre
+public import TauCeti.Algebra.Lie.Presentation.Serre.SignedAction
 public import TauCeti.QuantumGroups.Frobenius.Contraction
 import TauCeti.Algebra.Lie.AdjointAction.AssociativeDividedPower
-import TauCeti.Algebra.Lie.Presentation.Serre.Signed.SerreSystem
+import TauCeti.Algebra.Lie.Presentation.Serre.SignedAction.SerreSystem
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.SignedAction
-import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 
 /-!
 # The Frobenius contraction as an action of the Chevalley generators up to signs
@@ -34,9 +33,6 @@ arbitrary.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.isSignedChevalleyAction_contraction`: the relations up to
   signs.
-* `TauCeti.QuantizedEnvelopingAlgebra.factorial_nsmul_contractionE`,
-  `TauCeti.QuantizedEnvelopingAlgebra.factorial_nsmul_contractionF`: `n! Eᵢ^(ℓᵢ n) = (Eᵢ^(ℓᵢ))ⁿ` on
-  the contraction if `ζᵢ* = 1`, and the same for `Fᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_isSerreSystem_contraction`: the Serre system if all
   `ζᵢ*` are `1`.
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_isSerreSystem_contraction_of_odd`: the case of odd `L`.
@@ -81,34 +77,6 @@ theorem isSignedChevalleyAction_contraction {L : ℕ} (hL : 0 < L)
       sum_range_two_laurentEval_smul (by simpa using hσ i)]
     simp
 
-/-- If `ζ²` has order `L ≥ 1` and `ζᵢ* = 1`, then `n! Eᵢ^(ℓᵢ n) = (Eᵢ^(ℓᵢ))ⁿ` on the contraction. -/
-theorem factorial_nsmul_contractionE {L : ℕ} (hL : 0 < L) (h : SatisfiesWeightLaws D M G.piece)
-    (hζ : IsPrimitiveRoot (laurentParameter k ^ 2) L) {i : ι}
-    (hone : laurentParameter k ^ (D.modifiedDatum L hL).symmetrizer i = 1) (n : ℕ) :
-    n.factorial • contractionE L h i n = contractionE L h i 1 ^ n := by
-  have h1 : laurentParameterUnit k ^ (D.modifiedDatum L hL).symmetrizer i = 1 :=
-    Units.ext (by simpa using hone)
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, ← ih, smul_mul_assoc, contractionE_mul_contractionE h hL hζ, h1,
-      laurentEval_one_laurentQuantumBinomial, Nat.choose_succ_self_right, Nat.cast_smul_eq_nsmul,
-      smul_smul, Nat.factorial_succ, mul_comm]
-
-/-- If `ζ²` has order `L ≥ 1` and `ζᵢ* = 1`, then `n! Fᵢ^(ℓᵢ n) = (Fᵢ^(ℓᵢ))ⁿ` on the contraction. -/
-theorem factorial_nsmul_contractionF {L : ℕ} (hL : 0 < L) (h : SatisfiesWeightLaws D M G.piece)
-    (hζ : IsPrimitiveRoot (laurentParameter k ^ 2) L) {i : ι}
-    (hone : laurentParameter k ^ (D.modifiedDatum L hL).symmetrizer i = 1) (n : ℕ) :
-    n.factorial • contractionF L h i n = contractionF L h i 1 ^ n := by
-  have h1 : laurentParameterUnit k ^ (D.modifiedDatum L hL).symmetrizer i = 1 :=
-    Units.ext (by simpa using hone)
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, ← ih, smul_mul_assoc, contractionF_mul_contractionF h hL hζ, h1,
-      laurentEval_one_laurentQuantumBinomial, Nat.choose_succ_self_right, Nat.cast_smul_eq_nsmul,
-      smul_smul, Nat.factorial_succ, mul_comm]
-
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 /-- **The contraction as a module over a classical Lie algebra.** Let `ζ²` have order `L ≥ 1`, and
@@ -138,13 +106,13 @@ theorem exists_isSerreSystem_contraction {L : ℕ} (hL : 0 < L)
   · obtain rfl | hij := eq_or_ne i j
     · rw [lie_self, map_zero]
     · refine LieAlgebra.ad_pow_lie_eq_zero_of_sum_eq_zero
-        (fun r _ => factorial_nsmul_contractionE hL h hζ (hone i) r) ?_
+        (fun r _ => factorial_nsmul_contractionE h hL hζ (hone i) r) ?_
       rw [← CartanDatum.serreLength_eq_toNat_add_one _ hij]
       exact sum_contractionE_eq_zero h hL hζ hij
   · obtain rfl | hij := eq_or_ne i j
     · rw [lie_self, map_zero]
     · refine LieAlgebra.ad_pow_lie_eq_zero_of_sum_eq_zero
-        (fun r _ => factorial_nsmul_contractionF hL h hζ (hone i) r) ?_
+        (fun r _ => factorial_nsmul_contractionF h hL hζ (hone i) r) ?_
       rw [← CartanDatum.serreLength_eq_toNat_add_one _ hij]
       exact sum_contractionF_eq_zero h hL hζ hij
 

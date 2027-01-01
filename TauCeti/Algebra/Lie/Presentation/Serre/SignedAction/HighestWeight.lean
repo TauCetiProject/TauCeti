@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
-public import TauCeti.Algebra.Lie.Presentation.Serre.Signed.Action
+public import TauCeti.Algebra.Lie.Presentation.Serre.SignedAction
 import TauCeti.Algebra.Lie.Presentation.Serre.HighestWeight
-import TauCeti.Algebra.Lie.Presentation.Serre.Signed.SerreSystem
+import TauCeti.Algebra.Lie.Presentation.Serre.SignedAction.SerreSystem
 import TauCeti.RepresentationTheory.HighestWeightSystem.SignTwist
 
 /-!
