@@ -23,12 +23,13 @@ Ver (Art_K x) = Art_L x        (x ∈ Kˣ),
 once `U^ab` is identified with `G_L^ab` through the isomorphism `G_L ≃ₜ* U`. This is the
 statement on full topological abelianizations of the transfer functoriality
 `TauCeti.ClassFieldTheory.transfer_eq_artinMap_unitsMap`, which computes Mathlib's discrete
-transfer of a representative of `Art_K x`. Together with norm functoriality
-(`TauCeti.ClassFieldTheory.artinMap_norm`) and naturality in the field
-(`TauCeti.ClassFieldTheory.artinMap_congr`) it is one of the three squares relating the Artin
-maps of a finite extension. Under it, the transfer carries the Artin symbols of roots of unity and
-of principal units of `K` to those of the same elements of `L`, which is how the transfer is read
-in the anabelian reconstruction of the cyclotomic character and of the additive group of `K`.
+transfer of a representative of `Art_K x`. It complements norm functoriality
+(`TauCeti.ClassFieldTheory.artinMap_norm`), which treats the norm `Lˣ → Kˣ`; for `L/K` normal,
+`TauCeti.ClassFieldTheory.mk_eq_artinMap_smul` gives equivariance under `Gal(L/K)`, and
+`TauCeti.ClassFieldTheory.artinMap_congr` gives naturality under isomorphisms of local fields.
+By the identity above, the transfer carries the Artin symbols of roots of unity and of principal
+units of `K` to those of the same elements of `L`, which is how the transfer is read in the
+anabelian reconstruction of the cyclotomic character and of the additive group of `K`.
 
 Two models of `U` are covered:
 
