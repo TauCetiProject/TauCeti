@@ -178,40 +178,6 @@ theorem coe_homologyToLimReduction_apply (i : ι) (x : K.homology i) (n : ℕ) :
       (homologyMap (cokernel.π (r ^ n • 𝟙 K)) i).hom x :=
   (K.homologyReductionTower r i).coe_limLift_apply _ _ x n
 
-/-- If every coordinate of a compatible family lifts to integral homology and the
-reduction kernels at level `n + a` lie in `r^n Hᵢ`, adic precompleteness gives a single
-lift of the family. This adapts the original Cauchy lifting proof of
-`HomologicalComplex.homologyToLimReduction_surjective` to a fixed shift `a`. -/
-theorem homologyToLimReduction_surjective_of_ker_le {r : R} {i : ι} {a : ℕ}
-    (hi : IsPrecomplete (Ideal.span {r}) (K.homology i))
-    (hker : ∀ n : ℕ, (homologyMap (cokernel.π (r ^ (n + a) • 𝟙 K)) i).hom.ker ≤
-      Ideal.span {r} ^ n • (⊤ : Submodule R (K.homology i)))
-    (hlift : ∀ (x : (K.homologyReductionTower r i).lim) (n : ℕ), ∃ z,
-      (K.homologyReductionTower r i).limπ n (K.homologyToLimReduction r i z) =
-        (K.homologyReductionTower r i).limπ n x) :
-    Function.Surjective (K.homologyToLimReduction r i) := by
-  intro x
-  let F := K.homologyReductionTower r i
-  let f := K.homologyToLimReduction r i
-  choose z hz using hlift x
-  have hle (m n : ℕ) (h : m ≤ n) : F.limπ m (f (z n)) = F.limπ m x := by
-    rw [← F.transitionOfLE_comp_limπ h, LinearMap.comp_apply, LinearMap.comp_apply, hz]
-  -- The shifted sequence of lifts is Cauchy in the intrinsic filtration.
-  have hc : AdicCompletion.IsAdicCauchy (Ideal.span {r}) (K.homology i) (fun n ↦ z (n + a)) := by
-    intro m n h
-    rw [SModEq.sub_mem]
-    apply hker m
-    rw [LinearMap.sub_mem_ker_iff]
-    have he := (hz (m + a)).trans (hle _ _ (Nat.add_le_add_right h a)).symm
-    simp only [ModuleTower.limπ_apply, f, coe_homologyToLimReduction_apply] at he
-    exact he
-  obtain ⟨y, hy⟩ := hi.prec' _ hc
-  refine ⟨y, F.lim_ext fun n ↦ Eq.trans ?_ (hle n _ (Nat.le_add_right n a))⟩
-  have h := Submodule.smul_top_le_comap_smul_top _ (F.limπ n ∘ₗ f) (SModEq.sub_mem.mp (hy n))
-  rw [Submodule.mem_comap, K.pow_smul_top_homologyReductionTower_eq_bot r i n,
-    Submodule.mem_bot, map_sub, sub_eq_zero] at h
-  exact h.symm
-
 /-- Reduction modulo any scalar `r` kills the multiples of `r` in homology. -/
 theorem smul_top_le_ker_homologyMap_cokernel_π_smul_id (i : ι) :
     r • (⊤ : Submodule R (K.homology i)) ≤ (homologyMap (cokernel.π (r • 𝟙 K)) i).hom.ker := by

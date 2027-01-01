@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ModuleCat.AdicCompletion
+public import TauCeti.Algebra.Homology.ModuleCat.Bockstein
 public import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLeffler.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Tower.ProIsomorphism
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Topology
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Module
 import TauCeti.Algebra.Homology.ModuleCat.BaseChange.KernelQuotient
@@ -177,18 +178,79 @@ theorem isInducing_homologyToLimReduction :
 
 variable (hb : ∀ (m : ℕ) (y : K.X (c.next i) ⧸ (K.d i (c.next i)).hom.range),
   r ^ m • y = 0 → r ^ b • y = 0)
+
+open ModuleTower Opposite
+
+/-- The bound on image torsion kills the kernel of the comparison of towers
+after a shift of `a`. Tower index `n` corresponds to exponent `n + 1`. -/
+theorem isProZero_kernel_reductionToHomologyReduction :
+    (kernel (K.reductionToHomologyReduction r i)).IsProZero := by
+  let f := K.reductionToHomologyReduction r i
+  refine (kernel f).isProZero_iff_exists_transitionOfLE_eq_zero.mpr fun n ↦
+    ⟨n + a, Nat.le_add_right _ _, LinearMap.ext fun x ↦ ?_⟩
+  apply (ModuleCat.mono_iff_injective ((kernel.ι f).app (op n))).mp inferInstance
+  rw [LinearMap.zero_apply, map_zero, ← LinearMap.comp_apply, app_comp_transitionOfLE,
+    LinearMap.comp_apply]
+  obtain ⟨y, hy⟩ := quotientsπ_surjective _ _ (n + a) (((kernel.ι f).app (op (n + a))).hom x)
+  have hx := (exact_kernel_ι_app f (n + a)).apply_apply_eq_zero x
+  rw [← hy, transitionOfLE_quotientsπ, quotientsπ_eq_zero_iff]
+  apply K.ker_homologyMap_cokernel_π_le_pow_smul_top ha (n + 1)
+  rw [Nat.add_right_comm n 1 a, LinearMap.mem_ker]
+  rwa [← hy, reductionToHomologyReduction_app_reductionπ] at hx
+
+omit ha in
+include hb in
+/-- The bound on cokernel torsion kills the cokernel of the comparison of towers
+after a shift of `b`. -/
+theorem isProZero_cokernel_reductionToHomologyReduction :
+    (cokernel (K.reductionToHomologyReduction r i)).IsProZero := by
+  let f := K.reductionToHomologyReduction r i
+  refine (cokernel f).isProZero_iff_exists_transitionOfLE_eq_zero.mpr fun n ↦
+    ⟨n + b, Nat.le_add_right _ _, LinearMap.ext fun x ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := cokernel_π_app_surjective f (n + b) x
+  rw [LinearMap.zero_apply, ← LinearMap.comp_apply, ← app_comp_transitionOfLE,
+    LinearMap.comp_apply, exact_cokernel_π_app f n, subsequence_transitionOfLE]
+  have h := (K.homologyReductionTower r i).range_transitionOfLE_le
+    (Nat.le_add_right (n + 1) b) (Nat.add_right_comm n 1 b).le (LinearMap.mem_range_self _ y)
+  rw [K.range_homologyReductionTower_transitionOfLE hb] at h
+  obtain ⟨z, hz⟩ := h
+  exact ⟨reductionπ (Ideal.span {r}) _ n z,
+    (K.reductionToHomologyReduction_app_reductionπ r i n z).trans hz⟩
+
 include hb
 
+/-- Under the two torsion bounds the completion of integral homology maps bijectively
+to the limit of homology of reductions, even when the terms are incomplete. -/
+theorem adicCompletionToLimReduction_bijective_of_bounded_torsion_range_and_coker :
+    Function.Bijective (K.adicCompletionToLimReduction r i) := by
+  have h := limMap_bijective_of_proIsomorphism (K.reductionToHomologyReduction r i)
+    ⟨K.isProZero_kernel_reductionToHomologyReduction ha,
+      K.isProZero_cokernel_reductionToHomologyReduction hb⟩
+  -- Identify the comparison on positive coordinates under the two limit equivalences.
+  let σ : ℕ →o ℕ := ⟨Nat.succ, @Nat.succ_le_succ⟩
+  let e := (K.homologyReductionTower r i).limSubsequenceEquiv σ (fun n ↦ ⟨n, n.le_succ⟩)
+  refine (Equiv.comp_bijective _ e.toEquiv).mp ?_
+  convert h.comp (limReductionEquiv (Ideal.span {r}) (K.homology i)).symm.bijective using 1
+  funext x
+  apply Subtype.ext
+  funext n
+  obtain ⟨z, hz⟩ := Submodule.Quotient.mk_surjective _ (x.val (n + 1))
+  have hx := limπ_limReductionEquiv_symm_apply (Ideal.span {r}) (K.homology i) hz.symm
+  rw [limπ_apply] at hx
+  simp only [Function.comp_apply, LinearEquiv.coe_toEquiv, e, coe_limSubsequenceEquiv_apply,
+    coe_limMap_apply, productMap_apply, hx]
+  rw [← limπ_apply, reductionToHomologyReduction_app_reductionπ]
+  exact K.limπ_adicCompletionToLimReduction (r := r) i (n := n) hz.symm
+
 /-- Adic precompleteness suffices to lift compatible families of classes under the two
-torsion bounds. The original Cauchy lifting argument of
-`HomologicalComplex.homologyToLimReduction_surjective` now uses the shift `a` from
-the kernel estimate. -/
+torsion bounds. As in `HomologicalComplex.homologyToLimReduction_surjective`, lift
+through the comparison from the adic completion. -/
 theorem homologyToLimReduction_surjective_of_bounded_torsion
     (hi : IsPrecomplete (Ideal.span {r}) (K.homology i)) :
-    Function.Surjective (K.homologyToLimReduction r i) :=
-  K.homologyToLimReduction_surjective_of_ker_le hi
-    (K.ker_homologyMap_cokernel_π_le_pow_smul_top ha)
-    (ModuleTower.denseRange_iff.mp (K.denseRange_homologyToLimReduction hb))
+    Function.Surjective (K.homologyToLimReduction r i) := by
+  simpa only [Function.comp_def, adicCompletionToLimReduction_of] using
+    (K.adicCompletionToLimReduction_bijective_of_bounded_torsion_range_and_coker ha hb).2.comp
+      (AdicCompletion.of_surjective (Ideal.span {r}) (K.homology i))
 
 /-- **Integral control with torsion.** For adically complete homology, reduction is a
 linear homeomorphism onto the limit of the homology of the reductions, with its discrete
