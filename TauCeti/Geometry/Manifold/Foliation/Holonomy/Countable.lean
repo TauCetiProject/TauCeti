@@ -29,7 +29,8 @@ at the source and the chain, this determines a member's restriction to the sourc
 * `TauCeti.Foliation.IsTransversal.exists_countable_holonomyGerm_iff` identifies the germs
   between interior points of the transversal with the holonomy germs of leafwise paths.
 * `TauCeti.Foliation.IsTransversal.countable_setOf_holonomyGerm` gives countability at a
-  fixed source point even for a starting map that is only continuous near that point.
+  fixed source point for germs ending at interior points of the transversal, even when the
+  starting map is only continuous near the source point.
 
 The transversal need not be complete or closed. Second countability of the germ space
 also holds at the boundary, since it uses just local injectivity of the transverse coordinate.
@@ -71,7 +72,8 @@ theorem exists_countable_eventuallyEq_of_isSliding
       ∃ g ∈ S, f =ᶠ[𝓝 z₀] g := by
   rcases isEmpty_or_nonempty N with h | h
   · exact ⟨∅, countable_empty, fun _ z₀ _ _ f _ ↦ isEmptyElim (f z₀)⟩
-  have := hc.secondCountableTopology_of_isTransversal hι
+  have := hι.secondCountableTopology_of_iUnion_source
+    (ψ := fun i ↦ (φ i).toOpenPartialHomeomorph) hc.iUnion_source
   have hb := isBasis_countableBasis N
   have := (countable_countableBasis N).to_subtype
   -- Invert the transverse coordinate on the branch selected by the target basic open set.
@@ -100,7 +102,8 @@ of holonomy germs on any transversal of class at least C¹ with finite-dimension
 theorem secondCountableTopology_germ_holonomyPseudogroup
     (hc : F.IsGoodFoliationCover φ) (hr : r ≠ 0) (hι : F.IsTransversal J m ι) (hm : m ≠ 0) :
     SecondCountableTopology (F.holonomyPseudogroup hι.continuous).Germ := by
-  have hN := hc.secondCountableTopology_of_isTransversal hι
+  have hN := hι.secondCountableTopology_of_iUnion_source
+    (ψ := fun i ↦ (φ i).toOpenPartialHomeomorph) hc.iUnion_source
   refine StructureGroupoid.Germ.secondCountableTopology_iff.2 ⟨hN, ?_⟩
   obtain ⟨S, hS, hslide⟩ := hc.exists_countable_eventuallyEq_of_isSliding hr hι hm ι
   have := hS.to_subtype
@@ -137,16 +140,13 @@ theorem secondCountableTopology_germ_holonomyPseudogroup (hι : F.IsTransversal 
       ⟨fun g ↦ isEmptyElim g.source⟩
     infer_instance
   obtain ⟨z⟩ := h
-  have := hι.finiteDimensional hm z
-  obtain ⟨α, hα, φ, hc, -⟩ := exists_isGoodFoliationCover F (P := Fin k → ℝ) (Q := G)
-    (m := 1) le_rfl (by simpa using F.one_le) (finrank_fin_fun ℝ)
-    (hι.finrank_fin_fun_add_eq hm z)
+  obtain ⟨hG, α, hα, φ, hc, -⟩ := hι.exists_isGoodFoliationCover_one hm z
   exact hc.secondCountableTopology_germ_holonomyPseudogroup (by simp) hι hm
 
 /-- **Countable local generation of the holonomy pseudogroup.** For a transversal of class
-at least C¹ there is one countable family of members such that an open partial homeomorphism
-belongs to the pseudogroup exactly when near each source point it agrees with a member
-defined there. -/
+at least C¹ in a Hausdorff σ-compact finite-dimensional manifold without boundary, there is
+one countable family of members such that an open partial homeomorphism belongs to the
+pseudogroup exactly when near each source point it agrees with a member defined there. -/
 theorem exists_countable_holonomyPseudogroup_iff (hι : F.IsTransversal J m ι) (hm : m ≠ 0) :
     ∃ S : Set (OpenPartialHomeomorph N N), S ⊆ F.holonomyPseudogroup hι.continuous ∧
       S.Countable ∧ ∀ e, e ∈ F.holonomyPseudogroup hι.continuous ↔
@@ -156,9 +156,10 @@ theorem exists_countable_holonomyPseudogroup_iff (hι : F.IsTransversal J m ι) 
 
 variable [IsManifold J 1 N]
 
-/-- **A countable family representing the holonomy of paths.** Between interior points of a
-C¹ transversal the germs of the members of this family are exactly the holonomy germs of leafwise
-paths, with the same family working for every pair of points. -/
+/-- **A countable family representing the holonomy of paths.** In a Hausdorff σ-compact
+finite-dimensional manifold without boundary, the germs of the members of this family between
+interior points of a C¹ transversal are exactly the holonomy germs of leafwise paths.
+The same family works for every pair of interior points. -/
 theorem exists_countable_holonomyGerm_iff (hι : F.IsTransversal J 1 ι) :
     ∃ S : Set (OpenPartialHomeomorph N N), S ⊆ F.holonomyPseudogroup hι.continuous ∧
       S.Countable ∧ ∀ z w, J.IsInteriorPoint z → J.IsInteriorPoint w →
@@ -170,11 +171,8 @@ theorem exists_countable_holonomyGerm_iff (hι : F.IsTransversal J 1 ι) :
   · rintro ⟨γ, hγ, h₀, h₁, rfl⟩
     obtain ⟨U, Γ, h, hs, rfl, heq⟩ := exists_isSliding_holonomyGerm_eq F.one_le hγ
       (Eventually.of_forall fun _ ↦ hι.continuous.continuousAt) h₀ hι h₁ hw
-    have := hι.finiteDimensional one_ne_zero z
+    obtain ⟨hG, α, -, φ, hφ, -⟩ := hι.exists_isGoodFoliationCover_one one_ne_zero z
     have : CompleteSpace G := FiniteDimensional.completeSpace ℝ G
-    obtain ⟨α, -, φ, hφ, -⟩ := exists_isGoodFoliationCover F (P := Fin k → ℝ) (Q := G)
-      (m := 1) le_rfl (by simpa using F.one_le) (finrank_fin_fun ℝ)
-      (hι.finrank_fin_fun_add_eq one_ne_zero z)
     obtain ⟨e, he, hze, hhe⟩ := hφ.exists_mem_holonomyPseudogroup_of_isSliding
       (by simp) hι hs hz hw
     obtain ⟨f, hf, hzf, hef⟩ := (hrep e).1 he z hze
@@ -185,8 +183,9 @@ theorem exists_countable_holonomyGerm_iff (hι : F.IsTransversal J 1 ι) :
     exact ⟨γ, hs.isLeafwisePath_path, hs.path_zero, hs.path_one,
       hs.holonomyGerm_eq F.one_le hι one_ne_zero⟩
 
-/-- From a fixed point of a map continuous near that point, only countably many holonomy
-germs occur as the endpoint varies over the interior of a C¹ transversal. -/
+/-- In a Hausdorff σ-compact finite-dimensional manifold without boundary, fix a starting
+map continuous near a given source point. Only countably many holonomy germs at that point
+occur as the endpoint varies over the interior of a C¹ transversal. -/
 theorem countable_setOf_holonomyGerm {N₀ : Type*} [TopologicalSpace N₀] {ι₀ : N₀ → M} {z₀ : N₀}
     (hι : F.IsTransversal J 1 ι) (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z) :
     {g : Germ (𝓝 z₀) N | ∃ w, J.IsInteriorPoint w ∧ ∃ γ, F.IsLeafwisePath γ ∧
@@ -194,10 +193,7 @@ theorem countable_setOf_holonomyGerm {N₀ : Type*} [TopologicalSpace N₀] {ι�
   rcases isEmpty_or_nonempty N with h | h
   · exact countable_empty.mono fun _ ⟨w, _⟩ ↦ isEmptyElim w
   let w := Classical.choice h
-  have := hι.finiteDimensional one_ne_zero w
-  obtain ⟨α, hα, φ, hc, -⟩ := exists_isGoodFoliationCover F (P := Fin k → ℝ) (Q := G)
-    (m := 1) le_rfl (by simpa using F.one_le) (finrank_fin_fun ℝ)
-    (hι.finrank_fin_fun_add_eq one_ne_zero w)
+  obtain ⟨hG, α, hα, φ, hc, -⟩ := hι.exists_isGoodFoliationCover_one one_ne_zero w
   obtain ⟨S, hS, hrep⟩ :=
     hc.exists_countable_eventuallyEq_of_isSliding (by simp) hι one_ne_zero ι₀
   refine (hS.image fun f ↦ (f : Germ (𝓝 z₀) N)).mono ?_
