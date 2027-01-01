@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSyste
 public import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.Steinberg
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Charpoly
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ProjectiveLine
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.BigCell
 
 /-!
 # The character of the Steinberg representation of `GL₂` at elliptic elements

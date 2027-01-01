@@ -64,9 +64,9 @@ private theorem isBlockExponent_iff_of_strictMono [IsDomain R] [Module.IsTorsion
       χ = (blockModulusChar F b q).comp (BlockTriangularGroup.blockScalar b) := by
   obtain ⟨μ, U, hU, hμ⟩ := HaarMeasureWithValues.exists_unitriangularSubgroup_apply_eq_one
     (F := F) (id : Fin 2 → _) (hq ▸ q.isUnit)
-  have hN : unitriangularSubgroup b F = N := by
-    ext g
-    simp [blockUnitriangular_iff_forall_le, hb.le_iff_le]
+  have hN : unitriangularSubgroup b F = N :=
+    (unitriangularSubgroup_eq_upperUnitriangularGroup hb).trans
+      (unitriangularSubgroup_eq_upperUnitriangularGroup strictMono_id).symm
   have hker : Coinvariants.ker (((𝓢t).comp (blockTriangularGroup F b).subtype).comp
       (BlockTriangularGroup.diagBlocks F b).ker.subtype) =
         LinearMap.ker (steinbergIntegral M μ) := by

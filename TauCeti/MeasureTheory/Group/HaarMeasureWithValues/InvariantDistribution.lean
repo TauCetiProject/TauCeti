@@ -207,7 +207,7 @@ theorem ker_integral_eq_coinvariantsKer (μ : HaarMeasureWithValues A G)
   refine le_antisymm (fun f hf ↦ ?_) (Submodule.span_le.2 ?_)
   · obtain ⟨W, hW, φ, hμW, rfl⟩ := key f
     rw [LinearMap.mem_ker, integral_ofQuotient, hμW.smul_eq_zero] at hf
-    simpa [hf] using ofQuotient_sub_single_mem_coinvariantsKer (R := A) hW φ
+    simpa [hf] using compactlySupported.ofQuotient_sub_single_mem_coinvariantsKer (R := A) hW φ
   · rintro _ ⟨⟨g, f⟩, rfl⟩
     obtain ⟨W, hW, φ, -, rfl⟩ := key f
     simp [Finsupp.sum_mapDomain_index]

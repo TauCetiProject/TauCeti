@@ -24,8 +24,9 @@ translates of these test functions, and their classes in the coinvariants under 
 * `TauCeti.compactlySupportedRep_ofQuotient`: the map `φ ↦ (x ↦ φ (x U))` commutes with left
   translation.
 * `TauCeti.compactlySupportedRightRep_ofQuotient`: its values are fixed by right translation by `U`.
-* `TauCeti.ofQuotient_sub_single_mem_coinvariantsKer`: modulo left translations, the test function
-  of `φ` is the indicator function of `U` times the sum of the values of `φ`.
+* `LocallyConstant.compactlySupported.ofQuotient_sub_single_mem_coinvariantsKer`: modulo left
+  translations, the test function of `φ` is the indicator function of `U` times the sum of the
+  values of `φ`.
 
 ## References
 
@@ -73,8 +74,9 @@ end Semiring
 /-- Modulo left translations, a test function invariant under right translation by a compact open
 subgroup `U` is the function supported on `U` whose value there is the sum of its values on the
 cosets of `U`. -/
-theorem ofQuotient_sub_single_mem_coinvariantsKer [CommRing R] [AddCommGroup M] [Module R M]
-    {U : OpenSubgroup G} (hU : IsCompact (U : Set G)) (φ : G ⧸ (U : Subgroup G) →₀ M) :
+theorem _root_.LocallyConstant.compactlySupported.ofQuotient_sub_single_mem_coinvariantsKer
+    [CommRing R] [AddCommGroup M] [Module R M] {U : OpenSubgroup G}
+    (hU : IsCompact (U : Set G)) (φ : G ⧸ (U : Subgroup G) →₀ M) :
     compactlySupported.ofQuotient R U hU
         (φ - .single ((1 : G) : G ⧸ (U : Subgroup G)) (φ.sum fun _ m ↦ m)) ∈
       Representation.Coinvariants.ker (compactlySupportedRep R G G M) := by

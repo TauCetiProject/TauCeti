@@ -10,12 +10,11 @@ public import TauCeti.NumberTheory.LocalField.Haar.Parabolic.Modulus
 public import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 public import TauCeti.RepresentationTheory.Smooth.GeneralizedSteinberg
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjectiveLine
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.AutModulus
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.InvariantDistribution
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Pushforward
 import TauCeti.NumberTheory.LocalField.Haar.UnipotentRadical
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ProjectiveLine
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.BigCell
 import TauCeti.Topology.LocallyConstant.CompactSupport.Puncture
 
 /-!
@@ -94,17 +93,22 @@ variable [IsTopologicalDivisionRing F] [T1Space F] [Ring R] [AddCommGroup M] [Mo
 private def bigCell (n : N) : GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅ :=
   ((n * GL2WeylElement F : GL (Fin 2) F) : GL (Fin 2) F ⧸ _)
 
-private theorem isOpenEmbedding_bigCell : Topology.IsOpenEmbedding (bigCell F) := by
-  unfold bigCell
-  rw [glTitsSystem_one_standardParabolic_empty]
-  exact GL2Borel.isOpenEmbedding_quotientMk_mul_gl2WeylElement
+omit [T1Space F] in
+/-- The coset of `n w` is that of `(w n⁻¹)⁻¹`, in the form used in `Subgroup.HasOpenBigCell`. -/
+private theorem bigCell_eq_comp_inv : bigCell F =
+    (fun n : N ↦ (((GL2WeylElement F * n)⁻¹ : GL (Fin 2) F) :
+      GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅)) ∘ Homeomorph.inv N :=
+  funext fun n ↦ by simp [bigCell, gl2WeylElement_inv]
 
-omit [TopologicalSpace F] [IsTopologicalDivisionRing F] [T1Space F] in
+private theorem isOpenEmbedding_bigCell : Topology.IsOpenEmbedding (bigCell F) :=
+  bigCell_eq_comp_inv F ▸
+    hasOpenBigCell_glTitsSystem_one_standardParabolic_empty.isOpenEmbedding_mk_inv.comp
+      (Homeomorph.inv N).isOpenEmbedding
+
 private theorem range_bigCell : Set.range (bigCell F) =
     {((1 : GL (Fin 2) F) : GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅)}ᶜ := by
-  unfold bigCell
-  rw [glTitsSystem_one_standardParabolic_empty]
-  exact GL2Borel.range_quotientMk_mul_gl2WeylElement
+  rw [bigCell_eq_comp_inv, (Homeomorph.inv N).surjective.range_comp,
+    hasOpenBigCell_glTitsSystem_one_standardParabolic_empty.range_mk_inv]
 
 variable [CompactSpace (GL (Fin 2) F ⧸ (glTitsSystem F 1).subgroupB)]
 
@@ -143,8 +147,8 @@ private def bigCellIntertwiningMap :
         (compactlySupportedRep R N N M) where
   toLinearMap := bigCellRestrict R F M
   isIntertwining' n := LinearMap.ext fun f ↦ by
-    have hn : (n : GL (Fin 2) F) 1 0 = 0 := blockUnitriangular_iff_forall_le.1
-      ((mem_unitriangularSubgroup _).1 n.property) 1 0 zero_le_one
+    have hn : (n : GL (Fin 2) F) 1 0 = 0 :=
+      (mem_unitriangularSubgroup_fin_two_iff.1 n.property).1
     ext x
     simp only [LinearMap.comp_apply, MonoidHom.comp_apply, Subgroup.subtype_apply,
       compactlySupportedRep_apply_coe]
@@ -286,25 +290,15 @@ theorem steinbergIntegral_generalizedSteinberg_apply [ValuativeRel F]
   let p := Subgroup.inclusion leviSubgroup_le_blockTriangularGroup t
   let φ : ContinuousAut N := (N).normalizerConj
     (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F id) p)
-  have hφ : ContinuousAut.modulus N φ = (Nat.card 𝓀[F] : ℚ≥0) ^
-      (-(normalizedValuation F (blockRadicalAdDet F id p)).toAdd) := by
-    rw [← Subgroup.conjModulus_apply, conjModulus_unitriangularSubgroup_eq_zpow]
   -- `N` has a compact open subgroup of invertible pro-order, so the modulus scales the volumes.
   obtain ⟨ν, U, hU, hν⟩ :=
     HaarMeasureWithValues.exists_unitriangularSubgroup_apply_eq_one (F := F) (id : Fin 2 → _)
       (hq ▸ q.isUnit)
-  have hμ : μ.pushforward φ⁻¹ = ((q ^ (-(normalizedValuation F
-      (blockRadicalAdDet F id p)).toAdd) : Rˣ) : R) • μ := HaarMeasureWithValues.ext fun K ↦ by
-    have h := ν.hasUnitProOrder_of_isUnit U hU (hν ▸ isUnit_one)
-    rw [HaarMeasureWithValues.pushforward_apply,
-      HaarMeasureWithValues.toCompactOpensAddContent_smul, CompactOpensAddContent.smul_apply,
-      smul_eq_mul,
-      ← HaarMeasureWithValues.autModulus_apply_eq_zpow hU h hq hφ,
-      ← HaarMeasureWithValues.apply_map hU h φ]
-    refine congrArg μ (SetLike.ext fun x ↦ ?_)
-    rw [CompactOpens.mem_comap, ContinuousAut.compactOpens_map_eq_smul,
-      CompactOpens.mem_smul_iff_inv_smul_mem, ContinuousAut.smul_def]
-    simp
+  have h := ν.hasUnitProOrder_of_isUnit U hU (hν ▸ isUnit_one)
+  have hδ : blockModulusChar F id q p = HaarMeasureWithValues.autModulus R hU h φ := by
+    rw [Units.blockModulusChar_def,
+      ← HaarMeasureWithValues.conjModulus_eq_modulusChar _ hU h _ _ hq,
+      HaarMeasureWithValues.conjModulus_apply]
   have key : steinbergBigCellEquiv R F M (𝓢t t v) = compactlySupported.comapₗ R M
       φ⁻¹.toHomeomorph.toCocompactMap (steinbergBigCellEquiv R F M v) :=
     compactlySupported.ext fun n ↦ by
@@ -313,7 +307,7 @@ theorem steinbergIntegral_generalizedSteinberg_apply [ValuativeRel F]
         Subtype.ext (by simp [φ, p])
       rw [compactlySupported.comapₗ_apply, hn, steinbergBigCellEquiv_generalizedSteinberg_apply]
   rw [steinbergIntegral_apply, key, ← HaarMeasureWithValues.integral_pushforward,
-    hμ, Units.blockModulusChar_apply,
+    HaarMeasureWithValues.pushforward_inv_eq_smul hU h, ← hδ,
     HaarMeasureWithValues.toCompactOpensAddContent_smul,
     CompactOpensAddContent.integral_smul_measure, steinbergIntegral_apply]
 

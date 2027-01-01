@@ -28,8 +28,9 @@ group of order two.
 * `Subgroup.HasOpenBigCell.mul_mul_inj`: the factorization `p * w * n` is unique.
 * `Subgroup.HasOpenBigCell.le`: the subgroup `N` is contained in `P`.
 * `Subgroup.HasOpenBigCell.isClosed`: the subgroup `P` is closed.
-* `Subgroup.HasOpenBigCell.isOpenEmbedding_mk_inv`: `n ↦ (w * n)⁻¹ P` is an open embedding of `N` in
-  `G ⧸ P`.
+* `Subgroup.HasOpenBigCell.isOpenEmbedding_mk_inv`, `Subgroup.HasOpenBigCell.range_mk_inv`:
+  `n ↦ (w * n)⁻¹ P` is an open embedding of `N` in `G ⧸ P`, whose range is the complement of the
+  base point `P`.
 -/
 
 public section
@@ -93,6 +94,22 @@ theorem isOpenEmbedding_mk_inv [IsTopologicalGroup G] :
         (Homeomorph.Set.univ N).symm.isOpenEmbedding using 1
   exact funext fun n ↦
     (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel_mk P (w * n : G)).symm
+
+/-- The cosets `(w * n)⁻¹ P` for `n` in `N` are all the cosets other than `P` itself. -/
+theorem range_mk_inv :
+    Set.range (fun n : N ↦ (((w * n : G)⁻¹ : G) : G ⧸ P)) = {((1 : G) : G ⧸ P)}ᶜ := by
+  refine Set.Subset.antisymm ?_ fun x hx ↦ ?_
+  · rintro _ ⟨n, rfl⟩ hn
+    rw [Set.mem_singleton_iff, QuotientGroup.eq, inv_inv, mul_one] at hn
+    exact h.mul_mul_notMem 1 n (by rwa [OneMemClass.coe_one, one_mul])
+  · obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
+    rw [Set.mem_compl_singleton_iff, ne_eq, QuotientGroup.eq, mul_one] at hx
+    obtain ⟨p, n, hn⟩ := h.exists_eq_of_notMem hx
+    refine ⟨n, QuotientGroup.eq.2 ?_⟩
+    have hp : w * n * g = (p : G)⁻¹ :=
+      eq_inv_of_mul_eq_one_right (by rw [← mul_assoc, ← mul_assoc, hn, inv_mul_cancel])
+    rw [inv_inv, hp]
+    exact P.inv_mem p.property
 
 /-- For an open subgroup `U` of `N`, `(p, u) ↦ p w u` is an open embedding of `P × U`. -/
 theorem isOpenEmbedding_of_isOpen {U : Subgroup G} (hUN : U ≤ N)

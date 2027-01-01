@@ -10,7 +10,6 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Basic
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
-import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 
 /-!
@@ -52,6 +51,6 @@ theorem exists_unitriangularSubgroup_apply_eq_one {A F m α : Type*} [Semiring A
       (U : OpenSubgroup (unitriangularSubgroup b F))
       (hU : IsCompact (U : Set (unitriangularSubgroup b F))), μ (U.toCompactOpens hU) = 1 :=
   exists_apply_eq_one_of_isClosed (GeneralLinear.hasCofinalUnitProOrder F m hq)
-    (unitriangularSubgroup b F).isClosed_of_weaklyLocallyCompactSpace
+    (isClosed_unitriangularSubgroup F b)
 
 end TauCeti.HaarMeasureWithValues
