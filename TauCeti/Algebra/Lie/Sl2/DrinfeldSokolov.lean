@@ -184,7 +184,7 @@ theorem map_sliceConnection (g : B →ₐ[K] B') (f : 𝔤) (p : ν → 𝔤) (q
     ExtendScalars.map g LieHom.id (sliceConnection f p q : B ⊗[K] 𝔤) =
       (sliceConnection f p fun j ↦ g (q j) : B' ⊗[K] 𝔤) := by
   rw [ExtendScalars.map_lieHomId_eq_rTensor, rTensor_sliceConnection (map_one g)]
-  rfl
+  simp only [AlgHom.toLinearMap_apply]
 
 /-- A derivation of the coefficients acts on the connections in the slice through the
 coordinates. -/

@@ -263,7 +263,7 @@ theorem toFinsupp_map (P : D.OperatorRing) :
   Finsupp.ext fun n ↦ by simpa [coeff_def] using coeff_map φ hφ P n
 
 /-- The image of the differential operator `P = ∑ bᵢ Xⁱ` under the homomorphism induced by `φ` acts
-by `x ↦ ∑ φ bᵢ D'^[i] x`. The case `φ = id` is `TauCeti.Derivation.OperatorRing.smul_eq_sum`. -/
+by `x ↦ ∑ φ bᵢ D'^[i] x`. The case `φ = id` is `Derivation.OperatorRing.smul_eq_sum`. -/
 theorem map_smul_eq_sum (P : D.OperatorRing) (x : A') :
     map φ hφ P • x = P.toFinsupp.sum fun i b ↦ φ b * D'^[i] x := by
   simp only [smul_eq_sum, coeff_def, toFinsupp_map]

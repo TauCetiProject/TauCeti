@@ -204,7 +204,7 @@ by composing with the linear projection of `𝔤` onto the part of nonnegative w
 negative weight. -/
 def extendSlice : LaurentCoordinateAlgebra ν K →ₐ[K] LaurentCoordinateAlgebra ι K :=
   pullback (fun N ↦ t.normalFormCoordinates (relativeLaurentSeriesDerivation K _) p
-      (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_layer_one f
+      (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_neg_layer_one f
         (genericConnection c hκb N)))
     (fun _ ↦ exists_isPoleBound _) fun N j ↦ by
       rw [← HahnSeries.mapAlgHom_apply, ← congrFun
@@ -226,7 +226,7 @@ theorem evalConnection_extendSlice_eq_eval_affineProjection (a : S⸨X⸩ ⊗[K]
     (u : LaurentCoordinateAlgebra ν K) :
     evalConnection c κ a (extendSlice c hκb t p u) =
       eval (t.normalFormCoordinates (relativeLaurentSeriesDerivation K S) p
-          (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_layer_one f a))
+          (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_neg_layer_one f a))
         (exists_isPoleBound _) u := by
   obtain ⟨N, hN⟩ := exists_isPoleBound_connectionCoordinates c κ a
   rw [evalConnection_eq_eval c κ rfl ⟨N, hN⟩, extendSlice, eval_pullback _ _ _ _ hN]

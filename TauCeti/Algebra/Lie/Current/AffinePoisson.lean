@@ -15,6 +15,7 @@ import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.Current.PairingTopology
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.Dual.Basis
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 /-!
@@ -545,13 +546,14 @@ theorem connectionCoordinates_bijective (hκb : Function.Bijective κ) :
     exact ⟨Function.injective_of_subsingleton _, fun q ↦ ⟨0, Subsingleton.elim _ _⟩⟩
   have := c.finite_of_surjective_dual hκb.2
   have := Fintype.ofFinite ι
+  have := Module.Finite.of_basis c
+  have : κ.IsPerfPair := .of_bijective κ hκb
   -- The coordinates are those in the basis dual to `c`.
-  let c₀ : Basis ι S⸨X⸩ (S⸨X⸩ ⊗[k] L) :=
-    (c.dualBasis.map (LinearEquiv.ofBijective κ hκb).symm).baseChange S⸨X⸩
+  let c₀ : Basis ι S⸨X⸩ (S⸨X⸩ ⊗[k] L) := (κ.leftDualBasis c).baseChange S⸨X⸩
   have hc (A : S⸨X⸩ ⊗[k] L) : connectionCoordinates c κ A = c₀.equivFun A := by
     have h (i : ι) : (LinearMap.BilinForm.baseChange S⸨X⸩ κ).flip (1 ⊗ₜ c i) = c₀.coord i := by
       refine c₀.ext fun j ↦ ?_
-      simp [c₀, LinearMap.BilinForm.baseChange_tmul, Finsupp.single_apply, eq_comm]
+      simp [c₀, LinearMap.BilinForm.baseChange_tmul, Finsupp.single_apply]
     exact funext fun i ↦ LinearMap.congr_fun (h i) A
   rw [_root_.funext hc]
   exact c₀.equivFun.bijective

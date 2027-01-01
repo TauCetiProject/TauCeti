@@ -272,13 +272,13 @@ functions `TauCeti.CurrentAlgebra.extendSlice`, the connection is first projecte
 where the normal form is defined, along the part of negative weight. -/
 def extendSlicePolynomial : DifferentialPolynomial K ν →ₐ[K] DifferentialPolynomial K ι :=
   lift (deriv K ι) (t.normalFormCoordinates (deriv K ι) p
-    (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_layer_one f
+    (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_neg_layer_one f
       (polynomialConnection c hκb)))
 
 /-- The invariant extension is a substitution. -/
 theorem extendSlicePolynomial_def : extendSlicePolynomial c hκb t p =
     lift (deriv K ι) (t.normalFormCoordinates (deriv K ι) p
-      (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_layer_one f
+      (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_neg_layer_one f
         (polynomialConnection c hκb))) :=
   (rfl)
 
@@ -287,7 +287,7 @@ differential polynomials `Q_j`. -/
 @[simp]
 theorem extendSlicePolynomial_X (q : ν × ℕ) : extendSlicePolynomial c hκb t p (X q) =
     (deriv K ι)^[q.2] (t.normalFormCoordinates (deriv K ι) p
-      (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_layer_one f
+      (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_neg_layer_one f
         (polynomialConnection c hκb)) q.1) :=
   lift_X _ _ q
 
@@ -314,7 +314,8 @@ theorem lift_extendSlicePolynomial_eq_lift_affineProjection {B : Type*} [CommRin
     lift D (fun i ↦ LinearMap.BilinForm.baseChange B κ a (1 ⊗ₜ c i))
         (extendSlicePolynomial c hκb t p P) =
       lift D (t.normalFormCoordinates D p
-        (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_layer_one f a)) P := by
+        (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_neg_layer_one f a))
+          P := by
   -- Specialize the universal connection to `a`; normal forms are natural.
   rw [extendSlicePolynomial_def, map_lift _ _ (lift_deriv _ _),
     ← t.normalFormCoordinates_affineProjection_rTensor p _ (fun b ↦ (lift_deriv _ _ b).symm),
@@ -362,7 +363,7 @@ slice. -/
 @[simp]
 theorem restrictSlicePolynomial_normalFormCoordinates (j : ν) :
     restrictSlicePolynomial c κ f (fun j ↦ (p j : 𝔤)) (t.normalFormCoordinates (deriv K ι) p
-      (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_layer_one f
+      (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_neg_layer_one f
         (polynomialConnection c hκb)) j) = X (j, 0) := by
   simpa only [extendSlicePolynomial_X, Function.iterate_zero_apply] using
     restrictSlicePolynomial_extendSlicePolynomial c hκb t p (X (j, 0))

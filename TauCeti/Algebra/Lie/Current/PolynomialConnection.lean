@@ -14,8 +14,8 @@ import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 /-!
 # The universal connection over the differential polynomials
 
-Let `V` be a module over a commutative semiring `k` with a basis `c`, for example a Lie algebra, and
-let `κ` be a bilinear form on `V` which identifies `V` with its dual. A formal connection
+Let `V` be a module over a commutative ring `k` with a basis `c`, for example a Lie algebra, and let
+`κ` be a bilinear form on `V` which identifies `V` with its dual. A formal connection
 `d + A dt` with values in `V` is determined by its coordinates `κ(A, c i)`. This file constructs a
 connection over the differential polynomials in indeterminates `yᵢ` whose coordinates are the `yᵢ`.
 Every connection over a commutative differential `k`-algebra is a specialization of it, in a unique
@@ -50,13 +50,12 @@ namespace TauCeti.CurrentAlgebra
 
 open DifferentialPolynomial LaurentCoordinateAlgebra
 
-section Semiring
-
-variable {ι k V : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V]
+variable {ι k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
   (c : Basis ι k V) {κ : LinearMap.BilinForm k V} (hκb : Function.Bijective κ)
 
 /-- **The universal connection over the differential polynomials** in the coordinates `y_i`: the
-connection `∑ i, y_i ⊗ c' i`, for the basis `c'` of `V` which is dual to `c` with respect to `κ`.
+connection `∑ i, y_i ⊗ c' i`, for the basis `c'` of `V` which is dual to `c` with respect to `κ`
+(`LinearMap.leftDualBasis`, which is defined for finite `ι`).
 The sum is a `finsum`, so that no finiteness of `ι` has to be assumed: if `k` is nontrivial, it
 follows from the hypothesis on `κ`, by `Module.Basis.finite_of_surjective_dual`. -/
 noncomputable def polynomialConnection : DifferentialPolynomial k ι ⊗[k] V :=
@@ -87,7 +86,7 @@ theorem baseChange_polynomialConnection (i : ι) :
 `k`-algebra with a derivation `D`, and `A` a connection with coefficients in `B`. The substitution
 of the coordinates `κ(A, c i)` for the indeterminates `y_i` carries the universal connection
 to `A`. -/
-theorem rTensor_polynomialConnection {B : Type*} [CommSemiring B] [Algebra k B]
+theorem rTensor_polynomialConnection {B : Type*} [CommRing B] [Algebra k B]
     (D : Derivation k B B) (A : B ⊗[k] V) :
     (DifferentialPolynomial.lift D fun i ↦
       LinearMap.BilinForm.baseChange B κ A (1 ⊗ₜ c i)).toLinearMap.rTensor V
@@ -108,18 +107,13 @@ theorem rTensor_polynomialConnection {B : Type*} [CommSemiring B] [Algebra k B]
 /-- **The specialization is unique**: a homomorphism `φ` of differential algebras out of the
 differential polynomials is the substitution of the coordinates of the connection to which it
 carries the universal one. -/
-theorem eq_lift_baseChange_rTensor_polynomialConnection {B : Type*} [CommSemiring B] [Algebra k B]
+theorem eq_lift_baseChange_rTensor_polynomialConnection {B : Type*} [CommRing B] [Algebra k B]
     {D : Derivation k B B} {φ : DifferentialPolynomial k ι →ₐ[k] B}
     (hφ : ∀ P, φ (deriv k ι P) = D (φ P)) :
     φ = DifferentialPolynomial.lift D fun i ↦ LinearMap.BilinForm.baseChange B κ
       (φ.toLinearMap.rTensor V (polynomialConnection c hκb)) (1 ⊗ₜ c i) :=
   eq_lift hφ fun i ↦ by
     rw [LinearMap.BilinForm.baseChange_rTensor_one_tmul, baseChange_polynomialConnection]
-
-end Semiring
-
-variable {ι k V : Type*} [CommRing k] [AddCommGroup V] [Module k V] (c : Basis ι k V)
-  {κ : LinearMap.BilinForm k V} (hκb : Function.Bijective κ)
 
 -- The coefficientwise algebra structure matches the module used by the tensor product.
 attribute [local instance 1100] HahnSeries.instAlgebra

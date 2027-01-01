@@ -21,7 +21,6 @@ import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 -- Private: used only inside the proof of `Module.Basis.finite_of_surjective_dual`.
 import Mathlib.LinearAlgebra.Dimension.ErdosKaplansky
-import Mathlib.RingTheory.Ideal.Maximal
 
 /-!
 # Duals of modules with a basis
@@ -42,11 +41,9 @@ The linear dual of a free module over a commutative ring has the same `finrank` 
 finite basis it is identified with its dual (`Module.Basis.toDualEquiv`), and otherwise both
 `finrank`s are `0`. Over a field this is Mathlib's `Subspace.dual_finrank_eq`.
 
-A free module over a nontrivial commutative semiring which surjects onto its dual has finite rank.
-Over a field this is a consequence of the Erdős–Kaplansky theorem, and the case of a ring is reduced
-to it modulo a maximal ideal. If the semiring is not a ring, a prime ideal which contains the
-summands of its elements reduces the claim to Cantor's theorem, that `ι` has more subsets than
-finite subsets.
+A free module over a nontrivial commutative ring which surjects onto its dual has finite rank. Over
+a field this is a consequence of the Erdős–Kaplansky theorem, and the general case is reduced to it
+modulo a maximal ideal.
 
 ## Main definitions
 
@@ -168,8 +165,9 @@ theorem preimage_singleton_eq_preimage_apply {X : Type*} (b : Basis ι R M)
 end Comm
 
 open Cardinal in
-/-- The case of `Module.Basis.finite_of_surjective_dual` in which the scalars form a ring. -/
-private theorem finite_of_surjective_dual_of_commRing {ι R M : Type*} [CommRing R] [Nontrivial R]
+/-- A free module over a nontrivial commutative ring with a surjective linear map onto its dual, for
+instance one given by a bilinear form, has finite rank. -/
+theorem finite_of_surjective_dual {ι R M : Type*} [CommRing R] [Nontrivial R]
     [AddCommGroup M] [Module R M] (b : Basis ι R M) {f : M →ₗ[R] Dual R M}
     (hf : Function.Surjective f) : Finite ι := by
   by_contra hι
@@ -192,90 +190,6 @@ private theorem finite_of_surjective_dual_of_commRing {ι R M : Type*} [CommRing
   have h := g.rank_le_of_surjective hg
   rw [rank_fun_infinite, rank_finsupp_self, mk_arrow] at h
   exact h.not_gt (cantor' _ (one_lt_lift_iff.2 (one_lt_iff_nontrivial.2 inferInstance)))
-
-/-- A commutative semiring in which `1` has no additive inverse has a prime ideal `P` which contains
-`x` whenever it contains a sum `x + y`. -/
-private theorem exists_isPrime_forall_mem_of_add_mem {R : Type*} [CommSemiring R]
-    (h : ∀ z : R, 1 + z ≠ 0) : ∃ P : Ideal R, P.IsPrime ∧ ∀ x y, x + y ∈ P → x ∈ P := by
-  -- Take an ideal `P` which is maximal among those disjoint from the elements `1 + z`.
-  let S : Submonoid R :=
-    { carrier := {s | ∃ z, s = 1 + z}
-      one_mem' := ⟨0, (add_zero 1).symm⟩
-      mul_mem' := by
-        rintro _ _ ⟨x, rfl⟩ ⟨y, rfl⟩
-        exact ⟨x + y + x * y, by ring⟩ }
-  obtain ⟨P, -, hP⟩ := zorn_le_nonempty₀ {p : Ideal R | Disjoint (p : Set R) S}
-    (fun c hc hc' x hx ↦ ⟨sSup c, Set.disjoint_left.2 fun a ha ↦ by
-      obtain ⟨p, hp, hap⟩ := (Submodule.mem_sSup_of_directed ⟨x, hx⟩ hc'.directedOn).1 ha
-      exact Set.disjoint_left.1 (hc hp) hap, fun _ ↦ le_sSup⟩) ⊥
-    (Set.disjoint_left.2 fun a ha ⟨z, hz⟩ ↦ h z (hz.symm.trans ha))
-  refine ⟨P, Ideal.isPrime_of_maximally_disjoint P S hP.1 fun _ ↦ hP.not_prop_of_gt,
-    fun x y hxy ↦ ?_⟩
-  -- The summands of the elements of `P` form an ideal with the same property.
-  let J : Ideal R :=
-    { carrier := {x | ∃ y, x + y ∈ P}
-      zero_mem' := ⟨0, by simp⟩
-      add_mem' := by
-        rintro a b ⟨a', ha⟩ ⟨b', hb⟩
-        exact ⟨a' + b', by simpa only [add_add_add_comm] using add_mem ha hb⟩
-      smul_mem' := by
-        rintro r a ⟨a', ha⟩
-        exact ⟨r * a', by simpa only [smul_eq_mul, mul_add] using P.mul_mem_left r ha⟩ }
-  have hJ : Disjoint (J : Set R) S := by
-    refine Set.disjoint_left.2 ?_
-    rintro _ ⟨y, hy⟩ ⟨z, rfl⟩
-    exact Set.disjoint_left.1 hP.1 hy ⟨z + y, add_assoc ..⟩
-  exact hP.le_of_ge hJ (fun a ha ↦ ⟨0, by simpa using ha⟩) ⟨y, hxy⟩
-
-/-- The case of `Module.Basis.finite_of_surjective_dual` in which `1` has no additive inverse. -/
-private theorem finite_of_surjective_dual_of_one_add_ne_zero {ι R M : Type*} [CommSemiring R]
-    (h1 : ∀ z : R, 1 + z ≠ 0) [AddCommMonoid M] [Module R M] (b : Basis ι R M)
-    {f : M →ₗ[R] Dual R M} (hf : Function.Surjective f) : Finite ι := by
-  classical
-  by_contra hι
-  rw [not_finite_iff_infinite] at hι
-  obtain ⟨P, hP, hadd⟩ := exists_isPrime_forall_mem_of_add_mem h1
-  -- Every subset `A` of `ι` is determined by a finite one.
-  let g (F : Finset ι) : Set ι := {j | ∃ i ∈ F, f (b i) (b j) ∉ P}
-  have hg : Function.Surjective g := fun A ↦ by
-    obtain ⟨x, hx⟩ := hf (b.constr R (A.indicator 1))
-    refine ⟨{i ∈ (b.repr x).support | b.repr x i ∉ P}, Set.ext fun j ↦ ?_⟩
-    -- Evaluate `f x` at `b j` by expanding `x` in the basis.
-    have h : ∑ i ∈ (b.repr x).support, b.repr x i * f (b i) (b j) = A.indicator 1 j := by
-      rw [← b.constr_basis R (A.indicator 1) j, ← hx]
-      simpa [Basis.constr_apply, Finsupp.sum] using
-        LinearMap.congr_fun (b.constr_self R (f.flip (b j))) x
-    have hA : j ∈ A ↔ ∑ i ∈ (b.repr x).support, b.repr x i * f (b i) (b j) ∉ P := by
-      by_cases hj : j ∈ A <;> simp [h, hj, ← Ideal.eq_top_iff_one, hP.ne_top]
-    rw [hA]
-    refine ⟨fun ⟨i, hi, hij⟩ hs ↦ ?_, fun hs ↦ ?_⟩
-    · rw [Finset.mem_filter] at hi
-      rw [← Finset.add_sum_erase _ _ hi.1] at hs
-      exact (hP.mem_or_mem (hadd _ _ hs)).elim hi.2 hij
-    · obtain ⟨i, hi, hij⟩ := not_forall₂.1 (mt (P.sum_mem (t := (b.repr x).support)) hs)
-      exact ⟨i, Finset.mem_filter.2 ⟨hi, fun h ↦ hij (P.mul_mem_right _ h)⟩,
-        fun h ↦ hij (P.mul_mem_left _ h)⟩
-  have h := Cardinal.mk_le_of_surjective hg
-  rw [Cardinal.mk_finset_of_infinite, Cardinal.mk_set] at h
-  exact h.not_gt (Cardinal.cantor _)
-
-/-- A free module over a nontrivial commutative semiring with a surjective linear map onto its dual,
-for instance one given by a bilinear form, has finite rank. -/
-theorem finite_of_surjective_dual {ι R M : Type*} [CommSemiring R] [Nontrivial R]
-    [AddCommMonoid M] [Module R M] (b : Basis ι R M) {f : M →ₗ[R] Dual R M}
-    (hf : Function.Surjective f) : Finite ι := by
-  by_cases h1 : ∃ z : R, 1 + z = 0
-  · obtain ⟨z, hz⟩ := h1
-    let _ : Neg R := ⟨(z * ·)⟩
-    let _ : CommRing R :=
-      { ‹CommSemiring R› with
-        zsmul := zsmulRec
-        neg_add_cancel := fun x ↦ by
-          change z * x + x = 0
-          rw [← add_one_mul, add_comm z, hz, zero_mul] }
-    let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
-    exact b.finite_of_surjective_dual_of_commRing hf
-  · exact b.finite_of_surjective_dual_of_one_add_ne_zero (not_exists.1 h1) hf
 
 end Module.Basis
 

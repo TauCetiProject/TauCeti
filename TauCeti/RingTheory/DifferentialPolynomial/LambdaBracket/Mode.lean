@@ -247,7 +247,7 @@ variable {ρ : PoissonBracket k (LaurentCoordinateAlgebra ι k)}
 most one matrix `H`. -/
 theorem matrix_unique [HasUniqueDiv k] {H' : Matrix ι ι (deriv k ι).OperatorRing}
     (h : IsModeBracket H ρ) (h' : IsModeBracket H' ρ) : H = H' :=
-  Matrix.ext fun i j ↦ universalOperator_ext fun m _ ↦
+  Matrix.ext fun i j ↦ operatorRing_ext_of_coeff_universalOperator fun m _ ↦
     (h.coord_coord i j m 0).symm.trans (h'.coord_coord i j m 0)
 
 /-- **From brackets of modes to λ-brackets.** Let `φ` be a homomorphism of differential algebras
@@ -272,7 +272,7 @@ theorem map_lambdaBracket {K κ F : Type*} [CommRing K] [HasUniqueDiv K]
     (hab : ∀ m ∈ (map φ hφ (lambdaBracket H a b) - lambdaBracket G a' b').toFinsupp.support,
       Φ (ρ (mode m a) (mode (-1) b)) = σ (mode m a') (mode (-1) b')) :
     map φ hφ (lambdaBracket H a b) = lambdaBracket G a' b' :=
-  universalOperator_ext fun m hm ↦ by
+  operatorRing_ext_of_coeff_universalOperator fun m hm ↦ by
     rw [← map_coeff_universalOperator_smul_single hφ hΦ,
       h.coeff_universalOperator_lambdaBracket_smul_single,
       h'.coeff_universalOperator_lambdaBracket_smul_single, sub_zero, hab m hm]
@@ -367,7 +367,7 @@ theorem coeff_lambdaBracket_jacobi [HasUniqueDiv k] (m n : ℕ)
       ∑ p ∈ antidiagonal (m + n),
         p.2.choose n • OreExtension.coeff
           (lambdaBracket H (OreExtension.coeff (lambdaBracket H a b) p.1) c) p.2 := by
-  have key := universalBidifferential_ext (k := k) (ι := ι) (Z :=
+  have key := finsupp_ext_of_coeff_universalBidifferential (k := k) (ι := ι) (Z :=
     ((lambdaBracket H b c).toFinsupp.sum fun s g ↦ (lambdaBracket H a g).toFinsupp.sum fun r p ↦
         .single (r, s) p) -
     ((lambdaBracket H a c).toFinsupp.sum fun r g ↦ (lambdaBracket H b g).toFinsupp.sum fun s p ↦

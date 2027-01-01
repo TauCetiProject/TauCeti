@@ -62,10 +62,11 @@ coefficients of its values at the monomials `tᵐ` are combinations of modes of 
   tuples of power series.
 * `TauCeti.DifferentialPolynomial.coeff_universalOperator_smul_single`: the values of a differential
   operator at the monomials, in terms of modes.
-* `TauCeti.DifferentialPolynomial.universalBidifferential_ext`,
-  `TauCeti.DifferentialPolynomial.universalOperator_ext`: a bidifferential operator is determined by
-  the constant coefficients of its values at finitely many pairs of monomials, and a differential
-  operator by those at finitely many monomials, if `k` is torsion-free as an abelian group.
+* `TauCeti.DifferentialPolynomial.finsupp_ext_of_coeff_universalBidifferential`,
+  `TauCeti.DifferentialPolynomial.operatorRing_ext_of_coeff_universalOperator`: a bidifferential
+  operator is determined by the constant coefficients of its values at finitely many pairs of
+  monomials, and a differential operator by those at finitely many monomials, if `k` is torsion-free
+  as an abelian group.
 
 ## References
 
@@ -364,12 +365,13 @@ theorem universalOperator_smul_eq_sum (P : (deriv k ι).OperatorRing)
     universalOperator k ι P • x =
       P.toFinsupp.sum fun r a ↦ universalValue k ι a * (derivative ι k)^[r] x := by
   let φ : DifferentialPolynomial k ι →+* CompletedLaurentSeries ι k := universalValue k ι
-  have hφ (Q) : φ (deriv k ι Q) = (derivative ι k).restrictScalars k (φ Q) := universalValue_deriv Q
+  have hφ (Q) : φ (deriv k ι Q) = (derivative ι k).restrictScalars k (φ Q) := by
+    simp [φ]
   have h : universalOperator k ι P = Derivation.OperatorRing.map φ hφ P :=
     OreExtension.ext fun r ↦ (coeff_universalOperator P r).trans
       (Derivation.OperatorRing.coeff_map φ hφ P r).symm
-  rw [h]
-  exact Derivation.OperatorRing.map_smul_eq_sum φ hφ P x
+  simpa only [h, φ, RingHom.coe_coe, Derivation.coe_restrictScalars] using
+    Derivation.OperatorRing.map_smul_eq_sum φ hφ P x
 
 /-- **The values of a differential operator at the monomials are natural.** If a homomorphism `Φ`
 sends the modes of the coefficients `pᵣ` of an operator `P` to those of `φ pᵣ`, then it sends the
@@ -425,7 +427,7 @@ theorem universalBidifferential_single (x y : CompletedLaurentSeries ι k) (p : 
 pairs `(m, n)` of orders in `x` and `y` of the terms of the difference. As in
 `TauCeti.DifferentialPolynomial.mode_neg_one_injective`, the abelian group `k` has to be
 torsion-free. -/
-theorem universalBidifferential_ext [HasUniqueDiv k]
+theorem finsupp_ext_of_coeff_universalBidifferential [HasUniqueDiv k]
     {Z W : ℕ × ℕ →₀ DifferentialPolynomial k ι}
     (h : ∀ p ∈ (Z - W).support,
       coeff 0 (universalBidifferential (ofLaurentSeries ι k (HahnSeries.single (p.1 : ℤ) 1))
@@ -463,7 +465,8 @@ two operators are equal if their values at `tᵐ` have the same constant coeffic
 `m` of the terms of their difference. As in
 `TauCeti.DifferentialPolynomial.mode_neg_one_injective`, the abelian group `k` has to be
 torsion-free. -/
-theorem universalOperator_ext [HasUniqueDiv k] {P Q : (deriv k ι).OperatorRing}
+theorem operatorRing_ext_of_coeff_universalOperator [HasUniqueDiv k]
+    {P Q : (deriv k ι).OperatorRing}
     (h : ∀ m ∈ (P - Q).toFinsupp.support,
       coeff 0 (universalOperator k ι P • ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1)) =
         coeff 0 (universalOperator k ι Q • ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1))) :
@@ -476,7 +479,7 @@ theorem universalOperator_ext [HasUniqueDiv k] {P Q : (deriv k ι).OperatorRing}
         universalOperator k ι R • ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1) := by
     simp [universalBidifferential_apply, universalOperator_smul_eq_sum, Finsupp.sum_embDomain, j]
   refine OreExtension.toFinsupp_injective <| Finsupp.embDomain_injective j <|
-    universalBidifferential_ext fun p hp ↦ ?_
+    finsupp_ext_of_coeff_universalBidifferential fun p hp ↦ ?_
   have hsub :
       P.toFinsupp.embDomain j - Q.toFinsupp.embDomain j = (P - Q).toFinsupp.embDomain j := by
     rw [sub_eq_iff_eq_add, ← Finsupp.embDomain_add, ← OreExtension.toFinsupp_add, sub_add_cancel]

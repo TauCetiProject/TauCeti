@@ -25,6 +25,7 @@ of the scalar extension `B ⊗[K] V` onto the affine subspace `1 ⊗ v + W(B)` a
 
 * `Submodule.affineProjection_sub_mem`, `Submodule.sub_affineProjection_mem`: the projection takes
   values in `1 ⊗ v + W(B)`, and changes an element by an element of `U(B)`.
+* `Submodule.affineProjection_eq_iff`: these two properties determine the projection.
 * `Submodule.affineProjection_eq_self_iff`: its fixed points are the points of `1 ⊗ v + W(B)`.
 * `Submodule.rTensor_affineProjection`: the projection is natural in `B`.
 -/
@@ -68,12 +69,32 @@ theorem sub_affineProjection_mem (a : B ⊗[K] V) :
   rw [hU]
   exact baseChange_apply_mem_baseChange (P := ⊤) (fun x _ ↦ U.projection_apply_mem _ x) (by simp)
 
-variable {W U h v} in
+variable {W U h v}
+
+/-- **The characterization of the projection**: the value at `a` is the only point `b` of
+`1 ⊗ v + W(B)` for which `a - b` lies in `U(B)`. -/
+theorem affineProjection_eq_iff {a b : B ⊗[K] V} : W.affineProjection U h v a = b ↔
+    b - 1 ⊗ₜ v ∈ W.baseChange B ∧ a - b ∈ U.baseChange B := by
+  refine ⟨fun hb ↦ hb ▸ ⟨W.affineProjection_sub_mem U h v a, W.sub_affineProjection_mem U h v a⟩,
+    fun ⟨hW, hU⟩ ↦ ?_⟩
+  rw [affineProjection, ← sub_add_sub_cancel a b, map_add,
+    baseChange_apply_eq_smul (0 : K) (fun x hx ↦ by simpa using hx) hU,
+    baseChange_apply_eq_smul (1 : K) (fun x hx ↦ by simpa using hx) hW, map_zero, zero_smul,
+    zero_add, map_one, one_smul, add_sub_cancel]
+
+/-- The projection is constant on the cosets of `U(B)`. -/
+theorem affineProjection_add_of_mem {u : B ⊗[K] V} (hu : u ∈ U.baseChange B) (a : B ⊗[K] V) :
+    W.affineProjection U h v (a + u) = W.affineProjection U h v a :=
+  affineProjection_eq_iff.2 ⟨W.affineProjection_sub_mem U h v a, by
+    rw [add_sub_right_comm]
+    exact add_mem (W.sub_affineProjection_mem U h v a) hu⟩
+
 /-- The projection fixes the points of `1 ⊗ v + W(B)`. -/
 theorem affineProjection_eq_self {a : B ⊗[K] V} (ha : a - 1 ⊗ₜ v ∈ W.baseChange B) :
-    W.affineProjection U h v a = a := by
-  rw [affineProjection, baseChange_apply_eq_smul (1 : K) (fun x hx ↦ by simpa using hx) ha, map_one,
-    one_smul, add_sub_cancel]
+    W.affineProjection U h v a = a :=
+  affineProjection_eq_iff.2 ⟨ha, by simp⟩
+
+variable (W U h v)
 
 /-- The fixed points of the projection are the points of `1 ⊗ v + W(B)`. -/
 @[simp]
