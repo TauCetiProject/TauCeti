@@ -56,6 +56,8 @@ subcomplexes.
 * `Topology.RelCWComplex.coe_skeletonLT_subcomplex`: the skeleta of a subcomplex are the traces
   on it of the skeleta of `C`; in particular they lie in the skeleta of `C`
   (`Topology.RelCWComplex.skeletonLT_subcomplex_subset`).
+* `Topology.CWComplex.Subcomplex.exists_coe_eq_of_eq_univ`: a CW complex on a set equal to the whole
+  space, with a subcomplex, is one on `Set.univ`.
 
 ## References
 
@@ -423,6 +425,16 @@ lemma ofLE_I {F E : Subcomplex C} (h : F ≤ E) (n : ℕ) :
 end
 
 end Topology.RelCWComplex.Subcomplex
+
+/-- A subcomplex of a CW complex on a set `C` which is the whole space is a subcomplex of a CW
+complex on `Set.univ`, with the same carrier. -/
+theorem Topology.CWComplex.Subcomplex.exists_coe_eq_of_eq_univ {X : Type*} [TopologicalSpace X]
+    {C : Set X} (hC : C = univ) [CWComplex C] (A : CWComplex.Subcomplex C) :
+    ∃ (_ : CWComplex (univ : Set X)) (B : CWComplex.Subcomplex (univ : Set X)),
+      (B : Set X) = A := by
+  subst hC
+  exact ⟨‹_›, A, rfl⟩
+
 
 namespace Topology.RelCWComplex
 

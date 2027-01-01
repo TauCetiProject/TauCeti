@@ -73,6 +73,13 @@ theorem homotopicRel_iff {X Y : BasedTopologicalSpace.{u}} {f g : X ⟶ Y} :
     homotopicRel f g ↔ f.toContinuousMap.HomotopicRel g.toContinuousMap {X.basepoint} :=
   Iff.rfl
 
+/-- A pointed homotopy fixes the basepoint at all times. -/
+@[simp]
+theorem _root_.ContinuousMap.HomotopyRel.apply_basepoint {X Y : BasedTopologicalSpace.{u}}
+    {f g : Hom X Y} (F : f.toContinuousMap.HomotopyRel g.toContinuousMap {X.basepoint})
+    (t : unitInterval) : F (t, X.basepoint) = Y.basepoint :=
+  (F.eq_fst t (Set.mem_singleton _)).trans f.map_basepoint
+
 instance : Congruence homotopicRel.{u} where
   equivalence := ⟨fun f ↦ .refl f.toContinuousMap, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
   comp_left f g g' h := by
