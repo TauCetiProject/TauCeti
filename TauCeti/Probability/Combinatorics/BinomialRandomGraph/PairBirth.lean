@@ -39,6 +39,8 @@ non-diagonal pairs then controls all times `t ≥ s` at once.
   forces a pair birth.
 * `TauCeti.RandomGraph.clocks_real_setOf_exists_not_atMostOneNontrivialComponent_le`: the
   probability that `AtMostOneNontrivialComponent` fails at some time `t ≥ s`.
+* `TauCeti.RandomGraph.clocks_real_setOf_exists_not_atMostOneNontrivialComponent_le_two_mul_cutSum`:
+  if `1 ≤ n s`, this probability is at most twice the cut sum at `s`.
 
 ## References
 
@@ -198,5 +200,44 @@ theorem clocks_real_setOf_exists_not_atMostOneNontrivialComponent_le [Finite V] 
   · refine ((clocks V).measureReal_iUnion_fintype_le_card_mul fun e ↦
       (clocks_real_setOf_pairBirth s e.property).le).trans_eq ?_
     rw [Sym2.card_subtype_not_diag, ← Nat.card_eq_fintype_card, mul_div_assoc]
+
+/-- From time `1 / n` on, the cut sum alone bounds the failure at all later times: on `n` vertices
+with `1 ≤ n s`, the probability that the graph has two components with an edge at some time `t ≥ s`
+is at most twice the cut sum at `s`. -/
+theorem clocks_real_setOf_exists_not_atMostOneNontrivialComponent_le_two_mul_cutSum [Finite V]
+    (hs : 1 ≤ (Nat.card V * s : ℝ)) :
+    (clocks V).real {U | ∃ t, s ≤ t ∧ ¬ (atTime U t).AtMostOneNontrivialComponent} ≤
+      2 * cutSum (Nat.card V) s := by
+  -- On fewer than four vertices there is no room for two components with an edge.
+  rcases lt_or_ge (Nat.card V) 4 with hV | hV
+  · have hempty : {U : Sym2 V → I | ∃ t, s ≤ t ∧ ¬ (atTime U t).AtMostOneNontrivialComponent} =
+        ∅ := by
+      refine Set.eq_empty_of_forall_notMem fun U ⟨t, _, ht⟩ ↦ ?_
+      obtain ⟨C, hC, hC'⟩ := exists_two_le_ncard_supp_of_not_atMostOneNontrivialComponent ht
+      lia
+    rw [hempty, measureReal_empty]
+    exact mul_nonneg zero_le_two (cutSum_nonneg _ _)
+  refine (clocks_real_setOf_exists_not_atMostOneNontrivialComponent_le s).trans ?_
+  rw [two_mul (cutSum _ _), add_le_add_iff_left]
+  generalize Nat.card V = n at hV hs
+  have hs₀ := nonneg s
+  have hs₁ := one_sub_nonneg s
+  -- Compare with the summand of the cut sum for the isolated pairs, `k = 2`.
+  have hterm : (n.choose 2 : ℝ) * (s * (1 - s : ℝ) ^ (2 * (n - 2))) ≤ cutSum n s := by
+    rw [cutSum_def]
+    refine le_trans (le_of_eq ?_) (Finset.single_le_sum (fun k _ ↦ by positivity)
+      (Finset.mem_Icc.2 ⟨le_rfl, by lia⟩ : 2 ∈ Finset.Icc 2 (n / 2)))
+    simp [mul_assoc]
+  refine le_trans ?_ hterm
+  rw [mul_div_assoc]
+  gcongr
+  have hn : (4 : ℝ) ≤ n := by exact_mod_cast hV
+  rw [Nat.cast_sub (by lia), div_le_iff₀ (by push_cast; linarith)]
+  push_cast
+  calc (1 - s : ℝ) ^ (2 * n - 3)
+      ≤ (1 - s : ℝ) ^ (2 * (n - 2)) := pow_le_pow_of_le_one hs₁ (by linarith) (by lia)
+    _ ≤ (1 - s : ℝ) ^ (2 * (n - 2)) * (s * (2 * n - 3)) :=
+        le_mul_of_one_le_right (by positivity) (by nlinarith)
+    _ = _ := by ring
 
 end TauCeti.RandomGraph

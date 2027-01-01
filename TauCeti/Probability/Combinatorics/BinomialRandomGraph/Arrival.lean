@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.HittingTime
-public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Clocks
+public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeSteps
 import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
 
 /-!
@@ -29,7 +29,9 @@ the probability of that property in the binomial random graph
 On a finite vertex type, two increasing properties of the complete graph arrive simultaneously
 exactly when the process never tells them apart
 (`TauCeti.RandomGraph.arrival_eq_arrival_iff`), and it suffices to compare them at time `0` and
-when each clock rings (`TauCeti.RandomGraph.arrival_eq_arrival_iff_forall_apply`). Consequently
+when each clock rings (`TauCeti.RandomGraph.arrival_eq_arrival_iff_forall_apply`). Almost surely,
+it is also enough to compare them at every step of the process by edge count
+(`TauCeti.RandomGraph.ae_arrival_eq_arrival_iff_forall_atStep`). Consequently
 the probability that they arrive at different times bounds the difference of their probabilities
 in `G(V, t)`, uniformly in `t`
 (`TauCeti.RandomGraph.abs_binomialRandom_real_sub_le_clocks_real_arrival_ne`). This is how a
@@ -150,6 +152,16 @@ theorem arrival_eq_arrival_iff_forall_apply (hP : Monotone P) (hPtop : P ⊤) (h
   rcases atTime_eq_or_exists_atTime_apply_eq U (nonneg' (t := t)) with ht | ⟨e, he, -, ht⟩
   · rwa [ht]
   · exact ht ▸ h e he
+
+/-- On a finite vertex type, for almost all clocks, two increasing properties of the complete graph
+arrive at the same time exactly when they agree at every step of the process by edge count. -/
+theorem ae_arrival_eq_arrival_iff_forall_atStep (hP : Monotone P) (hPtop : P ⊤) (hQ : Monotone Q)
+    (hQtop : Q ⊤) :
+    ∀ᵐ U ∂clocks V, arrival P U = arrival Q U ↔ ∀ m, P (atStep U m) ↔ Q (atStep U m) := by
+  filter_upwards [ae_forall_mem_Ioo_clocks] with U hU
+  rw [arrival_eq_arrival_iff hP hPtop hQ hQtop,
+    ← Set.forall_mem_range (f := atTime U) (p := fun G => P G ↔ Q G),
+    ← range_atStep fun e _ => (hU e).1, Set.forall_mem_range]
 
 /-- On a finite vertex type, an increasing property of the complete graph arrives by time `t` with
 the probability that `G(V, t)` has it. -/

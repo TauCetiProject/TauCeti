@@ -23,7 +23,9 @@ For `0 < a` the projection is eventually inactive
 (`TauCeti.RandomGraph.eventually_coe_logTime`), so eventually
 `n * logTime a b n = a log n + b` (`TauCeti.RandomGraph.eventually_natCast_mul_logTime`), and
 `n * logTime a b n - a log n` tends to `b`
-(`TauCeti.RandomGraph.tendsto_natCast_mul_logTime_sub_mul_log`).
+(`TauCeti.RandomGraph.tendsto_natCast_mul_logTime_sub_mul_log`). For all `a` and `b`, eventually
+`n * logTime a b n` is at least `a' log n`, for every fixed `a' < a`
+(`TauCeti.RandomGraph.eventually_mul_log_le_natCast_mul_logTime`).
 
 The coefficient `a = 1` is critical. As `n → ∞`, the difference `n * logTime a b n - log n` tends to
 `-∞` for `a < 1` (`TauCeti.RandomGraph.tendsto_natCast_mul_logTime_sub_log_atBot`), to `b` for
@@ -88,6 +90,19 @@ theorem tendsto_natCast_mul_logTime_sub_mul_log {a : ℝ} (ha : 0 < a) (b : ℝ)
   refine tendsto_const_nhds.congr' ?_
   filter_upwards [eventually_natCast_mul_logTime ha b] with n h
   rw [h, add_sub_cancel_left]
+
+/-- For `a' < a`, eventually `a' log n ≤ n * logTime a b n`, whatever the value of `b`. -/
+theorem eventually_mul_log_le_natCast_mul_logTime {a a' : ℝ} (haa' : a' < a) (b : ℝ) :
+    ∀ᶠ n : ℕ in atTop, a' * log n ≤ n * logTime a b n := by
+  rcases le_or_gt a 0 with ha | ha
+  · exact .of_forall fun n ↦ (mul_nonpos_of_nonpos_of_nonneg (haa'.le.trans ha)
+      (log_natCast_nonneg n)).trans (mul_nonneg n.cast_nonneg (nonneg _))
+  filter_upwards [eventually_natCast_mul_logTime ha b,
+    ((tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop
+      (sub_pos.2 haa')).eventually_ge_atTop (-b)] with n hn hlog
+  simp only [Function.comp_apply] at hlog
+  rw [hn]
+  linarith
 
 /-- Below the critical coefficient, `a < 1`, `n * logTime a b n - log n` tends to `-∞`. -/
 theorem tendsto_natCast_mul_logTime_sub_log_atBot {a : ℝ} (ha : a < 1) (b : ℝ) :
