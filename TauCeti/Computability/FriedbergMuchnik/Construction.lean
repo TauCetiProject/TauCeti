@@ -19,11 +19,12 @@ This file constructs the finite-stage state machine of the original Friedberg–
 [S, VII.2.1], building two c.e. sets `A = friedbergMuchnikSetA` and `B = friedbergMuchnikSetB`
 against the interleaved negative requirements `R_{2e} : A ≠ Φ_e^B` and `R_{2e+1} : B ≠ Φ_e^A`.
 
-At stage `s`, `state s` stores `A_s`, `B_s`, an active prefix of `(witness, restraint)` records,
-and a freshness floor `floor`; priorities beyond `records.length` default to
-`(j.leastInPairColumn floor, none)` (`witness_restraint_eq_soareMarkers`). The least priority `k`
-requiring attention enumerates `witness k s` into `side k`, protects `monitoredSide k`, installs
-`some d.use` at `k`, and resets all `j > k` above `nextFloor`.
+At the start of stage `s`, `state s` stores `A_s`, `B_s`, an active prefix of `(witness, restraint)`
+records, and a freshness floor `floor`; priorities `j` from `records.length` on default to
+`(j.leastInPairColumn floor, none)` (`witness_restraint_eq_soareMarkers`). At stage `s` the least
+priority `k` requiring attention, if any, enumerates `witness k s` into `side k`, protects
+`monitoredSide k`, installs `some d.use` at `k`, and resets all `j > k` to witnesses at or above
+`nextFloor`; the result is `state (s + 1)`.
 
 ## References
 
@@ -77,7 +78,7 @@ private theorem eq_monitoredSide_of_ne {b : Bool} {k : ℕ} (h : b ≠ side k) :
 
 /-! ### Finite active state and uniform column defaults -/
 
-/-- Finite state at the end of a stage: finite approximations `setA` and `setB`, active
+/-- Finite state of the machine between two stages: finite approximations `setA` and `setB`, active
 `(witness, restraint)` records for `< records.length`, and freshness floor `floor`. -/
 @[ext]
 structure State where
@@ -297,7 +298,8 @@ private def applyAction (st : State) (s k : ℕ) (d : Code.Halt) : State where
 def step (st : State) (s : ℕ) : State :=
   match attention st s with | none => st | some p => applyAction st s p.1 p.2
 
-/-- The finite state at the end of stage `s`. -/
+/-- The finite state after the first `s` steps, those of the stages `0, …, s - 1`, and before the
+action of stage `s`. -/
 def state : ℕ → State | 0 => State.init | s + 1 => step (state s) s
 
 /-- The priority receiving attention at stage `s`, if any. -/
@@ -393,7 +395,8 @@ theorem step_witness_of_attention_eq_some_of_le {st : State} {j s k : ℕ} {d : 
   · rw [List.getElem?_append_left (by simp [hlt])]; simp [hlt]
   · simp
 
-/-- An action at `k` in `st` resets `witness j` for `j > k` above `nextFloor st s k d`. -/
+/-- An action at `k` in `st` resets `witness j` for `j > k` to the least element of `j.pairColumn`
+at or above `nextFloor st s k d`. -/
 theorem step_witness_of_attention_eq_some_of_gt {st : State} {j s k : ℕ} {d : Code.Halt}
     (h : attention st s = some (k, d)) (hkj : k < j) :
     (step st s).witness j = j.leastInPairColumn (nextFloor st s k d) := by
@@ -466,7 +469,9 @@ theorem restraint_succ_of_attention_eq_some_self {s k : ℕ} {d : Code.Halt}
     (h : attention (state s) s = some (k, d)) : restraint k (s + 1) = some d.use := by
   rw [restraint_def, state_succ, step_restraint_of_attention_eq_some_self h]
 
-/-- **Lower-priority witness initialization.** When `k` acts, `j > k` gets a fresh witness. -/
+/-- **Lower-priority witness initialization.** When `k` acts, `j > k` gets as witness the least
+element of `j.pairColumn` at or above `nextFloor (state s) s k d`. This may be its previous
+witness. -/
 theorem witness_succ_of_attention_eq_some_of_gt {j s k : ℕ} {d : Code.Halt}
     (h : attention (state s) s = some (k, d)) (hkj : k < j) :
     witness j (s + 1) = j.leastInPairColumn (nextFloor (state s) s k d) := by

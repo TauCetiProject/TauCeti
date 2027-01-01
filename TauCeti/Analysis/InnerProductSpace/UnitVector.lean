@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.LinearAlgebra.Ray
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
+import TauCeti.Analysis.InnerProductSpace.StrictCauchySchwarz
 
 /-!
 # Coefficients against a unit vector
@@ -38,12 +40,16 @@ equality, by Pythagoras, when `e` is a unit vector.
   closed unit ball.
 * `TauCeti.norm_sub_le_sqrt_two_mul_norm_sub_inner_smul`: for real unit vectors with
   `⟪ξ, x⟫ ≥ 0`, the chord `‖x - ξ‖` is at most `√2` times the sine `‖x - ⟪ξ, x⟫ ξ‖`.
+* `TauCeti.real_inner_eq_norm_iff_sameRay_of_norm_eq_one`: for a real unit vector `u`,
+  `⟪u, x⟫ = ‖x‖` exactly when `u` and `x` lie on the same ray.
 * `TauCeti.real_inner_inv_norm_smul_self`: `⟪‖x‖⁻¹ • x, x⟫ = ‖x‖`.
 * `TauCeti.abs_real_inner_inv_norm_smul_le`: `|⟪‖x‖⁻¹ • x, y⟫| ≤ ‖y‖`.
 * `TauCeti.norm_eq_iSup_real_inner`: `‖x‖ = ⨆ ‖f‖ ≤ 1, ⟪f, x⟫`, and in `ℝ≥0∞`
   `TauCeti.enorm_eq_iSup_enorm_real_inner`: `‖x‖ₑ = ⨆ ‖f‖ ≤ 1, ‖⟪f, x⟫‖ₑ`.
 * `TauCeti.norm_sub_inner_smul_sq`: `‖x - ⟪e, x⟫ e‖² = ‖x‖² - ‖⟪e, x⟫‖²` for `‖e‖ = 1`, over `ℝ`
   or `ℂ`.
+* `TauCeti.norm_add_sq_eq_norm_one_add_inner_sq_add`:
+  `‖e + w‖² = ‖1 + ⟪e, w⟫‖² + (‖w‖² - ‖⟪e, w⟫‖²)` for `‖e‖ = 1`, over `ℝ` or `ℂ`.
 * `TauCeti.inner_sq_add_norm_sub_sq_eq_norm_sq`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²` for `‖e‖ = 1`.
 * `TauCeti.inner_sq_add_norm_sub_sq_le`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² ≤ ‖d‖²` for `‖e‖ ≤ 1`.
 * `TauCeti.norm_sub_inner_smul_le`: in particular `‖d - ⟪d, e⟫ e‖ ≤ ‖d‖` for `‖e‖ ≤ 1`.
@@ -119,6 +125,12 @@ theorem norm_sub_le_sqrt_two_mul_norm_sub_inner_smul {F : Type*} [NormedAddCommG
   rw [mul_pow, Real.sq_sqrt zero_le_two, h₁, h₂]
   nlinarith
 
+/-- The coefficient of `x` against a real unit vector `u` is `‖x‖` exactly when `x` is a nonnegative
+multiple of `u`. -/
+theorem real_inner_eq_norm_iff_sameRay_of_norm_eq_one {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {u x : F} (hu : ‖u‖ = 1) : ⟪u, x⟫_ℝ = ‖x‖ ↔ SameRay ℝ u x := by
+  rw [← real_inner_eq_norm_mul_iff_sameRay, hu, one_mul]
+
 section Real
 
 variable {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -172,6 +184,15 @@ theorem norm_sub_inner_smul_sq {F : Type*} [SeminormedAddCommGroup F] [InnerProd
     rw [inner_smul_right, ← inner_conj_symm x e, RCLike.mul_conj, RCLike.ofReal_pow]
   rw [norm_sub_sq (𝕜 := 𝕜), h, norm_smul, he, RCLike.ofReal_re]
   ring
+
+/-- **Pythagoras for a translate of a unit vector**, over `ℝ` or `ℂ`: the component of `e + w` along
+the unit vector `e` is `1 + ⟪e, w⟫`, and the squared norm of the remainder is
+`‖w‖² - ‖⟪e, w⟫‖²`. -/
+theorem norm_add_sq_eq_norm_one_add_inner_sq_add {F : Type*} [SeminormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] {e : F} (he : ‖e‖ = 1) (w : F) :
+    ‖e + w‖ ^ 2 = ‖1 + ⟪e, w⟫_𝕜‖ ^ 2 + (‖w‖ ^ 2 - ‖⟪e, w⟫_𝕜‖ ^ 2) := by
+  rw [@norm_add_sq 𝕜, @norm_add_sq 𝕜 𝕜, he]
+  simp
 
 /-- **Pythagoras along a unit vector.** For `‖e‖ = 1`, the component `⟪d, e⟫` of `d` along `e`
 and the remainder `d - ⟪d, e⟫ e` satisfy `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²`. -/

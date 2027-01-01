@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Presentable.Type
 public import TauCeti.CategoryTheory.Limits.Pi
 public import TauCeti.CategoryTheory.ObjectProperty.Pi
 public import TauCeti.CategoryTheory.Pi.Bool
+public import TauCeti.CategoryTheory.Pi.LocallySmall
 public import TauCeti.CategoryTheory.Presentable.PreservesCardinalPresentable
 import Mathlib.CategoryTheory.Presentable.Adjunction
 
@@ -155,8 +156,6 @@ theorem isCardinalFilteredGenerator_pi {I : Type t} {C : I → Type u}
     let q (i) := (p i).reindex (Pi.eval J i)
     have : Small.{w} I := hI.small
     have : Small.{w} (∀ i, J i) := inferInstance
-    have : LocallySmall.{w} (∀ i, J i) :=
-      ⟨fun A B => small_Pi (fun i => A i ⟶ B i)⟩
     -- By definition of `Functor.pi`, component `i` of the product of the diagrams `(p i).diag` is
     -- `Pi.eval J i ⋙ (p i).diag`, which is the diagram of `q i`.
     refine ⟨∀ i, J i, inferInstance, essentiallySmall_of_small_of_locallySmall _,
@@ -184,7 +183,6 @@ theorem isCardinalAccessibleCategory_pi {I : Type t} {C : I → Type u}
     IsCardinalAccessibleCategory (∀ i, C i) κ := by
   choose Q _ hQ using fun i => HasCardinalFilteredGenerator.exists_small_generator (C i) κ
   have : Small.{w} I := hI.small
-  have : LocallySmall.{w} (∀ i, C i) := ⟨fun X Y => small_Pi (fun i => X i ⟶ Y i)⟩
   have : HasCardinalFilteredColimits (∀ i, C i) κ := {
     hasColimitsOfShape' := by
       intro J _ _

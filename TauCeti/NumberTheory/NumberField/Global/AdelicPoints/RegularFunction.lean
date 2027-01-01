@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Archimedean
@@ -27,7 +26,7 @@ public section
 noncomputable section
 
 open NumberField NumberField.InfinitePlace.Completion
-open scoped ContDiff Manifold MatrixGroups Matrix.Norms.Operator
+open scoped ContDiff Manifold Matrix.Norms.Operator
 
 namespace TauCeti.GeneralLinear.ClosedImmersion
 
@@ -46,29 +45,13 @@ include hp in
 the complex matrix of that family, in either embedding inducing the place. -/
 theorem contMDiff_eval_of_complexMatrix (a : H) :
     ContMDiff I 𝓘(ℝ, ℂ) n fun x ↦ extensionEmbeddingOf w σ.val ((p x).ofConv a) := by
-  refine (e.contMDiff_eval_iff (extensionEmbeddingOf w σ.val) p).mpr ?_ a
-  intro i j
-  let base := Matrix.GeneralLinearGroup.map (n := Fin e.dim) (extensionEmbedding w)
-  have hb : ContMDiff I 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) ℂ) n
-      (fun x ↦ (base (e.onPoints w.Completion (p x))).val) := by
+  have h : ContMDiff I 𝓘(ℝ, ℂ) n fun x ↦ extensionEmbedding w ((p x).ofConv a) := by
+    refine (e.contMDiff_eval_iff_contMDiff_matrix (extensionEmbedding w) p).mpr ?_ a
     refine hp.congr fun x ↦ ?_
     ext i j
-    simp [base, complexMatrix_apply]
-  have entry (q : M → GL (Fin e.dim) w.Completion)
-      (hq : ContMDiff I 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) ℂ) n fun x ↦
-        (base (q x)).val) :
-      ContMDiff I 𝓘(ℝ, ℂ) n fun x ↦
-        extensionEmbeddingOf w σ.val ((q x).val i j) := by
-    simp_rw [σ.extensionEmbeddingOf_apply, ← Matrix.GeneralLinearGroup.map_apply]
-    exact (σ.continuousAlgEquiv.toContinuousLinearEquiv.toContinuousLinearMap.comp
-      (Matrix.entryLinearMap ℝ ℂ i j).toContinuousLinearMap).contDiff.contMDiff.comp hq
-  refine ⟨entry (fun x ↦ e.onPoints w.Completion (p x)) hb,
-    entry (fun x ↦ (e.onPoints w.Completion (p x))⁻¹) ?_⟩
-  have hu : ContMDiff I 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) ℂ) n
-      (fun x ↦ base (e.onPoints w.Completion (p x))) :=
-    ContMDiff.of_comp_isOpenEmbedding Units.isOpenEmbedding_val hb
-  simp_rw [map_inv]
-  exact Units.contMDiff_val.comp hu.inv
+    simp
+  simp_rw [σ.extensionEmbeddingOf_apply]
+  exact σ.continuousAlgEquiv.toContinuousLinearEquiv.toContinuousLinearMap.contDiff.contMDiff.comp h
 
 /-- Pull regular functions back to the parameter space in the chosen embedding. -/
 def smoothEval : H →+* C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ where

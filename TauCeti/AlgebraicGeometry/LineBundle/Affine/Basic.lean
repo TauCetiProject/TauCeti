@@ -48,6 +48,8 @@ those whose global sections are free, and commutes with pullback along affine sc
   `TauCeti.AlgebraicGeometry.InvertibleSheaf.isoTrivialOfLinearEquiv`, and
   `TauCeti.AlgebraicGeometry.InvertibleSheaf.nonempty_iso_trivial_iff_free`: global
   trivializations of line bundles on `Spec R` from bases of global sections;
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.nonempty_iso_trivial_of_finite_maximalSpectrum`: line
+  bundles on the spectrum of a semilocal ring are trivial;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.invertibleModuleEquivCompPullbackIso`: compatibility
   of `invertibleModuleEquiv` with affine pullback and `InvertibleModules.extendScalars`.
 
@@ -345,6 +347,11 @@ theorem nonempty_iso_trivial_iff_free (L : InvertibleSheaf (Spec R)) :
       (Functor.Monoidal.εIso (tilde.functor R)).symm
   exact ⟨(moduleSpecΓFunctor.mapIso e₀ ≪≫
     (tilde.toTildeΓNatIso.app (𝟙_ (ModuleCat.{u} R))).symm).toLinearEquiv⟩
+
+/-- Every invertible sheaf on the spectrum of a semilocal ring is trivial. -/
+theorem nonempty_iso_trivial_of_finite_maximalSpectrum [Finite (MaximalSpectrum R)]
+    (L : InvertibleSheaf (Spec R)) : Nonempty (L ≅ trivial (Spec R)) :=
+  L.nonempty_iso_trivial_iff_free.mpr inferInstance
 
 end Trivialization
 

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TestFunction.DivergenceForm
+public import TauCeti.Analysis.PDE.Regularity.Interior.DivMatrixGradient
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Chart
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Divergence
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
@@ -23,13 +25,17 @@ of the Riemannian volume and `a = ρ G⁻¹` the coefficient matrix
 `ρ (Δ Φ) ∘ ψ = ∑ i, ∂ i (∑ j, a i j ∂ j (Φ ∘ ψ))`.
 
 This file proves the formula at every point of the chart at which `Φ` is `C²`, for a `C¹` metric. It
-is the coordinate formula `ρ div X = ∑ i, ∂ i (ρ Xⁱ)` for the divergence, applied to `X = ∇Φ`. When
-the coordinate reading of `Φ` is a test function, the right-hand side is given by the operator
+is the coordinate formula `ρ div X = ∑ i, ∂ i (ρ Xⁱ)` for the divergence, applied to `X = ∇Φ`. For
+`Φ` of class `C²` near the point, the right-hand side is `PDE.divMatrixGradient a (Φ ∘ ψ)`, the
+operator for which the Euclidean estimates for divergence-form equations are stated. When the
+coordinate reading of `Φ` is a test function, the right-hand side is given by the operator
 `TestFunction.divergenceFormCLM`.
 
 ## Main results
 
 * `TauCeti.Manifold.chartWeighted_laplaceBeltrami_eq_sum_fderiv`: the pointwise formula.
+* `TauCeti.Manifold.eqOn_chartWeighted_laplaceBeltrami_divMatrixGradient`: the formula in terms of
+  `PDE.divMatrixGradient`.
 * `TauCeti.Manifold.eqOn_chartWeighted_neg_laplaceBeltrami_divergenceForm`: the formula for
   functions whose coordinate reading is a test function, in terms of
   `TestFunction.divergenceFormCLM`.
@@ -97,6 +103,29 @@ theorem chartWeighted_laplaceBeltrami_eq_sum_fderiv (p : M) {Φ : M → ℝ}
     exact (chartFlux_mgradient_euclideanEquivL_symm p Φ hz i).symm
   rw [hflux.fderiv_eq, e.symm.comp_right_fderiv]
   simp [e]
+
+/-- **The Laplace-Beltrami operator as a Euclidean divergence-form operator.** On an open set `s` of
+coordinates on which `Φ` is `C²`, the density-weighted coordinate reading of `Δ Φ` is
+`div(a ∇(Φ ∘ ψ))`, where `ψ = chartInvMap p` is the inverse chart and `a = SobolevH1.chartMatrix p`
+is the inverse Gram matrix multiplied by the volume density. -/
+theorem eqOn_chartWeighted_laplaceBeltrami_divMatrixGradient (p : M)
+    {s : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))} (hs : IsOpen s)
+    (hst : MapsTo (finBasis ℝ E).euclideanEquivL.symm s (extChartAt I p).target)
+    {Φ : M → ℝ} (hΦ : ∀ y ∈ s, ContMDiffAt I 𝓘(ℝ) 2 Φ (chartInvMap (I := I) p y)) :
+    EqOn (chartWeighted (I := I) p (laplaceBeltrami I Φ))
+      (PDE.divMatrixGradient (SobolevH1.chartMatrix (I := I) p)
+        fun y ↦ Φ (chartInvMap (I := I) p y)) s := by
+  have : IsManifold I (1 + 1) M := by rw [one_add_one_eq_two]; infer_instance
+  have hg : ContDiffOn ℝ 2 (fun y ↦ Φ (chartInvMap (I := I) p y)) s := fun y hy ↦
+    ((hΦ y hy).comp_contMDiffWithinAt y (contMDiffOn_chartInvMap p hst y hy)).contDiffWithinAt
+  have hflux (i : Fin (finrank ℝ E)) := PDE.contDiffOn_matrixBilinearForm_apply
+    (SobolevH1.contDiffOn_chartMatrix (I := I) (k := 1) p hst)
+    (contDiffOn_const (c := EuclideanSpace.basisFun _ ℝ i))
+    (hg.gradient_of_isOpen hs (by norm_num))
+  intro y hy
+  rw [chartWeighted_laplaceBeltrami_eq_sum_fderiv p (hst hy) (hΦ y hy),
+    PDE.divMatrixGradient_eqOn_sum_fderiv hs (fun i ↦ (hflux i).differentiableOn one_ne_zero) hy]
+  simp only [PDE.matrixBilinearForm_basisFun_left, inner_gradient_left]
 
 /-- **The Laplace-Beltrami operator in divergence form on test functions.** Let `Φ` be a function
 whose coordinate reading on `Ω` is a test function `φ` on `Ω`, and let `a i j` be smooth functions

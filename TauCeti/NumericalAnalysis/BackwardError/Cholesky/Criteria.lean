@@ -89,25 +89,20 @@ theorem IsRoundedCholesky.lt_dotProduct_unitDiagonalScaling_mulVec (h : IsRounde
         v ⬝ᵥ (A.unitDiagonalScaling *ᵥ v) := by
   obtain ⟨ht, hc⟩ := isRoundedCholesky_iff.mp h
   have hn' : ((n + 1 : ℕ) : ℝ) * u < 1 := by linarith
-  have hp : 0 < 1 - roundingGamma u (n + 1) := by
-    rw [sub_pos, roundingGamma_def, div_lt_one (by linarith)]
-    linarith
+  have hp : 0 < 1 - roundingGamma u (n + 1) := sub_pos.mpr (roundingGamma_lt_one hn)
   have hu₁ : u < 1 := lt_one_of_natCast_mul_lt_one (k := n + 1) (by omega) hn'
-  have hdiag (i : Fin n) : 0 < A i i := by
-    have hsum : 0 < ∑ p, R p i ^ 2 :=
-      sum_pos' (fun _ _ ↦ sq_nonneg _) ⟨i, mem_univ _, pow_pos (hc.diag_pos hu₁ i.isLt) 2⟩
-    exact (mul_pos hp hsum).trans_le
-      (hc.one_sub_roundingGamma_mul_sum_sq_le hn' (j := i) (fun _ hpi ↦ ht hpi) i.isLt)
-  rw [lt_dotProduct_unitDiagonalScaling_mulVec_iff hdiag]
-  intro v hv
-  have hu : 0 ≤ u := by
-    obtain ⟨i, _⟩ := Function.ne_iff.mp hv
+  have hu (i : Fin n) : 0 ≤ u := by
     obtain ⟨s, -, -, he⟩ := (isRoundedCholeskyUpTo_iff.mp hc).2 i i.isLt
     exact he.nonneg
+  have hdiag (i : Fin n) : 0 < A i i :=
+    hc.apply_self_pos (by push_cast at hn; linarith [hu i]) i.isLt
+  rw [lt_dotProduct_unitDiagonalScaling_mulVec_iff hdiag]
+  intro v hv
+  obtain ⟨i₀, _⟩ := Function.ne_iff.mp hv
   have hdet : R.det ≠ 0 :=
     ht.det_ne_zero_iff.mpr fun i ↦ (hc.diag_pos hu₁ i.isLt).ne'
   have hne : R *ᵥ v ≠ 0 := fun hz ↦ hdet (exists_mulVec_eq_zero_iff.mp ⟨v, hv, hz⟩)
-  have hb := completed_error_le h hA hu hn' hp v
+  have hb := completed_error_le h hA (hu i₀) hn' hp v
   rw [sub_mulVec, dotProduct_sub, ← mulVec_mulVec, dotProduct_transpose_mulVec] at hb
   linarith only [hb, Matrix.dotProduct_self_pos_iff.mpr hne]
 

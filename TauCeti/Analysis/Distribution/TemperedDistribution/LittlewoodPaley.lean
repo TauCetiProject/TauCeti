@@ -944,35 +944,38 @@ theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_lt [CompleteSpace F] {a : 
   set B : ℝ := 2 * φ.rOut / a with hB
   have hB0 : 0 < B := by positivity
   set A := max C₀ 0
-  refine ⟨A * (2 * B) ^ M, by positivity, fun {r} _ x j P hxP hsplit k hkj ↦ ?_⟩
+  refine ⟨A * max (2 * B) (2 ^ (0 : ℝ)) ^ M, by positivity, fun {r} _ x j P hxP hsplit k hkj ↦ ?_⟩
   have hP : 0 ≤ P := (norm_nonneg _).trans hxP
-  rw [abs_sub_comm, ← Real.pow_div_pow_pow_eq_rpow_of_le two_pos hkj.le]
-  set e : ℝ := 2 ^ k / 2 ^ j with he
-  -- Split at `t = B e`, unless this is large.
-  rcases le_or_gt (B * e) (1 / 2) with ht | ht
-  · obtain ⟨y, z, hxyz, hy, hz⟩ := hsplit (B * e) (by positivity) ht
-    obtain ⟨w, hw, hwn⟩ := hC₀ k y
+  have hA : 0 ≤ A := le_max_right _ _
+  have hC₀A (y : Lp F r (volume : Measure E)) : C₀ * ‖y‖ ≤ A * ‖y‖ := by
+    gcongr
+    exact le_max_left _ _
+  obtain ⟨w, hw, hwn⟩ := hC₀ k x
+  refine ⟨w, hw, Real.le_mul_max_pow_mul_rpow_neg_mul_abs_sub one_le_two hA hP (by positivity)
+    ((hwn.trans (hC₀A x)).trans (by gcongr)) (fun _ ht ↦ ?_) fun hjk ↦ ?_⟩
+  · -- Split at `t = B 2^{k - j}`.
+    set e : ℝ := 2 ^ ((k : ℝ) - j) with he
+    obtain ⟨y, z, hxyz, hy, hz⟩ := hsplit (B * e) (by positivity) (by linarith)
+    obtain ⟨w', hw', hwn'⟩ := hC₀ k y
     have hz0 : littlewoodPaleyBlock F φ k (z : 𝓢'(E, F)) = 0 := by
       refine littlewoodPaleyBlock_eq_zero_of_isVanishingOn φ hz
         ((φ.tsupport_inhomogeneousLittlewoodPaley_subset_closedBall k).trans
           (Metric.closedBall_subset_ball ?_))
       have : 2 ^ j * (a * (B * e)) = 2 * (2 ^ k * φ.rOut) := by
-        rw [hB, he]
+        rw [hB, he, Real.rpow_sub two_pos, Real.rpow_natCast, Real.rpow_natCast]
         field_simp
       rw [this]
       linarith [show 0 < 2 ^ k * φ.rOut by positivity]
-    refine ⟨w, by rw [hxyz, Lp.toTemperedDistribution_add, map_add, hz0, add_zero, hw],
-      hwn.trans ?_⟩
-    calc C₀ * ‖y‖ ≤ A * ((B * e) ^ M * P) :=
-          mul_le_mul (le_max_left _ _) hy (norm_nonneg _) (le_max_right _ _)
-      _ ≤ A * ((2 * B * e) ^ M * P) := by gcongr; linarith
-      _ = _ := by rw [mul_pow (2 * B)]; ring
-  · obtain ⟨w, hw, hwn⟩ := hC₀ k x
-    refine ⟨w, hw, hwn.trans ?_⟩
-    calc C₀ * ‖x‖ ≤ A * (1 * P) :=
-          mul_le_mul (le_max_left _ _) (by simpa using hxP) (norm_nonneg _) (le_max_right _ _)
-      _ ≤ A * ((2 * B * e) ^ M * P) := by gcongr; exact one_le_pow₀ (by linarith)
-      _ = _ := by rw [mul_pow (2 * B)]; ring
+    have hww' : (w : 𝓢'(E, F)) = w' := by
+      rw [← hw, hxyz, Lp.toTemperedDistribution_add, map_add, hz0, add_zero, hw']
+    obtain rfl := Lp.toTemperedDistribution_injective hww'
+    refine (hwn'.trans (hC₀A y)).trans ?_
+    gcongr
+    refine hy.trans ?_
+    gcongr
+    linarith
+  · have : (k : ℝ) < j := by exact_mod_cast hkj
+    linarith
 
 open Distribution in
 /-- **Decay of the blocks above the spectrum.** For `b : ℝ` and `M : ℕ` there is `C ≥ 0`, depending
@@ -988,21 +991,16 @@ theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_ge [CompleteSpace F] (b : 
   obtain ⟨L, hL⟩ :=
     exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_closedBall (F := F) φ b
   set A := max C₀ 0
-  refine ⟨A * (2 ^ L) ^ M, by positivity, fun {r} _ x j P hxP hxb k hjk ↦ ?_⟩
+  refine ⟨A * max 0 (2 ^ (L : ℝ)) ^ M, by positivity, fun {r} _ x j P hxP hxb k hjk ↦ ?_⟩
   have hP : 0 ≤ P := (norm_nonneg _).trans hxP
-  rw [← Real.pow_div_pow_pow_eq_rpow_of_le two_pos hjk]
-  rcases le_or_gt (j + L) k with hk | hk
-  · exact ⟨0, by rw [hL j k _ hxb hk, Lp.toTemperedDistribution_zero], by
-      rw [norm_zero]; positivity⟩
-  · obtain ⟨w, hw, hwn⟩ := hC₀ k x
-    refine ⟨w, hw, hwn.trans ?_⟩
-    have h1 : (1 : ℝ) ≤ 2 ^ L * (2 ^ j / 2 ^ k) := by
-      rw [← mul_div_assoc, one_le_div (by positivity), ← pow_add]
-      exact pow_le_pow_right₀ one_le_two (by omega)
-    calc C₀ * ‖x‖ ≤ A * (1 * P) :=
-          mul_le_mul (le_max_left _ _) (by simpa using hxP) (norm_nonneg _) (le_max_right _ _)
-      _ ≤ A * ((2 ^ L * (2 ^ j / 2 ^ k)) ^ M * P) := by gcongr; exact one_le_pow₀ h1
-      _ = _ := by rw [mul_pow (2 ^ L)]; ring
+  have hA : 0 ≤ A := le_max_right _ _
+  obtain ⟨w, hw, hwn⟩ := hC₀ k x
+  refine ⟨w, hw, Real.le_mul_max_pow_mul_rpow_neg_mul_abs_sub one_le_two hA hP le_rfl
+    (hwn.trans (mul_le_mul (le_max_left _ _) hxP (norm_nonneg _) hA))
+    (fun hkj ↦ absurd hkj (by exact_mod_cast hjk.not_gt)) fun hk ↦ ?_⟩
+  have hw0 : (w : 𝓢'(E, F)) = (0 : Lp F r (volume : Measure E)) := by
+    rw [← hw, hL j k _ hxb (by exact_mod_cast hk), Lp.toTemperedDistribution_zero]
+  exact norm_le_zero_iff.2 (Lp.toTemperedDistribution_injective hw0)
 
 open Distribution in
 /-- **Decay of the blocks away from an almost annular spectrum.** Let `a > 0`, `b : ℝ` and `M : ℕ`.
