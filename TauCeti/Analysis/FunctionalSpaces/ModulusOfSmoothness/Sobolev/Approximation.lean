@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Rescale
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Convolution.Oscillation
 import TauCeti.Analysis.Normed.Operator.PowerError
+import TauCeti.Analysis.Normed.Operator.ProductBound
 import TauCeti.Analysis.Sobolev.WeakDeriv.Convolution.Lp
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
