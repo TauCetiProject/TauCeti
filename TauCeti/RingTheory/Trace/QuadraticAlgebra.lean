@@ -20,7 +20,7 @@ For a commutative ring `R`, `a b ∈ R` and `h` in the quadratic algebra
 form `(x, y) ↦ Tr (x h y)`, whose quadratic form is `x ↦ Tr (h x²)`. In the basis `1, ω` its Gram
 matrix, for `h = u + v ω`, is `[[t₀, t₁], [t₁, a t₀ + b t₁]]` with `t₀ = Tr h = 2u + bv` and
 `t₁ = Tr (h ω) = bu + (2a + b²) v` (`QuadraticAlgebra.traceForm_compl₂_lmul_toMatrix_basis`). Its
-determinant is `discr a b * norm h`.
+determinant is `discr a b * norm h` (`QuadraticAlgebra.det_traceForm_compl₂_lmul_toMatrix_basis`).
 
 Over an ordered field this gives the indices of inertia of the twisted trace form in two cases: the
 quadratic fields with negative discriminant, which have no `R`-algebra map to `R`, and the dual
@@ -73,6 +73,16 @@ theorem traceForm_compl₂_lmul_toMatrix_basis [CommRing R] {a b : R}
   fin_cases i <;> fin_cases j <;>
     simp [LinearMap.BilinForm.toMatrix_apply, Algebra.traceForm_apply, trace_def] <;> ring
 
+/-- In the basis `1, ω` of `QuadraticAlgebra R a b`, the Gram determinant of the trace form
+twisted by `h` is `discr a b * norm h`. -/
+theorem det_traceForm_compl₂_lmul_toMatrix_basis [CommRing R] {a b : R}
+    (h : QuadraticAlgebra R a b) :
+    (LinearMap.BilinForm.toMatrix (basis a b)
+      ((Algebra.traceForm R (QuadraticAlgebra R a b)).compl₂
+        (Algebra.lmul R (QuadraticAlgebra R a b) h))).det = discr a b * norm h := by
+  rw [traceForm_compl₂_lmul_toMatrix_basis, det_fin_two_of, discr_def, norm_def]
+  ring
+
 /-- In the basis `1, ω` of the dual numbers `QuadraticAlgebra R 0 0`, the trace form twisted by
 `h = u + v ω` is `diag(2u, 0)`. -/
 private theorem traceForm_compl₂_lmul_toMatrix_basis_dualNumber [CommRing R]
@@ -84,15 +94,10 @@ private theorem traceForm_compl₂_lmul_toMatrix_basis_dualNumber [CommRing R]
   ext i j
   fin_cases i <;> fin_cases j <;> simp
 
-variable [Field R] [LinearOrder R] [IsStrictOrderedRing R]
-
-section DiscrNeg
-
-variable {a b : R}
-
 /-- For `discr a b < 0` and `h ≠ 0`, the Gram determinant `discr a b * norm h` of the trace form of
 `QuadraticAlgebra R a b` twisted by `h` is negative. -/
-private theorem det_toMatrix_traceForm_compl₂_lmul_neg (hd : discr a b < 0)
+private theorem det_toMatrix_traceForm_compl₂_lmul_neg [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {a b : R} (hd : discr a b < 0)
     {h : QuadraticAlgebra R a b} (hh : h ≠ 0) :
     (LinearMap.BilinForm.toMatrix (basis a b)
       ((Algebra.traceForm R (QuadraticAlgebra R a b)).compl₂
@@ -106,14 +111,16 @@ private theorem det_toMatrix_traceForm_compl₂_lmul_neg (hd : discr a b < 0)
       · simpa [h2] using sq_pos_of_ne_zero (mul_ne_zero two_ne_zero h1)
       · nlinarith [sq_nonneg (2 * h.re + b * h.im), sq_pos_of_ne_zero h2]
     · nlinarith [sq_nonneg (2 * h.re + b * h.im), sq_pos_of_ne_zero h1]
-  -- Four times the determinant is `discr a b * (4 * norm h)`.
-  have hdet : 4 * ((2 * h.re + b * h.im) *
-      ((2 * a + b ^ 2) * h.re + b * (3 * a + b ^ 2) * h.im) -
-      (b * h.re + (2 * a + b ^ 2) * h.im) * (b * h.re + (2 * a + b ^ 2) * h.im)) =
-      discr a b * ((2 * h.re + b * h.im) ^ 2 - discr a b * h.im ^ 2) := by
-    rw [discr_def]; ring
-  rw [traceForm_compl₂_lmul_toMatrix_basis, det_fin_two_of]
-  nlinarith [mul_neg_of_neg_of_pos hd hP]
+  have hN : 4 * norm h = (2 * h.re + b * h.im) ^ 2 - discr a b * h.im ^ 2 := by
+    rw [norm_def, discr_def]; ring
+  rw [det_traceForm_compl₂_lmul_toMatrix_basis]
+  exact mul_neg_of_neg_of_pos hd (by linarith)
+
+variable [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+
+section DiscrNeg
+
+variable {a b : R}
 
 /-- For `discr a b < 0`, the trace form of `QuadraticAlgebra R a b`, such as `R[i]`, twisted by `h`
 has one positive square if `h ≠ 0`, and none if `h = 0`. -/
