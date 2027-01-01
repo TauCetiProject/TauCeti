@@ -16,6 +16,7 @@ import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
+import TauCeti.Algebra.Order.BigOperators.Majorization.TwoValued
 import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Composition
@@ -66,6 +67,11 @@ standard lattice it is `TauCeti.ProjectiveLattice.HasQuotientTypeLE`.
   position to the standard lattice form one orbit of `GLₙ(B)`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.eq_scalar_smul`: lattices in a constant relative
   position `(m, …, m)` differ by the scalar `ξ ^ m`.
+* `TauCeti.ProjectiveLattice.HasRelativePosition.scalar_smul_le` and
+  `TauCeti.ProjectiveLattice.HasRelativePosition.scalar_smul_le_iff`: the multiples of `Λ` which are
+  contained in `Λ'`.
+* `TauCeti.ProjectiveLattice.hasRelativePositionLE_iff_of_forall_eq_or_eq`: for `μ` with entries `m`
+  and `m + 1`, relative position at most `μ` is relative position `μ`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.exists_det_eq`: the determinants of the two
   frames differ by a unit times `ξ ^ ∑ᵢ aᵢ`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.baseChange`,
@@ -373,11 +379,26 @@ theorem HasRelativePosition.ge_iff_nonneg (ha : HasRelativePosition hξ a Λ Λ'
   obtain ⟨g, rfl, rfl⟩ := ha
   rw [ProjectiveLattice.smul_le_smul_iff, ← diagonal_zero hξ, diagonal_le_diagonal_iff hξB]
 
+/-- If `ξ` is not a unit and `Λ` and `Λ'` are in relative position `a`, then `ξ ^ m Λ` is contained
+in `Λ'` exactly when the entries of `a` are at most `m`. -/
+theorem HasRelativePosition.scalar_smul_le_iff (ha : HasRelativePosition hξ a Λ Λ')
+    (hξB : ¬ IsUnit ξ) (m : ℤ) :
+    GeneralLinearGroup.scalar n (hξ.unit ^ m) • Λ ≤ Λ' ↔ ∀ i, a i ≤ m := by
+  rw [((hasRelativePosition_scalar_smul_iff m).2 ha.symm).ge_iff_nonneg hξB, Pi.le_def]
+  simp
+
 /-- If the bound has nonnegative entries, the second lattice is contained in the first. -/
 theorem HasRelativePositionLE.ge (h : HasRelativePositionLE hξ μ Λ Λ') (hμ : 0 ≤ μ) : Λ' ≤ Λ := by
   obtain ⟨_, ⟨g, rfl, rfl⟩, haμ⟩ := h
   rw [ProjectiveLattice.smul_le_smul_iff, ← diagonal_zero hξ]
   exact diagonal_antitone hξ (haμ.le_apply hμ)
+
+/-- If `Λ` and `Λ'` are in relative position `a` and the entries of `a` are at most `m`, then
+`ξ ^ m Λ` is contained in `Λ'`. -/
+theorem HasRelativePosition.scalar_smul_le (ha : HasRelativePosition hξ a Λ Λ') {m : ℤ}
+    (hm : ∀ i, a i ≤ m) : GeneralLinearGroup.scalar n (hξ.unit ^ m) • Λ ≤ Λ' :=
+  ((hasRelativePosition_scalar_smul_iff m).2 ha.symm).hasRelativePositionLE.ge fun i ↦ by
+    simpa using hm i
 
 /-- Translating both lattices by `g ∈ GLₙ(K)` does not change whether their relative position is
 at most `μ`. -/
@@ -428,6 +449,16 @@ theorem HasRelativePositionLE.awayNatCastBaseChange {B B' : Type*} [CommRing B] 
 theorem hasRelativePositionLE_comp_perm_iff (σ : Equiv.Perm n) :
     HasRelativePositionLE hξ (μ ∘ σ) Λ Λ' ↔ HasRelativePositionLE hξ μ Λ Λ' := by
   simp only [hasRelativePositionLE_iff, majorizes_comp_perm_right_iff]
+
+/-- If the entries of `μ` are all `m` or `m + 1`, relative position at most `μ` is relative position
+`μ`. -/
+theorem hasRelativePositionLE_iff_of_forall_eq_or_eq {m : ℤ}
+    (hμ : ∀ i, μ i = m ∨ μ i = m + 1) :
+    HasRelativePositionLE hξ μ Λ Λ' ↔ HasRelativePosition hξ μ Λ Λ' := by
+  refine ⟨?_, HasRelativePosition.hasRelativePositionLE⟩
+  rintro ⟨a, ha, haμ⟩
+  obtain ⟨σ, rfl⟩ := haμ.exists_perm_eq_comp (by omega) hμ fun i ↦ by omega
+  exact (hasRelativePosition_comp_perm_iff σ).1 ha
 
 /-- Rescaling the second lattice by `ξ ^ m` adds `m` to every entry of the bound. -/
 theorem hasRelativePositionLE_scalar_smul_iff (m : ℤ) :
