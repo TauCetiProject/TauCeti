@@ -8,15 +8,16 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Add
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 
 /-!
 # The derivative of a nearest-point projection
 
 An idempotent bounded operator `P` on an inner product space for which `‖x - P x‖ ≤ ‖x‖` for every
-`x` is the orthogonal projection onto its range: if `P x = 0` and `w` lies in the range, then
-`‖x‖ = ‖(x - w) - P (x - w)‖ ≤ ‖x - w‖`, so `0` is the point of the range nearest to `x` and `x` is
-orthogonal to the range. In particular the range admits an orthogonal projection, also when the
-space is not complete.
+`x` is the orthogonal projection onto its range: `1 - P` is an idempotent which does not increase
+norms, hence an orthogonal projection
+(`LinearMap.IsIdempotentElem.isSymmetricProjection_iff_norm_apply_le`). In particular the range of
+`P` admits an orthogonal projection, also when the space is not complete.
 
 If a map `r` satisfies `‖z - r z‖ ≤ ‖z - y‖` for `z` near a point `y`, as a nearest-point projection
 onto a set containing `y` does, then its derivative `D` at `y` satisfies `‖v - D v‖ ≤ ‖v‖`. Hence
@@ -65,19 +66,9 @@ theorem IsIdempotentElem.isSymmetricProjection_of_norm_sub_apply_le {P : E →L[
     (P : E →ₗ[𝕜] E).IsSymmetricProjection := by
   have hidem : IsIdempotentElem (P : E →ₗ[𝕜] E) :=
     ContinuousLinearMap.IsIdempotentElem.toLinearMap hP
-  refine ⟨hidem, (LinearMap.IsIdempotentElem.isSymmetric_iff_isOrtho_range_ker hidem).2 ?_⟩
-  refine Submodule.isOrtho_iff_inner_eq.2 fun w hw x hx ↦ inner_eq_zero_symm.1 ?_
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hx
-  -- `0` is the point of the range nearest to `x`.
-  have hle : ∀ u : P.range, ‖x - 0‖ ≤ ‖x - u‖ := by
-    rintro ⟨_, u, rfl⟩
-    have hPu : P (P u) = P u := by
-      rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, hP.eq]
-    simpa [hx, hPu] using h (x - P u)
-  have hmin : ‖x - 0‖ = ⨅ u : P.range, ‖x - u‖ :=
-    le_antisymm (le_ciInf hle)
-      (ciInf_le ⟨0, Set.forall_mem_range.2 fun _ ↦ norm_nonneg _⟩ (0 : P.range))
-  simpa using (P.range.norm_eq_iInf_iff_inner_eq_zero P.range.zero_mem).1 hmin w hw
+  -- `1 - P` is idempotent and does not increase norms, so it is a symmetric projection
+  have h' := (LinearMap.IsIdempotentElem.isSymmetricProjection_iff_norm_apply_le hidem.one_sub).2 h
+  exact ⟨hidem, by simpa using LinearMap.IsSymmetric.one.sub h'.isSymmetric⟩
 
 /-- An idempotent bounded operator `P` on an inner product space with `‖x - P x‖ ≤ ‖x‖` for every
 `x` is the orthogonal projection onto its range. -/

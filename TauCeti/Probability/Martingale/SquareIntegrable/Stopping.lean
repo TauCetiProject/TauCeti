@@ -38,6 +38,9 @@ integrands and stopping times with finitely many values.
   (`MeasureTheory.IsStoppingTime.norm_stopSquareIntegrable_le_one`).
 * `MeasureTheory.IsStoppingTime.stopSquareIntegrable_stopSquareIntegrable`: stopping twice is
   stopping at the minimum of the two times.
+* `MeasureTheory.IsStoppingTime.stopSquareIntegrable_eq_self_iff` and
+  `MeasureTheory.IsStoppingTime.mem_range_stopSquareIntegrable_iff`: the fixed points of stopping,
+  which form its range, are the martingales which are stopped at `τ`.
 * `MeasureTheory.IsStoppingTime.isSymmetricProjection_stopSquareIntegrable`: for values in a Hilbert
   space, stopping is an orthogonal projection of `ℳ²(E)`.
 * `Filter.Tendsto.indist_stoppedProcess_of_tendsto`: the relation `X = Y^τ`, up to
@@ -197,6 +200,26 @@ theorem stopSquareIntegrable_stopSquareIntegrable_self (hτ : IsStoppingTime �
     hτ.stopSquareIntegrable (hτ.stopSquareIntegrable X) = hτ.stopSquareIntegrable X := by
   simp only [stopSquareIntegrable_stopSquareIntegrable, min_self]
 
+/-- A square-integrable martingale `X` is fixed by stopping at `τ` if and only if it is
+indistinguishable from the stopped process `X^τ`. -/
+theorem stopSquareIntegrable_eq_self_iff (hτ : IsStoppingTime 𝓕 τ) (X : SquareIntegrable E P 𝓕) :
+    hτ.stopSquareIntegrable X = X ↔ X ≡ᵐ[P] MeasureTheory.stoppedProcess X τ := by
+  refine ⟨fun h ↦ ?_, fun h ↦
+    SquareIntegrable.ext ((hτ.coeFn_stopSquareIntegrable X).trans h.symm)⟩
+  have h' := hτ.coeFn_stopSquareIntegrable X
+  rwa [h] at h'
+
+/-- The range of stopping at `τ` consists of the square-integrable martingales which are stopped at
+`τ`, up to indistinguishability. -/
+theorem mem_range_stopSquareIntegrable_iff (hτ : IsStoppingTime 𝓕 τ)
+    (X : SquareIntegrable E P 𝓕) :
+    X ∈ (hτ.stopSquareIntegrable :
+        SquareIntegrable E P 𝓕 →L[ℝ] SquareIntegrable E P 𝓕).range ↔
+      X ≡ᵐ[P] MeasureTheory.stoppedProcess X τ := by
+  rw [← hτ.stopSquareIntegrable_eq_self_iff]
+  exact LinearMap.IsIdempotentElem.mem_range_iff
+    (LinearMap.ext hτ.stopSquareIntegrable_stopSquareIntegrable_self)
+
 /-- Stopping at the infinite time changes nothing. -/
 @[simp]
 theorem _root_.TauCeti.SquareIntegrable.stopSquareIntegrable_top (X : SquareIntegrable E P 𝓕) :
@@ -216,7 +239,7 @@ variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
 /-- **Stopping is an orthogonal projection** of the space `ℳ²(E)` of square-integrable martingales
 with values in a Hilbert space `E`. Its range consists of the martingales which are stopped at
-`τ`. -/
+`τ` (`MeasureTheory.IsStoppingTime.mem_range_stopSquareIntegrable_iff`). -/
 theorem isSymmetricProjection_stopSquareIntegrable (hτ : IsStoppingTime 𝓕 τ) :
     (hτ.stopSquareIntegrable :
       SquareIntegrable E P 𝓕 →L[ℝ] SquareIntegrable E P 𝓕).IsSymmetricProjection :=

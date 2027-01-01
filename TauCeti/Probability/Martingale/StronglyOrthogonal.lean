@@ -18,6 +18,7 @@ import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.DoobMeyer.Uniqueness
 import TauCeti.Probability.Martingale.SecondMoment
 import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Strongly orthogonal martingales
@@ -61,8 +62,10 @@ decomposition.
   `MeasureTheory.StronglyAdapted`: strongly adapted processes `M` and `N` with integrable inner
   products `⟪M t, N t⟫` are strongly orthogonal if and only if `E⟪M_τ, N_τ⟫ = E⟪M_{t₀}, N_{t₀}⟫` for
   all bounded stopping times `τ` with countably many values. For such processes, stopping times with
-  two values suffice: `isStronglyOrthogonal_of_forall_integral_inner_stoppedValue_piecewise`, in the
-  same namespace.
+  two values suffice: `isStronglyOrthogonal_of_forall_integral_inner_stoppedValue_piecewise`, and
+  hence so do those with finitely many values:
+  `isStronglyOrthogonal_of_forall_integral_inner_stoppedValue_of_finite_range`, both in the same
+  namespace.
 * `MeasureTheory.Martingale.isStronglyOrthogonal_iff_martingale_norm_add_sq_sub_add`: if `‖M‖² - A`
   and `‖N‖² - B` are martingales, then `M` and `N` are strongly orthogonal if and only if
   `‖M + N‖² - (A + B)` is a martingale.
@@ -353,6 +356,22 @@ theorem isStronglyOrthogonal_of_forall_integral_inner_stoppedValue_piecewise [Pr
   StronglyAdapted.martingale_of_forall_integral_stoppedValue_piecewise
     (fun t ↦ (hM t).inner (hN t)) hint (c := c) (by simpa only [stoppedValue_inner] using h)
 
+/-- **Finite-range stopping times detect strong orthogonality**: let `M` and `N` be strongly adapted
+processes with integrable inner products `⟪M t, N t⟫`. If `E⟪M_σ, N_σ⟫` is the same constant for all
+bounded stopping times `σ` with finitely many values, then `M` and `N` are strongly orthogonal. -/
+theorem isStronglyOrthogonal_of_forall_integral_inner_stoppedValue_of_finite_range [Preorder ι]
+    {ℱ : Filtration ι m} [SigmaFiniteFiltration P ℱ] (hM : StronglyAdapted ℱ M)
+    (hN : StronglyAdapted ℱ N) (hint : ∀ t, Integrable (fun ω ↦ ⟪M t ω, N t ω⟫) P) {c : ℝ}
+    (h : ∀ (σ : Ω → WithTop ι) (t : ι), IsStoppingTime ℱ σ → (range σ).Finite → (∀ ω, σ ω ≤ t) →
+      ∫ ω, ⟪stoppedValue M σ ω, stoppedValue N σ ω⟫ ∂P = c) :
+    IsStronglyOrthogonal M N ℱ P := by
+  classical
+  refine hM.isStronglyOrthogonal_of_forall_integral_inner_stoppedValue_piecewise hN hint
+    fun s t hst A hA ↦ h _ t (isStoppingTime_piecewise_const hst hA) ?_
+      (piecewise_le (fun _ _ ↦ WithTop.coe_le_coe.2 hst) (fun _ _ ↦ le_rfl))
+  -- `σ` takes two values; `Set.piecewise` is by definition an `if` on membership in `A`
+  exact finite_range_ite (p := (· ∈ A)) finite_range_const finite_range_const
+
 /-- **Stopping-time criterion for strong orthogonality**: adapted processes `M` and `N` with
 integrable inner products are strongly orthogonal if and only if `E⟪M_τ, N_τ⟫ = E⟪M_{t₀}, N_{t₀}⟫`
 for every bounded stopping time `τ` with countably many values, where `t₀` is any fixed time, for
@@ -384,51 +403,15 @@ private theorem isStronglyOrthogonal_stoppedProcess_sub_of_forall_integral_inner
       ∫ ω, innerSL ℝ (stoppedValue M (fun ω ↦ min (τ ω) (σ ω)) ω)
         (stoppedValue N σ ω - stoppedValue N (fun ω ↦ min (τ ω) (σ ω)) ω) ∂P = 0) :
     IsStronglyOrthogonal (stoppedProcess M τ) (N - stoppedProcess N τ) ℱ P := by
-  classical
-  refine hM.isStronglyOrthogonal_of_forall_integral_inner_stoppedValue_piecewise hN hint
-    (c := 0) fun s t hst A hA ↦ ?_
-  set σ : Ω → WithTop ι := A.piecewise (fun _ ↦ (s : WithTop ι)) fun _ ↦ (t : WithTop ι)
-  have hσt : ∀ ω, σ ω ≤ t :=
-    piecewise_le (fun _ _ ↦ WithTop.coe_le_coe.2 hst) (fun _ _ ↦ le_rfl)
-  -- `σ` takes two values; `Set.piecewise` is by definition an `if` on membership in `A`
-  have hfin : (range σ).Finite :=
-    finite_range_ite (p := (· ∈ A)) finite_range_const finite_range_const
-  refine (integral_congr_ae (.of_forall fun ω ↦ ?_)).trans
-    (h σ t (isStoppingTime_piecewise_const hst hA) hfin hσt)
+  refine hM.isStronglyOrthogonal_of_forall_integral_inner_stoppedValue_of_finite_range hN hint
+    (c := 0) fun σ t hσ hfin hσt ↦ ?_
+  refine (integral_congr_ae (.of_forall fun ω ↦ ?_)).trans (h σ t hσ hfin hσt)
   have hσ_top : σ ω ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top (hσt ω)
   have hstop (X : ι → Ω → E) : stoppedValue (stoppedProcess X τ) σ ω =
       stoppedValue X (fun ω ↦ min (τ ω) (σ ω)) ω := by
     simp only [stoppedValue_stoppedProcess_apply hσ_top, min_comm]
   simp only [← hstop, stoppedValue_sub, Pi.sub_apply]
   exact (innerSL_real_apply_apply _ _).symm
-
-omit [InnerProductSpace ℝ E] [SigmaFiniteFiltration P ℱ] in
-/-- If the stopped process `M^τ` is strongly adapted, then its value `M_{τ ∧ σ}` at a bounded
-stopping time `σ` with countably many values is known at time `τ`. -/
-private theorem stronglyMeasurable_stoppedValue_min_of_stronglyAdapted_stoppedProcess
-    {σ : Ω → WithTop ι} {t : ι} (hM : StronglyAdapted ℱ (stoppedProcess M τ))
-    (hτ : IsStoppingTime ℱ τ) (hσ : IsStoppingTime ℱ σ) (hc : (range σ).Countable)
-    (hσt : ∀ ω, σ ω ≤ t) :
-    StronglyMeasurable[hτ.measurableSpace] (stoppedValue M fun ω ↦ min (τ ω) (σ ω)) := by
-  borelize E
-  have heq {ρ : Ω → WithTop ι} {ω : Ω} (hρ : ρ ω ≤ t) :
-      stoppedValue (stoppedProcess M τ) ρ ω = stoppedValue M (fun ω ↦ min (τ ω) (ρ ω)) ω := by
-    rw [stoppedValue_stoppedProcess_apply (ne_top_of_le_ne_top WithTop.coe_ne_top hρ)]
-    simp only [min_comm]
-  have h := hM.stronglyMeasurable_stoppedValue_of_countable_range hσ hc
-  rw [show stoppedValue (stoppedProcess M τ) σ = _ from funext fun ω ↦ heq (hσt ω)] at h
-  refine stronglyMeasurable_iff_measurable_separable.2 ⟨fun B hB ↦ ?_, h.isSeparable_range⟩
-  refine (hτ.measurableSet _).2 ⟨(h.measurable hB).1, fun u ↦ ?_⟩
-  -- on `{τ ≤ u}`, the variable is the value of `M^τ` at `σ ∧ u`, which is known at time `u`
-  have hu := (hM.stronglyMeasurable_stoppedValue_of_countable_range (hσ.min_const u)
-    (hc.range_comp₂ (countable_singleton (u : WithTop ι) |>.mono range_const_subset) min)).mono
-    ((hσ.min_const u).measurableSpace_le_of_le_const fun _ ↦ min_le_right _ _)
-  convert (hu.measurable hB).inter (hτ u) using 1
-  ext ω
-  refine and_congr_left fun hω ↦ ?_
-  have hω' : τ ω ≤ u := hω
-  rw [mem_preimage, mem_preimage, heq ((min_le_left _ _).trans (hσt ω))]
-  simp only [stoppedValue, min_comm (σ ω), ← min_assoc, min_eq_left hω']
 
 /-- A process `M` stopped at `τ` is strongly orthogonal to the part `N - N^τ` of a martingale `N`
 after `τ`, provided that the stopped process `M^τ` is strongly adapted, that the inner products
@@ -445,8 +428,8 @@ theorem Martingale.isStronglyOrthogonal_stoppedProcess_sub_of_integrable_inner_o
     fun _ _ hσ hfin hσt ↦
       hN.integral_bilin_stoppedValue_sub_min_eq_zero_of_countable_range (innerSL ℝ) hτ hσ hc
         hfin.countable hσt
-        (stronglyMeasurable_stoppedValue_min_of_stronglyAdapted_stoppedProcess hMτ hτ hσ
-          hfin.countable hσt).aestronglyMeasurable
+        (hMτ.stronglyMeasurable_stoppedValue_min_of_stoppedProcess hτ hσ hfin.countable
+          fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (hσt ω)).aestronglyMeasurable
 
 end StoppedProcess
 
@@ -579,8 +562,8 @@ theorem _root_.MeasureTheory.Martingale.isStronglyOrthogonal_stoppedProcess_sub_
   isStronglyOrthogonal_stoppedProcess_sub_of_forall_integral_inner hMτ
     (hN.stronglyAdapted.sub hNτ) hint fun _ _ hσ hfin hσt ↦
       hN.integral_bilin_stoppedValue_sub_min_eq_zero (innerSL ℝ) hNc hτ hσ (.of_forall hσt)
-        (stronglyMeasurable_stoppedValue_min_of_stronglyAdapted_stoppedProcess hMτ hτ hσ
-          hfin.countable hσt).aestronglyMeasurable
+        (hMτ.stronglyMeasurable_stoppedValue_min_of_stoppedProcess hτ hσ hfin.countable
+          fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (hσt ω)).aestronglyMeasurable
 
 /-- **A stopped martingale is strongly orthogonal to what happens after the stopping time**: let `M`
 and `N` be martingales with almost surely right-continuous paths, in `Lᵖ` and `L^q` at each time,
@@ -616,21 +599,15 @@ theorem stoppedProcess_left (h : IsStronglyOrthogonal M N ℱ P) (hM : Martingal
     (hMc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω)) (hNc : ∀ᵐ ω ∂P, IsRightContinuous (N · ω))
     (hMp : ∀ t, MemLp (M t) p P) (hNq : ∀ t, MemLp (N t) q P) (hτ : IsStoppingTime ℱ τ) :
     IsStronglyOrthogonal (stoppedProcess M τ) N ℱ P := by
-  classical
   have hp : 1 ≤ p := ENNReal.HolderConjugate.one_le p q
   have hq : 1 ≤ q := ENNReal.HolderConjugate.one_le q p
   have hMτp (t : ι) : MemLp (stoppedProcess M τ t) p P :=
     (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2
       ((hM.eLpNorm_stoppedProcess_le hMc hτ hp t).trans_lt (hMp t).eLpNorm_lt_top)
-  refine hMτ.isStronglyOrthogonal_of_forall_integral_inner_stoppedValue_piecewise hN.stronglyAdapted
-    (fun t ↦ MemLp.integrable_inner_of_holderConjugate (hMτp t) (hNq t))
-    (c := ∫ ω, ⟪M (Classical.arbitrary ι) ω, N (Classical.arbitrary ι) ω⟫ ∂P) fun s t hst A hA ↦ ?_
-  set σ : Ω → WithTop ι := A.piecewise (fun _ ↦ (s : WithTop ι)) fun _ ↦ (t : WithTop ι)
-  have hσ : IsStoppingTime ℱ σ := isStoppingTime_piecewise_const hst hA
-  have hσt : ∀ ω, σ ω ≤ t :=
-    piecewise_le (fun _ _ ↦ WithTop.coe_le_coe.2 hst) (fun _ _ ↦ le_rfl)
-  have hfin : (range σ).Finite :=
-    finite_range_ite (p := (· ∈ A)) finite_range_const finite_range_const
+  refine hMτ.isStronglyOrthogonal_of_forall_integral_inner_stoppedValue_of_finite_range
+    hN.stronglyAdapted (fun t ↦ MemLp.integrable_inner_of_holderConjugate (hMτp t) (hNq t))
+    (c := ∫ ω, ⟪M (Classical.arbitrary ι) ω, N (Classical.arbitrary ι) ω⟫ ∂P)
+    fun σ t hσ hfin hσt ↦ ?_
   have hρ := hτ.min hσ
   have hρt (ω : Ω) : min (τ ω) (σ ω) ≤ t := (min_le_right _ _).trans (hσt ω)
   have hMρ := hM.memLp_stoppedValue hMc hρ hρt hp (hMp t)
@@ -639,8 +616,8 @@ theorem stoppedProcess_left (h : IsStronglyOrthogonal M N ℱ P) (hM : Martingal
   -- split `N_σ` into `N_{τ ∧ σ}` and the increment after `τ`, whose pairing with `M_{τ ∧ σ}` has
   -- integral zero
   have h0 := hN.integral_bilin_stoppedValue_sub_min_eq_zero (innerSL ℝ) hNc hτ hσ (.of_forall hσt)
-    (stronglyMeasurable_stoppedValue_min_of_stronglyAdapted_stoppedProcess hMτ hτ hσ
-      hfin.countable hσt).aestronglyMeasurable
+    (hMτ.stronglyMeasurable_stoppedValue_min_of_stoppedProcess hτ hσ hfin.countable
+      fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (hσt ω)).aestronglyMeasurable
   simp only [innerSL_real_apply_apply] at h0
   -- the other term is given by optional sampling of the martingale `⟪M, N⟫`
   have h1 := (isStronglyOrthogonal_iff.1 h).setIntegral_stoppedValue_eq
