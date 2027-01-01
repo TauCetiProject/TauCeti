@@ -110,6 +110,12 @@ For a star ring, `(x + b y)* K (x + b y)` expands by
 `Matrix.star_add_smul_dotProduct_mulVec_add_smul`, and over a field whose involution is not the
 identity, a matrix `M` with `c (v* M v) = conj (r v) (r v)` for all `v` is `c M = r* r`
 (`Matrix.smul_eq_vecMulVec_of_forall`).
+
+The bilinear map of a skew-symmetric matrix is skew-symmetric
+(`Matrix.toLinearMap₂'_apply_eq_neg_of_transpose_eq_neg`).
+
+The bilinear form of a rational matrix is integral on a pair of integer vectors when every term
+of its double sum is (`Matrix.den_toLinearMap₂'_eq_one`).
 -/
 
 public section
@@ -1001,6 +1007,51 @@ theorem smul_eq_vecMulVec_of_forall {K : Type*} [Field K] [StarRing K]
   exact (Matrix.toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K)).injective (by rw [hB, map_zero])
 
 end Star
+
+section Skew
+
+variable {R S N n : Type*} [CommSemiring R] [CommSemiring S] [AddCommGroup N] [Module R N]
+  [Module S N] [SMulCommClass S R N] [Fintype n] [DecidableEq n]
+
+/-- The bilinear map of a skew-symmetric matrix (`Mᵀ = -M`) is skew-symmetric. -/
+theorem toLinearMap₂'_apply_eq_neg_of_transpose_eq_neg {M : Matrix n n N} (h : Mᵀ = -M)
+    (x y : n → S) : toLinearMap₂' R M x y = -toLinearMap₂' R M y x := by
+  simp only [toLinearMap₂'_apply]
+  rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have hji : M j i = -M i j := by simpa using congrFun₂ h i j
+  rw [hji, smul_neg, smul_neg, neg_neg, smul_comm (x i)]
+
+end Skew
+
+section Integrality
+
+variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
+
+/-- **Integrality of a rational bilinear form**: the bilinear form of a rational matrix `M` takes
+an integer value on integer vectors `x` and `y` when every term `x i * y j * M i j` of its double
+sum with `x i ≠ 0` and `y j ≠ 0` is an integer. -/
+theorem den_toLinearMap₂'_eq_one (M : Matrix ι κ ℚ) (x : ι → ℤ) (y : κ → ℤ)
+    (h : ∀ i j, x i ≠ 0 → y j ≠ 0 → ∃ n : ℤ, (x i * y j : ℤ) * M i j = n) :
+    (toLinearMap₂' ℤ M x y).den = 1 := by
+  suffices hmem : toLinearMap₂' ℤ M x y ∈ (Int.castAddHom ℚ).range by
+    obtain ⟨n, hn⟩ := hmem
+    rw [← hn, Int.coe_castAddHom, Rat.den_intCast]
+  rw [toLinearMap₂'_apply]
+  refine AddSubgroup.sum_mem _ fun i _ ↦ AddSubgroup.sum_mem _ fun j _ ↦ ?_
+  by_cases hx : x i = 0
+  · simp [hx]
+  by_cases hy : y j = 0
+  · simp [hy]
+  obtain ⟨n, hn⟩ := h i j hx hy
+  refine ⟨n, ?_⟩
+  rw [Int.coe_castAddHom, ← hn, zsmul_eq_mul, zsmul_eq_mul, ← mul_assoc]
+  push_cast
+  ring
+
+end Integrality
 
 end Matrix
 

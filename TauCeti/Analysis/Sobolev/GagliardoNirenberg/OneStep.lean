@@ -51,6 +51,9 @@ has a constant that depends on `q` only (`ContDiff.eLpNorm_fderiv_apply_sq_le_of
 `L^p`. Both exponents may be `1`. This is the step of the Gagliardo–Nirenberg inequality with an
 `L^∞` endpoint (`TauCeti.exists_eLpNorm_iteratedFDeriv_le`).
 
+The pointwise form for `p = ∞`, on every real normed space, is Landau's inequality
+`ContDiff.norm_fderiv_le_sqrt_four_mul` in `TauCeti.Analysis.Calculus.MeanValue.SecondDerivative`.
+
 ## The argument
 
 Fix `x`, let `m = ‖∂ᵥU(x)‖ > 0`, let `r > 0`, and let `φ(s) = U(x + s v)` on `[0, r]`. Either `φ'`

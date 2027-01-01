@@ -312,9 +312,8 @@ theorem hasMellin_mellinKernel_idealLattice_sub_mellinConstant
   have hw : (torsionOrder K : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (torsionOrder_ne_zero K)
   rw [integral_unitCone_archNorm_cpow_mul_latticeTheta_sub_one I hD hs,
     (hasSum_norm_cpow_fundamentalCone_inter_idealLattice I hI hs).tsum_eq] at h
-  rw [mellinConstant_eq_mul_surfaceHaar_real hD]
+  rw [ofReal_mellinConstant_eq_mul_surfaceHaar_real hD]
   convert h using 1
-  · simp only [ofReal_mul, ofReal_div, ofReal_pow, ofReal_ofNat, ofReal_natCast]
-  · field_simp
+  field_simp
 
 end TauCeti.LFunctions

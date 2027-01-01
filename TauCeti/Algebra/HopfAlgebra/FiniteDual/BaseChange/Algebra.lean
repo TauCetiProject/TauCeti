@@ -34,6 +34,8 @@ equivalence is `TauCeti.Module.Dual.baseChangeEvaluationEquiv`.
 
 * `TauCeti.ConvolutionDual.baseChangeAlgHom`: scalar extension of functionals on a coalgebra, as a
   morphism of algebras, with `CoalgHom.convPrecomp_comp_baseChangeAlgHom` for its naturality.
+* `TauCeti.ConvolutionDual.baseChangeLinearEquiv`: the linear equivalence for a finite projective
+  module, without a coalgebra structure.
 * `TauCeti.ConvolutionDual.baseChangeAlgEquiv`: the equivalence for a finite projective
   coalgebra, with `CoalgHom.convPrecomp_comp_baseChangeAlgEquiv` for its naturality.
 
@@ -144,8 +146,12 @@ theorem _root_.CoalgHom.convPrecomp_comp_baseChangeAlgHom
 
 variable [Module.Finite k H] [Module.Projective k H]
 
-/-- The scalar-extended evaluation map as a linear equivalence. -/
-private noncomputable def baseChangeLinearEquiv :
+/-- Dualization commutes with extension of scalars for a finite projective module `H`, as a linear
+equivalence of convolution duals. It needs no coalgebra structure on `H`; if `H` is a coalgebra,
+then it is multiplicative, see `TauCeti.ConvolutionDual.baseChangeAlgEquiv`. -/
+noncomputable def baseChangeLinearEquiv (k : Type u) (K : Type v) (H : Type w)
+    [CommSemiring k] [CommSemiring K] [Algebra k K]
+    [AddCommMonoid H] [Module k H] [Module.Finite k H] [Module.Projective k H] :
     K ⊗[k] ConvolutionDual k H ≃ₗ[K] ConvolutionDual K (K ⊗[k] H) :=
   ((WithConv.linearEquiv k _).baseChange k K).trans <|
     (Module.Dual.baseChangeEvaluationEquiv (R := k) (A := K) (M := H)).trans <|
@@ -153,11 +159,20 @@ private noncomputable def baseChangeLinearEquiv :
 
 omit [Coalgebra k H] in
 private theorem baseChangeLinearEquiv_apply (z : K ⊗[k] ConvolutionDual k H) :
-    baseChangeLinearEquiv (k := k) (K := K) (H := H) z = baseChangeLinearMap z := by
+    baseChangeLinearEquiv k K H z = baseChangeLinearMap z := by
   rw [← LinearEquiv.coe_toLinearMap]
   simp only [baseChangeLinearEquiv, baseChangeLinearMap, LinearEquiv.coe_trans,
     LinearEquiv.coe_baseChange, Module.Dual.baseChangeEvaluationEquiv_toLinearMap,
     LinearMap.comp_assoc]
+
+omit [Coalgebra k H] in
+/-- On pure tensors, the linear equivalence is the scalar-extended evaluation pairing. -/
+@[simp, grind =]
+theorem baseChangeLinearEquiv_tmul_apply_tmul
+    (a b : K) (φ : ConvolutionDual k H) (x : H) :
+    (baseChangeLinearEquiv k K H (a ⊗ₜ[k] φ)).ofConv
+        (b ⊗ₜ[k] x) = a * b * algebraMap k K (φ.ofConv x) := by
+  rw [baseChangeLinearEquiv_apply, baseChangeLinearMap_tmul_apply_tmul]
 
 /-- Convolution dualization commutes with extension of scalars for finite projective
 coalgebras. No multiplication on the coalgebra or flatness of the scalar extension is needed. -/
@@ -167,7 +182,7 @@ noncomputable def baseChangeAlgEquiv (k : Type u) (K : Type v) (H : Type w)
     [Module.Finite k H] [Module.Projective k H] :
     K ⊗[k] ConvolutionDual k H ≃ₐ[K] ConvolutionDual K (K ⊗[k] H) :=
   Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct
-    (baseChangeLinearEquiv (k := k) (K := K) (H := H))
+    (baseChangeLinearEquiv k K H)
     (fun a b φ ψ ↦ by
       simp only [baseChangeLinearEquiv_apply]
       exact baseChangeLinearMap_mul a b φ ψ)
@@ -175,12 +190,23 @@ noncomputable def baseChangeAlgEquiv (k : Type u) (K : Type v) (H : Type w)
       rw [baseChangeLinearEquiv_apply]
       exact baseChangeLinearMap_one)
 
+/-- The linear equivalence underlying `baseChangeAlgEquiv` is `baseChangeLinearEquiv`. -/
+@[simp]
+theorem baseChangeAlgEquiv_toLinearEquiv :
+    AlgEquiv.toLinearEquiv (A₁ := K ⊗[k] ConvolutionDual k H)
+      (A₂ := ConvolutionDual K (K ⊗[k] H)) (baseChangeAlgEquiv k K H) =
+        baseChangeLinearEquiv k K H :=
+  LinearEquiv.ext fun z ↦ by
+    rw [AlgEquiv.toLinearEquiv_apply, baseChangeAlgEquiv,
+      Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct_apply]
+
 /-- The equivalence for a finite projective coalgebra acts by scalar extension of
 functionals. -/
 @[simp]
 theorem baseChangeAlgEquiv_apply (z : K ⊗[k] ConvolutionDual k H) :
     baseChangeAlgEquiv k K H z = baseChangeAlgHom k K H z := by
-  rw [baseChangeAlgEquiv, Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct_apply,
+  rw [← AlgEquiv.toLinearEquiv_apply (A₁ := K ⊗[k] ConvolutionDual k H)
+    (A₂ := ConvolutionDual K (K ⊗[k] H)), baseChangeAlgEquiv_toLinearEquiv,
     baseChangeLinearEquiv_apply, baseChangeAlgHom,
     Algebra.TensorProduct.algHomOfLinearMapTensorProduct_apply]
 

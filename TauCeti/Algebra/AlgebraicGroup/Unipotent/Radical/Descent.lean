@@ -277,7 +277,7 @@ def unipotentRadicalCoinvariantsBaseChangeIso (H : FiniteTypeCommHopfAlgCat.{u, 
         (CommHopfAlgCat.coinvariants (isNormal_unipotentRadicalDefiningIdeal H)) ≅
       CommHopfAlgCat.coinvariants
         (isNormal_unipotentRadicalDefiningIdeal (baseChange (K := K) H)) :=
-  CommHopfAlgCat.coinvariantsBaseChangeIsoOfEq _ _
+  CommHopfAlgCat.coinvariantsBaseChangeIsoOfEq _
     (baseChangeHopfIdeal_unipotentRadicalDefiningIdeal H)
 
 /-- The base-change comparison for `G ⧸ R_{u,k}(G)` commutes with the quotient coordinate
@@ -290,7 +290,7 @@ theorem unipotentRadicalCoinvariantsBaseChangeIso_hom_comp_coinvariantsι
           (isNormal_unipotentRadicalDefiningIdeal (baseChange (K := K) H)) =
       CommHopfAlgCat.baseChangeMap (K := K)
         (CommHopfAlgCat.coinvariantsι (isNormal_unipotentRadicalDefiningIdeal H)) :=
-  CommHopfAlgCat.coinvariantsBaseChangeIsoOfEq_hom_comp_coinvariantsι _ _ _
+  CommHopfAlgCat.coinvariantsBaseChangeIsoOfEq_hom_comp_coinvariantsι _ _
 
 /-- The inverse base-change comparison for `G ⧸ R_{u,k}(G)` commutes with the quotient coordinate
 inclusions. -/
@@ -302,7 +302,7 @@ theorem unipotentRadicalCoinvariantsBaseChangeIso_inv_comp_baseChangeMap
           (CommHopfAlgCat.coinvariantsι (isNormal_unipotentRadicalDefiningIdeal H)) =
       CommHopfAlgCat.coinvariantsι
         (isNormal_unipotentRadicalDefiningIdeal (baseChange (K := K) H)) :=
-  CommHopfAlgCat.coinvariantsBaseChangeIsoOfEq_inv_comp_baseChangeMap _ _ _
+  CommHopfAlgCat.coinvariantsBaseChangeIsoOfEq_inv_comp_baseChangeMap _ _
 
 /-- **Scheme-level base change of the unipotent radical.** Along a separable algebraic field
 extension `K / k`, the base change of the closed subgroup scheme `R_{u,k}(G) ≤ G` along

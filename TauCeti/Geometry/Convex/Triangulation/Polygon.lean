@@ -19,8 +19,9 @@ lattice triangulation of `P` whose vertices are all the lattice points of `P` is
 is, each of its faces has index `1`. In particular `P` has a regular unimodular triangulation.
 
 The hypotheses are needed: `TauCeti.Examples.Geometry.Convex.Triangulation.Polygon` has a segment
-with a triangulation that misses a lattice point and is not unimodular, and Reeve's tetrahedron,
-which has no unimodular lattice triangulation.
+with a triangulation that misses a lattice point and is not unimodular, and
+`TauCeti.Examples.Geometry.Convex.Triangulation.Reeve` has Reeve's tetrahedra of index `q ≥ 2`,
+which have no unimodular lattice triangulation.
 
 ## Main statements
 

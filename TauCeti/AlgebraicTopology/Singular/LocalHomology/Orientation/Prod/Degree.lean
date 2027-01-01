@@ -50,6 +50,8 @@ local degrees of the blocks.
 * `TauCeti.HomologicalOrientation.degree_prodMap`: degrees of proper maps multiply under
   products.
 * `TauCeti.HomologicalOrientation.localIndex_prodMap`: local indices multiply under products.
+* `TauCeti.HomologicalOrientation.localIndex_sub_prodMk`: shearing the first factor of a product
+  map does not change its local index.
 
 ## References
 
@@ -208,6 +210,59 @@ theorem localIndex_prodMap (f : C(M, M')) (g : C(N, N')) (x : M × N) :
   -- The two sides evaluate the same local degrees at `((f × g) (x₁, x₂)).1 = f x₁` and
   -- `((f × g) (x₁, x₂)).2 = g x₂`.
   rfl
+
+end HomologicalOrientation
+
+/-! ### Sheared products -/
+
+namespace HomologicalOrientation
+
+/-- **The local index of a sheared product.** For maps `a : N → E` and `c : N → F` from an oriented
+manifold `N`, the map `(z, w) ↦ (z - a w, c w)` has at `(a w₀, w₀)` the local index of `c` at
+`w₀`. -/
+theorem localIndex_sub_prodMk {E N EN F : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [TopologicalSpace N] [T2Space N] [NormedAddCommGroup EN]
+    [NormedSpace ℝ EN] [FiniteDimensional ℝ EN] [ChartedSpace EN N] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] {m n : ℕ} [ChartedSpace (E × EN) (E × N)]
+    (oE : HomologicalOrientation E E m) (oN : HomologicalOrientation N EN n)
+    (oF : HomologicalOrientation F F n) (hE : finrank ℝ E = m) (hN : finrank ℝ EN = n)
+    (hF : finrank ℝ F = n) (a : C(N, E)) (c : C(N, F)) (w₀ : N) {δ : C(E × N, E × F)}
+    (hδ : ∀ q, δ q = (q.1 - a q.2, c q.2)) :
+    (oE.prod hE oN).localIndex (oE.prod hE oF) δ (a w₀, w₀) = oN.localIndex oF c w₀ := by
+  have hEF : finrank ℝ (E × F) = m + n := by rw [finrank_prod, hE, hF]
+  -- The translate of the first factor by `-a w₀`, times `c`.
+  let δ₀ : C(E × N, E × F) := (ContinuousMap.addRight (-a w₀)).prodMap c
+  have h₀ : (oE.prod hE oN).localIndex (oE.prod hE oF) δ₀ (a w₀, w₀) = oN.localIndex oF c w₀ := by
+    rw [localIndex_prodMap oE oE oN oF hE hN hE hF, localIndex_addRight oE hE, one_mul]
+  rw [← h₀]
+  by_cases hc : ∀ᶠ w in 𝓝[≠] w₀, c w ≠ c w₀
+  swap
+  · have hc' : ∃ᶠ w in 𝓝[≠] w₀, c w = c w₀ := by simpa using not_eventually.1 hc
+    rw [h₀, localIndex_of_frequently_eq _ _ c hc']
+    refine localIndex_of_frequently_eq _ _ _ ?_
+    have ht : Tendsto (fun w ↦ (a w, w)) (𝓝[≠] w₀) (𝓝[≠] (a w₀, w₀)) :=
+      (a.continuous.prodMk continuous_id).continuousWithinAt.tendsto_nhdsWithin
+        fun w hw h ↦ hw (congrArg Prod.snd h)
+    exact ht.frequently (hc'.mono fun w hw ↦ by simp [hδ, hw])
+  -- Restrict to a neighbourhood of `w₀` on which `c` takes the value `c w₀` only at `w₀`, and
+  -- scale the shear to zero.
+  obtain ⟨U, hUo, hwU, hU⟩ := eventually_nhdsNE_ne_iff_exists_isOpen.1 hc
+  let W : Opens (E × N) := ⟨Prod.snd ⁻¹' U, hUo.preimage continuous_snd⟩
+  let i : C(W, E × N) := ⟨Subtype.val, continuous_subtypeVal⟩
+  have hW (d : C(E × N, E × F)) := (oE.prod hE oN).localIndex_comap_comp (oE.prod hE oF) hEF
+    W.isOpenEmbedding' d ⟨(a w₀, w₀), hwU⟩
+  rw [← hW, ← hW]
+  let H : (δ.comp i).Homotopy (δ₀.comp i) :=
+    { toFun z := (z.2.val.1 - ((1 - (z.1 : ℝ)) • a z.2.val.2 + (z.1 : ℝ) • a w₀), c z.2.val.2)
+      continuous_toFun := by fun_prop
+      map_zero_left q := by simp [i, hδ]
+      map_one_left q := by simp [i, δ₀, sub_eq_add_neg, Prod.map] }
+  refine localIndex_eq_of_homotopy _ _ hEF H (y := (0, c w₀)) (by simp [i, hδ]) (by simp [i, δ₀])
+    fun t q hq h ↦ hq ?_
+  have h₂ : q.val.2 = w₀ := hU _ q.property (congrArg Prod.snd h)
+  have h₁ : q.val.1 - ((1 - (t : ℝ)) • a q.val.2 + (t : ℝ) • a w₀) = 0 := congrArg Prod.fst h
+  rw [h₂, ← add_smul, sub_add_cancel, one_smul, sub_eq_zero] at h₁
+  exact Subtype.ext (Prod.ext h₁ h₂)
 
 end HomologicalOrientation
 

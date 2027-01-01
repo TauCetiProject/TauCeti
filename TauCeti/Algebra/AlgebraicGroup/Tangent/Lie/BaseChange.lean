@@ -64,6 +64,12 @@ dual for `S ⊗[R] H`, again with no flatness assumption.
   `ad`-nilpotent if the cotangent space at the identity is finite.
 * `Derivation.cotangentDualBaseChangeEquiv`: the Lie algebra of `Spec (S ⊗[R] H)` is the scalar
   extension of the Lie algebra of `Spec H`.
+* `Derivation.cotangentDualBaseChangeEquiv_bracket`: the comparison is a homomorphism of Lie
+  algebras. `Derivation.lie_cotangentDualBaseChangeEquiv_tmul` computes the bracket of `s ⊗ x` and
+  `t ⊗ y`.
+* `Derivation.cotangentDualBaseChangeLieEquiv`: the comparison as an isomorphism of Lie algebras.
+* `Derivation.cotangentDualBaseChangeEquiv_one_tmul_eq_zero_iff`: scalar extension along an
+  injective map sends nonzero tangent vectors to nonzero tangent vectors.
 * `Derivation.cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap`: its value on the cotangent
   class of `1 ⊗ h`, which determines it (`TauCeti.Bialgebra.dual_ext_cotangentMap_one_tmul`).
 * `Derivation.cotangentDualBaseChangeEquiv_tmul_apply_cotangentSpaceBaseChangeEquiv`: under the
@@ -72,6 +78,8 @@ dual for `S ⊗[R] H`, again with no flatness assumption.
   `Derivation.dualCotangentMap_lid_symm_cotangentDualBaseChangeEquiv` and
   `Derivation.dualCotangentMap_baseChangeTowerBialgEquiv_cotangentDualBaseChangeEquiv_tmul`: the
   comparison is natural in `H`, trivial along the identity of `R`, and composes in stages.
+* `Derivation.dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul_congr`: morphisms whose
+  differentials agree at a tangent vector still do so after base change.
 
 ## References
 
@@ -519,6 +527,61 @@ theorem cotangentLinearEquiv_cotangentDualBaseChangeEquiv
   simp only [cotangentDualBaseChangeEquiv, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
     LieEquiv.coe_toLinearEquiv]
 
+/-- The comparison of Lie algebras is a homomorphism of Lie algebras, for the bracket of the scalar
+extension on its source. -/
+@[simp]
+theorem cotangentDualBaseChangeEquiv_bracket
+    (y z : S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    cotangentDualBaseChangeEquiv R S H ⁅y, z⁆ =
+      ⁅cotangentDualBaseChangeEquiv R S H y, cotangentDualBaseChangeEquiv R S H z⁆ := by
+  apply (cotangentLinearEquiv (B := S)).injective
+  simp only [cotangentLinearEquiv_cotangentDualBaseChangeEquiv, cotangentLinearEquiv_bracket,
+    tangentScalarExtensionEquiv_bracket, LieEquiv.map_lie]
+
+variable (R S H) in
+/-- **Base change of the Lie algebra**, as an isomorphism of Lie algebras: the linear equivalence
+`Derivation.cotangentDualBaseChangeEquiv` with its compatibility with the brackets. -/
+noncomputable def cotangentDualBaseChangeLieEquiv :
+    S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H) ≃ₗ⁅S⁆
+      Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H)) :=
+  { cotangentDualBaseChangeEquiv R S H with
+    map_lie' := fun {y z} ↦ cotangentDualBaseChangeEquiv_bracket y z }
+
+/-- The isomorphism of Lie algebras has the linear equivalence `cotangentDualBaseChangeEquiv` as its
+underlying map. -/
+@[simp]
+theorem cotangentDualBaseChangeLieEquiv_apply
+    (z : S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    cotangentDualBaseChangeLieEquiv R S H z = cotangentDualBaseChangeEquiv R S H z :=
+  (rfl)
+
+/-- The inverse isomorphism of Lie algebras has the inverse of `cotangentDualBaseChangeEquiv` as its
+underlying map. -/
+@[simp]
+theorem cotangentDualBaseChangeLieEquiv_symm_apply
+    (x : Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H))) :
+    (cotangentDualBaseChangeLieEquiv R S H).symm x =
+      (cotangentDualBaseChangeEquiv R S H).symm x := by
+  rw [LieEquiv.symm_apply_eq, cotangentDualBaseChangeLieEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- The bracket of the scalar extensions `s ⊗ x` and `t ⊗ y` of two tangent vectors is
+`(s * t) ⊗ ⁅x, y⁆`. -/
+@[simp]
+theorem lie_cotangentDualBaseChangeEquiv_tmul (s t : S)
+    (x y : Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    ⁅cotangentDualBaseChangeEquiv R S H (s ⊗ₜ x), cotangentDualBaseChangeEquiv R S H (t ⊗ₜ y)⁆ =
+      cotangentDualBaseChangeEquiv R S H ((s * t) ⊗ₜ ⁅x, y⁆) := by
+  rw [← cotangentDualBaseChangeEquiv_bracket, LieAlgebra.ExtendScalars.bracket_tmul]
+
+/-- Along an injective scalar map, the scalar extension of a tangent vector vanishes exactly
+when the vector does. -/
+@[simp↓]
+theorem cotangentDualBaseChangeEquiv_one_tmul_eq_zero_iff [FaithfulSMul R S]
+    {x : Module.Dual R (Bialgebra.CotangentSpace R H)} :
+    cotangentDualBaseChangeEquiv R S H (1 ⊗ₜ x) = 0 ↔ x = 0 := by
+  rw [LinearEquiv.map_eq_zero_iff, ← TensorProduct.mk_apply]
+  exact map_eq_zero_iff _ (Module.Flat.tensorProduct_mk_injective R _ S)
+
 /-- The base-changed functional `s ⊗ x` takes the value `s * x (dh)` on the cotangent class of
 `1 ⊗ h`. These classes span the cotangent space of `S ⊗[R] H` over `S`, so this determines the
 comparison. -/
@@ -574,6 +637,23 @@ theorem dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul {L : Type*} [Comm
   rw [dualCotangentMap_apply_cotangentMap, Bialgebra.TensorProduct.map_tmul, BialgHom.id_apply,
     cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap,
     cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap, dualCotangentMap_apply_cotangentMap]
+
+/-- If the differentials of two bialgebra morphisms `φ` and `ψ` agree at a tangent vector `x`, then
+the differentials of their base changes agree at every multiple `s ⊗ x` of its scalar extension.
+Unlike `dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul`, this requires no finiteness of the
+source `L` of the morphisms. -/
+theorem dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul_congr {L : Type*} [CommRing L]
+    [Bialgebra R L] {φ ψ : L →ₐc[R] H} {x : Module.Dual R (Bialgebra.CotangentSpace R H)}
+    (h : dualCotangentMap φ x = dualCotangentMap ψ x) (s : S) :
+    dualCotangentMap (Bialgebra.TensorProduct.map (BialgHom.id S S) φ)
+        (cotangentDualBaseChangeEquiv R S H (s ⊗ₜ x)) =
+      dualCotangentMap (Bialgebra.TensorProduct.map (BialgHom.id S S) ψ)
+        (cotangentDualBaseChangeEquiv R S H (s ⊗ₜ x)) := by
+  refine Bialgebra.dual_ext_cotangentMap_one_tmul fun y ↦ ?_
+  have hy := DFunLike.congr_fun h (Bialgebra.cotangentMap R L y)
+  rw [dualCotangentMap_apply_cotangentMap, dualCotangentMap_apply_cotangentMap] at hy
+  simp only [dualCotangentMap_apply_cotangentMap, Bialgebra.TensorProduct.map_tmul,
+    BialgHom.id_apply, cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap, hy]
 
 /-- **Base change along the identity is trivial on Lie algebras**: across the identification
 `H ≃ R ⊗[R] H`, the comparison of Lie algebras is the identification

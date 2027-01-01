@@ -116,7 +116,7 @@ private theorem lame_iff_lame_weierstrass_at (τ : ℍ) (c h X W u : ℂ)
         jacobiSnTau τ (2 * jacobiK τ * u + τ * jacobiK τ) ^ 2) * W = 0 ↔
       (2 * jacobiK τ) ^ 2 * X = (c * ℘[τ.periodPair] u +
         (2 * jacobiK τ) ^ 2 * (c * (1 + thetaModulus τ ^ 2) / 3 - h)) * W := by
-  have hK := two_mul_jacobiK_ne_zero τ.im_pos
+  have hK := mul_ne_zero two_ne_zero (jacobiK_ne_zero τ.im_pos)
   have hK2 := pow_ne_zero 2 hK
   rcases hu with hu | hu
   · have hk : thetaModulus τ ≠ 0 := thetaModulus_ne_zero τ.im_pos
@@ -157,7 +157,7 @@ theorem lame_iff_lame_weierstrass (τ : ℍ) (ν h : ℂ) {w : ℂ → ℂ} {U :
           (ν * (ν + 1) * ℘[τ.periodPair] u +
             (2 * jacobiK τ) ^ 2 * (ν * (ν + 1) * (1 + thetaModulus τ ^ 2) / 3 - h)) *
               w (2 * jacobiK τ * u + τ * jacobiK τ) := by
-  have hm := mul_left_surjective₀ (two_mul_jacobiK_ne_zero τ.im_pos)
+  have hm := mul_left_surjective₀ (mul_ne_zero two_ne_zero (jacobiK_ne_zero τ.im_pos))
   have hsurj : Function.Surjective fun u : ℂ ↦ 2 * jacobiK τ * u + τ * jacobiK τ :=
     (add_right_surjective (τ * jacobiK τ)).comp hm
   -- if the first equation holds away from the poles, then `ν(ν + 1) w = 0` at the poles

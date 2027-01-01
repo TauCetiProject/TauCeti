@@ -51,6 +51,8 @@ stabilizer of a cusp, moved to `∞`, consists of translations.
 
 * `OnePoint.smul_some_eq_infty_iff`: `g • (k : OnePoint K) = ∞` exactly when the denominator
   `g 1 0 * k + g 1 1` vanishes.
+* `OnePoint.smul_zero_eq_self_iff`: a matrix fixes `0` exactly when its upper right entry
+  vanishes.
 * `Matrix.GeneralLinearGroup.dense_setOf_add_ne_zero`: over a nontrivially normed field, the
   points where that denominator does not vanish are dense.
 * `TauCeti.scalar_smul_onePoint_eq_self` and `TauCeti.mem_center_of_smul_zero_one_infty_eq_self`:
@@ -129,6 +131,15 @@ lemma smul_some_eq_infty_iff {g : GL (Fin 2) K} {k : K} :
   · simp [hz]
   · simp [hz]
 
+/-- A matrix fixes the point `0` of the projective line exactly when its upper right entry
+vanishes. The companion for the point `∞` is Mathlib's `OnePoint.smul_infty_eq_self_iff`. -/
+theorem smul_zero_eq_self_iff {g : GL (Fin 2) K} :
+    g • ((0 : K) : OnePoint K) = ((0 : K) : OnePoint K) ↔ g 0 1 = 0 := by
+  have hdet := g.det_ne_zero
+  rw [det_fin_two] at hdet
+  rw [smul_some_eq_ite]
+  split_ifs with h <;> simp_all
+
 end OnePoint
 
 namespace Matrix.GeneralLinearGroup
@@ -166,7 +177,7 @@ theorem scalar_smul_onePoint_eq_self (u : Fˣ) (x : OnePoint F) :
   | coe k => rw [OnePoint.smul_some_eq_ite]; simp [Matrix.scalar_apply]
 
 /-- **A matrix fixing `0`, `1` and `∞` is central.** Fixing `∞` kills the lower left entry,
-fixing `0` then kills the upper right one, and fixing `1` makes the two diagonal entries agree; so
+fixing `0` kills the upper right one, and fixing `1` makes the two diagonal entries agree; so
 the matrix is scalar, and the scalar matrices are the centre. In particular such a matrix fixes
 every point of the projective line (`TauCeti.scalar_smul_onePoint_eq_self`). -/
 theorem mem_center_of_smul_zero_one_infty_eq_self {g : GL (Fin 2) F}
@@ -177,9 +188,7 @@ theorem mem_center_of_smul_zero_one_infty_eq_self {g : GL (Fin 2) F}
     have hdet := g.det_ne_zero
     rw [Matrix.det_fin_two] at hdet
     exact (mul_ne_zero_iff.mp (by simpa [h10] using hdet)).2
-  have h01 : g 0 1 = 0 := by
-    rw [OnePoint.smul_some_eq_ite] at h0
-    simpa [h10, h11, div_eq_zero_iff] using h0
+  have h01 : g 0 1 = 0 := OnePoint.smul_zero_eq_self_iff.mp h0
   have h00 : g 0 0 = g 1 1 := by
     rw [OnePoint.smul_some_eq_ite] at h1
     simpa [h10, h01, h11, div_eq_one_iff_eq h11] using h1

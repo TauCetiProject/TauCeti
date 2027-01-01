@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # Homology of a complex of modules next to a vanishing differential
@@ -24,7 +25,8 @@ kernel of the outgoing differential when the incoming one vanishes
 differential when the outgoing one vanishes
 (`HomologicalComplex.homologyLinearEquivQuotOfOutgoingDEqZero`); both are described on homology
 classes of kernel elements and their inverses on kernel elements and classes modulo the
-boundaries.
+boundaries. A quasi-isomorphism between complexes with vanishing incoming differentials is
+bijective on the kernels of the outgoing ones (`HomologicalComplex.bijOn_ker_of_quasiIsoAt`).
 -/
 
 public section
@@ -137,6 +139,26 @@ theorem homologyLinearEquivKerOfIncomingDEqZero_symm_apply (hij : K.d i j = 0)
     (K.homologyLinearEquivKerOfIncomingDEqZero hi hk hij).symm z =
       K.moduleCatKerHomologyClass hk z := by
   rw [LinearEquiv.symm_apply_eq, homologyLinearEquivKerOfIncomingDEqZero_moduleCatKerHomologyClass]
+
+include hi hk in
+/-- **Quasi-isomorphisms and kernels next to a vanishing differential.** If the incoming
+differentials of `K` and `L` in degree `j` vanish, a chain map `φ : K ⟶ L` which is a
+quasi-isomorphism in degree `j` restricts to a bijection between the kernels of the outgoing
+differentials. -/
+theorem bijOn_ker_of_quasiIsoAt {L : HomologicalComplex (ModuleCat R) c} (φ : K ⟶ L)
+    (hK : K.d i j = 0) (hL : L.d i j = 0) [QuasiIsoAt φ j] :
+    Set.BijOn (φ.f j) (LinearMap.ker (K.d j k).hom) (LinearMap.ker (L.d j k).hom) := by
+  let a := K.homologyLinearEquivKerOfIncomingDEqZero hi hk hK
+  let b := L.homologyLinearEquivKerOfIncomingDEqZero hi hk hL
+  let e := a.symm ≪≫ₗ (asIso (homologyMap φ j)).toLinearEquiv ≪≫ₗ b
+  have he (z) : (e z : L.X j) = φ.f j z := by
+    have h : e z = b (homologyMap φ j (K.moduleCatKerHomologyClass hk z)) :=
+      congrArg (fun y ↦ b (homologyMap φ j y))
+        (K.homologyLinearEquivKerOfIncomingDEqZero_symm_apply hi hk hK z)
+    rw [h, homologyMap_moduleCatKerHomologyClass]
+    exact congrArg Subtype.val
+      (L.homologyLinearEquivKerOfIncomingDEqZero_moduleCatKerHomologyClass hi hk hL _)
+  exact Equiv.bijOn_of_coe_eq e.toEquiv he
 
 /-- **Homology with zero outgoing differential.** If the outgoing differential `K.d j k` vanishes,
 the homology in degree `j` is the cokernel of the incoming differential `K.d i j`, by the

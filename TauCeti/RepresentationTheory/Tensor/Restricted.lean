@@ -38,7 +38,9 @@ smooth (`Representation.isSmooth_restrictedTensor`).
   references induce an equivalence of restricted tensor products, computed on pure tensors and on
   finite stages by `Representation.Equiv.restrictedTensor_tprod` and
   `Representation.Equiv.restrictedTensor_ofFinite`.
-* `Representation.isSmooth_restrictedTensor`: smoothness.
+* `Representation.isSmooth_restrictedTensor`: smoothness, which is an instance
+  (`Representation.isSmooth_restrictedTensor_openSubgroup`) when the subgroups are given as
+  `OpenSubgroup`s.
 
 ## References
 
@@ -186,6 +188,13 @@ theorem isSmooth_restrictedTensor (hK : ∀ i, IsOpen (K i : Set (G i))) [∀ i,
   | add y y' hy hy' =>
     rw [map_add]
     exact (smoothVectors _).toSubmodule.add_mem hy hy'
+
+/-- The restricted tensor product of smooth representations is smooth for the restricted product
+with respect to open subgroups `U i`. -/
+instance isSmooth_restrictedTensor_openSubgroup {U : ∀ i, OpenSubgroup (G i)}
+    (hw : ∀ᶠ i in cofinite, ∀ g ∈ U i, ρ i g (w i) = w i) [∀ i, IsSmooth (ρ i)] :
+    IsSmooth (restrictedTensor ρ w hw) :=
+  isSmooth_restrictedTensor hw fun i ↦ (U i).isOpen
 
 end Smooth
 

@@ -6,7 +6,9 @@ Authors: Jon Crall, Claude Fable 5
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.InnerInverse
 import TauCeti.LinearAlgebra.Matrix.KernelExtension
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Exact-rank factorizations and rank-bounded fixing products
@@ -30,6 +32,10 @@ rank at most `r` is fixed by left multiplication by a product `U * W` of matrice
   by both left and right multiplication has a unique representation `O * A * R`.
 * `Matrix.exists_mul_mul_eq_self_of_rank_le`: a matrix `M` of rank at most `r` satisfies
   `U * W * M = M` for some `U` with `r` columns and `W` with `r` rows.
+* `Matrix.mul_mul_eq_self_of_rank_submatrix_eq`: an inner inverse for a selection of rows
+  of full rank relative to the original matrix also recovers all its rows.
+* `Matrix.exists_mul_mul_mul_eq_self_of_rank_le`: an inner inverse through `Fin r`
+  whenever the rank is at most `r`.
 
 ## Provenance
 
@@ -200,6 +206,31 @@ theorem exists_mul_mul_eq_self_of_rank_le [Fintype m] (M : Matrix m n 𝕜) {r :
   have hx : M.col j ∈ V := Submodule.subset_span ⟨j, rfl⟩
   simp [col_mul_eq_mulVec_col, ← mulVec_mulVec, Submodule.projectionOnto_apply_left hq ⟨_, hx⟩,
     ← LinearMap.comp_apply G, hG]
+
+/-- If selecting rows of `Y` gives a matrix `H` of the same rank, every inner inverse `Z`
+of `H` satisfies `Y * Z * H = Y`. The full row index type need not be finite. -/
+theorem mul_mul_eq_self_of_rank_submatrix_eq {p q : Type*} [Fintype m] [Fintype q]
+    (Y : Matrix p m 𝕜) {f : q → p} {H : Matrix q m 𝕜} {Z : Matrix m q 𝕜}
+    (h : Y.submatrix f id = H) (hr : H.rank = Y.rank) (hz : H * Z * H = H) :
+    Y * Z * H = Y := by
+  classical
+  have hk : LinearMap.ker H.mulVecLin = LinearMap.ker Y.mulVecLin := by
+    subst H
+    exact ker_mulVecLin_submatrix_eq_of_rank_eq hr
+  have hzero : Y * (1 - Z * H) = 0 :=
+    mul_eq_zero_iff_range_mulVecLin_le_ker.mpr
+      ((range_mulVecLin_one_sub_mul_of_mul_mul_eq_self hz).trans hk).le
+  rw [Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, sub_eq_zero] at hzero
+  exact hzero.symm
+
+/-- A matrix of rank at most `r` has an inner inverse that factors through `Fin r`. -/
+theorem exists_mul_mul_mul_eq_self_of_rank_le {p : Type*} [Fintype m] [Fintype p]
+    (H : Matrix p m 𝕜) {r : ℕ} (hr : H.rank ≤ r) :
+    ∃ (S : Matrix m (Fin r) 𝕜) (L : Matrix (Fin r) p 𝕜), H * (S * L) * H = H := by
+  obtain ⟨G, hG⟩ := H.exists_mul_mul_eq_self
+  obtain ⟨U, L, hL⟩ := H.exists_mul_mul_eq_self_of_rank_le hr
+  exact ⟨G * U, L, by rw [Matrix.mul_assoc H, Matrix.mul_assoc (G * U),
+    Matrix.mul_assoc G, ← Matrix.mul_assoc U, hL, ← Matrix.mul_assoc, hG]⟩
 
 end Projection
 

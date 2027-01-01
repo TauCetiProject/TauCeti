@@ -44,7 +44,7 @@ variable {𝕜 E G : Type*} [RCLike 𝕜]
   [IsScalarTower ℝ 𝕜 G] [CompleteSpace G]
 
 private theorem finite_test_reduction {N : ℕ} {ν : Measure (Fin N)}
-    [IsProbabilityMeasure ν] {F : Filtration ℕ (inferInstance : MeasurableSpace (Fin N))}
+    {F : Filtration ℕ (inferInstance : MeasurableSpace (Fin N))}
     {f : ℕ → Fin N → E} (hf : Martingale f F ν) (n : ℕ) (q r : ℝ) :
     ∃ (S : Submodule 𝕜 E) (_ : FiniteDimensional 𝕜 S) (g : ℕ → Fin N → S),
       Martingale g F ν ∧

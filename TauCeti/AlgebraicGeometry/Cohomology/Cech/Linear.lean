@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Cech.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Coefficients
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.DegreeZero
 
 /-!
 # Čech cohomology of quasi-coherent sheaves as modules over the base ring
@@ -37,11 +38,18 @@ homology. The action of `s : S` on the Čech cohomology is induced by multiplica
 presheaf, which is the endomorphism of `M` given by multiplication by the global function `s`, and
 Leray's comparison is natural in the coefficient sheaf.
 
+In degree zero no hypothesis on `M` or on the intersections is needed: for an arbitrary sheaf of
+modules `M` and an arbitrary open cover, `H⁰(X, M)` is the `S`-module of Čech cocycles of degree
+zero, by the sheaf condition (`Scheme.Modules.cohomologyZeroEquivCocycles`).
+
 ## Main definitions
 
 * `AlgebraicGeometry.Scheme.Modules.homologyCechComplexLinearEquiv`: the `S`-linear equivalence
   between the Čech cohomology of this presheaf for a cover with affine intersections and
   `Hⁿ(X, M)`.
+* `AlgebraicGeometry.Scheme.Modules.cohomologyZeroEquivCocycles`: the `S`-linear equivalence between
+  `H⁰(X, M)` and the degree-zero Čech cocycles of an arbitrary sheaf of modules for an arbitrary
+  open cover.
 
 ## Main statements
 
@@ -49,6 +57,8 @@ Leray's comparison is natural in the coefficient sheaf.
   Leray's comparison `homologyCechComplexIsoCohomology`.
 * `AlgebraicGeometry.Scheme.Modules.homologyCechComplexLinearEquiv_naturality`: it is natural in
   the quasi-coherent sheaf.
+* `AlgebraicGeometry.Scheme.Modules.coe_cohomologyZeroEquivCocycles`: the cocycle of a class is the
+  image of its global section under the Čech augmentation.
 
 ## References
 
@@ -249,5 +259,39 @@ lemma homologyCechComplexLinearEquiv_naturality {M N : X.Modules} [M.IsQuasicohe
           ((cechComplexFunctor U).map ((sectionsBasePresheafFunctor S).map f)) n x) =
       (cohomologyFunctor X n).map f (homologyCechComplexLinearEquiv U hU hcover M n x) :=
   ConcreteCategory.congr_hom (homologyCechComplexAddIso_hom_naturality U hU hcover f n) x
+
+section DegreeZero
+
+variable (M : X.Modules)
+
+/-- **Degree-zero cohomology is the module of Čech cocycles.** For an arbitrary open cover `U` of a
+scheme `X` over `S` and an arbitrary sheaf of modules `M` on `X`, the module `H⁰(X, M)` is
+`S`-linearly equivalent to the kernel of the first differential of the Čech complex of `M` for `U`,
+by `isIso_kernelLift_cechAugmentation₀_of_coversTop`. -/
+def cohomologyZeroEquivCocycles :
+    Cohomology M 0 ≃ₗ[S]
+      LinearMap.ker
+        (((cechComplexFunctor U).obj ((sectionsBasePresheafFunctor S).obj M)).d 0 1).hom :=
+  have := isIso_kernelLift_cechAugmentation₀_of_coversTop U isTerminalTop
+    ((Opens.coversTop_iff X U).2 hcover) ⟨_, isSheaf_sectionsBasePresheafFunctor_obj S M⟩
+  cohomologyZeroBaseLinearEquiv S X M ≪≫ₗ globalSectionsLinearEquivSectionsBaseTop S M ≪≫ₗ
+    (asIso (kernel.lift _ _ (cechAugmentation₀_comp_d U isTerminalTop
+      ((sectionsBasePresheafFunctor S).obj M))) ≪≫ ModuleCat.kernelIsoKer _).toLinearEquiv
+
+/-- The Čech cocycle of a cohomology class of degree zero is the image under the Čech augmentation
+of the corresponding global section. -/
+@[simp]
+lemma coe_cohomologyZeroEquivCocycles (x : Cohomology M 0) :
+    (cohomologyZeroEquivCocycles (S := S) U hcover M x :
+      ((cechComplexFunctor U).obj ((sectionsBasePresheafFunctor S).obj M)).X 0) =
+      cechAugmentation₀ U isTerminalTop ((sectionsBasePresheafFunctor S).obj M)
+        (globalSectionsLinearEquivSectionsBaseTop S M (cohomologyZeroBaseLinearEquiv S X M x)) := by
+  have hd := cechAugmentation₀_comp_d U isTerminalTop ((sectionsBasePresheafFunctor S).obj M)
+  have h : (kernel.lift _ _ hd ≫ (ModuleCat.kernelIsoKer _).hom) ≫
+      ModuleCat.ofHom (LinearMap.ker _).subtype = cechAugmentation₀ U isTerminalTop _ := by
+    rw [Category.assoc, ModuleCat.kernelIsoKer_hom_ker_subtype, kernel.lift_ι]
+  exact ConcreteCategory.congr_hom h _
+
+end DegreeZero
 
 end AlgebraicGeometry.Scheme.Modules

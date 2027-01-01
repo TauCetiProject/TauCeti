@@ -26,6 +26,11 @@ Such diagonal changes of variables relate algebra maps `X i ↦ f i` and `X i �
 (`MvPolynomial.aeval_rescale`), for instance a presentation of a subalgebra by generators to the
 presentation by rescaled generators.
 
+For a nonempty family of variables, an algebra map taking every `a * X i * X j` to
+`b * X i * X j` exists exactly when `b = a * r ^ 2` for some `r`. For unit coefficients,
+an automorphism does this exactly when the coefficients have the same square class.
+This criterion compares polynomial presentations of the quadric cone.
+
 ## Main declarations
 
 * `MvPolynomial.rescale`: the endomorphism `X i ↦ a i * X i`.
@@ -46,6 +51,9 @@ presentation by rescaled generators.
 * `MvPolynomial.comap_rescale`, `MvPolynomial.comap_mapAlgHom_rescale`: contraction along the
   rescaling by `a` (and its coefficientwise lift to polynomials) is extension along the rescaling
   by an inverse family `b`.
+* `TauCeti.exists_algHom_C_mul_X_mul_X_iff` characterizes changes of the common coefficient
+  of quadratic coordinates by algebra maps.
+* `Units.exists_algEquiv_C_mul_X_mul_X_iff` gives the square class criterion for automorphisms.
 -/
 
 public section
@@ -217,3 +225,49 @@ theorem comap_mapAlgHom_rescale {a b : σ → R} (h : ∀ i, a i * b i = 1)
     (Ideal.map_le_comap_of_inverse _ _ _ (hinv fun i ↦ by rw [mul_comm, h]))
 
 end MvPolynomial
+
+/-! ## Changing quadratic coordinates by a square factor -/
+
+open MvPolynomial
+
+variable {σ R : Type*}
+
+private theorem rescale_C_mul_X_mul_X [CommSemiring R] (a r : R) (i j : σ) :
+    rescale (fun _ ↦ r) (C a * X i * X j) = C (a * r ^ 2) * X i * X j := by
+  simp only [map_mul, algHom_C, rescale_X, pow_two, algebraMap_eq]
+  simp only [mul_left_comm, mul_comm]
+
+variable [Nonempty σ]
+
+/-- An algebra map taking each quadratic coordinate `a * X i * X j` to the
+corresponding coordinate with coefficient `b` exists exactly when `b = a * r ^ 2` for some `r`. -/
+theorem TauCeti.exists_algHom_C_mul_X_mul_X_iff [CommSemiring R] (a b : R) :
+    (∃ f : MvPolynomial σ R →ₐ[R] MvPolynomial σ R, ∀ i j : σ,
+      f (C a * X i * X j) = C b * X i * X j) ↔ ∃ r : R, b = a * r ^ 2 := by
+  constructor
+  · rintro ⟨f, hf⟩
+    obtain ⟨i⟩ := ‹Nonempty σ›
+    refine ⟨eval (fun _ ↦ 1) (f (X i)), ?_⟩
+    simpa [map_mul, algHom_C, pow_two, mul_assoc] using
+      congrArg (eval (fun _ ↦ 1)) (hf i i).symm
+  · rintro ⟨r, rfl⟩
+    exact ⟨rescale (fun _ ↦ r), rescale_C_mul_X_mul_X a r⟩
+
+/-- For unit coefficients a change of quadratic coordinates exists precisely within
+one square class. Uniform rescaling realizes the change by an automorphism. -/
+theorem Units.exists_algEquiv_C_mul_X_mul_X_iff [CommSemiring R] (a b : Rˣ) :
+    (∃ e : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R, ∀ i j : σ,
+      e (C (a : R) * X i * X j) = C (b : R) * X i * X j) ↔
+      ∃ r : Rˣ, b = a * r ^ 2 := by
+  constructor
+  · rintro ⟨e, he⟩
+    obtain ⟨r, hr⟩ := (TauCeti.exists_algHom_C_mul_X_mul_X_iff (σ := σ) (a : R) b).mp
+      ⟨e.toAlgHom, he⟩
+    have hu : IsUnit r := by
+      simpa only [hr, Units.isUnit_units_mul, isUnit_pow_iff two_ne_zero] using b.isUnit
+    refine ⟨hu.unit, Units.ext ?_⟩
+    simpa only [Units.val_mul, Units.val_pow_eq_pow_val, IsUnit.unit_spec] using hr
+  · rintro ⟨r, rfl⟩
+    refine ⟨rescaleEquiv (fun _ ↦ r), fun i j ↦ ?_⟩
+    rw [rescaleEquiv_apply, Units.val_mul, Units.val_pow_eq_pow_val]
+    exact rescale_C_mul_X_mul_X (a : R) (r : R) i j

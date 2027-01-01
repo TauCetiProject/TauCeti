@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.LeftRegular
-public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Equiv
+public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Map
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.CliffordGroup
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.ComplementProj
 import TauCeti.Algebra.TensorProduct.MapLinear
@@ -90,6 +90,19 @@ theorem coe_unitsEquiv_symm (y : (CliffordAlgebra (baseChangeForm q A))ˣ) :
     ((unitsEquiv q A).symm y : A ⊗[R] CliffordAlgebra q) =
       (baseChangeFormEquiv q A).symm (y : CliffordAlgebra (baseChangeForm q A)) := by
   simp [unitsEquiv]
+
+variable {q A} in
+/-- Under `CliffordGroup.unitsEquiv`, the map `φ ⊗ C(q)` on units is `baseChangeFormMap q φ`. -/
+theorem unitsEquiv_map_unitsEquiv_symm {B : Type w'} [CommRing B] [Algebra R B]
+    (φ : A →ₐ[R] B) (x : (CliffordAlgebra (baseChangeForm q A))ˣ) :
+    unitsEquiv q B
+        (Units.map (Algebra.TensorProduct.map φ (AlgHom.id R (CliffordAlgebra q)) :
+            A ⊗[R] CliffordAlgebra q →* B ⊗[R] CliffordAlgebra q) ((unitsEquiv q A).symm x)) =
+      Units.map (baseChangeFormMap q φ : CliffordAlgebra (baseChangeForm q A) →*
+        CliffordAlgebra (baseChangeForm q B)) x := by
+  ext
+  simp only [coe_unitsEquiv, Units.coe_map, MonoidHom.coe_ofClass, coe_unitsEquiv_symm,
+    baseChangeFormMap_apply]
 
 /-- The Clifford group `GPin(q_A)`, as a group of units of `A ⊗[R] C(q)`. -/
 noncomputable def unitsSubgroup : Subgroup (A ⊗[R] CliffordAlgebra q)ˣ :=

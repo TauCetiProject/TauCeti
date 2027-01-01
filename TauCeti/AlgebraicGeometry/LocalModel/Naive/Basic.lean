@@ -33,7 +33,8 @@ determining segment of the chain, and bases of these lattices identify all of th
 `ℤ_p`-module `O` becomes a family `act i k` of endomorphisms, and the pairings of the lattices with
 their duals become bilinear forms `form b`. An EL datum is the case without forms. The
 coordinate-free lattice chains are not treated here. For the comparison of the generic fibre with a
-product of Grassmannians see `TauCeti.AlgebraicGeometry.LocalModel.Naive.GenericFiber`.
+product of Grassmannians see `TauCeti.AlgebraicGeometry.LocalModel.Naive.GenericFiber`, and
+`TauCeti.AlgebraicGeometry.LocalModel.Naive.Polarized` for data with forms.
 
 The quotients are represented by their kernels `N i`, points of the Grassmannian of `M`. All
 conditions except the determinant condition cut out a pairing scheme
@@ -52,6 +53,8 @@ Kottwitz's formulation, so it is meaningful over nonreduced bases and over finit
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.schemeι`: its closed immersion into the pairing scheme
   forgetting the determinant condition.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.schemeπ`: its projections to the Grassmannians.
+* `TauCeti.AlgebraicGeometry.NaiveModelDatum.isoOfPoints`: the isomorphism of a scheme with the
+  naive local model given by a natural bijection on affine points.
 
 ## Main results
 
@@ -59,6 +62,8 @@ Kottwitz's formulation, so it is meaningful over nonreduced bases and over finit
   are the families satisfying `IsPoint`; `homEquiv_apply_of_comp` is the naturality.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.hom_ext`: a morphism into the naive local model is
   determined by its structure map to the base and its projections to the Grassmannians.
+* `TauCeti.AlgebraicGeometry.NaiveModelDatum.isIso_scheme_hom_of_existsUnique`: it is the base if
+  exactly one family satisfies the conditions over every algebra.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.isProjectiveOver_scheme`: it is projective over the
   base when `⋀[R]^D.rank M` is a finite module, for instance when `M` is one.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.isPoint_iff_of_act_eq_smul_one`: when `O` acts by
@@ -313,6 +318,83 @@ theorem IsPoint.map {N : Fin n → G(D.rank, A ⊗[R] M; A)} (hN : D.IsPoint N) 
       simp [← Spec.map_comp, ← CommRingCat.ofHom_comp]))).property
   convert h using 2 with i
   rw [homEquiv_apply_of_comp f (homEquiv.symm ⟨N, hN⟩) _ rfl, Equiv.apply_symm_apply]
+
+/-! ### Recognizing the naive local model on affine points -/
+
+section IsoOfPoints
+
+variable {X : Over (Spec (.of R))}
+  (E : ∀ (A : Type u) [CommRing A] [Algebra R A],
+    (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ X) ≃
+      {N : Fin n → G(D.rank, A ⊗[R] M; A) // D.IsPoint N})
+  (hE : ∀ (A B : Type u) [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ X)
+    (g' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))) ⟶ X),
+    Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫ g.left = g'.left →
+      ∀ i, (E B g').val i = Module.Grassmannian.map f ((E A g).val i))
+
+/-- The morphism to the naive local model given on affine points by the maps `E A`. -/
+private noncomputable def homOfPoints : X ⟶ D.scheme :=
+  Over.homMk (Scheme.homOfAffinePointsOver X.hom
+    (fun A _ _ g hg ↦ (homEquiv.symm (E A (Over.homMk g hg))).left)
+    fun A B _ _ _ _ f g hg hg' ↦ by
+      refine hom_ext ?_ fun i ↦ ?_
+      · simp only [Category.assoc, Over.w, Over.mk_hom]
+        exact (Spec.map_algHom_comp_map_algebraMap f).symm
+      · rw [Category.assoc, homEquiv_symm_apply_schemeπ, homEquiv_symm_apply_schemeπ,
+          ← toSchemeHom_map, hE A B f (Over.homMk g hg) (Over.homMk _ hg') rfl]) <|
+    Scheme.hom_ext_of_forall_spec_over X.hom fun A _ _ g hg ↦ by
+      rw [Scheme.comp_homOfAffinePointsOver_assoc _ _ _ _ hg, hg, Over.w]
+      simp only [Over.mk_hom]
+
+private theorem comp_homOfPoints
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ X) :
+    g ≫ homOfPoints E hE = homEquiv.symm (E A g) :=
+  Over.OverMorphism.ext <| (Scheme.comp_homOfAffinePointsOver _ _ _ _ (Over.w g)).trans <| by
+    rw [Over.homMk_eta]
+
+/-- **A scheme with the points of the naive local model is the naive local model.** Bijections, for
+all `R`-algebras `A`, between the `A`-points of a scheme `X` over `R` and the families satisfying
+the naive local model conditions, which are natural in `A`, come from an isomorphism of `X` with the
+naive local model (`homEquiv_comp_isoOfPoints_hom`). -/
+noncomputable def isoOfPoints : X ≅ D.scheme :=
+  have : IsIso (homOfPoints E hE) := Scheme.isIso_of_forall_spec_over_bijective _ fun A _ _ ↦ by
+    simpa only [comp_homOfPoints, Function.comp_def] using
+      homEquiv.symm.bijective.comp (E A).bijective
+  asIso (homOfPoints E hE)
+
+/-- The isomorphism `isoOfPoints E hE` is given on affine points by `E`. -/
+@[simp]
+theorem homEquiv_comp_isoOfPoints_hom
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ X) :
+    homEquiv (g ≫ (isoOfPoints E hE).hom) = E A g := by
+  rw [isoOfPoints, asIso_hom, comp_homOfPoints, Equiv.apply_symm_apply]
+
+/-- The inverse of the isomorphism `isoOfPoints E hE` is given on affine points by the inverse
+of `E`. -/
+@[simp]
+theorem comp_isoOfPoints_inv
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ D.scheme) :
+    g ≫ (isoOfPoints E hE).inv = (E A).symm (homEquiv g) := by
+  rw [Equiv.eq_symm_apply, ← homEquiv_comp_isoOfPoints_hom E hE, Category.assoc, Iso.inv_hom_id,
+    Category.comp_id]
+
+end IsoOfPoints
+
+variable (D) in
+/-- If over every `R`-algebra exactly one family satisfies the naive local model conditions, then
+the naive local model is the base. -/
+theorem isIso_scheme_hom_of_existsUnique (h : ∀ (A : Type u) [CommRing A] [Algebra R A],
+    ∃! N : Fin n → G(D.rank, A ⊗[R] M; A), D.IsPoint N) : IsIso D.scheme.hom := by
+  have : IsIso (Over.mkIdTerminal.from D.scheme) :=
+    Scheme.isIso_of_forall_spec_over_bijective _ fun A _ _ ↦ by
+      have ⟨N, hN, hu⟩ := h A
+      exact ⟨fun g g' _ ↦ homEquiv.injective <| Subtype.ext <|
+        (hu _ (homEquiv g).property).trans (hu _ (homEquiv g').property).symm,
+        fun _ ↦ ⟨homEquiv.symm ⟨N, hN⟩, Over.mkIdTerminal.hom_ext _ _⟩⟩
+  have : IsIso (Over.mk (𝟙 (Spec (.of R)))).hom := inferInstanceAs (IsIso (𝟙 _))
+  rw [← Over.w (Over.mkIdTerminal.from D.scheme)]
+  infer_instance
 
 /-- **Scalar actions.** If the order acts on every step through scalars `c k` and the prescribed
 polynomial is `(∑ k, c k X k) ^ d`, with `d` the rank of the quotients, then the linearity over the
