@@ -8,9 +8,9 @@ module
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
-import Mathlib.Probability.Kernel.Composition.MapComap
+import Mathlib.Probability.Kernel.Integral
+import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
-import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
 public import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 import TauCeti.MeasureTheory.Measure.TotalVariation.Limit
@@ -19,9 +19,9 @@ import TauCeti.MeasureTheory.Measure.TotalVariation.Limit
 # Total variation of kernel mixtures and invariant probabilities
 
 Averaging two kernels against the same finite measure bounds the total variation distance of
-the mixtures by the corresponding weighted sum of row distances. Applying this to an optimal
-coupling of two initial measures gives a contraction bound with the largest row distance as
-the factor, using half of Mathlib's total variation distance for that factor.
+the mixtures by the corresponding weighted sum of row distances on a finite discrete source.
+On arbitrary measurable spaces, applying a finite kernel contracts the total variation between
+equal-mass measures by a factor bounded by half the largest distance between rows.
 
 A Markov kernel never increases the total variation distance (the data processing inequality
 `MeasureTheory.Measure.etvDist_comp_le`, and `MeasureTheory.Measure.tvDist_comp_le` for the
@@ -30,27 +30,10 @@ the other on any event is at most the excess mass of one initial measure over th
 
 ## Invariant probabilities
 
-Convergence of a Markov kernel's iterates from one state, uniformly over measurable sets,
-gives an invariant probability limit. A uniform Cauchy bound ensures that such a limit exists.
-Convergence from every state to the same measure determines any invariant probability uniquely.
-
-## Further results
-
-* `ProbabilityTheory.Kernel.invariant_of_forall_abs_pow_apply_real_sub_le`: A probability measure to
-  which the iterates of a Markov kernel from one state converge uniformly over measurable sets is
-  invariant.
-* `ProbabilityTheory.Kernel.exists_invariant_probability_of_forall_abs_pow_apply_real_sub_le`: If
-  the iterates of a Markov kernel from one state are Cauchy, uniformly over measurable sets, with
-  rate `ε n → 0`, then there is an invariant probability measure `π` such that `|Pⁿ(x, A) - π A| ≤ ε
-  n` for every `n` and every measurable set `A`.
-
-* `ProbabilityTheory.Kernel.eq_of_invariant_of_forall_abs_pow_apply_real_sub_le`: Every
-  invariant probability equals the common limit of the iterates from all states, when
-  convergence at each state is uniform over measurable sets.
-
-* `ProbabilityTheory.Kernel.isProbabilityMeasure_of_forall_abs_pow_apply_real_sub_le`:
-  A limit of the iterates from one state under a vanishing uniform measurable-set error
-  bound has mass one.
+Total variation convergence of the iterates of a finite initial measure under a Markov or zero
+kernel implies invariance of the finite limit. A uniform Cauchy bound on measurable sets for
+the iterates of an initial probability law gives an invariant probability limit with the same
+bound.
 
 ## References
 
@@ -106,40 +89,37 @@ theorem tvDist_comp_le_sum [Fintype α] (μ : Measure α) [IsFiniteMeasure μ] (
       exact fun x _ ↦ mul_le_mul_of_nonneg_left
         (sum_abs_measureReal_sub_le_tvDist P) measureReal_nonneg
 
-/-- On a finite discrete source, a finite kernel contracts the total variation distance between
-finite measures of equal mass by a factor `c` if the distance between every pair of rows is at
-most `2 * c`. -/
-theorem tvDist_comp_le_mul [Finite α] (μ : Measure α) (κ : Kernel α β) [IsFiniteKernel κ]
+omit [MeasurableSingletonClass α] in
+/-- A finite kernel contracts the total variation distance between finite measures of equal
+mass by a factor `c` if every pair of rows has total variation distance at most `2 * c`. -/
+theorem tvDist_comp_le_mul (μ : Measure α) (κ : Kernel α β) [IsFiniteKernel κ]
     {ν : Measure α} [IsFiniteMeasure μ] (hmass : μ univ = ν univ)
     {c : ℝ} (h : ∀ x y, tvDist (κ x) (κ y) ≤ 2 * c) :
     tvDist (κ ∘ₘ μ) (κ ∘ₘ ν) ≤ c * tvDist μ ν := by
-  classical
-  let := Fintype.ofFinite α
-  obtain ⟨γ, hγ, hopt⟩ := TauCeti.isLeast_measureReal_ne_of_isCoupling hmass |>.1
-  have : IsFiniteMeasure γ := hγ.isFiniteMeasure
-  have hne : γ.real {z | z.1 ≠ z.2} = tvDist μ ν / 2 := hopt
-  have hmix := γ.tvDist_comp_le_sum (κ.comap Prod.fst measurable_fst)
-    (κ.comap Prod.snd measurable_snd)
-  simp only [Kernel.coe_comap, Function.comp_def] at hmix
-  rw [← Measure.bind_map measurable_fst.aemeasurable κ.aemeasurable,
-    ← Measure.bind_map measurable_snd.aemeasurable κ.aemeasurable] at hmix
-  rw [← Measure.fst, ← Measure.snd, hγ.fst_eq, hγ.snd_eq] at hmix
-  refine hmix.trans ?_
-  calc
-    _ ≤ ∑ z ∈ Finset.univ.filter (fun z : α × α ↦ z.1 ≠ z.2), γ.real {z} * (2 * c) := by
-      rw [Finset.sum_filter]
-      apply Finset.sum_le_sum
-      intro z _
-      by_cases hz : z.1 = z.2
-      · simp [hz, tvDist_self]
-      · simp only [hz, ne_eq, not_false_eq_true, ite_true]
-        exact mul_le_mul_of_nonneg_left (h _ _) measureReal_nonneg
-    _ = c * tvDist μ ν := by
-      rw [← Finset.sum_mul, sum_measureReal_singleton]
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and]
-      -- Optimality identifies the off-diagonal mass with half of the initial distance.
-      rw [hne]
-      ring
+  have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ univ⟩
+  obtain ⟨s, hs⟩ := exists_isHahnDecomposition (κ ∘ₘ μ) (κ ∘ₘ ν)
+  let f (x : α) := (κ x).real s - (κ x).real sᶜ
+  have hf : Measurable f :=
+    (κ.measurable_coe hs.measurableSet).ennreal_toReal.sub
+      (κ.measurable_coe hs.measurableSet.compl).ennreal_toReal
+  have hosc (x y : α) : f x - f y ≤ 2 * c := by
+    have habs := abs_measureReal_sub_add_abs_measureReal_compl_sub_le_tvDist
+      (μ := κ x) (ν := κ y) hs.measurableSet
+    dsimp [f]
+    linarith [h x y, le_abs_self ((κ x).real s - (κ y).real s),
+      neg_le_abs ((κ x).real sᶜ - (κ y).real sᶜ)]
+  have hre (η : Measure α) [IsFiniteMeasure η] :
+      (∫ x, f x ∂η) = (κ ∘ₘ η).real s - (κ ∘ₘ η).real sᶜ := by
+    rw [integral_sub (Kernel.IsFiniteKernel.integrable η κ hs.measurableSet)
+      (Kernel.IsFiniteKernel.integrable η κ hs.measurableSet.compl)]
+    rw [Measure.bind_apply_real κ.aemeasurable hs.measurableSet
+        (.of_forall fun _ ↦ measure_ne_top _ _),
+      Measure.bind_apply_real κ.aemeasurable hs.measurableSet.compl
+        (.of_forall fun _ ↦ measure_ne_top _ _)]
+  have hb := abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le hmass
+    hf.aestronglyMeasurable hf.aestronglyMeasurable hosc
+  rw [hre μ, hre ν] at hb
+  linarith [hs.tvDist_eq, (abs_le.mp hb).1, (abs_le.mp hb).2]
 
 section DataProcessing
 
@@ -213,81 +193,32 @@ namespace ProbabilityTheory
 
 variable {E : Type*} [MeasurableSpace E]
 
-/-- If the real-valued errors of the iterates of a Markov kernel from one state are
-bounded on all measurable sets by `ε n` with `ε n → 0`, then the limit measure is a
-probability measure. -/
-theorem Kernel.isProbabilityMeasure_of_forall_abs_pow_apply_real_sub_le
-    (P : Kernel E E) [IsMarkovKernel P] {x : E} {π : Measure E} {ε : ℕ → ℝ}
-    (hε : Tendsto ε atTop (𝓝 0))
-    (hπ : ∀ n, ∀ A, MeasurableSet A → |((P ^ n) x).real A - π.real A| ≤ ε n) :
-    IsProbabilityMeasure π := by
-  rw [isProbabilityMeasure_iff_real]
-  have h0 : |1 - π.real univ| ≤ 0 :=
-    ge_of_tendsto' hε fun n ↦ by simpa using hπ n univ MeasurableSet.univ
-  linarith [abs_nonpos_iff.1 h0]
-
-private theorem tendsto_pow_apply_of_forall_abs_pow_apply_real_sub_le
-    (P : Kernel E E) [IsMarkovKernel P] {x : E} {π : Measure E}
-    {ε : ℕ → ℝ} (hε : Tendsto ε atTop (𝓝 0))
-    (hπ : ∀ n, ∀ A, MeasurableSet A → |((P ^ n) x).real A - π.real A| ≤ ε n)
-    {A : Set E} (hA : MeasurableSet A) :
-    Tendsto (fun n : ℕ ↦ (P ^ n) x A) atTop (𝓝 (π A)) := by
-  have := P.isProbabilityMeasure_of_forall_abs_pow_apply_real_sub_le hε hπ
-  refine (ENNReal.tendsto_toReal_iff (fun _ ↦ measure_ne_top _ _) (measure_ne_top _ _)).1 ?_
-  apply tendsto_iff_dist_tendsto_zero.2
-  exact squeeze_zero' (.of_forall fun _ ↦ dist_nonneg)
-    (.of_forall fun n ↦ by simpa only [Real.dist_eq, measureReal_def] using hπ n A hA) hε
-
-/-- The limit measure is invariant for a Markov kernel if the real-valued errors of the iterates
-from one state are bounded on all measurable sets by `ε n` with `ε n → 0`. -/
-theorem Kernel.invariant_of_forall_abs_pow_apply_real_sub_le (P : Kernel E E) [IsMarkovKernel P]
-    {x : E} {π : Measure E} {ε : ℕ → ℝ}
-    (hε : Tendsto ε atTop (𝓝 0))
-    (hπ : ∀ n, ∀ A, MeasurableSet A → |((P ^ n) x).real A - π.real A| ≤ ε n) :
+/-- The finite total variation limit of the iterates of a finite initial measure under a
+Markov or zero kernel is invariant. -/
+theorem Kernel.invariant_of_tendsto_tvDist_pow_comp (P : Kernel E E) [IsZeroOrMarkovKernel P]
+    {μ π : Measure E} [IsFiniteMeasure μ] [IsFiniteMeasure π]
+    (htv : Tendsto (fun n : ℕ ↦ tvDist ((P ^ n : Kernel E E) ∘ₘ μ) π) atTop (𝓝 0)) :
     P.Invariant π := by
-  have := P.isProbabilityMeasure_of_forall_abs_pow_apply_real_sub_le hε hπ
-  refine P.invariant_of_tendsto_pow_apply
-    (fun _ hA ↦ tendsto_pow_apply_of_forall_abs_pow_apply_real_sub_le P hε hπ hA)
-    (fun A hA ↦ ?_)
-  have hreal : Tendsto (fun n ↦ ∫ y, (P y).real A ∂((P ^ n) x)) atTop
-      (𝓝 (∫ y, (P y).real A ∂π)) := by
-    apply tendsto_iff_dist_tendsto_zero.2
-    refine squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) (.of_forall fun n ↦ ?_) hε
-    rw [Real.dist_eq]
-    have hm := (P.measurable_coe hA).ennreal_toReal
-    have hmass : ((P ^ n) x) univ = π univ := by simp
-    have htv : tvDist ((P ^ n) x) π ≤ 2 * ε n :=
-      (tvDist_le_two_mul_iff hmass).2 fun B hB ↦ by
-        linarith [(abs_le.1 (hπ n B hB)).2]
-    have hbμ : ∀ᵐ y ∂((P ^ n) x), (P y).real A ∈ Icc (0 : ℝ) 1 :=
-      ae_of_all _ fun _ ↦ ⟨measureReal_nonneg, measureReal_le_one⟩
-    have hbπ : ∀ᵐ y ∂π, (P y).real A ∈ Icc (0 : ℝ) 1 :=
-      ae_of_all _ fun _ ↦ ⟨measureReal_nonneg, measureReal_le_one⟩
-    have hbound := abs_integral_sub_integral_le_mul_tvDist_div_two hmass
-      hm.aestronglyMeasurable hm.aestronglyMeasurable hbμ hbπ
-    simp only [sub_zero, one_mul] at hbound
-    exact hbound.trans (by linarith)
-  have hconv (μ : Measure E) :
-      (∫⁻ y, P y A ∂μ).toReal = ∫ y, (P y).real A ∂μ := by
-    exact (integral_toReal (P.measurable_coe hA).aemeasurable
-      (ae_of_all _ fun _ ↦ measure_lt_top _ _)).symm
-  have hfin (μ : Measure E) [IsProbabilityMeasure μ] : ∫⁻ y, P y A ∂μ ≠ ∞ := by
-    rw [← Measure.bind_apply hA P.aemeasurable]
-    exact measure_ne_top (P ∘ₘ μ) A
-  refine (ENNReal.tendsto_toReal_iff (fun n ↦ hfin _) (hfin π)).1 ?_
-  simpa only [hconv] using hreal
+  have hstep : Tendsto (fun n ↦ tvDist (P ∘ₘ ((P ^ n : Kernel E E) ∘ₘ μ)) (P ∘ₘ π))
+      atTop (𝓝 0) :=
+    squeeze_zero (fun _ ↦ tvDist_nonneg) (fun n ↦ Measure.tvDist_comp_le P _ _) htv
+  have hshift (n : ℕ) : P ∘ₘ ((P ^ n : Kernel E E) ∘ₘ μ) = (P ^ (n + 1) : Kernel E E) ∘ₘ μ := by
+    rw [pow_succ', Kernel.mul_def, Measure.comp_assoc]
+  simp only [hshift] at hstep
+  exact eq_of_tendsto_tvDist hstep (htv.comp (tendsto_add_atTop_nat 1))
 
-/-- If the real-valued difference between iterates `n` and `n + k` from one state of a
+/-- If the real-valued difference between iterates `n` and `n + k` from a probability law of a
 Markov kernel is bounded by `ε n` for every `k` and every measurable set, with `ε n → 0`,
 there is an invariant probability measure `π` within `ε n` of iterate `n` on those sets. -/
-theorem Kernel.exists_invariant_probability_of_forall_abs_pow_apply_real_sub_le
-    (P : Kernel E E) [IsMarkovKernel P] {x : E} {ε : ℕ → ℝ}
+theorem Kernel.exists_invariant_probability_of_forall_abs_pow_comp_measureReal_sub_le
+    (P : Kernel E E) [IsMarkovKernel P] {μ₀ : Measure E} [IsProbabilityMeasure μ₀] {ε : ℕ → ℝ}
     (hε : Tendsto ε atTop (𝓝 0))
     (hc : ∀ n k, ∀ A, MeasurableSet A →
-      |((P ^ n) x).real A - ((P ^ (n + k)) x).real A| ≤ ε n) :
+      |((P ^ n : Kernel E E) ∘ₘ μ₀).real A -
+        ((P ^ (n + k) : Kernel E E) ∘ₘ μ₀).real A| ≤ ε n) :
     ∃ π : Measure E, IsProbabilityMeasure π ∧ P.Invariant π ∧
-      ∀ n, ∀ A, MeasurableSet A → |((P ^ n) x).real A - π.real A| ≤ ε n := by
-  let μ (n : ℕ) := (P ^ n) x
+      ∀ n, ∀ A, MeasurableSet A → |((P ^ n : Kernel E E) ∘ₘ μ₀).real A - π.real A| ≤ ε n := by
+  let μ (n : ℕ) := (P ^ n : Kernel E E) ∘ₘ μ₀
   have : ∀ n, IsProbabilityMeasure (μ n) := fun _ ↦ inferInstance
   have hb : Tendsto (fun n ↦ 2 * ε n) atTop (𝓝 0) := by
     simpa using hε.const_mul 2
@@ -303,21 +234,7 @@ theorem Kernel.exists_invariant_probability_of_forall_abs_pow_apply_real_sub_le
   have hπ n A (_ : MeasurableSet A) : |(μ n).real A - π.real A| ≤ ε n := by
     have h := abs_measureReal_sub_le_tvDist_div_two (μ := μ n) (ν := π) (by simp) A
     linarith [hle n]
-  exact ⟨π, hπprob, P.invariant_of_forall_abs_pow_apply_real_sub_le hε hπ, hπ⟩
-
-/-- An invariant probability `π'` of a Markov kernel `P` equals a measure `π` if the
-iterates from every state converge to `π` with real-valued error bounded on every measurable
-set by a sequence tending to zero. The sequence may depend on the starting state. -/
-theorem Kernel.eq_of_invariant_of_forall_abs_pow_apply_real_sub_le
-    (P : Kernel E E) [IsMarkovKernel P] {π π' : Measure E}
-    [IsProbabilityMeasure π'] (hπ'inv : P.Invariant π')
-    (hπ : ∀ x, ∃ ε : ℕ → ℝ, Tendsto ε atTop (𝓝 0) ∧
-      ∀ n, ∀ A, MeasurableSet A → |((P ^ n) x).real A - π.real A| ≤ ε n) : π' = π := by
-  suffices h : π' = π' univ • π by simpa using h
-  refine hπ'inv.eq_smul_of_tendsto_pow_apply (bound := fun _ ↦ 1)
-    (fun n ↦ ae_of_all _ fun x ↦ by simp) (by simp) (fun A hA ↦ ae_of_all _ fun x ↦ ?_)
-  obtain ⟨δ, hδ, hbound'⟩ := hπ x
-  exact tendsto_pow_apply_of_forall_abs_pow_apply_real_sub_le P hδ hbound' hA
+  exact ⟨π, hπprob, P.invariant_of_tendsto_tvDist_pow_comp htend, hπ⟩
 
 end ProbabilityTheory
 

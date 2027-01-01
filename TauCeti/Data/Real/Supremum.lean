@@ -172,7 +172,10 @@ public section
 namespace TauCeti
 
 /-- If `|φ x - φ y| ≤ w x + w y` for all `x` and `y`, then there is a constant `a` such that
-`|φ x - a| ≤ w x` for every `x`. -/
+`|φ x - a| ≤ w x` for every `x`.
+
+Compare the centering argument in M. Cipollina, `MCMC.ToMathlib.Probability.Kernel.Contraction`.
+-/
 theorem exists_forall_abs_sub_le_of_abs_sub_le_add {X : Type*} {φ w : X → ℝ}
     (hlip : ∀ x y, |φ x - φ y| ≤ w x + w y) :
     ∃ a, ∀ x, |φ x - a| ≤ w x := by

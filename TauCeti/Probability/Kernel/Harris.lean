@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Kernel.Composition.Power
 import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.Probability.Kernel.MeasurableIntegral
 import TauCeti.MeasureTheory.Integral.Bind
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Data.Real.Supremum
@@ -40,6 +39,10 @@ to `d` by a factor `r < 1`. The laws `Pⁿ x` are then Cauchy uniformly over mea
 the limit is the invariant probability.
 
 ## References
+
+* M. Cipollina, *MCMC*, Lean modules `MCMC.ToMathlib.Probability.Kernel.Harris` and
+  `MCMC.ToMathlib.Probability.Kernel.Contraction`. See the near/far contraction and
+  affine-weight centering and integration arguments.
 
 * M. Hairer, J. C. Mattingly, *Yet another look at Harris' ergodic theorem for Markov chains*,
   Seminar on Stochastic Analysis, Random Fields and Applications VI, Progr. Probab. 63 (2011),
@@ -300,15 +303,12 @@ private theorem abs_integral_sub_integral_le_harrisRate (P : Kernel E E) [IsMark
   let w : E → ℝ := fun z ↦ L * (1 + β * V z)
   have hw_int (μ : Measure E) [IsProbabilityMeasure μ] (h : Integrable V μ) :
       ∫ u, w u ∂μ = L + L * β * ∫ u, V u ∂μ := by
-    simp only [w]
-    rw [integral_const_mul,
-      integral_add (integrable_const 1) (h.const_mul β), integral_const_mul]
+    simp only [w, integral_const_mul, integral_add (integrable_const 1) (h.const_mul β)]
     simp [mul_add, mul_assoc]
   obtain ⟨a, ha⟩ := exists_center_of_forall_abs_sub_le_harrisWeight hlip
   have hVi : ∀ z, Integrable V (P z) := fun z ↦ Kernel.integrable_of_drift P hV hV0 hdrift z
   have hwi : ∀ z, Integrable w (P z) := fun z ↦
-    (integrable_const L).add ((hVi z).const_mul (L * β)) |>.congr (ae_of_all _ fun u ↦ by
-      simp only [w, Pi.add_apply]; ring)
+    ((integrable_const 1).add ((hVi z).const_mul β)).const_mul L
   have hwint : ∀ z, ∫ u, w u ∂(P z) ≤ L * (1 + β * (ρ * V z + C)) := by
     intro z
     rw [hw_int _ (hVi z)]
@@ -317,8 +317,7 @@ private theorem abs_integral_sub_integral_le_harrisRate (P : Kernel E E) [IsMark
   by_cases hs : R ≤ V x + V y
   · -- far case
     have hzero (z : E) : ENNReal.ofReal (0 : ℝ) • ν ≤ P z := by
-      simp only [ENNReal.ofReal_zero, zero_smul]
-      exact bot_le
+      simpa only [ENNReal.ofReal_zero, zero_smul] using (Measure.zero_le (P z))
     have hdiff : |∫ z, φ z ∂(P x) - ∫ z, φ z ∂(P y)| ≤
         ∫ z, w z ∂(P x) + ∫ z, w z ∂(P y) := by
       simpa only [zero_mul, sub_zero] using
@@ -558,10 +557,16 @@ private theorem exists_invariant_probability_harris (P : Kernel E E) [IsMarkovKe
     ∃ π : Measure E, IsProbabilityMeasure π ∧ P.Invariant π ∧
       ∀ n, ∀ A, MeasurableSet A → |((P ^ n) x₀).real A - π.real A| ≤
         harrisRate ρ C α R ^ n * harrisCauchy ρ C α R V x₀ := by
-  exact P.exists_invariant_probability_of_forall_abs_pow_apply_real_sub_le
-    (x := x₀) (tendsto_harris_pow_zero hρ0 hρ1 hC hα hR _)
-    (fun n k A hA ↦ abs_pow_apply_real_sub_pow_add_le_harris P (ν := ν) hV hV0 hρ0 hρ1 hC hα hR
-      hdrift hmin hA n k x₀)
+  have hc (n k : ℕ) (A : Set E) (hA : MeasurableSet A) :
+      |((P ^ n : Kernel E E) ∘ₘ Measure.dirac x₀).real A -
+        ((P ^ (n + k) : Kernel E E) ∘ₘ Measure.dirac x₀).real A| ≤
+        harrisRate ρ C α R ^ n * harrisCauchy ρ C α R V x₀ := by
+    simpa only [Measure.dirac_bind (Kernel.measurable _)] using
+      abs_pow_apply_real_sub_pow_add_le_harris P (ν := ν) hV hV0 hρ0 hρ1 hC hα hR
+        hdrift hmin hA n k x₀
+  simpa only [Measure.dirac_bind (Kernel.measurable _)] using
+    P.exists_invariant_probability_of_forall_abs_pow_comp_measureReal_sub_le
+      (μ₀ := Measure.dirac x₀) (tendsto_harris_pow_zero hρ0 hρ1 hC hα hR _) hc
 
 /-- If a Markov kernel satisfies the drift inequality with a nonnegative measurable
 function `V` and constants `0 ≤ ρ < 1` and `0 ≤ C`: the `ENNReal.ofReal` integral of `V`
@@ -625,17 +630,20 @@ private theorem eq_of_invariant_harris (P : Kernel E E) [IsMarkovKernel P]
     (hα : 0 < α) (hR : 2 * C / (1 - ρ) < R)
     (hdrift : ∀ x, ∫⁻ y, ENNReal.ofReal (V y) ∂(P x) ≤ ENNReal.ofReal (ρ * V x + C))
     (hmin : ∀ x, V x ≤ R → ENNReal.ofReal α • ν ≤ P x) (x₀ : E) {π π' : Measure E}
-    (hπ'prob : IsProbabilityMeasure π')
+    [IsProbabilityMeasure π] [IsProbabilityMeasure π']
     (hπ'inv : P.Invariant π')
     (hπ : ∀ n, ∀ A, MeasurableSet A → |((P ^ n) x₀).real A - π.real A| ≤
       harrisRate ρ C α R ^ n * harrisCauchy ρ C α R V x₀) : π' = π := by
-  have := hπ'prob
-  apply P.eq_of_invariant_of_forall_abs_pow_apply_real_sub_le hπ'inv
-  intro x
+  suffices h : π' = π' univ • π by simpa using h
+  refine hπ'inv.eq_smul_of_tendsto_pow_apply (bound := fun _ ↦ 1)
+    (fun n ↦ ae_of_all _ fun x ↦ by simp) (by simp) (fun A hA ↦ ?_)
+  filter_upwards with x
+  refine (ENNReal.tendsto_toReal_iff (fun _ ↦ measure_ne_top _ _) (measure_ne_top _ _)).1 ?_
+  apply tendsto_iff_dist_tendsto_zero.2
   let K := (1 / 2) * harrisWeight (harrisBeta ρ C α R) V x x₀ + harrisCauchy ρ C α R V x₀
-  refine ⟨fun n ↦ harrisRate ρ C α R ^ n * K,
-    tendsto_harris_pow_zero hρ0 hρ1 hC hα hR K, ?_⟩
-  intro n A hA
+  refine squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ ?_)
+    (tendsto_harris_pow_zero hρ0 hρ1 hC hα hR K)
+  rw [Real.dist_eq, ← measureReal_def, ← measureReal_def]
   calc |((P ^ n) x).real A - π.real A|
       ≤ |((P ^ n) x).real A - ((P ^ n) x₀).real A| +
           |((P ^ n) x₀).real A - π.real A| := abs_sub_le _ _ _
@@ -657,8 +665,10 @@ private theorem harris_exists (P : Kernel E E) [IsMarkovKernel P]
   obtain ⟨π, hπprob, hπinv, hπ⟩ := exists_invariant_probability_harris P (ν := ν) hV hV0 hρ0 hρ1 hC
       hα hR hdrift hmin x₀
   have huniq : ∀ π' : Measure E, IsProbabilityMeasure π' ∧ P.Invariant π' → π' = π :=
-    fun π' hπ' ↦ eq_of_invariant_harris P (ν := ν) hV hV0 hρ0 hρ1 hC hα hR hdrift hmin x₀
-        hπ'.1 hπ'.2 hπ
+    fun π' hπ' ↦ by
+      have := hπprob
+      have := hπ'.1
+      exact eq_of_invariant_harris P (ν := ν) hV hV0 hρ0 hρ1 hC hα hR hdrift hmin x₀ hπ'.2 hπ
   exact ⟨π, ⟨hπprob, hπinv⟩, huniq⟩
 
 private theorem harris_average_le {B β L r v I : ℝ} (hβ : 0 < β) (hL : 0 ≤ L)
@@ -783,4 +793,3 @@ theorem exists_abs_integral_pow_sub_integral_le_of_drift {ρ C α R : ℝ} (hρ0
       hπ hf hfb n x
 
 end ProbabilityTheory
-
