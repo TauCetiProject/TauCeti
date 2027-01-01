@@ -27,6 +27,8 @@ the same distribution exactly when they agree almost everywhere in finite dimens
 For an additive Haar measure the dilation `u ↦ u (a ·)` of `TemperedDistribution.dilate` acts on
 `ofIntegrableWeighted g k μ` by composing `g` with `x ↦ a • x`
 (`TemperedDistribution.dilate_ofIntegrableWeighted`), whether or not `g` is admissible.
+In particular, reflection composes `g` with negation
+(`TemperedDistribution.reflect_ofIntegrableWeighted`).
 
 ## References
 
@@ -178,6 +180,14 @@ theorem dilate_ofIntegrableWeighted {a : ℝ} (ha : a ≠ 0) (g : E → F) (k : 
   · have hga := (integrable_inv_one_add_norm_sq_pow_smul_comp_smul_iff ha).not.mpr hg
     rw [ofIntegrableWeighted_of_not_integrable hg, ofIntegrableWeighted_of_not_integrable hga,
       map_zero]
+
+/-- For an additive Haar measure, reflection of the distribution of `g` is the distribution
+of `x ↦ g (-x)`, with the same exponent. -/
+@[simp]
+theorem reflect_ofIntegrableWeighted (g : E → F) (k : ℕ) :
+    reflect F (ofIntegrableWeighted g k μ) = ofIntegrableWeighted (fun x ↦ g (-x)) k μ := by
+  rw [← dilate_neg_one, dilate_ofIntegrableWeighted]
+  simp
 
 end Dilation
 
