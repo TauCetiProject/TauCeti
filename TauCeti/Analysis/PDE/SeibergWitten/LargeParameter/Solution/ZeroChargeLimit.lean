@@ -25,6 +25,7 @@ import TauCeti.Geometry.Manifold.Current.Coefficients
 import TauCeti.Geometry.Manifold.Current.Mass.SequentialCompactness
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.MetricAdjoint
 import TauCeti.Topology.MapClusterPt
+import TauCeti.Topology.MetricSpace.Closeds
 
 /-!
 # Limits of the zero sets and of the disc charges of large-parameter solutions
@@ -198,22 +199,17 @@ theorem exists_forall_eventually_lt_norm_of_tendsto_of_isLargeParameterSolution 
       hJs hJp hτo hκc hκJ hjo hω hΩω hν.contMDiff hq hqν hadj hν.mem_positiveHalfSpinors hqκ hΛ
       one_pos
   refine ⟨δ, hδ, fun {ι l r θ η χ α Z Z₀} hr h hαχ hZ hlim K hK hKZ ↦ ?_⟩
-  obtain ⟨ε, hε, hdisj⟩ := hKZ.exists_thickenings hK Z₀.isClosed
-  -- A point of `K` with `|α n| ≤ δ` would be close to a zero of `α n`, and so to `Z₀`.
-  have hr' : ∀ᶠ n in l, 1 / √(r n) < ε / 2 :=
-    ((Real.tendsto_div_sqrt_atTop 1).comp hr).eventually_lt_const (half_pos hε)
-  have hd : ∀ᶠ n in l, hausdorffEDist (Z n : Set M) Z₀ < ENNReal.ofReal (ε / 2) :=
-    (tendsto_iff_edist_tendsto_0.1 hlim).eventually_lt_const (by simpa using hε)
-  filter_upwards [h, hαχ, hZ, hr', hd, hr.eventually_ge_atTop r₀]
-    with n hn hαn hZn hrn hdn hr₀n y hy
+  obtain ⟨ε, hε, hsep⟩ := hK.exists_pos_eventually_le_dist_of_isKuratowskiLimit
+    hlim.isKuratowskiLimit hKZ
+  -- A point of `K` with `|α n| ≤ δ` would be close to a zero of `α n`, and so to `Z n`.
+  have hr' : ∀ᶠ n in l, 1 / √(r n) < ε :=
+    ((Real.tendsto_div_sqrt_atTop 1).comp hr).eventually_lt_const hε
+  filter_upwards [h, hαχ, hZ, hr', hsep, hr.eventually_ge_atTop r₀]
+    with n hn hαn hZn hrn hsepn hr₀n y hy
   by_contra! hle
   have hqα (y : M) : q y (χ n y) = α n y := by rw [← hqP, ← hαn, hqν]
   obtain ⟨z, hz, hzy⟩ := hloc (r n) hr₀n hn y (by rwa [hqα])
-  obtain ⟨z', hz', hzz'⟩ := exists_edist_lt_of_hausdorffEDist_lt
-    (hZn (show α n z = 0 by rw [← hqα, hz])) hdn
-  rw [edist_dist, ENNReal.ofReal_lt_ofReal_iff (half_pos hε)] at hzz'
-  refine disjoint_left.1 hdisj (self_subset_thickening hε K hy) (mem_thickening_iff.2 ⟨z', hz', ?_⟩)
-  linarith [dist_triangle_left y z' z]
+  linarith [hsepn y hy z (hZn (show α n z = 0 by rw [← hqα, hz])), dist_comm y z]
 
 /-! ### The limit current -/
 
