@@ -11,6 +11,8 @@ public import TauCeti.MeasureTheory.Measure.Haar.Matrix.ProjectiveSpecialLinearT
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
+import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
+import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
 # The covolume of `PSL(2, ℤ)` in `PSL(2, ℝ)`

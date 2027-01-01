@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
-public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.MeasureTheory.Group.Integral
@@ -69,9 +68,8 @@ cover gives the right translation identity for every Haar measure on this group.
   of a right invariant measure.
 * `MeasureTheory.Measure.lintegral_modularCharacter_inv_mul_inv`: the inversion formula
   `∫ Δ(h⁻¹) f(h⁻¹) dμ(h) = ∫ f dμ` for a right invariant measure `μ`.
-* `TauCeti.le_ker_modularCharacter_of_isCompact`, `TauCeti.center_le_ker_modularCharacter` and
-  `TauCeti.commutator_le_ker_modularCharacter`: the modular character is trivial on every compact
-  subgroup, on the centre and on the commutator subgroup.
+* `TauCeti.le_ker_modularCharacter_of_isCompact` and `TauCeti.center_le_ker_modularCharacter`:
+  the modular character is trivial on every compact subgroup and on the centre.
 * `TauCeti.modularCharacter_eq_one_of_discreteTopology`: discrete groups are unimodular.
 * `Subgroup.modularCharacter_mk_eq_of_le`: if the modular characters of `H ≤ K` are the
   restrictions of that of `G`, then that of `H` is the restriction of that of `K`.
@@ -233,13 +231,6 @@ theorem modularCharacter_eq_one_of_mem_center {z : G} (hz : z ∈ Subgroup.cente
 theorem center_le_ker_modularCharacter :
     Subgroup.center G ≤ (Measure.modularCharacter (G := G)).ker := fun _ hz =>
   modularCharacter_eq_one_of_mem_center hz
-
-/-- The commutator subgroup lies in the kernel of the modular character, which takes values in a
-commutative monoid. In particular a perfect locally compact group is unimodular. -/
-theorem commutator_le_ker_modularCharacter :
-    commutator G ≤ (Measure.modularCharacter (G := G)).ker := fun _ hg ↦
-  MonoidHom.mem_ker.2 <| congrArg Units.val <| MonoidHom.mem_ker.1 <|
-    Group.Abelianization.commutator_le_ker (Measure.modularCharacter (G := G)).toHomUnits hg
 
 /-- An element conjugate to its square has trivial modular character: the modular character
 takes values in a commutative group, where `Δ(m) = Δ(m)²` forces `Δ(m) = 1`. -/

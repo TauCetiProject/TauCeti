@@ -155,12 +155,14 @@ theorem isClosed_standardDomain (n : ℕ) (u t : ℝ) : IsClosed (standardDomain
     refine mem_standardDomain_iff_of_eq (k := ((F g).1⁻¹ : GL (Fin n) ℝ)) ?_ (ha₀ g) ?_ ?_
     · exact UpperUnitriangularGroup.mem_iff.1 (inv_mem (F g).2.2.property)
     · exact mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 (inv_mem (F g).1.property)
-    · have hg := (iwasawaHomeomorph ℝ n).apply_symm_apply g⁻¹
-      rw [iwasawaHomeomorph_apply, Algebra.algebraMap_self, GeneralLinearGroup.map_id,
-        MonoidHom.id_apply, ← _root_.inv_inj, inv_inv, _root_.mul_inv_rev,
-        _root_.mul_inv_rev, ← mul_assoc] at hg
-      rw [← coe_eq_diagonal_of_mem_posDiagonalSubgroup (ha_mem g), ← Units.val_mul, ← Units.val_mul]
-      exact congrArg Units.val hg.symm
+    · have h_inv : ((F g).1 * (F g).2.1 * (F g).2.2 : GL (Fin n) ℝ) = g⁻¹ := by
+        simpa only [iwasawaHomeomorph_apply, Algebra.algebraMap_self, GeneralLinearGroup.map_id,
+          MonoidHom.id_apply] using (iwasawaHomeomorph ℝ n).apply_symm_apply g⁻¹
+      have hg : g = v g * a g * ((F g).1 : GL (Fin n) ℝ)⁻¹ :=
+        calc g = ((F g).1 * (F g).2.1 * (F g).2.2 : GL (Fin n) ℝ)⁻¹ := by rw [h_inv, inv_inv]
+          _ = _ := by simp only [v, a, _root_.mul_inv_rev, mul_assoc]
+      rw [← coe_eq_diagonal_of_mem_posDiagonalSubgroup (ha_mem g), ← Units.val_mul, ← Units.val_mul,
+        ← hg]
   simp only [h, Set.ofPred_and, Set.ofPred_forall]
   refine .inter (isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦ ?_)
     (isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦ ?_)

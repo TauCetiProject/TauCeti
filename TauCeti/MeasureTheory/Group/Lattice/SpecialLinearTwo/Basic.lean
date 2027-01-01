@@ -7,10 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.ArithmeticSubgroups
 public import TauCeti.MeasureTheory.Group.Lattice
-public import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
 public import TauCeti.MeasureTheory.Measure.Haar.Matrix.SpecialLinearTwo
-public import TauCeti.MeasureTheory.Measure.Haar.Unimodular
-public import TauCeti.NumberTheory.Modular
 public import TauCeti.NumberTheory.Modular.Orbits
 
 /-!
@@ -57,10 +54,6 @@ countable group. -/
 instance instCountableRangeMapIntCast :
     Countable (map (Int.castRingHom ℝ) : SL(2, ℤ) →* SL(2, ℝ)).range :=
   countable_of_Lindelof_of_discrete
-
-/-- The Haar measure of `SL(2, ℝ)` is invariant under inversion. -/
-instance instIsInvInvariantSL2R : (volume : Measure SL(2, ℝ)).IsInvInvariant :=
-  isInvInvariant_of_isMulRightInvariant _
 
 end Matrix.SpecialLinearGroup
 

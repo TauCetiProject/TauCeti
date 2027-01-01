@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 public import TauCeti.Topology.Instances.Matrix
+import TauCeti.GroupTheory.IsPerfect
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Commutator
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
@@ -43,7 +44,7 @@ scalar matrix over a topological algebra `A` and an invertible matrix over a sem
 * `Matrix.GeneralLinearGroup.modularCharacter_eq_one`: `GLₙ(R)` is unimodular if it is locally
   compact, for a semilocal commutative topological ring `R`, for instance `K`.
 * `Matrix.SpecialLinearGroup.modularCharacter_eq_one`: `SLₙ(K)` is unimodular, so that its Haar
-  measures are right invariant.
+  measures are right invariant and invariant under inversion.
 * `Matrix.GeneralLinearGroup.modularCharacter_quotient_eq_one`: so is its quotient by any normal
   subgroup.
 * `Matrix.GeneralLinearGroup.modularCharacter_centerMulRange_eq_one`: for a topological algebra
@@ -84,9 +85,7 @@ theorem Matrix.SpecialLinearGroup.modularCharacter_eq_one {F ι : Type*} [Field 
   · ext g : 1
     exact TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (K := ⊤) (Set.toFinite _).isCompact
       (Subgroup.mem_top g)
-  · ext g : 1
-    exact MonoidHom.mem_ker.1 <|
-      TauCeti.commutator_le_ker_modularCharacter Group.IsPerfect.mem_commutator
+  · exact Subsingleton.elim _ _
 
 /-- Every Haar measure on the special linear group over a second countable locally compact
 Hausdorff field is right invariant. -/
@@ -97,6 +96,15 @@ instance Matrix.SpecialLinearGroup.isMulRightInvariant_of_isHaarMeasure {F ι : 
     (μ : Measure (SpecialLinearGroup ι F)) [μ.IsHaarMeasure] : μ.IsMulRightInvariant :=
   isMulRightInvariant_of_modularCharacter_eq_one μ fun g ↦ by
     rw [modularCharacter_eq_one, one_apply]
+
+/-- Every Haar measure on the special linear group over a second countable locally compact
+Hausdorff field is invariant under inversion. -/
+instance Matrix.SpecialLinearGroup.isInvInvariant_of_isHaarMeasure {F ι : Type*} [Field F]
+    [TopologicalSpace F] [IsTopologicalRing F] [LocallyCompactSpace F] [T2Space F]
+    [SecondCountableTopology F] [Fintype ι] [DecidableEq ι]
+    [MeasurableSpace (SpecialLinearGroup ι F)] [BorelSpace (SpecialLinearGroup ι F)]
+    (μ : Measure (SpecialLinearGroup ι F)) [μ.IsHaarMeasure] : μ.IsInvInvariant :=
+  isInvInvariant_of_isMulRightInvariant μ
 
 /-- **The quotient of the general linear group over a semilocal commutative topological ring by any
 normal subgroup is unimodular** if the general linear group is locally compact, for instance over a

@@ -33,7 +33,7 @@ measure by `|det(Ad(p) | 𝔫)|`.
   Haar measure on `𝔫` is a Haar measure on `N`.
 * `MeasureTheory.Measure.mulEquivHaarChar_normalizerConj_unitriangularSubgroup`: the factor by
   which conjugation by a block upper triangular matrix scales the Haar measure of `N`.
-* `MeasureTheory.Measure.modularCharacter_unitriangularSubgroup`: `N` is unimodular.
+* `MeasureTheory.Measure.modularCharacter_unitriangularSubgroup_eq_one`: `N` is unimodular.
 * `MeasureTheory.Measure.isHaarMeasure_map_blockUnipotentHomeomorph`: for two blocks and any
   commutative topological ring, the image of an additive Haar measure on the rectangular matrices
   `X` under `X ↦ [[1, X], [0, 1]]` is a Haar measure on `N`.
@@ -137,7 +137,7 @@ theorem mulEquivHaarChar_normalizerConj_unitriangularSubgroup {m α : Type*} [Fi
 
 /-- **The unipotent radical of a standard parabolic subgroup of `GL_n` is unimodular**, over a
 locally compact second countable field. -/
-theorem modularCharacter_unitriangularSubgroup {m α : Type*} [Fintype m]
+theorem modularCharacter_unitriangularSubgroup_eq_one {m α : Type*} [Fintype m]
     [DecidableEq m] [LinearOrder α] {F : Type*} [Field F] [TopologicalSpace F] [IsTopologicalRing F]
     [LocallyCompactSpace F] [SecondCountableTopology F] (b : m → α) :
     (modularCharacter : unitriangularSubgroup b F →* ℝ≥0) = 1 := by

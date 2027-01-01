@@ -35,9 +35,10 @@ combination of the simple roots `log (aᵢ / aᵢ₊₁)` with positive coeffici
 `k` stay in compact sets, and the exponential is integrable over the chamber of the `a` that occur.
 So the elements of `SLₙ(ℝ)` in `Σₙ(u, t)` have finite Haar measure for `t > 0`.
 
-By Minkowski reduction `Σₙ(1 / 2, 1 / √2)` meets every orbit of `GLₙ(ℤ)` on `GLₙ(ℝ)`. A Siegel
-domain is stable under left translation by diagonal matrices with entries `±1`, so its part in
-`SLₙ(ℝ)` meets every orbit of `SLₙ(ℤ)`. Hence `SLₙ(ℤ)` is a lattice in `SLₙ(ℝ)`.
+By Lenstra–Lenstra–Lovász reduction (`TauCeti.RealSiegel.exists_map_mul_mem_standardDomain`) the
+Siegel domain `Σₙ(1 / 2, 1 / √2)` meets every orbit of `GLₙ(ℤ)` on `GLₙ(ℝ)`. A Siegel domain is
+stable under left translation by diagonal matrices with entries `±1`, so its part in `SLₙ(ℝ)` meets
+every orbit of `SLₙ(ℤ)`. Hence `SLₙ(ℤ)` is a lattice in `SLₙ(ℝ)`.
 
 ## Main results
 
@@ -111,19 +112,23 @@ private theorem exists_logDiag_eq {x : Fin (m + 1) → ℝ} (hx : ∑ i, x i = 0
 private noncomputable def expUnits (y : Fin m → ℝ) (i : Fin (m + 1)) : ℝˣ :=
   Units.mk0 (Real.exp (logDiag y i)) (Real.exp_ne_zero _)
 
+private theorem val_expUnits (y : Fin m → ℝ) (i : Fin (m + 1)) :
+    (expUnits y i : ℝ) = Real.exp (logDiag y i) :=
+  Units.val_mk0 _
+
 private theorem prod_expUnits (y : Fin m → ℝ) : ∏ i, expUnits y i = 1 :=
-  Units.ext <| by simp [expUnits, ← Real.exp_sum, sum_logDiag]
+  Units.ext <| by simp [val_expUnits, ← Real.exp_sum, sum_logDiag]
 
 /-- The positive diagonal matrices of determinant one, in the coordinates `log (aₖ / aₖ₊₁)`. -/
 private noncomputable def expDiag :
     Multiplicative (Fin m → ℝ) →* SpecialLinearGroup (Fin (m + 1)) ℝ where
   toFun y := diagSL (expUnits y.toAdd) (prod_expUnits _)
-  map_one' := Subtype.ext <| by simp [expUnits]
+  map_one' := Subtype.ext <| by simp [val_expUnits]
   map_mul' y z := by
     rw [diagSL_mul_diagSL]
     congr 1
     ext i
-    simp [expUnits, Real.exp_add]
+    simp [val_expUnits, Real.exp_add]
 
 private theorem toGL_expDiag (y : Multiplicative (Fin m → ℝ)) :
     SpecialLinearGroup.toGL (expDiag y) = GeneralLinearGroup.diagonal (expUnits y.toAdd) :=
@@ -162,37 +167,40 @@ private theorem sum_logDiag_sub (y : Fin m → ℝ) :
 private noncomputable abbrev unipotent (m : ℕ) : Subgroup (SpecialLinearGroup (Fin (m + 1)) ℝ) :=
   (unitriangularSubgroup (id : Fin (m + 1) → Fin (m + 1)) ℝ).comap SpecialLinearGroup.toGL
 
-private theorem toGL_toGLKerEquiv_symm
-    (g : (GeneralLinearGroup.det : GL (Fin (m + 1)) ℝ →* ℝˣ).ker) :
-    SpecialLinearGroup.toGL (SpecialLinearGroup.toGLKerEquiv.symm g) = g :=
-  congrArg Subtype.val (SpecialLinearGroup.toGLKerEquiv.apply_symm_apply g)
-
 /-- The upper unitriangular matrices form the same topological group in `SLₘ₊₁(ℝ)` and in
 `GLₘ₊₁(ℝ)`. -/
 private noncomputable def unipotentEquiv (m : ℕ) :
-    unipotent m ≃ₜ* unitriangularSubgroup (id : Fin (m + 1) → Fin (m + 1)) ℝ where
-  toFun u := ⟨SpecialLinearGroup.toGL u.val, u.property⟩
-  invFun u := ⟨SpecialLinearGroup.toGLKerEquiv.symm
-      ⟨u, unitriangularSubgroup_le_ker_det _ u.property⟩,
-    Subgroup.mem_comap.2 <| (toGL_toGLKerEquiv_symm _).symm ▸ u.property⟩
-  left_inv u := Subtype.ext <| SpecialLinearGroup.toGL_injective <| toGL_toGLKerEquiv_symm _
-  right_inv u := Subtype.ext <| toGL_toGLKerEquiv_symm _
-  map_mul' u v := Subtype.ext <| map_mul _ _ _
-  continuous_toFun := (SpecialLinearGroup.continuous_toGL.comp continuous_subtypeVal).subtype_mk _
-  continuous_invFun := by
-    refine Continuous.subtype_mk (SpecialLinearGroup.isInducing_toGL.continuous_iff.2 ?_) _
-    simpa only [Function.comp_def, toGL_toGLKerEquiv_symm] using continuous_subtypeVal
+    unipotent m ≃ₜ* unitriangularSubgroup (id : Fin (m + 1) → Fin (m + 1)) ℝ :=
+  let f := SpecialLinearGroup.toGL.subgroupComap (unitriangularSubgroup id ℝ)
+  have hf : Function.Bijective f := by
+    refine ⟨fun _ _ h ↦ Subtype.ext <| SpecialLinearGroup.toGL_injective <|
+      congrArg Subtype.val h, fun u ↦ ?_⟩
+    obtain ⟨g, hg⟩ := SpecialLinearGroup.range_toGL_eq_ker_det.ge
+      (unitriangularSubgroup_le_ker_det _ u.property)
+    exact ⟨⟨g, Subgroup.mem_comap.2 (hg ▸ u.property)⟩, Subtype.ext hg⟩
+  have hf_ind : Topology.IsInducing f :=
+    Topology.IsInducing.subtypeVal.of_comp_iff.1 <|
+      SpecialLinearGroup.isInducing_toGL.comp .subtypeVal
+  { MulEquiv.ofBijective f hf with
+    continuous_toFun := hf_ind.continuous
+    continuous_invFun :=
+      ((Equiv.ofBijective f hf).toHomeomorphOfIsInducing hf_ind).symm.continuous }
 
-private theorem diagonal_mem_upperTriangularGroup (t : Fin (m + 1) → ℝˣ) :
-    GeneralLinearGroup.diagonal t ∈ upperTriangularGroup (Fin (m + 1)) ℝ := by
-  rw [UpperTriangularGroup.mem_iff, GeneralLinearGroup.coe_diagonal_apply]
-  exact blockTriangular_diagonal _
+private theorem toGL_unipotentEquiv_symm
+    (u : unitriangularSubgroup (id : Fin (m + 1) → Fin (m + 1)) ℝ) :
+    SpecialLinearGroup.toGL ((unipotentEquiv m).symm u).val = u.val :=
+  congrArg Subtype.val ((unipotentEquiv m).apply_symm_apply u)
 
-/-- The diagonal matrix with parameter `y`, as an upper triangular matrix. -/
+/-- The diagonal matrix with parameter `y`, as a block upper triangular matrix for the ranking
+`id`. -/
 private noncomputable def upperDiag (y : Fin m → ℝ) :
     blockTriangularGroup ℝ (id : Fin (m + 1) → Fin (m + 1)) :=
   Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id)
-    ⟨_, diagonal_mem_upperTriangularGroup (expUnits y)⟩
+    (UpperTriangularGroup.diagonalHom (expUnits y))
+
+private theorem coe_upperDiag (y : Fin m → ℝ) :
+    (upperDiag y : GL (Fin (m + 1)) ℝ) = GeneralLinearGroup.diagonal (expUnits y) := by
+  rw [upperDiag, Subgroup.coe_inclusion, UpperTriangularGroup.coe_diagonalHom]
 
 /-- Conjugation by the diagonal matrix with parameter `y` has modulus `e^{2ρ(y)}` on `N`. -/
 private theorem distribHaarChar_upperDiag (y : Fin m → ℝ) :
@@ -202,7 +210,7 @@ private theorem distribHaarChar_upperDiag (y : Fin m → ℝ) :
     rw [upperDiag, blockRadicalAdDet_id, borelModulusChar_apply, ← sum_logDiag_sub, Real.exp_sum,
       Units.coe_prod]
     refine Finset.prod_congr rfl fun p _ ↦ ?_
-    simp [expUnits, Real.exp_sub, div_eq_mul_inv]
+    simp [val_expUnits, Real.exp_sub, div_eq_mul_inv]
   rw [distribHaarChar_real_eq]
   simp [h]
 
@@ -212,11 +220,9 @@ private theorem expDiag_mul_symm_mul_inv (y : Multiplicative (Fin m → ℝ))
       (unipotentEquiv m).symm ((unitriangularSubgroup id ℝ).normalizerConj
         (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup ℝ id)
           (upperDiag y.toAdd)) u) := by
-  have h (v) : SpecialLinearGroup.toGL ((unipotentEquiv m).symm v).val = v.val :=
-    congrArg Subtype.val ((unipotentEquiv m).apply_symm_apply v)
   refine SpecialLinearGroup.toGL_injective ?_
-  rw [map_mul, map_mul, map_inv, h, h, toGL_expDiag, Subgroup.coe_normalizerConj_apply]
-  rfl
+  rw [map_mul, map_mul, map_inv, toGL_unipotentEquiv_symm, toGL_unipotentEquiv_symm, toGL_expDiag,
+    Subgroup.coe_normalizerConj_apply, InvMemClass.coe_inv, Subgroup.coe_inclusion, coe_upperDiag]
 
 private theorem isUpperUnitriangular_of_mem_unipotent (v : unipotent m) :
     (SpecialLinearGroup.toGL v.val).val.IsUpperUnitriangular := by
@@ -233,7 +239,7 @@ private theorem exists_eq_expDiag {g : SpecialLinearGroup (Fin (m + 1)) ℝ}
     rw [← Real.log_prod fun i _ ↦ (hd i).ne', h, Real.log_one]
   refine ⟨.ofAdd y, SpecialLinearGroup.toGL_injective <| Units.ext ?_⟩
   rw [hgd, toGL_expDiag, GeneralLinearGroup.coe_diagonal_apply]
-  simp [expUnits, hy, Real.exp_log (hd _)]
+  simp [val_expUnits, hy, Real.exp_log (hd _)]
 
 private theorem exists_eq_mul_expDiag_mul (g : SpecialLinearGroup (Fin (m + 1)) ℝ) :
     ∃ (v : unipotent m) (y : Multiplicative (Fin m → ℝ))
@@ -266,7 +272,7 @@ private instance : (unipotentHaar m).IsHaarMeasure := by
 
 private instance : (unipotentHaar m).IsMulRightInvariant := by
   refine isMulRightInvariant_of_modularCharacter_eq_one _ fun g ↦ ?_
-  rw [← (unipotentEquiv m).modularCharacter_apply, modularCharacter_unitriangularSubgroup,
+  rw [← (unipotentEquiv m).modularCharacter_apply, modularCharacter_unitriangularSubgroup_eq_one,
     one_apply]
 
 private theorem lintegral_expDiag_conj (y : Multiplicative (Fin m → ℝ))
@@ -297,6 +303,12 @@ private theorem lintegral_expDiag_conj (y : Multiplicative (Fin m → ℝ))
   rw [unipotentHaar, lintegral_map (by fun_prop) he, lintegral_map (by fun_prop) he]
   simp_rw [e, expDiag_mul_symm_mul_inv]
   rw [← h_int, ← mul_assoc, hcw, one_mul]
+
+/-- The density `e^{-2ρ}` has finite integral over the chambers `{x | ∀ k, s < xₖ}`. -/
+private theorem setLIntegral_exp_neg_twoRho_ne_top (s : ℝ) :
+    ∫⁻ x : Fin m → ℝ in {x | ∀ k, s < x k}, .ofReal (Real.exp (-∑ k, twoRho k * x k)) ≠ ∞ := by
+  simpa using (integrableOn_exp_neg_sum_basis volume (Pi.basisFun ℝ (Fin m)).dualBasis
+    (fun k ↦ Nat.cast_pos.2 (twoRho_pos k)) fun _ ↦ s).lintegral_lt_top.ne
 
 /-- The case `n = m + 1` of `measure_preimage_toGL_standardDomain_lt_top`. -/
 private theorem measure_preimage_standardDomain_succ_lt_top
@@ -332,9 +344,13 @@ private theorem measure_preimage_standardDomain_succ_lt_top
     · exact (hv i j hij).trans (le_max_right _ _)
     · simp [hv'.apply_diag i]
     · simp [hv'.isUpperTriangular hij]
-  · have h := (integrableOn_exp_neg_sum_basis volume (Pi.basisFun ℝ (Fin m)).dualBasis
-      (fun k ↦ Nat.cast_pos.2 (twoRho_pos k)) fun _ ↦ Real.log t - 1).lintegral_lt_top.ne
-    simpa using! h
+  · -- `Multiplicative` is a type tag, and `ν` is Lebesgue measure on the underlying space.
+    have hν : MeasurePreserving Multiplicative.toAdd ν volume :=
+      .id (volume : Measure (Fin m → ℝ))
+    have hν_emb : MeasurableEmbedding (Multiplicative.toAdd : Multiplicative (Fin m → ℝ) → _) := .id
+    exact (hν.setLIntegral_comp_preimage_emb hν_emb
+      (fun x ↦ .ofReal (Real.exp (-∑ k, twoRho k * x k))) {x | ∀ k, Real.log t - 1 < x k}).trans_ne
+        (setLIntegral_exp_neg_twoRho_ne_top _)
   · have hk := mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 (Subgroup.mem_comap.1 k.property)
     rw [mem_preimage, mem_standardDomain_iff_of_eq (isUpperUnitriangular_of_mem_unipotent v)
       (fun i ↦ Real.exp_pos (logDiag y.toAdd i)) hk ?_] at h
@@ -344,7 +360,7 @@ private theorem measure_preimage_standardDomain_succ_lt_top
       linarith [(Real.log_le_iff_le_exp ht).2 hk]
     · rw [map_mul, map_mul, toGL_expDiag, Units.val_mul, Units.val_mul,
         GeneralLinearGroup.coe_diagonal_apply]
-      rfl
+      simp only [val_expUnits]
 
 /-- **Siegel domains have finite volume in `SLₙ(ℝ)`.** For `t > 0` the matrices of determinant one
 in `Σₙ(u, t)` have finite Haar measure. -/
