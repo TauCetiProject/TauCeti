@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Pointwise
-import Mathlib.Topology.Algebra.ProperAction.Basic
-import TauCeti.Topology.Maps.Proper.LocallyCompact
+import TauCeti.Topology.Algebra.ProperAction.CompactSet
 
 /-!
 # Closures, closed images, and pointwise quotients
@@ -26,8 +25,10 @@ lies in a compact set. This applies to bounded displacements in proper normed sp
 the first coordinate ranges over a noncompact set.
 
 In a topological group, multiplication `s × t → G` is proper when `s` is closed and `t` is compact.
-So a group that is the product of a closed, locally compact set and a compact set is locally
-compact.
+So a group that is the product of a closed, weakly locally compact set and a compact set is locally
+compact. Both are the case of a group acting on itself by left translation of results on proper
+actions, `IsClosed.isProperMap_smul_of_isCompact` and
+`IsClosed.weaklyLocallyCompactSpace_of_smul_eq_univ`.
 
 In a weakly locally compact topological group, intersecting a compact identity neighbourhood with
 Mathlib's `exists_closed_nhds_one_inv_eq_mul_subset` yields a closed, compact, symmetric identity
@@ -61,7 +62,7 @@ neighbourhood inside any given identity neighbourhood.
   `t` compact.
 * `IsClosed.locallyCompactSpace_of_mul_eq_univ`, with its additive form
   `IsClosed.locallyCompactSpace_of_add_eq_univ`: a topological group `G = s * t` with `s` closed and
-  locally compact and `t` compact is locally compact.
+  weakly locally compact and `t` compact is locally compact.
 * `IsCompact.closure_range_mul` and `IsCompact.closure_range_inv`, with their additive forms:
   families with relatively compact range are closed under pointwise products and inverses.
 -/
@@ -197,25 +198,17 @@ topological group. -/
 an additive topological group. -/]
 theorem IsClosed.isProperMap_mul_of_isCompact {G : Type*} [TopologicalSpace G] [Group G]
     [IsTopologicalGroup G] {s t : Set G} (hs : IsClosed s) (ht : IsCompact t) :
-    IsProperMap fun x : s × t ↦ (x.1 : G) * x.2 := by
-  have : CompactSpace t := isCompact_iff_compactSpace.mp ht
-  -- The shear `(g, k) ↦ (g * k, k)` turns multiplication into the first projection.
-  exact (isProperMap_fst_of_compactSpace.comp
-    (ProperSMul.isProperMap_smul_pair_set (G := G) (X := G) (t := t))).comp
-    (hs.isProperMap_subtypeVal.prodMap isProperMap_id)
+    IsProperMap fun x : s × t ↦ (x.1 : G) * x.2 :=
+  hs.isProperMap_smul_of_isCompact ht
 
-/-- A topological group which is the product of a closed, locally compact set and a compact set is
-locally compact. -/
-@[to_additive /-- An additive topological group which is the sum of a closed, locally compact set
-and a compact set is locally compact. -/]
+/-- A topological group which is the product of a closed, weakly locally compact set and a compact
+set is locally compact. -/
+@[to_additive /-- An additive topological group which is the sum of a closed, weakly locally compact
+set and a compact set is locally compact. -/]
 theorem IsClosed.locallyCompactSpace_of_mul_eq_univ {G : Type*} [TopologicalSpace G] [Group G]
     [IsTopologicalGroup G] {s t : Set G} [WeaklyLocallyCompactSpace s] (hs : IsClosed s)
     (ht : IsCompact t) (hst : s * t = univ) : LocallyCompactSpace G := by
-  have : CompactSpace t := isCompact_iff_compactSpace.mp ht
-  have : WeaklyLocallyCompactSpace G :=
-    (hs.isProperMap_mul_of_isCompact ht).weaklyLocallyCompactSpace_of_surjective fun g ↦ by
-      obtain ⟨x, hx, y, hy, h⟩ := mem_mul.mp (hst ▸ mem_univ g)
-      exact ⟨(⟨x, hx⟩, ⟨y, hy⟩), h⟩
+  have : WeaklyLocallyCompactSpace G := hs.weaklyLocallyCompactSpace_of_smul_eq_univ ht hst
   infer_instance
 
 /-- The pointwise product of two families with relatively compact range has relatively compact
