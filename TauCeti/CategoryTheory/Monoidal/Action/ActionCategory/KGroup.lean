@@ -215,8 +215,8 @@ variable (S) in
 theorem mapZero_id : mapZero (𝟭 S) = id := by
   ext x
   obtain ⟨y, rfl⟩ := exists_pi0EquivZerothHomotopy_symm_mk_vertex_eq x
-  -- The functor induced by the identity fixes the objects of `S⁻¹S` by definition.
-  exact mapZero_pi0EquivZerothHomotopy_symm_mk_vertex (𝟭 S) y
+  rw [mapZero_pi0EquivZerothHomotopy_symm_mk_vertex]
+  exact pi0EquivZerothHomotopy_symm_mk_vertex_eq_of_hom ((mapLocIdIso S).hom.app y)
 
 /-- A composite of monoidal functors induces the composite of the maps of `K₀`. -/
 theorem mapZero_comp (F : S ⥤ T) [F.Monoidal] (G : T ⥤ U) [G.Monoidal] :
@@ -225,7 +225,7 @@ theorem mapZero_comp (F : S ⥤ T) [F.Monoidal] (G : T ⥤ U) [G.Monoidal] :
   obtain ⟨y, rfl⟩ := exists_pi0EquivZerothHomotopy_symm_mk_vertex_eq x
   rw [Function.comp_apply, mapZero_pi0EquivZerothHomotopy_symm_mk_vertex,
     mapZero_pi0EquivZerothHomotopy_symm_mk_vertex, mapZero_pi0EquivZerothHomotopy_symm_mk_vertex]
-  rfl
+  exact pi0EquivZerothHomotopy_symm_mk_vertex_eq_of_hom ((F.mapLocCompIso G).hom.app y)
 
 /-- **Monoidal functors related by a natural transformation induce the same map of `K₀`.** The
 transformation need not be monoidal: its components at `a` and `b` join the vertices of

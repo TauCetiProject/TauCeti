@@ -38,13 +38,12 @@ universe w u
 
 namespace TauCeti.FiniteProjectiveModule
 
-variable (R : Type u) [CommRing R]
-
 /-- The free module `R^l` as a finitely generated projective module. -/
-abbrev free (l : Type w) [Finite l] : FiniteProjectiveModule.{max u w} R where
+abbrev free (R : Type u) [Ring R] (l : Type w) [Finite l] :
+    FiniteProjectiveModule.{max u w} R where
   carrier := l → R
 
-variable [IsDomain R] [IsPrincipalIdealRing R]
+variable (R : Type u) [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
 
 variable {R} in
 /-- Over a principal ideal domain, a finitely generated projective module is isomorphic to `Rⁿ`,

@@ -17,11 +17,11 @@ public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 /-!
 # The groupoid of finitely generated projective modules
 
-Finitely generated projective modules over a commutative ring `R` and their linear equivalences form
-a groupoid `TauCeti.FiniteProjectiveModule R`. The direct sum makes it a symmetric monoidal category
-with faithful translations. This is the input of Quillen's group completion `B(S⁻¹S)` for the
-algebraic K-theory of `R`. Duality `P ↦ P^∨`, `f ↦ (f⁻¹)^∨` is a covariant braided monoidal functor
-from this groupoid to itself.
+Finitely generated projective modules over a ring `R` and their linear equivalences form a groupoid
+`TauCeti.FiniteProjectiveModule R`. The direct sum makes it a symmetric monoidal category with
+faithful translations. This is the input of Quillen's group completion `B(S⁻¹S)` for the algebraic
+K-theory of `R`. If `R` is commutative, duality `P ↦ P^∨`, `f ↦ (f⁻¹)^∨` is a covariant braided
+monoidal functor from this groupoid to itself.
 
 ## Main definitions
 
@@ -43,10 +43,10 @@ from this groupoid to itself.
 
 ## Implementation notes
 
-The category `(TauCeti.finiteProjectiveModules R).FullSubcategory` carries the monoidal structure of
-the tensor product over `R`, and so does its core. The groupoid here is a separate type because its
-monoidal structure is the direct sum. It is set up in the same way as the groupoid
-`TauCeti.SymplecticModule R` of symplectic modules.
+For commutative `R` the category `(TauCeti.finiteProjectiveModules R).FullSubcategory` carries the
+monoidal structure of the tensor product over `R`, and so does its core. The groupoid here is a
+separate type because its monoidal structure is the direct sum. It is set up in the same way as the
+groupoid `TauCeti.SymplecticModule R` of symplectic modules.
 
 ## References
 
@@ -64,7 +64,7 @@ namespace TauCeti
 
 /-- A finitely generated projective `R`-module, as an object of the groupoid whose morphisms are
 the linear equivalences. -/
-structure FiniteProjectiveModule (R : Type u) [CommRing R] where
+structure FiniteProjectiveModule (R : Type u) [Ring R] where
   /-- The underlying module. -/
   carrier : Type v
   [addCommGroup : AddCommGroup carrier]
@@ -76,7 +76,7 @@ namespace FiniteProjectiveModule
 
 attribute [instance] addCommGroup module finite projective
 
-variable {R : Type u} [CommRing R]
+variable {R : Type u} [Ring R]
 
 instance : CoeSort (FiniteProjectiveModule.{v} R) (Type v) := ⟨carrier⟩
 
@@ -100,8 +100,6 @@ theorem hom_ext {X Y : FiniteProjectiveModule.{v} R} {f g : X ⟶ Y} (h : ∀ x,
   ConcreteCategory.hom_ext _ _ h
 
 /-- The isomorphism of finitely generated projective modules given by a linear equivalence. -/
--- Exposed so that the structure isomorphisms below are evaluated by definition.
-@[expose]
 def isoMk {X Y : FiniteProjectiveModule.{v} R} (e : X ≃ₗ[R] Y) : X ≅ Y :=
   (Groupoid.isoEquivHom X Y).symm (ConcreteCategory.ofHom e)
 
@@ -114,6 +112,19 @@ theorem hom_isoMk_hom {X Y : FiniteProjectiveModule.{v} R} (e : X ≃ₗ[R] Y) :
 theorem hom_isoMk_inv {X Y : FiniteProjectiveModule.{v} R} (e : X ≃ₗ[R] Y) :
     ConcreteCategory.hom (isoMk e).inv = e.symm :=
   (rfl)
+
+theorem isoMk_hom_apply {X Y : FiniteProjectiveModule.{v} R} (e : X ≃ₗ[R] Y) (x : X) :
+    (isoMk e).hom x = e x :=
+  (rfl)
+
+theorem isoMk_inv_apply {X Y : FiniteProjectiveModule.{v} R} (e : X ≃ₗ[R] Y) (y : Y) :
+    (isoMk e).inv y = e.symm y :=
+  (rfl)
+
+/-- The inverse of a linear equivalence is its inverse in the groupoid. -/
+theorem hom_symm_apply {X Y : FiniteProjectiveModule.{v} R} (f : X ⟶ Y) (y : Y) :
+    (ConcreteCategory.hom f).symm y = inv f y :=
+  (ConcreteCategory.hom f).symm_apply_eq.2 <| by simp
 
 /-- Two finitely generated projective modules are isomorphic exactly when they are linearly
 equivalent. -/
@@ -213,9 +224,11 @@ instance instMonoidalCategory : MonoidalCategory (FiniteProjectiveModule.{v} R) 
   pentagon _ _ _ _ := by ext x; simp
   triangle _ _ := by ext x; simp
 
+-- `simp` needs this form: `LinearEquiv.prodComm_apply` is about `X × Y`, and does not match at the
+-- underlying module of `X ⊗ Y`.
 private theorem isoMk_prodComm_hom_apply (X Y : FiniteProjectiveModule.{v} R) (x : X × Y) :
     (isoMk (.prodComm R X Y) : X ⊗ Y ≅ Y ⊗ X).hom x = x.swap :=
-  (rfl)
+  (isoMk_hom_apply _ _).trans <| LinearEquiv.prodComm_apply _ _ _ x
 
 /-- The direct sum is symmetric monoidal, with braiding exchanging the two summands. -/
 instance instSymmetricCategory : SymmetricCategory (FiniteProjectiveModule.{v} R) where
@@ -262,12 +275,12 @@ section Dual
 
 open Functor.LaxMonoidal Functor.OplaxMonoidal
 
-variable (R)
+variable (R : Type u) [CommRing R]
 
 /-- **The duality functor** of the groupoid of finitely generated projective modules: it sends `X`
 to `Module.Dual R X` and a linear equivalence `f` to the inverse transpose `φ ↦ φ ∘ f⁻¹`. -/
 -- Exposed so that functionals on `X` are elements of `(dual R).obj X`.
-@[expose]
+@[expose, implicit_reducible]
 def dual : FiniteProjectiveModule.{u} R ⥤ FiniteProjectiveModule.{u} R where
   obj X := { carrier := Dual R X }
   map f := LinearEquiv.dualMap (ConcreteCategory.hom f).symm
@@ -276,17 +289,17 @@ def dual : FiniteProjectiveModule.{u} R ⥤ FiniteProjectiveModule.{u} R where
 
 variable {R}
 
-/-- The inverse transpose of a linear equivalence `f` is `φ ↦ φ ∘ f⁻¹`. -/
+/-- Duality sends a linear equivalence `f` to its inverse transpose `φ ↦ φ ∘ f⁻¹`. -/
+@[simp]
 theorem dual_map_apply {X Y : FiniteProjectiveModule.{u} R} (f : X ⟶ Y) (φ : Dual R X) :
-    (dual R).map f φ = φ ∘ₗ (ConcreteCategory.hom f).symm.toLinearMap :=
+    (dual R).map f φ = (ConcreteCategory.hom f).symm.dualMap φ :=
   (rfl)
 
 /-- The dual of a direct sum is the direct sum of the duals, and the dual of zero is zero. -/
 noncomputable instance : (dual R).Monoidal :=
   Functor.CoreMonoidal.toMonoidal
     { εIso := isoMk (X := 𝟙_ _) (Y := (dual R).obj (𝟙_ _)) <|
-        .ofBijective (0 : PUnit →ₗ[R] Dual R PUnit) ⟨Function.injective_of_subsingleton _, fun _ ↦
-          ⟨0, LinearMap.ext fun x ↦ (map_zero _).symm.trans (congrArg _ (Subsingleton.elim 0 x))⟩⟩
+        .ofSubsingleton PUnit (Dual R PUnit)
       μIso X Y := isoMk (X := (dual R).obj X ⊗ (dual R).obj Y) (Y := (dual R).obj (X ⊗ Y))
         (dualProdDualEquivDual R X Y)
       -- In each identity both sides are functionals on a direct sum, and their values are by
@@ -299,6 +312,7 @@ noncomputable instance : (dual R).Monoidal :=
 
 /-- The tensorator of duality sends a pair of functionals to the functional
 `(x, y) ↦ φ x + ψ y` on the direct sum. -/
+@[simp]
 theorem dual_μ_apply (X Y : FiniteProjectiveModule.{u} R) (φ : Dual R X × Dual R Y) :
     μ (dual R) X Y φ = φ.1.coprod φ.2 :=
   (rfl)
@@ -315,8 +329,11 @@ end Dual
 
 variable (R) in
 /-- The groupoid of finitely generated projective modules is equivalent to the core of the full
-subcategory of `ModuleCat R` on these modules. The monoidal structures are different: that
-subcategory carries the tensor product over `R`, and this groupoid the direct sum. -/
+subcategory of `ModuleCat R` on these modules. The monoidal structures are different: for
+commutative `R` that subcategory carries the tensor product over `R`, and this groupoid the direct
+sum. -/
+-- Exposed so that the underlying module of `(equivalenceCore R).inverse.obj X` is that of `X`.
+@[expose]
 def equivalenceCore :
     FiniteProjectiveModule.{u} R ≌ Core (finiteProjectiveModules R).FullSubcategory where
   functor :=
@@ -331,6 +348,28 @@ def equivalenceCore :
       map f := (((finiteProjectiveModules R).ι.mapIso f.iso).toLinearEquiv) }
   unitIso := NatIso.ofComponents fun X ↦ isoMk (.refl R X)
   counitIso := NatIso.ofComponents fun X ↦ Core.isoMk (Iso.refl _)
+
+/-- The comparison with the core keeps the underlying module. -/
+@[simp]
+theorem equivalenceCore_functor_obj_of_obj (X : FiniteProjectiveModule.{u} R) :
+    ((equivalenceCore R).functor.obj X).of.obj = ModuleCat.of R X :=
+  (rfl)
+
+/-- The comparison with the core sends a linear equivalence to the isomorphism of `ModuleCat R` which
+it defines. -/
+@[simp]
+theorem equivalenceCore_functor_map_iso {X Y : FiniteProjectiveModule.{u} R} (f : X ⟶ Y) :
+    ((equivalenceCore R).functor.map f).iso =
+      (finiteProjectiveModules R).isoMk (ConcreteCategory.hom f).toModuleIso :=
+  (rfl)
+
+/-- The inverse comparison sends an isomorphism of `ModuleCat R` to the linear equivalence with the
+same values. -/
+@[simp]
+theorem equivalenceCore_inverse_map_apply
+    {X Y : Core (finiteProjectiveModules R).FullSubcategory} (f : X ⟶ Y) (x : X.of.obj) :
+    (equivalenceCore R).inverse.map f x = f.iso.hom.hom x :=
+  (rfl)
 
 end FiniteProjectiveModule
 
