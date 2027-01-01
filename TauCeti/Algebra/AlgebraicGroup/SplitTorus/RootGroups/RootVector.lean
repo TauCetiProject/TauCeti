@@ -34,8 +34,9 @@ expresses `H_i` through root vectors and one conjugate of a root vector.
   the root vector `X_i` belongs to the root space of `α_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.cotangentLinearEquiv_symm_rootVector_apply_cotangentMap`:
   the value of `X_i` at a function on `G` is the linear coefficient of its restriction along `x_i`.
-* `TauCeti.SplitMaximalTorus.RootGroups.rootHom_comp_eq_of_rootVector`: homomorphisms which agree on
-  the torus are determined on a root group by their differentials at its root vector.
+* `TauCeti.SplitMaximalTorus.RootGroups.rootHom_comp_eq_of_rootVector`: homomorphisms to `G'` which
+  agree on the torus, and whose differentials agree at `X_i`, agree on the root group `x_i` if no
+  multiple `n α_i` with `n ≥ 2` is a weight of the torus on `Lie G'`.
 * `TauCeti.SplitMaximalTorus.RootGroups.forall_mem_lieSubalgebra_iff`: the root space of `α_i` lies
   in the Lie algebra of a closed subgroup exactly when `X_i` does.
 * `TauCeti.SplitMaximalTorus.RootGroups.adDerivation_opposite_rootPoints_rootVector`: the adjoint

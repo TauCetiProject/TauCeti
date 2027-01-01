@@ -114,6 +114,13 @@ theorem jacobian_pos {p : grassmannBundle F E k} (h : Function.Injective (A p.va
 
 omit [∀ b, FiniteDimensional ℝ (E' b)] in
 variable {f A} in
+/-- A fibre map which preserves the norm on a plane has Jacobian one along it. -/
+theorem jacobian_eq_one_of_norm_eq {p : grassmannBundle F E k}
+    (h : ∀ v ∈ p.val.snd.range, ‖A p.val.proj v‖ = ‖v‖) : jacobian f A p = 1 :=
+  Euclidean.grassmannian.jacobian_eq_one_of_norm_eq h
+
+omit [∀ b, FiniteDimensional ℝ (E' b)] in
+variable {f A} in
 /-- An isometric fibre map has Jacobian one along every plane. -/
 theorem jacobian_eq_one_of_isometry {p : grassmannBundle F E k} (h : Isometry (A p.val.proj)) :
     jacobian f A p = 1 :=

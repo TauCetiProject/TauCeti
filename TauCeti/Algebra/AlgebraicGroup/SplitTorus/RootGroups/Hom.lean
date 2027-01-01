@@ -48,9 +48,9 @@ Homomorphisms are written contravariantly on coordinate Hopf algebras.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootGroups.rootHom_comp_eq_gaScale_comp`: the restriction of `φ` to the
-  root group of `e(i)`, for `P` reduced and the cotangent space of `G` projective.
-* `TauCeti.SplitMaximalTorus.RootGroups.rootHom_reflectionPerm_comp_eq_gaScale_comp`: the
+* `TauCeti.SplitMaximalTorus.RootGroups.rootHom_comp_eq_scaleBialgHom_comp`: the restriction
+  of `φ` to the root group of `e(i)`, for `P` reduced and the cotangent space of `G` projective.
+* `TauCeti.SplitMaximalTorus.RootGroups.rootHom_reflectionPerm_comp_eq_scaleBialgHom_comp`: the
   restriction of `φ` to the opposite root group.
 * `TauCeti.SplitMaximalTorus.RootGroups.existsUnique_map_eq_of_rootVector`: a homomorphism over `S`
   which matches the tori, and the simple root vectors up to units of `R`, is defined over `R`.
@@ -87,12 +87,12 @@ include hT
 identity be projective. Let `φ : G' → G` restrict on the tori to the isomorphism given by `e`. If
 the differential of `φ` sends the root vector `X'_{e(i)}` to `c X_i`, then
 `φ(x'_{e(i)}(t)) = x_i(c t)`. -/
-theorem rootHom_comp_eq_gaScale_comp [Module.Projective R (Bialgebra.CotangentSpace R H)]
+theorem rootHom_comp_eq_scaleBialgHom_comp [Module.Projective R (Bialgebra.CotangentSpace R H)]
     [P.IsReduced] {i : ι} {c : R}
     (h : Derivation.dualCotangentMap f
         (Derivation.cotangentLinearEquiv.symm (D'.rootVector (e.indexEquiv i))) =
       c • Derivation.cotangentLinearEquiv.symm (D.rootVector i)) :
-    (D'.rootHom (e.indexEquiv i)).hom.comp f = (gaScale c).comp (D.rootHom i).hom := by
+    (D'.rootHom (e.indexEquiv i)).hom.comp f = (scaleBialgHom c).comp (D.rootHom i).hom := by
   have hroot : e.weightEquiv (P.root i) = Q.root (e.indexEquiv i) := by
     simp [RootPairing.Hom.root_weightMap_apply]
   refine (hT ▸ (D'.hasConjugationWeight _).comp f).eq_of_coeff_one
@@ -101,7 +101,7 @@ theorem rootHom_comp_eq_gaScale_comp [Module.Projective R (Bialgebra.CotangentSp
         (Multiplicative.ofAdd (P.root i)) = Multiplicative.ofAdd (Q.root (e.indexEquiv i)) := by
       simp [RootPairing.Hom.root_weightMap_apply]
     rw [T.hom_reindex_coordinateMap, ← hα]
-    exact ((D.hasConjugationWeight i).gaScale_comp c).mapDomainBialgHom_comp _
+    exact ((D.hasConjugationWeight i).scale c).mapDomainBialgHom_comp _
   · have hn' : e.weightEquiv.toAddEquiv.symm (n • Q.root (e.indexEquiv i)) = n • P.root i := by
       rw [← hroot, ← map_nsmul]
       exact e.weightEquiv.toAddEquiv.symm_apply_apply _
@@ -115,12 +115,13 @@ theorem rootHom_comp_eq_gaScale_comp [Module.Projective R (Bialgebra.CotangentSp
 /-- **Homomorphisms on opposite root groups.** Let `φ : G' → G` restrict on the tori to the
 isomorphism given by `e`, and let `c` be a unit. If `φ(x'_{e(i)}(t)) = x_i(c t)`, then
 `φ(x'_{-e(i)}(t)) = x_{-i}(c⁻¹ t)`. -/
-theorem rootHom_reflectionPerm_comp_eq_gaScale_comp {i : ι} {c : Rˣ}
-    (h : (D'.rootHom (e.indexEquiv i)).hom.comp f = (gaScale (c : R)).comp (D.rootHom i).hom) :
+theorem rootHom_reflectionPerm_comp_eq_scaleBialgHom_comp {i : ι} {c : Rˣ}
+    (h : (D'.rootHom (e.indexEquiv i)).hom.comp f =
+      (scaleBialgHom (c : R)).comp (D.rootHom i).hom) :
     (D'.rootHom (Q.reflectionPerm (e.indexEquiv i) (e.indexEquiv i))).hom.comp f =
-      (gaScale (↑c⁻¹ : R)).comp (D.rootHom (P.reflectionPerm i i)).hom := by
+      (scaleBialgHom (↑c⁻¹ : R)).comp (D.rootHom (P.reflectionPerm i i)).hom := by
   have h₁ := (D'.hasOppositeRootRelation (e.indexEquiv i) (LaurentPolynomial R)).comp f
-  have h₂ := (D.hasOppositeRootRelation i (LaurentPolynomial R)).gaScale_comp c ↑c⁻¹
+  have h₂ := (D.hasOppositeRootRelation i (LaurentPolynomial R)).scale c ↑c⁻¹
   rw [h, cocharacter_coroot_comp_of_comp_eq_reindex e hT] at h₁
   exact BialgHom.HasOppositeRootRelation.right_unique (a := 1) (by simpa using h₁)
     (by simpa using h₂)
@@ -137,17 +138,17 @@ over `R` on the root group of `j`. -/
 private theorem exists_map_id_eq_rootHom_comp {S : Type u} [CommRing S] [Algebra R S]
     {F : S ⊗[R] H →ₐc[S] S ⊗[R] L} {i : ι} {j : ι'} {c : R}
     (h : ((D'.baseChange S).rootHom j).hom.comp F =
-      (gaScale (algebraMap R S c)).comp ((D.baseChange S).rootHom i).hom) :
+      (scaleBialgHom (algebraMap R S c)).comp ((D.baseChange S).rootHom i).hom) :
     ∃ f : H →ₐc[R] SymmetricAlgebra R R,
       (Bialgebra.TensorProduct.map (.id S S) (D'.rootHom j).hom).comp F =
         Bialgebra.TensorProduct.map (.id S S) f := by
-  refine ⟨(gaScale c).comp (D.rootHom i).hom, ?_⟩
+  refine ⟨(scaleBialgHom c).comp (D.rootHom i).hom, ?_⟩
   -- Multiplication by `c` commutes with the change of coordinates on the root group.
-  have hc : (gaScale (algebraMap R S c)).comp ((D.baseChange S).rootHom i).hom =
+  have hc : (scaleBialgHom (algebraMap R S c)).comp ((D.baseChange S).rootHom i).hom =
       (gaScalarTensorBialgEquiv (k := R) (K := S)).toBialgHom.comp
-        (Bialgebra.TensorProduct.map (.id S S) ((gaScale c).comp (D.rootHom i).hom)) := by
+        (Bialgebra.TensorProduct.map (.id S S) ((scaleBialgHom c).comp (D.rootHom i).hom)) := by
     rw [hom_baseChange_rootHom, TauCeti.Bialgebra.TensorProduct.map_id_comp, ← BialgHom.comp_assoc,
-      ← BialgHom.comp_assoc, gaScalarTensorBialgEquiv_comp_map_gaScale]
+      ← BialgHom.comp_assoc, gaScalarTensorBialgEquiv_comp_map_scaleBialgHom]
   rwa [hc, hom_baseChange_rootHom, BialgHom.comp_assoc, BialgEquiv.toBialgHom_comp_inj] at h
 
 variable (S : Type u) [CommRing S] [Algebra R S] [FaithfulSMul R S] [IsNoetherianRing R]
@@ -198,10 +199,10 @@ theorem existsUnique_map_eq_of_rootVector
       classical
       simpa [RootPairing.Base.support_map_eq] using hj
     rintro ⟨j, hj | hj⟩ <;> obtain ⟨i, hi, hij⟩ := hsupp hj <;> obtain ⟨c, hc⟩ := hD i hi <;>
-      have h := (D.baseChange S).rootHom_comp_eq_gaScale_comp (D'.baseChange S) e hT' hc
+      have h := (D.baseChange S).rootHom_comp_eq_scaleBialgHom_comp (D'.baseChange S) e hT' hc
     · exact D.exists_map_id_eq_rootHom_comp D' (hij ▸ h)
-    · have h' := (D.baseChange S).rootHom_reflectionPerm_comp_eq_gaScale_comp (D'.baseChange S) e
-        hT' (c := Units.map (algebraMap R S).toMonoidHom c) h
+    · have h' := (D.baseChange S).rootHom_reflectionPerm_comp_eq_scaleBialgHom_comp
+        (D'.baseChange S) e hT' (c := Units.map (algebraMap R S).toMonoidHom c) h
       rw [hij, Q.reflectionPerm_reflectionPerm_self] at h'
       exact D.exists_map_id_eq_rootHom_comp D' (c := ↑c⁻¹) (by simpa using h')
 

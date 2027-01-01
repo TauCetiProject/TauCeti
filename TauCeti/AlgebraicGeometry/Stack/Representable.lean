@@ -234,9 +234,8 @@ theorem IsRepresentableBySpace.twoFiberProduct_ofSheafMap {P : SchPseudofunctor.
   obtain ⟨f, hf⟩ := exists_ofSheafMap_eq (φ ≫ j)
   have hfg : IsRepresentableBySpace (twoFiberProduct.{u + 1, u} (ofSheafMap f) (ofSheafMap g)) := by
     have hsq := IsPullback.of_hasPullback f g
-    have hlift := (isPullback_iff_isEquivalence_lift_ofSheafMap_app
-      (ofSheafMapCompIsoOfEq hsq.w)).1 hsq
-    exact @IsRepresentableBySpace.of_isEquivalence _ _ _ (fun S ↦ hlift S.as.unop)
+    obtain ⟨ψ, _, -⟩ := exists_isEquivalence_twoFiberProduct_ofSheafMap hsq
+    exact .of_isEquivalence ψ
       (isRepresentableBySpace_ofSheaf _
         ((Spaces.isAlgebraicSpace_pullback hF hG hH.isSheaf hH.representableDiagonal f.hom
           g.hom).of_iso (hsq.map (sheafToPresheaf _ _)).isoPullback.symm))
