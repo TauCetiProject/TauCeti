@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.MeasurableSpace.Prod
 public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
+public import TauCeti.Algebra.Group.Subgroup.MulSup
 import Mathlib.MeasureTheory.Group.Pointwise
 import TauCeti.Algebra.Group.Subgroup.Pointwise.Set
 import TauCeti.GroupTheory.Coset.SubgroupOf
@@ -26,6 +27,9 @@ The product of a countable subgroup and a measurable set is measurable
 
 A subgroup that contains a measurable subgroup of countable index is measurable
 (`Subgroup.measurableSet_of_countable_quotient`).
+
+In a commutative group, the product map `H × K →* H ⊔ K` of two subgroups is measurable
+(`Subgroup.measurable_mulSup`).
 
 A measurable embedding carries the graph of a family of subgroups to the graph
 of their images (`Subgroup.measurableSet_mem_map_of_measurableSet`). This applies
@@ -78,6 +82,15 @@ theorem measurableSet_of_countable_quotient {G : Type*} [Group G] [MeasurableSpa
   refine ⟨fun hx ↦ ⟨QuotientGroup.mk ⟨x, hx⟩, ?_⟩, fun ⟨q, hq⟩ ↦ ?_⟩
   · exact mem_subgroupOf.1 (QuotientGroup.eq.1 (QuotientGroup.out_eq' _))
   · exact (K.mul_mem_cancel_left (inv_mem q.out.property)).1 (hHK hq)
+
+/-- The product map `H × K →* H ⊔ K` of two subgroups of a commutative group is measurable. -/
+@[to_additive (attr := fun_prop) /-- The sum map `H × K →+ H ⊔ K` of two additive subgroups of a
+commutative additive group is measurable. -/]
+theorem measurable_mulSup {G : Type*} [CommGroup G] [MeasurableSpace G] [MeasurableMul₂ G]
+    (H K : Subgroup G) : Measurable (mulSup H K) := by
+  refine measurable_comap_iff.2 ?_
+  simp only [Function.comp_def, coe_mulSup]
+  fun_prop
 
 variable {G Y Ω : Type*} [Group G] [MeasurableSpace G] [Group Y] [MeasurableSpace Y]
   [MeasurableSpace Ω]
