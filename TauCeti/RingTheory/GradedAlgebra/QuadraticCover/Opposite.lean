@@ -52,7 +52,8 @@ local notation "C" => congrAlong G.opGradeZeroRingEquiv.toEquiv (G.oppositePiece
   simp
 
 /-- The quadratic relations of the opposite grading are the transported opposite relations. -/
-@[simp↓] theorem mem_degreeTwoRelations_opposite_iff (z : BalancedTensorProduct k S₀ᵐᵒᵖ (O V) (O V)) :
+@[simp↓] theorem mem_degreeTwoRelations_opposite_iff
+    (z : BalancedTensorProduct k S₀ᵐᵒᵖ (O V) (O V)) :
     C z ∈ G.opposite.degreeTwoRelations ↔ z ∈ oppositeRelations G.degreeTwoRelations := by
   obtain ⟨r, rfl⟩ := (OppositeBimodule.tensorEquiv k S₀ V V).surjective z
   rw [tensorEquiv_mem_oppositeRelations_iff, ← oppositePair_apply,
