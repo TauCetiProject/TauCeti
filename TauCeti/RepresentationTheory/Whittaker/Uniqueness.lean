@@ -82,10 +82,8 @@ theorem rank_whittakerFunctionals_le_one_of_isWhittakerGeneric_smoothDual [IsAlg
     [IsAdmissible ρ] (hρ : ρ.IsIrreducible) (hψ : ψ ≠ 1)
     (h : IsWhittakerGeneric (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual ψ) :
     Module.rank k (ρ.whittakerFunctionals ψ) ≤ 1 := by
-  have hinv : (adjacentChar ψ⁻¹ 1)⁻¹ = adjacentChar ψ (1 : Fin n → F) :=
-    MonoidHom.ext fun u ↦ inv_eq_of_mul_eq_one_left (adjacentChar_mul_adjacentChar_inv ψ 1 u)
   rw [← isWhittakerGeneric_inv_iff, isWhittakerGeneric_iff_ne_bot, whittakerFunctionals_def,
-    hinv] at h
+    adjacentChar_inv, inv_inv (adjacentChar ψ 1)] at h
   have hG := GeneralLinear.hasCofinalUnitProOrder_of_charZero (A := k) F (Fin (n + 1))
   obtain ⟨U₀, hU₀, h₀, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
   rw [whittakerFunctionals_def]
