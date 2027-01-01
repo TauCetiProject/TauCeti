@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.SpecificLimits.ReciprocalSeries
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 
 /-!
 # The countable transfer operator on continuous functions
@@ -54,6 +55,11 @@ spectral gap on vertical lines govern the renewal count `TauCeti.wordCount`.
 * `TauCeti.transferOp_iterate_apply`, `TauCeti.norm_transferOp_iterate_le_of_bound`: powers are
   word sums, `L_s^m f (w) = ∑_{|u| = m} exp (-s T_u (w)) f (F_u w)` over the words of length `m`
   read chronologically, with the geometric bound on their norms.
+* `TauCeti.transferOp_iterate_ofReal`, `TauCeti.summable_exp_neg_mul_wordDelay_mul_norm`:
+  for a real parameter greater than one, the real word series for bounded inputs on `Δ`
+  and summability of the real weights times their norms at points of `Δ`.
+* `TauCeti.norm_transferOp_iterate_le`: for `1 < Re s`, the domination
+  `|L_s^m f| ≤ L_{Re s}^m |f|` on `Δ`, for `f` bounded on `Δ`.
 * `TauCeti.continuousOn_transferOp`: for `1 < Re s` the operator maps functions continuous on `Δ`
   to functions continuous on `Δ`, by the Weierstrass M-test.
 * `TauCeti.transferOpCLM_apply`, `TauCeti.transferOpCLM_pow_apply`: for `1 < Re s` the bundled
@@ -185,14 +191,36 @@ theorem norm_transferOp_le (s : ℂ) (f : (Fin d → ℝ) → ℂ) (x : Fin d �
     exact tsum_nonneg fun _ => norm_nonneg _
 
 open scoped ComplexOrder in
+/-- At a real parameter the transfer operator is nonnegative at an evaluation point if
+the input is nonnegative at every branch image of that point. -/
+theorem transferOp_nonneg_of_nonneg_branchMap (σ : ℝ) {f : (Fin d → ℝ) → ℂ}
+    {x : Fin d → ℝ} (hf : ∀ a : ℕ × Fin d, 0 ≤ f (branchMap a x)) :
+    0 ≤ transferOp d (σ : ℂ) f x := by
+  rw [transferOp_def]
+  refine tsum_nonneg fun a => mul_nonneg ?_ (hf a)
+  rw [branchWeight_ofReal]
+  exact Complex.zero_le_real.2 (Real.exp_pos _).le
+
+open scoped ComplexOrder in
 /-- **Positivity.** At a real parameter `σ`, if `f ≥ 0` on the simplex (in the partial order of
 `ℂ`, so `f` is real and nonnegative there) then `L_σ f ≥ 0` on the simplex. -/
 theorem transferOp_nonneg (σ : ℝ) {f : (Fin d → ℝ) → ℂ}
     (hf : ∀ y ∈ orderedSimplex d, 0 ≤ f y) {x : Fin d → ℝ} (hx : x ∈ orderedSimplex d) :
     0 ≤ transferOp d σ f x := by
-  refine tsum_nonneg fun a => mul_nonneg ?_ (hf _ (branchMap_mem_orderedSimplex a hx))
-  rw [branchWeight_ofReal]
-  exact Complex.zero_le_real.2 (Real.exp_pos _).le
+  exact transferOp_nonneg_of_nonneg_branchMap σ
+    (fun a => hf _ (branchMap_mem_orderedSimplex a hx))
+
+open scoped ComplexOrder in
+/-- Iterating the transfer operator at a real parameter preserves nonnegativity
+of an everywhere nonnegative input, at every evaluation point. -/
+theorem transferOp_iterate_nonneg (σ : ℝ) {f : (Fin d → ℝ) → ℂ}
+    (hf : ∀ y, 0 ≤ f y) (m : ℕ) (x : Fin d → ℝ) :
+    0 ≤ (transferOp d (σ : ℂ))^[m] f x := by
+  induction m generalizing x with
+  | zero => exact hf x
+  | succ m ih =>
+    rw [Function.iterate_succ_apply']
+    exact transferOp_nonneg_of_nonneg_branchMap σ (fun a => ih _)
 
 /-! ### Linearity -/
 
@@ -346,6 +374,53 @@ theorem norm_transferOp_iterate_le_of_bound {s : ℂ} (hs : 1 < s.re) {f : (Fin 
   obtain ⟨hsum, hle, heq⟩ := transferOp_iterate_aux hs hf m hx
   rw [heq]
   exact (norm_tsum_le_tsum_norm hsum).trans hle
+
+/-- At a point of the ordered simplex, the real word weights at `σ > 1` times the
+norms of a function into a seminormed additive group form a summable family if the function
+is bounded on the simplex. -/
+theorem summable_exp_neg_mul_wordDelay_mul_norm {E : Type*} [SeminormedAddGroup E] {σ : ℝ}
+    (hσ : 1 < σ) {f : (Fin d → ℝ) → E} {C : ℝ}
+    (hf : ∀ y ∈ orderedSimplex d, ‖f y‖ ≤ C) (m : ℕ) {w : Fin d → ℝ}
+    (hw : w ∈ orderedSimplex d) :
+    Summable fun u : Fin m → ℕ × Fin d =>
+      Real.exp (-σ * wordDelay (List.ofFn u) w) * ‖f (wordMap (List.ofFn u) w)‖ := by
+  refine (summable_norm_exp_wordDelay_mul (s := (σ : ℂ)) (f := fun y => (‖f y‖ : ℂ))
+    (C := C) (by simpa only [Complex.ofReal_re] using hσ) (fun y hy => ?_) m hw).congr ?_
+  · simpa only [Complex.norm_real, Real.norm_of_nonneg (norm_nonneg _)] using hf y hy
+  · intro u
+    rw [norm_mul, Complex.norm_exp_mul_ofReal, Complex.neg_re, Complex.ofReal_re,
+      Complex.norm_real, Real.norm_of_nonneg (norm_nonneg _)]
+
+/-- For `1 < σ`, on the ordered simplex, iterates of the transfer operator at the real parameter
+`σ`, applied to a bounded real function, are given by a real series over words. -/
+theorem transferOp_iterate_ofReal {σ : ℝ} (hσ : 1 < σ)
+    {h : (Fin d → ℝ) → ℝ} {K : ℝ} (hh : ∀ y ∈ orderedSimplex d, ‖h y‖ ≤ K)
+    (m : ℕ) {w : Fin d → ℝ} (hw : w ∈ orderedSimplex d) :
+    (transferOp d (σ : ℂ))^[m] (fun y => (h y : ℂ)) w =
+      ((∑' u : Fin m → ℕ × Fin d,
+        Real.exp (-σ * wordDelay (List.ofFn u) w) * h (wordMap (List.ofFn u) w) : ℝ) : ℂ) := by
+  rw [transferOp_iterate_apply (s := (σ : ℂ)) (f := fun y => (h y : ℂ)) (C := K)
+    (by simpa using hσ) (fun y hy => by simpa using hh y hy) m hw]
+  have hterm : ∀ u : Fin m → ℕ × Fin d,
+      Complex.exp (-(σ : ℂ) * wordDelay (List.ofFn u) w) * (h (wordMap (List.ofFn u) w) : ℂ) =
+        ((Real.exp (-σ * wordDelay (List.ofFn u) w) * h (wordMap (List.ofFn u) w) : ℝ) : ℂ) := by
+    intro u
+    rw [Complex.ofReal_mul, Complex.ofReal_exp, Complex.ofReal_mul, Complex.ofReal_neg]
+  rw [tsum_congr hterm, ← Complex.ofReal_tsum]
+
+/-- For `1 < Re s`, on the ordered simplex, iterates of the transfer operator are dominated by the
+iterates at the real part of the parameter, applied to the norm of a function bounded on Δ. -/
+theorem norm_transferOp_iterate_le {s : ℂ} (hs : 1 < s.re) {f : (Fin d → ℝ) → ℂ} {C : ℝ}
+    (hf : ∀ y ∈ orderedSimplex d, ‖f y‖ ≤ C) (m : ℕ) {w : Fin d → ℝ}
+    (hw : w ∈ orderedSimplex d) :
+    ‖(transferOp d s)^[m] f w‖ ≤
+      ((transferOp d (s.re : ℂ))^[m] (fun y => (‖f y‖ : ℂ)) w).re := by
+  rw [transferOp_iterate_ofReal (h := fun y => ‖f y‖) hs
+      (fun y hy => by simpa using hf y hy) m hw, Complex.ofReal_re,
+    transferOp_iterate_apply hs hf m hw]
+  refine (norm_tsum_le_tsum_norm (summable_norm_exp_wordDelay_mul hs hf m hw)).trans_eq ?_
+  refine tsum_congr fun u => ?_
+  rw [norm_mul, Complex.norm_exp_mul_ofReal, Complex.neg_re]
 
 /-! ### Continuity -/
 
