@@ -13,6 +13,7 @@ import TauCeti.Algebra.Category.ModuleCat.Tower.Completion
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Nilpotent
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # The limit of an adic tower of rings
@@ -137,22 +138,13 @@ include hfg
 /-- A finitely generated ideal of the limit has the same image as `J` in each `Aₙ`. -/
 private theorem exists_fg_map_eq : ∃ K : Ideal R, K.FG ∧
     ∀ n, K.map (π n) = (RingHom.ker (π 0)).map (π n) := by
-  have hsurj := h.π_surjective hτ
   have hone := h.map_ker_π_zero_one hτ
-  obtain ⟨s, hs, hspan⟩ := Submodule.fg_def.1 hfg
-  choose g hg using hsurj 1
-  let K : Ideal R := Ideal.span (g '' s)
-  have hK1 : K.map (π 1) = RingHom.ker (τ 0) := by
-    rw [Ideal.map_span, Set.image_image, Set.image_congr fun a _ ↦ hg a, Set.image_id']
-    exact hspan
-  have hK0 : K ≤ RingHom.ker (π 0) := Ideal.span_le.2 fun x ⟨a, ha, hax⟩ ↦ by
-    rw [SetLike.mem_coe, RingHom.mem_ker, ← h.τ_π 0, ← hax, hg]
-    exact RingHom.mem_ker.1 (hspan ▸ Ideal.subset_span ha)
-  refine ⟨K, Submodule.fg_span (hs.image g), fun n ↦ (Ideal.map_mono hK0).antisymm ?_⟩
+  obtain ⟨K, hK0, hKfg, hK1⟩ := Ideal.exists_fg_le_map_of_le_map hfg hone.ge
+  refine ⟨K, hKfg, fun n ↦ (Ideal.map_mono hK0).antisymm ?_⟩
   obtain _ | n := n
   · rw [Ideal.map_eq_bot_iff_le_ker _ |>.2 le_rfl]
     exact bot_le
-  exact h.map_ker_π_zero_le hτ hker K (Submodule.fg_span (hs.image g)) (hone.trans hK1.symm).le n
+  exact h.map_ker_π_zero_le hτ hker K hKfg (hone.le.trans hK1) n
 
 omit hfg in
 /-- The tower of modules is `K`-adic when `K` has the same images as `J`. -/

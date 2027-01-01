@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import TauCeti.RingTheory.Jacobson.Basic
+import Mathlib.CategoryTheory.Functor.OfSequence
+import TauCeti.CategoryTheory.Limits.Replete
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
@@ -146,28 +148,20 @@ theorem eq_lift {x : ∀ n, A n} (hx : ∀ n, τ n (x (n + 1)) = x n) {r : R}
     (hr : ∀ n, π n r = x n) : r = h.lift x hx :=
   h.ext fun n => by rw [hr, π_lift]
 
+open CategoryTheory Limits in
 /-- If all transitions of the tower are surjective, then so are the projections of its limit. -/
 theorem π_surjective (hτ : ∀ n, Function.Surjective (τ n)) (n : ℕ) :
     Function.Surjective (π n) := fun a => by
-  choose s hs using hτ
-  -- Below level `n` apply the transitions to `a`; above level `n` choose preimages.
-  let x : ∀ m, A m := fun m =>
-    if hm : m ≤ n then Nat.decreasingInduction (motive := fun k _ => A k) (fun k _ b => τ k b) a hm
-    else Nat.leRec (motive := fun k _ => A k) a (fun k _ b => s k b) (Nat.le_of_not_ge hm)
-  have hxn : x n = a := by simp [x]
-  have hup (m : ℕ) (hm : n ≤ m) : x (m + 1) = s m (x m) := by
-    have hx (k : ℕ) (hk : n ≤ k) :
-        x k = Nat.leRec (motive := fun k _ => A k) a (fun k _ b => s k b) hk := by
-      obtain rfl | hlt := hk.eq_or_lt
-      · rw [hxn, Nat.leRec_self]
-      · exact dite_eq_right (Nat.not_le.2 hlt)
-    rw [hx m hm, hx (m + 1) (Nat.le_succ_of_le hm), Nat.leRec_succ _ _ hm]
-  have hx (m : ℕ) : τ m (x (m + 1)) = x m := by
-    obtain hm | hm := Nat.lt_or_ge m n
-    · simp only [x, dite_eq_left hm.le, dite_eq_left (Nat.succ_le_of_lt hm)]
-      exact (Nat.decreasingInduction_succ_left _ _ (Nat.succ_le_of_lt hm) hm.le).symm
-    · rw [hup m hm, hs]
-  exact ⟨h.lift x hx, by rw [π_lift, hxn]⟩
+  let F := Functor.ofOpSequence (X := A) fun m => TypeCat.ofHom (τ m)
+  have hF (m : ℕ) : F.map (homOfLE m.le_succ).op = TypeCat.ofHom (τ m) :=
+    Functor.ofOpSequence_map_homOfLE_succ _ m
+  have hepi := IsReplete.epi_π_app (fun m => hF m ▸ (epi_iff_surjective _).2 (hτ m))
+    (Types.limitConeIsLimit F) n
+  obtain ⟨x, hx⟩ := (epi_iff_surjective _).1 hepi a
+  -- The terms of `F` are the types `A m`, by unfolding `Functor.ofOpSequence`.
+  have hcomp (m : ℕ) : τ m (x.val ⟨m + 1⟩) = x.val ⟨m⟩ :=
+    (ConcreteCategory.congr_hom (hF m) _).symm.trans (x.property (homOfLE m.le_succ).op)
+  exact ⟨h.lift (fun m => x.val ⟨m⟩) hcomp, (h.π_lift _ hcomp n).trans hx⟩
 
 section liftRingHom
 
