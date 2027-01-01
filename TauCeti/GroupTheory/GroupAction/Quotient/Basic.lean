@@ -214,6 +214,10 @@ the cosets of its image fixed by `f g` have equal `Nat.card`. Infinite fixed set
 theorem AddSubgroup.natCard_fixedBy_map_of_surjective {G G' : Type*} [AddGroup G] [AddGroup G']
     {H : AddSubgroup G} {f : G →+ G'} (hf : Function.Surjective f) (h : f.ker ≤ H) (g : G) :
     Nat.card (AddAction.fixedBy (G' ⧸ H.map f) (f g)) = Nat.card (AddAction.fixedBy (G ⧸ H) g) :=
+  -- `to_additive` cannot translate the proof because `congrOfSurjectiveOfKerLe` and its
+  -- computation on representatives have no additive counterparts. Under `Multiplicative`,
+  -- the kernel inclusion and subgroup image are definitionally the same, as are the coset
+  -- spaces, their translation actions and hence the `fixedBy` sets.
   Subgroup.natCard_fixedBy_map_of_surjective (H := H.toSubgroup) (f := f.toMultiplicative)
     hf h (Multiplicative.ofAdd g)
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.QuotientGroup.Basic
-public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 
 /-!
@@ -31,8 +30,6 @@ themselves, so it cannot reindex a family.
   `(G ⧸ N) ⧸ H.map (mk' N) ≃ G ⧸ (H ⊔ N)`, sending the class of `g` to the class of `g`.
 * `QuotientGroup.quotientEquivQuotientMapOfLE`: for `N ≤ H`, the bijection
   `G ⧸ H ≃ (G ⧸ N) ⧸ H.map (mk' N)` in the direction of the quotient map `G → G ⧸ N`.
-* `Subgroup.natCard_fixedBy_map_mk'` shows that for `N ≤ H`, passing to `G ⧸ N` preserves
-  `Nat.card` of the set of cosets fixed by each element. Infinite fixed sets count as zero.
 -/
 
 public section
@@ -126,21 +123,3 @@ theorem quotientEquivQuotientMapOfLE_smul {H N : Subgroup G} [N.Normal] (h : N �
     (quotientEquivQuotientMapOfLE_mk h) g x
 
 end QuotientGroup
-
-namespace Subgroup
-
-open MulAction QuotientGroup
-
-variable {G : Type*} [Group G] {H N : Subgroup G}
-
-/-- Quotienting by a normal subgroup contained in `H` preserves `Nat.card` of the set of
-cosets of `H` fixed by `g`. This value is zero for an infinite fixed set. -/
-@[to_additive /-- Quotienting by a normal additive subgroup contained in `H` preserves
-`Nat.card` of the set of cosets of `H` fixed by `g`. This value is zero for an infinite
-fixed set. -/]
-theorem natCard_fixedBy_map_mk' [N.Normal] (h : N ≤ H) (g : G) :
-    Nat.card (fixedBy ((G ⧸ N) ⧸ H.map (mk' N)) (mk' N g)) =
-      Nat.card (fixedBy (G ⧸ H) g) :=
-  natCard_fixedBy_map_of_surjective (mk'_surjective N) (by rwa [ker_mk']) g
-
-end Subgroup

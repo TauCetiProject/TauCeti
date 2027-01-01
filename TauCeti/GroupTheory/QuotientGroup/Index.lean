@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.OrderOfElement
-public import TauCeti.GroupTheory.Index.Map
 public import TauCeti.GroupTheory.QuotientGroup.ThirdIso
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 
@@ -23,8 +22,6 @@ the original group. It is the `Nat.card` shadow of the coset-space bijection
 
 * `Subgroup.index_map_mk'_eq_index_sup`: the index of the image of `H` in `G ⧸ N` is the
   index of `H ⊔ N` in `G`.
-* `Subgroup.finiteIndex_map_mk'_iff_of_le` shows that for `N ≤ H`, the image of `H` in
-  `G ⧸ N` has finite index exactly when `H` does in `G`.
 * `Subgroup.index_comap_subtype_eq_card_map`: the index of the preimage of `N` in `H` is the order
   of the image of `H` in `G ⧸ N`.
 * `Subgroup.orderOf_mk_eq_index_of_index_prime_of_notMem`, `Subgroup.quotientPrimeEquiv`: an element
@@ -45,15 +42,6 @@ quotienting subgroup: the two coset spaces are in bijection, by
 theorem index_map_mk'_eq_index_sup (H N : Subgroup G) [N.Normal] :
     (H.map (QuotientGroup.mk' N)).index = (H ⊔ N).index :=
   Nat.card_congr (QuotientGroup.quotientQuotientEquivQuotientSup H N)
-
-/-- If `N ≤ H`, the image of `H` in `G ⧸ N` has finite index exactly when `H` has finite index
-in `G`. -/
-@[to_additive /-- If `N ≤ H`, the image of the additive subgroup `H` in `G ⧸ N` has finite index
-exactly when `H` has finite index in `G`. -/]
-theorem finiteIndex_map_mk'_iff_of_le {H N : Subgroup G} [N.Normal] (h : N ≤ H) :
-    (H.map (QuotientGroup.mk' N)).FiniteIndex ↔ H.FiniteIndex :=
-  finiteIndex_map_iff_of_ker_le (QuotientGroup.mk'_surjective N)
-    (by rwa [QuotientGroup.ker_mk'])
 
 /-- The index of the preimage of a normal subgroup `N` in a subgroup `H` is the order of the image
 of `H` in the quotient by `N`. -/

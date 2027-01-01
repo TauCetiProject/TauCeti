@@ -24,7 +24,8 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] 
 
 /-- In a compact group, reduction modulo an open normal subgroup tests almost conjugacy of
 any two subgroups containing it. These subgroups are automatically open. -/
-theorem almostConjugateOfFiniteIndex_iff_map_of_isOpen {H K N : Subgroup G} [N.Normal]
+theorem almostConjugateOfFiniteIndex_iff_almostConjugate_map_of_isOpen
+    {H K N : Subgroup G} [N.Normal]
     (hN : IsOpen (N : Set G)) (h : N ≤ H ⊓ K) :
     H.AlmostConjugateOfFiniteIndex K ↔
       (H.map (QuotientGroup.mk' N)).AlmostConjugate (K.map (QuotientGroup.mk' N)) := by

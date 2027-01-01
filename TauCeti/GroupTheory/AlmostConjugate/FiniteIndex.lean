@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.AlmostConjugate
-public import TauCeti.GroupTheory.QuotientGroup.Index
+public import TauCeti.GroupTheory.Index.Map
+public import TauCeti.GroupTheory.QuotientGroup.ThirdIso
 import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
