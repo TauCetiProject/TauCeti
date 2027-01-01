@@ -64,8 +64,9 @@ the functions are assumed to be `P`-almost everywhere measurable.
 * `TauCeti.IsNumeraireFor.erealIntegral_log_div_nonpos`: the expected logarithm of the ratio of an
   element of `𝓔` to a numeraire for the logarithm is nonpositive.
 * `TauCeti.isNumeraireFor_one_iff`: when the constant `1` is a numeraire.
-* `MeasureTheory.Measure.maxEVarUtility_log_eq_zero_of_mem`: the maximal expected logarithm is `0`
-  if the alternative is a probability measure of the null, whose measures have mass at most `1`.
+* `TauCeti.isNumeraireFor_one_of_mem_effectiveSet`, `TauCeti.isNumeraire_one`: `1` is a numeraire
+  of the e-variables for `S` if the alternative is a probability measure in the effective null of
+  `S`, whose measures have mass at most `1`.
 * `MeasureTheory.Measure.AbsolutelyContinuous.isNumeraire_rnDeriv`: for one law `Q` and a
   probability measure `P ≪ Q`, the likelihood ratio `dP/dQ` is a numeraire.
 
@@ -468,18 +469,21 @@ theorem IsNumeraire.ae_ne_zero (hX : IsNumeraire X S P) (hS : ∀ μ ∈ S, μ u
     ∀ᵐ ω ∂P, X ω ≠ 0 :=
   IsNumeraireFor.ae_ne_zero hX (by simp) (isEVar_one_iff.2 hS) hX.mem.measurable.aemeasurable
 
-/-- If the alternative `P` is a probability measure of the null `S`, and the measures of `S` have
-mass at most `1`, then `1` is a numeraire e-variable. -/
-theorem isNumeraire_one [IsProbabilityMeasure P] (hS : ∀ μ ∈ S, μ univ ≤ 1) (hP : P ∈ S) :
-    IsNumeraire 1 S P :=
+/-- If the alternative `P` is a probability measure in the effective null of `S`, and the measures
+of `S` have mass at most `1`, then `1` is a numeraire of the e-variables for `S`, for every
+utility. -/
+theorem isNumeraireFor_one_of_mem_effectiveSet [IsProbabilityMeasure P] (U : EVarUtility)
+    (hS : ∀ μ ∈ S, μ univ ≤ 1) (hP : P ∈ effectiveSet S) :
+    IsNumeraireFor U 1 {Y | IsEVar Y S} P :=
   (isEVarClass_isEVar S hS).isNumeraireFor_one_iff.2 <|
-    .inr fun _ hY ↦ hY.anti (singleton_subset_iff.2 hP)
+    .inr fun Y hY ↦ isEVar_singleton_iff.2 ⟨hY.measurable, mem_effectiveSet_iff.1 hP Y hY⟩
 
-/-- If the alternative `P` is a probability measure of the null `S`, and the measures of `S` have
-mass at most `1`, the maximal expected logarithm of an e-variable for `S` is `0`. -/
-theorem _root_.MeasureTheory.Measure.maxEVarUtility_log_eq_zero_of_mem [IsProbabilityMeasure P]
-    (hS : ∀ μ ∈ S, μ univ ≤ 1) (hP : P ∈ S) : P.maxEVarUtility S .log = 0 := by
-  simpa using (isNumeraire_one hS hP).maxEVarUtility_eq
+/-- If the alternative `P` is a probability measure in the effective null of `S`, for example a
+measure of `S`, and the measures of `S` have mass at most `1`, then `1` is a numeraire
+e-variable. -/
+theorem isNumeraire_one [IsProbabilityMeasure P] (hS : ∀ μ ∈ S, μ univ ≤ 1)
+    (hP : P ∈ effectiveSet S) : IsNumeraire 1 S P :=
+  isNumeraireFor_one_of_mem_effectiveSet .log hS hP
 
 /-- **The numeraire for one law**: if the probability measure `P` is absolutely continuous with
 respect to `Q` and has a Lebesgue decomposition with respect to it, for example if `Q` is σ-finite,
