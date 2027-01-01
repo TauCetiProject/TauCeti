@@ -9,13 +9,12 @@ public import Mathlib.Topology.Instances.CantorSet
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 public import TauCeti.Topology.MetricSpace.BoxCountingDimension
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SelfSimilarMeasure
-public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
+public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SymmetricCantor
 
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import TauCeti.Data.Real.Supremum
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.DimensionUpperBound
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.NaturalMeasure
-import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.SMulAdd
 
 /-!
 # The dimensions and Hausdorff measures of Cantor sets
@@ -26,10 +25,6 @@ outer intervals of proportion `c` of each interval. This file proves that its Ha
 the dimension `s = log 2 / log (1 / c)` is exactly `1`, so that its Hausdorff dimension is `s`. Both
 of its box-counting dimensions equal `s` as well. For Mathlib's middle-thirds `cantorSet`, which is
 the case `c = 1/3`, the three dimensions are `log 2 / log 3`.
-
-## Main definitions
-
-* `TauCeti.symmetricCantorIFS`: the similarity system `x ↦ c x`, `x ↦ c x + (1 - c)` on `ℝ`.
 
 ## Main statements
 
@@ -84,47 +79,7 @@ namespace TauCeti
 
 variable {c : ℝ} {K : Set ℝ}
 
-/-! ### The system -/
-
-/-- The similarity system `x ↦ c x`, `x ↦ c x + (1 - c)` on `ℝ`, with both ratios equal to `c`.
-For `c ≤ 1/2` its attractor is the symmetric Cantor set of ratio `c`. -/
-noncomputable def symmetricCantorIFS (c : ℝ) (hc₀ : 0 < c) (hc₁ : c < 1) : IFS Bool ℝ :=
-  smulAddIFS (fun _ ↦ c) (fun b ↦ cond b (1 - c) 0) (fun _ ↦ hc₀.ne')
-    (fun _ ↦ by rwa [Real.norm_of_nonneg hc₀.le])
-
-@[simp]
-theorem symmetricCantorIFS_false (hc₀ : 0 < c) (hc₁ : c < 1) :
-    symmetricCantorIFS c hc₀ hc₁ false = fun x ↦ c * x := by
-  ext x
-  simp [symmetricCantorIFS]
-
-@[simp]
-theorem symmetricCantorIFS_true (hc₀ : 0 < c) (hc₁ : c < 1) :
-    symmetricCantorIFS c hc₀ hc₁ true = fun x ↦ c * x + (1 - c) := by
-  ext x
-  simp [symmetricCantorIFS]
-
-@[simp]
-theorem symmetricCantorIFS_ratio (hc₀ : 0 < c) (hc₁ : c < 1) (b : Bool) :
-    (symmetricCantorIFS c hc₀ hc₁).ratio b = c.toNNReal := by
-  rw [symmetricCantorIFS, smulAddIFS_ratio, Real.toNNReal_eq_nnNorm_of_nonneg hc₀.le]
-
-/-- The maps `x ↦ c x` and `x ↦ c x + (1 - c)` form a similarity system. -/
-theorem isSimilarity_symmetricCantorIFS (hc₀ : 0 < c) (hc₁ : c < 1) :
-    (symmetricCantorIFS c hc₀ hc₁).IsSimilarity :=
-  isSimilarity_smulAddIFS _ _ _ _
-
-/-- The attractors of `symmetricCantorIFS c` are the nonempty compact sets equal to the union of
-their images under `x ↦ c x` and `x ↦ c x + (1 - c)`. -/
-theorem isAttractor_symmetricCantorIFS_iff (hc₀ : 0 < c) (hc₁ : c < 1) :
-    (symmetricCantorIFS c hc₀ hc₁).IsAttractor K ↔ IsCompact K ∧ K.Nonempty ∧
-      (fun x ↦ c * x) '' K ∪ (fun x ↦ c * x + (1 - c)) '' K = K := by
-  rw [IFS.isAttractor_iff, union_comm, union_eq_iUnion]
-  have (b : Bool) : symmetricCantorIFS c hc₀ hc₁ b '' K =
-      cond b ((fun x ↦ c * x + (1 - c)) '' K) ((fun x ↦ c * x) '' K) := by
-    cases b <;> simp only [symmetricCantorIFS_false, symmetricCantorIFS_true,
-      Bool.cond_false, Bool.cond_true]
-  simp only [this]
+/-! ### The similarity dimension -/
 
 private theorem rpow_log_two_div_log_inv (hc₀ : 0 < c) (hc₁ : c < 1) :
     c ^ (Real.log 2 / Real.log c⁻¹) = 1 / 2 := by
