@@ -42,7 +42,7 @@ complex inner product space `F` with `J` standard at `p = 0`. There:
   (`ContDiffAt.exists_pos_exists_isNearLinearDiscFamily_and_contDiffOn`). The parameter `ξ` is the
   first jet in the moving frame: the derivative of `V_{x, ξ}` at `0` in the direction `1` is
   `A(x) ξ`, which is `ξ` itself for `x = 0`. For every centre the discs depend on `ξ` like the
-  complex lines `z ↦ x + z ξ`, up to a factor `1/4`.
+  complex lines `z ↦ x + z ξ`, up to a relative error `1/4`.
 * **The central disc.** The discs `V_{0, ξ}` are close to the complex lines `z ↦ z ξ`
   (`TauCeti.IsNearLinearDiscFamily`), so one of them with `ξ ≠ 0` meets `Z` in countably many
   points (`TauCeti.IsNearLinearDiscFamily.exists_ne_zero_forall_norm_le_of_mem`).

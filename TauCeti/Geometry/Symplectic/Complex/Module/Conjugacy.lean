@@ -13,7 +13,6 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 import TauCeti.LinearAlgebra.Complex.Module
-import TauCeti.LinearAlgebra.LinearMap.Coprod
 import TauCeti.LinearAlgebra.TotallyReal.Frame
 import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
@@ -229,28 +228,30 @@ theorem exists_continuousLinearEquiv_prod_apply_zero_mk {E : Type*} [NormedAddCo
     {D : ℂ →L[ℝ] E} (h : D 1 + A (D I) = 0) (hD : D ≠ 0) :
     ∃ P : (ℂ × ℂ) ≃L[ℝ] E, (∀ p, A (P p) = P (I • p)) ∧ ∀ b, P (0, b) = D b := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
-  obtain ⟨n, Φ, hΦ⟩ := A.exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul
-    (ContinuousLinearMap.ext hA)
-  set F := EuclideanSpace ℂ (Fin n)
-  have hΦI (x : F) : Φ (I • x) = A (Φ x) := by simpa using congr($hΦ x).symm
-  -- In the frame `Φ` the map `D` is complex linear.
-  set L : ℂ →ₗ[ℂ] F := LinearMap.toSpanSingleton ℂ F (Φ.symm (D 1))
-  have hLb (b : ℂ) : L b = b • Φ.symm (D 1) := LinearMap.toSpanSingleton_apply ..
-  have hL (b : ℂ) : Φ (L b) = D b := by rw [hLb, Φ.apply_smul_symm_apply_one hΦI h]
-  have hLinj : Function.Injective L := fun b b' hb ↦ by
-    rw [hLb, hLb] at hb
-    exact smul_left_injective ℂ (Φ.symm_apply_one_ne_zero hΦI h hD) hb
-  have hF : Module.finrank ℂ F = 2 := by
-    have h4 : Module.finrank ℝ F = 4 := Φ.toLinearEquiv.finrank_eq.trans hE
-    rw [finrank_real_of_complex] at h4
+  obtain ⟨n, W, hW, hbij⟩ :=
+    exists_euclideanSpace_bijective_coprod (ContinuousLinearMap.ext hA) h hD
+  let e := LinearEquiv.ofBijective (D.coprod W : ℂ × EuclideanSpace ℂ (Fin n) →ₗ[ℝ] E) hbij
+  have he (p : ℂ × EuclideanSpace ℂ (Fin n)) : e p = D p.1 + W p.2 := by
+    rw [LinearEquiv.ofBijective_apply, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.coprod_apply]
+  -- The complement has complex dimension `1`, so it is a copy of `ℂ`.
+  have hn : Module.finrank ℂ ℂ = Module.finrank ℂ (EuclideanSpace ℂ (Fin n)) := by
+    have h4 := e.finrank_eq.trans hE
+    rw [Module.finrank_prod, finrank_real_of_complex, finrank_real_of_complex] at h4
+    rw [Module.finrank_self] at h4 ⊢
     omega
-  obtain ⟨ι, hι⟩ := L.exists_bijective_coprod_of_injective (N := ℂ) hLinj (by simp [hF])
-  let e := ((LinearEquiv.ofBijective _ hι).restrictScalars ℝ).toContinuousLinearEquiv
-  have he (p : ℂ × ℂ) : e p = ι p.1 + L p.2 := rfl
-  refine ⟨e.trans Φ, fun p ↦ ?_, fun b ↦ ?_⟩
-  · rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply, ← hΦI, he, he,
-      Prod.smul_fst, Prod.smul_snd, ι.map_smul, L.map_smul, smul_add]
-  · rw [ContinuousLinearEquiv.trans_apply, he, map_zero, zero_add, hL]
+  let Θ : ℂ ≃L[ℂ] EuclideanSpace ℂ (Fin n) := ContinuousLinearEquiv.ofFinrankEq hn
+  let P := ((LinearEquiv.prodComm ℝ ℂ ℂ).trans
+    ((LinearEquiv.refl ℝ ℂ).prodCongr (Θ.toLinearEquiv.restrictScalars ℝ))).trans e
+  have hP (p : ℂ × ℂ) : P.toContinuousLinearEquiv p = D p.2 + W (Θ p.1) := by simp [P, he]
+  have hAD (b : ℂ) : A (D b) = D (I • b) := by
+    have hDI : D I = A (D 1) := by rw [eq_neg_of_add_eq_zero_left h, _root_.map_neg, hA, neg_neg]
+    have hDb (w : ℂ) : D w = w.re • D 1 + w.im • D I :=
+      LinearMap.apply_eq_re_smul_one_add_im_smul_I (D : ℂ →ₗ[ℝ] E) w
+    rw [hDb b, hDb (I • b)]
+    simp [hDI, hA, add_comm]
+  exact ⟨P.toContinuousLinearEquiv, fun p ↦ by
+    simp only [hP, map_add, hAD, hW, Prod.smul_fst, Prod.smul_snd, map_smul], fun b ↦ by simp [hP]⟩
 
 namespace IsMaximalTotallyReal
 

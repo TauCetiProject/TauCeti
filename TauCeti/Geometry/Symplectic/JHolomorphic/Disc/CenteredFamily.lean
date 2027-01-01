@@ -13,7 +13,6 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ApproximatesLinearOn
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.Analysis.Calculus.FDeriv.Prod.Slice
 import TauCeti.Geometry.Symplectic.JHolomorphic.AffineFrame.HausdorffMeasure
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.LocalFoliation
 
@@ -33,9 +32,9 @@ Moreover they **cover cones**: if `X` is a small vector close to the tangent pla
 
 For `J` of class `C³` the family exists. In a complex frame at the given point it is the family
 `ContDiffAt.exists_pos_exists_isNearLinearDiscFamily_and_contDiffOn`. There the discs depend on `ξ`
-like the complex lines `z ↦ x + z ξ`, up to a factor `1/4`, so `ξ ↦ V (x, ξ) z / z` is a
-perturbation of the identity and covers a ball of fixed radius; this is the covering property. A
-disc through the given point can be chosen to meet a given set of finite two-dimensional Hausdorff
+like the complex lines `z ↦ x + z ξ`, up to a relative error `1/4`, so `ξ ↦ V (x, ξ) z / z`
+is a perturbation of the identity and covers a ball of fixed radius; this is the covering property.
+A disc through the given point can be chosen to meet a given set of finite two-dimensional Hausdorff
 measure countably often.
 
 ## Main definitions
@@ -134,7 +133,7 @@ section Complex
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
 
 /-- The covering property of `TauCeti.IsCenteredDiscFamily` for a family of discs which depend on
-the direction like the complex lines, up to `1/4`. -/
+the direction like the complex lines, up to a relative error `1/4`. -/
 private theorem exists_pos_eventually_exists_apply_eq {V : F × F → ℂ → F} {δ ε : ℝ} (hε : 0 < ε)
     (hV0 : ∀ x ∈ ball (0 : F) δ, ∀ ξ : F, ‖ξ‖ ≤ 1 → V (x, ξ) 0 = x)
     (hjet : ∀ x ∈ ball (0 : F) δ, ∀ ξ ξ' : F, ‖ξ‖ ≤ 1 → ‖ξ'‖ ≤ 1 → ∀ z ∈ ball (0 : ℂ) ε,
@@ -151,14 +150,19 @@ private theorem exists_pos_eventually_exists_apply_eq {V : F × F → ℂ → F}
   have ht : Tendsto (fun p : F × ℂ ↦ ((p.1, q.2), p.2)) (𝓝 (q.1, 0)) (𝓝 (q, 0)) :=
     Continuous.tendsto' (by fun_prop) _ _ rfl
   have hVd := hVC.differentiableAt one_ne_zero
+  -- The displacement `V p z - p.1` from the centre vanishes for `z = 0`.
+  have hcenter : ∀ᶠ p : F × F in 𝓝 q, V p 0 - p.1 = 0 := by
+    filter_upwards [(isOpen_ball.prod isOpen_ball).mem_nhds hq] with p hp
+    exact sub_eq_zero.2 (hV0 p.1 hp.1 p.2 (mem_ball_zero_iff.1 hp.2).le)
+  have hdisp := ((hVC.hasStrictFDerivAt hVd.hasFDerivAt one_ne_zero).sub
+    (hasStrictFDerivAt_fst.comp (q, (0 : ℂ)) hasStrictFDerivAt_fst)).isLittleO_sub_apply_inr hcenter
   refine ⟨4⁻¹ * ρ, by positivity, ?_⟩
-  filter_upwards [ht.eventually ((hVC.hasStrictFDerivAt hVd.hasFDerivAt
-    one_ne_zero).isLittleO_sub_sub_apply_zero_mk.def (show 0 < 4⁻¹ * ρ by positivity)),
+  filter_upwards [ht.eventually (hdisp.def (show 0 < 4⁻¹ * ρ by positivity)),
     (isOpen_ball.prod isOpen_ball).mem_nhds
       (show (q.1, (0 : ℂ)) ∈ ball (0 : F) δ ×ˢ ball (0 : ℂ) ε from ⟨hq.1, mem_ball_self hε⟩)]
     with ⟨x, z⟩ hxz hp _ X hX
-  simp only [sub_zero, hVd.fderiv_apply_zero_mk] at hxz
-  rw [hV0 x hp.1 q.2 (mem_ball_zero_iff.1 hq.2).le] at hxz
+  simp only [Pi.sub_apply, _root_.sub_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_fst', Prod.fst_zero, sub_zero, hVd.fderiv_apply_zero_mk] at hxz
   -- For fixed `z ≠ 0`, the map `ξ ↦ V (x, ξ) z` is a perturbation of the homothety `ξ ↦ z ξ`.
   have happ : ApproximatesLinearOn (fun ξ ↦ V (x, ξ) z) (z • ContinuousLinearMap.id ℂ F)
       (closedBall q.2 ρ) (4⁻¹ * ‖z‖₊) := fun ξ hξ ξ' hξ' ↦ by

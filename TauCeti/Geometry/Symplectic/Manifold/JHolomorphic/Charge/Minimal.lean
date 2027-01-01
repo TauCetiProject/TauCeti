@@ -19,7 +19,8 @@ Let `A` be a positive cohomology assignment (`TauCeti.PositiveCohomologyAssignme
 `σ : 𝔻 → Y` with `σ⁻¹(Z)` compact, homotopy invariant and additive, and positive on the nonconstant
 `J`-holomorphic discs meeting `Z`. Let `D q` be a continuous family of `J`-holomorphic discs meeting
 `Z` in finite sets. This file finds in the family a disc `D q₁`, centred on `Z`, such that the
-nearby discs centred on `Z` meet `Z` only at their centre, while all nearby discs meet `Z`.
+nearby discs centred on `Z` meet `Z` only at their centre within a fixed radius `R`, while all
+nearby discs meet `Z`.
 
 **The choice of the disc.** Among the discs of the family centred on `Z`, restricted to any radius
 for which they miss `Z` near their boundary, choose one of minimal charge. This is possible since
@@ -28,15 +29,15 @@ by homotopy invariance. Suppose that `D q` is centred on `Z` and has a second po
 smaller concentric disc leaves out a positive part of the charge
 (`TauCeti.PositiveCohomologyAssignment.charge_comp_subdisc_lt_charge`), against minimality.
 
-**Persistence.** The charge of `D q₁` on a small disc about its centre is positive, and it is also
-the charge of `D q` there for `q` near `q₁`. A disc missing `Z` has charge zero, so `D q` meets `Z`
-near its centre.
+**Persistence.** The local charge of `D q₁` at its centre is positive, so `D q` meets `Z` near its
+centre for `q` near `q₁`
+(`TauCeti.PositiveCohomologyAssignment.eventually_exists_mem_ball_of_localCharge_ne_zero`).
 
 ## Main results
 
 * `TauCeti.PositiveCohomologyAssignment.exists_forall_eq_zero_and_eventually_exists_mem`: a disc
-  centred on `Z`, near which every disc of the family meets `Z`, and only at its centre if this lies
-  on `Z`.
+  centred on `Z`, near which every disc of the family meets `Z`, and, if its centre lies on `Z`,
+  only there within a fixed radius `R`.
 
 ## References
 
@@ -107,6 +108,32 @@ private theorem eventually_forall_norm_lt (hZ : IsClosed Z) (hO : IsOpen O)
   by_contra! hρ
   exact hq z ⟨hz, hρ⟩ hzZ
 
+/-- The continuous family of discs `z ↦ D q (R z)`, for `q ∈ O`. -/
+private def discFamily (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε)) {R : ℝ} (hR : 0 < R)
+    (hRε : R < ε) : C(O × 𝔻, Y) where
+  toFun p := D p.1 (R * p.2)
+  continuous_toFun := hD.comp_continuous (f := fun p : O × 𝔻 ↦ ((p.1 : P), (R : ℂ) * p.2))
+    (by fun_prop) fun p ↦
+      ⟨p.1.property, closedBall_subset_ball hRε (mul_coe_mem_closedBall hR p.2)⟩
+
+omit [ChartedSpace H Y] [NormedSpace ℝ P] in
+private theorem discFamily_apply (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε)) {R : ℝ}
+    (hR : 0 < R) (hRε : R < ε) (q : O) (z : 𝔻) : discFamily hD hR hRε (q, z) = D q (R * z) := rfl
+
+omit [ChartedSpace H Y] [NormedSpace ℝ P] in
+/-- If `D q₁` misses `Z` on the closed annulus `ρ ≤ ‖z‖ ≤ R`, the rescaled discs near it meet `Z`
+in a fixed compact set. -/
+private theorem eventually_discFamily_mem (hZ : IsClosed Z) (hO : IsOpen O)
+    (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε)) {q₁ : P} (hq₁ : q₁ ∈ O) {R ρ : ℝ} (hR : 0 < R)
+    (hRε : R < ε) (h : ∀ z ∈ closedBall (0 : ℂ) R, D q₁ z ∈ Z → ‖z‖ < ρ) :
+    ∀ᶠ q : O in 𝓝 ⟨q₁, hq₁⟩, ∀ z, discFamily hD hR hRε (q, z) ∈ Z →
+      z ∈ {z : 𝔻 | ‖(z : ℂ)‖ ≤ ρ / R} := by
+  filter_upwards [(continuous_subtypeVal.tendsto _).eventually
+    (eventually_forall_norm_lt hZ hO hD hq₁ hRε h)] with q hq z hz
+  rw [discFamily_apply] at hz
+  rw [le_div_iff₀' hR, ← norm_mul_coe hR]
+  exact (hq _ (mul_coe_mem_closedBall hR z) hz).le
+
 /-- **The charge is locally constant along a family of discs**, as long as the discs miss `Z` near
 the boundary. -/
 private theorem eventually_hasCharge (hZ : IsClosed Z) (hO : IsOpen O)
@@ -114,20 +141,54 @@ private theorem eventually_hasCharge (hZ : IsClosed Z) (hO : IsOpen O)
     (hRε : R < ε) (hρ : ρ < R) (h : ∀ z ∈ closedBall (0 : ℂ) R, D q₁ z ∈ Z → ‖z‖ < ρ) {k : ℤ}
     (hk : A.HasCharge (D q₁) R k) : ∀ᶠ q in 𝓝 q₁, A.HasCharge (D q) R k := by
   have := hO.locallyPathConnectedSpace
-  let u : C(O × 𝔻, Y) := ⟨fun p ↦ D p.1 (R * p.2), hD.comp_continuous
-    (f := fun p : O × 𝔻 ↦ ((p.1 : P), (R : ℂ) * p.2)) (by fun_prop) fun p ↦
-      ⟨p.1.property, closedBall_subset_ball hRε (mul_coe_mem_closedBall hR p.2)⟩⟩
-  have hKZ : ∀ᶠ q : O in 𝓝 ⟨q₁, hq₁⟩, ∀ z, u (q, z) ∈ Z → z ∈ {z : 𝔻 | ‖(z : ℂ)‖ ≤ ρ / R} := by
-    filter_upwards [(continuous_subtypeVal.tendsto _).eventually
-      (eventually_forall_norm_lt hZ hO hD hq₁ hRε h)] with q hq z hz
-    rw [le_div_iff₀' hR, ← norm_mul_coe hR]
-    exact (hq _ (mul_coe_mem_closedBall hR z) hz).le
   obtain ⟨σ, hσ, hσD, rfl⟩ := hk
-  obtain rfl : σ = u.curry ⟨q₁, hq₁⟩ := ContinuousMap.ext hσD
+  obtain rfl : σ = (discFamily hD hR hRε).curry ⟨q₁, hq₁⟩ := ContinuousMap.ext fun z ↦ by
+    rw [hσD, ContinuousMap.curry_apply, discFamily_apply]
   rw [← map_nhds_subtypeVal_eq_nhds hq₁ (hO.mem_nhds hq₁), eventually_map]
-  filter_upwards [A.eventually_charge_eq u hZ (isCompact_setOf_norm_le ((div_lt_one hR).2 hρ))
-    hKZ hσ] with q ⟨hq, hqk⟩
-  exact ⟨_, hq, fun z ↦ rfl, hqk⟩
+  filter_upwards [A.eventually_charge_eq _ hZ (isCompact_setOf_norm_le ((div_lt_one hR).2 hρ))
+    (eventually_discFamily_mem hZ hO hD hq₁ hR hRε h) hσ] with q ⟨hq, hqk⟩
+  exact ⟨_, hq, fun z ↦ by rw [ContinuousMap.curry_apply, discFamily_apply], hqk⟩
+
+include A in
+/-- **Nearby discs keep meeting the support.** If the `J`-holomorphic disc `D q₁` meets `Z` on the
+disc of radius `R` only at its centre, then the discs `D q` with `q` near `q₁` meet `Z` at points
+arbitrarily close to their centres. -/
+private theorem eventually_exists_mem_ball (hZ : IsClosed Z) (hO : IsOpen O)
+    (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε))
+    (hhol : ∀ q ∈ O, IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
+      (D q) (ball 0 ε)) {q₁ : P} (hq₁ : q₁ ∈ O) (h₁ : D q₁ 0 ∈ Z) {R ρ : ℝ} (hR : 0 < R)
+    (hRε : R < ε) (hρ : ρ < R) (h : ∀ z ∈ closedBall (0 : ℂ) R, D q₁ z ∈ Z → ‖z‖ < ρ)
+    (hfin : ∀ σ : C(𝔻, Y), (∀ z : 𝔻, σ z = D q₁ (R * z)) → IsCompact (σ ⁻¹' Z) →
+      (σ ⁻¹' Z).Finite)
+    (hiso : ∀ z ∈ ball (0 : ℂ) R, D q₁ z ∈ Z → z = 0) {r : ℝ} (hr : 0 < r) :
+    ∀ᶠ q in 𝓝 q₁, ∃ z ∈ ball (0 : ℂ) r, D q z ∈ Z := by
+  have := hO.locallyPathConnectedSpace
+  have hKZ := eventually_discFamily_mem hZ hO hD hq₁ hR hRε h
+  have hK := isCompact_setOf_norm_le ((div_lt_one hR).2 hρ)
+  set u := discFamily hD hR hRε
+  have hu (z : 𝔻) : u.curry ⟨q₁, hq₁⟩ z = D q₁ (R * z) := by
+    rw [ContinuousMap.curry_apply, discFamily_apply]
+  have hfin' := hfin _ hu (hK.of_isClosed_subset (hZ.preimage (u.curry _).continuous)
+    fun z hz ↦ hKZ.self_of_nhds z (by rwa [mem_preimage, ContinuousMap.curry_apply] at hz))
+  have hpos : 0 < A.localCharge (u.curry ⟨q₁, hq₁⟩) 0 :=
+    A.localCharge_pos_of_finite hfin'.toFinset (fun z ↦ by simp) _
+      (fun z ↦ by rw [zero_add, hu])
+      (((hhol q₁ hq₁).mono (ball_subset_ball hRε.le)).comp_add_mul hR subset_rfl)
+      (by simpa [hu] using h₁)
+  have hiso' (z : 𝔻) (hz : u (⟨q₁, hq₁⟩, z) ∈ Z) : z = 0 := by
+    have h0 := hiso (R * z) (by
+      rw [mem_ball_zero_iff, norm_mul_coe hR]
+      exact mul_lt_of_lt_one_right hR z.norm_lt_one) (by rwa [discFamily_apply] at hz)
+    simpa [hR.ne'] using h0
+  obtain ⟨s, hs, hsr⟩ := exists_between (lt_min (div_pos hr hR) one_pos)
+  have hs1 := hsr.trans_le (min_le_right _ _)
+  rw [← map_nhds_subtypeVal_eq_nhds hq₁ (hO.mem_nhds hq₁), eventually_map]
+  filter_upwards [A.eventually_exists_mem_ball_of_localCharge_ne_zero u hZ hK hKZ (z₀ := 0) (r := s)
+    (by simpa using hs1.le) hs hs1 (fun z hz _ ↦ hiso' z hz) hpos.ne'] with q ⟨z, hzZ, hz⟩
+  rw [Complex.UnitDisc.coe_zero, mem_ball_zero_iff] at hz
+  refine ⟨R * z, ?_, by rwa [discFamily_apply] at hzZ⟩
+  rw [mem_ball_zero_iff, norm_mul_coe hR, ← lt_div_iff₀' hR]
+  exact hz.trans (hsr.trans_le (min_le_left _ _))
 
 /-- **A second point of the support lowers the charge on a smaller disc.** If a `J`-holomorphic disc
 of radius `R` meets `Z` in a finite set containing its centre and a further point, then on some
@@ -240,19 +301,8 @@ theorem exists_forall_eq_zero_and_eventually_exists_mem (hZ : IsClosed Z) (hO : 
     rw [hzero w hw hwZ, norm_zero]
     exact half_pos hR'
   refine ⟨q₁, hq₁, h₁, R, hR, hRε, hiso, fun r hr ↦ ?_⟩
-  -- Near `q₁` the charge on a small disc is that of `D q₁`, which is positive.
-  obtain ⟨r', hr', hr'r⟩ := exists_between (lt_min hr hR)
-  have hr'R := hr'r.trans_le (min_le_right _ _)
-  have hr'Z (z : ℂ) (hz : z ∈ closedBall (0 : ℂ) r') (hzZ : D q₁ z ∈ Z) : ‖z‖ < r' / 2 := by
-    rw [hiso.self_of_nhds h₁ z (closedBall_subset_ball hr'R hz) hzZ, norm_zero]
-    exact half_pos hr'
-  obtain ⟨k, hk⟩ := A.exists_hasCharge hZ hr' (hDc hq₁ (hr'R.trans hRε)) (half_lt_self hr') hr'Z
-  have hk0 := hk.pos hr' (hhol' hq₁ (hr'R.trans hRε)) h₁
-  filter_upwards [A.eventually_hasCharge hZ hO hD hq₁ hr' (hr'R.trans hRε) (half_lt_self hr') hr'Z
-    hk] with q ⟨σ, hσ, hσD, hσk⟩
-  by_contra! hno
-  refine hk0.ne' (hσk ▸ A.charge_eq_zero σ hσ fun z ↦ hσD z ▸ hno _ ?_)
-  exact closedBall_subset_ball (hr'r.trans_le (min_le_left _ _)) (mul_coe_mem_closedBall hr' z)
+  exact A.eventually_exists_mem_ball hZ hO hD hhol hq₁ h₁ hR hRε hρ hρZ
+    (hfin q₁ hq₁ R hR hRε) (hiso.self_of_nhds h₁) hr
 
 end PositiveCohomologyAssignment
 

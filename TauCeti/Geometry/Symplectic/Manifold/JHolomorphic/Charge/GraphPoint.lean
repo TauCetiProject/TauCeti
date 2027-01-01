@@ -35,7 +35,7 @@ Let `y ∈ Z`, and let `N` be a neighbourhood of `y`.
    sets, when they miss it near their boundary
    (`TauCeti.PositiveCohomologyAssignment.exists_pos_forall_finite_preimage_comp_mul`).
 2. Near a disc of the family of minimal charge, centred at a point `y₁ ∈ Z ∩ N`, every disc centred
-   on `Z` meets `Z` only at its centre, and every disc meets `Z`
+   on `Z` meets `Z` only at its centre within a fixed radius `R`, and every disc meets `Z`
    (`TauCeti.PositiveCohomologyAssignment.exists_forall_eq_zero_and_eventually_exists_mem`).
 3. So `Z` is near `y₁` the graph of a Lipschitz function in affine coordinates of the chart at `y`
    (`TauCeti.IsCenteredDiscFamily.exists_lipschitzOnWith_eventually_mem_iff`).

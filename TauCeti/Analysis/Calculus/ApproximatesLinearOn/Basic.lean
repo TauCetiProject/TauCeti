@@ -367,7 +367,8 @@ theorem exists_openPartialHomeomorph_norm_symm_sub_le
     (hf : ApproximatesLinearOn f (ContinuousLinearMap.id 𝕜 E) s c) (hc : c < 1) (hs : IsOpen s) :
     ∃ H : OpenPartialHomeomorph E E, ⇑H = f ∧ H.source = s ∧
       ∀ x ∈ H.target, ∀ y ∈ H.target, ‖H.symm x - H.symm y‖ ≤ (1 - (c : ℝ))⁻¹ * ‖x - y‖ := by
-  have hf' : ApproximatesLinearOn f (ContinuousLinearEquiv.refl 𝕜 E : E →L[𝕜] E) s c := hf
+  have hf' : ApproximatesLinearOn f (ContinuousLinearEquiv.refl 𝕜 E : E →L[𝕜] E) s c := by
+    rwa [ContinuousLinearEquiv.coe_refl]
   set H := hf'.toOpenPartialHomeomorph f s (TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm hc) hs
   have hH : ⇑H = f := hf'.toOpenPartialHomeomorph_coe ..
   have hHs : H.source = s := hf'.toOpenPartialHomeomorph_source ..
