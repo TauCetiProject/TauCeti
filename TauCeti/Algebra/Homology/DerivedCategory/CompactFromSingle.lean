@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.HomFromSingle
 import TauCeti.Algebra.Homology.DerivedCategory.Ext.Coyoneda
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Triangulated.Compact.Basic
 
@@ -90,9 +91,7 @@ private lemma surjective_shift_singleFunctor {J : Type w} (M : J → C) (n : ℤ
     have : PreservesColimitsOfShape (Discrete J) (F ⋙ H) :=
       preservesColimitsOfShape_of_natIso (Abelian.extFunctorObjIsoPreadditiveCoyoneda S m)
     have : PreservesColimit (Discrete.functor M ⋙ F) H :=
-      preservesColimit_of_preserves_colimit_cocone
-        (isColimitOfPreserves F (colimit.isColimit _))
-        (isColimitOfPreserves (F ⋙ H) (colimit.isColimit _))
+      preservesColimit_comp_of_preservesColimit F H
     exact (preservesColimit_preadditiveCoyoneda_obj_iff _ _).1
       (preservesColimit_of_iso_diagram H (Discrete.compNatIsoDiscrete M F))
   · refine hzero fun f ↦ ?_
@@ -140,9 +139,7 @@ theorem isCompactForCoproducts_singleFunctor_obj_of_hasProjectiveDimensionLT (m 
     refine (surjective_iff_of_isIso_homologyFunctor_map S d (fun j ↦ (t.truncLTι 1).app (X j))
       fun j i _ hi ↦ isIso_homologyFunctor_map_truncLTι_app (X j) (by lia)).1 ?_
     refine (surjective_iff_of_isIso_homologyFunctor_map S d (fun j ↦ (t.truncGEπ (1 - d)).app (Y j))
-      fun j i hi _ ↦ ?_).2 ?_
-    · exact (isIso_truncGE_map_iff_isIso_homologyFunctor_map
-        ((t.truncGEπ (1 - d)).app (Y j)) (1 - d)).1 inferInstance i (by lia)
+      fun j i hi _ ↦ isIso_homologyFunctor_map_truncGEπ_app (Y j) (by lia)).2 ?_
     have (j : J) : t.IsGE ((t.truncGE (1 - d)).obj (Y j)) (1 - d) := inferInstance
     have (j : J) : t.IsLE ((t.truncGE (1 - d)).obj (Y j)) 0 := inferInstance
     have (j : J) : t.IsLE ((t.truncGE (1 - d)).obj (Y j)) 1 := t.isLE_of_le _ 0 1 (by lia)

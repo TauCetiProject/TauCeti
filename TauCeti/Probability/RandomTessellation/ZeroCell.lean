@@ -352,7 +352,7 @@ theorem IsStationaryTessellation.stochasticLE_map_volume_typicalFace_zeroCellLaw
   set A := V ⁻¹' s
   have hA : MeasurableSet A := hV hsm
   set ν := typicalFace P X c d
-  have hγ0 := hs.faceIntensity_dim_ne_zero hX hc
+  have hγ0 := hs.faceIntensity_ne_zero hX hc le_rfl
   have := isProbabilityMeasure_typicalFace hγ0 hfin
   -- With `m = 𝔼 V(Z) = γ⁻¹` and `q = 1_s(m)`: `1_A m + q V ≤ 1_A V + q m`, as `1_A = 1_s ∘ V` and
   -- `V` are both monotone in `V`. The volume bias turns the integral of this rearrangement
@@ -398,7 +398,7 @@ theorem IsStationaryTessellation.zeroCellLaw_setOf_volume_le_le_typicalFace
       typicalFace P X c d {K | volume (K : Set (EuclideanSpace ℝ (Fin d))) ≤ x} := by
   have hV : Measurable fun K : NonemptyCompacts (EuclideanSpace ℝ (Fin d)) ↦
       volume (K : Set (EuclideanSpace ℝ (Fin d))) := NonemptyCompacts.measurable_measure_coe
-  have := isProbabilityMeasure_typicalFace (hs.faceIntensity_dim_ne_zero hX hc) hfin
+  have := isProbabilityMeasure_typicalFace (hs.faceIntensity_ne_zero hX hc le_rfl) hfin
   have := hs.isProbabilityMeasure_zeroCellLaw hX
   have h := (hs.stochasticLE_map_volume_typicalFace_zeroCellLaw hX hc).measure_le_of_isLowerSet
     (by rw [Measure.map_apply hV .univ, Measure.map_apply hV .univ, preimage_univ, measure_univ,
