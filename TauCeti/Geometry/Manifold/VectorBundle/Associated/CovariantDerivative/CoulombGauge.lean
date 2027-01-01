@@ -49,6 +49,8 @@ applies the regularity theorem for one-forms in Coulomb gauge with values in a g
   Sobolev order in which it is taken.
 * `TauCeti.AssociatedBundle.sobolevCurvature_sub_ofContMDiffSection`: nor does it depend on the
   smooth connection form `Θ` relative to which connections of class `H^s` are described.
+* `TauCeti.AssociatedBundle.hasFDerivAt_sobolevCurvature_ofContMDiffSection`: the derivative of the
+  curvature at a smooth connection `Θ + η₀` is the exterior covariant derivative `d_{Θ + η₀}`.
 * `exists_ofContMDiffSection_eq_and_gaugeCurvature_add_eq_of_sobolevCurvature_eq`: a connection of
   class `H^s`, `s > n / 2`, with smooth curvature, in Coulomb gauge relative to a smooth connection,
   is smooth.
@@ -177,6 +179,30 @@ theorem sobolevCurvature_sub_ofContMDiffSection (hs : finrank ℝ (CoordinateSpa
   refine congrArg (fun F ↦ C.ofContMDiffSection t (adTensorialFormsEquivAdjointBundleForms G P
     𝓘(ℝ, CoordinateSpace n) IG 2 F).toContMDiffSection) (Subtype.ext ?_)
   simp only [coe_adCurvature, Submodule.coe_sub, add_add_sub_cancel]
+
+/-- **The linearized curvature at a smooth connection.** The derivative of the curvature
+`H^s → H^t` at a smooth one-form `η₀` is the exterior covariant derivative `d_{Θ + η₀}`. -/
+theorem hasFDerivAt_sobolevCurvature_ofContMDiffSection
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
+    (η₀ : adTensorialForms G P 𝓘(ℝ, CoordinateSpace n) IG 1) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G)
+      (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η₀.property)) ⊤
+    HasFDerivAt (sobolevCurvature hβ hΘ B C hs ht)
+      ((covariantDerivative (F := AdjointModule IG G)
+        (Θ + (η₀ : SmoothForm _ _ EG 1))).sobolevExteriorCovDerivCLM B C ht)
+      (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η₀)) := by
+  have hΘ' := hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η₀.property)
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ' ⊤
+  have h₀ : HasFDerivAt (sobolevCurvature hβ hΘ' B C hs ht)
+      ((covariantDerivative (F := AdjointModule IG G)
+        (Θ + (η₀ : SmoothForm _ _ EG 1))).sobolevExteriorCovDerivCLM B C ht) 0 := by
+    refine (CovariantDerivative.hasFDerivAt_sobolevCurvature _ B C _ _ hs ht 0).congr_fderiv ?_
+    rw [ContinuousLinearMap.map_zero, ContinuousLinearMap.map_zero, add_zero,
+      ContinuousLinearMap.comp_zero, add_zero]
+  -- The curvature at `a` is that of `(Θ + η₀) + (a - η₀)`.
+  rw [← sub_self (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η₀))] at h₀
+  exact ((hasFDerivAt_comp_sub _).2 h₀).congr_of_eventuallyEq
+    (.of_forall fun a ↦ (sobolevCurvature_sub_ofContMDiffSection hβ hΘ B C hs ht η₀ a).symm)
 
 /-- For a smooth tensorial one-form `η`, the curvature of `Θ + η` is `ζ` as an element of `H^t` if
 and only if it is so as a form on the total space. -/

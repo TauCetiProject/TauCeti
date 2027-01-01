@@ -86,6 +86,14 @@ def sobolevGaugeTransform (u : gaugeGroup G P 𝓘(ℝ, E) IG) (a : B.sobolevSpa
   B.sobolevMapCLM B (gaugeActionOneForm (AdjointModule IG G) u).contMDiff s a +
     B.ofContMDiffSection s (adTensorialOneFormsEquivSection (gaugeTransform hΘ u 0))
 
+/-- Unfolding of `TauCeti.AssociatedBundle.sobolevGaugeTransform` into its linear part and its value
+at `0`. -/
+theorem sobolevGaugeTransform_def (u : gaugeGroup G P 𝓘(ℝ, E) IG) (a : B.sobolevSpace s) :
+    sobolevGaugeTransform hΘ B s u a =
+      B.sobolevMapCLM B (gaugeActionOneForm (AdjointModule IG G) u).contMDiff s a +
+        B.ofContMDiffSection s (adTensorialOneFormsEquivSection (gaugeTransform hΘ u 0)) :=
+  (rfl)
+
 /-- On smooth one-forms `sobolevGaugeTransform` is the gauge action on connection forms. -/
 @[simp]
 theorem sobolevGaugeTransform_ofContMDiffSection (u : gaugeGroup G P 𝓘(ℝ, E) IG)
