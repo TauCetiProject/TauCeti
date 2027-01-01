@@ -9,6 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Real
+public import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport.Involution
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
 import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
@@ -33,6 +34,8 @@ functions with compact support is given by the usual integral.
 * `TauCeti.HaarMeasureWithValues.integral_ofMeasureRCLike`: its integral is the Bochner integral.
 * `TauCeti.HaarMeasureWithValues.convolution_ofMeasureRCLike_apply`:
   `(f₁ ⋆ f₂)(x) = ∫ f₁(y) f₂(y⁻¹x) dm(y)`.
+* `TauCeti.HaarMeasureWithValues.convolution_ofMeasureRCLike_self_involution_apply_one`:
+  `(f ⋆ f^*)(1) = ∫ ‖f‖² dm`.
 * `TauCeti.HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply`: for a Haar measure `m` the volume
   of a compact open subgroup is a unit.
 -/
@@ -105,6 +108,14 @@ theorem convolution_ofMeasureRCLike_apply [T2Space G] (f₁ f₂ : compactlySupp
       ∫ y, (f₁ : LocallyConstant G 𝕜) y * (f₂ : LocallyConstant G 𝕜) (y⁻¹ * x) ∂m := by
   rw [convolution_apply, integral_ofMeasureRCLike]
   simp
+
+/-- The value of `f ⋆ f^*` at the identity is `∫ ‖f‖² dm`, where `f^* x = conj (f x⁻¹)`. -/
+theorem convolution_ofMeasureRCLike_self_involution_apply_one [T2Space G]
+    (f : compactlySupported 𝕜 G 𝕜) :
+    ((ofMeasureRCLike 𝕜 m).convolution f (compactlySupported.involution 𝕜 G f) :
+      LocallyConstant G 𝕜) 1 = (∫ x, ‖(f : LocallyConstant G 𝕜) x‖ ^ 2 ∂m : ℝ) := by
+  rw [convolution_ofMeasureRCLike_apply, ← integral_ofReal]
+  simp [RCLike.mul_conj]
 
 end Invariant
 

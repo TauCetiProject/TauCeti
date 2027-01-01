@@ -42,6 +42,9 @@ constant function on a compact space) on a measurable space with `[OpensMeasurab
   compact sets (`LocallyConstant.compactlySupported.integrable`). On a topological group, so is the
   convolution integrand `y ↦ f₁ y * f₂ (y⁻¹ * x)` of two such functions with values in a normed ring
   (`LocallyConstant.compactlySupported.integrable_mul_inv_mul`).
+* For a measure that is also positive on nonempty open sets, a locally constant function `f` with
+  compact support and `∫ ‖f‖² = 0` vanishes
+  (`LocallyConstant.compactlySupported.integral_sq_norm_eq_zero_iff`).
 * On a locally compact, zero-dimensional Hausdorff space, every nonempty open set `U` contains a
   nonempty compact open set `K`. For a measure that is positive on nonempty open sets and finite on
   compact sets, the indicator of `K` times a nonzero vector is a locally constant function with
@@ -175,6 +178,24 @@ theorem compactlySupported.integrable {R X E : Type*} [Semiring R]
     (f : compactlySupported R X E) : Integrable (f : LocallyConstant X E) m :=
   (f : LocallyConstant X E).continuous.integrable_of_hasCompactSupport
     (mem_compactlySupported.1 f.property)
+
+/-- A locally constant function `f` with compact support and values in a normed group satisfies
+`∫ ‖f‖² = 0` only if it vanishes, for a measure that is positive on nonempty open sets and finite on
+compact sets. -/
+theorem compactlySupported.integral_sq_norm_eq_zero_iff {R X E : Type*} [Semiring R]
+    [NormedAddCommGroup E] [Module R E] [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] (m : Measure X) [m.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts m]
+    {f : compactlySupported R X E} :
+    ∫ x, ‖(f : LocallyConstant X E) x‖ ^ 2 ∂m = 0 ↔ f = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  have hc : Continuous fun x ↦ ‖(f : LocallyConstant X E) x‖ ^ 2 :=
+    (f : LocallyConstant X E).continuous.norm.pow 2
+  have hs : HasCompactSupport fun x ↦ ‖(f : LocallyConstant X E) x‖ ^ 2 :=
+    (mem_compactlySupported.1 f.property).comp_left (g := fun y ↦ ‖y‖ ^ 2) (by simp)
+  ext x
+  by_contra hx
+  exact (hc.integral_pos_of_hasCompactSupport_nonneg_ne_zero hs (fun _ ↦ sq_nonneg _)
+    (x := x) (by simpa using hx)).ne' h
 
 /-- The convolution integrand `y ↦ f₁ y * f₂ (y⁻¹ * x)` of two locally constant functions with
 compact support and values in a normed ring is integrable for every measure that is finite on

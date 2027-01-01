@@ -7,9 +7,13 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.HilbertSchmidt
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
-public import TauCeti.RepresentationTheory.Continuous.Integrated.CompactSupport
+public import TauCeti.RepresentationTheory.Continuous.Integrated.LocallyConstant
 public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Isometry
+import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
+import TauCeti.Analysis.OperatorIdeal.Family.Carrier
+import TauCeti.Analysis.OperatorIdeal.Family.HilbertSchmidt.Identity
+import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Examples
 import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
 
 /-!
@@ -34,8 +38,17 @@ converges.
 * `ContRepresentation.UnitarilyEquivalent.hilbertSchmidtNorm_integratedOperatorCc` and
   `ContRepresentation.UnitarilyEquivalent.integratedOperatorCc_mem_hilbertSchmidt_iff`: invariance
   of the Hilbert–Schmidt norm and of the Hilbert–Schmidt property.
-* `ContRepresentation.IsUnitary.trace_integratedOperatorCc_of_mconvolution`:
-  `tr π(f^* ⋆ f) = ‖π(f)‖_HS²`.
+* `ContRepresentation.IsUnitary.trace_integratedOperatorCc_of_mconvolution`, and
+  `ContRepresentation.IsUnitary.trace_locallyConstantIntegratedOperator_convolution_involution_self`
+  for locally constant `f`: `tr π(f^* ⋆ f) = ‖π(f)‖_HS²`.
+* `ContRepresentation.trace_locallyConstantIntegratedOperator_normalizedIndicator`: the trace of
+  `π(e_J)` is the dimension of the space of vectors fixed by `J`.
+* `ContRepresentation.locallyConstantIntegratedOperator_normalizedIndicator_mem_hilbertSchmidt_iff`:
+  `π(e_J)` is Hilbert–Schmidt if and only if the vectors fixed by `J` form a finite-dimensional
+  space.
+* `ContRepresentation.locallyConstantIntegratedOperator_mem_hilbertSchmidt`: if the vectors fixed by
+  each compact open subgroup form a finite-dimensional space, then `π(f)` is Hilbert–Schmidt for
+  every locally constant `f`.
 * `ContRepresentation.summable_unitarilyEquivalent_of_summable_mul_sq_hilbertSchmidtNorm`:
   summability of the coefficients of an equivalence class.
 * `ContRepresentation.finite_setOf_unitarilyEquivalent_of_summable`: finiteness of multiplicities.
@@ -115,6 +128,94 @@ theorem IsUnitary.trace_integratedOperatorCc_of_mconvolution [Group G] [IsTopolo
     (ContinuousLinearMap.isPositive_adjoint_comp_self _).trace_eq_toReal_positiveTrace,
     ContinuousLinearMap.positiveTrace_adjoint_comp_self _ b,
     ContinuousLinearMap.sq_hilbertSchmidtNorm _ b]
+
+section LocallyConstant
+
+open LocallyConstant
+
+variable [Group G] [IsTopologicalGroup G] [BorelSpace G] [μ.IsMulLeftInvariant]
+  {π : ContRepresentation 𝕜 G V}
+
+/-- **The character at `f^* ⋆ f`**, for a locally constant function `f` with compact support and a
+unitary representation: `tr π(f^* ⋆ f) = ‖π(f)‖_HS²`, where `f^* g = conj (f g⁻¹)`. -/
+theorem IsUnitary.trace_locallyConstantIntegratedOperator_convolution_involution_self [T2Space G]
+    [μ.IsInvInvariant] (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun g ↦ π g v)
+    (f : compactlySupported 𝕜 G 𝕜) :
+    (locallyConstantIntegratedOperator π hπ μ
+      ((HaarMeasureWithValues.ofMeasureRCLike 𝕜 μ).convolution
+        (compactlySupported.involution 𝕜 G f) f)).trace =
+      ((locallyConstantIntegratedOperator π hπ μ f).hilbertSchmidtNorm ^ 2 : ℝ) := by
+  simp only [locallyConstantIntegratedOperator_eq_integratedOperatorCc]
+  refine hu.trace_integratedOperatorCc_of_mconvolution μ hπ
+    (f' := compactlySupported.toCompactlySupportedContinuousMap 𝕜 G 𝕜
+      (compactlySupported.involution 𝕜 G f)) (by simp) fun g ↦ ?_
+  simp [HaarMeasureWithValues.convolution_ofMeasureRCLike_apply, mconvolution_def]
+
+/-- The trace of `π(e_J)`, for a compact open subgroup `J`, is the dimension of the space of vectors
+fixed by `J`. If this space has infinite dimension, then both sides are `0`. -/
+theorem trace_locallyConstantIntegratedOperator_normalizedIndicator
+    (hπ : ∀ v, Continuous fun g ↦ π g v) {J : OpenSubgroup G} {hJ : IsCompact (J : Set G)}
+    (h : IsUnit (HaarMeasureWithValues.ofMeasureRCLike 𝕜 μ (J.toCompactOpens hJ))) :
+    (locallyConstantIntegratedOperator π hπ μ
+      (HeckeAlgebra.normalizedIndicator _ J hJ h).toCompactlySupported).trace =
+      Module.finrank 𝕜 (π.restrict (J : Subgroup G).subtype).invariants :=
+  ContinuousLinearMap.trace_of_isProj
+    (isProj_locallyConstantIntegratedOperator_normalizedIndicator π hπ μ h)
+
+/-- The projection `π(e_J)` onto the vectors fixed by a compact open subgroup `J` is
+Hilbert–Schmidt if and only if these vectors form a finite-dimensional space. -/
+theorem locallyConstantIntegratedOperator_normalizedIndicator_mem_hilbertSchmidt_iff
+    (hπ : ∀ v, Continuous fun g ↦ π g v) {J : OpenSubgroup G} {hJ : IsCompact (J : Set G)}
+    (h : IsUnit (HaarMeasureWithValues.ofMeasureRCLike 𝕜 μ (J.toCompactOpens hJ))) :
+    locallyConstantIntegratedOperator π hπ μ
+        (HeckeAlgebra.normalizedIndicator _ J hJ h).toCompactlySupported ∈
+        ((hilbertSchmidt 𝕜).operatorGauge V V).finiteSubmodule ↔
+      FiniteDimensional 𝕜 (π.restrict (J : Subgroup G).subtype).invariants := by
+  have hP := isProj_locallyConstantIntegratedOperator_normalizedIndicator π hπ μ h
+  set P := locallyConstantIntegratedOperator π hπ μ
+    (HeckeAlgebra.normalizedIndicator _ J hJ h).toCompactlySupported
+  refine ⟨fun hHS ↦ (isCompactOperator_of_mem_finiteSubmodule_hilbertSchmidt
+    hHS).finiteDimensional_of_isProj hP, fun _ ↦ ?_⟩
+  -- `P` factors through the identity of the finite-dimensional space of fixed vectors.
+  set W := (π.restrict (J : Subgroup G).subtype).invariants
+  have hfac : P = W.subtypeL ∘L (ContinuousLinearMap.id 𝕜 W ∘L P.codRestrict W hP.map_mem) := by
+    ext v
+    simp
+  rw [hfac]
+  exact comp_left_mem_finiteSubmodule _
+    (comp_right_mem_finiteSubmodule id_mem_finiteSubmodule_hilbertSchmidt _)
+
+/-- If the vectors fixed by each compact open subgroup form a finite-dimensional space, then every
+`π(f)` with `f` locally constant of compact support is Hilbert–Schmidt. -/
+theorem locallyConstantIntegratedOperator_mem_hilbertSchmidt (m : Measure G) [m.IsHaarMeasure]
+    (hπ : ∀ v, Continuous fun g ↦ π g v)
+    (h : ∀ J : OpenSubgroup G, IsCompact (J : Set G) →
+      FiniteDimensional 𝕜 (π.restrict (J : Subgroup G).subtype).invariants)
+    (f : compactlySupported 𝕜 G 𝕜) : locallyConstantIntegratedOperator π hπ m f ∈
+      ((hilbertSchmidt 𝕜).operatorGauge V V).finiteSubmodule := by
+  by_cases hf0 : f = 0
+  · rw [hf0, map_zero]
+    exact zero_mem _
+  obtain ⟨x, hx⟩ : ∃ x, (f : LocallyConstant G 𝕜) x ≠ 0 := by
+    by_contra! h0
+    exact hf0 (by ext x; simpa using h0 x)
+  -- The stabilizer `J` of `f` is open, and compact because `J x` lies in the support of `f`.
+  let J : OpenSubgroup G := ⟨(compactlySupportedRep 𝕜 G G 𝕜).stabilizer f,
+    Representation.IsSmooth.isOpen_stabilizer f⟩
+  have hf : ∀ u ∈ J, ∀ x, (f : LocallyConstant G 𝕜) (u * x) = (f : LocallyConstant G 𝕜) x :=
+    fun u hu x ↦ by
+      have h := Representation.mem_stabilizer.1 (inv_mem hu)
+      simpa using congr(($h : LocallyConstant G 𝕜) x)
+  have hJ : IsCompact (J : Set G) := .of_isClosed_subset
+    ((Homeomorph.mulRight x).isCompact_preimage.2 (mem_compactlySupported.1 f.property))
+    J.isClosed fun u hu ↦ subset_tsupport _ (by simpa [hf u hu x] using hx)
+  have := h J hJ
+  rw [← locallyConstantIntegratedOperator_normalizedIndicator_comp π hπ m
+    (HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply 𝕜 m J hJ) hf]
+  exact comp_right_mem_finiteSubmodule
+    ((locallyConstantIntegratedOperator_normalizedIndicator_mem_hilbertSchmidt_iff m hπ _).2 this) _
+
+end LocallyConstant
 
 section Family
 

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Diagonal
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
 
 import Mathlib.Analysis.PSeries
+import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 
 /-!
 # Diagonal operators and finite-rank projections in the trace class
@@ -36,6 +37,8 @@ approximation numbers `1` below `r` and `0` from `r` on, so its trace norm is `r
   `1 / (n + 1)` is Hilbert–Schmidt and not trace class.
 * `Submodule.nuclearENorm_starProjection` and `ContinuousLinearMap.trace_starProjection`: the
   orthogonal projection onto a subspace of dimension `r` has trace norm `r` and trace `r`.
+* `ContinuousLinearMap.trace_of_isProj`: a bounded projection onto a subspace `W`, not necessarily
+  orthogonal, has trace `dim W`.
 
 ## References
 
@@ -117,5 +120,26 @@ theorem trace_starProjection : U.starProjection.trace = Module.finrank 𝕜 U :=
   rw [e.starProjection_eq_sum_rankOne, trace_sum_rankOne]
   have he (i) : ‖(e i : E)‖ = 1 := e.norm_eq_one i
   simp [inner_self_eq_norm_sq_to_K, he]
+
+/-- **Trace of a bounded projection.** A bounded operator `P` that projects onto a subspace `W`, not
+necessarily orthogonally, has trace `dim W`. If `W` has infinite dimension, then `P` is not trace
+class and both sides are `0`. -/
+theorem trace_of_isProj {W : Submodule 𝕜 E} {P : E →L[𝕜] E} (hP : LinearMap.IsProj W P) :
+    P.trace = Module.finrank 𝕜 W := by
+  by_cases hW : FiniteDimensional 𝕜 W
+  · -- `P` is the inclusion `ι` of `W` after a map `p` with `p ∘ ι = 1`.
+    set p : E →L[𝕜] W := P.codRestrict W hP.map_mem
+    have hι : W.subtypeL ∈ ((traceClass 𝕜).operatorGauge W E).finiteSubmodule := by
+      rw [mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top]
+      exact W.subtypeL.nuclearENorm_ne_top_of_rank_le (k := Module.finrank 𝕜 W)
+        ((rank_range_le _).trans (Module.finrank_eq_rank 𝕜 W).symm.le)
+    have h1 : W.subtypeL ∘L p = P := by ext; simp [p]
+    have h2 : p ∘L W.subtypeL = .id 𝕜 W := by ext w; simp [p, hP.map_id _ w.property]
+    rw [← h1, ← trace_comp_comm p hι, h2, trace_eq_linearMap_trace]
+    simp
+  · rw [Module.finrank_of_infinite_dimensional hW, Nat.cast_zero, trace_of_notMem]
+    exact fun hT ↦ hW ((isCompactOperator_of_nuclearENorm_ne_top
+      ((mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top P).1 hT)).finiteDimensional_of_isProj
+        hP)
 
 end ContinuousLinearMap
