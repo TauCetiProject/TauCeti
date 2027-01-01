@@ -42,7 +42,8 @@ variable [CompleteSpace E]
 /-- Functions that agree locally along the frontier have equal derivatives on vectors
 orthogonal to the outer normal. -/
 theorem hasFDerivWithinAt_apply_eq_of_eventuallyEq (hΩ : Ω.IsC2Domain) (hx : x ∈ frontier Ω)
-    (hv : ⟪Ω.outerUnitNormal x, v⟫ = 0) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hv : ⟪Ω.outerUnitNormal x, v⟫ = 0) {F : Type*} [AddCommGroup F] [Module ℝ F]
+    [TopologicalSpace F] [ContinuousAdd F] [ContinuousSMul ℝ F] [T2Space F]
     {f g : WithLp 2 (ℝ × E) → F} {f' g' : WithLp 2 (ℝ × E) →L[ℝ] F}
     (hf : HasFDerivWithinAt f f' (frontier Ω) x) (hg : HasFDerivWithinAt g g' (frontier Ω) x)
     (he : f =ᶠ[𝓝[frontier Ω] x] g) : f' v = g' v := by
