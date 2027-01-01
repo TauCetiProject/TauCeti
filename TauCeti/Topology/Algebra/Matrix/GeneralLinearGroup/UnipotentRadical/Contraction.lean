@@ -20,8 +20,7 @@ indices. Conjugation by a family of diagonal matrices `diag(s x i)` contracts ea
 unitriangular matrix for `b` to `1` when the ratios `s x i / s x j` with `b i < b j` tend to `0`.
 These matrices form the unipotent radical of a standard parabolic subgroup. The case of upper
 unitriangular matrices and the powers of one diagonal matrix is
-`TauCeti.tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup`, whose original proof is
-generalized here.
+`TauCeti.tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup`.
 
 ## Main results
 

@@ -27,8 +27,7 @@ criterion for compact support.
 An example is the function `g ↦ [ρ(g) v]` with values in the coinvariants of `K`, for a
 representation `ρ` of `G` and a vector `v`; its compositions with linear forms are matrix
 coefficients of `ρ`. For compact representations this gives
-`Representation.HasCompactMatrixCoefficients.hasCompactSupport_smoothAverage`, whose original proof
-is generalized here.
+`Representation.HasCompactMatrixCoefficients.hasCompactSupport_smoothAverage`.
 
 ## Main results
 

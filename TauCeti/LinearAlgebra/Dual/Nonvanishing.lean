@@ -26,8 +26,7 @@ compositions with linear forms
 (`OpenSubgroup.isCompact_closure_image_mk_support_of_forall_dual`), which applies to the orbits of
 vectors in smooth representations. For compact representations it gives
 `Representation.HasCompactMatrixCoefficients.finiteDimensional_span_smoothAverage` and
-`Representation.HasCompactMatrixCoefficients.hasCompactSupport_smoothAverage`, whose original proofs
-are generalized here.
+`Representation.HasCompactMatrixCoefficients.hasCompactSupport_smoothAverage`.
 -/
 
 public section
