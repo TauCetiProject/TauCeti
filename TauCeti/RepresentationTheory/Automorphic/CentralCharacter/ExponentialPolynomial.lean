@@ -212,21 +212,13 @@ theorem exponentialPolynomial_injective (hℓ : ∀ x y, ℓ (x * y) = ℓ x + �
       generalizedCentralCharacterSubmodule ⊤ ((χ : A →* ℂˣ).comp (⊤ : Subgroup A).subtype) :=
     mem_generalizedCentralCharacterSubmodule.2
       (hasGeneralizedCentralCharacter_exponentialPolynomial_single hℓ ⊤ χ (c χ))
-  have h0 (χ : A →ₜ* ℂˣ) : exponentialPolynomial ℓ (.single χ (c χ)) = 0 := by
-    refine Submodule.disjoint_def.1 (hind χ) _ (hmem χ) ?_
-    have : exponentialPolynomial ℓ (.single χ (c χ)) = -exponentialPolynomial ℓ (c.erase χ) := by
-      rw [eq_neg_iff_add_eq_zero, ← map_add, Finsupp.single_add_erase, hc]
-    rw [this, ← (c.erase χ).sum_single, Finsupp.sum, map_sum]
-    refine neg_mem (sum_mem fun χ' hχ' ↦ ?_)
-    have hne : χ' ≠ χ := by
-      rintro rfl
-      simp at hχ'
-    rw [Finsupp.erase_ne hne]
-    exact Submodule.mem_iSup_of_mem χ' (Submodule.mem_iSup_of_mem hne (hmem χ'))
-  refine Finsupp.ext fun χ ↦ Polynomial.eq_zero_of_infinite_isRoot _
+  have h0 := (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).1 hind c.support
+    (fun χ ↦ exponentialPolynomial ℓ (.single χ (c χ))) (fun χ _ ↦ hmem χ)
+    (by rw [← map_sum, ← Finsupp.sum, c.sum_single, hc])
+  refine Finsupp.ext fun χ ↦ by_contra fun hχ ↦ hχ <| Polynomial.eq_zero_of_infinite_isRoot _
     ((hinf.image Complex.ofReal_injective.injOn).mono ?_)
   rintro _ ⟨_, ⟨a, rfl⟩, rfl⟩
-  simpa [exponentialPolynomial_single] using congrFun (h0 χ) a
+  simpa [exponentialPolynomial_single] using congrFun (h0 χ (Finsupp.mem_support_iff.2 hχ)) a
 
 end Group
 

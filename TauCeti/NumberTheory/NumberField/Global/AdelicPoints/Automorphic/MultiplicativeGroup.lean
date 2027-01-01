@@ -47,7 +47,7 @@ character (`TauCeti.AdelicPoints.AutomorphicData.aeval_logIdeleNorm_mem_automorp
 * `isGFinite_rightTranslate_of_mem_automorphicForms_multiplicativeGroup`, in the namespace
   `TauCeti.AdelicPoints.AutomorphicData`: an automorphic form on `GL₁` is finite under translation
   by all adelic points.
-* `generalizedCharacterExpansion_apply_symm_pointsMulEquiv`, in the namespace
+* `generalizedCharacterExpansion_apply_pointsMulEquiv_symm`, in the namespace
   `TauCeti.AdelicPoints.AutomorphicData`: the value of the form with polynomials `P_χ` at an idele.
 
 ## References
@@ -210,7 +210,7 @@ theorem coe_generalizedCharacterExpansion (c : HeckeCharacter K →₀ ℂ[X]) :
 
 /-- The automorphic form of a family of polynomials `P_χ` has the value `∑ χ, χ(x) P_χ(log |x|)` at
 the adelic point of `𝔾ₘ` with idele `x`. -/
-theorem generalizedCharacterExpansion_apply_symm_pointsMulEquiv (c : HeckeCharacter K →₀ ℂ[X])
+theorem generalizedCharacterExpansion_apply_pointsMulEquiv_symm (c : HeckeCharacter K →₀ ℂ[X])
     (x : IdeleGroup (𝓞 K) K) :
     (d.generalizedCharacterExpansion c).val.val
         (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K K[T;T⁻¹] (pointsMulEquiv.symm x)) =
