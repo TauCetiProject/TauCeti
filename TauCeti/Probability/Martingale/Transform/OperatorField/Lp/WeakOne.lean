@@ -20,9 +20,10 @@ terminal transform of a transformed path of `f` (`TauCeti.IsTransformPath`). It 
 the choice of `f`, and it is linear in `u`. So as soon as every input has a transformed path, the
 transform is a linear operator from `Lᵖ` to almost everywhere classes of functions.
 
-For `1 < p < ∞` this operator is bounded on `Lᵖ`
-(`TauCeti.exists_Lp_extension_isTransformPath`). At `p = 1` it need not map `L¹` into `L¹`. A weak
-Hardy bound on finite tests makes it a bounded linear operator from `L¹` to weak `L¹`, and it sends
+The existence of transformed paths alone does not make this operator bounded. For `1 < p < ∞` a
+strong `Lᵖ` bound on finite tests makes it bounded on `Lᵖ`
+(`TauCeti.exists_Lp_extension_isTransformPath`). At `p = 1` a weak Hardy bound on finite tests makes
+it a bounded linear operator from `L¹` to weak `L¹`. It need not map `L¹` into `L¹`, but it sends
 the inputs with integrable maximal function, those in the martingale Hardy space `H¹`, to
 integrable functions, with a bound by the `H¹` norm. The finite-difference tests need not be dense
 in `L¹` when the measure is infinite, so the operator is constructed from the transformed paths of
