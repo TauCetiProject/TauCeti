@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Restriction.Lp
-public import TauCeti.Analysis.Sobolev.Local.FirstOrder
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.RieszPotential
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.RieszPotential

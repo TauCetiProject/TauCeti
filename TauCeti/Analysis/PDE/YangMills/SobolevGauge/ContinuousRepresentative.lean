@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Restriction.Lp
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Basic
-public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Restriction.Continuity
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.MeasureTheory.Function.PreciseRepresentative
