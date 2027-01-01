@@ -101,7 +101,9 @@ theorem HasSatakeParameter.roots_charpoly_map_inv_conj (h : ρ.HasSatakeParamete
     simp
   rw [Polynomial.revAt_le hk, hP, Multiset.prod_X_sub_C_coeff _ (by omega),
     Multiset.prod_X_sub_C_coeff _ (by omega), hs, Nat.sub_sub_self hk, map_mul,
-    conj_esymm_eq hB hB0 hz hk, mul_mul_mul_comm, hsign, map_pow, map_neg, map_one]
+    conj_esymm_eq hB hB0 hz hk]
+  simp only [map_pow, map_neg, map_one]
+  linear_combination -(conj (s.esymm n) * s.esymm (n - k)) * hsign
 
 /-- The eigenvalues of the Satake parameter of a unitary representation come in pairs `α`,
 `(conj α)⁻¹`. -/

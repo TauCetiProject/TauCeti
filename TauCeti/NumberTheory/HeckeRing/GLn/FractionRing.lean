@@ -174,10 +174,13 @@ theorem relIndex_conjAct_inv_integralGL_eq (d : ι → Kˣ) :
         (integralGL R K ι) =
       (ConjAct.toConjAct (GeneralLinearGroup.diagonal d) • integralGL R K ι).relIndex
         (integralGL R K ι) := by
-  have h := TauCeti.relIndex_conjAct_inv_diagonal_map_inverseTranspose d (integralGL R K ι)
-  rwa [show (integralGL R K ι).map
-      (GeneralLinearGroup.inverseTranspose : GL ι K ≃* GL ι K).toMonoidHom = integralGL R K ι from
-    SetLike.coe_injective image_inverseTranspose_integralGL] at h
+  have hσ : (integralGL R K ι).map
+      (GeneralLinearGroup.inverseTranspose : GL ι K ≃* GL ι K).toMonoidHom = integralGL R K ι := by
+    ext g
+    rw [Subgroup.mem_map_equiv, GeneralLinearGroup.inverseTranspose_symm,
+      inverseTranspose_mem_integralGL_iff]
+  simpa only [hσ] using TauCeti.relIndex_conjAct_inv_diagonal_map_inverseTranspose d
+    (integralGL R K ι) (integralGL R K ι)
 
 /-- Membership in an `integralGL` double coset is preserved by `inverseTranspose`. -/
 theorem inverseTranspose_mem_doubleCoset_integralGL_iff {g h : GL ι K} :

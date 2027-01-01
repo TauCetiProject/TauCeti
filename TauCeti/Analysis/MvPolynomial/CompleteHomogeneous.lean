@@ -56,9 +56,9 @@ theorem coeff_mul_one_sub_C_mul_X_isLittleO {P : PowerSeries 𝕜}
         inv_mul_cancel_left₀ (norm_ne_zero_iff.2 hr)]
   refine (hP.sub (hP'.const_mul_left a)).congr' ((eventually_ge_atTop 1).mono fun n hn ↦ ?_) .rfl
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  beta_reduce
-  rw [mul_sub, mul_one, map_sub, mul_left_comm, PowerSeries.coeff_C_mul,
-    PowerSeries.coeff_succ_mul_X, Nat.add_sub_cancel]
+  have hX : P * (1 - PowerSeries.C a * PowerSeries.X) =
+      P - PowerSeries.C a * (P * PowerSeries.X) := by ring
+  simp [hX, PowerSeries.coeff_succ_mul_X]
 
 /-- **The growth of `hₘ(z)` bounds every `zᵢ`.** If the values `hₘ(z)` of the complete homogeneous
 symmetric polynomials at a finite family `z` are `o(r ^ m)` for some `r > 0`, then `‖zᵢ‖ < r` for

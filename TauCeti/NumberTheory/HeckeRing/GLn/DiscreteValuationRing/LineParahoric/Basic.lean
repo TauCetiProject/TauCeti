@@ -494,6 +494,7 @@ theorem relIndex_conjAct_inv_lineParahoric_eq (hϖ : Irreducible ϖ)
       (ConjAct.toConjAct (GeneralLinearGroup.diagonal d) •
           lineParahoric R K i).relIndex (lineParahoric R K i) := by
   have h := relIndex_conjAct_inv_diagonal_map_inverseTranspose d (lineParahoric R K i)
+    (lineParahoric R K i)
   -- `t` commutes with `d`
   have hcomm : (GeneralLinearGroup.diagonal d)⁻¹ * GeneralLinearGroup.diagonal (Pi.mulSingle i π) =
       GeneralLinearGroup.diagonal (Pi.mulSingle i π) * (GeneralLinearGroup.diagonal d)⁻¹ := by

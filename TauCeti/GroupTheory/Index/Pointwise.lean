@@ -19,15 +19,15 @@ intersections `K ∩ g K g⁻¹` and `K ∩ g⁻¹ K g` have the same index in `
 needed: in the additive group `ℚ`, the subgroup `ℤ` and multiplication by `2` give
 `[ℤ : ℤ ∩ 2⁻¹ ℤ] = 1` but `[ℤ : ℤ ∩ 2 ℤ] = 2`.
 
-An injective homomorphism preserves the index `[K : K ∩ g K g⁻¹]`. So an automorphism that preserves
-`K` and inverts `g` gives the equality of the two indices for an infinite `K` as well.
+An injective homomorphism preserves the indices `[K : K ∩ g H g⁻¹]`. So an automorphism that
+preserves `K` and inverts `g` gives the equality of the two indices for an infinite `K` as well.
 
 ## Main results
 
 * `Subgroup.relIndex_inv_smul_eq_relIndex_smul`: for a finite subgroup `K`,
   `[K : K ∩ h⁻¹ K] = [K : K ∩ h K]`.
 * `Subgroup.relIndex_conjAct_smul_map_of_injective`: for an injective homomorphism `f`,
-  `[f(K) : f(K) ∩ f(g) f(K) f(g)⁻¹] = [K : K ∩ g K g⁻¹]`.
+  `[f(K) : f(K) ∩ f(g) f(H) f(g)⁻¹] = [K : K ∩ g H g⁻¹]`.
 -/
 
 public section
@@ -53,12 +53,12 @@ theorem relIndex_inv_smul_eq_relIndex_smul {G H : Type*} [Group G] [Group H]
   exact Nat.eq_of_mul_eq_mul_right Nat.card_pos h₁
 
 /-- **An injective homomorphism preserves the relative index of a conjugate**:
-`[f(K) : f(K) ∩ f(g) f(K) f(g)⁻¹] = [K : K ∩ g K g⁻¹]`. -/
+`[f(K) : f(K) ∩ f(g) f(H) f(g)⁻¹] = [K : K ∩ g H g⁻¹]`. -/
 theorem relIndex_conjAct_smul_map_of_injective {G G' : Type*} [Group G] [Group G'] {f : G →* G'}
-    (hf : Function.Injective f) (g : G) (K : Subgroup G) :
-    (ConjAct.toConjAct (f g) • K.map f).relIndex (K.map f) =
-      (ConjAct.toConjAct g • K).relIndex K := by
-  have h : ConjAct.toConjAct (f g) • K.map f = (ConjAct.toConjAct g • K).map f := by
+    (hf : Function.Injective f) (g : G) (H K : Subgroup G) :
+    (ConjAct.toConjAct (f g) • H.map f).relIndex (K.map f) =
+      (ConjAct.toConjAct g • H).relIndex K := by
+  have h : ConjAct.toConjAct (f g) • H.map f = (ConjAct.toConjAct g • H).map f := by
     ext x
     simp [pointwise_smul_def, ConjAct.toConjAct_smul]
   rw [h, relIndex_map_map_of_injective _ _ hf]

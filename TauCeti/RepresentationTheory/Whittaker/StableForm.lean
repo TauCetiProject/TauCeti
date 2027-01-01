@@ -184,13 +184,16 @@ private theorem exists_average (μ : Measure (Fin (n + 1) → F)) [μ.IsAddHaarM
     AddSubgroup.toSubgroup (valuationBox F (Fin (n + 1)) r)
   have : CompactSpace K := isCompact_iff_compactSpace.1
     (isCompact_valuationBox (K := F) (ι := Fin (n + 1)) r)
+  -- `μ` is a measure on `Fⁿ⁺¹`, so instance search does not find its invariance for the type tag
   have : Measure.IsMulRightInvariant (G := Multiplicative (Fin (n + 1) → F)) μ :=
     ⟨fun g ↦ map_add_right_eq_self μ g.toAdd⟩
   have hK : HasUnitProOrder ℂ K := hasUnitProOrder_of_algebra ℂ
   refine ⟨smoothAverage ((columnRep ρ ψ A).comp K.subtype) hK, fun x hx v ↦ ?_, fun φ v ↦ ?_,
     fun φ v hφ ↦ ?_, smoothAverage_smoothAverage _ hK, fun B hB v w ↦ ?_⟩
   · exact apply_smoothAverage_apply ((columnRep ρ ψ A).comp K.subtype) hK ⟨.ofAdd x, hx⟩ v
-  · exact (columnRep ρ ψ A).setIntegral_apply_apply_eq_measureReal_smul_smoothAverage
+  · -- the integral over `Fⁿ⁺¹` is read on its type tag `Multiplicative (Fⁿ⁺¹)`
+    rw [← Complex.real_smul]
+    exact (columnRep ρ ψ A).setIntegral_apply_apply_eq_measureReal_smul_smoothAverage
       (G := Multiplicative (Fin (n + 1) → F)) μ K hK φ v
   · exact map_smoothAverage_of_forall_apply_eq _ hK φ fun k ↦ hφ k.val.toAdd k.property
   · exact isSelfAdjoint_smoothAverage ((columnRep ρ ψ A).comp K.subtype) hK B
@@ -371,49 +374,54 @@ private theorem exists_isStableForm (hB : IsCornerScaled ρ B s) (hψ : Continuo
 
 /-! ### Properties of the stable form -/
 
-/-- The values of a stable form are given by averages over a large box. -/
+/-- **The values of a stable form are averages over a large box.** With the projector `eₘ` that
+averages over the box `(P ^ (-m))ⁿ⁺¹`, and `cₘ` its volume, `S (v, w) = cₘ B (eₘ v, eₘ w)` for all
+large `m`. -/
 private theorem IsStableForm.exists_average {S : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ}
-    (hS : IsStableForm μ ρ ψ B S) (hB : IsCornerScaled ρ B s)
-    (hψ : Continuous ψ) (v w : V) (y : Fin (n + 1) → F) :
-    ∃ (e : V →ₗ[ℂ] V) (c : ℝ), 0 < c ∧ S v w = c * B (e v) (e w) ∧ S w v = c * B (e w) (e v) ∧
-      S v v = c * B (e v) (e v) ∧ S v (ρ (leftCornerGL 1 y) w) =
-        c * B (e v) (e (ρ (leftCornerGL 1 y) w)) ∧
-      (∀ u, columnRep ρ ψ 1 (.ofAdd y) (e u) = e u) ∧
-      (∀ v w, B (e v) (e w) = B (e v) w) ∧
-      ∀ (φ : V →ₗ[ℂ] ℂ) (v : V), (∀ x, φ (ρ (leftCornerGL 1 x) v) =
-        (ψ (x (Fin.last n)) : ℂ) * φ v) → φ (e v) = φ v := by
-  obtain ⟨m₀, hm₀⟩ := (isCompact_singleton (x := y)).exists_subset_valuationBox
-  obtain ⟨m, hm, h1, h2, h3, h4⟩ := ((eventually_ge_atTop (-m₀).toNat).and ((hS v w 1).and
-    ((hS w v 1).and ((hS v v 1).and (hS v (ρ (leftCornerGL 1 y) w) 1))))).exists
-  have hy : y ∈ valuationBox F (Fin (n + 1)) (-m) := valuationBox_anti (by omega) (hm₀ rfl)
-  obtain ⟨e, he, hint, heB, hφ⟩ := exists_average_apply μ ρ hψ 1 hB.apply_leftCornerGL_one (-m)
-  simp only [one_smul, Set.preimage_id', hint] at h1 h2 h3 h4
-  refine ⟨e, _, ?_, h1.symm, h2.symm, h3.symm, h4.symm, he y hy, heB,
-    fun φ u hu ↦ hφ φ u fun x _ ↦ ?_⟩
+    (hS : IsStableForm μ ρ ψ B S) (hB : IsCornerScaled ρ B s) (hψ : Continuous ψ) :
+    ∃ (e : ℕ → V →ₗ[ℂ] V) (c : ℕ → ℝ), (∀ m, 0 < c m) ∧
+      (∀ v w, ∀ᶠ m in atTop, S v w = c m * B (e m v) (e m w)) ∧
+      (∀ y, ∀ᶠ m in atTop, ∀ v, columnRep ρ ψ 1 (.ofAdd y) (e m v) = e m v) ∧
+      (∀ m v w, B (e m v) (e m w) = B (e m v) w) ∧
+      ∀ m (φ : V →ₗ[ℂ] ℂ) (v : V), (∀ x, φ (ρ (leftCornerGL 1 x) v) =
+        (ψ (x (Fin.last n)) : ℂ) * φ v) → φ (e m v) = φ v := by
+  choose e he hint heB hφ using fun m : ℕ ↦
+    exists_average_apply μ ρ hψ 1 hB.apply_leftCornerGL_one (-m)
+  refine ⟨e, fun m ↦ μ.real (valuationBox F (Fin (n + 1)) (-m)), fun m ↦ ?_, fun v w ↦ ?_,
+    fun y ↦ ?_, heB, fun m φ v hv ↦ hφ m φ v fun x _ ↦ ?_⟩
   · exact ENNReal.toReal_pos ((isOpen_valuationBox _).measure_pos μ ⟨0, zero_mem _⟩).ne'
       (isCompact_valuationBox _).measure_lt_top.ne
-  · rw [columnRep_apply, one_smul, map_smul, hu, smul_eq_mul, AddChar.inv_apply', Circle.coe_inv,
+  · filter_upwards [hS v w 1] with m hm
+    simpa only [one_smul, Set.preimage_id', hint] using hm.symm
+  · obtain ⟨m₀, hm₀⟩ := (isCompact_singleton (x := y)).exists_subset_valuationBox
+    filter_upwards [eventually_ge_atTop (-m₀).toNat] with m hm
+    exact he m y (valuationBox_anti (by omega) (hm₀ rfl))
+  · rw [columnRep_apply, one_smul, map_smul, hv, smul_eq_mul, AddChar.inv_apply', Circle.coe_inv,
       inv_mul_cancel_left₀ (Circle.coe_ne_zero _)]
 
 private theorem IsStableForm.isPosSemidef {S : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ}
     (hS : IsStableForm μ ρ ψ B S) (hB : IsCornerScaled ρ B s) (hBs : B.IsPosSemidef)
     (hψ : Continuous ψ) : S.IsPosSemidef where
   eq v w := by
-    obtain ⟨e, c, -, h1, h2, -⟩ := hS.exists_average μ hB hψ v w 0
+    obtain ⟨e, c, -, hSe, -⟩ := hS.exists_average μ hB hψ
+    obtain ⟨m, h1, h2⟩ := ((hSe v w).and (hSe w v)).exists
     rw [h1, h2, map_mul, hBs.isSymm.eq, Complex.conj_ofReal]
   nonneg v := by
-    obtain ⟨e, c, hc, h1, -⟩ := hS.exists_average μ hB hψ v v 0
-    rw [h1]
-    exact mul_nonneg (by exact_mod_cast hc.le) (hBs.nonneg _)
+    obtain ⟨e, c, hc, hSe, -⟩ := hS.exists_average μ hB hψ
+    obtain ⟨m, hm⟩ := (hSe v v).exists
+    rw [hm]
+    exact mul_nonneg (by exact_mod_cast (hc m).le) (hBs.nonneg _)
 
 /-- The stable form transforms under the last column by `ψ(yₙ)`. -/
 private theorem IsStableForm.apply_leftCornerGL_one {S : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ}
     (hS : IsStableForm μ ρ ψ B S) (hB : IsCornerScaled ρ B s) (hψ : Continuous ψ) (v w : V)
     (y : Fin (n + 1) → F) :
     S v (ρ (leftCornerGL 1 y) w) = (ψ (y (Fin.last n)) : ℂ) * S v w := by
-  obtain ⟨e, c, -, h1, -, -, h2, he, heB, -⟩ := hS.exists_average μ hB hψ v w y
-  have h3 := apply_columnRep_columnRep hB.apply_leftCornerGL_one ψ 1 y (e v) w
-  rw [he, columnRep_apply, one_smul, map_smul, smul_eq_mul, AddChar.inv_apply', Circle.coe_inv,
+  obtain ⟨e, c, -, hSe, he, heB, -⟩ := hS.exists_average μ hB hψ
+  obtain ⟨m, h1, h2, hy⟩ :=
+    ((hSe v w).and ((hSe v (ρ (leftCornerGL 1 y) w)).and (he y))).exists
+  have h3 := apply_columnRep_columnRep hB.apply_leftCornerGL_one ψ 1 y (e m v) w
+  rw [hy, columnRep_apply, one_smul, map_smul, smul_eq_mul, AddChar.inv_apply', Circle.coe_inv,
     inv_mul_eq_iff_eq_mul₀ (Circle.coe_ne_zero _)] at h3
   rw [h2, h1, heB, heB, h3, mul_left_comm]
 
@@ -421,8 +429,9 @@ private theorem IsStableForm.apply_leftCornerGL_one {S : V →ₗ⋆[ℂ] V →�
 private theorem IsStableForm.apply_self_eq_zero {S : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ}
     (hS : IsStableForm μ ρ ψ B S) (hB : IsCornerScaled ρ B s) (hBs : B.IsPosSemidef)
     (hψ : Continuous ψ) {v : V} (hv : B v v = 0) : S v v = 0 := by
-  obtain ⟨e, c, -, h1, -, -, -, -, heB, -⟩ := hS.exists_average μ hB hψ v v 0
-  rw [h1, heB, hBs.apply_eq_zero_of_apply_self_eq_zero hv, mul_zero]
+  obtain ⟨e, c, -, hSe, -, heB, -⟩ := hS.exists_average μ hB hψ
+  obtain ⟨m, hm⟩ := (hSe v v).exists
+  rw [hm, heB, hBs.apply_eq_zero_of_apply_self_eq_zero hv, mul_zero]
 
 /-- A linear form that transforms under the last column by `ψ(xₙ)` and vanishes on the null vectors
 of `B` vanishes on those of the stable form. -/
@@ -431,10 +440,11 @@ private theorem IsStableForm.apply_eq_zero {S : V →ₗ⋆[ℂ] V →ₗ[ℂ] �
     (hψ : Continuous ψ) {φ : V →ₗ[ℂ] ℂ} (hφ : ∀ x v, φ (ρ (leftCornerGL 1 x) v) =
       (ψ (x (Fin.last n)) : ℂ) * φ v) (hφB : ∀ v, B v v = 0 → φ v = 0) {v : V} (hv : S v v = 0) :
     φ v = 0 := by
-  obtain ⟨e, c, hc, h1, -, -, -, -, -, he⟩ := hS.exists_average μ hB hψ v v 0
-  rw [← he φ v fun x ↦ hφ x v]
-  refine hφB _ ((mul_eq_zero.1 (h1.symm.trans hv)).resolve_left ?_)
-  exact_mod_cast hc.ne'
+  obtain ⟨e, c, hc, hSe, -, -, he⟩ := hS.exists_average μ hB hψ
+  obtain ⟨m, hm⟩ := (hSe v v).exists
+  rw [← he m φ v fun x ↦ hφ x v]
+  refine hφB _ ((mul_eq_zero.1 (hm.symm.trans hv)).resolve_left ?_)
+  exact_mod_cast (hc m).ne'
 
 omit [ρ.IsSmooth] in
 /-- The stable form scales by one more power of the determinant on the next smaller group. -/
