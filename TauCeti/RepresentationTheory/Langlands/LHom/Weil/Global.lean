@@ -25,15 +25,19 @@ representation of `GL₂` can have the parameters that this L-homomorphism predi
 the trivial representation of the trivial group, at any finite place. This is why the principle of
 functoriality is formulated for admissible L-homomorphisms.
 
-The norm of `W_K` is the norm of any relative Weil group `W_{L/K}`. The theorems are stated for a
-group `W` with a continuous homomorphism `p : W → W_{L/K}`, so they apply to `W_{L/K}` itself and,
-with `p = AlgHom.globalWeilToRelative ι`, to `W_K`. The coefficients can be any topological field
-over `ℝ`.
+The norm of `w ∈ W_K` is the norm of its image in any relative Weil group `W_{L/K}`. The theorems on
+the failure of admissibility and on the images of classes over uniformizers are stated for a group
+`W` with a continuous homomorphism `p : W → W_{L/K}`, so they apply to `W_{L/K}` itself and, with
+`p = AlgHom.globalWeilToRelative ι`, to `W_K`.
 
 For the global Weil group the failure can be seen on the restrictions to the local Weil groups. The
 local Weil maps `W_{K_v} → W_K` preserve the norm, so the restriction of this L-homomorphism to a
 finite place `v` is the L-homomorphism of the logarithm of the norm of `W_{K_v}`. This is an
-unramified homomorphism, and its L-homomorphism is not admissible.
+unramified homomorphism, and its L-homomorphism is not admissible. The theorems on the restriction
+are stated for `W_K` itself, with its norm `TauCeti.ClassFieldTheory.continuousGlobalWeilAbsNorm K`.
+
+The coefficients can be any topological field over `ℝ`. The formula for the restriction holds over
+any commutative topological `ℝ`-algebra.
 
 ## Main results
 
