@@ -324,17 +324,20 @@ theorem _root_.Filter.EventuallyEq.connectionLaplacian_eq (hA : A =ᶠ[𝓝 x] A
     ((hA.and hC.eventuallyEq_nhds).mono fun y hy ↦ by
       rw [connectionCovariantDerivative_congr hy.1 hy.2])]
 
+/-- The covariant Laplacian of the zero function vanishes. -/
 @[simp]
 theorem connectionLaplacian_zero : connectionLaplacian e A (fun _ ↦ 0) x = 0 := by
   simp only [connectionLaplacian_def, connectionCovariantDerivative_zero, zero_apply,
     Finset.sum_const_zero]
 
+/-- The covariant Laplacian commutes with negation. -/
 @[simp]
 theorem connectionLaplacian_neg :
     connectionLaplacian e A (fun y ↦ -C y) x = -connectionLaplacian e A C x := by
   simp only [connectionLaplacian_def, connectionCovariantDerivative_neg, neg_apply,
     Finset.sum_neg_distrib]
 
+/-- The covariant Laplacian commutes with multiplication by real constants. -/
 @[simp]
 theorem connectionLaplacian_const_smul (c : ℝ) :
     connectionLaplacian e A (fun y ↦ c • C y) x = c • connectionLaplacian e A C x := by
@@ -347,6 +350,7 @@ theorem connectionLaplacian_smul_family (c : ℝ) :
   simp only [connectionLaplacian_def, map_smul, connectionCovariantDerivative_const_smul,
     smul_apply, smul_smul, pow_two, Finset.smul_sum]
 
+/-- The covariant Laplacian is additive on `C²` functions, for a differentiable connection. -/
 theorem connectionLaplacian_add (hA : DifferentiableAt ℝ A x) (hC : ContDiffAt ℝ 2 C x)
     (hC' : ContDiffAt ℝ 2 C' x) : connectionLaplacian e A (fun y ↦ C y + C' y) x =
       connectionLaplacian e A C x + connectionLaplacian e A C' x := by
@@ -362,6 +366,7 @@ theorem connectionLaplacian_add (hA : DifferentiableAt ℝ A x) (hC : ContDiffAt
     (differentiableAt_connectionCovariantDerivative hA hC _)
     (differentiableAt_connectionCovariantDerivative hA hC' _), add_apply]
 
+/-- The covariant Laplacian of a difference of `C²` functions, for a differentiable connection. -/
 theorem connectionLaplacian_sub (hA : DifferentiableAt ℝ A x) (hC : ContDiffAt ℝ 2 C x)
     (hC' : ContDiffAt ℝ 2 C' x) : connectionLaplacian e A (fun y ↦ C y - C' y) x =
       connectionLaplacian e A C x - connectionLaplacian e A C' x := by
@@ -566,6 +571,8 @@ theorem curvatureVariation_self (A B : W → W →L[ℝ] 𝔸) (x v : W) :
   rw [curvatureVariation_def, sub_self]
 
 omit [Fintype ι] in
+/-- The first variation of the curvature is additive in its second vector argument, for a
+differentiable direction `B`. -/
 theorem curvatureVariation_add_right (hB : DifferentiableAt ℝ B x) (v w₁ w₂ : W) :
     curvatureVariation A B x v (w₁ + w₂) =
       curvatureVariation A B x v w₁ + curvatureVariation A B x v w₂ := by
@@ -574,12 +581,15 @@ theorem curvatureVariation_add_right (hB : DifferentiableAt ℝ B x) (v w₁ w�
   abel
 
 omit [Fintype ι] in
+/-- The first variation of the curvature is additive in its first vector argument, for a
+differentiable direction `B`. -/
 theorem curvatureVariation_add_left (hB : DifferentiableAt ℝ B x) (v₁ v₂ w : W) :
     curvatureVariation A B x (v₁ + v₂) w =
       curvatureVariation A B x v₁ w + curvatureVariation A B x v₂ w := by
   simp only [curvatureVariation_swap A B x w, curvatureVariation_add_right hB, neg_add]
 
 omit [Fintype ι] in
+/-- The first variation of the curvature is homogeneous in its second vector argument. -/
 @[simp]
 theorem curvatureVariation_smul_right (c : ℝ) (v w : W) :
     curvatureVariation A B x v (c • w) = c • curvatureVariation A B x v w := by
@@ -587,6 +597,7 @@ theorem curvatureVariation_smul_right (c : ℝ) (v w : W) :
   rw [connectionCovariantDerivative_const_smul c, smul_apply]
 
 omit [Fintype ι] in
+/-- The first variation of the curvature is homogeneous in its first vector argument. -/
 @[simp]
 theorem curvatureVariation_smul_left (c : ℝ) (v w : W) :
     curvatureVariation A B x (c • v) w = c • curvatureVariation A B x v w := by
@@ -636,11 +647,13 @@ theorem _root_.Filter.EventuallyEq.curvatureDivergenceVariation_eq (hA : A =ᶠ[
     hB.self_of_nhds, hA.connectionCurvature_eq]
 
 omit [Fintype ι] in
+/-- The first variation of the curvature in the direction `B = 0` vanishes. -/
 @[simp]
 theorem curvatureVariation_zero (v w : W) : curvatureVariation A (fun _ ↦ 0) x v w = 0 := by
   simp only [curvatureVariation_def, zero_apply, connectionCovariantDerivative_zero, sub_zero]
 
 omit [Fintype ι] in
+/-- The first variation of the curvature is odd in the direction `B`. -/
 @[simp]
 theorem curvatureVariation_neg (v w : W) :
     curvatureVariation A (fun y ↦ -B y) x v w = -curvatureVariation A B x v w := by
@@ -648,12 +661,15 @@ theorem curvatureVariation_neg (v w : W) :
   abel
 
 omit [Fintype ι] in
+/-- The first variation of the curvature is homogeneous in the direction `B`. -/
 @[simp]
 theorem curvatureVariation_const_smul (c : ℝ) (v w : W) :
     curvatureVariation A (fun y ↦ c • B y) x v w = c • curvatureVariation A B x v w := by
   simp only [curvatureVariation_def, smul_apply, connectionCovariantDerivative_const_smul, smul_sub]
 
 omit [Fintype ι] in
+/-- The first variation of the curvature is additive in the direction, for differentiable
+directions. -/
 theorem curvatureVariation_add (hB : DifferentiableAt ℝ B x) (hB' : DifferentiableAt ℝ B' x)
     (v w : W) : curvatureVariation A (fun y ↦ B y + B' y) x v w =
       curvatureVariation A B x v w + curvatureVariation A B' x v w := by
@@ -664,17 +680,21 @@ theorem curvatureVariation_add (hB : DifferentiableAt ℝ B x) (hB' : Differenti
   abel
 
 omit [Fintype ι] in
+/-- The first variation of the curvature in the direction of a difference of differentiable
+one-forms. -/
 theorem curvatureVariation_sub (hB : DifferentiableAt ℝ B x) (hB' : DifferentiableAt ℝ B' x)
     (v w : W) : curvatureVariation A (fun y ↦ B y - B' y) x v w =
       curvatureVariation A B x v w - curvatureVariation A B' x v w := by
   simp only [sub_eq_add_neg, curvatureVariation_add hB hB'.fun_neg, curvatureVariation_neg]
 
+/-- The first variation of `D^ℓ F_ℓ` in the direction `B = 0` vanishes. -/
 @[simp]
 theorem curvatureDivergenceVariation_zero (v : W) :
     curvatureDivergenceVariation e A (fun _ ↦ 0) x v = 0 := by
   simp only [curvatureDivergenceVariation_def, curvatureVariation_zero,
     connectionCovariantDerivative_zero, zero_apply, zero_lie, add_zero, Finset.sum_const_zero]
 
+/-- The first variation of `D^ℓ F_ℓ` is odd in the direction `B`. -/
 @[simp]
 theorem curvatureDivergenceVariation_neg (v : W) :
     curvatureDivergenceVariation e A (fun y ↦ -B y) x v =
@@ -682,6 +702,7 @@ theorem curvatureDivergenceVariation_neg (v : W) :
   simp only [curvatureDivergenceVariation_def, curvatureVariation_neg,
     connectionCovariantDerivative_neg, neg_apply, neg_lie, ← neg_add, Finset.sum_neg_distrib]
 
+/-- The first variation of `D^ℓ F_ℓ` is homogeneous in the direction `B`. -/
 @[simp]
 theorem curvatureDivergenceVariation_const_smul (c : ℝ) (v : W) :
     curvatureDivergenceVariation e A (fun y ↦ c • B y) x v =
@@ -689,6 +710,8 @@ theorem curvatureDivergenceVariation_const_smul (c : ℝ) (v : W) :
   simp only [curvatureDivergenceVariation_def, curvatureVariation_const_smul,
     connectionCovariantDerivative_const_smul, smul_apply, smul_lie, ← smul_add, Finset.smul_sum]
 
+/-- The first variation of `D^ℓ F_ℓ` is additive in the direction, for a differentiable connection
+and `C²` directions. -/
 theorem curvatureDivergenceVariation_add (hA : DifferentiableAt ℝ A x) (hB : ContDiffAt ℝ 2 B x)
     (hB' : ContDiffAt ℝ 2 B' x) (v : W) :
     curvatureDivergenceVariation e A (fun y ↦ B y + B' y) x v =
@@ -706,6 +729,8 @@ theorem curvatureDivergenceVariation_add (hA : DifferentiableAt ℝ A x) (hB : C
   simp only [add_apply, add_lie]
   abel
 
+/-- The first variation of `D^ℓ F_ℓ` in the direction of a difference of `C²` one-forms, for a
+differentiable connection. -/
 theorem curvatureDivergenceVariation_sub (hA : DifferentiableAt ℝ A x) (hB : ContDiffAt ℝ 2 B x)
     (hB' : ContDiffAt ℝ 2 B' x) (v : W) :
     curvatureDivergenceVariation e A (fun y ↦ B y - B' y) x v =
@@ -742,7 +767,7 @@ theorem curvatureDivergenceVariation_connectionCovariantDerivative (hA : ContDif
   abel
 
 /-- The curvature along the line `A + t B` of connections:
-`F[A + t B] = F[A] + t d_A B + t² [B, B]`. -/
+`F[A + t B]_{vw} = F[A]_{vw} + t (d_A B)_{vw} + t² [B_v, B_w]`. -/
 theorem connectionCurvature_add_smul (hA : DifferentiableAt ℝ A x) (hB : DifferentiableAt ℝ B x)
     (t : ℝ) (v w : W) :
     connectionCurvature ℝ (fun y ↦ A y + t • B y) x v w =

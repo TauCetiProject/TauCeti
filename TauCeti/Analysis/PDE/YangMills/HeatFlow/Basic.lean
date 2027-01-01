@@ -68,8 +68,8 @@ flow direction does not follow from the others, and it is not imposed.
   `TauCeti.isCovariantYangMillsHeatFlow_comp_snd_of_connectionCurvature_eq_zero`: a connection on
   `E` with `D^ℓ F_{ℓj} = 0`, in particular a flat one, is a stationary flow with `A_s = 0`.
 * `TauCeti.IsLinearizedYangMillsHeatFlowOn.add`,
-  `TauCeti.IsLinearizedYangMillsHeatFlowOn.const_smul`: the solutions of the linearised flow form a
-  vector space.
+  `TauCeti.IsLinearizedYangMillsHeatFlowOn.const_smul`: the solutions of the linearised flow around
+  a connection that is differentiable in the interior of the set form a vector space.
 * `TauCeti.IsLinearizedYangMillsHeatFlowOn.congr_gaugeAction`: if `B` solves the linearised flow
   around `A`, then `Ad(O) B` solves it around `O·A`.
 * `TauCeti.IsLinearizedYangMillsHeatFlowOn.congr_sub_connectionCovariantDerivative`: the linearised
@@ -332,7 +332,8 @@ theorem congr (h : IsLinearizedYangMillsHeatFlowOn U f A B) (hA : EqOn A' A (int
   rw [curvatureVariation_congr hAz.self_of_nhds hBz, hAz.curvatureDivergenceVariation_eq hBz,
     h.curvatureVariation_eq z hz]
 
-/-! The solutions of the linearised flow around a connection form a vector space. -/
+/-! The solutions of the linearised flow around a connection that is differentiable in the interior
+of `U` form a vector space. -/
 
 /-- The zero one-form solves the linearised Yang–Mills heat flow. -/
 theorem zero (U : Set (ℝ × W)) (f : ι → W) (A : ℝ × W → ℝ × W →L[ℝ] 𝔸) :
@@ -340,17 +341,21 @@ theorem zero (U : Set (ℝ × W)) (f : ι → W) (A : ℝ × W → ℝ × W →L
   ⟨contDiffOn_const, fun _ _ _ ↦ by
     rw [curvatureVariation_zero, curvatureDivergenceVariation_zero]⟩
 
+/-- If `B` solves the linearised Yang–Mills heat flow, so does `-B`. -/
 theorem neg (h : IsLinearizedYangMillsHeatFlowOn U f A B) :
     IsLinearizedYangMillsHeatFlowOn U f A fun z ↦ -B z :=
   ⟨h.contDiffOn.neg, fun z hz v ↦ by
     rw [curvatureVariation_neg, curvatureDivergenceVariation_neg, h.curvatureVariation_eq z hz]⟩
 
+/-- If `B` solves the linearised Yang–Mills heat flow, so does `c • B` for every real `c`. -/
 theorem const_smul (c : ℝ) (h : IsLinearizedYangMillsHeatFlowOn U f A B) :
     IsLinearizedYangMillsHeatFlowOn U f A fun z ↦ c • B z :=
   ⟨h.contDiffOn.const_smul c, fun z hz v ↦ by
     rw [curvatureVariation_const_smul, curvatureDivergenceVariation_const_smul,
       h.curvatureVariation_eq z hz]⟩
 
+/-- The sum of two solutions of the linearised Yang–Mills heat flow around `A` is a solution, if `A`
+is differentiable in the interior of `U`. -/
 theorem add (hA : DifferentiableOn ℝ A (interior U)) (h : IsLinearizedYangMillsHeatFlowOn U f A B)
     (h' : IsLinearizedYangMillsHeatFlowOn U f A B') :
     IsLinearizedYangMillsHeatFlowOn U f A fun z ↦ B z + B' z := by
@@ -361,6 +366,8 @@ theorem add (hA : DifferentiableOn ℝ A (interior U)) (h : IsLinearizedYangMill
     curvatureDivergenceVariation_add (hA.differentiableAt (isOpen_interior.mem_nhds hz)) hB hB',
     h.curvatureVariation_eq z hz, h'.curvatureVariation_eq z hz]
 
+/-- The difference of two solutions of the linearised Yang–Mills heat flow around `A` is a solution,
+if `A` is differentiable in the interior of `U`. -/
 theorem sub (hA : DifferentiableOn ℝ A (interior U)) (h : IsLinearizedYangMillsHeatFlowOn U f A B)
     (h' : IsLinearizedYangMillsHeatFlowOn U f A B') :
     IsLinearizedYangMillsHeatFlowOn U f A fun z ↦ B z - B' z := by
