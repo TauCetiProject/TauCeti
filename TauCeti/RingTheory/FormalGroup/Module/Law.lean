@@ -8,9 +8,10 @@ module
 public import TauCeti.RingTheory.FormalGroup.BaseChange
 public import TauCeti.RingTheory.FormalGroup.CoordinateChange.Basic
 public import TauCeti.RingTheory.FormalGroup.Module.Basic
-import TauCeti.RingTheory.MvPowerSeries.BaseChange
+import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Formal module laws and changes of coordinate
@@ -139,29 +140,6 @@ end Map
 
 section Descent
 
-/-- The commutativity equation of a series `g` over `R`, extended along a map `f` over which `g`
-becomes the law of a formal module law `L`. -/
-private theorem map_subst_swap_eq {T : Type*} [CommRing T] [Algebra A T] (f : R →ₐ[A] T)
-    (L : FormalModuleLaw A T) {g : MvPowerSeries (Fin 2) R}
-    (hg : g.map (f : R →+* T) = L.formalGroup.toPowerSeries) :
-    g.map (f : R →+* T) =
-      (g.subst ![(MvPowerSeries.X 1 : MvPowerSeries (Fin 2) R), MvPowerSeries.X 0]).map
-        (f : R →+* T) := by
-  rw [MvPowerSeries.map_subst_finTwo _ MvPowerSeries.HasSubst.X_X, MvPowerSeries.map_X,
-    MvPowerSeries.map_X, hg]
-  exact L.formalModule.isComm.comm
-
-/-- The equation `[a b] = [a] ∘ [b]` of a family `ρ` of series over `R`, extended along a map `f`
-over which `ρ` becomes the action of a formal module law `L`. -/
-private theorem map_subst_mul_eq {T : Type*} [CommRing T] [Algebra A T] (f : R →ₐ[A] T)
-    (L : FormalModuleLaw A T) {ρ : A → PowerSeries R}
-    (hρ : ∀ a, (ρ a).map (f : R →+* T) = (L.formalModule.act a).toPowerSeries) (a b : A)
-    (hb : PowerSeries.HasSubst (ρ b)) :
-    (ρ (a * b)).map (f : R →+* T) = ((ρ a).subst (ρ b)).map (f : R →+* T) := by
-  rw [hρ, L.formalModule.act_mul_toPowerSeries, ← hρ, ← hρ,
-    PowerSeries.map_eq_mvPowerSeries_map, PowerSeries.map_subst hb,
-    ← PowerSeries.map_eq_mvPowerSeries_map]
-
 /-- The equation `[a + b] = F([a], [b])` of series over `R`, extended along a map `f` over which
 they become the law and the action of a formal module law `L`. -/
 private theorem map_subst_add_eq {T : Type*} [CommRing T] [Algebra A T] (f : R →ₐ[A] T)
@@ -217,9 +195,9 @@ def ofJointlyInjective (f : ∀ i, R →ₐ[A] S' i)
     FormalModuleLaw A R where
   formalGroup := FormalGroup.ofJointlyInjective _ hf g (fun i ↦ (L i).formalGroup) hg
   formalModule :=
-    { isComm := ⟨MvPowerSeries.eq_of_forall_map_eq hf fun i ↦ by
-        rw [FormalGroup.ofJointlyInjective_toPowerSeries]
-        exact map_subst_swap_eq _ _ (hg i)⟩
+    { isComm := FormalGroup.isComm_of_forall_map hf fun i ↦ by
+        rw [FormalGroup.map_ofJointlyInjective]
+        exact (L i).formalModule.isComm
       act := actOfJointlyInjective f hf L g ρ hg hρ
       coeff_one_act a := hf (funext fun i ↦ by
         simpa [toPowerSeries_actOfJointlyInjective, ← hρ] using
@@ -229,8 +207,9 @@ def ofJointlyInjective (f : ∀ i, R →ₐ[A] S' i)
       act_mul a b := FormalGroupHom.ext <| by
         rw [FormalGroupHom.comp_toPowerSeries, toPowerSeries_actOfJointlyInjective,
           toPowerSeries_actOfJointlyInjective, toPowerSeries_actOfJointlyInjective]
-        exact PowerSeries.eq_of_forall_map_eq hf fun i ↦ map_subst_mul_eq _ _ (hρ i) a b
-          (hasSubst_of_jointlyInjective f hf L g ρ hg hρ b)
+        exact PowerSeries.eq_of_forall_map_eq hf fun i ↦ by
+          rw [PowerSeries.map_subst' _ (hasSubst_of_jointlyInjective f hf L g ρ hg hρ b), hρ, hρ,
+            hρ, (L i).formalModule.act_mul_toPowerSeries]
       act_add a b := by
         rw [toPowerSeries_actOfJointlyInjective, toPowerSeries_actOfJointlyInjective,
           toPowerSeries_actOfJointlyInjective, FormalGroup.ofJointlyInjective_toPowerSeries]

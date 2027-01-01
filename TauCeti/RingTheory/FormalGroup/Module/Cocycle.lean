@@ -176,10 +176,7 @@ theorem eq_of_map_fstHom_eq_of_sndPart_eq {L₁ L₂ : FormalModuleLaw O (TrivSq
   · simpa [MvPowerSeries.coeff_apply] using congrFun (congrArg Prod.fst h') d
   · simpa using congrArg (fun L ↦ PowerSeries.coeff n (L.formalModule.act a).toPowerSeries) h
   · have h'' := congrFun (congrFun (congrArg Prod.snd h') a) (Finsupp.single () n)
-    simp only [snd_sndPart, MvPowerSeries.mapLinearMap_apply, sndHom_apply] at h''
-    have e : PowerSeries.coeff (R := TrivSqZeroExt R M) n =
-        MvPowerSeries.coeff (Finsupp.single () n) := (PowerSeries.coeff_def (by simp)).symm
-    rwa [e, MvPowerSeries.coeff_apply, MvPowerSeries.coeff_apply]
+    simpa [PowerSeries.coeff_eq_apply_single] using h''
 
 /-- Base change along `R ⊕ M → R ⊕ N` induced by a linear map `f` applies `f` to the first-order
 part. -/
@@ -205,9 +202,7 @@ theorem sndPart_map_inlAlgHom (L : FormalModuleLaw O R) :
 /-- The law `L` over `R`, viewed over `R ⊕ M`, reduces to `L`. -/
 theorem map_fstHom_map_inlAlgHom (L : FormalModuleLaw O R) :
     (L.map (inlAlgHom O R M)).map (fstHom O R M) = L := by
-  rw [map_map]
-  convert map_id L
-  exact AlgHom.ext fun _ ↦ rfl
+  rw [map_map, fstHom_comp_inlAlgHom, map_id]
 
 /-- Base change along the map `R ⊕ M → R ⊕ N` induced by `0` forgets the first-order part. -/
 theorem map_map_zero (L : FormalModuleLaw O (TrivSqZeroExt R M)) :
@@ -688,9 +683,7 @@ variable {O R M : Type*} [CommRing O] [CommRing R] [Algebra O R]
 theorem map_fstHom_map_marking_smul_law (E : MarkedFormalModuleLift (fstHom O R M) L) :
     (FormalCoordinate.map (inlAlgHom O R M : R →+* TrivSqZeroExt R M) E.marking • E.law).map
       (fstHom O R M) = L := by
-  rw [FormalModuleLaw.map_smul, ← FormalCoordinate.map_comp]
-  convert E.smul_map_eq using 2
-  exact FormalCoordinate.ext (PowerSeries.ext fun n ↦ by simp)
+  rw [FormalModuleLaw.map_smul, FormalCoordinate.map_fstHom_map_inlAlgHom, E.smul_map_eq]
 
 /-- The cocycle of a marked lift `E` of `L` along the projection `R ⊕ M → R`: transport the law
 of `E` along the lift of its marking through `R → R ⊕ M`, which gives a law reducing to `L`, and

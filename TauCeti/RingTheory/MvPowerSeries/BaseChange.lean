@@ -63,12 +63,6 @@ ring of integers of a finite extension of `ℚ_p`, which is finite and free over
   and functorial in `g`.
 * `PowerSeries.coeff_mapLinearMap`: the coefficients of `mapLinearMap Unit g F` for a power series
   `F` in one variable.
-* `MvPowerSeries.zero_apply`, `MvPowerSeries.add_apply`, `MvPowerSeries.map_apply`,
-  `PowerSeries.map_apply`, `PowerSeries.coeff_eq_apply_single` and `PowerSeries.mk_apply_single`:
-  coefficients, and their images under a ring homomorphism, written as function values, the form
-  shared with series whose coefficients lie in a module.
-* `MvPowerSeries.eq_of_forall_map_eq` and `PowerSeries.eq_of_forall_map_eq`: series are
-  determined by their coefficient extensions along a jointly injective family of maps.
 * `MvPowerSeries.instModuleFinite` and `PowerSeries.instModuleFinite`: if `S` is finite over `R`,
   then `S⟦σ⟧` is finite over `R⟦σ⟧` and `S⟦X⟧` is finite over `R⟦X⟧`.
 * `MvPowerSeries.toLinearMap_baseChange`: `baseChange σ R S` is `TensorProduct.piScalarRightHom`.
@@ -187,33 +181,6 @@ theorem mapLinearMap_comp (h : B →ₗ[R] D) (g : A →ₗ[R] B) :
   (rfl)
 
 end MapLinearMap
-
-/-- Every coefficient of the zero series is zero, stated with function application, as for series
-whose coefficients lie in a module. -/
-@[simp]
-theorem zero_apply {A : Type*} [Zero A] (n : σ →₀ ℕ) : (0 : MvPowerSeries σ A) n = 0 :=
-  (rfl)
-
-/-- The coefficients of a sum of series are the sums of the coefficients, stated with function
-application, as for series whose coefficients lie in a module. -/
-@[simp]
-theorem add_apply {A : Type*} [AddMonoid A] (P Q : MvPowerSeries σ A) (n : σ →₀ ℕ) :
-    (P + Q) n = P n + Q n :=
-  (rfl)
-
-/-- `MvPowerSeries.coeff_map` stated with function application, the coefficient access shared
-with series whose coefficients lie in a module, as in `MvPowerSeries.mapLinearMap_apply`. -/
-theorem map_apply {A B : Type*} [Semiring A] [Semiring B] (f : A →+* B) (P : MvPowerSeries σ A)
-    (n : σ →₀ ℕ) : map f P n = f (P n) :=
-  coeff_map f n P
-
-/-- Series over `A` are determined by their coefficient extensions along a jointly injective
-family of maps. -/
-theorem eq_of_forall_map_eq {ι A : Type*} [Semiring A] {B : ι → Type*} [∀ i, Semiring (B i)]
-    {f : ∀ i, A →+* B i} (hf : Function.Injective (RingHom.pi f)) {P Q : MvPowerSeries σ A}
-    (h : ∀ i, P.map (f i) = Q.map (f i)) : P = Q := by
-  ext d
-  exact hf (funext fun i ↦ by simpa using congrArg (coeff d) (h i))
 
 /-- If `S` is finite over `R`, then `S⟦σ⟧` is finite over `R⟦σ⟧`. -/
 instance instModuleFinite [Module.Finite R S] :
@@ -569,32 +536,5 @@ theorem rTensor_coeff_bijective (R S V : Type*) [CommRing R] [Ring S] [Algebra R
     (MvPowerSeries.rTensor_coeff_bijective Unit R S V)
 
 end Module
-
-section Apply
-
-/-- The coefficient of `X ^ n` in a one-variable series is its value at the exponent `n`, the
-coefficient access shared with series whose coefficients lie in a module. -/
-theorem coeff_eq_apply_single {A : Type*} [Semiring A] (P : PowerSeries A) (n : ℕ) :
-    coeff n P = P (Finsupp.single () n) :=
-  (rfl)
-
-/-- `PowerSeries.coeff_map` stated with function application at an exponent, as for series whose
-coefficients lie in a module. -/
-theorem map_apply {A B : Type*} [Semiring A] [Semiring B] (f : A →+* B) (P : PowerSeries A)
-    (n : Unit →₀ ℕ) : map f P n = f (P n) :=
-  MvPowerSeries.coeff_map f n P
-
-/-- One-variable series over `A` are determined by their coefficient extensions along a jointly
-injective family of maps. -/
-theorem eq_of_forall_map_eq {ι A : Type*} [Semiring A] {B : ι → Type*} [∀ i, Semiring (B i)]
-    {f : ∀ i, A →+* B i} (hf : Function.Injective (RingHom.pi f)) {P Q : PowerSeries A}
-    (h : ∀ i, P.map (f i) = Q.map (f i)) : P = Q :=
-  MvPowerSeries.eq_of_forall_map_eq hf h
-
-/-- The value of `PowerSeries.mk f` at the exponent `n` is `f n`, for coefficients in any type. -/
-theorem mk_apply_single {A : Type*} (f : ℕ → A) (n : ℕ) : mk f (Finsupp.single () n) = f n :=
-  congrArg f Finsupp.single_eq_same
-
-end Apply
 
 end PowerSeries
