@@ -9,8 +9,11 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.FieldTheory.Minpoly.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
+import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import Mathlib.RingTheory.LocalProperties.Submodule
 import Mathlib.RingTheory.Localization.BaseChange
+import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.Tactic.Ring
 import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 import TauCeti.Algebra.Polynomial.AlgebraMap
@@ -60,6 +63,13 @@ only if it kills the base change of `f` to the localization at every maximal ide
 (`Module.End.aeval_eq_zero_iff_forall_baseChange_localization`). More generally, any family of
 semilinear maps with trivial common kernel intertwining endomorphisms and coefficient actions
 reflects polynomial annihilation (`Polynomial.eval₂_eq_zero_of_trivial_common_kernel`).
+
+For an algebra endomorphism `σ` of a commutative `k`-algebra, the elements killed by a monic
+polynomial in `σ` are closed under products, also modulo a `σ`-stable ideal: one monic `Q` works for
+all products of elements killed by monic `P` and `P'`
+(`Polynomial.exists_monic_forall_aeval_mul_mem`). The proof applies the universal case,
+multiplication by `X ⊗ X` on `k[X] ⊗ k[X]` modulo `P ⊗ 1` and `1 ⊗ P'`, where `X ⊗ 1` and `1 ⊗ X`
+are integral, hence so is their product.
 -/
 
 public section
@@ -356,3 +366,72 @@ theorem exists_monic_forall_aeval_apply_eq_zero {k K M : Type*} [CommRing k] [Ri
   simpa only [LinearMap.mem_ker, hρ] using h ((Submodule.restrictScalars_mem k V v).2 hv)
 
 end Module.End
+
+namespace Polynomial
+
+open Module.End
+open scoped TensorProduct
+
+universe w
+
+/-- **Products of elements annihilated by monic polynomials in an endomorphism.** For monic
+polynomials `P` and `P'` there is a monic `Q` such that, for every endomorphism `σ` of a commutative
+algebra and every `σ`-stable ideal `I`, if `P(σ) x ∈ I` and `P'(σ) y ∈ I`, then
+`Q(σ) (x y) ∈ I`. -/
+theorem exists_monic_forall_aeval_mul_mem {k : Type*} [CommRing k] {P P' : k[X]} (hP : P.Monic)
+    (hP' : P'.Monic) :
+    ∃ Q : k[X], Q.Monic ∧ ∀ {R : Type w} [CommRing R] [Algebra k R] (σ : R →ₐ[k] R) {I : Ideal R},
+      I ≤ I.comap σ → ∀ {x y : R}, aeval σ.toLinearMap P x ∈ I → aeval σ.toLinearMap P' y ∈ I →
+        aeval σ.toLinearMap Q (x * y) ∈ I := by
+  -- Modulo `J = (P ⊗ 1, 1 ⊗ P')` the elements `a` and `b` are integral, hence so is `a * b`.
+  let a : k[X] ⊗[k] k[X] := X ⊗ₜ 1
+  let b : k[X] ⊗[k] k[X] := 1 ⊗ₜ X
+  have ha (p : k[X]) : aeval a p = p ⊗ₜ 1 := by
+    simpa using
+      aeval_algHom_apply (Algebra.TensorProduct.includeLeft : k[X] →ₐ[k] k[X] ⊗[k] k[X]) X p
+  have hb (p : k[X]) : aeval b p = 1 ⊗ₜ p := by
+    simpa using
+      aeval_algHom_apply (Algebra.TensorProduct.includeRight : k[X] →ₐ[k] k[X] ⊗[k] k[X]) X p
+  let J : Ideal (k[X] ⊗[k] k[X]) := Ideal.span {P ⊗ₜ 1, 1 ⊗ₜ P'}
+  have hPa : IsIntegral k (Ideal.Quotient.mkₐ k J a) := ⟨P, hP, by
+    rw [← aeval_def, aeval_algHom_apply, ha]
+    exact Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span (by simp))⟩
+  have hPb : IsIntegral k (Ideal.Quotient.mkₐ k J b) := ⟨P', hP', by
+    rw [← aeval_def, aeval_algHom_apply, hb]
+    exact Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span (by simp))⟩
+  obtain ⟨Q, hQ, hQJ⟩ := IsIntegral.mul (A := (k[X] ⊗[k] k[X]) ⧸ J) hPa hPb
+  rw [← aeval_def, ← map_mul, aeval_algHom_apply, Ideal.Quotient.mkₐ_eq_mk,
+    Ideal.Quotient.eq_zero_iff_mem] at hQJ
+  refine ⟨Q, hQ, fun {R} _ _ σ {I} hI {x y} hx hy ↦ ?_⟩
+  -- The linear map `Θ`, `p ⊗ q ↦ p(σ) x * q(σ) y`, carries multiplication by `a * b` to `σ` and `J`
+  -- into `I`, and it maps `Q(a * b) ∈ J` to `Q(σ) (x * y)`.
+  let ev (z : R) : k[X] →ₗ[k] R := LinearMap.applyₗ z ∘ₗ (aeval σ.toLinearMap).toLinearMap
+  let Θ : k[X] ⊗[k] k[X] →ₗ[k] R := TensorProduct.lift ((LinearMap.mul k R).compl₁₂ (ev x) (ev y))
+  have hΘ (p q : k[X]) : Θ (p ⊗ₜ q) = aeval σ.toLinearMap p x * aeval σ.toLinearMap q y := by
+    simp [Θ, ev]
+  have hmul : Θ ∘ₗ Algebra.lmul k _ (a * b) = σ.toLinearMap ∘ₗ Θ :=
+    TensorProduct.ext' fun p q ↦ by simp [a, b, hΘ]
+  have hstable (p : k[X]) {z : R} (hz : z ∈ I) : aeval σ.toLinearMap p z ∈ I := by
+    rw [← Submodule.restrictScalars_mem k] at hz ⊢
+    refine aeval_apply_smul_mem_of_le_comap hz p _ fun w hw ↦ ?_
+    rw [Submodule.mem_comap, AlgHom.toLinearMap_apply, Submodule.restrictScalars_mem]
+    exact Ideal.mem_comap.1 (hI ((Submodule.restrictScalars_mem k I w).1 hw))
+  have hJ : ∀ t ∈ J, Θ t ∈ I := by
+    have hgen (u : k[X] ⊗[k] k[X]) (hu : ∀ p q, Θ (p ⊗ₜ q * u) ∈ I) (c) : Θ (c * u) ∈ I := by
+      induction c with
+      | add c₁ c₂ h₁ h₂ => rw [add_mul, map_add]; exact I.add_mem h₁ h₂
+      | tmul p q => exact hu p q
+    intro t ht
+    obtain ⟨c, d, rfl⟩ := Ideal.mem_span_pair.1 ht
+    refine map_add Θ _ _ ▸ I.add_mem (hgen _ (fun p q ↦ ?_) c) (hgen _ (fun p q ↦ ?_) d) <;>
+      rw [Algebra.TensorProduct.tmul_mul_tmul, hΘ, map_mul, map_mul, mul_apply_eq_comp,
+        mul_apply_eq_comp]
+    · exact I.mul_mem_right _ (hstable p hx)
+    · exact I.mul_mem_left _ (hstable q hy)
+  have := LinearMap.congr_fun (Module.End.aeval_comp_of_comp_eq hmul.symm Q) 1
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, aeval_algHom_apply] at this
+  simp only [Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', mul_one] at this
+  rw [Algebra.TensorProduct.one_def, hΘ, map_one] at this
+  exact this ▸ hJ _ hQJ
+
+end Polynomial
