@@ -8,8 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RegularCharacter
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.UpperUnitriangular
 public import TauCeti.RepresentationTheory.Whittaker.Function
-import Mathlib.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Translation
+import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
 
 /-!
@@ -277,17 +277,14 @@ theorem norm_sum_mul_whittakerCoefficient_le (hψ : Continuous ψ) (hφ : Contin
     rw [setAverage_eq, integral_finsetSum _ fun j _ ↦ (hint (x j)).const_mul (c j), Finset.smul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [whittakerCoefficient_def, setAverage_eq, integral_const_mul, mul_smul_comm]
-  rw [hsum, ← mem_closedBall_zero_iff]
-  refine Convex.set_average_mem (convex_closedBall (0 : ℂ) B) Metric.isClosed_closedBall
-    (h𝓕.measure_ne_zero (NeZero.ne haar))
-    (measure_upperUnitriangularFundamentalDomain_ne_top K haar)
-    ((ae_restrict_mem (measurableSet_upperUnitriangularFundamentalDomain K _)).mono fun u hu ↦ ?_)
-    (integrable_finsetSum _ fun j _ ↦ (hint (x j)).const_mul (c j))
+  obtain ⟨v, hv⟩ := nonempty_of_measure_ne_zero (h𝓕.measure_ne_zero (NeZero.ne haar))
+  rw [hsum]
+  refine norm_setAverage_le_of_norm_le_const ((norm_nonneg _).trans (hB v hv)) fun u hu ↦ ?_
   have : ∑ j ∈ s, c j * ((UpperUnitriangularGroup.adjacentChar ψ 1 u : ℂ)⁻¹ * φ (u * x j)) =
       (UpperUnitriangularGroup.adjacentChar ψ 1 u : ℂ)⁻¹ * ∑ j ∈ s, c j * φ (u * x j) := by
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ ↦ mul_left_comm _ _ _
-  rw [mem_closedBall_zero_iff, this, norm_mul, norm_inv, Circle.norm_coe, inv_one, one_mul]
+  rw [this, norm_mul, norm_inv, Circle.norm_coe, inv_one, one_mul]
   exact hB u hu
 
 /-- On `GL₁` the group `N` is trivial, and the Whittaker coefficient of `φ` is `φ`. -/

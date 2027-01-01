@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.RootBounds.Basic
 import TauCeti.Analysis.Asymptotics.RapidDecay
 import TauCeti.NumberTheory.Height.Counting
-import TauCeti.NumberTheory.Height.Matrix
 
 /-!
 # Decay of a Whittaker function on `GLₙ₊₁(𝔸)` along `Nₙ(K) \ GLₙ(K)`
@@ -58,24 +57,6 @@ namespace TauCeti.GlobalNumberFields
 variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Heights of coset representatives -/
-
-variable (K) in
-/-- Nonzero vectors over `K` are the last rows of invertible matrices whose adelic height is bounded
-by a power of the height of the vector. -/
-private theorem exists_row_eq_hasModerateGrowth (i : ι) :
-    ∃ s : {ξ : ι → K // ξ ≠ 0} → GL ι K, (∀ ξ, (s ξ).val.row i = ξ) ∧
-      HasModerateGrowth (fun ξ ↦ mulHeightAff ξ.val)
-        fun ξ ↦ dualAugmentedHeight (map (algebraMap K 𝔸[K]) (s ξ)) := by
-  choose s hs hh using fun ξ : {ξ : ι → K // ξ ≠ 0} ↦
-    exists_row_eq_mulHeight₁_entriesAndInv_le ξ.property i
-  obtain ⟨C, hC, h⟩ := exists_adelicTupleHeight_algebraMap_le K ((ι × ι) ⊕ (ι × ι))
-  refine ⟨s, hs, (HasModerateGrowth.iff_nat fun ξ ↦ one_le_mulHeightAff _).2
-    ⟨C, 2 * Fintype.card ((ι × ι) ⊕ (ι × ι)), fun ξ ↦ ?_⟩⟩
-  rw [Real.norm_eq_abs, abs_dualAugmentedHeight, dualAugmentedHeight_def, entriesAndInv_map]
-  refine (h _).trans (mul_le_mul_of_nonneg_left ?_ (zero_le_one.trans hC))
-  refine (mulHeightAff_le_prod_mulHeight₁ _).trans ?_
-  refine (Finset.prod_le_prod₀ (fun _ _ ↦ mulHeight₁_nonneg _) fun s _ ↦ hh ξ s).trans_eq ?_
-  rw [Finset.prod_const, Finset.card_univ, pow_mul]
 
 /-- If the height of `σ p` is bounded by a power of `w p`, and that of `s q` by a power of the
 height of its last row, then the height of `[[σ p, 0], [0, 1]] s q` is bounded by a power of the
@@ -283,7 +264,7 @@ private theorem HasRootBounds.exists_repr_norm_mul_pow_le (hF : HasRootBounds F 
     induction q using Quotient.inductionOn with | h x => rw [Subsingleton.elim x 1]
   | succ m ih =>
     obtain ⟨σ, w, hσ, hw, ⟨r, hr⟩, hσw, hdecay⟩ := ih
-    obtain ⟨s, hs, hsH⟩ := exists_row_eq_hasModerateGrowth K (Fin.last m)
+    obtain ⟨s, hs, hsH⟩ := exists_row_eq_hasModerateGrowth_dualAugmentedHeight K (Fin.last m)
     have hsH' : HasModerateGrowth (fun ξ ↦ mulHeightAff ((s ξ).val.row (Fin.last m)))
         fun ξ ↦ dualAugmentedHeight (map (algebraMap K 𝔸[K]) (s ξ)) := by simpa only [hs] using hsH
     obtain ⟨r', hr'⟩ := exists_summable_mulHeightAff_pow_inv K (Fin (m + 1))

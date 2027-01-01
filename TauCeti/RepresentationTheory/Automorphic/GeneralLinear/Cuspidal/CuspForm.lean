@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Automorphic.CuspForm
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.Convergence
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Topology.Algebra.Group.Strict
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The Fourier expansion of cusp forms on `GLₙ`
@@ -149,8 +150,6 @@ theorem hasSumLocallyUniformly_whittakerCoefficient_of_constantTerm_eq_zero (he 
         (leftCornerGL (map (algebraMap K 𝔸[K]) (σ q)) 0 * g))
       fun g ↦ f.val (adelicGLToUnitsProd (e : Matrix _ _ (InfiniteAdeleRing K) →+* R) g) := by
   have : ProperSpace R := FiniteDimensional.proper ℝ R
-  have : SigmaCompactSpace (Matrix (Fin (n + 1)) (Fin (n + 1)) (InfiniteAdeleRing K)) :=
-    inferInstanceAs (SigmaCompactSpace (Fin (n + 1) → Fin (n + 1) → InfiniteAdeleRing K))
   have he' : Continuous e.symm := e.toAddEquiv.continuous_symm_of_sigmaCompact he
   exact hasSumLocallyUniformly_whittakerCoefficient he hH1 hH hfr hψ h1 hK
     (isLeftMirabolicInvariant_comp_adelicGLToUnitsProd hΓ.le hf)

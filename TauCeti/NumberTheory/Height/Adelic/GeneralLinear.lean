@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Asymptotics.ModerateGrowth
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
 public import TauCeti.NumberTheory.Height.Local.GeneralLinear
 public import TauCeti.NumberTheory.Height.Adelic.Tuple
+import TauCeti.NumberTheory.Height.Matrix
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 
@@ -46,6 +48,9 @@ norm of the empty matrix is `0`.
   place are at most the height of `g`.
 * `Matrix.GeneralLinearGroup.exists_dualAugmentedHeight_leftCornerGL_zero_le`: the height of
   `[[x, 0], [0, 1]]` is at most a constant times the height of `x`.
+* `Matrix.GeneralLinearGroup.exists_row_eq_hasModerateGrowth_dualAugmentedHeight`: nonzero vectors
+  over `K` are rows of invertible matrices over `K` whose height is bounded by a power of the affine
+  height of the vector.
 * `Matrix.GeneralLinearGroup.exists_dualAugmentedHeight_transvectionUnit_le`: elementary matrices
   with parameter in a compact set of adeles have bounded height.
 
@@ -57,7 +62,7 @@ norm of the empty matrix is `0`.
 
 public section
 
-open Function IsDedekindDomain NumberField TauCeti TauCeti.GlobalNumberFields
+open Function Height IsDedekindDomain NumberField TauCeti TauCeti.GlobalNumberFields
 open scoped NumberField.AdeleRing
 
 namespace Matrix.GeneralLinearGroup
@@ -202,6 +207,25 @@ theorem exists_dualAugmentedHeight_leftCornerGL_zero_le (n : ℕ) :
     · induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
         simp [q, Fin.castSucc_ne_last]
   · rw [pow_one]
+
+variable (K) in
+/-- **Completing a row with controlled adelic height.** The nonzero vectors `ξ` over `K` are the
+`i`-th rows of invertible matrices `s ξ` over `K` whose dual-augmented height, over the adeles, is
+bounded by a power of the affine height of `ξ`. -/
+theorem exists_row_eq_hasModerateGrowth_dualAugmentedHeight (i : ι) :
+    ∃ s : {ξ : ι → K // ξ ≠ 0} → GL ι K, (∀ ξ, (s ξ).val.row i = ξ) ∧
+      HasModerateGrowth (fun ξ ↦ mulHeightAff ξ.val)
+        fun ξ ↦ dualAugmentedHeight (map (algebraMap K 𝔸[K]) (s ξ)) := by
+  choose s hs hh using fun ξ : {ξ : ι → K // ξ ≠ 0} ↦
+    exists_row_eq_mulHeight₁_entriesAndInv_le ξ.property i
+  obtain ⟨C, hC, h⟩ := exists_adelicTupleHeight_algebraMap_le K ((ι × ι) ⊕ (ι × ι))
+  refine ⟨s, hs, (HasModerateGrowth.iff_nat fun ξ ↦ one_le_mulHeightAff _).2
+    ⟨C, 2 * Fintype.card ((ι × ι) ⊕ (ι × ι)), fun ξ ↦ ?_⟩⟩
+  rw [Real.norm_eq_abs, abs_dualAugmentedHeight, dualAugmentedHeight_def, entriesAndInv_map]
+  refine (h _).trans (mul_le_mul_of_nonneg_left ?_ (zero_le_one.trans hC))
+  refine (mulHeightAff_le_prod_mulHeight₁ _).trans ?_
+  refine (Finset.prod_le_prod₀ (fun _ _ ↦ mulHeight₁_nonneg _) fun s _ ↦ hh ξ s).trans_eq ?_
+  rw [Finset.prod_const, Finset.card_univ, pow_mul]
 
 variable (ι) in
 /-- The elementary matrices with parameter in a compact set of adeles have bounded height. -/
