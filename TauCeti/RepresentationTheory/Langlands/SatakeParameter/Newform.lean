@@ -79,7 +79,8 @@ theorem EigenformAwayFromLevel.hasSatakeParameterAt_finiteRepresentation
   have hπ : algebraMap ((primePlace hp).adicCompletionIntegers ℚ) ((primePlace hp).adicCompletion ℚ)
       p = primeUnit ((primePlace hp).adicCompletion ℚ) hp := by
     rw [map_natCast, Units.val_mk0]
-  have hfix := fun g ↦ f.finiteRightTranslation_ofAdicCompletionGL_adelicLift hp hpN (g := g)
+  have hfix := fun g ↦
+    f.isAdelicLift_adelicLift.finiteRightTranslation_ofAdicCompletionGL_eq hp hpN (g := g)
   have hz : (Finset.univ.val.map fun j ↦ (z j : ℂ)) = (z 0 : ℂ) ::ₘ {(z 1 : ℂ)} := by
     simp [Fin.univ_succ]
   rw [f.finiteRepresentation_def]
@@ -109,7 +110,7 @@ theorem EigenformAwayFromLevel.hasSatakeParameterAt_finiteRepresentation
       (Representation.mem_weightSpace_comp_subgroup_subtype_one_iff.2 hfix)]
     funext x
     rw [MonoidHom.comp_apply, ofAdicCompletionGL_scalar, finiteRightTranslation_apply,
-      ofFinite_scalar, f.adelicLift_mul_scalar,
+      ofFinite_scalar, f.isAdelicLift_adelicLift.mul_scalar_level0,
       centralCharacter_levelCharacter_unitsOfAdicCompletion N f.χ hp hpN rfl, ← hprod]
     simp
 
@@ -173,7 +174,8 @@ theorem not_eventually_exists_hasSatakeParameterAt_scalar (f : Newform N k) :
   filter_upwards [e.injective.tendsto_cofinite.eventually h,
     eventually_coprime_absNorm_asIdeal (NeZero.ne N)] with v ⟨c, hc⟩ hvN
   have he : e v = primePlace (prime_absNorm_asIdeal v) :=
-    congrArg primesEquiv.symm (Subtype.ext (absNorm_asIdeal v).symm)
+    (Equiv.trans_apply _ _ v).trans <| congrArg primesEquiv.symm <|
+      Subtype.ext ((coe_primesEquiv v).trans (absNorm_asIdeal v).symm)
   rw [he] at hc
   refine ⟨c, (f.roots_charpoly_of_hasSatakeParameterAt _ hvN hc).symm.trans ?_⟩
   simp [roots_charpoly_diagonal]

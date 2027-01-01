@@ -45,7 +45,7 @@ a double coset `K₀ d K₀` counts the `σ` with `(σ η₁)⁻¹ d ∈ K₀ η
 * **Support.** A product `η₁ γ η₁` with `γ ∈ K₀` lies in `K₀ η₂ K₀` when the corner entry of
   `γ⁻¹` lies in the maximal ideal, and otherwise in `K₀ η₁² K₀`, where `η₁² = diag(π², 1, …, 1)`:
   then `γ = α β` with `η₁ α η₁⁻¹` and `η₁⁻¹ β η₁` integral.
-* **The coefficient of `[K₀ η₁² K₀]` is one** (`HeckeRing.GLn.multiplicity_minusculeDiag_one_sq`):
+* **The coefficient of `[K₀ η₁² K₀]` is one** (`HeckeRing.GLn.multiplicity_minusculeDiag_sq`):
   it is the leading coefficient of a product of diagonal double cosets
   (`HeckeRing.GLn.multiplicity_diagonal_mul`).
 * **The coefficient of `T^{(2)}` is `q + 1`** (`HeckeRing.GLn.multiplicity_minusculeDiag_one_two`):
@@ -62,9 +62,9 @@ Applying the degree homomorphism to the relation and the identity
 
 ## Main results
 
-* `HeckeRing.GLn.multiplicity_minusculeDiag_one_sq` and
+* `HeckeRing.GLn.multiplicity_minusculeDiag_sq` and
   `HeckeRing.GLn.multiplicity_minusculeDiag_one_two`: the two nonzero structure constants of
-  `T^{(1)} T^{(1)}`.
+  `T^{(1)} T^{(1)}`, the first one for every `T^{(j)} T^{(j)}`.
 * `HeckeRing.GLn.single_minusculeCoset_one_mul_single_minusculeCoset_one`: the quadratic relation.
 * `HeckeRing.GLn.degree_minusculeCoset_sq`: `K₀ diag(π², 1, …, 1) K₀` is the union of
   `q^(n-1) [n 1]_q` left cosets.
@@ -259,38 +259,38 @@ end Elements
 
 section Count
 
-variable (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
-include hϖ hπ
-
-/-- **`[K η₁² K]` occurs once in `T^{(1)} T^{(1)}`.** Shimura's multiplicity
-`m(η₁, η₁; η₁²)` is one. This is the leading coefficient `HeckeRing.GLn.multiplicity_diagonal_mul`
-for the divisibility chain `1, …, 1, π`, whose reversal is the diagonal of `η₁`. -/
-theorem multiplicity_minusculeDiag_one_sq :
+omit [IsDiscreteValuationRing R] in
+/-- **`[K η_j² K]` occurs once in `T^{(j)} T^{(j)}`.** For a domain `R` contained in a field `K` and
+an element `ϖ` of `R` with image `π ≠ 0` in `K`, Shimura's multiplicity `m(η_j, η_j; η_j²)` is one.
+This is the leading coefficient `HeckeRing.GLn.multiplicity_diagonal_mul` for the divisibility chain
+`1, …, 1, π, …, π`, whose reversal is the diagonal of `η_j`. -/
+theorem multiplicity_minusculeDiag_sq [FaithfulSMul R K] (hπ : algebraMap R K ϖ = π) (j : ℕ) :
     multiplicity (integralGL R K (Fin n)) (integralGL R K (Fin n)) (integralGL R K (Fin n))
-      (minusculeDiag π n 1) (minusculeDiag π n 1) (minusculeDiag (π ^ 2) n 1) = 1 := by
-  have : FaithfulSMul R K := (faithfulSMul_iff_algebraMap_injective R K).2
-    (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
-  let a (i : Fin n) : Kˣ := if (i.rev : ℕ) < 1 then π else 1
+      (minusculeDiag π n j) (minusculeDiag π n j) (minusculeDiag (π ^ 2) n j) = 1 := by
+  let a (i : Fin n) : Kˣ := if (i.rev : ℕ) < j then π else 1
   have hrev (c : Fin n → Kˣ) : GeneralLinearGroup.diagonal (fun i ↦ c i.rev) ∈
       doubleCoset (GeneralLinearGroup.diagonal c) (integralGL R K (Fin n))
         (integralGL R K (Fin n)) :=
     doubleCoset_diagGL_comp_perm (algebraMap R K) c Fin.revPerm ▸ mem_doubleCoset_self _ _ _
-  have hη : minusculeDiag π n 1 = GeneralLinearGroup.diagonal fun i ↦ a i.rev := by
+  have hη : minusculeDiag π n j = GeneralLinearGroup.diagonal fun i ↦ a i.rev := by
     simp only [a, Fin.rev_rev, minusculeDiag_def]
-  have hsq : minusculeDiag (π ^ 2) n 1 = GeneralLinearGroup.diagonal fun i ↦ (a * a) i.rev := by
+  have hsq : minusculeDiag (π ^ 2) n j = GeneralLinearGroup.diagonal fun i ↦ (a * a) i.rev := by
     rw [pow_two, minusculeDiag_mul, hη, ← map_mul]
     simp only [Pi.mul_def]
-  have ha (i j : Fin n) (hij : i ≤ j) : ∃ r : R, (a j : K) = a i * algebraMap R K r := by
-    by_cases hi : (i.rev : ℕ) < 1
-    · have hj : (j.rev : ℕ) < 1 := (Fin.val_fin_le.2 (Fin.rev_le_rev.2 hij)).trans_lt hi
-      exact ⟨1, by simp only [a, hi, hj, map_one, _root_.mul_one]⟩
-    · by_cases hj : (j.rev : ℕ) < 1
-      · exact ⟨ϖ, by simp only [a, hi, hj, ite_true, ite_false, hπ, Units.val_one,
+  have ha (i l : Fin n) (hil : i ≤ l) : ∃ r : R, (a l : K) = a i * algebraMap R K r := by
+    by_cases hi : (i.rev : ℕ) < j
+    · have hl : (l.rev : ℕ) < j := (Fin.val_fin_le.2 (Fin.rev_le_rev.2 hil)).trans_lt hi
+      exact ⟨1, by simp only [a, hi, hl, map_one, _root_.mul_one]⟩
+    · by_cases hl : (l.rev : ℕ) < j
+      · exact ⟨ϖ, by simp only [a, hi, hl, ite_true, ite_false, hπ, Units.val_one,
           _root_.one_mul]⟩
-      · exact ⟨1, by simp only [a, hi, hj, map_one, _root_.mul_one]⟩
+      · exact ⟨1, by simp only [a, hi, hl, map_one, _root_.mul_one]⟩
   rw [hsq, hη, multiplicity_doubleCoset_congr_first _ _ _ _ _ (hrev a),
     multiplicity_doubleCoset_congr_second _ _ _ _ _ (hrev a),
     multiplicity_doubleCoset_congr _ _ (hrev (a * a)), multiplicity_diagonal_mul ha ha]
+
+variable (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+include hϖ hπ
 
 /-- **`T^{(2)}` occurs `q + 1` times in `T^{(1)} T^{(1)}`.** For `n ≥ 2` and a residue field with
 `q` elements, Shimura's multiplicity `m(η₁, η₁; η₂)` is `q + 1`. A left coset `σ η₁ K ⊆ K η₁ K`
@@ -409,7 +409,7 @@ theorem single_minusculeCoset_one_mul_single_minusculeCoset_one (hϖ : Irreducib
   by_cases h1 : minusculeCoset R (π ^ 2) n 1 = D
   · rw [ite_eq_left h1, ite_eq_right fun h ↦ hne (h1.trans h.symm), add_zero, ← h1,
       multiplicity_doubleCoset_congr _ _ (hrep (π ^ 2) 1),
-      multiplicity_minusculeDiag_one_sq hϖ hπ, Nat.cast_one]
+      multiplicity_minusculeDiag_sq hπ, Nat.cast_one]
   rw [ite_eq_right h1, zero_add]
   by_cases h2 : minusculeCoset R π n 2 = D
   · rw [ite_eq_left h2, ← h2, multiplicity_doubleCoset_congr _ _ (hrep π 2),
