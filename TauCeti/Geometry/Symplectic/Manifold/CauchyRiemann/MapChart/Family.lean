@@ -108,8 +108,7 @@ private theorem hasDerivAt_cauchyRiemannMapChartCoeff_freezeSmooth_apply {b : P}
     funext s
     rw [cauchyRiemannMapChartCoeff_apply]
     simp only [ContinuousLinearMap.comp_apply, smul_apply, add_apply, smul_add]
-    rw [J.freezeSmooth_toEndomorphism]
-    exact congrArg (fun e : E' ↦ (2⁻¹ : ℝ) • α v + Q e) (J.freeze_apply _ _ _)
+    exact congrArg (fun e : E' ↦ (2⁻¹ : ℝ) • α v + Q e) (J.freezeSmooth_apply _ _ _)
   rw [hfun]
   exact h
 
@@ -156,13 +155,10 @@ private theorem toSection_fderiv_superposition_cauchyRiemannMapChartCoeff {b : P
   let ℓ := (ℓ₂.comp ℓ₁).comp (evalL hB x)
   have hℓ (w) : ℓ w = toSection w x α v :=
     congrArg (fun B ↦ B α v) (evalL_apply hB x w)
-  have hline : HasDerivAt (fun s : ℝ ↦ a₀ + s • b) b 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const b).const_add a₀
   have h₁ : HasDerivAt (fun s : ℝ ↦ ℓ (θ (a₀ + s • b))) (ℓ (fderiv ℝ θ a₀ b)) 0 := by
-    have hd' : HasFDerivAt θ (fderiv ℝ θ a₀) (a₀ + (0 : ℝ) • b) := by simpa using hd.hasFDerivAt
-    have h := (ℓ.hasFDerivAt.comp (0 : ℝ)
-      (hd'.comp_hasDerivAt (0 : ℝ) hline).hasFDerivAt).hasDerivAt
-    simpa [Function.comp_def] using h
+    have hθ' : HasDerivAt (fun s : ℝ ↦ θ (a₀ + s • b)) (fderiv ℝ θ a₀ b) 0 :=
+      hd.hasFDerivAt.hasLineDerivAt b
+    simpa [Function.comp_def] using (ℓ.hasFDerivAt.comp (0 : ℝ) hθ'.hasFDerivAt).hasDerivAt
   have h₂ : HasDerivAt (fun s : ℝ ↦ ℓ (θ (a₀ + s • b))) ((2⁻¹ : ℝ) •
       cov.fiberwiseChartVertical I' Φ ⟨x, toSection ξ₀ x⟩ (Y (Φ ⟨x, toSection ξ₀ x⟩).2
         (fiberwiseDeriv 𝓘(ℝ, E) I' Φ ⟨x, toSection ξ₀ x⟩ (α (j.toEndomorphism x v))))) 0 := by

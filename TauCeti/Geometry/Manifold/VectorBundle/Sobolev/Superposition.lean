@@ -123,20 +123,6 @@ private theorem contDiffAt_reading_prodMk [IsManifold 𝓘(ℝ, E) ∞ M]
   exact (((trivializationAt G W (A.center i)).contMDiffAt_iff
     ((Trivialization.mem_source _).2 hb)).1 h₂).2.contDiffAt
 
-omit [FiniteDimensional ℝ E] in
-private theorem contDiffAt_reading [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
-    [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, E)] {n : ℕ∞ω} (hn : n ≤ (∞ : ℕ∞ω)) {i : Fin A.n}
-    {s : ∀ x, V x} {y : E} (hy : y ∈ (A.chart i).target)
-    (hyb : (A.chart i).symm y ∈ (A.triv i).baseSet)
-    (hyb' : (A.chart i).symm y ∈ (trivializationAt G W (A.center i)).baseSet)
-    (hΦ : ContMDiffAt (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E).prod 𝓘(ℝ, G)) n
-      (fun z : TotalSpace F V ↦ TotalSpace.mk' G z.proj (Φ z.proj z.snd))
-      ⟨(A.chart i).symm y, s ((A.chart i).symm y)⟩) :
-    ContDiffAt ℝ n (reading A Φ i : E × F → G) (y, A.coord i s y) :=
-  (contDiffAt_reading_prodMk (P := ℝ) (a := 0) (Ψ := fun _ ↦ Φ) hn hy hyb hyb'
-    (hΦ.comp (0, _) contMDiffAt_snd)).comp (y, A.coord i s y)
-      (contDiffAt_const.prodMk contDiffAt_id)
-
 end Reading
 
 namespace SobolevSection
@@ -181,18 +167,21 @@ section Joint
 variable (h : HasContinuousRepresentatives A μ p 1)
   (hA : ∀ i, closure (A.dom i) ⊆ (trivializationAt G W (A.center i)).baseSet)
 
+variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {Ψ : P → ∀ x, V x → W x} {a : P}
+
 include hA in
 omit [FiniteDimensional ℝ G] in
 private theorem contDiffAt_reading_coordContinuousW1pL {n : ℕ∞ω} (hn : n ≤ (∞ : ℕ∞ω))
     {w : SobolevSection A μ p 1}
-    (hw : ∀ x, ContMDiffAt (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E).prod 𝓘(ℝ, G)) n
-      (fun z : TotalSpace F V ↦ TotalSpace.mk' G z.proj (Φ z.proj z.snd)) ⟨x, toSection w x⟩)
+    (hw : ∀ x, ContMDiffAt (𝓘(ℝ, P).prod (𝓘(ℝ, E).prod 𝓘(ℝ, F))) (𝓘(ℝ, E).prod 𝓘(ℝ, G)) n
+      (fun q : P × TotalSpace F V ↦ TotalSpace.mk' G q.2.proj (Ψ q.1 q.2.proj q.2.snd))
+      (a, ⟨x, toSection w x⟩))
     (i : Fin A.n) (y : closure (A.image i : Set E)) :
-    ContDiffAt ℝ n (reading A Φ i : E × F → G)
-      (y.val, WeakDerivStep.prev _ (coordContinuousW1pL h i w) y) := by
+    ContDiffAt ℝ n (fun q : P × E × F ↦ (reading A (Ψ q.1) i q.2 : G))
+      (a, y.val, WeakDerivStep.prev _ (coordContinuousW1pL h i w) y) := by
   have hy := A.closure_image_subset_target_inter_preimage_baseSet i y.property
   rw [prev_coordContinuousW1pL_apply]
-  exact contDiffAt_reading hn hy.1 hy.2
+  exact contDiffAt_reading_prodMk hn hy.1 hy.2
     (A.symm_mem_baseSet_trivializationAt_of_mem_closure_image hA y.property) (hw _)
 
 private theorem prev_superposition_reading {w : SobolevSection A μ p 1}
@@ -202,8 +191,11 @@ private theorem prev_superposition_reading {w : SobolevSection A μ p 1}
     WeakDerivStep.prev _ (ContinuousW1p.superposition (reading A Φ i)
       (ContinuousW1p.idProd (coordContinuousW1pL h i w))) y =
         (A.ofBaseSet hA).coord i (fun x ↦ Φ x (toSection w x)) y := by
-  rw [ContinuousW1p.prev_superposition_idProd_apply
-    (contDiffAt_reading_coordContinuousW1pL h hA (by simp) hw i), prev_coordContinuousW1pL_apply,
+  -- The reading of `Φ` is that of the constant family `fun _ : ℝ ↦ Φ`, at the parameter `0`.
+  rw [ContinuousW1p.prev_superposition_idProd_apply (g := reading A Φ i) fun y ↦
+    (contDiffAt_reading_coordContinuousW1pL h hA (Ψ := fun _ : ℝ ↦ Φ) (a := 0) (by simp)
+      (fun x ↦ (hw x).comp (0, _) contMDiffAt_snd) i y).comp _
+        (contDiffAt_const.prodMk contDiffAt_id), prev_coordContinuousW1pL_apply,
     reading_coord _ (A.closure_image_subset_target_inter_preimage_baseSet i y.property).2]
   exact ((A.ofBaseSet hA).coord_def i (fun x ↦ Φ x (toSection w x)) y).symm
 
@@ -216,8 +208,6 @@ private theorem exists_represents_joint {w : SobolevSection A μ p 1}
     A.compactSpace_closure_image i
   exists_represents_of_continuousW1p (A := A.ofBaseSet hA) (Ω := A.image)
     (fun i ↦ (A.image_ofBaseSet (h := hA) i).symm) _ (prev_superposition_reading h hA hw)
-
-variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {Ψ : P → ∀ x, V x → W x} {a : P}
 
 include h in
 omit [FiniteDimensional ℝ G] in
@@ -284,10 +274,8 @@ private theorem contDiffAt_superposition_joint [CompleteSpace P] (n : ℕ∞)
   · have hu (y : closure (A.image i : Set E)) :
         ContDiffAt ℝ ((n + 1 : ℕ∞) : ℕ∞ω) (fun q : P × E × F ↦ (reading A (Ψ q.1) i q.2 : G))
           (a, WeakDerivStep.prev _ (ContinuousW1p.idProd (coordContinuousW1pL h i w)) y) := by
-      have hy := A.closure_image_subset_target_inter_preimage_baseSet i y.property
-      rw [ContinuousW1p.prev_idProd_apply, prev_coordContinuousW1pL_apply]
-      exact contDiffAt_reading_prodMk (by exact_mod_cast le_top) hy.1 hy.2
-        (A.symm_mem_baseSet_trivializationAt_of_mem_closure_image hA y.property) (hw _)
+      rw [ContinuousW1p.prev_idProd_apply]
+      exact contDiffAt_reading_coordContinuousW1pL h hA (by exact_mod_cast le_top) hw i y
     have hL : ContDiff ℝ (n : ℕ∞ω) fun v : SobolevSection A μ p 1 ↦
         ContinuousW1p.idProd (coordContinuousW1pL h i v) :=
       ContinuousW1p.contDiff_idProd.comp (coordContinuousW1pL h i).contDiff

@@ -205,9 +205,8 @@ theorem contMDiffAt_cauchyRiemannMapChartCoeff_freezeSmooth [FiniteDimensional �
     (hs'.add_sectionAlong hc)).congr_of_eventuallyEq (.of_forall fun q ↦ ?_)
   simp only [cauchyRiemannMapChartCoeff_apply]
   have hJ : (J.freezeSmooth q.1).toEndomorphism (Φ q.2).2 =
-      J.tangentEndomorphism (q.1, (Φ q.2).2) := by
-    ext v
-    rw [J.freezeSmooth_toEndomorphism, ← J.freeze_apply]
+      J.tangentEndomorphism (q.1, (Φ q.2).2) :=
+    ContinuousLinearMap.ext (J.freezeSmooth_apply _ _)
   rw [hJ]
 
 /-- The coefficient of the Cauchy–Riemann operator in the chart `Φ` depends smoothly on the point of

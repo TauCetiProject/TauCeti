@@ -364,10 +364,7 @@ theorem contMDiffAt_inCoordinates_fiberwiseChartVertical
   -- The vertical part is injective, so `N` has finite dimension; its tangent spaces are `E'` by
   -- definition.
   have : FiniteDimensional ℝ E' :=
-    have : FiniteDimensional ℝ (V w₀.proj) := .of_injective
-      ((trivializationAt F V w₀.proj).continuousLinearEquivAt ℝ w₀.proj
-        (FiberBundle.mem_baseSet_trivializationAt F V w₀.proj)).toLinearMap (by
-          exact ContinuousLinearEquiv.injective _)
+    have : FiniteDimensional ℝ (V w₀.proj) := VectorBundle.finiteDimensional ℝ F V w₀.proj
     .of_injective (V := TangentSpace I' (Φ w₀).2)
       (cov.fiberwiseChartVertical I' Φ w₀).toLinearMap
       (Function.LeftInverse.injective

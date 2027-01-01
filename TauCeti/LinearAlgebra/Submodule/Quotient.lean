@@ -47,7 +47,9 @@ every linear map `M → S` kills `I • M`, giving `TauCeti.linearMapQuotientSMu
 The images of a set `S` span `M ⧸ p` exactly when `p ⊔ span S = ⊤`
 (`Submodule.span_image_mkQ_eq_top_iff`). When the quotient is finitely generated, finitely many
 vectors of `S` already suffice (`Submodule.exists_finset_subset_sup_span_eq_top`, or
-`Submodule.exists_fin_sup_span_range_eq_top` for vectors indexed by `Fin n`). For the range
+`Submodule.exists_fin_sup_span_range_eq_top` for vectors indexed by `Fin n`), and when the vectors
+of `S` are values of a linear map `f`, the range of `f` does too
+(`Submodule.sup_range_eq_top_of_sup_span_eq_top`). For the range
 of a linear map `f`, this says that finitely many vectors `vᵢ` of `S` make
 `(x, c) ↦ f x + ∑ cᵢ vᵢ` onto (`LinearMap.exists_surjective_coprod_fintypeLinearCombination`),
 the form in which transversality arguments enlarge an operator with finite cokernel by finitely
@@ -111,6 +113,14 @@ theorem submoduleOf_lt_submoduleOf_iff (hA : A ≤ F) (hB : B ≤ F) :
     A.submoduleOf F < B.submoduleOf F ↔ A < B := by
   rw [lt_iff_le_not_ge, lt_iff_le_not_ge, submoduleOf_le_submoduleOf_iff hA,
     submoduleOf_le_submoduleOf_iff hB]
+
+/-- If `p` and the span of `S` together span `M`, and every vector of `S` is a value of the linear
+map `f`, then `p` and the range of `f` together span `M`. -/
+theorem sup_range_eq_top_of_sup_span_eq_top {N : Type*} [AddCommMonoid N] [Module R N]
+    {p : Submodule R M} {S : Set M} {f : N →ₗ[R] M} (hS : S ⊆ Set.range f)
+    (h : p ⊔ span R S = ⊤) : p ⊔ LinearMap.range f = ⊤ :=
+  top_le_iff.1 <| h.ge.trans <|
+    sup_le_sup_left (span_le.2 fun _ hx ↦ LinearMap.mem_range.2 (hS hx)) _
 
 end SubmoduleOf
 

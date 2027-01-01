@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.Geometry.Manifold.VectorBundle.Section.LinearFamily
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism.Basic
 import TauCeti.Geometry.Symplectic.Cayley.Tangent
@@ -165,22 +166,6 @@ private theorem expVariationFamilyAux_eq_tangentPath (q : (ι → ℝ) × M) :
         (∑ i, q.1 i • Y i q.2) 1).toLinearMap := by
   rw [← J.expVariationFamilyAux_smul Y q.1 1 q.2, one_smul]
 
-omit [FiniteDimensional ℝ E] in
-private theorem contMDiffAt_sum_smul (q₀ : (ι → ℝ) × M) :
-    ContMDiffAt (𝓘(ℝ, ι → ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
-      (fun q : (ι → ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2
-        (∑ i, q.1 i • Y i q.2)) q₀ := by
-  have ht (i : ι) : ContMDiffAt (𝓘(ℝ, ι → ℝ).prod I) 𝓘(ℝ) ∞
-      (fun q : (ι → ℝ) × M ↦ q.1 i) q₀ :=
-    ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i).contMDiff.contMDiffAt).comp q₀
-      contMDiffAt_fst
-  exact ContMDiffAt.sum_sectionAlong Finset.univ
-    (V := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-    (fun i (q : (ι → ℝ) × M) ↦ q.1 i • Y i q.2)
-    contMDiffAt_snd fun i _ ↦ (ht i).smul_totalSpace
-      ((Y i).contMDiff.contMDiffAt.comp q₀ contMDiffAt_snd)
-
 private theorem contMDiff_expVariationFamilyAux :
     ContMDiff (𝓘(ℝ, ι → ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
       (fun q : (ι → ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
@@ -193,7 +178,14 @@ private theorem contMDiff_expVariationFamilyAux :
     (B := fun q : (ι → ℝ) × M ↦ ∑ i, q.1 i • Y i q.2)
     (fun _ ↦ contDiff_expVariation.contDiffAt) (fun _ L a b ↦ conj_expVariation (E := E) L a b)
     contMDiffAt_snd (J.toEndomorphism.contMDiff.contMDiffAt.comp q contMDiffAt_snd)
-    (contMDiffAt_sum_smul Y q)
+    -- `Y_t = ∑ᵢ tᵢ Yᵢ` is linear in `t` and smooth in `x` for each `t`.
+    (TauCeti.contMDiffAt_totalSpaceMk_comp_of_linear (b := id) (F := E →L[ℝ] E)
+      (V := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+      (fun (t : ι → ℝ) (x : M) ↦ ∑ i, t i • Y i x)
+      (fun x ↦ ⟨∑ i, (LinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i).smulRight (Y i x),
+        fun t ↦ by simp⟩)
+      (fun t ↦ ContMDiffAt.sum_sectionAlong Finset.univ _ contMDiffAt_id fun i _ ↦
+        contMDiffAt_const.smul_totalSpace ((Y i).contMDiff _)) contMDiffAt_fst contMDiffAt_snd)
 
 private theorem expVariationFamilyAux_apply_apply (q : (ι → ℝ) × M) (v : TangentSpace I q.2) :
     J.expVariationFamilyAux Y q (J.expVariationFamilyAux Y q v) = -v := by
@@ -220,8 +212,7 @@ private theorem tangentEndomorphism_expVariationFamily (q : (ι → ℝ) × M) :
 private theorem freezeSmooth_expVariationFamily_apply (t : ι → ℝ) (x : M) (v : TangentSpace I x) :
     ((J.expVariationFamily Y).freezeSmooth t).toEndomorphism x v =
       J.expVariationFamilyAux Y (t, x) v := by
-  rw [ContMDiffAlmostComplexStructureFamily.freezeSmooth_toEndomorphism]
-  exact ((J.expVariationFamily Y).freeze_apply t x v).trans
+  exact ((J.expVariationFamily Y).freezeSmooth_apply t x v).trans
     (by rw [tangentEndomorphism_expVariationFamily])
 
 /-- **The formula for the exponential family.** At every point `x`, the structure `J_t` is

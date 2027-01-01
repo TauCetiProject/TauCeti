@@ -324,6 +324,23 @@ theorem freezeSmooth_toEndomorphism (J : ContMDiffAlmostComplexStructureFamily I
     (p : P) : (J.freezeSmooth p).toEndomorphism = (J.freeze p).toEndomorphism :=
   ContMDiffAlmostComplexStructure.toSmooth_toEndomorphism _
 
+/-- A frozen smooth structure acts by the original-target tangent endomorphism of the family. -/
+theorem freezeSmooth_apply (J : ContMDiffAlmostComplexStructureFamily I M IP P ⊤) (p : P) (x : M)
+    (v : TangentSpace I x) :
+    (J.freezeSmooth p).toEndomorphism x v = J.tangentEndomorphism (p, x) v := by
+  rw [freezeSmooth_toEndomorphism]
+  exact J.freeze_apply p x v
+
+/-- The pointwise almost complex structures of a frozen smooth structure are those of the frozen
+`C^∞` structure. -/
+theorem almostComplexStructureAt_freezeSmooth
+    (J : ContMDiffAlmostComplexStructureFamily I M IP P ⊤) (p : P) (x : M) :
+    (J.freezeSmooth p).almostComplexStructureAt x = (J.freeze p).almostComplexStructureAt x :=
+  AlmostComplexStructure.toLinearMap_injective <| by
+    rw [SmoothAlmostComplexStructure.almostComplexStructureAt_toLinearMap,
+      ContMDiffAlmostComplexStructure.almostComplexStructureAt_toLinearMap,
+      freezeSmooth_toEndomorphism]
+
 /-- Freezing a domain-independent smooth family recovers the existing smooth carrier. -/
 @[simp]
 theorem freezeSmooth_const (J : SmoothAlmostComplexStructure I M) (p : P) :

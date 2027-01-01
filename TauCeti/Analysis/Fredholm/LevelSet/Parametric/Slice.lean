@@ -66,6 +66,7 @@ theorem exists_isSliceChart_ker_coprod (hn : n ≠ 0) (hD : D.IsFredholm)
   hf.exists_isSliceChart_ker_of_eventually hn hC (LinearMap.range_eq_top.2 hsurj)
     (hD.closedComplemented_ker_coprod hsurj) hQ hZ
 
+omit [CompleteSpace Λ] in
 /-- **The universal solution set of a finite-dimensional family.** In the setting of
 `ContinuousLinearMap.IsFredholm.exists_isSliceChart_ker_coprod`, if the parameter space is
 finite-dimensional then `Z` is near `z₀` a `C^n` embedded submanifold of dimension
@@ -76,6 +77,7 @@ theorem exists_isEmbeddedSubmanifoldAt_of_finiteDimensional [FiniteDimensional �
     (hZ : ∀ᶠ z in 𝓝 z₀, f z = 0 ↔ z ∈ Z) :
     ∃ k : ℕ, (k : ℤ) = D.index + finrank 𝕜 Λ ∧
       TauCeti.IsEmbeddedSubmanifoldAt 𝓘(𝕜, E × Λ) n k Z z₀ := by
+  have : CompleteSpace Λ := FiniteDimensional.completeSpace 𝕜 Λ
   have hsurj : Surjective (D.coprod T) := (surjective_coprod_iff _ _).2 hDT
   have := hD.finite_ker
   have : FiniteDimensional 𝕜 (D.coprod T).ker := (hD.coprod_of_finiteDimensional T).finite_ker

@@ -263,13 +263,7 @@ theorem coe_fderiv_cauchyRiemannZeroOneMapChart_freezeSmooth_zero
   have hYJ (y : N) : (Y y : Module.End ℝ (TangentSpace I' y)) ∈
       ((J.freezeSmooth a₀).almostComplexStructureAt y).tangentSpace := by
     have h := ContMDiffAlmostComplexStructureFamily.mem_tangentSpace_of_hasDerivAt (hY y)
-    have hJy : (J.freeze a₀).almostComplexStructureAt y =
-        (J.freezeSmooth a₀).almostComplexStructureAt y :=
-      AlmostComplexStructure.toLinearMap_injective <| by
-        rw [ContMDiffAlmostComplexStructure.almostComplexStructureAt_toLinearMap,
-          SmoothAlmostComplexStructure.almostComplexStructureAt_toLinearMap,
-          J.freezeSmooth_toEndomorphism]
-    rwa [zero_smul, add_zero, hJy] at h
+    rwa [zero_smul, add_zero, ← J.almostComplexStructureAt_freezeSmooth] at h
   have hmem := ofContMDiffSection_structureVariationSection_mem_zeroOneSobolevSections (A := A)
     (p := p) hu hYJ
   have hcomp := ((zeroOnePartSobolevL A volume p 0).hasFDerivAt.comp a₀ hd.hasFDerivAt).fderiv
@@ -400,16 +394,6 @@ private theorem exists_universalSection :
   · exact eventually_cauchyRiemannZeroOneMapChart_freezeSmooth_eq_zero_iff_isPseudoholomorphic J cov
       hp' hproj h0 a₀ (fiberwiseDeriv_I_smul_of_eq_fiberEquiv hΦu hΦL)
 
-/-- The universal linearized operator in terms of the operator `T` of the variation forms. -/
-private theorem range_sup_range_eq_top {X Λ W : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] [NormedAddCommGroup W] [NormedSpace ℝ W]
-    {Q : Submodule ℝ W} {D : X →L[ℝ] Q} {T : Λ →L[ℝ] Q} {c : Λ → W} (hTc : ∀ b, (T b : W) = c b)
-    (h : D.range ⊔ Submodule.span ℝ {w : Q | ∃ b, (w : W) = c b} = ⊤) :
-    D.range ⊔ T.range = ⊤ := by
-  refine top_le_iff.1 (h.ge.trans (sup_le_sup_left (Submodule.span_le.2 ?_) _))
-  rintro w ⟨b, hb⟩
-  exact ⟨b, Subtype.ext ((hTc b).trans hb.symm)⟩
-
 variable (hT :
     ((isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator u J₀ G hu).sobolevL A
       (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator u J₀ G hu) volume p).range ⊔
@@ -449,12 +433,15 @@ theorem exists_isSliceChart_universalModuliSpace :
     exists_universalSection (A := A) hu hJ hproj h0 hΦu hΦL hp hp_top hY
   refine ⟨T, hTY, (IsRealCauchyRiemannOperator.isFredholm_sobolevL A _ _
     (ENNReal.one_lt_two.trans hp) hp_top).exists_isSliceChart_ker_coprod (by simp) hf hfs
-      (range_sup_range_eq_top hTY hT) ((continuous_fst.tendsto
+      (Submodule.sup_range_eq_top_of_sup_span_eq_top (h := hT) (by
+        rintro _ ⟨b, hb⟩
+        exact ⟨b, Subtype.ext ((hTY b).trans hb.symm)⟩)) ((continuous_fst.tendsto
         ((0 : SobolevSection A volume p 1), a₀)).eventually
           (setOfPred_forall_mk_toSection_mem_mem_nhds_zero (.of_finrank_lt hp') Φ.open_source h0))
       hf0⟩
 
 include hJ hproj h0 hΦu hΦL hp hp_top hY hT in
+omit [CompleteSpace P] in
 /-- **The universal moduli space of a finite-dimensional family.** In the setting of
 `TauCeti.SobolevSection.exists_isSliceChart_universalModuliSpace`, let the parameter space `P` be
 finite-dimensional. Then the universal moduli space is near `(0, a₀)` a smooth embedded
@@ -468,12 +455,15 @@ theorem exists_isEmbeddedSubmanifoldAt_universalModuliSpace [FiniteDimensional �
         finrank ℝ P ∧
       IsEmbeddedSubmanifoldAt 𝓘(ℝ, SobolevSection A volume p 1 × P) ∞ k
         (universalModuliSpace A p (fun z ↦ (Φ z).2) J) (0, a₀) := by
+  have : CompleteSpace P := FiniteDimensional.completeSpace ℝ P
   let : AddCommGroup (zeroOneSobolevSections A volume p 0) := Submodule.addCommGroup _
   obtain ⟨f, T, hTY, hf, hfs, hf0⟩ :=
     exists_universalSection (A := A) hu hJ hproj h0 hΦu hΦL hp hp_top hY
   exact (IsRealCauchyRiemannOperator.isFredholm_sobolevL A _ _ (ENNReal.one_lt_two.trans hp)
     hp_top).exists_isEmbeddedSubmanifoldAt_of_finiteDimensional (by simp) hf hfs
-      (range_sup_range_eq_top hTY hT) hf0
+      (Submodule.sup_range_eq_top_of_sup_span_eq_top (h := hT) (by
+        rintro _ ⟨b, hb⟩
+        exact ⟨b, Subtype.ext ((hTY b).trans hb.symm)⟩)) hf0
 
 include hJ hproj h0 hΦu hΦL hp hp_top hY hT in
 /-- **Generic regularity near a curve.** In the setting of
@@ -501,7 +491,9 @@ theorem exists_isNowhereDense_eventually_isEmbeddedSubmanifoldAt_universalModuli
     (φ := fun z ↦ (Φ z).2) (J := J) hΦu u.contMDiff (hJ ▸ hu)
   exact (IsRealCauchyRiemannOperator.isFredholm_sobolevL A _ _ (ENNReal.one_lt_two.trans hp)
     hp_top).exists_isNowhereDense_eventually_isEmbeddedSubmanifoldAt (by exact_mod_cast le_top) hf
-      hfs (range_sup_range_eq_top hTY hT) hmem hf0
+      hfs (Submodule.sup_range_eq_top_of_sup_span_eq_top (h := hT) (by
+        rintro _ ⟨b, hb⟩
+        exact ⟨b, Subtype.ext ((hTY b).trans hb.symm)⟩)) hmem hf0
 
 end Moduli
 
@@ -640,10 +632,13 @@ private theorem of_forall_compatibleMetric [T2Space S] [CompactSpace S] {Q : Pro
   have : BorelSpace S := ⟨rfl⟩
   exact h hg
 
+variable [T2Space N] [ConnectedSpace S]
+  (hui : IsSomewhereInjective 𝓘(ℝ, ℂ) I' u) {U : Set N} (hU : IsOpen U) {z₀ : S} (hz₀ : u z₀ ∈ U)
+
+section Metric
+
 variable [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ E' (fun y : N ↦ TangentSpace I' y)]
-  [T2Space N] [ConnectedSpace S]
-  (hui : IsSomewhereInjective 𝓘(ℝ, ℂ) I' u) {U : Set N} (hU : IsOpen U) {z₀ : S} (hz₀ : u z₀ ∈ U)
 
 include hp hp_top hui hU hz₀ in
 /-- **The universal moduli space near a simple curve.** Let `u` be a somewhere injective
@@ -703,12 +698,15 @@ theorem exists_variations_isEmbeddedSubmanifoldAt_universalModuliSpace_of_isSome
           (ENNReal.one_lt_two.trans hp) hp_top hj hu hui hU hz₀)
       hproj h0 hΦu hΦL
 
+end Metric
+
 include hp hp_top hui hU hz₀ in
 /-- **The universal moduli space near a simple curve, for compatible almost complex structures.** In
 the setting of
 `exists_variations_isEmbeddedSubmanifoldAt_universalModuliSpace_of_isSomewhereInjective`, let `J₀`
-be compatible with a two-form `σ`. Then the variations `Yᵢ` can be chosen so that all the
-structures `J_t` of the family are compatible with `σ`. -/
+be compatible with a two-form `σ`. Then the variations `Yᵢ` can be chosen compatible with `σ` at
+every point, so that all the structures `J_t` of the family are compatible with `σ`. No metric on
+`N` is needed: `σ` and `J₀` define one. -/
 theorem exists_variations_isEmbeddedSubmanifoldAt_universalModuliSpace_of_compatible
     {σ : SmoothTwoForm I' N} (hσ : σ.Compatible J₀)
     {Φ : PartialDiffeomorph (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) (𝓘(ℝ, ℂ).prod I')
@@ -724,7 +722,8 @@ theorem exists_variations_isEmbeddedSubmanifoldAt_universalModuliSpace_of_compat
       (Y : Fin n → Cₛ^∞⟮I'; E' →L[ℝ] E', fun y : N ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y⟯),
       (∀ i, IsCompact (Y i).tsupport ∧ (Y i).tsupport ⊆ U ∧
         ∀ y, (Y i y : Module.End ℝ (TangentSpace I' y)) ∈
-          (J₀.almostComplexStructureAt y).tangentSpace) ∧
+          (hσ.isNondegenerate.symplecticFormAt y).compatibleTangentSpace
+            (J₀.almostComplexStructureAt y)) ∧
       (∀ t, σ.Compatible ((J₀.expVariationFamily Y).freezeSmooth t)) ∧
       (∃ k : ℕ, (k : ℤ) =
           ((isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator u J₀ G hu).sobolevL A
@@ -744,6 +743,9 @@ theorem exists_variations_isEmbeddedSubmanifoldAt_universalModuliSpace_of_compat
                   universalModuliSpace A p (fun z ↦ (Φ z).2) (J₀.expVariationFamily Y)}
                 q.1 := by
   have := A.compactSpace
+  let : RiemannianBundle (fun y : N ↦ TangentSpace I' y) := ⟨hσ.metric.toRiemannianMetric⟩
+  have : IsContMDiffRiemannianBundle I' ∞ E' (fun y : N ↦ TangentSpace I' y) :=
+    Bundle.instIsContMDiffRiemannianBundle hσ.metric
   obtain ⟨n, Y, hY, h⟩ := of_forall_compatibleMetric fun hj ↦
     exists_variations_isEmbeddedSubmanifoldAt_universalModuliSpace (A := A) hu hp hp_top
       (fun _ ↦ SymplecticForm.compatibleTangentSpace_le_tangentSpace)
@@ -754,9 +756,7 @@ theorem exists_variations_isEmbeddedSubmanifoldAt_universalModuliSpace_of_compat
           hσ.isNondegenerate hσ.invariant (ENNReal.one_lt_two.trans hp) hp_top hj hu hui hU
           (fun z _ ↦ (hσ.isNondegenerate.compatible_iff.1 hσ (u z)).tames) hz₀)
       hproj h0 hΦu hΦL
-  exact ⟨n, Y, fun i ↦ ⟨(hY i).1, (hY i).2.1, fun y ↦
-    SymplecticForm.compatibleTangentSpace_le_tangentSpace ((hY i).2.2 y)⟩,
-    fun t ↦ hσ.freezeSmooth_expVariationFamily (fun i x ↦ (hY i).2.2 x) t, h⟩
+  exact ⟨n, Y, hY, fun t ↦ hσ.freezeSmooth_expVariationFamily (fun i x ↦ (hY i).2.2 x) t, h⟩
 
 end Simple
 
