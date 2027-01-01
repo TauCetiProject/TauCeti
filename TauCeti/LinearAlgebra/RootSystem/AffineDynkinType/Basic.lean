@@ -857,7 +857,7 @@ theorem cartanMatrix_mulVec_marks_eq_zero {t : AffineDynkinType} (ht : t.Valid) 
 
 /-- **The marks are a null vector of the generalized Cartan matrix over any ring**: `Cδ = 0` for a
 valid type, with the matrix and the marks cast to `R`. -/
-theorem cartanMatrix_map_mulVec_marks_eq_zero {R : Type*} [Ring R] {t : AffineDynkinType}
+theorem cartanMatrix_map_mulVec_marks_eq_zero {R : Type*} [NonAssocRing R] {t : AffineDynkinType}
     (ht : t.Valid) : t.cartanMatrix.map (Int.cast : ℤ → R) *ᵥ (fun k ↦ (t.marks k : R)) = 0 := by
   funext k
   have h := RingHom.map_mulVec (Int.castRingHom R) t.cartanMatrix t.marks k

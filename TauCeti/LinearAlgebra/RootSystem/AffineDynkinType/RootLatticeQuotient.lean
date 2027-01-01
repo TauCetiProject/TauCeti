@@ -32,8 +32,8 @@ representations are labelled by the nodes of `t`, composing with the coordinates
 representation ring in the basis of simples identifies the quotient of the representation ring by
 the class of the regular representation with the finite root lattice.
 
-The map is defined over an arbitrary ring `R`: over `ℚ` it is the isomorphism underlying
-`TauCeti.AffineDynkinType.radicalQuotientIsometry`.
+The map is defined over an arbitrary ring `R`: over `ℚ` it induces, on the quotient by the radical
+`ℚ δ`, the isomorphism underlying `TauCeti.AffineDynkinType.radicalQuotientIsometry`.
 
 ## Main definitions
 
@@ -60,8 +60,9 @@ The map is defined over an arbitrary ring `R`: over `ℚ` it is the isomorphism 
 
 * V. Kac, *Infinite dimensional Lie algebras*, 3rd ed., §6.2 and §6.4, for the affine root
   lattice, the null root and the finite root lattice it extends.
-* R. Steinberg, *Subgroups of SU₂, Dynkin diagrams and affine Coxeter elements*, Pacific J. Math.
-  118 (1985), §1, for the quotient of the representation ring by the regular representation.
+* R. Steinberg, *Finite subgroups of SU₂, Dynkin diagrams and affine Coxeter elements*, Pacific J.
+  Math. 118 (1985), 587–598, §1, for the quotient of the representation ring by the regular
+  representation.
 -/
 
 public section
@@ -85,6 +86,27 @@ theorem extend_bourbakiNode_apply_affineNode (ht : t.Valid) (v : Fin t.finiteTyp
   Function.extend_apply' _ _ _ fun ⟨i, hi⟩ ↦ bourbakiNode_ne_affineNode ht i hi
 
 end Zero
+
+section NonAssocRing
+
+variable [NonAssocRing R] {R t}
+
+/-- **Extension by zero at the affine node carries the finite Cartan form to the affine form**: the
+affine form of two vectors extended by zero along the Bourbaki relabelling is the finite Cartan
+form of the vectors, for a valid type. -/
+theorem extend_dotProduct_cartanMatrix_map_mulVec_extend (ht : t.Valid)
+    (u v : Fin t.finiteType.rank → R) :
+    Function.extend t.bourbakiNode u 0 ⬝ᵥ
+        (t.cartanMatrix.map (Int.cast : ℤ → R) *ᵥ Function.extend t.bourbakiNode v 0) =
+      u ⬝ᵥ (t.finiteType.cartanMatrix.map (Int.cast : ℤ → R) *ᵥ v) := by
+  rw [extend_zero_dotProduct (bourbakiNode_injective ht),
+    mulVec_extend_zero (bourbakiNode_injective ht), ← cartanMatrix_submatrix_bourbakiNode ht,
+    submatrix_map]
+  -- Both vectors are `i ↦ ∑ j, C (b i) (b j) * v j`, by the definitions of `mulVec` and
+  -- `submatrix`; Mathlib states this reindexing only for equivalences (`submatrix_mulVec_equiv`).
+  congr 1
+
+end NonAssocRing
 
 section Ring
 
@@ -179,27 +201,6 @@ theorem rootLatticeQuotientMap_single_affineNode (ht : t.Valid) (c : R) :
   funext i
   simp [bourbakiNode_ne_affineNode ht i]
 
-/-- **Extension by zero at the affine node carries the finite Cartan form to the affine form**: the
-affine form of two vectors extended by zero along the Bourbaki relabelling is the finite Cartan
-form of the vectors, for a valid type. -/
-theorem extend_dotProduct_cartanMatrix_map_mulVec_extend (ht : t.Valid)
-    (u v : Fin t.finiteType.rank → R) :
-    Function.extend t.bourbakiNode u 0 ⬝ᵥ
-        (t.cartanMatrix.map (Int.cast : ℤ → R) *ᵥ Function.extend t.bourbakiNode v 0) =
-      u ⬝ᵥ (t.finiteType.cartanMatrix.map (Int.cast : ℤ → R) *ᵥ v) := by
-  rw [extend_zero_dotProduct (bourbakiNode_injective ht),
-    mulVec_extend_zero (bourbakiNode_injective ht), ← cartanMatrix_submatrix_bourbakiNode ht,
-    submatrix_map]
-  -- Both vectors are `i ↦ ∑ j, C (b i) (b j) * v j`, by the definitions of `mulVec` and
-  -- `submatrix`; Mathlib states this reindexing only for equivalences (`submatrix_mulVec_equiv`).
-  congr 1
-
-end Ring
-
-section CommRing
-
-variable [CommRing R] {R t}
-
 /-- **The quotient map carries the affine form to the finite Cartan form**: for a valid type and
 all `x, y`, `xᵀ C y` is the finite Cartan form of the images of `x` and `y`. This holds because the
 marks are a null vector of the symmetric matrix `C`, and `C` restricts to the finite Cartan matrix
@@ -211,19 +212,28 @@ theorem rootLatticeQuotientMap_dotProduct_cartanMatrix_map_mulVec (ht : t.Valid)
       x ⬝ᵥ (t.cartanMatrix.map (Int.cast : ℤ → R) *ᵥ y) := by
   set C := t.cartanMatrix.map (Int.cast : ℤ → R)
   set δ : Fin t.nodes → R := fun k ↦ (t.marks k : R)
-  have hC : C *ᵥ δ = 0 := cartanMatrix_map_mulVec_marks_eq_zero ht
+  -- The entries of `C` and `δ` are integers, so they commute with every scalar `c`.
+  have hC (c : R) : C *ᵥ (c • δ) = 0 := by
+    funext i
+    have h := congrFun (cartanMatrix_map_mulVec_marks_eq_zero (R := R) ht) i
+    simp only [mulVec, dotProduct, map_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at h ⊢
+    simp only [C, δ, map_apply, ← (Int.cast_commute _ c).eq, ← mul_assoc, ← Finset.sum_mul, h,
+      zero_mul]
   have hCT : δ ᵥ* C = 0 := by
-    rw [← mulVec_transpose, ← transpose_map, t.isSymm_cartanMatrix.eq, hC]
+    funext j
+    have h := RingHom.map_vecMul (Int.castRingHom R) t.cartanMatrix t.marks j
+    rw [← mulVec_transpose, t.isSymm_cartanMatrix.eq, cartanMatrix_mulVec_marks_eq_zero ht] at h
+    simpa [Function.comp_def] using h.symm
   -- Split each vector as its affine coordinate times `δ` plus its image extended by zero.
   have hdec (z : Fin t.nodes → R) :
       z = z t.affineNode • δ + Function.extend t.bourbakiNode (t.rootLatticeQuotientMap R z) 0 := by
     rw [extend_rootLatticeQuotientMap ht, add_sub_cancel]
   conv_rhs => rw [hdec x, hdec y]
-  rw [mulVec_add, mulVec_smul, hC, smul_zero, zero_add, add_dotProduct, smul_dotProduct,
+  rw [mulVec_add, hC, zero_add, add_dotProduct, smul_dotProduct,
     dotProduct_mulVec δ C, hCT, zero_dotProduct, smul_zero, zero_add,
     extend_dotProduct_cartanMatrix_map_mulVec_extend ht]
 
-end CommRing
+end Ring
 
 /-! ### The integral root lattice -/
 
