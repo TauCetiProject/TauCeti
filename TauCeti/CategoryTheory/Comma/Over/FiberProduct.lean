@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Bicategory.LocallyDiscrete
 public import Mathlib.CategoryTheory.IsConnected
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # The fibre product over a base as a functor of both factors
@@ -18,6 +19,8 @@ functor `Over S ⥤ Over S ⥤ C` sending `X` and `T` to the fibre product `T ×
 is base change along `X ⟶ S` followed by the forgetful functor, so it preserves pullbacks
 (`CategoryTheory.Over.preservesLimitsOfShape_fiberProduct_obj`), but not the final object `S`. For a
 morphism `f : X ⟶ Y` over `S` it gives the morphisms `T ×_S X ⟶ T ×_S Y`, which are natural in `T`.
+For a morphism `T ⟶ T'` over `S`, the morphism `T ×_S X ⟶ T' ×_S X` is its base change
+(`CategoryTheory.Over.isPullback_fiberProduct_obj_map`).
 
 The projection to the factor `X` is `CategoryTheory.Over.fiberProductSnd`. It is natural in `T`
 (`CategoryTheory.Over.fiberProduct_obj_map_comp_fiberProductSnd`) and in `X`
@@ -57,6 +60,12 @@ lemma fiberProduct_map_app {X Y : Over S} (f : X ⟶ Y) (T : Over S) :
       pullback.map T.hom X.hom T.hom Y.hom (𝟙 _) f.left (𝟙 _) (by simp) (by simp) :=
   Over.pullbackCompMapNatTrans_app_left f.left (Over.w f) T
 
+/-- The functor `T ×_S -` preserves monomorphisms. -/
+instance mono_fiberProduct_map_app {X Y : Over S} (f : X ⟶ Y) [Mono f.left] (T : Over S) :
+    Mono (((fiberProduct S).map f).app T) := by
+  rw [fiberProduct_map_app]
+  exact pullback.map_mono _ _ _
+
 /-- The fibre product with a fixed object over `S` preserves connected limits, for instance
 pullbacks. -/
 instance preservesLimitsOfShape_fiberProduct_obj {J : Type w} [Category.{w'} J] [IsConnected J]
@@ -73,6 +82,15 @@ lemma fiberProduct_obj_map_comp_fst (X : Over S) {T T' : Over S} (g : T ⟶ T') 
     ((fiberProduct S).obj X).map g ≫ pullback.fst T'.hom X.hom =
       pullback.fst T.hom X.hom ≫ g.left :=
   pullback.lift_fst _ _ _
+
+/-- The morphism `T ×_S X ⟶ T' ×_S X` induced by `g : T ⟶ T'` is the base change of `g` along
+`T' ×_S X ⟶ T'`. -/
+lemma isPullback_fiberProduct_obj_map (X : Over S) {T T' : Over S} (g : T ⟶ T') :
+    IsPullback (((fiberProduct S).obj X).map g) (pullback.fst T.hom X.hom)
+      (pullback.fst T'.hom X.hom) g.left :=
+  -- By definition, `((fiberProduct S).obj X).map g` is the underlying morphism of
+  -- `(Over.pullback X.hom).map g`.
+  Over.isPullback_pullback_map_left X.hom g
 
 /-- The projection of the fibre product `T ×_S X` to the factor `X`. -/
 noncomputable def fiberProductSnd (X T : Over S) : ((fiberProduct S).obj X).obj T ⟶ X.left :=

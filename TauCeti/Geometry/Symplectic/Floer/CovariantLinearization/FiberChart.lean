@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.FrameCoeff
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Prod
@@ -42,6 +43,10 @@ the Floer equation and its covariant linearization in terms of `ξ`, for an arbi
   `F(Φ(·, ξ)) = Φ' (ξ_s + A(z, ξ) ξ_t + G(z, ξ))`
   with `A = fiberChartStructure J Φ` and `G = fiberChartZerothOrder`. The Floer equation is a
   quasilinear first-order equation for `ξ`.
+* `TauCeti.SmoothTwoForm.floerOperator_fiberChart_eq_zero_iff_orthonormalJet`: in the orthonormal
+  frame of a conformal metric `ρ (ds² + dt²)` the Floer equation reads
+  `ξ_s + A(z, ξ) ξ_t + ρ^(-1/2) G(z, ξ) = 0`, where `(ξ, ξ_s, ξ_t)` is the orthonormal jet, at
+  points where the frame is invertible and `Φ` and `ξ` are differentiable.
 * `TauCeti.SmoothTwoForm.fiberChartZerothOrder_add_sum_mul`: adding `∑ cᵢ δKᵢ` to `K_s` subtracts
   the fields `∑ cᵢ X_{δKᵢ}`, read in the frame, from `G`.
 * `TauCeti.Floer.differentiableAt_fiberChartStructure` and
@@ -247,7 +252,7 @@ end TauCeti.Floer
 
 namespace TauCeti.SmoothTwoForm
 
-open TauCeti.Floer
+open TauCeti.ConformalSobolev TauCeti.Floer
 
 variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -306,6 +311,23 @@ theorem floerOperator_fiberChart
   rw [h₁, h₂]
   simp only [map_add, map_sub]
   abel
+
+/-- **The Floer equation in a fibre chart, in the orthonormal frame of a conformal metric.** At a
+point `z` where the weight `ρ` is positive, `ξ` is differentiable, `Φ` is differentiable at
+`(z, ξ z)` and the frame there is invertible, the map `w ↦ Φ w (ξ w)` solves the Floer equation if
+and only if the orthonormal jet `(ξ, ξ_s, ξ_t)` of `ξ` satisfies
+`ξ_s + A(z, ξ) ξ_t + ρ^(-1/2) G(z, ξ) = 0`, with `A = fiberChartStructure J Φ` and
+`G = ω.fiberChartZerothOrder J Ks Kt Φ`. -/
+theorem floerOperator_fiberChart_eq_zero_iff_orthonormalJet {ρ : ℝ × ℝ → ℝ} (hρ : 0 < ρ z)
+    (hΦ : MDifferentiableAt 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) (z, ξ z))
+    (hi : (fiberChartFrame I Φ z (ξ z)).IsInvertible) (hξ : DifferentiableAt ℝ ξ z) :
+    ω.floerOperator J Ks Kt (fun w ↦ Φ w (ξ w)) z = 0 ↔
+      (orthonormalJet ρ ξ z).2.1 + fiberChartStructure J Φ z (ξ z) (orthonormalJet ρ ξ z).2.2 +
+        (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z (ξ z) = 0 := by
+  rw [ω.floerOperator_fiberChart J Ks Kt hΦ hi hξ, map_eq_zero_iff _ hi.injective,
+    orthonormalJet_apply]
+  simp only [map_smul, ← smul_add]
+  exact (smul_eq_zero_iff_right (inv_ne_zero (Real.sqrt_pos.2 hρ).ne')).symm
 
 /-- **Hamiltonian perturbations in a fibre chart.** Adding `∑ cᵢ δKᵢ` to the component `K_s` of the
 perturbation subtracts `∑ cᵢ Φ'⁻¹ X_{δKᵢ}` from the zeroth-order term. No invertibility of the frame

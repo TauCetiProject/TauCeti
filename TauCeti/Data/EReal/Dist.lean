@@ -15,7 +15,9 @@ Mathlib makes `EReal` a weak extended metric space (`instWeakEMetricSpaceEReal`)
 `EReal`, with values in `ℝ≥0∞`, is symmetric, vanishes exactly on equal arguments and satisfies
 the triangle inequality (`edist_comm`, `edist_eq_zero`, `edist_triangle`). This file computes its
 values: it is `|x - y|` on real arguments and `⊤` when the arguments differ and one of them is
-`⊥` or `⊤`, so `⊥` and `⊤` are isolated points. It is the coordinatewise distance from which the
+`⊥` or `⊤`. So `⊥` and `⊤` are isolated for this distance: a ball of finite radius around one of
+them contains no other point. They are not isolated in the order topology of `EReal`, where every
+neighbourhood of `⊥` or `⊤` contains real numbers. It is the coordinatewise distance from which the
 distances between points of persistence diagrams are built.
 
 ## Main results
