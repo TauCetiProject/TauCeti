@@ -35,8 +35,9 @@ morphism `x × y : h_{T × T'} ⟶ X × X` (`StackInGroupoids.prodMap`) of `x : 
   spaces (`IsRepresentableBySpace.twoFiberProduct_ofSheafMap`).
 
 Let `x` and `y : T ⟶ X` be sections of a morphism `q : X ⟶ T` to a scheme. The projections of
-`T ×_{x, X, y} T` to `T` agree, so `T ×_{x, X, y} T ⟶ T × T` factors through the diagonal of `T`,
-and the projection `T ×_{x, X, y} T ⟶ T` has every representable property of the diagonal of `X`.
+`T ×_{x, X, y} T` to `T` agree (`twoFiberProduct.fst_eq_snd_of_section`), so
+`T ×_{x, X, y} T ⟶ T × T` factors through the diagonal of `T`, and the projection
+`T ×_{x, X, y} T ⟶ T` has every representable property of the diagonal of `X`.
 For instance, if `X` is the classifying stack of a group `G` over `T` and `x = y` is the trivial
 torsor, the projection is `G ⟶ T`.
 
@@ -51,9 +52,9 @@ torsor, the projection is `G ⟶ T`.
   `TauCeti.AlgebraicGeometry.StackInGroupoids.ofProdMapDiagonalCompSnd`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.representableProperty_fst_prodMap_comp_fst_iff`:
   representable properties of the projections to `T` of these two.
-* `TauCeti.AlgebraicGeometry.twoFiberProduct_fst_eq_snd_of_section`,
-  `TauCeti.AlgebraicGeometry.RepresentableProperty.fst_of_diagonal_of_section`: the statements on
-  sections.
+* `TauCeti.AlgebraicGeometry.RepresentableProperty.fst_of_diagonal_of_section`: for sections `x`
+  and `y : T ⟶ X`, the projection `T ×_{x, X, y} T ⟶ T` has every representable property of the
+  diagonal of `X`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isRepresentableBySpaces_diagonal_iff`: the diagonal
   is representable by algebraic spaces exactly when every morphism from a scheme is.
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.of_diagonal` and
@@ -250,17 +251,6 @@ theorem representableProperty_fst_prodMap_comp_fst_iff {P : MorphismProperty Sch
 
 end prodMap
 
-/-- For sections `x` and `y : S ⟶ Z` of a morphism `q : Z ⟶ S` to a pseudofunctor with discrete
-fibres, the two projections of `S ×_{x, Z, y} S` agree. -/
-theorem _root_.TauCeti.AlgebraicGeometry.twoFiberProduct_fst_eq_snd_of_section
-    {Z S : SchPseudofunctor.{u}} [∀ U, IsDiscrete (S.obj U)] {x y : S ⟶ Z} {q : Z ⟶ S}
-    (e : x ≫ q ≅ 𝟙 S) (e' : y ≫ q ≅ 𝟙 S) :
-    twoFiberProduct.fst.{u + 1, u} x y = twoFiberProduct.snd.{u + 1, u} x y :=
-  -- They are isomorphic to their composites with `x ≫ q` and `y ≫ q`.
-  Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete ((ρ_ _).symm ≪≫ whiskerLeftIso _ e.symm ≪≫
-    (α_ _ _ _).symm ≪≫ whiskerRightIso (twoFiberProduct.iso.{u + 1, u} x y) q ≪≫
-    α_ _ _ _ ≪≫ whiskerLeftIso _ e' ≪≫ ρ_ _)
-
 /-- **The projection of `T ×_X T` for sections.** Let `x` and `y : T ⟶ X` be sections of a morphism
 `q : X ⟶ T` from a stack to a scheme. If the diagonal of `X` has the representable property `P`,
 then so does the projection `T ×_{x, X, y} T ⟶ T`. -/
@@ -280,8 +270,7 @@ theorem _root_.TauCeti.AlgebraicGeometry.RepresentableProperty.fst_of_diagonal_o
       δ ≫ (ofSheafMap (Scheme.fppfTopology.yoneda.map c) :
         (ofScheme (T ⨯ T)).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor) = 𝟙 _ :=
     Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete ((ofSheafMapComp _ _).symm ≪≫
-      eqToIso (congrArg _ ((Functor.map_comp _ _ _).symm.trans
-        ((congrArg _ hc).trans (CategoryTheory.Functor.map_id _ T)))) ≪≫ ofSheafMapId _)
+      eqToIso (by rw [← Functor.map_comp, hc, CategoryTheory.Functor.map_id]) ≪≫ ofSheafMapId _)
   -- The projections of `T ×_X T` agree, so `π : T ×_X T ⟶ T × T` is the first one followed by the
   -- diagonal `δ` of `T`.
   have hπ : (π ≫ p₁) ≫ δ = π :=
@@ -291,15 +280,24 @@ theorem _root_.TauCeti.AlgebraicGeometry.RepresentableProperty.fst_of_diagonal_o
       (Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
         whiskerLeftIso _ (eqToIso (hδ _ (prod.lift_snd _ _))) ≪≫ ρ_ _ ≪≫
         (ofProdMapDiagonalCompFst x y).symm ≪≫
-        whiskerLeftIso _ (eqToIso (twoFiberProduct_fst_eq_snd_of_section e e')) ≪≫
+        whiskerLeftIso _ (eqToIso (twoFiberProduct.fst_eq_snd_of_section.{u + 1, u} e e')) ≪≫
         ofProdMapDiagonalCompSnd x y))
+  have hπ' : RepresentableProperty P ((π ≫ p₁) ≫ δ) := by
+    rw [hπ]
+    exact h.baseChange _
   have : Mono (prod.lift (𝟙 T) (𝟙 T)) := mono_of_mono_fac (prod.lift_fst _ _)
-  -- As `δ` is fully faithful, it can be cancelled.
-  exact (representableProperty_fst_prodMap_comp_fst_iff x y).1
-    (RepresentableProperty.of_comp
-      (X := StackInGroupoids.twoFiberProduct (prodMap x y) (diagonal X))
-      (Y := ofScheme T) (Z := ofScheme (T ⨯ T)) (g := δ) (hπ.symm ▸ h.baseChange _)
-      ((Hom.isFiberwiseFullyFaithful_ofSheafMap_iff _).2 inferInstance))
+  -- As `δ` is fully faithful, it can be cancelled. This is stated for a pseudofunctor `F` with an
+  -- equality to that of a stack, so that no composite has to be compared with one in which the
+  -- 2-fibre product is unfolded.
+  have cancel {F : SchPseudofunctor.{u}} (W : StackInGroupoids.{u})
+      (hW : W.toSchPseudofunctor = F) {f : F ⟶ (ofScheme T).toSchPseudofunctor}
+      (hf : RepresentableProperty P (f ≫ δ)) : RepresentableProperty P f := by
+    subst hW
+    exact hf.of_comp ((Hom.isFiberwiseFullyFaithful_ofSheafMap_iff _).2 inferInstance)
+  have hW : (StackInGroupoids.twoFiberProduct (prodMap x y) (diagonal X)).toSchPseudofunctor =
+      Stack.twoFiberProduct.{u + 1, u} (prodMap x y) (diagonal X) :=
+    StackInGroupoids.twoFiberProduct.toSchPseudofunctor_eq _ _
+  exact (representableProperty_fst_prodMap_comp_fst_iff x y).1 (cancel _ hW hπ')
 
 /-- If the diagonal of a stack in groupoids `X` is representable by algebraic spaces, so is every
 morphism `x : h_T ⟶ X` from the stack of a scheme. -/

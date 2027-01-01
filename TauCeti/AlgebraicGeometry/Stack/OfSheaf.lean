@@ -388,12 +388,16 @@ theorem hom_ofScheme_prod_ext {F : SchPseudofunctor.{u}} {T T' : Scheme.{u}}
         (ofScheme (T ⨯ T')).toSchPseudofunctor ⟶ (ofScheme T').toSchPseudofunctor) =
       b ≫ ofSheafMap (Scheme.fppfTopology.yoneda.map (prod.snd : T ⨯ T' ⟶ T'))) : a = b := by
   refine Pseudofunctor.StrongTrans.ext_of_isDiscrete fun U y ↦ ?_
+  -- The images of both sides under a projection agree.
+  have key {G : SchPseudofunctor.{u}} (p : (ofScheme (T ⨯ T')).toSchPseudofunctor ⟶ G)
+      (h : a ≫ p = b ≫ p) : (p.app U).toFunctor.obj ((a.app U).toFunctor.obj y) =
+        (p.app U).toFunctor.obj ((b.app U).toFunctor.obj y) := by
+    simpa only [Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor,
+      CategoryTheory.Functor.comp_obj] using congrArg (fun c ↦ (c.app U).toFunctor.obj y) h
   -- The functor from the fibre of `T × T'` to the product of the fibres is full.
   let Φ := ((ofSheafMap (Scheme.fppfTopology.yoneda.map
     (prod.fst : T ⨯ T' ⟶ T))).app U).toFunctor.prod' ((ofSheafMap (Scheme.fppfTopology.yoneda.map
       (prod.snd : T ⨯ T' ⟶ T'))).app U).toFunctor
-  exact IsDiscrete.eq_of_hom (Φ.preimage
-    ⟨eqToHom (congrArg (fun c ↦ (c.app U).toFunctor.obj y) h₁),
-      eqToHom (congrArg (fun c ↦ (c.app U).toFunctor.obj y) h₂)⟩)
+  exact IsDiscrete.eq_of_hom (Φ.preimage ⟨eqToHom (key _ h₁), eqToHom (key _ h₂)⟩)
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids

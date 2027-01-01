@@ -195,6 +195,7 @@ theorem iff_locallyOfFiniteTypeSpace_of_etaleAtlas {V : Scheme.{u}} [IsLocallyNo
   obtain ⟨c, rfl⟩ := yoneda.map_surjective c
   have : Etale c := MorphismProperty.relative_map_iff.1 hc
   have : IsLocallyNoetherian W := LocallyOfFiniteType.isLocallyNoetherian c
+  rw [locallyOfFinitePresentationSpace_def]
   exact EtaleLocal.iff_exists_square.2
     ⟨U, W, a, _, h, ha, hc, w, LocallyOfFinitePresentation.iff_locallyOfFiniteType.2 hh⟩
 
