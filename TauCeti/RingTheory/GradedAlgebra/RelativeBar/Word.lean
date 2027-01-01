@@ -10,7 +10,7 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.PieceActions
 public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Associator
 
 /-!
 # Multiweight tensors in the normalized relative bar construction
@@ -27,7 +27,28 @@ namespace TauCeti.InternalGrading.RelativeBar
 open MulOpposite BalancedTensorProduct
 
 universe u v
-variable {k : Type v} {A : Type u} [CommRing k] [Ring A] [Algebra k A]
+variable {k : Type v} {A : Type u}
+
+section Multiplication
+
+variable [CommSemiring k] [Semiring A] [Algebra k A]
+    (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece]
+
+local notation "P[" a "]" => G.piece ((a : ℤ) + 1)
+
+/-- The ordered product of two adjacent positive homogeneous entries, indexed by excess. -/
+def multiply {a b : ℕ} : P[a] →ₗ[k] P[b] →ₗ[k] P[a + b + 1] :=
+  (DirectSum.gMulLHom k (fun i => G.piece i) (i := (a : ℤ) + 1) (j := (b : ℤ) + 1)).compr₂
+    (LinearEquiv.ofEq _ _ (congrArg G.piece (by omega))).toLinearMap
+
+/-- The degree cast in the product preserves the order of the underlying algebra elements. -/
+@[simp] theorem multiply_val {a b : ℕ} (x : P[a]) (y : P[b]) :
+    (multiply G x y).val = x.val * y.val := by
+  simp [multiply, DirectSum.gMulLHom]
+
+end Multiplication
+
+variable [CommRing k] [Ring A] [Algebra k A]
     (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece]
 
 local notation "S₀" => G.piece 0
@@ -54,7 +75,7 @@ structure Strand (k : Type v) (S : Type u) [CommRing k] [Ring S] [Algebra k S] w
 attribute [instance] Strand.leftModule Strand.tower Strand.rightModule
   Strand.outerComm Strand.rightTower
 attribute [local instance 100] BalancedTensorProduct.leftModule
-  BalancedTensorProduct.leftIsScalarTower BalancedTensorProduct.rightModule
+  BalancedTensorProduct.leftSMulCommClass BalancedTensorProduct.rightModule
   BalancedTensorProduct.rightSMulCommClass BalancedTensorProduct.outerSMulCommClass
 
 /-- Adjoin one homogeneous factor of internal degree `a + 1` to a suffix. -/
@@ -70,9 +91,16 @@ abbrev prepend (a : ℕ) (T : Strand k S₀) : Strand k S₀ where
 abbrev cons {a : ℕ} {T : Strand k S₀} (x : P[a]) (t : T.space) :
     (prepend G a T).space := tmul k S₀ x t
 
--- The recursive equation must reduce when constructing a face at an arbitrary prefix.
+/-- The outer left action on a pure word acts on its leading letter. -/
+@[simp] theorem smul_cons {a : ℕ} {T : Strand k S₀} (s : S₀) (x : P[a]) (t : T.space) :
+    s • cons G x t = cons G (s • x) t := by
+  unfold cons
+  exact smul_tmul_left S₀ s x t
+
+-- A face at an arbitrary prefix needs the recursive equation. The simplifier must also
+-- recognize nested `cons` terms as elements of the implicit word modules in its rules.
 /-- The regular terminal coefficient and successive relative tensor factors. -/
-@[expose] def word : List ℕ → Strand k S₀
+@[expose, implicit_reducible] def word : List ℕ → Strand k S₀
   | [] => { space := ModuleCat.of k S₀, leftModule := Semiring.toModule,
             tower := gradeZeroLeftTower G,
             rightModule := inferInstanceAs (Module S₀ᵐᵒᵖ S₀),
@@ -84,95 +112,62 @@ abbrev cons {a : ℕ} {T : Strand k S₀} (x : P[a]) (t : T.space) :
 theorem word_cons (a : ℕ) (l : List ℕ) : word G (a :: l) = prepend G a (word G l) := by
   rw [word]
 
-/-- The ordered product of two adjacent positive homogeneous entries. -/
-def multiply {a b : ℕ} (x : P[a]) (y : P[b]) : P[a + b + 1] :=
-  ⟨x.val * y.val, by
-    exact (show (a : ℤ) + 1 + (b + 1) = ((a + b + 1 : ℕ) : ℤ) + 1 by omega) ▸
-      SetLike.mul_mem_graded x.prop y.prop⟩
+/-- The adjacent product descends to a balanced product over degree zero. -/
+def balancedMul (a b : ℕ) : BalancedTensorProduct k S₀ P[a] P[b] →ₗ[k] P[a + b + 1] :=
+  lift (multiply G) (fun s x y => Subtype.ext (by simp [mul_assoc]))
 
-/-- The underlying algebra element of an adjacent product retains the word order. -/
-@[simp] theorem multiply_val {a b : ℕ} (x : P[a]) (y : P[b]) :
-    (multiply G x y).val = x.val * y.val := by
-  unfold multiply
-  rfl
+/-- Balanced multiplication evaluates to the ordered homogeneous product. -/
+@[simp] theorem balancedMul_tmul {a b : ℕ} (x : P[a]) (y : P[b]) :
+    balancedMul G a b (tmul k S₀ x y) = multiply G x y := by
+  rw [balancedMul, lift_tmul]
 
-private def mulLeft {a b : ℕ} (x : P[a]) : P[b] →ₗ[k] P[a + b + 1] where
-  toFun := multiply G x
-  map_add' y z := Subtype.ext (mul_add x.val y.val z.val)
-  map_smul' c y := Subtype.ext (mul_smul_comm c x.val y.val)
+/-- Left multiplication by a degree-zero element acts on the first input. -/
+theorem balancedMul_smul_left (a b : ℕ) (s : S₀) (z : BalancedTensorProduct k S₀ P[a] P[b]) :
+    balancedMul G a b (s • z) = s • balancedMul G a b z := by
+  unfold balancedMul
+  exact lift_smul_left S₀ _ _ (fun t x y => Subtype.ext (by simp [mul_assoc])) s z
 
-private def mergeAt {a b : ℕ} (T : Strand k S₀) (x : P[a]) :
-    (prepend G b T).space →ₗ[k] (prepend G (a + b + 1) T).space :=
-  BalancedTensorProduct.map (mulLeft G x) LinearMap.id
-    (fun s y => Subtype.ext (mul_assoc x.val y.val s.val).symm) (fun _ _ => rfl)
+/-- Right multiplication by a degree-zero element acts on the second input. -/
+theorem balancedMul_smul_right (a b : ℕ) (s : S₀) (z : BalancedTensorProduct k S₀ P[a] P[b]) :
+    balancedMul G a b (op s • z) = op s • balancedMul G a b z := by
+  unfold balancedMul
+  exact lift_smul_right S₀ᵐᵒᵖ _ _ (MulOpposite.rec' fun t x y =>
+    Subtype.ext (by simp [mul_assoc])) (op s) z
 
-private theorem mergeAt_cons {a b : ℕ} (T : Strand k S₀) (x : P[a]) (y : P[b]) (t : T.space) :
-    mergeAt G T x (cons G y t) = cons G (multiply G x y) t := map_tmul ..
-
-private def mergePair (a b : ℕ) (T : Strand k S₀) :
-    P[a] →ₗ[k] (prepend G b T).space →ₗ[k] (prepend G (a + b + 1) T).space where
-  toFun := mergeAt G T
-  map_add' x y := by
-    apply BalancedTensorProduct.hom_ext
-    intro v t
-    -- Expose the pointwise sum on a pure suffix.
-    change mergeAt G T (x + y) (cons G v t) = mergeAt G T x (cons G v t) + _
-    rw [mergeAt_cons, mergeAt_cons, mergeAt_cons]
-    exact (congrArg (fun z => cons G z t)
-      (Subtype.ext (add_mul x.val y.val v.val))).trans (add_tmul ..)
-  map_smul' c x := by
-    apply BalancedTensorProduct.hom_ext
-    intro v t
-    -- Expose pointwise scalar multiplication.
-    change mergeAt G T (c • x) (cons G v t) = c • mergeAt G T x (cons G v t)
-    rw [mergeAt_cons, mergeAt_cons]
-    exact (congrArg (fun z => cons G z t)
-      (Subtype.ext (smul_mul_assoc c x.val v.val))).trans (smul_tmul ..)
-
-private def mergeLinear (a b : ℕ) (T : Strand k S₀) :
-    (prepend G a (prepend G b T)).space →ₗ[k] (prepend G (a + b + 1) T).space :=
-  lift (mergePair G a b T) (fun s x t => by
-    -- Expand the curried map before induction on the suffix.
-    change mergeAt G T (op s • x) t = mergeAt G T x (s • t)
-    induction t using BalancedTensorProduct.induction_on with
-    | ht y t =>
-      rw [smul_tmul_left]
-      exact (mergeAt_cons G T _ y t).trans ((congrArg (fun z => cons G z t)
-        (Subtype.ext (mul_assoc x.val s.val y.val))).trans (mergeAt_cons G T x _ t).symm)
-    | ha t u ht hu => simp only [smul_add, map_add, ht, hu])
-
-private theorem mergeLinear_cons (a b : ℕ) (T : Strand k S₀) (x : P[a]) (y : P[b]) (t : T.space) :
-    mergeLinear G a b T (cons G x (cons G y t)) = cons G (multiply G x y) t := by
-  unfold mergeLinear
-  rw [lift_tmul]
-  exact mergeAt_cons G T x y t
-
-/-- The first bar face, left-linear for the outer action. -/
+/-- The first bar face reassociates the word and tensors balanced multiplication
+with the identity on the suffix. -/
 def merge (a b : ℕ) (T : Strand k S₀) :
     (prepend G a (prepend G b T)).space →ₗ[S₀] (prepend G (a + b + 1) T).space where
-  toFun := mergeLinear G a b T
-  map_add' := map_add _
+  toFun z := BalancedTensorProduct.map (balancedMul G a b) LinearMap.id
+    (balancedMul_smul_right G a b) (fun _ _ => rfl) (assoc.symm z)
+  map_add' x y := by rw [map_add, map_add]
   map_smul' s z := by
-    -- Expose the underlying map for the equivariance proof.
-    change mergeLinear G a b T (s • z) = s • mergeLinear G a b T z
-    induction z using BalancedTensorProduct.induction_on with
-    | ht x t =>
-      rw [smul_tmul_left]
-      induction t using BalancedTensorProduct.induction_on with
-      | ht y t =>
-        rw [show mergeLinear G a b T (tmul k S₀ (s • x) (tmul k S₀ y t)) =
-          cons G (multiply G (s • x) y) t from mergeLinear_cons G a b T _ y t,
-          show mergeLinear G a b T (tmul k S₀ x (tmul k S₀ y t)) =
-          cons G (multiply G x y) t from mergeLinear_cons G a b T x y t]
-        exact (congrArg (fun z => cons G z t)
-          (Subtype.ext (mul_assoc s.val x.val y.val))).trans (smul_tmul_left ..).symm
-      | ha t u ht hu => simp only [tmul_add, map_add, smul_add, ht, hu]
-    | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
+    obtain ⟨w, rfl⟩ := assoc.surjective z
+    rw [← assoc_smul_left, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
+    exact map_smul_left S₀ _ LinearMap.id _ _ (balancedMul_smul_left G a b) s w
+
+/-- A face acts only on the first pair after reassociation. -/
+theorem merge_apply (a b : ℕ) (T : Strand k S₀) (z : (prepend G a (prepend G b T)).space) :
+    merge G a b T z = BalancedTensorProduct.map (balancedMul G a b) LinearMap.id
+      (balancedMul_smul_right G a b) (fun _ _ => rfl) (assoc.symm z) := by
+  unfold merge
+  rfl
 
 /-- The first face multiplies the two indicated entries and preserves the suffix. -/
-theorem merge_cons (a b : ℕ) (T : Strand k S₀) (x : P[a]) (y : P[b]) (t : T.space) :
-    merge G a b T (cons G x (cons G y t)) = cons G (multiply G x y) t :=
-  mergeLinear_cons G a b T x y t
+@[simp] theorem merge_cons (a b : ℕ) (T : Strand k S₀) (x : P[a]) (y : P[b]) (t : T.space) :
+    merge G a b T (cons G x (cons G y t)) = cons G (multiply G x y) t := by
+  rw [merge_apply]
+  unfold cons
+  rw [assoc_symm_tmul, map_tmul, balancedMul_tmul, LinearMap.id_apply]
+
+/-- Adjacent multiplication commutes with the right action on the terminal coefficient. -/
+theorem merge_smul_right (a b : ℕ) (T : Strand k S₀) (s : S₀ᵐᵒᵖ)
+    (z : (prepend G a (prepend G b T)).space) :
+    merge G a b T (s • z) = s • merge G a b T z := by
+  obtain ⟨w, rfl⟩ := assoc.surjective z
+  rw [merge_apply, merge_apply, ← assoc_smul_right, LinearEquiv.symm_apply_apply,
+    LinearEquiv.symm_apply_apply]
+  exact map_smul_right S₀ᵐᵒᵖ _ LinearMap.id _ _ (fun _ _ => rfl) s w
 
 /-- Multiply the adjacent factors following any specified prefix. -/
 def face (a b : ℕ) (suffix : List ℕ) : (pre : List ℕ) →
@@ -187,35 +182,18 @@ def face (a b : ℕ) (suffix : List ℕ) : (pre : List ℕ) →
   rw [face]
 
 /-- A nonempty prefix leaves its first letter unchanged. -/
-theorem face_cons (a b c : ℕ) (suf pre : List ℕ) :
+@[simp] theorem face_cons (a b c : ℕ) (suf pre : List ℕ) :
     face G a b suf (c :: pre) = lTensorLeft k P[c] S₀ (face G a b suf pre) := by
   rw [face]
 
-/-- Adjacent multiplication commutes with the right action coming from the terminal coefficient. -/
-theorem merge_smul_right (a b : ℕ) (T : Strand k S₀) (s : S₀ᵐᵒᵖ)
-    (z : (prepend G a (prepend G b T)).space) :
-    merge G a b T (s • z) = s • merge G a b T z := by
-  induction z using BalancedTensorProduct.induction_on with
-  | ht x t =>
-    rw [smul_tmul_right]
-    induction t using BalancedTensorProduct.induction_on with
-    | ht y t =>
-      rw [smul_tmul_right]
-      -- Write the nested pure tensor using the word constructor.
-      change merge G a b T (cons G x (cons G y (s • t))) =
-        s • merge G a b T (cons G x (cons G y t))
-      rw [merge_cons, merge_cons]
-      exact (smul_tmul_right ..).symm
-    | ha t u ht hu => simp only [smul_add, tmul_add, map_add, ht, hu]
-  | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
-
-private theorem lTensorLeft_smul_right (a : ℕ) {T U : Strand k S₀} (f : T.space →ₗ[S₀] U.space)
-    (hf : ∀ (s : S₀ᵐᵒᵖ) t, f (s • t) = s • f t) (s : S₀ᵐᵒᵖ)
-    (z : BalancedTensorProduct k S₀ P[a] T.space) :
-    lTensorLeft k P[a] S₀ f (s • z) = s • lTensorLeft k P[a] S₀ f z := by
-  rw [lTensorLeft_apply, lTensorLeft_apply, lTensor_eq_map]
-  exact map_smul_right S₀ᵐᵒᵖ LinearMap.id (f.restrictScalars k)
-    (fun _ _ => rfl) f.map_smul hf s z
+/-- On a pure word the face skips the first letter of a nonempty prefix. -/
+@[simp↓] theorem face_cons_apply (a b c : ℕ) (suf pre : List ℕ) (x : P[c])
+    (t : (word G (pre ++ a :: b :: suf)).space) :
+    face G a b suf (c :: pre) (cons G x t) = cons G x (face G a b suf pre t) := by
+  rw [face_cons]
+  -- The word constructors are pure tensors for the suffix and its image.
+  exact (lTensorLeft_apply k P[c] S₀ (face G a b suf pre) (tmul k S₀ x t)).trans
+    (lTensor_tmul (k := k) (face G a b suf pre) x t)
 
 /-- All the bar faces are right-linear, as required for the base-valued right dual. -/
 theorem face_smul_right (a b : ℕ) (suf : List ℕ) (pre : List ℕ) (s : S₀ᵐᵒᵖ)
@@ -227,7 +205,7 @@ theorem face_smul_right (a b : ℕ) (suf : List ℕ) (pre : List ℕ) (s : S₀�
     exact merge_smul_right G a b (word G suf) s z
   | cons c l ih =>
     rw [face]
-    exact lTensorLeft_smul_right G c (face G a b suf l) ih s z
+    exact lTensorLeft_smul_right k P[c] S₀ S₀ᵐᵒᵖ (face G a b suf l) ih s z
 
 /-- The right-linear form of the bar face. -/
 def rightFace (a b : ℕ) (suf pre : List ℕ) :
