@@ -9,6 +9,7 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Restriction.Lp
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Basic
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Restriction.Continuity
+import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import TauCeti.MeasureTheory.Measure.OpenPos
 
@@ -56,18 +57,6 @@ variable {n E : Type*} [Fintype n] [DecidableEq n] [NormedAddCommGroup E]
   {G : ClosedSubgroup (Matrix.unitaryGroup n ℂ)} {Ω : Opens E} {O : E → Matrix n n ℂ}
   {φ : ContDiffBump (0 : E)} {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- If `b * a = 1`, then multiplying the values of a linear map `D` on the right by `b` divides its
-norm by at most `‖a‖`. -/
-private theorem norm_le_norm_precompL_mul_of_mul_eq_one {V 𝔸 : Type*} [SeminormedAddCommGroup V]
-    [NormedSpace ℝ V] [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸] (D : V →L[ℝ] 𝔸) {a b : 𝔸}
-    (h : b * a = 1) : ‖D‖ ≤ ‖a‖ * ‖(ContinuousLinearMap.mul ℝ 𝔸).precompL V D b‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  set A := (ContinuousLinearMap.mul ℝ 𝔸).precompL V D b
-  calc ‖D v‖ = ‖A v * a‖ := by simp [A, mul_assoc, h]
-    _ ≤ ‖A v‖ * ‖a‖ := norm_mul_le _ _
-    _ ≤ ‖A‖ * ‖v‖ * ‖a‖ := by gcongr; exact A.le_opNorm v
-    _ = ‖a‖ * ‖A‖ * ‖v‖ := by ring
-
 /-- **Continuity of gauge transformations with Maurer–Cartan form at the Besov endpoint.** Let
 `O` take values in `G` almost everywhere on `Ω`, with weak derivative `D`, and let
 `1 < d / p ≤ s + 1`, where `d` is the dimension of `E`. If the one-form `v ↦ (∂ᵥO) O⁻¹` is an
@@ -93,7 +82,7 @@ theorem exists_continuousOn_ae_eq_of_rightMaurerCartan_memBesov (hs : 0 < s)
     have hnorm : ‖O x‖ = √(Fintype.card n) :=
       hg ▸ Matrix.frobenius_norm_of_mem_unitaryGroup _ g.property
     rw [hax, ← hnorm]
-    exact norm_le_norm_precompL_mul_of_mul_eq_one (D x) hunit
+    exact (D x).norm_le_norm_mul_norm_precompL_mul_of_mul_eq_one hunit
   have hcont := TauCeti.BesovSpaceOn.continuousOn_preciseRepresentative_of_ae_norm_le hs hp hsp hD a
     hbound
   have hae := TauCeti.MeasureTheory.ae_eq_restrict_preciseRepresentative (μ := volume) Ω.isOpen

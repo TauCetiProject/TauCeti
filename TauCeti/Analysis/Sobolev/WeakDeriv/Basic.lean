@@ -176,7 +176,8 @@ weaken them for no gain.
 * `TauCeti.HasWeakLineDerivOn.of_restrict`: a weak derivative for the restriction of `μ` to a
   measurable set containing `Ω` is one for `μ`.
 * `TauCeti.HasWeakLineDerivOn.indicator` and `TauCeti.HasWeakFDerivOn.indicator`: extending a
-  function and its weak derivative by zero off `Ω` preserves the weak derivative on `Ω`.
+  function and its weak derivative by zero off `Ω` preserves the weak derivative on `Ω`. The
+  `indicator_of_le` versions cut the function off outside a smaller open set.
 * `TauCeti.hasWeakLineDerivOn_zero` and `TauCeti.hasWeakFDerivOn_zero`: the zero function has
   weak derivative `0`.
 * `TauCeti.HasWeakLineDerivOn.add`, `.neg`, `.sub`, `.const_smul`, `.sum` and their
@@ -598,13 +599,18 @@ theorem HasWeakFDerivOn.congr_ae_deriv {U W : E → E →L[ℝ] F} (h : HasWeakF
     (hW : U =ᵐ[μ.restrict Ω] W) : HasWeakFDerivOn μ Ω u W := fun v =>
   (h v).congr_ae_deriv (hW.mono fun _ hx => congrArg (· v) hx)
 
+/-- Cutting a function off to zero outside a smaller open set `Ω'` keeps its weak directional
+derivative on `Ω'`. -/
+theorem HasWeakLineDerivOn.indicator_of_le {Ω' : Opens E} (h : HasWeakLineDerivOn μ Ω u u' v)
+    (hΩ : Ω' ≤ Ω) : HasWeakLineDerivOn μ Ω' ((Ω' : Set E).indicator u) u' v :=
+  (h.mono hΩ).congr_ae (indicator_ae_eq_restrict Ω'.isOpen.measurableSet.nullMeasurableSet).symm
+
 /-- Extending a function and its weak directional derivative by zero preserves the weak
 derivative on the original domain `Ω`. -/
 theorem HasWeakLineDerivOn.indicator (h : HasWeakLineDerivOn μ Ω u u' v) :
     HasWeakLineDerivOn μ Ω ((Ω : Set E).indicator u) ((Ω : Set E).indicator u') v :=
-  have hΩ : NullMeasurableSet (Ω : Set E) μ := Ω.isOpen.measurableSet.nullMeasurableSet
-  (h.congr_ae (indicator_ae_eq_restrict hΩ).symm).congr_ae_deriv
-    (indicator_ae_eq_restrict hΩ).symm
+  (h.indicator_of_le le_rfl).congr_ae_deriv
+    (indicator_ae_eq_restrict Ω.isOpen.measurableSet.nullMeasurableSet).symm
 
 /-- Cutting a function off to zero outside a smaller open set `Ω'` keeps its weak Fréchet derivative
 on `Ω'`. -/

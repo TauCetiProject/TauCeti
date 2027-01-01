@@ -41,7 +41,8 @@ not lie in the Besov space on `E`.
 * `TauCeti.BesovSpaceOn.restrictOfLE`: restriction to a smaller open set, of norm at most `1`. It
   restricts the distributions (`TauCeti.BesovSpaceOn.toDistribution_restrictOfLE`).
 * `TauCeti.BesovSpaceOn.bumpEquiv`: the spaces built from two bump functions contain the same
-  distributions on `Ω`, with equivalent norms.
+  distributions on `Ω`, with equivalent norms. The change of bump function commutes with
+  restriction to a smaller open set (`TauCeti.BesovSpaceOn.restrictOfLE_bumpEquiv`).
 * `TauCeti.BesovSpaceOn.exists_iInf_norm_weightedDyadicBlocks_le_and_norm_le`: every smooth dyadic
   partition gives an equivalent norm.
 
@@ -286,6 +287,14 @@ theorem bumpEquiv_restrict (u : BesovSpace F φ s p q) :
 @[simp]
 theorem toDistribution_bumpEquiv (x : BesovSpaceOn F φ s p q Ω) :
     toDistribution F φ' s p q Ω (bumpEquiv F φ φ' s p q Ω x) = toDistribution F φ s p q Ω x := by
+  obtain ⟨u, rfl⟩ := restrict_surjective x
+  simp
+
+/-- Changing the bump function commutes with restriction to a smaller open set. -/
+@[simp]
+theorem restrictOfLE_bumpEquiv {Ω' : Opens E} (h : Ω' ≤ Ω) (x : BesovSpaceOn F φ s p q Ω) :
+    restrictOfLE F φ' s p q h (bumpEquiv F φ φ' s p q Ω x) =
+      bumpEquiv F φ φ' s p q Ω' (restrictOfLE F φ s p q h x) := by
   obtain ⟨u, rfl⟩ := restrict_surjective x
   simp
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Restriction.Basic
-import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 
@@ -26,6 +25,8 @@ is nonempty.
 ## Main declarations
 
 * `TauCeti.BesovSpaceOn.toLpCLM`: the continuous inclusion `B^s_{p,q}(Ω) → Lᵖ(Ω)` for `s > 0`.
+* `TauCeti.BesovSpaceOn.toLpCLM_restrict`: it sends the restriction of `u` to the restriction of
+  the `Lᵖ` function of `u`.
 * `TauCeti.BesovSpaceOn.toDistribution_eq_ofFun_toLpCLM`: the distribution on `Ω` of an element is
   the distribution of its `Lᵖ` function.
 * `TauCeti.BesovSpaceOn.toLpCLM_restrictOfLE_ae_eq` and `TauCeti.BesovSpaceOn.toLpCLM_bumpEquiv`:
@@ -64,10 +65,8 @@ private theorem toLpCLM_ae_eq_zero_of_mem_vanishingOn (hs : 0 < s) {u : BesovSpa
   have h0 : Distribution.ofFun Ω (BesovSpace.toLpCLM F φ p q hs u) volume ⊤ = 0 := by
     rw [← TemperedDistribution.toDistribution_toTemperedDistribution, BesovSpace.coe_toLpCLM]
     exact BesovSpace.mem_vanishingOn_iff.1 hu
-  have h := Distribution.ae_eq_zero_of_notMem_dsupport_ofFun (n := ⊤) hloc
-  rw [Filter.EventuallyEq, ae_restrict_iff' Ω.isOpen.measurableSet]
-  filter_upwards [h] with x hx hxΩ
-  exact hx hxΩ (by rw [h0]; simp)
+  exact Distribution.ofFun_injective hloc locallyIntegrableOn_zero
+    (h0.trans Distribution.ofFun_zero.symm)
 
 /-- An element that vanishes on `Ω` has the `Lᵖ(Ω)` function zero. -/
 private theorem vanishingOn_le_ker_restrict_toLpCLM (hs : 0 < s) :
@@ -89,7 +88,8 @@ def toLpCLM (hs : 0 < s) : BesovSpaceOn F φ s p q Ω →L[ℂ] Lp F p (volume.r
     (vanishingOn_le_ker_restrict_toLpCLM hs)
 
 /-- The `Lᵖ(Ω)` function of a restriction, as an element of `Lᵖ(Ω)`. -/
-private theorem toLpCLM_restrict (hs : 0 < s) (u : BesovSpace F φ s p q) :
+@[simp]
+theorem toLpCLM_restrict (hs : 0 < s) (u : BesovSpace F φ s p q) :
     toLpCLM F φ p q Ω hs (restrict F φ s p q Ω u) =
       LpToLpRestrictCLM E F ℂ volume p Ω (BesovSpace.toLpCLM F φ p q hs u) := by
   rw [toLpCLM, restrict_apply, Submodule.liftQL_apply, Submodule.liftQ_apply,

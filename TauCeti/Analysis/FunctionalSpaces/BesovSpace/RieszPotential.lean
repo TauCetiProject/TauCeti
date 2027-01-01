@@ -94,10 +94,8 @@ theorem exists_rieszPotential_block_le (hα : 0 < α) (hαp : α < finrank ℝ E
   have hθ1 : θ < 1 := (div_lt_one hn).2 hαP
   refine ⟨K * C ^ (1 - θ), fun u j x ↦ (hK _ x).trans ?_⟩
   have hM : maximalFunction volume (u.block j) x ≤
-      ENNReal.ofReal (C * 2 ^ (finrank ℝ E * (P : ℝ)⁻¹ * j) * ‖u.block j‖) := by
-    refine le_trans (maximalFunction_le fun r _ ↦ (laverage_le_essSup _).trans ?_) (hC u j)
-    rw [eLpNorm_exponent_top (Lp.aestronglyMeasurable _)]
-    exact essSup_mono_measure Measure.restrict_le_self.absolutelyContinuous
+      ENNReal.ofReal (C * 2 ^ (finrank ℝ E * (P : ℝ)⁻¹ * j) * ‖u.block j‖) :=
+    (maximalFunction_le_eLpNormEssSup _ _ _).trans (eLpNormEssSup_le_eLpNorm_top.trans (hC u j))
   have hN : eLpNorm (u.block j) P volume = ENNReal.ofReal ‖u.block j‖ := by
     rw [← Lp.eNorm_def, ofReal_norm]
   have hexp : finrank ℝ E * (P : ℝ)⁻¹ * j * (1 - θ) = (finrank ℝ E * (P : ℝ)⁻¹ - α) * j := by

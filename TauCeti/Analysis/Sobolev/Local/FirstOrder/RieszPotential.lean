@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.BumpFunction.LpNorm
 import TauCeti.Analysis.Sobolev.Mollification.Interior
 import TauCeti.Analysis.Sobolev.Poincare.Potential
 import TauCeti.MeasureTheory.Function.PreciseRepresentative.Continuity
@@ -125,9 +126,8 @@ private theorem HasWeakFDerivOn.setLIntegral_eNorm_fderiv_normed_convolution_le
     (h.locallyIntegrableOn_deriv.aestronglyMeasurable.mono_measure
       (Measure.restrict_mono hz le_rfl)).eNorm
   have hρ1 : ∫⁻ h, ρ h ∂μ ≤ 1 := by
-    rw [lintegral_congr fun h ↦ Real.eNorm_of_nonneg (ψ.nonneg_normed h),
-      ← ofReal_integral_eq_lintegral_ofReal ψ.integrable_normed
-        (.of_forall ψ.nonneg_normed), ψ.integral_normed, ENNReal.ofReal_one]
+    rw [← eLpNorm_one_eq_lintegral_eNorm ψ.integrable_normed.aestronglyMeasurable,
+      ψ.eLpNorm_one_normed]
   calc _ ≤ ∫⁻ y in ball z t, (ρ ⋆ₗ[μ] g) y * K (x - y) ∂μ :=
         setLIntegral_mono' measurableSet_ball fun y hy ↦ by gcongr; exact hfd y hy
     _ ≤ ∫⁻ y, (ρ ⋆ₗ[μ] g) y * K (x - y) ∂μ := setLIntegral_le_lintegral _ _

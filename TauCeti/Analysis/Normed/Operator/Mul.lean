@@ -34,7 +34,9 @@ likewise for right multiplication (`ContinuousLinearMap.isInvertible_flip_mul_ap
 `ContinuousLinearMap.inverse_flip_mul_apply`).
 For unital algebras we also specialize bounded two-sided multiplication `mulLeftRight` when one
 factor is `1`, bundle the left regular representation as a unital algebra homomorphism, and give its
-inverse norm bound without assuming that the identity has norm one.
+inverse norm bound without assuming that the identity has norm one. Multiplying the values of a
+continuous linear map on the right by `b` divides its norm by at most `‖a‖` when `b * a = 1`
+(`ContinuousLinearMap.norm_le_norm_mul_norm_precompL_mul_of_mul_eq_one`).
 In a seminormed algebra acting on itself, the scalar multiplication `lsmul 𝕜 R` is
 multiplication (`ContinuousLinearMap.lsmul_eq_mul`).
 A scalar map `T : 𝕜 →L[𝕜] 𝕜` acts on any normed space as multiplication by `T 1`
@@ -175,6 +177,18 @@ theorem opNorm_mul_flip_apply_of_normOneClass [NormOneClass R] (x : R) :
     ‖(mul 𝕜 R).flip x‖ = ‖x‖ :=
   (opNorm_mul_flip_apply_le x).antisymm <| by
     simpa using ((mul 𝕜 R).flip x).le_opNorm (1 : R)
+
+/-- If `b * a = 1`, then multiplying the values of a continuous linear map `D` on the right by `b`
+divides its operator norm by at most `‖a‖`. -/
+theorem norm_le_norm_mul_norm_precompL_mul_of_mul_eq_one {V : Type*} [SeminormedAddCommGroup V]
+    [NormedSpace 𝕜 V] (D : V →L[𝕜] R) {a b : R} (h : b * a = 1) :
+    ‖D‖ ≤ ‖a‖ * ‖(mul 𝕜 R).precompL V D b‖ := by
+  refine opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  set A := (mul 𝕜 R).precompL V D b
+  calc ‖D v‖ = ‖A v * a‖ := by simp [A, mul_assoc, h]
+    _ ≤ ‖A v‖ * ‖a‖ := norm_mul_le _ _
+    _ ≤ ‖A‖ * ‖v‖ * ‖a‖ := by gcongr; exact A.le_opNorm v
+    _ = ‖a‖ * ‖A‖ * ‖v‖ := by ring
 
 end Unital
 

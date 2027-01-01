@@ -47,15 +47,11 @@ theorem continuousOn_preciseRepresentative (hU : IsOpen U) (hf : LocallyIntegrab
   intro x hx
   refine Metric.continuousWithinAt_iff.2 fun ε hε ↦ ?_
   obtain ⟨r, hr, c, hc⟩ := hosc x hx (ε / 3) (by positivity)
-  -- All values of the precise representative near `x` lie in the closed ball about `c`.
-  have hmem : ∀ w ∈ U, w ∈ ball x r → preciseRepresentative μ f w ∈ closedBall c (ε / 3) :=
-    fun w hw hwr ↦ preciseRepresentative_mem (convex_closedBall _ _) isClosed_closedBall
-      (sub_pos.2 hwr) (hint w hw)
-      (ae_restrict_of_ae_restrict_of_subset (ball_subset_ball' (by simp)) hc)
-      (tendsto_setAverage_closedBall_preciseRepresentative (hint w hw) (hosc w hw))
   refine ⟨r, hr, fun {w} hw hwr ↦ ?_⟩
-  have h1 := mem_closedBall.1 (hmem w hw hwr)
-  have h2 := mem_closedBall'.1 (hmem x hx (mem_ball_self hr))
-  linarith [dist_triangle (preciseRepresentative μ f w) c (preciseRepresentative μ f x)]
+  rw [dist_comm] at hwr ⊢
+  refine (dist_preciseRepresentative_le hwr (hint x hx) (hint w hw) hc
+    (tendsto_setAverage_closedBall_preciseRepresentative (hint x hx) (hosc x hx))
+    (tendsto_setAverage_closedBall_preciseRepresentative (hint w hw) (hosc w hw))).trans_lt ?_
+  linarith
 
 end TauCeti.MeasureTheory
