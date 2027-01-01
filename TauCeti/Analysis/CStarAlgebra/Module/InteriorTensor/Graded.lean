@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Graded
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Induced
+public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.TmulLeft
 
 import TauCeti.Analysis.CStarAlgebra.Module.Action
 
@@ -27,7 +28,8 @@ Elementary tensors of homogeneous vectors are homogeneous, of the sum of the deg
 * `TauCeti.InteriorTensor.gradingMap S_E S_F`: the map `S_E ⊗ S_F` on the algebraic tensor
   product, with `innerForm_gradingMap_gradingMap` and `gradingMap_coeffAction`.
 * `TauCeti.InteriorTensorProduct.grading S_E S_F hφ : CStarModuleGrading γ_A (E ⊗_B F)`, with
-  `grading_tmul : (S_E ⊗ S_F) (x ⊗ y) = S_E x ⊗ S_F y`.
+  `grading_tmul : (S_E ⊗ S_F) (x ⊗ y) = S_E x ⊗ S_F y` and `adjoint_tmulLeft_grading`, its form
+  `(x ⊗ ·)* (S_E ⊗ S_F) = S_F (S_E x ⊗ ·)*` for the maps `y ↦ x ⊗ y`.
 * `TauCeti.InteriorTensorProduct.tmul_mem_even_of_mem_even`, `tmul_mem_even_of_mem_odd`,
   `tmul_mem_odd_of_mem_even_of_mem_odd`, `tmul_mem_odd_of_mem_odd_of_mem_even`: the parity of
   elementary tensors of homogeneous vectors.
@@ -159,6 +161,19 @@ variable (hφ : ∀ b y, SF (φ b y) = φ (γB b) (SF y))
 @[simp] theorem grading_tmul (x : E) (y : F) :
     grading SE SF hφ (tmul E φ x y) = tmul E φ (SE x) (SF y) := by
   rw [← ofTensor_tmul, grading_ofTensor, gradingMap_tmul, ofTensor_tmul]
+
+variable [CompleteSpace F] in
+/-- The adjoints of the maps `T_x = (x ⊗ ·)` transform under the gradings by
+`T_x* (S_E ⊗ S_F) = S_F T_{S_E x}*`. -/
+theorem adjoint_tmulLeft_grading (x : E) (z : InteriorTensorProduct E φ) :
+    (tmulLeft φ x).adjoint (grading SE SF hφ z) = SF ((tmulLeft φ (SE x)).adjoint z) := by
+  refine CStarModule.ext_inner_left (A := A) fun w ↦ ?_
+  have h : grading SE SF hφ (tmulLeft φ (SE x) (SF w)) = tmulLeft φ x w := by
+    rw [tmulLeft_apply, tmulLeft_apply, grading_tmul, SE.apply_apply, SF.apply_apply]
+  have h' := SF.inner_map_map (SF w) ((tmulLeft φ (SE x)).adjoint z)
+  rw [SF.apply_apply] at h'
+  rw [AdjointableMap.adjoint_inner_right, h', AdjointableMap.adjoint_inner_right, ← h,
+    (grading SE SF hφ).inner_map_map]
 
 /-- The tensor product of two even vectors is even. -/
 theorem tmul_mem_even_of_mem_even {x : E} {y : F} (hx : x ∈ SE.even) (hy : y ∈ SF.even) :

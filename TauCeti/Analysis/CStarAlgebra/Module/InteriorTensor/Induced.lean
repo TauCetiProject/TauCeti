@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Extension
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Maps induced on interior tensor products by adjointable maps of either factor
@@ -39,7 +40,8 @@ makes `⟨t, (1 ⊗ R²) t⟩ = ⟨(1 ⊗ R) t, (1 ⊗ R) t⟩` positive.
 * `TauCeti.InteriorTensorProduct.rTensor φ T : AdjointableMap A (E ⊗_B F) (E' ⊗_B F)`, with
   `rTensor_ofTensor`, `rTensor_tmul`, `adjoint_rTensor`, `norm_rTensor_le`, `rTensor_comp`,
   `rTensor_one`, `rTensor_id`, `rTensor_zero`, `rTensor_add`, `rTensor_neg`, `rTensor_sub`,
-  `rTensor_smul`.
+  `rTensor_smul`, and `tendsto_rTensor_apply_of_eventually_norm_le` (`T ↦ T ⊗ 1` is strongly
+  continuous on norm-bounded sets).
 * `TauCeti.InteriorTensorProduct.rTensorUnitary`: the unitary `U ⊗ 1 : E ⊗_B F ≅ E' ⊗_B F` induced
   by a module unitary `U : E ≅ E'`, with `toAdjointableMap_rTensorUnitary`,
   `rTensorUnitary_ofTensor`, `rTensorUnitary_symm`, `rTensorUnitary_refl`, `rTensorUnitary_trans`.
@@ -444,6 +446,30 @@ theorem continuous_rTensor :
       AdjointableMap A (InteriorTensorProduct E φ) (InteriorTensorProduct E' φ) :=
     AddMonoidHom.mk' (fun T ↦ rTensor φ T) rTensor_add
   exact AddMonoidHomClass.continuous_of_bound L 1 fun T ↦ by simpa [L] using norm_rTensor_le T
+
+open Filter Topology in
+/-- If a norm-bounded family of operators `f i` converges strongly to `T`, then `f i ⊗ 1` converges
+strongly to `T ⊗ 1`. -/
+theorem tendsto_rTensor_apply_of_eventually_norm_le {ι : Type*} {l : Filter ι}
+    {f : ι → AdjointableMap Bᵐᵒᵖ E E'} {T : AdjointableMap Bᵐᵒᵖ E E'} {C : ℝ}
+    (hC : ∀ᶠ i in l, ‖f i‖ ≤ C) (hf : ∀ x, Tendsto (fun i ↦ f i x) l (𝓝 (T x)))
+    (z : InteriorTensorProduct E φ) :
+    Tendsto (fun i ↦ rTensor φ (f i) z) l (𝓝 (rTensor φ T z)) := by
+  have h := ContinuousLinearMap.tendsto_apply_of_dense (denseRange_ofTensor E φ)
+    (f := fun i ↦ (rTensor φ (f i)).toContinuousLinearMap)
+    (g := (rTensor φ T).toContinuousLinearMap) (C := C)
+    (by
+      simpa only [AdjointableMap.norm_toContinuousLinearMap] using
+        hC.mono fun i hi ↦ (norm_rTensor_le (φ := φ) _).trans hi)
+    (by
+      rintro _ ⟨t, rfl⟩
+      simp only [AdjointableMap.toContinuousLinearMap_apply]
+      induction t using TensorProduct.inductionOn with
+      | add t₁ t₂ h₁ h₂ => simpa only [map_add] using h₁.add h₂
+      | tmul x y =>
+        simpa only [ofTensor_tmul, rTensor_tmul, Function.comp_def, tmulRight_apply] using
+          ((tmulRight E' φ y).continuous.tendsto (T x)).comp (hf x)) z
+  simpa only [AdjointableMap.toContinuousLinearMap_apply] using h
 
 variable (E φ) in
 /-- **The induced left action** `L_B(E) → L_A(E ⊗_B F)`, `T ↦ T ⊗ 1`, a unital
