@@ -232,7 +232,7 @@ theorem nsmul_coeff_scalarOperator_eq_sum
       cases j <;> simp [Polynomial.coeff_C, N, M, h, hik.ne']
     rw [D.scalarOperator_eq_prod_of_isLowerTriangular hQ, map_list_prod, List.map_ofFn]
     simpa only [Module.End.smul_def, LinearMap.toAddMonoidHom_coe, Function.comp_def] using
-      map_coeff_columnDet_smul_of_lower_eq_zero (vacuumCartanProjection D a hβ).toAddMonoidHom _ _
+      (vacuumCartanProjection D a hβ).toAddMonoidHom.map_coeff_columnDet_smul_of_lower_eq_zero _ _
         hdiag hlower j v
   have hN := congrArg (fun F ↦ vacuumCartanProjection D a hβ (F Ω))
     ((isManin_translationCurrentMatrix (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) φ

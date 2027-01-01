@@ -171,10 +171,11 @@ theorem columnDet_updateCol {k : Fin n} {v : Fin n → R} (hv : (M.updateCol k v
     have hc (i : Fin (n + 1)) : c i = M.columnAdjugate k i := by
       have hw : (M.updateCol k (Pi.single i 1)).IsManin := by
         rw [← M.updateCol_idem k v]
-        refine hv.updateCol k fun j x ↦ ?_
-        rw [Pi.single_apply]
-        split_ifs
-        exacts [Commute.one_left x, Commute.zero_left x]
+        have h (j : Fin (n + 1)) (x : R) : Commute ((Pi.single i 1 : Fin (n + 1) → R) j) x := by
+          rw [Pi.single_apply]
+          split_ifs
+          exacts [Commute.one_left x, Commute.zero_left x]
+        exact hv.updateCol k (fun _ _ ↦ h _ _) fun _ _ _ _ ↦ h _ _
       rw [columnAdjugate_apply, hexp hw]
       simp [Pi.single_apply]
     simp only [hexp hv, hc]
@@ -211,7 +212,7 @@ theorem derivative_columnDet_scalar_X_add :
     derivative (scalar (Fin n) X + M.map C).columnDet =
       (scalar (Fin n) X + M.map C).columnAdjugate.trace := by
   rw [← LinearMap.toAddMonoidHom_coe,
-    map_columnDet_of_leibniz _ (fun a b ↦ by simp [derivative_mul])]
+    AddMonoidHom.map_columnDet_of_leibniz _ (fun a b ↦ by simp [derivative_mul])]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [diag_apply, columnAdjugate_apply]
   congr 2
@@ -249,7 +250,7 @@ private theorem adjugateCoeff_succ_apply (j : ℕ) (k i : Fin n) :
 private theorem adjugateCoeff_add_mul (hM : M.IsManin) (j : ℕ) :
     adjugateCoeff M j + adjugateCoeff M (j + 1) * M = scalar (Fin n) ((P).coeff j) := by
   have hN : (scalar (Fin n) X + M.map C : Matrix (Fin n) (Fin n) R[X]).IsManin :=
-    (hM.map C).scalar_add fun x ↦ X_mul
+    (hM.map C).scalar_add fun _ _ ↦ X_mul
   have h := hN.columnAdjugate_mul
   ext k i
   have hki := congrArg (fun p : R[X] ↦ p.coeff j) (congrFun (congrFun h k) i)

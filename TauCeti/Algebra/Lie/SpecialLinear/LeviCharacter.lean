@@ -15,9 +15,10 @@ import TauCeti.Algebra.Lie.SpecialLinear.Diagonal
 
 A family `b` of elements of an `R`-module `A` defines the linear map `x ↦ ∑ᵢ xᵢᵢ bᵢ` on the
 trace-zero matrices (`TauCeti.slDiagonalMap`). It is a character of the trace-zero diagonal
-matrices, extended by zero to the matrices with zero diagonal. So it is a Levi character
-(`TauCeti.IsLeviCharacter`) for the trace-zero part of `diag (0, -1, …, -m)`, for which the strictly
-lower triangular matrices have negative weight (`TauCeti.isLeviCharacter_slDiagonalMap`).
+matrices, extended by zero to the matrices with zero diagonal. If `R` has no additive torsion and
+`m + 1` is invertible in `R`, it is a Levi character (`TauCeti.IsLeviCharacter`) for the trace-zero
+part of `diag (0, -1, …, -m)`, for which the strictly lower triangular matrices have negative weight
+(`TauCeti.isLeviCharacter_slDiagonalMap`).
 
 ## Main definitions
 
@@ -27,7 +28,8 @@ lower triangular matrices have negative weight (`TauCeti.isLeviCharacter_slDiago
 
 * `TauCeti.slDiagonalMap_slProjection_single`: if `∑ᵢ bᵢ = 0`, then `slDiagonalMap` takes the value
   `bᵢ` on the trace-zero part of the matrix unit `Eᵢᵢ`.
-* `TauCeti.isLeviCharacter_slDiagonalMap`: `slDiagonalMap` is a Levi character.
+* `TauCeti.isLeviCharacter_slDiagonalMap`: if `R` has no additive torsion, then `slDiagonalMap`
+  is a Levi character for the trace-zero part of `diag (0, -1, …, -m)`.
 -/
 
 public section
@@ -78,8 +80,9 @@ private theorem coe_lie_slProjection_diagonal_apply (x : sl (Fin (m + 1)) R) (i 
   · rw [mem_specialLinearDiagonal_iff, coe_slProjection]
     exact (isDiag_diagonal _).sub (isDiag_one.smul _)
 
-/-- The map `x ↦ ∑ᵢ xᵢᵢ bᵢ` is a character of the diagonal matrices, extended by zero to the other
-matrix units. -/
+/-- If `R` has no additive torsion, then `x ↦ ∑ᵢ xᵢᵢ bᵢ` is a Levi character for the trace-zero part
+`h` of `diag (0, -1, …, -m)`: it vanishes on the image of `ad h` and on the commutators of the
+centralizer of `h`, which consists of the diagonal matrices. -/
 theorem isLeviCharacter_slDiagonalMap [HasUniqueDiv R] (b : Fin (m + 1) → A) :
     IsLeviCharacter (slProjection R (Fin (m + 1)) (diagonal fun i ↦ -(i.val : R)))
       (slDiagonalMap R b) where

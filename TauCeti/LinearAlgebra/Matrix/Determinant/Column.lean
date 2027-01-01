@@ -19,19 +19,20 @@ import Mathlib.Algebra.Module.BigOperators
 # The column determinant over a noncommutative ring
 
 `Matrix.columnDet` is the signed Leibniz sum with factors multiplied in increasing column order.
-Without commutativity the order matters: in the first-column expansion the selected entry is
-on the left, and in the last-column expansion it is on the right. Both formulas apply without
-relations among the entries. The construction is alternating in rows, but not in columns in
-general; for Manin matrices it is, see `TauCeti.LinearAlgebra.Matrix.Determinant.Manin`. Over a commutative ring it recovers `Matrix.det`, and when the entries of a matrix
-pairwise commute over an arbitrary ring it lifts to a matrix over a commutative subring
-(`Matrix.exists_isMulCommutative_subring_map_eq`), so `columnDet` is invariant under transposition
-(`Matrix.columnDet_transpose_of_commute`). An additive map satisfying the Leibniz rule is applied to
-a column determinant one column at a time (`Matrix.map_columnDet_of_leibniz`).
+Without commutativity the order matters: in the first-column expansion the selected entry is on the
+left, and in the last-column expansion it is on the right. Both formulas apply without relations
+among the entries. The construction is alternating in rows, but not in columns in general; for Manin
+matrices it is, see `TauCeti.LinearAlgebra.Matrix.Determinant.Manin`. Over a commutative ring it
+recovers `Matrix.det`, and when the entries of a matrix pairwise commute over an arbitrary ring it
+lifts to a matrix over a commutative subring (`Matrix.exists_isMulCommutative_subring_map_eq`), so
+`columnDet` is invariant under transposition (`Matrix.columnDet_transpose_of_commute`). An additive
+map satisfying the Leibniz rule is applied to a column determinant one column at a time
+(`AddMonoidHom.map_columnDet_of_leibniz`).
 
 For a matrix of polynomials the column determinant has degree at most the sum of the degrees of the
 columns (`Matrix.natDegree_columnDet_le`). A map that kills the images of the entries below the
 diagonal and intertwines the diagonal entries with polynomials `Gᵢ` intertwines the column
-determinant with the product of the `Gᵢ` (`Matrix.map_coeff_columnDet_smul_of_lower_eq_zero`).
+determinant with the product of the `Gᵢ` (`AddMonoidHom.map_coeff_columnDet_smul_of_lower_eq_zero`).
 
 See A. Chervov, G. Falqui and V. Rubtsov, *Algebraic properties of Manin matrices I*, §3.1.
 -/
@@ -132,7 +133,8 @@ theorem columnDet_succ_column_zero (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
 
 /-- **The product rule for the column determinant.** An additive map satisfying the Leibniz rule
 sends a column determinant to the sum of those in which it is applied to one of the columns. -/
-theorem map_columnDet_of_leibniz (D : R →+ R) (hD : ∀ a b, D (a * b) = D a * b + a * D b)
+theorem _root_.AddMonoidHom.map_columnDet_of_leibniz (D : R →+ R)
+    (hD : ∀ a b, D (a * b) = D a * b + a * D b)
     (A : Matrix (Fin n) (Fin n) R) :
     D A.columnDet = ∑ k, (A.updateCol k fun i ↦ D (A i k)).columnDet := by
   induction n with
@@ -220,8 +222,9 @@ coefficients acting on `M`, and let `p : M →+ M'` be a map that kills the imag
 below the diagonal and intertwines the coefficients of each diagonal entry `Nᵢᵢ` with those of a
 polynomial `Gᵢ`. Then `p` intertwines the coefficients of the column determinant of `N` with those
 of the product of the `Gᵢ`. -/
-theorem map_coeff_columnDet_smul_of_lower_eq_zero {S M M' : Type*} [Semiring S] [AddCommGroup M]
-    [Module R M] [AddCommMonoid M'] [Module S M'] (p : M →+ M') (N : Matrix (Fin n) (Fin n) R[X])
+theorem _root_.AddMonoidHom.map_coeff_columnDet_smul_of_lower_eq_zero {S M M' : Type*} [Semiring S]
+    [AddCommGroup M] [Module R M] [AddCommMonoid M'] [Module S M'] (p : M →+ M')
+    (N : Matrix (Fin n) (Fin n) R[X])
     (G : Fin n → S[X]) (hdiag : ∀ i j v, p ((N i i).coeff j • v) = (G i).coeff j • p v)
     (hlower : ∀ i k, k < i → ∀ j v, p ((N i k).coeff j • v) = 0) (j : ℕ) (v : M) :
     p (N.columnDet.coeff j • v) = (List.ofFn G).prod.coeff j • p v := by
