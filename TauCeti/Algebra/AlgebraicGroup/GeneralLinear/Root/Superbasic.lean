@@ -185,14 +185,14 @@ theorem virtualDimension_inr_mul_inl_of_isCycleOn
   have hid : ((diagonalRootDatum.{u} (n + 1)).conjExtendedAffineWeylGroup
       ((1 : (diagonalRootBase.{u} n).basedAut) : (diagonalRootDatum.{u} (n + 1)).Aut)).toMonoidHom =
       .id _ := by ext1; simp
-  have hx := iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr.{u} n x
+  have hx := ncard_inversions_diagonalExtendedAffineWeylGroupMulEquiv_inr.{u} x
   rw [diagonalExtendedAffineWeylGroupMulEquiv_inr,
-    iwahoriWeylLength_weylGroupToExtendedAffine] at hx
+    extendedAffineWeylGroupToWeylGroup_weylGroupToExtendedAffine] at hx
   have hker := dominantNewtonPoint_mem_corootKer_of_isCycleOn.{u} hv
   rw [← hid] at hker
   rw [map_mul, diagonalExtendedAffineWeylGroupMulEquiv_inl,
     diagonalExtendedAffineWeylGroupMulEquiv_inr,
-    virtualDimension_weylGroupToExtendedAffine_mul_cocharacterTranslation_of_mem_dominantChamber
+    virtualDimension_weylGroupToExtendedAffine_mul_cocharacterTranslation
       _ _ _ (toAdd_comp_down_mem_dominantChamber.{u} ha),
     toLinearMap_weylVector_baseChange_eq_zero_of_mem_corootKer ℚ _ hker, sub_zero,
     OneMemClass.coe_one, defect_eq_of_isCycleOn hv, hx,

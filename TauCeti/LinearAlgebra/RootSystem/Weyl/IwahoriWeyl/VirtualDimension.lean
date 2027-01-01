@@ -64,10 +64,10 @@ This file is about the Iwahori–Weyl group only. The statements on `X_w(g)` are
   `RootPairing.Base.exists_intCast_eq_virtualDimension`: **the virtual dimension is an integer** if
   `v` is straight and periodic under `σ`, and `w` and `v` have the same Kottwitz invariant.
 * `RootPairing.Base.virtualDimension_self_nonneg`: `0 ≤ d_v(v)`.
-* `virtualDimension_weylGroupToExtendedAffine_mul_cocharacterTranslation_of_mem_dominantChamber`:
+* `RootPairing.Base.virtualDimension_weylGroupToExtendedAffine_mul_cocharacterTranslation`:
   `d_{x t_λ}(v) = ℓ(x) + (⟨2ρ, λ⟩ - def(v)) / 2 - ⟨ν_v, ρ⟩` for `x ∈ W` and a dominant `λ`.
 * `RootPairing.Base.virtualDimension_weylGroupToExtendedAffine_one` and
-  `RootPairing.Base.virtualDimension_weylGroupToExtendedAffine_mul_cocharacterTranslation`:
+  `virtualDimension_weylGroupToExtendedAffine_mul_cocharacterTranslation_cocharacterTranslation`:
   `d_x(1) = ℓ(x)` and `d_{x t_λ}(t_λ) = ℓ(x)` for `x ∈ W` and a dominant `λ` periodic under `σ`.
 
 ## References
@@ -188,8 +188,8 @@ theorem virtualDimension_of_isStraight (hp : v ∈ periodicPts φ)
 /-- **The virtual dimension of `x t_λ`** for `x` in the finite Weyl group and a dominant cocharacter
 `λ` is `ℓ(x) + (⟨2ρ, λ⟩ - def(v)) / 2 - ⟨ν_v, ρ⟩`, for the sum `2ρ` of the positive roots and any
 `v`. -/
-theorem virtualDimension_weylGroupToExtendedAffine_mul_cocharacterTranslation_of_mem_dominantChamber
-    {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip) (x : P.weylGroup) :
+theorem virtualDimension_weylGroupToExtendedAffine_mul_cocharacterTranslation {lam : N}
+    (hlam : lam ∈ dominantChamber P.flip b.flip) (x : P.weylGroup) :
     b.virtualDimension σ (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam)) v =
       (inversions P b x).ncard + (P.toLinearMap (twoWeylVector P b) lam - P.defect σ v) / 2 -
         (P.baseChange ℚ).toLinearMap (weylVector (P.baseChange ℚ) (b.baseChange ℚ))
@@ -205,8 +205,8 @@ theorem virtualDimension_weylGroupToExtendedAffine_mul_cocharacterTranslation_of
 
 /-- For dominant `λ` which is periodic under `σ` and `x` in the finite Weyl group,
 `d_{x t_λ}(t_λ) = ℓ(x)`. In particular `d_{t_λ}(t_λ) = 0`. -/
-theorem virtualDimension_weylGroupToExtendedAffine_mul_cocharacterTranslation {lam : N}
-    (hlam : lam ∈ dominantChamber P.flip b.flip)
+theorem virtualDimension_weylGroupToExtendedAffine_mul_cocharacterTranslation_cocharacterTranslation
+    {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip)
     (hp : P.cocharacterTranslation (.ofAdd lam) ∈ periodicPts φ) (x : P.weylGroup) :
     b.virtualDimension σ (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam))
       (P.cocharacterTranslation (.ofAdd lam)) = (inversions P b x).ncard := by
