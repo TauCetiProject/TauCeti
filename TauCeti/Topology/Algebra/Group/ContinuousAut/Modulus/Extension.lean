@@ -31,6 +31,8 @@ characters of `P` and of `R`. This is what makes normalized parabolic induction 
   `K → N → Q` with a continuous open last map.
 * `Subgroup.conjModulus_eq_mul`, `Subgroup.modulusChar_eq_mul`: the conjugation modulus and the
   modulus character of a preimage.
+* `Subgroup.exists_conjModulus_eq_zpow`: in the same situation, if the moduli of the kernel and of
+  the preimage at an element are powers of `q`, so is the modulus of the image.
 
 ## References
 
@@ -144,6 +146,35 @@ theorem conjModulus_eq_mul {φ : P →* M} (hφ : Continuous φ) (hφo : IsOpenM
     have hc : inclusion hN'P (N'.normalizerConj ⟨p, hp'⟩ n) = p * inclusion hN'P n * p⁻¹ :=
       Subtype.ext (coe_normalizerConj_apply N' ⟨p, hp'⟩ n)
     simp only [hc, map_mul, map_inv, Subgroup.coe_inv]
+
+/-- **Powers of `q` among conjugation moduli.** Let `φ : P → M` be a continuous open homomorphism
+with kernel `N`, and let `N' ≤ P` be the preimage of a subgroup `S` of `M`. If conjugation by an
+element `p` of `P` has as modulus a power of `q` on `N` and on `N'`, then conjugation by `φ p` has
+as modulus a power of `q` on `S`. For parabolic subgroups `Q ≤ P` with unipotent radicals `N'` and
+`N`, this gives the modulus character of the image of `Q` in the Levi quotient of `P`. -/
+theorem exists_conjModulus_eq_zpow {φ : P →* M} (hφ : Continuous φ) (hφo : IsOpenMap φ)
+    (hNP : N ≤ P) (hN'P : N' ≤ P) (hN : ∀ p : P, (p : G) ∈ N ↔ φ p = 1)
+    (hN' : ∀ p : P, (p : G) ∈ N' ↔ φ p ∈ S) {p : P} {n : normalizer (N : Set G)}
+    {n' : normalizer (N' : Set G)} {s : normalizer (S : Set M)} (hn : (n : G) = p)
+    (hn' : (n' : G) = p) (hs : (s : M) = φ p) {q : ℚ≥0} (h : ∃ k : ℤ, N.conjModulus n = q ^ k)
+    (h' : ∃ k : ℤ, N'.conjModulus n' = q ^ k) : ∃ k : ℤ, S.conjModulus s = q ^ k := by
+  obtain ⟨k, hk⟩ := h
+  obtain ⟨k', hk'⟩ := h'
+  have hnp : n = ⟨p, hn ▸ n.property⟩ := Subtype.ext hn
+  have hnp' : n' = ⟨p, hn' ▸ n'.property⟩ := Subtype.ext hn'
+  have hsp : s = ⟨φ p, hs ▸ s.property⟩ := Subtype.ext hs
+  have key : q ^ k' = q ^ k * S.conjModulus s := by
+    rw [← hk, ← hk', hnp, hnp', hsp]
+    exact conjModulus_eq_mul hφ hφo hNP hN'P hN hN' _ _ _
+  obtain rfl | hq := eq_or_ne q 0
+  · -- The moduli are positive, so both exponents are `0`.
+    obtain rfl : k = 0 := by_contra fun h₀ ↦
+      (N.conjModulus_apply_pos n).ne' (hk.trans (zero_zpow k h₀))
+    obtain rfl : k' = 0 := by_contra fun h₀ ↦
+      (N'.conjModulus_apply_pos n').ne' (hk'.trans (zero_zpow k' h₀))
+    exact ⟨0, by simpa using key.symm⟩
+  · refine ⟨k' - k, ?_⟩
+    rw [zpow_sub₀ hq, key, mul_div_cancel_left₀ _ (zpow_ne_zero k hq)]
 
 /-- **The modulus character of a preimage.** Let `φ : P → M` be a continuous open homomorphism with
 kernel `N`, and let `N' ≤ P` be the preimage of a subgroup `S` of `M`. On an element of `P` that

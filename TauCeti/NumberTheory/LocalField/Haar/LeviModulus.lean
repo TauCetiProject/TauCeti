@@ -22,7 +22,8 @@ subgroup `P` defined by `b`. Let `M` be the Levi subgroup of `P`. Then `Q ∩ M`
 subgroup of `M` with unipotent radical `N_Q ∩ M`, where `N_Q` is the unipotent radical of `Q`. This
 file shows that conjugation by an element of `Q ∩ M` scales the Haar measures of `N_Q ∩ M` by a
 power of the order `q` of the residue field. So the square root of the modulus character of `Q ∩ M`
-is defined over every ring with a chosen square root of `q`, as for `P` and `Q`.
+is defined over every commutative ring with a chosen invertible square root of `q`, as for `P` and
+`Q`.
 
 ## Main results
 
@@ -56,35 +57,21 @@ theorem exists_conjModulus_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_zpow
       (Subgroup.inclusion (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b') p) =
         (Nat.card 𝓀[F] : ℚ≥0) ^ k := by
   have hQP := blockTriangularGroup_le_of_lt_imp_lt (R := F) h
-  let x : blockTriangularGroup F b := ⟨p, hQP p.property⟩
-  have hx : leviProjection b F x = p := leviProjection_inclusion p.val
   have hO : IsOpenQuotientMap (leviProjection b F) :=
     coe_continuousLeviProjection (b := b) (R := F) ▸
       isOpenQuotientMap_continuousLeviProjection (b := b) (R := F)
+  let x : blockTriangularGroup F b := ⟨p, hQP p.property⟩
+  let y : blockTriangularGroup F b' := ⟨p, p.property⟩
   -- The modulus of `Q` is the product of the moduli of `P` and `Q ∩ M`.
-  have key := Subgroup.conjModulus_eq_mul (N := unitriangularSubgroup b F)
-    (N' := unitriangularSubgroup b' F)
-    (S := (unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F)) (φ := leviProjection b F)
-    hO.continuous hO.isOpenMap (unitriangularSubgroup_le_blockTriangularGroup _)
+  exact Subgroup.exists_conjModulus_eq_zpow hO.continuous hO.isOpenMap
+    (unitriangularSubgroup_le_blockTriangularGroup _)
     ((unitriangularSubgroup_le_blockTriangularGroup _).trans hQP)
     (fun p ↦ (leviProjection_eq_one_iff p).symm)
     (fun p ↦ (leviProjection_mem_unitriangularSubgroup_iff h p).symm) (p := x)
-    (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b x.property)
-    (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b' p.property)
-    (hx ▸ blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b' p.property)
-  have h₁ := conjModulus_unitriangularSubgroup_eq_zpow x
-  have h₂ := conjModulus_unitriangularSubgroup_eq_zpow (b := b') ⟨(p : GL m F), p.property⟩
-  have hq : (Nat.card 𝓀[F] : ℚ≥0) ≠ 0 :=
-    (zero_lt_one.trans (one_lt_natCard_residueField (K := F) (R := ℚ≥0))).ne'
-  have hp : (⟨leviProjection b F x,
-        hx ▸ blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b' p.property⟩ :
-      Subgroup.normalizer ((unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F) :
-        Set (leviSubgroup b F))) =
-      Subgroup.inclusion (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b') p :=
-    Subtype.ext hx
-  rw [hp] at key
-  exact ⟨_, (eq_div_of_mul_eq (h₁ ▸ zpow_ne_zero _ hq) ((mul_comm _ _).trans key.symm)).trans
-    ((congrArg₂ (· / ·) h₂ h₁).trans (zpow_sub₀ hq _ _).symm)⟩
+    (Subgroup.coe_inclusion _ x) (Subgroup.coe_inclusion _ y)
+    ((Subgroup.coe_inclusion _ p).trans (leviProjection_inclusion p.val).symm)
+    ⟨_, conjModulus_unitriangularSubgroup_eq_zpow x⟩
+    ⟨_, conjModulus_unitriangularSubgroup_eq_zpow y⟩
 
 /-- If a block upper triangular matrix `p` for `b` is block upper unitriangular for some ranking
 `b'`, then conjugation by `p` has modulus `1` on the block upper unitriangular group for `b`. -/

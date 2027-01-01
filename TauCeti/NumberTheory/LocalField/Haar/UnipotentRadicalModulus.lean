@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Connected.GroupScheme
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Adjoint.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
-public import TauCeti.NumberTheory.LocalField.Haar.DynamicParabolicModulus
+public import TauCeti.NumberTheory.LocalField.Haar.Dynamic.ParabolicModulus
 public import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Extension

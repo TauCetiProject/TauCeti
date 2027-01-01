@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Coinvariants
-import TauCeti.Topology.Algebra.PointTopology.Dynamic
+import TauCeti.Topology.Algebra.PointTopology.Dynamic.Basic
 import TauCeti.Topology.Algebra.PointTopology.Dynamic.BigCell
 import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology

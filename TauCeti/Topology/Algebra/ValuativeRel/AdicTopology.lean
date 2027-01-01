@@ -45,6 +45,8 @@ unit filtration `U(K,n)` is a neighbourhood basis of `1` in `Kˣ`
 * `Irreducible.exists_valuation_pow_lt` and `Irreducible.isTopologicallyNilpotent_coe`: the
   valuations of the powers of a uniformizer eventually drop below any nonzero value, so a
   uniformizer is topologically nilpotent.
+* `TauCeti.mulArchimedean_valueGroupWithZero`: if `𝒪[K]` is a discrete valuation ring, the value
+  group of `K` is archimedean.
 * `TauCeti.isAdic_maximalIdeal`: if `𝒪[K]` is a discrete valuation ring, the topology of `𝒪[K]`
   is the `𝓂[K]`-adic topology.
 * `TauCeti.isAdicComplete_maximalIdeal`: when moreover `K` is complete, `𝒪[K]` is
@@ -165,6 +167,32 @@ theorem _root_.Irreducible.exists_valuation_pow_lt {π : 𝒪[K]} (hπ : Irreduc
       (pow_pos (pos_iff_ne_zero.mpr (by simpa using hπ.ne_zero)) m) hπ1
   · -- A non-integral `c` has `v(π) < 1 < v(c)`.
     exact ⟨1, (pow_one (valuation K (π : K))).symm ▸ hπ1.trans (not_le.mp hcO)⟩
+
+variable (K) in
+/-- **The value group of a discretely valued field is archimedean**: if `𝒪[K]` is a discrete
+valuation ring, the powers of every value above `1` are unbounded. -/
+theorem mulArchimedean_valueGroupWithZero : MulArchimedean (ValueGroupWithZero K) := by
+  refine ⟨fun x y hy ↦ ?_⟩
+  obtain rfl | hx := eq_or_ne x 0
+  · exact ⟨0, zero_le⟩
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
+  obtain ⟨n, hn⟩ := hπ.exists_valuation_pow_lt (Units.mk0 x hx)⁻¹
+  obtain ⟨c, hc⟩ := ValuativeRel.valuation_surjective y⁻¹
+  have hy₀ : 0 < y := zero_lt_one.trans hy
+  have hc₁ : valuation K c < 1 := hc ▸ inv_lt_one_of_one_lt₀ hy
+  -- The value `y⁻¹` is below `1`, so it is at most the value of the uniformizer `π`.
+  have hle : y⁻¹ ≤ valuation K (π : K) := by
+    have hmem : (⟨c, hc₁.le⟩ : 𝒪[K]) ∈ 𝓂[K] := (valuation K).mem_maximalIdeal_iff.2 hc₁
+    rw [hπ.maximalIdeal_eq, Ideal.mem_span_singleton] at hmem
+    obtain ⟨d, hd⟩ := hmem
+    have hcd : c = π * d := congrArg Subtype.val hd
+    rw [← hc, hcd, map_mul]
+    exact mul_le_of_le_one_right' d.property
+  refine ⟨n, ?_⟩
+  have h : (y ^ n)⁻¹ < x⁻¹ := by
+    rw [← inv_pow]
+    exact (pow_le_pow_left₀ zero_le hle n).trans_lt (by simpa using hn)
+  exact ((inv_lt_inv₀ (pow_pos hy₀ n) (pos_iff_ne_zero.2 hx)).1 h).le
 
 variable [TopologicalSpace K] [IsValuativeTopology K]
 

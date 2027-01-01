@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IntegralPoints
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Contraction
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Topology
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
+import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
 /-!
 # Congruence subgroups are contracting levels
@@ -74,6 +75,7 @@ theorem isContractingLevel_map_congruenceSubgroup [IsValuativeTopology E]
     fun _ hn ↦ inv_conj_mem_map_congruenceSubgroup_inf_unipotent_oppositeCocharacter_self
       (IsFractionRing.injective 𝒪[E] E) ht hn⟩
   exists_pow_mul_mul_inv_mem _ hn :=
+    have := mulArchimedean_valueGroupWithZero E
     ((tendsto_pow_conj_nhds_one hϖ ht hn).eventually
       ((isOpen_map_mapValue_of_congruenceSubgroup_le le_rfl).mem_nhds (one_mem _))).exists.imp
       fun k hk ↦ ⟨hk, conj_mem_unipotent
