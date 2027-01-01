@@ -23,8 +23,9 @@ schemes is the mate of the canonical comparison of the two composites of inverse
 For a rectangle formed by successive base changes, this exchange transformation is the
 pasted transformation under the composition comparisons for inverse image.
 
-Exchange is invertible when either pair of parallel arrows induces equivalences on the
-derived categories. In particular, for scheme isomorphisms this follows from
+Exchange is invertible when the derived pullback along `g` is full and essentially surjective
+and that along `g'` is fully faithful, or when the derived unit for `f'` and counit for `f`
+are invertible. In particular, either pair of parallel scheme isomorphisms suffices by
 `Scheme.Hom.isEquivalence_smallEtalePullback` and `Functor.isEquivalence_mapDerivedCategory`.
 
 ## References
@@ -297,22 +298,23 @@ theorem smallEtaleTotalDirectImageBaseChangeMap_counit_app
             (g'.smallEtaleDerivedPullback Λ).map ((f.smallEtaleDerivedAdjunction Λ).counit.app K) :=
   mateEquiv_counit (f.smallEtaleDerivedAdjunction Λ) (f'.smallEtaleDerivedAdjunction Λ) _ K
 
-/-- Exchange is invertible if the two base changes induce equivalences on derived categories. -/
-instance isIso_smallEtaleTotalDirectImageBaseChangeMap_of_isEquivalence_base
-    [(g.smallEtaleDerivedPullback Λ).IsEquivalence]
-    [(g'.smallEtaleDerivedPullback Λ).IsEquivalence] :
+/-- Exchange is invertible if pullback along `g` is full and essentially surjective and
+pullback along `g'` is fully faithful. -/
+instance isIso_smallEtaleTotalDirectImageBaseChangeMap_of_full_essSurj_base
+    [(g.smallEtaleDerivedPullback Λ).Full] [(g.smallEtaleDerivedPullback Λ).EssSurj]
+    [(g'.smallEtaleDerivedPullback Λ).Full] [(g'.smallEtaleDerivedPullback Λ).Faithful] :
     IsIso (f.smallEtaleTotalDirectImageBaseChangeMap (Λ := Λ) g f' g' h) := by
   rw [smallEtaleTotalDirectImageBaseChangeMap_def, NatTrans.isIso_iff_isIso_app]
   intro K
   rw [Adjunction.isIso_mateEquiv_app_iff_mem_essImage]
   exact EssSurj.mem_essImage _ _
 
-/-- Exchange is invertible if both direct images are right adjoints of equivalences. -/
-instance isIso_smallEtaleTotalDirectImageBaseChangeMap_of_isEquivalence_pullback
-    [(f.smallEtaleDerivedPullback Λ).IsEquivalence]
-    [(f'.smallEtaleDerivedPullback Λ).IsEquivalence] :
+/-- Exchange is invertible if the derived unit for `f'` and counit for `f` are invertible. -/
+instance isIso_smallEtaleTotalDirectImageBaseChangeMap_of_isIso_unit_counit
+    [IsIso (f'.smallEtaleDerivedAdjunction Λ).unit]
+    [IsIso (f.smallEtaleDerivedAdjunction Λ).counit] :
     IsIso (f.smallEtaleTotalDirectImageBaseChangeMap (Λ := Λ) g f' g' h) := by
-  rw [smallEtaleTotalDirectImageBaseChangeMap_def, mateEquiv_apply]
+  rw [smallEtaleTotalDirectImageBaseChangeMap_def]
   infer_instance
 
 end Square
