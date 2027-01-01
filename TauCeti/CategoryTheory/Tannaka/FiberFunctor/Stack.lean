@@ -14,7 +14,9 @@ import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.FpqcStack
 import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 import TauCeti.CategoryTheory.Category.Cat
 import TauCeti.CategoryTheory.Category.Basic
+import TauCeti.CategoryTheory.Functor.ReflectsIso.Additive
 import TauCeti.CategoryTheory.Sites.Descent.BraidedFunctor
+import TauCeti.CategoryTheory.Sites.Descent.DescentData
 import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 /-!
@@ -143,28 +145,24 @@ theorem exists_toBraidedFunctor_eq_of_covering {A : CommAlgCat.{u} k} {R : Sieve
   replace e (i) := (e i).some
   have hfin (X : C) := finite_and_projective_of_extendScalars_of_faithfullyFlat_pi hf (M := ω.obj X)
     fun i ↦ ⟨.equiv ((e i).app X).symm.toLinearEquiv, .of_equiv ((e i).app X).symm.toLinearEquiv⟩
-  -- A morphism of modules is determined by its extensions of scalars along the covering.
-  have hext {M N : ModuleCat.{u} A} {φ ψ : M ⟶ N} (hφ : ∀ ⦃B : CommAlgCat.{u} k⦄ (f : A ⟶ B),
-      R f.op → (extendScalars.{u, u, u} f.hom.toRingHom).map φ =
-        (extendScalars.{u, u, u} f.hom.toRingHom).map ψ) : φ = ψ :=
-    ((CommAlgCat.moduleFamily k).isPrestackFor' R hR).fullyFaithful.map_injective <|
-      Pseudofunctor.DescentData.hom_ext fun i ↦ hφ i.obj.hom.unop i.property
-  have hadd : ω.toFunctor.Additive := ⟨fun {X Y a b} ↦ hext fun B f hf ↦ by
-    obtain ⟨ω', ⟨e⟩⟩ := h f hf
-    have : (ω.toFunctor ⋙ extendScalars.{u, u, u} f.hom.toRingHom).Additive :=
-      Functor.additive_of_iso e.symm
-    exact (ω.toFunctor ⋙ extendScalars.{u, u, u} f.hom.toRingHom).map_add.trans
-      (extendScalars.{u, u, u} f.hom.toRingHom).map_add.symm⟩
-  have hlin : ω.toFunctor.Linear k := ⟨fun {X Y} a c ↦ hext fun B f hf ↦ by
-    obtain ⟨ω', ⟨e⟩⟩ := h f hf
-    have := Functor.linear_of_iso k e.symm
-    have h₁ : (extendScalars.{u, u, u} f.hom.toRingHom).map (c • ω.map a) =
-        algebraMap k B c • (extendScalars.{u, u, u} f.hom.toRingHom).map (ω.map a) := by
+  have hjoint : JointlyFaithful fun i ↦ extendScalars.{u, u, u} (f i).hom.toRingHom :=
+    ((CommAlgCat.moduleFamily k).faithful_toDescentData_iff fun i ↦ (f i).op).1
+      ((CommAlgCat.moduleFamily k).fullyFaithfulToDescentData _
+        (CommAlgCat.generate_ofArrows_mem_fpqcTopology f hf)).faithful
+  have hadd : ω.toFunctor.Additive :=
+    have (i : Fin n) : (ω.toFunctor ⋙ extendScalars.{u, u, u} (f i).hom.toRingHom).Additive :=
+      Functor.additive_of_iso (e i).symm
+    hjoint.additive_of_comp ω.toFunctor
+  have hlin : ω.toFunctor.Linear k := ⟨fun {X Y} a c ↦ hjoint.map_injective fun i ↦ by
+    have := Functor.linear_of_iso k (e i).symm
+    have h₁ : (extendScalars.{u, u, u} (f i).hom.toRingHom).map (c • ω.map a) =
+        algebraMap k (B i) c • (extendScalars.{u, u, u} (f i).hom.toRingHom).map (ω.map a) := by
       have h₂ : c • ω.map a = algebraMap k A c • ω.map a := rfl
       rw [h₂, extendScalars_map_smul]
       congr 1
-      exact f.hom.commutes c
-    exact ((ω.toFunctor ⋙ extendScalars.{u, u, u} f.hom.toRingHom).map_smul c a).trans h₁.symm⟩
+      exact (f i).hom.commutes c
+    exact ((ω.toFunctor ⋙ extendScalars.{u, u, u} (f i).hom.toRingHom).map_smul c a).trans
+      h₁.symm⟩
   have hex : ∀ T : ShortComplex C, T.Exact → (T.map ω.toFunctor).Exact := fun T hT ↦
     (hf.forall_extendScalars_map_exact_iff _).1 fun i ↦ by
       exact (ShortComplex.exact_iff_of_iso (T.mapNatIso (e i))).2 (hT.map (ω' i).toFunctor)

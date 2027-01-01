@@ -87,8 +87,9 @@ private theorem map_comp_eq_of_μ_comp {M M' P : A₁} {N N' Q : A₂} (a : M �
     (b : N ⊗ N' ⟶ Q) {φ : G₁.obj M ⟶ G₂.obj N} {φ' : G₁.obj M' ⟶ G₂.obj N'}
     {ψ : G₁.obj P ⟶ G₂.obj Q}
     (h : (μ G₁ M M' ≫ G₁.map a) ≫ ψ = (φ ⊗ₘ φ') ≫ μ G₂ N N' ≫ G₂.map b) :
-    G₁.map a ≫ ψ = (δ G₁ M M' ≫ (φ ⊗ₘ φ') ≫ μ G₂ N N') ≫ G₂.map b := by
-  rw [Category.assoc, Category.assoc, ← h, Category.assoc, Functor.Monoidal.δ_μ_assoc]
+    G₁.map a ≫ ψ = G₁.tensorObjHom G₂ φ φ' ≫ G₂.map b := by
+  rw [Functor.tensorObjHom_def, Category.assoc, Category.assoc, ← h, Category.assoc,
+    Functor.Monoidal.δ_μ_assoc]
 
 end
 

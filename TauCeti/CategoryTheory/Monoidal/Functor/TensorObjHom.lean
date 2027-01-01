@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
@@ -14,8 +15,8 @@ import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 Let `F : C ⥤ E` and `G : D ⥤ E` be monoidal functors. Morphisms `s : F K ⟶ G K'` and
 `f : F A ⟶ G A'` have a tensor product `F (K ⊗ A) ⟶ G (K' ⊗ A')`, namely `s ⊗ₘ f` conjugated by the
 tensor comparisons of `F` and `G`. This is `CategoryTheory.Functor.tensorObjHom`. The file proves
-that it is functorial, associative and unital, and that it is compatible with monoidal natural
-transformations and with a further monoidal functor.
+that it is functorial, associative and unital, and that it is compatible with braidings, with
+monoidal natural transformations and with a further monoidal functor.
 
 For isomorphisms `s` and `f` it is an isomorphism, `CategoryTheory.Functor.tensorObjIso`. This is
 the structure isomorphism of a tensor product in the categorical pullback of `F` and `G`
@@ -138,6 +139,15 @@ theorem tensorObjHom_η_comp_ε_right_comp_map_rightUnitor {A : C} {A' : D}
   simp only [Category.assoc, ← LaxMonoidal.right_unitality, whisker_exchange_assoc]
 
 end Defs
+
+/-- `tensorObjHom` is compatible with the braidings. -/
+@[reassoc]
+theorem tensorObjHom_comp_map_braiding [BraidedCategory C] [BraidedCategory D] [BraidedCategory E]
+    {F : C ⥤ E} {G : D ⥤ E} [F.Braided] [G.LaxBraided] {K A : C} {K' A' : D}
+    (s : F.obj K ⟶ G.obj K') (f : F.obj A ⟶ G.obj A') :
+    tensorObjHom F G s f ≫ G.map (β_ K' A').hom =
+      F.map (β_ K A).hom ≫ tensorObjHom F G f s := by
+  simp [tensorObjHom, Functor.map_braiding, LaxBraided.braided]
 
 section Comp
 

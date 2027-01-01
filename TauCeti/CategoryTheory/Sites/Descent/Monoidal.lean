@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.Descent.DescentData
 public import TauCeti.CategoryTheory.Bicategory.Functor.Cat.Monoidal
+public import TauCeti.CategoryTheory.Monoidal.Functor.TensorObjHom
 
 /-!
 # Descent and tensor products
@@ -136,74 +137,6 @@ lemma pullHom_δ_comp_tensorHom_comp_μ_comp_pullHom {M₁ N₁ : F.obj (.mk (op
 
 end Cocycle
 
-/-! ### Morphisms between the values of two monoidal functors -/
-
-section Transition
-
-variable {A₁ A₂ D : Type*} [Category* A₁] [Category* A₂] [Category* D] [MonoidalCategory A₁]
-  [MonoidalCategory A₂] [MonoidalCategory D] (G₁ : A₁ ⥤ D) (G₂ : A₂ ⥤ D) [G₁.Monoidal]
-  [G₂.Monoidal]
-
-private lemma map_tensorHom_comp_transition {M N M' N' : A₁} {P Q P' Q' : A₂} (a : M ⟶ M')
-    (b : N ⟶ N') (c : P ⟶ P') (d : Q ⟶ Q') {φ : G₁.obj M ⟶ G₂.obj P} {φ' : G₁.obj M' ⟶ G₂.obj P'}
-    {ψ : G₁.obj N ⟶ G₂.obj Q} {ψ' : G₁.obj N' ⟶ G₂.obj Q'}
-    (h : G₁.map a ≫ φ' = φ ≫ G₂.map c) (h' : G₁.map b ≫ ψ' = ψ ≫ G₂.map d) :
-    G₁.map (a ⊗ₘ b) ≫ δ G₁ M' N' ≫ (φ' ⊗ₘ ψ') ≫ μ G₂ P' Q' =
-      (δ G₁ M N ≫ (φ ⊗ₘ ψ) ≫ μ G₂ P Q) ≫ G₂.map (c ⊗ₘ d) := by
-  simp only [Category.assoc, ← μ_natural, ← δ_natural_assoc, tensorHom_comp_tensorHom_assoc, h, h']
-
-private lemma map_whiskerLeft_comp_transition (M : A₁) (P : A₂) {N N' : A₁} {Q Q' : A₂}
-    {b : N ⟶ N'} {d : Q ⟶ Q'} (φ : G₁.obj M ⟶ G₂.obj P) {ψ : G₁.obj N ⟶ G₂.obj Q}
-    {ψ' : G₁.obj N' ⟶ G₂.obj Q'} (h : G₁.map b ≫ ψ' = ψ ≫ G₂.map d) :
-    G₁.map (M ◁ b) ≫ δ G₁ M N' ≫ (φ ⊗ₘ ψ') ≫ μ G₂ P Q' =
-      (δ G₁ M N ≫ (φ ⊗ₘ ψ) ≫ μ G₂ P Q) ≫ G₂.map (P ◁ d) := by
-  simpa only [id_tensorHom] using
-    map_tensorHom_comp_transition G₁ G₂ (𝟙 M) b (𝟙 P) d (φ := φ) (φ' := φ) (by simp) h
-
-private lemma map_whiskerRight_comp_transition (N : A₁) (Q : A₂) {M M' : A₁} {P P' : A₂}
-    {a : M ⟶ M'} {c : P ⟶ P'} {φ : G₁.obj M ⟶ G₂.obj P} {φ' : G₁.obj M' ⟶ G₂.obj P'}
-    (ψ : G₁.obj N ⟶ G₂.obj Q) (h : G₁.map a ≫ φ' = φ ≫ G₂.map c) :
-    G₁.map (a ▷ N) ≫ δ G₁ M' N ≫ (φ' ⊗ₘ ψ) ≫ μ G₂ P' Q =
-      (δ G₁ M N ≫ (φ ⊗ₘ ψ) ≫ μ G₂ P Q) ≫ G₂.map (c ▷ Q) := by
-  simpa only [tensorHom_id] using
-    map_tensorHom_comp_transition G₁ G₂ a (𝟙 N) c (𝟙 Q) (ψ := ψ) (ψ' := ψ) h (by simp)
-
-private lemma map_associator_comp_transition {M N P : A₁} {M' N' P' : A₂}
-    (φ : G₁.obj M ⟶ G₂.obj M') (ψ : G₁.obj N ⟶ G₂.obj N') (χ : G₁.obj P ⟶ G₂.obj P') :
-    G₁.map (α_ M N P).hom ≫
-        δ G₁ M (N ⊗ P) ≫ (φ ⊗ₘ (δ G₁ N P ≫ (ψ ⊗ₘ χ) ≫ μ G₂ N' P')) ≫ μ G₂ M' (N' ⊗ P') =
-      (δ G₁ (M ⊗ N) P ≫ ((δ G₁ M N ≫ (φ ⊗ₘ ψ) ≫ μ G₂ M' N') ⊗ₘ χ) ≫ μ G₂ (M' ⊗ N') P') ≫
-        G₂.map (α_ M' N' P').hom := by
-  rw [← whiskerLeft_comp_tensorHom, ← tensorHom_comp_whiskerLeft, ← whiskerRight_comp_tensorHom,
-    ← tensorHom_comp_whiskerRight]
-  simp only [Category.assoc, Functor.LaxMonoidal.associativity,
-    ← Functor.OplaxMonoidal.associativity_assoc, MonoidalCategory.associator_naturality_assoc]
-
-private lemma map_leftUnitor_comp_transition {M : A₁} {M' : A₂} (φ : G₁.obj M ⟶ G₂.obj M') :
-    G₁.map (λ_ M).hom ≫ φ =
-      (δ G₁ (𝟙_ A₁) M ≫ ((η G₁ ≫ ε G₂) ⊗ₘ φ) ≫ μ G₂ (𝟙_ A₂) M') ≫ G₂.map (λ_ M').hom := by
-  rw [← left_unitality_hom, tensorHom_def', MonoidalCategory.comp_whiskerRight]
-  simp only [Category.assoc, ← Functor.LaxMonoidal.left_unitality]
-  rw [MonoidalCategory.whisker_exchange_assoc, MonoidalCategory.leftUnitor_naturality]
-
-private lemma map_rightUnitor_comp_transition {M : A₁} {M' : A₂} (φ : G₁.obj M ⟶ G₂.obj M') :
-    G₁.map (ρ_ M).hom ≫ φ =
-      (δ G₁ M (𝟙_ A₁) ≫ (φ ⊗ₘ (η G₁ ≫ ε G₂)) ≫ μ G₂ M' (𝟙_ A₂)) ≫ G₂.map (ρ_ M').hom := by
-  rw [← right_unitality_hom, tensorHom_def, MonoidalCategory.whiskerLeft_comp]
-  simp only [Category.assoc, ← Functor.LaxMonoidal.right_unitality]
-  rw [← MonoidalCategory.whisker_exchange_assoc, MonoidalCategory.rightUnitor_naturality]
-
-end Transition
-
-private lemma map_braiding_comp_transition {A₁ A₂ D : Type*} [Category* A₁] [Category* A₂]
-    [Category* D] [MonoidalCategory A₁] [MonoidalCategory A₂] [MonoidalCategory D]
-    [BraidedCategory A₁] [BraidedCategory A₂] [BraidedCategory D] (G₁ : A₁ ⥤ D) (G₂ : A₂ ⥤ D)
-    [G₁.Braided] [G₂.Braided] {M N : A₁} {M' N' : A₂} (φ : G₁.obj M ⟶ G₂.obj M')
-    (ψ : G₁.obj N ⟶ G₂.obj N') :
-    G₁.map (β_ M N).hom ≫ δ G₁ N M ≫ (ψ ⊗ₘ φ) ≫ μ G₂ N' M' =
-      (δ G₁ M N ≫ (φ ⊗ₘ ψ) ≫ μ G₂ M' N') ≫ G₂.map (β_ M' N').hom := by
-  simp [Functor.map_braiding]
-
 /-! ### The tensor product of descent data -/
 
 namespace DescentData
@@ -216,19 +149,20 @@ variable {C : Type u} [Category.{v} C] {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{
 
 /-- The tensor product of descent data is computed over each member of the family. The transition
 morphisms are the tensor products of the transition morphisms, read through the tensor comparisons
-of the pullback functors, and those of the unit are the identifications of the pullbacks of the
-unit. -/
+of the pullback functors (`CategoryTheory.Functor.tensorObjHom`), and those of the unit are the
+identifications of the pullbacks of the unit. -/
 @[simps]
 instance monoidalCategoryStruct : MonoidalCategoryStruct (F.DescentData f) where
   tensorObj D E :=
     { obj i := D.obj i ⊗ E.obj i
-      hom _ q _ _ f₁ f₂ h₁ h₂ := δ (F.map f₁.op.toLoc).toFunctor _ _ ≫
-        (D.hom q f₁ f₂ h₁ h₂ ⊗ₘ E.hom q f₁ f₂ h₁ h₂) ≫ μ (F.map f₂.op.toLoc).toFunctor _ _
+      hom _ q _ _ f₁ f₂ h₁ h₂ := (F.map f₁.op.toLoc).toFunctor.tensorObjHom
+        (F.map f₂.op.toLoc).toFunctor (D.hom q f₁ f₂ h₁ h₂) (E.hom q f₁ f₂ h₁ h₂)
       pullHom_hom _ _ g q q' hq _ _ f₁ f₂ hf₁ hf₂ gf₁ gf₂ hgf₁ hgf₂ := by
-        rw [pullHom_δ_comp_tensorHom_comp_μ,
+        rw [Functor.tensorObjHom_def, Functor.tensorObjHom_def, pullHom_δ_comp_tensorHom_comp_μ,
           D.pullHom_hom g q q' hq f₁ f₂ hf₁ hf₂ gf₁ gf₂ hgf₁ hgf₂,
           E.pullHom_hom g q q' hq f₁ f₂ hf₁ hf₂ gf₁ gf₂ hgf₁ hgf₂]
-      hom_self _ q _ g hg := by simp [D.hom_self q g hg, E.hom_self q g hg]
+      hom_self _ q _ g hg := by
+        simp [Functor.tensorObjHom_def, D.hom_self q g hg, E.hom_self q g hg]
       hom_comp _ q _ _ _ f₁ f₂ f₃ hf₁ hf₂ hf₃ := by simp }
   tensorUnit :=
     { obj i := 𝟙_ (F.obj (.mk (op (X i))))
@@ -237,22 +171,27 @@ instance monoidalCategoryStruct : MonoidalCategoryStruct (F.DescentData f) where
   tensorHom φ ψ :=
     { hom i := φ.hom i ⊗ₘ ψ.hom i
       comm _ q _ _ f₁ f₂ h₁ h₂ := by
-        exact map_tensorHom_comp_transition _ _ _ _ _ _ (φ.comm q f₁ f₂ h₁ h₂)
-          (ψ.comm q f₁ f₂ h₁ h₂) }
+        rw [Functor.map_tensorHom_comp_tensorObjHom, φ.comm q f₁ f₂ h₁ h₂, ψ.comm q f₁ f₂ h₁ h₂,
+          Functor.tensorObjHom_comp_map_tensorHom] }
   whiskerLeft D _ _ ψ :=
     { hom i := D.obj i ◁ ψ.hom i
       comm _ q _ _ f₁ f₂ h₁ h₂ := by
-        exact map_whiskerLeft_comp_transition _ _ _ _ _ (ψ.comm q f₁ f₂ h₁ h₂) }
+        exact (Functor.tensorObjHom_comp_map_whiskerLeft _ (ψ.comm q f₁ f₂ h₁ h₂).symm).symm }
   whiskerRight φ E :=
     { hom i := φ.hom i ▷ E.obj i
       comm _ q _ _ f₁ f₂ h₁ h₂ := by
-        exact map_whiskerRight_comp_transition _ _ _ _ _ (φ.comm q f₁ f₂ h₁ h₂) }
+        rw [← tensorHom_id, ← tensorHom_id, Functor.map_tensorHom_comp_tensorObjHom,
+          φ.comm q f₁ f₂ h₁ h₂, Functor.tensorObjHom_comp_map_tensorHom]
+        simp }
   associator D E G := isoMk (fun i ↦ α_ (D.obj i) (E.obj i) (G.obj i))
-    fun _ _ _ _ _ _ _ _ ↦ by exact map_associator_comp_transition _ _ _ _ _
+    fun _ _ _ _ _ _ _ _ ↦ by
+      exact (Functor.tensorObjHom_tensorObjHom_comp_map_associator _ _ _).symm
   leftUnitor D := isoMk (fun i ↦ λ_ (D.obj i))
-    fun _ _ _ _ _ _ _ _ ↦ by exact map_leftUnitor_comp_transition _ _ _
+    fun _ _ _ _ _ _ _ _ ↦ by
+      exact (Functor.tensorObjHom_η_comp_ε_comp_map_leftUnitor _).symm
   rightUnitor D := isoMk (fun i ↦ ρ_ (D.obj i))
-    fun _ _ _ _ _ _ _ _ ↦ by exact map_rightUnitor_comp_transition _ _ _
+    fun _ _ _ _ _ _ _ _ ↦ by
+      exact (Functor.tensorObjHom_η_comp_ε_right_comp_map_rightUnitor _).symm
 
 /-- **Descent data for a monoidal pseudofunctor form a monoidal category**, with the tensor product
 computed over each member of the family. -/
@@ -282,7 +221,8 @@ category, with the braiding computed over each member of the family. -/
 @[simps! braiding_hom_hom braiding_inv_hom]
 instance braidedCategory : BraidedCategory (F.DescentData f) where
   braiding D E := isoMk (fun i ↦ β_ (D.obj i) (E.obj i))
-    fun _ _ _ _ _ _ _ _ ↦ by exact map_braiding_comp_transition _ _ _ _
+    fun _ _ _ _ _ _ _ _ ↦ by
+      exact (Functor.tensorObjHom_comp_map_braiding _ _).symm
   braiding_naturality_right _ _ _ _ := hom_ext fun _ ↦ BraidedCategory.braiding_naturality_right _ _
   braiding_naturality_left _ _ := hom_ext fun _ ↦ BraidedCategory.braiding_naturality_left _ _
   hexagon_forward _ _ _ := hom_ext fun _ ↦ BraidedCategory.hexagon_forward _ _ _
@@ -318,14 +258,14 @@ private lemma map_μ_comp_mapComp'_inv_app_comp_hom_app (M N : F.obj A) :
     (F.map b₁).toFunctor.map (μ (F.map a₁).toFunctor M N) ≫
         (F.mapComp' a₁ b₁ q h₁).inv.toNatTrans.app (M ⊗ N) ≫
           (F.mapComp' a₂ b₂ q h₂).hom.toNatTrans.app (M ⊗ N) =
-      (δ (F.map b₁).toFunctor _ _ ≫
-        (((F.mapComp' a₁ b₁ q h₁).inv.toNatTrans.app M ≫
-            (F.mapComp' a₂ b₂ q h₂).hom.toNatTrans.app M) ⊗ₘ
+      (F.map b₁).toFunctor.tensorObjHom (F.map b₂).toFunctor
+          ((F.mapComp' a₁ b₁ q h₁).inv.toNatTrans.app M ≫
+            (F.mapComp' a₂ b₂ q h₂).hom.toNatTrans.app M)
           ((F.mapComp' a₁ b₁ q h₁).inv.toNatTrans.app N ≫
-            (F.mapComp' a₂ b₂ q h₂).hom.toNatTrans.app N)) ≫ μ (F.map b₂).toFunctor _ _) ≫
+            (F.mapComp' a₂ b₂ q h₂).hom.toNatTrans.app N) ≫
         (F.map b₂).toFunctor.map (μ (F.map a₂).toFunctor M N) := by
-  simp only [map_μ_comp_mapComp'_inv_app_assoc, μ_comp_mapComp'_hom_app, Category.assoc,
-    tensorHom_comp_tensorHom_assoc]
+  simp only [Functor.tensorObjHom_def, map_μ_comp_mapComp'_inv_app_assoc,
+    μ_comp_mapComp'_hom_app, Category.assoc, tensorHom_comp_tensorHom_assoc]
 
 end
 
