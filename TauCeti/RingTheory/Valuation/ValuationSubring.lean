@@ -55,6 +55,8 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
 * `ValuationSubring.comap_comap_algebraMap`: pullback along a tower of fields is transitive.
 * `Valuation.HasExtension.comap_valuationSubring_eq`: the valuation subring of an extension of `v`
   restricts to that of `v`.
+* `Valuation.algEquiv_algebraMap_integer`: a `K`-automorphism fixes the image of a ring acting
+  through the integers of a valuation of `K`.
 * `ValuationSubring.hasExtension_valuation_of_comap_eq`: conversely, if `W` restricts to `V`, the
   valuation of `W` extends that of `V`.
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
@@ -832,6 +834,15 @@ theorem HasExtension.comap_valuationSubring_eq {L Δ : Type*} [Field L]
     (v : Valuation K Γ₀) (w : Valuation L Δ) [v.HasExtension w] :
     w.valuationSubring.comap (algebraMap K L) = v.valuationSubring := by
   rw [← valuationSubring_comap, ← (isEquiv_iff_valuationSubring v _).1 val_isEquiv_comap]
+
+/-- A `K`-automorphism of `L` fixes the image of a ring acting on the integers of a valuation of `L`
+through the integers of a valuation of `K` that it extends. -/
+theorem algEquiv_algebraMap_integer {L Δ Λ : Type*} [Field L]
+    [LinearOrderedCommGroupWithZero Δ] [Algebra K L] (v : Valuation K Γ₀) (w : Valuation L Δ)
+    [v.HasExtension w] [CommSemiring Λ] [Algebra Λ v.integer] [Algebra Λ w.integer]
+    [IsScalarTower Λ v.integer w.integer] (g : L ≃ₐ[K] L) (c : Λ) :
+    g (algebraMap Λ w.integer c) = algebraMap Λ w.integer c := by
+  rw [IsScalarTower.algebraMap_apply Λ v.integer w.integer, HasExtension.val_algebraMap, g.commutes]
 
 /-- If a valuation subring `W` of `L` restricts to `V`, then its valuation extends that of `V`. -/
 theorem _root_.ValuationSubring.hasExtension_valuation_of_comap_eq {L : Type*} [Field L]

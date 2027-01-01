@@ -44,9 +44,10 @@ In a finite extension, the trace maps the prolongation into `A`
 (`ValuationSubring.trace_mem_of_comap_eq`). Every `K`-automorphism of `L` preserves the
 prolongation, so the decomposition group for its ramification action is the full group. Likewise
 every `K`-embedding of an algebraic extension is compatible with valuations extending that of `A`
-(`Valuation.HasExtension.isEquiv_comap_algHom`). When
-every ideal of `A` is principal and `L / K` is finite separable, the prolongation is free of rank
-`[L : K]` over `A`, so its quotient by the image of `a ∈ A` has `#(A / (a)) ^ [L : K]` elements
+(`Valuation.HasExtension.isEquiv_comap_algHom`), in particular every `K`-automorphism
+(`Valuation.isEquiv_comap_algEquiv`). When every ideal of `A` is principal and `L / K` is finite
+separable, the prolongation is free of rank `[L : K]` over `A`, so its quotient by the image of
+`a ∈ A` has `#(A / (a)) ^ [L : K]` elements
 (`ValuationSubring.natCard_quotient_span_singleton_of_comap_eq`).
 
 If a natural number `q` is invertible in the residue field of `A`, every principal unit of `A`
@@ -186,6 +187,15 @@ theorem _root_.Valuation.HasExtension.isEquiv_comap_algHom {M Γ ΓL ΓM : Type*
     (Valuation.HasExtension.comap_valuationSubring_eq v w)
   rw [ValuationSubring.comap_comap, AlgHom.comp_algebraMap]
   exact Valuation.HasExtension.comap_valuationSubring_eq v u
+
+/-- Every `K`-automorphism of an algebraic extension preserves a valuation extending a henselian
+valuation of `K`, up to equivalence. -/
+theorem _root_.Valuation.isEquiv_comap_algEquiv {Γ ΓL : Type*} [LinearOrderedCommGroupWithZero Γ]
+    [LinearOrderedCommGroupWithZero ΓL] (v : Valuation K Γ) (w : Valuation L ΓL) [v.HasExtension w]
+    [HenselianLocalRing v.integer] [Algebra.IsAlgebraic K L] (g : L ≃ₐ[K] L) :
+    (w.comap (g : L →+* L)).IsEquiv w :=
+  have : HenselianLocalRing v.valuationSubring := ‹HenselianLocalRing v.integer›
+  Valuation.HasExtension.isEquiv_comap_algHom v w w g.toAlgHom
 
 /-- Every `K`-automorphism of an algebraic extension `L / K` preserves a valuation subring `B`
 that prolongs a henselian valuation subring of `K`. Thus its decomposition group is the whole

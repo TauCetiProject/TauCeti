@@ -56,6 +56,8 @@ no hypothesis; their membership lemmas hold once `p` is prime and `(p : E) ≠ 0
 * `Valuation.mem_periodIdeal`, `Valuation.periodTruncation_mk_eq_mk_iff`: two integral
   representatives have the same class exactly when their difference `d` satisfies
   `v d ^ (p - 1) < v p ^ r`.
+* `Valuation.mem_span_natCast_mul_periodIdeal`: the ideal `p𝔟` is cut out by
+  `v x ^ (p - 1) < v p ^ (p - 1 + r)`, that is `v₀ x > 1 + r / (p - 1)`.
 * `Valuation.natCast_mem_periodIdeal`, `Valuation.charP_periodTruncation`: `p ∈ 𝔟`, so the
   truncation factors through `𝒪 ⧸ p` and has characteristic `p`.
 * `Valuation.mem_periodFiltration`, `Valuation.periodFiltration_zero`,
@@ -140,6 +142,30 @@ theorem mem_periodIdeal [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0) {x : v.integer
   | add x y _ _ hx hy =>
     exact (v.map_add_pow_le_max _ _ _).trans_lt (max_lt hx hy)
   | smul a x _ hx => exact (valuation_mul_pow_le a x _).trans_lt hx
+
+/-- The ideal `p𝔟`, for `𝔟` the period ideal, is cut out by the condition
+`v x ^ (p - 1) < v p ^ (p - 1 + r)`, that is `v₀ x > 1 + r / (p - 1)` for the additive valuation
+normalised by `v₀ p = 1`. -/
+theorem mem_span_natCast_mul_periodIdeal [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0)
+    {x : v.integer} :
+    x ∈ Ideal.span {(p : v.integer)} * v.periodIdeal p r ↔
+      v (x : E) ^ (p - 1) < v (p : E) ^ (p - 1 + r) := by
+  have hpos : 0 < v (p : E) ^ (p - 1) := pow_pos (valuation_natCast_pos hp0) _
+  rw [Ideal.mem_span_singleton_mul]
+  constructor
+  · rintro ⟨z, hz, rfl⟩
+    rw [Subring.coe_mul, map_mul, mul_pow, pow_add]
+    exact (mul_lt_mul_iff_of_pos_left hpos).2 (by simpa using (mem_periodIdeal hp0).1 hz)
+  · intro hx
+    have hle : v (x : E) ≤ v (p : E) := by
+      refine (pow_le_pow_iff_left₀ zero_le zero_le
+        (show p - 1 ≠ 0 by have := hp.out.two_le; omega)).1 (hx.le.trans ?_)
+      exact pow_le_pow_right_of_le_one (v.map_natCast_le_one p) (Nat.le_add_right _ _)
+    obtain ⟨z, rfl⟩ : (p : v.integer) ∣ x := (integer.integers v).dvd_of_le (by
+      simpa [Algebra.algebraMap_ofSubsemiring_apply] using hle)
+    refine ⟨z, (mem_periodIdeal hp0).2 ?_, rfl⟩
+    rw [Subring.coe_mul, map_mul, mul_pow, pow_add] at hx
+    simpa using (mul_lt_mul_iff_of_pos_left hpos).1 hx
 
 /-- Two integral representatives have the same class in the truncation exactly when their
 difference `d` satisfies `v d ^ (p - 1) < v p ^ r`, that is `v₀ d > r / (p - 1)`. -/

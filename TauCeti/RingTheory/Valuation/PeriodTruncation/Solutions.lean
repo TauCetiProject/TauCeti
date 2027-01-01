@@ -28,7 +28,7 @@ exact solutions to morphisms. Uniqueness here concerns the morphism with prescri
 not the integral lifts of those values. Neither generation by Frobenius nor invertibility of
 `L` is needed for reduction.
 
-For an invertible matrix there are finitely many exact solutions
+For a matrix with nonzero determinant there are finitely many exact solutions
 (`Valuation.finite_exactPeriodSolutions`). For generating modules, `isUnit_of_mk_eq_repr_phi`
 gives invertibility of every permitted lift over the valuation ring, as needed to solve the
 correction equations.
@@ -70,17 +70,19 @@ theorem mem_exactPeriodSolutions_iff_mulVec {x : ι → v.integer} :
     x ∈ v.exactPeriodSolutions p w L ↔ ∀ t, x t ^ p = (-(p : v.integer)) ^ w t * (Lᵀ *ᵥ x) t :=
   Iff.rfl
 
-/-- Fontaine's exact equations with an invertible matrix have finitely many solutions. -/
+/-- Fontaine's exact equations have finitely many solutions when the matrix has nonzero
+determinant. It need not be invertible over the valuation ring. -/
 theorem finite_exactPeriodSolutions [DecidableEq ι] (hp0 : (p : E) ≠ 0) (hp : 2 ≤ p)
-    (hL : IsUnit L) : Finite (v.exactPeriodSolutions p w L) := by
+    (hL : L.det ≠ 0) : Finite (v.exactPeriodSolutions p w L) := by
   -- In the field the equations read `x ^ p = B * x` with `B` invertible, that is `B⁻¹ x ^ p = x`.
   let B : Matrix ι ι E :=
     diagonal (fun t => (-(p : E)) ^ w t) * Lᵀ.map (algebraMap v.integer E)
-  have hB : IsUnit B := by
-    refine .mul ?_ (((isUnit_transpose _).2 hL).map (algebraMap v.integer E).mapMatrix)
-    rw [isUnit_diagonal, Pi.isUnit_iff]
-    exact fun t => (pow_ne_zero _ (neg_ne_zero.2 hp0)).isUnit
-  have hBdet := (isUnit_iff_isUnit_det B).1 hB
+  have hBdet : IsUnit B.det := by
+    have hLE : (Lᵀ.map (algebraMap v.integer E)).det = algebraMap v.integer E L.det := by
+      rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, det_transpose]
+    rw [det_mul, det_diagonal, hLE, isUnit_iff_ne_zero]
+    exact mul_ne_zero (Finset.prod_ne_zero_iff.2 fun t _ => pow_ne_zero _ (neg_ne_zero.2 hp0))
+      ((map_ne_zero_iff _ (integer.integers v).hom_inj).2 hL)
   have := Matrix.FrobeniusFixedTupleAlgebra.finite (κ := Unit) (A := B⁻¹)
     (isUnit_nonsing_inv_det B hBdet) hp
   have := (FrobeniusFixedTupleAlgebra.homEquiv B⁻¹ p Unit E).finite_iff.1 inferInstance
@@ -93,8 +95,7 @@ theorem finite_exactPeriodSolutions [DecidableEq ι] (hp0 : (p : E) ≠ 0) (hp :
         (mem_exactPeriodSolutions_iff_mulVec.1 x.property t)
       simpa [B, Matrix.mul_assoc, diagonal_mul, Matrix.mul_apply (M := Lᵀ.map _),
         mulVec_apply_eq_sum, Algebra.algebraMap_ofSubsemiring_apply] using h
-    rw [frobeniusMul_def, hx, Algebra.algebraMap_self, RingHom.coe_id, Matrix.map_id,
-      ← Matrix.mul_assoc, nonsing_inv_mul B hBdet, Matrix.one_mul]
+    simp [frobeniusMul_def, hx, nonsing_inv_mul_cancel_left B _ hBdet]
   · ext t
     exact congrFun₂ (congrArg Subtype.val hxy) t ()
 

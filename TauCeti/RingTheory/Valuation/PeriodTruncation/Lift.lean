@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Valuation.PeriodTruncation.Solutions
 public import Mathlib.RingTheory.Henselian
+import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.Data.Nat.Choose.Dvd
 import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
@@ -44,7 +45,10 @@ and bijective when `𝒪` is moreover Henselian
 is independent of the invertible permitted lift. For a generating module every permitted lift
 is invertible (`Valuation.PeriodTruncation.isUnit_of_mk_eq_repr_phi`), so over a Henselian
 valuation ring reduction is bijective for every permitted lift
-(`Valuation.PeriodTruncation.reduceExactSolution_bijective`).
+(`Valuation.PeriodTruncation.reduceExactSolution_bijective`). If `p` generates a maximal ideal of
+the coefficient ring, every finite generating module killed by `p` and supported in `[0, r]` has
+an adapted basis and a permitted lift
+(`Valuation.PeriodTruncation.exists_exactPeriodSolutions_bijective`).
 
 Transport the vector space structure on morphisms along this equivalence `e` using
 `e.addCommGroup` and `e.addEquiv.module (ZMod p)` from Mathlib's transfer API. Addition
@@ -317,6 +321,42 @@ theorem reduceExactSolution_bijective [HenselianLocalRing v.integer] (h : M.IsGe
   have hu := isUnit_of_mk_eq_repr_phi hp0 h b hfil hL
   -- The forward map of the equivalence is definitionally reduction.
   exact (exactPeriodSolutionsEquiv hσ hp0 hp1 hr b hw hfil hL hu).bijective
+
+/-- **Exact solutions for a module killed by `p`.** Let `p` generate a maximal ideal of `W`, as in
+`W(k)`, and let `M` be a finite generating filtered Frobenius module over `W`, killed by `p` and
+supported in `[0, r]`. Then there are weights and an integral matrix over `W` for which reduction
+of exact solutions over a henselian valuation ring is a bijection onto the period solutions. The
+coordinates give the values on a family spanning `M`. -/
+theorem exists_exactPeriodSolutions_bijective [HenselianLocalRing v.integer]
+    (hWp : (Ideal.span {(p : W)}).IsMaximal) [Module.Finite W M] (hM : M.IsGenerating)
+    (hpM : ∀ m : M, (p : W) • m = 0) (hsupp : M.IsSupportedIn 0 r) :
+    ∃ (n : ℕ) (wt : Fin n → ℕ) (L : Matrix (Fin n) (Fin n) W) (e : Fin n → M)
+      (Φ : v.exactPeriodSolutions p wt (L.map (algebraMap W v.integer)) → (M ⟶ A)),
+      (∀ t, wt t ≤ r) ∧ IsUnit (L.map (algebraMap W v.integer)) ∧
+      Submodule.span W (Set.range e) = ⊤ ∧ Function.Bijective Φ ∧
+      ∀ x t, (Φ x).hom (e t) = Ideal.Quotient.mk (v.periodIdeal p r) (x.val t) := by
+  let k := W ⧸ Ideal.span {(p : W)}
+  let _ : Field k := Ideal.Quotient.field _
+  let _ : Module k M := Module.IsTorsionBy.module (r := (p : W)) fun m => hpM m
+  have : IsScalarTower W k M := Module.IsTorsionBySet.isScalarTower _
+  have : Module.Finite k M := Module.Finite.of_restrictScalars_finite W k M
+  let _ : Algebra k (v.PeriodTruncation p r) := Ideal.Quotient.algebraQuotientOfLEComap (by
+    rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, map_natCast]
+    exact natCast_mem_periodIdeal hp0 hp1 hr)
+  have : IsScalarTower W k (v.PeriodTruncation p r) := .of_algebraMap_eq fun _ => rfl
+  obtain ⟨b, wt, hwt, hfil⟩ := hsupp.exists_basis_fil_eq_span (k := k) Ideal.Quotient.mk_surjective
+  choose L hL using fun s t => Ideal.Quotient.mk_surjective
+    (b.repr (M.phi (wt t) ⟨b t, mem_fil_of_fil_eq_span hfil t⟩) s)
+  have hL' (s t) : Ideal.Quotient.mk (v.periodIdeal p r)
+      ((Matrix.of L).map (algebraMap W v.integer) s t) =
+      algebraMap k (v.PeriodTruncation p r)
+        (b.repr (M.phi (wt t) ⟨b t, mem_fil_of_fil_eq_span hfil t⟩) s) := by
+    rw [← hL]
+    exact IsScalarTower.algebraMap_apply W k (v.PeriodTruncation p r) (L s t)
+  exact ⟨_, wt, Matrix.of L, b, reduceExactSolution hσ hp0 hp1 hr b hwt hfil hL', hwt,
+    isUnit_of_mk_eq_repr_phi hp0 hM b hfil hL', span_range_eq_top_of_fil_eq_span hfil,
+    reduceExactSolution_bijective hσ hp0 hp1 hr b hwt hfil hL' hM,
+    reduceExactSolution_hom_apply hσ hp0 hp1 hr b hwt hfil hL'⟩
 
 end Generating
 
