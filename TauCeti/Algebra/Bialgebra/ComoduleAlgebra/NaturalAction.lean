@@ -121,11 +121,10 @@ theorem _root_.AlgHom.pointAct_comp {B : Type*} [Semiring B] [Algebra R B] [Como
       Algebra.TensorProduct.map φ (AlgHom.id R H) (coact (R := R) (C := H) b)) :
     (p.comp φ).pointAct g = (p.pointAct g).comp φ := by
   ext b
+  have h := AlgHom.productMap_comp_map p g.ofConv φ (AlgHom.id R H)
+  rw [AlgHom.comp_id] at h
   rw [AlgHom.pointAct_apply, AlgHom.comp_apply, AlgHom.pointAct_apply, hφ]
-  generalize coact (R := R) (C := H) b = t
-  induction t with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul b h => simp
+  exact (DFunLike.congr_fun h (coact (R := R) (C := H) b)).symm
 
 /-- The convolution unit fixes every point. -/
 @[simp]

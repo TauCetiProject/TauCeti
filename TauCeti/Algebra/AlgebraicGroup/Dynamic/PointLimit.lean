@@ -170,17 +170,26 @@ theorem IsCocharacterLimit.pointAct_pointsHom (h : IsCocharacterLimit l p q) (u 
     congr 1
     ext <;> simp [ρ]
 
+/-- Let `q` be the limit of `p` along `λ`, and let the polynomial point `E` extend the family
+`λ(T)⁻¹ g λ(T)` over `T = 0`. Then the limit of `p · g` is the translate of `q` by the value of `E`
+at `T = 0`. -/
+private theorem IsCocharacterLimit.pointAct_evalZeroPoint (h : IsCocharacterLimit l p q)
+    {g : WithConv (H →ₐ[R] S)} {E : WithConv (H →ₐ[R] S[X])}
+    (hE : genericPoint S l * ofPolyPoint S E = constPoint S g * genericPoint S l) :
+    IsCocharacterLimit l (p.pointAct g) (q.pointAct (evalZeroPoint S E)) := by
+  obtain ⟨F, hF, rfl⟩ := isCocharacterLimit_iff.mp h
+  refine isCocharacterLimit_iff.mpr ⟨F.pointAct E, ?_, ?_⟩
+  · rw [AlgHom.comp_pointAct, hF, ← ofPolyPoint_def, ← AlgHom.pointAct_mul, hE,
+      AlgHom.pointAct_mul, AlgHom.pointAct_constPoint]
+  · rw [AlgHom.comp_pointAct, ← evalZeroPoint_def]
+
 /-- The limit of `p` along `λ` is fixed by the values of `λ`. -/
 theorem IsCocharacterLimit.pointAct_pointsHom_eq (h : IsCocharacterLimit l p q) (u : Sˣ) :
     q.pointAct (pointsHom S l u) = q := by
   refine IsCocharacterLimit.unique ?_ (h.pointAct_pointsHom u)
-  obtain ⟨F, hF, rfl⟩ := isCocharacterLimit_iff.mp h
-  refine isCocharacterLimit_iff.mpr
-    ⟨F.pointAct (constPolyPoint S (pointsHom S l u)), ?_, ?_⟩
-  · rw [AlgHom.comp_pointAct, hF, ← ofPolyPoint_def, ofPolyPoint_constPolyPoint,
-      ← AlgHom.pointAct_mul, ← (constPoint_pointsHom_commute_genericPoint (l := l) u).eq,
-      AlgHom.pointAct_mul, AlgHom.pointAct_constPoint]
-  · rw [AlgHom.comp_pointAct, ← evalZeroPoint_def, evalZeroPoint_constPolyPoint]
+  simpa only [evalZeroPoint_constPolyPoint] using
+    h.pointAct_evalZeroPoint (E := constPolyPoint S (pointsHom S l u)) <| by
+      rw [ofPolyPoint_constPolyPoint, (constPoint_pointsHom_commute_genericPoint l u).eq]
 
 /-- The limit of `p` along `λ` is fixed by `λ`. -/
 theorem IsCocharacterLimit.pointAct_genericPoint_eq (h : IsCocharacterLimit l p q) :
@@ -244,10 +253,9 @@ theorem isCocharacterLimit_oppositeCocharacter_self_iff :
     ⟨fun hq ↦ l.oppositeCocharacter_oppositeCocharacter ▸ h _ hq, h l⟩
   intro l hq
   have hq := hq.pointAct_genericPoint_eq
-  have h1 : genericPoint S l * genericPoint S l.oppositeCocharacter = 1 := by
-    simpa using genericPoint_oppositeCocharacter_mul_genericPoint (A := S) l.oppositeCocharacter
   rw [isCocharacterLimit_self_iff]
-  conv_lhs => rw [← hq, ← AlgHom.pointAct_mul, h1, AlgHom.pointAct_one]
+  conv_lhs => rw [← hq, ← AlgHom.pointAct_mul, genericPoint_mul_genericPoint_oppositeCocharacter,
+    AlgHom.pointAct_one]
 
 /-- If `p` has the limit `q` along `λ`, and also has some limit along `λ⁻¹`, then `p = q`. -/
 theorem IsCocharacterLimit.eq_of_oppositeCocharacter (h : IsCocharacterLimit l p q)
@@ -285,15 +293,10 @@ in `P(λ⁻¹)`, so that `λ(t)⁻¹ g λ(t)` has a limit `g₀`, then `q · g�
 theorem IsCocharacterLimit.pointAct (h : IsCocharacterLimit l p q)
     (g : parabolic S l.oppositeCocharacter) :
     IsCocharacterLimit l (p.pointAct g.val) (q.pointAct (limit S l.oppositeCocharacter g)) := by
-  obtain ⟨F, hF, rfl⟩ := isCocharacterLimit_iff.mp h
-  refine isCocharacterLimit_iff.mpr ⟨F.pointAct (extend S l.oppositeCocharacter g), ?_, ?_⟩
-  · have hg : genericPoint S l * conjugate S l.oppositeCocharacter g.val =
-        constPoint S g.val * genericPoint S l := by
-      rw [conjugate_apply, genericPoint_oppositeCocharacter, inv_inv, mul_assoc,
-        mul_inv_cancel_left]
-    rw [AlgHom.comp_pointAct, hF, ← ofPolyPoint_def, ofPolyPoint_extend, ← AlgHom.pointAct_mul, hg,
-      AlgHom.pointAct_mul, AlgHom.pointAct_constPoint]
-  · rw [AlgHom.comp_pointAct, ← evalZeroPoint_def, limit_apply]
+  rw [limit_apply]
+  refine h.pointAct_evalZeroPoint ?_
+  rw [ofPolyPoint_extend, conjugate_apply, genericPoint_oppositeCocharacter, inv_inv, mul_assoc,
+    mul_inv_cancel_left]
 
 /-- Let `q` be the limit of `p` along `λ`, and let `p = q · a v` with `a ∈ P(λ)` and `v ∈ U(λ⁻¹)`.
 Then `p · v⁻¹ = q`, so `v⁻¹` moves `p` to its limit. -/
@@ -314,26 +317,28 @@ theorem IsCocharacterLimit.pointAct_inv_eq (h : IsCocharacterLimit l p q)
 
 end Parabolic
 
-section Infinite
+section InfiniteUnits
 
 variable {R H A F : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [Semiring A] [Algebra R A]
-  [ComoduleAlgebra R H A] [Field F] [Infinite F] [Algebra R F] {l : H →ₐc[R] LaurentPolynomial R}
-  {p q : A →ₐ[R] F}
+  [ComoduleAlgebra R H A] [CommRing F] [IsDomain F] [Infinite Fˣ] [Algebra R F]
+  {l : H →ₐc[R] LaurentPolynomial R} {p q : A →ₐ[R] F}
 
-/-- Over an infinite field, a function that does not vanish at the limit of `p` along `λ` does not
-vanish at some translate `p · λ(t)`. -/
+/-- Over a domain with infinitely many units, for example an infinite field, a function that does
+not vanish at the limit of `p` along `λ` does not vanish at some translate `p · λ(t)`. -/
 theorem IsCocharacterLimit.exists_pointAct_pointsHom_apply_ne_zero (h : IsCocharacterLimit l p q)
     {a : A} (ha : q a ≠ 0) : ∃ t : Fˣ, p.pointAct (pointsHom F l t) a ≠ 0 := by
   obtain ⟨P, hP, rfl⟩ := isCocharacterLimit_iff.mp h
-  have hP0 : X * P a ≠ 0 := mul_ne_zero X_ne_zero fun h0 ↦ ha (by simp [h0])
-  obtain ⟨t, ht⟩ : ∃ t, (X * P a).eval t ≠ 0 :=
-    not_forall.mp fun h0 ↦ hP0 (Polynomial.funext fun t ↦ by rw [h0, eval_zero])
-  rw [eval_mul, eval_X, mul_ne_zero_iff] at ht
-  refine ⟨Units.mk0 t ht.1, ?_⟩
-  rw [← laurentEval_comp_pointAct_genericPoint, ← hP]
-  simpa using ht.2
+  by_contra! h0
+  -- Each unit is a root of the polynomial `P a`.
+  have hroot (t : Fˣ) : (P a).IsRoot t := by
+    have ht := h0 t
+    rw [← laurentEval_comp_pointAct_genericPoint, ← hP] at ht
+    simpa using ht
+  have hPa : P a = 0 := Polynomial.eq_zero_of_infinite_isRoot _ <|
+    (Set.infinite_range_of_injective Units.val_injective).mono <| Set.range_subset_iff.mpr hroot
+  exact ha (by simp [hPa])
 
-end Infinite
+end InfiniteUnits
 
 section Conjugate
 

@@ -43,9 +43,9 @@ orbit. By the criterion of semisimplicity by limits, each limit of a semisimple 
 transform of `c` by a point of the dynamic unipotent subgroup `U(λ)`.
 
 Conversely, a closed orbit contains each limit `d` of `c` along `λ`, so `d = g • c` for some point
-`g` of `G`. For semisimplicity, this element must be in `U(λ)`. By
-`BialgHom.IsCocharacterLimit.exists_mem_unipotent_pointAct_eq`, there is also such an element in
-`U(λ)`. This step does not use that the orbit is closed.
+`g` of `G`. This point `g` does not need to be in `U(λ)`, but semisimplicity asks for a point of
+`U(λ)`. By `BialgHom.IsCocharacterLimit.exists_mem_unipotent_pointAct_eq`, there is a point `u` of
+`U(λ)` with `d = u • c`. This step does not use that the orbit is closed.
 
 ## Main results
 
@@ -91,21 +91,6 @@ local notation "𝐏[" k ", " K "]" => HopfAlgebra.pointsFunctor (R := k) (H := 
 local notation "natural[" ρ "]" =>
   fun _ _ f q x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom f) q x
 
-/-- For the comodule algebra of the gauge action, the translate by `g` of the point of `c` is the
-point of `d` if and only if the gauge transform of `c` by `g⁻¹` is `d`. -/
-private theorem pointAct_homEquiv_symm_eq_iff {k : Type u} [CommRing k]
-    {H : _root_.CommHopfAlgCat.{u} k} {Γ : Type w} [Monoid Γ] {Q : Type v} [Monoid Q]
-    {ρ : Q →* Aut H} {η : Γ →* Q} {c d : CrossedCocycle ((pointsAction ρ k).comp η)}
-    {g : WithConv (H →ₐ[k] k)}
-    {A : CommAlgCat.{u} k} (e : (crossedCocycleFunctor 𝐏[k, H] (fun R ↦ (pointsAction ρ R).comp η)
-      fun _ _ f γ x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom f) (η γ) x).CorepresentableBy A) :
-    letI := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
-    ((e.homEquiv (Y := .of k k)).symm c).hom.pointAct g =
-        ((e.homEquiv (Y := .of k k)).symm d).hom ↔ g⁻¹ • c = d :=
-  -- The component of the identity `𝟙 _` at `k` sends each point to itself, by definition.
-  e.pointAct_homEquiv_symm_eq_iff_inv_smul_eq (S := .of k k) (φ := fun R ↦ pointsAction ρ R)
-    (ν := 𝟙 _) (c := c) (d := d) (g := g)
-
 variable {k : Type u} [Field k] [IsAlgClosed k] {H : _root_.CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H]
 
@@ -117,16 +102,18 @@ variable {Γ : Type w} [Monoid Γ] {Q : Type v} [Monoid Q] {ρ : Q →* Aut H} {
 /-- The theorem on limits and unipotent elements, for a given affine scheme `Spec A` that represents
 the crossed cocycles. -/
 private theorem IsCocharacterLimit.exists_mem_unipotent_smul_eq_of_corepresentableBy
-    (hd : IsCocharacterLimit l c d) {g : WithConv (H →ₐ[k] k)} (hg : g • c = d)
+    (hd : IsCocharacterLimit l c d) (hcd : ∃ g : WithConv (H →ₐ[k] k), g • c = d)
     {A : CommAlgCat.{u} k} (e : (crossedCocycleFunctor 𝐏[k, H] (fun R ↦ (pointsAction ρ R).comp η)
       fun _ _ f γ x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom f) (η γ) x).CorepresentableBy A) :
     ∃ u ∈ unipotent k l, u • c = d := by
   let := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
   obtain ⟨u, hu, hcu⟩ := (e.isCocharacterLimit_oppositeCocharacter_iff.mpr
     hd).exists_mem_unipotent_pointAct_eq
-      ⟨g⁻¹, (pointAct_homEquiv_symm_eq_iff e).mpr (by rwa [inv_inv])⟩
+      ((e.exists_pointAct_homEquiv_symm_eq_iff (S := .of k k) (ν := 𝟙 _)).mpr hcd)
   rw [BialgHom.oppositeCocharacter_oppositeCocharacter] at hu
-  exact ⟨u⁻¹, inv_mem hu, (pointAct_homEquiv_symm_eq_iff e).mp hcu⟩
+  -- The component of the identity `𝟙 _` at `k` sends each point to itself, by definition.
+  exact ⟨u⁻¹, inv_mem hu,
+    (e.pointAct_homEquiv_symm_eq_iff_inv_smul_eq (S := .of k k) (ν := 𝟙 _)).mp hcu⟩
 
 /-- **Unipotent elements reach the limits in a gauge orbit.** Let `G = Spec H` be of finite type
 over an algebraically closed field. If the limit `d` of a crossed cocycle `c` along a cocharacter
@@ -147,8 +134,8 @@ theorem IsCocharacterLimit.exists_mem_unipotent_smul_eq (hd : IsCocharacterLimit
   have hdf : IsCocharacterLimit (η := η.comp f) l (c.comap f) (d.comap f) :=
     isCocharacterLimit_iff.mpr fun δ ↦ by
       simpa only [comap_apply, MonoidHom.comp_apply] using isCocharacterLimit_iff.mp hd (f δ)
-  obtain ⟨u, hu, h⟩ := hdf.exists_mem_unipotent_smul_eq_of_corepresentableBy (g := g)
-    ((c.comap_smul f g).symm.trans (congrArg (·.comap f) hg))
+  obtain ⟨u, hu, h⟩ := hdf.exists_mem_unipotent_smul_eq_of_corepresentableBy
+    ⟨g, (c.comap_smul f g).symm.trans (congrArg (·.comap f) hg)⟩
     (corepresentableByCoequalizer 𝐏[k, H] (fun R ↦ (pointsAction ρ R).comp (η.comp f))
       (fun _ _ φ γ x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom φ) (η (f γ)) x)
       (HopfAlgebra.pointsCorepresentableBy H))
@@ -167,10 +154,17 @@ theorem IsCocharacterLimit.exists_mem_unipotent_smul_eq_of_hasClosedGaugeOrbit
     ∃ u ∈ unipotent k l, u • c = d := by
   obtain ⟨A, e, x, hx, h⟩ := (hasClosedGaugeOrbit_def _ _ _ _).mp hc
   let := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
-  obtain ⟨g, hg⟩ := (e.isCocharacterLimit_oppositeCocharacter_iff.mpr
-    hd).exists_pointAct_eq_of_isClosed_orbit hx h
-  exact hd.exists_mem_unipotent_smul_eq_of_corepresentableBy
-    ((pointAct_homEquiv_symm_eq_iff e).mp hg) e
+  exact hd.exists_mem_unipotent_smul_eq <|
+    (e.exists_pointAct_homEquiv_symm_eq_iff (S := .of k k) (ν := 𝟙 _)).mp <|
+      (e.isCocharacterLimit_oppositeCocharacter_iff.mpr
+        hd).exists_pointAct_eq_of_isClosed_orbit hx h
+
+/-- A limit of a crossed cocycle is a gauge transform of it by a point of `U(λ)` exactly when it is
+a gauge transform of it. -/
+private theorem IsCocharacterLimit.exists_mem_unipotent_smul_eq_iff
+    (hd : IsCocharacterLimit l c d) :
+    (∃ u ∈ unipotent k l, u • c = d) ↔ ∃ g : WithConv (H →ₐ[k] k), g • c = d :=
+  ⟨fun ⟨u, _, hu⟩ ↦ ⟨u, hu⟩, hd.exists_mem_unipotent_smul_eq⟩
 
 end Unipotent
 
@@ -181,15 +175,15 @@ variable {Γ : Type w} [Group Γ] {Q : Type u} [Group Q] [Finite Q] {ρ : Q →*
 
 /-- **Semisimplicity and limits in the gauge orbit.** Let `G = Spec H` be of finite type over an
 algebraically closed field. A crossed cocycle `c` is semisimple if and only if each limit of `c`
-along a cocharacter of `G` is a gauge transform of `c`, by any point of `G`. In
+along a cocharacter `λ` of `G` is the gauge transform of `c` by some point of `G`. In
 `TauCeti.CrossedCocycle.isSemisimple_iff_exists_smul_eq`, which holds over every commutative ring,
-the point must be in `U(λ)`. -/
+the criterion asks for a point of `U(λ)`. Here such a point can then be chosen. -/
 theorem isSemisimple_iff_exists_smul_eq_of_isAlgClosed :
     c.IsSemisimple ↔ ∀ (l : H →ₐc[k] LaurentPolynomial k)
       (d : CrossedCocycle ((pointsAction ρ k).comp η)), IsCocharacterLimit l c d →
         ∃ g : WithConv (H →ₐ[k] k), g • c = d :=
   isSemisimple_iff_exists_smul_eq.trans <| forall₃_congr fun _ _ hd ↦
-    ⟨fun ⟨u, _, hu⟩ ↦ ⟨u, hu⟩, hd.exists_mem_unipotent_smul_eq⟩
+    hd.exists_mem_unipotent_smul_eq_iff
 
 /-- **Crossed cocycles with closed gauge orbits are semisimple.** Here `G = Spec H` is any affine
 group of finite type over an algebraically closed field, and the group `Γ` acts on `G` through a
@@ -216,9 +210,8 @@ theorem hasClosedGaugeOrbit_iff_forall_isCocharacterLimit (hπ : π.HasCartanDec
     HasClosedGaugeOrbit 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) (θ := η) c ↔
       ∀ (l : H →ₐc[k] LaurentPolynomial k) (d : CrossedCocycle ((pointsAction ρ k).comp η)),
         IsCocharacterLimit l c d → ∃ g : WithConv (H →ₐ[k] k), g • c = d := by
-  refine ⟨fun h l d hd ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨u, -, hu⟩ := hd.exists_mem_unipotent_smul_eq_of_hasClosedGaugeOrbit h
-    exact ⟨u, hu⟩
+  refine ⟨fun h l d hd ↦ hd.exists_mem_unipotent_smul_eq_iff.mp <|
+    hd.exists_mem_unipotent_smul_eq_of_hasClosedGaugeOrbit h, fun h ↦ ?_⟩
   obtain ⟨A, hA, ⟨e⟩⟩ := exists_finiteType_corepresentableBy (P := 𝐏[k, H])
     (fun R ↦ (pointsAction ρ R).comp η)
     (fun _ _ f γ x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom f) (η γ) x)
@@ -232,8 +225,23 @@ theorem hasClosedGaugeOrbit_iff_forall_isCocharacterLimit (hπ : π.HasCartanDec
   obtain ⟨d, hd⟩ := (e.homEquiv (Y := .of k k)).symm.surjective (CommAlgCat.ofHom r)
   obtain rfl : r = ((e.homEquiv (Y := .of k k)).symm d).hom := congrArg CommAlgCat.Hom.hom hd.symm
   rw [← BialgHom.oppositeCocharacter_oppositeCocharacter l] at hr
-  obtain ⟨g, hg⟩ := h _ d (e.isCocharacterLimit_oppositeCocharacter_iff.mp hr)
-  exact ⟨g⁻¹, (pointAct_homEquiv_symm_eq_iff e).mpr (by rwa [inv_inv])⟩
+  exact (e.exists_pointAct_homEquiv_symm_eq_iff (S := .of k k) (ν := 𝟙 _)).mpr <|
+    h _ d (e.isCocharacterLimit_oppositeCocharacter_iff.mp hr)
+
+/-- **Closed conjugacy orbits and complete reducibility.** Let `Γ` act trivially on `G`, so that a
+crossed cocycle is a homomorphism `φ : Γ → G(k)` and its gauge orbit is the orbit of `φ` under
+conjugation. The orbit is closed if and only if the image of `φ` is a completely reducible subgroup.
+The assumptions on `G` and `Γ` are those of
+`TauCeti.CrossedCocycle.hasClosedGaugeOrbit_iff_forall_isCocharacterLimit`. -/
+theorem hasClosedGaugeOrbit_iff_isGCompletelyReducible_range (hπ : π.HasCartanDecomposition)
+    {Q : Type v} [Monoid Q] {ρ : Q →* Aut H} {η : Γ →* Q}
+    {c : CrossedCocycle ((pointsAction ρ k).comp η)} (hρ : ρ.comp η = 1)
+    {φ : Γ →* WithConv (H →ₐ[k] k)} (hφ : ∀ γ, c γ = φ γ) :
+    HasClosedGaugeOrbit 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) (θ := η) c ↔
+      φ.range.IsGCompletelyReducible := by
+  rw [hasClosedGaugeOrbit_iff_forall_isCocharacterLimit hπ,
+    ← forall_exists_mem_unipotent_smul_eq_iff_isGCompletelyReducible_range hρ hφ]
+  exact forall₃_congr fun _ _ hd ↦ hd.exists_mem_unipotent_smul_eq_iff.symm
 
 section FiniteAction
 
@@ -247,8 +255,7 @@ generated, and it acts on `G` through a finite group. -/
 theorem IsSemisimple.hasClosedGaugeOrbit (hπ : π.HasCartanDecomposition) (hc : c.IsSemisimple) :
     HasClosedGaugeOrbit 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) (θ := η) c :=
   (hasClosedGaugeOrbit_iff_forall_isCocharacterLimit hπ).mpr fun l d hd ↦
-    let ⟨u, _, hu⟩ := isSemisimple_iff_exists_smul_eq.mp hc l d hd
-    ⟨u, hu⟩
+    hd.exists_mem_unipotent_smul_eq_iff.mp (isSemisimple_iff_exists_smul_eq.mp hc l d hd)
 
 /-- **Semisimple crossed cocycles are those with closed gauge orbits**, under the assumptions of
 `TauCeti.CrossedCocycle.IsSemisimple.hasClosedGaugeOrbit`. The Cartan decomposition is only needed
@@ -258,18 +265,6 @@ theorem isSemisimple_iff_hasClosedGaugeOrbit (hπ : π.HasCartanDecomposition) :
     c.IsSemisimple ↔
       HasClosedGaugeOrbit 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) (θ := η) c :=
   ⟨fun hc ↦ hc.hasClosedGaugeOrbit hπ, isSemisimple_of_hasClosedGaugeOrbit⟩
-
-/-- **Closed conjugacy orbits and complete reducibility.** Let `Γ` act trivially on `G`, so that a
-crossed cocycle is a homomorphism `φ : Γ → G(k)` and its gauge orbit is the orbit of `φ` under
-conjugation. The orbit is closed if and only if the image of `φ` is a completely reducible subgroup.
-The assumptions on `G` and `Γ` are those of
-`TauCeti.CrossedCocycle.isSemisimple_iff_hasClosedGaugeOrbit`. -/
-theorem hasClosedGaugeOrbit_iff_isGCompletelyReducible_range (hπ : π.HasCartanDecomposition)
-    (hρ : ρ.comp η = 1) {φ : Γ →* WithConv (H →ₐ[k] k)} (hφ : ∀ γ, c γ = φ γ) :
-    HasClosedGaugeOrbit 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) (θ := η) c ↔
-      φ.range.IsGCompletelyReducible :=
-  (isSemisimple_iff_hasClosedGaugeOrbit hπ).symm.trans
-    (isSemisimple_iff_isGCompletelyReducible_range hρ hφ)
 
 end FiniteAction
 

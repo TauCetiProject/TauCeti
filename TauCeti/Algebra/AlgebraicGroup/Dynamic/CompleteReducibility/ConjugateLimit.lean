@@ -15,9 +15,10 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.CrossedCocycle.ClosedOrbit
 Let `G` be an affine group of finite type over an algebraically closed field `k`, and let `Γ` be a
 subgroup of `G(k)`. By definition, `Γ` is completely reducible if it is contained in a Levi subgroup
 of each dynamic parabolic subgroup `P(λ)` that contains it. Equivalently, on `Γ` the limit map of
-`P(λ)` is the conjugation by a point of the unipotent subgroup `U(λ)`. This file proves that the
-conjugation by any point of `G(k)` is enough. So `Γ` is completely reducible if and only if, for
-each `P(λ)` that contains `Γ`, the limit map on `Γ` is the conjugation by a point of `G(k)`.
+`P(λ)` is the conjugation by a point of the unipotent subgroup `U(λ)`. This file proves that `Γ` is
+completely reducible if and only if, for each `P(λ)` that contains `Γ`, the limit map on `Γ` is the
+conjugation by some point of `G(k)`. Such a point does not need to be in `U(λ)`, but then there is
+also one in `U(λ)`.
 
 The group `G` does not need to be connected, reductive or reduced, and `Γ` does not need to be
 finitely generated.
@@ -45,8 +46,8 @@ variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k H]
 
 /-- **Complete reducibility and conjugacy with limits.** A subgroup `Γ` of `G(k)` is completely
 reducible exactly when, for each `P(λ)` that contains `Γ`, the limit map agrees on `Γ` with the
-conjugation by a point of `G(k)`. In `Subgroup.isGCompletelyReducible_iff_exists_limit_eq_conj`,
-which holds over every commutative semiring, the point must be in `P(λ)`. -/
+conjugation by some point of `G(k)`. In `Subgroup.isGCompletelyReducible_iff_exists_limit_eq_conj`,
+which holds over every commutative semiring, the criterion asks for a point of `P(λ)`. -/
 theorem isGCompletelyReducible_iff_exists_limit_eq_conj_of_isAlgClosed
     {Γ : Subgroup (WithConv (H →ₐ[k] k))} :
     Γ.IsGCompletelyReducible ↔ ∀ (l : H →ₐc[k] LaurentPolynomial k) (hΓ : Γ ≤ parabolic k l),
@@ -63,10 +64,10 @@ theorem isGCompletelyReducible_iff_exists_limit_eq_conj_of_isAlgClosed
   let c : CrossedCocycle ((CommHopfAlgCat.pointsAction ρ k).comp (1 : Γ →* PUnit.{u + 1})) :=
     .ofMonoidHom Γ.subtype fun γ _ ↦ hact γ _
   have hcΓ (x : Γ) : c x = x := CrossedCocycle.ofMonoidHom_apply _ _ x
-  have hc : c.IsSemisimple ↔ Γ.IsGCompletelyReducible := by
-    rw [isSemisimple_iff_isGCompletelyReducible_range (φ := Γ.subtype) (MonoidHom.comp_one ρ) hcΓ,
-      Subgroup.range_subtype]
-  refine hc.mp (isSemisimple_iff_exists_smul_eq_of_isAlgClosed.mpr fun l d hd ↦ ?_)
+  rw [← Γ.range_subtype,
+    ← forall_exists_mem_unipotent_smul_eq_iff_isGCompletelyReducible_range
+      (MonoidHom.comp_one ρ) hcΓ]
+  refine fun l d hd ↦ hd.exists_mem_unipotent_smul_eq ?_
   rw [isCocharacterLimit_iff_of_comp_eq fun _ ↦ by ext; simp [ρ]] at hd
   simp only [hcΓ] at hd
   obtain ⟨g, hg⟩ := h l fun x hx ↦ (hd ⟨x, hx⟩).1

@@ -11,12 +11,10 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FieldPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StabilizerHopfIdeal
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SymmetricAlgebra
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.HilbertMumford
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
-import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
+import TauCeti.RingTheory.LocalRing.Card
 import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
@@ -34,16 +32,14 @@ the scheme `X` does not need to be of finite type, and the orbit does not need t
 
 ## Outline of the proof
 
-Let `G` be reduced and let `X` be of finite type. The big cell `U(λ⁻¹) P(λ)` contains an open
+Let `G` be reduced. The big cell `U(λ⁻¹) P(λ)` contains an open
 neighbourhood of `1` in `G`, and the orbit map of `q` is open onto the orbit. So each point of the
 orbit that is near `q` is `q · a v` with `a` in `P(λ)` and `v` in `U(λ⁻¹)`. This applies to
 `p · λ(t)` for some `t`. The point `p · λ(t) v⁻¹ = q · a` has a limit along `λ` and also a limit
 along `λ⁻¹`, so it is equal to its limit `q` along `λ`. As `λ` fixes `q`, the element
 `u = λ(t) v⁻¹ λ(t)⁻¹` has the required property.
 
-In general, the nilradical of `H` does not change the rational points of `G`. Finitely many
-functions on `X` detect the stabilizer of `p`, so a finite-dimensional subcomodule of `A` replaces
-`A`.
+In general, the largest reduced closed subgroup of `G` has the same rational points as `G`.
 
 ## Main results
 
@@ -67,9 +63,8 @@ variable {k H A : Type u} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k 
   [Algebra.FiniteType k H] [CommRing A] [Algebra k A]
   [ComoduleAlgebra k H A] {p q : A →ₐ[k] k}
 
-/-- The main theorem for a reduced group `G` and a scheme `X` of finite type. -/
+/-- The main theorem for a reduced group `G`. -/
 private theorem BialgHom.IsCocharacterLimit.exists_mem_unipotent_of_isReduced [IsReduced H]
-    [Algebra.FiniteType k A]
     {l : H →ₐc[k] LaurentPolynomial k} (h : l.IsCocharacterLimit p q)
     (hq : ∃ g : WithConv (H →ₐ[k] k), p.pointAct g = q) :
     ∃ u ∈ unipotent k l.oppositeCocharacter, p.pointAct u = q := by
@@ -81,7 +76,7 @@ private theorem BialgHom.IsCocharacterLimit.exists_mem_unipotent_of_isReduced [I
     rw [hq, ← AlgHom.pointAct_mul, mul_inv_cancel, AlgHom.pointAct_one]
   -- The points with `f ≠ 0` are in the big cell.
   obtain ⟨f, hf, hcell⟩ :=
-    l.oppositeCocharacter.exists_forall_ne_zero_exists_unipotent_mul_parabolic_eq (F := k) (B := k)
+    l.oppositeCocharacter.exists_forall_ne_zero_exists_unipotent_mul_parabolic_eq (B := k)
       (one_mem _) (one_mem _)
   rw [one_mul] at hf
   rw [l.oppositeCocharacter_oppositeCocharacter] at hcell
@@ -100,9 +95,11 @@ private theorem BialgHom.IsCocharacterLimit.exists_mem_unipotent_of_isReduced [I
   · exact levi_le_parabolic ((levi_oppositeCocharacter (A := k) l).symm ▸ pointsHom_mem_levi t)
   · rw [AlgHom.pointAct_mul, AlgHom.pointAct_mul, h1, ← map_inv, h.pointAct_pointsHom_eq]
 
-/-- The main theorem for a scheme `X` of finite type. -/
-private theorem BialgHom.IsCocharacterLimit.exists_mem_unipotent_of_finiteType
-    [Algebra.FiniteType k A]
+/-- **Unipotent elements reach the limits in an orbit.** Let `G = Spec H` be of finite type over an
+algebraically closed field and let it act on `Spec A`. If the limit `q` of a rational point `p`
+along a cocharacter `λ` of `G` is a translate of `p`, then it is the translate of `p` by a point of
+the dynamic unipotent subgroup `U(λ⁻¹)`. -/
+theorem BialgHom.IsCocharacterLimit.exists_mem_unipotent_pointAct_eq
     {l : H →ₐc[k] LaurentPolynomial k} (h : l.IsCocharacterLimit p q)
     (hq : ∃ g : WithConv (H →ₐ[k] k), p.pointAct g = q) :
     ∃ u ∈ unipotent k l.oppositeCocharacter, p.pointAct u = q := by
@@ -125,38 +122,6 @@ private theorem BialgHom.IsCocharacterLimit.exists_mem_unipotent_of_finiteType
   exact ⟨BialgHom.mapDomain f u,
     BialgHom.oppositeCocharacter_comp l f ▸ mapDomain_mem_unipotent f _ hu,
     (BialgHom.pointAct_corestrict f p u).symm.trans hpu⟩
-
-attribute [local instance] ComoduleAlgebra.symmetricAlgebra
-
-/-- **Unipotent elements reach the limits in an orbit.** Let `G = Spec H` be of finite type over an
-algebraically closed field and let it act on `Spec A`. If the limit `q` of a rational point `p`
-along a cocharacter `λ` of `G` is a translate of `p`, then it is the translate of `p` by a point of
-the dynamic unipotent subgroup `U(λ⁻¹)`. -/
-theorem BialgHom.IsCocharacterLimit.exists_mem_unipotent_pointAct_eq
-    {l : H →ₐc[k] LaurentPolynomial k} (h : l.IsCocharacterLimit p q)
-    (hq : ∃ g : WithConv (H →ₐ[k] k), p.pointAct g = q) :
-    ∃ u ∈ unipotent k l.oppositeCocharacter, p.pointAct u = q := by
-  obtain ⟨g, rfl⟩ := hq
-  have := Algebra.FiniteType.isNoetherianRing k H
-  obtain ⟨s, hs⟩ := p.exists_finset_forall_pointAct_eq_iff H
-  obtain ⟨V, hV, hsV⟩ := Subcomodule.exists_finite_subcomodule_of_fg (R := k) (C := H)
-    (Submodule.span k (s : Set A)) ⟨s, rfl⟩
-  have : Module.Finite k V := hV
-  let φ : SymmetricAlgebra k V →ₐ[k] A := SymmetricAlgebra.lift (Subcomodule.subtype V).toLinearMap
-  have hφ := coact_lift (Subcomodule.subtype V)
-  obtain ⟨u, hu, hpu⟩ := (h.comp_algHom hφ).exists_mem_unipotent_of_finiteType
-    ⟨g, AlgHom.pointAct_comp p g hφ⟩
-  have hfix : p.pointAct (u * g⁻¹) = p := by
-    have hV : (p.comp φ).pointAct (u * g⁻¹) = p.comp φ := by
-      rw [AlgHom.pointAct_mul, hpu, ← AlgHom.pointAct_comp p g hφ, ← AlgHom.pointAct_mul,
-        mul_inv_cancel, AlgHom.pointAct_one]
-    rw [AlgHom.pointAct_comp p _ hφ] at hV
-    have h := (hs (S := k) (u * g⁻¹)).mpr fun a ha ↦ by
-      simpa [φ] using DFunLike.congr_fun hV
-        (SymmetricAlgebra.ι k V ⟨a, hsV (Submodule.subset_span ha)⟩)
-    simpa only [Algebra.ofId_self, AlgHom.id_comp] using h
-  refine ⟨u, hu, ?_⟩
-  rw [← inv_mul_cancel_right u g, AlgHom.pointAct_mul, hfix]
 
 /-- **A closed orbit contains its limits, by unipotent elements.** If the orbit of a rational point
 `p` is closed, then each limit of `p` along a cocharacter `λ` of `G` is the translate of `p` by a

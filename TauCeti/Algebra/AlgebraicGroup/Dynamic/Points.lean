@@ -54,9 +54,11 @@ The antipode gives inverses of points and hence conjugation by the generic point
   (`BialgHom.oppositeCocharacter_comp`), with its point formulas
   `TauCeti.Cocharacter.pointsHom_oppositeCocharacter` and
   `TauCeti.Cocharacter.genericPoint_oppositeCocharacter`. For a bialgebra, its generic
-  point is a left inverse of the generic point of the original cocharacter
-  (`TauCeti.Cocharacter.genericPoint_oppositeCocharacter_mul_genericPoint`), and it is obtained by
-  inverting the variable (`TauCeti.Cocharacter.mapValue_invert_genericPoint`).
+  point is a left and right inverse of the generic point of the original cocharacter
+  (`TauCeti.Cocharacter.genericPoint_oppositeCocharacter_mul_genericPoint` and
+  `BialgHom.genericPoint_mul_genericPoint_oppositeCocharacter`), and it is obtained by inverting the
+  variable (`BialgHom.mapValue_invert_genericPoint`), which does not change a constant point
+  (`WithConv.mapValue_invert_constPoint`).
 * `BialgHom.powCocharacter`: the power `t ↦ λ(tⁿ)` of a cocharacter, with
   `BialgHom.powCocharacter_one`, `BialgHom.powCocharacter_powCocharacter`,
   `BialgHom.powCocharacter_neg_one` (the power `λ⁻¹` is the opposite cocharacter),
@@ -629,8 +631,24 @@ theorem genericPoint_oppositeCocharacter_mul_genericPoint (l : H →ₐc[R] Laur
   rw [genericPoint_eq_pointsHom, genericPoint_eq_pointsHom, pointsHom_oppositeCocharacter,
     ← map_mul, inv_mul_cancel, map_one]
 
+/-- The generic point of the opposite cocharacter is a right inverse of the generic point. -/
+@[simp]
+theorem _root_.BialgHom.genericPoint_mul_genericPoint_oppositeCocharacter
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    genericPoint A l * genericPoint A l.oppositeCocharacter = 1 := by
+  simpa only [BialgHom.oppositeCocharacter_oppositeCocharacter] using
+    genericPoint_oppositeCocharacter_mul_genericPoint (A := A) l.oppositeCocharacter
+
+/-- Inverting the variable does not change a constant point. -/
+@[simp]
+theorem _root_.WithConv.mapValue_invert_constPoint (g : WithConv (H →ₐ[R] A)) :
+    AlgHom.mapValue (LaurentPolynomial.invert.toAlgHom.restrictScalars R) (constPoint A g) =
+      constPoint A g := by
+  ext h
+  simp [constPoint_apply]
+
 /-- Reversing the cocharacter inverts the variable of the generic point. -/
-theorem mapValue_invert_genericPoint (l : H →ₐc[R] LaurentPolynomial R) :
+theorem _root_.BialgHom.mapValue_invert_genericPoint (l : H →ₐc[R] LaurentPolynomial R) :
     AlgHom.mapValue (LaurentPolynomial.invert.toAlgHom.restrictScalars R) (genericPoint A l) =
       genericPoint A l.oppositeCocharacter := by
   rw [genericPoint_eq_pointsHom, mapValue_pointsHom, genericPoint_eq_pointsHom,

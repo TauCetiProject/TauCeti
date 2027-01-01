@@ -12,14 +12,20 @@ public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 public import Mathlib.RingTheory.Smooth.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StabilizerHopfIdeal
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SymmetricAlgebra
+import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Flat
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
+import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
 import TauCeti.RingTheory.Finite.FiberPoints
 import TauCeti.RingTheory.FiniteType.PointSeparation
+import TauCeti.RingTheory.TensorProduct.Reduced
 import TauCeti.Topology.Maps.IsOpenMap
 
 /-!
@@ -58,11 +64,11 @@ The section of `q` is `AlgHom.toSection q`.
   the image of the orbit map.
 * `TauCeti.ComoduleAlgebra.smooth_range_orbitAlgHom`: in this situation the image of the orbit map
   is smooth over the field.
-* `TauCeti.ComoduleAlgebra.isOpenMap_rangeFactorization_comap_orbitAlgHom`: under the same
-  assumptions on `H` and `A`, the orbit map is open onto the orbit. The orbit does not need to be
-  closed. Over an algebraically closed field,
-  `AlgHom.exists_forall_pointAct_apply_ne_zero_exists_pointAct_eq` is this statement in terms of
-  rational points.
+* `AlgHom.isOpenMap_rangeFactorization_comap_orbitAlgHom`: under the same assumptions on `H` and
+  `A`, the orbit map is open onto the orbit. The orbit does not need to be closed.
+* `AlgHom.exists_forall_pointAct_apply_ne_zero_exists_pointAct_eq`: over an algebraically closed
+  field, the orbit map is open onto the orbit on rational points, for each `H` of finite type and
+  each `A`.
 
 ## References
 
@@ -216,7 +222,7 @@ theorem faithfullyFlat_range_orbitAlgHom
 group of finite type over a field `k`, and let `X = Spec A` be of finite type. The orbit map
 `G → X` of a rational point of `X` is open onto its image, with the topology induced from `X`. The
 orbit does not need to be closed. -/
-theorem isOpenMap_rangeFactorization_comap_orbitAlgHom (q : A →ₐ[k] k) :
+theorem _root_.AlgHom.isOpenMap_rangeFactorization_comap_orbitAlgHom (q : A →ₐ[k] k) :
     IsOpenMap (Set.rangeFactorization (PrimeSpectrum.comap (orbitAlgHom H q : A →+* H))) := by
   obtain ⟨Y, t, i, _, _, _, _, -, h⟩ := exists_flat_comp_isImmersion_eq_specMap_orbitAlgHom
     (H := H) q
@@ -227,10 +233,8 @@ theorem isOpenMap_rangeFactorization_comap_orbitAlgHom (q : A →ₐ[k] k) :
       (congrArg (fun f : Spec (.of H) ⟶ Spec (.of A) ↦ f P) h).trans (Spec.map_apply _ _)
   exact hti ▸ t.isOpenMap.rangeFactorization_comp i.isEmbedding.isInducing
 
-/-- **The orbit map is open onto the orbit, in terms of rational points.** Let `k` be algebraically
-closed. If `f` does not vanish at `g`, then the translates of `q` by points at which `f` does not
-vanish contain all points of the orbit in a principal open neighbourhood of `q · g`. -/
-theorem _root_.AlgHom.exists_forall_pointAct_apply_ne_zero_exists_pointAct_eq [IsAlgClosed k]
+/-- The theorem on rational points, for geometrically reduced `H` and for `A` of finite type. -/
+private theorem exists_forall_pointAct_ne_zero_of_finiteType [IsAlgClosed k]
     (q : A →ₐ[k] k) {g : WithConv (H →ₐ[k] k)} {f : H} (hf : g.ofConv f ≠ 0) :
     ∃ a : A, q.pointAct g a ≠ 0 ∧ ∀ g' : WithConv (H →ₐ[k] k), q.pointAct g' a ≠ 0 →
       ∃ h : WithConv (H →ₐ[k] k), h.ofConv f ≠ 0 ∧ q.pointAct h = q.pointAct g' := by
@@ -245,7 +249,7 @@ theorem _root_.AlgHom.exists_forall_pointAct_apply_ne_zero_exists_pointAct_eq [I
     rw [Set.subtypeVal_rangeFactorization, hy]
     exact AlgHom.kernelPoint_mem_basicOpen_iff _ a
   obtain ⟨W, hW, hWU⟩ := isOpen_induced_iff.mp <|
-    isOpenMap_rangeFactorization_comap_orbitAlgHom (H := H) q _
+    q.isOpenMap_rangeFactorization_comap_orbitAlgHom (H := H) _
       (PrimeSpectrum.isOpen_basicOpen (a := f))
   obtain ⟨_, ⟨a, rfl⟩, ha, haW⟩ :=
     PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open
@@ -267,6 +271,72 @@ theorem _root_.AlgHom.exists_forall_pointAct_apply_ne_zero_exists_pointAct_eq [I
     AlgHom.comp_eq_ofId_comp_iff_map_ker_le.mpr hh, Algebra.ofId_self, AlgHom.id_comp]
 
 end Factorization
+
+section RationalPoints
+
+variable {k H A : Type u} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k H]
+  [Algebra.FiniteType k H] [CommRing A] [Algebra k A] [ComoduleAlgebra k H A]
+
+attribute [local instance] symmetricAlgebra
+
+/-- The theorem on rational points, for geometrically reduced `H`. -/
+private theorem exists_forall_pointAct_ne_zero_of_isGeometricallyReduced
+    [Algebra.IsGeometricallyReduced k H] (q : A →ₐ[k] k) {g : WithConv (H →ₐ[k] k)} {f : H}
+    (hf : g.ofConv f ≠ 0) :
+    ∃ a : A, q.pointAct g a ≠ 0 ∧ ∀ g' : WithConv (H →ₐ[k] k), q.pointAct g' a ≠ 0 →
+      ∃ h : WithConv (H →ₐ[k] k), h.ofConv f ≠ 0 ∧ q.pointAct h = q.pointAct g' := by
+  have := Algebra.FiniteType.isNoetherianRing k H
+  -- A finite-dimensional subcomodule `V` of `A` contains functions that detect the stabilizer of
+  -- `q`. Then the symmetric algebra of `V` replaces `A`.
+  obtain ⟨s, hs⟩ := q.exists_finset_forall_pointAct_eq_iff H
+  obtain ⟨V, hV, hsV⟩ := Subcomodule.exists_finite_subcomodule_of_fg (R := k) (C := H)
+    (Submodule.span k (s : Set A)) ⟨s, rfl⟩
+  have : Module.Finite k V := hV
+  let φ : SymmetricAlgebra k V →ₐ[k] A := SymmetricAlgebra.lift (Subcomodule.subtype V).toLinearMap
+  have hφ (g : WithConv (H →ₐ[k] k)) : (q.comp φ).pointAct g = (q.pointAct g).comp φ :=
+    AlgHom.pointAct_comp q g (coact_lift (Subcomodule.subtype V))
+  have hφq (g h : WithConv (H →ₐ[k] k))
+      (hgh : (q.comp φ).pointAct h = (q.comp φ).pointAct g) : q.pointAct h = q.pointAct g := by
+    have hV : (q.pointAct (h * g⁻¹)).comp φ = q.comp φ := by
+      rw [← hφ, AlgHom.pointAct_mul, hgh, ← AlgHom.pointAct_mul, mul_inv_cancel,
+        AlgHom.pointAct_one]
+    have hfix : q.pointAct (h * g⁻¹) = q := by
+      simpa only [Algebra.ofId_self, AlgHom.id_comp] using
+        (hs (S := k) (h * g⁻¹)).mpr fun a ha ↦ by
+          simpa [φ] using DFunLike.congr_fun hV
+            (SymmetricAlgebra.ι k V ⟨a, hsV (Submodule.subset_span ha)⟩)
+    rw [← inv_mul_cancel_right h g, AlgHom.pointAct_mul, hfix]
+  obtain ⟨a, ha, h⟩ := exists_forall_pointAct_ne_zero_of_finiteType (q.comp φ) hf
+  simp only [hφ, AlgHom.comp_apply] at ha h
+  refine ⟨φ a, ha, fun g' hg' ↦ ?_⟩
+  obtain ⟨x, hx, hxg⟩ := h g' hg'
+  exact ⟨x, hx, hφq g' x (by rw [hφ, hφ, hxg])⟩
+
+/-- **The orbit map is open onto the orbit, in terms of rational points.** Let `G = Spec H` be an
+affine group of finite type over an algebraically closed field `k`, and let it act on an affine
+scheme `Spec A`. If `f` does not vanish at `g`, then the translates of `q` by points at which `f`
+does not vanish contain all points of the orbit in a principal open neighbourhood of `q · g`. The
+group does not need to be reduced, and `A` does not need to be of finite type. -/
+theorem _root_.AlgHom.exists_forall_pointAct_apply_ne_zero_exists_pointAct_eq
+    (q : A →ₐ[k] k) {g : WithConv (H →ₐ[k] k)} {f : H} (hf : g.ofConv f ≠ 0) :
+    ∃ a : A, q.pointAct g a ≠ 0 ∧ ∀ g' : WithConv (H →ₐ[k] k), q.pointAct g' a ≠ 0 →
+      ∃ h : WithConv (H →ₐ[k] k), h.ofConv f ≠ 0 ∧ q.pointAct h = q.pointAct g' := by
+  -- The largest reduced closed subgroup `Spec (H ⧸ I)` of `G` has the same rational points.
+  let I := HopfIdeal.reduction k H
+  let π : H →ₐc[k] H ⧸ I.toIdeal := Bialgebra.Quotient.mkBialgHom I.toIdeal
+  have hπ : Function.Surjective (BialgHom.mapDomain (A := k) π) := fun g ↦
+    I.mem_range_mapDomain_mkBialgHom_iff.mpr fun x hx ↦
+      (((HopfIdeal.mem_reduction k H).mp hx).map g.ofConv).eq_zero
+  let := Corestrict (A := A) π
+  obtain ⟨g, rfl⟩ := hπ g
+  obtain ⟨a, ha, h⟩ := exists_forall_pointAct_ne_zero_of_isGeometricallyReduced (A := A) q
+    (g := g) (f := π f) (by rwa [← BialgHom.mapDomain_apply_apply])
+  simp only [BialgHom.pointAct_corestrict] at ha h
+  refine ⟨a, ha, hπ.forall.mpr fun g' hg' ↦ ?_⟩
+  obtain ⟨x, hx, hxg⟩ := h g' hg'
+  exact ⟨BialgHom.mapDomain π x, by rwa [BialgHom.mapDomain_apply_apply], hxg⟩
+
+end RationalPoints
 
 /-- **Closed orbits are smooth, on coordinate rings.** Let `G = Spec H` be a geometrically reduced
 affine group of finite type over a field `k`, and let `X = Spec A` be of finite type. If `H` is
