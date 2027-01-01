@@ -41,8 +41,9 @@ harmonic mean of the distances from `x` to the parts of `F` on its left and on i
 distance itself when one part is empty). The function `sin r / r ^ 2`, extended by `0` to `F`, is
 bounded by the squared distance to each point of `F`, and has a derivative bounded by `3` that is
 continuous off `F`. When `F` has empty interior, the derivative oscillates by at least `1 / 2`
-on each side of each point of `F`. A series of such functions with weights `16⁻ⁿ` has the
-required derivative.
+on each side of each point of `F`. Let `gₙ` be this function for `F = Fₙ`. The series
+`∑ₙ 16⁻ⁿ (gₙ(x) - gₙ(0))` has the required derivative; subtracting the values at `0` makes it
+converge, since the `gₙ(0)` may be unbounded in `n`.
 
 ## References
 
