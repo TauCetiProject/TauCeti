@@ -8,7 +8,10 @@ module
 public import TauCeti.Analysis.Matrix.Eigenvalues.SortedRe
 public import TauCeti.Analysis.Calculus.DividedDifference.Hermite
 public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.Basic
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Analysis.Complex.IteratedDeriv
+import TauCeti.Analysis.Matrix.MatrixFunction
 
 /-!
 # Functions of a real variable on matrices with real spectrum
@@ -41,6 +44,34 @@ def realMatrixFunction (f : ℝ → ℂ) (A : Matrix n n ℂ) : Matrix n n ℂ :
 /-- The underlying jet is formed from real derivatives at the real parts of eigenvalues. -/
 theorem realMatrixFunction_def (f : ℝ → ℂ) (A : Matrix n n ℂ) :
     realMatrixFunction f A = primaryFunction A (fun μ j => iteratedDeriv j f μ.re) := (rfl)
+
+/-- On a real spectrum, restricting a complex polynomial to the real axis gives the
+usual polynomial evaluation at the matrix. -/
+@[simp]
+theorem realMatrixFunction_polynomial (p : ℂ[X])
+    (hA : spectrum ℂ A ⊆ Set.range Complex.ofReal) :
+    realMatrixFunction (fun x ↦ p.eval (x : ℂ)) A = aeval A p := by
+  rw [← matrixFunction_polynomial p A, realMatrixFunction_def, matrixFunction_def,
+    primaryFunction_eq_iff]
+  intro μ hμ j _
+  obtain ⟨x, rfl⟩ := hA hμ
+  exact p.differentiable.differentiableOn.iteratedDeriv_comp_ofReal
+    isOpen_univ j (Set.mem_univ (x : ℂ))
+
+/-- The real coordinate function recovers a matrix with real spectrum. -/
+@[simp]
+theorem realMatrixFunction_id (hA : spectrum ℂ A ⊆ Set.range Complex.ofReal) :
+    realMatrixFunction Complex.ofReal A = A := by
+  simpa only [eval_X, aeval_X] using realMatrixFunction_polynomial X hA
+
+/-- A constant function gives the corresponding scalar matrix for every spectrum. -/
+@[simp]
+theorem realMatrixFunction_const (c : ℂ) (A : Matrix n n ℂ) :
+    realMatrixFunction (fun _ ↦ c) A = algebraMap ℂ (Matrix n n ℂ) c := by
+  rw [← matrixFunction_const c A, realMatrixFunction_def, matrixFunction_def,
+    primaryFunction_eq_iff]
+  intro μ _ j _
+  simp only [iteratedDeriv_const]
 
 /-- The polynomial determined by the characteristic roots, in monomial coordinates. -/
 def realMatrixCoeffs (f : ℝ → ℂ) (A : Matrix n n ℂ) (i : Fin (Fintype.card n)) : ℂ :=
