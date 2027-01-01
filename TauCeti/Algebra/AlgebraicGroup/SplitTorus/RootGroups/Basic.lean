@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.OppositeRootRelation
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.OneParameter.Basic
 import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
@@ -37,6 +38,8 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_injective`: `x_i` is injective on points.
+* `TauCeti.SplitMaximalTorus.RootGroups.ext_rootPoints`: a system of root groups is determined by
+  the `x_i` on points.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_inr`: the differential of `x_i` on dual-number
   points.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_range_mapValue_iff`: the point `x_i(b)` comes
@@ -123,6 +126,15 @@ theorem rootPoints_ofAdd (i : ι) (a : A) :
     D.rootPoints i (.ofAdd a) =
       (D.rootHom i).hom.mapDomain ((gaPointsMulEquiv (R := R)).symm (.ofAdd a)) :=
   (rfl)
+
+/-- **Systems of root groups are equal if their root groups agree on points** with values in the
+algebras in the universe of `R`. -/
+theorem ext_rootPoints {D D' : T.RootGroups P}
+    (h : ∀ (i : ι) (A : Type u) [CommRing A] [Algebra R A] (a : A),
+      D.rootPoints i (.ofAdd a) = D'.rootPoints i (.ofAdd a)) : D = D' := by
+  ext i : 2
+  exact CommHopfAlgCat.hom_ext <| BialgHom.eq_of_mapDomain_gaPointsMulEquiv_symm_X_eq <| by
+    simpa only [rootPoints_ofAdd] using h i (Polynomial R) .X
 
 /-- The group of points `x_i(A)` is the image of the group of all `A`-points of `𝔾ₐ`. -/
 theorem range_rootPoints (i : ι) :

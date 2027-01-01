@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Product
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.IteratedTensorProduct
-import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
 /-!
 # Root groups of a product of split reductive groups
@@ -38,6 +37,8 @@ root datum `Q` on it, with an isomorphism `e` from the orthogonal sum.
   root group of this factor, followed by its embedding.
 * `TauCeti.SplitMaximalTorus.RootGroups.iteratedTensorProductPointsMulEquiv_pi_rootPoints`: the
   components of its points.
+* `TauCeti.SplitMaximalTorus.RootGroups.iteratedTensorProductPointsMulEquiv_pi_weylElement`: the
+  components of the Weyl elements of the product.
 
 ## References
 
@@ -202,5 +203,20 @@ theorem iteratedTensorProductPointsMulEquiv_pi_rootPoints {A : Type v} [CommRing
   rw [pi_rootPoints]
   exact CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_mapDomain_projectFactor.{u, v, u}
     R H _ k _
+
+/-- The components of a Weyl element of the product: the Weyl element of a root of the factor `k`
+lies in this factor. The rule fires before the evaluation of the tuple at an index. -/
+@[simp↓]
+theorem iteratedTensorProductPointsMulEquiv_pi_weylElement {A : Type v} [CommRing A] [Algebra R A]
+    (k : κ) (i : ι k) (u : Aˣ) :
+    CommHopfAlgCat.iteratedTensorProductPointsMulEquiv.{u, v, u} R (CommAlgCat.of R A) H
+        ((pi D e).weylElement (e.indexEquiv ⟨k, i⟩) u) =
+      Pi.mulSingle k ((D k).weylElement i u) := by
+  have hi : Q.reflectionPerm (e.indexEquiv ⟨k, i⟩) (e.indexEquiv ⟨k, i⟩) =
+      e.indexEquiv ⟨k, (P k).reflectionPerm i i⟩ := by
+    rw [← RootPairing.Hom.indexEquiv_reflectionPerm, RootPairing.reflectionPerm_pi_mk_mk]
+  simp only [weylElement_def, hi, map_mul, Pi.mulSingle_mul]
+  rw [iteratedTensorProductPointsMulEquiv_pi_rootPoints,
+    iteratedTensorProductPointsMulEquiv_pi_rootPoints]
 
 end TauCeti.SplitMaximalTorus.RootGroups

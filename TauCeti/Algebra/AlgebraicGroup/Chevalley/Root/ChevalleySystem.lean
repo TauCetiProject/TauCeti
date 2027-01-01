@@ -20,8 +20,6 @@ commutative ring.
 
 ## Main results
 
-* `TauCeti.DynkinType.ChevalleyDatum.mulEquiv_rootGroups_weylElement`: on points, the Weyl elements
-  of the system of root groups are Steinberg's Weyl elements.
 * `TauCeti.DynkinType.ChevalleyDatum.isChevalleySystem_rootGroups`: the root groups of a Chevalley
   group scheme are a Chevalley system.
 
@@ -39,17 +37,6 @@ namespace TauCeti.DynkinType.ChevalleyDatum
 
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
 
-/-- On points, the Weyl element of `γ` for the system of root groups of a Chevalley group scheme is
-Steinberg's Weyl element `n_γ(u)`. -/
-@[simp]
-theorem mulEquiv_rootGroups_weylElement (γ : Fin t.numRoots) (A : Type*) [CommRing A] [Algebra ℤ A]
-    (u : Aˣ) :
-    (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) (D.rootGroups.weylElement γ u) =
-      D.weylElement γ A u := by
-  rw [SplitMaximalTorus.RootGroups.weylElement_def, weylElement_def, map_mul, map_mul,
-    mulEquiv_rootGroups_rootPoints, mulEquiv_rootGroups_rootPoints,
-    coordinateRootDatum_reflectionPerm]
-
 /-- **The root groups of a Chevalley group scheme over `ℤ` are a Chevalley system.** -/
 theorem isChevalleySystem_rootGroups : D.rootGroups.IsChevalleySystem := by
   refine D.rootGroups.isChevalleySystem_of_base D.coordinateRootDatumBase fun i' hi γ ↦ ?_
@@ -57,8 +44,9 @@ theorem isChevalleySystem_rootGroups : D.rootGroups.IsChevalleySystem := by
   obtain ⟨i, rfl⟩ : ∃ i, t.simpleIndex ht i = i' := ⟨⟨i', hi⟩, Fin.ext (val_simpleIndex t ht _)⟩
   refine ⟨t.chevalleyWeylSign ht (t.simpleIndex ht i) γ, fun A _ _ a ↦ ?_⟩
   apply ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).injective
-  rw [map_mul, map_mul, mulEquiv_rootGroups_weylElement, mulEquiv_rootGroups_rootPoints,
-    mulEquiv_rootGroups_rootPoints, coordinateRootDatum_reflectionPerm, ← mul_inv_eq_iff_eq_mul,
-    weylElement_conj_rootSubgroupPoints]
+  simp only [map_mul, coordinateRootDatum_reflectionPerm]
+  rw [mulEquiv_rootGroups_weylElement, mulEquiv_rootGroups_rootPoints,
+    mulEquiv_rootGroups_rootPoints]
+  exact mul_inv_eq_iff_eq_mul.mp (D.weylElement_conj_rootSubgroupPoints ..)
 
 end TauCeti.DynkinType.ChevalleyDatum
