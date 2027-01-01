@@ -50,6 +50,8 @@ the `φ i` and forming an isobaric sum.
 * `TauCeti.Langlands.LHom.isPiWeakLift_smul_iff`, `TauCeti.Langlands.LHom.isPiWeakLift_congr`: weak
   lifts depend only on the class of `β` up to conjugation, and on the representations up to
   isomorphism.
+* `TauCeti.Langlands.LHom.isPiWeakLift_iff_image_of_cocycle_eq`: weak lifts of a family along the
+  restriction of `β` along `W' → W`, for example from the Galois form to the Weil form.
 * `TauCeti.Langlands.LHom.isPiWeakLift_blockDiagonal_iff`,
   `TauCeti.Langlands.LHom.isPiWeakLift_kroneckerPi_iff`: weak lifts along direct sums and tensor
   products in terms of Satake parameters.
@@ -178,6 +180,20 @@ theorem isPiWeakLift_smul_iff
   exact (isWeakLiftOf_congr_isConj fun x ↦
     isConj_iff.2 ⟨_, (β.piGeneralLinearHom_smul_apply g x).symm⟩).symm
 
+/-- **Weak lifts of a family and pull-back.** Let `β'` be the restriction of `β` along
+`κ : W' → W`, that is, the L-homomorphism given by the same homomorphism of affine groups and the
+restricted cocycle. A weak lift of a family along `β'`, for sets `Ψ v ⊆ W'`, is a weak lift along
+`β` for the images `κ(Ψ v)`. For the homomorphism from the Weil group to the Galois group this
+compares the two forms of the L-group. -/
+theorem isPiWeakLift_iff_image_of_cocycle_eq {W' : Type*} [Group W'] [TopologicalSpace W']
+    {κ : W' → W} {Ψ : HeightOneSpectrum O → Set W'}
+    {β' : LHom (piAction.{0, 0} fun i ↦ (1 : W' →* Aut (coordinateHopfAlgebra ℂ (n i))))
+      (1 : W' →* Aut (coordinateHopfAlgebra ℂ m))}
+    (hhom : β'.hom = β.hom) (hcocycle : ∀ w, β'.cocycle w = β.cocycle (κ w)) :
+    β'.IsPiWeakLift Ψ π P ↔ β.IsPiWeakLift (fun v ↦ κ '' Ψ v) π P := by
+  simp only [isPiWeakLift_iff, β.piGeneralLinearHom_apply_of_cocycle_eq κ hhom hcocycle,
+    Set.forall_mem_image]
+
 /-- A weak lift along `ψ` of a weak lift of a family along `β` is a weak lift of the family along
 `ψ ∘ β`. -/
 theorem IsWeakLift.comp_isPiWeakLift {Q : Representation ℂ (GL (Fin l) (FiniteAdeleRing O F)) V''}
@@ -253,6 +269,22 @@ theorem isPiWeakLift_kroneckerPi_iff {e : (∀ i, Fin (n i)) ≃ Fin m} :
         (e.reindexGL ℂ (GeneralLinearGroup.kroneckerPiHom ℂ (fun i ↦ Fin (n i)) t))) := by
   simp only [isPiWeakLift_iff, piGeneralLinearHom_kroneckerPi_apply, Set.Nonempty,
     forall_exists_index]
+
+/-- Weak lifts along the direct sum for the group `W'` and the sets `Ψ v` are weak lifts along the
+direct sum for `W` and the images of the `Ψ v` under `κ : W' → W`. -/
+theorem isPiWeakLift_blockDiagonal_iff_image {W' : Type*} [Group W'] [TopologicalSpace W']
+    (κ : W' → W) {Ψ : HeightOneSpectrum O → Set W'} {e : (Σ i, Fin (n i)) ≃ Fin m} :
+    (blockDiagonal ℂ W' e).IsPiWeakLift Ψ π P ↔
+      (blockDiagonal ℂ W e).IsPiWeakLift (fun v ↦ κ '' Ψ v) π P :=
+  isPiWeakLift_iff_image_of_cocycle_eq (by simp) (by simp)
+
+/-- Weak lifts along the tensor product for the group `W'` and the sets `Ψ v` are weak lifts along
+the tensor product for `W` and the images of the `Ψ v` under `κ : W' → W`. -/
+theorem isPiWeakLift_kroneckerPi_iff_image {W' : Type*} [Group W'] [TopologicalSpace W']
+    (κ : W' → W) {Ψ : HeightOneSpectrum O → Set W'} {e : (∀ i, Fin (n i)) ≃ Fin m} :
+    (kroneckerPi ℂ W' e).IsPiWeakLift Ψ π P ↔
+      (kroneckerPi ℂ W e).IsPiWeakLift (fun v ↦ κ '' Ψ v) π P :=
+  isPiWeakLift_iff_image_of_cocycle_eq (by simp) (by simp)
 
 end Forms
 

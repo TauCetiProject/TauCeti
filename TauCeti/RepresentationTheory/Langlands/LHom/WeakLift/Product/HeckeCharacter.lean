@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Langlands.DeterminantSatake
-public import TauCeti.RepresentationTheory.Langlands.LHom.Product.WeakLift
+public import TauCeti.RepresentationTheory.Langlands.LHom.WeakLift.Product.Basic
 import TauCeti.Data.Fintype.Fin
 
 /-!

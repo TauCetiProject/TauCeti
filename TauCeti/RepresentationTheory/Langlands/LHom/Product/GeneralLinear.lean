@@ -35,6 +35,8 @@ products `GL₂ × GL₂ → GL₄` and `GL₂ × GL₃ → GL₆`.
 
 * `TauCeti.Langlands.LHom.generalLinearHom_comp_pi_apply`: the matrix part of `β ∘ (φ i)ᵢ` is
   `(t, w) ↦ β((φ i (t, w))ᵢ, w)`.
+* `TauCeti.Langlands.LHom.piGeneralLinearHom_apply_of_cocycle_eq`: the matrix part of the
+  restriction of `β` along `W' → W`.
 * `TauCeti.Langlands.LHom.piGeneralLinearHom_blockDiagonal_apply`,
   `TauCeti.Langlands.LHom.piGeneralLinearHom_kroneckerPi_apply`: the matrix parts of the direct sum
   and the tensor product are the block diagonal matrix and the Kronecker product.
@@ -123,6 +125,19 @@ theorem piGeneralLinearHom_smul_apply
     (g • β).piGeneralLinearHom x =
       pointsMulEquiv m g * β.piGeneralLinearHom x * (pointsMulEquiv m g)⁻¹ := by
   simp [piGeneralLinearHom]
+
+/-- **Matrix parts and pull-back.** Let `β'` be the restriction of `β` along `κ : W' → W`, that is,
+the L-homomorphism given by the same homomorphism of affine groups and the restricted cocycle. Its
+matrix part is `(t, w) ↦ β(t, κ(w))`. As in `comp_pi_comap`, the L-homomorphism `β'` cannot be
+replaced by `β.comap κ`. -/
+theorem piGeneralLinearHom_apply_of_cocycle_eq {W' : Type*} [Group W'] [TopologicalSpace W']
+    (κ : W' → W)
+    {β' : LHom (piAction.{u, u} fun i ↦ (1 : W' →* Aut (coordinateHopfAlgebra E (n i))))
+      (1 : W' →* Aut (coordinateHopfAlgebra E m))}
+    (hhom : β'.hom = β.hom) (hcocycle : ∀ w, β'.cocycle w = β.cocycle (κ w))
+    (x : (∀ i, GL (Fin (n i)) E) × W') :
+    β'.piGeneralLinearHom x = β.piGeneralLinearHom (x.1, κ x.2) := by
+  rw [piGeneralLinearHom_apply, piGeneralLinearHom_apply, hhom, hcocycle]
 
 /-- **The matrix part of `β ∘ (φ i)ᵢ`** is `(t, w) ↦ β((φ i (t, w))ᵢ, w)`. -/
 @[simp]

@@ -44,7 +44,8 @@ If one factor is block diagonal, so is the product, along the induced splitting 
 Exchanging the two factors of the index set exchanges the two arguments of `kroneckerHom`
 (`Matrix.GeneralLinearGroup.kroneckerHom_smul_comp_swap`).
 The Kronecker product of a finite family of invertible matrices is
-`Matrix.GeneralLinearGroup.kroneckerPiHom`.
+`Matrix.GeneralLinearGroup.kroneckerPiHom`; for two factors it is `kroneckerHom`
+(`Matrix.GeneralLinearGroup.reindexGL_kroneckerPiHom_finTwo`).
 -/
 
 public section
@@ -268,6 +269,14 @@ theorem coe_kroneckerPiHom (g : ∀ s, GL (m s) R) :
       kroneckerPi fun s ↦ (g s : Matrix (m s) (m s) R) := by
   simp [kroneckerPiHom]
 
+/-- For two factors, `kroneckerPiHom` is `kroneckerHom`, up to the bijection of the index sets. -/
+theorem reindexGL_kroneckerPiHom_finTwo {m : Fin 2 → Type*} [∀ s, Fintype (m s)]
+    [∀ s, DecidableEq (m s)] (g : ∀ s, GL (m s) R) :
+    (piFinTwoEquiv m).reindexGL R (kroneckerPiHom R m g) = kroneckerHom (g 0, g 1) :=
+  Units.ext <| by
+    rw [Equiv.coe_reindexGL, coe_kroneckerPiHom, coe_kroneckerHom, ← Matrix.reindex_apply,
+      reindex_kroneckerPi_finTwo]
+
 end Pi
 
 section CommRing
@@ -322,6 +331,18 @@ theorem map_kroneckerHom {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A 
         Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) g.2) :=
   Units.ext <| by simp [map_kronecker]
 
+/-- Entrywise application of a ring homomorphism commutes with Kronecker products of finite families
+of invertible matrices. -/
+@[simp]
+theorem map_kroneckerPiHom {A B S : Type*} [CommSemiring A] [CommSemiring B] [Fintype S]
+    [DecidableEq S] {m : S → Type*} [∀ s, Fintype (m s)] [∀ s, DecidableEq (m s)] (f : A →+* B)
+    (g : ∀ s, GL (m s) A) :
+    Units.map (MonoidHom.ofClass (f.mapMatrix (m := ∀ s, m s)))
+        (GeneralLinearGroup.kroneckerPiHom A m g) =
+      GeneralLinearGroup.kroneckerPiHom B m fun s ↦
+        Units.map (MonoidHom.ofClass (f.mapMatrix (m := m s))) (g s) :=
+  Units.ext <| by simp [map_kroneckerPi]
+
 end RingHom
 
 namespace Matrix.GeneralLinearGroup
@@ -355,5 +376,12 @@ mapped factors. -/
 @[simp] theorem map_kroneckerHom (f : R →+* S) (P : GL m R × GL n R) :
     map f (kroneckerHom P) = kroneckerHom (map f P.1, map f P.2) := by
   simp only [map_eq_unitsMap, RingHom.map_kroneckerHom]
+
+/-- The general linear group map takes the Kronecker product of a finite family to the Kronecker
+product of the mapped factors. -/
+@[simp] theorem map_kroneckerPiHom {ι : Type*} [Fintype ι] [DecidableEq ι] {m : ι → Type*}
+    [∀ i, Fintype (m i)] [∀ i, DecidableEq (m i)] (f : R →+* S) (g : ∀ i, GL (m i) R) :
+    map f (kroneckerPiHom R m g) = kroneckerPiHom S m fun i ↦ map f (g i) := by
+  simp only [map_eq_unitsMap, RingHom.map_kroneckerPiHom]
 
 end Matrix.GeneralLinearGroup
