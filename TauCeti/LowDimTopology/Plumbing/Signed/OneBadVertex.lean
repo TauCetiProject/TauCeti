@@ -12,18 +12,23 @@ public import TauCeti.LowDimTopology.Plumbing.Weight.OneBadVertex
 import TauCeti.Data.Finset.Basic
 
 /-!
-# The reduction theorem for the lattice complex of a plumbing tree with at most one bad vertex
+# Contracting the lattice complex of a plumbing tree with at most one bad vertex
 
 Let `P` be a plumbing tree and `b` a vertex, such that every other vertex has framing at most minus
 its degree; that is, no vertex other than `b` is bad. The framing of `b` is arbitrary. This file
 contracts the completed oriented lattice complex of `P` over `R[[U]]`, for an arbitrary commutative
 ring `R`, whose generators are all the cubes `(y, E)` of the lattice `ℤ^V`. The retract is a
 module with a differential, of chains on a much smaller set of generators: the cubes `(x(c), ∅)` and
-`(x(c), {b})`, for `c ∈ ℤ`, where `x(c)` is a lattice point with coordinate `c` at `b`. Its
-differential is not computed here. This is the reduction theorem of László and Némethi for one bad
-vertex, at the level of chain complexes. The contracting homotopy raises the dimension of the cubes
-by at most one, and the inclusion of the retract takes values in the chains on cubes of dimension at
-most one.
+`(x(c), {b})`, for `c ∈ ℤ`, where `x(c)` is a lattice point with coordinate `c` at `b`. The
+contracting homotopy raises the dimension of the cubes by at most one, and the inclusion of the
+retract takes values in the chains on cubes of dimension at most one.
+
+This is a chain-level form of the reduction of rank which underlies the reduction theorem of László
+and Némethi, for one bad vertex. It says less than that theorem, which identifies the lattice
+cohomology with that of the lattice of rank one with the weight `c ↦ χ_k(x(c))`, for specific points
+`x(c)`. Here the differential of the retract is not computed, and it is not identified with the
+differential of the reduced lattice complex. The statement records only the coordinate at `b` of the
+points `x(c)`.
 
 ## The matching
 
@@ -532,13 +537,17 @@ private theorem Descent.isAcyclicMatching {P : PlumbingGraph V} {k : P.character
     · have := (P.isFaceMonotone_plumbingCube_characteristicWeight k).le_of_coface hu h
       lia
 
-/-- **The reduction theorem for a plumbing tree with at most one bad vertex.** Let `P` be a plumbing
-tree in which every vertex other than `b` has framing at most minus its degree, and let `R` be a
-commutative ring. Then there are lattice points `x c`, one for each value `c` of the coordinate at
-`b`, such that the completed oriented lattice complex over `R[[U]]` contracts onto a differential
+/-- **Contracting the lattice complex of a plumbing tree with at most one bad vertex.** Let `P` be a
+plumbing tree in which every vertex other than `b` has framing at most minus its degree, and let `R`
+be a commutative ring. Then there are lattice points `x c`, one for each value `c` of the coordinate
+at `b`, such that the completed oriented lattice complex over `R[[U]]` contracts onto a differential
 `dN` on the chains on the cubes based at the points `x c` whose only possible direction is `b`. The
 contracting homotopy raises the dimension of the cubes by at most one, and the inclusion takes
-values in the chains on cubes of dimension at most one. -/
+values in the chains on cubes of dimension at most one.
+
+The differential `dN` is not computed, and the points `x c` are not specified beyond their
+coordinate at `b`. In particular, `dN` is not identified with the differential of the reduced
+lattice complex of László and Némethi. -/
 public theorem exists_linearSpecialContraction_completedSignedLatticeDifferential
     (P : PlumbingGraph V) (R : Type*) [CommRing R] (hT : P.toSimpleGraph.IsTree)
     (hP : ∀ v ≠ b, P.weight v + P.toSimpleGraph.degree v ≤ 0) (k : P.characteristicVectors) :

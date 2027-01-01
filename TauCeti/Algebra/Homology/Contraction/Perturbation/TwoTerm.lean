@@ -45,8 +45,6 @@ namespace TauCeti
 
 namespace LinearSpecialContraction
 
-section Semiring
-
 variable {R M N : Type*} [Semiring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {dM : Module.End R M} {dN : Module.End R N} (c : LinearSpecialContraction dM dN)
   {δ : Module.End R M} {F : ℕ → Submodule R M}
@@ -58,14 +56,6 @@ theorem isUnit_one_add_mul_homotopy_of_map_le (hF₀ : F 0 = ⊥) (hF : ∀ x, �
     IsUnit (1 + δ * c.homotopy) :=
   (Module.End.isUnit_iff _).2 <| Module.End.bijective_of_sub_mem_filtration hF₀ hF fun q z hz ↦ by
     simpa using hδ q ⟨_, hh _ ⟨z, hz, rfl⟩, rfl⟩
-
-end Semiring
-
-section Ring
-
-variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-  {dM : Module.End R M} {dN : Module.End R N} (c : LinearSpecialContraction dM dN)
-  {δ : Module.End R M} {F : ℕ → Submodule R M}
 
 /-- **Perturbing a complex which contracts onto two adjacent degrees.** Let `dM` contract onto `dN`,
 and let `F 0 = 0 ≤ F 1 ≤ F 2 ≤ ⋯` be an exhaustive filtration of `M` such that the contracting
@@ -83,8 +73,6 @@ theorem nonempty_linearHomotopyEquiv_add (hF₀ : F 0 = ⊥) (hF : ∀ x, ∃ n,
   rw [c.perturbedDifferential_eq_of_comp_incl_eq_zero hδi] at c'
   exact ⟨c'.toLinearContraction.toLinearHomotopyEquiv.symm.trans
     c.toLinearContraction.toLinearHomotopyEquiv⟩
-
-end Ring
 
 end LinearSpecialContraction
 

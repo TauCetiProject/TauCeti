@@ -461,7 +461,7 @@ variable {R} {w : PlumbingCube V → ℤ} {C D : PlumbingCube V}
 
 /-- **Only the cofaces of a cube have it in their boundary.** If the coefficient of `X ^ i` at `D`
 in the oriented weighted boundary of `C` is nonzero, then `C` is one of the two cofaces of `D` in a
-direction `u ∉ D`, and `i = w C - w D`. -/
+direction `u ∉ D`, and `i = (w C - w D).toNat`, which is `w C - w D` when `w D ≤ w C`. -/
 theorem exists_of_coeff_signedWeightedBoundaryOnGenerator_ne_zero {i : ℕ}
     (h : (signedWeightedBoundaryOnGenerator R w C D).coeff i ≠ 0) :
     ∃ u ∉ D.directions, (C = ⟨D.base, insert u D.directions⟩ ∨

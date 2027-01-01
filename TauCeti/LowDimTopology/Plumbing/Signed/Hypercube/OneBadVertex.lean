@@ -22,7 +22,7 @@ dispose of these.
 For a plumbing tree with at most one bad vertex, no information on them is needed: the total complex
 of `H` is homotopy equivalent to the completed oriented lattice complex whatever they are. The
 lattice complex contracts onto chains on cubes of dimension zero and one, by a homotopy which raises
-the dimension of the cubes by at most one, by the reduction theorem
+the dimension of the cubes by at most one
 (`TauCeti.PlumbingGraph.exists_linearSpecialContraction_completedSignedLatticeDifferential`), and
 the higher arrows lower the dimension of the cubes by at least two. So by the perturbation lemma
 they do not change the homotopy type
