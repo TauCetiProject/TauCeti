@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Coweight.Basic
+public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.LieAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Values
 public import TauCeti.RingTheory.LaurentSeries.PrincipalPart
 
@@ -21,12 +22,18 @@ with values in `t⁻¹R[t⁻¹]` to the sum over the characters `α` of the subm
 `t^(⟨α, λ⟩ - 1) R[t⁻¹] ⊗ 𝔤_α`, and likewise for values in `t^(a - 1) R[t⁻¹]` with any `a : ℤ`. The
 sum is direct by `TauCeti.Bialgebra.iSupIndep_tangentTensor`.
 
+For the group `D(M)` itself, a tangent vector `d` with values in `R⸨t⸩` defines the loop
+`(1 + ε d) t^λ` over the dual numbers `R[ε]`. Its value at a character `x` is
+`t^⟨x, λ⟩ (1 + ε d(x))`, where `d(x)` is the differential of `x` at `d`.
+
 ## Main results
 
 * `Derivation.adDerivation_loopPoint_tmul_of_mem_adjointWeightSpace`: `Ad(t^λ)` multiplies the
   tangent vectors of weight `α` by `t^⟨α, λ⟩`.
 * `TauCeti.Bialgebra.adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup`: the weight
   decomposition.
+* `TauCeti.HopfAlgebra.derivationMulEquivLoopTangentKer_mul_loopPoint_apply_single_mem_lattice_iff`:
+  the orders of the values of the loop `(1 + ε d) t^λ` of `D(M)` at characters.
 
 ## References
 
@@ -37,7 +44,7 @@ sum is direct by `TauCeti.Bialgebra.iSupIndep_tangentTensor`.
 
 public section
 
-open scoped LaurentSeries TensorProduct
+open scoped DualNumber LaurentSeries TensorProduct
 
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `loopGroup`.
 attribute [local instance 1100] HahnSeries.instAlgebra
@@ -79,3 +86,42 @@ theorem adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup (R : Type*)
     map_mulRight_single_one_principalPartSubmodule]
 
 end TauCeti.Bialgebra
+
+namespace TauCeti.HopfAlgebra
+
+open _root_.TrivSqZeroExt Cocharacter DiagonalizableGroup _root_.TauCeti.LaurentSeries
+
+variable {k : Type*} [CommRing k] {M : Type*} [CommGroup M] {ψ : M →* Multiplicative ℤ}
+
+/-- **The values of the loop `(1 + ε d) t^λ`** of a diagonalizable group `D(M)`, for a tangent
+vector `d` of `D(M)` with values in `R⸨t⸩`. The value at a character `x` lies in `tᵃ R[ε]⟦t⟧`
+exactly when `t^⟨x, λ⟩` lies in `tᵃ R⟦t⟧` and the differential `d(x)` of `x` lies in
+`t^(a - ⟨x, λ⟩) R⟦t⟧`. If `R ≠ 0`, the first condition is `a ≤ ⟨x, λ⟩`. -/
+theorem derivationMulEquivLoopTangentKer_mul_loopPoint_apply_single_mem_lattice_iff {R : Type*}
+    [CommRing R] [Algebra k R]
+    {d : Derivation k (MonoidAlgebra k M) (Bialgebra.CounitAlgebra k (MonoidAlgebra k M) R⸨X⸩)}
+    {a : ℤ} {x : M} :
+    ((derivationMulEquivLoopTangentKer k (MonoidAlgebra k M) R (.ofAdd d)).val *
+      loopPoint R[ε] ((BialgHom.id k (MonoidAlgebra k M)).cocharacter ψ)).ofConv
+        (MonoidAlgebra.single x 1) ∈ lattice k R[ε] a ↔
+      HahnSeries.single (pairing x ψ) (1 : R) ∈ lattice k R a ∧
+        Bialgebra.CounitAlgebra.algEquivSelf k (MonoidAlgebra k M) R⸨X⸩
+          (d (MonoidAlgebra.single x 1)) ∈ lattice k R (a - pairing x ψ) := by
+  have h1 (n : ℤ) : (algebraMap k R⸨X⸩ (Coalgebra.counit (MonoidAlgebra.single x (1 : k)))).coeff
+      (n - pairing x ψ) = (HahnSeries.single (pairing x ψ) (1 : R)).coeff n := by
+    rw [MonoidAlgebra.counit_single, CommSemiring.counit_apply, map_one,
+      ← HahnSeries.single_zero_one]
+    simp [HahnSeries.coeff_single, sub_eq_zero]
+  have hv : ((derivationMulEquivLoopTangentKer k (MonoidAlgebra k M) R (.ofAdd d)).val *
+      loopPoint R[ε] ((BialgHom.id k (MonoidAlgebra k M)).cocharacter ψ)).ofConv
+        (MonoidAlgebra.single x 1) = HahnSeries.single (pairing x ψ) 1 *
+          (derivationMulEquivLoopTangentKer k (MonoidAlgebra k M) R (.ofAdd d)).val.ofConv
+            (MonoidAlgebra.single x 1) := by
+    simp [AlgHom.convMul_apply, loopPoint_apply_single, mul_comm]
+  simp only [hv, mem_lattice_iff, HahnSeries.coeff_single_mul, one_mul, TrivSqZeroExt.ext_iff,
+    coeff_derivationMulEquivLoopTangentKer_apply_ofConv, toAdd_ofAdd, fst_add, snd_add, fst_inl,
+    fst_inr, snd_inl, snd_inr, add_zero, zero_add, fst_zero, snd_zero, h1, forall₂_and]
+  refine and_congr_right fun _ ↦ ⟨fun h n hn ↦ ?_, fun h n hn ↦ h _ (by omega)⟩
+  simpa using h (n + pairing x ψ) (by omega)
+
+end TauCeti.HopfAlgebra
