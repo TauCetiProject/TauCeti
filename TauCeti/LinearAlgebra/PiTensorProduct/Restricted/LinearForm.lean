@@ -121,7 +121,7 @@ theorem eq_smul_dualTprod {ℓ : Dual R (RestrictedTensor R W w)} {l : ∀ i, Du
   have hsupp {f : ∀ i, W i} (hf : {i | f i ≠ w i}.Finite) :
       Function.HasFiniteMulSupport fun i ↦ l i (f i) :=
     finite_setOf_map_ne l (hf₀.subset fun i hi h ↦ hi (by rw [← h, h₀])) hf
-  refine hom_ext_tprod (update_induction hf₀ (by simp [h₀]) fun f hf j ih ↦ ?_)
+  refine hom_ext_tprod (hf₀.induction_update (by simp [h₀]) fun f hf j ih ↦ ?_)
   -- Changing one entry of a pure tensor from `f₀ j` to `f j` multiplies the value of `ℓ` by
   -- `l j (f j)`.
   have hstep : ℓ (tprod R w f hf) = l j (f j) * ℓ (tprodUpdate R f hf j (f₀ j)) := by
@@ -190,7 +190,7 @@ theorem rank_submodule_dual_le_one_of_forall_comp_tprodUpdate_mem
     (Subtype.ext ?_)).2)
   suffices ℓ.val (tprod R w f₀ hf₀) • ℓ'.val = ℓ'.val (tprod R w f₀ hf₀) • ℓ.val by
     simp [this]
-  refine hom_ext_tprod (update_induction hf₀ (by simp [mul_comm]) fun f hf j ih ↦ ?_)
+  refine hom_ext_tprod (hf₀.induction_update (by simp [mul_comm]) fun f hf j ih ↦ ?_)
   have hstep (m : L) : ℓ.val (tprod R w f₀ hf₀) * m.val (tprod R w f hf) =
       m.val (tprodUpdate R f hf j (f₀ j)) * ℓ.val (tprodUpdate R f₀ hf₀ j (f j)) := by
     simpa using LinearMap.congr_fun (Module.Dual.apply_smul_eq_apply_smul_of_rank_le_one (hE j)

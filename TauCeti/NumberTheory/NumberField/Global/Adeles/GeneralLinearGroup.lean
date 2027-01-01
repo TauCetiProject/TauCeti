@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod.Inclusion
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Inclusion
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Prod.Inclusion
 
 /-!
 # Invertible matrices over the adeles from their infinite and finite parts
@@ -54,12 +54,23 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 variable (R) in
 /-- The invertible matrix `(x, 1)` over `𝔸 = K_∞ × 𝔸_f`, for `x ∈ GL_ι(K_∞)`. -/
-@[expose] def ofInfiniteGL : GL ι (InfiniteAdeleRing K) →* GL ι (AdeleRing R K) :=
+def ofInfiniteGL : GL ι (InfiniteAdeleRing K) →* GL ι (AdeleRing R K) :=
   inlGL (FiniteAdeleRing R K)
 
 /-- The invertible matrix `(1, y)` over `𝔸 = K_∞ × 𝔸_f`, for `y ∈ GL_ι(𝔸_f)`. -/
-@[expose] def ofFiniteGL : GL ι (FiniteAdeleRing R K) →* GL ι (AdeleRing R K) :=
+def ofFiniteGL : GL ι (FiniteAdeleRing R K) →* GL ι (AdeleRing R K) :=
   inrGL (InfiniteAdeleRing K)
+
+variable (R) in
+/-- `ofInfiniteGL` is the embedding `inlGL` for the product `𝔸 = K_∞ × 𝔸_f`. -/
+theorem ofInfiniteGL_def :
+    ofInfiniteGL (K := K) (ι := ι) R = inlGL (FiniteAdeleRing R K) :=
+  (rfl)
+
+/-- `ofFiniteGL` is the embedding `inrGL` for the product `𝔸 = K_∞ × 𝔸_f`. -/
+theorem ofFiniteGL_def :
+    ofFiniteGL (R := R) (K := K) (ι := ι) = inrGL (InfiniteAdeleRing K) :=
+  (rfl)
 
 /-- The entries of `(x, 1)`. -/
 @[simp]
