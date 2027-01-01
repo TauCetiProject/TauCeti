@@ -47,6 +47,8 @@ the image of a compact subset of the group
 
 * `TauCeti.isOpenMap_smul_orbit_of_isLocallyClosed`: the orbit map onto a locally closed orbit is
   open.
+* `TauCeti.smul_singleton_mem_nhds_of_isOpen_orbit`: if the orbit of `x` is open, then `U • {x}`
+  is a neighbourhood of `x` for every neighbourhood `U` of `1`.
 * `TauCeti.exists_isCompact_subset_image_smul_of_isLocallyClosed`: compact subsets of a locally
   closed orbit lift to compact subsets of the group.
 * `TauCeti.isEmbedding_of_isLocallyClosed_range`: an equivariant injection `G ⧸ H → X` with
@@ -67,6 +69,7 @@ the image of a compact subset of the group
 public section
 
 open Set Function Topology MulAction
+open scoped Pointwise
 
 namespace TauCeti
 
@@ -82,6 +85,21 @@ theorem isOpenMap_smul_orbit_of_isLocallyClosed [SigmaCompactSpace G] [LocallyCo
     IsOpenMap fun g : G ↦ g • (⟨x, mem_orbit_self x⟩ : orbit G x) :=
   have : LocallyCompactSpace (orbit G x) := h.locallyCompactSpace
   isOpenMap_smul_of_sigmaCompact _
+
+/-- **Small translates of a point with open orbit form a neighbourhood.** For a σ-compact
+topological group `G` acting continuously on a locally compact Hausdorff space, if the orbit of `x`
+is open then `U • {x}` is a neighbourhood of `x` for every neighbourhood `U` of `1`. Without
+σ-compactness this fails: the real line with the discrete topology acting on `ℝ` by translation
+has the open orbit `ℝ`, but `{0} • {x} = {x}` is not a neighbourhood of `x`. -/
+theorem smul_singleton_mem_nhds_of_isOpen_orbit [SigmaCompactSpace G] [LocallyCompactSpace X]
+    [T2Space X] {x : X} (h : IsOpen (orbit G x)) {U : Set G} (hU : U ∈ 𝓝 1) :
+    U • ({x} : Set X) ∈ 𝓝 x := by
+  have h1 := (isOpenMap_smul_orbit_of_isLocallyClosed h.isLocallyClosed).image_mem_nhds hU
+  rw [one_smul] at h1
+  rw [smul_singleton]
+  convert h.isOpenMap_subtypeVal.image_mem_nhds h1 using 1
+  rw [image_image]
+  simp only [orbit.coe_smul]
 
 /-- **Compact subsets of a locally closed orbit come from compact subsets of the group.** For a
 σ-compact locally compact group `G` acting continuously on a locally compact Hausdorff space, every

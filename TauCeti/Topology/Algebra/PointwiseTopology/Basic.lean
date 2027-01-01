@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
+public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.ProperAction.Basic
@@ -68,6 +69,9 @@ The conjugation action of `H` on `M →* H` is jointly continuous
   `MonoidHom.isClosedEmbedding_precomp_of_surjective`: precomposition with a surjection.
 * `TauCeti.PointwiseTopology.isEmbedding_eval_generators` and
   `TauCeti.PointwiseTopology.isClosedEmbedding_eval_generators`: evaluation at a generating family.
+* `TauCeti.PointwiseTopology.instLocallyCompactSpace` and
+  `TauCeti.PointwiseTopology.instDiscreteTopology`: for finitely generated `Γ`, the space
+  `Γ →* H` is locally compact when `H` is locally compact and Hausdorff, and discrete when `H` is.
 * `TauCeti.PointwiseTopology.continuous_conjAct_smul`: continuity of conjugation.
 * `TauCeti.PointwiseTopology.instProperSMulConjAct`: conjugation by a compact Hausdorff group is a
   proper action.
@@ -320,6 +324,26 @@ theorem continuous_iff_of_closure_eq_top (hs : Subgroup.closure (Set.range s) = 
     {X : Type*} [TopologicalSpace X] {f : X → Γ →* H} :
     Continuous f ↔ ∀ i, Continuous fun y ↦ f y (s i) :=
   (isEmbedding_eval_generators hs).isInducing.continuous_iff.trans continuous_pi_iff
+
+/-- **Homomorphisms of a finitely generated group into a locally compact group form a locally
+compact space.** For a finite generating set `S` of `Γ` and a locally compact Hausdorff topological
+group `H`, the space `Γ →* H` is a closed subspace of the locally compact space `H^S`. -/
+instance instLocallyCompactSpace [Group.FG Γ] [T2Space H] [LocallyCompactSpace H] :
+    LocallyCompactSpace (Γ →* H) := by
+  obtain ⟨S, hS, hfin⟩ := Group.fg_iff.1 ‹Group.FG Γ›
+  have := hfin.to_subtype
+  exact (isClosedEmbedding_eval_generators (H := H) (s := ((↑) : S → Γ))
+    (by rwa [Subtype.range_coe])).locallyCompactSpace
+
+omit [IsTopologicalGroup H] in
+/-- **Homomorphisms of a finitely generated group into a discrete group form a discrete space.**
+For a finite generating set `S` of `Γ`, the space `Γ →* H` is a subspace of the discrete space
+`H^S`. -/
+instance instDiscreteTopology [Group.FG Γ] [DiscreteTopology H] : DiscreteTopology (Γ →* H) := by
+  obtain ⟨S, hS, hfin⟩ := Group.fg_iff.1 ‹Group.FG Γ›
+  have := hfin.to_subtype
+  exact (isEmbedding_eval_generators (H := H) (s := ((↑) : S → Γ))
+    (by rwa [Subtype.range_coe])).discreteTopology
 
 end Generators
 
