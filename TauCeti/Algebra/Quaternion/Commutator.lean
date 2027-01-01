@@ -7,11 +7,14 @@ module
 
 public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.GroupTheory.Commutator.Basic
+public import Mathlib.RingTheory.SimpleRing.Defs
 public import TauCeti.Algebra.Quaternion.NormForm
+import TauCeti.Algebra.CentralSimple.Wedderburn
 import TauCeti.Algebra.Quaternion.CentralSimple
 import TauCeti.Algebra.Quaternion.SpecialLinear
 import TauCeti.Algebra.Quaternion.SplittingCriterion
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.FinTwo
 
 /-!
 # Quaternions of reduced norm one are products of commutators
@@ -38,6 +41,9 @@ elements.
   `ℍ[K,a,b]` form the commutator subgroup, for `2`, `a` and `b` invertible in the field `K`.
 * `TauCeti.QuaternionAlgebra.isAbelianization_units_map_normFormMonoidHom`: if every element of
   `Kˣ` is a reduced norm, then the reduced norm exhibits `Kˣ` as the abelianization of `ℍ[K,a,b]ˣ`.
+* `TauCeti.QuaternionAlgebra.ker_units_map_normFormMonoidHom_le_of_one_add_mem`: a normal subgroup
+  of the unit group of a simple quaternion algebra that contains `1 + n` for some `n ≠ 0` with
+  `n² = 0` contains the units of reduced norm one.
 
 ## References
 
@@ -92,6 +98,34 @@ theorem mem_commutatorSet_of_normForm_eq_one (hD : ∀ x : ℍ[K,c₁,c₂,c₃]
   simp [commutatorElement_def, ← mul_assoc, ← key]
 
 end Division
+
+section Split
+
+/-- A normal subgroup of the unit group of a simple quaternion algebra that contains `1 + n` for a
+nonzero element `n` of square zero contains every unit of reduced norm one. -/
+theorem ker_units_map_normFormMonoidHom_le_of_one_add_mem {K : Type*} [Field K] {c₁ c₂ c₃ : K}
+    [IsSimpleRing ℍ[K,c₁,c₂,c₃]] {N : Subgroup ℍ[K,c₁,c₂,c₃]ˣ} [N.Normal]
+    {n : ℍ[K,c₁,c₂,c₃]} (hn₀ : n ≠ 0) (hn : n * n = 0)
+    {u : ℍ[K,c₁,c₂,c₃]ˣ} (hu : u ∈ N) (hun : u.val = 1 + n) :
+    (Units.map (normFormMonoidHom c₁ c₂ c₃)).ker ≤ N := by
+  rcases IsSimpleRing.isDomain_or_nonempty_algEquiv_matrix (K := K) (A := ℍ[K,c₁,c₂,c₃])
+    Nat.prime_two (finrank_eq_four c₁ c₂ c₃) with hD | ⟨⟨e⟩⟩
+  · exact absurd (mul_self_eq_zero.1 hn) hn₀
+  let E : ℍ[K,c₁,c₂,c₃]ˣ ≃* Matrix.GeneralLinearGroup (Fin 2) K := Units.mapEquiv e.toMulEquiv
+  have hEu : (E u).val - 1 = e n := by simp [E, hun]
+  have h := Matrix.GeneralLinearGroup.ker_det_le_of_isNilpotent_sub_one_of_mem
+    (N := N.comap E.symm.toMonoidHom) (g := E u)
+    ⟨2, by rw [hEu, pow_two, ← map_mul, hn, map_zero]⟩
+    (fun h ↦ hn₀ <| e.injective <| by simp [← hEu, h]) (by simpa using hu)
+  intro x hx
+  have hx2 : E x ∈ (Matrix.GeneralLinearGroup.det : _ →* Kˣ).ker := by
+    rw [MonoidHom.mem_ker, Units.ext_iff, Matrix.GeneralLinearGroup.val_det_apply, Units.val_one,
+      Units.coe_mapEquiv]
+    exact (det_apply_eq_normForm_of_algEquiv_matrix e x).trans
+      ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hx)
+  simpa using h hx2
+
+end Split
 
 section Field
 

@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Eigenspace.Pi
 public import TauCeti.LinearAlgebra.Eigenspace.Commute
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.Algebra.Algebra.Hom.Interpolation
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.Eigenspace.Transport
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 
 /-!
 # Generalized character spaces of an algebra of endomorphisms
@@ -29,7 +31,10 @@ The following results hold for every representation. A linear map that intertwin
 representations sends generalized character spaces to generalized character spaces. Over a domain
 acting torsion-freely, an eigenvector of `ρ a` in `ρ.maxGenCharSpace χ` has eigenvalue `χ a`, the
 generalized character spaces of distinct characters `A →ₐ[R] R` are independent, and only finitely
-many of them are nonzero on a Noetherian module.
+many of them are nonzero on a Noetherian module. If they also span, then the space of a character
+for the restriction of the representation to another algebra is the sum of the spaces of the
+characters that restrict to it. Over a field, a character with a nonzero space is a matrix
+coefficient.
 
 The other main results are for representations whose operators `ρ a` commute with each other. Then
 the generalized character spaces are invariant. Over a domain acting torsion-freely, only characters
@@ -56,12 +61,22 @@ generalized eigenspaces of the generators alone.
 
 * `AlgHom.maxGenCharSpace_le_comap`, `AlgHom.maxGenCharSpace_eq_comap_of_injective`: functoriality
   for linear maps that intertwine two representations.
+* `AlgHom.mem_maxGenCharSpace_iff_apply_eq`,
+  `AlgHom.maxGenCharSpace_eq_iInf_eigenspace_of_isIdempotentElem`: if `ρ e` is a projection onto
+  vectors on which every `ρ a` acts as `χ a`, and `χ e = 1`, then its range is the generalized
+  character space for `χ`, and this is the joint eigenspace.
 * `AlgHom.apply_eq_of_mem_maxGenCharSpace`: over a domain acting torsion-freely, an eigenvector of
   `ρ a` in the generalized character space for `χ` has eigenvalue `χ a`.
 * `AlgHom.maxGenCharSpace_eq_biInf_of_adjoin_eq_top`: for a character, it suffices to intersect
   over a generating set.
 * `AlgHom.iSupIndep_maxGenCharSpace`: the generalized character spaces of the characters are
   independent.
+* `AlgHom.maxGenCharSpace_comp`: over a domain acting torsion-freely, if the generalized character
+  spaces of the characters of `A` span the module, then restriction of the representation to another
+  algebra adds up the spaces of the characters with the same restriction.
+* `AlgHom.maxGenCharSpace_le_comap_iSup`: functoriality for linear maps that are equivariant along a
+  homomorphism of algebras `B →ₐ[R] A`, over a domain acting torsion-freely on the target, if the
+  generalized character spaces of the characters of `A` span the target.
 * `AlgHom.finite_setOf_maxGenCharSpace_ne_bot`: only finitely many characters occur in a
   Noetherian module.
 * `AlgHom.iSup_maxGenEigenspace_apply_eq_top_of_adjoin_eq_top`: for a commuting representation on a
@@ -72,6 +87,8 @@ generalized eigenspaces of the generators alone.
   operators, the module is the internal direct sum of the generalized character spaces.
 * `AlgHom.maxGenCharSpace_ne_bot_iff`: a generalized character space is nonzero exactly when the
   joint eigenspace for the same function is.
+* `AlgHom.exists_dual_apply_eq_of_mem_maxGenCharSpace`: over a field, a character that occurs is a
+  matrix coefficient.
 
 ## References
 
@@ -121,6 +138,36 @@ theorem exists_pow_apply_eq_zero_of_mem_maxGenCharSpace {χ : A → R} {m : M}
 theorem iInf_eigenspace_le_maxGenCharSpace (χ : A → R) :
     ⨅ a, (ρ a).eigenspace (χ a) ≤ ρ.maxGenCharSpace χ :=
   iInf_mono fun _ ↦ eigenspace_le_maxGenEigenspace
+
+section Idempotent
+
+variable {ρ} {χ : A → R} {e : A} (he : IsIdempotentElem (ρ e)) (hχ : χ e = 1)
+  (h : ∀ a m, ρ e m = m → ρ a m = χ a • m)
+
+include he hχ h
+
+/-- Let `ρ e` be idempotent with `χ e = 1`, and let every `ρ a` act as the scalar `χ a` on the
+vectors that `ρ e` fixes. Then these vectors form the generalized character space for `χ`. -/
+theorem mem_maxGenCharSpace_iff_apply_eq {m : M} : m ∈ ρ.maxGenCharSpace χ ↔ ρ e m = m := by
+  refine ⟨fun hm ↦ ?_, fun hm ↦ ρ.iInf_eigenspace_le_maxGenCharSpace χ <|
+    (Submodule.mem_iInf _).mpr fun a ↦ mem_eigenspace_iff.mpr (h a m hm)⟩
+  obtain ⟨k, hk⟩ := ρ.mem_maxGenCharSpace.mp hm e
+  rw [hχ, one_smul, ← neg_sub, neg_pow, mul_apply_eq_comp] at hk
+  have hk' : ((1 - ρ e) ^ k) m = 0 := by
+    rcases neg_one_pow_eq_or (Module.End R M) k with hs | hs <;> simpa [hs] using hk
+  have hm' : (1 - ρ e) m = 0 := by
+    rw [← he.one_sub.pow_succ_eq k, pow_succ', mul_apply_eq_comp, hk', map_zero]
+  exact (sub_eq_zero.mp hm').symm
+
+/-- Let `ρ e` be idempotent with `χ e = 1`, and let every `ρ a` act as the scalar `χ a` on the
+vectors that `ρ e` fixes. Then the generalized character space for `χ` is the joint eigenspace. -/
+theorem maxGenCharSpace_eq_iInf_eigenspace_of_isIdempotentElem :
+    ρ.maxGenCharSpace χ = ⨅ a, (ρ a).eigenspace (χ a) :=
+  le_antisymm (fun m hm ↦ (Submodule.mem_iInf _).mpr fun a ↦ mem_eigenspace_iff.mpr <|
+    h a m ((mem_maxGenCharSpace_iff_apply_eq he hχ h).mp hm))
+    (ρ.iInf_eigenspace_le_maxGenCharSpace χ)
+
+end Idempotent
 
 /-- A generalized character space is invariant under the operators of a commuting
 representation. -/
@@ -223,6 +270,37 @@ theorem iSupIndep_maxGenCharSpace : iSupIndep fun χ : A →ₐ[R] R ↦ ρ.maxG
     has ψ (Finset.mem_map_of_mem _ hψ) ▸ ρ.maxGenCharSpace_le ψ a
   exact hle hs
 
+/-- Let `R` be a domain and `M` torsion-free over `R`. Let the generalized character spaces of the
+characters of `A` span `M`, and restrict the representation along `ψ : B →ₐ[R] A`. The generalized
+character space of a character `χ` of `B` is the sum of those of the characters of `A` that restrict
+to `χ`. -/
+theorem maxGenCharSpace_comp {B : Type*} [Semiring B] [Algebra R B]
+    (h : ⨆ χ : A →ₐ[R] R, ρ.maxGenCharSpace χ = ⊤) (ψ : B →ₐ[R] A) (χ : B →ₐ[R] R) :
+    (ρ.comp ψ).maxGenCharSpace χ =
+      ⨆ (χ' : A →ₐ[R] R) (_ : χ'.comp ψ = χ), ρ.maxGenCharSpace χ' := by
+  let F (χ : B →ₐ[R] R) := ⨆ (χ' : A →ₐ[R] R) (_ : χ'.comp ψ = χ), ρ.maxGenCharSpace χ'
+  have hle : F ≤ fun χ : B →ₐ[R] R ↦ (ρ.comp ψ).maxGenCharSpace χ := fun χ ↦ iSup₂_le <| by
+    rintro χ' rfl
+    simp only [maxGenCharSpace_def (ρ.comp ψ), comp_apply, le_iInf_iff]
+    exact fun b ↦ ρ.maxGenCharSpace_le χ' (ψ b)
+  have htop : iSup F = ⊤ := eq_top_iff.mpr <| h ▸ iSup_le fun χ' ↦
+    le_iSup_of_le (χ'.comp ψ) (le_iSup₂_of_le χ' rfl le_rfl)
+  exact (congrFun (((ρ.comp ψ).iSupIndep_maxGenCharSpace.le_iff_eq_of_iSup_eq_top htop).mp hle)
+    χ).symm
+
+/-- Let `f` be a linear map from a representation `ρ` of `B` to a representation `σ` of `A` that is
+equivariant along `ψ : B →ₐ[R] A`. Let `R` be a domain, let the target `M` be torsion-free over `R`,
+and let the generalized character spaces of the characters of `A` span `M`. Then `f` maps the
+generalized character space of a character `χ` of `B` to the sum of those of the characters of `A`
+that restrict to `χ`. -/
+theorem maxGenCharSpace_le_comap_iSup {B N : Type*} [Semiring B] [Algebra R B] [AddCommGroup N]
+    [Module R N] {ρ : B →ₐ[R] Module.End R N} {σ : A →ₐ[R] Module.End R M} {f : N →ₗ[R] M}
+    {ψ : B →ₐ[R] A} (hf : ∀ b n, f (ρ b n) = σ (ψ b) (f n))
+    (h : ⨆ χ : A →ₐ[R] R, σ.maxGenCharSpace χ = ⊤) (χ : B →ₐ[R] R) :
+    ρ.maxGenCharSpace χ ≤
+      (⨆ (χ' : A →ₐ[R] R) (_ : χ'.comp ψ = χ), σ.maxGenCharSpace χ').comap f :=
+  σ.maxGenCharSpace_comp h ψ χ ▸ maxGenCharSpace_le_comap hf χ
+
 /-- Only finitely many characters of `A` have a nonzero generalized character space in a
 Noetherian module. -/
 theorem finite_setOf_maxGenCharSpace_ne_bot [IsNoetherian R M] :
@@ -322,6 +400,25 @@ theorem maxGenCharSpace_ne_bot_iff (hρ : ∀ a b, Commute (ρ a) (ρ b)) (χ : 
       (mem_eigenspace_iff.mp hva)]
   exact (Submodule.ne_bot_iff _).mpr
     ⟨v, (Submodule.mem_iInf _).mpr hmem, by simpa using hv⟩
+
+omit [FiniteDimensional K V] in
+/-- **A character that occurs is a matrix coefficient.** Let `v` be a nonzero vector of the
+generalized character space for the character `χ`. Then there is a linear form `l` on `V` with
+`l (ρ a v) = χ a` for each `a`. The space `V` can have infinite dimension, and the operators `ρ a`
+need not commute. -/
+theorem exists_dual_apply_eq_of_mem_maxGenCharSpace {χ : A →ₐ[K] K} {v : V}
+    (hv : v ∈ ρ.maxGenCharSpace χ) (hv₀ : v ≠ 0) : ∃ l : Module.Dual K V, ∀ a, l (ρ a v) = χ a := by
+  -- A module over a field has negatives.
+  let _ : AddCommGroup A := Module.addCommMonoidToAddCommGroup K
+  -- If `ρ a` kills `v`, then `χ a = 0`, so `χ` factors through the map `a ↦ ρ a v`.
+  let f : A →ₗ[K] V := (LinearMap.applyₗ v).comp ρ.toLinearMap
+  have hf (a : A) : f a = ρ a v := by simp [f]
+  obtain ⟨l, hl⟩ := (f.exists_comp_eq_iff_ker_le_of_isSemisimpleModule χ.toLinearMap).mpr
+    fun a ha ↦ by
+      rw [LinearMap.mem_ker, hf] at ha
+      rw [LinearMap.mem_ker, toLinearMap_apply]
+      exact apply_eq_of_mem_maxGenCharSpace hv hv₀ (ha.trans (zero_smul K v).symm)
+  exact ⟨l, fun a ↦ by simpa [hf] using LinearMap.congr_fun hl a⟩
 
 end Field
 

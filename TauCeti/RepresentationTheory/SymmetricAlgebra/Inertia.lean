@@ -7,13 +7,13 @@ module
 
 public import Mathlib.RingTheory.IntegralDomain
 public import Mathlib.RingTheory.SimpleModule.Basic
-public import TauCeti.Algebra.Ring.SquareZero
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Prime
 public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.Pseudoreflection
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 public import TauCeti.RingTheory.Ideal.Inertia
 import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.End.SquareZero
 import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.RingTheory.KrullDimension.Integral
 
@@ -180,14 +180,10 @@ theorem isCyclic_inertia_span_singleton_ι (hG : (Nat.card G : K) ≠ 0)
     have hNm : N m = -(c • ℓ) := by
       rw [hc, neg_sub, hN, LinearMap.sub_apply, one_apply_eq_self]
     simp [sq, hNm, hNℓ]
-  have hcard : (1 + N) ^ Nat.card G = 1 := by
-    rw [hN, add_sub_cancel, ← map_pow, pow_card_eq_one', map_one]
-  have hunit : IsUnit (Nat.card G : Module.End K M) := by
-    rw [← map_natCast (algebraMap K (Module.End K M))]
-    exact hG.isUnit.map _
-  have hρg : ρ g = ρ 1 := by
-    rw [map_one, ← sub_eq_zero]
-    exact TauCeti.eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero hNN hunit hcard
+  have hcard : ρ g ^ Nat.card G = 1 := by rw [← map_pow, pow_card_eq_one', map_one]
+  have hρg : ρ g = ρ 1 :=
+    (Module.End.eq_one_of_pow_eq_one_of_sub_one_sq_eq_zero (ρ g) hG hcard hNN).trans
+      (map_one ρ).symm
   exact Subtype.ext (hρ hρg)
 
 /-- For a faithful representation of a finite group whose order is invertible in `K`, the inertia
