@@ -34,6 +34,8 @@ growth input of Hadamard's factorization and of the convexity bounds for L-funct
   geometric factor along points of linearly growing norm is not of exponential type.
 * `TauCeti.OrderLE.comp_mul_add`: the order does not increase under an affine substitution
   `s ↦ a * s + b`.
+* `TauCeti.OrderLE.comp_pow`: if `f` has order at most `A`, then `s ↦ f (s ^ n)` has order at
+  most `n * A`.
 * `Polynomial.orderLE_eval`: polynomials have order at most `0`; constants have every order.
 * `Polynomial.orderLE_cexp_eval`: the exponential of a polynomial has order at most its
   natural degree.
@@ -238,6 +240,17 @@ theorem comp_mul_add (h : OrderLE f A) (a b : ℂ) : OrderLE (fun s ↦ f (a * s
           rw [mul_one, ← norm_mul]; exact norm_add_le _ _
       _ ≤ ‖a‖ * ‖s‖ + ‖b‖ * ‖s‖ := by gcongr
       _ = (‖a‖ + ‖b‖) * ‖s‖ := by ring
+
+/-- Substituting `s ^ n` multiplies the order bound by `n`. -/
+theorem comp_pow (h : OrderLE f A) (n : ℕ) : OrderLE (fun s ↦ f (s ^ n)) (n * A) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  intro A' hA'
+  have hn' : (0 : ℝ) < n := by positivity
+  refine ((h (A' / n) ((lt_div_iff₀' hn').2 hA')).comp_tendsto
+    (tendsto_pow_cobounded_cobounded hn)).congr_right fun s ↦ ?_
+  rw [Function.comp_apply, norm_pow, ← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg s),
+    mul_div_cancel₀ _ hn'.ne']
 
 /-- **Liouville's theorem for functions of negative order.** An entire function of order at most
 `A < 0` is constant. -/

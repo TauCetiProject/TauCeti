@@ -33,6 +33,7 @@ local ring has the dimension of `A`.
 * `AbelianVariety.finrank_tangentSpace_eq_finrank_cotangentSpace` computes its dimension as the
   dimension of `𝔪₀ / 𝔪₀²` over `κ(0)`;
 * `AbelianVariety.finrank_tangentSpace_eq_dim`: `dim_K T₀A = dim A`;
+* `AbelianVariety.dim_add_cancel`: `dim A` is finite, so it can be cancelled in sums;
 * `AbelianVariety.tangentSpaceEquivDual`: `T₀A` is the `K`-dual of `𝔪₀ / 𝔪₀²`;
 * `AbelianVariety.tangentSpaceMap` is the tangent map `Scheme.Hom.tangentMap` at the identity
   for a homomorphism of abelian varieties, with identity and composition laws
@@ -210,6 +211,12 @@ theorem finrank_tangentSpace_eq_dim (A : AbelianVariety K) :
 theorem dim_nonneg (A : AbelianVariety K) : 0 ≤ A.dim := by
   rw [← finrank_tangentSpace_eq_dim]
   exact_mod_cast Nat.zero_le _
+
+/-- The dimension of an abelian variety is finite, so it can be cancelled on the left in sums. -/
+@[simp]
+theorem dim_add_cancel (A : AbelianVariety K) {x y : WithBot ℕ∞} :
+    A.dim + x = A.dim + y ↔ x = y := by
+  rw [← finrank_tangentSpace_eq_dim A, ENat.WithBot.natCast_add_cancel]
 
 end
 

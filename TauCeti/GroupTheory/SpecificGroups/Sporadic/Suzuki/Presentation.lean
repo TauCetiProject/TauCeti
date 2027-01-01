@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Suzuki.Basic
-import TauCeti.GroupTheory.Perm.Table
 
 /-!
 # The presentation of the Suzuki sporadic group holds in its permutation model
@@ -546,32 +545,9 @@ the `1782` points. Entry `i` of the table is the image of the point `i`, and als
   Function.Involutive.toPerm (fun i : Fin 1782 ↦ Fin.ofNat 1782 (Nat.bitField 12 t i))
     (by unfold Function.Involutive; decide +kernel)
 
-/- The kernel evaluates words in these permutations through their tables, written in `54` rows of
-`33` points. -/
-private instance : Equiv.Perm.HasTable 12 33 54 a := .ofPerm a (by decide)
-
-private instance : Equiv.Perm.HasTable 12 33 54 b := .ofPerm b (by decide)
-
-private instance : Equiv.Perm.HasTable 12 33 54 c := .ofPerm c (by decide)
-
-private instance : Equiv.Perm.HasTable 12 33 54 d := .ofPerm d (by decide)
-
-private instance : Equiv.Perm.HasTable 12 33 54 e := .ofPerm e (by decide)
-
-private instance : Equiv.Perm.HasTable 12 33 54 f := .ofPerm f (by decide)
-
-private instance : Equiv.Perm.HasTable 12 33 54 a⁻¹ := .ofPerm _ (by decide)
-
-private instance : Equiv.Perm.HasTable 12 33 54 b⁻¹ := .ofPerm _ (by decide)
-
-private instance : Equiv.Perm.HasTable 12 33 54 c⁻¹ := .ofPerm _ (by decide)
-
-private instance : Equiv.Perm.HasTable 12 33 54 d⁻¹ := .ofPerm _ (by decide)
-
-private instance : Equiv.Perm.HasTable 12 33 54 e⁻¹ := .ofPerm _ (by decide)
-
-private instance : Equiv.Perm.HasTable 12 33 54 f⁻¹ := .ofPerm _ (by decide)
-
+/- The kernel evaluates words in the generators and in their images through tables, written in `54`
+rows of `33` points. The tables of `a`, …, `f` and their inverses are declared in the module that
+defines these permutations; those of the seven images follow. -/
 private instance : Equiv.Perm.HasTable 12 33 54 imageA := .ofPerm imageA (by decide)
 
 private instance : Equiv.Perm.HasTable 12 33 54 imageB := .ofPerm imageB (by decide)

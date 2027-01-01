@@ -9,9 +9,11 @@ public import TauCeti.Algebra.GradedMonoid
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.Algebra.Ring.Action.ConjAct
+import TauCeti.RingTheory.Algebraic.LinearIndependent
 
 /-!
 # Eigenspaces and generalized eigenspaces of algebra endomorphisms
@@ -50,8 +52,11 @@ The grading by powers of `a` is the pullback of this grading.
   then multiplication by `u` identifies the `c`-eigenspace with the `a * c`-eigenspace.
 * `AlgHom.zpowEigenspaceEquiv`: if it scales a unit `v` by `π' / π`, then multiplication by `v ^ d`
   identifies the `π ^ d`-eigenspace with the `π' ^ d`-eigenspace for every integer `d`.
-* `IsIntegral.isNilpotent_of_mul_eq_smul_mul`: an integral element `u` with `x * u = c • (u * x)`,
-  for a unit `x` and a scalar `c` that is not a root of unity, is nilpotent.
+* `AlgHom.isNilpotent_of_apply_eq_smul`: in a torsion-free algebra over a domain,
+  an algebraic eigenvector is nilpotent if its eigenvalue has distinct natural powers.
+* `IsAlgebraic.isNilpotent_of_mul_eq_smul_mul`: in a torsion-free algebra over a domain,
+  an algebraic element `u` is nilpotent if `x * u = c • (u * x)` for a unit `x` and a scalar `c`
+  that is not a root of unity.
 * `AlgHom.toSubmodule_equalizer_id`: `A^{f = a⁰}` is the subalgebra of elements fixed by `f`.
 * `AlgHom.gradedMonoid_powEigenspace`: `A^{f = aᵐ} · A^{f = aⁿ} ⊆ A^{f = aᵐ⁺ⁿ}`.
 
@@ -59,6 +64,10 @@ The grading by powers of `a` is the pullback of this grading.
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
   Astérisque 406, §6.1.
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent
+  groups over local fields on homogeneous spaces*, Invent. Math. 116 (1994),
+  §10, pp. 386–387. The application to conjugation by a positive
+  split element uses nilpotence on weight spaces of weight different from one.
 -/
 
 public section
@@ -178,6 +187,13 @@ theorem exists_pow_mem_of_isIntegralElem {K A B : Type*} [CommRing K] [IsDomain 
     exact hle (hS (p.coeff i))
   refine ⟨n - i, by omega, ?_⟩
   rwa [← mul_right_cancel₀ (pow_ne_zero i hc) (hμi.trans (pow_sub_mul_pow c hi.le).symm)]
+
+/-- In a torsion-free algebra over a domain, an algebraic eigenvector is nilpotent
+if the natural powers of its eigenvalue are distinct. -/
+theorem isNilpotent_of_apply_eq_smul [IsDomain R] [Module.IsTorsionFree R A]
+    (f : A →ₐ[R] A) {x : A} {r : R} (hx : f x = r • x) (ha : IsAlgebraic R x)
+    (hr : Function.Injective fun n : ℕ ↦ r ^ n) : IsNilpotent x :=
+  ha.isNilpotent_of_forall_apply_pow_eq_smul f.toLinearMap hr fun n ↦ by simp [hx, smul_pow]
 
 /-! ### Eigenspaces for the powers of a scalar -/
 
@@ -336,22 +352,22 @@ theorem coe_zpowEigenspaceEquiv_symm_apply (f : A →ₐ[R] A) {π π' : Rˣ} {v
 
 end AlgHom
 
-/-- Let `x * u = c • (u * x)` in an algebra over a field, with `x` a unit, `u` integral and `c` not
-a root of unity. Then `u` is nilpotent. The field may have any characteristic. -/
-theorem IsIntegral.isNilpotent_of_mul_eq_smul_mul {K A : Type*} [Field K] [Ring A] [Algebra K A]
-    {x u : A} {c : K} (hu : IsIntegral K u) (hx : IsUnit x) (hc : ¬IsOfFinOrder c)
+/-- Let `u` be algebraic in a torsion-free algebra over a domain. If conjugation by a unit
+`x` scales `u` by a scalar `c` that is not a root of unity, then `u` is nilpotent. -/
+theorem IsAlgebraic.isNilpotent_of_mul_eq_smul_mul {R A : Type*} [CommRing R] [IsDomain R]
+    [Ring A] [Algebra R A] [Module.IsTorsionFree R A] {x u : A} {c : R}
+    (hu : IsAlgebraic R u) (hx : IsUnit x) (hc : ¬IsOfFinOrder c)
     (h : x * u = c • (u * x)) : IsNilpotent u := by
   obtain rfl | hc0 := eq_or_ne c 0
-  · exact hx.mul_right_eq_zero.1 (h.trans (zero_smul K _)) ▸ IsNilpotent.zero
+  · exact hx.mul_right_eq_zero.1 (h.trans (zero_smul R _)) ▸ IsNilpotent.zero
   obtain ⟨x, rfl⟩ := hx
-  -- Conjugation by `x` scales `u` by `c` and fixes the scalars, over which `u` is integral.
-  let σ := MulSemiringAction.toAlgEquiv K A (ConjAct.toConjAct x)
+  let σ := MulSemiringAction.toAlgEquiv R A (ConjAct.toConjAct x)
   have hσ : σ u = c • u := by
     rw [MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, h,
       smul_mul_assoc, Units.mul_inv_cancel_right]
-  by_contra hnil
-  obtain ⟨n, hn, hcn⟩ := σ.toAlgHom.exists_pow_mem_of_isIntegralElem (φ := algebraMap K A)
-    (S := {1}) (fun b ↦ by
-      rw [iSup_singleton]
-      exact Module.End.eigenspace_le_maxGenEigenspace (by simp)) hc0 hσ hu hnil
-  exact hc (isOfFinOrder_iff_pow_eq_one.2 ⟨n, Nat.pos_of_ne_zero hn, hcn⟩)
+  refine σ.toAlgHom.isNilpotent_of_apply_eq_smul (x := u) (r := c) hσ hu ?_
+  refine Function.Injective.of_lt_imp_ne fun i j hij heq ↦ hc ?_
+  refine isOfFinOrder_iff_pow_eq_one.mpr ⟨j - i, Nat.sub_pos_of_lt hij, ?_⟩
+  apply mul_right_cancel₀ (pow_ne_zero i hc0)
+  rw [pow_sub_mul_pow c hij.le, one_mul]
+  exact heq.symm

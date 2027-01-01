@@ -48,6 +48,8 @@ onto the points of `G` whose leading weight-block minors are units.
   smooth over `ℤ`, of relative dimension the rank of `T` plus the number of roots.
 * `ToralExtension.mem_range_bigCellMul_iff_forall_isUnit_det_toBlock`: a point is in the big cell
   exactly when its leading weight-block minors are units.
+* `ToralExtension.map_mem_range_bigCellMul_iff_of_isLocalHom`: a local homomorphism of commutative
+  rings detects whether a point lies in the big cell.
 
 ## References
 
@@ -268,6 +270,25 @@ theorem mem_range_bigCellMul_iff_forall_isUnit_det_toBlock {A : Type v} [CommRin
   have hg := E.mulEquiv_comp_bigCellEval F.toIntAlgHom'
   rw [hF, WithConv.toConv_ofConv, MulEquiv.apply_symm_apply] at hg
   exact hg ▸ E.map_genericBigCellPoint_mem_range_bigCellMul _
+
+/-- A local homomorphism `f` of commutative rings detects the big cell: a point lies in the big cell
+exactly when its image under `f` does. -/
+theorem map_mem_range_bigCellMul_iff_of_isLocalHom {A B : Type*} [CommRing A] [CommRing B]
+    (f : A →+* B) [IsLocalHom f] {g : E.points A} :
+    (E.pointsPresentation A).map (E.pointsPresentation B) f g ∈ Set.range (E.bigCellMul B) ↔
+      g ∈ Set.range (E.bigCellMul A) := by
+  rw [mem_range_bigCellMul_iff_forall_isUnit_det_toBlock,
+    mem_range_bigCellMul_iff_forall_isUnit_det_toBlock,
+    GeneralLinear.IntegralPointsPresentation.coe_map]
+  refine forall_congr' fun a ↦ ?_
+  rw [Matrix.GeneralLinearGroup.val_map_apply, Matrix.det_map_toSquareBlockProp, isUnit_map_iff]
+
+/-- A block upper triangular point lies in the big cell. -/
+theorem mem_range_bigCellMul_of_blockTriangular {A : Type*} [CommRing A] {g : E.points A}
+    (hg : ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
+      Matrix (Fin D.dim) (Fin D.dim) A).BlockTriangular β) : g ∈ Set.range (E.bigCellMul A) :=
+  E.mem_range_bigCellMul_iff_forall_isUnit_det_toBlock.mpr fun _ =>
+    hg.isUnit_det_toSquareBlockProp (Matrix.isUnits_det_units _) fun _ _ hji hi => hji.trans hi
 
 /-- **The big cell on points**: multiplication is a bijection from `U⁻(A) × T(A) × U(A)` onto the
 points of `G` whose leading weight-block minors are units. -/

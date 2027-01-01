@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Charpoly.Filtration
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Charpoly.Pi
 import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.Eigenspace.Commute
 import TauCeti.Data.Multiset.Bind
 
 /-!
@@ -67,7 +68,9 @@ exactly when its inverse is, and, for `r ≠ 0` and `0 ≤ q`, exactly when its 
 * `TauCeti.IsMixed.tensorProduct`, `TauCeti.weightMultiset_tensorProduct`: tensor products.
 * `TauCeti.isMixed_iff_of_mul_eq_one`, `TauCeti.isPure_iff_of_mul_eq_one`,
   `TauCeti.weightMultiset_of_mul_eq_one`: inverses.
+* `TauCeti.IsMixed.mul_of_commute`: products of commuting endomorphisms.
 * `TauCeti.isMixed_pow_iff`, `TauCeti.weightMultiset_pow`: powers, with `q` replaced by `q ^ r`.
+* `TauCeti.weightMultiset_of_pow_eq_one`: all weights of an endomorphism of finite order are zero.
 * `TauCeti.IsMixed.of_pow_left`: mixedness relative to `q ^ r`, for `r ≠ 0` and `0 ≤ q`, implies
   mixedness relative to `q`.
 * `TauCeti.sum_weightMultiset_eq_map_aroots_prod_charpoly`: the weights of finitely many
@@ -305,6 +308,18 @@ theorem IsMixed.pow (h : IsMixed q F) (r : ℕ) : IsMixed q (F ^ r) := by
   obtain ⟨n, hn⟩ := h α hα
   exact ⟨r * n, hn.pow r⟩
 
+/-- The product of two commuting mixed endomorphisms is mixed. -/
+theorem IsMixed.mul_of_commute {G : End K V} (hF : IsMixed q F) (hG : IsMixed q G)
+    (h : Commute F G) : IsMixed q (F * G) := by
+  rw [← isMixed_baseChange_iff (AlgebraicClosure K), isMixed_iff_forall_hasEigenvalue] at hF hG ⊢
+  intro γ hγ
+  rw [LinearMap.baseChange_mul] at hγ
+  obtain ⟨α, β, hα, hβ, rfl⟩ := hγ.exists_mul_eq_of_commute
+    (h.map (Module.End.baseChangeHom K (AlgebraicClosure K) V))
+  obtain ⟨m, hm⟩ := hF α hα
+  obtain ⟨n, hn⟩ := hG β hβ
+  exact ⟨m + n, hm.mul hn⟩
+
 /-- For `r ≠ 0` and `0 ≤ q`, `F ^ r` is mixed relative to `q ^ r` exactly when `F` is mixed
 relative to `q`. -/
 theorem isMixed_pow_iff {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) :
@@ -514,6 +529,13 @@ theorem weightMultiset_pow {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) :
   rw [weightMultiset_def, LinearMap.aroots_charpoly_pow F (IsAlgClosed.splits _),
     weightMultiset_def, Multiset.map_map]
   exact Multiset.map_congr rfl fun α _ ↦ weilWeight_pow hr hq α
+
+/-- All weights of an endomorphism of finite order are zero, for every `q`. -/
+theorem weightMultiset_of_pow_eq_one {r : ℕ} (hr : r ≠ 0) (hF : F ^ r = 1) :
+    weightMultiset q F = Multiset.replicate (finrank K V) 0 := by
+  obtain hq | hq := le_total q 1
+  · exact weightMultiset_of_le_one hq
+  · rw [← weightMultiset_pow hr (zero_le_one.trans hq), hF, weightMultiset_one]
 
 /-! ### Subquotients and filtrations -/
 
