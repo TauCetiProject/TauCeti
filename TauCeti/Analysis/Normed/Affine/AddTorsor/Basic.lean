@@ -19,7 +19,6 @@ segments share an endpoint.
 ## Main results
 
 * `TauCeti.edist_lineMap_lineMap`: extended distances along a line.
-* `TauCeti.isClosedEmbedding_lineMap`: closed embedding of a nonconstant line.
 * `dist_midpoint_midpoint_same_left`: `dist (midpoint 𝕜 p₁ p₂) (midpoint 𝕜 p₁ p₃)` is
   `‖2‖⁻¹ * dist p₂ p₃`.
 * `dist_midpoint_midpoint_same_right`: `dist (midpoint 𝕜 p₁ p₃) (midpoint 𝕜 p₂ p₃)` is
@@ -36,16 +35,6 @@ theorem TauCeti.edist_lineMap_lineMap {𝕜 V P : Type*} [NormedField 𝕜] [Sem
     [NormedSpace 𝕜 V] [PseudoMetricSpace P] [NormedAddTorsor V P] (x y : P) (s t : 𝕜) :
     edist (lineMap x y s) (lineMap x y t) = nnDist x y * edist s t := by
   rw [eDist_nnDist, nnDist_lineMap_lineMap, ENNReal.coe_mul, mul_comm, eDist_nnDist]
-
-/-- Over a complete normed field, the line through two distinct points is a closed embedding. -/
-theorem TauCeti.isClosedEmbedding_lineMap {𝕜 V P : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
-    [SeminormedAddCommGroup V] [NormedSpace 𝕜 V] [MetricSpace P] [NormedAddTorsor V P]
-    {x y : P} (h : x ≠ y) : Topology.IsClosedEmbedding (lineMap x y : 𝕜 → P) := by
-  let : NormedAddCommGroup V := NormedAddCommGroup.ofSeparation fun v hv => by
-    have he : v +ᵥ x = x := dist_eq_zero.1 (by rw [dist_vadd_left, hv])
-    simpa using congrArg (· -ᵥ x) he
-  exact (antilipschitzWith_lineMap h).isClosedEmbedding
-    (lipschitzWith_lineMap x y).uniformContinuous
 
 variable {𝕜 V P : Type*} [NormedField 𝕜] [SeminormedAddCommGroup V] [NormedSpace 𝕜 V]
   [PseudoMetricSpace P] [NormedAddTorsor V P] [Invertible (2 : 𝕜)]

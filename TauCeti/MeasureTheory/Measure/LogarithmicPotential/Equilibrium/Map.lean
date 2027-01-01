@@ -7,25 +7,19 @@ module
 
 public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Equilibrium.Basic
 import TauCeti.MeasureTheory.Measure.Comap
-import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
-# Equilibrium measures of points and under similarities
+# Equilibrium measures under similarities
 
 A map that multiplies all distances by a constant `r ≠ 0` changes the logarithmic energy of every
 measure by the same constant `-log r`, so it carries the equilibrium measures of a set `K` to those
 of its image. In particular equilibrium measures may be computed in any space into which `K`
 embeds isometrically.
 
-A one-point set carries a single probability measure, the point mass, which is therefore its
-equilibrium measure although its energy is infinite.
-
 ## Main results
 
 * `MeasureTheory.ProbabilityMeasure.isEquilibriumMeasure_image_iff`: the equilibrium measures of
   `f '' K` are the images under `f` of the equilibrium measures of `K`.
-* `MeasureTheory.ProbabilityMeasure.isEquilibriumMeasure_singleton_iff`: the equilibrium measure of
-  a point is the point mass.
 -/
 
 public section
@@ -54,9 +48,7 @@ theorem isEquilibriumMeasure_image_iff {f : α → β} (hfm : MeasurableEmbeddin
       (measure_eq_zero_iff_ae_notMem.1 hν).mono fun _ hx =>
         image_subset_range f K (not_not.1 hx)
     have hmap := (hfm.measurePreserving_comap hrange).map_eq
-    have : IsProbabilityMeasure (((ν : Measure β).comap f).map f) := hmap.symm ▸ inferInstance
-    have hp := Measure.isProbabilityMeasure_of_map (μ := (ν : Measure β).comap f)
-      hfm.measurable.aemeasurable
+    have hp := hfm.isProbabilityMeasure_comap hrange
     exact ⟨⟨_, hp⟩, toMeasure_injective ((toMeasure_map _).trans hmap)⟩
   have henergy (μ₁ μ₂ : ProbabilityMeasure α) :
       (μ₁.map f).logarithmicEnergy ≤ (μ₂.map f).logarithmicEnergy ↔
@@ -76,19 +68,5 @@ theorem isEquilibriumMeasure_image_iff {f : α → β} (hfm : MeasurableEmbeddin
     refine isEquilibriumMeasure_iff.2 ⟨(hcompl μ).2 hμ, fun ν' hν' => ?_⟩
     obtain ⟨μ', rfl⟩ := hsurj ν' hν'
     exact (henergy μ μ').2 (hmin μ' ((hcompl μ').1 hν'))
-
-/-- The equilibrium measure of a one-point set is the point mass, the only probability measure
-carried by it. -/
-@[simp]
-theorem isEquilibriumMeasure_singleton_iff [MeasurableSingletonClass α] {x : α}
-    {μ : ProbabilityMeasure α} :
-    IsEquilibriumMeasure {x} μ ↔ (μ : Measure α) = Measure.dirac x := by
-  have hdirac (ν : ProbabilityMeasure α) (hν : (ν : Measure α) {x}ᶜ = 0) :
-      (ν : Measure α) = Measure.dirac x :=
-    Measure.eq_dirac_of_measure_singleton_eq_one
-      ((prob_compl_eq_zero_iff (measurableSet_singleton x)).1 hν)
-  refine ⟨fun h => hdirac μ (isEquilibriumMeasure_iff.1 h).1, fun h =>
-    isEquilibriumMeasure_iff.2 ⟨by simp [h], fun ν hν => ?_⟩⟩
-  rw [toMeasure_injective (h.trans (hdirac ν hν).symm)]
 
 end MeasureTheory.ProbabilityMeasure

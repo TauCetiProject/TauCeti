@@ -16,6 +16,7 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Arcsine.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Arcsine.LogPotential
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Equilibrium.Map
 import TauCeti.Probability.Distributions.Arcsine.Capacity
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The equilibrium measure of a segment
@@ -58,7 +59,7 @@ public section
 open MeasureTheory Set Real Filter
 open Polynomial.Chebyshev (measureT measureT_eq_smul_map_arcsineMeasure)
 open AffineMap
-open TauCeti (edist_lineMap_lineMap isClosedEmbedding_lineMap)
+open TauCeti (edist_lineMap_lineMap)
 open TauCeti.Probability
 open scoped ENNReal NNReal
 
@@ -101,7 +102,9 @@ theorem isEquilibriumMeasure_segment_iff :
   · rw [show (lineMap x x : ℝ → E) = fun _ => x from funext (lineMap_same_apply x)]
     simp [Measure.map_const]
   rw [segment_eq_image_lineMap, isEquilibriumMeasure_image_iff
-    (isClosedEmbedding_lineMap (𝕜 := ℝ) h).measurableEmbedding
+    (f := (lineMap x y : ℝ → E))
+    (ContinuousAffineMap.isClosedEmbedding_of_injective (f := ContinuousAffineMap.lineMap x y)
+      (lineMap_injective ℝ h)).measurableEmbedding
     (by simpa using h) (edist_lineMap_lineMap x y)]
   constructor
   · rintro ⟨ω, hω, rfl⟩
@@ -117,17 +120,20 @@ section Energy
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] {x y : E} {μ : ProbabilityMeasure E}
 
-/-- **The minimal logarithmic energy of a segment** of length `‖y - x‖ > 0` is
-`log 4 - log ‖y - x‖`. -/
-theorem IsEquilibriumMeasure.logarithmicEnergy_eq_of_segment (h : x ≠ y)
-    (hμ : IsEquilibriumMeasure (segment ℝ x y) μ) :
-    μ.logarithmicEnergy = ((Real.log 4 - Real.log ‖y - x‖ : ℝ) : EReal) := by
+private theorem eq_zero_of_norm_eq_zero_of_ae_mem_segment {ν : Measure E} [NeZero ν]
+    (hν : ν (segment ℝ x y)ᶜ = 0) : ∀ v : E, ‖v‖ = 0 → v = 0 := by
   -- A Borel set of full mass inside the segment contains the whole zero-distance
   -- class of each of its points. Such a class must be a singleton.
-  obtain ⟨S, hS, hm, hzero⟩ := exists_measurable_superset_of_null (isEquilibriumMeasure_iff.1 hμ).1
+  obtain ⟨S, hS, hm, hzero⟩ := exists_measurable_superset_of_null hν
   obtain ⟨p, hp⟩ := (measure_eq_zero_iff_ae_notMem.1 hzero).exists
   have hmem (q : E) (hq : dist p q = 0) : q ∈ segment ℝ x y :=
     not_not.mp fun hc => hp (((Metric.inseparable_iff.2 hq).mem_measurableSet_iff hm).2 (hS hc))
+  intro v hv
+  rcases eq_or_ne x y with rfl | h
+  · have hp' := hmem p (dist_self p)
+    have hv' := hmem (v + p) (by rw [dist_comm, dist_add_self_left, hv])
+    simp only [segment_same, mem_singleton_iff] at hp' hv'
+    exact add_eq_right.mp (hv'.trans hp'.symm)
   obtain ⟨t, -, rfl⟩ := segment_eq_image_lineMap ℝ x y ▸ hmem p (dist_self p)
   have hd : dist x y ≠ 0 := by
     intro he
@@ -136,19 +142,28 @@ theorem IsEquilibriumMeasure.logarithmicEnergy_eq_of_segment (h : x ≠ y)
     obtain ⟨u, hu, heq⟩ := hout
     have : (2 : ℝ) ≤ 1 := (lineMap_injective ℝ h heq) ▸ hu.2
     norm_num at this
-  let : NormedAddCommGroup E := NormedAddCommGroup.ofSeparation fun v hv => by
-    have hv' := hmem (v + lineMap x y t) (by rw [dist_comm, dist_add_self_left, hv])
-    rw [segment_eq_image_lineMap] at hv'
-    obtain ⟨u, -, hu⟩ := hv'
-    have he := dist_lineMap_lineMap x y u t
-    rw [hu, dist_add_self_left, hv, eq_comm, mul_eq_zero] at he
-    rw [dist_eq_zero.1 (he.resolve_right hd)] at hu
-    exact add_eq_right.mp hu.symm
+  have hv' := hmem (v + lineMap x y t) (by rw [dist_comm, dist_add_self_left, hv])
+  rw [segment_eq_image_lineMap] at hv'
+  obtain ⟨u, -, hu⟩ := hv'
+  have he := dist_lineMap_lineMap x y u t
+  rw [hu, dist_add_self_left, hv, eq_comm, mul_eq_zero] at he
+  rw [dist_eq_zero.1 (he.resolve_right hd)] at hu
+  exact add_eq_right.mp hu.symm
+
+/-- **The minimal logarithmic energy of a segment** of length `‖y - x‖ > 0` is
+`log 4 - log ‖y - x‖`. -/
+theorem IsEquilibriumMeasure.logarithmicEnergy_eq_of_segment (h : x ≠ y)
+    (hμ : IsEquilibriumMeasure (segment ℝ x y) μ) :
+    μ.logarithmicEnergy = ((Real.log 4 - Real.log ‖y - x‖ : ℝ) : EReal) := by
+  let : NormedAddCommGroup E := .ofSeparation
+    (eq_zero_of_norm_eq_zero_of_ae_mem_segment (isEquilibriumMeasure_iff.1 hμ).1)
   let ω : ProbabilityMeasure ℝ := ⟨arcsineMeasure, inferInstance⟩
-  obtain rfl : ω.map (lineMap x y : ℝ → E) = μ :=
+  have hmap : ω.map (lineMap x y : ℝ → E) = μ :=
     toMeasure_injective ((toMeasure_map _).trans (isEquilibriumMeasure_segment_iff.1 hμ).symm)
-  rw [ω.logarithmicEnergy_map_of_edist_eq
-    (isClosedEmbedding_lineMap (𝕜 := ℝ) h).measurableEmbedding
+  rw [← hmap, ω.logarithmicEnergy_map_of_edist_eq
+    (f := (lineMap x y : ℝ → E))
+    (ContinuousAffineMap.isClosedEmbedding_of_injective (f := ContinuousAffineMap.lineMap x y)
+      (lineMap_injective ℝ h)).measurableEmbedding
     (by simpa using h) (edist_lineMap_lineMap x y),
     (ω.logarithmicEnergy_eq_log_four_iff ae_mem_Icc_arcsineMeasure).2 rfl,
     ← dist_nnDist, dist_comm x y, dist_eq_norm, EReal.coe_sub]
