@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.Cohomology
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.ShortExact
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.Twist
 
 /-!
-# The Frobenius complex of the twists on the Fargues–Fontaine curve
+# The Frobenius sequence of the twists on the Fargues–Fontaine curve
 
 Let `q : 𝒴 ⟶ X` be the quotient by Frobenius `φ` that defines the Fargues–Fontaine curve, for
 ramified Witt vectors with uniformizer `π`. The twist `𝒪(n)` is the sheaf of functions `f` on `𝒴`
@@ -20,25 +20,14 @@ with `φ f = πⁿ f`. It is the line bundle descended from `𝒪_𝒴` with the
 0 ⟶ 𝒪(n) ⟶ q_* 𝒪_𝒴 ⟶ q_* 𝒪_𝒴 ⟶ 0
 ```
 
-of sheaves of `𝒪_X`-modules with second map `φₙ - 1`. It deduces that over an open `U` of `X`, for
-instance `U = X`, the cohomology of `𝒪(n)` is that of the two-term complex
-
-```text
-𝒪_𝒴(q⁻¹ U) --(φₙ - 1)--> 𝒪_𝒴(q⁻¹ U)
-```
-
-in degrees `0` and `1`, provided that `𝒪_𝒴` has no higher cohomology on `q⁻¹ U` and on the preimages
-of the members of a basis of `X`. The comparison is linear over every commutative ring that maps to
-the global functions on `X`. It is not linear over `𝒪_𝒴`, since `φₙ` is not.
+of sheaves of `𝒪_X`-modules with second map `φₙ - 1`.
 
 As in `TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.Twist`, that `𝒪_𝒴` is a sheaf is
-a hypothesis, and so is the vanishing of its higher cohomology.
+a hypothesis.
 
 ## Main definitions
 
 * `TauCeti.FarguesFontaine.ramifiedTwistShortComplex`: the complex `𝒪(n) ⟶ q_* 𝒪_𝒴 ⟶ q_* 𝒪_𝒴`.
-* `TauCeti.FarguesFontaine.ramifiedTwistCohomologyIso`: the cohomology of `𝒪(n)` is that of the
-  two-term complex of `φₙ - 1`.
 
 ## Main results
 
@@ -92,33 +81,5 @@ theorem shortExact_ramifiedTwistShortComplex :
     (by
       rw [PreAdicSpace.ringSheafedSpaceIso_hom_hom_base]
       exact nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR) _
-
-/-- **The cohomology of `𝒪(n)` by the Frobenius complex.** If `𝒪_𝒴` has no cohomology in positive
-degrees on `q⁻¹ U` and on the preimages of the members of a basis of `X`, then the cohomology of
-`𝒪(n)` over `U` in degree `i` is that of `𝒪_𝒴(q⁻¹ U) --(π⁻ⁿ φ - 1)--> 𝒪_𝒴(q⁻¹ U)` in degrees `0` and
-`1`, linearly over every commutative ring `k` mapping to the global functions on `X`. -/
-def ramifiedTwistCohomologyIso {k : Type v} [CommRing k]
-    (f : k →+* (ringCatSheaf (ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf).obj.obj (op ⊤))
-    {𝓑 : Set (Opens (ramifiedSpaXRingSheafedSpace P hI hπ hR h))} (h𝓑 : Opens.IsBasis 𝓑)
-    (hY : ∀ V ∈ 𝓑, ∀ i : ℕ, Subsingleton (Sheaf.H'.{v} ((_root_.SheafOfModules.toSheaf _).obj
-      (_root_.SheafOfModules.unit.{v} (ringCatSheaf (ramifiedSpaYRingSheafedSpace P hI h).sheaf)))
-        (i + 1) ((Opens.map (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom.base).obj V)))
-    (U : Opens (ramifiedSpaXRingSheafedSpace P hI hπ hR h))
-    (hU : ∀ i : ℕ, Subsingleton (Sheaf.H'.{v} ((_root_.SheafOfModules.toSheaf _).obj
-      (_root_.SheafOfModules.unit.{v} (ringCatSheaf (ramifiedSpaYRingSheafedSpace P hI h).sheaf)))
-        (i + 1) ((Opens.map (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom.base).obj U)))
-    (i : ℕ) :
-    ((Sheaf.sectionsEnd (scaledEndOver.{v}
-        (sheafMap (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h))
-        (ramifiedPushforwardFrobenius P hI hπ hR h)
-        (isFixedSubsheaf_ramifiedPushforwardFrobenius P hI hπ hR h).comp_eq isTerminalTop
-        (ramifiedSpaXUniformizer P hI hπ hR h ^ n) f) U).subOneComplex
-          (ComplexShape.up_mk (0 : ℤ) 1 rfl)).homology i ≅
-      ModuleCat.of k (((sheafCompose _ (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v})).obj
-        ((restrictToGlobalScalars isTerminalTop f).obj
-          (ramifiedTwist P hI hπ hR h n))).H'.{v} i U) :=
-  eigensheafCohomologyIso _ _ _ isTerminalTop _ f
-    (shortExact_ramifiedTwistShortComplex P hI hπ hR h n) U
-    (subsingleton_H'_restrictedUnit_sheafMap h𝓑 hY hU) i
 
 end TauCeti.FarguesFontaine

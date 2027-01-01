@@ -57,7 +57,11 @@ noncomputable section
 
 namespace CategoryTheory.Sheaf
 
-variable {C : Type v} [Category.{v} C] {J : GrothendieckTopology C} {R : Type v} [CommRing R]
+variable {C : Type v} [Category.{v} C] {J : GrothendieckTopology C} {R : Type v}
+
+section Ring
+
+variable [Ring R]
 
 /-- The endomorphism of the module of sections of `F` over `X` given by an endomorphism of `F`. -/
 abbrev sectionsEnd {F : Sheaf J (ModuleCat.{v} R)} (ψ : F ⟶ F) (X : C) :
@@ -87,7 +91,9 @@ abbrev subIdShortComplexHom {V F V' F' : Sheaf J (ModuleCat.{v} R)} {i : V ⟶ F
   comm₁₂ := hg
   comm₂₃ := by simp [hf]
 
-variable [HasSheafify J AddCommGrpCat.{v}] [HasExt.{v} (Sheaf J AddCommGrpCat.{v})]
+end Ring
+
+variable [CommRing R] [HasSheafify J AddCommGrpCat.{v}] [HasExt.{v} (Sheaf J AddCommGrpCat.{v})]
   {V F : Sheaf J (ModuleCat.{v} R)} {i : V ⟶ F} {ψ : F ⟶ F} {hi : i ≫ (ψ - 𝟙 F) = 0}
   (hS : (ShortComplex.mk i (ψ - 𝟙 F) hi).ShortExact) (X : C)
 
