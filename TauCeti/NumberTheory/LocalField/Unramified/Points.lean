@@ -147,7 +147,8 @@ noncomputable def rationalPointsContinuousMulEquiv :
     (φ := (frobenius E : Breve E →ₐ[E] Breve E)) (BialgEquiv.refl_symm_one_tmul_eq_smul 1)
     (fun s ↦ by rw [AlgEquiv.coe_toAlgHom, AlgEquiv.commutes, AlgEquiv.one_apply])
     (by simpa only [Algebra.coe_ofId] using (isClosedEmbedding_algebraMap E).isEmbedding)
-    (by simpa only [Algebra.coe_ofId, AlgEquiv.coe_toAlgHom] using fixedPoints_frobenius E)).trans <|
+    (by simpa only [Algebra.coe_ofId, AlgEquiv.coe_toAlgHom] using
+      fixedPoints_frobenius E)).trans <|
       ContinuousMulEquiv.subgroupCongr <|
         congrArg (fixedSubgroup (G := WithConv (H →ₐ[E] Breve E)))
           (BialgEquiv.twistedMapValue_refl _)
