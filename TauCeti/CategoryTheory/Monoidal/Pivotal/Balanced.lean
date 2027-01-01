@@ -36,9 +36,10 @@ Drinfeld isomorphisms, the twist is trivial.
 * `TauCeti.coevaluation_comp_braiding_comp_evaluation_eq_twist`: contracting the right strand of the
   self-braiding of `X` gives the twist of `X`. The version inside a right trace is
   `TauCeti.rightTrace_whiskerRight_comp_braiding_hom`;
-* `TauCeti.rightTrace_braiding_hom`, `TauCeti.leftTrace_braiding_hom`,
-  `TauCeti.rightTrace_braiding_inv` and `TauCeti.leftTrace_braiding_inv`: the traces of the
-  self-braiding of `X` and of its inverse are traces of the twists of `X` and `Xᘁ`;
+* `TauCeti.rightTrace_braiding_hom` and `TauCeti.leftTrace_braiding_hom`: the traces of the
+  self-braiding of `X` are traces of the twists at `X` and at `Xᘁ`;
+* `TauCeti.leftTrace_braiding_inv` and `TauCeti.rightTrace_braiding_inv`: the traces of the inverse
+  self-braiding of `X` are traces of the inverse twists at `X` and at `Xᘁ`;
 * `TauCeti.balancedOfBraidedPivotal_twist_eq_refl`: in a symmetric rigid category with its
   canonical pivotal structure, the twist is the identity.
 

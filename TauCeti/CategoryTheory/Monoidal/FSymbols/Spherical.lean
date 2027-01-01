@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Dimension
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.SplitSimpleFamily
-import TauCeti.CategoryTheory.Monoidal.Rigid.SplitSimpleFamily
+import TauCeti.CategoryTheory.Monoidal.SplitSimpleFamily
 
 /-!
 # Spherical structures in terms of F-symbols

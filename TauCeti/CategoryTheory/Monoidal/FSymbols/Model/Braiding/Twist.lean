@@ -15,16 +15,17 @@ Let `Q` be R-symbols for F-symbols `P`, and give the model of `P` the braiding o
 structure. The twist acts on `simple a` by a scalar `θ_a`, and
 `θ_a d_a = ∑_c tr((R^{aa}_c)⁻¹) d_c`, where `R^{aa}_c` are the matrices of `Q` and `d` are the right
 dimensions of the simple objects. If the labels have duals, this gives `θ_a` in terms of `P`, `Q`
-and the scalars of the pivotal structure. For a spherical structure the left and the right
-dimensions agree.
+and the scalars of the pivotal structure. The inverse twist satisfies
+`θ_a⁻¹ d'_a = ∑_c tr(R^{aa}_c) d'_c`, where `d'` are the left dimensions. For a spherical structure
+the left and the right dimensions agree.
 
 ## Main results
 
 * `TauCeti.RSymbols.twistScalar_smul_rightDim_simple` and
-  `TauCeti.RSymbols.twistScalar_inv_smul_leftDim_simple`: the formulas for `θ_a d_a` and
-  `θ_a⁻¹ d_a`.
+  `TauCeti.RSymbols.twistScalar_inv_smul_leftDim_simple`: the formulas for `θ_a d_a` with the right
+  dimensions `d`, and for `θ_a⁻¹ d'_a` with the left dimensions `d'`.
 * `TauCeti.RSymbols.twistScalar_simple_eq_sum` and
-  `TauCeti.RSymbols.twistScalar_inv_simple_eq_sum`: the twist as an element of `R`.
+  `TauCeti.RSymbols.twistScalar_inv_simple_eq_sum`: the twist and its inverse as elements of `R`.
 
 ## References
 

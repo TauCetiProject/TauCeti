@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.Monoidal.FSymbols.Dimension
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.RSymbols.Extraction
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Balanced
 import TauCeti.CategoryTheory.Monoidal.Pivotal.SplitSimpleFamily
-import TauCeti.CategoryTheory.Monoidal.Rigid.SplitSimpleFamily
+import TauCeti.CategoryTheory.Monoidal.SplitSimpleFamily
 
 /-!
 # The twist in R-symbols
@@ -32,13 +32,16 @@ R-symbols and the pivotal structure.
 
 * `TauCeti.FusionBasis.rightTrace_braiding_hom_eq_sum_rSymbols` and its three companions: the traces
   of the self-braiding of `S a` and of its inverse.
-* `TauCeti.FusionBasis.twistScalar_smul_rightDim_eq_sum_rSymbols`: the formula for `θ_a d_a`.
-* `TauCeti.FusionBasis.twistScalar_inv_smul_leftDim_eq_sum_rSymbols`: the formula for `θ_a⁻¹ d_a`.
+* `TauCeti.FusionBasis.twistScalar_smul_rightDim_eq_sum_rSymbols`: the formula for `θ_a d_a`, with
+  the right dimensions `d`.
+* `TauCeti.FusionBasis.twistScalar_inv_smul_leftDim_eq_sum_rSymbols`: the formula for `θ_a⁻¹ d_a`,
+  with the left dimensions `d`.
 * `TauCeti.FusionBasis.twistScalar_smul_leftDim_eq_sum_rSymbols_of_iso_rightDual` and
   `TauCeti.FusionBasis.twistScalar_inv_smul_rightDim_eq_sum_rSymbols_of_iso_rightDual`: the
   formulas for the twist of the dual of `S a`.
 * `TauCeti.FSymbols.IsDuality.twistScalar_eq_sum_rSymbols` and
-  `TauCeti.FSymbols.IsDuality.twistScalar_inv_eq_sum_rSymbols`: the twist as an element of `R`.
+  `TauCeti.FSymbols.IsDuality.twistScalar_inv_eq_sum_rSymbols`: the twist and its inverse as
+  elements of `R`.
 
 ## References
 
@@ -172,8 +175,8 @@ theorem twistScalar_eq_sum_rSymbols (a : ι) :
   let := balancedOfBraidedPivotal C
   have key := φ.twistScalar_smul_rightDim_eq_sum_rSymbols hS a
   simp only [h.rightDim_eq_smul φ hS hP, smul_smul, ← Finset.sum_smul] at key
-  rw [← hS.injective_smul_id_tensorUnit a key, mul_left_comm, ← Units.val_mul, mul_mul_mul_comm,
-    inv_mul_cancel, mul_inv_cancel, one_mul, Units.val_one, mul_one]
+  rw [(Units.eq_mul_inv_iff_mul_eq _).mpr (hS.injective_smul_id_tensorUnit a key), mul_comm,
+    mul_inv, inv_inv]
 
 /-- **The inverse twist is determined by the data.** With the zigzag scalars `s` of the F-symbols
 and the scalars `t` of the pivotal structure,
@@ -187,8 +190,7 @@ theorem twistScalar_inv_eq_sum_rSymbols (a : ι) :
   let := balancedOfBraidedPivotal C
   have key := φ.twistScalar_inv_smul_leftDim_eq_sum_rSymbols hS a
   simp only [h.leftDim_eq_smul φ hS hP, smul_smul, ← Finset.sum_smul] at key
-  rw [← hS.injective_smul_id_tensorUnit a key, mul_left_comm, ← Units.val_mul, mul_inv_cancel,
-    Units.val_one, mul_one]
+  rw [(Units.mul_inv_eq_iff_eq_mul _).mp (hS.injective_smul_id_tensorUnit a key), mul_comm]
 
 end FSymbols.IsDuality
 
