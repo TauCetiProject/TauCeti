@@ -71,8 +71,8 @@ cover gives the right translation identity for every Haar measure on this group.
   `∫ Δ(h⁻¹) f(h⁻¹) dμ(h) = ∫ f dμ` for a right invariant measure `μ`.
 * `TauCeti.le_ker_modularCharacter_of_isCompact` and `TauCeti.center_le_ker_modularCharacter`:
   the modular character is trivial on every compact subgroup and on the centre.
-* `MeasureTheory.Measure.isMulLeftInvariant_of_modularCharacter_eq_one`: such a measure is left
-  invariant if the modular character is trivial.
+* `MeasureTheory.Measure.isMulLeftInvariant_of_modularCharacter_eq_one`: on a σ-compact group with
+  trivial modular character, a right invariant measure finite on compact sets is left invariant.
 * `Subgroup.modularCharacter_coe_eq_of_le_ker`: if the modular character of `G` is trivial on a
   discrete subgroup, it restricts to that of the subgroup.
 * `Subgroup.smulInvariantMeasure_of_le_ker_modularCharacter`: a right invariant measure finite on

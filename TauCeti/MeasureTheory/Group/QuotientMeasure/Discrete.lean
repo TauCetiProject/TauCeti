@@ -60,7 +60,8 @@ Every nonzero finite right invariant measure on `Γ \ G` is the quotient measure
   on `Γ \ G` is reproduced by left multiplication by a random element of `G` whose law is
   compatible with `Γ`.
 * `Subgroup.isFiniteMeasureOnCompacts_quotientMeasure_count`: the quotient measure on `Γ \ G` of a
-  measure finite on compact sets is finite on compact sets.
+  measure on `G`, finite on compact sets and invariant under left multiplication by `Γ`, is finite
+  on compact sets.
 * `Subgroup.exists_unique_quotientMeasure_count`: if the modular character of `G` is trivial on `Γ`,
   then for each right Haar measure on `G` there is a unique right invariant measure on `Γ \ G`,
   finite on compact sets, for which the unfolding formula holds.
