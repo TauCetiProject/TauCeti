@@ -67,16 +67,6 @@ section FundamentalDomain
 variable {K H : Type*} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
   [Algebra.FiniteType K H]
 
-/-- The group `G(𝔸_K)` is σ-compact, since it is second countable and locally compact. This instance
-and the next keep the terms found by instance search small enough for the results on quotient
-measures of σ-compact groups to apply. -/
-instance instSigmaCompactSpace : SigmaCompactSpace (AdelicPoints (𝓞 K) K H) :=
-  inferInstance
-
-/-- The group `G(𝔸_K)^1` is σ-compact, since it is second countable and locally compact. -/
-instance instSigmaCompactSpaceNormOne : SigmaCompactSpace (normOne K H) :=
-  inferInstance
-
 /-- **A fundamental domain for the rational points.** The action of `G(K)` on `G(𝔸_K)` by left
 multiplication has a measurable fundamental domain, for every measure on `G(𝔸_K)`. -/
 theorem _root_.MeasureTheory.Measure.exists_isFundamentalDomain_range_adelicPointsDiagonal
@@ -111,8 +101,7 @@ under left multiplication by `G(K)`, whether or not `G(𝔸_K)` is unimodular. -
 instance _root_.MeasureTheory.Measure.smulInvariantMeasure_range_adelicPointsDiagonal [SFinite μ] :
     SMulInvariantMeasure (diagonal (𝓞 K) K H).range (AdelicPoints (𝓞 K) K H) μ :=
   (diagonal (𝓞 K) K H).range.smulInvariantMeasure_of_le_ker_modularCharacter
-    range_diagonal_le_ker_modularCharacter
-    fun γ ↦ μ.map_left_mul_eq_modularCharacter_inv_smul_of_sFinite γ
+    range_diagonal_le_ker_modularCharacter μ
 
 /-- **The invariant measure on `G(K)\G(𝔸_K)`**, for an affine group `G` of finite type over a number
 field `K` and a right Haar measure `μ` on `G(𝔸_K)`. There is exactly one right invariant measure `ρ`

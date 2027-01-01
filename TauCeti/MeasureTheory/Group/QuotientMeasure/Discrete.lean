@@ -284,11 +284,14 @@ theorem exists_unique_quotientMeasure_count [μ.IsMulRightInvariant] [IsFiniteMe
     (Γ.integral_quotientMeasure_count_tsum μ (hf.integrable_of_hasCompactSupport hfc)).symm⟩,
     fun ρ ⟨_, _, hρ⟩ ↦ eq_quotientMeasure_of_integral_eq fun f hf hfc ↦ ?_⟩
   rw [hρ f hf hfc]
+  simp only [Subgroup.smul_def, smul_eq_mul]
   refine integral_congr_ae <| .of_forall fun q ↦ integral_count_eq_tsum ?_
   -- `γ ↦ f (γ q)` is continuous with compact support on the closed subgroup `Γ`.
-  exact (by fun_prop : Continuous fun γ : Γ ↦ f (γ • q.out)).integrable_of_hasCompactSupport <|
-    (hfc.comp_homeomorph (Homeomorph.mulRight q.out)).comp_isClosedEmbedding
-      (IsClosed.isClosedEmbedding_subtypeVal this)
+  have h_emb : Topology.IsClosedEmbedding ((↑) : Γ → G) := this.isClosedEmbedding_subtypeVal
+  have h_supp : HasCompactSupport fun γ : Γ ↦ f (γ * q.out) := by
+    simpa only [Function.comp_def, Homeomorph.coe_mulRight] using
+      (hfc.comp_homeomorph (Homeomorph.mulRight q.out)).comp_isClosedEmbedding h_emb
+  exact (by fun_prop : Continuous fun γ : Γ ↦ f (γ * q.out)).integrable_of_hasCompactSupport h_supp
 
 end Invariant
 

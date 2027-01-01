@@ -213,16 +213,14 @@ theorem modularCharacter_normOne_eq_one (x : normOne K H) : modularCharacter x =
 instance _root_.MeasureTheory.Measure.isMulRightInvariant_adelicPointsNormOne
     [MeasurableSpace (normOne K H)] [BorelSpace (normOne K H)] (μ : Measure (normOne K H))
     [SFinite μ] [μ.IsMulLeftInvariant] : μ.IsMulRightInvariant :=
-  ⟨fun g ↦ by rw [μ.map_right_mul_eq_modularCharacter_smul_of_sFinite,
-    modularCharacter_normOne_eq_one, one_smul]⟩
+  μ.isMulRightInvariant_of_modularCharacter_eq_one_of_sFinite modularCharacter_normOne_eq_one
 
 /-- Every s-finite right invariant measure on `G(𝔸_K)^1` is left invariant, for every affine group
 `G` of finite type over a number field `K`. -/
 instance _root_.MeasureTheory.Measure.isMulLeftInvariant_adelicPointsNormOne
     [MeasurableSpace (normOne K H)] [BorelSpace (normOne K H)] (μ : Measure (normOne K H))
     [SFinite μ] [μ.IsMulRightInvariant] : μ.IsMulLeftInvariant :=
-  ⟨fun g ↦ by rw [μ.map_left_mul_eq_modularCharacter_inv_smul_of_sFinite,
-    modularCharacter_normOne_eq_one, one_smul]⟩
+  μ.isMulLeftInvariant_of_modularCharacter_eq_one_of_sFinite modularCharacter_normOne_eq_one
 
 /-! ### Reductive groups -/
 

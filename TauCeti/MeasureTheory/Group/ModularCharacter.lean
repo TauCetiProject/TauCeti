@@ -71,9 +71,6 @@ cover gives the right translation identity for every Haar measure on this group.
   `∫ Δ(h⁻¹) f(h⁻¹) dμ(h) = ∫ f dμ` for a right invariant measure `μ`.
 * `TauCeti.le_ker_modularCharacter_of_isCompact` and `TauCeti.center_le_ker_modularCharacter`:
   the modular character is trivial on every compact subgroup and on the centre.
-* `Subgroup.smulInvariantMeasure_of_le_ker_modularCharacter`: a measure that left translations scale
-  by the modular character of the inverse is invariant under left multiplication by a subgroup on
-  which the modular character is trivial.
 * `TauCeti.modularCharacter_eq_one_of_discreteTopology`: discrete groups are unimodular.
 * `Subgroup.modularCharacter_mk_eq_of_le`: if the modular characters of `H ≤ K` are the
   restrictions of that of `G`, then that of `H` is the restriction of that of `K`.
@@ -818,21 +815,6 @@ theorem Measure.map_left_mul_eq_modularCharacter_inv_smul [SigmaCompactSpace G]
   have : μ.inv.IsHaarMeasure := {}
   exact μ.map_left_mul_eq_modularCharacter_inv_smul_of_inv a <|
     Measure.map_right_mul_eq_modularCharacter_smul_of_sigmaCompactSpace μ.inv a⁻¹
-
-omit [SecondCountableTopology G] [T2Space G] in
-/-- Let `H` be a subgroup of `G` on which the modular character is trivial, and `μ` a measure that
-left translations by elements of `H` scale by the modular character of the inverse. Then `μ` is
-invariant under left multiplication by `H`. A right invariant measure `μ` scales in this way if it
-is finite on compact sets and `G` is σ-compact
-(`MeasureTheory.Measure.map_left_mul_eq_modularCharacter_inv_smul`), or if it is s-finite and `G` is
-second countable and Hausdorff
-(`MeasureTheory.Measure.map_left_mul_eq_modularCharacter_inv_smul_of_sFinite`). -/
-theorem _root_.Subgroup.smulInvariantMeasure_of_le_ker_modularCharacter (H : Subgroup G)
-    (hH : H ≤ (Measure.modularCharacter (G := G)).ker)
-    (hμ : ∀ h : H, μ.map ((h : G) * ·) = Measure.modularCharacter (h : G)⁻¹ • μ) :
-    SMulInvariantMeasure H G μ := by
-  refine ((smulInvariantMeasure_tfae H μ).out 1 6).2 fun h ↦ ?_
-  simpa [Subgroup.smul_def, MonoidHom.mem_ker.1 (hH h.property)] using hμ h
 
 /-- **The inversion formula for a right invariant measure**:
 `∫ Δ(h⁻¹) f(h⁻¹) dμ(h) = ∫ f dμ`, for every integrand. -/
