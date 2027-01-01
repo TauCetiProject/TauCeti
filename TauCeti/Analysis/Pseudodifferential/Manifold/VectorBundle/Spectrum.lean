@@ -65,7 +65,7 @@ sections of `E`.
   family to a relatively compact set. So each eigenvalue has finite multiplicity, and the
   eigenvalues of `P` form a discrete subset of `ℂ`
   (`TauCeti.IsSectionClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul`). An operator
-  `S` on `Γ(E)` with a formal adjoint `S'` is determined by the action of `S'` on the
+  `S : Γ(F) → Γ(E)` with a formal adjoint `S'` is determined by the action of `S'` on the
   eigensections, as `S'` gives the coefficients of each `S u` in the eigenbasis
   (`TauCeti.IsSectionClassicalElliptic.eq_of_forall_apply_eq_of_apply_eq_smul`).
 
@@ -101,9 +101,9 @@ and assumes that the corresponding realization has compact resolvent. This is th
 * `TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq`: `L²(E, μ)` has a Hilbert
   basis of smooth eigensections of a formally self-adjoint elliptic operator of positive order,
   with real eigenvalues, when the Hermitian metric is smooth.
-* `TauCeti.IsSectionClassicalElliptic.eq_of_forall_apply_eq_of_apply_eq_smul`: operators on smooth
-  sections are determined by the action of their formal adjoints on the eigensections of such an
-  operator.
+* `TauCeti.IsSectionClassicalElliptic.eq_of_forall_apply_eq_of_apply_eq_smul`: operators into
+  the smooth sections of `E` are determined by the action of their formal adjoints on the
+  eigensections of such an operator.
 * `TauCeti.pos_of_forall_re_integral_inner_nonneg_of_apply_eq_smul`: the real eigenvalues of an
   operator that is nonnegative and injective on smooth sections are positive.
 * `TauCeti.IsSectionClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul`: a formally
@@ -553,20 +553,23 @@ theorem IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq
     northcott_norm_of_orthonormal_contMDiffSection_toLp hμ hc ψ t ρ hρ _ hψ hρψ hm.le hP hK
       (huB ▸ B.orthonormal) hPu
 
-omit [SecondCountableTopology M] [ContinuousFiberNorm V E] in
+omit [SecondCountableTopology M] [ContinuousFiberNorm V E] [FiniteDimensional ℂ W]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm W F] in
 include hμ in
 /-- **Operators with formal adjoints are determined by the eigensections of `P`.** Let
 `P : Γ(E) → Γ(E)` be a formally self-adjoint elliptic classical pseudodifferential operator of order
-`m > 0` on a bundle with a smooth Hermitian metric over a compact manifold. If `S` and `T` are
-linear operators on `Γ(E)` with formal adjoints `S'` and `T'`, and `S'` and `T'` agree on the
-eigensections of `P` with real eigenvalues, then `S = T`. In particular a formally self-adjoint
-operator is determined by its action on the eigensections of `P`. -/
+`m > 0` on a bundle with a smooth Hermitian metric over a compact manifold, and let `F` be a second
+bundle with fibrewise Hermitian inner products. If `S` and `T` are linear operators `Γ(F) → Γ(E)`
+with formal adjoints `S'` and `T'`, and `S'` and `T'` agree on the eigensections of `P` with real
+eigenvalues, then `S = T`. In particular a formally self-adjoint operator on `Γ(E)` is determined
+by its action on the eigensections of `P`. -/
 theorem IsSectionClassicalElliptic.eq_of_forall_apply_eq_of_apply_eq_smul
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hm : 0 < m) (hPP : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P v x⟫_ℂ ∂μ)
-    {S S' T T' : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    {S T : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    {S' T' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
     (hS : ∀ u v, ∫ x, ⟪S u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, S' v x⟫_ℂ ∂μ)
     (hT : ∀ u v, ∫ x, ⟪T u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, T' v x⟫_ℂ ∂μ)
     (h : ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (lam : ℝ), P u = (lam : ℂ) • u →

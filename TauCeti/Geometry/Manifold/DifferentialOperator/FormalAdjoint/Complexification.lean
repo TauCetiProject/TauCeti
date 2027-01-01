@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification.Co
 public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Complexification
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric
+import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.WithFiberMetric
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompactSupport.Complexification.Basic
 
 /-!
@@ -351,16 +352,10 @@ theorem forall_integral_inner_complexifyLinearMap_eq_iff [CompactSpace M]
         ∫ x, ⟪complexifyLinearMap P u x, v x⟫_ℂ ∂μ =
           ∫ x, ⟪u x, complexifyLinearMap Q v x⟫_ℂ ∂μ) ↔
       ∀ u v, ∫ x, gW.inner x (P u x) (v x) ∂μ = ∫ x, gV.inner x (u x) (Q v x) ∂μ := by
-  rw [← isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq, isFormalAdjoint_iff]
-  set eV := WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
-    gV.toContinuousRiemannianMetric
-  set eW := WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
-    gW.toContinuousRiemannianMetric
-  refine ⟨fun h u v ↦ ?_, fun h s t _ ↦ ?_⟩
-  · simpa [eV, eW] using h (eV u) (eW v) (.inl (ContMDiffSection.isClosed_tsupport _).isCompact)
-  · obtain ⟨u, rfl⟩ := eV.surjective s
-    obtain ⟨v, rfl⟩ := eW.surjective t
-    simpa [eV, eW] using h u v
+  rw [← isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq,
+    isFormalAdjoint_contMDiffSectionEquiv_iff]
+  exact ⟨fun h u v ↦ h u v (.inl (ContMDiffSection.isClosed_tsupport u).isCompact),
+    fun h u v _ ↦ h u v⟩
 
 /-- **Nonnegativity through complexification.** On a compact manifold, a real operator `P` satisfies
 `0 ≤ ∫ g(P u, u) dμ` for all smooth sections of `V` exactly when its complexification satisfies
@@ -424,6 +419,17 @@ theorem IsFormalAdjoint.integral_inner_complexifyLinearMap_of_tsupport_subset
 
 end LinearMap
 
+/-- Conjugation `a ↦ tmulConj a` of `ℂ ⊗ V` is antiunitary for the Hermitian metric of the
+complexification of a Riemannian metric `g`. -/
+private theorem inner_tmulConj_left (g : ContMDiffRiemannianMetric I n F V) (x : M)
+    (a b : ℂ ⊗[ℝ] V x) :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    ⟪tmulConj (V x) a, b⟫_ℂ = conj ⟪a, tmulConj (V x) b⟫_ℂ := by
+  rw [g.complexificationInnerProductSpace_inner_eq_sesqComplexification,
+    g.complexificationInnerProductSpace_inner_eq_sesqComplexification,
+    ← LinearMap.BilinForm.sesqComplexification_tmulConj_tmulConj, tmulConj_tmulConj]
+
 /-- **Conjugation preserves adjoint identities.** Two complex-linear operators between the smooth
 sections of `ℂ ⊗ V` and `ℂ ⊗ W` satisfy `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ` for the Hermitian metrics
 of the complexifications of `gV` and `gW` exactly when their conjugates `Pᶜ` and `Qᶜ`
@@ -446,14 +452,8 @@ theorem ContMDiffSection.forall_integral_inner_intrinsicConj_eq_iff [MeasurableS
   let := fun x ↦ gW.complexificationNormedAddCommGroup x
   let := fun x ↦ gW.complexificationInnerProductSpace x
   have hV (x : M) (a b : ℂ ⊗[ℝ] V x) : ⟪a, tmulConj (V x) b⟫_ℂ = conj ⟪tmulConj (V x) a, b⟫_ℂ := by
-    rw [gV.complexificationInnerProductSpace_inner_eq_sesqComplexification,
-      gV.complexificationInnerProductSpace_inner_eq_sesqComplexification,
-      ← LinearMap.BilinForm.sesqComplexification_tmulConj_tmulConj, tmulConj_tmulConj]
-  have hW (x : M) (a b : ℂ ⊗[ℝ] W x) : ⟪tmulConj (W x) a, b⟫_ℂ = conj ⟪a, tmulConj (W x) b⟫_ℂ := by
-    rw [gW.complexificationInnerProductSpace_inner_eq_sesqComplexification,
-      gW.complexificationInnerProductSpace_inner_eq_sesqComplexification,
-      ← LinearMap.BilinForm.sesqComplexification_tmulConj_tmulConj, tmulConj_tmulConj]
-  simp only [intrinsicConj_apply, conjEquiv_apply, hV, hW, integral_conj,
+    rw [inner_tmulConj_left gV, Complex.conj_conj]
+  simp only [intrinsicConj_apply, conjEquiv_apply, hV, inner_tmulConj_left gW, integral_conj,
     (starRingEnd ℂ).injective.eq_iff]
   simp only [← conjEquiv_apply]
   refine ⟨fun h u v ↦ ?_, fun h u v ↦ h _ _⟩

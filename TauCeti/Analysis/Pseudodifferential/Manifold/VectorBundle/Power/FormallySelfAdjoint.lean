@@ -191,7 +191,8 @@ theorem exists_monoidHom_rpow_of_forall_integral_inner_eq [NeZero n]
         (Λ (.ofAdd z)).val u = ((lam ^ z : ℝ) : ℂ) • u := by
   obtain ⟨_, _, _, _, _, S, hE', hS⟩ := hE.exists_euclideanSpace_modelFiber
   have hS' u x : S.symm u x = u x := by rw [← hS, LinearEquiv.apply_symm_apply]
-  have hPS u x : S.symm.conj P u x = P (S u) x := hS' _ _
+  have hPS u x : S.symm.conj P u x = P (S u) x := by
+    rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm, hS']
   -- `S` and its inverse act by the identity of the fibres: they have order `0`, and conjugating by
   -- them does not change principal symbols.
   have hS₀ := mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq
@@ -206,11 +207,14 @@ theorem exists_monoidHom_rpow_of_forall_integral_inner_eq [NeZero n]
   obtain ⟨Λ, h1, hΛ, hsymm, heig⟩ := hQe.exists_monoidHom_rpow_of_innerProductSpace hμ hE' hQ hd
     (fun u v ↦ by simpa only [hPS, hS] using hPP (S u) (S v))
     (fun u ↦ by simpa only [hPS, hS] using hPnn (S u))
-    (S.symm.injective.comp (hker.comp S.injective))
-  have hΛS z u x : S.conj (Λ z).val u x = (Λ z).val (S.symm u) x := hS _ _
+    (fun u v huv ↦ S.injective <| hker <| S.symm.injective <| by
+      simpa only [LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm] using huv)
+  have hΛS z u x : S.conj (Λ z).val u x = (Λ z).val (S.symm u) x := by
+    rw [LinearEquiv.conj_apply_apply, hS]
   -- The witness is `Λ` conjugated by `S`, at the level of units.
   let Λ' := (LinearMap.GeneralLinearGroup.congrLinearEquiv S).toMonoidHom.comp Λ
-  have hval z : (Λ' z).val = S.conj (Λ z).val := rfl
+  have hval z : (Λ' z).val = S.conj (Λ z).val := LinearMap.ext fun u ↦ by
+    simp [Λ', LinearEquiv.conj_apply_apply]
   refine ⟨Λ', ?_, fun z ↦ ?_, fun z u v ↦ ?_, fun z lam u hu ↦ ?_⟩ <;> simp only [hval]
   · refine LinearMap.ext fun u ↦ ContMDiffSection.ext fun x ↦ (hΛS _ u x).trans ?_
     rw [h1, hPS, LinearEquiv.apply_symm_apply]
