@@ -56,7 +56,7 @@ theorem ConvexOn.le_eval_bernsteinPoly (hf : ConvexOn K (Icc 0 1) f) (hn : 1 ≤
   have hn0 : (n : K) ≠ 0 := Nat.cast_ne_zero.2 (Nat.one_le_iff_ne_zero.1 hn)
   have h := hf.map_sum_le (t := range (n + 1)) (p := fun k ↦ (k : K) / n)
     (fun k _ ↦ bernsteinPolynomial.eval_nonneg n k hx.1 hx.2)
-    (by rw [← eval_finsetSum, bernsteinPolynomial.sum, eval_one])
+    (bernsteinPolynomial.sum_eval K n x)
     fun k hk ↦ Nat.cast_div_mem_Icc (mem_range_succ_iff.1 hk)
   rw [sum_eval_bernsteinPolynomial_smul_div hn0] at h
   simpa only [TauCeti.eval_bernsteinPoly, smul_eq_mul, mul_comm] using h
@@ -68,7 +68,7 @@ theorem StrictConvexOn.lt_eval_bernsteinPoly (hf : StrictConvexOn K (Icc 0 1) f)
   have hn0 : (n : K) ≠ 0 := Nat.cast_ne_zero.2 (Nat.one_le_iff_ne_zero.1 hn)
   have h := (hf.map_sum_lt_iff_of_pos (t := range (n + 1)) (p := fun k ↦ (k : K) / n)
     (fun k hk ↦ bernsteinPolynomial.eval_pos (mem_range_succ_iff.1 hk) hx.1 hx.2)
-    (by rw [← eval_finsetSum, bernsteinPolynomial.sum, eval_one])
+    (bernsteinPolynomial.sum_eval K n x)
     fun k hk ↦ Nat.cast_div_mem_Icc (mem_range_succ_iff.1 hk)).2
       -- the nodes `0` and `1` differ
       ⟨0, by simp, n, by simp, by simp [hn0]⟩
