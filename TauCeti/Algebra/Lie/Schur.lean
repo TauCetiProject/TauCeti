@@ -105,12 +105,7 @@ range is a Lie submodule of `N` other than `⊥`, and irreducibility leaves no o
 theorem bijective_of_ne_zero {f : M →ₗ⁅R,L⁆ N} (hf : f ≠ 0) : Function.Bijective f := by
   constructor
   · exact injective_of_ne_zero hf
-  · rw [← LieModuleHom.range_eq_top]
-    refine (IsSimpleOrder.eq_bot_or_eq_top f.range).resolve_left fun h ↦ hf ?_
-    ext m
-    have hmem : f m ∈ f.range := (LieModuleHom.mem_range f _).2 ⟨m, rfl⟩
-    rw [h, LieSubmodule.mem_bot] at hmem
-    simpa using hmem
+  · exact f.surjective_iff_exists_ne_zero.mpr (by simpa using DFunLike.ne_iff.mp hf)
 
 /-- A nonzero morphism between irreducible Lie modules makes them equivalent. -/
 theorem nonempty_lieModuleEquiv_of_ne_zero {f : M →ₗ⁅R,L⁆ N} (hf : f ≠ 0) :

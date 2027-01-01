@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Lie.Quotient
 public import Mathlib.Algebra.Lie.Semisimple.Basic
 
+import TauCeti.Algebra.Lie.Basic
+
 /-!
 # Irreducible Lie submodules are the atoms of the submodule lattice
 
@@ -64,11 +66,8 @@ variable [AddCommGroup M] [Module R M] [LieRingModule L M]
 /-- **Every nonzero vector generates an irreducible Lie module.** If `M` is irreducible and
 `m : M` is nonzero, then the Lie submodule spanned by `m` is all of `M`. -/
 theorem lieSpan_singleton_eq_top_of_ne_zero [LieModule.IsIrreducible R L M]
-    {m : M} (hm : m ≠ 0) : LieSubmodule.lieSpan R L {m} = ⊤ := by
-  have : Nontrivial (LieSubmodule.lieSpan R L ({m} : Set M)) :=
-    (LieSubmodule.nontrivial_iff_ne_bot R L M).mpr fun hbot ↦
-      hm ((LieSubmodule.lieSpan_eq_bot_iff R L M).mp hbot m (Set.mem_singleton m))
-  exact LieSubmodule.eq_top_of_isIrreducible R L M _
+    {m : M} (hm : m ≠ 0) : LieSubmodule.lieSpan R L {m} = ⊤ :=
+  (LieSubmodule.eq_top_iff_exists_mem_ne_zero _).mpr ⟨m, LieSubmodule.subset_lieSpan rfl, hm⟩
 
 /-- **The generator of a cyclic Lie submodule generates it.** If a Lie submodule `N` of `M` is
 spanned by a single vector `m`, then that vector, read inside `N`, spans the whole of `N`.
@@ -187,12 +186,10 @@ theorem isIrreducible_quotient_iff_isCoatom {N : LieSubmodule R L M} :
     rw [Ne, LieSubmodule.Quotient.mk_eq_zero] at hq
     refine ⟨fun htop ↦ hq (htop ▸ LieSubmodule.mem_top x), fun P hP ↦ ?_⟩
     obtain ⟨y, hyP, hyN⟩ := exists_mem_notMem_of_lt hP
-    have hmap : P.map (LieSubmodule.Quotient.mk' N) = ⊤ := by
-      refine (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun hbot ↦ hyN ?_
-      have hmem : LieSubmodule.Quotient.mk' N y ∈ P.map (LieSubmodule.Quotient.mk' N) :=
-        ⟨y, hyP, rfl⟩
-      rw [hbot] at hmem
-      exact (LieSubmodule.Quotient.mk_eq_zero _).mp (by simpa using hmem)
+    have hmap : P.map (LieSubmodule.Quotient.mk' N) = ⊤ :=
+      (LieSubmodule.eq_top_iff_exists_mem_ne_zero _).mpr
+        ⟨LieSubmodule.Quotient.mk' N y, LieSubmodule.mem_map_of_mem hyP,
+          by rwa [Ne, LieSubmodule.Quotient.mk_eq_zero]⟩
     refine eq_top_iff.mpr fun z _ ↦ ?_
     obtain ⟨w, hwP, hw⟩ : LieSubmodule.Quotient.mk' N z ∈ P.map (LieSubmodule.Quotient.mk' N) :=
       hmap ▸ LieSubmodule.mem_top _

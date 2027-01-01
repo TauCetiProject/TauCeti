@@ -121,8 +121,7 @@ theorem forall_apply_eq_smul_of_apply_eq_smul (f : M →ₗ⁅K,L⁆ M) {c : K} 
     (h : f m₀ = c • m₀) (m : M) : f m = c • m := by
   have hmem (y : M) : y ∈ (f - c • LieModuleHom.id).ker ↔ f y = c • y := by simp [sub_eq_zero]
   have htop : (f - c • LieModuleHom.id).ker = ⊤ :=
-    (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun hbot ↦
-      hm₀ <| (LieSubmodule.mem_bot m₀).1 (hbot ▸ (hmem m₀).2 h)
+    (LieSubmodule.eq_top_iff_exists_mem_ne_zero _).mpr ⟨m₀, (hmem m₀).2 h, hm₀⟩
   exact (hmem m).1 (htop ▸ LieSubmodule.mem_top m)
 
 end ScalarPropagation
