@@ -15,9 +15,10 @@ Let `Ω` be a bounded open set of positive dimension with adjoint `H²` regulari
 trial spaces `S h`, `0 < h < 1`, be finite-dimensional with approximation order two. Let `u` be
 the exact homogeneous heat solution on positive times with right limit `v` in `L²(Ω)`, and `uₕ`
 the Galerkin solution on `S h` starting at the `L²` projection of `v`. Then the error is bounded
-by `C h² / (t + h²) ‖v‖` at positive times. The spatial operator estimate bounds the difference
-of the exact and discrete elliptic inverses. Positive-time smoothing and a backward trial
-solution transfer this bound to the evolution. Contractivity supplies the bound for short times.
+by `C h² / (t + h²) ‖v‖` at positive times, with `C` depending on the trial spaces only through
+their approximation constant. The spatial operator estimate bounds the difference of the exact
+and discrete elliptic inverses. Positive-time smoothing and a backward trial solution transfer
+this bound to the evolution. Contractivity supplies the bound for short times.
 
 ## References
 
@@ -40,13 +41,13 @@ variable {d : ℕ} [NeZero d] {Ω : Opens (EuclideanSpace ℝ (Fin d))}
 approximation order two that is finite-dimensional for `0 < h < 1` gives the nonsmooth-data
 semidiscrete error bound `C' h² / (t + h²) ‖v‖` for `0 < h < 1` and `t > 0`. The exact
 homogeneous heat solution has right limit `v` in `L²(Ω)`, and the Galerkin solution starts at
-the `L²` projection of `v` onto the trial space. -/
+the `L²` projection of `v` onto the trial space. The constant `C'` is the same for all trial
+families of approximation order two with constant `C`. -/
 theorem exists_nonsmooth_error_le (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d))))
-    {C Creg : ℝ}
-    (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg)
-    {S : ℝ → Submodule ℝ (W1p0 volume Ω 2)} (hS : HasApproximationOrder Ω 2 C S)
-    (hfin : ∀ h ∈ Ioo (0 : ℝ) 1, FiniteDimensional ℝ (S h)) :
-    ∃ C' : ℝ, 0 ≤ C' ∧ ∀ h ∈ Ioo (0 : ℝ) 1,
+    (C : ℝ) {Creg : ℝ}
+    (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg) :
+    ∃ C' : ℝ, 0 ≤ C' ∧ ∀ S : ℝ → Submodule ℝ (W1p0 volume Ω 2), HasApproximationOrder Ω 2 C S →
+      ∀ h ∈ Ioo (0 : ℝ) 1, FiniteDimensional ℝ (S h) →
       ∀ (v : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
         (u uh : ℝ → W1p0 volume Ω 2),
       IsStrongSolution W1p0.valueL (dirichletFormH1L0 Ω) 0 (Ioi 0) u →
@@ -55,11 +56,10 @@ theorem exists_nonsmooth_error_le (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ
       PDE.IsPivotProjection (W1p0.valueL (mu := volume) (Omega := Ω) (p := 2) : _ →ₗ[ℝ] _) (S h) v
         (uh 0) →
       ∀ t > 0, ‖W1p0.valueL (uh t - u t)‖ ≤ C' * h ^ 2 / (t + h ^ 2) * ‖v‖ := by
-  obtain ⟨K, hK, hKbound⟩ := exists_norm_sub_ellipticInverse_le hΩ hreg hS
+  obtain ⟨K, hK, hKbound⟩ := exists_norm_sub_ellipticInverse_le hΩ C hreg
   let P := dirichletLaplacianFormPair hΩ
   obtain ⟨U, hU⟩ := exists_isSolutionMap_dirichletLaplacianFormPair hΩ (L := ⊤) isClosed_univ
-  refine ⟨18 * K + 2, by positivity, fun h hh v u uh hu hv huh hπ t ht ↦ ?_⟩
-  let := hfin h hh
+  refine ⟨18 * K + 2, by positivity, fun S hS h hh hfin v u uh hu hv huh hπ t ht ↦ ?_⟩
   obtain ⟨Uh, hUh⟩ := exists_isSolutionMap_dirichletLaplacianFormPair hΩ
     (Submodule.isClosed_of_finiteDimensional (S h))
   let x := Function.update (P.inclusion ∘ u) 0 v
@@ -83,7 +83,7 @@ theorem exists_nonsmooth_error_le (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ
     rw [← le_div_iff₀ ht]
     refine hlong.trans ?_
     calc
-      _ ≤ 18 * (K * h ^ 2) / t * ‖v‖ := by gcongr; exact hKbound h hh hU hUh
+      _ ≤ 18 * (K * h ^ 2) / t * ‖v‖ := by gcongr; exact hKbound S hS h hh hU hUh
       _ = _ := by ring
   rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity : 0 < t + h ^ 2), mul_add]
   exact (add_le_add hlong' (mul_le_mul_of_nonneg_right hshort (sq_nonneg h))).trans_eq (by ring)

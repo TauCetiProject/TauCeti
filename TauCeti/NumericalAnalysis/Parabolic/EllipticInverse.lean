@@ -14,9 +14,10 @@ On a bounded open set, the Dirichlet form and the value inclusion form the compa
 `TauCeti.dirichletLaplacianFormPair`. Given a variational solution map `U` of this pair on
 `H¹₀(Ω)` and a solution map `Uₕ` on a trial subspace, write `T` and `Tₕ` for their compositions
 with the value map into `L²(Ω)`; `T` is the inverse of the weak Dirichlet Laplacian. Under adjoint
-`H²` regularity and approximation order two, `‖Tₕ - T‖ ≤ K h²` for `0 < h < 1`. The bound is
-stated for given solution maps; on a closed trial subspace, in particular a finite-dimensional
-one, a coercive form supplies one (`TauCeti.CompactFormPair.existsUnique_isSolutionMap`). This
+`H²` regularity and approximation order two, `‖Tₕ - T‖ ≤ K h²` for `0 < h < 1`, with `K` depending
+on the trial spaces only through their approximation constant. The bound is stated for given
+solution maps; in positive dimension every closed trial subspace, in particular a
+finite-dimensional one, has one (`TauCeti.exists_isSolutionMap_dirichletLaplacianFormPair`). This
 operator norm controls the forcing in the semidiscrete heat error equation.
 
 ## References
@@ -40,18 +41,19 @@ variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
 
 /-- Under adjoint `H²` regularity and approximation order two, the value compositions of any
 variational solution maps `U` on `H¹₀(Ω)` and `Uₕ` on the trial space `S h` differ by at most
-`K h²` in the `L²` operator norm for `0 < h < 1`. Here `Ω` is bounded; the solution maps are
+`K h²` in the `L²` operator norm for `0 < h < 1`. The constant `K` is the same for all trial
+families of approximation order two with constant `C`. Here `Ω` is bounded; the solution maps are
 hypotheses, and exist for instance on closed trial spaces when the form is coercive. -/
 theorem exists_norm_sub_ellipticInverse_le
-    (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) {C Creg : ℝ}
-    (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg)
-    {S : ℝ → Submodule ℝ (W1p0 volume Ω 2)} (hS : HasApproximationOrder Ω 2 C S) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ h ∈ Ioo (0 : ℝ) 1, ∀ {U Uh},
+    (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) (C : ℝ) {Creg : ℝ}
+    (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ S : ℝ → Submodule ℝ (W1p0 volume Ω 2), HasApproximationOrder Ω 2 C S →
+      ∀ h ∈ Ioo (0 : ℝ) 1, ∀ {U Uh},
       (dirichletLaplacianFormPair hΩ).IsSolutionMap ⊤ U →
       (dirichletLaplacianFormPair hΩ).IsSolutionMap (S h) Uh →
       ‖W1p0.valueL.comp Uh - W1p0.valueL.comp U‖ ≤ K * h ^ 2 := by
   obtain ⟨C', hC', hR⟩ := exists_ritz_error_le le_rfl C hreg
-  refine ⟨C' * max Creg 0, by positivity, fun h hh U Uh hU hUh ↦ ?_⟩
+  refine ⟨C' * max Creg 0, by positivity, fun S hS h hh U Uh hU hUh ↦ ?_⟩
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f ↦ ?_
   obtain ⟨z, hz, w, hw, hseminorm⟩ :=
     hasAdjointH2Regularity_iff.1 (hreg.mono (le_max_left Creg 0)) f
