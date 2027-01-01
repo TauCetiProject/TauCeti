@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.NumberField.Quadratic.Norm
 public import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.Invariants
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.NumberTheory.SumTwoSquares
+import TauCeti.Data.Int.Round
 import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
 import TauCeti.NumberTheory.NumberField.Quadratic.Units
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
@@ -407,16 +408,9 @@ theorem exists_two_mul_norm_sub_mul_le_of_four (x : 𝓞 K) {y : 𝓞 K} (hy : y
   have hn0 : 0 < n := (by positivity : 0 ≤ n).lt_of_ne' hy'
   -- balanced division gives a multiple of `n` at distance at most `n / 2`
   have key (A : ℤ) : ∃ m : ℤ, 4 * (A - m * n) ^ 2 ≤ n ^ 2 := by
-    clear_value n
-    lift n to ℕ using hn0.le
-    have hn0' : 0 < n := by exact_mod_cast hn0
-    have h₁ := Int.le_bmod (x := A) hn0'
-    have h₂ := Int.bmod_lt (x := A) hn0'
-    refine ⟨A.bdiv n, ?_⟩
-    rw [← Int.bmod_eq_self_sub_bdiv_mul]
-    have h₃ : -(n : ℤ) ≤ 2 * A.bmod n := by lia
-    have h₄ : 2 * A.bmod n ≤ n := by lia
-    nlinarith
+    obtain ⟨m, hm⟩ := Int.exists_two_mul_abs_sub_mul_le A hn0.ne'
+    have h := sq_le_sq.2 (show |2 * (A - m * n)| ≤ |n| by rwa [abs_mul, abs_two])
+    exact ⟨m, by linarith⟩
   obtain ⟨m, hm⟩ := key (a * c + b * d)
   obtain ⟨k, hk⟩ := key (b * c - a * d)
   refine ⟨m + k * hζ.toInteger, ?_⟩

@@ -236,13 +236,12 @@ private theorem tateGradedResidue_bijective_of_eq_two
     obtain ⟨n, rfl⟩ := hζ.mem_zpowers_unit_toInteger_of_four t
     rw [← Subgroup.zpowers_eq_closure]
     refine ⟨n, Subtype.ext (Units.ext (Eq.trans ?_ ht))⟩
-    simp only [u, i, Subgroup.coe_zpow, ← map_zpow]
-    rfl
+    simp only [u, i, Subgroup.coe_zpow, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
   · rw [Set.singleton_subset_iff]
     refine ⟨1, rfl, u / 1, ?_, mul_div_cancel _ _⟩
     have hi : hζ.toInteger - 1 = ((-1 : ℤ) : 𝓞 K) + (1 : ℤ) * hζ.toInteger := by push_cast; ring
-    refine div_mem_tateUnitSubgroup_of_absNorm_lt_sq hS hπ hπv (x := hζ.toInteger) (y := 1) rfl
-      (by simp) ?_ ?_
+    refine div_mem_tateUnitSubgroup_of_absNorm_lt_sq hS hπ hπv (x := hζ.toInteger) (y := 1)
+      (by simp [u, i]) (by simp) ?_ ?_
     · rw [hspan hq, mem_span_singleton']
       exact ⟨hζ.toInteger, by linear_combination hζ.toInteger_isPrimitiveRoot.sq_eq_neg_one⟩
     · rw [hq]
