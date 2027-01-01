@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finsupp.Interval
-public import Mathlib.Algebra.BigOperators.Finsupp.Basic
+public import TauCeti.Data.Finsupp.Weight
 public import TauCeti.Dynamics.Flow.ClosedOrbit
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
 
 /-!
 # Orbit sets and their action
@@ -17,9 +16,13 @@ An orbit set records the multiplicities of primitive closed orbits. For the char
 flow of a stable Hamiltonian structure, action is period, so the total action is the sum of
 periods with multiplicity. At any cutoff, finiteness for primitive orbits is equivalent to
 finiteness for all orbit sets, even before imposing admissibility.
+
+We generalize the orbit sets and action of M. Hutchings, *The embedded contact homology
+index revisited*, Definition 2.4, and *Lecture notes on embedded contact homology*,
+§1.4, item 3, to real flows.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -36,51 +39,40 @@ variable {ϕ : Flow ℝ X}
 
 /-- Total period counted with multiplicity, additive under union with multiplicities. -/
 def action : OrbitSet ϕ →+ ℝ :=
-  Finsupp.liftAddHom fun γ ↦ multiplesHom ℝ γ.val.period
+  Finsupp.weight fun γ ↦ γ.val.period
+
+/-- Total action is the sum of the periods weighted by their multiplicities. -/
+theorem action_apply (α : OrbitSet ϕ) :
+    action α = ∑ γ ∈ α.support, (α γ : ℝ) * γ.val.period := by
+  simp only [action, Finsupp.weight_apply, Finsupp.sum, nsmul_eq_mul]
 
 @[simp]
 theorem action_single (γ : {γ : ClosedOrbit ϕ // γ.IsPrimitive}) (n : ℕ) :
     action (ϕ := ϕ) (Finsupp.single γ n) = n * γ.val.period := by
-  simp [action, Finsupp.liftAddHom_apply, nsmul_eq_mul]
+  simp [action, Finsupp.weight_single, nsmul_eq_mul]
 
 /-- Each orbit contributes at most the total action. -/
 theorem mul_period_le_action (α : OrbitSet ϕ) (γ : {γ : ClosedOrbit ϕ // γ.IsPrimitive}) :
     α γ * γ.val.period ≤ action α := by
-  simp only [action, Finsupp.liftAddHom_apply, multiplesHom_apply, nsmul_eq_mul, Finsupp.sum]
-  have h (δ : {γ : ClosedOrbit ϕ // γ.IsPrimitive}) (_ : δ ∈ α.support) :
-      0 ≤ (α δ : ℝ) * δ.val.period := mul_nonneg (Nat.cast_nonneg _) δ.val.period_pos.le
-  by_cases hγ : γ ∈ α.support
-  · exact Finset.single_le_sum h hγ
-  · rw [Finsupp.notMem_support_iff.mp hγ, Nat.cast_zero, zero_mul]
-    exact Finset.sum_nonneg h
+  rw [← action_single]
+  exact Finsupp.weight_mono_of_nonneg
+    (w := fun δ : {γ : ClosedOrbit ϕ // γ.IsPrimitive} ↦ δ.val.period)
+    (fun δ ↦ δ.val.period_pos.le)
+    (show Finsupp.single γ (α γ) ≤ α from Finsupp.single_le_iff.mpr le_rfl)
 
-/-- Finiteness below a fixed action bound is detected on primitive orbits alone. -/
+/-- Orbit sets of action at most `L` are finite iff primitive orbits of period at most
+`L` are finite. -/
 theorem finite_action_le_iff (L : ℝ) :
     {α : OrbitSet ϕ | action α ≤ L}.Finite ↔
       {γ : ClosedOrbit ϕ | γ.IsPrimitive ∧ γ.period ≤ L}.Finite := by
-  classical
   let S := {γ : {γ : ClosedOrbit ϕ // γ.IsPrimitive} | γ.val.period ≤ L}
   have hS : Subtype.val '' S = {γ : ClosedOrbit ϕ | γ.IsPrimitive ∧ γ.period ≤ L} := by
     ext γ
     exact ⟨fun ⟨δ, hd, he⟩ ↦ he ▸ And.intro δ.property hd,
       fun h ↦ ⟨⟨γ, h.1⟩, h.2, rfl⟩⟩
   rw [← hS, Set.finite_image_iff Subtype.val_injective.injOn]
-  constructor
-  · intro h
-    refine Set.Finite.of_injOn ?_
-      (Finsupp.single_left_injective (one_ne_zero : (1 : ℕ) ≠ 0)).injOn h
-    intro γ hγ
-    simpa using (show γ.val.period ≤ L from hγ)
-  · intro h
-    let bound : OrbitSet ϕ := Finsupp.onFinset h.toFinset (fun γ ↦ ⌊L / γ.val.period⌋₊) (by
-      intro γ hn
-      rw [Set.Finite.mem_toFinset]
-      exact (one_le_div γ.val.period_pos).mp
-        ((Nat.one_le_floor_iff _).mp (Nat.one_le_iff_ne_zero.mpr hn)))
-    refine (Set.finite_Iic bound).subset ?_
-    intro α hα γ
-    change α γ ≤ ⌊L / γ.val.period⌋₊
-    exact Nat.le_floor ((le_div_iff₀ γ.val.period_pos).mpr ((mul_period_le_action α γ).trans hα))
+  exact Finsupp.finite_weight_le_iff (w := fun γ : {γ : ClosedOrbit ϕ // γ.IsPrimitive} ↦
+    γ.val.period) (fun γ ↦ γ.val.period_pos)
 
 end OrbitSet
 

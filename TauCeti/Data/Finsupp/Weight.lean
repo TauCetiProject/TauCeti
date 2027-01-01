@@ -735,18 +735,11 @@ theorem finite_weightedStrip (B N : ℕ) :
   · exact (finite_of_nat_weight_lt ![1, B] (Fin.forall_fin_two.2 ⟨one_ne_zero, hB.ne'⟩) N).subset
       fun _ h ↦ h.2
 
-/-- For nonnegative weights, a strict weight sublevel with multiplicity at most one on `H` is
-finite exactly when only finitely many indices occur below the cutoff and each index outside `H`
-has a multiple that is not below the cutoff. The latter condition also detects infinitesimal
-weights.
-
-In embedded contact homology the indices are embedded Reeb orbits, the weights are their actions,
-and `H` consists of the hyperbolic orbits, whose multiplicity in an admissible orbit set is at most
-one. -/
-theorem finite_weight_lt_and_forall_le_one_iff {ι M : Type*} [AddCommMonoid M]
-    [Preorder M] [AddLeftMono M] {w : ι → M} {L : M} {H : Set ι} (hw : ∀ i, 0 ≤ w i) :
-    {f : ι →₀ ℕ | weight w f < L ∧ ∀ i ∈ H, f i ≤ 1}.Finite ↔
-      {i | w i < L}.Finite ∧ ∀ i ∉ H, ∃ n : ℕ, ¬ n • w i < L := by
+private theorem finite_weight_mem_and_forall_le_one_iff {ι M : Type*} [AddCommMonoid M]
+    [Preorder M] [AddLeftMono M] {w : ι → M} {H : Set ι} {S : Set M}
+    (hS : IsLowerSet S) (hw : ∀ i, 0 ≤ w i) :
+    {f : ι →₀ ℕ | weight w f ∈ S ∧ ∀ i ∈ H, f i ≤ 1}.Finite ↔
+      {i | w i ∈ S}.Finite ∧ ∀ i ∉ H, ∃ n : ℕ, n • w i ∉ S := by
   classical
   constructor
   · intro hf
@@ -764,20 +757,34 @@ theorem finite_weight_lt_and_forall_le_one_iff {ι M : Type*} [AddCommMonoid M]
       refine ⟨by simpa [weight_single] using h n, fun j hj ↦ ?_⟩
       simp [single_eq_of_ne (show j ≠ i from fun e ↦ hi (e ▸ hj))]
   · rintro ⟨hs, hn⟩
-    have bound (i : ι) : ∃ n : ℕ, ∀ f : ι →₀ ℕ, weight w f < L → (∀ j ∈ H, f j ≤ 1) →
+    have bound (i : ι) : ∃ n : ℕ, ∀ f : ι →₀ ℕ, weight w f ∈ S → (∀ j ∈ H, f j ≤ 1) →
         f i ≤ n := by
       by_cases hi : i ∈ H
       · exact ⟨1, fun _ _ h ↦ h i hi⟩
       obtain ⟨n, h⟩ := hn i hi
       refine ⟨n, fun f hf _ ↦ le_of_not_gt fun hlt ↦ h ?_⟩
       rw [← weight_single]
-      exact (weight_mono_of_nonneg hw (single_le_iff.mpr hlt.le)).trans_lt hf
+      exact hS (weight_mono_of_nonneg hw (single_le_iff.mpr hlt.le)) hf
     choose b hb using bound
     refine (hs.toFinset.finsupp fun i ↦ Finset.Iic (b i)).finite_toSet.subset ?_
     rintro f ⟨hf, ha⟩
     refine Finset.mem_finsupp_iff.mpr ⟨fun i hi ↦ ?_, fun i _ ↦ Finset.mem_Iic.mpr (hb i f hf ha)⟩
     have hle : single i 1 ≤ f := single_one_le_iff.mpr hi
-    simpa [weight_single] using (weight_mono_of_nonneg hw hle).trans_lt hf
+    simpa [weight_single] using hS (weight_mono_of_nonneg hw hle) hf
+
+/-- For nonnegative weights, a strict weight sublevel with multiplicity at most one on `H` is
+finite exactly when only finitely many indices occur below the cutoff and each index outside `H`
+has a multiple that is not below the cutoff. The latter condition also detects infinitesimal
+weights.
+
+In embedded contact homology the indices are embedded Reeb orbits, the weights are their actions,
+and `H` consists of the hyperbolic orbits, whose multiplicity in an admissible orbit set is at most
+one. -/
+theorem finite_weight_lt_and_forall_le_one_iff {ι M : Type*} [AddCommMonoid M]
+    [Preorder M] [AddLeftMono M] {w : ι → M} {L : M} {H : Set ι} (hw : ∀ i, 0 ≤ w i) :
+    {f : ι →₀ ℕ | weight w f < L ∧ ∀ i ∈ H, f i ≤ 1}.Finite ↔
+      {i | w i < L}.Finite ∧ ∀ i ∉ H, ∃ n : ℕ, ¬ n • w i < L := by
+  exact finite_weight_mem_and_forall_le_one_iff (S := Set.Iio L) (IsLowerSet.Iio L) hw
 
 /-- For positive weights in an Archimedean monoid, there are finitely many multiplicity functions
 of weight below a cutoff exactly when there are finitely many indices below it. -/
@@ -788,6 +795,18 @@ theorem finite_weight_lt_iff {ι M : Type*} [AddCommMonoid M] [PartialOrder M]
     obtain ⟨n, hn⟩ := Archimedean.arch L (hw i)
     exact ⟨n, hn.not_gt⟩
   simpa [h] using finite_weight_lt_and_forall_le_one_iff (H := ∅) (L := L) (fun i ↦ (hw i).le)
+
+/-- For positive weights in a strictly ordered Archimedean monoid, the multiplicity
+functions of weight at most `L` are finite iff the indices of weight at most `L` are. -/
+theorem finite_weight_le_iff {ι M : Type*} [AddCommMonoid M] [PartialOrder M]
+    [AddLeftStrictMono M] [Archimedean M] {w : ι → M} {L : M} (hw : ∀ i, 0 < w i) :
+    {f : ι →₀ ℕ | weight w f ≤ L}.Finite ↔ {i | w i ≤ L}.Finite := by
+  have := addLeftMono_of_addLeftStrictMono M
+  have h (i : ι) : ∃ n : ℕ, ¬ n • w i ≤ L := by
+    obtain ⟨n, hn⟩ := exists_lt_nsmul (hw i) L
+    exact ⟨n, hn.not_ge⟩
+  simpa [h] using finite_weight_mem_and_forall_le_one_iff (H := ∅) (S := Set.Iic L)
+    (IsLowerSet.Iic L) (fun i ↦ (hw i).le)
 
 /-- Nonzero natural weights with a finite sublevel set at `n` admit only finitely many exponent
 vectors of weight at most `n`, even in infinitely many variables. -/
