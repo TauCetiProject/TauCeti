@@ -12,7 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.FiniteOrder
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Naturality
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.ClosedSubgroup
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.GroupTheory.SemidirectProduct
 
@@ -66,8 +65,9 @@ and we put `u = 1` and `s = x`. With this convention many of the identities hold
   coefficient fields need not be continuous for any topologies, so this applies to isomorphisms
   between `ℂ` and an algebraic closure of `ℚ_ℓ`.
 * `TauCeti.Langlands.LGroup.semisimplePart_of_pointsAction_eq_self` and
-  `TauCeti.Langlands.LGroup.unipotentPart_of_pointsAction_eq_self`: if `w` fixes `g`, then the
-  decomposition of `(g, w)` is given by the Jordan decomposition of the point `g`.
+  `TauCeti.Langlands.LGroup.unipotentPart_of_pointsAction_eq_self`: if `w` fixes `g` and acts on `G`
+  with order nonzero in `K`, then the decomposition of `(g, w)` is given by the Jordan decomposition
+  of the point `g`.
 
 ## References
 
@@ -215,6 +215,13 @@ theorem unipotentPart_eq_one_of_natCast_orderOf_eq_zero {x : LGroup σ K}
     (hx : (orderOf (σ x.right) : K) = 0) : unipotentPart x = 1 :=
   dite_eq_right fun ⟨u, _, _, hu⟩ ↦ hu.natCast_orderOf_apply_right_ne_zero (by simpa using hx)
 
+/-- If the order of the automorphism by which `w` acts on `G` is zero in `K`, then `(g, w)` is its
+own semisimple part by convention. -/
+theorem semisimplePart_eq_self_of_natCast_orderOf_eq_zero {x : LGroup σ K}
+    (hx : (orderOf (σ x.right) : K) = 0) : semisimplePart x = x := by
+  rw [semisimplePart_def, unipotentPart_eq_one_of_natCast_orderOf_eq_zero hx, map_one, inv_one,
+    mul_one]
+
 section PerfectField
 
 variable [PerfectField K]
@@ -305,6 +312,20 @@ theorem unipotentPart_semisimplePart (x : LGroup σ K) : unipotentPart (semisimp
 theorem semisimplePart_semisimplePart (x : LGroup σ K) :
     semisimplePart (semisimplePart x) = semisimplePart x := by
   rw [semisimplePart_def, unipotentPart_semisimplePart, map_one, inv_one, mul_one]
+
+/-- The elements `(1, w)` of the L-group have trivial unipotent part. This needs no assumption on
+the order of the automorphism by which `w` acts. -/
+@[simp]
+theorem unipotentPart_inr (w : W) : unipotentPart (inr w : LGroup σ K) = 1 := by
+  by_cases hn : (orderOf (σ w) : K) = 0
+  · exact unipotentPart_eq_one_of_natCast_orderOf_eq_zero (by simpa using hn)
+  · exact ((isSemisimple_inr_iff w).mpr hn).unipotentPart_eq_one
+
+/-- The elements `(1, w)` of the L-group are their own semisimple parts. This needs no assumption on
+the order of the automorphism by which `w` acts. -/
+@[simp]
+theorem semisimplePart_inr (w : W) : semisimplePart (inr w : LGroup σ K) = inr w := by
+  rw [semisimplePart_def, unipotentPart_inr, map_one, inv_one, mul_one]
 
 /-! ### Elements that fix a point, and finite forms -/
 

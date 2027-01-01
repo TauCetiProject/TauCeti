@@ -131,7 +131,7 @@ theorem isSemisimple_def (x : LGroup σ K) :
 
 /-- An element of the L-group is semisimple exactly when its image in the finite form equals its
 semisimple part in the Jordan decomposition. -/
-theorem isSemisimple_iff_semisimplePart_eq_self [PerfectField K] (x : LGroup σ K) :
+theorem isSemisimple_iff_semisimplePart_toFiniteForm_eq [PerfectField K] (x : LGroup σ K) :
     IsSemisimple x ↔
       Point.semisimplePart k _ K (toFiniteForm σ.subtype_comp_rangeRestrict x) =
         toFiniteForm σ.subtype_comp_rangeRestrict x :=

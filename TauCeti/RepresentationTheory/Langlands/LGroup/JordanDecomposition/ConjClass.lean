@@ -90,6 +90,14 @@ theorem IsSemisimple.semisimplePart_eq_self {c : ConjClass σ K} (hc : c.IsSemis
   induction c using InlConjClasses.ind with | h x =>
   rw [semisimplePart_mk, (isSemisimple_mk.mp hc).semisimplePart_eq_self]
 
+/-- If `w` acts on `G` with order zero in `K`, then a class over `w` is its own semisimple part by
+convention. -/
+theorem semisimplePart_eq_self_of_natCast_orderOf_eq_zero {c : ConjClass σ K}
+    (hc : (orderOf (σ c.right) : K) = 0) : c.semisimplePart = c := by
+  induction c using InlConjClasses.ind with | h x =>
+  rw [InlConjClasses.right_mk] at hc
+  rw [semisimplePart_mk, LGroup.semisimplePart_eq_self_of_natCast_orderOf_eq_zero hc]
+
 /-- A class over `w` is its own semisimple part exactly when it is semisimple, if `w` acts on `G`
 with order nonzero in `K`. -/
 theorem semisimplePart_eq_self_iff {c : ConjClass σ K} (hn : (orderOf (σ c.right) : K) ≠ 0) :

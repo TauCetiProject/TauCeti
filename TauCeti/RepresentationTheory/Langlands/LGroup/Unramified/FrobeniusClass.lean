@@ -42,8 +42,8 @@ of `K`, then the value of the parameter `w ↦ (!![1, ν w; 0, 1], w)` is semisi
   how the Frobenius class at a place changes with the choice of the embedding of algebraic closures.
 * `TauCeti.CrossedCocycle.semisimpleClass_map_mapValue`: compatibility with a change of the
   coefficient field, which need not be continuous.
-* `TauCeti.CrossedCocycle.semisimpleClass_eq_semisimpleClass_iff_charpoly`: for `GL_n` the class is
-  determined by the characteristic polynomial and the image in `W`.
+* `TauCeti.CrossedCocycle.semisimpleClass_eq_semisimpleClass_iff_charpoly`: for `GL_n` with trivial
+  action of `W`, the class is determined by the characteristic polynomial and the image in `W`.
 * `TauCeti.CrossedCocycle.semisimpleClass_eq_mk_inr`: if `b γ` is unipotent and fixed by `η γ`, and
   `η γ` acts on `G` with order nonzero in `K`, then the semisimple class at `γ` is that of the
   trivial parameter.
@@ -112,9 +112,16 @@ theorem semisimpleClass_eq_mk {γ : Γ}
     b.semisimpleClass γ = .mk (b.toSemidirectHom γ) :=
   (LGroup.ConjClass.isSemisimple_mk.mpr h).semisimplePart_eq_self
 
+/-- The semisimple class of the trivial parameter at `γ` is the class of `(1, η γ)`. -/
+@[simp]
+theorem semisimpleClass_one (γ : Γ) :
+    (1 : CrossedCocycle ((pointsAction σ K).comp η)).semisimpleClass γ = .mk (inr (η γ)) := by
+  rw [semisimpleClass_def, toSemidirectHom_one, MonoidHom.comp_apply,
+    LGroup.ConjClass.semisimplePart_mk, LGroup.semisimplePart_inr]
+
 /-- **Unipotent values.** If the value `b γ` is a unipotent point of `G` that is fixed by `η γ`, and
 `η γ` acts on `G` with order nonzero in `K`, then the semisimple class at `γ` is the class of
-`(1, η γ)`, as for the trivial parameter. -/
+`(1, η γ)`, which is the class of the trivial parameter. -/
 theorem semisimpleClass_eq_mk_inr {γ : Γ} (hn : (orderOf (σ (η γ)) : K) ≠ 0)
     (hγ : pointsAction σ K (η γ) (b γ) = b γ) (hu : HopfAlgebra.IsUnipotentPoint (b γ)) :
     b.semisimpleClass γ = .mk (inr (η γ)) := by
@@ -166,6 +173,7 @@ theorem semisimpleClass_conj (γ δ : Γ) :
 a homomorphism `f : K → L` of coefficient fields are the images of the semisimple classes. The
 homomorphism can be an isomorphism from an algebraic closure of `ℚ_ℓ` to `ℂ`. The new parameter is
 then in general not continuous, but its semisimple classes are defined. -/
+@[simp]
 theorem semisimpleClass_map_mapValue {L : Type u} [Field L] [Algebra k L] [PerfectField L]
     (f : K →ₐ[k] L) (γ : Γ) :
     semisimpleClass (σ := σ) (η := η) (b.map (α' := (pointsAction σ L).comp η) (AlgHom.mapValue f)
@@ -181,8 +189,9 @@ section GeneralLinear
 variable {n : ℕ} {σ : W →* Aut (GeneralLinear.coordinateHopfAlgebra k n)} [Finite σ.range]
   (hσ : σ = 1) {b b' : CrossedCocycle ((pointsAction σ K).comp η)} {γ γ' : Γ}
 
-/-- **Semisimple classes of parameters for `GL_n`** are determined by the image in `W` and the
-characteristic polynomial. -/
+/-- **Semisimple classes of parameters for `GL_n`.** If `W` acts trivially on `GL_n`, then the
+semisimple class at an element is determined by the image in `W` and the characteristic polynomial.
+-/
 theorem semisimpleClass_eq_semisimpleClass_iff_charpoly :
     b.semisimpleClass γ = b'.semisimpleClass γ' ↔
       (LGroup.toGeneralLinear hσ (b.toSemidirectHom γ) : Matrix (Fin n) (Fin n) K).charpoly =
