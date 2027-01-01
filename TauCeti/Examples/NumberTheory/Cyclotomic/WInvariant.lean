@@ -42,7 +42,11 @@ import TauCeti.RingTheory.RootsOfUnity.Eighth
   The `3`-primary part of `W_6(ℚ_3)` has order `9`, and the `p`-primary part of `W_1(ℚ_p)` is
   trivial for `p` odd.
 * For an unramified extension `L` of `ℚ_p`, the `p`-primary part of `W_2(L)` has the same order as
-  for `ℚ_p`, namely `3` if `p = 3` and `1` if `p ≥ 5`.
+  for `ℚ_p`, namely `8` if `p = 2`, `3` if `p = 3` and `1` if `p ≥ 5`.
+* `w_2(ℚ_2) = (2² - 1) · 8 = 24`, and the `2`-primary part of `W_1(ℚ_2)` has order `2`.
+* `W_2(ℚ_2(√2))` and `W_2(ℚ_2(√-2))` have `2`-primary parts of orders `16` and `8`. Only the first
+  field is exceptional, although both are ramified quadratic extensions of `ℚ_2` whose fourth
+  cyclotomic extension is `ℚ_2(μ₈)`.
 -/
 
 public section
@@ -234,24 +238,93 @@ theorem natCard_primary_one_ratPadic {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠ 
   have := hp.out.two_le
   exact fun h ↦ hp2 (by have := Int.le_of_dvd one_pos h; omega)
 
-/-- For an unramified extension `L` of `ℚ_p`, where `p` is odd, the `p`-primary part of `W_2(L)` has
-order `3` if `p = 3`, and is trivial if `p ≥ 5`. -/
-theorem natCard_primary_two_of_isUnramified {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠ 2) (L : Type*)
+private theorem padicValInt_two_two : padicValInt 2 2 = 1 :=
+  padicValInt_self
+
+/-- The number `w_2(ℚ_2)` is `(2 ^ 2 - 1) * 8 = 24`. -/
+theorem wInvariant_two_ratPadic_two : wInvariant ℚ_[2] (AlgebraicClosure ℚ_[2]) 2 = 24 := by
+  rw [wInvariant_ratPadic_two, ite_eq_right (by decide), padicValInt_two_two]
+  norm_num
+
+/-- The `2`-primary part of `W_1(ℚ_2)` has order `2`. -/
+theorem natCard_primary_one_ratPadic_two :
+    Nat.card (primary ℚ_[2] (AlgebraicClosure ℚ_[2]) 1 2) = 2 := by
+  rw [natCard_primary_two_ratPadic _ one_ne_zero, ite_eq_left odd_one]
+
+/-- For an unramified extension `L` of `ℚ_p`, the `p`-primary part of `W_2(L)` has order `8` if
+`p = 2`, order `3` if `p = 3`, and is trivial if `p ≥ 5`. -/
+theorem natCard_primary_two_of_isUnramified {p : ℕ} [hp : Fact p.Prime] (L : Type*)
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra ℚ_[p] L] [ValuativeExtension ℚ_[p] L] [IsUnramified ℚ_[p] L] (K : Type*) [Field K]
     [Algebra L K] [Normal L K] [∀ n, HasEnoughRootsOfUnity K (p ^ n)] :
-    Nat.card (primary L K 2 p) = if p = 3 then 3 else 1 := by
+    Nat.card (primary L K 2 p) = if p = 2 then 8 else if p = 3 then 3 else 1 := by
   have hL : Irreducible (p : 𝒪[L]) := by
     simpa using IsUnramified.irreducible_algebraMap (L := L) (Padic.irreducible_natCast_self p)
-  rw [natCard_primary_of_irreducible_natCast hp2 hL two_ne_zero]
-  split_ifs with hdvd h3 h3
+  split_ifs with h2 h3
+  · subst h2
+    rw [natCard_primary_two_of_irreducible_two (by exact_mod_cast hL) two_ne_zero,
+      ite_eq_right (by decide), padicValInt_two_two]
+    norm_num
   · subst h3
-    rw [padicValInt.eq_zero_of_not_dvd (by norm_num), add_zero, pow_one]
-  · have := Int.le_of_dvd two_pos hdvd
+    rw [natCard_primary_of_irreducible_natCast h2 hL two_ne_zero, ite_eq_left (by norm_num),
+      padicValInt.eq_zero_of_not_dvd (by norm_num), add_zero, pow_one]
+  · rw [natCard_primary_of_irreducible_natCast h2 hL two_ne_zero, ite_eq_right]
+    intro hdvd
+    have := Int.le_of_dvd two_pos hdvd
     have := hp.out.two_le
     omega
-  · exact absurd (by subst h3; norm_num) hdvd
-  · rfl
+
+section SqrtTwoPadic
+
+/-- `2` is not a square in `ℚ_2`, so `QuadraticAlgebra ℚ_[2] 2 0` is the field `ℚ_2(√2)`. -/
+local instance factNotIsSquareTwoPadic : Fact (¬ IsSquare (2 : ℚ_[2])) :=
+  ⟨not_isSquare_two_ratPadic⟩
+
+/-- The field `ℚ_2(√2)`. -/
+local notation "ℚ₂√2" => QuadraticAlgebra ℚ_[2] 2 0
+
+/-- The `2`-primary part of `W_2(ℚ_2(√2))` has order `16`. The largest order of a root of unity of
+two-power order in `ℚ_2(√2, i)` is `8`, and `ℚ_2(√2)` is exceptional. -/
+theorem natCard_primary_sqrtTwoPadic_two_two :
+    Nat.card (primary ℚ₂√2 (AlgebraicClosure ℚ₂√2) 2 2) = 16 := by
+  have : CharZero ℚ₂√2 := charZero_of_injective_algebraMap (algebraMap ℚ_[2] ℚ₂√2).injective
+  have hF : Module.finrank ℚ_[2] ℚ₂√2 = 2 := QuadraticAlgebra.finrank_eq_two _ _
+  let E := CyclotomicField 4 ℚ₂√2
+  have : IsCyclotomicExtension {4} ℚ₂√2 E := CyclotomicField.isCyclotomicExtension 4 ℚ₂√2
+  obtain ⟨ζ, hζ⟩ : ∃ ζ : E, IsPrimitiveRoot ζ (2 ^ 3) :=
+    IsCyclotomicExtension.exists_isPrimitiveRoot_eight E (.inl isSquare_two_sqrtTwoPadic)
+  rw [natCard_primary_two_of_isExceptional E isExceptional_sqrtTwoPadic hζ
+    (not_isPrimitiveRoot_sixteen_of_finrank_eq_two hF E) two_ne_zero even_two, padicValInt_two_two]
+  norm_num
+
+end SqrtTwoPadic
+
+section SqrtNegTwoPadic
+
+/-- `-2` is not a square in `ℚ_2`, so `QuadraticAlgebra ℚ_[2] (-2) 0` is the field `ℚ_2(√-2)`. -/
+local instance factNotIsSquareNegTwoPadic : Fact (¬ IsSquare (-2 : ℚ_[2])) :=
+  ⟨not_isSquare_neg_two_ratPadic⟩
+
+/-- The field `ℚ_2(√-2)`. -/
+local notation "ℚ₂√-2" => QuadraticAlgebra ℚ_[2] (-2) 0
+
+/-- The `2`-primary part of `W_2(ℚ_2(√-2))` has order `8`. The largest order of a root of unity of
+two-power order in `ℚ_2(√-2, i)` is `8`, as for `ℚ_2(√2)`, but `ℚ_2(√-2)` is not exceptional. -/
+theorem natCard_primary_sqrtNegTwoPadic_two_two :
+    Nat.card (primary ℚ₂√-2 (AlgebraicClosure ℚ₂√-2) 2 2) = 8 := by
+  have : CharZero ℚ₂√-2 := charZero_of_injective_algebraMap (algebraMap ℚ_[2] ℚ₂√-2).injective
+  have hF : Module.finrank ℚ_[2] ℚ₂√-2 = 2 := QuadraticAlgebra.finrank_eq_two _ _
+  have h2 := isSquare_neg_two_sqrtNegTwoPadic
+  let E := CyclotomicField 4 ℚ₂√-2
+  have : IsCyclotomicExtension {4} ℚ₂√-2 E := CyclotomicField.isCyclotomicExtension 4 ℚ₂√-2
+  obtain ⟨ζ, hζ⟩ : ∃ ζ : E, IsPrimitiveRoot ζ (2 ^ 3) :=
+    IsCyclotomicExtension.exists_isPrimitiveRoot_eight E (.inr h2)
+  rw [natCard_primary_two_of_not_isExceptional E (IsExceptional.not_of_sqrt_neg_two_mem h2)
+    (not_isSquare_neg_one_of_finrank_eq_two hF (.inr h2)) hζ
+    (not_isPrimitiveRoot_sixteen_of_finrank_eq_two hF E) two_ne_zero even_two, padicValInt_two_two]
+  norm_num
+
+end SqrtNegTwoPadic
 
 end LocalField
 

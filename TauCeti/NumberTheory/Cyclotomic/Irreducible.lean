@@ -16,6 +16,7 @@ import TauCeti.FieldTheory.Minpoly.Lifts
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.CompatibleRoots
+import TauCeti.RingTheory.RootsOfUnity.Eighth
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
 /-!
@@ -39,6 +40,8 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
 * `IsCyclotomicExtension.le_of_forall_not_isPrimitiveRoot`: if a `p ^ k`-th cyclotomic extension
   has no primitive `p ^ (a + 1)`-th root of unity, then `k ≤ a`.
 * `IsCyclotomicExtension.isSquare_neg_one`: `-1` is a square in a fourth cyclotomic extension.
+* `IsCyclotomicExtension.exists_isPrimitiveRoot_eight`: if `2` or `-2` is a square in `A`, a fourth
+  cyclotomic extension of `A` that is a field contains a primitive eighth root of unity.
 * `IsCyclotomicExtension.finrank_eq_one_iff_exists_isPrimitiveRoot`: an `n`-th cyclotomic
   extension of `F` has degree `1` if and only if `F` contains a primitive `n`-th root of unity.
 * `IsCyclotomicExtension.finrank_prime_pow_eq_pow_sub`: a `p ^ ν`-th cyclotomic extension of a
@@ -247,6 +250,21 @@ theorem isSquare_neg_one (A B : Type*) [CommRing A] [CommRing B] [NoZeroDivisors
     [IsCyclotomicExtension {4} A B] : IsSquare (-1 : B) := by
   obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot A B (Set.mem_singleton 4) four_ne_zero
   exact ⟨ζ, by rw [← sq, hζ.sq_eq_neg_one]⟩
+
+/-- If `2` or `-2` is a square in `A`, a fourth cyclotomic extension `B` of `A` that is a field
+contains a primitive eighth root of unity. -/
+theorem exists_isPrimitiveRoot_eight {A : Type*} (B : Type*) [CommRing A] [Field B] [Algebra A B]
+    [IsCyclotomicExtension {4} A B] (h : IsSquare (2 : A) ∨ IsSquare (-2 : A)) :
+    ∃ ζ : B, IsPrimitiveRoot ζ 8 := by
+  have h4 := (zeta_spec 4 A B).neZero'
+  have : NeZero (2 : B) := ⟨fun h0 ↦ h4.out (by push_cast; linear_combination 2 * h0)⟩
+  have h1 := isSquare_neg_one A B
+  refine TauCeti.exists_isPrimitiveRoot_eight h1 ?_
+  rcases h with h | h
+  · rw [← map_ofNat (algebraMap A B) 2]
+    exact h.map _
+  · rw [← neg_neg (2 : B), ← neg_one_mul, ← map_ofNat (algebraMap A B) 2, ← map_neg]
+    exact h1.mul (h.map _)
 
 /-- The fourth roots of unity lie in `F` exactly when `-1` is a square there: a fourth cyclotomic
 extension of `F` has degree `1` exactly when `-1` is a square in `F`. -/
