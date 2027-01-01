@@ -80,8 +80,9 @@ theorem residueOverN_apply_of_mem (y : P → ZMod N) (w : P) :
     (fun h ↦ (h (Finset.mem_univ w)).elim)]
   exact single_apply_self _ _
 
-/-- The finite adele `c / N + c' / N - (c + c') / N` is integral: at a place `w` of `P` it is the
-carry `⌊(c_w + c'_w) / N⌋`, `c_w` and `c'_w` read in `[0, N)`, and it vanishes elsewhere. -/
+/-- The finite adele `c / N + c' / N - (c + c') / N` is integral. For `N > 0`, at a place `w` of
+`P` it is the carry `⌊(c_w + c'_w) / N⌋`, `c_w` and `c'_w` read in `[0, N)`, and it vanishes
+elsewhere; for `N = 0` all three terms are `0`. -/
 theorem residueOverN_add_sub_mem_integralAdeles (c c' : P → ZMod N) :
     residueOverN P N c + residueOverN P N c' - residueOverN P N (c + c') ∈
       integralAdeles (𝓞 E) E := by

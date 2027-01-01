@@ -14,8 +14,9 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.ResidueOverN
 Let `E` be a CM field with a Weil datum `W`, `S` a finite set of finite places of `E` and `N` a
 natural number. The character `c ↦ ψ₀(-c/N)` of `(ℤ/N)^S`
 (`TauCeti.WeilData.residueAddChar`) evaluates the self-dual character `ψ₀` of the finite adeles
-of `W` at minus the finite adele `c / N` (`TauCeti.residueOverN`). It is additive since the
-carries of `c_w + c'_w` form an integral adele, on which `ψ₀` is trivial.
+of `W` at minus the finite adele `c / N` (`TauCeti.residueOverN`). For `N > 0` it is additive
+since the carries of `c_w + c'_w` form an integral adele, on which `ψ₀` is trivial; for `N = 0`
+the finite adele `c / N` is `0` and the character is trivial.
 
 ## Main definitions
 
@@ -39,9 +40,10 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W 
 
 /-- The additive character `c ↦ ψ₀(-c/N)` of `(ℤ/N)^S` for a finite set `S` of finite places,
 where `ψ₀` is the self-dual character of the finite adeles and `c / N` is the finite adele
-`TauCeti.residueOverN`, with component `c_w / N` at `w ∈ S`, `c_w` read in `[0, N)`, and `0`
-elsewhere. It is additive since the carries of `c_w + c'_w` form an integral adele, on which `ψ₀`
-is trivial. -/
+`TauCeti.residueOverN`. For `N > 0` the component of `c / N` is `c_w / N` at `w ∈ S`, `c_w` read
+in `[0, N)`, and `0` elsewhere; the character is additive since the carries of `c_w + c'_w` form an
+integral adele, on which `ψ₀` is trivial. For `N = 0` the finite adele `c / N` is `0` and the
+character is trivial. -/
 def residueAddChar (S : Finset (HeightOneSpectrum (𝓞 E))) (N : ℕ) : AddChar (S → ZMod N) ℂ where
   toFun c := W.selfDualAddChar (-residueOverN S N c)
   map_zero_eq_one' := by simp

@@ -71,6 +71,7 @@ variable {E S}
 
 /-- The reduction to `(ℤ/N)^S` is the reduction to the residue fields `piIntegersResidue`, read in
 `ℤ/N`. -/
+@[simp]
 theorem piIntegersToZMod_apply (y : piIntegers E S) (w : S) :
     piIntegersToZMod E S hS hsplit y w =
       haveI := hS w w.property
