@@ -488,7 +488,7 @@ theorem map_bijective_of_isSepClosed {p : ℕ} {Ω Ω' : Type*} [Field Ω] [IsSe
   obtain rfl | hp := eq_or_ne p 0
   · exact ⟨fun x y _ ↦ Subsingleton.elim x y, fun y ↦ ⟨0, Subsingleton.elim _ y⟩⟩
   let := f.toAlgebra
-  refine TateModule.map_bijective_of_injective
+  refine TateModule.map_bijective_of_injective_of_forall_mem_range
     (fun x y h ↦ Units.map_injective f.injective h) fun n b hb ↦ ?_
   have hfin : IsOfFinOrder ((b.toMul : Ω'ˣ) : Ω') :=
     isOfFinOrder_iff_pow_eq_one.2 ⟨p ^ n, pow_pos hp.pos n, by

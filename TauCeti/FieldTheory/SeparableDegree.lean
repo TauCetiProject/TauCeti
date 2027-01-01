@@ -9,14 +9,11 @@ public import Mathlib.FieldTheory.SeparableClosure
 import Mathlib.FieldTheory.PurelyInseparable.Tower
 
 /-!
-# Separable and inseparable degrees
-
-The separable degree of an algebraic extension `L / K` is the degree over `K` of the separable
-closure of `K` in `L`.
+# Separable and inseparable degrees under a surjective base change
 
 In a tower `K → E → L` of fields whose lower map `algebraMap K E` is onto, `E` carries no more
 information over `K` than `K` itself does, so the degree of `L` is the same whichever of the two
-it is measured over. This file also records that for the separable and inseparable degrees; for
+it is measured over. This file records that for the separable and inseparable degrees; for
 `Module.finrank` it is the special case of `Algebra.finrank_eq_of_equiv_equiv` along the ring
 isomorphism `K ≃+* E` and the identity of `L`.
 
@@ -26,8 +23,6 @@ that a caller with any surjectively-presented intermediate field can use it.
 
 ## Main results
 
-* `Field.finSepDegree_eq_finrank_separableClosure`: `[L : K]_s` is the degree over `K` of the
-  separable closure of `K` in `L`, for `L / K` algebraic.
 * `Field.finSepDegree_eq_of_surjective`: `[L : E]_s = [L : K]_s`.
 * `Field.finInsepDegree_eq_of_surjective`: `[L : E]_i = [L : K]_i`.
 -/
@@ -35,13 +30,6 @@ that a caller with any surjectively-presented intermediate field can use it.
 public section
 
 variable {K L : Type*} [Field K] [Field L]
-
-/-- **The separable degree of an algebraic extension** `L / K` is the degree over `K` of the
-separable closure of `K` in `L`. -/
-theorem Field.finSepDegree_eq_finrank_separableClosure [Algebra K L] [Algebra.IsAlgebraic K L] :
-    Field.finSepDegree K L = Module.finrank K (separableClosure K L) := by
-  rw [← Field.finSepDegree_mul_finSepDegree_of_isAlgebraic K (separableClosure K L) L,
-    Field.finSepDegree_eq_finrank_of_isSeparable, IsPurelyInseparable.finSepDegree_eq_one, mul_one]
 
 /-- **The separable degree is unchanged by a surjective base change.** Use this to move a
 separable degree between an intermediate field and a field presented as mapping onto it. -/

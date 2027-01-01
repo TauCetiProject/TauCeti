@@ -271,9 +271,28 @@ theorem explicitMap1_padicTateTwistKummerMap {L : Type*} [Field L] [Algebra K L]
     (unitsCoeffBaseChange_smul τ) _).trans (congrArg _ (Subtype.ext ?_))
   simp
 
-section CoeffEquiv
+section ChangeOfField
 
 variable {L : Type*} [Field L] [Algebra K L] (τ : SeparableClosure K →ₐ[K] SeparableClosure L)
+
+/-- Precomposing `τ` with an automorphism `h` of `Kˢ` over `K` precomposes the map
+`ℤ_ℓ(1) → ℤ_ℓ(1)` along `τ` with the action of `h`. -/
+theorem tateModuleMap_unitsCoeffBaseChange_comp (h : AbsoluteGaloisGroup K)
+    (x : PadicTateTwist ℓ (SeparableClosure K)) :
+    TateModule.map (unitsCoeffBaseChange
+        (τ.comp (h : SeparableClosure K →ₐ[K] SeparableClosure K))) x =
+      TateModule.map (unitsCoeffBaseChange τ) (h • x) :=
+  TateModule.ext fun n ↦ Subtype.ext <| by simp [unitsCoeffBaseChange_comp]
+
+/-- In a tower `K → L → M`, the map `ℤ_ℓ(1) → ℤ_ℓ(1)` along the composite embedding
+`Kˢ → Lˢ → Mˢ` is the composite of the maps along the two embeddings. -/
+theorem tateModuleMap_unitsCoeffBaseChange_compSeparableClosure {M : Type*} [Field M]
+    [Algebra K M] [Algebra L M] [IsScalarTower K L M]
+    (τ' : SeparableClosure L →ₐ[L] SeparableClosure M)
+    (x : PadicTateTwist ℓ (SeparableClosure K)) :
+    TateModule.map (unitsCoeffBaseChange (compSeparableClosure τ τ')) x =
+      TateModule.map (unitsCoeffBaseChange τ') (TateModule.map (unitsCoeffBaseChange τ) x) :=
+  TateModule.ext fun n ↦ Subtype.ext <| by simp [unitsCoeffBaseChange_compSeparableClosure]
 
 variable (ℓ) in
 /-- The isomorphism `ℤ_ℓ(1) ≃ ℤ_ℓ(1)` of topological groups along an embedding `τ : Kˢ → Lˢ` of
@@ -311,7 +330,7 @@ theorem tateTwistCoeffEquiv_symm_smul (g : AbsoluteGaloisGroup L)
     TateModule.map_smul_of_equivariant (unitsCoeffBaseChange_smul τ g),
     map_tateTwistCoeffEquiv_symm]
 
-end CoeffEquiv
+end ChangeOfField
 
 /-- **The Kummer homomorphism to `ℤ_ℓ`.** Let `ℓ` be a prime and `K` a field containing primitive
 `ℓ ^ n`-th roots of unity for all `n`; in particular `ℓ` is invertible in `K`. For `a ∈ Kˣ` there

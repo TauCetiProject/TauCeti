@@ -127,12 +127,8 @@ theorem tateTwistTwoCoeffBaseChange_comp (h : AbsoluteGaloisGroup K)
       tateTwistTwoCoeffBaseChange ℓ τ (h • z) := by
   induction z using PadicTateTwistTwo.induction_on with
   | tmul x y =>
-    have hu (x : PadicTateTwist ℓ (SeparableClosure K)) :
-        TateModule.map (unitsCoeffBaseChange
-          (τ.comp (h : SeparableClosure K →ₐ[K] SeparableClosure K))) x =
-          TateModule.map (unitsCoeffBaseChange τ) (h • x) :=
-      TateModule.ext fun n ↦ Subtype.ext <| by simp [unitsCoeffBaseChange_comp]
-    simp only [tateTwistTwoCoeffBaseChange_tmul, PadicTateTwistTwo.galois_smul_tmul, hu]
+    simp only [tateTwistTwoCoeffBaseChange_tmul, PadicTateTwistTwo.galois_smul_tmul,
+      tateModuleMap_unitsCoeffBaseChange_comp]
   | add z w hz hw => simp only [smul_add, map_add, hz, hw]
 
 /-- In a tower `K → L → M`, the coefficient map along the composite embedding `Kˢ → Lˢ → Mˢ` is the

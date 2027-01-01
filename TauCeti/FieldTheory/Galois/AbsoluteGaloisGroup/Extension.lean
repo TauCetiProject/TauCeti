@@ -28,12 +28,13 @@ G_L ≃ₜ* σ.fieldRange.fixingSubgroup ≤ G_K = AbsoluteGaloisGroup K
 for the Krull topologies, for any extension `L/K` embedded in `Kˢ`; no finiteness is assumed.
 Separability of `L/K` is a consequence of the existence of `σ` and is not assumed either.
 
-The embedding is genuine data. Without one there is no homomorphism `G_L → G_K` induced by the
-extension `L/K`, hence no realization of `G_L` as a subgroup of `G_K`, and two embeddings cut out
-conjugate subgroups. When `L/K` is finite the fixing subgroup is open, and
-`TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension` packages it as the open subgroup
-`galoisSubgroup K L σ` with the isomorphism read there, since the open subgroup is the object the
-cohomological operations along `L/K` are indexed by.
+The embedding is genuine data: the realization of `G_L` as a subgroup of `G_K` depends on it, and
+two embeddings cut out conjugate subgroups. An extension `L/K` which is not separable has no such
+embedding; there the map `G_L → G_K` is given by an embedding `τ : Kˢ → Lˢ`, and its image is
+described by the separable closure of `K` in `L`. When `L/K` is finite and embedded by `σ`, the
+fixing subgroup is open, and `TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension`
+packages it as the open subgroup `galoisSubgroup K L σ` with the isomorphism read there, since the
+open subgroup is the object the cohomological operations along `L/K` are indexed by.
 
 ## Main definitions
 

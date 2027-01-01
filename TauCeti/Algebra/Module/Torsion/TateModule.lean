@@ -59,8 +59,8 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
   (`TauCeti.TateModule.exact_levelMap`).
 * `TauCeti.TateModule.mem_range_map_iff`: if each level map `A[pⁿ] → B[pⁿ]` has finite kernel, a
   point of `T_p B` comes from `T_p A` exactly when each of its components comes from `A[pⁿ]`.
-* `TauCeti.TateModule.map_bijective_of_injective`: an injective homomorphism whose image contains
-  the `p`-power torsion induces a bijection on Tate modules.
+* `TauCeti.TateModule.map_bijective_of_injective_of_forall_mem_range`: an injective
+  homomorphism whose image contains the `p`-power torsion induces a bijection on Tate modules.
 * `TauCeti.TateModule.continuous_iff`: a map into the Tate module is continuous exactly when
   all its finite-level components are locally constant.
 * `TauCeti.TateModule.continuous_map_apply`: a family of homomorphisms moving each torsion point
@@ -336,7 +336,7 @@ theorem mem_range_map_iff (f : A →+ B) [∀ n, Finite (levelMap (p := p) f n).
 
 /-- **An injective homomorphism whose image contains the `p`-power torsion** induces a bijection on
 Tate modules. -/
-theorem map_bijective_of_injective {f : A →+ B} (hf : Function.Injective f)
+theorem map_bijective_of_injective_of_forall_mem_range {f : A →+ B} (hf : Function.Injective f)
     (hrange : ∀ (n : ℕ) (b : B), p ^ n • b = 0 → b ∈ f.range) :
     Function.Bijective (map (p := p) f) := by
   have hlevel (n : ℕ) : Function.Injective (levelMap (p := p) f n) := fun x y h ↦

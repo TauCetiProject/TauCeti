@@ -9,9 +9,9 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
 public import TauCeti.FieldTheory.Galois.Quotient
+import Mathlib.FieldTheory.PurelyInseparable.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Galois.OpenSubgroup
-import TauCeti.FieldTheory.SeparableDegree
 
 /-!
 # The absolute Galois group of a finite separable extension as an open subgroup
@@ -30,13 +30,16 @@ groups `absoluteGaloisGroupEquivFixingSubgroup K L σ : G_L ≃ₜ* σ.fieldRang
 isomorphism `G_L ≃ₜ* galoisSubgroup K L σ` for the Krull topologies, which is what continuous
 cohomology depends on.
 
-The embedding is genuine data. Without one there is no homomorphism `G_L → G_K` induced by the
-extension `L/K`, hence no realization of `G_L` as a subgroup of `G_K`, and two embeddings cut out
-conjugate subgroups. Restriction, corestriction and the other subgroup-indexed operations of
-Galois cohomology along `L/K` are the operations at `galoisSubgroup K L σ`, read through
-`galoisSubgroupEquiv K L σ`, and their independence of `σ` is a statement about those operations
-rather than about the subgroup. The index formula is what discharges the finite-index and
-index-two hypotheses those operations carry.
+The embedding is genuine data: the realization of `G_L` as a subgroup of `G_K` depends on it, and
+two embeddings cut out conjugate subgroups. Restriction, corestriction and the other
+subgroup-indexed operations of Galois cohomology along `L/K` are the operations at
+`galoisSubgroup K L σ`, read through `galoisSubgroupEquiv K L σ`, and their independence of `σ` is a
+statement about those operations rather than about the subgroup. The index formula is what
+discharges the finite-index and index-two hypotheses those operations carry.
+
+If `L/K` is finite but not separable, there is no embedding `σ`. An embedding `τ : Kˢ → Lˢ` over `K`
+still gives a map `G_L → G_K`, and the last section proves that it is an open embedding whose image
+has index the separable degree of `L/K`.
 
 Finiteness of `L/K` enters in three places: it makes the fixing subgroup open, so that it can be
 packaged as the `OpenSubgroup` `galoisSubgroup K L σ`; it is the hypothesis of the finite-degree
@@ -122,9 +125,10 @@ isomorphism `G_K ⧸ Gal(Kˢ/σ(L)) ≃* Gal(L/K)`. This part uses normality but
   product over `Gal(E/K)`.
 * `TauCeti.exists_galoisOpenNormalSubgroup_eq`: every open normal subgroup of `G_K` is
   `galoisOpenNormalSubgroup K E E.val` for a finite Galois intermediate field `E` of `Kˢ/K`.
-* `AlgHom.isOpenEmbedding_absoluteGaloisGroupMap`, `AlgHom.index_range_absoluteGaloisGroupMap`: for
-  a finite extension `L/K`, separable or not, the map `G_L → G_K` along an embedding `Kˢ → Lˢ` is an
-  open embedding whose image has index the separable degree of `L/K`.
+* `AlgHom.index_range_absoluteGaloisGroupMap`: for an algebraic extension `L/K`, separable or not,
+  the image of the map `G_L → G_K` along an embedding `Kˢ → Lˢ` has index the separable degree.
+* `AlgHom.isOpenEmbedding_absoluteGaloisGroupMap`: this map is an open embedding if the index is
+  finite, for instance if `L/K` is finite.
 * `TauCeti.fixingOpenNormalSubgroup_eq_galoisOpenNormalSubgroup`: for a finite Galois `L/K`,
   `fixingOpenNormalSubgroup K L` is `galoisOpenNormalSubgroup K L σ` for every embedding `σ`.
 
@@ -724,30 +728,36 @@ section EmbeddingMap
 
 variable {K L} (τ : SeparableClosure K →ₐ[K] SeparableClosure L)
 
-/-- **The image of `G_L` in `G_K` has index the separable degree of `L / K`.** -/
-theorem _root_.AlgHom.index_range_absoluteGaloisGroupMap :
+omit [FiniteDimensional K L] in
+/-- **The image of `G_L` in `G_K` has index the separable degree of `L / K`**, for `L / K`
+algebraic. If the separable degree is infinite, both sides are `0`. -/
+theorem _root_.AlgHom.index_range_absoluteGaloisGroupMap [Algebra.IsAlgebraic K L] :
     (absoluteGaloisGroupMap τ : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range.index =
       Field.finSepDegree K L := by
   obtain ⟨σ, hσ⟩ := τ.exists_algHom_separableClosure
   rw [τ.range_absoluteGaloisGroupMap_eq_fixingSubgroup_separableClosure hσ,
-    ← galoisSubgroup_toSubgroup, galoisSubgroup_index,
-    Field.finSepDegree_eq_finrank_separableClosure]
+    ← finrank_eq_fixingSubgroup_index]
+  -- Mathlib writes the degree of the separable closure as `toNat` of its rank, which is `finrank`
+  exact (AlgEquiv.ofInjectiveField σ).toLinearEquiv.finrank_eq.symm.trans
+    (Field.finSepDegree_eq K L).symm
 
 /-- The image of `G_L` in `G_K` has finite index for a finite extension `L / K`. -/
 instance _root_.AlgHom.finiteIndex_range_absoluteGaloisGroupMap :
     (absoluteGaloisGroupMap τ : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range.FiniteIndex :=
   ⟨by rw [τ.index_range_absoluteGaloisGroupMap]; exact NeZero.ne _⟩
 
-/-- **For a finite extension `L / K`, separable or not, the map `G_L → G_K` is an open
-embedding.** -/
-theorem _root_.AlgHom.isOpenEmbedding_absoluteGaloisGroupMap :
+omit [FiniteDimensional K L] in
+/-- **For a finite extension `L / K`, separable or not, the map `G_L → G_K` is an open embedding.**
+This holds for every algebraic extension such that the image of `G_L` has finite index. -/
+theorem _root_.AlgHom.isOpenEmbedding_absoluteGaloisGroupMap [Algebra.IsAlgebraic K L]
+    [(absoluteGaloisGroupMap τ :
+      AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range.FiniteIndex] :
     Topology.IsOpenEmbedding (absoluteGaloisGroupMap τ) := by
-  obtain ⟨σ, hσ⟩ := τ.exists_algHom_separableClosure
-  refine ⟨((absoluteGaloisGroupMap τ).continuous.isClosedEmbedding
-    τ.absoluteGaloisGroupMap_injective).isEmbedding, ?_⟩
-  rw [← MonoidHom.coe_ofClass, ← MonoidHom.coe_range,
-    τ.range_absoluteGaloisGroupMap_eq_fixingSubgroup_separableClosure hσ]
-  exact isOpen_fixingSubgroup_fieldRange K _ σ
+  have h := (absoluteGaloisGroupMap τ).continuous.isClosedEmbedding
+    τ.absoluteGaloisGroupMap_injective
+  refine ⟨h.isEmbedding, ?_⟩
+  rw [← MonoidHom.coe_ofClass, ← MonoidHom.coe_range]
+  exact Subgroup.isOpen_of_isClosed_of_finiteIndex _ (by simpa using h.isClosed_range)
 
 end EmbeddingMap
 

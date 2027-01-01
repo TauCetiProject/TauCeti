@@ -8,9 +8,9 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Product.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Conjugation.Basic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Naturality
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Pullback
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Transitivity
-import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Naturality
 import TauCeti.RepresentationTheory.Homological.ContCohomology.ProjectionFormula
 
 /-!
@@ -42,10 +42,14 @@ embedding, that it is transitive in towers, and that it satisfies the projection
   the definition, for any presentation of the image and of the inverse of `φ` on it.
 * `TauCeti.ContCohomology.explicitCorMap1_explicitMap1_of_range`,
   `TauCeti.ContCohomology.explicitCorMap2_explicitMap2_of_range`: on a class pulled back from the
-  image `U` of `φ`, it is the corestriction of `U`.
+  image `U` of `φ`, along a map `f'` of coefficients with `f ∘ f' = id`, it is the corestriction of
+  `U`.
 * `TauCeti.ContCohomology.explicitCorMap1_explicitMap1`,
-  `TauCeti.ContCohomology.explicitCorMap2_explicitMap2`: on a class pulled back from `G`, it is
-  multiplication by the index of the image.
+  `TauCeti.ContCohomology.explicitCorMap2_explicitMap2`: on a class pulled back from `G`,
+  along a map `f'` of coefficients with `f ∘ f' = id`, it is multiplication by the index of the
+  image.
+* `TauCeti.ContCohomology.explicitMap1_id_explicitCorMap1`,
+  `TauCeti.ContCohomology.explicitMap2_id_explicitCorMap2`: naturality in the coefficients.
 * `TauCeti.ContCohomology.explicitCorMap1_explicitCorMap1`,
   `TauCeti.ContCohomology.explicitCorMap2_explicitCorMap2`: transitivity.
 * `TauCeti.ContCohomology.explicitCorMap1_eq_of_conj`,
@@ -139,7 +143,8 @@ theorem explicitCorMap2_apply (U : Subgroup G) [U.FiniteIndex] (hU : IsOpen (U :
 
 omit [IsTopologicalGroup H] in
 /-- Corestriction along an open embedding `φ`, after pullback along the map `φ' : H → U` onto its
-image, is the corestriction of `U`. -/
+image, is the corestriction of `U`, if the coefficient maps `f' : M → N` of the pullback and
+`f : N → M` of the corestriction satisfy `f ∘ f' = id`. -/
 theorem explicitCorMap1_explicitMap1_of_range (U : Subgroup G) [U.FiniteIndex]
     (hU : IsOpen (U : Set G)) (hrange : (φ : H →* G).range = U) (φ' : H →ₜ* U)
     (hφ' : ∀ h, (φ' h : G) = φ h) (f' : M →+ N) (hf' : Continuous f')
@@ -158,7 +163,8 @@ theorem explicitCorMap1_explicitMap1_of_range (U : Subgroup G) [U.FiniteIndex]
     simp [hff']
 
 /-- Corestriction along an open embedding `φ`, after pullback along the map `φ' : H → U` onto its
-image, is the corestriction of `U`. -/
+image, is the corestriction of `U`, if the coefficient maps `f' : M → N` of the pullback and
+`f : N → M` of the corestriction satisfy `f ∘ f' = id`. -/
 theorem explicitCorMap2_explicitMap2_of_range (U : Subgroup G) [U.FiniteIndex]
     (hU : IsOpen (U : Set G)) (hrange : (φ : H →* G).range = U) (φ' : H →ₜ* U)
     (hφ' : ∀ h, (φ' h : G) = φ h) (f' : M →+ N) (hf' : Continuous f')
@@ -178,7 +184,8 @@ theorem explicitCorMap2_explicitMap2_of_range (U : Subgroup G) [U.FiniteIndex]
 
 omit [IsTopologicalGroup H] in
 /-- **Corestriction along an open embedding, after restriction along it, is multiplication by the
-index** of the image, in degree one. -/
+index** of the image, in degree one, if the coefficient maps `f' : M → N` of the restriction and
+`f : N → M` of the corestriction satisfy `f ∘ f' = id`. -/
 theorem explicitCorMap1_explicitMap1 (f' : M →+ N) (hf' : Continuous f')
     (hequiv' : ∀ (h : H) (m : M), f' (φ h • m) = h • f' m) (hff' : ∀ m, f (f' m) = m)
     (x : H1 G M) :
@@ -200,7 +207,8 @@ theorem explicitCorMap1_explicitMap1 (f' : M →+ N) (hf' : Continuous f')
     simp
 
 /-- **Corestriction along an open embedding, after restriction along it, is multiplication by the
-index** of the image, in degree two. -/
+index** of the image, in degree two, if the coefficient maps `f' : M → N` of the restriction and
+`f : N → M` of the corestriction satisfy `f ∘ f' = id`. -/
 theorem explicitCorMap2_explicitMap2 (f' : M →+ N) (hf' : Continuous f')
     (hequiv' : ∀ (h : H) (m : M), f' (φ h • m) = h • f' m) (hff' : ∀ m, f (f' m) = m)
     (x : H2 G M) :
@@ -220,6 +228,41 @@ theorem explicitCorMap2_explicitMap2 (f' : M →+ N) (hf' : Continuous f')
     exact (hφ' h).symm
   · ext m
     simp
+
+omit [IsTopologicalGroup H] in
+/-- **Corestriction along an open embedding is natural in the coefficients**, in degree one: a
+`G`-equivariant map `p : M → M'` applied after the corestriction along `(φ, f)` gives the
+corestriction along `(φ, p ∘ f)`. -/
+theorem explicitMap1_id_explicitCorMap1 {M' : Type*} [AddCommGroup M'] [TopologicalSpace M']
+    [IsTopologicalAddGroup M'] [DistribMulAction G M'] [ContinuousSMul G M'] (p : M →+ M')
+    (hp : Continuous p) (hequivp : ∀ (g : G) (m : M), p (g • m) = g • p m) (x : H1 H N) :
+    explicitMap1 G M G M' (ContinuousMonoidHom.id G) p hp (fun g m ↦ by simpa using hequivp g m)
+        (explicitCorMap1 φ hφ f hf hequiv x) =
+      explicitCorMap1 φ hφ (p.comp f) (hp.comp hf) (fun h n ↦ by simp [hequiv, hequivp]) x := by
+  obtain ⟨κ, hκ, -⟩ := exists_rangeInv φ hφ _ rfl
+  have hU := isOpen_coe_range φ hφ
+  rw [explicitCorMap1_apply φ hφ f hf hequiv _ hU rfl κ hκ,
+    explicitCorMap1_apply φ hφ (p.comp f) _ _ _ hU rfl κ hκ,
+    ← explicitCor1_explicitMap1_id G M _ hU p hp hequivp]
+  congr 1
+  exact (DFunLike.congr_fun (explicitMap1_comp _ _ _ _ _ _ _ _ _ _ _ _ _ _) x).symm
+
+/-- **Corestriction along an open embedding is natural in the coefficients**, in degree two: a
+`G`-equivariant map `p : M → M'` applied after the corestriction along `(φ, f)` gives the
+corestriction along `(φ, p ∘ f)`. -/
+theorem explicitMap2_id_explicitCorMap2 {M' : Type*} [AddCommGroup M'] [TopologicalSpace M']
+    [IsTopologicalAddGroup M'] [DistribMulAction G M'] [ContinuousSMul G M'] (p : M →+ M')
+    (hp : Continuous p) (hequivp : ∀ (g : G) (m : M), p (g • m) = g • p m) (x : H2 H N) :
+    explicitMap2 G M G M' (ContinuousMonoidHom.id G) p hp (fun g m ↦ by simpa using hequivp g m)
+        (explicitCorMap2 φ hφ f hf hequiv x) =
+      explicitCorMap2 φ hφ (p.comp f) (hp.comp hf) (fun h n ↦ by simp [hequiv, hequivp]) x := by
+  obtain ⟨κ, hκ, -⟩ := exists_rangeInv φ hφ _ rfl
+  have hU := isOpen_coe_range φ hφ
+  rw [explicitCorMap2_apply φ hφ f hf hequiv _ hU rfl κ hκ,
+    explicitCorMap2_apply φ hφ (p.comp f) _ _ _ hU rfl κ hκ,
+    ← explicitCor2_explicitMap2_id G M _ hU p hp hequivp]
+  congr 1
+  exact (DFunLike.congr_fun (explicitMap2_comp _ _ _ _ _ _ _ _ _ _ _ _ _ _) x).symm
 
 end Defs
 
