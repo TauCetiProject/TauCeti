@@ -13,8 +13,9 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 
 In a cartesian monoidal category the first projection `G ⊗ H ⟶ G` is stable under base change:
 its pullback along a morphism `f : X ⟶ G` is the first projection `X ⊗ H ⟶ X`, with `f ▷ H` as
-the comparison map (`TauCeti.isPullback_fst_whiskerRight`). In particular these pullbacks exist
-without assuming that the category has pullbacks.
+the comparison map (`TauCeti.isPullback_fst_whiskerRight`), and symmetrically for the second
+projection (`TauCeti.isPullback_snd_whiskerLeft`). In particular these pullbacks exist without
+assuming that the category has pullbacks.
 -/
 
 public section
@@ -34,6 +35,14 @@ theorem isPullback_fst_whiskerRight {X G : C} (f : X ⟶ G) (H : C) :
     IsPullback (fst X H) (f ▷ H) f (fst G H) :=
   IsPullback.of_isLimit' ⟨by simp⟩ <|
     PullbackCone.IsLimit.mk _ (fun c ↦ lift c.fst (c.snd ≫ snd G H)) (fun c ↦ by simp)
+      (fun c ↦ by ext <;> simp [← c.condition]) (fun c m h₁ h₂ ↦ by ext <;> simp [← h₁, ← h₂])
+
+/-- The second projection `G ⊗ H ⟶ H` pulls back along `f : X ⟶ H` to the second projection
+`G ⊗ X ⟶ X`. -/
+theorem isPullback_snd_whiskerLeft (G : C) {X H : C} (f : X ⟶ H) :
+    IsPullback (snd G X) (G ◁ f) f (snd G H) :=
+  IsPullback.of_isLimit' ⟨by simp⟩ <|
+    PullbackCone.IsLimit.mk _ (fun c ↦ lift (c.snd ≫ fst G H) c.fst) (fun c ↦ by simp)
       (fun c ↦ by ext <;> simp [← c.condition]) (fun c m h₁ h₂ ↦ by ext <;> simp [← h₁, ← h₂])
 
 end TauCeti

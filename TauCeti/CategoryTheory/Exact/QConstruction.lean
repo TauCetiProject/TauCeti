@@ -296,6 +296,19 @@ theorem ofInflation_comp_ofDeflation {X Y N P : C} {i : X ⟶ Y} (hi : E.IsInfla
   rw [ofDeflation_comp_ofInflation]
   exact CorrespondenceCat.ofHom_comp_ofHomRev (Wₗ := E.deflations) (Wᵣ := E.inflations) hi hq sq
 
+/-- The Q-morphism of a span followed by a reversed deflation is the Q-morphism of the span obtained
+from any pullback square of the inflation leg and the deflation. -/
+@[reassoc]
+theorem homMk_comp_ofDeflation {X Y M N P : C} {p : M ⟶ X} (hp : E.IsDeflation p) {i : M ⟶ Y}
+    (hi : E.IsInflation i) {q : N ⟶ Y} (hq : E.IsDeflation q) {a : P ⟶ M} {b : P ⟶ N}
+    (sq : IsPullback a b i q) :
+    homMk p hp i hi ≫ ofDeflation q hq =
+      homMk (a ≫ p) (E.isDeflation_comp a p
+          (E.isStableUnderBaseChange_deflations.of_isPullback sq.flip hq) hp)
+        b (E.isInflation_of_isPullback sq.flip hi hq) := by
+  rw [← ofDeflation_comp_ofInflation, Category.assoc, ofInflation_comp_ofDeflation hi hq sq,
+    ← Category.assoc, ← ofDeflation_comp, ofDeflation_comp_ofInflation]
+
 /-- A span whose deflation leg is an identity represents the Q-morphism of its inflation leg. -/
 @[simp]
 theorem homMk_id_left {X Y : C} (hp : E.IsDeflation (𝟙 X)) (i : X ⟶ Y) (hi : E.IsInflation i) :

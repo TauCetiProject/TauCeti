@@ -28,15 +28,14 @@ The Grothendieck construction of a pseudofunctor with groupoid fibers is fibred 
   fibred in groupoids.
 * `CategoryTheory.Functor.IsFiberedInGroupoids.isFibered`: a category fibred in groupoids is
   fibered.
-* `CategoryTheory.Functor.IsFiberedInGroupoids.isGroupoid_fiber`: the fibers of a category fibred
-  in groupoids are groupoids.
 * `CategoryTheory.Functor.IsFiberedInGroupoids.of_isGroupoid_fiber`: a fibered category whose
   fibers are groupoids is fibred in groupoids.
 * `CategoryTheory.Functor.isFiberedInGroupoids_iff`: the two descriptions agree.
 * `CategoryTheory.Functor.isFiberedInGroupoids_iff_isIso`: equivalently, `p` is fibered and every
   morphism lying over an identity is an isomorphism.
 * `CategoryTheory.Functor.IsFiberedInGroupoids.reflectsIsomorphisms`: the projection of a category
-  fibred in groupoids reflects isomorphisms.
+  fibred in groupoids reflects isomorphisms. Hence its fibers are groupoids
+  (`CategoryTheory.Functor.Fiber.isGroupoid`).
 * `CategoryTheory.Over.full_post_of_isFiberedInGroupoids`: the projection is full on slices. It is
   also essentially surjective on them (`CategoryTheory.Over.essSurj_post_of_isPreFibered`).
 
@@ -99,13 +98,6 @@ isomorphism is strongly Cartesian, hence an isomorphism
 (Mathlib's `Functor.IsStronglyCartesian.isIso_of_base_isIso`). -/
 instance reflectsIsomorphisms : p.ReflectsIsomorphisms where
   reflects φ _ := IsStronglyCartesian.isIso_of_base_isIso p (p.map φ) φ
-
-/-- The fibers of a category fibred in groupoids are groupoids. -/
-instance isGroupoid_fiber (S : 𝒮) : IsGroupoid (Fiber p S) where
-  all_isIso φ := by
-    have : IsIso (Fiber.fiberInclusion.map φ) :=
-      IsStronglyCartesian.isIso_of_base_isIso p (𝟙 S) _
-    exact isIso_of_reflects_iso φ Fiber.fiberInclusion
 
 /-- The projection of a category fibred in groupoids is full on slices: a morphism between the
 images of two morphisms to `x`, over `p.obj x`, is the image of a morphism over `x`. -/

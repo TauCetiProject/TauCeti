@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
 public import Mathlib.CategoryTheory.FiberedCategory.Fiber
 import Mathlib.CategoryTheory.FiberedCategory.HasFibers
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Basic
+public import Mathlib.CategoryTheory.Groupoid
 public import TauCeti.CategoryTheory.FiberedCategory.HomLift
 public import TauCeti.CategoryTheory.Functor.Basic
 
@@ -18,7 +19,8 @@ public import TauCeti.CategoryTheory.Functor.Basic
 
 The inclusion of a fiber reflects isomorphisms: an inverse to a vertical isomorphism
 is again vertical. This lets invertibility be checked in the ambient category while
-retaining the specified base object.
+retaining the specified base object. In particular the fibers of a functor which reflects
+isomorphisms are groupoids.
 
 The section on cartesian morphisms builds morphisms of a fiber from vertical morphisms of the
 ambient category (`Fiber.homOfLift`), shows that morphisms of a fiber into the domain of a
@@ -38,8 +40,9 @@ The functoriality section defines `Fiber.mapSquare` for a strictly commuting squ
 faithfulness from `F` and of fullness from `F` when `f` is faithful, and compatibility with
 `Fiber.opFunctor`.
 
-The cartesian, opposite, and functoriality sections are not part of the adaptation below. The
-reflection of isomorphisms is adapted from `Mei/CategoryTheory/FiberedCategory/Fiber.lean` in
+The groupoid instance and the cartesian, opposite, and functoriality sections are not part of the
+adaptation below. The reflection of isomorphisms is adapted from
+`Mei/CategoryTheory/FiberedCategory/Fiber.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `68536122a97fed8e87bc6870b9427151971b9ab2` (Apache 2.0).
 -/
@@ -66,6 +69,15 @@ instance : (fiberInclusion : Fiber p d ⥤ C).ReflectsIsomorphisms where
       rw [fiberInclusion.map_comp, hg]
       simp
 
+/-- The fibers of a functor which reflects isomorphisms are groupoids. -/
+instance isGroupoid [p.ReflectsIsomorphisms] : IsGroupoid (Fiber p d) where
+  all_isIso φ := by
+    have : IsIso (p.map (fiberInclusion.map φ)) := by
+      rw [IsHomLift.fac' p (𝟙 d) (fiberInclusion.map φ)]
+      infer_instance
+    have := isIso_of_reflects_iso (fiberInclusion.map φ) p
+    exact isIso_of_reflects_iso φ fiberInclusion
+
 section Cartesian
 
 open Category
@@ -84,8 +96,29 @@ instance isHomLift_id (a : Fiber p S) : IsHomLift p (𝟙 S) (𝟙 (fiberInclusi
 
 @[simp]
 lemma fiberInclusion_map_homOfLift {a b : Fiber p S}
-    (φ : fiberInclusion.obj a ⟶ fiberInclusion.obj b) [IsHomLift p (𝟙 S) φ] :
-    fiberInclusion.map (homOfLift φ) = φ :=
+    (φ : fiberInclusion.obj a ⟶ fiberInclusion.obj b) [hφ : IsHomLift p (𝟙 S) φ] :
+    fiberInclusion.map (homOfLift (hφ := hφ) φ) = φ :=
+  (rfl)
+
+/-- The isomorphism in the fibre over `S` given by an isomorphism between the underlying objects
+lying over `𝟙 S`. -/
+def isoOfLift {a b : Fiber p S} (e : fiberInclusion.obj a ≅ fiberInclusion.obj b)
+    [he : IsHomLift p (𝟙 S) e.hom] : a ≅ b where
+  hom := homOfLift (hφ := he) e.hom
+  inv := homOfLift e.inv
+  hom_inv_id := hom_ext e.hom_inv_id
+  inv_hom_id := hom_ext e.inv_hom_id
+
+@[simp]
+lemma fiberInclusion_map_isoOfLift_hom {a b : Fiber p S}
+    (e : fiberInclusion.obj a ≅ fiberInclusion.obj b) [he : IsHomLift p (𝟙 S) e.hom] :
+    fiberInclusion.map (isoOfLift (he := he) e).hom = e.hom :=
+  (rfl)
+
+@[simp]
+lemma fiberInclusion_map_isoOfLift_inv {a b : Fiber p S}
+    (e : fiberInclusion.obj a ≅ fiberInclusion.obj b) [he : IsHomLift p (𝟙 S) e.hom] :
+    fiberInclusion.map (isoOfLift (he := he) e).inv = e.inv :=
   (rfl)
 
 /-- Morphisms in the fibre over `R` into the domain of a cartesian morphism are determined by
@@ -162,17 +195,10 @@ lemma hom_ext_of_isCocartesian {a : 𝒳} {b c : Fiber p S} (f : R ⟶ S)
 `f : R ⟶ S` with the same domain. -/
 noncomputable def isoOfIsCocartesian {a : 𝒳} {b c : Fiber p S} (f : R ⟶ S)
     (φ : a ⟶ fiberInclusion.obj b) (ψ : a ⟶ fiberInclusion.obj c) [IsCocartesian p f φ]
-    [IsCocartesian p f ψ] : b ≅ c where
-  hom :=
-    have : p.IsHomLift (𝟙 S) (IsCocartesian.codomainUniqueUpToIso p f φ ψ).hom := by
-      simpa only [IsCocartesian.codomainUniqueUpToIso] using IsCocartesian.map_isHomLift p f φ ψ
-    homOfLift (IsCocartesian.codomainUniqueUpToIso p f φ ψ).hom
-  inv :=
-    have : p.IsHomLift (𝟙 S) (IsCocartesian.codomainUniqueUpToIso p f φ ψ).inv := by
-      simpa only [IsCocartesian.codomainUniqueUpToIso] using IsCocartesian.map_isHomLift p f ψ φ
-    homOfLift (IsCocartesian.codomainUniqueUpToIso p f φ ψ).inv
-  hom_inv_id := hom_ext (IsCocartesian.codomainUniqueUpToIso p f φ ψ).hom_inv_id
-  inv_hom_id := hom_ext (IsCocartesian.codomainUniqueUpToIso p f φ ψ).inv_hom_id
+    [IsCocartesian p f ψ] : b ≅ c :=
+  have : p.IsHomLift (𝟙 S) (IsCocartesian.codomainUniqueUpToIso p f φ ψ).hom := by
+    simpa only [IsCocartesian.codomainUniqueUpToIso] using IsCocartesian.map_isHomLift p f φ ψ
+  isoOfLift (IsCocartesian.codomainUniqueUpToIso p f φ ψ)
 
 section isoOfIsCocartesian
 
