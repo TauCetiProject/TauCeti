@@ -15,7 +15,8 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.PointSeparation
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.OfPoints.Differential
 public import TauCeti.Algebra.Lie.DirectSum
-import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
+import TauCeti.Algebra.Lie.Faithful
+import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 
 /-!
 # The differential of a rational representation of `GL n ℂ`
@@ -62,6 +63,8 @@ to rational representations of the group, and conversely.
   invariant subspaces of `ρ` are the subspaces stable under `dρ`.
 * `TauCeti.IsRationalRep.isIrreducible_differential`: an irreducible rational representation is
   irreducible for `𝔤𝔩ₙ`.
+* `TauCeti.IsRationalRep.lift_differential_apply_of_mem_center`: a central element of `U(𝔤𝔩ₙ)` with
+  a nonzero eigenvector in an irreducible rational representation acts everywhere by the eigenvalue.
 * `TauCeti.IsRationalRep.mem_invariants_iff_forall_differential_apply_eq_zero`: the invariants of
   `ρ` are the vectors killed by `dρ`.
 * `TauCeti.IsRationalRep.isIntertwiningMap_iff_forall_map_differential`: the intertwiners of two
@@ -237,6 +240,23 @@ theorem isIrreducible_differential (hρ : IsRationalRep ρ) [ρ.IsIrreducible] :
     LieModule.IsIrreducible ℂ (Matrix (Fin n) (Fin n) ℂ) W :=
   (hρ.hasCoefficientsIn_pointFunctions.isIrreducible_iff_isIrreducible_differential _
     (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra ℂ n)).mp inferInstance
+
+/-- **An eigenvalue of a central element on an irreducible rational representation extends from one
+vector to all.** If a central element `z` of `U(𝔤𝔩ₙ)` acts by the scalar `c` on one nonzero vector
+of an irreducible rational representation, through its differential, then it acts by `c` on every
+vector. -/
+theorem lift_differential_apply_of_mem_center (hρ : IsRationalRep ρ) [ρ.IsIrreducible]
+    {z : UniversalEnvelopingAlgebra ℂ (Matrix (Fin n) (Fin n) ℂ)} (hz : z ∈ Subalgebra.center ℂ _)
+    {c : ℂ} {w : W} (hw0 : w ≠ 0)
+    (hw : UniversalEnvelopingAlgebra.lift ℂ hρ.differential z w = c • w) (v : W) :
+    UniversalEnvelopingAlgebra.lift ℂ hρ.differential z v = c • v := by
+  let _ := LieRingModule.compLieHom W hρ.differential
+  let _ := LieModule.compLieHom W hρ.differential
+  have _ := hρ.isIrreducible_differential
+  have h := UniversalEnvelopingAlgebra.representation_eq_smul_of_mem_center_of_lieSpan_eq_top
+    ℂ (Matrix (Fin n) (Fin n) ℂ) W hz (S := {w}) (c := c)
+  rw [UniversalEnvelopingAlgebra.representation_def, LieModule.toEnd_compLieHom_moduleEnd] at h
+  exact h (by simpa using hw) (lieSpan_singleton_eq_top_of_ne_zero hw0) v
 
 /-- **The invariants of a rational representation are the vectors killed by `𝔤𝔩ₙ`**: a vector
 is fixed by every `ρ g` exactly when every `dρ X` sends it to zero. -/
