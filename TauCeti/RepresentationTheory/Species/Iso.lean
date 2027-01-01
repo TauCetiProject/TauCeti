@@ -166,7 +166,8 @@ its preimage, then invert the original scalar and arrow maps. -/
     e.symm.scalar i =
       (RingEquiv.cast (R := T.D) (back i)).trans (e.scalar (e.vertex.symm i)).symm := (rfl)
 
-@[simp] theorem symm_map (i j : κ) :
+-- Compute this projection before the generic arrow transport is simplified.
+@[simp↓] theorem symm_map (i j : κ) :
     e.symm.map i j = (Arrow.Iso.ofEq (congrArg₂ T.arrowAt (back i) (back j))).map.trans
       (e.map (e.vertex.symm i) (e.vertex.symm j)).symm := (rfl)
 
