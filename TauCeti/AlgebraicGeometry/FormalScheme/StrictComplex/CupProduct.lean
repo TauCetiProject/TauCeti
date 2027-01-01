@@ -312,6 +312,7 @@ theorem strictK0Pullback_strictK0Cup (f : X' ⟶ X) (h : ℒ ≤ 𝒥 ⊔ 𝒦) 
   obtain ⟨E, rfl⟩ := QuasiIsoK0.of_surjective x
   obtain ⟨F, rfl⟩ := QuasiIsoK0.of_surjective y
   simp only [strictK0Cup_of_of, strictK0Pullback_of]
+  -- the tensor product `⊗` of cochain complexes is by definition `tensorObj`
   exact QuasiIsoK0.of_congr ((Modules.pullback f).mapCochainTensorIso E.obj F.obj).symm _ _
 
 section Ring
@@ -326,6 +327,7 @@ theorem strictK0Pullback_one (f : X' ⟶ X)
     (h : (⊥ : X'.IdealSheafData) ≤ (⊥ : X.IdealSheafData).extension f) :
     strictK0Pullback f h 1 = 1 := by
   rw [strictK0_one_def, strictK0_one_def, strictK0Pullback_of]
+  -- the unit `𝟙_` of cochain complexes is by definition `tensorUnit`
   exact QuasiIsoK0.of_congr (Modules.pullback f).mapCochainUnitIso.symm _ _
 
 /-- Inverse image along `f : X' ⟶ X` is multiplicative on `K₀(X)`. -/

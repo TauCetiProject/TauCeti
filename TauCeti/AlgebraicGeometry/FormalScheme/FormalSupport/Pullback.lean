@@ -105,6 +105,7 @@ of supports. -/
 noncomputable def cohSupportedPullbackId (h : 𝒥' ≤ 𝒥.extension (𝟙 Y)) :
     cohSupportedPullback (𝟙 Y) h ≅
       ObjectProperty.ιOfLE (cohSupported_anti (h.trans_eq 𝒥.extension_id)) :=
+  -- morphisms of supported modules are composed by definition as morphisms of `𝒪_Y`-modules
   NatIso.ofComponents (fun F ↦ ObjectProperty.isoMk _ ((Modules.pullbackId Y).app F.obj)) fun φ ↦
     ObjectProperty.hom_ext _ ((Modules.pullbackId Y).hom.naturality φ.hom)
 
@@ -114,6 +115,7 @@ noncomputable def cohSupportedPullbackComp (g : Z ⟶ X) (f : X ⟶ Y) (h : 𝒦
     (h' : ℒ ≤ 𝒦.extension g) :
     cohSupportedPullback f h ⋙ cohSupportedPullback g h' ≅ cohSupportedPullback (g ≫ f)
       (h'.trans ((extension_mono h g).trans_eq (𝒥.extension_comp g f).symm)) :=
+  -- morphisms of supported modules are composed by definition as morphisms of `𝒪_Z`-modules
   NatIso.ofComponents (fun F ↦ ObjectProperty.isoMk _ ((Modules.pullbackComp g f).app F.obj))
     fun φ ↦ ObjectProperty.hom_ext _ ((Modules.pullbackComp g f).hom.naturality φ.hom)
 
@@ -203,8 +205,9 @@ theorem cohSupportedK0Pullback_of (f : X ⟶ Y) [Flat f] (h : 𝒦 ≤ 𝒥.exte
 theorem cohSupportedK0Pullback_id (h : 𝒥' ≤ 𝒥.extension (𝟙 Y)) :
     (cohSupportedK0Pullback (𝟙 Y) h :
       AbelianK0 𝒥.cohSupported.FullSubcategory →+ AbelianK0 𝒥'.cohSupported.FullSubcategory) =
-      AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti (h.trans_eq 𝒥.extension_id))) :=
-  AbelianK0.map_congr _ (cohSupportedPullbackId h)
+      AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti (h.trans_eq 𝒥.extension_id))) := by
+  rw [cohSupportedK0Pullback_def]
+  exact AbelianK0.map_congr _ (cohSupportedPullbackId h)
 
 attribute [local instance] comp_preservesFiniteLimits comp_preservesFiniteColimits in
 /-- Inverse images compose: `g^* ∘ f^* = (f ∘ g)^*`, for flat `f` and `g`. -/
@@ -215,8 +218,10 @@ theorem cohSupportedK0Pullback_comp (g : Z ⟶ X) (f : X ⟶ Y) [Flat f] [Flat g
       AbelianK0 𝒦.cohSupported.FullSubcategory →+ AbelianK0 ℒ.cohSupported.FullSubcategory).comp
         (cohSupportedK0Pullback f h : AbelianK0 𝒥.cohSupported.FullSubcategory →+ _) =
       cohSupportedK0Pullback (g ≫ f)
-        (h'.trans ((extension_mono h g).trans_eq (𝒥.extension_comp g f).symm)) :=
-  (AbelianK0.map_comp _ _).symm.trans (AbelianK0.map_congr _ (cohSupportedPullbackComp g f h h'))
+        (h'.trans ((extension_mono h g).trans_eq (𝒥.extension_comp g f).symm)) := by
+  rw [cohSupportedK0Pullback_def, cohSupportedK0Pullback_def, cohSupportedK0Pullback_def,
+    ← AbelianK0.map_comp]
+  exact AbelianK0.map_congr _ (cohSupportedPullbackComp g f h h')
 
 @[simp]
 theorem cohSupportedK0Pullback_cohSupportedK0Pullback (g : Z ⟶ X) (f : X ⟶ Y) [Flat f] [Flat g]
@@ -336,6 +341,8 @@ theorem cohSupportedK0Pullback_cohK0EquivCohSupported (hg : i' ≫ f = g ≫ i)
       (hW'.trans ((extension_mono (ker_le_annihilator_pushforward i G.obj) f).trans
         (extension_annihilator_le f _)))]
   let F := (Coh.pushforward i).obj G
+  -- the isomorphism starts at `(Coh.pullback i').obj ((Coh.pullback f).obj F)`. By definition, this
+  -- is the module in the goal, as `(Coh.pullback f).obj F` has underlying module `f^* i_* G`
   exact AbelianK0.of_congr ((Coh.pullbackComp i' f).app F ≪≫ eqToIso (by rw [hg]) ≪≫
     ((Coh.pullbackComp g i).app F).symm ≪≫
       (Coh.pullback g).mapIso (asIso ((Coh.pullbackPushforwardAdjunction i).counit.app G)))
