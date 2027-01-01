@@ -120,7 +120,7 @@ variable {ι X Y ι' X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGr
 
 include M in
 /-- **Pinned automorphisms do not change under extension of scalars** from a field of characteristic
-zero to a domain. -/
+zero to a domain, for a pinned group with a root model. -/
 theorem pinnedAutBaseChange_bijective : Function.Bijective (p.pinnedAutBaseChange S) :=
   have : CharZero S := charZero_of_injective_algebraMap (algebraMap k S).injective
   M.pinnedAutBaseChange_bijective_of_surjective S M.pinnedAutHom_surjective

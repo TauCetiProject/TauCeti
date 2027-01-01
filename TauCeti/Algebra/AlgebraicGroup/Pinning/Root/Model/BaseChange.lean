@@ -19,10 +19,13 @@ let the based root datum `(P, b)` be realized on the torus of `p` by a root mode
 (`TauCeti.SplitMaximalTorus.RootModel`). For every map `R → S` to a ring with connected spectrum
 this file realizes the same based root datum on the base change of `p`, with the same identification
 of the character lattices. The map need not be injective or flat, so this includes the reduction of
-a group over `ℤ` modulo a prime. No pinning is needed for this construction: it applies to every
-split maximal torus with a root model in a smooth group with connected fibers
-(`TauCeti.SplitMaximalTorus.RootModel.baseChangeOfConnectedSpace`). The simple root vectors and the embedding of the torus on points
+a group over `ℤ` modulo a prime. The simple root vectors and the embedding of the torus on points
 are those of `M` after extension of scalars.
+
+The construction does not need the root vectors of a pinning
+(`TauCeti.SplitMaximalTorus.RootModel.baseChangeOfConnectedSpace`). It applies to a root model on a
+split maximal torus of a smooth group with connected fibers, if the subgroup which determines the
+base contains the torus and has projective cotangent space.
 
 It follows that the notions defined by means of root models are compatible with base change. If an
 isomorphism of pinned groups is pinned over an equivalence `g` of root data, then so is its base
@@ -37,7 +40,8 @@ already realized over `R`.
 ## Main definitions
 
 * `TauCeti.SplitMaximalTorus.RootModel.baseChangeOfConnectedSpace`: the base change of a root model
-  on a split maximal torus of a smooth group with connected fibers. No pinning is needed.
+  on a split maximal torus of a smooth group with connected fibers, if the subgroup which determines
+  the base contains the torus and has projective cotangent space.
 * `TauCeti.SplitMaximalTorus.RootModel.baseChange`: the base change of a root model of a pinned
   group, on the base change of the pinning.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.baseChange`: the base change of a lift of an
@@ -219,7 +223,8 @@ variable {ι X Y ι' X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGr
   (S : Type u) [CommRing S] [Algebra R S] [ConnectedSpace (PrimeSpectrum S)]
 
 include M in
-/-- The Weyl group of the torus of a pinned group does not change under base change. -/
+/-- The Weyl group of the torus of a pinned group with a root model does not change under base
+change. -/
 theorem weylGroup_torus_baseChange :
     BialgHom.weylGroup (p.baseChange S).torus.coordinateMap.hom (p.baseChange S).torus.surjective =
       BialgHom.weylGroup p.torus.coordinateMap.hom p.torus.surjective := by
