@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Topology
 public import TauCeti.RingTheory.Affinoid.Basic
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Jacobson
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Nullstellensatz
+public import TauCeti.RingTheory.Spectrum.Maximal.Algebraic
 
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.RingTheory.Ideal.GoingUp
@@ -58,24 +59,26 @@ theorem isJacobsonRing (hA : IsAffinoidAlgebra K A) : IsJacobsonRing A := by
   obtain ⟨n, π, hπ⟩ := (isAffinoidAlgebra_iff K A).mp hA
   exact isJacobsonRing_of_surjective ⟨π.toRingHom, hπ⟩
 
+/-- The residue fields of an affinoid algebra at its maximal ideals are algebraic over the ground
+field. -/
+theorem isAlgebraic_quotient (hA : IsAffinoidAlgebra K A) (x : MaximalSpectrum A) :
+    Algebra.IsAlgebraic K (A ⧸ x.asIdeal) :=
+  have := hA.finite_quotient_of_isMaximal x.asIdeal
+  inferInstance
+
 /-- An algebra map into an affinoid algebra contracts a maximal ideal to a maximal ideal.
 The source algebra need not itself be affinoid. -/
 theorem comap_isMaximal (hB : IsAffinoidAlgebra K B) (f : A →ₐ[K] B) (m : Ideal B)
-    [m.IsMaximal] : (m.comap (f : A →+* B)).IsMaximal := by
-  let q : A ⧸ m.comap (f : A →+* B) →ₐ[K] B ⧸ m := Ideal.quotientMapₐ m f le_rfl
-  have : Module.Finite K (B ⧸ m) := hB.finite_quotient_of_isMaximal m
-  have : Module.Finite K (A ⧸ m.comap (f : A →+* B)) :=
-    Module.Finite.of_injective q.toLinearMap Ideal.quotientMap_injective
-  have : IsDomain (A ⧸ m.comap (f : A →+* B)) :=
-    (Ideal.Quotient.isDomain_iff_prime (m.comap (f : A →+* B))).mpr inferInstance
-  have hfield : IsField (A ⧸ m.comap (f : A →+* B)) := IsField.of_isDomain_of_finite K _
-  exact (Ideal.Quotient.maximal_ideal_iff_isField_quotient _).mpr hfield
+    [m.IsMaximal] : (m.comap (f : A →+* B)).IsMaximal :=
+  have := hB.isAlgebraic_quotient ⟨m, inferInstance⟩
+  f.comap_isMaximal_of_isAlgebraic m
 
 /-- The contravariant map on maximal spectra induced by an algebra map whose target is
-affinoid. -/
-def maximalSpectrumComap (hB : IsAffinoidAlgebra K B) (f : A →ₐ[K] B) :
+affinoid: `AlgHom.maximalSpectrumComap`, for the residue fields of `B` algebraic over `K`. -/
+@[expose] def maximalSpectrumComap (hB : IsAffinoidAlgebra K B) (f : A →ₐ[K] B) :
     MaximalSpectrum B → MaximalSpectrum A :=
-  fun x ↦ ⟨x.asIdeal.comap (f : A →+* B), hB.comap_isMaximal f x.asIdeal⟩
+  have := hB.isAlgebraic_quotient
+  f.maximalSpectrumComap
 
 @[simp]
 theorem maximalSpectrumComap_asIdeal (hB : IsAffinoidAlgebra K B) (f : A →ₐ[K] B)
@@ -84,20 +87,19 @@ theorem maximalSpectrumComap_asIdeal (hB : IsAffinoidAlgebra K B) (f : A →ₐ[
 
 @[simp]
 theorem maximalSpectrumComap_id (hA : IsAffinoidAlgebra K A) :
-    hA.maximalSpectrumComap (AlgHom.id K A) = id := by
-  funext x
-  apply MaximalSpectrum.ext
-  exact Ideal.comap_id x.asIdeal
+    hA.maximalSpectrumComap (AlgHom.id K A) = id :=
+  have := hA.isAlgebraic_quotient
+  AlgHom.maximalSpectrumComap_id
 
 @[simp]
 theorem maximalSpectrumComap_comp {C : Type*} [CommRing C] [Algebra K C]
     (hB : IsAffinoidAlgebra K B) (hC : IsAffinoidAlgebra K C)
     (f : A →ₐ[K] B) (g : B →ₐ[K] C) :
     hC.maximalSpectrumComap (g.comp f) =
-      hB.maximalSpectrumComap f ∘ hC.maximalSpectrumComap g := by
-  funext x
-  apply MaximalSpectrum.ext
-  exact (Ideal.comap_comapₐ f g).symm
+      hB.maximalSpectrumComap f ∘ hC.maximalSpectrumComap g :=
+  have := hB.isAlgebraic_quotient
+  have := hC.isAlgebraic_quotient
+  AlgHom.maximalSpectrumComap_comp f g
 
 /-- A surjective algebra map into an affinoid algebra induces an injective map on maximal
 spectra. -/

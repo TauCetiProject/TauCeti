@@ -25,7 +25,7 @@ classical point of `A⟨f/g⟩†`, and only one lies over it.
 
 The universal property is the pointwise one of
 `TauCeti.Dagger.RationalLocalization.existsUnique_algHom_iff_forall_pointNorm_le`, rewritten with
-`TauCeti.Dagger.pointNorm_maximalSpectrumComap`. The condition `|g(x)| ≠ 0` in `R(f/g)` is
+`TauCeti.pointNorm_maximalSpectrumComap`. The condition `|g(x)| ≠ 0` in `R(f/g)` is
 automatic on the image of a map into a dagger algebra satisfying the inequalities, since
 `g, f₁, …, fₘ` have no common zero, and on `Sp A⟨f/g⟩†` it holds because `g` becomes a unit.
 
@@ -54,7 +54,7 @@ variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [Complete
 `g, f₁, …, fₘ` generate the unit ideal of `A`. -/
 theorem maximalSpectrumComap_mem_rationalDomain (h : Ideal.span (insert g (Set.range f)) = ⊤)
     (x : MaximalSpectrum (RationalLocalization K g f)) :
-    maximalSpectrumComap (of K g f) x ∈ rationalDomain K g f := by
+    (of K g f).maximalSpectrumComap x ∈ rationalDomain K g f := by
   simp only [mem_rationalDomain, pointNorm_maximalSpectrumComap]
   exact ⟨(isUnit_iff_forall_pointNorm_ne_zero (K := K)).mp (isUnit_of h) x, pointNorm_of_le x⟩
 

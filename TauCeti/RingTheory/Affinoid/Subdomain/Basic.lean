@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Affinoid.MaximalSpectrum
+public import TauCeti.RingTheory.Ideal.Quotient.MapAlgEquiv
 public import TauCeti.RingTheory.Spectrum.Maximal.Topology
 
 /-!
@@ -130,33 +131,20 @@ variable (hA : IsAffinoidAlgebra K A)
 containing the ideal `I` is a point of `U`, then `φ` induces an isomorphism `A ⧸ I ≃ B ⧸ I B`. -/
 noncomputable def quotientAlgEquiv {I : Ideal A}
     (hI : ∀ x : MaximalSpectrum A, I ≤ x.asIdeal → x ∈ U) : (A ⧸ I) ≃ₐ[K] B ⧸ I.map (φ : A →+* B) :=
-  have hB := h.isAffinoidAlgebra
   -- The classical points of `A ⧸ I` lie over `U`, so the residue map factors through `B`.
   have hq : Set.range ((hA.quotient I).maximalSpectrumComap (Ideal.Quotient.mkₐ K I)) ⊆ U := by
     rintro _ ⟨y, rfl⟩
     refine hI _ fun a ha ↦ ?_
     simp [IsAffinoidAlgebra.maximalSpectrumComap_asIdeal, Ideal.Quotient.eq_zero_iff_mem.mpr ha]
-  let χ := h.lift (hA.quotient I) _ hq
-  have hχ (b : B) (hb : b ∈ I.map (φ : A →+* B)) : χ b = 0 := by
-    refine (Ideal.map_le_iff_le_comap.mpr (fun a ha ↦ ?_) hb : b ∈ RingHom.ker (χ : B →+* A ⧸ I))
-    simp [χ, Ideal.Quotient.eq_zero_iff_mem.mpr ha]
-  AlgEquiv.ofAlgHom (Ideal.quotientMapₐ _ φ Ideal.le_comap_map) (Ideal.Quotient.liftₐ _ χ hχ)
-    (by
-      -- Both composites `B → B ⧸ I B` restrict along `φ` to the residue map of `φ`.
-      refine Ideal.Quotient.algHom_ext K (h.algHom_ext (hB.quotient (I.map (φ : A →+* B))) ?_)
-      simp only [AlgHom.comp_assoc, AlgHom.id_comp]
-      rw [← AlgHom.comp_assoc (Ideal.Quotient.liftₐ _ χ hχ), Ideal.Quotient.liftₐ_comp, h.lift_comp,
-        Ideal.quotient_map_comp_mkₐ])
-    (Ideal.Quotient.algHom_ext K <| by
-      rw [AlgHom.comp_assoc, Ideal.quotient_map_comp_mkₐ, ← AlgHom.comp_assoc,
-        Ideal.Quotient.liftₐ_comp, h.lift_comp, AlgHom.id_comp])
+  φ.quotientMapAlgEquivOfLift I _ (h.lift_comp (hA.quotient I) _ hq) fun _ _ ↦
+    h.algHom_ext (h.isAffinoidAlgebra.quotient _)
 
 @[simp]
 theorem quotientAlgEquiv_mk {I : Ideal A} (hI : ∀ x : MaximalSpectrum A, I ≤ x.asIdeal → x ∈ U)
     (a : A) :
     h.quotientAlgEquiv hA hI (Ideal.Quotient.mk I a) =
       Ideal.Quotient.mk (I.map (φ : A →+* B)) (φ a) :=
-  (rfl)
+  AlgHom.quotientMapAlgEquivOfLift_mk ..
 
 /-- **Infinitesimal neighbourhoods of a point of an affinoid subdomain.** For `x ∈ U` and every
 `n`, the representing map induces an isomorphism `A ⧸ 𝔪ₓⁿ ≃ B ⧸ 𝔪ₓⁿ B`. -/
@@ -172,7 +160,7 @@ noncomputable def quotientPowAlgEquiv {x : MaximalSpectrum A} (hx : x ∈ U) (n 
 @[simp]
 theorem quotientPowAlgEquiv_mk {x : MaximalSpectrum A} (hx : x ∈ U) (n : ℕ) (a : A) :
     h.quotientPowAlgEquiv hA hx n (Ideal.Quotient.mk _ a) = Ideal.Quotient.mk _ (φ a) :=
-  (rfl)
+  h.quotientAlgEquiv_mk hA _ a
 
 include h hA in
 /-- The extension `𝔪ₓ B` of the maximal ideal of a point `x ∈ U` is a maximal ideal of `B`. -/

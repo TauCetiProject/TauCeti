@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Dagger.DaggerAlgebra.Completion
 public import TauCeti.RingTheory.Dagger.SupSeminorm
+public import TauCeti.RingTheory.Ideal.Quotient.MapAlgEquiv
 
 /-!
 # Affinoid subdomains of dagger algebras
@@ -21,8 +21,9 @@ instead of affinoid algebras. The predicate is algebraic: no norm on `A`, `B` or
 `C` is chosen. The test algebras range over the universe of `A` and `B`.
 
 An algebra map `φ : A → B` into a dagger algebra contracts maximal ideals to maximal ideals, since
-they are contractions of maximal ideals of the affinoid completion of `B`; this gives the map
-`TauCeti.Dagger.maximalSpectrumComap φ : Sp B → Sp A`, which preserves absolute values at points.
+the residue fields of `B` are algebraic over `K`; this gives the map
+`AlgHom.maximalSpectrumComap φ : Sp B → Sp A`, which preserves absolute values at points
+(`TauCeti.pointNorm_maximalSpectrumComap`).
 
 The universal property alone determines the points and the infinitesimal neighbourhoods of `U`.
 Quotients of dagger algebras are dagger algebras, so the universal property applies to the test
@@ -33,14 +34,14 @@ algebras `A ⧸ I`.
 * The maximal ideals of `B` are exactly the extensions `𝔪ₓ B` for `x ∈ U`, so `Sp B → Sp A` is a
   bijection onto `U`. In particular the represented set is determined by `φ`.
 
-The representing map is unique up to unique isomorphism, the identity represents `Sp A`, the zero
-quotient represents the empty set, and representing maps compose: if `φ` represents `U` and
-`φ' : B → C` represents `V ⊆ Sp B`, then `φ' ∘ φ` represents the image of `V` in `Sp A`.
+The representing map is unique up to unique isomorphism, and stays representing after composing
+with an isomorphism. The identity represents `Sp A`, the zero quotient represents the empty set, and
+representing maps compose: if `φ` represents `U` and `φ' : B → C` represents `V ⊆ Sp B`, then
+`φ' ∘ φ` represents the image of `V` in `Sp A`. Conversely, if `φ` and `χ ∘ φ` are representing
+maps, then so is `χ`.
 
 ## Main definitions
 
-* `TauCeti.Dagger.maximalSpectrumComap φ`: the map `Sp B → Sp A` induced by an algebra map
-  `φ : A → B` into a dagger algebra.
 * `TauCeti.Dagger.IsDaggerSubdomainMap φ U`: `φ : A → B` represents `U` as an affinoid subdomain
   among dagger algebras.
 * `TauCeti.Dagger.IsDaggerSubdomainMap.lift`: the factorisation through `φ` of a map whose classical
@@ -52,9 +53,6 @@ quotient represents the empty set, and representing maps compose: if `φ` repres
 
 ## Main results
 
-* `TauCeti.Dagger.IsDaggerAlgebra.comap_isMaximal`: algebra maps into dagger algebras contract
-  maximal ideals to maximal ideals.
-* `TauCeti.Dagger.pointNorm_maximalSpectrumComap`: `|a(φ⋆y)| = |φ a (y)|`.
 * `TauCeti.Dagger.IsDaggerSubdomainMap.algHom_ext`: maps out of `B` into dagger algebras are
   determined on `A`.
 * `TauCeti.Dagger.IsDaggerSubdomainMap.isMaximal_map`: `𝔪ₓ B` is maximal for `x ∈ U`.
@@ -63,7 +61,10 @@ quotient represents the empty set, and representing maps compose: if `φ` repres
 * `TauCeti.Dagger.IsDaggerSubdomainMap.range_maximalSpectrumComap`: the image of `Sp B → Sp A` is
   `U`, and `TauCeti.Dagger.IsDaggerSubdomainMap.maximalSpectrumComap_injective`: `Sp B → Sp A` is
   injective.
-* `TauCeti.Dagger.IsDaggerSubdomainMap.comp`: transitivity of affinoid subdomains.
+* `TauCeti.Dagger.IsDaggerSubdomainMap.of_algEquiv`: composing with an isomorphism preserves
+  representing maps.
+* `TauCeti.Dagger.IsDaggerSubdomainMap.comp`: transitivity of affinoid subdomains, and
+  `TauCeti.Dagger.IsDaggerSubdomainMap.of_comp`: its converse for the second map.
 
 Rational domains are affinoid subdomains, represented by the rational localisation
 (`TauCeti.Dagger.RationalLocalization.isDaggerSubdomainMap`).
@@ -76,7 +77,8 @@ Rational domains are affinoid subdomains, represented by the rational localisati
   affinoid statements).
 
 The definition and the arguments for the points, uniqueness and transitivity adapt the affinoid
-subdomains `TauCeti.IsAffinoidSubdomainMap` of `TauCeti.RingTheory.Affinoid.Subdomain.Basic`.
+subdomains `TauCeti.IsAffinoidSubdomainMap` of `TauCeti.RingTheory.Affinoid.Subdomain.Basic`; the
+isomorphism `A ⧸ I ≃ B ⧸ I B` is `AlgHom.quotientMapAlgEquivOfLift`, shared with that file.
 -/
 
 public section
@@ -86,48 +88,6 @@ namespace TauCeti.Dagger
 universe u
 
 variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
-
-section MaximalSpectrumComap
-
-variable {A : Type*} [CommRing A] [Algebra K A] {B : Type*} [CommRing B] [Algebra K B]
-  [IsDaggerAlgebra K B]
-
-/-- An algebra map into a dagger algebra contracts a maximal ideal to a maximal ideal. The source
-algebra need not be a dagger algebra. -/
-theorem IsDaggerAlgebra.comap_isMaximal (φ : A →ₐ[K] B) (m : Ideal B) [m.IsMaximal] :
-    (m.comap (φ : A →+* B)).IsMaximal := by
-  -- `m` is the contraction of a maximal ideal of the affinoid completion of `B`.
-  obtain ⟨m', ⟨hm', rfl⟩, -⟩ := completion_existsUnique_isMaximal_comap K m
-  rw [Ideal.comap_comapₐ]
-  exact isAffinoidAlgebra_completion.comap_isMaximal _ m'
-
-/-- The contravariant map on maximal spectra induced by an algebra map into a dagger algebra. -/
-def maximalSpectrumComap (φ : A →ₐ[K] B) : MaximalSpectrum B → MaximalSpectrum A :=
-  fun y ↦ ⟨y.asIdeal.comap (φ : A →+* B), IsDaggerAlgebra.comap_isMaximal φ y.asIdeal⟩
-
-@[simp]
-theorem maximalSpectrumComap_asIdeal (φ : A →ₐ[K] B) (y : MaximalSpectrum B) :
-    (maximalSpectrumComap φ y).asIdeal = y.asIdeal.comap (φ : A →+* B) :=
-  (rfl)
-
-@[simp]
-theorem maximalSpectrumComap_id : maximalSpectrumComap (AlgHom.id K B) = id :=
-  funext fun y ↦ MaximalSpectrum.ext (Ideal.comap_id y.asIdeal)
-
-@[simp]
-theorem maximalSpectrumComap_comp {C : Type*} [CommRing C] [Algebra K C] [IsDaggerAlgebra K C]
-    (φ : A →ₐ[K] B) (χ : B →ₐ[K] C) :
-    maximalSpectrumComap (χ.comp φ) = maximalSpectrumComap φ ∘ maximalSpectrumComap χ :=
-  funext fun _ ↦ MaximalSpectrum.ext (Ideal.comap_comapₐ φ χ).symm
-
-/-- The absolute value at a classical point is unchanged by pulling the point back along an
-algebra map into a dagger algebra. -/
-@[simp]
-theorem pointNorm_maximalSpectrumComap (φ : A →ₐ[K] B) (y : MaximalSpectrum B) (a : A) :
-    pointNorm K (maximalSpectrumComap φ y) a = pointNorm K y (φ a) :=
-  pointNorm_comap φ y (IsDaggerAlgebra.comap_isMaximal φ y.asIdeal) a
-
-end MaximalSpectrumComap
 
 variable {A B : Type u} [CommRing A] [Algebra K A] [CommRing B] [Algebra K B]
   [IsDaggerAlgebra K B]
@@ -139,10 +99,10 @@ whose classical points all lie over `U` factors uniquely through `φ`. The test 
 chosen norm and range over the universe of `A` and `B`. -/
 structure IsDaggerSubdomainMap (φ : A →ₐ[K] B) (U : Set (MaximalSpectrum A)) : Prop where
   /-- Every classical point of the representing algebra lies over a point of `U`. -/
-  range_maximalSpectrumComap_subset : Set.range (maximalSpectrumComap φ) ⊆ U
+  range_maximalSpectrumComap_subset : Set.range φ.maximalSpectrumComap ⊆ U
   /-- The universal property: maps whose classical points lie over `U` factor uniquely. -/
   existsUnique_algHom {C : Type u} [CommRing C] [Algebra K C] [IsDaggerAlgebra K C]
-    (ψ : A →ₐ[K] C) (hψ : Set.range (maximalSpectrumComap ψ) ⊆ U) :
+    (ψ : A →ₐ[K] C) (hψ : Set.range ψ.maximalSpectrumComap ⊆ U) :
     ∃! χ : B →ₐ[K] C, χ.comp φ = ψ
 
 namespace IsDaggerSubdomainMap
@@ -155,8 +115,8 @@ section UniversalProperty
 include h in
 /-- The classical points of a dagger algebra receiving a map from `B` lie over `U`. -/
 theorem range_maximalSpectrumComap_comp_subset (χ : B →ₐ[K] C) :
-    Set.range (maximalSpectrumComap (χ.comp φ)) ⊆ U := by
-  rw [maximalSpectrumComap_comp, Set.range_comp]
+    Set.range (χ.comp φ).maximalSpectrumComap ⊆ U := by
+  rw [AlgHom.maximalSpectrumComap_comp, Set.range_comp]
   exact (Set.image_subset_range _ _).trans h.range_maximalSpectrumComap_subset
 
 include h in
@@ -165,7 +125,7 @@ restrictions to `A`. -/
 theorem algHom_ext {χ₁ χ₂ : B →ₐ[K] C} (hχ : χ₁.comp φ = χ₂.comp φ) : χ₁ = χ₂ :=
   (h.existsUnique_algHom _ (h.range_maximalSpectrumComap_comp_subset χ₂)).unique hχ rfl
 
-variable (ψ : A →ₐ[K] C) (hψ : Set.range (maximalSpectrumComap ψ) ⊆ U)
+variable (ψ : A →ₐ[K] C) (hψ : Set.range ψ.maximalSpectrumComap ⊆ U)
 
 /-- The factorisation through the representing algebra of a `K`-algebra map `ψ : A → C` into a
 dagger algebra whose classical points lie over `U`. -/
@@ -197,31 +157,18 @@ noncomputable def quotientAlgEquiv {I : Ideal A}
     (A ⧸ I) ≃ₐ[K] B ⧸ I.map (φ : A →+* B) :=
   -- The classical points of the dagger algebra `A ⧸ I` lie over `U`, so the residue map factors
   -- through `B`.
-  have hq : Set.range (maximalSpectrumComap (Ideal.Quotient.mkₐ K I)) ⊆ U := by
+  have hq : Set.range (Ideal.Quotient.mkₐ K I).maximalSpectrumComap ⊆ U := by
     rintro _ ⟨y, rfl⟩
     refine hI _ fun a ha ↦ ?_
     simp [Ideal.Quotient.eq_zero_iff_mem.mpr ha]
-  let χ := h.lift _ hq
-  have hχ (b : B) (hb : b ∈ I.map (φ : A →+* B)) : χ b = 0 := by
-    refine (Ideal.map_le_iff_le_comap.mpr (fun a ha ↦ ?_) hb : b ∈ RingHom.ker (χ : B →+* A ⧸ I))
-    simp [χ, Ideal.Quotient.eq_zero_iff_mem.mpr ha]
-  AlgEquiv.ofAlgHom (Ideal.quotientMapₐ _ φ Ideal.le_comap_map) (Ideal.Quotient.liftₐ _ χ hχ)
-    (by
-      -- Both composites `B → B ⧸ I B` restrict along `φ` to the residue map of `φ`.
-      refine Ideal.Quotient.algHom_ext K (h.algHom_ext ?_)
-      simp only [AlgHom.comp_assoc, AlgHom.id_comp]
-      rw [← AlgHom.comp_assoc (Ideal.Quotient.liftₐ _ χ hχ), Ideal.Quotient.liftₐ_comp, h.lift_comp,
-        Ideal.quotient_map_comp_mkₐ])
-    (Ideal.Quotient.algHom_ext K <| by
-      rw [AlgHom.comp_assoc, Ideal.quotient_map_comp_mkₐ, ← AlgHom.comp_assoc,
-        Ideal.Quotient.liftₐ_comp, h.lift_comp, AlgHom.id_comp])
+  φ.quotientMapAlgEquivOfLift I _ (h.lift_comp _ hq) fun _ _ ↦ h.algHom_ext
 
 @[simp]
 theorem quotientAlgEquiv_mk {I : Ideal A} (hI : ∀ x : MaximalSpectrum A, I ≤ x.asIdeal → x ∈ U)
     (a : A) :
     h.quotientAlgEquiv hI (Ideal.Quotient.mk I a) =
       Ideal.Quotient.mk (I.map (φ : A →+* B)) (φ a) :=
-  (rfl)
+  AlgHom.quotientMapAlgEquivOfLift_mk ..
 
 /-- **Infinitesimal neighbourhoods of a point of an affinoid subdomain.** For `x ∈ U` and every
 `n`, the representing map induces an isomorphism `A ⧸ 𝔪ₓⁿ ≃ B ⧸ 𝔪ₓⁿ B`. -/
@@ -237,7 +184,7 @@ noncomputable def quotientPowAlgEquiv {x : MaximalSpectrum A} (hx : x ∈ U) (n 
 @[simp]
 theorem quotientPowAlgEquiv_mk {x : MaximalSpectrum A} (hx : x ∈ U) (n : ℕ) (a : A) :
     h.quotientPowAlgEquiv hx n (Ideal.Quotient.mk _ a) = Ideal.Quotient.mk _ (φ a) :=
-  (rfl)
+  h.quotientAlgEquiv_mk _ a
 
 include h in
 /-- The extension `𝔪ₓ B` of the maximal ideal of a point `x ∈ U` is a maximal ideal of `B`. -/
@@ -260,23 +207,23 @@ include h in
 /-- **Classical points of an affinoid subdomain.** Every maximal ideal of the representing algebra
 `B` is the extension `𝔪ₓ B` of the point `x ∈ U` below it. -/
 theorem map_maximalSpectrumComap_asIdeal (y : MaximalSpectrum B) :
-    (maximalSpectrumComap φ y).asIdeal.map (φ : A →+* B) = y.asIdeal :=
+    (φ.maximalSpectrumComap y).asIdeal.map (φ : A →+* B) = y.asIdeal :=
   (h.isMaximal_map (h.range_maximalSpectrumComap_subset ⟨y, rfl⟩)).eq_of_le y.isMaximal.ne_top
-    (by simpa only [maximalSpectrumComap_asIdeal] using Ideal.map_comap_le)
+    (by simpa only [AlgHom.maximalSpectrumComap_asIdeal] using Ideal.map_comap_le)
 
 include h in
 /-- The map `Sp B → Sp A` induced by a representing map is injective. -/
-theorem maximalSpectrumComap_injective : Function.Injective (maximalSpectrumComap φ) :=
+theorem maximalSpectrumComap_injective : Function.Injective φ.maximalSpectrumComap :=
   fun y₁ y₂ hy ↦ MaximalSpectrum.ext <| by
     rw [← h.map_maximalSpectrumComap_asIdeal y₁, hy, h.map_maximalSpectrumComap_asIdeal y₂]
 
 include h in
 /-- The image of the map `Sp B → Sp A` induced by a representing map is the represented set. In
 particular a representing map represents only one set. -/
-theorem range_maximalSpectrumComap : Set.range (maximalSpectrumComap φ) = U :=
+theorem range_maximalSpectrumComap : Set.range φ.maximalSpectrumComap = U :=
   subset_antisymm h.range_maximalSpectrumComap_subset fun x hx ↦
     ⟨⟨x.asIdeal.map (φ : A →+* B), h.isMaximal_map hx⟩, MaximalSpectrum.ext <|
-      (maximalSpectrumComap_asIdeal _ _).trans (h.comap_map_of_mem hx)⟩
+      (AlgHom.maximalSpectrumComap_asIdeal _ _).trans (h.comap_map_of_mem hx)⟩
 
 /-- **The classical points of an affinoid subdomain**: the contraction of maximal ideals along a
 representing map `φ : A → B` is a bijection `Sp B ≃ U`. -/
@@ -286,7 +233,7 @@ noncomputable def maximalSpectrumEquiv : MaximalSpectrum B ≃ U :=
 
 @[simp]
 theorem coe_maximalSpectrumEquiv (y : MaximalSpectrum B) :
-    (h.maximalSpectrumEquiv y : MaximalSpectrum A) = maximalSpectrumComap φ y :=
+    (h.maximalSpectrumEquiv y : MaximalSpectrum A) = φ.maximalSpectrumComap y :=
   (rfl)
 
 @[simp]
@@ -323,6 +270,17 @@ noncomputable def algEquiv : B ≃ₐ[K] B' :=
 theorem algEquiv_apply (a : A) : h.algEquiv h' (φ a) = φ' a :=
   h.lift_apply φ' h'.range_maximalSpectrumComap_subset a
 
+include h in
+/-- Composing a representing map with an isomorphism of its coordinate algebra gives a
+representing map of the same set. -/
+theorem of_algEquiv (σ : B ≃ₐ[K] B') : IsDaggerSubdomainMap ((σ : B →ₐ[K] B').comp φ) U where
+  range_maximalSpectrumComap_subset := h.range_maximalSpectrumComap_comp_subset _
+  existsUnique_algHom ψ hψ := by
+    refine ⟨(h.lift ψ hψ).comp σ.symm, by ext; simp, fun χ hχ ↦ ?_⟩
+    have hχσ : χ.comp σ = h.lift ψ hψ := h.eq_lift ψ hψ (by rwa [AlgHom.comp_assoc])
+    ext b
+    simp [← hχσ]
+
 end Uniqueness
 
 /-- The identity represents the whole classical spectrum of a dagger algebra. -/
@@ -352,24 +310,44 @@ include h in
 `φ' : B → C` represents `V ⊆ Sp B`, then `φ' ∘ φ` represents the image of `V` in `Sp A`. -/
 theorem comp [IsDaggerAlgebra K A] {φ' : B →ₐ[K] C} {V : Set (MaximalSpectrum B)}
     (h' : IsDaggerSubdomainMap φ' V) :
-    IsDaggerSubdomainMap (φ'.comp φ) (maximalSpectrumComap φ '' V) where
+    IsDaggerSubdomainMap (φ'.comp φ) (φ.maximalSpectrumComap '' V) where
   range_maximalSpectrumComap_subset := by
-    rw [maximalSpectrumComap_comp, Set.range_comp]
+    rw [AlgHom.maximalSpectrumComap_comp, Set.range_comp]
     exact Set.image_mono h'.range_maximalSpectrumComap_subset
   existsUnique_algHom {D} _ _ _ ψ hψ := by
-    have hψU : Set.range (maximalSpectrumComap ψ) ⊆ U :=
+    have hψU : Set.range ψ.maximalSpectrumComap ⊆ U :=
       hψ.trans ((Set.image_subset_range _ _).trans h.range_maximalSpectrumComap_subset)
     -- The factorisation of `ψ` through `B` has its classical points over `V`, by injectivity of
     -- `Sp B → Sp A`.
-    have hχ : Set.range (maximalSpectrumComap (h.lift ψ hψU)) ⊆ V := by
+    have hχ : Set.range (h.lift ψ hψU).maximalSpectrumComap ⊆ V := by
       rintro _ ⟨z, rfl⟩
       obtain ⟨v, hv, hvz⟩ := hψ ⟨z, rfl⟩
-      have hz := congr_fun (maximalSpectrumComap_comp φ (h.lift ψ hψU)) z
+      have hz := congr_fun (AlgHom.maximalSpectrumComap_comp φ (h.lift ψ hψU)) z
       rw [h.lift_comp] at hz
       rwa [← h.maximalSpectrumComap_injective (hvz.trans hz)]
     refine ⟨h'.lift _ hχ, by beta_reduce; rw [← AlgHom.comp_assoc, h'.lift_comp, h.lift_comp],
       fun θ hθ ↦ h'.eq_lift _ hχ (h.eq_lift ψ hψU ?_)⟩
     rwa [AlgHom.comp_assoc]
+
+include h in
+/-- If both a map and its composite represent affinoid subdomains, the second map represents
+an affinoid subdomain of the first coordinate algebra, with the expected underlying set. -/
+theorem of_comp {χ : B →ₐ[K] C} {V : Set (MaximalSpectrum A)}
+    (hχ : IsDaggerSubdomainMap (χ.comp φ) V) :
+    IsDaggerSubdomainMap χ (φ.maximalSpectrumComap ⁻¹' V) where
+  range_maximalSpectrumComap_subset := by
+    rintro _ ⟨z, rfl⟩
+    have hz := hχ.range_maximalSpectrumComap_subset ⟨z, rfl⟩
+    rwa [AlgHom.maximalSpectrumComap_comp] at hz
+  existsUnique_algHom {D} _ _ _ ψ hψ := by
+    have hψV : Set.range (ψ.comp φ).maximalSpectrumComap ⊆ V := by
+      rw [AlgHom.maximalSpectrumComap_comp, Set.range_comp]
+      exact Set.image_subset_iff.mpr hψ
+    obtain ⟨δ, hδ, huniq⟩ := hχ.existsUnique_algHom (ψ.comp φ) hψV
+    refine ⟨δ, h.algHom_ext ?_, fun δ' hδ' ↦ huniq δ' ?_⟩
+    · simpa only [AlgHom.comp_assoc] using hδ
+    · simpa only [AlgHom.comp_assoc] using
+        congrArg (fun f : B →ₐ[K] D ↦ f.comp φ) hδ'
 
 end IsDaggerSubdomainMap
 

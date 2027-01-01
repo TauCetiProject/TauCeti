@@ -156,14 +156,22 @@ theorem pointNorm_comap (φ : A →ₐ[K] B) (x : MaximalSpectrum B)
     pointNorm_eq_spectralNorm (x := x) (ψ := q) hq, AlgHom.comp_apply]
 
 /-- The absolute value at a classical point is unchanged by pulling the point back along an
+algebra map into an algebra whose residue fields at maximal ideals are algebraic over `K`. -/
+@[simp]
+theorem pointNorm_maximalSpectrumComap
+    [∀ y : MaximalSpectrum B, Algebra.IsAlgebraic K (B ⧸ y.asIdeal)] (φ : A →ₐ[K] B)
+    (x : MaximalSpectrum B) (a : A) :
+    pointNorm K (φ.maximalSpectrumComap x) a = pointNorm K x (φ a) :=
+  pointNorm_comap φ x _ a
+
+/-- The absolute value at a classical point is unchanged by pulling the point back along an
 algebra map into an affinoid algebra. -/
 @[simp]
 theorem IsAffinoidAlgebra.pointNorm_maximalSpectrumComap [IsUltrametricDist K] [CompleteSpace K]
     (hB : IsAffinoidAlgebra K B) (φ : A →ₐ[K] B) (x : MaximalSpectrum B)
-    (a : A) : pointNorm K (hB.maximalSpectrumComap φ x) a = pointNorm K x (φ a) := by
-  rw [← pointNorm_comap φ x (hB.comap_isMaximal φ x.asIdeal)]
-  congr 1
-  exact MaximalSpectrum.ext (hB.maximalSpectrumComap_asIdeal φ x)
+    (a : A) : pointNorm K (hB.maximalSpectrumComap φ x) a = pointNorm K x (φ a) :=
+  have := hB.isAlgebraic_quotient
+  _root_.TauCeti.pointNorm_maximalSpectrumComap φ x a
 
 @[simp]
 theorem _root_.MaximalSpectrum.pointNorm_neg [IsUltrametricDist K] (x : MaximalSpectrum A) (f : A) :
@@ -287,12 +295,6 @@ end IsAlgebraic
 namespace IsAffinoidAlgebra
 
 variable [IsUltrametricDist K] [CompleteSpace K]
-
-/-- The residue field at a classical point of an affinoid algebra is algebraic over `K`. -/
-private theorem isAlgebraic_quotient (hA : IsAffinoidAlgebra K A) (x : MaximalSpectrum A) :
-    Algebra.IsAlgebraic K (A ⧸ x.asIdeal) := by
-  have := hA.finite_quotient_of_isMaximal x.asIdeal
-  infer_instance
 
 /-- The absolute value `|f(x)|` vanishes exactly when `f` lies in the maximal ideal `x`. -/
 theorem pointNorm_eq_zero_iff (hA : IsAffinoidAlgebra K A) {x : MaximalSpectrum A} {f : A} :
