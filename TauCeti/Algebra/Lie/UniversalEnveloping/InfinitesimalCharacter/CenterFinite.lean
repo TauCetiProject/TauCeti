@@ -28,8 +28,9 @@ the vector under the centre.
 For automorphic forms this is a condition on one function at a time. The ideal
 may depend on the function. The result on intertwining the centre allows the
 action on the centre itself to be nontrivial, as can happen for translations
-by elements outside the identity component. The condition also passes to a module over another Lie
-algebra along a homomorphism that maps centre to centre (`IsCenterFinite.map_of_lieHom`).
+by elements outside the identity component. Over a Noetherian ring the condition also
+passes to a module over another Lie algebra along a homomorphism that maps centre to centre
+(`IsCenterFinite.map_of_lieHom`).
 
 For a finite-dimensional Lie algebra over a field of positive characteristic, a finite-dimensional
 space of such vectors generates a finite-dimensional Lie submodule
@@ -177,13 +178,7 @@ theorem map_of_lieHom [IsNoetherianRing R] {L' N : Type*} [LieRing L'] [LieAlgeb
   rintro _ ⟨z, rfl⟩
   refine ⟨_, ⟨⟨_, hj z z.property⟩, rfl⟩, ?_⟩
   simp only [LinearMap.flip_apply, AlgHom.toLinearMap_apply, centralAction_apply]
-  generalize (z : _root_.UniversalEnvelopingAlgebra R L') = u
-  clear hm
-  induction u using induction_ι generalizing m with
-  | ι x => rw [map_ι, representation_ι_apply, representation_ι_apply, hf]
-  | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
-  | add a b ha hb => simp only [map_add, LinearMap.add_apply, ha, hb]
-  | mul a b ha hb => simp only [map_mul, mul_apply_eq_comp, ha, hb]
+  exact _root_.UniversalEnvelopingAlgebra.map_representation_map_of_map_lie j f hf z m
 
 /-- If a finitely generated submodule `W` consists of vectors finite under the centre `Z`, then the
 submodule `Z W` is finitely generated. -/

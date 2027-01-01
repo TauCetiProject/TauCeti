@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Product.CenterFinite
 public import TauCeti.Geometry.Lie.Tangent.Prod
 public import TauCeti.RepresentationTheory.Automorphic.Comap
-import TauCeti.Geometry.Lie.Adjoint.Prod
+public import TauCeti.Topology.Algebra.Group.ConjAct
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Range
 
 /-!
@@ -101,6 +101,19 @@ theorem externalProduct_tmul_apply (f : adelicSmoothFunctions I G D)
       f.val (x.1.1, x.2.1) * f'.val (x.1.2, x.2.2) := by
   simp [externalProduct_tmul]
 
+/-- The external product of functions of levels `J` and `J'` has level `J × J'`. -/
+theorem externalProduct_tmul_mem_level {J : Subgroup D} {J' : Subgroup D'}
+    {f : adelicSmoothFunctions I G D} {f' : adelicSmoothFunctions I' G' D'}
+    (hf : f.val ∈ level I G J) (hf' : f'.val ∈ level I' G' J') :
+    (externalProduct I G D I' G' D' (f ⊗ₜ f')).val ∈
+      level (I.prod I') (G × G') (J.prod J') := by
+  rw [externalProduct_tmul, Subalgebra.coe_mul]
+  exact mul_mem
+    (level_antitone (fun _ hu ↦ (Subgroup.mem_prod.1 hu).1)
+      (comap_mem_level ContMDiffMonoidMorphism.fst (ContinuousMonoidHom.fst D D') hf))
+    (level_antitone (fun _ hu ↦ (Subgroup.mem_prod.1 hu).2)
+      (comap_mem_level ContMDiffMonoidMorphism.snd (ContinuousMonoidHom.snd D D') hf'))
+
 /-- **The external product is injective** on the algebraic tensor product. -/
 theorem externalProduct_injective : Function.Injective (externalProduct I G D I' G' D') := by
   refine Function.Injective.of_comp (f := separate) ?_
@@ -113,7 +126,7 @@ theorem externalProduct_injective : Function.Injective (externalProduct I G D I'
 section Translation
 
 variable [ContMDiffMul I ∞ G] [ContMDiffMul I' ∞ G'] [ContinuousConstSMul (ConjAct D) D]
-  [ContinuousConstSMul (ConjAct D') D'] [ContinuousConstSMul (ConjAct (D × D')) (D × D')]
+  [ContinuousConstSMul (ConjAct D') D']
 
 /-- The external product intertwines right translation by the two factors with right translation by
 the product group. -/
@@ -129,42 +142,81 @@ theorem rightTranslate_externalProduct (y : (G × G') × D × D')
 
 end Translation
 
+end Monoid
+
 /-! ### Slices -/
 
 section Slice
 
-variable [ContMDiffMul I ∞ G] [ContMDiffMul I' ∞ G']
-  [ContinuousConstSMul (ConjAct (D × D')) (D × D')]
+omit [TopologicalSpace D] [TopologicalSpace D'] in
+private theorem comp_fst_mem_level {J : Subgroup (D × D')} {f : (G × G') × D × D' → ℂ}
+    (hf : f ∈ level (I.prod I') (G × G') J) (y : G' × D') :
+    (fun x : G × D ↦ f ((x.1, y.1), (x.2, y.2))) ∈ level I G (J.comap (MonoidHom.inl D D')) :=
+  mem_level_iff.2 ⟨fun t ↦ ((mem_level_iff.1 hf).1 (t, y.2)).comp
+      (contMDiff_id.prodMk contMDiff_const),
+    fun x u hu ↦ mem_rightTranslationStabilizer.2 fun t ↦ by
+      simpa using mem_rightTranslationStabilizer.1 ((mem_level_iff.1 hf).2 (x, y.1) hu) (t, y.2)⟩
+
+omit [TopologicalSpace D] [TopologicalSpace D'] in
+private theorem comp_snd_mem_level {J : Subgroup (D × D')} {f : (G × G') × D × D' → ℂ}
+    (hf : f ∈ level (I.prod I') (G × G') J) (x : G × D) :
+    (fun y : G' × D' ↦ f ((x.1, y.1), (x.2, y.2))) ∈ level I' G' (J.comap (MonoidHom.inr D D')) :=
+  mem_level_iff.2 ⟨fun t ↦ ((mem_level_iff.1 hf).1 (x.2, t)).comp
+      (contMDiff_const.prodMk contMDiff_id),
+    fun y u hu ↦ mem_rightTranslationStabilizer.2 fun t ↦ by
+      simpa using mem_rightTranslationStabilizer.1 ((mem_level_iff.1 hf).2 (x.1, y) hu) (x.2, t)⟩
 
 variable (I G D I') in
 /-- The **slice** `x ↦ φ (x, y)` along the first factor of a smooth function of finite level on a
-product group, for a point `y` of the second factor. It is the restriction to the first factor of
-the right translate of `φ` by `y`. -/
+product, for a point `y` of the second factor. -/
 def fstSlice (y : G' × D') : adelicSmoothFunctions (I.prod I') (G × G') (D × D') →ₗ[ℂ]
-    adelicSmoothFunctions I G D :=
-  (comap ContMDiffMonoidMorphism.inl (ContinuousMonoidHom.inl D D')).toLinearMap ∘ₗ
-    rightTranslate (I.prod I') (G × G') (D × D') ((1, y.1), (1, y.2))
+    adelicSmoothFunctions I G D where
+  toFun φ := ⟨fun x ↦ φ.val ((x.1, y.1), (x.2, y.2)), by
+    obtain ⟨J, hJ⟩ := mem_iff.1 φ.property
+    exact level_le (J.comap (MonoidHom.inl D D') (Continuous.prodMk_left 1))
+      (comp_fst_mem_level hJ y)⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
 
 variable (I I' G' D') in
 /-- The **slice** `y ↦ φ (x, y)` along the second factor of a smooth function of finite level on a
-product group, for a point `x` of the first factor. It is the restriction to the second factor of
-the right translate of `φ` by `x`. -/
+product, for a point `x` of the first factor. -/
 def sndSlice (x : G × D) : adelicSmoothFunctions (I.prod I') (G × G') (D × D') →ₗ[ℂ]
-    adelicSmoothFunctions I' G' D' :=
-  (comap ContMDiffMonoidMorphism.inr (ContinuousMonoidHom.inr D D')).toLinearMap ∘ₗ
-    rightTranslate (I.prod I') (G × G') (D × D') ((x.1, 1), (x.2, 1))
+    adelicSmoothFunctions I' G' D' where
+  toFun φ := ⟨fun y ↦ φ.val ((x.1, y.1), (x.2, y.2)), by
+    obtain ⟨J, hJ⟩ := mem_iff.1 φ.property
+    exact level_le (J.comap (MonoidHom.inr D D') (Continuous.prodMk_right 1))
+      (comp_snd_mem_level hJ x)⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
 
 variable (φ : adelicSmoothFunctions (I.prod I') (G × G') (D × D'))
 
 @[simp]
 theorem fstSlice_apply (y : G' × D') (x : G × D) :
-    (fstSlice I G D I' y φ).val x = φ.val ((x.1, y.1), (x.2, y.2)) := by
-  simp [fstSlice]
+    (fstSlice I G D I' y φ).val x = φ.val ((x.1, y.1), (x.2, y.2)) :=
+  (rfl)
 
 @[simp]
 theorem sndSlice_apply (x : G × D) (y : G' × D') :
-    (sndSlice I I' G' D' x φ).val y = φ.val ((x.1, y.1), (x.2, y.2)) := by
-  simp [sndSlice]
+    (sndSlice I I' G' D' x φ).val y = φ.val ((x.1, y.1), (x.2, y.2)) :=
+  (rfl)
+
+/-- All slices along the first factor of a function of level `J` have the level `J ∩ D`. -/
+theorem fstSlice_mem_level {J : Subgroup (D × D')}
+    {φ : adelicSmoothFunctions (I.prod I') (G × G') (D × D')}
+    (hφ : φ.val ∈ level (I.prod I') (G × G') J) (y : G' × D') :
+    (fstSlice I G D I' y φ).val ∈ level I G (J.comap (MonoidHom.inl D D')) :=
+  comp_fst_mem_level hφ y
+
+/-- All slices along the second factor of a function of level `J` have the level `J ∩ D'`. -/
+theorem sndSlice_mem_level {J : Subgroup (D × D')}
+    {φ : adelicSmoothFunctions (I.prod I') (G × G') (D × D')}
+    (hφ : φ.val ∈ level (I.prod I') (G × G') J) (x : G × D) :
+    (sndSlice I I' G' D' x φ).val ∈ level I' G' (J.comap (MonoidHom.inr D D')) :=
+  comp_snd_mem_level hφ x
+
+variable [Monoid G] [Monoid G']
 
 /-- The slices of an external product along the first factor are multiples of the first function. -/
 @[simp]
@@ -180,36 +232,6 @@ theorem sndSlice_externalProduct_tmul (x : G × D) (f : adelicSmoothFunctions I 
     (f' : adelicSmoothFunctions I' G' D') :
     sndSlice I I' G' D' x (externalProduct I G D I' G' D' (f ⊗ₜ f')) = f.val x • f' :=
   Subtype.ext (funext fun y ↦ by simp)
-
-/-- All slices along the first factor of a function of level `J` have the level `J ∩ D`. -/
-theorem fstSlice_mem_level {J : Subgroup (D × D')}
-    {φ : adelicSmoothFunctions (I.prod I') (G × G') (D × D')}
-    (hφ : φ.val ∈ level (I.prod I') (G × G') J) (y : G' × D') :
-    (fstSlice I G D I' y φ).val ∈ level I G (J.comap (MonoidHom.inl D D')) :=
-  mem_level_iff.2 ⟨contMDiff_slice _, fun x u hu ↦ mem_rightTranslationStabilizer.2 fun t ↦ by
-    simpa using mem_rightTranslationStabilizer.1 ((mem_level_iff.1 hφ).2 (x, y.1) hu) (t, y.2)⟩
-
-/-- All slices along the second factor of a function of level `J` have the level `J ∩ D'`. -/
-theorem sndSlice_mem_level {J : Subgroup (D × D')}
-    {φ : adelicSmoothFunctions (I.prod I') (G × G') (D × D')}
-    (hφ : φ.val ∈ level (I.prod I') (G × G') J) (x : G × D) :
-    (sndSlice I I' G' D' x φ).val ∈ level I' G' (J.comap (MonoidHom.inr D D')) :=
-  mem_level_iff.2 ⟨contMDiff_slice _, fun y u hu ↦ mem_rightTranslationStabilizer.2 fun t ↦ by
-    simpa using mem_rightTranslationStabilizer.1 ((mem_level_iff.1 hφ).2 (x.1, y) hu) (x.2, t)⟩
-
-/-- Taking slices along the first factor commutes with right translation by that factor. -/
-theorem rightTranslate_fstSlice [ContinuousConstSMul (ConjAct D) D] (y : G' × D') (x : G × D) :
-    rightTranslate I G D x (fstSlice I G D I' y φ) =
-      fstSlice I G D I' y
-        (rightTranslate (I.prod I') (G × G') (D × D') ((x.1, 1), (x.2, 1)) φ) :=
-  Subtype.ext (funext fun z ↦ by simp)
-
-/-- Taking slices along the second factor commutes with right translation by that factor. -/
-theorem rightTranslate_sndSlice [ContinuousConstSMul (ConjAct D') D'] (x : G × D) (y : G' × D') :
-    rightTranslate I' G' D' y (sndSlice I I' G' D' x φ) =
-      sndSlice I I' G' D' x
-        (rightTranslate (I.prod I') (G × G') (D × D') ((1, y.1), (1, y.2)) φ) :=
-  Subtype.ext (funext fun z ↦ by simp)
 
 /-- **The functions on a product that are finite sums of external products.** Let `V` and `V'` be
 spaces of smooth functions of finite level on `G × D` and on `G' × D'`. A function `φ` on the
@@ -254,9 +276,44 @@ theorem mem_range_externalProduct_comp_map_iff {V : Submodule ℂ (adelicSmoothF
   · rw [hsnd]
     exact ⟨fun ⟨v, hv⟩ ↦ hj hv ▸ v.property, fun h ↦ ⟨⟨_, h⟩, rfl⟩⟩
 
-end Slice
+section Translation
 
-end Monoid
+variable [ContMDiffMul I ∞ G] [ContMDiffMul I' ∞ G'] [ContinuousConstSMul (ConjAct D) D]
+  [ContinuousConstSMul (ConjAct D') D']
+
+/-- The slice at `y` along the first factor is the restriction to the first factor of the right
+translate by `y`. -/
+theorem fstSlice_eq_comap_rightTranslate (y : G' × D') :
+    fstSlice I G D I' y φ =
+      comap ContMDiffMonoidMorphism.inl (ContinuousMonoidHom.inl D D')
+        (rightTranslate (I.prod I') (G × G') (D × D') ((1, y.1), (1, y.2)) φ) :=
+  Subtype.ext (funext fun x ↦ by simp)
+
+/-- The slice at `x` along the second factor is the restriction to the second factor of the right
+translate by `x`. -/
+theorem sndSlice_eq_comap_rightTranslate (x : G × D) :
+    sndSlice I I' G' D' x φ =
+      comap ContMDiffMonoidMorphism.inr (ContinuousMonoidHom.inr D D')
+        (rightTranslate (I.prod I') (G × G') (D × D') ((x.1, 1), (x.2, 1)) φ) :=
+  Subtype.ext (funext fun y ↦ by simp)
+
+/-- Taking slices along the first factor commutes with right translation by that factor. -/
+theorem rightTranslate_fstSlice (y : G' × D') (x : G × D) :
+    rightTranslate I G D x (fstSlice I G D I' y φ) =
+      fstSlice I G D I' y
+        (rightTranslate (I.prod I') (G × G') (D × D') ((x.1, 1), (x.2, 1)) φ) :=
+  Subtype.ext (funext fun z ↦ by simp)
+
+/-- Taking slices along the second factor commutes with right translation by that factor. -/
+theorem rightTranslate_sndSlice (x : G × D) (y : G' × D') :
+    rightTranslate I' G' D' y (sndSlice I I' G' D' x φ) =
+      sndSlice I I' G' D' x
+        (rightTranslate (I.prod I') (G × G') (D × D') ((1, y.1), (1, y.2)) φ) :=
+  Subtype.ext (funext fun z ↦ by simp)
+
+end Translation
+
+end Slice
 
 section Group
 
@@ -300,38 +357,6 @@ theorem isCenterFinite_externalProduct_tmul {f : adelicSmoothFunctions I G D}
     (TensorProduct.curry (externalProduct I G D I' G' D').toLinearMap)
     fun X f f' ↦ lie_externalProduct_tmul X f f'
 
-/-- The adjoint action of the second factor is trivial on the Lie algebra of the first. -/
-private theorem complexAd_inl (g' : G') (X : ℂ ⊗[ℝ] GroupLieAlgebra I G) :
-    Lie.complexAd (I.prod I') (G × G') (1, g')
-        (((MonoidHom.inl G G').groupLieAlgebraMap I (I.prod I')).toLinearMap.baseChange ℂ X) =
-      ((MonoidHom.inl G G').groupLieAlgebraMap I (I.prod I')).toLinearMap.baseChange ℂ X := by
-  induction X using TensorProduct.inductionOn with
-  | tmul z X =>
-    rw [LinearMap.baseChange_tmul, Lie.complexAd_tmul, Lie.tangentAd_apply,
-      Lie.adjointContinuousLinearMap_prod, Lie.adjointContinuousLinearMap_one,
-      ContinuousLinearMap.coe_coe, MonoidHom.groupLieAlgebraMap_inl]
-    -- The Lie algebra of the product is the product of the Lie algebras by definition.
-    exact congrArg (z ⊗ₜ[ℝ] ·)
-      (Prod.ext rfl (map_zero (Lie.adjointContinuousLinearMap (I := I') g')))
-  | add X Y hX hY => simp only [map_add, hX, hY]
-
-/-- The adjoint action of the first factor is trivial on the Lie algebra of the second. -/
-private theorem complexAd_inr (g : G) (X : ℂ ⊗[ℝ] GroupLieAlgebra I' G') :
-    Lie.complexAd (I.prod I') (G × G') (g, 1)
-        (((MonoidHom.inr G G').groupLieAlgebraMap I' (I.prod I')).toLinearMap.baseChange ℂ X) =
-      ((MonoidHom.inr G G').groupLieAlgebraMap I' (I.prod I')).toLinearMap.baseChange ℂ X := by
-  induction X using TensorProduct.inductionOn with
-  | tmul z X =>
-    rw [LinearMap.baseChange_tmul, Lie.complexAd_tmul, Lie.tangentAd_apply,
-      Lie.adjointContinuousLinearMap_prod, Lie.adjointContinuousLinearMap_one,
-      ContinuousLinearMap.coe_coe, MonoidHom.groupLieAlgebraMap_inr]
-    -- The Lie algebra of the product is the product of the Lie algebras by definition.
-    exact congrArg (z ⊗ₜ[ℝ] ·)
-      (Prod.ext (map_zero (Lie.adjointContinuousLinearMap (I := I) g)) rfl)
-  | add X Y hX hY => simp only [map_add, hX, hY]
-
-variable [ContinuousConstSMul (ConjAct (D × D')) (D × D')]
-
 /-- Taking slices along the first factor commutes with right differentiation by the complexified Lie
 algebra of that factor. -/
 theorem lie_fstSlice (y : G' × D') (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
@@ -340,11 +365,13 @@ theorem lie_fstSlice (y : G' × D') (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
       fstSlice I G D I' y
         ⁅((MonoidHom.inl G G').groupLieAlgebraMap I (I.prod I')).toLinearMap.baseChange ℂ X,
           φ⁆ := by
-  have h := comap_lie (ContMDiffMonoidMorphism.inl (I := I) (I' := I') (n := ∞) (G := G)
-    (G' := G')) (ContinuousMonoidHom.inl D D') X
+  refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
+  have h := lie_apply_of_forall_apply_eq_mul
+    (ContMDiffMonoidMorphism.inl (I := I) (I' := I') (n := ∞) (G := G) (G' := G'))
+    (f := φ) (F := fstSlice I G D I' y φ) (b := (1, y.1)) (θ := fun t ↦ (t, y.2))
+    (fun x t ↦ by simp) X x t
   rw [ContMDiffMonoidMorphism.toMonoidHom_inl] at h
-  rw [fstSlice, LinearMap.comp_apply, LinearMap.comp_apply, rightTranslate_lie, complexAd_inl,
-    AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, h]
+  simpa using h
 
 /-- The slices along the first factor of a function finite under the centre of the enveloping
 algebra of a product are finite under that of the first factor. -/
@@ -362,11 +389,13 @@ theorem lie_sndSlice (x : G × D) (X : ℂ ⊗[ℝ] GroupLieAlgebra I' G')
       sndSlice I I' G' D' x
         ⁅((MonoidHom.inr G G').groupLieAlgebraMap I' (I.prod I')).toLinearMap.baseChange ℂ X,
           φ⁆ := by
-  have h := comap_lie (ContMDiffMonoidMorphism.inr (I := I) (I' := I') (n := ∞) (G := G)
-    (G' := G')) (ContinuousMonoidHom.inr D D') X
+  refine Subtype.ext (funext fun ⟨y, t⟩ ↦ ?_)
+  have h := lie_apply_of_forall_apply_eq_mul
+    (ContMDiffMonoidMorphism.inr (I := I) (I' := I') (n := ∞) (G := G) (G' := G'))
+    (f := φ) (F := sndSlice I I' G' D' x φ) (b := (x.1, 1)) (θ := fun t ↦ (x.2, t))
+    (fun y t ↦ by simp) X y t
   rw [ContMDiffMonoidMorphism.toMonoidHom_inr] at h
-  rw [sndSlice, LinearMap.comp_apply, LinearMap.comp_apply, rightTranslate_lie, complexAd_inr,
-    AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, h]
+  simpa using h
 
 /-- The slices along the second factor of a function finite under the centre of the enveloping
 algebra of a product are finite under that of the second factor. -/

@@ -15,17 +15,19 @@ import TauCeti.RepresentationTheory.Tensor.GFinite
 Let `Γ`, `K` and a height `h` be the data defining automorphic forms on `G × D`, and `Γ'`, `K'`,
 `h'` those on `G' × D'`. The product group `(G × G') × (D × D')` carries the subgroup `Γ × Γ'`
 (`adelicProd`), the subgroup `K × K'` and the height `h (x) * h' (x')` (`prodHeight`). Replacing
-this height by one that is polynomially equivalent to it does not change the automorphic forms
-(`IsAutomorphicForm.height_change`).
+this height, if it is nonnegative, by a nonnegative one that is polynomially equivalent to it does
+not change the automorphic forms (`IsAutomorphicForm.height_change`).
 
-* The external product of two automorphic forms is an automorphic form on the product
-  (`IsAutomorphicForm.externalProduct`). This gives an injective linear map from the algebraic
-  tensor product of the two spaces of automorphic forms (`automorphicProduct`).
-* Conversely all slices of an automorphic form on the product are automorphic forms on the factors
+* If `h` and `h'` are at least one everywhere, the external product of two automorphic forms is an
+  automorphic form on the product (`IsAutomorphicForm.externalProduct`). This gives an injective
+  linear map from the algebraic tensor product of the two spaces of automorphic forms
+  (`automorphicProduct`).
+* Conversely the slices of an automorphic form on the product are automorphic forms on the first
+  factor if `h` is nonnegative, and on the second factor if `h'` is nonnegative
   (`IsAutomorphicForm.fstSlice`, `IsAutomorphicForm.sndSlice`).
-* An automorphic form on the product is a finite sum of external products of automorphic forms
-  exactly when its slices along the first factor span a finite-dimensional space
-  (`mem_range_automorphicProduct_iff`, `automorphicProduct_factors`).
+* If `h` and `h'` are at least one everywhere, an automorphic form on the product is a finite sum of
+  external products of automorphic forms exactly when its slices along the first factor span a
+  finite-dimensional space (`mem_range_automorphicProduct_iff`, `automorphicProduct_factors`).
 
 For reductive groups over number fields Harish-Chandra's finiteness theorem implies that the slices
 of an automorphic form span a finite-dimensional space, since they have a common level, common
@@ -109,7 +111,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' ∞ G']
   {D' : Type*} [Group D'] [TopologicalSpace D'] [ContinuousConstSMul (ConjAct D') D']
-  [ContinuousConstSMul (ConjAct (D × D')) (D × D')]
   {Γ : Subgroup (G × D)} {K : Subgroup G} {h : G × D → ℝ}
   {Γ' : Subgroup (G' × D')} {K' : Subgroup G'} {h' : G' × D' → ℝ}
 
@@ -117,7 +118,8 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 /-! ### External products and slices of automorphic forms -/
 
-/-- **The external product of two automorphic forms is an automorphic form** on the product. -/
+/-- **The external product of two automorphic forms is an automorphic form** on the product, if both
+heights are at least one everywhere. -/
 theorem IsAutomorphicForm.externalProduct {f : adelicSmoothFunctions I G D}
     {f' : adelicSmoothFunctions I' G' D'} (hf : IsAutomorphicForm Γ K h f)
     (hf' : IsAutomorphicForm Γ' K' h' f') (hh : ∀ x, 1 ≤ h x) (hh' : ∀ x, 1 ≤ h' x) :
@@ -148,8 +150,8 @@ theorem IsAutomorphicForm.externalProduct {f : adelicSmoothFunctions I G D}
 
 variable {φ : adelicSmoothFunctions (I.prod I') (G × G') (D × D')}
 
-omit [ContinuousConstSMul (ConjAct D') D'] in
-/-- **The slices of an automorphic form along the first factor are automorphic forms.** -/
+/-- **The slices of an automorphic form along the first factor are automorphic forms**, if the
+height `h` of that factor is nonnegative. -/
 theorem IsAutomorphicForm.fstSlice
     (hφ : IsAutomorphicForm (adelicProd Γ Γ') (K.prod K') (prodHeight h h') φ)
     (hh : ∀ x, 0 ≤ h x) (y : G' × D') :
@@ -176,8 +178,8 @@ theorem IsAutomorphicForm.fstSlice
     rw [e]
     exact hφ.growth.comp hy hh
 
-omit [ContinuousConstSMul (ConjAct D) D] in
-/-- **The slices of an automorphic form along the second factor are automorphic forms.** -/
+/-- **The slices of an automorphic form along the second factor are automorphic forms**, if the
+height `h'` of that factor is nonnegative. -/
 theorem IsAutomorphicForm.sndSlice
     (hφ : IsAutomorphicForm (adelicProd Γ Γ') (K.prod K') (prodHeight h h') φ)
     (hh' : ∀ y, 0 ≤ h' y) (x : G × D) :
@@ -207,7 +209,8 @@ theorem IsAutomorphicForm.sndSlice
 
 variable (I I' Γ K Γ' K') in
 /-- **The external product on automorphic forms**, as a linear map from the algebraic tensor product
-of the automorphic forms on the two factors to the automorphic forms on the product group. -/
+of the automorphic forms on the two factors to the automorphic forms on the product group, for
+heights that are at least one everywhere. -/
 def automorphicProduct (hh : ∀ x, 1 ≤ h x) (hh' : ∀ x, 1 ≤ h' x) :
     automorphicForms I Γ K hh ⊗[ℂ] automorphicForms I' Γ' K' hh' →ₗ[ℂ]
       automorphicForms (I.prod I') (adelicProd Γ Γ') (K.prod K') (one_le_prodHeight hh hh') :=

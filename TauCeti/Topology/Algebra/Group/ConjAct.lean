@@ -22,6 +22,8 @@ compact or second countable when `G` is.
 * `TauCeti.instCompactSpaceConjAct`: `ConjAct G` is compact when `G` is.
 * `TauCeti.instContinuousSMulConjAct`: a topological group acts continuously on itself by
   conjugation.
+* `TauCeti.instContinuousConstSMulConjActProd`: conjugation in a product of two groups is continuous
+  when it is in both factors.
 -/
 
 public section
@@ -51,6 +53,15 @@ instance instLocallyCompactSpaceConjAct [LocallyCompactSpace G] : LocallyCompact
 instance instSecondCountableTopologyConjAct [SecondCountableTopology G] :
     SecondCountableTopology (ConjAct G) :=
   inferInstanceAs (SecondCountableTopology G)
+
+/-- Conjugation by a fixed element of a product of two groups is continuous when conjugation by a
+fixed element is continuous in both factors. -/
+instance instContinuousConstSMulConjActProd {K : Type*} [TopologicalSpace K] [Group G] [Group K]
+    [ContinuousConstSMul (ConjAct G) G] [ContinuousConstSMul (ConjAct K) K] :
+    ContinuousConstSMul (ConjAct (G × K)) (G × K) where
+  continuous_const_smul g :=
+    ((continuous_const_smul (ConjAct.toConjAct (ConjAct.ofConjAct g).1)).comp continuous_fst).prodMk
+      ((continuous_const_smul (ConjAct.toConjAct (ConjAct.ofConjAct g).2)).comp continuous_snd)
 
 /-- The identification of the conjugation-action copy of `G` with `G` is continuous. -/
 @[continuity, fun_prop]

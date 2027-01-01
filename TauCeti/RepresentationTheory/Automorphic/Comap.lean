@@ -71,6 +71,11 @@ theorem comap_apply (f : adelicSmoothFunctions I G D) (x : P × D') :
     (comap φ ψ f).val x = f.val (φ x.1, ψ x.2) :=
   (rfl)
 
+/-- The pullback of a function of level `J` has level `ψ ⁻¹ J`. -/
+theorem comap_mem_level {J : Subgroup D} {f : adelicSmoothFunctions I G D}
+    (hf : f.val ∈ level I G J) : (comap φ ψ f).val ∈ level I' P (J.comap ψ.toMonoidHom) :=
+  comp_prodMap_mem_level φ ψ hf
+
 @[simp]
 theorem comap_id : comap (ContMDiffMonoidMorphism.id (I := I) (n := ∞) (G := G))
     (ContinuousMonoidHom.id D) = AlgHom.id ℂ (adelicSmoothFunctions I G D) :=
@@ -141,17 +146,40 @@ variable [LieGroup I ∞ G] [CompleteSpace E] [LieGroup I' ∞ P] [CompleteSpace
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-/-- Pullback intertwines right differentiation along a real tangent vector `X` with right
-differentiation along its image. -/
-theorem comap_derivedAction_one_tmul (X : GroupLieAlgebra I' P)
-    (f : adelicSmoothFunctions I G D) :
-    comap φ ψ (derivedAction I G D (1 ⊗ₜ[ℝ] φ.toMonoidHom.groupLieAlgebraMap I' I X) f) =
-      derivedAction I' P D' (1 ⊗ₜ[ℝ] X) (comap φ ψ f) := by
-  refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
-  have hφ : MDifferentiableAt I' I φ x := φ.contMDiff_toFun.mdifferentiableAt (by simp)
-  rw [comap_apply, derivedAction_one_tmul_apply, derivedAction_one_tmul_apply, coe_slice_comap,
-    mvfderiv_comp_apply x ((slice I G (ψ t) f).contMDiff.mdifferentiableAt (by simp)) hφ,
-    φ.mfderiv_mulInvariantVectorField]
+omit φ ψ in
+/-- **Right differentiation of a pullback composed with a left translation.** If `F (x, t)` is
+`f (b * φ x, θ t)` for a smooth homomorphism `φ`, a fixed `b` and any map `θ` of the finite
+variable, then the derivative of `F` along `X` is obtained in the same way from the derivative of
+`f` along `dφ X`, because left-invariant vector fields are invariant under translation by `b`. -/
+theorem lie_apply_of_forall_apply_eq_mul (φ : ContMDiffMonoidMorphism I' I ∞ P G)
+    {f : adelicSmoothFunctions I G D} {F : adelicSmoothFunctions I' P D'} {b : G} {θ : D' → D}
+    (h : ∀ x t, F.val (x, t) = f.val (b * φ x, θ t)) (X : ℂ ⊗[ℝ] GroupLieAlgebra I' P) (x : P)
+    (t : D') :
+    ⁅X, F⁆.val (x, t) =
+      ⁅(φ.toMonoidHom.groupLieAlgebraMap I' I).toLinearMap.baseChange ℂ X, f⁆.val
+        (b * φ x, θ t) := by
+  rw [lie_eq_derivedAction, lie_eq_derivedAction]
+  induction X using TensorProduct.inductionOn with
+  | tmul z X =>
+    have hslice : ⇑(slice I' P t F) = (slice I G (θ t) f ∘ fun y ↦ b * y) ∘ φ := by
+      funext x
+      simp [h]
+    have hφ : MDifferentiableAt I' I φ x := φ.contMDiff_toFun.mdifferentiableAt (by simp)
+    have hf := (slice I G (θ t) f).contMDiff.mdifferentiableAt (x := b * φ x) (by simp)
+    have hb : MDifferentiableAt I I (fun y ↦ b * y) (φ x) := mdifferentiableAt_mul_left
+    have key : (derivedAction I' P D' (1 ⊗ₜ[ℝ] X) F).val (x, t) =
+        (derivedAction I G D (1 ⊗ₜ[ℝ] φ.toMonoidHom.groupLieAlgebraMap I' I X) f).val
+          (b * φ x, θ t) := by
+      rw [derivedAction_one_tmul_apply, derivedAction_one_tmul_apply, hslice,
+        mvfderiv_comp_apply x (hf.comp (φ x) hb) hφ, φ.mfderiv_mulInvariantVectorField,
+        mvfderiv_comp_apply (φ x) hf hb, mfderiv_mul_left_mulInvariantVectorField]
+    rw [LinearMap.baseChange_tmul, TensorProduct.tmul_eq_smul_one_tmul z X,
+      TensorProduct.tmul_eq_smul_one_tmul z]
+    simp only [map_smul, LinearMap.smul_apply]
+    exact congrArg (z • ·) key
+  | add X Y hX hY =>
+    simp only [map_add, LinearMap.add_apply]
+    exact congrArg₂ (· + ·) hX hY
 
 /-- Pullback intertwines the actions of the complexified Lie algebras. -/
 theorem comap_derivedAction (X : ℂ ⊗[ℝ] GroupLieAlgebra I' P)
@@ -159,13 +187,19 @@ theorem comap_derivedAction (X : ℂ ⊗[ℝ] GroupLieAlgebra I' P)
     comap φ ψ (derivedAction I G D
         ((φ.toMonoidHom.groupLieAlgebraMap I' I).toLinearMap.baseChange ℂ X) f) =
       derivedAction I' P D' X (comap φ ψ f) := by
-  induction X using TensorProduct.inductionOn with
-  | tmul z X =>
-    rw [LinearMap.baseChange_tmul, TensorProduct.tmul_eq_smul_one_tmul z X,
-      TensorProduct.tmul_eq_smul_one_tmul z]
-    simp only [map_smul, LinearMap.smul_apply]
-    exact congrArg (z • ·) (comap_derivedAction_one_tmul φ ψ X f)
-  | add X Y hX hY => simp only [map_add, LinearMap.add_apply, hX, hY]
+  refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
+  have h := lie_apply_of_forall_apply_eq_mul φ (f := f) (F := comap φ ψ f) (b := 1) (θ := ψ)
+    (fun x t ↦ by simp) X x t
+  rw [one_mul] at h
+  exact ((comap_apply φ ψ _ _).trans h.symm)
+
+/-- Pullback intertwines right differentiation along a real tangent vector `X` with right
+differentiation along its image. -/
+theorem comap_derivedAction_one_tmul (X : GroupLieAlgebra I' P)
+    (f : adelicSmoothFunctions I G D) :
+    comap φ ψ (derivedAction I G D (1 ⊗ₜ[ℝ] φ.toMonoidHom.groupLieAlgebraMap I' I X) f) =
+      derivedAction I' P D' (1 ⊗ₜ[ℝ] X) (comap φ ψ f) :=
+  comap_derivedAction φ ψ (1 ⊗ₜ[ℝ] X) f
 
 /-- Pullback intertwines the actions of the complexified Lie algebras: the form of
 `comap_derivedAction` for the brackets of the Lie modules. -/

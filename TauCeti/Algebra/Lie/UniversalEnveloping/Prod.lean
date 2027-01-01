@@ -22,6 +22,9 @@ This construction uses only the universal properties of enveloping algebras and 
 it does not require a Poincare--Birkhoff--Witt theorem or any freeness hypothesis.
 The componentwise product representation preserves products of stable lattices.
 
+If `L × M` acts on the values of a bilinear map `B` by the Leibniz rule, then `U(L × M)` acts on
+them through `U(L) ⊗ U(M)`: the element `a ⊗ b` takes `B v w` to `B (a v) (b w)`.
+
 ## Main results
 
 * `TauCeti.UniversalEnvelopingAlgebra.prodEquivTensor`: the algebra equivalence
@@ -32,6 +35,8 @@ The componentwise product representation preserves products of stable lattices.
 * `TauCeti.UniversalEnvelopingAlgebra.prodEquivTensor_naturality`: compatibility with maps of
   both Lie-algebra factors.
 * `TauCeti.UniversalEnvelopingAlgebra.prodEquivTensor_symm_tmul`: the inverse on a pure tensor.
+* `TauCeti.UniversalEnvelopingAlgebra.representation_tensorProduct_lift` and
+  `representation_symm_tmul_apply`: the action on the values of a bilinear map.
 * `AlgHom.prodRepresentation`: the componentwise product of two representations of
   the same enveloping algebra, with stability of product lattices.
 
@@ -225,6 +230,49 @@ theorem prodEquivTensor_symm_tmul (x : UL) (y : UM) :
   by
     rw [prodEquivTensor, AlgEquiv.ofAlgHom_symm]
     rw [AlgEquiv.ofAlgHom_apply, fromTensor, Algebra.TensorProduct.lift_tmul, fromLeft, fromRight]
+
+section Bilinear
+
+variable {R L M} {P V W Q : Type*} [LieRing P] [LieAlgebra R P]
+  [AddCommGroup V] [Module R V] [LieRingModule L V] [LieModule R L V]
+  [AddCommGroup W] [Module R W] [LieRingModule M W] [LieModule R M W]
+  [AddCommGroup Q] [Module R Q] [LieRingModule P Q] [LieModule R P Q]
+
+/-- **The enveloping algebra of a product acts on the values of a bilinear map through the tensor
+product.** If `P ≃ L × M` acts on the values of `B` by the Leibniz rule, then `u ∈ U(P)` acts on
+them as its image in `U(L) ⊗ U(M)` acts on `V ⊗ W`. -/
+theorem representation_tensorProduct_lift (e : P ≃ₗ⁅R⁆ L × M) (B : V →ₗ[R] W →ₗ[R] Q)
+    (hB : ∀ x v w, ⁅x, B v w⁆ = B ⁅(e x).1, v⁆ w + B v ⁅(e x).2, w⁆)
+    (u : _root_.UniversalEnvelopingAlgebra R P) (t : V ⊗[R] W) :
+    representation R P Q u (TensorProduct.lift B t) =
+      TensorProduct.lift B (Module.endTensorEndAlgHom (R := R) (S := R) (A := R) (M := V) (N := W)
+        (Algebra.TensorProduct.map (representation R L V) (representation R M W)
+          (prodEquivTensor R L M (mapEquiv R e u))) t) := by
+  induction u using induction_ι generalizing t with
+  | ι x =>
+    rw [mapEquiv_ι, prodEquivTensor_ι, representation_ι_apply]
+    induction t using TensorProduct.inductionOn with
+    | tmul v w =>
+      simp [hB, Module.endTensorEndAlgHom_apply, representation_ι_apply,
+        -_root_.UniversalEnvelopingAlgebra.ι_apply]
+    | add s t hs ht => simp only [map_add, lie_add, hs, ht]
+  | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
+  | add a b ha hb => simp only [map_add, LinearMap.add_apply, ha, hb]
+  | mul a b ha hb => simp only [map_mul, mul_apply_eq_comp, ha, hb]
+
+/-- If `P ≃ L × M` acts on the values of `B` by the Leibniz rule, then the element of `U(P)`
+corresponding to `a ⊗ b` takes `B v w` to `B (a v) (b w)`. -/
+theorem representation_symm_tmul_apply (e : P ≃ₗ⁅R⁆ L × M) (B : V →ₗ[R] W →ₗ[R] Q)
+    (hB : ∀ x v w, ⁅x, B v w⁆ = B ⁅(e x).1, v⁆ w + B v ⁅(e x).2, w⁆) (a : UL) (b : UM)
+    (v : V) (w : W) :
+    representation R P Q ((mapEquiv R e).symm ((prodEquivTensor R L M).symm (a ⊗ₜ b))) (B v w) =
+      B (representation R L V a v) (representation R M W b w) := by
+  have h := representation_tensorProduct_lift e B hB
+    ((mapEquiv R e).symm ((prodEquivTensor R L M).symm (a ⊗ₜ b))) (v ⊗ₜ w)
+  rw [AlgEquiv.apply_symm_apply, AlgEquiv.apply_symm_apply] at h
+  simpa [Module.endTensorEndAlgHom_apply, -prodEquivTensor_symm_tmul] using h
+
+end Bilinear
 
 end TauCeti.UniversalEnvelopingAlgebra
 

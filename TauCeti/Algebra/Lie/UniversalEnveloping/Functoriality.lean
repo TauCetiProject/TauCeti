@@ -339,6 +339,23 @@ theorem _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie
   | add a b ha hb => simp only [map_add, LinearMap.add_apply, ha, hb]
   | mul a b ha hb => simp only [map_mul, mul_apply_eq_comp, ha, hb]
 
+/-- **Restriction along a Lie homomorphism.** If a linear map `T : W → V` from an `M`-module to an
+`L`-module satisfies `T ⁅f x, w⁆ = ⁅x, T w⁆` for a Lie homomorphism `f : L → M`, then
+`T (map f u • w) = u • T w` for every `u ∈ U(L)`. -/
+theorem _root_.UniversalEnvelopingAlgebra.map_representation_map_of_map_lie
+    (f : LieHom R L M) (T : W →ₗ[R] V)
+    (hT : ∀ (x : L) (w : W), T ⁅f x, w⁆ = ⁅x, T w⁆)
+    (u : _root_.UniversalEnvelopingAlgebra R L) (w : W) :
+    T (representation R M W (map R f u) w) = representation R L V u (T w) := by
+  let _ := LieRingModule.compLieHom W f
+  have _ := LieModule.compLieHom W f
+  -- `U(L)` acts on `W` through `f`, and `T` is then a map of `L`-modules.
+  have h := _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie f
+    (LinearMap.id : W →ₗ[R] W) (fun x w ↦ LieRingModule.compLieHom_apply W f x w) u w
+  rw [LinearMap.id_apply, LinearMap.id_apply] at h
+  rw [← h]
+  simpa using _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie LieHom.id T hT u w
+
 end Representation
 
 end TauCeti.UniversalEnvelopingAlgebra
