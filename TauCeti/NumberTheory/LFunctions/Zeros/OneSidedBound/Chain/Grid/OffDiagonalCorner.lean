@@ -25,18 +25,17 @@ added: the line type of the corner is `Empty`, and the extension-by-the-line map
 are the identity (`extendGL_inl_trans_sumEmpty_eq`).
 
 For a two-grid path `Γ'` whose half in the grid `z` runs `q.down.right.append r` through `(a, b)`,
-this corner is a turn (`isTurn_innerCorner`), its corner character is the inverse product of the two
-edge characters out of `(a, b)` (`char_innerCorner`), its old and new edges are recovered from
-`TauCeti.TwoGridPath.edges` (`edges_oldEdges_innerCorner`, `edges_newEdges_innerCorner`), and every
-path datum on the old path turns into a matrix-partnered path datum of the same bound on the new
-path (`exists_isPathDatum_offDiagonalTurn`): the line is empty, so the column count is `1` and the
+this corner is a turn (`isTurn_innerCorner`), its old and new edges are given directly by
+`TauCeti.TwoGridPath.edges_of_half_eq_down_right_append` and
+`TauCeti.TwoGridPath.edges_update_right_down_append`, and every path datum on the old path turns
+into a matrix-partnered path datum of the same bound on the new path
+(`exists_isPathDatum_offDiagonalTurn`): the line is empty, so the column count is `1` and the
 bound is unchanged.
 
 ## Attribution
 
-Adapted from `New.Data.innerCorner`, `New.Data.isTurn_innerCorner`,
-`New.Data.edges_eq_oldEdges_innerCorner`, `New.Data.edges_update_eq_newEdges_innerCorner`, and the
-path-datum turn step of `New.Data.exists_transfersPeriods_off_diagonal` in
+Adapted from `New.Data.innerCorner`, `New.Data.isTurn_innerCorner`, and the path-datum turn step
+of `New.Data.exists_transfersPeriods_off_diagonal` in
 `src/New/Determinant/AuxiliaryForms/Turns.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean).
@@ -64,7 +63,7 @@ private theorem extendGL_inl_trans_sumEmpty_eq {A : Type*} [CommRing A] {n : ℕ
   rw [show Embedding.inl.trans (Equiv.sumEmpty (Fin n) Empty).toEmbedding = Embedding.refl (Fin n)
       from Embedding.ext fun x ↦ rfl, Embedding.extendGL_refl, MonoidHom.id_apply]
 
-/-! ### The off-diagonal corner and its edges -/
+/-! ### The off-diagonal corner -/
 
 /-- The corner for an off-diagonal turn at `(z, a, b)`: it replaces the two sides
 `(z, a, b) → (z, a, b + 1)` and `(z, a, b) → (z, a + 1, b)` of the square at `(a, b)` in the
@@ -82,31 +81,6 @@ abbrev innerCorner (z : Bool) (a b : ℕ) :
   sndEquiv := Equiv.refl _
   lowEquiv := Equiv.sumEmpty _ _
   highEquiv := Equiv.sumEmpty _ _
-
-/-- The edges of a two-grid path whose half in the grid `z` runs `q.down.right.append r` through
-`(a, b)` are the old edges of `innerCorner z a b` together with the kept edges (those of `q` and `r`
-in the grid `z`, and those of the other half). -/
-theorem edges_oldEdges_innerCorner {z : Bool} {a b : ℕ} (Γ' : TwoGridPath (2 ^ D.e))
-    {q : GridPath 0 (2 ^ D.e) a (b + 1)}
-    {r : GridPath (a + 1) b Γ'.diagonalIndex Γ'.diagonalIndex}
-    (hΓ' : Γ'.half z = q.down.right.append r) :
-    Γ'.edges = (D.innerCorner z a b).oldEdges
-      ((q.edges ∪ r.edges).image (Prod.map (Prod.mk z) (Prod.mk z)) ∪
-        (Γ'.half !z).edges.image (Prod.map (Prod.mk !z) (Prod.mk !z))) :=
-  TwoGridPath.edges_of_half_eq_down_right_append hΓ'
-
-/-- The edges of the two-grid path obtained by replacing the half in the grid `z` with
-`q.right.down.append r` are the new edges of `innerCorner z a b` together with the same kept
-edges. -/
-theorem edges_newEdges_innerCorner {z : Bool} {a b : ℕ} (Γ' : TwoGridPath (2 ^ D.e))
-    (q : GridPath 0 (2 ^ D.e) a (b + 1))
-    (r : GridPath (a + 1) b Γ'.diagonalIndex Γ'.diagonalIndex) :
-    (⟨Γ'.diagonalIndex, Function.update Γ'.half z (q.right.down.append r)⟩ :
-        TwoGridPath (2 ^ D.e)).edges =
-      (D.innerCorner z a b).newEdges
-        ((q.edges ∪ r.edges).image (Prod.map (Prod.mk z) (Prod.mk z)) ∪
-          (Γ'.half !z).edges.image (Prod.map (Prod.mk !z) (Prod.mk !z))) :=
-  TwoGridPath.edges_update_right_down_append Γ' z q r
 
 /-! ### The off-diagonal path-datum turn -/
 
@@ -139,14 +113,6 @@ theorem isTurn_innerCorner {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) 
       exact hg.2.1
     · rw [update_of_ne (by rintro ⟨-, h1, h2⟩; omega), update_of_ne (by rintro ⟨-, h1, h2⟩; omega),
         hg.2.2 c hc]
-
-/-- The corner character of `innerCorner z a b` is the inverse product of the characters of the two
-edges out of `(z, a, b)`. -/
-theorem char_innerCorner {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) {z : Bool} {a b : ℕ} :
-    (D.innerCorner z a b).char (D.gridEdgeChar ξ) =
-      (D.gridEdgeChar ξ ((z, a, b), (z, a, b + 1)) *
-        D.gridEdgeChar ξ ((z, a, b), (z, a + 1, b)))⁻¹ :=
-  ThetaLift.Corner.char_def ..
 
 /-- **Turning a path datum across an off-diagonal corner.** With `a < b < 2 ^ D.e`, let the half in
 the grid `z` of the two-grid path `Γ'` run `q.down.right.append r` through `(a, b)`. Every path
@@ -206,8 +172,8 @@ theorem exists_isPathDatum_offDiagonalTurn {m : ℕ} (ξ : MFoldTwist E (D.p₀ 
         · simp only [Prod.map_fst, Prod.map_snd, Prod.mk.injEq] at h
           exact absurd h.1 (by cases z <;> simp)
   have hc := D.isTurn_innerCorner ξ hab hb hw
-  rw [D.edges_oldEdges_innerCorner Γ' hΓ'] at hΨ'
-  rw [D.edges_newEdges_innerCorner Γ' q r]
+  rw [TwoGridPath.edges_of_half_eq_down_right_append hΓ'] at hΨ'
+  rw [TwoGridPath.edges_update_right_down_append Γ' z q r]
   refine ⟨(D.innerCorner z a b).turned (D.gridEdgeChar ξ) ψ Ψ' ε, ?_,
     hc.areMatrixPartners_turned ψ hΨ' ε⟩
   -- The line is `Empty`, so there is one column matrix and the bound is unchanged.
