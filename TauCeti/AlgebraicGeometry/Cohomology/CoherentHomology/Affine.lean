@@ -198,8 +198,8 @@ private theorem quotientEquivQuotSMulTop_mk (a r : O) :
     quotientEquivQuotSMulTop a (Ideal.Quotient.mk _ r) =
       Submodule.Quotient.mk (specUnitDualCoefficientSectionsEquiv.symm r) := by
   rw [quotientEquivQuotSMulTop, LinearEquiv.trans_apply,
-    QuotSMulTop.equivQuotSpanSingleton_symm_mk, ← Ideal.Quotient.mk_eq_mk, QuotSMulTop.congr,
-    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
+    QuotSMulTop.equivQuotSpanSingleton_symm_mk, ← Ideal.Quotient.mk_eq_mk]
+  simp [QuotSMulTop.congr, -Ideal.Quotient.mk_eq_mk]
 
 private theorem quotientEquivQuotSMulTop_symm_mk (a : O)
     (s : Γ((ihom (𝟙_ (Spec (.of O)).Modules)).obj

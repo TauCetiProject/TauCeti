@@ -209,15 +209,11 @@ section Sections
 theorem range_sectionsFunctor_map_globalSectionsSmul (r : Γ(X, ⊤)) (U : X.Opens) :
     LinearMap.range ((sectionsFunctor U).map (M.globalSectionsSmul r)).hom =
       X.presheaf.map U.leTop.op r • (⊤ : Submodule Γ(X, U) Γ(M, U)) := by
-  refine Submodule.ext fun (s : Γ(M, U)) ↦ ?_
-  -- The left side is a submodule of `(sectionsFunctor U).obj M`, so state membership in the right
-  -- side with its module `Γ(M, U)` fixed.
-  have h : s ∈ X.presheaf.map U.leTop.op r • (⊤ : Submodule Γ(X, U) Γ(M, U)) ↔
-      ∃ t ∈ (⊤ : Submodule _ _), X.presheaf.map U.leTop.op r • t = s :=
-    Submodule.mem_smul_pointwise_iff_exists _ _ _
-  refine LinearMap.mem_range.trans (Iff.trans (exists_congr fun (t : Γ(M, U)) ↦ ?_) h.symm)
-  rw [sectionsFunctor_map_hom_apply, globalSectionsSmul_app_apply]
-  exact (and_iff_right Submodule.mem_top).symm
+  rw [Submodule.pointwise_smul_def, Submodule.map_top]
+  -- Sections of `(sectionsFunctor U).obj M` are those of `Γ(M, U)`, but `ext` and `rw` see two
+  -- different module types, so the two linear maps are compared pointwise by `LinearMap.ext`.
+  exact congrArg LinearMap.range <| LinearMap.ext fun s ↦
+    (sectionsFunctor_map_hom_apply _ _ s).trans (M.globalSectionsSmul_app_apply r U s)
 
 variable {U : X.Opens} [M.IsQuasicoherent]
 

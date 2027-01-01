@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.QuotSMulTop
+import TauCeti.CategoryTheory.Thin
 import TauCeti.RingTheory.QuotSMulTop
 
 /-!
@@ -268,11 +269,6 @@ section Affine
 
 omit [Mono (M.globalSectionsSmul f)]
 
-/-- Restricting a global function `r` to the whole scheme does not change `rΓ(X, M)`. -/
-private theorem map_leTop_top_smul_top (r : Γ(X, ⊤)) :
-    X.presheaf.map (⊤ : X.Opens).leTop.op r • (⊤ : Submodule Γ(X, ⊤) Γ(M, ⊤)) = r • ⊤ := by
-  rw [Subsingleton.elim (⊤ : X.Opens).leTop.op (𝟙 _), X.presheaf.map_id, CommRingCat.id_apply]
-
 variable [IsAffine X] [M.IsQuasicoherent]
 variable (R : Type u) [CommRing R] [X.Over (Spec (.of R))] (a : R)
 
@@ -289,7 +285,7 @@ def cohomologyZeroScalarQuotientEquivOfIsAffine :
   (cohomologyZeroBaseLinearEquiv R X _).trans
     (((M.sectionsScalarQuotientEquiv (baseRingToGlobalSections R X a) (isAffineOpen_top X) ≪≫ₗ
       Submodule.quotEquivOfEq _ (algebraMap R Γ(X, ⊤) a • ⊤)
-        (by rw [map_leTop_top_smul_top, RingHom.algebraMap_toAlgebra])).restrictScalars R).trans
+        (by rw [Functor.map_apply_eq_self, RingHom.algebraMap_toAlgebra])).restrictScalars R).trans
       (QuotSMulTop.restrictScalarsEquiv a))
 
 /-- Under `cohomologyZeroScalarQuotientEquivOfIsAffine`, the reduction of a class of `H⁰(X, M)` is
@@ -299,14 +295,7 @@ theorem cohomologyZeroScalarQuotientEquivOfIsAffine_cohomologyMap (x : Cohomolog
     cohomologyZeroScalarQuotientEquivOfIsAffine M R a
         (cohomologyMap (cokernel.π (M.globalSectionsSmul (baseRingToGlobalSections R X a))) 0 x) =
       Submodule.Quotient.mk (cohomologyZeroEquiv M x) := by
-  let _ : Algebra R Γ(X, ⊤) := (baseRingToGlobalSections R X).toAlgebra
-  have (N : X.Modules) : IsScalarTower R Γ(X, ⊤) Γ(N, ⊤) :=
-    .of_algebraMap_smul fun r s ↦ (base_smul_globalSections R X N r s).symm
-  rw [cohomologyZeroScalarQuotientEquivOfIsAffine, LinearEquiv.trans_apply,
-    cohomologyZeroBaseLinearEquiv_apply, cohomologyZeroEquiv_cohomologyMap,
-    LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply, LinearEquiv.trans_apply,
-    sectionsScalarQuotientEquiv_π_app, Submodule.quotEquivOfEq_mk,
-    QuotSMulTop.restrictScalarsEquiv_mk]
+  simp [cohomologyZeroScalarQuotientEquivOfIsAffine]
 
 /-- Under the inverse of `cohomologyZeroScalarQuotientEquivOfIsAffine`, the residue class of a
 global section is the reduction of the corresponding class of `H⁰(X, M)`. -/
