@@ -14,6 +14,7 @@ public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.List.GetD
 public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Order.Interval.Finset.Defs
+public import TauCeti.Order.Interval.Set.OrdConnected
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -871,13 +872,26 @@ theorem mem_cells_sdiff_of_le {inner outer : YoungDiagram} {c₁ c₂ : ℕ × �
   simp only [Finset.mem_sdiff, mem_cells]
   exact ⟨⟨outer.isLowerSet hc h₂, h₁⟩, h₂, fun h => h₁ (inner.isLowerSet hc h)⟩
 
+/-- The cells of the skew shape `outer / inner` are an order-connected set for the product order. -/
+theorem ordConnected_cells_sdiff (inner outer : YoungDiagram) :
+    (↑(outer.cells \ inner.cells) : Set (ℕ × ℕ)).OrdConnected := by
+  rw [Finset.coe_sdiff, Set.sdiff_eq]
+  exact outer.isLowerSet.ordConnected.inter inner.isLowerSet.compl.ordConnected
+
+/-- The inclusion of the cells of the skew shape `outer / inner` in `ℕ × ℕ` has an order-connected
+range. -/
+theorem ordConnected_range_coe_cells_sdiff (inner outer : YoungDiagram) :
+    (Set.range ((↑) : ↥(outer.cells \ inner.cells) → ℕ × ℕ)).OrdConnected := by
+  rw [Subtype.range_coe_subtype, Finset.setOfPred_mem]
+  exact inner.ordConnected_cells_sdiff outer
+
 /-- For cells `a ≤ b` of the skew shape `outer / inner`, ordered componentwise, the cell in the
 row of `b` and the column of `a` is also a cell of the skew shape. -/
 theorem mk_mem_cells_sdiff_of_le {inner outer : YoungDiagram} {a b : ℕ × ℕ}
     (ha : a ∈ outer.cells \ inner.cells) (hb : b ∈ outer.cells \ inner.cells) (hab : a ≤ b) :
-    (b.1, a.2) ∈ outer.cells \ inner.cells := by
-  rw [Finset.mem_sdiff] at ha hb ⊢
-  exact ⟨outer.up_left_mem le_rfl hab.2 hb.1, fun h => ha.2 (inner.up_left_mem hab.1 le_rfl h)⟩
+    (b.1, a.2) ∈ outer.cells \ inner.cells :=
+  Finset.mem_coe.mp <| (inner.ordConnected_cells_sdiff outer).mk_mem_of_le
+    (Finset.mem_coe.mpr ha) (Finset.mem_coe.mpr hb) hab
 
 /-- Along two skew cells `a ≤ b` of `outer / inner`, ordered componentwise, a function on the skew
 cells that weakly increases along each row and strictly increases down each column weakly
@@ -890,18 +904,14 @@ theorem apply_le_apply_and_lt_of_le {inner outer : YoungDiagram} {σ : Type*} [P
       g c < g d)
     {a b : ↥(outer.cells \ inner.cells)} (hab : a ≤ b) :
     g a ≤ g b ∧ (a.val.1 < b.val.1 → g a < g b) := by
+  have hle {c d : ↥(outer.cells \ inner.cells)} (hcd : c ≤ d) : g c ≤ g d :=
+    (inner.ordConnected_range_coe_cells_sdiff outer).apply_le_apply_of_le Subtype.val_injective hr
+      (fun c d hj hi => (hc c d hj hi).le) hcd
+  refine ⟨hle hab, fun h => ?_⟩
   -- Pass through the cell in the row of `b` and the column of `a`.
   let c : ↥(outer.cells \ inner.cells) :=
     ⟨(b.val.1, a.val.2), mk_mem_cells_sdiff_of_le a.property b.property hab⟩
-  have hrow : g c ≤ g b := by
-    rcases hab.2.lt_or_eq with h | h
-    · exact hr c b rfl h
-    · exact (congrArg g (Subtype.ext (Prod.ext rfl h) : c = b)).le
-  have hcol (h : a.val.1 < b.val.1) : g a < g c := hc a c rfl h
-  refine ⟨?_, fun h => (hcol h).trans_le hrow⟩
-  rcases hab.1.lt_or_eq with h | h
-  · exact (hcol h).le.trans hrow
-  · exact (congrArg g (Subtype.ext (Prod.ext h rfl) : a = c)).le.trans hrow
+  exact (hc a c rfl h).trans_le (hle ⟨le_rfl, hab.2⟩)
 
 end YoungDiagram
 

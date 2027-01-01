@@ -40,6 +40,11 @@ strictly between its infimum and its supremum. Mathlib's
 In any preorder, the covering relation of an order-connected set is that of the ambient order. Hence
 an order-connected set, for instance an interval, inherits any grading of the ambient order.
 
+An order-connected set in a product `α × β` contains, with any two points `a ≤ b`, the corner
+`(b.1, a.2)` of the rectangle they span. So one can go from `a` to `b` inside the set by changing
+one coordinate at a time, and a function on the set that weakly increases in each coordinate
+separately is monotone.
+
 For a family of order-connected sets and points `a ≤ b ≤ c ≤ d`, counting the members by which of
 the points they contain gives an inclusion–exclusion identity: this is how the rectangle measure of
 a persistence module counts the bars crossing a rectangle.
@@ -56,6 +61,8 @@ a persistence module counts the bars crossing a rectangle.
 * `OrderEmbedding.ordConnected_image`: images under an order embedding with order-connected range.
 * `Set.OrdConnected.coe_covBy_coe`: elements of an order-connected set cover each other in the
   set exactly when they do in the ambient order.
+* `Set.OrdConnected.apply_le_apply_of_le`: a function on an order-connected set in a product that
+  weakly increases in each coordinate separately is monotone.
 * `OrderEmbedding.ncard_Icc_apply`: an order embedding with order-connected range preserves
   the cardinality of closed intervals.
 * `MonotoneOn.ordConnected_image_of_forall_surjOn_Icc`: images of order-connected sets under
@@ -84,6 +91,31 @@ order. -/
 theorem Set.OrdConnected.coe_covBy_coe {α : Type*} [Preorder α] {s : Set α}
     [hs : s.OrdConnected] {a b : s} : (a : α) ⋖ b ↔ a ⋖ b :=
   Set.OrdConnected.apply_covBy_apply_iff (OrderEmbedding.subtype (· ∈ s)) (by simpa using hs)
+
+/-- With two points `a ≤ b`, an order-connected set in a product contains the point with the first
+coordinate of `b` and the second coordinate of `a`. -/
+theorem Set.OrdConnected.mk_mem_of_le {α β : Type*} [Preorder α] [Preorder β] {s : Set (α × β)}
+    (hs : s.OrdConnected) {a b : α × β} (ha : a ∈ s) (hb : b ∈ s) (hab : a ≤ b) :
+    (b.1, a.2) ∈ s :=
+  hs.out ha hb ⟨⟨hab.1, le_rfl⟩, ⟨le_rfl, hab.2⟩⟩
+
+/-- Let the injection `p` into a product identify its domain with an order-connected set. If `g`
+weakly increases whenever one coordinate of `p` is fixed and the other strictly increases, then
+`g a ≤ g b` for all `p a ≤ p b`. -/
+theorem Set.OrdConnected.apply_le_apply_of_le {ι α β σ : Type*} [PartialOrder α] [PartialOrder β]
+    [Preorder σ] {p : ι → α × β} (hpc : (Set.range p).OrdConnected) (hp : Function.Injective p)
+    {g : ι → σ} (h₂ : ∀ c d, (p c).1 = (p d).1 → (p c).2 < (p d).2 → g c ≤ g d)
+    (h₁ : ∀ c d, (p c).2 = (p d).2 → (p c).1 < (p d).1 → g c ≤ g d) {a b : ι}
+    (hab : p a ≤ p b) : g a ≤ g b := by
+  -- Pass through the point with the first coordinate of `p b` and the second coordinate of `p a`.
+  obtain ⟨c, hc⟩ := hpc.mk_mem_of_le (Set.mem_range_self a) (Set.mem_range_self b) hab
+  trans g c
+  · obtain h | h := hab.1.eq_or_lt
+    · exact (congrArg g (hp (by rw [hc, ← h]) : a = c)).le
+    · exact h₁ a c (by rw [hc]) (by rwa [hc])
+  · obtain h | h := hab.2.eq_or_lt
+    · exact (congrArg g (hp (by rw [hc, h]) : c = b)).le
+    · exact h₂ c b (by rw [hc]) (by rwa [hc])
 
 namespace Set
 
