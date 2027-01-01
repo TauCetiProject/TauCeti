@@ -29,8 +29,8 @@ and horizon subgradients of `f` at `x` are read off from the normals to the epig
   `f` is lower semicontinuous at the points near `x`, these are all the horizontal limiting normals.
 
 Regular normals to an epigraph point downwards
-(`TauCeti.apply_zero_one_nonpos_of_mem_regularNormalCone`), and those pointing strictly downwards
-are, after normalization, regular subgradients at a point of the graph
+(`TauCeti.apply_zero_one_nonpos_of_mem_regularNormalCone_epigraph`), and those pointing strictly
+downwards are, after normalization, regular subgradients at a point of the graph
 (`TauCeti.eq_and_mem_regularSubdiff_of_mem_regularNormalCone`). The horizontal normals
 are the difficulty. For them we show that, near a point of the graph where `f` is lower
 semicontinuous nearby, a horizontal regular normal `(v, 0)` is the limit of regular normals pointing
@@ -73,9 +73,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → EReal
 
 /-- A regular normal to the epigraph is nonpositive on every vertical direction `(0, t)` along
 which the epigraph contains a segment. -/
-private theorem apply_zero_nonpos_of_mem_regularNormalCone {p : E × ℝ} {ζ : StrongDual ℝ (E × ℝ)}
-    (hζ : ζ ∈ regularNormalCone {q : E × ℝ | f q.1 ≤ q.2} p) {t : ℝ} (ht : f p.1 ≤ ↑(p.2 + t)) :
-    ζ (0, t) ≤ 0 := by
+private theorem apply_zero_nonpos_of_mem_regularNormalCone_epigraph {p : E × ℝ}
+    {ζ : StrongDual ℝ (E × ℝ)} (hζ : ζ ∈ regularNormalCone {q : E × ℝ | f q.1 ≤ q.2} p) {t : ℝ}
+    (ht : f p.1 ≤ ↑(p.2 + t)) : ζ (0, t) ≤ 0 := by
   have hp : f p.1 ≤ p.2 := mem_of_mem_regularNormalCone hζ
   have hseg : segment ℝ p (p + (0, t)) ⊆ {q : E × ℝ | f q.1 ≤ q.2} := by
     rw [segment_eq_image']
@@ -89,21 +89,23 @@ private theorem apply_zero_nonpos_of_mem_regularNormalCone {p : E × ℝ} {ζ : 
 
 /-- Regular normals to the epigraph point downwards: their value on the vertical direction
 `(0, 1)` is nonpositive. -/
-theorem apply_zero_one_nonpos_of_mem_regularNormalCone {p : E × ℝ} {ζ : StrongDual ℝ (E × ℝ)}
-    (hζ : ζ ∈ regularNormalCone {q : E × ℝ | f q.1 ≤ q.2} p) : ζ (0, 1) ≤ 0 :=
-  apply_zero_nonpos_of_mem_regularNormalCone hζ <|
+theorem apply_zero_one_nonpos_of_mem_regularNormalCone_epigraph {p : E × ℝ}
+    {ζ : StrongDual ℝ (E × ℝ)} (hζ : ζ ∈ regularNormalCone {q : E × ℝ | f q.1 ≤ q.2} p) :
+    ζ (0, 1) ≤ 0 :=
+  apply_zero_nonpos_of_mem_regularNormalCone_epigraph hζ <|
     (mem_of_mem_regularNormalCone hζ).trans (EReal.coe_le_coe_iff.2 (by linarith))
 
 /-- At a point strictly above the graph, regular normals to the epigraph are horizontal. -/
-private theorem apply_zero_one_eq_zero_of_lt {p : E × ℝ} {ζ : StrongDual ℝ (E × ℝ)}
-    (hζ : ζ ∈ regularNormalCone {q : E × ℝ | f q.1 ≤ q.2} p) (hlt : f p.1 < p.2) :
-    ζ (0, 1) = 0 := by
+private theorem apply_zero_one_eq_zero_of_mem_regularNormalCone_epigraph_of_lt {p : E × ℝ}
+    {ζ : StrongDual ℝ (E × ℝ)} (hζ : ζ ∈ regularNormalCone {q : E × ℝ | f q.1 ≤ q.2} p)
+    (hlt : f p.1 < p.2) : ζ (0, 1) = 0 := by
   obtain ⟨r, hr, hrp⟩ := EReal.lt_iff_exists_real_btwn.1 hlt
-  have h := apply_zero_nonpos_of_mem_regularNormalCone hζ (t := r - p.2) (by simpa using hr.le)
+  have h := apply_zero_nonpos_of_mem_regularNormalCone_epigraph hζ (t := r - p.2)
+    (by simpa using hr.le)
   have hsmul : ((0 : E), r - p.2) = (r - p.2) • ((0 : E), (1 : ℝ)) := by simp
   rw [hsmul, map_smul, smul_eq_mul] at h
   have hrp' : r - p.2 < 0 := by linarith [EReal.coe_lt_coe_iff.1 hrp]
-  exact le_antisymm (apply_zero_one_nonpos_of_mem_regularNormalCone hζ)
+  exact le_antisymm (apply_zero_one_nonpos_of_mem_regularNormalCone_epigraph hζ)
     (nonneg_of_mul_nonpos_right h hrp')
 
 /-- The size of the point `(h, z h - ε ‖h‖)` below the graph of a functional `z`. -/
@@ -124,7 +126,8 @@ theorem eq_and_mem_regularSubdiff_of_mem_regularNormalCone {p : E × ℝ} {ζ : 
     (hζ : ζ ∈ regularNormalCone {q : E × ℝ | f q.1 ≤ q.2} p) (hneg : ζ (0, 1) < 0) :
     f p.1 = p.2 ∧ (-ζ (0, 1))⁻¹ • ζ.comp (inl ℝ E ℝ) ∈ regularSubdiff f p.1 := by
   have hp : f p.1 ≤ p.2 := mem_of_mem_regularNormalCone hζ
-  have hfp : f p.1 = p.2 := hp.eq_of_not_lt fun h ↦ hneg.ne (apply_zero_one_eq_zero_of_lt hζ h)
+  have hfp : f p.1 = p.2 := hp.eq_of_not_lt fun h ↦
+    hneg.ne (apply_zero_one_eq_zero_of_mem_regularNormalCone_epigraph_of_lt hζ h)
   refine ⟨hfp, ?_⟩
   set c := -ζ (0, 1) with hc
   have hc0 : 0 < c := neg_pos.2 hneg
@@ -132,8 +135,7 @@ theorem eq_and_mem_regularSubdiff_of_mem_regularNormalCone {p : E × ℝ} {ζ : 
   have hdecomp (q : E × ℝ) : ζ q = c * z q.1 - c * q.2 := by
     have hq : q = ((q.1, 0) : E × ℝ) + q.2 • ((0 : E), (1 : ℝ)) := by ext <;> simp
     have hz1 : c * z q.1 = ζ (q.1, 0) := by
-      rw [hz, smul_apply, smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ hc0.ne', one_mul]
-      rfl
+      rw [hz, smul_apply, smul_eq_mul, mul_inv_cancel_left₀ hc0.ne', comp_apply, inl_apply]
     rw [hz1]
     conv_lhs => rw [hq, map_add, map_smul, smul_eq_mul]
     rw [hc]
@@ -164,8 +166,7 @@ theorem eq_and_mem_regularSubdiff_of_mem_regularNormalCone {p : E × ℝ} {ζ : 
       rw [hε']; field_simp
     nlinarith [mul_pos hc0 hε]
   have hy' : y = p.1 := sub_eq_zero.1 (norm_eq_zero.1 hd0)
-  rw [hd0, mul_zero, sub_zero, hy', sub_self, map_zero, add_zero, hfp] at hlt
-  exact lt_irrefl _ hlt
+  simp [hd0, hy', hfp] at hlt
 
 /-! ### Regular and limiting subgradients -/
 
@@ -203,6 +204,26 @@ private theorem coe_toReal_of_mem_regularSubdiff {u : E} {w : StrongDual ℝ E}
     (hw : w ∈ regularSubdiff f u) : f u = ((f u).toReal : EReal) :=
   (EReal.coe_toReal (mem_regularSubdiff_iff.1 hw).2.1 (mem_regularSubdiff_iff.1 hw).1).symm
 
+/-- Along functionals on `E × ℝ` converging to `ζ₀`, the values on the vertical direction `(0, 1)`
+and the restrictions to `E` converge to those of `ζ₀`. -/
+private theorem tendsto_apply_zero_one_and_comp_inl {ι : Type*} {l : Filter ι}
+    {ζ : ι → StrongDual ℝ (E × ℝ)} {ζ₀ : StrongDual ℝ (E × ℝ)} (hζ : Tendsto ζ l (𝓝 ζ₀)) :
+    Tendsto (fun n ↦ ζ n (0, 1)) l (𝓝 (ζ₀ (0, 1))) ∧
+      Tendsto (fun n ↦ (ζ n).comp (inl ℝ E ℝ)) l (𝓝 (ζ₀.comp (inl ℝ E ℝ))) :=
+  ⟨((continuous_eval_const ((0 : E), (1 : ℝ))).tendsto _).comp hζ,
+    (((inl ℝ E ℝ).precomp ℝ).continuous.tendsto _).comp hζ⟩
+
+omit [NormedSpace ℝ E] in
+/-- Along points `p n` of `E × ℝ` converging to `p₀`, with heights read in `EReal`, the tuples
+`((p n).1, (p n).2, g n)` converge to `(p₀.1, p₀.2, g₀)` when `g n` converges to `g₀`. -/
+private theorem tendsto_fst_coe_snd_prodMk {ι X : Type*} [TopologicalSpace X] {l : Filter ι}
+    {p : ι → E × ℝ} {p₀ : E × ℝ} {g : ι → X} {g₀ : X} (hp : Tendsto p l (𝓝 p₀))
+    (hg : Tendsto g l (𝓝 g₀)) :
+    Tendsto (fun n ↦ ((p n).1, ((p n).2 : EReal), g n)) l (𝓝 (p₀.1, (p₀.2 : EReal), g₀)) :=
+  ((continuous_fst.tendsto _).comp hp).prodMk_nhds
+    (((continuous_coe_real_ereal.tendsto _).comp ((continuous_snd.tendsto _).comp hp)).prodMk_nhds
+      hg)
+
 /-- At a point where `f x = α`, `v` is a limiting subgradient of `f` exactly when `(v, -1)` is a
 limiting normal to the epigraph of `f` at `(x, α)`. -/
 theorem mem_limitingSubdiff_iff_coprod_neg_one_mem_limitingNormalCone (hfx : f x = α) :
@@ -221,19 +242,15 @@ theorem mem_limitingSubdiff_iff_coprod_neg_one_mem_limitingNormalCone (hfx : f x
   · intro hv
     obtain ⟨-, p, ζ, hpζ, hp, hζ⟩ := mem_limitingNormalCone_iff.1 hv
     have hlam : Tendsto (fun n ↦ ζ n (0, 1)) atTop (𝓝 (-1)) := by
-      simpa [Function.comp_def] using
-        ((continuous_eval_const ((0 : E), (1 : ℝ))).tendsto _).comp hζ
+      simpa using (tendsto_apply_zero_one_and_comp_inl hζ).1
     have hw : Tendsto (fun n ↦ (ζ n).comp (inl ℝ E ℝ)) atTop (𝓝 v) := by
-      simpa [Function.comp_def] using (((inl ℝ E ℝ).precomp ℝ).continuous.tendsto _).comp hζ
+      simpa using (tendsto_apply_zero_one_and_comp_inl hζ).2
     have hneg : ∀ᶠ n in atTop, ζ n (0, 1) < 0 := hlam.eventually (eventually_lt_nhds (by norm_num))
     refine mem_limitingSubdiff_iff_mem_closure.2 ⟨by simp [hfx], by simp [hfx], ?_⟩
     refine mem_closure_of_tendsto (b := atTop) (f := fun n ↦ ((p n).1, ((p n).2 : EReal),
       (-ζ n (0, 1))⁻¹ • (ζ n).comp (inl ℝ E ℝ))) ?_ ?_
     · rw [hfx]
-      refine ((continuous_fst.tendsto _).comp hp).prodMk_nhds
-        (((continuous_coe_real_ereal.tendsto _).comp
-          ((continuous_snd.tendsto _).comp hp)).prodMk_nhds ?_)
-      simpa using (hlam.neg.inv₀ (by norm_num)).smul hw
+      exact tendsto_fst_coe_snd_prodMk hp (by simpa using (hlam.neg.inv₀ (by norm_num)).smul hw)
     · filter_upwards [hneg] with n hn
       obtain ⟨h1, h2⟩ := eq_and_mem_regularSubdiff_of_mem_regularNormalCone (hpζ n).2 hn
       exact ⟨h1.symm, h2⟩
@@ -256,9 +273,9 @@ theorem coprod_zero_mem_limitingNormalCone_of_mem_horizonSubdiff (hfx : f x = α
     simpa only [zero_smul] using hc.smul_const (-1 : StrongDual ℝ ℝ)
   have h := (coprodEquivL (𝕜 := ℝ) (E := E) (F := ℝ) (G := ℝ) (S := ℝ)).continuous.tendsto (v, 0)
     |>.comp (hwv.prodMk_nhds hc')
-  refine h.congr fun n ↦ ?_
-  rw [Function.comp_apply, ← Prod.smul_mk, map_smul]
-  rfl
+  refine h.congr fun n ↦ ContinuousLinearMap.ext fun q ↦ ?_
+  rw [Function.comp_apply, ← Prod.smul_mk, map_smul, smul_apply, smul_apply,
+    coprodEquivL_apply_apply, coprod_apply]
 
 /-! ### Horizontal normals of lower semicontinuous functions -/
 
@@ -281,7 +298,8 @@ private theorem regularNormalCone_epigraph_subset {y : E} {β γ : ℝ} (hγ : f
       simp only [Prod.fst_add, add_zero, Prod.snd_add]
       exact hq.trans (EReal.coe_le_coe_iff.2 (by linarith))
   filter_upwards [hT.eventually ((mem_regularNormalCone_iff.1 hζ).2 ε hε)] with q hq
-  have h : q + ((0 : E), β - γ) - (y, β) = q - (y, γ) := by ext <;> simp; ring
+  have h : q + ((0 : E), β - γ) - (y, β) = q - (y, γ) :=
+    Prod.ext (by simp) (by simp only [Prod.snd_sub, Prod.snd_add]; ring)
   rwa [h] at hq
 
 /-- The real inequality behind the localization of the minimizer in
@@ -504,7 +522,9 @@ private theorem exists_regularNormalCone_near_of_penalty [ProperSpace E] {F : Ty
     (show p.2 < γ + B by linarith)
   refine ⟨p, _, hmin.neg_mem_regularNormalCone
     (hasFDerivAt_penalty T u γ c K v p).hasFDerivWithinAt hpepi, ?_, ?_, ?_⟩
-  · simp
+  · simp only [map_sub, sub_comp, smul_comp, neg_add_rev, neg_sub, add_apply, sub_apply, comp_apply,
+      coe_fst', map_zero, smul_apply, sub_self, nsmul_zero, smul_eq_mul, mul_zero, neg_apply,
+      coe_snd', mul_one, zero_add, add_neg_lt_iff_lt_add]
     nlinarith [le_max_right (p.2 - γ) 0]
   · rw [Prod.dist_eq, max_lt_iff, dist_eq_norm, Real.dist_eq]
     refine ⟨hp1.trans_lt ?_, abs_lt.2 ⟨by linarith, by linarith⟩⟩
@@ -572,6 +592,17 @@ private theorem exists_regularNormalCone_near_of_apply_zero_one_eq_zero [FiniteD
   exact exists_regularNormalCone_near_of_penalty hfu T hm0 hmT hε hεδ hnormal hloc (by linarith)
     hB hBρ hBr hBδ hR hmR hRv hK hKR hc hcε hcη
 
+/-- A regular normal `ζ` to the epigraph at `p` pointing strictly downwards gives the point
+`(p.1, p.2, -ζ (0, 1), ζ.comp (inl ℝ E ℝ))` of the set of scaled regular subgradients used by
+`mem_horizonSubdiff_iff_mem_closure`. -/
+private theorem mem_smul_regularSubdiff_of_mem_regularNormalCone_epigraph {p : E × ℝ}
+    {ζ : StrongDual ℝ (E × ℝ)} (hζ : ζ ∈ regularNormalCone {q : E × ℝ | f q.1 ≤ q.2} p)
+    (hneg : ζ (0, 1) < 0) :
+    (p.1, (p.2 : EReal), -ζ (0, 1), ζ.comp (inl ℝ E ℝ)) ∈ {q : E × EReal × ℝ × StrongDual ℝ E |
+      q.2.1 = f q.1 ∧ 0 < q.2.2.1 ∧ ∃ w ∈ regularSubdiff f q.1, q.2.2.2 = q.2.2.1 • w} := by
+  obtain ⟨h1, h2⟩ := eq_and_mem_regularSubdiff_of_mem_regularNormalCone hζ hneg
+  exact ⟨h1.symm, neg_pos.2 hneg, _, h2, (smul_inv_smul₀ (neg_ne_zero.2 hneg.ne) _).symm⟩
+
 /-- A horizontal regular normal `ζ` to the epigraph at `p`, at a point where `f` is lower
 semicontinuous nearby, gives a limit of scaled regular subgradients, in the form used by
 `mem_horizonSubdiff_iff_mem_closure`. -/
@@ -598,15 +629,10 @@ private theorem mem_closure_of_mem_regularNormalCone_of_apply_zero_one_eq_zero
   refine mem_closure_of_tendsto (b := atTop) (f := fun n ↦ ((q n).1, ((q n).2 : EReal),
     -ζ' n (0, 1), (ζ' n).comp (inl ℝ E ℝ))) ?_ (Eventually.of_forall fun n ↦ ?_)
   · rw [hfpγ]
-    refine ((continuous_fst.tendsto _).comp hqt).prodMk_nhds
-      (((continuous_coe_real_ereal.tendsto _).comp
-        ((continuous_snd.tendsto _).comp hqt)).prodMk_nhds (Tendsto.prodMk_nhds ?_ ?_))
-    · simpa [Function.comp_def, hζ0] using
-        (((continuous_eval_const ((0 : E), (1 : ℝ))).tendsto _).comp hζt).neg
-    · simpa [Function.comp_def] using (((inl ℝ E ℝ).precomp ℝ).continuous.tendsto _).comp hζt
-  · obtain ⟨h1, h2⟩ := eq_and_mem_regularSubdiff_of_mem_regularNormalCone (hζ' n) (hneg n)
-    refine ⟨h1.symm, neg_pos.2 (hneg n), _, h2, ?_⟩
-    rw [smul_smul, mul_inv_cancel₀ (neg_ne_zero.2 (hneg n).ne), one_smul]
+    refine tendsto_fst_coe_snd_prodMk hqt (Tendsto.prodMk_nhds ?_
+      (tendsto_apply_zero_one_and_comp_inl hζt).2)
+    simpa [hζ0] using (tendsto_apply_zero_one_and_comp_inl hζt).1.neg
+  · exact mem_smul_regularSubdiff_of_mem_regularNormalCone_epigraph (hζ' n) (hneg n)
 
 /-- In finite dimension, at a point where `f x = α` and `f` is lower semicontinuous at the points
 near `x`, `v` is a horizon subgradient of `f` exactly when `(v, 0)` is a limiting normal to the
@@ -617,10 +643,9 @@ theorem mem_horizonSubdiff_iff_coprod_zero_mem_limitingNormalCone [FiniteDimensi
   refine ⟨coprod_zero_mem_limitingNormalCone_of_mem_horizonSubdiff hfx, fun hv ↦ ?_⟩
   obtain ⟨-, p, ζ, hpζ, hp, hζ⟩ := mem_limitingNormalCone_iff.1 hv
   have hlam : Tendsto (fun n ↦ -ζ n (0, 1)) atTop (𝓝 0) := by
-    simpa [Function.comp_def] using
-      (((continuous_eval_const ((0 : E), (1 : ℝ))).tendsto _).comp hζ).neg
+    simpa using (tendsto_apply_zero_one_and_comp_inl hζ).1.neg
   have hw : Tendsto (fun n ↦ (ζ n).comp (inl ℝ E ℝ)) atTop (𝓝 v) := by
-    simpa [Function.comp_def] using (((inl ℝ E ℝ).precomp ℝ).continuous.tendsto _).comp hζ
+    simpa using (tendsto_apply_zero_one_and_comp_inl hζ).2
   have hp1 : Tendsto (fun n ↦ (p n).1) atTop (𝓝 x) := (continuous_fst.tendsto _).comp hp
   have hp2 : Tendsto (fun n ↦ (p n).2) atTop (𝓝 α) := (continuous_snd.tendsto _).comp hp
   have hflsc : LowerSemicontinuousAt f x := hf.self_of_nhds
@@ -642,10 +667,10 @@ theorem mem_horizonSubdiff_iff_coprod_zero_mem_limitingNormalCone [FiniteDimensi
   have hlscn : ∀ᶠ n in atTop, ∀ᶠ y in 𝓝 (p n).1, LowerSemicontinuousAt f y :=
     hp1.eventually (eventually_eventually_nhds.2 hf)
   filter_upwards [hbot, hlscn] with n hbn hln
-  rcases (apply_zero_one_nonpos_of_mem_regularNormalCone (hpζ n).2).lt_or_eq with hneg | hzero
-  · obtain ⟨-, h2⟩ := eq_and_mem_regularSubdiff_of_mem_regularNormalCone (hpζ n).2 hneg
-    refine subset_closure ⟨rfl, neg_pos.2 hneg, _, h2, ?_⟩
-    rw [smul_smul, mul_inv_cancel₀ (neg_ne_zero.2 hneg.ne), one_smul]
+  rcases (apply_zero_one_nonpos_of_mem_regularNormalCone_epigraph (hpζ n).2).lt_or_eq with
+    hneg | hzero
+  · rw [(eq_and_mem_regularSubdiff_of_mem_regularNormalCone (hpζ n).2 hneg).1]
+    exact subset_closure (mem_smul_regularSubdiff_of_mem_regularNormalCone_epigraph (hpζ n).2 hneg)
   · simpa [hzero] using
       mem_closure_of_mem_regularNormalCone_of_apply_zero_one_eq_zero hbn hln (hpζ n).2 hzero
 
