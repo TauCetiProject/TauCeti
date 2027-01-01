@@ -64,6 +64,12 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
   a monomial `eₘ` preserves its `Lᵖ` norm.
 * `TauCeti.UnitAddTorus.norm_mFourierLp`: every monomial `eₙ` has norm `1` in `Lᵖ(𝕋ᵈ)`.
 * `TauCeti.UnitAddTorus.mFourierLp_zero`: the monomial `e₀` is the constant `1` in `Lᵖ(𝕋ᵈ)`.
+* `UnitAddTorus.tsum_mul_mFourier_eq_sum`: a trigonometric series `∑ₙ b(n) eₙ` with
+  finitely supported coefficients `b` is a finite sum.
+* `TauCeti.UnitAddTorus.integral_inner_tsum_mul_mFourier`: its pairing with an integrable
+  function, and
+  `TauCeti.UnitAddTorus.integral_inner_tsum_ofReal_mul_mFourierCoeff_mul_mFourier_comm`, the
+  symmetry `∫ ⟪m(D) f, g⟫ = ∫ ⟪f, m(D) g⟫` for a finitely supported real symbol `m`.
 * `TauCeti.UnitAddTorus.mFourierCoeff_zero_eq_integral`,
   `TauCeti.UnitAddTorus.mFourierCoeff_const`: the zeroth coefficient is the integral, and a
   constant function has only its zeroth coefficient.
@@ -466,6 +472,64 @@ theorem mFourierLp_zero (p : ℝ≥0∞) [Fact (1 ≤ p)] :
   filter_upwards [coeFn_mFourierLp p 0, indicatorConstLp_coeFn (p := p) (c := (1 : ℂ))]
     with x h₁ h₂
   rw [h₁, h₂, mFourier_zero, Set.indicator_univ, one_apply]
+
+/-! ### Multipliers with finitely supported symbols -/
+
+section FiniteSymbol
+
+open scoped InnerProductSpace
+
+/-- A trigonometric series `∑ₙ b(n) eₙ` whose coefficients vanish off a finite set `s` is the
+trigonometric polynomial `∑_{n ∈ s} b(n) eₙ`. -/
+theorem _root_.UnitAddTorus.tsum_mul_mFourier_eq_sum {b : (d → ℤ) → ℂ} {s : Finset (d → ℤ)}
+    (hs : ∀ n ∉ s, b n = 0) (z : UnitAddTorus d) :
+    ∑' n, b n * mFourier n z = ∑ n ∈ s, b n * mFourier n z :=
+  tsum_eq_sum fun n hn ↦ by simp [hs n hn]
+
+/-- Pairing the trigonometric polynomial `∑ₙ b(n) eₙ` of finitely supported coefficients `b` with
+an integrable `g` gives `∑ₙ conj (b(n)) ĝ(n)`. -/
+theorem integral_inner_tsum_mul_mFourier {b : (d → ℤ) → ℂ} (hb : (Function.support b).Finite)
+    {g : UnitAddTorus d → ℂ} (hg : Integrable g volume) :
+    ∫ z, ⟪∑' n, b n * mFourier n z, g z⟫_ℂ = ∑' n, starRingEnd ℂ (b n) * mFourierCoeff g n := by
+  classical
+  let c : (d → ℤ) →₀ ℂ :=
+    Finsupp.ofSupportFinite (fun n ↦ starRingEnd ℂ (b n)) (hb.subset fun n hn ↦ by simp_all)
+  -- `finsupp_sum_apply_mFourierCoeff` is stated for the volume of the torus, which is the
+  -- product of the Haar measures used here.
+  have h := (ContinuousLinearMap.mul ℂ ℂ).finsupp_sum_apply_mFourierCoeff
+    (by rw [volume_eq_pi_haarAddCircle]; exact hg) c
+  rw [volume_eq_pi_haarAddCircle] at h
+  have hs (n : d → ℤ) (hn : n ∉ c.support) : b n = 0 := by
+    simpa [c, Finsupp.ofSupportFinite_coe] using hn
+  rw [tsum_eq_sum (s := c.support) fun n hn ↦ by simp [hs n hn]]
+  refine Eq.trans ?_ (h.symm.trans ?_)
+  · refine integral_congr_ae (.of_forall fun z ↦ ?_)
+    simp only [ContinuousLinearMap.mul_apply', Finsupp.sum, smul_eq_mul, RCLike.inner_apply',
+      tsum_mul_mFourier_eq_sum hs, map_sum, Finset.sum_mul, map_mul, mFourier_neg, c,
+      Finsupp.ofSupportFinite_coe]
+    exact Finset.sum_congr rfl fun n _ ↦ by ring
+  · simp [Finsupp.sum, c, Finsupp.ofSupportFinite_coe, mul_comm]
+
+/-- **Multipliers with a real symbol are symmetric.** For a finitely supported real symbol `m` and
+integrable `f` and `g`, with `m(D) f = ∑ₙ m(n) f̂(n) eₙ`, `∫ ⟪m(D) f, g⟫ = ∫ ⟪f, m(D) g⟫`. -/
+theorem integral_inner_tsum_ofReal_mul_mFourierCoeff_mul_mFourier_comm {m : (d → ℤ) → ℝ}
+    (hm : (Function.support m).Finite) {f g : UnitAddTorus d → ℂ}
+    (hf : Integrable f volume) (hg : Integrable g volume) :
+    ∫ z, ⟪∑' n, (m n : ℂ) * mFourierCoeff f n * mFourier n z, g z⟫_ℂ =
+      ∫ z, ⟪f z, ∑' n, (m n : ℂ) * mFourierCoeff g n * mFourier n z⟫_ℂ := by
+  have hb (c : (d → ℤ) → ℂ) : (Function.support fun n ↦ (m n : ℂ) * c n).Finite :=
+    hm.subset fun n hn ↦ by simp_all
+  have h : ∫ z, ⟪f z, ∑' n, (m n : ℂ) * mFourierCoeff g n * mFourier n z⟫_ℂ =
+      starRingEnd ℂ (∫ z, ⟪∑' n, (m n : ℂ) * mFourierCoeff g n * mFourier n z, f z⟫_ℂ) := by
+    rw [← integral_conj]
+    simp only [inner_conj_symm]
+  rw [h, integral_inner_tsum_mul_mFourier (hb _) hg, integral_inner_tsum_mul_mFourier (hb _) hf,
+    Complex.conj_tsum]
+  refine tsum_congr fun n ↦ ?_
+  simp only [map_mul, Complex.conj_ofReal, Complex.conj_conj]
+  ring
+
+end FiniteSymbol
 
 end Lp
 

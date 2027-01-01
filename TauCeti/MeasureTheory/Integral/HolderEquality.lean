@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.ENNReal.Holder
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
+import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -31,6 +33,9 @@ In the first two statements the integrals have to be nonzero: if `∫ g ^ q = 0`
 either inequality agree for every `f`, while `f` is a positive multiple of `g` only if it vanishes
 almost everywhere. For `p = 1` Minkowski's inequality is always an equality.
 
+Hölder's inequality itself, `∫ f g ≤ ‖f‖_p ‖g‖_q` for `f, g : α → ℝ≥0∞`, is stated here in terms of
+`eLpNorm` for Hölder conjugate exponents `p, q ∈ [1, ∞]`, including the endpoints `1` and `∞`.
+
 The Hölder case restates Mathlib's `ENNReal.lintegral_mul_eq_Lp_mul_Lq_iff_of_ne_zero_of_ne_top`,
 where the two normalised functions agree. The Minkowski case follows from it as in the usual proof
 of the inequality: `∫ (f + g) ^ p` is the sum of the integrals of `f (f + g) ^ (p - 1)` and
@@ -39,6 +44,8 @@ values in a strictly convex space see `MeasureTheory.eLpNorm_add_eq_add_iff`.
 
 ## Main results
 
+* `TauCeti.lintegral_mul_le_eLpNorm_mul_eLpNorm`: Hölder's inequality in `ℝ≥0∞`, in terms of
+  `eLpNorm`.
 * `TauCeti.lintegral_mul_eq_iff`: the equality case of Hölder's inequality in `ℝ≥0∞`.
 * `TauCeti.lintegral_rpow_mul_rpow_one_sub_eq_iff`: the same for the form
   `∫ f ^ p * g ^ (1 - p) ≤ (∫ f) ^ p * (∫ g) ^ (1 - p)`, `0 < p < 1`, of the inequality.
@@ -61,6 +68,18 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 variable {α : Type*} {m : MeasurableSpace α} {μ : Measure α}
+
+/-- **Hölder's inequality** `∫ u v ≤ ‖u‖_p ‖v‖_q` for functions with values in `ℝ≥0∞` and Hölder
+conjugate exponents `p` and `q`, including `1` and `∞`. -/
+theorem lintegral_mul_le_eLpNorm_mul_eLpNorm {p q : ℝ≥0∞} [p.HolderConjugate q] {u v : α → ℝ≥0∞}
+    (hu : AEMeasurable u μ) (hv : AEMeasurable v μ) :
+    ∫⁻ x, u x * v x ∂μ ≤ eLpNorm u p μ * eLpNorm v q μ := by
+  have h := eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm_of_pos (μ := μ) (p := p) (q := q)
+    (r := 1) (fun a b : ℝ≥0∞ ↦ a * b) 1 (f := u) (g := v)
+    (fun _ _ ↦ (hu.mul hv).aestronglyMeasurable) (ae_of_all _ fun x ↦ by simp) zero_lt_one
+  rw [eLpNorm_one_eq_lintegral_eNorm (f := fun x ↦ u x * v x)
+    (hu.mul hv).aestronglyMeasurable] at h
+  simpa only [eNorm_eq_self, one_mul] using h
 
 /-- **Equality in Hölder's inequality**: for conjugate exponents `p` and `q` and
 `∫ f ^ p`, `∫ g ^ q` finite and nonzero, `∫ f g = (∫ f ^ p) ^ (1 / p) (∫ g ^ q) ^ (1 / q)` exactly
