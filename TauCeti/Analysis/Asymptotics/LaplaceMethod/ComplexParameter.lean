@@ -6,13 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Analysis.SpecialFunctions.Gaussian.ComplexParameter
+import TauCeti.MeasureTheory.Integral.Dilation.ComplexParameter
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Measure.OpenPos.Limit
 
 /-!
 # Laplace's method at an interior minimum, with a complex parameter
 
 Let `P` be a real phase on a neighbourhood `S` of `a ∈ ℝ` with `P(t) ≥ c (t - a)²` for some `c > 0`
 and `P(t)/(t - a)² → κ` as `t → a`, and let the amplitude `q` be bounded on `S` and continuous at
-`a`. Then
+`a`. Assume that `P` and `q` are a.e. strongly measurable for volume restricted to `S`. Then
 
 `z^{1/2} ∫_S e^{-z P(t)} q(t) dt → (π/κ)^{1/2} q(a)`
 
@@ -102,43 +106,16 @@ private theorem tendsto_cexp_neg_mul_smul_sub {P : ℝ → ℝ} {q : ℝ → E} 
     ring
   have hle : ‖cexp (-(z / ‖z‖ * κ) * (s : ℂ) ^ 2)‖ ≤ Real.exp (|κ| * s ^ 2) := by
     refine (norm_exp_le_exp_norm _).trans (Real.exp_le_exp.2 ?_)
-    rw [norm_mul, norm_neg, norm_mul, norm_real, Real.norm_eq_abs, norm_pow, norm_real,
-      Real.norm_eq_abs, sq_abs]
+    simp only [norm_mul, norm_neg, norm_real, Real.norm_eq_abs, norm_pow, sq_abs]
     gcongr
     exact mul_le_of_le_one_left (abs_nonneg κ) (hunit z)
   rw [hsplit, mul_smul, ← smul_sub, norm_smul]
   refine (mul_le_mul_of_nonneg_right hle (norm_nonneg _)).trans_eq ?_
   rw [Function.comp_apply, sub_smul, one_smul, sub_add_sub_cancel]
 
-/-- The Gaussian integral of the limit, multiplied by the square root of the direction `u`. -/
-private theorem cpow_mul_integral_cexp_neg_mul {u : ℂ} {κ : ℝ} (hu : 0 < u.re) (hκ : 0 < κ) :
-    u ^ (1 / 2 : ℂ) * ∫ s : ℝ, cexp (-(u * κ) * (s : ℂ) ^ 2) = √(π / κ) := by
-  have hu0 : u ≠ 0 := ne_of_apply_ne re hu.ne'
-  have harg : u.arg ≠ π := (mem_slitPlane_iff_arg.1 (.inl hu)).1
-  rw [integral_gaussian_complex (by rw [re_mul_ofReal]; positivity),
-    show (π : ℂ) / (u * κ) = ((π / κ : ℝ) : ℂ) * u⁻¹ by push_cast; field_simp,
-    ofReal_mul_cpow (by positivity), inv_cpow _ _ harg, mul_left_comm,
-    mul_inv_cancel₀ (cpow_ne_zero_iff.2 (.inl hu0)), mul_one, Real.sqrt_eq_rpow,
-    ofReal_cpow (by positivity)]
-  norm_num
-
-/-- The affine substitution `t = a + s/√|z|`; for `z = 0` both sides are `0`. -/
-private theorem cpow_smul_integral_eq (f : ℝ → E) (a : ℝ) (z : ℂ) :
-    z ^ (1 / 2 : ℂ) • ∫ t, f t =
-      (z / ‖z‖) ^ (1 / 2 : ℂ) • ∫ s, f (a + (√‖z‖)⁻¹ * s) := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · simp
-  have hr : (‖z‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hz)
-  have h1 : z ^ (1 / 2 : ℂ) = (z / ‖z‖) ^ (1 / 2 : ℂ) * (√‖z‖ : ℂ) := by
-    nth_rewrite 1 [← mul_div_cancel₀ z hr]
-    rw [ofReal_mul_cpow (norm_nonneg z), Real.sqrt_eq_rpow, ofReal_cpow (norm_nonneg z), mul_comm]
-    norm_num
-  rw [Measure.integral_comp_inv_mul_left (fun s ↦ f (a + s)), integral_add_left_eq_self f a, h1,
-    mul_smul, abs_of_nonneg (Real.sqrt_nonneg _), coe_smul]
-
 private theorem norm_div_norm_cpow_half {z : ℂ} (hz : z ≠ 0) : ‖(z / ‖z‖) ^ (1 / 2 : ℂ)‖ = 1 := by
-  rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num, norm_cpow_real, norm_div, norm_real,
-    norm_norm, div_self (norm_ne_zero_iff.2 hz), Real.one_rpow]
+  rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num, norm_cpow_real]
+  simp only [norm_div, norm_real, norm_norm, div_self (norm_ne_zero_iff.2 hz), Real.one_rpow]
 
 /-- The Gaussian majorant of the rescaled integrand. -/
 private theorem norm_cexp_neg_mul_smul_le {z : ℂ} {q : E} {p x c M δ : ℝ} (hδ : 0 ≤ δ)
@@ -154,31 +131,10 @@ private theorem norm_cexp_neg_mul_smul_le {z : ℂ} {q : E} {p x c M δ : ℝ} (
   rw [re_mul_ofReal, neg_re]
   linarith
 
-/-- If `c (t - a)² ≤ P(t)` almost everywhere near `a` and `P(t)/(t - a)² → κ`, then `c ≤ κ`. -/
-private theorem le_of_ae_le_of_tendsto_div_sq {S : Set ℝ} {P : ℝ → ℝ} {a c κ : ℝ} (hS : S ∈ 𝓝 a)
-    (hP : ∀ᵐ t ∂volume.restrict S, c * (t - a) ^ 2 ≤ P t)
-    (hlim : Tendsto (fun t ↦ P t / (t - a) ^ 2) (𝓝[≠] a) (𝓝 κ)) : c ≤ κ := by
-  by_contra! hlt
-  -- otherwise `P(t) < c (t - a)²` on a punctured neighbourhood of `a`, which has positive measure
-  have h := (eventually_nhdsWithin_iff.1 (hlim.eventually_lt_const hlt)).and
-    (interior_mem_nhds.2 hS)
-  have hP' := (ae_restrict_iff' isOpen_interior.measurableSet).1
-    (ae_restrict_of_ae_restrict_of_subset interior_subset hP)
-  refine (Measure.measure_pos_of_mem_nhds volume h).ne' (measure_eq_zero_iff_ae_notMem.2 ?_)
-  filter_upwards [hP', Measure.ae_ne volume a] with t ht hta hmem
-  have h1 := hmem.1 hta
-  rw [div_lt_iff₀ (sq_pos_of_ne_zero (sub_ne_zero.2 hta))] at h1
-  exact h1.not_ge (ht hmem.2)
-
 /-- The integrand of Laplace's method, extended by zero outside `T`, at `t = a + s/√|z|`. -/
 private noncomputable def rescaledIntegrand (T : Set ℝ) (P : ℝ → ℝ) (q : ℝ → E) (a : ℝ) (z : ℂ)
     (s : ℝ) : E :=
   T.indicator (fun t ↦ cexp (-z * P t) • q t) (a + (√‖z‖)⁻¹ * s)
-
-private theorem quasiMeasurePreserving_add_inv_sqrt_norm_mul (a : ℝ) {z : ℂ} (hz : z ≠ 0) :
-    QuasiMeasurePreserving (fun s : ℝ ↦ a + (√‖z‖)⁻¹ * s) volume volume :=
-  (quasiMeasurePreserving_add_left volume a).comp (Measure.quasiMeasurePreserving_smul volume
-    (inv_ne_zero (Real.sqrt_ne_zero'.2 (norm_pos_iff.2 hz))))
 
 private theorem aestronglyMeasurable_rescaledIntegrand {T : Set ℝ} {P : ℝ → ℝ} {q : ℝ → E}
     (hT : MeasurableSet T) (hPm : AEStronglyMeasurable P (volume.restrict T))
@@ -189,7 +145,7 @@ private theorem aestronglyMeasurable_rescaledIntegrand {T : Set ℝ} {P : ℝ �
       (.of_forall fun s ↦ by simp [rescaledIntegrand])
   refine AEStronglyMeasurable.comp_quasiMeasurePreserving
     (g := T.indicator fun t ↦ cexp (-z * P t) • q t) ?_
-    (quasiMeasurePreserving_add_inv_sqrt_norm_mul a hz)
+    (Measure.quasiMeasurePreserving_add_smul volume a (r := (√‖z‖)⁻¹) (by positivity))
   exact (aestronglyMeasurable_indicator_iff hT).2 ((continuous_exp.comp_aestronglyMeasurable
     ((continuous_ofReal.comp_aestronglyMeasurable hPm).const_mul (-z))).smul hqm)
 
@@ -197,20 +153,15 @@ private theorem norm_rescaledIntegrand_le {T : Set ℝ} {P : ℝ → ℝ} {q : �
     (hδ : 0 ≤ δ) (hc : 0 ≤ c) (hP : ∀ᵐ t, t ∈ T → c * (t - a) ^ 2 ≤ P t)
     (hqM : ∀ᵐ t, t ∈ T → ‖q t‖ ≤ M) {z : ℂ} (hz : z ≠ 0) (hzδ : δ * ‖z‖ ≤ z.re) :
     ∀ᵐ s : ℝ, ‖rescaledIntegrand T P q a z s‖ ≤ Real.exp (-(δ * c) * s ^ 2) * max M 0 := by
-  have hqmp := quasiMeasurePreserving_add_inv_sqrt_norm_mul a hz
+  have hqmp :=
+    Measure.quasiMeasurePreserving_add_smul volume a (r := (√‖z‖)⁻¹) (by positivity)
   filter_upwards [hqmp.ae hP, hqmp.ae hqM] with s h1 h2
   by_cases hs : a + (√‖z‖)⁻¹ * s ∈ T
   · rw [rescaledIntegrand, indicator_of_mem hs]
     refine norm_cexp_neg_mul_smul_le hδ hz hzδ hc ?_ ((h2 hs).trans (le_max_left _ _))
-    simpa only [add_sub_cancel_left] using h1 hs
+    simpa only [smul_eq_mul, add_sub_cancel_left] using h1 hs
   · rw [rescaledIntegrand, indicator_of_notMem hs, norm_zero]
     positivity
-
-private theorem norm_cexp_neg_mul_sq_smul_le {u : ℂ} {κ δ : ℝ} (hκ : 0 ≤ κ) (hu : δ ≤ u.re)
-    (v : E) (s : ℝ) :
-    ‖cexp (-(u * κ) * (s : ℂ) ^ 2) • v‖ ≤ Real.exp (-(δ * κ) * s ^ 2) * ‖v‖ := by
-  rw [norm_smul, norm_exp, ← ofReal_pow, re_mul_ofReal, neg_re, re_mul_ofReal]
-  gcongr
 
 /-- Dominated convergence for the difference of the rescaled integrand and the Gaussian. -/
 private theorem tendsto_integral_rescaledIntegrand_sub {T : Set ℝ} {P : ℝ → ℝ} {q : ℝ → E}
@@ -233,7 +184,8 @@ private theorem tendsto_integral_rescaledIntegrand_sub {T : Set ℝ} {P : ℝ �
 
 /-- **Laplace's method at an interior minimum, with a complex parameter.** Let `S` be a
 neighbourhood of `a`, and let `c (t - a)² ≤ P(t)` and `|q(t)| ≤ M` for almost every `t ∈ S`, with
-`c > 0`. Let `P(t)/(t - a)² → κ` as `t → a`, `t ≠ a`, and let `q` be continuous at `a`. Then
+`c > 0`. Let `P(t)/(t - a)² → κ` as `t → a`, `t ≠ a`, and let `q` be continuous at `a`.
+Assume that `P` and `q` are a.e. strongly measurable for volume restricted to `S`. Then
 `z^{1/2} ∫_S e^{-z P(t)} q(t) dt → (π/κ)^{1/2} q(a)` as `z → ∞` with `δ |z| ≤ Re z`, for every
 `δ > 0`. -/
 theorem tendsto_cpow_smul_setIntegral_cexp_neg_mul [CompleteSpace E] {S : Set ℝ} {P : ℝ → ℝ}
@@ -245,7 +197,11 @@ theorem tendsto_cpow_smul_setIntegral_cexp_neg_mul [CompleteSpace E] {S : Set �
     (hlim : Tendsto (fun t ↦ P t / (t - a) ^ 2) (𝓝[≠] a) (𝓝 κ)) :
     Tendsto (fun z : ℂ ↦ z ^ (1 / 2 : ℂ) • ∫ t in S, cexp (-z * P t) • q t)
       (cobounded ℂ ⊓ 𝓟 {z | δ * ‖z‖ ≤ z.re}) (𝓝 ((√(π / κ) : ℂ) • q a)) := by
-  have hκ : 0 < κ := hc.trans_le (le_of_ae_le_of_tendsto_div_sq hS hP hlim)
+  have hκ : 0 < κ := by
+    refine hc.trans_le (isOpen_compl_singleton.le_of_ae_le_of_tendsto
+      (mem_closure_iff_nhdsWithin_neBot.2 inferInstance) hS (μ := volume) ?_ hlim)
+    filter_upwards [hP, ae_restrict_of_ae (Measure.ae_ne volume a)] with t ht hta
+    exact (le_div_iff₀ (sq_pos_of_ne_zero (sub_ne_zero.2 hta))).2 ht
   -- Replace `S` by a measurable set.
   set T := toMeasurable volume S
   have hTm : MeasurableSet T := measurableSet_toMeasurable _ _
@@ -278,11 +234,18 @@ theorem tendsto_cpow_smul_setIntegral_cexp_neg_mul [CompleteSpace E] {S : Set �
     rw [norm_smul, norm_div_norm_cpow_half hz.1, one_mul]
   refine (zero_add ((√(π / κ) : ℂ) • q a) ▸ hmain.add_const _).congr' (hl.mono fun z hz ↦ ?_)
   beta_reduce
-  rw [← integral_indicator hTm, cpow_smul_integral_eq _ a z,
-    integral_sub (hi1.mono' (hfm z) (hfb hz)) (hi2.mono' (hG z).aestronglyMeasurable
-      (.of_forall (norm_cexp_neg_mul_sq_smul_le hκ.le (hu hz) _))), smul_sub,
-    integral_smul_const, smul_smul,
-    cpow_mul_integral_cexp_neg_mul (hδ.trans_le (hu hz)) hκ, sub_add_cancel]
-  simp only [rescaledIntegrand]
+  rw [← eq_sub_iff_add_eq]
+  have hi := hi2.mono' (hG z).aestronglyMeasurable
+    (.of_forall (norm_cexp_neg_mul_sq_smul_le hκ.le (hu hz) _))
+  calc
+    _ = (z / ‖z‖) ^ (1 / 2 : ℂ) • (∫ s, rescaledIntegrand T P q a z s) -
+        (z / ‖z‖) ^ (1 / 2 : ℂ) • ∫ s : ℝ, cexp (-(z / ‖z‖ * κ) * (s : ℂ) ^ 2) • q a := by
+      rw [integral_sub (hi1.mono' (hfm z) (hfb hz)) hi, smul_sub]
+    _ = (z / ‖z‖) ^ (1 / 2 : ℂ) • (∫ s, rescaledIntegrand T P q a z s) -
+        (√(π / κ) : ℂ) • q a := by
+      rw [integral_smul_const, smul_smul, cpow_mul_integral_cexp_neg_mul (hδ.trans_le (hu hz))]
+    _ = _ := by
+      rw [← integral_indicator hTm, cpow_smul_integral_eq _ a z]
+      rfl
 
 end TauCeti
