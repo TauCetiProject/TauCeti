@@ -28,8 +28,8 @@ every element of `Q(g)`, or of `P(g)`, is nonnegative
 A quadratic module `Q` of `ℝ[x₁, …, x_d]` is Archimedean exactly when it contains `N - ∑ xᵢ²` for
 some `N`, and exactly when it contains some `Nᵢ - xᵢ²` for each `i`
 (`TauCeti.IsQuadraticModule.isArchimedeanCone_iff`), because the variables generate the polynomial
-ring. If `Q(g)` is Archimedean, `K(g)` is compact (`TauCeti.isCompact_basicClosedSet`), since
-each `Nᵢ - xᵢ² ≥ 0` on `K(g)`; this holds for any set of variables.
+ring. If `Q(g)` is Archimedean, `K(g)` is compact (`TauCeti.isCompact_basicClosedSet`), which
+follows from `TauCeti.isCompact_of_isArchimedeanCone`; this holds for any set of variables.
 
 ## Main definitions
 
@@ -113,9 +113,8 @@ theorem isClosed_basicClosedSet {κ : Type*} (g : κ → MvPolynomial ι ℝ) :
   rw [this]
   exact isClosed_iInter fun j => isClosed_le continuous_const (MvPolynomial.continuous_eval _)
 
-/-- If `Q` is Archimedean and every element of `Q` is nonnegative on a closed set `S`, then
-`S` is compact: for each `i`, some `cᵢ - xᵢ` and `cᵢ' + xᵢ` lie in `Q` and are nonnegative on `S`,
-so `S` lies in a closed box. The set of variables may be infinite (product topology). -/
+/-- If `Q` is Archimedean, a closed set `S` on which every element of `Q` is nonnegative is
+compact. The set of variables may be infinite (product topology). -/
 theorem isCompact_of_isArchimedeanCone {Q : Set (MvPolynomial ι ℝ)}
     (h : IsArchimedeanCone Q) {S : Set (ι → ℝ)} (hS : IsClosed S)
     (hpos : ∀ x ∈ S, ∀ p ∈ Q, 0 ≤ eval x p) : IsCompact S := by
@@ -131,8 +130,7 @@ theorem isCompact_of_isArchimedeanCone {Q : Set (MvPolynomial ι ℝ)}
   exact ⟨hl, hu⟩
 
 /-- **Compactness** (Schmüdgen, Corollary 12.9): if `Q(g)` is Archimedean, then `K(g)` is
-compact, since some `Nᵢ - xᵢ² ∈ Q(g)` is nonnegative on `K(g)` for each `i`, so `K(g)` lies in a
-closed box. The set of variables may be infinite (product topology). -/
+compact, for any set of variables (product topology). -/
 theorem isCompact_basicClosedSet (h : IsArchimedeanCone (quadraticModuleOf g)) :
     IsCompact (basicClosedSet g) :=
   isCompact_of_isArchimedeanCone h
