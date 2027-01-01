@@ -422,7 +422,116 @@ theorem compAssoc_triangle :
   ext x
   simp
 
+/-- The left unit triangle identity: removing an identity module functor in front of a
+composite agrees with removing it in front of the first factor. -/
+@[reassoc]
+theorem idComp_triangle :
+    (compAssoc id G H).hom ≫ (idComp (comp G H)).hom = compWhiskerRight H (idComp G).hom := by
+  ext x
+  simp
+
+/-- The inverse form of the left unit triangle identity. -/
+@[reassoc]
+theorem idComp_triangle_inv :
+    (idComp (comp G H)).inv = compWhiskerRight H (idComp G).inv ≫ (compAssoc id G H).hom := by
+  ext x
+  simp
+
+/-- The right unit triangle identity: removing an identity module functor after a composite
+agrees with removing it after the last factor. -/
+@[reassoc]
+theorem compId_triangle :
+    (compAssoc F G id).hom ≫ compWhiskerLeft F (compId G).hom = (compId (comp F G)).hom := by
+  ext x
+  simp
+
 end Coherence
+
+/-! ### Postcomposition
+
+Postcomposition by a module functor `K` is the counterpart of `precompose`: it is functorial in
+the module functor being postcomposed, with identity and composition comparisons
+`postcomposeId` and `postcomposeComp` given by `compId` and `compAssoc`. -/
+
+section Postcomposition
+
+variable {Q : Type*} [Category* Q] [Preadditive Q] [Linear R Q] [MonoidalLeftAction C Q]
+
+/-- Postcompose module functors and equivariant transformations by an actual module functor:
+the functor `ModuleFunctor R C M N ⥤ ModuleFunctor R C M P` sending `H` to `comp H K`, which
+whiskers transformations on the right by `K`. -/
+@[expose, reducible] def postcompose (K : ModuleFunctor R C N P) :
+    ModuleFunctor R C M N ⥤ ModuleFunctor R C M P where
+  obj H := comp H K
+  map τ := compWhiskerRight K τ
+  map_id _ := compWhiskerRight_id K
+  map_comp τ σ := compWhiskerRight_comp K τ σ
+
+/-- Postcomposition retains the actual composite module functor and its chosen lineators. -/
+@[simp] theorem postcompose_obj (K : ModuleFunctor R C N P) (H : ModuleFunctor R C M N) :
+    (postcompose K).obj H = comp H K := (rfl)
+
+/-- Postcomposition by `K` acts on equivariant transformations by right whiskering. -/
+@[simp] theorem postcompose_map (K : ModuleFunctor R C N P) {H H' : ModuleFunctor R C M N}
+    (σ : H ⟶ H') : (postcompose (M := M) K).map σ = compWhiskerRight K σ := (rfl)
+
+/-- An equivariant transformation of module functors induces a transformation between the
+postcomposition functors, by left whiskering. -/
+def postcomposeMap {K K' : ModuleFunctor R C N P} (κ : K ⟶ K') :
+    postcompose (M := M) K ⟶ postcompose (M := M) K' where
+  app H := compWhiskerLeft H κ
+  naturality {_ _} σ := compWhiskerLeft_comp_compWhiskerRight σ κ |>.symm
+
+/-- The transformation induced by `κ` whiskers `κ` on the left by the module functor. -/
+@[simp] theorem postcomposeMap_app {K K' : ModuleFunctor R C N P} (κ : K ⟶ K')
+    (H : ModuleFunctor R C M N) :
+    (postcomposeMap (M := M) κ).app H = compWhiskerLeft H κ := (rfl)
+
+/-- Postcomposition by the identity module functor is isomorphic to the identity functor. -/
+def postcomposeId : postcompose (M := M) (id : ModuleFunctor R C N N) ≅ 𝟭 _ :=
+  NatIso.ofComponents compId (fun σ => compId_hom_naturality _ σ)
+
+/-- Iterated postcomposition compares with postcomposition by the composite module functor. -/
+def postcomposeComp (K : ModuleFunctor R C N P) (L : ModuleFunctor R C P Q) :
+    postcompose (M := M) K ⋙ postcompose (M := M) L ≅ postcompose (M := M) (comp K L) :=
+  NatIso.ofComponents (fun H => compAssoc H K L) (fun σ => compAssoc_hom_naturality_left _ _ _ σ)
+
+/-- The comparison with the identity functor is the right unit isomorphism. -/
+@[simp] theorem postcomposeId_hom_app (H : ModuleFunctor R C M N) :
+    (postcomposeId (R := R) (C := C) (M := M) (N := N)).hom.app H = (compId H).hom := (rfl)
+
+/-- The inverse comparison with the identity functor is the inverse right unit isomorphism. -/
+@[simp] theorem postcomposeId_inv_app (H : ModuleFunctor R C M N) :
+    (postcomposeId (R := R) (C := C) (M := M) (N := N)).inv.app H = (compId H).inv := (rfl)
+
+/-- The comparison of iterated postcomposition is the associativity isomorphism. -/
+@[simp] theorem postcomposeComp_hom_app (K : ModuleFunctor R C N P)
+    (L : ModuleFunctor R C P Q) (H : ModuleFunctor R C M N) :
+    (postcomposeComp (M := M) K L).hom.app H = (compAssoc H K L).hom := (rfl)
+
+/-- The inverse comparison of iterated postcomposition is the inverse associativity
+isomorphism. -/
+@[simp] theorem postcomposeComp_inv_app (K : ModuleFunctor R C N P)
+    (L : ModuleFunctor R C P Q) (H : ModuleFunctor R C M N) :
+    (postcomposeComp (M := M) K L).inv.app H = (compAssoc H K L).inv := (rfl)
+
+/-- Postcomposition is functorial: the identity transformation induces the identity. -/
+@[simp] theorem postcomposeMap_id (K : ModuleFunctor R C N P) :
+    postcomposeMap (M := M) (𝟙 K) = 𝟙 (postcompose (M := M) K) := by
+  apply NatTrans.ext
+  funext H
+  exact compWhiskerLeft_id H
+
+/-- Postcomposition is functorial: a composite transformation induces the composite. -/
+@[simp] theorem postcomposeMap_comp {K K' K'' : ModuleFunctor R C N P}
+    (κ : K ⟶ K') (υ : K' ⟶ K'') :
+    postcomposeMap (M := M) (κ ≫ υ) =
+      postcomposeMap (M := M) κ ≫ postcomposeMap (M := M) υ := by
+  apply NatTrans.ext
+  funext H
+  exact compWhiskerLeft_comp H κ υ
+
+end Postcomposition
 
 /-! ### The tensor product of module endofunctors
 

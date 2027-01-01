@@ -194,6 +194,24 @@ theorem coe_finiteCoefficientContinuousLinearEquiv_symm :
     ⇑(finiteCoefficientContinuousLinearEquiv (ι := ι) (X := X) hν h0).symm =
       (finiteCoefficientEquiv hν h0).symm := (rfl)
 
+/-- For a sign-symmetric law with finite moment, the finite coefficient space
+of a Banach space is complete in its random-sum norm. -/
+theorem _root_.MeasureTheory.MemLp.completeSpace_finiteCoefficientSpace [CompleteSpace X]
+    (hν : MemLp id p ν) :
+    CompleteSpace (finiteCoefficientSpace hν ι X) := by
+  by_cases h0 : eLpNorm id p ν = 0
+  · have hbot : finiteCoefficientSpace hν ι X = ⊥ := by
+      apply LinearMap.range_eq_bot.mpr
+      ext1 x
+      rw [LinearMap.zero_apply, ← eNorm_eq_zero, eNorm_synthesisLp_coordinates hν]
+      exact lawNorm_eq_zero_of_eLpNorm_eq_zero (one_pos.trans_le (Fact.out : 1 ≤ p)).ne' h0 x
+    rw [hbot]
+    exact completeSpace_coe_iff_isComplete.mpr (by
+      rw [Submodule.bot_coe]
+      exact isCompact_singleton.isComplete)
+  let e := finiteCoefficientContinuousLinearEquiv (ι := ι) (X := X) hν h0
+  exact (e.isUniformEmbedding.isUniformInducing.completeSpace_congr e.surjective).mp inferInstance
+
 /-- The norm of iterated synthesis, first within each row and then over the rows, is the
 double random norm of the array. -/
 theorem lawNorm_finiteCoefficientEquiv (x : ι × κ → X) :

@@ -149,7 +149,7 @@ private theorem eventually_differentiableAt_extChartAt_comp
   have hs := (hpt.comp (tendsto_fst.prodMk (hφx.comp tendsto_snd))).eventually
     ((chartAt H' (g x)).open_source.mem_nhds (mem_chart_source H' (g x)))
   filter_upwards [eventually_mdifferentiableAt_comp_extChartAt_symm hf, hs] with p hp hps
-  exact ((mdifferentiableAt_extChartAt hps).comp p.2 (hp.1.comp p.2 hp.2)).differentiableAt
+  exact (hp.1.comp p.2 hp.2).differentiableAt_extChartAt_comp (by rwa [extChartAt_source])
 
 /-- In the charts at `x` and `g x`, joint convergence of the tangent maps of the `f i` at the vector
 `v` gives joint convergence of the derivatives of their coordinate expressions, applied to `v`. The

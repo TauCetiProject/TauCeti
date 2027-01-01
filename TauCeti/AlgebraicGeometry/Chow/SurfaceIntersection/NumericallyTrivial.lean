@@ -32,10 +32,9 @@ The comparison rests on two facts. An integral closed curve `C` of such a surfac
 Cartier divisor, and the surface intersection of a class with the class `𝒪_X(C)` of `C` is the
 degree of its restriction to `C` (Hartshorne, *Algebraic Geometry*, V.1, Lemma 1.3 and
 Proposition 1.4). The classes `𝒪_X(C)` of prime divisors generate the Picard group, on which the
-surface pairing is bilinear. Consequently the quotient `Chow.Num k X` of line-bundle classes by
+surface pairing is bilinear. Consequently the group `Chow.Num k X` of line-bundle classes modulo
 numerical equivalence is the numerical group `Num(X/k)` of
-`TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.ClassGroup`, and inherits its
-torsion-freeness.
+`TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.ClassGroup`.
 
 ## Main results
 
@@ -43,10 +42,8 @@ torsion-freeness.
   factorial local rings, `a ≡ b` for the surface pairing exactly when `a⁻¹ * b` has degree zero on
   every integral closed curve; `Chow.numericallyEquivalent_iff_numericallyTrivial_of_smooth`
   specializes it to smooth proper surfaces.
-* `Chow.Num.equivNumericalClasses`: the corresponding identification of `Chow.Num k X` with
+* `Chow.Num.equivNumericalClasses`: the corresponding isomorphism of groups from `Chow.Num k X` to
   `LineBundleClass X ⧸ LineBundleClass.numericallyTrivialClasses k (X ↘ Spec k)`.
-* `Chow.numericallyEquivalent_pow_pow_iff`: torsion-freeness of numerical equivalence, `aⁿ ≡ bⁿ`
-  with `n ≠ 0` exactly when `a ≡ b`.
 
 ## References
 
@@ -135,51 +132,41 @@ theorem numericallyEquivalent_one_iff_numericallyTrivial (hX : topologicalKrullD
   rw [numericallyEquivalent_iff_numericallyTrivial k hX, mul_one,
     LineBundleClass.numericallyTrivial_inv_iff]
 
-/-- **Torsion-freeness of numerical equivalence.** On an integral proper scheme of dimension
-two over `k` with factorial local rings, `aⁿ` and `bⁿ` are numerically equivalent for some `n ≠ 0`
-exactly when `a` and `b` are. -/
-theorem numericallyEquivalent_pow_pow_iff (hX : topologicalKrullDim X = 2) {n : ℕ} (hn : n ≠ 0)
-    {a b : LineBundleClass X} :
-    NumericallyEquivalent k X (a ^ n) (b ^ n) ↔ NumericallyEquivalent k X a b := by
-  simp only [numericallyEquivalent_iff_numericallyTrivial k hX,
-    ← LineBundleClass.quotientMk_eq_quotientMk_iff_numericallyTrivial, QuotientGroup.mk_pow]
-  exact (pow_left_injective hn).eq_iff
-
 namespace Num
 
-/-- On an integral proper scheme of dimension two over `k` with factorial local rings, the
-line-bundle classes modulo numerical equivalence for the surface pairing are the numerical group
+/-- On an integral proper scheme of dimension two over `k` with factorial local rings, the group
+of line-bundle classes modulo numerical equivalence for the surface pairing is the numerical group
 `Num(X/k) = Pic X ⧸ Pic^τ(X/k)` of classes modulo those of degree zero on every integral closed
 curve. -/
 def equivNumericalClasses (hX : topologicalKrullDim X = 2) :
-    Num k X ≃ LineBundleClass X ⧸ LineBundleClass.numericallyTrivialClasses k (X ↘ Spec (.of k)) :=
-  Equiv.ofBijective
-    (lift (fun a ↦ (a : LineBundleClass X ⧸ _)) fun a b h ↦
-      (LineBundleClass.quotientMk_eq_quotientMk_iff_numericallyTrivial k _ a b).2
-        ((numericallyEquivalent_iff_numericallyTrivial k hX).1 h))
-    ⟨fun x y hxy ↦ by
+    Num k X ≃*
+      LineBundleClass X ⧸ LineBundleClass.numericallyTrivialClasses k (X ↘ Spec (.of k)) :=
+  MulEquiv.ofBijective
+    (liftHom (QuotientGroup.mk' _) fun a h ↦ by
+      rwa [QuotientGroup.mk'_apply, LineBundleClass.quotientMk_eq_one_iff_numericallyTrivial,
+        ← numericallyEquivalent_one_iff_numericallyTrivial k hX])
+    ⟨(injective_iff_map_eq_one _).2 fun x hx ↦ by
       obtain ⟨a, rfl⟩ := mk_surjective x
-      obtain ⟨b, rfl⟩ := mk_surjective y
-      rw [lift_mk, lift_mk, LineBundleClass.quotientMk_eq_quotientMk_iff_numericallyTrivial,
-        ← numericallyEquivalent_iff_numericallyTrivial k hX] at hxy
-      exact mk_eq_mk_iff.2 hxy,
+      rwa [liftHom_mk, QuotientGroup.mk'_apply,
+        LineBundleClass.quotientMk_eq_one_iff_numericallyTrivial,
+        ← numericallyEquivalent_one_iff_numericallyTrivial k hX, ← mk_eq_one_iff] at hx,
     fun α ↦ by
       obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective α
-      exact ⟨mk k a, lift_mk a⟩⟩
+      exact ⟨mk k a, liftHom_mk a⟩⟩
 
 /-- The identification sends the numerical class of `a` to the class of `a` modulo numerically
 trivial classes. -/
 @[simp]
 theorem equivNumericalClasses_mk (hX : topologicalKrullDim X = 2) (a : LineBundleClass X) :
     equivNumericalClasses k hX (mk k a) = (a : LineBundleClass X ⧸ _) :=
-  lift_mk a
+  liftHom_mk a
 
 /-- The inverse identification sends the class of `a` modulo numerically trivial classes to the
 numerical class of `a`. -/
 @[simp]
 theorem equivNumericalClasses_symm_mk (hX : topologicalKrullDim X = 2) (a : LineBundleClass X) :
     (equivNumericalClasses k hX).symm (a : LineBundleClass X ⧸ _) = mk k a :=
-  (Equiv.symm_apply_eq _).2 (equivNumericalClasses_mk k hX a).symm
+  (MulEquiv.symm_apply_eq _).2 (equivNumericalClasses_mk k hX a).symm
 
 end Num
 

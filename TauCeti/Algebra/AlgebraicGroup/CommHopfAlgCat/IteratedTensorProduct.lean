@@ -328,6 +328,12 @@ instance projective_iteratedTensorProduct (H : ι → CommHopfAlgCat.{max u w} R
   iteratedTensorProduct_induction R H (P := fun X ↦ Module.Projective R X)
     (fun _ e ↦ .of_equiv e.symm.toLinearEquiv) (fun _ _ _ _ ↦ inferInstance) inferInstance
 
+/-- A finite tensor product of flat Hopf algebras is flat. -/
+instance flat_iteratedTensorProduct (H : ι → CommHopfAlgCat.{max u w} R)
+    [∀ i, Module.Flat R (H i)] : Module.Flat R (iteratedTensorProduct R H) :=
+  iteratedTensorProduct_induction R H (P := fun X ↦ Module.Flat R X)
+    (fun _ e ↦ .of_linearEquiv e.toLinearEquiv) (fun _ _ _ _ ↦ inferInstance) inferInstance
+
 /-- Restricting the induced morphism to a factor recovers the prescribed morphism. -/
 @[reassoc (attr := simp)]
 theorem includeFactor_iteratedTensorProductDesc (H : ι → CommHopfAlgCat.{max u w} R)
