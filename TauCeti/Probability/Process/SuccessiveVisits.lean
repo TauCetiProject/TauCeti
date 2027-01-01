@@ -9,7 +9,7 @@ public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.Process.SuccessorArray
 public import TauCeti.Combinatorics.Enumerative.ExcursionProcess
 import Mathlib.MeasureTheory.MeasurableSpace.NCard
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Successive visits as stopping times

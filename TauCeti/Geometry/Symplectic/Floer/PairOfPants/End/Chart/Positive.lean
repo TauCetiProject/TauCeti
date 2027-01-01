@@ -11,7 +11,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Analysis.Complex.OperatorNorm
-import TauCeti.Analysis.Complex.RealChart
+import TauCeti.Analysis.Complex.RealChart.LocalInverse
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Shift
 import Mathlib.MeasureTheory.Function.Floor
 
@@ -77,6 +77,8 @@ apply to all three ends.
   at `ζ` is a rotation followed by multiplication by the conformal scale `2π |φ'_q(ζ) - c_q|`,
   whose square is the Jacobian; in particular it vanishes nowhere
   (`TauCeti.Floer.fderiv_positiveEndChart_ne_zero`).
+* `TauCeti.Floer.exists_localInverse_positiveEndChart`: a local inverse of the positive end chart,
+  with derivative bounded by the reciprocal of the conformal scale.
 * `TauCeti.Floer.norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter`,
   `TauCeti.Floer.norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter_of_ne_inf`: the distance
   `|φ'_q(s, t) - c_q| = |b_q| exp (∓2πs)` to the center of the end, which on a finite end is the
@@ -100,7 +102,8 @@ apply to all three ends.
   positive end chart beyond a bound of the height on its support, so beyond some height when its
   support is compact and avoids the center of the end.
 * `TauCeti.Floer.perturbationPullback_positiveEndChart_stdComplexLineReal_of_le`,
-  `TauCeti.Floer.perturbationPullback_positiveEndChart_stdComplexLineImag_of_le`: where a
+  `TauCeti.Floer.perturbationPullback_positiveEndChart_stdComplexLineImag_of_le`,
+  `TauCeti.Floer.perturbationPullback_positiveEndChart_of_le`: where a
   perturbation is `H_q(t) dt` on the end `q`, its pullback along the positive end chart is
   `H'_q(t) dt`.
 * `TauCeti.Floer.perturbation_positiveEndChart_eq_mul_of_le`,
@@ -420,6 +423,31 @@ theorem abs_snd_fderiv_positiveEndChart_le (q : Puncture) (ζ : ℝ × ℝ) :
   abs_le_of_sq_le_sq ((le_add_of_nonneg_left (sq_nonneg _)).trans_eq
     (sq_positiveEndChartScale_eq_sq_add_sq q ζ).symm) (positiveEndChartScale_pos q ζ).le
 
+/-- **A local inverse of the positive end chart.** Near `φ'_q(ζ)` the positive end chart has a right
+inverse `ψ` taking the value `ζ` at `φ'_q(ζ)`. It is differentiable there, and the components of the
+images under its derivative `L` of the two coordinate vectors are at most the reciprocal of the
+conformal scale in absolute value. -/
+theorem exists_localInverse_positiveEndChart (q : Puncture) (ζ : ℝ × ℝ) :
+    ∃ ψ : ℝ × ℝ → ℝ × ℝ, ψ (positiveEndChart q ζ) = ζ ∧
+      (∀ᶠ w in nhds (positiveEndChart q ζ), positiveEndChart q (ψ w) = w) ∧
+      ∃ L : ℝ × ℝ →L[ℝ] ℝ × ℝ, HasFDerivAt ψ L (positiveEndChart q ζ) ∧
+        ∀ e ∈ ({stdComplexLineReal, stdComplexLineImag} : Set (ℝ × ℝ)),
+          |(L e).1| ≤ (positiveEndChartScale q ζ)⁻¹ ∧
+            |(L e).2| ≤ (positiveEndChartScale q ζ)⁻¹ := by
+  let f (w : ℂ) : ℂ := q.cylindricalEndLift ((q.endSign : ℂ) * w)
+  have hf : ContDiffAt ℂ 1 f (Complex.equivRealProdCLM.symm ζ) :=
+    ((q.contDiff_cylindricalEndLift 1).comp (contDiff_const.mul contDiff_id)).contDiffAt
+  have hd := hf.hasStrictDerivAt (hf.differentiableAt one_ne_zero).hasDerivAt one_ne_zero
+  have hφ : positiveEndChart q = TauCeti.Complex.realChart f := positiveEndChart_eq_realChart q
+  -- The conformal scale is the absolute value of the derivative.
+  have hr : ‖deriv f (Complex.equivRealProdCLM.symm ζ)‖ = positiveEndChartScale q ζ := by
+    refine (sq_eq_sq₀ (norm_nonneg _) (positiveEndChartScale_pos q ζ).le).1 ?_
+    rw [sq_positiveEndChartScale, hφ, TauCeti.Complex.det_fderiv_realChart hd.hasDerivAt,
+      Complex.normSq_eq_norm_sq]
+  have h := TauCeti.Complex.exists_localInverse_realChart_abs_le hd
+    (norm_pos_iff.1 (hr ▸ positiveEndChartScale_pos q ζ))
+  rwa [← hφ, hr, ← stdComplexLineReal_eq, ← stdComplexLineImag_eq] at h
+
 /-- The point `±(ζ + (L, 0))` of `ℂ` is the point `±ζ` translated by `±L`. -/
 private theorem equivRealProdCLM_symm_endSign_smul_add_fst (q : Puncture) (ζ : ℝ × ℝ) (L : ℝ) :
     Complex.equivRealProdCLM.symm (q.endSign • (ζ + (L, 0))) =
@@ -465,6 +493,20 @@ theorem positiveEndChartScale_inv_smul_fderiv_positiveEndChart_eq_of_snd_eq (q :
 theorem positiveEndChart_mem_thricePuncturedSphereReal {q : Puncture} {z : ℝ × ℝ}
     (hz : 0 < z.1) : positiveEndChart q z ∈ thricePuncturedSphereReal :=
   endChart_mem_thricePuncturedSphereReal (by simpa [← mul_assoc] using hz.le)
+
+open Filter in
+/-- **Bounded sets are translated into the end.** If `σ_i → ∞`, then for all `i` eventually the
+positive end chart sends the points `ζ + (σ_i, 0)`, for `ζ` in a bounded subset `D` of the plane,
+into `S`. -/
+theorem eventually_forall_positiveEndChart_add_mem {ι : Type*} {l : Filter ι} (q : Puncture)
+    {D : Set (ℝ × ℝ)} (hD : Bornology.IsBounded D) {σ : ι → ℝ} (hσ : Tendsto σ l atTop) :
+    ∀ᶠ i in l, ∀ ζ ∈ D, positiveEndChart q (ζ + (σ i, 0)) ∈ thricePuncturedSphereReal := by
+  obtain ⟨a, ha⟩ := hD.exists_norm_le
+  filter_upwards [hσ.eventually_gt_atTop a] with i hi ζ hζ
+  refine positiveEndChart_mem_thricePuncturedSphereReal ?_
+  have h := (abs_le.1 ((norm_fst_le ζ).trans (ha ζ hζ))).1
+  simp only [Prod.fst_add]
+  linarith
 
 /-- A map `Cⁿ` on `S` is `Cⁿ` at the points `φ'_q(ζ)` of the end `q` with `ζ.1 > 0`. -/
 theorem contDiffAt_positiveEndChart_of_contDiffOn {n : WithTop ℕ∞} {u : ℝ × ℝ → V} {q : Puncture}
@@ -942,6 +984,27 @@ theorem perturbationPullback_positiveEndChart_stdComplexLineImag_of_le {X : Type
     perturbationPullback_endChart_stdComplexLineImag_of_le hKH hH
       (by simpa [← mul_assoc] using hζ), positiveEndHamiltonian_apply, Prod.smul_snd, smul_eq_mul]
 
+/-- Where `K = H_q(t) dt` on the end `q`, its pullback along the positive end chart is
+`H'_q(t) dt`: it sends a vector `w` to the multiple of the end Hamiltonian `H'_q(t)` of the positive
+end by the second component of `w`. -/
+theorem perturbationPullback_positiveEndChart_of_le {X : Type*}
+    {K : ℂ → X → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → X → ℝ} {T₀ : ℝ} {q : Puncture}
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1) {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) (w : ℝ × ℝ) (x : X) :
+    perturbationPullback (positiveEndChart q)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) w ζ x =
+      positiveEndHamiltonian H q ζ.2 x * w.2 := by
+  have hs := perturbationPullback_positiveEndChart_stdComplexLineReal_of_le hKH hζ x
+  have ht := perturbationPullback_positiveEndChart_stdComplexLineImag_of_le hKH hH hζ x
+  rw [perturbationPullback_apply, stdComplexLineReal_eq] at hs
+  rw [perturbationPullback_apply, stdComplexLineImag_eq] at ht
+  have hw : w = w.1 • ((1, 0) : ℝ × ℝ) + w.2 • ((0, 1) : ℝ × ℝ) := by simp
+  rw [perturbationPullback_apply, hw, map_add, map_smul, map_smul, ← ht]
+  simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+  linear_combination w.1 * hs
+
 /-- Where `K = H_q(t) dt` on the end `q`, each component of `K` at the point `φ'_q(ζ)` of the end is
 a constant multiple of the end Hamiltonian `H_q(t₀)`, for the end coordinate `t₀` of the point. -/
 theorem perturbation_positiveEndChart_eq_mul_of_le {X : Type*}
@@ -1010,6 +1073,50 @@ theorem contDiff_uncurry_of_forall_eq_smul_endAngularForm {X : Type*} [NormedAdd
         funext (perturbationPullback_positiveEndChart_stdComplexLineImag_of_le hKH hH
           (ζ := (max T₀ 1, t)) (le_max_left _ _))
   -- Passing to the positive end chart twice gives back `H_q`.
+  simpa using contDiff_uncurry_positiveEndHamiltonian (H := positiveEndHamiltonian H) hH'
+
+/-- **Positive end Hamiltonians read off a perturbation regular on `S` are as regular.** If `K` is
+`H_q(t) dt` beyond `T₀` on the end `q`, with `H_q` of period one in `t`, and the two components of
+`K` are `Cⁿ` jointly on `S × X`, then `H'_q` is `Cⁿ` jointly in `(t, x)`. -/
+theorem contDiff_uncurry_positiveEndHamiltonian_of_forall_eq_smul_endAngularForm {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] {K : ℂ → X → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → X → ℝ}
+    {T₀ : ℝ} {q : Puncture} {n : WithTop ℕ∞}
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1)
+    (hKs : ContDiffOn ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ)) :
+    ContDiff ℝ n (uncurry (positiveEndHamiltonian H q)) :=
+  contDiff_uncurry_positiveEndHamiltonian
+    (contDiff_uncurry_of_forall_eq_smul_endAngularForm hKH hH hKs hKt)
+
+/-- **End Hamiltonians read off data that are the pair-of-pants perturbation on an end.** If the
+components `K_s` and `K_t` are `Cⁿ` jointly on `S × X`, and beyond the height `R₁` of the end `q`
+they are those of the pair-of-pants perturbation of `H`, with `H_q` of period one in `t`, then `H_q`
+is `Cⁿ` jointly in `(t, x)`. -/
+theorem contDiff_uncurry_of_forall_eq_pairOfPantsPerturbation {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] {Ks Kt : ℝ × ℝ → X → ℝ} {H : Puncture → ℝ → X → ℝ} {R₁ : ℝ} {q : Puncture}
+    {n : WithTop ℕ∞}
+    (hK : ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord q z).1 →
+      Ks z = (fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
+        Kt z = fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+    (hH : Periodic (H q) 1)
+    (hKs : ContDiffOn ℝ n (uncurry Ks) (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ n (uncurry Kt) (thricePuncturedSphereReal ×ˢ univ)) :
+    ContDiff ℝ n (uncurry (H q)) := by
+  have hS (t : ℝ) : positiveEndChart q (max R₁ 2, t) ∈ thricePuncturedSphereReal :=
+    positiveEndChart_mem_thricePuncturedSphereReal (two_pos.trans_le (le_max_right _ _))
+  have hH' : ContDiff ℝ n (uncurry (positiveEndHamiltonian H q)) := by
+    refine contDiff_uncurry_of_perturbationPullback_eq (s₀ := max R₁ 2)
+      (contDiff_positiveEndChart q _) hS hKs hKt (v := stdComplexLineImag) fun t ↦ funext fun x ↦ ?_
+    obtain ⟨hs, ht⟩ := hK _ (hS t)
+      (by rw [fst_positiveEndCoord_positiveEndChart]; exact le_max_left _ _)
+    rw [← perturbationPullback_positiveEndChart_stdComplexLineImag_of_le
+      (fun w y hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm (H := H) hw y) hH
+      (ζ := (max R₁ 2, t)) (le_max_right _ _) x]
+    simp only [perturbationPullback_apply, hs, ht]
   simpa using contDiff_uncurry_positiveEndHamiltonian (H := positiveEndHamiltonian H) hH'
 
 end Floer

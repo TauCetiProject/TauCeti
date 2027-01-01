@@ -392,7 +392,6 @@ private theorem isFredholm_and_index_eq_of_change_end (ha : ∀ i, a i ≠ 0)
         2 * modelCoeff e / π * Module.finrank ℂ F) := by
   obtain ⟨θ, hθ⟩ := exists_inv_scale_smul_fderiv_movingEndBandChart_chart_eq (c := c) e
     fun i _ ↦ ha i
-  obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_movingEndFarCutoff_le (V := F) ha hsep hout e
   simp only [← movingEndBandChart_chart e fun i _ ↦ ha i] at hend hend'
   have hlim (ε : ℝ) (hε : 0 < ε) (T : ℝ) :=
     exists_isCompact_forall_norm_inv_sqrt_movingEndsWeight_smul_sub_le ha (A := {e}ᶜ) hne' hne hε T
@@ -403,7 +402,7 @@ private theorem isFredholm_and_index_eq_of_change_end (ha : ∀ i, a i ≠ 0)
     (fun K hKU hK ↦ exists_forall_le_fst_movingEndBandChart_chart_notMem e _ hKU hK)
     (coe_movingEndFarTransfer ha hsep hout e)
     (memLp_transferCoeff_movingEndFarCutoff ha hsep hout e)
-    hτ (fun _ hζ ↦ transferCoeff_movingEndFarCutoff_of_four_le _ _ hζ)
+    (fun _ hζ ↦ transferCoeff_movingEndFarCutoff_of_four_le _ _ hζ)
     (fun ζ hζ ↦ by
       rw [movingEndBandChart_chart]
       exact one_le_movingEndBandChart_scale_mul_sqrt e _ (by linarith))

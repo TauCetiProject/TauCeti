@@ -8,20 +8,23 @@ module
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Seminorm
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
+import TauCeti.NumericalAnalysis.FiniteElement.ContinuousRepresentative
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 import TauCeti.NumericalAnalysis.FiniteElement.ShapeRegularity
 
 /-!
 # Polynomial approximation and nodal bounds in the scaled seminorm of a cell
 
-This file proves two local estimates for the scaled seminorm `‖u‖_{Lᵖ(K)} + h_K ‖∇u‖_{Lᵖ(K)}`
+This file proves local estimates for the scaled seminorm `‖u‖_{Lᵖ(K)} + h_K ‖∇u‖_{Lᵖ(K)}`
 (`TauCeti.SimplicialMesh.cellSeminorm`) on a cell `K` of a simplicial mesh with `h_K ≤ σ ρ_K`, for
 `1 ≤ p ≤ ∞` and with constants independent of the mesh and of the cell:
 
 * `TauCeti.SimplicialMesh.exists_cellSeminorm_firstOrder_sub_le`: a `W^{s+1,p}` function, `s ≤ k`,
   is within `C h_K^(s+1) |u|_{s+1,p,K}` of a polynomial of degree at most `k`;
 * `TauCeti.SimplicialMesh.exists_cellSeminorm_lagrangeEquivW1p_le`: a Lagrange function of positive
-  degree with nodal values at most `B` on `K` has scaled seminorm at most `C h_K^(d/p) B`.
+  degree with nodal values at most `B` on `K` has scaled seminorm at most `C h_K^(d/p) B`;
+* `TauCeti.SimplicialMesh.exists_interval_approximation`: on interval meshes there is a conforming
+  Lagrange approximant with first-order error on every cell.
 
 Together they reduce the approximation properties of an operator into the Lagrange space to the
 comparison of its nodal values with those of polynomials.
@@ -144,5 +147,31 @@ theorem exists_sum_mul_cellSeminorm_sq_le_of_abs_le_sum (hk : 0 < k)
     (r := 2) one_le_two hlocal
   simpa only [Real.rpow_two, show (2 : ℝ) - 1 = 1 by norm_num, Real.rpow_one, X, z, N,
     mul_pow, Real.sq_sqrt (measureReal_nonneg)] using h
+
+/-- On interval meshes, every W¹ᵖ function admits a conforming Lagrange approximant of
+degree at most `k` for `k > 0`. On each cell the scaled error is bounded by `D` times the
+product of the cell length and the local Lᵖ norm of the derivative, with `D` depending
+only on `k` and `p`. -/
+theorem exists_interval_approximation (hk : 0 < k) :
+    ∃ D : ℝ, 0 ≤ D ∧ ∀ M : SimplicialMesh 1,
+      ∀ u : W1p volume M.domainOpens p, ∃ v ∈ M.lagrangeSubmoduleW1p k M.domainOpens p,
+        ∀ i, M.cellSeminorm i (u - v) ≤ D * (M.cell i).cellDiam *
+          ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) u)‖ := by
+  obtain ⟨D, hD, h⟩ := exists_globalInterpolation_norm_value_add_mul_norm_gradient_le
+    (d := 1) (p := p) 1 hk (Nat.zero_le k) (by
+      simpa [or_comm, eq_comm] using (Fact.out : 1 ≤ p).eq_or_lt)
+  refine ⟨D, hD, fun M u ↦ ?_⟩
+  obtain ⟨f, hf, hu⟩ := M.hasConnectedStars_one.exists_continuousOn_domain_value_ae_eq
+    (r := 1) (p := p) (by simpa [or_comm, eq_comm] using (Fact.out : 1 ≤ p).eq_or_lt) u
+  obtain ⟨v, hv, he⟩ := M.exists_mem_lagrangeSpace_eqOn_nodes hk f
+  refine ⟨_, (M.lagrangeEquivW1p k p ⟨v, hv⟩).property, fun i ↦ ?_⟩
+  have hlocal := h M (u : Wkp volume M.domainOpens p 1) hf hu ⟨v, hv⟩ he i
+    (by rw [one_mul, (M.cell i).cellDiam_eq_cellInball])
+  dsimp only at hlocal
+  -- The interpolation estimate has order 0 + 1, with Wkp of order one equal to W1p.
+  erw [Wkp.seminorm_one_apply 0, Wkp.firstOrder_zero, Wkp.firstOrder_zero, Wkp.restrictL_one,
+    pow_one] at hlocal
+  rw [cellSeminorm_apply, Affine.Simplex.cellSeminorm_apply]
+  exact hlocal
 
 end TauCeti.SimplicialMesh

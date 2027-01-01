@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Regularity.CurvedBoundary.HigherOrderEstimate
+public import TauCeti.Analysis.PDE.Regularity.CurvedBoundary.SobolevCoefficients
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
@@ -27,8 +27,8 @@ with constants that depend on the ellipticity constants `λ`, `Λ` and on bounds
 coefficients
 (`TauCeti.PDE.exists_lowerOrder_eq_and_norm_le_norm_value_of_locallyLipschitz_fderiv_graph` in
 `TauCeti.Analysis.PDE.Regularity.CurvedBoundary`, and
-`TauCeti.PDE.exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph` in
-`TauCeti.Analysis.PDE.Regularity.CurvedBoundary.HigherOrderEstimate`). Replacing `(a, b, c, F)` by
+`TauCeti.PDE.exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_wkp_top` in
+`TauCeti.Analysis.PDE.Regularity.CurvedBoundary.SobolevCoefficients`). Replacing `(a, b, c, F)` by
 `(a / λ, b / λ, c / λ, F / λ)` changes neither the weak solutions nor the regularity of `u`, and
 normalizes the ellipticity constants to `1` and `Λ / λ`. This file states both estimates in this
 normalized form: the constant depends on `λ` and `Λ` only through a bound `ratio` for `Λ / λ`,
@@ -38,8 +38,13 @@ the coefficient bounds are measured relative to `λ`, and the forcing enters as 
   (in the namespace `TauCeti.PDE`): the global `H²` estimate up to a `C^{1,1}` boundary, for `a`
   uniformly elliptic with constants `λ ≤ Λ ≤ ratio · λ` whose bilinear forms are `K`-Lipschitz
   with `K ≤ M λ`, and `b`, `c` with `‖b‖ ≤ β λ`, `|c| ≤ γ λ`.
+* `exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_wkp_top_of_le_mul`
+  (in the namespace `TauCeti.PDE`): the global `H^{m+2}` estimate up to a `C^{m+2}` boundary, for
+  `a` uniformly elliptic with constants `λ ≤ Λ ≤ ratio · λ` and entries in `W^{m+1,∞}(Ω)` whose
+  seminorms of orders `1, …, m + 1` are at most `A λ`, and `b`, `c` with components in `W^{m,∞}(Ω)`
+  whose seminorms are at most `B λ`.
 * `TauCeti.PDE.exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_le_mul`:
-  the global `H^{m+2}` estimate up to a `C^{m+2}` boundary, for `a` uniformly elliptic with
+  its case of classical coefficients, for `a` uniformly elliptic with
   constants `λ ≤ Λ ≤ ratio · λ` whose entries have derivatives of order at most `m + 1` bounded
   by `A λ`, and `b`, `c` whose derivatives of order at most `m` are bounded by `B λ`.
 
@@ -67,7 +72,7 @@ The local estimates at a flat boundary have the same normalized form
 public section
 
 open MeasureTheory Set TopologicalSpace
-open scoped ContDiff NNReal
+open scoped ContDiff ENNReal NNReal
 
 namespace TauCeti.PDE
 
@@ -134,16 +139,18 @@ theorem exists_lowerOrder_eq_and_norm_le_norm_value_of_locallyLipschitz_fderiv_g
   refine ⟨w, hw, hle.trans_eq ?_⟩
   rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div]
 
-/-- **The global `H^{m+2}` estimate up to a `C^{m+2}` boundary, normalized by the ellipticity
-constant** (Evans, §6.3.2, Theorem 5). Let `m ≥ 0` and let `Ω` be a bounded open set with
-`C^{m+2}` boundary, described as in
-`TauCeti.PDE.exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph`. Let `W` be open with
-`closure Ω ⊆ W`, and fix `ratio`, `A` and `B`. There is a constant `C ≥ 0`, depending only on `Ω`,
-`W`, `m` and these numbers, with the following property. Let `a` be uniformly elliptic on `Ω` with
-constants `λ ≤ Λ ≤ ratio · λ`, with entries of class `C^{m+1}` on `W` whose derivatives of order at
-most `m + 1` are bounded by `A λ` on `Ω`, and let the drift `b` and the mass `c` be of class `Cᵐ`
-on `Ω`, with derivatives of order at most `m` bounded by `B λ` there. Then every weak solution
-`u ∈ H¹₀(Ω)` of the Dirichlet problem
+/-- **The global `H^{m+2}` estimate up to a `C^{m+2}` boundary for coefficients of Sobolev class,
+normalized by the ellipticity constant** (Evans, §6.3.2, Theorems 4 and 5). Let `m ≥ 0` and let `Ω`
+be a bounded open set with `C^{m+2}` boundary, described as in
+`TauCeti.PDE.exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_wkp_top`, and fix
+`ratio`, `A` and `B`. There is a constant `C ≥ 0`, depending only on `Ω`, `m` and these numbers,
+with the following property. Let `a` be uniformly elliptic on `Ω` with constants
+`λ ≤ Λ ≤ ratio · λ`, with entries the values of `Aⁱʲ ∈ W^{m+1,∞}(Ω)`, and let the components of the
+drift `b` and the mass `c` be the values of `Bᵢ, C₀ ∈ W^{m,∞}(Ω)`, with
+
+`|Aⁱʲ|_{l,∞} ≤ A λ` (`1 ≤ l ≤ m + 1`), `|Bᵢ|_{l,∞} ≤ B λ` and `|C₀|_{l,∞} ≤ B λ` (`l ≤ m`).
+
+Then every weak solution `u ∈ H¹₀(Ω)` of the Dirichlet problem
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟨b, ∇u⟩ + c u = F` in `Ω`, `u = 0` on `∂Ω`, with `F ∈ W^{m,2}(Ω)`,
 
@@ -153,21 +160,86 @@ is the value of some `w ∈ W^{m+2,2}(Ω)` with
 
 The equation is invariant under dividing `(a, b, c, F)` by `λ`, which normalizes the ellipticity
 constants to `1` and `Λ / λ`; so `λ` and `Λ` enter only through `Λ / λ`, while the coefficient
-bounds and the forcing are measured relative to `λ`. Compare
-`TauCeti.PDE.exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph`, whose constant
-depends on `λ`, `Λ`, `A` and `B` separately. -/
-theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_le_mul
-    {W : Opens (EuclideanSpace ℝ ι)}
+bounds and the forcing are measured relative to `λ`. -/
+theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_wkp_top_of_le_mul
     (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (m : ℕ)
     (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
       ∃ (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
         e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ (m + 2) γ ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
-    (hW : closure (Omega : Set (EuclideanSpace ℝ ι)) ⊆ W) (ratio A B : ℝ) :
+    (ratio A B : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+      {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ} {lam Lam : ℝ}
+      (Aij : ι → ι → Wkp mu Omega ∞ (m + 1)) (Bi : ι → Wkp mu Omega ∞ m) (C₀ : Wkp mu Omega ∞ m),
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ ratio * lam →
+      (∀ i j, (Wkp.value (m + 1) (Aij i j) : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega]
+        fun x => a x i j) →
+      (∀ i j l (hl : l ≤ m + 1), 1 ≤ l → Wkp.seminorm (m + 1) l hl (Aij i j) ≤ A * lam) →
+      (∀ i, (Wkp.value m (Bi i) : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] fun x => b x i) →
+      (Wkp.value m C₀ : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] c →
+      (∀ i l (hl : l ≤ m), Wkp.seminorm m l hl (Bi i) ≤ B * lam) →
+      (∀ l (hl : l ≤ m), Wkp.seminorm m l hl C₀ ≤ B * lam) →
+      ∀ {F : Wkp mu Omega 2 m} {u : W1p mu Omega 2}, u ∈ w1p0Submodule mu Omega 2 →
+        (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+          ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
+        ∃ w : Wkp mu Omega 2 (m + 2), Wkp.value (m + 2) w = W1p.value u ∧
+          ‖w‖ ≤ C * (‖W1p.value u‖ + ‖F‖ / lam) := by
+  obtain ⟨C, hC0, hC⟩ := exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_wkp_top
+    (mu := mu) hΩ m hbdry 1 ratio A B
+  refine ⟨C, hC0, fun {a b c lam Lam} Aij Bi C₀ ha hratio hAij hA hBi hC₀ hB hCB {F u} hu0 hu => ?_⟩
+  have hlam := ha.pos
+  -- Dividing an element of `W^{k,∞}(Ω)` by `λ` divides its values and its seminorms by `λ`.
+  have hval {k : ℕ} (X : Wkp mu Omega ∞ k) {f : EuclideanSpace ℝ ι → ℝ}
+      (hX : (Wkp.value k X : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] f) :
+      (Wkp.value k (lam⁻¹ • X) : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega]
+        fun x => lam⁻¹ * f x := by
+    filter_upwards [Wkp.value_smul_ae k lam⁻¹ X, hX] with x h₁ h₂
+    rw [h₁, Pi.smul_apply, h₂, smul_eq_mul]
+  have hsemi {k l : ℕ} (hl : l ≤ k) (X : Wkp mu Omega ∞ k) {R : ℝ}
+      (hX : Wkp.seminorm k l hl X ≤ R * lam) : Wkp.seminorm k l hl (lam⁻¹ • X) ≤ R := by
+    rwa [map_smul_eq_mul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_le_iff₀' hlam]
+  obtain ⟨w, hw, hle⟩ := hC (a := lam⁻¹ • a) (b := lam⁻¹ • b) (c := lam⁻¹ • c) (F := lam⁻¹ • F)
+    (fun i j => lam⁻¹ • Aij i j) (fun i => lam⁻¹ • Bi i) (lam⁻¹ • C₀)
+    (ha.inv_smul_of_le_mul hratio) (fun i j => hval _ (hAij i j))
+    (fun i j l hl hl1 => hsemi hl _ (hA i j l hl hl1)) (fun i => hval _ (hBi i)) (hval _ hC₀)
+    (fun i l hl => hsemi hl _ (hB i l hl)) (fun l hl => hsemi hl _ (hCB l hl)) hu0 fun v =>
+      energyFormH1_smul_coefficients_eq_integral_mul_of_eq lam⁻¹ (Wkp.value_smul_ae m lam⁻¹ F)
+        (hu v)
+  refine ⟨w, hw, hle.trans_eq ?_⟩
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div]
+
+/-- **The global `H^{m+2}` estimate up to a `C^{m+2}` boundary, normalized by the ellipticity
+constant** (Evans, §6.3.2, Theorem 5). Let `m ≥ 0` and let `Ω` be a bounded open set with
+`C^{m+2}` boundary, described as in
+`TauCeti.PDE.exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_wkp_top`, and fix
+`ratio`, `A` and `B`. There is a constant `C ≥ 0`, depending only on `Ω`, `m` and these numbers,
+with the following property. Let `a` be uniformly elliptic on `Ω` with constants
+`λ ≤ Λ ≤ ratio · λ`, with entries of class `C^{m+1}` on `Ω` whose derivatives of order at most
+`m + 1` are bounded by `A λ` there, and let the drift `b` and the mass `c` be of class `Cᵐ` on `Ω`,
+with derivatives of order at most `m` bounded by `B λ` there. Then every weak solution
+`u ∈ H¹₀(Ω)` of the Dirichlet problem
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) + ⟨b, ∇u⟩ + c u = F` in `Ω`, `u = 0` on `∂Ω`, with `F ∈ W^{m,2}(Ω)`,
+
+is the value of some `w ∈ W^{m+2,2}(Ω)` with
+
+`‖w‖_{W^{m+2,2}(Ω)} ≤ C (‖u‖_{L²(Ω)} + ‖F‖_{W^{m,2}(Ω)} / λ)`.
+
+This is the case of classical coefficients of
+`exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_wkp_top_of_le_mul`. Compare
+`TauCeti.PDE.exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph`, whose constant
+depends on `λ`, `Λ`, `A` and `B` separately. -/
+theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_le_mul
+    (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (m : ℕ)
+    (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
+      ∃ (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ (m + 2) γ ∧
+          ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
+    (ratio A B : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ} {lam Lam : ℝ},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ ratio * lam →
-      (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) W) →
+      (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) Omega) →
       (∀ i j l, l ≤ m + 1 → ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)),
         ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ A * lam) →
       ContDiffOn ℝ m b Omega → ContDiffOn ℝ m c Omega →
@@ -178,28 +250,24 @@ theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_le_mul
           ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
         ∃ w : Wkp mu Omega 2 (m + 2), Wkp.value (m + 2) w = W1p.value u ∧
           ‖w‖ ≤ C * (‖W1p.value u‖ + ‖F‖ / lam) := by
-  obtain ⟨C, hC0, hC⟩ := exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph
-    (mu := mu) hΩ m hbdry hW 1 ratio A B
+  obtain ⟨C, hC0, hC⟩ :=
+    exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_wkp_top_of_le_mul (mu := mu)
+      hΩ m hbdry ratio (max A 0) (max B 0)
   refine ⟨C, hC0,
     fun {a b c lam Lam} ha hratio hdiff hA hb hc hbB hcB {F u} hu0 hu => ?_⟩
   have hlam := ha.pos
-  obtain ⟨w, hw, hle⟩ := hC (a := lam⁻¹ • a) (b := lam⁻¹ • b) (c := lam⁻¹ • c) (F := lam⁻¹ • F)
-    (ha.inv_smul_of_le_mul hratio) (fun i j => (hdiff i j).const_smul lam⁻¹)
-    (fun i j l hl x hx => by
-      simp only [Pi.smul_apply, Matrix.smul_apply]
-      rw [iteratedFDeriv_fun_const_smul_apply, norm_inv_smul_le_iff hlam]
-      exact (hA i j l hl x hx).trans_eq (mul_comm _ _))
-    (hb.const_smul lam⁻¹) (hc.const_smul lam⁻¹)
-    (fun l hl x hx => by
-      rw [Pi.smul_def, iteratedFDeriv_fun_const_smul_apply, norm_inv_smul_le_iff hlam]
-      exact (hbB l hl x hx).trans_eq (mul_comm _ _))
-    (fun l hl x hx => by
-      rw [Pi.smul_def, iteratedFDeriv_fun_const_smul_apply, norm_inv_smul_le_iff hlam]
-      exact (hcB l hl x hx).trans_eq (mul_comm _ _)) hu0 fun v =>
-      energyFormH1_smul_coefficients_eq_integral_mul_of_eq lam⁻¹ (Wkp.value_smul_ae m lam⁻¹ F)
-        (hu v)
-  refine ⟨w, hw, hle.trans_eq ?_⟩
-  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div]
+  have hle (R : ℝ) : R * lam ≤ max R 0 * lam := by gcongr; exact le_max_left _ _
+  -- The coefficients are values of elements of `W^{m+1,∞}(Ω)` and `W^{m,∞}(Ω)`.
+  choose Aij hAij hAs using fun i j => Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn
+    (mu := mu) (Omega := Omega) (m + 1) (hdiff i j) (R := fun _ => max A 0 * lam)
+    (fun _ _ => by positivity) fun l hl x hx => (hA i j l hl x hx).trans (hle A)
+  obtain ⟨Bi, hBi, hBs⟩ := Wkp.exists_forall_value_ae_eq_and_seminorm_le_of_contDiffOn (mu := mu)
+    m hb (R := fun _ => max B 0 * lam) (fun _ _ => by positivity)
+    fun l hl x hx => (hbB l hl x hx).trans (hle B)
+  obtain ⟨C₀, hC₀, hCs⟩ := Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn (mu := mu)
+    (Omega := Omega) m hc (R := fun _ => max B 0 * lam) (fun _ _ => by positivity)
+    fun l hl x hx => (hcB l hl x hx).trans (hle B)
+  exact hC Aij Bi C₀ ha hratio hAij (fun i j l hl _ => hAs i j l hl) hBi hC₀ hBs hCs hu0 hu
 
 /-! ### The local estimates -/
 
