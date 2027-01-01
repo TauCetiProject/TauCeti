@@ -19,7 +19,8 @@ of `GL m R`, which carries the topology of `Units`: it is the preimage, under th
 coercion to matrices, of the vanishing locus of the entries below the diagonal blocks. So the
 quotient `GL m R ⧸ blockTriangularGroup R b` is Hausdorff whenever `GL m R` is a topological group.
 The upper triangular subgroup `TauCeti.upperTriangularGroup ι R` is the case of the identity
-ranking.
+ranking. The projection of the upper triangular subgroup onto the diagonal torus is continuous for
+every topology on `R`.
 
 ## Main results
 

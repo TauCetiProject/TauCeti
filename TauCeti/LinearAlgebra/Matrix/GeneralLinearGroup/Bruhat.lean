@@ -73,6 +73,10 @@ the Weyl element.
 * `TauCeti.GL2Borel.inv_weyl_mul_torusHom_mul_weyl`: conjugating a diagonal matrix by the Weyl
   element swaps its two entries.
 * `TauCeti.GL2Borel.torusHom_mul_weyl`: the same fact, without the inverse of the Weyl element.
+* `TauCeti.GL2Borel.weyl_mul_upperRightHom`: the factorization of `w !![1, x; 0, 1]`, for a unit
+  `x`, as an upper triangular matrix times a lower unipotent one.
+* `TauCeti.GL2Borel.weyl_mul_upperRightHom_mul_mk`: moving an upper triangular matrix past
+  `w !![1, x; 0, 1]`.
 * `TauCeti.GL2Borel.isUnit_apply_one_zero_of_apply_zero_zero_eq_zero`: if the upper-left entry of an
   element of `GL₂` vanishes, then its lower-left entry is a unit.
 * `TauCeti.GL2Borel.quotientMk_eq_quotientMk_transvectionUnit`: a matrix whose upper-left entry
@@ -199,6 +203,30 @@ theorem torusHom_mul_weyl (p : Rˣ × Rˣ) :
     ((torusHom p : GL2Borel R) : GL (Fin 2) R) * GL2WeylElement R =
       GL2WeylElement R * ((torusHom (p.2, p.1) : GL2Borel R) : GL (Fin 2) R) := by
   rw [← inv_weyl_mul_torusHom_mul_weyl, mul_assoc, mul_inv_cancel_left]
+
+/-- For a unit `x`, the element `w n(x)` of the big cell, where `n(x) = !![1, x; 0, 1]`, is the
+product of the upper triangular matrix `!![-x⁻¹, 1; 0, x]` and the lower unipotent matrix
+`w n(x⁻¹) w = !![1, 0; x⁻¹, 1]`. -/
+theorem weyl_mul_upperRightHom (x : Rˣ) :
+    GL2WeylElement R * Matrix.GeneralLinearGroup.upperRightHom (x : R) =
+      mk (-x⁻¹) x 1 * (GL2WeylElement R *
+        Matrix.GeneralLinearGroup.upperRightHom ((x⁻¹ : Rˣ) : R) * GL2WeylElement R) := by
+  refine Matrix.GeneralLinearGroup.ext fun i j => ?_
+  fin_cases i <;> fin_cases j <;>
+    simp [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two,
+      Matrix.GeneralLinearGroup.upperRightHom]
+
+/-- Moving an upper triangular matrix from the right of `w n(x)` to the left swaps its diagonal
+entries and changes `x` by an affine map:
+`w n(x) !![a, b; 0, d] = !![d, 0; 0, a] w n(a⁻¹ (b + x d))`, where `n(x) = !![1, x; 0, 1]`. -/
+theorem weyl_mul_upperRightHom_mul_mk (a d : Rˣ) (b x : R) :
+    GL2WeylElement R * Matrix.GeneralLinearGroup.upperRightHom x * mk a d b =
+      mk d a 0 * (GL2WeylElement R *
+        Matrix.GeneralLinearGroup.upperRightHom ((a⁻¹ : Rˣ) * (b + x * d))) := by
+  refine Matrix.GeneralLinearGroup.ext fun i j => ?_
+  fin_cases i <;> fin_cases j <;>
+    simp [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two,
+      Matrix.GeneralLinearGroup.upperRightHom]
 
 /-- The lower-left entry of an invertible matrix whose upper-left entry vanishes is a unit. -/
 theorem isUnit_apply_one_zero_of_apply_zero_zero_eq_zero {g : GL (Fin 2) R} (h : g 0 0 = 0) :
