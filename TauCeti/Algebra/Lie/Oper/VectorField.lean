@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Oper.FunctionAlgebra
+public import TauCeti.Algebra.Lie.Sl2.Centralizer
 public import TauCeti.RingTheory.LaurentSeries.ContinuousDerivation
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLaurentSeries.VectorField
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Regular
@@ -13,7 +14,6 @@ import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Basis
-import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 /-!
 # The action of vector fields on functions of opers
@@ -69,8 +69,6 @@ connections. So `a ∂_X ↦ -D_a` is a homomorphism of Lie algebras
 * `IsSl2Triple.lie_operFunctionLieDeriv`: the commutator.
 * `IsSl2Triple.operFunctionLieDeriv_mem_regularIdeal`: the vector fields in `R[[X]] ∂_X` preserve
   the ideal of the regular opers.
-* `IsSl2Triple.evalFirstOrder_operFunctionCoordChange`: the differential of the action of formal
-  coordinates.
 
 ## References
 
@@ -242,31 +240,6 @@ variable {K 𝔤 ν R : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra
   (hρ : DirectSum.IsInternal fun j : ℤ ↦ (ad K 𝔤 ((2 : K)⁻¹ • h)).eigenspace (j : K))
   (p : Basis ν K (ad K 𝔤 e).ker)
 
-private theorem sum_operCoordinatesChange_tmul [Invertible (2 : R)] (φ : FormalCoordinate R)
-    (q : ν → R⸨X⸩) : ∑ j, t.operCoordinatesChange hρ p φ q j ⊗ₜ[K] (p j : 𝔤) =
-      t.operCoordChange hρ φ (∑ j, q j ⊗ₜ[K] (p j : 𝔤)) := by
-  simpa only [sliceConnection_def, add_right_inj] using
-    t.sliceConnection_operCoordinatesChange hρ p φ q
-
-/-- **The change of coordinate `q ↦ q^φ` is an affine map**, with linear part `w ↦ w^φ - 0^φ`, over
-the constants. -/
-theorem operCoordinatesChange_add_C_mul (φ : FormalCoordinate R) (q w : ν → R⸨X⸩) (c : R) :
-    t.operCoordinatesChange hρ p φ (fun j ↦ q j + HahnSeries.C c * w j) = fun j ↦
-      t.operCoordinatesChange hρ p φ q j + HahnSeries.C c *
-        (t.operCoordinatesChange hρ p φ w j - t.operCoordinatesChange hρ p φ 0 j) := by
-  let _ : Invertible (2 : R) :=
-    invertibleTwoOfRingHom (algebraMap K R)
-  have hc : (LaurentSeries.substAlgEquivRestrictScalars K φ).toAlgHom (HahnSeries.C c) =
-      HahnSeries.C c := by
-    simp
-  refine p.sum_tmul_coe_injective (A := R⸨X⸩) ?_
-  simp only [TensorProduct.add_tmul, Finset.sum_add_distrib, ← smul_eq_mul (_ : R⸨X⸩),
-    ← TensorProduct.smul_tmul' (_ : R⸨X⸩), ← Finset.smul_sum, TensorProduct.sub_tmul,
-    Finset.sum_sub_distrib, sum_operCoordinatesChange_tmul, operCoordChange_eq_sub, map_add,
-    gradedPullback_smul, hc, map_zero, TensorProduct.zero_tmul, Pi.zero_apply,
-    Finset.sum_const_zero]
-  module
-
 /-- **The infinitesimal action is the first-order part of the change of coordinate**: along
 `X + ε a`, where `ε² = 0` and `ε a(0) = 0`, the coordinates `q` change to `q + ε δ_a q`. -/
 theorem operCoordinatesChange_infinitesimal {ε : R} (hε : ε ^ 2 = 0) {a : R⟦X⟧}
@@ -358,17 +331,23 @@ theorem continuous_operFunctionLieDeriv_uncurry :
   have hK : ContinuousConstSMul K ℱ := ⟨fun c ↦ by
     simpa only [algebraMap_smul] using continuous_const_smul (T := ℱ) (algebraMap K R c)⟩
   have hδ : Continuous ∂ := continuous_derivative ν R
-  refine continuous_vectorField_uncurry.comp (.prodMk (continuous_pi fun j ↦ ?_) continuous_snd)
   have ha : Continuous fun y : HahnModule ℤ R R × 𝒜 ↦
       ofLaurentSeries ν R ((HahnModule.of R).symm y.1) :=
     (continuous_ofLaurentSeries ν R).comp continuous_fst
-  refine .sub (.add (ha.mul continuous_const) (.mul (hδ.comp ha) continuous_const)) ?_
-  exact ((((hδ.comp hδ).comp hδ).comp ha).const_smul _).const_smul _
+  have hv : Continuous fun y : HahnModule ℤ R R × 𝒜 ↦ t.operCoordinatesLieDeriv p ∂
+      (ofLaurentSeries ν R ((HahnModule.of R).symm y.1)) (universalTuple R) := by
+    refine continuous_pi fun j ↦ ?_
+    simp only [operCoordinatesLieDeriv_apply]
+    refine .sub (.add (ha.mul continuous_const) (.mul (hδ.comp ha) continuous_const)) ?_
+    exact ((((hδ.comp hδ).comp hδ).comp ha).const_smul _).const_smul _
+  simp only [operFunctionLieDeriv_apply]
+  exact continuous_vectorField_uncurry.comp (hv.prodMk continuous_snd)
 
 /-- The derivation `D_a` is continuous. -/
 @[fun_prop]
-theorem continuous_operFunctionLieDeriv (a : R⸨X⸩) : Continuous (t.operFunctionLieDeriv p a) :=
-  continuous_vectorField _
+theorem continuous_operFunctionLieDeriv (a : R⸨X⸩) : Continuous (t.operFunctionLieDeriv p a) := by
+  rw [operFunctionLieDeriv_apply]
+  exact continuous_vectorField _
 
 /-- **The values of the action**: `u(q + ε δ_a q) = u(q) + ε (D_a u)(q)`, for every tuple `q` of
 Laurent series over a commutative `R`-algebra `S`. -/
@@ -468,8 +447,7 @@ theorem operFunctionLieDeriv_mem_regularIdeal (a : R⟦X⟧) {u : 𝒜} (hu : u 
     simp only [coe_ofPowerSeriesAlg, hq'] at h
     rw [h]
     congr 1
-    rw [mapAlgHom_apply]
-    exact (HahnSeries.map_ofPowerSeries (algebraMap R (Stage ν R 0)) a).symm
+    rw [mapAlgHom_ofId_apply, mapRingHom_apply, HahnSeries.map_ofPowerSeries]
   have h := t.evalFirstOrder_operCoordinatesLieDeriv p (a : R⸨X⸩) (genericTuple ν R 0) u
   rw [evalFirstOrder_eq_zero_of_proj_eq_zero _ _ (isPoleBound_genericTuple ν R 0)
     (hr _ (isPoleBound_genericTuple ν R 0)) (mem_regularIdeal_iff.1 hu), eval_genericTuple] at h
@@ -490,8 +468,7 @@ theorem eval_operCoordinatesChange_infinitesimal [CharZero K] [FiniteDimensional
         ε * eval q (exists_isPoleBound _) (t.operFunctionLieDeriv p (a : R⸨X⸩) u) := by
   have haS : ((a.map (algebraMap R S) : S⟦X⟧) : S⸨X⸩) =
       mapAlgHom (Algebra.ofId R S) (a : R⸨X⸩) := by
-    rw [mapAlgHom_apply]
-    exact (HahnSeries.map_ofPowerSeries (algebraMap R S) a).symm
+    rw [mapAlgHom_ofId_apply, mapRingHom_apply, HahnSeries.map_ofPowerSeries]
   simp only [operCoordinatesChange_infinitesimal, haS]
   rw [eval_add_C_mul (exists_isPoleBound _) (exists_isPoleBound _) (by rw [← sq, hε]),
     evalFirstOrder_operCoordinatesLieDeriv]
@@ -519,7 +496,7 @@ def operFunctionLieDerivHom : continuousDerivationsLieSubalgebra K →ₗ⁅K⁆
         ξ.val (single 1 1) * relativeLaurentSeriesDerivation K K (η.val (single 1 1)) -
           η.val (single 1 1) * relativeLaurentSeriesDerivation K K (ξ.val (single 1 1)) := by
       simpa only [relativeLaurentSeriesDerivation_apply] using
-        continuousDerivations_lie_apply_single_one ξ η
+        continuousDerivationsLieSubalgebra_lie_apply_single_one ξ η
     rw [h, neg_lie, lie_neg, neg_neg, lie_operFunctionLieDeriv]
 
 /-- The vector field `ξ = ξ(X) ∂_X` acts by `-D_(ξ(X))`. -/
@@ -531,36 +508,6 @@ theorem operFunctionLieDerivHom_apply (ξ : continuousDerivationsLieSubalgebra K
 
 variable [CharZero K] [FiniteDimensional K 𝔤]
   (hρ : DirectSum.IsInternal fun j : ℤ ↦ (ad K 𝔤 ((2 : K)⁻¹ • h)).eigenspace (j : K))
-
-/-- **The differential of the action of formal coordinates on functions**: if `φ u` is the function
-`q ↦ u(q^φ)`, then `(φ u)(q + ε w) = u(q^φ + ε (w^φ - 0^φ))`. -/
-theorem evalFirstOrder_operFunctionCoordChange (φ : FormalCoordinate K) {S : Type*} [CommRing S]
-    [Algebra K S] (q w : ν → S⸨X⸩) (u : LaurentCoordinateAlgebra ν K) :
-    evalFirstOrder q w (exists_isPoleBound _) (exists_isPoleBound _)
-        (t.operFunctionCoordChange hρ p φ u) =
-      evalFirstOrder (t.operCoordinatesChange hρ p (FormalCoordinate.map (algebraMap K S) φ) q)
-        (t.operCoordinatesChange hρ p (FormalCoordinate.map (algebraMap K S) φ) w -
-          t.operCoordinatesChange hρ p (FormalCoordinate.map (algebraMap K S) φ) 0)
-        (exists_isPoleBound _) (exists_isPoleBound _) u := by
-  have hd (q w : ν → S⸨X⸩) :
-      (fun j ↦ (dualNumberEquiv (A := S) S).symm (inl (q j) + inr (w j))) =
-        fun j ↦ (q j).map (inlAlgHom K S S) +
-          HahnSeries.C (DualNumber.eps : DualNumber S) * (w j).map (inlAlgHom K S S) := by
-    ext j n <;> simp
-  have hφ : FormalCoordinate.map (algebraMap K (DualNumber S)) φ =
-      FormalCoordinate.map (inlAlgHom K S S : S →+* DualNumber S)
-        (FormalCoordinate.map (algebraMap K S) φ) := by
-    rw [← FormalCoordinate.map_comp, AlgHom.comp_algebraMap]
-  have h0 (j : ν) := t.map_operCoordinatesChange hρ p (inlAlgHom K S S)
-    (FormalCoordinate.map (algebraMap K S) φ) 0 j
-  rw [evalFirstOrder_eq_eval _ _ (exists_isPoleBound _), eval_operFunctionCoordChange_map,
-    evalFirstOrder_eq_eval _ _ (exists_isPoleBound _)]
-  simp only [hd, hφ, operCoordinatesChange_add_C_mul, ← map_operCoordinatesChange]
-  congr 2
-  ext1 j
-  simp only [← mapAlgHom_apply] at h0 ⊢
-  rw [Pi.sub_apply, map_sub, h0]
-  simp [Pi.zero_def]
 
 /-- **The actions of vector fields and of formal coordinates are compatible**: if `φ u` is the
 function `q ↦ u(q^φ)`, then `D_a (φ u) = φ (D_b u)`, where `b = a(φ) / φ'` is the coefficient of the

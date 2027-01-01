@@ -83,9 +83,16 @@ private def vectorFieldAux (v : ι → ℱ) : Derivation k 𝒜 𝒜 :=
   (CompletedDifferential.lift (.id 𝒜) (fun _ ↦ exists_nat_forall_mul_mem_of_mem_nhds_zero) _
     (tendsto_coeff_comap_snd v)).compDer (d ι k)
 
+private theorem vectorFieldAux_apply (v : ι → ℱ) (f : 𝒜) :
+    vectorFieldAux v f = CompletedDifferential.lift (.id 𝒜)
+      (fun _ ↦ exists_nat_forall_mul_mem_of_mem_nhds_zero) _
+        (tendsto_coeff_comap_snd v) (d ι k f) :=
+  rfl
+
 private theorem continuous_vectorFieldAux_uncurry :
-    Continuous fun y : (ι → ℱ) × 𝒜 ↦ vectorFieldAux y.1 y.2 :=
-  (CompletedDifferential.continuous_lift_uncurry _ tendsto_coeff_comap_snd
+    Continuous fun y : (ι → ℱ) × 𝒜 ↦ vectorFieldAux y.1 y.2 := by
+  simp only [vectorFieldAux_apply]
+  exact (CompletedDifferential.continuous_lift_uncurry _ tendsto_coeff_comap_snd
     tendsto_coeff_uncurry fun p ↦ (continuous_coeff p.2).comp (continuous_apply p.1)).comp
     (continuous_id.prodMap continuous_d)
 
@@ -93,8 +100,8 @@ private theorem continuous_vectorFieldAux (v : ι → ℱ) : Continuous (vectorF
   continuous_vectorFieldAux_uncurry.comp (.prodMk_right v)
 
 private theorem vectorFieldAux_coord (v : ι → ℱ) (i : ι) (j : ℤ) :
-    vectorFieldAux v (coord i j) = coeff j (v i) :=
-  CompletedDifferential.lift_d_coord _ _ i j
+    vectorFieldAux v (coord i j) = coeff j (v i) := by
+  rw [vectorFieldAux_apply, CompletedDifferential.lift_d_coord]
 
 /-- **The derivation of a vector field.** A finite tuple `v` of completed Laurent series over the
 functions of tuples `q` of Laurent series is a vector field `q ↦ v(q)`. It defines the derivation
@@ -151,8 +158,10 @@ theorem lie_vectorField (v w : ι → ℱ) :
       vectorField fun i ↦ mapDerivation (vectorField v) (continuous_vectorField v) (w i) -
         mapDerivation (vectorField w) (continuous_vectorField w) (v i) :=
   derivation_ext_of_continuous
-    (((continuous_vectorField v).comp (continuous_vectorField w)).sub
-      ((continuous_vectorField w).comp (continuous_vectorField v)))
+    ((continuous_congr <| Derivation.commutator_apply (D1 := vectorField v)
+        (D2 := vectorField w)).2 <|
+      ((continuous_vectorField v).comp (continuous_vectorField w)).sub
+        ((continuous_vectorField w).comp (continuous_vectorField v)))
     (continuous_vectorField _) fun i j ↦ by simp [Derivation.commutator_apply]
 
 /-- **The values of the derivative along a vector field.** Let `v(q)` be the value at `q` of the
@@ -201,8 +210,9 @@ theorem residueFunctional_single (i : ι) (n : ℤ) (c : k) :
 
 /-- The function `Res(a q_i dt)` depends continuously on `a`. -/
 theorem continuous_residueFunctional (i : ι) :
-    Continuous fun a : HahnModule ℤ k k ↦ residueFunctional i ((HahnModule.of k).symm a) :=
-  (continuous_coeff (-1)).comp ((continuous_ofLaurentSeries ι k).mul continuous_const)
+    Continuous fun a : HahnModule ℤ k k ↦ residueFunctional i ((HahnModule.of k).symm a) := by
+  simp only [residueFunctional_apply]
+  exact (continuous_coeff (-1)).comp ((continuous_ofLaurentSeries ι k).mul continuous_const)
 
 section Value
 

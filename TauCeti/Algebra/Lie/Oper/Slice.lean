@@ -112,13 +112,6 @@ theorem gradedPullback_one_tmul_f (σ : B →ₐ[K] B') (v : B'ˣ) :
   simp [gradedPullback_tmul_of_mem hρ σ v t.f_mem_eigenspace_ad_inv_two_smul,
     TensorProduct.smul_tmul']
 
-/-- The centralizer of `e` is stable under `ad (h / 2)`. -/
-theorem lie_inv_two_smul_h_mem_ker_ad_e {x : 𝔤} (hx : x ∈ (ad K 𝔤 e).ker) :
-    ⁅(2 : K)⁻¹ • h, x⁆ ∈ (ad K 𝔤 e).ker := by
-  rw [ad_eq_toEnd] at hx ⊢
-  rw [smul_lie]
-  exact Submodule.smul_mem _ _ (t.lie_h_mem_ker_toEnd_e hx)
-
 /-- The graded pullback preserves the centralizer of `e`. -/
 theorem gradedPullback_mem_ker_ad_e (σ : B →ₐ[K] B') (v : B'ˣ) {q : B ⊗[K] 𝔤}
     (hq : q ∈ (ad K 𝔤 e).ker.baseChange B) :

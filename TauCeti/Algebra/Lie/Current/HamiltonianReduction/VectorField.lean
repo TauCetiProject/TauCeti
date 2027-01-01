@@ -24,7 +24,7 @@ every Laurent series `a`, and computes its Hamiltonian.
   function `H_a = Res(a q dt)`, and `D_a = {H_a, ·}` for the explicit bracket
   `TauCeti.ProjectiveGeneralLinear.completedOperPoisson` on functions of `PGL₂`-opers. This holds
   over every commutative `K`-algebra `R` in which `2` is invertible
-  (`TauCeti.ProjectiveGeneralLinear.completedOperPoisson_residueFunctional`). The function `H_a` is
+  (`IsSl2Triple.completedOperPoisson_residueFunctional`). The function `H_a` is
   `TauCeti.LaurentCoordinateAlgebra.residueFunctional`.
 * For a split semisimple Lie algebra and a nondegenerate invariant form `κ`, the Hamiltonian for the
   Drinfeld–Sokolov bracket is `Res(a T dt)`, where `T = ∑ l, κ(f, p_l) q_l` is the energy–momentum
@@ -48,7 +48,7 @@ constant gradient `a`.
 
 ## Main results
 
-* `TauCeti.ProjectiveGeneralLinear.operCoordinatesLieDeriv_eq_operLieDeriv`: in rank one the
+* `IsSl2Triple.operCoordinatesLieDeriv_eq_projectiveGeneralLinear_operLieDeriv`: in rank one the
   infinitesimal change of coordinate is `a q' + 2 a' q - (1/2) a'''`.
 * The theorems named above.
 
@@ -86,7 +86,8 @@ include hp in
 /-- **The infinitesimal change of coordinate in rank one.** If `ker (ad e)` has the basis
 `p () = e`, then the coordinate `q` of `d + (f + q(t) ⊗ e) dt` changes along `a ∂_t` by
 `a q' + 2 a' q - (1/2) a'''`. -/
-theorem operCoordinatesLieDeriv_eq_operLieDeriv (a q : R⸨X⸩) :
+theorem _root_.IsSl2Triple.operCoordinatesLieDeriv_eq_projectiveGeneralLinear_operLieDeriv
+    (a q : R⸨X⸩) :
     t.operCoordinatesLieDeriv p (relativeLaurentSeriesDerivation K R) a (fun _ ↦ q) () =
       operLieDeriv a q := by
   obtain hR | hR := subsingleton_or_nontrivial R
@@ -104,7 +105,7 @@ include hp in
 /-- **The action of vector fields on opers of rank one is Hamiltonian**: if `ker (ad e)` has the
 basis `p () = e`, then the vector field `a ∂_t` acts on the functions of the coordinate `q` of
 `d + (f + q(t) ⊗ e) dt` by `{H_a, ·}`, where `H_a = Res(a q dt)`. -/
-theorem completedOperPoisson_residueFunctional (a : R⸨X⸩) :
+theorem _root_.IsSl2Triple.completedOperPoisson_residueFunctional (a : R⸨X⸩) :
     completedOperPoisson R (residueFunctional () a) = t.operFunctionLieDeriv p a := by
   refine derivation_ext_of_continuous
     ((continuous_completedOperPoisson R).comp (.prodMk_right _))
@@ -112,51 +113,17 @@ theorem completedOperPoisson_residueFunctional (a : R⸨X⸩) :
   ext N : 1
   let _ : Invertible (2 : Stage Unit R N) :=
     invertibleTwoOfRingHom (algebraMap R (Stage Unit R N))
-  have hq : genericTuple Unit R N = fun _ ↦ genericTuple Unit R N () := rfl
+  have hq : genericTuple Unit R N = fun _ ↦ genericTuple Unit R N () := funext fun ⟨⟩ ↦ rfl
   have h₁ := eval_completedOperPoisson_coord (q := genericTuple Unit R N ())
     (residueFunctional () a) j
   have h₂ := congrArg snd
-    (t.evalFirstOrder_operCoordinatesLieDeriv p a (genericTuple Unit R N) (coord () j))
-  rw [evalFirstOrder_coord, hq, operCoordinatesLieDeriv_eq_operLieDeriv t p hp] at h₂
+    (t.evalFirstOrder_operCoordinatesLieDeriv p a (fun _ ↦ genericTuple Unit R N ()) (coord () j))
+  rw [evalFirstOrder_coord,
+    t.operCoordinatesLieDeriv_eq_projectiveGeneralLinear_operLieDeriv p hp] at h₂
   rw [gradient_residueFunctional, Pi.single_eq_same] at h₁
-  rw [← eval_genericTuple]
-  exact h₁.trans (by simpa only [snd_add, snd_inl, snd_inr, zero_add] using h₂)
-
-/-- **The Hamiltonians of vector fields form a central extension**: the functions
-`H_a = Res(a q dt)` satisfy `{H_a, H_b} = H_(a' b - a b') - (1/2) Res(b a''' dt)`. -/
-theorem completedOperPoisson_residueFunctional_residueFunctional (a b : R⸨X⸩) :
-    completedOperPoisson R (residueFunctional () a) (residueFunctional () b) =
-      residueFunctional () (relativeLaurentSeriesDerivation R R a * b -
-        a * relativeLaurentSeriesDerivation R R b) -
-          algebraMap R _ (⅟2 * (b * relativeLaurentSeriesDerivation R R
-            (relativeLaurentSeriesDerivation R R (relativeLaurentSeriesDerivation R R a))).coeff
-              (-1)) := by
-  ext N : 1
-  let _ : Invertible (2 : Stage Unit R N) :=
-    invertibleTwoOfRingHom (algebraMap R (Stage Unit R N))
-  -- `g` extends the scalars of Laurent series from `R` to the stage.
-  let g := HahnSeries.mapAlgHom (Γ := ℤ) (Algebra.ofId R (Stage Unit R N))
-  have hg (x : R⸨X⸩) (n : ℤ) : algebraMap R (Stage Unit R N) (x.coeff n) = (g x).coeff n := by
-    simp [g, Algebra.ofId_apply]
-  have hgD (x : R⸨X⸩) : g (relativeLaurentSeriesDerivation R R x) =
-      LaurentSeries.derivative (Stage Unit R N) (g x) := by
-    rw [← relativeLaurentSeriesDerivation_apply R, relativeLaurentSeriesDerivation_mapAlgHom]
-  have hab : g (relativeLaurentSeriesDerivation R R a * b -
-      a * relativeLaurentSeriesDerivation R R b) =
-      LaurentSeries.derivative (Stage Unit R N) (g a) * g b -
-        g a * LaurentSeries.derivative (Stage Unit R N) (g b) := by
-    rw [map_sub, map_mul, map_mul, hgD, hgD]
-  have h := residueProductPairing_operLieDeriv (g a) (g b) (genericTuple Unit R N ())
-  rw [← hab, LaurentSeries.residuePairing_apply, Function.iterate_succ_apply',
-    Function.iterate_one] at h
-  rw [← eval_genericTuple, map_sub (eval _ _), eval_residueFunctional, AlgHom.commutes,
-    map_mul (algebraMap R _), TauCeti.map_invOf_ofNat (algebraMap R _), hg, map_mul g, hgD, hgD,
-    hgD, LaurentSeries.residueProductPairing_apply, mul_comm (HahnSeries.mapAlgHom _ _),
-    ← LaurentSeries.residueProductPairing_apply]
-  refine (eval_completedOperPoisson (q := genericTuple Unit R N ()) _ _).trans ?_
-  rw [gradient_residueFunctional, gradient_residueFunctional, Pi.single_eq_same,
-    Pi.single_eq_same]
-  exact h
+  simp only [snd_add, snd_inl, snd_inr, zero_add] at h₂
+  simp only [← hq, eval_genericTuple] at h₁ h₂
+  exact h₁.trans h₂
 
 end ProjectiveGeneralLinear
 

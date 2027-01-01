@@ -57,7 +57,8 @@ substitutions `1 + ε a D` of `K[ε]⟦X⟧`, for `a ∈ X K⟦X⟧`
 * `TauCeti.continuousDerivations`: the `F`-submodule of continuous derivations, and
   `TauCeti.continuousDerivationsEquiv`: its identification with `F` sending `a` to `a • D`.
 * `TauCeti.continuousDerivationsLieSubalgebra`: continuous derivations as a Lie subalgebra, and
-  `TauCeti.continuousDerivations_lie_apply_single_one`: the coefficient of a commutator.
+  `TauCeti.continuousDerivationsLieSubalgebra_lie_apply_single_one`: the coefficient of a
+  commutator.
 * `TauCeti.mem_powerSeriesPreservingDerivations_iff` and
   `TauCeti.mem_maximalIdealPreservingDerivations_iff`: the two coefficient classifications, and
   `TauCeti.powerSeriesPreservingDerivationsEquiv` and
@@ -234,7 +235,8 @@ theorem mem_continuousDerivationsLieSubalgebra {δ : Derivation K K⸨X⸩ K⸨X
 
 /-- **The bracket of continuous Laurent vector fields**: the coefficient of `⁅a • D, b • D⁆` is
 `a b' - b a'`, where the coefficient of a vector field is its value at the parameter `X`. -/
-theorem continuousDerivations_lie_apply_single_one (δ ε : continuousDerivationsLieSubalgebra K) :
+theorem continuousDerivationsLieSubalgebra_lie_apply_single_one
+    (δ ε : continuousDerivationsLieSubalgebra K) :
     (⁅δ, ε⁆ : continuousDerivationsLieSubalgebra K).val (single 1 1) =
       δ.val (single 1 1) * LaurentSeries.derivative K (ε.val (single 1 1)) -
         ε.val (single 1 1) * LaurentSeries.derivative K (δ.val (single 1 1)) := by
