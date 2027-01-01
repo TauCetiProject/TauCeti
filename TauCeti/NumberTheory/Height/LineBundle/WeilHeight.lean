@@ -49,6 +49,8 @@ generated ones
   `K'` multiplies the Weil height by `[K' : K]`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsGloballyGenerated.exists_nonneg_mk_eq_weilHeight`: a
   globally generated line bundle has a nonnegative height function.
+* `TauCeti.AlgebraicGeometry.pullback_mapAlgHom_weilHeight`: the Weil height is compatible with
+  extension of the field of values `Ω`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsSemiample.exists_neg_le_of_mk_eq_weilHeight`: the
   height functions of a semiample line bundle, for instance an ample one, are bounded below.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.exists_abs_le_of_mk_eq_weilHeight`: if `a` is
