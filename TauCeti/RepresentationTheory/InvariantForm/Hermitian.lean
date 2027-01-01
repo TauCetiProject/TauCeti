@@ -62,8 +62,8 @@ The positivity half takes the order of the scalars as an argument rather than wo
 * `Representation.isInvariantSesqForm_iff_of_closure_eq_top`: invariance may be tested on a
   generating set of the group.
 * `Representation.exists_isInvariantSesqForm_isPosSemidef_apply_self_ne_zero`: **a
-  representation of a finite group on a free module over a star-ordered ring with proper star, for
-  instance on a vector space over `ℝ` or `ℂ`, carries a positive definite invariant Hermitian
+  representation of a finite group on a projective module over a star-ordered ring with proper star,
+  for instance on a vector space over `ℝ` or `ℂ`, carries a positive definite invariant Hermitian
   form.**  This is the unitarian trick for a finite group, with the undivided sum in
   place of the average.
 * `Representation.IsInvariantSesqForm.comp_compl₂`: an invariant sesquilinear form pulls back to
@@ -351,12 +351,12 @@ end Positivity
 section Existence
 
 variable {R G V : Type*} [CommSemiring R] [StarRing R] [PartialOrder R] [StarOrderedRing R]
-  [IsProperStar R] [Group G] [Finite G] [AddCommMonoid V] [Module R V] [Module.Free R V]
+  [IsProperStar R] [Group G] [Finite G] [AddCommMonoid V] [Module R V] [Module.Projective R V]
 
 /-- **A representation of a finite group carries a positive definite invariant Hermitian form**, on
-a free module over a star-ordered ring with proper star, for instance on a vector space over `ℝ` or
-`ℂ`: some `ρ`-invariant sesquilinear form on `V` is positive semidefinite and nonzero at every
-nonzero vector.  The module `V` need not be of finite rank.
+a projective module over a star-ordered ring with proper star, for instance on a vector space over
+`ℝ` or `ℂ`: some `ρ`-invariant sesquilinear form on `V` is positive semidefinite and nonzero at every
+nonzero vector.  The module `V` need not be finitely generated.
 
 This is the unitarian trick for a finite group, with the undivided sum over the group in place of
 the average, so no invertibility of the group order is needed.  Its bilinear counterpart over an
@@ -368,18 +368,20 @@ theorem exists_isInvariantSesqForm_isPosSemidef_apply_self_ne_zero (ρ : Represe
       IsInvariantSesqForm ρ H ∧ H.IsPosSemidef ∧ ∀ x : V, x ≠ 0 → H x x ≠ 0 := by
   classical
   have : Fintype G := Fintype.ofFinite G
-  -- Sum the coordinate Hermitian form `H₀ x y = ∑ i, conj (b.repr x i) * b.repr y i` of a basis
-  -- over the conjugates; the sum stays nonnegative, and definite by its summand at `g = 1`.
-  set b := Module.Free.chooseBasis R V with _
-  let e := b.repr ≪≫ₗ (MonoidAlgebra.coeffLinearEquiv R).symm
+  -- Embed `V` in a free module by `s`, and sum the form `H₀ x y = ∑ i, conj (s x i) * s y i` over
+  -- the conjugates; the sum stays nonnegative, and definite by its summand at `g = 1`.
+  obtain ⟨s, hs⟩ := Module.projective_def.1 ‹Module.Projective R V›
+  let e := (MonoidAlgebra.coeffLinearEquiv R).symm.toLinearMap ∘ₗ s
+  have he : Function.Injective e :=
+    (MonoidAlgebra.coeffLinearEquiv R).symm.injective.comp hs.injective
   set H₀ : V →ₗ⋆[R] V →ₗ[R] R :=
-    (MonoidAlgebra.sesqForm.compl₂ e.toLinearMap).comp e.toLinearMap
+    (MonoidAlgebra.sesqForm.compl₂ e).comp e
   have hH₀nonneg : H₀.IsNonneg := ⟨fun x => MonoidAlgebra.sesqForm_self_nonneg (e x)⟩
   have hH₀symm : H₀.IsSymm := ⟨fun x y => by
     simp only [H₀, LinearMap.comp_apply, LinearMap.compl₂_apply, starRingEnd_apply,
       MonoidAlgebra.star_sesqForm]⟩
   have hH₀def : ∀ x : V, H₀ x x = 0 → x = 0 := fun x hx =>
-    e.map_eq_zero_iff.mp (MonoidAlgebra.sesqForm_self_eq_zero.mp hx)
+    (map_eq_zero_iff e he).mp (MonoidAlgebra.sesqForm_self_eq_zero.mp hx)
   refine ⟨sumOfConjugatesSesqForm ρ H₀, isInvariantSesqForm_sumOfConjugatesSesqForm ρ H₀,
     isPosSemidef_sumOfConjugatesSesqForm ⟨hH₀symm, hH₀nonneg⟩, fun x hx hzero => hx ?_⟩
   exact hH₀def x
