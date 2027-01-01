@@ -31,6 +31,8 @@ This file collects basic lemmas for `Seminorm` complementing Mathlib:
   at most `B` is at most `(card ι)² B`.
 * `Seminorm.apply_smul_add_smul_le`: a combination `a • x + b • y` with coefficients of norm at
   most one has seminorm at most `p x + p y`.
+* `ContinuousOn.comp_seminorm`: a function continuous on `[0, ∞)` composed with a continuous
+  seminorm is continuous.
 * `Seminorm.two_mul_pow_le_pow_sub_add_pow_add`: midpoint convexity of the powers of a seminorm,
   `2 * p x ^ n ≤ p (x - w) ^ n + p (x + w) ^ n`.
 * `Seminorm.lipschitzWith_of_le_mul_norm`: a seminorm on a seminormed space bounded by `L` times
@@ -126,6 +128,13 @@ theorem apply_eq_norm_mul_apply_inv_norm_smul {𝕜 F : Type*} [RCLike 𝕜] [Se
   rw [map_smul_eq_mul, norm_inv, RCLike.norm_ofReal, abs_norm, mul_inv_cancel_left₀ hx]
 
 end Seminorm
+
+/-- A function that is continuous on `[0, ∞)`, composed with a continuous seminorm, is continuous on
+the whole space. -/
+theorem ContinuousOn.comp_seminorm {𝕜 E Y : Type*} [SeminormedRing 𝕜] [AddGroup E] [SMul 𝕜 E]
+    [TopologicalSpace E] [TopologicalSpace Y] {p : Seminorm 𝕜 E} {f : ℝ → Y}
+    (hf : ContinuousOn f (Set.Ici 0)) (hp : Continuous p) : Continuous fun x ↦ f (p x) :=
+  hf.comp_continuous hp fun x ↦ apply_nonneg p x
 
 /-- For a basis `b` of a real vector space, of any cardinality, and weights `w i ≥ 0`, there is a
 seminorm `p` which bounds each weighted coordinate: `w i * |b.repr x i| ≤ p x`. -/
