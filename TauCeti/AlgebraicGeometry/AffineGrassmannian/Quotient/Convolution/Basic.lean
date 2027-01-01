@@ -174,6 +174,14 @@ theorem convolutionGrassmannianIso_hom :
       lift (convolutionGrassmannianFst k H) (convolutionGrassmannianMul k H) := by
   simp [convolutionGrassmannianFst, convolutionGrassmannianMul]
 
+/-- A twisted pair is determined by its intermediate and final positions. -/
+theorem convolutionGrassmannian_ext {T : Sheaf (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v))}
+    {a b : T ⟶ convolutionGrassmannian k H}
+    (hf : a ≫ convolutionGrassmannianFst k H = b ≫ convolutionGrassmannianFst k H)
+    (hm : a ≫ convolutionGrassmannianMul k H = b ≫ convolutionGrassmannianMul k H) : a = b := by
+  rw [← cancel_mono (convolutionGrassmannianIso k H).hom, convolutionGrassmannianIso_hom]
+  simp [hf, hm]
+
 /-- The quotient map from loops paired with sections of the Grassmannian. -/
 def convolutionGrassmannianProjection :
     (((unopUnop (CommAlgCat.{u} k) ⋙ loopGroup k H) ⋙ forget GrpCat) ⋙ uliftFunctor.{u + 1}) ⊗
