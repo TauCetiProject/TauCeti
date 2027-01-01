@@ -89,12 +89,17 @@ theorem ricciTensor_apply_eq (ht : cov.IsTorsionFree) (hx : x ∈ u) (j k : ι) 
   have htr : mvfderiv I (fun y ↦ ∑ i, Γ i k i y) x (s j x) =
       ∑ i, mvfderiv I (Γ i k i) x (s j x) := by
     rw [TauCeti.mvfderiv_fun_sum fun i _ ↦ hΓ i k i, _root_.sum_apply]
+  -- The first quadratic term of the curvature gives `∑ᵢ τᵢ Γⱼₖⁱ`. The second one cancels against
+  -- the part of the bracket term with `∇_{sⱼ} sᵢ`.
+  have hτ : ∑ i, ∑ m, Γ j k m x * Γ i m i x = ∑ i, ∑ l, Γ l i l x * Γ j k i x := by
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun l _ ↦ mul_comm _ _
+  have hcancel : ∑ i, ∑ m, Γ i k m x * Γ j m i x = ∑ i, ∑ m, Γ j i m x * Γ m k i x := by
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun m _ ↦ mul_comm _ _
   rw [ricciTensor_apply, hs.trace_eq_sum_coeff hx]
   simp only [LinearMap.flip_apply, hR, htr, sub_mul, Finset.sum_sub_distrib,
     Finset.sum_add_distrib, Finset.sum_mul]
-  rw [Finset.sum_comm (f := fun i m ↦ Γ i k m x * Γ j m i x),
-    Finset.sum_comm (f := fun i l ↦ Γ l i l x * Γ j k i x)]
-  simp only [mul_comm]
-  ring
+  linear_combination hτ - hcancel
 
 end IsLocalFrameOn
