@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Nat.Bit.Blocks
 public import TauCeti.Data.Nat.Bit.DeltaSwap
 public import TauCeti.Data.Nat.Bit.Indices.Below
 public import TauCeti.Data.Nat.Bit.Planes
@@ -48,11 +49,12 @@ product bounds the order of the group (`TauCeti.natCard_le_prod_bitRowCellSizes`
 * `TauCeti.testBit_deltaSwaps_apply`: a composition of delta swaps that sends the bit of every point
   to the bit of its image moves the bits of every mask of `n` bits as the permutation moves the
   points.
-* `TauCeti.testBit_bitRow_apply_apply_of_deltaSwaps`: a permutation preserves the relation when a
-  composition of delta swaps moves the bits of a mask as the permutation moves the points, and
-  sends the row of every point to the row of its image; `TauCeti.bitRowCheck` and
-  `TauCeti.testBit_bitRow_apply_apply_of_all_bitRowCheck` give the form that the kernel can
-  evaluate.
+* `TauCeti.testBit_bitRow_apply_apply_of_deltaSwaps`: a permutation preserves the relation when the
+  rows are masks of `n` bits and a composition of delta swaps moves the bits of a mask as the
+  permutation moves the points, and sends the row of every point to the row of its image;
+  `TauCeti.bitRowCheck` and `TauCeti.testBit_bitRow_apply_apply_of_all_bitRowCheck` give the form
+  that the kernel can evaluate. For a few thousand points the check on blocks of rows in
+  `TauCeti/GroupTheory/Perm/InvariantRelation/BitMask/Blocks.lean` takes fewer steps.
 * `TauCeti.bitRowWalk`, `TauCeti.bitRowWalkRow`: the rows of the points of an orbit, computed by
   the kernel from the row of one point.
 * `TauCeti.bitRowCell`, `TauCeti.testBit_bitRowCell_apply`,
@@ -188,18 +190,17 @@ small. The body is exposed so that the kernel can evaluate the walk in importing
 
 /-- The row of the point `x` among the rows recorded by `TauCeti.bitRowWalk` in the list
 `chunks`: field `x` of width `w` of the table `pos` is `c * i + j` when the row of `x` is the
-field `j` of width `n` of the entry `i` of `chunks`. The case distinction on `x` made by
-`Nat.force` keeps the walk from being evaluated before `x` is a numeral. The body is exposed so
-that the kernel can evaluate the row in importing modules. -/
+field `j` of width `n` of the entry `i` of `chunks` (`Nat.readBlocks`). The case distinction on `x`
+made by `Nat.force` keeps the walk from being evaluated before `x` is a numeral. The body is
+exposed so that the kernel can evaluate the row in importing modules. -/
 @[expose] def bitRowWalkRow (n c w : ℕ) (chunks : List ℕ) (pos x : ℕ) : ℕ :=
-  Nat.force x fun x ↦ Nat.force (Nat.readField w pos x) fun p ↦
-    Nat.readField n (chunks.getD (Nat.div p c) 0) (Nat.mod p c)
+  Nat.force x fun x ↦ Nat.readBlocks n c chunks (Nat.readField w pos x)
 
 /-- The rows read by `TauCeti.bitRowWalkRow` are bit masks of `n` bits. -/
 theorem bitRowWalkRow_lt (n c w : ℕ) (chunks : List ℕ) (pos x : ℕ) :
     bitRowWalkRow n c w chunks pos x < 2 ^ n := by
-  rw [bitRowWalkRow, Nat.force_eq, Nat.force_eq, Nat.readField_eq_bitField]
-  exact Nat.bitField_lt _ _ _
+  rw [bitRowWalkRow, Nat.force_eq]
+  exact Nat.readBlocks_lt ..
 
 /-! ### Sets of points preserved by the stabilizer of a list of points -/
 
