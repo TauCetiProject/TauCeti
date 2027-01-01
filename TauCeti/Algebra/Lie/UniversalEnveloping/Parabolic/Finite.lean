@@ -247,7 +247,7 @@ theorem finite_gradedCenterHom [IsAlgClosed K] : (gradedCenterHom ℒ).Finite :=
   have := LieSubalgebra.isCartanSubalgebra_comap_incl hS
   obtain ⟨θ, hθ, hcomp⟩ := exists_algHom_comp_reductiveCartanRestriction_eq H
     (((H.comap (derivedSeriesProj K L)).comap (gradedLevi ℒ).incl).map (derivedSeriesProj K _))
-    hS (comap_map_derivedSeriesProj _).ge p
+    hS (LieSubalgebra.comap_map_of_ker_le_center _ (ker_derivedSeriesProj K _).le).ge p
       (fun m ↦ ⟨(m : L), parabolicSymbolMap_gradedLeviProj_coe ℒ m⟩)
       (parabolicSymbolMap_gradedLeviProj_lie ℒ)
   let H' := ((H.comap (derivedSeriesProj K L)).comap (gradedLevi ℒ).incl).map
@@ -264,13 +264,14 @@ theorem finite_gradedCenterHom [IsAlgClosed K] : (gradedCenterHom ℒ).Finite :=
     exact (AlgHom.Finite.of_surjective θ hθ).comp
       H.finite_reductiveCartanRestriction_comp_val
   -- `S(𝔪)^𝔪` embeds into a finite module over the noetherian ring `S(𝔤)^𝔤`
-  have := SymmetricAlgebra.isNoetherianRing_lieInvariants K L
   exact AlgHom.Finite.of_comp_finite_of_injective
     H'.reductiveCartanRestriction_comp_val_injective hfin
 
 open _root_.TauCeti.UniversalEnvelopingAlgebra in
-/-- **Finiteness under the centre passes to the Levi factor.** Let `r : V → W` be a linear map
-from a `𝔤`-module to an `𝔪`-module which intertwines the actions of `𝔪` and kills `𝔫 V`. If `v` is
+/-- **Finiteness under the centre passes to the Levi factor.** Let `𝔤` be a finite-dimensional
+reductive Lie algebra over an algebraically closed field of characteristic zero, graded by `ℤ`
+through the eigenvalues of a grading element. Let `r : V → W` be a linear map from a `𝔤`-module to
+an `𝔪`-module which intertwines the actions of `𝔪` and kills `𝔫 V`. If `v` is
 finite under `Z(U(𝔤))`, then `r v` is finite under `Z(U(𝔪))`. -/
 theorem isCenterFinite_gradedLevi [IsAlgClosed K] {V W : Type*} [AddCommGroup V] [Module K V]
     [LieRingModule L V] [LieModule K L V] [AddCommGroup W] [Module K W]

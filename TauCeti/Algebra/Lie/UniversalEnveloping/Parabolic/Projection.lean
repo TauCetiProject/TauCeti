@@ -68,7 +68,7 @@ open scoped TensorProduct
 
 namespace TauCeti.UniversalEnvelopingAlgebra
 
-open _root_.LieSubalgebra (mulEquiv mulEquiv_tmul mulEquiv_symm_mul coe_incl)
+open _root_.LieSubalgebra (mulEquiv mulEquiv_symm_mul linearMap_ext_mul coe_incl)
 
 variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing M] [LieAlgebra R M]
   {A B : LieSubalgebra R L} (hAB : IsCompl A.toSubmodule B.toSubmodule) (q : B →ₗ⁅R⁆ M)
@@ -77,6 +77,35 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 local notation "U" => _root_.UniversalEnvelopingAlgebra R
 local notation "ιᵤ" => _root_.UniversalEnvelopingAlgebra.ι R
+
+/-! ### The symbol map -/
+
+/-- The linear map `L = A ⊕ B → M` which is `q` on `B` and vanishes on `A`. -/
+noncomputable def parabolicSymbolMap : L →ₗ[R] M :=
+  q.toLinearMap ∘ₗ B.toSubmodule.projectionOnto A.toSubmodule hAB.symm
+
+/-- The symbol map is `q` on `B`. -/
+@[simp]
+theorem parabolicSymbolMap_coe (b : B) : parabolicSymbolMap hAB q b = q b := by
+  have := B.toSubmodule.projectionOnto_apply_left hAB.symm b
+  simp [parabolicSymbolMap, this]
+
+/-- The symbol map vanishes on `A`. -/
+theorem parabolicSymbolMap_of_mem {x : L} (hx : x ∈ A) : parabolicSymbolMap hAB q x = 0 := by
+  have h : B.toSubmodule.projectionOnto A.toSubmodule hAB.symm x = 0 :=
+    B.toSubmodule.projectionOnto_apply_right hAB.symm ⟨x, hx⟩
+  rw [parabolicSymbolMap, LinearMap.comp_apply, h, map_zero]
+
+/-- The symbol map intertwines the bracket with an element `b` of `B` which normalizes `A` and the
+bracket with its image in `M`. -/
+theorem parabolicSymbolMap_lie {b : B} (hb : ∀ x ∈ A, ⁅(b : L), x⁆ ∈ A) (x : L) :
+    parabolicSymbolMap hAB q ⁅(b : L), x⁆ = ⁅q b, parabolicSymbolMap hAB q x⁆ := by
+  obtain ⟨a, c, ha, hc, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.mp hAB.codisjoint x
+  have h := parabolicSymbolMap_coe hAB q ⟨c, hc⟩
+  have h' := parabolicSymbolMap_coe hAB q ⁅b, ⟨c, hc⟩⁆
+  rw [LieSubalgebra.coe_bracket, LieHom.map_lie, ← h] at h'
+  rw [lie_add, map_add, map_add, parabolicSymbolMap_of_mem hAB q (hb a ha),
+    parabolicSymbolMap_of_mem hAB q ha, h', zero_add, zero_add]
 
 section Projection
 
@@ -115,20 +144,11 @@ theorem parabolicProjection_algebraMap (r : R) :
 theorem parabolicProjection_one : parabolicProjection hAB q 1 = 1 := by
   simpa using parabolicProjection_algebraMap hAB q 1
 
-include hAB in
-/-- Linear maps out of `U(L)` are determined by their values on ordered products `a b`. -/
-theorem linearMap_ext_mul {P : Type*} [AddCommMonoid P] [Module R P] {f g : U L →ₗ[R] P}
-    (hfg : ∀ (a : U A) (b : U B), f (map R A.incl a * map R B.incl b) =
-      g (map R A.incl a * map R B.incl b)) : f = g := by
-  have h : f ∘ₗ (mulEquiv A B hAB).toLinearMap = g ∘ₗ (mulEquiv A B hAB).toLinearMap :=
-    TensorProduct.ext' fun a b ↦ by simpa using hfg a b
-  exact (LinearMap.cancel_right (mulEquiv A B hAB).surjective).mp h
-
 /-- A generator from `A` on the left is killed by the projection. -/
 theorem parabolicProjection_ι_mul {x : L} (hx : x ∈ A) (u : U L) :
     parabolicProjection hAB q (ιᵤ x * u) = 0 := by
   have key : parabolicProjection hAB q ∘ₗ LinearMap.mulLeft R (ιᵤ x) = 0 := by
-    refine linearMap_ext_mul hAB fun a b ↦ ?_
+    refine linearMap_ext_mul A B hAB fun a b ↦ ?_
     have hι : ιᵤ x = map R A.incl (ιᵤ (⟨x, hx⟩ : A)) := by rw [map_ι, coe_incl]
     rw [LinearMap.comp_apply, LinearMap.mulLeft_apply, ← mul_assoc, hι, ← map_mul,
       parabolicProjection_mul]
@@ -140,7 +160,7 @@ theorem parabolicProjection_mul_map_incl (u : U L) (b : U B) :
     parabolicProjection hAB q (u * map R B.incl b) = parabolicProjection hAB q u * map R q b := by
   have key : parabolicProjection hAB q ∘ₗ LinearMap.mulRight R (map R B.incl b) =
       LinearMap.mulRight R (map R q b) ∘ₗ parabolicProjection hAB q := by
-    refine linearMap_ext_mul hAB fun a b' ↦ ?_
+    refine linearMap_ext_mul A B hAB fun a b' ↦ ?_
     rw [LinearMap.comp_apply, LinearMap.mulRight_apply, mul_assoc, ← map_mul,
       parabolicProjection_mul]
     simp
@@ -152,7 +172,7 @@ theorem apply_map_incl_parabolicProjection_id {P : Type*} [AddCommMonoid P] [Mod
     (f : U L →ₗ[R] P) (hf : ∀ x ∈ A, ∀ u, f (ιᵤ x * u) = 0) (u : U L) :
     f (map R B.incl (parabolicProjection hAB LieHom.id u)) = f u := by
   have key : f ∘ₗ (map R B.incl).toLinearMap ∘ₗ parabolicProjection hAB LieHom.id = f := by
-    refine linearMap_ext_mul hAB fun a b ↦ ?_
+    refine linearMap_ext_mul A B hAB fun a b ↦ ?_
     have h (a : U A) (u : U L) : f (map R A.incl a * u) = Coalgebra.counit (R := R) a • f u := by
       induction a using induction_ι generalizing u with
       | ι x => simpa using hf x x.property u
@@ -165,9 +185,20 @@ theorem apply_map_incl_parabolicProjection_id {P : Type*} [AddCommMonoid P] [Mod
 /-- The projection for `q` is the component in `U(B)` followed by `U(q)`. -/
 theorem map_parabolicProjection_id (u : U L) :
     map R q (parabolicProjection hAB LieHom.id u) = parabolicProjection hAB q u := by
-  have := linearMap_ext_mul hAB (f := (map R q).toLinearMap ∘ₗ parabolicProjection hAB LieHom.id)
+  have := linearMap_ext_mul A B hAB
+    (f := (map R q).toLinearMap ∘ₗ parabolicProjection hAB LieHom.id)
     (g := parabolicProjection hAB q) fun a b ↦ by simp [map_id]
   exact LinearMap.congr_fun this u
+
+/-- On a generator the projection is the symbol map. -/
+theorem parabolicProjection_ι (x : L) :
+    parabolicProjection hAB q (ιᵤ x) = ιᵤ (parabolicSymbolMap hAB q x) := by
+  obtain ⟨a, b, ha, hb, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.mp hAB.codisjoint x
+  have h := parabolicProjection_ι_mul hAB q ha 1
+  have h' := parabolicProjection_map_incl hAB q (ιᵤ (⟨b, hb⟩ : B))
+  rw [mul_one] at h
+  rw [map_ι, map_ι, coe_incl, ← parabolicSymbolMap_coe hAB q] at h'
+  rw [map_add, map_add, map_add, h, h', parabolicSymbolMap_of_mem hAB q ha, zero_add, zero_add]
 
 /-- A generator `b` of `B` which normalizes `A` passes through the projection on the left. -/
 theorem parabolicProjection_ι_coe_mul {b : B} (hb : ∀ x ∈ A, ⁅(b : L), x⁆ ∈ A) (u : U L) :
@@ -207,7 +238,7 @@ theorem parabolicProjection_mem_center
   refine (mem_center_iff_forall_lie_ι R M).mpr fun m ↦ ?_
   obtain ⟨b, rfl, hb⟩ := hq m
   have hb' : parabolicProjection hAB q (ιᵤ (b : L)) = ιᵤ (q b) := by
-    rw [← coe_incl, ← map_ι, parabolicProjection_map_incl, map_ι]
+    rw [parabolicProjection_ι, parabolicSymbolMap_coe]
   rw [← hb', Ring.lie_def, ← parabolicProjection_mul_of_mem_center hAB q hz, hb',
     parabolicProjection_ι_coe_mul hAB q hb, sub_self]
 
@@ -237,33 +268,6 @@ theorem coe_parabolicCenterHom_apply (hq : ∀ m, ∃ b : B, q b = m ∧ ∀ x �
 end Projection
 
 /-! ### The leading term -/
-
-/-- The linear map `L = A ⊕ B → M` which is `q` on `B` and vanishes on `A`. -/
-noncomputable def parabolicSymbolMap : L →ₗ[R] M :=
-  q.toLinearMap ∘ₗ B.toSubmodule.projectionOnto A.toSubmodule hAB.symm
-
-/-- The symbol map is `q` on `B`. -/
-@[simp]
-theorem parabolicSymbolMap_coe (b : B) : parabolicSymbolMap hAB q b = q b := by
-  have := B.toSubmodule.projectionOnto_apply_left hAB.symm b
-  simp [parabolicSymbolMap, this]
-
-/-- The symbol map vanishes on `A`. -/
-theorem parabolicSymbolMap_of_mem {x : L} (hx : x ∈ A) : parabolicSymbolMap hAB q x = 0 := by
-  have h : B.toSubmodule.projectionOnto A.toSubmodule hAB.symm x = 0 :=
-    B.toSubmodule.projectionOnto_apply_right hAB.symm ⟨x, hx⟩
-  rw [parabolicSymbolMap, LinearMap.comp_apply, h, map_zero]
-
-/-- The symbol map intertwines the bracket with an element `b` of `B` which normalizes `A` and the
-bracket with its image in `M`. -/
-theorem parabolicSymbolMap_lie {b : B} (hb : ∀ x ∈ A, ⁅(b : L), x⁆ ∈ A) (x : L) :
-    parabolicSymbolMap hAB q ⁅(b : L), x⁆ = ⁅q b, parabolicSymbolMap hAB q x⁆ := by
-  obtain ⟨a, c, ha, hc, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.mp hAB.codisjoint x
-  have h := parabolicSymbolMap_coe hAB q ⟨c, hc⟩
-  have h' := parabolicSymbolMap_coe hAB q ⁅b, ⟨c, hc⟩⁆
-  rw [LieSubalgebra.coe_bracket, LieHom.map_lie, ← h] at h'
-  rw [lie_add, map_add, map_add, parabolicSymbolMap_of_mem hAB q (hb a ha),
-    parabolicSymbolMap_of_mem hAB q ha, h', zero_add, zero_add]
 
 /-- If every element of `M` lifts to an element of `B` normalizing `A`, the symbol map
 `S(L) → S(M)` sends Lie invariants to Lie invariants. -/

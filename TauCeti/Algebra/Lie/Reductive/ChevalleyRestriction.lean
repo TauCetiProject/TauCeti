@@ -207,16 +207,18 @@ theorem reductiveCartanRestriction_ι_eq_zero_of_killingCartanProjection_eq_zero
     {p : L →ₗ[K] S} (hpl : ∀ (s : S) (x : L), p ⁅(s : L), x⁆ = ⁅s, p x⁆)
     {d : derivedSeries K L 1} (hd : killingCartanProjection H d = 0) :
     reductiveCartanRestriction H' (_root_.SymmetricAlgebra.ι K S (p d)) = 0 := by
-  refine (Submodule.span_le (p := LinearMap.ker
-    ((reductiveCartanRestriction H').toLinearMap ∘ₗ _root_.SymmetricAlgebra.ι K S ∘ₗ p ∘ₗ
-      (derivedSeries K L 1).toSubmodule.subtype))).2 ?_
-    (killingCartanProjection_eq_zero_iff_mem_span_lie.1 hd)
-  rintro _ ⟨c, d, rfl⟩
-  have hc : ((c : derivedSeries K L 1) : L) ∈ H.comap (derivedSeriesProj K L) := by
-    rw [LieSubalgebra.mem_comap, derivedSeriesProj_derivedSeries]
-    exact c.property
-  have h := reductiveCartanRestriction_ι_lie H' (c := ⟨_, hS hc⟩) (hH' hc) (p d)
-  rwa [← hpl] at h
+  replace hd := killingCartanProjection_eq_zero_iff_mem_span_lie.1 hd
+  induction hd using Submodule.span_induction with
+  | mem _ hx =>
+    obtain ⟨c, d, rfl⟩ := hx
+    have hc : ((c : derivedSeries K L 1) : L) ∈ H.comap (derivedSeriesProj K L) := by
+      rw [LieSubalgebra.mem_comap, derivedSeriesProj_derivedSeries]
+      exact c.property
+    rw [LieIdeal.coe_bracket_of_module, LieSubmodule.coe_bracket, hpl ⟨_, hS hc⟩]
+    exact reductiveCartanRestriction_ι_lie H' (hH' hc) (p d)
+  | zero => simp
+  | add x y _ _ hx hy => rw [LieSubmodule.coe_add, map_add, map_add, map_add, hx, hy, add_zero]
+  | smul r x _ hx => rw [LieSubmodule.coe_smul, map_smul, map_smul, map_smul, hx, smul_zero]
 
 variable (H H') in
 /-- **Compatibility of the restrictions to a common Cartan subalgebra.** Let `S` be a reductive
@@ -366,7 +368,7 @@ open LieAlgebra
 
 /-- **The invariants of a reductive Lie algebra are a Noetherian ring**, over an algebraically
 closed field of characteristic zero. -/
-theorem isNoetherianRing_lieInvariants (K L : Type*) [Field K] [CharZero K] [IsAlgClosed K]
+instance isNoetherianRing_lieInvariants {K L : Type*} [Field K] [CharZero K] [IsAlgClosed K]
     [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] [HasCentralRadical K L] :
     IsNoetherianRing (lieInvariants K L L) := by
   obtain ⟨H, _⟩ := exists_isCartanSubalgebra_engel K (derivedSeries K L 1)

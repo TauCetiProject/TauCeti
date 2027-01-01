@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Basic
+public import TauCeti.Algebra.Lie.Killing.CartanRestriction
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Abelian
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Bialgebra
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Parabolic.Projection
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Triangular
--- Non-public: the projection of the Borel subalgebra onto `H`, used only in the body of the
--- definition of the Cartan projection and in proofs.
-import TauCeti.Algebra.Lie.Killing.CartanRestriction
 -- Non-public: an element of `U(𝔟)` is congruent to its character value modulo the induced
 -- relations, used only inside the proof of the evaluation formula.
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Character
@@ -62,6 +60,8 @@ polynomials invariant under the dot action of the Weyl group.
 
 ## Main results
 
+* `TauCeti.cartanProjection_def` and `TauCeti.symmetricAlgebraEquiv_hcProjection`: the two
+  projections are the relative ones of the decomposition `L = n⁻ ⊕ 𝔟`.
 * `TauCeti.cartanProjection_mul_mul`: the projection of an ordered product `f h e` is
   `ε(f) ε(e) h`.
 * `TauCeti.cartanProjection_ι_mul_of_mem_negativeNilradical`,
@@ -98,18 +98,13 @@ variable (b : (IsKilling.rootSystem H).Base)
 
 /-! ### The Cartan projection -/
 
-/-- The Cartan subalgebra normalizes the negative nilradical, a sum of root spaces. -/
-private theorem lie_coe_mem_negativeNilradical (h : H) {y : L} (hy : y ∈ negativeNilradical H b) :
-    ⁅(h : L), y⁆ ∈ negativeNilradical H b :=
-  (mem_negativeNilradical H b _).mpr <| LieSubmodule.lie_mem _ (x := h)
-    ((mem_negativeNilradical H b _).mp hy)
-
 /-- Every element of `H` lifts to an element of the Borel subalgebra which normalizes the negative
 nilradical, namely itself. -/
-private theorem exists_borelCartanProjection_eq (h : H) :
+theorem exists_borelCartanProjection_eq (h : H) :
     ∃ x : borelSubalgebra H b, borelCartanProjection b x = h ∧
       ∀ y ∈ negativeNilradical H b, ⁅(x : L), y⁆ ∈ negativeNilradical H b :=
-  ⟨⟨h, le_borelSubalgebra H b h.property⟩, by simp, fun _ ↦ lie_coe_mem_negativeNilradical b h⟩
+  ⟨⟨h, le_borelSubalgebra H b h.property⟩, by simp, fun _ ↦
+    lie_mem_negativeNilradical_of_mem_cartan H b h.property⟩
 
 /-- **The Cartan projection** `U(L) → U(H)`: write an element of `U(L)` through the triangular
 decomposition `U(n⁻) ⊗ U(H) ⊗ U(n⁺) ≃ U(L)` and apply the augmentation to the two outer factors, so
@@ -122,7 +117,7 @@ noncomputable def cartanProjection : U L →ₗ[K] U H :=
 
 /-- The Cartan projection is the projection attached to the decomposition `L = n⁻ ⊕ 𝔟` and the
 projection of the Borel subalgebra `𝔟` onto `H`. -/
-private theorem cartanProjection_def :
+theorem cartanProjection_def :
     cartanProjection b = UniversalEnvelopingAlgebra.parabolicProjection
       (isCompl_negativeNilradical_borelSubalgebra H b) (borelCartanProjection b) :=
   (rfl)
@@ -237,7 +232,8 @@ theorem cartanProjection_ι_coe_mul (h : H) (u : U L) :
       _root_.UniversalEnvelopingAlgebra.ι K h * cartanProjection b u := by
   have h' := UniversalEnvelopingAlgebra.parabolicProjection_ι_coe_mul
     (isCompl_negativeNilradical_borelSubalgebra H b) (borelCartanProjection b)
-    (b := ⟨h, le_borelSubalgebra H b h.property⟩) (fun _ ↦ lie_coe_mem_negativeNilradical b h) u
+    (b := ⟨h, le_borelSubalgebra H b h.property⟩)
+    (fun _ ↦ lie_mem_negativeNilradical_of_mem_cartan H b h.property) u
   rwa [borelCartanProjection_apply, killingCartanProjection_coe] at h'
 
 /-- The `simp`-normal form of `cartanProjection_ι_coe_mul`, stated for the canonical generators as
@@ -426,6 +422,15 @@ noncomputable def hcProjection : Subalgebra.center K (U L) →ₐ[K] SymmetricAl
       (UniversalEnvelopingAlgebra.parabolicCenterHom
         (isCompl_negativeNilradical_borelSubalgebra H b) (borelCartanProjection b)
         (exists_borelCartanProjection_eq b))
+
+/-- The Harish-Chandra projection, read in `U(H)`, is the relative Harish-Chandra homomorphism of
+the decomposition `L = n⁻ ⊕ 𝔟`. -/
+theorem symmetricAlgebraEquiv_hcProjection (z : Subalgebra.center K (U L)) :
+    UniversalEnvelopingAlgebra.symmetricAlgebraEquiv K H (hcProjection b z) =
+      UniversalEnvelopingAlgebra.parabolicCenterHom
+        (isCompl_negativeNilradical_borelSubalgebra H b) (borelCartanProjection b)
+        (exists_borelCartanProjection_eq b) z := by
+  simp [hcProjection]
 
 /-- The Harish-Chandra projection of a central element is its Cartan projection, read in `S(H)`. -/
 theorem hcProjection_apply (z : Subalgebra.center K (U L)) :

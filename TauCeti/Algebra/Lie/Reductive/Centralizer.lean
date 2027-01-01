@@ -24,8 +24,6 @@ the Killing form.
 
 ## Main results
 
-* `TauCeti.isNilpotent_toEnd_of_mem_center_of_mem_derivedSeries`: a central element of `[L, L]` acts
-  nilpotently on every finite-dimensional representation.
 * `TauCeti.hasCentralRadical_of_eq_zero_of_forall_traceForm_eq_zero`: the trace form criterion.
 * `TauCeti.hasCentralRadical_of_forall_mem_iff_lie_eq_zero`: the centralizer of a semisimple element
   is reductive.
@@ -50,28 +48,6 @@ variable (V : Type*) [AddCommGroup V] [Module K V] [LieRingModule L V] [LieModul
   [FiniteDimensional K V]
 
 attribute [local instance 100] LieRing.ofAssociativeRing
-
-/-- A central element of the derived ideal acts nilpotently in every finite-dimensional
-representation: the traces of its powers vanish. -/
-theorem isNilpotent_toEnd_of_mem_center_of_mem_derivedSeries {z : L} (hz : z ∈ center K L)
-    (hzD : z ∈ derivedSeries K L 1) : IsNilpotent (toEnd K L V z) := by
-  refine LinearMap.isNilpotent_iff_forall_trace_pow_eq_zero.2 fun k hk ↦ ?_
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk.ne'
-  have hc (a : L) : Commute (toEnd K L V z ^ k) (toEnd K L V a) := by
-    refine Commute.pow_left (commute_toEnd_of_lie_eq_zero V ?_) k
-    rw [← lie_skew, (mem_maxTrivSubmodule K L L z).1 hz a, neg_zero]
-  -- `w ↦ tr(z ^ k w)` is a linear form which vanishes on brackets
-  let f : L →ₗ[K] K := LinearMap.trace K V ∘ₗ LinearMap.mulLeft K (toEnd K L V z ^ k) ∘ₗ
-    (toEnd K L V : L →ₗ[K] Module.End K V)
-  have hf : (derivedSeries K L 1).toSubmodule ≤ LinearMap.ker f := by
-    rw [derivedSeries_def, derivedSeriesOfIdeal_succ, derivedSeriesOfIdeal_zero,
-      LieSubmodule.lieIdeal_oper_eq_linear_span', Submodule.span_le]
-    rintro _ ⟨a, -, b, -, rfl⟩
-    have h := LinearMap.trace_mul_comm K (toEnd K L V a) (toEnd K L V z ^ k * toEnd K L V b)
-    simp only [f, SetLike.mem_coe, LinearMap.mem_ker, LinearMap.comp_apply, LieHom.coe_toLinearMap,
-      LinearMap.mulLeft_apply, LieHom.map_lie, Ring.lie_def, map_sub]
-    rw [← mul_assoc, (hc a).eq, mul_assoc, h, mul_assoc, sub_self]
-  simpa [f, pow_succ] using hf hzD
 
 /-- Under the hypothesis of the trace form criterion, an abelian ideal contained in the derived
 ideal is zero. -/
@@ -127,7 +103,11 @@ theorem hasCentralRadical_of_forall_mem_iff_lie_eq_zero [FiniteDimensional K L]
     intro y _
     obtain ⟨u, v, hu, ⟨w, rfl⟩, rfl⟩ :=
       Submodule.codisjoint_iff_exists_add_eq.mp hh.isCompl_ker_range.codisjoint y
-    have hu' : killingForm K L x u = 0 := hxS ⟨u, (hS u).2 hu⟩
+    -- the trace form of `S` on `L` is the restriction of the Killing form of `L`
+    have hu' : killingForm K L x u = 0 := by
+      have h := hxS ⟨u, (hS u).2 hu⟩
+      rwa [traceForm_apply_apply, LieSubalgebra.toEnd_eq, LieSubalgebra.toEnd_eq,
+        ← traceForm_apply_apply] at h
     have hw : killingForm K L x ⁅h, w⁆ = 0 := by
       rw [← traceForm_apply_lie_apply, ← lie_skew, (hS x).1 x.property]
       simp
