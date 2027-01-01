@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Bell
+public import TauCeti.Combinatorics.Enumerative.Stirling.Basic
 public import TauCeti.Combinatorics.Enumerative.Stirling.Binomial
 
 /-!
@@ -17,9 +18,16 @@ Since `S(m, j) = 0` for `j > m` and `S(m, m) = 1`, the row sum truncated after c
 `B(m)` exactly when `m ≤ n` (`Nat.sum_range_stirlingSecond_eq_bell_iff`): every set partition of
 an `m`-element set has at most `n` blocks exactly when `m ≤ n`.
 
+In the other direction, the Bell numbers are the image of the constant sequence `1` under the
+triangle `(S(n, k))`, so the inverse triangle of signed Stirling numbers of the first kind sends
+them back to it: `∑_{k ≤ n} s(n, k) B(k) = 1` for every `n`
+(`Nat.sum_signedStirlingFirst_mul_bell`).
+
 ## References
 
 * L. Comtet, *Advanced Combinatorics*, §5.4, [4a], p. 210.
+* R. P. Stanley, *Enumerative Combinatorics*, vol. 1, 2nd ed., Cambridge University Press, 2012,
+  Proposition 1.9.1(b), p. 76 (the inversion used for the signed sum).
 -/
 
 public section
@@ -72,5 +80,14 @@ theorem sum_range_stirlingSecond_eq_bell_iff {m n : ℕ} :
     ∑ j ∈ range (n + 1), stirlingSecond m j = Nat.bell m ↔ m ≤ n :=
   ⟨fun h ↦ not_lt.1 fun hnm ↦ (sum_range_stirlingSecond_lt_bell hnm).ne h,
     sum_range_stirlingSecond_eq_bell⟩
+
+/-- **Stirling inversion of the Bell numbers**: `∑_{k ≤ n} s(n, k) B(k) = 1` for every `n`, where
+`s(n, k)` are the signed Stirling numbers of the first kind. It is the inverse of the relation
+`B(n) = ∑_{k ≤ n} S(n, k)`. -/
+theorem sum_signedStirlingFirst_mul_bell (n : ℕ) :
+    ∑ k ∈ range (n + 1), TauCeti.signedStirlingFirst n k * (Nat.bell k : ℤ) = 1 := by
+  have h := (TauCeti.forall_eq_sum_stirlingSecond_iff (fun _ ↦ 1) fun m ↦ (Nat.bell m : ℤ)).1
+    (fun m ↦ by simp [bell_eq_sum_stirlingSecond]) n
+  simpa only [Int.cast_id] using h.symm
 
 end Nat
