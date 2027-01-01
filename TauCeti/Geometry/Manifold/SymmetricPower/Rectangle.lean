@@ -130,7 +130,9 @@ surjectivity of the linearized operator at `v` is not addressed here. For maps t
 holomorphic on a neighbourhood of the closed strip, meet the diagonal at a single interior
 parameter, are transverse to the divisors `V_x`, and have the asymptotics of convex corners at the
 ends (`TauCeti.StripSobolev.IsHolomorphicRectangle`), it is
-`TauCeti.StripSobolev.IsHolomorphicRectangle.surjective_movingCauchyRiemann`.
+`TauCeti.StripSobolev.IsHolomorphicRectangle.surjective_movingCauchyRiemann`. For a rectangle with
+analytic sides and corners `v` extends to such a map, by
+`TauCeti.StripSobolev.exists_isHolomorphicRectangle_of_isJordanCurve_frontier`.
 
 ## References
 

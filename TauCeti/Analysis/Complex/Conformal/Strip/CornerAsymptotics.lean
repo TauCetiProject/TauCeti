@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.Conformal.Jordan.Strip
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
 import TauCeti.Analysis.Complex.Conformal.Strip.Basic
+import TauCeti.Analysis.Complex.Conformal.Strip.Extension
 import TauCeti.Analysis.Complex.HorizontalStrip
 import TauCeti.Analysis.Complex.UpperHalfPlane.Log
 import TauCeti.Analysis.Complex.UpperLogContinuity
@@ -35,13 +36,16 @@ the Cauchy–Riemann equation in `TauCeti.Geometry.Symplectic.Floer.Sobolev.Stri
 Near the negative end the coordinate `w = exp (π z)` turns `u` into a conformal map of a half-disc
 at an analytic corner, so `u z = φ (h (exp (π z)) ^ (θ₁ / π))` with `h` and `φ` conformal at `0`, by
 `TauCeti.HasAnalyticCornerAt.exists_eqOn_comp_cpow`. The right-hand side is holomorphic for
-`-1/4 < Im z < 5/4` near the end, with derivative of size `exp (θ₁ Re z)`. The reflection
+`-1/4 < Im z < 5/4` near the end, with derivative of size `exp (θ₁ Re z)`. This part of the argument
+needs `u` only on a half-strip, and is stated for such maps. The reflection
 `z ↦ I - z` gives the other end. At a point of a boundary line the same theorem, with opening `π`,
-extends `u` to a disc. A bounded part of the line is compact, so the radii may be chosen equal, and
-the extensions to discs centred on the line agree on overlaps by the identity theorem.
+extends `u` to a disc. These extensions fit together to an extension past the boundary lines, by
+`TauCeti.Analysis.Complex.Conformal.Strip.Extension`.
 
 ## Main results
 
+* `TauCeti.exists_eqOn_halfStrip_bounds_deriv_of_hasAnalyticCornerAt`: the extension of a conformal
+  map of a half-strip at an analytic corner, with the asymptotics of its derivative.
 * `TauCeti.exists_eqOn_closedStrip_bounds_deriv_of_hasAnalyticCornerAt`: the extension of a strip
   map past the boundary lines, with the asymptotics of its derivative.
 * `TauCeti.exists_bijOn_strip_bounds_deriv_of_isJordanCurve_frontier`: existence of a strip map with
@@ -105,10 +109,11 @@ private theorem eventually_mem_slitPlane {h : ℂ → ℂ} (hh : AnalyticAt ℂ 
 /-- **Asymptotics at an end of the strip.** If `h` is holomorphic at `0` with a simple zero and
 derivative on the negative imaginary axis, and `φ` is holomorphic at `0` with nonzero derivative,
 then for `-1/4 < Im z < 5/4` and small `exp (π z)` the function `z ↦ φ (h (exp (π z)) ^ β)` is
-holomorphic with derivative comparable to `exp (π β Re z)`. -/
+holomorphic with derivative comparable to `exp (π β Re z)`, and it tends to `φ 0`. -/
 private theorem exists_bounds_deriv_comp_cpow_exp {h φ : ℂ → ℂ} {β : ℝ} (hβ : 0 < β)
     (hh : AnalyticAt ℂ h 0) (h₀ : h 0 = 0) (hre : (deriv h 0).re = 0) (him : (deriv h 0).im < 0)
     (hφ : AnalyticAt ℂ φ 0) (hφ' : deriv φ 0 ≠ 0) :
+    Tendsto (fun w => φ (h w ^ (β : ℂ))) (𝓝[≠] 0) (𝓝 (φ 0)) ∧
     ∃ c > 0, ∃ C : ℝ, ∀ᶠ w in 𝓝[≠] 0, ∀ z : ℂ, z.im ∈ Ioo (-1 / 4) (5 / 4) → cexp (π * z) = w →
       DifferentiableAt ℂ (fun z => φ (h (cexp (π * z)) ^ (β : ℂ))) z ∧
       c * rexp (π * β * z.re) ≤ ‖deriv (fun z => φ (h (cexp (π * z)) ^ (β : ℂ))) z‖ ∧
@@ -134,7 +139,7 @@ private theorem exists_bounds_deriv_comp_cpow_exp {h φ : ℂ → ℂ} {β : ℝ
     ((hφ.deriv.continuousAt.tendsto.comp hpow).norm).mul
       (((hq.rpow_const (.inl hd.ne')).const_mul β).mul
         ((hh.deriv.continuousAt.tendsto.mono_left nhdsWithin_le_nhds).norm.mul_const π))
-  refine ⟨G₀ / 2, half_pos hG₀, 2 * G₀, ?_⟩
+  refine ⟨hφ.continuousAt.tendsto.comp hpow, G₀ / 2, half_pos hG₀, 2 * G₀, ?_⟩
   filter_upwards [hG.eventually (lt_mem_nhds (half_lt_self hG₀)),
     hG.eventually (gt_mem_nhds (show G₀ < 2 * G₀ by linarith)),
     eventually_mem_slitPlane hh h₀ hre him, hpow.eventually hφ.eventually_analyticAt,
@@ -161,6 +166,159 @@ private theorem exists_bounds_deriv_comp_cpow_exp {h φ : ℂ → ℂ} {β : ℝ
       Real.norm_of_nonneg hβ.le, Real.norm_of_nonneg Real.pi_pos.le]
     ring
   refine ⟨hder.differentiableAt, ?_, ?_⟩ <;> rw [hnorm] <;> gcongr
+
+/-- A conformal map `u` of the half-strip `Re z < R₀`, `0 < Im z < 1` into `Ω`, continuous and
+injective up to the boundary lines, which it sends to `frontier Ω`, with an analytic corner of `Ω`
+at its limit `x` at the end. -/
+private structure IsCornerHalfStrip (Ω : Set ℂ) (θ R₀ : ℝ) (x : ℂ) (u : ℂ → ℂ) : Prop where
+  mem : θ ∈ Ioo 0 (2 * π)
+  corner : HasAnalyticCornerAt Ω θ x
+  continuousOn : ContinuousOn u {z | z.re < R₀ ∧ z.im ∈ Icc 0 1}
+  differentiableOn : DifferentiableOn ℂ u {z | z.re < R₀ ∧ z.im ∈ Ioo 0 1}
+  injOn : InjOn u {z | z.re < R₀ ∧ z.im ∈ Icc 0 1}
+  mapsTo : MapsTo u {z | z.re < R₀ ∧ z.im ∈ Ioo 0 1} Ω
+  mem_frontier : ∀ z : ℂ, z.re < R₀ → z.im = 0 ∨ z.im = 1 → u z ∈ frontier Ω
+  ne : ∀ z : ℂ, z.re < R₀ → z.im ∈ Icc 0 1 → u z ≠ x
+  tendsto : Tendsto u (comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 x)
+
+namespace IsCornerHalfStrip
+
+variable {Ω : Set ℂ} {θ R₀ : ℝ} {x : ℂ} {u : ℂ → ℂ}
+
+/-- In the coordinate `w = exp (π z)`, with inverse `w ↦ log w / π`, the half-strip `Re z < R₀` is
+the half-disc of radius `exp (π R₀)`. -/
+private theorem re_log_div_pi_lt {w : ℂ} (hw : w ∈ ball (0 : ℂ) (rexp (π * R₀))) (hw₀ : w ≠ 0) :
+    (log w / π).re < R₀ := by
+  rw [div_ofReal_re, log_re, div_lt_iff₀ Real.pi_pos, mul_comm]
+  exact (Real.log_lt_iff_lt_exp (norm_pos_iff.2 hw₀)).2 (by simpa using hw)
+
+/-- In the coordinate `w = exp (π z)`, the map extends continuously to `w = 0` by the value `x`. -/
+private theorem continuousOn_update_comp_log (h : IsCornerHalfStrip Ω θ R₀ x u)
+    (hL : MapsTo (fun w : ℂ => log w / π) ({w | 0 ≤ w.im} \ {0}) {z | z.im ∈ Icc 0 1}) :
+    ContinuousOn (Function.update (u ∘ fun w : ℂ => log w / π) 0 x)
+      (ball 0 (rexp (π * R₀)) ∩ {w | 0 ≤ w.im}) := by
+  refine continuousOn_update_iff.2 ⟨h.continuousOn.comp
+    ((continuousOn_log_im_nonneg_ne_zero.div_const _).mono
+      (sdiff_subset_sdiff_left inter_subset_right))
+    fun w hw => ⟨re_log_div_pi_lt hw.1.1 hw.2, hL ⟨hw.1.2, hw.2⟩⟩, fun _ => ?_⟩
+  refine h.tendsto.comp (tendsto_inf.2 ⟨tendsto_comap_iff.2 ?_, tendsto_principal.2 ?_⟩)
+  · have h₁ : Tendsto (fun w : ℂ => Real.log ‖w‖ / π) (𝓝[≠] 0) atBot :=
+      (Real.tendsto_log_nhdsNE_zero.comp (tendsto_norm_nhdsNE_zero.mono_right
+        (nhdsWithin_mono _ fun _ => ne_of_gt))).atBot_div_const Real.pi_pos
+    refine (h₁.mono_left (nhdsWithin_mono _ fun w
+      (hw : w ∈ (ball 0 (rexp (π * R₀)) ∩ {w : ℂ | 0 ≤ w.im}) \ {0}) => hw.2)).congr fun w => ?_
+    simp [div_ofReal_re, log_re]
+  · filter_upwards [self_mem_nhdsWithin] with w hw using hL ⟨hw.1.2, hw.2⟩
+
+/-- In the coordinate `w = exp (π z)` the map is a conformal map of a half-disc at the analytic
+corner `x`, hence a power there. -/
+private theorem exists_eqOn_comp_cpow_exp (h : IsCornerHalfStrip Ω θ R₀ x u) :
+    ∃ s > 0, ∃ k φ : ℂ → ℂ, AnalyticAt ℂ k 0 ∧ k 0 = 0 ∧ (deriv k 0).re = 0 ∧
+      (deriv k 0).im < 0 ∧ AnalyticAt ℂ φ 0 ∧ deriv φ 0 ≠ 0 ∧
+      ∀ z : ℂ, z.im ∈ Icc 0 1 → ‖cexp (π * z)‖ < s →
+        φ (k (cexp (π * z)) ^ ((θ / π : ℝ) : ℂ)) = u z := by
+  set L : ℂ → ℂ := fun w => log w / π
+  have hinv := invOn_log_sub_div_pi_exp_pi_mul_add 0
+  have hL := (bijOn_exp_pi_mul_add_closedStrip 0).symm hinv.symm
+  have hLo := (bijOn_exp_pi_mul_add_strip 0).symm (invOn_log_sub_div_pi_exp_pi_mul_add_strip 0).symm
+  have hbd : {z : ℂ | z.im = 0 ∨ z.im = 1} ⊆ {z | z.im ∈ Icc 0 1} := by
+    rintro z (hz | hz) <;> simp [hz]
+  have hreal : {w : ℂ | w.im = 0} \ {((0 : ℝ) : ℂ)} ⊆ {w | 0 ≤ w.im} \ {((0 : ℝ) : ℂ)} :=
+    sdiff_subset_sdiff_left fun w (hw : w.im = 0) => hw.ge
+  have hLb := (bijOn_exp_pi_mul_add_strip_boundary 0).symm (hinv.symm.mono hreal hbd)
+  simp only [ofReal_zero, sub_zero, add_zero] at hinv hL hLo hLb
+  set r := rexp (π * R₀)
+  have hLH {w : ℂ} (hw : w ∈ ball (0 : ℂ) r ∩ {w | 0 ≤ w.im}) (hw₀ : w ≠ 0) :
+      L w ∈ {z : ℂ | z.re < R₀ ∧ z.im ∈ Icc 0 1} :=
+    ⟨re_log_div_pi_lt hw.1 hw₀, hL.mapsTo ⟨hw.2, hw₀⟩⟩
+  set g : ℂ → ℂ := Function.update (u ∘ L) 0 x
+  have hg {w : ℂ} (hw : w ≠ 0) : g w = u (L w) := Function.update_of_ne hw _ _
+  have hg₀ : g 0 = x := Function.update_self _ _ _
+  have hgc : ContinuousOn g (ball 0 r ∩ {w | 0 ≤ w.im}) := h.continuousOn_update_comp_log hL.mapsTo
+  have hgi : InjOn g (ball 0 r ∩ {w | 0 ≤ w.im}) := by
+    have hgx {w : ℂ} (hw : w ∈ ball (0 : ℂ) r ∩ {w | 0 ≤ w.im}) (hw₀ : w ≠ 0) : g w ≠ x :=
+      hg hw₀ ▸ h.ne _ (hLH hw hw₀).1 (hLH hw hw₀).2
+    intro w hw w' hw' hww
+    by_cases h0 : w = 0 <;> by_cases h0' : w' = 0
+    · rw [h0, h0']
+    · exact absurd (hww.symm.trans (h0 ▸ hg₀)) (hgx hw' h0')
+    · exact absurd (hww.trans (h0' ▸ hg₀)) (hgx hw h0)
+    · rw [hg h0, hg h0'] at hww
+      exact hL.injOn ⟨hw.2, h0⟩ ⟨hw'.2, h0'⟩ (h.injOn (hLH hw h0) (hLH hw' h0') hww)
+  have hne {w : ℂ} (hw : 0 < w.im) : w ≠ 0 := by rintro rfl; simp at hw
+  have hLo' : MapsTo L (ball 0 r ∩ {w | 0 < w.im}) {z | z.re < R₀ ∧ z.im ∈ Ioo 0 1} :=
+    fun w hw => ⟨re_log_div_pi_lt hw.1 (hne hw.2), hLo.mapsTo hw.2⟩
+  have hgd : DifferentiableOn ℂ g (ball 0 r ∩ {w | 0 < w.im}) := by
+    refine (h.differentiableOn.comp (fun w hw => ?_) hLo').congr fun w hw => hg (hne hw.2)
+    exact ((DifferentiableAt.clog differentiableAt_id
+      (.inr (ne_of_gt hw.2))).div_const _).differentiableWithinAt
+  obtain ⟨s, hs, k, φ, hk, -, hk₀, hre, him, hφ, hφ', heq⟩ :=
+    HasAnalyticCornerAt.exists_eqOn_comp_cpow (g := g) (x := 0) (r := r) (Ω := Ω) (θ := θ)
+      (by simpa [hg₀] using h.corner) h.mem (Real.exp_pos _) (by simpa using hgc)
+      (by simpa using hgd) (by simpa using hgi)
+      (fun w hw => by
+        rw [ofReal_zero] at hw
+        exact hg (hne hw.2) ▸ h.mapsTo (hLo' hw)) fun w hwr hw hw₀ => by
+        rw [ofReal_zero] at hw₀ hwr
+        exact hg hw₀ ▸ h.mem_frontier _ (re_log_div_pi_lt hwr hw₀) (hLb.mapsTo ⟨hw, hw₀⟩)
+  rw [ofReal_zero] at hk hk₀ hre him heq
+  refine ⟨s, hs.1, k, φ, hk.analyticAt (ball_mem_nhds _ hs.1), hk₀, hre, him, hφ, hφ',
+    fun z hz hzs => ?_⟩
+  have hz' := (bijOn_exp_pi_mul_add_closedStrip 0).mapsTo hz
+  simp only [ofReal_zero, add_zero] at hz'
+  exact (heq ⟨by simpa using hzs, hz'.1⟩).trans ((hg hz'.2).trans (congrArg u (hinv.1 hz)))
+
+end IsCornerHalfStrip
+
+/-- **A half-strip map at an analytic corner.** Let `u` be holomorphic on the half-strip
+`Re z < R₀`, `0 < Im z < 1` with values in `Ω`, continuous and injective up to the boundary lines,
+which it sends to `frontier Ω`, and let `u` avoid `x` and tend to `x` at the end. If `Ω` has an
+analytic corner of opening `θ ∈ (0, 2π)` at `x`, then near the end `u` extends holomorphically to
+`-1/4 < Im z < 5/4`; the extension tends to `x`, and its derivative is comparable to
+`exp (θ Re z)`. -/
+theorem exists_eqOn_halfStrip_bounds_deriv_of_hasAnalyticCornerAt {Ω : Set ℂ} {θ R₀ : ℝ} {x : ℂ}
+    {u : ℂ → ℂ} (hθ : θ ∈ Ioo 0 (2 * π)) (hx : HasAnalyticCornerAt Ω θ x)
+    (huc : ContinuousOn u {z | z.re < R₀ ∧ z.im ∈ Icc 0 1})
+    (hud : DifferentiableOn ℂ u {z | z.re < R₀ ∧ z.im ∈ Ioo 0 1})
+    (hui : InjOn u {z | z.re < R₀ ∧ z.im ∈ Icc 0 1})
+    (huΩ : MapsTo u {z | z.re < R₀ ∧ z.im ∈ Ioo 0 1} Ω)
+    (hufr : ∀ z : ℂ, z.re < R₀ → z.im = 0 ∨ z.im = 1 → u z ∈ frontier Ω)
+    (hne : ∀ z : ℂ, z.re < R₀ → z.im ∈ Icc 0 1 → u z ≠ x)
+    (hux : Tendsto u (comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 x)) :
+    ∃ R : ℝ, ∃ c > 0, ∃ C : ℝ, ∃ E : ℂ → ℂ, EqOn E u {z | z.re < R ∧ z.im ∈ Icc 0 1} ∧
+      Tendsto E (comap re atBot) (𝓝 x) ∧
+      ∀ z : ℂ, z.re < R → z.im ∈ Ioo (-1 / 4) (5 / 4) → DifferentiableAt ℂ E z ∧
+        c * rexp (θ * z.re) ≤ ‖deriv E z‖ ∧ ‖deriv E z‖ ≤ C * rexp (θ * z.re) := by
+  obtain ⟨s, hs, k, φ, hk, hk₀, hre, him, hφ, hφ', heq⟩ :=
+    IsCornerHalfStrip.exists_eqOn_comp_cpow_exp ⟨hθ, hx, huc, hud, hui, huΩ, hufr, hne, hux⟩
+  obtain ⟨hlim, c, hc, C, hb⟩ := exists_bounds_deriv_comp_cpow_exp
+    (div_pos hθ.1 Real.pi_pos) hk hk₀ hre him hφ hφ'
+  obtain ⟨t, ht, htb⟩ := mem_nhdsWithin_iff.1 hb
+  have hlt {z : ℂ} {a : ℝ} (ha : 0 < a) (hz : z.re < Real.log a / π) : ‖cexp (π * z)‖ < a := by
+    rw [lt_div_iff₀ Real.pi_pos] at hz
+    simpa [norm_exp, mul_comm] using (Real.lt_log_iff_exp_lt ha).1 hz
+  set E : ℂ → ℂ := fun z => φ (k (cexp (π * z)) ^ ((θ / π : ℝ) : ℂ))
+  have hEu : EqOn E u {z | z.re < Real.log s / π ∧ z.im ∈ Icc 0 1} :=
+    fun z hz => heq z hz.2 (hlt hs hz.1)
+  -- the limit of `E` at the end is `φ 0`, which is the limit `x` of `u`
+  have hexp : Tendsto (fun z : ℂ => cexp (π * z)) (comap re atBot) (𝓝[≠] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨tendsto_zero_iff_norm_tendsto_zero.2 ?_,
+      .of_forall fun z => exp_ne_zero _⟩
+    simpa [norm_exp, Function.comp_def] using Real.tendsto_exp_atBot.comp
+      (tendsto_comap.const_mul_atBot Real.pi_pos)
+  have hE : Tendsto E (comap re atBot) (𝓝 (φ 0)) := hlim.comp hexp
+  have hφx : φ 0 = x := by
+    have hreal : Tendsto ofReal atBot (comap re atBot ⊓ 𝓟 {z : ℂ | z.im ∈ Icc 0 1}) :=
+      tendsto_inf.2 ⟨tendsto_comap_iff.2 tendsto_id,
+        tendsto_principal.2 (.of_forall fun t => by simp)⟩
+    have := hreal.neBot
+    refine tendsto_nhds_unique (hE.mono_left inf_le_left) (hux.congr' ?_)
+    exact (hEu.eventuallyEq_of_mem (inter_mem_inf (preimage_mem_comap (Iio_mem_atBot _))
+      (mem_principal_self _))).symm
+  refine ⟨min (Real.log s / π) (Real.log t / π), c, hc, C, E,
+    fun z hz => hEu ⟨hz.1.trans_le (min_le_left _ _), hz.2⟩, hφx ▸ hE, fun z hz hzi => ?_⟩
+  have h₁ := htb ⟨by simpa using hlt ht (hz.trans_le (min_le_right _ _)), exp_ne_zero _⟩ z hzi rfl
+  rwa [mul_div_cancel₀ _ Real.pi_ne_zero] at h₁
 
 /-! ### Strip maps with corners at the ends -/
 
@@ -204,73 +362,6 @@ private theorem reflect (h : IsCornerStrip Ω θ₁ θ₂ x y u) :
   tendsto_right := h.tendsto_left.comp (tendsto_comap_re_inf_principal (by simp)
     bijOn_I_sub_closedStrip.mapsTo tendsto_neg_atTop_atBot)
 
-/-- In the coordinate `w = exp (π z)`, with inverse `w ↦ log w / π`, the strip map extends
-continuously to `w = 0` by the value `x`. -/
-private theorem continuousOn_update_comp_log (h : IsCornerStrip Ω θ₁ θ₂ x y u)
-    (hL : MapsTo (fun w : ℂ => log w / π) ({w | 0 ≤ w.im} \ {0}) {z | z.im ∈ Icc 0 1}) :
-    ContinuousOn (Function.update (u ∘ fun w : ℂ => log w / π) 0 x) {w | 0 ≤ w.im} := by
-  refine continuousOn_update_iff.2 ⟨h.continuousOn.comp
-    (continuousOn_log_im_nonneg_ne_zero.div_const _) hL, fun _ => ?_⟩
-  refine h.tendsto_left.comp (tendsto_inf.2 ⟨tendsto_comap_iff.2 ?_, tendsto_principal.2 ?_⟩)
-  · have h₁ : Tendsto (fun w : ℂ => Real.log ‖w‖ / π) (𝓝[≠] 0) atBot :=
-      (Real.tendsto_log_nhdsNE_zero.comp (tendsto_norm_nhdsNE_zero.mono_right
-        (nhdsWithin_mono _ fun _ => ne_of_gt))).atBot_div_const Real.pi_pos
-    refine (h₁.mono_left (nhdsWithin_mono _
-      fun w (hw : w ∈ {w : ℂ | 0 ≤ w.im} \ {0}) => hw.2)).congr fun w => ?_
-    simp [div_ofReal_re, log_re]
-  · filter_upwards [self_mem_nhdsWithin] with w hw using hL hw
-
-/-- In the coordinate `w = exp (π z)` the strip map is a conformal map of a half-disc at the
-analytic corner `x`, hence a power there. -/
-private theorem exists_eqOn_comp_cpow_exp (h : IsCornerStrip Ω θ₁ θ₂ x y u) :
-    ∃ s > 0, ∃ k φ : ℂ → ℂ, AnalyticAt ℂ k 0 ∧ k 0 = 0 ∧ (deriv k 0).re = 0 ∧
-      (deriv k 0).im < 0 ∧ AnalyticAt ℂ φ 0 ∧ deriv φ 0 ≠ 0 ∧
-      ∀ z : ℂ, z.im ∈ Icc 0 1 → ‖cexp (π * z)‖ < s →
-        φ (k (cexp (π * z)) ^ ((θ₁ / π : ℝ) : ℂ)) = u z := by
-  set L : ℂ → ℂ := fun w => log w / π
-  have hinv := invOn_log_sub_div_pi_exp_pi_mul_add 0
-  have hL := (bijOn_exp_pi_mul_add_closedStrip 0).symm hinv.symm
-  have hLo := (bijOn_exp_pi_mul_add_strip 0).symm (invOn_log_sub_div_pi_exp_pi_mul_add_strip 0).symm
-  have hbd : {z : ℂ | z.im = 0 ∨ z.im = 1} ⊆ {z | z.im ∈ Icc 0 1} := by
-    rintro z (hz | hz) <;> simp [hz]
-  have hreal : {w : ℂ | w.im = 0} \ {((0 : ℝ) : ℂ)} ⊆ {w | 0 ≤ w.im} \ {((0 : ℝ) : ℂ)} :=
-    sdiff_subset_sdiff_left fun w (hw : w.im = 0) => hw.ge
-  have hLb := (bijOn_exp_pi_mul_add_strip_boundary 0).symm (hinv.symm.mono hreal hbd)
-  simp only [ofReal_zero, sub_zero, add_zero] at hinv hL hLo hLb
-  set g : ℂ → ℂ := Function.update (u ∘ L) 0 x
-  have hg {w : ℂ} (hw : w ≠ 0) : g w = u (L w) := Function.update_of_ne hw _ _
-  have hg₀ : g 0 = x := Function.update_self _ _ _
-  have hgc : ContinuousOn g {w | 0 ≤ w.im} := h.continuousOn_update_comp_log hL.mapsTo
-  have hgi : InjOn g {w | 0 ≤ w.im} := by
-    intro w hw w' hw' hww
-    by_cases h0 : w = 0 <;> by_cases h0' : w' = 0
-    · rw [h0, h0']
-    · rw [h0, hg₀, hg h0'] at hww
-      exact absurd (.inl hww.symm) (h.notMem _ (hL.mapsTo ⟨hw', h0'⟩))
-    · rw [h0', hg₀, hg h0] at hww
-      exact absurd (.inl hww) (h.notMem _ (hL.mapsTo ⟨hw, h0⟩))
-    · rw [hg h0, hg h0'] at hww
-      exact hL.injOn ⟨hw, h0⟩ ⟨hw', h0'⟩
-        (h.injOn (hL.mapsTo ⟨hw, h0⟩) (hL.mapsTo ⟨hw', h0'⟩) hww)
-  have hne {w : ℂ} (hw : 0 < w.im) : w ≠ 0 := by rintro rfl; simp at hw
-  have hgd : DifferentiableOn ℂ g {w | 0 < w.im} := by
-    refine (h.differentiableOn.comp (fun w hw => ?_) hLo.mapsTo).congr fun w hw => hg (hne hw)
-    exact ((DifferentiableAt.clog differentiableAt_id
-      (.inr (ne_of_gt hw))).div_const _).differentiableWithinAt
-  obtain ⟨s, hs, k, φ, hk, -, hk₀, hre, him, hφ, hφ', heq⟩ :=
-    HasAnalyticCornerAt.exists_eqOn_comp_cpow (g := g) (x := 0) (r := 1) (Ω := Ω) (θ := θ₁)
-      (by simpa [hg₀] using h.left_corner) h.left_mem one_pos (hgc.mono inter_subset_right)
-      (hgd.mono inter_subset_right) (hgi.mono inter_subset_right)
-      (fun w hw => hg (hne hw.2) ▸ h.mapsTo (hLo.mapsTo hw.2)) fun w _ hw hw₀ => by
-        rw [ofReal_zero] at hw₀
-        exact hg hw₀ ▸ h.mem_frontier _ (hLb.mapsTo ⟨hw, hw₀⟩)
-  rw [ofReal_zero] at hk hk₀ hre him heq
-  refine ⟨s, hs.1, k, φ, hk.analyticAt (ball_mem_nhds _ hs.1), hk₀, hre, him, hφ, hφ',
-    fun z hz hzs => ?_⟩
-  have hz' := (bijOn_exp_pi_mul_add_closedStrip 0).mapsTo hz
-  simp only [ofReal_zero, add_zero] at hz'
-  exact (heq ⟨by simpa using hzs, hz'.1⟩).trans ((hg hz'.2).trans (congrArg u (hinv.1 hz)))
-
 /-- **The strip map near an end.** Near the negative end, the strip map extends holomorphically to
 `-1/4 < Im z < 5/4`, with derivative comparable to `exp (θ₁ Re z)`. -/
 private theorem exists_end_extension (h : IsCornerStrip Ω θ₁ θ₂ x y u) :
@@ -278,25 +369,41 @@ private theorem exists_end_extension (h : IsCornerStrip Ω θ₁ θ₂ x y u) :
       EqOn E u {z | z.re < R ∧ z.im ∈ Icc 0 1} ∧
       ∀ z : ℂ, z.re < R → z.im ∈ Ioo (-1 / 4) (5 / 4) → DifferentiableAt ℂ E z ∧
         c * rexp (θ₁ * z.re) ≤ ‖deriv E z‖ ∧ ‖deriv E z‖ ≤ C * rexp (θ₁ * z.re) := by
-  obtain ⟨s, hs, k, φ, hk, hk₀, hre, him, hφ, hφ', heq⟩ := h.exists_eqOn_comp_cpow_exp
-  obtain ⟨c, hc, C, hb⟩ := exists_bounds_deriv_comp_cpow_exp
-    (div_pos h.left_mem.1 Real.pi_pos) hk hk₀ hre him hφ hφ'
-  obtain ⟨t, ht, htb⟩ := mem_nhdsWithin_iff.1 hb
-  have hlt {z : ℂ} {a : ℝ} (ha : 0 < a) (hz : z.re < Real.log a / π) : ‖cexp (π * z)‖ < a := by
-    rw [lt_div_iff₀ Real.pi_pos] at hz
-    simpa [norm_exp, mul_comm] using (Real.lt_log_iff_exp_lt ha).1 hz
-  refine ⟨min (Real.log s / π) (Real.log t / π), c, hc, C,
-    fun z => φ (k (cexp (π * z)) ^ ((θ₁ / π : ℝ) : ℂ)),
-    fun z hz => heq z hz.2 (hlt hs (hz.1.trans_le (min_le_left _ _))), fun z hz hzi => ?_⟩
-  have h₁ := htb ⟨by simpa using hlt ht (hz.trans_le (min_le_right _ _)), exp_ne_zero _⟩ z hzi rfl
-  rwa [mul_div_cancel₀ _ Real.pi_ne_zero] at h₁
+  obtain ⟨R, c, hc, C, E, hEu, -, hE⟩ :=
+    exists_eqOn_halfStrip_bounds_deriv_of_hasAnalyticCornerAt (R₀ := 0) h.left_mem h.left_corner
+      (h.continuousOn.mono fun _ hz => hz.2) (h.differentiableOn.mono fun _ hz => hz.2)
+      (h.injOn.mono fun _ hz => hz.2) (h.mapsTo.mono_left fun _ hz => hz.2)
+      (fun z _ hz => h.mem_frontier z hz) (fun z _ hz hzx => h.notMem z hz (.inl hzx))
+      h.tendsto_left
+  exact ⟨R, c, hc, C, E, hEu, hE⟩
 
 /-! ### Extension past the boundary lines -/
 
+/-- The strip map extends conformally from the closed strip to `U`. -/
+private def ExtendsTo (u : ℂ → ℂ) (U : Set ℂ) : Prop :=
+  ∃ F : ℂ → ℂ, (∀ z ∈ U, DifferentiableAt ℂ F z ∧ deriv F z ≠ 0) ∧
+    EqOn F u (U ∩ {z | z.im ∈ Icc 0 1})
+
+/-- An extension to `U` restricts to the subsets of `U`. -/
+private theorem ExtendsTo.mono ⦃U V : Set ℂ⦄ (hVU : V ⊆ U) (h : ExtendsTo u U) : ExtendsTo u V := by
+  obtain ⟨F, hF, hFu⟩ := h
+  exact ⟨F, fun z hz => hF z (hVU hz), hFu.mono (inter_subset_inter_left _ hVU)⟩
+
+/-- An extension of the reflected strip map gives one of the strip map. -/
+private theorem ExtendsTo.of_reflect (p : ℂ) (r : ℝ)
+    (h : ExtendsTo (fun z => u (I - z)) (ball (I - p) r)) : ExtendsTo u (ball p r) := by
+  obtain ⟨F, hF, hFu⟩ := h
+  have hmem {z : ℂ} (hz : z ∈ ball p r) : I - z ∈ ball (I - p) r := by
+    rwa [mem_ball, dist_sub_left]
+  refine ⟨fun z => F (I - z), fun z hz => ⟨(hF _ (hmem hz)).1.comp z (by fun_prop), ?_⟩,
+    fun z hz => ?_⟩
+  · rw [deriv_comp_const_sub, neg_ne_zero]
+    exact (hF _ (hmem hz)).2
+  · simpa using hFu ⟨hmem hz.1, bijOn_I_sub_closedStrip.mapsTo hz.2⟩
+
 /-- The strip map extends conformally past each point of the lower boundary line. -/
-private theorem exists_extension_ball (h : IsCornerStrip Ω θ₁ θ₂ x y u) (a : ℝ) :
-    ∃ r > 0, ∃ F : ℂ → ℂ, (∀ z ∈ ball (a : ℂ) r, DifferentiableAt ℂ F z ∧ deriv F z ≠ 0) ∧
-      EqOn F u (ball (a : ℂ) r ∩ {z | 0 ≤ z.im}) := by
+private theorem exists_extendsTo_ball_lower (h : IsCornerStrip Ω θ₁ θ₂ x y u) (a : ℝ) :
+    ∃ r > 0, ExtendsTo u (ball (a : ℂ) r) := by
   have him {z : ℂ} (hz : z ∈ ball (a : ℂ) 1) : z.im < 1 := by
     have h₁ := (abs_im_le_norm (z - a)).trans_lt (by simpa [dist_eq_norm] using hz)
     simpa using (le_abs_self _).trans_lt h₁
@@ -304,144 +411,42 @@ private theorem exists_extension_ball (h : IsCornerStrip Ω θ₁ θ₂ x y u) (
     fun z hz => ⟨hz.2, (him hz.1).le⟩
   have hop : ball (a : ℂ) 1 ∩ {z | 0 < z.im} ⊆ {z | z.im ∈ Ioo 0 1} :=
     fun z hz => ⟨hz.2, him hz.1⟩
-  obtain ⟨s, hs, k, φ, hk, hk', hk₀, -, -, hφ, hφ', heq⟩ :=
-    (h.edge a (by simp)).exists_eqOn_comp_cpow ⟨Real.pi_pos, by linarith [Real.pi_pos]⟩ one_pos
-      (h.continuousOn.mono hcl) (h.differentiableOn.mono hop) (h.injOn.mono hcl)
-      (h.mapsTo.mono_left hop)
-      fun z _ hz _ => h.mem_frontier z (.inl hz)
-  simp only [div_self Real.pi_ne_zero, ofReal_one, cpow_one] at heq
-  have hks := hk.differentiableAt (ball_mem_nhds _ hs.1)
-  have hev : ∀ᶠ z in 𝓝 (a : ℂ), AnalyticAt ℂ φ (k z) ∧ deriv φ (k z) ≠ 0 :=
-    (hk₀ ▸ hks.continuousAt.tendsto : Tendsto k (𝓝 (a : ℂ)) (𝓝 0)).eventually
-      (hφ.eventually_analyticAt.and (hφ.deriv.continuousAt.eventually_ne hφ'))
-  obtain ⟨r, hr, hrs⟩ := Metric.mem_nhds_iff.1 (inter_mem hev (ball_mem_nhds _ hs.1))
-  refine ⟨r, hr, φ ∘ k, fun z hz => ?_, fun z hz => heq ⟨(hrs hz.1).2, hz.2⟩⟩
-  have h₁ := hk.differentiableAt (isOpen_ball.mem_nhds (hrs hz).2)
-  have h₂ := (hrs hz).1.1.differentiableAt
-  refine ⟨h₂.comp z h₁, ?_⟩
-  rw [deriv_comp z h₂ h₁]
-  exact mul_ne_zero (hrs hz).1.2 (hk' z (hrs hz).2)
+  obtain ⟨r, hr, F, hF, hFu⟩ := (h.edge a (by simp)).exists_eqOn_ball_deriv_ne_zero one_pos
+    (h.continuousOn.mono hcl) (h.differentiableOn.mono hop) (h.injOn.mono hcl)
+    (h.mapsTo.mono_left hop) fun z _ hz _ => h.mem_frontier z (.inl hz)
+  exact ⟨r, hr, F, hF, fun z hz => hFu ⟨hz.1, hz.2.1⟩⟩
 
-/-- The radius of the disc in `exists_extension_ball` may be chosen independent of its centre. -/
-private theorem exists_extension_ball_uniform (h : IsCornerStrip Ω θ₁ θ₂ x y u) :
-    ∃ δ > 0, ∀ a : ℝ, ∃ F : ℂ → ℂ,
-      (∀ z ∈ ball (a : ℂ) δ, DifferentiableAt ℂ F z ∧ deriv F z ≠ 0) ∧
-      EqOn F u (ball (a : ℂ) δ ∩ {z | 0 ≤ z.im}) := by
-  obtain ⟨R₁, c₁, hc₁, _, E₁, hE₁, hE₁'⟩ := h.exists_end_extension
-  obtain ⟨R₂, c₂, hc₂, _, E₂, hE₂, hE₂'⟩ := h.reflect.exists_end_extension
-  have hball {a : ℝ} {z : ℂ} (hz : z ∈ ball (a : ℂ) (1 / 4)) :
-      |z.re - a| < 1 / 4 ∧ |z.im| < 1 / 4 := by
-    rw [mem_ball, dist_eq_norm] at hz
-    exact ⟨by simpa using (abs_re_le_norm _).trans_lt hz,
-      by simpa using (abs_im_le_norm _).trans_lt hz⟩
-  have hne {c t A : ℝ} (hc : 0 < c) (hA : c * rexp t ≤ A) : A ≠ 0 :=
-    (lt_of_lt_of_le (by positivity) hA).ne'
-  -- the middle part of the line is compact
-  set K : Set ℂ := ofReal '' Icc (R₁ - 1 / 4) (1 / 4 - R₂)
-  choose r hr F hF hFu using h.exists_extension_ball
-  obtain ⟨δ, hδ, hδK⟩ := lebesgue_number_lemma_of_metric (s := K)
-    (isCompact_Icc.image continuous_ofReal) (fun a : ℝ => isOpen_ball (x := (a : ℂ)) (ε := r a))
-    (by rintro _ ⟨a, -, rfl⟩; exact mem_iUnion.2 ⟨a, mem_ball_self (hr a)⟩)
-  refine ⟨min δ (1 / 4), by positivity, fun a => ?_⟩
-  have hsub₁ : ball (a : ℂ) (min δ (1 / 4)) ⊆ ball (a : ℂ) δ := ball_subset_ball (min_le_left _ _)
-  have hsub₂ {z : ℂ} (hz : z ∈ ball (a : ℂ) (min δ (1 / 4))) :
-      (-(1 / 4) < z.re - a ∧ z.re - a < 1 / 4) ∧ -(1 / 4) < z.im ∧ z.im < 1 / 4 :=
-    (hball (ball_subset_ball (min_le_right _ _) hz)).imp abs_lt.1 abs_lt.1
-  rcases lt_or_ge a (R₁ - 1 / 4) with ha₁ | ha₁
-  · refine ⟨E₁, fun z hz => ?_, fun z hz => ?_⟩
-    · have hz' := hsub₂ hz
-      have h₁ := hE₁' z (by linarith) ⟨by linarith, by linarith⟩
-      exact ⟨h₁.1, norm_ne_zero_iff.1 (hne hc₁ h₁.2.1)⟩
-    · have hz' := hsub₂ hz.1
-      exact hE₁ ⟨by linarith, hz.2, by linarith⟩
-  rcases lt_or_ge (1 / 4 - R₂) a with ha₂ | ha₂
-  · refine ⟨fun z => E₂ (I - z), fun z hz => ?_, fun z hz => ?_⟩
-    · have hz' := hsub₂ hz
-      have h₁ := hE₂' (I - z) (by simp; linarith) ⟨by simp; linarith, by simp; linarith⟩
-      refine ⟨h₁.1.comp z (by fun_prop), ?_⟩
-      rw [deriv_comp_const_sub, neg_ne_zero]
-      exact norm_ne_zero_iff.1 (hne hc₂ h₁.2.1)
-    · have hz' := hsub₂ hz.1
-      have h₁ := hE₂ (x := I - z) ⟨by simp; linarith, by simp; linarith, by simpa using hz.2⟩
-      simpa using h₁
-  · obtain ⟨b, hb⟩ := hδK a ⟨a, ⟨ha₁, ha₂⟩, rfl⟩
-    exact ⟨F b, fun z hz => hF b z (hb (hsub₁ hz)), fun z hz => hFu b ⟨hb (hsub₁ hz.1), hz.2⟩⟩
-
-/-- Extensions to discs of one radius centred on the lower boundary line agree with one another, so
-they give an extension past the line. -/
-private theorem exists_extension_lower (h : IsCornerStrip Ω θ₁ θ₂ x y u) :
-    ∃ δ > 0, ∃ v : ℂ → ℂ, EqOn v u {z | 0 ≤ z.im} ∧
-      ∀ z : ℂ, z.im ∈ Ioo (-δ) 1 → DifferentiableAt ℂ v z ∧ deriv v z ≠ 0 := by
-  obtain ⟨δ, hδ, hF⟩ := h.exists_extension_ball_uniform
-  choose F hF hFu using hF
-  set v : ℂ → ℂ := fun z => if 0 ≤ z.im then u z else F z.re z
-  have hvu : EqOn v u {z | 0 ≤ z.im} := fun z hz => ite_eq_left hz
-  have hmem {z : ℂ} (hz : |z.im| < δ) : z ∈ ball (z.re : ℂ) δ := by
-    rwa [mem_ball, dist_of_re_eq (by simp), ofReal_im, Real.dist_eq, sub_zero]
-  have hvF (a : ℝ) : EqOn v (F a) (ball (a : ℂ) δ) := by
-    intro z hz
-    rcases le_or_gt 0 z.im with hzi | hzi
-    · exact (hvu hzi).trans (hFu a ⟨hz, hzi⟩).symm
-    -- both extensions agree with `u` near the conjugate point
-    have hzb : z ∈ ball (z.re : ℂ) δ := hmem <| by
-      have h₁ := (abs_im_le_norm (z - a)).trans_lt (by simpa [dist_eq_norm] using hz)
-      simpa using h₁
-    have hconj (b : ℝ) (hb : z ∈ ball (b : ℂ) δ) : starRingEnd ℂ z ∈ ball (b : ℂ) δ := by
-      rwa [mem_ball, ← conj_ofReal, dist_conj_conj]
-    have hO : IsOpen (ball (z.re : ℂ) δ ∩ ball (a : ℂ) δ) := isOpen_ball.inter isOpen_ball
-    have han (b : ℝ) : DifferentiableOn ℂ (F b) (ball (b : ℂ) δ) :=
-      fun w hw => (hF b w hw).1.differentiableWithinAt
-    refine (ite_eq_right hzi.not_ge).trans <|
-      ((han _).mono inter_subset_left |>.analyticOnNhd hO).eqOn_of_preconnected_of_eventuallyEq
-        ((han _).mono inter_subset_right |>.analyticOnNhd hO)
-        ((convex_ball _ _).inter (convex_ball _ _)).isPreconnected
-        (z₀ := starRingEnd ℂ z) ⟨hconj _ hzb, hconj _ hz⟩ ?_ ⟨hzb, hz⟩
-    filter_upwards [hO.mem_nhds ⟨hconj _ hzb, hconj _ hz⟩,
-      (isOpen_lt continuous_const continuous_im).mem_nhds
-        (show 0 < (starRingEnd ℂ z).im by simpa using hzi)] with w hw (hwi : 0 < w.im)
-    exact (hFu _ ⟨hw.1, hwi.le⟩).trans (hFu _ ⟨hw.2, hwi.le⟩).symm
-  refine ⟨δ, hδ, v, hvu, fun z hz => ?_⟩
-  rcases le_or_gt z.im 0 with hzi | hzi
-  · have hzb := hmem (z := z) (abs_lt.2 ⟨hz.1, by linarith⟩)
-    have heq := (hvF z.re).eventuallyEq_of_mem (isOpen_ball.mem_nhds hzb)
-    exact ⟨heq.differentiableAt_iff.2 (hF _ z hzb).1, heq.deriv_eq ▸ (hF _ z hzb).2⟩
-  · have hO : IsOpen {z : ℂ | z.im ∈ Ioo 0 1} := isOpen_Ioo.preimage continuous_im
-    have hsub : {z : ℂ | z.im ∈ Ioo 0 1} ⊆ {z | z.im ∈ Icc 0 1} :=
-      fun _ hw => Ioo_subset_Icc_self hw
-    have hzO : z ∈ {z : ℂ | z.im ∈ Ioo 0 1} := ⟨hzi, hz.2⟩
-    have heq : v =ᶠ[𝓝 z] u := by
-      filter_upwards [hO.mem_nhds hzO] with w (hw : w.im ∈ Ioo 0 1) using hvu hw.1.le
-    exact ⟨heq.differentiableAt_iff.2 (h.differentiableOn.differentiableAt (hO.mem_nhds hzO)),
-      heq.deriv_eq ▸ deriv_ne_zero_of_injOn h.differentiableOn hO
-        (h.injOn.mono hsub) hzO⟩
+/-- Near the negative end, the strip map extends conformally past the boundary lines. -/
+private theorem exists_extendsTo_left (h : IsCornerStrip Ω θ₁ θ₂ x y u) :
+    ∃ R : ℝ, ExtendsTo u ({z | z.re < R} ∩ im ⁻¹' Ioo (-(1 / 4)) (1 + 1 / 4)) := by
+  obtain ⟨R, c, hc, _, E, hE, hE'⟩ := h.exists_end_extension
+  refine ⟨R, E, fun z hz => ?_, fun z hz => hE ⟨hz.1.1, hz.2⟩⟩
+  have h₁ := hE' z hz.1 ⟨by linarith [hz.2.1], by linarith [hz.2.2]⟩
+  exact ⟨h₁.1, norm_pos_iff.1 ((mul_pos hc (Real.exp_pos _)).trans_le h₁.2.1)⟩
 
 /-- The strip map extends conformally past both boundary lines. -/
 private theorem exists_extension (h : IsCornerStrip Ω θ₁ θ₂ x y u) :
     ∃ δ ∈ Ioc 0 (1 / 4 : ℝ), ∃ v : ℂ → ℂ, EqOn v u {z | z.im ∈ Icc 0 1} ∧
       ∀ z : ℂ, z.im ∈ Ioo (-δ) (1 + δ) → DifferentiableAt ℂ v z ∧ deriv v z ≠ 0 := by
-  obtain ⟨δ₁, hδ₁, v₁, hv₁, hv₁'⟩ := h.exists_extension_lower
-  obtain ⟨δ₂, hδ₂, v₂, hv₂, hv₂'⟩ := h.reflect.exists_extension_lower
-  set v : ℂ → ℂ := fun z => if z.im ≤ 1 then v₁ z else v₂ (I - z)
-  have hlow : EqOn v v₁ {z | z.im < 1} := fun z hz => ite_eq_left (le_of_lt hz)
-  have hupp : EqOn v (fun z => v₂ (I - z)) {z | 0 < z.im} := fun z (hz : 0 < z.im) => by
-    rcases le_or_gt z.im 1 with hz₁ | hz₁
-    · have h₁ : v₂ (I - z) = u (I - (I - z)) := hv₂ (by simpa using hz₁)
-      exact ((ite_eq_left hz₁).trans (hv₁ hz.le)).trans (by simp only [h₁, sub_sub_cancel])
-    · exact ite_eq_right hz₁.not_ge
-  refine ⟨min (min δ₁ δ₂) (1 / 4), ⟨by positivity, min_le_right _ _⟩, v,
-    fun z hz => (ite_eq_left hz.2).trans (hv₁ hz.1), fun z hz => ?_⟩
-  have hle₁ : min (min δ₁ δ₂) (1 / 4) ≤ δ₁ := (min_le_left _ _).trans (min_le_left _ _)
-  have hle₂ : min (min δ₁ δ₂) (1 / 4) ≤ δ₂ := (min_le_left _ _).trans (min_le_right _ _)
-  rcases lt_or_ge z.im 1 with hz₁ | hz₁
-  · have heq := hlow.eventuallyEq_of_mem ((isOpen_lt continuous_im continuous_const).mem_nhds hz₁)
-    have h₁ := hv₁' z ⟨by linarith [hz.1], hz₁⟩
-    exact ⟨heq.differentiableAt_iff.2 h₁.1, heq.deriv_eq ▸ h₁.2⟩
-  · have heq := hupp.eventuallyEq_of_mem
-      ((isOpen_lt continuous_const continuous_im).mem_nhds (show 0 < z.im by linarith))
-    have h₁ := hv₂' (I - z) ⟨by simp; linarith [hz.2], by simp; linarith⟩
-    refine ⟨heq.differentiableAt_iff.2 (h₁.1.comp z (by fun_prop)), ?_⟩
-    rw [heq.deriv_eq, deriv_comp_const_sub, neg_ne_zero]
-    exact h₁.2
+  obtain ⟨r, hr, hF⟩ := exists_pos_forall_strip_boundary_ball ExtendsTo.mono ExtendsTo.mono
+    ExtendsTo.of_reflect (by norm_num) h.exists_extendsTo_left h.reflect.exists_extendsTo_left
+    h.exists_extendsTo_ball_lower h.reflect.exists_extendsTo_ball_lower
+  choose! F hF hFu using hF
+  obtain ⟨ε, hε, v, hvu, hv, hvF⟩ := exists_eqOn_closedStrip_differentiableOn_of_forall_ball
+    h.differentiableOn hr (fun p hp z hz => (hF p hp z hz).1.differentiableWithinAt) hFu
+  refine ⟨min ε (1 / 4), ⟨lt_min hε.1 (by norm_num), min_le_right _ _⟩, v, hvu, fun z hz => ?_⟩
+  have hz' : z.im ∈ Ioo (-ε) (1 + ε) :=
+    Ioo_subset_Ioo (neg_le_neg (min_le_left _ _)) (by simp) hz
+  refine ⟨hv.differentiableAt ((isOpen_Ioo.preimage continuous_im).mem_nhds hz'), ?_⟩
+  by_cases hzi : z.im ∈ Ioo (0 : ℝ) 1
+  · have hO : IsOpen {z : ℂ | z.im ∈ Ioo 0 1} := isOpen_Ioo.preimage continuous_im
+    have hsub : {z : ℂ | z.im ∈ Ioo 0 1} ⊆ {z | z.im ∈ Icc 0 1} :=
+      fun _ hw => Ioo_subset_Icc_self hw
+    rw [((hvu.mono hsub).eventuallyEq_of_mem (hO.mem_nhds hzi)).deriv_eq]
+    exact deriv_ne_zero_of_injOn h.differentiableOn hO (h.injOn.mono hsub) hzi
+  · obtain ⟨p, hp, hzp⟩ := exists_mem_ball_of_im_notMem_Ioo hz' hzi
+    rw [((hvF p hp).eventuallyEq_of_mem (isOpen_ball.mem_nhds hzp)).deriv_eq]
+    exact (hF p hp z (ball_subset_ball hε.2 hzp)).2
 
 /-! ### Bounds on the derivative -/
 
@@ -455,23 +460,12 @@ private theorem exists_bounds_left (h : IsCornerStrip Ω θ₁ θ₂ x y u) {δ 
   obtain ⟨R, c, hc, C, E, hEu, hE⟩ := h.exists_end_extension
   have hE' (z : ℂ) (hz : z.re < R) (hzi : z.im ∈ Ioo (-δ) (1 + δ)) :=
     hE z hz ⟨by linarith [hzi.1, hδ.2], by linarith [hzi.2, hδ.2]⟩
-  set S : Set ℂ := {z | z.re < R} ∩ im ⁻¹' Ioo (-δ) (1 + δ)
-  have hSo : IsOpen S := (isOpen_lt continuous_re continuous_const).inter
-    (isOpen_Ioo.preimage continuous_im)
-  have hSc : Convex ℝ S := (convex_halfSpace_re_lt R).inter
-    ((convex_Ioo _ _).linear_preimage imLm)
-  have heq : EqOn v E S := by
-    have hO : IsOpen ({z : ℂ | z.re < R} ∩ im ⁻¹' Ioo 0 1) :=
-      (isOpen_lt continuous_re continuous_const).inter (isOpen_Ioo.preimage continuous_im)
-    have hz₀ : (⟨R - 1, 1 / 2⟩ : ℂ) ∈ {z : ℂ | z.re < R} ∩ im ⁻¹' Ioo 0 1 := by
-      constructor <;> norm_num
-    refine (DifferentiableOn.analyticOnNhd (s := S)
-      (fun z hz => (hv z hz.2).differentiableWithinAt)
-      hSo).eqOn_of_preconnected_of_eventuallyEq (DifferentiableOn.analyticOnNhd (s := S)
-        (fun z hz => (hE' z hz.1 hz.2).1.differentiableWithinAt) hSo) hSc.isPreconnected
-      (z₀ := ⟨R - 1, 1 / 2⟩) ⟨hz₀.1, by constructor <;> simp <;> linarith [hδ.1]⟩ ?_
-    filter_upwards [hO.mem_nhds hz₀] with z hz
-    exact (hvu (Ioo_subset_Icc_self hz.2)).trans (hEu ⟨hz.1, Ioo_subset_Icc_self hz.2⟩).symm
+  have heq := eqOn_re_lt_inter_strip (R := R) hδ.1
+    (fun z hz => (hv z hz.2).differentiableWithinAt)
+    (fun z hz => (hE' z hz.1 hz.2).1.differentiableWithinAt)
+    fun z hz => (hvu (Ioo_subset_Icc_self hz.2)).trans (hEu ⟨hz.1, Ioo_subset_Icc_self hz.2⟩).symm
+  have hSo : IsOpen ({z : ℂ | z.re < R} ∩ im ⁻¹' Ioo (-δ) (1 + δ)) :=
+    (isOpen_lt continuous_re continuous_const).inter (isOpen_Ioo.preimage continuous_im)
   refine ⟨R, c, hc, C, fun z hz hzi => ?_⟩
   rw [(heq.eventuallyEq_of_mem (hSo.mem_nhds ⟨hz, hzi⟩)).deriv_eq]
   exact (hE' z hz hzi).2
