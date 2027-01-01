@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Quotient
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RegularCharacter
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.UpperUnitriangular
+public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.Whittaker.Function
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Translation
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
@@ -43,8 +44,9 @@ expresses `W_φ` on `GLₙ₋₁` as a Whittaker coefficient of `c_φ`.
   `W_φ(v g) = ψ_N(v) W_φ(g)`, and
   `TauCeti.GlobalNumberFields.isWhittakerFunction_whittakerCoefficient`: `W_φ` is a Whittaker
   function in the sense of `TauCeti.IsWhittakerFunction`.
-* `TauCeti.GlobalNumberFields.whittakerCoefficient_comp_mul_right`: `φ ↦ W_φ` commutes with right
-  translation.
+* `TauCeti.GlobalNumberFields.whittakerCoefficient_comp_mul_right`,
+  `TauCeti.GlobalNumberFields.whittakerCoefficient_rightRegular_apply`: `φ ↦ W_φ` commutes with
+  right translation.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_upperUnitriangularGroupMap_mul`: `W_φ` is left
   invariant under `N(K)`, and
   `TauCeti.GlobalNumberFields.whittakerCoefficient_leftCornerGL_map_zero_mul_eq_of_mk_eq`:
@@ -199,6 +201,15 @@ theorem whittakerCoefficient_comp_mul_right (ψ : AddChar 𝔸[K] Circle)
     (φ : GL (Fin (n + 1)) 𝔸[K] → ℂ) (h g : GL (Fin (n + 1)) 𝔸[K]) :
     whittakerCoefficient ψ (fun x ↦ φ (x * h)) g = whittakerCoefficient ψ φ (g * h) := by
   simp only [whittakerCoefficient, mul_assoc]
+
+/-- The Whittaker coefficient of the right translate of `φ` by `h` is the right translate of `W_φ`,
+for the right regular representation. -/
+@[simp]
+theorem whittakerCoefficient_rightRegular_apply (ψ : AddChar 𝔸[K] Circle)
+    (φ : GL (Fin (n + 1)) 𝔸[K] → ℂ) (h g : GL (Fin (n + 1)) 𝔸[K]) :
+    whittakerCoefficient ψ (Representation.rightRegular ℂ _ ℂ h φ) g =
+      whittakerCoefficient ψ φ (g * h) := by
+  rw [funext (Representation.rightRegular_apply h φ), whittakerCoefficient_comp_mul_right]
 
 /-- The Whittaker coefficient is homogeneous in `φ`. -/
 @[simp]
