@@ -26,9 +26,10 @@ boundary of `c`
 exactly when `w` weakly increases between adjacent positions in the same block of `β`
 (`Composition.boundaries_ofDescentSet_descentSet_subset_iff`), that is, when the descents of `w`,
 counted from `1`, are among the boundaries of `β` other than `0` and `n`
-(`Composition.descentSubset_subset_erase_boundaries_iff`), and `w` then weakly increases within each
-block of `β` (`Composition.apply_le_apply_of_index_eq`). Every composition of `n` is the descent
-composition of a permutation of `Fin n` (`Composition.exists_perm_ofDescentSet_descentSet_eq`).
+(`Composition.descentSubset_subset_erase_boundaries_iff`), and exactly when `w` weakly increases
+within each block of `β` (`Composition.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le`).
+Every composition of `n` is the descent composition of a permutation of `Fin n`
+(`Composition.exists_perm_ofDescentSet_descentSet_eq`).
 Every subset of `{1, …, n - 1}` is the set of boundaries other than `0` and `n` of a composition
 (`Composition.exists_erase_boundaries_eq`).
 
@@ -156,24 +157,6 @@ theorem descentSubset_subset_erase_boundaries_iff {L : Type*} [LT L] [DecidableL
     have hin := TauCeti.lt_of_mem_descentSet hi
     exact (hmem _).2 ⟨hin.ne, i.succ_ne_zero, _, h ⟨i, by omega⟩ ⟨i + 1, hin⟩ rfl
       ((castSucc_mem_boundaries_ofDescentSet (i := ⟨i, by omega⟩) rfl).2 hi), rfl⟩
-
-/-- A word weakly increases within each block of a composition `β` refining its descent
-composition, in particular within each block of its descent composition. -/
-theorem apply_le_apply_of_index_eq {β : Composition n} {w : Fin n → τ}
-    (hw : (ofDescentSet n (TauCeti.descentSet w)).boundaries ⊆ β.boundaries) {t₁ t₂ : Fin n}
-    (h : t₁ ≤ t₂) (hi : β.index t₁ = β.index t₂) : w t₁ ≤ w t₂ := by
-  have hadj := boundaries_ofDescentSet_descentSet_subset_iff.mp hw
-  rw [Fin.le_def] at h
-  obtain ⟨d, hd⟩ : ∃ d, (t₂ : ℕ) = t₁ + d := ⟨t₂ - t₁, by omega⟩
-  induction d generalizing t₂ with
-  | zero => rw [Fin.ext (hd.trans (Nat.add_zero _))]
-  | succ d ih =>
-    let s : Fin n := ⟨t₁ + d, by omega⟩
-    have hs₁ : t₁ ≤ s := Fin.le_def.mpr (Nat.le_add_right _ _)
-    have hs₂ : s ≤ t₂ := Fin.le_def.mpr (by dsimp only [s]; omega)
-    have his : β.index t₁ = β.index s :=
-      le_antisymm (β.index_mono hs₁) (hi ▸ β.index_mono hs₂)
-    exact (ih (by omega) his rfl).trans (hadj s t₂ (by dsimp only [s]; omega) (his ▸ hi))
 
 /-- **Every composition is a descent composition**: for every composition `α` of `n` there is a
 permutation of `Fin n` whose descents are the positions at the ends of the blocks of `α`, other than

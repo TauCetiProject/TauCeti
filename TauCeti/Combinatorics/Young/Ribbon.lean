@@ -423,8 +423,8 @@ private def ribbonSkewTableau (w : Fin n → Fin N) (hw : ofDescentSet n (TauCet
         obtain ⟨hm₁, hm₂⟩ := YoungDiagram.mem_cells_sdiff_of_le
           (Prod.mk_le_mk.mpr ⟨le_rfl, hj.le⟩) h₁ h₂
         rw [ribbonEntry_of_mem c w hm₁, ribbonEntry_of_mem c w hm₂, ← Fin.le_def]
-        refine apply_le_apply_of_index_eq (congrArg boundaries hw).subset
-          (by rw [Fin.le_def]; dsimp only; omega) (Fin.ext ?_)
+        refine (c.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le).mp
+          (congrArg boundaries hw).subset (by rw [Fin.le_def]; dsimp only; omega) (Fin.ext ?_)
         rw [val_index_of_mem_ribbon hm₁, val_index_of_mem_ribbon hm₂]
       col_strict' := fun {r₁ r₂ j} hr h₁ h₂ => by
         obtain ⟨d, rfl⟩ : ∃ d, r₂ = r₁ + d + 1 := ⟨r₂ - r₁ - 1, by omega⟩
