@@ -133,8 +133,7 @@ theorem restrictedConstantTerm_representation (u : UniversalEnvelopingAlgebra �
         adelicSmoothFunctions.representation_mem_leftInvariant f.property _⟩ =
       representation ℂ _ (smoothFunctions K L) u (restrictedConstantTerm P φ f) := by
   rw [restrictedConstantTerm_def, ← adelicSmoothFunctions.representation_constantTerm,
-    comapSmoothFunctions_def, adelicSmoothFunctions.comap_representation,
-    restrictedConstantTerm_def, comapSmoothFunctions_def]
+    comapSmoothFunctions_representation, restrictedConstantTerm_def]
 
 variable {P φ}
 
@@ -155,13 +154,10 @@ theorem infinitePlacesFiniteContinuousMulEquiv_diagonal_mapDomain_mem_sup (hφ :
 theorem restrictedConstantTerm_mem_leftInvariant (hφ : ∀ h ∈ P, φ h = 0) :
     restrictedConstantTerm P φ f ∈ adelicSmoothFunctions.leftInvariant (infinitePointsModel K L)
       (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K L) := by
-  refine adelicSmoothFunctions.mem_leftInvariant_iff.2
-    ((forall_mem_rationalSubgroupOfInfinitePlacesFinite_mul_eq_iff _).2 fun γ x ↦ ?_)
-  rw [restrictedConstantTerm_def, comapSmoothFunctions_apply, comapSmoothFunctions_apply, map_mul,
-    mapDomain_diagonal, map_mul]
-  exact adelicSmoothFunctions.mem_leftInvariant_iff.1
-    (adelicSmoothFunctions.constantTerm_mem_leftInvariant f) _
-    (infinitePlacesFiniteContinuousMulEquiv_diagonal_mapDomain_mem_sup hφ γ) _
+  rw [restrictedConstantTerm_def]
+  exact comapSmoothFunctions_mem_leftInvariant
+    (infinitePlacesFiniteContinuousMulEquiv_diagonal_mapDomain_mem_sup hφ)
+    (adelicSmoothFunctions.constantTerm_mem_leftInvariant f)
 
 /-- **The constant term is determined by restricted constant terms.** Suppose that every element of
 `G(𝔸_K)` is a product `n m k` with `n ∈ N(𝔸_K)`, `m` in the image of `M(𝔸_K)` and `k ∈ S`. For a

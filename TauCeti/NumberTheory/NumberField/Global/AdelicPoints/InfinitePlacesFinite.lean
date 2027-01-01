@@ -72,20 +72,6 @@ theorem mem_rationalSubgroupOfInfinitePlacesFinite_iff
   simp only [Set.mem_range, Function.comp_apply, infinitePlacesFiniteContinuousMulEquiv_diagonal,
     Prod.ext_iff, funext_iff]
 
-/-- **Homomorphisms of affine groups in coordinates**: the map on adelic points given by a
-homomorphism `φ` of Hopf algebras acts on the components at the infinite places and on the finite
-component by the maps given by `φ`. -/
-theorem infinitePlacesFiniteContinuousMulEquiv_mapDomain {H' : Type*} [Semiring H']
-    [HopfAlgebra K H'] (φ : H →ₐc[K] H') (x : AdelicPoints R K H') :
-    infinitePlacesFiniteContinuousMulEquiv R K H (BialgHom.mapDomain φ x) =
-      (fun w ↦ BialgHom.mapDomain φ ((infinitePlacesFiniteContinuousMulEquiv R K H' x).1 w),
-        BialgHom.mapDomain φ (infinitePlacesFiniteContinuousMulEquiv R K H' x).2) := by
-  refine Prod.ext (funext fun w ↦ ?_) ?_
-  · simp only [infinitePlacesFiniteContinuousMulEquiv_apply_fst]
-    exact WithConv.ext (AlgHom.ext fun h ↦ by simp)
-  · simp only [infinitePlacesFiniteContinuousMulEquiv_apply_snd]
-    exact WithConv.ext (AlgHom.ext fun h ↦ by simp)
-
 /-- Left invariance in product coordinates agrees with rational left invariance on
 the adelic group. -/
 theorem forall_mem_rationalSubgroupOfInfinitePlacesFinite_mul_eq_iff {X : Type*}

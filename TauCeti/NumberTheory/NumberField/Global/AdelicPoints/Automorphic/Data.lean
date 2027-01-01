@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePlacesFinite
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ModerateGrowth
 public import TauCeti.Topology.Algebra.Group.Height
@@ -183,9 +182,9 @@ theorem hasModerateGrowth_comp_infinitePlacesFiniteContinuousMulEquiv_iff {V : T
     HasModerateGrowth.comp_surjective_iff (H := d.height) (f := f)
       (EquivLike.surjective (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H))
 
-/-- The maximal compact subgroups `K_w` of the groups `G(K_w)` can be chosen to contain given compact
-subgroups `U_w`, with a given matrix embedding and a given integral model of `G`. For instance the
-`U_w` may be the images of maximal compact subgroups under a homomorphism `G' → G`. -/
+/-- The maximal compact subgroups `K_w` of the groups `G(K_w)` can be chosen to contain given
+compact subgroups `U_w`, with a given matrix embedding and a given integral model of `G`. For
+instance the `U_w` may be the images of maximal compact subgroups under a homomorphism `G' → G`. -/
 theorem exists_forall_le_compactSubgroup {U : ∀ w, Subgroup (InfiniteLocalPoints K H w)}
     (hU : ∀ w, IsCompact (U w : Set (InfiniteLocalPoints K H w))) :
     ∃ d₁ : AutomorphicData K H, d₁.embedding = d.embedding ∧ d₁.integralModel = d.integralModel ∧

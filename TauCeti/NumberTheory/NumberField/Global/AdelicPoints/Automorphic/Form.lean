@@ -135,6 +135,32 @@ theorem comapSmoothFunctions_rightTranslate (φ : H →ₐc[K] H')
   rw [comapSmoothFunctions_def, ← adelicSmoothFunctions.comap_rightTranslate,
     ContinuousMonoidHom.coe_mk]
 
+/-- Pullback intertwines the actions of the enveloping algebras, along the homomorphism induced by
+the differential of `G' → G`. -/
+theorem comapSmoothFunctions_representation (φ : H →ₐc[K] H') (u : UniversalEnvelopingAlgebra ℂ
+      (ℂ ⊗[ℝ] GroupLieAlgebra (infinitePointsModel K H') (∀ w, InfiniteLocalPoints K H' w)))
+    (f : smoothFunctions K H) :
+    comapSmoothFunctions φ (UniversalEnvelopingAlgebra.representation ℂ _ (smoothFunctions K H)
+        (UniversalEnvelopingAlgebra.map ℂ
+          ((mapInfinitePlaces φ).groupLieAlgebraLieHom.baseChange ℂ) u) f) =
+      UniversalEnvelopingAlgebra.representation ℂ _ (smoothFunctions K H') u
+        (comapSmoothFunctions φ f) := by
+  rw [comapSmoothFunctions_def, adelicSmoothFunctions.comap_representation]
+
+/-- If `f` is left invariant under a subgroup of `G(𝔸_K)` which contains the image of `G'(K)`, for
+instance under `G(K)`, then its pullback is left invariant under `G'(K)`. -/
+theorem comapSmoothFunctions_mem_leftInvariant {φ : H →ₐc[K] H'} {f : smoothFunctions K H}
+    {Γ : Subgroup ((∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H)}
+    (hΓ : ∀ γ : WithConv (H' →ₐ[K] K), infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H
+      (diagonal (𝓞 K) K H (BialgHom.mapDomain φ γ)) ∈ Γ)
+    (hf : f ∈ adelicSmoothFunctions.leftInvariant (infinitePointsModel K H) Γ) :
+    comapSmoothFunctions φ f ∈ adelicSmoothFunctions.leftInvariant (infinitePointsModel K H')
+      (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H') := by
+  refine adelicSmoothFunctions.mem_leftInvariant_iff.2
+    ((forall_mem_rationalSubgroupOfInfinitePlacesFinite_mul_eq_iff _).2 fun γ x ↦ ?_)
+  rw [comapSmoothFunctions_apply, comapSmoothFunctions_apply, map_mul, mapDomain_diagonal, map_mul]
+  exact adelicSmoothFunctions.mem_leftInvariant_iff.1 hf _ (hΓ γ) _
+
 end
 
 namespace AutomorphicData
