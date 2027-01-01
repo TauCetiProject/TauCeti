@@ -76,7 +76,7 @@ which statements about absolute Galois groups transport between isomorphic field
   extend, on `E`, to one extension `M` of `L` lie in one double coset of the image of `G_L`.
 * `IntermediateField.fixingSubgroup_le_comap_absoluteGaloisGroupMap`: if `τ` maps `E` into `F`,
   automorphisms fixing `F` pull back to automorphisms fixing `E`.
-* `AlgHom.injective_absoluteGaloisGroupMap`: the map `G_L → G_K` is injective when `L/K` is
+* `AlgHom.absoluteGaloisGroupMap_injective`: the map `G_L → G_K` is injective when `L/K` is
   algebraic, separable or not.
 * `TauCeti.absoluteGaloisGroupMap_restrictSeparableClosure_eq_iff`:
   for `τ` the restriction of an embedding `φ : Kᵃˡᵍ → Lᵃˡᵍ`, the map along `τ` sends `σ` to the
@@ -182,7 +182,7 @@ theorem absoluteGaloisGroupMap_eq_iff {g : AbsoluteGaloisGroup L} {h : AbsoluteG
 algebraic, not necessarily separable, the map `G_L → G_K` along any `K`-embedding `Kˢ → Lˢ` is
 injective. The corresponding statement for Mathlib's map between the automorphism groups of
 algebraic closures is `TauCeti.injective_absoluteGaloisGroup_mapOfAlgebra`. -/
-theorem _root_.AlgHom.injective_absoluteGaloisGroupMap [Algebra.IsAlgebraic K L]
+theorem _root_.AlgHom.absoluteGaloisGroupMap_injective [Algebra.IsAlgebraic K L]
     (τ : SeparableClosure K →ₐ[K] SeparableClosure L) :
     Function.Injective (absoluteGaloisGroupMap τ) := by
   let := (τ : SeparableClosure K →+* SeparableClosure L).toAlgebra

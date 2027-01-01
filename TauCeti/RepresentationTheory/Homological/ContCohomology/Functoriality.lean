@@ -72,7 +72,7 @@ recorded by the natural transformation `inflNatTrans`, matching the shape of Mat
   `TauCeti.ContinuousCohomology.infl_comp_infl`: the composition laws of the named maps;
   `TauCeti.ContinuousCohomology.resLE_refl`: restriction along the identity inclusion is the
   identity.
-* `TauCeti.ContinuousCohomology.resMap_eq_zero_of_res_eq_zero`: a class that restricts to zero on a
+* `ContinuousMonoidHom.resMap_eq_zero_of_res_eq_zero`: a class that restricts to zero on a
   subgroup `S` dies under the map of every compatible pair whose group homomorphism lands in `S`.
 * `TauCeti.ContinuousCohomology.res_injective_of_index_eq_one`: restriction to a subgroup of index
   one is injective.
@@ -436,8 +436,8 @@ theorem res_comp_res (T : Subgroup S) (X : TopRep R G) (n : ℕ) :
 /-- **A class that vanishes on a subgroup vanishes along every map into it**: if a class of
 `Hⁿ(G, X)` restricts to zero on a subgroup `S`, then its image under the map of a compatible pair
 along `φ : H → G` is zero when `φ` takes its values in `S`. -/
-theorem resMap_eq_zero_of_res_eq_zero {H : Type v} [Group H] [TopologicalSpace H]
-    [IsTopologicalGroup H] {X : TopRep R G} {Y : TopRep R H} (φ : H →ₜ* G)
+theorem _root_.ContinuousMonoidHom.resMap_eq_zero_of_res_eq_zero {H : Type v} [Group H]
+    [TopologicalSpace H] [IsTopologicalGroup H] {X : TopRep R G} {Y : TopRep R H} (φ : H →ₜ* G)
     (f : TopRep.res (φ : H →* G) X ⟶ Y) {S : Subgroup G} (hS : ∀ h, φ h ∈ S) {n : ℕ}
     {x : continuousCohomology n X} (hx : res S X n x = 0) :
     _root_.ContinuousCohomology.resMap φ f n x = 0 := by
@@ -446,9 +446,12 @@ theorem resMap_eq_zero_of_res_eq_zero {H : Type v} [Group H] [TopologicalSpace H
       continuous_toFun := φ.continuous_toFun.subtype_mk _ }
   have hcomp := _root_.ContinuousCohomology.resMap_comp (ContinuousMonoidHom.subgroupSubtype S) φ'
     (𝟙 (TopRep.res (S.subtype : S →* G) X)) f n
+  have hf : (TopRep.resFunctor (φ' : H →* S)).map (𝟙 (TopRep.res (S.subtype : S →* G) X)) ≫ f = f :=
+    (congrArg (· ≫ f) (CategoryTheory.Functor.map_id _ _)).trans (Category.id_comp f)
   rw [res_def] at hx
-  refine (ConcreteCategory.congr_hom ((map_congr_of_hom_apply
-    (ContinuousMonoidHom.ext fun _ ↦ rfl) _ _ (fun _ ↦ rfl) n).trans hcomp) x).trans ?_
+  -- `φ` is the composite of `φ'` and the inclusion of `S`, by definition of `φ'`
+  refine (ConcreteCategory.congr_hom ((map_congr_of_hom_apply (ContinuousMonoidHom.ext fun _ ↦ rfl)
+    f _ (fun v ↦ congr(($hf).hom v).symm) n).trans hcomp) x).trans ?_
   rw [ConcreteCategory.comp_apply, hx, map_zero]
 
 /-- **Restriction to a subgroup of index one is injective**, in every degree and for all

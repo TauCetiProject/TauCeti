@@ -68,8 +68,9 @@ replaced by its conjugate `(g⁻¹ φ g, f ∘ g)` by an element `g` of `G`.
   `M × M → N` is the image of the cup product with values in `M^{⊗2}`.
 * `TauCeti.DiagonalTensorPower.resMap_eq_id`, `TauCeti.DiagonalTensorPower.resMap_comp`:
   functoriality of `resMap` in the compatible pair.
-* `TauCeti.DiagonalTensorPower.resMap_resMap_eq_res`: `resMap` followed by the map of a partial
-  inverse of the compatible pair, defined on a subgroup of `G`, is restriction to that subgroup.
+* `ContinuousMonoidHom.resMap_resMap_diagonalTensorPower_eq_res`: `resMap` followed by the map of
+  a partial inverse of the compatible pair, defined on a subgroup of `G`, is restriction to that
+  subgroup.
 * `TauCeti.DiagonalTensorPower.resMap_eq_of_conj`: conjugate compatible pairs induce the same map.
 * `TauCeti.DiagonalTensorPower.resMap_cup_mulTopPairing`,
   `TauCeti.DiagonalTensorPower.resMap_cup_snocTopPairing`,
@@ -344,7 +345,8 @@ theorem resMap_comp (ψ : J →ₜ* H) (g : N →+ P) (hg : ∀ (z : J) (y : N),
 of `G` whose inclusion factors as `V → H → G` through `φ`, by `ψ : V →ₜ* H`, and let `g : N → M` be
 a left inverse of `f` that is semi-equivariant along `ψ`. Then the map of `(ψ, g)` carries the image
 of `x ∈ Hⁿ(G, M^{⊗h})` in `Hⁿ(H, N^{⊗h})` to the restriction of `x` to `V`. -/
-theorem resMap_resMap_eq_res {V : Subgroup G} (ψ : V →ₜ* H) (hψ : ∀ v, φ (ψ v) = v) (g : N →+ M)
+theorem _root_.ContinuousMonoidHom.resMap_resMap_diagonalTensorPower_eq_res {V : Subgroup G}
+    (ψ : V →ₜ* H) (hψ : ∀ v, φ (ψ v) = v) (g : N →+ M)
     (hg : ∀ (v : V) (y : N), g (ψ v • y) = (v : G) • g y) (hgf : ∀ x, g (f x) = x) (n : ℕ)
     (x : continuousCohomology n (ofDiscreteModule ℤ G (DiagonalTensorPower G M h))) :
     _root_.ContinuousCohomology.resMap ψ

@@ -255,7 +255,8 @@ theorem resMap_kummerTensorBaseChange (h q : ℕ)
       ContinuousCohomology.res (G := AbsoluteGaloisGroup K) σ.fieldRange.fixingSubgroup _ q x := by
   let τ : SeparableClosure K →ₐ[K] SeparableClosure L := separableClosureAlgEquiv K L σ
   rw [kummerTensorBaseChange_eq_resMap n h q τ]
-  exact DiagonalTensorPower.resMap_resMap_eq_res _ _ (kummerCoeffBaseChange_smul n τ) h ψ
+  exact ContinuousMonoidHom.resMap_resMap_diagonalTensorPower_eq_res _ _
+    (kummerCoeffBaseChange_smul n τ) h ψ
     (fun k ↦ by simp [τ, absoluteGaloisGroupMap_separableClosureAlgEquiv])
     (kummerCoeffMapSymm K n L σ) (kummerCoeffMapSymm_smul K n L σ)
     (fun y ↦ Additive.toMul.injective <| Subtype.ext <| Units.ext <| by simp [τ]) q x

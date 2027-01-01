@@ -39,7 +39,9 @@ symbol is compatible with transfer and corestriction on all classes
 formula agree over every such field `F` algebraic over `K`, by the base change formula for the
 transfer. Taking for `F` a prime-to-`p` closure of `K`, their difference is killed by a number prime
 to `p`. This holds for every prime divisor `p` of `n`, and for `h ≥ 1` the difference is also killed
-by `n`, so it is zero.
+by `n`, so it is zero. This passage to a prime-to-`p` closure is adapted from the proof of Kato's
+theorem, `TauCeti.MilnorK.towerTransfer_eq_towerTransfer` in
+`TauCeti.RingTheory.MilnorK.Transfer.Finite`.
 
 ## Main results
 

@@ -68,7 +68,7 @@ private theorem res_range_eq_zero_of_kummerTensorBaseChange_eq_zero [Algebra.IsA
       _ q x = 0 := by
   let φ := absoluteGaloisGroupMap τ
   let e := φ.equivRangeOfIsEmbedding
-    (φ.continuous_toFun.isClosedEmbedding τ.injective_absoluteGaloisGroupMap).isEmbedding
+    (φ.continuous_toFun.isClosedEmbedding τ.absoluteGaloisGroupMap_injective).isEmbedding
   let ψ : (φ : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range →ₜ* AbsoluteGaloisGroup L :=
     e.symm.toContinuousMonoidHom
   have hψ (k) : φ (ψ k) = k :=
@@ -80,7 +80,7 @@ private theorem res_range_eq_zero_of_kummerTensorBaseChange_eq_zero [Algebra.IsA
     rw [AddEquiv.symm_apply_eq, ← hψ k]
     exact (congrArg (ψ k • ·) (c.apply_symm_apply y).symm).trans
       (kummerCoeffBaseChange_smul n τ (ψ k) (c.symm y)).symm
-  refine (DiagonalTensorPower.resMap_resMap_eq_res φ _ (kummerCoeffBaseChange_smul n τ) h ψ hψ
+  refine (φ.resMap_resMap_diagonalTensorPower_eq_res _ (kummerCoeffBaseChange_smul n τ) h ψ hψ
     c.symm.toAddMonoidHom hc c.symm_apply_apply q x).symm.trans ?_
   rw [← kummerTensorBaseChange_eq_resMap n h q τ, hx]
   exact map_zero _
@@ -103,7 +103,7 @@ theorem exists_finiteDimensional_kummerTensorBaseChange_eq_zero [Algebra.IsAlgeb
     fun g ↦ hV ⟨g, rfl⟩
   refine ⟨E, hE, hsep, ?_⟩
   rw [kummerTensorBaseChange_eq_resMap n h q τ', DiagonalTensorPower.resMap_def]
-  exact ContinuousCohomology.resMap_eq_zero_of_res_eq_zero _ _ hτ' hxV
+  exact (absoluteGaloisGroupMap τ').resMap_eq_zero_of_res_eq_zero _ hτ' hxV
 
 /-- **The kernel of the change of field is killed by the degree**: if a class of
 `H^q(G_K, μₙ^{⊗h})` vanishes over `L`, it is killed by `[L : K]`. The extension `L/K` need not be
