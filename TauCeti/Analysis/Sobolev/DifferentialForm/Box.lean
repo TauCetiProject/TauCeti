@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Box
 public import TauCeti.Analysis.Sobolev.DifferentialForm.Zero
-import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
+import TauCeti.Analysis.Calculus.FDeriv.Submodule
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Collar
 import TauCeti.Analysis.Sobolev.DifferentialForm.Density
 import TauCeti.Analysis.Sobolev.DifferentialForm.Pullback
@@ -60,13 +60,10 @@ private theorem tsupport_pullbackForm_subset_boxDomain {g : EuclideanSpace ℝ �
   ext v
   rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, FunLike.coe_zero, Pi.zero_apply]
   refine hω _ (hg y) i (by rw [hy.eq_of_nhds]; exact hci) _ fun j ↦ ?_
-  by_cases hd : DifferentiableAt ℝ g y
-  · have h := ((PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 (g y) i).comp y hd.hasFDerivAt).fderiv
-    have hz : fderiv ℝ ((fun z : EuclideanSpace ℝ ι ↦ z i) ∘ g) y = 0 :=
-      hy.fderiv_eq.trans (fderiv_const_apply _)
-    simpa only [Function.comp_apply, ContinuousLinearMap.comp_apply, PiLp.proj_apply,
-      FunLike.coe_zero, Pi.zero_apply] using DFunLike.congr_fun (h.symm.trans hz) (v j)
-  · simp [fderiv_zero_of_not_differentiableAt hd]
+  let πi := PiLp.proj (𝕜 := ℝ) 2 (fun _ : ι ↦ ℝ) i
+  refine fderiv_apply_mem_of_eventually_sub_mem (f := g) (x := y) πi.isClosed_ker ?_ (v j)
+  filter_upwards [hy] with z hz
+  exact sub_eq_zero.mpr (hz.trans hy.eq_of_nhds.symm)
 
 variable {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 

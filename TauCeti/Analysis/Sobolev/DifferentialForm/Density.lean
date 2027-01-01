@@ -144,7 +144,8 @@ variable [μ.IsAddHaarMeasure]
 
 /-- A simultaneous `Lᵖ` limit of weak derivative pairs whose first components have closed
 support inside the domain belongs to the minimal graph. The approximants need neither
-smoothness nor a uniform distance from the boundary. -/
+smoothness nor a uniform distance from the boundary. The proof adapts the maximal-graph
+convergence argument of `TauCeti.hasWeakExtDerivOn_of_tendsto_eLpNorm`. -/
 theorem mem_graph_weakExtDerivPMap₀_of_tendsto_eLpNorm (hp : p ≠ ∞)
     {ι : Type*} {l : Filter ι} [l.NeBot] {a : ι → V → Covector V k}
     {b : ι → V → Covector V (k + 1)} {w : V → Covector V (k + 1)}
