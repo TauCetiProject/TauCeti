@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.FiniteLength
 public import TauCeti.RepresentationTheory.Smooth.LocallyAdmissible
 import TauCeti.RepresentationTheory.Intertwining.DirectSum
 import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.Subrepresentation.Torsion
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Length
 
@@ -234,17 +235,19 @@ instance IsTorsionAdmissible.comp_openSubgroup [IsTorsionAdmissible a ρ] (H : O
 
 /-- **Torsion admissibility is local.** A representation of a topological group is
 torsion-admissible if and only if its restriction to one open subgroup is. -/
-theorem isTorsionAdmissible_comp_openSubgroup_iff [IsTopologicalGroup G] (H : OpenSubgroup G) :
+theorem isTorsionAdmissible_comp_openSubgroup_iff [SeparatelyContinuousMul G]
+    (H : OpenSubgroup G) :
     IsTorsionAdmissible a (ρ.comp (H : Subgroup G).subtype) ↔ IsTorsionAdmissible a ρ := by
   refine ⟨fun h ↦ ⟨fun K hK j ↦ ?_⟩, fun _ ↦ inferInstance⟩
   let L : OpenSubgroup H := K.comap (H : Subgroup G).subtype continuous_subtypeVal
   have hL : IsCompact (L : Set H) :=
     H.isClosed.isClosedEmbedding_subtypeVal.isCompact_preimage hK
   have hfin := h.isFiniteLength L hL j
-  have hinv : invariants (ρ.comp (K : Subgroup G).subtype) ≤
-      invariants ((ρ.comp (H : Subgroup G).subtype).comp (L : Subgroup H).subtype) :=
-    fun v hv l ↦ hv ⟨l.val.val, l.property⟩
-  exact hfin.of_injective (Submodule.inclusion_injective (inf_le_inf_right _ hinv))
+  rw [invariants_comp_comp_subtype] at hfin
+  have hLK : (L : Subgroup H).map (H : Subgroup G).subtype ≤ K :=
+    Subgroup.map_le_iff_le_comap.2 (OpenSubgroup.toSubgroup_comap K _ _).le
+  exact hfin.of_injective (Submodule.inclusion_injective
+    (inf_le_inf_right _ (invariants_comp_subtype_antitone hLK)))
 
 /-! ### Change of element and basic examples -/
 
@@ -335,10 +338,7 @@ theorem isLocallyAdmissible_iff_forall_isTorsionAdmissible [IsSmooth ρ]
   obtain ⟨n, hn⟩ := hV v
   have := hA n
   -- `A[G] · v` is spanned by the translates of `v`, all killed by `a ^ n`.
-  have hle : (cyclicSubrepresentation ρ v).toSubmodule ≤ Submodule.torsionBy A V (a ^ n) := by
-    rw [toSubmodule_cyclicSubrepresentation, Submodule.span_le]
-    rintro _ ⟨g, rfl⟩
-    rw [SetLike.mem_coe, Submodule.mem_torsionBy_iff, ← map_smul, hn, map_zero]
+  have hle := ρ.toSubmodule_cyclicSubrepresentation_le_torsionBy hn
   exact (isTorsionAdmissible_iff_isAdmissible fun w ↦
     Subtype.ext ((Submodule.mem_torsionBy_iff _ _).1 (hle w.property))).symm
 

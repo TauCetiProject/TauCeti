@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.RingTheory.Artinian.Ring
+import TauCeti.RingTheory.Artinian.FiniteLength
+import TauCeti.RingTheory.Length
 
 /-!
 # Artinian quotients of a noetherian ring
@@ -34,6 +36,8 @@ Every prime containing `I` is then minimal over `I`, since `A ⧸ I` has Krull d
 
 * `Ideal.isArtinianRing_quotient_iff_of_radical_eq`: over a noetherian ring, whether the quotient
   by an ideal is Artinian depends only on the radical of the ideal.
+* `Ideal.isArtinianRing_quotient_pow_of_fg`: over any commutative ring, if `I` is finitely generated
+  and `A ⧸ I` is Artinian, then so is `A ⧸ I ^ n`.
 * `Ideal.exists_jacobson_pow_le_of_isArtinianRing_quotient`: if `A ⧸ I` is Artinian, some power of
   the Jacobson radical of `I` lies in `I`.
 
@@ -78,6 +82,32 @@ theorem isArtinianRing_quotient_iff_of_radical_eq {I J : Ideal A} (h : I.radical
     krullDimLE_zero_quotient_iff_forall_minimalPrimes_isMaximal,
     krullDimLE_zero_quotient_iff_forall_minimalPrimes_isMaximal, ← radical_minimalPrimes, h,
     radical_minimalPrimes]
+
+/-- Over any commutative ring, if `I` is finitely generated and `A ⧸ I` is an Artinian ring, then so
+is `A ⧸ I ^ n` for every `n`: each `I ^ n ⧸ I ^ (n + 1)` is a finitely generated module over
+`A ⧸ I`. Over a noetherian ring this is the instance `Ideal.isArtinianRing_quotient_pow`. -/
+theorem isArtinianRing_quotient_pow_of_fg {A : Type*} [CommRing A] {I : Ideal A} (hI : I.FG)
+    [IsArtinianRing (A ⧸ I)] (n : ℕ) : IsArtinianRing (A ⧸ I ^ n) := by
+  have hfin : IsFiniteLength A (A ⧸ I ^ n) := by
+    induction n with
+    | zero =>
+      rw [pow_zero, one_eq_top]
+      exact .of_subsingleton
+    | succ n ih =>
+      let P : Submodule A ↥(I ^ n) := Submodule.comap (Submodule.subtype (I ^ n)) (I ^ (n + 1))
+      have : Module.Finite A ↥(I ^ n) := Module.Finite.iff_fg.2 hI.pow
+      have hP : IsFiniteLength A (↥(I ^ n) ⧸ P) :=
+        TauCeti.isFiniteLength_of_isTorsionBySet (I := I) fun x a ↦ by
+          obtain ⟨x, rfl⟩ := P.mkQ_surjective x
+          rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+          rw [Submodule.mem_comap, pow_succ']
+          exact mul_mem_mul a.property x.property
+      rw [← Module.length_ne_top_iff] at hP ih ⊢
+      rw [TauCeti.length_quotient_eq_length_quotient_comap_subtype_add
+        (pow_le_pow_right n.le_succ)]
+      exact WithTop.add_ne_top.2 ⟨hP, ih⟩
+  have := (isFiniteLength_iff_isNoetherian_isArtinian.1 hfin).2
+  exact isArtinian_of_tower A inferInstance
 
 /-- Over a noetherian ring, if `A ⧸ I` is an Artinian ring, then so is `A ⧸ I ^ n` for every `n`. -/
 instance isArtinianRing_quotient_pow (I : Ideal A) [IsArtinianRing (A ⧸ I)] (n : ℕ) :
