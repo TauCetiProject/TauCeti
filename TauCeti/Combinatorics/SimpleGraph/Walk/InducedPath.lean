@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Walk.Chord
 import Mathlib.Combinatorics.SimpleGraph.Hasse
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Combinatorics.SimpleGraph.NeighborChoice
 
 /-!
 # Induced paths and holes
@@ -48,6 +49,8 @@ induced paths is `SimpleGraph.Reachable.exists_isPath_isChordless`, and, inside 
   induced path of length at least two and to no interior vertex closes it up into a hole.
 * `SimpleGraph.Walk.IsHole.isInducedPath_of_append_left`: an arc of a hole between nonadjacent
   vertices is an induced path.
+* `SimpleGraph.Walk.IsChordless.isInducedPath_toDeleteEdge`: deleting an edge of a chordless
+  cycle, in particular of a hole, leaves an induced path.
 * `SimpleGraph.Walk.IsHole.not_adj_of_adj_of_adj`: a hole contains no triangle.
 * `SimpleGraph.Walk.IsHole.reverse`, `SimpleGraph.Walk.isHole_rotate_iff`,
   `SimpleGraph.Walk.isHole_map_iff`, `SimpleGraph.Walk.isHole_induce_iff`: holes are preserved by
@@ -324,10 +327,8 @@ theorem IsHole.not_adj_of_adj_of_adj {c : G.Walk u u} (hc : c.IsHole) {x y z : V
     (hx : x ∈ c.support) (hy : y ∈ c.support) (hz : z ∈ c.support)
     (hxy : G.Adj x y) (hxz : G.Adj x z) : ¬G.Adj y z := by
   have pos {w : V} (hw : w ∈ c.support) : ∃ i : Fin c.length, c.getVert i = w := by
-    obtain ⟨i, rfl, hi⟩ := mem_support_iff_exists_getVert.mp hw
-    rcases hi.lt_or_eq with hi | rfl
-    · exact ⟨⟨i, hi⟩, rfl⟩
-    · exact ⟨⟨0, by have := hc.four_le_length; omega⟩, by simp⟩
+    obtain ⟨i, hi, he⟩ := hc.isCycle.exists_getVert_eq hw
+    exact ⟨⟨i, hi⟩, he⟩
   obtain ⟨i, rfl⟩ := pos hx
   obtain ⟨j, rfl⟩ := pos hy
   obtain ⟨k, rfl⟩ := pos hz
@@ -361,6 +362,30 @@ theorem IsHole.isInducedPath_of_append_left {s t : V} {p : G.Walk s t} {q : G.Wa
   have hy' := hd y hy (by simpa using q.fst_mem_support_of_mem_edges he)
   have hz' := hd z hz (by simpa using q.snd_mem_support_of_mem_edges he)
   grind [G.adj_symm h, h.ne]
+
+/-- Let a chordless closed walk consist of a path `p` from `u` to `v` and the edge `vu`. Then `p` is
+an induced path in every graph `K` that contains the edges of `p` and in which the vertices of `p`
+have no other adjacencies than in `G`, and `u` and `v` are not adjacent. -/
+theorem IsPath.isInducedPath_transfer {K : SimpleGraph V} {p : G.Walk u v} {h : G.Adj v u}
+    (hp : p.IsPath) (hc : (cons h p).IsChordless) (he : ∀ e ∈ p.edges, e ∈ K.edgeSet)
+    (hK : ∀ y ∈ p.support, ∀ z ∈ p.support, K.Adj y z → G.Adj y z) (huv : ¬K.Adj u v) :
+    (p.transfer K he).IsInducedPath := by
+  refine ⟨hp.transfer he, isChordless_iff_forall_mem_edges.mpr fun y z hy hz hyz ↦ ?_⟩
+  rw [support_transfer] at hy hz
+  have hm := hc.mem_edges (by simp [hy]) (by simp [hz]) (hK y hy z hz hyz)
+  rw [edges_cons, List.mem_cons] at hm
+  rw [edges_transfer]
+  refine hm.resolve_left fun hyz' ↦ huv ?_
+  rcases Sym2.eq_iff.mp hyz' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  exacts [hyz.symm, hyz]
+
+/-- **Opening a chordless cycle.** Deleting the edge `vu` of a chordless cycle leaves an induced
+path from `u` to `v`. -/
+theorem IsChordless.isInducedPath_toDeleteEdge {p : G.Walk u v} {h : G.Adj v u}
+    (hc : (cons h p).IsChordless) (hp : (cons h p).IsCycle) :
+    (p.toDeleteEdge s(v, u) ((cons_isCycle_iff p h).mp hp).2).IsInducedPath :=
+  ((cons_isCycle_iff p h).mp hp).1.isInducedPath_transfer hc _
+    (fun _ _ _ _ h ↦ (deleteEdges_adj.mp h).1) (by simp [Sym2.eq_swap])
 
 /-- **Closing up two induced paths.** Let `p` and `q` be internally disjoint induced paths between
 two distinct nonadjacent vertices `u` and `v`, with no edge between the interior of `p` and the

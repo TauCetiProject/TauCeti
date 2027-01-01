@@ -58,28 +58,9 @@ theorem even_card_completeEdges_iff_or_forall_exists_adj (hG : G.IsBerge)
     (hc : (Gᶜ.induce X).Preconnected) {p : G.Walk u v} (hp : p.IsInducedPath)
     (hu : ∀ x ∈ X, G.Adj u x) (hv : ∀ x ∈ X, G.Adj v x) :
     (Even (p.completeEdges X).card ↔ Even p.length) ∨
-      ∀ z, (∀ x ∈ X, G.Adj z x) → z ∉ p.interior ∧ ∃ w ∈ p.interior, G.Adj w z := by
-  refine (hG.rousselRubio_parity hc hp hu hv).imp_right fun h z hz ↦
-    ⟨fun hzp ↦ ?_, hG.exists_mem_interior_adj_of_leap_or_antipath hp h hz⟩
-  obtain ⟨hzs, hzu, hzv⟩ := mem_interior.mp hzp
-  obtain ⟨i, rfl, hi⟩ := mem_support_iff_exists_getVert.mp hzs
-  have hi' := hp.isPath.getVert_mem_interior_iff.mp hzp
-  rcases h with ⟨-, hl, a, ha, b, hb, h⟩ | ⟨hl, q, hq, ho, hqX⟩
-  · have h₁ := (h.getVert_adj_left_iff hp.isPath hi).mp (hz a ha)
-    have h₂ := (h.getVert_adj_right_iff hp.isPath hi).mp (hz b hb)
-    omega
-  · have hst : G.Adj p.snd p.penultimate := by
-      simpa only [snd, penultimate, hl] using p.adj_getVert_succ (i := 1) (by omega)
-    have hn : 2 ≤ q.length := by
-      have h₁ : q.length ≠ 1 := fun h ↦ (adj_of_length_eq_one h).2 hst
-      have := ho.pos
-      omega
-    have hsnd := (hq.isPath.getVert_mem_interior_iff (i := 1)).mpr (by omega)
-    have hpen := (hq.isPath.getVert_mem_interior_iff (i := q.length - 1)).mpr (by omega)
-    have hnil : ¬q.Nil := not_nil_iff_lt_length.mpr (by omega)
-    obtain rfl | rfl : i = 1 ∨ i = p.length - 1 := by omega
-    · exact (q.adj_snd hnil).2 (hz _ (hqX hsnd))
-    · exact (q.adj_penultimate hnil).2 (hz _ (hqX hpen)).symm
+      ∀ z, (∀ x ∈ X, G.Adj z x) → z ∉ p.interior ∧ ∃ w ∈ p.interior, G.Adj w z :=
+  (hG.rousselRubio_parity hc hp hu hv).imp_right fun h _ hz ↦
+    hG.notMem_interior_and_exists_adj_of_leap_or_antipath hp h hz
 
 /-- **Chudnovsky, Robertson, Seymour and Thomas, 2.2.** In a Berge graph, let an odd induced path
 have both ends complete to an anticonnected set and no complete edge. Then every vertex complete to
@@ -91,32 +72,6 @@ theorem exists_mem_interior_adj_of_completeEdges_eq_empty (hG : G.IsBerge)
   refine ((hG.even_card_completeEdges_iff_or_forall_exists_adj hc hp hu hv).resolve_left
     fun h ↦ ?_) z hz |>.2
   exact Nat.not_even_iff_odd.mpr ho (h.mp (by simp [he]))
-
--- Adjacent vertices `z` and `a` whose only neighbours among the positions from `k` to `i` are `i`
--- and `k` respectively close that segment to a hole.
-private theorem even_add_three_of_adj (hG : G.IsBerge) {p : G.Walk u v} {a : V}
-    (hp : p.IsInducedPath) {k i : ℕ} (hki : k < i) (hil : i ≤ p.length) (hza : G.Adj z a)
-    (hzp : ∀ j, k ≤ j → j ≤ i → p.getVert j ≠ z) (hap : a ∉ p.support)
-    (hz : ∀ j, k ≤ j → j ≤ i → (G.Adj (p.getVert j) z ↔ j = i))
-    (ha : ∀ j, k ≤ j → j ≤ i → (G.Adj (p.getVert j) a ↔ j = k)) : Even (i - k + 3) := by
-  have mem {w : V} (hw : w ∈ ((p.take i).drop k).support) :
-      ∃ j, k ≤ j ∧ j ≤ i ∧ p.getVert j = w := by
-    obtain ⟨j, rfl, -⟩ := mem_support_iff_exists_getVert.mp hw
-    exact ⟨min i (k + j), by omega, by omega, by simp [take_getVert, drop_getVert]⟩
-  have hk : (p.take i).getVert k = p.getVert k := by rw [take_getVert, min_eq_right hki.le]
-  have hole := ((hp.take i).drop k).isHole_concat_concat_concat (w := z) (x := a)
-    (by simp; omega) ((hz i hki.le le_rfl).mpr rfl) hza
-    (by rw [hk]; exact ((ha k le_rfl hki.le).mpr rfl).symm)
-    (fun hw ↦ by obtain ⟨j, hj, hj', h⟩ := mem hw; exact hzp j hj hj' h)
-    (fun hw ↦ by obtain ⟨j, -, -, h⟩ := mem hw; exact hap (h ▸ p.getVert_mem_support j))
-    (fun w hw hwz ↦ by
-      obtain ⟨j, hj, hj', rfl⟩ := mem hw
-      rw [(hz j hj hj').mp hwz])
-    (fun w hw hwa ↦ by
-      obtain ⟨j, hj, hj', rfl⟩ := mem hw
-      rw [(ha j hj hj').mp hwa, hk])
-  have he := hG.even_length_of_isHole hole
-  simpa [min_eq_left hil, Nat.add_assoc] using he
 
 -- Were the first neighbour of `z` on the path before the penultimate vertex, closing up through `z`
 -- and either vertex of the leap would give holes whose lengths differ by one.
@@ -134,21 +89,29 @@ private theorem eq_length_sub_one_of_isLeap (hG : G.IsBerge) {p : G.Walk u v} {a
     · by_contra hji
       have := ih j (by omega) hj' (by omega) hz.symm
       omega
-  have hzp (j : ℕ) (hj : j ≤ i) : p.getVert j ≠ z := by
-    rintro rfl
-    have ha := (h.getVert_adj_left_iff hp.isPath (by omega)).mp hza
-    have hb := (h.getVert_adj_right_iff hp.isPath (by omega)).mp hzb
-    obtain rfl : j = 0 := by omega
-    exact hzs (by simpa using p.adj_getVert_succ (i := 0) (by omega))
-  have e₁ := hG.even_add_three_of_adj hp hi hil.le hzb (fun j _ ↦ hzp j) h.right_notMem
-    (fun j _ ↦ hz j) fun j _ hj ↦ by
-      rw [h.getVert_adj_right_iff hp.isPath (by omega)]
-      omega
-  have e₂ := hG.even_add_three_of_adj hp (by omega : 1 < i) hil.le hza (fun j _ ↦ hzp j)
-    h.left_notMem (fun j _ ↦ hz j) fun j _ hj ↦ by
-      rw [h.getVert_adj_left_iff hp.isPath (by omega)]
-      omega
-  rw [Nat.even_iff] at e₁ e₂
+  -- if the first vertex of a segment ending at `i` is the only neighbour on it of a vertex adjacent
+  -- to `z`, the segment has odd length
+  have odd {c : V} (hzc : G.Adj z c) {k : ℕ} (hk : k < i)
+      (hkc : ∀ j, k ≤ j → j ≤ i → (G.Adj (p.getVert j) c ↔ j = k)) : Odd (i - k) := by
+    have inj {j l : ℕ} (hj : j ≤ i) (hl : l ≤ i) : p.getVert j = p.getVert l ↔ j = l :=
+      hp.isPath.getVert_injOn.eq_iff (hj.trans hil.le) (hl.trans hil.le)
+    have hs : (p.take i).getVert k = p.getVert k := by rw [take_getVert, min_eq_right hk.le]
+    have mem {w : V} (hw : w ∈ ((p.take i).drop k).support) :
+        ∃ j, k ≤ j ∧ j ≤ i ∧ p.getVert j = w := by
+      obtain ⟨j, rfl, -⟩ := mem_support_iff_exists_getVert.mp hw
+      exact ⟨min i (k + j), by omega, by omega, by simp [take_getVert, drop_getVert]⟩
+    have h := hG.odd_length_of_adj ((hp.take i).drop k)
+      (by rw [hs, Ne, inj hk.le le_rfl]; omega) hzc
+      (fun w hw ↦ by obtain ⟨j, -, hj, rfl⟩ := mem hw; rw [hz j hj, inj hj le_rfl])
+      (fun w hw ↦ by obtain ⟨j, hj, hj', rfl⟩ := mem hw; rw [hkc j hj hj', hs, inj hj' hk.le])
+    simpa [min_eq_left hil.le] using h
+  have e₁ := odd hzb hi fun j _ hj ↦ by
+    rw [h.getVert_adj_right_iff hp.isPath (by omega)]
+    omega
+  have e₂ := odd hza (k := 1) (by omega) fun j _ hj ↦ by
+    rw [h.getVert_adj_left_iff hp.isPath (by omega)]
+    omega
+  rw [Nat.odd_iff] at e₁ e₂
   omega
 
 /-- **Chudnovsky, Robertson, Seymour and Thomas, 2.5.** In a Berge graph, let an odd induced path
@@ -205,17 +168,6 @@ private theorem even_card_completeEdges_iff_or_of_not_adj (hG : G.IsBerge)
   have := hpq.mem_support_of_adj_of_mem_interior hy hw hyw
   rw [mem_support_iff_eq_or_mem_interior] at this
   tauto
-
-private theorem completeEdges_eq_empty_of_forall_eq_or_eq {c : G.Walk u v} {a b : V}
-    (hab : ¬G.Adj a b) (h : ∀ w ∈ c.support, (∀ x ∈ X, G.Adj w x) → w = a ∨ w = b) :
-    c.completeEdges X = ∅ := by
-  refine Finset.eq_empty_of_forall_notMem fun e he ↦ ?_
-  induction e using Sym2.inductionOn with | _ x y =>
-  obtain ⟨hem, hall⟩ := mem_completeEdges.mp he
-  have hxy := c.adj_of_mem_edges hem
-  have hx := h x (fst_mem_support_of_mem_edges _ hem) (hall x (by simp))
-  have hy := h y (snd_mem_support_of_mem_edges _ hem) (hall y (by simp))
-  grind [G.adj_symm hxy, hxy.ne]
 
 -- Two nonadjacent complete vertices divide the hole into two arcs of known parity.
 private theorem even_card_completeEdges_of_not_adj (hG : G.IsBerge)

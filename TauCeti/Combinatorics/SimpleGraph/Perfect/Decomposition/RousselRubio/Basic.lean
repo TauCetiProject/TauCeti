@@ -93,6 +93,17 @@ theorem completeEdges_append [DecidableEq V] (p : G.Walk u s) (q : G.Walk s v) (
   ext
   simp [or_and_right]
 
+/-- A walk whose complete vertices are among two given nonadjacent vertices has no complete edge. -/
+theorem completeEdges_eq_empty_of_forall_eq_or_eq (hab : ¬G.Adj a b)
+    (h : ∀ w ∈ p.support, (∀ x ∈ X, G.Adj w x) → w = a ∨ w = b) : p.completeEdges X = ∅ := by
+  refine Finset.eq_empty_of_forall_notMem fun e he ↦ ?_
+  induction e using Sym2.inductionOn with | _ x y =>
+  obtain ⟨hem, hall⟩ := mem_completeEdges.mp he
+  have hxy := p.adj_of_mem_edges hem
+  have hx := h x (fst_mem_support_of_mem_edges _ hem) (hall x (by simp))
+  have hy := h y (snd_mem_support_of_mem_edges _ hem) (hall y (by simp))
+  grind [G.adj_symm hxy, hxy.ne]
+
 /-- Splitting a trail counts each complete edge in exactly one of the two pieces. -/
 theorem card_completeEdges_append {p : G.Walk u s} {q : G.Walk s v}
     (h : (p.append q).IsTrail) (X : Set V) :
