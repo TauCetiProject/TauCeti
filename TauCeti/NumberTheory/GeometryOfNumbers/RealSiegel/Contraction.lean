@@ -68,7 +68,7 @@ private theorem exists_isCompact_diagonal_mul (n : ℕ) (u : ℝ) (ht : 0 < t) :
 
 /-- The norms of `a w` and its inverse, for a diagonal matrix `a` with bounded entries. -/
 private theorem one_add_norm_add_norm_inv_le {a : Fin n → ℝˣ} {w : GL (Fin n) ℝ} {A c₁ c₂ : ℝ}
-    (hA : 0 ≤ A) (hc₂ : 0 ≤ c₂) (ha : ∀ i, 0 < (a i : ℝ))
+    (hA : 0 ≤ A) (ha : ∀ i, 0 < (a i : ℝ))
     (hle : ∀ l, (a l : ℝ) ≤ A ∧ (a l : ℝ)⁻¹ ≤ A)
     (h₁ : ‖(w : Matrix (Fin n) (Fin n) ℝ)‖ ≤ c₁) (h₂ : ‖(↑w⁻¹ : Matrix (Fin n) (Fin n) ℝ)‖ ≤ c₂) :
     1 + ‖(↑(GeneralLinearGroup.diagonal a * w) : Matrix (Fin n) (Fin n) ℝ)‖ +
@@ -81,7 +81,7 @@ private theorem one_add_norm_add_norm_inv_le {a : Fin n → ℝˣ} {w : GL (Fin 
     exact fun l ↦ by simpa [abs_of_pos (ha l)] using (hle l).1
   · rw [_root_.mul_inv_rev, Units.val_mul,
       coe_inv_of_coe_eq_diagonal (GeneralLinearGroup.coe_diagonal_apply a), mul_comm A]
-    refine (norm_mul_le _ _).trans (mul_le_mul h₂ ?_ (norm_nonneg _) hc₂)
+    refine (norm_mul_le _ _).trans (mul_le_mul h₂ ?_ (norm_nonneg _) ((norm_nonneg _).trans h₂))
     rw [l2_opNorm_diagonal, pi_norm_le_iff_of_nonneg hA]
     exact fun l ↦ by simpa [abs_of_pos (ha l)] using (hle l).2
 
@@ -136,7 +136,7 @@ theorem exists_isCompact_forall_conj_eq_smul [Nontrivial (Fin n)] (u : ℝ) (ht 
     (Units.continuous_val.comp continuous_inv).continuousOn
   have hcont : Continuous fun p : GL (Fin n) ℝ × Matrix (Fin n) (Fin n) ℝ ↦
       (↑p.1⁻¹ : Matrix (Fin n) (Fin n) ℝ) * p.2 * p.1 := by fun_prop
-  refine ⟨_, M ^ n * (1 + M * c₁ + M * max c₂ 0), (hW.prod hB₀).image hcont, ?_⟩
+  refine ⟨_, M ^ n * (1 + M * c₁ + M * c₂), (hW.prod hB₀).image hcont, ?_⟩
   intro x hx hdet
   obtain ⟨a, w, hw, rfl, hprod, ha, hM⟩ := h x hx
   obtain ⟨i, j, hij, hle⟩ := exists_covBy_forall_le_and_inv_le ha (hprod.symm.trans hdet) hM
@@ -149,12 +149,12 @@ theorem exists_isCompact_forall_conj_eq_smul [Nontrivial (Fin n)] (u : ℝ) (ht 
       have := (ha j).ne'
       rw [hA, mul_pow, div_pow, div_pow]
       field_simp
-    calc _ ≤ (1 + A * c₁ + A * max c₂ 0) * ((a j : ℝ) / a i) ^ n := by
+    calc _ ≤ (1 + A * c₁ + A * c₂) * ((a j : ℝ) / a i) ^ n := by
           refine mul_le_mul_of_nonneg_right ?_ (by positivity)
-          exact one_add_norm_add_norm_inv_le ((ha i).le.trans (hle i).1) (le_max_right _ _) ha hle
-            (hc₁ w hw) ((hc₂ w hw).trans (le_max_left _ _))
-      _ = ((a j : ℝ) / a i) ^ n + (A * ((a j : ℝ) / a i) ^ n) * (c₁ + max c₂ 0) := by ring
-      _ ≤ M ^ n + (A * ((a j : ℝ) / a i) ^ n) * (c₁ + max c₂ 0) := by
+          exact one_add_norm_add_norm_inv_le ((ha i).le.trans (hle i).1) ha hle (hc₁ w hw)
+            (hc₂ w hw)
+      _ = ((a j : ℝ) / a i) ^ n + (A * ((a j : ℝ) / a i) ^ n) * (c₁ + c₂) := by ring
+      _ ≤ M ^ n + (A * ((a j : ℝ) / a i) ^ n) * (c₁ + c₂) := by
           gcongr
           exact hM i j hij.le
       _ = _ := by

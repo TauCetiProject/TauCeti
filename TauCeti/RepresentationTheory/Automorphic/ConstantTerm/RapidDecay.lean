@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.KFinite
 public import TauCeti.RepresentationTheory.Automorphic.CuspForm
-import TauCeti.Analysis.Normed.Module.Bases.NormBounds
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
 import TauCeti.Geometry.Lie.Exponential.Smoothness
 import TauCeti.Geometry.Lie.InvariantVectorField.Deriv
@@ -171,16 +170,14 @@ private theorem norm_derivedAction_smul_le {κ : Type*} [Fintype κ]
     (hA : ∀ i, ‖(derivedAction I G D (1 ⊗ₜ[ℝ] b i) f).val p‖ ≤ A) :
     ‖(derivedAction I G D (1 ⊗ₜ[ℝ] (r • X)) f).val p‖ ≤ |r| * (∑ i, |b.repr X i|) * A := by
   obtain ⟨x, t⟩ := p
-  let φ : GroupLieAlgebra I G →ₗ[ℝ] ℂ := IsLinearMap.mk'
-    (fun X ↦ frameDeriv I mulInvariantVectorField X (slice I G t f) x)
-    ⟨fun X Y ↦ congrFun (frameDeriv_mulInvariantVectorField_add X Y _) x,
-      fun c X ↦ congrFun (frameDeriv_mulInvariantVectorField_smul c X _) x⟩
-  have hφ (X : GroupLieAlgebra I G) : (derivedAction I G D (1 ⊗ₜ[ℝ] X) f).val (x, t) = φ X := by
-    rw [derivedAction_one_tmul_apply, IsLinearMap.mk'_apply, frameDeriv_apply]
-  simp only [hφ] at hA ⊢
-  rw [map_smul, norm_smul, Real.norm_eq_abs, mul_assoc, mul_comm _ A]
+  simp only [derivedAction_one_tmul_apply, ← frameDeriv_apply mulInvariantVectorField] at hA ⊢
+  rw [frameDeriv_mulInvariantVectorField_smul, frameDeriv_mulInvariantVectorField_eq_sum_basis b X,
+    Pi.smul_apply, norm_smul, Real.norm_eq_abs, mul_assoc, Finset.sum_apply, Finset.sum_mul]
   gcongr
-  simpa [Finsupp.sum_fintype] using b.norm_apply_le_mul_sum_norm_repr φ hA X
+  refine norm_sum_le_of_le _ fun i _ ↦ ?_
+  rw [Pi.smul_apply, norm_smul, Real.norm_eq_abs]
+  gcongr
+  exact hA i
 
 omit [T2Space G] in
 /-- The coordinates of `Ad(y⁻¹) X` are bounded for `y` and `X` in compact sets. -/

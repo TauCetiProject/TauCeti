@@ -63,38 +63,36 @@ namespace AdelicGL
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing
 
-local notation "𝔸f" => FiniteAdeleRing ℤ ℚ
-
 variable {m : Type*} [Fintype m] [DecidableEq m]
 
 /-! ### Rational points and unipotent radicals -/
 
 variable (m) in
 /-- The group `GLₙ(ℚ)`, embedded diagonally in `GLₙ(ℝ) × GLₙ(𝔸_f)`. -/
-def rationalSubgroup : Subgroup (GL m ℝ × GL m 𝔸f) :=
+def rationalSubgroup : Subgroup (GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]) :=
   ((GeneralLinearGroup.map (algebraMap ℚ ℝ)).prod
-    (GeneralLinearGroup.map (algebraMap ℚ 𝔸f))).range
+    (GeneralLinearGroup.map (algebraMap ℚ 𝔸ᶠ[ℤ, ℚ]))).range
 
 /-- The elements of `rationalSubgroup m` are the diagonal images of the rational matrices. -/
 @[simp]
-theorem mem_rationalSubgroup_iff {x : GL m ℝ × GL m 𝔸f} :
+theorem mem_rationalSubgroup_iff {x : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]} :
     x ∈ rationalSubgroup m ↔ ∃ γ : GL m ℚ, (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ,
-      GeneralLinearGroup.map (algebraMap ℚ 𝔸f) γ) = x :=
+      GeneralLinearGroup.map (algebraMap ℚ 𝔸ᶠ[ℤ, ℚ]) γ) = x :=
   Iff.rfl
 
 /-- The group of the matrices `[[1, X], [0, 1]]` in `GLₙ(ℝ) × GLₙ(𝔸_f)` with two diagonal blocks,
 the first for the indices that satisfy `p` and the second for the others. If both occur, it is the
 unipotent radical of a maximal parabolic subgroup. For the indices in `Fin n` and `p = (· < j)`,
 where `j` is not the first index, these are the standard maximal parabolic subgroups. -/
-def unipotentRadical (p : m → Prop) [DecidablePred p] : Subgroup (GL m ℝ × GL m 𝔸f) :=
+def unipotentRadical (p : m → Prop) [DecidablePred p] : Subgroup (GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]) :=
   (unitriangularSubgroup (fun i ↦ decide (¬ p i)) ℝ).prod
-    (unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸f)
+    (unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸ᶠ[ℤ, ℚ])
 
 /-- Membership in `unipotentRadical p` is a condition on each component. -/
 @[simp]
-theorem mem_unipotentRadical_iff {p : m → Prop} [DecidablePred p] {x : GL m ℝ × GL m 𝔸f} :
+theorem mem_unipotentRadical_iff {p : m → Prop} [DecidablePred p] {x : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]} :
     x ∈ unipotentRadical p ↔ x.1 ∈ unitriangularSubgroup (fun i ↦ decide (¬ p i)) ℝ ∧
-      x.2 ∈ unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸f :=
+      x.2 ∈ unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸ᶠ[ℤ, ℚ] :=
   Subgroup.mem_prod
 
 /-! ### Approximation by rational matrices -/
@@ -103,7 +101,7 @@ theorem mem_unipotentRadical_iff {p : m → Prop} [DecidablePred p] {x : GL m �
 same rational block unipotent matrix to a real matrix with entries bounded by `max M 1` and a
 matrix in the principal congruence subgroup of level `M` of `GLₙ(ℤ̂)`. -/
 private theorem exists_map_mul_eq_integralGL {M : ℕ} (hM : M ≠ 0) {p : m → Prop} [DecidablePred p]
-    {g : GL m ℝ × GL m 𝔸f} (hg : g ∈ unipotentRadical p) :
+    {g : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]} (hg : g ∈ unipotentRadical p) :
     ∃ γ ∈ rationalSubgroup m ⊓ unipotentRadical p,
       (∀ i j, |((γ * g).1 : Matrix m m ℝ) i j| ≤ max (M : ℝ) 1) ∧
         ∃ w ∈ (GeneralLinearGroup.map (n := m)
@@ -119,7 +117,7 @@ private theorem exists_map_mul_eq_integralGL {M : ℕ} (hM : M ≠ 0) {p : m →
     GlobalNumberFields.exists_rat_add_mem_Ico_and_mem_span hM (X i j) (Y i j)
   refine ⟨_, ⟨⟨(Equiv.sumCompl p).reindexGL ℚ (upperBlockGL (.of q)), rfl⟩,
     mem_unipotentRadical_iff.2 ⟨(hU _ _).2 ⟨(Matrix.of q).map (algebraMap ℚ ℝ), by simp⟩,
-      (hU _ _).2 ⟨(Matrix.of q).map (algebraMap ℚ 𝔸f), by simp⟩⟩⟩, fun i j ↦ ?_,
+      (hU _ _).2 ⟨(Matrix.of q).map (algebraMap ℚ 𝔸ᶠ[ℤ, ℚ]), by simp⟩⟩⟩, fun i j ↦ ?_,
         (Equiv.sumCompl p).reindexGL _ (upperBlockGL (.of z)), ?_, ?_⟩
   · rw [Prod.fst_mul, MonoidHom.prod_apply, ← reindexGL_sumCompl_upperBlockGL_add_map,
       coe_reindexGL_sumCompl_upperBlockGL_apply]
@@ -133,7 +131,7 @@ private theorem exists_map_mul_eq_integralGL {M : ℕ} (hM : M ≠ 0) {p : m →
         exact Ideal.Quotient.eq_zero_iff_mem.2 (hz i j)
     simp [MonoidHom.mem_ker, h0]
   · have h : (Matrix.of z).map (integralAdeles ℤ ℚ).val.toRingHom =
-        Y + (Matrix.of q).map (algebraMap ℚ 𝔸f) := Matrix.ext hzq
+        Y + (Matrix.of q).map (algebraMap ℚ 𝔸ᶠ[ℤ, ℚ]) := Matrix.ext hzq
     rw [Prod.snd_mul, MonoidHom.prod_apply, ← reindexGL_sumCompl_upperBlockGL_add_map, ← h,
       integralGL_def]
     simp
@@ -143,8 +141,8 @@ private theorem exists_map_mul_eq_integralGL {M : ℕ} (hM : M ≠ 0) {p : m →
 a translate by a rational element of `N` whose real component has bounded entries, and whose finite
 component lies in `GLₙ(ℤ̂)` and in the conjugate `κ J κ⁻¹`, for a given `κ` in `GLₙ(ℤ̂)`. The bound
 depends only on `J`. -/
-theorem exists_mul_mem_of_mem_unipotentRadical {J : Subgroup (GL m 𝔸f)}
-    (hJ : IsOpen (J : Set (GL m 𝔸f))) :
+theorem exists_mul_mem_of_mem_unipotentRadical {J : Subgroup (GL m 𝔸ᶠ[ℤ, ℚ])}
+    (hJ : IsOpen (J : Set (GL m 𝔸ᶠ[ℤ, ℚ]))) :
     ∃ L : ℝ, ∀ (p : m → Prop) [DecidablePred p], ∀ g ∈ unipotentRadical p,
       ∀ κ ∈ (integralGL (R := ℤ) ℚ m).range,
         ∃ γ ∈ rationalSubgroup m ⊓ unipotentRadical p, κ⁻¹ * (γ * g).2 * κ ∈ J ∧
@@ -165,7 +163,7 @@ theorem exists_mul_mem_of_mem_unipotentRadical {J : Subgroup (GL m 𝔸f)}
 
 /-- The unipotent radicals `unipotentRadical p` are closed. -/
 theorem isClosed_unipotentRadical (p : m → Prop) [DecidablePred p] :
-    IsClosed (unipotentRadical p : Set (GL m ℝ × GL m 𝔸f)) := by
+    IsClosed (unipotentRadical p : Set (GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ])) := by
   rw [unipotentRadical, Subgroup.coe_prod]
   exact (isClosed_unitriangularSubgroup _ _).prod (isClosed_unitriangularSubgroup _ _)
 
@@ -177,7 +175,7 @@ instance locallyCompactSpace_unipotentRadical (p : m → Prop) [DecidablePred p]
 /-- The unipotent radicals `unipotentRadical p` are second countable. -/
 instance secondCountableTopology_unipotentRadical (p : m → Prop) [DecidablePred p] :
     SecondCountableTopology (unipotentRadical p) := by
-  have : SecondCountableTopology (GL m 𝔸f) := inferInstance
+  have : SecondCountableTopology (GL m 𝔸ᶠ[ℤ, ℚ]) := inferInstance
   have : SecondCountableTopology (GL m ℝ) := inferInstance
   infer_instance
 
@@ -185,7 +183,7 @@ instance secondCountableTopology_unipotentRadical (p : m → Prop) [DecidablePre
 instance discreteTopology_rationalSubgroup : DiscreteTopology (rationalSubgroup m) := by
   -- `GLₙ(ℚ)` is discrete in `GLₙ(𝔸)`, where the finite adeles are formed with `𝓞 ℚ`; the two groups
   -- are identified by a continuous isomorphism `e` of `ℝ × 𝔸_f` with `𝔸`
-  let e : ℝ × 𝔸f →+* AdeleRing (𝓞 ℚ) ℚ := (AdeleRing.ratEquiv (R := 𝓞 ℚ)).symm.toRingHom.comp
+  let e : ℝ × 𝔸ᶠ[ℤ, ℚ] →+* AdeleRing (𝓞 ℚ) ℚ := (AdeleRing.ratEquiv (R := 𝓞 ℚ)).symm.toRingHom.comp
     ((RingHom.id ℝ).prodMap (finiteAdeleExtensionEquiv ℤ ℚ (𝓞 ℚ)).toRingEquiv.toRingHom)
   have he : Continuous e := AdeleRing.continuous_ratEquiv_symm.comp
     (continuous_id.prodMap (finiteAdeleExtensionEquiv ℤ ℚ (𝓞 ℚ)).continuous)
@@ -198,16 +196,17 @@ instance discreteTopology_rationalSubgroup : DiscreteTopology (rationalSubgroup 
   refine .of_subset (.preimage_of_continuous_injective (S : Set (GL m (AdeleRing (𝓞 ℚ) ℚ)))
     (he.generalLinearGroup_map.comp GeneralLinearGroup.continuous_prodEquiv_symm)
     ((GeneralLinearGroup.map_injective hinj).comp
-      (GeneralLinearGroup.prodEquiv m ℝ 𝔸f).symm.injective)) ?_
+      (GeneralLinearGroup.prodEquiv m ℝ 𝔸ᶠ[ℤ, ℚ]).symm.injective)) ?_
   rintro _ ⟨γ, rfl⟩
-  have h : (GeneralLinearGroup.prodEquiv m ℝ 𝔸f).symm
-      (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ, GeneralLinearGroup.map (algebraMap ℚ 𝔸f) γ) =
-        GeneralLinearGroup.map ((algebraMap ℚ ℝ).prod (algebraMap ℚ 𝔸f)) γ := by
+  have h : (GeneralLinearGroup.prodEquiv m ℝ 𝔸ᶠ[ℤ, ℚ]).symm
+      (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ,
+        GeneralLinearGroup.map (algebraMap ℚ 𝔸ᶠ[ℤ, ℚ]) γ) =
+        GeneralLinearGroup.map ((algebraMap ℚ ℝ).prod (algebraMap ℚ 𝔸ᶠ[ℤ, ℚ])) γ := by
     ext <;> simp
   refine ⟨γ, ?_⟩
   rw [MonoidHom.prod_apply, Function.comp_apply, h]
   -- there is at most one ring homomorphism from `ℚ` to a given ring
-  have hℚ : e.comp ((algebraMap ℚ ℝ).prod (algebraMap ℚ 𝔸f)) =
+  have hℚ : e.comp ((algebraMap ℚ ℝ).prod (algebraMap ℚ 𝔸ᶠ[ℤ, ℚ])) =
       algebraMap ℚ (AdeleRing (𝓞 ℚ) ℚ) :=
     Subsingleton.elim _ _
   rw [← hℚ, GeneralLinearGroup.map_comp, MonoidHom.comp_apply]

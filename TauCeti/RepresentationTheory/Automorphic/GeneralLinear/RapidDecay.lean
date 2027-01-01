@@ -64,8 +64,6 @@ namespace AdelicGL
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing
 
-local notation "𝔸f" => FiniteAdeleRing ℤ ℚ
-
 variable {n : ℕ} {t : ℝ}
 
 /-! ### Contraction and rapid decay on Siegel domains -/
@@ -75,7 +73,7 @@ attribute [local instance] Matrix.l2OpNormedAlgebraReal normedAlgebraRatOfReal
 /-- A bound for the product of `1 + ‖y‖ + ‖y⁻¹‖` and `r ^ n` bounds the product of `r` and a
 positive power of the height `H` at `(y, κ)`, for `κ` in `GLₙ(ℤ̂)`. -/
 private theorem exists_forall_mul_rpow_le (hn : 0 < n)
-    (H : GroupHeight (GL (Fin n) ℝ × GL (Fin n) 𝔸f)) :
+    (H : GroupHeight (GL (Fin n) ℝ × GL (Fin n) 𝔸ᶠ[ℤ, ℚ])) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ c : ℝ, ∃ c₁ : ℝ, ∀ (y : GL (Fin n) ℝ),
       ∀ κ ∈ (integralGL (R := ℤ) ℚ (Fin n)).range, ∀ r : ℝ, 0 < r →
         (1 + ‖(y : Matrix (Fin n) (Fin n) ℝ)‖ + ‖(↑y⁻¹ : Matrix (Fin n) (Fin n) ℝ)‖) * r ^ n ≤ c →
@@ -128,11 +126,11 @@ be a height on `GLₙ(ℝ) × GLₙ(𝔸_f)`. There is `ε > 0` such that for ev
 `Σₙ(u, t) × GLₙ(ℤ̂)` with real component of determinant `±1`, the unipotent radical of one of the
 standard maximal parabolic subgroups is contracted into `H x ^ (-ε) • B`. -/
 theorem exists_forall_isContractedAt_unipotentRadical [Nontrivial (Fin n)]
-    (H : GroupHeight (GL (Fin n) ℝ × GL (Fin n) 𝔸f))
+    (H : GroupHeight (GL (Fin n) ℝ × GL (Fin n) 𝔸ᶠ[ℤ, ℚ]))
     (u : ℝ) (ht : 0 < t) :
-    ∃ ε : ℝ, 0 < ε ∧ ∀ J : Subgroup (GL (Fin n) 𝔸f), IsOpen (J : Set (GL (Fin n) 𝔸f)) →
+    ∃ ε : ℝ, 0 < ε ∧ ∀ J : Subgroup (GL (Fin n) 𝔸ᶠ[ℤ, ℚ]), IsOpen (J : Set (GL (Fin n) 𝔸ᶠ[ℤ, ℚ])) →
       ∃ B : Set (GroupLieAlgebra 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ)), IsCompact B ∧
-        ∀ x : GL (Fin n) ℝ × GL (Fin n) 𝔸f, x.1 ∈ RealSiegel.standardDomain n u t →
+        ∀ x : GL (Fin n) ℝ × GL (Fin n) 𝔸ᶠ[ℤ, ℚ], x.1 ∈ RealSiegel.standardDomain n u t →
           |(x.1 : Matrix (Fin n) (Fin n) ℝ).det| = 1 →
             x.2 ∈ (integralGL (R := ℤ) ℚ (Fin n)).range →
               ∃ j : {j : Fin n // ¬ IsMin j},
@@ -184,20 +182,20 @@ For `u ≥ 1 / 2` and `t ≤ 1 / √2`, the translates of `Σₙ(u, t) × GLₙ(
 `GLₙ(ℝ) × GLₙ(𝔸_f)`, by
 `TauCeti.RealSiegel.rationalSubgroup_mul_standardDomain_prod_range_integralGL`. -/
 theorem hasRapidDecay_representation_of_mem_cuspForms
-    {H : GroupHeight (GL (Fin n) ℝ × GL (Fin n) 𝔸f)}
+    {H : GroupHeight (GL (Fin n) ℝ × GL (Fin n) 𝔸ᶠ[ℤ, ℚ])}
     (C : Lie.ReductiveCartanDatum 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ))
-    {f : adelicSmoothFunctions 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ) (GL (Fin n) 𝔸f)}
+    {f : adelicSmoothFunctions 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ) (GL (Fin n) 𝔸ᶠ[ℤ, ℚ])}
     (hf : f ∈ adelicSmoothFunctions.cuspForms 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ)
       (rationalSubgroup (Fin n)) C.fixedSubgroup
       (fun j : {j : Fin n // ¬ IsMin j} ↦ unipotentRadical (· < j.val)) H.one_le)
     (u : ℝ) (ht : 0 < t)
     (X : UniversalEnvelopingAlgebra ℂ
       (ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ))) :
-    HasRapidDecay (fun x : {x : GL (Fin n) ℝ × GL (Fin n) 𝔸f |
+    HasRapidDecay (fun x : {x : GL (Fin n) ℝ × GL (Fin n) 𝔸ᶠ[ℤ, ℚ] |
         x.1 ∈ RealSiegel.standardDomain n u t ∧ |(x.1 : Matrix (Fin n) (Fin n) ℝ).det| = 1 ∧
           x.2 ∈ (integralGL (R := ℤ) ℚ (Fin n)).range} ↦ H x)
       (Set.domRestrict _ (UniversalEnvelopingAlgebra.representation ℂ _ (adelicSmoothFunctions
-        𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ) (GL (Fin n) 𝔸f)) X f).val) := by
+        𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ) (GL (Fin n) 𝔸ᶠ[ℤ, ℚ])) X f).val) := by
   rcases subsingleton_or_nontrivial (Fin n) with hn | hn
   · -- the set is contained in the product of two compact sets
     have hK := (GeneralLinearGroup.isCompact_setOf_abs_apply_le_and_le_abs_det (ι := Fin n) 1
@@ -206,7 +204,8 @@ theorem hasRapidDecay_representation_of_mem_cuspForms
     obtain ⟨c, hc⟩ := hK.exists_bound_of_continuousOn
       ((H.continuous.pow k).mul (adelicSmoothFunctions.continuous
         (UniversalEnvelopingAlgebra.representation ℂ _ (adelicSmoothFunctions
-          𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ) (GL (Fin n) 𝔸f)) X f)).norm).continuousOn
+          𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ) (GL (Fin n) 𝔸ᶠ[ℤ, ℚ])) X
+            f)).norm).continuousOn
     refine ⟨c, fun ⟨x, _, hdet, hx⟩ ↦ (le_abs_self _).trans
       (hc x ⟨⟨fun i j ↦ ?_, hdet.ge⟩, hx⟩)⟩
     rw [← hdet, det_eq_elem_of_subsingleton _ i, Subsingleton.elim j i]
