@@ -63,7 +63,10 @@ filtered, and its classifying space is contractible.
 * `TauCeti.ExactStructure.QConstruction.toIsoUnder`: the functor from `Q(P)` to `IsoUnder hF V`, for
   `V` zero and `P` the class of the objects that `F` sends to zero.
 * `TauCeti.ExactStructure.QConstruction.structuredArrowZeroHomotopyEquiv`: the homotopy equivalence
-  from `BQ(P)` to the classifying space of the comma category under zero of `Q(A) ⥤ Q(A / P)`.
+  from `BQ(P)` to the classifying space of the comma category under zero, if subobjects lift along
+  `F`.
+* `TauCeti.ExactStructure.QConstruction.structuredArrowZeroHomotopyEquivOfIsLocalization`: the case
+  of the quotient functor of a Serre class.
 
 ## Main results
 
@@ -83,7 +86,7 @@ public section
 
 open CategoryTheory Limits TauCeti.CategoryTheory
 
-universe w v v' u u'
+universe v v' u u'
 
 namespace TauCeti.ExactStructure.QConstruction
 
@@ -196,11 +199,12 @@ private theorem exists_presentation_eq {B Z : Subobject X.right.obj} (h : B ≤ 
     (StructuredArrow.homMk (ofSubquotientPresentation S) he),
     congrArg SubquotientPresentation.B hS, congrArg SubquotientPresentation.Z hS⟩
 
-/-- **The hypothesis of Theorem A for the inclusion of `IsoUnder hF V`.** If every subobject of
-`F M` is the image of a subobject of `M`, for every `M`, then for every object `X` of the comma
-category of `V` the category of the objects of `IsoUnder hF V` over `X` is filtered. -/
+/-- **The hypothesis of Theorem A for the inclusion of `IsoUnder hF V`.** Let `X` be an object of
+the comma category of `V`, given by an object `M` of `A` and a Q-morphism `V ⟶ F M`. If every
+subobject of `F M` is the image of a subobject of `M`, then the category of the objects of
+`IsoUnder hF V` over `X` is filtered. -/
 theorem isFiltered_costructuredArrow_ι_isoUnder
-    (hsub : ∀ M : A, Function.Surjective (F.mapSubobject M)) (X : StructuredArrow V (map hF)) :
+    (X : StructuredArrow V (map hF)) (hsub : Function.Surjective (F.mapSubobject X.right.obj)) :
     IsFiltered (CostructuredArrow (IsoUnder.ι hF V) X) := by
   obtain ⟨_, _⟩ := (isConflationExact_abelian_iff F).1 hF
   have := isThin_costructuredArrow_ι_isoUnder hF (X := X)
@@ -221,8 +225,8 @@ theorem isFiltered_costructuredArrow_ι_isoUnder
         (hB''.trans_le inf_le_right) (le_sup_right.trans_eq hZ''.symm)
       exact ⟨Y'', f, f', trivial⟩,
     fun _ Y' _ _ ↦ ⟨Y', 𝟙 _, Subsingleton.elim _ _⟩⟩
-  obtain ⟨B, hB⟩ := hsub _ T.B
-  obtain ⟨Z, hZ⟩ := hsub _ T.Z
+  obtain ⟨B, hB⟩ := hsub T.B
+  obtain ⟨Z, hZ⟩ := hsub T.Z
   obtain ⟨Y, -⟩ := exists_presentation_eq hF (X := X) (B := B ⊓ Z) inf_le_right
     (by rw [F.mapSubobject_inf, hB, hZ, inf_eq_left.2 T.le]) hZ
   exact { nonempty := ⟨Y⟩ }
@@ -236,14 +240,30 @@ variable {A : Type u} [Category.{v} A] [Abelian A] {D : Type u'} [Category.{v'} 
   {P : ObjectProperty A} [P.IsSerreClass] (hP : ∀ X, IsZero (F.obj X) ↔ P X)
   {V : (abelian D).QConstruction} (hV : IsZero V.obj)
 
+-- The body is exposed because the type of `toIsoUnder_map_hom_right` depends on the values on
+-- objects.
 /-- Let `P` be the class of the objects that `F` sends to zero, and `V` a zero object. The functor
 from `Q(P)` to `IsoUnder hF V` which sends `X` to the isomorphism of zero objects `V ≅ F X`. -/
+@[expose]
 noncomputable def toIsoUnder : (abelian P.FullSubcategory).QConstruction ⥤ IsoUnder hF V :=
   ObjectProperty.lift _ ((map (isConflationExact_abelian P.ι)).toStructuredArrow V (map hF)
     (fun Y ↦ (ofIso (hV.iso ((hP _).2 Y.obj.property))).hom) fun {_ Z} _ ↦
       (subsingleton_hom_of_isZero _ ((hP _).2 Z.obj.property)).elim _ _)
     fun _ ↦ (MorphismProperty.structuredArrowObj_iff _ _).2
       ((MorphismProperty.isomorphisms.iff _).2 (ofIso _).isIso_hom)
+
+/-- The functor `toIsoUnder` sends `X` to the isomorphism of zero objects `V ≅ F X`. -/
+@[simp]
+theorem toIsoUnder_obj (X : (abelian P.FullSubcategory).QConstruction) :
+    (toIsoUnder hF hP hV).obj X = IsoUnder.mk hF ((map (isConflationExact_abelian P.ι)).obj X)
+      (ofIso (hV.iso ((hP _).2 X.obj.property))) :=
+  (rfl)
+
+/-- On morphisms, the functor `toIsoUnder` is the inclusion of `Q(P)` in `Q(A)`. -/
+@[simp]
+theorem toIsoUnder_map_hom_right {X Y : (abelian P.FullSubcategory).QConstruction} (f : X ⟶ Y) :
+    ((toIsoUnder hF hP hV).map f).hom.right = (map (isConflationExact_abelian P.ι)).map f :=
+  (rfl)
 
 /-- On the underlying objects of `Q(A)`, the functor `toIsoUnder` is the inclusion of `Q(P)`. -/
 @[simp]
@@ -273,9 +293,9 @@ end Zero
 
 section HomotopyEquiv
 
--- The classifying spaces of two categories are compared when their objects lie in one universe, and
--- their morphisms in one universe. Here all the categories are in `Type (max u v w)`.
-variable {A D : Type (max u v w)} [Category.{v} A] [Abelian A] [Category.{w} D] [Abelian D]
+-- Theorem A needs the objects of `A` in a universe that contains the morphisms.
+variable {A : Type (max u v)} [Category.{v} A] [Abelian A] {D : Type u'} [Category.{v'} D]
+  [Abelian D]
 
 /-- **Isomorphic models suffice.** If every subobject of `F M` is the image of a subobject of `M`,
 for every `M`, then the inclusion of `IsoUnder hF V` in the comma category of `V` induces a homotopy
@@ -285,9 +305,9 @@ noncomputable def isoUnderHomotopyEquiv {F : A ⥤ D} [F.Additive]
     (hsub : ∀ M : A, Function.Surjective (F.mapSubobject M)) (V : (abelian D).QConstruction) :
     ContinuousMap.HomotopyEquiv (classifyingSpace (IsoUnder hF V))
       (classifyingSpace (StructuredArrow V (map hF))) :=
-  Functor.classifyingSpaceHomotopyEquivOfCostructuredArrow.{max u v w, max u v w}
+  Functor.classifyingSpaceHomotopyEquivOfCostructuredArrow.{max u v, max u' v'}
     (IsoUnder.ι hF V) fun X ↦
-      have := isFiltered_costructuredArrow_ι_isoUnder hF hsub X
+      have := isFiltered_costructuredArrow_ι_isoUnder hF X (hsub _)
       inferInstance
 
 /-- The homotopy equivalence `isoUnderHomotopyEquiv` is the map induced by the inclusion. -/
@@ -295,9 +315,9 @@ noncomputable def isoUnderHomotopyEquiv {F : A ⥤ D} [F.Additive]
 theorem isoUnderHomotopyEquiv_toFun {F : A ⥤ D} [F.Additive]
     (hF : (abelian A).IsConflationExact (abelian D) F) [F.PreservesMonomorphisms]
     (hsub : ∀ M : A, Function.Surjective (F.mapSubobject M)) (V : (abelian D).QConstruction) :
-    (isoUnderHomotopyEquiv.{w, v, u} hF hsub V).toFun =
+    (isoUnderHomotopyEquiv.{v, v', u, u'} hF hsub V).toFun =
       (IsoUnder.ι hF V).classifyingSpaceMap.hom :=
-  Functor.classifyingSpaceHomotopyEquivOfCostructuredArrow_toFun.{max u v w, max u v w} _ _
+  Functor.classifyingSpaceHomotopyEquivOfCostructuredArrow_toFun.{max u v, max u' v'} _ _
 
 section IsLocalization
 
@@ -313,48 +333,86 @@ noncomputable def isoUnderHomotopyEquivOfIsLocalization (V : (abelian D).QConstr
       (classifyingSpace (StructuredArrow V (map hL))) :=
   have := ((isConflationExact_abelian_iff L).1 hL).1
   have := ((isConflationExact_abelian_iff L).1 hL).2
-  isoUnderHomotopyEquiv.{w, v, u} hL
+  isoUnderHomotopyEquiv.{v, v', u, u'} hL
     (fun M ↦ L.mapSubobject_surjective_of_isLocalization M P.isoModSerre) V
 
 /-- The homotopy equivalence `isoUnderHomotopyEquivOfIsLocalization` is the map induced by the
 inclusion. -/
 @[simp]
 theorem isoUnderHomotopyEquivOfIsLocalization_toFun (V : (abelian D).QConstruction) :
-    (isoUnderHomotopyEquivOfIsLocalization.{w, v, u} hL P V).toFun =
+    (isoUnderHomotopyEquivOfIsLocalization.{v, v', u, u'} hL P V).toFun =
       (IsoUnder.ι hL V).classifyingSpaceMap.hom :=
   have := ((isConflationExact_abelian_iff L).1 hL).1
   have := ((isConflationExact_abelian_iff L).1 hL).2
-  isoUnderHomotopyEquiv_toFun.{w, v, u} hL
+  isoUnderHomotopyEquiv_toFun.{v, v', u, u'} hL
     (fun M ↦ L.mapSubobject_surjective_of_isLocalization M P.isoModSerre) V
 
-variable {V : (abelian D).QConstruction} (hV : IsZero V.obj)
+end IsLocalization
 
-/-- Let `L : A ⥤ D` be the quotient functor by a Serre class `P`, and `V` a zero object of `Q(D)`.
-Then `BQ(P)` is homotopy equivalent to the classifying space of the category of objects `X` of `A`
-with a Q-morphism `V ⟶ L X`. -/
-noncomputable def structuredArrowZeroHomotopyEquiv :
+end HomotopyEquiv
+
+section ZeroHomotopyEquiv
+
+-- The classifying spaces of two categories are compared when their objects lie in one universe. So
+-- the objects of `Q(P)` lie in the universe of the comma category, which contains those of `D`.
+variable {A : Type (max u v u' v')} [Category.{v} A] [Abelian A] {D : Type u'} [Category.{v'} D]
+  [Abelian D] {V : (abelian D).QConstruction}
+
+/-- Let `P` be the class of the objects that `F` sends to zero, and `V` a zero object of `Q(D)`. If
+every subobject of `F M` is the image of a subobject of `M`, for every `M`, then `BQ(P)` is homotopy
+equivalent to the classifying space of the comma category of `V`. -/
+noncomputable def structuredArrowZeroHomotopyEquiv {F : A ⥤ D} [F.Additive]
+    (hF : (abelian A).IsConflationExact (abelian D) F) [F.PreservesMonomorphisms]
+    (hsub : ∀ M : A, Function.Surjective (F.mapSubobject M)) {P : ObjectProperty A}
+    [P.IsSerreClass] (hP : ∀ X, IsZero (F.obj X) ↔ P X) (hV : IsZero V.obj) :
     ContinuousMap.HomotopyEquiv (classifyingSpace (abelian P.FullSubcategory).QConstruction)
-      (classifyingSpace (StructuredArrow V (map hL))) :=
-  (toIsoUnder hL (ObjectProperty.SerreClassLocalization.isZero_obj_iff L P)
-    hV).asEquivalence.classifyingSpaceHomotopyEquiv.trans
-      (isoUnderHomotopyEquivOfIsLocalization.{w, v, u} hL P V)
+      (classifyingSpace (StructuredArrow V (map hF))) :=
+  (toIsoUnder hF hP hV).asEquivalence.classifyingSpaceHomotopyEquiv.trans
+    (isoUnderHomotopyEquiv.{v, v', max u u' v', u'} hF hsub V)
 
 /-- The homotopy equivalence `structuredArrowZeroHomotopyEquiv` is the map induced by the functor
 `toIsoUnder`, followed by the inclusion in the comma category. -/
 @[simp]
-theorem structuredArrowZeroHomotopyEquiv_toFun :
-    (structuredArrowZeroHomotopyEquiv.{w, v, u} hL P hV).toFun =
-      (toIsoUnder hL (ObjectProperty.SerreClassLocalization.isZero_obj_iff L P) hV ⋙
-        IsoUnder.ι hL V).classifyingSpaceMap.hom := by
+theorem structuredArrowZeroHomotopyEquiv_toFun {F : A ⥤ D} [F.Additive]
+    (hF : (abelian A).IsConflationExact (abelian D) F) [F.PreservesMonomorphisms]
+    (hsub : ∀ M : A, Function.Surjective (F.mapSubobject M)) {P : ObjectProperty A}
+    [P.IsSerreClass] (hP : ∀ X, IsZero (F.obj X) ↔ P X) (hV : IsZero V.obj) :
+    (structuredArrowZeroHomotopyEquiv.{v, v', u, u'} hF hsub hP hV).toFun =
+      (toIsoUnder hF hP hV ⋙ IsoUnder.ι hF V).classifyingSpaceMap.hom := by
   rw [Functor.classifyingSpaceMap_comp, TopCat.hom_comp,
-    ← isoUnderHomotopyEquivOfIsLocalization_toFun.{w, v, u} hL P V,
+    ← isoUnderHomotopyEquiv_toFun.{v, v', max u u' v', u'} hF hsub V,
     structuredArrowZeroHomotopyEquiv]
   ext x
   rw [ContinuousMap.HomotopyEquiv.trans_apply, Equivalence.classifyingSpaceHomotopyEquiv_apply,
     Functor.asEquivalence_functor, ContinuousMap.comp_apply]
 
-end IsLocalization
+variable {L : A ⥤ D} [L.Additive] (hL : (abelian A).IsConflationExact (abelian D) L)
+  (P : ObjectProperty A) [P.IsSerreClass] [L.IsLocalization P.isoModSerre] (hV : IsZero V.obj)
 
-end HomotopyEquiv
+/-- Let `L : A ⥤ D` be the quotient functor by a Serre class `P`, and `V` a zero object of `Q(D)`.
+Then `BQ(P)` is homotopy equivalent to the classifying space of the category of objects `X` of `A`
+with a Q-morphism `V ⟶ L X`. -/
+noncomputable def structuredArrowZeroHomotopyEquivOfIsLocalization :
+    ContinuousMap.HomotopyEquiv (classifyingSpace (abelian P.FullSubcategory).QConstruction)
+      (classifyingSpace (StructuredArrow V (map hL))) :=
+  have := ((isConflationExact_abelian_iff L).1 hL).1
+  have := ((isConflationExact_abelian_iff L).1 hL).2
+  structuredArrowZeroHomotopyEquiv.{v, v', u, u'} hL
+    (fun M ↦ L.mapSubobject_surjective_of_isLocalization M P.isoModSerre)
+    (ObjectProperty.SerreClassLocalization.isZero_obj_iff L P) hV
+
+/-- The homotopy equivalence `structuredArrowZeroHomotopyEquivOfIsLocalization` is the map induced
+by the functor `toIsoUnder`, followed by the inclusion in the comma category. -/
+@[simp]
+theorem structuredArrowZeroHomotopyEquivOfIsLocalization_toFun :
+    (structuredArrowZeroHomotopyEquivOfIsLocalization.{v, v', u, u'} hL P hV).toFun =
+      (toIsoUnder hL (ObjectProperty.SerreClassLocalization.isZero_obj_iff L P) hV ⋙
+        IsoUnder.ι hL V).classifyingSpaceMap.hom :=
+  have := ((isConflationExact_abelian_iff L).1 hL).1
+  have := ((isConflationExact_abelian_iff L).1 hL).2
+  structuredArrowZeroHomotopyEquiv_toFun.{v, v', u, u'} hL
+    (fun M ↦ L.mapSubobject_surjective_of_isLocalization M P.isoModSerre) _ hV
+
+end ZeroHomotopyEquiv
 
 end TauCeti.ExactStructure.QConstruction

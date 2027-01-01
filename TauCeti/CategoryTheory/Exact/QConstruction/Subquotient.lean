@@ -241,6 +241,7 @@ private theorem subquotientPresentationEquiv_symm_map_ofSubquotientPresentation
 
 /-- An exact functor `F` sends the smaller subobject of `M` presenting the source of a Q-morphism
 `f : N ⟶ M` to the smaller subobject of `F M` presenting the source of the image of `f`. -/
+@[simp]
 theorem subquotientPresentationEquiv_symm_map_B (f : mk (abelian A) N ⟶ mk (abelian A) M) :
     ((subquotientPresentationEquiv (F.obj M) (F.obj N)).symm ((map hF).map f)).B =
       F.mapSubobject M ((subquotientPresentationEquiv M N).symm f).B := by
@@ -254,6 +255,7 @@ theorem subquotientPresentationEquiv_symm_map_B (f : mk (abelian A) N ⟶ mk (ab
 
 /-- An exact functor `F` sends the larger subobject of `M` presenting the source of a Q-morphism
 `f : N ⟶ M` to the larger subobject of `F M` presenting the source of the image of `f`. -/
+@[simp]
 theorem subquotientPresentationEquiv_symm_map_Z (f : mk (abelian A) N ⟶ mk (abelian A) M) :
     ((subquotientPresentationEquiv (F.obj M) (F.obj N)).symm ((map hF).map f)).Z =
       F.mapSubobject M ((subquotientPresentationEquiv M N).symm f).Z := by
