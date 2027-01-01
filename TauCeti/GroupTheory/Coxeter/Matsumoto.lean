@@ -21,8 +21,8 @@ The relational statement is `TauCeti.braidEquivalent_of_isReduced_wordProd_eq`; 
 statement is `TauCeti.matsumoto`. Both apply to arbitrary Coxeter systems, including infinite
 groups and infinite Coxeter-matrix entries. `TauCeti.existsUnique_reducedWordLift` expresses the
 result as a universal property: there is a unique function on the group agreeing with evaluation
-of every reduced word. This function is `TauCeti.reducedWordLift`. It is multiplicative where
-lengths add (`TauCeti.reducedWordLift_mul`).
+of every reduced word. This function is `CoxeterSystem.reducedWordLift`. It is multiplicative where
+lengths add (`CoxeterSystem.reducedWordLift_mul`).
 
 The two sides of a braid move are themselves reduced words
 (`CoxeterSystem.isReduced_braidWord`); more generally an alternating word is reduced as long as
@@ -231,43 +231,44 @@ theorem existsUnique_reducedWordLift {G : Type*} [Monoid G] (f : B → G)
   obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
   exact (hF' ω hω).trans (hF ω hω).symm
 
-section ReducedWordLift
+end TauCeti
 
+namespace CoxeterSystem
+
+variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 variable {G : Type*} [Monoid G] (f : B → G)
   (hbraid : ∀ i j, ((braidWord M i j).map f).prod = ((braidWord M j i).map f).prod)
 
 /-- **The reduced-word lift.** The function on a Coxeter group given by a family `f` in a monoid
 that satisfies the braid relations. Its value at `w` is the product of `f` along every reduced
-expression of `w` (`TauCeti.reducedWordLift_wordProd`). -/
+expression of `w` (`CoxeterSystem.reducedWordLift_wordProd`). -/
 noncomputable def reducedWordLift : W → G :=
-  (existsUnique_reducedWordLift cs f hbraid).exists.choose
+  (TauCeti.existsUnique_reducedWordLift cs f hbraid).exists.choose
 
 /-- The value of the reduced-word lift along a reduced word is the product of the generators. -/
 theorem reducedWordLift_wordProd {ω : List B} (hω : cs.IsReduced ω) :
-    reducedWordLift cs f hbraid (cs.wordProd ω) = (ω.map f).prod :=
-  (existsUnique_reducedWordLift cs f hbraid).exists.choose_spec ω hω
+    cs.reducedWordLift f hbraid (cs.wordProd ω) = (ω.map f).prod :=
+  (TauCeti.existsUnique_reducedWordLift cs f hbraid).exists.choose_spec ω hω
 
 /-- The reduced-word lift takes the value `1` at the identity. -/
 @[simp]
-theorem reducedWordLift_one : reducedWordLift cs f hbraid 1 = 1 := by
-  simpa using reducedWordLift_wordProd cs f hbraid (ω := []) (by simp [CoxeterSystem.IsReduced])
+theorem reducedWordLift_one : cs.reducedWordLift f hbraid 1 = 1 := by
+  simpa using cs.reducedWordLift_wordProd f hbraid (ω := []) (by simp [IsReduced])
 
 /-- The reduced-word lift extends the family of generators. -/
 @[simp]
-theorem reducedWordLift_simple (i : B) : reducedWordLift cs f hbraid (cs.simple i) = f i := by
-  simpa using reducedWordLift_wordProd cs f hbraid (ω := [i]) (by simp [CoxeterSystem.IsReduced])
+theorem reducedWordLift_simple (i : B) : cs.reducedWordLift f hbraid (cs.simple i) = f i := by
+  simpa using cs.reducedWordLift_wordProd f hbraid (ω := [i]) (by simp [IsReduced])
 
 /-- The reduced-word lift is multiplicative where lengths add. -/
 theorem reducedWordLift_mul {u w : W}
     (h : cs.length (u * w) = cs.length u + cs.length w) :
-    reducedWordLift cs f hbraid (u * w) =
-      reducedWordLift cs f hbraid u * reducedWordLift cs f hbraid w := by
+    cs.reducedWordLift f hbraid (u * w) =
+      cs.reducedWordLift f hbraid u * cs.reducedWordLift f hbraid w := by
   obtain ⟨α, hα, rfl⟩ := cs.exists_isReduced u
   obtain ⟨β, hβ, rfl⟩ := cs.exists_isReduced w
-  rw [← cs.wordProd_append, reducedWordLift_wordProd cs f hbraid (hα.append_of_length_mul hβ h),
-    reducedWordLift_wordProd cs f hbraid hα, reducedWordLift_wordProd cs f hbraid hβ,
+  rw [← cs.wordProd_append, cs.reducedWordLift_wordProd f hbraid (hα.append_of_length_mul hβ h),
+    cs.reducedWordLift_wordProd f hbraid hα, cs.reducedWordLift_wordProd f hbraid hβ,
     List.map_append, List.prod_append]
 
-end ReducedWordLift
-
-end TauCeti
+end CoxeterSystem

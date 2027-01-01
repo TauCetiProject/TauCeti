@@ -93,7 +93,7 @@ theorem standardBasis_wordProd {ω : List B} (hω : cs.IsReduced ω) :
     standardBasis v cs (cs.wordProd ω) =
       (ω.map fun i => standardBasis v cs (cs.simple i)).prod :=
   hω.map_wordProd_eq_prod_map (standardBasis_one v cs)
-    fun _ _ h => (standardBasis_mul_standardBasis v cs h).symm
+    fun _ _ h => (standardBasis_mul_standardBasis v cs (by rw [h, cs.length_simple, add_comm])).symm
 
 /-- Every standard basis vector is invertible. -/
 theorem isUnit_standardBasis (w : W) : IsUnit (standardBasis v cs w) := by

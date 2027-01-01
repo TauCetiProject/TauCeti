@@ -96,6 +96,7 @@ theorem existsUnique_nilCoxeterLift :
   apply huniq F'
   intro ω hω
   simpa only [hF'simple] using
-    hω.map_wordProd_eq_prod_map hF'one fun u w h ↦ by rw [hF'mul, ite_eq_left h]
+    hω.map_wordProd_eq_prod_map hF'one fun i w h ↦ by
+      rw [hF'mul, ite_eq_left (by rw [h, cs.length_simple, add_comm])]
 
 end CoxeterSystem

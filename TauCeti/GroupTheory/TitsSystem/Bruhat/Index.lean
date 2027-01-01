@@ -103,7 +103,9 @@ theorem cellIndex_wordProd {ω : List T.simple} (hω : T.coxeterSystem.IsReduced
     T.cellIndex (T.coxeterSystem.wordProd ω) =
       (ω.map fun s : T.simple ↦ T.cellIndex s).prod := by
   simpa only [coxeterSystem_simple] using hω.map_wordProd_eq_prod_map T.cellIndex_one
-    fun _ _ h ↦ cellIndex_mul (by simpa only [coxeterSystem_length] using h)
+    fun s _ h ↦ cellIndex_mul (by
+      rw [← coxeterSystem_length, h, coxeterSystem_length, coxeterSystem_simple,
+        T.wordLength_simple s.property, add_comm])
 
 /-- The cells of `w` and `w⁻¹` contain equally many left cosets of `B`. -/
 @[simp]

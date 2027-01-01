@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.Hecke.StandardBasis
+public import TauCeti.GroupTheory.Coxeter.Matsumoto
 public import TauCeti.RepresentationTheory.HeckeAlgebra.TitsSystem.Basic
 import TauCeti.GroupTheory.Coxeter.Hecke.GroupAlgebra
-import TauCeti.GroupTheory.Coxeter.Matsumoto
-import TauCeti.GroupTheory.Coxeter.StrongExchange
 
 /-!
 # The Iwahori–Matsumoto presentation of the Hecke algebra of a Tits system
@@ -44,6 +43,7 @@ Matsumoto's theorem. The multiplication rules for `T_s * T_w` show that this map
 
 ## Main results
 
+* `TauCeti.TitsSystem.heckeLift_heckeT`: the values of this homomorphism on the basis.
 * `TauCeti.TitsSystem.heckeHom_ext`: a homomorphism is determined by the images of the `T_s`.
 * `TauCeti.TitsSystem.heckeAlgebraEquiv_standardBasis` and
   `TauCeti.TitsSystem.heckeGroupAlgebraEquiv_heckeT`: both isomorphisms match the bases indexed by
@@ -83,8 +83,8 @@ variable {T} {A : Type*} [CommSemiring A] {C : Type*} [Semiring C] [Algebra A C]
 
 omit [IsHeckeTriple (⊤ : Submonoid G) T.subgroupB T.subgroupB] in
 private theorem mul_reducedWordLift_of_lt {s : T.simple} {w : T.WeylGroup} (h : ℓ w < ℓ (s * w)) :
-    f s * reducedWordLift T.coxeterSystem f hbraid w =
-      reducedWordLift T.coxeterSystem f hbraid (s * w) := by
+    f s * T.coxeterSystem.reducedWordLift f hbraid w =
+      T.coxeterSystem.reducedWordLift f hbraid (s * w) := by
   have hle := T.wordLength_simple_mul_le s.property w
   rw [← T.coxeterSystem_simple s, reducedWordLift_mul, reducedWordLift_simple]
   simp only [coxeterSystem_simple, coxeterSystem_length, T.wordLength_simple s.property]
@@ -92,10 +92,10 @@ private theorem mul_reducedWordLift_of_lt {s : T.simple} {w : T.WeylGroup} (h : 
 
 /-- The linear map with `T_w ↦ f_(s₁) * ⋯ * f_(sₖ)` for a reduced expression `w = s₁ ⋯ sₖ`. -/
 private def liftLinear : T.subgroupB.HeckeFunctionAlgebra A →ₗ[A] C :=
-  (T.heckeBasis A).constr A (reducedWordLift T.coxeterSystem f hbraid)
+  (T.heckeBasis A).constr A (T.coxeterSystem.reducedWordLift f hbraid)
 
 private theorem liftLinear_heckeT (w : T.WeylGroup) :
-    liftLinear (A := A) hbraid (T.heckeT A w) = reducedWordLift T.coxeterSystem f hbraid w := by
+    liftLinear (A := A) hbraid (T.heckeT A w) = T.coxeterSystem.reducedWordLift f hbraid w := by
   rw [← heckeBasis_apply, liftLinear, Module.Basis.constr_basis]
 
 include hself in
@@ -106,8 +106,8 @@ private theorem liftLinear_simple_mul (s : T.simple) (x : T.subgroupB.HeckeFunct
   refine (T.heckeBasis A).ext fun w ↦ ?_
   simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, heckeBasis_apply]
   rcases (T.wordLength_simple_mul_ne s.property w).lt_or_gt with h | h
-  · have hw : f s * reducedWordLift T.coxeterSystem f hbraid (s * w) =
-        reducedWordLift T.coxeterSystem f hbraid w := by
+  · have hw : f s * T.coxeterSystem.reducedWordLift f hbraid (s * w) =
+        T.coxeterSystem.reducedWordLift f hbraid w := by
       rw [mul_reducedWordLift_of_lt hbraid (by rwa [T.simple_mul_simple_cancel_left s.property]),
         T.simple_mul_simple_cancel_left s.property]
     rw [heckeT_simple_mul_of_gt A s.property h]
@@ -132,7 +132,7 @@ private theorem liftLinear_mul (x y : T.subgroupB.HeckeFunctionAlgebra A) :
   refine (T.heckeBasis A).ext fun w ↦ ?_
   obtain ⟨ω, hω, rfl⟩ := T.coxeterSystem.exists_isReduced w
   simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, heckeBasis_apply, liftLinear_heckeT]
-  rw [T.heckeT_wordProd A hω, key, reducedWordLift_wordProd _ f hbraid hω]
+  rw [T.heckeT_wordProd A hω, key, T.coxeterSystem.reducedWordLift_wordProd f hbraid hω]
 
 /-- **The universal property of the Hecke algebra of a Tits system.** A family `f`, indexed by the
 simple reflections, in an algebra over a commutative semiring `A` that satisfies the quadratic
@@ -144,11 +144,16 @@ def heckeLift : T.subgroupB.HeckeFunctionAlgebra A →ₐ[A] C :=
     (by rw [← T.heckeT_one A, liftLinear_heckeT, reducedWordLift_one])
     (liftLinear_mul hself hbraid)
 
+/-- The homomorphism `TauCeti.TitsSystem.heckeLift` sends `T_w` to the product of the prescribed
+values along a reduced expression of `w`. -/
+theorem heckeLift_heckeT (w : T.WeylGroup) :
+    heckeLift hself hbraid (T.heckeT A w) = T.coxeterSystem.reducedWordLift f hbraid w :=
+  liftLinear_heckeT hbraid w
+
 /-- The homomorphism `TauCeti.TitsSystem.heckeLift` sends `T_s` to the prescribed value. -/
 @[simp]
-theorem heckeLift_simple (s : T.simple) : heckeLift hself hbraid (T.heckeT A s) = f s :=
-  (liftLinear_heckeT hbraid _).trans <| by
-    simpa only [coxeterSystem_simple] using reducedWordLift_simple T.coxeterSystem f hbraid s
+theorem heckeLift_simple (s : T.simple) : heckeLift hself hbraid (T.heckeT A s) = f s := by
+  rw [heckeLift_heckeT, ← T.coxeterSystem_simple s, reducedWordLift_simple]
 
 end Lift
 

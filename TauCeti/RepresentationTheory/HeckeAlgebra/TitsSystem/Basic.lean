@@ -7,9 +7,11 @@ module
 
 public import TauCeti.GroupTheory.TitsSystem.Bruhat.Index
 public import TauCeti.RepresentationTheory.HeckeAlgebra.HeckeRing
+public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.Coxeter.Matsumoto
+import TauCeti.GroupTheory.DoubleCoset.Identity
 
 /-!
 # The Hecke algebra of a Tits system
@@ -151,44 +153,28 @@ theorem heckeT_apply_of_mem [DecidableEq T.WeylGroup] {w v : T.WeylGroup} {g : G
   classical
   simp only [coe_heckeT, Set.indicator_apply, Pi.one_apply, hwv]
 
-private theorem linearCombination_heckeT_apply (c : T.WeylGroup →₀ A) {v : T.WeylGroup} {g : G}
-    (hg : g ∈ T.bruhatCell v) : Finsupp.linearCombination A (T.heckeT A) c g = c v := by
-  classical
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add c d hc hd => simp [hc, hd]
-  | single w a => simp [-coe_heckeT, heckeT_apply_of_mem A hg, Finsupp.single_apply, eq_comm]
-
-private theorem linearIndependent_heckeT : LinearIndependent A (T.heckeT A) := by
-  refine linearIndependent_iffₛ.mpr fun c d h ↦ Finsupp.ext fun w ↦ ?_
-  obtain ⟨n, -, hn⟩ := T.exists_mem_bruhatCell w
-  rw [← T.linearCombination_heckeT_apply A c hn, h, T.linearCombination_heckeT_apply A d hn]
-
-private theorem top_le_span_range_heckeT : ⊤ ≤ Submodule.span A (Set.range (T.heckeT A)) := by
-  intro f _
-  rw [eq_finsum_smul_indicatorDoubleCoset f]
-  refine finsum_induction (· ∈ Submodule.span A (Set.range (T.heckeT A)))
-    (zero_mem _) (fun _ _ ↦ add_mem) fun d ↦ Submodule.smul_mem _ _ ?_
-  obtain ⟨w, hw, -⟩ := T.existsUnique_mem_bruhatCell d.out
-  exact Submodule.subset_span ⟨w, T.heckeT_eq_indicatorDoubleCoset hw⟩
-
 /-- **The basis of the Hecke algebra of a Tits system.** The indicator functions `T_w` of the Bruhat
 cells are a basis of the Hecke algebra of `(G, B)` over every commutative semiring. The coordinate
-of a Hecke function at `w` is its value on `B w B`. -/
+of a Hecke function at `w` is its value on `B w B`. This is the basis of double cosets
+`Subgroup.HeckeFunctionAlgebra.doubleCosetBasis`, indexed by the Weyl group through the Bruhat
+decomposition. -/
 def heckeBasis : Module.Basis T.WeylGroup A (T.subgroupB.HeckeFunctionAlgebra A) :=
-  .mk (T.linearIndependent_heckeT A) (T.top_le_span_range_heckeT A)
+  (doubleCosetBasis T.subgroupB A).reindex T.bruhatEquiv.symm
 
 /-- The basis vector at `w` is the indicator function `T_w`. -/
 @[simp]
-theorem heckeBasis_apply (w : T.WeylGroup) : T.heckeBasis A w = T.heckeT A w :=
-  Module.Basis.mk_apply _ _ w
+theorem heckeBasis_apply (w : T.WeylGroup) : T.heckeBasis A w = T.heckeT A w := by
+  obtain ⟨n, -, hn⟩ := T.exists_mem_bruhatCell w
+  rw [heckeBasis, Module.Basis.reindex_apply, Equiv.symm_symm, doubleCosetBasis_apply,
+    T.bruhatEquiv_eq_mk hn, T.heckeT_eq_indicatorDoubleCoset hn]
+  exact indicatorDoubleCoset_eq_of_mem
+    ((doubleCosetMk_eq_mk_iff_mem _ _ _ _).1 (DoubleCoset.out_eq' _))
 
 /-- The coordinate of a Hecke function at `w` is its value on the Bruhat cell of `w`. -/
 theorem heckeBasis_repr_apply (f : T.subgroupB.HeckeFunctionAlgebra A) {w : T.WeylGroup} {g : G}
     (hg : g ∈ T.bruhatCell w) : (T.heckeBasis A).repr f w = f g := by
-  rw [← T.linearCombination_heckeT_apply A _ hg]
-  conv_rhs => rw [← (T.heckeBasis A).linearCombination_repr f]
-  rw [funext (T.heckeBasis_apply A)]
+  rw [heckeBasis, Module.Basis.repr_reindex_apply, Equiv.symm_symm, T.bruhatEquiv_eq_mk hg,
+    doubleCosetBasis_repr_apply]
 
 /-- The coordinates of `T_w` are `1` at `w` and `0` elsewhere. -/
 @[simp]
@@ -243,7 +229,9 @@ theorem heckeT_mul_simple_of_lt {s : T.WeylGroup} (hs : s ∈ T.simple) {w : T.W
 theorem heckeT_wordProd {ω : List T.simple} (hω : T.coxeterSystem.IsReduced ω) :
     T.heckeT A (T.coxeterSystem.wordProd ω) = (ω.map fun s : T.simple ↦ T.heckeT A s).prod := by
   simpa only [coxeterSystem_simple] using hω.map_wordProd_eq_prod_map (T.heckeT_one A)
-    fun _ _ h ↦ (heckeT_mul_heckeT A (by simpa only [coxeterSystem_length] using h)).symm
+    fun s _ h ↦ by
+      simp only [coxeterSystem_simple, coxeterSystem_length] at h ⊢
+      exact (heckeT_simple_mul_of_lt A s.property (by omega)).symm
 
 /-- The elements `T_s` satisfy the braid relations of the Weyl group. -/
 theorem heckeT_braid (s t : T.simple) :

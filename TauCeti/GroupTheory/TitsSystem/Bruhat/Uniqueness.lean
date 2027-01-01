@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.TitsSystem.Bruhat.Separation
+import TauCeti.GroupTheory.DoubleCoset.Identity
 
 /-!
 # Uniqueness in Bruhat decomposition
@@ -13,7 +14,8 @@ public import TauCeti.GroupTheory.TitsSystem.Bruhat.Separation
 The Bruhat cells of a Tits system are indexed injectively by its Weyl group. Together with
 the covering theorem, this gives the disjoint decomposition `G = ⨆ w ∈ W, B w B`: every
 element belongs to exactly one Weyl-indexed cell. Consequently containment of cells is equality
-of their indices, and a cell contained in a union of two cells is one of the two.
+of their indices, and a cell contained in a union of two cells is one of the two. The decomposition
+is also stated as a bijection of the Weyl group with `B \ G / B` (`TauCeti.TitsSystem.bruhatEquiv`).
 
 ## References
 
@@ -122,5 +124,25 @@ theorem existsUnique_mem_bruhatCell (g : G) :
   have hn' : g ∈ T.bruhatCell (QuotientGroup.mk n) := by
     simpa only [T.bruhatCell_mk] using hn
   exact ⟨QuotientGroup.mk n, hn', fun w hw ↦ T.eq_of_mem_bruhatCell_of_mem hw hn'⟩
+
+/-- **Bruhat decomposition, as a bijection:** the Weyl group indexes the double cosets of `B`. The
+element `w` corresponds to the double coset `B w B`. -/
+noncomputable def bruhatEquiv :
+    T.WeylGroup ≃ DoubleCoset.Quotient (T.subgroupB : Set G) T.subgroupB :=
+  .ofBijective (fun w ↦ DoubleCoset.mk T.subgroupB T.subgroupB (w.out : G)) <| by
+    have hout (w : T.WeylGroup) : (w.out : G) ∈ T.bruhatCell w := by
+      simpa using T.coe_mem_bruhatCell_mk w.out
+    refine ⟨fun w v h ↦ T.eq_of_mem_bruhatCell_of_mem (hout w) ?_, fun d ↦ ?_⟩
+    · exact T.bruhatCell_eq_doubleCoset (hout v) ▸ (doubleCosetMk_eq_mk_iff_mem _ _ _ _).1 h
+    · obtain ⟨g, rfl⟩ := Quotient.mk_surjective d
+      obtain ⟨w, hw, -⟩ := T.existsUnique_mem_bruhatCell g
+      exact ⟨w, ((doubleCosetMk_eq_mk_iff_mem _ _ _ _).2
+        (T.bruhatCell_eq_doubleCoset (hout w) ▸ hw)).symm⟩
+
+/-- The Bruhat bijection sends `w` to the double coset of every element of the cell of `w`. -/
+theorem bruhatEquiv_eq_mk {w : T.WeylGroup} {g : G} (hg : g ∈ T.bruhatCell w) :
+    T.bruhatEquiv w = DoubleCoset.mk T.subgroupB T.subgroupB g := by
+  have hout : (w.out : G) ∈ T.bruhatCell w := by simpa using T.coe_mem_bruhatCell_mk w.out
+  exact (doubleCosetMk_eq_mk_iff_mem _ _ _ _).2 (T.bruhatCell_eq_doubleCoset hg ▸ hout)
 
 end TauCeti.TitsSystem
