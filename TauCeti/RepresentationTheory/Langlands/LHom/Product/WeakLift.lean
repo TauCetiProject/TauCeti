@@ -130,10 +130,9 @@ the family exactly if the `β(t v, w)` are Satake parameters of `P` at almost al
 theorem isPiWeakLift_iff_of_eventually {t : HeightOneSpectrum O → ∀ i, GL (Fin (n i)) ℂ}
     (ht : ∀ᶠ v in cofinite, ∀ i, (π i).HasSatakeParameterAt v (t v i)) :
     β.IsPiWeakLift Φ π P ↔ ∀ᶠ v in cofinite, ∀ w ∈ Φ v,
-      P.HasSatakeParameterAt v (β.piGeneralLinearHom (t v, w)) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · filter_upwards [(isPiWeakLift_iff_forall.1 h).2, ht] with v h ht using h _ ht
-  · exact isPiWeakLift_iff.2 <| by filter_upwards [h, ht] with v h ht using ⟨_, ht, h⟩
+      P.HasSatakeParameterAt v (β.piGeneralLinearHom (t v, w)) :=
+  isPiWeakLift_iff_isWeakLiftOf.trans <| isWeakLiftOf_iff_of_eventually
+    (.of_forall fun _ _ _ ht ht' ↦ Pi.isConj_iff.2 fun i ↦ (ht i).isConj (ht' i)) ht
 
 /-- **Weak lifts of a family depend only on the conjugacy classes of the Frobenius elements.** -/
 theorem IsPiWeakLift.of_isConj (h : β.IsPiWeakLift Φ π P)

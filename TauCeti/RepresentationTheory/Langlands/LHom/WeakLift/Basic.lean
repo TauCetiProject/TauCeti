@@ -144,6 +144,17 @@ theorem isWeakLiftOf_iff_forall
     fun ⟨⟨t, ht⟩, h⟩ ↦ ⟨t, ht, h t ht⟩⟩)
   simpa using (f : H × W →* GL (Fin m) ℂ).map_isConj ((hS t t' ht ht').prodMk (.refl w))
 
+/-- If `t v` is a source parameter at almost all places `v`, and the source parameters at almost all
+places are conjugate, then a weak lift can be tested on the matrices `f (t v, w)`. -/
+theorem isWeakLiftOf_iff_of_eventually
+    (hS : ∀ᶠ v in cofinite, ∀ t t', S v t → S v t' → IsConj t t')
+    {t : HeightOneSpectrum O → H} (ht : ∀ᶠ v in cofinite, S v (t v)) :
+    IsWeakLiftOf f Φ S P ↔
+      ∀ᶠ v in cofinite, ∀ w ∈ Φ v, P.HasSatakeParameterAt v (f (t v, w)) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · filter_upwards [((isWeakLiftOf_iff_forall hS).1 h).2, ht] with v h ht using h _ ht
+  · filter_upwards [h, ht] with v h ht using ⟨_, ht, h⟩
+
 /-- Weak lifts depend only on the conjugacy classes of the Frobenius elements. -/
 theorem IsWeakLiftOf.of_isConj (h : IsWeakLiftOf f Φ S P)
     (hΦ : ∀ᶠ v in cofinite, ∀ w' ∈ Φ' v, ∃ w ∈ Φ v, IsConj w w') : IsWeakLiftOf f Φ' S P := by

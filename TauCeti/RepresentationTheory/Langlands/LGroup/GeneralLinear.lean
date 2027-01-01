@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Product
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Topology
 import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.Topology.Algebra.Group.Equiv.Pi
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
@@ -46,7 +48,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat
+open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat _root_.CommHopfAlgCat
 
 namespace TauCeti.Langlands.LGroup
 
@@ -124,13 +126,6 @@ theorem fst_generalLinearContinuousMulEquiv (x : LGroup σ A) :
     (generalLinearContinuousMulEquiv hσ A x).1 = toGeneralLinear hσ x := by
   rw [generalLinearContinuousMulEquiv_apply, toGeneralLinear_apply]
 
-omit [IsTopologicalRing A] in
-/-- The projection to `GL_n(A)` is continuous. -/
-@[fun_prop]
-theorem continuous_toGeneralLinear : Continuous (toGeneralLinear (A := A) hσ) :=
-  ((GeneralLinear.continuous_pointsMulEquiv n).comp SemidirectProduct.continuous_left).congr
-    fun x ↦ (toGeneralLinear_apply hσ x).symm
-
 end Topology
 
 section Pi
@@ -143,29 +138,22 @@ variable {ι : Type*} [Finite ι] {n : ι → ℕ}
 /-- **The L-group of `∏ i, GL_{n i}`** is the direct product `(∏ i, GL_{n i}(A)) × W`, for trivial
 actions `σ i` of `W` on the factors. -/
 def piGeneralLinearContinuousMulEquiv :
-    LGroup (_root_.CommHopfAlgCat.piAction.{u, u} σ) A ≃ₜ*
-      (∀ i, Matrix.GeneralLinearGroup (Fin (n i)) A) × W where
-  toMulEquiv := MonoidHom.toMulEquiv
-    ((MonoidHom.pi fun i ↦ (toGeneralLinear (hσ i)).comp (piProj σ A i)).prod rightHom)
-    (piLift (MonoidHom.snd _ W) (fun i ↦
-      (generalLinearContinuousMulEquiv (hσ i) A).symm.toMulEquiv.toMonoidHom.comp
-        ((Pi.evalMonoidHom _ i).prodMap (.id W))) fun i ↦ MonoidHom.ext fun x ↦ by simp)
-    (MonoidHom.ext fun x ↦ pi_ext (fun i ↦ ext_toGeneralLinear (hσ i) (by simp) (by simp))
-      (by simp))
-    (MonoidHom.ext fun x ↦ Prod.ext (funext fun i ↦ by simp) (by simp))
-  continuous_toFun := (continuous_pi fun i ↦
-    (continuous_toGeneralLinear (hσ i) A).comp (continuous_piProj i)).prodMk
-      SemidirectProduct.continuous_right
-  continuous_invFun := continuous_piLift _ continuous_snd fun i ↦
-    (map_continuous (generalLinearContinuousMulEquiv (hσ i) A).symm).comp
-      (((continuous_apply i).comp continuous_fst).prodMk continuous_snd)
+    LGroup (piAction.{u, u} σ) A ≃ₜ*
+      (∀ i, Matrix.GeneralLinearGroup (Fin (n i)) A) × W :=
+  (SemidirectProduct.continuousMulEquivProd <| by
+    have h : piAction.{u, u} σ = 1 :=
+      MonoidHom.ext fun _ ↦ (piAction_apply_eq_one_iff.{u, u} σ).2 fun i ↦ by simp [hσ i]
+    rw [h, pointsAction_one]).trans <|
+    .prodCongr ((iteratedTensorProductPointsContinuousMulEquiv.{u, _, u} R _ A).trans <|
+      .piCongrRight fun i ↦ GeneralLinear.pointsContinuousMulEquiv (n i)) (.refl W)
 
 @[simp]
 theorem piGeneralLinearContinuousMulEquiv_apply
-    (x : LGroup (_root_.CommHopfAlgCat.piAction.{u, u} σ) A) :
+    (x : LGroup (piAction.{u, u} σ) A) :
     piGeneralLinearContinuousMulEquiv hσ A x =
-      (fun i ↦ toGeneralLinear (hσ i) (piProj σ A i x), x.right) :=
-  (rfl)
+      (fun i ↦ toGeneralLinear (hσ i) (piProj σ A i x), x.right) := by
+  refine Prod.ext (funext fun i ↦ ?_) ?_ <;>
+    simp [piGeneralLinearContinuousMulEquiv, toGeneralLinear_apply, -BialgHom.mapDomain_apply]
 
 /-- The projections of the element of the L-group given by a tuple of matrices and an element
 of `W`. -/
@@ -173,14 +161,17 @@ of `W`. -/
 theorem piProj_piGeneralLinearContinuousMulEquiv_symm
     (x : (∀ i, Matrix.GeneralLinearGroup (Fin (n i)) A) × W) (i : ι) :
     piProj σ A i ((piGeneralLinearContinuousMulEquiv hσ A).symm x) =
-      (generalLinearContinuousMulEquiv (hσ i) A).symm (x.1 i, x.2) :=
-  piProj_piLift ..
+      (generalLinearContinuousMulEquiv (hσ i) A).symm (x.1 i, x.2) := by
+  obtain ⟨y, rfl⟩ := (piGeneralLinearContinuousMulEquiv hσ A).surjective x
+  rw [ContinuousMulEquiv.symm_apply_apply, ContinuousMulEquiv.eq_symm_apply]
+  simp [toGeneralLinear_apply, -BialgHom.mapDomain_apply]
 
 @[simp]
 theorem piGeneralLinearContinuousMulEquiv_symm_right
     (x : (∀ i, Matrix.GeneralLinearGroup (Fin (n i)) A) × W) :
-    ((piGeneralLinearContinuousMulEquiv hσ A).symm x).right = x.2 :=
-  piLift_right ..
+    ((piGeneralLinearContinuousMulEquiv hσ A).symm x).right = x.2 := by
+  obtain ⟨y, rfl⟩ := (piGeneralLinearContinuousMulEquiv hσ A).surjective x
+  rw [ContinuousMulEquiv.symm_apply_apply, piGeneralLinearContinuousMulEquiv_apply]
 
 end Pi
 

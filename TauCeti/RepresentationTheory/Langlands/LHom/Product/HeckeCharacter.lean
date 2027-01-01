@@ -51,26 +51,26 @@ variable {K : Type} [Field K] [NumberField K] {W : Type*} [Group W] [Topological
 /-- **Weak lifts of Hecke characters along the direct sum.** The representation `P` of `GL_m(𝔸ᶠ)`
 is a weak lift of the Hecke characters `χ i` along the direct sum exactly if, at almost all places
 `v` with Frobenius elements, its Satake parameter is the diagonal matrix of the values of the `χ i`
-at the prime idele class. -/
-theorem isPiWeakLift_blockDiagonal_detRepresentation_iff {χ : Fin m → HeckeCharacter K}
+at the prime idele class, in the order given by the bijection `e`. -/
+theorem isPiWeakLift_blockDiagonal_detRepresentation_iff [Fintype ι] [DecidableEq ι]
+    {χ : ι → HeckeCharacter K} {e : (Σ _ : ι, Fin 1) ≃ Fin m}
     {P : Representation ℂ (GL (Fin m) (FiniteAdeleRing (𝓞 K) K)) V} :
-    (blockDiagonal ℂ W (Equiv.sigmaUnique (Fin m) fun _ ↦ Fin 1)).IsPiWeakLift Φ
-        (fun i ↦ (χ i).detRepresentation (Fin 1)) P ↔
+    (blockDiagonal ℂ W e).IsPiWeakLift Φ (fun i ↦ (χ i).detRepresentation (Fin 1)) P ↔
       ∀ᶠ v in cofinite, (Φ v).Nonempty → P.HasSatakeParameterAt v
-        (GeneralLinearGroup.diagonal fun i ↦ χ i (primeIdeleClass K v)) := by
+        (GeneralLinearGroup.diagonal fun j ↦ χ (e.symm j).1 (primeIdeleClass K v)) := by
   rw [isPiWeakLift_iff_of_eventually <| eventually_all.2 fun i ↦
     eventually_hasSatakeParameterAt_detRepresentation_fin_one (χ i)]
   refine eventually_congr <| .of_forall fun v ↦ ?_
-  have h (w : W) : (blockDiagonal ℂ W (Equiv.sigmaUnique (Fin m) fun _ ↦ Fin 1)).piGeneralLinearHom
+  have h (w : W) : (blockDiagonal ℂ W e).piGeneralLinearHom
       (fun i ↦ GeneralLinearGroup.diagonal fun _ ↦ χ i (primeIdeleClass K v), w) =
-        GeneralLinearGroup.diagonal fun i ↦ χ i (primeIdeleClass K v) :=
+        GeneralLinearGroup.diagonal fun j ↦ χ (e.symm j).1 (primeIdeleClass K v) :=
     Units.ext (by ext; simp [blockDiagonal'_diagonal, diagonal_apply])
   simp only [h, Set.Nonempty, forall_exists_index]
 
 /-- **The representation `μ ∘ det` of `GL_{n + 1}` as a weak lift of characters.** It is a weak
 lift, along the direct sum, of the Hecke characters `μ ‖·‖ ^ (j - n / 2)` for `0 ≤ j ≤ n`. -/
-theorem isPiWeakLift_blockDiagonal_mul_normPow_detRepresentation (μ : HeckeCharacter K) (n : ℕ) :
-    (blockDiagonal ℂ W (Equiv.sigmaUnique (Fin (n + 1)) fun _ ↦ Fin 1)).IsPiWeakLift Φ
+theorem isPiWeakLift_blockDiagonal_mul_normPow_detRepresentation (μ : HeckeCharacter K) {n : ℕ}
+    (e : (Σ _ : Fin (n + 1), Fin 1) ≃ Fin (n + 1)) : (blockDiagonal ℂ W e).IsPiWeakLift Φ
       (fun j ↦ (μ * HeckeCharacter.normPow K (j - n / 2)).detRepresentation (Fin 1))
       (μ.detRepresentation (Fin (n + 1))) := by
   refine isPiWeakLift_blockDiagonal_detRepresentation_iff.2 <|
@@ -82,12 +82,15 @@ theorem isPiWeakLift_blockDiagonal_mul_normPow_detRepresentation (μ : HeckeChar
   rw [heckeSatake_singleton_eq_heckeSatake_map_normPow, heckeSatake_map_degree_one,
     twistString_def, Multiset.map_map, Multiset.map_map, ← Fin.univ_val_map_eq_map_range]
   simp only [Function.comp_def, hexp]
+  -- The order of the characters given by `e` does not matter.
+  conv_rhs => rw [← Multiset.map_univ_val_equiv (e.symm.trans (Equiv.sigmaUnique _ _))]
+  simp only [Multiset.map_map, Function.comp_def, Equiv.trans_apply, Equiv.sigmaUnique_apply]
 
 /-- **Products of Hecke characters are weak lifts along the tensor product**: the Hecke character
 `∏ i, χ i` is a weak lift of the family `χ` along the tensor product `∏ i, GL₁ → GL₁`. -/
 theorem isPiWeakLift_kroneckerPi_detRepresentation [Fintype ι] [DecidableEq ι]
-    (χ : ι → HeckeCharacter K) :
-    (kroneckerPi ℂ W (Equiv.ofUnique (ι → Fin 1) (Fin 1))).IsPiWeakLift Φ
+    (χ : ι → HeckeCharacter K) (e : (ι → Fin 1) ≃ Fin 1) :
+    (kroneckerPi ℂ W e).IsPiWeakLift Φ
       (fun i ↦ (χ i).detRepresentation (Fin 1)) ((∏ i, χ i).detRepresentation (Fin 1)) := by
   refine (isPiWeakLift_iff_of_eventually <| eventually_all.2 fun i ↦
     eventually_hasSatakeParameterAt_detRepresentation_fin_one (χ i)).2 ?_
