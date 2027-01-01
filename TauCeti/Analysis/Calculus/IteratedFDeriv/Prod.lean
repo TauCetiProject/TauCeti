@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Bounds
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
@@ -38,6 +39,10 @@ The within-set versions require unique derivatives only on the product,
 so they also handle coordinate domains of manifolds with boundary or corners. A slice of a
 `C^n` map on `s ×ˢ t` is `C^n` on `t` (`ContDiffOn.curry_right`), with iterated
 derivatives bounded by the total ones (`ContDiffOn.norm_iteratedFDerivWithin_prod_right_le`).
+
+The norm of any joint derivative of a partial derivative is unchanged by evaluating a scalar
+first derivative at one (`TauCeti.norm_iteratedFDeriv_fderiv_fst`) or currying a derivative of
+a slice (`TauCeti.norm_iteratedFDeriv_fderiv_iteratedFDeriv_snd`).
 
 For a function `g` on a normed space `E` and a normed algebra `A`, the product
 `z ↦ z.2 * g z.1` on `E × A` is linear in its second variable. By the Leibniz rule, its `k`-th
@@ -221,6 +226,36 @@ end ContDiff
 end
 
 namespace TauCeti
+
+section PartialNorms
+
+variable {𝕜 P E F : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup P] [NormedSpace 𝕜 P] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- For a scalar first variable, replacing its Fréchet derivative by the ordinary derivative
+preserves the norm of every joint derivative. No differentiability assumption is needed. -/
+theorem norm_iteratedFDeriv_fderiv_fst (g : 𝕜 × E → F) (p : 𝕜 × E) (m : ℕ) :
+    ‖iteratedFDeriv 𝕜 m (fun z : 𝕜 × E ↦ fderiv 𝕜 (fun t ↦ g (t, z.2)) z.1) p‖ =
+      ‖iteratedFDeriv 𝕜 m (fun z : 𝕜 × E ↦ deriv (fun t ↦ g (t, z.2)) z.1) p‖ := by
+  let D : 𝕜 × E → 𝕜 →L[𝕜] F := fun z ↦ fderiv 𝕜 (fun t ↦ g (t, z.2)) z.1
+  have h := (ContinuousLinearMap.toSpanSingletonLIE 𝕜 F).symm.norm_iteratedFDeriv_comp_left
+    (𝕜 := 𝕜) D p m
+  simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingletonLIE_symm_apply, deriv, D] using
+    h.symm
+
+/-- Taking the second partial derivative of the order-`j` slice gives the order-`j + 1` slice
+up to currying. Every joint derivative therefore has the same norm on both sides. -/
+theorem norm_iteratedFDeriv_fderiv_iteratedFDeriv_snd (f : P → E → F) (p : P × E) (m j : ℕ) :
+    ‖iteratedFDeriv 𝕜 m (fun z : P × E ↦ fderiv 𝕜 (iteratedFDeriv 𝕜 j (f z.1)) z.2) p‖ =
+      ‖iteratedFDeriv 𝕜 m (fun z : P × E ↦ iteratedFDeriv 𝕜 (j + 1) (f z.1) z.2) p‖ := by
+  let D : P × E → E [×j + 1]→L[𝕜] F := fun z ↦ iteratedFDeriv 𝕜 (j + 1) (f z.1) z.2
+  have h := LinearIsometryEquiv.norm_iteratedFDeriv_comp_left (𝕜 := 𝕜)
+    (F := E [×j + 1]→L[𝕜] F) (G := E →L[𝕜] E [×j]→L[𝕜] F)
+    (continuousMultilinearCurryLeftEquiv 𝕜 (fun _ : Fin (j + 1) ↦ E) F) D p m
+  simpa only [fderiv_iteratedFDeriv, Function.comp_def, D] using h
+
+end PartialNorms
 
 section Product
 
