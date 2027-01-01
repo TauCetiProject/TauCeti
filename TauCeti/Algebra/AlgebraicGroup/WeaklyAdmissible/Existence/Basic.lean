@@ -12,7 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Generic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Tower
-import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorPower
 import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.Algebra.HopfAlgebra.Basic
@@ -167,11 +166,8 @@ theorem isWeaklyAdmissiblePair_conjCocharacter_iff_of_injective (hv : ∀ x, v (
   have hchar := apply_one_tmul_eq_T_of_forall_le_neg_log h
   refine isWeaklyAdmissiblePair_iff.2 fun n _ ↦
     ⟨hodgeNumber_towerWeightFiltration_eq_newtonNumber hv (fun χ ↦ ?_) _, fun P hP ↦ ?_⟩
-  · have hψ := HopfAlgebra.pointConjugationAlgHom_apply_of_mem_classFunctions
-      (HopfAlgebra.mem_classFunctions_of_isGroupLikeElem
-        ((isGroupLikeElem_one_tmul_iff (K := K) χ.val).2 χ.isGroupLikeElem_val))
-          (AlgHom.baseChangePointsMulEquiv g)
-    rw [BialgHom.conjCocharacter_apply, hψ]
+  · rw [BialgHom.conjCocharacter_apply_of_isGroupLikeElem _ _
+      ((isGroupLikeElem_one_tmul_iff (K := K) χ.val).2 χ.isGroupLikeElem_val)]
     simp [hchar χ]
   · obtain ⟨x, c, hx0, hΦ, hc, hw⟩ := Comodule.exists_eigenvector_exteriorPower (v := v) (K := K) hP
     rw [hc]

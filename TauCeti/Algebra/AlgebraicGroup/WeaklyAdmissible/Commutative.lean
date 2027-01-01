@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Basic
-import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Basic
 import TauCeti.Algebra.Coalgebra.Cocommutative
 import TauCeti.Algebra.Coalgebra.GroupLike.BaseChange
 import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.Invariant
@@ -179,10 +178,10 @@ theorem exists_isWeaklyAdmissiblePair_conjCocharacter_iff {H' : Type*} [CommRing
       ∀ ψ : GroupLike E H', l (1 ⊗ₜ φ ψ.val) = .T (-WithZero.log (v (b.ofConv (φ ψ.val)))) := by
   refine ⟨fun ⟨g, h⟩ ψ ↦ ?_, fun h ↦ ⟨1, ?_⟩⟩
   · -- the pairing with a character does not change under conjugation
-    have hψ := HopfAlgebra.pointConjugationAlgHom_apply_of_mem_classFunctions
-      (HopfAlgebra.mem_classFunctions_of_isGroupLikeElem
-        ((isGroupLikeElem_one_tmul_iff (K := K) ψ.val).2 ψ.isGroupLikeElem_val)) g
-    simpa [hψ] using h.apply_one_tmul_eq_T hv ψ
+    have hψ := h.apply_one_tmul_eq_T hv ψ
+    rw [BialgHom.conjCocharacter_apply_of_isGroupLikeElem _ _
+      ((isGroupLikeElem_one_tmul_iff (K := K) ψ.val).2 ψ.isGroupLikeElem_val)] at hψ
+    simpa using hψ
   · rw [BialgHom.conjCocharacter_one]
     exact (isWeaklyAdmissiblePair_mapDomain_iff hv hσ φ hφ).2 h
 

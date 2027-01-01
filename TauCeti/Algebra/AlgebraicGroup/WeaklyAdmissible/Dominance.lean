@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.SlopeTuple
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Basic
 public import TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Basic
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Tower
 import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.Existence
 
@@ -50,6 +49,8 @@ pair with `b`; they do not imply it for every conjugate.
 
 ## Main results
 
+* `TauCeti.exists_hasNewtonSlopes_hasFiltrationType_dominates_iff`: the Newton slopes and the type
+  of the filtration in a representation, and their relation to the slope tuples of `ν` and `μ`.
 * `TauCeti.IsWeaklyAdmissiblePair.dominates_slopeTuple`: the inequality in a representation.
 * `TauCeti.IsWeaklyAdmissiblePair.exists_nonneg_eq_add_sum_coroot'`: the Newton inequality for
   groups with a root datum.
@@ -72,7 +73,7 @@ open scoped TensorProduct WithZero
 
 attribute [local instance] Comodule.baseChange
 
-namespace TauCeti.IsWeaklyAdmissiblePair
+namespace TauCeti
 
 section Representation
 
@@ -81,6 +82,42 @@ variable {E L K H X : Type*} [Field E] [Field L] [Algebra E L] [Field K]
   {v : Valuation L ℤᵐ⁰} {σ : L →ₐ[E] L} {b : WithConv (H →ₐ[E] L)} {ϖ : L}
   {π : H →ₐc[E] MonoidAlgebra E (Multiplicative X)} {ν : X →+ ℚ}
   {μ : X →+ ℤ} {g : WithConv (K ⊗[E] H →ₐ[K] K)}
+
+variable (μ g) in
+/-- **Slopes and weights of a representation.** Let the Newton morphism of `b` be the composite of
+`ν : X → ℚ` with `D(X) → G`, and let `μ : X → ℤ`. A finite-dimensional representation of `G` has a
+basis of weight vectors for `D(X)`. The values of `ν` at its weights are the Newton slopes `s` of
+`b`, and the values of `μ` are the type `w` of the filtration defined by any conjugate of `μ`. The
+slope tuple of `ν` lies below that of `μ` in the dominance order exactly when `w` majorizes `s`. -/
+theorem exists_hasNewtonSlopes_hasFiltrationType_dominates_iff (hϖ : ϖ ≠ 0) (hσϖ : σ ϖ = ϖ)
+    (h : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ b).slopeSpace ϖ))
+    (hν : SlopeProtorus.newtonHom hϖ hσϖ h =
+      ((SlopeProtorus.toDiagonalizable E ν).comp π).monoidAlgebraBaseChange L)
+    (V : Type*) [AddCommGroup V] [Module E V] [Comodule E H V] [FiniteDimensional E V] :
+    letI : Comodule E (MonoidAlgebra E (Multiplicative X)) V :=
+      Comodule.Corestrict (M := V) π.toCoalgHom
+    ∃ (s : Fin (finrank E V) → ℚ) (w : Fin (finrank E V) → ℤ),
+      (Comodule.semilinearEndOfPoint V σ b).HasNewtonSlopes ϖ s ∧
+      HasFiltrationType (((π.cocharacter μ.toMultiplicative).baseChangeCocharacter
+        K).conjCocharacter g |>.towerWeightFiltration L V) w ∧
+      (Dominates (Comodule.slopeTuple E (Multiplicative X) V ν.toMultiplicative)
+          (Comodule.slopeTuple E (Multiplicative X) V
+            ((Int.castAddHom ℚ).comp μ).toMultiplicative) ↔
+        Majorizes s fun i ↦ (w i : ℚ)) := by
+  let : Comodule E (MonoidAlgebra E (Multiplicative X)) V :=
+    Comodule.Corestrict (M := V) π.toCoalgHom
+  obtain ⟨e, wt, he'⟩ := Comodule.exists_basis_fin_mem_weightSpace E (Multiplicative X) V
+  have he := he'
+  simp only [← DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace] at he
+  refine ⟨fun i ↦ ν (wt i).toAdd, fun i ↦ μ (wt i).toAdd,
+    SlopeProtorus.hasNewtonSlopes_of_newtonHom_eq hϖ hσϖ h hν e he, ?_,
+    e.dominates_comoduleSlopeTuple_iff_majorizes he' _ _⟩
+  simpa only [DiagonalizableGroup.pairing_def, AddMonoidHom.toMultiplicative_apply_apply,
+    toAdd_ofAdd] using BialgHom.hasFiltrationType_towerWeightFiltration_conjCocharacter (L := L)
+      (π.cocharacter μ.toMultiplicative) g e fun i ↦
+        π.weightSpace_le_cocharacterWeightSpace_cocharacter V _ _ (he i)
+
+namespace IsWeaklyAdmissiblePair
 
 /-- **The Newton inequality in a representation.** Let the Newton morphism of `b` be the composite
 of `ν : X → ℚ` with `D(X) → G`, and let `b` form a weakly admissible pair with a conjugate of the
@@ -98,18 +135,11 @@ theorem dominates_slopeTuple (hadm : IsWeaklyAdmissiblePair v σ b
     Dominates (Comodule.slopeTuple E (Multiplicative X) V ν.toMultiplicative)
       (Comodule.slopeTuple E (Multiplicative X) V
         ((Int.castAddHom ℚ).comp μ).toMultiplicative) := by
-  obtain ⟨ι, _, e, wt, he⟩ := DiagonalizableGroup.exists_basis_mem_weightSpace V π.toCoalgHom
-  have hN := SlopeProtorus.hasNewtonSlopes_of_newtonHom_eq hϖ hσϖ h hν e he
-  have hF := BialgHom.hasFiltrationType_towerWeightFiltration_conjCocharacter (L := L)
-    (π.cocharacter μ.toMultiplicative) g e fun i ↦
-      π.weightSpace_le_cocharacterWeightSpace_cocharacter V _ _ (he i)
-  let : Comodule E (MonoidAlgebra E (Multiplicative X)) V :=
-    Comodule.Corestrict (M := V) π.toCoalgHom
-  simp only [DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace] at he
-  rw [e.dominates_comoduleSlopeTuple_iff_majorizes he]
-  simp only [DiagonalizableGroup.pairing_def, AddMonoidHom.toMultiplicative_apply_apply,
-    toAdd_ofAdd] at hF
-  exact (hadm.isWeaklyAdmissible hv V).majorizes hv hvϖ hN hF
+  obtain ⟨_, _, hN, hF, hiff⟩ :=
+    exists_hasNewtonSlopes_hasFiltrationType_dominates_iff μ g hϖ hσϖ h hν V
+  exact hiff.2 ((hadm.isWeaklyAdmissible hv V).majorizes hv hvϖ hN hF)
+
+end IsWeaklyAdmissiblePair
 
 end Representation
 
@@ -131,7 +161,7 @@ the Weyl group of `D(X)` in `G`. Let the Newton morphism of `b` be the composite
 `D(X) → G`, and let `μ : X → ℤ` be nonnegative on the simple roots. If `b` and some conjugate of the
 cocharacter `μ` under `G(K)` form a weakly admissible pair, then `μ - ν` is a nonnegative rational
 combination of simple coroots. It is not assumed that `ν` is dominant. -/
-theorem exists_nonneg_eq_add_sum_coroot' (hadm : IsWeaklyAdmissiblePair v σ b
+theorem IsWeaklyAdmissiblePair.exists_nonneg_eq_add_sum_coroot' (hadm : IsWeaklyAdmissiblePair v σ b
       (((π.cocharacter μ.toMultiplicative).baseChangeCocharacter K).conjCocharacter g))
     (hv : ∀ x, v (σ x) = v x) (hvϖ : v ϖ = WithZero.exp (-1)) (hϖ : ϖ ≠ 0) (hσϖ : σ ϖ = ϖ)
     (h : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ b).slopeSpace ϖ))
@@ -151,4 +181,4 @@ theorem exists_nonneg_eq_add_sum_coroot' (hadm : IsWeaklyAdmissiblePair v σ b
 
 end RootDatum
 
-end TauCeti.IsWeaklyAdmissiblePair
+end TauCeti

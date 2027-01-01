@@ -56,12 +56,8 @@ theorem mem_parabolic_of_forall_apply_mul_eq [Algebra.Smooth R H]
     CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace k (.of k (k ⊗[R] H))
   -- A generic point `y` and its translate `y q` are both in the big cell.
   let L := AlgebraicClosure (FractionRing (k ⊗[R] H))
-  let y₀ : k ⊗[R] H →ₐ[k] L := IsScalarTower.toAlgHom k _ L
-  obtain ⟨y, hy⟩ := (AlgHom.baseChangePointsMulEquiv (k := R) (K := k)).surjective (toConv y₀)
-  have hyinj : Function.Injective (AlgHom.baseChangePointsMulEquiv (K := k) y).ofConv := by
-    rw [hy, ofConv_toConv, IsScalarTower.coe_toAlgHom', IsScalarTower.algebraMap_eq _
-      (FractionRing (k ⊗[R] H)) L]
-    exact (algebraMap (FractionRing (k ⊗[R] H)) L).injective.comp (IsFractionRing.injective _ _)
+  have : FaithfulSMul (k ⊗[R] H) L := .trans _ (FractionRing (k ⊗[R] H)) _
+  obtain ⟨y, hyinj⟩ := AlgHom.exists_injective_baseChangePointsMulEquiv R k H L
   obtain ⟨u₁, hu₁, p₁, hp₁, h₁⟩ :=
     l.oppositeCocharacter.exists_unipotent_mul_parabolic_eq_mul_mapValue hyinj 1
   obtain ⟨u₂, hu₂, p₂, hp₂, h₂⟩ :=

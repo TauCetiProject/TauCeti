@@ -9,8 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.SlopeTuple
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Basic
 public import TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Basic
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Tower
 import TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Dominance
 import TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Existence.Basic
 
@@ -105,30 +103,22 @@ theorem isWeaklyAdmissiblePair_conjCocharacter_iff_forall_dominates_slopeTuple
   rw [← (π.cocharacter μ.toMultiplicative).baseChangeCocharacter_baseChangeCocharacter K L]
   refine (isWeaklyAdmissiblePair_conjCocharacter_iff_of_injective hv hσ _ hg).2
     fun V _ _ _ _ i x c hi hx hc ↦ ?_
-  obtain ⟨ι, _, e, wt, he⟩ := DiagonalizableGroup.exists_basis_mem_weightSpace V π.toCoalgHom
-  have hN := SlopeProtorus.hasNewtonSlopes_of_newtonHom_eq _ hσϖ h hν e he
-  have hF := BialgHom.hasFiltrationType_towerWeightFiltration_conjCocharacter (L := L) (K := L)
-    (π.cocharacter μ.toMultiplicative) 1 e fun i ↦
-      π.weightSpace_le_cocharacterWeightSpace_cocharacter V _ _ (he i)
+  obtain ⟨_, _, hN, hF, hiff⟩ :=
+    exists_hasNewtonSlopes_hasFiltrationType_dominates_iff μ (1 : WithConv (L ⊗[E] H →ₐ[L] L))
+      _ hσϖ h hν V
   rw [BialgHom.conjCocharacter_one] at hF
-  simp only [DiagonalizableGroup.pairing_def, AddMonoidHom.toMultiplicative_apply_apply,
-    toAdd_ofAdd] at hF
-  have hmaj := hdom V
-  let : Comodule E (MonoidAlgebra E (Multiplicative X)) V :=
-    Comodule.Corestrict (M := V) π.toCoalgHom
-  simp only [DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace] at he
-  rw [e.dominates_comoduleSlopeTuple_iff_majorizes he] at hmaj
-  -- the valuation of `c` is a slope, which is at least `i` because all the `μ x` are
+  -- the valuation of `c` is a slope, which is at least `i` because all members of the type are
   obtain ⟨j, hj⟩ := hN.exists_eq_neg_log_of_eq_smul hv hvϖ hx hc
-  have hle := hmaj.le_apply (c := (i : ℚ)) (fun k ↦ Int.cast_le.2 (hF.eq_top_iff.1 hi k)) j
-  rw [AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, hj] at hle
+  have hle := (hiff.1 (hdom V)).le_apply (c := (i : ℚ))
+    (fun k ↦ Int.cast_le.2 (hF.eq_top_iff.1 hi k)) j
+  rw [hj] at hle
   exact_mod_cast hle
 
 /-- **Existence of weakly admissible conjugates and the dominance order.** Let `σ` be an
 automorphism of `L` with fixed field `E` which preserves the valuation `v`, and let `K` contain the
 coordinate ring `L ⊗[E] H` of `G_L`. Let the Newton morphism of `b`, with respect to an element `ϖ`
-which is fixed by `σ` and has additive valuation `1`, be the composite of `ν : X → ℚ` with `D(X) →
-G`, and let `μ : X → ℤ`. Some conjugate of the cocharacter `μ` under `G(K)` forms a weakly
+which is fixed by `σ` and has additive valuation `1`, be the composite of `ν : X → ℚ` with
+`D(X) → G`, and let `μ : X → ℤ`. Some conjugate of the cocharacter `μ` under `G(K)` forms a weakly
 admissible pair with `b` if and only if, in every finite-dimensional representation of `G`, the
 slope tuple of `ν` lies below that of `μ` in the dominance order. -/
 theorem exists_isWeaklyAdmissiblePair_iff_forall_dominates_slopeTuple

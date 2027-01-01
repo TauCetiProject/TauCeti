@@ -19,7 +19,7 @@ exterior algebra over `A` of its action on `A ⊗[R] M`, or through the exterior
 `ExteriorAlgebra.baseChangeEquiv` intertwines the two actions
 (`TauCeti.ExteriorAlgebra.baseChangeEquiv_symm_map_endOfPoint`), and so does
 `exteriorPower.baseChangeEquiv` in each degree
-(`exteriorPower.baseChangeEquiv_symm_map_endOfPoint`).
+(`TauCeti.exteriorPower.baseChangeEquiv_symm_map_endOfPoint`).
 
 As a consequence, for a submodule `W` of `M`, the point stabilizes the scalar extension of the
 exterior image `⋀ⁿ W → ⋀ⁿ M` of `W` in the finite-degree comodule `⋀ⁿ M` exactly when it
@@ -66,7 +66,7 @@ theorem _root_.TauCeti.ExteriorAlgebra.baseChangeEquiv_symm_map_endOfPoint (g : 
 /-- Scalar extension of exterior powers intertwines the exterior power of a point action with the
 point action on the exterior-power comodule. -/
 @[simp]
-theorem _root_.exteriorPower.baseChangeEquiv_symm_map_endOfPoint (n : ℕ) (g : H →ₐ[R] A)
+theorem _root_.TauCeti.exteriorPower.baseChangeEquiv_symm_map_endOfPoint (n : ℕ) (g : H →ₐ[R] A)
     (x : ⋀[A]^n (A ⊗[R] M)) :
     (exteriorPower.baseChangeEquiv R M A n).symm (_root_.exteriorPower.map n (endOfPoint M g) x) =
       endOfPoint (⋀[R]^n M) g ((exteriorPower.baseChangeEquiv R M A n).symm x) := by

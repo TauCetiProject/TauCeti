@@ -50,7 +50,7 @@ theorem basePointsRepresentation_exteriorPower (n : ℕ) (g : WithConv (H →ₐ
       _root_.exteriorPower.map n (basePointsRepresentation M g) := by
   refine _root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦
     (TensorProduct.lid R (⋀[R]^n M)).symm.injective ?_)
-  have h := _root_.exteriorPower.baseChangeEquiv_symm_map_endOfPoint n g.ofConv
+  have h := TauCeti.exteriorPower.baseChangeEquiv_symm_map_endOfPoint n g.ofConv
     (_root_.exteriorPower.ιMulti R n fun i ↦ (1 : R) ⊗ₜ[R] v i)
   simp only [_root_.exteriorPower.map_apply_ιMulti, Function.comp_def, endOfPoint_tmul, one_smul,
     endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation,
@@ -67,8 +67,8 @@ theorem semilinearEndOfPoint_baseChangeEquiv_symm_ιMulti {R H M A : Type*} [Com
         (_root_.exteriorPower.ιMulti A n x)) =
       (_root_.exteriorPower.baseChangeEquiv R M A n).symm
         (_root_.exteriorPower.ιMulti A n (semilinearEndOfPoint M σ b ∘ x)) := by
-  rw [semilinearEndOfPoint_apply, _root_.exteriorPower.rTensor_baseChangeEquiv_symm_ιMulti,
-    ← _root_.exteriorPower.baseChangeEquiv_symm_map_endOfPoint,
+  rw [semilinearEndOfPoint_apply, TauCeti.exteriorPower.rTensor_baseChangeEquiv_symm_ιMulti,
+    ← TauCeti.exteriorPower.baseChangeEquiv_symm_map_endOfPoint,
     _root_.exteriorPower.map_apply_ιMulti]
   simp only [Function.comp_def, semilinearEndOfPoint_apply]
 

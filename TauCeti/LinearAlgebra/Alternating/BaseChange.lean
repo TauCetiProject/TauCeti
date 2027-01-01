@@ -50,8 +50,8 @@ comparison of Chevalley–Eilenberg cochains with their extension of scalars.
 * `AlternatingMap.curryLeft_baseChange`: compatibility with interior products.
 * `AlternatingMap.baseChange_tensorMap`: naturality of extension of scalars.
 * `AlternatingMap.baseChange_ιMulti`: extension of scalars of `exteriorPower.ιMulti`.
-* `exteriorPower.rTensor_baseChangeEquiv_symm_ιMulti`: a wedge over `A`, read in `A ⊗[R] ⋀[R]^n M`,
-  is carried to the wedge of the images by a map of `R`-algebras `A → B`.
+* `TauCeti.exteriorPower.rTensor_baseChangeEquiv_symm_ιMulti`: a wedge over `A`, read in
+  `A ⊗[R] ⋀[R]^n M`, is carried to the wedge of the images by a map of `R`-algebras `A → B`.
 * `AlternatingMap.baseChangeEquiv_tmul`: the comparison on pure tensors.
 -/
 
@@ -180,8 +180,8 @@ theorem baseChange_ιMulti (n : ℕ) (x : Fin n → A ⊗[R] M) :
 /-- **Wedges in a tower of scalar extensions.** A homomorphism `φ : A → B` of `R`-algebras carries
 the wedge of vectors `x i` of `A ⊗[R] M`, read in `A ⊗[R] ⋀[R]^n M`, to the wedge of their images in
 `B ⊗[R] M`. -/
-theorem _root_.exteriorPower.rTensor_baseChangeEquiv_symm_ιMulti {R A B M : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+theorem _root_.TauCeti.exteriorPower.rTensor_baseChangeEquiv_symm_ιMulti {R A B M : Type*}
+    [CommRing R] [AddCommGroup M] [Module R M] [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
     (φ : A →ₐ[R] B) (n : ℕ) (x : Fin n → A ⊗[R] M) :
     φ.toLinearMap.rTensor _
         ((exteriorPower.baseChangeEquiv R M A n).symm (exteriorPower.ιMulti A n x)) =

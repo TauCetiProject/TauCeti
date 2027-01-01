@@ -155,11 +155,11 @@ theorem exists_basis_ιMulti_comp_eq_smul (Φ : N →ₛₗ[σ] N) {P : Submodul
         c • exteriorPower.ιMulti L _ (P.subtype ∘ p) ∧
       (Φ.restrict hP).newtonNumber v = -WithZero.log (v c) := by
   let p := finBasis L P
-  refine ⟨p, _, (exteriorPower.ιMulti_ne_zero_iff _).2
-    (p.linearIndependent.map' P.subtype P.ker_subtype), ?_, by rw [newtonNumber]⟩
+  refine ⟨p, p.det (Φ.restrict hP ∘ p), (exteriorPower.ιMulti_ne_zero_iff _).2
+    (p.linearIndependent.map' P.subtype P.ker_subtype), ?_, by rw [newtonNumber, p.det_apply]⟩
   have h := congrArg (exteriorPower.map _ P.subtype)
     (p.exteriorPower_ιMulti_eq_det_smul (Φ.restrict hP ∘ p))
-  rwa [map_smul, exteriorPower.map_apply_ιMulti, exteriorPower.map_apply_ιMulti, p.det_apply] at h
+  rwa [map_smul, exteriorPower.map_apply_ιMulti, exteriorPower.map_apply_ιMulti] at h
 
 /-- Let `σ` be surjective and preserve the valuation `v`. Let `f` be a morphism between spaces with
 injective `σ`-semilinear maps `Φ` and `Ψ`, and let `P` and `Q` be stable subspaces of its source and
