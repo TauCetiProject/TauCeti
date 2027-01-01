@@ -82,6 +82,7 @@ noncomputable def detLineEquivKerCoprod [FiniteDimensional ℝ D.ker]
 
 /-- The defining property of `ContinuousLinearMap.detLineEquivKerCoprod`, read in the determinant
 line of the kernel. -/
+@[simp]
 theorem detLineEquivOfFinrankEqOne_detLineEquivKerCoprod [FiniteDimensional ℝ D.ker]
     (h : Function.Surjective (D.coprod P)) (h1 : finrank ℝ (D.coprod P).ker = 1)
     (x : (D : E →ₗ[ℝ] F).detLine) :
@@ -133,16 +134,6 @@ theorem snd_detLineEquivKerCoprod [FiniteDimensional ℝ D.ker]
   rw [hx, map_smul, hwx, map_smul, hx₀1]
   simp [hw]
 
-/-- If stabilizing `D` by one direction makes it onto with one-dimensional kernel, then the kernel
-and the cokernel of `D` have the same dimension. -/
-private theorem finrank_ker_eq_finrank_coker [FiniteDimensional ℝ D.ker]
-    (h : Function.Surjective (D.coprod P)) (h1 : finrank ℝ (D.coprod P).ker = 1) :
-    finrank ℝ D.ker = finrank ℝ (F ⧸ D.range) := by
-  have h₁ := finrank_ker_add_finrank_range_parameterProj D P
-  have h₂ := (parameterProj D P).range.finrank_quotient_add_finrank
-  rw [finrank_quotient_range_parameterProj D P h, finrank_self] at h₂
-  omega
-
 /-- The parameter component of a nonzero kernel direction vanishes exactly if `D` is not
 bijective. -/
 theorem snd_detLineEquivKerCoprod_eq_zero_iff [FiniteDimensional ℝ D.ker]
@@ -155,7 +146,8 @@ theorem snd_detLineEquivKerCoprod_eq_zero_iff [FiniteDimensional ℝ D.ker]
   have hsurj : Function.Surjective D := (parameterProj_surjective_iff D P h).1 fun t ↦
     ⟨(t / (detLineEquivKerCoprod h h1 x : E × ℝ).2) • detLineEquivKerCoprod h h1 x, by
       rw [map_smul, parameterProj_apply, smul_eq_mul, div_mul_cancel₀ _ hne]⟩
-  have hker := (finrank_ker_eq_finrank_coker h h1).trans
+  have hker := (finrank_ker_eq_finrank_quotient_range_of_finrank_ker_coprod_eq h
+    (h1.trans (finrank_self ℝ).symm)).trans
     (LinearMap.finrank_quotient_range_eq_zero_of_surjective (f := (D : E →ₗ[ℝ] F)) hsurj)
   exact ⟨LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 hker), hsurj⟩
 
@@ -197,7 +189,8 @@ private theorem readKernel_detLineChartEquiv [FiniteDimensional ℝ D.ker]
           φ (TauCeti.detLineEquivOfFinrankEqOne (finrank_self ℝ) 1) • ξ := by
       apply (TauCeti.detLineEquivOfFinrankEqOne h1).injective
       rw [detLineEquivOfFinrankEqOne_detLineEquivKerCoprod, detLineStabilizerFirstEquiv_tmul,
-        finrank_ker_eq_finrank_coker h h1, ((Even.add_self _).mul_left _).neg_one_pow, one_smul,
+        finrank_ker_eq_finrank_quotient_range_of_finrank_ker_coprod_eq h
+          (h1.trans (finrank_self ℝ).symm), ((Even.add_self _).mul_left _).neg_one_pow, one_smul,
         map_smul]
     rw [hξ, detLineChartEquiv_detLineStabilizationEquiv, LinearEquiv.rTensor_tmul,
       TauCeti.detLineCongr_detLineEquivOfFinrankEqOne h1 (finrank_self ℝ)]

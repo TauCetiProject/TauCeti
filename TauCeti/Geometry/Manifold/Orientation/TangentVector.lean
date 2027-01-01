@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Orientation.Sign
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Orientation.Pullback
+import TauCeti.LinearAlgebra.Orientation.Basis
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -58,36 +60,6 @@ open scoped Manifold Topology
 
 namespace TauCeti.Manifold.Orientation
 
-section Linear
-
-variable {V : Type*} [AddCommGroup V] [Module ℝ V]
-
-/-- An isomorphism of a line `V` with `ℝ` carries the orientation of `e` to the standard orientation
-exactly when `e` goes to a positive number. -/
-private theorem map_orientation_basisSingleton_eq_iff (hV : finrank ℝ V = 1) {e : V} (he : e ≠ 0)
-    (A : V ≃ₗ[ℝ] ℝ) :
-    _root_.Orientation.map (Fin 1) A
-        (FiniteDimensional.basisSingleton (Fin 1) hV e he).orientation =
-      (Basis.singleton (Fin 1) ℝ).orientation ↔ 0 < A e := by
-  rw [← Basis.orientation_map, eq_comm, Basis.orientation_eq_iff_det_pos, Basis.det_apply,
-    Matrix.det_fin_one]
-  simp [Basis.toMatrix_apply]
-
-/-- An isomorphism of a line `V` with `ℝ` carries the orientation of `e` to the opposite of the
-standard orientation exactly when `e` goes to a negative number. -/
-private theorem map_orientation_basisSingleton_eq_neg_iff (hV : finrank ℝ V = 1) {e : V}
-    (he : e ≠ 0) (A : V ≃ₗ[ℝ] ℝ) :
-    _root_.Orientation.map (Fin 1) A
-        (FiniteDimensional.basisSingleton (Fin 1) hV e he).orientation =
-      -(Basis.singleton (Fin 1) ℝ).orientation ↔ A e < 0 := by
-  have hne : A e ≠ 0 := by simpa using he
-  have h := (_root_.Orientation.map (Fin 1) A
-    (FiniteDimensional.basisSingleton (Fin 1) hV e he).orientation).ne_iff_eq_neg
-      (Basis.singleton (Fin 1) ℝ).orientation (by simp)
-  rw [← h, Ne, map_orientation_basisSingleton_eq_iff, not_lt, hne.le_iff_lt]
-
-end Linear
-
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I 1 M]
@@ -128,44 +100,70 @@ private theorem exists_continuousLinearEquiv (hE : finrank ℝ E = 1) {L : M →
   exact ⟨(mfderiv I 𝓘(ℝ) L x).continuousLinearEquivOfRankOne ((finrank_tangentSpace x).trans hE)
     ((finrank_tangentSpace _).trans (finrank_self ℝ)) h0, by ext; simp⟩
 
+omit [FiniteDimensional ℝ E] [IsManifold I 1 M] in
+/-- A linear map which is the manifold derivative of a real function `f` takes on tangent vectors
+the values of the differential of `f`. -/
+private theorem apply_eq_mvfderiv {f : M → ℝ} {x : M}
+    {A : TangentSpace I x ≃L[ℝ] TangentSpace 𝓘(ℝ) (f x)}
+    (hA : (A : TangentSpace I x →L[ℝ] TangentSpace 𝓘(ℝ) (f x)) = mfderiv I 𝓘(ℝ) f x)
+    (v : TangentSpace I x) : A v = mvfderiv I f x v := by
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply, ← hA,
+    ContinuousLinearEquiv.coe_coe]
+
+/-- The orientations of the tangent lines of a one-manifold by tangent vectors `e x` with continuous
+directions are locally constant in the preferred trivializations of the tangent bundle. -/
+private theorem eventually_mapOrientation_basisSingleton_eq (hE : finrank ℝ E = 1)
+    (he : IsContinuousDirection I e) (a : M) :
+    ∀ᶠ x in 𝓝 a, ∀ hx : x ∈ (trivializationAt E (TangentSpace I) a).baseSet,
+      (trivializationAt E (TangentSpace I) a).mapOrientation (Fin 1) hx
+          (FiniteDimensional.basisSingleton (Fin 1) ((finrank_tangentSpace x).trans hE) (e x)
+            (he.ne_zero x)).orientation =
+        (trivializationAt E (TangentSpace I) a).mapOrientation (Fin 1)
+          (FiberBundle.mem_baseSet_trivializationAt' a)
+          (FiniteDimensional.basisSingleton (Fin 1) ((finrank_tangentSpace a).trans hE) (e a)
+            (he.ne_zero a)).orientation := by
+  obtain ⟨L, hL, hpos⟩ := he a
+  classical
+  -- Near `a` the derivative of `L` is an isomorphism `A x`. Where `L` does not increase along
+  -- `e x`, an arbitrary isomorphism is chosen, only to make `A` a family over all of `M`.
+  have hex (x : M) : ∃ A : TangentSpace I x ≃L[ℝ] TangentSpace 𝓘(ℝ) (L x),
+      0 < mvfderiv I L x (e x) →
+        (A : TangentSpace I x →L[ℝ] TangentSpace 𝓘(ℝ) (L x)) = mfderiv I 𝓘(ℝ) L x := by
+    by_cases hx : 0 < mvfderiv I L x (e x)
+    · obtain ⟨A, hA⟩ := exists_continuousLinearEquiv hE hx.ne'
+      exact ⟨A, fun _ ↦ hA⟩
+    · exact ⟨ContinuousLinearEquiv.ofFinrankEq (by
+        rw [finrank_tangentSpace, finrank_tangentSpace, hE, finrank_self]), fun h ↦ (hx h).elim⟩
+  choose A hA using hex
+  -- The orientation by `e x` is the pullback along `A x` of the standard orientation of `ℝ`.
+  have hkey {x : M} (hx : 0 < mvfderiv I L x (e x)) :
+      _root_.Orientation.map (Fin 1) (A x).symm.toLinearEquiv (real.orientationAt (L x)) =
+        (FiniteDimensional.basisSingleton (Fin 1) ((finrank_tangentSpace x).trans hE) (e x)
+          (he.ne_zero x)).orientation := by
+    rw [ContinuousLinearEquiv.toLinearEquiv_symm, ← _root_.Orientation.map_symm,
+      Equiv.symm_apply_eq, orientationAt_real]
+    exact ((map_orientation_basisSingleton_eq_iff _ _ (A x).toLinearEquiv).2
+      (hx.trans_eq (apply_eq_mvfderiv (hA x hx) (e x)).symm)).symm
+  -- Pullbacks of a continuous orientation along the derivatives of `L` are locally constant.
+  have h := real.toVectorBundleOrientation.eventually_mapOrientation_eq real.card_eq
+    (trivializationAt ℝ (TangentSpace 𝓘(ℝ)) (L a)) (FiberBundle.mem_baseSet_trivializationAt' (L a))
+  simp only [toVectorBundleOrientation_apply] at h
+  filter_upwards [hpos, eventually_mapOrientation_map_symm_eq hL A
+    (hpos.mono fun x hx ↦ hA x hx) (by simp [hE]) (fun x ↦ real.orientationAt (L x))
+    (hL.continuousAt.eventually h)] with x hx hx' hxb
+  rw [← hkey hx, ← hkey hpos.self_of_nhds]
+  exact hx' hxb
+
 /-- **The orientation of a one-manifold by tangent vectors** `e x` with continuous directions: the
 tangent line at `x` is oriented by `e x`. -/
 def ofDirection (hE : finrank ℝ E = 1) (he : IsContinuousDirection I e) :
     Orientation I M (Fin 1) :=
   ofVectorBundleOrientation (finBasisOfFinrankEq ℝ E hE).orientation (by simp [hE])
     ⟨fun x ↦ (FiniteDimensional.basisSingleton (Fin 1) ((finrank_tangentSpace x).trans hE) (e x)
-      (he.ne_zero x)).orientation, fun a ↦ by
-      obtain ⟨L, hL, hpos⟩ := he a
-      classical
-      have hex (x : M) : ∃ A : TangentSpace I x ≃L[ℝ] TangentSpace 𝓘(ℝ) (L x),
-          0 < mvfderiv I L x (e x) →
-            (A : TangentSpace I x →L[ℝ] TangentSpace 𝓘(ℝ) (L x)) = mfderiv I 𝓘(ℝ) L x := by
-        by_cases hx : 0 < mvfderiv I L x (e x)
-        · obtain ⟨A, hA⟩ := exists_continuousLinearEquiv hE hx.ne'
-          exact ⟨A, fun _ ↦ hA⟩
-        · exact ⟨ContinuousLinearEquiv.ofFinrankEq (by
-            rw [finrank_tangentSpace, finrank_tangentSpace, hE, finrank_self]), fun h ↦ (hx h).elim⟩
-      choose A hA using hex
-      have hkey {x : M} (hx : 0 < mvfderiv I L x (e x)) :
-          _root_.Orientation.map (Fin 1) (A x).symm.toLinearEquiv (real.orientationAt (L x)) =
-            (FiniteDimensional.basisSingleton (Fin 1) ((finrank_tangentSpace x).trans hE) (e x)
-              (he.ne_zero x)).orientation := by
-        rw [ContinuousLinearEquiv.toLinearEquiv_symm, ← _root_.Orientation.map_symm,
-          Equiv.symm_apply_eq, orientationAt_real]
-        refine ((map_orientation_basisSingleton_eq_iff _ _ (A x).toLinearEquiv).2 ?_).symm
-        have := DFunLike.congr_fun (hA x hx) (e x)
-        exact lt_of_lt_of_eq hx this.symm
-      have h := real.toVectorBundleOrientation.eventually_mapOrientation_eq real.card_eq
-        (trivializationAt ℝ (TangentSpace 𝓘(ℝ)) (L a))
-        (FiberBundle.mem_baseSet_trivializationAt' (L a))
-      simp only [toVectorBundleOrientation_apply] at h
-      filter_upwards [hpos, eventually_mapOrientation_map_symm_eq hL A
-        (hpos.mono fun x hx ↦ hA x hx) (by simp [hE]) (fun x ↦ real.orientationAt (L x))
-        (hL.continuousAt.eventually h)] with x hx hx' hxb
-      rw [← hkey hx, ← hkey hpos.self_of_nhds]
-      exact hx' hxb⟩
+      (he.ne_zero x)).orientation, eventually_mapOrientation_basisSingleton_eq hE he⟩
 
 /-- The tangent orientation at `x` is the orientation of the basis `e x` of the tangent line. -/
+@[simp]
 theorem orientationAt_ofDirection (hE : finrank ℝ E = 1) (he : IsContinuousDirection I e) (x : M) :
     (ofDirection hE he).orientationAt x =
       (FiniteDimensional.basisSingleton (Fin 1) ((finrank_tangentSpace x).trans hE) (e x)
@@ -174,6 +172,7 @@ theorem orientationAt_ofDirection (hE : finrank ℝ E = 1) (he : IsContinuousDir
 
 /-- **The sign of a real function** on a one-manifold oriented by the tangent vectors `e x` is, at
 `x`, the sign of its derivative along `e x`. -/
+@[simp]
 theorem orientationSign_ofDirection_real (hE : finrank ℝ E = 1) (he : IsContinuousDirection I e)
     (f : M → ℝ) (x : M) :
     orientationSign (ofDirection hE he) real f x = SignType.sign (mvfderiv I f x (e x)) := by
@@ -182,9 +181,9 @@ theorem orientationSign_ofDirection_real (hE : finrank ℝ E = 1) (he : IsContin
     rintro ⟨A, hA⟩
     refine he.ne_zero x (A.injective ?_)
     rw [map_zero]
-    exact (DFunLike.congr_fun hA (e x)).trans h0
+    exact (apply_eq_mvfderiv hA (e x)).trans h0
   obtain ⟨A, hA⟩ := exists_continuousLinearEquiv hE h0
-  have hAe : A (e x) = mvfderiv I f x (e x) := DFunLike.congr_fun hA (e x)
+  have hAe : A (e x) = mvfderiv I f x (e x) := apply_eq_mvfderiv hA (e x)
   rcases lt_or_gt_of_ne h0 with hlt | hgt
   · rw [sign_neg hlt]
     refine orientationSign_of_isOrientationReversingAt

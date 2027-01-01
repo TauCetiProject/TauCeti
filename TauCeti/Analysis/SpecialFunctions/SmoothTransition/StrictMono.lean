@@ -14,8 +14,8 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
 The derivative of `Real.smoothTransition` vanishes on `(-∞, 0]` and on `[1, ∞)`. This file shows
 that it is positive in between, so the smooth transition is strictly increasing on `[0, 1]`.
-Reparametrizing a path by the smooth transition therefore makes it constant near its ends without
-creating new critical points in between.
+Reparametrizing a path over `[0, 1]` by the smooth transition therefore extends it smoothly by
+constants outside `[0, 1]`, without creating new critical points in `(0, 1)`.
 
 ## Main results
 

@@ -8,12 +8,12 @@ module
 public import TauCeti.Analysis.Fredholm.DeterminantLine.FamilyOrientation
 public import TauCeti.Analysis.Fredholm.LevelSet.Manifold
 public import TauCeti.Geometry.Manifold.Orientation.Sign
-import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Fredholm.DeterminantLine.ParameterDirection
 import TauCeti.Analysis.Fredholm.LevelSet.Inclusion
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.StrictMono
 import TauCeti.Geometry.Manifold.Degree.Global
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Orientation.TangentVector
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 
@@ -28,7 +28,7 @@ orientation of the determinant line of `D z` gives it a sign, the determinant si
 derivative `(D z).coprod (P z)` is onto. The operators `D z` may degenerate along the path, and
 solutions may be born and die in pairs. This file proves that, for a continuous orientation of the
 determinant lines over the solutions and a compact set of solutions, the signed number of solutions
-is the same at both ends of the path.
+is the same at both ends of the path, if `D z` is bijective at every solution over the two ends.
 
 * **The solution curve is oriented.** The solutions form a one-manifold, whose tangent line at `z`
   is the kernel of `(D z).coprod (P z)`. Orient it by the orientation of `det (D z)`, with the
@@ -41,15 +41,17 @@ is the same at both ends of the path.
   same at any two nondegenerate parameters (`TauCeti.finsum_detLineSign_eq_of_isProperMap`).
 * **Paths over `[0, 1]`.** In applications the family is regular and its solutions are compact only
   over `[0, 1]`, and only in an open set `U` of `E`. Reparametrizing the path by
-  `Real.smoothTransition` makes it constant near both ends. It stays regular: the derivative of the
-  reparametrization is positive on `(0, 1)`, and elsewhere `D z` is bijective by hypothesis. The
-  previous statement applied to the new path, set to a value other than `c` off `U`, gives the
-  invariance of the signed count (`TauCeti.finsum_detLineSign_zero_eq_one`).
+  `Real.smoothTransition` extends it smoothly by constants outside `[0, 1]`. It stays regular: the
+  derivative of the reparametrization is positive on `(0, 1)`, and elsewhere `D z` is bijective by
+  hypothesis. The previous statement applied to the new path, set to a value other than `c` off `U`,
+  gives the invariance of the signed count (`TauCeti.finsum_detLineSign_zero_eq_one`).
 
-So with the parameter first and outward normals first, the oriented boundary of the solution curve
-over `[0, 1]` is the signed set of solutions at `1` minus that at `0`. This is how a signed count of
-solutions of an elliptic problem of index zero, such as the Seiberg-Witten equations in a gauge
-slice in expected dimension zero, is shown not to depend on the perturbation which makes it regular.
+The equality of the two counts is the numerical form of the statement that, with the parameter first
+and outward normals first, the oriented boundary of the solution curve over `[0, 1]` is the signed
+set of solutions at `1` minus that at `0`. That statement motivates the sign conventions and is not
+proved here. The equality is how a signed count of solutions of an elliptic problem of index zero,
+such as the Seiberg-Witten equations in a gauge slice in expected dimension zero, is shown not to
+depend on the perturbation which makes it regular.
 
 ## Main results
 
@@ -57,10 +59,9 @@ slice in expected dimension zero, is shown not to depend on the perturbation whi
   regular path has an orientation for which the sign of the parameter is the determinant sign.
 * `TauCeti.finsum_detLineSign_eq_of_isProperMap`: the signed count is the same at any two
   nondegenerate parameters, if the solution curve is proper over the parameter line.
-* `TauCeti.finite_setOf_mem_and_snd_eq`: a compact set of solutions has finitely many members over
-  a nondegenerate parameter, so the signed counts here are finite sums.
 * `TauCeti.finsum_detLineSign_zero_eq_one`: the signed counts at both ends of a regular path over
-  `[0, 1]` with compact solution set agree.
+  `[0, 1]` with compact solution set, nondegenerate over `0` and `1`, agree. They are finite sums by
+  `IsCompact.finite_setOf_mem_and_snd_eq`.
 
 ## References
 
@@ -91,19 +92,20 @@ omit [CompleteSpace E] [CompleteSpace F] in
 partial derivatives. -/
 private theorem continuous_coprod_zeros
     (hf : ∀ z ∈ {z | f z = c}, HasStrictFDerivAt f ((D z).coprod (P z)) z)
-    (hsmooth : ∀ z ∈ {z | f z = c}, ContDiffAt ℝ ∞ f z) :
+    (hsmooth : ∀ z ∈ {z | f z = c}, ContDiffAt ℝ 1 f z) :
     Continuous (fun z : {z | f z = c} ↦ D z) ∧ Continuous (fun z : {z | f z = c} ↦ P z) := by
   have hT : Continuous (fun z : {z | f z = c} ↦ (D z).coprod (P z)) := by
     have h (z : {z | f z = c}) : (D z).coprod (P z) = fderiv ℝ f z :=
       (hf z z.property).hasFDerivAt.fderiv.symm
     simp only [h]
     exact continuous_iff_continuousAt.2 fun z ↦
-      ((hsmooth z z.property).continuousAt_fderiv (by simp)).comp continuous_subtypeVal.continuousAt
+      ((hsmooth z z.property).continuousAt_fderiv one_ne_zero).comp
+        continuous_subtypeVal.continuousAt
   constructor
   · simpa using hT.clm_comp (continuous_const (y := ContinuousLinearMap.inl ℝ E ℝ))
   · simpa using hT.clm_comp (continuous_const (y := ContinuousLinearMap.inr ℝ E ℝ))
 
-/-- **The solution curve of a regular path is oriented by the determinant lines.** Let `f` be smooth
+/-- **The solution curve of a regular path is oriented by the determinant lines.** Let `f` be `C¹`
 at the solutions of `f z = c`, with total derivative `(D z).coprod (P z)` onto and of index one, and
 let `o` be a continuous orientation of the determinant lines of `D z` over the solutions. Then the
 solution set, a one-manifold, has an orientation for which the projection to the parameter has sign
@@ -114,17 +116,17 @@ theorem exists_orientation_levelSet_orientationSign_eq_detLineSign
     (hFred : ∀ z ∈ {z | f z = c}, ((D z).coprod (P z)).IsFredholm)
     (hsurj : ∀ z ∈ {z | f z = c}, Surjective ((D z).coprod (P z)))
     (hindex : ∀ z ∈ {z | f z = c}, ((D z).coprod (P z)).index = (1 : ℕ))
-    (hsmooth : ∀ z ∈ {z | f z = c}, ContDiffAt ℝ ∞ f z)
+    (hsmooth : ∀ z ∈ {z | f z = c}, ContDiffAt ℝ 1 f z)
     (o : DetLineFamilyOrientation fun z : {z | f z = c} ↦ D z) :
     letI := levelSetChartedSpace hf hFred hsurj hindex
     haveI : IsManifold 𝓘(ℝ, Fin 1 → ℝ) 1 {z | f z = c} :=
-      isManifold_levelSet hf hFred hsurj hindex fun z hz ↦ (hsmooth z hz).of_le (by simp)
+      isManifold_levelSet hf hFred hsurj hindex hsmooth
     ∃ oZ : Manifold.Orientation 𝓘(ℝ, Fin 1 → ℝ) {z | f z = c} (Fin 1),
       ∀ z, Manifold.Orientation.orientationSign oZ Manifold.Orientation.real
         (fun z : {z | f z = c} ↦ z.val.2) z = (o z).detLineSign := by
   let _ := levelSetChartedSpace hf hFred hsurj hindex
   have : IsManifold 𝓘(ℝ, Fin 1 → ℝ) 1 {z | f z = c} :=
-    isManifold_levelSet hf hFred hsurj hindex fun z hz ↦ (hsmooth z hz).of_le (by simp)
+    isManifold_levelSet hf hFred hsurj hindex hsmooth
   obtain ⟨v, hv, hov⟩ := o.exists_isDetLineCoherentOn
   obtain ⟨hDc, hPc⟩ := continuous_coprod_zeros hf hsmooth
   have hker (z : {z | f z = c}) : finrank ℝ ((D z).coprod (P z)).ker = 1 :=
@@ -138,23 +140,24 @@ theorem exists_orientation_levelSet_orientationSign_eq_detLineSign
   have hv0 (z : {z | f z = c}) : v z ≠ 0 := hv.ne_zero (mem_univ z)
   -- the tangent vectors `e z` of the zero set which the inclusion sends to the kernel vectors `ξ z`
   have hex (z : {z | f z = c}) : ∃ e : TangentSpace 𝓘(ℝ, Fin 1 → ℝ) z,
-      mvfderiv 𝓘(ℝ, Fin 1 → ℝ) (Subtype.val : {z | f z = c} → E × ℝ) z e = ξ z :=
-    (range_mfderiv_coe_levelSet hf hFred hsurj hindex z).ge (ξ z).property
+      mvfderiv 𝓘(ℝ, Fin 1 → ℝ) (Subtype.val : {z | f z = c} → E × ℝ) z e = ξ z := by
+    obtain ⟨e, he⟩ := (range_mfderiv_coe_levelSet hf hFred hsurj hindex z).ge (ξ z).property
+    exact ⟨e, (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ z e).trans
+      ((NormedSpace.fromTangentSpace_apply _ _).trans he)⟩
   choose e he using hex
-  have hcoe : ContMDiff 𝓘(ℝ, Fin 1 → ℝ) 𝓘(ℝ, E × ℝ) ∞ (Subtype.val : {z | f z = c} → E × ℝ) :=
+  have hcoe : ContMDiff 𝓘(ℝ, Fin 1 → ℝ) 𝓘(ℝ, E × ℝ) 1 (Subtype.val : {z | f z = c} → E × ℝ) :=
     contMDiff_coe_levelSet hf hFred hsurj hindex hsmooth
   -- the derivative of a functional on `E × ℝ` along `e z` is its value on `ξ z`
   have hl (l : E × ℝ →L[ℝ] ℝ) (z : {z | f z = c}) :
-      mvfderiv 𝓘(ℝ, Fin 1 → ℝ) (fun z : {z | f z = c} ↦ l z) z (e z) = l (ξ z) := by
-    have h := (l.hasMFDerivAt (x := (z : E × ℝ))).comp z
-      ((hcoe z).mdifferentiableAt (by simp)).hasMFDerivAt
-    exact (DFunLike.congr_fun h.mfderiv (e z)).trans (congrArg l (he z))
+      mvfderiv 𝓘(ℝ, Fin 1 → ℝ) (fun z : {z | f z = c} ↦ l z) z (e z) = l (ξ z) :=
+    (l.mvfderiv_comp_apply ((hcoe z).mdifferentiableAt one_ne_zero) (e z)).trans
+      (congrArg l (he z))
   have hdir : Manifold.Orientation.IsContinuousDirection 𝓘(ℝ, Fin 1 → ℝ) e := by
     refine Manifold.Orientation.isContinuousDirection_iff.2 fun a ↦ ?_
     have hξ : (ξ a : E × ℝ) ≠ 0 := fun h ↦ hv0 a
       ((LinearEquiv.map_eq_zero_iff _).1 (Subtype.ext h : ξ a = 0))
     obtain ⟨l, hla⟩ := SeparatingDual.exists_eq_one (R := ℝ) hξ
-    refine ⟨fun z ↦ l z, (l.contMDiff.comp (hcoe.of_le (by simp))).contMDiffAt, ?_⟩
+    refine ⟨fun z ↦ l z, (l.contMDiff.comp hcoe).contMDiffAt, ?_⟩
     have h := hv.eventually_mul_detLineEquivKerCoprod_pos (P := fun z : {z | f z = c} ↦ P z)
       (mem_univ a) hDc.continuousWithinAt hPc.continuousWithinAt (fun z ↦ hsurj z z.property) hker
       (l := l) (hla.trans_ne one_ne_zero)
@@ -196,7 +199,7 @@ theorem finsum_detLineSign_eq_of_isProperMap
   have : IsManifold 𝓘(ℝ, Fin 1 → ℝ) ∞ {z | f z = c} :=
     isManifold_levelSet hf hFred' hsurj hindex' hsmooth
   obtain ⟨oZ, hoZ⟩ := exists_orientation_levelSet_orientationSign_eq_detLineSign hf hFred' hsurj
-    hindex' hsmooth o
+    hindex' (fun z hz ↦ (hsmooth z hz).of_le (by simp)) o
   have hτ : ContMDiff 𝓘(ℝ, Fin 1 → ℝ) 𝓘(ℝ) ∞ (fun z : {z | f z = c} ↦ z.val.2) :=
     (ContinuousLinearMap.snd ℝ E ℝ).contMDiff.comp
       (contMDiff_coe_levelSet hf hFred' hsurj hindex' hsmooth)
@@ -233,30 +236,6 @@ private theorem hasStrictFDerivAt_comp_flattenEnds {A : E →L[ℝ] F} {B : ℝ 
   have h := hf.comp z (hasStrictFDerivAt_fst.prodMk
     ((hψ.hasStrictDerivAt_deriv one_ne_zero).hasStrictFDerivAt.comp z hasStrictFDerivAt_snd))
   exact h.congr_fderiv (by ext <;> simp [← map_smul])
-
-/-- **Nondegenerate solutions are finite in number.** If `Z` is a compact set of solutions of
-`f z = c` and the partial derivative `D z` is bijective at the points of `Z` over `t`, then there
-are finitely many of these. -/
-theorem finite_setOf_mem_and_snd_eq {Z : Set (E × ℝ)} (hZ : IsCompact Z) (hZf : ∀ z ∈ Z, f z = c)
-    (hf : ∀ z ∈ Z, HasStrictFDerivAt f ((D z).coprod (P z)) z) {t : ℝ}
-    (ht : ∀ z ∈ Z, z.2 = t → Bijective (D z)) : {z ∈ Z | z.2 = t}.Finite := by
-  have hpair : Continuous fun x : E ↦ (x, t) := by fun_prop
-  have hsub : (fun x : E ↦ (x, t)) ⁻¹' Z ⊆ (fun x ↦ f (x, t)) ⁻¹' {c} := fun x hx ↦ hZf _ hx
-  have hfin : ((fun x : E ↦ (x, t)) ⁻¹' Z ∩ (fun x ↦ f (x, t)) ⁻¹' {c}).Finite := by
-    refine IsCompact.finite_inter_preimage_of_hasFDerivAt (𝕜 := ℝ) (f' := fun x ↦ D (x, t))
-      ?_ (fun x hx ↦ ?_) fun x hx ↦ ?_
-    · rw [inter_eq_left.2 hsub]
-      exact (hZ.image continuous_fst).of_isClosed_subset (hZ.isClosed.preimage hpair)
-        fun x hx ↦ ⟨_, hx, rfl⟩
-    · have h := (hf _ hx.1).hasFDerivAt.comp x ((hasFDerivAt_id x).prodMk (hasFDerivAt_const t x))
-      exact h.congr_fderiv (by ext; simp)
-    · have hb := ht _ hx.1 rfl
-      exact ⟨_, (ContinuousLinearEquiv.ofBijective (D (x, t)) (LinearMap.ker_eq_bot.2 hb.1)
-        (LinearMap.range_eq_top.2 hb.2)).antilipschitzWith⟩
-  rw [inter_eq_left.2 hsub] at hfin
-  refine (hfin.image fun x ↦ (x, t)).subset ?_
-  rintro ⟨x, s⟩ ⟨hx, rfl⟩
-  exact ⟨x, hx, rfl⟩
 
 omit [NormedSpace ℝ E] [CompleteSpace E] in
 /-- If a compact set `Z` is pulled back along the flattening of the ends of the path, the result is
@@ -332,7 +311,7 @@ compact. Let `f` be smooth at the points of `Z`, with partial derivatives `D z` 
 zero and total derivative `(D z).coprod (P z)` onto, and let `D z` be bijective at the solutions
 over `0` and `1`. Then for every continuous orientation `o` of the determinant lines of `D z` over
 `Z`, the numbers of solutions over `0` and over `1`, counted with the determinant signs of `o`,
-agree. Both are finite sums by `TauCeti.finite_setOf_mem_and_snd_eq`. The operators `D z` may
+agree. Both are finite sums by `IsCompact.finite_setOf_mem_and_snd_eq`. The operators `D z` may
 degenerate for `t ∈ (0, 1)`. -/
 theorem finsum_detLineSign_zero_eq_one {U : Set E} (hU : IsOpen U) {Z : Set (E × ℝ)}
     (hZ : Z = {z : E × ℝ | z.1 ∈ U ∧ z.2 ∈ Icc 0 1 ∧ f z = c})
