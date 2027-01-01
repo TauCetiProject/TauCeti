@@ -5,27 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.LinearPMap
+public import Mathlib.Topology.Algebra.Module.LinearPMap
 public import TauCeti.Algebra.Lie.CompactRealForm.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Antipode
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Enveloping
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.RepresentationTheory.Continuous.Integrated.Garding
 
 /-!
 # Enveloping algebra operators of a unitary representation are closable
 
-Let `π` be a unitary representation of a real Lie group `G` on a complex Hilbert space `V`, and let
-`𝔤 = ℂ ⊗ Lie(G)`. The enveloping algebra `U(𝔤)` acts on the space of smooth vectors of `π`. This
-file shows that the operator of `u ∈ U(𝔤)`, as the unbounded operator
+Let `π` be a unitary representation of a real Lie group `G` on a complex inner product space `V`,
+and let `𝔤 = ℂ ⊗ Lie(G)`. The enveloping algebra `U(𝔤)` acts on the space of smooth vectors of `π`.
+This file shows that the operator of `u ∈ U(𝔤)`, as the unbounded operator
 `ContRepresentation.envelopingPMap I π u` on `V` whose domain is the space of smooth vectors, is
-closable if `π` is strongly continuous.
+closable.
 
 The derived action of `X ∈ Lie(G)` is skew-adjoint, so the operator of `u` has a formal adjoint
-which is the operator of another element of `U(𝔤)`. It is therefore densely defined, by Gårding's
-theorem, and an operator with a densely defined formal adjoint is closable. As a consequence, an
-element of `U(𝔤)` that kills a dense set of smooth vectors kills all of them.
+which is the operator of another element of `U(𝔤)`, also defined on the smooth vectors. If `vₙ → 0`
+and `u vₙ → y` for smooth vectors `vₙ`, then `y` is therefore orthogonal to all smooth vectors. As
+it is a limit of smooth vectors, `y = 0`, so the operator of `u` is closable. This uses neither
+strong continuity nor completeness. As a consequence, an element of `U(𝔤)` that kills a dense set of
+smooth vectors kills all of them.
 
 ## Main results
 
@@ -102,42 +103,52 @@ theorem IsUnitary.inner_representation_left (hu : π.IsUnitary)
 
 variable {u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G)}
 
-/-- **Enveloping algebra operators of a unitary representation are closable**: for a strongly
-continuous unitary representation, the operator of `u` on the smooth vectors has a closed
-extension. -/
-theorem IsUnitary.isClosable_envelopingPMap [CompleteSpace V] (hu : π.IsUnitary)
-    (hπ : ∀ v, Continuous fun g ↦ π g v) : (envelopingPMap I π u).IsClosable := by
-  have hd : Dense ((envelopingPMap I π (UniversalEnvelopingAlgebra.mapSemilinear
-      (tmulConj (LeftInvariantDerivation I G)) (isLieConjugation_tmulConj _).map_lie
-      (UniversalEnvelopingAlgebra.antipode ℂ u))).domain : Set V) := by
-    rw [envelopingPMap_domain]
-    exact dense_lieSmoothVectors π hπ
-  refine (LinearPMap.adjoint_isClosed hd).isClosable.leIsClosable
-    (LinearPMap.IsFormalAdjoint.le_adjoint hd (LinearPMap.IsFormalAdjoint.symm fun v w ↦ ?_))
-  rw [envelopingPMap_apply, envelopingPMap_apply]
-  exact hu.inner_representation_left u ⟨v, _⟩ ⟨w, _⟩
-
 /-- If `(v, y)` is a limit of pairs `(vₙ, u vₙ)` with all `vₙ` smooth, and `v` is smooth, then
-`u v = y`, for a strongly continuous unitary representation. -/
-theorem IsUnitary.representation_eq_of_mem_topologicalClosure_graph [CompleteSpace V]
-    (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun g ↦ π g v) {v : lieSmoothVectors I π} {y : V}
+`u v = y`, for a unitary representation. -/
+theorem IsUnitary.representation_eq_of_mem_topologicalClosure_graph (hu : π.IsUnitary)
+    {v : lieSmoothVectors I π} {y : V}
     (h : ((v : V), y) ∈ (envelopingPMap I π u).graph.topologicalClosure) :
     (representation ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G) (lieSmoothVectors I π) u v : V) = y := by
-  have hc := hu.isClosable_envelopingPMap hπ (u := u)
-  rw [hc.graph_closure_eq_closure_graph] at h
-  exact LinearPMap.mem_graph_snd_inj _
-    (LinearPMap.le_graph_of_le (LinearPMap.le_closure _) (mem_graph_envelopingPMap v)) h rfl
+  -- `y - u v` is a limit of smooth vectors and, by the formal adjoint, orthogonal to all of them.
+  have hy : y ∈ (lieSmoothVectors I π).topologicalClosure :=
+    map_mem_closure continuous_snd h fun p hp ↦ by
+      obtain ⟨x, -, hx⟩ := mem_graph_envelopingPMap_iff.1 hp
+      rw [← hx]
+      exact Subtype.property _
+  have horth : y - representation ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G) (lieSmoothVectors I π) u v
+      ∈ (lieSmoothVectors I π).topologicalClosureᗮ := by
+    rw [Submodule.orthogonal_closure, Submodule.mem_orthogonal']
+    intro w hw
+    have hadj (x : lieSmoothVectors I π) := hu.inner_representation_left u x ⟨w, hw⟩
+    have hyw := closure_minimal (fun p hp ↦ by
+      obtain ⟨x, hx, hxp⟩ := mem_graph_envelopingPMap_iff.1 hp
+      rw [Set.mem_ofPred_eq, ← hx, ← hxp]
+      exact hadj x) (isClosed_eq (f := fun p : V × V ↦ ⟪p.2, w⟫_ℂ) (g := fun p ↦ ⟪p.1, _⟫_ℂ)
+        (by fun_prop) (by fun_prop)) h
+    rw [inner_sub_left, hadj v, sub_eq_zero]
+    exact hyw
+  exact (sub_eq_zero.1 (inner_self_eq_zero.1 (horth _
+    (sub_mem hy (Submodule.le_topologicalClosure _ (Subtype.property _)))))).symm
 
-/-- In a strongly continuous unitary representation, an element of the enveloping algebra that
-kills a dense set of smooth vectors kills all smooth vectors. -/
-theorem IsUnitary.representation_eq_zero_of_dense [CompleteSpace V] (hu : π.IsUnitary)
-    (hπ : ∀ v, Continuous fun g ↦ π g v) {s : Set (lieSmoothVectors I π)}
-    (hs : Dense ((↑) '' s : Set V))
+/-- **Enveloping algebra operators of a unitary representation are closable**: the operator of `u`
+on the smooth vectors has a closed extension. The representation need not be strongly continuous,
+nor the space complete. -/
+theorem IsUnitary.isClosable_envelopingPMap (hu : π.IsUnitary) :
+    (envelopingPMap I π u).IsClosable :=
+  ⟨_, (Submodule.toLinearPMap_graph_eq _ fun p hp hp1 ↦ by
+    have h := hu.representation_eq_of_mem_topologicalClosure_graph (v := 0) (y := p.2)
+      (by rwa [Submodule.coe_zero, ← hp1])
+    rw [← h, map_zero, Submodule.coe_zero]).symm⟩
+
+/-- In a unitary representation, an element of the enveloping algebra that kills a dense set of
+smooth vectors kills all smooth vectors. -/
+theorem IsUnitary.representation_eq_zero_of_dense (hu : π.IsUnitary)
+    {s : Set (lieSmoothVectors I π)} (hs : Dense ((↑) '' s : Set V))
     (h : ∀ v ∈ s, representation ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G)
       (lieSmoothVectors I π) u v = 0) :
     representation ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G) (lieSmoothVectors I π) u = 0 := by
   ext v
-  refine hu.representation_eq_of_mem_topologicalClosure_graph hπ ?_
+  refine hu.representation_eq_of_mem_topologicalClosure_graph ?_
   refine map_mem_closure (f := fun x : V ↦ (x, (0 : V))) (by fun_prop) (hs v) ?_
   rintro _ ⟨w, hw, rfl⟩
   have hw' := mem_graph_envelopingPMap (u := u) w

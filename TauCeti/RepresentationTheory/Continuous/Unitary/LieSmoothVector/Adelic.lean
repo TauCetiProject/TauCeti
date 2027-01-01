@@ -160,20 +160,20 @@ theorem dense_centerFiniteVectors_and_isKFinite_and_exists_mem_invariants
   exact Submodule.topologicalClosure_minimal _ hle
     (isClosed_eq (π.restrict (.inr G Gf) x).continuous continuous_id) hwspan
 
+omit [CompleteSpace V] [TopologicalSpace Gf] in
 /-- **The centre of the enveloping algebra in an irreducible unitary representation.** Let `G` have
 finitely many connected components and let `π` be irreducible. If some nonzero vector is smooth for
 `G` and finite under the centre of the enveloping algebra, then one ideal of the centre of finite
 codimension kills all the smooth vectors. In particular every smooth vector is finite under the
 centre. -/
 theorem exists_ideal_forall_centralAction_eq_zero_of_mem
-    [Finite (ConnectedComponents G)] (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun p ↦ π p v)
+    [Finite (ConnectedComponents G)] (hu : π.IsUnitary)
     (hirr : π.IsTopologicallyIrreducible) {v : V} (hv0 : v ≠ 0)
     (hv : v ∈ centerFiniteVectors I (π.restrict (.inl G Gf))) :
     ∃ J : Ideal (Subalgebra.center ℂ
         (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G))),
       Module.Finite ℂ (_ ⧸ J) ∧ ∀ z ∈ J, ∀ w : lieSmoothVectors I (π.restrict (.inl G Gf)),
         centralAction ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G) _ z w = 0 := by
-  have hinl := continuous_restrict_apply (φ := .inl G Gf) hπ (.prodMk_left 1)
   obtain ⟨hvs, hvc⟩ := mem_centerFiniteVectors.1 hv
   obtain ⟨J, hJ, hz⟩ := exists_ideal_forall_centralAction_lieSmoothVectorsAction_eq_zero hvc
     (Set.toFinite (ConnectedComponents.mk '' Set.univ))
@@ -192,7 +192,7 @@ theorem exists_ideal_forall_centralAction_eq_zero_of_mem
   have hd : Dense ((↑) '' (N : Set (lieSmoothVectors I (π.restrict (.inl G Gf)))) : Set V) :=
     (Submodule.dense_iff_topologicalClosure_eq_top.2
       (hirr.topologicalClosure_span_eq_top hv0)).mono hN
-  rw [centralAction_apply, (hu.restrict (.inl G Gf)).representation_eq_zero_of_dense hinl hd
+  rw [centralAction_apply, (hu.restrict (.inl G Gf)).representation_eq_zero_of_dense hd
     fun w hw ↦ LinearMap.mem_ker.1 hw, LinearMap.zero_apply]
 
 /-- **The centre of the enveloping algebra in an irreducible unitary representation with enough
@@ -213,6 +213,6 @@ theorem exists_ideal_forall_centralAction_eq_zero
   obtain ⟨v, hv0, hv⟩ :=
     (hu.dense_centerFiniteVectors_restrict_inl (I := I) hπ h).inter_open_nonempty {0}ᶜ
       isOpen_compl_singleton (exists_ne 0)
-  exact hu.exists_ideal_forall_centralAction_eq_zero_of_mem hπ hirr hv0 hv
+  exact hu.exists_ideal_forall_centralAction_eq_zero_of_mem hirr hv0 hv
 
 end ContRepresentation.IsUnitary
