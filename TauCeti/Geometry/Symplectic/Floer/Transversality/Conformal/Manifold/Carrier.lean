@@ -285,12 +285,6 @@ private theorem fderiv_inv_sqrt_smul_fiberChartZerothOrder_add
   exact inv_sqrt_smul_fiberChartZerothOrder_add he h (hKs y hy)
 
 omit hρ in
-/-- The elements of `W^{1,p}_0(U, F)` near `0` take values in a given ball. -/
-private theorem eventually_norm_continuousValue_lt (hρ : HasBoundedGeometry U ρ) {p : ℝ≥0∞}
-    [Fact (1 ≤ p)] (hr : 0 < r) : ∀ᶠ ξ : W1p F U ρ p in 𝓝 0, ‖continuousValue p hρ ξ‖ < r :=
-  ((continuousValue (V := F) p hρ).continuous.norm.tendsto' 0 0 (by simp)).eventually_lt_const hr
-
-omit hρ in
 include hω in
 /-- **The universal family of variations.** For `ξ ∈ W^{1,p}_0(U, F)` with values in the ball of the
 chart and `h` in the carrier, the class `N(ξ, h) ∈ Lᵖ` of the field `-ρ^(-1/2) X_{h(z, e ·)}` along
