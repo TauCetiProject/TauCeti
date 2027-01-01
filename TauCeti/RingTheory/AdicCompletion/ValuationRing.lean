@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
-import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.RingTheory.KrullDimension.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Basic
@@ -35,7 +34,8 @@ element of `R`, so ideals of `R̂` are detected on `R` and the Krull dimension d
 
 For a valuation domain `V` of rank at most one and a nonzero nonunit `t`, this makes the
 `t`-adic completion `V̂` a valuation domain of rank exactly one, into which `V` embeds by an
-injective local homomorphism, that is, by an extension of valuation rings. By
+injective local homomorphism (`AdicCompletion.algebraMap_injective_of_krullDimLE_one` and
+`AdicCompletion.isLocalHom_algebraMap_of_ne_top`), that is, by an extension of valuation rings. By
 `IsAdicComplete.span_singleton_iff_of_krullDimLE_one` the resulting notion of completeness does
 not depend on `t`. If `V` is absolutely integrally closed, so is `V̂`: roots of a monic polynomial
 over `V̂` are limits of roots of its approximations over `V`. Complete absolutely integrally closed
@@ -56,10 +56,6 @@ element or an ideal, and completion is how a general test is replaced by a compl
   `(t)`-adic completion of a `PreValuationRing` has at most its Krull dimension.
 * `AdicCompletion.isDomain_span_singleton`, `AdicCompletion.valuationRing_span_singleton`: for a
   regular nonunit `t`, the `(t)`-adic completion of a `PreValuationRing` is a valuation domain.
-* `AdicCompletion.algebraMap_injective_of_krullDimLE_one`,
-  `AdicCompletion.isLocalHom_algebraMap_span_singleton`: for a nonunit `t`, the map to the
-  `(t)`-adic completion is injective on a domain of dimension at most one, and local on a local
-  ring.
 * `AdicCompletion.ringKrullDim_span_singleton_eq_one`: the completion of a valuation domain of rank
   at most one at a nonzero nonunit has rank exactly one.
 * `AdicCompletion.isAbsolutelyIntegrallyClosed_span_singleton`: instance showing the `(t)`-adic
@@ -185,23 +181,7 @@ end SpanSingleton
 
 section RankOne
 
-variable {V : Type*} [CommRing V] [IsDomain V] {t : V}
-
-/-- The map from a domain of dimension at most one to its `(t)`-adic completion is injective when
-`t` is a nonunit. -/
-theorem algebraMap_injective_of_krullDimLE_one [Ring.KrullDimLE 1 V] (ht : ¬IsUnit t) :
-    Function.Injective (algebraMap V (AdicCompletion (span {t}) V)) :=
-  have := IsHausdorff.span_singleton_of_krullDimLE_one ht
-  of_injective (span {t}) V
-
-/-- The map from a local ring to its `(t)`-adic completion is a local homomorphism when `t` is a
-nonunit. -/
-theorem isLocalHom_algebraMap_span_singleton {R : Type*} [CommRing R] [IsLocalRing R] {t : R}
-    (ht : ¬IsUnit t) : IsLocalHom (algebraMap R (AdicCompletion (span {t}) R)) :=
-  isLocalHom_algebraMap_of_le_jacobson <| (span_singleton_le_iff_mem _).mpr <|
-    (IsLocalRing.ringJacobson_eq_maximalIdeal R).symm ▸ (IsLocalRing.mem_maximalIdeal _).mpr ht
-
-variable [ValuationRing V] [Ring.KrullDimLE 1 V]
+variable {V : Type*} [CommRing V] [IsDomain V] [ValuationRing V] [Ring.KrullDimLE 1 V] {t : V}
 
 /-- The `(t)`-adic completion of a valuation domain of rank at most one has Krull dimension exactly
 one when `t` is a nonzero nonunit. -/
@@ -226,32 +206,8 @@ section RootApproximation
 
 open Polynomial TauCeti
 
-variable {R : Type*} [CommRing R] [Nontrivial R] {t : R}
-
-/-- A monic polynomial over the `(t)`-adic completion agrees modulo `t ^ n`, at every point, with
-the image of a monic polynomial over the ring of the same degree. -/
-private theorem exists_monic_eval_sub_dvd {P : (AdicCompletion (span {t}) R)[X]} (hP : P.Monic)
-    (n : ℕ) : ∃ Q : R[X], Q.Monic ∧ Q.natDegree = P.natDegree ∧
-      ∀ x, algebraMap R _ t ^ n ∣ P.eval x - (Q.map (algebraMap R _)).eval x := by
-  set I := span {algebraMap R (AdicCompletion (span {t}) R) t ^ n}
-  rcases subsingleton_or_nontrivial (AdicCompletion (span {t}) R ⧸ I) with h | h
-  · -- `t ^ n` is a unit of the completion, so any monic polynomial of the right degree will do.
-    have hI : I = ⊤ := Ideal.Quotient.subsingleton_iff.mp h
-    exact ⟨X ^ P.natDegree, monic_X_pow _, natDegree_X_pow _, fun _ ↦
-      (span_singleton_eq_top.mp hI).dvd⟩
-  -- Otherwise lift the reduction of `P` modulo `t ^ n` along the surjection from `R`.
-  have hπ : Function.Surjective
-      ((Ideal.Quotient.mk I).comp (algebraMap R (AdicCompletion (span {t}) R))) := fun y ↦ by
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
-    obtain ⟨a, ha⟩ := exists_algebraMap_pow_dvd_sub x n
-    exact ⟨a, Ideal.Quotient.eq.mpr (mem_span_singleton.mpr (dvd_sub_comm.mp ha))⟩
-  obtain ⟨Q, hQ, hdeg, hmon⟩ := lifts_and_natDegree_eq_and_monic
-    ((mem_lifts _).mpr (Polynomial.map_surjective _ hπ (P.map (Ideal.Quotient.mk I)))) (hP.map _)
-  refine ⟨Q, hmon, hdeg.trans (hP.natDegree_map _), fun x ↦ ?_⟩
-  rw [← mem_span_singleton, ← Ideal.Quotient.eq, ← eval₂_hom, ← eval₂_hom, ← eval_map, ← eval_map,
-    Polynomial.map_map, hQ]
-
-variable [PreValuationRing R] [IsDomain (AdicCompletion (span {t}) R)]
+variable {R : Type*} [CommRing R] [PreValuationRing R] {t : R}
+  [IsDomain (AdicCompletion (span {t}) R)]
 
 /-- One step of the approximation of a root: if `t ^ (d * k)` divides `P(α)` for a monic `P` of
 degree `d > 0` over the completion of an absolutely integrally closed ring, then some `β` with

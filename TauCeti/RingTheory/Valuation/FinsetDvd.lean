@@ -43,34 +43,34 @@ namespace PreValuationRing
 
 variable {R : Type*} [Semigroup R] [PreValuationRing R] {ι : Type*}
 
-/-- In a semigroup with total divisibility, a finite nonempty family has a member dividing every
+/-- Under a total transitive relation `r`, a finite nonempty family has a member related to every
 member of the family. -/
-theorem exists_mem_forall_dvd {s : Finset ι} (hs : s.Nonempty) (f : ι → R) :
-    ∃ i ∈ s, ∀ j ∈ s, f i ∣ f j := by
-  -- Totality makes divisibility reflexive, although `R` need not have a unit.
-  have hrefl (x : R) : x ∣ x := (ValuationRing.dvd_total x x).elim id id
+private theorem exists_mem_forall_rel {α : Type*} {r : α → α → Prop} (total : ∀ a b, r a b ∨ r b a)
+    (trans : ∀ {a b c}, r a b → r b c → r a c) {s : Finset ι} (hs : s.Nonempty) (f : ι → α) :
+    ∃ i ∈ s, ∀ j ∈ s, r (f i) (f j) := by
+  -- Totality makes `r` reflexive.
+  have hrefl (x : α) : r x x := (total x x).elim id id
   induction hs using Finset.Nonempty.cons_induction with
   | singleton a => simpa using hrefl (f a)
   | cons a s _ _ ih =>
     obtain ⟨i, hi, hfi⟩ := ih
     simp only [Finset.exists_mem_cons, Finset.forall_mem_cons]
-    rcases ValuationRing.dvd_total (f a) (f i) with h | h
-    · exact .inl ⟨hrefl (f a), fun j hj ↦ h.trans (hfi j hj)⟩
+    rcases total (f a) (f i) with h | h
+    · exact .inl ⟨hrefl (f a), fun j hj ↦ trans h (hfi j hj)⟩
     · exact .inr ⟨i, hi, h, hfi⟩
+
+/-- In a semigroup with total divisibility, a finite nonempty family has a member dividing every
+member of the family. -/
+theorem exists_mem_forall_dvd {s : Finset ι} (hs : s.Nonempty) (f : ι → R) :
+    ∃ i ∈ s, ∀ j ∈ s, f i ∣ f j :=
+  exists_mem_forall_rel ValuationRing.dvd_total dvd_trans hs f
 
 /-- In a semigroup with total divisibility, a finite nonempty family has a member divisible by
 every member of the family. This is the dual of `TauCeti.PreValuationRing.exists_mem_forall_dvd`. -/
 theorem exists_mem_forall_dvd' {s : Finset ι} (hs : s.Nonempty) (f : ι → R) :
-    ∃ i ∈ s, ∀ j ∈ s, f j ∣ f i := by
-  have hrefl (x : R) : x ∣ x := (ValuationRing.dvd_total x x).elim id id
-  induction hs using Finset.Nonempty.cons_induction with
-  | singleton a => simpa using hrefl (f a)
-  | cons a s _ _ ih =>
-    obtain ⟨i, hi, hfi⟩ := ih
-    simp only [Finset.exists_mem_cons, Finset.forall_mem_cons]
-    rcases ValuationRing.dvd_total (f a) (f i) with h | h
-    · exact .inr ⟨i, hi, h, hfi⟩
-    · exact .inl ⟨hrefl (f a), fun j hj ↦ (hfi j hj).trans h⟩
+    ∃ i ∈ s, ∀ j ∈ s, f j ∣ f i :=
+  exists_mem_forall_rel (r := fun a b ↦ b ∣ a) (fun a b ↦ ValuationRing.dvd_total b a)
+    (fun h h' ↦ h'.trans h) hs f
 
 /-- In a semigroup with total divisibility, a family indexed by a finite nonempty type has a
 member dividing every member of the family. -/
