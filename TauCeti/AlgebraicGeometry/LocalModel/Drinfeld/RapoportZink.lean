@@ -248,11 +248,15 @@ theorem range_le_and_exteriorPower_map_eq_zero_iff_actionEigenspace
     congr 1
     ext i
     simp
+  -- the class of a polynomial `f` in the factor `i` is a component of `f` at the family of roots
+  have hmk (f : R[X]) (i : ι) : AdjoinRoot.mk (Q.map (ψ i : W →+* R)) f =
+      aeval (fun i ↦ AdjoinRoot.root (Q.map (ψ i : W →+* R))) f i := by
+    rw [Polynomial.aeval_pi_apply₂, AdjoinRoot.aeval_eq]
   rw [← hroot, hρ₁, hρ₂, hρ', hρ', map_mul,
     ρ'.apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single _ hv]
-  simp only [hu, hv₀, ← map_mul, ← AdjoinRoot.aeval_eq,
-    ρ'.apply_single_aeval_eq_zero_iff hW hψ fun _ ↦ .root _,
-    ρ'.exteriorPower_map_apply_single_aeval_eq_zero_iff hW hψ fun _ ↦ .root _]
+  simp only [hu, hv₀, ← map_mul]
+  simp only [hmk, ρ'.apply_single_eq_zero_iff hW hψ,
+    ρ'.exteriorPower_map_apply_single_eq_zero_iff hW hψ, Polynomial.aeval_algHom_apply]
 
 /-- **Comparison with the Eisenstein points.** Let `O` be the pushout of `R` and
 `B = W[X] ⧸ (Q)` over `Z`, identified by `E` with the product of the rings `R[X] ⧸ (ψ i Q)`, and let

@@ -108,7 +108,10 @@ namespace IsBaseChange
 variable {R R' : Type*} [CommSemiring R] [CommSemiring R'] [Algebra R R'] {D : Type*} {D' : Type*}
   [Semiring D] [Algebra R D] [Semiring D'] [Algebra R' D'] [Algebra R D'] [IsScalarTower R R' D']
   {f : D →ₐ[R] D'} (hf : IsBaseChange R' f.toLinearMap)
-  (A : Type*) [CommRing A] [Algebra R A] [Algebra R' A] [IsScalarTower R R' A]
+
+section Stable
+
+variable (A : Type*) [CommSemiring A] [Algebra R A] [Algebra R' A] [IsScalarTower R R' A]
 
 /-- For an algebra homomorphism `f : D → D'` which is a base change along `R → R'`, left
 multiplication by `f d` on `A ⊗[R'] D'` is left multiplication by `d` on `A ⊗[R] D`. -/
@@ -141,6 +144,10 @@ theorem forall_map_cancelBaseChange_mem_invtSubmodule_iff (N : Submodule A (A �
     rw [show mulLeft R' (x + y) = mulLeft R' x + mulLeft R' y by ext; simp [add_mul],
       baseChange_add]
     exact Module.End.add hx hy
+
+end Stable
+
+variable {A : Type*} [CommRing A] [Algebra R A] [Algebra R' A] [IsScalarTower R R' A]
 
 /-- Let `f : D → D'` be an algebra homomorphism which is a base change along `R → R'`, and let the
 submodules `N` of `A ⊗[R'] D'` and `N'` of `A ⊗[R] D` correspond to each other under

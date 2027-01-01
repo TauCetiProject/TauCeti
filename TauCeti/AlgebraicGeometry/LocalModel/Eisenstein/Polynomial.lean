@@ -30,9 +30,9 @@ the ring of integers of `F`, by `IsAdjoinRoot.bijective_productLeftAlgHom_toPiAd
 
 The Eisenstein conditions of Rapoport and Zink are stated for each index `i` separately. By
 `AlgHom.apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single` in
-`TauCeti.LinearAlgebra.ExteriorPower.Pi`, `AlgHom.apply_single_aeval_eq_zero_iff` in
+`TauCeti.LinearAlgebra.ExteriorPower.Pi`, `AlgHom.apply_single_eq_zero_iff` in
 `TauCeti.LinearAlgebra.Eigenspace.Action` and
-`AlgHom.exteriorPower_map_apply_single_aeval_eq_zero_iff`, they are equivalent to the two conditions
+`AlgHom.exteriorPower_map_apply_single_eq_zero_iff`, they are equivalent to the two conditions
 `u v = 0` and `⋀ ^ k u = 0` on the whole quotient.
 
 ## Main results

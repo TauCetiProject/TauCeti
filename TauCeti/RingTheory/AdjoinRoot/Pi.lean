@@ -39,7 +39,7 @@ namespace AdjoinRoot
 
 section Pi
 
-variable (R : Type*) {ι : Type*} [CommRing R] [Finite ι] {S : ι → Type*} [∀ i, CommRing (S i)]
+variable (R : Type*) {ι : Type*} [CommSemiring R] [Finite ι] {S : ι → Type*} [∀ i, CommRing (S i)]
   [∀ i, Algebra R (S i)]
 
 omit [∀ i, Algebra R (S i)] in
@@ -96,7 +96,7 @@ namespace IsAdjoinRoot
 
 open AdjoinRoot
 
-variable {Z W B R ι : Type*} [CommRing Z] [CommRing W] [Algebra Z W] [CommRing B] [Algebra W B]
+variable {Z W B R ι : Type*} [CommRing Z] [CommRing W] [Algebra Z W] [Ring B] [Algebra W B]
   [Algebra Z B] [IsScalarTower Z W B] [CommRing R] [Algebra Z R] {Q : W[X]}
   (hB : IsAdjoinRoot B Q) (ψ : ι → W →ₐ[Z] R)
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Pi
-public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 
@@ -38,8 +37,9 @@ belongs to the factor `S i`. The action of the factor `S i` on `V` can be tested
 * `AlgHom.apply_single_one_mem_actionEigenspace`,
   `AlgHom.apply_single_one_eq_self_of_mem_actionEigenspace`: for a product of algebras `S i`, the
   idempotent of the factor `S i` maps into the eigenspace at `ψ i`, and is the identity there.
-* `AlgHom.apply_single_aeval_eq_zero_iff`: the action of a polynomial in an element of one factor
-  `S i` is zero if and only if it is zero on the eigenspace at `ψ i`.
+* `AlgHom.apply_single_eq_apply_of_mem_actionEigenspace`, `AlgHom.apply_single_eq_zero_iff`: an
+  element of the product acts on the eigenspace at `ψ i` through its component in `S i`, and this
+  component acts as zero on `V` if and only if the element acts as zero on the eigenspace.
 -/
 
 public section
@@ -83,7 +83,7 @@ end RingHom
 
 namespace AlgHom
 
-open Polynomial TensorProduct
+open TensorProduct
 
 variable {W R A L Z ι : Type*} [CommRing A] [AddCommGroup L] [Module A L] [CommSemiring R]
   [Algebra R A] [Module R L] [IsScalarTower R A L] [CommSemiring Z] [Semiring W] [Algebra Z W]
@@ -141,32 +141,22 @@ theorem apply_single_one_eq_self_of_mem_actionEigenspace {l : L}
   refine (congrArg (ρ · l) (funext fun j ↦ ?_)).trans this
   obtain rfl | hj := eq_or_ne j i <;> simp [*]
 
-/-- If the `ψ i` split `W` over `R`, then for a family `x` of elements of the algebras `S j`, the
-element `f (x i)` of the factor `i` acts on the eigenspace at `ψ i` as the polynomial `f` in the
-operator `ρ x`. -/
-theorem apply_single_aeval_eq_aeval_of_mem_actionEigenspace (x : ∀ i, S i) {l : L}
-    (hl : l ∈ θ.actionEigenspace ((algebraMap R A).comp (ψ i : W →+* R))) (f : R[X]) :
-    ρ (Pi.single i (aeval (x i) f)) l = aeval (ρ x) f l := by
-  rw [aeval_algHom_apply]
+/-- If the `ψ i` split `W` over `R`, then an element `y` of the product acts on the eigenspace at
+`ψ i` through its component `y i`. -/
+theorem apply_single_eq_apply_of_mem_actionEigenspace (y : ∀ i, S i) {l : L}
+    (hl : l ∈ θ.actionEigenspace ((algebraMap R A).comp (ψ i : W →+* R))) :
+    ρ (Pi.single i (y i)) l = ρ y l := by
   conv_rhs => rw [← apply_single_one_eq_self_of_mem_actionEigenspace ρ hθ hψ hl]
-  rw [← mul_apply_eq_comp, ← map_mul]
-  congr 2
-  ext j
-  obtain rfl | hj := eq_or_ne j i
-  · simpa using aeval_algHom_apply (Pi.evalAlgHom R S j) x f
-  · simp [hj]
+  rw [← mul_apply_eq_comp, ← map_mul, ← Pi.single_mul_right, mul_one]
 
-/-- If the `ψ i` split `W` over `R`, then for a family `x` of elements of the algebras `S j`, the
-element `f (x i)` of the factor `i` acts as zero on `L` if and only if the polynomial `f` in the
-operator `ρ x` is zero on the eigenspace at `ψ i`. -/
-theorem apply_single_aeval_eq_zero_iff (x : ∀ i, S i) (f : R[X]) :
-    ρ (Pi.single i (aeval (x i) f)) = 0 ↔
-      ∀ l ∈ θ.actionEigenspace ((algebraMap R A).comp (ψ i : W →+* R)), aeval (ρ x) f l = 0 := by
+/-- If the `ψ i` split `W` over `R`, then the component `y i` of an element `y` of the product acts
+as zero on `L` if and only if `y` acts as zero on the eigenspace at `ψ i`. -/
+theorem apply_single_eq_zero_iff (y : ∀ i, S i) :
+    ρ (Pi.single i (y i)) = 0 ↔
+      ∀ l ∈ θ.actionEigenspace ((algebraMap R A).comp (ψ i : W →+* R)), ρ y l = 0 := by
   refine ⟨fun H l hl ↦ ?_, fun H ↦ LinearMap.ext fun l ↦ ?_⟩
-  · rw [← apply_single_aeval_eq_aeval_of_mem_actionEigenspace ρ hθ hψ x hl, H, LinearMap.zero_apply]
-  · rw [← mul_one (aeval (x i) f), Pi.single_mul, map_mul, mul_apply_eq_comp,
-      apply_single_aeval_eq_aeval_of_mem_actionEigenspace ρ hθ hψ x
-        (apply_single_one_mem_actionEigenspace ρ hθ i l),
+  · rw [← apply_single_eq_apply_of_mem_actionEigenspace ρ hθ hψ y hl, H, LinearMap.zero_apply]
+  · rw [← mul_one (y i), Pi.single_mul_right, map_mul, mul_apply_eq_comp,
       H _ (apply_single_one_mem_actionEigenspace ρ hθ i l), LinearMap.zero_apply]
 
 end Split
