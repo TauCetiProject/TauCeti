@@ -94,16 +94,14 @@ structure Hom (E F : HermitianChain τ L n γ) where
   right_comm (i : Fin r) :
     E.right i ≫ (app i.succ).hom.hom = (lowerApp i).hom ≫ F.right i := by cat_disch
 
-attribute [reassoc] Hom.left_comm Hom.right_comm
+attribute [reassoc (attr := simp)] Hom.left_comm Hom.right_comm
 
 instance : Category (HermitianChain τ L n γ) where
   Hom := Hom
   id E := { app := fun _ ↦ 𝟙 _, lowerApp := fun _ ↦ 𝟙 _ }
   comp φ ψ :=
     { app := fun j ↦ φ.app j ≫ ψ.app j
-      lowerApp := fun i ↦ φ.lowerApp i ≫ ψ.lowerApp i
-      left_comm := fun i ↦ by simp [Hom.left_comm, Hom.left_comm_assoc]
-      right_comm := fun i ↦ by simp [Hom.right_comm, Hom.right_comm_assoc] }
+      lowerApp := fun i ↦ φ.lowerApp i ≫ ψ.lowerApp i }
 
 @[simp]
 theorem id_app (E : HermitianChain τ L n γ) (j : Fin (r + 1)) : Hom.app (𝟙 E) j = 𝟙 _ := (rfl)
