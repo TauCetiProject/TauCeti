@@ -37,6 +37,9 @@ embedding nor on `L`.
 
 * `TauCeti.MultiplicativeType.cocharacterScalarTowerEquiv_cocharacterRepresentation`: compatibility
   with the Galois actions.
+* `TauCeti.MultiplicativeType.cocharacterScalarTowerEquiv_cocharacterScalarTowerEquiv`,
+  `TauCeti.MultiplicativeType.coinvariantsScalarTowerEquiv_coinvariantsScalarTowerEquiv`:
+  transitivity in towers.
 * `TauCeti.MultiplicativeType.coinvariantsScalarTowerEquiv_map`: naturality in the group.
 * `TauCeti.MultiplicativeType.coinvariantsScalarTowerEquiv_mk_cocharacterOfPoint`: the class of the
   cocharacter of a point does not depend on the splitting field or on its embedding.
@@ -96,6 +99,25 @@ theorem cocharacterScalarTowerEquiv_eq_iff {l : CocharacterGroup k L H}
       ∀ χ : CharacterGroup k L H, l (.ofMul χ) = l' (.ofMul (groupLikeScalarTowerHom χ)) := by
   rw [← AddEquiv.eq_symm_apply, LinearMap.ext_iff, Additive.ofMul.surjective.forall]
   simp only [cocharacterScalarTowerEquiv_symm_apply_ofMul]
+
+/-- If `K = L`, the isomorphism is the identity. -/
+@[simp]
+theorem cocharacterScalarTowerEquiv_self (l : CocharacterGroup k L H) :
+    cocharacterScalarTowerEquiv L hsplit l = l :=
+  (cocharacterScalarTowerEquiv_eq_iff hsplit).2 fun χ ↦ by
+    rw [GroupLike.groupLikeScalarTowerHom_self]
+
+/-- **Transitivity** in a tower `L → L' → K`. -/
+theorem cocharacterScalarTowerEquiv_cocharacterScalarTowerEquiv {L' : Type*} [CommRing L']
+    [IsDomain L'] [Algebra k L'] [Algebra L L'] [IsScalarTower k L L'] [Algebra L' K]
+    [IsScalarTower k L' K] [IsScalarTower L L' K] [Module.IsTorsionFree L' (L' ⊗[k] H)]
+    (hsplit' : SplitsOver k L' H) (l : CocharacterGroup k L H) :
+    cocharacterScalarTowerEquiv K hsplit' (cocharacterScalarTowerEquiv L' hsplit l) =
+      cocharacterScalarTowerEquiv K hsplit l :=
+  ((cocharacterScalarTowerEquiv_eq_iff hsplit).2 fun χ ↦ by
+    rw [← GroupLike.groupLikeScalarTowerHom_groupLikeScalarTowerHom (L' := L'),
+      cocharacterScalarTowerEquiv_apply_ofMul_groupLikeScalarTowerHom,
+      cocharacterScalarTowerEquiv_apply_ofMul_groupLikeScalarTowerHom]).symm
 
 /-- **Naturality in the group.** -/
 theorem cocharacterScalarTowerEquiv_cocharacterMap {H' : Type*} [CommRing H'] [HopfAlgebra k H']
@@ -174,6 +196,24 @@ theorem coinvariantsScalarTowerEquiv_symm_mk (l : CocharacterGroup k K H) :
     (coinvariantsScalarTowerEquiv K hsplit).symm (Coinvariants.mk _ l) =
       Coinvariants.mk _ ((cocharacterScalarTowerEquiv K hsplit).symm l) := by
   rw [AddEquiv.symm_apply_eq, coinvariantsScalarTowerEquiv_mk, AddEquiv.apply_symm_apply]
+
+/-- If `K = L`, the isomorphism of coinvariants is the identity. -/
+@[simp]
+theorem coinvariantsScalarTowerEquiv_self (c : (cocharacterRepresentation k L H).Coinvariants) :
+    coinvariantsScalarTowerEquiv L hsplit c = c := by
+  obtain ⟨l, rfl⟩ := Coinvariants.mk_surjective _ c
+  rw [coinvariantsScalarTowerEquiv_mk, cocharacterScalarTowerEquiv_self]
+
+/-- **Transitivity** of the isomorphisms of coinvariants in a tower `L → L' → K`. -/
+theorem coinvariantsScalarTowerEquiv_coinvariantsScalarTowerEquiv {L' : Type*} [Field L']
+    [Algebra k L'] [Normal k L'] [Algebra L L'] [IsScalarTower k L L'] [Algebra L' K]
+    [IsScalarTower k L' K] [IsScalarTower L L' K] (hsplit' : SplitsOver k L' H)
+    (c : (cocharacterRepresentation k L H).Coinvariants) :
+    coinvariantsScalarTowerEquiv K hsplit' (coinvariantsScalarTowerEquiv L' hsplit c) =
+      coinvariantsScalarTowerEquiv K hsplit c := by
+  obtain ⟨l, rfl⟩ := Coinvariants.mk_surjective _ c
+  rw [coinvariantsScalarTowerEquiv_mk, coinvariantsScalarTowerEquiv_mk,
+    coinvariantsScalarTowerEquiv_mk, cocharacterScalarTowerEquiv_cocharacterScalarTowerEquiv]
 
 /-- **Naturality in the group** of the isomorphism of coinvariants. -/
 theorem coinvariantsScalarTowerEquiv_map {H' : Type*} [CommRing H'] [HopfAlgebra k H']

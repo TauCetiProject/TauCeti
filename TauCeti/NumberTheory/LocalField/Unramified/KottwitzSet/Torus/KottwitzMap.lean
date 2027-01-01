@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 public import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.Torus.NewtonAverage
-import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
 
@@ -85,7 +85,7 @@ private theorem exists_kottwitzMulEquiv (T : TorusCommHopfAlgCat.{u} E) :
           algebraMap (Breve E) L (frobenius E x)) (x : KottwitzSet E T.obj),
         (κ x).toAdd = coinvariantsScalarTowerEquiv (AlgebraicClosure E) hsplit
           (torusNormKottwitzMulEquiv hsplit hφ x).toAdd := by
-  obtain ⟨M, hsplit⟩ := T.property.exists_finiteGalois_splitsOver
+  obtain ⟨M, hsplit⟩ := (T.property.multiplicativeType E T.obj).exists_finiteGalois_splitsOver
   obtain ⟨L, _, _, _, _, _, _, hfin, _, hφ⟩ := exists_isGalois_algEquiv_frobenius (E := E) M
   have := hfin inferInstance
   refine ⟨(torusNormKottwitzMulEquiv (L := L) hsplit hφ).trans
@@ -130,7 +130,7 @@ theorem kottwitzMulEquiv_mk_galoisNorm (t : WithConv (T.obj →ₐ[E] L)) :
       .ofAdd (Coinvariants.mk _ (cocharacterScalarTowerEquiv (AlgebraicClosure E) hsplit
         (cocharacterOfPoint hsplit ((valuation (Breve E)).normalizedValuation.comp
           (Algebra.normUnits (Breve E))) t).toAdd)) := by
-  obtain ⟨M', hsplit'⟩ := T.property.exists_finiteGalois_splitsOver
+  obtain ⟨M', hsplit'⟩ := (T.property.multiplicativeType E T.obj).exists_finiteGalois_splitsOver
   obtain ⟨L', _, _, _, _, _, _, hfin, _, hφ⟩ := exists_isGalois_algEquiv_frobenius (E := E) M'
   have := hfin inferInstance
   -- Lift `t` to a point `s` with values in a common extension `N` of `L` and `L'`.
@@ -185,7 +185,8 @@ theorem _root_.BialgHom.kottwitzMulEquiv_mapDomain {T T' : TorusCommHopfAlgCat.{
       .ofAdd (Coinvariants.map _ _ (cocharacterIntertwiningMap (AlgebraicClosure E) ψ)
         (T'.kottwitzMulEquiv x).toAdd) := by
   obtain ⟨M, hsplit, hsplit'⟩ :=
-    T.property.exists_finiteGalois_splitsOver_and T'.property
+    (T.property.multiplicativeType E T.obj).exists_finiteGalois_splitsOver_and
+      (T'.property.multiplicativeType E T'.obj)
   obtain ⟨L, _, _, _, _, _, _, hfin, _, hφ⟩ := exists_isGalois_algEquiv_frobenius (E := E) M
   have := hfin inferInstance
   apply toAdd.injective

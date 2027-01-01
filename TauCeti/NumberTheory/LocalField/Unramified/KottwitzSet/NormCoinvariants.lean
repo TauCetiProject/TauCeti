@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
-import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
 
@@ -220,7 +220,7 @@ theorem TorusCommHopfAlgCat.exists_nonempty_kottwitzSet_mulEquiv_coinvariants
     ∃ M : FiniteGaloisIntermediateField E (AlgebraicClosure E), SplitsOver E M T.obj ∧
       Nonempty (KottwitzSet E T.obj ≃*
         Multiplicative (cocharacterRepresentation E M T.obj).Coinvariants) :=
-  T.property.exists_finiteGalois_splitsOver.imp fun _ hsplit ↦
+  (T.property.multiplicativeType E T.obj).exists_finiteGalois_splitsOver.imp fun _ hsplit ↦
     ⟨hsplit, T.nonempty_kottwitzSet_mulEquiv_coinvariants hsplit⟩
 
 end TauCeti

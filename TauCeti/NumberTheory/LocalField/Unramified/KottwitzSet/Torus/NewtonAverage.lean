@@ -94,10 +94,15 @@ theorem IsNewtonRepresentative.toAdd_splitCharacterMap {x : KottwitzSet E H}
         (algebraMap E (Breve E)).injective (h.trans (by simp))
     rw [BialgHom.splitCharacterMap_apply_eq_iff, val_groupLikeBaseChange]
     simp [hνx]
+  -- All conjugates of `χ` have the same slope, and `x` comes from their product.
+  have hsum : (ν.splitCharacterMap M χ).toAdd * Nat.card (M ≃ₐ[E] M) =
+      (∑ γ : M ≃ₐ[E] M, l (.ofMul (γ • χ)) : ℤ) := by
+    have h := congrArg toAdd hx'
+    simp only [hx, map_prod, BialgHom.splitCharacterMap_smul, Finset.prod_const, Finset.card_univ,
+      toAdd_pow, toAdd_ofAdd, nsmul_eq_mul] at h
+    rw [mul_comm, Nat.card_eq_fintype_card, h]
   rw [torusNormKottwitzMulEquiv_mk_galoisNorm, toAdd_ofAdd, dualTensorHom_rationalAverage_mk,
-    eq_div_iff (by simp), mul_comm, Nat.card_eq_fintype_card, ← nsmul_eq_mul, ← toAdd_pow,
-    ← toAdd_ofAdd (Int.cast _ : ℚ), ← hx', hx, map_prod]
-  simp only [BialgHom.splitCharacterMap_smul, Finset.prod_const, Finset.card_univ]
+    eq_div_iff (by simp), hsum]
 
 /-- **Newton points of a torus are Galois averages.** A homomorphism `ν : D → T` over `E` is the
 rational Newton representative of a class `x` in `B(T)` exactly when its slope on each character `χ`

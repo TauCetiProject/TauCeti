@@ -14,8 +14,8 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
-import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.FieldTheory.GaloisCohomology.AlgClosedResidue
 import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
 
@@ -132,7 +132,7 @@ theorem torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_norm_surjective
     ∃ b : WithConv (T →ₐ[K] L), ∀ γ : Gal(L/K),
       c γ = b⁻¹ * AlgHom.mapValue (γ : L →ₐ[K] L) b := by
   -- `M` is a finite Galois extension of `K` that contains `L` and splits `T`.
-  obtain ⟨E, hE⟩ := hT.exists_finiteGalois_splitsOver
+  obtain ⟨E, hE⟩ := (hT.multiplicativeType K T).exists_finiteGalois_splitsOver
   let i : L →ₐ[K] AlgebraicClosure K := IsAlgClosed.lift
   have : FiniteDimensional K i.fieldRange := i.toLinearMap.finiteDimensional_range
   have : IsGalois K i.fieldRange := .of_algEquiv (AlgEquiv.ofInjectiveField i)

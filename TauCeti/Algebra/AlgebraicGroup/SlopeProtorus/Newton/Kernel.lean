@@ -302,9 +302,9 @@ theorem mem_newtonKernel_of_forall_cocharacter [Coalgebra.IsCocomm E H] [Algebra
 
 /-- **If an automorphism inverts the characters of `G`, then every class in `B(G)` is in the Newton
 kernel.** Here `G` splits over an `E`-algebra `M` with connected spectrum, for instance an extension
-field, and the automorphism `γ` of `M` over `E` acts on the characters of `G` over `M`. If `G` is the
-norm-one torus of a separable quadratic extension `M` of `E`, then the nontrivial automorphism of
-`M` has this property. -/
+field, and the automorphism `γ` of `M` over `E` acts on the characters of `G` over `M`. If `G` is
+the norm-one torus of a separable quadratic extension `M` of `E`, then the nontrivial automorphism
+of `M` has this property. -/
 theorem mem_newtonKernel_of_smul_eq_inv {M : Type*} [CommRing M] [ConnectedSpace (PrimeSpectrum M)]
     [Algebra E M] (hsplit : MultiplicativeType.SplitsOver E M H) {γ : M ≃ₐ[E] M}
     (hγ : ∀ χ : MultiplicativeType.CharacterGroup E M H, γ • χ = χ⁻¹) (x : KottwitzSet E H) :
