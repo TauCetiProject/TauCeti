@@ -10,6 +10,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.HittingTime.Progressive
 import TauCeti.MeasureTheory.Integral.Bochner.ExceptionalSet
 import TauCeti.Probability.Process.HittingTime
+import TauCeti.Probability.Process.HittingTime.InverseClock
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.Stopping
 
@@ -36,12 +37,24 @@ When the jumps of an adapted right-continuous process are bounded by `c`, its no
 (`MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`). That time is a stopping time
 for every right-continuous filtration, which need not be complete.
 
+Likewise, take a nondecreasing sequence of levels tending to infinity and, for each level, the
+infimum of the times, from a given date on, at which a real adapted process with càdlàg paths is
+strictly above it. These infima form a localizing sequence as soon as the filtration is
+right-continuous, whether or not it is complete
+(`MeasureTheory.Adapted.isLocalizingSequence_hittingAfter_Ioi`). This applies to the norm of a
+process (`MeasureTheory.StronglyAdapted.isLocalizingSequence_hittingAfter_norm_Ioi`), and time need
+not have a least element. An infimum need not be attained: the process may equal the level there.
+
 ## Main statements
 
 * `MeasureTheory.IsStronglyProgressive.isLocalizingSequence_leastGE`: level crossings of a real
   strongly progressive process with almost surely càdlàg paths form a localizing sequence.
 * `MeasureTheory.IsStronglyProgressive.isLocalizingSequence_leastGE_norm`: the same for the norm of
   a process.
+* `MeasureTheory.Adapted.isLocalizingSequence_hittingAfter_Ioi`: the first passages of a real
+  adapted process strictly above the levels, for a right-continuous filtration.
+* `MeasureTheory.StronglyAdapted.isLocalizingSequence_hittingAfter_norm_Ioi`: the same for the norm
+  of a process.
 * `MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`: the bound on the supremum of the process
   stopped when its norm reaches a level.
 * `MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`: the first passage above a level
@@ -71,6 +84,45 @@ open Filter Set
 open scoped ENNReal Topology
 
 namespace MeasureTheory
+
+section OpenLevels
+
+variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrder ι] [TopologicalSpace ι]
+  [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
+  {P : Measure Ω} [ℱ.IsRightContinuous] {c : ℕ → ℝ}
+
+/-- Let the levels `c n` be nondecreasing and tend to infinity, and let `ρ n` be the infimum of the
+times `t ≥ a` at which a real adapted process with càdlàg paths is strictly above `c n` (`⊤` if
+there are none). For a right-continuous filtration, which need not be complete, the times `ρ n` form
+a localizing sequence, for any measure and any starting time `a`. From `a` on and strictly before
+`ρ n` the process is at most `c n` (`Function.notMem_of_lt_hittingAfter`). The infimum need not be
+attained: the process may equal `c n` at the time `ρ n`. -/
+theorem Adapted.isLocalizingSequence_hittingAfter_Ioi {X : ι → Ω → ℝ} (hX : Adapted ℱ X)
+    (hc : ∀ ω, IsCadlag (X · ω)) (hcm : Monotone c) (hct : Tendsto c atTop atTop) (a : ι) :
+    ProbabilityTheory.IsLocalizingSequence ℱ
+      (fun n ω ↦ Function.hittingAfter (X · ω) (Ioi (c n)) a) P where
+  isStoppingTime _ := hX.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
+    (fun ω ↦ (hc ω).isRightContinuous) isOpen_Ioi a
+  -- The process exceeds `c n` strictly no sooner than it reaches `c n`.
+  tendsto_top := ae_of_all _ fun ω ↦ tendsto_nhds_top_mono'
+    ((hc ω).tendsto_hittingAfter_Ici hct a) fun _ ↦
+      Function.hittingAfter_set_antitone _ a Ioi_subset_Ici_self
+  mono := ae_of_all _ fun ω ↦ (Function.monotone_hittingAfter_Ioi (X · ω) a).comp hcm
+
+/-- The infima of the times `t ≥ a` at which the norm of a strongly adapted process with càdlàg
+paths is strictly above levels `c n`, nondecreasing and tending to infinity, form a localizing
+sequence. The filtration is right-continuous but need not be complete. This is
+`MeasureTheory.Adapted.isLocalizingSequence_hittingAfter_Ioi` for the norm of the process. -/
+theorem StronglyAdapted.isLocalizingSequence_hittingAfter_norm_Ioi [SeminormedAddGroup E]
+    {X : ι → Ω → E} (hX : StronglyAdapted ℱ X) (hc : ∀ ω, IsCadlag (X · ω)) (hcm : Monotone c)
+    (hct : Tendsto c atTop atTop) (a : ι) :
+    ProbabilityTheory.IsLocalizingSequence ℱ
+      (fun n ω ↦ Function.hittingAfter (fun t ↦ ‖X t ω‖) (Ioi (c n)) a) P :=
+  Adapted.isLocalizingSequence_hittingAfter_Ioi (X := fun t ω ↦ ‖X t ω‖)
+    (fun t ↦ (continuous_norm.comp_stronglyMeasurable (hX t)).measurable)
+    (fun ω ↦ (hc ω).continuous_comp continuous_norm) hcm hct a
+
+end OpenLevels
 
 variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι]
 

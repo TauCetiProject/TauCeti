@@ -13,7 +13,7 @@ public import TauCeti.Probability.Martingale.SquareIntegrable.TerminalValue
 # Continuous and purely discontinuous parts of a square-integrable martingale
 
 Let `E` be a Hilbert space. A square-integrable martingale with values in `E` is *purely
-discontinuous* if it is orthogonal, in the Hilbert space `ℳ²(E)`, to every square-integrable
+discontinuous* if it is orthogonal, in the inner product space `ℳ²(E)`, to every square-integrable
 martingale whose paths almost surely have no jumps.
 
 Assume that the measure is finite and that the filtration contains the null sets. Then `ℳ²(E)` is

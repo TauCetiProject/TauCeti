@@ -39,6 +39,8 @@ hypotheses are needed: `n • δ_a` has the single atom `a`
   measurable singletons, the atoms of `ofFinset x` in `Δ` are the points of `x` in `Δ`.
 * `TauCeti.PointMeasure.ofFinset_toFinset`: a simple point measure of finite total mass on a
   standard Borel space is the point measure of its atoms.
+* `TauCeti.PointMeasure.isSimple_iff_count_univ_eq_card`: a point measure of finite total mass on
+  a standard Borel space is simple exactly when its total count is the number of its atoms.
 
 ## References
 
@@ -193,6 +195,33 @@ theorem ofFinset_toFinset [StandardBorelSpace S] {ξ : PointMeasure S}
   simp only [hone, one_smul]
   rw [← coe_toFinset hfin]
   exact (Finset.tsum_subtype' ξ.toFinset fun a ↦ Measure.dirac a A).symm
+
+/-- On a standard Borel space, a point measure of finite total mass is simple exactly when its
+total count is the number of its atoms. -/
+theorem isSimple_iff_count_univ_eq_card [StandardBorelSpace S] {ξ : PointMeasure S}
+    (hξ : (ξ : Measure S) univ ≠ ∞) : ξ.IsSimple ↔ ξ.count univ = ξ.toFinset.card := by
+  classical
+  refine ⟨fun hs ↦ ?_, fun h ↦ isSimple_def.2 fun a ↦ ?_⟩
+  · conv_lhs => rw [← ofFinset_toFinset hξ hs]
+    exact count_univ_ofFinset _
+  by_cases ha : (ξ : Measure S) {a} = 0
+  · simp [ha]
+  have hfin : (ξ : Measure S).positiveSingletons.Finite := by
+    simpa using ξ.isIntegerValued.finite_inter_positiveSingletons hξ
+  have hmem : a ∈ ξ.toFinset := (mem_toFinset hfin).2 ha
+  -- Every atom has mass at least one, and the masses of the atoms add up to at most their number.
+  have hone : ((ξ.toFinset.erase a).card : ℝ≥0∞) ≤
+      ∑ b ∈ ξ.toFinset.erase a, (ξ : Measure S) {b} := by
+    simpa using Finset.card_nsmul_le_sum (ξ.toFinset.erase a) (fun b ↦ (ξ : Measure S) {b}) 1
+      fun b hb ↦ ξ.isIntegerValued.one_le_apply
+        ((mem_toFinset hfin).1 (Finset.mem_of_mem_erase hb))
+  have hle : ∑ b ∈ ξ.toFinset, (ξ : Measure S) {b} ≤ ξ.toFinset.card := by
+    rw [sum_measure_singleton, ← ENat.toENNReal_coe, ← h, coe_count]
+    exact measure_mono (subset_univ _)
+  rw [← Finset.add_sum_erase _ _ hmem, ← Finset.card_erase_add_one hmem, Nat.cast_add,
+    Nat.cast_one, add_comm _ (1 : ℝ≥0∞)] at hle
+  exact (ENNReal.add_le_add_iff_right (ENNReal.natCast_ne_top _)).1
+    ((add_le_add_right hone _).trans hle)
 
 /-! ### Negative controls -/
 

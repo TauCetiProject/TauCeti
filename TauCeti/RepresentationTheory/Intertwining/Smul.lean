@@ -53,4 +53,12 @@ theorem smulOfUnit_symm : (e.smulOfUnit c).symm = e.symm.smulOfUnit c⁻¹ := by
   refine ((e.smulOfUnit c).apply_symm_apply w).trans ?_
   simp [smul_smul]
 
+/-- Composing two scaled equivalences multiplies their scaling factors. -/
+@[simp]
+theorem smulOfUnit_trans {U : Type*} [AddCommMonoid U] [Module R U]
+    {τ : Representation R G U} (f : σ.Equiv τ) (d : Rˣ) :
+    (e.smulOfUnit c).trans (f.smulOfUnit d) = (e.trans f).smulOfUnit (c * d) := by
+  ext x
+  simp [smul_smul]
+
 end Representation.Equiv

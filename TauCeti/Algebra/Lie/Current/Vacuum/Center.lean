@@ -19,6 +19,8 @@ for Loop Groups, §3.3.1, Lemma 3.3.2. The main results are:
 
 * Center membership is equivalent to annihilation by every nonnegative current mode.
 * The center is the common kernel of the nonnegative formal-current actions.
+* Vector fields `h d/dt` regular at the origin preserve the center
+  (`TauCeti.CurrentAlgebra.vacuumVectorField_apply_mem_center`).
 * The modes of a central state commute with the action of the enveloping algebra, so the action
   of the center on the vacuum module is by endomorphisms of that module.
 * The enveloping algebra acts by endomorphisms of the vacuum module over the center
@@ -112,6 +114,28 @@ theorem mem_center_vacuumFormalVertexAxioms_iff_forall_envelopingι_smul_eq_zero
         Φ hΦ hΦs a v).mp hv) hu
     simpa only [envelopingAction_apply] using h
   · exact mem_center_vacuumFormalVertexAxioms_of_forall_envelopingι_smul_eq_zero Φ hΦ hΦs a v
+
+variable {Φ hΦ hΦs a} in
+/-- **Vector fields preserve the center.** For a vector field `h d/dt` regular at the origin, that
+is `h ∈ R[[t]]`, the action of `h d/dt` on the vacuum module preserves the center of the affine
+vertex algebra. -/
+theorem vacuumVectorField_apply_mem_center {h : R⸨X⸩} (hh : 0 ≤ h.orderTop)
+    {v : VacuumModule Φ hΦ hΦs a} (hv : v ∈ (vacuumFormalVertexAxioms Φ hΦ hΦs a).center) :
+    vacuumVectorField Φ hΦ hΦs a h hh v ∈ (vacuumFormalVertexAxioms Φ hΦ hΦs a).center := by
+  rw [mem_center_vacuumFormalVertexAxioms_iff_forall_envelopingι_smul_eq_zero] at hv ⊢
+  intro u hu
+  have h := vacuumVectorField_smul hh (LieAlgebra.ofTwoCocycle.envelopingι c a u) v
+  rwa [vectorFieldEnvelopingDerivation_envelopingι, hv u hu, map_zero,
+    hv _ (vectorFieldDerivation_mem_orderSubmodule_zero hh hu), zero_add, eq_comm] at h
+
+variable {Φ hΦ hΦs a} in
+/-- The degree operator `L₀ = -t d/dt` preserves the center of the affine vertex algebra. -/
+theorem vacuumDegreeOperator_apply_mem_center {v : VacuumModule Φ hΦ hΦs a}
+    (hv : v ∈ (vacuumFormalVertexAxioms Φ hΦ hΦs a).center) :
+    vacuumDegreeOperator Φ hΦ hΦs a v ∈ (vacuumFormalVertexAxioms Φ hΦ hΦs a).center := by
+  rw [vacuumDegreeOperator_def (by
+    rw [HahnSeries.orderTop_neg]; exact HahnSeries.zero_le_orderTop_single zero_le_one 1)]
+  exact vacuumVectorField_apply_mem_center _ hv
 
 /-- The affine vertex center is the common kernel of the nonnegative formal-current
 actions. The central generator is excluded from these actions. -/

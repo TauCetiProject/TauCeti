@@ -20,8 +20,9 @@ Its graded cochain complex (`TauCeti.cubicalChainModuleCochainComplex`) is the n
 chain complex of `Y` (`TauCeti.normalizedCubicalChainComplex`), reindexed as a cochain complex in
 nonpositive degrees along `n ↦ -n`, the form in which the spectral sequences of filtered spaces
 are built from it (`TauCeti.cubicalChainModuleCochainComplexIso`). The isomorphism sends a chain
-of dimension `n` to itself (`TauCeti.cubicalChainModuleCochainComplexIso_hom_f_apply`), and it is
-natural in continuous maps
+of dimension `n` to itself (`TauCeti.cubicalChainModuleCochainComplexIso_hom_f_apply`), so that
+cochain maps to the reindexed complex are determined by the chains they give
+(`TauCeti.hom_extend_normalizedCubicalChainComplex_ext`), and it is natural in continuous maps
 (`TauCeti.cubicalChainModuleCochainComplexHom_comp_cubicalChainModuleCochainComplexIso_hom`).
 
 ## Main definitions
@@ -153,6 +154,28 @@ theorem cubicalChainModuleCochainComplexIso_hom_f_apply {n : ℕ} {i : ℤ}
     ComplexShape.Embedding.liftExtend_f _ _ _ rfl]
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, Iso.inv_hom_id_apply]
   exact cubicalChainModuleLof_cubicalChainModuleGradingEquiv_symm n _
+
+variable (G) in
+/-- **Extensionality for cochain maps to the reindexed normalized cubical chain complex**: two such
+maps agree when, in each degree `-n`, they give the same chains of dimension `n`, read in the
+cubical chain module through `TauCeti.cubicalChainModuleLof`. -/
+theorem hom_extend_normalizedCubicalChainComplex_ext {A : CochainComplex (ModuleCat.{u} R) ℤ}
+    {φ ψ : A ⟶ ((normalizedCubicalChainComplex R).obj (TopCat.of Y)).extend
+      ComplexShape.embeddingDownNat}
+    (h : ∀ {n : ℕ} {i : ℤ} (hn : ComplexShape.embeddingDownNat.f n = i) (a : A.X i),
+      cubicalChainModuleLof Y G R n ((((normalizedCubicalChainComplex R).obj
+          (TopCat.of Y)).extendXIso ComplexShape.embeddingDownNat hn).hom ((φ.f i).hom a)) =
+        cubicalChainModuleLof Y G R n ((((normalizedCubicalChainComplex R).obj
+          (TopCat.of Y)).extendXIso ComplexShape.embeddingDownNat hn).hom ((ψ.f i).hom a))) :
+    φ = ψ := by
+  refine HomologicalComplex.hom_ext _ _ fun i ↦ ?_
+  by_cases hi : ∃ n, ComplexShape.embeddingDownNat.f n = i
+  · obtain ⟨n, hn⟩ := hi
+    exact ModuleCat.hom_ext <| LinearMap.ext fun a ↦
+      (((normalizedCubicalChainComplex R).obj (TopCat.of Y)).extendXIso
+        ComplexShape.embeddingDownNat hn).toLinearEquiv.injective <|
+          cubicalChainModuleLof_injective n (h hn a)
+  · exact (isZero_extend_X _ _ i fun n h ↦ hi ⟨n, h⟩).eq_of_tgt _ _
 
 variable {Y' : Type u} [TopologicalSpace Y'] {G' : Type*}
 

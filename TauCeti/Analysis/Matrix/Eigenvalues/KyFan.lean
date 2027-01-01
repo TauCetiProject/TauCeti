@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.Spectral.KyFan.Gap
+public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Algebra.Order.Group.Finite
@@ -19,9 +20,10 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.Eigenvalues.Smooth
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
-# Ky Fan sums of Hermitian matrices are differentiable at a spectral gap
+# Ky Fan sums of Hermitian matrices in operator norm and at a spectral gap
 
 Let `M` be a family of Hermitian matrices over `RCLike 𝕜`, parametrized by a real normed space
 `E`, whose entries are differentiable at `x₀`. Write `λ₀ ≥ λ₁ ≥ ⋯` for the ordered eigenvalues
@@ -52,8 +54,15 @@ persists nearby (`Matrix.eventually_eigenvalues₀_lt`), so a Ky Fan sum is diff
 spectral gap, and its derivative, being that of a convex function, is continuous there
 (`Matrix.continuousAt_fderiv_prefixSum_eigenvalues₀`, from `ConvexOn.continuousAt_fderiv`).
 
+Even without a gap, Weyl's bound gives a Lipschitz constant of `min k (Fintype.card n)`
+in the Euclidean operator norm. Translating by the identity shows this constant is optimal.
+
 ## Main results
 
+* `Matrix.IsHermitian.prefixSum_eigenvalues₀_add_smul_one`: translation by a scalar matrix.
+* `Matrix.IsHermitian.abs_prefixSum_eigenvalues₀_sub_le_min_mul_norm`: the perturbation bound.
+* `Matrix.lipschitzWith_prefixSum_eigenvalues₀`, `Matrix.lipschitzWith_prefixSum_eigenvalues₀_iff`:
+  the Lipschitz estimate and its optimality.
 * `Matrix.hasFDerivAt_prefixSum_eigenvalues₀`: the derivative of a Ky Fan sum at a spectral gap.
 * `Matrix.fderiv_prefixSum_eigenvalues₀_apply`: its value in a direction `v`.
 * `Matrix.convexOn_prefixSum_eigenvalues₀`: Ky Fan sums are convex on Hermitian matrices.
@@ -273,5 +282,66 @@ theorem continuousAt_fderiv_prefixSum_eigenvalues₀
     univ_mem hd
 
 end SelfAdjoint
+
+section Lipschitz
+
+open scoped Matrix.Norms.L2Operator NNReal
+
+variable {A B : Matrix n n 𝕜}
+
+/-- A scalar shift of a Hermitian matrix translates its Ky Fan sum by the shift times
+the number of eigenvalues being summed. -/
+theorem IsHermitian.prefixSum_eigenvalues₀_add_smul_one (hA : A.IsHermitian) (t : ℝ) (k : ℕ) :
+    prefixSum k (hA.add (isHermitian_one.smul (IsSelfAdjoint.all t))).eigenvalues₀ =
+      prefixSum k hA.eigenvalues₀ + (min k (Fintype.card n) : ℕ) * t := by
+  have hT := isSymmetric_toEuclideanLin_iff.mpr hA
+  rw [IsHermitian.eigenvalues₀_eq_eigenvalues, hA.eigenvalues₀_eq_eigenvalues,
+    ← hT.prefixSum_eigenvalues_add_smul_id finrank_euclideanSpace t k]
+  apply congrArg (prefixSum k)
+  refine LinearMap.IsSymmetric.eigenvalues_congr ?_ _ _ _
+  rw [RCLike.real_smul_eq_coe_smul (K := 𝕜) t, map_add, map_smul, toLpLin_one]
+
+/-- Weyl's perturbation bound summed over the largest `k` eigenvalues. -/
+theorem IsHermitian.abs_prefixSum_eigenvalues₀_sub_le_min_mul_norm (hA : A.IsHermitian)
+    (hB : B.IsHermitian) (k : ℕ) :
+    |prefixSum k hA.eigenvalues₀ - prefixSum k hB.eigenvalues₀| ≤
+      (min k (Fintype.card n) : ℕ) * ‖A - B‖ := by
+  rw [hA.eigenvalues₀_eq_eigenvalues, hB.eigenvalues₀_eq_eigenvalues]
+  simpa only [← map_sub, norm_toContinuousLinearMap_toEuclideanLin] using
+    (isSymmetric_toEuclideanLin_iff.mpr hA).abs_prefixSum_eigenvalues_sub_le_min_mul_opNorm
+      (isSymmetric_toEuclideanLin_iff.mpr hB) finrank_euclideanSpace k
+
+/-- The Ky Fan sum is Lipschitz in the Euclidean operator norm, without a gap hypothesis. -/
+theorem lipschitzWith_prefixSum_eigenvalues₀ (k : ℕ) :
+    LipschitzWith (min k (Fintype.card n) : ℕ)
+      (fun A : {A : Matrix n n 𝕜 // A.IsHermitian} ↦ prefixSum k A.property.eigenvalues₀) := by
+  refine LipschitzWith.of_dist_le_mul fun A B ↦ ?_
+  simpa only [Subtype.dist_eq, dist_eq_norm, Real.norm_eq_abs, NNReal.coe_natCast] using
+    A.property.abs_prefixSum_eigenvalues₀_sub_le_min_mul_norm B.property k
+
+/-- The optimal Lipschitz constant of the Ky Fan sum in operator norm is the number of
+summands, including for the empty matrix. -/
+theorem lipschitzWith_prefixSum_eigenvalues₀_iff (k : ℕ) {K : ℝ≥0} :
+    LipschitzWith K
+      (fun A : {A : Matrix n n 𝕜 // A.IsHermitian} ↦ prefixSum k A.property.eigenvalues₀) ↔
+      (min k (Fintype.card n) : ℕ) ≤ K := by
+  refine ⟨fun h ↦ ?_, (lipschitzWith_prefixSum_eigenvalues₀ k).weaken⟩
+  apply (LinearMap.IsSymmetric.lipschitzWith_prefixSum_eigenvalues_iff
+    (finrank_euclideanSpace (𝕜 := 𝕜) (ι := n)) k).mp
+  apply LipschitzWith.of_dist_le_mul
+  rintro ⟨T, hT⟩ ⟨S, hS⟩
+  -- Every symmetric operator on Euclidean space comes from a Hermitian matrix isometrically.
+  let e := toEuclideanLin (𝕜 := 𝕜) (m := n) (n := n) ≪≫ₗ LinearMap.toContinuousLinearMap
+  obtain ⟨A, rfl⟩ := e.surjective T
+  obtain ⟨B, rfl⟩ := e.surjective S
+  have he : Isometry e := isometry_toEuclideanLin_trans_toContinuousLinearMap
+  rw [Subtype.dist_eq, he.dist_eq]
+  have hA := isSymmetric_toEuclideanLin_iff.mp hT
+  have hB := isSymmetric_toEuclideanLin_iff.mp hS
+  simpa only [Subtype.dist_eq, IsHermitian.eigenvalues₀_eq_eigenvalues, e,
+    LinearEquiv.trans_apply, LinearMap.coe_toContinuousLinearMap] using
+    h.dist_le_mul ⟨A, hA⟩ ⟨B, hB⟩
+
+end Lipschitz
 
 end Matrix

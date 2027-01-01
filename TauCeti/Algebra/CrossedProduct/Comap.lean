@@ -103,6 +103,7 @@ private theorem fiberMap_mul_inc_mul [IsGalois K M] (a a' : CrossedProduct c) (y
     fiberMap f hf c a * inc _ y * fiberMap f hf c a' =
       fiberMap f hf c (a * inc c (Algebra.trace L M y) * a') := by
   classical
+  have : Algebra.IsSeparable L M := Algebra.isSeparable_tower_top_of_isSeparable K L M
   have hf' : ∀ g x, algebraMap L M (f g x) = g (algebraMap L M x) := fun g x ↦ by
     simpa only [IsScalarTower.coe_toAlgHom'] using hf g x
   induction a using induction_on with

@@ -39,11 +39,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- The standard metric of a Euclidean space is a continuous Riemannian bundle. -/
-local instance instIsContinuousRiemannianBundleInnerProductSpace :
-    IsContinuousRiemannianBundle E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
-
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- In the identity chart of `E`, the Gram matrix of the standard metric is that of the model
 basis. -/
