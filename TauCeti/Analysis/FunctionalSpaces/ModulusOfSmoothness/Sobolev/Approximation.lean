@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness.MixedDifference
-public import TauCeti.Analysis.Sobolev.GraphStep.Couple
+public import TauCeti.Analysis.Sobolev.GraphStep.Iterated
 import TauCeti.Algebra.Group.ForwardDiff.List
 import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.BumpFunction.Rescale
-import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Convolution.Oscillation
 import TauCeti.Analysis.Normed.Operator.PowerError
-import TauCeti.Analysis.Sobolev.WeakDeriv.Convolution.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Convolution.Lp
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
 import TauCeti.MeasureTheory.Function.Lp.Translation
@@ -60,57 +59,6 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-private theorem hasWeakLineDerivOn_addConvolutionL [CompleteSpace F] {φ : E → ℝ}
-    (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ) (v : E) (hk : Integrable φ μ)
-    (hk' : Integrable (fun x ↦ fderiv ℝ φ x v) μ) (u : Lp F p μ) :
-    HasWeakLineDerivOn μ ⊤ (Lp.addConvolutionL μ p (hk.toL1 _) u)
-      (Lp.addConvolutionL μ p (hk'.toL1 _) u) v := by
-  have hu : LocallyIntegrable u μ := (Lp.memLp u).locallyIntegrable Fact.out
-  have hc : ContDiff ℝ 1 (φ ⋆[lsmul ℝ ℝ, μ] (u : E → F)) :=
-    hφc.contDiff_convolution_left _ (hφ.of_le (by simp)) hu
-  have h := (hc.contDiffOn (s := (⊤ : Opens E))).hasWeakFDerivOn_fderiv (μ := μ)
-    |>.hasWeakLineDerivOn v
-  refine (h.congr_ae ?_).congr_ae_deriv ?_
-  · exact ae_restrict_of_ae (Lp.coeFn_addConvolutionL_toL1 hk u).symm
-  · refine ae_restrict_of_ae ?_
-    filter_upwards [Lp.coeFn_addConvolutionL_toL1 hk' u] with x hx
-    rw [hx, hφc.fderiv_convolution_left_apply _ (hφ.of_le (by simp)) hu]
-
-private theorem addConvolutionL_fderiv_comm [CompleteSpace F] {φ : E → ℝ} (hφ : ContDiff ℝ ∞ φ)
-    (hφc : HasCompactSupport φ) (v : E) (hk : Integrable φ μ)
-    (hk' : Integrable (fun x ↦ fderiv ℝ φ x v) μ) :
-    Commute (Lp.addConvolutionL (X := F) μ p (hk'.toL1 _))
-      (Lp.addConvolutionL μ p (hk.toL1 _)) := by
-  refine ContinuousLinearMap.ext fun u ↦ Lp.ext ?_
-  have hloc (w : Lp F p μ) : LocallyIntegrable w μ := (Lp.memLp w).locallyIntegrable Fact.out
-  have h := (hasWeakLineDerivOn_top_iff_convolution (hloc _) (hloc _)).1
-    (hasWeakLineDerivOn_addConvolutionL hφ hφc v hk hk' u) φ hφ hφc
-  exact (Lp.coeFn_addConvolutionL_toL1 hk' _).trans
-    ((Filter.EventuallyEq.of_eq h).trans (Lp.coeFn_addConvolutionL_toL1 hk _).symm)
-
-/-- The derivatives of `T ^ n u`, for `T` convolution with `φ`, distribute over the factors `T`:
-along `v₁, …, vₙ` the weak derivative is the product of the convolutions with `∂_{vᵢ} φ`. -/
-private theorem hasWeakIteratedLineDerivOn_addConvolutionL_pow [CompleteSpace F] {φ : E → ℝ}
-    (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ) (hk : Integrable φ μ)
-    (hk' : ∀ v, Integrable (fun x ↦ fderiv ℝ φ x v) μ) {n : ℕ} (v : Fin n → E) (u : Lp F p μ) :
-    HasWeakIteratedLineDerivOn μ ⊤ ((Lp.addConvolutionL μ p (hk.toL1 _) ^ n) u)
-      (((List.ofFn v).reverse.map fun w ↦
-        Lp.addConvolutionL μ p ((hk' w).toL1 _)).prod u) v := by
-  induction n generalizing u with
-  | zero =>
-    simpa using hasWeakIteratedLineDerivOn_self
-      (((Lp.memLp u).locallyIntegrable Fact.out).locallyIntegrableOn _) v
-  | succ n ih =>
-    have hcomm := ((addConvolutionL_fderiv_comm (F := F) (p := p) hφ hφc (v 0) hk
-      (hk' (v 0))).pow_right n).eq
-    have h1 := hasWeakLineDerivOn_addConvolutionL hφ hφc (v 0) hk (hk' (v 0))
-      ((Lp.addConvolutionL μ p (hk.toL1 _) ^ n) u)
-    rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, hcomm, ← pow_succ'] at h1
-    have h := HasWeakIteratedLineDerivOn.cons h1 (ih (Fin.tail v)
-      (Lp.addConvolutionL μ p ((hk' (v 0)).toL1 _) u))
-    rw [Fin.cons_self_tail] at h
-    simpa [List.ofFn_succ, Fin.tail_def] using h
 
 /-- The increment operator `u ↦ u(· + h) - u` on `Lᵖ`. -/
 private def incr (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F] (p : ℝ≥0∞) [Fact (1 ≤ p)]
@@ -161,28 +109,6 @@ private theorem norm_addConvolutionL_sub_le {k : E → ℝ} (hkc : HasCompactSup
     Lp.coeFn_addConvolutionL_toL1 hki u, Lp.coeFn_smul (∫ x, k x ∂μ) u] with x h1 h2 h3
   rw [h1, Pi.sub_apply, h2, h3, Pi.smul_apply, lsmul_apply]
 
-/-- If each operator in the list `Ks` is bounded by `c` times the largest `D i` with `i ∈ s`, and
-commutes with every `D i`, then their product is bounded by `c ^ Ks.length` times the largest
-product of `Ks.length` operators `D i` with `i ∈ s`. -/
-private theorem norm_prod_apply_le {X ι : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    {D : ι → X →L[ℝ] X} {s : Set ι} {c : ℝ} {Ks : List (X →L[ℝ] X)}
-    (hcomm : ∀ K ∈ Ks, ∀ i, Commute K (D i))
-    (hKs : ∀ K ∈ Ks, ∀ (w : X) (b : ℝ), (∀ i ∈ s, ‖D i w‖ ≤ b) → ‖K w‖ ≤ c * b) {u : X} {B : ℝ}
-    (hB : ∀ l : List ι, l.length = Ks.length → (∀ i ∈ l, i ∈ s) → ‖(l.map D).prod u‖ ≤ B) :
-    ‖Ks.prod u‖ ≤ c ^ Ks.length * B := by
-  induction Ks generalizing u with
-  | nil => simpa using hB [] rfl (by simp)
-  | cons K Ks ih =>
-    simp only [List.mem_cons, forall_eq_or_imp] at hcomm hKs
-    rw [List.prod_cons, mul_apply_eq_comp, List.length_cons, pow_succ', mul_assoc]
-    refine hKs.1 _ _ fun i hi ↦ ?_
-    rw [← mul_apply_eq_comp, ← (Commute.list_prod_left _ _ fun K hK ↦ hcomm.2 K hK i).eq,
-      mul_apply_eq_comp]
-    refine ih hcomm.2 hKs.2 fun l hl hls ↦ ?_
-    have := hB (l ++ [i]) (by simp [hl]) (by
-      simpa [or_imp, forall_and] using ⟨hls, hi⟩)
-    simpa using this
-
 omit [FiniteDimensional ℝ E] in
 /-- Mixed differences with steps at most `t` are bounded by the modulus at `t`. -/
 private theorem norm_prod_incr_le (f : Lp F p μ) {t : ℝ} (ht : 0 ≤ t) {l : List E}
@@ -228,10 +154,8 @@ private theorem norm_addConvolutionL_fderiv_normed_apply_le [CompleteSpace F]
   have key := norm_addConvolutionL_sub_le (hφc.fderiv_apply (𝕜 := ℝ) v)
     (φ.continuous_fderiv_normed_apply v) hk ht
     (fun x hx ↦ hsupp (support_fderiv_subset ℝ fun h ↦ hx (by simp [h]))) hb
-  have hint : ∫ x, fderiv ℝ (φ.normed μ) x v ∂μ = 0 := by
-    rw [← integral_apply ((hφ.continuous_fderiv (by simp)).integrable_of_hasCompactSupport
-      (hφc.fderiv ℝ)), integral_fderiv_eq_zero_of_hasCompactSupport (hφ.of_le (by simp)) hφc,
-      zero_apply]
+  have hint := integral_fderiv_apply_eq_zero_of_hasCompactSupport (μ := μ) (hφ.of_le (by simp))
+    hφc v
   rwa [hint, zero_smul, sub_zero, φ.integral_norm_fderiv_normed_apply_eq ψ h] at key
 
 variable (F p μ) in
@@ -249,8 +173,7 @@ private theorem exists_isSmoothingFamily [CompleteSpace F] {ι : Type*} [Finite 
   have hsupp : tsupport (φ.normed μ) ⊆ Metric.closedBall 0 t :=
     (tsupport_normed_ballBump_subset_ball (μ := μ) 0 ht).trans Metric.ball_subset_closedBall
   have hk' (v : E) : Integrable (fun x ↦ fderiv ℝ (φ.normed μ) x v) μ :=
-    (φ.continuous_fderiv_normed_apply v).integrable_of_hasCompactSupport
-      (hφc.fderiv_apply (𝕜 := ℝ) v)
+    integrable_fderiv_apply_of_hasCompactSupport (φ.contDiff_normed (n := 1)) hφc v
   have hnorm : ∫ x, ‖φ.normed μ x‖ ∂μ = 1 := by
     simp_rw [Real.norm_of_nonneg (φ.nonneg_normed _), φ.integral_normed]
   refine ⟨Lp.addConvolutionL μ p (hk.toL1 _), fun v ↦ Lp.addConvolutionL μ p ((hk' v).toL1 _),
@@ -283,10 +206,10 @@ private theorem IsSmoothingFamily.norm_one_sub_pow_apply_le (hT : IsSmoothingFam
     (r : ℕ) (u : Lp F p μ) (b : ℝ)
     (hb : ∀ h ∈ Metric.closedBall (0 : E) t, ‖incr F p μ h u‖ ≤ b) :
     ‖(1 - T ^ r) u‖ ≤ r * b := by
-  rw [← geom_sum_mul_neg, mul_apply_eq_comp]
-  refine (le_opNorm _ _).trans (mul_le_mul ?_ (hT.sub_le u b hb) (norm_nonneg _) r.cast_nonneg)
-  refine (norm_sum_le_of_le _ fun i _ ↦ norm_pow_le_pow hT.norm_le i).trans ?_
-  simp
+  have h := norm_pow_apply_sub_pow_apply_le T 1 u r (K := 1) (δ := b)
+    (fun k _ ↦ (norm_pow_le_pow hT.norm_le k).trans_eq (one_pow k)) fun k _ ↦ by
+      simpa [norm_sub_rev] using hT.sub_le u b hb
+  simpa [norm_sub_rev] using h
 
 omit [FiniteDimensional ℝ E] in
 private theorem IsSmoothingFamily.norm_pow_mul_sum_le (hT : IsSmoothingFamily t M T V K)
@@ -315,7 +238,7 @@ private theorem IsSmoothingFamily.exists_approx (hT : IsSmoothingFamily t M T V 
   have hgeom : T ^ r * ∑ i ∈ Finset.range r, A ^ i = 1 - A ^ r := by
     simpa [hA] using mul_neg_geom_sum A r
   refine ⟨(T ^ r * ∑ i ∈ Finset.range r, A ^ i) f, ?_, fun n hn v ↦ ?_⟩
-  · have h := norm_prod_apply_le (Ks := List.replicate r A) (D := incr F p μ) (u := f)
+  · have h := norm_list_prod_apply_le (Ks := List.replicate r A) (D := incr F p μ) (u := f)
       (s := Metric.closedBall (0 : E) t) (c := r)
       (B := 2 ^ r * r ^ r * (μ.modulusOfSmoothness p r f t).toReal)
       (fun K hK i ↦ by rw [List.eq_of_mem_replicate hK]; exact hAc i)
@@ -334,7 +257,7 @@ private theorem IsSmoothingFamily.exists_approx (hT : IsSmoothingFamily t M T V 
     refine ⟨((List.ofFn v).reverse.map K).prod (Q f), ?_, fun hv ↦ ?_⟩
     · rw [hg, mul_apply_eq_comp]
       exact hT.hasWeakIteratedLineDerivOn n v (Q f)
-    have h := norm_prod_apply_le (Ks := (List.ofFn v).reverse.map K) (D := incr F p μ)
+    have h := norm_list_prod_apply_le (Ks := (List.ofFn v).reverse.map K) (D := incr F p μ)
       (u := Q f) (s := Metric.closedBall (0 : E) t) (c := t⁻¹ * M)
       (B := 2 ^ r * (2 ^ n * n ^ n * (μ.modulusOfSmoothness p n f t).toReal)) ?_ ?_ ?_
     · simpa using h

@@ -56,24 +56,34 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {t : ℝ}
 
+/-- The `K`-functional of `f` at `t ^ r`, in `ℝ≥0∞`, as an infimum over Sobolev functions `u`. -/
+private theorem ofReal_kFunctional_lpSobolevGraph_eq_iInf (r : ℕ) (ht : 0 ≤ t) (f : Lp F p μ) :
+    ENNReal.ofReal ((lpSobolevGraph F μ ⊤ p r).kFunctional (t ^ r)
+        ((lpSobolevGraph F μ ⊤ p r).fstToSum
+          (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm f))) =
+      ⨅ u : (sobolevGraph μ ⊤ p F r).Carrier,
+        eLpNorm (⇑f - ⇑((sobolevGraph μ ⊤ p F r).value u)) p μ + ENNReal.ofReal t ^ r * ‖u‖ₑ := by
+  have hf : ⇑(castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm f) = f :=
+    funext (coeFn_castLpₗᵢ _ f)
+  rw [kFunctional_lpSobolevGraph_fstToSum r (pow_nonneg ht r), ENNReal.ofReal_iInf]
+  refine iInf_congr fun u ↦ ?_
+  rw [ENNReal.ofReal_add (norm_nonneg _) (by positivity), ENNReal.ofReal_mul (pow_nonneg ht r),
+    ENNReal.ofReal_pow ht, ofReal_norm, ofReal_norm, Lp.eNorm_def,
+    eLpNorm_congr_ae (Lp.coeFn_sub _ _), eLpNorm_restrict_coe_opens_top, hf]
+
 /-- **Lower bound for the Sobolev `K`-functional at every scale.** The modulus of order `r`
 is at most `2^r K(t^r, f; Lᵖ, W^{r,p})` for every `t ≥ 0`. -/
 theorem modulusOfSmoothness_le_kFunctional_lpSobolevGraph (r : ℕ) (ht : 0 ≤ t) (f : Lp F p μ) :
     μ.modulusOfSmoothness p r f t ≤ 2 ^ r * ENNReal.ofReal
       ((lpSobolevGraph F μ ⊤ p r).kFunctional (t ^ r) ((lpSobolevGraph F μ ⊤ p r).fstToSum
         (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm f))) := by
-  rw [kFunctional_lpSobolevGraph_fstToSum r (pow_nonneg ht r), ENNReal.ofReal_iInf,
+  rw [ofReal_kFunctional_lpSobolevGraph_eq_iInf r ht f,
     ENNReal.mul_iInf_of_ne (by positivity) (by finiteness)]
   refine le_iInf fun u ↦
     (modulusOfSmoothness_le_mul_eLpNorm_sub_add_mul_eNorm_highest f u t).trans ?_
-  rw [ENNReal.ofReal_add (norm_nonneg _) (by positivity), mul_add]
-  simp only [ENNReal.ofReal_mul (pow_nonneg ht r), ENNReal.ofReal_pow ht, ofReal_norm]
-  refine add_le_add (le_of_eq ?_) (le_trans ?_ (le_mul_of_one_le_left' (one_le_pow₀ one_le_two)))
-  · have hf : ⇑(castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm f) = f :=
-      funext (coeFn_castLpₗᵢ _ f)
-    rw [Lp.eNorm_def, eLpNorm_congr_ae (Lp.coeFn_sub _ _), eLpNorm_restrict_coe_opens_top,
-      hf]
-  · exact mul_le_mul_right (eNorm_le_iff_norm_le.mpr (norm_sobolevGraph_highest_apply_le u)) _
+  rw [mul_add]
+  refine add_le_add le_rfl (le_trans ?_ (le_mul_of_one_le_left' (one_le_pow₀ one_le_two)))
+  exact mul_le_mul_right (eNorm_le_iff_norm_le.mpr (norm_sobolevGraph_highest_apply_le u)) _
 
 /-- **Inhomogeneous lower bound for the Sobolev `K`-functional.** For `t ≥ 0` the same
 functional also controls the low-order term `min(1, t^r) ‖f‖ₚ` with constant one. -/
@@ -102,20 +112,6 @@ theorem modulusOfSmoothness_add_mul_eNorm_le_kFunctional_lpSobolevGraph_of_le_on
           (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm f))) := by
   simpa only [min_eq_right (pow_le_one₀ (n := r) bot_le (ENNReal.ofReal_le_one.2 ht₁))] using
     modulusOfSmoothness_add_mul_eNorm_le_kFunctional_lpSobolevGraph r ht f
-
-private theorem ofReal_kFunctional_lpSobolevGraph_le (r : ℕ) (ht : 0 ≤ t) (f : Lp F p μ)
-    (u : (sobolevGraph μ ⊤ p F r).Carrier) :
-    ENNReal.ofReal ((lpSobolevGraph F μ ⊤ p r).kFunctional (t ^ r)
-        ((lpSobolevGraph F μ ⊤ p r).fstToSum
-          (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm f))) ≤
-      eLpNorm (⇑f - ⇑((sobolevGraph μ ⊤ p F r).value u)) p μ + ENNReal.ofReal t ^ r * ‖u‖ₑ := by
-  have hf : ⇑(castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm f) = f :=
-    funext (coeFn_castLpₗᵢ _ f)
-  rw [kFunctional_lpSobolevGraph_fstToSum r (pow_nonneg ht r), ENNReal.ofReal_iInf]
-  refine (iInf_le _ u).trans_eq ?_
-  rw [ENNReal.ofReal_add (norm_nonneg _) (by positivity), ENNReal.ofReal_mul (pow_nonneg ht r),
-    ENNReal.ofReal_pow ht, ofReal_norm, ofReal_norm, Lp.eNorm_def,
-    eLpNorm_congr_ae (Lp.coeFn_sub _ _), eLpNorm_restrict_coe_opens_top, hf]
 
 variable (F p μ) in
 /-- **Johnen–Scherer upper bound on the whole space.** For `t > 0`, the Sobolev `K`-functional is at
@@ -148,7 +144,7 @@ theorem exists_kFunctional_lpSobolevGraph_le_modulusOfSmoothness_add_pow_mul_eNo
       rw [mul_assoc, ← Lp.eNorm_def, hX, mul_add (2 ^ n)]
       gcongr
       exact le_mul_of_one_le_left' (one_le_pow₀ one_le_two)
-  calc _ ≤ _ := ofReal_kFunctional_lpSobolevGraph_le r ht.le f u
+  calc _ ≤ _ := (ofReal_kFunctional_lpSobolevGraph_eq_iInf r ht.le f).trans_le (iInf_le _ u)
     _ ≤ C * X + ENNReal.ofReal t ^ r * (C * ∑ n ∈ Finset.range (r + 1),
         ENNReal.ofReal t⁻¹ ^ n * μ.modulusOfSmoothness p n f t) := by
       gcongr

@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.Tactic.Module
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SumIntegralComparisons.Dyadic
 import TauCeti.Basic.ENNReal.Real
@@ -61,8 +62,11 @@ the form in which the `ρ`-triangle inequality of `Lᵖ` lets them be summed.
 * `MeasureTheory.Measure.modulusOfSmoothness_rpow_min_le_lintegral_Ioi`: **Marchaud's inequality**.
 * `MeasureTheory.Measure.modulusOfSmoothness_rpow_min_le_lintegral_Ioc`: Marchaud's inequality
   with the integral over `[t, 1]` and the norm term, for every `f` and `k < r`.
-* `MeasureTheory.Measure.ofReal_pow_mul_modulusOfSmoothness_le`: for `1 ≤ p` and `k < r`, the
-  weighted modulus `t^(r - k) ω_k(f, t)_p` is bounded by `ω_r(f, t)_p + t^r ‖f‖_p` up to a constant.
+* `MeasureTheory.Measure.ofReal_pow_mul_modulusOfSmoothness_le_of_forall_exists_nsmul_eq`: for
+  `1 ≤ p` and `k < r`, the weighted modulus `t^(r - k) ω_k(f, t)_p` is bounded by
+  `ω_r(f, t)_p + t^r ‖f‖_p` up to a constant, on a normed group in which every `h` is `n` times an
+  element of norm at most `‖h‖ / n`; `MeasureTheory.Measure.ofReal_pow_mul_modulusOfSmoothness_le`
+  is the case of a real normed space.
 
 ## References
 
@@ -564,8 +568,9 @@ private theorem sum_two_inv_pow_sub_le_one (N : ℕ) :
 omit [NormedSpace ℝ F] in
 /-- The dilation bound turns the terms of the discrete Marchaud sum into those of a geometric sum
 dominated by its last term. -/
-private theorem pow_mul_modulusOfSmoothness_two_pow_mul_le [NormedSpace ℝ G] (hp : 1 ≤ p)
-    {N m : ℕ} (hm : m < N) (k d : ℕ) {t : ℝ} (hNt : 2 ^ N * ENNReal.ofReal t ≤ 1) :
+private theorem pow_mul_modulusOfSmoothness_two_pow_mul_le (hp : 1 ≤ p)
+    {N m : ℕ} (hm : m < N) (k d : ℕ) {t : ℝ} (hNt : 2 ^ N * ENNReal.ofReal t ≤ 1)
+    (hdiv : ∀ n : ℕ, n ≠ 0 → ∀ h : G, ∃ h' : G, n • h' = h ∧ ‖h'‖ ≤ ‖h‖ / n) :
     ENNReal.ofReal t ^ (d + 1) * ((2⁻¹ : ℝ≥0∞) ^ (m * k) *
         μ.modulusOfSmoothness p (k + d + 1) f (2 ^ m * t)) ≤
       2⁻¹ ^ (N - m) * μ.modulusOfSmoothness p (k + d + 1) f t := by
@@ -573,8 +578,9 @@ private theorem pow_mul_modulusOfSmoothness_two_pow_mul_le [NormedSpace ℝ G] (
   have h2 : (2⁻¹ : ℝ≥0∞) * 2 = 1 := ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top
   have hdil : μ.modulusOfSmoothness p (k + d + 1) f (2 ^ m * t) ≤
       (2 ^ m) ^ (k + d + 1) * μ.modulusOfSmoothness p (k + d + 1) f t := by
-    simpa [min_eq_left hp] using modulusOfSmoothness_mul_rpow_min_le (μ := μ) (p := p) f
-      (k + d + 1) (pow_ne_zero m two_ne_zero) t
+    simpa [min_eq_left hp] using
+      modulusOfSmoothness_mul_rpow_min_le_of_forall_exists_nsmul_eq (μ := μ) (p := p) f
+        (k + d + 1) (pow_ne_zero m two_ne_zero) t (hdiv _ (pow_ne_zero m two_ne_zero))
   obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_lt hm
   have hsmall : 2 ^ m * τ ≤ 2⁻¹ ^ (l + 1) := by
     calc 2 ^ m * τ = (2⁻¹ * 2) ^ (l + 1) * (2 ^ m * τ) := by rw [h2, one_pow, one_mul]
@@ -593,10 +599,12 @@ private theorem pow_mul_modulusOfSmoothness_two_pow_mul_le [NormedSpace ℝ G] (
         · exact pow_le_one hsmall₁ d
     _ = _ := by rw [one_mul, one_mul]
 
-/-- The case `0 < t ≤ 1` of `MeasureTheory.Measure.ofReal_pow_mul_modulusOfSmoothness_le`, from
+/-- The case `0 < t ≤ 1` of
+`MeasureTheory.Measure.ofReal_pow_mul_modulusOfSmoothness_le_of_forall_exists_nsmul_eq`, from
 Marchaud's inequality and the dilation bound. -/
-private theorem ofReal_pow_mul_modulusOfSmoothness_le_of_le_one [NormedSpace ℝ G] (hp : 1 ≤ p)
-    {k r : ℕ} (hkr : k < r) {t : ℝ} (ht : 0 < t) (ht₁ : t ≤ 1) :
+private theorem ofReal_pow_mul_modulusOfSmoothness_le_of_le_one (hp : 1 ≤ p)
+    {k r : ℕ} (hkr : k < r) {t : ℝ} (ht : 0 < t) (ht₁ : t ≤ 1)
+    (hdiv : ∀ n : ℕ, n ≠ 0 → ∀ h : G, ∃ h' : G, n • h' = h ∧ ‖h'‖ ≤ ‖h‖ / n) :
     ENNReal.ofReal t ^ (r - k) * μ.modulusOfSmoothness p k f t ≤
       (2 ^ (r + 1)) ^ (r - k) * (μ.modulusOfSmoothness p r f t +
         2 ^ k * (ENNReal.ofReal t ^ r * eLpNorm f p μ)) := by
@@ -625,7 +633,7 @@ private theorem ofReal_pow_mul_modulusOfSmoothness_le_of_le_one [NormedSpace ℝ
           μ.modulusOfSmoothness p (k + d + 1) f t +
             τ ^ (d + 1) * (2 ^ k * τ ^ k * eLpNorm f p μ)) := by
         refine mul_le_mul_right (add_le_add (sum_le_sum fun m hm ↦
-          pow_mul_modulusOfSmoothness_two_pow_mul_le f hp (mem_range.1 hm) k d hNt) ?_) _
+          pow_mul_modulusOfSmoothness_two_pow_mul_le f hp (mem_range.1 hm) k d hNt hdiv) ?_) _
         gcongr
     _ ≤ _ := by
         rw [← sum_mul, show τ ^ (d + 1) * (2 ^ k * τ ^ k * eLpNorm f p μ) =
@@ -637,12 +645,13 @@ private theorem ofReal_pow_mul_modulusOfSmoothness_le_of_le_one [NormedSpace ℝ
 
 `t ^ (r - k) ω_k(f, t)_p ≤ C (ω_r(f, t)_p + 2 ^ k t ^ r ‖f‖_p)`, `C = 2 ^ ((r + 1) (r - k))`,
 
-on a real normed space: the lower-order moduli, weighted by their scaling, are controlled by the
-modulus of order `r` at the same scale and the size of `f`. For `0 < t ≤ 1` this is Marchaud's
+provided every `h` is `n` times an element of norm at most `‖h‖ / n`, for each `n ≠ 0`, as on a
+real normed space or the torus: the lower-order moduli, weighted by their scaling, are controlled by
+the modulus of order `r` at the same scale and the size of `f`. For `0 < t ≤ 1` this is Marchaud's
 inequality combined with the dilation bound `ω_r(f, 2 ^ m t)_p ≤ 2 ^ (m r) ω_r(f, t)_p`. For `1 ≤ t`
 it follows from `ω_k(f, t)_p ≤ 2 ^ k ‖f‖_p`, and for `t ≤ 0` the left side vanishes. -/
-theorem ofReal_pow_mul_modulusOfSmoothness_le [NormedSpace ℝ G] (hp : 1 ≤ p) {k r : ℕ}
-    (hkr : k < r) (t : ℝ) :
+theorem ofReal_pow_mul_modulusOfSmoothness_le_of_forall_exists_nsmul_eq (hp : 1 ≤ p) {k r : ℕ}
+    (hkr : k < r) (t : ℝ) (hdiv : ∀ n : ℕ, n ≠ 0 → ∀ h : G, ∃ h' : G, n • h' = h ∧ ‖h'‖ ≤ ‖h‖ / n) :
     ENNReal.ofReal t ^ (r - k) * μ.modulusOfSmoothness p k f t ≤
       (2 ^ (r + 1)) ^ (r - k) * (μ.modulusOfSmoothness p r f t +
         2 ^ k * (ENNReal.ofReal t ^ r * eLpNorm f p μ)) := by
@@ -650,7 +659,7 @@ theorem ofReal_pow_mul_modulusOfSmoothness_le [NormedSpace ℝ G] (hp : 1 ≤ p)
   · rw [ENNReal.ofReal_of_nonpos ht, zero_pow (Nat.sub_ne_zero_of_lt hkr), zero_mul]
     exact bot_le
   rcases le_total t 1 with ht₁ | ht₁
-  · exact ofReal_pow_mul_modulusOfSmoothness_le_of_le_one f hp hkr ht ht₁
+  · exact ofReal_pow_mul_modulusOfSmoothness_le_of_le_one f hp hkr ht ht₁ hdiv
   calc ENNReal.ofReal t ^ (r - k) * μ.modulusOfSmoothness p k f t
       ≤ ENNReal.ofReal t ^ r * (2 ^ k * eLpNorm f p μ) := by
         gcongr
@@ -660,5 +669,16 @@ theorem ofReal_pow_mul_modulusOfSmoothness_le [NormedSpace ℝ G] (hp : 1 ≤ p)
             modulusOfSmoothness_le_two_pow_rpow_inv_mul (μ := μ) (p := p) f k t
     _ = 2 ^ k * (ENNReal.ofReal t ^ r * eLpNorm f p μ) := mul_left_comm _ _ _
     _ ≤ _ := le_mul_of_one_le_of_le (one_le_pow₀ (one_le_pow₀ one_le_two)) le_add_self
+
+/-- **Weighted lower-order moduli on a real normed space.** For `1 ≤ p ≤ ∞`, orders `k < r` and
+every `t`, `t ^ (r - k) ω_k(f, t)_p ≤ C (ω_r(f, t)_p + 2 ^ k t ^ r ‖f‖_p)` with
+`C = 2 ^ ((r + 1) (r - k))`. -/
+theorem ofReal_pow_mul_modulusOfSmoothness_le [NormedSpace ℝ G] (hp : 1 ≤ p) {k r : ℕ}
+    (hkr : k < r) (t : ℝ) :
+    ENNReal.ofReal t ^ (r - k) * μ.modulusOfSmoothness p k f t ≤
+      (2 ^ (r + 1)) ^ (r - k) * (μ.modulusOfSmoothness p r f t +
+        2 ^ k * (ENNReal.ofReal t ^ r * eLpNorm f p μ)) :=
+  ofReal_pow_mul_modulusOfSmoothness_le_of_forall_exists_nsmul_eq f hp hkr t fun _ hn h ↦
+    (TauCeti.exists_nsmul_eq_and_norm_eq_div h hn).imp fun _ hh ↦ ⟨hh.1, hh.2.le⟩
 
 end MeasureTheory.Measure

@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Normed.Operator.Bilinear
+import TauCeti.Analysis.Sobolev.WeakDeriv.Convolution.Basic
 import TauCeti.Analysis.Sobolev.GraphStep.Convolution
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -24,6 +27,14 @@ derivative `D ∈ Lᵖ` on the whole space, then for every integrable real kerne
 The kernel need not be smooth or compactly supported. The statement is the bundled convolution
 `W^{1,p} → W^{1,p}` of `TauCeti.Analysis.Sobolev.GraphStep.Convolution`, read through the classes
 in `Lᵖ`.
+
+For a smooth compactly supported kernel `φ` the derivative can instead fall on the kernel, for
+every `1 ≤ p ≤ ∞` and without assuming that `f` is weakly differentiable: convolution with `φ` on
+`Lᵖ` (`Lp.addConvolutionL`) maps `f` to a function with the weak derivative `(∂ᵥφ) ⋆ f` along `v`
+(`TauCeti.hasWeakLineDerivOn_addConvolutionL`). The convolutions with `φ` and with `∂ᵥφ` commute
+(`TauCeti.commute_addConvolutionL_fderiv`), so the weak derivatives along `v₁, …, vₙ` of the `n`-th
+power of convolution with `φ` are the products of the convolutions with the `∂_{vᵢ}φ`
+(`TauCeti.hasWeakIteratedLineDerivOn_addConvolutionL_pow`).
 -/
 
 public section
@@ -69,5 +80,71 @@ theorem HasWeakFDerivOn.convolutionLp (hp : p ≠ ∞) {k : E → ℝ} (hk : Int
     rw [weakFDeriv_mk, hD, convolution_congr _ hk.coeFn_toL1 .rfl,
       precompR_lsmul] at hv
     exact hv.trans (convolutionLp_ae_eq_convolution_coeFn hp hk D).symm
+
+section SmoothKernel
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+
+omit [μ.IsNegInvariant] in
+/-- **The weak derivative of a mollification on `Lᵖ`.** For a smooth compactly supported kernel `φ`
+and `u ∈ Lᵖ`, `1 ≤ p ≤ ∞`, the convolution `φ ⋆ u` has the weak derivative `(∂ᵥφ) ⋆ u` along `v`
+on the whole space. -/
+theorem hasWeakLineDerivOn_addConvolutionL {φ : E → ℝ} (hφ : ContDiff ℝ (⊤ : ℕ∞) φ)
+    (hφc : HasCompactSupport φ) (v : E) (hk : Integrable φ μ)
+    (hk' : Integrable (fun x ↦ fderiv ℝ φ x v) μ) (u : Lp F p μ) :
+    HasWeakLineDerivOn μ ⊤ (Lp.addConvolutionL μ p (hk.toL1 _) u)
+      (Lp.addConvolutionL μ p (hk'.toL1 _) u) v := by
+  have hu : LocallyIntegrable u μ := (Lp.memLp u).locallyIntegrable Fact.out
+  have hc : ContDiff ℝ 1 (φ ⋆[lsmul ℝ ℝ, μ] (u : E → F)) :=
+    hφc.contDiff_convolution_left _ (hφ.of_le (by simp)) hu
+  have h := (hc.contDiffOn (s := (⊤ : Opens E))).hasWeakFDerivOn_fderiv (μ := μ)
+    |>.hasWeakLineDerivOn v
+  refine (h.congr_ae ?_).congr_ae_deriv ?_
+  · exact ae_restrict_of_ae (Lp.coeFn_addConvolutionL_toL1 hk u).symm
+  · refine ae_restrict_of_ae ?_
+    filter_upwards [Lp.coeFn_addConvolutionL_toL1 hk' u] with x hx
+    rw [hx, hφc.fderiv_convolution_left_apply _ (hφ.of_le (by simp)) hu]
+
+omit [μ.IsNegInvariant] in
+/-- For a smooth compactly supported kernel `φ`, convolution with `∂ᵥφ` on `Lᵖ` commutes with
+convolution with `φ`. -/
+theorem commute_addConvolutionL_fderiv {φ : E → ℝ} (hφ : ContDiff ℝ (⊤ : ℕ∞) φ)
+    (hφc : HasCompactSupport φ) (v : E) (hk : Integrable φ μ)
+    (hk' : Integrable (fun x ↦ fderiv ℝ φ x v) μ) :
+    Commute (Lp.addConvolutionL (X := F) μ p (hk'.toL1 _))
+      (Lp.addConvolutionL μ p (hk.toL1 _)) := by
+  refine ContinuousLinearMap.ext fun u ↦ Lp.ext ?_
+  have hloc (w : Lp F p μ) : LocallyIntegrable w μ := (Lp.memLp w).locallyIntegrable Fact.out
+  have h := (hasWeakLineDerivOn_top_iff_convolution (hloc _) (hloc _)).1
+    (hasWeakLineDerivOn_addConvolutionL hφ hφc v hk hk' u) φ hφ hφc
+  exact (Lp.coeFn_addConvolutionL_toL1 hk' _).trans
+    ((Filter.EventuallyEq.of_eq h).trans (Lp.coeFn_addConvolutionL_toL1 hk _).symm)
+
+omit [μ.IsNegInvariant] in
+/-- The weak derivatives of `T ^ n u`, for `T` convolution with a smooth compactly supported kernel
+`φ` on `Lᵖ`, distribute over the factors `T`: along `v₁, …, vₙ` the weak derivative is the product
+of the convolutions with the `∂_{vᵢ} φ`. -/
+theorem hasWeakIteratedLineDerivOn_addConvolutionL_pow {φ : E → ℝ}
+    (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) (hφc : HasCompactSupport φ) (hk : Integrable φ μ)
+    (hk' : ∀ v, Integrable (fun x ↦ fderiv ℝ φ x v) μ) {n : ℕ} (v : Fin n → E) (u : Lp F p μ) :
+    HasWeakIteratedLineDerivOn μ ⊤ ((Lp.addConvolutionL μ p (hk.toL1 _) ^ n) u)
+      (((List.ofFn v).reverse.map fun w ↦
+        Lp.addConvolutionL μ p ((hk' w).toL1 _)).prod u) v := by
+  induction n generalizing u with
+  | zero =>
+    simpa using hasWeakIteratedLineDerivOn_self
+      (((Lp.memLp u).locallyIntegrable Fact.out).locallyIntegrableOn _) v
+  | succ n ih =>
+    have hcomm := ((commute_addConvolutionL_fderiv (F := F) (p := p) hφ hφc (v 0) hk
+      (hk' (v 0))).pow_right n).eq
+    have h1 := hasWeakLineDerivOn_addConvolutionL hφ hφc (v 0) hk (hk' (v 0))
+      ((Lp.addConvolutionL μ p (hk.toL1 _) ^ n) u)
+    rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, hcomm, ← pow_succ'] at h1
+    have h := HasWeakIteratedLineDerivOn.cons h1 (ih (Fin.tail v)
+      (Lp.addConvolutionL μ p ((hk' (v 0)).toL1 _) u))
+    rw [Fin.cons_self_tail] at h
+    simpa [List.ofFn_succ, Fin.tail_def] using h
+
+end SmoothKernel
 
 end TauCeti

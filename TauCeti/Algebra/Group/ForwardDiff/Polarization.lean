@@ -5,23 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Defs
-public import Mathlib.Algebra.Field.Defs
 public import TauCeti.Algebra.Group.ForwardDiff.List
-import Mathlib.Algebra.CharZero.Defs
 import Mathlib.Tactic.Abel
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 
 /-!
 # Kemperman's identity: mixed differences as combinations of iterated differences
 
-On a vector space over a field of characteristic zero, the mixed difference along `n` steps
-`h₀, …, hₙ₋₁` is a signed sum of translates of `n`-fold differences with a single step:
+On an additive commutative group, let `h₀, …, hₙ₋₁` be steps with `(j + 1) • eⱼ = hⱼ`. The mixed
+difference along the steps is a signed sum of translates of `n`-fold differences with a single
+step:
 
 `Δ_{h₀} ⋯ Δ_{hₙ₋₁} f (x) = ∑_J (-1)^{|J|} Δ_{s_J}^n f (x + ∑_{j ∈ J} hⱼ)`,
-`s_J = -∑_{j ∈ J} (j + 1)⁻¹ hⱼ`,
+`s_J = -∑_{j ∈ J} eⱼ`,
 
-the sum being over all subsets `J` of the steps. In any translation-invariant seminorm, mixed
+the sum being over all subsets `J` of the steps. On a vector space over a field of characteristic
+zero one can take `eⱼ = (j + 1)⁻¹ hⱼ`; the identity also applies to divisible groups such as the
+torus. In any translation-invariant seminorm, mixed
 differences are therefore controlled by the differences `Δ_h^n f` along a single step `h`, whose
 suprema are the moduli of smoothness.
 
@@ -42,14 +42,13 @@ open scoped fwdDiff
 
 namespace TauCeti
 
-/-- **Kemperman's identity.** The mixed difference along `h₀, …, hₙ₋₁` is the signed sum, over the
-subsets `J` of the steps, of the translates by `∑_{j ∈ J} hⱼ` of the `n`-fold differences with the
-single step `-∑_{j ∈ J} (j + 1)⁻¹ hⱼ`. -/
-theorem fwdDiffList_ofFn_eq_sum_fwdDiff_iter (K : Type*) {M G : Type*} [DivisionRing K]
-    [CharZero K] [AddCommGroup M] [Module K M] [AddCommGroup G] {n : ℕ} (h : Fin n → M)
-    (f : M → G) (x : M) :
+/-- **Kemperman's identity.** If `(j + 1) • eⱼ = hⱼ` for every `j`, the mixed difference along
+`h₀, …, hₙ₋₁` is the signed sum, over the subsets `J` of the steps, of the translates by
+`∑_{j ∈ J} hⱼ` of the `n`-fold differences with the single step `-∑_{j ∈ J} eⱼ`. -/
+theorem fwdDiffList_ofFn_eq_sum_fwdDiff_iter {M G : Type*} [AddCommGroup M] [AddCommGroup G]
+    {n : ℕ} {h e : Fin n → M} (he : ∀ j : Fin n, ((j : ℕ) + 1) • e j = h j) (f : M → G) (x : M) :
     fwdDiffList (List.ofFn h) f x = ∑ J : Finset (Fin n), (-1 : ℤ) ^ #J •
-      Δ_[-∑ j ∈ J, ((j : K) + 1)⁻¹ • h j]^[n] f (x + ∑ j ∈ J, h j) := by
+      Δ_[-∑ j ∈ J, e j]^[n] f (x + ∑ j ∈ J, h j) := by
   have hsign (J : Finset (Fin n)) : (-1 : ℤ) ^ #J * (-1) ^ n = (-1) ^ (n - #J) := by
     have hJ : #J ≤ n := by simpa using card_le_univ J
     rw [← pow_add]
@@ -77,12 +76,9 @@ theorem fwdDiffList_ofFn_eq_sum_fwdDiff_iter (K : Type*) {M G : Type*} [Division
     refine smul_eq_zero_of_right _ (sub_eq_zero.2 ?_)
     rw [sum_insert hJ, sum_insert hJ]
     congr 1
-    have hk0 : ((k : K) + 1) ≠ 0 := by exact_mod_cast k.succ_ne_zero
-    have hcancel : (k + 1) • (((k : K) + 1)⁻¹ • h ⟨k, hkn⟩) = h ⟨k, hkn⟩ := by
-      rw [← Nat.cast_smul_eq_nsmul K, smul_smul, Nat.cast_add, Nat.cast_one,
-        mul_inv_cancel₀ hk0, one_smul]
+    have hcancel : (k + 1) • e ⟨k, hkn⟩ = h ⟨k, hkn⟩ := he ⟨k, hkn⟩
     simp only [neg_add, smul_add, smul_neg, hcancel]
-    generalize (k + 1) • ∑ j ∈ J, ((j : K) + 1)⁻¹ • h j = T
+    generalize (k + 1) • ∑ j ∈ J, e j = T
     abel
 
 end TauCeti
