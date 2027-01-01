@@ -104,6 +104,6 @@ theorem exists_hasIwahoriFactorization_forall_isStrictlyPositive
       exact ⟨u, hU.le hu, ⟨z, hz⟩, v, hU'.le hv, rfl⟩
   · rw [hU, hU']
     exact (isStrictlyPositive_blockCocharacter hϖ hϖt
-      (fun _ _ _ _ h ↦ h) r).comap hψ.isInducing (ht t)
+      (fun _ _ _ _ h ↦ ofDual_lt_ofDual.2 h) r).comap hψ.isInducing (ht t)
 
 end BialgHom

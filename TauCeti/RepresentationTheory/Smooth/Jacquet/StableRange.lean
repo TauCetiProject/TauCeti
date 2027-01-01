@@ -60,6 +60,8 @@ If `A` is artinian and `ρ` is admissible, then every endomorphism of `V^K` is s
 * `Representation.IntertwiningMap.isCompl_ker_iInf_range_invariantsDoubleCosetOperator_pow`: the
   decomposition of `V^K`.
 * `Representation.IntertwiningMap.invariantsComap_surjective_of_range_pow_succ_eq`: Jacquet's lemma.
+* `Representation.IntertwiningMap.invariantsComap_domRestrict_stableRange_bijective`: `pr` maps the
+  stable range of `T_a` bijectively onto `W^{K_M}`.
 * `Representation.IntertwiningMap.invariantsDoubleCosetOperator_stableRangeEquiv_symm_apply`: the
   operators `T_b` on canonical lifts.
 * `Representation.IntertwiningMap.iInf_range_invariantsDoubleCosetOperator_pow_eq_of_commute`:
@@ -192,16 +194,16 @@ variable (hsurj : Function.Surjective pr)
   (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
   (hT : (ρ.invariantsDoubleCosetOperator K (φ a)).IsStable)
 
-/-- **The canonical lifting.** Let `ρ` be smooth, let `pr : V → W` be a surjective intertwining map
-with kernel `V(N)`, let the compact open subgroup `K`, of pro-order invertible in `A`, have an
-Iwahori factorization, and let `a` be a strictly positive element with `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)` such
-that `[K a K]` is stable on `V^K`. Then `pr` maps the stable range of `[K a K]` isomorphically onto
-the vectors of `W` fixed by `φ⁻¹(K)`. -/
-noncomputable def stableRangeEquiv :
-    (⨅ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ n) :
-      Submodule A (invariants (ρ.comp K.subtype))) ≃ₗ[A]
-      invariants (J.comp (K.comap φ).subtype) :=
-  .ofBijective _ <| pr.invariantsComap_domRestrict_bijective_of_isStable hsurj hker hK
+include hsurj hker hK hKo hf ha haK hT in
+/-- Let `ρ` be smooth, let `pr : V → W` be a surjective intertwining map with kernel `V(N)`, let the
+compact open subgroup `K`, of pro-order invertible in `A`, have an Iwahori factorization, and let
+`a` be a strictly positive element with `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)` such that `[K a K]` is stable on
+`V^K`. Then `pr` maps the stable range of `[K a K]` bijectively onto the vectors of `W` fixed by
+`φ⁻¹(K)`. -/
+theorem invariantsComap_domRestrict_stableRange_bijective :
+    Function.Bijective ((pr.invariantsComap K).domRestrict
+      (⨅ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ n))) :=
+  pr.invariantsComap_domRestrict_bijective_of_isStable hsurj hker hK
     hf.exists_eq_mul (fun _ h ↦ h.1) haK
     (Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).1
     (Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).2
@@ -209,6 +211,17 @@ noncomputable def stableRangeEquiv :
     (ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK
       (K.isOpen_conjAct_smul_subgroupOf hKo _))
     (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo _)) hT
+
+/-- **The canonical lifting.** Under the hypotheses of
+`Representation.IntertwiningMap.invariantsComap_domRestrict_stableRange_bijective`, this is the
+isomorphism of the stable range of `[K a K]` with the vectors of `W` fixed by `φ⁻¹(K)` that is given
+by `pr`. Its inverse is the canonical lifting. -/
+noncomputable def stableRangeEquiv :
+    (⨅ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ n) :
+      Submodule A (invariants (ρ.comp K.subtype))) ≃ₗ[A]
+      invariants (J.comp (K.comap φ).subtype) :=
+  .ofBijective _ <|
+    pr.invariantsComap_domRestrict_stableRange_bijective hsurj hker hK hKo hf ha haK hT
 
 @[simp]
 theorem stableRangeEquiv_apply (v : (⨅ n, LinearMap.range
@@ -427,7 +440,7 @@ positive. If `pr : V → W` is a surjective intertwining map that kills the vect
 `n ∈ N`, then `W` is an admissible representation of `M`. -/
 theorem IsAdmissible.of_surjective_of_forall_exists_hasIwahoriFactorization [IsArtinianRing A]
     [TopologicalSpace G] [SeparatelyContinuousMul G] {ρ : Representation A G V} [IsAdmissible ρ]
-    [TopologicalSpace M] [SeparatelyContinuousMul M] {J : Representation A M W}
+    [TopologicalSpace M] {J : Representation A M W}
     (hA : TauCeti.HasCofinalUnitProOrder A G) (hφ : IsInducing φ)
     (pr : IntertwiningMap (ρ.comp φ) J) (hsurj : Function.Surjective pr)
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
@@ -435,6 +448,7 @@ theorem IsAdmissible.of_surjective_of_forall_exists_hasIwahoriFactorization [IsA
       IsOpen (K : Set G) ∧ K.HasIwahoriFactorization N N' φ ∧ K.IsStrictlyPositive N N' φ a ∧
       ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ) :
     IsAdmissible J := by
+  have : SeparatelyContinuousMul M := hφ.separatelyContinuousMul φ
   refine IsAdmissible.of_surjective_of_coinvariantsKer_le hφ.continuous pr hsurj hN fun U _ ↦ ?_
   have hU : (U : Set M) ∈ 𝓝 1 := U.isOpen.mem_nhds U.one_mem
   rw [hφ.nhds_eq_comap, map_one] at hU

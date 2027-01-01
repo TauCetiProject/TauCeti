@@ -118,10 +118,11 @@ theorem IsAdmissible.toCoinvariants_unipotent [IsArtinianRing A] [IsAdmissible �
 representation of `G(E)` over an artinian ring `A` in which the pro-orders of small compact open
 subgroups are invertible, and let `pr : V → W` be a surjective `Z(λ)(E)`-equivariant map whose
 kernel is spanned by the vectors `u v - v` with `u ∈ U(λ)(E)`. Every neighbourhood of `1` contains a
-compact open subgroup `K` with an Iwahori factorization such that `V^K` is the direct sum of the
-kernel of `pr` and a subspace `S` that `pr` maps isomorphically onto the vectors fixed by
-`K ∩ Z(λ)(E)`. For every `t ≠ 0` in the maximal ideal, `S` is the stable range of `[K λ(t) K]`, and
-this operator is bijective on `S`. -/
+compact open subgroup `K` of pro-order invertible in `A`, with an Iwahori factorization and with
+`λ(t)` strictly positive for every `t ≠ 0` in the maximal ideal, such that `V^K` is the direct sum
+of the kernel of `pr` and a subspace `S` that `pr` maps isomorphically onto the vectors fixed by
+`K ∩ Z(λ)(E)`. For all these `t`, `S` is the stable range of `[K λ(t) K]`, and this operator is
+bijective on `S`. -/
 theorem IsAdmissible.exists_isCompl_ker_invariantsComap_unipotent [IsArtinianRing A]
     [IsAdmissible ρ] (hA : HasCofinalUnitProOrder A (WithConv (H →ₐ[E] E)))
     (pr : IntertwiningMap (ρ.comp (levi E l).subtype) J) (hsurj : Function.Surjective pr)
@@ -129,8 +130,12 @@ theorem IsAdmissible.exists_isCompl_ker_invariantsComap_unipotent [IsArtinianRin
     {s : Set (WithConv (H →ₐ[E] E))} (hs : s ∈ 𝓝 1) :
     ∃ K : Subgroup (WithConv (H →ₐ[E] E)), (K : Set (WithConv (H →ₐ[E] E))) ⊆ s ∧
       IsCompact (K : Set (WithConv (H →ₐ[E] E))) ∧ IsOpen (K : Set (WithConv (H →ₐ[E] E))) ∧
+      HasUnitProOrder A K ∧
       K.HasIwahoriFactorization (unipotent E l) (unipotent E l.oppositeCocharacter)
         (levi E l).subtype ∧
+      (∀ (ϖ : 𝒪[E]) (t : Eˣ), ϖ ∈ 𝓂[E] → (ϖ : E) = t →
+        K.IsStrictlyPositive (unipotent E l) (unipotent E l.oppositeCocharacter)
+          (levi E l).subtype ⟨pointsHom E l t, pointsHom_mem_levi t⟩) ∧
       ∃ S : Submodule A (invariants (ρ.comp K.subtype)),
         IsCompl (LinearMap.ker (pr.invariantsComap K)) S ∧
         Function.Bijective ((pr.invariantsComap K).domRestrict S) ∧
@@ -150,20 +155,18 @@ theorem IsAdmissible.exists_isCompl_ker_invariantsComap_unipotent [IsArtinianRin
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
   let t₀ : Eˣ := Units.mk0 (ϖ : E) (by simpa using hϖ.ne_zero)
   have ha₀ := ha ϖ t₀ ((IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit) rfl
-  refine ⟨K, hKK₀.trans hK₀s, hKc, hKo, hf, _,
+  refine ⟨K, hKK₀.trans hK₀s, hKc, hKo, hK, hf, ha, _,
     pr.isCompl_ker_iInf_range_invariantsDoubleCosetOperator_pow hker hK hKo hf
-      ha₀.mem_positiveSubmonoid ha₀.exists_pow_mul_mul_inv_mem (haK t₀) (hT t₀), ?_, ?_⟩
-  · have h := (pr.stableRangeEquiv hsurj hker hK hKo hf ha₀ (haK t₀) (hT t₀)).bijective
-    exact (congrArg Function.Bijective (funext fun v ↦ (pr.stableRangeEquiv_apply hsurj hker hK hKo
-      hf ha₀ (haK t₀) (hT t₀) v).trans (LinearMap.domRestrict_apply _ _ v).symm)).mp h
-  · intro ϖ' t hϖ' hϖt
-    have hat := ha ϖ' t hϖ' hϖt
-    have hcomm : Commute (pointsHom E l t₀) (pointsHom E l t) := (Commute.all t₀ t).map _
-    refine ⟨(pr.iInf_range_invariantsDoubleCosetOperator_pow_eq_of_commute hker hK hKo hf
-      ha₀.mem_positiveSubmonoid ha₀.exists_pow_mul_mul_inv_mem (haK t₀) hat.mem_positiveSubmonoid
-      hat.exists_pow_mul_mul_inv_mem (haK t) (hT t₀) (hT t) hcomm).symm,
-      pr.bijOn_invariantsDoubleCosetOperator_iInf_range_pow_of_commute hker hK hKo hf ha₀ (haK t₀)
-        (hT t₀) hat.mem_positiveSubmonoid (hn t) hcomm⟩
+      ha₀.mem_positiveSubmonoid ha₀.exists_pow_mul_mul_inv_mem (haK t₀) (hT t₀),
+    pr.invariantsComap_domRestrict_stableRange_bijective hsurj hker hK hKo hf ha₀ (haK t₀) (hT t₀),
+    fun ϖ' t hϖ' hϖt ↦ ?_⟩
+  have hat := ha ϖ' t hϖ' hϖt
+  have hcomm : Commute (pointsHom E l t₀) (pointsHom E l t) := (Commute.all t₀ t).map _
+  exact ⟨(pr.iInf_range_invariantsDoubleCosetOperator_pow_eq_of_commute hker hK hKo hf
+    ha₀.mem_positiveSubmonoid ha₀.exists_pow_mul_mul_inv_mem (haK t₀) hat.mem_positiveSubmonoid
+    hat.exists_pow_mul_mul_inv_mem (haK t) (hT t₀) (hT t) hcomm).symm,
+    pr.bijOn_invariantsDoubleCosetOperator_iInf_range_pow_of_commute hker hK hKo hf ha₀ (haK t₀)
+      (hT t₀) hat.mem_positiveSubmonoid (hn t) hcomm⟩
 
 omit [Algebra.FiniteType E H] in
 /-- **The double coset operators on the Jacquet module along a cocharacter.** Suppose that `U(λ)` is
