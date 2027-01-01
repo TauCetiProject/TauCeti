@@ -770,6 +770,31 @@ theorem Functor.precomposeLaxMonoidal_map_hom_app (F : C ⥤ D) [F.LaxMonoidal]
     ((F.precomposeLaxMonoidal).map α).hom.app X = α.hom.app (F.obj X) :=
   (rfl)
 
+/-- The canonical isomorphism `e.inverse ⋙ e.functor ⋙ F ≅ F` is monoidal if the counit of the
+equivalence `e` is. -/
+instance Equivalence.isMonoidal_invFunIdAssoc_hom (e : C ≌ D)
+    [e.functor.LaxMonoidal] [e.inverse.LaxMonoidal] [NatTrans.IsMonoidal e.counit]
+    (F : D ⥤ E) [F.LaxMonoidal] : NatTrans.IsMonoidal (e.invFunIdAssoc F).hom := by
+  have h : (e.invFunIdAssoc F).hom = (Functor.associator e.inverse e.functor F).inv ≫
+      Functor.whiskerRight e.counit F ≫ F.leftUnitor.hom := by
+    ext X
+    simp
+  rw [h]
+  infer_instance
+
+/-- The canonical isomorphism `e.functor ⋙ e.inverse ⋙ F ≅ F` is monoidal if the unit of the
+equivalence `e` is. -/
+instance Equivalence.isMonoidal_funInvIdAssoc_hom (e : C ≌ D)
+    [e.functor.LaxMonoidal] [e.inverse.LaxMonoidal] [NatTrans.IsMonoidal e.unit]
+    (F : C ⥤ E) [F.LaxMonoidal] : NatTrans.IsMonoidal (e.funInvIdAssoc F).hom := by
+  have : NatTrans.IsMonoidal e.unitIso.hom := inferInstanceAs (NatTrans.IsMonoidal e.unit)
+  have h : (e.funInvIdAssoc F).hom = (Functor.associator e.functor e.inverse F).inv ≫
+      Functor.whiskerRight e.unitIso.inv F ≫ F.leftUnitor.hom := by
+    ext X
+    simp
+  rw [h]
+  infer_instance
+
 /-- An equivalence of lax monoidal functors with monoidal counit identifies a lax monoidal functor
 with its round-trip precomposition. This is the monoidal version of the inverse of
 `Equivalence.invFunIdAssoc`. -/
@@ -777,32 +802,28 @@ def Equivalence.laxMonoidalRoundTripIso (e : C ≌ D)
     [e.functor.LaxMonoidal] [e.inverse.LaxMonoidal] [NatTrans.IsMonoidal e.counit]
     (F : LaxMonoidalFunctor D E) :
     F ≅ LaxMonoidalFunctor.of (e.inverse ⋙ (e.functor ⋙ F.toFunctor)) :=
-  have h : (e.invFunIdAssoc F.toFunctor).hom =
-      (Functor.associator e.inverse e.functor F.toFunctor).inv ≫
-        Functor.whiskerRight e.counit F.toFunctor ≫ F.toFunctor.leftUnitor.hom := by
-    ext X
-    simp
-  have : NatTrans.IsMonoidal (e.invFunIdAssoc F.toFunctor).hom := by
-    rw [h]
-    infer_instance
-  @LaxMonoidalFunctor.isoMk _ _ _ _ _ _ _ _ (e.invFunIdAssoc F.toFunctor).symm
-    (inferInstanceAs (NatTrans.IsMonoidal (e.invFunIdAssoc F.toFunctor).inv))
+  (@LaxMonoidalFunctor.isoMk _ _ _ _ _ _ (.of (e.inverse ⋙ (e.functor ⋙ F.toFunctor))) F
+    (e.invFunIdAssoc F.toFunctor) (e.isMonoidal_invFunIdAssoc_hom F.toFunctor)).symm
 
 /-- The round-trip comparison is induced by the inverse counit of the equivalence. -/
 @[simp]
 theorem Equivalence.laxMonoidalRoundTripIso_hom_app (e : C ≌ D)
     [e.functor.LaxMonoidal] [e.inverse.LaxMonoidal] [NatTrans.IsMonoidal e.counit]
     (F : LaxMonoidalFunctor D E) (X : D) :
-    (e.laxMonoidalRoundTripIso F).hom.hom.app X = F.map (e.counitIso.inv.app X) :=
-  e.invFunIdAssoc_inv_app F.toFunctor X
+    (e.laxMonoidalRoundTripIso F).hom.hom.app X = F.map (e.counitIso.inv.app X) := by
+  -- Unfolds `laxMonoidalRoundTripIso` and `LaxMonoidalFunctor.isoMk`.
+  change (e.invFunIdAssoc F.toFunctor).inv.app X = _
+  exact e.invFunIdAssoc_inv_app F.toFunctor X
 
 /-- The inverse of the round-trip comparison is induced by the counit of the equivalence. -/
 @[simp]
 theorem Equivalence.laxMonoidalRoundTripIso_inv_app (e : C ≌ D)
     [e.functor.LaxMonoidal] [e.inverse.LaxMonoidal] [NatTrans.IsMonoidal e.counit]
     (F : LaxMonoidalFunctor D E) (X : D) :
-    (e.laxMonoidalRoundTripIso F).inv.hom.app X = F.map (e.counitIso.hom.app X) :=
-  e.invFunIdAssoc_hom_app F.toFunctor X
+    (e.laxMonoidalRoundTripIso F).inv.hom.app X = F.map (e.counitIso.hom.app X) := by
+  -- Unfolds `laxMonoidalRoundTripIso` and `LaxMonoidalFunctor.isoMk`.
+  change (e.invFunIdAssoc F.toFunctor).hom.app X = _
+  exact e.invFunIdAssoc_hom_app F.toFunctor X
 
 /-- The round-trip comparison is natural in the lax monoidal functor. -/
 theorem Equivalence.laxMonoidalRoundTripIso_naturality (e : C ≌ D)
@@ -822,8 +843,9 @@ variable (e : C ≌ D) [e.functor.LaxMonoidal] [e.inverse.LaxMonoidal]
 
 /-- Precomposition by an equivalence of lax monoidal functors with monoidal unit and counit (in
 particular, a monoidal equivalence) is an equivalence on lax monoidal functors. The inverse
-precomposes by the inverse equivalence, and the unit and the counit are the round-trip comparisons
-`Equivalence.laxMonoidalRoundTripIso` of `e` and of `e.symm`. -/
+precomposes by the inverse equivalence. The unit is the round-trip comparison
+`Equivalence.laxMonoidalRoundTripIso`, and the counit is the monoidal version of
+`Equivalence.funInvIdAssoc`. -/
 -- The body is exposed so that the composites of the two functors reduce to round-trip
 -- precompositions; the component formulas of the unit and the counit are stated in terms of these.
 @[expose]
@@ -834,22 +856,28 @@ def Equivalence.precomposeLaxMonoidalEquivalence :
   unitIso := NatIso.ofComponents (fun F ↦ e.laxMonoidalRoundTripIso F) fun f ↦ by
     ext X
     exact e.laxMonoidalRoundTripIso_naturality f X
-  counitIso :=
-    -- By definition, `e.symm` exchanges the two functors of `e`, and its counit is `e.unitIso.inv`.
-    letI : e.symm.functor.LaxMonoidal := inferInstanceAs e.inverse.LaxMonoidal
-    letI : e.symm.inverse.LaxMonoidal := inferInstanceAs e.functor.LaxMonoidal
-    have : NatTrans.IsMonoidal e.unitIso.hom := inferInstanceAs (NatTrans.IsMonoidal e.unit)
-    have : NatTrans.IsMonoidal e.symm.counit :=
-      inferInstanceAs (NatTrans.IsMonoidal e.unitIso.inv)
-    (NatIso.ofComponents (fun F ↦ e.symm.laxMonoidalRoundTripIso F) fun f ↦ by
-      ext X
-      exact e.symm.laxMonoidalRoundTripIso_naturality f X).symm
+  counitIso := NatIso.ofComponents
+    (fun F ↦ @LaxMonoidalFunctor.isoMk _ _ _ _ _ _ (.of (e.functor ⋙ (e.inverse ⋙ F.toFunctor))) F
+      (e.funInvIdAssoc F.toFunctor) (e.isMonoidal_funInvIdAssoc_hom F.toFunctor)) fun {F G} f ↦ by
+    ext X
+    -- Unfolds the composite in `LaxMonoidalFunctor C E`, the two precompositions on morphisms and
+    -- `LaxMonoidalFunctor.isoMk`.
+    change f.hom.app (e.inverse.obj (e.functor.obj X)) ≫ (e.funInvIdAssoc G.toFunctor).hom.app X =
+      (e.funInvIdAssoc F.toFunctor).hom.app X ≫ f.hom.app X
+    rw [e.funInvIdAssoc_hom_app, e.funInvIdAssoc_hom_app]
+    exact (f.hom.naturality (e.unitInv.app X)).symm
   functor_unitIso_comp F := by
     ext X
-    exact (congrArg₂ (· ≫ ·) (e.laxMonoidalRoundTripIso_hom_app F (e.functor.obj X))
-      (e.symm.invFunIdAssoc_hom_app (e.functor ⋙ F.toFunctor) X)).trans
-        ((F.map_comp _ _).symm.trans
-          ((congrArg F.map (e.counitInv_functor_comp X)).trans (F.map_id _)))
+    -- Unfolds the composite in `LaxMonoidalFunctor C E`, the precomposition functor on morphisms,
+    -- the two `NatIso.ofComponents`, and `LaxMonoidalFunctor.isoMk` in the counit.
+    change (e.laxMonoidalRoundTripIso F).hom.hom.app (e.functor.obj X) ≫
+      (e.funInvIdAssoc (e.functor ⋙ F.toFunctor)).hom.app X = 𝟙 (F.obj (e.functor.obj X))
+    rw [e.laxMonoidalRoundTripIso_hom_app, e.funInvIdAssoc_hom_app]
+    -- Unfolds the objects and the morphism map of `e.functor ⋙ F.toFunctor`.
+    change F.map (e.counitInv.app (e.functor.obj X)) ≫ F.map (e.functor.map (e.unitInv.app X)) =
+      𝟙 (F.obj (e.functor.obj X))
+    rw [← F.map_comp, e.counitInv_functor_comp]
+    exact F.map_id _
 
 /-- The forward functor of monoidal precomposition is precomposition by the given functor. -/
 @[simp]
@@ -871,8 +899,10 @@ theorem Equivalence.precomposeLaxMonoidalEquivalence_inverse :
 theorem Equivalence.precomposeLaxMonoidalEquivalence_unitIso_hom_app_hom_app
     (F : LaxMonoidalFunctor D E) (X : D) :
     ((e.precomposeLaxMonoidalEquivalence (E := E)).unitIso.hom.app F).hom.app X =
-      F.map (e.counitIso.inv.app X) :=
-  e.laxMonoidalRoundTripIso_hom_app F X
+      F.map (e.counitIso.inv.app X) := by
+  -- Unfolds `precomposeLaxMonoidalEquivalence` and `NatIso.ofComponents`.
+  change (e.laxMonoidalRoundTripIso F).hom.hom.app X = _
+  exact e.laxMonoidalRoundTripIso_hom_app F X
 
 /-- The inverse of the unit of monoidal precomposition has the components of the inverse
 round-trip comparison, induced by the counit of the equivalence. -/
@@ -880,26 +910,34 @@ round-trip comparison, induced by the counit of the equivalence. -/
 theorem Equivalence.precomposeLaxMonoidalEquivalence_unitIso_inv_app_hom_app
     (F : LaxMonoidalFunctor D E) (X : D) :
     ((e.precomposeLaxMonoidalEquivalence (E := E)).unitIso.inv.app F).hom.app X =
-      F.map (e.counitIso.hom.app X) :=
-  e.laxMonoidalRoundTripIso_inv_app F X
+      F.map (e.counitIso.hom.app X) := by
+  -- Unfolds `precomposeLaxMonoidalEquivalence` and `NatIso.ofComponents`.
+  change (e.laxMonoidalRoundTripIso F).inv.hom.app X = _
+  exact e.laxMonoidalRoundTripIso_inv_app F X
 
-/-- The counit of monoidal precomposition has the components of the inverse round-trip comparison
-of `e.symm`, induced by the inverse unit of the equivalence. -/
+/-- The counit of monoidal precomposition has the components of `Equivalence.funInvIdAssoc`, induced
+by the inverse unit of the equivalence. -/
 @[simp]
 theorem Equivalence.precomposeLaxMonoidalEquivalence_counitIso_hom_app_hom_app
     (F : LaxMonoidalFunctor C E) (X : C) :
     ((e.precomposeLaxMonoidalEquivalence (E := E)).counitIso.hom.app F).hom.app X =
-      F.map (e.unitIso.inv.app X) :=
-  e.symm.invFunIdAssoc_hom_app F.toFunctor X
+      F.map (e.unitIso.inv.app X) := by
+  -- Unfolds `precomposeLaxMonoidalEquivalence`, `NatIso.ofComponents` and
+  -- `LaxMonoidalFunctor.isoMk`.
+  change (e.funInvIdAssoc F.toFunctor).hom.app X = _
+  exact e.funInvIdAssoc_hom_app F.toFunctor X
 
-/-- The inverse of the counit of monoidal precomposition has the components of the round-trip
-comparison of `e.symm`, induced by the unit of the equivalence. -/
+/-- The inverse of the counit of monoidal precomposition has the components of the inverse of
+`Equivalence.funInvIdAssoc`, induced by the unit of the equivalence. -/
 @[simp]
 theorem Equivalence.precomposeLaxMonoidalEquivalence_counitIso_inv_app_hom_app
     (F : LaxMonoidalFunctor C E) (X : C) :
     ((e.precomposeLaxMonoidalEquivalence (E := E)).counitIso.inv.app F).hom.app X =
-      F.map (e.unitIso.hom.app X) :=
-  e.symm.invFunIdAssoc_inv_app F.toFunctor X
+      F.map (e.unitIso.hom.app X) := by
+  -- Unfolds `precomposeLaxMonoidalEquivalence`, `NatIso.ofComponents` and
+  -- `LaxMonoidalFunctor.isoMk`.
+  change (e.funInvIdAssoc F.toFunctor).inv.app X = _
+  exact e.funInvIdAssoc_inv_app F.toFunctor X
 
 end PrecomposeEquivalence
 

@@ -14,12 +14,13 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pushforward
 # Pullback of tensor products with globally presented sheaves
 
 Let `F` be a continuous functor between small sites and `φ : S ⟶ F_* R` a morphism of
-sheaves of rings, with `S` and `R` commutative. Suppose the unit comparison `φ^*S ⟶ R`
-is invertible. This holds in particular when `F` is final.
+sheaves of rings, with `S` and `R` commutative.
 
-The canonical oplax tensor comparison `φ^*(M ⊗ N) ⟶ φ^*M ⊗ φ^*N` is invertible if either
-factor is free or has a global presentation by free sheaves. The other factor is arbitrary,
-and the generators and relations need not be finite. A presentation `P` gives the isomorphism
+The canonical oplax tensor comparison `φ^*(M ⊗ N) ⟶ φ^*M ⊗ φ^*N` is invertible if one
+factor is free or has a global presentation by free sheaves, provided that the unit comparison
+`φ^*S ⟶ R` becomes invertible after tensoring with the pullback of the other factor. This holds
+for every other factor when the unit comparison is itself invertible, in particular when `F` is
+final. The generators and relations need not be finite. A presentation `P` gives the isomorphism
 `P.pullbackTensorIso φ N` for a presented left factor or `P.pullbackTensorIsoRight φ M` for
 a presented right factor.
 
@@ -45,13 +46,11 @@ variable {C D : Type u} [SmallCategory C] [SmallCategory D]
   {F : C ⥤ D} [F.IsContinuous J K]
   {S : Sheaf J CommRingCat.{u}} {R : Sheaf K CommRingCat.{u}}
   (φ : ringCatSheaf S ⟶ (F.sheafPushforwardContinuous RingCat.{u} J K).obj (ringCatSheaf R))
-  [IsIso (pullbackObjUnitToUnit φ)]
 
 namespace TauCeti.SheafOfModules
 
 variable (I : Type u)
 
-omit [IsIso (pullbackObjUnitToUnit φ)] in
 /-- Pullback preserves the tensor product of `N` with a free left factor of any rank, provided that
 the unit comparison `φ^*S ⟶ R` becomes invertible after tensoring with `φ^*N`. -/
 theorem isIso_pullback_δ_free (N : SheafOfModules.{u} (ringCatSheaf S))
@@ -65,8 +64,10 @@ theorem isIso_pullback_δ_free (N : SheafOfModules.{u} (ringCatSheaf S))
     (freeCofan I) (isColimitFreeCofan I) N
     (fun _ ↦ (Functor.OplaxMonoidal.isIso_δ_tensorUnit_left_iff (pullback φ) N).2 inferInstance)
 
-/-- Pullback preserves the tensor product with a free right factor of any rank. -/
-theorem isIso_pullback_δ_free_right (M : SheafOfModules.{u} (ringCatSheaf S)) :
+/-- Pullback preserves the tensor product of `M` with a free right factor of any rank, provided that
+the unit comparison `φ^*S ⟶ R` becomes invertible after tensoring with `φ^*M`. -/
+theorem isIso_pullback_δ_free_right (M : SheafOfModules.{u} (ringCatSheaf S))
+    [IsIso (pullbackObjUnitToUnit φ ▷ (pullback φ).obj M)] :
     IsIso (Functor.OplaxMonoidal.δ (pullback φ) M (free I)) := by
   rw [← isIso_comp_left_iff ((pullback φ).map (β_ (free I) M).hom),
     pullback_map_braiding_hom_comp_δ φ (free I) M, isIso_comp_right_iff]
@@ -82,9 +83,11 @@ section Left
 
 variable {M : SheafOfModules.{u} (ringCatSheaf S)} (P : M.Presentation)
   (N : SheafOfModules.{u} (ringCatSheaf S))
+  [IsIso (pullbackObjUnitToUnit φ ▷ (pullback φ).obj N)]
 
 include P in
-/-- Pullback preserves the tensor product with a globally presented left factor. -/
+/-- Pullback preserves the tensor product of a globally presented left factor with `N`, provided
+that the unit comparison `φ^*S ⟶ R` becomes invertible after tensoring with `φ^*N`. -/
 theorem isIso_pullback_δ :
     IsIso (Functor.OplaxMonoidal.δ (pullback φ) M N) := by
   refine Functor.OplaxMonoidal.isIso_δ_of_isColimit_left (pullback φ) _ _ P.isColimit N ?_
@@ -108,9 +111,11 @@ section Right
 
 variable {N : SheafOfModules.{u} (ringCatSheaf S)} (P : N.Presentation)
   (M : SheafOfModules.{u} (ringCatSheaf S))
+  [IsIso (pullbackObjUnitToUnit φ ▷ (pullback φ).obj M)]
 
 include P in
-/-- Pullback preserves the tensor product with a globally presented right factor. -/
+/-- Pullback preserves the tensor product of `M` with a globally presented right factor, provided
+that the unit comparison `φ^*S ⟶ R` becomes invertible after tensoring with `φ^*M`. -/
 theorem isIso_pullback_δ_right :
     IsIso (Functor.OplaxMonoidal.δ (pullback φ) M N) := by
   refine Functor.OplaxMonoidal.isIso_δ_of_isColimit_right (pullback φ) _ _ P.isColimit M ?_
