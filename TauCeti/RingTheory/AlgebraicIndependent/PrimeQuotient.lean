@@ -10,8 +10,11 @@ public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 public import Mathlib.RingTheory.PrincipalIdealDomainOfPrime
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
-import Mathlib.Algebra.MvPolynomial.Equiv
-import TauCeti.Algebra.Polynomial.CommonXPower
+import TauCeti.RingTheory.KrullDimension.FiniteType
+import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
+import Mathlib.RingTheory.Adjoin.Polynomial.Basic
+import Mathlib.RingTheory.Algebraic.Basic
+import Mathlib.RingTheory.KrullDimension.Basic
 import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
 import Mathlib.RingTheory.UniqueFactorizationDomain.Ideal
 
@@ -20,8 +23,7 @@ import Mathlib.RingTheory.UniqueFactorizationDomain.Ideal
 
 No finite generation is needed for the following: in a domain of transcendence degree at most one
 over a field `k`, the quotient by every nonzero ideal is algebraic over `k`. If `k` is
-algebraically closed, the quotient by every nonzero prime ideal is `k`. Every nonzero
-prime ideal is maximal. Over any field,
+algebraically closed, the quotient by every nonzero prime ideal is `k`. Over any field,
 a unique factorisation domain of transcendence degree at most one is a principal ideal domain.
 
 These facts are used to determine the exponential maps on factorial domains of transcendence
@@ -34,52 +36,11 @@ open Polynomial
 
 namespace TauCeti
 
-private theorem exists_iterated_relation {k B : Type*} [Field k] [CommRing B] [Algebra k B]
-    (hB : Algebra.trdeg k B ≤ 1) (p x : B) :
-    ∃ F : k[X][X], F ≠ 0 ∧ eval₂ (aeval (R := k) x).toRingHom p F = 0 := by
-  let Φ : MvPolynomial (Fin 2) k →ₐ[k] B := MvPolynomial.aeval ![p, x]
-  have hdep : ¬ Function.Injective Φ := by
-    intro hinj
-    have h2 := (show AlgebraicIndependent k ![p, x] from hinj).lift_cardinalMk_le_trdeg
-    have h3 := h2.trans (Cardinal.lift_le.2 hB)
-    simp only [Cardinal.mk_fin, Cardinal.lift_one] at h3
-    norm_num at h3
-  obtain ⟨m, hm, hm0⟩ : ∃ m, Φ m = 0 ∧ m ≠ 0 := by
-    by_contra h
-    apply hdep
-    intro a b hab
-    by_contra hne
-    exact h ⟨a - b, by simp [map_sub, hab], sub_ne_zero.2 hne⟩
-  -- Rewrite the dependence relation as an iterated polynomial whose outer variable is p.
-  let U : MvPolynomial (Fin 2) k →+* k[X][X] :=
-    (Polynomial.mapRingHom (MvPolynomial.uniqueAlgEquiv k (Fin 1)).toRingHom).comp
-      (MvPolynomial.finSuccEquiv k 1).toRingHom
-  have hU : Function.Injective U :=
-    (Polynomial.map_injective _ (MvPolynomial.uniqueAlgEquiv k (Fin 1)).injective).comp
-      (MvPolynomial.finSuccEquiv k 1).injective
-  let ev : k[X][X] →+* B := eval₂RingHom (aeval (R := k) x).toRingHom p
-  have hev : ev.comp U = Φ.toRingHom := by
-    apply MvPolynomial.ringHom_ext
-    · intro c
-      simp [U, ev, Φ, MvPolynomial.finSuccEquiv_apply]
-    · intro i
-      refine Fin.cases ?_ (fun j ↦ ?_) i
-      · simp [U, ev, Φ, MvPolynomial.finSuccEquiv_X_zero]
-      · have hj : j = 0 := Subsingleton.elim _ _
-        subst hj
-        have hx : MvPolynomial.uniqueAlgEquiv k (Fin 1) (MvPolynomial.X 0) = X := by
-          simp
-        have h1 : MvPolynomial.finSuccEquiv k 1 (MvPolynomial.X 1) =
-            Polynomial.C (MvPolynomial.X 0) :=
-          MvPolynomial.finSuccEquiv_X_succ (j := 0)
-        simp [U, ev, Φ, h1, hx]
-  refine ⟨U m, fun h ↦ hm0 (hU (h.trans (map_zero U).symm)), ?_⟩
-  have := RingHom.congr_fun hev m
-  simpa [ev, hm] using this
+universe u v
 
 section Residue
 
-variable {k B : Type*} [Field k] [CommRing B] [IsDomain B] [Algebra k B]
+variable {k : Type u} {B : Type v} [Field k] [CommRing B] [IsDomain B] [Algebra k B]
 
 /-- Let `B` be a domain of transcendence degree at most one over a field `k`. For every nonzero
 ideal `P` of `B`, every element of `B / P` is algebraic over `k`. -/
@@ -87,35 +48,44 @@ theorem isAlgebraic_quotient_of_trdeg_le_one (hB : Algebra.trdeg k B ≤ 1)
     (P : Ideal B) (hP : P ≠ ⊥) (x : B ⧸ P) : IsAlgebraic k x := by
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
   obtain ⟨p, hpP, hp0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hP
-  obtain ⟨F, hF, hF0⟩ := exists_iterated_relation hB p x
-  let ev : k[X][X] →+* B := eval₂RingHom (aeval (R := k) x).toRingHom p
-  have hev0 : ev F = 0 := hF0
-  obtain ⟨n, q, hq, j, hj, hG0⟩ :=
-    TauCeti.Polynomial.exists_common_X_pow_factor (Set.univ : Set PUnit.{1}) (fun _ ↦ F)
-      ⟨PUnit.unit, Set.mem_univ _, hF⟩
-  let G := q j
-  have hG : F = X ^ n * G := hq j hj
-  have hGev : ev G = 0 := by
-    rw [hG, map_mul, map_pow] at hev0
-    have : ev X = p := by simp [ev]
-    rw [this] at hev0
-    exact (mul_eq_zero.1 hev0).resolve_left (pow_ne_zero n hp0)
-  refine ⟨G.coeff 0, hG0, ?_⟩
-  have hsplit := congrArg ev (X_mul_divX_add G)
-  rw [map_add, map_mul, hGev] at hsplit
-  have hq := congrArg (Ideal.Quotient.mk P) hsplit
-  have hpzero : Ideal.Quotient.mk P p = 0 := Ideal.Quotient.eq_zero_iff_mem.2 hpP
-  have hnat : Ideal.Quotient.mk P (aeval x (G.coeff 0)) =
-      aeval (Ideal.Quotient.mk P x) (G.coeff 0) := by
-    exact (Polynomial.aeval_algHom_apply (Ideal.Quotient.mkₐ k P) x (G.coeff 0)).symm
-  simp only [ev, coe_eval₂RingHom, eval₂_X, eval₂_C,
-    map_add, map_mul, map_zero, hpzero, zero_mul, zero_add] at hq
-  rw [← hnat]
-  exact hq
+  by_cases hx : IsAlgebraic k x
+  · exact hx.algHom (Ideal.Quotient.mkₐ k P)
+  · have hind : AlgebraicIndependent k ![x] := algebraicIndependent_iff_transcendental.2 hx
+    have hcard : Cardinal.lift.{0} (Algebra.trdeg k B) ≤
+        Cardinal.lift.{v} (Cardinal.mk (Fin 1)) := by
+      simpa using hB
+    have htb : IsTranscendenceBasis k ![x] :=
+      hind.isTranscendenceBasis_of_lift_trdeg_le_of_finite hcard
+    have hp : IsAlgebraic (Algebra.adjoin k (Set.range ![x])) p :=
+      htb.isAlgebraic.isAlgebraic p
+    obtain ⟨r, hr0, hr⟩ := hp.exists_ne_zero_dvd (mem_nonZeroDivisors_of_ne_zero hp0)
+    have hrange : Set.range ![x] = {x} := by
+      ext y
+      simp [eq_comm]
+    have hrmem : (r : B) ∈ Algebra.adjoin k {x} := hrange ▸ r.property
+    rw [Algebra.adjoin_singleton_eq_range_aeval] at hrmem
+    obtain ⟨q, hq⟩ := hrmem
+    -- Membership in the range means being a value of the homomorphism.
+    change aeval x q = (r : B) at hq
+    refine ⟨q, ?_, ?_⟩
+    · rintro rfl
+      apply hr0
+      apply Subtype.ext
+      simpa using hq.symm
+    · have hmem : (r : B) ∈ P := by
+        obtain ⟨t, ht⟩ := hr
+        -- The structure map of a subalgebra is its inclusion into the ambient ring.
+        change (r : B) = p * t at ht
+        rw [ht]
+        exact P.mul_mem_right t hpP
+      have hnat : Ideal.Quotient.mk P (aeval x q) = aeval (Ideal.Quotient.mk P x) q :=
+        (Polynomial.aeval_algHom_apply (Ideal.Quotient.mkₐ k P) x q).symm
+      rw [← hnat, hq]
+      exact Ideal.Quotient.eq_zero_iff_mem.2 hmem
 
 /-- Over an algebraically closed field `k`, the quotient of a domain of transcendence degree at
 most one by a nonzero prime ideal consists exactly of the images of `k`. -/
-theorem exists_algebraMap_sub_mem_of_trdeg_le_one [IsAlgClosed k] (hB : Algebra.trdeg k B ≤ 1)
+theorem exists_sub_algebraMap_mem_of_trdeg_le_one [IsAlgClosed k] (hB : Algebra.trdeg k B ≤ 1)
     (P : Ideal B) [P.IsPrime] (hP : P ≠ ⊥) (x : B) :
     ∃ c : k, x - algebraMap k B c ∈ P := by
   obtain ⟨c, hc⟩ := isIntegrallyClosedIn_iff_forall_isAlgebraic.1
@@ -124,25 +94,16 @@ theorem exists_algebraMap_sub_mem_of_trdeg_le_one [IsAlgClosed k] (hB : Algebra.
   refine ⟨c, Ideal.Quotient.eq.1 ?_⟩
   exact hc.symm
 
-/-- In a domain of transcendence degree at most one over a field, every nonzero prime ideal is
-maximal. -/
-theorem isMaximal_of_isPrime_of_trdeg_le_one (hB : Algebra.trdeg k B ≤ 1)
-    (P : Ideal B) [P.IsPrime] (hP : P ≠ ⊥) : P.IsMaximal := by
-  apply Ideal.Quotient.maximal_of_isField
-  refine ⟨⟨0, 1, zero_ne_one⟩, mul_comm, ?_⟩
-  intro a ha
-  have halg := isAlgebraic_quotient_of_trdeg_le_one hB P hP a
-  exact (halg.isIntegral.isUnit ha).exists_right_inv
-
 /-- A unique factorisation domain of transcendence degree at most one over a field
 is a principal ideal domain. -/
 theorem isPrincipalIdealRing_of_trdeg_le_one [UniqueFactorizationMonoid B]
     (hB : Algebra.trdeg k B ≤ 1) : IsPrincipalIdealRing B :=
   .of_prime_ne_bot fun P hP hP0 ↦ by
     obtain ⟨p, hpP, hp⟩ := hP.exists_mem_prime_of_ne_bot hP0
-    have : (Ideal.span {p}).IsPrime := (Ideal.span_singleton_prime hp.ne_zero).2 hp
-    have hmax := isMaximal_of_isPrime_of_trdeg_le_one hB (Ideal.span {p})
-      (by simpa using hp.ne_zero)
+    have : Ring.KrullDimLE 1 B := Ring.krullDimLE_iff.mpr
+      ((TauCeti.ringKrullDim_le_toENat_trdeg k B).trans
+        (WithBot.coe_le_coe.2 (Cardinal.toENat_le_one.2 hB)))
+    have hmax := hp.isMaximal_span_singleton
     rw [← hmax.eq_of_le hP.ne_top ((Ideal.span_singleton_le_iff_mem P).2 hpP)]
     exact ⟨⟨p, rfl⟩⟩
 

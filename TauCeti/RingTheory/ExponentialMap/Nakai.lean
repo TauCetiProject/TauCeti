@@ -67,8 +67,9 @@ private theorem coe_ne_zero_of_leadingCoeff {L : List φ.invariants} {u p : φ.i
   rw [hc, ht]
   simp [h]
 
-/-- If some multiple of `a` by factors satisfying the residue condition is a polynomial in `s`,
-while `a` itself is not, then modulo one of those factors `s` is congruent to an invariant. -/
+/-- If `p` satisfies the residue condition and divides `P(s)` but `C p` does not divide `P`,
+then `P` reduces to a nonzero relation for `s` modulo `p`, so `s` is congruent to an invariant
+modulo `p`. -/
 private theorem exists_dvd_sub_of_not_C_dvd (p : φ.invariants)
     (hclosed : ∀ x : A ⧸ Ideal.span {(p : A)},
       IsAlgebraic (residueImage φ p) x → x ∈ residueImage φ p)
@@ -91,23 +92,19 @@ private theorem exists_dvd_sub_of_not_C_dvd (p : φ.invariants)
     have hdiv : (p : A) ∣ ((P.coeff i : φ.invariants) : A) :=
       Ideal.mem_span_singleton.1 (Ideal.Quotient.eq_zero_iff_mem.1 hi')
     exact φ.isFactoriallyClosed_invariants.coe_dvd_coe_iff.1 hdiv
-  have hcomm : ∀ Q : φ.invariants[X],
-      aeval (Ideal.Quotient.mk I s) (Q.map f) =
-        Ideal.Quotient.mk I (aeval s Q) := by
-    intro Q
-    induction Q using Polynomial.induction_on' with
-    | add q r hq hr => simp [hq, hr]
-    | monomial n b =>
-      rw [map_monomial, aeval_monomial, aeval_monomial, map_mul, map_pow]
-      simp [f, I, Subalgebra.algebraMap_apply, AlgHom.coe_codRestrict]
+  have hcomm : (algebraMap K (A ⧸ I)).comp f =
+      (Ideal.Quotient.mk I).comp (algebraMap φ.invariants A) := rfl
   have hzero : aeval (Ideal.Quotient.mk I s) (P.map f) = 0 := by
-    rw [hcomm, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
+    rw [← Polynomial.map_aeval_eq_aeval_map (φ := f) (ψ := Ideal.Quotient.mk I) hcomm P s,
+      Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
     exact hdivA
   obtain ⟨μ, hμ⟩ := hclosed (Ideal.Quotient.mk I s) ⟨P.map f, hmap, hzero⟩
   refine ⟨μ, ?_⟩
   rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero]
   exact hμ.symm
 
+/-- If some multiple of `a` by factors satisfying the residue condition is a polynomial in `s`,
+while `a` itself is not, then modulo one of those factors `s` is congruent to an invariant. -/
 private theorem exists_dvd_sub_of_notMem_range
     (L : List φ.invariants)
     (hL : ∀ p ∈ L, (p : A) ≠ 0 ∧
@@ -206,13 +203,9 @@ private theorem exists_bijective_aeval_aux (n : ℕ) :
     have hneg : -(μ : A) ∈ φ.invariants := φ.invariants.neg_mem μ.property
     have hsub : s - (μ : A) = s + -(μ : A) := sub_eq_add_neg _ _
     have hpA : (p : A) ∈ A⁰ := mem_nonZeroDivisors_of_ne_zero hp0
-    have hdeg : φ.natDegree s₁ = φ.natDegree s := by
-      rw [← natDegree_mul_of_mem_invariants p.property hpA s₁, ← hs₁, hsub,
-        natDegree_add_of_mem_invariants _ hneg]
-    have hs₁loc : φ.IsLocalSlice s₁ := by
-      refine ⟨fun h ↦ hs.notMem_invariants ?_, hdeg.trans hs.natDegree_eq⟩
-      rw [← natDegree_eq_zero_iff] at h ⊢
-      rwa [← hdeg]
+    have hs₁loc : φ.IsLocalSlice s₁ :=
+      (isLocalSlice_mul_iff p.property hpA).1
+        (by rw [← hs₁, hsub]; exact (isLocalSlice_add_iff hneg).2 hs)
     have hlead : φ.leadingCoeff s = (p : A) * φ.leadingCoeff s₁ := by
       rw [← leadingCoeff_mul_of_mem_invariants p.property hpA s₁, ← hs₁, hsub,
         leadingCoeff_add_of_mem_invariants hs.notMem_invariants hneg]
@@ -280,7 +273,7 @@ private theorem mem_residueImage_of_isAlgebraic (hB : Algebra.trdeg k ψ.invaria
       ∃ c : k, Ideal.Quotient.mk I (b : A) = algebraMap k (A ⧸ I) c := by
     intro b
     obtain ⟨c, hc⟩ :=
-      exists_algebraMap_sub_mem_of_trdeg_le_one hB (Ideal.span {p}) hPB b
+      exists_sub_algebraMap_mem_of_trdeg_le_one hB (Ideal.span {p}) hPB b
     obtain ⟨t, ht⟩ := Ideal.mem_span_singleton.1 hc
     refine ⟨c, Ideal.Quotient.eq.2 (Ideal.mem_span_singleton.2 ⟨(t : A), ?_⟩)⟩
     exact congrArg (fun z : ψ.invariants ↦ (z : A)) ht
