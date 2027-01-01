@@ -133,16 +133,17 @@ def lift (x : S) (hx : x ^ 2 = algebraMap R S h * x + algebraMap R S t) :
     lift x hx (X R h t) = x := by
   simp [lift]
 
+end Lift
+
 /-- Two `R`-algebra maps out of `A_{h,t}` agreeing on `X` are equal. -/
-@[ext] theorem algHom_ext {f g : EquivariantAlgebra R h t →ₐ[R] S}
+@[ext] theorem algHom_ext {R : Type*} [CommRing R] {h t : R} {S : Type*} [Semiring S]
+    [Algebra R S] {f g : EquivariantAlgebra R h t →ₐ[R] S}
     (hfg : f (X R h t) = g (X R h t)) : f = g := by
   have : f.comp (equivAdjoinRoot R h t).symm.toAlgHom =
       g.comp (equivAdjoinRoot R h t).symm.toAlgHom :=
     AdjoinRoot.algHom_ext (by simpa using hfg)
   ext a
   simpa using AlgHom.congr_fun this (equivAdjoinRoot R h t a)
-
-end Lift
 
 /-! ### The basis `1, X` -/
 
@@ -192,8 +193,12 @@ instance instIsFrobenius : Coalgebra.IsFrobenius R (EquivariantAlgebra R h t) :=
 theorem counit_eq_lastCoeff :
     Coalgebra.counit (R := R) (A := EquivariantAlgebra R h t) =
       AdjoinRoot.lastCoeff (Polynomial.monic_X_sq_sub_C_mul_X_sub_C h t) ∘ₗ
-        (equivAdjoinRoot R h t).toLinearMap :=
-  AdjoinRoot.lastCoeffCoalgebra_counit _
+        (equivAdjoinRoot R h t).toLinearMap := by
+  ext a
+  rw [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply]
+  -- `instCoalgebra` is `AdjoinRoot.lastCoeffCoalgebra` on the synonym and `equivAdjoinRoot` is
+  -- `AlgEquiv.refl`, so `equivAdjoinRoot R h t a` is `a` itself and both sides are `lastCoeff a`.
+  exact LinearMap.congr_fun (AdjoinRoot.lastCoeffCoalgebra_counit _) a
 
 private theorem counit_root_pow {i : ℕ} (hi : i < 2) :
     Coalgebra.counit (R := R) (X R h t ^ i) = if i = 1 then 1 else 0 := by
