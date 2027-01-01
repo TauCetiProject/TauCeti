@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.RSK
+public import TauCeti.Combinatorics.Young.Schensted.Descent
 public import TauCeti.Combinatorics.Young.Schensted.GreeneTheorem
 import TauCeti.Data.Fintype.BigOperators
 
@@ -29,19 +30,26 @@ The numbers `is(σ)` and `ds(σ)` are the Greene invariants `(List.ofFn σ).maxU
 and `(List.ofFn σ).maxUnionLength (· > ·) 1` (see `List.le_maxUnionLength_one_iff`). The letters of
 a permutation are distinct, so its weakly increasing subsequences are strictly increasing.
 
+With the descent set of the inverse fixed to `S` and that of the permutation fixed to `T`,
+the count for given `is(σ)` and `ds(σ)` is instead a sum of products `d_μ(S) d_μ(T)` over
+the same shapes. Here `d_μ(S)` counts standard tableaux of shape `μ` with descent set `S`.
+
 ## Main statements
 
 * `Nat.card_perm_wordShape`: the number of permutations whose shape has a given property.
 * `Nat.card_perm_maxUnionLength_le_eq`, `Nat.card_perm_maxUnionLength_gt_eq`: the number of
   permutations with a given `is(σ)`, and with a given `ds(σ)`.
 * `Nat.card_perm_maxUnionLength_eq`: the number of permutations with given `is(σ)` and `ds(σ)`.
+* `Nat.card_perm_descentSet_pair_maxUnionLength`: the count with both lengths and both
+  descent sets fixed.
 
 ## References
 
 * C. Schensted, *Longest increasing and decreasing subsequences*, Canadian Journal of Mathematics 13
   (1961), 179–191.
+* C. Greene, *An extension of Schensted's theorem*, Advances in Math. 14 (1974), 254–265.
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 2, Cambridge University Press (1999),
-  Corollaries 7.23.12 and 7.23.18.
+  Corollaries 7.23.12 and 7.23.18 and Proposition 7.23.20.
 * C. Defant, AxiomMath/EnumerativeCombinatorics,
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. In
@@ -51,6 +59,8 @@ a permutation are distinct, so its weakly increasing subsequences are strictly i
   `Nat.card_perm_maxUnionLength_eq`, and
   `EnumerativeCombinatorics.sum_filter_rskShape_eq_sum_partition`, which also records the two
   descent sets, is the model for `Nat.card_perm_wordShape`.
+  The restricted-shape summation in `sum_card_descentSet_fundamentalQSym_eq_sum_schurFun`
+  also gives the descent-refined count, by taking a fixed pair of descent sets.
 -/
 
 public section
@@ -101,5 +111,33 @@ theorem card_perm_maxUnionLength_eq (n p q : ℕ) :
         standardCount (YoungDiagram.ofPartition μ) ^ 2 := by
   simpa only [List.maxUnionLength_le_eq_sum_rowLen, List.maxUnionLength_gt_eq_sum_colLen,
     sum_range_one] using card_perm_wordShape n fun μ => μ.rowLen 0 = p ∧ μ.colLen 0 = q
+
+/-- **Pairs of descent sets, refined by longest subsequences**: the permutations `σ` of `Fin n`
+with `Des(σ⁻¹) = S`, `Des(σ) = T`, longest increasing subsequence of length `p` and longest
+decreasing subsequence of length `q` number `∑ d_μ(S) d_μ(T)` over the partitions `μ` of `n`
+whose diagram has first row `p` and first column `q`. Here `d_μ(S)` counts standard tableaux
+of shape `μ` with descent set `S`. The weakly increasing filter measures the strictly
+increasing length because the letters of `σ` are distinct. -/
+theorem card_perm_descentSet_pair_maxUnionLength (n p q : ℕ) (S T : Finset ℕ) :
+    #{σ : Equiv.Perm (Fin n) |
+        descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T ∧
+          (List.ofFn σ).maxUnionLength (· ≤ ·) 1 = p ∧
+            (List.ofFn σ).maxUnionLength (· > ·) 1 = q} =
+      ∑ μ : n.Partition with
+          (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
+            (YoungDiagram.ofPartition μ).colLen 0 = q,
+        standardDescentCount (YoungDiagram.ofPartition μ) S *
+          standardDescentCount (YoungDiagram.ofPartition μ) T := by
+  classical
+  simp only [List.maxUnionLength_le_eq_sum_rowLen, List.maxUnionLength_gt_eq_sum_colLen,
+    sum_range_one, ← Equiv.Perm.ofPartition_rsk_apply, ← card_perm_rsk_fst_eq_descentSet_pair]
+  have h := Finset.sum_card_fiberwise_eq_card_filter
+    ({σ : Equiv.Perm (Fin n) | descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T})
+    ({μ : n.Partition |
+      (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
+        (YoungDiagram.ofPartition μ).colLen 0 = q})
+    (fun σ : Equiv.Perm (Fin n) => (rsk n σ).1)
+  simpa only [Finset.filter_filter, Finset.mem_filter, Finset.mem_univ, true_and,
+    and_assoc, and_left_comm, and_comm] using h.symm
 
 end Nat
