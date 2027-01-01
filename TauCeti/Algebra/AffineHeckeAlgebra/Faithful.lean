@@ -7,38 +7,48 @@ module
 
 public import TauCeti.Algebra.AffineHeckeAlgebra.Laurent
 
-import TauCeti.Algebra.AffineHeckeAlgebra.Finite
+import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import Mathlib.LinearAlgebra.Pi
+import TauCeti.Algebra.Algebra.Subalgebra.MulAdjoin
+import TauCeti.RingTheory.MvPolynomial.Demazure.Laurent.Permutations
+import TauCeti.GroupTheory.Coxeter.Matsumoto
+import TauCeti.GroupTheory.Perm.Coxeter
 
 /-!
 # Faithfulness of the affine Hecke Laurent representation
 
-For a commutative ring and a unit `v`, the Laurent representation of the affine Hecke algebra
-at parameter `v ^ 2` is injective. The cross relations put any element in the span of Laurent
-multiples of the finite Hecke basis. This uses Laurent coefficients on the left, while
-`TauCeti.TypeAHeckeAlgebra.bernsteinBasis` is the right-coefficient basis of the operator algebra.
-Faithfulness follows from `TauCeti.TypeAHeckeAlgebra.linearIndependent_laurentRepresentation_Tw`
-for the finite basis operators.
+Over a commutative ring, the Laurent representation of the affine Hecke algebra is injective
+at every unit parameter. The cross and braid relations yield a spanning family consisting of
+Laurent multiples of reduced-word products of the `T i`. The images are independent because
+their Laurent span contains a regular multiple of every permutation operator.
 
 ## References
 
 * I. G. Macdonald, *Affine Hecke Algebras and Orthogonal Polynomials*, Cambridge Tracts in
-  Mathematics 157, 2003, §4.3, for the polynomial action and the use of permutation operators
-  to prove faithfulness of the basic representation.
+  Mathematics 157, 2003, §4.2, (4.2.7)–(4.2.8), for the Bernstein decomposition and relation,
+  and §4.3 for the polynomial action and faithfulness via permutation operators.
+* The spanning argument adapts the right-coefficient proof in
+  `TauCeti.Algebra.TypeAHeckeAlgebra.Bernstein` to left coefficients.
+* The permutation-operator argument is shared with
+  `TauCeti.TypeAHeckeAlgebra.linearIndependent_laurentRepresentation_Tw`.
 -/
 
 public section
 
 namespace TauCeti.AffineHeckeAlgebra
 
-open BraidGroup TypeAHeckeAlgebra
+open BraidGroup CoxeterSystem
 
 variable {k : Type*} [CommRing k] {n : ℕ}
 
 local notation "L" => LaurentRing k (Fin n)
 
-section CrossRelations
-
 variable {q : kˣ}
+
+local notation "A" => AffineHeckeAlgebra k q n
+local notation "ℓ" => laurentMap k q n
+local notation "N" => Subalgebra.toSubmodule (AlgHom.range (laurentMap k q n))
+local notation "U[" i "]" => Submodule.span k ({1, T (q := q) i} : Set A)
 
 private theorem exists_T_mul_X_eq (i : Fin (n - 1)) (r : Fin n) :
     ∃ b : L, T (q := q) i * X r =
@@ -74,137 +84,188 @@ private theorem exists_T_mul_Xinv_eq (i : Fin (n - 1)) (r : Fin n) :
       simp only [mul_assoc, X_mul_Xinv, mul_one, map_neg, map_mul,
         laurentMap_inv_unitX, sub_eq_add_neg, invX]
 
-/-- A simple affine Hecke generator moves past a Laurent coefficient, up to another
-Laurent coefficient. -/
-private theorem exists_T_mul_laurentMap_eq (i : Fin (n - 1)) (p : L) :
-    ∃ a b : L, T (q := q) i * laurentMap k q n p =
-      laurentMap k q n a * T i + laurentMap k q n b := by
-  let l := laurentMap k q n
-  have hp : l p ∈ Algebra.adjoin k (Set.range X ∪ Set.range Xinv) :=
-    range_laurentMap (k := k) (q := q) (n := n) ▸ (show l p ∈ l.range from ⟨p, rfl⟩)
-  generalize l p = x at hp ⊢
-  induction hp using Algebra.adjoin_induction with
-  | mem x hx =>
-    rcases hx with ⟨r, rfl⟩ | ⟨r, rfl⟩
+private theorem span_one_T_mul_range_laurentMap_le (i : Fin (n - 1)) :
+    U[i] * N ≤ N * U[i] := by
+  rw [range_laurentMap]
+  apply Submodule.mul_toSubmodule_adjoin_le
+  rw [← range_laurentMap (k := k) (q := q) (n := n)]
+  intro g hg u hu
+  have hgN : g ∈ N := by
+    rw [Subalgebra.mem_toSubmodule, range_laurentMap]
+    exact Algebra.subset_adjoin hg
+  have hOne : (1 : A) ∈ U[i] := Submodule.subset_span (by simp)
+  have hT : (T i : A) ∈ U[i] := Submodule.subset_span (by simp)
+  have hTg : T i * g ∈ N * U[i] := by
+    have exchange (a b : L) (h : T i * g = ℓ a * T i + ℓ b) : T i * g ∈ N * U[i] := by
+      rw [h, ← mul_one (ℓ b)]
+      exact add_mem (Submodule.mul_mem_mul ⟨a, rfl⟩ hT)
+        (Submodule.mul_mem_mul ⟨b, rfl⟩ hOne)
+    rcases hg with ⟨r, rfl⟩ | ⟨r, rfl⟩
     · obtain ⟨b, hb⟩ := exists_T_mul_X_eq (q := q) i r
-      exact ⟨LaurentRing.X _, b, by simpa only [laurentMap_X] using hb⟩
-    · exact exists_T_mul_Xinv_eq i r
-  | algebraMap c =>
-    exact ⟨algebraMap k L c, 0, by
-      rw [map_zero, add_zero, AlgHom.commutes]
-      exact (Algebra.commutes c (T i)).symm⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨a, b, ha⟩ := hx
-    obtain ⟨c, d, hc⟩ := hy
-    refine ⟨a + c, b + d, ?_⟩
-    rw [mul_add, ha, hc, map_add, map_add, add_mul]
-    abel
-  | mul x y _ hy hx hy' =>
-    have hyL : y ∈ l.range := (range_laurentMap (k := k) (q := q) (n := n)).symm ▸ hy
-    obtain ⟨z, rfl⟩ := hyL
-    obtain ⟨a, b, ha⟩ := hx
-    obtain ⟨c, d, hc⟩ := hy'
-    refine ⟨a * c, a * d + b * z, ?_⟩
-    rw [← mul_assoc, ha, add_mul, mul_assoc (l a), hc]
-    simp only [mul_add, map_add, map_mul, mul_assoc, add_assoc, l, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe]
+      exact exchange (LaurentRing.X _) b (by simpa only [laurentMap_X] using hb)
+    · obtain ⟨a, b, hab⟩ := exists_T_mul_Xinv_eq (q := q) i r
+      exact exchange a b hab
+  obtain ⟨a, b, rfl⟩ := Submodule.mem_span_pair.mp hu
+  rw [add_mul, smul_mul_assoc, smul_mul_assoc, one_mul]
+  exact add_mem (Submodule.smul_mem _ _ (by simpa using Submodule.mul_mem_mul hgN hOne))
+    (Submodule.smul_mem _ _ hTg)
 
-end CrossRelations
+private noncomputable def Tw (q : kˣ) (n : ℕ) :
+    Equiv.Perm (Fin n) → AffineHeckeAlgebra k q n :=
+  (existsUnique_reducedWordLift (permCoxeterSystem n) (T (q := q))
+    (prod_map_braidWord_coxeterMatrixA (T (q := q))
+      (fun h ↦ (commute_T h).eq) T_braid)).exists.choose
 
-section LaurentRepresentation
+private theorem Tw_wordProd {ω : List (Fin (n - 1))} (hω : (permCoxeterSystem n).IsReduced ω) :
+    Tw q n ((permCoxeterSystem n).wordProd ω) = (ω.map (T (q := q))).prod :=
+  (existsUnique_reducedWordLift (permCoxeterSystem n) (T (q := q))
+    (prod_map_braidWord_coxeterMatrixA (T (q := q))
+      (fun h ↦ (commute_T h).eq) T_braid)).exists.choose_spec ω hω
 
-variable {v : kˣ}
+private theorem Tw_one : Tw q n 1 = 1 := by
+  simpa using Tw_wordProd (q := q) (ω := []) (by simp [CoxeterSystem.IsReduced])
 
-local notation "A" => AffineHeckeAlgebra k (v ^ 2) n
-local notation "P" => Equiv.Perm (Fin n)
-local notation "ℓ" => laurentMap k (v ^ 2) n
-local notation "φ" => toAffineHeckeAlgebra v n
+private theorem T_mul_Tw_of_not_isLeftDescent {w : Equiv.Perm (Fin n)} {i : Fin (n - 1)}
+    (h : ¬(permCoxeterSystem n).IsLeftDescent w i) :
+    T i * Tw q n w = Tw q n ((permCoxeterSystem n).simple i * w) := by
+  obtain ⟨ω, hω, rfl⟩ := (permCoxeterSystem n).exists_isReduced w
+  simpa only [wordProd_cons, List.map_cons, List.prod_cons, Tw_wordProd hω] using
+    (Tw_wordProd (q := q)
+      ((permCoxeterSystem n).isReduced_cons_of_not_isLeftDescent h hω rfl)).symm
 
-private noncomputable def sumLaurentMulTw (v : kˣ) (n : ℕ) :
-    (Equiv.Perm (Fin n) → LaurentRing k (Fin n)) →ₗ[k] AffineHeckeAlgebra k (v ^ 2) n :=
-  ∑ w, LinearMap.mulRight k (toAffineHeckeAlgebra v n (Tw v (permCoxeterSystem n) w)) ∘ₗ
-    (laurentMap k (v ^ 2) n).toLinearMap ∘ₗ LinearMap.proj w
+local notation "H" => Submodule.span k (Set.range (Tw q n))
 
-private theorem sumLaurentMulTw_apply (c : P → L) :
-    sumLaurentMulTw v n c = ∑ w, ℓ (c w) * φ (Tw v (permCoxeterSystem n) w) := by
-  simp [sumLaurentMulTw]
+private theorem T_mul_Tw_mem_span_range_Tw (i : Fin (n - 1)) (w : Equiv.Perm (Fin n)) :
+    T i * Tw q n w ∈ H := by
+  by_cases hd : (permCoxeterSystem n).IsLeftDescent w i
+  · have hd' := (permCoxeterSystem n).isLeftDescent_iff_not_isLeftDescent_mul.mp hd
+    have hw : T i * Tw q n ((permCoxeterSystem n).simple i * w) = Tw q n w := by
+      rw [T_mul_Tw_of_not_isLeftDescent hd',
+        (permCoxeterSystem n).simple_mul_simple_cancel_left]
+    have hmul : T i * Tw q n w =
+        ((q : k) - 1) • Tw q n w + (q : k) • Tw q n ((permCoxeterSystem n).simple i * w) :=
+      calc
+        _ = T i * (T i * Tw q n ((permCoxeterSystem n).simple i * w)) :=
+          congrArg (T i * ·) hw.symm
+        _ = _ := by
+          rw [← mul_assoc, T_mul_self, add_mul, smul_mul_assoc, hw, ← Algebra.smul_def]
+    rw [hmul]
+    exact add_mem (Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self w)))
+      (Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self _)))
+  · rw [T_mul_Tw_of_not_isLeftDescent hd]
+    exact Submodule.subset_span (Set.mem_range_self _)
 
-private theorem laurentMap_mul_toAffineHeckeAlgebra_mem_range_sumLaurentMulTw
-    (p : L) (a : TypeAHeckeAlgebra k v n) :
-    ℓ p * φ a ∈ LinearMap.range (sumLaurentMulTw v n) := by
-  have ha : a ∈ Submodule.span k (Set.range (Tw v (permCoxeterSystem n))) := by
-    rw [span_range_Tw]
-    trivial
-  refine (Submodule.map_span_le (LinearMap.mulLeft k (ℓ p) ∘ₗ (φ).toLinearMap) _ _).2
-    ?_ (Submodule.mem_map_of_mem ha)
-  rintro _ ⟨w, rfl⟩
-  simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, AlgHom.toLinearMap_apply]
-  classical
-  exact ⟨Pi.single w p, by
-    rw [sumLaurentMulTw_apply, Finset.sum_eq_single w]
-    · simp
-    · intro j _ hj
-      simp [Pi.single_eq_of_ne hj]
-    · simp⟩
-
-private theorem sumLaurentMulTw_surjective :
-    Function.Surjective (sumLaurentMulTw (k := k) v n) := by
-  let S := LinearMap.range (sumLaurentMulTw (k := k) v n)
-  have hlaurent (p : L) {x : A} (hx : x ∈ S) : ℓ p * x ∈ S := by
-    obtain ⟨c, rfl⟩ := hx
-    exact ⟨fun w ↦ p * c w, by
-      simp only [sumLaurentMulTw_apply, Finset.mul_sum, map_mul, mul_assoc]⟩
-  have hstable (a : A) : ∀ x ∈ S, a * x ∈ S := by
+private theorem range_laurentMap_mul_span_range_Tw_eq_top : N * H = ⊤ := by
+  have hOne : (1 : A) ∈ H := by
+    rw [← Tw_one (q := q) (n := n)]
+    exact Submodule.subset_span (Set.mem_range_self 1)
+  have hN : N * (N * H) ≤ N * H := by
+    simpa only [mul_one] using
+      Subalgebra.toSubmodule_mul_mul_mul_le (laurentMap k q n).range H 1
+  have hStable (a : A) : ∀ x ∈ N * H, a * x ∈ N * H := by
     induction a using AffineHeckeAlgebra.induction_on with
     | algebraMap c =>
       intro x hx
-      simpa only [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul] using
-        Submodule.smul_mem _ c hx
+      rw [← Algebra.smul_def]
+      exact Submodule.smul_mem _ c hx
     | T i =>
-      rintro _ ⟨c, rfl⟩
-      have hTi : T i = φ ((v : k) • TypeAHeckeAlgebra.T v i) := by
-        simp [smul_smul]
-      rw [sumLaurentMulTw_apply, Finset.mul_sum]
-      refine Submodule.sum_mem S fun w _ ↦ ?_
-      obtain ⟨p, b, hp⟩ := exists_T_mul_laurentMap_eq i (c w)
-      rw [← mul_assoc, hp, add_mul, mul_assoc (ℓ p), hTi, ← map_mul]
-      exact add_mem (laurentMap_mul_toAffineHeckeAlgebra_mem_range_sumLaurentMulTw _ _)
-        (laurentMap_mul_toAffineHeckeAlgebra_mem_range_sumLaurentMulTw _ _)
+      intro x hx
+      have hUH : U[i] * H ≤ H := by
+        rw [Submodule.span_mul_span, Submodule.span_le]
+        rintro _ ⟨u, hu, _, ⟨w, rfl⟩, rfl⟩
+        rcases Set.mem_insert_iff.mp hu with rfl | hu
+        · simpa only [one_mul] using Submodule.subset_span (Set.mem_range_self w)
+        · obtain rfl := Set.mem_singleton_iff.mp hu
+          exact T_mul_Tw_mem_span_range_Tw i w
+      have hUN : U[i] * N ≤ N * U[i] :=
+        span_one_T_mul_range_laurentMap_le (k := k) (q := q) i
+      have h : U[i] * (N * H) ≤ N * H := calc
+        _ = (U[i] * N) * H := (mul_assoc ..).symm
+        _ ≤ (N * U[i]) * H := by
+          gcongr
+        _ = N * (U[i] * H) := mul_assoc ..
+        _ ≤ N * H := by
+          gcongr
+      exact h (Submodule.mul_mem_mul (Submodule.subset_span (by simp)) hx)
     | X r =>
       intro x hx
-      rw [← laurentMap_X (q := v ^ 2)]
-      exact hlaurent _ hx
+      have hr : (X r : A) ∈ N := ⟨LaurentRing.X r, laurentMap_X r⟩
+      exact hN (Submodule.mul_mem_mul hr hx)
     | Xinv r =>
       intro x hx
-      rw [← laurentMap_inv_unitX (q := v ^ 2)]
-      exact hlaurent _ hx
+      have hr : (Xinv r : A) ∈ N := ⟨_, laurentMap_inv_unitX r⟩
+      exact hN (Submodule.mul_mem_mul hr hx)
     | add a b ha hb => intro x hx; rw [add_mul]; exact add_mem (ha x hx) (hb x hx)
     | mul a b ha hb => intro x hx; rw [mul_assoc]; exact ha _ (hb x hx)
-  intro a
-  have hOne : (1 : A) ∈ LinearMap.range (sumLaurentMulTw v n) := by
-    simpa using
-      laurentMap_mul_toAffineHeckeAlgebra_mem_range_sumLaurentMulTw (v := v) (1 : L) 1
-  exact LinearMap.mem_range.mp (by simpa only [mul_one] using hstable a 1 hOne)
+  have hOneN : (1 : A) ∈ N := one_mem (laurentMap k q n).range
+  have hOneNH : (1 : A) ∈ N * H := by
+    simpa only [one_mul] using Submodule.mul_mem_mul hOneN hOne
+  exact eq_top_iff.2 fun a _ ↦ by simpa only [mul_one] using hStable a 1 hOneNH
 
-/-- Over any commutative coefficient ring, the affine Hecke Laurent representation with
-parameter the square of a unit `v` is faithful in every rank `n`. -/
-theorem laurentRepresentation_injective (v : kˣ) (n : ℕ) :
-    Function.Injective (laurentRepresentation k (v ^ 2) n) := by
-  apply (injective_iff_map_eq_zero _).2
-  intro a ha
-  obtain ⟨c, rfl⟩ := sumLaurentMulTw_surjective a
-  have hsum : ∑ w, c w • TypeAHeckeAlgebra.laurentRepresentation k v n
-      (Tw v (permCoxeterSystem n) w) = 0 := by
-    refine LinearMap.ext fun f ↦ ?_
-    have hf := LinearMap.congr_fun ha f
-    simp only [sumLaurentMulTw_apply, map_sum, map_mul, laurentRepresentation_laurentMap,
-      LinearMap.sum_apply, mul_apply_eq_comp, LinearMap.mulLeft_apply] at hf
-    simpa only [← AlgHom.comp_apply, laurentRepresentation_comp_toAffineHeckeAlgebra,
-      LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul] using hf
-  have hc := (Fintype.linearIndependent_iff.mp
-    (linearIndependent_laurentRepresentation_Tw v n)) c hsum
-  rw [show c = 0 from funext hc, map_zero]
+private noncomputable def sumLaurentMulTw (q : kˣ) (n : ℕ) :
+    (Equiv.Perm (Fin n) → LaurentRing k (Fin n)) →ₗ[k] AffineHeckeAlgebra k q n :=
+  LinearMap.lsum k (fun _ : Equiv.Perm (Fin n) ↦ LaurentRing k (Fin n)) k (fun w ↦
+    LinearMap.mulRight k (Tw q n w) ∘ₗ (laurentMap k q n).toLinearMap)
 
-end LaurentRepresentation
+private theorem sumLaurentMulTw_apply (c : Equiv.Perm (Fin n) → L) :
+    sumLaurentMulTw q n c = ∑ w, ℓ (c w) * Tw q n w := by
+  simp [sumLaurentMulTw, LinearMap.lsum_apply]
+
+private theorem sumLaurentMulTw_surjective : Function.Surjective (sumLaurentMulTw q n) := by
+  classical
+  apply LinearMap.range_eq_top.mp
+  apply top_unique
+  rw [← range_laurentMap_mul_span_range_Tw_eq_top]
+  have hN : N = Submodule.span k (Set.range ℓ) :=
+    (Submodule.span_eq N).symm
+  rw [hN, Submodule.span_mul_span, Submodule.span_le]
+  rintro _ ⟨_, ⟨p, rfl⟩, _, ⟨w, rfl⟩, rfl⟩
+  exact ⟨Pi.single w p, by
+    simp only [sumLaurentMulTw, LinearMap.lsum_piSingle, LinearMap.comp_apply,
+      LinearMap.mulRight_apply, AlgHom.toLinearMap_apply]⟩
+
+local notation "ρ" => laurentRepresentation k q n
+
+private theorem laurentRepresentation_laurentMap_mul (p : L) (a : A) :
+    ρ (ℓ p * a) = p • ρ a := by
+  rw [map_mul, laurentRepresentation_laurentMap]
+  exact LinearMap.ext fun f ↦ by
+    simp only [mul_apply_eq_comp, LinearMap.mulLeft_apply, LinearMap.smul_apply, smul_eq_mul]
+
+private theorem laurentRepresentation_comp_sumLaurentMulTw :
+    ρ ∘ sumLaurentMulTw q n = Fintype.linearCombination L (ρ ∘ Tw q n) := by
+  funext c
+  simp only [Function.comp_apply, sumLaurentMulTw_apply, map_sum,
+    laurentRepresentation_laurentMap_mul, Fintype.linearCombination_apply]
+
+private theorem linearIndependent_laurentRepresentation_Tw :
+    LinearIndependent L (ρ ∘ Tw q n) := by
+  apply LaurentRing.linearIndependent_of_exists_isRegular_smul_rename_mem_span_range
+  intro w
+  have hT (i : Fin (n - 1)) :
+      LaurentRing.demazureLusztig (q : k) (strand_ne_strandSucc i) ∈ Set.range ρ :=
+    ⟨T i, by simp [LaurentRing.adjDemazureLusztig_eq_demazureLusztig_strand]⟩
+  obtain ⟨d, hd, hmem⟩ :=
+    LaurentRing.exists_isRegular_smul_rename_mem_span_range (q : k)
+      (laurentRepresentation k q n).toMonoidHom hT w
+  refine ⟨d, hd, (Submodule.span_le.mpr ?_) hmem⟩
+  rintro _ ⟨a, rfl⟩
+  obtain ⟨c, rfl⟩ := sumLaurentMulTw_surjective (q := q) a
+  rw [← Fintype.range_linearCombination]
+  exact ⟨c, congrFun (laurentRepresentation_comp_sumLaurentMulTw (q := q) (n := n)).symm c⟩
+
+/-- Over any commutative coefficient ring, the Laurent representation of the affine Hecke
+algebra with unit parameter `q` is faithful in every rank `n`. -/
+theorem laurentRepresentation_injective (k : Type*) [CommRing k] (q : kˣ) (n : ℕ) :
+    Function.Injective (laurentRepresentation k q n) := by
+  intro a b hab
+  obtain ⟨c, rfl⟩ := sumLaurentMulTw_surjective (q := q) a
+  obtain ⟨d, rfl⟩ := sumLaurentMulTw_surjective (q := q) b
+  have h := linearIndependent_iff_injective_fintypeLinearCombination.mp
+    (linearIndependent_laurentRepresentation_Tw (q := q) (n := n))
+  apply congrArg (sumLaurentMulTw q n)
+  apply h
+  rw [← laurentRepresentation_comp_sumLaurentMulTw]
+  exact hab
 
 end TauCeti.AffineHeckeAlgebra
