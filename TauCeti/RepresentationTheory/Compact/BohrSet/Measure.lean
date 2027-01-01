@@ -64,7 +64,7 @@ variable {𝕜 G ι : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [Finty
 at most `2 * d ^ 2`. -/
 private theorem finrank_real_operator_le (d : ℕ) :
     finrank ℝ (EuclideanSpace 𝕜 (Fin d) →L[𝕜] EuclideanSpace 𝕜 (Fin d)) ≤ 2 * d ^ 2 := by
-  rw [ContinuousLinearMap.finrank_eq_mul, ← finrank_mul_finrank ℝ 𝕜 (EuclideanSpace 𝕜 (Fin d)),
+  rw [finrank_continuousLinearMap, ← finrank_mul_finrank ℝ 𝕜 (EuclideanSpace 𝕜 (Fin d)),
     finrank_euclideanSpace_fin, mul_left_comm, ← sq]
   exact Nat.mul_le_mul_right _ (RCLike.finrank_le_two 𝕜)
 

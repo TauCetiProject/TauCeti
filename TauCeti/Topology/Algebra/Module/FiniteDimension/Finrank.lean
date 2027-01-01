@@ -19,13 +19,13 @@ complex-linear maps.
 
 ## Main results
 
-* `ContinuousLinearMap.finrank_eq_mul`: the dimension of `E →L[𝕜] F` over `𝕜'` is
+* `Module.finrank_continuousLinearMap`: the dimension of `E →L[𝕜] F` over `𝕜'` is
   `finrank 𝕜 E * finrank 𝕜' F`.
 -/
 
 public section
 
-namespace ContinuousLinearMap
+namespace Module
 
 variable {𝕜 𝕜' E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [DivisionRing 𝕜']
   [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [Module 𝕜 E]
@@ -37,10 +37,10 @@ variable {𝕜 𝕜' E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 
 space `F` with a second, commuting scalar action of a division ring `𝕜'` has dimension
 `finrank 𝕜 E * finrank 𝕜' F` over `𝕜'`. It is the continuous companion of
 `Module.finrank_linearMap`. -/
-theorem finrank_eq_mul :
-    Module.finrank 𝕜' (E →L[𝕜] F) = Module.finrank 𝕜 E * Module.finrank 𝕜' F := by
-  rw [← Module.finrank_linearMap 𝕜 𝕜' E F]
-  exact (LinearEquiv.ofBijective (coeLM 𝕜' : (E →L[𝕜] F) →ₗ[𝕜'] E →ₗ[𝕜] F)
-    ⟨coe_injective, fun f ↦ ⟨f.toContinuousLinearMap, rfl⟩⟩).finrank_eq
+theorem finrank_continuousLinearMap :
+    finrank 𝕜' (E →L[𝕜] F) = finrank 𝕜 E * finrank 𝕜' F := by
+  rw [← finrank_linearMap 𝕜 𝕜' E F]
+  exact (LinearEquiv.ofBijective (ContinuousLinearMap.coeLM 𝕜' : (E →L[𝕜] F) →ₗ[𝕜'] E →ₗ[𝕜] F)
+    ⟨ContinuousLinearMap.coe_injective, fun f ↦ ⟨f.toContinuousLinearMap, rfl⟩⟩).finrank_eq
 
-end ContinuousLinearMap
+end Module
