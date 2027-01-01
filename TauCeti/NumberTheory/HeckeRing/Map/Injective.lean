@@ -167,6 +167,12 @@ theorem mapHomRingEquiv_single (D : HeckeCoset Δ H H) (b : R) :
     mapHomRingEquiv R hφ (single R D b) = single R (HeckeCoset.mapHom φ D) b :=
   mapHomLinearEquiv_single R hφ D b
 
+/-- Evaluating `mapHomRingEquiv` at a mapped coset recovers the source coefficient. -/
+@[simp]
+theorem mapHomRingEquiv_apply_mapHom (f : 𝕋 Δ H R) (D : HeckeCoset Δ H H) :
+    mapHomRingEquiv R hφ f (HeckeCoset.mapHom φ D) = f D :=
+  mapHomLinearEquiv_apply_mapHom R hφ f D
+
 /-- **`mapHomRingEquiv` preserves the degree homomorphism.** -/
 @[simp]
 theorem deg_mapHomRingEquiv (f : 𝕋 Δ H R) :

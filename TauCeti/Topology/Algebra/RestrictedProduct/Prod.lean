@@ -1,0 +1,99 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
+
+/-!
+# The restricted product of a family of products of two groups
+
+A restricted product of groups `G i × K i` with respect to subgroups `U i × V i` is the product of
+the restricted products of the `G i` with respect to the `U i` and of the `K i` with respect to the
+`V i`, and the subgroup of integral points splits accordingly. For instance, when the points of a
+group over almost every `ℚ_p` split as a product `G i × K i`, compatibly with the integral points,
+so do its adelic points.
+
+For a finite family of restricted products over the same index type, see
+`TauCeti.piRestrictedProduct`. For a restricted product over a sum of two index types, see
+`TauCeti.restrictedProductSum`.
+
+## Main definitions
+
+* `TauCeti.restrictedProductProd`: the isomorphism.
+
+## Main results
+
+* `TauCeti.restrictedProductProd_mem_prod_integralSubgroup_iff`: it carries the integral points to
+  the product of the integral points.
+
+## References
+
+* A. Weil, *Basic Number Theory*, Chapter IV, §1.
+-/
+
+public section
+
+open scoped RestrictedProduct
+
+namespace TauCeti
+
+variable {ι : Type*} {G K : ι → Type*} [∀ i, Group (G i)] [∀ i, Group (K i)]
+  (U : ∀ i, Subgroup (G i)) (V : ∀ i, Subgroup (K i))
+
+/-- **The restricted product of the `G i × K i` with respect to the `U i × V i` is the product of
+the two restricted products**, by separating the components of each coordinate. -/
+def restrictedProductProd :
+    (Πʳ i, [G i × K i, ((U i).prod (V i) : Set (G i × K i))]) ≃*
+      (Πʳ i, [G i, (U i : Set (G i))]) × Πʳ i, [K i, (V i : Set (K i))] where
+  toFun x := (⟨fun i ↦ (x i).1, x.eventually.mono fun _ h ↦ (Subgroup.mem_prod.mp h).1⟩,
+    ⟨fun i ↦ (x i).2, x.eventually.mono fun _ h ↦ (Subgroup.mem_prod.mp h).2⟩)
+  invFun y := ⟨fun i ↦ (y.1 i, y.2 i), (y.1.eventually.and y.2.eventually).mono fun _ h ↦
+    Subgroup.mem_prod.mpr h⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+
+/-- The first components of the coordinates. -/
+@[simp]
+theorem restrictedProductProd_apply_fst
+    (x : Πʳ i, [G i × K i, ((U i).prod (V i) : Set (G i × K i))]) (i : ι) :
+    (restrictedProductProd U V x).1 i = (x i).1 :=
+  (rfl)
+
+/-- The second components of the coordinates. -/
+@[simp]
+theorem restrictedProductProd_apply_snd
+    (x : Πʳ i, [G i × K i, ((U i).prod (V i) : Set (G i × K i))]) (i : ι) :
+    (restrictedProductProd U V x).2 i = (x i).2 :=
+  (rfl)
+
+/-- The coordinates of the element with given components. -/
+@[simp]
+theorem restrictedProductProd_symm_apply
+    (y : (Πʳ i, [G i, (U i : Set (G i))]) × Πʳ i, [K i, (V i : Set (K i))]) (i : ι) :
+    (restrictedProductProd U V).symm y i = (y.1 i, y.2 i) :=
+  (rfl)
+
+/-- `restrictedProductProd` carries the integral points to the product of the integral points. -/
+@[simp]
+theorem restrictedProductProd_mem_prod_integralSubgroup_iff
+    (x : Πʳ i, [G i × K i, ((U i).prod (V i) : Set (G i × K i))]) :
+    restrictedProductProd U V x ∈ (integralSubgroup U).prod (integralSubgroup V) ↔
+      x ∈ integralSubgroup fun i ↦ (U i).prod (V i) := by
+  simp only [Subgroup.mem_prod, mem_integralSubgroup, restrictedProductProd_apply_fst,
+    restrictedProductProd_apply_snd, forall_and]
+
+/-- An element supported at one index has its components supported there. -/
+@[simp]
+theorem restrictedProductProd_mulSingle [DecidableEq ι] (i : ι) (g : G i × K i) :
+    restrictedProductProd U V (RestrictedProduct.mulSingle (fun i ↦ (U i).prod (V i)) i g) =
+      (RestrictedProduct.mulSingle U i g.1, RestrictedProduct.mulSingle V i g.2) := by
+  refine Prod.ext (RestrictedProduct.ext _ _ fun j ↦ ?_) (RestrictedProduct.ext _ _ fun j ↦ ?_) <;>
+  · obtain rfl | hj := eq_or_ne j i
+    · simp
+    · simp [Pi.mulSingle_eq_of_ne hj]
+
+end TauCeti
