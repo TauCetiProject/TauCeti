@@ -154,8 +154,13 @@ of a Steinberg endomorphism. -/
 noncomputable def frobeniusFixedPointsMulEquiv :
     WithConv (H →ₐ[ℤ] ↥(frobeniusFixedSubring A p n)) ≃*
       ↥(fixedSubgroup (iterateFrobeniusPoints p n (H := H) (A := A))) :=
-  (MonoidHom.ofInjective (frobeniusFixedInclusion_injective p n)).trans
-    (MulEquiv.subgroupCongr (range_frobeniusFixedInclusion p n))
+  (AlgHom.pointsEquivFixedSubgroup (φ := (frobeniusFixedSubring A p n).subtype.toIntAlgHom)
+    (σ := (iterateFrobenius A p n).toIntAlgHom) (frobeniusFixedSubring A p n).subtype_injective <|
+      Set.ext fun a ↦ by
+        rw [Set.mem_ofPred_eq, RingHom.toIntAlgHom_apply, iterateFrobenius_def,
+          ← mem_frobeniusFixedSubring]
+        exact Set.ext_iff.1 Subtype.range_coe.symm a).trans <|
+    MulEquiv.subgroupCongr (congrArg fixedSubgroup (iterateFrobeniusPoints_eq_mapValue p n).symm)
 
 /-- The isomorphism onto the fixed subgroup is the inclusion of the points valued in the
 Frobenius-fixed subring, read in the ambient group of `A`-valued points. -/
@@ -164,8 +169,8 @@ theorem coe_frobeniusFixedPointsMulEquiv
     (f : WithConv (H →ₐ[ℤ] ↥(frobeniusFixedSubring A p n))) :
     (frobeniusFixedPointsMulEquiv p n f : WithConv (H →ₐ[ℤ] A)) =
       frobeniusFixedInclusion p n f := by
-  rw [frobeniusFixedPointsMulEquiv, MulEquiv.coe_trans, Function.comp_apply,
-    MulEquiv.subgroupCongr_apply, MonoidHom.ofInjective_apply]
+  rw [frobeniusFixedPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply]
+  exact AlgHom.coe_pointsEquivFixedSubgroup_apply _ _ f
 
 /-- The inverse of the isomorphism reads a Frobenius-fixed point as a point valued in the
 Frobenius-fixed subring: including it back into the `A`-valued points returns the point one

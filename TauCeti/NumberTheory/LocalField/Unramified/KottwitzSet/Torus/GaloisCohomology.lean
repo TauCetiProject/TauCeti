@@ -32,9 +32,8 @@ with trivial Newton point, which is the torsion subgroup of `B(T)`. Under the is
 with the coinvariants of the Galois group on the cocharacters of `T`, this is the torsion subgroup
 of a finitely generated group. So `H¹(E, T)` is finite.
 
-For a homomorphism from `T` to an affine group `G`, the results on the kernel of
-`H¹(E, T) → H¹(E, G)` assume that the action of `Gal(E^{ur}/E)` on the discrete group `G(E^{ur})` is
-continuous. This holds if `G` is of finite type.
+The results on the kernel of `H¹(E, T) → H¹(E, G)`, for a homomorphism from `T` to an affine group
+`G`, do not assume that `G` is of finite type.
 
 ## Main definitions
 
@@ -181,12 +180,9 @@ private theorem image_galoisH1ToKottwitzSet_setOf_map_eq_one_of_injective
     exact ⟨z, (mapDomain_galoisH1ToKottwitzSet_eq_mk_one_iff_of_injective φ hinj).1 hc, rfl⟩
 
 /-- **The kernel of `H¹(E, T) → H¹(E, G)` inside `B(T)`.** Let `T → G` be a homomorphism from a
-torus to an affine group, given by a morphism `φ` of coordinate rings. The Galois action on
-`G(E^{ur})` is assumed to be continuous, which holds if `G` is of finite type. A class in `H¹(E, T)`
-becomes trivial in `H¹(E, G)` exactly when its image in `B(T)` maps to the class of `1` in
-`B(G)`. -/
+torus to an affine group, given by a morphism `φ` of coordinate rings. A class in `H¹(E, T)` becomes
+trivial in `H¹(E, G)` exactly when its image in `B(T)` maps to the class of `1` in `B(G)`. -/
 theorem mapDomain_galoisH1ToKottwitzSet_eq_mk_one_iff
-    [ContinuousSMul Gal(Unramified E/E) (GaloisPoints E H (Unramified E))]
     {z : GaloisH1 E T.obj} :
     AlgHom.TwistedConjClasses.mapDomain _ φ (galoisH1ToKottwitzSet T z) = .mk _ 1 ↔
       GaloisH1.map φ z = 1 :=
@@ -197,10 +193,8 @@ variable {φ}
 
 /-- **The fibre of `B(T) → B(G)` over the class of `1`**, for a closed subgroup `T` of `G` that is a
 torus, is the image of the kernel of `H¹(E, T) → H¹(E, G)`. A homomorphism `T → G` with a nontrivial
-kernel can have a larger fibre: for `G = 1` it is all of `B(T)`. The Galois action on `G(E^{ur})` is
-assumed to be continuous, which holds if `G` is of finite type. -/
+kernel can have a larger fibre: for `G = 1` it is all of `B(T)`. -/
 theorem image_galoisH1ToKottwitzSet_setOf_map_eq_one
-    [ContinuousSMul Gal(Unramified E/E) (GaloisPoints E H (Unramified E))]
     (hφ : Function.Surjective φ) :
     galoisH1ToKottwitzSet T '' {z | GaloisH1.map φ z = 1} =
       {c | AlgHom.TwistedConjClasses.mapDomain _ φ c = .mk _ 1} :=

@@ -51,6 +51,8 @@ centralizer in `G(A)` of the Frobenius norm of `b`.
 * `AlgHom.twistedCentralizer σ b`: the subgroup of the points `g` with `g * b = b * σ(g)`.
 * `AlgHom.twistedCentralizerCongr`: conjugation by `g`, from the twisted centralizer of `b` to that
   of `g * b * σ(g)⁻¹`.
+* `AlgHom.pointsEquivTwistedCentralizerOne`: if `A` is the ring of elements of `B` fixed by `σ`, the
+  isomorphism of `G(A)` with the twisted centralizer of `1` in `G(B)`.
 * `AlgHom.twistedCentralizerBaseChange σ A b`: the twisted centralizer of `b` with coefficients in
   `A`, a subgroup of the points with values in `A ⊗[R] L`.
 * `AlgHom.twistedCentralizerFunctor σ b`: the group-valued functor `J_b`.
@@ -128,6 +130,39 @@ theorem mem_twistedCentralizer_iff {σ : A →ₐ[R] A} {b g : WithConv (H →�
 theorem twistedCentralizer_one (σ : A →ₐ[R] A) :
     twistedCentralizer σ (1 : WithConv (H →ₐ[R] A)) = fixedSubgroup (mapValue σ) :=
   MonoidHom.fixedSubgroup_conj_one_comp (G := WithConv (H →ₐ[R] A)) (mapValue σ)
+
+section FixedPoints
+
+variable {B : Type*} [CommSemiring B] [Algebra R B] {φ : A →ₐ[R] B} {σ : B →ₐ[R] B}
+
+/-- **Points of the fixed ring.** If an injective `φ : A → B` maps onto the elements of `B` fixed by
+`σ`, then extension of scalars along `φ` is an isomorphism from `G(A)` to the twisted centralizer of
+`1` in `G(B)`. -/
+noncomputable def pointsEquivTwistedCentralizerOne (hφ : Function.Injective φ)
+    (hσ : {x | σ x = x} = Set.range φ) :
+    WithConv (H →ₐ[R] A) ≃* twistedCentralizer σ (1 : WithConv (H →ₐ[R] B)) :=
+  (pointsEquivFixedSubgroup hφ hσ).trans (MulEquiv.subgroupCongr (twistedCentralizer_one σ).symm)
+
+/-- The element of the twisted centralizer of `1` corresponding to a point of `G(A)` is its
+extension of scalars. -/
+@[simp]
+theorem coe_pointsEquivTwistedCentralizerOne_apply (hφ : Function.Injective φ)
+    (hσ : {x | σ x = x} = Set.range φ) (x : WithConv (H →ₐ[R] A)) :
+    (pointsEquivTwistedCentralizerOne hφ hσ x : WithConv (H →ₐ[R] B)) = mapValue φ x := by
+  rw [pointsEquivTwistedCentralizerOne, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    coe_pointsEquivFixedSubgroup_apply]
+
+/-- The point of `G(A)` corresponding to an element of the twisted centralizer of `1` extends to
+that element. This is a `simp↓` lemma so that it fires before `simp` unfolds `mapValue` with
+`mapValue_apply`. -/
+@[simp↓]
+theorem mapValue_pointsEquivTwistedCentralizerOne_symm (hφ : Function.Injective φ)
+    (hσ : {x | σ x = x} = Set.range φ)
+    (x : twistedCentralizer σ (1 : WithConv (H →ₐ[R] B))) :
+    mapValue φ ((pointsEquivTwistedCentralizerOne hφ hσ).symm x) = x := by
+  rw [← coe_pointsEquivTwistedCentralizerOne_apply hφ hσ, MulEquiv.apply_symm_apply]
+
+end FixedPoints
 
 /-- For the identity endomorphism, the twisted centralizer of `b` is the centralizer of `b`. -/
 theorem twistedCentralizer_id (b : WithConv (H →ₐ[R] A)) :

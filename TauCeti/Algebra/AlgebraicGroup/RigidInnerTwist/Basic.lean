@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.InnerTwist
+public import TauCeti.Algebra.Group.Action.TwistedConj
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
 
 /-!
@@ -202,19 +203,15 @@ noncomputable instance : CategoryStruct (RigidInnerTwist H π Z) where
     { iso := Iso.refl _
       point := 1
       baseChangeMap_comp := by
-        rw [Iso.refl_hom, ← baseChangeFunctor_map, CategoryTheory.Functor.map_id, conjIso_one]
-        exact (Category.id_comp _).trans (Category.comp_id _).symm
-      cocycle_eq := fun w ↦ by rw [smul_one, inv_one, one_mul, mul_one] }
+        rw [Iso.refl_hom, baseChangeMap_id, conjIso_one, Iso.refl_hom, Category.id_comp,
+          Category.comp_id]
+      cocycle_eq := fun w ↦ (one_mul_mul_smul_one_inv w _).symm }
   comp a b :=
     { iso := b.iso ≪≫ a.iso
       point := b.point * a.point
-      baseChangeMap_comp := by
-        rw [Iso.trans_hom, ← baseChangeFunctor_map, CategoryTheory.Functor.map_comp,
-          Category.assoc, baseChangeFunctor_map, baseChangeFunctor_map, a.baseChangeMap_comp,
-          b.baseChangeMap_comp_assoc, conjIso_mul, Iso.trans_hom]
-      cocycle_eq := fun w ↦ by
-        rw [b.cocycle_eq, a.cocycle_eq, smul_mul', mul_inv_rev]
-        simp only [mul_assoc] }
+      baseChangeMap_comp :=
+        baseChangeMap_comp_comp_eq_comp_conjIso_mul a.baseChangeMap_comp b.baseChangeMap_comp
+      cocycle_eq := fun w ↦ by rw [b.cocycle_eq, a.cocycle_eq, mul_mul_smul_mul_inv] }
 
 /-- An isomorphism `(f, g)` of rigid inner twists is determined by the point `g`. -/
 @[ext]
@@ -255,9 +252,7 @@ noncomputable instance : Groupoid (RigidInnerTwist H π Z) where
         rw [← baseChangeFunctor_map, ← CategoryTheory.Functor.mapIso_hom] at h ⊢
         rw [CategoryTheory.Functor.mapIso_symm, Iso.symm_hom, Iso.inv_comp_eq, conjIso_inv,
           Iso.symm_hom, reassoc_of% h, Iso.hom_inv_id, Category.comp_id]
-      cocycle_eq := fun w ↦ by
-        rw [Hom.cocycle_eq a w, smul_inv']
-        group }
+      cocycle_eq := fun w ↦ by rw [Hom.cocycle_eq a w, inv_mul_mul_mul_smul_inv_inv] }
   inv_comp a := hom_ext (by rw [comp_point, id_point, mul_inv_cancel])
   comp_inv a := hom_ext (by rw [comp_point, id_point, inv_mul_cancel])
 

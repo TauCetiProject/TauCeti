@@ -105,8 +105,6 @@ is the set of classes with trivial Newton morphism. See Kottwitz, *B(G) for all 
 fields*, §1.3.3. -/
 theorem range_nonabelianH1ToKottwitzSet :
     Set.range (nonabelianH1ToKottwitzSet E H) = newtonKernel E H := by
-  have : Algebra.FiniteType E H := inferInstance
-  have : ContinuousSMul Gal(Unramified E/E) (GaloisPoints E H (Unramified E)) := inferInstance
   refine (Set.range_subset_iff.2 (nonabelianH1ToKottwitzSet_mem_newtonKernel (H := H))).antisymm
     fun x hx ↦ ?_
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]

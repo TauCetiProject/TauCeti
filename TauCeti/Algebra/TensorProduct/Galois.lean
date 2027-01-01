@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.FieldTheory.KrullTopology
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
@@ -38,7 +39,8 @@ arbitrary characteristic.
 
 For an extension of commutative semirings and any group acting on the coefficients by algebra
 automorphisms, the same fixed-tensor criterion holds for free modules when the invariant
-scalars are exactly the image of the base ring.
+scalars are exactly the image of the base ring. For a single automorphism whose fixed scalars come
+from the base ring, it holds for flat modules.
 
 More generally, a subspace of `L ⊗[k] V` stable under the scalar-factor action is the scalar
 extension of a unique subspace of `V`, namely of the vectors `v` with `1 ⊗ v` in it. The proof
@@ -61,6 +63,8 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
 * `TauCeti.GaloisDescent.tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq`: fixed tensors
   in the scalar extension of a free module come from that module when the fixed scalars come
   from the base ring.
+* `TauCeti.GaloisDescent.tensorProduct_smul_eq_self_iff_exists_one_tmul_eq`: the same for the
+  tensors fixed by a single automorphism, for a flat module.
 * `TauCeti.GaloisDescent.tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq`: the fixed
   tensors are exactly those coming from the original vector space.
 * `Submodule.baseChange_comap_eq_of_forall_smul_mem`: a subspace of a scalar extension that is
@@ -163,6 +167,30 @@ theorem tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq (G : Type*) [Gr
     rw [TensorProduct.smul_tmul', smul_one]
 
 end Invariants
+
+/-- **Fixed tensors of one automorphism.** If the scalars fixed by an automorphism `σ` of `L` come
+from `k`, then for a flat module the tensors fixed by `σ` are the tensors `1 ⊗ a`. The extension
+`L / k` need not be algebraic. -/
+theorem tensorProduct_smul_eq_self_iff_exists_one_tmul_eq {k L A : Type*} [CommRing k] [Ring L]
+    [Algebra k L] [AddCommMonoid A] [Module k A] [Module.Flat k A] {σ : L ≃ₐ[k] L}
+    (hσ : {x | σ x = x} = Set.range (algebraMap k L)) (x : L ⊗[k] A) :
+    σ • x = x ↔ ∃ a : A, 1 ⊗ₜ[k] a = x := by
+  let := Module.addCommMonoidToAddCommGroup k (M := A)
+  -- `k → L` followed by `σ - 1` is exact, and remains so after tensoring with the flat module `A`.
+  let f : L →ₗ[k] L := σ.toLinearMap - LinearMap.id
+  have h : Function.Exact (Algebra.linearMap k L) f := fun y ↦ by
+    rw [LinearMap.sub_apply, LinearMap.id_apply, sub_eq_zero]
+    exact Set.ext_iff.1 hσ y
+  have hx := Module.Flat.rTensor_exact A h x
+  rw [LinearMap.rTensor_sub, LinearMap.sub_apply, sub_eq_zero, LinearMap.rTensor_id,
+    LinearMap.id_apply, LinearMap.rTensor_def, ScalarAut.tensorProductMap_eq_smul] at hx
+  rw [hx]
+  constructor
+  · rintro ⟨y, rfl⟩
+    obtain ⟨a, rfl⟩ := (TensorProduct.lid k A).symm.surjective y
+    exact ⟨a, by simp⟩
+  · rintro ⟨a, rfl⟩
+    exact ⟨1 ⊗ₜ[k] a, by simp⟩
 
 variable {k L A : Type*} [Field k] [Field L] [Algebra k L]
 variable [AddCommGroup A] [Module k A] [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
