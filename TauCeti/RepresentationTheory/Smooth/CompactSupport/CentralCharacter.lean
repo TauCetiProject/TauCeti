@@ -215,7 +215,7 @@ theorem compactlySupportedModRep_apply_coe [SeparatelyContinuousMul G] (g : G)
 /-- For the trivial character, the identification with test functions on `G ⧸ Z` commutes with left
 translation. -/
 @[simp]
-theorem toQuotient_compactlySupportedModRep [IsTopologicalGroup G] (g : G)
+theorem toQuotient_compactlySupportedModRep [SeparatelyContinuousMul G] (g : G)
     (f : compactlySupportedMod (A := A) (1 : Z →* Aˣ)) :
     compactlySupportedMod.toQuotient (compactlySupportedModRep 1 g f) =
       compactlySupportedRep A G (G ⧸ Z) A g (compactlySupportedMod.toQuotient f) := by

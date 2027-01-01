@@ -283,9 +283,9 @@ private theorem smoothTraceAux_eq (K : OpenSubgroup G)
   have := HasFiniteProjectiveInvariants.finite_invariants (ρ := ρ) _ hc hu
   have := HasFiniteProjectiveInvariants.projective_invariants (ρ := ρ) _ hc hu
   exact (LinearMap.projectiveTrace_restrict_of_le
-      (invariants_comp_subtype_antitone (inf_le_left : L ⊓ K ≤ L)) h.2.2.2).symm.trans
+      (invariants_comp_subtype_antitone (inf_le_left : L ⊓ K ≤ L)) fun v _ ↦ h.2.2.2 v).symm.trans
     (LinearMap.projectiveTrace_restrict_of_le
-      (invariants_comp_subtype_antitone (inf_le_right : L ⊓ K ≤ K)) hT)
+      (invariants_comp_subtype_antitone (inf_le_right : L ⊓ K ≤ K)) fun v _ ↦ hT v)
 
 /-- **The trace of an operator into the invariants of an open subgroup**, for a representation with
 finite projective invariants: the linear form sending `T` to its trace on the finite projective
@@ -406,7 +406,7 @@ theorem projectiveTrace_integratedActionInvariants_of_le [ContinuousConstSMul G 
       LinearMap.projectiveTrace A _ (ρ.integratedActionInvariants K ⟨f, hf⟩ μ) := by
   rw [integratedActionInvariants_apply, integratedActionInvariants_apply]
   exact LinearMap.projectiveTrace_restrict_of_le (invariants_comp_subtype_antitone hK)
-    (integratedAction_mem_invariants μ ρ hf)
+    fun v _ ↦ integratedAction_mem_invariants μ ρ hf v
 
 section TraceDistribution
 

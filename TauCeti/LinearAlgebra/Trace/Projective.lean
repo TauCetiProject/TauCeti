@@ -110,19 +110,19 @@ theorem projectiveTrace_cyclic {N : Type*} [AddCommMonoid N] [Module R N] [Modul
     simp [h₁, h₂]
   | add g₁ g₂ h₁ h₂ => simp [add_comp, comp_add, h₁, h₂]
 
-/-- For finite projective submodules `p ≤ q` and an endomorphism `f` with image in `p`, the traces
-of `f` on `q` and on `p` agree. -/
+/-- For finite projective submodules `p ≤ q` and an endomorphism `f` which maps `q` into `p`, the
+traces of `f` on `q` and on `p` agree. -/
 theorem projectiveTrace_restrict_of_le {N : Type*} [AddCommMonoid N] [Module R N]
     {p q : Submodule R N} (h : p ≤ q) [Module.Finite R p] [Module.Projective R p]
-    [Module.Finite R q] [Module.Projective R q] {f : N →ₗ[R] N} (hf : ∀ x, f x ∈ p) :
-    projectiveTrace R q (f.restrict fun x _ ↦ h (hf x)) =
-      projectiveTrace R p (f.restrict fun x _ ↦ hf x) := by
-  -- With the inclusion `ι : p → q` and the corestriction `s : q → p` of `f`, the two restrictions
+    [Module.Finite R q] [Module.Projective R q] {f : N →ₗ[R] N} (hf : ∀ x ∈ q, f x ∈ p) :
+    projectiveTrace R q (f.restrict fun x hx ↦ h (hf x hx)) =
+      projectiveTrace R p (f.restrict fun x hx ↦ hf x (h hx)) := by
+  -- With the inclusion `ι : p → q` and the map `s : q → p` induced by `f`, the two restrictions
   -- are `ι ∘ s` and `s ∘ ι`.
-  have h₁ : f.restrict (fun x _ ↦ h (hf x)) =
-      Submodule.inclusion h ∘ₗ f.codRestrict p hf ∘ₗ q.subtype := by ext; simp
-  have h₂ : f.restrict (fun x _ ↦ hf x) =
-      (f.codRestrict p hf ∘ₗ q.subtype) ∘ₗ Submodule.inclusion h := by ext; simp
+  have h₁ : f.restrict (fun x hx ↦ h (hf x hx)) = Submodule.inclusion h ∘ₗ f.restrict hf := by
+    ext; simp
+  have h₂ : f.restrict (fun x hx ↦ hf x (h hx)) = f.restrict hf ∘ₗ Submodule.inclusion h := by
+    ext; simp
   rw [h₁, h₂, projectiveTrace_cyclic]
 
 /-- The trace of an endomorphism `f` of a finite projective module with image in a finite projective
