@@ -195,20 +195,27 @@ theorem Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset
   simp [coe_indicatorDoubleCoset, hmem, apply_doubleCoset_out hinv]
 
 open Subgroup.HeckeFunctionAlgebra in
+/-- A submodule of the Hecke functions contains `f` if it contains the indicators of the double
+cosets on which `f` does not vanish. -/
+theorem Subgroup.HeckeFunctionAlgebra.mem_of_forall_indicatorDoubleCoset_mem
+    {N : Submodule A (K.HeckeFunctionAlgebra A)} {f : K.HeckeFunctionAlgebra A}
+    (h : ∀ g, f g ≠ 0 → indicatorDoubleCoset K A g ∈ N) : f ∈ N := by
+  rw [eq_finsum_smul_indicatorDoubleCoset f]
+  refine finsum_induction (· ∈ N) N.zero_mem (fun _ _ ↦ N.add_mem) fun d ↦ ?_
+  by_cases hd : f d.out = 0
+  · simp [hd]
+  · exact N.smul_mem _ (h _ hd)
+
+open Subgroup.HeckeFunctionAlgebra in
 /-- Linear maps on Hecke functions agree if they agree on double coset indicators. -/
 @[ext]
 theorem Subgroup.HeckeFunctionAlgebra.linearMap_ext
     {V : Type*} [AddCommMonoid V] [Module A V]
     {p q : K.HeckeFunctionAlgebra A →ₗ[A] V}
     (h : ∀ g : G, p (indicatorDoubleCoset K A g) = q (indicatorDoubleCoset K A g)) :
-    p = q := by
-  ext f
-  have hfin : Function.HasFiniteSupport fun d : DoubleCoset.Quotient (K : Set G) K ↦
-      f d.out • indicatorDoubleCoset K A d.out :=
-    (Subgroup.isHeckeFunction_iff_finite_doubleCoset.1 f.isHeckeFunction).2.subset
-      fun _ hd hz ↦ hd (by simp [hz])
-  rw [eq_finsum_smul_indicatorDoubleCoset f, map_finsum p hfin, map_finsum q hfin]
-  exact finsum_congr fun d ↦ by rw [map_smul, map_smul, h]
+    p = q :=
+  LinearMap.ext fun _ ↦ LinearMap.mem_eqLocus.1 <|
+    mem_of_forall_indicatorDoubleCoset_mem fun g _ ↦ LinearMap.mem_eqLocus.2 (h g)
 
 end Semiring
 

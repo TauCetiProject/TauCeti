@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Function
 public import TauCeti.Algebra.Order.BigOperators.Majorization
 
 import Mathlib.Analysis.Convex.Jensen
+import TauCeti.Algebra.Order.BigOperators.Majorization.Monotone
 import TauCeti.Analysis.Convex.DoublyStochasticMatrix
 import TauCeti.Analysis.Convex.PermutationOrbit
 
@@ -56,6 +57,8 @@ inequality at every coordinate, so every rearrangement of positive weight agrees
 * `TauCeti.majorizes_iff_forall_convexOn`: majorization is the order tested by convex functions.
 * `TauCeti.Majorizes.sum_eq_sum_iff_of_strictConvexOn`: for strictly convex `φ`, equality holds
   in Karamata's inequality exactly when `x` is a rearrangement of `y`.
+* `TauCeti.Majorizes.sum_lt_sum_of_strictConvexOn`: Karamata's inequality is strict for strictly
+  convex `φ` and distinct vectors that are ordered the same way.
 
 ## References
 
@@ -203,5 +206,16 @@ theorem Majorizes.sum_eq_sum_iff_of_strictConvexOn {β : Type*} [AddCommGroup β
   have hi := heq i (mem_univ i)
   rw [hxi i] at hi ⊢
   exact ((hφ.map_sum_eq_iff' (fun k _ ↦ hw₀ k) hw₁ (hmem i)).1 hi k₀ (mem_univ _) hk₀).symm
+
+/-- **Strict case of Karamata's inequality.** If `x` is majorized by `y`, the two vectors are
+ordered the same way and distinct, and `φ` is strictly convex on a set `s` containing the
+coordinates of `y`, then `∑ i, φ (x i) < ∑ i, φ (y i)`. -/
+theorem Majorizes.sum_lt_sum_of_strictConvexOn {β : Type*} [AddCommGroup β] [PartialOrder β]
+    [IsOrderedAddMonoid β] [Module ℝ β] [IsStrictOrderedModule ℝ β] {x y : ι → ℝ}
+    (hxy : Majorizes x y) {s : Set ℝ} {φ : ℝ → β} (hφ : StrictConvexOn ℝ s φ) (hy : ∀ i, y i ∈ s)
+    (hmono : Monovary x y) (hne : x ≠ y) : ∑ i, φ (x i) < ∑ i, φ (y i) := by
+  refine (hxy.sum_le_sum_of_convexOn hφ.convexOn hy).lt_of_ne fun h ↦ hne ?_
+  obtain ⟨σ, rfl⟩ := (hxy.sum_eq_sum_iff_of_strictConvexOn hφ hy).1 h
+  exact hxy.eq_of_monovary ((majorizes_comp_perm_right_iff σ).2 (.refl y)) hmono
 
 end TauCeti
