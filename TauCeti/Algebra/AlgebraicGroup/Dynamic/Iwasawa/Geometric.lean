@@ -7,13 +7,11 @@ module
 
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Basic
-import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FieldPoints
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Integrality
-import TauCeti.RingTheory.Henselian.IntegrallyClosed
 
 /-!
 # The Iwasawa decomposition after a large extension of the base
@@ -134,18 +132,17 @@ theorem exists_mapValue_mul_eq_mapValue [IsNoetherianRing R] [Algebra.Smooth R H
       AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
   have h2 : p.ofConv f = algebraMap K L c * ι (x.ofConv F) := by
     have := h1 1
-    rwa [map_one, one_mul, one_mul, hf.apply_eq_one_of_mem_unipotent hu, one_mul] at this
+    rwa [map_one, one_mul, one_mul, hf.apply_eq_one_of_mem_unipotent_oppositeCocharacter hu,
+      one_mul] at this
   have h3 (y : WithConv (H →ₐ[R] V)) :
       (AlgHom.mapValue ι y * u).ofConv f * ι (x.ofConv F) = ι ((y * x).ofConv F) := by
     refine mul_left_cancel₀ (by simpa using hc : algebraMap K L c ≠ 0) ?_
     rw [← h1, h2]
     ring
   obtain ⟨w, hw⟩ := hxu F hF
-  have : IsAbsolutelyIntegrallyClosed V := .of_isIntegrallyClosed_of_isAlgClosed (K := L)
-  obtain ⟨u', rfl⟩ := hf.toIsParabolicSemiInvariant.exists_mapValue_eq (hf.isSeparatingOver _) hu
-    fun y ↦ ⟨(y * x).ofConv F * ((w⁻¹ : Vˣ) : V), by
-      refine mul_right_cancel₀ (b := ι w) (by simp [ι]) ?_
-      exact (map_mul ι _ _).symm.trans (by rw [Units.inv_mul_cancel_right, hw, h3])⟩
+  obtain ⟨u', rfl⟩ := hf.exists_mapValue_eq hu fun y ↦ ⟨(y * x).ofConv F * ((w⁻¹ : Vˣ) : V), by
+    refine mul_right_cancel₀ (b := ι w) (by simp [ι]) ?_
+    exact (map_mul ι _ _).symm.trans (by rw [Units.inv_mul_cancel_right, hw, h3])⟩
   refine ⟨x⁻¹ * u', p, hp, ?_, F, x.ofConv F, ⟨w, hw⟩, fun y ↦ hι ?_⟩
   · rw [map_mul, mul_assoc, hup, map_inv, inv_mul_cancel_left]
   · have := h3 (y * x⁻¹)

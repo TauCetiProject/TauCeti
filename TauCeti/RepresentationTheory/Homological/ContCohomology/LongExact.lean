@@ -73,31 +73,6 @@ namespace TauCeti.ContCohomology
 
 universe u vA vB vC
 
-/-! ### Coefficient maps on chosen representatives
-
-The chases below in degree one hand a cocycle to a coefficient map and have to recognize the result
-as the class of a cocycle already in hand. This lemma does that recognition once; it is the
-`explicitCoeff1` counterpart of `explicitDelta0_apply`. -/
-
-section Representatives
-
-variable (G : Type u) [Group G] [TopologicalSpace G]
-  {M : Type*} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
-    [DistribMulAction G M] [ContinuousSMul G M]
-  {N : Type*} [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
-    [DistribMulAction G N] [ContinuousSMul G N]
-
-/-- A coefficient map sends the class of `c` to the class of any cocycle lying under `c`. -/
-private theorem explicitCoeff1_eq_of_apply (f : M →+[G] N) (hf : Continuous f)
-    (c : Z1 G M) (d : Z1 G N) (h : ∀ g : G, (d : G → N) g = f ((c : G → M) g)) :
-    explicitCoeff1 G M f hf (c : H1 G M) = (d : H1 G N) := by
-  rw [explicitCoeff1_mk]
-  refine congrArg (fun z : Z1 G N => (z : H1 G N)) (Subtype.ext (funext fun g => ?_))
-  exact (cocyclesMap1_apply G M G N (ContinuousMonoidHom.id G) (f : M →+ N) hf
-    (fun g m => f.map_smul g m) c g).trans (h g).symm
-
-end Representatives
-
 namespace DiscreteShortExact
 
 section
@@ -293,29 +268,17 @@ what remains retracts to a continuous `1`-cocycle on `A`. -/
 private theorem ker_coeff1_le_range_coeff1 :
     (explicitCoeff1 G B S.projDistribMulActionHom continuous_of_discreteTopology).ker ≤
       (explicitCoeff1 G A S.inclDistribMulActionHom continuous_of_discreteTopology).range := by
-  intro x
-  induction x using QuotientAddGroup.induction_on with
-  | _ e =>
-    intro hx
-    obtain ⟨c₀, hc₀⟩ := (explicitCoeff1_eq_zero_iff G B S.projDistribMulActionHom
-      continuous_of_discreteTopology e).1 (AddMonoidHom.mem_ker.1 hx)
-    obtain ⟨b₀, hb₀⟩ := S.proj_surjective c₀
-    have hd0 : d0 G B b₀ ∈ B1 G B := mem_B1_iff.2 ⟨b₀, fun g => (d0_apply b₀ g).symm⟩
-    obtain ⟨e', hcoe⟩ : ∃ e' : Z1 G B, (e' : G → B) = (e : G → B) - d0 G B b₀ :=
-      ⟨e - ⟨d0 G B b₀, B1_le_Z1 G B hd0⟩, by rw [AddSubgroup.coe_sub]⟩
-    have hproj : ∀ g : G, S.proj ((e' : G → B) g) = 0 := fun g => by
-      rw [hcoe, Pi.sub_apply, map_sub, d0_apply, map_sub, S.proj_equivariant, hb₀,
-        ← projDistribMulActionHom_apply, ← hc₀ g, sub_self]
-    obtain ⟨a, -, haincl⟩ := S.exists_continuous_incl_comp_eq (mem_Z1_iff.1 e'.property).1 hproj
-    have ha_mem : a ∈ Z1 G A :=
-      mem_Z1_of_injective_comp_mem_Z1 S.incl_injective S.incl_equivariant haincl e'.property
-    refine ⟨(⟨a, ha_mem⟩ : Z1 G A), ?_⟩
-    rw [explicitCoeff1_eq_of_apply G S.inclDistribMulActionHom continuous_of_discreteTopology
-      ⟨a, ha_mem⟩ e'
-      (fun g => by rw [inclDistribMulActionHom_apply, haincl g])]
-    refine H1pi_eq_iff.2 ?_
-    rw [hcoe, sub_sub_cancel_left]
-    exact neg_mem hd0
+  intro x hx
+  obtain ⟨e, rfl, he⟩ := exists_mk_eq_and_forall_apply_eq_of_explicitCoeff1_eq
+    (fun c ↦ (S.proj_surjective c).imp fun b hb ↦ by rw [projDistribMulActionHom_apply, hb])
+    ((AddMonoidHom.mem_ker.1 hx).trans (QuotientAddGroup.mk_zero _).symm)
+  obtain ⟨a, -, haincl⟩ := S.exists_continuous_incl_comp_eq (mem_Z1_iff.1 e.property).1
+    fun g ↦ by rw [← projDistribMulActionHom_apply, he, ZeroMemClass.coe_zero, Pi.zero_apply]
+  have ha : a ∈ Z1 G A :=
+    mem_Z1_of_injective_comp_mem_Z1 S.incl_injective S.incl_equivariant haincl e.property
+  exact ⟨(⟨a, ha⟩ : Z1 G A), explicitCoeff1_eq_of_apply G S.inclDistribMulActionHom
+    continuous_of_discreteTopology ⟨a, ha⟩ e fun g ↦ by
+      rw [inclDistribMulActionHom_apply, haincl g]⟩
 
 /-- **Exactness at `H¹(G, B)`.** -/
 theorem explicitLongExact_H1B :

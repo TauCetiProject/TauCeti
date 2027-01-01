@@ -22,7 +22,9 @@ of a smooth affine group `G`, and let `f` be a parabolic semi-invariant function
 that `f` is separating over the residue field `κ` of `V`
 (`TauCeti.Cocharacter.IsSeparatingOver`), that is, only the trivial element of `U(-λ)(κ)` fixes `f`
 under right translation. If `u ∈ U(-λ)(L)` is such that `f(x u) ∈ V` for all `x ∈ G(V)`, then
-`u ∈ G(V)` (`TauCeti.Cocharacter.IsParabolicSemiInvariant.exists_mapValue_eq`).
+`u ∈ G(V)` (`TauCeti.Cocharacter.IsParabolicSemiInvariant.exists_mapValue_eq`). In particular this
+holds if `f` is a separating parabolic semi-invariant function
+(`TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.exists_mapValue_eq`).
 
 For the proof consider the family `u(a) = λ(a)⁻¹ u λ(a)`, which extends to `a = 0` with `u(0) = 1`.
 If `u` is not integral, let `t` be the scalar with largest valuation such that the family
@@ -201,5 +203,18 @@ theorem IsParabolicSemiInvariant.exists_mapValue_eq [IsAlgClosed L] [Algebra.Smo
     simp [eval_map_apply, h2]
   have := congrArg (fun p ↦ p.coeff n₀) ((mul_eq_zero.mp hzero).resolve_left X_ne_zero)
   simp [h1, coeff_C, hn₀.ne'] at this
+
+/-- **Integrality criterion** for a separating parabolic semi-invariant function `f`. Let `V` be a
+valuation ring with algebraically closed fraction field `L`. If `u ∈ U(-λ)(L)` satisfies
+`f(x u) ∈ V` for all `x ∈ G(V)`, then `u` comes from `G(V)`. -/
+theorem IsSeparatingParabolicSemiInvariant.exists_mapValue_eq [IsAlgClosed L] [Algebra.Smooth R H]
+    {l : H →ₐc[R] LaurentPolynomial R} {f : H} (hf : IsSeparatingParabolicSemiInvariant l f)
+    {u : WithConv (H →ₐ[R] L)} (hu : u ∈ unipotent L l.oppositeCocharacter)
+    (h : ∀ x : WithConv (H →ₐ[R] V),
+      (AlgHom.mapValue (IsScalarTower.toAlgHom R V L) x * u).ofConv f ∈
+        Set.range (algebraMap V L)) :
+    ∃ v : WithConv (H →ₐ[R] V), AlgHom.mapValue (IsScalarTower.toAlgHom R V L) v = u :=
+  have : IsAbsolutelyIntegrallyClosed V := .of_isIntegrallyClosed_of_isAlgClosed (K := L)
+  hf.toIsParabolicSemiInvariant.exists_mapValue_eq (hf.isSeparatingOver _) hu h
 
 end TauCeti.Cocharacter
