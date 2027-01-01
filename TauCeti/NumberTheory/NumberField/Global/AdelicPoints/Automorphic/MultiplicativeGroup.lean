@@ -167,23 +167,27 @@ variable {K : Type u} [Field K] [NumberField K] (d : AutomorphicData K K[T;T⁻�
 /-- The logarithm of the idele norm has moderate growth. -/
 theorem hasModerateGrowth_logIdeleNorm :
     HasModerateGrowth d.height (logIdeleNorm K).val := by
-  refine ((d.hasModerateGrowth_ideleNorm_characterValue (groupLikeT K)).add
-    (d.hasModerateGrowth_ideleNorm_characterValue (groupLikeT K)⁻¹)
-      d.one_le_height).of_norm_le fun p ↦ ?_
-  -- With `t = |x|` the claim is `|log t| ≤ t + t⁻¹`.
-  set x := pointsMulEquiv ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K K[T;T⁻¹]).symm p)
-    with hx
-  have h0 := coe_ideleNorm_pos (K := K) x
-  have hlog : ‖(logIdeleNorm K).val p‖ = |Real.log (ideleNorm x : ℝ≥0)| := by
+  -- The idele norm `|x|` and its inverse are the norms of the characters `T` and `T⁻¹`.
+  let x (p : (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w) × FiniteAdelicPoints (𝓞 K) K K[T;T⁻¹]) :
+      IdeleGroup (𝓞 K) K :=
+    pointsMulEquiv ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K K[T;T⁻¹]).symm p)
+  have hT : HasModerateGrowth d.height fun p ↦ ((ideleNorm (x p) : ℝ≥0) : ℝ) := by
+    simpa only [characterValue_groupLikeT] using
+      d.hasModerateGrowth_ideleNorm_characterValue (groupLikeT K)
+  have hT' : HasModerateGrowth d.height fun p ↦ ((ideleNorm (x p)⁻¹ : ℝ≥0) : ℝ) := by
+    simpa only [GroupLike.characterValue_inv, characterValue_groupLikeT] using
+      d.hasModerateGrowth_ideleNorm_characterValue (groupLikeT K)⁻¹
+  refine (hT'.add hT d.one_le_height).of_norm_le fun p ↦ ?_
+  have hinv : ((ideleNorm (x p)⁻¹ : ℝ≥0) : ℝ) = ((ideleNorm (x p) : ℝ≥0) : ℝ)⁻¹ := by
+    rw [map_inv, Units.val_inv_eq_inv_val, NNReal.coe_inv]
+  have hlog : ‖(logIdeleNorm K).val p‖ = |Real.log (ideleNorm (x p) : ℝ≥0)| := by
     rw [logIdeleNorm_apply, toIdeleClass_apply, ideleClassNorm_mk, Complex.norm_real,
       Real.norm_eq_abs]
-  have hle : |Real.log (ideleNorm x : ℝ≥0)| ≤ (ideleNorm x : ℝ≥0) + ((ideleNorm x : ℝ≥0) : ℝ)⁻¹ := by
-    simpa [Real.rpow_neg_one, add_comm] using
-      Real.abs_log_le_inv_mul_rpow_add_rpow h0.le one_pos
-  rw [hlog]
-  refine hle.trans ?_
-  simpa only [Pi.add_apply, GroupLike.characterValue_inv, map_inv, characterValue_groupLikeT, ← hx,
-    Units.val_inv_eq_inv_val, NNReal.coe_inv] using Real.le_norm_self _
+  -- The claim is `|log t| ≤ t⁻¹ + t` for `t = |x|`.
+  have hle := Real.abs_log_le_inv_mul_rpow_add_rpow (coe_ideleNorm_pos (x p)).le one_pos
+  rw [inv_one, one_mul, Real.rpow_neg_one, Real.rpow_one, ← hinv] at hle
+  rw [hlog, Pi.add_apply]
+  exact hle.trans (Real.le_norm_self _)
 
 /-- **Polynomials in the logarithm of the idele norm are automorphic forms** on `GL₁`. -/
 theorem aeval_logIdeleNorm_mem_automorphicForms (P : ℂ[X]) :
