@@ -107,10 +107,7 @@ theorem ExchangeableFamily.isRelativeCondExp_sampleMean [IsFiniteMeasure μ] {M 
     rw [hMξ]
     ext ω
     simp only [Pi.smul_apply, Finset.sum_apply]
-  have hMm : StronglyMeasurable M := by
-    rw [hMξ]
-    exact (Finset.stronglyMeasurable_sum _ fun i _ ↦ hξ i).const_smul _
-  refine TauCeti.isRelativeCondExp_sampleMean hMm.aestronglyMeasurable hMξ (fun k ↦ ?_) hi₀ j
+  refine TauCeti.isRelativeCondExp_sampleMean hMξ (fun k ↦ ?_) hi₀ j
   rw [hM]
   exact h.identDistrib_prod_sampleMean hξ k i₀
 

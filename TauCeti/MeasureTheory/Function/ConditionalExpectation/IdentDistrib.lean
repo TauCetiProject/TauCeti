@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.IdentDistrib
-public import Mathlib.Probability.Independence.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.Probability.IdentDistrib.Basic
@@ -100,8 +99,7 @@ joint law as `(ξ i₀, M)`. If `ξ i₀` is σ-integrable with respect to `σ(M
 coordinate `ξ j` is σ-integrable with respect to `σ(M)` and `M` is a relative conditional
 expectation of `ξ j` given `σ(M)`. The measure is arbitrary. -/
 theorem isRelativeCondExp_sampleMean [NormedSpace ℝ E] {ι : Type*} [Fintype ι] {ξ : ι → Ω → E}
-    {M : Ω → E} {hm : mE.comap M ≤ m0} (hM : AEStronglyMeasurable M μ)
-    (hMξ : M = (Fintype.card ι : ℝ)⁻¹ • ∑ i, ξ i) {i₀ : ι}
+    {M : Ω → E} {hm : mE.comap M ≤ m0} (hMξ : M = (Fintype.card ι : ℝ)⁻¹ • ∑ i, ξ i) {i₀ : ι}
     (hlaw : ∀ j, IdentDistrib (fun ω ↦ (ξ j ω, M ω)) (fun ω ↦ (ξ i₀ ω, M ω)) μ μ)
     (hi₀ : SigmaIntegrable (mE.comap M) (ξ i₀) μ) (j : ι) :
     SigmaIntegrable (mE.comap M) (ξ j) μ ∧ IsRelativeCondExp hm μ (ξ j) M := by
@@ -121,7 +119,8 @@ theorem isRelativeCondExp_sampleMean [NormedSpace ℝ E] {ι : Type*} [Fintype �
     rw [← hBA]
     exact ((hlaw i).integrableOn_preimage_iff hB).2 (hBA ▸ hξA n)
   refine ⟨hi₀.of_identDistrib le_rfl (hlaw j).symm,
-    (hMσ.isRelativeCondExp_self (hm := hm) hM.comap_self).exists_finStronglyMeasurable_trim_ae_eq,
+    (hMσ.isRelativeCondExp_self (hm := hm)
+      hMσ.aestronglyMeasurable.comap_self).exists_finStronglyMeasurable_trim_ae_eq,
     fun s hs hξs _ ↦ ?_⟩
   obtain ⟨B, hB, rfl⟩ := hs
   have hξB (i : ι) : IntegrableOn (ξ i) (M ⁻¹' B) μ :=
@@ -144,13 +143,13 @@ pair `(ξ i, M)` has the same joint law as `(ξ i₀, M)`, where `ξ i₀` is σ
 `σ(M)`. If `m₂` is independent of the pair `(ξ j, M)`, then `M` is a relative conditional
 expectation of `ξ j` given `σ(M) ⊔ m₂`. -/
 theorem isRelativeCondExp_sampleMean_sup_of_indep [NormedSpace ℝ E] {ι : Type*} [Fintype ι]
-    {ξ : ι → Ω → E} {M : Ω → E} {hm : mE.comap M ≤ m0} (hM : AEStronglyMeasurable M μ)
+    {ξ : ι → Ω → E} {M : Ω → E} {hm : mE.comap M ≤ m0}
     (hMξ : M = (Fintype.card ι : ℝ)⁻¹ • ∑ i, ξ i) {i₀ : ι}
     (hlaw : ∀ i, IdentDistrib (fun ω ↦ (ξ i ω, M ω)) (fun ω ↦ (ξ i₀ ω, M ω)) μ μ)
     (hi₀ : SigmaIntegrable (mE.comap M) (ξ i₀) μ) {j : ι} {m₂ : MeasurableSpace Ω}
     (hind : Indep (.comap (fun ω ↦ (ξ j ω, M ω)) inferInstance) m₂ μ) (h₂ : m₂ ≤ m0) :
     IsRelativeCondExp (sup_le hm h₂) μ (ξ j) M :=
-  have ⟨hσ, h⟩ := isRelativeCondExp_sampleMean (hm := hm) hM hMξ hlaw hi₀ j
+  have ⟨hσ, h⟩ := isRelativeCondExp_sampleMean (hm := hm) hMξ hlaw hi₀ j
   h.sup_of_indep_comap_prodMk hσ .rfl hind h₂
 
 end TauCeti
