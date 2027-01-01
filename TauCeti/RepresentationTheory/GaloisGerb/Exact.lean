@@ -20,8 +20,9 @@ preserves finite limits and finite colimits. Its composite with
 `TauCeti.EquivariantModuleCat.forget` to `K`-modules then does so by
 `CategoryTheory.Limits.comp_preservesFiniteLimits` and its dual.
 
-The kernel and the cokernel of a gerb representation have the linear kernel and the linear quotient
-as underlying modules. The forgetful functor to `K`-modules reflects these limits and colimits.
+The kernel and the cokernel of a morphism of gerb representations have the linear kernel and the
+linear quotient as underlying modules. The forgetful functor to `K`-modules reflects these limits
+and colimits.
 
 ## References
 
