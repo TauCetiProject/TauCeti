@@ -84,13 +84,13 @@ theorem _root_.AlgEquiv.isIso_gradedPositiveMulQuotientOneMap :
   · apply (injective_iff_map_eq_zero _).mpr
     intro x hx
     obtain ⟨a, rfl⟩ := gradedPositiveMulQuotientMkOne_surjective 𝒜 x
-    rw [gradedPositiveMulQuotientOneMap_apply, gradedPositiveMulQuotientMkOne_apply,
-      gradedPositiveMulQuotientMk_eq_zero_iff] at hx
+    have ha := (gradedPositiveMulQuotientOneMap_apply e.toAlgHom h a).symm.trans hx
+    rw [gradedPositiveMulQuotientMkOne_apply, gradedPositiveMulQuotientMk_eq_zero_iff] at ha
     rw [gradedPositiveMulQuotientMkOne_apply, gradedPositiveMulQuotientMk_eq_zero_iff]
     have he : ∀ ⦃i : ℤ⦄ ⦃b : A⦄, e b ∈ ℬ i ↔ b ∈ 𝒜 i :=
       fun {_ _} ↦ Graded.map_mem_iff_of_injective_of_map_mem 𝒜 ℬ e e.injective (fun _ _ hb ↦ h hb)
     have h' := e.symm.toAlgHom.map_mem_gradedPositiveMulIdeal (symm_map_mem_of_algEquiv he)
-      (x := e a) hx
+      (x := e a) ha
     simpa only [map_one, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply] using h'
   · intro y
     obtain ⟨b, rfl⟩ := gradedPositiveMulQuotientMkOne_surjective ℬ y
