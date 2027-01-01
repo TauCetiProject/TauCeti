@@ -5,16 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Asymptotics.TendstoExpTail
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Tail
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Stirling
 import TauCeti.Analysis.SpecialFunctions.Airy.RealIntegral
+import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
+import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Fourier.Integral
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Integral
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Oscillator
 import TauCeti.Analysis.SpecialFunctions.Pow.ForwardDiff
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Joint
 
 /-!
 # The Hermite functions at the turning point
@@ -70,7 +75,13 @@ normalized integrand is dominated by `exp(-τ²/2)`.
 * `TauCeti.rpow_one_div_six_sq_eq`: the factor in this identity normalizes ladder sums;
 * `TauCeti.tendsto_edgeHermiteFunction_pred`: joint convergence to `Ai` of the functions `ψₙ₋₁`
   rescaled around `√(2n)`, the centre of `ψₙ`;
-* `TauCeti.exists_abs_edgeHermiteFunction_le`: the bound `C exp(-t / 2)` on half-lines for both.
+* `TauCeti.exists_abs_edgeHermiteFunction_le`: the bound `C exp(-t / 2)` on half-lines for both;
+* `TauCeti.tendsto_integral_edgeHermiteFunction_two_mul_div_two`: the integrals of the functions
+  `ψₙ`, `n` even, rescaled around `√(2n)` tend to `2`;
+* `TauCeti.hasDerivAt_deriv_edgeHermiteFunction`: the Hermite equation in the edge variable;
+* `TauCeti.tendstoExpTail_edgeHermiteFunction_self`,
+  `TauCeti.tendstoExpTail_deriv_edgeHermiteFunction_self` and their companions for `ψₙ₋₁`: the
+  rescaled functions tend to `Ai` and their derivatives to `Ai'`, with common exponential tails.
 
 ## References
 
@@ -636,11 +647,8 @@ theorem tendsto_edgeHermiteFunction_self (σ₀ : ℝ) : Tendsto
 /-- **Locally uniform soft-edge limit of the Hermite functions**:
 `2^{-1/4} n^{1/12} ψₙ(√(2n) + σ / (√2 n^{1/6})) → Ai(σ)` locally uniformly in `σ`. -/
 theorem tendstoLocallyUniformly_edgeHermiteFunction_self :
-    TendstoLocallyUniformly (fun n => edgeHermiteFunction n n) Real.airyAi atTop := by
-  rw [← tendstoLocallyUniformlyOn_univ,
-    isOpen_univ.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn
-      Real.differentiable_airyAi.continuous.continuousOn]
-  exact fun σ₀ _ => tendsto_edgeHermiteFunction_self σ₀
+    TendstoLocallyUniformly (fun n => edgeHermiteFunction n n) Real.airyAi atTop :=
+  tendstoLocallyUniformly_of_forall_tendsto_prod_nhds tendsto_edgeHermiteFunction_self
 
 /-! ### The uniform exponential bound -/
 
@@ -764,6 +772,18 @@ theorem integral_edgeHermiteFunction (m n : ℕ) :
   rw [integral_const_mul, Measure.integral_comp_div (fun x ↦ hermiteFunction m (√(2 * n) + x)),
     integral_add_left_eq_self, abs_of_pos (by positivity), smul_eq_mul,
     Real.mul_rpow zero_le_two hn'.le, ← h2, ← h3, Real.sqrt_eq_rpow]
+  ring
+
+/-- Half the integral of the edge-rescaled Hermite function of index `n` at the centre `√(2n)` tends
+to `1` along the even `n = 2k`. -/
+theorem tendsto_integral_edgeHermiteFunction_two_mul_div_two :
+    Tendsto (fun k : ℕ ↦ (∫ σ, edgeHermiteFunction (2 * k) (2 * k) σ) / 2) atTop (𝓝 1) := by
+  have h := tendsto_rpow_mul_integral_hermiteFunction.div_const 2
+  rw [div_self two_ne_zero] at h
+  refine h.congr fun k ↦ ?_
+  rw [integral_edgeHermiteFunction]
+  congr 3
+  push_cast
   ring
 
 /-- **The edge-rescaled Hermite functions are multiples of translates of dilated Hermite
@@ -964,5 +984,197 @@ theorem exists_abs_edgeHermiteFunction_le (s : ℝ) :
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     rw [Nat.add_sub_cancel]
     exact abs_edgeHermiteFunction_succ_le (by omega) ht fun σ hσ => h₀ m (by omega) σ hσ
+
+/-! ### Derivatives at the edge -/
+
+/-- The edge-rescaled Hermite functions are differentiable. -/
+theorem differentiable_edgeHermiteFunction (k n : ℕ) :
+    Differentiable ℝ (edgeHermiteFunction k n) := by
+  rw [funext (edgeHermiteFunction_def k n)]
+  exact fun σ ↦ ((hasDerivAt_hermiteFunction_add_div k _ _ σ).const_mul _).differentiableAt
+
+/-- **The Hermite equation at the edge**: the edge-rescaled Hermite function `φ` of index `k` at the
+centre `√(2n)` satisfies `φ''(σ) = (σ + σ² / (4 n^{2/3}) + (n - k - 1/2) / n^{1/3}) φ(σ)`. For `k`
+close to `n` this tends to the Airy equation. -/
+theorem hasDerivAt_deriv_edgeHermiteFunction (k n : ℕ) (σ : ℝ) :
+    HasDerivAt (deriv (edgeHermiteFunction k n)) ((σ + σ ^ 2 / (4 * (n : ℝ) ^ (2 / 3 : ℝ)) +
+      (n - k - 1 / 2) / (n : ℝ) ^ (1 / 3 : ℝ)) * edgeHermiteFunction k n σ) σ := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · have h0 : edgeHermiteFunction k 0 = fun _ ↦ 0 := funext fun σ ↦ by simp [edgeHermiteFunction]
+    simpa [h0] using hasDerivAt_const σ (0 : ℝ)
+  have hd : deriv (edgeHermiteFunction k n) = fun σ ↦ 2 ^ (-(1 / 4 : ℝ)) *
+      (n : ℝ) ^ ((1 : ℝ) / 12) * (deriv (hermiteFunction k)
+        (√(2 * n) + σ / (√2 * (n : ℝ) ^ ((1 : ℝ) / 6))) / (√2 * (n : ℝ) ^ ((1 : ℝ) / 6))) := by
+    rw [funext (edgeHermiteFunction_def k n)]
+    exact funext fun σ ↦ ((hasDerivAt_hermiteFunction_add_div k _ _ σ).const_mul _).deriv
+  rw [hd]
+  refine ((hasDerivAt_deriv_hermiteFunction_add_div k _ _ σ).const_mul _).congr_deriv ?_
+  have h13 : (n : ℝ) ^ (1 / 3 : ℝ) = ((n : ℝ) ^ ((1 : ℝ) / 6)) ^ 2 := by
+    rw [← Real.rpow_mul_natCast n.cast_nonneg]
+    norm_num
+  have h23 : (n : ℝ) ^ (2 / 3 : ℝ) = ((n : ℝ) ^ ((1 : ℝ) / 6)) ^ 4 := by
+    rw [← Real.rpow_mul_natCast n.cast_nonneg]
+    norm_num
+  rw [edgeHermiteFunction, h13, h23]
+  have hr := edgeR_pos hn
+  have h6 := edgeR_pow_six n
+  generalize (n : ℝ) ^ ((1 : ℝ) / 6) = r at hr h6 ⊢
+  have hs : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
+  have hq : -(1 + ((2 * k + 1 - (√(2 * n) + σ / (√2 * r)) ^ 2) / (√2 * r) ^ 2 - 1)) =
+      σ + σ ^ 2 / (4 * r ^ 4) + (n - k - 1 / 2) / r ^ 2 := by
+    rw [← h6, sqrt_two_mul_pow_six hr.le]
+    simp only [add_sq, div_pow, mul_pow, hs]
+    field_simp
+    ring
+  rw [hq]
+  ring
+
+/-- The derivatives of the edge-rescaled Hermite functions decay superexponentially. -/
+theorem superexponentialDecay_deriv_edgeHermiteFunction (k n : ℕ) :
+    SuperexponentialDecay (deriv (edgeHermiteFunction k n)) := by
+  have h : deriv (edgeHermiteFunction k n) = fun σ ↦ (n : ℝ) ^ ((1 : ℝ) / 6) * deriv
+      (dilatedHermiteFunction (((n : ℝ) ^ (2 / 3 : ℝ))⁻¹ * √(n / 2)) k)
+        (σ + (n : ℝ) ^ (2 / 3 : ℝ) * 2) := by
+    rw [funext (edgeHermiteFunction_eq_mul_dilatedHermiteFunction k n)]
+    exact funext fun σ ↦ by rw [deriv_const_mul_field, deriv_comp_add_const]
+  rw [h]
+  exact ((superexponentialDecay_deriv_dilatedHermiteFunction _ k).comp_add_const _).const_smul
+    ((n : ℝ) ^ ((1 : ℝ) / 6))
+
+/-- The edge-rescaled Hermite functions of index `n` at the centre `√(2n)` tend to `Ai` with a
+common exponential tail. -/
+theorem tendstoExpTail_edgeHermiteFunction_self :
+    TendstoExpTail (1 / 2) (fun n ↦ edgeHermiteFunction n n) Real.airyAi atTop where
+  superexponentialDecay n := superexponentialDecay_edgeHermiteFunction n n
+  tendsto := tendsto_edgeHermiteFunction_self
+  exists_norm_le s := by
+    obtain ⟨C, N, h⟩ := exists_abs_edgeHermiteFunction_le s
+    exact ⟨C, (eventually_ge_atTop N).mono fun n hn t ht ↦ by
+      simpa only [one_div_mul_eq_div, Real.norm_eq_abs] using (h n hn t ht).1⟩
+
+/-- The edge-rescaled Hermite functions of index `n - 1` at the centre `√(2n)` tend to `Ai` with a
+common exponential tail. -/
+theorem tendstoExpTail_edgeHermiteFunction_pred :
+    TendstoExpTail (1 / 2) (fun n ↦ edgeHermiteFunction (n - 1) n) Real.airyAi atTop where
+  superexponentialDecay n := superexponentialDecay_edgeHermiteFunction (n - 1) n
+  tendsto := tendsto_edgeHermiteFunction_pred
+  exists_norm_le s := by
+    obtain ⟨C, N, h⟩ := exists_abs_edgeHermiteFunction_le s
+    exact ⟨C, (eventually_ge_atTop N).mono fun n hn t ht ↦ by
+      simpa only [one_div_mul_eq_div, Real.norm_eq_abs] using (h n hn t ht).2⟩
+
+/-- The coefficient `σ + σ² / (4 n^{2/3}) + (n - k - 1/2) / n^{1/3}` of the Hermite equation at the
+edge, for the index `k` and the centre `√(2n)`. -/
+private def edgeCoeff (k n : ℕ) (σ : ℝ) : ℝ :=
+  σ + σ ^ 2 / (4 * (n : ℝ) ^ (2 / 3 : ℝ)) + (n - k - 1 / 2) / (n : ℝ) ^ (1 / 3 : ℝ)
+
+/-- If the index `k n` is `n` or `n - 1` for large `n`, which is the hypothesis
+`|n - k n - 1/2| ≤ 1`, then the coefficient of the Hermite equation at the edge tends to that of the
+Airy equation. -/
+private theorem tendsto_edgeCoeff {k : ℕ → ℕ} (hk : ∀ᶠ n : ℕ in atTop, |(n : ℝ) - k n - 1 / 2| ≤ 1)
+    (t : ℝ) : Tendsto (fun p : ℕ × ℝ ↦ edgeCoeff (k p.1) p.1 p.2) (atTop ×ˢ 𝓝 t) (𝓝 t) := by
+  have hn : Tendsto (fun p : ℕ × ℝ ↦ (p.1 : ℝ)) (atTop ×ˢ 𝓝 t) atTop :=
+    tendsto_natCast_atTop_atTop.comp tendsto_fst
+  have h23 : Tendsto (fun p : ℕ × ℝ ↦ p.2 ^ 2 / (4 * (p.1 : ℝ) ^ (2 / 3 : ℝ)))
+      (atTop ×ˢ 𝓝 t) (𝓝 0) :=
+    (tendsto_snd.pow 2).div_atTop
+      (((tendsto_rpow_atTop (by norm_num)).comp hn).const_mul_atTop four_pos)
+  have h13 : Tendsto (fun p : ℕ × ℝ ↦ ((p.1 : ℝ) - k p.1 - 1 / 2) / (p.1 : ℝ) ^ (1 / 3 : ℝ))
+      (atTop ×ˢ 𝓝 t) (𝓝 0) := by
+    refine squeeze_zero_norm' (tendsto_fst.eventually hk |>.mono fun p hp ↦ ?_)
+      (tendsto_const_nhds (x := (1 : ℝ)) |>.div_atTop
+        ((tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 3)).comp hn))
+    rw [norm_div, Real.norm_eq_abs, Real.norm_of_nonneg (by positivity)]
+    exact div_le_div_of_nonneg_right hp (by positivity)
+  simpa only [edgeCoeff, add_zero] using (tendsto_snd.add h23).add h13
+
+/-- A bound for the coefficient of the Hermite equation at the edge, for the indices `k = n` and
+`k = n - 1`. -/
+private theorem abs_edgeCoeff_le {k n : ℕ} (hn : 1 ≤ n) (hk : |(n : ℝ) - k - 1 / 2| ≤ 1) (t : ℝ) :
+    |edgeCoeff k n t| ≤ |t| + t ^ 2 + 1 := by
+  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have ha : |t ^ 2 / (4 * (n : ℝ) ^ (2 / 3 : ℝ))| ≤ t ^ 2 := by
+    rw [abs_of_nonneg (by positivity)]
+    exact div_le_self (sq_nonneg t)
+      (by linarith [Real.one_le_rpow hn' (by norm_num : (0 : ℝ) ≤ 2 / 3)])
+  have hb : |((n : ℝ) - k - 1 / 2) / (n : ℝ) ^ (1 / 3 : ℝ)| ≤ 1 := by
+    rw [abs_div, abs_of_pos (Real.rpow_pos_of_pos (one_pos.trans_le hn') _)]
+    exact div_le_one_of_le₀ (hk.trans (Real.one_le_rpow hn' (by norm_num))) (by positivity)
+  exact (abs_add_three _ _ _).trans (by gcongr)
+
+/-- Let the index `k n` be `n` or `n - 1` for large `n`. If the edge-rescaled Hermite functions of
+the indices `k n` tend to `Ai` with a common exponential tail, then their second derivatives,
+expressed by the Hermite equation, tend to `σ ↦ σ Ai(σ)` in the same way. -/
+private theorem TendstoExpTail.edgeCoeff_mul {k : ℕ → ℕ}
+    (hk : ∀ᶠ n : ℕ in atTop, |(n : ℝ) - k n - 1 / 2| ≤ 1)
+    (h : TendstoExpTail (1 / 2) (fun n ↦ edgeHermiteFunction (k n) n) Real.airyAi atTop) :
+    TendstoExpTail (1 / 4) (fun n σ ↦ edgeCoeff (k n) n σ * edgeHermiteFunction (k n) n σ)
+      (fun σ ↦ σ * Real.airyAi σ) atTop where
+  superexponentialDecay n := by
+    have he := h.superexponentialDecay n
+    refine ((he.id_smul.add (he.id_smul.id_smul.const_smul
+      (4 * (n : ℝ) ^ (2 / 3 : ℝ))⁻¹)).add (he.const_smul
+        ((n - k n - 1 / 2) / (n : ℝ) ^ (1 / 3 : ℝ)))).of_isBigO ?_ ?_
+    · exact (by unfold edgeCoeff; fun_prop : Continuous (edgeCoeff (k n) n)).mul he.continuous
+    · refine (Asymptotics.isBigO_refl _ _).congr_left fun σ ↦ ?_
+      simp only [smul_eq_mul, edgeCoeff]
+      ring
+  tendsto t := (tendsto_edgeCoeff hk t).mul (h.tendsto t)
+  exists_norm_le s := by
+    obtain ⟨C, hC⟩ := h.exists_norm_le s
+    -- the quadratic coefficient costs half of the rate of the exponential tail
+    set D := (1 + (1 / 4 : ℝ)⁻¹ + 2 * (1 / 4 : ℝ)⁻¹ ^ 2) * Real.exp (2 * (1 / 4) * |s|)
+    refine ⟨D * |C|, ?_⟩
+    filter_upwards [hC, hk, eventually_ge_atTop 1] with n hn hkn hn1 t ht
+    calc ‖edgeCoeff (k n) n t * edgeHermiteFunction (k n) n t‖
+        ≤ (|t| + t ^ 2 + 1) * (|C| * Real.exp (-(1 / 2 * t))) := by
+          rw [norm_mul]
+          gcongr
+          · exact (Real.norm_eq_abs _).trans_le (abs_edgeCoeff_le hn1 hkn t)
+          · exact (hn t ht).trans (by gcongr; exact le_abs_self C)
+      _ ≤ D * Real.exp (1 / 4 * t) * (|C| * Real.exp (-(1 / 2 * t))) := by
+          gcongr
+          exact Real.abs_add_sq_add_one_le_mul_exp (by norm_num) ht
+      _ = D * |C| * (Real.exp (1 / 4 * t) * Real.exp (-(1 / 2 * t))) := by ring
+      _ = _ := by
+          rw [← Real.exp_add]
+          ring_nf
+
+/-- Let the index `k n` be `n` or `n - 1` for large `n`. If the edge-rescaled Hermite functions of
+the indices `k n` tend to `Ai` with a common exponential tail, then their derivatives tend to `Ai'`
+in the same way: they are the negatives of the tail integrals of the second derivatives. -/
+private theorem TendstoExpTail.deriv_edgeHermiteFunction {k : ℕ → ℕ}
+    (hk : ∀ᶠ n : ℕ in atTop, |(n : ℝ) - k n - 1 / 2| ≤ 1)
+    (h : TendstoExpTail (1 / 2) (fun n ↦ edgeHermiteFunction (k n) n) Real.airyAi atTop) :
+    TendstoExpTail (1 / 4) (fun n ↦ deriv (edgeHermiteFunction (k n) n)) (deriv Real.airyAi)
+      atTop := by
+  have hS := h.edgeCoeff_mul hk
+  have hA (t : ℝ) : deriv Real.airyAi t = -∫ x in Ioi t, x * Real.airyAi x := by
+    rw [superexponentialDecay_deriv_airyAi.integral_Ioi_of_hasDerivAt
+      (by simpa using superexponentialDecay_airyAi.id_smul) Real.hasDerivAt_deriv_airyAi, neg_neg]
+  have hE (n : ℕ) (t : ℝ) : deriv (edgeHermiteFunction (k n) n) t =
+      -∫ x in Ioi t, edgeCoeff (k n) n x * edgeHermiteFunction (k n) n x := by
+    rw [(superexponentialDecay_deriv_edgeHermiteFunction (k n) n).integral_Ioi_of_hasDerivAt
+      (hS.superexponentialDecay n) (by
+        simpa only [edgeCoeff] using hasDerivAt_deriv_edgeHermiteFunction (k n) n), neg_neg]
+  rw [funext hA, funext fun n ↦ funext (hE n)]
+  exact (hS.integral_Ioi (by norm_num)).neg
+
+/-- The derivatives of the edge-rescaled Hermite functions of index `n` at the centre `√(2n)` tend
+to `Ai'` with a common exponential tail. -/
+theorem tendstoExpTail_deriv_edgeHermiteFunction_self :
+    TendstoExpTail (1 / 4) (fun n ↦ deriv (edgeHermiteFunction n n)) (deriv Real.airyAi) atTop :=
+  tendstoExpTail_edgeHermiteFunction_self.deriv_edgeHermiteFunction
+    (.of_forall fun n ↦ by norm_num)
+
+/-- The derivatives of the edge-rescaled Hermite functions of index `n - 1` at the centre `√(2n)`
+tend to `Ai'` with a common exponential tail. -/
+theorem tendstoExpTail_deriv_edgeHermiteFunction_pred :
+    TendstoExpTail (1 / 4) (fun n ↦ deriv (edgeHermiteFunction (n - 1) n)) (deriv Real.airyAi)
+      atTop := by
+  refine tendstoExpTail_edgeHermiteFunction_pred.deriv_edgeHermiteFunction ?_
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  rw [Nat.cast_sub hn]
+  norm_num
 
 end TauCeti
