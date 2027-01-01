@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.PolynomialRing
 
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
+import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
 # Hecke operators generating the spherical Hecke ring of `GL_n(ℚ_p)`
@@ -160,39 +162,45 @@ theorem padicHeckeOperator_self_mul_padicHeckeOperatorInv_self :
 variable {n} in
 /-- **The double coset of an inverse Hecke matrix**: `T_r' T_n = T_{n-r}`; see
 `padicHeckeOperatorInv_eq` for the form `T_r' = T_n' T_{n-r}`. For `r ≥ n` both sides are the
-identity, with `n - r = 0`. -/
+identity, with `n - r = 0`. This is the case `ℤ_p ⊂ ℚ_p` of
+`single_inv_mul_single_minusculeCoset_self`. -/
 theorem padicHeckeOperatorInv_mul_padicHeckeOperator_self (r : ℕ) :
     padicHeckeOperatorInv n p S r * padicHeckeOperator n p S n =
       padicHeckeOperator n p S (n - r) := by
-  have hc := minusculeDiag_self_mem_center (padicPrimeUnit p) n
-  refine (HeckeCosetModule.single_mul_single_of_mem_normalizer_right S
-    (center_le_normalizer _ hc)).trans
-    (congrArg (HeckeCosetModule.single S · 1) (HeckeCoset.mk_eq_mk_of_mem ?_))
-  have h := minusculeDiag_self_mul_inv_mem_doubleCoset (R := ℤ_[p]) (padicPrimeUnit p)
-    (min_le_right r n)
-  rw [minusculeDiag_min, ← mem_center_iff.mp hc, show n - min r n = n - r by omega] at h
-  rw [glPadicInt_eq_integralGL]
-  exact h
+  -- generalizing the subgroup lets `subst` transport the statement with its Hecke-triple instance
+  have key (H : Subgroup (GL (Fin n) ℚ_[p])) [IsHeckeTriple (⊤ : Submonoid _) H H]
+      (hH : H = integralGL ℤ_[p] ℚ_[p] (Fin n)) :
+      HeckeCosetModule.single S (HeckeCoset.mk H H
+          ⟨(minusculeDiag (padicPrimeUnit p) n r)⁻¹, Submonoid.mem_top _⟩) 1 *
+        HeckeCosetModule.single S (HeckeCoset.mk H H
+          ⟨minusculeDiag (padicPrimeUnit p) n n, Submonoid.mem_top _⟩) 1 =
+      HeckeCosetModule.single S (HeckeCoset.mk H H
+        ⟨minusculeDiag (padicPrimeUnit p) n (n - r), Submonoid.mem_top _⟩) 1 := by
+    subst hH
+    simpa only [minusculeCoset_def] using
+      single_inv_mul_single_minusculeCoset_self (R := ℤ_[p]) S (padicPrimeUnit p) r
+  exact key _ glPadicInt_eq_integralGL
 
 variable {n} in
 /-- **The double coset of an inverse Hecke matrix through the operators `T_r`**:
-`T_r' = T_n' T_{n-r}`, where `T_n' = T_n⁻¹`. -/
+`T_r' = T_n' T_{n-r}`, where `T_n' = T_n⁻¹`. This is the case `ℤ_p ⊂ ℚ_p` of
+`single_inv_minusculeDiag_eq`. -/
 theorem padicHeckeOperatorInv_eq (r : ℕ) :
     padicHeckeOperatorInv n p S r =
       padicHeckeOperatorInv n p S n * padicHeckeOperator n p S (n - r) := by
-  have hc := minusculeDiag_self_mem_center (padicPrimeUnit p) n
-  have hmul : (minusculeDiag (padicPrimeUnit p) n r)⁻¹ * minusculeDiag (padicPrimeUnit p) n n =
-      minusculeDiag (padicPrimeUnit p) n n * (minusculeDiag (padicPrimeUnit p) n r)⁻¹ :=
-    mem_center_iff.mp hc _
-  -- `T_n` is central, as the double coset of a central matrix
-  have hcomm : padicHeckeOperatorInv n p S r * padicHeckeOperator n p S n =
-      padicHeckeOperator n p S n * padicHeckeOperatorInv n p S r := by
-    rw [padicHeckeOperatorInv, padicHeckeOperator,
-      HeckeCosetModule.single_mul_single_of_mem_normalizer_right S (center_le_normalizer _ hc),
-      HeckeCosetModule.single_mul_single_of_mem_normalizer S (center_le_normalizer _ hc)]
-    exact congrArg (HeckeCosetModule.single S · 1) (HeckeCoset.mk_congr_val hmul)
-  rw [← padicHeckeOperatorInv_mul_padicHeckeOperator_self, hcomm, ← _root_.mul_assoc,
-    padicHeckeOperatorInv_self_mul_padicHeckeOperator_self, _root_.one_mul]
+  -- as above, `subst` transports the statement with its Hecke-triple instance
+  have key (H : Subgroup (GL (Fin n) ℚ_[p])) [IsHeckeTriple (⊤ : Submonoid _) H H]
+      (hH : H = integralGL ℤ_[p] ℚ_[p] (Fin n)) :
+      HeckeCosetModule.single S (HeckeCoset.mk H H
+          ⟨(minusculeDiag (padicPrimeUnit p) n r)⁻¹, Submonoid.mem_top _⟩) 1 =
+      HeckeCosetModule.single S (HeckeCoset.mk H H
+          ⟨(minusculeDiag (padicPrimeUnit p) n n)⁻¹, Submonoid.mem_top _⟩) 1 *
+        HeckeCosetModule.single S (HeckeCoset.mk H H
+          ⟨minusculeDiag (padicPrimeUnit p) n (n - r), Submonoid.mem_top _⟩) 1 := by
+    subst hH
+    simpa only [minusculeCoset_def, val_inv_scalarCosetUnit] using
+      single_inv_minusculeDiag_eq (R := ℤ_[p]) S (padicPrimeUnit p) r
+  exact key _ glPadicInt_eq_integralGL
 
 /-- The integral inclusion and the polynomial presentation send the variable `X k` to
 `T_{k+1}`. -/

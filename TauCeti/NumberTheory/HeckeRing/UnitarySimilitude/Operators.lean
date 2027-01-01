@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Operators
-public import TauCeti.NumberTheory.HeckeRing.Product.PiFactor
+public import TauCeti.NumberTheory.HeckeRing.Product.Pi.Factor
 public import TauCeti.NumberTheory.HeckeRing.UnitarySimilitude.SplitPrime
 
 import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Commutativity
@@ -50,6 +50,8 @@ of the diagonal entries, the double coset of the inverse element. It is denoted 
   operators is the ring of functions supported on elements of unit similitude.**
 * `HeckeRing.UnitarySimilitude.restrictAlgEquiv_similitudeHeckeOperator`: restriction sends
   `T_{r,w}` to the operator of the unitary group.
+* `HeckeRing.UnitarySimilitude.laurentAlgEquiv_similitudeHeckeOperator`: the Laurent presentation
+  sends `T_{r,w}` to the constant given by the operator of the unitary group.
 * `HeckeRing.UnitarySimilitude.heckeLinearEquiv_inv_unitaryHeckeOperator`,
   `HeckeRing.UnitarySimilitude.heckeLinearEquiv_inv_similitudeHeckeOperator`: inversion on the
   operators.
@@ -176,6 +178,22 @@ theorem restrictAlgEquiv_similitudeHeckeOperatorInv (w : W) (r : ℕ) :
   rw [← AlgEquiv.eq_symm_apply]
   refine Subtype.ext ?_
   rw [coe_restrictAlgEquiv_symm_apply, inlAlgHom_unitaryHeckeOperatorInv]
+
+/-- **The Laurent presentation sends `T_{r,w}` to the constant given by the operator of the unitary
+group.** -/
+@[simp]
+theorem laurentAlgEquiv_similitudeHeckeOperator (w : W) (r : ℕ) :
+    laurentAlgEquiv W m q R (similitudeHeckeOperator m q R w r) =
+      LaurentPolynomial.C (unitaryHeckeOperator m q R w r) := by
+  rw [← inlAlgHom_unitaryHeckeOperator, laurentAlgEquiv_inlAlgHom]
+
+/-- **The Laurent presentation sends `T_{r,w}'` to the constant given by the operator of the unitary
+group.** -/
+@[simp]
+theorem laurentAlgEquiv_similitudeHeckeOperatorInv (w : W) (r : ℕ) :
+    laurentAlgEquiv W m q R (similitudeHeckeOperatorInv m q R w r) =
+      LaurentPolynomial.C (unitaryHeckeOperatorInv m q R w r) := by
+  rw [← inlAlgHom_unitaryHeckeOperatorInv, laurentAlgEquiv_inlAlgHom]
 
 /-! ### Inversion -/
 
