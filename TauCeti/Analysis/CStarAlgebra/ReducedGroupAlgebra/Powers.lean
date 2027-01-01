@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Basic
 public import TauCeti.Analysis.CStarAlgebra.ReducedGroupAlgebra.Basic
 public import TauCeti.Analysis.InnerProductSpace.Projection.Averaging
 public import TauCeti.GroupTheory.PowersGroup
+import Mathlib.RingTheory.TwoSidedIdeal.Operations
 
 /-!
 # Powers averaging in the reduced C⋆-algebra of a Powers group
@@ -367,12 +368,9 @@ theorem isSimpleRing_generatedCStarAlgebra (hΓ : IsPowersGroup Γ) :
     refine lt_of_eq_of_lt ?_ hlt
     rw [AddSubgroupClass.coe_norm]
     simp [b, u, Algebra.smul_def]
-  -- The average `b = 1 - (1 - b)` is invertible in the complete algebra `A`, so `1 ∈ I`.
-  have hunit : IsUnit b := by
-    simpa only [Units.val_oneSub, sub_sub_cancel] using (Units.oneSub (1 - b) hb).isUnit
-  obtain ⟨v, hv⟩ := hunit
-  rw [← TwoSidedIdeal.one_mem_iff, ← v.inv_mul, hv]
-  exact I.mul_mem_left _ _ hbI
+  -- An ideal of the complete algebra `A` containing an element within `1` of `1` is `⊤`.
+  exact TwoSidedIdeal.asIdeal_eq_top.1
+    (Ideal.eq_top_of_norm_lt_one I.asIdeal (TwoSidedIdeal.mem_asIdeal.2 hbI) hb)
 
 end IsPowersGroup
 
