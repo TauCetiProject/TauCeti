@@ -205,6 +205,10 @@ includes naturality and both triangle identities. -/
 @[simp] theorem complexDescent_counitIso :
     complexDescent.counitIso = complexificationCounitIso := rfl
 
+/-- Taking the real fixed vectors is an equivalence of categories. -/
+instance : realPointsFunctor.{u}.IsEquivalence :=
+  inferInstanceAs complexDescent.inverse.IsEquivalence
+
 /-- Taking the real fixed vectors preserves the dimension, including infinite cardinals. -/
 @[simp] theorem rank_realPointsFunctor_obj (V : StarModuleCat.{u} ℂ) :
     Module.rank ℝ (realPointsFunctor.obj V) = Module.rank ℂ V :=

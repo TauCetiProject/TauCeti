@@ -53,6 +53,10 @@ scoped instance : MulSemiringAction WeilGroupReal ℂ :=
 /-- The scoped action on a complex scalar is its image under the Galois automorphism. -/
 @[simp] theorem smul_complex (w : WeilGroupReal) (z : ℂ) : w • z = toGalois w z := (rfl)
 
+/-- The scoped action on the complex scalars is by real-linear maps. -/
+scoped instance : SMulCommClass WeilGroupReal ℝ ℂ :=
+  SMul.comp.smulCommClass toGalois.toMonoidHom
+
 /-- View the given action as an equivariant module with its original carrier. -/
 -- The carrier and action must reduce to those of X for the equivariance criterion.
 abbrev toEquivariant (X : WeightRep.{u} n) : EquivariantModuleCat.{u} ℂ WeilGroupReal :=
