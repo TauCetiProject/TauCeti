@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.DerivedHom
-public import TauCeti.Algebra.Homology.Functor.AsFunctor
-public import Mathlib.CategoryTheory.Linear.Yoneda
 public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
+public import TauCeti.Algebra.Homology.LinearHomComplex.Diagram
+public import Mathlib.CategoryTheory.Linear.Yoneda
 import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
 
 /-!
@@ -18,17 +18,15 @@ Let `C` be an `R`-linear abelian category with K-injective resolutions, and let 
 diagram of cochain complexes. For an object `M` of the derived category `D(C)`, the objects
 `RHom(F t, M)` of `D(R)` form a presheaf on `T` with values in `D(R)`. This file lifts it to an
 object of the derived category of presheaves of `R`-modules on `T`, functorially in `M`: the complex
-of presheaves `t ↦ Hom^•(F t, I)`, for `I` the K-injective replacement of `M`. The lift is needed to
-apply derived functors of the diagram, such as an exact colimit over `T`.
+of presheaves `t ↦ Hom^•(F t, I)` (`TauCeti.linearHomComplexDiagram`), for `I` the K-injective
+replacement of `M`. The lift is needed to apply derived functors of the diagram, such as an exact
+colimit over `T`.
 
 Its value at `t` is `RHom(F t, M)`, naturally in `t`, and its cohomology in degree `n` is the
 presheaf `t ↦ Hom(F t, M⟦n⟧)` of morphisms in `D(C)`.
 
 ## Main definitions
 
-* `TauCeti.linearHomComplexDiagram R F`: the complex of presheaves `t ↦ Hom^•(F t, M)`, as a functor
-  of the complex `M`, and `TauCeti.linearHomComplexDiagramHomotopyFunctor R F` on homotopy
-  categories.
 * `TauCeti.derivedHomDiagram R F`: the functor `M ↦ (t ↦ RHom(F t, M))` between derived categories.
 * `TauCeti.derivedHomDiagramCompEvaluationIso R F t`: its value at `t` is `RHom(F t, -)`.
 * `TauCeti.homologyDerivedHomDiagramIso R F M n`: its cohomology is `t ↦ Hom(F t, M⟦n⟧)`.
@@ -37,79 +35,20 @@ presheaf `t ↦ Hom(F t, M⟦n⟧)` of morphisms in `D(C)`.
 
 * `TauCeti.derivedHomDiagramCompEvaluationIso_hom_app_naturality`: the identification of the values
   is natural in `t`.
+* `TauCeti.homologyDerivedHomDiagramIso_hom_app` and
+  `TauCeti.homologyDerivedHomDiagramIso_hom_naturality`: the description of the cohomology is given
+  at `t` by `TauCeti.derivedHomHomologyLinearEquiv`, and it is natural in `M`.
 -/
 
 public section
 
-open CategoryTheory CochainComplex.HomComplex DerivedCategory Opposite Limits
+open CategoryTheory DerivedCategory Opposite Limits
 
 namespace TauCeti
 
 universe t w' w₁ w v u v₁ u₁
 
 variable (R : Type w) [Ring R] {C : Type u} [Category.{v} C] {T : Type u₁} [Category.{v₁} T]
-
-section Preadditive
-
-variable [Preadditive C] [Linear R C] (F : T ⥤ CochainComplex C ℤ)
-
-/-- For a diagram `F` of cochain complexes and a complex `M`, the complex of diagrams of
-`R`-modules `t ↦ Hom^•(F t, M)`, as a functor of `M`. -/
-@[expose, simps]
-def linearHomComplexDiagram :
-    CochainComplex C ℤ ⥤ CochainComplex (Tᵒᵖ ⥤ ModuleCat.{v} R) ℤ where
-  obj M := (F.op ⋙ (linearHomComplexFunctor R).flip.obj M).asHomologicalComplex
-  map ψ := Functor.asHomologicalComplexMap
-    (Functor.whiskerLeft F.op ((linearHomComplexFunctor R).flip.map ψ))
-
-/-- A homotopy between maps of complexes `M ⟶ M'` induces a homotopy between the maps of complexes
-of diagrams `t ↦ Hom^•(F t, M)`. -/
-def linearHomComplexDiagramHomotopy {M M' : CochainComplex C ℤ} {ψ ψ' : M ⟶ M'}
-    (h : Homotopy ψ ψ') :
-    Homotopy ((linearHomComplexDiagram R F).map ψ) ((linearHomComplexDiagram R F).map ψ') where
-  hom i j :=
-    { app t := (linearHomComplexPostcompHomotopy R (F.obj t.unop) h).hom i j
-      naturality t t' f :=
-        linearHomComplexPrecomp_f_comp_linearHomComplexPostcompHomotopy_hom R (F.map f.unop) h i j }
-  zero i j hij := by
-    ext t : 2
-    exact (linearHomComplexPostcompHomotopy R (F.obj t.unop) h).zero i j hij
-  comm i := by
-    ext t : 2
-    exact (linearHomComplexPostcompHomotopy R (F.obj t.unop) h).comm i
-
-/-- The functor `M ↦ (t ↦ Hom^•(F t, M))` on homotopy categories. -/
-@[expose]
-def linearHomComplexDiagramHomotopyFunctor :
-    HomotopyCategory C (.up ℤ) ⥤ HomotopyCategory (Tᵒᵖ ⥤ ModuleCat.{v} R) (.up ℤ) :=
-  CategoryTheory.Quotient.lift _ (linearHomComplexDiagram R F ⋙ HomotopyCategory.quotient _ _)
-    fun _ _ _ _ ⟨h⟩ ↦ HomotopyCategory.eq_of_homotopy _ _ (linearHomComplexDiagramHomotopy R F h)
-
-/-- At `t`, the complex of diagrams is `Hom^•(F t, M)`. -/
-def linearHomComplexDiagramHomotopyFunctorCompEvaluationIso (t : T) :
-    linearHomComplexDiagramHomotopyFunctor R F ⋙
-        ((evaluation Tᵒᵖ (ModuleCat.{v} R)).obj (op t)).mapHomotopyCategory (.up ℤ) ≅
-      (linearHomComplexHomotopyFunctor R C).obj
-        (op ((HomotopyCategory.quotient C _).obj (F.obj t))) :=
-  Quotient.natIsoLift _ (Iso.refl _)
-
-/-- The evaluations of the complex of diagrams `t ↦ Hom^•(F t, M)` are compared with the complexes
-`Hom^•(F t, M)` naturally in `t`. -/
-@[reassoc]
-theorem linearHomComplexDiagramHomotopyFunctorCompEvaluationIso_hom_app_naturality {t t' : T}
-    (g : t ⟶ t') (M : HomotopyCategory C (.up ℤ)) :
-    (NatTrans.mapHomotopyCategory ((evaluation Tᵒᵖ (ModuleCat.{v} R)).map g.op) (.up ℤ)).app
-        ((linearHomComplexDiagramHomotopyFunctor R F).obj M) ≫
-      (linearHomComplexDiagramHomotopyFunctorCompEvaluationIso R F t).hom.app M =
-    (linearHomComplexDiagramHomotopyFunctorCompEvaluationIso R F t').hom.app M ≫
-      ((linearHomComplexHomotopyFunctor R C).map
-        ((HomotopyCategory.quotient C _).map (F.map g)).op).app M := by
-  obtain ⟨M, rfl⟩ := HomotopyCategory.quotient_obj_surjective M
-  -- Both comparisons are identities by definition, and both remaining maps are the class of
-  -- precomposition with `F.map g`.
-  exact (Category.comp_id _).trans (Category.id_comp _).symm
-
-end Preadditive
 
 section Abelian
 
@@ -232,6 +171,44 @@ noncomputable def homologyDerivedHomDiagramIso (M : DerivedCategory C) (n : ℤ)
       (F ⋙ Q).op ⋙ (linearYoneda R (DerivedCategory C)).obj (M⟦n⟧) :=
   NatIso.ofComponents (homologyDerivedHomDiagramAppIso R F M n)
     (homologyDerivedHomDiagramAppIso_hom_naturality R F M n)
+
+/-- At `t`, the description of the cohomology of `t ↦ RHom(F t, M)` identifies the value of the
+cohomology with `Hⁿ(RHom(F t, M))`, and this with `Hom(F t, M⟦n⟧)` through
+`TauCeti.derivedHomHomologyLinearEquiv`. -/
+theorem homologyDerivedHomDiagramIso_hom_app (M : DerivedCategory C) (n : ℤ) (t : Tᵒᵖ) :
+    (homologyDerivedHomDiagramIso R F M n).hom.app t =
+      (((evaluation Tᵒᵖ (ModuleCat.{v} R)).obj
+          t).mapDerivedCategoryCompHomologyFunctorIso n).inv.app ((derivedHomDiagram R F).obj M) ≫
+        (homologyFunctor _ n).map ((derivedHomDiagramCompEvaluationIso R F t.unop).hom.app M) ≫
+          (derivedHomHomologyLinearEquiv R (Q.obj (F.obj t.unop)) M n).toModuleIso.hom :=
+  (rfl)
+
+/-- The description of the cohomology of `t ↦ RHom(F t, M)` is natural in `M`: a morphism
+`g : M ⟶ M'` acts by composition with `g⟦n⟧`. -/
+@[reassoc]
+theorem homologyDerivedHomDiagramIso_hom_naturality {M M' : DerivedCategory C} (g : M ⟶ M')
+    (n : ℤ) :
+    (homologyFunctor _ n).map ((derivedHomDiagram R F).map g) ≫
+        (homologyDerivedHomDiagramIso R F M' n).hom =
+      (homologyDerivedHomDiagramIso R F M n).hom ≫
+        Functor.whiskerLeft (F ⋙ Q).op ((linearYoneda R (DerivedCategory C)).map (g⟦n⟧')) := by
+  ext t : 2
+  have h₁ := (((evaluation Tᵒᵖ (ModuleCat.{v} R)).obj
+    t).mapDerivedCategoryCompHomologyFunctorIso n).inv.naturality ((derivedHomDiagram R F).map g)
+  have h₂ := congrArg ((homologyFunctor (ModuleCat.{v} R) n).map ·) <|
+    (derivedHomDiagramCompEvaluationIso R F t.unop).hom.naturality g
+  have h₃ : (homologyFunctor _ n).map (((derivedHom R C).obj (op (Q.obj (F.obj t.unop)))).map g) ≫
+        (derivedHomHomologyLinearEquiv R (Q.obj (F.obj t.unop)) M' n).toModuleIso.hom =
+      (derivedHomHomologyLinearEquiv R (Q.obj (F.obj t.unop)) M n).toModuleIso.hom ≫
+        ((linearYoneda R (DerivedCategory C)).map (g⟦n⟧')).app (op (Q.obj (F.obj t.unop))) :=
+    ModuleCat.hom_ext <| LinearMap.ext <|
+      derivedHomHomologyLinearEquiv_naturality_right R (Q.obj (F.obj t.unop)) g n
+  simp only [Functor.map_comp, Functor.comp_map, evaluation_obj_map] at h₁ h₂
+  simp only [NatTrans.comp_app, homologyDerivedHomDiagramIso_hom_app, Functor.whiskerLeft_app,
+    Category.assoc]
+  rw [reassoc_of% h₁, reassoc_of% h₂, h₃]
+  -- The two sides differ only in writing `(F ⋙ Q).op.obj t` as `op (Q.obj (F.obj t.unop))`.
+  rfl
 
 end Homology
 

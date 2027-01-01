@@ -26,6 +26,9 @@ is `F_K = RΓ_c(ℳ_K)` for the tower of local shtuka spaces of a group `G`, wit
 group `J`. There `C` is the category of smooth representations of `J`, and by the results of Fargues
 and Scholze `X` is a Hecke operator between two strata.
 
+The cohomology of `X(M)` in degree `n` is `colim_K Hom(F_K, M⟦n⟧)`, naturally in `M`, and there
+is a canonical map `RHom(F_K, M) ⟶ X(M)^K` for every level `K` of pro-order invertible in `A`.
+
 Suppose that the tower has a transfer in the derived category, such as the pullback maps of
 compactly supported cohomology. Then `RHom(F_K, M) ≅ X(M)^K` for every level `K` of pro-order
 invertible in `A`, for example for open pro-`p` subgroups if `p` is invertible in `A`. Under these
@@ -40,25 +43,33 @@ invariants, it follows that `X(ρ)` has perfect invariants.
 * `TauCeti.LevelSystem.derivedHomToInvariants F K hK`: the natural map `RHom(F_K, M) ⟶ X(M)^K`.
 * `TauCeti.LevelSystem.derivedHomInvariantsIso S K hK`: the isomorphism `RHom(F_K, M) ≅ X(M)^K` for
   a tower with a transfer `S`.
-* `TauCeti.LevelSystem.homologyDerivedHomColimitIso F M n`: the cohomology of `X(M)` in degree `n`
+* `TauCeti.LevelSystem.homologyDerivedHomColimitIso A F M n`: the cohomology of `X(M)` in degree `n`
   is `colim_K Hom(F_K, M⟦n⟧)`.
 
 ## Main results
 
 * `TauCeti.LevelSystem.derivedHomToInvariants_comp_derivedInvariantsOfLE`: the transition maps of
   the tower induce the inclusions of invariants.
-* `TauCeti.LevelSystem.isIso_derivedHomToInvariants`: descent from infinite level.
-* `TauCeti.LevelSystem.hasPerfectInvariants_derivedHomColimit_obj_iff`: `X(M)` has perfect
-  invariants exactly when `RHom(F_K, M)` is perfect for all `K` of invertible pro-order.
-* `TauCeti.LevelSystem.hasPerfectInvariants_derivedHomColimit_obj`: if the tower consists of compact
-  objects of the derived category of smooth representations of `J`, and every open subgroup of `J`
-  contains a compact open subgroup of pro-order invertible in `A`, then `X` preserves complexes with
-  perfect invariants.
+* `TauCeti.LevelSystem.homologyDerivedHomColimitIso_hom_naturality`: the description of the
+  cohomology of `X(M)` is natural in `M`.
+* `TauCeti.LevelSystem.homologyFunctor_map_derivedHomToInvariants_app`: on cohomology, the map
+  `RHom(F_K, M) ⟶ X(M)^K` is the canonical map from `Hom(F_K, M⟦n⟧)` to the `K`-invariants of the
+  colimit.
+* `TauCeti.LevelSystem.isIso_derivedHomToInvariants`: descent from infinite level, for a tower with
+  a transfer in the derived category.
+* `TauCeti.LevelSystem.hasPerfectInvariants_derivedHomColimit_obj_iff`: for a tower with a transfer
+  in the derived category, `X(M)` has perfect invariants exactly when `RHom(F_K, M)` is perfect for
+  all `K` of invertible pro-order.
+* `TauCeti.LevelSystem.hasPerfectInvariants_derivedHomColimit_obj`: let the tower have a transfer in
+  the derived category, and let `F_K` be a compact object of the derived category of smooth
+  representations of `J` for every `K` of invertible pro-order. If every open subgroup of `J`
+  contains a compact open subgroup of pro-order invertible in `A`, then `X` sends complexes with
+  perfect invariants to complexes with perfect invariants.
 
 ## References
 
 * L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*, §IX.3,
-  Proposition IX.3.2 and its proof, pp. 324–326.
+  Theorem IX.3.1 and the discussion after its proof, pp. 324–326.
 -/
 
 public section
@@ -156,6 +167,7 @@ theorem derivedHomToInvariants_comp_derivedInvariantsOfLE {K L : CompactOpenSubg
   refine ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
     ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) h₁')))).trans ?_
   rw [reassoc_of% h₂', reassoc_of% h₃]
+  -- The same definitions, and the composite defining `derivedHomToInvariants F K hK`.
   rfl
 
 end Basic
@@ -170,14 +182,103 @@ variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
   [HasDerivedCategory.{w₂} (SmoothRep.{max v w} A G)]
   {F : CosetSpaceCat G ⥤ CochainComplex C ℤ}
 
-variable (F) in
+variable (A F) in
 /-- The cohomology in degree `n` of `X(M) = colim_K RHom(F_K, M)` is the smooth representation
 `colim_K Hom(F_K, M⟦n⟧)`, without any shift. -/
 noncomputable def homologyDerivedHomColimitIso (M : DerivedCategory C) (n : ℤ) :
     (homologyFunctor _ n).obj ((derivedHomColimit A F).obj M) ≅
-      (colimitFunctor A G).obj (ofHom A (F ⋙ Q) (M⟦n⟧)) :=
+      (colimitFunctor A G).obj (ofLinearYoneda A (F ⋙ Q) (M⟦n⟧)) :=
   ((colimitFunctor.{max v w} A G).mapDerivedCategoryCompHomologyFunctorIso n).app _ ≪≫
     (colimitFunctor A G).mapIso (homologyDerivedHomDiagramIso A F M n)
+
+variable (A F) in
+private theorem homologyDerivedHomColimitIso_hom (M : DerivedCategory C) (n : ℤ) :
+    (homologyDerivedHomColimitIso A F M n).hom =
+      ((colimitFunctor.{max v w} A G).mapDerivedCategoryCompHomologyFunctorIso n).hom.app
+          ((derivedHomDiagram A F).obj M) ≫
+        (colimitFunctor A G).map (homologyDerivedHomDiagramIso A F M n).hom :=
+  (rfl)
+
+variable (A F) in
+/-- The description of the cohomology of `X(M)` is natural in `M`: a morphism `g : M ⟶ M'` acts on
+`colim_K Hom(F_K, M⟦n⟧)` by composition with `g⟦n⟧`. -/
+@[reassoc]
+theorem homologyDerivedHomColimitIso_hom_naturality {M M' : DerivedCategory C} (g : M ⟶ M')
+    (n : ℤ) :
+    (homologyFunctor (SmoothRep.{max v w} A G) n).map ((derivedHomColimit A F).map g) ≫
+        (homologyDerivedHomColimitIso.{w', w₁, w₂, w} A F M' n).hom =
+      (homologyDerivedHomColimitIso.{w', w₁, w₂, w} A F M n).hom ≫
+        (colimitFunctor.{max v w} A G).map
+          (Functor.whiskerLeft (F ⋙ Q).op ((linearYoneda A (DerivedCategory C)).map (g⟦n⟧'))) := by
+  have h := ((colimitFunctor.{max v w} A
+    G).mapDerivedCategoryCompHomologyFunctorIso n).hom.naturality ((derivedHomDiagram A F).map g)
+  simp only [Functor.comp_map] at h
+  -- By definition, `derivedHomColimit A F` is `derivedHomDiagram A F` followed by the derived
+  -- functor of `colimitFunctor A G`.
+  refine (congrArg (_ ≫ ·) (homologyDerivedHomColimitIso_hom A F M' n)).trans <|
+    ((reassoc_of% h) _).trans ?_
+  rw [homologyDerivedHomColimitIso_hom, ← Functor.map_comp,
+    homologyDerivedHomDiagramIso_hom_naturality, Functor.map_comp]
+  exact (Category.assoc _ _ _).symm
+
+variable (F) in
+/-- **The canonical map on cohomology.** In degree `n`, the map `RHom(F_K, M) ⟶ X(M)^K` is the
+canonical map `Hom(F_K, M⟦n⟧) ⟶ (colim_L Hom(F_L, M⟦n⟧))^K`. -/
+theorem homologyFunctor_map_derivedHomToInvariants_app (K : CompactOpenSubgroup G)
+    (hK : HasUnitProOrder A K.toSubgroup) (M : DerivedCategory C) (n : ℤ) :
+    (homologyFunctor (ModuleCat.{max v w} A) n).map ((derivedHomToInvariants F K hK).app M) ≫
+        (SmoothRep.derivedInvariantsCompHomologyFunctorIso.{max v w} K.toSubgroup hK n).hom.app
+            ((derivedHomColimit A F).obj M) ≫
+          (SmoothRep.invariantsFunctor.{max v w} A K.toSubgroup).map
+            (homologyDerivedHomColimitIso.{w', w₁, w₂, w} A F M n).hom =
+      (derivedHomHomologyLinearEquiv A (Q.obj (F.obj ⟨K⟩)) M n).toModuleIso.hom ≫
+        (toColimitInvariantsNatTrans.{w} A K).app (ofLinearYoneda A (F ⋙ Q) (M⟦n⟧)) := by
+  have := SmoothRep.preservesFiniteColimits_invariantsFunctor.{max v w} K.toSubgroup hK
+  let I := SmoothRep.invariantsFunctor.{max v w} A K.toSubgroup
+  let D := (derivedHomDiagram A F).obj M
+  let φ := (homologyDerivedHomDiagramIso A F M n).hom
+  let e := (derivedHomDiagramCompEvaluationIso A F ⟨K⟩).app M
+  have h₁ := Functor.homologyFunctor_map_mapDerivedCategoryCompIso_hom_app
+    (colimitFunctor.{max v w} A G) I D n
+  have h₂ := NatTrans.homologyFunctor_map_mapDerivedCategory_app
+    (toColimitInvariantsNatTrans.{w} A K) D n
+  have h₃ : ((colimitFunctor.{max v w} A
+        G ⋙ I).mapDerivedCategoryCompHomologyFunctorIso n).hom.app D =
+      (homologyFunctor _ n).map
+          ((Functor.mapDerivedCategoryCompIso (colimitFunctor A G) I).inv.app D) ≫
+        (I.mapDerivedCategoryCompHomologyFunctorIso n).hom.app _ ≫
+          I.map (((colimitFunctor A G).mapDerivedCategoryCompHomologyFunctorIso n).hom.app D) := by
+    rw [← h₁, ← Functor.map_comp_assoc, Iso.inv_hom_id_app, CategoryTheory.Functor.map_id,
+      Category.id_comp]
+  calc
+    _ = (homologyFunctor _ n).map (e.inv ≫
+            (NatTrans.mapDerivedCategory (toColimitInvariantsNatTrans.{w} A K)).app D ≫
+              (Functor.mapDerivedCategoryCompIso (colimitFunctor A G) I).inv.app D) ≫
+          (I.mapDerivedCategoryCompHomologyFunctorIso n).hom.app _ ≫
+            I.map (((colimitFunctor A G).mapDerivedCategoryCompHomologyFunctorIso n).hom.app D ≫
+              (colimitFunctor A G).map φ) := by
+      rw [derivedHomToInvariants_app, homologyDerivedHomColimitIso_hom,
+        SmoothRep.derivedInvariantsCompHomologyFunctorIso_eq]
+      -- `derivedHomColimit` is by definition `derivedHomDiagram` followed by a derived functor.
+      rfl
+    _ = (homologyFunctor _ n).map e.inv ≫
+          (homologyFunctor _ n).map
+            ((NatTrans.mapDerivedCategory (toColimitInvariantsNatTrans.{w} A K)).app D) ≫
+          ((colimitFunctor A G ⋙ I).mapDerivedCategoryCompHomologyFunctorIso n).hom.app D ≫
+          (colimitFunctor A G ⋙ I).map φ := by
+      simp only [h₃, Functor.map_comp, Functor.comp_map, Category.assoc]
+    _ = (homologyFunctor _ n).map e.inv ≫
+          (((evaluation _ (ModuleCat.{max v w} A)).obj
+            (op ⟨K⟩)).mapDerivedCategoryCompHomologyFunctorIso n).hom.app D ≫
+          φ.app (op ⟨K⟩) ≫
+            (toColimitInvariantsNatTrans.{w} A K).app (ofLinearYoneda A (F ⋙ Q) (M⟦n⟧)) := by
+      rw [reassoc_of% h₂, ← NatTrans.naturality]
+      -- Evaluation at `K` sends `φ` to `φ.app (op ⟨K⟩)` by definition.
+      rfl
+    _ = _ := by
+      rw [homologyDerivedHomDiagramIso_hom_app]
+      simp only [D, Category.assoc, Iso.hom_inv_id_app_assoc]
+      exact ((homologyFunctor _ n).mapIso e).inv_hom_id_assoc _
 
 /-- **Descent from infinite level.** If the tower `F_K` has a transfer in the derived category and
 the pro-order of `K` is invertible in `A`, then `RHom(F_K, M) ⟶ X(M)^K` is an isomorphism. -/

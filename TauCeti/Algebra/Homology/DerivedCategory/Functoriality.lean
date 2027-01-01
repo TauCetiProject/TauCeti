@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
+public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 
 import TauCeti.Algebra.Homology.Additive
+import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 
 /-!
 # Functoriality of derived functors of exact functors
@@ -48,6 +50,9 @@ category. An identity law `f ≫ τ = 𝟙` for `τ : F ⟶ 𝟭`, or a composit
 On objects of the homotopy category, the transformation of derived functors induced by `τ : F ⟶ G`
 is the image of the one that `τ` induces between the functors on homotopy categories
 (`CategoryTheory.NatTrans.mapDerivedCategory_app_Qh_obj_comp_mapDerivedCategoryFactorsh_hom_app`).
+On homology, the comparison of the derived functor of a composite with the composite of the derived
+functors is compatible with the identifications `Hⁿ(F'(K)) ≅ F(Hⁿ(K))`
+(`CategoryTheory.Functor.homologyFunctor_map_mapDerivedCategoryCompIso_hom_app`).
 
 A natural transformation `τ : 𝟭 ⟶ F` from the identity to an exact endofunctor induces
 `𝟭 ⟶ F'` on the derived category, through `mapDerivedCategoryIdIso`. On the class of a complex
@@ -184,7 +189,7 @@ lemma mapDerivedCategory_app_Qh_obj_comp_mapDerivedCategoryFactorsh_hom_app {F G
         (NatTrans.mapHomotopyCategory τ (.up ℤ)).app ((HomotopyCategory.quotient C₁ _).obj K) := by
     rw [Functor.mapHomotopyCategoryFactors_inv_app, Functor.mapHomotopyCategoryFactors_inv_app,
       mapHomotopyCategory_app_quotient_obj]
-    exact (Category.comp_id _).trans (Category.id_comp _).symm
+    simp
   rw [Functor.mapDerivedCategoryFactorsh_hom_app, Functor.mapDerivedCategoryFactorsh_hom_app,
     ← NatTrans.naturality_assoc, NatTrans.mapDerivedCategory_app_Q_obj_assoc,
     Iso.inv_hom_id_app_assoc, quotientCompQhIso_inv_naturality_assoc, ← Functor.map_comp, h]
@@ -359,6 +364,38 @@ theorem mapDerivedCategoryCompIso_hom_app_Q_obj_comp_mapDerivedCategoryFactors_h
   -- Normalize the termwise composite and the composite of termwise functors to the same complex.
   dsimp only [Functor.mapHomologicalComplex, Functor.comp_obj, Functor.comp_map] at h ⊢
   simpa only [Category.id_comp, Category.comp_id] using h
+
+/-- On homology, the comparison for composition is compatible with the identifications of the
+homology of the derived functors: the two isomorphisms from `Hⁿ(G'(F'(K)))` to `G(F(Hⁿ(K)))`, for
+the derived functors `F'` and `G'`, agree. -/
+@[reassoc]
+theorem homologyFunctor_map_mapDerivedCategoryCompIso_hom_app (F : A ⥤ B) (G : B ⥤ C)
+    [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+    [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
+    (K : DerivedCategory A) (n : ℤ) :
+    (homologyFunctor C n).map ((mapDerivedCategoryCompIso F G).hom.app K) ≫
+        ((F ⋙ G).mapDerivedCategoryCompHomologyFunctorIso n).hom.app K =
+      (G.mapDerivedCategoryCompHomologyFunctorIso n).hom.app (F.mapDerivedCategory.obj K) ≫
+        G.map ((F.mapDerivedCategoryCompHomologyFunctorIso n).hom.app K) := by
+  suffices h : whiskerRight (mapDerivedCategoryCompIso F G).hom (homologyFunctor C n) ≫
+      ((F ⋙ G).mapDerivedCategoryCompHomologyFunctorIso n).hom =
+        whiskerLeft F.mapDerivedCategory (G.mapDerivedCategoryCompHomologyFunctorIso n).hom ≫
+          whiskerRight (F.mapDerivedCategoryCompHomologyFunctorIso n).hom G from
+    NatTrans.congr_app h K
+  refine Localization.natTrans_ext Q (HomologicalComplex.quasiIso A (.up ℤ)) fun L ↦ ?_
+  have hη := (G.mapDerivedCategoryCompHomologyFunctorIso n).hom.naturality
+    (F.mapDerivedCategoryFactors.hom.app L)
+  have hQ := congrArg ((homologyFunctor C n).map ·)
+    (mapDerivedCategoryCompIso_hom_app_Q_obj_comp_mapDerivedCategoryFactors_hom_app F G L)
+  simp only [Functor.comp_map, comp_obj, Functor.map_comp,
+    mapDerivedCategoryCompHomologyFunctorIso_hom_app_Q_obj] at hη hQ
+  simp only [NatTrans.comp_app, whiskerRight_app, whiskerLeft_app,
+    mapDerivedCategoryCompHomologyFunctorIso_hom_app_Q_obj, Functor.map_comp]
+  rw [reassoc_of% hQ, ← reassoc_of% hη, (L.sc n).mapHomologyIso_comp_hom F G,
+    Iso.inv_hom_id_app_map_assoc, Functor.comp_map, Category.assoc]
+  -- The termwise composite and the composite of the termwise functors are the same complex by
+  -- definition.
+  rfl
 
 /-- The composition comparison for exact derived functors is natural in the first functor. -/
 @[reassoc]

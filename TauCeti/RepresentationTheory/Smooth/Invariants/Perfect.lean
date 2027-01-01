@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.Perfect.Basic
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.CompactGeneration
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Derived
+public import TauCeti.RepresentationTheory.Smooth.TraceDistribution
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 import TauCeti.Algebra.Homology.DerivedCategory.DerivedHom.Triangulated
 import TauCeti.Algebra.Homology.ModuleCat.Perfect.Retract
@@ -20,8 +21,10 @@ Let `G` be a topological group and `A` a commutative ring. An object `X` of the 
 smooth representations *has perfect invariants* if `X^K` is a perfect complex of `A`-modules for
 every compact open subgroup `K` of `G` whose pro-order is invertible in `A`. In practice `G` is
 locally pro-`p` with `p` invertible in `A`, and `K` is an open pro-`p` subgroup. This is the derived
-form of admissibility: over a semisimple ring, a smooth representation placed in one degree has
-perfect invariants exactly when it is admissible.
+form of admissibility. Suppose that every compact open subgroup of `G` contains one of pro-order
+invertible in `A`. Then the cohomology of a complex with perfect invariants is admissible if `A` is
+noetherian, and a smooth representation placed in one degree has perfect invariants exactly when it
+is admissible if `A` is semisimple.
 
 No condition is imposed on the derived invariants of other compact open subgroups, and there
 perfectness can fail. For example, if `ℓ` is a prime, `G` is finite of order divisible by `ℓ` and
@@ -42,6 +45,11 @@ representations `A[G ⧸ K]`. It is not assumed that the subgroups `K` form a ne
 
 ## Main results
 
+* `TauCeti.SmoothRep.HasPerfectInvariants.isAdmissible_homology`: over a noetherian ring, the
+  cohomology of a complex with perfect invariants is admissible, if every compact open subgroup
+  contains one of invertible pro-order.
+* `TauCeti.SmoothRep.hasPerfectInvariants_singleFunctor_obj`: a smooth representation with finitely
+  generated projective invariants, placed in one degree, has perfect invariants.
 * `TauCeti.SmoothRep.hasPerfectInvariants_singleFunctor_obj_iff_isAdmissible`: over a semisimple
   ring, a smooth representation in one degree has perfect invariants exactly when it is admissible,
   if every compact open subgroup contains one of invertible pro-order.
@@ -113,6 +121,38 @@ theorem hasPerfectInvariants_singleFunctor_obj_iff (V : SmoothRep.{w} A G) (n : 
     ObjectProperty.prop_iff_of_iso (IsPerfect A)
       ((derivedInvariantsSingleFunctorIso K.toSubgroup hK n).app V)
 
+/-- **The cohomology of a complex with perfect invariants is admissible**, over a noetherian ring
+`A` such that every compact open subgroup of `G` contains one of pro-order invertible in `A`. -/
+theorem HasPerfectInvariants.isAdmissible_homology [IsNoetherianRing A]
+    (hG : ∀ U : OpenSubgroup G, IsCompact (U : Set G) → ∃ K : OpenSubgroup G,
+      IsCompact (K : Set G) ∧ HasUnitProOrder A K ∧ K ≤ U)
+    {X : DerivedCategory (SmoothRep.{w} A G)} (hX : HasPerfectInvariants.{w, w'} A G X) (n : ℤ) :
+    IsAdmissible ((homologyFunctor _ n).obj X).obj.ρ := by
+  refine .of_forall_le (U := fun K : OpenSubgroup G ↦ (K : Subgroup G))
+    (p := fun K : OpenSubgroup G ↦ IsCompact (K : Set G) ∧ HasUnitProOrder A K)
+    (fun U hU ↦ (hG U hU).imp fun _ h ↦ ⟨⟨h.1, h.2.1⟩, h.2.2⟩) fun K hK ↦ ?_
+  have := isCompact_iff_compactSpace.1 hK.1
+  have : Module.Finite A ((derivedInvariants (K : Subgroup G) hK.2 ⋙ homologyFunctor _ n).obj X) :=
+    (hX ⟨K, hK.1⟩ hK.2).moduleFinite_homology n
+  have : Module.Finite A
+      (invariants (((homologyFunctor _ n).obj X).obj.ρ.comp (K : Subgroup G).subtype)) :=
+    Module.Finite.equiv
+      ((derivedInvariantsCompHomologyFunctorIso (K : Subgroup G) hK.2 n).app X).toLinearEquiv
+  exact isNoetherian_of_isNoetherianRing_of_finite A _
+
+/-- If the modules `V^K` are finitely generated and projective for all compact open subgroups `K` of
+pro-order invertible in `A`, then `V` placed in any degree has perfect invariants. -/
+theorem hasPerfectInvariants_singleFunctor_obj (V : SmoothRep.{w} A G)
+    [V.obj.ρ.HasFiniteProjectiveInvariants] (n : ℤ) :
+    HasPerfectInvariants.{w, w'} A G ((singleFunctor _ n).obj V) := by
+  refine (hasPerfectInvariants_singleFunctor_obj_iff V n).2 fun K hK ↦ ?_
+  have : Module.Finite A ((invariantsFunctor A K.toSubgroup).obj V) :=
+    HasFiniteProjectiveInvariants.finite_invariants (ρ := V.obj.ρ) K.toOpenSubgroup K.isCompact hK
+  have : Module.Projective A ((invariantsFunctor A K.toSubgroup).obj V) :=
+    HasFiniteProjectiveInvariants.projective_invariants (ρ := V.obj.ρ) K.toOpenSubgroup
+      K.isCompact hK
+  exact ModuleCat.isPerfect_single _ n
+
 /-- **Perfect invariants and admissibility.** Let `A` be a semisimple ring, for instance a field,
 such that every compact open subgroup of `G` contains one of pro-order invertible in `A`, which
 holds if `TauCeti.HasCofinalUnitProOrder A G`. A smooth representation placed in one degree has
@@ -121,22 +161,13 @@ theorem hasPerfectInvariants_singleFunctor_obj_iff_isAdmissible [IsSemisimpleRin
     (hG : ∀ U : OpenSubgroup G, IsCompact (U : Set G) → ∃ K : OpenSubgroup G,
       IsCompact (K : Set G) ∧ HasUnitProOrder A K ∧ K ≤ U) (V : SmoothRep.{w} A G) (n : ℤ) :
     HasPerfectInvariants.{w, w'} A G ((singleFunctor _ n).obj V) ↔ IsAdmissible V.obj.ρ := by
-  rw [hasPerfectInvariants_singleFunctor_obj_iff]
-  refine ⟨fun h ↦ ?_, fun h K _ ↦ ?_⟩
-  · refine .of_forall_le (U := fun K : OpenSubgroup G ↦ (K : Subgroup G))
-      (p := fun K : OpenSubgroup G ↦ IsCompact (K : Set G) ∧ HasUnitProOrder A K)
-      (fun U hU ↦ (hG U hU).imp fun _ h ↦ ⟨⟨h.1, h.2.1⟩, h.2.2⟩) fun K hK ↦ ?_
-    have : Module.Finite A ((singleFunctor (ModuleCat.{w} A) n ⋙ homologyFunctor _ n).obj
-      ((invariantsFunctor A (K : Subgroup G)).obj V)) :=
-        (h ⟨K, hK.1⟩ hK.2).moduleFinite_homology n
-    have : Module.Finite A (invariants (V.obj.ρ.comp (K : Subgroup G).subtype)) :=
-      Module.Finite.equiv ((singleFunctorCompHomologyFunctorIso _ n).app
-        ((invariantsFunctor A (K : Subgroup G)).obj V)).toLinearEquiv
-    exact isNoetherian_of_isNoetherianRing_of_finite A _
-  · have : Module.Finite A ((invariantsFunctor A K.toSubgroup).obj V) :=
-      h.finite_invariants K.toOpenSubgroup K.isCompact
-    have := Module.projective_of_isSemisimpleRing A ((invariantsFunctor A K.toSubgroup).obj V)
-    exact ModuleCat.isPerfect_single _ n
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · exact (equivOfIso ((ι A G).mapIso
+      ((singleFunctorCompHomologyFunctorIso _ n).app V))).isAdmissible_iff.1
+        (h.isAdmissible_homology hG n)
+  · have : V.obj.ρ.HasFiniteProjectiveInvariants :=
+      ⟨fun K hK _ ↦ h.finite_invariants K hK, fun _ _ _ ↦ Module.projective_of_isSemisimpleRing A _⟩
+    exact hasPerfectInvariants_singleFunctor_obj V n
 
 end Basic
 
@@ -158,7 +189,7 @@ theorem isPerfect_derivedHom_of_isCompactForCoproducts
   have hC' := (isCompactForCoproducts_iff_triangEnvelope_ofMulAction_quotient
     (𝒦 := CompactOpenSubgroup.toOpenSubgroup '' 𝒦) (by simpa using h𝒦)
     (by rintro _ ⟨K, -, rfl⟩; exact K.isCompact) (by rintro _ ⟨K, hK, rfl⟩; exact hU K hK) C).1 hC
-  refine derivedHom_obj_obj_of_triangEnvelope A (IsPerfect A) X (fun L hL ↦ ?_) hC'
+  refine prop_derivedHom_obj_obj_of_triangEnvelope A (IsPerfect A) X (fun L hL ↦ ?_) hC'
   obtain ⟨_, ⟨⟨_, K, hK, rfl⟩⟩, ⟨e⟩⟩ := hL
   exact (hX K hK).of_iso (((derivedHom A (SmoothRep.{max u v} A G)).mapIso e.op ≪≫
     derivedHomOfMulActionQuotientIso K (hU K hK)).app X).symm

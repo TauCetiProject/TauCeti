@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Smooth.Invariants.CompactOpen
 public import TauCeti.RepresentationTheory.Smooth.LevelSystem.Invariants
 
 /-!
@@ -15,24 +14,12 @@ The functor `F ↦ F_∞ = colim_K F(K)` from level systems to smooth representa
 preserves colimits because it is a left adjoint, and it preserves injections because the colimit is
 filtered. So it induces a functor on derived categories without resolutions.
 
-The canonical maps `F(K) → (F_∞)^K` are also assembled here into a natural transformation of
-functors of `F`, compatible with the passage from a level `L` to a smaller level `K`. When `F` has a
-trace and the pro-order of `K` is invertible, they are isomorphisms.
-
-## Main definitions
-
-* `TauCeti.LevelSystem.toColimitInvariantsNatTrans A K`: the natural maps `F(K) → (F_∞)^K`.
-
 ## Main results
 
 * `TauCeti.LevelSystem.colimitMap_injective`: a levelwise injective map is injective at infinite
   level.
 * The functor `TauCeti.LevelSystem.colimitFunctor` is additive, and preserves monomorphisms,
   colimits, finite limits and homology.
-* `TauCeti.LevelSystem.Trace.isIso_toColimitInvariantsNatTrans_app`: descent for a level system
-  with a trace.
-* `TauCeti.LevelSystem.toColimitInvariantsNatTrans_comp_invariantsInclusion`: the pullback maps
-  of a level system correspond to the inclusions of invariants.
 -/
 
 public section
@@ -66,17 +53,21 @@ theorem colimitMap_injective {F F' : LevelSystem.{w} A G} (η : F ⟶ F')
 /-- Passage to infinite level is additive. -/
 instance : (colimitFunctor.{w} A G).Additive where
   map_add {F F' η η'} := by
+    have h : colimitMap (η + η') = colimitMap η + colimitMap η' :=
+      colimitRep_hom_ext fun K x ↦ by simp
     ext : 2
-    refine colimitRep_hom_ext fun K x ↦ ?_
-    change colimitMap (η + η') (F.toColimit K x) =
-      colimitMap η (F.toColimit K x) + colimitMap η' (F.toColimit K x)
-    simp
+    rw [SmoothRep.add_hom, Rep.add_hom, colimitFunctor_map_hom_hom, colimitFunctor_map_hom_hom,
+      colimitFunctor_map_hom_hom]
+    -- The spaces of intertwining maps in `h` and in the goal agree by the definition of
+    -- `colimitFunctor` on objects.
+    exact h
 
 /-- Passage to infinite level preserves monomorphisms. -/
 instance : (colimitFunctor.{w} A G).PreservesMonomorphisms where
-  preserves η _ := (SmoothRep.mono_iff_injective _).2 <| colimitMap_injective η fun K ↦
-    (ModuleCat.mono_iff_injective _).1 <|
-      inferInstanceAs (Mono (((evaluation _ _).obj (op ⟨K⟩)).map η))
+  preserves η _ := by
+    rw [SmoothRep.mono_iff_injective, colimitFunctor_map_hom_hom]
+    exact colimitMap_injective η fun K ↦ (ModuleCat.mono_iff_injective _).1 <|
+      ((evaluation _ _).obj (op (⟨K⟩ : CosetSpaceCat G))).map_mono η
 
 end Ring
 
@@ -96,48 +87,6 @@ instance : (colimitFunctor.{max v w} A G).PreservesHomology :=
 /-- Passage to infinite level preserves finite limits. -/
 instance : PreservesFiniteLimits (colimitFunctor.{max v w} A G) :=
   Functor.preservesFiniteLimits_of_preservesHomology _
-
-variable (A) in
-/-- The canonical maps `F(K) → (F_∞)^K`, as a natural transformation of functors of the level
-system `F`. -/
-noncomputable def toColimitInvariantsNatTrans (K : CompactOpenSubgroup G) :
-    (evaluation _ (ModuleCat.{max v w} A)).obj (op ⟨K⟩) ⟶
-      colimitFunctor.{max v w} A G ⋙ SmoothRep.invariantsFunctor A K.toSubgroup where
-  app F := ModuleCat.ofHom (LevelSystem.toColimitInvariants F K)
-  naturality F F' η := by
-    ext x
-    refine Subtype.ext ?_
-    refine (LevelSystem.coe_toColimitInvariants F' _).trans
-      ((colimitMap_toColimit η x).symm.trans ?_)
-    refine .trans ?_ (SmoothRep.coe_invariantsFunctor_map_hom_apply K.toSubgroup
-      ((colimitFunctor A G).map η) (LevelSystem.toColimitInvariants F K x)).symm
-    exact congrArg (colimitMap η) (LevelSystem.coe_toColimitInvariants F x).symm
-
-/-- If `F` has a trace and the pro-order of `K` is invertible in `A`, the canonical map
-`F(K) → (F_∞)^K` is an isomorphism. -/
-theorem Trace.isIso_toColimitInvariantsNatTrans_app {F : LevelSystem.{max v w} A G} (T : F.Trace)
-    {K : CompactOpenSubgroup G} (hK : HasUnitProOrder A K.toSubgroup) :
-    IsIso ((toColimitInvariantsNatTrans.{w} A K).app F) :=
-  (ConcreteCategory.isIso_iff_bijective _).2 (T.toColimitInvariants_bijective hK)
-
-/-- The maps `F(K) → (F_∞)^K` turn the pullback maps of `F` into inclusions of invariants. -/
-@[reassoc]
-theorem toColimitInvariantsNatTrans_comp_invariantsInclusion {K L : CompactOpenSubgroup G}
-    (h : K ≤ L) :
-    toColimitInvariantsNatTrans.{w} A L ≫
-        Functor.whiskerLeft (colimitFunctor A G)
-          (SmoothRep.invariantsInclusion A (U := L.toSubgroup) (U' := K.toSubgroup) h) =
-      (evaluation _ _).map (CosetSpaceCat.homMk (K := ⟨K⟩) (L := ⟨L⟩) 1
-          fun k hk ↦ by simpa using h hk).op ≫
-        toColimitInvariantsNatTrans.{w} A K := by
-  ext F x
-  refine Subtype.ext ?_
-  refine (SmoothRep.coe_invariantsInclusion_app_apply A (U := L.toSubgroup) (U' := K.toSubgroup) h
-    ((colimitFunctor A G).obj F) (LevelSystem.toColimitInvariants F L x)).trans
-      ((LevelSystem.coe_toColimitInvariants F x).trans ?_)
-  refine (LevelSystem.toColimit_pull F h x).symm.trans ?_
-  rw [LevelSystem.pull, ← LevelSystem.map_homMk_op]
-  exact (LevelSystem.coe_toColimitInvariants F _).symm
 
 end CommRing
 

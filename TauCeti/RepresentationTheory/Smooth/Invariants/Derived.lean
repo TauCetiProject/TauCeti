@@ -7,14 +7,14 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.DerivedCategory.DerivedHom
+public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 public import TauCeti.RepresentationTheory.Smooth.Grothendieck
 public import TauCeti.RepresentationTheory.Smooth.Invariants.CompactOpen
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Exact
+public import TauCeti.RepresentationTheory.Smooth.Invariants.HomComplex
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
-import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
-import TauCeti.RepresentationTheory.Smooth.Invariants.HomComplex
 import TauCeti.RepresentationTheory.Smooth.Projective
 
 /-!
@@ -38,6 +38,16 @@ exactness of `V ↦ V^K` depends on it.
 * `TauCeti.SmoothRep.derivedInvariantsOfLE`: the map `X^L ⟶ X^K` for `K ≤ L`.
 * `TauCeti.SmoothRep.derivedHomOfMulActionQuotientIso`: the isomorphism `RHom(A[G ⧸ K], X) ≅ X^K`,
   natural in `X`.
+
+## Main results
+
+* `TauCeti.SmoothRep.derivedInvariantsOfLE_app_Q_obj_comp_derivedInvariantsFactors_hom_app`,
+  `TauCeti.SmoothRep.homologyFunctor_map_derivedInvariantsOfLE_app`: on complexes and on
+  cohomology, the map `X^L ⟶ X^K` is given by the inclusions of invariants.
+* `TauCeti.SmoothRep.derivedHomOfMulActionQuotientIso_hom_app_Q_obj`: the isomorphism
+  `RHom(A[G ⧸ K], X) ≅ X^K` on complexes.
+* `TauCeti.SmoothRep.derivedHom_map_cosetProjection_comp_derivedHomOfMulActionQuotientIso_hom`: for
+  `K ≤ L`, the projection `A[G ⧸ K] ⟶ A[G ⧸ L]` corresponds to the map `X^L ⟶ X^K`.
 
 ## References
 
@@ -80,12 +90,27 @@ noncomputable def derivedInvariantsFactors :
   have := preservesFiniteColimits_invariantsFunctor.{w} K hK
   (invariantsFunctor A K).mapDerivedCategoryFactors
 
+/-- The values of `X ↦ X^K` on complexes are those of the derived functor of the exact functor of
+`K`-invariants. -/
+theorem derivedInvariantsFactors_eq :
+    have := preservesFiniteColimits_invariantsFunctor.{w} K hK
+    derivedInvariantsFactors.{w, w'} K hK = (invariantsFunctor A K).mapDerivedCategoryFactors :=
+  (rfl)
+
 /-- The cohomology of `X^K` consists of the `K`-invariants of the cohomology of `X`. -/
 noncomputable def derivedInvariantsCompHomologyFunctorIso (n : ℤ) :
     derivedInvariants.{w, w'} K hK ⋙ homologyFunctor _ n ≅
       homologyFunctor _ n ⋙ invariantsFunctor A K :=
   have := preservesFiniteColimits_invariantsFunctor.{w} K hK
   (invariantsFunctor A K).mapDerivedCategoryCompHomologyFunctorIso n
+
+/-- The description of the cohomology of `X^K` is the one for the derived functor of the exact
+functor of `K`-invariants. -/
+theorem derivedInvariantsCompHomologyFunctorIso_eq (n : ℤ) :
+    have := preservesFiniteColimits_invariantsFunctor.{w} K hK
+    derivedInvariantsCompHomologyFunctorIso.{w, w'} K hK n =
+      (invariantsFunctor A K).mapDerivedCategoryCompHomologyFunctorIso n :=
+  (rfl)
 
 /-- For a smooth representation `V` placed in degree `n`, the derived invariants are `V^K` placed in
 degree `n`. -/
@@ -94,6 +119,14 @@ noncomputable def derivedInvariantsSingleFunctorIso (n : ℤ) :
       invariantsFunctor A K ⋙ singleFunctor _ n :=
   have := preservesFiniteColimits_invariantsFunctor.{w} K hK
   (invariantsFunctor A K).mapDerivedCategorySingleFunctor n
+
+/-- The values of `X ↦ X^K` on representations placed in degree `n` are those of the derived functor
+of the exact functor of `K`-invariants. -/
+theorem derivedInvariantsSingleFunctorIso_eq (n : ℤ) :
+    have := preservesFiniteColimits_invariantsFunctor.{w} K hK
+    derivedInvariantsSingleFunctorIso.{w, w'} K hK n =
+      (invariantsFunctor A K).mapDerivedCategorySingleFunctor n :=
+  (rfl)
 
 /-- The functor `X ↦ X^K` commutes with shifts. -/
 noncomputable instance : (derivedInvariants.{w, w'} K hK).CommShift ℤ :=
@@ -140,11 +173,62 @@ theorem derivedInvariantsOfLE_comp_derivedInvariantsOfLE (h : K ≤ L) (h' : L �
   exact (NatTrans.mapDerivedCategory_comp _ _).symm.trans
     (congrArg NatTrans.mapDerivedCategory (invariantsInclusion_comp A h' h))
 
+/-- On a complex, the map `X^L ⟶ X^K` is the inclusion of invariants in every degree. -/
+@[reassoc]
+theorem derivedInvariantsOfLE_app_Q_obj_comp_derivedInvariantsFactors_hom_app (h : K ≤ L)
+    (X : CochainComplex (SmoothRep.{w} A G) ℤ) :
+    (derivedInvariantsOfLE.{w, w'} hK hL h).app (Q.obj X) ≫
+        (derivedInvariantsFactors K hK).hom.app X =
+      (derivedInvariantsFactors L hL).hom.app X ≫
+        Q.map ((NatTrans.mapHomologicalComplex (invariantsInclusion A h) (.up ℤ)).app X) := by
+  have := preservesFiniteColimits_invariantsFunctor.{w} K hK
+  have := preservesFiniteColimits_invariantsFunctor.{w} L hL
+  have h' := NatTrans.mapDerivedCategory_app_Q_obj (invariantsInclusion.{w} A h) X
+  rw [← Category.assoc, ← Iso.app_inv, Iso.eq_comp_inv] at h'
+  exact h'
+
+/-- On cohomology, the map `X^L ⟶ X^K` is the inclusion `Hⁿ(X)^L ⟶ Hⁿ(X)^K`. -/
+@[reassoc]
+theorem homologyFunctor_map_derivedInvariantsOfLE_app (h : K ≤ L)
+    (X : DerivedCategory (SmoothRep.{w} A G)) (n : ℤ) :
+    (homologyFunctor _ n).map ((derivedInvariantsOfLE.{w, w'} hK hL h).app X) ≫
+        (derivedInvariantsCompHomologyFunctorIso K hK n).hom.app X =
+      (derivedInvariantsCompHomologyFunctorIso L hL n).hom.app X ≫
+        (invariantsInclusion A h).app ((homologyFunctor _ n).obj X) := by
+  have := preservesFiniteColimits_invariantsFunctor.{w} K hK
+  have := preservesFiniteColimits_invariantsFunctor.{w} L hL
+  exact NatTrans.homologyFunctor_map_mapDerivedCategory_app (invariantsInclusion.{w} A h) X n
+
+/-- For a smooth representation `V` placed in degree `n`, the map `X^L ⟶ X^K` is the inclusion
+`V^L ⟶ V^K` placed in degree `n`. -/
+@[reassoc]
+theorem derivedInvariantsOfLE_app_singleFunctor_obj_comp_derivedInvariantsSingleFunctorIso_hom_app
+    (h : K ≤ L) (V : SmoothRep.{w} A G) (n : ℤ) :
+    (derivedInvariantsOfLE.{w, w'} hK hL h).app ((singleFunctor _ n).obj V) ≫
+        (derivedInvariantsSingleFunctorIso K hK n).hom.app V =
+      (derivedInvariantsSingleFunctorIso L hL n).hom.app V ≫
+        (singleFunctor _ n).map ((invariantsInclusion A h).app V) := by
+  have := preservesFiniteColimits_invariantsFunctor.{w} K hK
+  have := preservesFiniteColimits_invariantsFunctor.{w} L hL
+  have h' := NatTrans.mapDerivedCategory_app_singleFunctor_obj (invariantsInclusion.{w} A h) V n
+  rw [← Category.assoc, ← Iso.app_inv, Iso.eq_comp_inv] at h'
+  exact h'
+
 end OfLE
 
 end Invariants
 
 section DerivedHom
+
+/-- For a compact open subgroup `K` of invertible pro-order in `A`, the representation `A[G ⧸ K]`
+placed in degree zero is a K-projective complex. -/
+theorem isKProjective_singleFunctor_ofMulAction_quotient (K : CompactOpenSubgroup G)
+    (hK : HasUnitProOrder A K.toSubgroup) :
+    ((CochainComplex.singleFunctor _ 0).obj
+      (SmoothRep.of.{max u v} (ofMulAction A G (G ⧸ K.toSubgroup)))).IsKProjective :=
+  have : CompactSpace K.toOpenSubgroup := K.compactSpace_toSubgroup
+  have := projective_ofMulAction_quotient.{u, v} K.toOpenSubgroup hK
+  CochainComplex.isKProjective_of_projective _ 0
 
 variable [HasDerivedCategory.{t} (SmoothRep.{max u v} A G)]
   [HasDerivedCategory.{w'} (ModuleCat.{max u v} A)]
@@ -157,11 +241,9 @@ noncomputable def derivedHomOfMulActionQuotientIso :
     (derivedHom A (SmoothRep.{max u v} A G)).obj (op ((singleFunctor _ 0).obj
         (SmoothRep.of (ofMulAction A G (G ⧸ K.toSubgroup))))) ≅
       derivedInvariants K.toSubgroup hK :=
-  have : CompactSpace K.toOpenSubgroup := K.compactSpace_toSubgroup
-  have := projective_ofMulAction_quotient.{u, v} K.toOpenSubgroup hK
   let P := (CochainComplex.singleFunctor _ 0).obj
     (SmoothRep.of.{max u v} (ofMulAction A G (G ⧸ K.toSubgroup)))
-  have : P.IsKProjective := CochainComplex.isKProjective_of_projective _ 0
+  have : P.IsKProjective := isKProjective_singleFunctor_ofMulAction_quotient K hK
   let e : (derivedHom A _).obj (op (Q.obj P)) ≅ derivedInvariants K.toSubgroup hK :=
     Localization.liftNatIso Q (HomologicalComplex.quasiIso (SmoothRep.{max u v} A G) (.up ℤ))
       (Q ⋙ (derivedHom A _).obj (op (Q.obj P)))
@@ -173,6 +255,64 @@ noncomputable def derivedHomOfMulActionQuotientIso :
         Functor.isoWhiskerRight (linearHomComplexOfMulActionQuotientIso A K.toOpenSubgroup) Q ≪≫
         (derivedInvariantsFactors K.toSubgroup hK).symm)
   (derivedHom A _).mapIso ((singleFunctorIsoCompQ _ 0).app _).symm.op ≪≫ e
+
+/-- On a complex `X`, the isomorphism `RHom(A[G ⧸ K], X) ≅ X^K` is computed by the isomorphism of
+`Hom^•(A[G ⧸ K], X)` with the complex of `K`-invariants, which evaluates cochains at the coset
+`K`. -/
+theorem derivedHomOfMulActionQuotientIso_hom_app_Q_obj (X : CochainComplex (SmoothRep A G) ℤ) :
+    have := isKProjective_singleFunctor_ofMulAction_quotient K hK
+    (derivedHomOfMulActionQuotientIso K hK).hom.app (Q.obj X) ≫
+        (derivedInvariantsFactors K.toSubgroup hK).hom.app X =
+      ((derivedHom A _).map ((singleFunctorIsoCompQ _ 0).inv.app
+          (SmoothRep.of.{max u v} (ofMulAction A G (G ⧸ K.toSubgroup)))).op).app (Q.obj X) ≫
+        (derivedHomQObjIsoOfIsKProjective A ((CochainComplex.singleFunctor _ 0).obj
+          (SmoothRep.of.{max u v} (ofMulAction A G (G ⧸ K.toSubgroup)))) X).hom ≫
+          Q.map ((linearHomComplexOfMulActionQuotientIso A K.toOpenSubgroup).hom.app X) := by
+  have := isKProjective_singleFunctor_ofMulAction_quotient K hK
+  simp [derivedHomOfMulActionQuotientIso, Localization.liftNatTrans_app]
+  -- The two sides differ only by unfolding `NatIso.ofComponents`.
+  rfl
+
+variable {K} {L : CompactOpenSubgroup G} (hL : HasUnitProOrder A L.toSubgroup)
+
+/-- For `K ≤ L`, the projection `A[G ⧸ K] ⟶ A[G ⧸ L]` induces the map `X^L ⟶ X^K`. -/
+@[reassoc]
+theorem derivedHom_map_cosetProjection_comp_derivedHomOfMulActionQuotientIso_hom
+    (h : K.toSubgroup ≤ L.toSubgroup) :
+    (derivedHom A (SmoothRep.{max u v} A G)).map ((singleFunctor (SmoothRep.{max u v} A G) 0).map
+        (ObjectProperty.homMk (Rep.ofHom (cosetProjection A h)) :
+          SmoothRep.of.{max u v} (ofMulAction A G (G ⧸ K.toSubgroup)) ⟶
+            SmoothRep.of (ofMulAction A G (G ⧸ L.toSubgroup)))).op ≫
+      (derivedHomOfMulActionQuotientIso K hK).hom =
+    (derivedHomOfMulActionQuotientIso L hL).hom ≫ derivedInvariantsOfLE hK hL h := by
+  have := isKProjective_singleFunctor_ofMulAction_quotient K hK
+  have := isKProjective_singleFunctor_ofMulAction_quotient L hL
+  let π : SmoothRep.of.{max u v} (ofMulAction A G (G ⧸ K.toSubgroup)) ⟶
+    SmoothRep.of (ofMulAction A G (G ⧸ L.toSubgroup)) :=
+      ObjectProperty.homMk (Rep.ofHom (cosetProjection A h))
+  refine Localization.natTrans_ext Q (HomologicalComplex.quasiIso _ (.up ℤ)) fun X ↦ ?_
+  have h₁ : Q.map (linearHomComplexPrecomp A ((CochainComplex.singleFunctor _ 0).map π) X) ≫
+        Q.map ((linearHomComplexOfMulActionQuotientIso A K.toOpenSubgroup).hom.app X) =
+      Q.map ((linearHomComplexOfMulActionQuotientIso A L.toOpenSubgroup).hom.app X) ≫
+        Q.map ((NatTrans.mapHomologicalComplex (invariantsInclusion A h) (.up ℤ)).app X) := by
+    -- `linearHomComplexPrecomp` is by definition the action of `linearHomComplexFunctor` on maps.
+    exact (Q.map_comp _ _).symm.trans <| (congrArg (Q.map ·) <| NatTrans.congr_app
+      (linearHomComplexOfMulActionQuotientIso_hom_naturality_cosetProjection A
+        (U := L.toOpenSubgroup) (U' := K.toOpenSubgroup) h) X).trans (Q.map_comp _ _)
+  have h₂ := derivedHomQObjIsoOfIsKProjective_hom_naturality_left A
+    ((CochainComplex.singleFunctor _ 0).map π) X
+  have h₃ := congrArg (fun f ↦ ((derivedHom A _).map f.op).app (Q.obj X))
+    ((singleFunctorIsoCompQ (SmoothRep.{max u v} A G) 0).inv.naturality π)
+  have hK' := derivedHomOfMulActionQuotientIso_hom_app_Q_obj K hK X
+  have hL' := derivedHomOfMulActionQuotientIso_hom_app_Q_obj L hL X
+  rw [← cancel_mono ((derivedInvariantsFactors K.toSubgroup hK).hom.app X)]
+  simp only [NatTrans.comp_app, Category.assoc, op_comp, Functor.map_comp, Functor.comp_map]
+    at h₃ hK' hL' ⊢
+  rw [hK', derivedInvariantsOfLE_app_Q_obj_comp_derivedInvariantsFactors_hom_app,
+    reassoc_of% hL']
+  -- Paste the three commutative squares.
+  exact (CommSq.vert_comp ⟨h₃.symm⟩ (CommSq.vert_comp ⟨h₂⟩ ⟨h₁⟩)).w.trans <|
+    (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _))
 
 end DerivedHom
 
