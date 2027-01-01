@@ -6,8 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.IndependentSeries.ChaosMoments
-import TauCeti.MeasureTheory.Function.LpSeminorm.BoundedFamily
-import TauCeti.Probability.IndependentSeries.LevyEquivalence
 import TauCeti.Probability.IndependentSeries.MomentConvergence
 import TauCeti.Probability.RandomSums.MomentBound.Rademacher
 
@@ -23,6 +21,10 @@ Lévy's equivalence theorem gives almost sure boundedness of the partial sums. A
 fourth-to-second moment comparison bounds their second moments. The moment version of
 Itô–Nisio gives convergence in mean square, and Kahane's inequalities give all other moments.
 
+This argument adapts the Gaussian series proofs in `GaussianExpSquare/Bound.lean`,
+`iSup_eLpNorm_partialSum_lt_top_of_isStandardGaussianLaw` and
+`memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw`.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
@@ -32,7 +34,7 @@ Itô–Nisio gives convergence in mean square, and Kahane's inequalities give al
 public section
 
 open MeasureTheory Filter
-open TauCeti.Probability (partialSum partialSum_apply memLp_partialSum rademacherMeasure)
+open TauCeti.Probability (partialSum partialSum_apply rademacherMeasure)
 open scoped ENNReal Topology
 
 namespace ProbabilityTheory.iIndepFun
@@ -49,14 +51,12 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_tendstoInMeasure_rademacher
     {p : ℝ≥0∞} (hp : p ≠ 0) (hp' : p ≠ ∞) :
     MemLp S p μ ∧ Tendsto
       (fun n ↦ eLpNorm (partialSum (fun i ω ↦ ε i ω • x i) n - S) p μ) atTop (𝓝 0) := by
-  have := hi.isProbabilityMeasure
   borelize E
   let X (i : ℕ) (ω : Ω) := ε i ω • x i
   have hind : iIndepFun X μ := hi.comp (fun i z ↦ z • x i) fun i ↦ by fun_prop
-  have hm (i : ℕ) : MemLp (X i) 2 μ :=
-    (ContinuousLinearMap.toSpanSingleton ℝ (x i)).comp_memLp' ((hε i).memLp_rademacherMeasure 2)
-  have hae := hind.ae_tendsto_partialSum_of_tendstoInMeasure_of_aestronglyMeasurable
-    (fun i ↦ (hm i).aestronglyMeasurable) hc
+  have hm (i : ℕ) : MemLp (X i) 2 μ := by
+    simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply, X] using
+      (ContinuousLinearMap.toSpanSingleton ℝ (x i)).comp_memLp' ((hε i).memLp_rademacherMeasure 2)
   have hK (n : ℕ) : eLpNorm (partialSum X n) 4 μ ≤
       TauCeti.kahaneConst 2 4 * eLpNorm (partialSum X n) 2 μ := by
     rw [funext (partialSum_apply X n)]
@@ -64,19 +64,13 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_tendstoInMeasure_rademacher
       hi.eLpNorm_finsetSum_smul_le_of_momentBound hε
         (TauCeti.momentBound_rademacherMeasure zero_lt_two (by norm_num : (0 : ℝ) < 4))
         x (Finset.range n)
-  have hbd : (⨆ n, eLpNorm (partialSum X n) 2 μ) < ∞ := by
-    refine iSup_eLpNorm_lt_top_of_eLpNorm_le_mul_of_ae_bounded (by norm_num)
-      (fun n ↦ memLp_partialSum fun i _ ↦ hm i) hK ?_
-    filter_upwards [hae] with ω hω
-    obtain ⟨M, hM⟩ := hω.norm.bddAbove_range
-    exact ⟨M, fun n ↦ hM (Set.mem_range_self n)⟩
   have hneg (i : ℕ) : IdentDistrib (fun ω ↦ -X i ω) (X i) μ μ := by
     have hs : IdentDistrib (fun ω ↦ -ε i ω) (ε i) μ μ :=
       ((Measure.measurePreserving_neg rademacherMeasure).fun_comp_hasLaw (hε i)).identDistrib (hε i)
     simpa only [Function.comp_def, neg_smul, X] using
       hs.comp (show Measurable fun z : ℝ ↦ z • x i by fun_prop)
-  have h₂ := (hind.memLp_and_tendsto_eLpNorm_partialSum_sub_of_bounded
-    (fun i ↦ (hm i).aestronglyMeasurable) hneg hc zero_lt_two ENNReal.ofNat_ne_top hbd).2
+  have h₂ := (hind.memLp_and_tendsto_eLpNorm_partialSum_sub_of_eLpNorm_le_mul
+    hm hneg hc zero_lt_two (by norm_num : (2 : ℝ≥0∞) < 4) hK).2
   simpa only [ENNReal.ofReal_toReal hp'] using
     hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_hasLaw_rademacherMeasure
       (S := S) hε x zero_lt_two

@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Probability.IndependentSeries.ChaosMoments.Rademacher
 import Mathlib.Analysis.PSeries
-import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.Distributions.Rademacher.SecondMoment
 import TauCeti.Probability.IndependentSeries.LevyEquivalence
+import TauCeti.Probability.IndependentSeries.MeanSquare
 
 /-!
 # Series with random signs in a Hilbert space
@@ -21,8 +21,9 @@ exactly when `∑ ‖x i‖²` is finite. This includes real and complex scalar 
 vector-valued series. For coefficients `(i + 1) ^ (-α)` the threshold is `α > 1 / 2`.
 
 For a specified limit in probability, even in an incomplete inner product space, the
-second moment of the limit equals the sum of the squared norms. Conversely, pairwise
-independence alone suffices to construct the limit in mean square from square summability.
+second moment of the limit equals the sum of the squared norms. Conversely, in a complete
+inner product space, square summability gives a limit in mean square even when the signs
+are only pairwise independent.
 
 ## References
 
@@ -52,8 +53,9 @@ theorem ProbabilityTheory.iIndepFun.hasSum_norm_sq_of_tendstoInMeasure_rademache
   obtain ⟨hS, ht⟩ := hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_tendstoInMeasure_rademacher
     hε hc two_ne_zero ENNReal.ofNat_ne_top
   have hm (n : ℕ) : MemLp (partialSum (fun i ω ↦ ε i ω • x i) n) 2 μ :=
-    memLp_partialSum fun i _ ↦
-      (ContinuousLinearMap.toSpanSingleton ℝ (x i)).comp_memLp' ((hε i).memLp_rademacherMeasure 2)
+    memLp_partialSum fun i _ ↦ by
+      simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
+        (ContinuousLinearMap.toSpanSingleton ℝ (x i)).comp_memLp' ((hε i).memLp_rademacherMeasure 2)
   refine (hasSum_iff_tendsto_nat_of_nonneg (fun _ ↦ sq_nonneg _) _).2
     ((tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub hS hm ht).congr fun n ↦ ?_)
   simp only [partialSum_apply]
@@ -70,23 +72,24 @@ theorem Pairwise.exists_tendsto_eLpNorm_finsetSum_rademacher_smul_sub
     (hv : Summable fun i ↦ ‖v i‖ ^ 2) :
     ∃ S : Ω → H, MemLp S 2 μ ∧ Tendsto
       (fun s : Finset ι ↦ eLpNorm ((fun ω ↦ ∑ i ∈ s, r i ω • v i) - S) 2 μ) atTop (𝓝 0) := by
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
+  · exact ⟨0, MemLp.zero, by simp [Finset.sum_of_isEmpty]⟩
+  have := (hr i₀).isProbabilityMeasure
+  borelize H
   let X (i : ι) (ω : Ω) := r i ω • v i
-  have hm (i : ι) : MemLp (X i) 2 μ :=
-    (ContinuousLinearMap.toSpanSingleton ℝ (v i)).comp_memLp' ((hr i).memLp_rademacherMeasure 2)
-  have hs (s : Finset ι) : MemLp (fun ω ↦ ∑ i ∈ s, X i ω) 2 μ :=
-    memLp_finsetSum s fun i _ ↦ hm i
-  have hsum : Summable fun i ↦ (hm i).toLp (X i) := by
-    refine summable_iff_vanishing_norm.2 fun δ hδ ↦ ?_
-    obtain ⟨s, h⟩ := summable_iff_vanishing_norm.1 hv (δ ^ 2) (by positivity)
-    refine ⟨s, fun t ht ↦ (sq_lt_sq₀ (norm_nonneg _) hδ.le).1 ?_⟩
-    rw [← (hs t).toLp_finsetSum hm, (hs t).norm_toLp_sq]
-    exact (integral_norm_sum_smul_sq_eq_sum_norm_sq (s := t)
-      (fun _ _ _ _ hij ↦ hi hij) (fun i _ ↦ hr i) v).trans_lt
-        ((Real.le_norm_self _).trans_lt (h t ht))
-  obtain ⟨S, hS⟩ := hsum
-  refine ⟨S, Lp.memLp S, (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ hs S (Lp.memLp S)).1 ?_⟩
-  simp only [fun s ↦ (hs s).toLp_finsetSum hm, Lp.toLp_coeFn]
-  exact hS
+  have hind : Pairwise fun i j ↦ IndepFun (X i) (X j) μ := by
+    intro i j hij
+    simpa only [Function.comp_def, X] using
+      (hi hij).comp (show Measurable fun z : ℝ ↦ z • v i by fun_prop)
+        (show Measurable fun z : ℝ ↦ z • v j by fun_prop)
+  refine hind.exists_tendsto_eLpNorm_finsetSum_sub_of_summable_integral_norm_sq
+    (fun i ↦ ?_) (fun i ↦ ?_) (hv.congr fun i ↦ ?_)
+  · simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply, X] using
+      (ContinuousLinearMap.toSpanSingleton ℝ (v i)).comp_memLp' ((hr i).memLp_rademacherMeasure 2)
+  · simp only [X, integral_smul_const, (hr i).integral_rademacherMeasure, zero_smul]
+  · simpa only [sum_singleton, X] using
+      (integral_norm_sum_smul_sq_eq_sum_norm_sq (s := {i})
+        (fun _ _ _ _ hij ↦ hi hij) (fun j _ ↦ hr j) v).symm
 
 namespace ProbabilityTheory.iIndepFun
 
@@ -132,8 +135,7 @@ theorem ae_exists_tendsto_rademacher_smul_iff (hi : iIndepFun ε μ)
   constructor
   · intro h
     have hs (n : ℕ) := aestronglyMeasurable_partialSum (n := n) fun i _ ↦ hm i
-    change ∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ ∑ i ∈ range n, X i ω) atTop (𝓝 l) at h
-    simp only [← partialSum_apply X] at h
+    simp only [← partialSum_apply (fun i ω ↦ ε i ω • x i)] at h
     obtain ⟨S, -, hS⟩ := exists_stronglyMeasurable_limit_of_tendsto_ae hs h
     exact ⟨S, tendstoInMeasure_of_tendsto_ae hs hS⟩
   · rintro ⟨S, hS⟩

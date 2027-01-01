@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.IndependentSeries.Reflection
 import TauCeti.Analysis.Normed.Module.Midpoint
+import TauCeti.MeasureTheory.Function.LpSeminorm.BoundedFamily
+import TauCeti.Probability.IndependentSeries.LevyEquivalence
 
 /-!
 # Moment convergence of independent symmetric series
@@ -27,6 +29,12 @@ Vitali's convergence theorem at exponent one then gives convergence of the `p`-t
   when the limit belongs to `Lᵖ`.
 * `ProbabilityTheory.iIndepFun.memLp_and_tendsto_eLpNorm_partialSum_sub_of_bounded`: a
   uniform bound on the `p`-moment norms of the partial sums gives both conclusions.
+* `ProbabilityTheory.iIndepFun.memLp_and_tendsto_eLpNorm_partialSum_sub_of_eLpNorm_le_mul`:
+  a uniform comparison with a higher moment suffices in place of a uniform bound.
+
+The comparison argument follows the Gaussian series proofs in `GaussianExpSquare/Bound.lean`,
+`iSup_eLpNorm_partialSum_lt_top_of_isStandardGaussianLaw` and
+`memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw`.
 
 ## References
 
@@ -37,8 +45,8 @@ Vitali's convergence theorem at exponent one then gives convergence of the `p`-t
 public section
 
 open MeasureTheory ProbabilityTheory Filter
-open TauCeti.Probability (partialSum aestronglyMeasurable_partialSum)
-open scoped ENNReal Topology
+open TauCeti.Probability (partialSum aestronglyMeasurable_partialSum memLp_partialSum)
+open scoped ENNReal NNReal Topology
 
 namespace ProbabilityTheory.iIndepFun
 
@@ -135,5 +143,26 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_bounded
       (.of_forall fun n ↦ le_iSup (fun k ↦ eLpNorm (partialSum Z k) p μ) n) hc
         (fun _ ↦ aestronglyMeasurable_partialSum (fun i _ ↦ hZ i))).trans_lt hbd
   exact ⟨hS, hi.tendsto_eLpNorm_partialSum_sub_of_memLp hZ hs hc hS hp hf⟩
+
+/-- For independent symmetric summands in `Lᵖ`, suppose the `Lᵠ` norms of the partial sums
+are bounded by a fixed multiple of their `Lᵖ` norms for some `q > p > 0`. Then convergence
+in probability implies convergence in `Lᵖ` to the same limit, which belongs to `Lᵖ`. -/
+theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_eLpNorm_le_mul
+    (hi : iIndepFun Z μ) (hZ : ∀ i, MemLp (Z i) p μ)
+    (hs : ∀ i, IdentDistrib (fun ω ↦ -Z i ω) (Z i) μ μ)
+    (hc : TendstoInMeasure μ (partialSum Z) atTop S)
+    {q : ℝ≥0∞} (hp : 0 < p) (hpq : p < q) {K : ℝ≥0}
+    (hK : ∀ n, eLpNorm (partialSum Z n) q μ ≤ K * eLpNorm (partialSum Z n) p μ) :
+    MemLp S p μ ∧
+      Tendsto (fun n ↦ eLpNorm (fun ω ↦ partialSum Z n ω - S ω) p μ) atTop (𝓝 0) := by
+  have := hi.isProbabilityMeasure
+  have hm (i : ℕ) := (hZ i).aestronglyMeasurable
+  refine hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_bounded hm hs hc hp
+    (hpq.trans_le le_top).ne (iSup_eLpNorm_lt_top_of_eLpNorm_le_mul_of_ae_bounded hpq
+      (fun n ↦ memLp_partialSum fun i _ ↦ hZ i) hK ?_)
+  filter_upwards [hi.ae_tendsto_partialSum_of_tendstoInMeasure_of_aestronglyMeasurable
+    hm hc] with ω hω
+  obtain ⟨M, hM⟩ := hω.norm.bddAbove_range
+  exact ⟨M, fun n ↦ hM (Set.mem_range_self n)⟩
 
 end ProbabilityTheory.iIndepFun
