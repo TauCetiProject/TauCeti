@@ -11,6 +11,9 @@ public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complex
+import TauCeti.Analysis.Distribution.TestFunction.Frechet
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
 
 /-!
 # Test functions in a chart
@@ -36,6 +39,9 @@ with a Euclidean test function.
   as a manifold, are Mathlib's `𝓓(Ω, ℂ)`.
 * `TauCeti.LieTestFunction.chartEquiv I x`: test functions on the chart domain at `x` are
   Mathlib's test functions on its image, by composition with the inverse chart.
+* `TauCeti.LieTestFunction.extendChartCLM I x`: extension by zero from the chart at `x`, a
+  continuous linear map from Mathlib's test functions on its image to the smooth functions on `G`.
+  It pulls the distributions on `G` back to distributions on an open subset of `E`.
 -/
 
 public section
@@ -43,7 +49,7 @@ public section
 noncomputable section
 
 open Function Set TopologicalSpace
-open scoped ContDiff Manifold Distributions
+open scoped ContDiff Manifold Distributions TauCeti.ManifoldWeakWhitney
 
 namespace TauCeti
 
@@ -202,6 +208,42 @@ theorem extendByZero_chartEquiv_symm_apply_of_mem [T2Space G] (x : G)
     extendByZero _ ((chartEquiv I x).symm φ) g = φ (extChartAt I x g) :=
   (extendByZero_apply_coe (chartSourceOpens H x) _ ⟨g, mem_chartSourceOpens.2 hg⟩).trans
     (chartEquiv_symm_apply I x φ _)
+
+variable [T2Space G] [FiniteDimensional ℝ E] [SigmaCompactSpace G]
+
+/-- **Extension by zero from a chart.** A test function on the target of the chart at `x`, read on
+the chart domain and extended by zero to a smooth function on `G`, as a continuous linear map. -/
+def extendChartCLM (x : G) :
+    𝓓(extChartTargetOpens I x, ℂ) →L[ℂ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
+  let f : 𝓓(extChartTargetOpens I x, ℂ) →ₗ[ℂ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
+    toContMDiffMapₗ ∘ₗ extendByZero (chartSourceOpens H x) ∘ₗ (chartEquiv I x).symm.toLinearMap
+  { f with
+    cont := by
+      -- On the functions supported in a fixed compact set this is the closed graph theorem.
+      refine (TestFunction.continuous_iff_continuous_comp f).2 fun K hK ↦ ?_
+      let L := f ∘ₗ (TestFunction.ofSupportedInCLM ℂ hK).toLinearMap
+      refine (L.restrictScalars ℝ).continuous_of_forall_continuous_contMDiffMap_apply fun y ↦ ?_
+      by_cases hy : y ∈ (chartAt H x).source
+      · have hL (ψ) : L ψ y = ψ (extChartAt I x y) := by
+          simpa [L, f] using extendByZero_chartEquiv_symm_apply_of_mem I x
+            (TestFunction.ofSupportedIn hK ψ) hy
+        simp only [LinearMap.coe_restrictScalars, hL]
+        exact (ContDiffMapSupportedIn.toBoundedContinuousFunctionCLM ℂ).continuous.eval_const _
+      · have hL (ψ) : L ψ y = 0 := by
+          simpa [L, f] using extendByZero_apply_of_notMem (chartSourceOpens H x)
+            ((chartEquiv I x).symm (TestFunction.ofSupportedIn hK ψ)) (mt mem_chartSourceOpens.1 hy)
+        simp only [LinearMap.coe_restrictScalars, hL]
+        exact continuous_const }
+
+theorem extendChartCLM_apply (x : G) (φ : 𝓓(extChartTargetOpens I x, ℂ)) :
+    extendChartCLM I x φ =
+      (extendByZero (chartSourceOpens H x) ((chartEquiv I x).symm φ)).toContMDiffMap :=
+  toContMDiffMapₗ_apply _
+
+@[simp]
+theorem coe_extendChartCLM (x : G) (φ : 𝓓(extChartTargetOpens I x, ℂ)) :
+    ⇑(extendChartCLM I x φ) = extendByZero (chartSourceOpens H x) ((chartEquiv I x).symm φ) := by
+  rw [extendChartCLM_apply, coe_toContMDiffMap]
 
 end Chart
 

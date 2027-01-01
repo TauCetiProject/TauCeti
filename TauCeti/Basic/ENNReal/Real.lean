@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.Group.PosPart
 public import Mathlib.Basic.ENNReal.Real
-public import Mathlib.Data.Finset.Range
-import Mathlib.Basic.ENNReal.BigOperators
 import Mathlib.Basic.ENNReal.Inv
 import Mathlib.Basic.Real.Pointwise
 
@@ -50,8 +47,6 @@ reparametrization of the class along surjections.
 * `ENNReal.toReal_min_one_inv_sub_one`: `(min 1 p).toReal⁻¹ - 1 = (p⁻¹ - 1).toReal` for `p ≠ 0`.
 * `ENNReal.toReal_sub_add_sub_eq_abs`: `(x - y + (y - x)).toReal = |x.toReal - y.toReal|` for
   finite `x` and `y`.
-* `ENNReal.ofReal_sum_range_div`: `ENNReal.ofReal` commutes with the average of `n` nonnegative
-  reals.
 * `ENNReal.ofReal_iSup`: `ENNReal.ofReal (⨆ i, f i) = ⨆ i, ENNReal.ofReal (f i)` for a family `f`
   bounded above.
 * `ENNReal.iSup_ofReal_min_natCast`:
@@ -106,15 +101,6 @@ theorem ofReal_posPart (x : ℝ) : ENNReal.ofReal (x⁺) = ENNReal.ofReal x := b
 theorem ofReal_div_sub_one {p : ℝ} (hp : 1 < p) :
     ENNReal.ofReal (p / (p - 1)) = ENNReal.ofReal p / (ENNReal.ofReal p - 1) := by
   rw [ofReal_div_of_pos (sub_pos.2 hp), ofReal_sub _ zero_le_one, ofReal_one]
-
-/-- The average of `n` nonnegative reals, computed in `[0, ∞]`. Both sides are `0` for `n = 0`. -/
-theorem ofReal_sum_range_div {x : ℕ → ℝ} {n : ℕ} (hx : ∀ i ∈ Finset.range n, 0 ≤ x i) :
-    ENNReal.ofReal ((∑ i ∈ Finset.range n, x i) / n) =
-      (n : ℝ≥0∞)⁻¹ * ∑ i ∈ Finset.range n, ENNReal.ofReal (x i) := by
-  rcases n.eq_zero_or_pos with rfl | hn
-  · simp
-  rw [ENNReal.ofReal_div_of_pos (Nat.cast_pos.2 hn), ENNReal.ofReal_natCast,
-    ENNReal.ofReal_sum_of_nonneg hx, div_eq_mul_inv, mul_comm]
 
 /-- An extended nonnegative real `q` with `0 < a * q.toReal` is finite, since `∞.toReal = 0`. -/
 theorem ne_top_of_pos_mul_toReal {a : ℝ} {q : ℝ≥0∞} (h : 0 < a * q.toReal) : q ≠ ∞ := by

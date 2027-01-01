@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Geometry.Diffeomorphism.Topology
 public import TauCeti.Geometry.Sphere.LinearIsometry
 public import TauCeti.Analysis.Matrix.EuclideanLin
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Affine.MazurUlam
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Topology.Algebra.UnitaryGroup
 
 /-!
@@ -111,14 +111,11 @@ theorem mvfderiv_coe_sphere_unitSphereEquiv (e : E ≃ₗᵢ[ℝ] F) (x : sphere
     mvfderiv (𝓡 k) ((↑) : sphere (0 : F) 1 → F) (unitSphereEquiv e x)
         (mfderiv (𝓡 n) (𝓡 k) (unitSphereEquiv e) x v) =
       e (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x v) := by
-  have hcomp : ((↑) : sphere (0 : F) 1 → F) ∘ unitSphereEquiv e =
-      e ∘ ((↑) : sphere (0 : E) 1 → E) :=
-    funext fun y ↦ coe_unitSphereEquiv_apply e y
+  have h : ⇑(unitSphereEquiv e) = e.toLinearIsometry.unitSphereMap :=
+    funext fun y ↦ Subtype.ext (by simp)
   rw [← mvfderiv_comp_apply x (contMDiff_coe_sphere.mdifferentiableAt one_ne_zero)
-    ((contMDiff_unitSphereEquiv (m := 1) e).mdifferentiableAt one_ne_zero), hcomp,
-    mvfderiv_comp_apply x ((e.contDiff (n := 1)).contMDiff.mdifferentiableAt one_ne_zero)
-      (contMDiff_coe_sphere.mdifferentiableAt one_ne_zero), mvfderiv_eq_fderiv, e.fderiv]
-  simp [mvfderiv]
+    ((contMDiff_unitSphereEquiv (m := 1) e).mdifferentiableAt one_ne_zero), h,
+    LinearIsometry.mvfderiv_coe_comp_unitSphereMap, coe_toLinearIsometry]
 
 /-- The diffeomorphism between unit spheres induced by a linear isometry equivalence. -/
 def unitSphereDiffeomorph (e : E ≃ₗᵢ[ℝ] F) (m : ℕ∞ω) :

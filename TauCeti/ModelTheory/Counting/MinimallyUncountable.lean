@@ -28,7 +28,13 @@ On any back-and-forth scattered set `K` of configurations on `ℕ`, an isolating
 with minimal unboundedness for every isolating rank
 (`TauCeti.IsIsolatingRank.minimallyUncountableOn_iff_minimallyUnboundedOn`), and minimal
 unboundedness does not depend on the choice of isolating rank
-(`TauCeti.IsIsolatingRank.minimallyUnboundedOn_iff`). Combining sentence-cut class selection
+(`TauCeti.IsIsolatingRank.minimallyUnboundedOn_iff`). This agreement needs the rank to be
+isomorphism invariant: an invariant rank with values below `ω₁` is minimally unbounded only on sets
+meeting uncountably many isomorphism classes
+(`TauCeti.MinimallyUnboundedOn.not_countable_image`), whereas any set meeting some isomorphism
+class in an uncountable set is minimally unbounded for some rank
+(`TauCeti.exists_minimallyUnboundedOn_of_not_countable_inter`), even if it meets only that class.
+Combining sentence-cut class selection
 (`TauCeti.concentratedAtBFLevels_of_bfScattered_of_sentence_splits`) with sentence splits of
 concentrated classes (`TauCeti.ConcentratedAtBFLevels.countable_isoClasses_inter_modelsOf_or_sdiff`)
 identifies scattered minimally uncountable classes with uncountable classes concentrated at
@@ -84,6 +90,11 @@ scattered minimally uncountable—or scattered minimally unbounded—sentences
 * `TauCeti.IsIsolatingRank.minimallyUncountableOn_iff_minimallyUnboundedOn` and
   `TauCeti.IsIsolatingRank.minimallyUnboundedOn_iff`: agreement of minimal uncountability and
   minimal unboundedness on scattered sets, and independence of the isolating rank.
+* `TauCeti.MinimallyUnboundedOn.not_countable_image` and
+  `TauCeti.exists_minimallyUnboundedOn_of_not_countable_inter`: an isomorphism-invariant rank with
+  values below `ω₁` is minimally unbounded only on sets of configurations on `ℕ` meeting
+  uncountably many isomorphism classes, while some rank with values below `ω₁` is minimally
+  unbounded on every set meeting an isomorphism class in an uncountable set.
 * `TauCeti.MinimallyUncountableOn.isThinOn` and `TauCeti.MinimallyUncountableOn.bfScattered`:
   minimally uncountable classes are thin, and back-and-forth scattered when Borel.
 * `TauCeti.bfScattered_and_minimallyUncountableOn_iff_concentratedAtBFLevels`,
@@ -310,6 +321,44 @@ theorem MinimallyUnboundedOn.exists_bfClass [Countable (Σ n, L.Relations n)] [C
     (hbound.mono fun d ⟨hdK, hc'd⟩ => ⟨hdK, fun hcd => hnot ?_⟩)
   exact (bfEquivSetoid L V α).trans' hcd ((bfEquivSetoid L V α).symm' hc'd)
 
+/-- **An uncountable trace of one isomorphism class carries a minimally unbounded rank.** If `K`
+meets the isomorphism class of `c` in an uncountable set, then some rank with values below `ω₁` is
+minimally unbounded on `K`. The set `K` may meet only that one class, and the rank need not be
+isomorphism invariant. -/
+theorem exists_minimallyUnboundedOn_of_not_countable_inter (c : RelationalConfiguration L V)
+    (hc : ¬ (K ∩ {d | isoSetoid L V c d}).Countable) :
+    ∃ ρ : RelationalConfiguration L V → Ordinal.{r},
+      (∀ d, ρ d < ω₁) ∧ MinimallyUnboundedOn ρ K := by
+  classical
+  -- Map the trace `C` onto the countable ordinals and send every other configuration to `0`.
+  set C := K ∩ {d | isoSetoid L V c d}
+  have : Uncountable C := not_countable_iff.1 (by rwa [countable_coe_iff])
+  obtain ⟨f, hf⟩ : ∃ f : C → Iio (ω₁ : Ordinal.{r}), Function.Surjective f :=
+    exists_surjective_Iio_omega_one_iff.2 this
+  set ρ : RelationalConfiguration L V → Ordinal.{r} :=
+    fun d => if hd : d ∈ C then (f ⟨d, hd⟩ : Ordinal.{r}) else 0 with hρ
+  -- Off the trace `C` the rank vanishes, so it is bounded there.
+  have hoff {A : Set (RelationalConfiguration L V)} (hA : ∀ d ∈ A, d ∉ C) : BoundedRankOn ρ A :=
+    boundedRankOn_iff.2 ⟨1, one_lt_omega0.trans omega0_lt_omega_one, fun d hd => by
+      simp [hρ, hA d hd]⟩
+  refine ⟨ρ, fun d => ?_, ?_, fun θ => ?_⟩
+  · simp only [hρ]
+    split_ifs
+    exacts [(f _).property, omega_pos 1]
+  · rw [unboundedRankOn_iff_not_boundedRankOn, boundedRankOn_iff]
+    rintro ⟨β, hβ, hb⟩
+    obtain ⟨⟨d, hd⟩, hfd⟩ := hf ⟨β, hβ⟩
+    have hlt := hb d hd.1
+    simp only [hρ, hd, dite_true, hfd] at hlt
+    exact lt_irrefl β hlt
+  -- A sentence contains the whole isomorphism class of `c` or misses it, so one side of its cut
+  -- lies off `C`.
+  · by_cases hθ : c ∈ modelsOf θ
+    · exact Or.inr (hoff fun d hd hdC =>
+        hd.2 (((isomorphismInvariant_modelsOf θ).mem_iff hdC.2).1 hθ))
+    · exact Or.inl (hoff fun d hd hdC =>
+        hθ (((isomorphismInvariant_modelsOf θ).mem_iff hdC.2).2 hd.2))
+
 end MinimallyUnboundedOn
 
 /-! ### Sentence-level predicates -/
@@ -383,6 +432,16 @@ section ScatteredAndConcentrated
 
 variable {L : Language.{u, v}} [L.IsRelational] {ι : Type uι}
   {K C : Set (RelationalConfiguration L ℕ)}
+
+/-- **Invariant ranks are minimally unbounded only on uncountably many classes.** If `ρ` is
+isomorphism invariant with values below `ω₁`, as every isolating rank is, then a set on which `ρ`
+is minimally unbounded meets uncountably many isomorphism classes. -/
+theorem MinimallyUnboundedOn.not_countable_image {ρ : RelationalConfiguration L ℕ → Ordinal.{0}}
+    (hinv : ∀ ⦃c d⦄, isoSetoid L ℕ c d → ρ c = ρ d) (hρ : ∀ c, ρ c < ω₁)
+    (h : MinimallyUnboundedOn ρ K) : ¬ (Quotient.mk (isoSetoid L ℕ) '' K).Countable := fun hK =>
+  have := Setoid.countable_quotient_comap_val_iff.2 hK
+  unboundedRankOn_iff_not_boundedRankOn.1 h.unboundedRankOn
+    (boundedRankOn_iff.2 (exists_rank_bound_of_countable_isoClasses hinv hρ K))
 
 namespace IsIsolatingRank
 

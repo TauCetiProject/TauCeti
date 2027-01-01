@@ -15,7 +15,7 @@ import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 import TauCeti.InformationTheory.KullbackLeibler.Pinsker
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Integral.Lebesgue.Jensen
+import TauCeti.MeasureTheory.Function.ConditionalLExpectation.Jensen
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
 import TauCeti.MeasureTheory.OptimalTransport.Disintegration
@@ -87,7 +87,8 @@ private theorem exists_kernel_comp_lintegral_le (hφ : ConvexOn ℝ≥0 Set.univ
     exact ⟨π, hπ, hcost.le⟩)
   simp only [Kernel.const_apply] at hsel
   refine ⟨ξ, hξ, hsel.mono fun _ hx ↦ hx.1, ?_⟩
-  refine (hφ.map_lintegral_le hlsc hw.lintegral_kernel.aemeasurable).trans ?_
+  refine (hφ.map_lintegral_le (hlsc.lowerSemicontinuousOn _) isClosed_univ
+    (hlsc.measurable.comp hw.lintegral_kernel).aemeasurable (.of_forall fun _ ↦ trivial)).trans ?_
   refine (lintegral_mono_ae (hsel.mono fun _ hx ↦ hx.2)).trans_eq ?_
   rw [lintegral_add_right _ measurable_const, lintegral_const_mul c hk]
   rw [lintegral_const, measure_univ, mul_one]

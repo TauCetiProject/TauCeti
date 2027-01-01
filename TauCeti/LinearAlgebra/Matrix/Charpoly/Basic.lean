@@ -27,6 +27,9 @@ then `trace M = ∑ t, d t`, including for empty matrices.
 a multiset `s`, with trace the sum of `s`, and `Matrix.trace_eq_add_of_charpoly_eq_mul` is its case
 `charpoly M = (X - C a) * (X - C b)`, with trace `a + b`.
 
+`Matrix.map_charpoly_coeff`: a ring homomorphism, in bundled form or an algebra or bialgebra map,
+sends the coefficients of the characteristic polynomial of a matrix to those of the image matrix.
+
 `Matrix.charpoly_eq_of_isConj`: conjugate matrices have the same characteristic polynomial.
 `Matrix.charpoly_eq_of_map_eq_conj`: two matrices whose images along an injective ring
 homomorphism are conjugate have the same characteristic polynomial.
@@ -65,6 +68,13 @@ theorem Matrix.map_eval_charmatrix {R n : Type*} [CommRing R] [Fintype n]
     M.charmatrix.map (eval t) = Matrix.scalar n t - M := by
   simpa only [Matrix.matPolyEquiv_charmatrix, eval_sub, eval_X, eval_C] using
     (matPolyEquiv_eval_eq_map M.charmatrix t).symm
+
+/-- A ring homomorphism sends the coefficients of the characteristic polynomial of a matrix to those
+of the characteristic polynomial of the image matrix. -/
+theorem Matrix.map_charpoly_coeff {R S F n : Type*} [CommRing R] [CommRing S] [Fintype n]
+    [DecidableEq n] [FunLike F R S] [RingHomClass F R S] (f : F) (M : Matrix n n R) (k : ℕ) :
+    f (M.charpoly.coeff k) = (M.map f).charpoly.coeff k := by
+  rw [← RingHom.coe_coe f, charpoly_map, coeff_map]
 
 /-- Conjugate square matrices have the same characteristic polynomial. -/
 theorem Matrix.charpoly_eq_of_isConj {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]

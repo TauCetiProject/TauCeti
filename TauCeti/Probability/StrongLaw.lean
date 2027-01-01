@@ -16,11 +16,9 @@ public import TauCeti.Algebra.BigOperators.Finset.Pairs
 import Mathlib.Probability.Independence.Integrable
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
-import TauCeti.Basic.ENNReal.Real
 import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.Data.Nat.Pairing.Square
-import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -82,9 +80,6 @@ law then controls the averages over these corners.
   event is measurable when the probability measure is allowed to vary.
 * `TauCeti.Probability.measure_compl_tendsto_average_integral_eq_zero` — the tagged product law
   `δ_Q ⊗ Q^{⊗ℕ}` gives that event full measure.
-* `TauCeti.Probability.strong_law_ae_lintegral` — on a finite measure space, the averages of
-  pairwise independent, identically distributed variables with values in `[0, ∞]` converge almost
-  surely to their common lower integral, finite or not.
 * `TauCeti.Probability.strong_law_ae_real_of_lintegral_eq_top` — real i.i.d. averages diverge
   almost surely to `+∞` when the positive part has infinite extended mean and the negative part
   finite extended mean; pairwise independence suffices.
@@ -120,9 +115,9 @@ strong law for conditionally i.i.d. processes in
 `TauCeti.Probability.Exchangeability.ConditionallyIID.StrongLaw`, where the conditional statement is
 reduced fibrewise to this one over the mixing law.
 
-The strong law in `[0, ∞]` applies Mathlib's to the variables truncated at a level `K`, whose
-integrals tend to the integral of the variables as `K → ∞`. The infinite-mean extension applies the
-strong law in `[0, ∞]` to the positive and to the negative parts.
+The infinite-mean extension applies Mathlib's strong law to bounded truncations of the positive
+part and to the integrable negative part, and uses monotone convergence to make the truncated
+expectations arbitrarily large.
 
 ## References
 
@@ -373,65 +368,6 @@ theorem measure_compl_tendsto_average_integral_eq_zero {f : α → E} (hf : Meas
     (measurableSet_tendsto_average_integral hf).compl]
   exact ae_iff.mp hsl
 
-section Lintegral
-
-variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → ℝ≥0∞}
-
-/-- The strong law for variables with values in `[0, ∞]` and a finite lower integral. -/
-private theorem strong_law_ae_lintegral_of_ne_top
-    (hindep : Pairwise fun i j ↦ IndepFun (X i) (X j) μ)
-    (hid : ∀ i, IdentDistrib (X i) (X 0) μ μ) (hfin : ∫⁻ ω, X 0 ω ∂μ ≠ ∞) :
-    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ≥0∞)⁻¹ * ∑ i ∈ Finset.range n, X i ω) atTop
-      (𝓝 (∫⁻ ω, X 0 ω ∂μ)) := by
-  have hX := (hid 0).aemeasurable_fst
-  have hlt : ∀ᵐ ω ∂μ, ∀ i, X i ω < ∞ := ae_all_iff.2 fun i ↦
-    ae_lt_top' (hid i).aemeasurable_fst ((hid i).lintegral_eq.trans_ne hfin)
-  filter_upwards [strong_law_ae_real (fun i ω ↦ (X i ω).toReal)
-    (integrable_toReal_of_lintegral_ne_top hX hfin)
-    (fun i j hij ↦ (hindep hij).comp ENNReal.measurable_toReal ENNReal.measurable_toReal)
-    (fun i ↦ (hid i).comp ENNReal.measurable_toReal), hlt] with ω hω hωlt
-  rw [integral_toReal hX (hlt.mono fun ω h ↦ h 0)] at hω
-  have h := ENNReal.tendsto_ofReal hω
-  rw [ENNReal.ofReal_toReal hfin] at h
-  refine h.congr fun n ↦ ?_
-  simp only [ENNReal.ofReal_sum_range_div fun _ _ ↦ ENNReal.toReal_nonneg,
-    ENNReal.ofReal_toReal (hωlt _).ne]
-
-/-- **The strong law of large numbers for `[0, ∞]`-valued variables.** On a finite measure space,
-the averages of pairwise independent, identically distributed variables converge almost surely to
-their common lower integral, which may be infinite. The variables may take the value `∞`.
-
-The measure must be finite when the integral is infinite: on a space of infinite measure, constant
-variables with value `1` are pairwise independent and have averages `1`, but their integral is `∞`.
-
-Adapted from LML (https://github.com/anhhuyalex/LML at commit
-3e9c56282aa894f8ba05cd008cd6d399a2104501, Apache 2.0), file
-`LeanMachineLearning/ForMathlib/Probability/StrongLawLintegral.lean`. -/
-theorem strong_law_ae_lintegral [IsFiniteMeasure μ]
-    (hindep : Pairwise fun i j ↦ IndepFun (X i) (X j) μ)
-    (hid : ∀ i, IdentDistrib (X i) (X 0) μ μ) :
-    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ≥0∞)⁻¹ * ∑ i ∈ Finset.range n, X i ω) atTop
-      (𝓝 (∫⁻ ω, X 0 ω ∂μ)) := by
-  rcases ne_or_eq (∫⁻ ω, X 0 ω ∂μ) ∞ with hfin | htop
-  · exact strong_law_ae_lintegral_of_ne_top hindep hid hfin
-  -- Apply the finite case to the truncations `min X K`, whose integrals increase to `∞`.
-  have hm (K : ℕ) : Measurable fun x : ℝ≥0∞ ↦ min x K := measurable_id.min measurable_const
-  have hK (K : ℕ) : ∫⁻ ω, min (X 0 ω) K ∂μ ≠ ∞ :=
-    ((lintegral_mono fun _ ↦ min_le_right _ _).trans_lt
-      (by simpa using ENNReal.mul_lt_top (ENNReal.natCast_lt_top K) (measure_lt_top μ _))).ne
-  have hlim := (tendsto_lintegral_min_atTop (f := X 0) (μ := μ)).comp tendsto_natCast_atTop_atTop
-  rw [htop] at hlim ⊢
-  filter_upwards [ae_all_iff.2 fun K : ℕ ↦ strong_law_ae_lintegral_of_ne_top
-    (X := fun i ω ↦ min (X i ω) K) (fun i j hij ↦ (hindep hij).comp (hm K) (hm K))
-    (fun i ↦ (hid i).comp (hm K)) (hK K)] with ω hω
-  refine ENNReal.tendsto_nhds_top fun b ↦ ?_
-  obtain ⟨K, hK⟩ := (hlim.eventually (lt_mem_nhds (ENNReal.natCast_lt_top b))).exists
-  refine ((hω K).eventually_const_lt hK).mono fun n hn ↦ hn.trans_le ?_
-  gcongr
-  exact min_le_left _ _
-
-end Lintegral
-
 section InfiniteMean
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ]
@@ -445,26 +381,67 @@ theorem strong_law_ae_real_of_lintegral_eq_top (X : ℕ → Ω → ℝ)
     (hneg : ∫⁻ ω, ENNReal.ofReal (-X 0 ω) ∂μ ≠ ⊤)
     (hmean : ∫⁻ ω, ENNReal.ofReal (X 0 ω) ∂μ = ⊤) :
     ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ (∑ i ∈ Finset.range n, X i ω) / n) atTop atTop := by
-  have hm : Measurable fun x : ℝ ↦ ENNReal.ofReal (-x) := measurable_neg.ennreal_ofReal
-  -- The strong law in `[0, ∞]` applies to the positive parts and to the negative parts.
-  filter_upwards [strong_law_ae_lintegral (X := fun i ω ↦ ENNReal.ofReal (X i ω))
-      (fun i j hij ↦ (hindep hij).comp ENNReal.measurable_ofReal ENNReal.measurable_ofReal)
-      (fun i ↦ (hid i).comp ENNReal.measurable_ofReal),
-    strong_law_ae_lintegral (X := fun i ω ↦ ENNReal.ofReal (-X i ω))
-      (fun i j hij ↦ (hindep hij).comp hm hm) (fun i ↦ (hid i).comp hm)] with ω hωP hωN
-  rw [hmean] at hωP
-  have hP : Tendsto (fun n : ℕ ↦ (∑ i ∈ Finset.range n, (X i ω)⁺) / n) atTop atTop := by
-    refine ENNReal.tendsto_ofReal_nhds_top.1 (hωP.congr fun n ↦ ?_)
-    simp only [ENNReal.ofReal_sum_range_div fun _ _ ↦ posPart_nonneg _, ENNReal.ofReal_posPart]
-  have hN : Tendsto (fun n : ℕ ↦ (∑ i ∈ Finset.range n, (X i ω)⁻) / n) atTop
-      (𝓝 (∫⁻ ω, ENNReal.ofReal (-X 0 ω) ∂μ).toReal) := by
-    refine ((ENNReal.tendsto_toReal hneg).comp hωN).congr fun n ↦ ?_
-    have h0 : 0 ≤ (∑ i ∈ Finset.range n, (X i ω)⁻) / (n : ℝ) :=
-      div_nonneg (Finset.sum_nonneg fun _ _ ↦ negPart_nonneg _) (Nat.cast_nonneg n)
-    rw [← ENNReal.toReal_ofReal h0, ENNReal.ofReal_sum_range_div fun _ _ ↦ negPart_nonneg _]
-    simp only [Function.comp_apply, ← posPart_neg, ENNReal.ofReal_posPart]
-  refine (hP.atTop_add hN.neg).congr fun n ↦ ?_
-  simp only [← sub_eq_add_neg, ← sub_div, ← Finset.sum_sub_distrib, posPart_sub_negPart]
+  -- `Y k` truncates the positive part at `k`; `N` is the negative part, so `X ≥ Y k - N`.
+  let Y (k n : ℕ) (ω : Ω) : ℝ := min (max (X n ω) 0) k
+  let N (n : ℕ) (ω : Ω) : ℝ := max (-X n ω) 0
+  have hYm (k : ℕ) : Measurable (fun x : ℝ ↦ min (max x 0) (k : ℝ)) :=
+    (measurable_id.max measurable_const).min measurable_const
+  have hNm : Measurable (fun x : ℝ ↦ max (-x) 0) := measurable_id.neg.max measurable_const
+  have hYpos (k : ℕ) (ω : Ω) : 0 ≤ Y k 0 ω := le_min (le_max_right _ _) (Nat.cast_nonneg k)
+  have hYi (k : ℕ) : Integrable (Y k 0) μ := by
+    refine (integrable_const (k : ℝ)).mono'
+      ((hYm k).comp_aemeasurable (hid 0).aemeasurable_fst).aestronglyMeasurable ?_
+    refine Filter.Eventually.of_forall fun ω ↦ ?_
+    simpa only [Y, Real.norm_eq_abs, abs_of_nonneg (hYpos k ω)]
+      using min_le_right (max (X 0 ω) 0) (k : ℝ)
+  have hNi : Integrable (N 0) μ := by
+    refine (lintegral_ofReal_ne_top_iff_integrable
+      (hNm.comp_aemeasurable (hid 0).aemeasurable_fst).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun ω ↦ le_max_right _ _)).1 ?_
+    simpa [Function.comp_def] using hneg
+  -- Monotone convergence prevents all truncated expectations from sharing a finite bound.
+  have hlarge (b : ℝ) : ∃ k, b < ∫ ω, Y k 0 ω ∂μ := by
+    by_contra! h
+    have hsup : (fun ω ↦ ENNReal.ofReal (X 0 ω)) =
+        fun ω ↦ ⨆ k : ℕ, ENNReal.ofReal (Y k 0 ω) := by
+      funext ω
+      apply le_antisymm
+      · obtain ⟨k, hk⟩ := exists_nat_ge (max (X 0 ω) 0)
+        exact le_iSup_of_le k (by simp [Y, min_eq_left hk])
+      · -- `ENNReal.ofReal` already sends the negative values cut off by `max` to zero.
+        exact iSup_le fun k ↦ (ENNReal.ofReal_le_ofReal (min_le_left _ _)).trans (by simp)
+    have hbound : ∫⁻ ω, ENNReal.ofReal (X 0 ω) ∂μ ≤ ENNReal.ofReal b := by
+      rw [hsup, lintegral_iSup']
+      · refine iSup_le fun k ↦ ?_
+        rw [← ofReal_integral_eq_lintegral_ofReal (hYi k)
+          (Filter.Eventually.of_forall (hYpos k))]
+        exact ENNReal.ofReal_le_ofReal (h k)
+      · intro k
+        exact (hYm k).ennreal_ofReal.comp_aemeasurable
+          (hid 0).aemeasurable_fst
+      · exact Filter.Eventually.of_forall fun ω i j hij ↦
+          ENNReal.ofReal_le_ofReal (min_le_min_left _ (Nat.cast_le.2 hij))
+    exact (ENNReal.ofReal_lt_top).not_ge (hmean ▸ hbound)
+  have hsl (k : ℕ) : ∀ᵐ ω ∂μ,
+      Tendsto (fun n : ℕ ↦ (∑ i ∈ Finset.range n, Y k i ω) / n) atTop
+        (𝓝 (∫ ω, Y k 0 ω ∂μ)) :=
+    strong_law_ae_real (Y k) (hYi k)
+      (fun i j hij ↦ (hindep hij).comp (hYm k) (hYm k))
+      (fun i ↦ (hid i).comp (hYm k))
+  have hslN := strong_law_ae_real N hNi (fun i j hij ↦ (hindep hij).comp hNm hNm)
+    (fun i ↦ (hid i).comp hNm)
+  -- Intersect only countably many strong-law events, then choose the truncation for each bound.
+  filter_upwards [ae_all_iff.2 hsl, hslN] with ω hω hωN
+  refine tendsto_atTop.2 fun b ↦ ?_
+  obtain ⟨k, hk⟩ := hlarge (b + ∫ ω, N 0 ω ∂μ)
+  filter_upwards [((hω k).sub hωN).eventually (lt_mem_nhds (lt_sub_iff_add_lt.2 hk))]
+    with n hn
+  rw [← sub_div, ← Finset.sum_sub_distrib] at hn
+  -- Each summand of the truncated difference is at most `X i ω = max (X i ω) 0 - N i ω`.
+  refine hn.le.trans (div_le_div_of_nonneg_right (Finset.sum_le_sum fun i _ ↦ ?_)
+    (Nat.cast_nonneg n))
+  calc Y k i ω - N i ω ≤ max (X i ω) 0 - max (-X i ω) 0 := sub_le_sub_right (min_le_left _ _) _
+    _ = X i ω := max_zero_sub_max_neg_zero_eq_self _
 
 end InfiniteMean
 

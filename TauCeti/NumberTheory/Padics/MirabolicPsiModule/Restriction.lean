@@ -53,8 +53,14 @@ Finally `M` embeds in `M ⊠ ℚ_p` by `ι(z) = (φⁿ z)ₙ`, whose image is `M
   residue balls `U, V`.
 * `TauCeti.MirabolicPhiPsiModule.resBall_eq_sum`: subdivision of a ball into the `pⁿ` balls
   of depth `n` more that it contains; `TauCeti.MirabolicPhiPsiModule.sum_resBall`: the balls of
-  depth `n` partition the identity.
+  depth `n` partition the identity, so linear maps out of `M` can be compared ball by ball
+  (`TauCeti.MirabolicPhiPsiModule.linearMap_ext_resBall`).
 * `TauCeti.MirabolicPhiPsiModule.ρ_resBall_apply`: `g Res_U = Res_{g U} g` for `g ∈ P(ℤ_p)`.
+* `TauCeti.MirabolicPhiPsiModule.resBall_succ_mul_apply`: `Res_{pU} = φ Res_U ψ` for a residue
+  ball `U`, with the resulting rules for `ψ` and `φ` against a residue ball
+  (`TauCeti.MirabolicPhiPsiModule.ψ_resBall_succ_mul_apply`,
+  `TauCeti.MirabolicPhiPsiModule.ψ_resBall_succ_apply_of_isUnit`,
+  `TauCeti.MirabolicPhiPsiModule.φ_resBall_apply`).
 * `TauCeti.MirabolicPhiPsiModule.sum_Ico_resBall_one`: `Res_{ℤ_pˣ} = id - φ ψ`, and
   `TauCeti.MirabolicPhiPsiModule.range_sum_Ico_resBall_one`: its image is `ker ψ`.
 * `TauCeti.MirabolicPhiPsiModule.isProj_resZp`,
@@ -204,6 +210,14 @@ theorem resBall_one_zero : D.resBall 1 0 = D.φ ∘ₗ D.ψ := by
   ext z
   simp [resBall_apply]
 
+/-- If `φ`, `ψ` and the translations `u(b)`, `b ∈ ℤ_p`, act continuously, then restriction to a
+residue ball is continuous. -/
+theorem continuous_resBall [TopologicalSpace M] (hφ : Continuous D.φ) (hψ : Continuous D.ψ)
+    (hρ : ∀ b : ℤ_[p], Continuous (D.ρ ⟨.ofAdd b, 1⟩)) (n : ℕ) (a : ℤ_[p]) :
+    Continuous (D.resBall n a) := by
+  simp only [resBall, LinearMap.coe_comp, FunLike.coe_pow_eq_iterate]
+  exact (hρ _).comp ((hφ.iterate n).comp ((hψ.iterate n).comp (hρ _)))
+
 /-- **Independence of the representative**: `Res_{a + pⁿℤ_p}` only depends on `a` modulo
 `pⁿ`. -/
 theorem resBall_eq_resBall {n : ℕ} {a b : ℤ_[p]}
@@ -315,6 +329,15 @@ theorem sum_resBall (n : ℕ) :
     ∑ i ∈ Finset.range (p ^ n), D.resBall n (i : ℤ_[p]) = LinearMap.id := by
   simpa using (D.resBall_eq_sum 0 n 0).symm
 
+/-- Two linear maps out of a `(P(ℤ_p), φ, ψ)`-module are equal as soon as they agree on the images
+of the restrictions to the residue balls of some depth. -/
+theorem linearMap_ext_resBall {N : Type*} [AddCommMonoid N] [Module R N] (n : ℕ)
+    {f g : M →ₗ[R] N}
+    (h : ∀ a z, f (D.resBall n a z) = g (D.resBall n a z)) : f = g := by
+  ext z
+  rw [← LinearMap.id_apply (R := R) z, ← D.sum_resBall n, LinearMap.sum_apply, map_sum, map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ h i z
+
 /-- **`g Res_U = Res_{g U} g`** for `g ∈ P(ℤ_p)` and a residue ball `U = c + pⁿℤ_p`, whose
 image under `x ↦ g • x` is the ball `g • c + pⁿℤ_p`. -/
 theorem ρ_resBall_apply (g : AffineGroup ℤ_[p]) (n : ℕ) (c : ℤ_[p]) (z : M) :
@@ -334,6 +357,28 @@ theorem ρ_resBall_apply (g : AffineGroup ℤ_[p]) (n : ℕ) (c : ℤ_[p]) (z : 
   have hψ := D.ψ_pow_ρ_apply n 0 g.right
   simp only [mul_zero] at hφ hψ
   rw [resBall_apply, resBall_apply, h₁, ← hφ, ← hψ, h₂]
+
+/-- **`Res_{pU} = φ Res_U ψ`** for a residue ball `U = b + pⁿℤ_p`. -/
+theorem resBall_succ_mul_apply (n : ℕ) (b : ℤ_[p]) (z : M) :
+    D.resBall (n + 1) (p * b) z = D.φ (D.resBall n b (D.ψ z)) := by
+  simp only [resBall_apply, pow_succ' D.φ, pow_succ D.ψ, mul_apply_eq_comp]
+  rw [φ_ρ_apply, ← D.ψ_ρ_apply, mul_neg]
+
+/-- **`ψ Res_{pU} = Res_U ψ`** for a residue ball `U = b + pⁿℤ_p`. -/
+theorem ψ_resBall_succ_mul_apply (n : ℕ) (b : ℤ_[p]) (z : M) :
+    D.ψ (D.resBall (n + 1) (p * b) z) = D.resBall n b (D.ψ z) := by
+  rw [resBall_succ_mul_apply, ψ_φ_apply]
+
+/-- `ψ` kills the image of the restriction to a residue ball of positive depth around a unit. -/
+theorem ψ_resBall_succ_apply_of_isUnit (n : ℕ) {a : ℤ_[p]} (ha : IsUnit a) (z : M) :
+    D.ψ (D.resBall (n + 1) a z) = 0 := by
+  simp only [resBall_apply, pow_succ' D.φ, mul_apply_eq_comp]
+  rw [← ha.unit_spec, ψ_ρ_φ_apply_of_isUnit]
+
+/-- **`φ Res_U = Res_{pU} φ`** for a residue ball `U = a + pⁿℤ_p`. -/
+theorem φ_resBall_apply (n : ℕ) (a : ℤ_[p]) (z : M) :
+    D.φ (D.resBall n a z) = D.resBall (n + 1) (p * a) (D.φ z) := by
+  rw [resBall_succ_mul_apply, ψ_φ_apply]
 
 /-- **`Res_{pℤ_p} + Res_{ℤ_pˣ} = id`**: the partition of the identity into the residue classes
 modulo `p`, with the class of `0` written as `Res_{pℤ_p} = φ ψ`. -/
