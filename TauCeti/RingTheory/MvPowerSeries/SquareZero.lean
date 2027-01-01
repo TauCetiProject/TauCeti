@@ -30,9 +30,8 @@ how substitution interacts with such series, for use in first-order deformation 
   substitutions congruent modulo `I`. More generally, if `I * J = ⊥`, a series with coefficients
   in `I` takes the same value at two substitutions congruent modulo `J`
   (`MvPowerSeries.subst_eq_subst_of_map_eq_zero`), without any square-zero hypothesis on `J`.
-* Substitution and partial derivatives keep series whose coefficients a ring homomorphism `φ`
-  kills, such as series with coefficients in `I` for `φ = R → R ⧸ I`
-  (`MvPowerSeries.map_subst_eq_zero`, `MvPowerSeries.map_pderiv_eq_zero`).
+
+Both Taylor formulas substitute series over an `R`-algebra `S` into a series over `R`.
 
 In Lubin–Tate deformation theory these are applied with `J` the maximal ideal of a local ring and
 `I` a square-zero ideal killed by `J`: a correction with coefficients in `I` only sees the
@@ -43,12 +42,12 @@ public section
 
 namespace MvPowerSeries
 
-variable {σ τ R : Type*} [CommRing R]
+variable {σ τ R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 
 open WithPiTopology in
 /-- **The first-order Taylor formula for substitution.** If the perturbations `α s` pairwise
 multiply to zero, then `f(a + α) = f(a) + ∑ₛ α s · (∂ₛ f)(a)`. -/
-theorem subst_add_eq_add_sum_mul_subst_pderiv [Fintype σ] {a α : σ → MvPowerSeries τ R}
+theorem subst_add_eq_add_sum_mul_subst_pderiv [Fintype σ] {a α : σ → MvPowerSeries τ S}
     (ha : HasSubst a) (hαα : ∀ s t, α s * α t = 0) (f : MvPowerSeries σ R) :
     subst (a + α) f = subst a f + ∑ s, α s * subst a (pderiv s f) := by
   classical
@@ -56,6 +55,8 @@ theorem subst_add_eq_add_sum_mul_subst_pderiv [Fintype σ] {a α : σ → MvPowe
     hasSubst_of_constantCoeff_nilpotent fun s ↦ ⟨2, by rw [sq, ← map_mul, hαα, map_zero]⟩
   let : UniformSpace R := ⊥
   have : DiscreteUniformity R := ⟨rfl⟩
+  let : UniformSpace S := ⊥
+  have : DiscreteUniformity S := ⟨rfl⟩
   have haα := ha.add hα
   revert f
   rw [← funext_iff]
@@ -68,8 +69,9 @@ theorem subst_add_eq_add_sum_mul_subst_pderiv [Fintype σ] {a α : σ → MvPowe
   rintro _ ⟨p, rfl⟩
   induction p using MvPolynomial.induction_on with
   | C r =>
-    simp only [MvPolynomial.coe_C, subst_C, pderiv_C, h0, mul_zero,
-      Finset.sum_const_zero, add_zero]
+    simp only [MvPolynomial.coe_C, pderiv_C, h0, mul_zero, Finset.sum_const_zero, add_zero]
+    rw [c_eq_algebraMap, ← coe_substAlgHom haα, ← coe_substAlgHom ha, AlgHom.commutes,
+      AlgHom.commutes]
   | add p q hp hq =>
     simp only [MvPolynomial.coe_add, subst_add haα, subst_add ha,
       map_add] at hp hq ⊢
@@ -99,7 +101,7 @@ theorem subst_add_eq_add_sum_mul_subst_pderiv [Fintype σ] {a α : σ → MvPowe
 
 /-- **First-order expansion in two variables.** If the increments `δ₀`, `δ₁` pairwise multiply to
 zero, then `f(u + δ₀, v + δ₁) = f(u, v) + δ₀ · (∂₀ f)(u, v) + δ₁ · (∂₁ f)(u, v)`. -/
-theorem subst_add_add_eq_add_mul_subst_pderiv {u v δ₀ δ₁ : MvPowerSeries τ R}
+theorem subst_add_add_eq_add_mul_subst_pderiv {u v δ₀ δ₁ : MvPowerSeries τ S}
     (hu : PowerSeries.HasSubst u) (hv : PowerSeries.HasSubst v) (h₀₀ : δ₀ * δ₀ = 0)
     (h₀₁ : δ₀ * δ₁ = 0) (h₁₁ : δ₁ * δ₁ = 0) (f : MvPowerSeries (Fin 2) R) :
     f.subst ![u + δ₀, v + δ₁] =
@@ -127,24 +129,6 @@ theorem mul_eq_zero_of_map_eq_zero (hIJ : I * J = ⊥) {f g : MvPowerSeries σ R
   refine Finset.sum_eq_zero fun x _ ↦ ?_
   have := Ideal.mul_mem_mul (hmem hf x.1) (hmem hg x.2)
   rwa [hIJ, Ideal.mem_bot] at this
-
-section Map
-
-variable {S : Type*} [CommRing S] {φ : R →+* S}
-
-/-- If applying `φ` to the coefficients of `f` gives `0`, the same holds for every substitution
-into `f`. For `φ = R → R ⧸ I`: substitution keeps series with coefficients in `I`. -/
-theorem map_subst_eq_zero {a : σ → MvPowerSeries τ R} (ha : HasSubst a) {f : MvPowerSeries σ R}
-    (hf : f.map φ = 0) : (subst a f).map φ = 0 := by
-  rw [map_subst ha, hf, ← MvPolynomial.coe_zero, subst_coe, map_zero]
-
-/-- If applying `φ` to the coefficients of `f` gives `0`, the same holds for every partial
-derivative of `f`. -/
-theorem map_pderiv_eq_zero {f : MvPowerSeries σ R} (hf : f.map φ = 0) (s : σ) :
-    (pderiv s f).map φ = 0 := by
-  rw [← pderiv_map, hf, map_zero]
-
-end Map
 
 /-- **A series with coefficients in `I` only sees substitutions modulo `J` when `I * J = ⊥`.** If
 `f` has coefficients in `I` and `a`, `b` are congruent modulo `J`, then `f(a) = f(b)`. This is

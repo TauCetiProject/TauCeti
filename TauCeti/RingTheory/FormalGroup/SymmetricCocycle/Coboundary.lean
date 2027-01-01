@@ -177,13 +177,18 @@ theorem isSymmetricCocycle_iff_of_map_eq {I J : Ideal R} (hIJ : I * J = ⊥) {F 
         F.IsSymmetricCocycle Ψ → G.IsSymmetricCocycle Ψ from
     ⟨key F G hFG, key G F hFG.symm⟩
   intro F G hFG hF
+  -- `F` and `G` agree modulo `J` at every point
+  have hpt {a : Fin 2 → MvPowerSeries (Fin 3) R} (ha : HasSubst a) :
+      (F.toPowerSeries.subst a).map (Ideal.Quotient.mk J) =
+        (G.toPowerSeries.subst a).map (Ideal.Quotient.mk J) := by
+    rw [map_subst ha, map_subst ha, ← map_toPowerSeries, ← map_toPowerSeries, hFG]
   -- the values of `Ψ` at `(F(X, Y), Z)` and `(X, F(Y, Z))` only depend on `F` modulo `J`
   have h₁ : Ψ.subst ![G.toPowerSeries.subst ![(X 0 : MvPowerSeries (Fin 3) R), X 1], X 2] =
       Ψ.subst ![F.toPowerSeries.subst ![(X 0 : MvPowerSeries (Fin 3) R), X 1], X 2] :=
     subst_eq_subst_of_map_eq_zero hIJ (hasSubst_finTwo (G.hasSubst_subst_pair (hX 0) (hX 1))
       (hX 2)) (hasSubst_finTwo (F.hasSubst_subst_pair (hX 0) (hX 1)) (hX 2)) hΨ fun s ↦ by
         fin_cases s
-        · exact (map_subst_eq_map_subst_of_map_eq hFG (hasSubst_finTwo (hX 0) (hX 1))).symm
+        · exact (hpt (hasSubst_finTwo (hX 0) (hX 1))).symm
         · rfl
   have h₂ : Ψ.subst ![(X 0 : MvPowerSeries (Fin 3) R), G.toPowerSeries.subst ![X 1, X 2]] =
       Ψ.subst ![(X 0 : MvPowerSeries (Fin 3) R), F.toPowerSeries.subst ![X 1, X 2]] :=
@@ -192,7 +197,7 @@ theorem isSymmetricCocycle_iff_of_map_eq {I J : Ideal R} (hIJ : I * J = ⊥) {F 
       (F.hasSubst_subst_pair (hX 1) (hX 2))) hΨ fun s ↦ by
         fin_cases s
         · rfl
-        · exact (map_subst_eq_map_subst_of_map_eq hFG (hasSubst_finTwo (hX 1) (hX 2))).symm
+        · exact (hpt (hasSubst_finTwo (hX 1) (hX 2))).symm
   exact ⟨hF.subst_swap, by rw [h₁, h₂]; exact hF.subst_add_subst_eq⟩
 
 end FormalGroup

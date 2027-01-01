@@ -69,7 +69,8 @@ and `e^T - 1`.
 * `FormalGroup.subst_invariantDifferential_mul_subst_pderiv_zero` and
   `FormalGroup.subst_invariantDifferential_mul_subst_pderiv_one`: the same identities at any pair
   `(u, v)` of power series that can be substituted.
-* `FormalGroup.isUnit_subst_invariantDifferential`: `P(F(X, Y))` is a unit.
+* `FormalGroup.isUnit_subst_invariantDifferential`: `P(a)` is a unit for every series `a` that can
+  be substituted, for instance `P(F(X, Y))`.
 * `FormalGroup.invariantDifferential_mul_invariantDerivation`: multiplying the invariant
   derivative by `P(T)` recovers the ordinary derivative.
 * `FormalGroup.invariantDerivation_log`: the invariant derivative of `log_F` is `1`.
@@ -296,12 +297,15 @@ theorem subst_invariantDifferential_mul_pderiv_one [F.IsComm] :
   rwa [subst_mul hsw, subst_powerSeriesSubst hsw hF, ← hc, ← hY,
     subst_powerSeriesSubst hsw (PowerSeries.HasSubst.X 0), subst_X hsw] at this
 
-/-- `P(F(X, Y))` is a unit: its constant coefficient is `1`. -/
-theorem isUnit_subst_invariantDifferential :
-    IsUnit (PowerSeries.subst F.toPowerSeries F.invariantDifferential) := by
-  rw [MvPowerSeries.isUnit_iff_constantCoeff,
-    PowerSeries.constantCoeff_subst_of_constantCoeff_zero F.zero_constantCoeff]
-  simp
+/-- `P(a)` is a unit for every series `a` that can be substituted, for instance `P(F(X, Y))`:
+`P` is a unit, since its constant coefficient is `1`, and substitution is a ring homomorphism. -/
+theorem isUnit_subst_invariantDifferential {σ : Type*} {a : MvPowerSeries σ R}
+    (ha : PowerSeries.HasSubst a) : IsUnit (PowerSeries.subst a F.invariantDifferential) := by
+  have hP : IsUnit F.invariantDifferential := by
+    rw [PowerSeries.isUnit_iff_constantCoeff]
+    simp
+  rw [← PowerSeries.coe_substAlgHom ha]
+  exact hP.map _
 
 section Point
 

@@ -25,7 +25,11 @@ laws over `A` with the same reduction modulo `I`. Following Lubin and Tate, the 
 (`FormalGroup.deformationCocycle`) has coefficients in `I` and, for commutative `G` and `H`,
 satisfies `Ψ(X, Y) + Ψ(G(X, Y), Z) = Ψ(X, G(Y, Z)) + Ψ(Y, Z)` and `Ψ(Y, X) = Ψ(X, Y)`
 (`FormalGroup.isSymmetricCocycle_deformationCocycle`). Since `P(G(X, Y))` is a unit, the cocycle
-determines `H` (`FormalGroup.deformationCocycle_injective`).
+determines `H` (`FormalGroup.deformationCocycle_injective`). It vanishes exactly when `H = G`
+(`FormalGroup.deformationCocycle_eq_zero_iff`), has no constant term
+(`FormalGroup.constantCoeff_deformationCocycle`), commutes with base change
+(`FormalGroup.map_deformationCocycle`), and its value at a pair `(u, v)` is
+`P(G(u, v)) · (H(u, v) - G(u, v))` (`FormalGroup.subst_deformationCocycle`).
 
 The proof expands `H(H(X, Y), Z)` to first order in `H - G`, which is legitimate because products
 of two series with coefficients in `I` vanish
@@ -33,9 +37,9 @@ of two series with coefficients in `I` vanish
 The first-order terms carry the partial derivatives of `G`, and the invariance of the invariant
 differential, `P(G(X, Y)) · ∂ₓG(X, Y) = P(X)`, turns them into values of `Ψ`.
 
-Isomorphisms congruent to the identity modulo `I` change the cocycle by a coboundary. If a
-homomorphism `f = X + g` from `G` to `H` has `g` with coefficients in `I`, then `Ψ` is the
-coboundary `(P g)(G(X, Y)) - (P g)(X) - (P g)(Y)` of `P g`
+Isomorphisms congruent to the identity modulo `I` change the cocycle by a coboundary. Let `G` be
+commutative. If a homomorphism `f = X + g` from `G` to `H` has `g` with coefficients in `I`, then
+`Ψ` is the coboundary `(P g)(G(X, Y)) - (P g)(X) - (P g)(Y)` of `P g`
 (`FormalGroup.deformationCocycle_eq_homDefect_𝔾ₐ`). Conversely, if `Ψ` is the coboundary of a
 series with coefficients in `I`, then `G` and `H` are isomorphic by an isomorphism congruent to
 the identity modulo `I`
@@ -60,13 +64,15 @@ of `G` to the residue field, as the Lubin–Tate lifting argument does, is not d
 * `FormalGroup.isSymmetricCocycle_deformationCocycle`: for commutative laws congruent modulo a
   square-zero ideal, the deformation cocycle is a symmetric 2-cocycle of `G`.
 * `FormalGroup.deformationCocycle_injective`: the deformation cocycle determines the law.
+* `FormalGroup.map_deformationCocycle`: the deformation cocycle commutes with base change.
+* `FormalGroup.subst_deformationCocycle`: the value of the deformation cocycle at a pair.
 * `FormalGroup.deformationCocycle_add_deformationCocycle`: deformation cocycles add up along laws
   congruent modulo a square-zero ideal.
-* `FormalGroup.deformationCocycle_eq_homDefect_𝔾ₐ`: a homomorphism `X + g` with `g` in `I`
-  makes the deformation cocycle the coboundary of `P g`.
-* `FormalGroup.exists_formalGroupIso_iff_exists_deformationCocycle_eq_homDefect_𝔾ₐ`: `G` and `H`
-  are isomorphic by an isomorphism congruent to `X` modulo `I` exactly when their deformation
-  cocycle is the coboundary of a series with coefficients in `I`.
+* `FormalGroup.deformationCocycle_eq_homDefect_𝔾ₐ`: for commutative `G`, a homomorphism `X + g`
+  with `g` in `I` makes the deformation cocycle the coboundary of `P g`.
+* `FormalGroup.exists_formalGroupIso_iff_exists_deformationCocycle_eq_homDefect_𝔾ₐ`: for
+  commutative `G`, `G` and `H` are isomorphic by an isomorphism congruent to `X` modulo `I`
+  exactly when their deformation cocycle is the coboundary of a series with coefficients in `I`.
 
 ## References
 
@@ -106,7 +112,8 @@ theorem deformationCocycle_self : G.deformationCocycle G = 0 := by
 theorem deformationCocycle_injective : Function.Injective G.deformationCocycle := by
   intro H K h
   rw [deformationCocycle_def, deformationCocycle_def,
-    G.isUnit_subst_invariantDifferential.mul_right_inj, sub_left_inj] at h
+    (G.isUnit_subst_invariantDifferential (PowerSeries.HasSubst.of_constantCoeff_zero
+      G.zero_constantCoeff)).mul_right_inj, sub_left_inj] at h
   exact FormalGroup.ext h
 
 /-- Two laws have the same deformation cocycle relative to `G` exactly when they are equal. -/
@@ -115,13 +122,32 @@ theorem deformationCocycle_inj {H K : FormalGroup A} :
     G.deformationCocycle H = G.deformationCocycle K ↔ H = K :=
   G.deformationCocycle_injective.eq_iff
 
+/-- The deformation cocycle of `H` relative to `G` vanishes exactly when `H = G`. -/
+@[simp]
+theorem deformationCocycle_eq_zero_iff : G.deformationCocycle H = 0 ↔ G = H := by
+  rw [← G.deformationCocycle_self, deformationCocycle_inj, eq_comm]
+
+/-- The deformation cocycle has no constant term. -/
+@[simp]
+theorem constantCoeff_deformationCocycle : constantCoeff (G.deformationCocycle H) = 0 := by
+  rw [deformationCocycle_def, map_mul, map_sub, H.zero_constantCoeff, G.zero_constantCoeff,
+    sub_self, mul_zero]
+
+/-- The deformation cocycle commutes with base change along a ring homomorphism `φ`. -/
+@[simp]
+theorem map_deformationCocycle {B : Type*} [CommRing B] (φ : A →+* B) :
+    (G.deformationCocycle H).map φ = (G.map φ).deformationCocycle (H.map φ) := by
+  rw [deformationCocycle_def, deformationCocycle_def, map_mul, map_sub,
+    PowerSeries.map_subst (PowerSeries.HasSubst.of_constantCoeff_zero G.zero_constantCoeff),
+    map_invariantDifferential, ← map_toPowerSeries, ← map_toPowerSeries]
+
 variable {G H}
 
 /-- The deformation cocycle of laws with the same reduction modulo `I` has coefficients in `I`. -/
 theorem map_deformationCocycle_eq_zero
     (hGH : G.map (Ideal.Quotient.mk I) = H.map (Ideal.Quotient.mk I)) :
     (G.deformationCocycle H).map (Ideal.Quotient.mk I) = 0 := by
-  rw [deformationCocycle_def, map_mul, map_toPowerSeries_sub_eq_zero hGH, mul_zero]
+  rw [map_deformationCocycle, hGH, deformationCocycle_self]
 
 end Deformation
 
@@ -130,7 +156,7 @@ section Expansion
 variable {σ : Type*} (G : FormalGroup A) {u v : MvPowerSeries σ A}
 
 /-- The deformation cocycle at `(u, v)` is `P(G(u, v)) · (H(u, v) - G(u, v))`. -/
-private theorem subst_deformationCocycle (H : FormalGroup A) (hu : PowerSeries.HasSubst u)
+theorem subst_deformationCocycle (H : FormalGroup A) (hu : PowerSeries.HasSubst u)
     (hv : PowerSeries.HasSubst v) :
     (G.deformationCocycle H).subst ![u, v] =
       PowerSeries.subst (G.toPowerSeries.subst ![u, v]) G.invariantDifferential *
@@ -194,8 +220,8 @@ private theorem subst_deformationCocycle_add [G.IsComm] (hu : PowerSeries.HasSub
       (hb : PowerSeries.HasSubst b) :
       (H.toPowerSeries.subst ![a, b] - G.toPowerSeries.subst ![a, b]).map
         (Ideal.Quotient.mk I) = 0 := by
-    rw [← subst_sub (hasSubst_finTwo ha hb)]
-    exact map_subst_eq_zero (hasSubst_finTwo ha hb) (map_toPowerSeries_sub_eq_zero hGH)
+    rw [← subst_sub (hasSubst_finTwo ha hb), map_subst (hasSubst_finTwo ha hb),
+      map_toPowerSeries_sub_eq_zero hGH, ← MvPolynomial.coe_zero, subst_coe, map_zero]
   have h0 : (w - w).map (Ideal.Quotient.mk I) = 0 := by rw [sub_self, map_zero]
   have h0' : (u - u).map (Ideal.Quotient.mk I) = 0 := by rw [sub_self, map_zero]
   -- expand associativity of `H` to first order around `G`
@@ -269,7 +295,7 @@ theorem deformationCocycle_eq_homDefect_𝔾ₐ [G.IsComm] (hI : I ^ 2 = ⊥)
         PowerSeries.subst (X i : MvPowerSeries (Fin 2) A) g * pderiv i G.toPowerSeries := by
     rw [← sub_eq_zero, ← mul_sub, ← map_sub]
     exact mul_eq_zero_of_map_eq_zero hII (hgi i)
-      (map_pderiv_eq_zero (map_toPowerSeries_sub_eq_zero hGH) i)
+      (by rw [← pderiv_map, map_toPowerSeries_sub_eq_zero hGH, map_zero])
   -- the homomorphism equation `G + g(G) = H(X + g(X), Y + g(Y))`, expanded to first order
   have hhom := f.hom
   have hpt : (fun i ↦ f.toPowerSeries.toMvPowerSeries i) =
@@ -307,9 +333,7 @@ theorem exists_formalGroupIso_iff_exists_deformationCocycle_eq_homDefect_𝔾ₐ
   -- `u` has no constant term, comparing constant coefficients in `hΨ`
   have hu₀ : PowerSeries.constantCoeff u = 0 := by
     have := congrArg constantCoeff hΨ
-    rw [constantCoeff_homDefect_𝔾ₐ, deformationCocycle_def, map_mul, map_sub,
-      H.zero_constantCoeff, G.zero_constantCoeff, sub_self, mul_zero, zero_eq_neg] at this
-    exact this
+    rwa [constantCoeff_homDefect_𝔾ₐ, constantCoeff_deformationCocycle, zero_eq_neg] at this
   -- the correction `g = P⁻¹ u`, where `P⁻¹ = ∂ₓG(0, T)`
   set g : PowerSeries A := subst ![0, PowerSeries.X] (pderiv 0 G.toPowerSeries) * u with hg
   have hPg : G.invariantDifferential * g = u := by
