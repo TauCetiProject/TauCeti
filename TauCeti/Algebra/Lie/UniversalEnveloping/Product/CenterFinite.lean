@@ -57,8 +57,9 @@ theorem IsCenterFinite.map_of_lie_symm_inl [IsNoetherianRing R] {q : Q} (hq : Is
     (e : P ≃ₗ⁅R⁆ L × L') (f : Q →ₗ[R] M) (hf : ∀ x v, f ⁅e.symm (x, 0), v⁆ = ⁅x, f v⁆) :
     IsCenterFinite R L (f q) := by
   refine hq.map_of_lieHom (e.symm.toLieHom.comp (LieHom.inl R L L')) (fun z hz ↦ ?_) f hf
-  rw [map_comp, AlgHom.comp_apply, ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
-  exact (Subalgebra.centerCongr (mapEquiv R e.symm) ⟨_, map_inl_mem_center hz⟩).property
+  rw [map_comp, AlgHom.comp_apply, ← mapEquiv_toAlgHom,
+    ← Subalgebra.map_center_eq (mapEquiv R e.symm)]
+  exact Subalgebra.mem_map.2 ⟨_, map_inl_mem_center hz, rfl⟩
 
 /-- Over a Noetherian ring, a linear map intertwining the action of the second factor `L'` of
 `P ≃ L × L'` takes vectors finite under the centre of `U(P)` to vectors finite under the centre of
@@ -67,8 +68,9 @@ theorem IsCenterFinite.map_of_lie_symm_inr [IsNoetherianRing R] {q : Q} (hq : Is
     (e : P ≃ₗ⁅R⁆ L × L') (f : Q →ₗ[R] N) (hf : ∀ x v, f ⁅e.symm (0, x), v⁆ = ⁅x, f v⁆) :
     IsCenterFinite R L' (f q) := by
   refine hq.map_of_lieHom (e.symm.toLieHom.comp (LieHom.inr R L L')) (fun z hz ↦ ?_) f hf
-  rw [map_comp, AlgHom.comp_apply, ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
-  exact (Subalgebra.centerCongr (mapEquiv R e.symm) ⟨_, map_inr_mem_center hz⟩).property
+  rw [map_comp, AlgHom.comp_apply, ← mapEquiv_toAlgHom,
+    ← Subalgebra.map_center_eq (mapEquiv R e.symm)]
+  exact Subalgebra.mem_map.2 ⟨_, map_inr_mem_center hz, rfl⟩
 
 /-- **The values of a bilinear map on vectors finite under the centres are finite under the
 centre.** Let `P ≃ L × L'` act on the values of `B` by the Leibniz rule, and suppose that `U(L')`
@@ -91,6 +93,10 @@ theorem IsCenterFinite.map₂ [Module.Free R (_root_.UniversalEnvelopingAlgebra 
     rw [← map_center_prodEquivTensor, ← Subalgebra.map_center_eq (mapEquiv R e)]
     exact ⟨fun h ↦ ⟨_, ⟨z, h, rfl⟩, rfl⟩,
       fun ⟨_, ⟨_, hy, rfl⟩, h⟩ ↦ E.injective h ▸ hy⟩
+  have hB' (a b) : UniversalEnvelopingAlgebra.representation R P Q (E.symm (a ⊗ₜ b)) (B m n) =
+      B (UniversalEnvelopingAlgebra.representation R L M a m)
+        (UniversalEnvelopingAlgebra.representation R L' N b n) := by
+    rw [AlgEquiv.symm_trans_apply, representation_symm_tmul_apply e B hB]
   refine le_antisymm ?_ (Submodule.map₂_le.2 ?_)
   · rintro _ ⟨z, rfl⟩
     obtain ⟨w, hw⟩ := (hE z).1 z.property
@@ -103,13 +109,12 @@ theorem IsCenterFinite.map₂ [Module.Free R (_root_.UniversalEnvelopingAlgebra 
         (LinearMap.mem_range_self ((centralAction R L M).toLinearMap.flip m) a)
         (LinearMap.mem_range_self ((centralAction R L' N).toLinearMap.flip n) b)
       simp only [LinearMap.flip_apply, AlgHom.toLinearMap_apply, centralAction_apply] at h
-      rw [← representation_symm_tmul_apply e B hB a b m n] at h
-      exact h
+      rwa [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.TensorProduct.map_tmul, hB']
     | add v w hv hw => simpa only [map_add, LinearMap.add_apply] using add_mem hv hw
   · rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
     refine ⟨⟨E.symm (a.val ⊗ₜ b.val), (hE _).2 ⟨a ⊗ₜ b, by simp⟩⟩, ?_⟩
     simp only [LinearMap.flip_apply, AlgHom.toLinearMap_apply, centralAction_apply]
-    exact representation_symm_tmul_apply e B hB a b m n
+    exact hB' a b
 
 end Module
 

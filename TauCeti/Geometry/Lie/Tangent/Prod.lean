@@ -39,15 +39,6 @@ open scoped Manifold TensorProduct
 
 namespace TauCeti.Lie
 
-/-- Extension of scalars is compatible with a composition that is given on elements. -/
-private theorem baseChange_baseChange_apply {R A L L' L'' : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L'] [LieRing L'']
-    [LieAlgebra R L''] {g : L' →ₗ⁅R⁆ L''} {f : L →ₗ⁅R⁆ L'} {h : L →ₗ[R] L''}
-    (H : ∀ x, g (f x) = h x) (X : A ⊗[R] L) :
-    g.baseChange A (f.baseChange A X) = h.baseChange A X := by
-  rw [← LieHom.comp_apply, ← LieHom.baseChange_comp, ← LieHom.coe_toLinearMap,
-    LieHom.coe_baseChange, show (g.comp f : L →ₗ[R] L'') = h from LinearMap.ext H]
-
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
@@ -235,8 +226,10 @@ theorem baseChangeGroupLieAlgebraProdEquiv_apply
   rw [baseChangeGroupLieAlgebraProdEquiv, LieEquiv.trans_apply,
     LieAlgebra.Prod.baseChangeEquiv_apply, ← LieEquiv.coe_toLieHom, LieEquiv.toLieHom_baseChange]
   exact Prod.ext
-    (baseChange_baseChange_apply (fun Y ↦ congrArg Prod.fst (groupLieAlgebraProdEquiv_apply Y)) X)
-    (baseChange_baseChange_apply (fun Y ↦ congrArg Prod.snd (groupLieAlgebraProdEquiv_apply Y)) X)
+    (LieHom.baseChange_baseChange_apply A
+      (fun Y ↦ congrArg Prod.fst (groupLieAlgebraProdEquiv_apply Y)) X)
+    (LieHom.baseChange_baseChange_apply A
+      (fun Y ↦ congrArg Prod.snd (groupLieAlgebraProdEquiv_apply Y)) X)
 
 /-- The inverse isomorphism is the sum of the extensions of the differentials of the two
 inclusions. -/
@@ -248,8 +241,9 @@ theorem baseChangeGroupLieAlgebraProdEquiv_symm_apply (X : A ⊗[𝕜] GroupLieA
   rw [baseChangeGroupLieAlgebraProdEquiv, LieEquiv.symm_trans, LieEquiv.trans_apply,
     LieAlgebra.Prod.baseChangeEquiv_symm_apply, LieEquiv.baseChange_symm, map_add,
     ← LieEquiv.coe_toLieHom, LieEquiv.toLieHom_baseChange]
-  exact congrArg₂ (· + ·) (baseChange_baseChange_apply groupLieAlgebraProdEquiv_symm_inl X)
-    (baseChange_baseChange_apply groupLieAlgebraProdEquiv_symm_inr Y)
+  exact congrArg₂ (· + ·)
+    (LieHom.baseChange_baseChange_apply A groupLieAlgebraProdEquiv_symm_inl X)
+    (LieHom.baseChange_baseChange_apply A groupLieAlgebraProdEquiv_symm_inr Y)
 
 /-- The inverse isomorphism on `A ⊗ 𝔤` is the extension of the differential of the inclusion of
 `G`. -/

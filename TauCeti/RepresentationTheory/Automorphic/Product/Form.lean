@@ -174,7 +174,7 @@ theorem IsAutomorphicForm.fstSlice
     have hy : HasModerateGrowth h
         (prodHeight h h' ∘ fun x : G × D ↦ ((x.1, y.1), (x.2, y.2))) := by
       convert (HasModerateGrowth.height hh).const_smul (h' y) using 1
-      exact funext fun x ↦ mul_comm _ _
+      exact funext fun x ↦ by simp [mul_comm]
     have e : (adelicSmoothFunctions.fstSlice I G D I' y φ).val =
         φ.val ∘ fun x ↦ ((x.1, y.1), (x.2, y.2)) :=
       funext fun x ↦ fstSlice_apply φ y x
@@ -201,8 +201,9 @@ theorem IsAutomorphicForm.sndSlice
   centerFinite := isCenterFinite_sndSlice hφ.centerFinite x
   growth := by
     have hx : HasModerateGrowth h'
-        (prodHeight h h' ∘ fun y : G' × D' ↦ ((x.1, y.1), (x.2, y.2))) :=
-      (HasModerateGrowth.height hh').const_smul (h x)
+        (prodHeight h h' ∘ fun y : G' × D' ↦ ((x.1, y.1), (x.2, y.2))) := by
+      convert (HasModerateGrowth.height hh').const_smul (h x) using 1
+      exact funext fun y ↦ by simp
     have e : (adelicSmoothFunctions.sndSlice I I' G' D' x φ).val =
         φ.val ∘ fun y ↦ ((x.1, y.1), (x.2, y.2)) :=
       funext fun y ↦ sndSlice_apply φ x y
@@ -223,6 +224,8 @@ def automorphicProduct (hh : ∀ x, 1 ≤ h x) (hh' : ∀ x, 1 ≤ h' x) :
     fun s ↦ by
       induction s using TensorProduct.inductionOn with
       | tmul f f' =>
+        rw [LinearMap.comp_apply, TensorProduct.map_tmul, AlgHom.toLinearMap_apply,
+          Submodule.subtype_apply, Submodule.subtype_apply]
         exact mem_automorphicForms.2 <| (mem_automorphicForms.1 f.property).externalProduct
           (mem_automorphicForms.1 f'.property) hh hh'
       | add s t hs ht => rw [map_add]; exact add_mem hs ht
@@ -250,8 +253,9 @@ theorem automorphicProduct_injective :
     Function.Injective (automorphicProduct I I' Γ K Γ' K' hh hh') := by
   let : AddCommGroup (automorphicForms I' Γ' K' hh') := Module.addCommMonoidToAddCommGroup ℂ
   have : Module.Flat ℂ (automorphicForms I' Γ' K' hh') := inferInstance
-  exact fun _ _ hst ↦ TensorProduct.map_injective_of_flat_flat _ _ (Submodule.injective_subtype _)
-    (Submodule.injective_subtype _) (externalProduct_injective (congrArg Subtype.val hst))
+  refine fun s t hst ↦ TensorProduct.map_injective_of_flat_flat _ _
+    (Submodule.injective_subtype _) (Submodule.injective_subtype _) (externalProduct_injective ?_)
+  rw [← coe_automorphicProduct, ← coe_automorphicProduct, hst]
 
 /-- **Which automorphic forms on a product come from the factors.** An automorphic form on the
 product group is a finite sum of external products of automorphic forms on the factors exactly when
@@ -266,8 +270,9 @@ theorem mem_range_automorphicProduct_iff
     (V' := automorphicForms I' Γ' K' hh')
   have hrange : φ ∈ LinearMap.range (automorphicProduct I I' Γ K Γ' K' hh hh') ↔
       φ.val ∈ LinearMap.range ((externalProduct I G D I' G' D').toLinearMap ∘ₗ TensorProduct.map
-        (automorphicForms I Γ K hh).subtype (automorphicForms I' Γ' K' hh').subtype) :=
-    exists_congr fun _ ↦ Subtype.ext_iff
+        (automorphicForms I Γ K hh).subtype (automorphicForms I' Γ' K' hh').subtype) := by
+    simp only [LinearMap.mem_range, Subtype.ext_iff, coe_automorphicProduct, LinearMap.comp_apply,
+      AlgHom.toLinearMap_apply]
   rw [hrange, key]
   exact and_iff_left
     ⟨fun y ↦ mem_automorphicForms.2 (hφ.fstSlice (fun x ↦ zero_le_one.trans (hh x)) y),
