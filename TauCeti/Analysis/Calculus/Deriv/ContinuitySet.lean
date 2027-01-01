@@ -15,6 +15,7 @@ import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.GDelta.MetrizableSpace
 import TauCeti.Analysis.Calculus.Deriv.AffineExtension
 import TauCeti.Analysis.Calculus.Deriv.BaireOne
+import TauCeti.Topology.Algebra.Group.Pointwise
 
 /-!
 # Sets of continuity points of derivatives
@@ -39,8 +40,9 @@ a union of closed sets `Fₙ` with empty interior. For a closed set `F`, let `1 
 harmonic mean of the distances from `x` to the parts of `F` on its left and on its right (the
 distance itself when one part is empty). The function `sin r / r ^ 2`, extended by `0` to `F`, is
 bounded by the squared distance to each point of `F`, and has a derivative bounded by `3` that is
-continuous off `F` and oscillates by at least `1 / 2` on each side of each point of `F`. A series
-of such functions with weights `16⁻ⁿ` has the required derivative.
+continuous off `F`. When `F` has empty interior, the derivative oscillates by at least `1 / 2`
+on each side of each point of `F`. A series of such functions with weights `16⁻ⁿ` has the
+required derivative.
 
 ## References
 
@@ -325,8 +327,7 @@ private theorem frequently_nhdsGT_half_le_abs_oscDeriv (hF : IsClosed F) (hint :
 
 private theorem frequently_nhdsLT_half_le_abs_oscDeriv (hF : IsClosed F) (hint : interior F = ∅)
     (hz : z ∈ F) : ∃ᶠ y in 𝓝[<] z, 1 / 2 ≤ |oscDeriv F y| := by
-  have hint' : interior (-F) = ∅ := by
-    simpa [hint] using ((Homeomorph.neg ℝ).preimage_interior F).symm
+  have hint' : interior (-F) = ∅ := by rw [interior_neg, hint, neg_empty]
   have h := frequently_nhdsGT_half_le_abs_oscDeriv hF.neg hint' (z := -z)
     (by simpa using hz)
   exact tendsto_neg_nhdsGT_neg.frequently <| h.mono fun y hy ↦ by
@@ -462,7 +463,7 @@ private theorem subset_closure_and_isGδ_of_hasDerivWithinAt {a b : ℝ} {F f' :
   set G : ℝ → ℝ := fun y ↦
     F (projIcc a b hab y) + (y - projIcc a b hab y) • f' (projIcc a b hab y)
   have hG (x : ℝ) : HasDerivAt G (f' (projIcc a b hab x)) x :=
-    hasDerivAt_affineExtension_Icc hab hF x
+    hasDerivAt_comp_projIcc_add_sub_smul hab (hF x)
   have hiff : {x ∈ Icc a b | ContinuousWithinAt f' (Icc a b) x} =
       Icc a b ∩ {x | ContinuousAt (deriv G) x} := by
     rw [funext fun x ↦ (hG x).deriv]

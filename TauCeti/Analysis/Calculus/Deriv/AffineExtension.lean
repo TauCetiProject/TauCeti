@@ -15,25 +15,27 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 A function on `ℝ` that has a derivative `f'` relative to `[a, b]` at every point of `[a, b]`,
 `a ≤ b`, is continued to the left of `a` and to the right of `b` by its tangent lines at the
 endpoints. The result is differentiable on `ℝ`, and its derivative is `f'` composed with the
-projection of `ℝ` onto `[a, b]`.
+projection of `ℝ` onto `[a, b]`. This lets us apply results about derivatives on `ℝ`, such as
+Baire's continuity theorem, to derivatives relative to a compact interval.
 
 ## Main results
 
-* `hasDerivAt_affineExtension_Icc`: the derivative of the extension.
+* `TauCeti.hasDerivAt_comp_projIcc_add_sub_smul`: the derivative of the extension.
 -/
 
 public section
+
+namespace TauCeti
 
 open Set
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f f' : ℝ → E} {a b : ℝ}
 
-/-- Let `f` have the derivative `f' x` relative to `[a, b]` at every `x ∈ [a, b]`, where `a ≤ b`,
-and let `p` be the projection of `ℝ` onto `[a, b]`. Then `y ↦ f (p y) + (y - p y) • f' (p y)`,
-which agrees with `f` on `[a, b]` and is affine on each side of it, has the derivative `f' (p x)`
-at every real `x`. -/
-theorem hasDerivAt_affineExtension_Icc (hab : a ≤ b)
-    (hf : ∀ x ∈ Icc a b, HasDerivWithinAt f (f' x) (Icc a b) x) (x : ℝ) :
+/-- Let `p` project `ℝ` onto `[a, b]`. The extension `y ↦ f (p y) + (y - p y) • f' (p y)`
+agrees with `f` on the interval and is affine on each side. Its derivative at `x` is `f' (p x)`,
+provided that if `x ∈ [a, b]`, then `f` has derivative `f' x` there relative to `[a, b]`. -/
+theorem hasDerivAt_comp_projIcc_add_sub_smul (hab : a ≤ b) {x : ℝ}
+    (hf : x ∈ Icc a b → HasDerivWithinAt f (f' x) (Icc a b) x) :
     HasDerivAt
       (fun y ↦ f (projIcc a b hab y) + (y - projIcc a b hab y) • f' (projIcc a b hab y))
       (f' (projIcc a b hab x)) x := by
@@ -61,8 +63,10 @@ theorem hasDerivAt_affineExtension_Icc (hab : a ≤ b)
       (f' (projIcc a b hab x)) (Icc a b) x := by
     by_cases hx : x ∈ Icc a b
     · rw [projIcc_of_mem hab hx]
-      refine (hf x hx).congr_of_mem (fun y hy ↦ ?_) hx
+      refine (hf hx).congr_of_mem (fun y hy ↦ ?_) hx
       rw [projIcc_of_mem hab hy, sub_self, zero_smul, add_zero]
     · exact hasDerivWithinAt_iff_hasFDerivWithinAt.2 (.of_notMem_closure <| by rwa [closure_Icc])
   rw [← hasDerivWithinAt_univ, ← Iic_union_Ici (a := a), ← Icc_union_Ici_eq_Ici hab]
   exact hleft.union (hmid.union hright)
+
+end TauCeti
