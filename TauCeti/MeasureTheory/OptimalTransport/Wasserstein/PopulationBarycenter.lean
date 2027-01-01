@@ -181,23 +181,6 @@ private theorem setLIntegral_add_wassersteinEDist_map_rpow_le [SecondCountableTo
           lintegral_const_mul _ hfB,
           hπ.lintegral_comp_snd (hf.indicator hB).aemeasurable, lintegral_indicator hB]
 
-/-- Collapsing a measurable set onto a point `x` keeps the `p`-th moment of a finite measure
-finite: no point moves away from `x`. -/
-private theorem hasFiniteMoment_map_piecewise (hp0 : p ≠ 0) (hp_top : p ≠ ∞) {ν : Measure X}
-    [IsFiniteMeasure ν] (hν : HasFiniteMoment p ν) (x : X) {A : Set X} [DecidablePred (· ∈ A)]
-    (hA : MeasurableSet A) :
-    HasFiniteMoment p (ν.map (A.piecewise (fun _ ↦ x) id)) := by
-  have hT : Measurable (A.piecewise (fun _ ↦ x) id) :=
-    Measurable.piecewise hA measurable_const measurable_id
-  rw [hasFiniteMoment_iff_lintegral_edist_rpow_ne_top hp0 hp_top x,
-    lintegral_map (measurable_edist_right.pow_const _) hT]
-  refine ne_top_of_le_ne_top ((hasFiniteMoment_iff_lintegral_edist_rpow_ne_top hp0 hp_top x
-    ν).1 hν) (lintegral_mono fun y ↦ ?_)
-  by_cases hy : y ∈ A
-  · rw [piecewise_eq_of_mem _ _ _ hy, edist_self]
-    exact ENNReal.rpow_le_rpow zero_le ENNReal.toReal_nonneg
-  · rw [piecewise_eq_of_notMem _ _ _ hy, id]
-
 namespace WassersteinSpace
 
 section Polish
@@ -222,12 +205,11 @@ theorem setLIntegral_edist_rpow_le_of_isFrechetBarycenter [Fact (1 ≤ p)] (hp_t
   set q := p.toReal
   set A := {y : X | 4 * R ≤ nnDist x y}
   set T := A.piecewise (fun _ ↦ x) id
-  have hA : MeasurableSet A :=
-    measurableSet_le measurable_const (continuous_const.nnDist continuous_id).measurable
   set ν₀ : Measure X := ((ν : ProbabilityMeasure X) : Measure X)
   -- The competitor `ν'` collapses the far part of `ν` onto `x`.
   set ν' : WassersteinSpace p X := mk ⟨ν₀.map T, inferInstance⟩
-    (hasFiniteMoment_map_piecewise hp0 hp_top ν.hasFiniteMoment x hA)
+    (ν.hasFiniteMoment.map_of_edist_le (x := x) measurable_edist_right <| .of_forall fun y ↦ by
+      by_cases hy : y ∈ A <;> simp [T, hy])
   have hν' : ((ν' : ProbabilityMeasure X) : Measure X) = ν₀.map T :=
     congrArg ProbabilityMeasure.toMeasure (coe_mk _ _)
   obtain ⟨hfin, hmin⟩ := (isFrechetBarycenter_iff_frechetPower_ne_top_and_forall_le hp0 hp_top).1 hν
