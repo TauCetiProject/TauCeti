@@ -24,8 +24,8 @@ Throughout, the base field has characteristic zero.
 
 The derived algebra of a solvable Lie algebra acts nilpotently on any finite-dimensional module. In
 particular the derived algebra of a finite-dimensional solvable Lie algebra is nilpotent and lies in
-its nilradical. This is the structural input for controlling images of derivations by adjoining a derivation as a new Lie algebra element.
-The first statement is the case of the top ideal in
+its nilradical. This is the structural input for controlling images of derivations by adjoining a
+derivation as a new Lie algebra element. The first statement is the case of the top ideal in
 `LieIdeal.isNilpotent_toEnd_of_mem_lie_solvable`.
 
 By Engel's theorem, every nonzero finite-dimensional module therefore has a nonzero vector that the
@@ -40,7 +40,8 @@ faithfully.
 
 Let `x` be an element of a solvable Lie algebra which acts nilpotently on a finite-dimensional
 representation. Together with the derived algebra it spans an ideal acting nilpotently. Hence `x` is
-orthogonal to the whole Lie algebra for the trace form. On an infinite-dimensional representation the trace form vanishes, because traces are zero by convention.
+orthogonal to the whole Lie algebra for the trace form. On an infinite-dimensional representation
+the trace form vanishes, because traces are zero by convention.
 
 ## Main results
 

@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Character
+public import Mathlib.Algebra.Lie.Normalizer
 public import Mathlib.Algebra.Lie.TraceForm
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.LinearAlgebra.Trace.Nilpotent
 import Mathlib.Algebra.Lie.Engel
 import TauCeti.LinearAlgebra.Trace.Basic
+import TauCeti.LinearAlgebra.Trace.Exchange
 
 /-!
-# Identities for the trace form of a Lie module
+# The trace form and the trace character of a Lie module
 
 Let `M` be a representation of a Lie algebra `L` over a commutative ring `R`. Its trace form
 `B = LieModule.traceForm R L M` is symmetric and invariant, `B ⁅a, b⁆ c = B a ⁅b, c⁆`. Together
@@ -55,6 +58,14 @@ of the eigenvalues. For the Killing form this is the sum over a basis of weight 
 
 Finally, the trace of the action of a commutator vanishes on every representation, so every element
 of a perfect Lie subalgebra `L` of `𝔤𝔩(V)` has trace zero on each `L`-submodule of `V`.
+For the same reason `x ↦ tr (x | M)` is a character of `L`. In particular, the normalizer of a Lie
+subalgebra `T` acts on `T` by the adjoint action, and `x ↦ tr (ad x | T)` is a character of it.
+
+## Main definitions
+
+* `LieModule.traceCharacter`: the character `x ↦ tr (x | M)` of `L`.
+* `LieSubalgebra.normalizerTraceCharacter`: the character `x ↦ tr (ad x | T)` of the normalizer of
+  `T`.
 
 ## Main results
 
@@ -79,6 +90,8 @@ of a perfect Lie subalgebra `L` of `𝔤𝔩(V)` has trace zero on each `L`-subm
   elements act nilpotently on a Noetherian representation.
 * `LieSubalgebra.trace_restrict_eq_zero_of_mem`: an element of a perfect Lie subalgebra of `𝔤𝔩(V)`
   has trace zero on each of its submodules.
+* `LieSubalgebra.normalizerTraceCharacter_apply_lieEquiv`: the trace character of the normalizer is
+  compatible with equivalences of Lie algebras.
 
 ## References
 
@@ -257,3 +270,59 @@ theorem LieSubalgebra.trace_restrict_eq_zero_of_mem {K V : Type*} [CommRing K] [
   exact LieSubmodule.mem_top _
 
 end EndSubalgebra
+
+section TraceCharacter
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- The character `x ↦ tr (x | M)` of a Lie algebra `L` defined by a representation `M`. -/
+noncomputable def LieModule.traceCharacter (R L M : Type*) [CommRing R] [LieRing L] [LieAlgebra R L]
+    [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M] :
+    LieAlgebra.LieCharacter R L :=
+  { LinearMap.trace R M ∘ₗ (toEnd R L M : L →ₗ[R] Module.End R M) with
+    map_lie' := fun {x y} ↦ by
+      rw [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.comp_apply,
+        LieHom.coe_toLinearMap, LieHom.map_lie, LinearMap.trace_lie,
+        LieRing.of_associative_ring_bracket, mul_comm, sub_self] }
+
+@[simp]
+theorem LieModule.traceCharacter_apply {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M] (x : L) :
+    traceCharacter R L M x = LinearMap.trace R M (toEnd R L M x) :=
+  (rfl)
+
+namespace LieSubalgebra
+
+variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+
+/-- The character `x ↦ tr (ad x | T)` of the normalizer of a Lie subalgebra `T`. -/
+noncomputable def normalizerTraceCharacter (T : LieSubalgebra R L) :
+    LieAlgebra.LieCharacter R T.normalizer :=
+  let W : LieSubmodule R T.normalizer L :=
+    { T.toSubmodule with lie_mem := fun {x _} hm ↦ ideal_in_normalizer x.property hm }
+  LieModule.traceCharacter R T.normalizer W
+
+@[simp]
+theorem normalizerTraceCharacter_apply (T : LieSubalgebra R L) (x : T.normalizer) :
+    T.normalizerTraceCharacter x = LinearMap.trace R T.toSubmodule
+      ((LieModule.toEnd R L L x).restrict fun _ hu ↦ ideal_in_normalizer x.property hu) := by
+  rw [normalizerTraceCharacter, LieModule.traceCharacter_apply]
+  -- Both sides are traces on the same space: the module in the definition has the underlying
+  -- submodule `T.toSubmodule` by construction. So it suffices to compare the endomorphisms.
+  refine congrArg (LinearMap.trace R T.toSubmodule) (LinearMap.ext fun u ↦ Subtype.ext ?_)
+  exact (LinearMap.coe_restrict_apply (f := LieModule.toEnd R L L x) _ u).symm
+
+/-- Let `e` be an equivalence of Lie algebras which carries `T` onto `T'`. Then the character
+`tr (ad · | T')` of the normalizer of `T'` takes the same value at `e x` as `tr (ad · | T)` at
+`x`. -/
+theorem normalizerTraceCharacter_apply_lieEquiv {L' : Type*} [LieRing L'] [LieAlgebra R L']
+    (e : L ≃ₗ⁅R⁆ L') {T : LieSubalgebra R L} {T' : LieSubalgebra R L'}
+    (h : T.map (e : L →ₗ⁅R⁆ L') = T') (x : T.normalizer) (hx : e x ∈ T'.normalizer) :
+    T'.normalizerTraceCharacter ⟨e x, hx⟩ = T.normalizerTraceCharacter x := by
+  rw [normalizerTraceCharacter_apply, normalizerTraceCharacter_apply]
+  exact LinearMap.trace_restrict_eq_of_linearEquiv e.toLinearEquiv
+    (congrArg toSubmodule h) (fun u ↦ e.map_lie x u) _ _
+
+end LieSubalgebra
+
+end TraceCharacter

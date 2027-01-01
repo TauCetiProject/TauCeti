@@ -13,7 +13,6 @@ import TauCeti.Algebra.Lie.Faithful
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 import TauCeti.Algebra.Lie.Subalgebra.Normalizer
-import TauCeti.Algebra.Lie.TraceCharacter
 import TauCeti.Algebra.Lie.TraceForm
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
