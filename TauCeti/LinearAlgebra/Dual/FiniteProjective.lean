@@ -75,7 +75,8 @@ theorem exists_sum_dual_smul_eq_of_span_eq_top [Module.Projective R M] {s : Set 
     (Fintype.linearCombination R ((↑) ∘ t.equivFin.symm : Fin t.card → M)) .id
     (LinearMap.range_eq_top.1 (by rw [Fintype.range_linearCombination, hb]))
   exact ⟨_, _, fun j ↦ LinearMap.proj j ∘ₗ φ, fun j ↦ hts (t.equivFin.symm j).property,
-    fun x ↦ LinearMap.congr_fun hφ x⟩
+    fun x ↦ by simpa only [Fintype.linearCombination_apply, LinearMap.comp_apply,
+      LinearMap.proj_apply, LinearMap.id_apply, Function.comp_apply] using LinearMap.congr_fun hφ x⟩
 
 /-- **Dual basis for a finite projective module.** There are finitely many elements `bⱼ` and
 functionals `φⱼ` with `x = ∑ⱼ φⱼ(x) • bⱼ` for every `x`. -/

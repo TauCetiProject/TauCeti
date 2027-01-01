@@ -452,6 +452,14 @@ def toOrderFiltrationAssociatedGraded :
     (Representation.self R A L).toAlgHom fun _ _ ↦ Representation.toAlgHom_mem_orderFiltration _
   commutes' := IsAlmostCommutative.map_algebraMap _ _ _ _ (τ := id) (by simp)
 
+/-- As a function, the induced map is the one of `TauCeti.IsAlmostCommutative.map`. -/
+theorem coe_toOrderFiltrationAssociatedGraded :
+    ⇑(toOrderFiltrationAssociatedGraded R A L) =
+      (isAlmostCommutative_filtration R A L).map (isAlmostCommutative_orderFiltration R A)
+        (Representation.self R A L).toAlgHom
+        fun _ _ ↦ Representation.toAlgHom_mem_orderFiltration _ :=
+  (rfl)
+
 variable {R A L}
 
 /-- The induced map sends the symbol of `v` to the symbol of the operator by which `v` acts. -/
@@ -459,14 +467,15 @@ variable {R A L}
 theorem toOrderFiltrationAssociatedGraded_symbol {p : ℤ} (v : filtration R A L p) :
     toOrderFiltrationAssociatedGraded R A L (symbol R A L p v) =
       orderFiltration.symbol R A p ⟨(Representation.self R A L).toAlgHom v,
-        (Representation.self R A L).toAlgHom_mem_orderFiltration v.property⟩ :=
-  IsAlmostCommutative.map_symbol _ _ _ _ p v
+        (Representation.self R A L).toAlgHom_mem_orderFiltration v.property⟩ := by
+  rw [coe_toOrderFiltrationAssociatedGraded, IsAlmostCommutative.map_symbol]
 
 /-- The induced map preserves degrees. -/
 theorem toOrderFiltrationAssociatedGraded_mem_gradedPiece {p : ℤ} {u : AssociatedGraded R A L}
     (hu : u ∈ gradedPiece R A L p) :
-    toOrderFiltrationAssociatedGraded R A L u ∈ orderFiltration.gradedPiece R A p :=
-  IsAlmostCommutative.map_mem_gradedPiece _ _ _ _ hu
+    toOrderFiltrationAssociatedGraded R A L u ∈ orderFiltration.gradedPiece R A p := by
+  rw [coe_toOrderFiltrationAssociatedGraded]
+  exact IsAlmostCommutative.map_mem_gradedPiece _ _ _ _ hu
 
 end Map
 
@@ -489,11 +498,12 @@ variable (R A) [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]] [Alge
 /-- If `A` is a `ℚ`-algebra and `Ω[A⁄R]` is finite and projective, the map
 `gr V(A, Der_R(A)) → gr D_{A/R}` is bijective. -/
 theorem toOrderFiltrationAssociatedGraded_bijective :
-    Function.Bijective (toOrderFiltrationAssociatedGraded R A (Derivation R A A)) :=
-  ⟨(IsAlmostCommutative.map_injective_iff _ _ _ _).2 fun p v _ hv ↦ by simpa using hv,
-    IsAlmostCommutative.map_surjective _ _ _ _ fun p ↦ by
-      rw [map_filtration_toAlgHom_self]
-      exact le_sup_left⟩
+    Function.Bijective (toOrderFiltrationAssociatedGraded R A (Derivation R A A)) := by
+  rw [coe_toOrderFiltrationAssociatedGraded]
+  refine ⟨(IsAlmostCommutative.map_injective_iff _ _ _ _).2 fun p v _ hv ↦ by simpa using hv,
+    IsAlmostCommutative.map_surjective _ _ _ _ fun p ↦ ?_⟩
+  rw [map_filtration_toAlgHom_self]
+  exact le_sup_left
 
 variable {R A} in
 /-- If `A` is a `ℚ`-algebra and `Ω[A⁄R]` is finite and projective, the map

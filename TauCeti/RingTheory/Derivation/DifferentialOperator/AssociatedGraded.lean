@@ -110,13 +110,8 @@ theorem orderFiltration_eq_bot {p : ℤ} (hp : p < 0) : orderFiltration R A M N 
 
 variable (R A M N) in
 /-- The order filtration is increasing. -/
-theorem orderFiltration_mono : Monotone (orderFiltration R A M N) := by
-  intro p q hpq
-  obtain hp | hp := lt_or_ge p 0
-  · exact (orderFiltration_eq_bot hp).trans_le bot_le
-  · lift p to ℕ using hp
-    lift q to ℕ using by omega
-    simpa using differentialOperators_mono (by exact_mod_cast hpq)
+theorem orderFiltration_mono : Monotone (orderFiltration R A M N) :=
+  Graded.extendByZero_mono differentialOperators_mono
 
 /-- The steps of the order filtration are stable under multiplication by elements of `A`. -/
 theorem smul_mem_orderFiltration (a : A) {p : ℤ} {P : M →ₗ[R] N}

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Derivation.Lie
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.Derivation.DerivationIdeal
+import TauCeti.Algebra.Module.Projective.LinearMap
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
@@ -93,9 +94,9 @@ dual, form a projective module. -/
 instance [Module.Finite R Ω[R⁄k]] : Module.Projective R (Derivation k R R) :=
   .of_equiv (KaehlerDifferential.linearMapEquivDerivation k R)
 
-/-- If `Ω[R⁄k]` is finite and projective over `R`, the derivations of `R` into itself, which are its
-dual, form a finite module. -/
-instance [Module.Finite R Ω[R⁄k]] : Module.Finite R (Derivation k R R) :=
+/-- If `Ω[R⁄k]` is finite and projective over `R`, the derivations of `R` into a finite module form a
+finite module. -/
+instance [Module.Finite R Ω[R⁄k]] [Module.Finite R M] : Module.Finite R (Derivation k R M) :=
   .equiv (KaehlerDifferential.linearMapEquivDerivation k R)
 
 omit [Module.Projective R Ω[R⁄k]] in

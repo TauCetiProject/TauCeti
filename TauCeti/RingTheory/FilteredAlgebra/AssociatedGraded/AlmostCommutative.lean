@@ -172,7 +172,9 @@ theorem prod_map_symbol {ι : Type*} (l : List ι) (d : ι → ℤ) (v : ∀ i, 
       h.symbol (l.map d).sum ⟨(l.map fun i ↦ (v i : B)).prod,
         SetLike.list_prod_map_mem_graded l d _ fun i _ ↦ (v i).property⟩ := by
   induction l with
-  | nil => simp
+  | nil =>
+    rw [List.map_nil, List.prod_nil, ← symbol_zero_one (h := h)]
+    exact symbol_congr (by simp) (by simp)
   | cons i l ih =>
     rw [List.map_cons, List.prod_cons, ih, symbol_mul_symbol]
     exact symbol_congr (by simp) (by simp)
