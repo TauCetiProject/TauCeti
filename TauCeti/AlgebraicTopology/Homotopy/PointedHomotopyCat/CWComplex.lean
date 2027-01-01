@@ -337,23 +337,20 @@ variable {A} in
 /-- The inclusion of a subcomplex containing the basepoint into a larger one. -/
 def ofSubcomplexHomOfLE {B : CWComplex.Subcomplex (univ : Set X.carrier)} (h : A ≤ B) :
     ofSubcomplex X A hA ⟶ ofSubcomplex X B (h hA) :=
-  homMk ⟨ContinuousMap.inclusion h, rfl⟩
+  homMk (ofSubsetHomOfLE X hA h)
 
 variable {A} in
 /-- The morphism `TauCeti.PointedCWHomotopyCat.ofSubcomplexHomOfLE` is the pointed homotopy class of
 the inclusion of subspaces. -/
 theorem ofSubcomplexHomOfLE_def {B : CWComplex.Subcomplex (univ : Set X.carrier)} (h : A ≤ B) :
-    ofSubcomplexHomOfLE X hA h =
-      homMk (X := ofSubset X A hA) (Y := ofSubset X B (h hA))
-        ⟨ContinuousMap.inclusion h, rfl⟩ :=
+    ofSubcomplexHomOfLE X hA h = homMk (ofSubsetHomOfLE X hA h) :=
   (rfl)
 
 /-- The inclusion of a subcomplex into itself is the identity. -/
 @[simp]
 lemma ofSubcomplexHomOfLE_refl : ofSubcomplexHomOfLE X hA le_rfl = 𝟙 (ofSubcomplex X A hA) := by
   rw [ofSubcomplexHomOfLE_def, ← homMk_id]
-  exact congrArg homMk (BasedTopologicalSpace.Hom.ext (ContinuousMap.ext fun a ↦
-    (Set.inclusion_self a).trans (Hom.id_apply a).symm))
+  exact congrArg homMk (ofSubsetHomOfLE_refl X hA)
 
 variable {A} in
 /-- Inclusions of subcomplexes compose. -/
@@ -362,9 +359,7 @@ lemma ofSubcomplexHomOfLE_comp {B C : CWComplex.Subcomplex (univ : Set X.carrier
     (h' : B ≤ C) : ofSubcomplexHomOfLE X hA h ≫ ofSubcomplexHomOfLE X (h hA) h' =
       ofSubcomplexHomOfLE X hA (h.trans h') := by
   rw [ofSubcomplexHomOfLE_def, ofSubcomplexHomOfLE_def, ofSubcomplexHomOfLE_def, ← homMk_comp]
-  exact congrArg homMk <| BasedTopologicalSpace.Hom.ext <| ContinuousMap.ext fun a ↦
-    (Hom.comp_apply _ _ a).trans <|
-      DFunLike.congr_fun (ContinuousMap.inclusion_comp_inclusion h' h) a
+  exact congrArg homMk (ofSubsetHomOfLE_comp X hA h h')
 
 variable {A} in
 /-- The inclusion of a subcomplex into a larger one, followed by the inclusion of the larger one
@@ -373,9 +368,7 @@ into the complex, is the inclusion of the smaller one. -/
 lemma ofSubcomplexHomOfLE_comp_ofSubcomplexι {B : CWComplex.Subcomplex (univ : Set X.carrier)}
     (h : A ≤ B) : ofSubcomplexHomOfLE X hA h ≫ ofSubcomplexι X B (h hA) = ofSubcomplexι X A hA := by
   rw [ofSubcomplexHomOfLE_def, ← homMk_comp]
-  exact congrArg homMk (BasedTopologicalSpace.Hom.ext (ContinuousMap.ext fun a ↦
-    (Hom.comp_apply _ _ a).trans <| (ofSubsetι_apply X (h hA) _).trans <|
-      (Set.coe_inclusion h a).trans (ofSubsetι_apply X hA a).symm))
+  exact congrArg homMk (ofSubsetHomOfLE_comp_ofSubsetι X hA h)
 
 end Pair
 
