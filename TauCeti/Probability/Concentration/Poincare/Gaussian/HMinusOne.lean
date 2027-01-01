@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Concentration.Poincare.HMinusOne
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Probability.Moments.Variance
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
 
 /-!
@@ -42,30 +42,27 @@ theorem hMinusOneNorm_gaussianReal_sub (m : ℝ) (v : ℝ≥0) :
         hc.mul_left)
       (hdg.integrable_of_hasCompactSupport hdc)]
     simp only [← norm_deriv_eq_norm_fderiv, Real.norm_eq_abs, sq_abs] at he
-    -- Jensen's inequality `(∫ g')² ≤ ∫ g'²` for the probability measure `N(m, v)`.
-    have hsq : (∫ x, deriv g x ∂gaussianReal m v) ^ 2 ≤ ∫ x, deriv g x ^ 2 ∂gaussianReal m v := by
-      have h := variance_nonneg (deriv g) (gaussianReal m v)
-      rw [variance_eq_sub (hdg.memLp_of_hasCompactSupport hdc)] at h
-      simpa only [Pi.pow_apply, sub_nonneg] using h
     rw [← ENNReal.ofReal_coe_nnreal]
     refine ENNReal.ofReal_le_ofReal ?_
     calc (v : ℝ) * ∫ x, deriv g x ∂gaussianReal m v
         ≤ v * 1 := by
           gcongr
-          exact (le_abs_self _).trans <| (Real.abs_le_sqrt hsq).trans (Real.sqrt_le_one.2 he)
+          -- Jensen's inequality `|∫ g'| ≤ (∫ g'²)^{1/2}` for the probability measure `N(m, v)`.
+          exact (le_abs_self _).trans <|
+            ((hdg.memLp_of_hasCompactSupport hdc).integrable_sq.abs_integral_le_sqrt_integral_sq
+              prob_le_one).trans (Real.sqrt_le_one.2 he)
       _ = v := mul_one _
   · -- The test function `x - m`, whose derivative is `1`.
     have hd (x : ℝ) : ‖fderiv ℝ (fun y : ℝ ↦ y - m) x‖ = 1 := by
       rw [fderiv_sub_const, fderiv_fun_id, ContinuousLinearMap.norm_id]
     have hid : MemLp (fun x : ℝ ↦ x - m) 2 (gaussianReal m v) :=
       (memLp_id_gaussianReal' 2 (by simp)).sub (memLp_const m)
-    have h := Measure.ofReal_integral_mul_le_hMinusOneNorm_of_memLp (g := fun x ↦ x - m) hid
+    have h := Measure.ofReal_integral_mul_le_hMinusOneNorm_of_memLp (f := fun x ↦ x - m)
+      (g := fun x ↦ x - m)
       (contDiff_id.sub contDiff_const) hid (by simpa only [hd] using memLp_const (1 : ℝ))
       (by simp only [hd, one_pow, integral_const, probReal_univ, smul_eq_mul, mul_one, le_refl])
     have hvar : ∫ x, (x - m) * (x - m) ∂gaussianReal m v = v := by
-      have h := variance_id_gaussianReal (μ := m) (v := v)
-      rw [variance_eq_integral aemeasurable_id] at h
-      simpa only [id, integral_id_gaussianReal, sq] using h
+      simpa [sq] using integral_sub_pow_two_mul_gaussianReal m v 1
     rwa [hvar, ENNReal.ofReal_coe_nnreal] at h
 
 /-- Under the standard Gaussian on `ℝ`, the coordinate has `H⁻¹` norm `1`. -/

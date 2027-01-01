@@ -8,9 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Sobolev.SmoothCutoff
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -35,13 +34,11 @@ variance of `‖x‖²` (Barthe and Klartag), and Chen and Klartag bound their s
   inequality `|∫ f g dμ| ≤ ‖f‖_{H⁻¹(μ)} (∫ ‖∇g‖² dμ)^{1/2}` for every `g ∈ C_c^∞(E)`, when
   `‖f‖_{H⁻¹(μ)}` is finite.
 * `MeasureTheory.Measure.hMinusOneNorm_eq_iSup_memLp`: in finite dimension, for a measure that
-  is finite on compact sets and `f ∈ L²(μ)`, the supremum is unchanged when `g` ranges over the
+  is finite on compact sets, the supremum is unchanged when `g` ranges over the
   smooth functions with `g` and `‖∇g‖` in `L²(μ)`, the test class of
   `MeasureTheory.Measure.PoincareInequality`;
   `MeasureTheory.Measure.abs_integral_mul_le_toReal_hMinusOneNorm_mul_sqrt_of_memLp` is the
   duality inequality for that class, for any measure in finite dimension.
-* `TauCeti.integral_norm_fderiv_const_mul_sq`: the Dirichlet energy of `c g` is `c²` times that
-  of `g`.
 * `MeasureTheory.Measure.hMinusOneNorm_eq_top_of_integral_ne_zero`: for a finite measure in
   finite dimension, the norm is infinite unless `∫ f dμ = 0`, since constants have zero energy.
   The norm is therefore used on mean-zero functions, where it is a seminorm:
@@ -66,19 +63,6 @@ noncomputable section
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   {μ : Measure E} {f f' g : E → ℝ}
-
-namespace TauCeti
-
-/-- The Dirichlet energy of `c g` is `c²` times that of `g`. -/
-theorem integral_norm_fderiv_const_mul_sq (c : ℝ) :
-    ∫ x, ‖fderiv ℝ (fun y ↦ c * g y) x‖ ^ 2 ∂μ = c ^ 2 * ∫ x, ‖fderiv ℝ g x‖ ^ 2 ∂μ := by
-  rw [← integral_const_mul]
-  congr 1 with x
-  have h : fderiv ℝ (fun y ↦ c * g y) x = c • fderiv ℝ g x :=
-    congrFun (fderiv_const_smul_field (f := g) c) x
-  rw [h, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
-
-end TauCeti
 
 namespace MeasureTheory.Measure
 
@@ -237,24 +221,36 @@ section FiniteDimensional
 
 variable [FiniteDimensional ℝ E] [OpensMeasurableSpace E]
 
-/-- The duality inequality for a smooth `g` with `g` and `‖∇g‖` in `L²(μ)`, when `f` is only
-assumed to be measurable with `f g` integrable. This covers both `f ∈ L²(μ)` and, for a finite
-measure, `f ∈ L¹(μ)` with `g` constant. -/
-private lemma abs_integral_mul_le_toReal_hMinusOneNorm_mul_sqrt_of_integrable_mul
-    (hN : μ.hMinusOneNorm f ≠ ⊤) (hf : AEStronglyMeasurable f μ)
-    (hfg : Integrable (fun x ↦ f x * g x) μ)
+/-- **Duality inequality for smooth test functions with finite energy.** In finite dimension, for
+a smooth `g` with `g` and `‖∇g‖` in `L²(μ)`, `|∫ f g dμ| ≤ ‖f‖_{H⁻¹(μ)} (∫ ‖∇g‖² dμ)^{1/2}`
+when the norm of `f` is finite. Nothing else is assumed of `f`: if `f g` is not integrable, its
+integral is `0`. -/
+theorem abs_integral_mul_le_toReal_hMinusOneNorm_mul_sqrt_of_memLp
+    (hN : μ.hMinusOneNorm f ≠ ⊤)
     (hg : ContDiff ℝ ∞ g) (hg2 : MemLp g 2 μ) (hdg : MemLp (fun x ↦ ‖fderiv ℝ g x‖) 2 μ) :
     |∫ x, f x * g x ∂μ| ≤ (μ.hMinusOneNorm f).toReal * √(∫ x, ‖fderiv ℝ g x‖ ^ 2 ∂μ) := by
+  by_cases hfg : Integrable (fun x ↦ f x * g x) μ
+  swap
+  · rw [integral_undef hfg, abs_zero]
+    exact mul_nonneg ENNReal.toReal_nonneg (Real.sqrt_nonneg _)
   -- Approximate `g` by the cutoffs `g(x) χ(x / r)`, which are dominated by `g`.
   have hmem := TauCeti.memLp_iteratedFDeriv_le_one (𝕜 := ℝ) hg2
     ((memLp_norm_iff (hg.continuous_fderiv (by simp)).aestronglyMeasurable).1 hdg)
   obtain ⟨u, hu, hbd, humem, hlim, hpt⟩ :=
     TauCeti.exists_contDiff_hasCompactSupport_approximation_norm_le (μ := μ)
       ENNReal.ofNat_ne_top (m := ⊤) hg 1 le_top hmem
+  -- `f u n = (f g) (u n / g)`, since `u n` vanishes where `g` does, so `f u n` is measurable.
+  have hmeas (n : ℕ) : AEStronglyMeasurable (fun x ↦ f x * u n x) μ := by
+    refine (hfg.1.mul ((hu n).1.continuous.measurable.div
+      hg.continuous.measurable).aestronglyMeasurable).congr (.of_forall fun x ↦ ?_)
+    rcases eq_or_ne (g x) 0 with h0 | h0
+    · have hu0 : u n x = 0 := norm_le_zero_iff.1 (by simpa [h0] using hbd n x)
+      simp [h0, hu0]
+    · simp only [Pi.mul_apply, Pi.div_apply]
+      field_simp
   -- The pairings converge by dominated convergence, with `|f u n| ≤ |f g|`.
   have hpair : Tendsto (fun n ↦ ∫ x, f x * u n x ∂μ) atTop (𝓝 (∫ x, f x * g x ∂μ)) := by
-    refine tendsto_integral_of_dominated_convergence (fun x ↦ ‖f x * g x‖)
-      (fun n ↦ hf.mul (hu n).1.continuous.aestronglyMeasurable)
+    refine tendsto_integral_of_dominated_convergence (fun x ↦ ‖f x * g x‖) hmeas
       hfg.norm (fun n ↦ .of_forall fun x ↦ ?_)
       (.of_forall fun x ↦ (hpt x).const_mul (f x))
     rw [norm_mul, norm_mul]
@@ -266,20 +262,10 @@ private lemma abs_integral_mul_le_toReal_hMinusOneNorm_mul_sqrt_of_integrable_mu
   exact le_of_tendsto_of_tendsto' hpair.abs (tendsto_const_nhds.mul henergy.sqrt) fun n ↦
     abs_integral_mul_le_toReal_hMinusOneNorm_mul_sqrt hN (hu n).1 (hu n).2
 
-/-- **Duality inequality for smooth test functions with finite energy.** In finite dimension, for
-`f ∈ L²(μ)` and a smooth `g` with `g` and `‖∇g‖` in `L²(μ)`,
-`|∫ f g dμ| ≤ ‖f‖_{H⁻¹(μ)} (∫ ‖∇g‖² dμ)^{1/2}` when the norm of `f` is finite. -/
-theorem abs_integral_mul_le_toReal_hMinusOneNorm_mul_sqrt_of_memLp
-    (hN : μ.hMinusOneNorm f ≠ ⊤) (hf : MemLp f 2 μ)
-    (hg : ContDiff ℝ ∞ g) (hg2 : MemLp g 2 μ) (hdg : MemLp (fun x ↦ ‖fderiv ℝ g x‖) 2 μ) :
-    |∫ x, f x * g x ∂μ| ≤ (μ.hMinusOneNorm f).toReal * √(∫ x, ‖fderiv ℝ g x‖ ^ 2 ∂μ) :=
-  abs_integral_mul_le_toReal_hMinusOneNorm_mul_sqrt_of_integrable_mul hN
-    hf.aestronglyMeasurable (hf.integrable_mul hg2) hg hg2 hdg
-
 /-- A smooth `g` with `g` and `‖∇g‖` in `L²(μ)` and energy at most `1` bounds the `H⁻¹(μ)` norm
-of `f ∈ L²(μ)` from below, in finite dimension. -/
+of `f` from below, in finite dimension. -/
 theorem ofReal_integral_mul_le_hMinusOneNorm_of_memLp
-    (hf : MemLp f 2 μ) (hg : ContDiff ℝ ∞ g) (hg2 : MemLp g 2 μ)
+    (hg : ContDiff ℝ ∞ g) (hg2 : MemLp g 2 μ)
     (hdg : MemLp (fun x ↦ ‖fderiv ℝ g x‖) 2 μ) (he : ∫ x, ‖fderiv ℝ g x‖ ^ 2 ∂μ ≤ 1) :
     ENNReal.ofReal (∫ x, f x * g x ∂μ) ≤ μ.hMinusOneNorm f := by
   rcases eq_or_ne (μ.hMinusOneNorm f) ⊤ with hN | hN
@@ -287,16 +273,16 @@ theorem ofReal_integral_mul_le_hMinusOneNorm_of_memLp
   rw [ENNReal.ofReal_le_iff_le_toReal hN]
   calc ∫ x, f x * g x ∂μ ≤ |∫ x, f x * g x ∂μ| := le_abs_self _
     _ ≤ (μ.hMinusOneNorm f).toReal * √(∫ x, ‖fderiv ℝ g x‖ ^ 2 ∂μ) :=
-      abs_integral_mul_le_toReal_hMinusOneNorm_mul_sqrt_of_memLp hN hf hg hg2 hdg
+      abs_integral_mul_le_toReal_hMinusOneNorm_mul_sqrt_of_memLp hN hg hg2 hdg
     _ ≤ (μ.hMinusOneNorm f).toReal * 1 := by
       gcongr
       exact Real.sqrt_le_one.2 he
     _ = _ := mul_one _
 
-/-- In finite dimension, for a measure finite on compact sets and `f ∈ L²(μ)`, the `H⁻¹(μ)` norm
-is also the supremum over the smooth `g` with `g` and `‖∇g‖` in `L²(μ)`, the test class of
+/-- In finite dimension, for a measure finite on compact sets, the `H⁻¹(μ)` norm of `f` is
+also the supremum over the smooth `g` with `g` and `‖∇g‖` in `L²(μ)`, the test class of
 `MeasureTheory.Measure.PoincareInequality`. -/
-theorem hMinusOneNorm_eq_iSup_memLp [IsFiniteMeasureOnCompacts μ] (hf : MemLp f 2 μ) :
+theorem hMinusOneNorm_eq_iSup_memLp [IsFiniteMeasureOnCompacts μ] :
     μ.hMinusOneNorm f = ⨆ (g : E → ℝ) (_ : ContDiff ℝ ∞ g) (_ : MemLp g 2 μ)
       (_ : MemLp (fun x ↦ ‖fderiv ℝ g x‖) 2 μ) (_ : ∫ x, ‖fderiv ℝ g x‖ ^ 2 ∂μ ≤ 1),
         ENNReal.ofReal (∫ x, f x * g x ∂μ) := by
@@ -306,7 +292,7 @@ theorem hMinusOneNorm_eq_iSup_memLp [IsFiniteMeasureOnCompacts μ] (hf : MemLp f
       le_iSup_of_le ((hg.continuous_fderiv (by simp)).norm.memLp_of_hasCompactSupport
         (hc.fderiv ℝ).norm) <| le_iSup_of_le he le_rfl
   · simp only [iSup_le_iff]
-    exact fun g hg hg2 hdg he ↦ ofReal_integral_mul_le_hMinusOneNorm_of_memLp hf hg hg2 hdg he
+    exact fun g hg hg2 hdg he ↦ ofReal_integral_mul_le_hMinusOneNorm_of_memLp hg hg2 hdg he
 
 /-- For a finite measure in finite dimension, the `H⁻¹(μ)` norm of `f` is infinite unless
 `∫ f dμ = 0`. -/
@@ -314,10 +300,8 @@ theorem hMinusOneNorm_eq_top_of_integral_ne_zero [IsFiniteMeasure μ] (h : ∫ x
     μ.hMinusOneNorm f = ⊤ := by
   -- The constant `1` has zero energy, so it pairs with `f` to `0` when the norm is finite.
   by_contra hN
-  have hf := Integrable.of_integral_ne_zero h
-  have hzero := abs_integral_mul_le_toReal_hMinusOneNorm_mul_sqrt_of_integrable_mul
-    (g := fun _ ↦ 1) hN hf.aestronglyMeasurable (by simpa using hf) contDiff_const
-    (memLp_const 1) (by simp)
+  have hzero := abs_integral_mul_le_toReal_hMinusOneNorm_mul_sqrt_of_memLp
+    (g := fun _ ↦ 1) hN contDiff_const (memLp_const 1) (by simp)
   exact h (by simpa using hzero)
 
 end FiniteDimensional
