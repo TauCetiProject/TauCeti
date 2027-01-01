@@ -80,9 +80,7 @@ theorem inv_mem_integralHolonomicSpan_adjoin (hp : ¬∃ c, p = RatFunc.C c)
     (hx : x ∈ integralHolonomicSpan ℚ⟮(p : ℚ⸨X⸩)⟯ U hχ) :
     x⁻¹ ∈ integralHolonomicSpan ℚ⟮(p : ℚ⸨X⸩)⟯ U hχ :=
   have := finite_integralHolonomicSpan_adjoin hp hreg hpU hpχ hχ₁ hφ hφU hφ0 hRφ
-  have : Algebra.IsIntegral ℚ⟮(p : ℚ⸨X⸩)⟯ (integralHolonomicSpan ℚ⟮(p : ℚ⸨X⸩)⟯ U hχ) :=
-    .of_finite _ _
-  Algebra.IsIntegral.inv_mem hx
+  inv_mem_integralHolonomicSpan hx
 
 /-- **Finiteness of `V(U, χ, ℤ)`.** Let `p` be a nonconstant rational function over `ℚ` without
 poles on `U` such that `p ∘ χ` is integral, where `χ = X + O(X²)`. If there is a holomorphic map `φ`
@@ -107,8 +105,7 @@ theorem inv_mem_integralHolonomicSpan_ratFunc (hp : ¬∃ c, p = RatFunc.C c)
     (hRφ : 1 < R * ‖deriv φ 0‖) {x : ℚ⸨X⸩} (hx : x ∈ integralHolonomicSpan (RatFunc ℚ) U hχ) :
     x⁻¹ ∈ integralHolonomicSpan (RatFunc ℚ) U hχ :=
   have := finite_integralHolonomicSpan_ratFunc hp hreg hpU hpχ hχ₁ hφ hφU hφ0 hRφ
-  have : Algebra.IsIntegral (RatFunc ℚ) (integralHolonomicSpan (RatFunc ℚ) U hχ) := .of_finite _ _
-  Algebra.IsIntegral.inv_mem hx
+  inv_mem_integralHolonomicSpan hx
 
 /-- **The dimension bound for `V(U, χ, ℤ)` over `ℚ(X)`.** Let `p` be a nonconstant rational function
 over `ℚ` without poles on `U` such that `p ∘ χ` is integral, where `χ = X + O(X²)`. Let `φ` be

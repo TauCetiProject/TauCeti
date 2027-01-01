@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.PowerSeries.Holonomic.Integral
 public import TauCeti.RingTheory.LaurentSeries.RatFunc
+import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 import TauCeti.Algebra.Algebra.Subalgebra.Adjoin.Basis
 
@@ -50,6 +51,8 @@ has integral coefficients, since then `X ∈ H`. For other `χ` the variable nee
   that of the `K`-span. These specialise the general
   `TauCeti.Algebra.span_range_basis_adjoin_eq_of_range_subset` and
   `TauCeti.Algebra.finite_and_finrank_adjoin_le_of_range_subset`.
+* `TauCeti.inv_mem_integralHolonomicSpan`: if `K` is a field and the `K`-span is
+  finite-dimensional, then it is closed under inversion in `ℚ⸨X⸩`, so it is a field.
 * `TauCeti.toSubring_integralHolonomicSpan_adjoin_le` and
   `TauCeti.span_integralHolonomicSpan_adjoin`: `W ⊆ V` and `V = ℚ(X) W`.
 * `TauCeti.span_range_basis_integralHolonomicSpan_adjoin`: a basis of `W` over `ℚ(p)` spans `V`
@@ -181,6 +184,14 @@ theorem finite_and_finrank_integralHolonomicSpan_le [Field K] [Algebra K ℚ⸨X
   -- instance search does not unfold `integralHolonomicSpan` to the `Algebra.adjoin` it is
   unfold integralHolonomicSpan at *
   exact Algebra.finite_and_finrank_adjoin_le_of_range_subset h _
+
+/-- Let `K` be a field. If the `K`-span of `H(U, χ, ℤ)` is finite-dimensional over `K`, then it
+contains the inverse in `ℚ⸨X⸩` of each of its elements, so it is a field. -/
+theorem inv_mem_integralHolonomicSpan [Field K] [Algebra K ℚ⸨X⸩]
+    [Module.Finite K (integralHolonomicSpan K U hχ)] {x : ℚ⸨X⸩}
+    (hx : x ∈ integralHolonomicSpan K U hχ) : x⁻¹ ∈ integralHolonomicSpan K U hχ :=
+  have : Algebra.IsIntegral K (integralHolonomicSpan K U hχ) := .of_finite _ _
+  Algebra.IsIntegral.inv_mem hx
 
 /-! ### The spans over `ℚ(p)` and over `ℚ(X)` -/
 
