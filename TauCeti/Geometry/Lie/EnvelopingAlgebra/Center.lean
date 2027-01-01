@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Geometry.Lie.Adjoint.Derivation
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 public import TauCeti.Geometry.Lie.Exponential.Basic
+import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Exponential.Generation
@@ -160,17 +161,12 @@ identity component acts trivially (`TauCeti.Lie.connectedComponentOfOne_le_ker_c
 def centerAd : G →* (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
     ≃ₐ[ℂ] Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))) where
   toFun g := Subalgebra.centerCongr (mapEquiv ℂ ((tangentAd (I := I) g).baseChange ℂ))
-  map_one' := AlgEquiv.ext fun z ↦ Subtype.ext <| by
-    refine (Subalgebra.centerCongr_apply_coe _ z).trans ?_
-    rw [mapEquiv_tangentAd_baseChange_apply, Representation.toLieHom_one, map_id, AlgHom.id_apply,
-      AlgEquiv.one_apply]
-  map_mul' g h := AlgEquiv.ext fun z ↦ Subtype.ext <| by
-    refine (Subalgebra.centerCongr_apply_coe _ z).trans ?_
-    rw [mapEquiv_tangentAd_baseChange_apply, Representation.toLieHom_mul, map_comp,
-      AlgHom.comp_apply, ← mapEquiv_tangentAd_baseChange_apply h,
-      ← mapEquiv_tangentAd_baseChange_apply g]
-    exact .symm <| (Subalgebra.centerCongr_apply_coe _ _).trans <|
-      congrArg _ (Subalgebra.centerCongr_apply_coe _ z)
+  map_one' := by
+    rw [map_one, LieEquiv.one_eq_refl, LieEquiv.baseChange_refl, mapEquiv_refl,
+      Subalgebra.centerCongr_refl, AlgEquiv.aut_one]
+  map_mul' g h := by
+    rw [map_mul, LieEquiv.mul_eq_trans, LieEquiv.baseChange_trans, ← mapEquiv_trans,
+      ← Subalgebra.centerCongr_trans_centerCongr, AlgEquiv.aut_mul]
 
 /-- The adjoint action on the centre is the restriction of the automorphism of `U(ℂ ⊗ 𝔤₀)` induced
 by `Ad g`. -/

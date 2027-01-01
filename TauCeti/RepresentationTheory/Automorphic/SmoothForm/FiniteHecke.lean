@@ -46,7 +46,7 @@ public section
 
 noncomputable section
 
-open LocallyConstant Representation
+open Asymptotics LocallyConstant Representation
 open scoped ContDiff Manifold TensorProduct
 
 namespace TauCeti
@@ -69,16 +69,6 @@ section SeparatelyContinuousMul
 
 variable [SeparatelyContinuousMul D] (ν : HaarMeasureWithValues ℂ D)
   (a : compactlySupported ℂ D ℂ) {f : adelicSmoothFunctions I G D}
-
-/-- The finite Hecke operators commute with the centre of the enveloping algebra. -/
-theorem integratedAction_centralAction
-    (z : Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))
-    (f : adelicSmoothFunctions I G D) :
-    integratedAction ν (finiteRightTranslate I G D) a
-        (centralAction ℂ _ (adelicSmoothFunctions I G D) z f) =
-      centralAction ℂ _ (adelicSmoothFunctions I G D) z
-        (integratedAction ν (finiteRightTranslate I G D) a f) := by
-  simp only [centralAction_apply, integratedAction_representation]
 
 /-- **The finite Hecke operators preserve smooth automorphic forms**, if `1 ≤ H` and the translates
 of `H` by `D` are polynomially bounded by `H`. -/
@@ -110,8 +100,9 @@ theorem coe_smoothAutomorphicFormsHeckeAction_apply (H : GroupHeight (G × D)) (
     (smoothAutomorphicFormsHeckeAction I Γ ν H b f : adelicSmoothFunctions I G D) =
       integratedAction ν (finiteRightTranslate I G D) b.toCompactlySupported f := by
   rw [smoothAutomorphicFormsHeckeAction, integratedActionHom_apply]
-  exact map_integratedAction ν _ (LinearMap.intertwiningMap_of_isIntertwiningMap _ _
-    (smoothAutomorphicFormsSubrepresentation I H Γ).toSubmodule.subtype fun t f ↦ by simp) _ f
+  simpa only [LinearMap.toIntertwiningMap, Submodule.subtype_apply] using
+    map_integratedAction ν _ (LinearMap.intertwiningMap_of_isIntertwiningMap _ _
+      (smoothAutomorphicFormsSubrepresentation I H Γ).toSubmodule.subtype fun t f ↦ by simp) _ f
 
 end TopologicalGroup
 
@@ -119,8 +110,8 @@ end adelicSmoothFunctions
 
 namespace UniformGrowthStage
 
-variable {H : GroupHeight (G × D)} {Γ : Subgroup (G × D)} {J K : OpenSubgroup D} {J' : Subgroup D}
-  {N : ℝ} {a b : compactlySupported ℂ D ℂ} {𝔞 : Ideal (Subalgebra.center ℂ
+variable {H H' : GroupHeight (G × D)} {Γ Γ' : Subgroup (G × D)} {J K : OpenSubgroup D}
+  {J' K' : Subgroup D} {N N' : ℝ} {a b : compactlySupported ℂ D ℂ} {𝔞 𝔟 : Ideal (Subalgebra.center ℂ
     (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))}
 
 /-! ### The Hecke algebra of a pair -/
@@ -180,6 +171,18 @@ theorem smoothAutomorphicStageHeckeAction_contRepresentation
       coe_smoothAutomorphicStageContRepresentation, contRepresentation_apply]
     exact heckeAction_rightTranslate b g f.val
 
+/-- The action of the Hecke algebra commutes with the inclusions which shrink the group `Γ` and the
+ideal and enlarge the growth condition. -/
+theorem smoothAutomorphicStageHeckeAction_inclusion (b : J'.HeckeFunctionAlgebra ℂ) (hΓ : Γ' ≤ Γ)
+    (h : (fun x ↦ H x ^ N) =O[⊤] fun x ↦ H' x ^ N') (h𝔞𝔟 : 𝔟 ≤ 𝔞)
+    (f : smoothAutomorphicStage I H Γ J' N 𝔞) :
+    smoothAutomorphicStageHeckeAction I H' Γ' J' N' 𝔟 b
+        (smoothAutomorphicStageInclusion hΓ le_rfl h h𝔞𝔟 f) =
+      smoothAutomorphicStageInclusion hΓ le_rfl h h𝔞𝔟
+        (smoothAutomorphicStageHeckeAction I H Γ J' N 𝔞 b f) :=
+  Subtype.ext <| by simp only [coe_smoothAutomorphicStageHeckeAction,
+    coe_smoothAutomorphicStageInclusion, heckeAction_inclusion]
+
 end HeckeAlgebra
 
 /-! ### The operators of test functions -/
@@ -234,6 +237,18 @@ theorem smoothAutomorphicStageFiniteHecke_contRepresentation
       coe_smoothAutomorphicStageContRepresentation, contRepresentation_apply]
     exact finiteHecke_rightTranslate ν ha g f.val
 
+/-- The finite Hecke operators commute with the inclusions which shrink the level, the group `Γ` and
+the ideal and enlarge the growth condition. -/
+theorem smoothAutomorphicStageFiniteHecke_inclusion (hΓ : Γ' ≤ Γ) (hJ : K ≤ J) (hK : K' ≤ J')
+    (h : (fun x ↦ H x ^ N) =O[⊤] fun x ↦ H' x ^ N') (h𝔞𝔟 : 𝔟 ≤ 𝔞)
+    (f : smoothAutomorphicStage I H Γ J.toSubgroup N 𝔞) :
+    smoothAutomorphicStageFiniteHecke ν (hK.trans ha)
+        (smoothAutomorphicStageInclusion hΓ (OpenSubgroup.toSubgroup_le.2 hJ) h h𝔞𝔟 f) =
+      smoothAutomorphicStageInclusion hΓ hK h h𝔞𝔟 (smoothAutomorphicStageFiniteHecke ν ha f) :=
+  Subtype.ext <| by
+    simp only [coe_smoothAutomorphicStageFiniteHecke, coe_smoothAutomorphicStageInclusion]
+    exact finiteHecke_inclusion ν ha hΓ hJ hK h f.val
+
 end TestFunction
 
 /-- **Finite Hecke operators on smooth automorphic forms compose by convolution**:
@@ -244,7 +259,18 @@ theorem smoothAutomorphicStageFiniteHecke_finiteHecke [T2Space D] [IsTopological
     (f : smoothAutomorphicStage I H Γ J.toSubgroup N 𝔞) :
     smoothAutomorphicStageFiniteHecke ν ha (smoothAutomorphicStageFiniteHecke ν hb f) =
       smoothAutomorphicStageFiniteHecke ν (ν.le_stabilizer_convolution ha b) f :=
-  Subtype.ext <| finiteHecke_finiteHecke ν ha hb f.val
+  Subtype.ext <| by simp only [coe_smoothAutomorphicStageFiniteHecke, finiteHecke_finiteHecke]
+
+/-- **The finite Hecke operator of a Hecke function.** For a compact open subgroup `J`, the test
+function of a Hecke function `b` acts on the stage by `ν(J)` times the action of `b`. -/
+theorem smoothAutomorphicStageFiniteHecke_toCompactlySupported [T2Space D] [IsTopologicalGroup D]
+    (ν : HaarMeasureWithValues ℂ D) (hJ : IsCompact (J : Set D))
+    (b : J.toSubgroup.HeckeFunctionAlgebra ℂ) :
+    smoothAutomorphicStageFiniteHecke ν (b.le_stabilizer_toCompactlySupported J hJ) =
+      ν (J.toCompactOpens hJ) • smoothAutomorphicStageHeckeAction I H Γ J.toSubgroup N 𝔞 b :=
+  ContinuousLinearMap.ext fun f ↦ Subtype.ext <| by
+    rw [coe_smoothAutomorphicStageFiniteHecke, finiteHecke_toCompactlySupported, smul_apply,
+      smul_apply, Submodule.coe_smul, coe_smoothAutomorphicStageHeckeAction]
 
 end UniformGrowthStage
 

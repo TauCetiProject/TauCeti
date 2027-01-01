@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Cen
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.LeadingTerm
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
+public import TauCeti.Geometry.Lie.EnvelopingAlgebra.Center
 public import TauCeti.Geometry.Lie.EnvelopingAlgebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 public import TauCeti.Geometry.Lie.Tangent.ComplexDerivation
@@ -358,15 +359,16 @@ theorem representation_rightTranslate (y : G × D)
   rw [Representation.inv_self_apply, Prod.fst_inv] at h
   rw [← h, Representation.self_inv_apply]
 
-/-- Covariance of the action of the centre of the enveloping algebra. The adjoint action on the
-centre may be nontrivial, if the group is not connected. -/
+/-- Covariance of the action of the centre of the enveloping algebra. The adjoint action
+`TauCeti.Lie.centerAd` on the centre may be nontrivial, if the group is not connected. -/
 theorem rightTranslate_centralAction (y : G × D)
     (z : Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))
     (f : adelicSmoothFunctions I G D) :
     rightTranslate I G D y (centralAction ℂ _ (adelicSmoothFunctions I G D) z f) =
-      centralAction ℂ _ (adelicSmoothFunctions I G D) (Subalgebra.centerCongr
-        (mapEquiv ℂ ((Lie.tangentAd (I := I) y.1).baseChange ℂ)) z) (rightTranslate I G D y f) :=
-  map_centralAction_of_map_lie _ _ (fun X v ↦ by
+      centralAction ℂ _ (adelicSmoothFunctions I G D) (Lie.centerAd I G y.1 z)
+        (rightTranslate I G D y f) := by
+  rw [Lie.centerAd_apply]
+  exact map_centralAction_of_map_lie _ _ (fun X v ↦ by
     rw [lie_eq_derivedAction, lie_eq_derivedAction, rightTranslate_derivedAction]) z f
 
 /-- Right translation preserves finiteness under the centre of the enveloping algebra. The

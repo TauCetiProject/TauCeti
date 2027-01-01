@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.Stage
 public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.GroupAction
 public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
+import TauCeti.RepresentationTheory.Continuous.EnvelopingAction
 import TauCeti.RepresentationTheory.Continuous.SmoothOrbit
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 import TauCeti.RingTheory.Finiteness.Cofinite
@@ -22,14 +23,16 @@ which are annihilated by the ideal `𝔞` of the centre of the enveloping algebr
 `g ∈ G` replaces `𝔞` by `Ad(g) 𝔞`. So `G` acts on the stage if `𝔞` is stable under the adjoint
 action `TauCeti.Lie.centerAd`. This file proves that the action is then jointly continuous, that its
 orbit maps are smooth with the enveloping algebra as derived action, and that it has moderate growth
-if the adjoint representation has moderate growth for the height. The stage of an open level is a
-Fréchet space (`TauCeti.UniformGrowthStage.completeSpace_smoothAutomorphicStage`), and hence a
-smooth Fréchet representation of `G`.
+if the adjoint representation has moderate growth for the height. For an open level and a
+boundaryless model with corners the stage is a Fréchet space
+(`TauCeti.UniformGrowthStage.completeSpace_smoothAutomorphicStage`), and hence a smooth Fréchet
+representation of `G`.
 
 The stability of `𝔞` is no restriction for a group with finitely many components, such as a real
-reductive group. The identity component acts trivially on the centre, so every ideal of finite
-codimension contains a stable one. Hence the smooth automorphic forms are the union of the stages
-for stable ideals. For a connected group every ideal is stable, by `TauCeti.Lie.centerAd_eq_one`.
+reductive group (`TauCeti.Lie.CartanInvolution.finite_quotient_connectedComponentOfOne`). The
+identity component acts trivially on the centre, so every ideal of finite codimension contains a
+stable one. Hence the smooth automorphic forms are the union of the stages for stable ideals. For a
+connected group every ideal is stable, by `TauCeti.Lie.centerAd_eq_one`.
 
 ## Main definitions
 
@@ -84,20 +87,18 @@ section CompleteSpace
 variable [CompleteSpace E] {𝔞 𝔟 : Ideal (Subalgebra.center ℂ
   (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))}
 
-/-- Right translation by `g ∈ G` preserves the stage of an ideal which is stable under the adjoint
-action. -/
-theorem contRepresentation_mem_smoothAutomorphicStage
-    (h𝔞 : ∀ g, 𝔞.map (Lie.centerAd I G g) ≤ 𝔞) (g : G) {f : UniformGrowthStage I H Γ J N}
+/-- Right translation by `g ∈ G` preserves the stage of an ideal `𝔞` with `Ad(g⁻¹) 𝔞 ⊆ 𝔞`. -/
+theorem contRepresentation_mem_smoothAutomorphicStage {g : G}
+    (h𝔞 : 𝔞.map (Lie.centerAd I G g⁻¹) ≤ 𝔞) {f : UniformGrowthStage I H Γ J N}
     (hf : f ∈ smoothAutomorphicStage I H Γ J N 𝔞) :
     contRepresentation I H Γ J N g f ∈ smoothAutomorphicStage I H Γ J N 𝔞 := by
-  rw [mem_smoothAutomorphicStage_iff_centralAction] at hf ⊢
-  intro z hz
-  have hz' : Lie.centerAd I G g⁻¹ z ∈ 𝔞 := h𝔞 g⁻¹ (Ideal.mem_map_of_mem _ hz)
-  have h := rightTranslate_centralAction (I := I) ((g, 1) : G × D) (Lie.centerAd I G g⁻¹ z)
-    (toSmooth I H Γ J N f)
-  rw [hf _ hz', map_zero, ← Lie.centerAd_apply, ← AlgEquiv.mul_apply, ← map_mul, mul_inv_cancel,
-    map_one, AlgEquiv.one_apply] at h
-  rw [toSmooth_contRepresentation, ← h]
+  have h : 𝔞 ≤ 𝔞.map (Lie.centerAd I G g) := fun z hz ↦
+    (Ideal.mem_map_iff_of_surjective _ (AlgEquiv.surjective _)).2
+      ⟨Lie.centerAd I G g⁻¹ z, h𝔞 (Ideal.mem_map_of_mem _ hz), by
+        rw [RingHom.coe_coe, map_inv, AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply]⟩
+  rw [contRepresentation_apply]
+  exact inclusion_mem_smoothAutomorphicStage le_rfl (by simp) (isBigO_refl _ _) h
+    (rightTranslate_mem_smoothAutomorphicStage (g, 1) hf)
 
 variable (H Γ J N) in
 /-- **The action of the archimedean group on the smooth automorphic forms** of level `J` and
@@ -106,7 +107,7 @@ action: `g` acts by right translation by `(g, 1)`. -/
 def smoothAutomorphicStageContRepresentation (h𝔞 : ∀ g, 𝔞.map (Lie.centerAd I G g) ≤ 𝔞) :
     ContRepresentation ℂ G (smoothAutomorphicStage I H Γ J N 𝔞) :=
   (contRepresentation I H Γ J N).subrepresentation _
-    fun g _ ↦ contRepresentation_mem_smoothAutomorphicStage h𝔞 g
+    fun g _ ↦ contRepresentation_mem_smoothAutomorphicStage (h𝔞 g⁻¹)
 
 variable (h𝔞 : ∀ g, 𝔞.map (Lie.centerAd I G g) ≤ 𝔞)
 
@@ -176,7 +177,9 @@ theorem exists_seminorm_smoothAutomorphicStageContRepresentation_le_pow
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
 /-- **Orbit maps are differentiable along one-parameter subgroups**: the difference quotients
-`t⁻¹ (R(exp (t X)) f - f)` converge in the topology of the stage to the derived action of `X`. -/
+`t⁻¹ (R(exp (t X)) f - f)` converge in the topology of the stage to the derived action of `X`. The
+group `G` is automatically Hausdorff (`I.t2Space_of_lieGroup ∞`); the instance is needed to state
+the exponential map. -/
 theorem tendsto_slope_smoothAutomorphicStageContRepresentation [T2Space G]
     (f : smoothAutomorphicStage I H Γ J N 𝔞) (X : GroupLieAlgebra I G) :
     Tendsto (fun t : ℝ ↦ t⁻¹ • (smoothAutomorphicStageContRepresentation H Γ J N h𝔞
@@ -186,21 +189,6 @@ theorem tendsto_slope_smoothAutomorphicStageContRepresentation [T2Space G]
   rw [tendsto_subtype_rng]
   simpa using tendsto_slope_contRepresentation f.val X
 
-variable (I H Γ J N 𝔞) in
-/-- The derived action of the real Lie algebra, as a function of the Lie algebra element. -/
-private def lieDeriv (f : smoothAutomorphicStage I H Γ J N 𝔞) :
-    GroupLieAlgebra I G →ₗ[ℝ] smoothAutomorphicStage I H Γ J N 𝔞 :=
-  ((LinearMap.applyₗ f ∘ₗ ContinuousLinearMap.coeLM ℂ ∘ₗ
-    (smoothAutomorphicStageRepresentation I H Γ J N 𝔞).toLinearMap ∘ₗ
-      (UniversalEnvelopingAlgebra.ι ℂ :
-        (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₗ⁅ℂ⁆ _).toLinearMap).restrictScalars ℝ) ∘ₗ
-    TensorProduct.mk ℝ ℂ (GroupLieAlgebra I G) 1
-
-omit [ContinuousConstSMul (ConjAct D) D] in
-private theorem lieDeriv_apply (f : smoothAutomorphicStage I H Γ J N 𝔞) (X : GroupLieAlgebra I G) :
-    lieDeriv I H Γ J N 𝔞 f X = smoothAutomorphicStageRepresentation I H Γ J N 𝔞
-      (UniversalEnvelopingAlgebra.ι ℂ (1 ⊗ₜ[ℝ] X)) f := rfl
-
 /-- **Orbit maps are smooth**: for every `f` in the stage and every continuous real linear map `T`
 from the stage to a normed space, `g ↦ T (R(g) f)` is smooth on `G`. -/
 theorem contMDiff_comp_smoothAutomorphicStageContRepresentation {F : Type*} [NormedAddCommGroup F]
@@ -208,10 +196,11 @@ theorem contMDiff_comp_smoothAutomorphicStageContRepresentation {F : Type*} [Nor
     (f : smoothAutomorphicStage I H Γ J N 𝔞) :
     ContMDiff I 𝓘(ℝ, F) ∞ fun g ↦ T (smoothAutomorphicStageContRepresentation H Γ J N h𝔞 g f) := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  refine ContRepresentation.contMDiff_comp_orbit (D := lieDeriv I H Γ J N 𝔞)
+  refine ContRepresentation.contMDiff_comp_orbit
+    (D := derivedActionₗ (smoothAutomorphicStageRepresentation I H Γ J N 𝔞))
     (ContRepresentation.continuous_apply_of_continuous_apply_prod
       (continuous_smoothAutomorphicStageContRepresentation h𝔞)) (fun f X ↦ ?_) T f
-  rw [lieDeriv_apply]
+  rw [derivedActionₗ_apply]
   exact tendsto_slope_smoothAutomorphicStageContRepresentation h𝔞 f X
 
 end UniformGrowthStage
@@ -220,9 +209,11 @@ namespace adelicSmoothFunctions
 
 open UniformGrowthStage
 
-/-- **The space of smooth automorphic forms is a union of smooth Fréchet representations of `G`**,
-if `G` has finitely many components: it is the union of the stages with open level, real exponent
-and an ideal of finite codimension which is stable under the adjoint action. -/
+/-- **The space of smooth automorphic forms is the union of the stages for stable ideals**, if `G`
+has finitely many components. The stages have open level, real exponent and an ideal of finite
+codimension which is stable under the adjoint action, so `G` acts on each of them. If the model with
+corners is boundaryless, they are complete (`completeSpace_smoothAutomorphicStage`) and hence smooth
+Fréchet representations of `G`. -/
 theorem mem_smoothAutomorphicForms_iff_exists_stable_stage [FiniteDimensional ℝ E]
     [IsTopologicalGroup G] [Finite (G ⧸ Subgroup.connectedComponentOfOne G)]
     {f : adelicSmoothFunctions I G D} :

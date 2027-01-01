@@ -94,19 +94,20 @@ theorem sigmaCompactSpace : SigmaCompactSpace G := by
 
 omit [T2Space G] in
 include D in
-/-- **A real reductive group has finitely many connected components**: `G = K exp 𝔭`, the elements
-`exp X` lie in the identity component, and `K` is compact. -/
+/-- **A real reductive group has finitely many connected components**: the quotient of `G` by its
+identity component is finite. -/
 theorem finite_quotient_connectedComponentOfOne [IsTopologicalGroup G] :
     Finite (G ⧸ Subgroup.connectedComponentOfOne G) := by
   have := I.t2Space_of_lieGroup (G := G) ∞
   have := I.locallyPathConnectedSpace_of_chartedSpace G
   have := QuotientGroup.discreteTopology
     (N := Subgroup.connectedComponentOfOne G) isOpen_connectedComponent
+  -- By the Cartan decomposition `G = K exp 𝔭`, every component meets the compact subgroup `K`.
   have hsurj : Function.Surjective fun k : D.fixedSubgroup ↦
       (k : G ⧸ Subgroup.connectedComponentOfOne G) := fun x ↦ by
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-    refine ⟨(D.cartanHomeomorph.symm g).1, QuotientGroup.eq.2 ?_⟩
-    nth_rw 2 [← D.cartanHomeomorph.apply_symm_apply g]
+    obtain ⟨⟨k, X⟩, rfl⟩ := D.cartanHomeomorph.surjective g
+    refine ⟨k, QuotientGroup.eq.2 ?_⟩
     rw [cartanHomeomorph_apply, inv_mul_cancel_left]
     exact lieExp_mem_connectedComponent_one _
   have := hsurj.compactSpace (QuotientGroup.continuous_mk.comp continuous_subtypeVal)
