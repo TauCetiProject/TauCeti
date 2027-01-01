@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
+import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Immersion.Basic
+import TauCeti.Geometry.Manifold.Immersion.NormalSpace.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.PullbackGroupoid
@@ -27,7 +29,8 @@ fibre may be empty.
 `TauCeti.RegularFiber.chartedSpaceOfChart` allows any target chart containing the value.
 `TauCeti.isManifold_regularFiber`, `TauCeti.isSmoothEmbedding_coe_regularFiber`, and
 `TauCeti.range_mfderiv_coe_regularFiber` give its manifold, embedding, and tangent-kernel
-properties.
+properties. `TauCeti.regularFiberTangentEquiv` is the resulting identification of the tangent spaces
+of the fibre with the kernels of the ambient differential.
 `TauCeti.exists_regularFiber_smoothEmbedding` packages these properties existentially.
 `TauCeti.RegularFiber.diffeomorphOfProd` identifies a fibre over an interior regular value with
 the other factor when domain and base diffeomorphisms identify its map with a product projection.
@@ -257,6 +260,45 @@ theorem range_mfderiv_coe_regularFiber (hm : 1 ≤ m) (hf : ContMDiff I J m f)
       (ENat.one_le_iff_ne_zero_withTop.mp hm) z) ?_
   rw [finrank_fin_fun]
   omega
+
+/-- The tangent space of a regular fibre `{x // f x = c}` at `z`, identified with the kernel of the
+ambient differential `mfderiv I J f z` by the differential of the inclusion. -/
+noncomputable def regularFiberTangentEquiv (hm : 1 ≤ m) (hf : ContMDiff I J m f)
+    (hc : J.IsInteriorPoint c) (hreg : IsRegularValue I J f c) (z : {x : M // f x = c}) :
+    letI := regularFiberChartedSpace hm hf hc hreg
+    TangentSpace 𝓘(ℝ, Fin (finrank ℝ E - finrank ℝ F) → ℝ) z ≃L[ℝ] (mfderiv I J f z.val).ker :=
+  letI := regularFiberChartedSpace hm hf hc hreg
+  ((isSmoothEmbedding_coe_regularFiber hm hf hc hreg).isImmersion.tangentSpaceEquivTangentRange z
+    (ENat.one_le_iff_ne_zero_withTop.mp hm)).trans
+      (.ofEq _ _ (range_mfderiv_coe_regularFiber hm hf hc hreg z))
+
+/-- The identification of the tangent space of a regular fibre with the kernel of the ambient
+differential is the differential of the inclusion. -/
+@[simp]
+theorem coe_regularFiberTangentEquiv_apply (hm : 1 ≤ m) (hf : ContMDiff I J m f)
+    (hc : J.IsInteriorPoint c) (hreg : IsRegularValue I J f c) (z : {x : M // f x = c})
+    (v : letI := regularFiberChartedSpace hm hf hc hreg
+      TangentSpace 𝓘(ℝ, Fin (finrank ℝ E - finrank ℝ F) → ℝ) z) :
+    letI := regularFiberChartedSpace hm hf hc hreg
+    (regularFiberTangentEquiv hm hf hc hreg z v : TangentSpace I z.val) =
+      mfderiv 𝓘(ℝ, Fin (finrank ℝ E - finrank ℝ F) → ℝ) I Subtype.val z v := by
+  let := regularFiberChartedSpace hm hf hc hreg
+  rw [regularFiberTangentEquiv, ContinuousLinearEquiv.trans_apply]
+  exact (LinearEquiv.coe_ofEq_apply (range_mfderiv_coe_regularFiber hm hf hc hreg z) _).trans
+    ((isSmoothEmbedding_coe_regularFiber hm hf hc
+      hreg).isImmersion.coe_tangentSpaceEquivTangentRange_apply z _ v)
+
+/-- The differential of the inclusion of a regular fibre sends the tangent vector corresponding to
+`w` in the kernel of the ambient differential to `w`. -/
+@[simp]
+theorem mfderiv_coe_regularFiberTangentEquiv_symm (hm : 1 ≤ m) (hf : ContMDiff I J m f)
+    (hc : J.IsInteriorPoint c) (hreg : IsRegularValue I J f c) (z : {x : M // f x = c})
+    (w : (mfderiv I J f z.val).ker) :
+    letI := regularFiberChartedSpace hm hf hc hreg
+    mfderiv 𝓘(ℝ, Fin (finrank ℝ E - finrank ℝ F) → ℝ) I Subtype.val z
+      ((regularFiberTangentEquiv hm hf hc hreg z).symm w) = (w : TangentSpace I z.val) := by
+  let := regularFiberChartedSpace hm hf hc hreg
+  rw [← coe_regularFiberTangentEquiv_apply, ContinuousLinearEquiv.apply_symm_apply]
 
 /-- **The regular-fibre theorem.** A regular fibre over an interior value of a `C^m` map,
 `m ≥ 1`, from a finite-dimensional boundaryless real manifold to a finite-dimensional real

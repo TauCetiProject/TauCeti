@@ -29,8 +29,9 @@ Hence `μHE[k]` is σ-finite on a countably `k`-rectifiable set
 (`TauCeti.CountablyRectifiable.sigmaFinite_restrict`), which is cut into countably many pieces of
 finite measure (`TauCeti.CountablyRectifiable.exists_iUnion_finite`), so that almost everywhere
 statements on it can be checked on subsets of finite measure
-(`TauCeti.CountablyRectifiable.ae_of_forall_finite`). A countably `k`-rectifiable subset of a
-Euclidean space of larger dimension is Lebesgue-null
+(`TauCeti.CountablyRectifiable.ae_of_forall_finite`), and which has a measurable rectifiable hull
+with the same Hausdorff measure (`TauCeti.CountablyRectifiable.exists_measurable_superset`).
+A countably `k`-rectifiable subset of a Euclidean space of larger dimension is Lebesgue-null
 (`TauCeti.CountablyRectifiable.volume_eq_zero`).
 
 The image estimates use `LipschitzOnWith.euclideanHausdorffMeasure_image_le`, which
@@ -293,6 +294,31 @@ theorem CountablyRectifiable.exists_iUnion_finite {k : ℕ} {s : Set V}
       (measure_spanningSets_lt_top (μHE[k].restrict s) n).ne ?_⟩
   rw [Measure.restrict_apply (measurableSet_spanningSets _ n), inter_comm]
   exact measure_mono (inter_subset_inter_left _ (disjointed_subset _ n))
+
+/-- A rectifiable set `Γ` is contained in a measurable rectifiable set `Γ'` with
+`μHE[k]⌞Γ' = μHE[k]⌞Γ`. -/
+theorem CountablyRectifiable.exists_measurable_superset {k : ℕ} {Γ : Set V}
+    (hΓ : CountablyRectifiable k Γ) :
+    ∃ Γ', Γ ⊆ Γ' ∧ MeasurableSet Γ' ∧ CountablyRectifiable k Γ' ∧
+      (μHE[k] : Measure V).restrict Γ' = μHE[k].restrict Γ := by
+  obtain ⟨C, -, hCU, -, hC⟩ := hΓ.exists_iUnion_finite
+  have hrestr : (μHE[k] : Measure V).restrict (toMeasurable μHE[k] Γ) = μHE[k].restrict Γ :=
+    Measure.restrict_toMeasurable_of_cover (hCU ▸ subset_univ Γ) hC
+  refine ⟨_, subset_toMeasurable _ _, measurableSet_toMeasurable _ _, ?_, hrestr⟩
+  -- The Lipschitz images that cover `Γ` up to a null set also cover its measurable hull.
+  obtain ⟨F, hF, hnull⟩ := hΓ.exists_lipschitzWith_cover
+  have hR : CountablyRectifiable k (⋃ n, range (F n)) := CountablyRectifiable.iUnion fun n ↦ by
+    obtain ⟨K, hK⟩ := hF n
+    simpa only [image_univ] using
+      CountablyRectifiable.of_lipschitzOnWith (hK.lipschitzOnWith (s := univ))
+  have hRm : MeasurableSet (⋃ n, range (F n)) := MeasurableSet.iUnion fun n ↦ by
+    obtain ⟨K, hK⟩ := hF n
+    obtain ⟨L, hL, hLF⟩ := isSigmaCompact_range hK.continuous
+    exact hLF ▸ MeasurableSet.iUnion fun m ↦ (hL m).measurableSet
+  refine hR.mono_ae (ae_subset.2 ?_)
+  have h := congrArg (· (⋃ n, range (F n))ᶜ) hrestr
+  simp only [Measure.restrict_apply hRm.compl, inter_comm _ᶜ, ← Set.sdiff_eq] at h
+  rw [h, hnull]
 
 /-- A property holds at almost every point of a countably `k`-rectifiable null-measurable set as
 soon as it holds at almost every point of each of its null-measurable subsets of finite `μHE[k]`

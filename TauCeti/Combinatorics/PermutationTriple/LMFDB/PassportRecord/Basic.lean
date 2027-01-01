@@ -36,15 +36,19 @@ sheets the certificate data are read. Each field is tied to the invariant it rec
 * the primitivization block is a maximal proper block of the monodromy action of `t`, or the set of
   all sheets when the degree is one;
 * the automorphism-group generators generate the automorphism group of `t`;
-* every stored triple lies in the passport of `t`.
+* every stored triple is connected and lies in the passport of `t`.
+
+The last condition concerns only the triples that are stored. Validity does not say that every
+isomorphism class in the passport is represented among them, nor that they are pairwise
+non-isomorphic, even if there are as many of them as `pass_size` says.
 
 The aggregations `num_orbits` and `maxdegbf` describe which map rows the table contains, and the
 label strings are not interpreted here, so validity imposes no condition on them. The
 stored primitivization label is tied to the map rows with that passport label, through the quotient
 by the primitivization block, by `TauCeti.PermutationTriple.LMFDB.BelyiRecord.IsPrimitivizationOf`.
 
-The certified fields other than the certificate data are passport invariants: the theorems below
-read them from any connected triple sharing a passport with `t`.
+The certified fields other than the certificate data and the stored triples are passport
+invariants: the theorems below read them from any connected triple sharing a passport with `t`.
 
 ## Main definitions
 
@@ -127,8 +131,13 @@ namespace PassportRecord
 variable {n : ℕ}
 
 /-- The record `r` is a valid row for the passport of the connected triple `t`: the triple `t` is
-one of the stored triples, the certificate data of `r` are correct on the sheets of `t`, and every
-other certified field is the corresponding invariant of `t`.
+one of the stored triples, every stored triple is connected and lies in the passport of `t`, the
+certificate data of `r` are correct on the sheets of `t`, and every other certified field is the
+corresponding invariant of `t`.
+
+The stored triples need not represent every isomorphism class in the passport, and they need not be
+pairwise non-isomorphic: the field `passSize` is compared with the number of classes, not with the
+list of stored triples.
 
 The aggregations `numOrbits` and `maxdegbf`, and the strings `plabel` and `primitivization`, are
 not constrained. -/

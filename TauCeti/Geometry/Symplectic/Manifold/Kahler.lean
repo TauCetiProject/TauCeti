@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Geometry.Symplectic.Standard.Compatible
+import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 
 /-!
 # The Kähler condition on the real carrier
@@ -41,6 +42,8 @@ is stated on the real carrier `SmoothTwoForm I M` with `TauCeti.SmoothForm.IsClo
 * `TauCeti.SmoothTwoForm.IsKahler.mpullback_ofComplexManifold`: the pullback of a Kähler form
   along a holomorphic immersion of complex manifolds, in particular its restriction to a complex
   submanifold, is Kähler.
+* `TauCeti.SmoothTwoForm.IsKahler.mpullback_ofComplexManifold_of_injective_mfderiv`: the same with
+  injectivity assumed for the complex instead of the real derivative.
 * `TauCeti.SymplecticForm.isKahler_constSmooth_iff`: a constant pair on a vector space is Kähler
   exactly when the underlying linear pair is compatible.
 * `TauCeti.isKahler_constSmooth_stdSymplecticForm_product`: the flat Kähler structure
@@ -139,6 +142,19 @@ theorem IsKahler.mpullback_ofComplexManifold
       (SmoothAlmostComplexStructure.ofComplexManifold E' M') :=
   isKahler_ofComplexManifold_iff.2 ⟨hform.isClosed.mpullback u hu, hform.compatible.mpullback hu
     (isPseudoholomorphic_ofComplexManifold_iff.2 hhol) hinj⟩
+
+/-- **Kähler forms pull back along holomorphic maps with injective complex derivative.** This is
+`TauCeti.SmoothTwoForm.IsKahler.mpullback_ofComplexManifold` with injectivity assumed for the
+complex derivative, which implies it for the real one. -/
+theorem IsKahler.mpullback_ofComplexManifold_of_injective_mfderiv
+    (hform : form.IsKahler (SmoothAlmostComplexStructure.ofComplexManifold E M))
+    (hhol : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) u)
+    (hinj : ∀ x, Function.Injective (mfderiv 𝓘(ℂ, E') 𝓘(ℂ, E) u x)) :
+    IsKahler (SmoothForm.mpullback u hhol.contMDiff_real form)
+      (SmoothAlmostComplexStructure.ofComplexManifold E' M') :=
+  hform.mpullback_ofComplexManifold _ hhol fun x ↦ by
+    have h := injective_mfderiv_restrictScalars ℝ (hinj x)
+    rwa [modelWithCornersSelf_restrictScalars, modelWithCornersSelf_restrictScalars] at h
 
 end SmoothTwoForm
 

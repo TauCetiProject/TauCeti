@@ -48,6 +48,8 @@ detected by perfect fields, which detect the vanishing of the quotient
 
 * `TauCeti.AffineGrassmannian.wittIncidenceIdeal_le_ker_iff`: a map to a perfect ring with
   `p = 0` kills the ideal exactly when the base change of `Λ` is contained in that of `Λ'`.
+* `TauCeti.AffineGrassmannian.wittIncidenceIdeal_sup_le_ker_iff`: equality of `Λ` and `Λ'` is a
+  closed condition as well, cut out by the sum of the ideals of the two inclusions.
 * `TauCeti.AffineGrassmannian.wittIncidenceIdeal_eq_bot_iff`: over a perfect ring with `p = 0`, the
   ideal is zero exactly when `Λ ⊆ Λ'`.
 * `TauCeti.AffineGrassmannian.le_iff_forall_perfectField`: over a perfect ring with `p = 0`,
@@ -127,6 +129,17 @@ theorem wittIncidenceIdeal_le_ker_iff {A' : Type*} [CommRing A'] [PerfectRing A'
   refine ⟨fun H ↦ ?_, fun H m h ↦ (hiff m h).mp H⟩
   obtain ⟨_, ⟨m, rfl⟩, hm⟩ := exists_smul_mem (Submonoid.powers (p : 𝕎 A)) Λ Λ'
   exact (hiff m (hm v hv)).mpr (H m (hm v hv))
+
+open scoped WittVector in
+/-- **Equality of Witt vector lattices is a closed condition.** For a ring map `f : A → A'` to a
+perfect ring with `p = 0`, the base changes of `Λ` and `Λ'` along `W(f)` agree exactly when `f`
+kills the ideals `wittIncidenceIdeal Λ Λ'` and `wittIncidenceIdeal Λ' Λ`. -/
+theorem wittIncidenceIdeal_sup_le_ker_iff {A' : Type*} [CommRing A'] [PerfectRing A' p]
+    (hA' : (p : A') = 0) (f : A →+* A') :
+    wittIncidenceIdeal Λ Λ' ⊔ wittIncidenceIdeal Λ' Λ ≤ RingHom.ker f ↔
+      Λ.awayNatCastBaseChange (WittVector.map f) = Λ'.awayNatCastBaseChange (WittVector.map f) := by
+  rw [sup_le_iff, wittIncidenceIdeal_le_ker_iff hA', wittIncidenceIdeal_le_ker_iff hA',
+    le_antisymm_iff]
 
 /-- Over a perfect ring with `p = 0`, `Λ` is contained in `Λ'` exactly when the ideal
 `wittIncidenceIdeal Λ Λ'` is zero. -/

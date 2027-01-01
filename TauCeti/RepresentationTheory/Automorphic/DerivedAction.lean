@@ -17,6 +17,8 @@ public import TauCeti.Geometry.Lie.Tangent.ComplexDerivation
 public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
 public import TauCeti.RepresentationTheory.Automorphic.SmoothFunction
 public import TauCeti.RingTheory.Derivation.Lie
+import TauCeti.Algebra.Group.ForwardDiff.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.ForwardDiff
 import TauCeti.LinearAlgebra.End.Restrict
 
 /-!
@@ -31,8 +33,8 @@ The action is the Lie module structure on `adelicSmoothFunctions`. Use
 `TauCeti.UniversalEnvelopingAlgebra.representation` for its extension to the enveloping
 algebra. The formula `representation_eq_onSlices` identifies this extension with the
 archimedean differential operator applied to each slice, and restriction to a slice commutes with
-it (`slice_representation`). The submodule
-`leftInvariantLieSubmodule` is stable under every such operator. A finite-dimensional space of
+it (`slice_representation`). The submodules `leftInvariantLieSubmodule` and, for a character `χ`,
+`leftEquivariantLieSubmodule` are stable under every such operator. A finite-dimensional space of
 functions stable under right translation by a one-parameter subgroup of the archimedean group is
 stable under the derivative in its direction
 (`derivedAction_mem_of_forall_rightTranslate_mem`).
@@ -43,6 +45,8 @@ the enveloping algebra acts on constants through the augmentation (`representati
 right translation by `y` intertwines the action with its twist by the adjoint action of the
 archimedean component of `y` (`rightTranslate_representation`, `representation_rightTranslate`, and
 `rightTranslate_centralAction` for the centre).
+Iterated differences along `s ↦ x exp(s X)` are bounded by iterated derivatives
+(`norm_alternating_sum_apply_mul_mulInvariantExp_le`).
 
 ## References
 
@@ -251,6 +255,18 @@ theorem derivedAction_one_tmul_apply (X : GroupLieAlgebra I G)
       mvfderiv I (slice I G t f) x (mulInvariantVectorField X x) := by
   rw [← slice_apply, slice_derivedAction, Lie.complexLeftInvariantDerivation_one_tmul_apply]
 
+/-- The derived action of an element of the real Lie algebra, expanded in a real basis. -/
+theorem derivedAction_one_tmul_eq_sum {κ : Type*} [Fintype κ]
+    (b : Module.Basis κ ℝ (GroupLieAlgebra I G)) (X : GroupLieAlgebra I G)
+    (f : adelicSmoothFunctions I G D) :
+    derivedAction I G D (1 ⊗ₜ[ℝ] X) f = ∑ i, ((b.repr X i : ℝ) : ℂ) •
+      representation ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D)
+        (UniversalEnvelopingAlgebra.ι ℂ ((1 : ℂ) ⊗ₜ[ℝ] b i)) f := by
+  conv_lhs => rw [← (b.baseChange ℂ).sum_repr (1 ⊗ₜ[ℝ] X), map_sum, LinearMap.sum_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [representation_ι_apply, lie_eq_derivedAction, Module.Basis.baseChange_repr_tmul,
+    Module.Basis.baseChange_apply, map_smul, LinearMap.smul_apply, Complex.real_smul, mul_one]
+
 local instance instLieGroupOne : LieGroup I 1 G :=
   LieGroup.of_le (m := 1) (n := ∞) (by norm_num)
 
@@ -283,6 +299,32 @@ theorem hasDerivAt_apply_mul_mulInvariantExp_smul (X : GroupLieAlgebra I G)
   rw [← sub_self s] at h
   refine (h.comp_sub_const s s).congr_of_eventuallyEq (.of_forall fun r ↦ ?_)
   simp only [mul_assoc, ← mulInvariantExp_add_smul, add_sub_cancel]
+
+/-- **Iterated differences along a one-parameter subgroup.** The alternating `N`-th difference of
+`s ↦ f (x exp(s X), t)` at the integers `0, …, N` is bounded by any bound for the `N`-th iterated
+derivative of `f` along `X` at the points `(x exp(s X), t)` with `0 ≤ s ≤ N`. -/
+theorem norm_alternating_sum_apply_mul_mulInvariantExp_le (X : GroupLieAlgebra I G)
+    (f : adelicSmoothFunctions I G D) (x : G) (t : D) (N : ℕ) {B : ℝ} :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    (∀ s ∈ Set.Icc (0 : ℝ) N, ‖((derivedAction I G D (1 ⊗ₜ[ℝ] X) ^ N) f).val
+      (x * mulInvariantExp (I := I) (G := G) (s • X), t)‖ ≤ B) →
+    ‖∑ j ∈ Finset.range (N + 1), (-1 : ℂ) ^ j * N.choose j *
+      f.val (x * mulInvariantExp (I := I) (G := G) ((j : ℝ) • X), t)‖ ≤ B := by
+  intro _ hB
+  let h (i : ℕ) (s : ℝ) : ℂ := ((derivedAction I G D (1 ⊗ₜ[ℝ] X) ^ i) f).val
+    (x * mulInvariantExp (I := I) (G := G) (s • X), t)
+  have hd (i s) : HasDerivAt (h i) (h (i + 1) s) s := by
+    simpa only [h, pow_succ', mul_apply_eq_comp] using
+      hasDerivAt_apply_mul_mulInvariantExp_smul X ((derivedAction I G D (1 ⊗ₜ[ℝ] X) ^ i) f) x t s
+  have hsum := neg_one_pow_mul_fwdDiff_iter_eq_alternating_sum N (h 0) (1 : ℝ) 0
+  simp only [zero_add, nsmul_eq_mul, mul_one] at hsum
+  have hle := norm_fwdDiff_iter_le_of_forall_hasDerivWithinAt (k := N) (x := 0)
+    (fun i _ s _ ↦ (hd i s).hasDerivWithinAt) zero_le_one (by simpa using hB)
+  rw [one_pow, one_mul] at hle
+  have h0 (s : ℝ) : f.val (x * mulInvariantExp (I := I) (G := G) (s • X), t) = h 0 s := by
+    simp only [h, pow_zero, one_apply_eq_self]
+  simp only [h0]
+  rwa [← hsum, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
 
 section Translation
 
@@ -403,46 +445,94 @@ theorem derivedAction_mem_of_forall_rightTranslate_mem [T2Space G]
 
 end Translation
 
+section LeftEquivariant
+
+variable {Δ : Subgroup (G × D)} {χ : Δ →* ℂˣ}
+
+/-- The functions that transform by a character under left multiplication by `Δ` are stable under
+the complexified Lie algebra. -/
+theorem derivedAction_mem_leftEquivariant {f : adelicSmoothFunctions I G D}
+    (hf : f ∈ leftEquivariant I χ) (X : ℂ ⊗[ℝ] GroupLieAlgebra I G) :
+    derivedAction I G D X f ∈ leftEquivariant I χ := by
+  rw [mem_leftEquivariant_iff_slice] at hf ⊢
+  intro δ t
+  rw [slice_derivedAction, slice_derivedAction, ← Lie.lie_eq_complexLeftInvariantDerivation,
+    ← Lie.lie_eq_complexLeftInvariantDerivation, Lie.smoothLeftTranslate_lie, hf δ, lie_smul]
+
+variable (I χ) in
+/-- The functions that transform by `χ` under left multiplication by `Δ`, as a module for the
+complexified Lie algebra. -/
+def leftEquivariantLieSubmodule :
+    LieSubmodule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D) where
+  toSubmodule := leftEquivariant I χ
+  lie_mem {X _} hf := by
+    rw [lie_eq_derivedAction]
+    exact derivedAction_mem_leftEquivariant hf X
+
+@[simp]
+theorem mem_leftEquivariantLieSubmodule {f : adelicSmoothFunctions I G D} :
+    f ∈ leftEquivariantLieSubmodule I χ ↔ f ∈ leftEquivariant I χ :=
+  Iff.rfl
+
+@[simp]
+theorem leftEquivariantLieSubmodule_toSubmodule :
+    (leftEquivariantLieSubmodule I χ).toSubmodule = leftEquivariant I χ := by rfl
+
+/-- The functions that transform by a character under left multiplication by `Δ` are stable under
+the enveloping algebra. -/
+theorem representation_mem_leftEquivariant {f : adelicSmoothFunctions I G D}
+    (hf : f ∈ leftEquivariant I χ)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
+    representation ℂ _ (adelicSmoothFunctions I G D) u f ∈ leftEquivariant I χ := by
+  let _ := asModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D)
+  rw [← asModule_smul_def]
+  apply mem_leftEquivariantLieSubmodule.mp
+  apply (mem_lieSubmoduleOrderIsoAsModule ℂ _ _).mp
+  exact (lieSubmoduleOrderIsoAsModule ℂ _ _ (leftEquivariantLieSubmodule I χ)).smul_mem u
+    ((mem_lieSubmoduleOrderIsoAsModule ℂ _ _).mpr (mem_leftEquivariantLieSubmodule.mpr hf))
+
+end LeftEquivariant
+
 /-- Left `Γ`-invariant functions are stable under the complexified Lie algebra. -/
 theorem derivedAction_mem_leftInvariant {Γ : Subgroup (G × D)}
     {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ)
     (X : ℂ ⊗[ℝ] GroupLieAlgebra I G) :
     derivedAction I G D X f ∈ leftInvariant I Γ := by
-  rw [mem_leftInvariant_iff_slice] at hf ⊢
-  intro γ hγ t
-  rw [slice_derivedAction, slice_derivedAction, ← Lie.lie_eq_complexLeftInvariantDerivation,
-    ← Lie.lie_eq_complexLeftInvariantDerivation, Lie.smoothLeftTranslate_lie, hf γ hγ]
+  rw [← leftEquivariant_one] at hf ⊢
+  exact derivedAction_mem_leftEquivariant hf X
 
 variable (I) in
-/-- Left-invariant functions as a module for the complexified Lie algebra. -/
+/-- Left-invariant functions as a module for the complexified Lie algebra, the case of the trivial
+character of `leftEquivariantLieSubmodule`. -/
 def leftInvariantLieSubmodule (Γ : Subgroup (G × D)) :
-    LieSubmodule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D) where
-  toSubmodule := leftInvariant I Γ
-  lie_mem {X _} hf := by
-    rw [lie_eq_derivedAction]
-    exact derivedAction_mem_leftInvariant hf X
+    LieSubmodule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D) :=
+  leftEquivariantLieSubmodule I (1 : Γ →* ℂˣ)
+
+/-- For the trivial character, the module of equivariant functions is that of invariant ones. -/
+@[simp]
+theorem leftEquivariantLieSubmodule_one (Γ : Subgroup (G × D)) :
+    leftEquivariantLieSubmodule I (1 : Γ →* ℂˣ) = leftInvariantLieSubmodule I Γ :=
+  (rfl)
 
 @[simp]
 theorem mem_leftInvariantLieSubmodule {Γ : Subgroup (G × D)}
     {f : adelicSmoothFunctions I G D} :
-    f ∈ leftInvariantLieSubmodule I Γ ↔ f ∈ leftInvariant I Γ :=
-  Iff.rfl
+    f ∈ leftInvariantLieSubmodule I Γ ↔ f ∈ leftInvariant I Γ := by
+  rw [← leftEquivariantLieSubmodule_one, mem_leftEquivariantLieSubmodule, leftEquivariant_one]
 
 @[simp]
 theorem leftInvariantLieSubmodule_toSubmodule (Γ : Subgroup (G × D)) :
-    (leftInvariantLieSubmodule I Γ).toSubmodule = leftInvariant I Γ := by rfl
+    (leftInvariantLieSubmodule I Γ).toSubmodule = leftInvariant I Γ := by
+  rw [← leftEquivariantLieSubmodule_one, leftEquivariantLieSubmodule_toSubmodule,
+    leftEquivariant_one]
 
 /-- Left `Γ`-invariant functions are stable under the enveloping algebra. -/
 theorem representation_mem_leftInvariant {Γ : Subgroup (G × D)}
     {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
     representation ℂ _ (adelicSmoothFunctions I G D) u f ∈ leftInvariant I Γ := by
-  let _ := asModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D)
-  rw [← asModule_smul_def]
-  apply mem_leftInvariantLieSubmodule.mp
-  apply (mem_lieSubmoduleOrderIsoAsModule ℂ _ _).mp
-  exact (lieSubmoduleOrderIsoAsModule ℂ _ _ (leftInvariantLieSubmodule I Γ)).smul_mem u
-    ((mem_lieSubmoduleOrderIsoAsModule ℂ _ _).mpr (mem_leftInvariantLieSubmodule.mpr hf))
+  rw [← leftEquivariant_one] at hf ⊢
+  exact representation_mem_leftEquivariant hf u
 
 /-- The enveloping algebra preserves left invariance and the level. -/
 theorem representation_mem_leftInvariantLevel {Γ : Subgroup (G × D)} {J : Subgroup D}

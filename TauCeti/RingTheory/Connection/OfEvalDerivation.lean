@@ -41,7 +41,7 @@ descends the operators to a connection exactly when vertical lifts act by zero.
   `(ofEvalDerivation cov hleib).evalDerivation = cov`.
 * `TauCeti.ModuleConnection.ofEvalDerivation_evalDerivation`:
   `ofEvalDerivation c.evalDerivation c.evalDerivation_leibniz = c`.
-* `TauCeti.ModuleConnection.eq_iff_evalDerivation`: uniqueness via `evalDerivation`.
+* `TauCeti.ModuleConnection.evalDerivation_inj`: uniqueness via `evalDerivation`.
 * `TauCeti.ModuleConnection.isHorizontal_iff_evalDerivation`: horizontality via `evalDerivation`.
 -/
 
@@ -147,11 +147,11 @@ theorem _root_.LinearMap.existsUnique_connection_iff_ker_le
 
 /-- When `Ω[A⁄R]` is projective over `A`, two connections on `M` are equal iff their
 `evalDerivation` maps coincide. -/
-theorem eq_iff_evalDerivation [Module.Projective A Ω[A⁄R]]
+theorem evalDerivation_inj [Module.Projective A Ω[A⁄R]]
     (c₁ c₂ : ModuleConnection (KaehlerDifferential.D R A) M) :
-    c₁ = c₂ ↔ c₁.evalDerivation = c₂.evalDerivation := by
-  refine ⟨fun h ↦ h ▸ rfl, fun h ↦ ext fun m ↦
-    TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_⟩
+    c₁.evalDerivation = c₂.evalDerivation ↔ c₁ = c₂ := by
+  refine ⟨fun h ↦ ext fun m ↦
+    TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_, fun h ↦ h ▸ rfl⟩
   obtain ⟨D, rfl⟩ := (KaehlerDifferential.linearMapEquivDerivation R A).symm.surjective φ
   simpa only [KaehlerDifferential.linearMapEquivDerivation_symm_apply, ← contract_apply,
     ← evalDerivation_eq_contract] using LinearMap.congr_fun (LinearMap.congr_fun h D) m
