@@ -8,16 +8,17 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalAverage
 public import TauCeti.NumberTheory.ModularForms.Adelization.Group
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.FundamentalDomain
 public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Basic
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
-import TauCeti.MeasureTheory.Group.TypeTags
-import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.FundamentalDomain
+import TauCeti.MeasureTheory.Measure.Haar.Matrix.UpperUnitriangular
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
+import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -34,13 +35,14 @@ subgroups `GL₂(ℚ)` and `N(𝔸)` of `GL₂(𝔸)`. Since `GL₂` has only on
 parabolic subgroups over `ℚ`, this is the constant term that decides whether an automorphic form on
 `GL₂` is cuspidal.
 
-If `φ` is right invariant under an open subgroup of `GL₂(𝔸_f)`, its constant term is a mean over a
-compact real interval: for every `u ∈ GL₂(𝔸_f)` there is an integer `m > 0` with
+If `φ` is left invariant under `N(ℚ)` and right invariant under an open subgroup of `GL₂(𝔸_f)`, its
+constant term is a mean over a compact real interval: for every `u ∈ GL₂(𝔸_f)` there is an integer
+`m > 0` with
 
-`φ_N(g u) = m⁻¹ ∫₀ᵐ φ(n(t) g u) dt` for all `g ∈ GL₂(ℝ)`,
+`φ_N(g u) = m⁻¹ ∫₀ᵐ φ(n(t) g u) dt`
 
-where `n(t)` has trivial finite part. This uses the fundamental domain `[0, m) × m Ô` for `ℚ` in
-`𝔸`.
+for all `g ∈ GL₂(ℝ)` such that `t ↦ φ(n(t) g u)` is Borel measurable on `ℝ`, where `n(t)` has
+trivial finite part. This uses the fundamental domain `[0, m) × m Ô` for `ℚ` in `𝔸`.
 
 ## Main definitions
 
@@ -52,6 +54,8 @@ where `n(t)` has trivial finite part. This uses the fundamental domain `[0, m) �
 * `TauCeti.AdelicGL2.compactSpace_unipotentRadical_quotient`: `N(ℚ)` is cocompact in `N(𝔸)`. It is
   discrete because `GL₂(ℚ)` is discrete in `GL₂(𝔸)`, so the general results on
   `Subgroup.constantTerm` apply.
+* `TauCeti.AdelicGL2.isFundamentalDomain_preimage_ratFundamentalDomain`: the matrices `n(a)` with
+  `a ∈ [0, m) × m Ô` are a fundamental domain for `N(ℚ)` in `N(𝔸)`.
 * `TauCeti.AdelicGL2.exists_constantTerm_eq_intervalAverage`: the constant term as a mean over an
   interval.
 * `TauCeti.AdelicGL2.constantTerm_ofRat_mul`: it is left invariant under `B(ℚ)`.
@@ -90,22 +94,9 @@ abbrev constantTerm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-! ### Unipotent matrices and the quotient `N(ℚ) \ N(𝔸)` -/
 
-/-- The components of the adelic matrix `[[1, a], [0, 1]]`. -/
--- Not a simp lemma: Mathlib's simp lemma `upperRightHom_apply` unfolds the left-hand side.
-theorem glEquiv_upperRightHom (a : AdeleRing ℤ ℚ) :
-    glEquiv (upperRightHom a) = (upperRightHom (AdeleRing.ratRealComponent a),
-      upperRightHom a.2) :=
-  glEquiv_eq_of_apply fun i j ↦ by
-    fin_cases i <;> fin_cases j <;> ext <;> simp
-
-/-- The rational matrix `[[1, q], [0, 1]]` in `GL₂(𝔸)`. -/
--- Not a simp lemma, for the same reason.
-theorem ofRat_upperRightHom (q : ℚ) :
-    ofRat (upperRightHom q) = upperRightHom (algebraMap ℚ (AdeleRing ℤ ℚ) q) := by
-  rw [ofRat_def, map_upperRightHom]
-
 /-- The matrix `[[1, a], [0, 1]]` is rational exactly when `a` is. -/
-private theorem upperRight_mem_subgroupOf_iff {a : Multiplicative (AdeleRing ℤ ℚ)} :
+theorem finTwoContinuousMulEquiv_mem_subgroupOf_range_ofRat_iff
+    {a : Multiplicative (AdeleRing ℤ ℚ)} :
     finTwoContinuousMulEquiv a ∈ ofRat.range.subgroupOf unipotentRadical ↔
       ∃ q : ℚ, algebraMap ℚ (AdeleRing ℤ ℚ) q = a.toAdd := by
   rw [Subgroup.mem_subgroupOf, coe_finTwoContinuousMulEquiv_apply]
@@ -118,11 +109,11 @@ private theorem upperRight_mem_subgroupOf_iff {a : Multiplicative (AdeleRing ℤ
 private theorem upperRight_ofAdd_algebraMap_mem (q : ℚ) :
     finTwoContinuousMulEquiv (.ofAdd (algebraMap ℚ (AdeleRing ℤ ℚ) q)) ∈
       ofRat.range.subgroupOf unipotentRadical :=
-  upperRight_mem_subgroupOf_iff.2 ⟨q, rfl⟩
+  finTwoContinuousMulEquiv_mem_subgroupOf_range_ofRat_iff.2 ⟨q, rfl⟩
 
 /-- **A fundamental domain for `N(ℚ)` in `N(𝔸)`**: the matrices `[[1, a], [0, 1]]` with
 `a ∈ [0, m) × m Ô`. -/
-private theorem isFundamentalDomain_preimage_ratFundamentalDomain
+theorem isFundamentalDomain_preimage_ratFundamentalDomain
     {mN : MeasurableSpace unipotentRadical} [BorelSpace unipotentRadical] {m : ℤ} (hm : 0 < m)
     (ν : Measure unipotentRadical) :
     IsFundamentalDomain (ofRat.range.subgroupOf unipotentRadical)
@@ -143,7 +134,7 @@ private theorem isFundamentalDomain_preimage_ratFundamentalDomain
       neg_add_eq_sub] using hq
   · rintro ⟨γ, hγ⟩ hγa
     obtain ⟨b, rfl⟩ := finTwoContinuousMulEquiv.surjective γ
-    obtain ⟨r, hr⟩ := upperRight_mem_subgroupOf_iff.1 hγ
+    obtain ⟨r, hr⟩ := finTwoContinuousMulEquiv_mem_subgroupOf_range_ofRat_iff.1 hγ
     obtain rfl : b = .ofAdd (algebraMap ℚ (AdeleRing ℤ ℚ) r) := hr ▸ (ofAdd_toAdd b).symm
     simp only [Subgroup.smul_def, smul_eq_mul, Set.mem_ofPred_eq, hsmul] at hγa
     have hr' : -r = q := hq' (-r) (by
@@ -186,21 +177,13 @@ private theorem apply_mul_of_mem_ofRat_range_inf {W : Type*}
       ofRat.range.subgroupOf unipotentRadical := by
     rw [ha]
     exact Subgroup.mem_subgroupOf.2 hγ
-  obtain ⟨q, hq⟩ := upperRight_mem_subgroupOf_iff.1 hmem
+  obtain ⟨q, hq⟩ := finTwoContinuousMulEquiv_mem_subgroupOf_range_ofRat_iff.1 hmem
   obtain rfl : upperRightHom a.toAdd = γ :=
     (coe_finTwoContinuousMulEquiv_apply a).symm.trans (congrArg Subtype.val ha)
   rw [← hq, ← ofRat_upperRightHom, hinv]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {φ : GL (Fin 2) (AdeleRing ℤ ℚ) → E}
-
-/-- The real and finite parts of the adelic matrix `[[1, a], [0, 1]]`. -/
-private theorem upperRightHom_eq_ofReal_mul_ofFinite (a : AdeleRing ℤ ℚ) :
-    upperRightHom a =
-      ofReal (upperRightHom (AdeleRing.ratRealComponent a)) * ofFinite (upperRightHom a.2) :=
-  glEquiv.injective <| by
-    rw [map_mul, glEquiv_ofReal, glEquiv_ofFinite, glEquiv_upperRightHom, Prod.mk_mul_mk, mul_one,
-      one_mul]
 
 omit [NormedSpace ℝ E] in
 /-- If `φ(n(t) n_f(b) x) = φ(n(t) x)` for `t ∈ ℝ` and `b ∈ m Ô`, and `t ↦ φ(n(t) x)` is Borel
@@ -254,31 +237,19 @@ private theorem constantTerm_eq_intervalAverage
           φ (ofReal (upperRightHom t) * x))
     (hφ : Measurable[_, borel E] fun t : ℝ ↦ φ (ofReal (upperRightHom t) * x)) :
     constantTerm φ x = ⨍ t in (0 : ℝ)..m, φ (ofReal (upperRightHom t) * x) := by
-  borelize ↥unipotentRadical
-  let e : Multiplicative (AdeleRing ℤ ℚ) ≃ₜ* unipotentRadical := finTwoContinuousMulEquiv
+  borelize (GL (Fin 2) (AdeleRing ℤ ℚ))
   let μ : Measure (AdeleRing ℤ ℚ) := addHaar
-  -- `Multiplicative 𝔸` is `𝔸` with the same topology and measurable sets, and `μ` is read as a
-  -- measure on it.
-  let μ' : Measure (Multiplicative (AdeleRing ℤ ℚ)) := μ
-  have : μ'.IsHaarMeasure := instIsHaarMeasureMultiplicative μ
-  have : (μ'.map e).IsHaarMeasure := e.isHaarMeasure_map μ'
-  have : SecondCountableTopology unipotentRadical :=
-    e.toHomeomorph.symm.isEmbedding.secondCountableTopology
   calc constantTerm φ x
-      = ⨍ n in {u : unipotentRadical | (e.symm u).toAdd ∈ ratFundamentalDomain m},
-          φ (n * x) ∂(μ'.map e) :=
+      = ⨍ u in {u : unipotentRadical |
+          (finTwoContinuousMulEquiv.symm u).toAdd ∈ ratFundamentalDomain m},
+            φ (u * x) ∂finTwoMeasure μ :=
         Subgroup.constantTerm_eq_setAverage
           (isFundamentalDomain_preimage_ratFundamentalDomain hm _)
           (apply_mul_of_mem_ofRat_range_inf hinv) (measurable_apply_coe_mul hinv hm hx hφ)
-    _ = ⨍ a in e ⁻¹' {u : unipotentRadical | (e.symm u).toAdd ∈ ratFundamentalDomain m},
-          φ (e a * x) ∂μ' :=
-        (setAverage_comp_preimage_of_map_eq_smul (a := 1) (e := e.toHomeomorph.toMeasurableEquiv)
-          (one_smul _ _).symm one_ne_zero ENNReal.one_ne_top (fun n ↦ φ (n * x)) _).symm
     _ = ⨍ a in ratFundamentalDomain m, φ (upperRightHom a * x) ∂μ := by
-        simp only [Set.preimage_ofPred_eq, ContinuousMulEquiv.symm_apply_apply, e,
-          coe_finTwoContinuousMulEquiv_apply]
-        -- The two sides differ only in the type tag.
-        rfl
+        rw [setAverage_finTwoMeasure μ fun u ↦ φ (u * x)]
+        simp only [Set.mem_ofPred_eq, ContinuousMulEquiv.symm_apply_apply, toAdd_ofAdd,
+          Set.ofPred_mem_eq, coe_finTwoContinuousMulEquiv_apply]
     _ = ⨍ a in ratFundamentalDomain m,
           φ (ofReal (upperRightHom (AdeleRing.ratRealComponent a)) * x) ∂μ :=
         setAverage_congr_fun (measurableSet_ratFundamentalDomain m) <| .of_forall fun a ha ↦ by
@@ -356,9 +327,6 @@ theorem constantTerm_ofRat_mul
     {b : GL (Fin 2) ℚ} (hb : b 1 0 = 0)
     (x : GL (Fin 2) (AdeleRing ℤ ℚ)) :
     constantTerm φ (ofRat b * x) = constantTerm φ x := by
-  have : SecondCountableTopology unipotentRadical :=
-    (finTwoContinuousMulEquiv (R := AdeleRing ℤ ℚ)).toHomeomorph.symm.isEmbedding
-      |>.secondCountableTopology
   have hN : ofRat b ∈ Subgroup.normalizer
       (unipotentRadical : Set (GL (Fin 2) (AdeleRing ℤ ℚ))) := by
     refine UpperTriangularGroup.le_normalizer_upperUnitriangularGroup _ _

@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.ModularForms.Adelization.ConstantTerm
 public import TauCeti.NumberTheory.ModularForms.Adelization.Growth
 public import TauCeti.NumberTheory.ModularForms.Adelization.Smooth
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Congruence
-import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.Rat.Slash
 import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
 import TauCeti.NumberTheory.ModularForms.QExpansion.Mean
@@ -27,11 +26,12 @@ triangular Borel subgroup, and deduces that `f` vanishes at all cusps exactly wh
 determinants of `J` contain `Ô^×`.
 
 **The constant term.** Let `u ∈ GL₂(𝔸_f)` and let `γ` be a rational matrix with `det γ > 0` and
-`γ_f u ∈ J`; if `det J ⊇ Ô^×`, there is one for every `u`. Put `F = f |ᵤ γ`. For
-`g ∈ GL₂⁺(ℝ)`, the value `φ_N(g u)` is `η(γ_f u) (det g)^{k/2} j(g, i)^{-k}` times the mean of `F`
-over a period, along the horizontal line through `g • i`. If `f` is holomorphic and `F` is bounded
-at `i∞`, this mean is the constant term `F(i∞)` of the `q`-expansion of `F`. For `u = 1` and
-`g = diag(y^{1/2}, y^{-1/2})` the constant term is `a₀ y^{k/2}`, where `f = ∑ aₙ qⁿ`.
+`γ_f u ∈ J`; if `det J ⊇ Ô^×`, there is one for every `u`. Put `F = f |ᵤ γ`. If `f` is Borel
+measurable, then for `g ∈ GL₂⁺(ℝ)` the value `φ_N(g u)` is
+`η(γ_f u) (det g)^{k/2} j(g, i)^{-k}` times the mean of `F` over a period, along the horizontal line
+through `g • i`. If `f` is holomorphic and `F` is bounded at `i∞`, this mean is the constant term
+`F(i∞)` of the `q`-expansion of `F`. For `u = 1` and `g = diag(y^{1/2}, y^{-1/2})` the constant term
+is `a₀ y^{k/2}`, where `f = ∑ aₙ qⁿ`.
 
 **Cuspidality.** As `u` varies, `F` runs through the slash transforms of `f` which represent its
 behaviour at the cusps. So `φ_N = 0` exactly when `f` vanishes at every cusp of
