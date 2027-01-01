@@ -25,24 +25,25 @@ positive* for `θ` and `s` if `∫ f(φ) conj (f(φ ∘ θ)) dμ ≥ 0` for ever
 function `f` of the spins in `s`. The half may contain sites fixed by `θ`: this is the case of a
 reflection through vertices, while a reflection through edges exchanges `s` with its complement.
 
-Product measures that are invariant under `θ` are reflection positive, and reflection positivity
-is preserved by interactions of the form
-`exp (A(φ) + A(φ ∘ θ) + ∑_i u_i(φ) u_i(φ ∘ θ))`, where `A` and the `u_i` are real functions of the
-spins in `s`. The nearest-neighbour interaction with a nonnegative coupling has this form for the
-reflections of an even-sided torus `(ℤ/2Lℤ)^d`, in hyperplanes through vertices and in hyperplanes
-bisecting edges. The spins and the functions `A` and `u_i` may be unbounded.
+Products of σ-finite measures that are invariant under `θ` are reflection positive, and reflection
+positivity is preserved by interactions of the form `exp (A(φ) + A(φ ∘ θ) + ∑_i u_i(φ) u_i(φ ∘ θ))`,
+where `A` and the `u_i` are measurable real functions of the spins in `s`. The nearest-neighbour
+interaction with a nonnegative coupling has this form for the reflections of an even-sided torus
+`(ℤ/2Lℤ)^d`, in hyperplanes through vertices and in hyperplanes bisecting edges. The spins and the
+functions `A` and `u_i` may be unbounded.
 
 ## Main declarations
 
 * `TauCeti.LatticeFieldTheory.IsReflectionPositive μ θ s`: reflection positivity.
-  The defining inequality extends to unbounded functions
+  The defining inequality extends to unbounded measurable functions
   (`IsReflectionPositive.integral_mul_conj_nonneg`).
 * `TauCeti.LatticeFieldTheory.IsReflectionPositive.norm_integral_mul_conj_sq_le`: the
   Cauchy–Schwarz inequality for the form `(f, g) ↦ ∫ f(φ) conj (g(φ ∘ θ)) dμ` on measurable
   functions of the spins in `s`, if the integrands for `(f, f)`, `(g, f)` and `(g, g)` are
   integrable. If the one for `(f, g)` is integrable too, the form is Hermitian on `f` and `g`
   (`IsReflectionPositive.integral_mul_conj_symm`).
-* `TauCeti.LatticeFieldTheory.isReflectionPositive_pi`: product measures are reflection positive.
+* `TauCeti.LatticeFieldTheory.isReflectionPositive_pi`: products of σ-finite measures that are
+  invariant under `θ` are reflection positive.
 * `TauCeti.LatticeFieldTheory.IsReflectionPositive.withDensity_ofReal`: reflection positivity is
   preserved by a nonnegative density of the form `∑_k c_k(φ) conj (c_k(φ ∘ θ))` with integrable
   terms, where the `c_k` are measurable functions of the spins in `s`.
@@ -130,8 +131,8 @@ private theorem integral_mul_conj_mul_nonneg_of_truncation {f W : (V → S) → 
       ((Complex.continuous_conj.tendsto _).comp (hlim (φ ∘ θ)))).mul_const _)) fun n ↦ ?_
   exact h n (hint.mono (hmeas n) (ae_of_all _ (hle n)))
 
-/-- Reflection positivity extends to unbounded functions of the spins in `s`. If the integrand is
-not integrable, the integral is `0` by convention. -/
+/-- Reflection positivity extends to unbounded measurable functions of the spins in `s`. If the
+integrand is not integrable, the integral is `0` by convention. -/
 theorem IsReflectionPositive.integral_mul_conj_nonneg (h : IsReflectionPositive μ θ s)
     {f : (V → S) → ℂ} (hf : Measurable f) (hfs : DependsOn f s) :
     0 ≤ ∫ φ, f φ * conj (f (φ ∘ θ)) ∂μ := by
@@ -268,8 +269,8 @@ private theorem splitEquiv_inr_inr (hθ : Function.Involutive θ) (a : strictHal
 variable [Fintype V] {ν : V → Measure S} [∀ x, SigmaFinite (ν x)]
 
 /-- **Reflection positivity of product measures.** Let `θ` be an involution of the sites and `s` a
-set of sites such that every site of `s` whose reflection lies in `s` is fixed by `θ`. A product
-measure whose factors at `x` and `θ x` agree for `x ∈ s` is reflection positive.
+set of sites such that every site of `s` whose reflection lies in `s` is fixed by `θ`. A product of
+σ-finite measures whose factors at `x` and `θ x` agree for `x ∈ s` is reflection positive.
 
 If `s` contains the sites fixed by `θ` and exactly one site of every other pair `x`, `θ x`, this is
 the case of a reflection through vertices. If `θ` exchanges `s` with its complement, it is the case
@@ -479,9 +480,9 @@ private theorem IsReflectionPositive.integral_mul_cexp_nonneg_of_bound_of_integr
   · simp only [mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, mul_one]
 
 /-- **Reflection positivity with an exponential interaction.** If `μ` is reflection positive and
-`f` and the real functions `u_i` depend only on the spins in `s`, then
-`∫ f(φ) conj (f(φ ∘ θ)) exp (∑_i u_i(φ) u_i(φ ∘ θ)) dμ ≥ 0`. If the integrand is not integrable, the
-integral is `0` by convention. -/
+the function `f` and the real functions `u_i` are measurable and depend only on the spins in `s`,
+then `∫ f(φ) conj (f(φ ∘ θ)) exp (∑_i u_i(φ) u_i(φ ∘ θ)) dμ ≥ 0`. If the integrand is not
+integrable, the integral is `0` by convention. -/
 theorem IsReflectionPositive.integral_mul_exp_nonneg (h : IsReflectionPositive μ θ s)
     (hu : ∀ i, Measurable (u i)) (hus : ∀ i, DependsOn (u i) s) (hf : Measurable f)
     (hfs : DependsOn f s) :
@@ -502,9 +503,10 @@ theorem IsReflectionPositive.integral_mul_exp_nonneg (h : IsReflectionPositive �
     (hfs.indicator hTs) (K := n) (fun φ hφ ↦ Set.mem_of_indicator_ne_zero hφ) hint
 
 /-- **Reflection positivity is preserved by reflection positive interactions.** If `μ` is reflection
-positive and the real functions `A` and `u_i` depend only on the spins in `s`, then the normalised
-measure with density proportional to `exp (A(φ) + A(φ ∘ θ) + ∑_i u_i(φ) u_i(φ ∘ θ))` is reflection
-positive. If this density is not integrable, the tilted measure is `0` by convention. -/
+positive and the real functions `A` and `u_i` are measurable and depend only on the spins in `s`,
+then the normalised measure with density proportional to
+`exp (A(φ) + A(φ ∘ θ) + ∑_i u_i(φ) u_i(φ ∘ θ))` is reflection positive. If this density is not
+integrable, the tilted measure is `0` by convention. -/
 theorem IsReflectionPositive.tilted (h : IsReflectionPositive μ θ s) {A : (V → S) → ℝ}
     (hA : Measurable A) (hAs : DependsOn A s) (hu : ∀ i, Measurable (u i))
     (hus : ∀ i, DependsOn (u i) s) :

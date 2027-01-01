@@ -16,8 +16,9 @@ import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Weighted
 Let `θ` be a reflection of a finite set `V` of sites and `s` a half of `V`: every site lies in `s`
 or is reflected into `s`, and the sites of `s` reflected into `s` are fixed by `θ`. Let `J` be a
 pair coupling that is invariant under `θ`, and suppose that a site strictly inside `s` is coupled
-to a site outside `s` only if the two are exchanged by `θ`, with a nonnegative coupling. Then the
-finite-volume Gibbs measure `μ_{V,J,ρ}` is reflection positive for `θ` and `s`.
+to a site outside `s` only if the two are exchanged by `θ`, with a nonnegative coupling. Then, for a
+σ-finite single-site measure `ρ`, the finite-volume Gibbs measure `μ_{V,J,ρ}` is reflection positive
+for `θ` and `s`.
 
 The periodic nearest-neighbour coupling `J ≥ 0` on an even-sided torus `(ℤ/2Lℤ)^d` satisfies these
 hypotheses both for the reflections in hyperplanes through vertices, where no site strictly inside
@@ -27,7 +28,7 @@ only such pairs are the bisected edges.
 ## Main declarations
 
 * `TauCeti.LatticeFieldTheory.isReflectionPositive_gibbsMeasure`: reflection positivity of the
-  finite-volume Gibbs measures.
+  finite-volume Gibbs measures with a σ-finite single-site measure.
 
 ## References
 
@@ -225,10 +226,11 @@ private theorem dependsOn_innerEnergy (J : Sym2 V → ℝ) (θ : V → V) (s : S
 sites and `s` a set of sites such that every site lies in `s` or is reflected into `s`, and every
 site of `s` reflected into `s` is fixed. Let `J` be a pair coupling invariant under `θ` such that,
 for sites `x` and `y` strictly inside `s`, the coupling between `x` and `θ y` vanishes for `x ≠ y`
-and is nonnegative for `x = y`. Then the Gibbs measure `μ_{V,J,ρ}` is reflection positive.
+and is nonnegative for `x = y`. Then, for a σ-finite single-site measure `ρ`, the Gibbs measure
+`μ_{V,J,ρ}` is reflection positive.
 
-No growth condition on `ρ` is needed: for an unstable triple the Gibbs measure is `0` by
-convention. -/
+Beyond σ-finiteness, no growth condition on `ρ` is needed: for an unstable triple the Gibbs measure
+is `0` by convention. -/
 theorem isReflectionPositive_gibbsMeasure {ρ : Measure ℝ} [SigmaFinite ρ]
     (hθ : Function.Involutive θ) (hs : ∀ x, x ∈ s ∨ θ x ∈ s)
     (hfix : ∀ x ∈ s, θ x ∈ s → θ x = x) (hJ : ∀ x y, x ≠ y → J s(θ x, θ y) = J s(x, y))

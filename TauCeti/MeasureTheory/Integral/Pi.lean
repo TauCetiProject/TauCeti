@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.Marginal
 import TauCeti.Algebra.BigOperators.Perm
 import TauCeti.Data.List.Rotate
+import TauCeti.MeasureTheory.Constructions.Pi.Sum
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
@@ -866,9 +867,9 @@ section ConjugateCopies
 
 open scoped ComplexConjugate ComplexOrder
 
-/-- Split the coordinates of a finite product measure along an equivalence `e` into a common block
-`Z` and two blocks indexed by the same type `Y`, whose factors agree. For a function `g` of the
-common block and of one of the two copies, the integral of `g x y * conj (g x y')` is
+/-- Split the coordinates of a finite product of σ-finite measures along an equivalence `e` into a
+common block `Z` and two blocks indexed by the same type `Y`, whose factors agree. For a function
+`g` of the common block and of one of the two copies, the integral of `g x y * conj (g x y')` is
 nonnegative. If the integrand is not integrable, the integral is `0` by convention. -/
 theorem integral_pi_mul_conj_nonneg {𝕜 κ Z Y S : Type*} [RCLike 𝕜] [Fintype κ]
     [MeasurableSpace S] {ν : κ → Measure S} [∀ i, SigmaFinite (ν i)] (e : Z ⊕ (Y ⊕ Y) ≃ κ)
@@ -881,33 +882,31 @@ theorem integral_pi_mul_conj_nonneg {𝕜 κ Z Y S : Type*} [RCLike 𝕜] [Finty
     ((Sum.inr_injective (α := Z)).comp (Sum.inl_injective (β := Y)))
   have := Fintype.ofFinite Z
   have := Fintype.ofFinite Y
-  let E : (κ → S) ≃ᵐ (Z → S) × (Y → S) × (Y → S) :=
-    ((MeasurableEquiv.piCongrLeft (fun _ : κ ↦ S) e).symm.trans
-      (MeasurableEquiv.sumPiEquivProdPi fun _ : Z ⊕ (Y ⊕ Y) ↦ S)).trans
-      ((MeasurableEquiv.refl _).prodCongr (MeasurableEquiv.sumPiEquivProdPi fun _ : Y ⊕ Y ↦ S))
-  have h1 : MeasurePreserving (MeasurableEquiv.piCongrLeft (fun _ : κ ↦ S) e).symm
-      (Measure.pi ν) (Measure.pi fun i ↦ ν (e i)) :=
-    MeasurePreserving.symm _ (measurePreserving_piCongrLeft (α := fun _ : κ ↦ S) ν e)
-  have h2 : MeasurePreserving (MeasurableEquiv.sumPiEquivProdPi fun _ : Z ⊕ (Y ⊕ Y) ↦ S)
-      (Measure.pi fun i ↦ ν (e i))
-      ((Measure.pi fun z ↦ ν (e (.inl z))).prod (Measure.pi fun i ↦ ν (e (.inr i)))) :=
-    measurePreserving_sumPiEquivProdPi fun i ↦ ν (e i)
-  have h3 : MeasurePreserving (MeasurableEquiv.sumPiEquivProdPi fun _ : Y ⊕ Y ↦ S)
-      (Measure.pi fun i ↦ ν (e (.inr i)))
-      ((Measure.pi fun y ↦ ν (e (.inr (.inl y)))).prod
-        (Measure.pi fun y ↦ ν (e (.inr (.inl y))))) := by
-    simpa only [hν] using measurePreserving_sumPiEquivProdPi fun i ↦ ν (e (.inr i))
-  have hE : MeasurePreserving E (Measure.pi ν) ((Measure.pi fun z ↦ ν (e (.inl z))).prod
-      ((Measure.pi fun y ↦ ν (e (.inr (.inl y)))).prod
-        (Measure.pi fun y ↦ ν (e (.inr (.inl y)))))) :=
-    ((MeasurePreserving.id _).prod h3).comp (h2.comp h1)
-  have E_apply (φ : κ → S) : E φ = (fun z ↦ φ (e (.inl z)),
-      fun y ↦ φ (e (.inr (.inl y))), fun y ↦ φ (e (.inr (.inr y)))) := by
-    ext i <;> simp [E, MeasurableEquiv.piCongrLeft, MeasurableEquiv.sumPiEquivProdPi,
-      MeasurableEquiv.prodCongr]
-  have key := hE.integral_comp' fun p ↦ g p.1 p.2.1 * conj (g p.1 p.2.2)
-  simp only [E_apply] at key
-  exact (integral_prod_mul_conj_nonneg g).trans_eq key.symm
+  -- Join the two copies, then join them with the common block along `e`.
+  let E₁ : (Z → S) × (Y ⊕ Y → S) ≃ᵐ (κ → S) :=
+    (MeasurableEquiv.sumPiEquivProdPi fun _ : Z ⊕ (Y ⊕ Y) ↦ S).symm.trans
+      (MeasurableEquiv.arrowCongr' e (.refl S))
+  let E₂ : (Y → S) × (Y → S) ≃ᵐ (Y ⊕ Y → S) :=
+    (MeasurableEquiv.sumPiEquivProdPi fun _ : Y ⊕ Y ↦ S).symm
+  have hE₁_apply : ⇑E₁ = fun p ↦ Sum.elim p.1 p.2 ∘ e.symm :=
+    MeasurableEquiv.coe_sumPiEquivProdPi_symm_trans_arrowCongr' e
+  have hE₂_apply (p : (Y → S) × (Y → S)) : E₂ p = Sum.elim p.1 p.2 := by
+    ext (y | y) <;> simp [E₂, MeasurableEquiv.coe_sumPiEquivProdPi_symm]
+  have hE₁ : MeasurePreserving E₁ ((Measure.pi fun z ↦ ν (e (.inl z))).prod
+      (Measure.pi fun i ↦ ν (e (.inr i)))) (Measure.pi ν) := by
+    rw [hE₁_apply]
+    exact measurePreserving_sumElim_comp_symm ν e
+  have hE₂ : MeasurePreserving E₂ ((Measure.pi fun y ↦ ν (e (.inr (.inl y)))).prod
+      (Measure.pi fun y ↦ ν (e (.inr (.inl y))))) (Measure.pi fun i ↦ ν (e (.inr i))) := by
+    simpa only [hν] using
+      measurePreserving_sumPiEquivProdPi_symm (X := fun _ ↦ S) fun i ↦ ν (e (.inr i))
+  have key := (hE₁.comp ((MeasurePreserving.id _).prod hE₂)).integral_comp
+    (((MeasurableEquiv.refl _).prodCongr E₂).trans E₁).measurableEmbedding fun φ : κ → S ↦
+      g (fun z ↦ φ (e (.inl z))) (fun y ↦ φ (e (.inr (.inl y)))) *
+        conj (g (fun z ↦ φ (e (.inl z))) fun y ↦ φ (e (.inr (.inr y))))
+  simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id_eq, hE₁_apply, hE₂_apply,
+    Equiv.symm_apply_apply, Sum.elim_inl, Sum.elim_inr] at key
+  exact (integral_prod_mul_conj_nonneg g).trans_eq key
 
 end ConjugateCopies
 

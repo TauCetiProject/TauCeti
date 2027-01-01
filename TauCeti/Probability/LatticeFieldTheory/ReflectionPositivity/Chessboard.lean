@@ -8,8 +8,6 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Chessboard
 public import TauCeti.Probability.LatticeFieldTheory.ReflectionPositivity.Basic
 
-import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
-
 /-!
 # The chessboard estimate
 
@@ -19,8 +17,9 @@ edges for which `μ` is reflection positive. Then measurable real functions `f_v
 satisfy the *chessboard estimate*
 `|∫ ∏_v f_v(φ_v) dμ| ^ |V| ≤ ∏_w ∫ ∏_v f_w(φ_v) dμ`,
 if all products `∏_v f_{k(v)}(φ_v)` with `k : V → V` are integrable; for a finite measure this holds
-for bounded functions. In particular the measure of the event that `φ_v ∈ E_v` for all sites `v` is
-controlled by the measures of the constant events that `φ_v ∈ E_w` for all sites `v`.
+for bounded functions. In particular, if `μ` is finite and the sets `E_v` of spins are measurable,
+the measure of the event that `φ_v ∈ E_v` for all sites `v` is controlled by the measures of the
+constant events that `φ_v ∈ E_w` for all sites `v`.
 
 On the discrete torus `(ℤ/2Lℤ)^d` the reflections in the hyperplanes bisecting edges separate all
 pairs of neighbours. The hypothesis of at least two sites excludes the one-point torus, on which
@@ -202,9 +201,10 @@ theorem chessboard_of_bounded [IsFiniteMeasure μ] [Nontrivial V] (hG : G.Precon
 
 /-- **The chessboard estimate for events.** Let `μ` be a finite measure on the spin configurations
 of a finite connected graph, and suppose that any two neighbours are separated by a reflection
-through edges for which `μ` is reflection positive. Then the measure of the configurations with
-`φ_v ∈ E_v` for all `v`, raised to the power `|V|`, is at most the product over the sites `w` of the
-measures of the configurations with `φ_v ∈ E_w` for all `v`. -/
+through edges for which `μ` is reflection positive. Let `E_v` be measurable sets of spins. Then the
+measure of the configurations with `φ_v ∈ E_v` for all `v`, raised to the power `|V|`, is at most
+the product over the sites `w` of the measures of the configurations with `φ_v ∈ E_w` for all
+`v`. -/
 theorem measureReal_univ_pi_pow_card_le [IsFiniteMeasure μ] (hG : G.Preconnected)
     (hμ : ∀ ⦃v w⦄, G.Adj v w → ∃ θ s, G.IsEdgeReflection θ s ∧ IsReflectionPositive μ θ s ∧
       (v ∈ s ↔ w ∉ s))
