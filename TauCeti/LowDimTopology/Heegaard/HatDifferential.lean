@@ -142,6 +142,12 @@ theorem mem_hatDomains_iff : D ∈ H.hatDomains χ x y ↔
       H.maslovIndex χ x y D = 1 :=
   Iff.rfl
 
+/-- A domain counted by the hat differential is not zero, since the zero domain has Maslov index
+zero. -/
+theorem ne_zero_of_mem_hatDomains (hD : D ∈ H.hatDomains χ x y) : D ≠ 0 := by
+  rintro rfl
+  simpa using (mem_hatDomains_iff.mp hD).2.2.2
+
 /-- A domain counted by the hat differential of `H` avoids all the basepoints, so it is counted
 by the hat differential of the diagram that keeps only some of them. -/
 theorem hatDomains_subset_hatDomains_withBasepoints {W : Type*} (ι : W → Basepoint)

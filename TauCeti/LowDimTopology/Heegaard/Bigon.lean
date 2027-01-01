@@ -121,8 +121,8 @@ theorem IsCrossingSign.crossBeta_alphaStep_eq_of_cornerCount_eq_two (hσ : H.IsC
   (((regionAt_eq_iff_of_cornerCount_eq_two h).mp
     (hσ.regionAt_crossAlpha_betaStep c)).resolve_left (ne_of_not_isPositive_iff (by simp))).symm
 
-/-- From a corner of a bigon the steps along the two curves, taken in either order, lead to the
-opposite quadrant. -/
+/-- From a corner of a bigon, a step along the `β`-curve followed by a step along the `α`-curve
+leads to the opposite quadrant. -/
 theorem IsCrossingSign.alphaStep_betaStep_eq_opposite_of_cornerCount_eq_two
     (hσ : H.IsCrossingSign σ) (h : H.cornerCount (H.regionAt c) = 2) :
     H.alphaStep (H.betaStep σ c) = c.opposite := by

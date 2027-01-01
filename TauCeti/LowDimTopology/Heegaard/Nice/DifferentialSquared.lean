@@ -68,11 +68,6 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 
 /-! ### Domains moving disjoint sets of curves -/
 
-/-- A counted domain is not zero. -/
-private theorem ne_zero_of_mem_hatDomains (hD : D ∈ H.hatDomains χ x y) : D ≠ 0 := by
-  rintro rfl
-  simpa using (mem_hatDomains_iff.mp hD).2.2.2
-
 /-- If on every `α`-curve at most one of two successive counted domains moves the point, then the
 second domain can be made first. The two decompositions of the sum obtained in this way are
 different. -/

@@ -878,11 +878,10 @@ private theorem gridCorner_eq_and_eq (hA : H.IsSweptDomain σ χ x y A a k₁ l)
     refine H.alphaStep_pow_ne_opposite (H.gridCorner σ a 0 l) (k₂ + k₁) ?_
     rw [← e, ← gridCorner_add_left, add_zero, gridCorner_add_left, ← hr, ← gridCorner_add_left,
       add_zero]
-  have hs : H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ 0 = a := by
-    have := (hB.isQuadGrid hN hσ).gridCorner_gridCorner hσ.isCrossingSign 0 (i₀ := k₂) (j₀ := 0)
-      (j := l) le_rfl le_rfl
-    rw [zero_add, add_zero, hq, gridCorner_zero_left, gridCorner_zero_left] at this
-    exact (H.betaStep σ ^ l).injective this
+  have hs : H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ 0 = a :=
+    (H.betaStep σ ^ l).injective <| by
+      rw [(hB.isQuadGrid hN hσ).betaStep_pow_gridCorner hσ.isCrossingSign le_rfl le_rfl, add_zero,
+        hq, gridCorner_zero_left]
   refine ⟨hs, H.point_injective <| funext fun i => ?_⟩
   by_cases h₁ : i = H.alpha a.point
   · rw [h₁, hA.point_start, ← hα₀, hB.point_right, hs]

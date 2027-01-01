@@ -357,16 +357,7 @@ private theorem gridCorner_eq_opposite (hσ : H.IsCrossingSign σ) (hB : H.IsEmp
     rw [e (2 * k + 1), hσ.alphaStep_pow_eq_opposite_betaStep (k := k) (i := 0)
       (fun i hi => e i ▸ hB.isSquareAt i hi) (e k ▸ hB.cornerCount_eq_two) (by omega),
       opposite_opposite, gridCorner_zero_succ, pow_zero, Equiv.Perm.one_apply]
-  have h₁ : (H.betaStep σ ^ m) (H.gridCorner σ c (2 * k + 1) (l - m)) =
-      H.gridCorner σ c (2 * k + 1) l := by
-    have := hg.gridCorner_gridCorner hσ 0 (i₀ := 2 * k + 1) (j₀ := l - m) (j := m) le_rfl (by omega)
-    rwa [gridCorner_zero_left, zero_add, Nat.add_sub_cancel' hm] at this
-  have h₂ : (H.alphaStep ^ i) (H.gridCorner σ c (2 * k + 1 - i) (l - m)) =
-      H.gridCorner σ c (2 * k + 1) (l - m) := by
-    rw [← gridCorner_add_left, Nat.add_sub_cancel' hi]
-  rw [← add_zero i, gridCorner_add_left, add_comm, ← gridCorner_gridCorner_zero_left, h₀,
-    gridCorner_zero_left, ← h₁, betaStep_pow_opposite_betaStep_pow, ← h₂,
-    alphaStep_pow_opposite_alphaStep_pow, add_zero]
+  rw [add_comm (l + 1) m, ← gridCorner_gridCorner_zero_left, h₀, hg.gridCorner_opposite hσ hi hm]
 
 omit [Fintype Region] in
 /-- The top row of the grid covering a bigon twice is the first row, turned by a half turn. -/
@@ -425,7 +416,8 @@ private theorem quadDomain_eq (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSig
       sum_congr rfl fun i hi => (hB.isSquareAt i (mem_range.mp hi)).quadCell_eq
     have h₃ : H.quadCell (H.gridCorner σ c k l) =
         (2 : ℤ) • Pi.single (H.regionAt (H.gridCorner σ c k l)) 1 := by
-      rw [quadCell_def, ite_eq_left hB.cornerCount_eq_two, ← Pi.single_smul, smul_eq_mul, mul_one]
+      rw [quadCell_of_cornerCount_eq_two hB.cornerCount_eq_two, ← Pi.single_smul, smul_eq_mul,
+        mul_one]
     simp only [sum_range_one, gridCorner_gridCorner_zero_left, zero_add]
     rw [h₁, h₂, h₃]
     simp only [two_smul]
