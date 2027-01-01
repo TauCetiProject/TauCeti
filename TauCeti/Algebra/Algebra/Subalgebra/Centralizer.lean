@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Centralizer
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import Mathlib.Algebra.Algebra.Subalgebra.Tower
+public import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.Algebra.Central.TensorProduct
 import TauCeti.Algebra.Group.Center
+import TauCeti.Algebra.Group.Subgroup.Centralizer
 
 /-!
 # Centralizers of subsets of an algebra
@@ -29,6 +32,11 @@ import TauCeti.Algebra.Group.Center
   centralizer of `s` to the centralizer of any subset `t` of `f '' s`.
 * `AlgHom.centralizer_image_of_adjoin_eq_top`: if `s` generates `A`, the centralizer of `f '' s`
   equals the centralizer of `Set.range f`.
+* `AlgHom.centralizerSingletonMap`: for an algebra `S` over `R`, an `R`-algebra homomorphism `f`
+  into an `S`-algebra restricts to a homomorphism from the centralizer of `x` over `R` to the
+  centralizer of `f x` over `S`.
+* `Subalgebra.unitsCentralizerSingletonEquiv`: the centralizer of a unit `u` in the group of units
+  is the group of units of the centralizer of `u` in the algebra.
 * `Subalgebra.center_tensorProduct_eq_range_of_free`: for a commutative algebra `A` that is free as
   a module, the center of `A ⊗ B` is the range of `id ⊗ (Z(B) ↪ B)`.
 -/
@@ -83,6 +91,40 @@ theorem center_tensorProduct_eq_range_of_free (R A B : Type*) [CommSemiring R] [
     exact sup_le (Algebra.TensorProduct.includeLeft_map_center_le R A B)
       (Algebra.TensorProduct.includeRight_map_center_le R A B)
 
+section Units
+
+variable {A : Type*} [Semiring A] (R : Type*) [CommSemiring R] [Algebra R A] (u : Aˣ)
+
+/-- The centralizer of a unit `u` in the group of units of an algebra is the group of units of the
+centralizer of `u` in the algebra. -/
+def unitsCentralizerSingletonEquiv :
+    Subgroup.centralizer {u} ≃* (centralizer R {(u : A)})ˣ where
+  toFun w :=
+    { val := ⟨(w : Aˣ), mem_centralizer_singleton_iff.2
+        (TauCeti.mem_centralizer_singleton_iff_commute_val.1 w.property)⟩
+      inv := ⟨(w⁻¹ : Subgroup.centralizer {u}).val, mem_centralizer_singleton_iff.2
+        (TauCeti.mem_centralizer_singleton_iff_commute_val.1 (w⁻¹).property)⟩
+      val_inv := Subtype.ext (by simp)
+      inv_val := Subtype.ext (by simp) }
+  invFun v := ⟨Units.map (centralizer R {(u : A)}).val v,
+    TauCeti.mem_centralizer_singleton_iff_commute_val.2
+      (mem_centralizer_singleton_iff.1 v.val.property)⟩
+  left_inv _ := Subtype.ext (Units.ext rfl)
+  right_inv _ := Units.ext (Subtype.ext rfl)
+  map_mul' _ _ := Units.ext (Subtype.ext rfl)
+
+@[simp]
+theorem coe_unitsCentralizerSingletonEquiv_apply (w : Subgroup.centralizer {u}) :
+    ((unitsCentralizerSingletonEquiv R u w : centralizer R {(u : A)}) : A) = (w : Aˣ) :=
+  (rfl)
+
+@[simp]
+theorem coe_unitsCentralizerSingletonEquiv_symm_apply (v : (centralizer R {(u : A)})ˣ) :
+    (((unitsCentralizerSingletonEquiv R u).symm v : Aˣ) : A) = (v : centralizer R {(u : A)}) :=
+  (rfl)
+
+end Units
+
 /-- Every value of a multiplicative homomorphism from a commutative magma into an `R`-algebra lies
 in the subalgebra centralizer of its range. -/
 @[simp]
@@ -118,6 +160,23 @@ noncomputable def centralizerMap (f : A →ₐ[R] B) {s : Set A} {t : Set B} (h 
 theorem centralizerMap_apply_coe (f : A →ₐ[R] B) {s : Set A} {t : Set B} (h : t ⊆ f '' s)
     (c : Subalgebra.centralizer R s) : (f.centralizerMap h c : B) = f c := by
   simp [centralizerMap]
+
+/-- Let `f : A →ₐ[R] B` be a homomorphism into an algebra `B` over an `R`-algebra `S`. It restricts
+to an `R`-algebra homomorphism from the centralizer of `x`, an `R`-subalgebra of `A`, to the
+centralizer of `f x`, an `S`-subalgebra of `B`. -/
+def centralizerSingletonMap (S : Type*) [CommSemiring S] [Algebra R S] [Algebra S B]
+    [IsScalarTower R S B] (f : A →ₐ[R] B) (x : A) :
+    Subalgebra.centralizer R {x} →ₐ[R] Subalgebra.centralizer S {f x} :=
+  (f.comp (Subalgebra.centralizer R {x}).val).codRestrict
+    ((Subalgebra.centralizer S {f x}).restrictScalars R) fun c ↦
+      Subalgebra.mem_centralizer_singleton_iff.2
+        ((Subalgebra.mem_centralizer_singleton_iff.1 c.property).map f)
+
+@[simp]
+theorem coe_centralizerSingletonMap (S : Type*) [CommSemiring S] [Algebra R S] [Algebra S B]
+    [IsScalarTower R S B] (f : A →ₐ[R] B) (x : A) (c : Subalgebra.centralizer R {x}) :
+    (f.centralizerSingletonMap S x c : B) = f c :=
+  (rfl)
 
 /-- If `s` generates `A`, the centralizer of `f '' s` equals the centralizer of the range of
 `f`. -/
