@@ -9,16 +9,17 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.RationalPoint
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
+import TauCeti.AlgebraicGeometry.Curves.Picard.AbelJacobiBaseChange
 
 /-!
 # The group of rational points of the Jacobian of a pointed curve
 
 Let `X` be a smooth proper geometrically connected curve over a field `k` with a rational point
-`x₀`. Through the fibre of `X` over the identity of `Spec k` (`identityFiberIso`), the `k`-points
-of the degree-zero Picard component are the degree-zero line-bundle classes on `X` itself.
-This identifies the group of `k`-points of the
-Jacobian of `X` with `Pic⁰ X`; a `k`-point is read as a section over `𝟙_ (Over (Spec k))` through
-`specSectionsMulEquiv`.
+`x₀`. The equivalence `picardComponentIdEquivOfSection` identifies the `k`-points of the
+degree-zero Picard component with the degree-zero line-bundle classes on `X` itself, compatibly
+with the group laws. This identifies the group of `k`-points of the Jacobian of `X` with
+`Pic⁰ X`; a `k`-point is read as a section over `𝟙_ (Over (Spec k))`
+through `specSectionsMulEquiv` and transported along `jacobian_toOver` by `Hom.mulEquivCongrRight`.
 
 ## Main declarations
 
@@ -48,117 +49,34 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
   [GeometricallyConnected (X ↘ Spec (.of k))]
 
-private theorem jacobianToPicardComponent_mul
-    (φ ψ : 𝟙_ (Over (Spec (.of k))) ⟶ (jacobian (X ↘ Spec (.of k))).toOver) :
-    (φ * ψ) ≫ eqToHom (jacobian_toOver (X ↘ Spec (.of k))) =
-      (φ ≫ eqToHom (jacobian_toOver (X ↘ Spec (.of k)))) *
-        (ψ ≫ eqToHom (jacobian_toOver (X ↘ Spec (.of k)))) := by
-  apply (picardComponentZeroRepresentableBy (X ↘ Spec (.of k))).homEquiv.injective
-  rw [← jacobianRepresentableBy_homEquiv, jacobianRepresentableBy_homEquiv_mul,
-    jacobianRepresentableBy_homEquiv, jacobianRepresentableBy_homEquiv,
-    picardComponentZeroRepresentableBy_homEquiv_mul]
-
-/-- Transport of sections of the Jacobian to morphisms into the degree-zero Picard component,
-as a group isomorphism. -/
-private def jacobianToPicardComponentMulEquiv :
-    (𝟙_ (Over (Spec (.of k))) ⟶ (jacobian (X ↘ Spec (.of k))).toOver) ≃*
-      (Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) 0) where
-  toFun φ := φ ≫ eqToHom (jacobian_toOver (X ↘ Spec (.of k)))
-  invFun φ := φ ≫ eqToHom (jacobian_toOver (X ↘ Spec (.of k))).symm
-  left_inv φ := by simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
-  right_inv φ := by simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
-  map_mul' := jacobianToPicardComponent_mul
-
-@[simp]
-private theorem jacobianToPicardComponentMulEquiv_apply
-    (φ : 𝟙_ (Over (Spec (.of k))) ⟶ (jacobian (X ↘ Spec (.of k))).toOver) :
-    jacobianToPicardComponentMulEquiv φ = φ ≫ eqToHom (jacobian_toOver (X ↘ Spec (.of k))) :=
-  rfl
-
 -- Both are needed to state `LineBundleClass.picZero k X`; no instance can derive them, since
 -- `k` is not determined by `X`.
 variable [IsIntegral X] [Fact (∀ y : X, Order.coheight y ≤ 1)]
 
-private local instance : (pullback (𝟙 (Spec (.of k))) (X ↘ Spec (.of k))).Over (Spec (.of k)) :=
-  ⟨pullback.fst _ _⟩
-
-private local instance :
-    IsProper (pullback (𝟙 (Spec (.of k))) (X ↘ Spec (.of k)) ↘ Spec (.of k)) :=
-  inferInstanceAs (IsProper (pullback.fst (𝟙 (Spec (.of k))) (X ↘ Spec (.of k))))
-
-private local instance :
-    Fact (∀ y : ↥(pullback (𝟙 (Spec (.of k))) (X ↘ Spec (.of k))), Order.coheight y ≤ 1) :=
-  ⟨fun y ↦ by
-    rw [← coheight_eq_of_isOpenImmersion
-      (pullback.snd (𝟙 (Spec (.of k))) (X ↘ Spec (.of k)))]
-    exact coheight_le_of_relativeDimensionLE_of_field (X ↘ Spec (.of k)) _⟩
-
-private local instance : (identityFiberIso (X ↘ Spec (.of k))).hom.IsOver (Spec (.of k)) :=
-  ⟨identityFiberIso_hom_comp _⟩
-
-private abbrev identityFiberZeroHom :=
-  picardComponentZeroToLineBundleClassOfSection (X ↘ Spec (.of k)) (𝟙 _)
-    (identityFiberPoint (X ↘ Spec (.of k)) hx₀) (identityFiberPoint_fst (X ↘ Spec (.of k)) hx₀)
-
-private def fiberRangeAddEquiv :
-    Additive (identityFiberZeroHom hx₀).range ≃+
-      LineBundleClass.picZero k (pullback (𝟙 (Spec (.of k))) (X ↘ Spec (.of k))) where
-  toFun a := ⟨Additive.ofMul (a.toMul : LineBundleClass _), by
-    rw [LineBundleClass.mem_picZero_iff, toMul_ofMul]
-    exact (mem_range_picardComponentZeroToLineBundleClassOfSection_iff _ _ _ _ _).1
-      a.toMul.property⟩
-  invFun a := Additive.ofMul ⟨a.val.toMul,
-    (mem_range_picardComponentZeroToLineBundleClassOfSection_iff _ _ _ _ _).2 (by
-      have h := a.property
-      rw [LineBundleClass.mem_picZero_iff] at h
-      exact h)⟩
-  left_inv a := by
-    apply Additive.toMul.injective
-    exact Subtype.ext (toMul_ofMul _)
-  right_inv a := Subtype.ext (ofMul_toMul _)
-  map_add' a b := Subtype.ext (ofMul_mul _ _)
-
-omit [Fact (∀ y : X, Order.coheight y ≤ 1)] in
-@[simp]
-private theorem coe_fiberRangeAddEquiv (a : Additive (identityFiberZeroHom hx₀).range) :
-    (fiberRangeAddEquiv hx₀ a :
-        Additive (LineBundleClass (pullback (𝟙 (Spec (.of k))) (X ↘ Spec (.of k))))) =
-      Additive.ofMul ((a.toMul : (identityFiberZeroHom hx₀).range) :
-        LineBundleClass (pullback (𝟙 (Spec (.of k))) (X ↘ Spec (.of k)))) :=
-  rfl
-
+/-- The rational points of the degree-zero Picard component form the additive group `Pic⁰ X`,
+through `picardComponentIdEquivOfSection`. -/
 private def picardComponentZeroIdAddEquiv :
     Additive (Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) 0) ≃+
-      LineBundleClass.picZero k X :=
-  ((MulEquiv.toAdditive (MonoidHom.ofInjective
-      (picardComponentZeroToLineBundleClassOfSection_injective (X ↘ Spec (.of k)) (𝟙 _)
-        (identityFiberPoint (X ↘ Spec (.of k)) hx₀)
-        (identityFiberPoint_fst (X ↘ Spec (.of k)) hx₀)))).trans
-    (fiberRangeAddEquiv hx₀)).trans
-      (LineBundleClass.picZeroPullbackAddEquiv (k := k)
-        (identityFiberIso (X ↘ Spec (.of k)))).symm
-
-private theorem coe_picardComponentZeroIdAddEquiv
-    (φ : Additive (Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) 0)) :
-    (picardComponentZeroIdAddEquiv hx₀ φ : Additive (LineBundleClass X)) =
-      Additive.ofMul (LineBundleClass.pullback (identityFiberIso (X ↘ Spec (.of k))).inv
-        (identityFiberZeroHom hx₀ φ.toMul)) := by
-  rw [picardComponentZeroIdAddEquiv, AddEquiv.trans_apply,
-    LineBundleClass.coe_picZeroPullbackAddEquiv_symm_apply, AddEquiv.trans_apply]
-  simp [MonoidHom.ofInjective_apply, picardComponentZeroToLineBundleClassOfSection_apply]
-
-/-- The `k`-points of an abelian variety as sections over the tensor unit. -/
-private def pointsAddEquivSections :
-    (jacobian (X ↘ Spec (.of k))).Points k ≃+
-      Additive (𝟙_ (Over (Spec (.of k))) ⟶ (jacobian (X ↘ Spec (.of k))).toOver) :=
-  (specSectionsMulEquiv k (jacobian (X ↘ Spec (.of k))).toOver).symm.toAdditive
-
-omit [IsIntegral X] [Fact (∀ y : X, Order.coheight y ≤ 1)] in
-@[simp]
-private theorem pointsAddEquivSections_apply (P : (jacobian (X ↘ Spec (.of k))).Points k) :
-    pointsAddEquivSections P =
-      Additive.ofMul ((specSectionsMulEquiv k (jacobian (X ↘ Spec (.of k))).toOver).symm P.toMul) :=
-  rfl
+      LineBundleClass.picZero k X where
+  toFun φ := ⟨Additive.ofMul (picardComponentIdEquivOfSection hx₀ 0 φ.toMul).val,
+    (LineBundleClass.mem_picZero_iff k).2 (picardComponentIdEquivOfSection hx₀ 0 φ.toMul).property⟩
+  invFun a := Additive.ofMul ((picardComponentIdEquivOfSection hx₀ 0).symm
+    ⟨a.val.toMul, (LineBundleClass.mem_picZero_iff k).1 a.property⟩)
+  left_inv φ := by simp
+  right_inv a := by
+    apply Subtype.ext
+    simp
+  map_add' φ ψ := by
+    apply Subtype.ext
+    let : (pullback (𝟙 (Spec (.of k))) (X ↘ Spec (.of k))).Over (Spec (.of k)) :=
+      ⟨pullback.fst _ _⟩
+    -- Addition in `Additive` is the product of the underlying monoids, and the value of the
+    -- equivalence is the class given by `picardComponentIdEquivOfSection`.
+    change Additive.ofMul (picardComponentIdEquivOfSection hx₀ 0 (φ.toMul * ψ.toMul)).val =
+      Additive.ofMul ((picardComponentIdEquivOfSection hx₀ 0 φ.toMul).val *
+        (picardComponentIdEquivOfSection hx₀ 0 ψ.toMul).val)
+    simp only [coe_picardComponentIdEquivOfSection,
+      ← picardComponentZeroToLineBundleClassOfSection_apply, map_mul, LineBundleClass.pullback_mul]
 
 /-- **The rational points of the Jacobian of a pointed curve are its group `Pic⁰`.** Let `X` be a
 smooth proper geometrically connected curve over `k` with a rational point `x₀`. This sends a
@@ -166,9 +84,10 @@ smooth proper geometrically connected curve over `k` with a rational point `x₀
 points becomes tensor product of line bundles. -/
 def jacobianPointsAddEquivPicZero :
     (jacobian (X ↘ Spec (.of k))).Points k ≃+ LineBundleClass.picZero k X :=
-  pointsAddEquivSections.trans <|
-    (MulEquiv.toAdditive (jacobianToPicardComponentMulEquiv (k := k) (X := X))).trans
-      (picardComponentZeroIdAddEquiv hx₀)
+  (specSectionsMulEquiv k (jacobian (X ↘ Spec (.of k))).toOver).symm.toAdditive.trans <|
+    (Hom.mulEquivCongrRight (eqToIso (jacobian_toOver (X ↘ Spec (.of k))))
+      (𝟙_ (Over (Spec (.of k))))).toAdditive.trans
+        (picardComponentZeroIdAddEquiv hx₀)
 
 /-- The class assigned to a `k`-point of the Jacobian is the line-bundle class on `X` of the
 corresponding point of the degree-zero Picard component. -/
@@ -176,15 +95,14 @@ corresponding point of the degree-zero Picard component. -/
 theorem coe_jacobianPointsAddEquivPicZero
     (P : (jacobian (X ↘ Spec (.of k))).Points k) :
     (jacobianPointsAddEquivPicZero hx₀ P : Additive (LineBundleClass X)).toMul =
-      LineBundleClass.pullback (identityFiberIso (X ↘ Spec (.of k))).inv
-        (picardComponentEquivOfSection (X ↘ Spec (.of k)) (𝟙 _)
-          (identityFiberPoint (X ↘ Spec (.of k)) hx₀)
-          (identityFiberPoint_fst (X ↘ Spec (.of k)) hx₀) 0
-          ((specSectionsMulEquiv k (jacobian (X ↘ Spec (.of k))).toOver).symm P.toMul ≫
-            eqToHom (jacobian_toOver (X ↘ Spec (.of k))))).val := by
-  rw [jacobianPointsAddEquivPicZero, AddEquiv.trans_apply, AddEquiv.trans_apply,
-    coe_picardComponentZeroIdAddEquiv, toMul_ofMul]
-  simp [picardComponentZeroToLineBundleClassOfSection_apply]
+      (picardComponentIdEquivOfSection hx₀ 0
+        ((specSectionsMulEquiv k (jacobian (X ↘ Spec (.of k))).toOver).symm P.toMul ≫
+          eqToHom (jacobian_toOver (X ↘ Spec (.of k))))).val := by
+  -- Unfolding the composite gives the degree-zero equivalence applied to the transported section.
+  change (picardComponentIdEquivOfSection hx₀ 0
+    (Hom.mulEquivCongrRight (eqToIso (jacobian_toOver (X ↘ Spec (.of k)))) _
+      ((specSectionsMulEquiv k (jacobian (X ↘ Spec (.of k))).toOver).symm P.toMul))).val = _
+  congr 2
 
 /-- The class on `X` assigned to a rational point `P` of the Jacobian represents, on the fibre
 over the identity, the same section of the relative Picard sheaf as `P` does under
@@ -201,9 +119,7 @@ theorem relativePicardToFppfSheaf_app_mk_jacobianPointsAddEquivPicZero
                 (pullback.snd (𝟙 (Spec (.of k))) (X ↘ Spec (.of k)))
                 (jacobianPointsAddEquivPicZero hx₀ P : Additive (LineBundleClass X)).toMul)),
           by
-            rw [coe_jacobianPointsAddEquivPicZero, ← identityFiberIso_hom,
-              LineBundleClass.pullback_comp,
-              Iso.hom_inv_id, LineBundleClass.pullback_id,
+            rw [coe_jacobianPointsAddEquivPicZero, pullback_picardComponentIdEquivOfSection,
               relativePicardToFppfSheaf_app_mk_picardComponentEquivOfSection]
             exact ((picardComponentRepresentableBy (X ↘ Spec (.of k)) 0).homEquiv _).prop⟩ =
       (jacobianRepresentableBy (X ↘ Spec (.of k))).homEquiv
@@ -212,8 +128,7 @@ theorem relativePicardToFppfSheaf_app_mk_jacobianPointsAddEquivPicZero
   congr 1
   apply Subtype.ext
   dsimp only
-  rw [coe_jacobianPointsAddEquivPicZero, ← identityFiberIso_hom, LineBundleClass.pullback_comp,
-    Iso.hom_inv_id, LineBundleClass.pullback_id,
+  rw [coe_jacobianPointsAddEquivPicZero, pullback_picardComponentIdEquivOfSection,
     relativePicardToFppfSheaf_app_mk_picardComponentEquivOfSection]
 
 /-- The Abel–Jacobi image of the base point is the zero point of the Jacobian, so its class in
@@ -229,23 +144,8 @@ theorem jacobianPointsAddEquivPicZero_basePoint_comp_abelJacobi :
   apply Additive.toMul.injective
   rw [toMul_ofMul, toMul_zero]
   have h : basePoint hx₀ (𝟙_ (Over (Spec (.of k)))) ≫
-      abelJacobi (X ↘ Spec (.of k)) hx₀ (jacobianRepresentableBy (X ↘ Spec (.of k))) = 1 := by
-    apply (jacobianToPicardComponentMulEquiv (k := k) (X := X)).injective
-    rw [map_one]
-    apply (picardComponentZeroHomMulEquiv (X ↘ Spec (.of k)) _).injective
-    rw [map_one]
-    apply Multiplicative.toAdd.injective
-    rw [picardComponentZeroHomMulEquiv_toAdd, jacobianToPicardComponentMulEquiv_apply]
-    -- `homEquiv` is taken at `Over.mk (𝟙 _)`, which is `𝟙_ (Over _)` only up to unfolding the
-    -- cartesian monoidal structure of `Over`; `change` restates it at `𝟙_ _` so that
-    -- `jacobianRepresentableBy_homEquiv` applies.
-    change (picardComponentZeroRepresentableBy (X ↘ Spec (.of k))).homEquiv
-      ((basePoint hx₀ (𝟙_ (Over (Spec (.of k)))) ≫
-        abelJacobi (X ↘ Spec (.of k)) hx₀ (jacobianRepresentableBy _)) ≫
-          eqToHom (jacobian_toOver _)) = _
-    rw [← jacobianRepresentableBy_homEquiv, homEquiv_basePoint_comp_abelJacobi]
-    -- The unit of `AddCommGrpCat.toCommGrp.obj M` is `Multiplicative.ofAdd 0`.
-    rfl
+      abelJacobi (X ↘ Spec (.of k)) hx₀ (jacobianRepresentableBy (X ↘ Spec (.of k))) = 1 :=
+    (isAlbanese_abelJacobi_jacobian (f := X ↘ Spec (.of k)) (hx₀ := hx₀)).comp_eq_one
   rw [h]
   simp
 

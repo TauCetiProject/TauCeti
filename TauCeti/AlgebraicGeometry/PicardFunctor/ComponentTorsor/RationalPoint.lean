@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+public import TauCeti.AlgebraicGeometry.Pullback.Identity
 
 /-!
 # Points of the Picard components over a field with a rational point
@@ -43,6 +44,9 @@ need not be the class of a line bundle on `X_k`; for the pointless real conic, `
 
 * `TauCeti.AlgebraicGeometry.picardComponentEquivOfSection`: the `k`-points of `Picᵈ_{X/S}` are
   the line-bundle classes of degree `d` on `X_k`;
+* `TauCeti.AlgebraicGeometry.picardComponentIdEquivOfSection`: the `k`-points of `Picᵈ_{X/k}`, for
+  an integral scheme `X` over `k` with a rational point, are the line-bundle classes of degree `d`
+  on `X` itself;
 * `TauCeti.AlgebraicGeometry.picardComponentZeroToLineBundleClassOfSection`: the injective group
   homomorphism from the `k`-points of `Pic⁰_{X/S}` to `Pic(X_k)`, whose range is the degree-zero
   classes (`TauCeti.AlgebraicGeometry.mem_range_picardComponentZeroToLineBundleClassOfSection_iff`);
@@ -166,44 +170,6 @@ lemma picardComponentRepresentableBy_homEquiv_picardComponentEquivOfSection_symm
     Equiv.apply_symm_apply]
 
 end Degree
-
-/-! ### The fibre over the identity -/
-
-section IdentityFiber
-
-variable {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S)
-
-/-- The fibre of `f : X ⟶ S` over the identity of `S` is `X`, through the second projection. -/
-def identityFiberIso : pullback (𝟙 S) f ≅ X :=
-  asIso (pullback.snd (𝟙 S) f)
-
-@[simp]
-lemma identityFiberIso_hom : (identityFiberIso f).hom = pullback.snd (𝟙 S) f :=
-  asIso_hom _
-
-lemma identityFiberIso_hom_comp : (identityFiberIso f).hom ≫ f = pullback.fst (𝟙 S) f := by
-  rw [identityFiberIso_hom, ← pullback.condition, Category.comp_id]
-
-lemma identityFiberIso_inv_comp : (identityFiberIso f).inv ≫ pullback.fst (𝟙 S) f = f :=
-  (Iso.inv_comp_eq _).2 (identityFiberIso_hom_comp f).symm
-
-/-- The fibre of a morphism from an integral scheme over the identity of its base is integral. -/
-instance isIntegral_pullback_id [IsIntegral X] : IsIntegral (pullback (𝟙 S) f) :=
-  isIntegral_of_isOpenImmersion (pullback.snd (𝟙 S) f)
-
-/-- A section `x₀` of `f` as a section of the fibre of `f` over the identity of `S`. -/
-def identityFiberPoint : S ⟶ pullback (𝟙 S) f :=
-  pullback.lift (𝟙 S) x₀ (by rw [Category.id_comp, hx₀])
-
-@[simp]
-lemma identityFiberPoint_fst : identityFiberPoint f hx₀ ≫ pullback.fst (𝟙 S) f = 𝟙 S :=
-  pullback.lift_fst _ _ _
-
-@[simp]
-lemma identityFiberPoint_snd : identityFiberPoint f hx₀ ≫ pullback.snd (𝟙 S) f = x₀ :=
-  pullback.lift_snd _ _ _
-
-end IdentityFiber
 
 /-! ### The points of `Picᵈ` of a pointed scheme over a field -/
 
