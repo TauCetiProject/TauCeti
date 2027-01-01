@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Complex.Convex
 public import Mathlib.Analysis.Complex.LocallyUniformLimit
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
@@ -62,7 +63,10 @@ Integrating the geometric series `(x - 1)⁻¹ = ∑ₙ x ^ (-(n + 1))` against 
 (`Complex.digamma_add_eulerMascheroniConstant_eq_integral`), which is DLMF 5.9.16 after the
 substitution `x ↦ 1 / x`. The termwise integration is justified by dominated convergence, with
 the bound `Complex.norm_inv_sub_cpow_neg_div_sub_one_le` on the integrand, which also gives its
-integrability `Complex.integrableOn_inv_sub_cpow_neg_div_sub_one`.
+integrability `Complex.integrableOn_inv_sub_cpow_neg_div_sub_one`. The real forms are
+`Real.digamma_add_eulerMascheroniConstant_eq_integral` and
+`Real.integrableOn_inv_sub_rpow_neg_div_sub_one`. By Euler's reflection formula, the integrals for
+`ψ(a)` and `ψ(1 - a)` differ by `-π cot (π a)` (`Real.integral_inv_sub_rpow_neg_div_sub_one_sub`).
 
 ## References
 
@@ -635,5 +639,46 @@ theorem tendsto_deriv_digamma_atTop : Tendsto (deriv digamma) atTop (𝓝 0) := 
   · filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
     simpa only [Function.comp_apply, id_eq, ← sub_eq_add_neg, sub_add_cancel, one_div] using
       deriv_digamma_add_one_le (sub_pos.mpr hx)
+
+/-- At a real exponent the integrand of Gauss' integral for digamma is real. -/
+private theorem ofReal_inv_sub_rpow_neg_div_sub_one (a : ℝ) {x : ℝ} (hx : 0 ≤ x) :
+    (((x⁻¹ - x ^ (-a)) / (x - 1) : ℝ) : ℂ) =
+      ((x : ℂ)⁻¹ - (x : ℂ) ^ (-(a : ℂ))) / ((x : ℂ) - 1) := by
+  simp only [ofReal_div, ofReal_sub, ofReal_inv, ofReal_one, ofReal_cpow hx, ofReal_neg]
+
+/-- For `0 < a`, the integrand `(x⁻¹ - x ^ (-a)) / (x - 1)` of Gauss' integral for real digamma is
+integrable on `(1, ∞)`. -/
+theorem integrableOn_inv_sub_rpow_neg_div_sub_one {a : ℝ} (ha : 0 < a) :
+    IntegrableOn (fun x : ℝ ↦ (x⁻¹ - x ^ (-a)) / (x - 1)) (Ioi 1) := by
+  have h := Complex.integrableOn_inv_sub_cpow_neg_div_sub_one (s := (a : ℂ)) (by simpa using ha)
+  refine IntegrableOn.congr_fun h.re (fun x (hx : 1 < x) ↦ ?_) measurableSet_Ioi
+  rw [← ofReal_inv_sub_rpow_neg_div_sub_one a (zero_le_one.trans hx.le)]
+  exact ofReal_re _
+
+/-- Gauss' integral for real digamma: for `0 < a`,
+`ψ(a) + γ = ∫_{x > 1} (x⁻¹ - x ^ (-a)) / (x - 1) dx`. -/
+theorem digamma_add_eulerMascheroniConstant_eq_integral {a : ℝ} (ha : 0 < a) :
+    digamma a + eulerMascheroniConstant =
+      ∫ x in Ioi (1 : ℝ), (x⁻¹ - x ^ (-a)) / (x - 1) := by
+  apply ofReal_injective
+  rw [ofReal_add, ← Complex.digamma_ofReal,
+    Complex.digamma_add_eulerMascheroniConstant_eq_integral (by simpa using ha),
+    ← integral_complex_ofReal]
+  exact setIntegral_congr_fun measurableSet_Ioi fun x (hx : 1 < x) ↦
+    (ofReal_inv_sub_rpow_neg_div_sub_one a (zero_le_one.trans hx.le)).symm
+
+/-- For `0 < a < 1` the difference of Gauss' integrals for `ψ(a)` and `ψ(1 - a)` is
+`-π cot (π a)`, by Euler's reflection formula. -/
+theorem integral_inv_sub_rpow_neg_div_sub_one_sub {a : ℝ} (ha : 0 < a) (ha1 : a < 1) :
+    (∫ x in Ioi (1 : ℝ), (x⁻¹ - x ^ (-a)) / (x - 1)) -
+      ∫ x in Ioi (1 : ℝ), (x⁻¹ - x ^ (-(1 - a))) / (x - 1) = -(π * cot (π * a)) := by
+  have h := Complex.digamma_one_sub (s := (a : ℂ)) fun n hn ↦
+    TauCeti.ne_intCast_of_mem_Ioo_zero_one ⟨ha, ha1⟩ n (by exact_mod_cast hn)
+  rw [← digamma_add_eulerMascheroniConstant_eq_integral ha,
+    ← digamma_add_eulerMascheroniConstant_eq_integral (sub_pos.2 ha1)]
+  apply ofReal_injective
+  push_cast [← Complex.digamma_ofReal]
+  rw [h]
+  ring
 
 end Real
