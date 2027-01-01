@@ -62,13 +62,15 @@ universe u
 variable {k : Type u} [Field k] (A : AbelianVariety k)
 
 open LineBundleClass hiding mk in
-/-- Let `D` be an effective Cartier divisor on an abelian variety over a field, with
-ideal sheaf `I`, and let `a` be a rational point. The sum of the inverse images of `D` under
-translation by `a` and by its inverse is linearly equivalent to `2D`. -/
-theorem exists_isEffectiveCartier_mk_eq_sq {I : A.toScheme.IdealSheafData}
+/-- Let `D` be an effective Cartier divisor on an abelian variety over a field, with ideal sheaf
+`I`, and let `a` be a rational point. There is an effective Cartier divisor linearly equivalent to
+`2D` whose complement is the intersection of the preimages of the complement of `D` under
+translation by `a` and by `a⁻¹`. -/
+theorem exists_isEffectiveCartier_mk_dual_eq_mk_tensorProduct {I : A.toScheme.IdealSheafData}
     (hI : I.IsEffectiveCartier) (a : 𝟙_ (Over (Spec (.of k))) ⟶ A.toOver) :
     ∃ (J : A.toScheme.IdealSheafData) (hJ : J.IsEffectiveCartier),
-      LineBundleClass.mk hJ.toInvertibleSheaf = LineBundleClass.mk hI.toInvertibleSheaf ^ 2 ∧
+      LineBundleClass.mk hJ.toInvertibleSheaf.dual =
+        LineBundleClass.mk (hI.toInvertibleSheaf.dual.tensorProduct hI.toInvertibleSheaf.dual) ∧
       J.support.compl = ((mulRight a).hom.left ⁻¹ᵁ I.support.compl) ⊓
         ((mulRight a⁻¹).hom.left ⁻¹ᵁ I.support.compl) := by
   have (a : 𝟙_ (Over (Spec (.of k))) ⟶ A.toOver) : IsIso (mulRight a).hom.left :=
@@ -76,7 +78,8 @@ theorem exists_isEffectiveCartier_mk_eq_sq {I : A.toScheme.IdealSheafData}
   have hJ (a : 𝟙_ (Over (Spec (.of k))) ⟶ A.toOver) :
       (I.comap (mulRight a).hom.left).IsEffectiveCartier := hI.comap _
   refine ⟨_, isEffectiveCartier_mul (hJ a) (hJ a⁻¹), ?_, ?_⟩
-  · rw [mk_toInvertibleSheaf_mul (hJ a) (hJ a⁻¹), ← hI.pullback_mk_toInvertibleSheaf (hJ a),
+  · rw [← inv_mk, mk_tensorProduct, ← inv_mk, ← _root_.mul_inv_rev, ← pow_two,
+      mk_toInvertibleSheaf_mul (hJ a) (hJ a⁻¹), ← hI.pullback_mk_toInvertibleSheaf (hJ a),
       ← hI.pullback_mk_toInvertibleSheaf (hJ a⁻¹),
       pullback_mulRight_mul_pullback_mulRight_inv (cubeClass_eq_one _) a]
   · rw [support_mul, ← compl_support_comap, ← compl_support_comap]
@@ -126,6 +129,25 @@ theorem iSup_preimage_mulRight_inf_preimage_mulRight_inv
   · exact (mulRight q).hom.left.mem_preimage.mpr (hpoint q ▸ hamem.1)
   · exact (mulRight q⁻¹).hom.left.mem_preimage.mpr (hpoint q⁻¹ ▸ hinv ▸ hamem.2)
 
+/-- **The opposite translates of an effective divisor have no common point.** Let `D` be an
+effective Cartier divisor on an abelian variety over an algebraically closed field. There is a
+family of effective Cartier divisors linearly equivalent to `2D`, indexed by the rational points,
+whose complements cover the abelian variety. The complement of the divisor at `a` is the
+intersection of the preimages of the complement of `D` under translation by `a` and by `a⁻¹`. -/
+theorem exists_isEffectiveCartier_iSup_compl_support_eq_top {I : A.toScheme.IdealSheafData}
+    (hI : I.IsEffectiveCartier) :
+    ∃ (J : (𝟙_ (Over (Spec (.of k))) ⟶ A.toOver) → A.toScheme.IdealSheafData)
+      (hJ : ∀ a, (J a).IsEffectiveCartier),
+      (∀ a, LineBundleClass.mk (hJ a).toInvertibleSheaf.dual =
+        LineBundleClass.mk (hI.toInvertibleSheaf.dual.tensorProduct hI.toInvertibleSheaf.dual)) ∧
+      (∀ a, (J a).support.compl = ((mulRight a).hom.left ⁻¹ᵁ I.support.compl) ⊓
+        ((mulRight a⁻¹).hom.left ⁻¹ᵁ I.support.compl)) ∧
+      ⨆ a, (J a).support.compl = ⊤ := by
+  choose J hJ hL hcompl using A.exists_isEffectiveCartier_mk_dual_eq_mk_tensorProduct hI
+  refine ⟨J, hJ, hL, hcompl, ?_⟩
+  simpa only [hcompl] using A.iSup_preimage_mulRight_inf_preimage_mulRight_inv
+    ⟨genericPoint A.toScheme, hI.genericPoint_notMem_support⟩
+
 open LineBundleClass hiding mk in
 private theorem isAmple_sq_of_isAffineOpen_support_compl {I : A.toScheme.IdealSheafData}
     (hI : I.IsEffectiveCartier) (hU : IsAffineOpen I.support.compl) :
@@ -133,21 +155,14 @@ private theorem isAmple_sq_of_isAffineOpen_support_compl {I : A.toScheme.IdealSh
   have (a : 𝟙_ (Over (Spec (.of k))) ⟶ A.toOver) : IsIso (mulRight a).hom.left :=
     (Over.forget (Spec (.of k))).map_isIso (mulRight a).hom
   have := Scheme.IsSeparated.of_isSeparated A.toOver.hom
-  choose J hJ hclass hcompl using A.exists_isEffectiveCartier_mk_eq_sq hI
-  let L := hI.toInvertibleSheaf.dual.tensorProduct hI.toInvertibleSheaf.dual
-  have hL (a : 𝟙_ (Over (Spec (.of k))) ⟶ A.toOver) :
-      LineBundleClass.mk (hJ a).toInvertibleSheaf.dual = LineBundleClass.mk L := by
-    rw [← inv_mk, hclass, mk_tensorProduct, ← inv_mk, pow_two, _root_.mul_inv_rev]
+  obtain ⟨J, hJ, hL, hcompl, hcover⟩ := A.exists_isEffectiveCartier_iSup_compl_support_eq_top hI
   have hA (a : 𝟙_ (Over (Spec (.of k))) ⟶ A.toOver) : IsAffineOpen (J a).support.compl := by
     rw [hcompl]
     exact (hU.preimage _).inf (hU.preimage _)
-  have hcover : (⨆ a, (J a).support.compl) = ⊤ := by
-    have hU₀ : (I.support.compl : Set A.toScheme).Nonempty :=
-      ⟨genericPoint A.toScheme, hI.genericPoint_notMem_support⟩
-    simpa only [hcompl] using A.iSup_preimage_mulRight_inf_preimage_mulRight_inv hU₀
   have : CompactSpace A.toScheme := QuasiCompact.compactSpace_of_compactSpace A.toOver.hom
-  simpa only [L, mk_tensorProduct, pow_two] using
-    L.isAmple_of_isAffineOpen_support_compl J hJ hL hA hcover
+  simpa only [mk_tensorProduct, pow_two] using
+    (hI.toInvertibleSheaf.dual.tensorProduct
+      hI.toInvertibleSheaf.dual).isAmple_of_isAffineOpen_support_compl J hJ hL hA hcover
 
 open LineBundleClass hiding mk in
 /-- Over an algebraically closed field, an affine Cartier complement on an abelian variety has
@@ -170,16 +185,12 @@ theorem isAmple_of_isAffineOpen_support_compl {I : A.toScheme.IdealSheafData}
     (LineBundleClass.mk hI.toInvertibleSheaf.dual).IsAmple := by
   let K := AlgebraicClosure k
   let g := A.baseChangeπ K
-  have H := A.isPullback_baseChangeπ K
-  have : Flat g := MorphismProperty.of_isPullback (P := @Flat) H.flip inferInstance
-  have : IsAffineHom g :=
-    MorphismProperty.of_isPullback (P := @IsAffineHom) H.flip (isAffineHom_of_isAffine _)
   have hI' : (I.comap g).IsEffectiveCartier := hI.comap g
   have hU' : IsAffineOpen (I.comap g).support.compl := by
     rw [compl_support_comap]
     exact hU.preimage g
-  refine IsAmple.of_isPullback_of_faithfullyFlat H ?_
-  rw [← inv_mk, pullback_inv, hI.pullback_mk_toInvertibleSheaf hI', inv_mk]
+  refine IsAmple.of_isPullback_of_faithfullyFlat (A.isPullback_baseChangeπ K) ?_
+  rw [hI.pullback_mk_toInvertibleSheaf_dual hI']
   exact (A.baseChange K).isAmple_of_isAffineOpen_support_compl_of_isAlgClosed hI' hU'
 
 /-- **Every abelian variety carries an ample line bundle**, over any field. -/

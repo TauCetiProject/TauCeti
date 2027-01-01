@@ -11,18 +11,21 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.Torsion.Divisibility
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Translation
+import TauCeti.GroupTheory.Divisible.Basic
 
 /-!
 # Degrees on curves in an abelian variety are invariant under translation
 
 Let `A` be an abelian variety over an algebraically closed field `K`, let `C` be a proper integral
 curve over `K`, possibly singular, with a morphism `i : C ⟶ A`, and let `c` be a line-bundle class
-on `A`. Then the degree of `c` along `i` is the degree along `i` of every translate `t_x^* c`
-(`TauCeti.AlgebraicGeometry.AbelianVariety.intersectionNumber_pullback_mulRight`).
+on `A`. Then the degree of `c` along `i` is the degree of `c` along the composite of `i` with every
+translation `t_x`, that is the degree of `t_x^* c` along `i`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.intersectionNumber_comp_mulRight`).
 
 By the theorem of the cube, the class of `t_x^* c ⊗ c⁻¹` is additive in `x`, so its degree along
 `i` is a homomorphism from the group `A(K)` to the integers. The group `A(K)` is divisible, and a
-homomorphism from a divisible group to the integers is zero.
+homomorphism from a divisible group to the integers is zero
+(`AddMonoidHom.eq_zero_of_isDivisibleBy_nat`).
 
 ## References
 
@@ -49,31 +52,22 @@ variable {K : Type u} [Field K] [IsAlgClosed K] (A : AbelianVariety K)
 every proper integral curve. -/
 theorem intersectionNumber_pairing_toUnit_comp (x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) :
     intersectionNumber K i (pairing (G := A.toOver) c (𝟙 A.toOver) (toUnit A.toOver ≫ x)) = 0 := by
-  let f (x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) : ℤ :=
-    intersectionNumber K i (pairing (G := A.toOver) c (𝟙 A.toOver) (toUnit A.toOver ≫ x))
-  have hmul (x y) : f (x * y) = f x + f y := by
-    simp only [f]
-    rw [MonObj.comp_mul, pairing_mul_right_of_cubeClass_eq_one (cubeClass_eq_one c)]
-    exact intersectionNumber_mul_of_isIntegral K i _ _
-  let φ : (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) →* Multiplicative ℤ :=
-    MonoidHom.mk' (fun x ↦ Multiplicative.ofAdd (f x)) fun x y ↦ by rw [hmul, ofAdd_add]
-  have hpow (y) (n : ℕ) : f (y ^ n) = n * f y := by
-    have h := congrArg Multiplicative.toAdd (map_pow φ y n)
-    simpa only [φ, MonoidHom.mk'_apply, toAdd_pow, toAdd_ofAdd, nsmul_eq_mul] using h
-  -- The value at `x` is divisible by every positive integer, as `x` is.
-  obtain ⟨y, hy⟩ := A.exists_pow_eq_of_ne_zero (Nat.succ_ne_zero (f x).natAbs) x
-  refine Int.eq_zero_of_abs_lt_dvd (m := ((f x).natAbs.succ : ℕ)) ⟨f y, ?_⟩ ?_
-  · rw [← hpow, hy]
-  · rw [Int.abs_eq_natAbs]
-    exact_mod_cast Nat.lt_succ_self _
+  have : IsRootableBy (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) ℕ :=
+    ⟨fun x _ hn ↦ A.exists_pow_eq_of_ne_zero hn x⟩
+  let f : Additive (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) →+ ℤ :=
+    AddMonoidHom.mk' (fun x ↦ intersectionNumber K i
+      (pairing (G := A.toOver) c (𝟙 A.toOver) (toUnit A.toOver ≫ x.toMul))) fun x y ↦ by
+        rw [toMul_add, MonObj.comp_mul, pairing_mul_right_of_cubeClass_eq_one (cubeClass_eq_one c)]
+        exact intersectionNumber_mul_of_isIntegral K i _ _
+  exact DFunLike.congr_fun f.eq_zero_of_isDivisibleBy_nat (Additive.ofMul x)
 
 /-- **Degrees are invariant under translation.** On an abelian variety over an algebraically closed
-field, a line-bundle class and its pullback under translation by a point have the same degree
-along every morphism from a proper integral curve. -/
-theorem intersectionNumber_pullback_mulRight (x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) :
-    intersectionNumber K i (pullback (GrpObj.mulRight x).hom.left c) =
-      intersectionNumber K i c := by
-  rw [pullback_mulRight (G := A.toOver) c x, intersectionNumber_mul_of_isIntegral,
-    intersectionNumber_pairing_toUnit_comp, add_zero]
+field, a line-bundle class has the same degree along a morphism from a proper integral curve and
+along its composite with the translation by a point. -/
+@[simp↓]
+theorem intersectionNumber_comp_mulRight (x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) :
+    intersectionNumber K (i ≫ (GrpObj.mulRight x).hom.left) c = intersectionNumber K i c := by
+  rw [← intersectionNumber_pullback, pullback_mulRight (G := A.toOver) c x,
+    intersectionNumber_mul_of_isIntegral, intersectionNumber_pairing_toUnit_comp, add_zero]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

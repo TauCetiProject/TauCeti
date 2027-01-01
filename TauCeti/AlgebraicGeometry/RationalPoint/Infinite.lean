@@ -35,16 +35,8 @@ theorem infinite_of_topologicalKrullDim_pos {K : Type u} [Field K] [IsAlgClosed 
     Infinite (𝟙_ (Over (Spec (.of K))) ⟶ X) := by
   by_contra hfin
   rw [not_infinite_iff_finite] at hfin
-  set S := Set.range (pointValue : (𝟙_ (Over (Spec (.of K))) ⟶ X) → X.left)
-  have hS : S.Finite := Set.finite_range _
-  have hcl : S ⊆ closedPoints X.left := by
-    rintro _ ⟨p, rfl⟩
-    exact TauCeti.AlgebraicGeometry.isClosed_singleton_of_section (Over.w p)
-  -- A finite set of closed points is closed and discrete, and `S` is dense, so `X` is discrete.
-  have huniv : S = Set.univ := (hS.isClosed_of_subset_closedPoints hcl).closure_eq.symm.trans
-    (denseRange_pointValue X).closure_range
-  have hdisc := hS.isDiscrete_of_subset_closedPoints hcl
-  rw [huniv, isDiscrete_univ_iff] at hdisc
-  exact hdim.not_ge (topologicalKrullDim_zero_of_discreteTopology X.left)
+  refine (denseRange_pointValue X).infinite_of_subset_closedPoints ?_ hdim (Set.finite_range _)
+  rintro _ ⟨p, rfl⟩
+  exact TauCeti.AlgebraicGeometry.isClosed_singleton_of_section (Over.w p)
 
 end CategoryTheory.Over

@@ -54,8 +54,8 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [GeometricallyConnected (X ↘ Spec (.of k))]
 
 open LineBundleClass hiding mk in
-/-- Let `L` be a line bundle of degree less than `g - 1` without nonzero sections. If a rational
-point `p` is not a zero of some section of `Ω ⊗ L⁻¹`, then `L(p)` has no nonzero sections. -/
+/-- Let `L` be a line bundle without nonzero sections. If a rational point `p` is not a zero of some
+section of `Ω ⊗ L⁻¹`, then `L(p)` has no nonzero sections. -/
 private theorem finrank_cohomology_zero_eq_zero_of_notMem_support (L : InvertibleSheaf X)
     (h₀ : finrank k (Cohomology L.obj 0) = 0) {p : Spec (.of k) ⟶ X}
     (hp : p ≫ X ↘ Spec (.of k) = 𝟙 _) (hI : p.ker.IsEffectiveCartier)

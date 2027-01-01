@@ -36,7 +36,7 @@ vanishing on `S` and sending `d` to `c`.
 
 An element that has roots of every order lies in every subgroup of finite index. Hence a subgroup of
 finite index contains every rootable subgroup, and the image of every homomorphism from a rootable
-group.
+group. Likewise every additive homomorphism from an `ℕ`-divisible additive monoid to `ℤ` is zero.
 
 ## Main definitions
 
@@ -51,6 +51,8 @@ group.
 
 * `Subgroup.IsRootable.le_of_finiteIndex`, `MonoidHom.range_le_of_isRootableBy`: a subgroup of
   finite index contains the rootable subgroups and the images of rootable groups.
+* `AddMonoidHom.eq_zero_of_isDivisibleBy_nat`: additive homomorphisms from an `ℕ`-divisible additive
+  monoid to `ℤ` are zero.
 * `AddSubgroup.exists_addMonoidHom_eq_zero_and_apply_eq`,
   `TauCeti.exists_addMonoidHom_apply_eq_zero_and_apply_eq`: additive homomorphisms `L →+ A` into a
   `ℤ`-divisible group vanishing on a subgroup `S` (or on `a`) and taking a prescribed value at an
@@ -158,6 +160,17 @@ theorem MonoidHom.range_le_of_isRootableBy {G A : Type*} [Group G] [Group A] [Is
   rw [MonoidHom.range_eq_map]
   exact ((Subgroup.isRootable_top_iff.mpr fun _ hn ↦ IsRootableBy.surjective_pow A ℕ hn).map
     f).le_of_finiteIndex N
+
+/-- **Every additive homomorphism from a divisible additive monoid to the integers is zero**: its
+values are divisible by every positive integer. -/
+theorem AddMonoidHom.eq_zero_of_isDivisibleBy_nat {A : Type*} [AddMonoid A] [IsDivisibleBy A ℕ]
+    (f : A →+ ℤ) : f = 0 := by
+  ext x
+  obtain ⟨y, hy⟩ := IsDivisibleBy.exists_div x (Nat.succ_ne_zero (f x).natAbs)
+  refine Int.eq_zero_of_abs_lt_dvd (m := ((f x).natAbs.succ : ℕ)) ⟨f y, ?_⟩ ?_
+  · exact (congrArg f hy).symm.trans (by rw [map_nsmul, nsmul_eq_mul])
+  · rw [Int.abs_eq_natAbs]
+    exact_mod_cast Nat.lt_succ_self _
 
 namespace Additive
 

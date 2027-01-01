@@ -19,11 +19,12 @@ import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.CanonicalSection
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Ample
+import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.BaseChange
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Class
-import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.FlatBaseChange
 import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.AlgebraicGeometry.RationalPoint.Infinite
+import TauCeti.Topology.Sets.Closeds
 
 /-!
 # Ample effective divisors on abelian varieties
@@ -72,22 +73,13 @@ section IsAlgClosed
 variable {K : Type u} [Field K] [IsAlgClosed K] (A : AbelianVariety K)
   {I : A.toScheme.IdealSheafData}
 
-open LineBundleClass hiding mk in
 /-- Over an algebraically closed field, twice an effective divisor is globally generated. -/
 private theorem isGloballyGenerated_tensorProduct_dual_of_isAlgClosed (hI : I.IsEffectiveCartier) :
     (hI.toInvertibleSheaf.dual.tensorProduct hI.toInvertibleSheaf.dual).IsGloballyGenerated := by
-  choose J hJ hclass hcompl using A.exists_isEffectiveCartier_mk_eq_sq hI
-  have hL (a : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) :
-      LineBundleClass.mk (hJ a).toInvertibleSheaf.dual =
-        LineBundleClass.mk (hI.toInvertibleSheaf.dual.tensorProduct hI.toInvertibleSheaf.dual) := by
-    rw [← inv_mk, hclass, mk_tensorProduct, ← inv_mk, pow_two, _root_.mul_inv_rev]
-  have hU₀ : (I.support.compl : Set A.toScheme).Nonempty :=
-    ⟨genericPoint A.toScheme, hI.genericPoint_notMem_support⟩
+  obtain ⟨J, hJ, hL, -, hcover⟩ := A.exists_isEffectiveCartier_iSup_compl_support_eq_top hI
   refine InvertibleSheaf.isGloballyGenerated_iff.mpr fun x ↦ ?_
-  have hx : x ∈ ⨆ a, (J a).support.compl := by
-    simpa only [hcompl, A.iSup_preimage_mulRight_inf_preimage_mulRight_inv hU₀] using
-      TopologicalSpace.Opens.mem_top x
-  obtain ⟨a, ha⟩ := TopologicalSpace.Opens.mem_iSup.mp hx
+  obtain ⟨a, ha⟩ := TopologicalSpace.Opens.mem_iSup.mp
+    (hcover.symm ▸ TopologicalSpace.Opens.mem_top x)
   obtain ⟨s, hs⟩ := (hJ a).exists_nonvanishingLocus_eq_support_compl _ (hL a)
   exact ⟨s, hs ▸ ha⟩
 
@@ -108,16 +100,15 @@ private theorem mul_inv_mem_translationStabilizer_of_intersectionNumber_nonpos
     -- The translate of `D` by `x` has nonpositive degree on `C`, so it contains or avoids `C`.
     obtain ⟨s, hs⟩ := hI.exists_nonvanishingLocus_eq_support_compl _ rfl
     have hdeg : ((InvertibleSheaf.pullback f).obj hI.toInvertibleSheaf.dual).eulerDegree K ≤ 0 := by
-      rw [← LineBundleClass.intersectionNumber_mk, ← LineBundleClass.intersectionNumber_pullback,
-        intersectionNumber_pullback_mulRight]
+      rw [← LineBundleClass.intersectionNumber_mk, intersectionNumber_comp_mulRight]
       exact hd
     have hmem (c : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk (C ↘ Spec (.of K))) :
         Over.pointValue ((c ≫ i) * x) ∈ I.support ↔
           Over.pointValue c ∉ f ⁻¹ᵁ hI.toInvertibleSheaf.dual.obj.nonvanishingLocus s := by
       have hcomp : (c ≫ i) * x = c ≫ i ≫ (mulRight x).hom := by
         rw [← Category.assoc, comp_mulRight_hom, toUnit_unit, Category.id_comp]
-      rw [hcomp, Over.pointValue_comp, hs]
-      exact not_not.symm
+      rw [hcomp, Over.pointValue_comp, Over.comp_left, hs, Scheme.Hom.mem_preimage,
+        TopologicalSpace.Closeds.mem_compl, not_not]
     rw [hmem, hmem]
     open InvertibleSheaf in
     rcases preimage_nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_pullback_nonpos
@@ -176,22 +167,25 @@ private theorem finite_translationStabilizer_of_isAmple (hI : I.IsEffectiveCarti
   have hdisj : I.comap f = ⊤ := by
     rw [comap_eq_top_iff]
     refine top_unique fun z _ ↦ by_contra fun hz ↦ ?_
+    rw [Scheme.Hom.mem_preimage, TopologicalSpace.Closeds.mem_compl, not_not] at hz
     -- Otherwise `b * x` lies in `D` for some point `b` of `B`, and then so does `x`.
     obtain ⟨b, hb, hbI⟩ := (I.support.isClosed.preimage f.continuous).isLocallyClosed
-      |>.exists_rationalPoint_mem B.toOver.hom ⟨z, not_not.mp hz⟩
+      |>.exists_rationalPoint_mem B.toOver.hom ⟨z, hz⟩
     let b' : 𝟙_ (Over (Spec (.of K))) ⟶ B.toOver := Over.homMk b hb
     let y : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver := (b' ≫ Hom.toOverHom i) * x
     have hy : Over.pointValue y ∈ I.support := by
       have : y = b' ≫ Hom.toOverHom i ≫ (mulRight x).hom := by
         rw [← Category.assoc, comp_mulRight_hom, toUnit_unit, Category.id_comp]
-      rw [this, Over.pointValue_comp]
-      exact hbI
+      rw [this, Over.pointValue_comp, Over.comp_left]
+      -- The underlying point of `b'` is the image of the closed point under `b`.
+      exact Set.mem_preimage.mp hbI
     have hx : (b'⁻¹ ≫ Hom.toOverHom i) * y = x := by
       rw [GrpObj.inv_comp, inv_mul_cancel_left]
     refine hpI (hsub y hy ⟨Over.pointValue b'⁻¹, ?_⟩)
-    have : Over.pointValue x = Over.pointValue (b'⁻¹ ≫ Hom.toOverHom i ≫ (mulRight y).hom) := by
+    have hy' : b'⁻¹ ≫ Hom.toOverHom i ≫ (mulRight y).hom = x := by
       rw [← Category.assoc, comp_mulRight_hom, toUnit_unit, Category.id_comp, hx]
-    exact (this.trans (Over.pointValue_comp _ _)).symm
+    -- The underlying point of `x = Over.homMk p hp` is the image of the closed point under `p`.
+    exact (Over.pointValue_comp _ _).symm.trans (congrArg Over.pointValue hy')
   refine not_isAmple_one hB ?_
   have h := ha.pullback f
   rwa [← LineBundleClass.inv_mk, LineBundleClass.pullback_inv,
@@ -212,45 +206,28 @@ section Field
 variable {k : Type u} [Field k] (A : AbelianVariety k) (K : Type u) [Field K] [Algebra k K]
   {I : A.toScheme.IdealSheafData}
 
-/-- The divisor line bundle of the inverse image of an effective Cartier divisor under a field
-extension is the pullback of the divisor line bundle. -/
-private theorem pullback_baseChangeπ_mk_dual (hI : I.IsEffectiveCartier)
-    (hI' : (I.comap (A.baseChangeπ K)).IsEffectiveCartier) :
-    LineBundleClass.pullback (A.baseChangeπ K) (LineBundleClass.mk hI.toInvertibleSheaf.dual) =
-      LineBundleClass.mk hI'.toInvertibleSheaf.dual := by
-  rw [← LineBundleClass.inv_mk, LineBundleClass.pullback_inv,
-    hI.pullback_mk_toInvertibleSheaf hI', LineBundleClass.inv_mk]
-
-private theorem flat_baseChangeπ : Flat (A.baseChangeπ K) :=
-  MorphismProperty.of_isPullback (P := @Flat) (A.isPullback_baseChangeπ K).flip inferInstance
-
 /-- **Twice an effective divisor is globally generated.** If `D` is an effective Cartier divisor on
 an abelian variety over a field, then `𝒪(D) ⊗ 𝒪(D)` is globally generated. -/
 theorem isGloballyGenerated_tensorProduct_dual (hI : I.IsEffectiveCartier) :
     (hI.toInvertibleSheaf.dual.tensorProduct hI.toInvertibleSheaf.dual).IsGloballyGenerated := by
   let K := AlgebraicClosure k
   let g := A.baseChangeπ K
-  have H := A.isPullback_baseChangeπ K
-  have := A.flat_baseChangeπ K
-  have : Surjective g :=
-    MorphismProperty.of_isPullback (P := @Surjective) H.flip inferInstance
   have hI' : (I.comap g).IsEffectiveCartier := hI.comap g
   have : CompactSpace A.toScheme := QuasiCompact.compactSpace_of_compactSpace A.toOver.hom
   have : QuasiSeparatedSpace A.toScheme := quasiSeparatedSpace_of_quasiSeparated A.toOver.hom
+  let : A.toScheme.Over (Spec (.of k)) := OverClass.fromOver A.toOver
+  let : (A.baseChange K).toScheme.Over (Spec (.of K)) := OverClass.fromOver (A.baseChange K).toOver
   let L := hI.toInvertibleSheaf.dual.tensorProduct hI.toInvertibleSheaf.dual
   -- The pullback of `𝒪(D) ⊗ 𝒪(D)` to the algebraic closure is globally generated.
   have hL : ((InvertibleSheaf.pullback g).obj L).IsGloballyGenerated := by
     rw [← LineBundleClass.isGloballyGenerated_mk_iff, ← LineBundleClass.pullback_mk,
       LineBundleClass.mk_tensorProduct, LineBundleClass.pullback_mul,
-      A.pullback_baseChangeπ_mk_dual K hI hI', ← LineBundleClass.mk_tensorProduct,
+      hI.pullback_mk_toInvertibleSheaf_dual hI', ← LineBundleClass.mk_tensorProduct,
       LineBundleClass.isGloballyGenerated_mk_iff]
     exact (A.baseChange K).isGloballyGenerated_tensorProduct_dual_of_isAlgClosed hI'
-  refine InvertibleSheaf.isGloballyGenerated_iff.mpr fun x ↦ ?_
-  obtain ⟨y, rfl⟩ := g.surjective x
-  obtain ⟨t, ht⟩ := InvertibleSheaf.isGloballyGenerated_iff.mp hL y
-  obtain ⟨s, hs⟩ := InvertibleSheaf.exists_mem_nonvanishingLocus_pullbackSections H L t ht
-  rw [g.nonvanishingLocus_pullbackSections] at hs
-  exact ⟨s, hs⟩
+  have H : IsPullback g ((A.baseChange K).toScheme ↘ Spec (.of K)) (A.toScheme ↘ Spec (.of k))
+      (Spec.map (CommRingCat.ofHom (algebraMap k K))) := A.isPullback_baseChangeπ K
+  exact .of_pullback H hL
 
 /-- **Ampleness criterion for effective divisors over any field.** Let `D` be an effective Cartier
 divisor on an abelian variety `A` over a field `k`, and let `K` be an algebraically closed
@@ -261,14 +238,11 @@ theorem isAmple_iff_finite_translationStabilizer_baseChange [IsAlgClosed K]
     (LineBundleClass.mk hI.toInvertibleSheaf.dual).IsAmple ↔
       Finite (translationStabilizer (G := (A.baseChange K).toOver)
         (I.comap (A.baseChangeπ K)).support) := by
-  have H := A.isPullback_baseChangeπ K
-  have := A.flat_baseChangeπ K
-  have : IsAffineHom (A.baseChangeπ K) :=
-    MorphismProperty.of_isPullback (P := @IsAffineHom) H.flip (isAffineHom_of_isAffine _)
   have hI' : (I.comap (A.baseChangeπ K)).IsEffectiveCartier := hI.comap _
   rw [← (A.baseChange K).isAmple_iff_finite_translationStabilizer hI',
-    ← A.pullback_baseChangeπ_mk_dual K hI hI']
-  exact ⟨fun h ↦ h.pullback _, fun h ↦ .of_isPullback_of_faithfullyFlat H h⟩
+    ← hI.pullback_mk_toInvertibleSheaf_dual hI']
+  exact ⟨fun h ↦ h.pullback _,
+    fun h ↦ .of_isPullback_of_faithfullyFlat (A.isPullback_baseChangeπ K) h⟩
 
 end Field
 
