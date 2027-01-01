@@ -40,11 +40,12 @@ is degenerate, its initial form for the weight `(0, 1)` being `1 + x` itself, wh
 of its Newton polytope `[0, e₁]` of dimension `0` are its two vertices, with monomial initial forms,
 so that it is properly non-degenerate.
 
-Both conditions pass from a system to its initial systems
-(`TauCeti.LaurentRing.IsBKKNondegenerate.initialForm`,
+Non-degeneracy of a system of finitely many equations, and proper non-degeneracy of any system,
+pass to its initial systems (`TauCeti.LaurentRing.IsBKKNondegenerate.initialForm`,
 `TauCeti.LaurentRing.IsProperlyNondegenerate.initialForm`), because an initial system of an initial
-system is an initial system for a nonzero weight. Proper non-degeneracy of the face systems is what
-the induction on the number of variables in the proof of Bernstein's theorem needs.
+system of finitely many equations is an initial system for a nonzero weight. Proper
+non-degeneracy of the face systems is what the induction on the number of variables in the proof
+of Bernstein's theorem needs.
 
 Adding equations to a non-degenerate system keeps it non-degenerate
 (`TauCeti.LaurentRing.IsBKKNondegenerate.of_comp`). The empty system is non-degenerate exactly when
@@ -73,8 +74,8 @@ vanishing on `J` is the whole cube, of dimension `#J`.
   of equations, proper non-degeneracy implies non-degeneracy.
 * `TauCeti.LaurentRing.IsBKKNondegenerate.initialForm`,
   `TauCeti.LaurentRing.IsProperlyNondegenerate.initialForm`: the initial systems of a
-  non-degenerate, respectively properly non-degenerate, system are non-degenerate, respectively
-  properly non-degenerate.
+  non-degenerate system of finitely many equations are non-degenerate; those of a properly
+  non-degenerate system are properly non-degenerate.
 * `TauCeti.LaurentRing.isBKKNondegenerate_X_sub_single`,
   `TauCeti.LaurentRing.isProperlyNondegenerate_X_sub_single`: the system `x_i - c_i` is
   non-degenerate and properly non-degenerate.
