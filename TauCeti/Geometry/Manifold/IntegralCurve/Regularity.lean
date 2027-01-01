@@ -15,14 +15,15 @@ import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 # Regularity of integral curves on parameter sets
 
 An integral curve gains one derivative when its vector field is `C^n` at every point of
-the curve image and those points are interior to the manifold. Regularity is within any
-parameter set, including closed intervals: no extension
-of the curve beyond its endpoints is assumed.
+the curve image. The manifold may have boundary, and the curve may meet it. Regularity is within
+any parameter set, including closed intervals: no extension of the curve beyond its endpoints is
+assumed.
 
-In coordinates the first derivative is the vector field evaluated along the curve. The
-within-set ODE regularity theorem then gives `C^(n + 1)` regularity. Applied to the geodesic
-spray, this removes the separate regularity assumption on the projected curve in the spray
-characterization of geodesics.
+In coordinates the first derivative is the vector field evaluated along the curve. The coordinate
+field is `C^n` within the range of the model, which contains the coordinate curve. The within-set
+ODE regularity theorem then gives `C^(n + 1)` regularity. Applied to the geodesic spray, this
+removes the separate regularity assumption on the projected curve in the spray characterization of
+geodesics.
 
 Let `σ` be an integral curve of `X` on a parameter set with unique derivatives, and let `f` be a
 map. If `X` is continuous and `df X` is, along `σ`, a tangent field along `f` which is `C¹` at the
@@ -56,13 +57,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
-/-- An integral curve is `C^(n + 1)` within any parameter set if the
-vector field is `C^n` at every point of the curve image and those points are interior to the
-manifold. -/
+/-- An integral curve is `C^(n + 1)` within any parameter set if the vector field is `C^n` at every
+point of the curve image. The curve may meet the boundary of the manifold. -/
 theorem contMDiffOn_succ_of_isMIntegralCurveOn (n : ℕ) [IsManifold I (n + 1 : ℕ) M]
     {γ : ℝ → M} {v : (x : M) → TangentSpace I x} {s : Set ℝ}
     (hγ : IsMIntegralCurveOn γ v s)
-    (hinterior : ∀ t ∈ s, I.IsInteriorPoint (γ t))
     (hv : let _ : IsManifold I 1 M := IsManifold.of_le (n := (n + 1 : ℕ)) (by
       exact_mod_cast Nat.succ_le_succ (Nat.zero_le n));
       ∀ t ∈ s,
@@ -81,17 +80,16 @@ theorem contMDiffOn_succ_of_isMIntegralCurveOn (n : ℕ) [IsManifold I (n + 1 : 
   let w : E → E := fun x ↦
     tangentCoordChange I ((extChartAt I (γ t₀)).symm x) (γ t₀)
       ((extChartAt I (γ t₀)).symm x) (v ((extChartAt I (γ t₀)).symm x))
-  have hw : ContDiffAt ℝ n w (extChartAt I (γ t₀) (γ t₀)) := by
-    have h := hv t₀ ht₀
-    rw [contMDiffAt_iff] at h
-    exact (h.2.contDiffAt
-      (range_mem_nhds_isInteriorPoint (hinterior t₀ ht₀))).snd
-  obtain ⟨u, hu, hwu⟩ := hw.contDiffOn le_rfl (by simp)
+  have hw : ContDiffWithinAt ℝ n w (range I) (extChartAt I (γ t₀) (γ t₀)) :=
+    (contMDiffAt_iff.mp (hv t₀ ht₀)).2.snd
+  obtain ⟨u, hu, -, hwu⟩ := hw.contDiffOn le_rfl (by simp)
+  rw [insert_eq_of_mem (extChartAt_target_subset_range _ (mem_extChartAt_target _))] at hu
   have hcsrc : ∀ᶠ t in 𝓝[s] t₀, γ t ∈ (extChartAt I (γ t₀)).source :=
     (hγ t₀ ht₀).continuousWithinAt.preimage_mem_nhdsWithin (extChartAt_source_mem_nhds (I := I) _)
   have hcu : ∀ᶠ t in 𝓝[s] t₀, c t ∈ u :=
-    ((continuousAt_extChartAt (γ t₀)).comp_continuousWithinAt
-      (hγ t₀ ht₀).continuousWithinAt).eventually hu
+    (tendsto_nhdsWithin_iff.mpr ⟨(continuousAt_extChartAt (γ t₀)).comp_continuousWithinAt
+      (hγ t₀ ht₀).continuousWithinAt, .of_forall fun t ↦ mem_range_self (chartAt H (γ t₀) (γ t))⟩
+      ).eventually hu
   obtain ⟨U, hU, hUs⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp
     (hcsrc.and hcu)
   obtain ⟨V, hVU, hVopen, htV⟩ := mem_nhds_iff.mp hU
@@ -116,23 +114,19 @@ theorem contMDiffOn_succ_of_isMIntegralCurveOn (n : ℕ) [IsManifold I (n + 1 : 
   rw [contDiffWithinAt_inter (hVopen.mem_nhds htV)] at hct
   exact hct.contMDiffWithinAt
 
-/-- An integral curve on a boundaryless manifold is `C²` within any parameter set when the
-vector field is `C¹` at every point of the curve image. This includes closed interval endpoints. -/
-theorem contMDiffOn_two_of_isMIntegralCurveOn [BoundarylessManifold I M] [IsManifold I 2 M]
+/-- An integral curve is `C²` within any parameter set when the vector field is `C¹` at every point
+of the curve image. This includes closed interval endpoints and points on the boundary of the
+manifold. -/
+theorem contMDiffOn_two_of_isMIntegralCurveOn [IsManifold I 2 M]
     {γ : ℝ → M} {v : (x : M) → TangentSpace I x} {s : Set ℝ}
     (hγ : IsMIntegralCurveOn γ v s)
     (hv : ∀ t ∈ s,
       ContMDiffAt I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t)) :
     ContMDiffOn 𝓘(ℝ, ℝ) I 2 γ s :=
-  contMDiffOn_succ_of_isMIntegralCurveOn 1 hγ
-    (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) hv
+  contMDiffOn_succ_of_isMIntegralCurveOn 1 hγ hv
 
-section Boundaryless
-
-variable [BoundarylessManifold I M]
-
-/-- A local integral curve on a boundaryless manifold is `C²` at its initial parameter if the
-vector field is `C¹` at the corresponding point of the curve. -/
+/-- A local integral curve is `C²` at its initial parameter if the vector field is `C¹` at the
+corresponding point of the curve. -/
 theorem contMDiffAt_two_of_isMIntegralCurveAt [IsManifold I 2 M]
     {γ : ℝ → M} {v : (x : M) → TangentSpace I x} {t₀ : ℝ}
     (hγ : IsMIntegralCurveAt γ v t₀)
@@ -147,7 +141,7 @@ theorem contMDiffAt_two_of_isMIntegralCurveAt [IsManifold I 2 M]
     (hγs.mono fun _ ht => (hus ht).1) (fun _ ht => (hus ht).2)).contMDiffAt
     (huopen.mem_nhds ht₀)
 
-/-- An integral curve of a `C^n` vector field on a boundaryless smooth manifold is `C^(n + 1)`. -/
+/-- An integral curve of a `C^n` vector field is `C^(n + 1)`. -/
 theorem contMDiff_succ_of_isMIntegralCurve (n : ℕ) [IsManifold I (n + 1 : ℕ) M]
     {γ : ℝ → M} {v : (x : M) → TangentSpace I x}
     (hγ : IsMIntegralCurve γ v)
@@ -160,11 +154,9 @@ theorem contMDiff_succ_of_isMIntegralCurve (n : ℕ) [IsManifold I (n + 1 : ℕ)
   -- Unfold the dependent let so the tangent bundle uses the installed low-order instance.
   change CMDiff n (fun x => (⟨x, v x⟩ : TangentBundle I M)) at hv
   exact contMDiffOn_univ.mp (contMDiffOn_succ_of_isMIntegralCurveOn n
-    (hγ.isMIntegralCurveOn univ)
-    (fun _ _ => BoundarylessManifold.isInteriorPoint) (fun _ _ => hv.contMDiffAt))
+    (hγ.isMIntegralCurveOn univ) (fun _ _ => hv.contMDiffAt))
 
-/-- An integral curve of an infinitely smooth vector field on a boundaryless smooth manifold is
-infinitely smooth. -/
+/-- An integral curve of an infinitely smooth vector field is infinitely smooth. -/
 theorem contMDiff_of_isMIntegralCurve [IsManifold I ∞ M]
     {γ : ℝ → M} {v : (x : M) → TangentSpace I x}
     (hγ : IsMIntegralCurve γ v)
@@ -176,8 +168,6 @@ theorem contMDiff_of_isMIntegralCurve [IsManifold I ∞ M]
     (by exact_mod_cast le_top)
   exact (contMDiff_succ_of_isMIntegralCurve n hγ (hv.of_le (by exact_mod_cast le_top))).of_le
     (by exact_mod_cast Nat.le_succ n)
-
-end Boundaryless
 
 /-! ### Images of integral curves -/
 

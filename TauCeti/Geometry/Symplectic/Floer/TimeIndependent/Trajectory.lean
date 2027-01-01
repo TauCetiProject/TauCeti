@@ -61,7 +61,7 @@ theorem IsFloerTrajectory.isMIntegralCurve_of_forall_apply_eq {x₀ x₁ : ℝ �
   exact (isComplexLinearMap_perturbedMFDeriv_comp_fst_iff.1 (hu.isComplexLinearMap (s, 0))).trans
     (J₀.almostComplexStructureAt_apply _ _)
 
-variable [FiniteDimensional ℝ E] [I.Boundaryless]
+variable [FiniteDimensional ℝ E]
 
 /-- **Connecting integral curves are Floer trajectories.** Let `ω` tame `J₀`, `H` be `C¹`, and let
 `γ` be an integral curve of `J₀ X_H` running from `p` to `q`. Then `(s, t) ↦ γ(s)` is a Floer

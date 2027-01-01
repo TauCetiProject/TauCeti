@@ -52,7 +52,7 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
 ## Main declarations
 
 * `TauCeti.contMDiffOn_maximalIntegralCurve_neg_mgradient`: a negative gradient trajectory is
-  `C¹` on its interval of definition.
+  `C¹` on its interval of definition, also on a manifold with boundary.
 * `TauCeti.curveVelocity_maximalIntegralCurve_neg_mgradient`: the velocity of a negative
   gradient trajectory is `-grad f`.
 * `TauCeti.maximalIntegralCurve_neg_mgradient_neg`: a negative gradient trajectory of `f` run
@@ -121,17 +121,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   {f : M → ℝ} {x : M} {K : Set M} {t : ℝ}
 
-/-- The maximal integral curve of `-grad f` is `C¹` on its interval of definition. -/
+section OnInterval
+
+omit [BoundarylessManifold I M]
+
+/-- The maximal integral curve of `-grad f` is `C¹` on its interval of definition, also where it
+meets the boundary of `M`. -/
 theorem contMDiffOn_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f) :
     ContMDiffOn 𝓘(ℝ) I 1 (maximalIntegralCurve (-mgradient I f) x)
       (maximalIntegralCurveInterval (-mgradient I f) x) :=
   (contMDiffOn_two_of_isMIntegralCurveOn
     (isMIntegralCurveOn_maximalIntegralCurve (contMDiff_neg_mgradient_one hf))
     fun _ _ ↦ (contMDiff_neg_mgradient_one hf).contMDiffAt).of_le one_le_two
-
-section OnInterval
-
-omit [BoundarylessManifold I M]
 
 /-- **Reversing time in a negative gradient trajectory.** The maximal integral curve of `-grad (-f)`
 through `x` is that of `-grad f` run backwards. The flow of `-grad f` need not be complete. -/

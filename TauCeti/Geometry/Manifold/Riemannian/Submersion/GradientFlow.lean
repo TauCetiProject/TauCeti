@@ -24,7 +24,7 @@ negative gradient flows `V = -grad (g ∘ f)` on `M` and `W = -grad g` on `N`. F
 are the fibres over the critical points of `g`, used to compare Morse–Bott and Morse homology of
 fibre bundles. The results here describe its trajectories: each is determined by its projection,
 a trajectory of `W`, and its value at time `0` in a fibre. For convergence assume that
-both manifolds are boundaryless. A trajectory of `V` over a trajectory of `W` running from a
+`M` is boundaryless. A trajectory of `V` over a trajectory of `W` running from a
 nondegenerate critical point `x` of `g` to another one `y` converges
 exponentially fast to a point of the fibre over `y` as `t → ∞`, and to a point of the fibre over
 `x` as `t → -∞`, when it stays in a compact set.
@@ -288,7 +288,7 @@ section Convergence
 variable [IsManifold I 2 M] [IsManifold J 2 N]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
-  [T2Space M] [BoundarylessManifold I M] [T2Space N] [BoundarylessManifold J N]
+  [T2Space M] [BoundarylessManifold I M] [T2Space N]
   (h : IsRiemannianSubmersion I J f)
 include h
 
