@@ -63,6 +63,15 @@ theorem ker_quotientFunctor_mapLinearMap (I : MorphismIdeal C) (X Y : C) :
   ext f
   simp
 
+variable {R} in
+/-- For a submodule `S` of morphisms containing the ideal, the quotient class of `f` is the class of
+a morphism in `S` exactly when `f ∈ S`. -/
+theorem quotientFunctor_map_mem_map_iff (I : MorphismIdeal C) {X Y : C} {S : Submodule R (X ⟶ Y)}
+    (hS : I.homSubmodule R X Y ≤ S) {f : X ⟶ Y} :
+    I.quotientFunctor.map f ∈ S.map (I.quotientFunctor.mapLinearMap R) ↔ f ∈ S := by
+  rw [← I.quotientFunctor.coe_mapLinearMap R, ← Submodule.mem_comap,
+    Submodule.comap_map_eq_self ((I.ker_quotientFunctor_mapLinearMap R X Y).trans_le hS)]
+
 variable [Linear R D]
 
 /-- The containment of ideals is exactly the containment required to map their hom-space

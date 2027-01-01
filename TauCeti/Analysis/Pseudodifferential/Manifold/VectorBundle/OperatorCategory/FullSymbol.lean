@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FilteredAlgebra.PrincipalSymbol
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.OperatorCategory.Basic
 import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Endomorphism
+import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Linear
 
 /-!
 # The full symbol category of pseudodifferential operators between vector bundles
@@ -24,7 +25,8 @@ it kills the operators of order `-∞` (`TauCeti.MorphismIdeal.exists_quotientFu
 
 * **Orders.** The full symbols of order `m`, `S^m(E, F) = Ψ^m(E, F) / Ψ^{-∞}(E, F)`, form a
   submodule (`TauCeti.PseudodifferentialCat.fullSymbolsOfOrder`). An operator has order `m` exactly
-  when its full symbol does, and composition adds orders.
+  when its full symbol does, and composition adds orders. The full symbol map
+  `Ψ^m(E, F) → S^m(E, F)` is `TauCeti.PseudodifferentialCat.fullSymbolLinearMap`.
 * **Elliptic operators are isomorphisms.** An operator `P ∈ Ψ^m(E, F)` whose full symbol is an
   isomorphism with inverse of order `-m` is elliptic of order `m`. On a σ-compact manifold the
   converse holds
@@ -91,11 +93,10 @@ theorem mem_fullSymbolsOfOrder_iff {a : (fullSymbol n M).obj X ⟶ (fullSymbol n
 /-- **The full symbol detects the order.** -/
 @[simp]
 theorem fullSymbol_map_mem_fullSymbolsOfOrder_iff {f : X ⟶ Y} :
-    (fullSymbol n M).map f ∈ fullSymbolsOfOrder m X Y ↔ f ∈ homOfOrder m X Y := by
-  refine ⟨fun ⟨g, hg, hgf⟩ ↦ ?_, fun hf ↦ ⟨f, hf, rfl⟩⟩
-  have h : f - g ∈ (smoothingIdeal n M).hom X Y :=
-    (smoothingIdeal n M).quotientFunctor_map_eq_iff.1 hgf.symm
-  simpa using add_mem (mem_smoothingIdeal_hom_iff_forall_mem_homOfOrder.1 h m) hg
+    (fullSymbol n M).map f ∈ fullSymbolsOfOrder m X Y ↔ f ∈ homOfOrder m X Y :=
+  (smoothingIdeal n M).quotientFunctor_map_mem_map_iff fun _ hf ↦
+    mem_smoothingIdeal_hom_iff_forall_mem_homOfOrder.1
+      ((MorphismIdeal.mem_homSubmodule ℂ _ _).1 hf) m
 
 /-- Full symbols of order `m - k`, `k ∈ ℕ`, have order `m`. -/
 theorem fullSymbolsOfOrder_le (k : ℕ) (hk : m' = m - k) :
@@ -119,6 +120,26 @@ theorem comp_mem_fullSymbolsOfOrder {a : (fullSymbol n M).obj X ⟶ (fullSymbol 
 theorem iSup_fullSymbolsOfOrder : ⨆ m, fullSymbolsOfOrder m X Y = ⊤ := by
   simp_rw [fullSymbolsOfOrder, ← Submodule.map_iSup, iSup_homOfOrder, Submodule.map_top]
   exact LinearMap.range_eq_top.2 (fullSymbol n M).map_surjective
+
+/-- The full symbol map `Ψ^m(X, Y) → S^m(X, Y)` on the operators of order `m`. -/
+def fullSymbolLinearMap (m : ℝ) (X Y : PseudodifferentialCat.{u, v, w} n M) :
+    homOfOrder m X Y →ₗ[ℂ] fullSymbolsOfOrder m X Y :=
+  ((fullSymbol n M).mapLinearMap ℂ).submoduleMap (homOfOrder m X Y)
+
+@[simp]
+theorem coe_fullSymbolLinearMap_apply (f : homOfOrder m X Y) :
+    (fullSymbolLinearMap m X Y f).val = (fullSymbol n M).map f.val :=
+  (LinearMap.submoduleMap_coe_apply _ f).trans <|
+    congrFun ((fullSymbol n M).coe_mapLinearMap ℂ) f.val
+
+theorem fullSymbolLinearMap_surjective : Function.Surjective (fullSymbolLinearMap m X Y) :=
+  LinearMap.submoduleMap_surjective _ _
+
+/-- **The full symbol of order `m` vanishes exactly on the operators of order `-∞`.** -/
+theorem fullSymbolLinearMap_eq_zero_iff {f : homOfOrder m X Y} :
+    fullSymbolLinearMap m X Y f = 0 ↔ f.val ∈ (smoothingIdeal n M).hom X Y := by
+  rw [← Submodule.coe_eq_zero, coe_fullSymbolLinearMap_apply,
+    MorphismIdeal.quotientFunctor_map_eq_zero_iff]
 
 /-! ### Elliptic operators are the isomorphisms with inverse of the opposite order -/
 

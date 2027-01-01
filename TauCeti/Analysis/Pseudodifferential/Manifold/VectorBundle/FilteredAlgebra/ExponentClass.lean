@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ExponentClass
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FilteredAlgebra.PrincipalSymbol
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.LinearAlgebra.Submodule.Independent
 import TauCeti.RingTheory.GradedAlgebra.Basic
 import TauCeti.Topology.Circle.AddCircle
 
@@ -146,16 +147,11 @@ instance instGradedMonoidSectionClassicalFullSymbolGrading :
 
 /-- **The full symbols of distinct exponent classes are linearly independent.** -/
 theorem iSupIndep_sectionClassicalFullSymbolGrading :
-    iSupIndep (sectionClassicalFullSymbolGrading n M V E) := by
-  rw [iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero]
-  intro s a ha h0 c hc
-  choose! P hP hPa using ha
-  rw [← hPa c hc]
-  refine sectionClassicalFullSymbol_eq_zero_iff.2
-    (mem_sectionSmoothingPseudodifferentialOperators_of_sum_exponentClass_mem
-      (c := id) (Set.injOn_id _) (P := fun c ↦ (P c).val) hP ?_ hc)
-  rw [← AddSubmonoidClass.coe_finsetSum, ← sectionClassicalFullSymbol_eq_zero_iff, map_sum, ← h0]
-  exact Finset.sum_congr rfl hPa
+    iSupIndep (sectionClassicalFullSymbolGrading n M V E) :=
+  (LinearMap.iSupIndep_map_iff _).2 fun _ P hP h _ hc ↦ sectionClassicalFullSymbol_eq_zero_iff.2 <|
+    mem_sectionSmoothingPseudodifferentialOperators_of_sum_exponentClass_mem (c := id)
+      (Set.injOn_id _) (P := fun c ↦ (P c).val) hP
+      (by simpa using sectionClassicalFullSymbol_eq_zero_iff.1 h) hc
 
 /-- **Every full symbol is a finite sum of full symbols of exponent classes.** -/
 theorem iSup_sectionClassicalFullSymbolGrading_eq_top :
