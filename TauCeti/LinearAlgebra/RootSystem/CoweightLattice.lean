@@ -341,7 +341,9 @@ theorem finite_quotient_rootSpan_of_corootKer_eq_bot {M N : Type*} [AddCommGroup
   obtain ⟨m, hm, hmx⟩ := P.toLinearMap.exists_smul_mem_span_range_of_forall_eq_zero (v := P.root)
     (LinearMap.IsPerfPair.bijective_left P.toLinearMap).injective (x := x) fun y hy ↦ by
       rw [hflip (mem_corootKer.mpr hy), map_zero]
-  exact ⟨⟨m, mem_nonZeroDivisors_of_ne_zero hm⟩, (Submodule.Quotient.mk_eq_zero _).mpr hmx⟩
+  refine ⟨⟨m, mem_nonZeroDivisors_of_ne_zero hm⟩, ?_⟩
+  rw [Submonoid.smul_def, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
+  exact hmx
 
 /-- **The coroot lattice has finite index in the cocharacter lattice** of a root datum with
 finitely many roots spanning the character lattice: the root lattice then has index one in the

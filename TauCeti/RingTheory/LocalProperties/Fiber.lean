@@ -280,4 +280,4 @@ theorem AlgHom.ker_eq_bot_of_forall_one_tmul_eq_zero {R B : Type*} [CommRing R] 
   refine Ideal.eq_bot_of_forall_map_includeRight_eq_bot (R := R) hfg fun p ↦ ?_
   rw [hker, Ideal.map_span, Ideal.span_eq_bot]
   rintro _ ⟨s, hs, rfl⟩
-  exact h p s hs
+  simpa using h p s hs

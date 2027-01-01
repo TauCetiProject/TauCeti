@@ -188,9 +188,11 @@ theorem _root_.RootPairing.Hom.cocharacter_comp_of_comp_eq (φ : Q.Hom P)
   rw [cocharacter_def, cocharacter_def, BialgHom.cocharacter_comp_of_comp_eq _ h.symm]
   congr 1
   refine MonoidHom.ext fun x ↦ ?_
+  have hx : P.toLinearMap (φ.weightMap x.toAdd) y = Q.toLinearMap x.toAdd (φ.coweightMap y) := by
+    simpa using congr($(φ.weight_coweight_transpose_apply Q P y) x.toAdd)
   rw [MonoidHom.comp_apply, LinearMap.coweightCocharacter_apply,
-    LinearMap.coweightCocharacter_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd]
-  exact congr(Multiplicative.ofAdd ($(φ.weight_coweight_transpose_apply Q P y) x.toAdd))
+    LinearMap.coweightCocharacter_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
+    LinearMap.toAddMonoidHom_coe, hx]
 
 /-- Let a homomorphism `f : G → G'` restrict to the homomorphism `T → T'` of split maximal tori
 given by the map of characters of a morphism `φ` of root data. Then `f` carries the coroots of `G`
