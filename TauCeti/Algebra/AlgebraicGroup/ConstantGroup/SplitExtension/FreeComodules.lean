@@ -83,7 +83,7 @@ theorem coact_induced_mem_range_lTensor_cosetSubmodule (hρ : ∀ γ, S ≤ S.co
       LinearMap.range ((f.cosetSubmodule s S).subtype.lTensor (induced f.toCoalgHom M)) := by
   have hs := h.isRightTransversal
   rw [LinearMap.lTensor_def]
-  refine (hs.mem_range_map_subtype_cosetSubmodule_iff _).mpr fun δ ↦ ?_
+  refine (hs.mem_range_map_subtype_cosetSubmodule_iff_forall_lTensor _).mpr fun δ ↦ ?_
   rw [← LinearMap.lTensor_def]
   refine (mem_range_lTensor_induced_iff hs _).mpr fun γ ↦ ?_
   obtain ⟨t, ht⟩ := hM (inducedEquivPi M hs (basePointsRepresentation (H := C) _ (s δ) F) γ)

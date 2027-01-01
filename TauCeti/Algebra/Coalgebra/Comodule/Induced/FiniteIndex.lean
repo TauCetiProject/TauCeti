@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.Coinduced.Precomp
 public import TauCeti.RepresentationTheory.Intertwining
 
 import Mathlib.LinearAlgebra.TensorProduct.Pi
+import TauCeti.Algebra.Exact.Pi
 import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Range
@@ -55,8 +56,7 @@ representation `M` of `H`. Its elements are the `M`-valued functions `F` on `G` 
   that are `h ↦ h • F(s i)` on each coset `H s i`.
 * `TauCeti.Comodule.inducedEquivPi_eq_inducedEval`: the value at `s i` is the value at the identity
   of the translate by `s i`.
-* `TauCeti.Comodule.rTensor_inducedEquivPi_ext`: the elements of `Ind M ⊗ X` are determined by their
-  values in `M ⊗ X` at the `s i`.
+* `TauCeti.Comodule.exact_inducedMap`: induction preserves exact sequences.
 * `TauCeti.Comodule.mem_range_lTensor_induced_iff`: the image of `Ind M ⊗ X'` in `Ind M ⊗ X` is
   described by the values at the `s i`.
 * `TauCeti.Comodule.finrank_induced`: the rank of an induced representation.
@@ -160,21 +160,22 @@ theorem inducedEquivPi_inducedMap {M' : Type*} [AddCommMonoid M'] [Module R M'] 
     inducedEquivTensorProduct_inducedMap, TensorProduct.piScalarRight_rTensor R,
     Function.comp_apply, Hom.coe_toLinearMap]
 
-variable {X : Type*} [AddCommMonoid X] [Module R X]
+include hs in
+/-- **Induction from a subgroup of finite index is exact.** -/
+theorem exact_inducedMap {M' M'' : Type*} [AddCommMonoid M'] [Module R M'] [Comodule R D M']
+    [AddCommMonoid M''] [Module R M''] [Comodule R D M''] {u : Hom R D M M'} {v : Hom R D M' M''}
+    (h : Function.Exact u v) :
+    Function.Exact (inducedMap f.toCoalgHom u) (inducedMap f.toCoalgHom v) := by
+  -- Induction applies a morphism to the values at the points `s i`.
+  rw [← Hom.coe_toLinearMap, ← Hom.coe_toLinearMap]
+  refine (Function.Exact.iff_of_ladder_linearEquiv (e₁ := inducedEquivPi M hs)
+    (e₂ := inducedEquivPi M' hs) (e₃ := inducedEquivPi M'' hs)
+    (g₁₂ := LinearMap.piMap fun _ ↦ u.toLinearMap) (g₂₃ := LinearMap.piMap fun _ ↦ v.toLinearMap)
+    (LinearMap.ext fun F ↦ funext fun i ↦ (inducedEquivPi_inducedMap hs u F i).symm)
+    (LinearMap.ext fun F ↦ funext fun i ↦ (inducedEquivPi_inducedMap hs v F i).symm)).mp
+      (LinearMap.exact_piMap_iff.mpr fun _ ↦ h)
 
-/-- Two elements of `Ind M ⊗ X` are equal if their values in `M ⊗ X` at all `s i` are equal. -/
-theorem rTensor_inducedEquivPi_ext {t t' : induced f.toCoalgHom M ⊗[R] X}
-    (h : ∀ i, (LinearMap.proj i ∘ₗ (inducedEquivPi M hs).toLinearMap).rTensor X t =
-      (LinearMap.proj i ∘ₗ (inducedEquivPi M hs).toLinearMap).rTensor X t') : t = t' := by
-  classical
-  let := Fintype.ofFinite ι
-  let e := (inducedEquivPi M hs).rTensor X ≪≫ₗ TensorProduct.piLeft R X fun _ : ι ↦ M
-  have he (t) (i : ι) : e t i =
-      (LinearMap.proj i ∘ₗ (inducedEquivPi M hs).toLinearMap).rTensor X t := by
-    induction t with
-    | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
-    | tmul F x => simp [e]
-  exact e.injective <| funext fun i ↦ by rw [he, he, h]
+variable {X : Type*} [AddCommMonoid X] [Module R X]
 
 /-- An element of `Ind M ⊗ X` lies in the image of `Ind M ⊗ X'`, for a linear map `p : X' → X`, if
 and only if its values in `M ⊗ X` at all `s i` lie in the image of `M ⊗ X'`. -/

@@ -74,7 +74,6 @@ theorem lift_smul {R R₂ S M N P : Type*} [CommSemiring R] [CommSemiring R₂] 
   TensorProduct.ext' fun m n ↦ by simp
 
 /-- Exchanging the factors maps the image of `f ⊗ g` onto the image of `g ⊗ f`. -/
-@[simp]
 theorem comm_mem_range_map_iff {R M M' N N' : Type*} [CommSemiring R] [AddCommMonoid M]
     [Module R M] [AddCommMonoid M'] [Module R M'] [AddCommMonoid N] [Module R N] [AddCommMonoid N']
     [Module R N'] (f : M →ₗ[R] M') (g : N →ₗ[R] N') {t : M' ⊗[R] N'} :

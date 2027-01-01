@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Adjunction
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.FiniteIndex
-import TauCeti.Algebra.Exact.Pi
 
 /-!
 # Induction of finitely generated comodules from a subgroup of finite index
@@ -91,20 +90,9 @@ theorem isProjective_inducedFunctor_obj {M : FGComoduleCat.{u, w, x} R D}
 theorem exact_inducedFunctor_map {X Y Z : FGComoduleCat.{u, w, x} R D} {a : X ⟶ Y} {b : Y ⟶ Z}
     (h : Function.Exact a b) :
     Function.Exact ((inducedFunctor hs).map a) ((inducedFunctor hs).map b) := by
-  -- Induction applies linear maps to the values at the points `s i`.
-  let e (M : FGComoduleCat.{u, w, x} R D) : (inducedFunctor hs).obj M ≃ₗ[R] (ι → M) :=
-    inducedEquivPi M hs
-  have key : Function.Exact
-      ((e Y).symm.toLinearMap ∘ₗ a.hom.toLinearMap.compLeft ι ∘ₗ (e X).toLinearMap)
-      ((e Z).symm.toLinearMap ∘ₗ b.hom.toLinearMap.compLeft ι ∘ₗ (e Y).toLinearMap) := by
-    refine .of_ladder_linearEquiv_of_exact (e₁ := (e X).symm) (e₂ := (e Y).symm) (e₃ := (e Z).symm)
-      (f₁₂ := a.hom.toLinearMap.compLeft ι) (f₂₃ := b.hom.toLinearMap.compLeft ι)
-      (LinearMap.ext fun F ↦ ?_) (LinearMap.ext fun F ↦ ?_)
-      (Function.Exact.piMap fun _ ↦ exact_toLinearMap_iff.mpr h)
-    all_goals
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-  rw [← exact_toLinearMap_iff, inducedFunctor_map_toLinearMap, inducedFunctor_map_toLinearMap]
-  exact key
+  rw [← exact_toLinearMap_iff, inducedFunctor_map_hom, inducedFunctor_map_hom,
+    ComoduleCat.inducedFunctor_map, ComoduleCat.inducedFunctor_map]
+  exact exact_inducedMap hs h
 
 /-- Induction from a subgroup of finite index preserves linearly split exact sequences. -/
 theorem IsLinearlySplitExact.induced {X Y Z : FGComoduleCat.{u, w, x} R D} {a : X ⟶ Y} {b : Y ⟶ Z}

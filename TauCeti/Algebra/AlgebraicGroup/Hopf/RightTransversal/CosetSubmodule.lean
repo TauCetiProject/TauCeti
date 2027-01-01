@@ -31,10 +31,10 @@ module is the product of copies of `S` indexed by the `i`.
 
 * `BialgHom.exists_fg_le_cosetSubmodule`: every finitely generated submodule of `C` lies in
   `f.cosetSubmodule s S` for a finitely generated `S`.
-* `BialgHom.IsRightTransversal.mem_range_map_subtype_cosetSubmodule_iff`,
-  `BialgHom.IsRightTransversal.mem_range_map_cosetSubmodule_subtype_iff`: a function on `L` with
-  values in a module comes from `f.cosetSubmodule s S` if and only if its restrictions to the
-  `N * s i` come from `S`.
+* `BialgHom.IsRightTransversal.mem_range_map_subtype_cosetSubmodule_iff_forall_lTensor`,
+  `BialgHom.IsRightTransversal.mem_range_map_subtype_cosetSubmodule_iff_forall_rTensor`: a
+  function on `L` with values in a module comes from `f.cosetSubmodule s S` if and only if its
+  restrictions to the `N * s i` come from `S`.
 
 ## References
 
@@ -146,7 +146,7 @@ include hs in
 /-- An element of `X ⊗ C`, that is, a function on `L` with values in `X`, lies in the image of
 `X' ⊗ f.cosetSubmodule s S`, for a linear map `p : X' → X`, if and only if its restrictions to all
 `N * s i` lie in the image of `X' ⊗ S`. -/
-theorem mem_range_map_subtype_cosetSubmodule_iff (p : X' →ₗ[R] X) {t : X ⊗[R] C} :
+theorem mem_range_map_subtype_cosetSubmodule_iff_forall_lTensor (p : X' →ₗ[R] X) {t : X ⊗[R] C} :
     t ∈ LinearMap.range (map p (f.cosetSubmodule s S).subtype) ↔
       ∀ i, (f.restrictMulRight (s i)).toLinearMap.lTensor X t ∈
         LinearMap.range (map p S.subtype) := by
@@ -155,8 +155,9 @@ theorem mem_range_map_subtype_cosetSubmodule_iff (p : X' →ₗ[R] X) {t : X ⊗
     (fun x i ↦ by simp) p
 
 include hs in
-/-- The criterion `mem_range_map_subtype_cosetSubmodule_iff` for the other order of the factors. -/
-theorem mem_range_map_cosetSubmodule_subtype_iff (p : X' →ₗ[R] X) {t : C ⊗[R] X} :
+/-- The criterion `mem_range_map_subtype_cosetSubmodule_iff_forall_lTensor` for the other order of
+the factors. -/
+theorem mem_range_map_subtype_cosetSubmodule_iff_forall_rTensor (p : X' →ₗ[R] X) {t : C ⊗[R] X} :
     t ∈ LinearMap.range (map (f.cosetSubmodule s S).subtype p) ↔
       ∀ i, (f.restrictMulRight (s i)).toLinearMap.rTensor X t ∈
         LinearMap.range (map S.subtype p) := by

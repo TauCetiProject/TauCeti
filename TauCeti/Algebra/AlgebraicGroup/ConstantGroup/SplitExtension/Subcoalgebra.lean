@@ -54,8 +54,8 @@ theorem comul_mem_range_mapIncl_cosetSubmodule {R C D Γ : Type*} [CommSemiring 
     comul (R := R) x ∈
       LinearMap.range (mapIncl (f.cosetSubmodule s S) (f.cosetSubmodule s S)) := by
   have hs := h.isRightTransversal
-  refine (hs.mem_range_map_subtype_cosetSubmodule_iff _).mpr fun δ ↦
-    (hs.mem_range_map_cosetSubmodule_subtype_iff _).mpr fun γ ↦ ?_
+  refine (hs.mem_range_map_subtype_cosetSubmodule_iff_forall_lTensor _).mpr fun δ ↦
+    (hs.mem_range_map_subtype_cosetSubmodule_iff_forall_rTensor _).mpr fun γ ↦ ?_
   obtain ⟨t, ht⟩ := hS _ (mem_cosetSubmodule.mp hx (γ * δ))
   have hγ : ρ γ⁻¹ ∘ₗ ρ γ = LinearMap.id := LinearMap.ext (ρ.inv_self_apply γ)
   have hres : S.subtype ∘ₗ (ρ γ⁻¹).restrict (hρ γ⁻¹) = ρ γ⁻¹ ∘ₗ S.subtype := by

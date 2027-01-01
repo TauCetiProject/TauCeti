@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Induced.FiniteIndex
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
 import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Corestrict
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # Induction from the normal subgroup of a split extension
@@ -93,7 +94,8 @@ noncomputable def inducedSection :
   letI := Classical.decEq Γ
   { toLinearMap := (inducedEquivPi M h.isRightTransversal).symm.toLinearMap ∘ₗ
       LinearMap.single R (fun _ : Γ ↦ M) 1
-    map_coact := LinearMap.ext fun m ↦ rTensor_inducedEquivPi_ext h.isRightTransversal fun γ ↦ by
+    map_coact := LinearMap.ext fun m ↦
+      TensorProduct.ext_rTensor_proj (inducedEquivPi M h.isRightTransversal) fun γ ↦ by
       have hγ := (h.rTensor_inducedEquivPi_corestrictCoact
         ((inducedEquivPi M h.isRightTransversal).symm (Pi.single 1 m)) γ).symm
       rw [LinearEquiv.apply_symm_apply] at hγ
