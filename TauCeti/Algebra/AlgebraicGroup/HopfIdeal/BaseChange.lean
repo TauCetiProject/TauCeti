@@ -66,6 +66,9 @@ along `h ↦ 1 ⊗ h`.
   pulling a Hopf ideal back along a surjective morphism.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective_baseChangeSelfIso_inv`: base
   change along the identity of the base ring recovers the original Hopf ideal.
+* `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_eq_iff_of_comapOfSurjective_baseChangeTowerIso_eq`:
+  in a tower `k → E → K` with `K` faithfully flat over `E`, a Hopf ideal over `k` may be compared
+  with given Hopf ideals over `E` or over `K`.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal`: base change of Hopf ideals
   along a tower `k → E → K` agrees with one-step base change across the tower comparison.
 * `TauCeti.CommHopfAlgCat.quotientBaseChangeIso`: the identification
@@ -685,6 +688,23 @@ theorem baseChangeHopfIdeal_baseChangeHopfIdeal (J : HopfIdeal k H) :
       exact Ideal.mem_map_of_mem _ (Ideal.mem_map_of_mem _ hh)
     rw [← _root_.CommHopfAlgCat.inv_hom_apply e x]
     exact hle hx
+
+variable {k K} in
+/-- **Hopf ideals over `k` in a tower `k → E → K`** with `K` faithfully flat over `E`. Let the Hopf
+ideal `J'` over `K` correspond to the base change of the Hopf ideal `J` over `E` under the tower
+comparison. Then a Hopf ideal over `k` has the base change `J'` to `K` if and only if it has the
+base change `J` to `E`. -/
+theorem baseChangeHopfIdeal_eq_iff_of_comapOfSurjective_baseChangeTowerIso_eq
+    [Module.FaithfullyFlat E K] {J : HopfIdeal E (baseChange (K := E) H)}
+    {J' : HopfIdeal K (baseChange (K := K) H)}
+    (h : J'.comapOfSurjective (baseChangeTowerIso (E := E) k K H).hom.hom
+        (ConcreteCategory.bijective_of_isIso (baseChangeTowerIso (E := E) k K H).hom).2 =
+      baseChangeHopfIdeal (K := K) J) (I : HopfIdeal k H) :
+    baseChangeHopfIdeal (K := K) I = J' ↔ baseChangeHopfIdeal (K := E) I = J := by
+  rw [← HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff _
+      (ConcreteCategory.bijective_of_isIso (baseChangeTowerIso (E := E) k K H).hom).2,
+    ← baseChangeHopfIdeal_baseChangeHopfIdeal, h]
+  exact baseChangeHopfIdeal_injective.eq_iff
 
 end Tower
 

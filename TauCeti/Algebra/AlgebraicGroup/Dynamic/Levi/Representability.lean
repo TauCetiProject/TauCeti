@@ -68,6 +68,13 @@ theorem leviDefiningHopfIdeal_oppositeCocharacter (l : H →ₐc[R] LaurentPolyn
   simp only [leviDefiningHopfIdeal_def, BialgHom.oppositeCocharacter_oppositeCocharacter,
     sup_comm]
 
+/-- In a commutative group the dynamic Levi subgroup of every cocharacter is the whole group. -/
+@[simp]
+theorem _root_.BialgHom.leviDefiningHopfIdeal_eq_bot [Coalgebra.IsCocomm R H]
+    (l : H →ₐc[R] LaurentPolynomial R) : leviDefiningHopfIdeal l = ⊥ := by
+  rw [leviDefiningHopfIdeal_def, l.parabolicDefiningHopfIdeal_eq_bot,
+    l.oppositeCocharacter.parabolicDefiningHopfIdeal_eq_bot, sup_idem]
+
 /-- The subgroup cut out by the Levi ideal is exactly the dynamic Levi, over every value
 algebra. -/
 @[simp]
