@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LocalModel.Drinfeld.Eisenstein
 public import TauCeti.RingTheory.AdjoinRoot.Pi
 public import TauCeti.RingTheory.TensorProduct.Generators
-public import TauCeti.RingTheory.TensorProduct.MulLeftAlgebra
+public import TauCeti.RingTheory.TensorProduct.Maps
 
 import TauCeti.AlgebraicGeometry.LocalModel.Eisenstein.Polynomial
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
@@ -81,6 +81,8 @@ hypotheses stated there.
 * `TauCeti.AlgebraicGeometry.IsRapoportZinkDetPoint`: the moduli problem with the determinant
   condition.
 * `TauCeti.AlgebraicGeometry.rapoportZinkDetPoly`: the determinant polynomial in it.
+* `TauCeti.AlgebraicGeometry.rapoportZinkEisensteinHomEquiv`: the `A`-points of the Eisenstein
+  model of `(B ⊗[Z] R) ⊗[B] D` are the Eisenstein points of the pair in `B ⊗[Z] R`.
 * `TauCeti.AlgebraicGeometry.rapoportZinkDetHomEquiv`: the `A`-points of the base change to `R` of
   the Drinfeld local model are the points of the moduli problem over `A`.
 
@@ -505,6 +507,23 @@ theorem isEisensteinPoint_rapoportZink_iff {r : ℕ} {A : Type u} [CommRing A] [
 variable (hn : ∀ q, Module.rankAtStalk (R := B) B' q = n) (hb : Algebra.adjoin B (Set.range b) = ⊤)
   (hb₁ : 1 ∈ Submodule.span Z (Set.range fun k ↦ h.ι (b k)))
 
+/-- The bijection `TauCeti.AlgebraicGeometry.eisensteinHomEquiv` for the Eisenstein pair in
+`B ⊗[Z] R` which the family `a` defines: the points over `A` of the Eisenstein model of
+`(B ⊗[Z] R) ⊗[B] D` are the Eisenstein points of this pair. -/
+noncomputable abbrev rapoportZinkEisensteinHomEquiv {A : Type u} [CommRing A] [Algebra R A] :
+    (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
+        eisensteinModel R (h.baseChange (B ⊗[Z] R)) fun k ↦ 1 ⊗ₜ b k) ≃
+      {N : G(n + n ^ 2 * ∑ᶠ i, (a i).natDegree, A ⊗[R] ((B ⊗[Z] R) ⊗[B] D); A) //
+        IsEisensteinPoint (isEisensteinPair_rapoportZink hB hψ hi₀ ha hdvd hdvd₀)
+          (h.baseChange (B ⊗[Z] R)) (fun k ↦ 1 ⊗ₜ b k) N} :=
+  eisensteinHomEquiv (isEisensteinPair_rapoportZink hB hψ hi₀ ha hdvd hdvd₀)
+    (h.baseChange (B ⊗[Z] R)) (fun k ↦ 1 ⊗ₜ b k)
+    (rankAtStalk_rapoportZink_quotient_range_lsmul h hB hψ ha
+      (fun i ↦ (eq_or_ne i i₀).elim (fun hi ↦ hi ▸ dvd_of_mul_right_dvd hdvd₀) (hdvd i)) hn)
+    (Algebra.TensorProduct.adjoin_range_map_one_tmul_eq_top (f := AlgHom.id _ _)
+      Function.surjective_id hb)
+    (h.one_mem_span_range_baseChange_ι _ hb₁)
+
 /-- **The Rapoport–Zink moduli problem with a determinant condition is representable.** The points
 over an `R`-algebra `A` of the base change along `φ₀ : B → R` of the Drinfeld local model of `D` are
 the submodules of `A ⊗[Z] D` which satisfy the Eisenstein conditions of Rapoport and Zink and, in
@@ -521,13 +540,7 @@ noncomputable def rapoportZinkDetHomEquiv {A : Type u} [CommRing A] [Algebra R A
         IsRapoportZinkDetPoint h b hB.root ψ i₀ a
           (rapoportZinkDetPoly h b hB hψ hi₀ ha hdvd hdvd₀) N} :=
   (eisensteinModelBaseChangeIso h b (B ⊗[Z] R) R).symm.homToEquiv.trans <|
-    (eisensteinHomEquiv (isEisensteinPair_rapoportZink hB hψ hi₀ ha hdvd hdvd₀)
-      (h.baseChange (B ⊗[Z] R)) (fun k ↦ 1 ⊗ₜ b k)
-      (rankAtStalk_rapoportZink_quotient_range_lsmul h hB hψ ha
-        (fun i ↦ (eq_or_ne i i₀).elim (fun hi ↦ hi ▸ dvd_of_mul_right_dvd hdvd₀) (hdvd i)) hn)
-      (Algebra.TensorProduct.adjoin_range_map_one_tmul_eq_top (f := AlgHom.id _ _)
-        Function.surjective_id hb)
-      (h.one_mem_span_range_baseChange_ι _ hb₁)).trans <|
+    (rapoportZinkEisensteinHomEquiv h b hB hψ hi₀ ha hdvd hdvd₀ hn hb hb₁).trans <|
     ((Algebra.IsPushout.isBaseChange_includeRight Z R B (B ⊗[Z] R) D).grassmannianEquiv
       A).subtypeEquiv <|
         isEisensteinPoint_rapoportZink_iff h b hB hψ hi₀ ha hdvd hdvd₀
@@ -539,13 +552,7 @@ theorem rapoportZinkDetHomEquiv_apply_val {A : Type u} [CommRing A] [Algebra R A
     (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ eisensteinModel R h b) :
     (rapoportZinkDetHomEquiv h b hB hψ hi₀ ha hdvd hdvd₀ hn hb hb₁ g).val =
       (Algebra.IsPushout.isBaseChange_includeRight Z R B (B ⊗[Z] R) D).grassmannianEquiv A
-        (eisensteinHomEquiv (isEisensteinPair_rapoportZink hB hψ hi₀ ha hdvd hdvd₀)
-          (h.baseChange (B ⊗[Z] R)) (fun k ↦ 1 ⊗ₜ b k)
-          (rankAtStalk_rapoportZink_quotient_range_lsmul h hB hψ ha
-            (fun i ↦ (eq_or_ne i i₀).elim (fun hi ↦ hi ▸ dvd_of_mul_right_dvd hdvd₀) (hdvd i)) hn)
-          (Algebra.TensorProduct.adjoin_range_map_one_tmul_eq_top (f := AlgHom.id _ _)
-            Function.surjective_id hb)
-          (h.one_mem_span_range_baseChange_ι _ hb₁)
+        (rapoportZinkEisensteinHomEquiv h b hB hψ hi₀ ha hdvd hdvd₀ hn hb hb₁
           (g ≫ (eisensteinModelBaseChangeIso h b (B ⊗[Z] R) R).inv)).val :=
   (rfl)
 
