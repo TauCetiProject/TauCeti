@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Measure.ExtendCoefficients.Pseudomeasure
 public import TauCeti.NumberTheory.Padics.Measure.Smoothing.Numerator
 public import TauCeti.NumberTheory.Padics.Measure.Units.Pseudomeasure
+public import TauCeti.RingTheory.Idempotents.SquareRootOne
 public import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 
 /-!
@@ -63,6 +64,8 @@ moment separation, the interpolation property determines `ζ_p` among pseudo-mea
 * `AbstractMeasure.eq_kubotaLeopoldtPseudomeasure_of_moments`: uniqueness from the positive
   moments.
 * `AbstractMeasure.dirac_neg_one_smul_kubotaLeopoldtPseudomeasure`: `δ_(-1) ζ_p = ζ_p`.
+* `TauCeti.halfOneAdd_dirac_neg_one_smul_kubotaLeopoldtPseudomeasure`: the plus projector fixes
+  `ζ_p` when 2 is invertible.
 * `ContinuousMonoidHom.extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero`: `ζ_p`
   vanishes at every character with `χ (-1) ≠ 1`.
 * `ContinuousMonoidHom.unitCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero_of_odd`: vanishing
@@ -234,6 +237,16 @@ theorem dirac_neg_one_smul_kubotaLeopoldtPseudomeasure :
   have h := dirac_sub_one_smul_kubotaLeopoldtPseudomeasure (p := p) (-1)
   rwa [padicIntrinsicNumerator_neg_one, map_zero, sub_smul (M := unitsPseudomeasures p), one_smul,
     sub_eq_zero] at h
+
+/-- Over `ℤ_p` with 2 invertible, the plus projector `(1 + δ₋₁) / 2` fixes the zeta
+pseudomeasure. -/
+@[simp]
+theorem _root_.TauCeti.halfOneAdd_dirac_neg_one_smul_kubotaLeopoldtPseudomeasure
+    [Invertible (2 : ℤ_[p])] :
+    TauCeti.halfOneAdd ℤ_[p] (dirac ℤ_[p] (-1 : ℤ_[p]ˣ)) • kubotaLeopoldtPseudomeasure p =
+      kubotaLeopoldtPseudomeasure p :=
+  (TauCeti.halfOneAdd_smul_eq_self_iff ℤ_[p] (ω := dirac ℤ_[p] (-1 : ℤ_[p]ˣ))
+    (m := kubotaLeopoldtPseudomeasure p)).mpr dirac_neg_one_smul_kubotaLeopoldtPseudomeasure
 
 end AbstractMeasure
 

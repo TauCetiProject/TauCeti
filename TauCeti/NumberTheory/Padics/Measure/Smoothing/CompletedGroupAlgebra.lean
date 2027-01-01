@@ -7,14 +7,12 @@ module
 
 public import TauCeti.NumberTheory.Padics.Measure.CompletedGroupAlgebra.Basic
 public import TauCeti.NumberTheory.Padics.Measure.Smoothing.ZetaPseudomeasure
-public import TauCeti.RingTheory.Idempotents.SquareRootOne
 
 /-!
-# Comparison results for the Kubota–Leopoldt zeta pseudomeasure
+# The Kubota–Leopoldt zeta pseudomeasure in the completed group algebra
 
 We transport the clearing equation for `AbstractMeasure.kubotaLeopoldtPseudomeasure` to the
-completed group algebra. The reflection identity gives invariance under the plus projector
-when 2 is invertible.
+total quotient ring of the completed group algebra.
 -/
 
 public noncomputable section
@@ -25,15 +23,6 @@ open AbstractMeasure PadicInt
 namespace TauCeti
 
 variable {p : ℕ} [Fact p.Prime]
-
-/-- Over `ℤ_p` with 2 invertible, the plus projector `(1 + δ₋₁) / 2` fixes the zeta
-pseudomeasure. -/
-@[simp]
-theorem halfOneAdd_dirac_neg_one_smul_kubotaLeopoldtPseudomeasure [Invertible (2 : ℤ_[p])] :
-    halfOneAdd ℤ_[p] (dirac ℤ_[p] (-1 : ℤ_[p]ˣ)) • kubotaLeopoldtPseudomeasure p =
-      kubotaLeopoldtPseudomeasure p :=
-  (halfOneAdd_smul_eq_self_iff ℤ_[p] (ω := dirac ℤ_[p] (-1 : ℤ_[p]ˣ))
-    (m := kubotaLeopoldtPseudomeasure p)).mpr dirac_neg_one_smul_kubotaLeopoldtPseudomeasure
 
 local notation "Λ" => completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ
 
