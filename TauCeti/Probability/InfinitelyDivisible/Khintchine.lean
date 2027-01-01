@@ -37,11 +37,12 @@ characteristic functions of the convergent row sums.
 
 ## Main results
 
-* `TauCeti.companionCompoundPoisson`: the companion compound Poisson law of a finite family of laws.
-* `TauCeti.tendsto_prod_charFun_sub_charFun_companionCompoundPoisson_of_sum_boundedDiffMoment_le`:
-  asymptotic equivalence of an infinitesimal array and its companion laws when the sum of the
+* `TauCeti.accompanyingCompoundPoisson`: the accompanying compound Poisson law of a finite
+  family of laws.
+* `tendsto_prod_charFun_sub_charFun_accompanyingCompoundPoisson_of_sum_boundedDiffMoment_le`:
+  asymptotic equivalence of an infinitesimal array and its accompanying laws when the sum of the
   bounded second moments of the symmetrized laws is bounded (Kallenberg, Proposition 7.11).
-* `TauCeti.tendsto_prod_charFun_sub_charFun_companionCompoundPoisson`: the case of convergent row
+* `TauCeti.tendsto_prod_charFun_sub_charFun_accompanyingCompoundPoisson`: the case of convergent row
   sums, for which the sums of `boundedDiffMoment` over the rows are eventually bounded
   (`TauCeti.exists_eventually_sum_boundedDiffMoment_le`).
 * `TauCeti.isInfinitelyDivisible_of_tendstoInDistribution`: Khintchine's theorem.
@@ -74,7 +75,8 @@ def clippedMean (μ : Measure ℝ) : ℝ := ∫ x, clipUnit x ∂μ
 theorem clippedMean_def (μ : Measure ℝ) :
     clippedMean μ = ∫ x, clipUnit x ∂μ := (rfl)
 
-/-- The clipped mean of a probability measure is at most `ε` plus the mass outside `[-ε, ε]`. -/
+/-- For `ε ≥ 0`, the absolute value of the clipped mean of a probability measure is at most
+`ε` plus its mass outside `[-ε, ε]`. -/
 theorem abs_clippedMean_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {ε : ℝ} (hε : 0 ≤ ε) :
     |clippedMean μ| ≤ ε + μ.real {x | ε < |x|} := by
   have hs : MeasurableSet {x : ℝ | ε < |x|} :=
@@ -102,27 +104,25 @@ private theorem inner_boundedDiffMoment_ge {μ : Measure ℝ} [IsProbabilityMeas
   have hs : MeasurableSet {x : ℝ | 1 / 4 < |x|} :=
     measurableSet_lt measurable_const continuous_abs.measurable
   let A : Set ℝ := {x : ℝ | 1 / 4 < |x|}ᶜ
-  have hA : MeasurableSet A := hs.compl
   have hmass : 1 / 2 ≤ μ.real A := by
     dsimp only [A]
     rw [probReal_compl_eq_one_sub hs]
     linarith
-  have hpt (x : ℝ) : A.indicator (fun _ ↦ (1 / 16 : ℝ)) x ≤ min 1 ((x - y) ^ 2) := by
-    by_cases hx : x ∈ A
-    · rw [indicator_of_mem hx]
-      have hx' : |x| ≤ 1 / 4 := not_lt.1 hx
-      have hdiff : 1 / 4 ≤ |x - y| := by
-        have := abs_sub_abs_le_abs_sub y x
-        rw [abs_sub_comm y x] at this
-        linarith
-      refine le_min (by norm_num) ?_
-      rw [← sq_abs (x - y)]
-      nlinarith
-    · rw [indicator_of_notMem hx]
-      exact le_min zero_le_one (sq_nonneg _)
-  have := integral_mono ((integrable_const (1 / 16 : ℝ)).indicator hA)
-    (integrable_min_one_sq_sub (μ := μ) y) hpt
-  rw [integral_indicator_const _ hA, smul_eq_mul] at this
+  have hsubset : A ⊆ {x | 1 / 16 ≤ min 1 ((x - y) ^ 2)} := by
+    intro x hx
+    have hx' : |x| ≤ 1 / 4 := not_lt.1 hx
+    have hdiff : 1 / 4 ≤ |x - y| := by
+      have := abs_sub_abs_le_abs_sub y x
+      rw [abs_sub_comm y x] at this
+      linarith
+    rw [Set.mem_ofPred_eq]
+    refine le_min (by norm_num) ?_
+    rw [← sq_abs (x - y)]
+    nlinarith
+  have hmass' := hmass.trans (measureReal_mono (μ := μ) hsubset)
+  have hmarkov := mul_meas_ge_le_integral_of_nonneg
+    (.of_forall fun x ↦ le_min zero_le_one (sq_nonneg (x - y)))
+    (integrable_min_one_sq_sub (μ := μ) y) (1 / 16)
   linarith
 
 private theorem sq_clip_sub_center_le {μ : Measure ℝ} [IsProbabilityMeasure μ] (y : ℝ) :
@@ -245,7 +245,7 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
     Complex.exp (t * (y - c) * Complex.I) - 1 - (t : ℂ) * (clipUnit (y - c) : ℂ) * Complex.I
   have hg (y : ℝ) : ‖g y‖ ≤ B * min 1 ((y - c) ^ 2) := by
     have h := norm_cexp_sub_one_sub_max_neg_min_le t (y - c)
-    rw [← clipUnit_eq_max_min] at h
+    rw [min_comm (y - c) 1, ← clipUnit_def] at h
     refine (le_of_eq ?_).trans (h.trans (le_of_eq ?_))
     · simp only [g, Complex.ofReal_sub]
     · dsimp only [B]; ring
@@ -284,69 +284,70 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
   dsimp [B] at hG ⊢
   nlinarith
 
-/-! ### The companion infinitely divisible laws -/
+/-! ### The accompanying infinitely divisible laws -/
 
-/-- The jump measure of the companion law of a finite family of laws `ρ i`: the sum of the laws
+/-- The jump measure of the accompanying law of a finite family of laws `ρ i`: the sum of the laws
 `ρ i` centred at their clipped means `clippedMean (ρ i)`. -/
-def companionJumpMeasure {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ) : Measure ℝ :=
+def accompanyingJumpMeasure {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ) : Measure ℝ :=
   ∑ i, (ρ i).map fun x ↦ x - clippedMean (ρ i)
 
-/-- Unfolding `companionJumpMeasure`. -/
-theorem companionJumpMeasure_def {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ) :
-    companionJumpMeasure ρ = ∑ i, (ρ i).map fun x ↦ x - clippedMean (ρ i) := (rfl)
+/-- Unfolding `accompanyingJumpMeasure`. -/
+theorem accompanyingJumpMeasure_def {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ) :
+    accompanyingJumpMeasure ρ = ∑ i, (ρ i).map fun x ↦ x - clippedMean (ρ i) := (rfl)
 
-/-- The companion jump measure of a finite family of finite measures is finite. -/
-instance isFiniteMeasure_companionJumpMeasure {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ)
-    [∀ i, IsFiniteMeasure (ρ i)] : IsFiniteMeasure (companionJumpMeasure ρ) := by
-  rw [companionJumpMeasure_def]
+/-- The accompanying jump measure of a finite family of finite measures is finite. -/
+instance isFiniteMeasure_accompanyingJumpMeasure {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ)
+    [∀ i, IsFiniteMeasure (ρ i)] : IsFiniteMeasure (accompanyingJumpMeasure ρ) := by
+  rw [accompanyingJumpMeasure_def]
   infer_instance
 
-/-- The **companion compound Poisson law** of a finite family of laws `ρ i` on `ℝ`. Centre each
+/-- The **accompanying compound Poisson law** of a finite family of laws `ρ i` on `ℝ`. Centre each
 `ρ i` at `clippedMean (ρ i)`, take the compound Poisson law whose jump measure is the sum of these
 centred laws, and translate it by the sum of the centres. -/
-def companionCompoundPoisson {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ) : Measure ℝ :=
-  (compoundPoissonMeasure (companionJumpMeasure ρ univ).toNNReal
-    (cond (companionJumpMeasure ρ) univ)).map fun x ↦ x + ∑ i, clippedMean (ρ i)
+def accompanyingCompoundPoisson {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ) : Measure ℝ :=
+  (compoundPoissonMeasure (accompanyingJumpMeasure ρ univ).toNNReal
+    (cond (accompanyingJumpMeasure ρ) univ)).map fun x ↦ x + ∑ i, clippedMean (ρ i)
 
-/-- Unfolding `companionCompoundPoisson`. -/
-theorem companionCompoundPoisson_def {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ) :
-    companionCompoundPoisson ρ =
-      (compoundPoissonMeasure (companionJumpMeasure ρ univ).toNNReal
-        (cond (companionJumpMeasure ρ) univ)).map fun x ↦ x + ∑ i, clippedMean (ρ i) := (rfl)
+/-- Unfolding `accompanyingCompoundPoisson`. -/
+theorem accompanyingCompoundPoisson_def {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ) :
+    accompanyingCompoundPoisson ρ =
+      (compoundPoissonMeasure (accompanyingJumpMeasure ρ univ).toNNReal
+        (cond (accompanyingJumpMeasure ρ) univ)).map fun x ↦ x + ∑ i, clippedMean (ρ i) := (rfl)
 
-/-- The companion compound Poisson law is a probability measure. -/
-instance isProbabilityMeasure_companionCompoundPoisson {ι : Type*} [Fintype ι]
-    (ρ : ι → Measure ℝ) : IsProbabilityMeasure (companionCompoundPoisson ρ) := by
-  rw [companionCompoundPoisson_def]
+/-- The accompanying compound Poisson law is a probability measure. -/
+instance isProbabilityMeasure_accompanyingCompoundPoisson {ι : Type*} [Fintype ι]
+    (ρ : ι → Measure ℝ) : IsProbabilityMeasure (accompanyingCompoundPoisson ρ) := by
+  rw [accompanyingCompoundPoisson_def]
   constructor
   rw [Measure.map_apply (measurable_add_const _) MeasurableSet.univ, Set.preimage_univ,
     measure_univ]
 
-/-- The companion compound Poisson law of a finite family of finite measures is infinitely
+/-- The accompanying compound Poisson law of a finite family of finite measures is infinitely
 divisible. -/
-theorem isInfinitelyDivisible_companionCompoundPoisson {ι : Type*} [Fintype ι]
+theorem isInfinitelyDivisible_accompanyingCompoundPoisson {ι : Type*} [Fintype ι]
     (ρ : ι → Measure ℝ) [∀ i, IsFiniteMeasure (ρ i)] :
-    IsInfinitelyDivisible (companionCompoundPoisson ρ) := by
+    IsInfinitelyDivisible (accompanyingCompoundPoisson ρ) := by
   have hK := (hasLevyTriplet_compoundPoissonMeasure
-    (companionJumpMeasure ρ)).isInfinitelyDivisible.map_smul_add 1 (∑ i, clippedMean (ρ i))
-  rw [companionCompoundPoisson_def]
+    (accompanyingJumpMeasure ρ)).isInfinitelyDivisible.map_smul_add 1 (∑ i, clippedMean (ρ i))
+  rw [accompanyingCompoundPoisson_def]
   simpa only [one_smul] using hK
 
-/-- The characteristic function of the companion compound Poisson law. -/
-theorem charFun_companionCompoundPoisson {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ)
+/-- The characteristic function at `t` of the accompanying compound Poisson law of a finite
+family of probability measures. -/
+theorem charFun_accompanyingCompoundPoisson {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ)
     [∀ i, IsProbabilityMeasure (ρ i)] (t : ℝ) :
-    charFun (companionCompoundPoisson ρ) t =
+    charFun (accompanyingCompoundPoisson ρ) t =
       ∏ i, (Complex.exp (t * clippedMean (ρ i) * Complex.I) *
         Complex.exp (charFun ((ρ i).map fun x ↦ x - clippedMean (ρ i)) t - 1)) := by
   let b : ℝ := ∑ i, clippedMean (ρ i)
-  rw [companionCompoundPoisson_def, charFun_map_add_const, charFun_compoundPoissonMeasure_cond]
+  rw [accompanyingCompoundPoisson_def, charFun_map_add_const, charFun_compoundPoissonMeasure_cond]
   have hki (i : ι) : Integrable (fun x : ℝ ↦ Complex.exp (inner ℝ x t * Complex.I) - 1)
       ((ρ i).map fun x ↦ x - clippedMean (ρ i)) :=
     (integrable_exp_inner_mul_I t).sub (integrable_const _)
-  have hsum : (∫ x, Complex.exp (inner ℝ x t * Complex.I) - 1 ∂companionJumpMeasure ρ) =
+  have hsum : (∫ x, Complex.exp (inner ℝ x t * Complex.I) - 1 ∂accompanyingJumpMeasure ρ) =
       ∑ i, ∫ x, Complex.exp (inner ℝ x t * Complex.I) - 1
         ∂((ρ i).map fun x ↦ x - clippedMean (ρ i)) := by
-    rw [companionJumpMeasure_def]
+    rw [accompanyingJumpMeasure_def]
     exact integral_finsetSum_measure fun i _ ↦ hki i
   rw [hsum]
   have hone (i : ι) :
@@ -367,13 +368,13 @@ theorem charFun_companionCompoundPoisson {ι : Type*} [Fintype ι] (ρ : ι → 
   exact mul_comm _ _
 
 /-- The product of the characteristic functions of a row differs from the characteristic
-function of its companion law by at most twice the sum of the squared distances from `1` of the
+function of its accompanying law by at most twice the sum of the squared distances from `1` of the
 centred characteristic functions. -/
-private theorem norm_prod_charFun_sub_companion_le {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ)
+private theorem norm_prod_charFun_sub_accompanying_le {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ)
     [∀ i, IsProbabilityMeasure (ρ i)] (t : ℝ) :
-    ‖(∏ i, charFun (ρ i) t) - ∏ i, (Complex.exp (t * clippedMean (ρ i) * Complex.I) *
-        Complex.exp (charFun ((ρ i).map fun x ↦ x - clippedMean (ρ i)) t - 1))‖ ≤
+    ‖(∏ i, charFun (ρ i) t) - charFun (accompanyingCompoundPoisson ρ) t‖ ≤
       2 * ∑ i, ‖charFun ((ρ i).map fun x ↦ x - clippedMean (ρ i)) t - 1‖ ^ 2 := by
+  rw [charFun_accompanyingCompoundPoisson]
   have he (i : ι) : ‖Complex.exp (t * clippedMean (ρ i) * Complex.I)‖ = 1 := by
     rw [← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I]
   have hz (i : ι) : charFun (ρ i) t = Complex.exp (t * clippedMean (ρ i) * Complex.I) *
@@ -390,8 +391,9 @@ private theorem norm_prod_charFun_sub_companion_le {ι : Type*} [Fintype ι] (ρ
   rw [← Complex.exp_sum]
   exact Complex.norm_prod_sub_exp_sum_sub_one_le _ fun i _ ↦ norm_charFun_le_one t
 
-/-- If the variables within each row are independent and the row sums converge in distribution,
-the sums over the rows of `boundedDiffMoment` of the summands' laws are eventually bounded. -/
+/-- Suppose each row consists of independent, almost everywhere measurable real random
+variables on a probability space, and the row sums converge in distribution. Then the sums
+over the rows of `boundedDiffMoment` of the summands' laws are eventually bounded. -/
 theorem exists_eventually_sum_boundedDiffMoment_le
     {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {m : ℕ → ℕ}
     {μ : ∀ n, Measure (Ω n)} [∀ n, IsProbabilityMeasure (μ n)]
@@ -493,30 +495,29 @@ private theorem eventually_centered_charFun_bounds
   intro j
   exact ⟨hsmall j, hbound j⟩
 
-/-- **Kallenberg's companion laws under bounded second moments of the symmetrized laws**
+/-- **Kallenberg's accompanying laws under bounded second moments of the symmetrized laws**
 (Kallenberg, Proposition 7.11). Let `X n j`, `j < m n`, be an infinitesimal triangular array of
 almost everywhere measurable real random variables whose rows have eventually bounded sums of
 `boundedDiffMoment`. Then for every `t`, the product of the characteristic functions of row `n` at
-`t` differs from the characteristic function of its companion compound Poisson law by an amount
-tending to `0`. This form does not assume that the row sums converge. -/
-theorem tendsto_prod_charFun_sub_charFun_companionCompoundPoisson_of_sum_boundedDiffMoment_le
+`t` differs from the characteristic function of its accompanying compound Poisson law by an
+amount tending to `0`. This form does not assume that the row sums converge. -/
+theorem tendsto_prod_charFun_sub_charFun_accompanyingCompoundPoisson_of_sum_boundedDiffMoment_le
     {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {m : ℕ → ℕ}
     {μ : ∀ n, Measure (Ω n)} [∀ n, IsProbabilityMeasure (μ n)]
     {X : ∀ n, Fin (m n) → Ω n → ℝ}
     (hX : ∀ n j, AEMeasurable (X n j) (μ n)) (hinf : IsInfinitesimalArray μ X) {D : ℝ}
     (hdisp : ∀ᶠ n in atTop, ∑ j, boundedDiffMoment ((μ n).map (X n j)) ≤ D) (t : ℝ) :
     Tendsto (fun n ↦ (∏ j, charFun ((μ n).map (X n j)) t) -
-      charFun (companionCompoundPoisson fun j ↦ (μ n).map (X n j)) t) atTop (𝓝 0) := by
+      charFun (accompanyingCompoundPoisson fun j ↦ (μ n).map (X n j)) t) atTop (𝓝 0) := by
   let ρ : ∀ n, Fin (m n) → Measure ℝ := fun n j ↦ (μ n).map (X n j)
   let z : ∀ n, Fin (m n) → ℂ := fun n j ↦
     charFun ((ρ n j).map fun x ↦ x - clippedMean (ρ n j)) t
   let B : ℝ := (t ^ 2 / 2 + 2 + |t|) * 36 + |t| * 64
   have : 0 ≤ B := by dsimp [B]; positivity
   have herr (n : ℕ) :
-      ‖(∏ j, charFun (ρ n j) t) - charFun (companionCompoundPoisson (ρ n)) t‖ ≤
-        2 * ∑ j, ‖z n j - 1‖ ^ 2 := by
-    rw [charFun_companionCompoundPoisson]
-    exact norm_prod_charFun_sub_companion_le (ρ n) t
+      ‖(∏ j, charFun (ρ n j) t) - charFun (accompanyingCompoundPoisson (ρ n)) t‖ ≤
+        2 * ∑ j, ‖z n j - 1‖ ^ 2 :=
+    norm_prod_charFun_sub_accompanying_le (ρ n) t
   rw [Metric.tendsto_atTop]
   intro η hη
   rw [← eventually_atTop]
@@ -538,7 +539,7 @@ theorem tendsto_prod_charFun_sub_charFun_companionCompoundPoisson_of_sum_bounded
           rw [← Finset.mul_sum, ← Finset.mul_sum]
       _ ≤ η' * (B * D) := by gcongr
   rw [dist_zero_right]
-  calc ‖(∏ j, charFun (ρ n j) t) - charFun (companionCompoundPoisson (ρ n)) t‖
+  calc ‖(∏ j, charFun (ρ n j) t) - charFun (accompanyingCompoundPoisson (ρ n)) t‖
       ≤ 2 * ∑ j, ‖z n j - 1‖ ^ 2 := herr n
     _ ≤ 2 * (η' * (B * D)) := by gcongr
     _ < η := by
@@ -549,13 +550,13 @@ theorem tendsto_prod_charFun_sub_charFun_companionCompoundPoisson_of_sum_bounded
       rw [div_lt_iff₀ hden]
       nlinarith
 
-/-- **Kallenberg's companion laws** (Kallenberg, Proposition 7.11). Let `X n j`, `j < m n`, be an
+/-- **Kallenberg's accompanying laws** (Kallenberg, Proposition 7.11). Let `X n j`, `j < m n`, be an
 infinitesimal triangular array of almost everywhere measurable real random variables, independent
 within each row, whose row sums converge in distribution. Then for every `t`, the product of the
-characteristic functions of row `n` at `t` differs from the characteristic function of its companion
-compound Poisson law `companionCompoundPoisson (fun j ↦ (μ n).map (X n j))` by an amount tending
-to `0`. -/
-theorem tendsto_prod_charFun_sub_charFun_companionCompoundPoisson
+characteristic functions of row `n` at `t` differs from the characteristic function of its
+accompanying compound Poisson law `accompanyingCompoundPoisson (fun j ↦ (μ n).map (X n j))`
+by an amount tending to `0`. -/
+theorem tendsto_prod_charFun_sub_charFun_accompanyingCompoundPoisson
     {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {m : ℕ → ℕ}
     {μ : ∀ n, Measure (Ω n)} [∀ n, IsProbabilityMeasure (μ n)]
     {X : ∀ n, Fin (m n) → Ω n → ℝ}
@@ -566,9 +567,9 @@ theorem tendsto_prod_charFun_sub_charFun_companionCompoundPoisson
     (hinf : IsInfinitesimalArray μ X)
     (h : TendstoInDistribution (fun n ω ↦ ∑ j, X n j ω) atTop Z μ μ') (t : ℝ) :
     Tendsto (fun n ↦ (∏ j, charFun ((μ n).map (X n j)) t) -
-      charFun (companionCompoundPoisson fun j ↦ (μ n).map (X n j)) t) atTop (𝓝 0) := by
+      charFun (accompanyingCompoundPoisson fun j ↦ (μ n).map (X n j)) t) atTop (𝓝 0) := by
   obtain ⟨D, -, hdisp⟩ := exists_eventually_sum_boundedDiffMoment_le hX hindep h
-  exact tendsto_prod_charFun_sub_charFun_companionCompoundPoisson_of_sum_boundedDiffMoment_le
+  exact tendsto_prod_charFun_sub_charFun_accompanyingCompoundPoisson_of_sum_boundedDiffMoment_le
     hX hinf hdisp t
 
 /-! ### Khintchine's theorem -/
@@ -596,16 +597,16 @@ theorem isInfinitelyDivisible_of_tendstoInDistribution
   let ν : ProbabilityMeasure ℝ := (μ'.map Z).toProbabilityMeasure
   have hν : (ν : Measure ℝ) = μ'.map Z := Measure.coe_toProbabilityMeasure _
   let k : ℕ → ProbabilityMeasure ℝ := fun n ↦
-    ⟨companionCompoundPoisson (ρ n),
+    ⟨accompanyingCompoundPoisson (ρ n),
       inferInstance⟩
   have hk (n : ℕ) : IsInfinitelyDivisible (k n : Measure ℝ) := by
     simpa only [k, ProbabilityMeasure.coe_mk] using
-      isInfinitelyDivisible_companionCompoundPoisson (ρ n)
+      isInfinitelyDivisible_accompanyingCompoundPoisson (ρ n)
   suffices hlim : Tendsto k atTop (𝓝 ν) from
     hν ▸ isInfinitelyDivisible_of_tendsto hlim hk
   rw [ProbabilityMeasure.tendsto_iff_tendsto_charFun]
   intro t
-  have hzero := tendsto_prod_charFun_sub_charFun_companionCompoundPoisson hX hindep hinf h t
+  have hzero := tendsto_prod_charFun_sub_charFun_accompanyingCompoundPoisson hX hindep hinf h t
   have hlim := (h.tendsto_charFun t).sub hzero
   rw [sub_zero] at hlim
   rw [hν]

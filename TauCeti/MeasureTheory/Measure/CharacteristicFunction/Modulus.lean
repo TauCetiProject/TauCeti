@@ -11,7 +11,7 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Bochner.CharFun.Basic
-import TauCeti.Analysis.SpecialFunctions.Complex.Exp.PowSubExp
+import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.IntegralCharFun
 import TauCeti.MeasureTheory.Integral.Bochner.Truncation
@@ -74,16 +74,15 @@ multiplies it by a phase (`AEMeasurable.charFun_map_sub_const`), and on `ℝ` th
 function (`MeasureTheory.Measure.norm_charFun_abs`).
 
 The characteristic function of `μ` near `0` controls the bounded second moment of the symmetrized
-law. The bounded second moment
-`TauCeti.boundedDiffMoment μ = ∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ`
+law. Write `ρ` for the pushforward of `μ.prod μ` by subtraction. For finite `μ`, the bounded
+second moment `TauCeti.boundedDiffMoment μ = ∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ`
 equals `∫ w, min 1 (w ^ 2) ∂ρ`
 (`TauCeti.boundedDiffMoment_eq_integral_map_sub_prod`). For a probability measure `μ` on `ℝ` and
 `0 < r ≤ 1`,
 `boundedDiffMoment μ ≤ 14 r⁻² ∫ u in 0..1, (1 - ‖charFun μ (r * u)‖ ^ 2) ∂u`
 (`TauCeti.boundedDiffMoment_le_integral_one_sub_norm_charFun_sq`).
 
-The symmetrized law is the pushforward of the product measure under subtraction. The sinc
-identity (`TauCeti.integral_one_sub_sinc_map_sub_prod`) supplies the averaged deficit, and
+The sinc identity (`TauCeti.integral_one_sub_sinc_map_sub_prod`) supplies the averaged deficit, and
 `TauCeti.sum_boundedDiffMoment_le_of_prod_charFun` extends the estimate to a finite family
 whose product of characteristic functions is bounded away from zero on a short interval.
 
@@ -371,8 +370,8 @@ theorem boundedDiffMoment_def (μ : Measure ℝ) :
 theorem boundedDiffMoment_nonneg (μ : Measure ℝ) : 0 ≤ boundedDiffMoment μ :=
   integral_nonneg fun _ ↦ integral_nonneg fun _ ↦ le_min zero_le_one (sq_nonneg _)
 
-/-- The integral of the sinc deficit against the symmetrized law is the average
-of the squared-modulus deficit of the characteristic function. -/
+/-- For a probability measure, the integral of the sinc deficit against its symmetrized law
+is the average of the squared-modulus deficit of its characteristic function. -/
 theorem integral_one_sub_sinc_map_sub_prod {μ : Measure ℝ} [IsProbabilityMeasure μ]
     {r : ℝ} :
     ∫ w, (1 - Real.sinc (r * w)) ∂((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2) =
@@ -421,7 +420,8 @@ theorem integral_one_sub_sinc_map_sub_prod {μ : Measure ℝ} [IsProbabilityMeas
     integral_const, probReal_univ, intervalIntegral.integral_const, heq]
   simp
 
-/-- `boundedDiffMoment μ` is the integral of `min 1 (w ^ 2)` against the symmetrized law. -/
+/-- For a finite measure `μ`, `boundedDiffMoment μ` is the integral of `min 1 (w ^ 2)` against
+the symmetrized measure. -/
 theorem boundedDiffMoment_eq_integral_map_sub_prod {μ : Measure ℝ} [IsFiniteMeasure μ] :
     boundedDiffMoment μ =
       ∫ w, min 1 (w ^ 2) ∂((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2) := by
@@ -467,8 +467,9 @@ theorem boundedDiffMoment_le_integral_one_sub_norm_charFun_sq {μ : Measure ℝ}
   rw [boundedDiffMoment_eq_integral_map_sub_prod, ← hswap, ← integral_const_mul]
   exact integral_mono hi1 (hi2.const_mul _) hpt
 
-/-- A lower bound of one half on the norm of the product of the characteristic functions
-on a short interval bounds the sum of the bounded second moments of the symmetrized laws. -/
+/-- For a finite family of probability measures and `0 < r ≤ 1`, a lower bound of one half on
+the norm of the product of the characteristic functions on `[0, r]` bounds the sum of the
+bounded second moments of the symmetrized laws. -/
 theorem sum_boundedDiffMoment_le_of_prod_charFun {ι : Type*} [Fintype ι]
     (ρ : ι → Measure ℝ) [∀ i, IsProbabilityMeasure (ρ i)] {r : ℝ}
     (hr : 0 < r) (hr1 : r ≤ 1)
