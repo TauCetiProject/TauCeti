@@ -448,6 +448,21 @@ lemma pullHom_mapComp'_hom ⦃Z X : C⦄ (p : X ⟶ Z) (N : F.obj (.mk (op Z))) 
     (hf := by simp [← Quiver.Hom.comp_toLoc, ← op_comp])]
   simp [pullHom]
 
+/-- For `φ : k^* M ⟶ N`, followed by the identification of `N` with its pullback along the identity,
+the pullback along `g` is `g^* φ` after the comparison isomorphism for `g ≫ k`. -/
+lemma pullHom_comp_idIso_inv ⦃X Y Y' : C⦄ {M : F.obj (.mk (op X))} {N : F.obj (.mk (op Y))}
+    {k : Y ⟶ X} (φ : (F.map k.op.toLoc).toFunctor.obj M ⟶ N) (g : Y' ⟶ Y) (gk : Y' ⟶ X)
+    (hk : g ≫ k = gk) :
+    pullHom (f₂ := 𝟙 Y) (φ ≫ (F.idIso N).inv) g gk g hk (Category.comp_id g) =
+      (F.mapComp' k.op.toLoc g.op.toLoc gk.op.toLoc
+        (Quiver.Hom.op_toLoc_comp_op_toLoc hk)).hom.toNatTrans.app M ≫
+          (F.map g.op.toLoc).toFunctor.map φ := by
+  have h : (F.mapComp' (𝟙 Y).op.toLoc g.op.toLoc g.op.toLoc (by simp)).inv.toNatTrans.app N =
+      (F.map g.op.toLoc).toFunctor.map (F.idIso N).hom :=
+    F.mapComp'_id_comp_inv_app _ _
+  rw [pullHom, Functor.map_comp, Category.assoc, h, ← Functor.map_comp, Iso.inv_hom_id,
+    CategoryTheory.Functor.map_id, Category.comp_id]
+
 /-- Conjugating a local morphism `w : y₁^* M ⟶ y₁^* N`, for `y₁ = (z ≫ q) ≫ x`, by the comparison
 isomorphisms of `F` along `x` and `z ≫ q`, then along `q` and `z`, and then by the pullback along
 `z` of the comparison isomorphism along `x` and `q` (with `q ≫ x = x'`), is conjugating its
