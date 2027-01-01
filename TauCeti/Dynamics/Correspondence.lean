@@ -30,8 +30,7 @@ stay fixed under their own correspondence only at integral values. It gives a co
 iteration bound for all ordered products, including individual correspondences.
 `TauCeti.exists_foldl_image_subset_of_isCompact` gives a single word moving a whole box
 into the target box under strict gain on each closed band, even when each step can
-increase several coordinates. `TauCeti.exists_foldl_image_subset_of_eq_imp_intCast`
-specializes this to bands between consecutive integers.
+increase several coordinates.
 -/
 
 public section
@@ -249,28 +248,5 @@ theorem eventually_iterate_image_subset_of_eq_imp_intCast [Finite ι]
   have h := hfixed i j (fun hij ↦ hi (hij ▸ hj)) e
   rw [he] at h
   exact h.trans (hxu i hi)
-
-/-- Suppose every step in a finite family of correspondences weakly increases every
-coordinate, with equality in its own coordinate only at integers. For each `i`, let
-`m i - 1 < a i` and `0 < η i`. Assume the space of `i`-steps starting with `d i` in
-`[a i, m i - η i]` is compact and the gain in `d i` is lower semicontinuous on it.
-Then a single word carries the entire box with lower bounds `a i` into the box with
-lower bounds `m i - η i`. -/
-theorem exists_foldl_image_subset_of_eq_imp_intCast [Finite ι]
-    [AddCommGroupWithOne A] [LinearOrder A] [IsOrderedAddMonoid A] [Archimedean A]
-    (p : ∀ i, E i → X × X) (d : ι → X → A) (m : ι → ℤ) (η : ι → A)
-    (hη : ∀ i, 0 < η i) (hmono : ∀ i j e, d i (p j e).1 ≤ d i (p j e).2)
-    (hrigid : ∀ i e, d i (p i e).1 = d i (p i e).2 → ∃ k : ℤ, d i (p i e).1 = k)
-    (a : ι → A)
-    (ha : ∀ i, (m i : A) - 1 < a i)
-    (hcompact : ∀ i, IsCompact {e | d i (p i e).1 ∈ Icc (a i) (m i - η i)})
-    (hlsc : ∀ i, LowerSemicontinuousOn (fun e ↦ d i (p i e).2 - d i (p i e).1)
-      {e | d i (p i e).1 ∈ Icc (a i) (m i - η i)}) :
-    ∃ w : List ι, w.foldl (fun b i ↦ SetRel.image (range (p i)) b)
-      {x | ∀ i, a i ≤ d i x} ⊆ {y | ∀ i, (m i : A) - η i ≤ d i y} := by
-  refine exists_foldl_image_subset_of_isCompact p d a (fun i ↦ m i - η i) hmono hcompact hlsc ?_
-  intro i e he
-  exact lt_of_eq_imp_intCast_of_mem_Ioo (hmono i i e) (hrigid i e)
-    (Icc_subset_Ioo (ha i) (sub_lt_self _ (hη i)) he)
 
 end TauCeti
