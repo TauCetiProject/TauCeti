@@ -23,6 +23,10 @@ chart of `F` corepresented by `E` as an `R`-algebra.
 
 * `TauCeti.FunctorOfPoints.Perfect.IsFiber π g j`: the map `j : H ⟶ F` identifies `H` with the fibre
   of `π` over `g`.
+* `TauCeti.FunctorOfPoints.Perfect.fiber π g`: the fibre of `π` over `g`, as a subfunctor of the
+  restriction of `F` to perfect `S`-algebras.
+* `TauCeti.FunctorOfPoints.Perfect.pointHom x`: the map from the one-point functor on perfect
+  `S`-algebras given by a point `x` of `F` over `S`.
 
 ## Main results
 
@@ -58,6 +62,25 @@ universe v w u
 namespace TauCeti.FunctorOfPoints.Perfect
 
 variable {p : ℕ} {R : Type u} [CommRing R]
+
+/-! ### The map given by a point -/
+
+/-- The map from the one-point functor on perfect `S`-algebras to the restriction of `F` given by a
+point `x` of `F` over `S`. Its value over `T` is the extension of `x` along `S → T`. -/
+noncomputable def pointHom {F : PerfectFpAlgCat.{w} p R ⥤ Type v} {S : PerfectFpAlgCat.{w} p R}
+    (x : F.obj S) :
+    (Functor.const _).obj PUnit.{v + 1} ⟶ perfectRestrictScalars (algebraMap R S.obj) ⋙ F where
+  app T := ↾fun _ ↦ F.map (perfectStructureMap T) x
+  naturality _ _ f := ConcreteCategory.hom_ext _ _ fun _ ↦
+    (congrArg (fun φ ↦ F.map φ x) (perfectStructureMap_comp_map f).symm).trans
+      (Functor.map_comp_apply _ _ _ _)
+
+/-- The value of `TauCeti.FunctorOfPoints.Perfect.pointHom x` is the extension of `x`. -/
+@[simp↓]
+theorem pointHom_app_apply {F : PerfectFpAlgCat.{w} p R ⥤ Type v} {S : PerfectFpAlgCat.{w} p R}
+    (x : F.obj S) (T : PerfectFpAlgCat.{w} p S.obj) (a : PUnit) :
+    (pointHom x).app T a = F.map (perfectStructureMap T) x :=
+  (rfl)
 
 /-! ### Fibres of maps of functors -/
 
@@ -169,6 +192,33 @@ theorem exists_map_eq (hj : IsFiber π g j) {T T' : PerfectFpAlgCat.{w} p S.obj}
   exact ⟨z₀, hj.injective T' (by rw [NatTrans.naturality_apply, hz₀, Functor.comp_map, h])⟩
 
 end IsFiber
+
+variable (π) in
+/-- **The fibre of `π : F ⟶ G` over a point `g ∈ G(S)`**, as a subfunctor of the restriction of `F`
+to perfect `S`-algebras: the points which `π` sends to the extension of `g`. -/
+def fiber {S : PerfectFpAlgCat.{w} p R} (g : G.obj S) :
+    Subfunctor (perfectRestrictScalars (algebraMap R S.obj) ⋙ F) where
+  obj T := {y | π.app _ y = G.map (perfectStructureMap T) g}
+  map {T T'} φ y hy := by
+    rw [Set.mem_preimage, Set.mem_ofPred_eq, Functor.comp_map, NatTrans.naturality_apply, hy,
+      ← Functor.map_comp_apply, perfectStructureMap_comp_map]
+
+/-- A point of `F` over a perfect `S`-algebra lies in the fibre over `g` exactly when `π` sends it
+to the extension of `g`. -/
+@[simp↓]
+theorem mem_fiber {S : PerfectFpAlgCat.{w} p R} {g : G.obj S} {T : PerfectFpAlgCat.{w} p S.obj}
+    {y : F.obj ((perfectRestrictScalars (algebraMap R S.obj)).obj T)} :
+    y ∈ (fiber π g).obj T ↔ π.app _ y = G.map (perfectStructureMap T) g :=
+  Iff.rfl
+
+variable (π) in
+/-- The subfunctor `TauCeti.FunctorOfPoints.Perfect.fiber π g` is the fibre of `π` over `g`. -/
+theorem isFiber_fiber_ι {S : PerfectFpAlgCat.{w} p R} (g : G.obj S) :
+    IsFiber π g (fiber π g).ι where
+  injective _ := Subtype.val_injective
+  mem_range_iff := by
+    intro T y
+    exact ⟨fun ⟨z, hz⟩ ↦ hz ▸ z.property, fun hy ↦ ⟨⟨y, hy⟩, rfl⟩⟩
 
 end Fiber
 

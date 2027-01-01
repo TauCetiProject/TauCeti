@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.SmoothFamily
@@ -51,6 +52,8 @@ definition.
   endomorphism-valued one-forms preserves smoothness, as for `∇ + A_p` with `∇` fixed.
 * `TauCeti.Manifold.IsSmoothConnectionFamily.contMDiffCovariantDerivative`: each member of a smooth
   family is a smooth connection.
+* `TauCeti.Manifold.IsSmoothConnectionFamily.continuous_alongVectorField_apply`: for smooth `X` and
+  `σ`, the section `∇ᵖ_X σ` depends continuously on `p` in the `C^∞` topology.
 * `TauCeti.Manifold.IsSmoothConnectionFamily.contMDiff_apply_family`: `∇ᵖ_{X_p} σ_p` is jointly
   smooth.
 * `TauCeti.Manifold.IsSmoothConnectionFamily.contMDiff_secondCovariantDerivative`: joint smoothness
@@ -133,6 +136,21 @@ theorem IsSmoothConnectionFamily.contMDiffCovariantDerivative [ContMDiffVectorBu
       TangentBundle.contMDiffVectorBundle
     exact ((Manifold.contMDiff_hom_iff (cov p σ)).2 fun X hX ↦
       (hcov.contMDiff_apply hX hσ').comp (contMDiff_const.prodMk contMDiff_id)).contMDiffOn
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- **Smooth families of connections are continuous.** For a smooth family `∇ᵖ` of connections, a
+smooth vector field `X` and a smooth section `σ`, the sections `∇ᵖ_X σ` depend continuously on `p`
+in the `C^∞` topology `ContMDiffSection.frameTopology` of any family of smooth frames. -/
+theorem IsSmoothConnectionFamily.continuous_alongVectorField_apply [IsManifold J ∞ P]
+    [ContMDiffVectorBundle ∞ F V I] [∀ p, ContMDiffCovariantDerivative (cov p) ∞]
+    (hcov : IsSmoothConnectionFamily J cov) {ι : Type*} (e : ι → Trivialization F (π F V))
+    [∀ i, MemTrivializationAtlas (e i)] (U : ι → TopologicalSpace.Opens M)
+    (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet)
+    (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) (σ : Cₛ^∞⟮I; F, V⟯) :
+    letI := ContMDiffSection.frameTopology (I := I) (n := ∞) e U hU
+    Continuous fun p ↦ (cov p).alongVectorField X σ :=
+  ContMDiffSection.continuous_frameTopology_of_contMDiff (I' := J) e U hU <| by
+    simpa using hcov.contMDiff_apply X.contMDiff σ.contMDiff
 
 /-- For a smooth section `σ` that does not depend on the parameter and a jointly smooth family
 `X_p` of vector fields, `∇ᵖ_{X_p} σ` is jointly smooth. -/

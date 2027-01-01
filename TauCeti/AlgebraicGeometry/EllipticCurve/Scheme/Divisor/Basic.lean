@@ -31,8 +31,8 @@ On the standard affine charts `D₊(Xᵢ)`, the divisor `[0]` is cut out by `X/Y
 forces `(x, z)³ = (z)`. On `D₊(X)` the equation exhibits `Z/X` as a unit. This holds for every
 Weierstrass curve over every commutative ring, with no ellipticity hypothesis. It is the
 divisor-theoretic input for identifying `𝒪(3[0])` with the restriction of the hyperplane bundle
-`𝒪(1)` of `ℙ²`, and for bounding the poles of the Weierstrass coordinates `X/Z` and `Y/Z` along
-`[0]`; neither identification is made here.
+`𝒪(1)` of `ℙ²`, made in `TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Divisor.Hyperplane`, and
+for bounding the poles of the Weierstrass coordinates `X/Z` and `Y/Z` along `[0]`.
 
 ## Main results
 

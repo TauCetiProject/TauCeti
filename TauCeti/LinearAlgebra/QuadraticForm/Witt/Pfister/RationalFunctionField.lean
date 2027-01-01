@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Basic
-import TauCeti.Algebra.MvPolynomial.SumsOfSquares.Artin
+import TauCeti.Algebra.MvPolynomial.SumsOfSquares.Artin.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Sum.Squares
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Sum.TwoSquares
 import TauCeti.RingTheory.Localization.IsSumSq

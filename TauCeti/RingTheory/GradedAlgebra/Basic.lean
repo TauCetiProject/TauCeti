@@ -99,6 +99,19 @@ theorem gradedMonoid_map {ι R A B : Type*} [AddMonoid ι] [CommSemiring R] [Sem
     obtain ⟨b, hb', rfl⟩ := Submodule.mem_map.mp hb
     exact Submodule.mem_map.mpr ⟨a * b, SetLike.mul_mem_graded ha' hb', map_mul f a b⟩
 
+/-- The preimages of a multiplicative family of submodules under an algebra homomorphism again form
+a multiplicative family. -/
+theorem gradedMonoid_comap {ι R A B : Type*} [AddMonoid ι] [CommSemiring R] [Semiring A]
+    [Semiring B] [Algebra R A] [Algebra R B] (ℬ : ι → Submodule R B) [SetLike.GradedMonoid ℬ]
+    (f : A →ₐ[R] B) : SetLike.GradedMonoid fun i ↦ (ℬ i).comap f.toLinearMap where
+  one_mem := by
+    rw [Submodule.mem_comap, AlgHom.toLinearMap_apply, map_one]
+    exact SetLike.one_mem_graded ℬ
+  mul_mem _ _ _ _ ha hb := by
+    rw [Submodule.mem_comap, AlgHom.toLinearMap_apply] at ha hb ⊢
+    rw [map_mul]
+    exact SetLike.mul_mem_graded ha hb
+
 section Nonneg
 
 variable {ι A σ : Type*} [DecidableEq ι] [AddMonoid ι] [PartialOrder ι] [Semiring A]

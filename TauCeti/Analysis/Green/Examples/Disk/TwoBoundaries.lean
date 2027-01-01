@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Green.Examples.Disk.Basic
 public import TauCeti.Analysis.Green.Comparison.Boundary.Components
-public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Geometry.Manifold.Orientation.Sum
 import TauCeti.Topology.Path.Map
 
@@ -113,9 +112,15 @@ private theorem exists_componentLoop_positive_tangentEquiv (i : Bool) (z : E₁)
     exact hcomp
   · exact ⟨(tangentSpaceCastModel (𝓡 1) _).symm, fun h ↦ (hz h).elim⟩
 
+/-- The boundary points of the closed unit disk lie on the unit circle. -/
+private theorem coe_mem_sphere (x : B) : (x.val.val : ℂ) ∈ sphere (0 : ℂ) 1 := by
+  simpa only [boundary_closedBall, mem_preimage] using x.property
+
 /-- The canonical integral over two actual disk-boundary components is the sum of their
-counterclockwise curve integrals. Their planar maps agree, so the sum is twice either integral. -/
-theorem integralTopForm_twoDiskBoundaries (P Q : ℂ → ℝ) (hP : Continuous P) (hQ : Continuous Q) :
+counterclockwise curve integrals. Their planar maps agree, so the sum is twice either integral. The
+coefficients need only be continuous on an open set which contains the unit circle. -/
+theorem integralTopForm_twoDiskBoundaries (P Q : ℂ → ℝ) {U : Set ℂ} (hU : IsOpen U)
+    (hUs : sphere (0 : ℂ) 1 ⊆ U) (hP : ContinuousOn P U) (hQ : ContinuousOn Q U) :
     let f : B ⊕ B → ℂ := Sum.elim (fun x : B ↦ x.val.val) (fun x : B ↦ x.val.val)
     IntegrableTopForm (mpullback (𝓡 1) 𝓘(ℝ, ℂ) f (manifoldOneForm P Q)) ∧
       CurveIntegrable (oneForm P Q)
@@ -130,6 +135,8 @@ theorem integralTopForm_twoDiskBoundaries (P Q : ℂ → ℝ) (hP : Continuous P
     have h := (contMDiff_subtypeVal_closedBall (n := 2) (k := 1)).comp
       (isSmoothEmbedding_subtypeVal_boundary (n := 1) (k := 1) D).contMDiff
     exact h.sumElim h
+  have hrange : range f ⊆ U := by
+    rintro _ ⟨x | x, rfl⟩ <;> exact hUs (coe_mem_sphere x)
   have hdisj : Pairwise (fun i j : Bool ↦ Disjoint
       ((componentLoop i).extend '' Ioo (0 : ℝ) 1) ((componentLoop j).extend '' Ioo (0 : ℝ) 1)) := by
     intro i j hij
@@ -145,7 +152,7 @@ theorem integralTopForm_twoDiskBoundaries (P Q : ℂ → ℝ) (hP : Continuous P
   choose e he using exists_componentLoop_positive_tangentEquiv
   have hr := integralTopForm_mpullback_eq_sum_curveIntegral
     twoDiskBoundaryOrientation _ _ componentLoop
-    f hf P Q univ isOpen_univ (subset_univ _) hP.continuousOn hQ.continuousOn
+    f hf P Q U hU hrange hP hQ
     _ (finite_range _) iUnion_componentLoop_image hdisj hinj e
     (fun i z hz ↦ (he i z hz).1) (fun i z hz ↦ (he i z hz).2)
   -- The planar image of either loop is the loop around the disk, seen in the plane.
@@ -176,9 +183,9 @@ theorem integralTopForm_twoDiskBoundaries_area :
       (mpullback (𝓡 1) 𝓘(ℝ, ℂ)
         (Sum.elim (fun x : B ↦ x.val.val) (fun x : B ↦ x.val.val))
         (manifoldOneForm Examples.areaP Examples.areaQ)) = 2 * Real.pi := by
-  rw [(integralTopForm_twoDiskBoundaries Examples.areaP Examples.areaQ
-    (Examples.contDiff_areaP (n := 1)).continuous
-    (Examples.contDiff_areaQ (n := 1)).continuous).2.2,
+  rw [(integralTopForm_twoDiskBoundaries Examples.areaP Examples.areaQ isOpen_univ (subset_univ _)
+    (Examples.contDiff_areaP (n := 1)).continuous.continuousOn
+    (Examples.contDiff_areaQ (n := 1)).continuous.continuousOn).2.2,
     curveIntegral_unitDisk_area]
 
 end TauCeti.Green

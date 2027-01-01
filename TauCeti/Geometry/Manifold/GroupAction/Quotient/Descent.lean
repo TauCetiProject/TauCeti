@@ -113,17 +113,9 @@ theorem contMDiffSMul_orbitRelQuotient (hm : m ≤ ∞) {EL HL L : Type*} [Norme
     ContMDiffSMul IL 𝓘(ℝ, QuotientModelSpace E E') m L
       (_root_.MulAction.orbitRel.Quotient G M) := by
   let _ := orbitRelQuotientChartedSpace I G I' M
-  refine ⟨fun ⟨l, q⟩ ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := Quotient.mk_surjective q
-  obtain ⟨U, hU, hx, s, -, hs, hsec⟩ :=
-    exists_contMDiffOn_section_quotientMk (I := I) (G := G) (I' := I') x
-  have hls : ContMDiffAt (IL.prod 𝓘(ℝ, QuotientModelSpace E E')) (IL.prod I') m
-      (Prod.map id s) (l, Quotient.mk (_root_.MulAction.orbitRel G M) x) :=
-    contMDiffAt_id.prodMap ((hs.of_le hm).contMDiffAt (hU.mem_nhds hx))
-  refine (((contMDiff_quotientMk (I := I) (G := G) (I' := I')).of_le hm).contMDiffAt.comp _
-    (ContMDiffSMul.contMDiff_smul.contMDiffAt.comp _ hls)).congr_of_eventuallyEq ?_
-  filter_upwards [(continuous_snd.tendsto (l, Quotient.mk _ x)) (hU.mem_nhds hx)] with z hz
-  exact congrArg (fun q ↦ z.1 • q) (hsec z.2 hz).symm
+  exact (isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)).contMDiffSMul
+    Quotient.mk_surjective hm ContMDiffSMul.contMDiff_smul
+    fun l x ↦ _root_.MulAction.orbitRel.Quotient.smul_mk l x
 
 /-- **Commuting actions by smooth maps descend to the orbit manifold.** For a free proper smooth Lie
 group action of `G` on `M` and `m ≤ ∞`, an action of `L` on `M` by `C^m` maps commuting with that
@@ -340,17 +332,9 @@ theorem contMDiffVAdd_orbitRelQuotient (hm : m ≤ ∞) {EL HL L : Type*} [Norme
     ContMDiffVAdd IL 𝓘(ℝ, QuotientModelSpace E E') m L
       (_root_.AddAction.orbitRel.Quotient G M) := by
   let _ := orbitRelQuotientChartedSpace I G I' M
-  refine ⟨fun ⟨l, q⟩ ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := Quotient.mk_surjective q
-  obtain ⟨U, hU, hx, s, -, hs, hsec⟩ :=
-    exists_contMDiffOn_section_quotientMk (I := I) (G := G) (I' := I') x
-  have hls : ContMDiffAt (IL.prod 𝓘(ℝ, QuotientModelSpace E E')) (IL.prod I') m
-      (Prod.map id s) (l, Quotient.mk (_root_.AddAction.orbitRel G M) x) :=
-    contMDiffAt_id.prodMap ((hs.of_le hm).contMDiffAt (hU.mem_nhds hx))
-  refine (((contMDiff_quotientMk (I := I) (G := G) (I' := I')).of_le hm).contMDiffAt.comp _
-    (ContMDiffVAdd.contMDiff_vadd.contMDiffAt.comp _ hls)).congr_of_eventuallyEq ?_
-  filter_upwards [(continuous_snd.tendsto (l, Quotient.mk _ x)) (hU.mem_nhds hx)] with z hz
-  exact congrArg (fun q ↦ z.1 +ᵥ q) (hsec z.2 hz).symm
+  exact (isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)).contMDiffVAdd
+    Quotient.mk_surjective hm ContMDiffVAdd.contMDiff_vadd
+    fun l x ↦ _root_.AddAction.orbitRel.Quotient.vadd_mk l x
 
 /-- For a free proper smooth additive Lie group action of `G` on `M` and `m ≤ ∞`, an additive
 action of `L` on `M` by `C^m` maps commuting with that of `G` induces an additive action

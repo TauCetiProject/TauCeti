@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Orientation.Glue
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sum
 
 /-!
@@ -120,10 +119,8 @@ when its restriction to that summand does. -/
 theorem isOrientationPreservingAt_sum_inl_iff {x : M} :
     IsOrientationPreservingAt (o.sum o') p f (.inl x) ↔
       IsOrientationPreservingAt o p (f ∘ Sum.inl) x :=
-  ⟨fun h ↦ h.comp (isOrientationPreservingAt_inl o o' x),
-    fun h ↦ h.of_comp_right (isOrientationPreservingAt_inl o o' x) <|
-      ((isLocalDiffeomorph_sumInl (n := 1) x).mdifferentiableAt_comp_iff one_ne_zero).1
-        (mdifferentiableAt_of_isInvertible_mfderiv h.isInvertible_mfderiv)⟩
+  ((isOrientationPreservingAt_inl o o' x).comp_iff_of_isLocalDiffeomorphAt
+    (isLocalDiffeomorph_sumInl (n := 1) x) one_ne_zero).symm
 
 /-- A map out of a disjoint union preserves orientation at a point of the second summand exactly
 when its restriction to that summand does. -/
@@ -131,10 +128,8 @@ when its restriction to that summand does. -/
 theorem isOrientationPreservingAt_sum_inr_iff {y : N} :
     IsOrientationPreservingAt (o.sum o') p f (.inr y) ↔
       IsOrientationPreservingAt o' p (f ∘ Sum.inr) y :=
-  ⟨fun h ↦ h.comp (isOrientationPreservingAt_inr o o' y),
-    fun h ↦ h.of_comp_right (isOrientationPreservingAt_inr o o' y) <|
-      ((isLocalDiffeomorph_sumInr (n := 1) y).mdifferentiableAt_comp_iff one_ne_zero).1
-        (mdifferentiableAt_of_isInvertible_mfderiv h.isInvertible_mfderiv)⟩
+  ((isOrientationPreservingAt_inr o o' y).comp_iff_of_isLocalDiffeomorphAt
+    (isLocalDiffeomorph_sumInr (n := 1) y) one_ne_zero).symm
 
 /-- A map out of a disjoint union reverses orientation at a point of the first summand exactly
 when its restriction to that summand does. -/

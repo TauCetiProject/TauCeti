@@ -331,7 +331,7 @@ theorem tendsto_wassersteinEDist_of_tendsto_probabilityMeasure_of_tendsto_linteg
           (μs i : Measure X) μ +
           ∫⁻ y, 2 ^ p.toReal * S.indicator (fun w ↦ edist x w ^ p.toReal) y ∂(μs i : Measure X) +
           ∫⁻ y, 2 ^ p.toReal * S.indicator (fun w ↦ edist x w ^ p.toReal) y ∂(μ : Measure X) :=
-        transportCost_add_split hf hf
+        hf.aemeasurable.transportCost_add_split hf.aemeasurable
     _ ≤ ε / 2 + 2 ^ p.toReal * τ + 2 ^ p.toReal * τ :=
         add_le_add (add_le_add hi
           (lintegral_const_mul_indicator_edist_rpow_le hq.le x (le_max_left _ _) hRi))

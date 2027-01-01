@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.BaseChange
-public import TauCeti.Algebra.Category.ModuleCat.Twist
+public import TauCeti.Algebra.Category.ModuleCat.Twist.Inner
 public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 
 /-!
@@ -34,7 +34,12 @@ and `T_h (S ⊗[R] M)` have the same underlying group `S ⊗[R] M`; the second m
   functor are the unit and product diagrams of the commuting isomorphisms
   `T_h ⋙ B_f ≅ B_f ⋙ T_h`, packaged by `Functor.commActionLeftIso` in
   `TauCeti.CategoryTheory.Monoidal.Action.StrongTrans`. Morphisms out of the twist of a base
-  change are determined on tensors (`CommAlgCat.twist_moduleCatBaseChange_hom_ext`).
+  change are determined on tensors (`CommAlgCat.twist_moduleCatBaseChange_hom_ext`), also after a
+  restriction of scalars (`CommAlgCat.twist_restrictScalars_moduleCatBaseChange_hom_ext`).
+* `CommAlgCat.moduleCatBaseChangeLeftLinear_μₗ_comp_twistIsoOfUnit`: if `h` acts on `R ⊗[k] Λ` as
+  conjugation by a unit `u`, and on `S ⊗[k] Λ` as conjugation by its image `u'`, the isomorphism
+  `T_h (S ⊗[R] M) ≅ S ⊗[R] M` given by `u'` (`MonoidHom.twistIsoOfUnit`) is the base change of the
+  isomorphism `T_h M ≅ M` given by `u`, up to the lineator.
 * `CommAlgCat.isLeftLinear_moduleCatBaseChangeId_hom` and
   `CommAlgCat.isLeftLinear_moduleCatBaseChangeComp_hom`: the unit comparison `R ⊗[R] M ≅ M` and
   the composition comparison `T ⊗[R] M ≅ T ⊗[S] (S ⊗[R] M)` of the base-change pseudofunctor
@@ -86,6 +91,30 @@ variable {H : Type*} [Monoid H]
   (hf : ∀ h x, Algebra.TensorProduct.map f.hom (AlgHom.id k Λ) (aR h x) =
     aS h (Algebra.TensorProduct.map f.hom (AlgHom.id k Λ) x))
 
+/-- Let `H` act on a ring `A`, and restrict the scalars of a base change along a ring homomorphism
+`σ : A → S ⊗[k] Λ`. A morphism out of the twist of the resulting `A`-module is determined by its
+values on the twisted tensors `s ⊗ m`. -/
+lemma twist_restrictScalars_moduleCatBaseChange_hom_ext {A : Type*} [Ring A] {a : H →* RingAut A}
+    {σ : A →+* S ⊗[k] Λ} (c : Discrete H) {M : ModuleCat.{u} (R ⊗[k] Λ)} {P : ModuleCat.{u} A}
+    {g₁ g₂ : letI := a.restrictScalarsMonoidalLeftAction.{u}
+      c ⊙ₗ (moduleCatBaseChange Λ f ⋙ ModuleCat.restrictScalars.{u} σ).obj M ⟶ P}
+    (h : ∀ (s : S) (m : M), g₁.hom (a.twistElem c (moduleCatBaseChangeTmul Λ f s m)) =
+      g₂.hom (a.twistElem c (moduleCatBaseChangeTmul Λ f s m))) :
+    g₁ = g₂ := by
+  ext x
+  obtain ⟨x, rfl⟩ := a.exists_twistElem_eq c x
+  -- Restriction of scalars does not change the underlying group, so induction on elements of the
+  -- base change applies.
+  induction x using moduleCatBaseChange_obj_inductionOn with
+  | tmul s m => exact h s m
+  | add x y hx hy =>
+    -- `x + y` is formed in the base change and not in its restriction of scalars, so
+    -- `twistElem_add` is applied as a term and not by `rw`.
+    have hadd := a.twistElem_add c
+      (X := (moduleCatBaseChange Λ f ⋙ ModuleCat.restrictScalars.{u} σ).obj M) x y
+    refine (congrArg g₁.hom hadd).trans <| .trans ?_ (congrArg g₂.hom hadd).symm
+    rw [map_add, map_add, hx, hy]
+
 /-- A morphism out of the twist of a base change is determined by its values on the twisted
 tensors `s ⊗ m`. -/
 lemma twist_moduleCatBaseChange_hom_ext (c : Discrete H) {M : ModuleCat.{u} (R ⊗[k] Λ)}
@@ -94,12 +123,9 @@ lemma twist_moduleCatBaseChange_hom_ext (c : Discrete H) {M : ModuleCat.{u} (R �
       c ⊙ₗ (moduleCatBaseChange Λ f).obj M ⟶ P}
     (h : ∀ (s : S) (m : M), g₁.hom (aS.twistElem c (moduleCatBaseChangeTmul Λ f s m)) =
       g₂.hom (aS.twistElem c (moduleCatBaseChangeTmul Λ f s m))) :
-    g₁ = g₂ := by
-  ext x
-  obtain ⟨x, rfl⟩ := MonoidHom.exists_twistElem_eq aS c x
-  induction x using moduleCatBaseChange_obj_inductionOn with
-  | tmul s m => exact h s m
-  | add x y hx hy => rw [MonoidHom.twistElem_add, map_add, map_add, hx, hy]
+    g₁ = g₂ :=
+  -- Restriction of scalars along the identity does not change the module, by definition.
+  twist_restrictScalars_moduleCatBaseChange_hom_ext (σ := RingHom.id _) c h
 
 include hR hS hf in
 /-- The comparison `c ⊙ₗ B M ≅ B (c ⊙ₗ M)`: twisting by `c` restricts scalars along the inverse
@@ -201,6 +227,32 @@ lemma moduleCatBaseChangeLeftLinear_δₗ_hom_tmul (c : Discrete H) (M : ModuleC
     (δₗ (moduleCatBaseChange Λ f) c M).hom (moduleCatBaseChangeTmul Λ f s (aR.twistElem c m)) =
       aS.twistElem c (moduleCatBaseChangeTmul Λ f s m) :=
   baseChangeTwistIso_inv_tmul hR hS hf c M s m
+
+/-- **Twists by inner automorphisms are compatible with base change.** Let `aR c.as` and `aS c.as`
+be conjugation by units `u` and `u'`, where `u'` is the image of `u`. The isomorphism
+`T_c (S ⊗[R] M) ≅ S ⊗[R] M` for `u'` is the composite of the lineator
+`T_c (S ⊗[R] M) ⟶ S ⊗[R] T_c M` with the base change of the isomorphism `T_c M ≅ M` for `u`. -/
+theorem moduleCatBaseChangeLeftLinear_μₗ_comp_twistIsoOfUnit {c : Discrete H} {u : (R ⊗[k] Λ)ˣ}
+    {u' : (S ⊗[k] Λ)ˣ} (hu : ∀ x, aR c.as x * u = u * x) (hu' : ∀ x, aS c.as x * u' = u' * x)
+    (huu' : Algebra.TensorProduct.map f.hom (AlgHom.id k Λ) (u : R ⊗[k] Λ) = u')
+    (M : ModuleCat.{u} (R ⊗[k] Λ)) :
+    letI := aR.restrictScalarsMonoidalLeftAction.{u}
+    letI := aS.restrictScalarsMonoidalLeftAction.{u}
+    letI := moduleCatBaseChangeLeftLinear hR hS hf
+    μₗ (moduleCatBaseChange Λ f) c M ≫
+        (moduleCatBaseChange Λ f).map ((aR.twistIsoOfUnit c u hu).hom.app M) =
+      (aS.twistIsoOfUnit c u' hu').hom.app ((moduleCatBaseChange Λ f).obj M) := by
+  let := aR.restrictScalarsMonoidalLeftAction.{u}
+  let := aS.restrictScalarsMonoidalLeftAction.{u}
+  let := moduleCatBaseChangeLeftLinear hR hS hf
+  refine twist_moduleCatBaseChange_hom_ext c fun s m ↦ ?_
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, moduleCatBaseChangeLeftLinear_μₗ_hom_twistElem]
+  -- The lemmas are applied as terms, since `rw` does not identify the underlying types of a module
+  -- and its twist.
+  refine (moduleCatBaseChange_map_hom_tmul ..).trans <| .trans ?_
+    (MonoidHom.twistIsoOfUnit_hom_app_twistElem hu' _ _).symm
+  rw [← huu', tensorProductMap_smul_moduleCatBaseChangeTmul]
+  exact congrArg _ (MonoidHom.twistIsoOfUnit_hom_app_twistElem hu M m)
 
 end Twist
 

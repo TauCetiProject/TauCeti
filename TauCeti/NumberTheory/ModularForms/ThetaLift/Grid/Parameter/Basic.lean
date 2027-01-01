@@ -55,6 +55,8 @@ inserts the down centre `-κ_{o+j+1}` (`TauCeti.ThetaLift.gridBlocks_succ_right`
 
 * `TauCeti.ThetaLift.card_gridIndex_eq_rank`, `TauCeti.ThetaLift.image_gridEntry`,
   `TauCeti.ThetaLift.gridParam_add_lowering`: the rank, entries and lowering of the node.
+* `TauCeti.ThetaLift.gridParam_inl_of_even`: the base entries at a node with even `i + j`
+  have no lowering.
 * `TauCeti.ThetaLift.isParam_gridParam_iff`, `TauCeti.ThetaLift.isParam_gridParam`: the node is
   `λ_B` up to the signs.
 * `TauCeti.ThetaLift.hasGap_gridParam`: it has the gap `2 g` for the signs of the system.
@@ -175,6 +177,14 @@ theorem gridParam_apply (x : GridIndex enlarged (k - 1 + m) t i j) :
 @[simp] theorem gridEntry_inl (n : Fin (k - 1 + m + enlarged.toNat)) :
     gridEntry enlarged k κ g m t o i j (.inl n) = 2 * targetParameter k κ g n + enlarged.toNat :=
   (rfl)
+
+/-- At a node with even `i + j`, a base coordinate has doubled parameter
+`2 * targetParameter k κ g n + enlarged.toNat`. -/
+theorem gridParam_inl_of_even (n : Fin (k - 1 + m + enlarged.toNat)) (h : Even (i + j)) :
+    gridParam enlarged k κ g m t o i j (.inl n) =
+      2 * targetParameter k κ g n + enlarged.toNat := by
+  simp only [gridParam_apply, gridEntry_inl, Nat.not_odd_iff_even.mpr h, and_false, ite_false,
+    sub_zero]
 
 /-- The entry `2 κ_{l+1} + (t + e) - 1 - 2 b` at the position `b` of the `l`-th block of the first
 kind. -/

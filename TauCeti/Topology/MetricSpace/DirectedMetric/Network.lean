@@ -11,10 +11,14 @@ public import TauCeti.Topology.MetricSpace.DirectedMetric.Geodesic
 # Directed geodesic networks
 
 The network between two points records all space-time points traversed by geodesics.
-Uniqueness concerns paths only on the time interval between the endpoints. For the
-Dirichlet metric the network is precisely the straight segment. For differences of a real potential,
-including elapsed time, every path is geodesic and the network fills the open strip
-together with the two endpoints.
+Uniqueness concerns paths only on the time interval between the endpoints. Suppose that the times
+increase. For the Dirichlet metric the network is precisely the straight segment. For differences of
+a real potential, including elapsed time, every path is geodesic and the network fills the open
+strip together with the two endpoints.
+
+The paths are arbitrary functions of time, as in `TauCeti.IsDirectedGeodesic`. The network of the
+reference is the union over continuous geodesics only, so it is contained in this one and can be
+smaller.
 
 See D. Dauvergne, *The 27 geodesic networks in the directed landscape*, §1.
 -/
@@ -27,7 +31,8 @@ namespace TauCeti
 
 variable {X : Type*}
 
-/-- The union of the graphs of all directed geodesics from `p` to `q`, including endpoints. -/
+/-- The union of the graphs of all directed geodesics from `p` to `q`, including endpoints. The
+geodesics need not be continuous. -/
 def directedGeodesicNetwork (e : X × ℝ → X × ℝ → EReal) (p q : X × ℝ) : Set (X × ℝ) :=
   {z | z.2 ∈ Icc p.2 q.2 ∧ ∃ γ : ℝ → X, γ p.2 = p.1 ∧ γ q.2 = q.1 ∧
     IsDirectedGeodesic e γ p.2 q.2 ∧ γ z.2 = z.1}
@@ -62,7 +67,7 @@ theorem IsDirectedGeodesic.network_eq_graph_iff {e : X × ℝ → X × ℝ → E
     · rintro ⟨hr, hz⟩
       exact ⟨hr, γ, rfl, rfl, hγ, hz⟩
 
-/-- If every path joining the endpoints is geodesic, any spatial value is possible
+/-- If `s < t` and every path joining the endpoints is geodesic, any spatial value is possible
 at an interior time.
 At the two endpoint times only the prescribed values occur. -/
 theorem directedGeodesicNetwork_eq_of_forall {e : X × ℝ → X × ℝ → EReal}

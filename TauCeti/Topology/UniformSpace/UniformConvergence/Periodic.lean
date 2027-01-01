@@ -22,7 +22,8 @@ A family of functions of period `c > 0` that converges uniformly on one period `
 function of period `c` converges uniformly on the whole line, or more generally on any Archimedean
 linearly ordered additive group (`Function.Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc`).
 For normed targets, a bound on `[0, c]` by a rate tending to zero suffices
-(`Function.Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le`).
+(`Function.Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le`). In a Hausdorff space the limit
+is automatically of period `c`, even for pointwise convergence (`Function.Periodic.of_tendsto`).
 
 In particular, let `u : α × ℝ → V` have period `c > 0` in its second variable, and let the loops
 `t ↦ u (s, t)` converge uniformly on one period `[0, c]` to a continuous loop `x` of period `c`
@@ -49,6 +50,13 @@ open Filter Set Function
 open scoped Topology Uniformity
 
 namespace Function
+
+/-- A pointwise limit of functions of period `c` with values in a Hausdorff space has period `c`. -/
+theorem Periodic.of_tendsto {ι α β : Type*} [TopologicalSpace α] [T2Space α] [Add β]
+    {l : Filter ι} [l.NeBot] {f : ι → β → α} {g : β → α} {c : β}
+    (hf : ∀ᶠ i in l, Periodic (f i) c) (h : ∀ t, Tendsto (fun i ↦ f i t) l (𝓝 (g t))) :
+    Periodic g c := fun t ↦
+  tendsto_nhds_unique (h (t + c)) ((h t).congr' (hf.mono fun _ hi ↦ (hi t).symm))
 
 /-- A family of functions of period `c > 0` converging uniformly on one period `[0, c]` to a
 function of period `c` converges uniformly on the whole domain, which may be any Archimedean
@@ -116,8 +124,8 @@ theorem tendstoUniformly_of_forall_tendsto_prod {α V : Type*} [UniformSpace V] 
       (𝓝 (SeparationQuotient.mk (x t))) :=
     (SeparationQuotient.continuous_mk.tendsto _).comp
       ((h t).comp (tendsto_id.prodMk tendsto_const_nhds))
-  have hxper : Periodic (SeparationQuotient.mk ∘ x) c := fun t ↦
-    tendsto_nhds_unique (hpt (t + c)) ((hpt t).congr fun s ↦ congrArg _ (hper s t).symm)
+  have hxper : Periodic (SeparationQuotient.mk ∘ x) c :=
+    .of_tendsto (.of_forall fun s t ↦ congrArg SeparationQuotient.mk (hper s t)) hpt
   have hq : TendstoUniformly (fun s t ↦ SeparationQuotient.mk (u (s, t)))
       (SeparationQuotient.mk ∘ x) l :=
     Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc
