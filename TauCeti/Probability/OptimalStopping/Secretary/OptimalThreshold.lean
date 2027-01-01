@@ -42,11 +42,13 @@ bounds on harmonic differences. The tail at the threshold is at most `1` and at 
 * `TauCeti.secretaryThreshold_zero` and `TauCeti.secretaryThreshold_one` give the boundary values.
 * `TauCeti.secretaryThreshold_le_iff`, `TauCeti.lt_secretaryThreshold_iff`: for `r ≥ 1`, the
   threshold is at most `r` exactly when the tail sum from `r` is at most `1`.
-* `TauCeti.exp_neg_one_mul_le_secretaryThreshold`: `n / e ≤ secretaryThreshold n`.
-* `TauCeti.exp_neg_one_mul_sub_half_add_sub_le_secretaryThreshold`:
+* `Nat.exp_neg_one_mul_le_secretaryThreshold`: `n / e ≤ secretaryThreshold n`.
+* `Nat.exp_neg_one_mul_sub_half_add_sub_le_secretaryThreshold`:
   `(n - 1/2) / e + 1/2 - 1 / (3n) ≤ secretaryThreshold n`.
-* `TauCeti.secretaryThreshold_lt_exp_neg_one_mul_sub_half_add`:
+* `Nat.secretaryThreshold_lt_exp_neg_one_mul_sub_half_add`:
   `secretaryThreshold n < (n - 1/2) / e + 3/2`.
+* `TauCeti.secretaryThreshold_eq_of_lt_of_le`: a criterion for `secretaryThreshold n = m` that reads
+  the value off these bounds.
 * `TauCeti.tendsto_secretaryThreshold_div`: `secretaryThreshold n / n → 1 / e`.
 
 ## References
@@ -124,7 +126,7 @@ theorem secretaryThreshold_one : secretaryThreshold 1 = 1 :=
   (secretaryThreshold_le one_ne_zero).antisymm (one_le_secretaryThreshold 1)
 
 /-- The optimal threshold is at least `n / e`. -/
-theorem exp_neg_one_mul_le_secretaryThreshold (n : ℕ) :
+theorem _root_.Nat.exp_neg_one_mul_le_secretaryThreshold (n : ℕ) :
     Real.exp (-1) * n ≤ secretaryThreshold n := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
@@ -140,31 +142,17 @@ theorem exp_neg_one_mul_le_secretaryThreshold (n : ℕ) :
   push_cast
   rwa [Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos 1)]
 
-/-- The exponential of `u = 1 / (6 A²) ≤ 1 / 6` is at most `1 / (1 - u) ≤ 1 + 6 u / 5`. -/
-private lemma exp_one_div_six_mul_sq_mul_le {A : ℝ} (hA : 1 ≤ A) :
-    Real.exp (1 / (6 * A ^ 2)) * A ≤ A + 1 / (5 * A) := by
-  have hu1 : 1 / (6 * A ^ 2) ≤ 1 / 6 := by
-    gcongr
-    nlinarith
-  have hu0 : 0 ≤ 1 / (6 * A ^ 2) := by positivity
-  have hx := Real.exp_bound_div_one_sub_of_interval hu0 (by linarith)
-  have hx' : 1 / (1 - 1 / (6 * A ^ 2)) ≤ 1 + 6 / 5 * (1 / (6 * A ^ 2)) := by
-    rw [div_le_iff₀ (by linarith)]
-    nlinarith
-  calc _ ≤ (1 + 6 / 5 * (1 / (6 * A ^ 2))) * A := by gcongr; exact hx.trans hx'
-    _ = _ := by field_simp
-
 /-- The optimal threshold is at least `(n - 1/2) / e + 1/2 - 1 / (3n)`. For `n ≥ 2` this improves
-`TauCeti.exp_neg_one_mul_le_secretaryThreshold`. Together with
-`TauCeti.secretaryThreshold_lt_exp_neg_one_mul_sub_half_add` it confines the threshold to an
+`Nat.exp_neg_one_mul_le_secretaryThreshold`. Together with
+`Nat.secretaryThreshold_lt_exp_neg_one_mul_sub_half_add` it confines the threshold to an
 interval of length `1 + 1 / (3n)`. -/
-theorem exp_neg_one_mul_sub_half_add_sub_le_secretaryThreshold (n : ℕ) :
+theorem _root_.Nat.exp_neg_one_mul_sub_half_add_sub_le_secretaryThreshold (n : ℕ) :
     Real.exp (-1) * (n - 1 / 2) + 1 / 2 - 1 / (3 * n) ≤ secretaryThreshold n := by
   have he0 : 0 < Real.exp (-1) := Real.exp_pos _
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · norm_num
     linarith
-  have hne := exp_neg_one_mul_le_secretaryThreshold n
+  have hne := Nat.exp_neg_one_mul_le_secretaryThreshold n
   obtain ⟨b, rfl⟩ : ∃ b, n = b + 1 := ⟨n - 1, by omega⟩
   obtain ⟨a, ha⟩ := Nat.exists_eq_add_of_le' (one_le_secretaryThreshold (b + 1))
   have hab : a ≤ b := by have := secretaryThreshold_le (n := b + 1) (by omega); omega
@@ -181,7 +169,17 @@ theorem exp_neg_one_mul_sub_half_add_sub_le_secretaryThreshold (n : ℕ) :
     rw [hu]
     linarith
   rw [Real.log_le_iff_le_exp (by positivity), div_le_iff₀ (by positivity), Real.exp_add] at hlog
-  have hexp := exp_one_div_six_mul_sq_mul_le hA1
+  -- `exp u ≤ 1 / (1 - u)` for `u = 1 / (6 A²) ≤ 1 / 6`.
+  have hexp : Real.exp (1 / (6 * A ^ 2)) * A ≤ A + 1 / (5 * A) := by
+    have hu : 1 / (6 * A ^ 2) < 1 := by rw [div_lt_one (by positivity)]; nlinarith
+    have hx := Real.exp_bound_div_one_sub_of_interval (by positivity) hu
+    have hd : 0 < 6 * A ^ 2 - 1 := by nlinarith
+    have hq : A / (6 * A ^ 2 - 1) ≤ 1 / (5 * A) := by
+      rw [div_le_div_iff₀ hd (by positivity)]
+      nlinarith
+    calc _ ≤ 1 / (1 - 1 / (6 * A ^ 2)) * A := by gcongr
+      _ = A + A / (6 * A ^ 2 - 1) := by field_simp; ring
+      _ ≤ _ := by linarith
   have hB : Real.exp (-1) * (2 * b + 1) ≤ A + 1 / (5 * A) := by
     rw [Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos 1)]
     refine hlog.trans ?_
@@ -199,7 +197,7 @@ theorem exp_neg_one_mul_sub_half_add_sub_le_secretaryThreshold (n : ℕ) :
   linarith
 
 /-- The optimal threshold is less than `(n - 1/2) / e + 3/2`. -/
-theorem secretaryThreshold_lt_exp_neg_one_mul_sub_half_add (n : ℕ) :
+theorem _root_.Nat.secretaryThreshold_lt_exp_neg_one_mul_sub_half_add (n : ℕ) :
     (secretaryThreshold n : ℝ) < Real.exp (-1) * (n - 1 / 2) + 3 / 2 := by
   have he : Real.exp (-1) < 1 := Real.exp_lt_one_iff.2 (by norm_num)
   have he0 : 0 < Real.exp (-1) := Real.exp_pos _
@@ -225,6 +223,19 @@ theorem secretaryThreshold_lt_exp_neg_one_mul_sub_half_add (n : ℕ) :
   push_cast
   linarith
 
+/-- The optimal threshold is `m` as soon as `m - 1` lies below the lower bound and `m` is at least
+`(n - 1/2) / e + 1/2`. -/
+theorem secretaryThreshold_eq_of_lt_of_le {n m : ℕ}
+    (h1 : (m : ℝ) - 1 < Real.exp (-1) * (n - 1 / 2) + 1 / 2 - 1 / (3 * n))
+    (h2 : Real.exp (-1) * (n - 1 / 2) + 1 / 2 ≤ m) : secretaryThreshold n = m := by
+  have hlo := h1.trans_le (Nat.exp_neg_one_mul_sub_half_add_sub_le_secretaryThreshold n)
+  have hhi := Nat.secretaryThreshold_lt_exp_neg_one_mul_sub_half_add n
+  have hlo' : m < secretaryThreshold n + 1 := by
+    exact_mod_cast (by linarith : (m : ℝ) < secretaryThreshold n + 1)
+  have hhi' : secretaryThreshold n < m + 1 := by
+    exact_mod_cast (by linarith : (secretaryThreshold n : ℝ) < m + 1)
+  omega
+
 /-- The optimal threshold divided by the number of candidates tends to `1 / e`: asymptotically
 the best rule passes over a fraction `1 / e` of the candidates. -/
 theorem tendsto_secretaryThreshold_div :
@@ -236,10 +247,10 @@ theorem tendsto_secretaryThreshold_div :
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hup ?_ ?_
   · filter_upwards [eventually_gt_atTop 0] with n hn
     rw [le_div_iff₀ (by exact_mod_cast hn)]
-    exact exp_neg_one_mul_le_secretaryThreshold n
+    exact Nat.exp_neg_one_mul_le_secretaryThreshold n
   · filter_upwards [eventually_gt_atTop 0] with n hn
     have hn' : (0 : ℝ) < n := by exact_mod_cast hn
     rw [div_le_iff₀ hn', add_mul, div_mul_cancel₀ _ hn'.ne']
-    linarith [secretaryThreshold_lt_exp_neg_one_mul_sub_half_add n]
+    linarith [Nat.secretaryThreshold_lt_exp_neg_one_mul_sub_half_add n]
 
 end TauCeti

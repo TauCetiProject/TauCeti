@@ -57,6 +57,8 @@ is `log (2 n + 1) ≤ 2 ∑_{i < n} 1/(2 i + 1)`, the odd-denominator analogue o
 * `TauCeti.harmonic_sub_harmonic_le_log_two_mul_add_one_div` and
   `TauCeti.log_two_mul_add_one_div_sub_le_harmonic_sub_harmonic`: the two midpoint bounds on
   `H_b - H_a`.
+* `TauCeti.harmonic_sub_harmonic_mem_Icc`: a numerical enclosure of `H_b - H_a` from bounds on
+  `(2b + 1) / (2a + 1) * exp (-t)`.
 * `TauCeti.log_add_mul_sub_log_le_mul_sum_range_inv`: for `a > 0` and `d ≥ 0`,
   `log (a + n d) - log a ≤ d ∑_{i < n} 1/(a + i d)`.
 * `TauCeti.sum_range_inv_two_mul_add_one_le`: `∑_{i < n} 1/(2 i + 1) ≤ (3 + log n) / 2`.
@@ -213,6 +215,32 @@ theorem log_two_mul_add_one_div_sub_le_harmonic_sub_harmonic {a b : ℕ} (hab : 
     rw [Real.log_div (by positivity) (by positivity)] at ih ⊢
     rw [harmonic_succ]
     push_cast at h hstep ⊢
+    linarith
+
+/-- A numerical enclosure of a harmonic difference close to `t`. If `x = (2b + 1) / (2a + 1) / e^t`
+lies in `[l, u]` with `l ≥ 1`, then `H_b - H_a` lies between
+`t + 2 (l - 1) / (l + 1) - 1 / (6 (2a + 1)²)` and `t + (u - 1)`. This combines the midpoint bounds
+with `2 (x - 1) / (x + 1) ≤ log x ≤ x - 1`. -/
+theorem harmonic_sub_harmonic_mem_Icc {a b : ℕ} {t l u : ℝ} (hab : a ≤ b) (hl : 1 ≤ l)
+    (hlx : l ≤ (2 * b + 1) / (2 * a + 1) * Real.exp (-t))
+    (hxu : (2 * b + 1) / (2 * a + 1) * Real.exp (-t) ≤ u) :
+    (harmonic b : ℝ) - harmonic a ∈
+      Set.Icc (t + 2 * (l - 1) / (l + 1) - 1 / (6 * (2 * (a : ℝ) + 1) ^ 2)) (t + (u - 1)) := by
+  have hlog : Real.log ((2 * b + 1) / (2 * a + 1)) =
+      t + Real.log ((2 * b + 1) / (2 * a + 1) * Real.exp (-t)) := by
+    rw [Real.log_mul (by positivity) (Real.exp_ne_zero _), Real.log_exp]
+    ring
+  constructor
+  · have h := log_two_mul_add_one_div_sub_le_harmonic_sub_harmonic hab
+    have hl' := (Real.two_mul_sub_one_div_add_one_le_log hl).trans
+      (Real.log_le_log (by linarith) hlx)
+    have hB : 0 ≤ 1 / (2 * (b : ℝ) + 1) ^ 2 := by positivity
+    have hu : 1 / (6 * (2 * (a : ℝ) + 1) ^ 2) = 1 / (2 * (a : ℝ) + 1) ^ 2 / 6 := by field_simp
+    rw [hu]
+    linarith
+  · have h := harmonic_sub_harmonic_le_log_two_mul_add_one_div hab
+    have hu' := Real.log_le_sub_one_of_pos
+      (x := (2 * b + 1) / (2 * a + 1) * Real.exp (-t)) (by positivity)
     linarith
 
 /-- The reciprocals of an arithmetic progression `a, a + d, …, a + (n - 1) d` with `a > 0` and
