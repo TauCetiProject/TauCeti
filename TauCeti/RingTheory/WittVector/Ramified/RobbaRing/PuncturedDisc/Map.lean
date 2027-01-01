@@ -19,7 +19,7 @@ so they pass to the inverse limit. This file constructs in this way
 
 * *restriction* `B_(0,r] → B_(0,r']` for `r' ≤ r`, which is injective with dense image if `r' > 0`;
 * the *Frobenius* `B_(0,q r] → B_(0,r]`, an isomorphism of topological rings that fixes `π` and
-  divides exponents by `q`;
+  divides exponents by `q`. Its inverse, followed by restriction, is an endomorphism of `B_(0,r]`;
 * the map `B_(0,r](A) → B_(0,r](A')` of a contractive map `A → A'` of coefficient algebras.
 
 These maps are functorial, commute with each other and preserve the powers of `π`.
@@ -29,6 +29,8 @@ These maps are functorial, commute with each other and preserve the powers of `�
 * `TauCeti.RamifiedWittVector.puncturedDiscRestrict`: restriction to a smaller punctured disc.
 * `TauCeti.RamifiedWittVector.puncturedDiscFrobenius`,
   `TauCeti.RamifiedWittVector.puncturedDiscFrobeniusEquiv`: the Frobenius.
+* `TauCeti.RamifiedWittVector.puncturedDiscFrobeniusInv`: the inverse Frobenius as an endomorphism
+  of `B_(0,r]`.
 * `TauCeti.RamifiedWittVector.puncturedDiscMap`: functoriality in the coefficient algebra.
 
 ## Main results
@@ -345,6 +347,59 @@ theorem puncturedDiscRestrict_puncturedDiscFrobenius {r' : ℝ} (h : r' ≤ r) (
       puncturedDiscFrobenius hpow hπ hc r' (puncturedDiscRestrict hpow hπ hc
         (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg _)) x) :=
   PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by simp
+
+variable (hpow hπ hc) in
+/-- **The inverse Frobenius `φ⁻¹ : B_(0,r] → B_(0,r]`**: the isomorphism
+`φ⁻¹ : B_(0,r] ≅ B_(0,q r]` followed by restriction to `B_(0,r]`. It is an endomorphism that is
+usually not surjective, since its values extend to exponents in `(0, q r]`. -/
+noncomputable def puncturedDiscFrobeniusInv (hr : 0 < r) : D r →ₐ[O] D r :=
+  ((puncturedDiscRestrict hpow hπ hc
+    (le_mul_of_one_le_left hr.le (Nat.one_le_cast.2 Nat.card_pos))).restrictScalars O).comp
+      (puncturedDiscFrobeniusEquiv hpow hπ hc r).symm.toAlgHom
+
+theorem puncturedDiscFrobeniusInv_apply (hr : 0 < r) (x : D r) :
+    puncturedDiscFrobeniusInv hpow hπ hc hr x = puncturedDiscRestrict hpow hπ hc
+      (le_mul_of_one_le_left hr.le (Nat.one_le_cast.2 Nat.card_pos))
+        ((puncturedDiscFrobeniusEquiv hpow hπ hc r).symm x) := (rfl)
+
+/-- The inverse Frobenius undoes the Frobenius `B_(0,q r] → B_(0,r]`, up to restriction. -/
+@[simp]
+theorem puncturedDiscFrobeniusInv_puncturedDiscFrobenius (hr : 0 < r) (x : D (q * r)) :
+    puncturedDiscFrobeniusInv hpow hπ hc hr (puncturedDiscFrobenius hpow hπ hc r x) =
+      puncturedDiscRestrict hpow hπ hc
+        (le_mul_of_one_le_left hr.le (Nat.one_le_cast.2 Nat.card_pos)) x := by
+  rw [puncturedDiscFrobeniusInv_apply, puncturedDiscFrobeniusEquiv_symm_puncturedDiscFrobenius]
+
+/-- The inverse Frobenius is injective. -/
+theorem puncturedDiscFrobeniusInv_injective (hr : 0 < r) :
+    Function.Injective (puncturedDiscFrobeniusInv hpow hπ hc hr) :=
+  (puncturedDiscRestrict_injective hr
+    (le_mul_of_one_le_left hr.le (Nat.one_le_cast.2 Nat.card_pos))).comp
+      (puncturedDiscFrobeniusEquiv hpow hπ hc r).symm.injective
+
+/-- The inverse Frobenius is continuous. -/
+@[fun_prop]
+theorem continuous_puncturedDiscFrobeniusInv (hr : 0 < r) :
+    Continuous (puncturedDiscFrobeniusInv hpow hπ hc hr) :=
+  (continuous_puncturedDiscRestrict _).comp continuous_puncturedDiscFrobeniusEquiv_symm
+
+/-- The inverse Frobenius commutes with restriction to a smaller punctured disc. -/
+theorem puncturedDiscRestrict_puncturedDiscFrobeniusInv {r' : ℝ} (hr' : 0 < r') (h : r' ≤ r)
+    (x : D r) :
+    puncturedDiscRestrict hpow hπ hc h
+        (puncturedDiscFrobeniusInv hpow hπ hc (hr'.trans_le h) x) =
+      puncturedDiscFrobeniusInv hpow hπ hc hr' (puncturedDiscRestrict hpow hπ hc h x) := by
+  obtain ⟨y, rfl⟩ := puncturedDiscFrobenius_bijective.surjective x
+  simp [puncturedDiscRestrict_puncturedDiscFrobenius]
+
+variable (hpow hπ hc) in
+/-- Restriction `B_(0,r] → B_(0,r']` intertwines the inverse Frobenii, as ring homomorphisms. -/
+theorem puncturedDiscRestrict_comp_puncturedDiscFrobeniusInv {r' : ℝ} (hr' : 0 < r') (h : r' ≤ r) :
+    (RingHomClass.toRingHom (puncturedDiscRestrict hpow hπ hc h)).comp
+        (RingHomClass.toRingHom (puncturedDiscFrobeniusInv hpow hπ hc (hr'.trans_le h))) =
+      (RingHomClass.toRingHom (puncturedDiscFrobeniusInv hpow hπ hc hr')).comp
+        (RingHomClass.toRingHom (puncturedDiscRestrict hpow hπ hc h)) :=
+  RingHom.ext (puncturedDiscRestrict_puncturedDiscFrobeniusInv hr' h)
 
 end Frobenius
 

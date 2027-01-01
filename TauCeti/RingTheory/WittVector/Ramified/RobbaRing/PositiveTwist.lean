@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.Basic
 
 import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.Exact
 import TauCeti.Algebra.Category.FrobeniusModuleCat.FreeCover
-import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.FrobeniusEquation
+import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Frobenius.Equation
 
 /-!
 # Vanishing of the cohomology of Frobenius modules after a positive twist

@@ -17,7 +17,8 @@ Scalar extension restricts to braided monoidal functors on the finitely generate
 finite projective and finite free full subcategories. Along a faithfully flat morphism it also
 reflects finite generation (`isFG_extendScalars_obj_iff`). On finite projective objects it is
 compatible with composition of ring maps (`extendScalarsFiniteProjectiveComp'`).
-The square comparison `extendScalarsFiniteProjectiveSquareIso` is monoidal.
+Both this comparison and the square comparison `extendScalarsFiniteProjectiveSquareIso` are
+monoidal.
 
 ## References
 
@@ -125,15 +126,32 @@ variable {R S T : Type u} [CommRing R] [CommRing S] [CommRing T]
 
 /-- Scalar extension of finite projective linearized Frobenius modules along a ring map equal to a
 composite is successive scalar extension along the two factors. -/
-@[expose, simps! hom_app_hom inv_app_hom]
 noncomputable def extendScalarsFiniteProjectiveComp' (f : R →+* S) (h : f.comp σ = τ.comp f)
-    (g : S →+* T) (hg : g.comp τ = υ.comp g) (fg : R →+* T) (hfg : fg = g.comp f)
-    (hfgσ : fg.comp σ = υ.comp fg) :
-    extendScalarsFiniteProjective fg hfgσ ≅
+    (g : S →+* T) (hg : g.comp τ = υ.comp g) (fg : R →+* T) (hfg : fg = g.comp f) :
+    extendScalarsFiniteProjective fg (hfg ▸ RingHom.comp_intertwines h hg) ≅
       extendScalarsFiniteProjective f h ⋙ extendScalarsFiniteProjective g hg :=
-  let e := extendScalarsComp' f h g hg fg hfg hfgσ
+  let e := extendScalarsComp' f h g hg fg hfg (hfg ▸ RingHom.comp_intertwines h hg)
   NatIso.ofComponents (fun M ↦ (isFiniteProjective υ).isoMk (e.app M.obj))
     (fun a ↦ ObjectProperty.hom_ext _ (e.hom.naturality a.hom))
+
+/-- The components of `extendScalarsFiniteProjectiveComp'` are those of `extendScalarsComp'`. -/
+@[simp]
+theorem extendScalarsFiniteProjectiveComp'_hom_app_hom (f : R →+* S) (h : f.comp σ = τ.comp f)
+    (g : S →+* T) (hg : g.comp τ = υ.comp g) (fg : R →+* T) (hfg : fg = g.comp f)
+    (M : (isFiniteProjective σ).FullSubcategory) :
+    ((extendScalarsFiniteProjectiveComp' f h g hg fg hfg).hom.app M).hom =
+      (extendScalarsComp' f h g hg fg hfg (hfg ▸ RingHom.comp_intertwines h hg)).hom.app M.obj :=
+  (rfl)
+
+/-- The inverse components of `extendScalarsFiniteProjectiveComp'` are those of
+`extendScalarsComp'`. -/
+@[simp]
+theorem extendScalarsFiniteProjectiveComp'_inv_app_hom (f : R →+* S) (h : f.comp σ = τ.comp f)
+    (g : S →+* T) (hg : g.comp τ = υ.comp g) (fg : R →+* T) (hfg : fg = g.comp f)
+    (M : (isFiniteProjective σ).FullSubcategory) :
+    ((extendScalarsFiniteProjectiveComp' f h g hg fg hfg).inv.app M).hom =
+      (extendScalarsComp' f h g hg fg hfg (hfg ▸ RingHom.comp_intertwines h hg)).inv.app M.obj :=
+  (rfl)
 
 end NamedComposite
 
@@ -246,5 +264,28 @@ instance isMonoidal_extendScalarsFiniteProjectiveSquareIso (hsq : f'.comp i = j.
     exact h
 
 end SquareMonoidal
+
+section NamedCompositeMonoidal
+
+variable {R S T : Type u} [CommRing R] [CommRing S] [CommRing T]
+  {σ : R →+* R} {τ : S →+* S} {υ : T →+* T}
+
+/-- The composition comparison restricted to finite projective modules is monoidal. -/
+instance isMonoidal_extendScalarsFiniteProjectiveComp' (f : R →+* S) (h : f.comp σ = τ.comp f)
+    (g : S →+* T) (hg : g.comp τ = υ.comp g) (fg : R →+* T) (hfg : fg = g.comp f) :
+    NatTrans.IsMonoidal (extendScalarsFiniteProjectiveComp' f h g hg fg hfg).hom :=
+  NatTrans.IsMonoidal.of_tensor _ fun M N ↦ ObjectProperty.hom_ext _ <| by
+    have hfgσ : fg.comp σ = υ.comp fg := hfg ▸ RingHom.comp_intertwines h hg
+    have ht := NatTrans.IsMonoidal.tensor
+      (τ := (extendScalarsComp' f h g hg fg hfg hfgσ).hom) M.obj N.obj
+    simp only [Functor.LaxMonoidal.comp_μ] at ht
+    simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.FullSubcategory.comp_hom,
+      extendScalarsFiniteProjective_map_hom, extendScalarsFiniteProjectiveComp'_hom_app_hom,
+      extendScalarsFiniteProjective_μ_hom]
+    refine ht.trans (congrArg (· ≫ _) ?_)
+    exact congrArg₂ (· ⊗ₘ ·) (extendScalarsFiniteProjectiveComp'_hom_app_hom f h g hg fg hfg M).symm
+      (extendScalarsFiniteProjectiveComp'_hom_app_hom f h g hg fg hfg N).symm
+
+end NamedCompositeMonoidal
 
 end TauCeti.FrobeniusModuleCat

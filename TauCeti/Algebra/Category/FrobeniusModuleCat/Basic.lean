@@ -7,6 +7,7 @@ module
 
 import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.LinearAlgebra.Span.Range
+import TauCeti.LinearAlgebra.Span.ScalarTower
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
@@ -214,14 +215,7 @@ theorem span_range_frobenius : Submodule.span S (Set.range M.frobenius) = ⊤ :=
 /-- The image of a generating set under the Frobenius generates the module. -/
 theorem span_image_frobenius {s : Set M.carrier} (hs : Submodule.span S s = ⊤) :
     Submodule.span S (M.frobenius '' s) = ⊤ := by
-  rw [eq_top_iff, ← M.span_range_frobenius, Submodule.span_le]
-  rintro _ ⟨y, rfl⟩
-  have hy : y ∈ Submodule.span S s := hs ▸ Submodule.mem_top
-  induction hy using Submodule.span_induction with
-  | mem y hy => exact Submodule.subset_span (Set.mem_image_of_mem _ hy)
-  | zero => rw [map_zero]; exact Submodule.zero_mem _
-  | add x y _ _ hx hy => rw [map_add]; exact Submodule.add_mem _ hx hy
-  | smul a x _ hx => rw [map_smulₛₗ]; exact Submodule.smul_mem _ _ hx
+  rw [← Submodule.span_image_span, hs, Submodule.top_coe, Set.image_univ, M.span_range_frobenius]
 
 /-- The image of a generating set under an iterate of the Frobenius generates the module. -/
 theorem span_image_frobenius_iterate {s : Set M.carrier} (hs : Submodule.span S s = ⊤) (n : ℕ) :

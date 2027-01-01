@@ -31,7 +31,7 @@ For Frobenius this follows from regularity of the scalar itself (`IsSMulRegular.
 
 If `R → S` induces an isomorphism between the colimits of `R` along `σ` and of `S` along an
 endomorphism `τ`, then `S ⊗ M` maps to the perfection of `M`. So a vector `m` with `1 ⊗ m = 0` is
-killed by an iterate of `F` (`LinearMap.Perfection.exists_iterate_eq_zero_of_one_tmul_eq_zero`).
+killed by an iterate of `F` (`Function.Semiconj.exists_iterate_eq_zero_of_one_tmul_eq_zero`).
 
 This is the Frobenius module perfection of Bhatt and Lurie, *A Riemann–Hilbert
 correspondence in positive characteristic*, §§2 and 9.
@@ -423,8 +423,9 @@ public theorem isSMulRegular {w : R} (hw : ∀ n, IsSMulRegular M (σ^[n] w)) :
 /-- Let `R → S` induce an isomorphism between the colimits of `R` along `σ` and of `S` along `τ`,
 and let `F` be a `σ`-semilinear endomorphism of `M`. If `1 ⊗ m = 0` in `S ⊗ M`, then `m` is killed
 by an iterate of `F`. -/
-public theorem exists_iterate_eq_zero_of_one_tmul_eq_zero {R S M : Type*} [CommSemiring R]
-    [CommSemiring S] [Algebra R S] [AddCommMonoid M] [Module R M] {σ : R →+* R} {τ : S →+* S}
+public theorem _root_.Function.Semiconj.exists_iterate_eq_zero_of_one_tmul_eq_zero
+    {R S M : Type*} [CommSemiring R] [Semiring S] [Algebra R S] [AddCommMonoid M] [Module R M]
+    {σ : R →+* R} {τ : S →+* S}
     (h : Semiconj (algebraMap R S) σ τ)
     (hbij : Bijective (RingHom.IterateColimit.map σ τ (algebraMap R S) h)) (F : M →ₛₗ[σ] M) {m : M}
     (hm : (1 : S) ⊗ₜ[R] m = 0) : ∃ n : ℕ, F^[n] m = 0 := by
@@ -436,10 +437,12 @@ public theorem exists_iterate_eq_zero_of_one_tmul_eq_zero {R S M : Type*} [CommS
     refine ⟨l, ?_⟩
     simp only [TauCeti.iterate_map_smulₛₗ F, hl, ← iterate_add_apply, add_comm k n]
   choose n r hr using (RingHom.IterateColimit.map_surjective_iff _ h).1 hbij.2
+  have hlift {s : S} {k : ℕ} {t : R} (ht : τ^[k] s = algebraMap R S t) (l : ℕ) :
+      algebraMap R S (σ^[l] t) = τ^[l + k] s :=
+    RingHom.IterateColimit.map_iterate_eq_iterate_add h ht l
   have hψ {s : S} {k : ℕ} {t : R} (ht : τ^[k] s = algebraMap R S t) (x : M) :
       mk F (n s) (r s • F^[n s] x) = mk F k (t • F^[k] x) :=
-    hmk (by rw [h.iterate_right, h.iterate_right, ← hr, ← ht, ← iterate_add_apply,
-      ← iterate_add_apply, add_comm]) x
+    hmk (by rw [hlift (hr s), hlift ht, add_comm]) x
   let ψ : S →+ M →+ F.Perfection :=
     { toFun s :=
         { toFun x := mk F (n s) (r s • F^[n s] x)
@@ -448,12 +451,11 @@ public theorem exists_iterate_eq_zero_of_one_tmul_eq_zero {R S M : Type*} [CommS
       map_zero' := AddMonoidHom.ext fun x ↦ (hψ (k := 0) (t := 0) (by simp) x).trans (by simp)
       map_add' s s' := AddMonoidHom.ext fun x ↦ by
         refine (hψ (k := n s + n s') (t := σ^[n s'] (r s) + σ^[n s] (r s')) ?_ x).trans ?_
-        · rw [map_add, h.iterate_right, h.iterate_right, ← hr, ← hr, ← iterate_add_apply,
-            ← iterate_add_apply, add_comm (n s'), iterate_map_add]
+        · rw [map_add, hlift (hr s), hlift (hr s'), add_comm (n s'), iterate_map_add]
         · rw [add_smul, map_add]
           refine congrArg₂ _ (hψ ?_ x).symm (hψ ?_ x).symm
-          · rw [h.iterate_right, ← hr, ← iterate_add_apply, add_comm]
-          · rw [h.iterate_right, ← hr, ← iterate_add_apply] }
+          · rw [hlift (hr s), add_comm]
+          · rw [hlift (hr s')] }
   have hψm : ψ 1 m = 0 := by
     refine (TensorProduct.liftAddHom_tmul ψ (fun a s x ↦ ?_) 1 m).symm.trans
       ((congrArg _ hm).trans (map_zero _))

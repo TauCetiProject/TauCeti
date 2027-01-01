@@ -45,6 +45,8 @@ For the `p`-th power map of a ring in which `p` vanishes this colimit is the per
   criteria for the induced map of colimits to be injective or surjective.
 * `RingHom.IterateColimit.map_injective`, `RingHom.IterateColimit.map_surjective`: an injective,
   resp. surjective, map induces an injection, resp. surjection, on colimits.
+* `RingHom.IterateColimit.map_iterate_eq_iterate_add`: lifts of iterates can be moved to a later
+  stage.
 * `RingHom.IterateColimit.map_mapMatrix_injective`,
   `RingHom.IterateColimit.map_mapMatrix_surjective`: these properties pass to matrix rings.
 * `RingHom.IterateColimit.exists_units_map_eq_iterate`: if the induced map of colimits is
@@ -301,6 +303,12 @@ theorem map_surjective_iff (g : R →+* S) (hg : Function.Semiconj g φ ψ) :
     obtain ⟨k, x, hx⟩ := h y
     exact ⟨mk φ (n + k) x, by rw [map_mk, ← hx, mk_add_iterate]⟩
 
+/-- If `a` lifts the iterate `ψᵏ x` along `g`, then `φˡ a` lifts the later iterate `ψˡ⁺ᵏ x`. This
+brings lifts of several elements to a common stage. -/
+theorem map_iterate_eq_iterate_add {g : R →+* S} (hg : Function.Semiconj g φ ψ) {k : ℕ} {x : S}
+    {a : R} (ha : ψ^[k] x = g a) (l : ℕ) : g (φ^[l] a) = ψ^[l + k] x := by
+  rw [(hg.iterate_right l).eq, ← ha, Function.iterate_add_apply]
+
 /-- An injective ring homomorphism intertwining two endomorphisms induces an injective map of
 their iterate colimits. -/
 theorem map_injective {g : R →+* S} (hg : Function.Semiconj g φ ψ)
@@ -327,10 +335,10 @@ theorem exists_units_map_eq_iterate {g : R →+* S} (hg : Function.Semiconj g φ
   -- inverse to each other after a further power of `φ`.
   have hab (c d : S) (hcd : c * d = 1) (k l : ℕ) (a b : R) (ha : ψ^[k] c = g a)
       (hb : ψ^[l] d = g b) : ∃ m, φ^[m] (φ^[l] a * φ^[k] b) = 1 := by
-    obtain ⟨m, hm⟩ := (map_injective_iff g hg).1 h.1 (φ^[l] a * φ^[k] b) 1 ⟨0, by
-      rw [Function.iterate_zero_apply, Function.iterate_zero_apply, map_mul, map_one,
-        (hg.iterate_right l) a, (hg.iterate_right k) b, ← ha, ← hb, ← Function.iterate_add_apply,
-        ← Function.iterate_add_apply, add_comm l k, ← iterate_map_mul, hcd, iterate_map_one]⟩
+    have hab : g (φ^[l] a * φ^[k] b) = g 1 := by
+      rw [map_mul, map_iterate_eq_iterate_add hg ha, map_iterate_eq_iterate_add hg hb, add_comm l,
+        ← iterate_map_mul, hcd, iterate_map_one, map_one]
+    obtain ⟨m, hm⟩ := (map_injective_iff g hg).1 h.1 _ _ ⟨0, hab⟩
     exact ⟨m, hm.trans (iterate_map_one φ m)⟩
   obtain ⟨m, hm⟩ := hab _ _ u.mul_inv k l a b ha hb
   obtain ⟨m', hm'⟩ := hab _ _ u.inv_mul l k b a hb ha
@@ -341,35 +349,30 @@ theorem exists_units_map_eq_iterate {g : R →+* S} (hg : Function.Semiconj g φ
     Units.ext <| (?_ : g _ = _).trans (hu _).symm⟩
   · rw [← iterate_map_mul, add_comm, Function.iterate_add_apply, hm, iterate_map_one]
   · rw [← iterate_map_mul, Function.iterate_add_apply, hm', iterate_map_one]
-  · rw [(hg.iterate_right _) _, (hg.iterate_right _) _, ← ha,
-      Function.iterate_add_apply ψ (m + m'), Function.iterate_add_apply ψ l]
+  · exact map_iterate_eq_iterate_add hg (map_iterate_eq_iterate_add hg ha l).symm _
 
 section Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-private theorem iterate_mapMatrix_apply (φ : R →+* R) (k : ℕ) (A : Matrix n n R) :
-    φ.mapMatrix^[k] A = A.map φ^[k] := by
-  induction k generalizing A with
-  | zero => exact (Matrix.map_id A).symm
-  | succ k ih => rw [Function.iterate_succ_apply, ih, mapMatrix_apply, Matrix.map_map,
-      Function.iterate_succ]
 
 /-- If `g` induces an injective map of colimits, so does the map it induces on square matrices. -/
 theorem map_mapMatrix_injective {g : R →+* S} (hg : Function.Semiconj g φ ψ)
     (h : Function.Injective (map φ ψ g hg)) :
     Function.Injective (map φ.mapMatrix ψ.mapMatrix g.mapMatrix
       fun A : Matrix n n R ↦ Matrix.ext fun i j ↦ hg (A i j)) := by
+  -- Iterates of an entrywise map are computed entrywise.
+  have hφ (i j : n) : Function.Semiconj (fun M : Matrix n n R ↦ M i j) φ.mapMatrix φ :=
+    fun M ↦ M.map_apply
+  have hψ (i j : n) : Function.Semiconj (fun M : Matrix n n S ↦ M i j) ψ.mapMatrix ψ :=
+    fun M ↦ M.map_apply
   refine (map_injective_iff _ _).2 fun A B ⟨k, hk⟩ ↦ ?_
-  rw [iterate_mapMatrix_apply, iterate_mapMatrix_apply] at hk
   choose l hl using fun p : n × n ↦ (map_injective_iff g hg).1 h (A p.1 p.2) (B p.1 p.2)
-    ⟨k, congrFun₂ hk p.1 p.2⟩
-  refine ⟨Finset.univ.sup l, ?_⟩
-  rw [iterate_mapMatrix_apply, iterate_mapMatrix_apply]
-  ext i j
+    ⟨k, ((hψ p.1 p.2).iterate_right k _).symm.trans
+      ((congrFun₂ hk p.1 p.2).trans ((hψ p.1 p.2).iterate_right k _))⟩
+  refine ⟨Finset.univ.sup l, Matrix.ext fun i j ↦ ?_⟩
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (Finset.le_sup (f := l) (Finset.mem_univ (i, j)))
-  rw [Matrix.map_apply, Matrix.map_apply, hm, Function.iterate_add_apply, hl,
-    Function.iterate_add_apply]
+  rw [((hφ i j).iterate_right _).eq, ((hφ i j).iterate_right _).eq, hm,
+    Function.iterate_add_apply, hl, Function.iterate_add_apply]
 
 /-- If `g` induces a surjective map of colimits, so does the map it induces on square matrices. -/
 theorem map_mapMatrix_surjective {g : R →+* S} (hg : Function.Semiconj g φ ψ)
@@ -379,10 +382,12 @@ theorem map_mapMatrix_surjective {g : R →+* S} (hg : Function.Semiconj g φ ψ
   refine (map_surjective_iff _ _).2 fun B ↦ ?_
   choose l a ha using fun p : n × n ↦ (map_surjective_iff g hg).1 h (B p.1 p.2)
   refine ⟨Finset.univ.sup l, .of fun i j ↦ φ^[Finset.univ.sup l - l (i, j)] (a (i, j)), ?_⟩
-  rw [iterate_mapMatrix_apply, mapMatrix_apply]
   ext i j
-  rw [Matrix.map_apply, Matrix.map_apply, Matrix.of_apply, (hg.iterate_right _) _, ← ha,
-    ← Function.iterate_add_apply, Nat.sub_add_cancel (Finset.le_sup (Finset.mem_univ _))]
+  -- Iterates of an entrywise map are computed entrywise.
+  have hψ : Function.Semiconj (fun M : Matrix n n S ↦ M i j) ψ.mapMatrix ψ := fun M ↦ M.map_apply
+  rw [(hψ.iterate_right _).eq, mapMatrix_apply, Matrix.map_apply, Matrix.of_apply,
+    map_iterate_eq_iterate_add hg (ha (i, j)),
+    Nat.sub_add_cancel (Finset.le_sup (Finset.mem_univ _))]
 
 end Matrix
 

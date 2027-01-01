@@ -225,6 +225,25 @@ theorem gaugeIso_trans_gaugeIso (A : MatrixDifferenceSystem σ) (G H : GL (Fin A
     (1 : Matrix (Fin A.size) (Fin A.size) R).submatrix (Fin.cast rfl) id * (H * G).val
   simp
 
+/-- Gauging a system by its own matrix `A` gives the system with matrix `σ(A)`. -/
+@[simp] theorem gauge_matrix_self (A : MatrixDifferenceSystem σ) :
+    A.gauge A.matrix = ⟨A.size, Units.map (RingHom.mapMatrix (m := Fin A.size) σ :
+      Matrix _ _ R →* Matrix _ _ R) A.matrix⟩ :=
+  congrArg (MatrixDifferenceSystem.mk A.size) (mul_inv_cancel_right _ _)
+
+/-- A system with matrix `A` is isomorphic to the systems with matrices `σⁿ(A)`. -/
+theorem nonempty_iso_map_iterate {k : ℕ} (A : GL (Fin k) R) (n : ℕ) :
+    Nonempty ((⟨k, A⟩ : MatrixDifferenceSystem σ) ≅
+      ⟨k, (Units.map (RingHom.mapMatrix (m := Fin k) σ :
+        Matrix _ _ R →* Matrix _ _ R))^[n] A⟩) := by
+  induction n generalizing A with
+  | zero => exact ⟨Iso.refl _⟩
+  | succ n ih =>
+    obtain ⟨e⟩ := ih (Units.map (RingHom.mapMatrix (m := Fin k) σ : Matrix _ _ R →* Matrix _ _ R) A)
+    rw [Function.iterate_succ_apply]
+    let X : MatrixDifferenceSystem σ := ⟨k, A⟩
+    exact ⟨X.gaugeIso A ≪≫ eqToIso (gauge_matrix_self X) ≪≫ e⟩
+
 /-- Independent gauges of the source and target carry a horizontal matrix to a horizontal
 matrix between the gauged systems. -/
 theorem gauge_horizontal {X Y : MatrixDifferenceSystem σ} (f : X ⟶ Y)
@@ -324,22 +343,6 @@ theorem det_gauge_matrix (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R)
         (GeneralLinearGroup.det G)⁻¹ := by
     rw [hmap, map_mul, map_mul, map_inv, GeneralLinearGroup.map_det]
   exact h
-
-/-- Gauging a system by its own matrix `A` gives the system with matrix `σ(A)`. -/
-theorem gauge_matrix_self (A : MatrixDifferenceSystem σ) :
-    A.gauge A.matrix = ⟨A.size, GeneralLinearGroup.map σ A.matrix⟩ :=
-  congrArg (MatrixDifferenceSystem.mk A.size) (mul_inv_cancel_right _ _)
-
-/-- A system with matrix `A` is isomorphic to the systems with matrices `σⁿ(A)`. -/
-theorem nonempty_iso_map_iterate {k : ℕ} (A : GL (Fin k) R) (n : ℕ) :
-    Nonempty ((⟨k, A⟩ : MatrixDifferenceSystem σ) ≅ ⟨k, (GeneralLinearGroup.map σ)^[n] A⟩) := by
-  induction n generalizing A with
-  | zero => exact ⟨Iso.refl _⟩
-  | succ n ih =>
-    obtain ⟨e⟩ := ih (GeneralLinearGroup.map σ A)
-    rw [Function.iterate_succ_apply]
-    let X : MatrixDifferenceSystem σ := ⟨k, A⟩
-    exact ⟨X.gaugeIso A ≪≫ eqToIso (gauge_matrix_self X) ≪≫ e⟩
 
 end Gauge
 

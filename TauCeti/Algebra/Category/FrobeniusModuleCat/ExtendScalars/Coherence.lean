@@ -88,6 +88,13 @@ instance : NatTrans.IsMonoidal (extendScalarsComp f₁₂ h₁₂ f₂₃ h₂�
       extendScalarsComp_hom_app_hom_f, extendScalars_μ_hom_f, extendScalars_map_hom_f]
     exact htensor
 
+/-- The comparison of scalar extension along a ring map equal to a composite is monoidal. -/
+instance (f₁₃ : R₁ →+* R₃) (hf : f₁₃ = f₂₃.comp f₁₂) (h₁₃ : f₁₃.comp σ₁ = σ₃.comp f₁₃) :
+    NatTrans.IsMonoidal (extendScalarsComp' f₁₂ h₁₂ f₂₃ h₂₃ f₁₃ hf h₁₃).hom := by
+  subst hf
+  rw [extendScalarsComp'_rfl]
+  infer_instance
+
 end Comp
 
 section Coherence

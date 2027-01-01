@@ -14,7 +14,9 @@ import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Operations
 import TauCeti.Algebra.Colimit.Module.Semilinear
 import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Bending
+import TauCeti.CategoryTheory.Retract.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Frobenius modules depend only on the colimit along the Frobenius
@@ -48,6 +50,8 @@ radius.
   `TauCeti.FrobeniusModuleCat.exists_iterate_frobenius_eq_zero`: descent of vectors.
 * `TauCeti.FrobeniusModuleCat.bijOn_oneTmul_fixedPoints`: the vectors of `M` and of `S' ⊗ M` fixed
   by the Frobenius agree.
+* `TauCeti.FrobeniusModuleCat.exists_extendScalars_iso_of_free`: every finite free Frobenius module
+  over `(S', τ)` descends to a finite free one.
 * `TauCeti.FrobeniusModuleCat.isEquivalence_extendScalarsFiniteProjective_of_bijective`: scalar
   extension along `f` is an equivalence on finite projective Frobenius modules.
 * `TauCeti.FrobeniusModuleCat.surjective_map_extendScalars_iff`,
@@ -95,17 +99,20 @@ theorem exists_iterate_frobenius_eq_oneTmul
     obtain ⟨n, m, hm⟩ := hx
     obtain ⟨k, l, hl⟩ := hy
     refine ⟨n + k, M.frobenius^[k] m + M.frobenius^[n] l, ?_⟩
-    rw [map_add, ← extendScalars_frobenius_iterate_oneTmul f h,
-      ← extendScalars_frobenius_iterate_oneTmul f h, ← hm, ← hl, ← iterate_add_apply,
-      ← iterate_add_apply, add_comm k n]
+    have hx := iterate_add_apply ((extendScalars f h).obj M).frobenius k n x
+    have hy := iterate_add_apply ((extendScalars f h).obj M).frobenius n k y
+    rw [hm, extendScalars_frobenius_iterate_oneTmul] at hx
+    rw [hl, extendScalars_frobenius_iterate_oneTmul] at hy
+    rw [map_add, ← hx, ← hy, add_comm k n]
     exact iterate_map_add _ _ _ _
   | smul s x _ hx =>
     obtain ⟨n, m, hm⟩ := hx
     obtain ⟨k, t, ht⟩ := (RingHom.IterateColimit.map_surjective_iff f _).1 hf s
     refine ⟨n + k, σ^[n] t • M.frobenius^[k] m, ?_⟩
-    rw [map_smulₛₗ, ← extendScalars_frobenius_iterate_oneTmul f h, ← hm, ← iterate_add_apply,
-      add_comm k n,
-      (show Semiconj f σ τ from RingHom.congr_fun h).iterate_right n t, ← ht, ← iterate_add_apply]
+    have hx := iterate_add_apply ((extendScalars f h).obj M).frobenius k n x
+    rw [hm, extendScalars_frobenius_iterate_oneTmul, add_comm] at hx
+    rw [map_smulₛₗ, ← hx,
+      RingHom.IterateColimit.map_iterate_eq_iterate_add (RingHom.congr_fun h) ht]
     exact iterate_map_smulₛₗ _ _ _ _
 
 variable (hf : Bijective (RingHom.IterateColimit.map σ τ f (RingHom.congr_fun h)))
@@ -118,7 +125,7 @@ theorem exists_iterate_frobenius_eq_zero (M : FrobeniusModuleCat σ) {m : M.carr
     (hm : oneTmul f M.carrier m = 0) : ∃ n : ℕ, M.frobenius^[n] m = 0 := by
   let := f.toAlgebra
   -- `algebraMap S S'` is `f` and the scalar extension along `f` is `S' ⊗[S] M`, by definition.
-  exact LinearMap.Perfection.exists_iterate_eq_zero_of_one_tmul_eq_zero (S := S')
+  exact Semiconj.exists_iterate_eq_zero_of_one_tmul_eq_zero (S := S')
     (RingHom.congr_fun h) hf M.frobenius
       ((ModuleCat.ExtendScalars.oneTmul_apply f M.carrier m).symm.trans hm)
 
@@ -128,8 +135,8 @@ isomorphism of colimits along `σ` and `τ`, then `m ↦ 1 ⊗ m` is a bijection
 theorem bijOn_oneTmul_fixedPoints (M : FrobeniusModuleCat σ) :
     Set.BijOn (oneTmul f M.carrier) (fixedPoints M.frobenius)
       (fixedPoints ((extendScalars f h).obj M).frobenius) :=
-  bijOn_fixedPoints_of_semiconj (F := M.frobenius.toAddMonoidHom)
-    (F' := ((extendScalars f h).obj M).frobenius.toAddMonoidHom)
+  Semiconj.bijOn_fixedPoints (F := M.frobenius.toAddMonoidHom)
+    (F' := ((extendScalars f h).obj M).frobenius)
     (J := (oneTmul f M.carrier).toAddMonoidHom)
     (fun m ↦ (extendScalars_frobenius_oneTmul f h M m).symm)
     (fun _ hm ↦ exists_iterate_frobenius_eq_zero h hf M hm)
@@ -166,8 +173,10 @@ private theorem map_extendScalarsFiniteProjective_bijective
   exact ⟨(F.map_injective_iff_tensorUnit (ᘁM) M N).2 (hunit _).injective,
     (F.map_surjective_iff_tensorUnit (ᘁM) M N).2 (hunit _).surjective⟩
 
-/-- Every finite free Frobenius module over `S'` descends to `S`. -/
-private theorem exists_extendScalars_iso_of_free (P : FrobeniusModuleCat τ)
+/-- **Descent of finite free Frobenius modules.** If `f` induces an isomorphism of colimits along
+`σ` and `τ`, then every finite free Frobenius module over `(S', τ)` is the scalar extension of a
+finite free Frobenius module over `(S, σ)`. -/
+theorem exists_extendScalars_iso_of_free (P : FrobeniusModuleCat τ)
     [Module.Free S' P.carrier] [Module.Finite S' P.carrier] :
     ∃ M : FrobeniusModuleCat σ, Module.Free S M.carrier ∧ Module.Finite S M.carrier ∧
       Nonempty ((extendScalars f h).obj M ≅ P) := by
@@ -178,9 +187,8 @@ private theorem exists_extendScalars_iso_of_free (P : FrobeniusModuleCat τ)
     (fun X : Matrix (Fin k) (Fin k) S ↦ Matrix.ext fun i j ↦ RingHom.congr_fun h (X i j))
     ⟨RingHom.IterateColimit.map_mapMatrix_injective _ hf.injective,
       RingHom.IterateColimit.map_mapMatrix_surjective _ hf.surjective⟩ A
-  replace hB : GeneralLinearGroup.map f B = (GeneralLinearGroup.map τ)^[n] A := hB
   obtain ⟨e⟩ := MatrixDifferenceSystem.nonempty_iso_map_iterate (σ := τ) A n
-  rw [← hB] at e
+  rw [← hB, ← GeneralLinearGroup.map_eq_unitsMap] at e
   let M := (MatrixDifferenceSystem.realization σ).obj ⟨k, B⟩
   obtain ⟨hfin, hfree⟩ := (MatrixDifferenceSystem.essImage_realization_iff M).1
     ((MatrixDifferenceSystem.realization σ).obj_mem_essImage _)
@@ -207,8 +215,7 @@ theorem isEquivalence_extendScalarsFiniteProjective_of_bijective :
   obtain ⟨P, hfree, hfin, ⟨r⟩⟩ := exists_finite_free_retract N.obj
   obtain ⟨M, hM, hM', ⟨e⟩⟩ := exists_extendScalars_iso_of_free h hf P
   have hP : isFiniteProjective τ P := isFiniteProjective_iff.2 ⟨hfin, inferInstance⟩
-  let r' : Retract N ⟨P, hP⟩ :=
-    ⟨ObjectProperty.homMk r.i, ObjectProperty.homMk r.r, ObjectProperty.hom_ext _ r.retract⟩
+  let r' : Retract N ⟨P, hP⟩ := (isFiniteProjective τ).fullyFaithfulι.preimageRetract r
   exact (extendScalarsFiniteProjective f h).essImage.prop_of_retract r'
       ⟨⟨M, isFiniteProjective_iff.2 ⟨hM', inferInstance⟩⟩, ⟨(isFiniteProjective τ).isoMk e⟩⟩
 

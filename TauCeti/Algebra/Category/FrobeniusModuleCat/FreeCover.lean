@@ -81,45 +81,6 @@ private theorem exists_biprod_linearization (M : FrobeniusModuleCat σ)
   rw [Iso.trans_hom, Category.assoc, hd]
   simp [hq, hb, F]
 
-/-- Let `M` be a retract of `P`, and let `F` be an additive endofunctor with `F P ≅ P`. Then an
-isomorphism `F M ≅ M` extends to an isomorphism `F (P ⊞ P) ≅ P ⊞ P` that is compatible with the
-inclusion and the projection of `M` in the first summand. -/
-private theorem exists_biprod_iso_of_retract {C : Type*} [Category* C] [Preadditive C]
-    [HasBinaryBiproducts C] (F : C ⥤ C) [F.PreservesZeroMorphisms] [PreservesBinaryBiproducts F]
-    {M P : C} (l : F.obj M ≅ M) (r : Retract M P) (e : F.obj P ≅ P) :
-    ∃ L : F.obj (P ⊞ P) ≅ P ⊞ P,
-      F.map (r.i ≫ biprod.inl) ≫ L.hom = l.hom ≫ r.i ≫ biprod.inl ∧
-      F.map (biprod.fst ≫ r.r) ≫ l.hom = L.hom ≫ biprod.fst ≫ r.r := by
-  let r' : Retract (F.obj M) P := l.retract.trans r
-  -- `θ` exchanges the copies of `F.obj M` in `F.obj P` and in `P`.
-  let θ : F.obj P ⊞ P ≅ F.obj P ⊞ P := Retract.biprodSwapIso (F := 𝟭 C) (r.map F) r'
-  have hi : F.map r.i ≫ biprod.inl ≫ θ.hom = l.hom ≫ r.i ≫ biprod.inr := by
-    simpa only [Functor.id_map, Functor.id_obj, Retract.map_i, Retract.trans_i, Iso.retract_i,
-      Category.assoc, r'] using (r.map F).i_map_inl_map_biprodSwapIso_hom (F := 𝟭 C) r'
-  have hr : θ.hom ≫ biprod.snd ≫ r.r = biprod.fst ≫ F.map r.r ≫ l.hom := by
-    rw [← cancel_mono l.inv]
-    simpa only [Functor.id_map, Functor.id_obj, Retract.map_r, Retract.trans_r, Iso.retract_r,
-      Category.assoc, Iso.hom_inv_id, Category.comp_id, r'] using
-        (r.map F).map_biprodSwapIso_hom_map_snd_r (F := 𝟭 C) r'
-  have hinl : F.map biprod.inl ≫ biprod.lift (F.map biprod.fst) (F.map biprod.snd) =
-      (biprod.inl : F.obj P ⟶ F.obj P ⊞ F.obj P) := by
-    rw [← F.mapBiprod_hom, ← Iso.eq_comp_inv, F.mapBiprod_inv, biprod.inl_desc]
-  have hinr : biprod.inr ≫ biprod.lift biprod.snd biprod.fst = (biprod.inl : P ⟶ P ⊞ F.obj P) := by
-    ext <;> simp
-  refine ⟨F.mapBiprod P P ≪≫ biprod.mapIso (Iso.refl _) e ≪≫ θ ≪≫ biprod.braiding _ _ ≪≫
-    biprod.mapIso (Iso.refl _) e, ?_, ?_⟩
-  · simp [reassoc_of% hinl, reassoc_of% hi, reassoc_of% hinr]
-  · simp [hr]
-
-/-- A finite free coordinate module is isomorphic to its scalar extension along `σ`. -/
-private noncomputable def extendScalarsPiIso (σ : S →+* S) (n : ℕ) :
-    (ModuleCat.extendScalars σ).obj (ModuleCat.of S (Fin n → S)) ≅ ModuleCat.of S (Fin n → S) :=
-  let F := ModuleCat.extendScalars σ
-  let i : (⨁ fun _ : Fin n ↦ ModuleCat.of S S) ≅ ModuleCat.of S (Fin n → S) :=
-    ModuleCat.biproductIsoPi _
-  F.mapIso i.symm ≪≫ F.mapBiproduct _ ≪≫
-    biproduct.mapIso (fun _ ↦ (tensorUnit σ).linearization) ≪≫ i
-
 /-- Every finite linearized Frobenius module admits an equivariant surjection from a finite free
 linearized Frobenius module. Surjectivity concerns the underlying module map. -/
 theorem exists_finite_free_cover (M : FrobeniusModuleCat σ) [Module.Finite S M.carrier] :
@@ -130,7 +91,9 @@ theorem exists_finite_free_cover (M : FrobeniusModuleCat σ) [Module.Finite S M.
   let f : P ⟶ M.carrier := ModuleCat.ofHom q
   have : Epi f := (ModuleCat.epi_iff_surjective f).2 hq
   have : Projective P := ModuleCat.projective_of_free (Pi.basisFun S (Fin n))
-  obtain ⟨L, hL⟩ := exists_biprod_linearization M f (extendScalarsPiIso σ n)
+  let eP : (ModuleCat.extendScalars σ).obj P ≅ P :=
+    (ModuleCat.ExtendScalars.basis σ (Pi.basisFun S (Fin n))).equivFun.toModuleIso
+  obtain ⟨L, hL⟩ := exists_biprod_linearization M f eP
   let e := (ModuleCat.biprodIsoProd P P).toLinearEquiv
   let Q : FrobeniusModuleCat σ := ⟨P ⊞ P, L⟩
   have hsurj : Function.Surjective (biprod.desc f (0 : P ⟶ M.carrier)) := by
@@ -150,8 +113,9 @@ theorem exists_finite_free_retract (M : FrobeniusModuleCat σ) [Module.Finite S 
   let r : Retract M.carrier P := ⟨ModuleCat.ofHom s, ModuleCat.ofHom q, ModuleCat.hom_ext hqs⟩
   have : PreservesBinaryBiproducts (ModuleCat.extendScalars σ) :=
     preservesBinaryBiproducts_of_preservesBinaryCoproducts _
-  obtain ⟨L, hi, hr⟩ := exists_biprod_iso_of_retract (ModuleCat.extendScalars σ) M.linearization r
-    (extendScalarsPiIso σ n)
+  let eP : (ModuleCat.extendScalars σ).obj P ≅ P :=
+    (ModuleCat.ExtendScalars.basis σ (Pi.basisFun S (Fin n))).equivFun.toModuleIso
+  obtain ⟨L, hi, hr⟩ := r.exists_map_biprod_iso r M.linearization eP
   let e := (ModuleCat.biprodIsoProd P P).toLinearEquiv
   let Q : FrobeniusModuleCat σ := ⟨P ⊞ P, L⟩
   let R : Retract M Q :=

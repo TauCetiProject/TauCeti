@@ -44,8 +44,8 @@ iterates of a scalar multiple `c • φ` are the iterates of `φ`, scaled by the
 * `TauCeti.iterate_map_eq_zero_of_le`: an iterate killing a vector is followed by iterates
   killing it.
 * `TauCeti.iterate_map_sum`: the iterates of an additive map preserve finite sums.
-* `TauCeti.bijOn_fixedPoints_of_semiconj`: an additive map intertwining two endomorphisms, and
-  bijective up to their iterates, is a bijection on fixed points.
+* `Function.Semiconj.bijOn_fixedPoints`: an additive map intertwining an additive endomorphism with
+  a self-map, and bijective up to their iterates, is a bijection on fixed points.
 * `TauCeti.iterate_map_rat_smul`: the iterates of an additive map between `ℚ`-modules preserve
   rational scalar multiplication.
 -/
@@ -69,11 +69,12 @@ theorem iterate_map_sum [AddCommMonoid M] [AddMonoidHomClass F M M] (f : F) {ι 
   | zero => rfl
   | succ n ih => simp only [Function.iterate_succ_apply', ih, map_sum]
 
-/-- Let an additive map `J : M → M'` intertwine endomorphisms `F` and `F'`. If every element of
-`ker J` is killed by an iterate of `F`, and every element of `M'` is carried into the image of `J`
-by an iterate of `F'`, then `J` is a bijection from the fixed points of `F` to those of `F'`. -/
-theorem bijOn_fixedPoints_of_semiconj {M M' : Type*} [AddCommGroup M] [AddCommGroup M']
-    {F : M →+ M} {F' : M' →+ M'} {J : M →+ M'} (hJ : Function.Semiconj J F F')
+/-- Let an additive map `J : M → M'` intertwine an endomorphism `F` with a self-map `F'`. If every
+element of `ker J` is killed by an iterate of `F`, and every element of `M'` is carried into the
+image of `J` by an iterate of `F'`, then `J` is a bijection from the fixed points of `F` to those
+of `F'`. -/
+theorem _root_.Function.Semiconj.bijOn_fixedPoints {M M' : Type*} [AddGroup M] [AddGroup M']
+    {F : M →+ M} {F' : M' → M'} {J : M →+ M'} (hJ : Function.Semiconj J F F')
     (hinj : ∀ m, J m = 0 → ∃ n : ℕ, F^[n] m = 0) (hsurj : ∀ x, ∃ (n : ℕ) (m : M), F'^[n] x = J m) :
     Set.BijOn J (Function.fixedPoints F) (Function.fixedPoints F') := by
   refine ⟨hJ.mapsTo_fixedPoints, fun m hm m' hm' hmm' ↦ ?_, fun x hx ↦ ?_⟩
