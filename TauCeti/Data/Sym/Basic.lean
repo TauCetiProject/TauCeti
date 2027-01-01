@@ -52,7 +52,9 @@ orbits of the permutation action, by `Sym.ofFn_eq_ofFn_iff`. Nothing here is top
   `Sym.sum_single_eq_sum_single_iff_exists_perm`: exactly when one is a reindexing of the other by
   a permutation.
 * `Sym.monotoneEquiv`: over a linear order, `ofFn` restricts to an equivalence between the weakly
-  increasing words `Fin n → α` and `Sym α n`, inverted by sorting.
+  increasing words `Fin n → α` and `Sym α n`, inverted by sorting (`Sym.ofFn_monotoneEquiv_symm`).
+* `Sym.apply_rev_eq_of_map_ofFn_eq`: if an antitone map carries the letters of a weakly increasing
+  word to those of another one, it carries the first word, read backwards, to the second.
 * `Sym.basepointDivisor` is the set of unordered tuples containing a fixed point;
   `Sym.range_cons` identifies it with the range of adjoining that point.
 * `Sym.exists_apply_notMem`: an unordered tuple misses some value of an injective map out of an
@@ -398,6 +400,27 @@ noncomputable def monotoneEquiv (α : Type*) [LinearOrder α] (n : ℕ) :
 theorem monotoneEquiv_apply (f : {f : Fin n → α // Monotone f}) :
     monotoneEquiv α n f = ofFn f.val :=
   (rfl)
+
+/-- The weakly increasing word listing an unordered tuple `s` has the letters of `s`. -/
+@[simp]
+theorem ofFn_monotoneEquiv_symm (s : Sym α n) : ofFn ((monotoneEquiv α n).symm s).val = s := by
+  rw [← monotoneEquiv_apply, Equiv.apply_symm_apply]
+
+/-- The word listing an unordered tuple through `Sym.monotoneEquiv` is weakly increasing. -/
+theorem monotone_monotoneEquiv_symm (s : Sym α n) : Monotone ((monotoneEquiv α n).symm s).val :=
+  ((monotoneEquiv α n).symm s).property
+
+/-- If an antitone map `φ` carries the letters of a weakly increasing word `f` to those of a weakly
+increasing word `g`, then it carries `f` read backwards to `g`. For instance, a weakly increasing
+word of integers whose multiset of letters is symmetric under negation is negated by reversal. -/
+theorem apply_rev_eq_of_map_ofFn_eq [Preorder β] {f : Fin n → β} {g : Fin n → α} {φ : β → α}
+    (hf : Monotone f) (hg : Monotone g) (hφ : Antitone φ) (h : Sym.map φ (ofFn f) = ofFn g)
+    (i : Fin n) : φ (f i.rev) = g i := by
+  have hmono : Monotone ((φ ∘ f) ∘ Fin.revPerm) := fun i j hij ↦
+    hφ (hf (Fin.rev_le_rev.2 hij))
+  have hrev : ofFn ((φ ∘ f) ∘ Fin.revPerm) = ofFn g := by rw [ofFn_comp_perm, ← map_ofFn, h]
+  simpa only [Function.comp_apply, Fin.revPerm_apply] using
+    congrFun (ofFn_injOn_monotone hmono hg hrev) i
 
 end LinearOrder
 
