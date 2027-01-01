@@ -7,7 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Presentation.Rigid
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
-public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Monoidal
+public import TauCeti.CategoryTheory.Quotient.Pivotal
+import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Transport
 
 /-!
 # The free pivotal category on a duality signature
@@ -111,6 +112,21 @@ def freePivotalInv (a : S.Obj) :
         S.pivotalExtension.FreeRigid) ⟶ FreeRigid.of (S := S.pivotalExtension) a :=
   FreeRigid.coupon (S := S.pivotalExtension) (.pivotalInv a)
 
+/-- The coupon of the free rigid category at a coupon `g` of `S` is `freeCoupon g`. -/
+@[simp]
+theorem coupon_coupon (g : S.Coupon) :
+    FreeRigid.coupon (S := S.pivotalExtension) (.coupon g) = freeCoupon g := (rfl)
+
+/-- The coupon of the free rigid category at `pivotal a` is `freePivotal a`. -/
+@[simp]
+theorem coupon_pivotal (a : S.Obj) :
+    FreeRigid.coupon (S := S.pivotalExtension) (.pivotal a) = freePivotal a := (rfl)
+
+/-- The coupon of the free rigid category at `pivotalInv a` is `freePivotalInv a`. -/
+@[simp]
+theorem coupon_pivotalInv (a : S.Obj) :
+    FreeRigid.coupon (S := S.pivotalExtension) (.pivotalInv a) = freePivotalInv a := (rfl)
+
 end PivotalCoupon
 
 open PivotalCoupon
@@ -159,11 +175,38 @@ theorem pivotalHomPair_unit :
     S.pivotalHomPair .unit = (ε (doubleRightDualFunctor S.pivotalExtension.FreeRigid),
       η (doubleRightDualFunctor S.pivotalExtension.FreeRigid)) := (rfl)
 
+/-- At a tensor product, the formal pivotal comparison and its formal inverse are the tensor
+products of those at the factors, composed with the tensorator of the double right dual functor. -/
+@[simp]
+theorem pivotalHomPair_tensor (X Y : RigidObject S.Obj) :
+    S.pivotalHomPair (X.tensor Y) =
+      (((S.pivotalHomPair X).1 ⊗ₘ (S.pivotalHomPair Y).1) ≫
+          μ (doubleRightDualFunctor S.pivotalExtension.FreeRigid) ⟨X⟩ ⟨Y⟩,
+        (δ (doubleRightDualFunctor S.pivotalExtension.FreeRigid) ⟨X⟩ ⟨Y⟩ ≫
+          ((S.pivotalHomPair X).2 ⊗ₘ (S.pivotalHomPair Y).2) :
+            (doubleRightDualFunctor S.pivotalExtension.FreeRigid).obj (⟨X⟩ ⊗ ⟨Y⟩) ⟶
+              ⟨X⟩ ⊗ ⟨Y⟩)) := (rfl)
+
 /-- At a right dual, the formal pivotal comparison and its formal inverse are the right adjoint
 mates of the formal inverse and of the formal comparison at the object. -/
 @[simp]
 theorem pivotalHomPair_rightDual (X : RigidObject S.Obj) :
     S.pivotalHomPair X.rightDual = ((S.pivotalHomPair X).2ᘁ, (S.pivotalHomPair X).1ᘁ) := (rfl)
+
+/-- At a left dual, the formal pivotal comparison and its formal inverse are the left mates of the
+formal inverse and of the formal comparison at the object, with respect to the chosen pairing
+`(ᘁX, X)` and its image under the double right dual functor. -/
+@[simp]
+theorem pivotalHomPair_leftDual (X : RigidObject S.Obj) :
+    S.pivotalHomPair X.leftDual =
+      (ExactPairing.leftMate
+          ((doubleRightDualFunctor S.pivotalExtension.FreeRigid).mapExactPairing
+            (ᘁ(⟨X⟩ : S.pivotalExtension.FreeRigid)) ⟨X⟩)
+          (HasLeftDual.exact (Y := (⟨X⟩ : S.pivotalExtension.FreeRigid))) (S.pivotalHomPair X).2,
+        ExactPairing.leftMate (HasLeftDual.exact (Y := (⟨X⟩ : S.pivotalExtension.FreeRigid)))
+          ((doubleRightDualFunctor S.pivotalExtension.FreeRigid).mapExactPairing
+            (ᘁ(⟨X⟩ : S.pivotalExtension.FreeRigid)) ⟨X⟩)
+          (S.pivotalHomPair X).1) := (rfl)
 
 /-- The defining equations of the free pivotal category, between morphisms of
 `S.pivotalExtension.FreeRigid`: the pivotal coupons at each generating object are mutually
@@ -216,6 +259,16 @@ private theorem wordIso_eq_map_pivotalHomPair_tensor {X Y : RigidObject S.Obj}
   rw [Functor.Monoidal.map_tensor, Functor.map_comp, Functor.map_comp, eX, eY]
   simp
 
+/-- The image pairing of `(X, Xᘁ)` under the double right dual functor followed by `H` is the
+`H`-image of the chosen pairing of `Xᘁᘁ`. -/
+private theorem doubleRightDualFunctor_comp_mapExactPairing (X : S.pivotalExtension.FreeRigid) :
+    (doubleRightDualFunctor _ ⋙ H).mapExactPairing X Xᘁ =
+      @Functor.mapExactPairing _ _ _ _ _ _ H _ _ _
+        (HasRightDual.exact (X := (doubleRightDualFunctor _).obj X)) :=
+  (Functor.mapExactPairing_comp _ H X Xᘁ).trans
+    (congrArg (@Functor.mapExactPairing _ _ _ _ _ _ H _ _ _)
+      (doubleRightDualFunctor_mapExactPairing X))
+
 /-- For a strong monoidal functor `H` out of `S.pivotalExtension.FreeRigid` and isomorphisms `e`
 at the generating objects given by the images of the pivotal coupons, the isomorphisms
 `FreeRigid.wordIso` from `H` to the double right dual functor followed by `H` are the images of
@@ -235,36 +288,37 @@ theorem wordIso_eq_map_pivotalHomPair (hom : ∀ a, (e a).hom = H.map (freePivot
     have h := FreeRigid.wordIso_tensorUnit_hom (S := S.pivotalExtension) H
       (doubleRightDualFunctor _ ⋙ H) e
     rw [Functor.LaxMonoidal.comp_ε, Functor.Monoidal.η_ε_assoc] at h
+    replace h := h.trans (congrArg (fun p ↦ H.map p.1) (pivotalHomPair_unit S)).symm
     refine ⟨h, Iso.inv_ext ((congrArg (· ≫ _) h).trans ?_)⟩
+    rw [pivotalHomPair_unit]
     exact (H.map_comp _ _).symm.trans ((congrArg _ (Functor.Monoidal.ε_η _)).trans (H.map_id _))
   | tensor X Y hX hY => exact S.wordIso_eq_map_pivotalHomPair_tensor H e hX hY
   | rightDual X hX =>
     constructor
     · refine (FreeRigid.wordIso_rightDual_hom (S := S.pivotalExtension) _ _ _ ⟨X⟩).trans ?_
-      rw [hX.2, Functor.mapExactPairing_comp, ← Functor.map_rightMate]
-      refine congrArg H.map ?_
-      refine Eq.trans ?_ ((congrArg _ (pivotalHomPair_rightDual S X)).trans
-        (rightAdjointMate_eq_rightMate _)).symm
-      congr 1
-      exact doubleRightDualFunctor_mapExactPairing _
+      rw [hX.2]
+      exact (congrArg (ExactPairing.rightMate · _ _)
+        (S.doubleRightDualFunctor_comp_mapExactPairing H ⟨X⟩)).trans
+          ((H.map_rightMate _ _ _).symm.trans (congrArg H.map
+            ((congrArg Prod.fst (pivotalHomPair_rightDual S X)).trans
+              (rightAdjointMate_eq_rightMate _)).symm))
     · refine (FreeRigid.wordIso_rightDual_inv (S := S.pivotalExtension) _ _ _ ⟨X⟩).trans ?_
-      rw [hX.1, Functor.mapExactPairing_comp, ← Functor.map_rightMate]
-      refine congrArg H.map ?_
-      refine Eq.trans ?_ ((congrArg _ (pivotalHomPair_rightDual S X)).trans
-        (rightAdjointMate_eq_rightMate _)).symm
-      congr 1
-      exact doubleRightDualFunctor_mapExactPairing _
+      rw [hX.1]
+      exact (congrArg (ExactPairing.rightMate _ · _)
+        (S.doubleRightDualFunctor_comp_mapExactPairing H ⟨X⟩)).trans
+          ((H.map_rightMate _ _ _).symm.trans (congrArg H.map
+            ((congrArg Prod.snd (pivotalHomPair_rightDual S X)).trans
+              (rightAdjointMate_eq_rightMate _)).symm))
   | leftDual X hX =>
     constructor
     · refine (FreeRigid.wordIso_leftDual_hom (S := S.pivotalExtension) _ _ _ ⟨X⟩).trans ?_
       rw [hX.2, Functor.mapExactPairing_comp, ← Functor.map_leftMate]
-      rfl
+      exact congrArg H.map (congrArg Prod.fst (pivotalHomPair_leftDual S X)).symm
     · refine (FreeRigid.wordIso_leftDual_inv (S := S.pivotalExtension) _ _ _ ⟨X⟩).trans ?_
       rw [hX.1, Functor.mapExactPairing_comp, ← Functor.map_leftMate]
-      rfl
+      exact congrArg H.map (congrArg Prod.snd (pivotalHomPair_leftDual S X)).symm
 
 end WordIso
-
 
 section Lift
 
@@ -281,6 +335,46 @@ noncomputable def pivotalCouponImage : ∀ g : S.pivotalExtension.Coupon,
   | .pivotal a => (pivotalIsoApp (fo a)).hom
   | .pivotalInv a => (pivotalIsoApp (fo a)).inv
 
+/-- The interpretation of a coupon `g` of `S` is `fc g`. -/
+@[simp]
+theorem pivotalCouponImage_coupon (g : S.Coupon) :
+    S.pivotalCouponImage fo fc (.coupon g) = fc g := (rfl)
+
+/-- The interpretation of `pivotal a` is the pivotal isomorphism of `D` at `fo a`. -/
+@[simp]
+theorem pivotalCouponImage_pivotal (a : S.Obj) :
+    S.pivotalCouponImage fo fc (.pivotal a) = (pivotalIsoApp (fo a)).hom := (rfl)
+
+/-- The interpretation of `pivotalInv a` is the inverse pivotal isomorphism of `D` at `fo a`. -/
+@[simp]
+theorem pivotalCouponImage_pivotalInv (a : S.Obj) :
+    S.pivotalCouponImage fo fc (.pivotalInv a) = (pivotalIsoApp (fo a)).inv := (rfl)
+
+/-- The interpretation of `S.pivotalExtension` in a pivotal category sends `freeCoupon g` to
+`fc g`. -/
+@[simp]
+theorem lift_map_freeCoupon (g : S.Coupon) :
+    (FreeRigid.lift (S := S.pivotalExtension) fo (S.pivotalCouponImage fo fc)).map
+      (freeCoupon g) = fc g :=
+  FreeRigid.lift_map_coupon (S := S.pivotalExtension) fo (S.pivotalCouponImage fo fc) (.coupon g)
+
+/-- The interpretation of `S.pivotalExtension` in a pivotal category sends `freePivotal a` to the
+pivotal isomorphism at `fo a`. -/
+@[simp]
+theorem lift_map_freePivotal (a : S.Obj) :
+    (FreeRigid.lift (S := S.pivotalExtension) fo (S.pivotalCouponImage fo fc)).map
+      (freePivotal a) = (pivotalIsoApp (fo a)).hom :=
+  FreeRigid.lift_map_coupon (S := S.pivotalExtension) fo (S.pivotalCouponImage fo fc) (.pivotal a)
+
+/-- The interpretation of `S.pivotalExtension` in a pivotal category sends `freePivotalInv a` to the
+inverse pivotal isomorphism at `fo a`. -/
+@[simp]
+theorem lift_map_freePivotalInv (a : S.Obj) :
+    (FreeRigid.lift (S := S.pivotalExtension) fo (S.pivotalCouponImage fo fc)).map
+      (freePivotalInv a) = (pivotalIsoApp (fo a)).inv :=
+  FreeRigid.lift_map_coupon (S := S.pivotalExtension) fo (S.pivotalCouponImage fo fc)
+    (.pivotalInv a)
+
 /-- The interpretation of `S.pivotalExtension` in a pivotal category sends the formal pivotal
 comparison at a formal rigid object `X`, and its formal inverse, to the pivotal isomorphism of
 `D` at the evaluation of `X` and to its inverse. -/
@@ -293,25 +387,21 @@ theorem lift_map_pivotalHomPair (X : RigidObject S.Obj) :
         (pivotalIsoApp (RigidObject.eval fo X)).inv := by
   let L := FreeRigid.lift (S := S.pivotalExtension) fo (S.pivotalCouponImage fo fc)
   -- The pivotal structure of `D` transported along `L`, as a monoidal natural isomorphism.
-  let θ : L ≅ doubleRightDualFunctor _ ⋙ L :=
-    L.rightUnitor.symm ≪≫ Functor.isoWhiskerLeft L PivotalCategory.pivotalIso ≪≫
-      L.mapDoubleRightDualNatIso.symm
+  let θ : L ≅ doubleRightDualFunctor _ ⋙ L := L.leftUnitor.symm ≪≫ L.pivotalIsoComp
   -- Instance search does not see through `Iso.symm` and `Iso.trans` to the monoidal components.
-  have : NatTrans.IsMonoidal θ.hom := inferInstanceAs (NatTrans.IsMonoidal
-    (L.rightUnitor.inv ≫ Functor.whiskerLeft L PivotalCategory.pivotalIso.hom ≫
-      L.mapDoubleRightDualNatIso.inv))
+  have : NatTrans.IsMonoidal θ.hom :=
+    inferInstanceAs (NatTrans.IsMonoidal (L.leftUnitor.inv ≫ L.pivotalIsoComp.hom))
   have hθ (Y : S.pivotalExtension.FreeRigid) : θ.app Y = pivotalIsoApp (L.obj Y) := by
     ext
     simp only [θ, L, Iso.trans_hom, Iso.app_hom, NatTrans.comp_app, Iso.symm_hom,
-      Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, pivotalIso_hom_app,
-      Functor.mapDoubleRightDualNatIso_inv_app, FreeRigid.lift_mapDoubleRightDualIso,
-      Iso.refl_inv, Functor.rightUnitor_inv_app]
+      Functor.leftUnitor_inv_app, Functor.pivotalIsoComp_hom_app,
+      FreeRigid.lift_mapDoubleRightDualIso, Iso.refl_inv]
+    -- The identities are typed at `(𝟭 _ ⋙ L).obj Y` and at the image of `Yᘁᘁ`, which are `L.obj Y`
+    -- and its chosen bidual only after unfolding `lift`, so `simp` cannot cancel them.
     exact (Category.id_comp _).trans (Category.comp_id _)
   have h := S.wordIso_eq_map_pivotalHomPair L (fun a ↦ θ.app (FreeRigid.of a))
-    (fun a ↦ (congrArg Iso.hom (hθ _)).trans (FreeRigid.lift_map_coupon (S := S.pivotalExtension)
-      fo (S.pivotalCouponImage fo fc) (.pivotal a)).symm)
-    (fun a ↦ (congrArg Iso.inv (hθ _)).trans (FreeRigid.lift_map_coupon (S := S.pivotalExtension)
-      fo (S.pivotalCouponImage fo fc) (.pivotalInv a)).symm) X
+    (fun a ↦ (congrArg Iso.hom (hθ _)).trans (S.lift_map_freePivotal fo fc a).symm)
+    (fun a ↦ (congrArg Iso.inv (hθ _)).trans (S.lift_map_freePivotalInv fo fc a).symm) X
   rw [FreeRigid.wordIso_app θ X, hθ] at h
   exact ⟨h.1.symm, h.2.symm⟩
 
@@ -325,19 +415,14 @@ theorem lift_map_eq_of_pivotalRelations ⦃X Y : S.pivotalExtension.FreeRigid⦄
   cases h with
   | pivotal_pivotalInv a =>
     refine (L.map_comp _ _).trans (Eq.trans ?_ (L.map_id _).symm)
-    exact (congrArg₂ (· ≫ ·)
-      (FreeRigid.lift_map_coupon (S := S.pivotalExtension) fo _ (.pivotal a))
-      (FreeRigid.lift_map_coupon (S := S.pivotalExtension) fo _ (.pivotalInv a))).trans
-      (Iso.hom_inv_id (pivotalIsoApp (fo a)))
+    exact (congrArg₂ (· ≫ ·) (S.lift_map_freePivotal fo fc a)
+      (S.lift_map_freePivotalInv fo fc a)).trans (Iso.hom_inv_id (pivotalIsoApp (fo a)))
   | pivotalInv_pivotal a =>
     refine (L.map_comp _ _).trans (Eq.trans ?_ (L.map_id _).symm)
-    exact (congrArg₂ (· ≫ ·)
-      (FreeRigid.lift_map_coupon (S := S.pivotalExtension) fo _ (.pivotalInv a))
-      (FreeRigid.lift_map_coupon (S := S.pivotalExtension) fo _ (.pivotal a))).trans
-      (Iso.inv_hom_id (pivotalIsoApp (fo a)))
+    exact (congrArg₂ (· ≫ ·) (S.lift_map_freePivotalInv fo fc a)
+      (S.lift_map_freePivotal fo fc a)).trans (Iso.inv_hom_id (pivotalIsoApp (fo a)))
   | naturality g =>
-    have hc : L.map (freeCoupon g) = fc g := FreeRigid.lift_map_coupon (S := S.pivotalExtension)
-      fo (S.pivotalCouponImage fo fc) (.coupon g)
+    have hc : L.map (freeCoupon g) = fc g := S.lift_map_freeCoupon fo fc g
     have h := Functor.mapDoubleRightDualIso_hom_naturality (F := L) (freeCoupon g)
     rw [FreeRigid.lift_mapDoubleRightDualIso, FreeRigid.lift_mapDoubleRightDualIso, hc] at h
     refine (L.map_comp _ _).trans (Eq.trans ?_ (L.map_comp _ _).symm)
@@ -362,7 +447,7 @@ open PresentedRigid
 /-- The isomorphism `a ≅ aᘁᘁ` of the free pivotal category at a generating object `a`, given by
 the classes of the two pivotal coupons, as an isomorphism between the images of `a` under the
 quotient functor and under the double right dual functor followed by the quotient functor. -/
-noncomputable def pivotalIsoOf (a : S.Obj) :
+private noncomputable def pivotalIsoOf (a : S.Obj) :
     (quotientFunctor S.pivotalRelations).obj (.of a) ≅
       (doubleRightDualFunctor _ ⋙ quotientFunctor S.pivotalRelations).obj (.of a) where
   hom := (quotientFunctor S.pivotalRelations).map (freePivotal a)
@@ -375,7 +460,7 @@ noncomputable def pivotalIsoOf (a : S.Obj) :
 /-- The formal pivotal comparisons are identified, in the free pivotal category, with the
 isomorphisms `FreeRigid.wordIso` between the quotient functor and the double right dual functor
 followed by the quotient functor, induced by the pivotal isomorphisms at the generating objects. -/
-theorem wordIso_pivotalIsoOf (X : RigidObject S.Obj) :
+private theorem wordIso_pivotalIsoOf (X : RigidObject S.Obj) :
     (FreeRigid.wordIso (quotientFunctor S.pivotalRelations)
         (doubleRightDualFunctor _ ⋙ quotientFunctor S.pivotalRelations) (pivotalIsoOf (S := S))
           X).hom =
@@ -388,7 +473,7 @@ theorem wordIso_pivotalIsoOf (X : RigidObject S.Obj) :
 
 /-- Every coupon of the pivotal extension commutes with the isomorphisms `FreeRigid.wordIso`
 induced by the pivotal isomorphisms at the generating objects. -/
-theorem map_coupon_comp_wordIso_hom (g : S.pivotalExtension.Coupon) :
+private theorem map_coupon_comp_wordIso_hom (g : S.pivotalExtension.Coupon) :
     (quotientFunctor S.pivotalRelations).map (FreeRigid.coupon g) ≫
         (FreeRigid.wordIso (quotientFunctor S.pivotalRelations)
           (doubleRightDualFunctor _ ⋙ quotientFunctor S.pivotalRelations) (pivotalIsoOf (S := S))
@@ -402,7 +487,11 @@ theorem map_coupon_comp_wordIso_hom (g : S.pivotalExtension.Coupon) :
     ← Functor.map_comp, ← Functor.map_comp]
   cases g with
   | coupon g => exact sound (.naturality g)
-  | pivotal a => rfl
+  | pivotal a =>
+    -- The comparison `j_{aᘁᘁ}` is the double mate `(j_a)ᘁᘁ` of the pivotal coupon `j_a`, by
+    -- unfolding `pivotalHomPair` at the two right duals (`pivotalHomPair_rightDual`) and at `a`
+    -- (`pivotalHomPair_of`), so both sides are the class of `j_a ≫ (j_a)ᘁᘁ`.
+    rfl
   | pivotalInv a =>
     -- Both sides are identities: the left side by the inverse relation, the right side because
     -- the double mate of the other composite of the pivotal coupons descends to an identity.
@@ -450,41 +539,22 @@ theorem quotientFunctorIso_inv_app (X : S.pivotalExtension.FreeRigid) :
 /-- The pivotal structure of the free pivotal category. Its component at the class of a formal
 rigid object `X` is the class of the formal pivotal comparison `X ⟶ Xᘁᘁ`; at a generating object
 it is the class of the pivotal coupon. -/
-noncomputable instance instPivotalCategory : PivotalCategory S.FreePivotal where
-  pivotalIso := NatIso.ofComponents (fun X ↦ (quotientFunctorIso (S := S)).app X.as) (by
-    intro X Y f
-    obtain ⟨f, rfl⟩ := (quotientFunctor _).map_surjective f
-    simp only [Functor.id_map, doubleRightDualFunctor_map, Quotient.rightAdjointMate_map]
-    exact (quotientFunctorIso (S := S)).hom.naturality f)
-  pivotalIso_isMonoidal := {
-    unit := by
-      rw [Functor.LaxMonoidal.id_ε, Category.id_comp, Quotient.doubleRightDualFunctor_ε_eq_map]
-      have h := NatTrans.IsMonoidal.unit (τ := (quotientFunctorIso (S := S)).hom)
-      simp only [Functor.LaxMonoidal.comp_ε, Quotient.functor_ε, Category.id_comp] at h
-      exact h
-    tensor := by
-      rintro ⟨X⟩ ⟨Y⟩
-      rw [Functor.LaxMonoidal.id_μ, Category.id_comp]
-      have h := NatTrans.IsMonoidal.tensor (τ := (quotientFunctorIso (S := S)).hom) X Y
-      simp only [Functor.LaxMonoidal.comp_μ, Quotient.functor_μ, Category.id_comp] at h
-      exact h.trans (congrArg (_ ≫ ·)
-        ((Category.id_comp _).trans (Quotient.doubleRightDualFunctor_μ_obj X Y).symm)) }
+noncomputable instance instPivotalCategory : PivotalCategory S.FreePivotal :=
+  Quotient.pivotalCategoryOfIso quotientFunctorIso
 
 /-- The component of the pivotal structure of the free pivotal category at the class of a formal
 rigid object `X` is the class of the formal pivotal comparison at `X`. -/
 theorem pivotalIsoApp_quotientFunctor_obj_hom (X : S.pivotalExtension.FreeRigid) :
     (pivotalIsoApp ((quotientFunctor S.pivotalRelations).obj X)).hom =
       (quotientFunctor S.pivotalRelations).map (S.pivotalHomPair X.as).1 :=
-  (pivotalIso_hom_app _).symm.trans (quotientFunctorIso_hom_app X)
+  (Quotient.pivotalIsoApp_pivotalCategoryOfIso_hom _ X).trans (quotientFunctorIso_hom_app X)
 
 /-- The inverse of the component of the pivotal structure of the free pivotal category at the
 class of a formal rigid object `X` is the class of the formal inverse pivotal comparison. -/
 theorem pivotalIsoApp_quotientFunctor_obj_inv (X : S.pivotalExtension.FreeRigid) :
     (pivotalIsoApp ((quotientFunctor S.pivotalRelations).obj X)).inv =
       (quotientFunctor S.pivotalRelations).map (S.pivotalHomPair X.as).2 :=
-  Iso.inv_ext ((congrArg (· ≫ _) (pivotalIsoApp_quotientFunctor_obj_hom X)).trans (by
-    rw [← quotientFunctorIso_hom_app, ← quotientFunctorIso_inv_app]
-    exact Iso.hom_inv_id_app _ _))
+  (Quotient.pivotalIsoApp_pivotalCategoryOfIso_inv _ X).trans (quotientFunctorIso_inv_app X)
 
 /-- At a generating object `a`, the pivotal structure of the free pivotal category is the class of
 the pivotal coupon `a ⟶ aᘁᘁ`. -/
@@ -512,10 +582,12 @@ the pivotal structure of `S.FreePivotal` to that of `D` (`FreePivotal.instIsPivo
 noncomputable abbrev lift : S.FreePivotal ⥤ D :=
   PresentedRigid.lift fo (S.pivotalCouponImage fo fc) (S.lift_map_eq_of_pivotalRelations fo fc)
 
+-- Not a `simp` lemma: `simp` rewrites the left side with `PresentedRigid.lift_map` and then with
+-- `TauCeti.DualitySignature.lift_map_freeCoupon`; likewise for the pivotal coupons.
 /-- `lift fo fc` sends the class of a coupon `g` of `S` to `fc g`. -/
 theorem lift_map_freeCoupon (g : S.Coupon) :
     (lift fo fc).map ((quotientFunctor S.pivotalRelations).map (freeCoupon g)) = fc g :=
-  FreeRigid.lift_map_coupon (S := S.pivotalExtension) fo (S.pivotalCouponImage fo fc) (.coupon g)
+  S.lift_map_freeCoupon fo fc g
 
 /-- The strong monoidal functor `lift fo fc` is pivotal. -/
 instance instIsPivotalLift : (lift fo fc).IsPivotal := by

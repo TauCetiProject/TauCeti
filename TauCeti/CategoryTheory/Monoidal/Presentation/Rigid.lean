@@ -287,12 +287,9 @@ theorem lift_mapLeftDualIso (X : S.PresentedRigid R) :
 double right duals on the nose. -/
 @[simp]
 theorem lift_mapDoubleRightDualIso (X : S.PresentedRigid R) :
-    (lift fo fc h).mapDoubleRightDualIso X = Iso.refl _ := by
-  ext
-  rw [Functor.mapDoubleRightDualIso_hom, lift_mapRightDualIso, lift_mapRightDualIso]
-  -- The identities are typed at the images of the chosen duals, which are the chosen duals of
-  -- the images only after unfolding `lift`, so `rw` cannot use `rightAdjointMate_id`.
-  exact (Category.id_comp _).trans rightAdjointMate_id
+    (lift fo fc h).mapDoubleRightDualIso X = Iso.refl _ :=
+  (CategoryTheory.Quotient.lift_mapDoubleRightDualIso _ _ X).trans
+    (FreeRigid.lift_mapDoubleRightDualIso fo fc X.as)
 
 end Lift
 

@@ -7,14 +7,18 @@ module
 
 public import TauCeti.CategoryTheory.Quotient.Rigid
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Monoidal
 
 /-!
 # Pivotal and spherical quotients by monoidal relations
 
-The pivotal isomorphism of a rigid monoidal category descends to its quotient by any monoidal
-relation. With the descended duals, its component is simply the class of the original component.
-The quotient functor is pivotal and preserves both traces. A pivotal functor identifying related
-morphisms factors through the quotient as a pivotal functor. Consequently sphericality also
+A monoidal natural isomorphism from the quotient functor of a monoidal relation on a rigid
+monoidal category to the double right dual functor followed by the quotient functor gives a pivotal
+structure on the quotient (`CategoryTheory.Quotient.pivotalCategoryOfIso`); the source need not be
+pivotal. In particular, the pivotal isomorphism of a pivotal category descends to its quotient by
+any monoidal relation. With the descended duals, its component is simply the class of the original
+component. The quotient functor is pivotal and preserves both traces. A pivotal functor identifying
+related morphisms factors through the quotient as a pivotal functor. Consequently sphericality also
 descends. In particular, these structures permit taking quotients by tensor ideals, including
 negligible quotients, without losing the trace and dimension operations.
 
@@ -33,46 +37,76 @@ namespace CategoryTheory.Quotient
 open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal TauCeti
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
-  {r : HomRel C} [r.IsMonoidal] [RigidCategory C] [PivotalCategory C]
+  {r : HomRel C} [r.IsMonoidal] [RigidCategory C]
+
+section OfIso
+
+variable (θ : functor r ≅ doubleRightDualFunctor C ⋙ functor r) [NatTrans.IsMonoidal θ.hom]
+
+/-- The pivotal structure on the quotient of a rigid monoidal category by a monoidal relation given
+by a monoidal natural isomorphism `θ` from the quotient functor to the double right dual functor
+followed by the quotient functor. No pivotal structure on the source is needed. This is not an
+instance, because it depends on `θ`. -/
+@[instance_reducible]
+noncomputable def pivotalCategoryOfIso : PivotalCategory (Quotient r) where
+  pivotalIso := natIsoLift r
+    ((functor r).rightUnitor ≪≫ θ ≪≫ (functor r).mapDoubleRightDualNatIso)
+  pivotalIso_isMonoidal := inferInstanceAs (NatTrans.IsMonoidal (natTransLift r
+    ((functor r).rightUnitor.hom ≫ θ.hom ≫ (functor r).mapDoubleRightDualNatIso.hom)))
+
+/-- The pivotal component of `pivotalCategoryOfIso θ` at the class of `X` is the component of `θ`
+at `X`. -/
+theorem pivotalIsoApp_pivotalCategoryOfIso_hom (X : C) :
+    letI := pivotalCategoryOfIso θ
+    (pivotalIsoApp ((functor r).obj X)).hom = θ.hom.app X := by
+  let := pivotalCategoryOfIso θ
+  rw [← TauCeti.pivotalIso_hom_app]
+  refine (natTransLift_app _ _ _ _ X).trans ?_
+  simp only [NatTrans.comp_app, Iso.trans_hom, Functor.rightUnitor_hom_app,
+    Functor.mapDoubleRightDualNatIso_hom_app, functor_mapDoubleRightDualIso_hom]
+  -- The identities are typed at `(functor r).obj X` and at the image of the source bidual, which
+  -- agree with the objects of the composite only after unfolding the functors.
+  exact (Category.id_comp _).trans (Category.comp_id _)
+
+/-- The inverse pivotal component of `pivotalCategoryOfIso θ` at the class of `X` is the inverse
+component of `θ` at `X`. -/
+theorem pivotalIsoApp_pivotalCategoryOfIso_inv (X : C) :
+    letI := pivotalCategoryOfIso θ
+    (pivotalIsoApp ((functor r).obj X)).inv = θ.inv.app X := by
+  let := pivotalCategoryOfIso θ
+  exact (Iso.inv_eq_inv _ (θ.app X)).mpr (pivotalIsoApp_pivotalCategoryOfIso_hom θ X)
+
+end OfIso
+
+variable [PivotalCategory C]
+
+/-- The pivotal isomorphism of a pivotal category `C`, followed by the quotient functor, is monoidal
+as an isomorphism from the quotient functor to the double right dual functor followed by it. -/
+instance isMonoidal_whiskerRight_pivotalIso_hom :
+    NatTrans.IsMonoidal ((functor r).leftUnitor.symm ≪≫
+      Functor.isoWhiskerRight PivotalCategory.pivotalIso (functor r)).hom :=
+  -- Instance search does not see through `Iso.symm` and `Iso.trans` to the monoidal components.
+  inferInstanceAs (NatTrans.IsMonoidal ((functor r).leftUnitor.inv ≫
+    Functor.whiskerRight PivotalCategory.pivotalIso.hom (functor r)))
 
 /-- A pivotal structure descends through any monoidal relation: its components are the classes
 of the original pivotal components, for the descended dual choices. -/
-noncomputable instance instPivotalCategory : PivotalCategory (Quotient r) where
-  pivotalIso := NatIso.ofComponents
-    (fun X => (functor r).mapIso (PivotalCategory.pivotalIso.app X.as)) (by
-      intro X Y f
-      obtain ⟨f, rfl⟩ := (functor r).map_surjective f
-      simp only [Functor.id_map, doubleRightDualFunctor_map, rightAdjointMate_map]
-      exact congrArg (functor r).map (PivotalCategory.pivotalIso.hom.naturality f))
-  pivotalIso_isMonoidal := {
-    unit := by
-      -- The component is definitionally the image of the source pivotal component.
-      rw [Functor.LaxMonoidal.id_ε, Category.id_comp, doubleRightDualFunctor_ε_eq_map]
-      have h := pivotalIsoApp_unit_hom (C := C)
-      rw [← TauCeti.pivotalIso_hom_app] at h
-      exact congrArg (functor r).map h
-    tensor := by
-      rintro ⟨X⟩ ⟨Y⟩
-      rw [Functor.LaxMonoidal.id_μ, Category.id_comp]
-      have h := pivotalIsoApp_tensor_hom X Y
-      simp only [← TauCeti.pivotalIso_hom_app] at h
-      -- Components are definitionally mapped source components; term congruence keeps
-      -- their dependent bidual endpoints together when comparing the tensorators.
-      exact ((congrArg (functor r).map h).trans ((functor r).map_comp _ _)).trans
-        (congrArg₂ (· ≫ ·) (map_tensorHom_map _ _).symm
-          (doubleRightDualFunctor_μ_obj X Y).symm) }
+noncomputable instance instPivotalCategory : PivotalCategory (Quotient r) :=
+  pivotalCategoryOfIso ((functor r).leftUnitor.symm ≪≫
+    Functor.isoWhiskerRight PivotalCategory.pivotalIso (functor r))
 
 /-- Each descended pivotal component is the class of the original component. -/
 theorem pivotalIsoApp_hom (X : Quotient r) :
-    (pivotalIsoApp X).hom = (functor r).map (pivotalIsoApp X.as).hom := by
-  simp only [← TauCeti.pivotalIso_hom_app]
-  rfl
+    (pivotalIsoApp X).hom = (functor r).map (pivotalIsoApp X.as).hom :=
+  (pivotalIsoApp_pivotalCategoryOfIso_hom _ X.as).trans (by
+    simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Functor.leftUnitor_inv_app,
+      Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, TauCeti.pivotalIso_hom_app]
+    exact Category.id_comp _)
 
 /-- The inverse pivotal component is the class of the original inverse component. -/
 theorem pivotalIsoApp_inv (X : Quotient r) :
-    (pivotalIsoApp X).inv = (functor r).map (pivotalIsoApp X.as).inv := by
-  simp only [← TauCeti.pivotalIso_inv_app]
-  rfl
+    (pivotalIsoApp X).inv = (functor r).map (pivotalIsoApp X.as).inv :=
+  (Iso.inv_eq_inv _ ((functor r).mapIso (pivotalIsoApp X.as))).mpr (pivotalIsoApp_hom X)
 
 /-- The pivotal component at an image object is the image of its source component. -/
 theorem pivotalIsoApp_hom_obj (X : C) :

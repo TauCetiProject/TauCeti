@@ -81,7 +81,8 @@ equivalence.
 * `CategoryTheory.Functor.mapExactPairing`: the image of an exact pairing under a strong monoidal
   functor, with evaluation and coevaluation computed by
   `CategoryTheory.Functor.mapExactPairing_evaluation` and
-  `CategoryTheory.Functor.mapExactPairing_coevaluation`;
+  `CategoryTheory.Functor.mapExactPairing_coevaluation`, and computed for composites by
+  `CategoryTheory.Functor.mapExactPairing_comp`;
 * `CategoryTheory.Functor.mapExactPairing_unit_coevaluation` and
   `CategoryTheory.Functor.mapExactPairing_unit_evaluation`: the image of the pairing of the unit
   with itself, in terms of the unit comparison of `F`;
@@ -130,6 +131,8 @@ equivalence.
   isomorphism from the identity to the fourth right dual functor, and to
   `CategoryTheory.Iso.hom_app_rightDual_of_doubleRightDual` for one to the double right dual
   functor;
+* `TauCeti.doubleRightDualFunctor_mapExactPairing`: the double right dual functor carries the chosen
+  pairing `(X, Xᘁ)` to the chosen pairing of `Xᘁᘁ`;
 * `CategoryTheory.Functor.mapDoubleRightDualIso`: the bidual comparison
   `F.obj Xᘁᘁ ≅ (F.obj X)ᘁᘁ`, characterized by
   `CategoryTheory.Functor.mapDoubleRightDualIso_hom_whiskerRight_evaluation`, natural by
@@ -230,6 +233,19 @@ theorem mapExactPairing_coevaluation (X Y : C) [ExactPairing X Y] :
     @ExactPairing.coevaluation D _ _ (F.obj X) (F.obj Y) (F.mapExactPairing X Y) =
       ε F ≫ F.map (η_ X Y) ≫ δ F X Y :=
   (rfl)
+
+/-- The image pairing of an exact pairing under a composite of strong monoidal functors is the
+image under the second functor of its image pairing under the first. -/
+theorem mapExactPairing_comp {E : Type*} [Category* E] [MonoidalCategory E] (F : C ⥤ D)
+    [F.Monoidal] (G : D ⥤ E) [G.Monoidal] (X Y : C) [ExactPairing X Y] :
+    (F ⋙ G).mapExactPairing X Y =
+      @Functor.mapExactPairing _ _ _ _ _ _ G _ _ _ (F.mapExactPairing X Y) := by
+  apply ExactPairing.ext_of_evaluation_eq
+  rw [mapExactPairing_evaluation]
+  -- The evaluation of the iterated image pairing is stated for the instance `F.mapExactPairing`,
+  -- which `rw` does not find behind the objects `(F ⋙ G).obj X`.
+  erw [mapExactPairing_evaluation (F := G), mapExactPairing_evaluation (F := F)]
+  simp
 
 /-- A strong monoidal functor sends a right mate to the right mate for the image pairings. -/
 theorem map_rightMate (F : C ⥤ D) [F.Monoidal] {X X' Y Y' : C}
@@ -1031,6 +1047,17 @@ theorem doubleRightDualFunctor_mapRightDualIso (X : C) :
   -- The object `Xᘁᘁᘁ` now appears both as `(Xᘁᘁ)ᘁ` and as `(Xᘁ)ᘁᘁ`, which agree only up to
   -- unfolding `doubleRightDualFunctor`.
   erw [Category.assoc, Functor.Monoidal.ε_η, Category.comp_id, id_whiskerRight, Category.id_comp]
+
+/-- The image under the double right dual functor of the chosen pairing `(X, Xᘁ)` is the chosen
+pairing `(Xᘁᘁ, Xᘁᘁᘁ)`. -/
+theorem doubleRightDualFunctor_mapExactPairing (X : C) :
+    (doubleRightDualFunctor C).mapExactPairing X Xᘁ =
+      HasRightDual.exact (X := (doubleRightDualFunctor C).obj X) := by
+  apply ExactPairing.ext_of_evaluation_eq
+  rw [Functor.mapExactPairing_evaluation, ← Category.assoc,
+    doubleRightDualFunctor_μ_comp_map_evaluation]
+  exact (Category.assoc _ _ _).trans
+    ((congrArg (_ ≫ ·) (Functor.Monoidal.ε_η _)).trans (Category.comp_id _))
 
 end TauCeti
 

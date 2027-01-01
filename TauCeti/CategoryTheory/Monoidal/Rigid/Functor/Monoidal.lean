@@ -19,11 +19,6 @@ The comparison uses the existing `CategoryTheory.Functor.mapRightDualIso` and
 `CategoryTheory.Functor.mapDoubleRightDualNatIso`. No pivotal structure is assumed. In
 particular, transporting a pivotal structure along a monoidal equivalence can use this
 monoidal natural isomorphism directly.
-
-The image pairings `CategoryTheory.Functor.mapExactPairing` of a composite of strong monoidal
-functors are the iterated image pairings (`CategoryTheory.Functor.mapExactPairing_comp`), and the
-double right dual functor carries each chosen pairing `(X, Xᘁ)` to the chosen pairing of `Xᘁᘁ`
-(`TauCeti.doubleRightDualFunctor_mapExactPairing`).
 -/
 
 public section
@@ -39,19 +34,6 @@ namespace CategoryTheory.Functor
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
-
-/-- The image pairing of an exact pairing under a composite of strong monoidal functors is the
-image under the second functor of its image pairing under the first. -/
-theorem mapExactPairing_comp {E : Type*} [Category* E] [MonoidalCategory E] (F : C ⥤ D)
-    [F.Monoidal] (G : D ⥤ E) [G.Monoidal] (X Y : C) [ExactPairing X Y] :
-    (F ⋙ G).mapExactPairing X Y =
-      @Functor.mapExactPairing _ _ _ _ _ _ G _ _ _ (F.mapExactPairing X Y) := by
-  apply ExactPairing.ext_of_evaluation_eq
-  rw [mapExactPairing_evaluation]
-  -- The evaluation of the iterated image pairing is stated for the instance `F.mapExactPairing`,
-  -- which `rw` does not find behind the objects `(F ⋙ G).obj X`.
-  erw [mapExactPairing_evaluation (F := G), mapExactPairing_evaluation (F := F)]
-  simp
 
 variable (F : C ⥤ D) [F.Monoidal]
 
@@ -313,20 +295,3 @@ instance mapDoubleRightDualNatIso_hom_isMonoidal : F.mapDoubleRightDualNatIso.ho
     exact (Category.assoc _ _ _).trans (mapDoubleRightDualIso_tensor F X Y)
 
 end CategoryTheory.Functor
-
-namespace TauCeti
-
-variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [RightRigidCategory C]
-
-/-- The image under the double right dual functor of the chosen pairing `(X, Xᘁ)` is the chosen
-pairing `(Xᘁᘁ, Xᘁᘁᘁ)`. -/
-theorem doubleRightDualFunctor_mapExactPairing (X : C) :
-    (doubleRightDualFunctor C).mapExactPairing X Xᘁ =
-      HasRightDual.exact (X := (doubleRightDualFunctor C).obj X) := by
-  apply ExactPairing.ext_of_evaluation_eq
-  rw [Functor.mapExactPairing_evaluation, ← Category.assoc,
-    doubleRightDualFunctor_μ_comp_map_evaluation]
-  exact (Category.assoc _ _ _).trans
-    ((congrArg (_ ≫ ·) (Functor.Monoidal.ε_η _)).trans (Category.comp_id _))
-
-end TauCeti
