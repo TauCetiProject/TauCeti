@@ -235,9 +235,8 @@ private theorem bijective_originValue [Finite ι] (h : IsTriangularFrame ρ 𝔫
     choose t ht using fun i : ι ↦ h.bijective_liftBaseChange.2 (pderiv i)
     have hsum : (1 : O) ⊗ₜ[R] n = ∑ i, ρ n (X i) • t i := by
       refine h.bijective_liftBaseChange.1 ?_
-      simp only [map_sum, map_smul, ht]
-      refine MvPolynomial.derivation_ext fun j ↦ ?_
-      simp [← Derivation.coeFn_coe, pderiv_X, Pi.single_apply]
+      simp only [map_sum, map_smul, ht, ← derivation_eq_sum_smul_pderiv]
+      simp
     have := congrArg e hsum
     have hn' (i : ι) : constantCoeff (ρ n (X i)) = 0 := by
       simpa [originValue_apply] using congrFun hn i

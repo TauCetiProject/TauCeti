@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.SemiDirect
-public import Mathlib.Algebra.MvPolynomial.PDeriv
+public import Mathlib.Algebra.MvPolynomial.Eval
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.ScalarExtension
 public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.LinearAlgebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.Kaehler.MvPolynomial
 
 /-!
 # The Lie algebra of a group acts on charts of its homogeneous spaces
@@ -391,13 +392,8 @@ theorem mem_iff_forall_constantCoeff_vectorField_eq_zero {σ : Type*} [Finite σ
   refine ⟨fun hx i ↦ by
     simpa using hg.apply_vectorField_eq_zero_of_mem hg0 hx (MvPolynomial.X i), fun hx ↦ ?_⟩
   have := Fintype.ofFinite σ
-  classical
   refine hg.mem_of_vectorField_mem_ker_smul_top hg0 ?_
-  have h : hg.vectorField x =
-      ∑ i, hg.vectorField x (MvPolynomial.X i) • MvPolynomial.pderiv i :=
-    MvPolynomial.derivation_ext fun j ↦ by
-      simp [← Derivation.coeFn_coe, MvPolynomial.pderiv_X, Pi.single_apply]
-  rw [h]
+  rw [MvPolynomial.derivation_eq_sum_smul_pderiv (hg.vectorField x)]
   exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem_smul
     (RingHom.mem_ker.mpr (by simpa using hx i)) Submodule.mem_top
 

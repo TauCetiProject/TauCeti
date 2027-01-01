@@ -85,12 +85,10 @@ theorem isTriangularFrame_of_subgroup (hg : 𝔭.IsHomogeneousChart (toConv (φ 
     have : Module.Finite R (Bialgebra.CotangentSpace R K) :=
       .of_projective_of_forall_comp_eq_zero (Bialgebra.cotangentSpaceMap φ) fun f hf ↦
         hφ (by rw [dualCotangentMap_eq_dualMap, LinearMap.dualMap_apply', hf, map_zero])
-    let E : Module.Dual R (Bialgebra.CotangentSpace R K) ≃ₗ[R] 𝔫 :=
+    let E : Module.Dual R (Bialgebra.CotangentSpace R K) ≃ₗ[R] 𝔫.toSubmodule :=
       (LinearEquiv.ofInjective _ hφ).trans (LinearEquiv.ofEq _ _ h𝔫.symm)
-    have hE (y) : ((E y : 𝔫) : 𝔤) = dualCotangentMap φ y := by
-      rw [LinearEquiv.trans_apply]
-      -- the identification of the range with `𝔫` does not change the underlying element
-      exact LinearEquiv.ofInjective_apply (h := hφ) _ y
+    have hE (y) : (E y : 𝔤) = dualCotangentMap φ y := by
+      rw [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply]
     let u := (leftInvariantDerivation.toLinearMap ∘ₗ
       (cotangentLinearEquiv (R := R) (A := K) (B := R)).toLinearMap).liftBaseChange K
     have hu : Function.Bijective u := liftBaseChange_leftInvariantDerivation_bijective
