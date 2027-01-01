@@ -72,7 +72,7 @@ This is the upper-numbering form of the fact that `G₁` is wild inertia. -/
 theorem isPGroup_upperRamificationGroup_of_pos {u : RamificationIndexDomain}
     (p : ℕ) [CharP 𝓀[L] p] (hu : 0 < (u : ℝ)) :
     IsPGroup p (upperRamificationGroup K L u) :=
-  (isPGroup_lowerRamificationGroup_one K L p).to_le
+  (isPGroup_lowerRamificationGroup K L p one_pos).to_le
     (upperRamificationGroup_le_lowerRamificationGroup_one K L hu)
 
 variable {K L} in

@@ -77,7 +77,7 @@ theorem isMulCommutative_and_pow_eq_one_lowerRamificationGroup_one
   have : Fact p.Prime := ⟨CharP.char_is_prime 𝓀[L] p⟩
   refine (Representation.ofGL (ρ.comp (lowerRamificationGroup K L 1).subtype)
     ).isMulCommutative_and_pow_eq_one_of_isPGroup (by simp) (fun σ τ h ↦ ?_)
-      (isPGroup_lowerRamificationGroup_one K L p)
+      (isPGroup_lowerRamificationGroup K L p one_pos)
   exact Subtype.ext (hρ σ.property τ.property (Units.ext (toLin'.injective (by simpa using h))))
 
 include p in
@@ -101,7 +101,7 @@ theorem exists_conj_GL2Borel_of_lowerRamificationGroup_one_ne_bot
         (c (MulAut.conjNormal σ τ)).toAdd =
           (((GL2Borel.diag (β σ)).1 / (GL2Borel.diag (β σ)).2 : kˣ) : k) * (c τ).toAdd := by
   have : Fact p.Prime := ⟨CharP.char_is_prime 𝓀[L] p⟩
-  have hG₁ := isPGroup_lowerRamificationGroup_one K L p
+  have hG₁ := isPGroup_lowerRamificationGroup K L p one_pos
   have hle : lowerRamificationGroup K L 1 ≤ lowerRamificationGroup K L 0 :=
     lowerRamificationGroup_antitone K L zero_le_one
   obtain ⟨P, β, c, hβ, hc, hconj⟩ := MonoidHom.exists_conj_GL2Borel_of_isPGroup (ρ := ρ) hG₁
