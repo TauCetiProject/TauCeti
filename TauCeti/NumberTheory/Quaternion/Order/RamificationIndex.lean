@@ -67,8 +67,8 @@ the normalizer quotients of maximal orders.
 * `TauCeti.QuaternionAlgebra.mem_integralElements_iff_nrdValuation_le_one`: `O` is the ring of
   integers of `x ↦ v(nrd x)`, so `Valuation.ker_unitsToValueGroup` and
   `Valuation.scalarUnits_eq_comap` describe `Oˣ` and `K^× O^×` as preimages under this valuation.
-* `TauCeti.QuaternionAlgebra.card_quotient_scalarUnits_integralElements`: `Bˣ / K^× O^×` has order
-  `e(B/K)`.
+* `TauCeti.QuaternionAlgebra.natCard_quotient_scalarUnits_integralElements`: `Bˣ / K^× O^×` has
+  order `e(B/K)`.
 * `TauCeti.QuaternionAlgebra.isCyclic_quotient_scalarUnits_integralElements`: `Bˣ / K^× O^×` is
   cyclic.
 * `TauCeti.QuaternionAlgebra.zpowers_mk_eq_top_of_normForm_eq`: a unit whose reduced norm is a
@@ -262,7 +262,7 @@ theorem mem_integralElements_iff_nrdValuation_le_one {x : ℍ[K,c₁,c₂,c₃]}
 a quaternion division algebra `B` over the fraction field `K` of a henselian discrete valuation
 ring, with valuation ring `O`. This is `Valuation.quotientScalarUnitsEquiv` for the valuation
 `x ↦ v(nrd x)`. Its order is the ramification index
-(`TauCeti.QuaternionAlgebra.card_quotient_scalarUnits_integralElements`). -/
+(`TauCeti.QuaternionAlgebra.natCard_quotient_scalarUnits_integralElements`). -/
 noncomputable def quotientScalarUnitsEquiv :
     ℍ[K,c₁,c₂,c₃]ˣ ⧸ scalarUnits K (integralElements R K ℍ[K,c₁,c₂,c₃]) ≃*
       (nrdValuation R c₁ c₂ c₃).valueGroup ⧸
@@ -282,7 +282,7 @@ theorem quotientScalarUnitsEquiv_mk (x : ℍ[K,c₁,c₂,c₃]ˣ) :
   (nrdValuation R c₁ c₂ c₃).quotientScalarUnitsEquiv_mk K _ x
 
 /-- **The order of `Bˣ / K^× O^×` is the ramification index** `e(B/K)`. -/
-theorem card_quotient_scalarUnits_integralElements :
+theorem natCard_quotient_scalarUnits_integralElements :
     Nat.card (ℍ[K,c₁,c₂,c₃]ˣ ⧸ scalarUnits K (integralElements R K ℍ[K,c₁,c₂,c₃])) =
       (nrdValuation R c₁ c₂ c₃).ramificationIdx K :=
   letI := divisionRingOfFiniteDimensional K ℍ[K,c₁,c₂,c₃]
@@ -298,7 +298,7 @@ instance isCyclic_quotient_scalarUnits_integralElements :
     mem_integralElements_iff_nrdValuation_le_one
 
 /-- **A unit whose reduced norm is a uniformizer generates `Bˣ / K^× O^×`.** The order of this group
-is then `2`, by `TauCeti.QuaternionAlgebra.card_quotient_scalarUnits_integralElements` and
+is then `2`, by `TauCeti.QuaternionAlgebra.natCard_quotient_scalarUnits_integralElements` and
 `TauCeti.QuaternionAlgebra.ramificationIdx_nrdValuation_eq_two_iff`. -/
 theorem zpowers_mk_eq_top_of_normForm_eq {x : ℍ[K,c₁,c₂,c₃]ˣ} {ϖ : R} (hϖ : Irreducible ϖ)
     (hx : normForm c₁ c₂ c₃ x = algebraMap R K ϖ) :
@@ -306,7 +306,7 @@ theorem zpowers_mk_eq_top_of_normForm_eq {x : ℍ[K,c₁,c₂,c₃]ˣ} {ϖ : R} 
       (x : ℍ[K,c₁,c₂,c₃]ˣ ⧸ scalarUnits K (integralElements R K ℍ[K,c₁,c₂,c₃])) = ⊤ := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   refine zpowers_eq_top_of_prime_card
-    ((card_quotient_scalarUnits_integralElements (alg := alg)).trans
+    ((natCard_quotient_scalarUnits_integralElements (alg := alg)).trans
       (ramificationIdx_nrdValuation_eq_two_iff.2 ⟨x, ϖ, hϖ, hx⟩)) ?_
   have hO (y : ℍ[K,c₁,c₂,c₃]) :
       y ∈ integralElements R K ℍ[K,c₁,c₂,c₃] ↔ nrdValuation R c₁ c₂ c₃ y ≤ 1 :=
