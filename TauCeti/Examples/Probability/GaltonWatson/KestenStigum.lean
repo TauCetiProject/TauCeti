@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.Distributions.Zipf.Basic
 public import TauCeti.Probability.GaltonWatson.KestenStigum
 import TauCeti.Analysis.PSeries.LogPower
+import TauCeti.Examples.Probability.GaltonWatson.GenerationSize
 import TauCeti.MeasureTheory.Integral.Entropy.Basic
 import TauCeti.MeasureTheory.Measure.Weighted
 import TauCeti.Probability.Distributions.Zipf.Moments
@@ -88,33 +89,22 @@ example (h : IsGaltonWatson (dirac 2) Z μ) : ∀ᵐ ω ∂μ, ∀ n, (Z n ω : 
 
 -- If an individual has no child, one child or two children with probabilities `1 / 4`, `1 / 4` and
 -- `1 / 2`, then the mean is `5 / 4`, and the limit vanishes with probability `1 / 2`.
-example {ν : Measure ℕ} [IsProbabilityMeasure ν]
-    (hν : ν = (4⁻¹ : ℝ≥0) • dirac 0 + (4⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 2)
-    (h : IsGaltonWatson ν Z μ) :
+example (h : IsGaltonWatson GaltonWatsonGenerationSize.offspringLaw Z μ) :
     ∃ W : Ω → ℝ, Measurable W ∧
       (∀ᵐ ω ∂μ, Tendsto (fun n ↦ (Z n ω : ℝ) / (5 / 4) ^ n) atTop (𝓝 (W ω))) ∧
       ∫ ω, W ω ∂μ = 1 ∧ μ.real {ω | W ω = 0} = 1 / 2 := by
-  have hd (g : ℕ → ℝ) (c : ℝ≥0) (k : ℕ) : Integrable g (c • dirac k) :=
-    (integrable_dirac (by simp)).smul_measure_nnreal
-  have hint (g : ℕ → ℝ) : Integrable g ν :=
-    hν ▸ ((hd g _ 0).add_measure (hd g _ 1)).add_measure (hd g _ 2)
-  have hint_eq (g : ℕ → ℝ) : ∫ k, g k ∂ν = 4⁻¹ * g 0 + 4⁻¹ * g 1 + 2⁻¹ * g 2 := by
-    rw [hν, integral_add_measure ((hd g _ 0).add_measure (hd g _ 1)) (hd g _ 2),
-      integral_add_measure (hd g _ 0) (hd g _ 1)]
-    simp [integral_smul_nnreal_measure, NNReal.smul_def]
-  have hm : ν.offspringMean = ENNReal.ofReal (5 / 4) := by
-    rw [offspringMean_eq_ofReal_integral (hint _), hint_eq]
-    norm_num
-  have hq : 1 / 2 = ν.extinctionProb := by
-    refine eq_extinctionProb_of_pgf_eq_self (fun h1 ↦ ?_) (by norm_num) (by norm_num) ?_
-    · rw [eq_dirac_of_measure_singleton_eq_one h1, offspringMean_dirac, Nat.cast_one] at hm
-      exact (ENNReal.one_lt_ofReal.2 (by norm_num)).ne hm
-    · rw [pgf_def, hint_eq]
-      norm_num
+  have hd (g : ℕ → ℝ) (k : ℕ) {c : ℝ≥0∞} (hc : c ≠ 0) : Integrable g (c⁻¹ • dirac k) :=
+    (integrable_dirac (by simp)).smul_measure (ENNReal.inv_ne_top.2 hc)
+  have hint (g : ℕ → ℝ) : Integrable g GaltonWatsonGenerationSize.offspringLaw := by
+    rw [GaltonWatsonGenerationSize.offspringLaw_def]
+    exact ((hd g 0 (by simp)).add_measure (hd g 1 (by simp))).add_measure (hd g 2 (by simp))
+  have hm := GaltonWatsonGenerationSize.offspringMean_offspringLaw
   obtain ⟨W, hWm, hW, hmean, hzero, -⟩ := h.kestenStigum
-    (by rw [hm, ENNReal.one_lt_ofReal]; norm_num) (by rw [hm]; exact ENNReal.ofReal_ne_top)
-  rw [hm, ENNReal.toReal_ofReal (by norm_num)] at hW
-  exact ⟨W, hWm, hW, hmean.1 (hint _), (hzero.1 (hint _)).trans hq.symm⟩
+    (by rw [hm, ENNReal.lt_div_iff_mul_lt (by simp) (by simp)]; norm_num)
+    (offspringMean_lt_top_iff.2 (hint _)).ne
+  rw [hm, ENNReal.toReal_div, ENNReal.toReal_ofNat, ENNReal.toReal_ofNat] at hW
+  exact ⟨W, hWm, hW, hmean.1 (hint _),
+    (hzero.1 (hint _)).trans GaltonWatsonGenerationSize.extinctionProb_offspringLaw⟩
 
 /-! ### The mean has to exceed one -/
 
@@ -213,11 +203,14 @@ private theorem invSqMulLogSq_singleton (k : ℕ) :
   rw [invSqMulLogSq, weighted_apply _ _ (measurableSet_singleton k), lintegral_singleton,
     count_singleton, mul_one]
 
-private theorem integrable_invSqMulLogSq_iff {g : ℕ → ℝ} :
-    Integrable g invSqMulLogSq ↔ Summable fun k ↦ (weight k : ℝ) * |g k| := by
+/-- A real function `g` on `ℕ` is integrable for `invSqMulLogSq` exactly when the series of
+`(k² log² k)⁻¹ |g k|` converges. -/
+theorem integrable_invSqMulLogSq_iff {g : ℕ → ℝ} :
+    Integrable g invSqMulLogSq ↔
+      Summable fun k : ℕ ↦ (((k : ℝ) * Real.log k) ^ 2)⁻¹ * |g k| := by
   rw [invSqMulLogSq, integrable_weighted_iff (measurable_of_countable _).aemeasurable
     lintegral_weight_ne_top, integrable_count_iff]
-  simp [NNReal.smul_def]
+  simp [NNReal.smul_def, coe_weight, mul_pow]
 
 private theorem lintegral_weight_pos : 0 < ∫⁻ k, (weight k : ℝ≥0∞) ∂count := by
   have h2 : 0 < weight 2 := by
@@ -251,7 +244,7 @@ theorem invSqMulLogSq_singleton_one : invSqMulLogSq {1} = 0 := by
 /-- The offspring law `invSqMulLogSq` has a finite mean. -/
 theorem offspringMean_invSqMulLogSq_ne_top : invSqMulLogSq.offspringMean ≠ ∞ := by
   refine (offspringMean_lt_top_iff.2 (integrable_invSqMulLogSq_iff.2 ?_)).ne
-  simpa [mul_comm] using summable_natCast_mul_weight
+  simpa [mul_comm, coe_weight] using summable_natCast_mul_weight
 
 /-- The offspring law `invSqMulLogSq` is supercritical. -/
 theorem one_lt_offspringMean_invSqMulLogSq : 1 < invSqMulLogSq.offspringMean := by
@@ -267,7 +260,7 @@ theorem not_integrable_mul_log_invSqMulLogSq :
   rw [integrable_invSqMulLogSq_iff]
   refine mt (fun h ↦ h.congr fun k ↦ ?_) ((Real.summable_inv_natCast_mul_log_pow_iff 1).not.2
     (lt_irrefl 1))
-  rw [coe_weight, pow_one, abs_of_nonneg (mul_nonneg k.cast_nonneg (Real.log_natCast_nonneg k))]
+  rw [pow_one, abs_of_nonneg (mul_nonneg k.cast_nonneg (Real.log_natCast_nonneg k))]
   rcases eq_or_ne ((k : ℝ) * Real.log k) 0 with h0 | _
   · simp [h0]
   · field_simp

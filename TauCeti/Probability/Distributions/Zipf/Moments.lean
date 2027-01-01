@@ -11,10 +11,12 @@ public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Distributions.Zipf.Basic
 import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import Mathlib.NumberTheory.LSeries.Deriv
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Entropy.Basic
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -41,9 +43,10 @@ function on `ℕ` under the law itself.
   variance, with `integrable_id_map_cast_zipfMeasure_iff` and
   `memLp_two_id_map_cast_zipfMeasure_iff` giving their thresholds `s > 2` and `s > 3`;
 * `integrableExpSet_id_map_cast_zipfMeasure`: the exponential-integrability domain is
-  `(-∞, 0]`.
-* the corresponding theorems in `ProbabilityTheory.HasLaw` expose these moments and sharp
-  integrability thresholds for the real cast of a Zipf random variable.
+  `(-∞, 0]`;
+* the theorems in `ProbabilityTheory.HasLaw` give the natural moments with their threshold, the
+  `L log L` threshold, the mean, the variance and the exponential-integrability threshold for the
+  real cast of a Zipf random variable.
 
 ## References
 
@@ -118,28 +121,21 @@ theorem integrable_mul_log_zipfMeasure_iff (hs : 1 < s) :
     norm_num at this
     linarith
   · intro hs2
-    have hε : 0 < (s - 2) / 2 := by linarith
+    -- The series `∑ log k / k ^ (s - 1)` is the Dirichlet series of `LSeries.logMul 1` at `s - 1`.
+    have hsum : Summable fun k : ℕ => log k / (k : ℝ) ^ (s - 1) := by
+      refine LSeries.summable_real_of_abscissaOfAbsConv_lt ?_
+      have hlog : (fun k : ℕ => ((log k : ℝ) : ℂ)) = LSeries.logMul 1 := by
+        ext k
+        simp [LSeries.logMul]
+      rw [hlog, LSeries.abscissaOfAbsConv_logMul, LSeries.abscissaOfAbsConv_one]
+      exact_mod_cast (by linarith : 1 < s - 1)
     rw [zipfMeasure_eq_sum_dirac hs, integrable_sum_dirac_iff (zipfWeight_ne_top s)]
-    -- Compare with the series of `k ^ (1 + ε - s)`, where `ε = (s - 2) / 2`.
-    refine Summable.of_nonneg_of_le (fun k => by positivity) (fun k => ?_)
-      ((summable_nat_rpow.2 (by linarith : -(s / 2) < -1)).mul_left
-        (((s - 2) / 2)⁻¹ / (riemannZeta s).re))
+    refine (hsum.div_const (riemannZeta s).re).congr fun k => ?_
+    have hk := zipfWeightReal_mul_pow (m := 1) (by simpa using hs) k
+    rw [Nat.cast_one, pow_one, rpow_neg k.cast_nonneg] at hk
     rw [zipfWeight_toReal hs, norm_mul, Real.norm_natCast,
-      Real.norm_of_nonneg (log_natCast_nonneg k)]
-    rcases k.eq_zero_or_pos with rfl | hk
-    · simp [zero_rpow (by linarith : -(s / 2) ≠ 0)]
-    have hk : (0 : ℝ) < k := Nat.cast_pos.2 hk
-    calc zipfWeightReal s k * (k * log k)
-        ≤ zipfWeightReal s k * (k * (k ^ ((s - 2) / 2) / ((s - 2) / 2))) := by
-          have := zipfWeightReal_nonneg hs k
-          gcongr
-          exact log_natCast_le_rpow_div k hε
-      _ = ((s - 2) / 2)⁻¹ / (riemannZeta s).re * (k ^ (-s) * k ^ (1 : ℝ) * k ^ ((s - 2) / 2)) := by
-          rw [zipfWeightReal_def, rpow_one]
-          ring
-      _ = ((s - 2) / 2)⁻¹ / (riemannZeta s).re * k ^ (-(s / 2)) := by
-          rw [← rpow_add hk, ← rpow_add hk]
-          ring_nf
+      Real.norm_of_nonneg (log_natCast_nonneg k), ← mul_assoc, hk]
+    ring
 
 /-- The `m`-th moment of the real cast of a Zipf law is `ζ(s - m) / ζ(s)` whenever `m < s - 1`. -/
 theorem integral_pow_map_cast_zipfMeasure {m : ℕ} (hm : (m : ℝ) < s - 1) :
@@ -230,6 +226,14 @@ theorem integrable_pow_zipfMeasure_iff
   rw [← integrable_pow_map_cast_zipfMeasure_iff hs m, ← hcast.map_eq,
     integrable_map_measure (by fun_prop) hcast.aemeasurable]
   rfl
+
+/-- A Zipf random variable has a finite `L log L` moment exactly when the exponent exceeds two. -/
+theorem integrable_mul_log_zipfMeasure_iff
+    (hX : HasLaw X (zipfMeasure s) P) (hs : 1 < s) :
+    Integrable (fun ω ↦ (X ω : ℝ) * log (X ω)) P ↔ 2 < s :=
+  (hX.integrable_comp_iff (f := fun k : ℕ ↦ (k : ℝ) * log k)
+    (measurable_of_countable _).aestronglyMeasurable).trans
+    (TauCeti.Probability.integrable_mul_log_zipfMeasure_iff hs)
 
 /-- The natural moments of the real cast of a Zipf random variable. -/
 theorem integral_pow_zipfMeasure
