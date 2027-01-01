@@ -40,6 +40,10 @@ chains (`TauCeti.DGMorseRegionDatum.CellChains.directSystemLimitIso`). The maps 
 the direct limit of the continuation system, and its universal property, are in
 `TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap.DirectLimit`.
 
+For the coefficients in the DG local system of a map `p : Z → Y`, the direct limit is compared with
+the homology of `Z` in
+`TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectLimit.Fibration`.
+
 The main example is the free loop space of a closed Riemannian manifold, with the regions of closed
 broken geodesics of bounded energy, in
 `TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.CellSystem`.
