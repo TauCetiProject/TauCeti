@@ -52,8 +52,10 @@ the hexagon identities of the braiding built from `Θ`. The Cartan datum is arbi
 * `TauCeti.QuantizedEnvelopingAlgebra.lusztigQuasiRComponent_mem_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_mem_range`: they lie in `U_(-ν) ⊗ U_ν`.
 * `TauCeti.QuantizedEnvelopingAlgebra.lusztigQuasiRComponent_mem_range_negativeHalf_positiveHalf`,
-  `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_mem_range_negativeHalf_positiveHalf`: they
-  lie in `U⁻_(-ν) ⊗ U⁺_ν`.
+  `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_mem_range_negativeHalf_positiveHalf`,
+  `TauCeti.QuantizedEnvelopingAlgebra.lusztigQuasiRComponent_mem_tensorHalfPiece`,
+  `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_mem_tensorHalfPiece`: they lie in
+  `U⁻_(-ν) ⊗ U⁺_ν`.
 * `TauCeti.QuantizedEnvelopingAlgebra.lusztigQuasiRComponent_mem_tensorPositivePiece`,
   `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_mem_tensorPositivePiece`: they lie in
   `U ⊗ U⁺_ν`.
@@ -247,6 +249,12 @@ theorem lusztigQuasiRComponent_mem_range_negativeHalf_positiveHalf (ν : ι →�
     (fun z hz => Submodule.mem_map.2 ⟨z, hz, AlgHom.toLinearMap_apply _ _⟩)
     fun z hz => Submodule.mem_map.2 ⟨z, hz, AlgHom.toLinearMap_apply _ _⟩
 
+/-- `Θ^L_ν ∈ U⁻_(-ν) ⊗ U⁺_ν`, as a member of `tensorHalfPiece`. -/
+theorem lusztigQuasiRComponent_mem_tensorHalfPiece (ν : ι →₀ ℕ) :
+    lusztigQuasiRComponent hq hq2 ν ∈ tensorHalfPiece D q ν := by
+  rw [tensorHalfPiece_eq_map₂, ← TensorProduct.range_mapIncl]
+  exact lusztigQuasiRComponent_mem_range_negativeHalf_positiveHalf hq hq2 ν
+
 /-- `Θ^L_ν ∈ U ⊗ U⁺_ν`, for `q ≠ 0` and no `qᵢ² = 1`. -/
 theorem lusztigQuasiRComponent_mem_tensorPositivePiece (ν : ι →₀ ℕ) :
     lusztigQuasiRComponent hq hq2 ν ∈ tensorPositivePiece D q ν :=
@@ -374,6 +382,12 @@ theorem quasiRComponent_mem_range_negativeHalf_positiveHalf (ν : ι →₀ ℕ)
       rw [AlgHom.toLinearMap_apply, negativeHalfInv_apply]⟩)
     fun z hz => Submodule.mem_map.2 ⟨_, halfEquivInv_symm_mem_halfGradedPiece _ _ _ hz, by
       rw [AlgHom.toLinearMap_apply, positiveHalfInv_apply]⟩
+
+/-- `Θ_ν ∈ U⁻_(-ν) ⊗ U⁺_ν`, as a member of `tensorHalfPiece`. -/
+theorem quasiRComponent_mem_tensorHalfPiece (ν : ι →₀ ℕ) :
+    quasiRComponent hq hq2 ν ∈ tensorHalfPiece D q ν := by
+  rw [tensorHalfPiece_eq_map₂, ← TensorProduct.range_mapIncl]
+  exact quasiRComponent_mem_range_negativeHalf_positiveHalf hq hq2 ν
 
 /-- `Θ_ν ∈ U ⊗ U⁺_ν`, for `q ≠ 0` and no `qᵢ² = 1`. -/
 theorem quasiRComponent_mem_tensorPositivePiece (ν : ι →₀ ℕ) :
