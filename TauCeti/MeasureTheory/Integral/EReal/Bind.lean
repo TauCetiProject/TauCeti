@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.MeasureTheory.Measure.Prod
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import TauCeti.Data.EReal.Operations
+import TauCeti.MeasureTheory.Integral.EReal.Measure
 
 /-!
 # Integrals of extended-real functions against a mixture of measures

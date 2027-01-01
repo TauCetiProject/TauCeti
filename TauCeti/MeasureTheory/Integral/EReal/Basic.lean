@@ -61,14 +61,11 @@ decreasing sequence of continuous majorants that converges pointwise to the func
   has integrable real part, and its integral is the Bochner integral of that real part.
 * `MeasureTheory.erealIntegral_const_eq_measure_univ_mul`: the integral of a constant, over an
   arbitrary measure. `MeasureTheory.erealIntegral_const` is the case of a finite measure.
-* `MeasureTheory.erealIntegral_smul_measure`: the integral against a finite multiple of a measure.
 * `MeasureTheory.erealIntegral_mono_ae`: the integral is monotone.
 * `MeasureTheory.erealIntegral_neg`: the integral of `-f` is minus that of `f` unless both parts of
   `f` have infinite lower integral.
 * `MeasureTheory.erealIntegral_neg_eq_self`: the integral over a negation-invariant measure is
   invariant under `x ↦ -x`.
-* `MeasureTheory.erealIntegral_map`: the change of variables along an almost everywhere measurable
-  map, for an almost everywhere measurable function.
 * `MeasurableEmbedding.erealIntegral_map`: the change of variables along a measurable embedding.
 * `MeasureTheory.erealIntegral_iInf`: the monotone convergence theorem for a decreasing sequence
   whose first term has a positive part of finite lower integral.
@@ -117,16 +114,6 @@ theorem erealIntegral_def (μ : Measure α) (f : α → EReal) :
 @[simp]
 theorem erealIntegral_zero_measure (f : α → EReal) : erealIntegral 0 f = 0 := by
   simp [erealIntegral_def]
-
-/-- The integral of an extended-real function against a finite multiple of a measure. For `c = ∞`
-the equality can fail: if the positive and negative parts of `f` have lower integrals `2` and `1`,
-the left side is `⊥` and the right side is `⊤`. -/
-@[simp]
-theorem erealIntegral_smul_measure {c : ℝ≥0∞} (hc : c ≠ ∞) (μ : Measure α) (f : α → EReal) :
-    erealIntegral (c • μ) f = c * erealIntegral μ f := by
-  simp only [erealIntegral_def, lintegral_smul_measure, smul_eq_mul, EReal.coe_ennreal_mul]
-  exact (EReal.mul_sub_of_nonneg_of_ne_top (EReal.coe_ennreal_nonneg c)
-    (EReal.coe_ennreal_eq_top_iff.not.2 hc)).symm
 
 /-- The integral of an extended-real function is `⊥` exactly when its negative part has infinite
 lower integral. -/
@@ -184,15 +171,6 @@ theorem erealIntegral_neg_eq_self [InvolutiveNeg α] [MeasurableNeg α] [μ.IsNe
     (f : α → EReal) : erealIntegral μ (fun x ↦ f (-x)) = erealIntegral μ f := by
   rw [erealIntegral_def, erealIntegral_def, lintegral_neg_eq_self fun x ↦ (f x).toENNReal,
     lintegral_neg_eq_self fun x ↦ (-f x).toENNReal]
-
-/-- **Change of variables.** The integral of an almost everywhere measurable extended-real function
-against the image measure `μ.map φ` is the integral of its composite with `φ` against `μ`. -/
-theorem erealIntegral_map {β : Type*} [MeasurableSpace β] {φ : α → β} {g : β → EReal}
-    (hg : AEMeasurable g (μ.map φ)) (hφ : AEMeasurable φ μ) :
-    erealIntegral (μ.map φ) g = erealIntegral μ (fun x ↦ g (φ x)) := by
-  have hg_neg : AEMeasurable (fun y ↦ (-g y).toENNReal) (μ.map φ) := hg.neg.ereal_toENNReal
-  rw [erealIntegral_def, erealIntegral_def, lintegral_map' hg.ereal_toENNReal hφ,
-    lintegral_map' hg_neg hφ]
 
 /-- **Change of variables along a measurable embedding.** The integral of an extended-real
 function against the image measure `μ.map e` is the integral of its composite with `e` against

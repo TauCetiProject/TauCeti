@@ -13,6 +13,7 @@ public import TauCeti.Statistics.EValue.Utility.Log
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Integral.EReal.Bind
 import TauCeti.MeasureTheory.Integral.EReal.Jensen
+import TauCeti.MeasureTheory.Integral.EReal.Measure
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
