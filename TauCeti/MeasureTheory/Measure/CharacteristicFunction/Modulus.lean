@@ -11,6 +11,7 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.PowSubExp
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.IntegralCharFun
 import TauCeti.MeasureTheory.Integral.Bochner.Truncation
@@ -80,6 +81,11 @@ equals `∫ w, min 1 (w ^ 2) ∂ρ`
 `0 < r ≤ 1`,
 `boundedDiffMoment μ ≤ 14 r⁻² ∫ u in 0..1, (1 - ‖charFun μ (r * u)‖ ^ 2) ∂u`
 (`TauCeti.boundedDiffMoment_le_integral_one_sub_norm_charFun_sq`).
+
+The symmetrized law is the pushforward of the product measure under subtraction. The sinc
+identity (`TauCeti.integral_one_sub_sinc_map_sub_prod`) supplies the averaged deficit, and
+`TauCeti.sum_boundedDiffMoment_le_of_prod_charFun` extends the estimate to a finite family
+whose product of characteristic functions is bounded away from zero on a short interval.
 
 ## References
 
@@ -365,10 +371,18 @@ theorem boundedDiffMoment_def (μ : Measure ℝ) :
 theorem boundedDiffMoment_nonneg (μ : Measure ℝ) : 0 ≤ boundedDiffMoment μ :=
   integral_nonneg fun _ ↦ integral_nonneg fun _ ↦ le_min zero_le_one (sq_nonneg _)
 
-private theorem integral_one_sub_sinc_map_sub_prod [IsProbabilityMeasure μ]
-    {r : ℝ} (hr : 0 < r) :
+/-- The integral of the sinc deficit against the symmetrized law is the average
+of the squared-modulus deficit of the characteristic function. -/
+theorem integral_one_sub_sinc_map_sub_prod {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    {r : ℝ} :
     ∫ w, (1 - Real.sinc (r * w)) ∂((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2) =
       ∫ u in (0 : ℝ)..1, (1 - ‖charFun μ (r * u)‖ ^ 2) := by
+  wlog hnonneg : 0 ≤ r generalizing r
+  · have hneg : 0 ≤ -r := neg_nonneg.mpr (le_of_not_ge hnonneg)
+    simpa only [neg_mul, Real.sinc_neg, charFun_neg, Complex.norm_conj] using this (r := -r) hneg
+  rcases eq_or_lt_of_le hnonneg with hzero | hr
+  · subst r
+    simp
   let ρ : Measure ℝ := (μ.prod μ).map fun p ↦ p.1 - p.2
   have : IsProbabilityMeasure ρ := inferInstanceAs (IsProbabilityMeasure
     ((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2))
@@ -388,12 +402,7 @@ private theorem integral_one_sub_sinc_map_sub_prod [IsProbabilityMeasure μ]
   have hwhole : (∫ t in -r..r, f t) = 2 * r * ∫ w, Real.sinc (r * w) ∂ρ := by
     have h := integral_charFun_Icc (μ := ρ) hr
     simp_rw [hchar] at h
-    have hof : (∫ t in -r..r, (↑(f t) : ℂ)) = ↑(∫ t in -r..r, f t) := by
-      simp only [intervalIntegral, Complex.ofReal_sub]
-      exact congrArg₂ (· - ·)
-        (integral_ofReal (μ := volume.restrict (Set.Ioc (-r) r)) (f := f))
-        (integral_ofReal (μ := volume.restrict (Set.Ioc r (-r))) (f := f))
-    rw [hof] at h
+    rw [intervalIntegral.integral_ofReal] at h
     exact_mod_cast h
   have hhalf : (∫ t in (0 : ℝ)..r, f t) = r * ∫ w, Real.sinc (r * w) ∂ρ := by
     rw [intervalIntegral.integral_eq_two_smul_of_even (.of_forall heven) r,
@@ -433,7 +442,7 @@ theorem boundedDiffMoment_le_integral_one_sub_norm_charFun_sq {μ : Measure ℝ}
   have : Continuous Real.sinc := Real.continuous_sinc
   have hswap : ∫ w, (1 - Real.sinc (r * w)) ∂ρ =
       ∫ u in (0 : ℝ)..1, (1 - ‖charFun μ (r * u)‖ ^ 2) :=
-    integral_one_sub_sinc_map_sub_prod (μ := μ) hr
+    integral_one_sub_sinc_map_sub_prod (μ := μ) (r := r)
   have hscale (w : ℝ) : min 1 (w ^ 2) ≤ r⁻¹ ^ 2 * min 1 ((r * w) ^ 2) := by
     have hr2 : 0 < r ^ 2 := by positivity
     rcases le_total 1 ((r * w) ^ 2) with h | h
@@ -457,6 +466,39 @@ theorem boundedDiffMoment_le_integral_one_sub_norm_charFun_sq {μ : Measure ℝ}
     linarith
   rw [boundedDiffMoment_eq_integral_map_sub_prod, ← hswap, ← integral_const_mul]
   exact integral_mono hi1 (hi2.const_mul _) hpt
+
+/-- A lower bound of one half on the norm of the product of the characteristic functions
+on a short interval bounds the sum of the bounded second moments of the symmetrized laws. -/
+theorem sum_boundedDiffMoment_le_of_prod_charFun {ι : Type*} [Fintype ι]
+    (ρ : ι → Measure ℝ) [∀ i, IsProbabilityMeasure (ρ i)] {r : ℝ}
+    (hr : 0 < r) (hr1 : r ≤ 1)
+    (h : ∀ u ∈ Set.Icc (0 : ℝ) r, 1 / 2 ≤ ‖∏ i, charFun (ρ i) u‖) :
+    ∑ i, boundedDiffMoment (ρ i) ≤ 28 * r⁻¹ ^ 2 := by
+  have hpt (u : ℝ) (hu : u ∈ Set.Icc (0 : ℝ) 1) :
+      ∑ j, (1 - ‖charFun (ρ j) (r * u)‖ ^ 2) ≤ 2 :=
+    Finset.univ.sum_one_sub_norm_sq_le_two (z := fun j ↦ charFun (ρ j) (r * u))
+      (h _ ⟨mul_nonneg hr.le hu.1, mul_le_of_le_one_right hr.le hu.2⟩)
+  have hci (j : ι) :
+      Continuous fun u : ℝ ↦ 1 - ‖charFun (ρ j) (r * u)‖ ^ 2 := by
+    have := continuous_charFun_of_opensMeasurableSpace (μ := ρ j)
+    fun_prop
+  calc ∑ j, boundedDiffMoment (ρ j)
+      ≤ ∑ j, (14 * r⁻¹ ^ 2) *
+          ∫ u in (0 : ℝ)..1, (1 - ‖charFun (ρ j) (r * u)‖ ^ 2) :=
+        Finset.sum_le_sum fun j _ ↦ boundedDiffMoment_le_integral_one_sub_norm_charFun_sq hr hr1
+    _ = (14 * r⁻¹ ^ 2) *
+          ∫ u in (0 : ℝ)..1, ∑ j, (1 - ‖charFun (ρ j) (r * u)‖ ^ 2) := by
+        rw [← Finset.mul_sum, intervalIntegral.integral_finsetSum
+          fun j _ ↦ (hci j).intervalIntegrable _ _]
+    _ ≤ (14 * r⁻¹ ^ 2) * ∫ _ in (0 : ℝ)..1, (2 : ℝ) := by
+        gcongr
+        exact intervalIntegral.integral_mono_on zero_le_one
+          ((continuous_finsetSum _ fun j _ ↦ hci j).intervalIntegrable _ _)
+          intervalIntegrable_const hpt
+    _ = 28 * r⁻¹ ^ 2 := by
+        rw [intervalIntegral.integral_const]
+        norm_num
+        ring
 
 section Doubling
 

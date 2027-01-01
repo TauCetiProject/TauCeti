@@ -390,39 +390,6 @@ private theorem norm_prod_charFun_sub_companion_le {ι : Type*} [Fintype ι] (ρ
   rw [← Complex.exp_sum]
   exact Complex.norm_prod_sub_exp_sum_sub_one_le _ fun i _ ↦ norm_charFun_le_one t
 
--- A finite family of laws whose characteristic functions have a large product near zero
--- has bounded sum of `boundedDiffMoment`.
-private theorem sum_boundedDiffMoment_le_of_prod_charFun {ι : Type*} [Fintype ι]
-    (ρ : ι → Measure ℝ) [∀ i, IsProbabilityMeasure (ρ i)] {r : ℝ}
-    (hr : 0 < r) (hr1 : r ≤ 1)
-    (h : ∀ u ∈ Icc (0 : ℝ) r, 1 / 2 ≤ ‖∏ i, charFun (ρ i) u‖) :
-    ∑ i, boundedDiffMoment (ρ i) ≤ 28 * r⁻¹ ^ 2 := by
-  have hpt (u : ℝ) (hu : u ∈ Icc (0 : ℝ) 1) :
-      ∑ j, (1 - ‖charFun (ρ j) (r * u)‖ ^ 2) ≤ 2 :=
-    Finset.univ.sum_one_sub_norm_sq_le_two (z := fun j ↦ charFun (ρ j) (r * u))
-      (h _ ⟨mul_nonneg hr.le hu.1, mul_le_of_le_one_right hr.le hu.2⟩)
-  have hci (j : ι) :
-      Continuous fun u : ℝ ↦ 1 - ‖charFun (ρ j) (r * u)‖ ^ 2 := by
-    have := continuous_charFun_of_opensMeasurableSpace (μ := ρ j)
-    fun_prop
-  calc ∑ j, boundedDiffMoment (ρ j)
-      ≤ ∑ j, (14 * r⁻¹ ^ 2) *
-          ∫ u in (0 : ℝ)..1, (1 - ‖charFun (ρ j) (r * u)‖ ^ 2) :=
-        Finset.sum_le_sum fun j _ ↦ boundedDiffMoment_le_integral_one_sub_norm_charFun_sq hr hr1
-    _ = (14 * r⁻¹ ^ 2) *
-          ∫ u in (0 : ℝ)..1, ∑ j, (1 - ‖charFun (ρ j) (r * u)‖ ^ 2) := by
-        rw [← Finset.mul_sum, intervalIntegral.integral_finsetSum
-          fun j _ ↦ (hci j).intervalIntegrable _ _]
-    _ ≤ (14 * r⁻¹ ^ 2) * ∫ _ in (0 : ℝ)..1, (2 : ℝ) := by
-        gcongr
-        exact intervalIntegral.integral_mono_on zero_le_one
-          ((continuous_finsetSum _ fun j _ ↦ hci j).intervalIntegrable _ _)
-          intervalIntegrable_const hpt
-    _ = 28 * r⁻¹ ^ 2 := by
-        rw [intervalIntegral.integral_const]
-        norm_num
-        ring
-
 /-- If the variables within each row are independent and the row sums converge in distribution,
 the sums over the rows of `boundedDiffMoment` of the summands' laws are eventually bounded. -/
 theorem exists_eventually_sum_boundedDiffMoment_le
