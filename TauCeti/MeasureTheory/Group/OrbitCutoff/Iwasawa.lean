@@ -10,7 +10,6 @@ public import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Group.Subgroup.SubgroupOf
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
 import TauCeti.MeasureTheory.Group.LIntegral
-import TauCeti.MeasureTheory.Group.Subgroup
 import TauCeti.MeasureTheory.Integral.Bochner.SMulMeasure
 
 /-!
@@ -286,25 +285,29 @@ private theorem lintegral_indicator_mul (hK : IsOpen (K : Set G)) (hi : Continuo
     lintegral_indicator_one hN, lintegral_mul_const _ (measurable_one.indicator hM),
     lintegral_indicator_one hM]
 
-omit [ν.IsMulRightInvariant] [T2Space G] in
+omit [ν.IsMulRightInvariant] [κ.IsHaarMeasure] [LocallyCompactSpace G] [T2Space G]
+  [LocallyCompactSpace M] [SecondCountableTopology M] [ν.IsHaarMeasure] [lam.IsHaarMeasure] in
 /-- **The Iwasawa integration formula** for an open compact subgroup `K`, such as `GL_n` of the
-integers of a local field, with its constant. Let `N ⊂ G` be closed and `i : M → G` a continuous
-homomorphism with `G = N i(M) K`, let conjugation by `i(m)` multiply integrals over `N` by `w(m)`,
-and suppose that `i(m) n ∈ K` with `n ∈ N` implies `i(m) ∈ K`. Then, for left Haar measures,
-`∫_K ∫_M ∫_N f(i(m) n k) dn dm dk` is `∫_G f dμ` times `κ(K) ν(i⁻¹(K)) λ(N ∩ K) / μ(K)`. In contrast
-to `MeasureTheory.exists_lintegral_iwasawa_eq_mul`, no group has to be unimodular. -/
-theorem lintegral_iwasawa_eq_of_isOpen (μ : Measure G) [μ.IsHaarMeasure] (hN : IsClosed (N : Set G))
-    (hK : IsOpen (K : Set G)) (hi : Continuous i)
+integers of a local field, with its constant. Let `i : M → G` be a continuous homomorphism and `N` a
+subgroup with `G = N i(M) K`, let conjugation by `i(m)` multiply integrals over `N` by `w(m)`, and
+suppose that `i(m) n ∈ K` with `n ∈ N` implies `i(m) ∈ K`. Let `μ` be a left Haar measure on `G`,
+and let `κ`, `ν` and `λ` be s-finite left-invariant measures on `K`, `M` and `N`, with `κ` finite.
+Then `∫_K ∫_M ∫_N f(i(m) n k) dn dm dk` is `∫_G f dμ` times `κ(K) ν(i⁻¹(K)) λ(N ∩ K) / μ(K)`. In
+contrast to `MeasureTheory.exists_lintegral_iwasawa_eq_mul`, no group has to be unimodular. -/
+theorem lintegral_iwasawa_eq_of_isOpen (μ : Measure G) [μ.IsHaarMeasure]
+    [κ.IsMulLeftInvariant] [IsFiniteMeasure κ] [ν.IsMulLeftInvariant] [SFinite ν]
+    [lam.IsMulLeftInvariant] [SFinite lam] (hK : IsOpen (K : Set G)) (hi : Continuous i)
     (h_dec : ∀ g : G, ∃ (n : N) (m : M) (k : K), g = n * i m * k)
     (h_conj : ∀ m (f : G → ℝ≥0∞), Measurable f →
       ∫⁻ n : N, f (i m * n * (i m)⁻¹) ∂lam = .ofReal (w m) * ∫⁻ n : N, f n ∂lam)
     (h_int : ∀ (m : M) (n : N), i m * n ∈ K → i m ∈ K) {f : G → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ k : K, ∫⁻ m : M, ∫⁻ n : N, f (i m * n * k) ∂lam ∂ν ∂κ =
       κ univ * ν (K.comap i) * lam (K.subgroupOf N) / μ K * ∫⁻ g, f g ∂μ := by
-  have : LocallyCompactSpace N := hN.locallyCompactSpace
-  have : SecondCountableTopology N := TopologicalSpace.Subtype.secondCountableTopology (N : Set G)
+  have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
+  have : LocallyCompactSpace G :=
+    hKc.locallyCompactSpace_of_mem_nhds_of_group (hK.mem_nhds K.one_mem)
   have hμ₀ : μ K ≠ 0 := (hK.measure_pos μ ⟨1, K.one_mem⟩).ne'
-  have hμ₁ : μ K ≠ ∞ := (isCompact_iff_compactSpace.2 ‹_›).measure_lt_top.ne
+  have hμ₁ : μ K ≠ ∞ := hKc.measure_lt_top.ne
   let φ : G → ℝ≥0∞ := (K : Set G).indicator 1
   have hφ : Measurable φ := measurable_one.indicator hK.measurableSet
   -- Integrate `f(x) φ(x⁻¹ i(m) n)` over `x`, `m` and `n`, in both orders.
@@ -343,29 +346,33 @@ theorem lintegral_iwasawa_eq_of_isOpen (μ : Measure G) [μ.IsHaarMeasure] (hN :
   rw [← hJ, (ENNReal.eq_div_iff hμ₀ hμ₁).2 key, div_eq_mul_inv, div_eq_mul_inv]
   ring
 
-omit [ν.IsMulRightInvariant] [T2Space G] in
+omit [ν.IsMulRightInvariant] [κ.IsHaarMeasure] [LocallyCompactSpace G] [T2Space G]
+  [LocallyCompactSpace M] [SecondCountableTopology M] [ν.IsHaarMeasure] [lam.IsHaarMeasure] in
 /-- **The Iwasawa integration formula in the coordinates `n i(m) k`**, for an open compact subgroup
 `K`, with its constant. In the setting of `MeasureTheory.lintegral_iwasawa_eq_of_isOpen`,
 `∫_K ∫_M w(m) ∫_N f(n i(m) k) dn dm dk` is `∫_G f dμ` times `κ(K) ν(i⁻¹(K)) λ(N ∩ K) / μ(K)`. -/
 theorem lintegral_mul_iwasawa_eq_of_isOpen (μ : Measure G) [μ.IsHaarMeasure]
-    (hN : IsClosed (N : Set G)) (hK : IsOpen (K : Set G)) (hi : Continuous i)
+    [κ.IsMulLeftInvariant] [IsFiniteMeasure κ] [ν.IsMulLeftInvariant] [SFinite ν]
+    [lam.IsMulLeftInvariant] [SFinite lam] (hK : IsOpen (K : Set G)) (hi : Continuous i)
     (h_dec : ∀ g : G, ∃ (n : N) (m : M) (k : K), g = n * i m * k)
     (h_conj : ∀ m (f : G → ℝ≥0∞), Measurable f →
       ∫⁻ n : N, f (i m * n * (i m)⁻¹) ∂lam = .ofReal (w m) * ∫⁻ n : N, f n ∂lam)
     (h_int : ∀ (m : M) (n : N), i m * n ∈ K → i m ∈ K) {f : G → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ k : K, ∫⁻ m : M, .ofReal (w m) * ∫⁻ n : N, f (n * i m * k) ∂lam ∂ν ∂κ =
       κ univ * ν (K.comap i) * lam (K.subgroupOf N) / μ K * ∫⁻ g, f g ∂μ := by
-  rw [← lintegral_iwasawa_eq_of_isOpen μ hN hK hi h_dec h_conj h_int hf]
+  rw [← lintegral_iwasawa_eq_of_isOpen μ hK hi h_dec h_conj h_int hf]
   refine lintegral_congr fun k ↦ lintegral_congr fun m ↦ ?_
   simpa [mul_assoc] using (h_conj m (fun x ↦ f (x * i m * k)) (by fun_prop)).symm
 
-omit [ν.IsMulRightInvariant] [T2Space G] in
+omit [ν.IsMulRightInvariant] [κ.IsHaarMeasure] [LocallyCompactSpace G] [T2Space G]
+  [LocallyCompactSpace M] [SecondCountableTopology M] [ν.IsHaarMeasure] in
 /-- **The Iwasawa integration formula for integrable functions.** In the setting of
-`MeasureTheory.lintegral_iwasawa_eq_of_isOpen`, let `ν(i⁻¹(K))` be finite. For every `f` from `G`
-to a real normed space that is integrable for `μ`,
+`MeasureTheory.lintegral_iwasawa_eq_of_isOpen`, let `N` be closed, `λ` a Haar measure and
+`ν(i⁻¹(K))` finite. For every `f` from `G` to a real normed space that is integrable for `μ`,
 `∫_K ∫_M w(m) ∫_N f(n i(m) k) dn dm dk` is `∫_G f dμ` times `κ(K) ν(i⁻¹(K)) λ(N ∩ K) / μ(K)`. -/
 theorem integral_smul_iwasawa_eq_of_isOpen {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (μ : Measure G) [μ.IsHaarMeasure] (hN : IsClosed (N : Set G)) (hK : IsOpen (K : Set G))
+    (μ : Measure G) [μ.IsHaarMeasure] [κ.IsMulLeftInvariant] [IsFiniteMeasure κ]
+    [ν.IsMulLeftInvariant] [SFinite ν] (hN : IsClosed (N : Set G)) (hK : IsOpen (K : Set G))
     (hi : Continuous i) (h_dec : ∀ g : G, ∃ (n : N) (m : M) (k : K), g = n * i m * k)
     (h_conj : ∀ m (f : G → ℝ≥0∞), Measurable f →
       ∫⁻ n : N, f (i m * n * (i m)⁻¹) ∂lam = .ofReal (w m) * ∫⁻ n : N, f n ∂lam)
@@ -376,10 +383,13 @@ theorem integral_smul_iwasawa_eq_of_isOpen {E : Type*} [NormedAddCommGroup E] [N
   have hw_pos (m : M) : 0 < w m := by
     by_contra! hw
     simpa [ENNReal.ofReal_of_nonpos hw, NeZero.ne lam] using h_conj m 1 measurable_one
+  have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
+  have : LocallyCompactSpace G :=
+    hKc.locallyCompactSpace_of_mem_nhds_of_group (hK.mem_nhds K.one_mem)
   have : LocallyCompactSpace N := hN.locallyCompactSpace
   have : SecondCountableTopology N := TopologicalSpace.Subtype.secondCountableTopology (N : Set G)
-  have hlam : lam (K.subgroupOf N) ≠ ∞ := (hN.isClosedEmbedding_subtypeVal.isCompact_preimage
-    (isCompact_iff_compactSpace.2 ‹_›)).measure_lt_top.ne
+  have hlam : lam (K.subgroupOf N) ≠ ∞ :=
+    (hN.isClosedEmbedding_subtypeVal.isCompact_preimage hKc).measure_lt_top.ne
   have hW := measurable_ofReal_of_lintegral_conj hK hi h_conj hlam
   set c := κ univ * ν (K.comap i) * lam (K.subgroupOf N) / μ K with hc_def
   have hc : c ≠ ∞ := ENNReal.div_ne_top (ENNReal.mul_ne_top
@@ -389,7 +399,7 @@ theorem integral_smul_iwasawa_eq_of_isOpen {E : Type*} [NormedAddCommGroup E] [N
       (κ.prod ((ν.withDensity fun m ↦ .ofReal (w m)).prod lam)) (c • μ) := by
     refine ⟨by fun_prop, ext_of_lintegral _ fun g hg ↦ ?_⟩
     rw [lintegral_map hg (by fun_prop), lintegral_prod _ (by fun_prop), lintegral_smul_measure,
-      smul_eq_mul, hc_def, ← lintegral_mul_iwasawa_eq_of_isOpen μ hN hK hi h_dec h_conj h_int hg]
+      smul_eq_mul, hc_def, ← lintegral_mul_iwasawa_eq_of_isOpen μ hK hi h_dec h_conj h_int hg]
     refine lintegral_congr fun k ↦ ?_
     rw [lintegral_prod _ (by fun_prop), lintegral_withDensity_eq_lintegral_mul _ hW (by fun_prop)]
     simp only [Pi.mul_apply]

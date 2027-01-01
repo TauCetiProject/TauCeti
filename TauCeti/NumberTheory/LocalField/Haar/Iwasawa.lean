@@ -117,7 +117,7 @@ theorem lintegral_iwasawa {f : WithConv (K ⊗[𝒪[K]] H →ₐ[K] K) → ℝ�
       lam ((integralPoints 𝒪[K] K H).subgroupOf (unipotent K (l.baseChangeCocharacter K))) /
         μ (integralPoints 𝒪[K] K H) * ∫⁻ g, f g ∂μ := by
   rw [← Subgroup.comap_subtype, ← lintegral_iwasawa_eq_of_isOpen (κ := κ) (ν := ν) (lam := lam)
-    (i := (levi K (l.baseChangeCocharacter K)).subtype) μ (BialgHom.isClosed_unipotent _)
+    (i := (levi K (l.baseChangeCocharacter K)).subtype) μ
     (isOpen_integralPoints H isOpenEmbedding_ofId_integer.isOpen_range) continuous_subtypeVal
     (exists_eq_unipotent_mul_levi_mul_integralPoints hl)
     (fun m f _ ↦ lintegral_levi_conj lam m f) levi_mem_integralPoints_of_mul_mem hf]

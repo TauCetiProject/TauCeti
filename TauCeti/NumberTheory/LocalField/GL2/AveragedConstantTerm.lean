@@ -148,8 +148,8 @@ theorem lintegral_iwasawa {f : GL (Fin 2) F → ℝ≥0∞} (hf : Measurable f) 
   rw [← hO]
   refine lintegral_iwasawa_eq_of_isOpen (i := (diagonalTorus F 2).subtype)
     (w := fun t ↦ normalizedAbsoluteValue F ((s t 1 / s t 0 : Fˣ) : F)) η
-    (isClosed_upperUnitriangularGroup _ _) (isOpen_integralGL_integer F (Fin 2))
-    continuous_subtypeVal (fun g ↦ ?_) (fun t f _ ↦ ?_) (fun t n h ↦ ?_) hf
+    (isOpen_integralGL_integer F (Fin 2)) continuous_subtypeVal (fun g ↦ ?_) (fun t f _ ↦ ?_)
+    (fun t n h ↦ ?_) hf
   · obtain ⟨u, hu, t, k, hk, rfl⟩ := (valuation F).exists_eq_mul_diagGL_mul_mem_integralGL g
     exact ⟨⟨u, hu⟩, ⟨_, mem_diagonalTorus_iff_exists_diagGL.2 ⟨t, rfl⟩⟩, ⟨k, hk⟩, rfl⟩
   · simp only [Subgroup.subtype_apply, ← hs t]
