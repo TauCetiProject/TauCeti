@@ -294,8 +294,8 @@ private theorem chevalleyInvolution_chevalleyInvolution_of_field {K : Type v} [F
   have h : D.rootTorusSubgroup K ≤
       ((D.chevalleyInvolution K).toMonoidHom.comp (D.chevalleyInvolution K).toMonoidHom).eqLocus
         (MonoidHom.id _) :=
-    (D.rootTorusSubgroup_le_iff K _).2 ⟨fun γ u ↦ by simp [MonoidHom.mem_eqLocus],
-      fun s ↦ by simp [MonoidHom.mem_eqLocus]⟩
+    (D.rootTorusSubgroup_le_iff K _).2 ⟨fun γ u ↦ by simp,
+      fun s ↦ by simp⟩
   rw [← extendedElementarySubgroup_eq_rootTorusSubgroup, extendedElementarySubgroup_eq_top] at h
   exact h (Subgroup.mem_top g)
 
