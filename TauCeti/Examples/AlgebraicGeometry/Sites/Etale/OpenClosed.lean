@@ -65,9 +65,7 @@ theorem not_isSupportedOn_constantSheaf [Nontrivial Λ] :
   have : Nontrivial (Localization.Away (X : k[X])) :=
     (IsLocalization.injective (M := .powers (X : k[X])) _
       (powers_le_nonZeroDivisors_of_noZeroDivisors X_ne_zero)).nontrivial
-  have : Nonempty (Spec (.of (Localization.Away (X : k[X])))) :=
-    inferInstanceAs (Nonempty (PrimeSpectrum (Localization.Away (X : k[X]))))
-  Sheaf.not_isSupportedOn_constantSheaf (j k) (i k) (isCompl_range_i_range_j k).disjoint
+  (j k).not_isSupportedOn_constantSheaf (i k) (isCompl_range_i_range_j k).disjoint
     fun h ↦ not_subsingleton Λ (ModuleCat.subsingleton_of_isZero h)
 
 end TauCeti.Examples.ExtensionByZeroAffineLine

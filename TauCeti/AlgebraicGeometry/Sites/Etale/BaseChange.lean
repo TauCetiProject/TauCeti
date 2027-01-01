@@ -61,6 +61,9 @@ commutative-square comparisons, and `smallEtalePseudofunctor` are proved in
 * `AlgebraicGeometry.Scheme.Hom.mem_essImage_smallEtaleBaseChange_iff`: an étale `X`-scheme is in
   the essential image of `f.smallEtaleBaseChange` iff it is the left side of a cartesian square over
   `f` whose right side is étale.
+* `AlgebraicGeometry.Scheme.Hom.isBasis_essImage_smallEtaleBaseChange_of_isAffineOpen`: for an
+  affine morphism `f`, if affine étale schemes lift along `f` over each affine open of `Y`, then
+  every étale `X`-scheme has a basis of opens in the essential image of `f.smallEtaleBaseChange`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChange_functorPushforward_mem_iff`:
   base change preserves and reflects covering sieves on `V` when `V ×_Y X ⟶ V` is surjective.
 * `AlgebraicGeometry.Scheme.Hom.faithful_smallEtaleBaseChange`: `f.smallEtaleBaseChange` is
@@ -82,7 +85,7 @@ commutative-square comparisons, and `smallEtalePseudofunctor` are proved in
 
 public section
 
-open CategoryTheory Limits MorphismProperty
+open CategoryTheory Limits MorphismProperty TopologicalSpace
 
 universe u
 
@@ -156,6 +159,46 @@ theorem mem_essImage_smallEtaleBaseChange_iff (V : X.Etale) :
   have hi : i.hom ≫ pullback.snd U.hom f = V.hom := MorphismProperty.Over.w e.inv
   exact ⟨U.left, U.hom, i.hom ≫ pullback.fst U.hom f, U.prop, .of_iso_pullback
     ⟨by rw [Category.assoc, pullback.condition, reassoc_of% hi]⟩ i rfl hi⟩
+
+/-- **Étale schemes lift locally if affine ones do.** Let `f : X ⟶ Y` be an affine morphism. If for
+every affine open `U` of `Y` each affine étale scheme over `Spec Γ(X, f⁻¹ U)` is the base change of
+an étale scheme over `Spec Γ(Y, U)`, then every étale `X`-scheme `V` has a basis of opens which are
+base changes along `f` of étale `Y`-schemes. -/
+theorem isBasis_essImage_smallEtaleBaseChange_of_isAffineOpen [IsAffineHom f]
+    (H : ∀ U : Y.Opens, IsAffineOpen U → ∀ (V : Scheme.{u}) [IsAffine V]
+      (v : V ⟶ Spec Γ(f ⁻¹ᵁ U, ⊤)) [AlgebraicGeometry.Etale v],
+      ∃ (W : Scheme.{u}) (w : W ⟶ Spec Γ(U, ⊤)) (g : V ⟶ W),
+        AlgebraicGeometry.Etale w ∧ IsPullback g v w (Spec.map (f ∣_ U).appTop)) (V : X.Etale) :
+    Opens.IsBasis {W : V.left.Opens |
+      f.smallEtaleBaseChange.essImage (Etale.mk (W.ι ≫ V.hom))} := by
+  refine Opens.isBasis_iff_nbhd.mpr ?_
+  intro O x hx
+  let q : V.left ⟶ Y := V.hom ≫ f
+  obtain ⟨(Y' : Y.Opens), (hY' : IsAffineOpen Y'), hxY', -⟩ :=
+    Opens.isBasis_iff_nbhd.mp Y.isBasis_affineOpens (Opens.mem_top (q x))
+  obtain ⟨(W : V.left.Opens), (hW : IsAffineOpen W), hxW, hle⟩ :=
+    Opens.isBasis_iff_nbhd.mp V.left.isBasis_affineOpens
+      (show x ∈ O ⊓ q ⁻¹ᵁ Y' from ⟨hx, hxY'⟩)
+  refine ⟨W, (f.mem_essImage_smallEtaleBaseChange_iff _).mpr ?_, hxW, hle.trans inf_le_left⟩
+  have : IsAffine Y' := hY'
+  have : IsAffine (f ⁻¹ᵁ Y') := hY'.preimage f
+  have : IsAffine W := hW
+  have : AlgebraicGeometry.Etale (V.hom : V.left ⟶ X) := V.prop
+  let v : W.toScheme ⟶ f ⁻¹ᵁ Y' := IsOpenImmersion.lift (f ⁻¹ᵁ Y').ι (W.ι ≫ V.hom) (by
+    rintro _ ⟨w, rfl⟩
+    have h : (W.ι ≫ V.hom) w ∈ f ⁻¹ᵁ Y' := (hle w.property).2
+    exact (Scheme.Opens.range_ι (f ⁻¹ᵁ Y')).ge h)
+  have hv : v ≫ (f ⁻¹ᵁ Y').ι = W.ι ≫ V.hom := IsOpenImmersion.lift_fac _ _ _
+  have : AlgebraicGeometry.Etale v :=
+    have : AlgebraicGeometry.Etale (v ≫ (f ⁻¹ᵁ Y').ι) := hv ▸ inferInstance
+    .of_comp v (f ⁻¹ᵁ Y').ι
+  obtain ⟨U, u, g, hu, h⟩ := H Y' hY' W (v ≫ (f ⁻¹ᵁ Y').toScheme.isoSpec.hom)
+  have h' : IsPullback (Spec.map (f ∣_ Y').appTop) (f ⁻¹ᵁ Y').toScheme.isoSpec.inv
+      Y'.toScheme.isoSpec.inv (f ∣_ Y') :=
+    .of_vert_isIso ⟨Scheme.isoSpec_inv_naturality (f ∣_ Y')⟩
+  have h'' := (h.paste_vert h').paste_vert (isPullback_morphismRestrict f Y')
+  simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id, hv] at h''
+  exact ⟨U, u ≫ Y'.toScheme.isoSpec.inv ≫ Y'.ι, g, inferInstance, h''⟩
 
 /-- Base change identifies the identity neighbourhood at the target with the
 identity neighbourhood at the source. -/

@@ -8,8 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Lifting
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
+import TauCeti.AlgebraicGeometry.Sites.Etale.BaseChange
 import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
-import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.Gluing
 
 /-!
 # Direct image along a closed immersion on the small étale site

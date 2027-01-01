@@ -28,7 +28,8 @@ natural in `F`. Exactness is checked after applying `j^*` and `i^*`, which joint
 isomorphisms: there the sequence becomes `j^* F ≅ j^* F ⟶ 0` and `0 ⟶ i^* F ≅ i^* F`, because
 `j^* i_* = 0` and `i^* j_! = 0`.
 
-The same argument shows that `F` is supported on `Z` if and only if `j^* F = 0`.
+Likewise, `F` is supported on `Z` if and only if `j^* F = 0`. For this, `j` can be any étale
+morphism onto the complement of `Z`, and the category of coefficients need not be abelian.
 
 For the exact sequence, the coefficients are a concrete Grothendieck abelian category `A` whose
 forgetful functor preserves limits and filtered colimits, reflects isomorphisms and sends étale
@@ -46,6 +47,8 @@ morphisms in which the functors involved exist.
 * `CategoryTheory.Sheaf.IsSupportedOn.isZero_smallEtalePullback`,
   `CategoryTheory.Sheaf.isSupportedOn_iff_isZero_smallEtalePullback`: `j^* F = 0` if `F` is
   supported on `Z`, and conversely if `Z` is the complement of `U`.
+* `AlgebraicGeometry.Scheme.Hom.not_isSupportedOn_constantSheaf`: a nonzero constant sheaf is not
+  supported on `Z` if `U` is nonempty.
 * `AlgebraicGeometry.Scheme.Hom.shortExact_map_smallEtalePushforward_of_isClosedImmersion`: direct
   image along a closed immersion is exact.
 
@@ -82,7 +85,7 @@ theorem _root_.CategoryTheory.Sheaf.IsSupportedOn.isZero_smallEtalePullback
 include hij in
 /-- If `U` is nonempty and the images of `i` and of the étale morphism `j : U ⟶ X` are disjoint,
 then the constant sheaf on a nonzero object `M` is not supported on `Z`. -/
-theorem _root_.CategoryTheory.Sheaf.not_isSupportedOn_constantSheaf [Nonempty U]
+theorem not_isSupportedOn_constantSheaf [Nonempty U]
     [HasProducts.{u} A] [HasColimitsOfSize.{u, u} A]
     [HasWeakSheafify (smallEtaleTopology X) A] [HasWeakSheafify (smallEtaleTopology U) A]
     {M : A} (hM : ¬ IsZero M) :
@@ -165,19 +168,32 @@ theorem isIso_openClosedShortComplex_g_of_isEmpty [Etale j] [IsClosedImmersion i
 
 end Empty
 
+section Support
+
+variable {U X Z : Scheme.{u}} (j : U ⟶ X) (i : Z ⟶ X) [Etale j] [IsClosedImmersion i]
+  (hij : IsCompl (Set.range i) (Set.range j))
+  {A : Type*} [Category.{u} A] [HasZeroMorphisms A] [HasLimits A] [HasColimits A]
+  {FA : A → A → Type*} {CD : A → Type u}
+  [∀ M N, FunLike (FA M N) (CD M) (CD N)] [ConcreteCategory.{u} A FA]
+  [PreservesLimits (CategoryTheory.forget A)]
+  [(CategoryTheory.forget A).ReflectsIsomorphisms]
+  [PreservesFilteredColimitsOfSize.{u, u} (CategoryTheory.forget A)]
+  [(smallEtaleTopology X).HasSheafCompose (CategoryTheory.forget A)]
+
+include hij in
+/-- **Supports are detected on the open complement**: `F` is supported on `Z` if and only if
+`j^* F = 0`. -/
+theorem _root_.CategoryTheory.Sheaf.isSupportedOn_iff_isZero_smallEtalePullback
+    (F : Sheaf (smallEtaleTopology X) A) :
+    F.IsSupportedOn i ↔ IsZero ((j.smallEtalePullback A).obj F) := by
+  refine ⟨fun h ↦ h.isZero_smallEtalePullback j i hij.disjoint, fun h ↦ ?_⟩
+  rw [Sheaf.isSupportedOn_iff, j.isIso_iff_isIso_smallEtalePullback_map i hij.symm.sup_eq_top]
+  exact ⟨h.isIso (j.isZero_smallEtalePullback_smallEtalePushforward_obj i hij.disjoint _) _,
+    inferInstance⟩
+
+end Support
+
 section Exact
-
-/-- A short complex `X₁ ≅ X₂ ⟶ 0` is short exact. -/
-private theorem shortExact_of_isIso_f_of_isZero_X₃ {C : Type*} [Category* C] [Abelian C]
-    (T : ShortComplex C) [IsIso T.f] (h : IsZero T.X₃) : T.ShortExact where
-  exact := (T.exact_iff_epi (h.eq_of_tgt _ _)).2 inferInstance
-  epi_g := ⟨fun _ _ _ ↦ h.eq_of_src _ _⟩
-
-/-- A short complex `0 ⟶ X₂ ≅ X₃` is short exact. -/
-private theorem shortExact_of_isZero_X₁_of_isIso_g {C : Type*} [Category* C] [Abelian C]
-    (T : ShortComplex C) (h : IsZero T.X₁) [IsIso T.g] : T.ShortExact where
-  exact := (T.exact_iff_mono (h.eq_of_src _ _)).2 inferInstance
-  mono_f := ⟨fun _ _ _ ↦ h.eq_of_tgt _ _⟩
 
 variable {U X Z : Scheme.{u}} (j : U ⟶ X) (i : Z ⟶ X) [IsOpenImmersion j] [IsClosedImmersion i]
   (hij : IsCompl (Set.range i) (Set.range j))
@@ -199,24 +215,13 @@ theorem shortExact_openClosedShortComplex (F : Sheaf (smallEtaleTopology X) A) :
   · have : IsIso ((j.openClosedShortComplex i hij.disjoint F).map (j.smallEtalePullback A)).f :=
       inferInstanceAs (IsIso ((j.smallEtalePullback A).map
         ((j.smallEtaleExtensionByZeroAdjunction A).counit.app F)))
-    exact shortExact_of_isIso_f_of_isZero_X₃ _
-      (j.isZero_smallEtalePullback_smallEtalePushforward_obj i hij.disjoint _)
+    exact (ShortComplex.Splitting.ofIsIsoOfIsZero _ this
+      (j.isZero_smallEtalePullback_smallEtalePushforward_obj i hij.disjoint _)).shortExact
   · have : IsIso ((j.openClosedShortComplex i hij.disjoint F).map (i.smallEtalePullback A)).g :=
       inferInstanceAs (IsIso ((i.smallEtalePullback A).map
         ((i.smallEtaleAdjunction A).unit.app F)))
-    exact shortExact_of_isZero_X₁_of_isIso_g _
-      (j.isZero_smallEtalePullback_smallEtaleExtensionByZero_obj i hij.disjoint _)
-
-include hij in
-/-- **Supports are detected on the open complement**: `F` is supported on `Z` if and only if
-`j^* F = 0`. -/
-theorem _root_.CategoryTheory.Sheaf.isSupportedOn_iff_isZero_smallEtalePullback
-    (F : Sheaf (smallEtaleTopology X) A) :
-    F.IsSupportedOn i ↔ IsZero ((j.smallEtalePullback A).obj F) := by
-  refine ⟨fun h ↦ h.isZero_smallEtalePullback j i hij.disjoint, fun h ↦ ?_⟩
-  rw [Sheaf.isSupportedOn_iff, j.isIso_iff_isIso_smallEtalePullback_map i hij.symm.sup_eq_top]
-  exact ⟨h.isIso (j.isZero_smallEtalePullback_smallEtalePushforward_obj i hij.disjoint _) _,
-    inferInstance⟩
+    exact (ShortComplex.Splitting.ofIsZeroOfIsIso _
+      (j.isZero_smallEtalePullback_smallEtaleExtensionByZero_obj i hij.disjoint _) this).shortExact
 
 end Exact
 
@@ -244,7 +249,7 @@ theorem shortExact_map_smallEtalePushforward_of_isClosedImmersion {X Z : Scheme.
   constructor
   · have : IsIso ((T.map (i.smallEtalePushforward A)).map (V.ι.smallEtalePullback A)).f :=
       (h T.X₁).isIso (h T.X₂) _
-    exact shortExact_of_isIso_f_of_isZero_X₃ _ (h T.X₃)
+    exact (ShortComplex.Splitting.ofIsIsoOfIsZero _ this (h T.X₃)).shortExact
   · exact ShortComplex.shortExact_of_iso
       (T.mapNatIso (asIso (i.smallEtaleAdjunction A).counit)).symm hT
 
