@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.Differential
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.PuncturedNeighborhoods
+import TauCeti.Data.Finite.Sum
 import TauCeti.SetTheory.Cardinal.Finite
-import TauCeti.SetTheory.Cardinal.NatCard
 
 /-!
 # Once-broken solutions on the pair of pants

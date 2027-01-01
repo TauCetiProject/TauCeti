@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.On
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Product
 import Mathlib.Algebra.CharP.Two
 import TauCeti.Algebra.CharP.NegOnePow
+import TauCeti.Data.Finite.Sum
 import TauCeti.RingTheory.NovikovModule.Homotopy
 import TauCeti.SetTheory.Cardinal.NatCard
 

@@ -6,18 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Even
-public import Mathlib.Basic.Finite.Sum
 public import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
-# Counting the elements of disjoint unions and their parity
+# The parity of a cardinality
 
-Two facts for counts by `Nat.card` of sets of several kinds of elements, as in the counts of
-boundary points of one-dimensional moduli spaces.
+A fact for parity counts by `Nat.card`, as in the counts of boundary points of one-dimensional
+moduli spaces.
 
 ## Main results
 
-* `TauCeti.finite_sum_iff`: a disjoint union is finite exactly when both parts are.
 * `TauCeti.imp_even_natCard_iff`: that the cardinality is even only has to be checked under a
   condition which holds whenever there is an element.
 -/
@@ -25,10 +23,6 @@ boundary points of one-dimensional moduli spaces.
 public section
 
 namespace TauCeti
-
-/-- A disjoint union is finite exactly when both parts are finite. -/
-theorem finite_sum_iff {α β : Type*} : Finite (α ⊕ β) ↔ Finite α ∧ Finite β :=
-  ⟨fun _ ↦ ⟨.sum_left β, .sum_right α⟩, fun ⟨_, _⟩ ↦ inferInstance⟩
 
 /-- If a proposition `P` holds whenever `α` is nonempty, then the cardinality of `α` is even as soon
 as it is even under the assumption `P`, since the empty type has an even number of elements. -/
