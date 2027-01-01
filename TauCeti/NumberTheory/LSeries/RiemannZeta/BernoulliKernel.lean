@@ -210,45 +210,44 @@ private noncomputable def auxExp2_4 (z : ℝ) : ℝ :=
 private noncomputable def auxExp2_5 (z : ℝ) : ℝ :=
   Real.exp z * (-z ^ 2 / 12 - z ^ 3 / 36 - z ^ 4 / 720) - (0)
 
+local macro "deriv_by_simp" x:ident " for " f:term
+    " unfolding " "[" fs:ident* "]" "[" gs:ident* "]" : tactic =>
+  `(tactic| (
+    have hd : DifferentiableAt ℝ $f $x := by
+      try unfold $fs*
+      fun_prop
+    refine hd.hasDerivAt.congr_deriv ?_
+    try unfold $fs*
+    try unfold $gs*
+    simp (disch := fun_prop) <;> ring))
+
+/-- The derivative of the Bernoulli kernel's fourth-order Taylor polynomial
+with a scaled sixth-order term. -/
+theorem hasDerivAt_one_sub_div_add_sq_sub_add (c z : ℝ) :
+    HasDerivAt (fun t : ℝ => 1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 + c * (t ^ 6 / 30240))
+      (-1 / 2 + z / 6 - z ^ 3 / 180 + c * (z ^ 5 / 5040)) z := by
+  deriv_by_simp z for (fun t : ℝ => 1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 +
+    c * (t ^ 6 / 30240)) unfolding [] []
+
 private theorem hasDerivAt_auxExp2_0 (z : ℝ) :
     HasDerivAt auxExp2_0 (auxExp2_1 z) z := by
-  have hd : DifferentiableAt ℝ auxExp2_0 z := by unfold auxExp2_0; fun_prop
-  refine hd.hasDerivAt.congr_deriv ?_
-  unfold auxExp2_0 auxExp2_1
-  simp (disch := fun_prop)
-  ring
+  deriv_by_simp z for auxExp2_0 unfolding [auxExp2_0] [auxExp2_1]
 
 private theorem hasDerivAt_auxExp2_1 (z : ℝ) :
     HasDerivAt auxExp2_1 (auxExp2_2 z) z := by
-  have hd : DifferentiableAt ℝ auxExp2_1 z := by unfold auxExp2_1; fun_prop
-  refine hd.hasDerivAt.congr_deriv ?_
-  unfold auxExp2_1 auxExp2_2
-  simp (disch := fun_prop)
-  ring
+  deriv_by_simp z for auxExp2_1 unfolding [auxExp2_1] [auxExp2_2]
 
 private theorem hasDerivAt_auxExp2_2 (z : ℝ) :
     HasDerivAt auxExp2_2 (auxExp2_3 z) z := by
-  have hd : DifferentiableAt ℝ auxExp2_2 z := by unfold auxExp2_2; fun_prop
-  refine hd.hasDerivAt.congr_deriv ?_
-  unfold auxExp2_2 auxExp2_3
-  simp (disch := fun_prop)
-  ring
+  deriv_by_simp z for auxExp2_2 unfolding [auxExp2_2] [auxExp2_3]
 
 private theorem hasDerivAt_auxExp2_3 (z : ℝ) :
     HasDerivAt auxExp2_3 (auxExp2_4 z) z := by
-  have hd : DifferentiableAt ℝ auxExp2_3 z := by unfold auxExp2_3; fun_prop
-  refine hd.hasDerivAt.congr_deriv ?_
-  unfold auxExp2_3 auxExp2_4
-  simp (disch := fun_prop)
-  ring
+  deriv_by_simp z for auxExp2_3 unfolding [auxExp2_3] [auxExp2_4]
 
 private theorem hasDerivAt_auxExp2_4 (z : ℝ) :
     HasDerivAt auxExp2_4 (auxExp2_5 z) z := by
-  have hd : DifferentiableAt ℝ auxExp2_4 z := by unfold auxExp2_4; fun_prop
-  refine hd.hasDerivAt.congr_deriv ?_
-  unfold auxExp2_4 auxExp2_5
-  simp (disch := fun_prop)
-  ring
+  deriv_by_simp z for auxExp2_4 unfolding [auxExp2_4] [auxExp2_5]
 
 private noncomputable def auxExp3_0 (z : ℝ) : ℝ :=
   Real.exp z * (1 - z / 2 + z ^ 2 / 12 - z ^ 4 / 720 + z ^ 6 / 30240) - (1 + z / 2 + z ^ 2 / 12
@@ -284,59 +283,31 @@ private noncomputable def auxExp3_7 (z : ℝ) : ℝ :=
 
 private theorem hasDerivAt_auxExp3_0 (z : ℝ) :
     HasDerivAt auxExp3_0 (auxExp3_1 z) z := by
-  have hd : DifferentiableAt ℝ auxExp3_0 z := by unfold auxExp3_0; fun_prop
-  refine hd.hasDerivAt.congr_deriv ?_
-  unfold auxExp3_0 auxExp3_1
-  simp (disch := fun_prop)
-  ring
+  deriv_by_simp z for auxExp3_0 unfolding [auxExp3_0] [auxExp3_1]
 
 private theorem hasDerivAt_auxExp3_1 (z : ℝ) :
     HasDerivAt auxExp3_1 (auxExp3_2 z) z := by
-  have hd : DifferentiableAt ℝ auxExp3_1 z := by unfold auxExp3_1; fun_prop
-  refine hd.hasDerivAt.congr_deriv ?_
-  unfold auxExp3_1 auxExp3_2
-  simp (disch := fun_prop)
-  ring
+  deriv_by_simp z for auxExp3_1 unfolding [auxExp3_1] [auxExp3_2]
 
 private theorem hasDerivAt_auxExp3_2 (z : ℝ) :
     HasDerivAt auxExp3_2 (auxExp3_3 z) z := by
-  have hd : DifferentiableAt ℝ auxExp3_2 z := by unfold auxExp3_2; fun_prop
-  refine hd.hasDerivAt.congr_deriv ?_
-  unfold auxExp3_2 auxExp3_3
-  simp (disch := fun_prop)
-  ring
+  deriv_by_simp z for auxExp3_2 unfolding [auxExp3_2] [auxExp3_3]
 
 private theorem hasDerivAt_auxExp3_3 (z : ℝ) :
     HasDerivAt auxExp3_3 (auxExp3_4 z) z := by
-  have hd : DifferentiableAt ℝ auxExp3_3 z := by unfold auxExp3_3; fun_prop
-  refine hd.hasDerivAt.congr_deriv ?_
-  unfold auxExp3_3 auxExp3_4
-  simp (disch := fun_prop)
-  ring
+  deriv_by_simp z for auxExp3_3 unfolding [auxExp3_3] [auxExp3_4]
 
 private theorem hasDerivAt_auxExp3_4 (z : ℝ) :
     HasDerivAt auxExp3_4 (auxExp3_5 z) z := by
-  have hd : DifferentiableAt ℝ auxExp3_4 z := by unfold auxExp3_4; fun_prop
-  refine hd.hasDerivAt.congr_deriv ?_
-  unfold auxExp3_4 auxExp3_5
-  simp (disch := fun_prop)
-  ring
+  deriv_by_simp z for auxExp3_4 unfolding [auxExp3_4] [auxExp3_5]
 
 private theorem hasDerivAt_auxExp3_5 (z : ℝ) :
     HasDerivAt auxExp3_5 (auxExp3_6 z) z := by
-  have hd : DifferentiableAt ℝ auxExp3_5 z := by unfold auxExp3_5; fun_prop
-  refine hd.hasDerivAt.congr_deriv ?_
-  unfold auxExp3_5 auxExp3_6
-  simp (disch := fun_prop)
-  ring
+  deriv_by_simp z for auxExp3_5 unfolding [auxExp3_5] [auxExp3_6]
 
 private theorem hasDerivAt_auxExp3_6 (z : ℝ) :
     HasDerivAt auxExp3_6 (auxExp3_7 z) z := by
-  have hd : DifferentiableAt ℝ auxExp3_6 z := by unfold auxExp3_6; fun_prop
-  refine hd.hasDerivAt.congr_deriv ?_
-  unfold auxExp3_6 auxExp3_7
-  simp (disch := fun_prop)
-  ring
+  deriv_by_simp z for auxExp3_6 unfolding [auxExp3_6] [auxExp3_7]
 
 private theorem pos_of_zero_of_deriv_pos {f f' : ℝ → ℝ} (hf : ∀ y, HasDerivAt f (f' y) y)
     (h0 : f 0 = 0) (hf' : ∀ y, 0 < y → 0 < f' y) : ∀ x, 0 < x → 0 < f x := by
