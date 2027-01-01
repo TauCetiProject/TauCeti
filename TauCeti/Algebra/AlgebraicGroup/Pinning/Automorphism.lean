@@ -229,6 +229,8 @@ theorem conjAut_pinnedAutBaseChange_self (σ : P.pinnedAut) :
 /-- **Base change of pinned automorphisms composes in stages.** For a tower `R → S → S'` the base
 change of `σ` to `S` and then to `S'` corresponds to its base change to `S'` under the tower
 identification `S' ⊗[S] (S ⊗[R] H) ≅ S' ⊗[R] H`. -/
+-- Apply before `coe_pinnedAutBaseChange` rewrites the base changes of `σ`.
+@[simp↓]
 theorem conjAut_pinnedAutBaseChange_pinnedAutBaseChange (S' : Type u) [CommRing S'] [Algebra R S']
     [Algebra S S'] [IsScalarTower R S S'] [ConnectedSpace (PrimeSpectrum S')] (σ : P.pinnedAut) :
     (CommHopfAlgCat.baseChangeTowerIso R S' H).conjAut

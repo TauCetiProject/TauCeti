@@ -300,6 +300,7 @@ theorem isPinnedIso_baseChange_self :
 /-- **Base change of root models composes in stages**: for a tower `R → S → S'`, the base change of
 `M` to `S` and then to `S'` is its base change to `S'` under the tower identification
 `S' ⊗[S] (S ⊗[R] H) ≅ S' ⊗[R] H`. -/
+@[simp]
 theorem isPinnedIso_baseChange_baseChange (S' : Type u) [CommRing S'] [Algebra R S'] [Algebra S S']
     [IsScalarTower R S S'] [ConnectedSpace (PrimeSpectrum S')] :
     ((M.baseChange S).baseChange S').IsPinnedIso (M.baseChange S') (RootPairing.Equiv.id P)
