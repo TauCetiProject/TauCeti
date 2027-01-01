@@ -307,15 +307,6 @@ lemma one_le_pow_mul_mulHeightAff_pow {z : K} (hz : z ≠ 0) (x : ι → K) {C :
       simp only [mulHeightAff_eq, mul_pow, mul_assoc,
         finprod_pow (hasFiniteMulSupport_max_iSup_nonarchAbsVal x)]
 
-/-- A finite product of affine heights, split place by place: the local factor at `v` is the
-product `∏ k, max (⨆ i, v (y k i)) 1` of the local factors of the tuples `y k`. -/
-lemma prod_mulHeightAff_eq {κ : Type*} [Fintype κ] (y : κ → ι → K) :
-    ∏ k, mulHeightAff (y k) = (archAbsVal.map fun v ↦ ∏ k, max (⨆ i, v (y k i)) 1).prod *
-      ∏ᶠ v : nonarchAbsVal, ∏ k, max (⨆ i, v.val (y k i)) 1 := by
-  simp only [mulHeightAff_eq]
-  rw [Finset.prod_mul_distrib, Multiset.prod_map_prod,
-    finprod_prod_comm _ _ fun k _ ↦ hasFiniteMulSupport_max_iSup_nonarchAbsVal (y k)]
-
 /-- A finite product of powers of affine heights, split place by place: the local factor at `v`
 is the product `∏ k, max (⨆ i, v (y k i)) 1 ^ d k` of the powers of the local factors of the
 tuples `y k`. -/
@@ -328,6 +319,13 @@ lemma prod_mulHeightAff_pow_eq {κ : Type*} [Fintype κ] (y : κ → ι → K) (
     Function.HasFiniteMulSupport.fun_pow (hasFiniteMulSupport_max_iSup_nonarchAbsVal (y k)) (d k)]
   exact congrArg _ (Finset.prod_congr rfl fun k _ ↦
     finprod_pow (hasFiniteMulSupport_max_iSup_nonarchAbsVal (y k)) (d k))
+
+/-- A finite product of affine heights, split place by place: the local factor at `v` is the
+product `∏ k, max (⨆ i, v (y k i)) 1` of the local factors of the tuples `y k`. -/
+lemma prod_mulHeightAff_eq {κ : Type*} [Fintype κ] (y : κ → ι → K) :
+    ∏ k, mulHeightAff (y k) = (archAbsVal.map fun v ↦ ∏ k, max (⨆ i, v (y k i)) 1).prod *
+      ∏ᶠ v : nonarchAbsVal, ∏ k, max (⨆ i, v.val (y k i)) 1 := by
+  simpa only [Pi.one_apply, pow_one] using prod_mulHeightAff_pow_eq y 1
 
 /-- The affine height of a tuple is at least `1`. -/
 lemma one_le_mulHeightAff (x : ι → K) : 1 ≤ mulHeightAff x :=

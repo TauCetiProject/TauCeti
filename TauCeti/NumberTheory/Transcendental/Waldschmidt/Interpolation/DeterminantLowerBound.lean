@@ -38,10 +38,11 @@ form `NumberField.one_le_pow_mul_prod_mulHeightAff_pow_mul_norm`: with `L` the s
 
 (`TauCeti.neg_le_log_norm_det_waldschmidtInterpolationMatrix`), where `h` is the logarithmic
 height relative to `K` (`D` times the absolute height) and `h(1 : β₀ : ⋯)` is the affine height
-`Height.logHeightAff β`. The denominators `a_c` enter once: the same factor `∏_c a_c` multiplies
-the determinant and its conjugates, and the product formula is applied to the integral multiple.
-The lengths `|a_c| H_c` and the factorial of the Leibniz expansion are archimedean, so they are
-paid at the `D - 1` archimedean places other than that of `φ` (counted with multiplicity). The
+`Height.logHeightAff β`. The denominators are cleared once for the whole determinant: the
+integral multiple `(∏_c a_c) Δ` is bounded by the product formula, so `∏_c a_c` is paid at `φ`,
+and `a_c` is paid again through the lengths `|a_c| H_c` at the other `D - 1` archimedean places
+(counted with multiplicity), together with the factorial of the Leibniz expansion.
+Non-archimedean places pay nothing. The
 factor `2` in front of the heights of the `α_j` comes from the exponents `t_r s_{c,j}` of either
 sign: `α_j` and `α_j⁻¹` each contribute their height.
 
