@@ -16,6 +16,7 @@ public import TauCeti.Geometry.Convex.Polytope.Defs
 import Mathlib.Analysis.Convex.Between
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Convex.Extreme
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
 import TauCeti.Geometry.Convex.ConvexSpace.Module
@@ -33,7 +34,9 @@ convex polyhedra. A polytope has finitely many vertices and is their convex hull
 extreme subset, in particular every face, is the polytope spanned by the vertices it contains. In
 a finite-dimensional space the polytopes are the bounded convex polyhedra, so the face theory of
 polyhedra applies to them; in particular a vertex is the same thing as a face with one point
-(`TauCeti.IsConvexPolyhedron.exposedPoints_eq_extremePoints`).
+(`TauCeti.IsConvexPolyhedron.exposedPoints_eq_extremePoints`). Convex polytopes are closed
+under intersection with convex polyhedra; in particular, the intersection of a convex polytope
+with a hyperplane is again a convex polytope.
 
 Mathlib's `Convexity.IsPolytope` is the corresponding notion in an abstract convex space. A module
 does not carry a canonical convex-space structure as an instance, and Mathlib's theory of extreme
@@ -49,6 +52,12 @@ is stated with the latter. `Set.isPolytope_iff_isConvexPolytope` says that the t
   hull of the vertices it contains.
 * `Set.IsConvexPolytope.finite_setOf_convex_isExtreme`: a polytope has finitely many convex
   extreme subsets, in particular finitely many faces.
+* `Set.IsConvexPolytope.mem_toExposed_of_forall_extremePoints_le`: a functional maximal at a
+  point among all vertices is maximal there on the whole polytope.
+* `Set.IsConvexPolytope.inter_isConvexPolyhedron`: the intersection of a convex polytope with a
+  convex polyhedron is a convex polytope.
+* `Set.IsConvexPolytope.inter_hyperplane`: the intersection of a convex polytope with a hyperplane
+  is a convex polytope.
 * `Set.IsConvexPolytope.ncard_extremePoints_eq_two`: a polytope of dimension one has exactly
   two vertices.
 * `Set.IsConvexPolytope.isConvexPolyhedron` and
@@ -191,6 +200,17 @@ theorem of_isExposed (hP : IsConvexPolytope P) (hF : IsExposed ℝ P F) : IsConv
 theorem finite_setOf_isExposed (hP : IsConvexPolytope P) : {F | IsExposed ℝ P F}.Finite :=
   hP.finite_setOf_convex_isExtreme.subset fun _ hF => ⟨hF.convex hP.convex, hF.isExtreme⟩
 
+/-- If a continuous linear functional is at most its value at a point `v` of a convex polytope
+`P` on all vertices of `P`, then `v` is a maximizer of the functional on `P`. -/
+theorem mem_toExposed_of_forall_extremePoints_le (hP : IsConvexPolytope P) {v : E}
+    (hv : v ∈ P) {m : StrongDual ℝ E}
+    (h : ∀ w ∈ P.extremePoints ℝ, m w ≤ m v) : v ∈ m.toExposed P := by
+  refine ⟨hv, fun y hy => ?_⟩
+  have hsub : P ⊆ {y | m y ≤ m v} := by
+    rw [← hP.convexHull_extremePoints]
+    exact convexHull_min h (convex_halfSpace_le m.toLinearMap.isLinear _)
+  exact hsub hy
+
 variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
 
 /-- A convex polytope is compact. -/
@@ -215,5 +235,47 @@ theorem isConvexPolytope_iff_isConvexPolyhedron_and_isBounded {E : Type*} [Norme
   refine ⟨fun hP => ⟨hP.isConvexPolyhedron, hP.isCompact.isBounded⟩, fun hP => ?_⟩
   obtain ⟨S, rfl⟩ := isConvexPolyhedron_and_isBounded_iff_convexHull.mp hP
   exact S.finite_toSet.isConvexPolytope_convexHull
+
+namespace IsConvexPolytope
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+  [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {P Q : Set E}
+
+/-- The intersection of a convex polytope with a convex polyhedron is a convex polytope. -/
+theorem inter_isConvexPolyhedron (hP : IsConvexPolytope P) (hQ : IsConvexPolyhedron Q) :
+    IsConvexPolytope (P ∩ Q) := by
+  classical
+  obtain ⟨S, hS, rfl⟩ := isConvexPolytope_iff.mp hP
+  let s := hS.toFinset
+  let L : (s → ℝ) →L[ℝ] E :=
+    (Fintype.linearCombination ℝ (fun i : s => (i : E))).toContinuousLinearMap
+  let f : (s → ℝ) →ᴬ[ℝ] E := L.toContinuousAffineMap
+  have hf_single (i : s) : f.toAffineMap (Pi.single i (1 : ℝ)) = (i : E) := by
+    simp [f, L]
+  let Δ : Set (s → ℝ) := convexHull ℝ (range fun i : s => Pi.single i (1 : ℝ))
+  have hΔ : IsConvexPolytope Δ := (finite_range _).isConvexPolytope_convexHull
+  have hfΔ : f '' Δ = convexHull ℝ S := by
+    simp only [Δ]
+    rw [← ContinuousAffineMap.coe_toAffineMap f, f.toAffineMap.image_convexHull, ← range_comp]
+    have hcomp : (f.toAffineMap ∘ fun i : s => Pi.single i (1 : ℝ)) = ((↑) : s → E) :=
+      funext hf_single
+    rw [hcomp, Subtype.range_coe, hS.coe_toFinset]
+  have hΔQ : IsConvexPolytope (Δ ∩ f ⁻¹' Q) :=
+    isConvexPolytope_iff_isConvexPolyhedron_and_isBounded.mpr
+      ⟨hΔ.isConvexPolyhedron.inter (hQ.preimage f),
+        hΔ.isCompact.isBounded.subset inter_subset_left⟩
+  have hsec : convexHull ℝ S ∩ Q = f.toAffineMap '' (Δ ∩ f ⁻¹' Q) := by
+    rw [← hfΔ, ← ContinuousAffineMap.coe_toAffineMap f]
+    exact (image_inter_preimage f.toAffineMap Δ Q).symm
+  rw [hsec]
+  exact hΔQ.image f.toAffineMap
+
+/-- The section of a convex polytope by a hyperplane is a convex polytope. -/
+theorem inter_hyperplane (hP : IsConvexPolytope P) (l : StrongDual ℝ E) (c : ℝ) :
+    IsConvexPolytope (P ∩ {x | l x = c}) :=
+  hP.inter_isConvexPolyhedron
+    (isConvexPolyhedron_setOf_apply_eq l.toContinuousAffineMap c)
+
+end IsConvexPolytope
 
 end Set
