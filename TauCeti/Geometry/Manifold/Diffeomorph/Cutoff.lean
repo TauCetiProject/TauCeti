@@ -6,9 +6,11 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Diffeomorph.Perturbation
-public import TauCeti.Analysis.Calculus.ContDiff.Cutoff
+public import TauCeti.Analysis.Calculus.ContDiff.CutoffConvergence
 public import TauCeti.Analysis.Calculus.ContDiff.Compact
 public import TauCeti.Analysis.Calculus.FDeriv.UniformConvergence
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Data.Set.Function
 
 /-!
 # Cutoff corrections of nearby coordinate maps
@@ -54,36 +56,16 @@ theorem _root_.ContDiff.eventually_exists_cutoff_diffeomorph_of_contDiffAt
     ∀ᶠ k in l, ∃ e : E ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E,
       (∀ x, e x = x + χ x • (f k x - x)) ∧
       (∀ x, χ x = 1 → e x = f k x) ∧ (∀ x, x ∉ tsupport χ → e x = x) := by
-  -- Choose an error threshold from bounds for the cutoff and its derivative.
-  obtain ⟨B₀, hB₀⟩ := hχcompact.isCompact.exists_bound_of_continuousOn hχ.continuous.continuousOn
-  obtain ⟨B₁, hB₁⟩ := hχcompact.isCompact.exists_bound_of_continuousOn
-    (hχ.continuous_fderiv (zero_lt_one.trans_le hn).ne').continuousOn
-  let B := max B₀ 0 + max B₁ 0 + 1
-  have hB : 0 < B := by dsimp [B]; positivity
-  let ε := 1 / (4 * B)
-  have hε : 0 < ε := by dsimp [ε]; positivity
-  have hεB : B * ε = 1 / 4 := by dsimp [ε]; field_simp
-  filter_upwards [hf, Metric.tendstoUniformlyOn_iff.mp hzero ε hε,
-    Metric.tendstoUniformlyOn_iff.mp hone ε hε] with k hk hk₀ hk₁
+  have hconv := ((hχ.of_le hn).tendstoUniformlyOn_cutoff_perturbation hχcompact
+    (hf.mono fun _ hk x hx ↦ (hk x hx).differentiableAt (zero_lt_one.trans_le hn).ne')
+    hzero hone).2
+  filter_upwards [hf, Metric.tendstoUniformlyOn_iff.mp hconv (1 / 2) (by norm_num)]
+    with k hk hk₁
   have hclose (x : E) :
       ‖fderiv ℝ (fun y ↦ y + χ y • (f k y - y)) x - ContinuousLinearMap.id ℝ E‖ ≤
         (1 / 2 : ℝ≥0) := by
-    by_cases hx : x ∈ tsupport χ
-    · have hfx := (hk x hx).differentiableAt (zero_lt_one.trans_le hn).ne'
-      have h₀ : ‖f k x - x‖ < ε := by simpa only [id_eq, dist_eq_norm, norm_sub_rev] using hk₀ x hx
-      have h₁ : ‖fderiv ℝ (f k) x - ContinuousLinearMap.id ℝ E‖ < ε := by
-        simpa only [dist_eq_norm, norm_sub_rev] using hk₁ x hx
-      have hbound := DifferentiableAt.norm_fderiv_cutoff_perturbation_sub_id_le_of_bounds
-        (hχ.differentiable (zero_lt_one.trans_le hn).ne' x) hfx
-        ((hB₀ x hx).trans (le_max_left B₀ 0))
-        ((hB₁ x hx).trans (le_max_left B₁ 0)) h₀.le h₁.le
-      have hsum : (max B₀ 0 + max B₁ 0) * ε ≤ B * ε := by
-        dsimp [B]
-        nlinarith
-      norm_num only [NNReal.coe_div, NNReal.coe_one, NNReal.coe_ofNat] at ⊢
-      linarith only [hbound, hsum, hεB]
-    · rw [fderiv_cutoff_perturbation_eq_id_of_notMem_tsupport hx, sub_self, norm_zero]
-      positivity
+    simpa only [dist_eq_norm, norm_sub_rev, NNReal.coe_div, NNReal.coe_one, NNReal.coe_ofNat]
+      using (hk₁ x (mem_univ x)).le
   -- The derivative bound gives a global diffeomorphism.
   obtain ⟨e, he⟩ := ContDiff.exists_diffeomorph_apply_eq_of_norm_fderiv_sub_id_le
     (hχ.contDiff_cutoff_perturbation_of_contDiffAt hk) hn (by norm_num : (1 / 2 : ℝ≥0) < 1) hclose
@@ -145,5 +127,53 @@ theorem _root_.IsOpen.eventually_exists_local_transition_correction
   have hc := e.toEquiv.image_compl Vᶜ
   rw [compl_compl, hfix.image_eq_self, compl_compl] at hc
   simpa only [Diffeomorph.coe_toEquiv] using hc
+
+section
+
+variable {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {l : Filter ι}
+
+/-- Global diffeomorphisms eventually agree with `f k` on a fixed open neighborhood `W` of `K`,
+fix the complement of a fixed compact `S ⊆ V`, and preserve every set containing `S`. They
+converge to the identity uniformly in value and first derivative on the whole space. -/
+theorem exists_diffeomorph_tendstoUniformlyOn_id_of_isCompact [FiniteDimensional ℝ E]
+    {V K : Set E} (hV : IsOpen V) (hK : IsCompact K) (hKV : K ⊆ V)
+    {f : ι → E → E}
+    (hlocal : ∀ x ∈ V, ∃ W : Set E, IsOpen W ∧ x ∈ W ∧
+      ∀ᶠ k in l, ContDiffOn ℝ ∞ (f k) W)
+    (h₀ : ∀ C, IsCompact C → C ⊆ V → TendstoUniformlyOn f id l C)
+    (h₁ : ∀ C, IsCompact C → C ⊆ V → TendstoUniformlyOn (fun k ↦ fderiv ℝ (f k))
+      (fun _ ↦ ContinuousLinearMap.id ℝ E) l C) :
+    ∃ W S : Set E, IsOpen W ∧ K ⊆ W ∧ W ⊆ V ∧ IsCompact S ∧ S ⊆ V ∧
+      ∃ a : ι → E ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E,
+        (∀ᶠ k in l, EqOn (a k) (f k) W ∧ EqOn (a k) id Sᶜ ∧
+          (∀ x, f k x = x → a k x = x) ∧ ∀ U : Set E, S ⊆ U → ∀ x, x ∈ U ↔ a k x ∈ U) ∧
+        TendstoUniformlyOn (fun k ↦ (a k : E → E)) id l univ ∧
+        TendstoUniformlyOn (fun k ↦ fderiv ℝ (a k : E → E))
+          (fun _ ↦ ContinuousLinearMap.id ℝ E) l univ := by
+  classical
+  obtain ⟨χ, hχ, _, hKχ, hχc, hχV⟩ := hK.exists_contDiff_cutoff hV hKV
+  let W := V ∩ interior (χ ⁻¹' {1})
+  have hs := hχc.isCompact.eventually_forall_contDiffAt_of_eventually_contDiffOn
+    (fun x hx ↦ hlocal x (hχV hx))
+  have hz := h₀ _ hχc.isCompact hχV
+  have ho := h₁ _ hχc.isCompact hχV
+  have hconv := (hχ.of_le (by simp : (1 : WithTop ℕ∞) ≤ ∞)).tendstoUniformlyOn_cutoff_perturbation
+    hχc (hs.mono fun _ hk x hx ↦ (hk x hx).differentiableAt (by simp)) hz ho
+  have hcor := hχ.eventually_exists_cutoff_diffeomorph_of_contDiffAt hχc (by simp) hs hz ho
+  let : Nonempty (E ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E) := ⟨Diffeomorph.refl _ _ _⟩
+  obtain ⟨a, ha⟩ := Filter.skolem.mp hcor
+  refine ⟨W, tsupport χ, hV.inter isOpen_interior, subset_inter hKV hKχ, inter_subset_left,
+    hχc.isCompact, hχV, a, ?_, ?_, ?_⟩
+  · filter_upwards [ha] with k hk
+    refine ⟨fun x hx ↦ hk.2.1 x (interior_subset hx.2), fun x hx ↦ hk.2.2 x hx, ?_, ?_⟩
+    · intro x hx
+      rw [hk.1 x, hx, sub_self, smul_zero, add_zero]
+    · exact fun U hSU x ↦ ((a k).injective.apply_mem_iff_of_eq_self hk.2.2 hSU x).symm
+  · exact hconv.1.congr
+      (ha.mono fun k hk x _ ↦ (hk.1 x).symm)
+  · exact hconv.2.congr
+      (ha.mono fun k hk x _ ↦ congrArg (fun q : E → E ↦ fderiv ℝ q x) (funext hk.1).symm)
+
+end
 
 end TauCeti
