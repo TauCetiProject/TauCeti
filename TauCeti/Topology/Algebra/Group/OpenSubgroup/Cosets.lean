@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Topology.Algebra.Group.Basic
+import Mathlib.Dynamics.Minimal
 import Mathlib.Topology.Compactness.Compact
 
 /-!
@@ -14,9 +16,41 @@ import Mathlib.Topology.Compactness.Compact
 In a compact group with separately continuous multiplication, a finite subset of
 any given dense set meets every right coset of each member of a finite collection
 of open subgroups. The subgroups need not be normal.
+
+In any group with separately continuous multiplication, a product of finitely many compact sets is
+covered by finitely many cosets `H x` of an open subgroup `H`
+(`Subgroup.exists_finite_list_prod_subset_mul_of_isCompact`). The product need not be compact, since
+the multiplication need not be jointly continuous.
 -/
 
 public section
+
+open scoped Pointwise
+
+/-- A product of finitely many compact sets is covered by finitely many cosets `H x` of an open
+subgroup `H`. If the multiplication is not jointly continuous, the product need not be compact. -/
+theorem Subgroup.exists_finite_list_prod_subset_mul_of_isCompact {G : Type*} [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] {H : Subgroup G} (hH : IsOpen (H : Set G))
+    {l : List (Set G)} (hl : ∀ C ∈ l, IsCompact C) :
+    ∃ F : Set G, F.Finite ∧ l.prod ⊆ (H : Set G) * F := by
+  induction l using List.reverseRecOn with
+  | nil => exact ⟨{1}, Set.finite_singleton 1, by simp⟩
+  | append_singleton l B ih =>
+    obtain ⟨F, hF, hlF⟩ := ih fun C hC ↦ hl C (List.mem_append_left _ hC)
+    -- `F * B` is a finite union of translates of `B`, hence compact
+    have hFB : IsCompact (F * B) := by
+      rw [← Set.iUnion_mul_left_image]
+      exact hF.isCompact_biUnion fun x _ ↦ (hl B (by simp)).image (continuous_const_mul x)
+    -- so finitely many right translates of `H` cover it
+    obtain ⟨I, hI⟩ := hFB.exists_finite_cover_smul Gᵐᵒᵖ hH ⟨1, H.one_mem⟩
+    let F' : Set G := MulOpposite.unop '' (I : Set Gᵐᵒᵖ)
+    have h : F * B ⊆ (H : Set G) * F' := hI.trans <| Set.iUnion₂_subset fun g hg ↦
+      Set.op_smul_set_subset_mul (Set.mem_image_of_mem _ hg)
+    refine ⟨F', I.finite_toSet.image _, ?_⟩
+    calc (l ++ [B]).prod = l.prod * B := by simp
+      _ ⊆ (H : Set G) * (F * B) := by rw [← mul_assoc]; exact Set.mul_subset_mul_right hlF
+      _ ⊆ (H : Set G) * ((H : Set G) * F') := Set.mul_subset_mul_left h
+      _ = (H : Set G) * F' := by rw [← mul_assoc, coe_mul_coe]
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] [CompactSpace G]
   {D : Set G}
