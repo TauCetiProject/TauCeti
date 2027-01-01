@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
-public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Basic
-import TauCeti.Algebra.Category.GradedModuleCat.Abelian
+public import TauCeti.RingTheory.GradedAlgebra.RightInduced.WeightMap
 
 /-!
 # Extension and projectivity of induced right modules
@@ -41,30 +40,6 @@ namespace RightInduced
 attribute [local instance] degreeZeroModule degreeZeroActionsComm
 attribute [local instance 100] BalancedTensorProduct.rightModule
   BalancedTensorProduct.rightIsScalarTower
-
-section
-
-variable (N : GradedModuleCat.{w} G.opposite.piece) (d : ℤ)
-
--- The underlying type must agree with the graded piece for its ground-module instance.
-/-- The homogeneous component as a right module over the degree-zero algebra. -/
-@[expose] def rightPiece : Submodule S₀ᵐᵒᵖ N where
-  __ := N.grading.piece d
-  smul_mem' b x hx := by
-    -- Use membership in the piece instead of its underlying carrier set.
-    change b • x ∈ N.grading.piece d
-    have hx' : x ∈ N.grading.piece d := hx
-    simpa only [vadd_eq_add, zero_add, DegreeZeroRight.rightBaseModule_smul] using
-      N.gradedSMul.smul_mem ((G.op_mem_opposite_piece_iff _ _).2 b.unop.prop) hx'
-
-/-- Membership in a right component is membership in the corresponding graded piece. -/
-@[simp] theorem mem_rightPiece (x : N) : x ∈ rightPiece G N d ↔ x ∈ N.grading.piece d := Iff.rfl
-
-/-- Ground scalars on a homogeneous right component are its original ground scalars. -/
-instance rightPieceGroundModule : Module k (rightPiece G N d) :=
-  inferInstanceAs (Module k (N.grading.piece d))
-
-end
 
 variable (W : Type w) [AddCommGroup W] [Module k W] [Module (G.piece 0)ᵐᵒᵖ W] (d : ℤ)
 variable {N : GradedModuleCat.{max u w} G.opposite.piece}
@@ -209,16 +184,8 @@ def extendHom (f : W →ₗ[S₀ᵐᵒᵖ] N) (hf : ∀ v, f v ∈ N.grading.pie
 theorem projective_term [Module.Projective S₀ᵐᵒᵖ W] : Projective (term G W d) := by
   constructor
   intro M N g E hE
-  let e : rightPiece G M d →ₗ[S₀ᵐᵒᵖ] rightPiece G N d :=
-    { toFun := fun x => ⟨E.hom x.val, GradedModuleCat.map_mem E x.prop⟩
-      map_add' := fun x y => Subtype.ext (map_add E.hom x.val y.val)
-      map_smul' := fun b x => Subtype.ext (E.hom.map_smul (op b.unop.val) x.val) }
-  have he : Function.Surjective e := by
-    intro y
-    obtain ⟨x, hx, h⟩ := exists_mem_piece_of_surjective E
-      ((GradedModuleCat.epi_iff_surjective E).1 hE) d y.prop
-    exact ⟨⟨x, hx⟩, Subtype.ext h⟩
-  obtain ⟨f, hf⟩ := Module.projective_lifting_property e
+  have he := weightMap_surjective G E d ((GradedModuleCat.epi_iff_surjective E).1 hE)
+  obtain ⟨f, hf⟩ := Module.projective_lifting_property (weightMap G E d)
     ((evalAtUnit G W d g).codRestrict (rightPiece G N d) (evalAtUnit_mem G W d g)) he
   have hf' (w : W) : ((rightPiece G M d).subtype.comp f) w ∈ M.grading.piece d := (f w).prop
   refine ⟨extendHom G W d _ hf', evalAtUnit_injective G W d ?_⟩
@@ -226,7 +193,7 @@ theorem projective_term [Module.Projective S₀ᵐᵒᵖ W] : Projective (term G
   intro w
   rw [evalAtUnit_apply, GradedModuleCat.hom_comp, LinearMap.comp_apply,
     ← evalAtUnit_apply, evalAtUnit_extendHom]
-  exact congrArg Subtype.val (LinearMap.congr_fun hf w)
+  exact (weightMap_val G E d (f w)).symm.trans (congrArg Subtype.val (LinearMap.congr_fun hf w))
 
 end RightInduced
 

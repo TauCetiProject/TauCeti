@@ -78,8 +78,6 @@ theorem exact_lcomp_weightMap_cover_kernelι (n : ℕ) (j : ℤ) :
   have he := (lcomp_weightMap_presentation G h R Q (n + 1) j).2.1
   have hs := (lcomp_weightMap_presentation G h R Q n j).2.2
   erw [lcomp_weightMap_comp, lcomp_weightMap_comp]
-  intro ψ
-  erw [LinearMap.comp_apply, map_eq_zero_iff _ hi, LinearMap.coe_comp, hs.range_comp]
-  exact he ψ
+  exact hi.comp_exact_iff_exact.mpr (hs.comp_exact_iff_exact.mpr he)
 
 end TauCeti.InternalGrading.RightInduced

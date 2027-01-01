@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Lift
+public import TauCeti.RingTheory.GradedAlgebra.RightInduced.WeightMap
 import TauCeti.LinearAlgebra.Exact
 
 /-!
@@ -26,70 +26,15 @@ public noncomputable section
 
 namespace TauCeti.InternalGrading.RightInduced
 
-open CategoryTheory GradedModuleCat
+open CategoryTheory
 open scoped DegreeZeroRight
 
 universe w u v
 variable {k : Type v} {A : Type u} [CommRing k] [Ring A] [Algebra k A]
     (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece]
-    {X Y Z : GradedModuleCat.{max u w} G.opposite.piece}
+    {X Y Z : GradedModuleCat.{w} G.opposite.piece}
 
 local notation "S₀" => G.piece 0
-
-/-- Restrict an unshifted graded morphism to a single weight. -/
-def weightMap (f : X ⟶ Y) (j : ℤ) : rightPiece G X j →ₗ[S₀ᵐᵒᵖ] rightPiece G Y j :=
-  rightPieceMap G j j 0 (sub_zero _) (f ≫ (shiftFunctorZeroIso G.opposite.piece).inv.app Y)
-
-/-- On underlying elements the restricted map is the original morphism. -/
-@[simp] theorem weightMap_val (f : X ⟶ Y) (j : ℤ) (x : rightPiece G X j) :
-    (weightMap G f j x).val = f.hom x.val := by
-  rw [weightMap, rightPieceMap_val, GradedModuleCat.hom_comp, hom_shiftFunctorZeroIso_inv_app,
-    LinearMap.comp_apply, LinearMap.id_apply]
-
-@[simp] theorem weightMap_id (X : GradedModuleCat.{max u w} G.opposite.piece) (j : ℤ) :
-    weightMap G (𝟙 X) j = LinearMap.id := by
-  refine LinearMap.ext fun x => Subtype.ext ?_
-  rw [weightMap_val, GradedModuleCat.hom_id, LinearMap.id_apply, LinearMap.id_apply]
-
-@[simp] theorem weightMap_zero (j : ℤ) : weightMap G (0 : X ⟶ Y) j = 0 := by
-  refine LinearMap.ext fun x => Subtype.ext ?_
-  simp only [weightMap_val, GradedModuleCat.hom_zero, LinearMap.zero_apply, Submodule.coe_zero]
-
-@[simp] theorem weightMap_add (f g : X ⟶ Y) (j : ℤ) :
-    weightMap G (f + g) j = weightMap G f j + weightMap G g j := by
-  refine LinearMap.ext fun x => Subtype.ext ?_
-  simp only [weightMap_val, GradedModuleCat.hom_add, LinearMap.add_apply, Submodule.coe_add]
-
-@[simp] theorem weightMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) (j : ℤ) :
-    weightMap G (f ≫ g) j = (weightMap G g j).comp (weightMap G f j) := by
-  refine LinearMap.ext fun x => Subtype.ext ?_
-  simp only [weightMap_val, GradedModuleCat.hom_comp, LinearMap.comp_apply]
-
-/-- A homogeneous vector in the image has a preimage of the same weight. -/
-theorem mem_range_weightMap_iff (f : X ⟶ Y) (j : ℤ) (y : rightPiece G Y j) :
-    y ∈ Set.range (weightMap G f j) ↔ y.val ∈ Set.range f.hom := by
-  constructor
-  · rintro ⟨x, rfl⟩
-    exact ⟨x.val, (weightMap_val G f j x).symm⟩
-  · intro hy
-    have hm : y.val ∈ (X.grading.piece j).map (f.hom.restrictScalars k) := by
-      rw [(f.isHomogeneous.restrictScalars k).map_piece_eq_inf_range_of_degree_zero j]
-      exact ⟨y.prop, hy⟩
-    obtain ⟨x, hx, hxy⟩ := hm
-    exact ⟨⟨x, hx⟩, Subtype.ext ((weightMap_val G f j _).trans hxy)⟩
-
-/-- Restriction preserves injectivity. -/
-theorem weightMap_injective (f : X ⟶ Y) (j : ℤ) (hf : Function.Injective f.hom) :
-    Function.Injective (weightMap G f j) := by
-  intro x y he
-  apply Subtype.ext
-  apply hf
-  rw [← weightMap_val G f j x, ← weightMap_val G f j y, he]
-
-/-- Restriction preserves surjectivity. -/
-theorem weightMap_surjective (f : X ⟶ Y) (j : ℤ) (hf : Function.Surjective f.hom) :
-    Function.Surjective (weightMap G f j) :=
-  fun y => (mem_range_weightMap_iff G f j y).mpr (hf y.val)
 
 /-- Exactness of graded right modules is equivalent to exactness on each weight. -/
 theorem exact_iff_weightMap (f : X ⟶ Y) (g : Y ⟶ Z) :
@@ -124,7 +69,7 @@ theorem lcomp_weightMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) (j : ℤ) :
 /-- The projectivity of the quotient in weight `j` suffices to obtain a short exact
 sequence of Hom spaces in that weight. -/
 theorem lcomp_weightMap_shortExact
-    {S : ShortComplex (GradedModuleCat.{max u w} G.opposite.piece)} (hS : S.ShortExact)
+    {S : ShortComplex (GradedModuleCat.{w} G.opposite.piece)} (hS : S.ShortExact)
     (j : ℤ) [Module.Projective S₀ᵐᵒᵖ (rightPiece G S.X₃ j)] :
     Function.Injective ((weightMap G S.g j).lcomp R Q) ∧
       Function.Exact ((weightMap G S.g j).lcomp R Q) ((weightMap G S.f j).lcomp R Q) ∧
