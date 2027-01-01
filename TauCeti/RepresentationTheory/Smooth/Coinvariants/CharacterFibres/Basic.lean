@@ -10,7 +10,7 @@ public import TauCeti.Topology.Algebra.Group.CharacterAnnihilator
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.GroupTheory.FiniteAbelian.SubgroupAverage
 import TauCeti.RepresentationTheory.Coinvariants.CharTwist
-import TauCeti.RepresentationTheory.Coinvariants.DirectedUnion
+import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Smooth.Averaging
 import TauCeti.RepresentationTheory.Smooth.Character
 import TauCeti.Topology.Algebra.Group.CharacterAnnihilator.UnitProOrder
@@ -300,7 +300,7 @@ theorem eq_zero_of_forall_mem_coinvariantsKer_charTwist_inv {v : V}
     (C.characterAnnihilator ψ L).toSubgroup.subgroupOf (U.characterAnnihilator ψ L).toSubgroup)
   -- By Fourier inversion, the sum of the averages of `v` over `C / U` against the characters in
   -- `U^⊥ / C^⊥` is the order of `U^⊥ / C^⊥` times `v`.
-  have hsum := MonoidHom.sum_sum_smul_quotient_subgroupOf_out
+  have hsum := sum_sum_smul_quotient_subgroupOf_out
     (c := fun x ↦ (Units.coeHom A).comp (L.flip.pairingChar ψ x.toAdd)⁻¹)
     (KP := C.toSubgroup) (NP := U.toSubgroup) (KQ := (U.characterAnnihilator ψ L).toSubgroup)
     (NQ := (C.characterAnnihilator ψ L).toSubgroup) (f := fun x ↦ τ x v) (x := v)
@@ -321,7 +321,7 @@ theorem eq_zero_of_forall_mem_coinvariantsKer_charTwist_inv {v : V}
   rw [Finset.sum_eq_zero fun b _ ↦ ?_, ← Nat.cast_smul_eq_nsmul A, ← Nat.card_eq_fintype_card]
     at hsum
   · refine IsUnit.smul_eq_zero ?_ |>.1 hsum.symm
-    refine LinearMap.isUnit_card_quotient_of_forall_notMem (L := L.flip) hψ fun y _ hy ↦ ?_
+    refine isUnit_card_quotient_of_forall_notMem (L := L.flip) hψ fun y _ hy ↦ ?_
     rw [AddSubgroup.mem_characterAnnihilator] at hy
     push Not at hy
     obtain ⟨x, hx, hxy⟩ := hy

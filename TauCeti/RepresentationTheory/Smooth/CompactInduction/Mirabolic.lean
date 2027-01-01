@@ -31,9 +31,9 @@ where `V_{U,ψ}` are the twisted coinvariants for the character of `y₀`. If `y
 standard row, then `H` is the semidirect product of `U` with the mirabolic subgroup of `GL n`, and
 this is the exact sequence `0 → Φ⁺ Φ⁻ V → V → Ψ⁺ Ψ⁻ V → 0` of Bernstein and Zelevinsky, up to the
 normalization of the functors. For `n = 1` we have `H = U`
-(`TauCeti.mirabolicGL.rowStabilizer_fin_one_eq_ker_block`). In this case the sequence lies behind the
-description of the Kirillov model of an irreducible infinite-dimensional complex representation of
-`GL₂`, where `V_{U,ψ}` has dimension one: the model contains the locally constant functions with
+(`TauCeti.mirabolicGL.rowStabilizer_fin_one_eq_ker_block`). In this case the sequence lies behind
+the description of the Kirillov model of an irreducible infinite-dimensional complex representation
+of `GL₂`, where `V_{U,ψ}` has dimension one: the model contains the locally constant functions with
 compact support on `Fˣ`, with quotient the Jacquet module.
 
 The coefficients are any commutative ring `A` such that the values of `ψ` other than `1` differ from
@@ -88,11 +88,7 @@ theorem isOpenCharacterOrbit [IsOpenUnits F] {A : Type*} [CommRing A]
       fun g ↦ y₀ ᵥ* (block F n g : Matrix (Fin n) (Fin n) F) where
   continuous_hom := continuous_unipotentEquiv
   hom_surjective := (unipotentEquiv F n).surjective
-  apply_conjNormal g x := by
-    have h : (block F n g : Matrix (Fin n) (Fin n) F) *ᵥ x.toAdd ⬝ᵥ y₀ =
-        x.toAdd ⬝ᵥ y₀ ᵥ* (block F n g : Matrix (Fin n) (Fin n) F) := by
-      rw [dotProduct_comm, dotProduct_mulVec, dotProduct_comm]
-    simp [conjNormal_unipotentEquiv, h]
+  apply_conjNormal g x := by simp [unipotentChar_conjNormal]
   continuous_orbit := continuous_const.matrix_vecMul (Units.continuous_val.comp continuous_block)
   isOpenMap_orbit := isOpenMap_vecMul_block hy₀
   orbit_eq_iff g g' := by
@@ -119,7 +115,7 @@ noncomputable def compactInductionToRep :
         (isOpenCharacterOrbit ψ hy₀).apply_conjNormal_of_mem).compactInduction.toRepresentation
       |>.IntertwiningMap ρ :=
   (isOpenCharacterOrbit ψ hy₀).compactInductionToRep ρ
-    (Matrix.isAveragingPairing_dotProductBilin h0 h1 hψ) (range_vecMul_block hy₀)
+    (isAveragingPairing_dotProductBilin h0 h1 hψ) (range_vecMul_block hy₀)
 
 /-- The function `f` in the compact induction is `g ↦ [ρ g v]` for its image `v` in `V`. -/
 @[simp]

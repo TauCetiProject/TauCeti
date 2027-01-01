@@ -35,8 +35,8 @@ topology, nontriviality or nondegeneracy, and allow an arbitrary monoid `M` as t
 character.
 
 The annihilator of `U` consists of the `w` whose character `v ↦ ψ (L v w)` of `V`
-(`LinearMap.pairingChar`) is trivial on `U`. If `ψ` takes values in the units of a commutative ring
-`A` and distinct values of `ψ` differ by units, then a finite subquotient of `V` whose points are
+(`LinearMap.pairingChar`) is trivial on `U`. If `ψ` takes values in the units of a ring `A` and
+distinct values of `ψ` differ by units, then a finite subquotient of `V` whose points are
 separated by these characters has order invertible in `A`.
 
 ## Main definitions
@@ -47,7 +47,7 @@ separated by these characters has order invertible in `A`.
 
 ## Main results
 
-* `LinearMap.isUnit_card_quotient_of_forall_notMem`: a finite subquotient whose points are separated
+* `TauCeti.isUnit_card_quotient_of_forall_notMem`: a finite subquotient whose points are separated
   by the characters `v ↦ ψ (L v w)` has order invertible in `A`, if distinct values of `ψ` differ by
   units of `A`.
 * `AddSubgroup.mem_characterAnnihilator`: the membership criterion.
@@ -103,10 +103,12 @@ theorem pairingChar_sub {M : Type*} [CommGroup M] (L : V →ₗ[R] W →ₗ[R] R
     (w w' : W) : L.pairingChar ψ (w - w') = L.pairingChar ψ w / L.pairingChar ψ w' := by
   rw [eq_div_iff_mul_eq', ← pairingChar_add, sub_add_cancel]
 
+end LinearMap
+
 /-- If every element of `P` outside `P'` is separated from `P'` by a character `v ↦ ψ (L v w)`, and
 distinct values of `ψ` differ by units of `A`, then the order of a finite subquotient `P / P'` is
 invertible in `A`. -/
-theorem isUnit_card_quotient_of_forall_notMem {A : Type*} [CommRing A]
+theorem TauCeti.isUnit_card_quotient_of_forall_notMem {A : Type*} [Ring A]
     {L : V →ₗ[R] W →ₗ[R] R} {ψ : AddChar R Aˣ}
     (hψ : ∀ r, ψ r ≠ 1 → IsUnit ((ψ r : A) - 1)) {P P' : AddSubgroup V}
     [Finite (P.toSubgroup ⧸ P'.toSubgroup.subgroupOf P.toSubgroup)]
@@ -126,12 +128,13 @@ theorem isUnit_card_quotient_of_forall_notMem {A : Type*} [CommRing A]
     rwa [hc, ← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf,
       Multiplicative.mem_toSubgroup] at h1
   obtain ⟨y, hy, hy'⟩ := h _ ((Multiplicative.mem_toSubgroup _ _).1 x.property) hx
-  refine hp.isUnit_natCast_of_pow_eq_one (k := 1) ?_ (hψ _ hy)
   have h1 := hy' _ hxp
-  rw [← L.pairingChar_apply, map_pow, pairingChar_apply] at h1
-  rw [pow_one, ← Units.val_pow_eq_pow_val, h1, Units.val_one]
-
-end LinearMap
+  rw [← L.pairingChar_apply, map_pow, LinearMap.pairingChar_apply] at h1
+  -- So `p` divides the unit `(ζ - 1) ^ p`.
+  obtain ⟨c, hc⟩ := hp.dvd_sub_one_pow_of_pow_eq_one (k := 1)
+    (x := (ψ (L (x : Multiplicative V).toAdd y) : A)) (by
+      rw [pow_one, ← Units.val_pow_eq_pow_val, h1, Units.val_one])
+  exact ((Nat.cast_commute p c).isUnit_mul_iff.1 (hc ▸ (hψ _ hy).pow _)).1
 
 namespace AddSubgroup
 

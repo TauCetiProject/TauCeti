@@ -562,7 +562,7 @@ theorem sum_inv_relNorm_apply
     rw [hc, map_smul, inv_self_apply]
   simp_rw [relNorm_apply, map_sum, MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
     hconj]
-  exact MonoidHom.sum_sum_smul_quotient_subgroupOf_out h₁ h₂ h₃
+  exact TauCeti.sum_sum_smul_quotient_subgroupOf_out h₁ h₂ h₃
     (fun _ _ _ _ h ↦ mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.2 h)) hv
 
 end Fourier

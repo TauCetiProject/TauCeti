@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Smooth.Abelian
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Coinvariants
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
-import TauCeti.RepresentationTheory.Coinvariants.DirectedUnion
 import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 import Mathlib.CategoryTheory.Abelian.Exact
 

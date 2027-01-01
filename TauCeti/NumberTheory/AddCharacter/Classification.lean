@@ -8,9 +8,9 @@ module
 public import Mathlib.FieldTheory.Finite.Trace
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Algebra.Module.ZMod
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-import TauCeti.Algebra.Ring.SubOnePow
 import TauCeti.RingTheory.RootsOfUnity.Connected
 
 /-!
@@ -40,8 +40,12 @@ theorem existsUnique_compAddMonoidHom {p : ℕ} [Fact p.Prime] {R M : Type*} [Co
     rw [← ψ.map_nsmul_eq_pow, ZModModule.char_nsmul_eq_zero p, ψ.map_zero_eq_one]
   have hχpow (x : M) : χ x ^ p = 1 := by
     rw [← χ.map_nsmul_eq_pow, hM, χ.map_zero_eq_one]
-  have hp : IsUnit (p : R) :=
-    (Fact.out : p.Prime).isUnit_natCast_of_pow_eq_one (k := 1) (by simpa using hψpow 1) hψ
+  have hp : IsUnit (p : R) := by
+    obtain ⟨r, hr⟩ := exists_add_pow_prime_eq (Fact.out : p.Prime) (ψ 1 - 1) (1 : R)
+    rw [sub_add_cancel, hψpow 1, one_pow] at hr
+    have hr' : (p : R) * ((ψ 1 - 1) * r) = -(ψ 1 - 1) ^ p := by
+      linear_combination -hr
+    exact isUnit_of_mul_isUnit_left (hr' ▸ (hψ.pow p).neg)
   have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
   obtain ⟨I, hI⟩ := Ideal.exists_maximal R
   let q := Ideal.Quotient.mk I

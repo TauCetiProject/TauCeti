@@ -32,7 +32,7 @@ group, for a character trivial on `N`, gives the index `[K : N]` or zero accordi
 is trivial on `K` or not (`MonoidHom.sum_quotient_subgroupOf_out`), provided that the values
 `χ g ≠ 1` differ from `1` by non-zero-divisors, as they do over a domain. This is the character sum
 of finite Fourier inversion over a subquotient `K / N`
-(`MonoidHom.sum_sum_smul_quotient_subgroupOf_out`).
+(`TauCeti.sum_sum_smul_quotient_subgroupOf_out`).
 -/
 
 public section
@@ -109,12 +109,14 @@ theorem sum_quotient_subgroupOf_out {G 𝕜 : Type*} [CommGroup G] [CommRing �
     rw [← Additive.toMul.sum_comp]
     simpa using h
 
+end MonoidHom
+
 /-- **Finite Fourier inversion at the identity.** Let `c` be a pairing of commutative groups `P` and
 `Q`, and let `N_P ≤ K_P` and `N_Q ≤ K_Q` be pairs of subgroups of finite index such that `c` is
 trivial on `N_P × K_Q` and on `K_P × N_Q`, and `N_P` is the subgroup of `K_P` orthogonal to `K_Q`.
 If the values `c p q ≠ 1` differ from `1` by non-zero-divisors and a function `f` is constant on
 `N_P` with value `x`, then `∑_{b ∈ K_Q / N_Q} ∑_{a ∈ K_P / N_P} c a b • f a = [K_Q : N_Q] • x`. -/
-theorem sum_sum_smul_quotient_subgroupOf_out {k E P Q : Type*} [CommRing k] [AddCommGroup E]
+theorem TauCeti.sum_sum_smul_quotient_subgroupOf_out {k E P Q : Type*} [CommRing k] [AddCommGroup E]
     [Module k E] [CommGroup P] [CommGroup Q] {c : P → Q →* k} {KP NP : Subgroup P}
     {KQ NQ : Subgroup Q} [Fintype (KP ⧸ NP.subgroupOf KP)] [Fintype (KQ ⧸ NQ.subgroupOf KQ)]
     (h₁ : ∀ p ∈ NP, ∀ q ∈ KQ, c p q = 1) (h₂ : ∀ p ∈ KP, ∀ q ∈ NQ, c p q = 1)
@@ -131,10 +133,8 @@ theorem sum_sum_smul_quotient_subgroupOf_out {k E P Q : Type*} [CommRing k] [Add
     rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
     exact ⟨h₃ _ a.out.property, fun h q hq ↦ h₁ _ h q hq⟩
   rw [Finset.sum_comm]
-  simp_rw [← Finset.sum_smul, sum_quotient_subgroupOf_out _
+  simp_rw [← Finset.sum_smul, MonoidHom.sum_quotient_subgroupOf_out _
     (h₂ _ (Subtype.prop _)) (hc _ (Subtype.prop _)), hone, ite_smul, zero_smul,
     Finset.sum_ite_eq' Finset.univ (1 : KP ⧸ NP.subgroupOf KP), Finset.mem_univ, ite_true,
     Nat.cast_smul_eq_nsmul]
   rw [hf _ (h₃ _ (Subtype.prop _) ((hone 1).2 rfl))]
-
-end MonoidHom

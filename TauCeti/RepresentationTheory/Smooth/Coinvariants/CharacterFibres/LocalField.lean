@@ -25,7 +25,7 @@ representations.
 
 * `LinearMap.BilinForm.Nondegenerate.isAveragingPairing`: the pairing `(x, y) ↦ ψ (B x y)` is
   adapted to averaging.
-* `Matrix.isAveragingPairing_dotProductBilin`: the case of the dot product on `ι → F`.
+* `TauCeti.isAveragingPairing_dotProductBilin`: the case of the dot product on `ι → F`.
 -/
 
 public section
@@ -49,7 +49,7 @@ theorem LinearMap.BilinForm.Nondegenerate.isAveragingPairing {F V A : Type*} [Fi
 /-- The dot product on a finite-dimensional coordinate space over a nonarchimedean local field is
 adapted to averaging, for a nontrivial locally constant character whose values other than `1` differ
 from `1` by units. -/
-theorem Matrix.isAveragingPairing_dotProductBilin {F ι A : Type*} [Field F] [ValuativeRel F]
+theorem TauCeti.isAveragingPairing_dotProductBilin {F ι A : Type*} [Field F] [ValuativeRel F]
     [TopologicalSpace F] [IsNonarchimedeanLocalField F] [Fintype ι] [CommRing A]
     {ψ : AddChar F Aˣ} (h0 : {x | ψ x = 1} ∈ 𝓝 (0 : F)) (h1 : ψ ≠ 1)
     (hψ : ∀ r, ψ r ≠ 1 → IsUnit ((ψ r : A) - 1)) :

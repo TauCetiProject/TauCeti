@@ -33,6 +33,8 @@ restriction of `ρ` by a theorem.
 * `Representation.Coinvariants.compMap ρ ψ h`: the map `V_{G'} → V_G` for `h : ρ' = ρ.comp ψ`.
 * `Representation.toCoinvariantsOfEq ρ S h`: the action of `G` on `V_S`, for a normal subgroup `S`
   and `h : ρ' = ρ.comp S.subtype`.
+* `Representation.toCoinvariantsKerSubtype ρ S`: the inclusion of the kernel of `V → V_S` into `V`,
+  as an intertwining map for `G`.
 
 ## Main results
 
@@ -46,6 +48,8 @@ restriction of `ρ` by a theorem.
   powers of the image of `g`, the coinvariant kernel is the range of `ρ' g - 1`.
 * `Representation.IntertwiningMap.coinvariantsMap_comp_toCoinvariantsOfEq`: the map `V_S → W_S`
   induced by an intertwining map commutes with the action of `G`.
+* `Representation.mem_coinvariantsKer_comp_subtype_iff_exists`: if `N` is the union of a directed
+  family of subgroups, its coinvariant kernel is the union of theirs.
 * `Representation.coinvariantsKer_comp_subtype_subgroupOf`: for `N ≤ P`, the coinvariant kernel of
   `N` is the same for `ρ` and for the restriction of `ρ` to `P`.
 * `Representation.map_coinvariantsKer_comp_subtype`: the operator of `g` carries the coinvariant
@@ -196,6 +200,33 @@ theorem IntertwiningMap.coinvariantsMap_comp_toCoinvariantsOfEq {W : Type*} [Add
   Coinvariants.hom_ext <| LinearMap.ext fun v ↦ by simp [hf, f.isIntertwining]
 
 end Normal
+
+/-- The inclusion into `V` of the kernel of `V → V_S`, for a normal subgroup `S` of `G`, as an
+intertwining map for `G`. The quotient map is `Representation.toCoinvariantsMkQ`. -/
+noncomputable def toCoinvariantsKerSubtype {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V]
+    [Module k V] (ρ : Representation k G V) (S : Subgroup G) [S.Normal] :
+    (ρ.toCoinvariantsKer S).IntertwiningMap ρ where
+  toLinearMap := Submodule.subtype _
+  isIntertwining' _ := rfl
+
+@[simp]
+theorem toCoinvariantsKerSubtype_apply {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V]
+    [Module k V] (ρ : Representation k G V) (S : Subgroup G) [S.Normal]
+    (v : Coinvariants.ker (ρ.comp S.subtype)) : ρ.toCoinvariantsKerSubtype S v = v :=
+  (rfl)
+
+/-- If `N` is the union of a directed family of subgroups `K i`, then a vector lies in the
+coinvariant kernel of the restriction of `ρ` to `N` if and only if it lies in that of the
+restriction to some `K i`. This is the algebraic part of Jacquet's lemma. -/
+theorem mem_coinvariantsKer_comp_subtype_iff_exists {k G V ι : Type*} [CommRing k] [Group G]
+    [AddCommGroup V] [Module k V] [Nonempty ι] (ρ : Representation k G V) {N : Subgroup G}
+    {K : ι → Subgroup G} (hK : Directed (· ≤ ·) K) (hN : N = ⨆ i, K i) {v : V} :
+    v ∈ Coinvariants.ker (ρ.comp N.subtype) ↔
+      ∃ i, v ∈ Coinvariants.ker (ρ.comp (K i).subtype) := by
+  have hdir : Directed (· ≤ ·) fun i ↦ Coinvariants.ker (ρ.comp (K i).subtype) :=
+    hK.mono_comp (· ≤ ·) (g := fun H : Subgroup G ↦ Coinvariants.ker (ρ.comp H.subtype))
+      fun _ _ h ↦ coinvariantsKer_comp_le (ρ.comp (Subgroup.subtype _)) (Subgroup.inclusion h)
+  rw [ρ.coinvariantsKer_comp_subtype_eq_iSup hN, Submodule.mem_iSup_of_directed _ hdir]
 
 /-- For subgroups `N ≤ P`, the coinvariant kernel of the restriction `ρ|_P` under `N`, viewed as the
 subgroup `N.subgroupOf P` of `P`, is the coinvariant kernel of `ρ|_N`. -/

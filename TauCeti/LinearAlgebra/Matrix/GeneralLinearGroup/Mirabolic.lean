@@ -80,8 +80,10 @@ orbit. For `n = 1` it is the subgroup above.
   unipotent radical through `a`.
 * `TauCeti.mirabolicGL.range_vecMul_block`: the orbit of a nonzero row consists of all nonzero
   rows.
-* `TauCeti.mirabolicGL.rowStabilizer_fin_one_eq_ker_block`: for `n = 1`, the stabilizer of a nonzero row is
-  the unipotent radical.
+* `TauCeti.mirabolicGL.unipotentChar_conjNormal`: conjugation by `[[a, x], [0, 1]]` replaces the row
+  `y` of a character of the unipotent radical by `y a`.
+* `TauCeti.mirabolicGL.rowStabilizer_fin_one_eq_ker_block`: for `n = 1`, the stabilizer of a nonzero
+  row is the unipotent radical.
 
 ## References
 
@@ -353,7 +355,7 @@ theorem mk_one_zero : mk (1 : GL (Fin n) F) 0 = 1 :=
   Subtype.ext (by simp)
 
 @[simp]
-theorem mk_inv (a : GL (Fin n) F) (x : Fin n → F) :
+theorem inv_mk (a : GL (Fin n) F) (x : Fin n → F) :
     (mk a x)⁻¹ = mk a⁻¹ (-(((a⁻¹ : GL (Fin n) F) : Matrix (Fin n) (Fin n) F) *ᵥ x)) :=
   Subtype.ext (by simp)
 
@@ -460,6 +462,22 @@ theorem unipotentChar_unipotentEquiv {M : Type*} [Monoid M] (ψ : AddChar F M) (
     (x : Multiplicative (Fin n → F)) :
     unipotentChar ψ y (unipotentEquiv F n x) = ψ (x.toAdd ⬝ᵥ y) := by
   simp [unipotentChar]
+
+/-- The conjugate by `g = [[a, x], [0, 1]]` of the character attached to the row `y` is the
+character attached to `y a`. -/
+theorem unipotentChar_conjNormal {M : Type*} [Monoid M] (ψ : AddChar F M) (y : Fin n → F)
+    (g : mirabolicGL F n) (u : (block F n).ker) :
+    unipotentChar ψ y (MulAut.conjNormal g u) =
+      unipotentChar ψ (y ᵥ* (block F n g : Matrix (Fin n) (Fin n) F)) u := by
+  obtain ⟨x, rfl⟩ := (unipotentEquiv F n).surjective u
+  rw [conjNormal_unipotentEquiv, unipotentChar_unipotentEquiv, unipotentChar_unipotentEquiv,
+    toAdd_ofAdd, dotProduct_comm, dotProduct_mulVec, dotProduct_comm]
+
+/-- The stabilizer of the row `y` fixes the character attached to `y`. -/
+theorem unipotentChar_conjNormal_of_mem_rowStabilizer {M : Type*} [Monoid M] (ψ : AddChar F M)
+    {y : Fin n → F} {g : mirabolicGL F n} (hg : g ∈ rowStabilizer y) (u : (block F n).ker) :
+    unipotentChar ψ y (MulAut.conjNormal g u) = unipotentChar ψ y u := by
+  rw [unipotentChar_conjNormal, mem_rowStabilizer_iff.1 hg]
 
 end CommRing
 

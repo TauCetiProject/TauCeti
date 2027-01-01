@@ -20,7 +20,7 @@ enough character-reflexive subgroups. Then the characters `x ↦ ψ (L x y)` are
 distinct values of `ψ` differ by units of `A`, then every compact subgroup of `X` has invertible
 pro-order in `A`.
 
-The second statement follows from `LinearMap.isUnit_card_quotient_of_forall_notMem`, since the
+The second statement follows from `TauCeti.isUnit_card_quotient_of_forall_notMem`, since the
 points of sufficiently many finite quotients are separated by the characters.
 
 ## Main results
