@@ -206,14 +206,8 @@ private theorem trivializationAt_pullback_tangentSpace_snd {x y : S}
     rwa [TangentBundle.trivializationAt_baseSet]
   refine Eq.trans ?_ ((trivializationAt E (TangentSpace 𝓘(ℝ, E)) (f x)
     ).continuousLinearMapAt_apply_of_mem ℝ hy' (TangentSpace.complexToRealEquiv (f y) u)).symm
-  have h := TangentBundle.trivializationAt_restrictScalarsHomeomorph ℝ N (f x) ⟨f y, u⟩ hy
-  have h' : TangentBundle.restrictScalarsHomeomorph ℝ N ⟨f y, u⟩ =
-      ⟨f y, TangentSpace.complexToRealEquiv (E := E) (f y) u⟩ :=
-    (TangentBundle.restrictScalarsHomeomorph_apply ℝ N (f y) u).trans
-      (congrArg (TotalSpace.mk' E (f y)) (TangentSpace.complexToRealEquiv_apply (f y) u).symm)
-  rw [h'] at h
   -- The trivialization of a pullback at `x` is by definition that of the bundle at `f x`.
-  exact (congrArg Prod.snd h).symm
+  exact (TangentSpace.trivializationAt_complexToRealEquiv_snd hy u).symm
 
 variable [ContMDiffVectorBundle 1 E ((f : S → N) *ᵖ (TangentSpace 𝓘(ℂ, E))) 𝓘(ℂ)]
 

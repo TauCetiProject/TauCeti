@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.CauchyRiemann
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Connection
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 
 /-!
 # Connections on the holomorphic tangent bundle
@@ -96,6 +95,15 @@ theorem holomorphicTangentEquiv_symm_apply
       (complexToRealEquiv x).symm (cov (fun y ↦ complexToRealEquiv y (σ y)) x v) :=
   congr_symm_apply _ _ cov σ x v
 
+/-- The connection on the real tangent bundle which corresponds to a `C^n` connection on the
+holomorphic tangent bundle is `C^n`. -/
+theorem ContMDiffCovariantDerivative.holomorphicTangentEquiv {n : ℕ∞ω}
+    (cov : _root_.CovariantDerivative 𝓘(ℝ, E) E (TangentSpace 𝓘(ℂ, E) : M → Type _))
+    [ContMDiffCovariantDerivative cov n] :
+    ContMDiffCovariantDerivative (CovariantDerivative.holomorphicTangentEquiv E M cov) n := by
+  rw [holomorphicTangentEquiv_def]
+  exact .congr cov contMDiff_complexToRealEquiv contMDiff_complexToRealEquiv_symm
+
 end Equiv
 
 variable [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M]
@@ -115,8 +123,8 @@ theorem hom_ofComplexManifold_eq_zero_iff :
   have hJ := (ofComplexManifold E M).mdifferentiableAt_toEndomorphism x
   refine ⟨fun h σ hσ ↦ ?_, fun h ↦ ?_⟩
   · ext v
-    have hv := hom_apply cov cov hJ (mdifferentiableAt_complexToRealEquiv_apply hσ) v
-    rw [h, zero_apply, zero_apply, eq_comm, sub_eq_zero] at hv
+    have hv := covariantDerivative_clm_apply_of_hom_eq_zero cov cov hJ
+      (mdifferentiableAt_complexToRealEquiv_apply hσ) h v
     simp only [holomorphicTangentEquiv_symm_apply, Pi.smul_apply, complexToRealEquiv_I_smul,
       smul_apply]
     exact (congrArg _ hv).trans (complexToRealEquiv_symm_ofComplexManifold x _)
@@ -142,12 +150,11 @@ theorem apply_extend_ofComplexManifold
   have hd (u : TangentSpace 𝓘(ℝ, E) x) :
       MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E)) (T% (extend E u)) x :=
     mdifferentiableAt_extend 𝓘(ℝ, E) E u
-  have h := hom_apply cov cov ((ofComplexManifold E M).mdifferentiableAt_toEndomorphism x) (hd v) w
-  rw [hJ, zero_apply, zero_apply, eq_comm, sub_eq_zero] at h
   rw [← cov.isCovariantDerivativeOnUniv.congr_of_eventuallyEq
     ((ofComplexManifold E M).mdifferentiableAt_apply (hd v)) (hd (ofComplexManifold E M x v))
     univ_mem (SmoothAlmostComplexStructure.extend_I_smul_eventuallyEq x v)]
-  exact h
+  exact covariantDerivative_clm_apply_of_hom_eq_zero cov cov
+    ((ofComplexManifold E M).mdifferentiableAt_toEndomorphism x) (hd v) hJ w
 
 omit [VectorBundle ℝ E (TangentSpace 𝓘(ℂ, E) : M → Type _)] in
 /-- Let `cov` be torsion-free with `∇J = 0` at `x`, and let `W` be the vector field with value `w`
@@ -157,20 +164,11 @@ private theorem apply_extend_add_eq_zero (ht : cov.IsTorsionFree)
     (v w : TangentSpace 𝓘(ℝ, E) x) :
     cov (extend E w) x v +
       ofComplexManifold E M x (cov (extend E w) x (ofComplexManifold E M x v)) = 0 := by
-  have hd (u : TangentSpace 𝓘(ℝ, E) x) :
-      MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E)) (T% (extend E u)) x :=
-    mdifferentiableAt_extend 𝓘(ℝ, E) E u
   have : IsManifold 𝓘(ℝ, E) (minSmoothness ℝ 2) M := by
     rw [minSmoothness_of_isRCLikeNormedField]
     infer_instance
-  -- Vector fields with constant coordinates commute, so `∇_u W = ∇_w U`.
-  have hsymm (u : TangentSpace 𝓘(ℝ, E) x) :
-      cov (extend E w) x u = cov (extend E u) x w := by
-    have h := (isTorsionFree_iff cov).1 ht (hd u) (hd w)
-    rwa [TauCeti.Manifold.mlieBracket_extend_extend_self, extend_apply_self, extend_apply_self,
-      sub_eq_zero] at h
-  rw [hsymm, hsymm, apply_extend_ofComplexManifold hJ, SmoothAlmostComplexStructure.apply_apply,
-    add_neg_cancel]
+  rw [ht.apply_extend_swap v w, ht.apply_extend_swap _ w, apply_extend_ofComplexManifold hJ,
+    SmoothAlmostComplexStructure.apply_apply, add_neg_cancel]
 
 /-- **The `(0,1)`-part of a torsion-free connection with `∇J = 0` is `∂bar`.** Let `cov` be a
 torsion-free connection on the real tangent bundle of a complex manifold whose covariant derivative

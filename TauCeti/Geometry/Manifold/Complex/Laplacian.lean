@@ -54,10 +54,15 @@ theorem four_mul_re_manifoldLeviForm_eq_hessian_add_of_leviCivita_hom_eq_zero
     (hJ : (cov).hom cov (J).toEndomorphism x = 0) (v : TangentSpace 𝓘(ℝ, E) x) :
     4 * (manifoldLeviForm E f x v v).re =
       Manifold.hessian 𝓘(ℝ, E) f x v v + Manifold.hessian 𝓘(ℝ, E) f x (J x v) (J x v) := by
+  have : IsManifold 𝓘(ℝ, E) (minSmoothness ℝ 2) M := by
+    rw [minSmoothness_of_isRCLikeNormedField]
+    infer_instance
+  have ht : (cov).IsTorsionFree := (CovariantDerivative.isTorsionFree_iff_torsion_eq_zero _).2
+    (CovariantDerivative.torsion_leviCivitaConnection_eq_zero 𝓘(ℝ, E))
   have hc : cov (chartExtend x (J x v)) x (J x v) =
       -cov (chartExtend x v) x v := by
     rw [CovariantDerivative.apply_extend_ofComplexManifold hJ,
-      CovariantDerivative.leviCivita_extend_swap x (J x v) v,
+      ht.apply_extend_swap (J x v) v,
       CovariantDerivative.apply_extend_ofComplexManifold hJ,
       SmoothAlmostComplexStructure.apply_apply]
   have hlev : (manifoldLeviForm E f x (v : E) (v : E)).re =

@@ -249,11 +249,8 @@ theorem linearizedCauchyRiemannOperator_differentialSection {x : S}
   refine ContinuousLinearMap.ext fun v ↦ ((Jf).fiberEquiv x).injective ?_
   let Y : Π y : S, TangentSpace 𝓘(ℝ, ℂ) y := fun y ↦ TangentSpace.complexToRealEquiv y (a y)
   have hY : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ).tangent
-      (fun y ↦ (Y y : TangentBundle 𝓘(ℝ, ℂ) S)) x := by
-    refine ((TangentBundle.contMDiff_restrictScalarsHomeomorph ℝ (𝕜' := ℂ) S 1).mdifferentiable
-      one_ne_zero _ |>.comp x ha).congr_of_eventuallyEq (.of_forall fun y ↦ ?_)
-    rw [Function.comp_apply, TangentBundle.restrictScalarsHomeomorph_apply,
-      ← TangentSpace.complexToRealEquiv_apply]
+      (fun y ↦ (Y y : TangentBundle 𝓘(ℝ, ℂ) S)) x :=
+    TangentSpace.mdifferentiableAt_complexToRealEquiv_apply ha
   rw [fiberEquiv_linearizedCauchyRiemannOperator_apply, ContinuousLinearMap.comp_apply,
     fiberEquiv_differentialSection_apply]
   simp only [fiberEquiv_differentialSection_apply]

@@ -140,14 +140,10 @@ private def dualValuedToZeroOne (x : M) (η : DualValuedCanonicalCovectors V x) 
     apply isZeroOneForm_iff.mpr
     intro v
     apply (hermitianRieszReal g hI x).injective
-    have hv :
-        (complexToRealEquiv x).symm ((J) x v) = I • (complexToRealEquiv x).symm v := by
-      apply (complexToRealEquiv x).injective
-      rw [TangentSpace.complexToRealEquiv_I_smul, ContinuousLinearEquiv.apply_symm_apply,
-        ContinuousLinearEquiv.apply_symm_apply]
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
-      ContinuousLinearEquiv.coe_coe, hv, map_smul, map_neg, hermitianRieszReal_smul_I,
-      _root_.neg_neg, ContinuousLinearEquiv.apply_symm_apply]⟩
+      ContinuousLinearEquiv.coe_coe, TangentSpace.complexToRealEquiv_symm_ofComplexManifold,
+      map_smul, map_neg, hermitianRieszReal_smul_I, _root_.neg_neg,
+      ContinuousLinearEquiv.apply_symm_apply]⟩
 
 private theorem dualValuedToZeroOne_apply (x : M) (η : DualValuedCanonicalCovectors V x)
     (v : TangentSpace 𝓘(ℝ, ℂ) x) :
