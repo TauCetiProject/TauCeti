@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.Hypersurface
 public import TauCeti.Analysis.PDE.FirstOrder.TransverseDerivative
+public import Mathlib.Analysis.ODE.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -480,11 +481,8 @@ theorem IsSoundNullHypersurface.sub_eq_smul_soundVector
     (e.contDiffOn_residualL.of_le (by exact_mod_cast le_top)) hU hV hu hmU hmV h₀ hp
   simp only [residualL_apply] at hker
   rw [hres, ← materialSymbol_apply] at hker
-  have hmem := LinearMap.mem_ker.2 hker.symm
-  rw [ker_materialSymbol (hmU p (h.subset hp)) (h.isFutureNullCovector_soundSpeed hp),
-    Submodule.mem_span_singleton] at hmem
-  obtain ⟨a, ha⟩ := hmem
-  rw [← ha, soundVector_def, Prod.smul_fst, smul_eq_mul, mul_one]
+  exact (materialSymbol_eq_zero_iff (hmU p (h.subset hp))
+    (h.isFutureNullCovector_soundSpeed hp)).1 hker.symm
 
 /-- The difference of the transverse derivatives of order `k` of two `C^(k+1)` fields is `C¹`. -/
 private theorem IsSoundNullHypersurface.contDiffOn_iteratedLieDerivWithin_sub
@@ -650,8 +648,9 @@ theorem IsSoundNullHypersurface.transport_sub
 
 /-- **The Riccati equation for the first transverse derivative of a solution.** On a sound-null
 hypersurface, write the transverse derivative of a solution as `L_u U = Z + α r`. Then the
-derivative of `α` along the null generator `L = (1, v - c N)` is `a α² + b α + c₀`. Here `A₀` is the
-derivative of `U` with the component `α r` removed, and
+derivative of `α` along the null generator `L = (1, v - c N)` is `a α² + b α + c₀` at every point of
+the hypersurface where `U` is `C²` within the region and `u`, `α` and `Z` are differentiable. Here
+`A₀` is the derivative of `U` with the component `α r` removed, and
 
 * `b = ζ (D_L u) - ζ (0, z) + |ζ'| dc(Z) - (ℓ · ℰ(D r) + ℓ · (ℰ'(U) r) A₀) / 2`, with `z` the
   velocity component of `Z`;
@@ -661,7 +660,7 @@ One can take for `α` the transverse derivative of the density. Then `Z` and `A�
 the restriction of `U` to the hypersurface, by
 `IsSolution.fderivWithin_sub_smulRight_eq`. -/
 theorem IsSolution.riccati (hsol : e.IsSolution D U) (h : e.IsSoundNullHypersurface U C D u ζ)
-    (hU : ContDiffOn ℝ 2 U D) (hu : ContDiffOn ℝ 1 u D) (hp : p ∈ C)
+    (hU : ContDiffWithinAt ℝ 2 U D p) (hu : DifferentiableWithinAt ℝ u D p) (hp : p ∈ C)
     {α : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}
     {Z : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
     (hα : DifferentiableWithinAt ℝ α D p) (hZ : DifferentiableWithinAt ℝ Z D p)
@@ -695,8 +694,8 @@ theorem IsSolution.riccati (hsol : e.IsSolution D U) (h : e.IsSoundNullHypersurf
     hsol.contDiffOn.differentiableOn one_ne_zero p hpD
   have hrd : DifferentiableWithinAt ℝ r D p := h.differentiableWithinAt_soundVector hUd hm hp
   have hLd : DifferentiableWithinAt ℝ (lieDerivWithin ℝ U u D) D p :=
-    (contDiffOn_lieDerivWithin hU hu h.uniqueDiffOn (by norm_num)).differentiableOn one_ne_zero p
-      hpD
+    differentiableWithinAt_lieDerivWithin ((hU.fderivWithin_right h.uniqueDiffOn (m := 1)
+      (by norm_num) hpD).differentiableWithinAt one_ne_zero) hu
   -- Differentiate the equations along `u`.
   have hzero : lieDerivWithin ℝ (fun q ↦ e.residualL (U q) (fderivWithin ℝ U D q)) u D p = 0 := by
     rw [lieDerivWithin_congr (h := 0) (fun q hq ↦ by
@@ -704,8 +703,7 @@ theorem IsSolution.riccati (hsol : e.IsSolution D U) (h : e.IsSoundNullHypersurf
       lieDerivWithin_zero_left, Pi.zero_apply]
   rw [lieDerivWithin_quasilinear h.uniqueDiffOn (h.subset_closure_interior hpD)
     ((e.contDiffOn_residualL.contDiffAt (e.isOpen_setOf_mem_domain.mem_nhds hm)).differentiableAt
-      (by simp)) (hU p hpD) (hu.differentiableOn one_ne_zero p hpD) hpD, residualL_apply,
-    ← residualVariation_def] at hzero
+      (by simp)) hU hu hpD, residualL_apply, ← residualVariation_def] at hzero
   have hDL : e.innerExpression (U p) (ζ p) (fderivWithin ℝ (lieDerivWithin ℝ U u D) D p) =
       e.innerExpression (U p) (ζ p) (fderivWithin ℝ Z D p) +
         (α p * e.innerExpression (U p) (ζ p) (fderivWithin ℝ r D p) +
@@ -735,8 +733,7 @@ theorem IsSolution.riccati (hsol : e.IsSolution D U) (h : e.IsSoundNullHypersurf
 agree on a sound-null hypersurface, then their derivatives `D U - ζ ⊗ (L_u ρ) r` agree at its
 points, and so do the transverse derivatives `L_u U - (L_u ρ) r`. -/
 theorem IsSolution.fderivWithin_sub_smulRight_eq (hU : e.IsSolution D U) (hV : e.IsSolution D V)
-    (h : e.IsSoundNullHypersurface U C D u ζ) (hu : ContinuousOn u D) (hUV : EqOn V U C)
-    (hp : p ∈ C) :
+    (h : e.IsSoundNullHypersurface U C D u ζ) (hUV : EqOn V U C) (hp : p ∈ C) :
     fderivWithin ℝ V D p - (ζ p).smulRight ((lieDerivWithin ℝ V u D p).1 •
           e.soundVector (V p) (waveNormal (ζ p))) =
         fderivWithin ℝ U D p - (ζ p).smulRight ((lieDerivWithin ℝ U u D p).1 •
@@ -746,23 +743,24 @@ theorem IsSolution.fderivWithin_sub_smulRight_eq (hU : e.IsSolution D U) (hV : e
         lieDerivWithin ℝ U u D p -
           (lieDerivWithin ℝ U u D p).1 • e.soundVector (U p) (waveNormal (ζ p)) := by
   have hpD := h.subset hp
-  have hsmul := h.sub_eq_smul_soundVector (k := 0) (by simpa using hU.contDiffOn)
-    (by simpa using hV.contDiffOn) (by simpa using hu) hU.mem_domain hV.mem_domain
-    (fun j hj ↦ by
-      obtain rfl : j = 0 := by omega
-      simpa only [iteratedLieDerivWithin_zero] using hUV) hp
-    (by simp only [iteratedLieDerivWithin_zero, hU.residual_eq_zero hpD, hV.residual_eq_zero hpD,
-      sub_self])
-  simp only [zero_add, iteratedLieDerivWithin_one, Prod.fst_sub, sub_smul] at hsmul
+  have hd := h.isTransverseConormal.fderivWithin_sub_eq_smulRight h.subset (h.uniqueDiffOn p hpD)
+    hUV hp (hV.contDiffOn.differentiableOn one_ne_zero p hpD)
+    (hU.contDiffOn.differentiableOn one_ne_zero p hpD)
+  -- The difference of the equations says that `L_u V - L_u U` is in the kernel of the symbol.
+  have hker : e.materialSymbol (U p) (ζ p)
+      (lieDerivWithin ℝ V u D p - lieDerivWithin ℝ U u D p) = 0 := by
+    have hVp := hV.residual_eq_zero hpD
+    rw [hUV hp] at hVp
+    rw [materialSymbol_apply, ← hd, map_sub, hVp, hU.residual_eq_zero hpD, sub_self]
+  have hsmul := (materialSymbol_eq_zero_iff (hU.mem_domain p hpD)
+    (h.isFutureNullCovector_soundSpeed hp)).1 hker
+  rw [Prod.fst_sub, sub_smul] at hsmul
   have hL : lieDerivWithin ℝ V u D p -
         (lieDerivWithin ℝ V u D p).1 • e.soundVector (V p) (waveNormal (ζ p)) =
       lieDerivWithin ℝ U u D p -
         (lieDerivWithin ℝ U u D p).1 • e.soundVector (U p) (waveNormal (ζ p)) := by
     rw [hUV hp, sub_eq_sub_iff_sub_eq_sub]
     exact hsmul
-  have hd := h.isTransverseConormal.fderivWithin_sub_eq_smulRight h.subset (h.uniqueDiffOn p hpD)
-    hUV hp (hV.contDiffOn.differentiableOn one_ne_zero p hpD)
-    (hU.contDiffOn.differentiableOn one_ne_zero p hpD)
   refine ⟨?_, hL⟩
   rw [sub_eq_sub_iff_sub_eq_sub, hd]
   refine ContinuousLinearMap.ext fun w ↦ ?_
@@ -827,7 +825,7 @@ private theorem exists_continuousOn_fderivWithin_eq_mul (hU : e.IsSolution D U)
 
 /-- **The transverse derivatives of a solution are determined along the null generators.** Let `U`
 and `V` be classical solutions which agree on a sound-null hypersurface `C`, and let every point of
-`C` lie on a null generator, a curve in `C` with velocity `(1, v - c N)`, which meets a set `C₀`. If
+`C` lie on a null generator, an integral curve in `C` of `(1, v - c N)`, which meets a set `C₀`. If
 the transverse derivatives of `U` and `V` of order at most `m` agree on `C₀`, then they agree on
 `C`. For characteristic data `C₀` is the edge, from which the generators issue. -/
 theorem IsSolution.eqOn_iteratedLieDerivWithin (hU : e.IsSolution D U) (hV : e.IsSolution D V)
@@ -835,8 +833,8 @@ theorem IsSolution.eqOn_iteratedLieDerivWithin (hU : e.IsSolution D U) (hV : e.I
     {m : ℕ} (hUm : ContDiffOn ℝ (m + 1 : ℕ) U D) (hVm : ContDiffOn ℝ (m + 1 : ℕ) V D)
     (hu : ContDiffOn ℝ m u D) (hUV : EqOn V U C) {C₀ : Set (ℝ × EuclideanSpace ℝ (Fin n))}
     (hgen : ∀ q ∈ C, ∃ (a b : ℝ) (γ : ℝ → ℝ × EuclideanSpace ℝ (Fin n)), MapsTo γ (Icc a b) C ∧
-      (∀ τ ∈ Icc a b, HasDerivWithinAt γ (1, (U (γ τ)).2.1 -
-        e.soundSpeed ((U (γ τ)).1, (U (γ τ)).2.2) • waveNormal (ζ (γ τ))) (Icc a b) τ) ∧
+      IsIntegralCurveOn γ (fun _ q ↦ (1, (U q).2.1 -
+        e.soundSpeed ((U q).1, (U q).2.2) • waveNormal (ζ q))) (Icc a b) ∧
       (∃ τ ∈ Icc a b, γ τ ∈ C₀) ∧ ∃ τ ∈ Icc a b, γ τ = q)
     (h₀ : ∀ j ≤ m,
       EqOn (iteratedLieDerivWithin ℝ j V u D) (iteratedLieDerivWithin ℝ j U u D) C₀) :
@@ -867,10 +865,8 @@ theorem IsSolution.eqOn_iteratedLieDerivWithin (hU : e.IsSolution D U) (hV : e.I
     (hVm.of_le hk₁) (hu.of_le hk₃) hlow
   intro q hq
   obtain ⟨a, b, γ, hγC, hγ, ⟨τ₀, hτ₀, hτ₀C⟩, τ₁, hτ₁, rfl⟩ := hgen q hq
-  have hγ' : IsIntegralCurveOn γ (fun _ q ↦ ((1 : ℝ), (U q).2.1 -
-      e.soundSpeed ((U q).1, (U q).2.2) • waveNormal (ζ q))) (Icc a b) := hγ
   have hzero : β (γ τ₁) = 0 :=
-    (hγ'.apply_eq_zero_iff_of_norm_fderivWithin_le isPreconnected_Icc hγC h.subset
+    (hγ.apply_eq_zero_iff_of_norm_fderivWithin_le isPreconnected_Icc hγC h.subset
       (fun q hq ↦ hβ.differentiableOn one_ne_zero q (h.subset hq)) hM.norm
       (fun q hq ↦ by rw [hβM q hq, norm_mul]) hτ₀ hτ₁).2
         (by simp only [hβdef, h₀ (k + 1) hjm hτ₀C, sub_self, Prod.fst_zero])

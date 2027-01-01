@@ -38,7 +38,8 @@ derivative of the field up to multiples of `r`.
   `TauCeti.CompressibleEuler.EquationOfState.contDiffWithinAt_soundVector`: their regularity along
   families of states and covectors.
 * `TauCeti.CompressibleEuler.EquationOfState.comp_materialSymbol_eq_zero_iff` and
-  `TauCeti.CompressibleEuler.EquationOfState.ker_materialSymbol`: the two kernels.
+  `TauCeti.CompressibleEuler.EquationOfState.ker_materialSymbol`: the two kernels, and
+  `TauCeti.CompressibleEuler.EquationOfState.materialSymbol_eq_zero_iff` for the second one.
 * `TauCeti.CompressibleEuler.EquationOfState.innerExpression`: the inner expression, with the
   formula `TauCeti.CompressibleEuler.EquationOfState.innerExpression_eq`.
 * `TauCeti.CompressibleEuler.EquationOfState.innerExpression_congr`: it only involves the values of
@@ -236,6 +237,17 @@ theorem ker_materialSymbol (hU : (U.1, U.2.2) ∈ e.domain)
   · simp only [Prod.smul_snd, Prod.smul_fst, smul_smul]
     exact hy'.symm
   · simp [hs]
+
+/-- At an admissible state and a future null covector, a vector is in the kernel of the symbol
+exactly when it is the multiple of `r` by its density component. -/
+theorem materialSymbol_eq_zero_iff (hU : (U.1, U.2.2) ∈ e.domain)
+    (hζ : IsFutureNullCovector (e.soundSpeed (U.1, U.2.2), U.2.1) ζ)
+    {Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ} :
+    e.materialSymbol U ζ Y = 0 ↔ Y = Y.1 • e.soundVector U (waveNormal ζ) := by
+  rw [← LinearMap.mem_ker, ker_materialSymbol hU hζ, Submodule.mem_span_singleton]
+  refine ⟨?_, fun h ↦ ⟨Y.1, h.symm⟩⟩
+  rintro ⟨a, rfl⟩
+  rw [soundVector_def, Prod.smul_fst, smul_eq_mul, mul_one]
 
 /-- The algebra behind `soundCovector_materialSymbol`, with `m = ⟪N, y⟫`. -/
 private theorem soundCovector_algebra {c ρ : ℝ} (hc : c ≠ 0) (hρ : ρ ≠ 0) (S r m σ : ℝ) :

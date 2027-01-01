@@ -230,13 +230,13 @@ theorem riccatiCoefficient_halfSquare :
 
 /-- **The Riccati equation next to a constant state.** If a solution is equal to the constant state
 `(1, 0)` on a sound-null hypersurface with conormal `dt - dx`, then its time derivative `α = ∂ₜρ`
-satisfies `(∂ₜ + ∂ₓ) α = (3 / 2) α²` there. -/
+satisfies `(∂ₜ + ∂ₓ) α = (3 / 2) α²` at the points of the hypersurface where the solution is `C²`. -/
 theorem riccati_halfSquare {C D : Set (ℝ × EuclideanSpace ℝ (Fin 1))}
     {U : ℝ × EuclideanSpace ℝ (Fin 1) → ℝ × EuclideanSpace ℝ (Fin 1) × ℝ}
     (hsol : halfSquare.toEquationOfState.IsSolution D U)
     (h : halfSquare.toEquationOfState.IsSoundNullHypersurface U C D (fun _ ↦ (1, 0)) fun _ ↦ ζ₁)
-    (hU : ContDiffOn ℝ 2 U D) (hUC : EqOn U (fun _ ↦ (1, 0, 0)) C)
-    {p : ℝ × EuclideanSpace ℝ (Fin 1)} (hp : p ∈ C) :
+    (hUC : EqOn U (fun _ ↦ (1, 0, 0)) C) {p : ℝ × EuclideanSpace ℝ (Fin 1)} (hp : p ∈ C)
+    (hU : ContDiffWithinAt ℝ 2 U D p) :
     fderivWithin ℝ (fun q ↦ (lieDerivWithin ℝ U (fun _ ↦ (1, 0)) D q).1) D p (1, e₁) =
       3 / 2 * (lieDerivWithin ℝ U (fun _ ↦ (1, 0)) D p).1 ^ 2 := by
   have hconst : halfSquare.toEquationOfState.IsSolution D fun _ ↦ (1, 0, 0) :=
@@ -246,18 +246,18 @@ theorem riccati_halfSquare {C D : Set (ℝ × EuclideanSpace ℝ (Fin 1))}
       exact ⟨one_pos, mem_univ _⟩)
   have hpD := h.subset hp
   have hdet (q) (hq : q ∈ C) := hconst.fderivWithin_sub_smulRight_eq hsol (h.congr hUC.symm)
-    continuousOn_const hUC hq
+    hUC hq
   simp only [fderivWithin_const_apply, lieDerivWithin_const, Pi.zero_apply, Prod.fst_zero,
     zero_smul, ContinuousLinearMap.smulRight_zero, sub_zero] at hdet
-  have hL : ContDiffOn ℝ 1 (lieDerivWithin ℝ U (fun _ ↦ (1, 0)) D) D :=
-    contDiffOn_lieDerivWithin hU contDiffOn_const h.uniqueDiffOn (by norm_num)
+  have hL : DifferentiableWithinAt ℝ (lieDerivWithin ℝ U (fun _ ↦ (1, 0)) D) D p :=
+    (contDiffWithinAt_lieDerivWithin (m := 1) hU contDiffWithinAt_const h.uniqueDiffOn
+      (by norm_num) hpD).differentiableWithinAt one_ne_zero
   have hr : DifferentiableWithinAt ℝ (fun q ↦ halfSquare.toEquationOfState.soundVector (U q)
       (waveNormal ζ₁)) D p :=
     h.differentiableWithinAt_soundVector
       (hsol.contDiffOn.differentiableOn one_ne_zero p (h.subset hp))
       (hsol.mem_domain p (h.subset hp)) hp
-  have hric := hsol.riccati h hU contDiffOn_const hp (Z := fun _ ↦ 0)
-    (hL.fst.differentiableOn one_ne_zero p hpD) (differentiableWithinAt_const _)
+  have hric := hsol.riccati h hU (differentiableWithinAt_const _) hp (Z := fun _ ↦ 0) hL.fst (differentiableWithinAt_const _)
     (fun q hq ↦ by rw [zero_add]; exact sub_eq_zero.1 (hdet q hq).2) rfl
   rw [(hdet p hp).1, h.innerExpression_fderivWithin_congr (hsol.mem_domain p hpD) hp hr
     (Y := fun _ ↦ halfSquare.toEquationOfState.soundVector (1, 0, 0) (waveNormal ζ₁))

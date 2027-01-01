@@ -31,15 +31,19 @@ commutes with them up to the derivative of `u`, where the second derivative of `
 * `TauCeti.iteratedLieDerivWithin`: its iterates.
 * `TauCeti.lieDerivWithin_clm_apply`, `TauCeti.iteratedLieDerivWithin_succ_clm_apply`: the Leibniz
   rule, and one step of it for the iterates.
-* `TauCeti.iteratedLieDerivWithin_congr`, `TauCeti.iteratedLieDerivWithin_inter`,
-  `TauCeti.iteratedLieDerivWithin_of_isOpen`: the iterates are local, and on an open set they are
-  the iterates of `TauCeti.lieDeriv`.
+* `Filter.EventuallyEq.iteratedLieDerivWithin`, `TauCeti.iteratedLieDerivWithin_congr`,
+  `TauCeti.iteratedLieDerivWithin_inter`, `TauCeti.iteratedLieDerivWithin_of_isOpen`: the iterates
+  are local, and on an open set they are the iterates of `TauCeti.lieDeriv`.
 * `TauCeti.lieDerivWithin_fderivWithin`,
   `TauCeti.lieDerivWithin_fderivWithin_of_contDiffWithinAt`: the commutation rule with the
   derivative.
 * `ContinuousLinearMap.iteratedLieDerivWithin_comp_left`: the iterates commute with a continuous
   linear map.
-* `TauCeti.contDiffOn_iteratedLieDerivWithin`: regularity of the iterates.
+* `TauCeti.contDiffWithinAt_iteratedLieDerivWithin`, `TauCeti.contDiffOn_iteratedLieDerivWithin`:
+  regularity of the iterates.
+
+The rules for the iterates at a point `y` of `s` only assume that the maps and the field are smooth
+within `s` at `y`.
 -/
 
 public section
@@ -124,15 +128,24 @@ theorem lieDerivWithin_congr (hgh : EqOn g h s) (huv : u y = v y) (hy : y ∈ s)
     lieDerivWithin 𝕜 g u s y = lieDerivWithin 𝕜 h v s y := by
   rw [lieDerivWithin_apply, lieDerivWithin_apply, fderivWithin_congr hgh (hgh hy), huv]
 
-/-- On `s`, the iterated Lie derivatives within `s` only depend on the values of the map and of the
-field on `s`. -/
-theorem iteratedLieDerivWithin_congr (hgh : EqOn g h s) (huv : EqOn u v s) (k : ℕ) :
-    EqOn (iteratedLieDerivWithin 𝕜 k g u s) (iteratedLieDerivWithin 𝕜 k h v s) s := by
+/-- If two maps and two fields agree near `y` within `s`, then so do the iterated Lie derivatives
+within `s`. -/
+theorem _root_.Filter.EventuallyEq.iteratedLieDerivWithin (hgh : g =ᶠ[𝓝[s] y] h)
+    (huv : u =ᶠ[𝓝[s] y] v) (k : ℕ) :
+    iteratedLieDerivWithin 𝕜 k g u s =ᶠ[𝓝[s] y] iteratedLieDerivWithin 𝕜 k h v s := by
   induction k with
   | zero => exact hgh
   | succ k ih =>
-    simp only [iteratedLieDerivWithin_succ]
-    exact fun y hy ↦ lieDerivWithin_congr ih (huv hy) hy
+    filter_upwards [ih.fderivWithin (𝕜 := 𝕜), huv] with z hz huvz
+    rw [iteratedLieDerivWithin_succ, iteratedLieDerivWithin_succ, lieDerivWithin_apply,
+      lieDerivWithin_apply, hz, huvz]
+
+/-- On `s`, the iterated Lie derivatives within `s` only depend on the values of the map and of the
+field on `s`. -/
+theorem iteratedLieDerivWithin_congr (hgh : EqOn g h s) (huv : EqOn u v s) (k : ℕ) :
+    EqOn (iteratedLieDerivWithin 𝕜 k g u s) (iteratedLieDerivWithin 𝕜 k h v s) s := fun _ hy ↦
+  ((hgh.eventuallyEq_of_mem self_mem_nhdsWithin).iteratedLieDerivWithin
+    (huv.eventuallyEq_of_mem self_mem_nhdsWithin) k).eq_of_nhdsWithin hy
 
 /-- The Lie derivative within a set at `y` does not change when the set is intersected with a
 neighborhood of `y`. -/
@@ -274,29 +287,62 @@ theorem lieDerivWithin_fderivWithin_of_contDiffWithinAt {n : ℕ∞ω} (hs : Uni
     ((hg.fderivWithin_right hs h2 hy).differentiableWithinAt one_ne_zero) hu
     (hg.isSymmSndFDerivWithinAt hn hs hyi hy)
 
+/-- The Lie derivative within `s` is differentiable at a point where the derivative of the map and
+the field are. -/
+theorem differentiableWithinAt_lieDerivWithin
+    (hg : DifferentiableWithinAt 𝕜 (fderivWithin 𝕜 g s) s y)
+    (hu : DifferentiableWithinAt 𝕜 u s y) :
+    DifferentiableWithinAt 𝕜 (lieDerivWithin 𝕜 g u s) s y :=
+  hg.clm_apply hu
+
+/-- On a set of unique differentiability, the Lie derivative is `C^m` at a point where the map is
+`C^(m+1)` and the field is `C^m`. -/
+theorem contDiffWithinAt_lieDerivWithin {m n : ℕ∞ω} (hg : ContDiffWithinAt 𝕜 n g s y)
+    (hu : ContDiffWithinAt 𝕜 m u s y) (hs : UniqueDiffOn 𝕜 s) (hmn : m + 1 ≤ n) (hy : y ∈ s) :
+    ContDiffWithinAt 𝕜 m (lieDerivWithin 𝕜 g u s) s y :=
+  (hg.fderivWithin_right hs hmn hy).clm_apply hu
+
 /-- On a set of unique differentiability, the Lie derivative of a `C^(m+1)` map along a `C^m` field
 is `C^m`. -/
 theorem contDiffOn_lieDerivWithin {m n : ℕ∞ω} (hg : ContDiffOn 𝕜 n g s) (hu : ContDiffOn 𝕜 m u s)
     (hs : UniqueDiffOn 𝕜 s) (hmn : m + 1 ≤ n) : ContDiffOn 𝕜 m (lieDerivWithin 𝕜 g u s) s :=
-  (hg.fderivWithin hs hmn).clm_apply hu
+  fun y hy ↦ contDiffWithinAt_lieDerivWithin (hg y hy) (hu y hy) hs hmn hy
 
-/-- On a set of unique differentiability, the `k`-th Lie derivative of a `C^(m+k)` map along a field
-of class `C^(m+k-1)` is `C^m`. -/
-theorem contDiffOn_iteratedLieDerivWithin {k : ℕ} {m n : ℕ∞ω} (hg : ContDiffOn 𝕜 (m + k) g s)
-    (hu : ContDiffOn 𝕜 n u s) (hs : UniqueDiffOn 𝕜 s) (hn : m + k ≤ n + 1) :
-    ContDiffOn 𝕜 m (iteratedLieDerivWithin 𝕜 k g u s) s := by
+/-- On a set of unique differentiability, the `k`-th Lie derivative is `C^m` at a point where the
+map is `C^(m+k)` and the field is `C^(m+k-1)`. -/
+theorem contDiffWithinAt_iteratedLieDerivWithin {k : ℕ} {m n : ℕ∞ω}
+    (hg : ContDiffWithinAt 𝕜 (m + k) g s y) (hu : ContDiffWithinAt 𝕜 n u s y)
+    (hs : UniqueDiffOn 𝕜 s) (hn : m + k ≤ n + 1) (hy : y ∈ s) :
+    ContDiffWithinAt 𝕜 m (iteratedLieDerivWithin 𝕜 k g u s) s y := by
   induction k generalizing g with
   | zero => simpa only [iteratedLieDerivWithin_zero, Nat.cast_zero, add_zero] using hg
   | succ k ih =>
     rw [Nat.cast_add_one, ← add_assoc] at hg hn
     have hn' : m + k ≤ n := ENat.withTop_add_one_le_add_one_iff.1 hn
     rw [iteratedLieDerivWithin_succ']
-    exact ih (contDiffOn_lieDerivWithin hg (hu.of_le hn') hs le_rfl) (hn'.trans le_self_add)
+    exact ih (contDiffWithinAt_lieDerivWithin hg (hu.of_le hn') hs le_rfl hy)
+      (hn'.trans le_self_add)
+
+/-- On a set of unique differentiability, the `k`-th Lie derivative of a `C^(m+k)` map along a field
+of class `C^(m+k-1)` is `C^m`. -/
+theorem contDiffOn_iteratedLieDerivWithin {k : ℕ} {m n : ℕ∞ω} (hg : ContDiffOn 𝕜 (m + k) g s)
+    (hu : ContDiffOn 𝕜 n u s) (hs : UniqueDiffOn 𝕜 s) (hn : m + k ≤ n + 1) :
+    ContDiffOn 𝕜 m (iteratedLieDerivWithin 𝕜 k g u s) s :=
+  fun y hy ↦ contDiffWithinAt_iteratedLieDerivWithin (hg y hy) (hu y hy) hs hn hy
+
+/-- A map which is `C^(k+1)` within `s` at a point of `s` is differentiable within `s` at the nearby
+points of `s`. -/
+private theorem eventually_differentiableWithinAt {k : ℕ}
+    (hg : ContDiffWithinAt 𝕜 (k + 1 : ℕ) g s y) (hy : y ∈ s) :
+    ∀ᶠ z in 𝓝[s] y, DifferentiableWithinAt 𝕜 g s z := by
+  have h := hg.eventually (by simp)
+  rw [insert_eq_of_mem hy] at h
+  exact h.mono fun z hz ↦ hz.differentiableWithinAt (by exact_mod_cast k.succ_ne_zero)
 
 /-- The iterated Lie derivatives of a sum. -/
-theorem iteratedLieDerivWithin_add {k : ℕ} {n : ℕ∞ω} (hg : ContDiffOn 𝕜 k g s)
-    (hh : ContDiffOn 𝕜 k h s) (hu : ContDiffOn 𝕜 n u s) (hs : UniqueDiffOn 𝕜 s) (hn : k ≤ n + 1)
-    (hy : y ∈ s) :
+theorem iteratedLieDerivWithin_add {k : ℕ} {n : ℕ∞ω} (hg : ContDiffWithinAt 𝕜 k g s y)
+    (hh : ContDiffWithinAt 𝕜 k h s y) (hu : ContDiffWithinAt 𝕜 n u s y) (hs : UniqueDiffOn 𝕜 s)
+    (hn : k ≤ n + 1) (hy : y ∈ s) :
     iteratedLieDerivWithin 𝕜 k (fun z ↦ g z + h z) u s y =
       iteratedLieDerivWithin 𝕜 k g u s y + iteratedLieDerivWithin 𝕜 k h u s y := by
   induction k generalizing g h with
@@ -304,38 +350,39 @@ theorem iteratedLieDerivWithin_add {k : ℕ} {n : ℕ∞ω} (hg : ContDiffOn �
   | succ k ih =>
     have hk : ((k : ℕ∞ω) + 1) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast le_rfl
     have hkn : (k : ℕ∞ω) ≤ n := ENat.withTop_add_one_le_add_one_iff.1 (by exact_mod_cast hn)
-    have hu' : ContDiffOn 𝕜 k u s := hu.of_le hkn
-    have h1 : ((k + 1 : ℕ) : ℕ∞ω) ≠ 0 := by exact_mod_cast k.succ_ne_zero
+    have hu' : ContDiffWithinAt 𝕜 k u s y := hu.of_le hkn
     simp only [iteratedLieDerivWithin_succ']
-    rw [← ih (contDiffOn_lieDerivWithin hg hu' hs hk) (contDiffOn_lieDerivWithin hh hu' hs hk)
-      (hkn.trans le_self_add)]
-    exact iteratedLieDerivWithin_congr (fun z hz ↦ lieDerivWithin_add (hs z hz)
-      (hg.differentiableOn h1 z hz) (hh.differentiableOn h1 z hz)) (eqOn_refl u s) k hy
+    rw [← ih (contDiffWithinAt_lieDerivWithin hg hu' hs hk hy)
+      (contDiffWithinAt_lieDerivWithin hh hu' hs hk hy) (hkn.trans le_self_add)]
+    refine (Filter.EventuallyEq.iteratedLieDerivWithin ?_ .rfl k).eq_of_nhdsWithin hy
+    filter_upwards [eventually_differentiableWithinAt hg hy,
+      eventually_differentiableWithinAt hh hy, self_mem_nhdsWithin] with z hgz hhz hz
+    exact lieDerivWithin_add (hs z hz) hgz hhz
 
 /-- **One step of the iterated Leibniz rule**:
 `L_u^(k+1) (A g) = L_u^k (A (L_u g)) + L_u^k ((L_u A) g)`. -/
 theorem iteratedLieDerivWithin_succ_clm_apply {k : ℕ} {A : E → F →L[𝕜] G}
-    (hs : UniqueDiffOn 𝕜 s) (hA : ContDiffOn 𝕜 (k + 1 : ℕ) A s) (hg : ContDiffOn 𝕜 (k + 1 : ℕ) g s)
-    (hu : ContDiffOn 𝕜 k u s) (hy : y ∈ s) :
+    (hs : UniqueDiffOn 𝕜 s) (hA : ContDiffWithinAt 𝕜 (k + 1 : ℕ) A s y)
+    (hg : ContDiffWithinAt 𝕜 (k + 1 : ℕ) g s y) (hu : ContDiffWithinAt 𝕜 k u s y) (hy : y ∈ s) :
     iteratedLieDerivWithin 𝕜 (k + 1) (fun z ↦ A z (g z)) u s y =
       iteratedLieDerivWithin 𝕜 k (fun z ↦ A z (lieDerivWithin 𝕜 g u s z)) u s y +
         iteratedLieDerivWithin 𝕜 k (fun z ↦ lieDerivWithin 𝕜 A u s z (g z)) u s y := by
   have hk : ((k : ℕ∞ω) + 1) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast le_rfl
   have hk' : (k : ℕ∞ω) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast k.le_succ
-  have h1 : ((k + 1 : ℕ) : ℕ∞ω) ≠ 0 := by exact_mod_cast k.succ_ne_zero
-  have hsum : EqOn (lieDerivWithin 𝕜 (fun z ↦ A z (g z)) u s)
-      (fun z ↦ A z (lieDerivWithin 𝕜 g u s z) + lieDerivWithin 𝕜 A u s z (g z)) s :=
-    fun z hz ↦ lieDerivWithin_clm_apply (hs z hz) (hA.differentiableOn h1 z hz)
-      (hg.differentiableOn h1 z hz)
-  rw [iteratedLieDerivWithin_succ', iteratedLieDerivWithin_congr hsum (eqOn_refl u s) k hy]
+  have hsum : lieDerivWithin 𝕜 (fun z ↦ A z (g z)) u s =ᶠ[𝓝[s] y]
+      fun z ↦ A z (lieDerivWithin 𝕜 g u s z) + lieDerivWithin 𝕜 A u s z (g z) := by
+    filter_upwards [eventually_differentiableWithinAt hA hy,
+      eventually_differentiableWithinAt hg hy, self_mem_nhdsWithin] with z hAz hgz hz
+    exact lieDerivWithin_clm_apply (hs z hz) hAz hgz
+  rw [iteratedLieDerivWithin_succ', (hsum.iteratedLieDerivWithin .rfl k).eq_of_nhdsWithin hy]
   exact iteratedLieDerivWithin_add
-    ((hA.of_le hk').clm_apply (contDiffOn_lieDerivWithin hg hu hs hk))
-    ((contDiffOn_lieDerivWithin hA hu hs hk).clm_apply (hg.of_le hk')) hu hs le_self_add hy
+    ((hA.of_le hk').clm_apply (contDiffWithinAt_lieDerivWithin hg hu hs hk hy))
+    ((contDiffWithinAt_lieDerivWithin hA hu hs hk hy).clm_apply (hg.of_le hk')) hu hs le_self_add hy
 
 /-- Iterated Lie derivatives commute with a fixed continuous linear map. -/
 theorem _root_.ContinuousLinearMap.iteratedLieDerivWithin_comp_left {k : ℕ} {n : ℕ∞ω}
-    (L : F →L[𝕜] G) (hg : ContDiffOn 𝕜 k g s) (hu : ContDiffOn 𝕜 n u s) (hs : UniqueDiffOn 𝕜 s)
-    (hn : k ≤ n + 1) (hy : y ∈ s) :
+    (L : F →L[𝕜] G) (hg : ContDiffWithinAt 𝕜 k g s y) (hu : ContDiffWithinAt 𝕜 n u s y)
+    (hs : UniqueDiffOn 𝕜 s) (hn : k ≤ n + 1) (hy : y ∈ s) :
     iteratedLieDerivWithin 𝕜 k (fun z ↦ L (g z)) u s y =
       L (iteratedLieDerivWithin 𝕜 k g u s y) := by
   induction k generalizing g with
@@ -343,18 +390,16 @@ theorem _root_.ContinuousLinearMap.iteratedLieDerivWithin_comp_left {k : ℕ} {n
   | succ k ih =>
     have hk : ((k : ℕ∞ω) + 1) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast le_rfl
     have hkn : (k : ℕ∞ω) ≤ n := ENat.withTop_add_one_le_add_one_iff.1 (by exact_mod_cast hn)
-    have hu' : ContDiffOn 𝕜 k u s := hu.of_le hkn
-    have h1 : ((k + 1 : ℕ) : ℕ∞ω) ≠ 0 := by exact_mod_cast k.succ_ne_zero
     simp only [iteratedLieDerivWithin_succ']
-    rw [← ih (contDiffOn_lieDerivWithin hg hu' hs hk) (hkn.trans le_self_add)]
-    exact iteratedLieDerivWithin_congr (fun z hz ↦ by
-      rw [lieDerivWithin_comp (hs z hz) L.differentiableAt (hg.differentiableOn h1 z hz),
-        L.fderiv]) (eqOn_refl u s) k hy
+    rw [← ih (contDiffWithinAt_lieDerivWithin hg (hu.of_le hkn) hs hk hy) (hkn.trans le_self_add)]
+    refine (Filter.EventuallyEq.iteratedLieDerivWithin ?_ .rfl k).eq_of_nhdsWithin hy
+    filter_upwards [eventually_differentiableWithinAt hg hy, self_mem_nhdsWithin] with z hgz hz
+    rw [lieDerivWithin_comp (hs z hz) L.differentiableAt hgz, L.fderiv]
 
 /-- The iterated Lie derivatives of a difference. -/
-theorem iteratedLieDerivWithin_sub {k : ℕ} {n : ℕ∞ω} (hg : ContDiffOn 𝕜 k g s)
-    (hh : ContDiffOn 𝕜 k h s) (hu : ContDiffOn 𝕜 n u s) (hs : UniqueDiffOn 𝕜 s) (hn : k ≤ n + 1)
-    (hy : y ∈ s) :
+theorem iteratedLieDerivWithin_sub {k : ℕ} {n : ℕ∞ω} (hg : ContDiffWithinAt 𝕜 k g s y)
+    (hh : ContDiffWithinAt 𝕜 k h s y) (hu : ContDiffWithinAt 𝕜 n u s y) (hs : UniqueDiffOn 𝕜 s)
+    (hn : k ≤ n + 1) (hy : y ∈ s) :
     iteratedLieDerivWithin 𝕜 k (fun z ↦ g z - h z) u s y =
       iteratedLieDerivWithin 𝕜 k g u s y - iteratedLieDerivWithin 𝕜 k h u s y := by
   have hsum := iteratedLieDerivWithin_add (hg.sub hh) hh hu hs hn hy
