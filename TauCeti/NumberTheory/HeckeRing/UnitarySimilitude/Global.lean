@@ -67,9 +67,12 @@ completely in `F`, are not covered: there the factors are `GL_m(F_w)` for unrami
   its local analogues.
 * `HeckeRing.UnitarySimilitude.globalRestrictAlgEquiv_ofFactorAlgHom`: restriction is
   compatible with the local restrictions.
+* `HeckeRing.UnitarySimilitude.ofFactorAlgHom_similitudeUnit_zpow`: the powers of `U_i` are the
+  images of those of the local unit `U_{q i}`.
 * `HeckeRing.UnitarySimilitude.globalLaurentAlgEquiv_symm_single_zero`,
-  `HeckeRing.UnitarySimilitude.globalLaurentAlgEquiv_symm_single_single`: the inverse of the
-  Laurent presentation on constants and on powers of the variables.
+  `HeckeRing.UnitarySimilitude.globalLaurentAlgEquiv_symm_single_single`,
+  `HeckeRing.UnitarySimilitude.globalLaurentAlgEquiv_symm_single_single_mk`: the inverse of the
+  Laurent presentation on constants, on powers of the variables and on monomials.
 * `HeckeRing.UnitarySimilitude.coeff_globalLaurentAlgEquiv_apply_mk`: the coefficients of the
   Laurent presentation are the values of functions.
 * `HeckeRing.UnitarySimilitude.globalSimilitudeUnit_zpow_apply_mk_one`: `U_i ^ n` restricts to `0`
@@ -193,11 +196,11 @@ theorem ofGlobalUnitaryAlgHom_injective : Function.Injective (ofGlobalUnitaryAlg
 
 /-- **The embedding of the Hecke ring of the unitary group is compatible with the local ones.** -/
 @[simp]
-theorem ofGlobalUnitaryAlgHom_ofFactorAlgHom [DecidableEq ι] (i : ι)
-    (f : UnitaryHeckeRing (W i) m (q i) R) :
+theorem ofGlobalUnitaryAlgHom_ofFactorAlgHom (i : ι) (f : UnitaryHeckeRing (W i) m (q i) R) :
     ofGlobalUnitaryAlgHom W m q R (HeckeCosetModule.ofFactorAlgHom R i f) =
       HeckeCosetModule.ofFactorAlgHom (H := fun i ↦ similitudeInt (W i) m (q i)) R i
         (HeckeCosetModule.inlAlgHom (unitFiltration ℚ_[q i] 0) R f) := by
+  classical
   induction f using HeckeCosetModule.induction_linear with
   | h0 => simp only [map_zero]
   | hadd _ _ ih₁ ih₂ => simp only [map_add, ih₁, ih₂]
@@ -267,10 +270,6 @@ theorem globalRestrictAlgEquiv_apply_mk (F : globalUnitSimilitudeSubalgebra W m 
     ofGlobalUnitaryAlgHom_apply_mk_of_forall_norm_eq_one R _ (by simp)]
   exact congrArg _ (HeckeCoset.mk_congr_val (by rw [MulEquiv.apply_symm_apply]))
 
-section Local
-
-variable [DecidableEq ι]
-
 variable {W m q} in
 /-- A local function supported on unit similitudes is supported on unit similitudes globally. -/
 theorem ofFactorAlgHom_mem_globalUnitSimilitudeSubalgebra {i : ι}
@@ -324,30 +323,52 @@ noncomputable def globalSimilitudeUnit (i : ι) : (GlobalSimilitudeHeckeRing W m
   Units.map (HeckeCosetModule.ofFactorAlgHom (H := fun i ↦ similitudeInt (W i) m (q i)) R i :
     _ →* GlobalSimilitudeHeckeRing W m q R) (similitudeUnit (W i) m (q i) R)
 
+/-- **The global unit `U_i` comes from the local one**: the embedding of the local Hecke ring at `i`
+sends `U_{q i} ^ n` to `U_i ^ n`, for every integer `n`. -/
+@[simp]
+theorem ofFactorAlgHom_similitudeUnit_zpow (i : ι) (n : ℤ) :
+    HeckeCosetModule.ofFactorAlgHom (H := fun i ↦ similitudeInt (W i) m (q i)) R i
+        (↑(similitudeUnit (W i) m (q i) R ^ n) : SimilitudeHeckeRing (W i) m (q i) R) =
+      ↑(globalSimilitudeUnit W m q R i ^ n) := by
+  rw [globalSimilitudeUnit, ← map_zpow]
+  exact (Units.coe_map _ _).symm
+
+/-- The embedding of the local Hecke ring at `i` sends `U_{q i}` to `U_i`. -/
+@[simp]
+theorem ofFactorAlgHom_similitudeUnit (i : ι) :
+    HeckeCosetModule.ofFactorAlgHom (H := fun i ↦ similitudeInt (W i) m (q i)) R i
+        (similitudeUnit (W i) m (q i) R : SimilitudeHeckeRing (W i) m (q i) R) =
+      globalSimilitudeUnit W m q R i := by
+  simpa only [zpow_one] using ofFactorAlgHom_similitudeUnit_zpow W m q R i 1
+
+/-- The embedding of the local Hecke ring at `i` sends `U_{q i}⁻¹` to `U_i⁻¹`. -/
+@[simp]
+theorem ofFactorAlgHom_similitudeUnit_inv (i : ι) :
+    HeckeCosetModule.ofFactorAlgHom (H := fun i ↦ similitudeInt (W i) m (q i)) R i
+        (↑(similitudeUnit (W i) m (q i) R)⁻¹ : SimilitudeHeckeRing (W i) m (q i) R) =
+      ↑(globalSimilitudeUnit W m q R i)⁻¹ := by
+  simpa only [_root_.zpow_neg_one] using ofFactorAlgHom_similitudeUnit_zpow W m q R i (-1)
+
 /-- `U_i ^ n` is the double coset of the element with coordinate `(1, q i ^ n)` at `i` and `1`
 elsewhere. -/
-theorem val_globalSimilitudeUnit_zpow (i : ι) (n : ℤ) :
+theorem val_globalSimilitudeUnit_zpow [DecidableEq ι] (i : ι) (n : ℤ) :
     (↑(globalSimilitudeUnit W m q R i ^ n) : GlobalSimilitudeHeckeRing W m q R) =
       HeckeCosetModule.single R (HeckeCoset.mk (globalSimilitudeInt W m q)
         (globalSimilitudeInt W m q) ⟨RestrictedProduct.mulSingle
           (fun i ↦ similitudeInt (W i) m (q i)) i (1, padicPrimeUnit (q i) ^ n),
             Submonoid.mem_top _⟩) 1 := by
-  rw [globalSimilitudeUnit, ← map_zpow, Units.coe_map]
-  exact (congrArg (HeckeCosetModule.ofFactorAlgHom R i)
-    (val_similitudeUnit_zpow (W i) m (q i) R n)).trans
-      (HeckeCosetModule.ofFactorAlgHom_single_mk R i _ 1)
+  rw [← ofFactorAlgHom_similitudeUnit_zpow, val_similitudeUnit_zpow,
+    HeckeCosetModule.ofFactorAlgHom_single_mk]
 
 /-- `U_i` is the double coset of the element with coordinate `(1, q i)` at `i` and `1`
 elsewhere. -/
-theorem val_globalSimilitudeUnit (i : ι) :
+theorem val_globalSimilitudeUnit [DecidableEq ι] (i : ι) :
     (globalSimilitudeUnit W m q R i : GlobalSimilitudeHeckeRing W m q R) =
       HeckeCosetModule.single R (HeckeCoset.mk (globalSimilitudeInt W m q)
         (globalSimilitudeInt W m q) ⟨RestrictedProduct.mulSingle
           (fun i ↦ similitudeInt (W i) m (q i)) i (1, padicPrimeUnit (q i)),
             Submonoid.mem_top _⟩) 1 := by
   simpa only [zpow_one] using val_globalSimilitudeUnit_zpow W m q R i 1
-
-end Local
 
 /-! ### Inversion -/
 
@@ -402,10 +423,11 @@ theorem globalRestrictAlgEquiv_heckeLinearEquiv_inv (F : globalUnitSimilitudeSub
 open HeckeAntiInvolution in
 /-- **The involution induced by inversion sends `U_i ^ n` to `U_i ^ (-n)`.** -/
 @[simp]
-theorem heckeLinearEquiv_inv_globalSimilitudeUnit_zpow [DecidableEq ι] (i : ι) (n : ℤ) :
+theorem heckeLinearEquiv_inv_globalSimilitudeUnit_zpow (i : ι) (n : ℤ) :
     (HeckeAntiInvolution.inv (globalSimilitudeInt W m q)).heckeLinearEquiv R
         (↑(globalSimilitudeUnit W m q R i ^ n) : GlobalSimilitudeHeckeRing W m q R) =
       ↑(globalSimilitudeUnit W m q R i ^ (-n)) := by
+  classical
   rw [val_globalSimilitudeUnit_zpow, val_globalSimilitudeUnit_zpow, heckeLinearEquiv_single,
     onHeckeCoset_mk]
   refine congrArg (HeckeCosetModule.single R · 1) (HeckeCoset.mk_congr_val ?_)
@@ -413,7 +435,7 @@ theorem heckeLinearEquiv_inv_globalSimilitudeUnit_zpow [DecidableEq ι] (i : ι)
 
 /-- **The involution induced by inversion sends `U_i` to `U_i⁻¹`.** -/
 @[simp]
-theorem heckeLinearEquiv_inv_globalSimilitudeUnit [DecidableEq ι] (i : ι) :
+theorem heckeLinearEquiv_inv_globalSimilitudeUnit (i : ι) :
     (HeckeAntiInvolution.inv (globalSimilitudeInt W m q)).heckeLinearEquiv R
         (globalSimilitudeUnit W m q R i : GlobalSimilitudeHeckeRing W m q R) =
       ↑(globalSimilitudeUnit W m q R i)⁻¹ := by
@@ -526,6 +548,26 @@ theorem globalPrimeZPow_apply (n : ι →₀ ℤ) (i : ι) :
     globalPrimeZPow q n i = padicPrimeUnit (q i) ^ n i :=
   (rfl)
 
+/-- The family with all exponents `0` is the identity. -/
+@[simp]
+theorem globalPrimeZPow_zero : globalPrimeZPow q 0 = 1 :=
+  RestrictedProduct.ext _ _ fun i ↦ by simp
+
+/-- `globalPrimeZPow` sends sums of exponents to products. -/
+theorem globalPrimeZPow_add (n n' : ι →₀ ℤ) :
+    globalPrimeZPow q (n + n') = globalPrimeZPow q n * globalPrimeZPow q n' :=
+  RestrictedProduct.ext _ _ fun i ↦ by simp [_root_.zpow_add]
+
+/-- The family with the single exponent `k` at `i` is `q i ^ k` placed at `i`. -/
+@[simp]
+theorem globalPrimeZPow_single [DecidableEq ι] (i : ι) (k : ℤ) :
+    globalPrimeZPow q (Finsupp.single i k) = RestrictedProduct.mulSingle
+      (fun i ↦ unitFiltration ℚ_[q i] 0) i (padicPrimeUnit (q i) ^ k) := by
+  refine RestrictedProduct.ext _ _ fun j ↦ ?_
+  obtain rfl | hj := eq_or_ne j i
+  · simp
+  · simp [hj]
+
 /-- **The coefficients of the Laurent presentation**: the coefficient of the monomial with exponents
 `n` in the image of `F`, evaluated at `g`, is the value of `F` at the element with unitary component
 `g` and similitude `q i ^ n i` at every `i`. -/
@@ -538,6 +580,21 @@ theorem coeff_globalLaurentAlgEquiv_apply_mk (F : GlobalSimilitudeHeckeRing W m 
         ⟨(globalSimilitudeSplit W m q).symm (g, globalPrimeZPow q n), Submonoid.mem_top _⟩) := by
   rw [← coeff_globalLaurentAlgEquiv_valuation_apply_mk R F _ (n := n) (by simp)]
   exact congrArg _ (HeckeCoset.mk_congr_val (by rw [MulEquiv.apply_symm_apply]))
+
+/-- **The inverse of `globalLaurentAlgEquiv` on monomials**: the double coset of `g` times the
+monomial with exponents `n` goes to the double coset of the element with unitary component `g` and
+similitude `q i ^ n i` at every `i`. -/
+@[simp]
+theorem globalLaurentAlgEquiv_symm_single_single_mk (n : ι →₀ ℤ)
+    (g : (⊤ : Submonoid (GlobalUnitary W m q))) (a : R) :
+    (globalLaurentAlgEquiv W m q R).symm (AddMonoidAlgebra.single n (HeckeCosetModule.single R
+        (HeckeCoset.mk (globalUnitaryInt W m q) (globalUnitaryInt W m q) g) a)) =
+      HeckeCosetModule.single R (HeckeCoset.mk (globalSimilitudeInt W m q)
+        (globalSimilitudeInt W m q) ⟨(globalSimilitudeSplit W m q).symm (g, globalPrimeZPow q n),
+          Submonoid.mem_top _⟩) a := by
+  rw [AlgEquiv.symm_apply_eq, globalLaurentAlgEquiv_single_mk R _ a (n := n) (by simp)]
+  exact congrArg (fun D ↦ AddMonoidAlgebra.single n (HeckeCosetModule.single R D a))
+    (HeckeCoset.mk_congr_val (by rw [MulEquiv.apply_symm_apply]))
 
 /-- `globalLaurentAlgEquiv` sends the image of the Hecke ring of the unitary group to the
 constants. -/
@@ -573,10 +630,11 @@ theorem globalLaurentAlgEquiv_symm_single_zero (f : GlobalUnitaryHeckeRing W m q
 /-- **`globalLaurentAlgEquiv` sends `U_i ^ n` to the `n`-th power of the variable with index `i`**,
 for every integer `n`. -/
 @[simp]
-theorem globalLaurentAlgEquiv_globalSimilitudeUnit_zpow [DecidableEq ι] (i : ι) (n : ℤ) :
+theorem globalLaurentAlgEquiv_globalSimilitudeUnit_zpow (i : ι) (n : ℤ) :
     globalLaurentAlgEquiv W m q R
         (↑(globalSimilitudeUnit W m q R i ^ n) : GlobalSimilitudeHeckeRing W m q R) =
       AddMonoidAlgebra.single (Finsupp.single i n) 1 := by
+  classical
   rw [val_globalSimilitudeUnit_zpow, globalLaurentAlgEquiv_single_mk R _ 1
     (n := Finsupp.single i n) fun j ↦ ?_]
   · rw [HeckeCosetModule.one_def, HeckeCoset.one_def]
@@ -589,7 +647,7 @@ theorem globalLaurentAlgEquiv_globalSimilitudeUnit_zpow [DecidableEq ι] (i : ι
 
 /-- `globalLaurentAlgEquiv` sends `U_i` to the variable with index `i`. -/
 @[simp]
-theorem globalLaurentAlgEquiv_globalSimilitudeUnit [DecidableEq ι] (i : ι) :
+theorem globalLaurentAlgEquiv_globalSimilitudeUnit (i : ι) :
     globalLaurentAlgEquiv W m q R
         (globalSimilitudeUnit W m q R i : GlobalSimilitudeHeckeRing W m q R) =
       AddMonoidAlgebra.single (Finsupp.single i 1) 1 := by
@@ -597,7 +655,7 @@ theorem globalLaurentAlgEquiv_globalSimilitudeUnit [DecidableEq ι] (i : ι) :
 
 /-- `globalLaurentAlgEquiv` sends `U_i⁻¹` to the inverse of the variable with index `i`. -/
 @[simp]
-theorem globalLaurentAlgEquiv_globalSimilitudeUnit_inv [DecidableEq ι] (i : ι) :
+theorem globalLaurentAlgEquiv_globalSimilitudeUnit_inv (i : ι) :
     globalLaurentAlgEquiv W m q R
         (↑(globalSimilitudeUnit W m q R i)⁻¹ : GlobalSimilitudeHeckeRing W m q R) =
       AddMonoidAlgebra.single (Finsupp.single i (-1)) 1 := by
@@ -607,16 +665,12 @@ theorem globalLaurentAlgEquiv_globalSimilitudeUnit_inv [DecidableEq ι] (i : ι)
 /-- The inverse of `globalLaurentAlgEquiv` sends the `n`-th power of the variable with index `i` to
 `U_i ^ n`, for every integer `n`. -/
 @[simp]
-theorem globalLaurentAlgEquiv_symm_single_single [DecidableEq ι] (i : ι) (n : ℤ) :
+theorem globalLaurentAlgEquiv_symm_single_single (i : ι) (n : ℤ) :
     (globalLaurentAlgEquiv W m q R).symm (AddMonoidAlgebra.single (Finsupp.single i n) 1) =
       (↑(globalSimilitudeUnit W m q R i ^ n) : GlobalSimilitudeHeckeRing W m q R) :=
   (AlgEquiv.symm_apply_eq _).mpr (globalLaurentAlgEquiv_globalSimilitudeUnit_zpow W m q R i n).symm
 
 /-! ### Restriction of `U_i` and `U_i⁻¹` to the unitary group -/
-
-section Restriction
-
-variable [DecidableEq ι]
 
 /-- **`U_i ^ n` restricts to `0` on the unitary group** for every integer `n ≠ 0`, although it is a
 unit. -/
@@ -662,7 +716,5 @@ theorem globalSimilitudeUnit_notMem_globalUnitSimilitudeSubalgebra [Nontrivial R
   refine one_ne_zero (α := R)
     (((HeckeCosetModule.single_apply R).trans (ite_eq_left rfl)).symm.trans (h _ ⟨i, ?_⟩))
   simpa using (Fact.out : (q i).Prime).ne_one
-
-end Restriction
 
 end HeckeRing.UnitarySimilitude
