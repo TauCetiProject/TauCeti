@@ -19,7 +19,9 @@ a rational number has norm at least `1` exactly when `p` does not divide its red
 also has norm at least `1` (`Padic.one_le_norm_div_natCast`).
 
 For a product of distinct primes with integer exponents, the norm at `p` reads off
-only the exponent at `p`, even when the product has a denominator.
+only the exponent at `p`, even when the product has a denominator. Hence the `p`-adic valuation of
+such a product is that exponent (`padicValRat.prod_zpow_of_prime`), and if the product is an `n`-th
+power then `n` divides every exponent (`Rat.dvd_of_pow_eq_prod_zpow`).
 
 `Rat.min_one_norm_sub_le` compares the truncated distance to a `p`-adic target with the
 distance after clearing the rational denominator.
@@ -167,3 +169,36 @@ theorem inv_natCast_le_norm_lcmUpto (k : ℕ) : (k : ℝ)⁻¹ ≤ ‖(Nat.lcmUp
   exact inv_anti₀ (pow_pos (Nat.cast_pos.2 hp.pos) _) (by exact_mod_cast Nat.pow_log_le_self p hk)
 
 end Padic
+
+/-- The `p`-adic valuation of a monomial `∏ q ∈ T, q ^ e q` in distinct primes is `e p` if `p`
+occurs among them, and zero otherwise. -/
+theorem padicValRat.prod_zpow_of_prime {p : ℕ} [hp : Fact p.Prime] {T : Finset ℕ}
+    (hT : ∀ q ∈ T, q.Prime) (e : ℕ → ℤ) :
+    padicValRat p (∏ q ∈ T, (q : ℚ) ^ e q) = if p ∈ T then e p else 0 := by
+  -- The type changes from `Finset (Subtype Nat.Prime)` to `Finset Nat.Primes`, by definition.
+  let S : Finset Nat.Primes := T.subtype Nat.Prime
+  have hmem (q : Nat.Primes) : q ∈ S ↔ (q : ℕ) ∈ T := Finset.mem_subtype
+  have hprod : ∏ q ∈ S, ((q : ℕ) : ℚ) ^ e q = ∏ q ∈ T, (q : ℚ) ^ e q :=
+    Finset.prod_subtype_of_mem (fun q : ℕ ↦ (q : ℚ) ^ e q) hT
+  have h := (congrArg (padicNorm p) hprod).symm.trans
+    (Nat.Primes.padicNorm_prod_prime_zpow ⟨p, hp.out⟩ S fun q ↦ e q)
+  have hne : ∏ q ∈ T, (q : ℚ) ^ e q ≠ 0 := Finset.prod_ne_zero_iff.mpr fun q hq ↦
+    zpow_ne_zero _ (Nat.cast_ne_zero.mpr (hT q hq).ne_zero)
+  have h1 : (1 : ℚ) < p := by exact_mod_cast hp.out.one_lt
+  rw [padicNorm.eq_zpow_of_ne_zero hne] at h
+  by_cases hm : p ∈ T
+  · rw [ite_eq_left hm]
+    exact neg_injective (zpow_right_injective₀ (by positivity) h1.ne'
+      (h.trans (ite_eq_left ((hmem ⟨p, hp.out⟩).mpr hm))))
+  · rw [ite_eq_right hm]
+    exact neg_eq_zero.mp (zpow_right_injective₀ (by positivity) h1.ne'
+      ((h.trans (ite_eq_right (mt (hmem ⟨p, hp.out⟩).mp hm))).trans (zpow_zero _).symm))
+
+/-- If a monomial `∏ q ∈ S, q ^ e q` in distinct primes is the `n`-th power of a rational number,
+then `n` divides every exponent. -/
+theorem Rat.dvd_of_pow_eq_prod_zpow {n : ℕ} {S : Finset ℕ} (hS : ∀ q ∈ S, q.Prime) (e : ℕ → ℤ)
+    {b : ℚ} (h : b ^ n = ∏ q ∈ S, (q : ℚ) ^ e q) {p : ℕ} (hp : p ∈ S) : (n : ℤ) ∣ e p := by
+  have : Fact p.Prime := ⟨hS p hp⟩
+  have hv := congrArg (padicValRat p) h
+  rw [padicValRat.pow, padicValRat.prod_zpow_of_prime hS, ite_eq_left hp] at hv
+  exact ⟨padicValRat p b, hv.symm⟩
