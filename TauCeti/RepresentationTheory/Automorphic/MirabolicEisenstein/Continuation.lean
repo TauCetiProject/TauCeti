@@ -165,20 +165,11 @@ theorem mirabolicEisensteinContinuation_inverseTranspose (hΦ : Φ ∈ adelePiSc
       mirabolicEisensteinContinuation ν η Φ s g := by
   have hd : (((ideleNorm (GeneralLinearGroup.det g) : ℝ≥0) : ℝ) : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.2 (coe_ideleNorm_pos _).ne'
-  have hχ : (η * normPow K (Fintype.card ι * s))⁻¹ * normPow K (Fintype.card ι) =
-      η⁻¹ * normPow K (Fintype.card ι * (1 - s)) := by
-    rw [mul_inv η, ← normPow_neg, mul_assoc η⁻¹, ← normPow_add]
-    congr 2
-    ring
-  have hF : adelePiFourier K ι (fun x ↦ Φ (x ᵥ* (g : Matrix ι ι 𝔸[K]))) = fun y ↦
-      (((ideleNorm (GeneralLinearGroup.det g) : ℝ≥0) : ℝ) : ℂ)⁻¹ * adelePiFourier K ι Φ
-        (y ᵥ* (GeneralLinearGroup.inverseTranspose g : Matrix ι ι 𝔸[K])) := by
-    ext y
-    rw [adelePiFourier_comp_vecMul_eq_inverseTranspose, Complex.real_smul, Complex.ofReal_inv]
   rw [mirabolicEisensteinContinuation_def ν η, ← adelePiThetaMellin_adelePiFourier ν
-    (comp_vecMul_mem_adelePiSchwartzBruhat g hΦ), hF,
+    (comp_vecMul_mem_adelePiSchwartzBruhat g hΦ), adelePiFourier_comp_vecMul_eq_const_mul,
     adelePiThetaMellin_const_mul ν _ fun y ↦ adelePiFourier K ι Φ
-      (y ᵥ* (GeneralLinearGroup.inverseTranspose g : Matrix ι ι 𝔸[K])), hχ,
+      (y ᵥ* (GeneralLinearGroup.inverseTranspose g : Matrix ι ι 𝔸[K])),
+    mul_normPow_inv_mul_normPow, ← mul_one_sub,
     mirabolicEisensteinContinuation_def, GeneralLinearGroup.ideleNorm_det_inverseTranspose_cpow,
     ← mul_assoc]
   congr 1

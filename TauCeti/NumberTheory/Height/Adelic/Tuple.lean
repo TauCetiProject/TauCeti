@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Height.Local.Tuple
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
@@ -13,7 +14,6 @@ import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.NumberTheory.Height.CommonDenominator
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Ideal
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 
 /-!
 # The height of a tuple of adeles
@@ -60,6 +60,8 @@ points.
   elements of `K` at the finite places, and their product, in terms of `NumberField.FinitePlace`.
 * `TauCeti.GlobalNumberFields.exists_nat_le_adelicTupleHeight`: a tuple of adeles has a common
   denominator at the finite places which is a natural number at most its height.
+* `TauCeti.GlobalNumberFields.exists_idele_mul_mem_closedAdeleBox`: a tuple of adeles is moved
+  into a fixed compact box by an idele whose inverse has norm bounded by a power of the height.
 * `TauCeti.GlobalNumberFields.exists_adelicTupleHeight_aeval_le`: the polynomial bound.
 
 ## References
@@ -273,6 +275,40 @@ theorem exists_nat_le_adelicTupleHeight (x : ι → 𝔸[K]) :
     rw [map_mul, map_natCast] at h
     rw [← sub_add_cancel (x i).2 (algebraMap K 𝔸ᶠ[K] (y i)), mul_add]
     exact add_mem (mul_mem (natCast_mem _ _) (hy i)) h
+
+/-- **Scaling a tuple of adeles into a compact box.** For a finite tuple `x` of adeles there is an
+idele `s` such that all the `s x_i` are integral at the finite places and of absolute value at most
+`1` at the infinite places, and `|s|⁻¹` is at most `2 ^ d` times the `2 d`-th power of the height of
+`x`, where `d = [K : ℚ]`. -/
+theorem exists_idele_mul_mem_closedAdeleBox (x : ι → 𝔸[K]) :
+    ∃ s : IdeleGroup (𝓞 K) K, (∀ i, (s : 𝔸[K]) * x i ∈ closedAdeleBox K 1) ∧
+      ((ideleNorm s : ℝ≥0) : ℝ)⁻¹ ≤
+        2 ^ Module.finrank ℚ K * adelicTupleHeight x ^ (2 * Module.finrank ℚ K) := by
+  obtain ⟨m, hm0, hm, hint⟩ := exists_nat_le_adelicTupleHeight x
+  set H := adelicTupleHeight x
+  have hH : 1 ≤ H := one_le_adelicTupleHeight x
+  -- `s = 2_∞ ^ (-k) m` with `H ^ 2 ≤ 2 ^ k ≤ 2 H ^ 2`
+  obtain ⟨k, hk, hk'⟩ := exists_nat_pow_near (one_le_pow₀ hH : 1 ≤ H ^ 2) one_lt_two
+  let u := IdeleGroup.unitEmbedding (𝓞 K) K (Units.mk0 (m : K) (Nat.cast_ne_zero.2 hm0))
+  have hu : ((u : 𝔸[K]ˣ) : 𝔸[K]) = algebraMap K 𝔸[K] m := by simp [u]
+  refine ⟨twoInf K ^ (-(k + 1 : ℤ)) * u, fun i ↦ mem_closedAdeleBox.2 ⟨fun w ↦ ?_, ?_⟩, ?_⟩
+  · have hmw : ‖(algebraMap K 𝔸[K] m).1 w‖ = m := by simp
+    have hxw : ‖(x i).1 w‖ ≤ H := (norm_apply_le_euclideanLocalHeight (fun i ↦ (x i).1 w) i).trans
+      (euclideanLocalHeight_le_adelicTupleHeight x w)
+    rw [Units.val_mul, mul_assoc, norm_fst_twoInf_zpow_mul_apply, hu, AdeleRing.fst_mul,
+      InfiniteAdeleRing.mul_apply, norm_mul, hmw, _root_.zpow_neg, inv_mul_le_iff₀ (by positivity),
+      NNReal.coe_one, mul_one]
+    calc (m : ℝ) * ‖(x i).1 w‖ ≤ H * H := by gcongr
+      _ ≤ 2 ^ (k + 1) := by rw [← sq]; exact hk'.le
+      _ = 2 ^ (k + 1 : ℤ) := by norm_cast
+  · rw [Units.val_mul, mul_assoc, snd_twoInf_zpow_mul, hu, AdeleRing.snd_mul]
+    simpa using hint i
+  · rw [map_mul, ideleNorm_unitEmbedding, mul_one, coe_ideleNorm_twoInf_zpow, ← _root_.zpow_neg,
+      neg_neg]
+    calc ((2 : ℝ) ^ Module.finrank ℚ K) ^ (k + 1 : ℤ) = (2 * 2 ^ k) ^ Module.finrank ℚ K := by
+          rw [← pow_succ', pow_right_comm]; norm_cast
+      _ ≤ (2 * H ^ 2) ^ Module.finrank ℚ K := by gcongr
+      _ = _ := by rw [mul_pow, ← pow_mul]
 
 /-! ### Properness -/
 

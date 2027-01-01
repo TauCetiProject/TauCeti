@@ -269,11 +269,6 @@ theorem integral_mul_adelePiTheta (hf : f ∈ adelePiSchwartzBruhat K ι) {χ : 
 
 /-! ### Dependence on the character -/
 
-omit [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] [BorelSpace (IdeleClassGroup (𝓞 K) K)] in
-private theorem mul_normPow_inv_mul (χ : HeckeCharacter K) (s t : ℂ) :
-    (χ * normPow K s)⁻¹ * normPow K t = χ⁻¹ * normPow K t * normPow K (-s) := by
-  rw [mul_inv χ, normPow_neg, mul_right_comm χ⁻¹]
-
 /-- **The polar part of the Mellin transform.** Along the family `χ ‖·‖ ^ s`, the function `Λ` minus
 its two polar terms is entire in `s`. -/
 theorem differentiable_adelePiThetaMellin_sub (hf : f ∈ adelePiSchwartzBruhat K ι)
@@ -285,9 +280,9 @@ theorem differentiable_adelePiThetaMellin_sub (hf : f ∈ adelePiSchwartzBruhat 
     ((differentiable_adelePiThetaMellinTail ν (adelePiFourier_mem_adelePiSchwartzBruhat hf)
       (χ⁻¹ * normPow K (Fintype.card ι))).comp differentiable_neg)
   convert h using 2 with s
-  rw [adelePiThetaMellin, mul_normPow_inv_mul, mul_assoc χ, ← normPow_add, ← sub_eq_add_neg,
+  rw [adelePiThetaMellin, mul_normPow_inv_mul_normPow, mul_assoc χ, ← normPow_add, ← sub_eq_add_neg,
     add_sub_cancel_right]
-  simp only [Pi.add_apply, Function.comp_apply]
+  simp only [Pi.add_apply, Function.comp_apply, mul_assoc χ⁻¹, ← normPow_add, ← sub_eq_add_neg]
 
 /-- `Λ(f, χ ‖·‖ ^ s)` is a meromorphic function of `s`. -/
 theorem meromorphic_adelePiThetaMellin (hf : f ∈ adelePiSchwartzBruhat K ι)
