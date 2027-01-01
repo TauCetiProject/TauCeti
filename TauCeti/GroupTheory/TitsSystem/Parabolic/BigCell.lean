@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.TitsSystem.Parabolic.Basic
 public import TauCeti.Topology.Algebra.Group.BigCell
+import TauCeti.GroupTheory.DoubleCoset.Generation
 import TauCeti.GroupTheory.TitsSystem.Parabolic.Classification
 import TauCeti.GroupTheory.TitsSystem.Parabolic.Conjugate
 
@@ -38,55 +39,38 @@ variable {G : Type*} [Group G] [TopologicalSpace G] {T : TitsSystem G} {N : Subg
 
 include h
 
-/-- If `P_∅` has a complementary open big cell, then every subgroup `P_J` with `J ≠ ∅` is the whole
-group, since it contains `P_∅ w N`. -/
-private theorem standardParabolic_eq_top_of_hasOpenBigCell {J : Set T.simple} (hJ : J.Nonempty) :
-    T.standardParabolic J = ⊤ := by
-  have hle := T.standardParabolic_monotone (Set.empty_subset J)
-  obtain ⟨g, hgJ, hg⟩ := not_le_iff_exists_mem_notMem.1 <|
-    mt (T.standardParabolic_le_standardParabolic_iff J ∅).1
-      fun hJ' ↦ hJ.ne_empty (Set.subset_empty_iff.1 hJ')
-  have hmem (p : T.standardParabolic ∅) := hle p.property
-  have hN (n : N) := hle (h.le n.property)
-  obtain ⟨p, n, rfl⟩ := h.exists_eq_of_notMem hg
-  have hw : w ∈ T.standardParabolic J :=
-    (Subgroup.mul_mem_cancel_left _ (hmem p)).1 ((Subgroup.mul_mem_cancel_right _ (hN n)).1 hgJ)
-  refine eq_top_iff.2 fun x _ ↦ ?_
-  by_cases hx : x ∈ T.standardParabolic ∅
-  · exact hle hx
-  · obtain ⟨p, n, rfl⟩ := h.exists_eq_of_notMem hx
-    exact mul_mem (mul_mem (hmem p) hw) (hN n)
-
 /-- A Tits system for which `P_∅` has a complementary open big cell has at most one simple
 reflection. -/
 theorem subsingleton_simple_of_hasOpenBigCell : Subsingleton T.simple := ⟨fun s t ↦ by
-  have key (u : T.simple) := standardParabolic_eq_top_of_hasOpenBigCell h (Set.singleton_nonempty u)
+  -- A subgroup `P_J` with `J ≠ ∅` strictly contains `P_∅`, so it is the whole group.
+  -- The double cosets `P w N` and `P w P` are by definition products of sets, so `P w N ⊆ P w P`.
+  have key (u : T.simple) : T.standardParabolic {u} = ⊤ :=
+    (Subgroup.eq_or_eq_top_of_le_of_notMem_imp_mem_doubleCoset _ _ w
+      (fun hg ↦ Set.mul_subset_mul_left h.le ((h.mem_or_mem_doubleCoset _).resolve_left hg))
+      (T.standardParabolic_monotone (Set.empty_subset _))).resolve_left fun e ↦
+        (Set.singleton_nonempty u).ne_empty <| Set.subset_empty_iff.1 <|
+          (T.standardParabolic_le_standardParabolic_iff _ _).1 e.le
   exact Set.singleton_subset_singleton.1 <|
     (T.standardParabolic_le_standardParabolic_iff _ _).1 ((key s).trans (key t).symm).le⟩
 
 /-- A Tits system for which `P_∅` has a complementary open big cell has a simple reflection. -/
-theorem nonempty_simple_of_hasOpenBigCell : Nonempty T.simple := by
-  by_contra hT
-  have : IsEmpty T.simple := not_nonempty_iff.1 hT
-  refine h.mul_mul_notMem 1 1 ?_
-  rw [← Set.univ_eq_empty_iff.2 this, T.standardParabolic_univ]
-  exact Subgroup.mem_top _
+theorem nonempty_simple_of_hasOpenBigCell : Nonempty T.simple :=
+  Set.nonempty_coe_sort.2 <| Set.ne_empty_iff_nonempty.1 fun hT ↦ h.mul_mul_notMem 1 1 <| by
+    rw [T.standardParabolic_empty, T.subgroupB_eq_top_iff.2 hT]
+    exact Subgroup.mem_top _
 
 /-- For a complementary open big cell `P w N` of `P = P_∅`, the normalizer of `N` is contained
 in `P`. -/
 theorem normalizer_le_standardParabolic_empty_of_hasOpenBigCell :
     Subgroup.normalizer (N : Set G) ≤ T.standardParabolic ∅ := fun t ht ↦ by
   by_contra htP
-  -- Otherwise the complement of `P` is `P t`, so `t` normalizes the Borel subgroup `P`.
+  -- Otherwise the complement of `P` is `P t N = P t`, so `t` normalizes the Borel subgroup `P`.
   have key {x : G} (hx : x ∉ T.standardParabolic ∅) : x * t⁻¹ ∈ T.standardParabolic ∅ := by
-    obtain ⟨p, n, rfl⟩ := h.exists_eq_of_notMem hx
-    obtain ⟨p', n', hp'⟩ := h.exists_eq_of_notMem htP
-    have hx' : (p : G) * w * n * t⁻¹ = p * (p' : G)⁻¹ * (t * (n'⁻¹ * n : N) * t⁻¹) := by
-      rw [← hp', Subgroup.coe_mul, Subgroup.coe_inv]
-      group
-    rw [hx']
-    exact mul_mem (mul_mem p.property (inv_mem p'.property))
-      (h.le ((Subgroup.mem_normalizer_iff.1 ht _).1 (n'⁻¹ * n).property))
+    have hxt := (h.mem_or_mem_doubleCoset x).resolve_left hx
+    rw [← DoubleCoset.doubleCoset_eq_of_mem ((h.mem_or_mem_doubleCoset t).resolve_left htP)] at hxt
+    obtain ⟨p, hp, n, hn, rfl⟩ := DoubleCoset.mem_doubleCoset.1 hxt
+    rw [mul_assoc, mul_assoc, ← mul_assoc t]
+    exact mul_mem hp (h.le ((Subgroup.mem_normalizer_iff.1 ht n).1 hn))
   have hconj := (T.conj_standardParabolic_le_iff ∅ ∅ t).1 fun p hp ↦
     key fun h' ↦ htP ((Subgroup.mul_mem_cancel_right _ hp).1 h')
   exact htP hconj.2

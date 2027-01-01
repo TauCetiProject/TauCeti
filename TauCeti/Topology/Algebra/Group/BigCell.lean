@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.Topology.Algebra.Group.Quotient
 import TauCeti.GroupTheory.GroupAction.TwoTransitive.DoubleCoset
 import TauCeti.Topology.Algebra.Group.Quotient.RightRel
@@ -26,6 +27,7 @@ group of order two.
 
 ## Main results
 
+* `Subgroup.HasOpenBigCell.mem_or_mem_doubleCoset`: `G` is the union of `P` and `P w N`.
 * `Subgroup.HasOpenBigCell.mul_mul_inj`: the factorization `p * w * n` is unique.
 * `Subgroup.HasOpenBigCell.le`: the subgroup `N` is contained in `P`.
 * `Subgroup.HasOpenBigCell.isClosed`, `Subgroup.HasOpenBigCell.t2Space`: the subgroup `P` is closed,
@@ -67,6 +69,13 @@ theorem mul_mul_notMem (p : P) (n : N) : (p : G) * w * n ∉ P :=
 theorem exists_eq_of_notMem {g : G} (hg : g ∉ P) : ∃ (p : P) (n : N), (p : G) * w * n = g :=
   let ⟨y, hy⟩ := h.range_eq.ge hg
   ⟨y.1, y.2, hy⟩
+
+/-- The group `G` is the union of `P` and the double coset `P w N`. -/
+theorem mem_or_mem_doubleCoset (g : G) :
+    g ∈ P ∨ g ∈ DoubleCoset.doubleCoset w (P : Set G) (N : Set G) :=
+  or_iff_not_imp_left.2 fun hg ↦
+    let ⟨p, n, hpn⟩ := h.exists_eq_of_notMem hg
+    DoubleCoset.mem_doubleCoset.2 ⟨p, p.property, n, n.property, hpn.symm⟩
 
 /-- **The factorization on the big cell is unique.** -/
 theorem mul_mul_inj {p p' : P} {n n' : N} : (p : G) * w * n = p' * w * n' ↔ p = p' ∧ n = n' :=
@@ -110,9 +119,7 @@ theorem orbit_mk_inv_eq_compl :
     MulAction.orbit N ((w⁻¹ : G) : G ⧸ P) = {((1 : G) : G ⧸ P)}ᶜ :=
   orbit_mk_eq_compl_of_mem_or_mem_doubleCoset h.le
     (fun hw ↦ h.mul_mul_notMem 1 1 (by simpa using hw))
-    (mem_or_mem_doubleCoset_inv_of_mem_or_mem_doubleCoset fun g ↦ or_iff_not_imp_left.2 fun hg ↦
-      let ⟨p, n, hpn⟩ := h.exists_eq_of_notMem hg
-      DoubleCoset.mem_doubleCoset.2 ⟨p, p.property, n, n.property, hpn.symm⟩)
+    (mem_or_mem_doubleCoset_inv_of_mem_or_mem_doubleCoset h.mem_or_mem_doubleCoset)
 
 /-- For an open subgroup `U` of `N`, `(p, u) ↦ p w u` is an open embedding of `P × U`. -/
 theorem isOpenEmbedding_of_isOpen {U : Subgroup G} (hUN : U ≤ N)
