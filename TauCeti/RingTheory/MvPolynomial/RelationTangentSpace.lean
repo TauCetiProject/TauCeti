@@ -18,14 +18,11 @@ Let `y : σ → R` be a point with finitely many coordinates in a commutative ri
 allowed constants and `g` a natural number. The tangent space `𝒯_g(y; S)` is the set of vectors
 `u : σ → R` with `∑ i, ∂P/∂X_i (y) * u i = 0` for every relation `P` of size at most `g` over `S`
 of `y` (`TauCeti.IsRelationOfSize`). It is the kernel of the Jacobian matrix of the family of all
-these relations at `y`, so the Zariski tangent space at `y` of the variety they cut out. The
-tangent vectors of a point are measured against these spaces when small first-order deformations
-of points with coordinates in a number field are counted.
+these relations at `y`. The tangent vectors of a point are measured against these spaces when
+small first-order deformations of points with coordinates in a number field are counted.
 
 Membership can be tested on dual numbers: `u ∈ 𝒯_g(y; S)` exactly when every such relation
-vanishes at `y + ε u` in `TrivSqZeroExt R R`. The restriction property below is proved that way,
-since it substitutes coordinates of `y` for the constants of a relation, which is a computation of
-values rather than of derivatives.
+vanishes at `y + ε u` in `TrivSqZeroExt R R`.
 
 ## Main definitions
 
@@ -144,15 +141,14 @@ theorem apply_eq_sub_of_mem_tangentSpaceOfRelations (hg : 2 ≤ g)
 /-- **Coordinates at rest become constants.** Let `u` be tangent to the relations of size at most
 `g` of `x`, without constants, and let every allowed constant `s ∈ S` be a coordinate `x i` at
 which `u i = 0`. Then for every map `φ` of index sets, `u ∘ φ` is tangent at `x ∘ φ` to the
-relations of size at most `g` over `S`.
-
-A relation of `x ∘ φ` over `S` is the value of an integer polynomial at constants and variables;
-replacing each constant `s` by the variable of a coordinate `x i = s` at rest, and each variable
-`X_k` by `X_(φ k)`, gives a relation of `x` without constants whose derivative along `u` is the
-derivative of the original relation along `u ∘ φ`. -/
+relations of size at most `g` over `S`. -/
 theorem comp_mem_tangentSpaceOfRelations {ι : Type*} [Fintype ι] {x : σ → R}
     (hu : u ∈ tangentSpaceOfRelations g ∅ x) (hS : ∀ s ∈ S, ∃ i, x i = s ∧ u i = 0)
     (φ : ι → σ) : u ∘ φ ∈ tangentSpaceOfRelations g S (x ∘ φ) := by
+  -- A relation of `x ∘ φ` over `S` is the value of an integer polynomial at constants and
+  -- variables. Replacing each constant `s` by the variable of a coordinate `x i = s` at rest, and
+  -- each variable `X_k` by `X_(φ k)`, gives a relation of `x` without constants whose value at
+  -- `x + ε u` is the value of the original relation at `x ∘ φ + ε (u ∘ φ)`.
   choose c hc using hS
   let D : σ → TrivSqZeroExt R R := fun i ↦ TrivSqZeroExt.inl (x i) + TrivSqZeroExt.inr (u i)
   rw [mem_tangentSpaceOfRelations_iff_aeval] at hu ⊢
