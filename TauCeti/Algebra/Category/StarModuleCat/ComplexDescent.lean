@@ -205,6 +205,10 @@ includes naturality and both triangle identities. -/
 @[simp] theorem complexDescent_counitIso :
     complexDescent.counitIso = complexificationCounitIso := rfl
 
+/-- Complexification is an equivalence of categories. -/
+instance : complexificationFunctor.{u}.IsEquivalence :=
+  inferInstanceAs complexDescent.functor.IsEquivalence
+
 /-- Taking the real fixed vectors is an equivalence of categories. -/
 instance : realPointsFunctor.{u}.IsEquivalence :=
   inferInstanceAs complexDescent.inverse.IsEquivalence

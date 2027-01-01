@@ -19,6 +19,8 @@ For even `n`, `WeightRep.toStarModuleFunctor` is an equivalence with complex spa
 with conjugation. It sends an action to `WeightRep.toStarModule` by evaluating at `j`.
 On the finite-dimensional objects selected by `WeightRep.isFG`, the equivalence
 `WeightRep.evenDescent` takes fixed vectors and restricts equivariant maps to them.
+By `WeightRep.nonempty_iso_iff_rank_eq_of_even`, two actions of the same even weight are isomorphic
+exactly when their complex dimensions agree.
 
 ## References
 
@@ -154,6 +156,15 @@ instance : (toStarModuleFunctor.{u} hn).IsEquivalence where
     refine ⟨X, ⟨StarModuleCat.isoMk (LinearEquiv.refl ℂ V) ?_⟩⟩
     intro x
     exact weightActionEquiv_symm_j J x⟩
+
+/-- Two actions of the same even weight are isomorphic exactly when their underlying complex
+spaces have the same dimension, which can be infinite. -/
+theorem nonempty_iso_iff_rank_eq_of_even (hn : Even n) (X Y : WeightRep.{u} n) :
+    Nonempty (X ≅ Y) ↔ Module.rank ℂ X.space = Module.rank ℂ Y.space := by
+  let F := toStarModuleFunctor.{u} hn ⋙ realPointsFunctor
+  rw [← rank_realPointsFunctor_obj (X.toStarModule hn),
+    ← rank_realPointsFunctor_obj (Y.toStarModule hn), ← Module.nonempty_linearEquiv_iff_rank_eq]
+  exact ⟨fun ⟨e⟩ ↦ ⟨(F.mapIso e).toLinearEquiv⟩, fun ⟨e⟩ ↦ ⟨F.preimageIso e.toModuleIso⟩⟩
 
 /-- For even weight, evaluation at `j` preserves and reflects finite dimension. -/
 @[simp] theorem isFG_inverseImage_toStarModuleFunctor :

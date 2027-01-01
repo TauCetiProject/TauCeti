@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Simple
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.WeightRep.Linear
 import Mathlib.Algebra.Category.ModuleCat.Simple
 import Mathlib.RingTheory.SimpleModule.Rank
@@ -21,8 +20,6 @@ scalars. No finiteness of the underlying space is assumed.
 
 ## Main results
 
-* `WeightRep.nonempty_iso_iff_rank_eq_of_even`: two actions of the same even weight are
-  isomorphic exactly when their complex dimensions agree.
 * `WeightRep.simple_iff_finrank_eq_one_of_even`: an action of even weight is simple exactly when its
   complex dimension is one.
 * `WeightRep.exists_simple_of_even` and `WeightRep.nonempty_iso_of_simple_of_even`: a simple
@@ -40,15 +37,6 @@ universe u
 namespace TauCeti.ClassFieldTheory.WeilGroupReal.WeightRep
 
 variable {n : ℤ}
-
-/-- Two actions of the same even weight are isomorphic exactly when their underlying complex
-spaces have the same dimension, which can be infinite. -/
-theorem nonempty_iso_iff_rank_eq_of_even (hn : Even n) (X Y : WeightRep.{u} n) :
-    Nonempty (X ≅ Y) ↔ Module.rank ℂ X.space = Module.rank ℂ Y.space := by
-  let F := toStarModuleFunctor.{u} hn ⋙ realPointsFunctor
-  rw [← rank_realPointsFunctor_obj (X.toStarModule hn),
-    ← rank_realPointsFunctor_obj (Y.toStarModule hn), ← Module.nonempty_linearEquiv_iff_rank_eq]
-  exact ⟨fun ⟨e⟩ ↦ ⟨(F.mapIso e).toLinearEquiv⟩, fun ⟨e⟩ ↦ ⟨F.preimageIso e.toModuleIso⟩⟩
 
 /-- An action of even weight is simple exactly when its complex dimension is one. -/
 theorem simple_iff_finrank_eq_one_of_even (hn : Even n) (X : WeightRep.{u} n) :
@@ -83,9 +71,12 @@ theorem bijective_algebraMap_end_of_simple_of_even (hn : Even n) (X : WeightRep.
       ((simple_iff_finrank_eq_one_of_even hn X).1 hX)
   obtain ⟨c, hc, -⟩ := LinearMap.existsUnique_eq_smul_id_of_finrank_eq_one h (F.map f.asHom).hom
   have hr : (algebraMap ℝ (End X) c).asHom.hom.hom = c • LinearMap.id := by simp
-  refine ⟨c, End.ext (F.map_injective (ModuleCat.hom_ext (LinearMap.ext fun v ↦
-    Subtype.ext ?_)))⟩
-  exact (LinearMap.congr_fun hr v.val).trans
-    (congrArg Subtype.val (LinearMap.congr_fun hc v)).symm
+  refine ⟨c, End.ext (F.map_injective (ModuleCat.hom_ext ?_))⟩
+  rw [hc]
+  refine LinearMap.ext fun v ↦ Subtype.ext ?_
+  rw [Functor.comp_map]
+  refine (realPointsFunctor_map_apply _ v).trans ?_
+  rw [toStarModuleFunctor_map_hom, hr, LinearMap.smul_apply, LinearMap.id_apply,
+    LinearMap.smul_apply, LinearMap.id_apply, Submodule.coe_smul]
 
 end TauCeti.ClassFieldTheory.WeilGroupReal.WeightRep
