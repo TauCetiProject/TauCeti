@@ -548,7 +548,7 @@ theorem intCast_num_mul_quadraticExponent (h : IsQuadraticDenominator A B C d) (
   rw [← hk, Rat.num_intCast]
 
 /-- The denominator of the rational number `Q(n)` divides every denominator of `Q`. -/
-theorem den_dvd (h : IsQuadraticDenominator A B C d) (n : ι → ℤ) :
+theorem den_quadraticExponent_dvd (h : IsQuadraticDenominator A B C d) (n : ι → ℤ) :
     (quadraticExponent A B C (Int.cast ∘ n)).den ∣ d := by
   obtain ⟨k, hk⟩ := h.exists_intCast_eq n
   refine Int.natCast_dvd_natCast.1 ((Rat.den_dvd_iff_exists_mul_intCast_eq _ d).2 ⟨k, ?_⟩)

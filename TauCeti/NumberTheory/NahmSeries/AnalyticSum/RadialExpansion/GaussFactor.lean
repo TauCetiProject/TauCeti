@@ -111,7 +111,7 @@ theorem nahmRadialConstant_pos {A : Matrix ι ι ℝ} (hA : A.PosSemidef) (h : �
 /-- At order one the constant is the leading constant `TauCeti.nahmLeadingConstant` of the
 asymptotics on the imaginary axis. -/
 @[simp]
-theorem nahmRadialConstant_eq_nahmLeadingConstant (A : Matrix ι ι ℝ) (B : ι → ℝ) :
+theorem nahmRadialConstant_one_eq_nahmLeadingConstant (A : Matrix ι ι ℝ) (B : ι → ℝ) :
     nahmRadialConstant A B 1 = nahmLeadingConstant A B := by
   rw [nahmRadialConstant_def, nahmLeadingConstant_def]
   norm_num

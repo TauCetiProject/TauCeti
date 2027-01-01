@@ -58,8 +58,8 @@ divided by the sum over the classes, whose terms may cancel. This happens for `A
 * `TauCeti.nahmRadialClassSeries_congr`: `S_r` depends only on `r` modulo `m`.
 * `TauCeti.isBigO_exp_neg_mul_tsum_cexp_mul_nahmSummand_sub`: the expansion for a residue class,
   without the phases.
-* `TauCeti.isBigO_exp_neg_mul_tsum_mul_sub_tsum`: the comparison of a class modulo `M t` with the
-  class modulo `M`.
+* `TauCeti.isBigO_exp_neg_mul_tsum_cexp_mul_nahmSummand_sub_inv_mul_tsum`: the comparison of
+  a class modulo `M t` with the class modulo `M`.
 * `TauCeti.isBigO_exp_neg_mul_tsum_nahmSummand_sub`: the expansion for a residue class on which the
   phase is constant.
 * `TauCeti.isBigO_exp_neg_mul_analyticNahmSum_add_sub`: the expansion of the Nahm sum at a root of
@@ -463,7 +463,7 @@ residue class of `r` modulo `M t` and `t ^ (-N)` times the sum over the residue 
 `M` differ by `O(ε ^ K)`, for every `K`. The terms are those of the Nahm sum at
 `θ + i ε / (2π m)`, without their phases `e(Q(n) θ)`. The statement is a difference because the
 sums over several classes may cancel to all orders. -/
-theorem isBigO_exp_neg_mul_tsum_mul_sub_tsum (D : NahmDatum ℝ ι) {θ : ℝ}
+theorem isBigO_exp_neg_mul_tsum_cexp_mul_nahmSummand_sub_inv_mul_tsum (D : NahmDatum ℝ ι) {θ : ℝ}
     (hζ : IsPrimitiveRoot (cexp (2 * π * I * θ)) m) {M t : ℕ} (hM : M ≠ 0) (hmM : m ∣ M)
     (ht : t ≠ 0) (r : ι → ℕ) (K : ℕ) :
     (fun ε : ℝ ↦ (Real.exp (-(nahmRogersValue D.A / (m * ε))) : ℂ) *

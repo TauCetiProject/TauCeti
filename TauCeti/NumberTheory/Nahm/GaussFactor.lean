@@ -247,7 +247,7 @@ theorem IsQuadraticDenominator.exp_quadraticExponent_mul_div {D m : ℕ} [NeZero
   have hsplit := stdAddChar_eq_mul_of_coprime hm.symm ((a * (D * Q).num : ℤ) : ZMod (D * m))
   rw [stdAddChar_coe] at hsplit
   simp only [map_intCast] at hsplit
-  rw [← ZMod.inv_mul_num_natCast_mul hm (h.den_dvd n)]
+  rw [← ZMod.inv_mul_num_natCast_mul hm (h.den_quadraticExponent_dvd n)]
   push_cast at hsplit ⊢
   rw [hk'] at hsplit
   convert hsplit using 2
@@ -258,14 +258,15 @@ theorem IsQuadraticDenominator.exp_quadraticExponent_mul_div {D m : ℕ} [NeZero
 omit [DecidableEq ι] in
 /-- Let `d` be a denominator of `Q` and let `m` be odd and prime to `d`. Then the residue of the
 rational number `Q(n)` modulo `m` depends only on `n` modulo `m`. -/
-theorem IsQuadraticDenominator.num_mul_inv_den_eq {d m : ℕ} (h : IsQuadraticDenominator A B C d)
-    (hm : Odd m) (hmd : m.Coprime d) {n n' : ι → ℤ} (hn : ∀ i, n i ≡ n' i [ZMOD m]) :
+theorem IsQuadraticDenominator.num_mul_inv_den_quadraticExponent_congr {d m : ℕ}
+    (h : IsQuadraticDenominator A B C d) (hm : Odd m) (hmd : m.Coprime d) {n n' : ι → ℤ}
+    (hn : ∀ i, n i ≡ n' i [ZMOD m]) :
     ((quadraticExponent A B C (Int.cast ∘ n)).num : ZMod m) *
         ((quadraticExponent A B C (Int.cast ∘ n)).den : ZMod m)⁻¹ =
       (quadraticExponent A B C (Int.cast ∘ n')).num *
         ((quadraticExponent A B C (Int.cast ∘ n')).den : ZMod m)⁻¹ := by
-  rw [← ZMod.inv_mul_num_natCast_mul hmd (h.den_dvd n),
-    ← ZMod.inv_mul_num_natCast_mul hmd (h.den_dvd n'),
+  rw [← ZMod.inv_mul_num_natCast_mul hmd (h.den_quadraticExponent_dvd n),
+    ← ZMod.inv_mul_num_natCast_mul hmd (h.den_quadraticExponent_dvd n'),
     (intCast_eq_intCast_iff _ _ m).2 (h.num_mul_quadraticExponent_modEq hm hn)]
 
 omit [DecidableEq ι] in
@@ -291,7 +292,7 @@ theorem NahmDatum.exp_quadraticExponent_toReal_mul_div (D : NahmDatum ℚ ι) {d
     rw [← intCast_eq_intCast_iff]
     simp
   have hsplit := hden.exp_quadraticExponent_mul_div hmd a fun i ↦ (n i : ℤ)
-  rw [hden.num_mul_inv_den_eq hm hmd (hmod m),
+  rw [hden.num_mul_inv_den_quadraticExponent_congr hm hmd (hmod m),
     (intCast_eq_intCast_iff _ _ d).2 (hper.num_mul_quadraticExponent_modEq d (hmod d))] at hsplit
   simp only [Function.comp_def, Int.cast_natCast] at hsplit
   have hQ : (quadraticExponent D.toReal.A D.toReal.B D.toReal.C fun i ↦ (n i : ℝ)) =
