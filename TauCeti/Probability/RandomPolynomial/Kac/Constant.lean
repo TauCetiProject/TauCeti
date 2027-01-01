@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Bounds
 import TauCeti.Analysis.SpecialFunctions.Integrals.HalfLineRational
 import TauCeti.Analysis.SpecialFunctions.PolynomialExp
+import TauCeti.NumberTheory.BinaryQuartic.Action
 
 /-!
 # The numerical value of Kac's constant
@@ -210,13 +211,11 @@ homogeneous of degree `8` in `w` and `z`: its value at `w = 1`, `z = x²` is the
 private def sinhSqSum (w z : ℝ) : ℝ :=
   ∑ k ∈ Finset.range 9, 2 ^ (2 * k + 1) / (2 * k + 2)! * z ^ k * w ^ (8 - k)
 
-/-- The homogeneous polynomial `∑ i, c i w^(4 - i) z^i` of degree `4`. -/
-private def quartic (c : Fin 5 → ℝ) (w z : ℝ) : ℝ :=
-  c 0 * w ^ 4 + c 1 * w ^ 3 * z + c 2 * w ^ 2 * z ^ 2 + c 3 * w * z ^ 3 + c 4 * z ^ 4
-
-private theorem quartic_mul (c : Fin 5 → ℝ) (w y : ℝ) :
-    quartic c w (w * y) = w ^ 4 * quartic c 1 y := by
-  simp only [quartic]
+/-- The quartic `∑ i, c i y^i` in `y` is the value `c.eval 1 y` of a binary quartic form, and the
+form is homogeneous of degree `4`. -/
+private theorem quartic_mul (c : BinaryQuartic ℝ) (w y : ℝ) :
+    c.eval w (w * y) = w ^ 4 * c.eval 1 y := by
+  simp only [BinaryQuartic.eval_def]
   ring
 
 private theorem sinhSqSum_mul (w y : ℝ) : sinhSqSum w (w * y) = w ^ 8 * sinhSqSum 1 y := by
@@ -246,11 +245,11 @@ private theorem sinh_sq_mem_Icc {x : ℝ} (hx : x ^ 2 ≤ 16) :
 
 /-- A polynomial lower bound for `ψ` on `x² ∈ [a, b]` from a polynomial inequality in
 `u = x² − a` and `v = b − x²`. -/
-private theorem quartic_le_profile {c : Fin 5 → ℝ} {a b : ℝ} (hb : b ≤ 16)
+private theorem quartic_le_profile {c : BinaryQuartic ℝ} {a b : ℝ} (hb : b ≤ 16)
     (h : ∀ u v : ℝ, 0 ≤ u → 0 ≤ v → (u + v) ^ 17 ≤ sinhSqSum (u + v) (a * v + b * u) *
-      ((u + v) ^ 9 - (a * v + b * u) * quartic c (u + v) (a * v + b * u) ^ 2))
+      ((u + v) ^ 9 - (a * v + b * u) * c.eval (u + v) (a * v + b * u) ^ 2))
     {x : ℝ} (hx : 0 < x) (hax : a < x ^ 2) (hxb : x ^ 2 ≤ b) :
-    quartic c 1 (x ^ 2) ≤ profile x := by
+    c.eval 1 (x ^ 2) ≤ profile x := by
   have hab : 0 < b - a := by linarith
   have hsinh : 0 < sinh x ^ 2 := by have := sinh_pos_iff.2 hx; positivity
   have hS0 : 0 < sinhSqSum 1 (x ^ 2) := Finset.sum_pos (fun k _ ↦ by positivity) (by simp)
@@ -259,27 +258,27 @@ private theorem quartic_le_profile {c : Fin 5 → ℝ} {a b : ℝ} (hb : b ≤ 1
   rw [show x ^ 2 - a + (b - x ^ 2) = b - a by ring,
     show a * (b - x ^ 2) + b * (x ^ 2 - a) = (b - a) * x ^ 2 by ring, quartic_mul,
     sinhSqSum_mul] at h
-  have h1 : 1 ≤ sinhSqSum 1 (x ^ 2) * (1 - x ^ 2 * quartic c 1 (x ^ 2) ^ 2) := by
+  have h1 : 1 ≤ sinhSqSum 1 (x ^ 2) * (1 - x ^ 2 * c.eval 1 (x ^ 2) ^ 2) := by
     refine le_of_mul_le_mul_left ?_ (pow_pos hab 17)
     linear_combination h
-  have h2 : 0 < 1 - x ^ 2 * quartic c 1 (x ^ 2) ^ 2 :=
+  have h2 : 0 < 1 - x ^ 2 * c.eval 1 (x ^ 2) ^ 2 :=
     (mul_pos_iff_of_pos_left hS0).1 (one_pos.trans_le h1)
   refine le_sqrt_of_sq_le ?_
   rw [le_sub_iff_add_le, ← le_sub_iff_add_le', div_le_iff₀ hsinh]
-  have h3 : 1 / x ^ 2 - quartic c 1 (x ^ 2) ^ 2 =
-      (1 - x ^ 2 * quartic c 1 (x ^ 2) ^ 2) / x ^ 2 := by field_simp
+  have h3 : 1 / x ^ 2 - c.eval 1 (x ^ 2) ^ 2 =
+      (1 - x ^ 2 * c.eval 1 (x ^ 2) ^ 2) / x ^ 2 := by field_simp
   rw [h3, div_mul_eq_mul_div, le_div_iff₀ (by positivity), one_mul]
   nlinarith [mul_le_mul_of_nonneg_left hS h2.le, mul_le_mul_of_nonneg_left h1 (sq_nonneg x)]
 
 /-- A polynomial upper bound for `ψ` on `x² ∈ [a, b]` from two polynomial inequalities in
 `u = x² − a` and `v = b − x²`. -/
-private theorem profile_le_quartic {c : Fin 5 → ℝ} {a b : ℝ} (hb : b ≤ 16)
-    (hc : ∀ u v : ℝ, 0 ≤ u → 0 ≤ v → 0 ≤ quartic c (u + v) (a * v + b * u))
+private theorem profile_le_quartic {c : BinaryQuartic ℝ} {a b : ℝ} (hb : b ≤ 16)
+    (hc : ∀ u v : ℝ, 0 ≤ u → 0 ≤ v → 0 ≤ c.eval (u + v) (a * v + b * u))
     (h : ∀ u v : ℝ, 0 ≤ u → 0 ≤ v →
       ((u + v) * sinhSqSum (u + v) (a * v + b * u) + 2 ^ 20 / 20 ! * (a * v + b * u) ^ 9) *
-        ((u + v) ^ 9 - (a * v + b * u) * quartic c (u + v) (a * v + b * u) ^ 2) ≤ (u + v) ^ 18)
+        ((u + v) ^ 9 - (a * v + b * u) * c.eval (u + v) (a * v + b * u) ^ 2) ≤ (u + v) ^ 18)
     {x : ℝ} (hx : 0 < x) (hax : a < x ^ 2) (hxb : x ^ 2 ≤ b) :
-    profile x ≤ quartic c 1 (x ^ 2) := by
+    profile x ≤ c.eval 1 (x ^ 2) := by
   have hab : 0 < b - a := by linarith
   have hsinh : 0 < sinh x ^ 2 := by have := sinh_pos_iff.2 hx; positivity
   have hS := (sinh_sq_mem_Icc (hxb.trans hb)).2
@@ -290,43 +289,39 @@ private theorem profile_le_quartic {c : Fin 5 → ℝ} {a b : ℝ} (hb : b ≤ 1
   rw [hw, hz, quartic_mul] at hc h
   rw [sinhSqSum_mul] at h
   have h1 : (sinhSqSum 1 (x ^ 2) + 2 ^ 20 / 20 ! * (x ^ 2) ^ 9) *
-      (1 - x ^ 2 * quartic c 1 (x ^ 2) ^ 2) ≤ 1 := by
+      (1 - x ^ 2 * c.eval 1 (x ^ 2) ^ 2) ≤ 1 := by
     refine le_of_mul_le_mul_left ?_ (pow_pos hab 18)
     linear_combination h
   refine sqrt_le_iff.2 ⟨nonneg_of_mul_nonneg_right hc (pow_pos hab 4), ?_⟩
   rw [sub_le_iff_le_add', ← sub_le_iff_le_add, le_div_iff₀ hsinh]
-  have h3 : 1 / x ^ 2 - quartic c 1 (x ^ 2) ^ 2 =
-      (1 - x ^ 2 * quartic c 1 (x ^ 2) ^ 2) / x ^ 2 := by field_simp
+  have h3 : 1 / x ^ 2 - c.eval 1 (x ^ 2) ^ 2 =
+      (1 - x ^ 2 * c.eval 1 (x ^ 2) ^ 2) / x ^ 2 := by field_simp
   rw [h3, div_mul_eq_mul_div, div_le_iff₀ (by positivity), one_mul]
-  rcases le_total (1 - x ^ 2 * quartic c 1 (x ^ 2) ^ 2) 0 with h2 | h2
+  rcases le_total (1 - x ^ 2 * c.eval 1 (x ^ 2) ^ 2) 0 with h2 | h2
   · exact (mul_nonpos_of_nonpos_of_nonneg h2 hsinh.le).trans (sq_nonneg x)
   · nlinarith [mul_le_mul_of_nonneg_left hS h2, mul_le_mul_of_nonneg_left h1 (sq_nonneg x)]
 
-private theorem integral_quartic (c : Fin 5 → ℝ) (A B : ℝ) :
-    ∫ x in A..B, quartic c 1 (x ^ 2) = c 0 * (B - A) + c 1 * (B ^ 3 - A ^ 3) / 3 +
+private theorem integral_quartic (c : BinaryQuartic ℝ) (A B : ℝ) :
+    ∫ x in A..B, c.eval 1 (x ^ 2) = c 0 * (B - A) + c 1 * (B ^ 3 - A ^ 3) / 3 +
       c 2 * (B ^ 5 - A ^ 5) / 5 + c 3 * (B ^ 7 - A ^ 7) / 7 + c 4 * (B ^ 9 - A ^ 9) / 9 := by
-  have hderiv (x : ℝ) : HasDerivAt (fun x ↦ c 0 * x + c 1 * x ^ 3 / 3 + c 2 * x ^ 5 / 5 +
-      c 3 * x ^ 7 / 7 + c 4 * x ^ 9 / 9) (quartic c 1 (x ^ 2)) x := by
-    refine ((((((hasDerivAt_id' x).const_mul (c 0)).fun_add
-      (((hasDerivAt_pow 3 x).const_mul (c 1)).div_const 3)).fun_add
-      (((hasDerivAt_pow 5 x).const_mul (c 2)).div_const 5)).fun_add
-      (((hasDerivAt_pow 7 x).const_mul (c 3)).div_const 7)).fun_add
-      (((hasDerivAt_pow 9 x).const_mul (c 4)).div_const 9)).congr_deriv ?_
-    simp only [quartic]
-    push_cast
-    ring
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hderiv x)
-    (Continuous.intervalIntegrable (by unfold quartic; fun_prop) _ _)]
+  simp only [BinaryQuartic.eval_def, one_pow, mul_one, ← pow_mul]
+  repeat rw [intervalIntegral.integral_add
+    (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _)]
+  simp only [intervalIntegral.integral_const, intervalIntegral.integral_const_mul, integral_pow,
+    smul_eq_mul]
+  push_cast
   ring
 
 /-- Polynomial bounds for `ψ` on `[A, B]` integrate to bounds for its integral. -/
-private theorem integral_profile_mem_Icc {c d : Fin 5 → ℝ} {A B : ℝ} (hA : 0 ≤ A) (hAB : A ≤ B)
-    (hc : ∀ x, 0 < x → A ^ 2 < x ^ 2 → x ^ 2 ≤ B ^ 2 → quartic c 1 (x ^ 2) ≤ profile x)
-    (hd : ∀ x, 0 < x → A ^ 2 < x ^ 2 → x ^ 2 ≤ B ^ 2 → profile x ≤ quartic d 1 (x ^ 2)) :
+private theorem integral_profile_mem_Icc {c d : BinaryQuartic ℝ} {A B : ℝ} (hA : 0 ≤ A)
+    (hAB : A ≤ B)
+    (hc : ∀ x, 0 < x → A ^ 2 < x ^ 2 → x ^ 2 ≤ B ^ 2 → c.eval 1 (x ^ 2) ≤ profile x)
+    (hd : ∀ x, 0 < x → A ^ 2 < x ^ 2 → x ^ 2 ≤ B ^ 2 → profile x ≤ d.eval 1 (x ^ 2)) :
     ∫ x in A..B, profile x ∈
-      Icc (∫ x in A..B, quartic c 1 (x ^ 2)) (∫ x in A..B, quartic d 1 (x ^ 2)) := by
-  have hint (e : Fin 5 → ℝ) : IntervalIntegrable (fun x ↦ quartic e 1 (x ^ 2)) volume A B :=
-    Continuous.intervalIntegrable (by unfold quartic; fun_prop) _ _
+      Icc (∫ x in A..B, c.eval 1 (x ^ 2)) (∫ x in A..B, d.eval 1 (x ^ 2)) := by
+  have hint (e : BinaryQuartic ℝ) : IntervalIntegrable (fun x ↦ e.eval 1 (x ^ 2)) volume A B :=
+    Continuous.intervalIntegrable (by simp only [BinaryQuartic.eval_def]; fun_prop) _ _
   have hprof : IntervalIntegrable profile volume A B :=
     (intervalIntegrable_profile hA).symm.trans (intervalIntegrable_profile (hA.trans hAB))
   constructor
@@ -337,62 +332,43 @@ private theorem integral_profile_mem_Icc {c d : Fin 5 → ℝ} {A B : ℝ} (hA :
     have hx0 := hA.trans_lt hx.1
     exact hd x hx0 (by gcongr; exact hx.1) (by gcongr; exact hx.2.le)
 
-/-! The three enclosures. Each goal left by `refine` is an inequality between homogeneous
-polynomials in `u, v ≥ 0`; in the difference of its two sides all coefficients are nonnegative. -/
+/-- `enclose_integral_profile A B c d` proves `∫ x in A..B, profile x ∈ Icc p q` for numerals `p`
+and `q`, where the quartics with coefficients `c` and `d` are a lower and an upper bound for `ψ` on
+`[A, B]`. Each goal left by `refine` is an inequality between homogeneous polynomials in `u, v ≥ 0`;
+in the difference of its two sides all coefficients are nonnegative. -/
+local macro "enclose_integral_profile " A:term:max B:term:max c:term:max d:term:max : tactic =>
+  `(tactic| (
+    have h := integral_profile_mem_Icc (A := $A) (B := $B) (c := $c) (d := $d)
+      (by norm_num) (by norm_num) (fun _ ↦ quartic_le_profile (by norm_num) ?_)
+      (fun _ ↦ profile_le_quartic (by norm_num) ?_ ?_)
+    · rw [integral_quartic, integral_quartic] at h
+      norm_num at h ⊢
+      constructor <;> linarith
+    all_goals
+      intro u v hu hv
+      rw [← sub_nonneg]
+      simp only [sinhSqSum, BinaryQuartic.eval_def, Finset.sum_range_succ, Finset.sum_range_zero,
+        Nat.factorial, Matrix.cons_val]
+      ring_nf
+      positivity))
 
 private theorem integral_profile_zero_two_mem_Icc :
     ∫ x in (0 : ℝ)..2, profile x ∈ Icc 1.0317787 1.0318268 := by
-  have h := integral_profile_mem_Icc (A := 0) (B := 2)
-    (c := ![0.577333, -0.057668, 0.006135, -0.000544, 0.00002773])
-    (d := ![0.577357, -0.057668, 0.006135, -0.000544, 0.00002773])
-    (by norm_num) (by norm_num) (fun _ ↦ quartic_le_profile (by norm_num) ?_)
-    (fun _ ↦ profile_le_quartic (by norm_num) ?_ ?_)
-  · rw [integral_quartic, integral_quartic] at h
-    norm_num at h ⊢
-    constructor <;> linarith
-  all_goals
-    intro u v hu hv
-    rw [← sub_nonneg]
-    simp only [sinhSqSum, quartic, Finset.sum_range_succ, Finset.sum_range_zero,
-      Nat.factorial, Matrix.cons_val]
-    ring_nf
-    positivity
+  enclose_integral_profile 0 2
+    ![0.577333, -0.057668, 0.006135, -0.000544, 0.00002773]
+    ![0.577357, -0.057668, 0.006135, -0.000544, 0.00002773]
 
 private theorem integral_profile_two_three_mem_Icc :
     ∫ x in (2 : ℝ)..3, profile x ∈ Icc 0.3653681 0.3653842 := by
-  have h := integral_profile_mem_Icc (A := 2) (B := 3)
-    (c := ![0.572085, -0.052806, 0.0043381, -0.00022763, 0.00000545])
-    (d := ![0.572101, -0.052806, 0.0043381, -0.00022763, 0.00000545])
-    (by norm_num) (by norm_num) (fun _ ↦ quartic_le_profile (by norm_num) ?_)
-    (fun _ ↦ profile_le_quartic (by norm_num) ?_ ?_)
-  · rw [integral_quartic, integral_quartic] at h
-    norm_num at h ⊢
-    constructor <;> linarith
-  all_goals
-    intro u v hu hv
-    rw [← sub_nonneg]
-    simp only [sinhSqSum, quartic, Finset.sum_range_succ, Finset.sum_range_zero,
-      Nat.factorial, Matrix.cons_val]
-    ring_nf
-    positivity
+  enclose_integral_profile 2 3
+    ![0.572085, -0.052806, 0.0043381, -0.00022763, 0.00000545]
+    ![0.572101, -0.052806, 0.0043381, -0.00022763, 0.00000545]
 
 private theorem integral_profile_three_four_mem_Icc :
     ∫ x in (3 : ℝ)..4, profile x ∈ Icc 0.2803809 0.2804010 := by
-  have h := integral_profile_mem_Icc (A := 3) (B := 4)
-    (c := ![0.545463, -0.041164, 0.0023858, -0.000078856, 0.000001109])
-    (d := ![0.545483, -0.041164, 0.0023858, -0.000078856, 0.000001109])
-    (by norm_num) (by norm_num) (fun _ ↦ quartic_le_profile (by norm_num) ?_)
-    (fun _ ↦ profile_le_quartic (by norm_num) ?_ ?_)
-  · rw [integral_quartic, integral_quartic] at h
-    norm_num at h ⊢
-    constructor <;> linarith
-  all_goals
-    intro u v hu hv
-    rw [← sub_nonneg]
-    simp only [sinhSqSum, quartic, Finset.sum_range_succ, Finset.sum_range_zero,
-      Nat.factorial, Matrix.cons_val]
-    ring_nf
-    positivity
+  enclose_integral_profile 3 4
+    ![0.545463, -0.041164, 0.0023858, -0.000078856, 0.000001109]
+    ![0.545483, -0.041164, 0.0023858, -0.000078856, 0.000001109]
 
 /-! ### The value of the constant -/
 
