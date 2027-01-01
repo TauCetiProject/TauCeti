@@ -63,6 +63,8 @@ simple coroots need not span, and to bijections of the nodes.
   raising generators.
 * `TauCeti.KacMoody.IsPinning.equiv_ext`: an isomorphism out of a pinned Lie algebra is determined
   by its values on the image of `φ` and on the raising generators.
+* `TauCeti.KacMoody.IsPinning.existsUnique_lieHom`: a homomorphism out of a pinned Lie algebra of
+  finite type is given by a linear map on `H` that matches simple coroots and simple roots.
 * `TauCeti.KacMoody.IsPinning.existsUnique_lieEquiv`: the isomorphism theorem.
 * `TauCeti.KacMoody.IsPinning.exists_iso_of_lieEquiv`: for matrices with diagonal entries `2`, an
   isomorphism of pinned Lie algebras matching the Cartan spaces and the raising generators comes
@@ -363,6 +365,20 @@ theorem finiteDimensional [FiniteDimensional K H] (h : IsPinning R φ E F)
   have : FiniteDimensional K (PresentedLieAlgebra R) :=
     Module.finite_def.2 (Module.Finite.iff_fg.1 htop)
   exact Module.Finite.of_surjective (lift h.toSatisfiesRelations).toLinearMap h.lift_surjective
+
+/-- **Homomorphisms out of a pinned Lie algebra of finite type.** Let `L` be pinned along `R`, let
+`(φ', E', F')` be data in a Lie algebra `L'` satisfying the relations of a realization `S`, and let
+`ψ` be a linear map of the ambient spaces that matches the simple coroots and the simple roots of
+`R` with those of `S` along a map `σ` of the nodes. Then exactly one homomorphism `L → L'` restricts
+to `φ' ∘ ψ` and matches the raising and the lowering generators along `σ`. -/
+theorem existsUnique_lieHom (h : IsPinning R φ E F) (hA : A.IsFiniteCartan)
+    (h' : SatisfiesRelations S φ' E' F') {ψ : H →ₗ[K] H'} {σ : I → J}
+    (hcoroot : ∀ i, ψ (R.coroot i) = S.coroot (σ i))
+    (hroot : ∀ i x, S.root (σ i) (ψ x) = R.root i x) :
+    ∃! θ : L →ₗ⁅K⁆ L', (∀ x, θ (φ x) = φ' (ψ x)) ∧ (∀ i, θ (E i) = E' (σ i)) ∧
+      ∀ i, θ (F i) = F' (σ i) := by
+  refine ⟨(lift (h'.comp_linearMap hcoroot hroot)).comp (h.presentationEquiv hA).symm.toLieHom,
+    by simp, fun θ hθ ↦ h.hom_ext ?_ ?_ ?_⟩ <;> simp [hθ]
 
 /-! ## The isomorphism theorem -/
 

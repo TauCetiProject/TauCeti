@@ -139,11 +139,8 @@ theorem torusPointsMulEquiv_apply_characterCoordinateRingIso {R : Type*} [CommSe
     (M'.torusPointsMulEquiv t).ofConv
         ((SplitTorus.characterCoordinateRingIso k (M.characterCongr M' g)).hom.hom f) =
       (M.torusPointsMulEquiv (t.comp g.weightEquiv.toAddMonoidHom.toMultiplicative)).ofConv f := by
-  -- Both sides are homomorphisms of algebras in `f`, so they can be compared on characters.
-  rw [SplitTorus.hom_characterCoordinateRingIso_hom, ← BialgHom.mapDomain_apply_apply]
-  refine DFunLike.congr_fun (MonoidAlgebra.algHom_ext (fun χ ↦ ?_) (Subsingleton.elim _ _)) f
-  obtain ⟨x, rfl⟩ := (M.characterEquiv.toEquiv.trans Multiplicative.ofAdd).surjective χ
-  simp
+  rw [characterCongr, ← torusHom_linearEquiv]
+  exact M.torusPointsMulEquiv_apply_hom_torusHom M' g.weightEquiv.toLinearMap t f
 
 end CharacterCongr
 
@@ -213,11 +210,9 @@ weights of `P'` goes to the point of the composite of `t` with `g`. -/
 theorem IsPinnedIso.mapDomain_torusPoints (h : M.IsPinnedIso M' g e) {R : Type*} [CommSemiring R]
     [Algebra k R] (t : Multiplicative X' →* Rˣ) :
     BialgHom.mapDomain e.hom.hom (M'.torusPoints t) =
-      M.torusPoints (t.comp g.weightEquiv.toAddMonoidHom.toMultiplicative) := by
-  ext f
-  rw [BialgHom.mapDomain_apply_apply, torusPoints_apply, torusPoints_apply,
-    ← torusPointsMulEquiv_apply_characterCoordinateRingIso M M', ← CommHopfAlgCat.comp_apply,
-    ← CommHopfAlgCat.comp_apply, h.hom_comp_coordinateMap]
+      M.torusPoints (t.comp g.weightEquiv.toAddMonoidHom.toMultiplicative) :=
+  M.mapDomain_torusPoints M' (p := g.weightEquiv.toLinearMap)
+    (by rw [h.hom_comp_coordinateMap, torusHom_linearEquiv, characterCongr]) t
 
 /-- A pinned isomorphism preserves the Borel subgroups. -/
 theorem IsPinnedIso.hom_mem_borel_iff (h : M.IsPinnedIso M' g e) (f : H) :

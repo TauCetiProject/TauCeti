@@ -16,6 +16,8 @@ to evaluate cocharacters of the dual group in Buzzard–Gee §2.1.
 Each coweight gives an algebraic cocharacter over the original base ring.
 The torus embedding is compatible with transport of the root model along an
 isomorphism of based root data (`SplitMaximalTorus.RootModel.map_torusPoints`).
+The homomorphism of tori given by a homomorphism of weight lattices acts on points by composition
+(`TauCeti.SplitMaximalTorus.RootModel.mapDomain_torusPoints`).
 
 ## References
 
@@ -26,6 +28,8 @@ isomorphism of based root data (`SplitMaximalTorus.RootModel.map_torusPoints`).
 public section
 
 noncomputable section
+
+open CategoryTheory
 
 namespace TauCeti
 
@@ -206,6 +210,39 @@ theorem pointsHom_cocharacter {A : Type*} [CommRing A] [Algebra k A] (y : Y) (u 
   rw [RootPairing.cocharacterHom_apply] at h
   -- The tags `ofAdd` and `toAdd` cancel on the split character and its lattice coordinate.
   exact h.symm
+
+section TorusHom
+
+variable {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] {P' : RootDatum ι' X' Y'}
+  {b' : P'.Base} {H' : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H']
+  [Module.Projective k (Bialgebra.CotangentSpace k H')] {r' : ℕ} {T' : SplitMaximalTorus k H' r'}
+  {B' : HopfIdeal k H'} (M' : T'.RootModel B' b')
+
+/-- The homomorphism of tori given by a homomorphism `p : X → X'` of weight lattices sends the point
+of a homomorphism `t` on `X'` to the point of the composite of `t` with `p`. -/
+theorem torusPointsMulEquiv_apply_hom_torusHom (p : X →ₗ[ℤ] X') (t : Multiplicative X' →* Rˣ)
+    (f : MonoidAlgebra k (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) :
+    (M'.torusPointsMulEquiv t).ofConv ((M.torusHom M' p).hom f) =
+      (M.torusPointsMulEquiv (t.comp p.toAddMonoidHom.toMultiplicative)).ofConv f := by
+  -- Both sides are homomorphisms of algebras in `f`, so they can be compared on characters.
+  rw [hom_torusHom, ← BialgHom.mapDomain_apply_apply]
+  refine DFunLike.congr_fun (MonoidAlgebra.algHom_ext (fun χ ↦ ?_) (Subsingleton.elim _ _)) f
+  obtain ⟨x, rfl⟩ := (M.characterEquiv.toEquiv.trans Multiplicative.ofAdd).surjective χ
+  simp
+
+/-- **A homomorphism of groups on the points of the tori.** If a homomorphism `Spec H' → Spec H`
+restricts to the homomorphism of tori given by `p : X → X'`, it sends the point of a homomorphism
+`t` on `X'` to the point of the composite of `t` with `p`. -/
+theorem mapDomain_torusPoints {p : X →ₗ[ℤ] X'} {φ : H ⟶ H'}
+    (hφ : φ ≫ T'.coordinateMap = T.coordinateMap ≫ M.torusHom M' p) (t : Multiplicative X' →* Rˣ) :
+    BialgHom.mapDomain φ.hom (M'.torusPoints t) =
+      M.torusPoints (t.comp p.toAddMonoidHom.toMultiplicative) := by
+  ext f
+  rw [BialgHom.mapDomain_apply_apply, torusPoints_apply, torusPoints_apply,
+    ← torusPointsMulEquiv_apply_hom_torusHom M M', ← CommHopfAlgCat.comp_apply,
+    ← CommHopfAlgCat.comp_apply, hφ]
+
+end TorusHom
 
 end SplitMaximalTorus.RootModel
 
