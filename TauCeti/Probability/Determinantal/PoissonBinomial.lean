@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.PosSemidef
-public import TauCeti.Probability.Determinantal.Count
+public import TauCeti.Probability.Determinantal.Count.Basic
 public import TauCeti.Probability.Distributions.PoissonBinomial.CentralLimit
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Probability.Distributions.PoissonBinomial.Moments

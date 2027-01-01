@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Determinantal.Count
+public import TauCeti.Probability.Determinantal.Count.Basic
 public import TauCeti.RingTheory.Polynomial.Laguerre.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Probability.Determinantal.PolynomialEnsemble

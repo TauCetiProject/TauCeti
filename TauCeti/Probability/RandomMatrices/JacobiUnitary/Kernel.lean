@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Determinantal.Count
+public import TauCeti.Probability.Determinantal.Count.Basic
 public import TauCeti.Probability.Determinantal.PolynomialEnsemble
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Orthogonality
 public import TauCeti.Analysis.OrthogonalPolynomials.ChristoffelDarboux

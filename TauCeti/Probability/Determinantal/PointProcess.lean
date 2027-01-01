@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Basic
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
 public import TauCeti.Probability.Determinantal.Kernel.Integral
 public import TauCeti.Probability.RandomMeasure.Intensity
@@ -133,6 +134,21 @@ structure IsDeterminantal (P : Measure Ω) (N : Ω → PointMeasure S) (K : S �
 namespace IsDeterminantal
 
 variable {P : Measure Ω} {N : Ω → PointMeasure S} {K : S → S → 𝕜} {μ : Measure S}
+
+/-- Embedding the kernel into the complex numbers preserves the determinantal process. -/
+theorem toComplex (h : IsDeterminantal P N K μ) :
+    IsDeterminantal P N (fun x y ↦ toComplexStarAlgHom 𝕜 (K x y)) μ := by
+  have hdet {n : ℕ} (x : Fin n → S) :
+      ((Matrix.of fun a b ↦ toComplexStarAlgHom 𝕜 (K a b)).submatrix x x).det =
+        toComplexStarAlgHom 𝕜 ((Matrix.of K).submatrix x x).det :=
+    ((toComplexStarAlgHom 𝕜 : 𝕜 →+* ℂ).map_det _).symm
+  refine ⟨h.measurable, (continuous_toComplexStarAlgHom 𝕜).measurable.comp h.measurable_kernel,
+    fun n ↦ ?_, fun B c hB hBc hd ↦ ?_⟩
+  · filter_upwards [h.ae_det_nonneg n] with x hx
+    rwa [hdet, toComplexStarAlgHom_apply, RCLike.to_complex_nonneg_iff]
+  · rw [h.lintegral_factorialCountMoment B c hB hBc hd]
+    simp only [hdet]
+    simp [toComplexStarAlgHom_apply]
 
 /-- The law of a determinantal point process is a probability measure: this is the defining
 identity with no indices. -/

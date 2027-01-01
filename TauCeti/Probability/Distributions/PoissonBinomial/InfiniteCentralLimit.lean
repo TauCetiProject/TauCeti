@@ -7,12 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Gaussian.Real
-import Mathlib.Analysis.SpecialFunctions.Log.Summable
+import Mathlib.Analysis.Normed.Ring.InfiniteProd
 import Mathlib.MeasureTheory.Measure.LevyConvergence
-import TauCeti.Analysis.Normed.Ring.ProdSubProd
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.PoissonBinomial.CentralLimit
 import TauCeti.Probability.Distributions.PoissonBinomial.Transforms
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # The central limit theorem for infinite sums of independent Bernoulli variables
@@ -48,21 +48,6 @@ open Complex Filter MeasureTheory Topology TauCeti TauCeti.Probability
 
 namespace ProbabilityTheory
 
-/-- The characteristic function of a Bernoulli variable has norm at most `1`. -/
-private theorem norm_one_sub_add_mul_exp_le_one (a : unitInterval) (t : ℝ) :
-    ‖1 - (a : ℂ) + a * cexp (I * t)‖ ≤ 1 := by
-  have h : ‖cexp (I * t)‖ ≤ 1 := by rw [mul_comm, norm_exp_ofReal_mul_I]
-  calc ‖1 - (a : ℂ) + a * cexp (I * t)‖
-      ≤ ‖((1 - a : ℝ) : ℂ)‖ + ‖((a : ℝ) : ℂ) * cexp (I * t)‖ := by
-        simpa using norm_add_le (1 - (a : ℂ)) (a * cexp (I * t))
-    _ ≤ (1 - a) + a * 1 := by
-        rw [norm_mul, norm_real, norm_real,
-          Real.norm_of_nonneg (sub_nonneg.2 (unitInterval.le_one a)),
-          Real.norm_of_nonneg (unitInterval.nonneg a)]
-        gcongr
-        exact unitInterval.nonneg a
-    _ = 1 := by ring
-
 variable {ι : Type*} {p : ι → unitInterval}
 
 /-- The finite products of Bernoulli characteristic functions converge to the infinite product, also
@@ -71,38 +56,31 @@ private theorem tendsto_prod_one_sub_add_mul_exp (hs : Summable fun i ↦ (p i :
     {u : Finset ι → ℝ} {t : ℝ} (hu : Tendsto u atTop (𝓝 t)) :
     Tendsto (fun s ↦ ∏ i ∈ s, (1 - (p i : ℂ) + p i * cexp (I * u s))) atTop
       (𝓝 (∏' i, (1 - (p i : ℂ) + p i * cexp (I * t)))) := by
-  have hmul : Multipliable fun i ↦ 1 - (p i : ℂ) + p i * cexp (I * t) :=
-    (Complex.multipliable_one_add_of_summable
-      ((Complex.summable_ofReal.2 hs).mul_right (cexp (I * t) - 1))).congr fun i ↦ by ring
-  -- the finite products at `u s` and at `t` differ by at most `‖exp (i u s) - exp (i t)‖ ∑ᵢ p i`
-  have hdiff : Tendsto (fun s ↦ ∏ i ∈ s, (1 - (p i : ℂ) + p i * cexp (I * u s)) -
-      ∏ i ∈ s, (1 - (p i : ℂ) + p i * cexp (I * t))) atTop (𝓝 0) := by
-    refine squeeze_zero_norm (a := fun s ↦ (∑' i, (p i : ℝ)) * ‖cexp (I * u s) - cexp (I * t)‖)
-      (fun s ↦ ?_) ?_
-    · refine (norm_prod_sub_prod_le_sum_norm_sub _
-        (fun i _ ↦ norm_one_sub_add_mul_exp_le_one (p i) _)
-        fun i _ ↦ norm_one_sub_add_mul_exp_le_one (p i) _).trans ?_
-      have hterm (i : ι) : ‖1 - (p i : ℂ) + p i * cexp (I * u s) -
-          (1 - (p i : ℂ) + p i * cexp (I * t))‖ = p i * ‖cexp (I * u s) - cexp (I * t)‖ := by
-        rw [add_sub_add_left_eq_sub, ← mul_sub, norm_mul, norm_real,
-          Real.norm_of_nonneg (unitInterval.nonneg (p i))]
-      simp only [hterm, ← Finset.sum_mul]
-      gcongr
-      exact hs.sum_le_tsum _ fun i _ ↦ unitInterval.nonneg (p i)
-    · have hexp : Tendsto (fun s ↦ cexp (I * u s)) atTop (𝓝 (cexp (I * t))) :=
-        ((by fun_prop : Continuous fun x : ℝ ↦ cexp (I * x)).tendsto t).comp hu
-      simpa using (tendsto_iff_norm_sub_tendsto_zero.1 hexp).const_mul (∑' i, (p i : ℝ))
-  simpa using hdiff.add hmul.hasProd
-
-/-- The variance of a Bernoulli variable is nonnegative. -/
-private theorem mul_one_sub_nonneg (a : unitInterval) : 0 ≤ (a : ℝ) * (1 - a) :=
-  mul_nonneg (unitInterval.nonneg a) (sub_nonneg.2 (unitInterval.le_one a))
-
-/-- The variances of the Bernoulli variables of a summable family are summable. -/
-private theorem summable_mul_one_sub (hs : Summable fun i ↦ (p i : ℝ)) :
-    Summable fun i ↦ (p i : ℝ) * (1 - p i) :=
-  hs.of_nonneg_of_le (fun _ ↦ mul_one_sub_nonneg _) fun _ ↦
-    mul_le_of_le_one_right (unitInterval.nonneg _) (sub_le_self _ (unitInterval.nonneg _))
+  classical
+  let g (x : ℝ) (i : ι) := (p i : ℂ) * (cexp (I * x) - 1)
+  let f (s : Finset ι) (i : ι) := if i ∈ s then g (u s) i else 0
+  have hlim (i : ι) : Tendsto (f · i) atTop (𝓝 (g t i)) := by
+    refine (((by fun_prop : Continuous fun x ↦ g x i).tendsto t).comp hu).congr' ?_
+    filter_upwards [eventually_ge_atTop ({i} : Finset ι)] with s hs'
+    exact (ite_eq_left (hs' (Finset.mem_singleton_self i))).symm
+  have hb (s : Finset ι) (i : ι) : ‖f s i‖ ≤ (p i : ℝ) * 2 := by
+    unfold f
+    split
+    · unfold g
+      rw [norm_mul, norm_real, Real.norm_of_nonneg (unitInterval.nonneg _)]
+      refine mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans ?_) (unitInterval.nonneg _)
+      rw [mul_comm, norm_exp_ofReal_mul_I, norm_one, one_add_one_eq_two]
+    · rw [norm_zero]
+      exact mul_nonneg (unitInterval.nonneg _) zero_le_two
+  have h := tendsto_tprod_one_add_of_dominated_convergence (hs.mul_right 2) hlim
+    (Eventually.of_forall hb)
+  have heq (x : ℝ) (i : ι) : 1 + g x i = 1 - (p i : ℂ) + p i * cexp (I * x) := by
+    unfold g
+    ring
+  simp only [heq] at h
+  refine h.congr fun s ↦ ?_
+  rw [tprod_eq_prod (s := s) (fun i hi ↦ by simp [f, hi])]
+  exact Finset.prod_congr rfl fun i hi ↦ by simp only [f, ite_eq_left hi, heq]
 
 /-- Let `μ` have the characteristic function `t ↦ ∏ᵢ (1 - p i + p i exp (i t))`, with `p` summable.
 The characteristic functions of the standardized Poisson-binomial laws
@@ -119,15 +97,18 @@ private theorem tendsto_charFun_standardized_poissonBinomialMeasure
       ∏ i ∈ s, (1 - (p i : ℂ) + p i * cexp (I * u)) :=
     Finset.prod_coe_sort s fun i ↦ 1 - (p i : ℂ) + p i * cexp (I * u)
   simp only [Measure.charFun_map_sub_div, hμ, charFun_map_cast_poissonBinomialMeasure, hprod]
-  have hsv := summable_mul_one_sub hs
+  have hsv : Summable fun i ↦ (p i : ℝ) * (1 - p i) := by
+    simpa only [mul_sub, mul_one, sq] using hs.sub hs.sq
+  have hnonneg (i : ι) : 0 ≤ (p i : ℝ) * (1 - p i) :=
+    mul_nonneg (unitInterval.nonneg _) (unitInterval.one_sub_nonneg _)
   rcases eq_or_ne (∑' i, (p i : ℝ) * (1 - p i)) 0 with hv | hv
   · -- without variance, all standardized variables are `0`, by the convention `x / 0 = 0`
     have h0 (i : ι) : (p i : ℝ) * (1 - p i) = 0 := congrFun
-      ((hasSum_zero_iff_of_nonneg fun _ ↦ mul_one_sub_nonneg _).1 (hv ▸ hsv.hasSum)) i
+      ((hasSum_zero_iff_of_nonneg hnonneg).1 (hv ▸ hsv.hasSum)) i
     simp [h0]
   have hσ := (Real.continuous_sqrt.tendsto _).comp hsv.hasSum
   have hσ0 : √(∑' i, (p i : ℝ) * (1 - p i)) ≠ 0 :=
-    Real.sqrt_ne_zero'.2 (hv.lt_of_le' (tsum_nonneg fun _ ↦ mul_one_sub_nonneg _))
+    Real.sqrt_ne_zero'.2 (hv.lt_of_le' (tsum_nonneg hnonneg))
   refine Tendsto.mul ?_ (tendsto_prod_one_sub_add_mul_exp hs (tendsto_const_nhds.div hσ hσ0))
   have h := (hs.hasSum.div hσ hσ0).mul_const t
   simpa [Function.comp_def] using
@@ -158,10 +139,12 @@ theorem HasLaw.tendstoInDistribution_of_charFun_eq_tprod {Ω' : Type*} {mΩ' : M
   simp only [(hg _).map_eq, g]
   -- replace each family by a finite subfamily, such that the characteristic function at `t` and
   -- the variance change little
+  have hsv (n : ℕ) : Summable fun i ↦ (p n i : ℝ) * (1 - p n i) := by
+    simpa only [mul_sub, mul_one, sq] using (hs n).sub (hs n).sq
   choose s hs' using fun n ↦
     ((Metric.tendsto_nhds.1 (tendsto_charFun_standardized_poissonBinomialMeasure (hs n) (hμ n) t)
       _ (Nat.one_div_pos_of_nat (α := ℝ) (n := n))).and
-      ((summable_mul_one_sub (hs n)).hasSum.eventually_const_lt (sub_one_lt _))).exists
+      ((hsv n).hasSum.eventually_const_lt (sub_one_lt _))).exists
   have hfin := hY.tendstoInDistribution_poissonBinomialMeasure
     (p := fun n (i : s n) ↦ p n i) (X := fun _ ↦ id) (fun n ↦ HasLaw.id)
     (tendsto_atTop_mono (fun n ↦ (hs' n).2.le.trans_eq
