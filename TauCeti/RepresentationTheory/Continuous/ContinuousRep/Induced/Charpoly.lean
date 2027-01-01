@@ -11,11 +11,24 @@ public import TauCeti.RepresentationTheory.Induction.Charpoly
 /-!
 # Characteristic polynomials of continuous induction
 
-For an open subgroup of finite index, forgetting continuity intertwines induction
+For an open subgroup, forgetting continuity intertwines induction
 with algebraic coinduction. This gives the product over coset orbits for a continuous
 action, both with specified cycles (for indexing by places above an unramified place)
 and with the canonical orbit quotient. The instances on the induced module can
-be supplied by `TauCeti.ContinuousRep.free_indV` and `TauCeti.ContinuousRep.finite_indV`.
+be supplied by `TauCeti.ContinuousRep.free_indV` and `TauCeti.ContinuousRep.moduleFinite_indV`
+when the subgroup has finite index; they force finite index unless the inducing module is zero.
+
+For the absolute Galois group `Γ = G_K` of a number field, `H = G_L` for a finite extension `L/K`,
+and `g` a Frobenius element at a place `v` of `K` unramified in `L`, the orbits are the places `u`
+of `L` above `v`, their lengths are the residue degrees `f(u/v)`, and the return elements are
+Frobenius elements at `u`: this is the group-theoretic content of the formula
+`P_v(Ind τ; X) = ∏_u P_u(τ; X ^ f(u/v))` for the local polynomials of an induced representation.
+
+## References
+
+* P. Deligne, *La conjecture de Weil. II*, Publ. Math. IHÉS 52 (1980), (1.2.5)(i).
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*, Invent. Math.
+  221 (2020), §2.5, proof of Lemma 2.10.
 -/
 
 public section
@@ -44,9 +57,11 @@ theorem charpoly_ind_apply_of_equiv (hH : IsOpen (H : Set Γ)) {ι : Type*} [Fin
   rw [← (indVLinearEquivCoindV ρ hH).charpoly_conj, indVLinearEquivCoindV_conj_ind]
   exact Representation.charpoly_coind_apply_of_equiv ρ.toRepresentation g e x he r hr
 
-/-- The characteristic polynomial of continuous induction from an open subgroup of
-finite index, as a product over the orbits of the acting element on the cosets. -/
-theorem charpoly_ind_apply (hH : IsOpen (H : Set Γ)) [H.FiniteIndex]
+/-- The characteristic polynomial of continuous induction from an open subgroup, as a product
+over the orbits of the acting element on the cosets. Finite index is not assumed: it gives the
+instances on the induced module (`TauCeti.ContinuousRep.free_indV`,
+`TauCeti.ContinuousRep.moduleFinite_indV`) and follows from them unless `V = 0`. -/
+theorem charpoly_ind_apply (hH : IsOpen (H : Set Γ))
     [Fintype (orbitRel.Quotient (zpowers g) (Γ ⧸ H))] :
     (ind H ρ g).charpoly =
       ∏ q : orbitRel.Quotient (zpowers g) (Γ ⧸ H),

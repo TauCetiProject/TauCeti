@@ -10,6 +10,7 @@ public import Mathlib.Data.ZMod.QuotientGroup
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.LeftCoset
 public import TauCeti.RepresentationTheory.Charpoly
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.Charpoly.Degree
 import TauCeti.LinearAlgebra.Charpoly.Orbits
 
 /-!
@@ -26,11 +27,15 @@ orbit indexing and return elements follow Mathlib's transfer formula
 `MonoidHom.transfer_eq_prod_quotient_orbitRel_zpowers_quot`. The version with a given
 enumeration of the cycles allows the index set to come from the application.
 
+For coinduction the finite-index hypothesis is not assumed: the coinduced module is required to be
+finite free so that its characteristic polynomial is defined, and this forces finite index unless
+`V = 0` (`Representation.finiteIndex_of_moduleFinite_coindV`).
+
 ## References
 
-* P. Deligne, *La conjecture de Weil. II*, (1.2.5)(i).
-* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*,
-  §2.5, proof of Lemma 2.10.
+* P. Deligne, *La conjecture de Weil. II*, Publ. Math. IHÉS 52 (1980), (1.2.5)(i).
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*, Invent. Math.
+  221 (2020), §2.5, proof of Lemma 2.10.
 -/
 
 public section
@@ -108,14 +113,20 @@ theorem charpoly_coind_apply_of_equiv {ι : Type*} [Fintype ι] {d : ι → ℕ}
     exact charpoly_rightCosetFactor_of_return ρ _ _ (x i) (h0 i).symm _ (hr i)
 
 /-- The characteristic polynomial of a coinduced action is the product over coset
-orbits of the polynomials of the conjugated return powers, with orbit-length substitution. -/
-theorem charpoly_coind_apply [H.FiniteIndex]
+orbits of the polynomials of the conjugated return powers, with orbit-length substitution.
+The instance arguments on the coinduced module hold when `H` has finite index
+(`Representation.free_coindV`, `Representation.moduleFinite_coindV`), and force this unless `V = 0`
+(`Representation.finiteIndex_of_moduleFinite_coindV`). -/
+theorem charpoly_coind_apply
     [Fintype (orbitRel.Quotient (zpowers g) (G ⧸ H))] :
     (coind H.subtype ρ g).charpoly =
       ∏ q : orbitRel.Quotient (zpowers g) (G ⧸ H),
         expand R (Function.minimalPeriod (g • ·) q.out)
           (ρ ⟨q.out.out⁻¹ * g ^ Function.minimalPeriod (g • ·) q.out * q.out.out,
             out_conj_pow_minimalPeriod_mem H g q.out⟩).charpoly := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · simp [LinearMap.charpoly_eq_one_of_subsingleton]
+  have := finiteIndex_of_moduleFinite_coindV H ρ
   refine charpoly_coind_apply_of_equiv ρ g (H.quotientEquivSigmaZMod g).symm
     (fun q ↦ q.out.out) ?_ _ ?_
   · intro q j
