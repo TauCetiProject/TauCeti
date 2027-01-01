@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.IwahoriConvolution.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.DeligneLusztigRecurrence
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Iwahori
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.IwahoriConvolution.LengthAdditive
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.IwahoriConvolution.SimpleReflection
@@ -71,6 +72,9 @@ conjugate to such a transposition by an element of length zero.
   of length zero preserves the dimension.
 * `TauCeti.ADLV.dimension_wittIwahoriLocus_eq_max_add_one_of_lt` and
   `TauCeti.ADLV.dimension_wittIwahoriLocus_eq_of_eq`: the dimension recurrence.
+* `TauCeti.ADLV.isDeligneLusztigRecurrence_dimension_wittIwahoriLocus`: the same results in terms of
+  the predicate `RootPairing.Base.IsDeligneLusztigRecurrence` for functions on the Iwahori–Weyl
+  group.
 
 ## References
 
@@ -480,6 +484,29 @@ theorem dimension_wittIwahoriLocus_eq_of_eq {t : Option (Fin n)}
     rw [hr, ← mul_assoc] at this
     exact this.symm
   · rw [h, hr]
+
+variable (r b) in
+/-- **The dimensions satisfy the recurrence of Deligne and Lusztig.** For fixed `b` the function
+`w ↦ dim X_w(b)`, on the Iwahori–Weyl group of the diagonal root datum, satisfies the recurrence for
+the trivial action on the Iwahori–Weyl group. -/
+theorem isDeligneLusztigRecurrence_dimension_wittIwahoriLocus :
+    (diagonalRootBase.{v} n).IsDeligneLusztigRecurrence 1 fun f ↦ dimension (wittIwahoriLocus.{w}
+      r b ((diagonalExtendedAffineWeylGroupMulEquiv (n + 1)).symm f)).toFunctor := by
+  let e := diagonalExtendedAffineWeylGroupMulEquiv.{v} (n + 1)
+  refine ⟨fun i f hf ↦ ?_, fun i f hf ↦ ?_, fun f g hf ↦ ?_⟩
+  · obtain ⟨g, rfl⟩ := e.surjective f
+    obtain ⟨t, ht⟩ := exists_affineSimpleReflection_eq_inclusion_simple i
+    simp only [e, ← ht, OneMemClass.coe_one, map_one, MulAut.one_apply, ← map_mul,
+      MulEquiv.symm_apply_apply] at hf ⊢
+    exact dimension_wittIwahoriLocus_eq_max_add_one_of_lt hf
+  · obtain ⟨g, rfl⟩ := e.surjective f
+    obtain ⟨t, ht⟩ := exists_affineSimpleReflection_eq_inclusion_simple i
+    simp only [e, ← ht, OneMemClass.coe_one, map_one, MulAut.one_apply, ← map_mul,
+      MulEquiv.symm_apply_apply] at hf ⊢
+    exact dimension_wittIwahoriLocus_eq_of_eq hf
+  · obtain ⟨u, rfl⟩ := e.surjective f
+    obtain ⟨g, rfl⟩ := e.surjective g
+    simpa [e] using dimension_wittIwahoriLocus_mul_mul_inv_of_length_eq_zero (r := r) (b := b) hf g
 
 end Dimension
 

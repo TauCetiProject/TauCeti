@@ -30,6 +30,8 @@ connected.
 * `TauCeti.GeneralLinear.diagonalExtendedAffineWeylGroupMulEquiv_inr_typeAWeylGroupEquiv`: the
   labelled isomorphism of the finite Weyl group with `S_(n+1)` is compatible with the coordinates
   of the extended affine Weyl group.
+* `TauCeti.GeneralLinear.weylGroupFlipEquiv_smul_apply`: in terms of this labelled isomorphism, the
+  finite Weyl group permutes the coordinates of the cocharacters.
 * `TauCeti.GeneralLinear.exists_hasReductionPath_isTwistedCoxeterElement`: the reduction path from
   `a t_λ` to `t_λ c`.
 
@@ -69,6 +71,18 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_inr_typeAWeylGroupEquiv
     MulEquiv.coe_toMonoidHom, MulEquiv.coe_toMonoidHom, typeAWeylGroupEquiv_ofIdx,
     apply_symm_apply, diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ,
     coe_diagonalSupportEquiv_symm]
+
+/-- **The action of the finite Weyl group on cocharacters**: the Weyl group element that corresponds
+to the permutation `z` sends the cocharacter `v` to `v ∘ z⁻¹`. -/
+theorem weylGroupFlipEquiv_smul_apply (w : (diagonalRootDatum.{u} (n + 1)).weylGroup)
+    (v : ULift.{u} (Fin (n + 1)) → ℤ) (i : ULift.{u} (Fin (n + 1))) :
+    ((diagonalRootDatum (n + 1)).weylGroupFlipEquiv w • v) i =
+      v (.up (((diagonalRootDatum (n + 1)).typeAWeylGroupEquiv (diagonalRootBase n)
+        (diagonalSupportEquiv n) (cartanMatrix_diagonalRootBase n) w)⁻¹ i.down)) := by
+  have h := congr(($(diagonalExtendedAffineWeylGroupMulEquiv_inr_typeAWeylGroupEquiv w)).val v i)
+  rw [diagonalExtendedAffineWeylGroupMulEquiv_apply_apply, coe_weylGroupToExtendedAffine,
+    coweightAffineHom_apply] at h
+  simpa using h.symm
 
 /-- The Iwahori–Weyl length of a permutation with zero translation is its finite Coxeter
 length. -/

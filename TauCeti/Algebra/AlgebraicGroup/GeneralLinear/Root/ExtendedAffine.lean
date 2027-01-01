@@ -64,6 +64,8 @@ The coordinates also give:
   the second one, no inversion of `y⁻¹` is orthogonal to `λ`
   (`iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_eq_finiteFactor_add`,
   `iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_revPerm_mul_eq_finiteFactor_add`);
+* the elements of minimal length in their coset for the finite Weyl group
+  (`TauCeti.GeneralLinear.isMinimalInFiniteCoset_diagonalExtendedAffineWeylGroupMulEquiv_iff`);
 * the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`), its action
   on column vectors (`TauCeti.GeneralLinear.iwahoriWeylLift_mulVec_apply`), the orders of the
   determinants of its diagonal blocks
@@ -175,6 +177,15 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_inr (w : Perm (Fin n)) :
     (SplitTorus.coordinatePermMulEquivWeylGroup
       (Equiv.ulift.symm.permCongrHom w))).val.coweightEquiv.surjective x
   simp [RootPairing.coweightAffineHom_apply, Equiv.permCongr_apply]
+
+/-- A permutation is the image of its finite part. -/
+theorem diagonalExtendedAffineWeylGroupMulEquiv_inr_eq_weylGroupToExtendedAffine
+    (w : Perm (Fin n)) :
+    diagonalExtendedAffineWeylGroupMulEquiv.{u} n (SemidirectProduct.inr w) =
+      (diagonalRootDatum n).weylGroupToExtendedAffine
+        ((diagonalRootDatum n).extendedAffineWeylGroupToWeylGroup
+          (diagonalExtendedAffineWeylGroupMulEquiv n (SemidirectProduct.inr w))) := by
+  simp
 
 /-- The affine reflection at level `c` for the root indexed by `p = (i, j)` has
 coordinates `(c (e_i - e_j), swap i j)`. Taking level zero gives the finite simple
@@ -521,6 +532,36 @@ variable {n : ℕ} [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSyst
   {a : Fin (n + 1) → Multiplicative ℤ}
 
 open RootPairing.Base in
+/-- **Elements of minimal length in their coset for the finite Weyl group**, in coordinates:
+`(a, w)` has minimal length in `S_(n+1) (a, w)` exactly when `a` is nonincreasing and `a i ≠ a j`
+for every inversion `(i, j)` of `w⁻¹`. -/
+theorem isMinimalInFiniteCoset_diagonalExtendedAffineWeylGroupMulEquiv_iff
+    {g : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))} :
+    (diagonalRootBase.{u} n).IsMinimalInFiniteCoset (diagonalExtendedAffineWeylGroupMulEquiv _ g) ↔
+      Antitone g.left ∧ ∀ i j, i < j → g.right⁻¹ j < g.right⁻¹ i → g.left i ≠ g.left j := by
+  let P := diagonalRootDatum.{u} (n + 1)
+  let e := diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1)
+  have hg : e g = P.cocharacterTranslation (.ofAdd fun i ↦ (g.left i.down).toAdd) *
+      P.weylGroupToExtendedAffine (P.extendedAffineWeylGroupToWeylGroup (e (.inr g.right))) := by
+    rw [← diagonalExtendedAffineWeylGroupMulEquiv_inr_eq_weylGroupToExtendedAffine,
+      ← diagonalExtendedAffineWeylGroupMulEquiv_inl, ← map_mul,
+      SemidirectProduct.inl_left_mul_inr_right]
+  have hinv (p : DiagonalRootIndex.{u} (n + 1)) : p ∈ inversions P (diagonalRootBase n)
+      (P.extendedAffineWeylGroupToWeylGroup (e (.inr g.right)))⁻¹ ↔
+        p.val.1.down < p.val.2.down ∧ g.right⁻¹ p.val.2.down < g.right⁻¹ p.val.1.down := by
+    rw [← map_inv, ← map_inv, ← map_inv, mem_inversions_diagonalExtendedAffineWeylGroupMulEquiv_iff,
+      SemidirectProduct.right_inr]
+  rw [hg,
+    isMinimalInFiniteCoset_cocharacterTranslation_mul_weylGroupToExtendedAffine_iff,
+    mem_dominantChamber_flip_diagonalRootBase_iff]
+  simp only [hinv, P, diagonalRootDatum_root'_apply, sub_ne_zero]
+  refine and_congr ⟨fun h _ _ hij ↦ Multiplicative.toAdd_le.1 (h hij),
+    fun h _ _ hij ↦ Multiplicative.toAdd_le.2 (h hij)⟩
+    ⟨fun h i j hij hji h' ↦ ?_, fun h p hp h' ↦ ?_⟩
+  · exact h ⟨(.up i, .up j), by simpa using hij.ne⟩ ⟨hij, hji⟩ (by simp [h'])
+  · exact h _ _ hp.1 hp.2 (Multiplicative.toAdd.injective h')
+
+open RootPairing.Base in
 /-- **The length of `x t_λ`** for a decreasing vector `λ` and a permutation `x` is
 `ℓ(η_σ(x t_λ)) + ℓ(t_λ)`, for the finite factor `η_σ` (`RootPairing.Base.finiteFactor`) of every
 automorphism `σ` of the based root datum. -/
@@ -538,6 +579,7 @@ theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_eq
     iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_eq_finiteFactor_add
       σ (toAdd_comp_down_mem_dominantChamber ha) _
 
+open RootPairing.Base in
 /-- **The length of `w₀ t_λ y`** is `ℓ(η_σ(w₀ t_λ y)) + ℓ(t_λ)`, where `w₀` is the longest
 permutation, `λ` is a decreasing vector and `y` is a permutation such that no inversion of `y⁻¹` is
 orthogonal to `λ`. Here `η_σ` is the finite factor (`RootPairing.Base.finiteFactor`) for any
@@ -554,17 +596,13 @@ theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_revPerm_mul_eq
           (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (.inl a)) := by
   let P := diagonalRootDatum.{u} (n + 1)
   let e := diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1)
-  have hfin (z : Perm (Fin (n + 1))) : e (.inr z) =
-      P.weylGroupToExtendedAffine (P.extendedAffineWeylGroupToWeylGroup (e (.inr z))) := by
-    simp [e, P]
-  have hy' : ∀ p ∈ inversions P (diagonalRootBase n)
-      (P.extendedAffineWeylGroupToWeylGroup (e (.inr y)))⁻¹,
-      P.root' p (fun i ↦ (a i.down).toAdd) ≠ 0 := by
-    intro p hp
-    rw [← map_inv, ← map_inv, ← map_inv, mem_inversions_diagonalExtendedAffineWeylGroupMulEquiv_iff]
-      at hp
-    rw [diagonalRootDatum_root'_apply, sub_ne_zero]
-    exact Multiplicative.toAdd.injective.ne (hy _ _ hp.1 hp.2)
+  have hfin (z : Perm (Fin (n + 1))) :=
+    diagonalExtendedAffineWeylGroupMulEquiv_inr_eq_weylGroupToExtendedAffine.{u} z
+  have hmin : (diagonalRootBase n).IsMinimalInFiniteCoset (e (.inl a * .inr y)) :=
+    isMinimalInFiniteCoset_diagonalExtendedAffineWeylGroupMulEquiv_iff.2 (by simpa using ⟨ha, hy⟩)
+  rw [map_mul, hfin y, diagonalExtendedAffineWeylGroupMulEquiv_inl,
+    isMinimalInFiniteCoset_cocharacterTranslation_mul_weylGroupToExtendedAffine_iff]
+    at hmin
   have hf : e (.inr Fin.revPerm * .inl a * .inr y) =
       P.weylGroupToExtendedAffine (longestElement P (diagonalRootBase n)) *
         (P.cocharacterTranslation (.ofAdd fun i ↦ (a i.down).toAdd) *
@@ -573,7 +611,7 @@ theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_revPerm_mul_eq
       ← hfin, ← hfin, mul_assoc, map_mul, map_mul, diagonalExtendedAffineWeylGroupMulEquiv_inl]
   rw [hf, diagonalExtendedAffineWeylGroupMulEquiv_inl]
   exact RootPairing.Base.iwahoriWeylLength_longestElement_mul_eq_finiteFactor_add σ
-    (toAdd_comp_down_mem_dominantChamber ha) hy'
+    hmin.1 hmin.2
 
 /-- If the transposition of the indices `k` and `k + 1` lengthens `w = (x, r)` from the left, then
 `x k ≥ x (k + 1)`, and the inequality is strict if `r⁻¹` reverses the order of `k` and `k + 1`. -/
