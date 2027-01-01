@@ -18,11 +18,11 @@ import TauCeti.Probability.LatticeFieldTheory.Continuity
 
 * The φ⁴ measures `ρ_{λ,2λ}` converge weakly to the Ising measure as `λ → ∞`, with bounded quadratic
   exponential moments. Hence the φ⁴ two-point function on two sites converges to that of the Ising
-  model, `tanh J`.
+  model, `tanh J₀₁`, where `J₀₁` is the coupling between the two sites.
 * The moment hypothesis cannot be dropped. The admissible even probability measures
   `ρ_k = (1 - e^{-k}) δ₀ + ½ e^{-k} (δ_k + δ_{-k})` converge weakly to `δ₀`, but on two sites with
-  coupling `1` the configuration `(k, k)` alone contributes `¼ e^{-2k} e^{k²}` to the partition
-  function of `ρ_k`, which therefore tends to `∞`, while that of `δ₀` is `1`.
+  coupling `1` the configuration `(k, k)` alone contributes at least `¼ e^{-2k} e^{k²}` to the
+  partition function of `ρ_k`, which therefore tends to `∞`, while that of `δ₀` is `1`.
 -/
 
 public section
@@ -34,8 +34,9 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Examples.LatticeFieldContinuity
 
-/-- As `λ → ∞`, the two-point function on two sites with coupling `J` of the φ⁴ measures
-`ρ_{λ,2λ}` converges to the Ising two-point function `tanh J`. -/
+/-- As `λ → ∞`, the two-point function on two sites with couplings `J` of the φ⁴ measures
+`ρ_{λ,2λ}` converges to the Ising two-point function `tanh J₀₁`, where `J₀₁ = J s(0, 1)` is the
+coupling between the two sites. -/
 theorem tendsto_integral_mul_gibbsMeasure_phi4Measure (J : Sym2 (Fin 2) → ℝ) :
     Tendsto (fun lam ↦ ∫ φ, φ 0 * φ 1 ∂gibbsMeasure J (phi4Measure lam (2 * lam))) atTop
       (𝓝 (Real.tanh (J s(0, 1)))) := by
@@ -104,8 +105,9 @@ theorem partitionFunction_dirac_zero :
   rw [partitionFunction_def, Measure.pi_dirac, lintegral_dirac]
   simp [IsingBlock.hamiltonian_fin_two]
 
-/-- The configuration `(k, k)` contributes `¼ e^{-2k} e^{k²}` to the partition function of two sites
-with coupling `1` for the escaping measure. -/
+/-- The partition function of two sites with coupling `1` for the escaping measure is at least
+`¼ e^{-2k} e^{k²}`, a lower bound for the contribution of the configuration `(k, k)`. For `k = 0`
+that contribution is `1`, since the atoms at `k` and `-k` coincide with the one at `0`. -/
 theorem le_partitionFunction_escapingMeasure (k : ℕ) :
     ENNReal.ofReal (Real.exp ((k : ℝ) ^ 2 - 2 * k) / 4) ≤
       partitionFunction (fun _ : Sym2 (Fin 2) ↦ 1) (escapingMeasure k) := by
