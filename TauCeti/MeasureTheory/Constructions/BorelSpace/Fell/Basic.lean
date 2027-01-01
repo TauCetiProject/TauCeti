@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import Mathlib.Topology.Semicontinuity.Basic
 public import TauCeti.Topology.Sets.FellTopology
@@ -44,6 +45,8 @@ instance, to be used as a local instance.
   (`TauCeti.measurable_fell_of_inter_nonempty`).
 * `TauCeti.measurableSet_fell_setOf_mem`: in such a space, the relation `x ∈ F` is jointly
   measurable in the closed set `F` and the point `x`.
+* `TauCeti.measurable_fell_measure_inter`: `μ(F ∩ W)` is a measurable function of
+  the closed set `F`.
 * `TauCeti.measurable_fell_biSup`: in such a space, the supremum of a lower semicontinuous
   function over a closed set, such as a support function or the supremum of the norms, is a
   measurable function of the set.
@@ -243,6 +246,17 @@ theorem measurableSet_fell_setOf_mem [LocallyCompactSpace X] [SecondCountableTop
   rw [this]
   exact (MeasurableSet.biUnion h𝒦c fun K hK ↦
     (measurableSet_fell_setOf_disjoint (h𝒦 K hK)).prod isOpen_interior.measurableSet).compl
+
+/-- The measure of the part of a closed set in a window `W` is a measurable function of the closed
+set for the Fell σ-algebra. The set `W` need not be measurable. -/
+theorem measurable_fell_measure_inter
+    [LocallyCompactSpace X] [SecondCountableTopology X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    (μ : Measure X) [SFinite μ] (W : Set X) :
+    @Measurable _ _ (fellMeasurableSpace X) _ fun F : Closeds X ↦ μ (F ∩ W) := by
+  let := fellMeasurableSpace X
+  simpa only [preimage_ofPred_eq, ← SetLike.mem_coe, ofPred_mem_eq,
+    Measure.restrict_apply (Closeds.isClosed _).measurableSet] using
+    measurable_measure_prodMk_left (ν := μ.restrict W) (measurableSet_fell_setOf_mem (X := X))
 
 /-- **Suprema over closed sets.** In a locally compact, second-countable space, the supremum of a
 lower semicontinuous function `g` over a closed set is a measurable function of the set for the
