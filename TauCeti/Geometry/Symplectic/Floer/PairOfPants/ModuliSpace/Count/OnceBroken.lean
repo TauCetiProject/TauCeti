@@ -196,16 +196,16 @@ theorem finite_onceBrokenSolution (hσ : σ.IsSymplectic)
   let A₂ := CappedOrbit.hamiltonianAction hσ ha (hHs .inf) p₂
   have hinf : Finite (Σ p, N p₀ p₁ p ×
       rigidFloerTrajectorySpace hσ hc (hHs .inf) (Jq .inf) p₂.2 p.2 0) :=
-    (hN p₀ p₁ A₂).finite_sigma_of_forall_mem fun p ⟨u, v⟩ ↦ ⟨⟨u⟩, by
+    (hN p₀ p₁ A₂).finite_sigma (fun _ _ ↦ inferInstance) fun p ⟨u, v⟩ ↦ ⟨⟨u⟩, by
       simpa using (hamiltonianAction_lt_add_area_of_nonempty_rigidFloerTrajectorySpace ha
         (hH .inf) (hJq .inf) (hJqper .inf) (hJqt .inf) ⟨_, v.property⟩).le⟩
   have hzero : Finite (Σ p, rigidFloerTrajectorySpace hσ hc (hHs .zero) (Jq .zero) p.2 p₀.2 0 ×
       N p p₁ p₂) :=
-    (hfin .zero p₀ (A₂ - A₁ - D)).finite_sigma_of_forall_mem fun p ⟨v, u⟩ ↦
+    (hfin .zero p₀ (A₂ - A₁ - D)).finite_sigma (fun _ _ ↦ inferInstance) fun p ⟨v, u⟩ ↦
       ⟨⟨_, v.property⟩, by linarith [hD _ _ _ ⟨u⟩]⟩
   have hone : Finite (Σ p, rigidFloerTrajectorySpace hσ hc (hHs .one) (Jq .one) p.2 p₁.2 0 ×
       N p₀ p p₂) :=
-    (hfin .one p₁ (A₂ - A₀ - D)).finite_sigma_of_forall_mem fun p ⟨v, u⟩ ↦
+    (hfin .one p₁ (A₂ - A₀ - D)).finite_sigma (fun _ _ ↦ inferInstance) fun p ⟨v, u⟩ ↦
       ⟨⟨_, v.property⟩, by linarith [hD _ _ _ ⟨u⟩]⟩
   infer_instance
 

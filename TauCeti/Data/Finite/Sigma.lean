@@ -5,20 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Finite.Sigma
+public import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Basic.Finite.Sigma
 
 /-!
-# Finiteness of sigma types over an infinite index type
+# Finite sigma types over an arbitrary index type
 
-Mathlib's instance for `Σ i, β i` asks that the index type be finite. Here the index type is
-arbitrary: if the fibres are finite and the nonempty ones all lie over a finite set, then the sigma
-type is finite (`Set.Finite.finite_sigma_of_forall_mem`).
+Mathlib's instance for sigma types says that `Σ i, β i` is finite for a finite index type and finite
+fibres. Over an arbitrary index type it is still finite when the nonempty fibres are finite and lie
+over a finite set of indices (`Set.Finite.finite_sigma`).
 -/
 
 public section
 
-/-- A sigma type with finite fibres is finite if its nonempty fibres all lie over a finite set. -/
-theorem Set.Finite.finite_sigma_of_forall_mem {ι : Type*} {β : ι → Type*} [∀ i, Finite (β i)]
-    {s : Set ι} (hs : s.Finite) (h : ∀ i, β i → i ∈ s) : Finite (Σ i, β i) :=
+namespace Set.Finite
+
+/-- A sigma type over an arbitrary index type is finite when its fibres over a finite set `s` are
+finite and all its other fibres are empty. -/
+theorem finite_sigma {ι : Type*} {β : ι → Type*} {s : Set ι} (hs : s.Finite)
+    (hβ : ∀ i ∈ s, Finite (β i)) (h : ∀ i, β i → i ∈ s) : Finite (Σ i, β i) :=
   have := hs.to_subtype
+  have (i : s) : Finite (β i) := hβ i i.property
   .of_equiv _ (Equiv.sigmaSubtypeEquivOfSubset β (· ∈ s) h)
+
+end Set.Finite

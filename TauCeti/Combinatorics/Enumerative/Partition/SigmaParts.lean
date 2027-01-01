@@ -52,7 +52,7 @@ theorem finite_sigma_parts_iff :
   · intro h
     exact (Set.finite_range (Sigma.fst : (Σ a, (Φ a).2.parts) → α)).subset fun a ha ↦
       (hne a).1 ha |>.elim fun m ↦ ⟨⟨a, m⟩, rfl⟩
-  · exact fun h ↦ h.finite_sigma_of_forall_mem fun a m ↦ (hne a).2 ⟨m⟩
+  · exact fun h ↦ h.finite_sigma (fun _ _ ↦ inferInstance) fun a m ↦ (hne a).2 ⟨m⟩
 
 /-- For a family of partitions `Φ` with finitely many parts altogether, the sum of all parts, each
 part of `Φ a` multiplied by the weight `w a`, is the sum of the sizes of the partitions `Φ a`
