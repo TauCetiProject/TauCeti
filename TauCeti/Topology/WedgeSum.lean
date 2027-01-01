@@ -32,6 +32,8 @@ the universal property `TauCeti.WedgeSum.lift`.
 
 * `TauCeti.WedgeSum`: the wedge sum of a family of pointed spaces, with its wedge point
   `TauCeti.WedgeSum.base` and the inclusions `TauCeti.WedgeSum.incl` of the summands.
+* `TauCeti.WedgeSum.bijOn_incl`: the inclusions map the disjoint union of the summands without their
+  base points bijectively onto the complement of the wedge point.
 * `TauCeti.WedgeSum.isOpen_iff`, `TauCeti.WedgeSum.isClosed_iff`,
   `TauCeti.WedgeSum.continuous_iff`: a set is open (closed) and a map is continuous exactly when
   its preimage (composition) on every summand is.
@@ -174,6 +176,17 @@ lemma ind {p : WedgeSum x → Prop} (base : p (base x)) (incl : ∀ i (y : X i),
   | _ a => cases a with
     | inl u => exact base
     | inr q => exact incl q.1 q.2
+
+/-- Away from the base points, the inclusions of the summands map the disjoint union of the summands
+bijectively onto the complement of the wedge point. -/
+theorem bijOn_incl (x : ∀ i, X i) :
+    BijOn (fun p : Σ i, X i => incl x p.1 p.2) {p | p.2 ∈ ({x p.1} : Set (X p.1))}ᶜ {base x}ᶜ := by
+  refine ⟨fun p hp h => hp (incl_eq_base_iff.1 h), ?_, fun w hw => ?_⟩
+  · rintro ⟨i, y⟩ hy ⟨j, z⟩ - h
+    exact ((incl_eq_incl_iff.1 h).resolve_left fun h => hy h.1)
+  · induction w using ind with
+    | base => exact absurd rfl hw
+    | incl i y => exact ⟨⟨i, y⟩, fun h => hw (incl_eq_base_iff.2 h), rfl⟩
 
 instance : Inhabited (WedgeSum x) :=
   ⟨base x⟩
