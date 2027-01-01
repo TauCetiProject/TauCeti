@@ -56,7 +56,8 @@ theorem compactSpace_detKernel_quotient_range_diagonal_of_anisotropic (hq : q.An
   rw [finiteTypeDetKernelCoordinateHopfAlgebra_obj,
     linearlyReductiveCommHopfAlgProperty_iff] at hred
   let e : ClosedImmersion K (detKernelCoordinateHopfAlgebra K n q) :=
-    ⟨n, (CommHopfAlgCat.mkQuotient _ (detKernelHopfIdeal K n q)).hom, Ideal.Quotient.mk_surjective⟩
+    ⟨n, (CommHopfAlgCat.mkQuotient _ (detKernelHopfIdeal K n q)).hom,
+      CommHopfAlgCat.mkQuotient_surjective _ _⟩
   have hmem (y : AdelicPoints (𝓞 K) K (detKernelCoordinateHopfAlgebra K n q)) :
       e.onPoints 𝔸[K] y ∈ detKernelPointsSubgroup K n q 𝔸[K] := by
     have h := detKernelPointsMulEquiv_coe K n q 𝔸[K] y
