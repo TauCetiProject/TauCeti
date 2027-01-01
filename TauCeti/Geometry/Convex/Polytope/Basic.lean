@@ -14,6 +14,7 @@ public import Mathlib.Geometry.Convex.Polytope.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
 public import TauCeti.Geometry.Convex.Polytope.Defs
+public import TauCeti.Analysis.Convex.Exposed.Face
 import Mathlib.Analysis.Convex.Between
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
@@ -222,38 +223,16 @@ theorem isConvexPolytope_iff_isConvexPolyhedron_and_isBounded {E : Type*} [Norme
 
 section ExposedFace
 
-/-- The *minimal exposed face* of `K` at `x`: the intersection of all exposed subsets of `K`
-that contain `x`. For a point of a convex polytope it is the unique exposed face whose
-relative interior contains the point
-(`Set.IsConvexPolytope.existsUnique_mem_intrinsicInterior_isExposed`). -/
-def minExposedFace {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
-    (K : Set X) (x : X) : Set X :=
-  ⋂ F ∈ {F | IsExposed ℝ K F ∧ x ∈ F}, F
-
-@[simp]
-theorem mem_minExposedFace {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
-    (K : Set X) (x : X) : x ∈ K.minExposedFace x :=
-  mem_iInter₂.2 fun _ hF => hF.2
-
-/-- A point lies in the minimal exposed face of `K` at `x` iff it lies in every exposed
-subset of `K` containing `x`. -/
-theorem mem_minExposedFace_iff {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
-    {K : Set X} {x y : X} :
-    y ∈ K.minExposedFace x ↔ ∀ F, IsExposed ℝ K F → x ∈ F → y ∈ F := by
-  rw [minExposedFace, mem_iInter₂]
-  exact ⟨fun h F hF hx => h F ⟨hF, hx⟩, fun h F hF => h F hF.1 hF.2⟩
-
-theorem minExposedFace_subset {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
-    {K F : Set X} {x : X} (hF : IsExposed ℝ K F) (hxF : x ∈ F) : K.minExposedFace x ⊆ F :=
-  fun _ hy => mem_iInter₂.1 hy F ⟨hF, hxF⟩
-
 /-- The minimal exposed face of a polytope at one of its points is exposed. -/
 theorem IsConvexPolytope.isExposed_minExposedFace {X : Type*} [NormedAddCommGroup X]
     [NormedSpace ℝ X] {K : Set X} (hK : IsConvexPolytope K) {x : X} (hx : x ∈ K) :
     IsExposed ℝ K (K.minExposedFace x) := by
   have hSfin : {F | IsExposed ℝ K F ∧ x ∈ F}.Finite :=
     hK.finite_setOf_isExposed.subset fun _ h => h.1
-  rw [minExposedFace, ← hSfin.coe_toFinset, ← sInter_eq_biInter]
+  have hmin : K.minExposedFace x = ⋂ F ∈ {F | IsExposed ℝ K F ∧ x ∈ F}, F := by
+    ext y
+    simp [mem_minExposedFace_iff, and_imp]
+  rw [hmin, ← hSfin.coe_toFinset, ← sInter_eq_biInter]
   exact IsExposed.sInter ⟨K, hSfin.mem_toFinset.2 ⟨IsExposed.refl _, hx⟩⟩
     fun F hF => (hSfin.mem_toFinset.1 hF).1
 

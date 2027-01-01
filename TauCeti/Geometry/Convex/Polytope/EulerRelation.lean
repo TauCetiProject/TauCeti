@@ -17,6 +17,7 @@ import TauCeti.Topology.Order.OpenInterval
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # The Euler relation for convex polytopes
@@ -164,43 +165,33 @@ private theorem IsCell.image_eq_Ioo {C : Set V} {A : AffineSubspace ℝ V} (hC :
   have hbdd : IsBounded (f '' C) := (f.lipschitzWith.isBounded_image hC.bounded)
   have hne : (f '' C).Nonempty := hC.nonempty.image _
   have hopen : IsOpen (f '' C) := by
-    rw [Metric.isOpen_iff]
+    rw [isOpen_iff_mem_nhds]
     rintro _ ⟨x, hx, rfl⟩
-    -- a direction along which f is nonzero
-    push Not at hnc
-    obtain ⟨v, hv, hfv⟩ := hnc
-    have hnhds := hC.mem_nhdsWithin _ hx
-    obtain ⟨U, hU, hUC⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hnhds
-    obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 hU
-    have hv0 : v ≠ 0 := by
-      intro h; apply hfv; simp [h]
-    let δ := ε / (2 * ‖v‖)
-    have _hδ : 0 < δ := by positivity
-    refine ⟨δ * |f v|, by positivity, ?_⟩
-    intro y hy
-    -- move by s • v
-    have hy' : |y - f x| < δ * |f v| := by simpa [Real.dist_eq] using hy
-    let s := (y - f x) / f v
-    have hs : |s| < δ := by
-      rw [abs_div]
-      rw [div_lt_iff₀ (abs_pos.2 hfv)]
-      exact hy'
-    have hmem : x + s • v ∈ C := by
-      apply hUC
-      constructor
-      · apply hball
-        simp only [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul]
-        rw [Real.norm_eq_abs]
-        calc |s| * ‖v‖ < δ * ‖v‖ := by gcongr
-          _ = ε / 2 := by
-            dsimp [δ]
-            field_simp
-          _ < ε := by linarith
-      · have hxA : x ∈ A := hC.subset hx
-        simpa [add_comm] using AffineSubspace.vadd_mem_of_mem_direction
-          (Submodule.smul_mem _ s hv) hxA
-    refine ⟨x + s • v, hmem, ?_⟩
-    simp [s, hfv]
+    let g : A.direction →L[ℝ] ℝ := f.comp A.direction.subtypeL
+    have hg : g ≠ 0 := by
+      intro h
+      apply hnc
+      intro v hv
+      simpa [g] using DFunLike.congr_fun h ⟨v, hv⟩
+    let U : Set A.direction := {v | x + (v : V) ∈ C}
+    have ht : Tendsto (fun v : A.direction => x + (v : V)) (𝓝 0) (𝓝[(A : Set V)] x) := by
+      rw [tendsto_nhdsWithin_iff]
+      refine ⟨?_, Eventually.of_forall fun v => ?_⟩
+      · have hc : Continuous (fun v : A.direction => x + (v : V)) := by fun_prop
+        simpa using hc.tendsto 0
+      · simpa [add_comm] using AffineSubspace.vadd_mem_of_mem_direction v.property (hC.subset hx)
+    have hU : U ∈ 𝓝 (0 : A.direction) := ht (hC.mem_nhdsWithin x hx)
+    have himage : g '' U ∈ 𝓝 (0 : ℝ) := by
+      simpa using (g.isOpenMap_of_ne_zero hg).image_mem_nhds hU
+    have htrans : Tendsto (fun y : ℝ => y - f x) (𝓝 (f x)) (𝓝 (0 : ℝ)) := by
+      have hc : Continuous (fun y : ℝ => y - f x) := by fun_prop
+      simpa using hc.tendsto (f x)
+    refine mem_of_superset (htrans himage) ?_
+    rintro y ⟨v, hv, hgv⟩
+    refine ⟨x + (v : V), hv, ?_⟩
+    have hvy : f (v : V) = y - f x := hgv
+    rw [map_add, hvy]
+    ring
   have heq := hconv.isPreconnected.eq_Ioo_csInf_csSup_of_isOpen hopen hne hbdd.bddBelow
     hbdd.bddAbove
   refine ⟨heq, ?_⟩
