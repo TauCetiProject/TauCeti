@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.HomotopyCofiber.HomologySequence
 public import TauCeti.Algebra.Homology.Involution.WuClass
 public import TauCeti.CategoryTheory.Preadditive.Comma
+import TauCeti.Algebra.Homology.AddCommGrpCat.HomotopyCofiber
 import TauCeti.Algebra.Homology.ModuleCat.HomotopyCofiber
 
 /-!
@@ -124,8 +125,7 @@ theorem exists_homologyδ_eq_iff (g : K' ⟶ K) {m n : ℤ} (hmn : (down ℤ).Re
     (∃ η : (J.relativeSymmetricPairingComplex g).homology m,
       (homotopyCofiber.homologyδ (J.symmetricPairingComplexMap g) (fun j ↦ ⟨j + 1, rfl⟩)
         m n hmn).hom η = q) ↔ (homologyMap (J.symmetricPairingComplexMap g) n).hom q = 0 :=
-  ((ShortComplex.ab_exact_iff_function_exact _).1 (homotopyCofiber.exact_homologyδ_homologyMap
-    (J.symmetricPairingComplexMap g) (fun j ↦ ⟨j + 1, rfl⟩) m n hmn) q).symm
+  homotopyCofiber.addCommGrpCat_exists_homologyδ_eq_iff _ _ hmn q
 
 variable {J} in
 /-- Let `K` vanish in negative degrees. The boundary of the class of a relative cycle `(φ, ψ)` on

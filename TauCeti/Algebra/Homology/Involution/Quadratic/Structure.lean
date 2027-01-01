@@ -160,6 +160,15 @@ theorem homologyMap_quadraticPairingComplexMap_comp_apply (φ : K'' ⟶ K') (φ'
       (homologyMap (J.quadraticPairingComplexMap (φ ≫ φ')) n).hom q := by
   rw [quadraticPairingComplexMap_comp, homologyMap_comp, AddCommGrpCat.comp_apply]
 
+/-- Transport of quadratic structures along a composite is the composite of the transports. -/
+theorem homologyMap_quadraticPairingComplexMap_formDualComplexMap_comp_apply
+    {C C' C'' : ChainComplex (ModuleCat.{v} R) ℤ} (φ : C ⟶ C') (ψ : C' ⟶ C'') {n : ℤ}
+    (q : (J.quadraticPairingComplex (J.formDualComplex C)).homology n) :
+    (homologyMap (J.quadraticPairingComplexMap (J.formDualComplexMap (φ ≫ ψ))) n).hom q =
+      (homologyMap (J.quadraticPairingComplexMap (J.formDualComplexMap ψ)) n).hom
+        ((homologyMap (J.quadraticPairingComplexMap (J.formDualComplexMap φ)) n).hom q) := by
+  rw [formDualComplexMap_comp, homologyMap_quadraticPairingComplexMap_comp_apply]
+
 /-- The pullback of `f ⊗ e_s`, for a pairing `f`, is the pullback of `f` tensored with `e_s`. -/
 @[reassoc (attr := simp)]
 theorem quadraticPairingIncl_quadraticPairingComplexMap_f (φ : K' ⟶ K) (s : ℕ) {p n : ℤ}

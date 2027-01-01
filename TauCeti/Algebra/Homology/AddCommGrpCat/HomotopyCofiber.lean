@@ -25,7 +25,8 @@ cycle of the mapping cone
 morphism `HomologicalComplex.homotopyCofiber.homologyδ` sends the class of a cycle to that of its
 coordinate in `K` (`HomologicalComplex.homotopyCofiber.addCommGrpCat_homologyδ_homologyπ_eq`), and
 every cycle in the class of the image arises in this way
-(`HomologicalComplex.homotopyCofiber.addCommGrpCat_exists_homologyπ_eq`).
+(`HomologicalComplex.homotopyCofiber.addCommGrpCat_exists_homologyπ_eq`). Its image consists of the
+classes killed by `φ` (`HomologicalComplex.homotopyCofiber.addCommGrpCat_exists_homologyδ_eq_iff`).
 -/
 
 public section
@@ -85,6 +86,14 @@ theorem addCommGrpCat_exists_homologyπ_eq (hc : ∀ j, ∃ i, c.Rel i j) {i j :
       addCommGrpCat_d_fstX_apply φ hk hij, h₁, ha]
     rw [← AddCommGrpCat.comp_apply _ (K.iCycles j), liftCycles_i, AddCommGrpCat.comp_apply]
     abel
+
+/-- **Exactness of the homology sequence of the mapping cone at `K`.** A homology class of `K` is in
+the image of the connecting morphism if and only if `φ` sends it to zero. -/
+theorem addCommGrpCat_exists_homologyδ_eq_iff (hc : ∀ j, ∃ i, c.Rel i j) {i j : ι}
+    (hij : c.Rel i j) (x : K.homology j) :
+    (∃ y : (homotopyCofiber φ).homology i, (homologyδ φ hc i j hij).hom y = x) ↔
+      (homologyMap φ j).hom x = 0 :=
+  ((ShortComplex.ab_exact_iff_function_exact _).1 (exact_homologyδ_homologyMap φ hc i j hij) x).symm
 
 /-- **Cycles of the mapping cone with given coordinates.** A cycle `x` of `K` and an element `y` of
 `L` with `φ x + d y = 0` are the coordinates of a cycle of the mapping cone of `φ`. -/

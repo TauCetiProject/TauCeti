@@ -15,11 +15,37 @@ binary biproduct interface:
 
 * `TauCeti.biprodFourMiddleIso`: the middle-four interchange isomorphism
   `(W ⊞ X) ⊞ (Y ⊞ Z) ≅ (W ⊞ Y) ⊞ (X ⊞ Z)` together with its projection lemmas.
+* `CategoryTheory.Limits.biprod.inl_associator_hom`,
+  `CategoryTheory.Limits.biprod.inr_associator_hom`: the associativity isomorphism
+  `(P ⊞ Q) ⊞ R ≅ P ⊞ (Q ⊞ R)` on the two summands of its source.
 * `TauCeti.addCommMonoidOfBiprod`: constructing an `AddCommMonoid` structure from a surjective,
   isomorphism-invariant object map sending binary biproducts to addition and the zero object to `0`.
 -/
 
 public section
+
+namespace CategoryTheory.Limits
+
+section Associator
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] [HasBinaryBiproducts C] (P Q R : C)
+
+/-- On the summand `P ⊞ Q` of `(P ⊞ Q) ⊞ R`, the associativity isomorphism is the sum of the
+identity of `P` and the inclusion of `Q`. -/
+@[reassoc]
+theorem biprod.inl_associator_hom :
+    biprod.inl ≫ (biprod.associator P Q R).hom = biprod.map (𝟙 P) biprod.inl := by
+  apply biprod.hom_ext <;> [skip; apply biprod.hom_ext] <;> simp
+
+/-- On the summand `R` of `(P ⊞ Q) ⊞ R`, the associativity isomorphism is the inclusion. -/
+@[reassoc]
+theorem biprod.inr_associator_hom :
+    biprod.inr ≫ (biprod.associator P Q R).hom = biprod.inr ≫ biprod.inr := by
+  apply biprod.hom_ext <;> [skip; apply biprod.hom_ext] <;> simp
+
+end Associator
+
+end CategoryTheory.Limits
 
 namespace TauCeti
 

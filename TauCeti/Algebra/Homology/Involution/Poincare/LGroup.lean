@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Involution.Poincare.Pair
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Elementary
 import TauCeti.GroupTheory.Congruence.Quotient
 import TauCeti.Algebra.Homology.Involution.Poincare.Gluing
 import TauCeti.GroupTheory.Congruence.Submonoid
@@ -154,23 +155,18 @@ theorem isIsometric_orthogonalSum_comm (X Y : J.SymmetricPoincareComplex n) :
 /-- Orthogonal sums are associative up to isometry. -/
 theorem isIsometric_orthogonalSum_assoc (X Y Z : J.SymmetricPoincareComplex n) :
     IsIsometric ((X.orthogonalSum Y).orthogonalSum Z) (X.orthogonalSum (Y.orthogonalSum Z)) := by
-  have h₁ : biprod.inl ≫ (biprod.inl : _ ⟶ (X.orthogonalSum Y).complex ⊞ _) ≫
-      (biprod.associator X.complex Y.complex Z.complex).hom =
-      biprod.inl := by
-    apply biprod.hom_ext <;> [skip; apply biprod.hom_ext] <;> simp
-  have h₂ : biprod.inr ≫ (biprod.inl : _ ⟶ (X.orthogonalSum Y).complex ⊞ _) ≫
-      (biprod.associator X.complex Y.complex Z.complex).hom =
-      biprod.inl ≫ biprod.inr := by
-    apply biprod.hom_ext <;> [skip; apply biprod.hom_ext] <;> simp
-  have h₃ : (biprod.inr : _ ⟶ (X.orthogonalSum Y).complex ⊞ _) ≫
-      (biprod.associator X.complex Y.complex Z.complex).hom =
-      biprod.inr ≫ biprod.inr := by
-    apply biprod.hom_ext <;> [skip; apply biprod.hom_ext] <;> simp
+  have h₁ : (biprod.inl : _ ⟶ (X.orthogonalSum Y).complex ⊞ _) ≫
+      (biprod.associator X.complex Y.complex Z.complex).hom = biprod.map (𝟙 _) biprod.inl :=
+    biprod.inl_associator_hom _ _ _
+  have h₂ : (biprod.inr : _ ⟶ (X.orthogonalSum Y).complex ⊞ _) ≫
+      (biprod.associator X.complex Y.complex Z.complex).hom = biprod.inr ≫ biprod.inr :=
+    biprod.inr_associator_hom _ _ _
   refine ⟨biprod.associator X.complex Y.complex Z.complex, ?_⟩
-  rw [homologyMap_formDualComplexMap_orthogonalSum_form,
-    homologyMap_formDualComplexMap_orthogonalSum_form, orthogonalSum_form X, orthogonalSum_form Y,
-    map_add, ← homologyMap_symmetricPairingComplexMap_formDualComplexMap_comp_apply,
-    ← homologyMap_symmetricPairingComplexMap_formDualComplexMap_comp_apply, h₁, h₂, h₃, add_assoc]
+  rw [homologyMap_formDualComplexMap_orthogonalSum_form, h₁, h₂,
+    homologyMap_formDualComplexMap_orthogonalSum_form, biprod.inl_map, biprod.inr_map,
+    Category.id_comp, orthogonalSum_form X, orthogonalSum_form Y, map_add,
+    ← homologyMap_symmetricPairingComplexMap_formDualComplexMap_comp_apply,
+    ← homologyMap_symmetricPairingComplexMap_formDualComplexMap_comp_apply, add_assoc]
   -- The two sides differ in how the underlying complexes of the orthogonal sums are written.
   rfl
 
