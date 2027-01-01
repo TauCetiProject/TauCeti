@@ -11,11 +11,11 @@ public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.LocalF
 /-!
 # Archimedean parameters with a regular weight vector
 
-An element `U` of the real Weil representation ring `K∞`
+An effective element `U` of the real Weil representation ring `K∞`
 (`TauCeti.ClassFieldTheory.RealWeilRepRing`) on which `-1 ∈ ℂˣ` acts by a scalar has its doubled
 weights all of one parity, so sorting them in decreasing order gives a symmetric weight vector
 `TauCeti.ClassFieldTheory.RealWeilRepRing.weightVector` in `W_m`
-(`TauCeti.ModularForm.ClassicalWeightVector`), for `m` the number of doubled weights. This is how
+(`TauCeti.ModularForm.ClassicalWeightVector`), for `m` the dimension of `U`. This is how
 the archimedean parameter of a level-one algebraic cuspidal representation is recorded in
 Chenevier–Taïbi.
 
@@ -35,8 +35,8 @@ regularity of the weight vector.
 
 ## Main definitions
 
-* `TauCeti.ClassFieldTheory.RealWeilRepRing.weightVector`: the weight vector of a parameter on
-  which `-1` acts by a scalar.
+* `TauCeti.ClassFieldTheory.RealWeilRepRing.weightVector`: the weight vector of a class whose
+  doubled weights have one parity, such as a genuine representation on which `-1` acts by a scalar.
 
 ## Main results
 
@@ -63,10 +63,10 @@ namespace TauCeti.ClassFieldTheory.RealWeilRepRing
 
 /-! ### The weight vector -/
 
-/-- The weight vector of a parameter on which `-1` acts by a scalar: its doubled weights in
+/-- The weight vector of a class whose doubled weights have the same parity: its doubled weights in
 decreasing order (`TauCeti.ModularForm.ClassicalWeightVector.ofDoubledWeights`). It lies in `W_m`
-for `m` the number of doubled weights, which for a genuine representation is its dimension
-(`card_doubledWeights`). -/
+for `m` the number of doubled weights. For a genuine representation, the parity condition says that
+`-1` acts by a scalar (`IsNegOneScalar`), and `m` is the dimension (`card_doubledWeights`). -/
 def weightVector (x : RealWeilRepRing) (hx : x.IsNegOneScalar) {m : ℕ}
     (hm : (doubledWeights x).card = m) : ClassicalWeightVector m :=
   .ofDoubledWeights (doubledWeights x) hm (map_neg_doubledWeights x) (isNegOneScalar_iff.1 hx)
@@ -83,8 +83,7 @@ theorem weightVector_eq_iff {x : RealWeilRepRing} (hx : x.IsNegOneScalar) {m : �
     x.weightVector hx hm = w ↔ w.doubledWeights = doubledWeights x :=
   ClassicalWeightVector.ofDoubledWeights_eq_iff
 
-/-- If the doubled weights of `x` are those of a weight vector, then `-1` acts on `x` by a
-scalar. -/
+/-- If the doubled weights of `x` are those of a weight vector, then they have the same parity. -/
 theorem isNegOneScalar_of_doubledWeights_eq {x : RealWeilRepRing} {m : ℕ}
     {w : ClassicalWeightVector m} (h : doubledWeights x = w.doubledWeights) :
     x.IsNegOneScalar := by

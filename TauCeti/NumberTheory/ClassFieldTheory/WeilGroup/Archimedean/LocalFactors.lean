@@ -40,8 +40,8 @@ the duplication formula `Complex.Gammaℝ_mul_Gammaℝ_add_one`, and `ε(1 + e) 
 
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.dim`: the dimension `K∞ →+* ℤ`.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.doubledWeights`: the doubled weights.
-* `TauCeti.ClassFieldTheory.RealWeilRepRing.IsNegOneScalar`: `-1 ∈ ℂˣ` acts by a scalar, that is,
-  all doubled weights have the same parity.
+* `TauCeti.ClassFieldTheory.RealWeilRepRing.IsNegOneScalar`: all doubled weights have the same
+  parity; for a genuine representation, this says that `-1 ∈ ℂˣ` acts by a scalar.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.det`: the determinant, an additive character of
   `K∞` with values in `K∞`.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.gammaFactor`: the Γ-factor `Γ(s, x)`.
@@ -224,13 +224,14 @@ theorem card_doubledWeights {x : RealWeilRepRing} (hx : x ∈ effectiveCone) :
     eval₂_character_fst_eq_sum hx]
   simp
 
-/-- `-1 ∈ ℂˣ ⊂ W_ℝ` acts by a scalar. It acts by `(-1) ^ k` on the line of doubled weight `k`, so
-this says that all doubled weights have the same parity: the weights lie all in `ℤ` or all in
-`½ + ℤ`. -/
+/-- All doubled weights have the same parity: the weights lie all in `ℤ` or all in `½ + ℤ`. For a
+genuine representation this says that `-1 ∈ ℂˣ ⊂ W_ℝ` acts by a scalar, since it acts by `(-1) ^ k`
+on the line of doubled weight `k`. For a virtual class it only constrains the exponents `k` with
+positive coefficient in the character, the ones counted by `doubledWeights`. -/
 def IsNegOneScalar (x : RealWeilRepRing) : Prop :=
   ∀ k ∈ doubledWeights x, ∀ l ∈ doubledWeights x, k ≡ l [ZMOD 2]
 
-/-- `-1` acts by a scalar exactly when all doubled weights have the same parity. -/
+/-- `IsNegOneScalar` unfolded: any two doubled weights are congruent modulo `2`. -/
 theorem isNegOneScalar_iff {x : RealWeilRepRing} :
     x.IsNegOneScalar ↔ ∀ k ∈ doubledWeights x, ∀ l ∈ doubledWeights x, k ≡ l [ZMOD 2] :=
   Iff.rfl

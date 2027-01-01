@@ -321,11 +321,11 @@ theorem modEq_two_of_mem_doubledWeights (w : ClassicalWeightVector m) :
   obtain ⟨j, rfl⟩ := mem_doubledWeights.1 hl
   exact w.modEq_two i j
 
-/-- A weight vector is determined by its multiset of doubled weights: the negated coordinates are
-the weakly increasing listing of the negated doubled weights (`Sym.ofFn_injOn_monotone`). -/
+/-- A weight vector is determined by its multiset of doubled weights. -/
 theorem doubledWeights_injective :
     Function.Injective (doubledWeights : ClassicalWeightVector m → Multiset ℤ) := by
   intro v w h
+  -- The negated coordinates are the weakly increasing listing of the negated doubled weights.
   have hvw := Sym.ofFn_injOn_monotone v.toDominantWeight.antitone.neg
     w.toDominantWeight.antitone.neg <| Sym.coe_injective <| by
       rw [coe_ofFn_neg_doubledCoords, coe_ofFn_neg_doubledCoords, h]
