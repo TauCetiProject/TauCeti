@@ -93,9 +93,11 @@ theorem dualTprod_mem_whittakerFunctionals [TopologicalSpace k] [T2Space k] (hψ
     (hl : {v | l v (w v) ≠ 1}.Finite) :
     dualTprod l hl ∈ (restrictedTensorGL ρ w hw).whittakerFunctionals ψ := by
   refine mem_whittakerFunctionals_iff.2 fun u hu t ↦ ?_
-  refine LinearMap.congr_fun (f := dualTprod l hl ∘ₗ restrictedTensorGL ρ w hw u)
-    (g := (ψ (∑ i : Fin n, u i.castSucc i.succ) : k) • dualTprod l hl)
-    (hom_ext_tprod fun f hf ↦ ?_) t
+  suffices h : dualTprod l hl ∘ₗ restrictedTensorGL ρ w hw u =
+      (ψ (∑ i : Fin n, u i.castSucc i.succ) : k) • dualTprod l hl by
+    simpa only [LinearMap.comp_apply, LinearMap.smul_apply, smul_eq_mul] using
+      LinearMap.congr_fun h t
+  refine hom_ext_tprod fun f hf ↦ ?_
   -- `ψ_N (u) = ψ (a)`, and `ψ (a)` is the product of the local factors `ψ_v (a_v)`.
   set a : FiniteAdeleRing R K := ∑ i : Fin n, u i.castSucc i.succ
   have hloc (v : HeightOneSpectrum R) :

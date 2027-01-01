@@ -75,8 +75,8 @@ variable {R : Type*} [CommSemiring R] {W : ι → Type*} [∀ i, AddCommMonoid (
 /-- The multiplication map `⨂'ᵢ R → R` for the references `1`. -/
 private def mulForm : Dual R (RestrictedTensor R (fun _ : ι ↦ R) fun _ ↦ 1) :=
   lift (fun S ↦ PiTensorProduct.lift (MultilinearMap.mkPiAlgebra R S R)) fun S T h x ↦ by
-    refine LinearMap.congr_fun (f := PiTensorProduct.lift (MultilinearMap.mkPiAlgebra R T R) ∘ₗ
-      stageMap R (fun _ ↦ (1 : R)) h) (PiTensorProduct.ext <| MultilinearMap.ext fun f ↦ ?_) x
+    rw [← LinearMap.comp_apply]
+    refine LinearMap.congr_fun (PiTensorProduct.ext <| MultilinearMap.ext fun f ↦ ?_) x
     have h1 : ∀ i ∈ T, i ∉ S → Function.updateFinset (fun _ ↦ (1 : R)) S f i = 1 :=
       fun i _ hi ↦ Function.updateFinset_apply_of_notMem hi
     simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, stageMap_tprod,
@@ -126,7 +126,8 @@ theorem eq_smul_dualTprod {ℓ : Dual R (RestrictedTensor R W w)} {l : ∀ i, Du
   -- `l j (f j)`.
   have hstep : ℓ (tprod R w f hf) = l j (f j) * ℓ (tprodUpdate R f hf j (f₀ j)) := by
     obtain ⟨a, ha⟩ := hℓ f hf j
-    have h (x : W j) : ℓ (tprodUpdate R f hf j x) = a * l j x := LinearMap.congr_fun ha x
+    have h (x : W j) : ℓ (tprodUpdate R f hf j x) = a * l j x := by
+      simpa using LinearMap.congr_fun ha x
     rw [← tprodUpdate_self f hf j, h, h, h₀, mul_one, mul_comm]
   rw [hstep, tprodUpdate_apply, ih]
   simp only [LinearMap.smul_apply, dualTprod_tprod, smul_eq_mul]

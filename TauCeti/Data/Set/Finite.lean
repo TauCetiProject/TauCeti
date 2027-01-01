@@ -41,9 +41,9 @@ the image under a monotone map of a finite set of such a preorder is bounded abo
 that map (`Set.Finite.exists_forall_le_of_forall_mem_image`).
 
 If two families agree with a third one at all but finitely many indices, then they agree with each
-other at all but finitely many indices (`Set.Finite.setOf_ne_trans`). A property of the families which
-agree with a given one at all but finitely many indices can be proved by changing one value at a
-time, until the family becomes a fixed one (`Set.Finite.induction_update`).
+other at all but finitely many indices (`Set.Finite.setOf_ne_trans`). A property of the families
+which agree with a given one at all but finitely many indices can be proved by changing one value at
+a time, until the family becomes a fixed one (`Set.Finite.induction_update`).
 
 A set of integers is finite if its pullback to each residue class modulo a nonzero integer is
 finite (`Set.Finite.of_finite_residue_classes`).

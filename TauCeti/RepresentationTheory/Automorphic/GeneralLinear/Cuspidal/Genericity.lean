@@ -71,7 +71,8 @@ def finiteWhittakerFunctional (hψ : Continuous ψ)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
     (f : IntertwiningMap σ ((mirabolicCuspidalFunctions K n).toRepresentation.comp ofFiniteGL))
     (x : GL (Fin (n + 1)) (InfiniteAdeleRing K)) :
-    σ.whittakerFunctionals (Circle.toUnits.compAddChar (finiteComponentAddChar ψ)) :=
+    σ.whittakerFunctionals
+      (Circle.toUnits.compAddChar (ψ.compAddMonoidHom (AddMonoidHom.inr _ _))) :=
   ⟨whittakerCoefficientAt hψ (ofInfiniteGL (𝓞 K) x) ∘ₗ f.toLinearMap,
     mem_whittakerFunctionals_iff.2 fun u hu v ↦ by
       have hsum : ∑ i : Fin n, (ofFiniteGL u : GL (Fin (n + 1)) 𝔸[K]) i.castSucc i.succ =
@@ -80,7 +81,7 @@ def finiteWhittakerFunctional (hψ : Continuous ψ)
         exact Finset.sum_congr rfl fun i _ ↦ by simp [one_apply_ne i.castSucc_lt_succ.ne]
       simp only [LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply, f.isIntertwining,
         MonoidHom.comp_apply, whittakerCoefficientAt_apply, MonoidHom.coe_compAddChar,
-        Function.comp_apply, finiteComponentAddChar_apply,
+        Function.comp_apply, AddChar.compAddMonoidHom_apply,
         whittakerCoefficient_toRepresentation_mirabolicCuspidalFunctions_apply]
       rw [(commute_ofInfiniteGL_ofFiniteGL x u).eq,
         whittakerCoefficient_mirabolicCuspidalFunctions_upperUnitriangularGroup_mul hK _
@@ -139,7 +140,8 @@ theorem isWhittakerGeneric_localAddChar_of_intertwiningMap_mirabolicCuspidalFunc
     (hψ : Continuous ψ) (h1 : ψ ≠ 1) (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (hf : f ≠ 0)
     (v : HeightOneSpectrum (𝓞 K)) :
     (ρ v).IsWhittakerGeneric
-      (Circle.toUnits.compAddChar (localAddChar (finiteComponentAddChar ψ) v)) := by
+      (Circle.toUnits.compAddChar
+        (localAddChar (ψ.compAddMonoidHom (AddMonoidHom.inr _ _)) v)) := by
   rw [← localAddChar_compAddChar]
   obtain ⟨x, hx⟩ := exists_finiteWhittakerFunctional_ne_zero hψ h1 hK hf
   exact (isWhittakerGeneric_iff_exists.2
@@ -153,9 +155,11 @@ over `v` of the Whittaker functions of the `t v` for `l v`, at the components `g
 theorem whittakerCoefficient_tprod_eq_mul_finprod (hψ : Continuous ψ)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
     (hρ : ∀ v, Module.rank ℂ ((ρ v).whittakerFunctionals
-      (Circle.toUnits.compAddChar (localAddChar (finiteComponentAddChar ψ) v))) ≤ 1)
+      (Circle.toUnits.compAddChar
+        (localAddChar (ψ.compAddMonoidHom (AddMonoidHom.inr _ _)) v))) ≤ 1)
     (l : ∀ v, (ρ v).whittakerFunctionals
-      (Circle.toUnits.compAddChar (localAddChar (finiteComponentAddChar ψ) v)))
+      (Circle.toUnits.compAddChar
+        (localAddChar (ψ.compAddMonoidHom (AddMonoidHom.inr _ _)) v)))
     {t₀ : ∀ v, W v}
     (ht₀ : {v | t₀ v ≠ w v}.Finite) (h₀ : ∀ v, (l v : Dual ℂ (W v)) (t₀ v) = 1) (t : ∀ v, W v)
     (ht : {v | t v ≠ w v}.Finite) (g : GL (Fin (n + 1)) 𝔸[K]) :
@@ -180,9 +184,11 @@ and the factor `x ↦ W_{f(⨂ₜ t₀)}(x, 1)` at the infinite places is not id
 theorem exists_whittakerCoefficient_tprod_eq_mul_finprod (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
     (hρ : ∀ v, Module.rank ℂ ((ρ v).whittakerFunctionals
-      (Circle.toUnits.compAddChar (localAddChar (finiteComponentAddChar ψ) v))) ≤ 1) (hf : f ≠ 0) :
+      (Circle.toUnits.compAddChar
+        (localAddChar (ψ.compAddMonoidHom (AddMonoidHom.inr _ _)) v))) ≤ 1) (hf : f ≠ 0) :
     ∃ (l : ∀ v, (ρ v).whittakerFunctionals
-        (Circle.toUnits.compAddChar (localAddChar (finiteComponentAddChar ψ) v)))
+        (Circle.toUnits.compAddChar
+          (localAddChar (ψ.compAddMonoidHom (AddMonoidHom.inr _ _)) v)))
       (t₀ : ∀ v, W v) (ht₀ : {v | t₀ v ≠ w v}.Finite), (∀ v, (l v : Dual ℂ (W v)) (t₀ v) = 1) ∧
       (∃ x, whittakerCoefficient ψ (f (RestrictedTensor.tprod ℂ w t₀ ht₀)).val
         (ofInfiniteGL (𝓞 K) x) ≠ 0) ∧
@@ -196,7 +202,8 @@ theorem exists_whittakerCoefficient_tprod_eq_mul_finprod (hψ : Continuous ψ) (
   obtain ⟨l', t₀, ht₀, h₀⟩ := exists_whittakerFunctionals_apply_eq_one
     (finiteWhittakerFunctional hψ hK f x).property fun h ↦ hx (Subtype.ext h)
   let l (v) : (ρ v).whittakerFunctionals
-      (Circle.toUnits.compAddChar (localAddChar (finiteComponentAddChar ψ) v)) :=
+      (Circle.toUnits.compAddChar
+        (localAddChar (ψ.compAddMonoidHom (AddMonoidHom.inr _ _)) v)) :=
     ⟨l' v, by rw [← localAddChar_compAddChar]; exact (l' v).property⟩
   have hfac := whittakerCoefficient_tprod_eq_mul_finprod (f := f) hψ hK hρ l ht₀ h₀
   refine ⟨l, t₀, ht₀, h₀, ⟨x, fun h ↦ hx (Subtype.ext (RestrictedTensor.hom_ext_tprod

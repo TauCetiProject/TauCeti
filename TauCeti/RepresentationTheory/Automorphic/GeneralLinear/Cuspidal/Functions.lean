@@ -138,7 +138,8 @@ def mirabolicCuspidalWhittakerFunctional (hψ : Continuous ψ)
     (mirabolicCuspidalFunctions K n).toRepresentation.whittakerFunctionals
       (Circle.toUnits.compAddChar ψ) :=
   ⟨whittakerCoefficientAt hψ 1, mem_whittakerFunctionals_iff.2 fun u hu φ ↦ by
-    refine (whittakerCoefficient_toRepresentation_mirabolicCuspidalFunctions_apply u 1 φ).trans ?_
+    rw [whittakerCoefficientAt_apply, whittakerCoefficientAt_apply,
+      whittakerCoefficient_toRepresentation_mirabolicCuspidalFunctions_apply]
     simpa using
       whittakerCoefficient_mirabolicCuspidalFunctions_upperUnitriangularGroup_mul hK φ hu 1⟩
 

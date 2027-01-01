@@ -142,29 +142,6 @@ theorem isLocallyConstant_adicCompletionAddChar :
 theorem continuous_adicCompletionAddChar : Continuous (adicCompletionAddChar K v) :=
   isLocallyConstant_adicCompletionAddChar.continuous
 
-/-- **`ψ_f` is the product of the local characters `ψ_v`.** If the finite adele `a` is integral at
-every place outside the finite set `S`, then `ψ_f (a) = ∏_{v ∈ S} ψ_v (a_v)`. -/
-theorem finiteAdeleAddChar_eq_prod (a : FiniteAdeleRing (𝓞 K) K)
-    (S : Finset (HeightOneSpectrum (𝓞 K)))
-    (hS : ∀ w ∉ S, a w ∈ w.adicCompletionIntegers K) :
-    finiteAdeleAddChar K a = ∏ u ∈ S, adicCompletionAddChar K u (a u) := by
-  classical
-  -- `a` differs from the sum of its components at `S` by an integral finite adele
-  have hint : a - ∑ u ∈ S, single K u (a u) ∈ integralAdeles (𝓞 K) K := by
-    refine mem_integralAdeles.2 fun w ↦ ?_
-    rw [FiniteAdeleRing.sub_apply, sum_single_apply]
-    split_ifs with hw
-    · rw [sub_self]
-      exact zero_mem _
-    · rw [sub_zero]
-      exact hS w hw
-  calc finiteAdeleAddChar K a
-      = finiteAdeleAddChar K (∑ u ∈ S, single K u (a u) + (a - ∑ u ∈ S, single K u (a u))) := by
-        rw [add_sub_cancel]
-    _ = ∏ u ∈ S, adicCompletionAddChar K u (a u) := by
-        rw [finiteAdeleAddChar_add_of_mem_integralAdeles hint, AddChar.map_sum_eq_prod]
-        simp only [adicCompletionAddChar_apply]
-
 /-- For every finite adele `a`, `ψ_v (a_v) = 1` for all but finitely many places `v`. -/
 theorem hasFiniteMulSupport_adicCompletionAddChar (a : FiniteAdeleRing (𝓞 K) K) :
     Function.HasFiniteMulSupport fun v ↦ adicCompletionAddChar K v (a v) :=
@@ -177,6 +154,15 @@ theorem finiteAdeleAddChar_eq_finprod (a : FiniteAdeleRing (𝓞 K) K) :
     finiteAdeleAddChar K a = ∏ᶠ v, adicCompletionAddChar K v (a v) :=
   eq_finprod_localAddChar continuous_finiteAdeleAddChar
     (hasFiniteMulSupport_adicCompletionAddChar a)
+
+/-- **`ψ_f` is the product of the local characters `ψ_v`.** If the finite adele `a` is integral at
+every place outside the finite set `S`, then `ψ_f (a) = ∏_{v ∈ S} ψ_v (a_v)`. -/
+theorem finiteAdeleAddChar_eq_prod (a : FiniteAdeleRing (𝓞 K) K)
+    (S : Finset (HeightOneSpectrum (𝓞 K)))
+    (hS : ∀ w ∉ S, a w ∈ w.adicCompletionIntegers K) :
+    finiteAdeleAddChar K a = ∏ u ∈ S, adicCompletionAddChar K u (a u) :=
+  (finiteAdeleAddChar_eq_finprod a).trans <| finprod_eq_prod_of_mulSupport_subset _ fun w hw ↦
+    by_contra fun h ↦ hw (adicCompletionAddChar_apply_of_mem (hS w h))
 
 /-- In `𝔸ᶠ`, the products of the finite adele supported at `v` with `y` by integral finite adeles
 are the finite adeles supported at `v` with component in `y 𝒪_v`. -/

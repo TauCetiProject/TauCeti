@@ -19,7 +19,8 @@ adele ring `𝔸 = K_∞ × 𝔸_f`. Extending by the identity matrix in the oth
 
 These are the embeddings `TauCeti.inlGL` and `TauCeti.inrGL` for a product of two rings. The
 results on those are restated here for `𝔸`, because `simp` does not apply them to matrices over
-`NumberField.AdeleRing R K`, which is a definition and not syntactically a product.
+`NumberField.AdeleRing R K`, which is a definition and not syntactically a product. The proofs here
+unfold that definition.
 
 ## Main definitions
 

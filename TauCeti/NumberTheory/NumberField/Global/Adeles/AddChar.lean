@@ -52,8 +52,6 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
 * `TauCeti.GlobalNumberFields.infiniteAdeleAddChar`: the character `e(-∑_w Tr_{K_w/ℝ} x_w)` of the
   infinite adeles.
 * `TauCeti.GlobalNumberFields.adeleAddChar`: the standard character `ψ` of the adeles.
-* `TauCeti.GlobalNumberFields.finiteComponentAddChar`: the finite component `a ↦ ψ (0, a)` of any
-  character `ψ` of the adeles.
 
 ## Main results
 
@@ -454,31 +452,13 @@ theorem adeleAddChar_apply_of_isTotallyComplex [IsTotallyComplex K] (x : 𝔸[K]
   simp [adeleAddChar_apply, infiniteAdeleAddChar_apply, infiniteAdeleTrace_apply,
     IsTotallyComplex.mult_eq]
 
-/-! ### The finite component of a character of the adeles -/
-
-/-- The finite component `ψ_f (a) = ψ (0, a)` of a character `ψ` of the adeles. -/
-def finiteComponentAddChar {M : Type*} [Monoid M] (ψ : AddChar 𝔸[K] M) :
-    AddChar (FiniteAdeleRing (𝓞 K) K) M :=
-  ψ.compAddMonoidHom (AddMonoidHom.inr _ _)
-
-/-- `ψ_f (a) = ψ (0, a)`. -/
+/-- The restriction of the standard character `ψ` of the adeles to the finite adeles is the standard
+character `ψ_f` of the finite adeles. -/
 @[simp]
-theorem finiteComponentAddChar_apply {M : Type*} [Monoid M] (ψ : AddChar 𝔸[K] M)
-    (a : FiniteAdeleRing (𝓞 K) K) : finiteComponentAddChar ψ a = ψ (0, a) :=
-  (rfl)
-
-/-- The finite component of the standard character `ψ` of the adeles is the standard character `ψ_f`
-of the finite adeles. -/
-@[simp]
-theorem finiteComponentAddChar_adeleAddChar :
-    finiteComponentAddChar (adeleAddChar K) = finiteAdeleAddChar K := by
-  ext a
-  simp [adeleAddChar_apply]
-
-/-- The finite component of a continuous character is continuous. -/
-@[continuity, fun_prop]
-theorem continuous_finiteComponentAddChar {M : Type*} [Monoid M] [TopologicalSpace M]
-    {ψ : AddChar 𝔸[K] M} (hψ : Continuous ψ) : Continuous (finiteComponentAddChar ψ) :=
-  (hψ.comp (Continuous.prodMk_right 0)).congr fun a ↦ (finiteComponentAddChar_apply ψ a).symm
+theorem adeleAddChar_compAddMonoidHom_inr :
+    (adeleAddChar K).compAddMonoidHom (AddMonoidHom.inr _ _) = finiteAdeleAddChar K := by
+  refine DFunLike.ext _ _ fun a ↦ ?_
+  rw [AddChar.compAddMonoidHom_apply, AddMonoidHom.inr_apply, adeleAddChar_apply,
+    AddChar.map_zero_eq_one, one_mul]
 
 end TauCeti.GlobalNumberFields
