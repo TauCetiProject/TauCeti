@@ -36,7 +36,7 @@ The application to the Iwasawa decomposition is in
 For the proof, there is a function `f` on `G` that is a parabolic semi-invariant for `λ` and is
 separating over the algebraically closed extensions of `κ`, since `P(λ)` is parabolic there. Then it
 is separating over all algebraically closed fields over `R`
-(`TauCeti.Cocharacter.IsParabolicSemiInvariant.isSeparatingParabolicSemiInvariant_of_isLocalRing`),
+(`Cocharacter.IsParabolicSemiInvariant.isSeparatingParabolicSemiInvariant_of_forall_isLocalHom`),
 so the geometric generic fibre of `P(λ)` is parabolic
 (`TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.isParabolicOverAlgClosed`).
 
@@ -77,10 +77,9 @@ theorem isParabolicOver_parabolicDefiningHopfIdeal_iff_residueField
     HopfIdeal.IsParabolicOver.geometricFiber_of_isLocalHom (H := .of R H) hl.isParabolicOver k
   by_cases hk : Function.Injective (algebraMap R k)
   · -- At a geometric generic point, use a semi-invariant function.
-    obtain ⟨f, hf, hsep⟩ := exists_isParabolicSemiInvariant l
-    have hf' := hf.isSeparatingParabolicSemiInvariant_of_isLocalRing fun k _ _ _ _ ↦ hsep k <| by
-      rw [← baseChangeHopfIdeal_parabolicDefiningHopfIdeal]
-      exact hκ k
+    obtain ⟨f, hf, hsep⟩ := exists_isParabolicSemiInvariant_and_forall_isSeparatingOver l
+    have hf' := hf.isSeparatingParabolicSemiInvariant_of_forall_isLocalHom fun k _ _ _ _ ↦
+      hsep k (baseChangeHopfIdeal_parabolicDefiningHopfIdeal (S := k) l ▸ hκ k)
     let _ : Algebra K k := (IsFractionRing.lift hk).toAlgebra
     have : IsScalarTower R K k :=
       .of_algebraMap_eq fun r ↦ (IsFractionRing.lift_algebraMap hk r).symm

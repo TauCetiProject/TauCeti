@@ -20,7 +20,7 @@ Let `λ` be a cocharacter of a smooth affine group `G` over a local ring `R`, an
 parabolic semi-invariant function for `λ`. If `f` is separating over the algebraically closed
 extensions of the residue field of `R`, then it is separating over all algebraically closed fields
 over `R`
-(`TauCeti.Cocharacter.IsParabolicSemiInvariant.isSeparatingParabolicSemiInvariant_of_isLocalRing`).
+(`Cocharacter.IsParabolicSemiInvariant.isSeparatingParabolicSemiInvariant_of_forall_isLocalHom`).
 
 Let `L` be an algebraically closed field over `R`, and suppose that `u ∈ U(-λ)(L)` fixes `f` and is
 not `1`. There is a valuation ring `V` of `L` that dominates `R`. If `V = L`, then `L` is an
@@ -79,7 +79,7 @@ private theorem exists_conj_pointsHom_apply_notMem {L : Type*} [Field L] [IsAlgC
 the cocharacter `λ` of a smooth affine group over a local ring `R`. If `f` is separating over the
 algebraically closed extensions of the residue field of `R`, that is, over the algebraically closed
 fields `k` with a local homomorphism `R → k`, then it is separating. -/
-theorem IsParabolicSemiInvariant.isSeparatingParabolicSemiInvariant_of_isLocalRing
+theorem IsParabolicSemiInvariant.isSeparatingParabolicSemiInvariant_of_forall_isLocalHom
     [IsLocalRing R] [Algebra.Smooth R H] {f : H} (hf : IsParabolicSemiInvariant l f)
     (hsep : ∀ (k : Type u) [Field k] [Algebra R k] [IsAlgClosed k] [IsLocalHom (algebraMap R k)],
       IsSeparatingOver k l f) :

@@ -46,11 +46,11 @@ spanning a line with stabilizer `P(λ)`, for a functional `φ` of the same weigh
 
 Such a function exists when `R` is a principal ideal domain and `G` is smooth, and it is separating
 over every algebraically closed field over which `P(λ)` is a parabolic subgroup
-(`TauCeti.Cocharacter.exists_isParabolicSemiInvariant`). Chevalley's theorem over `R` provides `v`.
-The separation property uses that `G/P(λ)` is proper over such a field: if `u ∈ U(-λ)` moves `v` but
-not the values `φ(g v)`, then the component `w` of `u v - v` of highest weight for `-λ` (lowest
-weight for `λ`) spans a line in the closure of the orbit of the line of `v`, so in the orbit. But
-`φ` vanishes on the orbit of `w`, and not on `v`.
+(`TauCeti.Cocharacter.exists_isParabolicSemiInvariant_and_forall_isSeparatingOver`). Chevalley's
+theorem over `R` provides `v`. The separation property uses that `G/P(λ)` is proper over such a
+field: if `u ∈ U(-λ)` moves `v` but not the values `φ(g v)`, then the component `w` of `u v - v` of
+highest weight for `-λ` (lowest weight for `λ`) spans a line in the closure of the orbit of the line
+of `v`, so in the orbit. But `φ` vanishes on the orbit of `w`, and not on `v`.
 
 ## Main definitions and results
 
@@ -61,8 +61,8 @@ weight for `λ`) spans a line in the closure of the orbit of the line of `v`, so
 * `TauCeti.Cocharacter.IsParabolicSemiInvariant.isUnit_apply` and
   `TauCeti.Cocharacter.IsParabolicSemiInvariant.apply_eq_one_of_mem_unipotent`: they are
   invertible on `P(λ)` and equal to `1` on `U(-λ)`.
-* `TauCeti.Cocharacter.IsParabolicSemiInvariant.exists_mem_cocharacterWeightSpace`: they are weight
-  vectors for `λ`.
+* `TauCeti.Cocharacter.IsParabolicSemiInvariant.exists_mem_cocharacterWeightSpace`: over a domain,
+  they are weight vectors for `λ`.
 * `TauCeti.Cocharacter.IsParabolicSemiInvariant.baseChange`,
   `TauCeti.Cocharacter.isSeparatingOver_baseChange_iff` and
   `TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.baseChange`: behaviour under base change.
@@ -71,7 +71,7 @@ weight for `λ`) spans a line in the closure of the orbit of the line of `v`, so
 * `TauCeti.Cocharacter.isParabolicSemiInvariant_matrixCoefficient`: the matrix coefficient of a
   weight vector whose line is stable under `P(λ)`, for a functional of the same weight, is a
   parabolic semi-invariant.
-* `TauCeti.Cocharacter.exists_isParabolicSemiInvariant` and
+* `TauCeti.Cocharacter.exists_isParabolicSemiInvariant_and_forall_isSeparatingOver` and
   `TauCeti.Cocharacter.exists_isSeparatingParabolicSemiInvariant`: existence over a principal ideal
   domain.
 
@@ -233,7 +233,7 @@ theorem apply_eq_one_of_mem_unipotent (hf : IsParabolicSemiInvariant l f) {A : T
 
 /-- Right translation by a point `p` of `P(λ)` multiplies a parabolic semi-invariant function `f`
 by `f(p)`. -/
-theorem rightTranslationAlgHom_apply (hf : IsParabolicSemiInvariant l f)
+theorem rightTranslationAlgHom_apply_eq_smul (hf : IsParabolicSemiInvariant l f)
     {p : WithConv (H →ₐ[R] R)} (hp : p ∈ parabolic R l) :
     HopfAlgebra.rightTranslationAlgHom p f = p.ofConv f • f := by
   have h := hf.apply_mul_of_mem_parabolic (toConv (AlgHom.id R H))
@@ -241,8 +241,8 @@ theorem rightTranslationAlgHom_apply (hf : IsParabolicSemiInvariant l f)
   rw [← HopfAlgebra.toConv_rightTranslationAlgHom] at h
   simpa [Algebra.smul_def, mul_comm] using h
 
-/-- A parabolic semi-invariant function for the cocharacter `λ` is a weight vector for `λ` in the
-regular representation. -/
+/-- Over a domain, a parabolic semi-invariant function for the cocharacter `λ` is a weight vector
+for `λ` in the regular representation. -/
 theorem exists_mem_cocharacterWeightSpace [IsDomain R] (hf : IsParabolicSemiInvariant l f) :
     ∃ n, f ∈ l.cocharacterWeightSpace H n := by
   let j : LaurentPolynomial R →ₐ[R] LaurentPolynomial R ⊗[R] H := Algebra.TensorProduct.includeLeft
@@ -393,8 +393,8 @@ theorem isParabolicSemiInvariant_matrixCoefficient {l : H →ₐc[R] LaurentPoly
 /-- **Existence of parabolic semi-invariants.** Let `G` be a smooth affine group over a principal
 ideal domain and `λ` a cocharacter. There is a parabolic semi-invariant function for `λ` that is
 separating over every algebraically closed field over which `P(λ)` is a parabolic subgroup. -/
-theorem exists_isParabolicSemiInvariant [IsDomain R] [IsPrincipalIdealRing R]
-    [Algebra.Smooth R H] (l : H →ₐc[R] LaurentPolynomial R) :
+theorem exists_isParabolicSemiInvariant_and_forall_isSeparatingOver [IsDomain R]
+    [IsPrincipalIdealRing R] [Algebra.Smooth R H] (l : H →ₐc[R] LaurentPolynomial R) :
     ∃ f : H, IsParabolicSemiInvariant l f ∧ ∀ (k : Type u) [Field k] [Algebra R k] [IsAlgClosed k],
       HopfIdeal.IsParabolicOverAlgClosed k (.of k (k ⊗[R] H))
         (parabolicDefiningHopfIdeal (l.baseChangeCocharacter k)) → IsSeparatingOver k l f := by
@@ -431,7 +431,7 @@ theorem exists_isSeparatingParabolicSemiInvariant [IsDomain R] [IsPrincipalIdeal
     [Algebra.Smooth R H] (l : H →ₐc[R] LaurentPolynomial R)
     (hl : HopfIdeal.IsParabolicOver R (.of R H) (parabolicDefiningHopfIdeal l)) :
     ∃ f : H, IsSeparatingParabolicSemiInvariant l f := by
-  obtain ⟨f, hf, hsep⟩ := exists_isParabolicSemiInvariant l
+  obtain ⟨f, hf, hsep⟩ := exists_isParabolicSemiInvariant_and_forall_isSeparatingOver l
   refine ⟨f, hf, fun k _ _ _ ↦ hsep k ?_⟩
   rw [← baseChangeHopfIdeal_parabolicDefiningHopfIdeal]
   exact hl.geometricFiber k
