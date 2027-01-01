@@ -46,7 +46,8 @@ blocks of a bump function are the case of
 ## Main declarations
 
 * `TauCeti.UnitAddTorus.dyadicBlockLp`: the blocks, as elements of `Lᵖ(𝕋ᵈ)`, with Fourier
-  coefficients `ψⱼ(n) c(n)` (`TauCeti.UnitAddTorus.mFourierCoeff_dyadicBlockLp`).
+  coefficients `ψⱼ(n) c(n)` (`TauCeti.UnitAddTorus.mFourierCoeff_dyadicBlockLp`). As a function the
+  block is the series `∑ₙ ψⱼ(n) c(n) eₙ` (`TauCeti.UnitAddTorus.coeFn_dyadicBlockLp_ae_eq_tsum`).
 * `TauCeti.UnitAddTorus.norm_dyadicBlockLp_le_of_mul_eq`: a block whose coefficients are those of a
   Schwartz multiplier `σ(D) f` has `Lᵖ` norm at most `‖𝓕⁻ σ‖_{L¹(ℝᵈ)} ‖f‖_p`.
 * `TauCeti.UnitAddTorus.exists_norm_dyadicBlockLp_mFourierCoeff_le`: the uniform `Lᵖ` bound.
@@ -133,6 +134,16 @@ private theorem apply_eq_zero_of_notMem (j : ℕ) (n : d → ℤ)
     (hn : n ∉ (hψ.finite_setOf_apply_latticePoint_ne_zero j).toFinset) :
     ψ j (latticePoint n) = 0 := by
   simpa using hn
+
+/-- The block `ψⱼ(D) c` agrees almost everywhere with the series `∑ₙ ψⱼ(n) c(n) eₙ` over all
+frequencies, in which only finitely many terms are nonzero. -/
+theorem coeFn_dyadicBlockLp_ae_eq_tsum (j : ℕ) (c : (d → ℤ) → ℂ) :
+    dyadicBlockLp hψ p j c =ᵐ[volume] fun x ↦
+      ∑' n, (ψ j (latticePoint n) : ℂ) * c n * mFourier n x := by
+  have hs := apply_eq_zero_of_notMem hψ j
+  rw [funext (tsum_mul_mFourier_eq_sum (b := fun n ↦ (ψ j (latticePoint n) : ℂ) * c n)
+    fun n hn ↦ by simp [hs n hn])]
+  exact coeFn_dyadicBlockLp hψ hs c
 
 /-- The Fourier coefficients of the block `ψⱼ(D) c` are `ψⱼ(n) c(n)`. -/
 @[simp]

@@ -21,7 +21,12 @@ import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 Let `c : ℤᵈ → Z` be absolutely summable, with values in a complex Banach space. The trigonometric
 series `t ↦ ∑ₙ eₙ(t) cₙ` on the torus `𝕋ᵈ` is then continuous
-(`TauCeti.UnitAddTorus.continuous_tsum_mFourier_smul`), its finite partial sums converge to it in
+(`TauCeti.UnitAddTorus.continuous_tsum_mFourier_smul`). A scalar series `∑ₙ b(n) eₙ` is continuous
+and lies in every `Lᵖ(𝕋ᵈ)` for arbitrary coefficients `b`, since its sum is `0` unless `b` is
+absolutely summable (`TauCeti.UnitAddTorus.continuous_tsum_mul_mFourier`,
+`TauCeti.UnitAddTorus.memLp_tsum_mul_mFourier`).
+
+For absolutely summable `c`, the finite partial sums of `∑ₙ eₙ(t) cₙ` converge to it in
 `Lᵖ(𝕋ᵈ; Z)` for `1 ≤ p < ∞`, so their `Lᵖ` norms converge
 (`TauCeti.UnitAddTorus.tendsto_eLpNorm_sum_mFourier_smul`), and removing its zero mode subtracts
 the constant term `c₀` (`UnitAddTorus.tsum_mFourier_smul_ite_eq_sub`). A single mode
@@ -106,6 +111,24 @@ theorem continuous_tsum_mFourier_smul [CompleteSpace Z] {b : (d → ℤ) → Z}
     (hb : Summable fun n ↦ ‖b n‖) :
     Continuous fun t : UnitAddTorus d ↦ ∑' n, mFourier n t • b n :=
   continuous_tsum (fun n ↦ by fun_prop) hb fun n t ↦ by simp [norm_smul, norm_mFourier_apply]
+
+/-- A scalar trigonometric series `∑ₙ b(n) eₙ` is continuous, with no assumption on `b`: since
+`|b(n) eₙ(z)| = |b(n)|`, it converges absolutely and uniformly when `b` is absolutely summable, and
+otherwise its sum is `0` at every point. -/
+theorem continuous_tsum_mul_mFourier (b : (d → ℤ) → ℂ) :
+    Continuous fun z ↦ ∑' n, b n * mFourier n z := by
+  by_cases hb : Summable fun n ↦ ‖b n‖
+  · exact continuous_tsum (fun n ↦ by fun_prop) hb fun n z ↦ by simp [norm_mFourier_apply]
+  · have hz (z : UnitAddTorus d) : ¬ Summable fun n ↦ b n * mFourier n z := fun hs ↦
+      hb (by simpa [norm_mFourier_apply] using summable_norm_iff.2 hs)
+    exact (continuous_const (y := (0 : ℂ))).congr fun z ↦ (tsum_eq_zero_of_not_summable (hz z)).symm
+
+open scoped TauCeti.UnitAddTorus.Haar in
+/-- A scalar trigonometric series `∑ₙ b(n) eₙ` lies in every `Lᵖ(𝕋ᵈ)`, with no assumption on `b`:
+it is continuous (`TauCeti.UnitAddTorus.continuous_tsum_mul_mFourier`). -/
+theorem memLp_tsum_mul_mFourier (b : (d → ℤ) → ℂ) (p : ℝ≥0∞) :
+    MemLp (fun z ↦ ∑' n, b n * mFourier n z) p volume :=
+  (continuous_tsum_mul_mFourier b).memLp_of_hasCompactSupport (.of_compactSpace _)
 
 /-- A single Fourier mode with amplitude `z` has `Lᵖ` norm `‖z‖` on the torus. -/
 @[simp]
