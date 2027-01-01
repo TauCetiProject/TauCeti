@@ -266,6 +266,15 @@ attribute [instance] IsEtaleLocalDescription.AffinoidFactorization.isOpenImmersi
   IsEtaleLocalDescription.AffinoidFactorization.isOpenImmersion_j
   IsEtaleLocalDescription.AffinoidFactorization.isOpenImmersion_i
 
+/-- The open subspace of the target in an affinoid factorization of `f` around `y` contains
+`f y`. -/
+theorem IsEtaleLocalDescription.AffinoidFactorization.mem_range_i {f : Y ⟶ X} {y : Y.obj}
+    (F : AffinoidFactorization f y) : f.hom.base y ∈ Set.range F.i.hom.base := by
+  obtain ⟨q, hq⟩ := F.mem
+  have h := congrArg (fun t : F.U ⟶ X ↦ t.hom.base q) F.fac
+  simp only [comp_hom_base_apply, hq] at h
+  exact ⟨_, h.symm⟩
+
 /-- **Refinement of local factorizations of an étale morphism to complete Hausdorff Tate affinoid
 middle factors** via `comapOfPair`. -/
 theorem IsEtaleLocalDescription.exists_affinoid_factorization {f : Y ⟶ X}

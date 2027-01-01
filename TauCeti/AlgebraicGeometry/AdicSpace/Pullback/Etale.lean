@@ -29,6 +29,9 @@ base change.
 * `TauCeti.AdicSpace.IsEtaleLocalDescription.hasPullback`: existence of the fibre product.
 * `TauCeti.AdicSpace.IsEtaleLocalDescription.of_isPullback`: étale morphisms are stable under base
   change to a locally stably sheafy adic space.
+* `TauCeti.AdicSpace.IsEtaleLocalDescription.AffinoidFactorization.exists_of_isStablySheafyRing`:
+  the target of the finite étale morphism in a local factorization of an étale morphism can be
+  replaced by any smaller stably sheafy open affinoid.
 * `TauCeti.AdicSpace.IsEtaleLocalDescription.exists_point_of_isPullback`: compatible points lift to
   the fibre product.
 * `TauCeti.AdicSpace.IsEtaleLocalDescription.exists_point_of_isPullback_family`: base change
@@ -99,6 +102,50 @@ sheafy. -/
 theorem IsEtaleLocalDescription.pullback_fst [HasPullback f g] (hg : IsEtaleLocalDescription g)
     (hX : X.IsLocallyStablySheafy) : IsEtaleLocalDescription (pullback.fst f g) :=
   .of_isPullback_flip (.of_hasPullback f g) hg hX
+
+/-- **Changing the base of an affinoid factorization of an étale morphism.** Let `F` be a local
+factorization of `f : Y ⟶ X` around `y` through a finite étale morphism of affinoids, and let
+`k : Spa(R, R⁺) ⟶ X` be an open immersion, with `R` complete, Hausdorff and stably sheafy, whose
+image contains `f y` and lies in the open affinoid of `X` used by `F`. Then `f` also factors, around
+`y`, through a finite étale morphism of affinoids with target `Spa(R, R⁺)`. -/
+theorem IsEtaleLocalDescription.AffinoidFactorization.exists_of_isStablySheafyRing
+    {f : Y ⟶ X} {y : Y.obj} (F : AffinoidFactorization f y) {R : Type u} [CommRing R]
+    [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R] [IsHuberRing R] [CompleteSpace R]
+    [T2Space R] (hR : IsStablySheafyRing.{u, u} R) {S : Pair R}
+    (hS : IsSheafyForEveryPresentation S.plus) (k : ofPair S hS ⟶ X)
+    [PreAdicSpace.IsOpenImmersion k.hom] (hk : Set.range k.hom.base ⊆ Set.range F.i.hom.base)
+    (hy : f.hom.base y ∈ Set.range k.hom.base) :
+    ∃ (E : Type u) (_ : CommRing E) (_ : UniformSpace E) (_ : IsUniformAddGroup E)
+      (_ : IsTopologicalRing E) (_ : IsHuberRing E) (_ : CompleteSpace E) (_ : T2Space E)
+      (T : Pair E) (hT : IsSheafyForEveryPresentation T.plus) (φ : S.Hom T) (N : AdicSpace.{u})
+      (m : N ⟶ Y) (n : N ⟶ ofPair T hT), φ.IsFiniteEtale ∧ PreAdicSpace.IsOpenImmersion m.hom ∧
+        PreAdicSpace.IsOpenImmersion n.hom ∧ y ∈ Set.range m.hom.base ∧
+          m ≫ f = n ≫ comapOfPair hS hT φ ≫ k := by
+  let l := liftOfIsOpenImmersion F.i k hk
+  have hl : l ≫ F.i = k := liftOfIsOpenImmersion_fac _ _ _
+  have := F.data.isTateRingTarget
+  obtain ⟨E, _, _, _, _, _, _, _, T, hT, φ, a, hφ, ha⟩ :=
+    exists_isFiniteEtale_isPullback_comapOfPair F.data.isSheafyTarget F.data.isSheafySource hS hR
+      F.data.isFiniteEtale (ofPairHomEquiv F.data.isSheafyTarget hS l)
+  rw [comapOfPair_ofPairHomEquiv] at ha
+  have : PreAdicSpace.IsOpenImmersion a.hom := isOpenImmersion_fst_of_isPullback ha
+  refine ⟨E, _, _, ‹_›, _, _, ‹_›, ‹_›, T, hT, φ, pullback a F.j, pullback.snd a F.j ≫ F.u,
+    pullback.fst a F.j, hφ, inferInstance, inferInstance, ?_, ?_⟩
+  · obtain ⟨q, hqy⟩ := F.mem
+    obtain ⟨r, hr⟩ := hy
+    have hq : F.j.hom.base q ∈ Set.range a.hom.base := by
+      rw [range_fst_of_isPullback ha]
+      refine ⟨r, F.isOpenImmersion_i.base_open.injective ?_⟩
+      have h := congrArg (fun t : F.U ⟶ X ↦ t.hom.base q) F.fac
+      simp only [comp_hom_base_apply] at h
+      rw [← comp_hom_base_apply l, hl, hr]
+      exact (congrArg (fun a ↦ f.hom.base a) hqy).symm.trans h
+    obtain ⟨q', hq'⟩ : q ∈ Set.range (pullback.snd a F.j).hom.base := by
+      rw [range_pullback_snd_of_isOpenImmersion_left]
+      exact hq
+    exact ⟨q', by rw [comp_hom_base_apply, hq', hqy]⟩
+  · rw [Category.assoc, F.fac, ← pullback.condition_assoc, ← hl, ← Category.assoc a, ha.w]
+    simp only [Category.assoc]
 
 /-! ### Points of the fibre product -/
 
