@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.DyadicPartition
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Realization
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
+import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.Analysis.Fourier.Bernstein
@@ -61,6 +63,10 @@ For scalar `f`, the sum of the pairings
 `∫ f(x) Pⱼ u(x) dx` is the value at `f` of the realisation `∑ⱼ Pⱼ u` of `u` as a tempered
 distribution (`TauCeti.HomogeneousBesovSpace.hasSum_integral_mul_block`), and the sum of the
 `⟪f, Pⱼ u⟫` is its value at `conj f` (`TauCeti.HomogeneousBesovSpace.hasSum_inner_toLp_block`).
+The pairings `⟪f, ψⱼ(D) u⟫` with the blocks of any smooth homogeneous dyadic partition `ψ`
+(`TauCeti.IsHomogeneousDyadicPartition`) have the same sum
+(`TauCeti.HomogeneousBesovSpace.hasSum_inner_toLp_dyadicBlock`), because `ψⱼ(D) Pₖ u = 0` unless
+`j` and `k` are close, and the remaining double series converges absolutely.
 This is how test functions are paired with dyadic series of evolutions of homogeneous Besov and
 Sobolev data.
 
@@ -364,5 +370,112 @@ theorem hasSum_inner_toLp_block {q : ℝ≥0∞} (hσ : RealizationCondition E �
   congr 1
   ext x
   rw [SchwartzMap.conjCLM_apply, RCLike.inner_apply, mul_comm]
+
+/-! ### The blocks of an arbitrary homogeneous dyadic partition -/
+
+/-- The `L²` blocks of a homogeneous dyadic partition `ψ` and those of the bump function `φ`, on
+`u ∈ \dot B^σ_{2,q}`: there are `L` and `L²` Fourier multipliers `Aⱼ`, uniformly bounded, with
+`ψⱼ(D) u = ∑_{|k - j| < L} Aⱼ Pₖ u` and `Pₖ u = ∑_{|j - k| < L} Aⱼ Pₖ u`. -/
+private theorem exists_dyadicBlock_eq_sum_and_block_eq_sum {q : ℝ≥0∞} {ψ : ℤ → E → ℝ}
+    (hψ : IsHomogeneousDyadicPartition ψ) (u : HomogeneousBesovSpace F φ σ 2 q) :
+    ∃ (L : ℕ) (C : ℝ) (m : ℤ → Lp ℂ ∞ (volume : Measure E)), (∀ j, ‖m j‖ ≤ C) ∧
+      (∀ j, dyadicBlock hψ.toIsHomogeneousDyadicFamily j u =
+        ∑ k ∈ Finset.Ioo (j - L) (j + L), Lp.fourierMultiplierCLM F (m j) (u.block k)) ∧
+      ∀ k, u.block k =
+        ∑ j ∈ Finset.Ioo (k - L) (k + L), Lp.fourierMultiplierCLM F (m j) (u.block k) := by
+  have hφ := φ.isHomogeneousDyadicPartition_littlewoodPaley
+  obtain ⟨L, hL⟩ := hψ.exists_mul_eq_zero hφ.toIsHomogeneousDyadicFamily
+  obtain ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le 0
+  simp only [norm_iteratedFDeriv_zero, pow_zero, div_one] at hB
+  have hmem (j : ℤ) : MemLp (fun ξ ↦ (ψ j ξ : ℂ)) ∞ (volume : Measure E) :=
+    (memLp_top_of_bound (hψ.contDiff j).continuous.aestronglyMeasurable B
+      (.of_forall (hB j))).ofReal
+  have hA (j k : ℤ) : (Lp.fourierMultiplierCLM F ((hmem j).toLp _) (u.block k) : 𝓢'(E, F)) =
+      TemperedDistribution.fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ))
+        (TemperedDistribution.fourierMultiplierCLM F (fun ξ ↦ (φ.littlewoodPaley k ξ : ℂ))
+          u.toDistr) := by
+    rw [← Lp.fourierMultiplierCLM_toTemperedDistribution_eq _ (hψ.hasTemperateGrowth_ofReal j)
+      (hmem j), coe_block, TemperedDistribution.homogeneousLittlewoodPaleyBlock_apply]
+  refine ⟨L, B, fun j ↦ (hmem j).toLp _, fun j ↦ ?_, fun j ↦ ?_, fun k ↦ ?_⟩
+  · refine Lp.norm_le_of_ae_bound_top ((norm_nonneg _).trans (hB 0 0)) ?_
+    filter_upwards [(hmem j).coeFn_toLp] with ξ h
+    rw [h, Complex.norm_real]
+    exact hB j ξ
+  · refine Lp.toTemperedDistribution_injective ?_
+    dsimp only
+    rw [Lp.toTemperedDistribution_sum, coe_dyadicBlock]
+    simp_rw [hA]
+    exact TemperedDistribution.fourierMultiplierCLM_eq_sum_fourierMultiplierCLM_of_eq_sum_mul
+      (fun k _ ↦ hφ.hasTemperateGrowth_ofReal k)
+      (fun ξ ↦ by
+        exact_mod_cast hψ.eq_sum_mul_of_forall_notMem_mul_eq_zero hφ
+          (fun k hk ↦ hL j k (by rw [Finset.mem_Ioo] at hk; omega)) ξ) _
+  · refine Lp.toTemperedDistribution_injective ?_
+    dsimp only
+    rw [Lp.toTemperedDistribution_sum, coe_block,
+      TemperedDistribution.homogeneousLittlewoodPaleyBlock_apply]
+    simp_rw [hA, TemperedDistribution.fourierMultiplierCLM_fourierMultiplierCLM_comm
+      (fun ξ ↦ (ψ _ ξ : ℂ))]
+    exact TemperedDistribution.fourierMultiplierCLM_eq_sum_fourierMultiplierCLM_of_eq_sum_mul
+      (fun j _ ↦ hψ.hasTemperateGrowth_ofReal j)
+      (fun ξ ↦ by
+        exact_mod_cast hφ.eq_sum_mul_of_forall_notMem_mul_eq_zero hψ
+          (fun j hj ξ ↦ by
+            rw [mul_comm]
+            exact hL j k (by rw [Finset.mem_Ioo] at hj; omega) ξ) ξ) _
+
+/-- **The pairings with the blocks of any homogeneous dyadic partition have the same sum.** Let
+`u ∈ \dot B^σ_{2,q}` with `σ < n/2`, or `σ = n/2` and `q ≤ 1`, and let `ψ` be a smooth homogeneous
+dyadic partition. For every Schwartz function `f`, the pairings `⟪f, ψⱼ(D) u⟫` with the blocks for
+`ψ` are summable, and their sum is that of the pairings `⟪f, Pₖ u⟫` with the Littlewood–Paley
+blocks of `φ`. -/
+theorem hasSum_inner_toLp_dyadicBlock_tsum_block {q : ℝ≥0∞} {ψ : ℤ → E → ℝ}
+    (hψ : IsHomogeneousDyadicPartition ψ) (hσ : RealizationCondition E σ 2 q)
+    (u : HomogeneousBesovSpace F φ σ 2 q) (f : 𝓢(E, F)) :
+    HasSum (fun j ↦ ⟪f.toLp 2, dyadicBlock hψ.toIsHomogeneousDyadicFamily j u⟫_ℂ)
+      (∑' k, ⟪f.toLp 2, u.block k⟫_ℂ) := by
+  obtain ⟨L, C, m, hm, hdyadic, hblock⟩ := exists_dyadicBlock_eq_sum_and_block_eq_sum hψ u
+  obtain ⟨a, ha, hle⟩ := exists_summable_norm_inner_apply_block_le hσ u f
+  have hC : 0 < max C 1 := lt_max_of_lt_right one_pos
+  -- The pairings `b j k = ⟪f, Aⱼ Pₖ u⟫` are dominated by a summable sequence in `k`.
+  set b : ℤ → ℤ → ℂ := fun j k ↦ ⟪f.toLp 2, Lp.fourierMultiplierCLM F (m j) (u.block k)⟫_ℂ
+  have hb (j k : ℤ) : ‖b j k‖ ≤ max C 1 * a k := by
+    have h := hle (Lp.fourierMultiplierCLM F ((((max C 1)⁻¹ : ℝ) : ℂ) • m j))
+      (fun n x ↦ Lp.fourierMultiplierCLM_fourierMultiplierCLM_comm _ _ _) (by
+        refine (Lp.norm_fourierMultiplierCLM_le _).trans ?_
+        rw [norm_smul, Complex.norm_of_nonneg (by positivity), inv_mul_le_one₀ hC]
+        exact (hm j).trans (le_max_left _ _)) k
+    rwa [Lp.fourierMultiplierCLM_smul, _root_.smul_apply, inner_smul_right, norm_mul,
+      Complex.norm_of_nonneg (by positivity), inv_mul_le_iff₀ hC] at h
+  -- Sum along the diagonals `j - k = d`, `|d| < L`.
+  have hsum (d : ℤ) : Summable fun k ↦ b (k + d) k :=
+    .of_norm_bounded (ha.mul_left _) fun k ↦ hb _ k
+  have h₁ (k : ℤ) : ⟪f.toLp 2, u.block k⟫_ℂ = ∑ d ∈ Finset.Ioo (-(L : ℤ)) L, b (k + d) k := by
+    conv_lhs => rw [hblock k, inner_sum]
+    exact Finset.sum_nbij' (· - k) (k + ·) (fun j hj ↦ by rw [Finset.mem_Ioo] at *; omega)
+      (fun d hd ↦ by rw [Finset.mem_Ioo] at *; omega) (fun _ _ ↦ by omega) (fun _ _ ↦ by omega)
+      fun j _ ↦ by simp only [b, add_sub_cancel]
+  have h₂ (j : ℤ) : ⟪f.toLp 2, dyadicBlock hψ.toIsHomogeneousDyadicFamily j u⟫_ℂ =
+      ∑ d ∈ Finset.Ioo (-(L : ℤ)) L, b j (j - d) := by
+    rw [hdyadic j, inner_sum]
+    exact Finset.sum_nbij' (j - ·) (j - ·) (fun k hk ↦ by rw [Finset.mem_Ioo] at *; omega)
+      (fun d hd ↦ by rw [Finset.mem_Ioo] at *; omega) (fun _ _ ↦ by omega) (fun _ _ ↦ by omega)
+      fun k _ ↦ by simp only [b, sub_sub_cancel]
+  simp_rw [h₁, h₂]
+  rw [Summable.tsum_finsetSum fun d _ ↦ hsum d]
+  refine hasSum_sum fun d _ ↦ (Equiv.addRight d).hasSum_iff.1 ?_
+  simpa only [Function.comp_def, Equiv.coe_addRight, add_sub_cancel_right] using (hsum d).hasSum
+
+/-- **The realisation paired with a Schwartz function, through any homogeneous dyadic partition.**
+Let `u ∈ \dot B^σ_{2,q}` with `σ < n/2`, or `σ = n/2` and `q ≤ 1`, and let `ψ` be a smooth
+homogeneous dyadic partition. The pairings `⟪f, ψⱼ(D) u⟫ = ∫ conj (f(x)) (ψⱼ(D) u)(x) dx` sum to the
+value of the realisation of `u` at `conj f`. So the realisation does not depend on the dyadic
+partition in which `u` is expanded. -/
+theorem hasSum_inner_toLp_dyadicBlock {q : ℝ≥0∞} {ψ : ℤ → E → ℝ}
+    (hψ : IsHomogeneousDyadicPartition ψ) (hσ : RealizationCondition E σ 2 q)
+    (u : HomogeneousBesovSpace ℂ φ σ 2 q) (f : 𝓢(E, ℂ)) :
+    HasSum (fun j ↦ ⟪f.toLp 2, dyadicBlock hψ.toIsHomogeneousDyadicFamily j u⟫_ℂ)
+      (realization hσ u (SchwartzMap.conjCLM f)) :=
+  (hasSum_inner_toLp_block hσ u f).tsum_eq ▸ hasSum_inner_toLp_dyadicBlock_tsum_block hψ hσ u f
 
 end TauCeti.HomogeneousBesovSpace
