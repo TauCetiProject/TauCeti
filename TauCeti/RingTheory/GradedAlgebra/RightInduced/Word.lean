@@ -5,15 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Lift
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Strand
 
 /-!
 # Changing the initial coefficient of a tensor word
 
 A right-linear map of coefficients acts on a word by retaining the letters on the right.
-The lift between induced modules acts this way on every homogeneous suffix. This is the
-one-step calculation used when restricting iterated lifts to syzygies.
+This is the one-step calculation used when restricting iterated lifts to syzygies.
 
 Adapted from the unpublished KoszulInducedPrefix by The Tau Ceti contributors.
 -/
@@ -22,10 +20,10 @@ public noncomputable section
 
 namespace TauCeti.InternalGrading.RightInduced
 
-open CategoryTheory GradedModuleCat BalancedTensorProduct
+open BalancedTensorProduct
 open scoped DegreeZeroRight
 
-universe w u v
+universe u v
 variable {k : Type v} {A : Type u} [CommRing k] [Ring A] [Algebra k A]
     (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece]
 
@@ -35,16 +33,6 @@ attribute [local instance 100] BalancedTensorProduct.rightModule
 
 local notation "S₀" => G.piece 0
 local notation "V" => G.piece 1
-
-/-- On a suffix of weight `i`, the lift tensors the map on generators with the identity. -/
-theorem liftCover_inclusion {N M : GradedModuleCat.{max u w} G.opposite.piece}
-    (d e p : ℤ) (he : d - p = e) (f : N ⟶ M.shiftObj p) (i : ℤ)
-    (z : BalancedTensorProduct k S₀ (rightPiece G N d) (G.piece i)) :
-    (liftCover G d e p he f).hom (inclusion G (rightPiece G N d) i z) =
-      inclusion G (rightPiece G M e) i (rTensor k (G.piece i) (rightPieceMap G d e p he f) z) := by
-  induction z using BalancedTensorProduct.induction_on with
-  | ht w a => rw [inclusion_tmul, liftCover_tmul, rTensor_tmul, inclusion_tmul]
-  | ha x y hx hy => simp only [map_add, hx, hy]
 
 variable {B D : Coefficient k (G.piece 0)}
 

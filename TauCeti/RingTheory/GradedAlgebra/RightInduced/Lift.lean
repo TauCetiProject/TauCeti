@@ -68,6 +68,15 @@ def liftCover : term G W d ⟶ (term G V e).shiftObj p :=
   rw [liftCover, extendHom_tmul]
   exact smul_atUnit G V e a _
 
+/-- On a suffix of weight `i`, the lift tensors the map on generators with the identity. -/
+theorem liftCover_inclusion (i : ℤ)
+    (z : BalancedTensorProduct k S₀ (rightPiece G N d) (G.piece i)) :
+    (liftCover G d e p he f).hom (inclusion G (rightPiece G N d) i z) =
+      inclusion G (rightPiece G M e) i (rTensor k (G.piece i) (rightPieceMap G d e p he f) z) := by
+  induction z using BalancedTensorProduct.induction_on with
+  | ht w a => rw [inclusion_tmul, liftCover_tmul, rTensor_tmul, inclusion_tmul]
+  | ha x y hx hy => simp only [map_add, hx, hy]
+
 /-- The lift lies over the original map. -/
 @[reassoc] theorem liftCover_comm :
     liftCover G d e p he f ≫ (F).map (cover G M e) = cover G N d ≫ f := by

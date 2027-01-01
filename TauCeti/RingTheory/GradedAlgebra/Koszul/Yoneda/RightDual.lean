@@ -98,6 +98,64 @@ theorem rightHeadCoordinate_mul (a s : S₀) :
   rw [homogeneousProj_apply]
   exact Subtype.ext hs.symm
 
+namespace RightInduced
+
+open BalancedTensorProduct
+
+attribute [local instance 100] BalancedTensorProduct.rightModule
+  BalancedTensorProduct.rightIsScalarTower
+
+local notation "V" => G.piece 1
+local notation "H" => G.rightAugmentationModule
+local notation "W₀" => rightPiece G H 0
+
+-- The shift in rightHeadCoordinate preserves the underlying module and its scalar action.
+/-- The regular right module in degree zero gives the initial coefficient of a word. -/
+def baseGenerator : S₀ ≃ₗ[S₀ᵐᵒᵖ] W₀ := by
+  let e : S₀ ≃ₗ[S₀ᵐᵒᵖ] H :=
+    (G.rightHeadCoordinate hn).toAddEquiv.toLinearEquiv
+      (fun s a => G.rightHeadCoordinate_mul hn a s.unop)
+  have htop : W₀ = ⊤ := by
+    apply top_unique
+    intro x _
+    rw [mem_rightPiece,
+      piece_eq_top_of_concentrated (fun _ => G.rightAugmentationModule_piece_eq_bot hn)]
+    exact Submodule.mem_top
+  exact e.trans (LinearEquiv.ofTop W₀ htop).symm
+
+@[simp] theorem baseGenerator_val (s : S₀) :
+    (baseGenerator G hn s).val = G.rightHeadCoordinate hn s := (rfl)
+
+@[simp] theorem baseGenerator_symm_apply (x : W₀) :
+    (baseGenerator G hn).symm x = (G.rightHeadCoordinate hn).symm x.val := (rfl)
+
+/-- Absorb the initial coefficient into a single letter, preserving the right action. -/
+def oneWord : BalancedTensorProduct k S₀ W₀ V ≃ₗ[S₀ᵐᵒᵖ] V := by
+  let f := (baseGenerator G hn).symm.restrictScalars k
+  let g := LinearEquiv.refl k V
+  have hf : ∀ (s : S₀) x, f (op s • x) = op s • f x :=
+    fun s x => (baseGenerator G hn).symm.map_smul (op s) x
+  let e := BalancedTensorProduct.congr (A := S₀) (M := W₀) (M' := S₀) f g hf (fun _ _ => rfl)
+  refine (e.trans (lid k S₀ V)).toAddEquiv.toLinearEquiv fun b z => ?_
+  exact (congrArg (lid k S₀ V) (congr_smul_right S₀ᵐᵒᵖ
+    (A := S₀) (M := W₀) (M' := S₀) f g hf (fun _ _ => rfl) (fun _ _ => rfl) b z)).trans
+      (lid_smul_right k S₀ V S₀ᵐᵒᵖ b (e z))
+
+/-- The coefficient acts on the left of the first letter. -/
+@[simp] theorem oneWord_tmul (x : W₀) (v : V) :
+    oneWord G hn (tmul k S₀ x v) = (baseGenerator G hn).symm x • v := by
+  exact (congrArg (lid k S₀ V) (congr_tmul (A := S₀) (M := W₀) (M' := S₀)
+    ((baseGenerator G hn).symm.restrictScalars k) (LinearEquiv.refl k V)
+    (fun s y => (baseGenerator G hn).symm.map_smul (op s) y) (fun _ _ => rfl) x v)).trans
+      (lid_tmul k S₀ V _ v)
+
+/-- A bare letter corresponds to the unit coefficient tensored with that letter. -/
+@[simp] theorem oneWord_symm_apply (v : V) :
+    (oneWord G hn).symm v = tmul k S₀ (baseGenerator G hn 1) v := by
+  rw [LinearEquiv.symm_apply_eq, oneWord_tmul, LinearEquiv.symm_apply_apply, one_smul]
+
+end RightInduced
+
 private def letterValues (φ : D₁) : V₁ →ₗ[S₀ᵐᵒᵖ] Y₁ where
   toFun v := G.rightHeadCoordinate hn (φ v)
   map_add' _ _ := by simp

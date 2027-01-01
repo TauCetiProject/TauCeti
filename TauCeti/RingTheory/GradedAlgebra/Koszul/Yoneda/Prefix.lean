@@ -94,17 +94,18 @@ theorem wordInclusion_liftGenerators (q : ℕ) (φ : Dₙ p) (w : (T (p + q)).ge
     exact (wordMap_zero G (B := P) (D := B₀) (liftGenerators G h p 0 φ) w).symm
   | succ q ih =>
     let a := wordMap G (B := P) (D := B₀) (liftGenerators G h p 0 φ) q
-    have he (z : BalancedTensorProduct k S₀ ((T (p + q)).generators G) V) :
-        rTensor k V (M := (T q).generators G) (M' := (word G B₀ q).space) (wordInclusion G h q)
-          (rTensor k V (M := (T (p + q)).generators G) (M' := (T q).generators G)
-            (liftGenerators G h p q φ) z) =
-          rTensor k V a (rTensor k V (M := (T (p + q)).generators G) (M' := (word G P q).space)
-            (splitPrefix G h p q) z) := by
-      induction z using BalancedTensorProduct.induction_on with
-      | ht w v => simp only [rTensor_tmul, ih, a]
-      | ha x y hx hy => simp only [map_add, hx, hy]
+    have hc : (wordInclusion G h q).comp (liftGenerators G h p q φ) =
+        a.comp (splitPrefix G h p q) := LinearMap.ext ih
+    have he := congrArg (rTensor k V (A := S₀) (M := (T (p + q)).generators G)
+      (M' := (word G B₀ q).space)) hc
+    have hu := rTensor_comp (k := k) (N := V) (A := S₀) (M := (T (p + q)).generators G)
+      (M' := (T q).generators G) (M'' := (word G B₀ q).space)
+      (liftGenerators G h p q φ) (wordInclusion G h q)
+    have hv := rTensor_comp (k := k) (N := V) (A := S₀) (M := (T (p + q)).generators G)
+      (M' := (word G P q).space) (M'' := (word G B₀ q).space) (splitPrefix G h p q) a
+    have ht := hu.symm.trans (he.trans hv)
     rw [wordInclusion_succ, lastLetter_liftGenerators]
-    refine (he (lastLetter G h (p + q) w)).trans ?_
+    refine (LinearMap.congr_fun ht (lastLetter G h (p + q) w)).trans ?_
     symm
     exact (wordMap_succ G (B := P) (D := B₀) (liftGenerators G h p 0 φ) q
       (splitPrefix G h p (q + 1) w)).trans
@@ -113,7 +114,7 @@ theorem wordInclusion_liftGenerators (q : ℕ) (φ : Dₙ p) (w : (T (p + q)).ge
 /-- To multiply in composition order, evaluate the right factor on the prefix and then
 apply any full-word extension of the left factor to the resulting suffix with coefficient. -/
 theorem functionalProduct_word (q : ℕ) (ψ : Dₙ q) (φ : Dₙ p)
-    (g : BimoduleRightDual S₀ (word G B₀ q).space)
+    (g : (word G B₀ q).space → S₀)
     (hg : ∀ w, g (wordInclusion G h q w) = ψ w) (w : (T (p + q)).generators G) :
     functionalProduct G h p q ψ φ w =
       g (wordMap G (B := P) (D := B₀) (liftGenerators G h p 0 φ) q (splitPrefix G h p q w)) := by
