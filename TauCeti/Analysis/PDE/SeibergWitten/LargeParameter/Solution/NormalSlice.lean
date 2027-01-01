@@ -70,24 +70,19 @@ open scoped ContDiff InnerProductSpace Manifold RealInnerProductSpace Topology
 
 namespace TauCeti.SeibergWitten
 
-/-- A smooth nondecreasing cutoff which is `0` near `0`, `1` on `[σ, ∞)` and has values in `[0, 1]`
-has bounded derivative. -/
+/-- A smooth nondecreasing function which is `1` on `[σ, ∞)` has bounded derivative on `[0, ∞)`. -/
 private theorem exists_forall_deriv_mem_Icc {ψ : ℝ → ℝ} {σ : ℝ} (hψ : ContDiff ℝ ∞ ψ)
-    (hψm : Monotone ψ) (hψI : ∀ s, ψ s ∈ Icc (0 : ℝ) 1) (hψ₀ : ψ =ᶠ[𝓝 0] 0)
-    (hψ₁ : ∀ s, σ ≤ s → ψ s = 1) : ∃ K, ∀ s, deriv ψ s ∈ Icc 0 K := by
-  have hc : HasCompactSupport (deriv ψ) := by
-    refine .intro (isCompact_Icc (a := (0 : ℝ)) (b := σ)) fun s hs ↦ ?_
-    rw [mem_Icc, not_and_or, not_le, not_le] at hs
-    rcases hs with hs | hs
-    · have h : ψ =ᶠ[𝓝 s] fun _ ↦ 0 := by
-        filter_upwards [Iio_mem_nhds hs] with t ht
-        exact le_antisymm ((hψm (le_of_lt ht)).trans_eq hψ₀.eq_of_nhds) (hψI t).1
-      rw [h.deriv_eq, deriv_const]
-    · have h : ψ =ᶠ[𝓝 s] fun _ ↦ 1 := by
-        filter_upwards [Ioi_mem_nhds hs] with t ht using hψ₁ t (le_of_lt ht)
-      rw [h.deriv_eq, deriv_const]
-  obtain ⟨K, hK⟩ := hc.exists_bound_of_continuous (hψ.continuous_deriv (by simp))
-  exact ⟨K, fun s ↦ ⟨hψm.deriv_nonneg, (Real.le_norm_self _).trans (hK s)⟩⟩
+    (hψm : Monotone ψ) (hψ₁ : ∀ s, σ ≤ s → ψ s = 1) :
+    ∃ K ≥ 0, ∀ s, 0 ≤ s → deriv ψ s ∈ Icc 0 K := by
+  obtain ⟨K, hK⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := σ)).exists_bound_of_continuousOn
+    (hψ.continuous_deriv (by simp)).continuousOn
+  refine ⟨max K 0, le_max_right _ _, fun s hs ↦ ⟨hψm.deriv_nonneg, ?_⟩⟩
+  rcases le_or_gt s σ with hsσ | hsσ
+  · exact le_max_of_le_left ((Real.le_norm_self _).trans (hK s ⟨hs, hsσ⟩))
+  · have h : ψ =ᶠ[𝓝 s] fun _ ↦ 1 := by
+      filter_upwards [Ioi_mem_nhds hsσ] with t ht using hψ₁ t (le_of_lt ht)
+    rw [h.deriv_eq, deriv_const]
+    exact le_max_right _ _
 
 attribute [local instance] finiteDimensional_of_finrank_four
 
@@ -203,8 +198,8 @@ local notation "JN" => (u.normalComplexStructure hn j hdim hj)
 /-- **The slices of a solution by pseudoholomorphic normal discs.** On a closed symplectic
 four-manifold with a compatible metric, let `Ψ` be a tube of pseudoholomorphic normal discs of
 radius `R` around a compact embedded surface with `j`-invariant tangent spaces, let `R' < R`, and
-let `ψ` be a smooth nondecreasing cutoff with values in `[0, 1]` which is `0` near `0` and `1` on
-`[σ, ∞)`, for some `σ < 1`. For every `Λ ≥ 0` there are constants `C ≥ 0`, `A` and `r₀` with the
+let `ψ` be a smooth nondecreasing cutoff which is `0` near `0` and `1` on `[σ, ∞)`, for some
+`σ < 1`. For every `Λ ≥ 0` there are constants `C ≥ 0`, `A` and `r₀` with the
 following property. Let `r ≥ r₀`, let `(χ, θ)` be a solution with forcing bounded by `Λ`, and `α`
 the section of the Hermitian line `L` with `ν α = P χ`. Let `s` be a unit normal class at `x`, and
 let `a > 0` and `0 < t < b` satisfy `a t ≤ R'` and `a b ≤ R`. If every zero of `α` has distance more
@@ -220,8 +215,7 @@ theorem exists_forall_exists_int_sliceMeasure_of_isLargeParameterSolution
       TotalSpace ℂ (JN).Fiber → M} {R R' : ℝ}
     (hΨ : SmoothEmbedding.IsNormalDiscTube u j hn hdim hj Ψ R) (hR' : R' < R)
     {ψ : ℝ → ℝ} {σ : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψm : Monotone ψ)
-    (hψI : ∀ s, ψ s ∈ Icc (0 : ℝ) 1) (hψ₀ : ψ =ᶠ[𝓝 0] 0) (hσ : σ < 1)
-    (hψ₁ : ∀ s, σ ≤ s → ψ s = 1) {Λ : ℝ} (hΛ : 0 ≤ Λ) :
+    (hψ₀ : ψ =ᶠ[𝓝 0] 0) (hσ : σ < 1) (hψ₁ : ∀ s, σ ≤ s → ψ s = 1) {Λ : ℝ} (hΛ : 0 ≤ Λ) :
     letI := u.normalSpaceFiberBundle hn hdim
     letI := u.normalSpaceVectorBundle hn hdim
     ∃ C ≥ 0, ∃ A, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r → ∀ {θ : SmoothForm I M ℝ 1} {η : SmoothForm I M ℝ 2}
@@ -243,20 +237,23 @@ theorem exists_forall_exists_int_sliceMeasure_of_isLargeParameterSolution
   borelize M
   have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
     .of_le (n := ∞) (by simp)
-  obtain ⟨K, hK⟩ := exists_forall_deriv_mem_Icc hψ hψm hψI hψ₀ hψ₁
+  obtain ⟨K, hK₀, hK⟩ := exists_forall_deriv_mem_Icc hψ hψm hψ₁
+  have hψI (s : ℝ) (hs : 0 ≤ s) : ψ s ∈ Icc 0 1 :=
+    ⟨hψ₀.eq_of_nhds.symm.trans_le (hψm hs),
+      (hψm (le_max_left s σ)).trans_eq (hψ₁ _ (le_max_right s σ))⟩
   obtain ⟨B, hB, r₁, hr₁, hcurv⟩ :=
     exists_forall_lineCurvatureForm_apply_vecCons_self_apply_le_of_isLargeParameterSolution o hQ hρ
       h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hΛ
   obtain ⟨C, hC, r₂, hr₂, hbd⟩ :=
-    exists_forall_canonicalComponent_bounds_of_isLargeParameterSolution o hQ hρ h₂ hcov hcomp hcd hJs
-      hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ
+    exists_forall_canonicalComponent_bounds_of_isLargeParameterSolution o hQ hρ h₂ hcov hcomp hcd
+      hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ
   obtain ⟨A, r₃, -, hloc⟩ :=
     exists_forall_exists_eq_zero_dist_le_of_isLargeParameterSolution o hQ hρ h₂ hcov hcomp hcd hJs
       hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ hσ
   obtain ⟨N, -, hN⟩ := hΨ.exists_forall_exists_int_sliceMeasure
     (fun x ↦ hjo.inner_apply_apply (u x)) hR'
-  have hK₀ : 0 ≤ K := (hK 0).1.trans (hK 0).2
-  refine ⟨(B + 2 * K * √(C * 2) ^ 2) * N ^ 2, by positivity, A, max r₁ (max r₂ r₃), le_max_of_le_left hr₁,
+  refine ⟨(B + 2 * K * √(C * 2) ^ 2) * N ^ 2, by positivity, A, max r₁ (max r₂ r₃),
+    le_max_of_le_left hr₁,
     fun r hr θ η χ h α hα hαχ x s hs a t b ha ht htb htR hbR hzero ↦ ?_⟩
   obtain ⟨hr₁', hr₂', hr₃'⟩ := by simpa only [max_le_iff] using hr
   have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm

@@ -79,7 +79,7 @@ continuous metric for which `j` is orthogonal along the submanifold, and let `R'
 constant `L ≥ 0`, depending only on the tube and `R'`, with the following property. Let `α` be a
 smooth section of a Hermitian line with curvature `i F_∇ = -φ`, with `φ(v, j v) ≤ B |v|²` for some
 `B ≥ 0` and `|∂bar_∇ α| ≤ D` on the tube, and let the cutoff `χ` vanish near `0` with
-`0 ≤ χ ≤ 1` and `0 ≤ χ' ≤ K`. Let `s` be a unit normal class at `x`, and let `a > 0` and
+`0 ≤ χ ≤ 1` and `0 ≤ χ' ≤ K` on `[0, ∞)`. Let `s` be a unit normal class at `x`, and let `a > 0` and
 `0 < r < b` satisfy `a r ≤ R'` and `a b ≤ R`. If the dilated disc `w ↦ Ψ(a w s)` maps the annulus
 `r ≤ |w| < b` into the region where `χ = 1` near `|α|²`, then the normalized slice of the cutoff
 current on the closed disc of radius `r` has
@@ -104,7 +104,7 @@ theorem exists_forall_exists_int_sliceMeasure
       (cov : CovariantDerivative I' F W) [cov.ContMDiffCovariantDerivative ∞]
       {J : Π y : X, W y →L[ℝ] W y} {α : Π y : X, W y} {χ : ℝ → ℝ} {B K D : ℝ},
       cov.IsHermitianLine J → CMDiff ∞ (T% α) → ContDiff ℝ ∞ χ → χ =ᶠ[𝓝 0] 0 →
-      (∀ t, χ t ∈ Icc 0 1) → (∀ t, deriv χ t ∈ Icc 0 K) → 0 ≤ B →
+      (∀ t, 0 ≤ t → χ t ∈ Icc 0 1) → (∀ t, 0 ≤ t → deriv χ t ∈ Icc 0 K) → 0 ≤ B →
       (∀ y ∈ Ψ '' f.normalDiscBundle j hn hdim hj R, ∀ v : TangentSpace I' y,
         cov.lineCurvatureForm J y ![v, j y v] ≤ B * ‖v‖ ^ 2) →
       (∀ y ∈ Ψ '' f.normalDiscBundle j hn hdim hj R, ‖cov.covariantDBar J j α y‖ ≤ D) →
@@ -126,7 +126,8 @@ theorem exists_forall_exists_int_sliceMeasure
       Ψ ⟨x, z • s⟩ ∈ Ψ '' f.normalDiscBundle j hn hdim hj R :=
     ⟨_, (mk_smul_mem_normalDiscBundle_iff (hjg x) hs).2 hz, rfl⟩
   exact hcov.exists_int_sliceMeasure_comp_smul hα hχ hχ₀ (h.contMDiffOn_smul (hjg x) hs)
-    (h.isPseudoholomorphicAt_smul x s hs) (hL x s hs) (fun _ _ ↦ hχ₁ _) (fun _ _ ↦ hχ' _) hB
+    (h.isPseudoholomorphicAt_smul x s hs) (hL x s hs) (fun _ _ ↦ hχ₁ _ (sq_nonneg _))
+    (fun _ _ ↦ hχ' _ (sq_nonneg _)) hB
     (fun z hz ↦ hf _ (hmem z hz) _) (fun z hz ↦ hD _ (hmem z hz)) ha hr hrb hrR hbR hvac
 
 end TauCeti.SmoothEmbedding.IsNormalDiscTube

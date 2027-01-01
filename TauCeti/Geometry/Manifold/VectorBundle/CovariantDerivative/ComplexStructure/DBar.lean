@@ -56,8 +56,9 @@ its covariant derivative is expressed through the second covariant derivative `�
 the second covariant derivative in a `j`-rotated direction,
 `∇²α(u, j w) = J ∇²α(u, w) - 2 J (∇_u ∂bar_∇ α)(w) - ∇_{(∇_u j) w} α`
 (`CovariantDerivative.secondCovariantDerivative_apply_apply_eq_sub_covariantDBar`).
-No integrability of `j` is assumed, only the norm bounds, the frame coordinate and the inner product
-identity use metrics, and only the identity for `∇²α(u, j w)` uses the compatibility of `∇` with `J`.
+No integrability of `j` is assumed, only the norm bounds, the frame coordinate and the inner
+product identity use metrics, and only the identity for `∇²α(u, j w)` uses the compatibility of `∇`
+with `J`.
 -/
 
 public section
