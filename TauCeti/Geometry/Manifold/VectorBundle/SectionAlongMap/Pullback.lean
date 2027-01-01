@@ -23,10 +23,12 @@ section of `B` along a map `g`, differentiable into the total space of `B`, is d
 section of `g *ᵖ B`
 (`TauCeti.Manifold.mdifferentiableAt_pullback_of_mdifferentiableAt`); in particular the pullback
 of a section of `B` differentiable at `g x`, along a map `g` differentiable at `x`, is
-differentiable at `x` (`TauCeti.Manifold.mdifferentiableAt_sectionPullback`). On a
-boundaryless source, a section of `g *ᵖ B` along a `C^n` map `g`, `C^n` into the total space, read
-in any trivialization of `B` containing the image point through an inverse chart of the source, is
-`C^n` in the ordinary sense
+differentiable at `x` (`TauCeti.Manifold.mdifferentiableAt_sectionPullback`). Every vector of
+`g *ᵖ B` is the value of such a pulled back section
+(`TauCeti.Manifold.exists_mdifferentiableAt_sectionPullback_eq`), so a tensorial identity on
+`g *ᵖ B` need only be checked on them. On a boundaryless source, a section of `g *ᵖ B` along a
+`C^n` map `g`, `C^n` into the total space, read in any trivialization of `B` containing the image
+point through an inverse chart of the source, is `C^n` in the ordinary sense
 (`TauCeti.Manifold.contDiffAt_sectionCoord_comp_extChartAt_symm_of_contMDiffAt_pullback`), and
 likewise for differentiability
 (`differentiableAt_sectionCoord_comp_extChartAt_symm_of_mdifferentiableAt_pullback`).
@@ -34,7 +36,7 @@ likewise for differentiability
 
 public section
 
-open Bundle Filter
+open Bundle FiberBundle Filter
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold
@@ -142,6 +144,19 @@ theorem mdifferentiableAt_sectionPullback (g : K) {s : ∀ y, B y} {x : N}
       (fun y ↦ TotalSpace.mk' F₀ (E := (g : N → M) *ᵖ B) y (sectionPullback g s y)) x := by
   simpa only [sectionPullback_apply] using
     mdifferentiableAt_pullback_of_mdifferentiableAt g (hs.comp x hg)
+
+omit [∀ x, Module 𝕜 (B x)] [VectorBundle 𝕜 F₀ B] in
+/-- For a map `g` differentiable at `x`, every vector of `g *ᵖ B` at `x` is the value of the
+pullback of a section `s` of `B` differentiable at `g x`; the pullback is then differentiable at
+`x`. -/
+theorem exists_mdifferentiableAt_sectionPullback_eq (g : K) {x : N}
+    (hg : MDifferentiableAt J I g x) (w : B (g x)) : ∃ s : ∀ y, B y,
+      MDifferentiableAt I (I.prod 𝓘(𝕜, F₀)) (fun y ↦ TotalSpace.mk' F₀ y (s y)) (g x) ∧
+      MDifferentiableAt J (J.prod 𝓘(𝕜, F₀))
+        (fun y ↦ TotalSpace.mk' F₀ (E := (g : N → M) *ᵖ B) y (sectionPullback g s y)) x ∧
+      s (g x) = w :=
+  have hs := mdifferentiableAt_extend I F₀ w
+  ⟨_, hs, mdifferentiableAt_sectionPullback g hg hs, extend_apply_self ..⟩
 
 end Regularity
 

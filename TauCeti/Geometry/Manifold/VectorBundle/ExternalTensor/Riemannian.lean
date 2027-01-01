@@ -13,7 +13,8 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.Normed.Module.TensorProduct.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
+import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Riemannian
+import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct.Hermitian
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
@@ -40,10 +41,9 @@ with its real structure obtained by restricting scalars: if the Hermitian metric
 are `C^n`, in the sense that their real parts are `C^n` Riemannian metrics, so is the tensor
 product Hermitian metric of `V ⊠ W`
 (`TauCeti.ExternalTensor.isContMDiffRiemannianBundle_rclikeToReal`).
-In the real basis `a • (bᵢ ⊗ cⱼ)`, `a ∈ {1, i}`, of the model fibre, the frame vectors are
-`t⁻¹ (a • bᵢ) ⊗ t'⁻¹ cⱼ`, and the real part of the metric on two of them is the real part of a
-product of Hermitian pairings of frame vectors of `V` and of `W`
-(`Bundle.Trivialization.contMDiffOn_inner_symm_symm`).
+Indeed `V ⊠ W` is the tensor product of the pullbacks of `V` and `W` along the two projections, so
+this follows from the result for tensor products of bundles over the same base
+(`TauCeti.contMDiffOn_apply_tensorProduct_localFrame_of_apply_tmul`).
 
 ## Main declarations
 
@@ -163,49 +163,25 @@ theorem isContMDiffRiemannianBundle_rclikeToReal
   let := fun p ↦ InnerProductSpace.rclikeToReal ℂ (ExternalTensor ℂ V W p)
   have : ContMDiffVectorBundle n (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) (I.prod J) :=
     ContMDiffVectorBundle.externalTensor_restrictScalars
-  let b := Module.finBasis ℂ F
-  let c := Module.finBasis ℂ G
-  -- The real basis `(bₖ ⊗ cₗ, i • (bₖ ⊗ cₗ))` of the model fibre.
+  let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
+  let := fun y ↦ InnerProductSpace.rclikeToReal ℂ (W y)
+  have := hV
+  have := hW
+  -- `V ⊠ W` is the complex tensor product of the pullbacks of `V` and `W` along the projections,
+  -- whose metrics are `C^n`.
+  have : IsContMDiffRiemannianBundle (I.prod J) n F ((ContinuousMap.fst : C(M × N, M)) *ᵖ V) :=
+    Bundle.Pullback.isContMDiffRiemannianBundle (ContMDiffMap.fst : C^n⟮I.prod J, M × N; I, M⟯)
+  have : IsContMDiffRiemannianBundle (I.prod J) n G ((ContinuousMap.snd : C(M × N, N)) *ᵖ W) :=
+    Bundle.Pullback.isContMDiffRiemannianBundle (ContMDiffMap.snd : C^n⟮I.prod J, M × N; J, N⟯)
   refine isContMDiffRiemannianBundle_of_contMDiffOn_inner_localFrame
-    (Complex.basisOneI.smulTower (ProjectiveTensor.basis b c)) fun p k l ↦ ?_
-  set t := trivializationAt F V p.1
-  set t' := trivializationAt G W p.2
-  have he : trivializationAt (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) p =
-      t.externalTensor ℂ t' := trivializationAt_eq p
-  have hbase : (trivializationAt (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) p).baseSet =
-      t.baseSet ×ˢ t'.baseSet := by
-    rw [he, Trivialization.baseSet_externalTensor]
-  -- On the base set the frame vectors are `t⁻¹ (a • bₖ) ⊗ t'⁻¹ cₗ` with `a ∈ {1, i}`.
-  have hframe (k : Fin 2 × (Fin (Module.finrank ℂ F) × Fin (Module.finrank ℂ G))) {q : M × N}
-      (hq : q ∈ (trivializationAt (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) p).baseSet) :
-      (trivializationAt (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) p).localFrame
-          (Complex.basisOneI.smulTower (ProjectiveTensor.basis b c)) k q =
-        (t.symm q.1 (Complex.basisOneI k.1 • b k.2.1) ⊗ₜ[ℂ] t'.symm q.2 (c k.2.2) :
-          ExternalTensor ℂ V W q) := by
-    have hq' : q ∈ t.baseSet ×ˢ t'.baseSet := hbase ▸ hq
-    -- The frame vector is `t⁻¹ ⊗ t'⁻¹` applied to the basis vector `a • (bₖ ⊗ cₗ)`.
-    rw [← Manifold.symmL_basis_eq_localFrame, Trivialization.symmL_apply _ hq, he]
-    simp only [Module.Basis.smulTower_apply, ProjectiveTensor.basis_apply,
-      ← ProjectiveTensor.mk_smul, TensorProduct.smul_tmul']
-    rw [Trivialization.externalTensor_symm_apply_tmul hq']
-  have hmaps₁ : MapsTo Prod.fst
-      (trivializationAt (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) p).baseSet t.baseSet :=
-    fun q hq ↦ (hbase ▸ hq).1
-  have hmaps₂ : MapsTo Prod.snd
-      (trivializationAt (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) p).baseSet t'.baseSet :=
-    fun q hq ↦ (hbase ▸ hq).2
-  -- The real inner product of two frame vectors is the real part of the product of these
-  -- pairings.
-  have h₁ := (t.contMDiffOn_inner_symm_symm hV (Complex.basisOneI k.1 • b k.2.1)
-    (Complex.basisOneI l.1 • b l.2.1)).comp (contMDiff_fst (I := I) (J := J)).contMDiffOn hmaps₁
-  have h₂ := (t'.contMDiffOn_inner_symm_symm hW (c k.2.2) (c l.2.2)).comp
-    (contMDiff_snd (I := I) (J := J)).contMDiffOn hmaps₂
-  refine (Complex.reCLM.contMDiff.comp_contMDiffOn
-    ((contDiff_mul (𝕜 := ℝ)).contMDiff.comp_contMDiffOn (h₁.prodMk_space h₂))).congr
-    fun q hq ↦ ?_
-  rw [hframe k hq, hframe l hq, inner_real_eq_re_inner ℂ]
-  simp only [Function.comp_apply, Complex.reCLM_apply]
-  -- `TauCeti.ExternalTensor.inner_tmul`, up to unfolding `RCLike.re` for `ℂ`.
-  exact congrArg RCLike.re (inner_tmul _ _ _ _)
+    (Complex.basisOneI.smulTower
+      (ProjectiveTensor.basis (Module.finBasis ℂ F) (Module.finBasis ℂ G)))
+    (contMDiffOn_apply_tensorProduct_localFrame_of_apply_tmul
+      (V := (ContinuousMap.fst : C(M × N, M)) *ᵖ V) (W := (ContinuousMap.snd : C(M × N, N)) *ᵖ W)
+      (g := fun _ ↦ inner ℝ) (fun p v v' w w' ↦ ?_) _ _)
+  -- The fibres of the pullbacks at `p` are `V p.1` and `W p.2` by definition, so this is
+  -- `TauCeti.ExternalTensor.inner_tmul`.
+  rw [inner_real_eq_re_inner ℂ, RCLike.re_eq_complex_re]
+  exact congrArg Complex.re (inner_tmul (𝕜 := ℂ) (V := V) (W := W) v v' w w')
 
 end TauCeti.ExternalTensor
