@@ -16,7 +16,7 @@ relate it to pointwise distances. Taking the closure of the centres preserves th
 distance (`fillDistance_closure_right`). The fill distance is zero exactly when the closure of
 the centres contains the domain (`fillDistance_eq_zero_iff`). Each point of the domain is within
 the fill distance of some centre when the centres form a compact set of finite fill distance
-(`exists_mem_dist_le_toReal_fillDistance`).
+(`IsCompact.exists_mem_dist_le_toReal_fillDistance`).
 
 ## References
 
@@ -99,7 +99,7 @@ theorem fillDistance_eq_zero_of_subset {domain centres : Set α} (h : domain ⊆
 
 /-- If a compact set of centres has finite fill distance in `domain`, then each point of `domain`
 is within the fill distance of some centre. -/
-theorem exists_mem_dist_le_toReal_fillDistance {α : Type*} [PseudoMetricSpace α]
+theorem _root_.IsCompact.exists_mem_dist_le_toReal_fillDistance {α : Type*} [PseudoMetricSpace α]
     {domain centres : Set α} (hc : IsCompact centres) (h : fillDistance domain centres ≠ ∞) {x : α}
     (hx : x ∈ domain) : ∃ y ∈ centres, dist x y ≤ (fillDistance domain centres).toReal := by
   have hle := infEDist_le_fillDistance (centres := centres) hx

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.RCLike.Basic
-import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Normed.Operator.RingOpNorm
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
@@ -22,9 +22,9 @@ evaluates `f` at a vector of sup norm at most `1` whose coordinates rotate each 
 `ℓ^∞` and `ℓ¹`, and computes, for instance, the dual norm of a row of a matrix acting on
 sup-normed vectors.
 
-With the Hahn-Banach theorem this represents a linear functional `f` on a vector space, bounded by
-`M` times the maximum of finitely many functionals `p ↦ ‖g p i‖`, as a linear combination of the
-functionals `g · i` whose coefficients have `ℓ¹` norm at most `M`.
+For `M ≥ 0`, Hahn-Banach represents a linear functional `f` satisfying `‖f p‖ ≤ M * ‖g p‖` for
+all `p` as a linear combination of the coordinate functionals `g · i` whose coefficients have
+`ℓ¹` norm at most `M`.
 
 ## Main results
 
@@ -65,26 +65,17 @@ namespace LinearMap
 
 variable {𝕜 ι P : Type*} [RCLike 𝕜] [Fintype ι] [AddCommGroup P] [Module 𝕜 P]
 
-/-- **Representation by finitely many functionals with an `ℓ¹` bound.** If a linear functional `f`
-is bounded by `M` times the maximum of the finitely many functionals `p ↦ ‖g p i‖`, then
+/-- **Representation by finitely many functionals with an `ℓ¹` bound.** For `M ≥ 0`, if a linear
+functional `f` satisfies `‖f p‖ ≤ M * ‖g p‖` for all `p`, then
 `f = ∑ i, u i * g · i` for some coefficients with `∑ i, ‖u i‖ ≤ M`. -/
 theorem exists_sum_norm_le_forall_eq_sum_mul (f : P →ₗ[𝕜] 𝕜) (g : P →ₗ[𝕜] ι → 𝕜) {M : ℝ}
     (hM : 0 ≤ M) (h : ∀ p, ‖f p‖ ≤ M * ‖g p‖) :
     ∃ u : ι → 𝕜, ∑ i, ‖u i‖ ≤ M ∧ ∀ p, f p = ∑ i, u i * g p i := by
   classical
-  -- `f` factors through the range of `g`; extend the factor by the Hahn-Banach theorem.
-  obtain ⟨s, hs⟩ := g.rangeRestrict.exists_rightInverse_of_surjective g.range_rangeRestrict
-  have hgs (y : range g) : g (s y) = y := congrArg Subtype.val (LinearMap.congr_fun hs y)
-  let φ : StrongDual 𝕜 (range g) := (f ∘ₗ s).mkContinuous M fun y ↦ by
-    simpa [hgs] using h (s y)
-  obtain ⟨G, hG, hGnorm⟩ := exists_extension_norm_eq (range g) φ
+  obtain ⟨G, hG, hGnorm⟩ := f.exists_comp_eq_of_norm_le g hM h
   refine ⟨fun i ↦ G (Pi.single i 1), ?_, fun p ↦ ?_⟩
-  · rw [← StrongDual.norm_eq_sum_norm_apply_single, hGnorm]
-    exact mkContinuous_norm_le _ hM _
-  · have hker : f (p - s (g.rangeRestrict p)) = 0 := by
-      simpa [hgs] using h (p - s (g.rangeRestrict p))
-    calc f p = φ (g.rangeRestrict p) := by simpa [sub_eq_zero, φ] using hker
-      _ = G (g p) := (hG _).symm
+  · rwa [← StrongDual.norm_eq_sum_norm_apply_single]
+  · calc f p = G (g p) := (LinearMap.congr_fun hG p).symm
       _ = ∑ i, G (Pi.single i 1) * g p i := by
         rw [G.apply_eq_sum_smul_single]
         simp [mul_comm]
