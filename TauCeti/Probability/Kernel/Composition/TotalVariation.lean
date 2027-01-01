@@ -19,7 +19,7 @@ import TauCeti.MeasureTheory.Measure.SetwiseLimit
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
-# Total variation of mixtures of kernel rows
+# Total variation of kernel mixtures and invariant probabilities
 
 Averaging two kernels against the same finite measure bounds the total variation distance of
 the mixtures by the corresponding weighted sum of row distances. Applying this to an optimal
@@ -30,6 +30,26 @@ A Markov kernel never increases the total variation distance (the data processin
 `MeasureTheory.Measure.etvDist_comp_le`, and `MeasureTheory.Measure.tvDist_comp_le` for the
 real-valued distance): on the two parts of a Hahn decomposition, the excess of one mixture over
 the other on any event is at most the excess mass of one initial measure over the other.
+
+## Invariant probabilities
+
+If the iterates `Pⁿ x` of a Markov kernel converge uniformly over measurable sets, they give
+criteria for invariance, existence and uniqueness of invariant probability measures shared by
+Doeblin's and Harris's ergodic theorems.
+
+## Further results
+
+* `ProbabilityTheory.Kernel.invariant_of_forall_abs_pow_apply_real_sub_le`: A probability measure to
+  which the iterates of a Markov kernel from one state converge uniformly over measurable sets is
+  invariant.
+* `ProbabilityTheory.Kernel.exists_invariant_probability_of_forall_abs_pow_apply_real_sub_le`: If
+  the iterates of a Markov kernel from one state are Cauchy, uniformly over measurable sets, with
+  rate `ε n → 0`, then there is an invariant probability measure `π` such that `|Pⁿ(x, A) - π A| ≤ ε
+  n` for every `n` and every measurable set `A`.
+* `ProbabilityTheory.Kernel.eq_of_invariant_of_forall_abs_pow_apply_real_sub_le`: If from every
+  state `x` the iterates of a Markov kernel approach a probability measure `π` on every measurable
+  set, with error at most `ε x n` and `ε x n → 0`, then every invariant probability measure equals
+  `π`.
 
 ## References
 
@@ -200,11 +220,12 @@ theorem Kernel.invariant_of_forall_abs_pow_apply_real_sub_le (P : Kernel E E) [I
     (hπ : ∀ n, ∀ A, MeasurableSet A → |((P ^ n) x).real A - π.real A| ≤ ε n) :
     P.Invariant π := by
   refine P.invariant_of_tendsto_pow_apply
-    (fun A hA ↦ MeasureTheory.tendsto_measure_of_real
-      (TauCeti.tendsto_of_abs_sub_le_of_tendsto_zero hε fun n ↦ hπ n A hA)) (fun A hA ↦ ?_)
+    (fun A hA ↦ MeasureTheory.tendsto_measure_of_tendsto_measureReal
+      (TauCeti.tendsto_of_abs_sub_le_of_tendsto_zero hε
+        (Filter.Eventually.of_forall fun n ↦ hπ n A hA))) (fun A hA ↦ ?_)
   have hreal : Tendsto (fun n ↦ ∫ y, (P y).real A ∂((P ^ n) x)) atTop
       (𝓝 (∫ y, (P y).real A ∂π)) := by
-    refine TauCeti.tendsto_of_abs_sub_le_of_tendsto_zero hε fun n ↦ ?_
+    refine TauCeti.tendsto_of_abs_sub_le_of_tendsto_zero hε (Filter.Eventually.of_forall fun n ↦ ?_)
     refine (abs_integral_sub_le_of_forall_abs_measureReal_sub_le (μ := (P ^ n) x)
       (ν := π) (M := 1) zero_le_one (hπ n)
       (P.measurable_coe hA).ennreal_toReal (fun _ ↦ measureReal_nonneg)
@@ -215,9 +236,7 @@ theorem Kernel.invariant_of_forall_abs_pow_apply_real_sub_le (P : Kernel E E) [I
     exact Measure.bind_apply_real P.aemeasurable hA (ae_of_all _ fun _ ↦ measure_ne_top _ _)
   have hfin (μ : Measure E) [IsProbabilityMeasure μ] : ∫⁻ y, P y A ∂μ ≠ ∞ := by
     rw [← Measure.bind_apply hA P.aemeasurable]
-    refine ne_top_of_le_ne_top (b := 1) ENNReal.one_ne_top ?_
-    calc (μ.bind P) A ≤ (μ.bind P) univ := measure_mono (subset_univ _)
-      _ = 1 := by simp [Measure.bind_apply MeasurableSet.univ P.aemeasurable]
+    exact measure_ne_top (P ∘ₘ μ) A
   refine (ENNReal.tendsto_toReal_iff (fun n ↦ hfin _) (hfin π)).1 ?_
   simpa only [hconv] using hreal
 
@@ -252,8 +271,9 @@ theorem Kernel.eq_of_invariant_of_forall_abs_pow_apply_real_sub_le
     simpa using hsuf
   refine Kernel.Invariant.eq_smul_of_tendsto_pow_apply hπ' (bound := fun _ ↦ 1)
     (fun n ↦ ae_of_all _ fun x ↦ by simp) (by simp)
-    (fun A hA ↦ ae_of_all _ fun x ↦ MeasureTheory.tendsto_measure_of_real
-      (TauCeti.tendsto_of_abs_sub_le_of_tendsto_zero (hε x) fun n ↦ hπ x n A hA))
+    (fun A hA ↦ ae_of_all _ fun x ↦ MeasureTheory.tendsto_measure_of_tendsto_measureReal
+      (TauCeti.tendsto_of_abs_sub_le_of_tendsto_zero (hε x)
+        (Filter.Eventually.of_forall fun n ↦ hπ x n A hA)))
 
 end ProbabilityTheory
 

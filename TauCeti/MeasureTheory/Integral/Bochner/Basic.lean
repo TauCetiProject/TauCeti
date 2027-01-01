@@ -238,6 +238,11 @@ source's.
 
 * `MeasureTheory.abs_integral_eq_integral_abs_iff`: for an integrable real function,
   `|∫ f| = ∫ |f|` exactly when `f` has constant sign almost everywhere.
+
+## Further results
+
+* `MeasureTheory.integral_sub_const_of_isProbabilityMeasure`: For a probability measure `μ` and an
+  integrable function `φ`, `∫ (φ - a) ∂μ = ∫ φ ∂μ - a`.
 -/
 
 public section
@@ -1462,3 +1467,25 @@ theorem MeasureTheory.ae_eq_zero_of_integral_eq_zero_of_ae_nonneg_or_nonpos {α 
   rcases hs with hs | hs
   · exact (integral_eq_zero_iff_of_nonneg_ae hs hf).1 h0
   · exact (integral_eq_zero_iff_of_nonpos_ae hs hf).1 h0
+
+section
+open MeasureTheory
+
+public section
+
+namespace MeasureTheory
+
+variable {E : Type*} [MeasurableSpace E]
+
+/-- For a probability measure `μ` and an integrable function `φ`,
+`∫ (φ - a) ∂μ = ∫ φ ∂μ - a`. -/
+theorem integral_sub_const_of_isProbabilityMeasure
+    {μ : Measure E} [IsProbabilityMeasure μ] {φ : E → ℝ}
+    (hφ : Integrable φ μ) (a : ℝ) : ∫ u, (φ u - a) ∂μ = ∫ u, φ u ∂μ - a := by
+  rw [integral_sub hφ (integrable_const a), integral_const, probReal_univ, one_smul]
+
+end MeasureTheory
+
+end
+
+end

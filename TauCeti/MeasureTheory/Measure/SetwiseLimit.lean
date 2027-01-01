@@ -29,6 +29,9 @@ function of a finite measure. This is used to construct limits in total variatio
   dominated measures;
 * `MeasureTheory.exists_isFiniteMeasure_measureReal_eq_of_tendstoUniformlyOn`: uniform limits, on
   the measurable sets, of the masses of finite measures.
+* `MeasureTheory.tendsto_measure_of_tendsto_measureReal`: For finite measures, convergence along a
+  filter of the real-valued masses `(μ i).real A` to `π.real A` implies convergence of the
+  `ℝ≥0∞`-valued masses `μ i A` to `π A`.
 
 ## Related formalization
 
@@ -148,12 +151,13 @@ namespace MeasureTheory
 
 variable {E : Type*} [MeasurableSpace E]
 
-/-- For finite measures, convergence of the real-valued masses `(μ n).real A` to `π.real A`
-implies convergence of the `ℝ≥0∞`-valued masses `μ n A` to `π A`. -/
-theorem tendsto_measure_of_real {μ : ℕ → Measure E} {π : Measure E}
-    [∀ n, IsFiniteMeasure (μ n)] [IsFiniteMeasure π] {A : Set E}
-    (h : Tendsto (fun n ↦ (μ n).real A) atTop (𝓝 (π.real A))) :
-    Tendsto (fun n ↦ μ n A) atTop (𝓝 (π A)) :=
+/-- For finite measures, convergence along a filter of the real-valued masses `(μ i).real A` to
+`π.real A` implies convergence of the `ℝ≥0∞`-valued masses `μ i A` to `π A`. -/
+theorem tendsto_measure_of_tendsto_measureReal {ι : Type*} {l : Filter ι}
+    {μ : ι → Measure E} {π : Measure E}
+    [∀ i, IsFiniteMeasure (μ i)] [IsFiniteMeasure π] {A : Set E}
+    (h : Tendsto (fun i ↦ (μ i).real A) l (𝓝 (π.real A))) :
+    Tendsto (fun i ↦ μ i A) l (𝓝 (π A)) :=
   (ENNReal.tendsto_toReal_iff (fun _ ↦ measure_ne_top _ _) (measure_ne_top _ _)).1 h
 
 end MeasureTheory

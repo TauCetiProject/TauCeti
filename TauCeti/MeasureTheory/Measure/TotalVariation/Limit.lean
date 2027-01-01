@@ -41,6 +41,9 @@ strong ergodicity).
 * `MeasureTheory.isProbabilityMeasure_of_tendsto_tvDist`,
   `MeasureTheory.eq_of_tendsto_tvDist`: a finite limit in total variation of probability measures
   is a probability measure, and limits in total variation are unique.
+* `MeasureTheory.exists_isProbabilityMeasure_forall_abs_measureReal_sub_le`: A sequence of
+  probability measures that is Cauchy uniformly over all measurable sets converges, uniformly over
+  all measurable sets, to a probability measure.
 
 ## References
 

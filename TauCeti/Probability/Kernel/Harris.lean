@@ -161,14 +161,14 @@ private theorem two_mul_harrisK_div_lt {ρ C R : ℝ} (hρ1 : ρ < 1) (hC : 0 �
   rw [div_lt_iff₀ (pos_of_two_mul_div_lt hρ1 hC hR)]
   linarith
 
+/-- The weight coefficient `β = α / (2K)`. -/
+private noncomputable def harrisBeta (ρ C α R : ℝ) : ℝ := α / 2 / harrisK ρ C R
+
 /-- The contraction factor. -/
 private noncomputable def harrisRate (ρ C α R : ℝ) : ℝ :=
   max (max (1 - α / 2) ρ)
-    ((2 + R * (α / 2 / harrisK ρ C R) * ((ρ + 2 * harrisK ρ C R / R + 1) / 2)) /
-      (2 + R * (α / 2 / harrisK ρ C R)))
-
-/-- The weight coefficient `β = α / (2K)`. -/
-private noncomputable def harrisBeta (ρ C α R : ℝ) : ℝ := α / 2 / harrisK ρ C R
+    ((2 + R * harrisBeta ρ C α R * ((ρ + 2 * harrisK ρ C R / R + 1) / 2)) /
+      (2 + R * harrisBeta ρ C α R))
 
 end ProbabilityTheory
 
@@ -187,7 +187,6 @@ private theorem harrisBeta_mul_harrisK {ρ C α R : ℝ} (hρ1 : ρ < 1) (hC : 0
 
 private theorem harrisRate_lt_one {ρ C α R : ℝ} (hρ1 : ρ < 1) (hC : 0 ≤ C)
     (hα : 0 < α) (hR : 2 * C / (1 - ρ) < R) : harrisRate ρ C α R < 1 := by
-  have hK := harrisK_pos hρ1 hC hR
   have hβ := harrisBeta_pos hρ1 hC hα hR
   have hR0 : 0 < R := pos_of_two_mul_div_lt hρ1 hC hR
   unfold harrisRate
@@ -198,11 +197,6 @@ private theorem harrisRate_lt_one {ρ C α R : ℝ} (hρ1 : ρ < 1) (hC : 0 ≤ 
       have := two_mul_harrisK_div_lt hρ1 hC hR
       rw [div_lt_one (by norm_num)]
       linarith
-    -- Use the definition of the weight coefficient.
-    have hβ' : harrisBeta ρ C α R = α / 2 / harrisK ρ C R := by
-      unfold harrisBeta
-      exact Eq.refl _
-    rw [← hβ']
     have hpos : 0 < R * harrisBeta ρ C α R := mul_pos hR0 hβ
     nlinarith [mul_lt_mul_of_pos_left hγ hpos]
 
@@ -309,6 +303,23 @@ private theorem harris_near_le {ρ C α R L : ℝ} (hL : 0 ≤ L)
   have hs0 : 0 ≤ V x + V y := by linarith
   nlinarith [mul_nonneg hL (sub_nonneg.2 hr1),
     mul_nonneg (mul_nonneg hL hβ0) (mul_nonneg (sub_nonneg.2 hrρ) hs0)]
+
+/-- For a probability measure `μ` and an integrable function `V`,
+`∫ L * (1 + β * V) ∂μ = L + L * β * ∫ V ∂μ`. -/
+private theorem integral_mul_one_add_mul {μ : Measure E} [IsProbabilityMeasure μ] {V : E → ℝ}
+    (hVi : Integrable V μ) (β L : ℝ) :
+    ∫ u, L * (1 + β * V u) ∂μ = L + L * β * ∫ u, V u ∂μ := by
+  rw [integral_const_mul, integral_add (integrable_const 1) (hVi.const_mul β),
+    MeasureTheory.integral_const, probReal_univ, one_smul, integral_const_mul]
+  ring
+
+private theorem integral_harrisDist {μ : Measure E} [IsProbabilityMeasure μ] {V : E → ℝ}
+    (hVi : Integrable V μ) (β L : ℝ) (x : E) :
+    ∫ y, L * harrisDist β V x y ∂μ = L * (2 + β * V x + β * ∫ y, V y ∂μ) := by
+  unfold harrisDist
+  rw [integral_const_mul, integral_add (integrable_const _) (hVi.const_mul β),
+    integral_const_mul]
+  simp
 
 -- One step of the kernel contracts the Lipschitz constant for the weight `2 + β V x + β V y`.
 private theorem abs_integral_sub_integral_le_harrisRate (P : Kernel E E) [IsMarkovKernel P]
@@ -509,14 +520,6 @@ private theorem abs_pow_apply_real_sub_le_harris (P : Kernel E E) [IsMarkovKerne
     (measurable_const.indicator hA : Measurable (A.indicator fun _ ↦ (1 : ℝ)))
     (by norm_num : (0 : ℝ) ≤ 1 / 2) hlip n x y
   simpa only [hind] using this
-
-private theorem integral_harrisDist {μ : Measure E} [IsProbabilityMeasure μ] {V : E → ℝ}
-    (hVi : Integrable V μ) (β L : ℝ) (x : E) :
-    ∫ y, L * harrisDist β V x y ∂μ = L * (2 + β * V x + β * ∫ y, V y ∂μ) := by
-  unfold harrisDist
-  rw [integral_const_mul, integral_add (integrable_const _) (hVi.const_mul β),
-    integral_const_mul]
-  simp
 
 private theorem integrable_harrisDist {μ : Measure E} [IsFiniteMeasure μ] {V : E → ℝ}
     (hVi : Integrable V μ) (β L : ℝ) (x : E) :

@@ -25,6 +25,16 @@ of the second variable as soon as it is almost everywhere strongly measurable.
   above.
 * `MeasureTheory.integrable_setIntegral_of_forall_norm_le`: integrability of a dominated parametric
   integral over a set of finite measure.
+* `MeasureTheory.abs_sub_integral_le_integral_of_forall`: If `μ` is a probability measure and `|a -
+  g| ≤ w` pointwise, where `g` and `w` are integrable, then `|a - ∫ g ∂μ| ≤ ∫ w ∂μ`.
+* `MeasureTheory.integrable_of_abs_le_linear`: If `μ` is finite, `V` is integrable and `f` is a
+  measurable function with `|f| ≤ a + b * V` pointwise, then `f` is integrable.
+* `MeasureTheory.integrable_of_forall_abs_sub_le_add`: Let `μ` be a finite measure. If `w` is
+  integrable and the measurable function `φ` satisfies `|φ x - φ y| ≤ w x + w y` for all `x` and
+  `y`, then `φ` is integrable.
+* `MeasureTheory.abs_integral_sub_integral_le_add_of_center`: Let `μ` and `τ` be probability
+  measures. If `|φ - a| ≤ w` pointwise and `φ` and `w` are integrable for both measures, then `|∫ φ
+  ∂μ - ∫ φ ∂τ| ≤ ∫ w ∂μ + ∫ w ∂τ`.
 -/
 
 public section
@@ -117,15 +127,6 @@ theorem abs_integral_sub_integral_le_add_of_center {μ τ : Measure E}
   have h₃ := abs_sub_le (∫ z, φ z ∂μ) a (∫ z, φ z ∂τ)
   rw [abs_sub_comm (∫ z, φ z ∂μ) a] at h₃
   linarith
-
-/-- For a probability measure `μ` and an integrable function `V`,
-`∫ L * (1 + β * V) ∂μ = L + L * β * ∫ V ∂μ`. -/
-theorem integral_mul_one_add_mul {μ : Measure E} [IsProbabilityMeasure μ] {V : E → ℝ}
-    (hVi : Integrable V μ) (β L : ℝ) :
-    ∫ u, L * (1 + β * V u) ∂μ = L + L * β * ∫ u, V u ∂μ := by
-  rw [integral_const_mul, integral_add (integrable_const 1) (hVi.const_mul β),
-    integral_const, probReal_univ, one_smul, integral_const_mul]
-  ring
 
 end MeasureTheory
 

@@ -50,6 +50,17 @@ namespace ProbabilityTheory
 
 variable {E : Type*} [MeasurableSpace E]
 
+/-- Under Doeblin's minorization, two rows of the kernel are at total variation distance at most
+twice `1 - α`. -/
+theorem Kernel.tvDist_div_two_le_of_forall_smul_le (P : Kernel E E) [IsMarkovKernel P]
+    {ν : Measure E} [IsProbabilityMeasure ν] {α : ℝ} (hα : 0 ≤ α)
+    (hmin : ∀ x, ENNReal.ofReal α • ν ≤ P x) (x x' : E) :
+    tvDist (P x) (P x') / 2 ≤ 1 - α := by
+  have h := tvDist_le_of_le_of_le (hmin x) (hmin x')
+  simp only [measureReal_ennreal_smul_apply, probReal_univ, ENNReal.toReal_ofReal hα,
+    mul_one] at h
+  linarith
+
 /-- Under Doeblin's minorization, one step of the kernel contracts the oscillation of a bounded
 measurable function by the factor `1 - α`. -/
 theorem Kernel.abs_integral_sub_integral_le_of_forall_smul_le (P : Kernel E E) [IsMarkovKernel P]
@@ -64,11 +75,7 @@ theorem Kernel.abs_integral_sub_integral_le_of_forall_smul_le (P : Kernel E E) [
     ⟨-K, by rintro _ ⟨y, rfl⟩; exact (abs_le.1 (hK y)).1⟩
   have hbound : ∀ y, φ y ∈ Icc (sInf (range φ)) (sSup (range φ)) :=
     fun y ↦ ⟨csInf_le hbddB (mem_range_self y), le_csSup hbddA (mem_range_self y)⟩
-  have hrow : tvDist (P x) (P x') / 2 ≤ 1 - α := by
-    have h := tvDist_le_of_le_of_le (hmin x) (hmin x')
-    simp only [measureReal_ennreal_smul_apply, probReal_univ, ENNReal.toReal_ofReal hα.le,
-      mul_one] at h
-    linarith
+  have hrow := tvDist_div_two_le_of_forall_smul_le P hα.le hmin x x'
   calc |∫ y, φ y ∂(P x) - ∫ y, φ y ∂(P x')|
       ≤ (sSup (range φ) - sInf (range φ)) * (tvDist (P x) (P x') / 2) :=
         abs_integral_sub_integral_le_mul_tvDist_div_two (by simp)
@@ -96,11 +103,7 @@ theorem Kernel.abs_pow_apply_real_sub_le_of_forall_smul_le (P : Kernel E E) [IsM
   | succ n ih =>
     let φ : E → ℝ := fun y ↦ ((P ^ n) y).real A
     have hφ : Measurable φ := (Kernel.measurable_coe _ hA).ennreal_toReal
-    have hrow : tvDist (P x) (P x') / 2 ≤ 1 - α := by
-      have h := tvDist_le_of_le_of_le (hmin x) (hmin x')
-      simp only [measureReal_ennreal_smul_apply, probReal_univ, ENNReal.toReal_ofReal hα.le,
-        mul_one] at h
-      linarith
+    have hrow := tvDist_div_two_le_of_forall_smul_le P hα.le hmin x x'
     have hstepreal (z : E) :
         ((P ^ (n + 1)) z).real A = ∫ y, ((P ^ n) y).real A ∂(P z) := by
       rw [pow_succ, Kernel.mul_def, Kernel.comp_apply,

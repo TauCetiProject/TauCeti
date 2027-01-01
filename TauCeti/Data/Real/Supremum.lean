@@ -29,6 +29,11 @@ This file collects elementary lemmas about suprema and infima of sets of real nu
 * `Real.le_of_forall_le_half_or_le`: halving. If every value of a function bounded above is at
   most half of each nonnegative upper bound or at most `c ≥ 0`, the function is at most `c`.
 * `Real.sSup_image_mul_const_Icc`: the supremum of `r c` over `r ∈ [a, b]` is `max(a c, b c)`.
+
+## Further results
+
+* `TauCeti.exists_forall_abs_sub_le_of_abs_sub_le_add`: If `|φ x - φ y| ≤ w x + w y` for all `x` and
+  `y`, then there is a constant `a` such that `|φ x - a| ≤ w x` for every `x`.
 -/
 
 public section

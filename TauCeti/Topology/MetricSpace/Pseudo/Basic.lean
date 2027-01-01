@@ -37,6 +37,12 @@ convergence to a constant (`Filter.Tendsto.eventually_dist_mul_le`).
 A family of maps into a pseudometric space separates points through some entourage exactly when
 it separates them through some positive distance
 (`TauCeti.exists_separating_entourage_iff_exists_pos_dist`).
+
+## Further results
+
+* `TauCeti.tendsto_of_abs_sub_le_of_tendsto_zero`: If the distance between a real function and a
+  constant is eventually bounded along a filter by a function tending to zero, then the function
+  tends to that constant.
 -/
 
 public section
@@ -169,12 +175,14 @@ public section
 
 namespace TauCeti
 
-/-- If the distance between a real sequence and a constant is bounded by a sequence tending to
-zero, then the sequence tends to that constant. -/
-theorem tendsto_of_abs_sub_le_of_tendsto_zero {u ε : ℕ → ℝ} {a : ℝ}
-    (hε : Tendsto ε atTop (𝓝 0)) (hu : ∀ n, |u n - a| ≤ ε n) : Tendsto u atTop (𝓝 a) := by
+/-- If the distance between a real function and a constant is eventually bounded along a filter
+by a function tending to zero, then the function tends to that constant. -/
+theorem tendsto_of_abs_sub_le_of_tendsto_zero {ι : Type*} {l : Filter ι} {u ε : ι → ℝ} {a : ℝ}
+    (hε : Tendsto ε l (𝓝 0)) (hu : ∀ᶠ i in l, |u i - a| ≤ ε i) : Tendsto u l (𝓝 a) := by
   rw [tendsto_iff_dist_tendsto_zero]
-  exact squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ by simpa [Real.dist_eq] using hu n) hε
+  refine squeeze_zero' (Eventually.of_forall fun _ ↦ dist_nonneg) ?_ hε
+  filter_upwards [hu] with i hi
+  simpa [Real.dist_eq] using hi
 
 end TauCeti
 

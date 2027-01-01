@@ -44,6 +44,9 @@ mass is the excess of the larger one.
 * `MeasureTheory.FiniteMeasure.tendsto_of_tendsto_tvDist` and
   `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_tvDist`: convergence in total variation
   implies weak convergence of finite and probability measures.
+* `MeasureTheory.abs_integral_sub_le_of_forall_abs_measureReal_sub_le`: If two probability measures
+  differ by at most `ε` on every measurable set, then the integrals of a measurable function with
+  values in `[0, M]` differ by at most `M * ε`.
 
 ## References
 
