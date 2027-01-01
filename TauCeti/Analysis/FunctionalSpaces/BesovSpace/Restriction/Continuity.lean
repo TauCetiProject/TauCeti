@@ -87,8 +87,8 @@ theorem continuousOn_preciseRepresentative_of_ae_norm_le (hs : 0 < s)
           (BesovSpace.toLpCLM F φ p 1 hs U) w := rieszPotential_const_smul _ _ _ _ _
     _ ≤ ‖(C : ℂ)‖ₑ * rieszPotential (volume.restrict (ball w (2 * r))) 1
           (BesovSpace.toLpCLM F φ p 1 hs U) w := by
-        simp only [rieszPotential_def]
         gcongr
+        exact rieszPotential_mono_measure (Measure.restrict_mono hball le_rfl)
     _ ≤ _ := by
         gcongr
         exact le_iSup (fun w ↦ rieszPotential (volume.restrict (ball w (2 * r))) 1

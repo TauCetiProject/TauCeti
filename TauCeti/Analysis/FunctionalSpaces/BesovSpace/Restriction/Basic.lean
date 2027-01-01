@@ -150,6 +150,7 @@ theorem restrict_eq_zero_iff {u : BesovSpace F φ s p q} :
 
 variable (F φ s p q Ω) in
 /-- The kernel of the restriction to `Ω` is the subspace of elements that vanish on `Ω`. -/
+@[simp]
 theorem ker_restrict : (restrict F φ s p q Ω).ker = BesovSpace.vanishingOn F φ s p q Ω := by
   ext u
   simp

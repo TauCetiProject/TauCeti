@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Integral.MaximalFunction
 import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
@@ -187,10 +188,8 @@ theorem tendsto_iSup_rieszPotential_restrict_ball (hα : 0 < α)
         r ^ α) * eLpNorm (u.block j) ∞ volume) (𝓝[>] 0) (𝓝 0) := by
       have h1 : Tendsto (fun r : ℝ ↦ rieszDiamConst (volume : Measure E) α ∞ ∞ * r ^ α)
           (𝓝[>] 0) (𝓝 0) := by
-        have := ((Real.continuousAt_rpow_const 0 α (.inr hα.le)).tendsto.mono_left
-          (nhdsWithin_le_nhds (s := Set.Ioi 0))).const_mul
+        simpa using (tendsto_rpow_nhdsGT_zero hα).const_mul
           (rieszDiamConst (volume : Measure E) α ∞ ∞)
-        simpa [Real.zero_rpow hα.ne'] using this
       have h2 := ENNReal.Tendsto.mul_const (b := eLpNorm (u.block j) ∞ volume)
         (ENNReal.tendsto_ofReal h1) (.inr ((hB u j).trans_lt ENNReal.ofReal_lt_top).ne)
       simpa using h2
@@ -204,8 +203,7 @@ theorem tendsto_iSup_rieszPotential_restrict_ball (hα : 0 < α)
   -- The blocks are dominated by a summable sequence.
   have hdom (r : ℝ) (j : ℕ) : f r j ≤
       C * ENNReal.ofReal (2 ^ ((finrank ℝ E * p.toReal⁻¹ - α) * j) * ‖u.block j‖) :=
-    iSup_le fun x ↦ le_trans (by
-      simp only [rieszPotential_def]; exact setLIntegral_le_lintegral _ _) (hC u j x)
+    iSup_le fun x ↦ (rieszPotential_mono_measure Measure.restrict_le_self).trans (hC u j x)
   have hfin : ∑' j : ℕ, C * ENNReal.ofReal
       (2 ^ ((finrank ℝ E * p.toReal⁻¹ - α) * j) * ‖u.block j‖) ≠ ∞ := by
     rw [ENNReal.tsum_mul_left]
