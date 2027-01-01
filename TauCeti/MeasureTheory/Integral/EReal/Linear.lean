@@ -38,6 +38,8 @@ set: otherwise both integrals would be `⊥`.
   functions when neither integral is `⊥`;
 * `MeasureTheory.le_erealIntegral_add`: the sum of the integrals is at most the integral of the sum,
   without conditions on the integrals;
+* `MeasureTheory.erealIntegral_add_coe_const`: for a finite measure, the integral of the sum of a
+  function and a real constant;
 * `MeasureTheory.EIntegrable.add`, `MeasureTheory.EIntegrable.sub`: sums and differences of
   `EIntegrable` functions are `EIntegrable` if no indeterminate form appears in the integrals;
 * `MeasureTheory.erealIntegral_coe_mul`: the integral of a real multiple of a function with a
@@ -169,6 +171,16 @@ theorem erealIntegral_add_of_ne_bot_of_ne_top (hf : AEMeasurable f μ) (hg : AEM
     erealIntegral μ (fun x ↦ f x + g x) = erealIntegral μ f + erealIntegral μ g :=
   erealIntegral_add hf hg (.inr (eintegrable_of_erealIntegral_ne_bot hg hg_bot)) (.inr hg_top)
     (.inr hg_bot)
+
+/-- For a finite measure, adding a real constant `c` to an almost everywhere measurable function
+adds `μ(α) c` to its integral. Nothing is assumed about the integral of the function. -/
+theorem erealIntegral_add_coe_const [IsFiniteMeasure μ] (hf : AEMeasurable f μ) (c : ℝ) :
+    erealIntegral μ (fun x ↦ f x + c) =
+      erealIntegral μ f + ((μ.real Set.univ * c : ℝ) : EReal) := by
+  have h : erealIntegral μ (fun _ ↦ (c : EReal)) = ((μ.real Set.univ * c : ℝ) : EReal) := by
+    rw [erealIntegral_const, EReal.coe_mul]
+  rw [erealIntegral_add_of_ne_bot_of_ne_top hf aemeasurable_const (h ▸ EReal.coe_ne_bot _)
+    (h ▸ EReal.coe_ne_top _), h]
 
 /-- For an almost everywhere measurable `f` and an `EIntegrable` function `g`, the integral of
 `f - g` is the difference of the integrals if these are not the same infinity. If the integral of

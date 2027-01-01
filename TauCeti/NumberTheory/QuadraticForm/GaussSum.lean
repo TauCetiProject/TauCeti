@@ -183,7 +183,8 @@ theorem IsSymm.sum_stdAddChar_dotProduct_mulVec_of_eq_sq_mul (hA : A.IsSymm) {N 
     rw [← Nat.cast_mul, show p * M * (p * M) = N * M by rw [hN]; ring, Nat.cast_mul,
       ZMod.natCast_self, zero_mul]
   -- `2 A` is invertible modulo `p`, and `p * M` kills exactly the classes vanishing modulo `p`.
-  have hcond := Matrix.natCast_mul_smul_eq_zero_of_two_smul_mulVec_eq_zero (A := A) hpM hodd hdet
+  have hcond :=
+    Matrix.natCast_smul_eq_zero_of_two_smul_mulVec_eq_zero (A := A) hpM.symm.dvd hodd hdet
   rw [hA.sum_stdAddChar_eq_sum_ite_smul_eq_zero hc2 hcond,
     ZMod.sum_ite_natCast_smul_eq_zero p hpM]
   -- On the multiples of `p`, the character of `ZMod N` is the character of `ZMod M`.
