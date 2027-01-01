@@ -816,7 +816,7 @@ private theorem sum_exposed_eq_one {K : Set E} (hK : IsConvexPolytope K) (hne : 
     intro F hF
     rw [Set.image_image]
     exact (Set.image_congr fun x hx =>
-      ContinuousLinearMap.coe_apply_of_retraction hP (hKS (hF hx))).trans
+      ContinuousLinearMap.coe_apply_of_proj hP (hKS (hF hx))).trans
       (Set.image_id' F)
   have hK' : IsConvexPolytope (P '' K) := by
     exact hK.image (P : E →ₗ[ℝ] S).toAffineMap
@@ -835,10 +835,10 @@ private theorem sum_exposed_eq_one {K : Set E} (hK : IsConvexPolytope K) (hne : 
   refine Finset.sum_nbij' (fun F => P '' F) (fun G => (↑) '' G) ?_ ?_ ?_ ?_ ?_
   · intro F hF
     simp only [Set.Finite.mem_toFinset, exposedFaces, Set.mem_ofPred_eq] at hF ⊢
-    exact ⟨hF.1.image_of_retraction hP hKS, hF.2.image _⟩
+    exact ⟨hF.1.image_of_proj hP hKS, hF.2.image _⟩
   · intro G hG
     simp only [Set.Finite.mem_toFinset, exposedFaces, Set.mem_ofPred_eq] at hG ⊢
-    exact ⟨hG.1.coe_image_of_retraction hP hKS, hG.2.image _⟩
+    exact ⟨hG.1.coe_image_of_proj hP hKS, hG.2.image _⟩
   · intro F hF
     simp only [Set.Finite.mem_toFinset, exposedFaces, Set.mem_ofPred_eq] at hF
     exact hleft F hF.1.subset
