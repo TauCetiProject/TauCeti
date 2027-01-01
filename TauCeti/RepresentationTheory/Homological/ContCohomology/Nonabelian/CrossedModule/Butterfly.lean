@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Group.CrossedModule.Butterfly
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.CrossedModule.Braided
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.CrossedModule.QuasiIso
+import TauCeti.Topology.Algebra.Module.OpenQuotient
+import TauCeti.Topology.Algebra.MulAction.Discrete
 
 /-!
 # Cohomology of the two crossed modules of a flippable butterfly
@@ -67,6 +69,43 @@ namespace CrossedModule
 
 namespace IsFlippableButterfly
 
+section Continuity
+
+variable {G T T' E H H' : Type*} [Monoid G] [TopologicalSpace G]
+  [Group T] [MulDistribMulAction G T] [Group T'] [MulDistribMulAction G T']
+  [Group E] [TopologicalSpace E] [DiscreteTopology E] [MulDistribMulAction G E]
+  [ContinuousSMul G E] [Group H] [MulDistribMulAction G H] [Group H'] [MulDistribMulAction G H']
+  {κ : T →* E} {ι : T' →* E} {π : E →* H} {ρ : E →* H'}
+  (h : IsFlippableButterfly κ ι π ρ) [h.IsEquivariant G]
+
+include h in
+/-- The action of `G` on `T` is continuous, because `T` is a subgroup of `E`. -/
+theorem continuousSMul_source [TopologicalSpace T] [DiscreteTopology T] : ContinuousSMul G T :=
+  h.injective_left.continuousSMul_of_discreteTopology (IsEquivariant.map_smul_left h)
+
+include h in
+/-- The action of `G` on `H` is continuous, because `H` is a quotient of `E`. -/
+theorem continuousSMul_target [TopologicalSpace H] [DiscreteTopology H] : ContinuousSMul G H :=
+  let f : E →[G] H := ⟨π, IsEquivariant.proj_smul_left h⟩
+  have hf : IsOpenQuotientMap f :=
+    ⟨h.surjective_left, continuous_of_discreteTopology, fun _ _ ↦ isOpen_discrete _⟩
+  hf.continuousSMul
+
+end Continuity
+
+/-- If `e (p z) = q z` and `e' (q z) = p z` for all `z`, and `q` is surjective, then `e'` is the
+inverse of `e`. -/
+private theorem eq_symm_of_apply {X Y Z : Type*} {e : X ≃ Y} {e' : Y ≃ X} {p : Z → X} {q : Z → Y}
+    (hq : Function.Surjective q) (he : ∀ z, e (p z) = q z) (he' : ∀ z, e' (q z) = p z) :
+    e' = e.symm :=
+  Equiv.ext <| hq.forall.2 fun z ↦ by rw [he', ← he, Equiv.symm_apply_apply]
+
+/-- The composite of the identity of `G` with itself, which arises from `H0.map_map` and
+`H1.map_map`, is the identity. -/
+private theorem id_comp_id (G : Type*) [Monoid G] [TopologicalSpace G] :
+    (ContinuousMonoidHom.id G).comp (ContinuousMonoidHom.id G) = ContinuousMonoidHom.id G := by
+  ext; simp
+
 variable {G T T' E H H' : Type*} [Group G] [TopologicalSpace G]
   [Group T] [TopologicalSpace T] [DiscreteTopology T] [MulDistribMulAction G T]
   [Group T'] [TopologicalSpace T'] [DiscreteTopology T'] [MulDistribMulAction G T']
@@ -113,22 +152,12 @@ theorem h0Equiv_h0Fst (x : H0 G h.prodCrossedModule) : h.h0Equiv (h.h0Fst x) = h
 /-- The isomorphism in degree `0` of the flipped butterfly is the inverse isomorphism. -/
 @[simp]
 theorem symm_h0Equiv : h.symm.h0Equiv (G := G) = h.h0Equiv.symm := by
-  refine MulEquiv.ext fun x ↦ h.h0Equiv.eq_symm_apply.2 ?_
-  obtain ⟨y, rfl⟩ := h.symm.h0Fst_bijective.surjective x
-  -- Both sides come from the class `y'` of `H⁰(G, T × T' → E)` obtained by exchanging the factors.
-  let y' : H0 G h.prodCrossedModule := H0.map (ContinuousMonoidHom.id G) h.symm.swap
-    (fun g t ↦ by simp) (fun g x ↦ by simp) y
-  have h₁ : h.h0Fst y' = h.symm.h0Snd y := by
-    induction y using H0.induction_on with | mk z =>
-    simp only [y', H0.map_mk]
-    congr 1
-    ext <;> simp
-  have h₂ : h.h0Snd y' = h.symm.h0Fst y := by
-    induction y using H0.induction_on with | mk z =>
-    simp only [y', H0.map_mk]
-    congr 1
-    ext <;> simp
-  rw [h0Equiv_h0Fst, ← h₁, h0Equiv_h0Fst, h₂]
+  refine MulEquiv.toEquiv_injective <|
+    eq_symm_of_apply h.h0Snd_bijective.surjective h.h0Equiv_h0Fst fun x ↦ ?_
+  -- Exchanging the factors of `T × T'` turns `h0Snd` into `h0Fst` of the flipped butterfly.
+  simpa [H0.map_map, id_comp_id] using
+    h.symm.h0Equiv_h0Fst (H0.map (ContinuousMonoidHom.id G) h.swap
+      (fun g t ↦ by simp) (fun g x ↦ by simp) x)
 
 /-- For a fixed point `x` of `E`, the isomorphism sends the class of `π x` to the class of
 `ρ x`. -/
@@ -148,28 +177,6 @@ end Degree0
 section Degree1
 
 variable [TopologicalSpace H] [DiscreteTopology H] [TopologicalSpace H'] [DiscreteTopology H']
-
-omit [TopologicalSpace T'] [DiscreteTopology T'] [TopologicalSpace H] [DiscreteTopology H]
-  [TopologicalSpace H'] [DiscreteTopology H'] in
-include h in
-/-- The action of `G` on `T` is continuous, because `T` is a subgroup of `E`. -/
-theorem continuousSMul_source : ContinuousSMul G T :=
-  have hκ : Topology.IsClosedEmbedding κ :=
-    .of_continuous_injective_isClosedMap continuous_of_discreteTopology h.injective_left
-      fun _ _ ↦ isClosed_discrete _
-  hκ.isInducing.continuousSMul continuous_id (IsEquivariant.map_smul_left h _ _)
-
-omit [TopologicalSpace T] [DiscreteTopology T] [TopologicalSpace T'] [DiscreteTopology T']
-  [TopologicalSpace H'] [DiscreteTopology H'] in
-include h in
-/-- The action of `G` on `H` is continuous, because `H` is a quotient of `E`. -/
-theorem continuousSMul_target : ContinuousSMul G H where
-  continuous_smul := by
-    have hπ : IsOpenQuotientMap π :=
-      ⟨h.surjective_left, continuous_of_discreteTopology, fun _ _ ↦ isOpen_discrete _⟩
-    refine (IsOpenQuotientMap.id.prodMap hπ).isQuotientMap.continuous_iff.2 ?_
-    refine ((continuous_of_discreteTopology (f := π)).comp continuous_smul).congr fun x ↦ ?_
-    exact IsEquivariant.proj_smul_left h x.1 x.2
 
 variable [ContinuousMul G]
 
@@ -213,22 +220,11 @@ theorem h1Equiv_h1Fst (x : H1 G h.prodCrossedModule) : h.h1Equiv (h.h1Fst x) = h
 /-- The bijection in degree `1` of the flipped butterfly is the inverse bijection. -/
 @[simp]
 theorem symm_h1Equiv : h.symm.h1Equiv (G := G) = h.h1Equiv.symm := by
-  refine Equiv.ext fun x ↦ h.h1Equiv.eq_symm_apply.2 ?_
-  obtain ⟨y, rfl⟩ := h.symm.h1Fst_bijective.surjective x
-  -- Both sides come from the class `y'` of `H¹(G, T × T' → E)` obtained by exchanging the factors.
-  let y' : H1 G h.prodCrossedModule := H1.map (ContinuousMonoidHom.id G) h.symm.swap
-    (fun g t ↦ by simp) (fun g x ↦ by simp) continuous_of_discreteTopology y
-  have h₁ : h.h1Fst y' = h.symm.h1Snd y := by
-    induction y using H1.induction_on with | mk z =>
-    simp only [y', H1.map_mk]
-    congr 1
-    ext <;> simp
-  have h₂ : h.h1Snd y' = h.symm.h1Fst y := by
-    induction y using H1.induction_on with | mk z =>
-    simp only [y', H1.map_mk]
-    congr 1
-    ext <;> simp
-  rw [h1Equiv_h1Fst, ← h₁, h1Equiv_h1Fst, h₂]
+  refine eq_symm_of_apply h.h1Snd_bijective.surjective h.h1Equiv_h1Fst fun x ↦ ?_
+  -- Exchanging the factors of `T × T'` turns `h1Snd` into `h1Fst` of the flipped butterfly.
+  simpa [H1.map_map, id_comp_id] using
+    h.symm.h1Equiv_h1Fst (H1.map (ContinuousMonoidHom.id G) h.swap
+      (fun g t ↦ by simp) (fun g x ↦ by simp) continuous_of_discreteTopology x)
 
 /-- The bijection in degree `1` preserves the base point. -/
 @[simp]
@@ -237,6 +233,7 @@ theorem h1Equiv_one : h.h1Equiv (1 : H1 G h.crossedModule) = 1 := by
 
 /-- For a class `c` of `H¹(G, E)`, the bijection sends the image of `π_* c` in `H¹(G, T → H)` to
 the image of `ρ_* c` in `H¹(G, T' → H')`. -/
+@[simp]
 theorem h1Equiv_ofH1 (c : NonabelianH1 G E) :
     h.h1Equiv (H1.ofH1 (NonabelianH1.map (ContinuousMonoidHom.id G)
         ⟨π, continuous_of_discreteTopology⟩

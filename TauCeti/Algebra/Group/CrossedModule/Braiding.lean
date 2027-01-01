@@ -233,6 +233,15 @@ instance isEquivariant_subgroup {G : Type*} [Group G] [MulDistribMulAction G T]
     [MulDistribMulAction G H] [B.IsEquivariant G] (S : Subgroup G) : B.IsEquivariant S where
   smul_apply s x y := by simp [Subgroup.smul_def]
 
+/-- Every braiding of a crossed module `1 → H` with trivial source is symmetric. -/
+instance (priority := 100) isSymmetric_of_subsingleton [Subsingleton T] : B.IsSymmetric where
+  apply_mul_apply_swap _ _ := Subsingleton.elim _ _
+
+/-- Every braiding of a crossed module `1 → H` with trivial source is equivariant. -/
+instance (priority := 100) isEquivariant_of_subsingleton [Subsingleton T] {G : Type*} [Monoid G]
+    [MulDistribMulAction G T] [MulDistribMulAction G H] : B.IsEquivariant G where
+  smul_apply _ _ _ := Subsingleton.elim _ _
+
 section Surjective
 
 /-- In a crossed module with surjective boundary, `a * y • a⁻¹` depends only on `∂ a`. -/

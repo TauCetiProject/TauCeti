@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.GroupTheory.NoncommCoprod
 public import TauCeti.Algebra.Group.CrossedModule.Braiding
-public import TauCeti.Algebra.Group.CrossedModule.Equivariant
 import TauCeti.Algebra.Group.Subgroup.Normalizer
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # Flippable butterflies of crossed modules
@@ -365,18 +365,10 @@ include hι in
 /-- If `T'` is central, then the commutator of `x` and `y` depends only on `π x` and `π y`. -/
 private theorem commutator_congr {x x' y y' : E} (hx : π x = π x') (hy : π y = π y') :
     h.commutator x y = h.commutator x' y' := by
-  have key {x x' : E} (hx : π x = π x') : ∃ z ∈ Subgroup.center E, x' = x * z := by
-    obtain ⟨t', ht'⟩ := (h.mulExact_right (x⁻¹ * x')).1 (by simp [hx])
-    exact ⟨ι t', hι ⟨t', rfl⟩, by simp [ht']⟩
-  obtain ⟨z, hz, rfl⟩ := key hx
-  obtain ⟨w, hw, rfl⟩ := key hy
+  have hker : π.ker ≤ Subgroup.center E := h.mulExact_right.monoidHom_ker_eq.trans_le hι
   refine h.injective_left ?_
-  rw [apply_commutator, apply_commutator]
-  have hz' : z * (y * w) = y * w * z := (Subgroup.mem_center_iff.1 hz _).symm
-  have hw' : w * x⁻¹ = x⁻¹ * w := (Subgroup.mem_center_iff.1 hw _).symm
-  calc x * y * x⁻¹ * y⁻¹ = x * y * (w * x⁻¹) * w⁻¹ * y⁻¹ := by rw [hw']; group
-    _ = x * (z * (y * w)) * z⁻¹ * x⁻¹ * w⁻¹ * y⁻¹ := by rw [hz']; group
-    _ = x * z * (y * w) * (x * z)⁻¹ * (y * w)⁻¹ := by group
+  simpa only [apply_commutator, commutatorElement_def] using
+    MonoidHom.commutatorElement_eq_of_ker_le_center hker hx hy
 
 /-- **The commutator braiding of the crossed module `T → H` of a flippable butterfly** such that
 `T'` is central in `E` and `H'` is commutative: `{π x, π y}` is the element of `T` whose image in

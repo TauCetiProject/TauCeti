@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Derived.ShortExact
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Exact
 public import TauCeti.Algebra.AlgebraicGroup.SimplyConnected.Derived
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Induced.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.Connected.Finite
+import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Quotient
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Finiteness
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Normal
@@ -36,6 +38,7 @@ is the closed subgroup of `Gt` cut out by `TauCeti.CommHopfAlgCat.kernelHopfIdea
 * `TauCeti.IsZExtension`: z-extensions.
 * `TauCeti.IsZExtension.kernelTorus`: the kernel of a z-extension, as a torus.
 * `TauCeti.IsZExtension.kernelι`: the coordinate map of its inclusion.
+* `TauCeti.IsZExtension.derivedCover`: the coordinate map of the composite `Gt_der → Gt → G`.
 
 ## Main results
 
@@ -48,6 +51,9 @@ is the closed subgroup of `Gt` cut out by `TauCeti.CommHopfAlgCat.kernelHopfIdea
   the kernel is trivial over every field `F` over `k`.
 * `TauCeti.IsZExtension.galoisH1Map_eq_one_iff`: a class of `H¹(k, Z)` that becomes trivial in
   `H¹(k, Gt)` is the image of a rational point of `G` under the connecting map.
+* `TauCeti.IsZExtension.range_kernel_le_center`: the points of `Z` are central in those of `Gt`.
+* `TauCeti.IsZExtension.subsingleton_derived_points`: if `G` is commutative, then `Gt_der` has only
+  one point over any value algebra.
 * `TauCeti.isZExtension_iso_iff`: invariance under isomorphisms of `G` and `Gt`.
 * `TauCeti.isZExtension_id_iff`: the identity of `G` is a z-extension exactly when `G` is reductive
   with simply connected derived subgroup.
@@ -152,6 +158,43 @@ theorem kernelι_comp_eqToHom :
 /-- A z-extension is a short exact sequence `1 → Z → Gt → G → 1`. -/
 theorem isShortExact : CommHopfAlgCat.IsShortExact f.hom h.kernelι :=
   CommHopfAlgCat.isShortExact_mkQuotient_kernelHopfIdeal f.hom h.faithfullyFlat
+
+/-- The coordinate map of the composite `Gt_der → Gt → G` of a z-extension. Its image is the derived
+subgroup of `G`, and it is the simply connected cover of that subgroup. -/
+noncomputable abbrev derivedCover (_h : IsZExtension f) : G.obj ⟶ Gt.derived.obj :=
+  f.hom ≫ Gt.derivedπ
+
+/-- The points of `Z` are central in those of `Gt`, over any value algebra. -/
+theorem range_kernel_le_center (L : Type w) [CommRing L] [Algebra k L] :
+    (GaloisPoints.map L h.kernelι.hom).toMonoidHom.range ≤
+      Subgroup.center (GaloisPoints k Gt.obj L) := by
+  rintro _ ⟨z, rfl⟩
+  exact _root_.CommHopfAlgCat.ker_galoisPointsMap_le_center L f.hom h.isCentral_kernel
+    ((h.isShortExact.mulExact_galoisPoints L).apply_apply_eq_one z)
+
+/-- If `Gt → G` is a closed immersion, for example the identity of `G`, then its kernel has only one
+point over any value algebra. -/
+theorem subsingleton_kernel_points (hf : Function.Surjective f.hom.hom) (L : Type w) [CommRing L]
+    [Algebra k L] : Subsingleton (GaloisPoints k h.kernelTorus.obj.obj L) := by
+  have hbot : HopfIdeal.augmentation k h.kernelTorus.obj.obj = ⊥ := by
+    rw [kernelTorus_obj]
+    exact (HopfIdeal.augmentation_quotient_eq_bot_iff _).2
+      (CommHopfAlgCat.kernelHopfIdeal_eq_augmentation_of_surjective f.hom hf)
+  have := AlgHom.subsingleton_withConv_of_augmentation_eq_bot (B := L) hbot
+  exact (GaloisPoints.equiv k _ L).symm.injective.subsingleton
+
+include h in
+/-- If `G` is commutative, then `Gt_der` is trivial: it is contained in the central subgroup `Z`, so
+it is semisimple and commutative. -/
+theorem subsingleton_derived_points [Coalgebra.IsCocomm k G.obj] (L : Type w) [CommRing L]
+    [Algebra k L] : Subsingleton (GaloisPoints k Gt.derived.obj L) := by
+  have hle := (f.hom.isCocomm_iff_kernelHopfIdeal_le_derivedDefiningIdeal
+    h.faithfullyFlat.injective).1 inferInstance
+  have : Coalgebra.IsCocomm k Gt.derived.obj := (h.isCentral_kernel.mono hle).isCocomm_quotient
+  have hbot := (derivedSimplyConnectedCommHopfAlgProperty_iff.1
+    h.derivedSimplyConnected).choose.bot_eq_augmentation_of_isCocomm
+  have := AlgHom.subsingleton_withConv_of_augmentation_eq_bot (B := L) hbot.symm
+  exact (GaloisPoints.equiv k _ L).symm.injective.subsingleton
 
 /-- **The first Galois cohomology of the kernel of a z-extension is trivial**: `H¹(Gal(M/F), Z(M))`
 is trivial for every field `F` over `k` and every Galois extension `M/F`. -/
