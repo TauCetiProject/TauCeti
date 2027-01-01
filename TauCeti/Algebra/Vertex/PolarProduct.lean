@@ -108,10 +108,6 @@ section Lifts
 variable (H : IsSpecialization π h)
 include H
 
-/-- The parameter vanishes in the specialization. -/
-theorem map_apply_eq_zero (w : W) : π (h w) = 0 :=
-  H.exact.apply_apply_eq_zero w
-
 /-- The parameter can be moved out of the second argument of a product. -/
 theorem ncoeff_field_apply_map (u v : W) (n : ℤ) :
     ((B.field u)[[n]]) (h v) = h (((B.field u)[[n]]) v) :=

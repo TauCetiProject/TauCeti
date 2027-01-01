@@ -96,37 +96,32 @@ section Specialization
 variable (a : R)
 
 local notation "mk" => CentralQuotient.mk (centralElement c) a
-local notation "I₀" => orderLeftIdeal Φ hΦ hΦs a 0
 
 variable (Φ hΦ hΦs) in
 /-- The `R`-linear map `W → V_a` induced by the quotient map `U(ĝ) → U(ĝ) / (ι K - a)`. -/
 def universalVacuumToVacuum :
     UniversalVacuumModule Φ hΦ hΦs →ₗ[R] VacuumModule Φ hΦ hΦs a :=
-  (Submodule.Quotient.restrictScalarsEquiv R I₀).toLinearMap ∘ₗ
-    (Submodule.restrictScalars R J₀).mapQ (Submodule.restrictScalars R I₀) (mk).toLinearMap
-      (fun x hx ↦ (Submodule.restrictScalars_mem R I₀ _).2
-        (Submodule.mem_comap.1 (le_sup_left.trans (comap_mk_orderLeftIdeal Φ hΦ hΦs a 0).ge
-          ((Submodule.restrictScalars_mem R J₀ x).1 hx)))) ∘ₗ
-    (Submodule.Quotient.restrictScalarsEquiv R J₀).symm.toLinearMap
+  ((cyclicMk J₀).restrictScalars R).liftOfSurjective (cyclicMk_surjective J₀)
+    ⟨(LinearMap.toSpanSingleton _ _ (vacuum Φ hΦ hΦs a)).restrictScalars R ∘ₗ (mk).toLinearMap,
+      fun x hx ↦ by
+        rw [LinearMap.mem_ker, LinearMap.restrictScalars_apply, cyclicMk_eq_zero_iff] at hx
+        rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+          LinearMap.toSpanSingleton_apply, AlgHom.toLinearMap_apply, smul_vacuum_eq_zero_iff]
+        exact Submodule.mem_comap.1
+          (le_sup_left.trans (comap_mk_orderLeftIdeal Φ hΦ hΦs a 0).ge hx)⟩
 
--- Not a simp lemma: simp proves it from `universalVacuumToVacuum_smul` and
--- `universalVacuumToVacuum_universalVacuum`.
-/-- The specialization sends `x |0⟩` to the class of `x` applied to `|0⟩`. -/
-theorem universalVacuumToVacuum_smul_universalVacuum (x : UE) :
-    universalVacuumToVacuum Φ hΦ hΦs a (x • universalVacuum Φ hΦ hΦs) =
-      mk x • vacuum Φ hΦ hΦs a := by
-  rw [← mk_eq_smul_universalVacuum, ← mk_eq_smul_vacuum]
-  simp only [universalVacuumToVacuum, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.mapQ_apply,
-    Submodule.Quotient.restrictScalarsEquiv_mk, AlgHom.toLinearMap_apply]
+/-- The specialization sends the class of `x` to the class of `x` applied to `|0⟩`. -/
+@[simp]
+theorem universalVacuumToVacuum_cyclicMk (x : UE) :
+    universalVacuumToVacuum Φ hΦ hΦs a (cyclicMk J₀ x) = mk x • vacuum Φ hΦ hΦs a :=
+  LinearMap.equivOfSurjective_apply (f := (cyclicMk J₀).restrictScalars R) _ _
 
 /-- The specialization sends the vacuum to the vacuum. -/
 @[simp]
 theorem universalVacuumToVacuum_universalVacuum :
     universalVacuumToVacuum Φ hΦ hΦs a (universalVacuum Φ hΦ hΦs) =
       vacuum Φ hΦ hΦs a := by
-  simpa using universalVacuumToVacuum_smul_universalVacuum (Φ := Φ) (hΦ := hΦ)
-    (hΦs := hΦs) a 1
+  rw [universalVacuum, ← cyclicMk_one, universalVacuumToVacuum_cyclicMk, map_one, one_smul]
 
 /-- The specialization is semilinear along the quotient map of enveloping algebras. -/
 @[simp]
@@ -134,9 +129,9 @@ theorem universalVacuumToVacuum_smul (x : UE)
     (v : UniversalVacuumModule Φ hΦ hΦs) :
     universalVacuumToVacuum Φ hΦ hΦs a (x • v) =
       mk x • universalVacuumToVacuum Φ hΦ hΦs a v := by
-  obtain ⟨y, rfl⟩ := exists_smul_universalVacuum_eq v
-  rw [smul_smul, universalVacuumToVacuum_smul_universalVacuum,
-    universalVacuumToVacuum_smul_universalVacuum, map_mul, mul_smul]
+  obtain ⟨y, rfl⟩ := cyclicMk_surjective _ v
+  rw [smul_cyclicMk, universalVacuumToVacuum_cyclicMk, universalVacuumToVacuum_cyclicMk, map_mul,
+    mul_smul]
 
 /-- The specialization is surjective. -/
 theorem universalVacuumToVacuum_surjective :
@@ -144,8 +139,7 @@ theorem universalVacuumToVacuum_surjective :
   intro v
   obtain ⟨u, rfl⟩ := exists_smul_vacuum_eq v
   obtain ⟨x, rfl⟩ := CentralQuotient.mk_surjective _ a u
-  exact ⟨x • universalVacuum Φ hΦ hΦs, by
-    rw [universalVacuumToVacuum_smul_universalVacuum]⟩
+  exact ⟨cyclicMk J₀ x, universalVacuumToVacuum_cyclicMk a x⟩
 
 /-- The specialization intertwines the actions of the currents. -/
 @[simp]
@@ -194,24 +188,19 @@ theorem exact_universalLevelParameter :
     Function.Exact (universalLevelParameter Φ hΦ hΦs a)
       (universalVacuumToVacuum Φ hΦ hΦs a) := by
   intro v
-  obtain ⟨x, rfl⟩ := exists_smul_universalVacuum_eq v
+  obtain ⟨x, rfl⟩ := cyclicMk_surjective _ v
   have hcomm (z : UE) :=
     (commute_ι_sub_algebraMap_of_mem_center (centralElement_mem_center c) a z).eq
-  rw [universalVacuumToVacuum_smul_universalVacuum, smul_vacuum_eq_zero_iff]
+  rw [universalVacuumToVacuum_cyclicMk, smul_vacuum_eq_zero_iff]
   refine (Submodule.ext_iff.1 (comap_mk_orderLeftIdeal Φ hΦ hΦs a 0) x).trans ?_
   rw [Submodule.mem_sup]
-  simp only [Submodule.mem_span_singleton, Set.mem_range]
+  simp only [Submodule.mem_span_singleton, Set.mem_range, (cyclicMk_surjective J₀).exists,
+    universalLevelParameter_apply, smul_cyclicMk, hcomm, cyclicMk_eq_iff]
   constructor
   · rintro ⟨y, hy, _, ⟨z, rfl⟩, rfl⟩
-    refine ⟨z • universalVacuum Φ hΦ hΦs, ?_⟩
-    rw [universalLevelParameter_apply, add_smul, smul_universalVacuum_eq_zero_iff.2 hy, zero_add,
-      smul_smul, smul_eq_mul, hcomm]
-  · rintro ⟨w, hw⟩
-    obtain ⟨z, rfl⟩ := exists_smul_universalVacuum_eq w
-    refine ⟨x - z * (ιE (centralElement c) - algebraMap R UE a), ?_, _, ⟨z, rfl⟩,
-      sub_add_cancel _ _⟩
-    rw [← smul_universalVacuum_eq_zero_iff, sub_smul, ← hw, universalLevelParameter_apply,
-      smul_smul, hcomm, sub_self]
+    exact ⟨z, by simpa using neg_mem hy⟩
+  · rintro ⟨z, hz⟩
+    exact ⟨_, by simpa using neg_mem hz, _, ⟨z, rfl⟩, sub_add_cancel _ _⟩
 
 variable [HasUniqueDiv (UniversalVacuumModule Φ hΦ hΦs)] [HasUniqueDiv (VacuumModule Φ hΦ hΦs a)]
 
@@ -278,9 +267,9 @@ of universal level, by the Poincaré--Birkhoff--Witt theorem. -/
 theorem universalLevelParameter_injective :
     Function.Injective (universalLevelParameter Φ hΦ hΦs a) := by
   refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
-  obtain ⟨x, rfl⟩ := exists_smul_universalVacuum_eq v
-  rw [universalLevelParameter_apply, smul_smul, smul_universalVacuum_eq_zero_iff] at hv
-  rw [smul_universalVacuum_eq_zero_iff]
+  obtain ⟨x, rfl⟩ := cyclicMk_surjective _ v
+  rw [universalLevelParameter_apply, smul_cyclicMk, cyclicMk_eq_zero_iff] at hv
+  rw [cyclicMk_eq_zero_iff]
   exact (ι_centralElement_sub_algebraMap_mul_mem_extensionOrderLeftIdeal_iff Φ hΦ hΦs a
     (n := 0)).1 hv
 

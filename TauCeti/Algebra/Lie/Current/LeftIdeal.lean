@@ -196,6 +196,15 @@ theorem extensionOrderLeftIdeal_le_iff {N : ℤ} {I : Submodule UE UE} :
   rw [extensionOrderLeftIdeal_def, Submodule.span_le, Set.image_subset_iff]
   rfl
 
+/-- `J_N` annihilates a vector `m` of a `U(ĝ)`-module exactly when the currents of order at least
+`N` kill `m`. -/
+theorem forall_mem_extensionOrderLeftIdeal_smul_eq_zero_iff {M : Type*} [AddCommGroup M]
+    [Module UE M] {N : ℤ} {m : M} :
+    (∀ x ∈ extensionOrderLeftIdeal Φ hΦ hΦs N, x • m = 0) ↔
+      ∀ u ∈ orderSubmodule R L N, ιE (ofProd c (u, 0)) • m = 0 := by
+  simpa only [IsMemLE.le_iff_mem_imp_mem, LinearMap.mem_ker, LinearMap.toSpanSingleton_apply] using
+    extensionOrderLeftIdeal_le_iff (I := LinearMap.ker (LinearMap.toSpanSingleton UE M m))
+
 variable (Φ hΦ hΦs)
 
 /-- The left ideals `J_N` decrease as `N` grows. -/
