@@ -13,6 +13,7 @@ import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.Topology.Algebra.ProperAction.Basic
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 import TauCeti.Topology.Algebra.GroupAction.LocallyClosedOrbit
@@ -199,14 +200,10 @@ theorem finite_setOf_inter_range_mackeyCoset_nonempty (hV : IsOpen (V : Set G)) 
     (hr : ∀ D, DoubleCoset.mk V U (r D) = D) {S : Set (G ⧸ U)} (hS : IsCompact S) :
     {D : DoubleCoset.Quotient (V : Set G) (U : Set G) |
       (S ∩ range (mackeyCoset (r D) U V)).Nonempty}.Finite := by
-  obtain ⟨T, hT⟩ := hS.elim_finite_subcover (fun D ↦ range (mackeyCoset (r D) U V))
-    (fun D ↦ (isOpenEmbedding_mackeyCoset hV (r D) U).isOpen_range)
-    ((subset_univ S).trans (iUnion_range_mackeyCoset U V r hr).ge)
-  refine T.finite_toSet.subset fun D ⟨t, htS, htD⟩ ↦ ?_
-  obtain ⟨D', hD', ht⟩ := mem_iUnion₂.1 (hT htS)
-  obtain rfl : D = D' := by
-    simpa only [hr] using doubleCosetMk_eq_of_mem_range_mackeyCoset htD ht
-  exact hD'
+  refine (DoubleCoset.finite_image_mk_preimage_mk U hV hS).subset fun D ⟨t, htS, htD⟩ ↦ ?_
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective t
+  exact ⟨g, htS, (doubleCosetMk_eq_of_mem_range_mackeyCoset
+    ⟨QuotientGroup.mk 1, by simp [mackeyCoset_mk]⟩ htD).trans (hr D)⟩
 
 section Embedding
 
