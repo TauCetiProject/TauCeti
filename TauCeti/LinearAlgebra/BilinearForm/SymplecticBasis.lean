@@ -63,9 +63,10 @@ any commutative ring and are stated at that level.
   alternating form on a compatibly graded space has a homogeneous symplectic basis.**
 * `LinearMap.BilinForm.IsAlt.exists_basis_toMatrix_eq_J`: **a nondegenerate alternating form has
   a symplectic basis.**
-* `LinearMap.BilinForm.IsAlt.finrank_ker_mod_two`: for an alternating form on a finite-dimensional
-  vector space, the kernel and ambient space have the same dimension parity, by applying the
+* `LinearMap.BilinForm.IsAlt.even_finrank_range`: an alternating form has even rank, by applying the
   symplectic-basis theorem on a complement of the kernel.
+* `LinearMap.BilinForm.IsAlt.finrank_ker_mod_two`: for an alternating form on a finite-dimensional
+  vector space, the kernel and ambient space have the same dimension parity.
 * `LinearMap.BilinForm.isAlt_of_toMatrix_eq_J`: a form with matrix `Matrix.J` in some basis is
   alternating, over any commutative ring.
 * `LinearMap.BilinForm.nondegenerate_of_toMatrix_eq_J`: a finite basis in which `B` has matrix
@@ -461,14 +462,25 @@ theorem IsAlt.even_finrank : Even (finrank K V) := by
   rw [Module.finrank_eq_two_mul_card_of_basis_sum b]
   exact even_two_mul _
 
+omit [FiniteDimensional K V] hnd in
+/-- **The rank of an alternating form over a field is even.** No finiteness is assumed: for a form
+of infinite rank, the `finrank` of the range is zero. -/
+theorem IsAlt.even_finrank_range : Even (finrank K (LinearMap.range B)) := by
+  obtain ⟨W, hW⟩ := (LinearMap.ker B).exists_isCompl
+  have e : W ≃ₗ[K] LinearMap.range B :=
+    (Submodule.quotientEquivOfIsCompl _ _ hW).symm.trans B.quotKerEquivRange
+  rw [← e.finrank_eq]
+  by_cases hfin : FiniteDimensional K W
+  · exact (hB.restrict W).even_finrank (hB.isRefl.nondegenerate_restrict_of_isCompl_ker hW.symm)
+  · rw [finrank_of_not_finite hfin]
+    exact .zero
+
 omit hnd in
 /-- Over a field, the kernel of an alternating form has the same dimension modulo two as
 the finite-dimensional ambient space. -/
 theorem IsAlt.finrank_ker_mod_two : finrank K (LinearMap.ker B) % 2 = finrank K V % 2 := by
-  obtain ⟨W, hW⟩ := (LinearMap.ker B).exists_isCompl
-  have hAlt := hB.restrict W
-  obtain ⟨n, hn⟩ := hAlt.even_finrank (hB.isRefl.nondegenerate_restrict_of_isCompl_ker hW.symm)
-  have hsum := Submodule.finrank_add_eq_of_isCompl hW
+  obtain ⟨n, hn⟩ := hB.even_finrank_range
+  have hsum := B.finrank_range_add_finrank_ker
   lia
 
 /-- **Every nonzero vector heads a symplectic basis.** For a nondegenerate alternating form on a

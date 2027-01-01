@@ -199,17 +199,6 @@ theorem exists_isLocalDiffeomorph_injective_apply_zero_eq
       simp [Ψ]
     rw [Function.comp_apply, this]
 
-omit [FiniteDimensional ℝ E] in
-/-- The product of the identity on an open set of `V` and the inverse of a partial diffeomorphism of
-`E`, as a partial diffeomorphism of the normed space `V × E`. -/
-private theorem exists_eq_id_prodMap_symm {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    (κ : PartialDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) E E n) {B : Set V} (hB : IsOpen B) :
-    ∃ Ξ : PartialDiffeomorph 𝓘(ℝ, V × E) 𝓘(ℝ, V × E) (V × E) (V × E) n,
-      Ξ.source = B ×ˢ κ.target ∧ Ξ.target = B ×ˢ κ.source ∧ ∀ z, Ξ z = (z.1, κ.symm z.2) := by
-  rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
-  exact ⟨((ContinuousLinearEquiv.refl ℝ V).toPartialDiffeomorph.restrOpen B hB).prod κ.symm,
-    by simp, by simp, fun z ↦ by simp⟩
-
 /-- **Partial diffeomorphisms onto a ball times a vector space.** Let `Φ` be a `C^n` partial
 diffeomorphism (`n ≤ ∞`) from a manifold to a product `V × E` of normed spaces, with `E`
 finite-dimensional, and let `x` be a point of its source. After restricting `Φ` and changing the
@@ -233,8 +222,12 @@ theorem _root_.PartialDiffeomorph.exists_target_eq_ball_prod_univ
   have hκt : κ.target = Euclidean.ball (Φ x).2 r' :=
     radialContractionPartialDiffeomorph_target _ hn hr'
   have hκx : κ (Φ x).2 = (Φ x).2 := radialContractionPartialDiffeomorph_self _ hn hr'
-  obtain ⟨Ξ, hΞs, hΞt, hΞ⟩ :=
-    exists_eq_id_prodMap_symm κ (Metric.isOpen_ball (x := (Φ x).1) (ε := r))
+  let Ξ : PartialDiffeomorph 𝓘(ℝ, V × E) 𝓘(ℝ, V × E) (V × E) (V × E) n :=
+    ((ContinuousLinearEquiv.refl ℝ V).toPartialDiffeomorph.restrOpen (Metric.ball (Φ x).1 r)
+      Metric.isOpen_ball).prodSelf κ.symm
+  have hΞs : Ξ.source = Metric.ball (Φ x).1 r ×ˢ κ.target := by simp [Ξ]
+  have hΞt : Ξ.target = Metric.ball (Φ x).1 r ×ˢ κ.source := by simp [Ξ]
+  have hΞ (z : V × E) : Ξ z = (z.1, κ.symm z.2) := by simp [Ξ]
   refine ⟨Φ.trans Ξ, κ.symm, r, hr, ?_, ?_, ?_, ?_, fun y hy ↦ ?_⟩
   · rw [PartialDiffeomorph.trans_source, hΞs, hκt]
     exact ⟨hx, Metric.mem_ball_self hr, Euclidean.mem_ball_self hr'⟩
