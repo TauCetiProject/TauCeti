@@ -5,13 +5,10 @@ Authors: Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.Topology.Algebra.NonemptyCompacts
 public import TauCeti.Topology.Sets.VietorisTopology
 
-import Mathlib.Analysis.Normed.Module.RCLike.Real
-import Mathlib.Topology.MetricSpace.Closeds
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
@@ -52,8 +49,8 @@ counted by a random measure evaluated at that set.
 * `TauCeti.measurableSet_setOfPred_mem_interior`: in a second-countable `T₁` space with
   measurable open sets, the pairs `(x, K)` with `x` in the interior of `K` form a measurable set
   for the product σ-algebra.
-* `TauCeti.aemeasurable_of_ae_coe_eq_closedBall`: in a real normed space, the radius of a random
-  compact ball about the origin is an almost everywhere measurable function of the ball.
+* `TauCeti.aemeasurable_of_ae_coe_eq_closedBall`: in a pseudometric space, the radius of a random
+  compact ball about a fixed point is an almost everywhere measurable function of the ball.
 * `TauCeti.measurableSet_setOfPred_const_mem_interior`: in a first-countable `T₁` space, the
   nonempty compact sets whose interior contains a given point form a measurable set.
 * `MeasureTheory.Measure.prod_setOf_smul_inter_nonempty` and
@@ -122,33 +119,45 @@ theorem borelSpace_nonemptyCompacts (X : Type*) [TopologicalSpace X] :
     BorelSpace (NonemptyCompacts X) :=
   ⟨compactsMeasurableSpace_def X⟩
 
-/-- **The radius of a random ball is measurable.** In a real normed space, if almost every nonempty
-compact set `K` is the closed ball about the origin with radius `R K`, then `R` is almost everywhere
-measurable. -/
-theorem aemeasurable_of_ae_coe_eq_closedBall {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {Q : Measure (NonemptyCompacts E)} {R : NonemptyCompacts E → ℝ}
-    (hR : ∀ᵐ K : NonemptyCompacts E ∂Q, (K : Set E) = Metric.closedBall 0 (R K)) :
+/-- **The radius of a random ball is measurable.** In a pseudometric space, if almost every nonempty
+compact set `K` is the closed ball about a fixed point `x` with radius `R K`, then `R` is almost
+everywhere measurable. -/
+theorem aemeasurable_of_ae_coe_eq_closedBall {X : Type*} [PseudoMetricSpace X]
+    {Q : Measure (NonemptyCompacts X)} {R : NonemptyCompacts X → ℝ} {x : X}
+    (hR : ∀ᵐ K : NonemptyCompacts X ∂Q, (K : Set X) = Metric.closedBall x (R K)) :
     AEMeasurable R Q := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · have : Subsingleton (NonemptyCompacts E) := ⟨fun K L ↦ SetLike.coe_injective <| by
-      rw [K.nonempty.eq_univ, L.nonempty.eq_univ]⟩
-    exact Subsingleton.measurable.aemeasurable
-  have : BorelSpace (NonemptyCompacts E) := borelSpace_nonemptyCompacts E
-  -- The radius is the Hausdorff distance of the ball to `{0}`.
-  refine ⟨fun K ↦ dist K {0}, (continuous_id.dist continuous_const).measurable, ?_⟩
-  filter_upwards [hR] with K hK
-  have hK₀ : 0 ≤ R K := Metric.nonempty_closedBall.1 (hK ▸ K.nonempty)
-  obtain ⟨y, hy⟩ := exists_norm_eq E hK₀
-  rw [TopologicalSpace.NonemptyCompacts.dist_eq, NonemptyCompacts.coe_singleton]
-  refine le_antisymm ?_ (Metric.hausdorffDist_le_of_mem_dist hK₀ (fun x hx ↦ ⟨0, rfl, ?_⟩) ?_)
-  · rw [← hy, ← dist_zero_right, ← Metric.infDist_singleton]
-    exact Metric.infDist_le_hausdorffDist_of_mem (by simp [hK, hy])
-      (Metric.hausdorffEDist_ne_top_of_nonempty_of_bounded K.nonempty (singleton_nonempty 0)
-        K.isCompact.isBounded Bornology.isBounded_singleton)
-  · rw [hK] at hx
-    exact hx
-  · rintro _ rfl
-    exact ⟨0, by simp [hK, hK₀], by simpa using hK₀⟩
+  have : BorelSpace (NonemptyCompacts X) := borelSpace_nonemptyCompacts X
+  refine (nullMeasurable_of_Iic fun c ↦ ?_).aemeasurable
+  by_cases h : ∃ K₀ : NonemptyCompacts X, (K₀ : Set X) = Metric.closedBall x c ∧ c < R K₀
+  · -- Almost everywhere, `R K ≤ c` if and only if `K` does not contain `closedBall x c`.
+    obtain ⟨K₀, hK₀, hc⟩ := h
+    have hclosed : IsClosed {K : NonemptyCompacts X |
+        ∀ y ∈ Metric.closedBall x c, ∀ ε > 0, ((K : Set X) ∩ Metric.closedBall y ε).Nonempty} := by
+      simp only [ofPred_forall]
+      exact isClosed_iInter fun y ↦ isClosed_iInter fun _ ↦ isClosed_iInter fun ε ↦
+        isClosed_iInter fun _ ↦
+          NonemptyCompacts.isClosed_inter_nonempty_of_isClosed Metric.isClosed_closedBall
+    refine hclosed.measurableSet.compl.nullMeasurableSet.congr (Filter.eventuallyEqSet_iff.2 ?_)
+    filter_upwards [hR] with K hK
+    rw [mem_compl_iff, mem_ofPred_eq, mem_preimage, mem_Iic]
+    refine ⟨fun hKc ↦ not_lt.1 fun hlt ↦ hKc fun y hy ε hε ↦
+      ⟨y, hK ▸ Metric.closedBall_subset_closedBall hlt.le hy, Metric.mem_closedBall_self hε.le⟩,
+      fun hRc hcK ↦ ?_⟩
+    have hcl : IsClosed (K : Set X) := hK ▸ Metric.isClosed_closedBall
+    have hsub : Metric.closedBall x c ⊆ K := fun y hy ↦ hcl.closure_eq ▸
+      (mem_closure_iff_nhds_basis' Metric.nhds_basis_closedBall).2 fun ε hε ↦
+        inter_comm _ _ ▸ hcK y hy ε hε
+    have hKK₀ : K = K₀ := SetLike.coe_injective <| hK₀ ▸
+      (hK.trans_subset (Metric.closedBall_subset_closedBall hRc)).antisymm hsub
+    exact hc.not_ge (hKK₀ ▸ hRc)
+  · -- Almost everywhere, `R K ≤ c` if and only if `K ⊆ closedBall x c`.
+    refine (NonemptyCompacts.isClosed_subsets_of_isClosed (Metric.isClosed_closedBall (x := x)
+      (ε := c))).measurableSet.nullMeasurableSet.congr (Filter.eventuallyEqSet_iff.2 ?_)
+    filter_upwards [hR] with K hK
+    rw [mem_preimage, mem_Iic]
+    exact ⟨fun hKc ↦ not_lt.1 fun hlt ↦ h ⟨K, hKc.antisymm
+      (hK ▸ Metric.closedBall_subset_closedBall hlt.le), hlt⟩,
+      fun hRc ↦ hK.trans_subset (Metric.closedBall_subset_closedBall hRc)⟩
 
 end TauCeti
 

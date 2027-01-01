@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # Mean parallel volumes of balls with random radii
@@ -56,43 +57,39 @@ theorem lintegral_addHaar_closedBall (hf : 0 ≤ᵐ[Q] f) :
   filter_upwards [hf] with a ha
   rw [addHaar_closedBall m 0 ha, ENNReal.ofReal_pow ha, mul_comm]
 
-/-- If the radius has a finite moment of order `d`, where `d` is the dimension, then the mean volume
-of `closedBall 0 (f a) + C` is finite for every bounded set `C`. -/
+/-- For a finite measure `Q`, if the radius has a finite moment of order `d`, where `d` is the
+dimension, then the mean volume of `closedBall 0 (f a) + C` is finite for every bounded set `C`. -/
 theorem lintegral_addHaar_closedBall_add_lt_top [IsFiniteMeasure Q] (hC : IsBounded C)
     (hf : ∫⁻ a, ENNReal.ofReal (f a) ^ finrank ℝ E ∂Q < ∞) :
     ∫⁻ a, m (closedBall 0 (f a) + C) ∂Q < ∞ := by
   obtain ⟨s, hs, hCs⟩ := hC.subset_closedBall_lt 0 0
+  set b : ℝ≥0∞ := 2 ^ (max (finrank ℝ E : ℝ) 1 - 1) * m (ball 0 1)
+  have hb : b ≠ ∞ := ENNReal.mul_ne_top (by simp) measure_ball_lt_top.ne
   have hle (a : α) : m (closedBall 0 (f a) + C) ≤
-      2 ^ finrank ℝ E * m (ball 0 1) *
-        (ENNReal.ofReal (f a) ^ finrank ℝ E + ENNReal.ofReal s ^ finrank ℝ E) := by
+      b * (ENNReal.ofReal (f a) ^ finrank ℝ E + ENNReal.ofReal s ^ finrank ℝ E) := by
     rcases lt_or_ge (f a) 0 with ha | ha
     · simp [closedBall_eq_empty.2 ha]
-    calc m (closedBall 0 (f a) + C) ≤ m (closedBall 0 (f a + s)) := by
-          refine measure_mono (add_subset_iff.2 fun x hx y hy ↦ ?_)
-          rw [mem_closedBall_zero_iff] at hx ⊢
-          exact (norm_add_le x y).trans (add_le_add hx (mem_closedBall_zero_iff.1 (hCs hy)))
+    calc m (closedBall 0 (f a) + C) ≤ m (closedBall 0 (f a + s)) :=
+          measure_mono ((add_subset_add_left hCs).trans_eq
+            (by rw [closedBall_add_closedBall ha hs.le, add_zero]))
       _ = (ENNReal.ofReal (f a) + ENNReal.ofReal s) ^ finrank ℝ E * m (ball 0 1) := by
           rw [addHaar_closedBall m 0 (by positivity), ENNReal.ofReal_pow (by positivity),
             ENNReal.ofReal_add ha hs.le]
-      _ ≤ (2 ^ finrank ℝ E * (ENNReal.ofReal (f a) ^ finrank ℝ E +
-            ENNReal.ofReal s ^ finrank ℝ E)) * m (ball 0 1) := by
+      _ ≤ 2 ^ (max (finrank ℝ E : ℝ) 1 - 1) * (ENNReal.ofReal (f a) ^ finrank ℝ E +
+            ENNReal.ofReal s ^ finrank ℝ E) * m (ball 0 1) := by
           gcongr
-          grw [add_le_add (le_max_left _ (ENNReal.ofReal s))
-            (le_max_right (ENNReal.ofReal (f a)) _), ← two_mul, mul_pow,
-            (pow_left_mono (finrank ℝ E)).map_max]
-          gcongr
-          exact max_le_add_of_nonneg zero_le zero_le
+          simpa only [ENNReal.rpow_natCast] using
+            ENNReal.rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow (ENNReal.ofReal (f a))
+              (ENNReal.ofReal s) (Nat.cast_nonneg (finrank ℝ E))
       _ = _ := by ring
   refine (lintegral_mono hle).trans_lt ?_
-  have hK : (2 : ℝ≥0∞) ^ finrank ℝ E * m (ball 0 1) ≠ ∞ :=
-    ENNReal.mul_ne_top (by simp) measure_ball_lt_top.ne
-  rw [lintegral_const_mul' _ _ hK, lintegral_add_right _ measurable_const, lintegral_const]
-  exact ENNReal.mul_lt_top hK.lt_top (ENNReal.add_lt_top.2 ⟨hf, ENNReal.mul_lt_top
+  rw [lintegral_const_mul' _ _ hb, lintegral_add_right _ measurable_const, lintegral_const]
+  exact ENNReal.mul_lt_top hb.lt_top (ENNReal.add_lt_top.2 ⟨hf, ENNReal.mul_lt_top
     (ENNReal.pow_lt_top ENNReal.ofReal_lt_top) (measure_lt_top Q _)⟩)
 
-/-- **Finiteness of mean parallel volumes of balls.** For a nonempty bounded set `C`, the mean
-volume of `closedBall 0 (f a) + C` is finite if and only if the radius has a finite moment of order
-`d`, where `d` is the dimension. -/
+/-- **Finiteness of mean parallel volumes of balls.** For a finite measure `Q` and a nonempty
+bounded set `C`, the mean volume of `closedBall 0 (f a) + C` is finite if and only if the radius has
+a finite moment of order `d`, where `d` is the dimension. -/
 theorem lintegral_addHaar_closedBall_add_lt_top_iff [IsFiniteMeasure Q] (hC : IsBounded C)
     (hC₀ : C.Nonempty) :
     ∫⁻ a, m (closedBall 0 (f a) + C) ∂Q < ∞ ↔

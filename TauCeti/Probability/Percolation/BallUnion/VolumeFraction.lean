@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Percolation.BallUnion.BooleanLaw
 public import TauCeti.Probability.RandomClosedSet.BooleanModel.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Negative
 import TauCeti.MeasureTheory.Measure.Haar.MeanParallelVolume
 import TauCeti.Probability.Percolation.BallUnion.Covering
 
@@ -17,16 +18,16 @@ A Boolean model in the sense of `TauCeti.IsBooleanModel` has compact grains of f
 volumes. Suppose that almost every grain `K` is the closed ball `closedBall 0 (R K)`. Then the
 radius `R` has a finite moment of order `d`, so a radius law `ν` with `∫ ρ ^ d ν(dρ) = ∞` is not the
 radius law of any such model, although the union of open balls with law `TauCeti.booleanLaw` is
-still defined, and covers `ℝ^d` at every positive intensity. Where both descriptions apply, they
-give a point the same probability of being covered.
+still defined, and almost surely covers `ℝ^d` at every positive intensity. Where both descriptions
+apply and `d ≥ 1`, they give a point the same probability of being covered.
 
 ## Main results
 
 * `TauCeti.IsBooleanModel.lintegral_ofReal_radius_pow_lt_top`: the radius of a Boolean model of
   balls has a finite moment of order `d`.
-* `TauCeti.IsBooleanModel.measure_mem_booleanClosed_eq_booleanLaw`: the volume fraction of a Boolean
-  model of balls is the probability that the union of open balls of the same intensity and radius
-  law covers a given point.
+* `TauCeti.IsBooleanModel.measure_mem_booleanClosed_eq_booleanLaw`: in dimension `d ≥ 1`, the volume
+  fraction of a Boolean model of balls is the probability that the union of open balls of the same
+  intensity and radius law covers a given point.
 
 ## References
 
@@ -89,9 +90,13 @@ theorem measure_mem_booleanClosed_eq_booleanLaw [IsFiniteMeasure Q]
     (Q.map R)).measure_mem_ballUnion_eq_one_sub_expNeg_of_nontrivial x
   rw [lintegral_map' (by fun_prop) hRm, ← hI] at hcov
   simp only [id_eq] at hcov
-  rw [hcov, ← ENNReal.ofReal_toReal (measure_ne_top P _), h.volumeFraction x,
-    ENNReal.ofReal_sub _ (Real.exp_nonneg _), ENNReal.ofReal_one,
-    ← ENNReal.coe_expNeg_ofReal (mul_nonneg h.intensity_pos.le ENNReal.toReal_nonneg),
-    ENNReal.ofReal_mul h.intensity_pos.le, ENNReal.ofReal_toReal hfin, ENNReal.ofReal]
+  calc P {ω | x ∈ (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d)))}
+      = ENNReal.ofReal (1 - Real.exp (-(γ *
+          (∫⁻ K, volume (K : Set (EuclideanSpace ℝ (Fin d))) ∂Q).toReal))) := by
+        rw [← h.volumeFraction x, ENNReal.ofReal_toReal (measure_ne_top P _)]
+    _ = 1 - ENNReal.expNeg (γ.toNNReal * ∫⁻ K, volume (K : Set (EuclideanSpace ℝ (Fin d))) ∂Q) := by
+        rw [← ENNReal.one_sub_expNeg_ofReal, ENNReal.ofReal_mul h.intensity_pos.le,
+          ENNReal.ofReal_toReal hfin, ENNReal.ofNNReal_toNNReal]
+    _ = _ := hcov.symm
 
 end TauCeti.IsBooleanModel

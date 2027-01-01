@@ -183,7 +183,7 @@ example (γ : ℝ≥0) (x : EuclideanSpace ℝ (Fin 2)) :
       1 - ENNReal.expNeg (γ * ENNReal.ofReal Real.pi) := by
   have h := (isPoissonRandomMeasure_booleanLaw 2 γ
     (dirac 1)).measure_mem_ballUnion_eq_one_sub_expNeg x
-  simpa [EuclideanSpace.volume_ball_fin_two, ENNReal.ofReal] using h
+  simpa [EuclideanSpace.volume_ball_fin_two, ENNReal.ofNNReal_toNNReal] using h
 
 /-- Negative control for the covering dichotomy: in dimension `0`, with radius `1` and intensity
 `1`, the balls cover the one-point space with probability `1 - exp (-1)`. -/
