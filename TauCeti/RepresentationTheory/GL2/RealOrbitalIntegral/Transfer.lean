@@ -13,6 +13,8 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Algebra.Order.Interval.Set.Group
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact.Powers
@@ -207,20 +209,12 @@ private theorem contDiffAt_deriv_transferProfile {m n : ℕ∞} (hθ : ContDiffO
     (hmn : m + 1 ≤ n) {p : ℝ × ℝ × ℝ} (hp : p.2.2 ≠ 0) :
     ContDiffAt ℝ m (fun p : ℝ × ℝ × ℝ ↦
       deriv (fun X : ℝ ↦ X • transferProfile θ p.1 X p.2.2) p.2.1) p := by
-  let Q (p : ℝ × ℝ × ℝ) : E := p.2.1 • transferProfile θ p.1 p.2.1 p.2.2
-  have hQ {p : ℝ × ℝ × ℝ} (hp : p.2.2 ≠ 0) : ContDiffAt ℝ n Q p :=
-    ContDiffAt.smul (by fun_prop) (contDiffAt_transferProfile hθ hp)
-  have hn : (n : WithTop ℕ∞) ≠ 0 := by
-    have : n ≠ 0 := (zero_lt_one.trans_le (le_add_self.trans hmn)).ne'
-    exact_mod_cast this
-  have h1 : ContDiffAt ℝ m (fun p ↦ fderiv ℝ Q p (0, 1, 0)) p :=
-    ((hQ hp).fderiv_right (m := m) (mod_cast hmn)).clm_apply contDiffAt_const
-  refine h1.congr_of_eventuallyEq ?_
-  filter_upwards [(isOpen_ne_fun (by fun_prop : Continuous fun p : ℝ × ℝ × ℝ ↦ p.2.2)
-    continuous_const).mem_nhds hp] with q hq
-  have h2 : HasDerivAt (fun X : ℝ ↦ (q.1, X, q.2.2)) ((0 : ℝ), (1 : ℝ), (0 : ℝ)) q.2.1 :=
-    (hasDerivAt_const _ _).prodMk ((hasDerivAt_id _).prodMk (hasDerivAt_const _ _))
-  exact (((hQ hq).differentiableAt hn).hasFDerivAt.comp_hasDerivAt q.2.1 h2).deriv
+  -- In the order `(X, T, n)` this is a partial derivative in the first variable.
+  let σ (p : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ := (p.2.1, p.1, p.2.2)
+  have hσ {k : ℕ∞} {p : ℝ × ℝ × ℝ} : ContDiffAt ℝ k σ p := by fun_prop
+  have h : ContDiffAt ℝ n (fun q : ℝ × ℝ × ℝ ↦ q.1 • transferProfile θ q.2.1 q.1 q.2.2) (σ p) :=
+    contDiffAt_fst.smul (ContDiffAt.comp (σ p) (contDiffAt_transferProfile hθ hp) hσ)
+  exact (h.contDiffAt_deriv_fst (m := m) (mod_cast hmn)).comp p hσ
 
 /-- The derivative of `X F` has integral zero. -/
 private theorem integral_deriv_transferProfile (lam : Measure ℝ) [lam.IsAddHaarMeasure]
@@ -238,9 +232,8 @@ private theorem setIntegral_deriv_transferProfile [CompleteSpace E] (hθ : ContD
   have hc := hasCompactSupport_smul_transferProfile (θ := θ) T n
   have hi := (h.continuous_deriv le_rfl).integrable_of_hasCompactSupport (μ := volume) hc.deriv
   have hd : Disjoint (Ioi y) (Iio (-y)) := Ioi_disjoint_Iio_of_le (neg_le_self hy)
-  rw [setOf_lt_abs, union_comm, setIntegral_union hd measurableSet_Iio hi.integrableOn hi.integrableOn,
-    ← integral_Iic_eq_integral_Iio,
-    hc.integral_Ioi_deriv_eq h y,
+  rw [setOf_lt_abs, union_comm, setIntegral_union hd measurableSet_Iio hi.integrableOn
+    hi.integrableOn, ← integral_Iic_eq_integral_Iio, hc.integral_Ioi_deriv_eq h y,
     hc.integral_Iic_deriv_eq h (-y)]
   simp [smul_add, add_comm]
 
@@ -274,9 +267,8 @@ theorem contDiffOn_ellipticTransfer {m n : ℕ∞} (hθ : ContDiffOn ℝ n θ {0
   have he (i j : Fin 2) : ContDiff ℝ m fun M : Matrix (Fin 2) (Fin 2) ℝ ↦ M i j :=
     (Matrix.entryLinearMap ℝ ℝ i j).toContinuousLinearMap.contDiff
   have hP : ContDiff ℝ m fun M : Matrix (Fin 2) (Fin 2) ℝ ↦ (M.trace, M.skewCoord, M.det) := by
-    simp only [trace_fin_two, skewCoord_def, det_fin_two]
-    exact ((he 0 0).add (he 1 1)).prodMk (((he 1 0).sub (he 0 1)).prodMk
-      (((he 0 0).mul (he 1 1)).sub ((he 0 1).mul (he 1 0))))
+    simp only [trace_fin_two, skewCoord_def]
+    exact ((he 0 0).add (he 1 1)).prodMk (((he 1 0).sub (he 0 1)).prodMk (.matrix_det he))
   intro M hM
   exact ((contDiffAt_deriv_transferProfile hθ hmn (p := (M.trace, M.skewCoord, M.det)) hM).comp M
     hP.contDiffAt).contDiffWithinAt
