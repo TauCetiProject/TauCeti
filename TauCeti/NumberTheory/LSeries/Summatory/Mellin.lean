@@ -9,8 +9,8 @@ public import Mathlib.NumberTheory.LSeries.Basic
 public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.Order.Northcott.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.SummatoryIntegral
 
 /-!
 # Mellin transform of the summatory function of a Dirichlet series
@@ -30,11 +30,7 @@ transform `z / s`. For Tauberian arguments, `TauCeti.logSummatory_nonneg` and
 and `TauCeti.logSummatory_apply_zero` gives the initial value `c 1`.
 
 Unlike Mathlib's `LSeries_eq_mul_integral`, which uses a partial-sum growth bound, the proof here
-integrates the contribution of each index on its own ray and sums the resulting integrals. This
-argument is `TauCeti.hasSum_integral_Ioi_smul`, which holds for any Northcott function and any real
-or complex kernel that is integrable on the rays of the indices, if the integrals of its norm over
-these rays, weighted by the norms of the coefficients, are summable. Here it is applied to the
-identity on `ℕ` and the kernel `x ↦ x ^ (-(s + 1))`.
+integrates the contribution of each index on its own ray and sums the resulting integrals.
 -/
 
 public section
@@ -43,54 +39,125 @@ open Complex MeasureTheory Set
 
 namespace TauCeti.LSeries
 
-/-- The integrand below in the form used by `TauCeti.hasSum_integral_Ioi_smul`. The coefficient at
-index zero does not contribute. -/
-private theorem sum_Icc_mul_cpow (a : ℕ → ℂ) (s : ℂ) (x : ℝ) :
-    (∑ n ∈ Finset.Icc 1 ⌊x⌋₊, a n) * (x : ℂ) ^ (-(s + 1)) =
-      (x : ℂ) ^ (-(s + 1)) • summatory (fun n : ℕ ↦ n) (Function.update a 0 0) x := by
-  rw [summatory_id_eq_sum_Icc (Function.update_self 0 0 a), smul_eq_mul, mul_comm]
-  congr 1
-  exact Finset.sum_congr rfl fun n hn ↦
-    (Function.update_of_ne (Nat.ne_of_gt (Finset.mem_Icc.mp hn).1) 0 a).symm
+/-- The contribution of one positive index to the weighted summatory function. -/
+private noncomputable def summatoryMellinTerm (a : ℕ → ℂ) (s : ℂ) (n : ℕ) : ℝ → ℂ :=
+  if n = 0 then 0 else (Ici (n : ℝ)).indicator fun x ↦ a n * (x : ℂ) ^ (-(s + 1))
 
-private theorem integrableOn_Ioi_max_one_cpow {s : ℂ} (hs : 0 < s.re) (n : ℕ) :
-    IntegrableOn (fun x : ℝ ↦ (x : ℂ) ^ (-(s + 1))) (Ioi (max 1 (n : ℝ))) :=
-  integrableOn_Ioi_cpow_of_lt (by simp; linarith) (zero_lt_one.trans_le (le_max_left _ _))
+private theorem measurable_summatoryMellinTerm (a : ℕ → ℂ) (s : ℂ) (n : ℕ) :
+    Measurable (summatoryMellinTerm a s n) := by
+  by_cases hn : n = 0
+  · rw [summatoryMellinTerm, ite_eq_left hn]
+    exact measurable_const
+  simpa only [summatoryMellinTerm, ite_eq_right hn] using
+    ((measurable_ofReal.pow_const (-(s + 1))).const_mul (a n)).indicator measurableSet_Ici
 
-private theorem integral_Ioi_max_one_cpow_smul (a : ℕ → ℂ) {s : ℂ} (hs : 0 < s.re) (n : ℕ) :
-    (∫ x in Ioi (max 1 (n : ℝ)), (x : ℂ) ^ (-(s + 1))) • Function.update a 0 0 n =
-      _root_.LSeries.term a s n / s := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
+private theorem summatoryMellinTerm_eq_zero (a : ℕ → ℂ) (s : ℂ) {x : ℝ} {n : ℕ}
+    (hn : n ∉ Finset.Icc 1 ⌊x⌋₊) : summatoryMellinTerm a s n x = 0 := by
+  by_cases hn0 : n = 0
+  · simp [summatoryMellinTerm, hn0]
+  have hnx : ¬ (n : ℝ) ≤ x := fun h ↦ hn <| Finset.mem_Icc.mpr
+    ⟨Nat.pos_of_ne_zero hn0, (Nat.le_floor_iff' hn0).mpr h⟩
+  simp [summatoryMellinTerm, hn0, hnx]
+
+private theorem tsum_summatoryMellinTerm (a : ℕ → ℂ) (s : ℂ) (x : ℝ) :
+    ∑' n, summatoryMellinTerm a s n x =
+      (∑ n ∈ Finset.Icc 1 ⌊x⌋₊, a n) * (x : ℂ) ^ (-(s + 1)) := by
+  rw [Finset.sum_mul, tsum_eq_sum (s := Finset.Icc 1 ⌊x⌋₊)
+    fun _ hn ↦ summatoryMellinTerm_eq_zero a s hn]
+  refine Finset.sum_congr rfl fun n hn ↦ ?_
+  obtain ⟨hn, hnx⟩ := Finset.mem_Icc.mp hn
+  have hn0 := Nat.ne_zero_of_lt hn
+  have hx := (Nat.le_floor_iff' hn0).mp hnx
+  simp [summatoryMellinTerm, hn0, hx]
+
+/-- For nonnegative real coefficients at a real parameter, each summand is a nonnegative real. -/
+private theorem summatoryMellinTerm_ofReal_eq_norm {c : ℕ → ℝ} (hc : 0 ≤ c) (σ : ℝ) (n : ℕ)
+    (x : ℝ) :
+    summatoryMellinTerm (fun n ↦ (c n : ℂ)) σ n x =
+      (‖summatoryMellinTerm (fun n ↦ (c n : ℂ)) σ n x‖ : ℂ) := by
+  by_cases hn : n = 0
+  · simp [summatoryMellinTerm, hn]
+  by_cases hx : (n : ℝ) ≤ x
+  · have hx0 : 0 ≤ x := (Nat.cast_nonneg n).trans hx
+    have hreal : (c n : ℂ) * (x : ℂ) ^ (-((σ : ℂ) + 1)) = ((c n * x ^ (-(σ + 1)) : ℝ) : ℂ) := by
+      simp [Complex.ofReal_cpow hx0]
+    have hpos : 0 ≤ c n * x ^ (-(σ + 1)) := mul_nonneg (hc n) (Real.rpow_nonneg hx0 _)
+    simp only [summatoryMellinTerm, hn, ↓reduceIte, indicator_of_mem (mem_Ici.mpr hx), hreal,
+      Complex.norm_real, Real.norm_of_nonneg hpos]
+  · simp [summatoryMellinTerm, hn, hx]
+
+/-- For nonnegative real coefficients at a real parameter, the summands at each point are
+nonnegative reals, so the norm of their sum is the sum of their norms. -/
+private theorem eNorm_tsum_summatoryMellinTerm_of_nonneg {c : ℕ → ℝ} (hc : 0 ≤ c) (σ : ℝ)
+    (x : ℝ) :
+    ‖∑' n, summatoryMellinTerm (fun n ↦ (c n : ℂ)) σ n x‖ₑ =
+      ∑' n, ‖summatoryMellinTerm (fun n ↦ (c n : ℂ)) σ n x‖ₑ := by
+  have hsum : Summable fun n ↦ ‖summatoryMellinTerm (fun n ↦ (c n : ℂ)) σ n x‖ :=
+    summable_of_ne_finset_zero (s := Finset.Icc 1 ⌊x⌋₊) fun _ hn ↦ by
+      rw [summatoryMellinTerm_eq_zero _ _ hn, norm_zero]
+  conv_lhs => enter [1, 1, n]; rw [summatoryMellinTerm_ofReal_eq_norm hc]
+  rw [← Complex.ofReal_tsum, ← ofReal_norm, Complex.norm_real,
+    Real.norm_of_nonneg (tsum_nonneg fun _ ↦ norm_nonneg _),
+    ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ norm_nonneg _) hsum]
+  simp_rw [ofReal_norm]
+
+-- Work on the closed ray during the termwise calculation so that each indicator's support
+-- is contained in the domain, including for `n = 1`.
+private theorem integrableOn_summatoryMellinTerm (a : ℕ → ℂ) {s : ℂ} (hs : 0 < s.re) (n : ℕ) :
+    IntegrableOn (summatoryMellinTerm a s n) (Ici 1) := by
+  by_cases hn : n = 0
+  · rw [summatoryMellinTerm, ite_eq_left hn]
+    exact integrable_zero _ _ _
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast Nat.pos_of_ne_zero hn
+  rw [summatoryMellinTerm, ite_eq_right hn, IntegrableOn,
+    integrable_indicator_iff measurableSet_Ici, IntegrableOn,
+    Measure.restrict_restrict_of_subset (Ici_subset_Ici.mpr hn1)]
+  exact (integrableOn_Ici_iff_integrableOn_Ioi (by finiteness)).mpr
+    ((integrableOn_Ioi_cpow_of_lt (by simp; linarith) (zero_lt_one.trans_le hn1)).const_mul _)
+
+private theorem integral_summatoryMellinTerm (a : ℕ → ℂ) {s : ℂ} (hs : 0 < s.re) (n : ℕ) :
+    ∫ x in Ici (1 : ℝ), summatoryMellinTerm a s n x = _root_.LSeries.term a s n / s := by
+  by_cases hn : n = 0
+  · simp [summatoryMellinTerm, hn]
+  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast Nat.pos_of_ne_zero hn
+  rw [summatoryMellinTerm, ite_eq_right hn, integral_indicator measurableSet_Ici,
+    Measure.restrict_restrict_of_subset (Ici_subset_Ici.mpr hn1), integral_Ici_eq_integral_Ioi,
+    integral_const_mul, integral_Ioi_cpow_of_lt (by simp; linarith) (zero_lt_one.trans_le hn1),
+    _root_.LSeries.term_def, ite_eq_right hn, ofReal_natCast]
   have hexp : -(s + 1) + 1 = -s := by ring
-  rw [max_eq_right hn1, integral_Ioi_cpow_of_lt (by simp; linarith) (zero_lt_one.trans_le hn1),
-    Function.update_of_ne hn, _root_.LSeries.term_of_ne_zero hn, ofReal_natCast, hexp,
-    neg_div_neg_eq, cpow_neg, smul_eq_mul]
-  simp only [div_eq_mul_inv]
-  ring
+  rw [hexp, neg_div_neg_eq, cpow_neg]
+  simp only [div_eq_mul_inv, mul_assoc]
 
-private theorem integral_norm_Ioi_max_one_cpow_mul (a : ℕ → ℂ) {s : ℂ} (hs : 0 < s.re) (n : ℕ) :
-    (∫ x in Ioi (max 1 (n : ℝ)), ‖(x : ℂ) ^ (-(s + 1))‖) * ‖Function.update a 0 0 n‖ =
+private theorem integral_norm_summatoryMellinTerm (a : ℕ → ℂ) {s : ℂ} (hs : 0 < s.re)
+    (n : ℕ) : ∫ x in Ici (1 : ℝ), ‖summatoryMellinTerm a s n x‖ =
       ‖_root_.LSeries.term a s n‖ / s.re := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
+  by_cases hn : n = 0
+  · simp [summatoryMellinTerm, hn]
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast Nat.pos_of_ne_zero hn
+  have heq : (fun x ↦ ‖summatoryMellinTerm a s n x‖) =
+      (Ici (n : ℝ)).indicator fun x ↦ ‖a n‖ * x ^ (-(s.re + 1)) := by
+    funext x
+    by_cases hx : (n : ℝ) ≤ x
+    · simp [summatoryMellinTerm, hn, hx,
+        norm_cpow_eq_rpow_re_of_pos (zero_lt_one.trans_le (hn1.trans hx))]
+    · simp [summatoryMellinTerm, hn, hx]
+  rw [heq, integral_indicator measurableSet_Ici,
+    Measure.restrict_restrict_of_subset (Ici_subset_Ici.mpr hn1), integral_Ici_eq_integral_Ioi,
+    integral_const_mul, integral_Ioi_rpow_of_lt (by linarith) (zero_lt_one.trans_le hn1),
+    _root_.LSeries.norm_term_eq, ite_eq_right hn]
   have hexp : -(s.re + 1) + 1 = -s.re := by ring
-  have hnorm : ∫ x in Ioi (n : ℝ), ‖(x : ℂ) ^ (-(s + 1))‖ = ∫ x in Ioi (n : ℝ), x ^ (-(s.re + 1)) :=
-    setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ by
-      simp [norm_cpow_eq_rpow_re_of_pos (zero_lt_one.trans (hn1.trans_lt hx))]
-  rw [max_eq_right hn1, hnorm, integral_Ioi_rpow_of_lt (by linarith) (zero_lt_one.trans_le hn1),
-    Function.update_of_ne hn, _root_.LSeries.norm_term_eq, ite_eq_right hn, hexp, neg_div_neg_eq,
-    Real.rpow_neg (zero_le_one.trans hn1)]
-  simp only [div_eq_mul_inv]
-  ring
+  rw [hexp, neg_div_neg_eq, Real.rpow_neg (zero_le_one.trans hn1)]
+  simp only [div_eq_mul_inv, mul_assoc]
 
-private theorem summable_integral_norm_Ioi_max_one_cpow {a : ℕ → ℂ} {s : ℂ}
-    (ha : LSeriesSummable a s) (hs : 0 < s.re) :
-    Summable fun n : ℕ ↦
-      (∫ x in Ioi (max 1 (n : ℝ)), ‖(x : ℂ) ^ (-(s + 1))‖) * ‖Function.update a 0 0 n‖ := by
-  simpa only [integral_norm_Ioi_max_one_cpow_mul a hs] using ha.norm.div_const _
+private theorem lintegral_eNorm_summatory_le (a : ℕ → ℂ) {s : ℂ} (hs : 0 < s.re) :
+    (∫⁻ x in Ici (1 : ℝ), ‖(∑ n ∈ Finset.Icc 1 ⌊x⌋₊, a n) * (x : ℂ) ^ (-(s + 1))‖ₑ) ≤
+      ∑' n, ENNReal.ofReal (‖_root_.LSeries.term a s n‖ / s.re) := by
+  simp_rw [← tsum_summatoryMellinTerm]
+  refine (lintegral_mono fun _ ↦ eNorm_tsum_le_tsum_eNorm).trans_eq ?_
+  rw [lintegral_tsum fun n ↦ (measurable_summatoryMellinTerm a s n).eNorm.aemeasurable]
+  congr with n
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm (integrableOn_summatoryMellinTerm a hs n),
+    integral_norm_summatoryMellinTerm a hs n]
 
 /-- For nonnegative real coefficients at a positive real parameter, the absolute Mellin integral
 of the summatory function is the absolute Dirichlet series divided by the parameter, whether or
@@ -102,23 +169,12 @@ theorem lintegral_eNorm_summatory_mul_cpow_of_nonneg {c : ℕ → ℝ} (hc : 0 �
       ‖(∑ n ∈ Finset.Icc 1 ⌊x⌋₊, (c n : ℂ)) * (x : ℂ) ^ (-((σ : ℂ) + 1))‖ₑ) =
       ∑' n, ENNReal.ofReal (‖_root_.LSeries.term (fun n ↦ (c n : ℂ)) σ n‖ / σ) := by
   have hσ' : 0 < (σ : ℂ).re := by simpa using hσ
-  have hnorm {r : ℝ} (hr : 0 ≤ r) : ‖(r : ℂ)‖ₑ = ENNReal.ofReal r := by
-    rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hr]
-  have hsum (x : ℝ) : ‖(∑ n ∈ Finset.Icc 1 ⌊x⌋₊, (c n : ℂ)) * (x : ℂ) ^ (-((σ : ℂ) + 1))‖ₑ =
-      ‖(x : ℂ) ^ (-((σ : ℂ) + 1))‖ₑ *
-        summatory (fun n : ℕ ↦ n) (fun n ↦ ‖Function.update (fun n ↦ (c n : ℂ)) 0 0 n‖ₑ) x := by
-    rw [summatory_id_eq_sum_Icc (by simp), eNorm_mul, mul_comm, ← ofReal_sum,
-      hnorm (Finset.sum_nonneg fun n _ ↦ hc n), ENNReal.ofReal_sum_of_nonneg fun n _ ↦ hc n]
-    congr 1
-    refine Finset.sum_congr rfl fun n hn ↦ ?_
-    rw [Function.update_of_ne (Nat.ne_of_gt (Finset.mem_Icc.mp hn).1), hnorm (hc n)]
-  simp_rw [hsum]
-  rw [lintegral_mul_summatory _ fun n ↦
-    (integrableOn_Ioi_max_one_cpow hσ' n).aestronglyMeasurable.eNorm]
-  refine tsum_congr fun n ↦ ?_
-  rw [← ofReal_integral_norm_eq_lintegral_eNorm (integrableOn_Ioi_max_one_cpow hσ' n),
-    ← ofReal_norm, ← ENNReal.ofReal_mul (integral_nonneg fun _ ↦ norm_nonneg _),
-    integral_norm_Ioi_max_one_cpow_mul _ hσ' n, ofReal_re]
+  rw [← setLIntegral_congr Ioi_ae_eq_Ici.symm]
+  simp_rw [← tsum_summatoryMellinTerm, eNorm_tsum_summatoryMellinTerm_of_nonneg hc]
+  rw [lintegral_tsum fun n ↦ (measurable_summatoryMellinTerm _ _ n).eNorm.aemeasurable]
+  congr with n
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm (integrableOn_summatoryMellinTerm _ hσ' n),
+    integral_norm_summatoryMellinTerm _ hσ' n, ofReal_re]
 
 /-- Absolute convergence of a Dirichlet series at `s` with `0 < Re s` implies absolute
 convergence of the upper Mellin tail of its summatory function at the same parameter. -/
@@ -126,9 +182,11 @@ theorem _root_.LSeriesSummable.integrableOn_summatory_mul_cpow {a : ℕ → ℂ}
     (ha : LSeriesSummable a s) (hs : 0 < s.re) :
     IntegrableOn (fun x : ℝ ↦ (∑ n ∈ Finset.Icc 1 ⌊x⌋₊, a n) * (x : ℂ) ^ (-(s + 1)))
       (Ioi 1) := by
-  simp_rw [sum_Icc_mul_cpow]
-  exact integrableOn_smul_summatory _ (integrableOn_Ioi_max_one_cpow hs)
-    (summable_integral_norm_Ioi_max_one_cpow ha hs)
+  apply (integrableOn_Ici_iff_integrableOn_Ioi (by finiteness)).mp
+  refine ⟨?_, hasFiniteIntegral_iff_eNorm.mpr
+    ((lintegral_eNorm_summatory_le a hs).trans_lt (ha.norm.div_const _).tsum_ofReal_lt_top)⟩
+  simp_rw [← tsum_summatoryMellinTerm]
+  exact (Measurable.tsum fun n ↦ measurable_summatoryMellinTerm a s n).aestronglyMeasurable
 
 /-- The absolute Mellin integral of the summatory function is at most the absolute Dirichlet
 series divided by `Re s`. -/
@@ -136,10 +194,14 @@ theorem _root_.LSeriesSummable.integral_norm_summatory_mul_cpow_le {a : ℕ → 
     (ha : LSeriesSummable a s) (hs : 0 < s.re) :
     (∫ x in Ioi (1 : ℝ), ‖(∑ n ∈ Finset.Icc 1 ⌊x⌋₊, a n) * (x : ℂ) ^ (-(s + 1))‖) ≤
       (∑' n, ‖_root_.LSeries.term a s n‖) / s.re := by
-  simp_rw [sum_Icc_mul_cpow]
-  refine (integral_norm_smul_summatory_le _ (integrableOn_Ioi_max_one_cpow hs)
-    (summable_integral_norm_Ioi_max_one_cpow ha hs)).trans_eq ?_
-  simp_rw [integral_norm_Ioi_max_one_cpow_mul a hs, tsum_div_const]
+  have hi := (integrableOn_Ici_iff_integrableOn_Ioi (by finiteness)).mpr
+    (ha.integrableOn_summatory_mul_cpow hs)
+  have h := lintegral_eNorm_summatory_le a hs
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm hi,
+    ← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) (ha.norm.div_const _),
+    tsum_div_const] at h
+  rw [← integral_Ici_eq_integral_Ioi]
+  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp h
 
 /-- The Mellin integral of a summatory function at a point of absolute convergence with
 positive real part equals the Dirichlet series divided by its parameter. -/
@@ -147,10 +209,12 @@ theorem _root_.LSeriesSummable.integral_summatory_mul_cpow {a : ℕ → ℂ} {s 
     (ha : LSeriesSummable a s) (hs : 0 < s.re) :
     ∫ x in Ioi (1 : ℝ), (∑ n ∈ Finset.Icc 1 ⌊x⌋₊, a n) * (x : ℂ) ^ (-(s + 1)) =
       LSeries a s / s := by
-  simp_rw [sum_Icc_mul_cpow]
-  rw [← (hasSum_integral_Ioi_smul _ (integrableOn_Ioi_max_one_cpow hs)
-    (summable_integral_norm_Ioi_max_one_cpow ha hs)).tsum_eq]
-  simp_rw [integral_Ioi_max_one_cpow_smul a hs, tsum_div_const, LSeries]
+  rw [← integral_Ici_eq_integral_Ioi]
+  simp_rw [← tsum_summatoryMellinTerm]
+  rw [← integral_tsum_of_summable_integral_norm (integrableOn_summatoryMellinTerm a hs) (by
+    simp_rw [integral_norm_summatoryMellinTerm a hs]
+    exact ha.norm.div_const _)]
+  simp_rw [integral_summatoryMellinTerm a hs, tsum_div_const, LSeries]
 
 /-- The Laplace transform of the summatory function in the variable `x = exp u` is the
 Dirichlet series divided by its parameter. -/

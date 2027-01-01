@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.DedekindZeta
-public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
 public import TauCeti.NumberTheory.NumberField.DirichletDensityBounds
 -- `NumberField.Set.HasDirichletDensity` is not exposed and Mathlib exports no lemma unfolding it;
 -- its defining limit is needed to compare it with the logarithmic normalization.
@@ -15,7 +14,6 @@ import TauCeti.Analysis.SpecialFunctions.Log.OneDivSub
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.DedekindZeta.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.DedekindZeta.Tail
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.SummatoryIntegral
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!
@@ -49,10 +47,6 @@ The proof has two inputs, and neither suffices alone.
 * `TauCeti.tendsto_primeIdealZetaSum_univ_atTop`: `P(s) → ∞` as `s → 1⁺`.
 * `TauCeti.tendsto_primeIdealZetaSum_univ_div_log_one_div_sub_one`:
   `P(s) / log (1 / (s - 1)) → 1` as `s → 1⁺`.
-* `TauCeti.hasSum_absNorm_rpow_primes` and
-  `TauCeti.integrableOn_rpow_neg_mul_primeSummatory_inv_absNorm`: for `s > 1`, the series `P(s)`
-  converges to the absolutely convergent integral
-  `(s - 1) ∫_1^∞ t ^ (-s) (∑_{N𝔭 ≤ t} 1 / N𝔭) dt`, by Abel summation.
 * `NumberField.Set.hasDirichletDensity_iff_tendsto_div_log_one_div_sub_one`: a set of primes has
   Dirichlet density `δ` exactly when `P_S(s) / log (1 / (s - 1)) → δ`.
 * `NumberField.Set.isLowerDirichletDensityBound_iff_eventually_lt_div_log_one_div_sub_one` and
@@ -67,8 +61,6 @@ The proof has two inputs, and neither suffices alone.
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter VII, §13.
 * J.-P. Serre, *A Course in Arithmetic*, Chapter VI, §4.1.
-* P. Lebacque, *Generalised Mertens and Brauer–Siegel theorems*, Acta Arith. 130 (2007), §4.1,
-  Proposition 3, for the use of the integral formula for `P(s)`.
 * The same argument (Sharifi, *Algebraic Number Theory*, 7.1.12) is formalized in the
   Birkbeck–Brasca Chebotarev density project, <https://github.com/CBirkbeck/chebotarev-density>
   (Apache-2.0), commit `8575c9df1ae0a61120ab5c964c7911414254bec7`, file
@@ -86,7 +78,7 @@ The proof has two inputs, and neither suffices alone.
 
 public section
 
-open Asymptotics Filter IsDedekindDomain MeasureTheory NumberField
+open Filter Asymptotics IsDedekindDomain NumberField
 open scoped Topology
 
 namespace TauCeti
@@ -188,45 +180,6 @@ theorem tendsto_primeIdealZetaSum_univ_div_log_one_div_sub_one :
     (Real.tendsto_log_one_div_sub_atTop 1)
     ⟨C, hC.mono fun s hs ↦ by linarith [(abs_le.mp hs).2]⟩
     ⟨C, hC.mono fun s hs ↦ by linarith [(abs_le.mp hs).1]⟩
-
-/-! ### The all-prime sum as an integral -/
-
-/-- Twisting the weight `1 / N𝔭` by `N𝔭 ^ (-(s - 1))` gives `N𝔭 ^ (-s)`. -/
-private theorem absNorm_rpow_smul_inv (s : ℝ) (v : HeightOneSpectrum (𝓞 K)) :
-    (Ideal.absNorm v.asIdeal : ℝ) ^ (-(s - 1)) • (Ideal.absNorm v.asIdeal : ℝ)⁻¹ =
-      (Ideal.absNorm v.asIdeal : ℝ) ^ (-s) := by
-  have hN : (0 : ℝ) < Ideal.absNorm v.asIdeal :=
-    zero_lt_two.trans_le (two_le_absNorm_asIdeal_real v)
-  rw [smul_eq_mul, ← div_eq_mul_inv, ← Real.rpow_sub_one hN.ne', neg_sub, sub_sub_cancel_left]
-
-private theorem summable_norm_absNorm_rpow_smul_inv {s : ℝ} (hs : 1 < s) :
-    Summable fun v : HeightOneSpectrum (𝓞 K) ↦
-      ‖(Ideal.absNorm v.asIdeal : ℝ) ^ (-(s - 1)) • (Ideal.absNorm v.asIdeal : ℝ)⁻¹‖ := by
-  simpa only [absNorm_rpow_smul_inv] using (summable_absNorm_rpow_primes_of_one_lt hs).norm
-
-/-- For `s > 1`, `t ↦ t ^ (-s) ∑_{N𝔭 ≤ t} 1 / N𝔭` is integrable on `(1, ∞)`. This is
-`TauCeti.integrableOn_rpow_smul_summatory` for the weight `1 / N𝔭`. -/
-theorem integrableOn_rpow_neg_mul_primeSummatory_inv_absNorm {s : ℝ} (hs : 1 < s) :
-    IntegrableOn (fun t ↦ t ^ (-s) *
-      primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) t) (Set.Ioi 1) := by
-  have hexp : -1 - (s - 1) = -s := by ring
-  simpa only [hexp, smul_eq_mul] using
-    integrableOn_rpow_smul_summatory (fun v : HeightOneSpectrum (𝓞 K) ↦ Ideal.absNorm v.asIdeal)
-      (sub_pos.mpr hs) (summable_norm_absNorm_rpow_smul_inv hs)
-
-/-- For `s > 1`, the series `∑_𝔭 N𝔭 ^ (-s)` converges to
-`(s - 1) ∫_1^∞ t ^ (-s) (∑_{N𝔭 ≤ t} 1 / N𝔭) dt`. This is `TauCeti.hasSum_rpow_neg_smul` for the
-weight `1 / N𝔭`. -/
-theorem hasSum_absNorm_rpow_primes {s : ℝ} (hs : 1 < s) :
-    HasSum (fun v : HeightOneSpectrum (𝓞 K) ↦ (Ideal.absNorm v.asIdeal : ℝ) ^ (-s))
-      ((s - 1) * ∫ t in Set.Ioi 1,
-        t ^ (-s) * primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) t) := by
-  have key := hasSum_rpow_neg_smul (fun v : HeightOneSpectrum (𝓞 K) ↦ Ideal.absNorm v.asIdeal)
-    (fun v hv ↦ by rw [hv, Nat.cast_zero, inv_zero]) (sub_pos.mpr hs)
-    (summable_norm_absNorm_rpow_smul_inv hs)
-  have hexp : -1 - (s - 1) = -s := by ring
-  simp only [absNorm_rpow_smul_inv] at key
-  simpa only [mellinWeightIntegral_def, hexp, smul_eq_mul] using key
 
 end TauCeti
 
