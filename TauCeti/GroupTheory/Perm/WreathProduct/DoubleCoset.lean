@@ -35,7 +35,7 @@ Mackey's formula.
 
 * `TauCeti.WreathProduct.mem_doubleCoset_iff_contingencyTable_eq`: two elements lie in the same
   double coset if and only if their top permutations have the same contingency table.
-* `TauCeti.WreathProduct.mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq`: classification
+* `TauCeti.WreathProduct.mem_doubleCoset_fiberSubgroup_iff_occCount_eq`: classification
   of double cosets for arbitrary colourings.
 * `TauCeti.WreathProduct.fiberSubgroup_inf_map_conj`: the intersection with a conjugate for
   arbitrary colourings.
@@ -117,15 +117,15 @@ theorem contingencyTable_mul_mul {A C : Set ι} {h k : WreathProduct D ι}
 /-- Two elements of a wreath product on a finite index type lie in the same double coset of two
 fibre subgroups if and only if every pair of colours occurs equally often for their top
 permutations. -/
-theorem mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq [Finite ι] {κ κ' : Type*}
+theorem mem_doubleCoset_fiberSubgroup_iff_occCount_eq [Finite ι] {κ κ' : Type*}
     (c : ι → κ) (c' : ι → κ') (g g' : WreathProduct D ι) :
     g' ∈ DoubleCoset.doubleCoset g (fiberSubgroup D c : Set (WreathProduct D ι))
         (fiberSubgroup D c' : Set (WreathProduct D ι)) ↔
-      ∀ b : κ' × κ, Nat.card {x : ι // (c' x, c (g.right x)) = b} =
-        Nat.card {x : ι // (c' x, c (g'.right x)) = b} := by
+      ∀ b : κ' × κ, Function.occCount (fun x ↦ (c' x, c (g.right x))) b =
+        Function.occCount (fun x ↦ (c' x, c (g'.right x))) b := by
   rw [fiberSubgroup_eq_comap c, fiberSubgroup_eq_comap c',
     DoubleCoset.mem_doubleCoset_comap_iff_of_surjective SemidirectProduct.rightHom_surjective]
-  exact TauCeti.mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq c c' g.right g'.right
+  exact TauCeti.mem_doubleCoset_fiberSubgroup_iff_occCount_eq c c' g.right g'.right
 
 /-- Two elements of a wreath product on a finite index type lie in the same double coset of two
 block subgroups if and only if their top permutations have the same contingency table. -/

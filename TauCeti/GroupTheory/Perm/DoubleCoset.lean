@@ -7,10 +7,10 @@ module
 
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Data.Fintype.Fiber.Basic
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 import Mathlib.Data.Set.Card
 import TauCeti.Data.Finite.Equiv
-import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Double cosets of subgroups of permutations preserving colourings
@@ -29,8 +29,8 @@ subgroup preserving `C` is the subgroup preserving a colouring with four colours
 
 ## Main results
 
-* `TauCeti.mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq`: classification of double
-  cosets for arbitrary colourings by the cardinalities of the fibres of the paired colourings.
+* `TauCeti.mem_doubleCoset_fiberSubgroup_iff_occCount_eq`: classification of double
+  cosets for arbitrary colourings by the occurrence counts of the paired colourings.
 * `TauCeti.fiberSubgroup_inf_map_conj`: the intersection with a conjugate for arbitrary colourings.
 * `TauCeti.mem_doubleCoset_iff_contingencyTable_eq`: two permutations lie in the same double coset
   if and only if they have the same contingency table.
@@ -92,23 +92,24 @@ theorem contingencyTable_mem_contingencyTables [Finite ι] (A C : Set ι) (σ : 
   simp only [contingencyTable_def, mem_contingencyTables_iff]
   refine ⟨split (fun x ↦ x ∈ C) (fun x ↦ σ x ∈ A),
     split (fun x ↦ x ∉ C) (fun x ↦ σ x ∈ A), ?_, ?_⟩
-  · rw [Nat.card_subtype_and_comp_perm σ (fun x ↦ x ∈ C),
-      Nat.card_subtype_and_comp_perm σ (fun x ↦ x ∉ C)]
+  · rw [Nat.card_subtype_and_comp_equiv σ (fun x ↦ x ∈ C),
+      Nat.card_subtype_and_comp_equiv σ (fun x ↦ x ∉ C)]
     exact split (fun x ↦ x ∈ A) (fun x ↦ σ.symm x ∈ C)
-  · rw [Nat.card_subtype_and_comp_perm σ
+  · rw [Nat.card_subtype_and_comp_equiv σ
         (fun x ↦ x ∈ C) (fun x ↦ x ∉ A),
-      Nat.card_subtype_and_comp_perm σ
+      Nat.card_subtype_and_comp_equiv σ
         (fun x ↦ x ∉ C) (fun x ↦ x ∉ A)]
     exact split (fun x ↦ x ∉ A) (fun x ↦ σ.symm x ∈ C)
 
-/-- The number of points with a prescribed pair of colours is invariant under multiplication on
+/-- The occurrence count of a prescribed pair of colours is invariant under multiplication on
 the left and on the right by permutations preserving the respective colourings. -/
-theorem natCard_fiber_pair_mul_mul {κ κ' : Type*} {c : ι → κ} {c' : ι → κ'}
+theorem occCount_pair_mul_mul {κ κ' : Type*} {c : ι → κ} {c' : ι → κ'}
     {h k : Equiv.Perm ι} (hh : h ∈ fiberSubgroup c) (hk : k ∈ fiberSubgroup c')
     (σ : Equiv.Perm ι) (b : κ' × κ) :
-    Nat.card {x : ι // (c' x, c ((h * σ * k) x)) = b} =
-      Nat.card {x : ι // (c' x, c (σ x)) = b} :=
-  Nat.card_congr (k.subtypeEquiv fun x ↦ by
+    Function.occCount (fun x ↦ (c' x, c ((h * σ * k) x))) b =
+      Function.occCount (fun x ↦ (c' x, c (σ x))) b := by
+  rw [Function.occCount_def, Function.occCount_def]
+  exact Nat.card_congr (k.subtypeEquiv fun x ↦ by
     simp only [Equiv.Perm.mul_apply, mem_fiberSubgroup.mp hh, mem_fiberSubgroup.mp hk])
 
 /-- The contingency table is invariant under multiplication on the left and on the right by
@@ -123,26 +124,27 @@ theorem contingencyTable_mul_mul {A C : Set ι} {h k : Equiv.Perm ι}
         (if b₂ then σ x ∈ A else σ x ∉ A)} := by
     rw [← natCard_fiber_prop_pair (fun x ↦ x ∈ C) (fun x ↦ (h * σ * k) x ∈ A),
       ← natCard_fiber_prop_pair (fun x ↦ x ∈ C) (fun x ↦ σ x ∈ A)]
-    exact natCard_fiber_pair_mul_mul hh hk σ _
+    have := occCount_pair_mul_mul hh hk σ ((b₁ = true), (b₂ = true))
+    rwa [Function.occCount_def, Function.occCount_def] at this
   simp only [contingencyTable_def, Prod.mk.injEq]
   exact ⟨key true true, key true false, key false true, key false false⟩
 
 /-- Two permutations of a finite type lie in the same double coset of the subgroups preserving two
 colourings if and only if every pair of colours occurs equally often for both. -/
-theorem mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq [Finite ι] {κ κ' : Type*}
+theorem mem_doubleCoset_fiberSubgroup_iff_occCount_eq [Finite ι] {κ κ' : Type*}
     (c : ι → κ) (c' : ι → κ') (σ τ : Equiv.Perm ι) :
     τ ∈ DoubleCoset.doubleCoset σ (fiberSubgroup c : Set (Equiv.Perm ι))
         (fiberSubgroup c' : Set (Equiv.Perm ι)) ↔
-      ∀ b : κ' × κ, Nat.card {x : ι // (c' x, c (σ x)) = b} =
-        Nat.card {x : ι // (c' x, c (τ x)) = b} := by
+      ∀ b : κ' × κ, Function.occCount (fun x ↦ (c' x, c (σ x))) b =
+        Function.occCount (fun x ↦ (c' x, c (τ x))) b := by
   rw [DoubleCoset.mem_doubleCoset]
   constructor
   · rintro ⟨h, hh, k, hk, rfl⟩ b
-    exact (natCard_fiber_pair_mul_mul hh hk σ b).symm
+    exact (occCount_pair_mul_mul hh hk σ b).symm
   · intro hfib
     obtain ⟨ρ, hρ⟩ := Function.exists_perm_of_occCount_eq
       (u := fun x ↦ (c' x, c (σ x))) (v := fun x ↦ (c' x, c (τ x)))
-      (fun b ↦ by simpa only [Function.occCount_def] using hfib b)
+      hfib
     have hρ' (x : ι) : (c' (ρ x), c (τ (ρ x))) = (c' x, c (σ x)) := congrFun hρ x
     let μ : Equiv.Perm ι := τ * ρ * σ⁻¹
     have hμ : μ ∈ fiberSubgroup c := by
@@ -164,7 +166,8 @@ theorem mem_doubleCoset_iff_contingencyTable_eq [Finite ι] (A C : Set ι) (σ �
         (fiberSubgroup (fun x ↦ x ∈ C) : Set (Equiv.Perm ι)) ↔
       contingencyTable A C σ = contingencyTable A C τ := by
   classical
-  rw [mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq]
+  rw [mem_doubleCoset_fiberSubgroup_iff_occCount_eq]
+  simp only [Function.occCount_def]
   have fib (b₁ b₂ : Bool) :
       (Nat.card {x : ι // (x ∈ C, σ x ∈ A) = ((b₁ = true), (b₂ = true))} =
         Nat.card {x : ι // (x ∈ C, τ x ∈ A) = ((b₁ = true), (b₂ = true))}) ↔
@@ -321,7 +324,7 @@ theorem natCard_fiber_prop_pair_inverse (A C : Set ι) (σ : Equiv.Perm ι) (b�
       Nat.card {x : ι // (if b₂ then x ∈ C else x ∉ C) ∧
         (if b₁ then σ x ∈ A else σ x ∉ A)} := by
   rw [natCard_fiber_prop_pair (fun x ↦ x ∈ A) (fun x ↦ σ.symm x ∈ C),
-    Nat.card_subtype_and_comp_perm σ (fun x ↦ if b₂ then x ∈ C else x ∉ C)
+    Nat.card_subtype_and_comp_equiv σ (fun x ↦ if b₂ then x ∈ C else x ∉ C)
       (fun x ↦ if b₁ then x ∈ A else x ∉ A)]
 
 /-- The points of `A` whose preimage under `σ` lies in `C` are counted by the first entry of the

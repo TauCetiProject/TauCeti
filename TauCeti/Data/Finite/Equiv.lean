@@ -69,8 +69,8 @@ theorem card_subtype_equiv_apply_eq {α β : Type*} [Finite α]
 
 /-- The points satisfying `p` whose image under `σ` satisfies `q` are as many as the
 points satisfying `q` whose preimage satisfies `p`. -/
-theorem card_subtype_and_comp_perm {ι : Type*} (σ : Equiv.Perm ι) (p q : ι → Prop) :
-    Nat.card {x : ι // p x ∧ q (σ x)} = Nat.card {x : ι // q x ∧ p (σ.symm x)} :=
+theorem card_subtype_and_comp_equiv {α β : Type*} (σ : α ≃ β) (p : α → Prop) (q : β → Prop) :
+    Nat.card {x : α // p x ∧ q (σ x)} = Nat.card {y : β // q y ∧ p (σ.symm y)} :=
   Nat.card_congr (σ.subtypeEquiv fun x ↦ by simp [and_comm])
 
 /-- The fibre of a pair of Boolean indicators at given Boolean values consists of the points on
