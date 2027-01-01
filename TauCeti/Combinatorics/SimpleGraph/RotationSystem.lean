@@ -14,6 +14,7 @@ public import TauCeti.Combinatorics.Graph.Isomorphism.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Maps
 public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
+import TauCeti.Combinatorics.Graph.Simple
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Finite
 import TauCeti.Data.Setoid.Basic
@@ -151,14 +152,6 @@ theorem faceCount_rotationMap :
     (G.rotationMap σ).faceCount = orbitCount (σ * G.dartReversal) := by
   rw [CombinatorialMap.faceCount_def, CombinatorialMap.facePerm_def, rotationMap_σ, rotationMap_α]
 
-private lemma edgeSet_induce_ofSimpleGraph_support (G : SimpleGraph V) :
-    ((Graph.ofSimpleGraph G).induce G.support).edgeSet = G.edgeSet := by
-  ext e
-  rw [Graph.edgeSet_induce]
-  refine ⟨fun ⟨_, _, h, _⟩ ↦ h.2, fun he ↦ ?_⟩
-  induction e using Sym2.ind with
-  | _ u v => exact ⟨u, v, ⟨rfl, he⟩, ⟨v, he⟩, ⟨u, he.symm⟩⟩
-
 namespace IsRotationSystem
 
 /-- Two darts start at the same vertex of the map of a rotation system iff they start at the same
@@ -187,6 +180,7 @@ theorem coe_vertexEquiv_vertexOf (h : G.IsRotationSystem σ) (d : G.Dart) :
 
 /-- The map of a rotation system has as many vertices as the graph has vertices that are not
 isolated. -/
+@[simp]
 theorem vertexCount_rotationMap (h : G.IsRotationSystem σ) :
     (G.rotationMap σ).vertexCount = G.support.ncard := by
   rw [← CombinatorialMap.natCard_vertex, ← Nat.card_coe_set_eq]
@@ -197,8 +191,7 @@ joins the corresponding vertices. -/
 theorem isLink_rotationMap_iff (h : G.IsRotationSystem σ) {a b : G.Dart} :
     (G.rotationMap σ).multigraph.IsLink ((G.rotationMap σ).edgeOf d)
       ((G.rotationMap σ).vertexOf a) ((G.rotationMap σ).vertexOf b) ↔ d.edge = s(a.fst, b.fst) := by
-  rw [((G.rotationMap σ).isLink_edgeOf d).isLink_iff, show d.edge = s(d.fst, d.snd) from rfl,
-    Sym2.eq_iff]
+  rw [((G.rotationMap σ).isLink_edgeOf d).isLink_iff, ← d.sym2Mk_fst_snd, Sym2.eq_iff]
   simp only [h.vertexOf_rotationMap_eq_iff, rotationMap_α, dartReversal_apply, Dart.symm_toProd,
     Prod.fst_swap]
 
@@ -223,7 +216,7 @@ noncomputable def multigraphIso (h : G.IsRotationSystem σ) :
   vertexEquiv := (Equiv.subtypeUnivEquiv fun _ ↦ by simp).trans h.vertexEquiv
   edgeEquiv := (Equiv.subtypeUnivEquiv fun _ ↦ by simp).trans <|
     (G.rotationMapEdgeEquiv σ).trans <| Equiv.subtypeEquivRight fun e ↦
-      (Set.ext_iff.1 (edgeSet_induce_ofSimpleGraph_support G) e).symm
+      (Set.ext_iff.1 (Graph.edgeSet_induce_support_ofSimpleGraph G) e).symm
   map_isLink_iff e x y := h.isLink_induce_support_iff e.val x.val y.val
 
 @[simp]
@@ -238,6 +231,7 @@ theorem coe_multigraphIso_edgeEquiv (h : G.IsRotationSystem σ)
 
 /-- Two darts lie in the same component of the map of a rotation system iff their vertices are
 joined by a walk. -/
+@[simp]
 theorem componentOf_rotationMap_eq_iff (h : G.IsRotationSystem σ) :
     (G.rotationMap σ).componentOf d = (G.rotationMap σ).componentOf d' ↔
       G.Reachable d.fst d'.fst := by

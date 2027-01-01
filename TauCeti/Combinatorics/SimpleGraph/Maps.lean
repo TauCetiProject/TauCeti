@@ -359,7 +359,6 @@ theorem symm_mapDart_mapDart {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g
   exact Hom.mapDart_id d
 
 /-- The bijection of darts induced by an isomorphism of simple graphs. -/
-@[expose]
 def dartEquiv {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) : G.Dart ≃ H.Dart where
   toFun := e.toHom.mapDart
   invFun := e.symm.toHom.mapDart
@@ -375,6 +374,15 @@ theorem dartEquiv_apply {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (
 theorem dartEquiv_symm {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
     e.dartEquiv.symm = e.symm.dartEquiv :=
   (rfl)
+
+@[simp]
+theorem dartEquiv_refl {G : SimpleGraph V} : (Iso.refl : G ≃g G).dartEquiv = Equiv.refl _ :=
+  Equiv.ext fun _ ↦ (rfl)
+
+@[simp]
+theorem dartEquiv_comp {X : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {I : SimpleGraph X}
+    (e : G ≃g H) (f : H ≃g I) : (f.comp e).dartEquiv = e.dartEquiv.trans f.dartEquiv :=
+  Equiv.ext fun _ ↦ (rfl)
 
 /-- The tail of the image of a dart under an isomorphism. -/
 theorem fst_dartEquiv_apply {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (d : G.Dart) :

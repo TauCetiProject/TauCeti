@@ -42,6 +42,8 @@ induced subgraph predicates, simplicity, and edge-set finiteness, along with can
   simple graph.
 * `Graph.ofSimpleGraphEdgeSetEquiv`: actual edges of the multigraph built from a simple graph
   are the edges of that simple graph.
+* `Graph.edgeSet_induce_support_ofSimpleGraph`: restricting the multigraph of a simple graph to
+  its support keeps every edge.
 * `Graph.ofSimpleGraphToSimpleGraphIso`: the canonical multigraph isomorphism from the graph
   reconstructed from the underlying simple graph to the original simple multigraph.
 * `Graph.Iso.toSimpleGraphIso`: an arbitrary multigraph isomorphism induces an isomorphism of
@@ -165,6 +167,16 @@ simple graph. -/
 def ofSimpleGraphEdgeSetEquiv {α : Type*} (H : SimpleGraph α) :
     (ofSimpleGraph H).edgeSet ≃ H.edgeSet :=
   Equiv.subtypeEquivRight fun _ ↦ by rw [edgeSet_ofSimpleGraph]
+
+/-- Restricting the multigraph of a simple graph to the support of the graph keeps every edge. -/
+@[simp]
+theorem edgeSet_induce_support_ofSimpleGraph {α : Type*} (H : SimpleGraph α) :
+    E((ofSimpleGraph H).induce H.support) = H.edgeSet := by
+  ext e
+  rw [edgeSet_induce]
+  refine ⟨fun ⟨_, _, h, _⟩ ↦ h.2, fun he ↦ ?_⟩
+  induction e using Sym2.ind with
+  | _ u v => exact ⟨u, v, ⟨rfl, he⟩, ⟨v, he⟩, ⟨u, he.symm⟩⟩
 
 /-- The edge equivalence `Graph.ofSimpleGraphEdgeSetEquiv` does not change the underlying
 unordered pair. -/

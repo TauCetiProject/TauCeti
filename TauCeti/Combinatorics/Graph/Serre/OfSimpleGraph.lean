@@ -339,16 +339,23 @@ def toSerreGraphAut : (G ≃g G) →* G.toSerreGraph.Aut where
   toFun φ :=
     { equivV := φ.toEquiv
       equivE := φ.dartEquiv
-      map_src := fun _ => rfl
-      map_rev := fun _ => rfl }
-  map_one' := SerreGraph.Iso.ext (fun _ => rfl) fun _ => rfl
-  map_mul' _ _ := SerreGraph.Iso.ext (fun _ => rfl) fun _ => rfl
+      map_src := fun _ => by
+        rw [Iso.dartEquiv_apply]
+        rfl
+      map_rev := fun _ => by
+        rw [Iso.dartEquiv_apply, Iso.dartEquiv_apply]
+        rfl }
+  map_one' := SerreGraph.Iso.ext (fun _ => rfl) fun e =>
+    DFunLike.congr_fun (Iso.dartEquiv_refl (G := G)) e
+  map_mul' φ ψ := SerreGraph.Iso.ext (fun _ => rfl) fun e =>
+    DFunLike.congr_fun (Iso.dartEquiv_comp ψ φ) e
 
 @[simp] theorem toSerreGraphAut_equivV (φ : G ≃g G) :
     (G.toSerreGraphAut φ).equivV = φ.toEquiv := (rfl)
 
 @[simp] theorem toSerreGraphAut_equivE_apply (φ : G ≃g G) (e : G.Dart) :
-    (G.toSerreGraphAut φ).equivE e = φ.toHom.mapDart e := (rfl)
+    (G.toSerreGraphAut φ).equivE e = φ.toHom.mapDart e :=
+  Iso.dartEquiv_apply φ e
 
 end SimpleGraph
 
