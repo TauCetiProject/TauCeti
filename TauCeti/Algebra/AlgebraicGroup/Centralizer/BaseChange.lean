@@ -26,6 +26,8 @@ corresponding point of `G_S` to centralize `L_S`, because `A ⊗[S] (S ⊗[R] C)
 
 * `BialgHom.baseChangePointsMulEquiv_mem_centralizerPointsSubgroup_iff`: the comparison of points.
 * `BialgHom.baseChangeHopfIdeal_centralizerHopfIdeal`: the equality of Hopf ideals.
+* `TauCeti.HopfIdeal.baseChangeHopfIdeal_centralizerHopfIdeal_mkBialgHom`: the same for a closed
+  subgroup given by its defining ideal.
 
 ## References
 
@@ -93,3 +95,31 @@ theorem baseChangeHopfIdeal_centralizerHopfIdeal (π : H →ₐc[R] C) :
       (baseChangePointsMulEquiv_mem_centralizerPointsSubgroup_iff π g).symm
 
 end BialgHom
+
+namespace TauCeti.HopfIdeal
+
+open BialgHom
+
+universe u v w
+
+/-- **The centralizer of a closed subgroup commutes with base change.** Let `L` be the closed
+subgroup of `G` cut out by `I`. The base change to `S` of the centralizer of `L` is the centralizer
+of the closed subgroup `L_S` of `G_S`, which is cut out by the base change of `I`.
+
+This is not a `simp` lemma: `BialgHom.baseChangeHopfIdeal_centralizerHopfIdeal` already rewrites the
+left-hand side, to the centralizer of the base change of the quotient map. -/
+theorem baseChangeHopfIdeal_centralizerHopfIdeal_mkBialgHom {R : Type u} {S : Type w} [CommRing R]
+    [CommRing S] [Algebra R S] {H : CommHopfAlgCat.{v} R} (I : HopfIdeal R H)
+    [Module.Projective R (H ⧸ I.toIdeal)]
+    [Module.Projective S (S ⊗[R] H ⧸ (CommHopfAlgCat.baseChangeHopfIdeal (K := S) I).toIdeal)] :
+    CommHopfAlgCat.baseChangeHopfIdeal (K := S) (H := H)
+        (centralizerHopfIdeal (Bialgebra.Quotient.mkBialgHom I.toIdeal)) =
+      centralizerHopfIdeal (Bialgebra.Quotient.mkBialgHom
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := S) I).toIdeal) := by
+  have hker := CommHopfAlgCat.baseChangeHopfIdeal_kerOfSurjective (K := S) (H := H)
+    (Bialgebra.Quotient.mkBialgHom I.toIdeal) (Bialgebra.Quotient.mkBialgHom_surjective _)
+  rw [kerOfSurjective_mkBialgHom] at hker
+  rw [baseChangeHopfIdeal_centralizerHopfIdeal,
+    centralizerHopfIdeal_mkBialgHom_of_kerOfSurjective_eq hker.symm]
+
+end TauCeti.HopfIdeal
