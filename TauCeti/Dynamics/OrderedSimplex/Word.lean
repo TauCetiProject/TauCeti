@@ -255,6 +255,22 @@ theorem fst_add_three_le_two_mul_exp_wordDelay {u : List (ℕ × Fin d)} {a : �
   rw [Real.exp_log (by positivity)] at h
   linarith
 
+/-- For `0 ≤ σ`, on the ordered simplex, the real weight of a word is at most the product
+of bounds for its letters. -/
+theorem exp_neg_mul_wordDelay_le_prod {σ : ℝ} (hσ : 0 ≤ σ) (u : List (ℕ × Fin d))
+    {x : Fin d → ℝ} (hx : x ∈ orderedSimplex d) :
+    Real.exp (-σ * wordDelay u x) ≤
+      (u.map fun a => (((a.1 : ℝ) + 3) / 2) ^ (-σ)).prod := by
+  induction u generalizing x with
+  | nil => simp
+  | cons a u ih =>
+    have hbranch : Real.exp (-σ * branchDelay a x) ≤ (((a.1 : ℝ) + 3) / 2) ^ (-σ) := by
+      have h := norm_branchWeight_le a (s := (σ : ℂ)) (by simpa using hσ) hx
+      rwa [norm_branchWeight, Complex.ofReal_re] at h
+    simp only [wordDelay_cons, mul_add, Real.exp_add, List.map_cons, List.prod_cons]
+    exact mul_le_mul hbranch (ih (branchMap_mem_orderedSimplex a hx)) (Real.exp_pos _).le
+      (by positivity)
+
 /-! ### The homogeneous meaning of the delay -/
 
 /-- The linear map `γ_u = γ_{a_m} ⋯ γ_{a₁}` of the word `u = [a₁, …, a_m]`, where the letter
