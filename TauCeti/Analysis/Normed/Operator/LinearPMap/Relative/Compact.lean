@@ -402,7 +402,7 @@ theorem IsRelativelyCompact.exists_isCompactOperator_compResolvent
   by_cases hz : z ∈ A.continuousResolventSet
   · obtain ⟨_, hK⟩ := (isRelativelyCompact_iff_exists_isCompactOperator hz).1 hV
     exact hK
-  · refine ⟨0, isCompactOperator_zero, fun y ↦ ?_⟩
+  · refine ⟨0, by rw [FunLike.coe_zero]; exact isCompactOperator_zero, fun y ↦ ?_⟩
     rw [← compResolvent_apply hV.domain_le,
       compResolvent_of_notMem_continuousResolventSet hV.domain_le hz, LinearMap.zero_apply,
       _root_.zero_apply]
@@ -418,8 +418,9 @@ theorem IsRelativelyCompact.isCompactOperator_resolvent_add_sub {V : E →ₗ.[�
     IsCompactOperator ((A + V).resolvent z - A.resolvent z) := by
   obtain ⟨h, hc⟩ := (isRelativelyCompact_iff_isCompactOperator_compResolvent hz).1 hV
   have heq : ⇑((A + V).resolvent z - A.resolvent z) =
-      (A + V).resolvent z ∘ compResolvent h z :=
-    funext fun y ↦ resolvent_add_sub_apply h hz hz' y
+      (A + V).resolvent z ∘ compResolvent h z := by
+    ext y
+    rw [_root_.sub_apply, Function.comp_apply, resolvent_add_sub_apply h hz hz' y]
   rw [heq]
   exact hc.clm_comp ((A + V).resolvent z)
 

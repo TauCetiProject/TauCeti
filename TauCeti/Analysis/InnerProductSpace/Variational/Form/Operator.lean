@@ -179,7 +179,7 @@ theorem neg_mul_norm_sq_le_inner_formOperator (hB : IsCoercive B) (hJ : DenseRan
 /-- **`-c` is a resolvent point of the form operator.** -/
 theorem neg_mem_continuousResolventSet_formOperator (hB : IsCoercive B) (hJ : DenseRange J) :
     -c ∈ (hB.formOperator J c).continuousResolventSet := by
-  rw [formOperator_def, TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff, neg_add_cancel,
+  rw [formOperator_def, LinearPMap.mem_continuousResolventSet_subScalar_iff, neg_add_cancel,
     ← neg_zero, mem_continuousResolventSet_neg_iff]
   exact hB.zero_mem_continuousResolventSet_formGenerator hJ
 
@@ -284,7 +284,7 @@ theorem mem_spectrum_formOperator_iff (hB : IsCoercive B) (hJc : IsCompactOperat
   · -- Otherwise the spectrum of `S⁻¹ - c` at `μ` is that of `S⁻¹` at `μ + c`, which for the
     -- compact operator `S` is the eigenvalue `(μ + c)⁻¹` of `S`.
     rw [LinearPMap.mem_spectrum_iff, formOperator_def, formGenerator_def, neg_neg,
-      TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff, ← LinearPMap.mem_spectrum_iff,
+      LinearPMap.mem_continuousResolventSet_subScalar_iff, ← LinearPMap.mem_spectrum_iff,
       ContinuousLinearMap.mem_spectrum_inverse_toPMap_top_iff_hasEigenvalue _
         (hB.formSolutionOperator_injective hJ) (hB.isCompactOperator_formSolutionOperator hJc),
       hB.hasEigenvalue_formSolutionOperator_iff J hμ]

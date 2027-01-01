@@ -119,19 +119,24 @@ theorem isUnit_one_sub_iff_injective (hK : IsCompactOperator K) :
       rw [← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self]
   intro h
   -- By Riesz's theorem `1 - K` is bijective. It is bounded below, so its inverse is continuous.
-  let e : E ≃ₗ[𝕜] E := .ofBijective ((1 - K : E →L[𝕜] E) : E →ₗ[𝕜] E)
-    (hK.bijective_one_sub_iff_injective.2 h)
-  have he (x : E) : (1 - K : E →L[𝕜] E) (e.symm x) = x := e.apply_symm_apply x
-  obtain ⟨c, hc, hbound⟩ := hK.exists_pos_mul_norm_le_of_disjoint_ker (M := ⊤) isClosed_univ
-    (by rw [LinearMap.ker_eq_bot.2 h]; exact disjoint_bot_left)
+  let e : E ≃ₗ[𝕜] E := .ofBijective ((1 - K : E →L[𝕜] E) : E →ₗ[𝕜] E) <| by
+    rw [ContinuousLinearMap.coe_coe]
+    exact hK.bijective_one_sub_iff_injective.2 h
+  have he (x : E) : e x = (1 - K : E →L[𝕜] E) x := by
+    rw [LinearEquiv.ofBijective_apply, ContinuousLinearMap.coe_coe]
+  obtain ⟨c, hc, hbound⟩ := hK.exists_pos_mul_norm_le_of_disjoint_ker (M := ⊤) isClosed_univ (by
+    rw [LinearMap.ker_eq_bot.2 (by rwa [ContinuousLinearMap.coe_coe])]
+    exact disjoint_bot_left)
   let S : E →L[𝕜] E := (e.symm : E →ₗ[𝕜] E).mkContinuous c⁻¹ fun x ↦ by
-    rw [inv_mul_eq_div, le_div_iff₀' hc]
-    simpa only [LinearEquiv.coe_toLinearMap, he] using hbound (e.symm x) mem_top
+    rw [LinearEquiv.coe_toLinearMap, inv_mul_eq_div, le_div_iff₀' hc]
+    simpa only [← he, e.apply_symm_apply] using hbound (e.symm x) mem_top
+  have hS (x : E) : S x = e.symm x := by
+    rw [LinearMap.mkContinuous_apply, LinearEquiv.coe_toLinearMap]
   refine isUnit_iff_exists.2 ⟨S, ?_, ?_⟩
   · ext x
-    exact he x
+    rw [mul_apply_eq_comp, one_apply_eq_self, hS, ← he, e.apply_symm_apply]
   · ext x
-    exact e.symm_apply_apply x
+    rw [mul_apply_eq_comp, one_apply_eq_self, hS, ← he, e.symm_apply_apply]
 
 /-- **The Fredholm alternative for compact operators on a normed space.** A nonzero scalar lies in
 the spectrum of a compact operator exactly when it is an eigenvalue. Mathlib's
@@ -216,6 +221,8 @@ theorem eventually_mem_spectrum_real_imp_eq {E : Type*} [NormedAddCommGroup E] [
     (hμ : μ ≠ 0) : ∀ᶠ y in 𝓝 μ, y ∈ spectrum ℝ T → y = μ :=
   ((Complex.continuous_ofReal.tendsto μ).eventually
     (hT.eventually_mem_spectrum_imp_eq (Complex.ofReal_ne_zero.2 hμ))).mono
-    fun _ hy hmem ↦ Complex.ofReal_injective (hy ((spectrum.algebraMap_mem_iff ℂ).2 hmem))
+    fun _ hy hmem ↦ Complex.ofReal_injective <| hy <| by
+      rw [← Complex.coe_algebraMap]
+      exact (spectrum.algebraMap_mem_iff ℂ).2 hmem
 
 end IsCompactOperator

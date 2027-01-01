@@ -62,7 +62,9 @@ theorem smulSub_resolvent (hz : z ∈ A.continuousResolventSet) (w : 𝕜) (y : 
 domain of `A`; its inverse is the shift `z I - A`. -/
 noncomputable def resolventEquivDomain (hz : z ∈ A.continuousResolventSet) :
     X ≃ₗ[𝕜] A.domain :=
-  .ofLinearMap ((A.resolvent z : X →ₗ[𝕜] X).codRestrict A.domain (A.resolvent_mem_domain z))
+  .ofLinearMap ((A.resolvent z : X →ₗ[𝕜] X).codRestrict A.domain fun y ↦ by
+      rw [ContinuousLinearMap.coe_coe]
+      exact A.resolvent_mem_domain z y)
     (A.smulSub z)
     (LinearMap.ext fun x ↦ Subtype.ext (by simp [resolvent_smul_sub_apply hz x]))
     (LinearMap.ext fun y ↦ by

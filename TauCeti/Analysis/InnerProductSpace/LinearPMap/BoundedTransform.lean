@@ -233,9 +233,7 @@ omit [CompleteSpace H] in
 private theorem isCompactOperator_bjMulRes (h : A.HasCompactResolvent) (r : ℝ) :
     IsCompactOperator ⇑(bjMulRes A r) := by
   rw [bjMulRes, FunLike.coe_smul, FunLike.coe_add]
-  exact (compactOperator (RingHom.id ℂ) H H).smul_mem _
-    ((compactOperator (RingHom.id ℂ) H H).add_mem
-      (h.isCompactOperator_resolvent _) (h.isCompactOperator_resolvent _))
+  exact ((h.isCompactOperator_resolvent _).add (h.isCompactOperator_resolvent _)).smul _
 
 private theorem continuous_bjMulRes (hA : IsSelfAdjoint A) : Continuous (bjMulRes A) := by
   have hcont_pos : Continuous fun r ↦ A.resolvent (Complex.I * bjShift r) :=
@@ -357,8 +355,10 @@ private theorem commutator_boundedTransform_eq_integral (h : A.HasCompactResolve
       ((lam k / Real.sqrt (1 + lam k ^ 2) : ℝ) : ℂ) • b k :=
     A.boundedTransform_apply_of_apply_eq_smul hA ⟨_, (hb k).1⟩ (hb k).2
   have hL_comm : ⟪b i, (∫ r in Ioi (0 : ℝ), bjIntegrand A T r) (b j)⟫_ℂ =
-      ∫ r in Ioi (0 : ℝ), ⟪b i, bjIntegrand A T r (b j)⟫_ℂ :=
-    (((innerSL ℂ (b i)).comp (ContinuousLinearMap.apply ℂ H (b j))).integral_comp_comm hint).symm
+      ∫ r in Ioi (0 : ℝ), ⟪b i, bjIntegrand A T r (b j)⟫_ℂ := by
+    simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
+      innerSL_apply_apply] using
+      (((innerSL ℂ (b i)).comp (ContinuousLinearMap.apply ℂ H (b j))).integral_comp_comm hint).symm
   have hinner (r : ℝ) (hr : 0 < r) : ⟪b i, bjIntegrand A T r (b j)⟫_ℂ =
       (bjKernel (lam i) r - bjKernel (lam j) r) * ⟪b i, T (b j)⟫_ℂ := by
     rw [bjIntegrand, _root_.smul_apply, ← Complex.coe_smul, inner_smul_right,
@@ -384,15 +384,22 @@ theorem isCompactOperator_commutator_boundedTransform (h : A.HasCompactResolvent
     {T C : H →L[ℂ] H} (hTC : SylvesterEquation A A T C) :
     IsCompactOperator ⇑(A.boundedTransform hA * T - T * A.boundedTransform hA) := by
   rw [commutator_boundedTransform_eq_integral hA h hTC]
-  refine MeasureTheory.integral_mem_of_isClosed (K := compactOperator (RingHom.id ℂ) H H)
-    isClosed_setOfPred_isCompactOperator
-    (Filter.Eventually.of_forall fun r ↦ ?_)
+  -- Membership in the submodule `compactOperator` is compactness by definition.
+  have hmem (S : H →L[ℂ] H) : S ∈ compactOperator (RingHom.id ℂ) H H ↔ IsCompactOperator S :=
+    Iff.rfl
+  have hset : (compactOperator (RingHom.id ℂ) H H : Set (H →L[ℂ] H)) =
+      {S : H →L[ℂ] H | IsCompactOperator S} := Set.ext hmem
+  have hclosed : _root_.IsClosed (compactOperator (RingHom.id ℂ) H H : Set (H →L[ℂ] H)) := by
+    rw [hset]
+    exact isClosed_setOfPred_isCompactOperator
+  refine (hmem _).1 <| MeasureTheory.integral_mem_of_isClosed hclosed
+    (Filter.Eventually.of_forall fun r ↦ (hmem _).2 ?_)
   have hcomm : IsCompactOperator ⇑(bjMulRes A r * T - T * bjMulRes A r) := by
     rw [FunLike.coe_sub]
     exact ((isCompactOperator_bjMulRes h r).mul_right T).sub
       ((isCompactOperator_bjMulRes h r).mul_left T)
-  rw [bjIntegrand, ← Complex.coe_smul]
-  exact (compactOperator (RingHom.id ℂ) H H).smul_mem _ hcomm
+  rw [bjIntegrand, FunLike.coe_smul]
+  exact hcomm.smul _
 
 /-- **Baaj–Julg norm estimate.** If `A` has compact resolvent and `T`, `C` satisfy the
 domain-aware Sylvester equation `A T - T A = C`, then `‖[F_A, T]‖ ≤ ‖C‖`. -/

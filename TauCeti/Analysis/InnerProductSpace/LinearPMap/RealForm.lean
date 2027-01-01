@@ -123,8 +123,13 @@ theorem IsSelfAdjoint.hasCompactResolvent_of_intertwines {𝕜 H K : Type*} [RCL
     exact ((hS v).trans (mul_le_mul_of_nonneg_left (S.le_opNorm _) (by positivity))).trans
       (le_add_of_nonneg_right (by positivity))
   -- The resolvent of `T` at `c` is dominated by the compact operator `S`.
-  refine .of_isCompactOperator_resolvent hcT (IsCompactOperator.of_norm_le_mul_norm
-    (T₀ := S.toLinearMap) (T := (T.resolvent c).toLinearMap) (C := |C| * B)
-    (hR.comp_clm j) fun y ↦ ?_)
+  have hSc : IsCompactOperator S := by
+    rw [ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_restrictScalars']
+    exact hR.comp_clm j
+  refine .of_isCompactOperator_resolvent hcT ?_
+  rw [← ContinuousLinearMap.coe_coe]
+  refine IsCompactOperator.of_norm_le_mul_norm (T₀ := S.toLinearMap) (C := |C| * B)
+    (by rwa [ContinuousLinearMap.coe_coe]) fun y ↦ ?_
+  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe]
   have h := hS ⟨T.resolvent c y, T.resolvent_mem_domain c y⟩
   rwa [LinearPMap.smul_sub_apply_resolvent hcT] at h

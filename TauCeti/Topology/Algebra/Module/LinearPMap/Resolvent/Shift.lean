@@ -33,7 +33,7 @@ not yet known to generate one.
 * `LinearPMap.isResolventAt_neg_iff`: reflection of continuous inverses under negation.
 * `LinearPMap.mem_continuousResolventSet_neg_iff`: reflection of the resolvent set under negation.
 * `LinearPMap.resolvent_neg`: reflection of the resolvent under negation.
-* `TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff`: translation of the resolvent set.
+* `LinearPMap.mem_continuousResolventSet_subScalar_iff`: translation of the resolvent set.
 * `LinearPMap.resolvent_subScalar`: translation of the resolvent itself.
 -/
 
@@ -42,6 +42,8 @@ public section
 noncomputable section
 
 namespace LinearPMap
+
+section Neg
 
 variable {𝕜 X : Type*} [Ring 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
   [IsTopologicalAddGroup X]
@@ -86,13 +88,9 @@ theorem resolvent_neg (A : X →ₗ.[𝕜] X) (z : 𝕜) : resolvent (-A) (-z) =
   · rw [resolvent_of_notMem_continuousResolventSet hz, neg_zero,
       resolvent_of_notMem_continuousResolventSet (mt mem_continuousResolventSet_neg_iff.mp hz)]
 
-end LinearPMap
+end Neg
 
-namespace TauCeti.LinearPMap
-
-open _root_.LinearPMap (
-  IsResolventAt isResolventAt_resolvent mem_continuousResolventSet_iff resolvent_eq_of_isResolventAt
-  resolvent_of_notMem_continuousResolventSet subScalar subScalar_apply)
+section Shift
 
 variable {𝕜 X : Type*} [CommRing 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
 
@@ -128,7 +126,7 @@ theorem mem_continuousResolventSet_subScalar_iff {A : X →ₗ.[𝕜] X} {omega 
 /-- Exact translation of the resolvent under the scalar shift `A ↦ A - omega I`. This holds at every
 scalar: off the resolvent set both sides are `0`. -/
 @[simp]
-theorem _root_.LinearPMap.resolvent_subScalar (A : X →ₗ.[𝕜] X) (omega lambda : 𝕜) :
+theorem resolvent_subScalar (A : X →ₗ.[𝕜] X) (omega lambda : 𝕜) :
     (subScalar A omega).resolvent lambda = A.resolvent (lambda + omega) := by
   by_cases h : lambda + omega ∈ A.continuousResolventSet
   · exact resolvent_eq_of_isResolventAt
@@ -136,6 +134,8 @@ theorem _root_.LinearPMap.resolvent_subScalar (A : X →ₗ.[𝕜] X) (omega lam
   · rw [resolvent_of_notMem_continuousResolventSet h, resolvent_of_notMem_continuousResolventSet
       (mt mem_continuousResolventSet_subScalar_iff.mp h)]
 
-end TauCeti.LinearPMap
+end Shift
+
+end LinearPMap
 
 end

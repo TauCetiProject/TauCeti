@@ -26,7 +26,7 @@ merely pointwise analyticity after applying the resolvent to a vector.
 
 ## Main results
 
-* `TauCeti.LinearPMap.analyticAt_resolvent`: the resolvent is analytic at each point of its
+* `LinearPMap.analyticAt_resolvent`: the resolvent is analytic at each point of its
   resolvent set.
 * `LinearPMap.analyticOnNhd_resolvent`: the resolvent is analytic throughout its
   resolvent set.
@@ -47,7 +47,7 @@ open scoped Topology
 
 open Filter
 
-namespace TauCeti.LinearPMap
+namespace LinearPMap
 
 variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] [HasSummableGeomSeries (X →L[𝕜] X)]
@@ -70,10 +70,10 @@ theorem analyticAt_resolvent (h : lambda ∈ A.continuousResolventSet) :
   exact analyticAt_const.mul hinv
 
 /-- The resolvent of a `LinearPMap` is analytic in operator norm on its resolvent set. -/
-theorem _root_.LinearPMap.analyticOnNhd_resolvent (A : X →ₗ.[𝕜] X) :
+theorem analyticOnNhd_resolvent (A : X →ₗ.[𝕜] X) :
     AnalyticOnNhd 𝕜 (A.resolvent) (A.continuousResolventSet) :=
   fun _ h => analyticAt_resolvent h
 
-end TauCeti.LinearPMap
+end LinearPMap
 
 end

@@ -146,8 +146,8 @@ theorem resolvent_complexify_complexGenerator_ofReal (S : StronglyContinuousSemi
   rw [Complex.coe_algebraMap, complexGenerator_restrictScalars,
     S.resolvent_complexify_generator] at hrestrict
   ext1 z
-  exact congrArg (fun T : TauCeti.Complexification X →L[ℝ] TauCeti.Complexification X => T z)
-    hrestrict
+  simpa only [ContinuousLinearMap.coe_restrictScalars'] using
+    congrArg (fun T : TauCeti.Complexification X →L[ℝ] TauCeti.Complexification X => T z) hrestrict
 
 end TauCeti.Semigroups.StronglyContinuousSemigroup
 

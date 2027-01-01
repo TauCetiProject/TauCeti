@@ -684,7 +684,8 @@ theorem _root_.IsSelfAdjoint.spectralPVM_toPMap_top {T : H →L[ℂ] H} (hT : Is
   symm
   refine ((isSelfAdjoint_toPMap_top hT).eq_spectralPVM_iff _).mpr fun z hz ξ => ?_
   have hzT : z ∈ _root_.resolventSet ℂ T :=
-    Set.notMem_compl_iff.mp fun h => hz.ne' (hT.im_eq_zero_of_mem_spectrum h)
+    spectrum.mem_resolventSet_iff.mpr <| spectrum.notMem_iff.mp fun h =>
+      hz.ne' (hT.im_eq_zero_of_mem_spectrum h)
   -- On the spectrum `w = re w`, so the symbol is `w ↦ (z - w)⁻¹`.
   have hsymb : (fun w : _root_.spectrum ℂ T => (z - ((w : ℂ).re : ℂ))⁻¹) =
       fun w : _root_.spectrum ℂ T => (z - (w : ℂ))⁻¹ := by

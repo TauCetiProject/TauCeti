@@ -19,7 +19,7 @@ proves the normed theory over nontrivially normed fields when the continuous end
 has summable geometric series, as it does on complete normed spaces. A sufficiently small bounded
 perturbation of an operator preserves a resolvent point, and perturbing the spectral parameter
 gives openness of the resolvent set. The formula for the resolvent at the new parameter needs no
-smallness and is `TauCeti.LinearPMap.resolvent_eq_mul_inverse_one_sub_smul_resolvent`. Where the
+smallness and is `LinearPMap.resolvent_eq_mul_inverse_one_sub_smul_resolvent`. Where the
 shifts `mu • I - A` are bounded below, the resolvent set is also relatively closed, so it contains
 every preconnected set of such scalars that it meets.
 
@@ -31,7 +31,7 @@ operators not yet known to generate a semigroup, as in the Hille--Yosida generat
 
 * `ContinuousLinearMap.isResolventAt_vadd_of_norm_mul_resolvent_lt_one`: the inverse after a
   bounded perturbation small against the resolvent.
-* `TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one` and
+* `LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one` and
   `LinearPMap.isOpen_continuousResolventSet`: the Neumann perturbation of a resolvent point and
   openness of the resolvent set.
 * `LinearPMap.mem_continuousResolventSet_of_norm_sub_lt`: a lower bound `c` for the shift at a
@@ -52,9 +52,7 @@ noncomputable section
 
 open scoped Topology
 
-namespace TauCeti.LinearPMap
-
-open _root_.LinearPMap (IsResolventAt)
+namespace LinearPMap
 
 variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X]
   [NormedSpace 𝕜 X] [HasSummableGeomSeries (X →L[𝕜] X)]
@@ -78,7 +76,7 @@ theorem mem_continuousResolventSet_of_norm_mul_lt_one (h : lambda ∈ A.continuo
     (isUnit_one_sub_of_norm_lt_one (by rwa [norm_smul, norm_sub_rev]))
 
 /-- **The resolvent set is open.** -/
-theorem _root_.LinearPMap.isOpen_continuousResolventSet (A : X →ₗ.[𝕜] X) :
+theorem isOpen_continuousResolventSet (A : X →ₗ.[𝕜] X) :
     IsOpen A.continuousResolventSet := by
   rw [isOpen_iff_mem_nhds]
   intro lambda h
@@ -89,7 +87,7 @@ theorem _root_.LinearPMap.isOpen_continuousResolventSet (A : X →ₗ.[𝕜] X) 
 
 /-- If `lambda` lies in the resolvent set of `A` and `lambda • I - A` is bounded below by `c`, then
 every `mu` with `‖mu - lambda‖ < c` lies in the resolvent set. -/
-theorem _root_.LinearPMap.mem_continuousResolventSet_of_norm_sub_lt {c : ℝ}
+theorem mem_continuousResolventSet_of_norm_sub_lt {c : ℝ}
     (h : lambda ∈ A.continuousResolventSet)
     (hbound : ∀ x : A.domain, c * ‖(x : X)‖ ≤ ‖lambda • (x : X) - A x‖)
     (hmu : ‖mu - lambda‖ < c) : mu ∈ A.continuousResolventSet := by
@@ -97,18 +95,18 @@ theorem _root_.LinearPMap.mem_continuousResolventSet_of_norm_sub_lt {c : ℝ}
   refine mem_continuousResolventSet_of_norm_mul_lt_one h ?_
   calc ‖mu - lambda‖ * ‖A.resolvent lambda‖ ≤ ‖mu - lambda‖ * c⁻¹ := by
         gcongr
-        exact (_root_.LinearPMap.isResolventAt_resolvent h).norm_le_inv hc hbound
+        exact (isResolventAt_resolvent h).norm_le_inv hc hbound
     _ < 1 := by rwa [← div_eq_mul_inv, div_lt_one hc]
 
 /-- **The resolvent set is relatively closed where the shifts are bounded below.** A point `mu` of
 the closure of the resolvent set of `A` lies in the resolvent set if `mu • I - A` is bounded below
 by a positive constant. -/
-theorem _root_.LinearPMap.mem_continuousResolventSet_of_mem_closure {c : ℝ} (hc : 0 < c)
+theorem mem_continuousResolventSet_of_mem_closure {c : ℝ} (hc : 0 < c)
     (hbound : ∀ x : A.domain, c * ‖(x : X)‖ ≤ ‖mu • (x : X) - A x‖)
     (h : mu ∈ _root_.closure A.continuousResolventSet) : mu ∈ A.continuousResolventSet := by
   obtain ⟨lambda, hlambda, hdist⟩ := Metric.mem_closure_iff.mp h (c / 2) (by positivity)
   rw [dist_eq_norm] at hdist
-  refine _root_.LinearPMap.mem_continuousResolventSet_of_norm_sub_lt hlambda (fun x => ?_) hdist
+  refine mem_continuousResolventSet_of_norm_sub_lt hlambda (fun x => ?_) hdist
   -- The shift at `lambda` is still bounded below by `c - ‖mu - lambda‖ ≥ c / 2`.
   have hsplit : ‖mu • (x : X) - A x‖ ≤
       ‖lambda • (x : X) - A x‖ + ‖mu - lambda‖ * ‖(x : X)‖ := by
@@ -127,8 +125,8 @@ theorem _root_.IsPreconnected.subset_continuousResolventSet {s : Set 𝕜}
     (hne : (s ∩ A.continuousResolventSet).Nonempty) : s ⊆ A.continuousResolventSet :=
   hs.subset_of_closure_inter_subset A.isOpen_continuousResolventSet hne fun z hz =>
     let ⟨_, hc, h⟩ := hbound z hz.2
-    _root_.LinearPMap.mem_continuousResolventSet_of_mem_closure hc h hz.1
+    mem_continuousResolventSet_of_mem_closure hc h hz.1
 
-end TauCeti.LinearPMap
+end LinearPMap
 
 end

@@ -45,8 +45,9 @@ on `L`. If `0` is the only `u ∈ L` with `a(u, v) + ω ⟪j u, j v⟫ = 0` for 
 theorem IsSolutionMap.isUnit_one_add_smul (h : P.IsSolutionMap L S) {ω : ℝ}
     (hker : ∀ u ∈ L, (∀ v ∈ L, (P.shift ω).form u v = 0) → u = 0) :
     IsUnit (1 + ω • (P.inclusion ∘L S)) := by
-  have hcomp : IsCompactOperator (-(ω • (P.inclusion ∘L S)) : H →L[ℝ] H) :=
-    ((P.isCompactOperator.comp_clm S).smul ω).neg
+  have hcomp : IsCompactOperator (-(ω • (P.inclusion ∘L S)) : H →L[ℝ] H) := by
+    rw [FunLike.coe_neg, FunLike.coe_smul, ContinuousLinearMap.coe_comp]
+    exact ((P.isCompactOperator.comp_clm S).smul ω).neg
   rw [← sub_neg_eq_add, hcomp.isUnit_one_sub_iff_injective, injective_iff_map_eq_zero]
   intro f hf
   replace hf : f + ω • P.inclusion (S f) = 0 := by simpa using hf

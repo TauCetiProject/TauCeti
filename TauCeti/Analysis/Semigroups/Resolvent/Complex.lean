@@ -84,7 +84,7 @@ theorem mem_continuousResolventSet_complexGenerator (S : StronglyContinuousSemig
       (hb.phaseShift hS lambda.im) hlambda
   have hc := LinearPMap.mem_continuousResolventSet_restrictScalars_iff.mp hreal
   rw [Complex.coe_algebraMap, complexGenerator_phaseShift] at hc
-  have hshift := (TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff
+  have hshift := (LinearPMap.mem_continuousResolventSet_subScalar_iff
     (A := S.complexGenerator hS) (omega := (lambda.im : ℂ) * Complex.I)
     (lambda := (lambda.re : ℂ))).mp hc
   rwa [Complex.re_add_im] at hshift

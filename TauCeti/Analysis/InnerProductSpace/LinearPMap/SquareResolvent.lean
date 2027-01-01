@@ -230,8 +230,9 @@ private theorem isCompactOperator_smul_resolvent_add_applyResolventCLM [Complete
   -- The second summand is compact by interpolation between the compact operator `R(t ^ 2, A²)` and
   -- the bounded operator `t ^ 2 • R(t ^ 2, A²) - 1`.
   have hK : IsCompactOperator (applyResolvent hQ t) := by
-    refine hRc.of_norm_le_mul_rpow_mul_rpow (T₀ := (R : H →ₗ[𝕜] H)) (t ^ 2 • R - 1)
-      (C := 1) (θ := 1 / 2) (by norm_num) (by norm_num) fun y ↦ ?_
+    refine IsCompactOperator.of_norm_le_mul_rpow_mul_rpow (T₀ := (R : H →ₗ[𝕜] H))
+      (by rwa [ContinuousLinearMap.coe_coe]) (t ^ 2 • R - 1) (C := 1) (θ := 1 / 2)
+      (by norm_num) (by norm_num) fun y ↦ ?_
     have h := norm_applyResolvent_le_sqrt hA hQ hAQ t y
     rw [compResolvent_apply, Real.sqrt_eq_rpow,
       Real.mul_rpow (norm_nonneg _) (norm_nonneg _)] at h

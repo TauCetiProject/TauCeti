@@ -288,7 +288,7 @@ theorem mem_spectrum_dirichletOperator_iff
   · exact iff_of_false (fun h => (LinearPMap.mem_spectrum_iff _ _).1 h
       (zero_mem_continuousResolventSet_dirichletOperator hcoeff hcoercive))
       fun h => (pos_of_isDirichletEigenvalue hcoeff hcoercive h).ne rfl
-  · rw [isDirichletEigenvalue_iff_hasEigenvalue hcoeff hcoercive hkappa]
+  · rw [isDirichletEigenvalue_iff_hasEigenvalue hcoeff hcoercive hkappa, dirichletOperator_def]
     exact ContinuousLinearMap.mem_spectrum_inverse_toPMap_top_iff_hasEigenvalue _
       (dirichletSolutionOperator_injective hcoeff hcoercive)
       (isCompactOperator_dirichletSolutionOperator hcoeff hcoercive hOmega)

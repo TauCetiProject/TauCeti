@@ -167,7 +167,7 @@ theorem mem_spectrum_cayley_iff (h : -I ∈ A.continuousResolventSet) {z : ℂ} 
   conv_lhs => rw [hU, hzw, spectrum.add_mem_add_iff, spectrum.smul_mem_smul_iff]
   rw [← hinv]
   simpa [LinearPMap.mem_spectrum_iff] using
-    (TauCeti.LinearPMap.notMem_spectrum_resolvent_iff h hw).not
+    (LinearPMap.notMem_spectrum_resolvent_iff h hw).not
 
 /-- At a resolvent point `z`, the denominator `(z - i) - (z + i) w` of the resolvent symbol of the
 Cayley transform does not vanish on its spectrum. -/

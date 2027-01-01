@@ -72,7 +72,7 @@ identity.
 * `LinearPMap.HasCompactResolvent.countable_spectrum`: on a normed space, an operator with compact
   resolvent has countable spectrum. A point `w` of the spectrum of `A` is `z - μ⁻¹` for the point
   `μ = (z - w)⁻¹` of the spectrum of the compact operator `R(z)`
-  (`TauCeti.LinearPMap.notMem_spectrum_resolvent_iff`), whose spectrum is countable
+  (`LinearPMap.notMem_spectrum_resolvent_iff`), whose spectrum is countable
   (`IsCompactOperator.countable_spectrum`).
 * `LinearPMap.HasCompactResolvent.exists_mem_Ioo_ofReal_mem_continuousResolventSet`: over `ℝ` or
   `ℂ`, every nonempty open real interval then contains a resolvent point.
@@ -142,6 +142,7 @@ theorem isCompactOperator_resolvent_of_isCompactOperator_resolvent
   by_cases hm : mu ∈ A.continuousResolventSet
   swap
   · rw [resolvent_of_notMem_continuousResolventSet hm]
+    rw [FunLike.coe_zero]
     exact isCompactOperator_zero
   -- The resolvent identity gives `R(mu) = R(lambda) - (mu - lambda) R(lambda) R(mu)`.
   have hR : ⇑(A.resolvent mu) =
@@ -218,8 +219,9 @@ assumed. -/
 theorem HasCompactResolvent.separableSpace (h : A.HasCompactResolvent)
     (hd : Dense (A.domain : Set X)) : TopologicalSpace.SeparableSpace X := by
   obtain ⟨z, hz, hc⟩ := hasCompactResolvent_def.1 h
-  exact hc.separableSpace_of_denseRange_self <|
-    hd.mono fun x hx ↦ ⟨_, resolvent_smul_sub_apply hz ⟨x, hx⟩⟩
+  refine IsCompactOperator.separableSpace_of_denseRange_self (R := (A.resolvent z : X →ₗ[𝕜] X))
+    (by rwa [ContinuousLinearMap.coe_coe]) (hd.mono fun x hx ↦ ⟨z • x - A ⟨x, hx⟩, ?_⟩)
+  rw [ContinuousLinearMap.coe_coe, resolvent_smul_sub_apply hz ⟨x, hx⟩]
 
 end Separable
 
@@ -325,7 +327,7 @@ theorem HasCompactResolvent.countable_spectrum (h : A.HasCompactResolvent) :
   by_contra hμ
   refine hw ?_
   rw [← sub_sub_cancel z w, ← inv_inv (z - w)]
-  exact (TauCeti.LinearPMap.notMem_spectrum_resolvent_iff hz (inv_ne_zero hwz)).1 hμ
+  exact (LinearPMap.notMem_spectrum_resolvent_iff hz (inv_ne_zero hwz)).1 hμ
 
 end Spectrum
 

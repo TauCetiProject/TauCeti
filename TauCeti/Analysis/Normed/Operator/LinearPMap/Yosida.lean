@@ -69,11 +69,11 @@ theorem tendsto_smul_resolvent_apply {ι : Type*} {l : Filter ι} {z : ι → �
     (hbound : ∀ᶠ i in l, ‖z i • A.resolvent (z i)‖ ≤ M)
     (hdense : Dense (A.domain : Set X)) (x : X) :
     Filter.Tendsto (fun i => z i • A.resolvent (z i) x) l (nhds x) := by
-  apply ContinuousLinearMap.tendsto_apply_of_dense (g := (1 : X →L[𝕜] X))
-    hdense hbound _ x
-  intro y hy
   simpa only [_root_.smul_apply, one_apply_eq_self] using
-    tendsto_smul_resolvent_apply_of_mem hres hzero ⟨y, hy⟩
+    ContinuousLinearMap.tendsto_apply_of_dense (g := (1 : X →L[𝕜] X)) hdense hbound
+      (fun y hy ↦ by
+        simpa only [_root_.smul_apply, one_apply_eq_self] using
+          tendsto_smul_resolvent_apply_of_mem hres hzero ⟨y, hy⟩) x
 
 /-- The Yosida approximation has norm at most twice the parameter norm when its normalized
 resolvent is contractive. -/

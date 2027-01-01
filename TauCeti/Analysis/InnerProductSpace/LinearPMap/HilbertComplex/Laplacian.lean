@@ -389,11 +389,13 @@ theorem CompactProperty.hasCompactResolvent_hodgeLaplacian [CompleteSpace G]
     (hodgeLaplacian d₀ d₁).HasCompactResolvent := by
   have hmem := neg_one_mem_continuousResolventSet_hodgeLaplacian hd₀ hc₀ hc₁ hd₁ hcomplex
   refine HasCompactResolvent.of_isCompactOperator_resolvent hmem ?_
+  rw [← ContinuousLinearMap.coe_coe]
   refine (isCompactOperator_iff_isCompact_closure_image_closedBall
     ((hodgeLaplacian d₀ d₁).resolvent _).toLinearMap one_pos).2 ?_
   refine ((compactProperty_id_iff d₀ d₁).1 h).of_isClosed_subset isClosed_closure
     (closure_mono ?_)
   rintro _ ⟨y, hy, rfl⟩
+  rw [ContinuousLinearMap.coe_coe]
   let x : (hodgeLaplacian d₀ d₁).domain := ⟨_, (hodgeLaplacian d₀ d₁).resolvent_mem_domain (-1) y⟩
   have hx : (x : F) + hodgeLaplacian d₀ d₁ x = -y := by
     have := smul_sub_apply_resolvent hmem y

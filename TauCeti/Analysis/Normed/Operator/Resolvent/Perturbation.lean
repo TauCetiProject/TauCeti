@@ -50,11 +50,7 @@ public section
 
 noncomputable section
 
-namespace TauCeti.LinearPMap
-
-open _root_.LinearPMap (
-  IsResolventAt resolvent_mem_domain resolvent_smul_sub_apply
-  resolvent_of_notMem_continuousResolventSet smul_sub_apply_resolvent)
+namespace LinearPMap
 
 section Existence
 
@@ -106,14 +102,7 @@ theorem _root_.ContinuousLinearMap.norm_resolvent_vadd_le
     exact div_nonneg hrnonneg hden.le
   refine ContinuousLinearMap.opNorm_le_bound _ (div_nonneg hrnonneg hden.le) fun y => ?_
   set x : X := ((B : X →ₗ[𝕜] X) +ᵥ A).resolvent lambda y
-  have hmem : x ∈ A.domain := ((B : X →ₗ[𝕜] X) +ᵥ A).resolvent_mem_domain lambda y
-  have hy : lambda • x - (B x + A ⟨x, hmem⟩) = y := by
-    have := smul_sub_apply_resolvent hp y
-    rwa [LinearPMap.vadd_apply] at this
-  have hsplit : lambda • x - A ⟨x, hmem⟩ = y + B x := by
-    rw [← hy]; abel
-  have hx : x = A.resolvent lambda (y + B x) := by
-    rw [← hsplit, resolvent_smul_sub_apply h ⟨x, hmem⟩]
+  have hx : x = A.resolvent lambda (y + B x) := B.resolvent_vadd_apply_eq h hp y
   have hbound : ‖x‖ ≤ r * (‖y‖ + ‖B‖ * ‖x‖) := by
     calc ‖x‖ = ‖A.resolvent lambda (y + B x)‖ := by rw [← hx]
       _ ≤ ‖A.resolvent lambda‖ * ‖y + B x‖ :=
@@ -127,7 +116,7 @@ theorem _root_.ContinuousLinearMap.norm_resolvent_vadd_le
 
 end NormBound
 
-end TauCeti.LinearPMap
+end LinearPMap
 
 end
 

@@ -308,7 +308,7 @@ theorem mem_spectrum_inverse_toPMap_top_iff_hasEigenvalue (T : X →L[𝕜] X)
   · refine iff_of_false (fun h ↦ (LinearPMap.mem_spectrum_iff _ _).1 h
       (zero_mem_continuousResolventSet_inverse_toPMap_top T hT)) ?_
     rw [inv_zero, Module.End.hasEigenvalue_iff, Module.End.eigenspace_zero, not_not]
-    exact LinearMap.ker_eq_bot.2 hT
+    exact LinearMap.ker_eq_bot.2 (by rwa [ContinuousLinearMap.coe_coe])
   rw [mem_spectrum_inverse_toPMap_top_iff T hT hlambda,
     hc.mem_spectrum_iff_hasEigenvalue (inv_ne_zero hlambda)]
 

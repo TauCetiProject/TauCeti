@@ -58,7 +58,7 @@ private theorem norm_le_of_mem_spectrum_resolvent (hA : IsSelfAdjoint A) (hs : 0
     rintro rfl
     rw [norm_zero] at hlt
     exact (inv_pos.mpr hs).not_gt hlt
-  refine (TauCeti.LinearPMap.notMem_spectrum_resolvent_iff hc hμ0).mpr ?_ hμ
+  refine (LinearPMap.notMem_spectrum_resolvent_iff hc hμ0).mpr ?_ hμ
   have hinv : ‖μ⁻¹‖ < s := by
     rw [norm_inv]
     exact inv_lt_of_inv_lt₀ hs hlt
@@ -87,7 +87,9 @@ theorem _root_.IsSelfAdjoint.norm_resolvent_le_of_spectrum_gap (hA : IsSelfAdjoi
   have hR : IsSelfAdjoint (A.resolvent (c : ℂ)) :=
     hA.isSelfAdjoint_resolvent (by simp)
   rw [← hR.toReal_spectralRadius_complex_eq_norm]
-  refine ENNReal.toReal_le_of_le_ofReal (inv_nonneg.mpr hs.le) (iSup₂_le fun μ hμ => ?_)
+  refine ENNReal.toReal_le_of_le_ofReal (inv_nonneg.mpr hs.le) ?_
+  rw [spectralRadius]
+  refine iSup₂_le fun μ hμ => ?_
   have hμ' : ‖μ‖ ≤ s⁻¹ := by
     rw [quasispectrum_eq_spectrum_union_zero, Set.mem_union, Set.mem_singleton_iff] at hμ
     rcases hμ with hμ | rfl

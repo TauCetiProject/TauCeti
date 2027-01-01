@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # Orthonormal eigenbases of self-adjoint operators with compact resolvent
@@ -151,7 +152,7 @@ theorem _root_.IsSelfAdjoint.exists_hilbertBasis_set_forall_apply_eq_smul_of_has
   have hx := A.graph.smul_mem (nu x)⁻¹ (hgraph x)
   rw [hRx, Prod.smul_mk, inv_smul_smul₀ (hnu x), smul_sub, smul_comm _ z, inv_smul_smul₀ (hnu x),
     ← sub_smul, ← hreal, ← congrFun hb x] at hx
-  simpa only [mem_graph_iff, Subtype.exists, exists_and_left, exists_eq_left] using hx
+  exact A.exists_apply_eq_iff_mem_graph.2 hx
 
 end LinearPMap
 

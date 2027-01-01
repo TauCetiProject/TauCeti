@@ -23,7 +23,7 @@ reduces the general `(M, omega)` generation problem to the exponent-zero constru
 
 ## Main result
 
-* `TauCeti.LinearPMap.hilleYosida_zero_of`: reduction of the general Hille--Yosida resolvent
+* `LinearPMap.hilleYosida_zero_of`: reduction of the general Hille--Yosida resolvent
   hypotheses to growth exponent zero.
 
 ## References
@@ -37,9 +37,7 @@ public section
 
 noncomputable section
 
-namespace TauCeti.LinearPMap
-
-open _root_.LinearPMap (resolvent_subScalar subScalar)
+namespace LinearPMap
 
 variable {X : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
 
@@ -65,6 +63,6 @@ theorem hilleYosida_zero_of {A : X →ₗ.[ℝ] X} {M omega : ℝ}
     simpa only [add_sub_cancel_right] using
       hbound n hn (lambda + omega) (lt_add_of_pos_left omega hlambda)
 
-end TauCeti.LinearPMap
+end LinearPMap
 
 end

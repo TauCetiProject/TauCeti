@@ -179,12 +179,15 @@ theorem hasCompactResolvent_of_isLocallySobolevAt_two [CompactSpace M]
   obtain ⟨C, hC⟩ := exists_norm_le_mul_norm_ofMemSobolev_zero A
   -- Followed by the compact inclusion `H² ⊆ H⁰`, the resolvent into `H²` is compact, and by the
   -- comparison of the `L²` and `H⁰` norms it dominates the resolvent in `L²`.
-  have hK : IsCompactOperator ((A.inclusion (by norm_num : (0 : ℝ) ≤ 2)).comp Ψ) :=
-    (A.isCompactOperator_inclusion (by norm_num : (0 : ℝ) < 2)).comp_clm Ψ
+  have hK : IsCompactOperator ((A.inclusion (by norm_num : (0 : ℝ) ≤ 2)).comp Ψ) := by
+    rw [ContinuousLinearMap.coe_comp]
+    exact (A.isCompactOperator_inclusion (by norm_num : (0 : ℝ) < 2)).comp_clm Ψ
   refine LinearPMap.HasCompactResolvent.of_isCompactOperator_resolvent hT ?_
-  refine IsCompactOperator.of_norm_le_mul_norm
-    (T := (T.resolvent lambda).toLinearMap) (C := C)
-    (T₀ := ((A.inclusion (by norm_num : (0 : ℝ) ≤ 2)).comp Ψ).toLinearMap) hK fun y ↦ ?_
+  rw [← ContinuousLinearMap.coe_coe]
+  refine IsCompactOperator.of_norm_le_mul_norm (C := C)
+    (T₀ := ((A.inclusion (by norm_num : (0 : ℝ) ≤ 2)).comp Ψ).toLinearMap)
+    (by rwa [ContinuousLinearMap.coe_coe]) fun y ↦ ?_
+  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe]
   have hy : (A.inclusion (by norm_num : (0 : ℝ) ≤ 2)).comp Ψ y =
       A.ofMemSobolev 0 (memSobolev_zero_testPairing A (T.resolvent lambda y)) :=
     A.toDistribution_injective 0 (by
