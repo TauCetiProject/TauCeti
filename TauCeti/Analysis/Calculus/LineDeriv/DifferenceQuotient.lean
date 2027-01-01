@@ -27,7 +27,7 @@ derivative continuity and the mean value inequality.
 ## Main declarations
 
 * `TauCeti.norm_differenceQuotient_le`: a uniform derivative bound controls the quotient.
-* `LipschitzWith.norm_inv_mul_sub_add_smul_le`: a Lipschitz constant controls the quotient.
+* `LipschitzWith.norm_differenceQuotient_le`: a Lipschitz constant controls the quotient.
 * `TauCeti.holderOnWith_differenceQuotient`: the derivative Hölder bound passes to the quotient.
 * `TauCeti.iteratedFDeriv_differenceQuotient`: finite derivatives commute with the quotient.
 * `TauCeti.tendstoLocallyUniformlyOn_differenceQuotient`: locally uniform convergence for C¹ maps.
@@ -162,17 +162,17 @@ theorem norm_differenceQuotient_le {U : Set E} (hconv : Convex ℝ U)
     rw [differenceQuotient_apply]
     exact norm_inv_smul_le_of_le_mul_norm_smul ht hbound
 
-/-- Difference quotients along a line of a Lipschitz function are uniformly bounded. -/
-theorem _root_.LipschitzWith.norm_inv_mul_sub_add_smul_le {C : ℝ≥0} {u : E → ℝ}
+/-- Difference quotients along a line of a Lipschitz map are uniformly bounded. -/
+theorem _root_.LipschitzWith.norm_differenceQuotient_le {C : ℝ≥0} {u : E → F}
     (hu : LipschitzWith C u) (t : ℝ) (x v : E) :
-    ‖t⁻¹ * (u (x + t • v) - u x)‖ ≤ C * ‖v‖ := by
+    ‖differenceQuotient u v t x‖ ≤ C * ‖v‖ := by
   rcases eq_or_ne t 0 with rfl | ht
-  · rw [inv_zero, zero_mul, norm_zero]
+  · rw [differenceQuotient_zero_step, Pi.zero_apply, norm_zero]
     positivity
   have ht' : ‖t‖ ≠ 0 := norm_ne_zero_iff.2 ht
   have h := hu.dist_le_mul (x + t • v) x
   rw [dist_eq_norm, dist_eq_norm, add_sub_cancel_left, norm_smul] at h
-  rw [norm_mul, norm_inv]
+  rw [differenceQuotient_apply, norm_smul, norm_inv]
   calc ‖t‖⁻¹ * ‖u (x + t • v) - u x‖ ≤ ‖t‖⁻¹ * (C * (‖t‖ * ‖v‖)) := by gcongr
     _ = C * ‖v‖ := by field_simp
 

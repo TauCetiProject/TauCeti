@@ -10,12 +10,12 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.MetricSpace.Thickening
+public import TauCeti.Analysis.Calculus.LineDeriv.DifferenceQuotient
 
 import Mathlib.Analysis.Calculus.FDeriv.Const
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Analysis.Calculus.LineDeriv.DifferenceQuotient
 
 /-!
 # Integrals of derivatives of Lipschitz functions applied to vector fields
@@ -28,7 +28,7 @@ integrability of the pairing on a measurable set containing the support.
 Products of forward difference quotients of two Lipschitz functions, one of them compactly
 supported, converge under the integral against an additive Haar measure to the integral of the
 product of the directional derivatives
-(`LipschitzWith.tendsto_integral_inv_mul_sub_mul_inv_mul_sub`), and the product of the
+(`LipschitzWith.tendsto_integral_differenceQuotient_mul_differenceQuotient`), and the product of the
 directional derivatives is integrable
 (`LipschitzWith.integrable_fderiv_apply_mul_fderiv_apply_of_hasCompactSupport`).
 -/
@@ -89,10 +89,10 @@ open Metric
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {u η : E → ℝ} {C D : ℝ≥0}
 
-/-- A difference of a function under a translation by `t • v` with `t ∈ (0, 1]` vanishes outside
+/-- A difference of a function under a translation by `t • v` with `‖t‖ ≤ 1` vanishes outside
 the closed `‖v‖`-thickening of its support. -/
 theorem _root_.TauCeti.sub_add_smul_eq_zero_of_notMem_cthickening {M : Type*} [AddGroup M]
-    {f : E → M} {t : ℝ} (ht : t ∈ Ioc (0 : ℝ) 1) {x v : E}
+    {f : E → M} {t : ℝ} (ht : ‖t‖ ≤ 1) {x v : E}
     (hx : x ∉ cthickening ‖v‖ (tsupport f)) : f (x + t • v) - f x = 0 := by
   have h1 : f x = 0 :=
     image_eq_zero_of_notMem_tsupport fun h ↦ hx (self_subset_cthickening _ h)
@@ -101,8 +101,8 @@ theorem _root_.TauCeti.sub_add_smul_eq_zero_of_notMem_cthickening {M : Type*} [A
     intro h
     apply hx
     refine mem_cthickening_of_dist_le x (x + t • v) ‖v‖ _ h ?_
-    rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul, Real.norm_of_nonneg ht.1.le]
-    exact mul_le_of_le_one_left (norm_nonneg v) ht.2
+    rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul]
+    exact mul_le_of_le_one_left (norm_nonneg v) ht
   rw [h1, h2, sub_self]
 
 /-- The product of the directional derivatives of two Lipschitz functions, one of them compactly
@@ -133,11 +133,12 @@ theorem integrable_fderiv_apply_mul_fderiv_apply_of_hasCompactSupport [Measurabl
 /-- Products of forward difference quotients of two Lipschitz functions, one of them compactly
 supported, converge under the integral to the integral of the product of the directional
 derivatives. -/
-theorem tendsto_integral_inv_mul_sub_mul_inv_mul_sub [FiniteDimensional ℝ E] [MeasurableSpace E]
+theorem tendsto_integral_differenceQuotient_mul_differenceQuotient [FiniteDimensional ℝ E]
+    [MeasurableSpace E]
     [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] (hηL : LipschitzWith D η)
     (hηc : HasCompactSupport η) (huL : LipschitzWith C u) (v : E) :
-    Tendsto (fun t : ℝ ↦ ∫ x, (t⁻¹ * (η (x + t • v) - η x)) *
-        (t⁻¹ * (u (x + t • v) - u x)) ∂μ) (𝓝[>] 0)
+    Tendsto (fun t : ℝ ↦ ∫ x, TauCeti.differenceQuotient η v t x *
+        TauCeti.differenceQuotient u v t x ∂μ) (𝓝[>] 0)
       (𝓝 (∫ x, fderiv ℝ η x v * fderiv ℝ u x v ∂μ)) := by
   let K := cthickening ‖v‖ (tsupport η)
   have hK : IsCompact K := IsCompact.cthickening hηc
@@ -146,19 +147,23 @@ theorem tendsto_integral_inv_mul_sub_mul_inv_mul_sub [FiniteDimensional ℝ E] [
   · refine Eventually.of_forall fun t ↦ ?_
     have hη := hηL.continuous
     have hu := huL.continuous
+    simp_rw [TauCeti.differenceQuotient_apply, smul_eq_mul]
     exact Continuous.aestronglyMeasurable (by fun_prop)
   · filter_upwards [Ioc_mem_nhdsGT (zero_lt_one' ℝ)] with t ht
     refine Eventually.of_forall fun x ↦ ?_
     by_cases hx : x ∈ K
     · rw [indicator_of_mem hx, norm_mul]
-      exact mul_le_mul (hηL.norm_inv_mul_sub_add_smul_le t x v)
-        (huL.norm_inv_mul_sub_add_smul_le t x v) (norm_nonneg _) (by positivity)
-    · rw [TauCeti.sub_add_smul_eq_zero_of_notMem_cthickening ht hx, mul_zero, zero_mul,
+      exact mul_le_mul (hηL.norm_differenceQuotient_le t x v)
+        (huL.norm_differenceQuotient_le t x v) (norm_nonneg _) (by positivity)
+    · have ht' : ‖t‖ ≤ 1 := by rw [Real.norm_of_nonneg ht.1.le]; exact ht.2
+      rw [TauCeti.differenceQuotient_apply,
+        TauCeti.sub_add_smul_eq_zero_of_notMem_cthickening ht' hx, smul_zero, zero_mul,
         norm_zero, indicator_of_notMem hx]
   · rw [integrable_indicator_iff hK.measurableSet]
     exact ContinuousOn.integrableOn_compact hK continuousOn_const
   · filter_upwards [hηL.ae_differentiableAt (μ := μ), huL.ae_differentiableAt (μ := μ)] with
       x hxη hxu
+    simp_rw [TauCeti.differenceQuotient_apply, smul_eq_mul]
     exact ((hxη.hasFDerivAt.hasLineDerivAt v).tendsto_slope_zero_right).mul
       ((hxu.hasFDerivAt.hasLineDerivAt v).tendsto_slope_zero_right)
 

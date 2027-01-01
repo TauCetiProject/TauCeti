@@ -105,7 +105,8 @@ theorem ConcaveOn.integral_fderiv_mul_fderiv_nonneg [FiniteDimensional ℝ E]
     have : ∀ᶠ t : ℝ in 𝓝 0, t * ‖v‖ < δ :=
       hc.continuousAt.eventually_lt continuousAt_const (by simpa using hδ)
     exact nhdsWithin_le_nhds this
-  refine ge_of_tendsto (hηL.tendsto_integral_inv_mul_sub_mul_inv_mul_sub hηc huₑL v) ?_
+  refine ge_of_tendsto
+    (hηL.tendsto_integral_differenceQuotient_mul_differenceQuotient hηc huₑL v) ?_
   filter_upwards [self_mem_nhdsWithin, hsmall] with t (ht : 0 < t) htδ
   have hnorm : ‖t • v‖ ≤ δ := by
     rw [norm_smul, Real.norm_of_nonneg ht.le]
@@ -128,9 +129,10 @@ theorem ConcaveOn.integral_fderiv_mul_fderiv_nonneg [FiniteDimensional ℝ E]
     linarith
   have hfin := TauCeti.integral_sub_mul_sub_nonneg (μ := μ) huₑL.continuous hηL.continuous hηc hη
     hmid
-  have heq : (fun x ↦ (t⁻¹ * (η (x + t • v) - η x)) * (t⁻¹ * (uₑ (x + t • v) - uₑ x))) =
+  have heq : (fun x ↦ TauCeti.differenceQuotient η v t x * TauCeti.differenceQuotient uₑ v t x) =
       fun x ↦ (t⁻¹ * t⁻¹) * ((η (x + t • v) - η x) * (uₑ (x + t • v) - uₑ x)) := by
     funext x
+    simp only [TauCeti.differenceQuotient_apply, smul_eq_mul]
     ring
   rw [heq, integral_const_mul]
   exact mul_nonneg (mul_self_nonneg _) hfin
