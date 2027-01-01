@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.HomogeneousPolynomial.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Representation.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # Extension of scalars for the representations of `SLₙ` on homogeneous polynomials
@@ -70,12 +71,15 @@ every `R`-algebra `A`, because it becomes the same map over `A`. -/
 theorem lTensor_coalgHomDesc_homogeneousCoalgHom_injective {ι : Type*} [Fintype ι] [DecidableEq ι]
     {d : ι → ℕ} (hd : Function.Injective fun i ↦ (d i : ZMod n)) :
     Function.Injective
-      ((Pi.coalgHomDesc fun i ↦ homogeneousCoalgHom R n (d i)).toLinearMap.lTensor A) :=
-  Pi.lTensor_coalgHomDesc_injective _ _
-    (fun i ↦ (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) (d i)).toLinearEquiv)
+      ((Pi.coalgHomDesc fun i ↦ homogeneousCoalgHom R n (d i)).toLinearMap.lTensor A) := by
+  have h := coalgHomDesc_homogeneousCoalgHom_injective A hd
+  rw [← CoalgHom.coe_toLinearMap, Pi.coalgHomDesc_toLinearMap] at h
+  rw [Pi.coalgHomDesc_toLinearMap]
+  exact LinearMap.lTensor_lsum_injective _ _
+    (fun i ↦ (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) (d i) : _ →+ _))
+    (fun i ↦ (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) (d i)).injective)
     ((coordinateHopfAlgebraBaseChangeIso R A n).hom.hom : _ →+ _)
-    (fun i ↦ coordinateHopfAlgebraBaseChangeIso_hom_tmul_homogeneousCoalgHom R A n (d i))
-    (coalgHomDesc_homogeneousCoalgHom_injective A hd)
+    (fun i ↦ coordinateHopfAlgebraBaseChangeIso_hom_tmul_homogeneousCoalgHom R A n (d i)) h
 
 end Coordinate
 

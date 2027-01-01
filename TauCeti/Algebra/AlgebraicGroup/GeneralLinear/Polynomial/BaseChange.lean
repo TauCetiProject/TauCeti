@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.Twist
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # Extension of scalars for the polynomial representations of `GLₙ`
@@ -70,12 +71,15 @@ theorem coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_twistedPolynomialCoalgHom
 with every `R`-algebra `A`, because it becomes the same map over `A`. -/
 theorem lTensor_coalgHomDesc_twistedPolynomialCoalgHom_injective (N : ℕ) (m : ℤ) :
     Function.Injective ((Pi.coalgHomDesc fun d : Fin (N + 1) ↦
-      twistedPolynomialCoalgHom R n d m).toLinearMap.lTensor A) :=
-  Pi.lTensor_coalgHomDesc_injective _ _
-    (fun d ↦ (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) d).toLinearEquiv)
+      twistedPolynomialCoalgHom R n d m).toLinearMap.lTensor A) := by
+  have h := coalgHomDesc_twistedPolynomialCoalgHom_injective A n N m
+  rw [← CoalgHom.coe_toLinearMap, Pi.coalgHomDesc_toLinearMap] at h
+  rw [Pi.coalgHomDesc_toLinearMap]
+  exact LinearMap.lTensor_lsum_injective _ _
+    (fun d ↦ (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) d : _ →+ _))
+    (fun d ↦ (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) d).injective)
     (coordinateHopfAlgebraBaseChangeBialgEquiv R A n : _ →+ _)
-    (fun d ↦ coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_twistedPolynomialCoalgHom R A n d m)
-    (coalgHomDesc_twistedPolynomialCoalgHom_injective A n N m)
+    (fun d ↦ coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_twistedPolynomialCoalgHom R A n d m) h
 
 end Coordinate
 
