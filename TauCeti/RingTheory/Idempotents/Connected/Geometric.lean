@@ -7,11 +7,13 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import Mathlib.RingTheory.PiTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.Spectrum.Prime.Chevalley
 import Mathlib.Topology.Connected.CardComponents
 import TauCeti.Algebra.TensorProduct.CommonOverfield
+import TauCeti.RingTheory.PiTensorProduct.Equiv
 import TauCeti.RingTheory.Idempotents.Connected.ScalarExtension
 import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 import TauCeti.RingTheory.Spectrum.Prime.Topology
@@ -31,7 +33,8 @@ The main results are the following.
 * A connected algebra with a `k`-rational point, that is, an augmentation `A →ₐ[k] k`, is
   geometrically connected. The rational point is needed: a separable quadratic extension `L` of `k`
   is connected, while `L ⊗[k] L` is a product of two fields.
-* The tensor product of a connected algebra with a geometrically connected algebra is connected.
+* The tensor product of a connected algebra with a geometrically connected algebra is connected, and
+  so is a finite tensor product of geometrically connected algebras.
 
 No finiteness hypothesis is needed. These are the affine inputs for the identity component of an
 affine group over an arbitrary field: the counit is a rational point of every connected component
@@ -60,6 +63,8 @@ The scheme-theoretic counterparts, for schemes in a single universe, are
   rational point is geometrically connected.
 * `TauCeti.connectedSpace_primeSpectrum_tensorProduct_of_forall_field`: the tensor product of a
   connected algebra and a geometrically connected algebra is connected.
+* `TauCeti.connectedSpace_primeSpectrum_piTensorProduct_of_forall_field`: a finite tensor product of
+  geometrically connected algebras is connected.
 
 ## References
 
@@ -200,5 +205,26 @@ theorem connectedSpace_primeSpectrum_tensorProduct_of_forall_field
     exact TopologicalSpace.Opens.ext (Set.image_eq_empty.mp (by rw [← hcompl, h, Set.compl_univ]))
 
 end TensorProduct
+
+/-- **A finite tensor product of geometrically connected algebras is connected.** If the spectrum of
+`A i ⊗[k] K` is connected for every `i` and every field `K` over `k`, then the spectrum of
+`⨂[k] i, A i` is connected. -/
+theorem connectedSpace_primeSpectrum_piTensorProduct_of_forall_field
+    {ι : Type x} [Finite ι] {A : ι → Type v} [∀ i, CommRing (A i)] [∀ i, Algebra k (A i)]
+    (hA : ∀ i (K : Type max u v x) [Field K] [Algebra k K],
+      ConnectedSpace (PrimeSpectrum (A i ⊗[k] K))) :
+    ConnectedSpace (PrimeSpectrum (⨂[k] i, A i)) := by
+  induction ι using Finite.induction_empty_option with
+  | of_equiv e ih =>
+    exact (homeomorphOfRingEquiv (PiTensorProduct.reindexAlgEquiv (R := k) A
+      e.symm).toRingEquiv).connectedSpace_iff.2 (ih fun i ↦ hA _)
+  | h_empty =>
+    exact (homeomorphOfRingEquiv
+      (PiTensorProduct.isEmptyAlgEquiv (R := k) _ A).toRingEquiv).connectedSpace_iff.2 inferInstance
+  | h_option ih =>
+    have := ih fun i ↦ hA (some i)
+    exact (homeomorphOfRingEquiv
+      (PiTensorProduct.optionAlgEquiv (R := k) A).toRingEquiv).connectedSpace_iff.2
+        (connectedSpace_primeSpectrum_tensorProduct_of_forall_field (hA none))
 
 end TauCeti

@@ -35,6 +35,8 @@ part of the pinned type-`A` graph automorphism.
 * `Matrix.GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv`: transpose is
   inverse transpose of the inverse.
 * `Matrix.GeneralLinearGroup.coe_inv_inverseTranspose`: the inverse of `(g⁻¹)ᵀ` is `gᵀ`.
+* `Matrix.GeneralLinearGroup.inverseTranspose_eq_star_inv`: for trivial star on the coefficients,
+  inverse transpose is the star of the inverse.
 * `Matrix.GeneralLinearGroup.inverseTranspose_smul`: inverse transpose of `u • g` is
   `u⁻¹ • (g⁻¹)ᵀ` for a unit `u`.
 * `Matrix.GeneralLinearGroup.inverseTranspose_inv_eq_iff_isSymm`: an invertible matrix is
@@ -104,6 +106,13 @@ theorem coe_inverseTranspose (g : GL n A) :
     (inverseTranspose g : Matrix n n A) = ((g⁻¹ : GL n A) : Matrix n n A).transpose := by
   simp [inverseTranspose, MulEquiv.inv', Units.mapEquiv, Units.opEquiv,
     Matrix.transposeRingEquiv]
+
+/-- Over a commutative semiring with trivial star, inverse transpose is the star of the inverse. -/
+theorem inverseTranspose_eq_star_inv [StarRing A] [TrivialStar A] (g : GL n A) :
+    inverseTranspose g = star g⁻¹ :=
+  Units.ext <| by
+    rw [coe_inverseTranspose, Units.coe_star, star_eq_conjTranspose,
+      conjTranspose_eq_transpose_of_trivial]
 
 /-- **Frame equations under inverse transpose.** If `x* B x = D` with `B K = 1` and `D D′ = 1`,
 then the inverse transpose `y = (x⁻¹)ᵀ` of `x` satisfies `y* Kᵀ y = D′ᵀ`. -/
@@ -252,11 +261,8 @@ open Matrix.GeneralLinearGroup in
 /-- Over a commutative semiring with trivial star, where `star` is transposition, a subgroup of
 `GL n A` stable under `star` is stable under inverse transpose. -/
 theorem inverseTranspose_mem_of_star_mem [StarRing A] [TrivialStar A] {G : Subgroup (GL n A)}
-    (hG : ∀ g ∈ G, star g ∈ G) {g : GL n A} (hg : g ∈ G) : inverseTranspose g ∈ G := by
-  have h : inverseTranspose g = star g⁻¹ := Units.ext <| by
-    rw [coe_inverseTranspose, Units.coe_star, star_eq_conjTranspose,
-      conjTranspose_eq_transpose_of_trivial]
-  exact h ▸ hG _ (G.inv_mem hg)
+    (hG : ∀ g ∈ G, star g ∈ G) {g : GL n A} (hg : g ∈ G) : inverseTranspose g ∈ G :=
+  inverseTranspose_eq_star_inv g ▸ hG _ (G.inv_mem hg)
 
 end Subgroup
 

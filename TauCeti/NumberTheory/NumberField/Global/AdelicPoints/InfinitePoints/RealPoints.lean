@@ -34,6 +34,8 @@ place. If `G` is smooth, then the isomorphism is a diffeomorphism from the real 
 
 * `TauCeti.AdelicPoints.ratInfinitePointsContinuousMulEquiv`: `G(ℚ_∞) ≃ₜ* G(ℝ)` for `G` over `ℚ`.
 * `TauCeti.Algebra.WeilRestriction.realPointsContinuousMulEquiv`: `(Res_{K/ℚ} G)(ℝ) ≃ₜ* G(K_∞)`.
+* `TauCeti.Algebra.WeilRestriction.baseChangeRealPointsContinuousMulEquiv`: the same for the real
+  points of the base change `(Res_{K/ℚ} G)_ℝ`.
 * `TauCeti.Algebra.WeilRestriction.realPointsDiffeomorph`: for smooth `G`, the same isomorphism as a
   diffeomorphism.
 
@@ -201,6 +203,27 @@ theorem realPointsContinuousMulEquiv_mapDomain_mapBialgHom {H' : Type*} [CommRin
   simp only [realPointsContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
     ratInfinitePointsContinuousMulEquiv_symm_apply, ← BialgHom.mapDomain_mapValue_apply,
     infinitePointsContinuousMulEquiv_mapDomain_mapBialgHom]
+
+variable (K H)
+
+/-- **The infinite adelic points are the real points of a real algebraic group.** For an affine
+group, or only an affine monoid, `G = Spec H` over a number field `K`, the real points of the base
+change `(Res_{K/ℚ} G)_ℝ` are the points of `G` over the infinite adeles of `K`, as topological
+groups or monoids. -/
+def baseChangeRealPointsContinuousMulEquiv :
+    WithConv (ℝ ⊗[ℚ] WeilRestriction ℚ K H →ₐ[ℝ] ℝ) ≃ₜ* InfinitePoints K H :=
+  (baseChangePointsContinuousMulEquiv (k := ℚ) (K := ℝ)).symm.trans
+    (WeilRestriction.realPointsContinuousMulEquiv K H)
+
+/-- On the base change of a real point `x` of `Res_{K/ℚ} G`, the isomorphism
+`(Res_{K/ℚ} G)_ℝ(ℝ) ≃ G(K_∞)` is the isomorphism `(Res_{K/ℚ} G)(ℝ) ≃ G(K_∞)`. -/
+@[simp]
+theorem baseChangeRealPointsContinuousMulEquiv_baseChangePointsMulEquiv
+    (x : WithConv (WeilRestriction ℚ K H →ₐ[ℚ] ℝ)) :
+    baseChangeRealPointsContinuousMulEquiv K H (AlgHom.baseChangePointsMulEquiv x) =
+      realPointsContinuousMulEquiv K H x := by
+  rw [← baseChangePointsContinuousMulEquiv_apply, baseChangeRealPointsContinuousMulEquiv,
+    ContinuousMulEquiv.trans_apply, ContinuousMulEquiv.symm_apply_apply]
 
 end Bialgebra
 
