@@ -63,6 +63,8 @@ the group algebra to the vanishing of the norm map.
   their centralizers by conjugation.
 * `Representation.commute_asAlgebraHom_of_forall_commute`: commuting with the monoid action
   propagates to the action of the monoid algebra.
+* `Representation.commute_of_mem_range_asAlgebraHom`: if two representations on the same module
+  commute, so do the images of the two monoid algebras.
 * `Representation.asAlgebraHom_domCongr`, `Representation.asAlgebraHom_mapDomain`, and
   `Representation.asAlgebraHom_eq_sum`: the action of a pushed-forward or transported element is
   the action through the pulled-back representation, and over a finite monoid the action of `x` is
@@ -74,6 +76,8 @@ the group algebra to the vanishing of the norm map.
   the elements that act by zero.
 * `Representation.asAlgebraHom_eq_one_iff_forall_smul_eq_self`: an element acts as the identity
   exactly when it fixes every element of the module of `ρ`.
+* `Representation.le_ker_of_asAlgebraHom_mapRingHom_eq_one`: if an element fixed by left
+  multiplication by a subgroup acts as the identity, then the subgroup acts trivially.
 * `Representation.asAlgebraHom_mem_of_coeff_mem`: this action preserves membership in a
   submodule over a smaller scalar semiring when the coefficients and translates on the support
   belong to that semiring and submodule, respectively.
@@ -181,6 +185,16 @@ theorem commute_asAlgebraHom_of_forall_commute (ρ : Representation k G V) {x : 
     exact h g
   · rw [← toSubmodule_range_asAlgebraHom ρ]
     exact ⟨a, rfl⟩
+
+/-- If the operators of two representations on the same module commute, then so do the elements of
+the images of the two monoid algebras. -/
+theorem commute_of_mem_range_asAlgebraHom {H : Type*} [Monoid H] {ρ : Representation k G V}
+    {σ : Representation k H V} (hcomm : ∀ g h, Commute (ρ g) (σ h)) {a b : Module.End k V}
+    (ha : a ∈ ρ.asAlgebraHom.range) (hb : b ∈ σ.asAlgebraHom.range) : Commute a b := by
+  obtain ⟨a, rfl⟩ := ha
+  obtain ⟨b, rfl⟩ := hb
+  exact σ.commute_asAlgebraHom_of_forall_commute (fun h ↦
+    (ρ.commute_asAlgebraHom_of_forall_commute (fun g ↦ (hcomm g h).symm) a).symm) b
 
 /-- An endomorphism centralizes the image of a representation's monoid-algebra action exactly
 when it commutes with every operator in the representation. -/
@@ -539,6 +553,22 @@ theorem asAlgebraHom_eq_zero_of_mul_single_eq_neg
   exact neg_add_cancel _
 
 end Vanishing
+
+section Kernel
+
+/-- An element of `O[G]` fixed by left multiplication by a subgroup `N`, if it acts as the identity
+on a representation, forces `N` to act trivially. -/
+theorem le_ker_of_asAlgebraHom_mapRingHom_eq_one {O K G V : Type*} [CommSemiring O]
+    [CommSemiring K] [Algebra O K] [Group G] [AddCommMonoid V] [Module K V]
+    (ρ : Representation K G V) {N : Subgroup G} {b : MonoidAlgebra O G}
+    (hb : ∀ n ∈ N, MonoidAlgebra.of O G n * b = b)
+    (h : ρ.asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap O K) b) = 1) :
+    N ≤ ρ.ker := fun n hn ↦ by
+  have := congrArg (fun x ↦ ρ.asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap O K) x))
+    (hb n hn)
+  simpa [h] using this
+
+end Kernel
 
 section Norm
 

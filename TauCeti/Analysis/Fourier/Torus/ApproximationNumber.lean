@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Fourier.Torus.Sobolev
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Basic
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Int.Interval
@@ -14,6 +15,7 @@ import Mathlib.Tactic.Linarith
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Diagonal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.Int.Interval
+import TauCeti.Order.Northcott.Enumeration
 
 /-!
 # Approximation numbers of Fourier multipliers on the torus
@@ -38,6 +40,8 @@ order are `1, 2, 2, 5, 5, ...`, and the approximation numbers are `aₙ = (1 + �
 
 * `TauCeti.UnitAddTorus.singularValue_fourierMultiplier`:
   `aₙ(fourierMultiplier m) = aₙ(lp.diagonalCLM m)`.
+* `TauCeti.UnitAddTorus.exists_equiv_singularValue_sobolevMultiplier`: ordering frequencies by
+  length gives the approximation numbers for all Sobolev orders.
 * `TauCeti.UnitAddTorus.singularValue_sobolevMultiplier_one`: on the circle,
   `aₙ = (1 + ((n + 1) / 2)²) ^ (-s/2)`, with the division in `ℕ`.
 * `TauCeti.UnitAddTorus.singularValue_sobolevMultiplier_le`: for `n ≥ 1`,
@@ -69,6 +73,29 @@ symbol on `ℓ²(ℤᵈ)`. -/
 theorem singularValue_fourierMultiplier {d : Type*} [Fintype d] (m : ℓ^∞(d → ℤ, ℂ)) (n : ℕ) :
     (fourierMultiplier m).singularValue n = (lp.diagonalCLM (p := 2) m).singularValue n := by
   rw [fourierMultiplier_eq_diagonal, HilbertBasis.singularValue_diagonal]
+
+/-- A single enumeration of the frequencies in order of length gives the approximation
+numbers for every nonnegative Sobolev order, starting with the zero frequency at index zero. -/
+theorem exists_equiv_singularValue_sobolevMultiplier {d : ℕ} (hd : 1 ≤ d) :
+    ∃ e : ℕ ≃ (Fin d → ℤ), Monotone (fun n ↦ ‖latticePoint (e n)‖) ∧
+      ∀ (s : ℝ≥0) (n : ℕ), ((sobolevMultiplier d s).singularValue n : ℝ) =
+        (1 + ‖latticePoint (e n)‖ ^ 2) ^ (-((s : ℝ) / 2)) := by
+  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
+  obtain ⟨e, he⟩ := exists_equiv_monotone_comp_of_finite_setOf_le
+    (fun k : Fin d → ℤ ↦ ‖latticePoint k‖) finite_setOf_norm_latticePoint_le
+  refine ⟨e, he, fun s n ↦ ?_⟩
+  let w := boundedSymbol (sobolevWeight d s) (abs_sobolevWeight_le_one d s)
+  have hw : Antitone fun i ↦ ‖w (e i)‖ := by
+    intro i j hij
+    simp only [w, norm_boundedSymbol_sobolevWeight]
+    apply sobolevWeight_le_sobolevWeight
+    have hij' : ‖latticePoint (e i)‖ ≤ ‖latticePoint (e j)‖ := he hij
+    simpa only [EuclideanSpace.real_norm_sq_eq, latticePoint_apply] using
+      pow_le_pow_left₀ (norm_nonneg _) hij' 2
+  rw [sobolevMultiplier_def, singularValue_fourierMultiplier,
+    lp.singularValue_diagonalCLM_of_equiv _ e hw]
+  simp only [w, coe_nnNorm, norm_boundedSymbol_sobolevWeight, sobolevWeight_def,
+    EuclideanSpace.real_norm_sq_eq, latticePoint_apply]
 
 /-- On the circle the approximation numbers are `(1 + ⌈n/2⌉²) ^ (-s/2)`, with `⌈n/2⌉` written
 `(n + 1) / 2` in `ℕ`. -/

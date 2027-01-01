@@ -113,7 +113,7 @@ theorem mem_range_wittMapGL_of_twistedConjugate_eq {g : GL ι (Localization.Away
   obtain ⟨h, hh⟩ := mem_range_wittMapGL_of_twistedConjugate_eq_of_perfectRing hr
     (AlgebraicClosure K) (b := b) (b' := b') (g := wittMapGL (AlgebraicClosure K) g) <| by
       rw [← wittMapGL_wittMapGL (S := K) _ b, ← wittMapGL_wittMapGL (S := K) _ b', ← hg,
-        map_twistedConjugate _ (MonoidHom.ext (wittMapGL_wittFrobeniusGL _ r))]
+        twistedConjugate_wittMapGL]
   exact ⟨h, wittMapGL_injective (AlgebraicClosure K) (by rw [wittMapGL_wittMapGL, hh])⟩
 
 /-- **The `σ`-centralizer is the same over the large field.** Let `K` be an extension field of the

@@ -42,6 +42,8 @@ induces a bijection on global sections (`CategoryTheory.Presheaf.bijective_app_t
 A locally injective morphism out of a constant presheaf is injective on sections over every
 object that the empty sieve does not cover
 (`CategoryTheory.Presheaf.injective_app_of_isLocallyInjective_const`).
+Forgetting structure along a forgetful functor between concrete categories also preserves and
+reflects local injectivity and local surjectivity.
 Lifting the universe of presheaves of types does not change whether a morphism is locally injective
 or locally surjective (`CategoryTheory.Presheaf.isLocallyInjective_whiskerRight_uliftFunctor_iff`,
 `CategoryTheory.Presheaf.isLocallySurjective_whiskerRight_uliftFunctor_iff`).
@@ -68,6 +70,46 @@ open CategoryTheory MonoidalCategory Opposite
 universe w w' v u
 
 namespace CategoryTheory.Presheaf
+
+section Forget₂
+
+variable {C : Type*} [Category* C] (J : GrothendieckTopology C)
+  {D E : Type*} [Category* D] [Category* E]
+  {FD : D → D → Type*} {CD : D → Type w} [∀ X Y, FunLike (FD X Y) (CD X) (CD Y)]
+  [ConcreteCategory D FD]
+  {FE : E → E → Type*} {CE : E → Type w} [∀ X Y, FunLike (FE X Y) (CE X) (CE Y)]
+  [ConcreteCategory E FE] [HasForget₂ D E]
+  {P Q : Cᵒᵖ ⥤ D} (φ : P ⟶ Q)
+
+/-- A forgetful functor between concrete categories preserves and reflects local injectivity. -/
+@[simp]
+theorem isLocallyInjective_whiskerRight_forget₂_iff :
+    IsLocallyInjective J (Functor.whiskerRight φ (forget₂ D E)) ↔ IsLocallyInjective J φ := by
+  rw [← isLocallyInjective_forget_iff J (Functor.whiskerRight φ (forget₂ D E))]
+  -- The iterated whiskering is whiskering by the composite forgetful functor.
+  change IsLocallyInjective J (Functor.whiskerRight φ (forget₂ D E ⋙ forget E)) ↔ _
+  rw [HasForget₂.forget_comp, isLocallyInjective_forget_iff]
+
+/-- A forgetful functor between concrete categories preserves local injectivity. -/
+instance isLocallyInjective_whiskerRight_forget₂ [IsLocallyInjective J φ] :
+    IsLocallyInjective J (Functor.whiskerRight φ (forget₂ D E)) :=
+  (isLocallyInjective_whiskerRight_forget₂_iff J φ).2 inferInstance
+
+/-- A forgetful functor between concrete categories preserves and reflects local surjectivity. -/
+@[simp]
+theorem isLocallySurjective_whiskerRight_forget₂_iff :
+    IsLocallySurjective J (Functor.whiskerRight φ (forget₂ D E)) ↔ IsLocallySurjective J φ := by
+  rw [isLocallySurjective_iff_whisker_forget J (Functor.whiskerRight φ (forget₂ D E))]
+  -- The iterated whiskering is whiskering by the composite forgetful functor.
+  change IsLocallySurjective J (Functor.whiskerRight φ (forget₂ D E ⋙ forget E)) ↔ _
+  rw [HasForget₂.forget_comp, ← isLocallySurjective_iff_whisker_forget]
+
+/-- A forgetful functor between concrete categories preserves local surjectivity. -/
+instance isLocallySurjective_whiskerRight_forget₂ [IsLocallySurjective J φ] :
+    IsLocallySurjective J (Functor.whiskerRight φ (forget₂ D E)) :=
+  (isLocallySurjective_whiskerRight_forget₂_iff J φ).2 inferInstance
+
+end Forget₂
 
 variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
   {F₁ F₂ G₁ G₂ : Cᵒᵖ ⥤ Type w} (f : F₁ ⟶ F₂) (g : G₁ ⟶ G₂)

@@ -57,6 +57,12 @@ over `K` of the intersection as the sum of the local intersection multiplicities
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.finrank_fiberToSpecResidueField`: for a finite flat morphism,
+  the rank of a fibre equals the rank at the base point.
+* `AlgebraicGeometry.Scheme.Hom.finrank_eq_of_specializes`: the rank of a finite flat morphism
+  is constant along specializations on any base.
+* `AlgebraicGeometry.Scheme.Hom.finrank_eq_of_apply_eq`: the rank of a finite locally free
+  morphism to `Y` is constant along the connected fibres of a morphism `Y ⟶ S`.
 * `AlgebraicGeometry.Scheme.Hom.bijective_of_finrank_le_natCard`: over a bijectively
   labelled base, distinct labelled points in each fibre of a finite flat morphism
   enumerate the source when their number bounds the local rank from above.
@@ -135,6 +141,14 @@ universe u
 
 variable {X Y S : Scheme.{u}}
 
+/-- The rank of a finite flat morphism on a fibre equals its rank at the base point. -/
+@[simp]
+theorem Scheme.Hom.finrank_fiberToSpecResidueField (g : X ⟶ S) [IsFinite g] [Flat g]
+    (y : S) (z : Spec (S.residueField y)) :
+    (g.fiberToSpecResidueField y).finrank z = g.finrank y :=
+  (g.finrank_pullback_snd (S.fromSpecResidueField y) z).trans
+    (congrArg g.finrank (S.fromSpecResidueField_apply y z))
+
 /-- Over a connected base, a finite flat locally finitely presented morphism is an isomorphism
 exactly when its rank is one at a chosen point. -/
 theorem Scheme.Hom.isIso_iff_finrank_eq_one (f : X ⟶ Y) [IsFinite f] [Flat f]
@@ -173,6 +187,35 @@ lemma Scheme.Hom.finrank_eq_finrank_appTop {Y : Scheme.{u}} [IsAffine Y]
   have : IsFinite (Spec.map f.appTop) := (IsFinite.SpecMap_iff _).mpr f.finite_appTop
   rw [← finrank_comp_right_of_isIso f Y.isoSpec.hom, ← Scheme.isoSpec_hom_naturality,
     finrank_comp_left_of_isIso, finrank_SpecMap_eq_finrank f.finite_appTop f.flat_appTop]
+
+/-- The rank of a finite flat morphism is constant along specializations,
+even without finite presentation. -/
+theorem Scheme.Hom.finrank_eq_of_specializes (f : X ⟶ Y) [Flat f] [IsFinite f]
+    {y s : Y} (h : y ⤳ s) : f.finrank y = f.finrank s := by
+  wlog hY : IsAffine Y generalizing X Y
+  · obtain ⟨R, i, _, s, rfl⟩ := Scheme.exists_Spec_apply_eq (X := Y) s
+    obtain ⟨y, rfl⟩ : y ∈ Set.range i := h.mem_open i.isOpenEmbedding.isOpen_range ⟨s, rfl⟩
+    rw [← f.finrank_pullback_snd i y, ← f.finrank_pullback_snd i s]
+    refine this (pullback.snd f i) ?_ inferInstance
+    exact i.isOpenEmbedding.isInducing.specializes_iff.mp h
+  have : IsAffine X := isAffine_of_isAffineHom f
+  let := f.appTop.hom.toAlgebra
+  have : Module.Finite Γ(Y, ⊤) Γ(X, ⊤) := RingHom.finite_algebraMap.mp f.finite_appTop
+  have : Module.Flat Γ(Y, ⊤) Γ(X, ⊤) := RingHom.flat_algebraMap_iff.mp f.flat_appTop
+  rw [f.finrank_eq_finrank_appTop, f.finrank_eq_finrank_appTop,
+    ← RingHom.algebraMap_toAlgebra f.appTop.hom, RingHom.finrank_algebraMap]
+  exact Module.rankAtStalk_eq_of_le_of_finite_of_flat _
+    ((PrimeSpectrum.le_iff_specializes _ _).mpr (h.map Y.isoSpec.hom.continuous))
+
+/-- **The rank is constant along connected fibres.** Let `f : X ⟶ Y` be finite, flat and locally of
+finite presentation, and let `p : Y ⟶ S` be any morphism. If two points of `Y` lie in the same fibre
+of `p`, and this fibre is connected, then `f` has the same rank at both. -/
+theorem Scheme.Hom.finrank_eq_of_apply_eq (f : X ⟶ Y) [IsFinite f] [Flat f]
+    [LocallyOfFinitePresentation f] (p : Y ⟶ S) {y y' : Y} [PreconnectedSpace (p.fiber (p y))]
+    (h : p y' = p y) : f.finrank y' = f.finrank y := by
+  have hs : _root_.IsPreconnected (p ⁻¹' {p y}) :=
+    p.range_fiberι (p y) ▸ isPreconnected_range (p.fiberι (p y)).continuous
+  exact f.isLocallyConstant_finrank.apply_eq_of_isPreconnected hs h rfl
 
 /-- Over an affine base, if the global sections of the source of a finite morphism
 are free over those of the base, their rank is the rank of the morphism at every point. -/
@@ -431,9 +474,7 @@ theorem Scheme.Hom.ncard_preimage_singleton_le_finrank {X Y : Scheme.{u}} (f : X
   rw [← Nat.card_coe_set_eq, ← Nat.card_congr (f.fiberHomeo y).toEquiv]
   calc
     Nat.card (f.fiber y) ≤ (f.fiberToSpecResidueField y).finrank s := hBound
-    _ = f.finrank y :=
-      (finrank_pullback_snd f (Y.fromSpecResidueField y) s).trans
-        (congrArg f.finrank (Y.fromSpecResidueField_apply y s))
+    _ = f.finrank y := f.finrank_fiberToSpecResidueField y s
 
 /-- If points over each labelled base point are distinct and their number
 bounds the local rank from above, they enumerate the whole source. -/
@@ -472,8 +513,8 @@ theorem Scheme.Hom.finrank_eq_finrank_pullback_fromSpecResidueField
       Module.finrank (S.residueField p) Γ(pullback (S.fromSpecResidueField p) g, ⊤) := by
   let r := S.fromSpecResidueField p
   let q : Spec (S.residueField p) := IsLocalRing.closedPoint (S.residueField p)
-  calc g.finrank p = g.finrank (r q) := by rw [S.fromSpecResidueField_apply]
-    _ = (pullback.snd g r).finrank q := (Scheme.Hom.finrank_pullback_snd g r q).symm
+  calc g.finrank p = (pullback.snd g r).finrank q :=
+      (g.finrank_fiberToSpecResidueField p q).symm
     _ = (pullback.fst r g).finrank q := by
       rw [← pullbackSymmetry_hom_comp_fst g r, Scheme.Hom.finrank_comp_left_of_isIso]
     _ = Module.finrank (S.residueField p) Γ(pullback r g, ⊤) :=

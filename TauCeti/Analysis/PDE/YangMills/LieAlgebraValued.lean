@@ -23,7 +23,8 @@ right Maurer–Cartan form `O;x = (∂O) O⁻¹` is `𝔤`-valued, and the gauge
 `O·A = Ad(O) A - O;x` of a `𝔤`-valued one-form `A` is `𝔤`-valued.
 
 The derivative `∂ᵥO(x)` lies in the tangent space `O(x) 𝔤 = 𝔤 O(x)` of `G` at `O x`
-(`ClosedSubgroup.fderiv_apply_mem_matrixTangentSpace`), and the ring inverse of the unitary
+(`ClosedSubgroup.fderiv_apply_mem_matrixTangentSpace`), so `∂ᵥO(x) star O(x) ∈ 𝔤`
+(`ClosedSubgroup.fderiv_apply_mul_star_mem_matrixLieAlgebra`), and the ring inverse of the unitary
 `O(x)` is `star O(x)` (`Unitary.ringInverse_coe`). Hence `∂ᵥO(x) O(x)⁻¹ ∈ 𝔤`. Only the values of
 `O` near `x` need to lie in `G`, and no differentiability is assumed: where `O` is not
 differentiable, `fderiv` is `0`.
@@ -62,10 +63,9 @@ variable {n 𝕜 E : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [NormedAdd
 theorem rightMaurerCartan_mem_matrixLieAlgebra {O : E → Matrix n n 𝕜} {x : E}
     (hO : ∀ᶠ y in 𝓝 x, O y ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G)
     (v : E) : rightMaurerCartan ℝ O x v ∈ G.matrixLieAlgebra := by
-  obtain ⟨g, hg, hgx⟩ := hO.self_of_nhds
-  have h := ClosedSubgroup.fderiv_apply_mem_matrixTangentSpace (g := ⟨g, hg⟩) hO hgx.symm v
-  rw [ClosedSubgroup.mem_matrixTangentSpace_iff_mul_star] at h
-  rwa [rightMaurerCartan_apply, ← hgx, Unitary.ringInverse_coe]
+  obtain ⟨g, -, hgx⟩ := hO.self_of_nhds
+  rw [rightMaurerCartan_apply, ← hgx, Unitary.ringInverse_coe, hgx]
+  exact ClosedSubgroup.fderiv_apply_mul_star_mem_matrixLieAlgebra hO v
 
 /-- **The gauge action preserves `𝔤`-valued one-forms.** If `O` takes values in `G` near `x` and
 the one-form `A` takes a value in the Lie algebra of `G` at `x` in the direction `v`, then
