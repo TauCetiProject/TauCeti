@@ -64,6 +64,21 @@ theorem valuation_ofDivisionAlgebra (i j : Bool) :
     simp [ofDivisionAlgebra, Species.Arrow.singleSpecies, finrank_eq_zero_of_subsingleton]
   simpa [ofDivisionAlgebra, Species.Arrow.singleSpecies] using h
 
+/-- On the left the arrow is the regular module, of dimension one. -/
+@[simp]
+theorem finrank_left_ofDivisionAlgebra :
+    finrank ((ofDivisionAlgebra k D).D true) ((ofDivisionAlgebra k D).M false true) = 1 := by
+  rw [← Species.valuation_snd, valuation_ofDivisionAlgebra]
+  rfl
+
+/-- On the right the arrow has the dimension of the algebra over the base field. -/
+@[simp]
+theorem finrank_right_ofDivisionAlgebra :
+    finrank ((ofDivisionAlgebra k D).D false)ᵐᵒᵖ ((ofDivisionAlgebra k D).M false true) =
+      finrank k D := by
+  rw [← Species.valuation_fst, valuation_ofDivisionAlgebra]
+  rfl
+
 /-- The Cartan matrix in source–target order. -/
 theorem cartanMatrix_ofDivisionAlgebra :
     (ofDivisionAlgebra k D).cartanMatrix.submatrix finTwoEquiv finTwoEquiv =

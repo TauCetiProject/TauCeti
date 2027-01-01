@@ -72,6 +72,12 @@ abbrev arrowAt (i j : ι) : Arrow.{u} where
 abbrev tensor (i j : ι) : FGModuleCat.{u} (S.D i) ⥤ FGModuleCat.{u} (S.D j) :=
   (S.arrowAt i j).tensorFunctor ((S.arrowAt i j).finiteLeft_def.mpr (S.finiteLeft i j))
 
+-- The endpoints of `S.arrowAt i j` have to be unfolded to find the instance for a single arrow.
+/-- Tensoring along an arrow of a species is additive. -/
+instance additive_tensor (i j : ι) : (S.tensor i j).Additive :=
+  let add (M : Arrow.{u}) (h : M.FiniteLeft) : (M.tensorFunctor h).Additive := inferInstance
+  add _ _
+
 /-- Send a family of vertex spaces to the domains of the structure maps. -/
 abbrev tensorSources : ((i : ι) → FGModuleCat.{u} (S.D i)) ⥤
     ((p : ι × ι) → FGModuleCat.{u} (S.D p.2)) :=

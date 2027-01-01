@@ -7,8 +7,12 @@ module
 
 public import Mathlib.Algebra.Field.Opposite
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.LinearAlgebra.Dual.Opposite.Actions
 public import TauCeti.LinearAlgebra.Dual.Opposite.Finite
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.RingTheory.SimpleModule.Basic
 
 /-!
@@ -382,6 +386,38 @@ theorem finiteRight_leftDual_iff : X.leftDual.FiniteRight ↔ X.FiniteLeft := by
 theorem finiteLeft_rightDual_iff : X.rightDual.FiniteLeft ↔ X.FiniteRight := by
   rw [finiteLeft_def, finiteRight_def]
   exact finite_unopDual_iff X.right X.carrier
+
+/-- The right dimension of the left dual is the left dimension of the arrow. Both are zero by
+convention if the arrow is infinite-dimensional on the left. -/
+@[simp]
+theorem finrank_leftDual :
+    Module.finrank X.leftDual.rightᵐᵒᵖ X.leftDual.carrier = Module.finrank X.left X.carrier := by
+  by_cases h : X.FiniteLeft
+  · have : Module.Finite X.left X.carrier := X.finiteLeft_def.mp h
+    let b := Module.finBasis X.left X.carrier
+    let o := opLinearEquiv X.leftᵐᵒᵖ (M := X.left)
+    have : Module.Finite X.leftᵐᵒᵖ X.left := .equiv o.symm
+    have h₁ : Module.finrank X.leftᵐᵒᵖ X.left = 1 := o.finrank_eq.trans (Module.finrank_self _)
+    exact (b.constr X.leftᵐᵒᵖ (M' := X.left)).finrank_eq.symm.trans
+      (by rw [Module.finrank_pi_fintype]; simp [h₁])
+  · rw [Module.finrank_of_not_finite (X.leftDual.finiteRight_def.not.mp
+        (X.finiteRight_leftDual_iff.not.mpr h)),
+      Module.finrank_of_not_finite (X.finiteLeft_def.not.mp h)]
+
+/-- The left dimension of the right dual is the right dimension of the arrow. Both are zero by
+convention if the arrow is infinite-dimensional on the right. -/
+@[simp]
+theorem finrank_rightDual :
+    Module.finrank X.rightDual.left X.rightDual.carrier =
+      Module.finrank X.rightᵐᵒᵖ X.carrier := by
+  by_cases h : X.FiniteRight
+  · have : Module.Finite X.rightᵐᵒᵖ X.carrier := X.finiteRight_def.mp h
+    let b := Module.finBasis X.rightᵐᵒᵖ X.carrier
+    exact (b.constr X.right (M' := X.right)).finrank_eq.symm.trans
+      (by rw [Module.finrank_pi_fintype]; simp)
+  · rw [Module.finrank_of_not_finite (X.rightDual.finiteLeft_def.not.mp
+        (X.finiteLeft_rightDual_iff.not.mpr h)),
+      Module.finrank_of_not_finite (X.finiteRight_def.not.mp h)]
 
 /-- Evaluation into the right dual of the left dual is a bimodule
 isomorphism for a left-finite arrow. -/

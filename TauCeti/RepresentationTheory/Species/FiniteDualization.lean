@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Logic.Function.Iterate
 public import TauCeti.RepresentationTheory.Species.BimoduleDual
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # Finite dualization of a periodic species arrow
@@ -562,5 +563,39 @@ theorem hasFiniteDualization_regular : (regular D).HasFiniteDualization := by
   apply (regularLeftDualIso D).finiteRight_iff.mp
   apply ((regular D).finiteRight_leftDual_iff).mpr
   exact (finiteLeft_def (regular D)).mpr (inferInstanceAs (Module.Finite D D))
+
+/-- An arrow with one-dimensional spaces on both sides is the regular bimodule, up to an
+isomorphism between its two division rings. -/
+theorem nonempty_iso_regular {M : Arrow.{u}} (hl : Module.finrank M.left M.carrier = 1)
+    (hr : Module.finrank M.rightᵐᵒᵖ M.carrier = 1) : Nonempty (M.Iso (regular M.right)) := by
+  have : Module.Finite M.left M.carrier := Module.finite_of_finrank_eq_succ hl
+  have : Module.Finite M.rightᵐᵒᵖ M.carrier := Module.finite_of_finrank_eq_succ hr
+  have : Nontrivial M.carrier := Module.nontrivial_of_finrank_pos (hl.symm ▸ Nat.one_pos)
+  obtain ⟨m, hm⟩ := exists_ne (0 : M.carrier)
+  -- A nonzero vector identifies the bimodule with either of the two rings.
+  let f : M.left ≃ₗ[M.left] M.carrier :=
+    (LinearMap.toSpanSingleton M.left M.carrier m).linearEquivOfInjective
+      (smul_left_injective M.left hm) (by rw [hl, Module.finrank_self])
+  let g : M.rightᵐᵒᵖ ≃ₗ[M.rightᵐᵒᵖ] M.carrier :=
+    (LinearMap.toSpanSingleton M.rightᵐᵒᵖ M.carrier m).linearEquivOfInjective
+      (smul_left_injective M.rightᵐᵒᵖ hm) (by rw [hr, Module.finrank_self])
+  let s : M.left ≃+ M.right :=
+    f.toAddEquiv.trans (g.symm.toAddEquiv.trans opAddEquiv.symm)
+  have hs (a : M.left) : op (s a) • m = a • m := g.apply_symm_apply (f a)
+  have hmul (a b : M.left) : s (a * b) = s a * s b := by
+    refine op_injective (smul_left_injective M.rightᵐᵒᵖ hm ?_)
+    simp only [op_mul, mul_smul, hs]
+    rw [← smul_comm a, hs]
+  refine ⟨Iso.symm
+    { left := RingEquiv.symm { s with map_mul' := hmul }
+      right := .refl _
+      map := opAddEquiv.trans g.toAddEquiv
+      map_left := fun a x ↦ ?_
+      map_right := fun b x ↦ ?_ }⟩
+  · obtain ⟨a, rfl⟩ := s.surjective a
+    -- The regular arrow has `M.right` as carrier and acts by multiplication on both sides.
+    change op (s a * x) • m = s.symm (s a) • op x • m
+    rw [op_mul, mul_smul, hs, s.symm_apply_apply, ← smul_comm a]
+  · exact mul_smul (α := M.rightᵐᵒᵖ) (op b) (op x) m
 
 end TauCeti.Species.Arrow
