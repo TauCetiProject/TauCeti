@@ -19,9 +19,8 @@ Every point `x` of `Bundle.Trivial B G` is the right translate
 (`TauCeti.PrincipalBundle.op_trivialFiberCoord_smul_unitSection`), and the preferred sections of
 `Bundle.Trivial B G` are all the unit section
 (`TauCeti.PrincipalBundle.preferredSection_trivial`). In the product coordinates
-`TauCeti.ManifoldTotalSpace.diffeomorphProd`, the first coordinate is the projection
-(`TauCeti.ManifoldTotalSpace.fst_diffeomorphProd`) and the right action of `g` multiplies the second
-coordinate by `g` (`TauCeti.ManifoldTotalSpace.diffeomorphProd_op_smul`).
+`TauCeti.ManifoldTotalSpace.diffeomorphProd`, the right action of `g` fixes the first coordinate and
+multiplies the second coordinate by `g` (`TauCeti.ManifoldTotalSpace.diffeomorphProd_op_smul`).
 
 Connection forms and gauge transformations on `Bundle.Trivial B G` are built on top of this layer
 in `TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Trivial` and
@@ -86,11 +85,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG] {HG : Type*} [TopologicalSpace HG]
   {B G : Type*} [TopologicalSpace B] [ChartedSpace HB B] [TopologicalSpace G] [ChartedSpace HG G]
   (n : ℕ∞ω) (IB : ModelWithCorners 𝕜 EB HB) (IG : ModelWithCorners 𝕜 EG HG)
-
-/-- In the coordinates `B × G` of the trivial bundle, the first coordinate is the projection. -/
-theorem fst_diffeomorphProd (x : ManifoldTotalSpace G (Bundle.Trivial B G)) :
-    (diffeomorphProd n B G IB IG x).1 = proj G (Bundle.Trivial B G) x := by
-  rw [diffeomorphProd_apply]
 
 /-- In the coordinates `B × G` of the trivial bundle, the right action of `g` fixes the first
 coordinate and multiplies the second one by `g` on the right. -/

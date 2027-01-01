@@ -78,31 +78,33 @@ instance instChartedSpaceObjects : ChartedSpace HX (ActionGroupoid C p) :=
 instance instIsManifoldObjects [IsManifold K ∞ X] : IsManifold K ∞ (ActionGroupoid C p) :=
   (objHomeomorph C p).symm.pullback_isManifold K ∞
 
-/-- The identification of the points of `X` with the objects is smooth. -/
-theorem contMDiff_objEquiv : ContMDiff K K ∞ (objEquiv C p) := by
-  have h := ((objHomeomorph C p).symm.pullbackDiffeomorph K ∞).symm.contMDiff
-  rwa [Homeomorph.coe_pullbackDiffeomorph_symm, Homeomorph.symm_symm, coe_objHomeomorph] at h
-
-/-- The identification of the objects with the points of `X` is smooth. -/
-theorem contMDiff_objEquiv_symm : ContMDiff K K ∞ (objEquiv C p).symm := by
-  have h := ((objHomeomorph C p).symm.pullbackDiffeomorph K ∞).contMDiff
-  rwa [Homeomorph.coe_pullbackDiffeomorph, coe_objHomeomorph_symm] at h
-
 variable (K C p) in
-/-- The identification of `X` with the objects of the action groupoid, as a diffeomorphism. -/
-def objDiffeomorph : X ≃ₘ^∞⟮K, K⟯ ActionGroupoid C p where
-  toEquiv := objEquiv C p
-  contMDiff_toFun := contMDiff_objEquiv
-  contMDiff_invFun := contMDiff_objEquiv_symm
+/-- The identification of `X` with the objects of the action groupoid, as a diffeomorphism: the
+inverse of the identification of the objects with `X`, a diffeomorphism for the charts pulled back
+along it (`Homeomorph.pullbackDiffeomorph`). -/
+def objDiffeomorph : X ≃ₘ^∞⟮K, K⟯ ActionGroupoid C p :=
+  ((objHomeomorph C p).symm.pullbackDiffeomorph K ∞).symm
 
 /-- The diffeomorphism of `X` with the objects is `objEquiv`. -/
 @[simp]
-theorem coe_objDiffeomorph : ⇑(objDiffeomorph K C p) = objEquiv C p := (rfl)
+theorem coe_objDiffeomorph : ⇑(objDiffeomorph K C p) = objEquiv C p := by
+  rw [objDiffeomorph, Homeomorph.coe_pullbackDiffeomorph_symm, Homeomorph.symm_symm,
+    coe_objHomeomorph]
 
 /-- The inverse of the diffeomorphism of `X` with the objects is the inverse of `objEquiv`. -/
 @[simp]
 theorem coe_objDiffeomorph_symm :
-    ⇑(objDiffeomorph K C p).symm = (objEquiv C p).symm := (rfl)
+    ⇑(objDiffeomorph K C p).symm = (objEquiv C p).symm := by
+  rw [← coe_objHomeomorph_symm]
+  exact Homeomorph.coe_pullbackDiffeomorph (I := K) (n := ∞) _
+
+/-- The identification of the points of `X` with the objects is smooth. -/
+theorem contMDiff_objEquiv : ContMDiff K K ∞ (objEquiv C p) := by
+  simpa using (objDiffeomorph K C p).contMDiff
+
+/-- The identification of the objects with the points of `X` is smooth. -/
+theorem contMDiff_objEquiv_symm : ContMDiff K K ∞ (objEquiv C p).symm := by
+  simpa using (objDiffeomorph K C p).symm.contMDiff
 
 section Map
 
@@ -156,10 +158,11 @@ theorem contMDiff_arrow {EN HN N : Type*} [NormedAddCommGroup EN]
   let := chartedSpaceArrows (HX := HX) hs hp
   have hx' := (objDiffeomorph K C p).contMDiff.comp hx
   rw [coe_objDiffeomorph] at hx'
-  refine ((isLocalDiffeomorph_source (K := K) hs hp).comp_contMDiff_iff ?_).1 hx'
+  refine ((isLocalDiffeomorph_source (K := K) hs hp).comp_contMDiff_iff ?_).1
+    (hx'.congr fun y ↦ arrow_left (a y) (x y) (h y))
   refine Functor.Elements.isEmbedding_total.continuous_iff.2
     ((ha.prodMk hx'.continuous).congr fun y ↦ ?_)
-  exact Prod.ext (mk_arrow_hom_hom (a y) (x y) (h y)).symm rfl
+  exact Prod.ext (mk_arrow_hom_hom (a y) (x y) (h y)).symm (arrow_left (a y) (x y) (h y)).symm
 
 section Map
 
@@ -244,20 +247,13 @@ theorem isProperEtaleGroupoid [IsProperEtaleGroupoid I J C] [IsLieGroupoidAction
   let := IsLieGroupoid.actionDomainChartedSpace I J hp'
   have := isTopologicalGroupoid hp
     (IsLieGroupoidAction.contMDiff_act (I := I) (J := J) (K := K) (p := p)).continuous
-  refine .of_isTopologicalGroupoid hl (fun a ↦ ?_) (Functor.Elements.isProperMap_source_target
-    (IsProperEtaleGroupoid.isProperMap_source_target (I := I) (J := J)) (continuous_obj hp)
+  -- The target is a local diffeomorphism because it is smooth for the charts pulled back along
+  -- the source.
+  exact .of_isTopologicalGroupoid hl
+    (IsTopologicalGroupoid.isLocalDiffeomorph_target_of_contMDiff_target
+      (Functor.Elements.isLocalHomeomorph_source hs (continuous_obj hp)) hr)
+    (Functor.Elements.isProperMap_source_target
+      (IsProperEtaleGroupoid.isProperMap_source_target (I := I) (J := J)) (continuous_obj hp)
       hr.continuous)
-  -- Inversion is a smooth involution exchanging source and target.
-  have hinv : ContMDiff K K ∞ fun a : Quiver.Total (ActionGroupoid C p) ↦
-      (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total (ActionGroupoid C p)) :=
-    (hl.comp_contMDiff_iff IsTopologicalGroupoid.continuous_inverse).1 hr
-  let ι : Quiver.Total (ActionGroupoid C p) ≃ₘ^∞⟮K, K⟯ Quiver.Total (ActionGroupoid C p) :=
-    { toFun a := ⟨a.right, a.left, inv a.hom⟩
-      invFun a := ⟨a.right, a.left, inv a.hom⟩
-      left_inv a := by simp
-      right_inv a := by simp
-      contMDiff_toFun := hinv
-      contMDiff_invFun := hinv }
-  exact IsLocalDiffeomorphAt.comp (hf := ι.isLocalDiffeomorph a) (hg := hl (ι a))
 
 end TauCeti.GroupoidAction.ActionGroupoid

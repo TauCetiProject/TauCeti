@@ -81,7 +81,7 @@ instance, as the coordinates are taken with respect to the models `J` and `I`. -
 def sliceOrbibundleAction (σ : X → M) :
     GroupoidAction (SliceGroupoid G σ) (proj G (Bundle.Trivial (SliceGroupoid G σ) G)) :=
   .ofEquiv (p := sliceBundleProj G σ) (diffeomorphProd ∞ (SliceGroupoid G σ) G J I).toEquiv
-    (fst_diffeomorphProd ∞ J I)
+    fun _ ↦ by simp
 
 /-- An arrow `h : x ⟶ y` of the slice presentation acts on the total space of the trivial bundle
 by `(x, t) ↦ (y, h t)`. -/
@@ -94,7 +94,7 @@ theorem diffeomorphProd_act_sliceOrbibundleAction (σ : X → M)
       (a.right, a.hom.hom.hom * (diffeomorphProd ∞ (SliceGroupoid G σ) G J I z).2) := by
   let := sliceOrbibundleAction I J (G := G) σ
   exact ((isEquivariant_ofEquiv (p := sliceBundleProj G σ) _
-    (fst_diffeomorphProd ∞ J I)).map_act a z h).trans
+    fun _ ↦ by simp).map_act a z h).trans
       (act_inducedActionCategoryProd a _ _)
 
 variable [TopologicalSpace M] [ChartedSpace H' M] [IsManifold J ∞ X]
@@ -121,7 +121,8 @@ theorem isPrincipalOrbibundle_sliceOrbibundleAction
   intro _ _ _ _
   have := isLieGroupoidAction_inducedActionCategoryProd hΦ
   have hd := isLieGroupoidAction_ofEquiv J J (p := sliceBundleProj G σ)
-    (diffeomorphProd ∞ (SliceGroupoid G σ) G J I) (fst_diffeomorphProd ∞ J I)
+    (q := proj G (Bundle.Trivial (SliceGroupoid G σ) G))
+    (diffeomorphProd ∞ (SliceGroupoid G σ) G J I) fun _ ↦ by simp
   refine { hd with act_op_smul := fun a g x h ↦ ?_ }
   apply (diffeomorphProd ∞ (SliceGroupoid G σ) G J I).injective
   rw [Diffeomorph.coe_toEquiv, diffeomorphProd_op_smul, diffeomorphProd_act_sliceOrbibundleAction,
@@ -151,6 +152,6 @@ theorem mpullback_sliceConnectionForm_mem_invariantForms [IsManifold I' ∞ M]
   rw [sliceConnectionForm_def, SmoothForm.mpullback_mpullback]
   refine IsLieGroupoidAction.mpullback_mem_invariantForms _ (fun a z h ↦ ?_) A
   rw [Function.comp_apply, Function.comp_apply, diffeomorphProd_act_sliceOrbibundleAction]
-  exact sliceBundleMap_act a _ (h.trans (fst_diffeomorphProd ∞ J I z).symm)
+  exact sliceBundleMap_act a _ (h.trans (by rw [diffeomorphProd_apply]))
 
 end TauCeti

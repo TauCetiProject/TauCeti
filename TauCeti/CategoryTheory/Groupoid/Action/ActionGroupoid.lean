@@ -33,7 +33,8 @@ of a proper étale Lie groupoid in `TauCeti.Geometry.Manifold.Groupoid.Action.Ac
 
 * `TauCeti.GroupoidAction.ActionGroupoid`: the action groupoid `C ⋉ X`.
 * `TauCeti.GroupoidAction.ActionGroupoid.objEquiv`: the identification of `X` with the objects.
-* `TauCeti.GroupoidAction.ActionGroupoid.arrow`: the arrow `x ⟶ a · x` given by an arrow `a`.
+* `TauCeti.GroupoidAction.ActionGroupoid.arrowHom`: the arrow `x ⟶ a · x` given by an arrow `a`.
+* `TauCeti.GroupoidAction.ActionGroupoid.arrow`: the same arrow, as an element of the total quiver.
 * `TauCeti.GroupoidAction.ActionGroupoid.map`: the functor induced by an equivariant map.
 
 ## Main results
@@ -107,16 +108,23 @@ theorem right_eq_objEquiv_act (a : Quiver.Total (ActionGroupoid C p)) :
   rw [← Equiv.symm_apply_eq]
   exact ((GroupoidAction.coe_fiberMap _ _).symm.trans (congrArg Subtype.val a.hom.map_val)).symm
 
-/-- The arrow of the action groupoid from `x` to `a · x` given by an arrow `a` of `C` with source
-`p x`. -/
-@[expose]
-def arrow (a : Quiver.Total C) (x : X) (h : a.left = p x) : Quiver.Total (ActionGroupoid C p) where
-  left := objEquiv C p x
-  right := objEquiv C p (act a x h)
-  hom := Functor.Elements.homMk (Quiver.homOfEq a.hom (h.trans (obj_objEquiv x).symm)
+/-- The morphism of the action groupoid from `x` to `a · x` given by an arrow `a` of `C` with
+source `p x`. -/
+def arrowHom (a : Quiver.Total C) (x : X) (h : a.left = p x) :
+    objEquiv C p x ⟶ objEquiv C p (act a x h) :=
+  Functor.Elements.homMk (Quiver.homOfEq a.hom (h.trans (obj_objEquiv x).symm)
       ((p_act a x h).symm.trans (obj_objEquiv _).symm)) <|
     Subtype.ext ((coe_fiberMap _ _).trans ((act_congr
       (Quiver.Total.mk_homOfEq a _ _) (coe_val_objEquiv x) _ h).trans (coe_val_objEquiv _).symm))
+
+/-- The arrow of the action groupoid from `x` to `a · x` given by an arrow `a` of `C` with source
+`p x`, as an element of the total quiver: the morphism `arrowHom a x h`. -/
+def arrow (a : Quiver.Total C) (x : X) (h : a.left = p x) : Quiver.Total (ActionGroupoid C p) :=
+  ⟨_, _, arrowHom a x h⟩
+
+/-- The arrow `arrow a x h` of the total quiver is the morphism `arrowHom a x h`. -/
+theorem mk_arrowHom (a : Quiver.Total C) (x : X) (h : a.left = p x) :
+    (⟨_, _, arrowHom a x h⟩ : Quiver.Total (ActionGroupoid C p)) = arrow a x h := (rfl)
 
 /-- The source of `arrow a x` is the object `x`. -/
 @[simp]
@@ -138,13 +146,13 @@ theorem mk_arrow_hom_hom (a : Quiver.Total C) (x : X) (h : a.left = p x) :
 /-- The arrows out of `x` are the arrows of `C` out of `p x`. -/
 theorem bijective_arrow (x : X) :
     Bijective fun f : Σ n, (p x ⟶ n) ↦
-      (⟨(arrow ⟨p x, f.1, f.2⟩ x rfl).right, (arrow ⟨p x, f.1, f.2⟩ x rfl).hom⟩ :
+      (⟨objEquiv C p (act ⟨p x, f.1, f.2⟩ x rfl), arrowHom ⟨p x, f.1, f.2⟩ x rfl⟩ :
         Σ z, (objEquiv C p x ⟶ z)) := by
   refine (Bijective.of_comp_iff'
     (Functor.Elements.bijective_star_π (toFunctor C p) (objEquiv C p x)) _).1 ?_
   -- The composite with the projection is the identity.
   have h (f : Σ n, (p x ⟶ n)) := Quiver.Total.mk_sigma_injective (p x)
-    (a₁ := ⟨_, (arrow ⟨p x, f.1, f.2⟩ x rfl).hom.hom⟩) (a₂ := f)
+    (a₁ := ⟨_, (arrowHom ⟨p x, f.1, f.2⟩ x rfl).hom⟩) (a₂ := f)
     (mk_arrow_hom_hom ⟨p x, f.1, f.2⟩ x rfl)
   exact bijective_iff_has_inverse.2 ⟨id, h, h⟩
 

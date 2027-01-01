@@ -247,6 +247,37 @@ theorem contMDiff_comp_obj (hcs : CMDiff ∞ c) :
     (objDiffeomorph K C p).symm.contMDiff
   exact h.congr fun z ↦ by simp [anchor_objEquiv_symm]
 
+omit [FiniteDimensional ℝ EX] [K.Boundaryless] [IsManifold K ∞ X] [T2Space X]
+  [SecondCountableTopology X] in
+variable (I J K p) in
+/-- The charts of the arrows of `C ⋉ X` pulled back along the source, which is a local
+homeomorphism because that of the proper étale groupoid `C` is. -/
+private abbrev arrowCharts : ChartedSpace HX (Quiver.Total (ActionGroupoid C p)) :=
+  chartedSpaceArrows
+    (IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I) (J := J) (C := C)).isLocalHomeomorph
+    (contMDiff_anchor (I := I) (J := J) (K := K) (p := p)).continuous
+
+variable (I J K p) in
+/-- For the charts `arrowCharts` of its arrows, `C ⋉ X` is a proper étale Lie groupoid with
+Hausdorff arrows, whose source and target are local diffeomorphisms. -/
+private theorem properEtale_arrowCharts :
+    letI := arrowCharts I J K p
+    ∃ (_ : IsManifold K ∞ (Quiver.Total (ActionGroupoid C p)))
+      (_ : IsProperEtaleGroupoid K K (ActionGroupoid C p)),
+      T2Space (Quiver.Total (ActionGroupoid C p)) ∧
+      IsLocalDiffeomorph K K ∞
+        (Quiver.Total.left : Quiver.Total (ActionGroupoid C p) → ActionGroupoid C p) ∧
+      IsLocalDiffeomorph K K ∞
+        (Quiver.Total.right : Quiver.Total (ActionGroupoid C p) → ActionGroupoid C p) := by
+  have hs := (IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I) (J := J)
+    (C := C)).isLocalHomeomorph
+  have hp := (contMDiff_anchor (I := I) (J := J) (K := K) (p := p)).continuous
+  let := arrowCharts I J K p
+  have := isManifold_arrows (K := K) hs hp
+  have := isProperEtaleGroupoid (I := I) (J := J) (K := K) hs hp
+  exact ⟨‹_›, ‹_›, IsProperEtaleGroupoid.t2Space_arrows (I := K) (J := K),
+    isLocalDiffeomorph_source hs hp, IsProperEtaleGroupoid.isLocalDiffeomorph_target⟩
+
 variable (I J p) in
 /-- The **cutoff average** of forms on `X` over a smooth action of a proper étale Lie groupoid `C`
 on `p : X → C`, for a smooth cutoff function `c` of `C`. It is the cutoff average
@@ -254,16 +285,14 @@ on `p : X → C`, for a smooth cutoff function `c` of `C`. It is the cutoff aver
 `c ∘ p`, read on `X`. -/
 def cutoffAverage (hc : Quiver.IsCutoff c) (hcs : CMDiff ∞ c) :
     SmoothForm K X V k →ₗ[ℝ] SmoothForm K X V k :=
-  have hs := (IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I) (J := J)
-    (C := C)).isLocalHomeomorph
-  have hp := (contMDiff_anchor (I := I) (J := J) (K := K) (p := p)).continuous
-  letI := chartedSpaceArrows (HX := HX) hs hp
-  haveI := isManifold_arrows (K := K) hs hp
-  haveI := isProperEtaleGroupoid (I := I) (J := J) (K := K) hs hp
-  haveI := IsProperEtaleGroupoid.t2Space_arrows (I := K) (J := K) (C := ActionGroupoid C p)
+  letI := arrowCharts I J K p
+  have h := properEtale_arrowCharts I J K p
+  haveI := h.fst
+  haveI := h.snd.fst
+  haveI := h.snd.snd.1
   SmoothForm.mpullback _ (objDiffeomorph K C p).contMDiff ∘ₗ
-    SmoothForm.cutoffAverage (isLocalDiffeomorph_source (K := K) hs hp)
-      IsProperEtaleGroupoid.isLocalDiffeomorph_target (isCutoff_obj (I := I) (J := J) (K := K) hc)
+    SmoothForm.cutoffAverage h.snd.snd.2.1 h.snd.snd.2.2
+      (isCutoff_obj (I := I) (J := J) (K := K) hc)
       (contMDiff_comp_obj (J := J) hcs) ∘ₗ
     SmoothForm.mpullback _ (objDiffeomorph K C p).symm.contMDiff
 
@@ -292,17 +321,9 @@ theorem mpullback_objEquiv_symm_cutoffAverage :
 /-- **The cutoff average is invariant** under the action. -/
 theorem cutoffAverage_mem_invariantForms :
     cutoffAverage I J p hc hcs φ ∈ invariantForms I J K p V k := by
-  have hs := (IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I) (J := J)
-    (C := C)).isLocalHomeomorph
-  have hp := (contMDiff_anchor (I := I) (J := J) (K := K) (p := p)).continuous
-  let := chartedSpaceArrows (HX := HX) hs hp
-  have := isManifold_arrows (K := K) hs hp
-  have := isProperEtaleGroupoid (I := I) (J := J) (K := K) hs hp
-  have := IsProperEtaleGroupoid.t2Space_arrows (I := K) (J := K) (C := ActionGroupoid C p)
-  have hl := isLocalDiffeomorph_source (K := K) hs hp
-  have hr := IsProperEtaleGroupoid.isLocalDiffeomorph_target (I := K) (J := K)
-    (C := ActionGroupoid C p)
-  rw [← mpullback_objEquiv_symm_mem_invariantForms_iff hs hp hl.contMDiff hr.contMDiff,
+  let := arrowCharts I J K p
+  obtain ⟨_, _, _, hl, hr⟩ := properEtale_arrowCharts I J K p
+  rw [← mpullback_objEquiv_symm_mem_invariantForms_iff _ _ hl.contMDiff hr.contMDiff,
     mpullback_objEquiv_symm_cutoffAverage]
   exact SmoothForm.cutoffAverage_mem_invariantForms hl hr _ _ _
 
@@ -310,17 +331,9 @@ theorem cutoffAverage_mem_invariantForms :
 theorem cutoffAverage_eq_self_iff {φ : SmoothForm K X V k} :
     cutoffAverage I J p hc hcs φ = φ ↔ φ ∈ invariantForms I J K p V k := by
   refine ⟨fun h ↦ h ▸ cutoffAverage_mem_invariantForms hc hcs φ, fun h ↦ ?_⟩
-  have hs := (IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I) (J := J)
-    (C := C)).isLocalHomeomorph
-  have hp := (contMDiff_anchor (I := I) (J := J) (K := K) (p := p)).continuous
-  let := chartedSpaceArrows (HX := HX) hs hp
-  have := isManifold_arrows (K := K) hs hp
-  have := isProperEtaleGroupoid (I := I) (J := J) (K := K) hs hp
-  have := IsProperEtaleGroupoid.t2Space_arrows (I := K) (J := K) (C := ActionGroupoid C p)
-  have hl := isLocalDiffeomorph_source (K := K) hs hp
-  have hr := IsProperEtaleGroupoid.isLocalDiffeomorph_target (I := K) (J := K)
-    (C := ActionGroupoid C p)
-  rw [← mpullback_objEquiv_symm_mem_invariantForms_iff hs hp hl.contMDiff hr.contMDiff,
+  let := arrowCharts I J K p
+  obtain ⟨_, _, _, hl, hr⟩ := properEtale_arrowCharts I J K p
+  rw [← mpullback_objEquiv_symm_mem_invariantForms_iff _ _ hl.contMDiff hr.contMDiff,
     ← SmoothForm.cutoffAverage_eq_self_iff hl hr (isCutoff_obj (I := I) (J := J) (K := K) hc)
       (contMDiff_comp_obj (J := J) hcs)] at h
   refine (congrArg (SmoothForm.mpullback _ (objDiffeomorph K C p).contMDiff) h).trans ?_
@@ -345,25 +358,17 @@ theorem mpullback_cutoffAverage {EY HY Y : Type*} [NormedAddCommGroup EY] [Norme
     {f : Y → X} (hf : IsEquivariant q p f) (hfs : ContMDiff L K ∞ f) :
     SmoothForm.mpullback f hfs (cutoffAverage I J p hc hcs φ) =
       cutoffAverage I J q hc hcs (SmoothForm.mpullback f hfs φ) := by
-  have hs := (IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I) (J := J)
-    (C := C)).isLocalHomeomorph
-  have hp := (contMDiff_anchor (I := I) (J := J) (K := K) (p := p)).continuous
-  have hq := (contMDiff_anchor (I := I) (J := J) (K := L) (p := q)).continuous
-  let := chartedSpaceArrows (HX := HX) hs hp
-  let := chartedSpaceArrows (HX := HY) hs hq
-  have := isManifold_arrows (K := K) hs hp
-  have := isManifold_arrows (K := L) hs hq
-  have := isProperEtaleGroupoid (I := I) (J := J) (K := K) hs hp
-  have := isProperEtaleGroupoid (I := I) (J := J) (K := L) hs hq
-  have := IsProperEtaleGroupoid.t2Space_arrows (I := K) (J := K) (C := ActionGroupoid C p)
-  have := IsProperEtaleGroupoid.t2Space_arrows (I := L) (J := L) (C := ActionGroupoid C q)
+  let := arrowCharts I J K p
+  let := arrowCharts I J L q
+  obtain ⟨_, _, _, -, -⟩ := properEtale_arrowCharts I J K p
+  obtain ⟨_, _, _, -, -⟩ := properEtale_arrowCharts I J L q
   have hobj := contMDiff_map_obj hf hfs
   simp only [cutoffAverage, LinearMap.comp_apply]
   -- The functor of action groupoids induced by `f` is `f`, read through the two diffeomorphisms.
   rw [SmoothForm.mpullback_mpullback_of_comp_eq hfs _ (objDiffeomorph L C q).contMDiff hobj
       (funext fun y ↦ by simp),
     SmoothForm.mpullback_cutoffAverage (c' := fun z ↦ c z.obj) _ _ _ _ _ _ hobj
-      (contMDiff_map_mapTotal hs hq hf hfs hp) (bijective_star_map hf)
+      (contMDiff_map_mapTotal _ _ hf hfs _) (bijective_star_map hf)
       (fun z ↦ congrArg c (obj_map_obj hf z)) (isCutoff_obj (I := I) (J := J) (K := L) hc)
       (contMDiff_comp_obj (J := J) hcs),
     SmoothForm.mpullback_mpullback_of_comp_eq hobj _ (objDiffeomorph L C q).symm.contMDiff hfs
@@ -381,16 +386,8 @@ theorem cutoffAverage_apply_mfderiv {EN HN N : Type*} [NormedAddCommGroup EN] [N
     (cutoffAverage I J p hc hcs φ).val (γ y) (fun i ↦ mfderiv L K γ y (w i)) =
       ∑ᶠ f : Σ n, (m ⟶ n), c f.1 • φ.val (act ⟨m, f.1, f.2⟩ (γ y) (hm y).symm)
         (fun i ↦ mfderiv L K (fun y ↦ act ⟨m, f.1, f.2⟩ (γ y) (hm y).symm) y (w i)) := by
-  have hs := (IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I) (J := J)
-    (C := C)).isLocalHomeomorph
-  have hp := (contMDiff_anchor (I := I) (J := J) (K := K) (p := p)).continuous
-  let := chartedSpaceArrows (HX := HX) hs hp
-  have := isManifold_arrows (K := K) hs hp
-  have := isProperEtaleGroupoid (I := I) (J := J) (K := K) hs hp
-  have := IsProperEtaleGroupoid.t2Space_arrows (I := K) (J := K) (C := ActionGroupoid C p)
-  have hl := isLocalDiffeomorph_source (K := K) hs hp
-  have hr := IsProperEtaleGroupoid.isLocalDiffeomorph_target (I := K) (J := K)
-    (C := ActionGroupoid C p)
+  let := arrowCharts I J K p
+  obtain ⟨_, _, _, hl, hr⟩ := properEtale_arrowCharts I J K p
   have he := contMDiff_objEquiv (K := K) (C := C) (p := p)
   obtain rfl := hm y
   simp only [cutoffAverage, LinearMap.comp_apply, SmoothForm.coe_mpullback]
@@ -400,8 +397,9 @@ theorem cutoffAverage_apply_mfderiv {EN HN N : Type*} [NormedAddCommGroup EN] [N
       (finsum_congr fun f ↦ ?_))
   -- The arrows `f : γ y' ⟶ f · γ y'`, as `y'` varies, form a smooth family `β`.
   let β : N → Quiver.Total (ActionGroupoid C p) := fun y' ↦
-    arrow ⟨p (γ y), f.1, f.2⟩ (γ y') (hm y').symm
-  have hβ : ContMDiff L K ∞ β := contMDiff_arrow hs hp continuous_const hγ _
+    ⟨_, _, arrowHom ⟨p (γ y), f.1, f.2⟩ (γ y') (hm y').symm⟩
+  have hβ : ContMDiff L K ∞ β :=
+    (contMDiff_arrow _ _ continuous_const hγ _).congr fun y' ↦ mk_arrowHom _ _ _
   let A : N → X := fun y' ↦ act ⟨p (γ y), f.1, f.2⟩ (γ y') (hm y').symm
   have hA : ContMDiff L K ∞ A := (contMDiff_objEquiv_symm.comp (hr.contMDiff.comp hβ)).congr
     fun y' ↦ ((objEquiv C p).symm_apply_apply _).symm
