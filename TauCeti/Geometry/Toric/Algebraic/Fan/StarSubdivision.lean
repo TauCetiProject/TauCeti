@@ -541,12 +541,8 @@ theorem mem_starSubdivision_cones_map_faceEmbedding {τ₀ C : PointedCone ℝ V
 /-- For nonempty `A`, the star subdivision of a regular cone `τ` subdivides the fan of faces of
 `τ`. -/
 theorem starSubdivision_isSubdivision (hA : A.Nonempty) :
-    (starSubdivision hi A hτ).IsSubdivision (ofCone hi hτ.toIsToricCone) where
-  exists_cone_le := by
-    rintro _ ⟨S, -, rfl⟩
-    exact ⟨τ, (mem_ofCone_cones hi _).2 (PointedCone.IsFaceOf.refl τ),
-      starSubdivisionCone_le hi A hτ.toIsToricCone S⟩
-  support_eq := by rw [support_starSubdivision hi A hτ hA, support_ofCone]
+    (starSubdivision hi A hτ).IsSubdivision (ofCone hi hτ.toIsToricCone) :=
+  (isSubdivision_ofCone_iff hi _).2 (support_starSubdivision hi A hτ hA)
 
 /-- The star subdivision of the fan of faces of a regular cone `τ` along a single ray `ρ` is that
 fan: the new generator is the primitive generator of `ρ` itself. -/
@@ -844,10 +840,9 @@ theorem starSubdivisionAlongRay_le_iff_le_leastCone (hσ0 : σ ≠ ⊥)
   · intro hu
     rw [← Subtype.coe_le_coe, coe_toCone_starSubdivisionAlongRay,
       Submodule.span_singleton_le_iff_mem] at hu
-    -- The face `σ ⊓ L` of `σ` contains `u_σ`, hence contains `σ`.
-    exact (eq_of_isFaceOf_of_barycenter_mem Φ.lattice hσt
-      (Φ.inf_isFaceOf_left hσ (hsub.toFanHom.leastCone_mem C.property))
-      ⟨barycenter_mem Φ.lattice hσt, hsub.le_leastCone C.property hu⟩).ge.trans inf_le_right
+    exact (barycenter_mem_iff_of_inf_isFaceOf Φ.lattice hσt
+      (Φ.inf_isFaceOf_left hσ (hsub.toFanHom.leastCone_mem C.property))).1
+      (hsub.le_leastCone C.property hu)
   · intro hσL
     obtain ⟨C, hC⟩ := C
     rcases (Φ.mem_starSubdivisionAlong_cones hΦ hσ).1 hC with ⟨hCΦ, hσC⟩ | ⟨τ, hτ, hστ, hCτ⟩
@@ -936,8 +931,8 @@ theorem starSubdivisionAlong_eq_self_of_finrank_eq_one
     · exact Or.inl ⟨hC, hσC⟩
 
 /-- Along a cone of dimension at least two, the ray of the star subdivision through the sum `u_σ`
-of the primitive generators of the rays of `σ` is not a cone of the original fan: it would be a face
-of `σ` containing `u_σ`, hence would contain `σ`. -/
+of the primitive generators of the rays of `σ` is not a cone of the original fan: a cone of that fan
+containing `u_σ` contains `σ`. -/
 theorem coe_toCone_starSubdivisionAlongRay_notMem_cones (hσ0 : σ ≠ ⊥)
     (h2 : 2 ≤ Module.finrank ℝ (Submodule.span ℝ (σ : Set V))) :
     ((Φ.starSubdivisionAlongRay hΦ hσ hσ0).toCone : PointedCone ℝ V) ∉ Φ.cones := by
@@ -945,11 +940,8 @@ theorem coe_toCone_starSubdivisionAlongRay_notMem_cones (hσ0 : σ ≠ ⊥)
   have hdim := (Φ.starSubdivisionAlongRay hΦ hσ hσ0).finrank_span
   rw [coe_toCone_starSubdivisionAlongRay] at hdim ⊢
   intro hR
-  have hσt := Φ.isToricCone hσ
-  have hRσ : PointedCone.hull ℝ {i (barycenter Φ.lattice hσt)} ≤ σ :=
-    Submodule.span_le.2 (singleton_subset_iff.2 (barycenter_mem Φ.lattice hσt))
-  have hσR := (eq_of_isFaceOf_of_barycenter_mem Φ.lattice hσt
-    (Φ.isFaceOf_of_le hσ hR hRσ) (Submodule.subset_span (mem_singleton _))).ge
+  have hσR := (barycenter_mem_iff_of_inf_isFaceOf Φ.lattice (Φ.isToricCone hσ)
+    (Φ.inf_isFaceOf_left hσ hR)).1 (Submodule.subset_span (mem_singleton _))
   have := Submodule.finrank_mono (Submodule.span_mono (R := ℝ) (SetLike.coe_mono hσR))
   omega
 

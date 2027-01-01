@@ -30,6 +30,8 @@ every affine chart of a fan contains the dense torus.
 * `TauCeti.Toric.Fan`: a finite fan of toric cones for a lattice map `i : N →+ V`.
 * `TauCeti.Toric.Fan.inf_mem` and `TauCeti.Toric.Fan.bot_mem`: the intersection of two cones of a
   fan is again one, and the zero cone belongs to every nonempty fan.
+* `TauCeti.Toric.Fan.exists_isLeast_cone_subset`: among the cones of a fan containing a given set
+  there is a least one, if there is any.
 * `TauCeti.Toric.Fan.support` and `TauCeti.Toric.Fan.IsComplete`: the union of the cones of a fan,
   and the condition that it fills the ambient real vector space. A complete fan has a cone spanning
   the ambient space, `TauCeti.Toric.Fan.IsComplete.exists_mem_cones_span_eq_top`.
@@ -155,10 +157,22 @@ an open subset of every chart of the fan. -/
 theorem bot_mem (hσ : σ ∈ Φ.cones) : (⊥ : PointedCone ℝ V) ∈ Φ.cones :=
   Φ.mem_of_isFaceOf hσ (Φ.isToricCone hσ).salient.bot_isFaceOf
 
+/-- Among the cones of a fan containing a given set there is a least one, provided that some cone
+contains the set. For a single point this is the carrier of the point. -/
+theorem exists_isLeast_cone_subset {A : Set V} (hA : ∃ σ ∈ Φ.cones, A ⊆ σ) :
+    ∃ τ, IsLeast {σ ∈ Φ.cones | A ⊆ σ} τ := by
+  obtain ⟨τ, hτ⟩ := (Φ.finite_cones.sep fun σ ↦ A ⊆ σ).exists_minimal hA
+  refine ⟨τ, (DirectedOn.minimal_iff_isLeast fun σ hσ υ hυ ↦ ⟨σ ⊓ υ, ?_, ?_⟩).1 hτ⟩
+  · exact ⟨Φ.inf_mem hσ.1 hυ.1, Set.subset_inter hσ.2 hυ.2⟩
+  · exact ⟨inf_le_left, inf_le_right⟩
+
 /-! ### Support and completeness -/
 
 /-- The *support* of a fan is the union of its cones. -/
 def support : Set V := ⋃ σ ∈ Φ.cones, (σ : Set V)
+
+/-- The defining formula of the support of a fan. For membership of a point see `mem_support`. -/
+theorem support_def : Φ.support = ⋃ σ ∈ Φ.cones, (σ : Set V) := (rfl)
 
 /-- A point lies in the support of a fan exactly when some cone of the fan contains it. -/
 @[simp]
@@ -511,16 +525,8 @@ theorem mapsTo_support (f : FanHom Φ Ψ) : Set.MapsTo f.realMap Φ.support Ψ.s
 element. A fan morphism therefore has a well-defined cone-by-cone description: each affine chart
 of the source maps to a unique smallest affine chart of the target. -/
 theorem exists_isLeast_cone (f : FanHom Φ Ψ) (hσ : σ ∈ Φ.cones) :
-    ∃ τ, IsLeast {υ ∈ Ψ.cones | σ.map f.realMap ≤ υ} τ := by
-  set T := {υ ∈ Ψ.cones | σ.map f.realMap ≤ υ}
-  have hfin : T.Finite := Ψ.finite_cones.subset fun _ hυ ↦ hυ.1
-  have hne : T.Nonempty := by
-    obtain ⟨τ, hτ, hστ⟩ := f.map_cone hσ
-    exact ⟨τ, hτ, hστ⟩
-  obtain ⟨τ, hτT, hmin⟩ := hfin.exists_minimal hne
-  refine ⟨τ, hτT, fun υ hυ ↦ ?_⟩
-  have hinf : τ ⊓ υ ∈ T := ⟨Ψ.inf_mem hτT.1 hυ.1, le_inf hτT.2 hυ.2⟩
-  exact le_trans (hmin hinf inf_le_left) inf_le_right
+    ∃ τ, IsLeast {υ ∈ Ψ.cones | σ.map f.realMap ≤ υ} τ :=
+  Ψ.exists_isLeast_cone_subset (f.map_cone hσ)
 
 /-- The least cone of the target fan containing the image of a source cone. -/
 noncomputable def leastCone (f : FanHom Φ Ψ) (hσ : σ ∈ Φ.cones) : PointedCone ℝ V' :=
