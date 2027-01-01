@@ -12,6 +12,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.Data.Nat.Choose.Vandermonde
 import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
@@ -33,6 +34,9 @@ The bound `C(2k+1, k) ≤ 4 ^ k` gives `(2k+3)! ≤ (2k+3) (2 · 4 ^ k) (k+1)! ^
 
 The partial sums of the normalized central binomial coefficients have a closed form,
 `∑_{q < n} C(2q,q) / 4 ^ q = 2 n C(2n,n) / 4 ^ n`, in every division semiring in which `2 ≠ 0`.
+
+The normalized central binomial coefficients are antitone
+(`Nat.antitone_centralBinom_div_four_pow`).
 
 ## References
 
@@ -62,6 +66,24 @@ theorem centralBinom_mul_sqrt_le_four_pow (n : ℕ) :
   rw [← sq_le_sq₀ (by positivity) (by positivity), mul_pow, Real.sq_sqrt (by positivity),
     pow_right_comm]
   norm_num [hsq]
+
+/-- An elementary squared upper bound for the normalized central binomial coefficient. -/
+theorem centralBinom_div_four_pow_sq_le (n : ℕ) :
+    ((n.centralBinom : ℝ) / 4 ^ n) ^ 2 ≤ 1 / (n + 1) := by
+  have h := pow_le_pow_left₀ (by positivity) (Nat.centralBinom_mul_sqrt_le_four_pow n) 2
+  rw [mul_pow, Real.sq_sqrt (by positivity)] at h
+  rw [div_pow, div_le_div_iff₀ (by positivity) (by positivity)]
+  nlinarith [mul_nonneg (sq_nonneg (n.centralBinom : ℝ)) (Nat.cast_nonneg (α := ℝ) n)]
+
+/-- The normalized central binomial coefficients `C(2n, n) / 4 ^ n` are antitone. -/
+theorem antitone_centralBinom_div_four_pow :
+    Antitone fun n : ℕ => (n.centralBinom : ℝ) / 4 ^ n := by
+  refine antitone_nat_of_succ_le fun n => ?_
+  have h := Nat.two_mul_succ_mul_centralBinom_succ_div_four_pow_succ (K := ℝ) n
+  have hb : (0 : ℝ) ≤ n.centralBinom / 4 ^ n := by positivity
+  refine le_of_mul_le_mul_left ?_ (show (0 : ℝ) < 2 * ((n : ℝ) + 1) by positivity)
+  rw [h]
+  exact mul_le_mul_of_nonneg_right (by linarith) hb
 
 /-- The central binomial coefficient satisfies the squared lower bound
 `(4^n)^2 ≤ 4 n C(2n,n)^2` for `n ≠ 0`. -/

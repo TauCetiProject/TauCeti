@@ -21,6 +21,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Nat.Cast.Basic
 
 /-!
 # Binomial coefficients and inverse factorials
@@ -39,7 +40,9 @@ strict log-concavity of consecutive binomial coefficients.
 In a characteristic-zero division semiring, `Nat.cast_choose_add_one_div_cast_choose` and
 `Nat.cast_choose_add_two_div_cast_choose` give the ratios of binomial coefficients obtained by
 raising both indices by one or by two. `Nat.cast_centralBinom_succ` gives the ratio of
-successive central binomial coefficients.
+successive central binomial coefficients. `Nat.two_mul_succ_mul_centralBinom_succ_div_four_pow_succ`
+is the ratio recurrence for the normalized coefficients `C(2n, n) / 4 ^ n` in a division semiring
+where `2 ≠ 0`.
 
 In a characteristic-zero division semiring, `Nat.cast_add_choose_add_one` and
 `Nat.cast_add_choose_sub_one` write the neighbours `C(r + t, r ± 1)` of a binomial coefficient
@@ -208,6 +211,22 @@ theorem cast_centralBinom_succ {K : Type*} [DivisionSemiring K] [CharZero K] (n 
     exact_mod_cast (Nat.cast_commute (α := K) (n + 1) n.centralBinom).inv_left₀
   rw [div_eq_mul_inv, mul_assoc, hc.eq, ← mul_assoc, ← h,
     mul_inv_cancel_right₀ (Nat.cast_add_one_ne_zero n)]
+
+/-- In a division semiring where `2 ≠ 0`, the normalized central binomial coefficients satisfy
+`2 (n + 1) · C(2n + 2, n + 1) / 4 ^ (n + 1) = (2n + 1) · C(2n, n) / 4 ^ n`. -/
+theorem two_mul_succ_mul_centralBinom_succ_div_four_pow_succ
+    {K : Type*} [DivisionSemiring K] [NeZero (2 : K)] (n : ℕ) :
+    2 * ((n : K) + 1) * ((n + 1).centralBinom / 4 ^ (n + 1)) =
+      (2 * n + 1) * (n.centralBinom / 4 ^ n) := by
+  have h4 : (4 : K) ≠ 0 := mt TauCeti.four_eq_zero_iff_two_eq_zero.1 two_ne_zero
+  have h : 2 * (n + 1) * (n + 1).centralBinom = ((2 * n + 1) * n.centralBinom) * 4 := by
+    rw [mul_assoc 2, Nat.succ_mul_centralBinom_succ n]
+    ring
+  have hK : 2 * ((n : K) + 1) * ((n + 1).centralBinom : K) =
+      ((2 * n + 1) * (n.centralBinom : K)) * 4 := by
+    simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_one, Nat.cast_ofNat] using
+      congrArg (Nat.cast : ℕ → K) h
+  rw [← mul_div_assoc, ← mul_div_assoc, hK, pow_succ, mul_div_mul_right _ _ h4]
 
 /-- The coefficients of the Cauchy product of the exponential series with the series
 `∑ (n + 1)!⁻¹ (-x)ⁿ`: `∑_{i + j = n} (i!)⁻¹ ((j + 1)!)⁻¹ (-1)ʲ = ((n + 1)!)⁻¹`, in a division ring
