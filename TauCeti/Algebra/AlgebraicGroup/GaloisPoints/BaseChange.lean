@@ -31,6 +31,8 @@ map for restriction in Galois cohomology.
 
 * `TauCeti.GaloisPoints.baseChangeEquiv_map`: naturality in the affine group over `k`.
 * `TauCeti.GaloisPoints.baseChangeEquiv_ofRational`: the extension of a rational point.
+* `TauCeti.GaloisPoints.baseChangeEquiv_mapValue_map`: compatibility with extension of scalars
+  `G(L) → G(M)`.
 * `TauCeti.GaloisPoints.baseChange_smul`: equivariance for automorphisms intertwined by `τ`.
 * `TauCeti.GaloisPoints.baseChange_comp_algEquiv`: change of `τ` by an automorphism of `L`.
 * `TauCeti.GaloisPoints.map_baseChange`: naturality in the group.
@@ -95,6 +97,17 @@ theorem baseChangeEquiv_ofRational (g : WithConv (H →ₐ[k] k)) :
   rw [baseChangeEquiv_apply, ofRational_apply, MulEquiv.symm_apply_apply,
     AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
     MonoidHom.coe_ofClass]
+
+/-- The homomorphisms `L ⊗[k] H → L` and `M ⊗[k] H → M` given by a point of `G(L)` and by its image
+in `G(M)` are compatible with `τ : L → M`. -/
+theorem baseChangeEquiv_mapValue_map {M : Type*} [CommSemiring M] [Algebra k M] (τ : L →ₐ[k] M)
+    (g : GaloisPoints k H L) (x : L ⊗[k] H) :
+    (baseChangeEquiv k M H (mapValue H τ g)).ofConv
+        (Algebra.TensorProduct.map τ (AlgHom.id k H) x) =
+      τ ((baseChangeEquiv k L H g).ofConv x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul s a => simp
+  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
 
 end Identification
 

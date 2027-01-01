@@ -86,6 +86,9 @@ restriction. Inflation, the other named instance, is in
   for `G` and `A` finite there are finitely many cocycles and classes.
 * `TauCeti.NonabelianH1.Cocycle.ext_of_topologicalClosure_closure_eq_top`: a continuous cocycle
   with values in a Hausdorff group is determined by its values on a topological generating set.
+* `TauCeti.NonabelianH1.Cocycle.eq_inv_mul_mul_smul_of_topologicalClosure_closure_eq_top`: two
+  cocycles with discrete coefficients that are cohomologous through `a` on a topological generating
+  set are cohomologous through `a`, if the sets `{g | g • a = b}` are closed.
 * `TauCeti.NonabelianH1.Cocycle.exists_forall_apply_pow_eq_one`: for `G` compact, finitely many
   cocycles with discrete coefficients are trivial on a common positive power of a given element.
   The group operations of `G` need not be continuous.
@@ -194,6 +197,37 @@ theorem ext_of_topologicalClosure_closure_eq_top [IsTopologicalGroup G] [T2Space
   have htop := hcl.closure f.continuous f'.continuous
   rw [← Subgroup.topologicalClosure_coe, hs] at htop
   exact ext fun g ↦ htop (Subgroup.mem_top g)
+
+/-- **The coboundary relation on a topological generating set.** Let `s` generate `G` topologically,
+let `A` be discrete, and let `a : A` be such that the sets `{g | g • a = b}` are closed. If two
+continuous cocycles `f` and `f'` satisfy `f' g = a⁻¹ * f g * g • a` for `g ∈ s`, then they satisfy
+it for all `g`. The action of `G` on `A` need not be continuous. -/
+theorem eq_inv_mul_mul_smul_of_topologicalClosure_closure_eq_top [IsTopologicalGroup G]
+    [DiscreteTopology A] {s : Set G} (hs : (Subgroup.closure s).topologicalClosure = ⊤) {a : A}
+    (ha : ∀ b : A, IsClosed {g : G | g • a = b}) {f f' : Cocycle G A}
+    (h : ∀ g ∈ s, f' g = a⁻¹ * f g * g • a) (g : G) : f' g = a⁻¹ * f g * g • a := by
+  have hcl (g : G) (hg : g ∈ Subgroup.closure s) : f' g = a⁻¹ * f g * g • a := by
+    induction hg using Subgroup.closure_induction with
+    | mem g hg => exact h g hg
+    | one => simp
+    | mul g k _ _ hg hk => simp [apply_mul, hg, hk, mul_smul, mul_assoc]
+    | inv g _ hg => simp [hg, mul_assoc]
+  -- The relation is a closed condition, because `f` and `f'` are locally constant.
+  have hclosed : IsClosed {g | f' g = a⁻¹ * f g * g • a} := by
+    have hinter : {g | f' g = a⁻¹ * f g * g • a} = ⋂ x : A, ⋂ y : A,
+        ({g | f g = x} ∩ {g | f' g = y})ᶜ ∪ {g | g • a = (a⁻¹ * x)⁻¹ * y} := by
+      ext g
+      simp only [Set.mem_iInter, Set.mem_union, Set.mem_compl_iff, Set.mem_inter_iff,
+        Set.mem_ofPred_eq, eq_inv_mul_iff_mul_eq]
+      exact ⟨fun hg x y ↦ or_iff_not_imp_left.mpr fun hxy ↦ by
+        obtain ⟨rfl, rfl⟩ := not_not.mp hxy
+        exact hg.symm, fun hg ↦ ((hg _ _).resolve_left (not_not.mpr ⟨rfl, rfl⟩)).symm⟩
+    rw [hinter]
+    exact isClosed_iInter fun x ↦ isClosed_iInter fun y ↦
+      (((isOpen_discrete {x}).preimage f.continuous).inter
+        ((isOpen_discrete {y}).preimage f'.continuous)).isClosed_compl.union (ha _)
+  have hg : g ∈ (Subgroup.closure s).topologicalClosure := hs ▸ Subgroup.mem_top g
+  exact closure_minimal (t := {g | f' g = a⁻¹ * f g * g • a}) hcl hclosed hg
 
 /-- For `G` compact, finitely many cocycles with discrete coefficients are all trivial on a common
 positive power of a given `g : G`. The group operations of `G` need not be continuous. -/
