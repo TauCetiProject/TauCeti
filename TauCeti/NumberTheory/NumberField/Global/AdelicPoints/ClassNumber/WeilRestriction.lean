@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
+public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeilRestriction
-import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
-import TauCeti.Algebra.AlgebraicGroup.Reductive.WeilRestriction
+import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.WeilRestriction
 import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Functoriality
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Reductive
+import TauCeti.NumberTheory.NumberField.IntegralClosure
 
 /-!
 # Class sets and restriction of scalars
@@ -25,9 +26,9 @@ over a number field follows from the case of `ℚ`.
 
 * `TauCeti.Algebra.WeilRestriction.classSetEquiv`: the class set of `Res_{E/F} G` for the level `U`
   is the class set of `G` for the image of `U`.
-* `TauCeti.AdelicPoints.finite_classSet_of_reductive`: finiteness of `G(F)\G(𝔸_{F,f})/U` for a
-  connected reductive group `G` over a number field `F`, if `a (Res_{F/ℚ} G)(ℝ) a⁻¹` is stable under
-  transposition.
+* `TauCeti.AdelicPoints.finite_classSet_of_linearlyReductive`: finiteness of
+  `G(F)\G(𝔸_{F,f})/U` for a linearly reductive group `G` over a number field `F`, if
+  `a (Res_{F/ℚ} G)(ℝ) a⁻¹` is stable under transposition.
 
 ## References
 
@@ -91,20 +92,18 @@ namespace AdelicPoints
 
 open _root_.TauCeti.Algebra (WeilRestriction)
 
-/-- **Finiteness of the class number of a reductive group over a number field.** Let `G` be a
-connected reductive group over a number field `F`. Choose a closed immersion of the group
-`Res_{F/ℚ} G` over `ℚ` into `GLₙ`, and suppose that `a (Res_{F/ℚ} G)(ℝ) a⁻¹` is stable under
-transposition for some `a` in `GLₙ(ℝ)`. Then `G(F)\G(𝔸_{F,f})/U` is finite for every open subgroup
-`U` of `G(𝔸_{F,f})`. -/
-theorem finite_classSet_of_reductive {F : Type} [Field F] [NumberField F]
-    {G : FiniteTypeCommHopfAlgCat.{0, 0} F} (hG : reductiveCommHopfAlgProperty F G)
-    (e : GeneralLinear.ClosedImmersion ℚ (WeilRestriction ℚ F G)) {a : GL (Fin e.dim) ℝ}
+variable {F : Type} [Field F] [NumberField F] {G : FiniteTypeCommHopfAlgCat.{0, 0} F}
+  {e : GeneralLinear.ClosedImmersion ℚ (WeilRestriction ℚ F G)} {a : GL (Fin e.dim) ℝ}
+
+/-- The case `R = 𝓞 F` of `finite_classSet_of_linearlyReductive`. -/
+private theorem finite_classSet_ringOfIntegers
+    (hG : linearlyReductiveCommHopfAlgProperty F G.obj)
     (ha : ∀ g ∈ (e.onPoints ℝ).range.map (MulAut.conj a).toMonoidHom,
       star g ∈ (e.onPoints ℝ).range.map (MulAut.conj a).toMonoidHom)
     {U : Subgroup (FiniteAdelicPoints (𝓞 F) F G)}
     (hU : IsOpen (U : Set (FiniteAdelicPoints (𝓞 F) F G))) : Finite (ClassSet U) := by
   have hH := (linearlyReductiveCommHopfAlgProperty_iff ℚ _).1
-    ((reductiveCommHopfAlgProperty.weilRestriction_iff G).2 hG).linearlyReductive
+    ((linearlyReductiveCommHopfAlgProperty.weilRestriction_iff G).2 hG)
   let f := Algebra.WeilRestriction.finiteAdelicPointsContinuousMulEquiv ℚ F G
   -- The results over `ℚ` use the finite adeles formed with `ℤ`, those on restriction of scalars
   -- use `𝓞 ℚ`.
@@ -113,12 +112,32 @@ theorem finite_classSet_of_reductive {F : Type} [Field F] [NumberField F]
   let W := V.comap i.toMulEquiv.toMonoidHom
   have hW : Finite (ClassSet W) := finite_classSet_of_isLinearlyReductive hH ha
     ((hU.preimage f.continuous).preimage i.continuous)
-  have hV : Finite (ClassSet V) := .of_equiv _ <| DoubleCoset.quotientCongr
-    (finiteDiagonal ℤ ℚ (WeilRestriction ℚ F G)).range W i.toMulEquiv
-    map_range_finiteDiagonal_finiteAdelicPointsExtensionContinuousMulEquiv
+  have hV : Finite (ClassSet V) := .of_equiv (ClassSet W) <| ClassSet.extensionEquiv
     (Subgroup.map_comap_eq_self_of_surjective i.surjective V)
-  exact .of_equiv (ClassSet V) (Algebra.WeilRestriction.classSetEquiv
-    (Subgroup.map_comap_eq_self_of_surjective f.surjective U))
+  exact .of_equiv (ClassSet V) <| Algebra.WeilRestriction.classSetEquiv
+    (Subgroup.map_comap_eq_self_of_surjective f.surjective U)
+
+/-- **Finiteness of the class number of a reductive group over a number field.** Let `G` be a
+linearly reductive group over a number field `F`, for instance a connected reductive group. Choose a
+closed immersion of the group `Res_{F/ℚ} G` over `ℚ` into `GLₙ`, and suppose that
+`a (Res_{F/ℚ} G)(ℝ) a⁻¹` is stable under transposition for some `a` in `GLₙ(ℝ)`. Then
+`G(F)\G(𝔸_{F,f})/U` is finite for every open subgroup `U` of `G(𝔸_{F,f})`. The finite adeles are
+formed with a Dedekind domain `R` that is integral over `ℤ` with fraction field `F`, such as `𝓞 F`,
+or `ℤ` for `F = ℚ`. -/
+theorem finite_classSet_of_linearlyReductive
+    (hG : linearlyReductiveCommHopfAlgProperty F G.obj)
+    (ha : ∀ g ∈ (e.onPoints ℝ).range.map (MulAut.conj a).toMonoidHom,
+      star g ∈ (e.onPoints ℝ).range.map (MulAut.conj a).toMonoidHom)
+    {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra.IsIntegral ℤ R] [Algebra R F]
+    [IsFractionRing R F] {U : Subgroup (FiniteAdelicPoints R F G)}
+    (hU : IsOpen (U : Set (FiniteAdelicPoints R F G))) : Finite (ClassSet U) := by
+  -- `R` is the ring of integers of `F`, so the finite adeles may be formed with `𝓞 F`.
+  obtain ⟨_, _, _⟩ := NumberField.exists_algebra_ringOfIntegers F R
+  let j := finiteAdelicPointsExtensionContinuousMulEquiv R F G (𝓞 F)
+  let V := U.map j.toMulEquiv.toMonoidHom
+  have hV : Finite (ClassSet V) :=
+    finite_classSet_ringOfIntegers hG ha (j.toHomeomorph.isOpenMap _ hU)
+  exact .of_equiv (ClassSet V) (ClassSet.extensionEquiv (U := U) (V := V) rfl).symm
 
 end AdelicPoints
 

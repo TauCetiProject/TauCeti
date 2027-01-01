@@ -19,6 +19,7 @@ import TauCeti.GroupTheory.DoubleCoset.Finite
 import TauCeti.GroupTheory.Index.Pi
 import TauCeti.GroupTheory.Index.Sup.Basic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GaloisDescent
+import TauCeti.NumberTheory.NumberField.IntegralClosure
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
@@ -259,12 +260,7 @@ theorem finiteIndex_range_finiteDiagonal_sup (hT : torusCommHopfAlgProperty F T)
     (hU : IsOpen (U : Set (FiniteAdelicPoints R F T.obj))) :
     ((finiteDiagonal R F T.obj).range ⊔ U).FiniteIndex := by
   -- `R` is the ring of integers of `F`, so the finite adeles may be formed with `𝓞 F`.
-  have : IsIntegralClosure R ℤ F := .of_isIntegrallyClosed R ℤ F
-  let i : R ≃ₐ[ℤ] 𝓞 F := IsIntegralClosure.equiv ℤ R F (𝓞 F)
-  let : Algebra R (𝓞 F) := i.toRingHom.toAlgebra
-  have : IsScalarTower R (𝓞 F) F :=
-    .of_algebraMap_eq fun r ↦ (IsIntegralClosure.algebraMap_equiv ℤ R F (𝓞 F) r).symm
-  have : Algebra.IsIntegral R (𝓞 F) := .tower_top (R := ℤ)
+  obtain ⟨_, _, _⟩ := NumberField.exists_algebra_ringOfIntegers F R
   let j := finiteAdelicPointsExtensionContinuousMulEquiv R F T.obj (𝓞 F)
   have hU' : IsOpen (U.map j.toMulEquiv.toMonoidHom : Set (FiniteAdelicPoints (𝓞 F) F T.obj)) :=
     j.toHomeomorph.isOpenMap _ hU

@@ -194,22 +194,16 @@ theorem exists_matrixHom_diagonal_eq
   rw [eq_mul_inv_iff_mul_eq]
   ext i j
   -- The `j`-th column says that `diag t` multiplies the weight vector `b j` by its character.
-  have h := LinearMap.congr_fun (piScalarRight_comp_endOfPoint_corestrictStandardComodule k m φ
-    (diagonalPoint (R := k) t).ofConv) (1 ⊗ₜ[k] b j)
-  rw [LinearMap.comp_apply, LinearMap.comp_apply,
+  have h := piScalarRight_endOfPoint_corestrictStandardComodule φ (GeneralLinearGroup.diagonal t)
+    (1 ⊗ₜ[k] b j)
+  rw [← pointsMulEquiv_symm_apply, ← diagonalPoint_def,
     endOfPoint_diagonalPoint_tmul_of_mem_weightSpace (by simpa [b] using hb' (e.symm j))] at h
-  have hM : toConv ((diagonalPoint (R := k) t).ofConv.comp
-      (φ : coordinateHopfAlgebra k m →ₐ[k] coordinateHopfAlgebra k n)) =
-        BialgHom.mapDomain φ ((pointsMulEquiv n).symm (GeneralLinearGroup.diagonal t)) := by
-    rw [BialgHom.mapDomain_apply, diagonalPoint_def]
-  rw [hM, ← pointsMulEquiv_apply, ← matrixHom_apply, GeneralLinearGroup.toLin_apply,
-    mulVecLin_apply] at h
   have hcol (x : A) : TensorProduct.piScalarRight k A A (Fin m) (x ⊗ₜ[k] b j) = fun l ↦
       (GeneralLinearGroup.map (algebraMap k A)
         (unitOfInvertible ((Pi.basisFun k (Fin m)).toMatrix b)) : Matrix _ _ A) l j * x := by
     ext l
     simp [Module.Basis.toMatrix_apply, Algebra.smul_def]
-  rw [LinearEquiv.coe_toLinearMap, hcol, hcol, one_mul] at h
+  rw [hcol, hcol, one_mul] at h
   simp only [mul_one] at h
   rw [Units.val_mul, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, mul_diagonal,
     Matrix.mul_apply, ← mulVec_apply_eq_sum]

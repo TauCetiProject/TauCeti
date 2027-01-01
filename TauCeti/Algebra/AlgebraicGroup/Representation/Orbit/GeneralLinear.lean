@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Closed
 public import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer.GeneralLinear
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.RealOrbit
 import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Reductive
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
@@ -31,9 +33,11 @@ reductive.
 
 * `TauCeti.GeneralLinear.isClosed_range_matrixHom_mulVec_of_isAlgClosed`: closed orbits are closed
   in `Kᵐ`.
-* `TauCeti.GeneralLinear.ClosedImmersion.exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_range`: a
-  linearly reductive closed subgroup of `GLₙ` is the stabilizer of a vector of some `kᵐ` with closed
-  orbit.
+* `exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_range`, in the namespace
+  `TauCeti.GeneralLinear.ClosedImmersion`: a linearly reductive closed subgroup of `GLₙ` is the
+  stabilizer of a vector of some `kᵐ` with closed orbit.
+* `TauCeti.GeneralLinear.ClosedImmersion.exists_mem_range_onPoints_iff_and_isClosed_range`: over
+  `ℚ`, it is the stabilizer of a rational vector whose orbit under `GLₙ(ℝ)` is closed.
 
 ## References
 
@@ -88,8 +92,8 @@ be a closed immersion of a linearly reductive group `Spec H` over a field `k` in
 a representation `φ : O(GLₘ) → O(GLₙ)` of `GLₙ` on some `kᵐ` and a vector `w` of `kᵐ` such that
 the image of `Spec H` is the scheme-theoretic stabilizer of `w` and the orbit of `w` under `GLₙ` is
 closed. -/
-theorem ClosedImmersion.exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_range {k : Type u} [Field k]
-    {H : Type v} [CommRing H] [HopfAlgebra k H] (e : ClosedImmersion k H)
+theorem ClosedImmersion.exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_range
+    {k : Type u} [Field k] {H : Type v} [CommRing H] [HopfAlgebra k H] (e : ClosedImmersion k H)
     (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) :
     ∃ (m : ℕ) (φ : coordinateHopfAlgebra k m →ₐc[k] coordinateHopfAlgebra k e.dim)
       (w : Fin m → k), letI := corestrictStandardComodule k m φ
@@ -112,5 +116,28 @@ theorem ClosedImmersion.exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_ran
   rw [← hfb, Comodule.stabilizerHopfIdeal_map_of_injective f hf,
     Comodule.isClosed_range_comap_orbitCoordinates_map_iff hf]
   exact ⟨by rw [hw]; exact (HopfIdeal.kerOfSurjective_toIdeal e.coord e.surjective).symm, hcl⟩
+
+/-- **Linearly reductive subgroups are stabilizers of vectors with closed real orbit.** Let `G` be a
+linearly reductive group over `ℚ` with a closed immersion into `GLₙ`. There is a rational vector `w`
+in a representation of `GLₙ` on some `ℚᵐ` such that the points of `G` in every commutative
+`ℚ`-algebra are the matrices that fix `w`, and such that the orbit of `w` under `GLₙ(ℝ)` is
+closed. -/
+theorem ClosedImmersion.exists_mem_range_onPoints_iff_and_isClosed_range {H : Type v} [CommRing H]
+    [HopfAlgebra ℚ H] (e : ClosedImmersion ℚ H) (hH : Coalgebra.IsLinearlyReductive.{0, v, 0} ℚ H) :
+    ∃ (m : ℕ) (φ : coordinateHopfAlgebra ℚ m →ₐc[ℚ] coordinateHopfAlgebra ℚ e.dim)
+      (w : Fin m → ℚ),
+      (∀ (A : Type) [CommRing A] [Algebra ℚ A] (g : GL (Fin e.dim) A),
+        g ∈ Set.range (e.onPoints A) ↔ (matrixHom φ A g : Matrix (Fin m) (Fin m) A) *ᵥ
+          (algebraMap ℚ A ∘ w) = algebraMap ℚ A ∘ w) ∧
+      IsClosed (Set.range fun g ↦
+        (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ (algebraMap ℚ ℝ ∘ w)) := by
+  obtain ⟨m, φ, w, hker, hcl⟩ := e.exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_range hH
+  refine ⟨m, φ, w, fun A _ _ g ↦ e.mem_range_onPoints_iff_mulVec_eq φ w hker g,
+    isClosed_range_matrixHom_mulVec_of_isClosed_range_complex φ ?_⟩
+  have hw : Complex.ofReal ∘ (algebraMap ℚ ℝ ∘ w) = algebraMap ℚ ℂ ∘ w := by
+    ext
+    simp
+  rw [hw]
+  exact isClosed_range_matrixHom_mulVec_of_isAlgClosed φ w hcl ℂ
 
 end TauCeti.GeneralLinear

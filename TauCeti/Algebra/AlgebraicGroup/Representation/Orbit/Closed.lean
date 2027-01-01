@@ -8,8 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Points
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
 
@@ -45,8 +44,6 @@ hyperbola `x y = 1`, and over `ℝ` the real points with `x < 0` are not in the 
 
 ## Main declarations
 
-* `TauCeti.Comodule.orbitCoordinates_map`: the orbit map of the image of a vector under a morphism
-  of representations.
 * `TauCeti.Comodule.isClosed_range_comap_orbitCoordinates_map_iff`: an injective morphism of
   representations preserves and reflects closedness of orbits.
 * `TauCeti.Comodule.range_endOfPoint_tmul_of_isClosed`: the orbit of `v` under `G(K)` is the set of
@@ -69,17 +66,6 @@ namespace TauCeti.Comodule
 /-! ### Closed orbits under morphisms of representations -/
 
 section Map
-
-/-- The orbit map of `f m`, for a morphism `f : M → N` of representations, is the orbit map of `m`
-followed by `f`: a polynomial function on `N` is first pulled back along `f`. -/
-@[simp]
-theorem orbitCoordinates_map {R H M N : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H]
-    [AddCommMonoid M] [Module R M] [Comodule R H M] [AddCommMonoid N] [Module R N]
-    [Comodule R H N] (f : Hom R H M N) (m : M) :
-    orbitCoordinates (R := R) (H := H) (f m) =
-      (orbitCoordinates m).comp (SymmetricAlgebra.map R f.toLinearMap.dualMap) := by
-  refine SymmetricAlgebra.algHom_ext (LinearMap.ext fun φ ↦ ?_)
-  simp [matrixCoefficient_map, LinearMap.dualMap_apply']
 
 /-- **Closed orbits in a larger representation.** Let `f` be an injective morphism of
 representations over a field. The orbit of `f m` is closed if and only if the orbit of `m` is. -/

@@ -36,13 +36,13 @@ namespace TauCeti.SpecialOrthogonalExample
 variable {n : ℕ} {d : Fin n → ℚ}
 
 /-- The matrix `diag(|d₁|^(-1/2), …, |dₙ|^(-1/2))`, for nonzero `dᵢ`. -/
-noncomputable def scaling (hd : ∀ i, d i ≠ 0) : GL (Fin n) ℝ :=
+private noncomputable def scaling (hd : ∀ i, d i ≠ 0) : GL (Fin n) ℝ :=
   GeneralLinearGroup.diagonal fun i ↦
     Units.mk0 (√|(d i : ℝ)|)⁻¹ (inv_ne_zero (Real.sqrt_ne_zero'.2 (by simpa using hd i)))
 
 /-- **Self-adjointness of the real points.** Let `a = diag(|d₁|^(-1/2), …, |dₙ|^(-1/2))`. Then
 `a SO(d)(ℝ) a⁻¹` is stable under transposition. -/
-theorem star_mem_map_conj_scaling (hd : ∀ i, d i ≠ 0) {x : GL (Fin n) ℝ}
+private theorem star_mem_map_conj_scaling (hd : ∀ i, d i ≠ 0) {x : GL (Fin n) ℝ}
     (hx : x ∈ (GeneralLinear.hopfIdealPointsSubgroup n (detKernelHopfIdeal ℚ n (diagonal d)) ℝ).map
       (MulAut.conj (scaling hd)).toMonoidHom) :
     star x ∈ (GeneralLinear.hopfIdealPointsSubgroup n (detKernelHopfIdeal ℚ n (diagonal d)) ℝ).map

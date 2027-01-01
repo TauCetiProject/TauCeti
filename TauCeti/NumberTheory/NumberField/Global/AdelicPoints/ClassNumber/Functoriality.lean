@@ -21,6 +21,9 @@ This file defines that map, `TauCeti.AdelicPoints.ClassSet.map`, and proves that
 and continuous. It is surjective when `G'(𝔸_{K,f}) → G(𝔸_{K,f})` is, and injective when `G' → G` has
 a retraction `G → G'` that carries `U` into `U'`.
 
+The class set also does not change if `R` is replaced by an integral extension `B` with the same
+fraction field, for example `ℤ` by `𝓞 ℚ`.
+
 ## Main declarations
 
 * `TauCeti.AdelicPoints.ClassSet.map`: the map of class sets induced by a homomorphism.
@@ -28,6 +31,8 @@ a retraction `G → G'` that carries `U` into `U'`.
 * `TauCeti.AdelicPoints.ClassSet.map_surjective`,
   `TauCeti.AdelicPoints.ClassSet.map_injective_of_leftInverse`: criteria for surjectivity and
   injectivity.
+* `TauCeti.AdelicPoints.ClassSet.extensionEquiv`: the bijection of class sets induced by a change of
+  the ring of integers.
 -/
 
 public section
@@ -111,6 +116,46 @@ theorem map_injective_of_leftInverse {φ : H →ₐc[K] H'} {ρ : H' →ₐc[K] 
     _ hU (range_finiteDiagonal_le_comap_mapDomain R ρ) hU'
   rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, hid, BialgHom.mapDomain_id,
     MonoidHom.id_apply]
+
+/-! ### Change of the ring of integers -/
+
+section Extension
+
+variable {B : Type*} [CommRing B] [IsDedekindDomain B] [Algebra R B] [Algebra.IsIntegral R B]
+  [Algebra B K] [IsFractionRing B K] [IsScalarTower R B K]
+  {V : Subgroup (FiniteAdelicPoints B K H)}
+
+/-- **Class sets and the change of the ring of integers.** Let `B / R` be an integral extension of
+Dedekind domains with the same fraction field `K`, for example `𝓞 ℚ / ℤ`. If the isomorphism between
+the finite adelic points formed with `R` and with `B` carries `U` onto `V`, then it induces a
+bijection of class sets. -/
+noncomputable def extensionEquiv
+    (hU : U.map (finiteAdelicPointsExtensionContinuousMulEquiv R K H B).toMulEquiv = V) :
+    ClassSet U ≃ ClassSet V :=
+  DoubleCoset.quotientCongr _ _ (finiteAdelicPointsExtensionContinuousMulEquiv R K H B).toMulEquiv
+    map_range_finiteDiagonal_finiteAdelicPointsExtensionContinuousMulEquiv hU
+
+/-- The bijection of class sets sends the class of a point to the class of the same point, formed
+with `B`. -/
+@[simp]
+theorem extensionEquiv_mk
+    (hU : U.map (finiteAdelicPointsExtensionContinuousMulEquiv R K H B).toMulEquiv = V)
+    (x : FiniteAdelicPoints R K H) :
+    extensionEquiv hU (DoubleCoset.mk _ _ x) =
+      DoubleCoset.mk _ _ (finiteAdelicPointsExtensionContinuousMulEquiv R K H B x) :=
+  DoubleCoset.quotientCongr_apply_mk _ _ _ _ _ x
+
+/-- The inverse of the bijection of class sets sends the class of a point to the class of the same
+point, formed with `R`. -/
+@[simp]
+theorem extensionEquiv_symm_mk
+    (hU : U.map (finiteAdelicPointsExtensionContinuousMulEquiv R K H B).toMulEquiv = V)
+    (x : FiniteAdelicPoints B K H) :
+    (extensionEquiv hU).symm (DoubleCoset.mk _ _ x) =
+      DoubleCoset.mk _ _ ((finiteAdelicPointsExtensionContinuousMulEquiv R K H B).symm x) :=
+  DoubleCoset.quotientCongr_symm_apply_mk _ _ _ _ _ x
+
+end Extension
 
 end ClassSet
 
