@@ -25,7 +25,7 @@ public noncomputable section
 
 open CategoryTheory DerivedCategory Functor
 
-universe u w₁ w₂ w₃ w₄
+universe u w₁ w₂
 
 namespace AlgebraicGeometry.Scheme
 
@@ -75,24 +75,9 @@ theorem smallEtaleDerivedAdjunction_id_counit_app :
 
 namespace Hom
 
-variable {X} {Y X' Y' : Scheme.{u}}
+variable {X} {Y : Scheme.{u}}
   [HasDerivedCategory.{w₂} (Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ))]
-  [HasDerivedCategory.{w₃} (Sheaf (smallEtaleTopology X') (ModuleCat.{u} Λ))]
-  [HasDerivedCategory.{w₄} (Sheaf (smallEtaleTopology Y') (ModuleCat.{u} Λ))]
-
-/-- The derived square comparison factors through the pullbacks of the two composites. -/
-theorem smallEtaleDerivedPullbackSquareIso_hom_eq_comp (f : X ⟶ Y) (g : Y' ⟶ Y)
-    (f' : X' ⟶ Y') (g' : X' ⟶ X) (h : f' ≫ g = g' ≫ f) :
-    (f.smallEtaleDerivedPullbackSquareIso (Λ := Λ) g f' g' h).hom =
-      (f'.smallEtaleDerivedPullbackComp (Λ := Λ) g).inv ≫
-        (smallEtalePullbackCongr h (ModuleCat.{u} Λ)).hom.mapDerivedCategory ≫
-          (g'.smallEtaleDerivedPullbackComp (Λ := Λ) f).hom := by
-  simp only [smallEtaleDerivedPullbackSquareIso_hom, TwoSquare.mapDerivedCategory_def,
-    smallEtalePullbackSquareIso_def, Iso.trans_hom, Iso.symm_hom,
-    smallEtaleDerivedPullbackComp_inv, smallEtaleDerivedPullbackComp_hom,
-    NatTrans.mapDerivedCategory_comp, Category.assoc]
-
-variable (f : X ⟶ Y)
+  (f : X ⟶ Y)
 
 /-- The pullback square for identity direct images reduces to the two unitors under
 the identity comparisons. -/

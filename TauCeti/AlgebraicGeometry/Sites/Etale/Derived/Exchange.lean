@@ -238,6 +238,17 @@ theorem smallEtaleDerivedPullbackSquareIso_hom :
         (f.smallEtalePullbackSquareIso g f' g' (ModuleCat.{u} Λ) h).hom := by
   simp [smallEtaleDerivedPullbackSquareIso, TwoSquare.mapDerivedCategory_def]
 
+/-- The derived square comparison factors through the pullbacks of the two composites. -/
+theorem smallEtaleDerivedPullbackSquareIso_hom_eq_comp :
+    (f.smallEtaleDerivedPullbackSquareIso (Λ := Λ) g f' g' h).hom =
+      (f'.smallEtaleDerivedPullbackComp (Λ := Λ) g).inv ≫
+        (smallEtalePullbackCongr h (ModuleCat.{u} Λ)).hom.mapDerivedCategory ≫
+          (g'.smallEtaleDerivedPullbackComp (Λ := Λ) f).hom := by
+  simp only [smallEtaleDerivedPullbackSquareIso_hom, TwoSquare.mapDerivedCategory_def,
+    smallEtalePullbackSquareIso_def, Iso.trans_hom, Iso.symm_hom,
+    smallEtaleDerivedPullbackComp_inv, smallEtaleDerivedPullbackComp_hom,
+    NatTrans.mapDerivedCategory_comp, Category.assoc]
+
 /-- The inverse derived square comparison is induced by the inverse ordinary comparison. -/
 theorem smallEtaleDerivedPullbackSquareIso_inv :
     (f.smallEtaleDerivedPullbackSquareIso (Λ := Λ) g f' g' h).inv =
