@@ -33,7 +33,8 @@ also shows that bordisms compose and have identities; the resulting category is 
   `OneTruss.IsBordism.exists_rel_left`, `OneTruss.IsBordism.rel_endMin`,
   `OneTruss.IsBordism.rel_endMax`: a bordism does not increase the dimension, relates every element
   on either side to some element on the other, and relates endpoints on the same side.
-* `OneTruss.IsBordism.rel_of_frame_between`, `OneTruss.IsBordism.rel_of_frame_between_left`:
+* `OneTruss.IsBordism.rel_of_toFrame_le_of_toFrame_le_right`,
+  `OneTruss.IsBordism.rel_of_toFrame_le_of_toFrame_le_left`:
   the elements related to a given element of a finite bordism form a convex set in the frame order.
 * `OneTruss.IsBordism.regFun`: the function `reg^R : reg S → reg T` of a bordism `R`, sending a
   regular element of `S` to the regular element of `T` related to it
@@ -46,10 +47,12 @@ also shows that bordisms compose and have identities; the resulting category is 
   `reg^(R' ∘ R) = reg^R ∘ reg^R'` (`OneTruss.IsBordism.regFun_comp`).
 
 * `OneTruss.compFiber`, `OneTruss.mem_compFiber`,
-  `OneTruss.IsBordism.mem_compFiber_of_frame_le_of_frame_le`: the intermediate elements through
-  which a composite bordism relates two elements; this set is convex in the frame order.
+  `OneTruss.IsBordism.mem_compFiber_of_toFrame_le_of_toFrame_le`: the intermediate elements through
+  which a composite bordism relates two elements; for composable bordisms of finite 1-trusses,
+  this set is convex in the frame order of the middle 1-truss.
 * `OneTruss.IsBordism.rel_of_subsingleton_left`, `OneTruss.IsBordism.rel_of_subsingleton_right`:
-  a bordism whose source or target has at most one element relates every pair.
+  a bordism from a 1-truss with at most one element to a finite 1-truss, or from a finite 1-truss
+  to a 1-truss with at most one element, relates every pair.
 
 ## References
 
@@ -261,7 +264,7 @@ theorem rel_iff_singRel (h : t.IsBordism s R) {a : T} {b : S} :
 
 /-- Related elements of a bordism of finite 1-trusses form a convex set in the frame order of the
 target. -/
-lemma rel_of_frame_between (h : t.IsBordism s R) {a : T}
+lemma rel_of_toFrame_le_of_toFrame_le_right (h : t.IsBordism s R) {a : T}
     {b b' b'' : S} (h₁ : R a b) (h₂ : R a b'') (hb : s.toFrame b ≤ s.toFrame b')
     (hb' : s.toFrame b' ≤ s.toFrame b'') : R a b' := by
   rw [h.rel_iff_singRel] at h₁ h₂ ⊢
@@ -271,7 +274,7 @@ lemma rel_of_frame_between (h : t.IsBordism s R) {a : T}
 
 /-- Related elements of a bordism of finite 1-trusses form a convex set in the frame order of the
 source. -/
-lemma rel_of_frame_between_left (h : t.IsBordism s R) {c : S}
+lemma rel_of_toFrame_le_of_toFrame_le_left (h : t.IsBordism s R) {c : S}
     {b b' b'' : T} (h₁ : R b c) (h₂ : R b'' c) (hb : t.toFrame b ≤ t.toFrame b')
     (hb' : t.toFrame b' ≤ t.toFrame b'') : R b' c := by
   rw [h.rel_iff_singRel] at h₁ h₂ ⊢
@@ -324,13 +327,13 @@ lemma exists_rel_left (h : t.IsBordism s R) (b : S) : ∃ a, R a b := by
   exact (h.existsUnique_reg c (s.mem_reg_of_lt hc)).exists.imp fun _ h' => h.mono le_rfl h'.2 hc.le
 
 omit [Finite T] in
-/-- A bordism out of a 1-truss with at most one element relates every pair. -/
+/-- A bordism from a 1-truss with at most one element to a finite 1-truss relates every pair. -/
 lemma rel_of_subsingleton_left [Subsingleton T] (h : t.IsBordism s R) (a : T) (b : S) : R a b := by
   obtain ⟨a', ha'⟩ := h.exists_rel_left b
   rwa [Subsingleton.elim a a']
 
 omit [Finite S] in
-/-- A bordism into a 1-truss with at most one element relates every pair. -/
+/-- A bordism from a finite 1-truss to a 1-truss with at most one element relates every pair. -/
 lemma rel_of_subsingleton_right [Subsingleton S] (h : t.IsBordism s R) (a : T) (b : S) : R a b := by
   obtain ⟨b', hb'⟩ := h.exists_rel_right a
   rwa [Subsingleton.elim b b']
@@ -608,12 +611,14 @@ lemma mem_compFiber {a : T} {c : U} {b : S} : b ∈ compFiber R R' a c ↔ R a b
 
 namespace IsBordism
 
-/-- The composite fiber is convex in the frame order. -/
-lemma mem_compFiber_of_frame_le_of_frame_le [Finite T] [Finite U] (h : t.IsBordism s R)
+/-- For composable bordisms of finite 1-trusses, the composite fiber is convex in the frame order
+of the middle 1-truss. -/
+lemma mem_compFiber_of_toFrame_le_of_toFrame_le [Finite T] [Finite U] (h : t.IsBordism s R)
     (h' : s.IsBordism u R') {a : T} {c : U} {b b' b'' : S} (h₁ : b ∈ compFiber R R' a c)
     (h₂ : b'' ∈ compFiber R R' a c) (hb : s.toFrame b ≤ s.toFrame b')
     (hb' : s.toFrame b' ≤ s.toFrame b'') : b' ∈ compFiber R R' a c :=
-  ⟨h.rel_of_frame_between h₁.1 h₂.1 hb hb', h'.rel_of_frame_between_left h₁.2 h₂.2 hb hb'⟩
+  ⟨h.rel_of_toFrame_le_of_toFrame_le_right h₁.1 h₂.1 hb hb',
+    h'.rel_of_toFrame_le_of_toFrame_le_left h₁.2 h₂.2 hb hb'⟩
 
 /-- The singular function of a composite of bordisms is the composite of their singular
 functions. -/
