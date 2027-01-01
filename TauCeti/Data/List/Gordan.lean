@@ -59,10 +59,9 @@ theorem List.exists_finite_forall_perm_flatten_of_prod_map_eq_one {ι M : Type*}
     AddMonoidHom.mem_mker.mp (hT ▸ AddSubmonoid.subset_closure ha)
   refine ⟨w '' T, hTf.image w, ?_, fun l hl ↦ ?_⟩
   · rintro _ ⟨a, ha, rfl⟩
-    exact Additive.ofMul.injective ((hφ _).symm.trans ((congrArg φ (hw a)).trans (hTφ a ha)))
+    exact ofMul_eq_zero.mp (by rw [← hφ, hw, hTφ a ha])
   have hmem : (l.count ·) ∈ AddSubmonoid.closure T := by
-    rw [hT]
-    exact (hφ l).trans (congrArg _ hl)
+    rw [hT, AddMonoidHom.mem_mker, hφ, hl, ofMul_one]
   obtain ⟨L, hL, hsum⟩ := AddSubmonoid.exists_list_of_mem_closure hmem
   refine ⟨L.map w, fun m hm ↦ ?_, List.perm_iff_count.mpr fun i ↦ ?_⟩
   · obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hm

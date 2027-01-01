@@ -141,8 +141,8 @@ theorem exists_forall_tensorThickHull_le_inverseImage_invariantsFunctor
       (by rw [hY, Submodule.baseChange_top])
   · exact tensorThickHull_baseChange A ((tensorThickHull _).prop_of_retract
       ((biproduct.bicone E).retract _) (tensorThickHull_self (⨁ E)))
-  -- Here `Bialgebra.TensorProduct.map_toCoalgHom` holds by definition.
-  · exact (corestrictCompBaseChangeIso A i.toCoalgHom).symm.app _ ≪≫
+  · rw [Bialgebra.TensorProduct.map_toCoalgHom]
+    exact (corestrictCompBaseChangeIso A i.toCoalgHom).symm.app _ ≪≫
       F.mapIso (eE ⟨m, hm⟩).some ≪≫ F.mapListTensorIso Y m
   · let Q := (linearlySplitThickClosure (.ofObj (listTensor fun k ↦ F.obj (Y k)))).inverseImage F
     have : Q.IsLinearlySplitThick := .inverseImage _ (·.baseChange A)

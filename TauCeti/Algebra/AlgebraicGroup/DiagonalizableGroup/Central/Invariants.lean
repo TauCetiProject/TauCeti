@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.WeightFunctor
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.EssImage
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
@@ -17,6 +17,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 import TauCeti.Algebra.Coalgebra.Hom
 
 /-!
@@ -156,8 +157,7 @@ theorem baseChange (A : Type*) [CommRing A] [Algebra R A] :
   isCentralPoint := h.isCentralPoint.monoidAlgebraBaseChange A
   injective := by
     obtain ⟨r, hr⟩ := h.exists_leftInverse
-    -- As a map, the morphism of bialgebras is that of coalgebras
-    -- (`Bialgebra.TensorProduct.map_toCoalgHom`).
+    rw [← BialgHom.coe_toCoalgHom, Bialgebra.TensorProduct.map_toCoalgHom]
     exact (Coalgebra.TensorProduct.leftInverse_map
       (i := .id A A) (r := .id) (fun _ ↦ rfl) hr).injective
   range_eq := by
@@ -325,6 +325,25 @@ theorem invariantsAdjunction_counit :
       weightFunctorι π.toCoalgHom h.map_comul_eq_comm_map_comul 1 :=
   (rfl)
 
+-- As for `range_weightFunctorι_app`, the left-hand side of the next lemma is not in `simp` normal
+-- form.
+/-- The image of `V^{D(X)}` in `V` consists of the vectors of weight `1`. -/
+theorem range_invariantsAdjunction_counit_app (V : FGComoduleCat.{u, v, w} R C) :
+    Set.range (h.invariantsAdjunction.counit.app V) = (weightSpace V π.toCoalgHom 1 : Set V) := by
+  have he : Function.Surjective (h.invariantsFunctorCompCorestrictIso.hom.app V) := fun v ↦
+    ⟨_, ConcreteCategory.congr_hom (h.invariantsFunctorCompCorestrictIso.inv_hom_id_app V) v⟩
+  rw [invariantsAdjunction_counit, NatTrans.comp_app, ConcreteCategory.coe_comp, he.range_comp,
+    range_weightFunctorι_app]
+
+/-- The map `V^{D(X)} → V` is injective. -/
+theorem invariantsAdjunction_counit_app_injective (V : FGComoduleCat.{u, v, w} R C) :
+    Function.Injective (h.invariantsAdjunction.counit.app V) := by
+  have he : Function.Injective (h.invariantsFunctorCompCorestrictIso.hom.app V) :=
+    Function.LeftInverse.injective (g := h.invariantsFunctorCompCorestrictIso.inv.app V) fun v ↦
+      ConcreteCategory.congr_hom (h.invariantsFunctorCompCorestrictIso.hom_inv_id_app V) v
+  rw [invariantsAdjunction_counit, NatTrans.comp_app, ConcreteCategory.coe_comp]
+  exact weightFunctorι_app_injective.comp he
+
 /-- The representation `V^{D(X)}` is projective if `V` is. -/
 theorem isProjective_invariantsFunctor_obj {V : FGComoduleCat.{u, v, w} R C}
     (hV : isProjective R C V) : isProjective R B (h.invariantsFunctor.obj V) :=
@@ -355,17 +374,11 @@ theorem isLinearlySplitExact_invariantsFunctor_map {U V W : FGComoduleCat.{u, v,
 theorem isZero_invariantsFunctor_obj {V : FGComoduleCat.{u, v, w} R C} {x : X}
     (hV : weightSpace V π.toCoalgHom x = ⊤) (hx : x ≠ 1) :
     Limits.IsZero (h.invariantsFunctor.obj V) := by
-  have h₀ (v : (weightFunctor π.toCoalgHom h.map_comul_eq_comm_map_comul 1).obj V) : v = 0 :=
-    weightFunctorι_app_injective <| ((Submodule.mem_bot R).mp <|
-      weightSpace_eq_bot_of_eq_top hV hx.symm ▸ range_weightFunctorι_app.le ⟨v, rfl⟩).trans
-        (map_zero _).symm
-  have : Subsingleton
-      (incl.obj ((weightFunctor π.toCoalgHom h.map_comul_eq_comm_map_comul 1).obj V)) :=
-    subsingleton_of_forall_eq 0 h₀
-  have e := ComoduleCat.isoToLinearEquiv R C
-    (incl.mapIso (h.invariantsFunctorCompCorestrictIso.app V))
   -- By definition, corestriction does not change the underlying module.
-  have : Subsingleton (h.invariantsFunctor.obj V) := e.toEquiv.subsingleton
+  have : Subsingleton (h.invariantsFunctor.obj V) := subsingleton_of_forall_eq 0 fun v ↦
+    h.invariantsAdjunction_counit_app_injective V <| ((Submodule.mem_bot R).mp <|
+      weightSpace_eq_bot_of_eq_top hV hx.symm ▸
+        (h.range_invariantsAdjunction_counit_app V).le ⟨v, rfl⟩).trans (map_zero _).symm
   exact isZero_of_subsingleton _
 
 /-- The matrix coefficients of `V^{D(X)}`, as functions on the group, are matrix coefficients of

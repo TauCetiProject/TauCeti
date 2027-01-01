@@ -92,7 +92,7 @@ theorem isCentralPoint_scalarTorusCoordinateMap :
     (toConv (AlgHom.id R (MonoidAlgebra R (Multiplicative ℤ))))
   have e : BialgHom.mapDomain (scalarTorusCoordinateMap R n) (toConv (AlgHom.id R _)) =
       toConv (scalarTorusCoordinateMap R n).toAlgHom :=
-    ofConv_injective (AlgHom.ext fun x ↦ BialgHom.mapDomain_apply_apply ..)
+    ofConv_injective (AlgHom.ext fun x ↦ by simp)
   rw [← e, h]
   exact scalarTorusPoints_isCentralPoint n _
 

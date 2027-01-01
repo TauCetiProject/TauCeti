@@ -52,6 +52,7 @@ def ofRetract : Comodule R C N :=
     (map_comp_coact_of_retract i r hri h)
 
 /-- The coaction of `TauCeti.Comodule.ofRetract`. -/
+@[simp]
 theorem ofRetract_coact :
     letI := ofRetract i r hri h
     coact (R := R) (C := C) (M := N) = TensorProduct.map r LinearMap.id ∘ₗ coact ∘ₗ i :=

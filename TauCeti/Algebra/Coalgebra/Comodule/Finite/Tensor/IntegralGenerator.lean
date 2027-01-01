@@ -56,12 +56,20 @@ open scoped TensorProduct
 
 namespace TauCeti.FGComoduleCat
 
-universe u v w y
+universe u v y
 
 section ChangeOfCoalgebra
 
 variable {R : Type u} [CommRing R] {C : Type v} [Semiring C] [Bialgebra R C]
   {D : Type y} [Semiring D] [Bialgebra R D]
+
+/-- Corestriction along a morphism `f` of bialgebras with a retraction `g`, and then along `g`, is the
+identity. -/
+private noncomputable def corestrictCompIsoOfCompEqId {f : C →ₐc[R] D} {g : D →ₐc[R] C}
+    (hgf : g.comp f = .id R C) :
+    corestrict.{u, v, y, u} f.toCoalgHom ⋙ corestrict g.toCoalgHom ≅ 𝟭 _ :=
+  f.toCoalgHom.corestrictCompIsoOfEq g.toCoalgHom (congrArg BialgHom.toCoalgHom hgf) ≪≫
+    corestrictBialgHomId R C
 
 /-- **Resolutions after a change of the coordinate ring.** Let `f : C → D` be a morphism of
 bialgebras with a retraction `g`, for instance an isomorphism, and let `W` be a `C`-comodule. If
@@ -81,8 +89,7 @@ theorem _root_.BialgHom.exists_isLeftResolution_of_comp_eq_id (f : C →ₐc[R] 
         ∀ n, Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := K.X n) ≤ E := by
   let F := corestrict.{u, v, y, u} f.toCoalgHom
   let G := corestrict.{u, y, v, u} g.toCoalgHom
-  let i : F ⋙ G ≅ 𝟭 _ := (f.corestrictCompIso g).symm ≪≫
-    eqToIso (by rw [hgf]) ≪≫ corestrictBialgHomId R C
+  let i : F ⋙ G ≅ 𝟭 _ := corestrictCompIsoOfCompEqId hgf
   obtain ⟨K, ε, hε, hK, E, hE, hKE⟩ := h (F.obj V)
     ((f.toCoalgHom.isProjective_corestrict_obj_iff V).mpr hV)
   refine ⟨(G.mapHomologicalComplex _).obj K, G.map ε ≫ i.hom.app V,
@@ -144,11 +151,7 @@ theorem corestrict (hU : IsIntegralTensorGenerator U) {D : Type y} [Semiring D] 
     IsIntegralTensorGenerator ((FGComoduleCat.corestrict e.toBialgHom.toCoalgHom).obj U) where
   isProjective := (e.toBialgHom.toCoalgHom.isProjective_corestrict_obj_iff U).mpr hU.isProjective
   exists_isLeftResolution A _ _ := by
-    let i : (FGComoduleCat.corestrict e.toBialgHom.toCoalgHom) ⋙
-        FGComoduleCat.corestrict e.symm.toBialgHom.toCoalgHom ≅ 𝟭 (FGComoduleCat.{u, v, u} R C) :=
-      (e.toBialgHom.corestrictCompIso e.symm.toBialgHom).symm ≪≫
-        eqToIso (by rw [show e.symm.toBialgHom.comp e.toBialgHom = .id R C from
-          BialgHom.ext e.symm_apply_apply]) ≪≫ corestrictBialgHomId R C
+    have hee : e.symm.toBialgHom.comp e.toBialgHom = .id R C := BialgHom.ext e.symm_apply_apply
     refine BialgHom.exists_isLeftResolution_of_comp_eq_id
       (Bialgebra.TensorProduct.map (.id A A) e.symm.toBialgHom)
       (Bialgebra.TensorProduct.map (.id A A) e.toBialgHom) ?_ fun V hV ↦ ?_
@@ -156,10 +159,10 @@ theorem corestrict (hU : IsIntegralTensorGenerator U) {D : Type y} [Semiring D] 
         show e.toBialgHom.comp e.symm.toBialgHom = .id R D from BialgHom.ext e.apply_symm_apply]
       exact BialgHom.ext fun x ↦ by simp
     obtain ⟨K, ε, hε, hK, hE⟩ := hU.exists_isLeftResolution A V hV
-    -- Here `Bialgebra.TensorProduct.map_toCoalgHom` holds by definition.
+    rw [Bialgebra.TensorProduct.map_toCoalgHom]
     exact ⟨K, ε, hε, fun n ↦ tensorThickHull_le_iff.mpr ((tensorThickHull _).prop_of_iso
       ((corestrictCompBaseChangeIso A e.symm.toBialgHom.toCoalgHom).symm.app _ ≪≫
-        (baseChange R C A).mapIso (i.app U)) (tensorThickHull_self _)) _ (hK n), hE⟩
+        (baseChange R C A).mapIso ((corestrictCompIsoOfCompEqId hee).app U)) (tensorThickHull_self _)) _ (hK n), hE⟩
 
 end IsIntegralTensorGenerator
 
