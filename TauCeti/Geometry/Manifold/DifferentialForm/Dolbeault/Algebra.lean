@@ -21,9 +21,9 @@ Let `J` be a smooth almost complex structure on `M` with `d = ∂ + ∂bar` on t
 forms of all degrees. These forms, with the wedge product, complex conjugation of the values and the
 operators `∂` and `∂bar`, are a real Dolbeault algebra in the sense of
 `TauCeti.Hodge.DolbeaultAlgebra`, bigraded by the types `(p,q)`. The total differential of this
-algebra is the exterior derivative, and its unit is the constant function `1`, which is real and
-closed. Pullback along a smooth pseudoholomorphic map preserves all of this structure, and is
-functorial.
+algebra is the exterior derivative, and its unit is the constant function `1`, which is real
+(`TauCeti.Hodge.DolbeaultAlgebra.conj_one`) and closed (`TauCeti.Hodge.DolbeaultAlgebra.d_one`).
+Pullback along a smooth pseudoholomorphic map preserves all of this structure, and is functorial.
 
 The equation `d = ∂ + ∂bar` holds if `M` is finite-dimensional and the Nijenhuis tensor of `J`
 vanishes
@@ -56,8 +56,6 @@ complex in the critical degree is `-2 ∂∂bar`.
   exterior derivative.
 * `TauCeti.SmoothAlmostComplexStructure.mem_totalPiece_typePiece_iff`: the sum of the types `(p,q)`
   with `p + q = k` is the space of `k`-forms.
-* `TauCeti.SmoothAlmostComplexStructure.dolbeaultAlgebra_d_one`: the constant function `1` is
-  closed. It is real by `TauCeti.Hodge.DolbeaultAlgebra.conj_one`.
 * `TauCeti.SmoothAlmostComplexStructure.mpullbackDolbeaultHom_mul`,
   `TauCeti.SmoothAlmostComplexStructure.mpullbackDolbeaultHom_one`,
   `TauCeti.SmoothAlmostComplexStructure.mpullbackDolbeaultHom_id` and
@@ -318,11 +316,6 @@ theorem dolbeaultAlgebra_d_of (φ : SmoothForm I M ℂ k) :
     (J.dolbeaultAlgebra hd).d (DirectSum.of _ k φ) =
       DirectSum.of _ (k + 1) (mextDerivₗ I k φ) := by
   rw [DolbeaultComplex.d_apply, dolbeaultAlgebra_del_of, dolbeaultAlgebra_delBar_of, ← map_add, hd]
-
-/-- The constant function `1` is closed. -/
-@[simp]
-theorem dolbeaultAlgebra_d_one : (J.dolbeaultAlgebra hd).d 1 = 0 :=
-  (J.dolbeaultAlgebra hd).d_eq_zero_of_mul_eq SetLike.GradedOne.one_mem one_mul
 
 /-- In the critical degree `n = 2p - 1`, the differential of the Deligne complex is `-2 ∂∂bar`.
 For a function `f` and `p = 1` it is `-2 ∂∂bar f`. -/

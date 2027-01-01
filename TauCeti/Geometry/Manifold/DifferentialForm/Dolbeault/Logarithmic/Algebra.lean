@@ -30,12 +30,14 @@ Dolbeault complexes, is multiplicative and unital, and is functorial.
 ## Main definitions
 
 * `TauCeti.logDolbeaultAlgebra`: the logarithmic Dolbeault algebra of `X ⊆ M`.
+* `TauCeti.logDolbeaultInclusion`: its inclusion into the Dolbeault algebra of `X`.
 * `TauCeti.logPullbackHom`: pullback along a holomorphic map of pairs.
 
 ## Main results
 
 * `TauCeti.isHomogeneous_smoothLogForms`: the algebra of logarithmic forms is bigraded by type.
 * `TauCeti.coe_logDolbeaultAlgebra_d`: its differential is the exterior derivative on `X`.
+* `TauCeti.logDolbeaultInclusion_comp_logPullbackHom`: the inclusion is natural.
 * `TauCeti.logPullbackHom_id`, `TauCeti.logPullbackHom_comp`: functoriality of the pullback.
 
 ## References
@@ -172,6 +174,25 @@ theorem coe_logDolbeaultAlgebra_d (η : smoothLogForms E X) :
       (dolbeaultAlgebraOfComplexManifold E X).d η :=
   (dolbeaultAlgebraOfComplexManifold E X).coe_restrict_d _ _ η
 
+variable (E X) in
+/-- The inclusion of the logarithmic Dolbeault algebra into the smooth forms on `X`, as a morphism
+of Dolbeault complexes. -/
+def logDolbeaultInclusion :
+    DolbeaultComplex.Hom (logDolbeaultAlgebra E X).toDolbeaultComplex
+      (dolbeaultAlgebraOfComplexManifold E X).toDolbeaultComplex :=
+  (dolbeaultAlgebraOfComplexManifold E X).restrictSubtype _ _
+
+/-- The inclusion of the logarithmic Dolbeault algebra is the coercion. -/
+@[simp]
+theorem logDolbeaultInclusion_apply (η : smoothLogForms E X) :
+    logDolbeaultInclusion E X η = (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) :=
+  (dolbeaultAlgebraOfComplexManifold E X).restrictSubtype_apply _ _ η
+
+/-- The inclusion of the logarithmic Dolbeault algebra into the smooth forms on `X` is
+injective. -/
+theorem logDolbeaultInclusion_injective : Function.Injective (logDolbeaultInclusion E X) :=
+  fun η θ h ↦ Subtype.ext <| by simpa only [logDolbeaultInclusion_apply] using h
+
 /-! ### Functoriality -/
 
 /-- **Pullback of the logarithmic Dolbeault algebra** along a holomorphic map `g : N → M` with
@@ -189,6 +210,19 @@ theorem coe_logPullbackHom_apply (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E
     (η : smoothLogForms E X) : (logPullbackHom g hg h η : ⨁ k, SmoothForm 𝓘(ℝ, E') Y ℂ k) =
       pairPullback g hg h η :=
   (DolbeaultAlgebra.coe_restrictHom_apply _ _ _ _ _ _ η).trans (pairPullbackHom_apply hg h η)
+
+/-- The inclusion of the logarithmic forms into all smooth forms is natural for holomorphic maps of
+pairs. -/
+theorem logDolbeaultInclusion_comp_logPullbackHom (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g)
+    (h : MapsTo g Y X) :
+    (logDolbeaultInclusion E' Y).comp
+        (logPullbackHom (E := E) (E' := E') (X := X) (Y := Y) g hg h) =
+      (pairPullbackHom (E := E) (E' := E') (X := X) (Y := Y) g hg h).comp
+        (logDolbeaultInclusion E X) :=
+  DolbeaultComplex.Hom.ext fun η ↦ by
+    rw [DolbeaultComplex.Hom.comp_apply, DolbeaultComplex.Hom.comp_apply,
+      logDolbeaultInclusion_apply, logDolbeaultInclusion_apply, coe_logPullbackHom_apply,
+      pairPullbackHom_apply]
 
 /-- Pullback of logarithmic forms is multiplicative. -/
 @[simp]

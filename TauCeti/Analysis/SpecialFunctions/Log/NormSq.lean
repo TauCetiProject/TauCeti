@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.Complex.Wirtinger.Radial
 
 /-!
 # Smoothness of the logarithm of a squared norm
@@ -48,8 +49,8 @@ theorem Complex.hasFDerivAt_ofReal_log_norm_sq {z : ℂ} (hz : z ≠ 0) :
     HasFDerivAt (fun w : ℂ ↦ (Real.log (‖w‖ ^ 2) : ℂ))
       (ContinuousLinearMap.mul ℝ ℂ z⁻¹ +
         (Complex.conjCLE : ℂ →L[ℝ] ℂ) ∘L ContinuousLinearMap.mul ℝ ℂ z⁻¹) z := by
-  refine (Complex.ofRealCLM.hasFDerivAt.comp z
-    ((hasStrictFDerivAt_norm_sq z).hasFDerivAt.log (by simpa using hz))).congr_fderiv ?_
+  refine (TauCeti.hasFDerivAt_ofReal_comp_norm_sq
+    (Real.hasDerivAt_log (by simpa using hz))).congr_fderiv ?_
   ext w : 1
   have hre : (‖z‖ ^ 2)⁻¹ * (2 * inner ℝ z w) = 2 * (z⁻¹ * w).re := by
     simp only [Complex.inner, Complex.mul_re, Complex.inv_re, Complex.inv_im, Complex.conj_re,

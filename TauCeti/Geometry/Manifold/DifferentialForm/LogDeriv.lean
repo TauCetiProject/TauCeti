@@ -10,10 +10,11 @@ public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
--- Private: the degree-one section API, the derivative of the squared norm, the square-zero
--- property of the exterior derivative and the values of constant smooth maps are used only inside
--- proofs.
+-- Private: the degree-one section API, the derivatives of the squared norm and of its
+-- logarithm, the square-zero property of the exterior derivative and the values of constant smooth
+-- maps are used only inside proofs.
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.SpecialFunctions.Log.NormSq
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Topology.VectorBundle.Coordinates
@@ -37,6 +38,10 @@ connected manifold (`TauCeti.norm_eq_of_re_mlogDeriv_apply_eq_zero`). On a conne
 nowhere-vanishing functions with vanishing logarithmic derivative are the constants
 (`TauCeti.mlogDeriv_eq_zero_iff_eq_const`), in particular among smooth circle-valued maps
 (`TauCeti.mlogDeriv_coe_eq_zero_iff`).
+
+For a nowhere vanishing smooth function `u`, `dlog u` and the function `log |u|²` are smooth forms
+(`TauCeti.SmoothForm.logDeriv`, `TauCeti.SmoothForm.logNormSq`), related by
+`d log |u|² = dlog u + conj (dlog u)`.
 
 The periods of `dlog u` and the construction of `u` from a closed form with periods in `2πiℤ` are
 in `TauCeti.Geometry.Manifold.DeRham.LogDeriv`.
@@ -64,6 +69,11 @@ in `TauCeti.Geometry.Manifold.DeRham.LogDeriv`.
 * `TauCeti.isLocallyConstant_norm_of_re_mlogDeriv_apply_eq_zero`,
   `TauCeti.norm_eq_of_re_mlogDeriv_apply_eq_zero`: an imaginary logarithmic derivative forces
   locally constant modulus.
+* `TauCeti.SmoothForm.logDeriv`, `TauCeti.SmoothForm.logNormSq`: the smooth `1`-form `dlog u` and
+  the smooth `0`-form `log |u|²` of a nowhere vanishing smooth function `u`. Both turn products into
+  sums (`TauCeti.SmoothForm.logDeriv_mul`, `TauCeti.SmoothForm.logNormSq_mul`) and are natural
+  (`TauCeti.SmoothForm.mpullback_logDeriv`, `TauCeti.SmoothForm.mpullback_logNormSq`).
+* `TauCeti.SmoothForm.mextDerivₗ_logNormSq`: `d log |u|² = dlog u + conj (dlog u)`.
 * `ContMDiffMap.isSmoothForm_mlogDeriv_coe`, `ContMDiffMap.mextDeriv_mlogDeriv_coe`: `dlog` of a
   smooth circle-valued map is a smooth closed form.
 * `ContMDiffMap.mlogDeriv_coe_mul`, `TauCeti.mlogDeriv_coe_eq_zero_iff`: `dlog` on smooth
@@ -366,6 +376,117 @@ theorem norm_eq_of_re_mlogDeriv_apply_eq_zero [IsManifold I 1 M] [PreconnectedSp
     {u : M → ℂ} (hu : MDifferentiable I 𝓘(ℝ, ℂ) u)
     (hre : ∀ x v, (mlogDeriv I u x v).re = 0) (x y : M) : ‖u x‖ = ‖u y‖ :=
   (isLocallyConstant_norm_of_re_mlogDeriv_apply_eq_zero hu hre).apply_eq_of_preconnectedSpace x y
+
+/-! ### The smooth forms `dlog u` and `log |u|²` -/
+
+namespace SmoothForm
+
+section LogDeriv
+
+variable [IsManifold I ∞ M] {u v : M → ℂ}
+
+/-- The logarithmic derivative `dlog u = u⁻¹ du` of a nowhere vanishing smooth complex function, as
+a smooth `1`-form. -/
+def logDeriv (u : M → ℂ) (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
+    SmoothForm I M ℂ 1 :=
+  ⟨mlogDeriv I u, (isSmoothForm_mlogDeriv (n := ∞) (by simpa using hu) hu₀).mem_smoothBundleForms⟩
+
+/-- The rough form underlying `dlog u` is the logarithmic derivative of `u`. -/
+@[simp]
+theorem coe_logDeriv (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
+    (logDeriv u hu hu₀).val = mlogDeriv I u :=
+  (rfl)
+
+/-- The function `log |u|²` of a nowhere vanishing smooth complex function `u`, as a smooth
+complex-valued `0`-form. -/
+def logNormSq (u : M → ℂ) (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
+    SmoothForm I M ℂ 0 :=
+  ofFunction ⟨fun x ↦ (Real.log (‖u x‖ ^ 2) : ℂ), fun x ↦
+    (Complex.ofRealCLM.contDiff.contDiffAt.comp _
+      (contDiffAt_id.log_norm_sq ℝ (hu₀ x))).contMDiffAt.comp x (hu x)⟩
+
+/-- The rough form underlying the `0`-form `log |u|²` is that of the function `log |u|²`. -/
+@[simp]
+theorem coe_logNormSq (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
+    (logNormSq u hu hu₀).val = RoughForm.ofFunction I fun x ↦ (Real.log (‖u x‖ ^ 2) : ℂ) := by
+  rw [logNormSq]
+  exact coe_ofFunction _
+
+/-- The logarithmic derivative turns products into sums. -/
+theorem logDeriv_mul (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0)
+    (hv : ContMDiff I 𝓘(ℝ, ℂ) ∞ v) (hv₀ : ∀ x, v x ≠ 0) :
+    logDeriv (u * v) (hu.mul hv) (fun x ↦ mul_ne_zero (hu₀ x) (hv₀ x)) =
+      logDeriv u hu hu₀ + logDeriv v hv hv₀ :=
+  Subtype.ext <| funext fun x ↦ mlogDeriv_mul (hu.mdifferentiable (by simp) x)
+    (hv.mdifferentiable (by simp) x) (hu₀ x) (hv₀ x)
+
+/-- The function `log |u|²` turns products into sums. -/
+theorem logNormSq_mul (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0)
+    (hv : ContMDiff I 𝓘(ℝ, ℂ) ∞ v) (hv₀ : ∀ x, v x ≠ 0) :
+    logNormSq (u * v) (hu.mul hv) (fun x ↦ mul_ne_zero (hu₀ x) (hv₀ x)) =
+      logNormSq u hu hu₀ + logNormSq v hv hv₀ :=
+  SmoothBundleForm.ext fun x w ↦ by
+    simp [RoughForm.ofFunction_apply, mul_pow, Real.log_mul, hu₀ x, hv₀ x]
+
+/-- The function `log |u|²` is real. -/
+@[simp]
+theorem mapCoeff_conj_logNormSq (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
+    mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) (logNormSq u hu hu₀) = logNormSq u hu hu₀ :=
+  SmoothBundleForm.ext fun x w ↦ by
+    rw [coe_mapCoeff, RoughForm.mapCoeff_apply, coe_logNormSq, RoughForm.ofFunction_apply,
+      ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply, Complex.conj_ofReal]
+
+/-- The logarithmic derivative is closed. -/
+@[simp]
+theorem mextDerivₗ_logDeriv (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
+    mextDerivₗ I 1 (logDeriv u hu hu₀) = 0 :=
+  Subtype.ext <| by
+    have : IsManifold I 2 M := .of_le (n := ∞) (by simp)
+    rw [mextDerivₗ_apply, coe_logDeriv, mextDeriv_mlogDeriv (hu.of_le (by simp)) hu₀,
+      ZeroMemClass.coe_zero]
+
+/-- The differential of `log |u|²` is the sum of `dlog u` and its conjugate. -/
+theorem mextDerivₗ_logNormSq (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
+    mextDerivₗ I 0 (logNormSq u hu hu₀) =
+      logDeriv u hu hu₀ + mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) (logDeriv u hu hu₀) :=
+  SmoothBundleForm.ext fun x w ↦ by
+    have hL := Complex.hasFDerivAt_ofReal_log_norm_sq (hu₀ x)
+    rw [mextDerivₗ_apply, coe_logNormSq, mextDeriv_ofFunction,
+      ContinuousAlternatingMap.ofSubsingleton_apply_apply]
+    have h := mvfderiv_comp_apply_of_differentiableAt hL.differentiableAt
+      (hu.mdifferentiable (by simp) x) (w 0)
+    rw [hL.fderiv, _root_.add_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.mul_apply'] at h
+    rw [Submodule.coe_add, Pi.add_apply, _root_.add_apply, coe_mapCoeff,
+      RoughForm.mapCoeff_apply, coe_logDeriv, mlogDeriv_apply]
+    exact h
+
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' ∞ N]
+  {f : N → M}
+
+/-- The pullback of `log |u|²` along `f` is `log |u ∘ f|²`. -/
+@[simp]
+theorem mpullback_logNormSq (hf : ContMDiff I' I ∞ f) (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u)
+    (hu₀ : ∀ x, u x ≠ 0) : mpullback f hf (logNormSq u hu hu₀) =
+      logNormSq (u ∘ f) (hu.comp hf) fun x ↦ hu₀ (f x) :=
+  Subtype.ext <| by
+    rw [coe_mpullback, coe_logNormSq, coe_logNormSq, TauCeti.mpullback_ofFunction]
+    rfl
+
+/-- The pullback of `dlog u` along `f` is `dlog (u ∘ f)`. -/
+@[simp]
+theorem mpullback_logDeriv (hf : ContMDiff I' I ∞ f) (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u)
+    (hu₀ : ∀ x, u x ≠ 0) : mpullback f hf (logDeriv u hu hu₀) =
+      logDeriv (u ∘ f) (hu.comp hf) fun x ↦ hu₀ (f x) :=
+  SmoothBundleForm.ext fun x w ↦ by
+    rw [mpullback_apply, coe_logDeriv, coe_logDeriv, mlogDeriv_apply, mlogDeriv_apply,
+      mvfderiv_comp_apply x (hu.mdifferentiable (by simp) (f x)) (hf.mdifferentiable (by simp) x),
+      Function.comp_apply]
+
+end LogDeriv
+
+end SmoothForm
 
 /-! ### Smooth circle-valued maps -/
 

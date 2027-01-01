@@ -44,8 +44,9 @@ complex scalars to be central; the results that need it assume `IsScalarTower �
   `(0, 0)` is fixed by the conjugation.
 * `TauCeti.Hodge.DolbeaultAlgebra.d_eq_zero_of_mul_eq`: a left multiplicative identity of type
   `(0, 0)` is closed.
-* `TauCeti.Hodge.DolbeaultAlgebra.conj_one` and `TauCeti.Hodge.DolbeaultAlgebra.del_one`: the unit
-  of a unital algebra is real and killed by `∂`.
+* `TauCeti.Hodge.DolbeaultAlgebra.conj_one`, `TauCeti.Hodge.DolbeaultAlgebra.del_one`,
+  `TauCeti.Hodge.DolbeaultAlgebra.delBar_one` and `TauCeti.Hodge.DolbeaultAlgebra.d_one`: the unit
+  of a unital algebra is real and, if it has type `(0, 0)`, killed by `∂`, `∂bar` and `d`.
 * `TauCeti.Hodge.DolbeaultComplex.mul_mem_totalPiece` and
   `TauCeti.Hodge.DolbeaultComplex.mul_mem_hodgeFiltrationPiece`: under `SetLike.GradedMul 𝒜`, the
   terms `Aⁿ` and the Hodge filtration are multiplicative.
@@ -242,6 +243,17 @@ theorem conj_one : Y.conj.toEquiv 1 = 1 := by
 @[simp]
 theorem del_one [SetLike.GradedOne ℬ] : Y.del 1 = 0 := by
   simpa using Y.del_mul (r := 0) (s := 0) SetLike.GradedOne.one_mem 1
+
+/-- The operator `∂bar` of a real Dolbeault algebra kills the unit, if the unit has type
+`(0, 0)`. -/
+@[simp]
+theorem delBar_one [SetLike.GradedOne ℬ] : Y.delBar 1 = 0 := by
+  simpa using Y.delBar_mul (r := 0) (s := 0) SetLike.GradedOne.one_mem 1
+
+/-- The unit of a real Dolbeault algebra is closed, if it has type `(0, 0)`. -/
+@[simp]
+theorem d_one [SetLike.GradedOne ℬ] : Y.d 1 = 0 :=
+  Y.d_eq_zero_of_mul_eq SetLike.GradedOne.one_mem one_mul
 
 end Unital
 
