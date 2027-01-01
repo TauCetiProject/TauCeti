@@ -21,7 +21,10 @@ A squarefree polynomial has nonzero derivative at every root in its coefficient 
 This supplies the pointwise simple-root premise of `TauCeti.Sturm.IsAlternating.sum_sign`,
 which requires `p.derivative.eval r ≠ 0` at each root `r` in the interval.
 A squarefree polynomial of positive degree is also not of the form `C c * h ^ ℓ` with `ℓ > 1`,
-the nondegeneracy hypothesis of Stepanov's bound for `y ^ d = f(x)`.
+the nondegeneracy hypothesis of Stepanov's bound for `y ^ d = f(x)`. Over a field, two squarefree
+polynomials have a square product exactly when one is a square constant times the other
+(`Squarefree.isSquare_mul_iff_exists_eq_C_sq_mul`); this is the uniqueness of the squarefree
+representative `f` of a quadratic extension `y² = f` of `k(x)`.
 
 The file also records that `-(X ^ 2 + 1)` is squarefree over a field of characteristic other than
 two, the polynomial of the conic `x ^ 2 + y ^ 2 + 1 = 0` in the form `y ^ 2 = f(x)`.
@@ -59,6 +62,21 @@ theorem ne_C_mul_pow {R : Type*} [CommSemiring R] [NoZeroDivisors R] {f : R[X]}
   have := (natDegree_C_mul_le c (h ^ ℓ)).trans
     (natDegree_pow_le.trans (by rw [natDegree_eq_zero_of_isUnit hh, mul_zero]))
   omega
+
+/-- **Squarefree polynomials in one square class.** Over a field, two squarefree polynomials have a
+square product exactly when one is a nonzero square constant times the other: if `f g = s²`, then
+`f ∣ g` and `f ∣ s`, so `g = f w²`, and `w` is a unit because `g` is squarefree. -/
+theorem isSquare_mul_iff_exists_eq_C_sq_mul {K : Type*} [Field K] {f g : K[X]}
+    (hf : Squarefree f) (hg : Squarefree g) :
+    IsSquare (f * g) ↔ ∃ u : Kˣ, g = C ((u : K) ^ 2) * f := by
+  refine ⟨fun h ↦ ?_, fun ⟨u, hu⟩ ↦ ⟨C (u : K) * f, by rw [hu, C_pow]; ring⟩⟩
+  obtain ⟨h', rfl⟩ := hf.dvd_of_isSquare_mul h
+  obtain ⟨s, hs⟩ := h
+  obtain ⟨w, rfl⟩ : f ∣ s := (hf.dvd_pow_iff_dvd two_ne_zero).mp ⟨f * h', by rw [sq, ← hs]⟩
+  obtain rfl : h' = w * w :=
+    mul_left_cancel₀ (mul_ne_zero hf.ne_zero hf.ne_zero) (by linear_combination hs)
+  obtain ⟨c, hc, rfl⟩ := Polynomial.isUnit_iff.mp (hg w ⟨f, by ring⟩)
+  exact ⟨hc.unit, by rw [IsUnit.unit_spec, C_pow]; ring⟩
 
 end Squarefree
 
