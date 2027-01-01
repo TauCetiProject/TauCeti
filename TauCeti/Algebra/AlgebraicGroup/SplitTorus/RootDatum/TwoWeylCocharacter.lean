@@ -48,6 +48,8 @@ For the split torus `D(Multiplicative (σ →₀ ℤ))`, whose cocharacters are 
   lattice pair evenly with `2ρ^∨`.
 * `RootPairing.pairing_ofAdd_root_twoWeylCocharacter_pos_iff`: a root pairs positively with `2ρ^∨`
   exactly when it is positive.
+* `RootPairing.pairing_ofAdd_smul_twoWeylCocharacter_le`: a dominant character has the largest
+  pairing with `2ρ^∨` in its Weyl orbit.
 * `RootPairing.pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut`: `2ρ^∨` is fixed by the
   automorphisms of `P` preserving the base.
 * `RootPairing.charPoints_comp_cocharPoints_twoWeylCocharacter`: on points, `α ∘ 2ρ^∨` is the
@@ -175,6 +177,21 @@ theorem pairing_ofAdd_root_twoWeylCocharacter_nonneg_iff (i : ι) :
       i ∈ posRoots P b := by
   rw [← pairing_ofAdd_root_twoWeylCocharacter_pos_iff, le_iff_lt_or_eq,
     or_iff_left (P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i).symm]
+
+/-- **A dominant character has the largest pairing with `2ρ^∨` in its Weyl orbit.** -/
+theorem pairing_ofAdd_smul_twoWeylCocharacter_le {x : M} (hx : x ∈ dominantChamber P b)
+    (w : P.weylGroup) :
+    DiagonalizableGroup.pairing (Multiplicative.ofAdd (w • x)) (P.twoWeylCocharacter b) ≤
+      DiagonalizableGroup.pairing (Multiplicative.ofAdd x) (P.twoWeylCocharacter b) := by
+  have := b.isReduced
+  by_cases hw : w • x = x
+  · rw [hw]
+  rw [pairing_ofAdd_twoWeylCocharacter, pairing_ofAdd_twoWeylCocharacter]
+  refine (P.toLinearMap_smul_apply_lt_of_mem_dominantChamber b hx hw fun i hi ↦ ?_).le
+  have h := P.pairing_ofAdd_root_twoWeylCocharacter b i
+  rw [pairing_ofAdd_twoWeylCocharacter, Base.height_one_of_mem_support hi, mul_one] at h
+  rw [root', h]
+  exact two_pos
 
 /-- **The cocharacter `2ρ^∨` is fixed by the automorphisms preserving the base**: these permute the
 positive coroots. -/

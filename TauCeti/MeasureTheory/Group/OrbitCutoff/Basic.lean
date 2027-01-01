@@ -58,6 +58,8 @@ values along every orbit sum to one (`MeasureTheory.isOrbitCutoff_count_iff`).
 * `MeasureTheory.IsOrbitCutoff.lintegral_lintegral_smul_mul`,
   `MeasureTheory.IsOrbitCutoff.integral_integral_smul`: unfolding for nonnegative and for integrable
   functions.
+* `MeasureTheory.integral_smul_eq_zero_of_forall_integral_smul_eq_zero`: a function whose integral
+  along every orbit is zero is orthogonal to the invariant functions.
 * `MeasureTheory.IsOrbitCutoff.identDistrib_withDensity_of_measurePreserving`: an invariant `F`
   under `β μ` has the distribution of `F ∘ T` under any measure `m` unfolding to `μ` along `T`.
 * `MeasureTheory.identDistrib_cutoffMeasure_of_measurePreserving`: the same for the measure
@@ -323,6 +325,28 @@ theorem measurePreserving_smul_prod_withDensity (hβ : Measurable β) :
         refine setLIntegral_congr_fun hs fun x _ ↦ ?_
         rw [Measure.inv, lintegral_map (f := fun h ↦ β (h • x)) (hβ.comp (measurable_smul_const x))
           measurable_inv]
+
+/-- **Orthogonality to invariant functions.** Let `μ` be an `H`-invariant measure, and suppose that
+the action has an orbit cutoff for the inverse of the measure `ν` on `H`. If a scalar function `f`
+has integral zero along every orbit, `∫_H f (h • x) dν(h) = 0`, then `∫_X f φ dμ = 0` for every
+`H`-invariant function `φ` with `f φ` integrable. For the action of a subgroup of a group by left
+multiplication, no relation between the modular characters is needed. -/
+@[to_additive (dont_translate := 𝕜) integral_smul_eq_zero_of_forall_integral_vadd_eq_zero
+/-- **Orthogonality to invariant functions.** Let `μ` be an `H`-invariant measure, and suppose that
+the additive action has an orbit cutoff for the negation of the measure `ν` on `H`. If a scalar
+function `f` has integral zero along every orbit, `∫_H f (h +ᵥ x) dν(h) = 0`, then
+`∫_X f φ dμ = 0` for every `H`-invariant function `φ` with `f φ` integrable. -/]
+theorem integral_smul_eq_zero_of_forall_integral_smul_eq_zero [HasOrbitCutoff ν.inv X]
+    {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
+    {f : X → 𝕜} {φ : X → E} (hf : ∀ x, ∫ h, f (h • x) ∂ν = 0) (hφ : ∀ (h : H) x, φ (h • x) = φ x)
+    (hi : Integrable (fun x ↦ f x • φ x) μ) : ∫ x, f x • φ x ∂μ = 0 := by
+  by_cases hE : CompleteSpace E; swap
+  · exact integral_of_not_completeSpace hE
+  have hβ := Measure.isOrbitCutoff_orbitCutoff (X := X) ν.inv
+  have h_unfold := measurePreserving_smul_prod_withDensity (μ := μ) (ν := ν) hβ.measurable
+  simp only [hβ.lintegral_smul, withDensity_const, one_smul] at h_unfold
+  rw [← h_unfold.integral_integral_comp hi]
+  simp [hφ, integral_smul_const, hf]
 
 variable [ν.IsInvInvariant]
 

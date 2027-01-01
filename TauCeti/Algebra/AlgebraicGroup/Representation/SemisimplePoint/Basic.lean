@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 public import TauCeti.LinearAlgebra.JordanChevalley.ScalarExtension
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
-import TauCeti.Algebra.Coalgebra.Comodule.LocallyFinite
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
@@ -165,8 +164,8 @@ theorem IsSemisimplePoint.mapValue {g : WithConv (H →ₐ[k] K)}
             Module.End L (L ⊗[k] M)) =
           Comodule.endOfPoint M (AlgHom.mapValue (H := H) f g).ofConv :=
         Comodule.pointsAction_toLinearMap M _
-      _ = Module.End.mapValue f (Comodule.endOfPoint M g.ofConv) := by
-        apply Module.End.eq_mapValue
+      _ = LinearMap.mapValue f (Comodule.endOfPoint M g.ofConv) := by
+        apply LinearMap.eq_mapValue
         simpa only [AlgHom.mapValue_apply, WithConv.ofConv_toConv] using
           (Comodule.rTensor_comp_endOfPoint (M : Type u) f g.ofConv).symm
       _ = (Module.End.mapValueGL f
@@ -423,13 +422,10 @@ theorem isSemisimple_basePointsRepresentation {g : WithConv (H →ₐ[k] k)}
 comodule. -/
 theorem iSup_eigenspace_basePointsRepresentation_eq_top [IsAlgClosed k]
     {g : WithConv (H →ₐ[k] k)} (hg : IsSemisimplePoint g) :
-    ⨆ μ : k, (Comodule.basePointsRepresentation M g).eigenspace μ = ⊤ := by
-  have hlocal : LinearMap.IsLocallyFinite (Comodule.basePointsRepresentation M g) :=
-    (Module.End.isLocallyFinite_bot_iff_linearMapIsLocallyFinite.mp
-      (Comodule.isLocallyFinite_endOfPoint g.ofConv)).of_surjective
-        (TensorProduct.lid k M).surjective (Comodule.lid_endOfPoint g)
-  exact (Module.End.IsSemisimple.iSup_maxGenEigenspace_eq_top_iff
-    (hg.isSemisimple_basePointsRepresentation (M := M))).mp hlocal.iSup_maxGenEigenspace_eq_top
+    ⨆ μ : k, (Comodule.basePointsRepresentation M g).eigenspace μ = ⊤ :=
+  (Module.End.IsSemisimple.iSup_maxGenEigenspace_eq_top_iff
+    (hg.isSemisimple_basePointsRepresentation (M := M))).mp
+      (Comodule.isLocallyFinite_basePointsRepresentation g).iSup_maxGenEigenspace_eq_top
 
 end HopfAlgebra.IsSemisimplePoint
 

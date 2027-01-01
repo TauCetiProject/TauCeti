@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 
 /-!
 # The inner product space of a positive definite sesquilinear form
@@ -34,6 +35,8 @@ sesquilinear form on a space without a chosen norm.
 
 ## Main results
 
+* `LinearMap.IsPosDef.comp_compl₂`, `LinearMap.IsPosDef.smul`: pullbacks along injective
+  linear maps and positive multiples of positive definite forms are positive definite.
 * `LinearMap.PairingSpace.inner_def`: the inner product is `P`.
 * `LinearMap.PairingSpace.inner_starProjection`: the pairing of the projections to the line of `Θ`
   is the line pairing.
@@ -83,6 +86,42 @@ theorem _root_.ContinuousLinearMap.isPosDef_toLinearMap₁₂ {X : Type*} [AddCo
     (hB : ∀ x y, starRingEnd 𝕜 (B x y) = B y x) (hpos : ∀ x, x ≠ 0 → 0 < RCLike.re (B x x)) :
     B.toLinearMap₁₂.IsPosDef :=
   ⟨LinearMap.isSymm_def.2 hB, hpos⟩
+
+open scoped ComplexOrder in
+/-- The diagonal values of a positive definite form are positive off the origin, in the order on `𝕜`
+for which the positive elements are the positive reals. -/
+theorem IsPosDef.apply_self_pos {P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜} [hP : P.IsPosDef] {v : W}
+    (hv : v ≠ 0) : 0 < P v v :=
+  RCLike.pos_iff.2 ⟨hP.re_apply_self_pos v hv, RCLike.conj_eq_iff_im.1 (hP.isSymm.eq v v)⟩
+
+/-- A positive definite form does not vanish on the diagonal off the origin. -/
+theorem IsPosDef.apply_self_ne_zero {P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜} [P.IsPosDef] {v : W}
+    (hv : v ≠ 0) : P v v ≠ 0 := by
+  open scoped ComplexOrder in exact (IsPosDef.apply_self_pos hv).ne'
+
+/-- A positive definite form on a nonzero space is nonzero. -/
+theorem IsPosDef.ne_zero [Nontrivial W] (P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜) [P.IsPosDef] : P ≠ 0 := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : W)
+  exact fun h ↦ apply_self_ne_zero (P := P) hv (by simp [h])
+
+/-- The pullback `(x, y) ↦ P (f x) (f y)` of a positive definite form along an injective linear map
+is positive definite. -/
+theorem IsPosDef.comp_compl₂ {X : Type*} [AddCommMonoid X] [Module 𝕜 X]
+    (P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜) [hP : P.IsPosDef] {f : X →ₗ[𝕜] W} (hf : Function.Injective f) :
+    ((P.comp f).compl₂ f).IsPosDef where
+  isSymm := hP.isSymm.comp_compl₂ f
+  re_apply_self_pos x hx := by
+    simpa using hP.re_apply_self_pos (f x) ((map_ne_zero_iff f hf).2 hx)
+
+open scoped ComplexOrder in
+/-- A positive multiple of a positive definite form is positive definite. -/
+theorem IsPosDef.smul (P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜) [hP : P.IsPosDef] {c : 𝕜} (hc : 0 < c) :
+    (c • P).IsPosDef where
+  isSymm := ⟨fun x y ↦ by
+    simp [← hP.isSymm.eq x y, RCLike.conj_eq_iff_im.2 (RCLike.pos_iff.1 hc).2]⟩
+  re_apply_self_pos x hx := by
+    rw [LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul]
+    exact (RCLike.pos_iff.1 (mul_pos hc (IsPosDef.apply_self_pos hx))).1
 
 variable (P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜)
 

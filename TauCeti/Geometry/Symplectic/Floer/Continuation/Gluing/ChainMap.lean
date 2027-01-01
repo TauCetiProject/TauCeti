@@ -8,10 +8,14 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.OneDimensional
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Breaking
 import TauCeti.Geometry.Manifold.Boundary.AdjoinPoints
+import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Chart
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Confinement
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing.End
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Confinement
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ExponentIndependence
+import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.PeriodicOrbit
 
 /-!
 # The continuation map is a chain map
@@ -53,6 +57,13 @@ A compact one-dimensional manifold has an even number of boundary points, so the
 once-broken cylinders is even (`TauCeti.SymplecticForm.even_natCard_brokenCylinderSpace`). This
 number is, modulo two, the entry of `∂₋ Φ + Φ ∂₊` at `(x, z)`.
 
+The a priori bound is a theorem for homotopies that are quadratic at infinity: if `H_{(s, t)}(x)` is
+`a(s, t) ‖x‖² + b(s, t)` outside a ball, with a slope `a` that does not decrease along `s` and is
+not a multiple of `π` at the two ends, and `J` is of contact type there, the bound holds by the
+maximum principle. So the continuation map of regular data of this kind is a chain map, for the
+solutions in a larger ball
+(`TauCeti.SymplecticForm.floerMatrix_closedBall_mul_continuationMatrix_eq`).
+
 ## References
 
 * A. Floer, *Symplectic fixed points and holomorphic spheres*, Comm. Math. Phys. **120** (1989),
@@ -61,11 +72,13 @@ number is, modulo two, the entry of `∂₋ Φ + Φ ∂₊` at `(x, z)`.
   Math. Ser. 7 (1999), Section 3.4, on continuation maps.
 * M. Audin and M. Damian, *Morse theory and Floer homology*, Springer (2014), Chapter 11, on the
   invariance of Floer homology.
+* P. Seidel, *A biased view of symplectic cohomology*, Current Developments in Mathematics 2006,
+  Section 3, for continuation maps between Hamiltonians linear at infinity.
 -/
 
 public section
 
-open Filter Function Matrix Set Topology
+open Filter Function Matrix Metric Set Topology
 open scoped ENNReal NNReal Manifold
 
 namespace TauCeti.SymplecticForm
@@ -295,5 +308,92 @@ theorem floerMatrix_mul_continuationMatrix_eq
   (floerMatrix_mul_continuationMatrix_eq_iff hω hcyl hH hJ hHper hJper hB hJc hLm hLp hndm hndp
     hreg hregm hregp).2 fun _ _ h ↦ even_natCard_brokenCylinderSpace hω hcyl hH hJ hHper hJper hB
       hJc hLm hLp hndm hndp hreg hregm hregp hB₀ hB₀B hconf hconfm hconfp h
+
+omit hω hcyl hH hJ hHper hJper hB hJc hLm hLp hndm hndp hreg hregm hregp hB₀ hB₀B hconf hconfm
+  hconfp in
+/-- **The continuation map of a homotopy quadratic at infinity is a chain map.** Let `H` be a smooth
+homotopy of period one in `t` from `H₋` to `H₊` and `J` a smooth family of almost complex structures
+from `J₋` to `J₊`, of period one in `t`, compatible with `ω = Im ⟪·, ·⟫` and cylindrical near the
+ends. Let the suspended vector fields of `H₋` and `H₊` be globally Lipschitz and their one-periodic
+orbits nondegenerate. Suppose that, for `‖x‖ > R`,
+
+* `H_{(s, t)}(x) = a(s, t) ‖x‖² + b(s, t)`, where the slope `a` does not decrease along `s`;
+* `H₋` and `H₊` are `a₋ ‖x‖² + b₋(t)` and `a₊ ‖x‖² + b₊(t)`, where `a₋` and `a₊` are not integer
+  multiples of `π`;
+* `J` is of contact type, `Re ⟪x, J_z(x) v⟫ = -ω(x, v)`, as is multiplication by `i`.
+
+Let `R' > R`, and suppose that the linearized operators on `W^{1,2}` of the finite-energy Floer
+cylinders in the closed ball of radius `R'`, and of the nonstationary connecting trajectories in
+this ball of the two ends, are onto. Then the continuation matrix `Φ` for this ball satisfies
+`∂₋ Φ = Φ ∂₊`. The a priori bound of `TauCeti.SymplecticForm.floerMatrix_mul_continuationMatrix_eq`
+holds here by the maximum principle. -/
+theorem floerMatrix_closedBall_mul_continuationMatrix_eq {r R' am ap : ℝ} {a b : ℝ × ℝ → ℝ}
+    {bm bp : ℝ → ℝ} (hR : 0 ≤ R) (hR' : R < R') (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp r u₀)
+    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hHper : ∀ s t, H (s, t + 1) = H (s, t)) (hJper : ∀ s t, J (s, t + 1) = J (s, t))
+    (hJc : ∀ z x, ω.Compatible (J z x))
+    (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
+    (hLp : LipschitzWith Lp (ω.timeDependentHamiltonianSuspension Hp))
+    (hHR : ∀ z x, R < ‖x‖ → H z x = a z * ‖x‖ ^ 2 + b z) (has : ∀ t, Monotone fun s ↦ a (s, t))
+    (hHmR : ∀ t x, R < ‖x‖ → Hm t x = am * ‖x‖ ^ 2 + bm t) (ham : ∀ k : ℤ, am ≠ k * Real.pi)
+    (hHpR : ∀ t x, R < ‖x‖ → Hp t x = ap * ‖x‖ ^ 2 + bp t) (hap : ∀ k : ℤ, ap ≠ k * Real.pi)
+    (hJx : ∀ z x, R < ‖x‖ → ∀ v, (inner ℂ x (J z x v)).re = -ω x v)
+    (hndm : ∀ y : ℝ → F, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hm t) (y t)) t) →
+      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (y 0))
+    (hndp : ∀ y : ℝ → F, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hp t) (y t)) t) →
+      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (y 0))
+    (hreg : ∀ E, ∀ u ∈ ω.floerCylinderSet J (fun _ _ ↦ 0) H (closedBall 0 R') E,
+      Surjective (ω.floerSobolevOperator 2
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) H u))
+    (hregm : ∀ y₀ y₁ v, ω.IsConnectingTrajectory Hm Jm (closedBall 0 R') y₀ y₁ v →
+      (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
+        (fun w y ↦ (Jm w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ Hm w.2) v))
+    (hregp : ∀ y₀ y₁ v, ω.IsConnectingTrajectory Hp Jp (closedBall 0 R') y₀ y₁ v →
+      (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
+        (fun w y ↦ (Jp w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ Hp w.2) v))
+    [Fintype (ω.periodicOrbitsIn Hm (closedBall 0 R'))]
+    [Fintype (ω.periodicOrbitsIn Hp (closedBall 0 R'))] :
+    ω.floerMatrix Jm (closedBall 0 R') hHm *
+        ω.continuationMatrix J (fun _ _ ↦ 0) H hHm hHp (closedBall 0 R') =
+      ω.continuationMatrix J (fun _ _ ↦ 0) H hHm hHp (closedBall 0 R') *
+        ω.floerMatrix Jp (closedBall 0 R') hHp := by
+  let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
+  have hg := ω.apply_ofComplexModule_eq_inner hω
+  have hJx' (z : ℝ × ℝ) (x : F) (hx : R < ‖x‖) (v : F) : inner ℝ x (J z x v) = -ω x v :=
+    (real_inner_eq_re_inner ℂ _ _).trans (hJx z x hx v)
+  have hJt (z : ℝ × ℝ) (x : F) (_ : R < ‖x‖) (v : F) : 0 ≤ ω v (J z x v) :=
+    (hJc z x).symplecticForm_apply_apply_self_nonneg v
+  have hJz (z : ℝ × ℝ) : ContDiff ℝ (⊤ : ℕ∞) fun x ↦ (J z x).toLinearMap.toContinuousLinearMap :=
+    hJ.comp (contDiff_prodMk_right z)
+  -- The almost complex structures of the ends are those of `J` far out on the cylinder.
+  have hJm (t : ℝ) : Jm t = J (-r, t) := (hcyl.almostComplex_eq_of_le_neg (-r, t) le_rfl).symm
+  have hJp (t : ℝ) : Jp t = J (r, t) := (hcyl.almostComplex_eq_of_le (r, t) le_rfl).symm
+  have hballm (y : ω.periodicOrbitsIn Hm (closedBall 0 R')) (t : ℝ) : ‖y.val t‖ ≤ R :=
+    norm_le_of_hasDerivAt_hamiltonianVectorField_of_periodic hg hR ham hHmR
+      (periodicOrbitsIn.hasDerivAt y) (periodicOrbitsIn.periodic y) t
+  have hballp (y : ω.periodicOrbitsIn Hp (closedBall 0 R')) (t : ℝ) : ‖y.val t‖ ≤ R :=
+    norm_le_of_hasDerivAt_hamiltonianVectorField_of_periodic hg hR hap hHpR
+      (periodicOrbitsIn.hasDerivAt y) (periodicOrbitsIn.periodic y) t
+  refine floerMatrix_mul_continuationMatrix_eq hω hcyl hH hJ hHper hJper
+    (isCompact_closedBall 0 R') hJc hLm hLp (fun y hy hy' _ ↦ hndm y hy hy')
+    (fun y hy hy' _ ↦ hndp y hy hy') hreg hregm hregp (isCompact_closedBall 0 R)
+    (mem_of_superset (isOpen_ball.mem_nhdsSet.2 (closedBall_subset_ball hR'))
+      ball_subset_closedBall)
+    (fun x z _ u hu w ↦ mem_closedBall_zero_iff.2 <|
+      norm_le_of_mem_connectingCylinderSet hu (hH.differentiable (by simp)) hHR has hJz hJx' hJt
+        (hballm x) (hballp z) w)
+    (fun x y _ v hv w ↦ mem_closedBall_zero_iff.2 <|
+      hv.norm_le hHmR (differentiable_const am) (fun t ↦ by rw [hJm]; exact hJz _)
+        (fun t ↦ by rw [hJm]; exact hJx' _) (fun t ↦ by rw [hJm]; exact hJt _)
+        (hballm x) (hballm y) w)
+    fun y z _ v hv w ↦ mem_closedBall_zero_iff.2 <|
+      hv.norm_le hHpR (differentiable_const ap) (fun t ↦ by rw [hJp]; exact hJz _)
+        (fun t ↦ by rw [hJp]; exact hJx' _) (fun t ↦ by rw [hJp]; exact hJt _)
+        (hballp y) (hballp z) w
 
 end TauCeti.SymplecticForm

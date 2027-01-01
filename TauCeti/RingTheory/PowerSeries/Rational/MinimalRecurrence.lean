@@ -172,9 +172,8 @@ theorem tfae_isCoprime_dvd_natDegree_le (hQ : Q.coeff 0 ≠ 0) (hdeg : P.degree 
     rw [mul_coe_mul_eq_coe_mul_iff hD₀] at hf
     rw [Polynomial.degree_mul, Polynomial.degree_mul] at hdeg
     -- `Q'.reverse` is a shorter recurrence, unless `D` is constant.
-    have hann : Polynomial.aeval (LinearMap.funLeft K K Nat.succ) Q'.reverse f = 0 := by
-      simpa [Polynomial.reverse] using (aeval_funLeft_succ_reflect_tail_eq_zero_iff le_rfl hf 0).2
-        (by simpa [← Polynomial.degree_eq_natDegree hQ'] using lt_of_add_lt_add_left hdeg)
+    have hann : Polynomial.aeval (LinearMap.funLeft K K Nat.succ) Q'.reverse f = 0 :=
+      (aeval_funLeft_succ_reverse_eq_zero_iff hQ' hf).2 (lt_of_add_lt_add_left hdeg)
     have hle := (h _ (Polynomial.reverse_eq_zero.not.2 hQ') hann).trans
       Q'.reverse_natDegree_le
     rw [Polynomial.natDegree_mul hD₀ hQ'] at hle

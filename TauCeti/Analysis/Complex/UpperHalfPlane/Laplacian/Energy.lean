@@ -55,6 +55,8 @@ against `dμ` is the right side above, is invariant under every Möbius transfor
   `TauCeti.UpperHalfPlane.integral_dirichletIntegrand` identifying its invariant integral with the
   Euclidean Dirichlet pairing and `TauCeti.UpperHalfPlane.dirichletIntegrand_comp_psl_smul` its
   Möbius invariance.
+* `TauCeti.UpperHalfPlane.hyperbolicLaplacian_norm_sq`: the Laplacian of `|f|²` in terms of `Δ f`
+  and the Dirichlet integrand of `f`.
 -/
 
 public section
@@ -246,6 +248,27 @@ theorem norm_dirichletIntegrand_self (u : ℍ → ℂ) (z : ℍ) :
   rw [dirichletIntegrand_apply, mul_conj', mul_conj']
   norm_cast
   exact Real.norm_of_nonneg (by positivity)
+
+/-- **The hyperbolic Laplacian of a squared absolute value**:
+`Δ |f|² = 2 Re (Δ f · conj f) - 2 y² (|∂ₓ f|² + |∂ᵧ f|²)`, for `f` of class `C²` at the point. -/
+theorem hyperbolicLaplacian_norm_sq {z : ℍ} (hf : ContDiffAt ℝ 2 (f ∘ ofComplex) z) :
+    hyperbolicLaplacian (fun τ ↦ ((‖f τ‖ ^ 2 : ℝ) : ℂ)) z =
+      ((2 * (hyperbolicLaplacian f z * conj (f z)).re - 2 * ‖dirichletIntegrand f f z‖ : ℝ) :
+        ℂ) := by
+  have hcomp : (fun τ ↦ ((‖f τ‖ ^ 2 : ℝ) : ℂ)) ∘ ofComplex =
+      ofRealCLM ∘ fun w ↦ ‖(f ∘ ofComplex) w‖ ^ 2 := by
+    ext w
+    simp
+  have hre : (hyperbolicLaplacian f z * conj (f z)).re =
+      -z.im ^ 2 * (Δ (f ∘ ofComplex) (z : ℂ) * conj (f z)).re := by
+    rw [hyperbolicLaplacian_apply, mul_assoc, ← ofReal_pow, ← ofReal_neg, re_ofReal_mul]
+  rw [hyperbolicLaplacian_apply, hcomp, (hf.norm_sq ℝ).laplacian_CLM_comp_left,
+    Function.comp_apply, hf.laplacian_norm_sq orthonormalBasisOneI, hre,
+    norm_dirichletIntegrand_self]
+  simp only [Fin.sum_univ_two, Complex.inner, Function.comp_apply, ofComplex_apply,
+    coe_orthonormalBasisOneI, Matrix.cons_val_zero, Matrix.cons_val_one, ofRealCLM_apply]
+  push_cast
+  ring
 
 /-- The Dirichlet integrand of a function of class `C¹` on `ℍ` against a compactly supported one
 of class `C¹` is integrable for the invariant measure. -/
