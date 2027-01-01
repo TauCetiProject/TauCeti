@@ -51,8 +51,9 @@ rule. No result of this file assumes the bound.
   its ends to one-periodic orbits in `B`, so it is a solution with prescribed ends
   (`TauCeti.SymplecticForm.exists_mem_floerPairsOfPantsWithEnds`); read in the positive end charts
   its loops converge to the corresponding orbits of the end Hamiltonians, with their actions
-  (`tendstoUniformly_positiveEndOrbitEquiv_of_mem_floerPairsOfPantsWithEnds`, in the namespace
-  `TauCeti.SymplecticForm`).
+  (`tendstoUniformly_positiveEndOrbitEquiv_of_mem_floerPairsOfPantsWithEnds` and
+  `tendsto_hamiltonianAction_positiveEndOrbitEquiv_of_mem_floerPairsOfPantsWithEnds`, in the
+  namespace `TauCeti.SymplecticForm`).
 * **Index.** The linearized operator of a solution with ends `x`, `y` and `z` has index
   `deg x + deg y - deg z - n`, for the degrees `TauCeti.SymplecticForm.floerDegree`
   (`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds`). If the index
@@ -180,22 +181,28 @@ theorem mem_floerPairsOfPantsWithEnds_positiveEndChart {x : ∀ r, ω.periodicOr
         (fun t ↦ (x r).val (r.endSign * t)) atTop := by
   simp only [floerPairsOfPantsWithEnds, floerPairsOfPantsInCharts_positiveEndChart, mem_ofPred_eq]
 
-/-- A pair of pants with prescribed ends converges, with its actions, to the orbits of the positive
-end Hamiltonians which correspond to its ends under `TauCeti.SymplecticForm.positiveEndOrbitEquiv`.
--/
+/-- A pair of pants with prescribed ends converges to the orbits of the positive end Hamiltonians
+which correspond to its ends under `TauCeti.SymplecticForm.positiveEndOrbitEquiv`. -/
 theorem tendstoUniformly_positiveEndOrbitEquiv_of_mem_floerPairsOfPantsWithEnds
     {x : ∀ r, ω.periodicOrbitsIn (H r) B} {u : ℝ × ℝ → V}
     (hu : u ∈ ω.floerPairsOfPantsWithEnds K J positiveEndChart x) (r : Puncture) :
     TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t))
-        (positiveEndOrbitEquiv r (x r)).val atTop ∧
-      Tendsto (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian H r)
-        (fun t ↦ (u ∘ positiveEndChart r) (s, t))) atTop
-        (𝓝 (ω.hamiltonianAction (positiveEndHamiltonian H r)
-          (positiveEndOrbitEquiv r (x r)).val)) := by
-  have h : (positiveEndOrbitEquiv r (x r)).val = fun t ↦ (x r).val (r.endSign * t) :=
-    coe_positiveEndOrbitEquiv_apply ..
-  obtain ⟨-, -, -, -, hu⟩ := mem_floerPairsOfPantsWithEnds.1 hu
-  exact h ▸ (hu r).symm
+      (positiveEndOrbitEquiv r (x r)).val atTop := by
+  rw [coe_positiveEndOrbitEquiv_apply]
+  exact ((mem_floerPairsOfPantsWithEnds.1 hu).2.2.2.2 r).2
+
+/-- The actions of a pair of pants with prescribed ends converge to the actions of the orbits of the
+positive end Hamiltonians which correspond to its ends under
+`TauCeti.SymplecticForm.positiveEndOrbitEquiv`. -/
+theorem tendsto_hamiltonianAction_positiveEndOrbitEquiv_of_mem_floerPairsOfPantsWithEnds
+    {x : ∀ r, ω.periodicOrbitsIn (H r) B} {u : ℝ × ℝ → V}
+    (hu : u ∈ ω.floerPairsOfPantsWithEnds K J positiveEndChart x) (r : Puncture) :
+    Tendsto (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian H r)
+      (fun t ↦ (u ∘ positiveEndChart r) (s, t))) atTop
+      (𝓝 (ω.hamiltonianAction (positiveEndHamiltonian H r)
+        (positiveEndOrbitEquiv r (x r)).val)) := by
+  rw [coe_positiveEndOrbitEquiv_apply]
+  exact ((mem_floerPairsOfPantsWithEnds.1 hu).2.2.2.2 r).1
 
 /-- Whether a map is a Floer pair of pants with prescribed ends, read in the positive end charts,
 only depends on its values on `S = ℂ ∖ {0, 1}`. -/

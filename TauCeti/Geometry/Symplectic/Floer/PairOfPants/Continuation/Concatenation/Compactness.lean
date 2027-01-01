@@ -391,8 +391,8 @@ private theorem exists_subseq_tendsto_and_tendsto_comp_add {R : ℕ → ℝ}
       hKt hJ hcyl.hamiltonianT_eq_of_le_neg hcyl.almostComplex_eq_of_le_neg hB hJt hR hu
   -- A further subsequence converges on the cylinder.
   obtain ⟨ψ, hψ, w, hw, huw, hduw⟩ :=
-    exists_subseq_tendstoLocallyUniformly_comp_add_of_mem_floerPairsOfPants_endConcat (hKG q)
-      (hJe q) hKs hKt hD hJc hDper hJcper hcyl.hamiltonianT_eq_of_le_neg
+    exists_subseq_tendstoLocallyUniformly_comp_positiveEndChart_of_mem_floerPairsOfPants_endConcat
+      (hKG q) (hJe q) hKs hKt hD hJc hDper hJcper hcyl.hamiltonianT_eq_of_le_neg
       hcyl.almostComplex_eq_of_le_neg hB hJct (hR.comp hφ.tendsto_atTop) fun n ↦ hu (φ n)
   exact ⟨φ ∘ ψ, hφ.comp hψ, v, hv, hvB, hvF, hvE, huv.comp_tendsto hψ.tendsto_atTop,
     hduv.comp_tendsto hψ.tendsto_atTop, w, hw, huw, hduw⟩
@@ -468,7 +468,7 @@ theorem exists_subseq_tendsto_of_mem_floerPairsOfPantsWithEnds_endConcat
   have hy (r : Puncture) :=
     tendstoUniformly_positiveEndOrbitEquiv_of_mem_floerPairsOfPantsWithEnds hvy r
   have hux (n : ℕ) (r : Puncture) :=
-    (tendstoUniformly_positiveEndOrbitEquiv_of_mem_floerPairsOfPantsWithEnds (hu (n + N)) r).1
+    tendstoUniformly_positiveEndOrbitEquiv_of_mem_floerPairsOfPantsWithEnds (hu (n + N)) r
   have hR'' := hR'.comp hφ.tendsto_atTop
   have hneck (n : ℕ) {T : Set ℝ} :=
     isFloerNeck_comp_positiveEndChart_add_of_mem_floerPairsOfPants_endConcat (T := T) (hKG q)
@@ -489,10 +489,11 @@ theorem exists_subseq_tendsto_of_mem_floerPairsOfPantsWithEnds_endConcat
       (fun n ↦ contDiffOn_toContinuousLinearMap_endConcat hJ hJc hJcper (hJe q) hJcm (hRT _)
         (hS _))
       (fun n ↦ huE (φ n)) (fun n ↦ hux _ r)
-      (mem_floerPairsOfPantsWithEnds_positiveEndChart.1 hvy).1.choose_spec huv hduv (hy r).1
+      (mem_floerPairsOfPantsWithEnds_positiveEndChart.1 hvy).1.choose_spec huv hduv (hy r)
   · exact reflTransGen_neck hD hJc hDper hJcper hcyl hB hJct hR'' (fun n ↦ hRT _)
       (fun n ↦ hneck (φ n)) (fun n ↦ (hus _).of_le (by simp)) hw huw hduw (hLG q)
-      (hndG q) (hv.of_le (by simp)) huv hduv (hy q).1 (hy q).2 hwz
+      (hndG q) (hv.of_le (by simp)) huv hduv (hy q)
+      (tendsto_hamiltonianAction_positiveEndOrbitEquiv_of_mem_floerPairsOfPantsWithEnds hvy q) hwz
   · exact reflTransGen_atTop hD hJc hDper hJcper hcyl hB hJct hR'' (fun n ↦ hRT _)
       (fun n ↦ hRS _) (fun n ↦ hneck (φ n)) (fun n ↦ (hus _).of_le (by simp)) hw huw hduw
       hLH hndH (fun n ↦ hux _ q) hwz'
