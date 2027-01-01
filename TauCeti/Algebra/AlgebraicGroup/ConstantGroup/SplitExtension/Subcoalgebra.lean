@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Comodu
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.RightTransversal.CosetSubmodule
 import TauCeti.Algebra.Coalgebra.Subcoalgebra.Map
 import TauCeti.Algebra.Coalgebra.Subcoalgebra.Structure
+import TauCeti.LinearAlgebra.TensorProduct.Map
+import TauCeti.LinearAlgebra.TensorProduct.Retraction
 
 /-!
 # Subcoalgebras of the coordinate ring of a split extension
@@ -25,9 +27,9 @@ of `C`.
 * `TauCeti.ConstantGroup.IsSplitExtension.comul_mem_range_mapIncl_cosetSubmodule`: the
   comultiplication of `C` restricts to `f.cosetSubmodule s S`, if `S` is a subcoalgebra which is
   stable under `Γ`.
-* `TauCeti.ConstantGroup.IsSplitExtension.exists_split_range_eq_cosetSubmodule`: if `C` is flat and
-  `S` is a split finite projective subcoalgebra which is stable under `Γ`, then
-  `f.cosetSubmodule s S` is a split finite projective subcoalgebra.
+* `TauCeti.ConstantGroup.IsSplitExtension.exists_split_range_eq_cosetSubmodule`: if `S` is a split
+  finite projective subcoalgebra which is stable under `Γ`, then `f.cosetSubmodule s S` is a split
+  finite projective subcoalgebra.
 
 ## References
 
@@ -56,30 +58,23 @@ theorem comul_mem_range_mapIncl_cosetSubmodule {R C D Γ : Type*} [CommSemiring 
   have hs := h.isRightTransversal
   refine (hs.mem_range_map_subtype_cosetSubmodule_iff_forall_lTensor _).mpr fun δ ↦
     (hs.mem_range_map_subtype_cosetSubmodule_iff_forall_rTensor _).mpr fun γ ↦ ?_
-  obtain ⟨t, ht⟩ := hS _ (mem_cosetSubmodule.mp hx (γ * δ))
   have hγ : ρ γ⁻¹ ∘ₗ ρ γ = LinearMap.id := LinearMap.ext (ρ.inv_self_apply γ)
-  have hres : S.subtype ∘ₗ (ρ γ⁻¹).restrict (hρ γ⁻¹) = ρ γ⁻¹ ∘ₗ S.subtype := by
-    ext
-    simp
-  refine ⟨((ρ γ⁻¹).restrict (hρ γ⁻¹)).lTensor S t, ?_⟩
-  calc
-    _ = (ρ γ⁻¹).lTensor D (mapIncl S S t) := by
-      rw [LinearMap.map_lTensor, hres, mapIncl, LinearMap.lTensor_map]
-    _ = (ρ γ⁻¹).lTensor D (map (f.restrictMulRight (s γ)).toLinearMap
-          (ρ γ ∘ₗ (f.restrictMulRight (s δ)).toLinearMap) (comul x)) := by
-      rw [ht, h.map_restrictMulRight_comul]
-    _ = map (f.restrictMulRight (s γ)).toLinearMap (f.restrictMulRight (s δ)).toLinearMap
-          (comul x) := by
-      rw [LinearMap.lTensor_map, ← LinearMap.comp_assoc, hγ, LinearMap.id_comp]
-    _ = _ := by rw [← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply]
+  -- The restriction of the comultiplication of `x` to `N * s γ` and `N * s δ` is the twist by `γ⁻¹`
+  -- of the comultiplication of `n ↦ x (n * s (γ * δ))`.
+  have key := lTensor_mem_range_map (q' := S.subtype)
+    (by simpa only [Submodule.range_subtype] using Submodule.map_le_iff_le_comap.mpr (hρ γ⁻¹))
+    (hS _ (mem_cosetSubmodule.mp hx (γ * δ)))
+  rw [← h.map_restrictMulRight_comul, LinearMap.lTensor_map, ← LinearMap.comp_assoc, hγ,
+    LinearMap.id_comp] at key
+  rwa [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor]
 
 /-- **Split finite subcoalgebras of the coordinate ring of a split extension.** Let `i : E → D` be
 a coalgebra map with a linear retraction into the coordinate ring of `N`, where `E` is finite and
 projective over `R`. If its image `S` is stable under `Γ`, then `f.cosetSubmodule s S` is the image
 of a coalgebra map with the same properties into the coordinate ring of `L`. -/
 theorem exists_split_range_eq_cosetSubmodule {R D E Γ : Type*} {C : Type u}
-    [CommSemiring R] [CommSemiring C] [HopfAlgebra R C] [Module.Flat R C] [CommSemiring D]
-    [Bialgebra R D] [Group Γ] [Finite Γ] {f : C →ₐc[R] D}
+    [CommSemiring R] [CommSemiring C] [HopfAlgebra R C] [CommSemiring D] [Bialgebra R D]
+    [Group Γ] [Finite Γ] {f : C →ₐc[R] D}
     {s : Γ →* WithConv (C →ₐ[R] R)} {ρ : Representation R Γ D} (h : IsSplitExtension f s ρ)
     [AddCommMonoid E] [Module R E] [Coalgebra R E] [Module.Finite R E]
     [Module.Projective R E] {i : E →ₗc[R] D} {r : D →ₗ[R] E} (hr : Function.LeftInverse r i)
@@ -102,11 +97,19 @@ theorem exists_split_range_eq_cosetSubmodule {R D E Γ : Type*} {C : Type u}
     h.isRightTransversal.cosetSubmoduleEquiv S ≪≫ₗ .piCongrRight fun _ ↦ e.symm
   have : Module.Finite R B.toSubmodule := .equiv eB.symm
   have : Module.Projective R B.toSubmodule := .of_equiv eB.symm
-  refine ⟨B.toSubmodule, _, _, B.coalgebra, ‹_›, ‹_›, B.subtypeCoalgHom,
-    h.isRightTransversal.cosetSubmoduleRetraction (e.toLinearMap ∘ₗ r), fun x ↦ ?_, ?_⟩
-  · rw [B.subtypeCoalgHom_apply]
-    exact h.isRightTransversal.cosetSubmoduleRetraction_apply_coe hrS x
-  · exact (congrArg LinearMap.range (LinearMap.ext B.subtypeCoalgHom_apply)).trans
-      B.toSubmodule.range_subtype
+  let p : C →ₗ[R] B.toSubmodule :=
+    h.isRightTransversal.cosetSubmoduleRetraction (e.toLinearMap ∘ₗ r)
+  have hp : Function.LeftInverse p B.toSubmodule.subtype :=
+    h.isRightTransversal.cosetSubmoduleRetraction_apply_coe hrS
+  -- The retraction makes the inclusions of the tensor square and of the tensor cube injective.
+  have h₂ := leftInverse_map hp hp
+  have h₃ := leftInverse_map hp h₂
+  refine ⟨B.toSubmodule, _, _, B.coalgebraOfInjective h₂.injective h₃.injective, ‹_›, ‹_›,
+    B.subtypeCoalgHomOfInjective h₂.injective h₃.injective, p, fun x ↦ ?_, ?_⟩
+  · rw [B.subtypeCoalgHomOfInjective_apply]
+    exact hp x
+  · exact (congrArg LinearMap.range (LinearMap.ext
+      (B.subtypeCoalgHomOfInjective_apply h₂.injective h₃.injective))).trans
+        B.toSubmodule.range_subtype
 
 end TauCeti.ConstantGroup.IsSplitExtension

@@ -66,7 +66,7 @@ convention in which the induced modules of a reductive group are usually written
   representation coinduced from the points of `M`.
 * `TauCeti.Comodule.lTensor_restrictMulRight_of_mem_induced`: on the coset `H s` of a point `s` with
   values in `R`, an induced function is `h ↦ h • F(s)`.
-* `TauCeti.Comodule.inducedEval_basePointsRepresentation`: the value at the identity of the
+* `CoalgHom.inducedEval_basePointsRepresentation`: the value at the identity of the
   translate of `F` by a point `s` with values in `R` is `F(s)`.
 * `TauCeti.Comodule.inducedEvalAt`: evaluation at a point `s` with values in `R`, as a morphism of
   representations of a group `N` that maps to `G` and for which `s n = θ(n) s` with `θ : N → H`.
@@ -368,9 +368,9 @@ end Coset
 
 /-- **Evaluation of a translate.** The value at the identity of the translate of an induced function
 `F` by a point `g` is the value of `F` at `g`. -/
-theorem inducedEval_basePointsRepresentation [Semiring C] [HopfAlgebra R C] [Module.Flat R C]
-    [AddCommMonoid D] [Module R D] [Coalgebra R D] [Comodule R D M] (f : C →ₗc[R] D)
-    (g : WithConv (C →ₐ[R] R)) (F : induced f M) :
+theorem _root_.CoalgHom.inducedEval_basePointsRepresentation [Semiring C] [HopfAlgebra R C]
+    [Module.Flat R C] [AddCommMonoid D] [Module R D] [Coalgebra R D]
+    [Comodule R D M] (f : C →ₗc[R] D) (g : WithConv (C →ₐ[R] R)) (F : induced f M) :
     letI := Corestrict (M := induced f M) f
     inducedEval f (basePointsRepresentation (H := C) (induced f M) g F) =
       TensorProduct.lid R M (pointCochain M g.ofConv F) := by

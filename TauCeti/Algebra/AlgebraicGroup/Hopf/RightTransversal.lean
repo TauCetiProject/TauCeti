@@ -87,6 +87,12 @@ noncomputable def algEquiv : C ≃ₐ[R] (ι → D) :=
 theorem algEquiv_apply (x : C) (i : ι) : hs.algEquiv x i = f.restrictMulRight (s i) x :=
   (rfl)
 
+/-- The component at `i` of `algEquiv`, as a linear map, is `x ↦ (n ↦ x (n * s i))`. -/
+@[simp]
+theorem proj_comp_toLinearMap_algEquiv (i : ι) :
+    LinearMap.proj i ∘ₗ hs.algEquiv.toLinearMap = (f.restrictMulRight (s i)).toLinearMap :=
+  LinearMap.ext fun x ↦ hs.algEquiv_apply x i
+
 /-- The function on `L` given by a family `y` of functions on `N` is `n * s i ↦ y i n`. -/
 @[simp]
 theorem restrictMulRight_algEquiv_symm (y : ι → D) (i : ι) :

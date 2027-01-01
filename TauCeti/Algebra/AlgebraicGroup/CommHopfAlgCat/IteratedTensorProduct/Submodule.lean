@@ -25,8 +25,9 @@ submodules of an algebra.
 * `CommHopfAlgCat.exists_fg_le_finprod_map_includeFactor`: every finitely generated submodule lies
   in such a product with finitely generated `S i`.
 
-For a power `G ^ κ` and copies of a single submodule, the stability of the product under the wreath
-product is `CommHopfAlgCat.map_wreathTensorPower_finprod_le`.
+For a power `G ^ κ`, the product of the copies of a single submodule `S` is stable under the
+permutations of the factors. It is also stable under those automorphisms of the factors which
+preserve `S`. Both are `CommHopfAlgCat.map_wreathTensorPower_finprod_le`.
 -/
 
 public section

@@ -132,12 +132,6 @@ theorem cosetSubmoduleRetraction_apply_coe {r : D →ₗ[R] S} (hr : ∀ y : S, 
   Subtype.ext <| hs.algEquiv.injective <| funext fun i ↦ by
     simpa using congrArg Subtype.val (hr ⟨_, mem_cosetSubmodule.mp x.property i⟩)
 
-/-- The components of a function on `L`, as linear maps. -/
-private theorem proj_comp_algEquiv (i : ι) :
-    LinearMap.proj i ∘ₗ hs.algEquiv.toLinearEquiv.toLinearMap =
-      (f.restrictMulRight (s i)).toLinearMap :=
-  LinearMap.ext fun x ↦ hs.algEquiv_apply x i
-
 section Tensor
 
 variable [Finite ι] {X X' : Type*} [AddCommMonoid X] [Module R X] [AddCommMonoid X'] [Module R X']
@@ -150,7 +144,7 @@ theorem mem_range_map_subtype_cosetSubmodule_iff_forall_lTensor (p : X' →ₗ[R
     t ∈ LinearMap.range (map p (f.cosetSubmodule s S).subtype) ↔
       ∀ i, (f.restrictMulRight (s i)).toLinearMap.lTensor X t ∈
         LinearMap.range (map p S.subtype) := by
-  simp_rw [← hs.proj_comp_algEquiv]
+  simp_rw [← hs.proj_comp_toLinearMap_algEquiv, ← AlgEquiv.toLinearEquiv_toLinearMap]
   exact mem_range_map_iff_forall_lTensor_proj (hs.cosetSubmoduleEquiv S) hs.algEquiv.toLinearEquiv
     (fun x i ↦ by simp) p
 
@@ -161,7 +155,7 @@ theorem mem_range_map_subtype_cosetSubmodule_iff_forall_rTensor (p : X' →ₗ[R
     t ∈ LinearMap.range (map (f.cosetSubmodule s S).subtype p) ↔
       ∀ i, (f.restrictMulRight (s i)).toLinearMap.rTensor X t ∈
         LinearMap.range (map S.subtype p) := by
-  simp_rw [← hs.proj_comp_algEquiv]
+  simp_rw [← hs.proj_comp_toLinearMap_algEquiv, ← AlgEquiv.toLinearEquiv_toLinearMap]
   exact mem_range_map_iff_forall_rTensor_proj (hs.cosetSubmoduleEquiv S) hs.algEquiv.toLinearEquiv
     (fun x i ↦ by simp) p
 

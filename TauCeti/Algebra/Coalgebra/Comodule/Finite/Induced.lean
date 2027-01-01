@@ -13,11 +13,12 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Induced.FiniteIndex
 # Induction of finitely generated comodules from a subgroup of finite index
 
 Let `H → G` be a homomorphism of affine group schemes over a commutative ring `R`, dual to
-`f : C → D`, and let finitely many `R`-points of `G` be a right transversal of `H`
-(`BialgHom.IsRightTransversal`). Then the representation of `G` induced from a finitely generated
-representation `M` of `H` is finitely generated, since as a module it is a finite sum of copies of
-`M`. So induction is a functor between the categories of finitely generated representations. This
-functor is exact, and it preserves the exact sequences which are split as sequences of modules.
+`f : C → D`, where the coordinate ring `C` of `G` is flat over `R`. Let finitely many `R`-points of
+`G` be a right transversal of `H` (`BialgHom.IsRightTransversal`). Then the representation of `G`
+induced from a finitely generated representation `M` of `H` is finitely generated, since as a module
+it is a finite sum of copies of `M`. So induction is a functor between the categories of finitely
+generated representations. This functor is exact, and it preserves the exact sequences which are
+split as sequences of modules.
 
 ## Main definitions
 
@@ -25,6 +26,7 @@ functor is exact, and it preserves the exact sequences which are split as sequen
 
 ## Main results
 
+* `TauCeti.FGComoduleCat.additive_inducedFunctor`: induction is additive.
 * `TauCeti.FGComoduleCat.isProjective_inducedFunctor_obj`: induction preserves comodules whose
   underlying module is projective.
 * `TauCeti.FGComoduleCat.exact_inducedFunctor_map`: induction preserves exact sequences.
@@ -68,6 +70,11 @@ theorem inducedFunctor_obj_obj (M : FGComoduleCat.{u, w, x} R D) :
 theorem inducedFunctor_map_hom {M N : FGComoduleCat.{u, w, x} R D} (φ : M ⟶ N) :
     ((inducedFunctor hs).map φ).hom = (ComoduleCat.inducedFunctor f.toCoalgHom).map φ.hom :=
   rfl
+
+/-- Induction of finitely generated comodules is an additive functor. -/
+instance additive_inducedFunctor : (inducedFunctor.{u, v, w, x} hs).Additive where
+  map_add {_ _ φ ψ} := ObjectProperty.hom_ext _ <|
+    (ComoduleCat.inducedFunctor f.toCoalgHom).map_add (f := φ.hom) (g := ψ.hom)
 
 /-- In terms of values at the points `s i`, the functor `inducedFunctor` applies a morphism to each
 component. -/

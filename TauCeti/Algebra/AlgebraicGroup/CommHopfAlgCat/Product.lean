@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.Bialgebra.Tensor.Product
 
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Image
 
 /-!
 # Tensor products of commutative Hopf algebras
@@ -113,10 +114,9 @@ theorem map_tensorProductDesc_range_mapIncl (f : H ⟶ L) (g : K ⟶ L) (S : Sub
     (LinearMap.range (TensorProduct.mapIncl S T)).map
         (tensorProductDesc f g).hom.toAlgHom.toLinearMap =
       S.map f.hom.toAlgHom.toLinearMap * T.map g.hom.toAlgHom.toLinearMap := by
-  rw [TensorProduct.range_mapIncl, Submodule.map_map₂, Submodule.mul_eq_map₂,
-    Submodule.map₂_map_map]
-  exact congrArg (Submodule.map₂ · S T) <| LinearMap.ext₂ fun x y ↦
-    tensorProductDesc_apply_tmul f g x y
+  rw [← AlgHom.map_productMap_range_mapIncl]
+  congr 2
+  exact Algebra.TensorProduct.ext' fun x y ↦ tensorProductDesc_apply_tmul f g x y
 
 /-- Restriction of the induced morphism to the left factor. -/
 @[reassoc (attr := simp)] theorem includeLeft_tensorProductDesc (f : H ⟶ L) (g : K ⟶ L) :

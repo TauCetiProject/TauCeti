@@ -17,7 +17,7 @@ import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.FreeComodules
 Let `G = Spec H` be an affine group over a commutative ring `R`, let `κ` be a finite set, and let a
 finite group `Γ` act on the power `G ^ κ` through the wreath product `Aut H ≀ Sym(κ)`, that is, by
 permutations of the factors and by automorphisms of each factor. Let `U` be a representation of `G`
-whose thick tensor hull contains enough free comodules
+on a finite projective `R`-module whose thick tensor hull contains enough free comodules
 (`CategoryTheory.ObjectProperty.ContainsEnoughFreeComodules`). We show that the same holds for a
 representation of `G ^ κ ⋊ Γ`, if the automorphisms of the factors which occur preserve enough of
 the subcoalgebras of `H` in question. There is no condition if `Γ` only permutes the factors. The

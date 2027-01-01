@@ -241,6 +241,40 @@ end Orbit
 
 end FreeOrbit
 
+section SumConjHom
+
+variable {R C G Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C] [CommMonoid G]
+  [Group Γ] {f : C →ₐc[R] MonoidAlgebra R G} {s : Γ →* WithConv (C →ₐ[R] R)}
+  {ρ : Representation R Γ (MonoidAlgebra R G)} (h : IsSplitExtension f s ρ)
+  {M N : Type*} [AddCommMonoid M] [Module R M] [Comodule R C M] [AddCommMonoid N] [Module R N]
+  [Comodule R C N]
+
+/-- **Sums of conjugates over `Γ`.** For a linear functional `φ` on `M` and a vector `u` of weight
+`g` in `N`, the sum over `γ` of the conjugates of the map `m ↦ φ (m_g) • u` is a morphism `M → N`.
+Here `m_g` is the component of `m` of weight `g`. -/
+noncomputable def sumConjHom [Fintype Γ] {g : G} (φ : Module.Dual R M) {u : N}
+    (hu : u ∈ DiagonalizableGroup.weightSpace N f.toCoalgHom g) : Comodule.Hom R C M N :=
+  letI : Comodule R (MonoidAlgebra R G) M := Corestrict f.toCoalgHom
+  letI : Comodule R (MonoidAlgebra R G) N := Corestrict f.toCoalgHom
+  h.traceHom <| Hom.ofWeightVector φ <| by
+    rwa [← DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace]
+
+/-- The formula for the sum of conjugates. -/
+theorem sumConjHom_apply [Fintype Γ] {g : G} (φ : Module.Dual R M) {u : N}
+    (hu : u ∈ DiagonalizableGroup.weightSpace N f.toCoalgHom g) (m : M) :
+    h.sumConjHom φ hu m = ∑ γ : Γ,
+      φ (convolutionAction (f.toCoalgHom.convPrecomp (toConv (monoidCoeff R G g)))
+        (basePointsRepresentation (H := C) M (s γ⁻¹) m)) •
+        basePointsRepresentation (H := C) N (s γ) u := by
+  let : Comodule R (MonoidAlgebra R G) M := Corestrict f.toCoalgHom
+  let : Comodule R (MonoidAlgebra R G) N := Corestrict f.toCoalgHom
+  rw [sumConjHom, traceHom_apply]
+  refine Finset.sum_congr rfl fun γ _ ↦ ?_
+  rw [Hom.ofWeightVector_apply, map_smul,
+    DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff]
+
+end SumConjHom
+
 section SumConj
 
 variable {R C G Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C] [CommMonoid G]
@@ -298,30 +332,6 @@ theorem coact_convolutionAction_weightSum [Finite Γ] {T : Finset G}
     simp only [P, CoalgHom.weightSum_def]
     exact (f.toCoalgHom.corestrictCoact_convolutionAction_convPrecomp _ m).symm) hΓ
   exact F.coact_apply_of_toLinearMap_eq (LinearMap.ext (h.homOfCommute_apply _ _ _)) m
-
-/-- **Sums of conjugates over `Γ`.** For a linear functional `φ` on `M` and a vector `u` of weight
-`g` in `N`, the sum over `γ` of the conjugates of the map `m ↦ φ (m_g) • u` is a morphism `M → N`.
-Here `m_g` is the component of `m` of weight `g`. -/
-noncomputable def sumConjHom [Fintype Γ] {g : G} (φ : Module.Dual R M) {u : N}
-    (hu : u ∈ DiagonalizableGroup.weightSpace N f.toCoalgHom g) : Comodule.Hom R C M N :=
-  letI : Comodule R (MonoidAlgebra R G) M := Corestrict f.toCoalgHom
-  letI : Comodule R (MonoidAlgebra R G) N := Corestrict f.toCoalgHom
-  h.traceHom <| Hom.ofWeightVector φ <| by
-    rwa [← DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace]
-
-/-- The formula for the sum of conjugates. -/
-theorem sumConjHom_apply [Fintype Γ] {g : G} (φ : Module.Dual R M) {u : N}
-    (hu : u ∈ DiagonalizableGroup.weightSpace N f.toCoalgHom g) (m : M) :
-    h.sumConjHom φ hu m = ∑ γ : Γ,
-      φ (convolutionAction (f.toCoalgHom.convPrecomp (toConv (monoidCoeff R G g)))
-        (basePointsRepresentation (H := C) M (s γ⁻¹) m)) •
-        basePointsRepresentation (H := C) N (s γ) u := by
-  let : Comodule R (MonoidAlgebra R G) M := Corestrict f.toCoalgHom
-  let : Comodule R (MonoidAlgebra R G) N := Corestrict f.toCoalgHom
-  rw [sumConjHom, traceHom_apply]
-  refine Finset.sum_congr rfl fun γ _ ↦ ?_
-  rw [Hom.ofWeightVector_apply, map_smul,
-    DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff]
 
 /-- If `φ` is `1` at a vector `v` of weight `g` and `0` at `γ • v` for `γ ≠ 1`, then the sum of
 conjugates sends `v` to `u`. -/

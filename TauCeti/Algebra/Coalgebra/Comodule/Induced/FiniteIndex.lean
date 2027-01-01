@@ -24,8 +24,9 @@ import TauCeti.LinearAlgebra.TensorProduct.Pi.Range
 # Cotensor induction from a subgroup of finite index
 
 Let `H → G` be a homomorphism of affine group schemes over a commutative ring `R`, dual to
-`f : C → D`, and let the `R`-points `s i` of `G`, for `i` in a finite set `ι`, be a right
-transversal of `H` (`BialgHom.IsRightTransversal`): `G` is the disjoint union of the cosets `H s i`.
+`f : C → D`, where `C` is flat over `R`, and let the `R`-points `s i` of `G`, for `i` in a finite
+set `ι`, be a right transversal of `H` (`BialgHom.IsRightTransversal`): `G` is the disjoint union of
+the cosets `H s i`.
 This file describes the representation `TauCeti.Comodule.induced f M` of `G` induced from a
 representation `M` of `H`. Its elements are the `M`-valued functions `F` on `G` with
 `F(h g) = h • F(g)`, so they are determined by the values `F(s i)`, which are arbitrary.
@@ -113,7 +114,7 @@ theorem inducedEquivPi_eq_inducedEval (F : induced f.toCoalgHom M) (i : ι) :
     letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
     inducedEquivPi M hs F i =
       inducedEval f.toCoalgHom (basePointsRepresentation (H := C) _ (s i) F) := by
-  rw [inducedEquivPi_apply, inducedEval_basePointsRepresentation]
+  rw [inducedEquivPi_apply, CoalgHom.inducedEval_basePointsRepresentation]
 
 /-- If `s i` is the identity of `G`, then the component of `inducedEquivPi` at `i` is the value at
 the identity. -/

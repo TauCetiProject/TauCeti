@@ -54,8 +54,8 @@ equivalence and is compatible with identities, composition and inverses.
   left factor.
 * `TensorProduct.piRightHom_bijective_of_finitePresentation`: tensoring with a finitely presented
   module commutes with arbitrary products.
-* `TensorProduct.ext_rTensor_proj`: elements of `N' ⊗ N`, for a finite product `N'`, are determined
-  by their components.
+* `TensorProduct.ext_lTensor_proj`, `TensorProduct.ext_rTensor_proj`: elements of `N ⊗ N'` and of
+  `N' ⊗ N`, for a finite product `N'`, are determined by their components.
 * `TensorProduct.piLeft_tmul`: the image of a pure tensor under `TensorProduct.piLeft`.
 * `TensorProduct.equivPiOfBijective`: an isomorphism `R ≃ ∀ i, M i`, `r ↦ (r • b i)ᵢ`, onto a
   finite product splits every `R`-module `N` as `∀ i, M i ⊗[R] N`, via `n ↦ (b i ⊗ n)ᵢ`.
@@ -280,19 +280,26 @@ theorem piRightHom_apply_eq_lTensor_proj (S : Type*) [CommSemiring S] [Algebra R
   simpa only [LinearMap.pi_proj, LinearMap.lTensor_id, LinearMap.id_apply] using
     congrFun (piRightHom_lTensor_pi S (fun j ↦ LinearMap.proj (R := R) (φ := M) j) x) i
 
+/-- If `e` identifies `N'` with a finite product, then the elements of `N ⊗ N'` are determined by
+their components. -/
+theorem ext_lTensor_proj [Finite ι] (e : N' ≃ₗ[R] ∀ i, M i) {t t' : N ⊗[R] N'}
+    (h : ∀ i, (LinearMap.proj i ∘ₗ e.toLinearMap).lTensor N t =
+      (LinearMap.proj i ∘ₗ e.toLinearMap).lTensor N t') : t = t' := by
+  classical
+  let := Fintype.ofFinite ι
+  refine (e.lTensor N ≪≫ₗ piRight R R N M).injective <| funext fun i ↦ ?_
+  have hi := h i
+  simp only [LinearMap.lTensor_comp_apply, ← LinearEquiv.coe_lTensor, LinearEquiv.coe_toLinearMap,
+    ← piRightHom_apply_eq_lTensor_proj R] at hi
+  simpa only [LinearEquiv.trans_apply, piRight_apply] using hi
+
 /-- If `e` identifies `N'` with a finite product, then the elements of `N' ⊗ N` are determined by
 their components. -/
 theorem ext_rTensor_proj [Finite ι] (e : N' ≃ₗ[R] ∀ i, M i) {t t' : N' ⊗[R] N}
     (h : ∀ i, (LinearMap.proj i ∘ₗ e.toLinearMap).rTensor N t =
-      (LinearMap.proj i ∘ₗ e.toLinearMap).rTensor N t') : t = t' := by
-  classical
-  let := Fintype.ofFinite ι
-  let E := e.rTensor N ≪≫ₗ piLeft R N M
-  have hE (t) (i : ι) : E t i = (LinearMap.proj i ∘ₗ e.toLinearMap).rTensor N t := by
-    induction t with
-    | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
-    | tmul x n => simp [E]
-  exact E.injective <| funext fun i ↦ by rw [hE, hE, h]
+      (LinearMap.proj i ∘ₗ e.toLinearMap).rTensor N t') : t = t' :=
+  (TensorProduct.comm R N' N).injective <| ext_lTensor_proj e fun i ↦ by
+    rw [LinearMap.lTensor_def, map_comm, map_comm, ← LinearMap.rTensor_def, h]
 
 /-- Composing `TensorProduct.piRight R S N M` with `(LinearMap.pi f).lTensor N` yields
 `LinearMap.pi fun i ↦ (f i).lTensor N`. -/

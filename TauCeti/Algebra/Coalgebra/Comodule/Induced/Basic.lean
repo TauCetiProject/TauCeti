@@ -277,15 +277,25 @@ theorem rTensor_inducedEval_coact (t : induced f M) :
     Hom.comp_toLinearMap, corestrictHom_toLinearMap, Hom.id_toLinearMap,
     LinearMap.comp_id, Hom.id_apply] using ht
 
+/-- The lift of `g` followed by evaluation at the identity is `g`, as morphisms of comodules. -/
+@[simp]
+theorem _root_.CoalgHom.inducedEval_comp_corestrictHom_inducedLift
+    (g : letI := Corestrict (M := N) f; Hom R D N M) :
+    letI := Corestrict (M := N) f
+    letI := Corestrict (M := induced f M) f
+    (inducedEval f).comp (corestrictHom f (inducedLift f g)) = g := by
+  rw [← inducedEquiv_apply, ← inducedEquiv_symm_apply, LinearEquiv.apply_symm_apply]
+
 /-- The lift of `g` followed by evaluation at the identity is `g`. -/
 -- This takes precedence over `inducedEval_apply`, which unfolds the evaluation.
 @[simp high]
-theorem inducedEval_inducedLift (g : letI := Corestrict (M := N) f; Hom R D N M) (n : N) :
+theorem _root_.CoalgHom.inducedEval_inducedLift
+    (g : letI := Corestrict (M := N) f; Hom R D N M) (n : N) :
     letI := Corestrict (M := induced f M) f
     inducedEval f (inducedLift f g n) = g n := by
   let := Corestrict (M := N) f
-  simpa only [inducedEquiv_symm_apply, inducedEquiv_apply, Hom.comp_apply, corestrictHom_apply]
-    using DFunLike.congr_fun ((inducedEquiv f).apply_symm_apply g) n
+  simpa only [Hom.comp_apply, corestrictHom_apply]
+    using DFunLike.congr_fun (f.inducedEval_comp_corestrictHom_inducedLift g) n
 
 /-- **Naturality of Frobenius reciprocity in the source.** -/
 theorem inducedEquiv_comp {P : Type*} [AddCommMonoid P] [Module R P] [Comodule R C P]
