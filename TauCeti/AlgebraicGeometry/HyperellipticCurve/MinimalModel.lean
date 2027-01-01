@@ -403,7 +403,8 @@ theorem CoordChange.valuation_Δ_map_smul (γ : CoordChange R g) (W : Model K g)
       rw [map_M, Matrix.GeneralLinearGroup.val_map_apply, RingHom.map_det]
       rfl
     rw [hdet_eq]
-    exact (maximalIdeal R).valuation_eq_one_iff_notMem.mpr (IsLocalRing.notMem_maximalIdeal.mpr hdet)
+    exact (maximalIdeal R).valuation_eq_one_iff_notMem.mpr
+      (IsLocalRing.notMem_maximalIdeal.mpr hdet)
   rw [Δ_smul, map_mul, map_mul, map_pow, map_pow, hdet_val, one_pow, mul_one]
   simp only [map_e, Units.val_inv_eq_inv_val, map_inv₀,
     show ((Units.map (algebraMap R K : R →* K) γ.e : Kˣ) : K) = algebraMap R K γ.e from rfl,
@@ -606,7 +607,8 @@ private theorem exists_sl2_mul_lowerLeft_eq_zero (M : GL (Fin 2) K) :
         map_neg, map_one, mul_neg, mul_one, hq]
       field_simp [hc]
       ring
-    · have hle' : valuation K (maximalIdeal R) c ≤ valuation K (maximalIdeal R) d := le_of_not_ge hle
+    · have hle' : valuation K (maximalIdeal R) c ≤ valuation K (maximalIdeal R) d :=
+        le_of_not_ge hle
       have hd : d ≠ 0 := fun hd0 ↦ by rw [hd0, map_zero] at hle; exact hle zero_le
       obtain ⟨q, hq⟩ := IsDiscreteValuationRing.exists_lift_of_le_one
         (by rw [map_div₀]; exact div_le_one_of_le₀ hle' zero_le :
@@ -849,7 +851,8 @@ private theorem exists_variableChange_factor_of_drop {a b t₀ t₁ : K} (ha : a
 private theorem valuation_Δ_le_of_upperTriangular {E : WeierstrassCurve K}
     [hE : WeierstrassCurve.IsMinimal R E] {a b t₀ t₁ : K} (ha : a ≠ 0) (e : Kˣ)
     (hint : ((⟨Matrix.GeneralLinearGroup.mk'' !![a, b; 0, 1] (by simp [Matrix.det_fin_two, ha]),
-        e, C t₁ * X + C t₀, by compute_degree!⟩ : CoordChange K 1) • ofWeierstrass E).IsIntegral R) :
+        e, C t₁ * X + C t₀, by compute_degree!⟩ : CoordChange K 1) •
+      ofWeierstrass E).IsIntegral R) :
     valuation K (maximalIdeal R)
         ((⟨Matrix.GeneralLinearGroup.mk'' !![a, b; 0, 1] (by simp [Matrix.det_fin_two, ha]),
           e, C t₁ * X + C t₀, by compute_degree!⟩ : CoordChange K 1) • ofWeierstrass E).Δ ≤
@@ -1030,7 +1033,8 @@ example (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     ((⟨1, (Units.mk0 (algebraMap R K ϖ)
         (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
           (mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero)))⁻¹, 0, by simp⟩ : CoordChange K 2) •
-      (⟨X ^ 5 + C (algebraMap R K ϖ)⁻¹, 0, by compute_degree!, by simp⟩ : Model K 2)).IsIntegral R := by
+      (⟨X ^ 5 + C (algebraMap R K ϖ)⁻¹, 0, by compute_degree!, by simp⟩ :
+        Model K 2)).IsIntegral R := by
   have hϖ0 : algebraMap R K ϖ ≠ 0 :=
     IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero)
   let γ : CoordChange K 2 := ⟨1, (Units.mk0 (algebraMap R K ϖ) hϖ0)⁻¹, 0, by simp⟩
