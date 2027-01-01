@@ -301,21 +301,17 @@ theorem unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_unitFiltrationGra
         IsLocalRing.residue 𝒪[K] θ *
           unitFiltrationGradedSuccEquivResidueFieldOfUniformizer n π hπ (Additive.ofMul g) := by
   induction g using QuotientGroup.induction_on with | H z => ?_
+  obtain ⟨a, ha⟩ := exists_coe_unitFiltrationToIntegerUnits_sub_one_eq_mul_pow n hπ z
   set u := unitFiltrationToIntegerUnits (n + 1) z
-  have hu : (u : 𝒪[K]) - 1 ∈ 𝓂[K] ^ (n + 1) := by
-    simpa [u] using TauCeti.IsLocalRing.mem_unitFiltration_iff.mp
-      (unitFiltrationEquivInteger (n + 1) z).property
-  rw [hπ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton'] at hu
-  obtain ⟨a, ha⟩ := hu
   obtain ⟨t, ht⟩ := exists_one_add_mul_pow_pow_sub_one_eq hp hθ he hm a
   have hzp : ∀ h, (unitFiltrationToIntegerUnits (m + 1) ⟨(z : Kˣ) ^ p, h⟩ : 𝒪[K]) =
       (u : 𝒪[K]) ^ p := fun _ ↦ by
     apply Subtype.ext
     simp [u]
-  rw [unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_eq_residue n π hπ z a
-      ha.symm, unitFiltrationGradedPowHom_mk,
+  rw [unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_eq_residue n π hπ z a ha,
+    unitFiltrationGradedPowHom_mk,
     unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_eq_residue m π hπ _
-      (a ^ p + θ * a + t * π) (by rw [hzp, ← ht, ha, add_sub_cancel])]
+      (a ^ p + θ * a + t * π) (by rw [hzp, ← ht, ← ha, add_sub_cancel])]
   have hπ0 : IsLocalRing.residue 𝒪[K] π = 0 :=
     (IsLocalRing.residue_eq_zero_iff π).mpr hπ.not_isUnit
   simp [hπ0]
@@ -393,12 +389,8 @@ theorem unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_cube
       (Additive.ofMul (QuotientGroup.mk u))
     unitFiltrationGradedSuccEquivResidueFieldOfUniformizer (K := K) 2 π hπ
       (Additive.ofMul (QuotientGroup.mk w)) = a ^ 3 + residue 𝒪[K] θ * a := by
-  have hu : (unitFiltrationToIntegerUnits 1 u : 𝒪[K]) - 1 ∈ 𝓂[K] ^ 1 := by
-    simpa only [coe_unitFiltrationEquivInteger] using
-      TauCeti.IsLocalRing.mem_unitFiltration_iff.mp (unitFiltrationEquivInteger 1 u).property
-  rw [pow_one, hπ.maximalIdeal_eq, Ideal.mem_span_singleton] at hu
-  obtain ⟨b, hb⟩ := hu
-  rw [mul_comm] at hb
+  obtain ⟨b, hb⟩ := exists_coe_unitFiltrationToIntegerUnits_sub_one_eq_mul_pow 0 hπ u
+  replace hb : (unitFiltrationToIntegerUnits 1 u : 𝒪[K]) - 1 = b * π := by simpa using hb
   have hw' : (unitFiltrationToIntegerUnits 3 w : 𝒪[K]) =
       (unitFiltrationToIntegerUnits 1 u : 𝒪[K]) ^ 3 := by
     apply Subtype.ext

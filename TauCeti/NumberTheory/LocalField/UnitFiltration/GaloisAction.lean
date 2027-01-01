@@ -41,6 +41,8 @@ characteristic, and these maps form a continuous representation of `L ≃ₐ[K] 
 * `AlgEquiv.coe_smul_unitFiltration`: the restricted action agrees with the action on `Lˣ`.
 * `AlgEquiv.val_coe_smul_unitFiltration`: the restricted action agrees with applying the
   automorphism on `L`.
+* `AlgEquiv.coe_unitFiltrationToIntegerUnits_smul`: reading a filtered unit in `𝒪[L]ˣ` commutes
+  with the action.
 * `TauCeti.toMul_principalUnitGaloisRep_apply`: the continuous representation on principal units
   agrees with the action on the unit filtration.
 
@@ -129,6 +131,16 @@ automorphism. -/
 theorem val_coe_smul_unitFiltration (σ : L ≃ₐ[K] L) {i : ℕ} (x : unitFiltration L i) :
     (((σ • x : unitFiltration L i) : Lˣ) : L) = σ ((x : Lˣ) : L) :=
   (rfl)
+
+/-- Reading a filtered unit as a unit of the integer ring commutes with the action: the integer
+of `σ • x` is `σ` applied to the integer of `x`. -/
+@[simp]
+theorem coe_unitFiltrationToIntegerUnits_smul (σ : L ≃ₐ[K] L) {i : ℕ} (x : unitFiltration L i) :
+    ((unitFiltrationToIntegerUnits i (σ • x) : 𝒪[L]ˣ) : 𝒪[L]) =
+      σ • ((unitFiltrationToIntegerUnits i x : 𝒪[L]ˣ) : 𝒪[L]) :=
+  Subtype.ext (by
+    rw [coe_unitFiltrationToIntegerUnits, coe_smul_integerRing, coe_unitFiltrationToIntegerUnits,
+      val_coe_smul_unitFiltration])
 
 end AlgEquiv
 
