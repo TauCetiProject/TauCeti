@@ -69,6 +69,10 @@ multipliers with symbols on `ℝᵈ`.
   operators.
 * `MeasureTheory.Integrable.smul_comp_sub_comp`: averages of translates `∫ κ y • g (x - π y) dν(y)`
   have an integrable integrand on `G × E`.
+* `MeasureTheory.aestronglyMeasurable_integral_smul_comp_sub_comp`: averages of translates are a.e.
+  strongly measurable.
+* `MeasureTheory.eLpNorm_integral_smul_comp_sub_comp_le`: Young's `Lᵖ` bound for averages of
+  translates, `1 ≤ p ≤ ∞`.
 * `MeasureTheory.eNorm_integral_sub_comp_apply_smul_le`,
   `MeasureTheory.eLpNorm_integral_sub_comp_apply_smul_le`: the bounds for a kernel on `E` acting on
   functions on `G` through a map `π : E → G`.
@@ -122,6 +126,43 @@ theorem Integrable.smul_comp_sub_comp [AddGroup G] [MeasurableSub₂ G] [SFinite
   refine (integrable_prod_iff' hm).2 ⟨.of_forall fun y ↦ (hg.comp_sub_right (π y)).smul (k y), ?_⟩
   simp only [norm_smul, integral_const_mul, integral_sub_right_eq_self (fun x ↦ ‖g x‖)]
   exact hk.norm.mul_const _
+
+/-- For a.e. strongly measurable `k` on `(E, ν)` and `g` on `(G, μ)`, an a.e. measurable
+`π : E → G`, and a right-invariant measure `μ`, the average of translates
+`x ↦ ∫ y, k y • g (x - π y) ∂ν` is a.e. strongly measurable. -/
+theorem aestronglyMeasurable_integral_smul_comp_sub_comp [AddGroup G] [MeasurableSub₂ G]
+    [SFinite μ] [SFinite ν] [μ.IsAddRightInvariant]
+    (hk : AEStronglyMeasurable k ν) (hπ : AEMeasurable π ν)
+    (hg : AEStronglyMeasurable g μ) :
+    AEStronglyMeasurable (fun x ↦ ∫ y, k y • g (x - π y) ∂ν) μ := by
+  have : MeasurableAdd G := TauCeti.measurableAdd_of_measurableSub
+  exact (hk.comp_snd.smul (hg.comp_prod_sub hπ).prod_swap).integral_prod_right'
+
+/-- **Young's inequality for averages of translates.** For a kernel `k` on `(E, ν)`, an a.e.
+measurable map `π : E → G`, a right-invariant measure `μ` on `G`, and `1 ≤ p ≤ ∞`,
+`‖x ↦ ∫ y, k y • g (x - π y) ∂ν‖_p ≤ (∫⁻ y, ‖k y‖ₑ ∂ν) * ‖g‖_p`. -/
+theorem eLpNorm_integral_smul_comp_sub_comp_le [AddGroup G] [MeasurableSub₂ G]
+    [SFinite μ] [SFinite ν] [μ.IsAddRightInvariant]
+    (hk : AEStronglyMeasurable k ν) (hπ : AEMeasurable π ν)
+    (hg : AEStronglyMeasurable g μ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (fun x ↦ ∫ y, k y • g (x - π y) ∂ν) p μ ≤
+      (∫⁻ y, ‖k y‖ₑ ∂ν) * eLpNorm g p μ := by
+  have : MeasurableAdd G := TauCeti.measurableAdd_of_measurableSub
+  have hg' : AEStronglyMeasurable (fun z : G × E ↦ g (z.1 - π z.2)) (μ.prod ν) :=
+    (hg.comp_prod_sub hπ).prod_swap
+  have hmeas : AEStronglyMeasurable (fun x ↦ ∫ y, k y • g (x - π y) ∂ν) μ :=
+    aestronglyMeasurable_integral_smul_comp_sub_comp hk hπ hg
+  calc eLpNorm (fun x ↦ ∫ y, k y • g (x - π y) ∂ν) p μ
+      ≤ eLpNorm (fun x ↦ ∫⁻ y, ‖k y‖ₑ * ‖g (x - π y)‖ₑ ∂ν) p μ :=
+        eLpNorm_mono_eNorm hmeas fun x ↦ by
+          simpa only [eNorm_eq_self, eNorm_smul] using
+            eNorm_integral_le_lintegral_eNorm (fun y ↦ k y • g (x - π y))
+    _ ≤ (∫⁻ y, ‖k y‖ₑ ∂ν) * eLpNorm g p μ := by
+        refine eLpNorm_lintegral_mul_le_of_eLpNorm_le hk.eNorm hg'.eNorm hp
+          (.of_forall fun y ↦ ?_)
+        have hy := measurePreserving_sub_right μ (π y)
+        exact ((eLpNorm_eNorm _ (hg.comp_measurePreserving hy)).trans
+          (eLpNorm_comp_measurePreserving hg hy)).le
 
 omit [MeasurableSpace G] [NormedSpace ℝ F] in
 /-- **Pointwise bound for the commutator integral of a kernel acting through a map.** If

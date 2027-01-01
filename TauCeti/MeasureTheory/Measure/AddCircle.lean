@@ -53,8 +53,10 @@ Reading the circle in the symmetric chart `(-T/2, T/2]`, on which the distance t
 also bounds the integral of a radial function `h ↦ g ‖h‖` by twice the integral of `g` over the
 half line (`AddCircle.lintegral_comp_norm_le`). In the same way a function integrable for the
 normalized Haar measure lifts to a function integrable on every closed period `[a, a + T]` of the
-real line (`AddCircle.integrableOn_comp_coe_Icc`), and almost-everywhere properties lift likewise
-(`AddCircle.ae_comp_coe_Icc`).
+real line (`AddCircle.integrableOn_comp_coe_Icc`), as do its translates `t ↦ f (x + t)` and
+`t ↦ f (x - t)` (`MeasureTheory.Integrable.integrableOn_comp_add_coe_Icc`,
+`MeasureTheory.Integrable.integrableOn_comp_sub_coe_Icc`), and almost-everywhere properties lift
+likewise (`AddCircle.ae_comp_coe_Icc`).
 
 Mathlib's translation action of `ℝ` on `AddCircle T`, `t +ᵥ x = t + x` (`AddCircle.vadd_eq_add`),
 is jointly measurable and preserves every additively left-invariant measure, such as circle
@@ -376,6 +378,24 @@ theorem integrableOn_comp_coe_Icc {E : Type*} [NormedAddCommGroup E] {f : AddCir
     exact hf.smul_measure ENNReal.ofReal_ne_top
   rw [integrableOn_Icc_iff_integrableOn_Ioc]
   exact ((AddCircle.measurePreserving_mk T a).integrable_comp hv.aestronglyMeasurable).2 hv
+
+/-- A function integrable for the normalized Haar measure of `AddCircle T` lifts after left
+translation `t ↦ f (x + t)` to a function integrable on every closed period `[a, a + T]` of the
+real line. -/
+theorem _root_.MeasureTheory.Integrable.integrableOn_comp_add_coe_Icc {E : Type*}
+    [NormedAddCommGroup E] {f : AddCircle T → E}
+    (hf : Integrable f haarAddCircle) (x : AddCircle T) (a : ℝ) :
+    IntegrableOn (fun t : ℝ ↦ f (x + t)) (Icc a (a + T)) :=
+  AddCircle.integrableOn_comp_coe_Icc (hf.comp_add_left x) a
+
+/-- A function integrable for the normalized Haar measure of `AddCircle T` lifts after
+reflection-translation `t ↦ f (x - t)` to a function integrable on every closed period `[a, a + T]`
+of the real line. -/
+theorem _root_.MeasureTheory.Integrable.integrableOn_comp_sub_coe_Icc {E : Type*}
+    [NormedAddCommGroup E] {f : AddCircle T → E}
+    (hf : Integrable f haarAddCircle) (x : AddCircle T) (a : ℝ) :
+    IntegrableOn (fun t : ℝ ↦ f (x - t)) (Icc a (a + T)) :=
+  AddCircle.integrableOn_comp_coe_Icc (hf.comp_sub_left x) a
 
 /-- A property that holds almost everywhere on `AddCircle T` for the normalized Haar measure holds
 at the image of almost every point of each closed period `[a, a + T]` of the real line. -/

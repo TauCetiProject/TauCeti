@@ -32,7 +32,9 @@ of the expansion are an upper bound on `(-π, π)`: `x cot x ≤ 1 - x²/3`
 powers of cosecant, such as those in the weighted Hilbert inequality.
 
 For `|x| ≤ π/2` the non-strict bound holds in absolute value, `|cot x| ≤ |x|⁻¹`
-(`Real.abs_cot_le_inv_abs`), since both sides are even and `cot` is nonnegative on `[0, π/2]`.
+(`Real.abs_cot_le_inv_abs`), and `cot x` lies within `|x|/2` of `x⁻¹` (`Real.abs_cot_sub_inv_le`),
+since both sides are even and `cot` is nonnegative on `[0, π/2]`. At `x = π t` with `|t| ≤ 1/2`,
+`2 ≤ π` yields `|cot (π t)| ≤ (2|t|)⁻¹` (`Real.abs_cot_pi_mul_le`).
 This bound sharpens a lemma of the closed Tau Ceti PR #62527 by bjbraams
 (<https://github.com/TauCetiProject/TauCeti/pull/62527>).
 -/
@@ -106,6 +108,15 @@ theorem abs_cot_sub_inv_le {x : ℝ} (hx : |x| ≤ π / 2) : |cot x - x⁻¹| �
   have hle : cot x ≤ x⁻¹ := cot_le_inv hx₀ (by linarith [pi_pos])
   have hge : x⁻¹ - x / 2 ≤ cot x := inv_sub_div_two_le_cot hxpos hx
   exact abs_le.2 ⟨by linarith, by linarith⟩
+
+/-- For `|t| ≤ 1/2`, `|cot (π * t)| ≤ (2 * |t|)⁻¹`, since `|cot (π * t)| ≤ (π * |t|)⁻¹` and
+`2 ≤ π`. At `t = 0` both sides are `0`. -/
+theorem abs_cot_pi_mul_le {t : ℝ} (ht : |t| ≤ 1 / 2) : |cot (π * t)| ≤ (2 * |t|)⁻¹ := by
+  have habs : |π * t| = π * |t| := by rw [abs_mul, abs_of_pos pi_pos]
+  refine (abs_cot_le_inv_abs (by rw [habs]; nlinarith [pi_pos])).trans ?_
+  rw [habs, mul_inv, mul_inv]
+  gcongr
+  exact two_le_pi
 
 /-- At a cut radius `π δ / 2` with `0 < δ ≤ 2`, the cotangent bound `cot y ≤ 1 / y` gives
 `(2 / π) cot (π δ / 2) ≤ 4 / (π² δ)`. -/

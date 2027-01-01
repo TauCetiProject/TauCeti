@@ -173,15 +173,6 @@ theorem measurableSet_setOf_lt_abs_and_abs_le (ε : ℝ) :
   (measurableSet_lt measurable_const continuous_abs.measurable).inter
     (measurableSet_le continuous_abs.measurable measurable_const)
 
-/-- The kernel is at most `(2 |t|)⁻¹` on `|t| ≤ 1/2`: `|cot (π t)| ≤ (π |t|)⁻¹` and `2 ≤ π`. -/
-theorem abs_cot_pi_mul_le {t : ℝ} (ht : |t| ≤ 1 / 2) :
-    |Real.cot (π * t)| ≤ (2 * |t|)⁻¹ := by
-  have habs : |π * t| = π * |t| := by rw [abs_mul, abs_of_pos Real.pi_pos]
-  refine (Real.abs_cot_le_inv_abs (by rw [habs]; nlinarith [Real.pi_pos])).trans ?_
-  rw [habs, mul_inv, mul_inv]
-  gcongr
-  exact Real.two_le_pi
-
 /-- For `ε > 0`, a function `h` integrable on `[-1/2, 1/2]` stays integrable against the kernel
 `cot (π t)` on `ε < |t| ≤ 1/2`, where `|cot (π t)| ≤ (2ε)⁻¹`. -/
 private theorem integrableOn_cot_smul {h : ℝ → E} (hh : IntegrableOn h (Icc (-(1 / 2)) (1 / 2)))
@@ -191,25 +182,7 @@ private theorem integrableOn_cot_smul {h : ℝ → E} (hh : IntegrableOn h (Icc 
     (2 * ε)⁻¹ (by fun_prop : Measurable _).aestronglyMeasurable
     (ae_restrict_of_forall_mem (measurableSet_setOf_lt_abs_and_abs_le ε) fun t ht ↦ ?_)
   rw [Real.norm_eq_abs]
-  exact (abs_cot_pi_mul_le ht.2).trans (by gcongr; exact ht.1.le)
-
-omit [NormedSpace ℝ E] in
-/-- For `f` integrable on the circle, `t ↦ f (x + t)` is integrable on `[-1/2, 1/2]`. -/
-private theorem integrableOn_comp_add_coe (hf : Integrable f AddCircle.haarAddCircle)
-    (x : AddCircle (1 : ℝ)) :
-    IntegrableOn (fun t : ℝ ↦ f (x + t)) (Icc (-(1 / 2)) (1 / 2)) := by
-  have := AddCircle.integrableOn_comp_coe_Icc (hf.comp_add_left x) (-(1 / 2))
-  norm_num at this
-  exact this
-
-omit [NormedSpace ℝ E] in
-/-- For `f` integrable on the circle, `t ↦ f (x - t)` is integrable on `[-1/2, 1/2]`. -/
-theorem integrableOn_comp_sub_coe (hf : Integrable f AddCircle.haarAddCircle)
-    (x : AddCircle (1 : ℝ)) :
-    IntegrableOn (fun t : ℝ ↦ f (x - t)) (Icc (-(1 / 2)) (1 / 2)) := by
-  have := AddCircle.integrableOn_comp_coe_Icc (hf.comp_sub_left x) (-(1 / 2))
-  norm_num at this
-  exact this
+  exact (Real.abs_cot_pi_mul_le ht.2).trans (by gcongr; exact ht.1.le)
 
 /-- For integrable `f` and `ε > 0`, the integrand `t ↦ cot (π t) • f (x - t)` of the truncated
 conjugate function is integrable on the truncation domain `ε < |t| ≤ 1/2`. -/
@@ -217,7 +190,10 @@ theorem integrableOn_cot_smul_comp_sub (hf : Integrable f AddCircle.haarAddCircl
     (x : AddCircle (1 : ℝ)) {ε : ℝ} (hε : 0 < ε) :
     IntegrableOn (fun t : ℝ ↦ Real.cot (π * t) • f (x - (t : AddCircle (1 : ℝ))))
       {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2} :=
-  integrableOn_cot_smul (integrableOn_comp_sub_coe hf x) hε
+  integrableOn_cot_smul (by
+    have h := hf.integrableOn_comp_sub_coe_Icc x (-(1 / 2))
+    norm_num at h
+    exact h) hε
 
 /-! ### Almost-everywhere congruence -/
 
@@ -291,6 +267,13 @@ theorem hasCircleConjugateAt_zero (x : AddCircle (1 : ℝ)) :
 theorem circleConjugate_zero (x : AddCircle (1 : ℝ)) :
     circleConjugate (0 : AddCircle (1 : ℝ) → E) x = 0 :=
   circleConjugate_const 0 x
+
+/-- In a space that is not complete every Bochner integral is `0`, and so is every principal
+value. -/
+theorem hasCircleConjugateAt_zero_of_not_completeSpace (hE : ¬CompleteSpace E)
+    (f : AddCircle (1 : ℝ) → E) (x : AddCircle (1 : ℝ)) : HasCircleConjugateAt f 0 x := by
+  simp [hasCircleConjugateAt_iff, circleConjugateTruncated_def,
+    integral_of_not_completeSpace hE]
 
 @[simp]
 theorem circleConjugateTruncated_neg (f : AddCircle (1 : ℝ) → E) (ε : ℝ) (x : AddCircle (1 : ℝ)) :
@@ -438,7 +421,7 @@ private theorem norm_cot_smul_sub_le_of_holderOnWith {δ : ℝ} {C r : ℝ≥0}
     rw [Real.dist_eq, abs_of_neg (by linarith [ht.1])]
     ring
   rw [h2t, AddCircle.coe_neg, ← sub_eq_add_neg, dist_eq_norm] at hd
-  have hcot := abs_cot_pi_mul_le (t := t) (by rwa [abs_of_pos ht.1])
+  have hcot := Real.abs_cot_pi_mul_le (t := t) (by rwa [abs_of_pos ht.1])
   rw [abs_of_pos ht.1] at hcot
   rw [norm_smul, Real.norm_eq_abs]
   calc |Real.cot (π * t)| * ‖f (x - t) - f (x + t)‖ ≤ (2 * t)⁻¹ * (C * (2 * t) ^ (r : ℝ)) :=
@@ -459,7 +442,11 @@ theorem hasCircleConjugateAt_of_holderOnWith (hf : Integrable f AddCircle.haarAd
       (f (x - (t : AddCircle (1 : ℝ))) - f (x + (t : AddCircle (1 : ℝ))))) x := by
   refine hasCircleConjugateAt_of_integrableOn hf ?_
   have hδ₀ : 0 < min δ (1 / 2) := lt_min hδ (by norm_num)
-  have hsub := (integrableOn_comp_sub_coe hf x).sub (integrableOn_comp_add_coe hf x)
+  have hsub : IntegrableOn (fun t : ℝ ↦ f (x - t) - f (x + t)) (Icc (-(1 / 2)) (1 / 2)) := by
+    have h1 := hf.integrableOn_comp_sub_coe_Icc x (-(1 / 2))
+    have h2 := hf.integrableOn_comp_add_coe_Icc x (-(1 / 2))
+    norm_num at h1 h2
+    exact h1.sub h2
   rw [← Ioo_union_Icc_eq_Ioc hδ₀ (min_le_right _ _)]
   refine IntegrableOn.union ?_ ((integrableOn_cot_smul hsub (half_pos hδ₀)).mono_set
     fun t ht ↦ ?_)

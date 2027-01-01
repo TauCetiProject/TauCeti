@@ -38,6 +38,34 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {L : E} {x : ℝ}
 
+/-- Splitting the centred single truncation at an outer radius `R ≥ ε` into the doubly truncated
+integral over `ε < |t| < R` and the tail over `R ≤ |t|`. -/
+theorem hilbertTruncated_eq_integral_hilbertKernel_add {ε R : ℝ} (hεR : ε ≤ R)
+    (hf : IntegrableOn (fun t ↦ (Real.pi * t)⁻¹ • f (x - t)) {t : ℝ | ε < |t|}) :
+    hilbertTruncated f ε x =
+      (∫ t in {t : ℝ | ε < |t| ∧ |t| < R}, (Real.pi * t)⁻¹ • f (x - t)) +
+        ∫ t in {t : ℝ | R ≤ |t|}, (Real.pi * t)⁻¹ • f (x - t) := by
+  rcases hεR.eq_or_lt with rfl | hεR
+  · have hempty : {t : ℝ | ε < |t| ∧ |t| < ε} = ∅ := by
+      ext t; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_and, not_lt]
+      exact le_of_lt
+    have hae : {t : ℝ | ε < |t|} =ᵐ[volume] {t : ℝ | ε ≤ |t|} := by
+      rw [ae_eq_set]
+      refine ⟨measure_mono_null (fun _ (ht : ε < |_| ∧ ¬ε ≤ |_|) ↦ ht.2 ht.1.le) measure_empty,
+        measure_mono_null (t := {ε, -ε}) (fun t (ht : ε ≤ |t| ∧ ¬ε < |t|) ↦ ?_)
+          (Set.Finite.measure_zero (by simp) _)⟩
+      exact eq_or_eq_neg_of_abs_eq (le_antisymm (not_lt.1 ht.2) ht.1)
+    rw [hilbertTruncated_eq_integral_hilbertKernel, hempty, setIntegral_empty, zero_add,
+      setIntegral_congr_set hae]
+  · have hset : {t : ℝ | ε < |t|} = {t : ℝ | ε < |t| ∧ |t| < R} ∪ {t : ℝ | R ≤ |t|} := by
+      ext t; simp only [mem_ofPred_eq, mem_union]; grind
+    have hdisj : Disjoint {t : ℝ | ε < |t| ∧ |t| < R} {t : ℝ | R ≤ |t|} :=
+      disjoint_left.2 fun t (ht : ε < |t| ∧ |t| < R) ht' ↦ ht.2.not_ge ht'
+    rw [hset] at hf
+    rw [hilbertTruncated_eq_integral_hilbertKernel, hset, setIntegral_union hdisj
+      (measurableSet_le measurable_const (by fun_prop)) (hf.mono_set subset_union_left)
+      (hf.mono_set subset_union_right)]
+
 /-- **One cutoff or two.** If the truncated integrals of `f` at `x` converge absolutely for all
 small `ε > 0`, then the principal value of the Hilbert transform exists at `x` and equals `L` if
 and only if the doubly truncated integrals `∫_{ε < |t| < R} f (x - t) / (π t) dt` tend to `L` as
@@ -64,17 +92,7 @@ theorem hasHilbertTransformAt_iff_tendsto_integral_hilbertKernel
     filter_upwards [prod_mem_prod (hf.and (Ioo_mem_nhdsGT zero_lt_one))
       (eventually_ge_atTop (1 : ℝ))] with r hr
     obtain ⟨⟨hint, hr₁⟩, hr₂ : 1 ≤ r.2⟩ := hr
-    have hset : {t : ℝ | r.1 < |t|} = {t : ℝ | r.1 < |t| ∧ |t| < r.2} ∪ {t : ℝ | r.2 ≤ |t|} := by
-      ext t
-      have := hr₁.2.trans_le hr₂
-      simp only [mem_ofPred_eq, mem_union]
-      grind
-    have hdisj : Disjoint {t : ℝ | r.1 < |t| ∧ |t| < r.2} {t : ℝ | r.2 ≤ |t|} :=
-      disjoint_left.2 fun t (ht : r.1 < |t| ∧ |t| < r.2) ht' ↦ ht.2.not_ge ht'
-    rw [hset] at hint
-    rw [hilbertTruncated_eq_integral_hilbertKernel, hset, setIntegral_union hdisj
-      (measurableSet_le measurable_const (by fun_prop)) (hint.mono_set subset_union_left)
-      (hint.mono_set subset_union_right)]
+    exact hilbertTruncated_eq_integral_hilbertKernel_add (hr₁.2.trans_le hr₂).le hint
   rw [hasHilbertTransformAt_iff_tendsto]
   constructor
   · intro h
