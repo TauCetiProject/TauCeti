@@ -157,8 +157,7 @@ theorem isSemisimpleHom_iff {φ : Γ →* LGroup ρ K} : IsSemisimpleHom φ ↔
       (algebraicComp φ V).IsSemisimpleRepresentation :=
   .rfl
 
-/-- **Conjugation preserves and reflects semisimple homomorphisms**: a conjugate homomorphism gives
-equivalent representations. -/
+/-- **Conjugation preserves and reflects semisimple homomorphisms.** -/
 @[simp]
 theorem isSemisimpleHom_conj_iff {φ : Γ →* LGroup ρ K} (x : LGroup ρ K) :
     IsSemisimpleHom ((MulAut.conj x : LGroup ρ K →* LGroup ρ K).comp φ) ↔ IsSemisimpleHom φ := by
@@ -168,8 +167,7 @@ theorem isSemisimpleHom_conj_iff {φ : Γ →* LGroup ρ K} (x : LGroup ρ K) :
       φ.isSemisimpleRepresentation_comp_conj_iff x (representation ρ K V)
 
 /-- **Functoriality in `G`.** The homomorphism of L-groups given by a `Q`-equivariant homomorphism
-`G → G'` preserves semisimple homomorphisms: a representation of `G' ⋊ Q` pulls back to one of
-`G ⋊ Q`. -/
+`G → G'` preserves semisimple homomorphisms. -/
 theorem IsSemisimpleHom.map {φ : Γ →* LGroup ρ K} (hφ : IsSemisimpleHom φ)
     {H' : _root_.CommHopfAlgCat.{u} k} {ρ' : Q →* Aut H'} {f : H' ⟶ H}
     (h : ∀ q, (ρ' q).asIso.hom ≫ f = f ≫ (ρ q).asIso.hom) :

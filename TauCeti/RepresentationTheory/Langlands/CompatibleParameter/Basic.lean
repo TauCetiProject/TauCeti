@@ -21,11 +21,12 @@ import TauCeti.RepresentationTheory.Langlands.LGroup.ConjugacyDescent
 # Compatible global parameters over a function field
 
 Let `F` be a function field over a finite field `𝔽`, let `E/F` be a normal extension, usually an
-algebraic closure, and let `W_F` be the Weil group of `F` with its Weil topology. Let a finite group
-`Q` act on an affine group `G` over a commutative ring `k`, usually a field, and let `η : W_F → Q`
-be a continuous homomorphism. Let `K` be a field over `k`. In the application `k` is an algebraic
-closure of `ℚ`, `K` is an algebraic closure of `ℚ_ℓ` with a fixed embedding of `k`, `G` is the dual
-group of a reductive group over `F`, and `G ⋊ Q` is a finite form of its L-group.
+algebraic closure, in which the algebraic closure of `𝔽` is infinite, and let `W_F` be the Weil
+group of `F` with its Weil topology. Let a finite group `Q` act on an affine group `G` over a
+commutative ring `k`, usually a field, and let `η : W_F → Q` be a continuous homomorphism. Let `K`
+be a field over `k`. In the application `k` is an algebraic closure of `ℚ`, `K` is an algebraic
+closure of `ℚ_ℓ` with a fixed embedding of `k`, `G` is the dual group of a reductive group over `F`,
+and `G ⋊ Q` is a finite form of its L-group.
 
 Let `S` be a set of places of `F`, and let `s P` be a conjugacy class of `G(k) ⋊ Q` for each place
 `P`. In the application `s P` is, for `P` outside `S`, the Satake class of the local component at
@@ -53,9 +54,9 @@ element of `G(K)`. The values of `s` at the places in `S` play no role.
 
 The condition compares classes over `k` with classes over `K`, so it can only be stated for classes
 that are defined over `k`. If `k` and `K` are algebraically closed, then
-`TauCeti.Langlands.exists_isCompatibleParameter_iff` says when a given `φ` is compatible with some
-family: the elements `φ(Frob_P)` must be semisimple, and their eigenvalues on one faithful
-representation of `G ⋊ Q` must lie in `k`.
+`TauCeti.Langlands.exists_isCompatibleParameter_iff` says when a continuous semisimple `φ` over `η`
+which is unramified outside `S` is compatible with some family: the elements `φ(Frob_P)` must be
+semisimple, and their eigenvalues on one faithful representation of `G ⋊ Q` must lie in `k`.
 
 If `k` is algebraically closed and `G` is of finite type, then a family with which `φ` is compatible
 is unique outside `S` (`TauCeti.Langlands.IsCompatibleParameter.eqOn`). In the other direction the
@@ -167,8 +168,8 @@ variable {R : Type*} [CommSemiring R] [TopologicalSpace R] [Algebra R K]
 
 /-! ### One Frobenius element at each place -/
 
-/-- **It suffices to test one Frobenius element at each place** outside `S`: the other ones have
-conjugate values, because `φ` is unramified outside `S`. -/
+/-- **It suffices to test one Frobenius element at each place** outside `S`, for a continuous
+semisimple homomorphism over `η` which is unramified outside `S`. -/
 theorem of_exists_hasLocalDegree (hη : ∀ w, (φ w).right = η w)
     (hcont : ∀ a : H, FGContinuousOnCompacts R fun w ↦ (φ w).left.ofConv a)
     (hss : IsSemisimpleHom φ) (hunr : ∀ P ∉ S, ∀ i, WeilGroup.HasLocalDegree P i 1 → φ i = 1)
@@ -229,8 +230,8 @@ theorem isConj_mapValue (h : IsCompatibleParameter R η S s φ) {P : Place 𝔽 
 
 /-! ### Conjugation -/
 
-/-- **Conjugation by a point of `G` over `K`** preserves compatible parameters, if `Q` is discrete.
-Then `η` is locally constant. -/
+/-- **Conjugation by a point of `G` over `K`** preserves compatible parameters, if `Q` is
+discrete. -/
 theorem conj [DiscreteTopology Q] (h : IsCompatibleParameter R η S s φ)
     (g : WithConv (H →ₐ[k] K)) :
     IsCompatibleParameter R η S s

@@ -13,8 +13,8 @@ public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.LocalMap.FunctionF
 
 Let `F` be a function field over a finite field `k`, let `E/F` be a normal extension, usually an
 algebraic closure, and let `P` be a place of `F` with finite residue field. An embedding `j` of `E`
-into an algebraic closure of the completion `F_P`, that is, a place of `E` above `P`, gives the
-local Weil map `W_{F_P} → W_F`. Its image is the Weil group of the place `j`.
+into an algebraic closure of the completion `F_P`, which determines a place of `E` above `P`, gives
+the local Weil map `W_{F_P} → W_F`.
 
 Let `m` be an integer. An element `u` of `W_F` has local degree `m` at `P` if, for some `j`, it is
 the image of an element of `W_{F_P}` that acts on the residue field as the `m`-th power of the
@@ -126,7 +126,7 @@ theorem HasLocalDegree.inv (h : HasLocalDegree P u n) : HasLocalDegree P u⁻¹ 
 theorem hasLocalDegree_inv_iff : HasLocalDegree P u⁻¹ n ↔ HasLocalDegree P u n⁻¹ :=
   ⟨fun h ↦ by simpa only [inv_inv] using h.inv, fun h ↦ by simpa only [inv_inv] using h.inv⟩
 
-/-- Conjugation does not change the local degree: it changes the embedding. -/
+/-- Conjugation does not change the local degree. -/
 theorem HasLocalDegree.conj (h : HasLocalDegree P u n) (v : WeilGroup k F E) :
     HasLocalDegree P (v * u * v⁻¹) n := by
   obtain ⟨j, w, hw, rfl⟩ := h

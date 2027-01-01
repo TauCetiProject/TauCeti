@@ -16,19 +16,25 @@ import TauCeti.GroupTheory.SemidirectProduct
 /-!
 # Compatible parameters that factor through the degree
 
-Let `F` be a function field over a finite field `𝔽` with Weil group `W_F`, and let a finite group
-`Q` act on an affine group `G` over a commutative ring `k`, usually a field. An element `x` of
+Let `F` be a function field over a finite field `𝔽`, let `W_F` be its Weil group, formed in a normal
+extension `E` of `F` in which the algebraic closure of `𝔽` is infinite, and let a finite group `Q`
+act on an affine group `G` over a commutative ring `k`, usually a field. An element `x` of
 `G(k) ⋊ Q` gives the homomorphism `w ↦ x ^ deg w` from `W_F` to `G(K) ⋊ Q`, for every commutative
 algebra `K` over `k` (`TauCeti.Langlands.degreeParameter`). Here `deg w` is an integer; in Lean it
-is `(TauCeti.WeilGroup.degree 𝔽 F E w).toAdd`. If `K` is a field and `x` is semisimple
-over `K`, this is a compatible global parameter, unramified at all places, whose class at a place
-`P` is that of `x ^ deg P`.
+is `(TauCeti.WeilGroup.degree 𝔽 F E w).toAdd`. If `K` is a field and `x` is semisimple over `K`,
+this is a compatible global parameter, unramified at all places, whose class at a place `P` is that
+of `x ^ deg P`.
 
-For example, let `G` be `SL₂`, the dual group of `PGL₂`, and let `v ∈ k` be a square root of the
-number `q` of elements of `𝔽`. The element `x = diag(v, v⁻¹)` gives a parameter with the class of
-`diag(v ^ deg P, v ^ (- deg P))` at `P`. The residue field at `P` has `q_P = q ^ deg P` elements, by
-`TauCeti.Place.natCard_residueField`, so this is the class of `diag(q_P ^ (1/2), q_P ^ (-1/2))`,
-which is the Satake class at `P` of the trivial representation of `PGL₂`.
+For example, let `G` be `SL₂`, the dual group of `PGL₂`, and let `v` be a unit of `k`. The element
+`x = diag(v, v⁻¹)` gives a parameter with the class of `diag(v ^ deg P, v ^ (- deg P))` at `P`. Let
+`k` be an algebraic closure of `ℚ`, and let `v` be a square root of the number `q` of elements of
+`𝔽`. The residue field at `P` has `q_P = q ^ deg P` elements, by
+`TauCeti.Place.natCard_residueField`, so `v ^ deg P` is a square root of `q_P`. The Satake
+isomorphism of `PGL₂` at `P` depends on the choice of such a square root. If it is normalized by
+`v ^ deg P` at each `P`, then the class above is the Satake class at `P` of the trivial
+representation of `PGL₂`. With the normalization fixed, the other square root `-v` of `q` gives
+instead the Satake classes of the character `χ ∘ det`, where `χ` is the unramified quadratic
+character with value `(-1) ^ deg P` at the uniformizers of `F_P`.
 
 ## Main definitions
 
@@ -127,8 +133,10 @@ theorem isCompatibleParameter_degreeParameter (R : Type*) [CommSemiring R] [Topo
     simp [ConjClasses.map_mk]
 
 /-- **The parameter of `diag(v, v⁻¹)` in `SL₂`** is a compatible global parameter for the classes of
-`diag(v ^ deg P, v ^ (- deg P))`. If `v` is a square root of the number of elements of `𝔽`, these
-are the Satake classes of the trivial representation of `PGL₂`. -/
+`diag(v ^ deg P, v ^ (- deg P))`. Here `Q` acts trivially on `SL₂`. If `v` is the square root of the
+number of elements of `𝔽` that normalizes the Satake isomorphisms, these are the Satake classes of
+the trivial representation of `PGL₂`; see the introduction to this file for the other square
+root. -/
 theorem isCompatibleParameter_degreeParameter_specialLinear (R : Type*) [CommSemiring R]
     [TopologicalSpace R] [Algebra R K] (v : kˣ) :
     IsCompatibleParameter (ρ := (1 : Q →* Aut (SpecialLinear.coordinateHopfAlgebra k 2))) R
