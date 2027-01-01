@@ -9,6 +9,10 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.InvariantLattic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.NewtonPolygon.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.NewtonPolygon.CyclicBasis
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
+import Mathlib.CategoryTheory.Preadditive.Biproducts
+import Mathlib.Order.CountableDenseLinearOrder
+import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
 import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Quotient
 import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Splitting
 
@@ -63,20 +67,6 @@ local notation "σ" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofA
 local notation "Diff" => FrobeniusModuleCat (σ : K →+* K)
 local notation "D" => SkewMonoidAlgebra K (Multiplicative ℤ)
 
-private def restrictQuotEquivK {P : D} {M : Diff}
-    (φ : (D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj M) :
-    (D ⧸ Ideal.span {P}) ≃ₗ[K] M.carrier :=
-  ({ φ.toAddEquiv with
-      map_smul' := fun a x ↦ by
-        have ha : a • (1 : D) = singleOneRingHom a := by
-          rw [one_def, smul_single, smul_eq_mul, mul_one]; simp [singleOneRingHom]
-        rw [ModuleCat.restrictScalars.smul_def']
-        exact (congrArg φ (by rw [← ha, smul_assoc, one_smul] :
-          a • x = (singleOneRingHom a : D) • x)).trans (φ.map_smul _ _) } :
-    (D ⧸ Ideal.span {P}) ≃ₗ[K] (ModuleCat.restrictScalars (singleOneRingHom : K →+* D)).obj
-      ((skewLaurentEquivalence K).functor.obj M)).trans
-    M.skewLaurentRestrictScalarsIso.toLinearEquiv.symm
-
 /-- Every cyclically presented difference module over a field admits a cyclic vector. -/
 theorem HasCyclicPresentation.exists_isCyclicVector {M : Diff}
     (hM : M.HasCyclicPresentation) :
@@ -86,10 +76,12 @@ theorem HasCyclicPresentation.exists_isCyclicVector {M : Diff}
   let Q : D := (u : D) * P
   let eQ : (D ⧸ Ideal.span {Q}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj M :=
     (Submodule.quotEquivOfEq _ _ (Ideal.span_singleton_mul_left_unit u.isUnit P)).trans φ
-  let eK := restrictQuotEquivK eQ
+  let eK := (restrictCyclicPresentation eQ).trans
+    M.skewLaurentRestrictScalarsIso.toLinearEquiv.symm
   let b := (quotientSpanBasis (hm.symm ▸ isUnit_one) h0.isUnit hs).map eK
   have heK (y : D ⧸ Ideal.span {Q}) : eK y = M.skewLaurentObjAddEquiv.symm (eQ y) := by
-    simp [eK, restrictQuotEquivK, skewLaurentRestrictScalarsIso_inv_apply]; rfl
+    rw [LinearEquiv.trans_apply, restrictCyclicPresentation_apply]
+    exact M.skewLaurentRestrictScalarsIso_inv_apply (eQ y)
   refine ⟨P.degWidth, eK (Submodule.Quotient.mk 1), IsCyclicVector.of_basis b fun i ↦ ?_⟩
   have hsingle : (Submodule.Quotient.mk (single (ofAdd (i.val : ℤ)) (1 : K)) :
       D ⧸ Ideal.span {Q}) = single (ofAdd (i.val : ℤ)) (1 : K) • Submodule.Quotient.mk 1 := by
@@ -126,13 +118,10 @@ theorem subsingleton_hom_of_disjoint_slopeMultiplicity (v : ShiftInvariantValuat
           exact (mem_newtonSlopes_iff.mp hs₁).ne')
       (by rw [Function.mem_support, slopeMultiplicity_eq_of_cyclicPresentation v hP₂ e₂, neg_neg]
           exact (mem_newtonSlopes_iff.mp hs₂).ne')
-  have := subsingleton_linearMap_quotient_span_of_disjoint_newtonSlopes v.prop hP₁ hdisj'
-  refine ⟨fun f g ↦ (skewLaurentEquivalence K).fullyFaithfulFunctor.map_injective ?_⟩
-  let conj (h : M ⟶ N) : (D ⧸ Ideal.span {P₁}) →ₗ[D] (D ⧸ Ideal.span {P₂}) :=
-    e₂.symm.toLinearMap.comp (((skewLaurentEquivalence K).functor.map h).hom.comp e₁.toLinearMap)
-  apply ModuleCat.hom_ext
-  refine LinearMap.ext fun x ↦ e₂.symm.injective ?_
-  simpa [conj] using LinearMap.congr_fun (Subsingleton.elim (conj f) (conj g)) (e₁.symm x)
+  have hsub := ((LinearEquiv.arrowCongrAddEquiv e₁ e₂).toEquiv.subsingleton_congr).mp
+    (subsingleton_linearMap_quotient_span_of_disjoint_newtonSlopes v.prop hP₁ hdisj')
+  exact (skewLaurentEquivalence K).fullyFaithfulFunctor.homEquiv.subsingleton_congr.mpr
+    (ModuleCat.homEquiv.subsingleton_congr.mpr hsub)
 
 /-! ### Threshold splitting over sequentially complete valuations -/
 
@@ -140,19 +129,13 @@ private theorem exists_threshold_between (S : Multiset ℝ) (c : ℝ) :
     ∃ γ' : ℝ, γ' < c ∧ γ' ∉ S ∧ ∀ s ∈ S, s < c → s < γ' := by
   classical
   let T : Finset ℝ := (S.filter (· < c)).toFinset
-  by_cases hT : T.Nonempty
-  · have hmax := (Multiset.mem_filter.mp (Multiset.mem_toFinset.mp (T.max'_mem hT))).2
-    refine ⟨(T.max' hT + c) / 2, by linarith, fun hm ↦ ?_, fun s hs hsc ↦ ?_⟩
-    · have := T.le_max' _ (Multiset.mem_toFinset.mpr (Multiset.mem_filter.mpr ⟨hm, by linarith⟩))
-      linarith
-    · have := T.le_max' s (Multiset.mem_toFinset.mpr (Multiset.mem_filter.mpr ⟨hs, hsc⟩))
-      linarith
-  · rw [Finset.not_nonempty_iff_eq_empty] at hT
-    exact ⟨c - 1, by linarith, fun hm ↦ by
-      have : c - 1 ∈ T := Multiset.mem_toFinset.mpr (Multiset.mem_filter.mpr ⟨hm, by linarith⟩)
-      simp [hT] at this, fun s hs hsc ↦ by
-      have : s ∈ T := Multiset.mem_toFinset.mpr (Multiset.mem_filter.mpr ⟨hs, hsc⟩)
-      simp [hT] at this⟩
+  obtain ⟨γ', hlo, hhi⟩ := Order.exists_between_finsets T {c} fun x hx y hy ↦ by
+    rw [Finset.mem_singleton.mp hy]
+    exact (Multiset.mem_filter.mp (Multiset.mem_toFinset.mp hx)).2
+  have hlt : γ' < c := hhi c (Finset.mem_singleton_self c)
+  have hgt : ∀ s ∈ S, s < c → s < γ' := fun s hs hsc ↦
+    hlo s (Multiset.mem_toFinset.mpr (Multiset.mem_filter.mpr ⟨hs, hsc⟩))
+  exact ⟨γ', hlt, fun hm ↦ (hgt γ' hm hlt).false, hgt⟩
 
 private theorem slopeMultiplicity_of_inverse_quotient (v : ShiftInvariantValuation K)
     {Q : D} (hQ : Q ≠ 0) (μ : ℝ) :
@@ -164,17 +147,6 @@ private theorem slopeMultiplicity_of_inverse_quotient (v : ShiftInvariantValuati
     ((skewLaurentEquivalence K).counitIso.app
       (ModuleCat.of D (D ⧸ Ideal.span {Q}))).symm.toLinearEquiv μ,
     count_newtonSlopes]
-
-private def skewLaurentInverseBiprodIso (X₁ X₂ : ModuleCat.{u} D) :
-    (skewLaurentEquivalence K).inverse.obj (X₁ ⊞ X₂) ≅
-      (skewLaurentEquivalence K).inverse.obj X₁ ⊞ (skewLaurentEquivalence K).inverse.obj X₂ :=
-  let G := (skewLaurentEquivalence K).inverse
-  { hom := biprod.lift (G.map biprod.fst) (G.map biprod.snd)
-    inv := biprod.desc (G.map biprod.inl) (G.map biprod.inr)
-    hom_inv_id := by
-      rw [biprod.lift_desc, ← G.map_comp, ← G.map_comp, ← G.map_add, biprod.total, G.map_id]
-    inv_hom_id := by
-      apply biprod.hom_ext <;> apply biprod.hom_ext' <;> simp [G] }
 
 section Complete
 
@@ -205,8 +177,10 @@ theorem exists_iso_biprod_of_threshold (M : Diff) (hM : M.HasCyclicPresentation)
   let eD : F.functor.obj M ≅ X₁ ⊞ X₂ :=
     (e.symm.trans (eSplit.trans (LinearEquiv.prodComm D _ _))).toModuleIso ≪≫
       (ModuleCat.biprodIsoProd X₁ X₂).symm
+  have : PreservesBinaryBiproduct X₁ X₂ F.inverse :=
+    preservesBinaryBiproduct_of_preservesBinaryProduct F.inverse
   refine ⟨M₁, M₂, h₁, h₂,
-    ⟨F.unitIso.app M ≪≫ F.inverse.mapIso eD ≪≫ skewLaurentInverseBiprodIso X₁ X₂⟩,
+    ⟨F.unitIso.app M ≪≫ F.inverse.mapIso eD ≪≫ F.inverse.mapBiprod X₁ X₂⟩,
     fun μ ↦ ?_, fun μ ↦ ?_⟩
   · rw [slopeMultiplicity_of_inverse_quotient v hQ'ne μ, hQ'sl, Multiset.count_filter,
       slopeMultiplicity_eq_of_cyclicPresentation v hP e μ, ← count_newtonSlopes]
@@ -288,11 +262,8 @@ theorem slopeMultiplicity_eq_zero_of_hasInvariantLattice
   by_contra hne
   obtain ⟨M_eq, M_lt, M_gt, h_eq, _, _, ⟨e⟩, hs_eq, _, _⟩ :=
     exists_iso_slope_compl v hcomplete M hM μ
-  let π : M ⟶ M_eq := e.hom ≫ biprod.fst
-  have hsurj : Function.Surjective π.hom.f := fun y ↦
-    ⟨(biprod.inl ≫ e.inv).hom.f y, by
-      simp [π, ← ModuleCat.comp_apply, ← comp_hom_f, Category.assoc]⟩
-  obtain ⟨b, B, hB⟩ := (hL.of_surjective π hsurj).exists_systemMatrix_eq_map hρ
+  obtain ⟨b, B, hB⟩ := (hL.of_surjective (e.hom ≫ biprod.fst)
+    (surjective_hom_f_of_epi (e.hom ≫ biprod.fst))).exists_systemMatrix_eq_map hρ
   have hu : IsUnit B.val.det := (Matrix.isUnit_iff_isUnit_det B.val).mp B.isUnit
   have hdet_val : v.val (M_eq.systemMatrix b).val.det = 0 := by
     rw [hB, Matrix.GeneralLinearGroup.map, Units.coe_map, RingHom.coe_toMonoidHom,
@@ -302,16 +273,7 @@ theorem slopeMultiplicity_eq_zero_of_hasInvariantLattice
       rw [← v.val.map_mul, ← map_mul, hu.mul_val_inv, map_one, v.val.map_one]
     have h1 := hvR B.val.det
     have h2 := hvR (hu.unit⁻¹ : Rˣ).val
-    cases ha : v.val (algebraMap R K B.val.det) with
-    | top => rw [ha, top_add] at hmul; exact absurd hmul WithTop.top_ne_coe
-    | coe a =>
-      cases hc : v.val (algebraMap R K (hu.unit⁻¹ : Rˣ).val) with
-      | top => rw [ha, hc, add_top] at hmul; exact absurd hmul WithTop.top_ne_coe
-      | coe c =>
-        rw [ha, hc, ← WithTop.coe_add, ← WithTop.coe_zero, WithTop.coe_eq_coe] at hmul
-        rw [ha, ← WithTop.coe_zero, WithTop.coe_le_coe] at h1
-        rw [hc, ← WithTop.coe_zero, WithTop.coe_le_coe] at h2
-        exact WithTop.coe_eq_coe.mpr (by linarith)
+    exact ((add_eq_zero_iff_of_nonneg_left h1 h2).mp hmul).1
   have hdeg0 : M_eq.newtonDegree v h_eq = 0 := by
     rw [newtonDegree_eq_neg_untop₀_valuation_det_systemMatrix_of_hasCyclicPresentation v h_eq b,
       hdet_val, WithTop.untop₀_zero, neg_zero]

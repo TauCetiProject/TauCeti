@@ -117,6 +117,27 @@ theorem exists_rat_eq_and_den_dvd_of_slopeMultiplicity_ne_zero
     hint hμ
   exact ⟨-q, by push_cast; linarith, by simpa [Rat.neg_den] using hdvd⟩
 
+/-- Restricting scalars along `singleOneRingHom : K →+* D` turns a `D`-linear cyclic
+presentation into a `K`-linear equivalence onto the scalar-restricted skew Laurent module. -/
+def restrictCyclicPresentation {P : D} {M : Diff}
+    (φ : (D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj M) :
+    (D ⧸ Ideal.span {P}) ≃ₗ[K] (ModuleCat.restrictScalars (singleOneRingHom : K →+* D)).obj
+      ((skewLaurentEquivalence K).functor.obj M) :=
+  { φ.toAddEquiv with
+    map_smul' := fun a x ↦ by
+      have ha : a • (1 : D) = singleOneRingHom a := by
+        rw [one_def, smul_single, smul_eq_mul, mul_one]
+        simp [singleOneRingHom]
+      rw [ModuleCat.restrictScalars.smul_def']
+      exact (congrArg φ (by rw [← ha, smul_assoc, one_smul] :
+        a • x = (singleOneRingHom a : D) • x)).trans (φ.map_smul _ _) }
+
+@[simp]
+theorem restrictCyclicPresentation_apply {P : D} {M : Diff}
+    (φ : (D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj M)
+    (x : D ⧸ Ideal.span {P}) :
+    restrictCyclicPresentation φ x = φ x := (rfl)
+
 end Defs
 
 /-! ### Presentation independence -/
@@ -216,19 +237,6 @@ theorem newtonDegree_eq_zero_of_subsingleton (v : ShiftInvariantValuation K)
   simp [newtonDegree_def]
 
 /-! ### Rank sum and determinant formula -/
-
-private noncomputable def restrictCyclicPresentation {P : D} {M : Diff}
-    (φ : (D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj M) :
-    (D ⧸ Ideal.span {P}) ≃ₗ[K] (ModuleCat.restrictScalars (singleOneRingHom : K →+* D)).obj
-      ((skewLaurentEquivalence K).functor.obj M) :=
-  { φ.toAddEquiv with
-    map_smul' := fun a x ↦ by
-      have ha : a • (1 : D) = singleOneRingHom a := by
-        rw [one_def, smul_single, smul_eq_mul, mul_one]
-        simp [singleOneRingHom]
-      rw [ModuleCat.restrictScalars.smul_def']
-      exact (congrArg φ (by rw [← ha, smul_assoc, one_smul] :
-        a • x = (singleOneRingHom a : D) • x)).trans (φ.map_smul _ _) }
 
 omit [MulSemiringAction (Multiplicative ℤ) K] in
 private theorem finsum_newtonSlopeMultiplicity_neg (P : D) (v : AddValuation K (WithTop ℝ)) :

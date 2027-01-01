@@ -245,17 +245,9 @@ theorem not_isOfFinOrder_rescaleAction_one {q : 𝕜ˣ} (hq : ¬ IsOfFinOrder q)
   let := rescaleAction q
   intro hfin
   obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_pow_eq_one.mp hfin
-  have hpow_apply (k : ℕ) (f : K) :
-      ((MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (Multiplicative.ofAdd 1)) ^ k) f =
-        rescale (q ^ k) f := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ', pow_succ', RingAut.mul_apply, ih,
-        MulSemiringAction.toRingEquiv_apply_apply, rescaleAction_smul, toAdd_ofAdd, zpow_one,
-        map_mul, AlgEquiv.mul_apply]
   have he := congrArg (fun e : K ≃+* K ↦ e (coordinate (0 : 𝕜))) hpow
-  rw [hpow_apply, rescale_coordinate, RingAut.one_apply] at he
+  rw [← map_pow, MulSemiringAction.toRingEquiv_apply_apply, rescaleAction_smul, toAdd_pow,
+    toAdd_ofAdd, nsmul_eq_mul, mul_one, zpow_natCast, rescale_coordinate, RingAut.one_apply] at he
   have h1 : algebraMap 𝕜 K ((q ^ n : 𝕜ˣ) : 𝕜) = 1 :=
     mul_right_cancel₀ (coordinate_ne_zero (0 : 𝕜)) (by simpa using he)
   exact hq (isOfFinOrder_iff_pow_eq_one.mpr

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.NewtonPolygon.Splittin
 public import TauCeti.Analysis.Meromorphic.RegularSingular
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Operations
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.LaurentSeries.Valuation.Rescale
 
@@ -136,29 +137,23 @@ private theorem hasInvariantLattice_extendScalars_laurentSeries (q : ℂˣ) :
         ((meromorphicGerms.mem_orderGE _ 0).mpr (mem_range_toMeromorphicGerms_iff_order_nonneg.mp
           ⟨x, by rw [← algebraMap_meromorphicGerms]⟩)) k hk
     exact hr
-  let e := RingEquiv.ofBijective (algebraMap ℂ⟦X⟧ ℂ⸨X⸩).rangeRestrict
-    ⟨fun x y hxy ↦ HahnSeries.ofPowerSeries_injective (congrArg Subtype.val hxy),
-      (algebraMap ℂ⟦X⟧ ℂ⸨X⸩).rangeRestrict_surjective⟩
-  let ψ : O →+* ℂ⟦X⟧ := e.symm.toRingHom.comp ((f.comp (algebraMap O K)).codRestrict _ hmem)
-  have hψ (x : O) : algebraMap ℂ⟦X⟧ ℂ⸨X⸩ (ψ x) = f (algebraMap O K x) :=
-    congrArg Subtype.val (e.apply_symm_apply ⟨f (algebraMap O K x), hmem x⟩)
   let : Algebra K ℂ⸨X⸩ := f.toAlgebra
-  refine hasInvariantLattice_of_systemMatrix_eq_map
-    (semiconj_algebraMap_powerSeriesRescaleEquiv q) (b.baseChange ℂ⸨X⸩)
-    (Matrix.GeneralLinearGroup.map ψ A) ?_
-  calc ((extendScalars f h).obj M).systemMatrix (b.baseChange ℂ⸨X⸩)
-      = Matrix.GeneralLinearGroup.map f (M.systemMatrix b) :=
-        systemMatrix_extendScalars (M := M) b f h
-    _ = Matrix.GeneralLinearGroup.map f (Matrix.GeneralLinearGroup.map (algebraMap O K) A) :=
-        congrArg (Matrix.GeneralLinearGroup.map f) hA
-    _ = Matrix.GeneralLinearGroup.map (f.comp (algebraMap O K)) A :=
-        (MonoidHom.comp_apply _ _ _).symm.trans (by rw [← Matrix.GeneralLinearGroup.map_comp])
-    _ = Matrix.GeneralLinearGroup.map ((algebraMap ℂ⟦X⟧ ℂ⸨X⸩).comp ψ) A :=
-        congrArg (fun g : O →+* ℂ⸨X⸩ ↦ Matrix.GeneralLinearGroup.map g A)
-          (RingHom.ext fun x ↦ (hψ x).symm)
-    _ = Matrix.GeneralLinearGroup.map (algebraMap ℂ⟦X⟧ ℂ⸨X⸩)
-          (Matrix.GeneralLinearGroup.map ψ A) := by
-        rw [Matrix.GeneralLinearGroup.map_comp, MonoidHom.comp_apply]
+  have hg : ((extendScalars f h).obj M).systemMatrix (b.baseChange ℂ⸨X⸩) =
+      Matrix.GeneralLinearGroup.map f (Matrix.GeneralLinearGroup.map (algebraMap O K) A) :=
+    (systemMatrix_extendScalars (M := M) b f h).trans
+      (congrArg (Matrix.GeneralLinearGroup.map f) hA)
+  obtain ⟨B, hB⟩ := (Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective
+      (f := algebraMap ℂ⟦X⟧ ℂ⸨X⸩) HahnSeries.ofPowerSeries_injective
+      (g := ((extendScalars f h).obj M).systemMatrix (b.baseChange ℂ⸨X⸩))).mpr
+    ⟨fun i j ↦ by
+        rw [hg, Matrix.GeneralLinearGroup.map_apply, Matrix.GeneralLinearGroup.map_apply]
+        exact hmem ((A : Matrix _ _ O) i j),
+      fun i j ↦ by
+        rw [hg, ← map_inv, ← map_inv, Matrix.GeneralLinearGroup.map_apply,
+          Matrix.GeneralLinearGroup.map_apply]
+        exact hmem ((↑A⁻¹ : Matrix _ _ O) i j)⟩
+  exact hasInvariantLattice_of_systemMatrix_eq_map
+    (semiconj_algebraMap_powerSeriesRescaleEquiv q) (b.baseChange ℂ⸨X⸩) B hB.symm
 
 /-- Every regular singular meromorphic `q`-difference module has zero multiplicity at every
 nonzero slope. -/
@@ -188,15 +183,8 @@ theorem slopeMultiplicity_eq_zero_of_isRegularSingular (q : ℂˣ) :
     (semiconj_algebraMap_powerSeriesRescaleEquiv q)
     (fun g ↦ by
       rw [_root_.LaurentSeries.realAddVal_apply, _root_.LaurentSeries.coe_algebraMap]
-      have hg : 0 ≤ (HahnSeries.ofPowerSeries ℤ ℂ g).orderTop :=
-        HahnSeries.le_orderTop_iff_forall.mpr fun k hk ↦
-          TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff.mp ⟨g, rfl⟩ k
-            (WithTop.coe_lt_zero.mp hk)
-      cases ho : (HahnSeries.ofPowerSeries ℤ ℂ g).orderTop with
-      | top => simp
-      | coe k =>
-        rw [ho] at hg
-        simpa using (WithTop.coe_le_coe.mp hg : (0 : ℤ) ≤ k))
+      simpa using (WithTop.map_le_map_iff (f := ((↑) : ℤ → ℝ)) (by simp)).mpr
+        (PowerSeries.zero_le_orderTop_coe g))
     (hM.extendScalars f (comp_laurentSeries_rescale q))
     (hasInvariantLattice_extendScalars_laurentSeries q hreg) hμ
 
