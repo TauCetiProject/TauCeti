@@ -42,7 +42,8 @@ theorem notMem_isoLocus_of_isPullback_projectiveLine {X Y : Scheme.{u}} {f : X �
   let κ := p.asIdeal.ResidueField
   let o : Spec (.of κ) := (⊥ : PrimeSpectrum κ)
   have hp : Spec.map (CommRingCat.ofHom (algebraMap K κ)) o = x :=
-    PrimeSpectrum.ext p.asIdeal.ker_algebraMap_residueField
+    (Spec.map_apply _ _).trans
+      (Set.mem_singleton_iff.mp ((PrimeSpectrum.residueField_comap p).subset ⟨_, rfl⟩))
   rw [← hp, ← Scheme.Hom.comp_apply] at hx
   -- Otherwise `ℙ¹_κ ⟶ Spec κ` is injective, for the residue field `κ` of `x`.
   have hsub := Scheme.Hom.subsingleton_preimage_singleton_of_mem_isoLocus _

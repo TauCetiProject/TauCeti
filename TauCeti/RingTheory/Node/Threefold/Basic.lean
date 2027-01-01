@@ -273,7 +273,7 @@ theorem ker_vertexHom :
       simpa [RingHom.mem_ker] using hr
     have h := Ideal.mem_map_of_mem (mk k : MvPolynomial (Fin 4) k →+* ThreefoldNodeRing k) hp
     rw [idealOfVars, Ideal.map_span, ← Set.range_comp] at h
-    exact h
+    simpa [Function.comp_def] using h
   · rw [Ideal.span_le]
     rintro _ ⟨i, rfl⟩
     simp [RingHom.mem_ker]

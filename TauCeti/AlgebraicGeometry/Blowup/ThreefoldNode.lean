@@ -305,10 +305,10 @@ private theorem mem_isoLocus_of_coord_notMem (hj : j = 2 ∨ j = 3)
     exact (isRegular_iff_mem_nonZeroDivisors.mpr (Module.Flat.algebraMap_mem_nonZeroDivisors
       (coord_mem_nonZeroDivisors k s))).left.isSMulRegular
   refine (mem_isoLocus_blowupToBase_iff _).mpr ⟨g.opensRange, ?_, ?_⟩
-  · have hx : x ∈ Set.range (PrimeSpectrum.comap φ) := by
+  · obtain ⟨y, hy⟩ : x ∈ Set.range (PrimeSpectrum.comap φ) := by
       rw [PrimeSpectrum.localization_away_comap_range T (coord k l)]
-      exact hl
-    exact hx
+      exact (PrimeSpectrum.mem_basicOpen _ _).mpr hl
+    exact Scheme.Hom.mem_opensRange.mpr ⟨y, (Spec.map_apply (CommRingCat.ofHom φ) y).trans hy⟩
   · rw [← g.isoOpensRange_inv_comp, comap_comp]
     exact hg.comap _
 
@@ -325,7 +325,8 @@ theorem centre_blowupToBase_planeIdealSheaf (hj : j = 2 ∨ j = 3) :
       exact (Scheme.Hom.mem_isoLocus_iff_notMem_centre _).mp
         (mem_isoLocus_of_coord_notMem hj x l hl) hx
     rw [← PrimeSpectrum.zeroLocus_span, ← ker_vertexHom] at hx'
-    exact (range_comap_of_surjective _ _ (vertexHom_surjective k)).ge hx'
+    obtain ⟨v, hv⟩ := (range_comap_of_surjective _ _ (vertexHom_surjective k)).ge hx'
+    exact ⟨v, (Spec.map_apply (CommRingCat.ofHom (vertexHom k).toRingHom) v).trans hv⟩
   · rintro _ ⟨v, rfl⟩
     obtain ⟨g, H, -⟩ := exists_isPullback_projectiveLine_blowup_planeIdealSheaf k hj k
     rw [Algebra.algebraMap_self, RingHom.id_comp] at H
@@ -343,15 +344,19 @@ theorem two_le_coheight_of_blowupToBase_mem_centre (hj : j = 2 ∨ j = 3)
   rw [centre_blowupToBase_planeIdealSheaf hj, ← Scheme.Hom.comp_apply,
     planeBlowupChartι_blowupToBase] at hy
   obtain ⟨v, hv⟩ := hy
+  -- On points `Spec.map` is `PrimeSpectrum.comap` by definition (`Spec.map_apply`), so the ideal of
+  -- an image point is the preimage of the ideal of the point.
   have hcoord (l : Fin 4) : planeChartHom hst hst' (coord k l) ∈ q.asIdeal := by
     have h0 : coord k l ∈ (Spec.map (CommRingCat.ofHom (vertexHom k).toRingHom) v).asIdeal :=
       Ideal.mem_comap.mpr (by simp)
     rw [hv] at h0
-    exact h0
+    exact Ideal.mem_comap.mp h0
   have hreg : RingTheory.Sequence.IsWeaklyRegular (MvPolynomial (Fin 3) k)
       [(X 0 : MvPolynomial (Fin 3) k), X 2] := by
     simpa using isWeaklyRegular_map_X (R := k) [(0 : Fin 3), 2] (by decide)
   rw [coheight_eq_of_isOpenImmersion, ← idealHeight_eq_coheight]
+  -- A point of `Spec` is by definition a point of the prime spectrum; this provides the instance
+  -- that its ideal is prime.
   let q' : PrimeSpectrum (MvPolynomial (Fin 3) k) := q
   refine hreg.length_le_height q'.asIdeal ?_
   rw [Ideal.ofList, Ideal.span_le]

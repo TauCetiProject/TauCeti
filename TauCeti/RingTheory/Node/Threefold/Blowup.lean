@@ -61,8 +61,8 @@ private theorem planeChartCoord_mul (hij : j ≠ i) (hij' : j ≠ opposite i) :
 
 /-- For coordinates `s = coord k i` and `t = coord k j` from different opposite pairs, the map
 `k[x, y, z, w] ⧸ (xy - zw) → k[X₀, X₁, X₂]` with `s ↦ X₀` and `t ↦ X₀ X₁`, and with `t' ↦ X₂` and
-`s' ↦ X₁ X₂` for the opposite coordinates. It describes the chart of the blowup of the plane `V(s, t)`
-in the threefold node on which `s` generates the exceptional ideal. -/
+`s' ↦ X₁ X₂` for the opposite coordinates. It describes the chart of the blowup of the plane
+`V(s, t)` in the threefold node on which `s` generates the exceptional ideal. -/
 def planeChartHom (hij : j ≠ i) (hij' : j ≠ opposite i) :
     ThreefoldNodeRing k →ₐ[k] MvPolynomial (Fin 3) k :=
   lift _ _ _ _ (planeChartCoord_mul hij hij')
@@ -105,20 +105,11 @@ variable (S : Type*) [CommRing S] [Algebra (ThreefoldNodeRing k) S]
 
 local notation "P" => Ideal.span {coord k i, coord k j}
 
-/-- The fraction `t/s` in the chart `A[(s, t)/s]`. -/
-private def planeRatio : (P).affineBlowup (coord k i) S :=
-  ⟨divBy (coord k j) (coord k i),
-    Ideal.divBy_mem_affineBlowup (Ideal.subset_span (Set.mem_insert_of_mem _ rfl))⟩
-
-private theorem algebraMap_mul_planeRatio :
-    algebraMap _ ((P).affineBlowup (coord k i) S) (coord k i) * planeRatio S =
-      algebraMap _ _ (coord k j) :=
-  Subtype.ext (algebraMap_mul_divBy _ _)
-
 variable [Algebra k S] [IsScalarTower k (ThreefoldNodeRing k) S]
 
 private def ofMvPolynomial : MvPolynomial (Fin 3) k →ₐ[k] (P).affineBlowup (coord k i) S :=
-  aeval ![algebraMap _ _ (coord k i), planeRatio S, algebraMap _ _ (coord k (opposite j))]
+  aeval ![algebraMap _ _ (coord k i), affineBlowupChartRatio S (coord k i) (coord k j),
+    algebraMap _ _ (coord k (opposite j))]
 
 private theorem ofMvPolynomial_comp_planeChartHom (hij : j ≠ i) (hij' : j ≠ opposite i) :
     (ofMvPolynomial S).comp (planeChartHom hij hij') =
@@ -130,9 +121,9 @@ private theorem ofMvPolynomial_comp_planeChartHom (hij : j ≠ i) (hij' : j ≠ 
   · -- cancel `s` in `s (t/s) t' = t t' = s s'`
     refine (Ideal.isRegular_algebraMap_affineBlowup (a := coord k i)).left ?_
     simp only [planeChartHom_coord_opposite_left, map_mul, ofMvPolynomial, aeval_X, Matrix.cons_val]
-    rw [← mul_assoc, algebraMap_mul_planeRatio, ← map_mul, ← map_mul, coord_mul_coord_opposite,
-      coord_mul_coord_opposite]
-  · simp [ofMvPolynomial, algebraMap_mul_planeRatio]
+    rw [← mul_assoc, algebraMap_mul_affineBlowupChartRatio, ← map_mul, ← map_mul,
+      coord_mul_coord_opposite, coord_mul_coord_opposite]
+  · simp [ofMvPolynomial]
   · simp [ofMvPolynomial]
 
 private theorem map_span_le (hij : j ≠ i) (hij' : j ≠ opposite i) :
@@ -164,10 +155,9 @@ def affineBlowupEquivMvPolynomial (hij : j ≠ i) (hij' : j ≠ opposite i) :
       AlgHom.restrictScalars_apply]
     fin_cases l
     · simp [hF]
-    · apply hreg
-      refine (Ideal.algebraMap_mul_algHom_divBy F
-        (Ideal.subset_span (Set.mem_insert_of_mem _ rfl))).trans ?_
-      simp [RingHom.algebraMap_toAlgebra]
+    · refine hreg ((congrArg (· * _) (F.commutes _)).symm.trans ?_)
+      rw [← map_mul]
+      simp [hF, RingHom.algebraMap_toAlgebra]
     · simp [hF]) (by
     let G : MvPolynomial (Fin 3) k →ₐ[ThreefoldNodeRing k] (P).affineBlowup (coord k i) S :=
       { toRingHom := (ofMvPolynomial S).toRingHom
@@ -205,10 +195,10 @@ theorem affineBlowupEquivMvPolynomial_symm_X_zero :
 
 /-- The variable `X₁` of the chart is the fraction `t/s`. -/
 @[simp]
-theorem coe_affineBlowupEquivMvPolynomial_symm_X_one :
-    ((affineBlowupEquivMvPolynomial S hij hij').symm (X 1 : MvPolynomial (Fin 3) k) : S) =
-      divBy (coord k j) (coord k i) := by
-  simp [affineBlowupEquivMvPolynomial_symm_apply, ofMvPolynomial, planeRatio]
+theorem affineBlowupEquivMvPolynomial_symm_X_one :
+    (affineBlowupEquivMvPolynomial S hij hij').symm (X 1 : MvPolynomial (Fin 3) k) =
+      affineBlowupChartRatio S (coord k i) (coord k j) := by
+  simp [affineBlowupEquivMvPolynomial_symm_apply, ofMvPolynomial]
 
 /-- The variable `X₂` of the chart is the coordinate opposite to `t`. -/
 @[simp]

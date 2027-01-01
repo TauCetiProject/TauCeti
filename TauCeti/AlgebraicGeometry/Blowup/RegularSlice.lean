@@ -14,9 +14,9 @@ import TauCeti.AlgebraicGeometry.Blowup.TwistingSheaf
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Pullback
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
-import TauCeti.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.ReesAlgebra.Map
 import TauCeti.RingTheory.Regular.AssociatedGraded
+import TauCeti.RingTheory.TensorProduct.MvPolynomial
 
 /-!
 # Fibres of a blowup through a regular slice
@@ -61,8 +61,9 @@ homomorphism is the base change of the Rees algebra along `R → S`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isPullback_regularSliceι_blowupChartSpec` and
   `AlgebraicGeometry.Scheme.IdealSheafData.isPullback_regularPairSliceι_blowupChartSpec`: the same
   for the blowup of a scheme, over an affine chart.
-* `AlgebraicGeometry.Scheme.IdealSheafData.pullback_regularPairSliceι_mk_toInvertibleSheaf`: the
-  class of the exceptional ideal restricts to that of `𝒪(1)` on `ℙ¹_S`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.pullback_regularSliceι_mk_toInvertibleSheaf` and
+  `AlgebraicGeometry.Scheme.IdealSheafData.pullback_regularPairSliceι_mk_toInvertibleSheaf`: the
+  class of the exceptional ideal restricts to that of `𝒪(1)`.
 
 ## References
 
@@ -271,6 +272,21 @@ theorem isPullback_regularSliceι_blowupChartSpec {rs : List R}
       I.blowupToBase (Spec.map (CommRingCat.ofHom (algebraMap R S)) ≫ f) :=
   (isPullback_regularSliceι S h h0 hK).paste_horiz (I.isPullback_blowupChartSpec f hI).flip
 
+/-- **The exceptional ideal is `𝒪(1)` on the fibre through a regular slice.** In the situation of
+`isPullback_regularSliceι_blowupChartSpec`, the line-bundle class of the exceptional ideal of
+`Bl_I X` restricts to the class of `𝒪(1)` on the fibre `Proj S[X₁, …, Xₙ]`. -/
+theorem pullback_regularSliceι_mk_toInvertibleSheaf {rs : List R}
+    (h : IsWeaklyRegular P (rs.map (algebraMap R P))) (h0 : ∀ r ∈ rs, algebraMap R S r = 0)
+    (hK : Ideal.ofList rs = K) :
+    LineBundleClass.pullback (regularSliceι S h h0 hK ≫ I.blowupChartSpec f hI)
+        (LineBundleClass.mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf) =
+      LineBundleClass.mk
+        ⟨Proj.twistingSheaf (TauCeti.SymmetricAlgebra.homogeneousSubmodule S (Fin rs.length → S)) 1,
+          inferInstance⟩ := by
+  rw [← LineBundleClass.pullback_comp, pullback_blowupChartSpec_mk_toInvertibleSheaf,
+    LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
+  exact ⟨regularSliceιPullbackTwistingSheafIso S h h0 hK 1⟩
+
 variable {a b : R} (h : IsWeaklyRegular P ([a, b].map (algebraMap R P)))
   (h0 : ∀ r ∈ [a, b], algebraMap R S r = 0) (hK : Ideal.ofList [a, b] = K)
 
@@ -283,16 +299,14 @@ theorem isPullback_regularPairSliceι_blowupChartSpec :
       (Spec.map (CommRingCat.ofHom (algebraMap R S)) ≫ f) :=
   (isPullback_regularPairSliceι S h h0 hK).paste_horiz (I.isPullback_blowupChartSpec f hI).flip
 
-/-- **The exceptional ideal is `𝒪(1)` on the fibre through a regular slice.** In the situation of
+/-- **The exceptional ideal is `𝒪(1)` on a projective line.** In the situation of
 `isPullback_regularPairSliceι_blowupChartSpec`, the line-bundle class of the exceptional ideal of
 `Bl_I X` restricts to the class of `𝒪(1)` on the fibre `ℙ¹_S`. -/
 theorem pullback_regularPairSliceι_mk_toInvertibleSheaf :
     LineBundleClass.pullback (regularPairSliceι S h h0 hK ≫ I.blowupChartSpec f hI)
         (LineBundleClass.mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf) =
       projectiveLine.twistingSheafClass S 1 := by
-  rw [← LineBundleClass.pullback_comp, pullback_blowupChartSpec_mk_toInvertibleSheaf,
-    LineBundleClass.pullback_mk, projectiveLine.twistingSheafClass_eq_mk,
-    LineBundleClass.mk_eq_mk_iff, regularPairSliceι_eq]
-  exact ⟨regularSliceιPullbackTwistingSheafIso S h h0 hK 1⟩
+  rw [regularPairSliceι_eq, projectiveLine.twistingSheafClass_eq_mk]
+  exact I.pullback_regularSliceι_mk_toInvertibleSheaf S f hI h h0 hK
 
 end AlgebraicGeometry.Scheme.IdealSheafData
