@@ -125,11 +125,6 @@ instance hasFiniteProjectiveInvariants_trivial [Module.Finite A V] [Module.Proje
 
 namespace HasFiniteProjectiveInvariants
 
-/-- Over a field, an admissible representation has finite projective invariants. -/
-instance of_isAdmissible {A G V : Type*} [Field A] [Group G] [TopologicalSpace G] [AddCommGroup V]
-    [Module A V] (ρ : Representation A G V) [ρ.IsAdmissible] : ρ.HasFiniteProjectiveInvariants :=
-  ⟨fun K hK _ ↦ IsAdmissible.finite_invariants K hK, fun _ _ _ ↦ inferInstance⟩
-
 variable {ρ} [SeparatelyContinuousMul G]
 
 /-- **Finite projective invariants can be checked on small subgroups.** A representation has finite
@@ -174,6 +169,11 @@ instance of_finite [ρ.IsSmooth] [Module.Finite A V]
       eq_top_iff.2 fun v _ k ↦ congrArg (· v) (MonoidHom.mem_ker.1 k.property.2)
     rw [h]
     exact ⟨inferInstance, .of_equiv (LinearEquiv.ofTop _ rfl).symm⟩
+
+/-- An admissible representation over a field has finite projective invariants. -/
+instance of_isAdmissible {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
+    {ρ : Representation k G V} [IsAdmissible ρ] : ρ.HasFiniteProjectiveInvariants :=
+  ⟨fun K hK _ ↦ IsAdmissible.finite_invariants K hK, fun _ _ _ ↦ inferInstance⟩
 
 /-- The twist by a smooth character has finite projective invariants: it has the same invariants
 under every subgroup of the kernel of the character. -/

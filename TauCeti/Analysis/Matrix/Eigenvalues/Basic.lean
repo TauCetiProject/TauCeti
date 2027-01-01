@@ -1067,6 +1067,12 @@ theorem orderedEigenvalues_antitone (A : selfAdjoint.submodule ℝ (Matrix (Fin 
     charpoly_diagonal]
   exact Equiv.prod_comp σ fun i ↦ Polynomial.X - Polynomial.C (d i : 𝕜)
 
+/-- The ordered eigenvalues of a self-adjoint matrix sum to the real part of its trace. -/
+theorem sum_orderedEigenvalues (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)) :
+    ∑ i, orderedEigenvalues A i = RCLike.re (A : Matrix (Fin n) (Fin n) 𝕜).trace := by
+  rw [← (isHermitian_coe A).sum_eigenvalues₀_eq_re_trace]
+  exact Fintype.sum_equiv (finCongr (Fintype.card_fin n).symm) _ _ fun _ ↦ rfl
+
 open scoped TauCeti.SelfAdjointMatrix in
 /-- The squares of the ordered eigenvalues of a self-adjoint matrix sum to its squared Frobenius
 norm. -/

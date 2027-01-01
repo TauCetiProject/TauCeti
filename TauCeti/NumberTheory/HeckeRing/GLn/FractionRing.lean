@@ -18,7 +18,6 @@ public import TauCeti.NumberTheory.HeckeRing.Associativity
 import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.DoubleCoset.Map
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Unipotent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.Localization.IntegerMultiple
@@ -262,7 +261,7 @@ theorem diagonal_mem_integralGL_of_mul_mem {m R K : Type*} [Fintype m] [LinearOr
   let t' : TauCeti.leviSubgroup (id : m → m) K :=
     ⟨GeneralLinearGroup.diagonal t, TauCeti.diagGL_mem_leviSubgroup id t⟩
   have hu' : u ∈ TauCeti.unitriangularSubgroup (id : m → m) K := by
-    rwa [TauCeti.unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono strictMono_id]
+    rwa [TauCeti.unitriangularSubgroup_eq_upperUnitriangularGroup strictMono_id]
   let u' : TauCeti.blockTriangularGroup K (id : m → m) :=
     ⟨u, TauCeti.unitriangularSubgroup_le_blockTriangularGroup id hu'⟩
   have := leviProjection_mem_integralGL

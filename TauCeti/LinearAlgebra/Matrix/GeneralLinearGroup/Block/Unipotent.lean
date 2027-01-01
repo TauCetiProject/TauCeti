@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence.Map
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+import TauCeti.Algebra.Algebra.IsUnit
 
 /-!
 # Block unipotent matrices
@@ -32,8 +33,6 @@ are described here without reference to the blocks.
   are fixed.
 * `Matrix.reindexGL_sumCompl_upperBlockGL_mem_upperUnitriangularGroup`: if the first block is an
   initial segment, the matrix is upper unitriangular.
-* `TauCeti.unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono`: for a strictly
-  increasing level function the block upper unitriangular matrices are the upper unitriangular ones.
 * `TauCeti.mem_unitriangularSubgroup_iff_exists_reindexGL_upperBlockGL`: these matrices form the
   block upper unitriangular subgroup for the two blocks.
 * `Matrix.reindexGL_sumCompl_upperBlockGL_eq_leftCornerGL`: if the last coordinate lies in the
@@ -42,6 +41,8 @@ are described here without reference to the blocks.
   unipotent matrices.
 * `Matrix.reindexGL_sumCompl_upperBlockGL_add_map`: translating the block by the image of a matrix
   over another ring is a left multiplication.
+* `Matrix.diagonal_mul_map_reindexGL_sumCompl_upperBlockGL`: moving a diagonal matrix of powers of
+  `ξ` past a block unipotent matrix multiplies the entries of the block by powers of `ξ`.
 -/
 
 public section
@@ -138,6 +139,30 @@ theorem reindexGL_sumCompl_upperBlockGL_add_map (f : R →+* S) (p : m → Prop)
         (Equiv.sumCompl p).reindexGL S (upperBlockGL X) := by
   simp [add_comm X]
 
+/-- Let `ξ : R` be invertible in the `R`-algebra `S`. Moving the matrix `diag(ξ ^ l)` over `S` past
+the image of a block unipotent matrix over `R` multiplies the entry `X i j` of the block by
+`ξ ^ (l i - l j)`. If `l j ≤ l i` for all nonzero entries, then the new block is again over `R`. -/
+theorem diagonal_mul_map_reindexGL_sumCompl_upperBlockGL [Algebra R S] {ξ : R}
+    (hξ : IsUnit (algebraMap R S ξ)) {l : m → ℤ} {p : m → Prop} [DecidablePred p]
+    {X : Matrix {i // p i} {i // ¬ p i} R} (hX : ∀ i j, X i j ≠ 0 → l j ≤ l i) :
+    GeneralLinearGroup.diagonal (fun i ↦ hξ.unit ^ l i) *
+        GeneralLinearGroup.map (algebraMap R S)
+          ((Equiv.sumCompl p).reindexGL R (upperBlockGL X)) =
+      GeneralLinearGroup.map (algebraMap R S) ((Equiv.sumCompl p).reindexGL R
+        (upperBlockGL (of fun i j ↦ ξ ^ (l i - l j).toNat * X i j))) *
+          GeneralLinearGroup.diagonal (fun i ↦ hξ.unit ^ l i) := by
+  ext i j
+  simp only [GeneralLinearGroup.coe_mul, GeneralLinearGroup.coe_diagonal_apply, diagonal_mul,
+    mul_diagonal, GeneralLinearGroup.map_apply, coe_reindexGL_sumCompl_upperBlockGL_apply]
+  split_ifs with h
+  · by_cases h₀ : X ⟨i, h.1⟩ ⟨j, h.2⟩ = 0
+    · simp [h₀]
+    · rw [IsUnit.val_unit_zpow_eq_mul_algebraMap_pow_of_le hξ (hX _ _ h₀), of_apply, map_mul]
+      ring
+  · by_cases hij : i = j
+    · simp [hij, mul_comm]
+    · simp [Matrix.one_apply_ne hij]
+
 end Map
 
 end Matrix
@@ -147,20 +172,6 @@ namespace TauCeti
 open Matrix
 
 variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
-
-/-- For a strictly increasing level function, the block upper unitriangular matrices are the upper
-unitriangular matrices. -/
-@[simp]
-theorem unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono {R m α : Type*} [CommRing R]
-    [Fintype m] [LinearOrder m] [LinearOrder α] {b : m → α} (hb : StrictMono b) :
-    unitriangularSubgroup b R = upperUnitriangularGroup m R := by
-  ext g
-  rw [mem_unitriangularSubgroup, UpperUnitriangularGroup.mem_iff, blockUnitriangular_iff,
-    isUpperUnitriangular_def]
-  refine and_congr ⟨fun h i j hij ↦ h (hb hij), fun h i j hij ↦ h (hb.lt_iff_lt.1 hij)⟩
-    ⟨fun h i ↦ by rw [h rfl, one_apply_eq], fun h i j hij ↦ ?_⟩
-  obtain rfl := hb.injective hij
-  rw [h, one_apply_eq]
 
 /-- The matrices `fromBlocks 1 X 0 1`, relabelled along `{i // p i} ⊕ {i // ¬ p i} ≃ n`, are the
 block upper unitriangular matrices for the two blocks, the one with `p i` first. -/

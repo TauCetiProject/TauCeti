@@ -43,6 +43,8 @@ central subgroup of `G` is contained in `T`.
 * `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_one`: the weight space of weight `1` is
   `Lie T`. `TauCeti.SplitMaximalTorus.RootGroups.mem_adjointWeightSpace_one_iff` states this for the
   Lie algebra of the closed subgroup `T`.
+* `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_root_eq_span`: the weight space of `α_i`
+  is spanned by one vector.
 * `TauCeti.SplitMaximalTorus.RootGroups.tangentScalarExtensionEquiv_tmul_rootSpaceEquiv`: the
   tangent vectors with values in the weight space of `α_i`, over an `R`-algebra.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_subset_range_root`: every
@@ -162,6 +164,16 @@ theorem rootSpaceEquiv_apply_cotangentMap (i : ι) (c : R) (a : H) :
   rw [coe_rootSpaceEquiv_apply_eq_dualCotangentMap, Derivation.dualCotangentMap_apply_cotangentMap,
     cotangentLinearEquiv_symm_gaTangentLinearEquiv_symm_apply_cotangentMap]
 
+/-- The root space of `α_i` is spanned by the image of `1` under `rootSpaceEquiv`. -/
+theorem adjointWeightSpace_root_eq_span (i : ι) :
+    Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i)) =
+      Submodule.span R {(D.rootSpaceEquiv i 1 : Module.Dual R (Bialgebra.CotangentSpace R H))} := by
+  refine le_antisymm (fun ξ hξ ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr
+    (D.rootSpaceEquiv i 1).property)
+  obtain ⟨c, hc⟩ := (D.rootSpaceEquiv i).surjective ⟨ξ, hξ⟩
+  refine Submodule.mem_span_singleton.mpr ⟨c, ?_⟩
+  rw [← Submodule.coe_smul, ← map_smul, smul_eq_mul, mul_one, hc]
+
 /-- **Tangent vectors with values in the root space.** For `b` in an `R`-algebra `B`, the scalar
 extension `b ⊗ c X_i` is the multiple `c b` of the image of the unit tangent vector of `𝔾ₐ` under
 the differential of `x_i` over `B`. -/
@@ -215,12 +227,10 @@ system of root groups. Over the zero ring every weight space vanishes, but `P` c
 theorem nontrivialAdjointWeights_eq_range_root [Nontrivial R] :
     Derivation.nontrivialAdjointWeights T.coordinateMap.hom =
       Set.range fun i ↦ Multiplicative.ofAdd (P.root i) := by
-  refine D.nontrivialAdjointWeights_subset_range_root.antisymm ?_
-  rintro _ ⟨i, rfl⟩
-  refine Derivation.mem_nontrivialAdjointWeights.mpr
-    ⟨fun h ↦ P.ne_zero i (Multiplicative.ofAdd.injective h), fun h ↦ ?_⟩
-  have := (D.rootSpaceEquiv i).toEquiv.nontrivial_congr.mp inferInstance
-  exact Submodule.nontrivial_iff_ne_bot.mp this h
+  refine D.nontrivialAdjointWeights_subset_range_root.antisymm
+    (Derivation.range_subset_nontrivialAdjointWeights
+      (fun i ↦ (ofAdd_eq_one (x := P.root i)).not.mpr (P.ne_zero i)) fun i ↦ ?_)
+  exact (D.rootSpaceEquiv i).toEquiv.symm.nontrivial
 
 include D in
 /-- **Proper multiples of a root are not weights.** If the root datum `P` of a system of root groups

@@ -242,7 +242,7 @@ theorem isAdmissible_twistedParabolicInd_obj {A : Type u} [CommRing A] {G : Type
   -- The functor is by definition smooth induction after `twist δ hδ`, and that twist is by
   -- definition `charTwist`.
   have : IsAdmissible ((twist δ hδ).obj ((resFunctor A φ).obj W)).obj.ρ :=
-    hδ.isAdmissible_charTwist hδK ((resFunctor A φ).obj W).obj.ρ
+    hδ.isAdmissible_charTwist_of_forall_le_ker hδK ((resFunctor A φ).obj W).obj.ρ
   exact isAdmissible_indFunctor_obj ((twist δ hδ).obj ((resFunctor A φ).obj W)) hP
 
 section Transitivity

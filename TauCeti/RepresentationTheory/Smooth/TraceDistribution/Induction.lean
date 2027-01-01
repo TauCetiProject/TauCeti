@@ -94,7 +94,7 @@ theorem hasFiniteProjectiveInvariants_indFunctor_obj {A : Type u} [Field A] {G :
     (X : SmoothRep.{max v w} A H) [IsAdmissible X.obj.ρ] (hH : IsClosed (H : Set G)) :
     ((indFunctor.{u, v, w} A H).obj X).obj.ρ.HasFiniteProjectiveInvariants :=
   have := isAdmissible_indFunctor_obj X hH
-  .of_isAdmissible _
+  .of_isAdmissible
 
 /-! ### The kernel of the operator of a test function -/
 

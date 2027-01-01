@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.GeneralLi
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.Induction
 import Mathlib.MeasureTheory.Measure.Haar.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
-import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
+import TauCeti.NumberTheory.LocalField.Haar.Parabolic.Modulus
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
