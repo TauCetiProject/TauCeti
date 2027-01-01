@@ -51,11 +51,15 @@ multiplied by its volume of `U₀`.
   compact open subgroup `W`, then `μ K` is the number of those cosets times `μ W`.
 * `TauCeti.HaarMeasureWithValues.apply_toCompactOpens_eq_relIndex_smul`: `μ U = [U : W] • μ W` for
   compact open subgroups `W ≤ U`.
+* `TauCeti.HaarMeasureWithValues.exists_openSubgroup_apply_ne_zero`: a nonzero Haar measure gives
+  some compact open subgroup inside any given open subgroup nonzero volume.
 * `TauCeti.HaarMeasureWithValues.apply_toCompactOpens_eq_inverse_mul`: `μ W = [U₀ : W]⁻¹ * μ U₀`
   for an open subgroup `W ≤ U₀` when `U₀` has invertible pro-order.
 * `TauCeti.HaarMeasureWithValues.hasUnitProOrder_of_isUnit`: a compact open subgroup whose volume
   is a unit has invertible pro-order. In particular no `𝔽_p`-valued Haar measure gives volume `1`
   to a compact open subgroup having a finite continuous quotient of order divisible by `p`.
+* `TauCeti.HaarMeasureWithValues.exists_hasUnitProOrder_of_ne_zero`: over a field, a nonzero Haar
+  measure gives a compact open subgroup of invertible pro-order.
 * `TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_comm`: two Haar measures are
   proportional, `ν K * μ U₀ = ν U₀ * μ K`, with no condition on the pro-order of `U₀`.
 * `TauCeti.HaarMeasureWithValues.apply_eq_normalized_mul`,
@@ -290,6 +294,23 @@ theorem apply_toCompactOpens_eq_relIndex_smul {U W : OpenSubgroup G} (hU : IsCom
   rw [μ.apply_eq_ncard_smul _ W hW (OpenSubgroup.forall_mul_mem_toCompactOpens hU h),
     OpenSubgroup.ncard_image_mk_toCompactOpens hU W]
 
+/-- **A nonzero Haar measure gives some small compact open subgroup nonzero volume**: inside every
+open subgroup `U` there is a compact open subgroup `W` with `μ W ≠ 0`. No condition on pro-orders is
+needed. -/
+theorem exists_openSubgroup_apply_ne_zero {μ : HaarMeasureWithValues A G} (hμ : μ ≠ 0)
+    (U : OpenSubgroup G) :
+    ∃ (W : OpenSubgroup G) (hW : IsCompact (W : Set G)), W ≤ U ∧ μ (W.toCompactOpens hW) ≠ 0 := by
+  obtain ⟨K, hK⟩ : ∃ K, μ K ≠ 0 := by
+    by_contra! h
+    exact hμ (ext fun K ↦ by simp [h K])
+  obtain ⟨W, hWU, hKW⟩ := K.exists_openSubgroup_le_forall_mul_mem U
+  obtain ⟨k, hk⟩ : (K : Set G).Nonempty := Set.ne_empty_iff_nonempty.1 fun h ↦
+    hK (by rw [show K = ⊥ from CompactOpens.ext h, μ.apply_bot])
+  -- `W` is compact: it is closed and contained in `k⁻¹ K`.
+  have hW : IsCompact (W : Set G) := (K.isCompact.smul k⁻¹).of_isClosed_subset W.isClosed
+    fun w hw ↦ Set.mem_inv_smul_set_iff.2 (hKW k hk w hw)
+  exact ⟨W, hW, hWU, fun h ↦ hK (by rw [μ.apply_eq_ncard_smul K W hW hKW, h, smul_zero])⟩
+
 end Cosets
 
 /-! ### Uniqueness and the unit criterion -/
@@ -335,6 +356,14 @@ theorem hasUnitProOrder_of_isUnit (U : OpenSubgroup G) (hU : IsCompact (U : Set 
       (U : Subgroup G).subtype_injective, ← MonoidHom.range_eq_map, Subgroup.range_subtype]
   rw [μ.apply_toCompactOpens_eq_relIndex_smul hU hWc hWU, nsmul_eq_mul, hidx] at h
   exact ((Nat.cast_commute _ _).isUnit_mul_iff.1 h).1
+
+/-- Over a division semiring, for instance a field, a nonzero Haar measure can only exist if some
+compact open subgroup has invertible pro-order. -/
+theorem exists_hasUnitProOrder_of_ne_zero {k : Type*} [DivisionSemiring k]
+    {μ : HaarMeasureWithValues k G} (hμ : μ ≠ 0) :
+    ∃ U₀ : OpenSubgroup G, IsCompact (U₀ : Set G) ∧ HasUnitProOrder k U₀ :=
+  have ⟨U₀, hU₀, _, h₀⟩ := exists_openSubgroup_apply_ne_zero hμ ⊤
+  ⟨U₀, hU₀, μ.hasUnitProOrder_of_isUnit U₀ hU₀ h₀.isUnit⟩
 
 variable {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
 
