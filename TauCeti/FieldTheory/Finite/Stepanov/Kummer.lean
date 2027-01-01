@@ -39,14 +39,17 @@ bound `|∑_x χ(f(x))| ≤ (m - 1) √q` for multiplicative character sums.
 
 ## Main results
 
-* `Polynomial.mul_card_filter_pow_eq_one_le`: for `e ∣ q - 1` and `c = (q - 1) / e`, if the
-  parameters `M`, `D` and `J` satisfy the conditions of the interpolation step and of the
-  nonvanishing of the auxiliary polynomial, then
+In the first three results `e ∣ q - 1`, `c = (q - 1) / e`, and `f` is not of the form `C b * hˡ` for
+any `ℓ > 1` dividing `e`.
+
+* `Polynomial.mul_card_filter_pow_eq_one_le`: if the parameters `M`, `D` and `J` satisfy the
+  conditions of the interpolation step and of the nonvanishing of the auxiliary polynomial, then
   `M · #{x : f(x) ^ c = 1} ≤ (e - 1) c m + D + q (J - 1)`.
 * `Polynomial.card_filter_pow_eq_one_le`: `#{x : f(x) ^ c = 1} ≤ q / e + 2 (2 m + 3) √q` once
   `q ≥ (2 e (m + 3))²`.
 * `Polynomial.le_card_filter_pow_eq_one`: the matching lower bound
-  `q / e - m - (e - 1) · 2 (2 m + 3) √q ≤ #{x : f(x) ^ c = 1}` for `f ≠ 0`.
+  `q / e - m - (e - 1) · 2 (2 m + 3) √q ≤ #{x : f(x) ^ c = 1}` for `f ≠ 0`, again once
+  `q ≥ (2 e (m + 3))²`.
 * `Polynomial.abs_card_filter_pow_eq_eval_sub_le`: the point count of `y ^ d = f(x)` over `F`.
 * `Polynomial.abs_card_filter_pow_eq_eval_map_sub_le`: the same bound over every finite extension.
 
@@ -74,7 +77,7 @@ all give `S`. Hence `q - m ≤ #S + (e - 1) · (q / e + 2 (2 m + 3) √q)`. Fina
   Mathematics 536, Springer (1976), Chapter I.
 * S. Kopparty, *The Weil bounds*, lecture notes, Rutgers University (2013), §2.2.
 * H. Iwaniec and E. Kowalski, *Analytic Number Theory*, AMS Colloquium Publications 53 (2004),
-  §11.4.
+  §11.6 (Stepanov's method for the curves `y ^ 2 = f(x)`).
 -/
 
 public section
@@ -314,8 +317,8 @@ theorem le_card_filter_pow_eq_one {e : ℕ} (he : e ∣ Nat.card F - 1) {f : F[X
   have hqe : ((e : ℝ) - 1) * (q / e) = q - q / e := by field_simp
   nlinarith
 
-/-- If `0 ≤ Z ≤ m` and `q / e - m - (e - 1) B ≤ X ≤ q / e + B` with `B = 2 (2 m + 3) √q`, then
-`|Z + e X - q| ≤ (5 m + 6) d² √q` for every `d ≥ e ≥ 1`. -/
+/-- For `q ≥ 1`, if `0 ≤ Z ≤ m` and `q / e - m - (e - 1) B ≤ X ≤ q / e + B` with
+`B = 2 (2 m + 3) √q`, then `|Z + e X - q| ≤ (5 m + 6) d² √q` for every `d ≥ e ≥ 1`. -/
 private theorem abs_add_mul_sub_le {q e d m : ℕ} {Z X : ℝ} (he0 : 0 < e) (hle : e ≤ d)
     (hq : 1 ≤ q) (hZ0 : 0 ≤ Z) (hZr : Z ≤ m) (hup : X ≤ q / e + 2 * (2 * m + 3) * √q)
     (hlow : q / e - m - (e - 1) * (2 * (2 * m + 3) * √q) ≤ X) :
