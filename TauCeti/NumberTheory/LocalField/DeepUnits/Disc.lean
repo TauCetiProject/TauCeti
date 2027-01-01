@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.NumberTheory.LocalField.DeepUnits.Basic
 public import TauCeti.NumberTheory.LocalField.FiniteExtension.PadicNorm
 public import TauCeti.NumberTheory.Padics.Exp.Disc
+import TauCeti.Analysis.Normed.Field.RootsOfUnity
 
 /-!
 # Deep units and the disc of the `p`-adic exponential
@@ -70,19 +71,6 @@ private theorem rpow_lt_amiceRadius_zero_iff_natCast {i : ℕ} :
     (Nat.cast_pos.mpr (absoluteRamificationIndex_pos K p)),
     ← Nat.cast_pred hp.out.pos, ← Nat.cast_mul, Nat.cast_lt]
 
-/-- The power `πⁱ` of a uniformizer lies in `𝓂[K] ^ i` and has norm at least `p ^ (-i / e)`. -/
-private theorem exists_mem_maximalIdeal_pow_rpow_le_padicNormedField_norm (i : ℕ) :
-    letI := padicNormedField K p
-    ∃ x ∈ 𝓂[K] ^ i,
-      (p : ℝ) ^ (-(i : ℝ) / absoluteRamificationIndex K p) ≤ ‖(x : K)‖ := by
-  obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible 𝒪[K]
-  refine ⟨π ^ i, Ideal.pow_mem_pow ((IsLocalRing.mem_maximalIdeal _).mpr hπ.not_isUnit) i, ?_⟩
-  have hnot : π ^ i ∉ 𝓂[K] ^ (i + 1) := by
-    rw [IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal, hπ.addVal_pow]
-    norm_cast
-    omega
-  rwa [mem_maximalIdeal_pow_succ_iff_padicNormedField_norm_lt p, not_lt] at hnot
-
 /-! ### Deep filtrations inside the disc -/
 
 /-- **Deep elements lie in the exponential disc.** At a depth `i` with `e < (p - 1) i`, every
@@ -115,13 +103,14 @@ theorem forall_mem_maximalIdeal_pow_padicNormedField_norm_lt_amiceRadius_zero_if
       absoluteRamificationIndex K p < (p - 1) * i := by
   refine ⟨fun h ↦ ?_, fun hi x hx ↦
     padicNormedField_norm_lt_amiceRadius_zero_of_mem_maximalIdeal_pow hi hx⟩
-  obtain ⟨x, hx, hle⟩ :=
-    exists_mem_maximalIdeal_pow_rpow_le_padicNormedField_norm (K := K) (p := p) i
-  exact rpow_lt_amiceRadius_zero_iff_natCast.mp (hle.trans_lt (h x hx))
+  obtain ⟨x, hx, hnot⟩ := Ideal.exists_mem_pow_notMem_pow_succ 𝓂[K]
+    (_root_.IsDiscreteValuationRing.not_a_field 𝒪[K]) (Ideal.IsPrime.ne_top inferInstance) i
+  rw [mem_maximalIdeal_pow_succ_iff_padicNormedField_norm_lt p, not_lt] at hnot
+  exact rpow_lt_amiceRadius_zero_iff_natCast.mp (hnot.trans_lt (h x hx))
 
 /-- **The convergence range is sharp for units.** The unit group `U(K,i)` lies in the disc of
 radius `r₀ = p ^ (-1 / (p - 1))` about `1` exactly when `e < (p - 1) i`. At `i = 0` the unit `-1`
-is too far from `1`: `‖-2‖` is `1` for odd `p` and `r₀ = 2⁻¹` for `p = 2`. -/
+is too far from `1`, since the disc contains no root of unity other than `1`. -/
 theorem forall_mem_unitFiltration_padicNormedField_norm_sub_one_lt_amiceRadius_zero_iff (i : ℕ) :
     letI := padicNormedField K p
     (∀ u ∈ unitFiltration K i, ‖(u : K) - 1‖ < amiceRadius p 0) ↔
@@ -130,44 +119,25 @@ theorem forall_mem_unitFiltration_padicNormedField_norm_sub_one_lt_amiceRadius_z
   refine ⟨fun h ↦ ?_, fun hi u hu ↦
     padicNormedField_norm_sub_one_lt_amiceRadius_zero_of_mem_unitFiltration hi hu⟩
   rcases eq_or_ne i 0 with rfl | hi0
-  · -- At depth zero, `-1 ∈ U(K,0)` and `‖-1 - 1‖ = ‖2‖` is not less than `r₀`.
+  · -- At depth zero, `-1 ∈ U(K,0)` is a root of unity other than `1`, so it is not in the disc.
     exfalso
+    let _ := padicNormedAlgebra K p
+    have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
     have hmem : (-1 : Kˣ) ∈ unitFiltration K 0 := by
       rw [mem_unitFiltration_zero, Units.val_neg, Units.val_one, Valuation.map_neg,
         Valuation.map_one]
-    have h2 : ‖(2 : K)‖ < amiceRadius p 0 := by
-      have h2 := h (-1) hmem
-      norm_num at h2
-      exact h2
-    rw [← map_ofNat (algebraMap ℚ_[p] K) 2, padicNormedField_norm_algebraMap] at h2
-    rcases eq_or_ne p 2 with rfl | hp2
-    · -- For `p = 2`, `‖2‖ = 2⁻¹`, and `2⁻¹ < r₀` fails since `r₀ = 2⁻¹`.
-      have h2' : ((2 : ℕ) : ℝ)⁻¹ < amiceRadius 2 0 := by
-        rw [← Padic.norm_p]
-        exact_mod_cast h2
-      exact inv_lt_amiceRadius_zero_iff.mp h2' rfl
-    · have hnorm : ‖(2 : ℚ_[p])‖ = 1 := by
-        simpa using (Padic.norm_natCast_eq_one_iff (p := p) (n := 2)).mpr
-          ((Nat.coprime_primes hp.out Nat.prime_two).mpr hp2)
-      exact (amiceRadius_lt_one (p := p) 0).not_gt (hnorm ▸ h2)
-  · -- At a positive depth, `1 + πⁱ ∈ U(K,i)` has `‖(1 + πⁱ) - 1‖ ≥ p ^ (-i / e)`.
-    obtain ⟨x, hx, hle⟩ :=
-    exists_mem_maximalIdeal_pow_rpow_le_padicNormedField_norm (K := K) (p := p) i
-    have hxle := (mem_maximalIdeal_pow_iff_padicNormedField_norm_le p x i).mp hx
-    have hlt : ‖(x : K)‖ < 1 := by
-      simpa using (mem_maximalIdeal_pow_succ_iff_padicNormedField_norm_lt p x 0).mp
-        (Ideal.pow_le_pow_right (Nat.one_le_iff_ne_zero.mpr hi0) hx)
-    have hne : (1 : K) + x ≠ 0 := by
-      intro h0
-      rw [add_eq_zero_iff_neg_eq] at h0
-      simp [← h0] at hlt
-    have hmem : Units.mk0 (1 + (x : K)) hne ∈ unitFiltration K i := by
-      rw [mem_unitFiltration_iff_padicNormedField_norm_sub_one_le p hi0, Units.val_mk0,
-        add_sub_cancel_left]
-      exact hxle
-    have h' := h _ hmem
-    rw [Units.val_mk0, add_sub_cancel_left] at h'
-    exact rpow_lt_amiceRadius_zero_iff_natCast.mp (hle.trans_lt h')
+    have hfin : IsOfFinOrder (-1 : K) := isOfFinOrder_iff_pow_eq_one.2 ⟨2, two_pos, by norm_num⟩
+    have hone : (-1 : K) = 1 :=
+      hfin.eq_one_of_norm_sub_one_pow_lt hp.out norm_natCast_p_lt_one <| by
+        rw [norm_natCast_p (p := p), ← amiceRadius_zero_pow_sub_one]
+        exact pow_lt_pow_left₀ (by simpa using h (-1) hmem) (norm_nonneg _)
+          (by have := hp.out.two_le; omega)
+    have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
+    norm_num at hone
+  · -- At a positive depth, a unit of `U(K,i)` outside `U(K,i+1)` is too far from `1`.
+    obtain ⟨u, hu, hnot⟩ := exists_mem_notMem_of_lt (unitFiltration_succ_lt (K := K) hi0)
+    rw [mem_unitFiltration_succ_iff_padicNormedField_norm_sub_one_lt p, not_lt] at hnot
+    exact rpow_lt_amiceRadius_zero_iff_natCast.mp (hnot.trans_lt (h u hu))
 
 /-! ### The disc is the least deep filtration step -/
 
