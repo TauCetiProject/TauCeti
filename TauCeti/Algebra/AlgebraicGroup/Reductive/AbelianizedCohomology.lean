@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.ZExtension
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.CrossedModule.Butterfly
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.CrossedModule.TwoTermComplex
+import TauCeti.Algebra.AlgebraicGroup.Derived.Image
 
 /-!
 # Abelianized Galois cohomology of a reductive group
@@ -358,12 +359,13 @@ theorem isGroupExtension_continuousBoundary (hs : Function.Surjective h.derivedC
       (GaloisPoints.map (SeparableClosure k) G.abelianizationι.hom) := by
   have : Algebra.Smooth k Gt.derived.obj :=
     (derivedSimplyConnectedCommHopfAlgProperty_iff.1 h.derivedSimplyConnected).choose.smooth
+  have hE := f.hom.isShortExact_abelianizationι_comp_mkQuotient h.faithfullyFlat.injective hs
   rw [h.continuousBoundary_crossedModule]
-  exact (h.isShortExact_abelianizationι_derivedCover hs).isGroupExtension_galoisPoints _
+  exact hE.isGroupExtension_galoisPoints _
 
 /-- **If `Gt_der → G` is a closed immersion, then `H⁰_ab` is the group of rational points of
-`G / G_der`.** The hypothesis says that `Gt_der` is the derived subgroup of `G`. By
-`IsZExtension.derivedCover_surjective_of_surjective` it holds when `G` is its own z-extension. -/
+`G / G_der`.** The hypothesis says that `Gt_der` is the derived subgroup of `G`. It holds when
+`G` is its own z-extension, because the derived subgroup of `G` is closed in `G`. -/
 noncomputable def abelianizedH0EquivOfSurjective (hs : Function.Surjective h.derivedCover.hom) :
     h.AbelianizedH0 ≃* WithConv (G.abelianization.obj →ₐ[k] k) :=
   (CrossedModule.H0.mulEquivOfIsGroupExtension (h.isGroupExtension_continuousBoundary hs)).trans
@@ -445,7 +447,8 @@ theorem subsingleton_abelianizedH0_of_derivedDefiningIdeal_eq_bot
     (hs : Function.Surjective h.derivedCover.hom)
     (hG : CommHopfAlgCat.derivedDefiningIdeal (R := k) G.obj = ⊥) : Subsingleton h.AbelianizedH0 :=
   h.subsingleton_abelianizedH0_of_bijective
-    (h.derivedCover_bijective_of_derivedDefiningIdeal_eq_bot hs hG)
+    ⟨CommHopfAlgCat.comp_mkQuotient_derivedDefiningIdeal_injective hG _ h.faithfullyFlat.injective,
+      hs⟩
 
 /-- **If `Gt_der → G` is a closed immersion and `G` is its own derived subgroup, then `H¹_ab` is
 trivial.** In characteristic zero this covers all simply connected semisimple groups, taken as their
@@ -454,7 +457,8 @@ theorem subsingleton_abelianizedH1_of_derivedDefiningIdeal_eq_bot
     (hs : Function.Surjective h.derivedCover.hom)
     (hG : CommHopfAlgCat.derivedDefiningIdeal (R := k) G.obj = ⊥) : Subsingleton h.AbelianizedH1 :=
   h.subsingleton_abelianizedH1_of_bijective
-    (h.derivedCover_bijective_of_derivedDefiningIdeal_eq_bot hs hG)
+    ⟨CommHopfAlgCat.comp_mkQuotient_derivedDefiningIdeal_injective hG _ h.faithfullyFlat.injective,
+      hs⟩
 
 end SimplyConnected
 

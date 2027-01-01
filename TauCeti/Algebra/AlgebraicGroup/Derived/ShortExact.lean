@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Abelianization
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.ShortExact
+import TauCeti.Algebra.AlgebraicGroup.Derived.Image
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 
 /-!
@@ -29,6 +30,9 @@ derived subgroup and its inclusion are defined over any commutative ring.
 
 * `TauCeti.FiniteTypeCommHopfAlgCat.isShortExact_abelianizationι_derivedπ`: the sequence
   `1 → G_der → G → G^ab → 1` is exact.
+* `CommHopfAlgCat.Hom.isShortExact_abelianizationι_comp_mkQuotient`: for a schematically dominant
+  homomorphism `G' → G` such that `G'_der → G` is a closed immersion, the sequence
+  `1 → G'_der → G → G^ab → 1` is exact.
 * `CommHopfAlgCat.Hom.existsUnique_comp_abelianizationι`: the universal property of `G^ab`.
 * `FiniteTypeCommHopfAlgCat.augmentation_abelianization_eq_bot_of_derivedDefiningIdeal_eq_bot`: if
   `G` is its own derived subgroup, then `G^ab` is trivial.
@@ -105,6 +109,24 @@ theorem isShortExact_abelianizationι_derivedπ :
     CommHopfAlgCat.IsShortExact H.abelianizationι H.derivedπ :=
   CommHopfAlgCat.isShortExact_coinvariantsι_mkQuotient
     (CommHopfAlgCat.isNormal_derivedDefiningIdeal H.obj)
+
+variable {H} in
+/-- Let `G' → G` be a schematically dominant homomorphism of affine groups, for example a quotient
+map. If `G'_der → G` is a closed immersion, then it identifies `G'_der` with the derived subgroup of
+`G`, so the sequence `1 → G'_der → G → G^ab → 1` is exact. -/
+theorem _root_.CommHopfAlgCat.Hom.isShortExact_abelianizationι_comp_mkQuotient
+    {K : _root_.CommHopfAlgCat.{u} k} (f : H.obj ⟶ K) (hf : Function.Injective f.hom)
+    (hs : Function.Surjective
+      (f ≫ CommHopfAlgCat.mkQuotient K (CommHopfAlgCat.derivedDefiningIdeal K)).hom) :
+    CommHopfAlgCat.IsShortExact H.abelianizationι
+      (f ≫ CommHopfAlgCat.mkQuotient K (CommHopfAlgCat.derivedDefiningIdeal K)) where
+  faithfullyFlat := H.isShortExact_abelianizationι_derivedπ.faithfullyFlat
+  surjective := hs
+  ker_eq := by
+    rw [← H.isShortExact_abelianizationι_derivedπ.ker_eq]
+    ext x
+    simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem,
+      ← f.hom.comap_derivedDefiningIdeal_of_injective hf]
 
 variable {H} in
 /-- **Universal property of `G^ab`.** Every homomorphism from `G` to a commutative affine group
