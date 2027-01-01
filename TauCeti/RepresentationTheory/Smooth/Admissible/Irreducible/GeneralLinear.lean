@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LocalField.Basic
+public import Mathlib.RepresentationTheory.Coinvariants
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CongruenceSubgroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Levi
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
@@ -63,6 +66,11 @@ locally nilpotent.
 
 * `Representation.IsIrreducible.isAdmissible_generalLinearGroup`: irreducible smooth representations
   of `GL_n(F)` are admissible.
+* `Representation.IsIrreducible.isAdmissible_of_forall_coinvariantsKer_unitriangularSubgroup_eq_top`:
+  an irreducible smooth representation of a standard parabolic subgroup that is trivial on the
+  unipotent radical is admissible if it has no nonzero coinvariants under the unipotent radicals of
+  the smaller standard parabolic subgroups. These are the irreducible cuspidal representations of
+  the standard Levi subgroups.
 
 ## References
 
@@ -280,7 +288,7 @@ private theorem finite_invariants_of_forall_coinvariantsKer_eq_top [IsAlgClosed 
       (Subgroup.le_normalizer_map _)
   refine σ.finite_invariants_of_forall_isLocallyFinite C hA
     (hC ▸ (Subgroup.comap_mono hK).trans (Subgroup.le_normalizer_comap _))
-    (hC ▸ Subgroup.relIndex_comap_ne_zero _ relIndex_map_ker_map_quotientMk_ne_zero)
+    (hC ▸ Subgroup.relIndex_comap_ne_zero _ GeneralLinearGroup.relIndex_map_ker_map_quotientMk_ne_zero)
     (T := (positiveCocharacterSubmonoid (id : I → I) ϖ).comap (blockTriangularGroup F c).subtype)
     (fg_comap_subtype_positiveCocharacterSubmonoid id ϖ c)
     (fun t ht t' ht' ↦ Subtype.ext (commute_of_mem_positiveCocharacterSubmonoid ht ht').eq)
@@ -300,11 +308,14 @@ private theorem finite_invariants_of_forall_coinvariantsKer_eq_top [IsAlgClosed 
     exact isLocallyFinite_invariantsUOperator hc hN hσ hr hπ (Units.val_mk0 _).symm hA hC ha hta
   · simpa using IsIrreducible.span_range_apply_eq_top (ρ := σ) hv₀
 
-/-- Let `σ` be an irreducible smooth representation of `P_c`, trivial on `N_c`, such that
-`σ = σ(N_{c'})` for every standard parabolic subgroup `P_{c'}` strictly contained in `P_c`. Then `σ`
-is admissible. -/
-private theorem isAdmissible_of_forall_coinvariantsKer_eq_top [IsAlgClosed k] [Uncountable k]
-    [σ.IsIrreducible] [IsSmooth σ] (hq : IsUnit (Nat.card 𝓀[F] : k)) (hc : Monotone c)
+/-- **Irreducible cuspidal representations of standard Levi subgroups are admissible.** Let `c` be a
+monotone ranking of the indices, with standard parabolic subgroup `P_c = M_c N_c` of `GL_n(F)`. Let
+`σ` be an irreducible smooth representation of `P_c` that is trivial on `N_c`, that is, inflated
+from `M_c`, over an uncountable algebraically closed field in which the order of the residue field
+of `F` is nonzero. If the coinvariants of `σ` under `N_{c'}` are zero for every standard parabolic
+subgroup `P_{c'}` strictly contained in `P_c`, then `σ` is admissible. -/
+theorem IsIrreducible.isAdmissible_of_forall_coinvariantsKer_unitriangularSubgroup_eq_top
+    [IsAlgClosed k] [Uncountable k] [σ.IsIrreducible] [IsSmooth σ] (hq : IsUnit (Nat.card 𝓀[F] : k)) (hc : Monotone c)
     (hN : ∀ u : blockTriangularGroup F c, (u : GL I F) ∈ unitriangularSubgroup c F → σ u = 1)
     (hσ : ∀ c' : I → ℤ, Monotone c' → (∀ i j, c i < c j → c' i < c' j) →
       (∃ i j, c i = c j ∧ c' i < c' j) →
@@ -362,8 +373,8 @@ private theorem IsIrreducible.isAdmissible_of_linearOrder [IsAlgClosed k] [Uncou
   have hmk (v : V) : T.mkQ v = 0 ↔ v ∈ T := by simp [Submodule.Quotient.mk_eq_zero]
   have : T.quotient.IsIrreducible := Subrepresentation.isIrreducible_quotient_iff_isCoatom.2 hT
   have : IsAdmissible T.quotient := by
-    refine isAdmissible_of_forall_coinvariantsKer_eq_top hq hc (fun u hu ↦ ?_)
-      fun c' hc' hcc' hij ↦ ?_
+    refine IsIrreducible.isAdmissible_of_forall_coinvariantsKer_unitriangularSubgroup_eq_top
+      hq hc (fun u hu ↦ ?_) fun c' hc' hcc' hij ↦ ?_
     · refine LinearMap.ext fun w ↦ ?_
       obtain ⟨v, rfl⟩ := T.mkQ_surjective w
       rw [← T.mkQ.isIntertwining, one_apply_eq_self, ← sub_eq_zero, ← map_sub, hmk]

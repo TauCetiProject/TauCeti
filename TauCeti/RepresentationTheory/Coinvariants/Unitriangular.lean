@@ -32,8 +32,9 @@ field.
 
 It also compares the coinvariants of one representation under the unipotent radicals `N_c` of the
 standard parabolic subgroups `P_c = M_c N_c` of several rankings `c`. Every nonzero representation
-`V` has a smallest standard parabolic subgroup with `V ≠ V(N_c)`, where `V(N_c)` is the span of the
-vectors `n v - v` for `n ∈ N_c`. For a representation of `P_c` that is trivial on `N_c`, the
+`V` has a minimal standard parabolic subgroup with `V ≠ V(N_c)`, where `V(N_c)` is the span of the
+vectors `n v - v` for `n ∈ N_c`: for all standard parabolic subgroups `P_{c'}` strictly contained in
+`P_c`, `V = V(N_{c'})`. For a representation of `P_c` that is trivial on `N_c`, the
 coinvariants under a unipotent radical are controlled by its intersection with `M_c`.
 
 ## Main results
@@ -136,7 +137,7 @@ theorem coinvariantsKer_unitriangularSubgroup_subgroupOf_le {α β γ : Type*} [
   simpa [p, map_inclusion_leviProjection hN] using Coinvariants.sub_mem_ker
     (ρ := σ.comp ((unitriangularSubgroup e R ⊓ leviSubgroup c R).subgroupOf _).subtype) ⟨p, hp⟩ w
 
-/-- **A smallest standard parabolic subgroup with nonzero coinvariants.** For a nonzero
+/-- **A minimal standard parabolic subgroup with nonzero coinvariants.** For a nonzero
 representation `V` of `GL_m(R)` there is a monotone ranking `c` of the indices, with values in any
 given nonempty linear order `β`, such that the coinvariants of `V` under the block unitriangular
 subgroup of `c` are nonzero, while those for every strictly finer monotone ranking with values in

@@ -104,8 +104,9 @@ theorem hasIwahoriFactorization_map_ker_map_quotientMk (hJ : J ≤ Ring.jacobson
     exact Prod.ext h₁ (Prod.ext (Subtype.ext h₂) h₃)
 
 /-- **Splitting a principal congruence subgroup inside a standard parabolic subgroup.** Let `J` lie
-in the Jacobson radical of `O`, let the ranking `b` refine `c`, and let `t` and `t'` be values
-`ν_a(ϖ)` and `ν_{a'}(ϖ)` for exponents that are antitone on the values of `b`. Then every element of
+in the Jacobson radical of `O`, let the ranking `b` refine `c`, and let `ϖ ∈ Lˣ` be the image of an
+element of `O`. Let `t` and `t'` be the values `ν_a(ϖ)` and `ν_{a'}(ϖ)` of block-central
+cocharacters for exponents `a` and `a'` that are antitone on the values of `b`. Then every element of
 the parabolic subgroup of `c` that lies in the image of the principal congruence subgroup of level
 `J` is a product `x * y` of elements of the parabolic subgroup, such that conjugation by `t` maps
 `x`, and conjugation by every power of `t'⁻¹` maps `y`, into this image. -/

@@ -52,8 +52,6 @@ diamond quotient `P(0, c) ⧸ P(b, c) ≃ GL_n(O ⧸ ϖ^b) × GL_n(O ⧸ ϖ^b)` 
 * `TauCeti.blockCongruenceSubgroup_mono`: the subgroups grow with both ideals.
 * `TauCeti.finiteIndex_blockCongruenceSubgroup`: `P_lev(J, K)` has finite index when
   `R ⧸ (K ⊓ J)` is finite.
-* `TauCeti.relIndex_map_ker_map_quotientMk_ne_zero`: the image of the principal congruence subgroup
-  modulo `J` has finite index in the image of `GL_m(R)` when `R ⧸ J` is finite.
 * `TauCeti.blockCongruenceSubgroup_top_left_eq_parahoricSubgroup`: `P_lev(⊤, K)` is the parahoric
   congruence subgroup `TauCeti.parahoricSubgroup` of the dual ranking.
 * `TauCeti.blockCongruenceSubgroup_id_eq_inf`: the identity ranking gives the Iwahori levels.
@@ -199,15 +197,6 @@ finite. -/
 instance finiteIndex_blockCongruenceSubgroup [Finite (R ⧸ K ⊓ J)] :
     (blockCongruenceSubgroup lev J K).FiniteIndex :=
   Subgroup.finiteIndex_of_le ker_map_quotientMk_le_blockCongruenceSubgroup
-
-/-- If `R ⧸ J` is finite, then for every ring homomorphism `f : R → S` the image in `GL_m(S)` of the
-principal congruence subgroup of `GL_m(R)` modulo `J` has finite index in the image of `GL_m(R)`. -/
-theorem relIndex_map_ker_map_quotientMk_ne_zero {S : Type*} [CommRing S] {f : R →+* S}
-    [Finite (R ⧸ J)] :
-    ((GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk J)).ker.map
-      (GeneralLinearGroup.map f)).relIndex (GeneralLinearGroup.map (n := m) f).range ≠ 0 := by
-  rw [MonoidHom.range_eq_map, Subgroup.relIndex_map_map, top_sup_eq, Subgroup.relIndex_top_right]
-  exact (Subgroup.finiteIndex_of_le le_sup_left).index_ne_zero
 
 /-! ### The diagonal blocks modulo `J` -/
 
