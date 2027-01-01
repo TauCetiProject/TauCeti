@@ -63,7 +63,9 @@ theorem fwdDiffList_ofFn_eq_sum_fwdDiff_iter {M G : Type*} [AddCommGroup M] [Add
     intro k hk
     have hkn : k < n := mem_range.1 hk
     simp only [smul_comm ((-1 : ℤ) ^ _) ((-1 : ℤ) ^ (n - (k + 1)) * _) (_ : G)]
-    have hpair (F : Finset (Fin n) → G) := by
+    have hpair (F : Finset (Fin n) → G) : ∑ J : Finset (Fin n), (-1 : ℤ) ^ (n - #J) • F J =
+        ∑ J ∈ (univ.erase ⟨k, hkn⟩).powerset, (-1 : ℤ) ^ (#(univ.erase (⟨k, hkn⟩ : Fin n)) - #J) •
+          (F (insert ⟨k, hkn⟩ J) - F J) := by
       simpa only [insert_erase (mem_univ _), powerset_univ, card_univ, Fintype.card_fin] using
         sum_powerset_insert_neg_one_pow_smul (notMem_erase (⟨k, hkn⟩ : Fin n) univ) F
     have hunit : IsUnit ((-1 : ℤ) ^ n) := isUnit_one.neg.pow n

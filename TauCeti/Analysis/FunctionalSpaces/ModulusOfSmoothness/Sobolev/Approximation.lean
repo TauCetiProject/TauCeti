@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness.MixedDifference
 public import TauCeti.Analysis.Sobolev.GraphStep.Iterated
-import TauCeti.Algebra.Group.ForwardDiff.List
 import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.BumpFunction.Rescale
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
@@ -17,7 +16,7 @@ import TauCeti.Analysis.Normed.Operator.ProductBound
 import TauCeti.Analysis.Sobolev.WeakDeriv.Convolution.Lp
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
-import TauCeti.MeasureTheory.Function.Lp.Translation
+import TauCeti.MeasureTheory.Function.Lp.Translation.ForwardDiff
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
@@ -61,45 +60,19 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- The increment operator `u ↦ u(· + h) - u` on `Lᵖ`. -/
-private def incr (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F] (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (μ : Measure E) [μ.IsAddHaarMeasure] (h : E) : Lp F p μ →L[ℝ] Lp F p μ :=
-  (μ.translateLp (F := F) p h).toContinuousLinearEquiv.toContinuousLinearMap - 1
-
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-private theorem incr_apply (h : E) (u : Lp F p μ) : incr F p μ h u = μ.translateLp p h u - u := by
-  simp [incr]
-
-private theorem commute_addConvolutionL_incr {k : E → ℝ} (hk : Integrable k μ) (h : E) :
-    Commute (Lp.addConvolutionL μ p (hk.toL1 k)) (incr F p μ h) :=
-  .sub_right (ContinuousLinearMap.ext (Lp.addConvolutionL_translateLp _ h)) (.one_right _)
-
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-private theorem coeFn_prod_incr (l : List E) (u : Lp F p μ) :
-    (l.map (incr F p μ)).prod u =ᵐ[μ] fwdDiffList l u := by
-  induction l with
-  | nil => simp
-  | cons h l ih =>
-    rw [List.map_cons, List.prod_cons, mul_apply_eq_comp, incr_apply, fwdDiffList_cons]
-    filter_upwards [Lp.coeFn_sub (μ.translateLp p h ((l.map (incr F p μ)).prod u))
-      ((l.map (incr F p μ)).prod u), Measure.coeFn_translateLp h ((l.map (incr F p μ)).prod u), ih,
-      (measurePreserving_add_right μ h).quasiMeasurePreserving.ae_eq_comp ih] with x h1 h2 h3 h4
-    rw [h1, Pi.sub_apply, h2, h3, fwdDiff]
-    exact congrArg (· - _) h4
-
 /-- If all increments of `u` of step at most `t` are at most `b` and `k` is supported in the ball of
 radius `t`, then `‖k ⋆ u - (∫ k) u‖ ≤ ‖k‖₁ b`. -/
 private theorem norm_addConvolutionL_sub_le {k : E → ℝ} (hkc : HasCompactSupport k)
     (hk : Continuous k) [CompleteSpace F] (hki : Integrable k μ) {t : ℝ} (ht : 0 ≤ t)
     (hkt : Function.support k ⊆ Metric.closedBall 0 t) {u : Lp F p μ} {b : ℝ}
-    (hb : ∀ h ∈ Metric.closedBall (0 : E) t, ‖incr F p μ h u‖ ≤ b) :
+    (hb : ∀ h ∈ Metric.closedBall (0 : E) t, ‖μ.fwdDiffLp p h u‖ ≤ b) :
     ‖Lp.addConvolutionL μ p (hki.toL1 _) u - (∫ x, k x ∂μ) • u‖ ≤ (∫ x, ‖k x‖ ∂μ) * b := by
   have hb0 : 0 ≤ b := (norm_nonneg _).trans (hb 0 (Metric.mem_closedBall_self ht))
   have key := hkc.eLpNorm_convolution_sub_le_mul hk (L := (lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F))
     (C := 1) (fun a c ↦ by simp [norm_smul]) ((Lp.memLp u).locallyIntegrable Fact.out)
     (Fact.out : 1 ≤ p) (B := ENNReal.ofReal b) fun h hh ↦ by
       have h1 := hb (-h) (by simpa using hkt hh)
-      rw [incr_apply, ← ENNReal.ofReal_le_ofReal_iff hb0, ofReal_norm,
+      rw [Measure.fwdDiffLp_apply, ← ENNReal.ofReal_le_ofReal_iff hb0, ofReal_norm,
         Measure.enorm_translateLp_sub] at h1
       simpa only [sub_eq_add_neg] using h1
   rw [ENNReal.coe_one, one_mul, ← ofReal_integral_norm_eq_lintegral_eNorm hki,
@@ -112,15 +85,16 @@ private theorem norm_addConvolutionL_sub_le {k : E → ℝ} (hkc : HasCompactSup
 
 omit [FiniteDimensional ℝ E] in
 /-- Mixed differences with steps at most `t` are bounded by the modulus at `t`. -/
-private theorem norm_prod_incr_le (f : Lp F p μ) {t : ℝ} (ht : 0 ≤ t) {l : List E}
+private theorem norm_prod_fwdDiffLp_le (f : Lp F p μ) {t : ℝ} (ht : 0 ≤ t) {l : List E}
     (hl : ∀ h ∈ l, h ∈ Metric.closedBall (0 : E) t) :
-    ‖(l.map (incr F p μ)).prod f‖ ≤
+    ‖(l.map (μ.fwdDiffLp p)).prod f‖ ≤
       2 ^ l.length * l.length ^ l.length * (μ.modulusOfSmoothness p l.length f t).toReal := by
   have hρ : (min 1 p).toReal = 1 := by rw [min_eq_left Fact.out, ENNReal.toReal_one]
   have hfin := Measure.modulusOfSmoothness_ne_top (Lp.eLpNorm_ne_top f) l.length t
   have h := Measure.eLpNorm_fwdDiffList_rpow_min_le_pow_mul (μ := μ) (p := p) (f : E → F) ht
     fun h hh ↦ mem_closedBall_zero_iff.1 (hl h hh)
-  rw [hρ, ENNReal.rpow_one, ENNReal.rpow_one, ← eLpNorm_congr_ae (coeFn_prod_incr l f)] at h
+  rw [hρ, ENNReal.rpow_one, ENNReal.rpow_one,
+    ← eLpNorm_congr_ae (Measure.coeFn_list_prod_fwdDiffLp l f)] at h
   rw [Lp.norm_def]
   refine (ENNReal.toReal_mono (ENNReal.mul_ne_top (by finiteness) hfin) h).trans_eq ?_
   simp
@@ -131,12 +105,12 @@ increments of step at most `t`. -/
 private structure IsSmoothingFamily (t M : ℝ) (T : Lp F p μ →L[ℝ] Lp F p μ)
     (V : Set E) (K : E → Lp F p μ →L[ℝ] Lp F p μ) : Prop where
   norm_le : ‖T‖ ≤ 1
-  commute : ∀ h, Commute T (incr F p μ h)
-  commute' : ∀ v h, Commute (K v) (incr F p μ h)
-  sub_le : ∀ (u : Lp F p μ) (b : ℝ), (∀ h ∈ Metric.closedBall (0 : E) t, ‖incr F p μ h u‖ ≤ b) →
-    ‖(1 - T) u‖ ≤ b
+  commute : ∀ h, Commute T (μ.fwdDiffLp p h)
+  commute' : ∀ v h, Commute (K v) (μ.fwdDiffLp p h)
+  sub_le : ∀ (u : Lp F p μ) (b : ℝ),
+    (∀ h ∈ Metric.closedBall (0 : E) t, ‖μ.fwdDiffLp p h u‖ ≤ b) → ‖(1 - T) u‖ ≤ b
   deriv_le : ∀ v ∈ V, ∀ (u : Lp F p μ) (b : ℝ),
-    (∀ h ∈ Metric.closedBall (0 : E) t, ‖incr F p μ h u‖ ≤ b) → ‖K v u‖ ≤ t⁻¹ * M * b
+    (∀ h ∈ Metric.closedBall (0 : E) t, ‖μ.fwdDiffLp p h u‖ ≤ b) → ‖K v u‖ ≤ t⁻¹ * M * b
   hasWeakIteratedLineDerivOn : ∀ (n : ℕ) (v : Fin n → E) (u : Lp F p μ),
     HasWeakIteratedLineDerivOn μ ⊤ ((T ^ n) u) (((List.ofFn v).reverse.map K).prod u) v
 
@@ -147,7 +121,7 @@ private theorem norm_addConvolutionL_fderiv_normed_apply_le [CompleteSpace F]
     {φ ψ : ContDiffBump (0 : E)} (h : φ.rOut / φ.rIn = ψ.rOut / ψ.rIn) (v : E)
     (hk : Integrable (fun x ↦ fderiv ℝ (φ.normed μ) x v) μ) {t : ℝ} (ht : 0 ≤ t)
     (hsupp : tsupport (φ.normed μ) ⊆ Metric.closedBall 0 t) {u : Lp F p μ} {b : ℝ}
-    (hb : ∀ h ∈ Metric.closedBall (0 : E) t, ‖incr F p μ h u‖ ≤ b) :
+    (hb : ∀ h ∈ Metric.closedBall (0 : E) t, ‖μ.fwdDiffLp p h u‖ ≤ b) :
     ‖Lp.addConvolutionL μ p (hk.toL1 _) u‖ ≤
       ψ.rIn / φ.rIn * (∫ x, ‖fderiv ℝ (ψ.normed μ) x v‖ ∂μ) * b := by
   have hφc : HasCompactSupport (φ.normed μ) := φ.hasCompactSupport_normed
@@ -178,7 +152,8 @@ private theorem exists_isSmoothingFamily [CompleteSpace F] {ι : Type*} [Finite 
   have hnorm : ∫ x, ‖φ.normed μ x‖ ∂μ = 1 := by
     simp_rw [Real.norm_of_nonneg (φ.nonneg_normed _), φ.integral_normed]
   refine ⟨Lp.addConvolutionL μ p (hk.toL1 _), fun v ↦ Lp.addConvolutionL μ p ((hk' v).toL1 _),
-    ?_, commute_addConvolutionL_incr hk, fun v ↦ commute_addConvolutionL_incr (hk' v),
+    ?_, fun h ↦ Measure.commute_fwdDiffLp (Lp.addConvolutionL_translateLp _ h),
+    fun v h ↦ Measure.commute_fwdDiffLp (Lp.addConvolutionL_translateLp _ h),
     fun u B hB ↦ ?_, ?_, fun n v u ↦
       hasWeakIteratedLineDerivOn_addConvolutionL_pow φ.contDiff_normed hφc hk hk' v u⟩
   · exact (Lp.norm_addConvolutionL_toL1_le hk).trans_eq hnorm
@@ -205,7 +180,7 @@ variable {t M : ℝ} {T : Lp F p μ →L[ℝ] Lp F p μ} {V : Set E} {K : E → 
 omit [FiniteDimensional ℝ E] in
 private theorem IsSmoothingFamily.norm_one_sub_pow_apply_le (hT : IsSmoothingFamily t M T V K)
     (r : ℕ) (u : Lp F p μ) (b : ℝ)
-    (hb : ∀ h ∈ Metric.closedBall (0 : E) t, ‖incr F p μ h u‖ ≤ b) :
+    (hb : ∀ h ∈ Metric.closedBall (0 : E) t, ‖μ.fwdDiffLp p h u‖ ≤ b) :
     ‖(1 - T ^ r) u‖ ≤ r * b := by
   have h := norm_pow_apply_sub_pow_apply_le T 1 u r (K := 1) (δ := b)
     (fun k _ ↦ (norm_pow_le_pow hT.norm_le k).trans_eq (one_pow k)) fun k _ ↦ by
@@ -234,12 +209,12 @@ private theorem IsSmoothingFamily.exists_approx (hT : IsSmoothingFamily t M T V 
         ((∀ i, v i ∈ V) → ‖d‖ ≤ (t⁻¹ * M) ^ n *
           (2 ^ r * (2 ^ n * n ^ n * (μ.modulusOfSmoothness p n f t).toReal))) := by
   set A : Lp F p μ →L[ℝ] Lp F p μ := 1 - T ^ r with hA
-  have hAc (h : E) : Commute A (incr F p μ h) :=
+  have hAc (h : E) : Commute A (μ.fwdDiffLp p h) :=
     (Commute.one_left _).sub_left ((hT.commute h).pow_left r)
   have hgeom : T ^ r * ∑ i ∈ Finset.range r, A ^ i = 1 - A ^ r := by
     simpa [hA] using mul_neg_geom_sum A r
   refine ⟨(T ^ r * ∑ i ∈ Finset.range r, A ^ i) f, ?_, fun n hn v ↦ ?_⟩
-  · have h := norm_list_prod_apply_le (Ks := List.replicate r A) (D := incr F p μ) (u := f)
+  · have h := norm_list_prod_apply_le (Ks := List.replicate r A) (D := μ.fwdDiffLp p) (u := f)
       (s := Metric.closedBall (0 : E) t) (c := r)
       (B := 2 ^ r * r ^ r * (μ.modulusOfSmoothness p r f t).toReal)
       (fun K hK i ↦ by rw [List.eq_of_mem_replicate hK]; exact hAc i)
@@ -247,18 +222,18 @@ private theorem IsSmoothingFamily.exists_approx (hT : IsSmoothingFamily t M T V 
         rw [List.eq_of_mem_replicate hK]; exact hT.norm_one_sub_pow_apply_le r w b hb)
       (fun l hl hs ↦ by
         rw [List.length_replicate] at hl
-        simpa only [hl] using norm_prod_incr_le f ht.le hs)
+        simpa only [hl] using norm_prod_fwdDiffLp_le f ht.le hs)
     rw [hgeom]
     simpa using h
   · set Q := T ^ (r - n) * ∑ i ∈ Finset.range r, A ^ i with hQ
-    have hQc (h : E) : Commute Q (incr F p μ h) :=
+    have hQc (h : E) : Commute Q (μ.fwdDiffLp p h) :=
       ((hT.commute h).pow_left _).mul_left (Commute.sum_left _ _ _ fun i _ ↦ (hAc h).pow_left i)
     have hg : T ^ r * ∑ i ∈ Finset.range r, A ^ i = T ^ n * Q := by
       rw [hQ, ← mul_assoc, ← pow_add, Nat.add_sub_cancel' hn]
     refine ⟨((List.ofFn v).reverse.map K).prod (Q f), ?_, fun hv ↦ ?_⟩
     · rw [hg, mul_apply_eq_comp]
       exact hT.hasWeakIteratedLineDerivOn n v (Q f)
-    have h := norm_list_prod_apply_le (Ks := (List.ofFn v).reverse.map K) (D := incr F p μ)
+    have h := norm_list_prod_apply_le (Ks := (List.ofFn v).reverse.map K) (D := μ.fwdDiffLp p)
       (u := Q f) (s := Metric.closedBall (0 : E) t) (c := t⁻¹ * M)
       (B := 2 ^ r * (2 ^ n * n ^ n * (μ.modulusOfSmoothness p n f t).toReal)) ?_ ?_ ?_
     · simpa using h
@@ -270,14 +245,14 @@ private theorem IsSmoothingFamily.exists_approx (hT : IsSmoothingFamily t M T V 
       exact hT.deriv_le _ (hv i)
     · intro l hl hs
       simp only [List.length_map, List.length_reverse, List.length_ofFn] at hl
-      have hc : Commute Q (l.map (incr F p μ)).prod := by
+      have hc : Commute Q (l.map (μ.fwdDiffLp p)).prod := by
         refine Commute.list_prod_right _ _ fun x hx ↦ ?_
         obtain ⟨h, -, rfl⟩ := List.mem_map.1 hx
         exact hQc h
       rw [← mul_apply_eq_comp, ← hc.eq, mul_apply_eq_comp]
       refine (le_opNorm _ _).trans (mul_le_mul (hT.norm_pow_mul_sum_le r _) ?_ (norm_nonneg _)
         (by positivity))
-      simpa only [hl] using norm_prod_incr_le f ht.le hs
+      simpa only [hl] using norm_prod_fwdDiffLp_le f ht.le hs
 
 variable (F p μ) in
 /-- **Sobolev approximation at scale `t`.** There is a constant `C`, depending only on `r`, `p`,
