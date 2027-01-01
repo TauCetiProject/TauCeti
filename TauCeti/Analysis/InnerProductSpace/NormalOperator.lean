@@ -19,6 +19,7 @@ import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Charpoly.Roots
 import TauCeti.LinearAlgebra.Eigenspace.KernelChain
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Intertwining
 
 /-!
 # Spectral theorems for commuting normal operators
@@ -122,12 +123,8 @@ theorem norm_le_norm_sub_sum_smul_starProjection_eigenspace [CompleteSpace E] (T
   -- eigenspaces at `μ ∈ F`, and it contains no eigenvector at `ν`.
   set p : 𝕜[X] := ∏ μ ∈ F, (X - C μ)
   set A : E →L[𝕜] E := aeval T p
-  have hA {x : E} {μ : 𝕜} (hx : T x = μ • x) : A x = p.eval μ • x := by
-    -- Evaluating `p` commutes with the forgetful algebra map into `Module.End 𝕜 E`.
-    have h : ((aeval T p : E →L[𝕜] E) : Module.End 𝕜 E) = aeval (T : Module.End 𝕜 E) p :=
-      (aeval_algHom_apply ({ toLinearMapRingHom with commutes' := fun _ ↦ rfl } :
-        (E →L[𝕜] E) →ₐ[𝕜] Module.End 𝕜 E) T p).symm
-    exact (LinearMap.congr_fun h x).trans (aeval_apply_of_mem_apply_eq_smul hx)
+  have hA {x : E} {μ : 𝕜} (hx : T x = μ • x) : A x = p.eval μ • x :=
+    (LinearMap.congr_fun (toLinearMap_aeval T p) x).trans (aeval_apply_of_mem_apply_eq_smul hx)
   set K : Submodule 𝕜 E := LinearMap.ker (A : E →ₗ[𝕜] E)
   have hKK : Kᗮᗮ = K := by
     rw [orthogonal_orthogonal_eq_closure]
@@ -135,8 +132,8 @@ theorem norm_le_norm_sub_sum_smul_starProjection_eigenspace [CompleteSpace E] (T
   have hTK {x : E} (hx : x ∈ K) : T x ∈ K := by
     have : A * T = T * A := by
       simpa only [map_mul, aeval_X] using congrArg (aeval T) (mul_comm p X)
-    change A (T x) = 0
-    rw [← mul_apply_eq_comp, this, mul_apply_eq_comp, show A x = 0 from hx, map_zero]
+    rw [LinearMap.mem_ker, coe_coe] at hx ⊢
+    rw [← mul_apply_eq_comp, this, mul_apply_eq_comp, hx, map_zero]
   set Q := Kᗮ.starProjection
   have hQK {x : E} (hx : x ∈ K) : Q x = 0 :=
     (starProjection_apply_eq_zero_iff _).2 (hKK.symm ▸ hx)
@@ -153,13 +150,12 @@ theorem norm_le_norm_sub_sum_smul_starProjection_eigenspace [CompleteSpace E] (T
       rw [smul_apply]
       refine K.smul_mem μ ?_
       have hmem := (eigenspace (T : Module.End 𝕜 E) μ).starProjection_apply_mem (Q v)
-      change A _ = 0
-      rw [hA (mem_eigenspace_iff.1 hmem), eval_prod, Finset.prod_eq_zero hμ (by simp), zero_smul]
+      rw [LinearMap.mem_ker, coe_coe, hA (mem_eigenspace_iff.1 hmem), eval_prod,
+        Finset.prod_eq_zero hμ (by simp), zero_smul]
   have hQv : Q v ≠ 0 := by
     intro h
     have hvK : v ∈ K := hKK ▸ (starProjection_apply_eq_zero_iff _).1 h
-    change A v = 0 at hvK
-    rw [hA hTv, eval_prod, smul_eq_zero] at hvK
+    rw [LinearMap.mem_ker, coe_coe, hA hTv, eval_prod, smul_eq_zero] at hvK
     refine hvK.elim (fun h0 ↦ ?_) hv.2
     obtain ⟨μ, hμ, h0⟩ := Finset.prod_eq_zero_iff.1 h0
     rw [eval_sub, eval_X, eval_C, sub_eq_zero] at h0
