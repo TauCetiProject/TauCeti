@@ -16,7 +16,6 @@ import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Points
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.FiniteIndex
 import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.FiniteSubgroup
-import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.AlgebraicGroup.Reductive.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
@@ -173,7 +172,9 @@ theorem linearlyReductiveCommHopfAlgProperty.reductive_identityComponent
 end AlgClosed
 
 /-- Over any field, the identity component of a smooth linearly reductive finite-type
-affine group is reductive. The group need not be connected. -/
+affine group is reductive. The group need not be connected.
+
+The descent argument generalizes the one for fixed subgroups in TauCeti PR #73376. -/
 theorem linearlyReductiveCommHopfAlgProperty.reductive_identityComponent_of_smooth
     {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
     (hG : linearlyReductiveCommHopfAlgProperty k G.obj) (hs : smoothCommHopfAlgProperty k G.obj) :
