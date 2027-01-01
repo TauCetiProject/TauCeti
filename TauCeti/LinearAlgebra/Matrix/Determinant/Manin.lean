@@ -36,8 +36,9 @@ trace of the Cayley--Hamilton theorem.
 
 ## Main results
 
-* `Matrix.IsManin.columnDet_submatrix_id_perm`, `Matrix.IsManin.columnDet_eq_zero_of_column_eq`: the
-  column determinant of a Manin matrix is alternating in the columns.
+* `Matrix.IsManin.columnDet_permute'`, `Matrix.IsManin.columnDet_eq_zero_of_column_eq`: the
+  column determinant of a Manin matrix is alternating in the columns. In particular this holds for a
+  matrix with pairwise-commuting entries (`Matrix.isManin_of_forall_commute`).
 * `Matrix.IsManin.columnAdjugate_mul`: Cramer's rule for Manin matrices.
 * `Matrix.IsManin.sum_coeff_smul_pow_eq_zero`: the Cayley--Hamilton theorem for Manin matrices.
 * `Matrix.IsManin.nsmul_coeff_columnDet_eq_sum`: the Newton identities for Manin matrices.
@@ -76,7 +77,7 @@ private theorem columnDet_submatrix_swap {M : Matrix (Fin (n + 1)) (Fin (n + 1))
 
 /-- **Permuting the columns of a Manin matrix** multiplies its column determinant by the sign of the
 permutation. -/
-theorem columnDet_submatrix_id_perm (hM : M.IsManin) (e : Perm (Fin n)) :
+theorem columnDet_permute' (hM : M.IsManin) (e : Perm (Fin n)) :
     (M.submatrix id e).columnDet = sign e • M.columnDet := by
   cases n with
   | zero => simp [Subsingleton.elim e 1]
@@ -105,8 +106,16 @@ theorem columnDet_eq_zero_of_column_eq (hM : M.IsManin) {i j : Fin n} (hij : i �
     refine (columnDet_eq_zsmul_of_adjacent _ (M.submatrix id e) 0 (i := 0) (j := 1) (by simp)
       (fun _ _ _ _ ↦ rfl) fun r s _ ↦ ?_).trans (zero_smul _ _)
     simp only [submatrix_apply, id_eq, h₀, h₁, ← h, zero_smul, (hM.commute_col r s i).eq, sub_self]
-  rw [hM.columnDet_submatrix_id_perm] at hzero
+  rw [hM.columnDet_permute'] at hzero
   simpa [smul_smul] using congrArg (fun x ↦ (sign e)⁻¹ • x) hzero
+
+/-- The column determinant of a submatrix of a Manin matrix vanishes whenever its column index map
+is not injective. -/
+theorem columnDet_submatrix_eq_zero_of_not_injective {m k : Type*} {M : Matrix m k R}
+    (hM : M.IsManin) (a : Fin n → m) {s : Fin n → k} (hs : ¬ Function.Injective s) :
+    (M.submatrix a s).columnDet = 0 := by
+  obtain ⟨i, j, hij, hne⟩ := Function.not_injective_iff.mp hs
+  exact (hM.submatrix a s).columnDet_eq_zero_of_column_eq hne fun r ↦ by simp [hij]
 
 end IsManin
 
@@ -150,7 +159,7 @@ theorem columnDet_updateCol {k : Fin n} {v : Fin n → R} (hv : (M.updateCol k v
       ((M.submatrix id e).submatrix i.succAbove Fin.castSucc).columnDet
     have hexp {w : Fin (n + 1) → R} (hw : (M.updateCol k w).IsManin) :
         (M.updateCol k w).columnDet = ∑ i, c i * w i := by
-      have h := hw.columnDet_submatrix_id_perm e
+      have h := hw.columnDet_permute' e
       have hminor (i : Fin (n + 1)) : ((M.updateCol k w).submatrix id e).submatrix i.succAbove
           Fin.castSucc = (M.submatrix id e).submatrix i.succAbove Fin.castSucc := by
         ext r s
@@ -214,17 +223,6 @@ theorem derivative_columnDet_scalar_X_add :
   ext i : 1
   by_cases h : i = k <;> simp [h]
 
-/-- The column determinant of a matrix of order `n` whose entries are polynomials of degree at most
-one is a polynomial of degree at most `n`. -/
-private theorem natDegree_columnDet_le {A : Matrix (Fin n) (Fin n) R[X]}
-    (hA : ∀ i j, (A i j).natDegree ≤ 1) : A.columnDet.natDegree ≤ n := by
-  rw [columnDet_apply]
-  refine natDegree_sum_le_of_forall_le _ _ fun σ _ ↦ ?_
-  rw [Units.smul_def]
-  refine (natDegree_smul_le _ _).trans <| (natDegree_list_prod_le _).trans ?_
-  refine (List.sum_le_length_nsmul _ 1 ?_).trans (by simp)
-  simpa [List.mem_ofFn] using fun j ↦ hA (σ j) j
-
 private theorem natDegree_scalar_X_add_apply_le (i j : Fin n) :
     ((scalar (Fin n) X + M.map C : Matrix (Fin n) (Fin n) R[X]) i j).natDegree ≤ 1 := by
   rw [Matrix.add_apply, map_apply, scalar_apply, diagonal_apply]
@@ -233,7 +231,7 @@ private theorem natDegree_scalar_X_add_apply_le (i j : Fin n) :
 /-- The polynomial `det (X + M)` of a matrix of order `n` has degree at most `n`. -/
 theorem natDegree_columnDet_scalar_X_add_le :
     (scalar (Fin n) X + M.map C).columnDet.natDegree ≤ n :=
-  natDegree_columnDet_le (natDegree_scalar_X_add_apply_le M)
+  (natDegree_columnDet_le (natDegree_scalar_X_add_apply_le M)).trans (by simp)
 
 namespace IsManin
 
@@ -288,7 +286,7 @@ private theorem sum_coeff_smul_pow (hM : M.IsManin) (j : ℕ) :
   have hadj : adjugateCoeff M (j + (n + 2)) = 0 := by
     ext k i
     refine Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt
-      (natDegree_columnDet_le fun r s ↦ ?_) (by omega : n < j + (n + 1)))
+      (natDegree_columnDet_le (d := fun _ ↦ 1) fun r s ↦ ?_) (by simp; omega))
     rw [updateCol_apply]
     split_ifs
     · rw [Pi.single_apply]

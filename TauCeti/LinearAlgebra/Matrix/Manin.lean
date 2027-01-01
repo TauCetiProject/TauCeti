@@ -71,10 +71,15 @@ structure IsManin [Ring R] (M : Matrix m n R) : Prop where
   /-- The cross commutators of each `2 × 2` submatrix agree. -/
   cross : ∀ i j k l, M i j * M k l - M k l * M i j = M k j * M i l - M i l * M k j
 
+/-- A matrix with pairwise-commuting entries is a Manin matrix. -/
+theorem isManin_of_forall_commute [Ring R] {M : Matrix m n R}
+    (hM : ∀ i j k l, Commute (M i j) (M k l)) : M.IsManin where
+  commute_col i k j := hM i j k j
+  cross i j k l := by rw [(hM i j k l).eq, (hM k j i l).eq, sub_self, sub_self]
+
 /-- A matrix over a commutative ring is a Manin matrix. -/
-theorem isManin_of_commRing [CommRing R] (M : Matrix m n R) : M.IsManin where
-  commute_col _ _ _ := Commute.all _ _
-  cross _ _ _ _ := by ring
+theorem isManin_of_commRing [CommRing R] (M : Matrix m n R) : M.IsManin :=
+  isManin_of_forall_commute fun _ _ _ _ ↦ Commute.all _ _
 
 section Ring
 

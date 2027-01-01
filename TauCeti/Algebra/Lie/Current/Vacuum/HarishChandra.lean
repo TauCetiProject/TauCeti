@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.Vacuum.Center
+public import TauCeti.Algebra.Lie.Filtration.LeviCharacter
 import TauCeti.Algebra.Lie.Current.Grading
-import TauCeti.Algebra.Lie.Filtration.Eigenvalue
 import TauCeti.Algebra.Lie.UniversalEnveloping.Bialgebra
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Decomposition
 
@@ -19,7 +19,7 @@ which `ad h` is diagonalizable with integer eigenvalues. Then `L = L₋ ⊕ L₀
 centralizer of `h`, and `L₋` and `L₊` are the sums of the eigenspaces for the negative and for the
 positive eigenvalues. Let `A` be a commutative `K`-algebra with a derivation `δ`, and let
 `β : L → A` be a linear map that vanishes on `L₋`, on `L₊` and on `[L₀, L₀]`
-(`TauCeti.CurrentAlgebra.IsLeviCharacter`), that is a character of `L₀` extended by zero. The main
+(`TauCeti.IsLeviCharacter`), that is a character of `L₀` extended by zero. The main
 example is a semisimple Lie algebra with the coweight `h = ρ^∨`, where `L₀` is the Cartan
 subalgebra.
 
@@ -53,6 +53,8 @@ No condition on the level is needed.
 * `TauCeti.CurrentAlgebra.vacuumCartanProjection_smul_of_neg`,
   `TauCeti.CurrentAlgebra.vacuumCartanProjection_smul_of_lie_eq_zero`: the Cartan projection on the
   modes of `L₋` and of `L₀`.
+* `TauCeti.CurrentAlgebra.vacuumCartanProjection_eq_zero_of_mem_eigenspace`: the Cartan projection
+  vanishes on the vectors of nonzero weight for `h₀`.
 * `TauCeti.CurrentAlgebra.vacuumCartanProjection_vacuumTranslation`: the Cartan projection
   intertwines translation with the derivation.
 * `TauCeti.CurrentAlgebra.vacuumCartanProjection_center_smul`: the Cartan projection is linear over
@@ -80,21 +82,6 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace TauCeti.CurrentAlgebra
-
-/-! ### Characters of the centralizer of a semisimple element -/
-
-/-- A linear map `β` on `L` is a **Levi character** for an element `h`, with `ad h` diagonalizable
-with integer eigenvalues, if it vanishes on the image of `ad h` and on the commutators of the
-centralizer of `h`. In other words, `β` is a character of the centralizer of `h`, extended by zero
-to the eigenspaces of `ad h` for the nonzero eigenvalues. -/
-structure IsLeviCharacter {K L A : Type*} [CommRing K] [LieRing L] [LieAlgebra K L]
-    [AddCommGroup A] [Module K A] (h : L) (β : L →ₗ[K] A) : Prop where
-  /-- The eigenspaces of `ad h` at the integers span `L`. -/
-  iSup_eigenspace_eq_top : ⨆ j : ℤ, (ad K L h).eigenspace (j : K) = ⊤
-  /-- The map vanishes on the image of `ad h`. -/
-  map_lie_left : ∀ x : L, β ⁅h, x⁆ = 0
-  /-- The map vanishes on the commutators of the centralizer of `h`. -/
-  map_lie : ∀ x y : L, ⁅h, x⁆ = 0 → ⁅h, y⁆ = 0 → β ⁅x, y⁆ = 0
 
 section Loops
 
@@ -173,35 +160,42 @@ local notation "Ω" => vacuum Φ hΦ hΦs a
 local notation "c" => twoCocycleOfBilinear K L Φ hΦ hΦs
 local notation "ι[" x ", " m "]" => envelopingι c a (HahnSeries.single m (1 : K) ⊗ₜ[K] x)
 
+variable (K) in
 /-- The sum of the eigenspaces of `ad h` at the integers `≥ i`, for `i ≥ 0`, as a Lie subalgebra. -/
-private def layerSubalgebra (h : L) {i : ℤ} (hi : 0 ≤ i) : LieSubalgebra K L where
-  toSubmodule := (LieFiltration.ofEigenspaceAd K h).layer i
-  lie_mem' hx hy := (LieFiltration.ofEigenspaceAd K h).antitone (by omega : i ≤ i + i)
-    ((LieFiltration.ofEigenspaceAd K h).lie_mem hx hy)
+private abbrev layerSubalgebra (h : L) {i : ℤ} (hi : 0 ≤ i) : LieSubalgebra K L :=
+  (LieFiltration.ofEigenspaceAd K h).layerLieSubalgebra hi
 
 omit [CharZero K] in
-private theorem layerSubalgebra_toSubmodule (h : L) {i : ℤ} (hi : 0 ≤ i) :
-    (layerSubalgebra (K := K) h hi).toSubmodule = (LieFiltration.ofEigenspaceAd K h).layer i := rfl
+variable {Φ hΦ hΦs} in
+private theorem negativeMode_mem_loops_layerSubalgebra {h x : L} {i : ℤ} (hi : 0 ≤ i)
+    (hx : x ∈ (LieFiltration.ofEigenspaceAd K h).layer i) (n : ℕ) :
+    negativeMode Φ hΦ hΦs n x ∈ loops Φ hΦ hΦs (layerSubalgebra K h hi) :=
+  negativeMode_mem_loops ((LieFiltration.mem_layerLieSubalgebra_iff _ hi).2 hx) n
 
 /-- Negative currents with coefficients of negative weight. -/
 private abbrev negLoops (h : L) : LieSubalgebra K N :=
-  loops Φ hΦ hΦs (layerSubalgebra (K := K) (-h) zero_le_one)
+  loops Φ hΦ hΦs (layerSubalgebra K (-h) zero_le_one)
 
 /-- Negative currents with coefficients of nonnegative weight. -/
 private abbrev borelLoops (h : L) : LieSubalgebra K N :=
-  loops Φ hΦ hΦs (layerSubalgebra (K := K) h le_rfl)
+  loops Φ hΦ hΦs (layerSubalgebra K h le_rfl)
 
 variable (β) in
 /-- The value `δⁿ (β x) / n!` of the character on the mode `x₋ₙ₋₁`. -/
 private def modeValue (n : ℕ) : L →ₗ[K] A :=
   (n.factorial : K)⁻¹ • (((D : A →ₗ[K] A) ^ n) ∘ₗ β)
 
+omit [CharZero K] in
+private theorem modeValue_apply (n : ℕ) (x : L) :
+    modeValue β D n x = (n.factorial : K)⁻¹ • D^[n] (β x) := by
+  rw [modeValue, LinearMap.smul_apply, LinearMap.comp_apply, pow_apply_eq_iterate,
+    Derivation.coeFn_coe]
+
 private theorem derivation_modeValue (n : ℕ) (x : L) :
     D (modeValue β D n x) = ((n + 1 : ℕ) : K) • modeValue β D (n + 1) x := by
   have hn : ((n + 1 : ℕ) : K) ≠ 0 := Nat.cast_ne_zero.2 n.succ_ne_zero
-  simp only [modeValue, LinearMap.smul_apply, LinearMap.comp_apply, D.map_smul, pow_succ',
-    mul_apply_eq_comp, smul_smul, Nat.factorial_succ, Nat.cast_mul, mul_inv,
-    mul_inv_cancel_left₀ hn, Derivation.coeFn_coe]
+  simp only [modeValue_apply, D.map_smul, Function.iterate_succ_apply', smul_smul,
+    Nat.factorial_succ, Nat.cast_mul, mul_inv, mul_inv_cancel_left₀ hn]
 
 variable (β) in
 /-- The linear form on the negative currents given by `modeValue`. -/
@@ -214,38 +208,11 @@ private theorem currentValue_negativeMode (n : ℕ) (x : L) :
   rw [currentValue, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← negativeModeEquiv_lof,
     LinearEquiv.symm_apply_apply, DirectSum.toModule_lof]
 
-omit [CharZero K] in
-/-- A Levi character kills the eigenvectors of nonzero weight. -/
-theorem IsLeviCharacter.apply_eq_zero (hβ : IsLeviCharacter h β) {j : K} (hj : j ≠ 0) {x : L}
-    (hx : ⁅h, x⁆ = j • x) : β x = 0 := by
-  have h0 := hβ.map_lie_left x
-  rw [hx, map_smul] at h0
-  exact (smul_eq_zero_iff_right hj).1 h0
-
-/-- A Levi character kills the commutators of nonnegative weight. -/
-private theorem IsLeviCharacter.map_lie_of_mem (hβ : IsLeviCharacter h β) {x y : L}
-    (hx : x ∈ (LieFiltration.ofEigenspaceAd K h).layer 0)
-    (hy : y ∈ (LieFiltration.ofEigenspaceAd K h).layer 0) : β ⁅x, y⁆ = 0 := by
-  have h1 {z : L} (hz : z ∈ (LieFiltration.ofEigenspaceAd K h).layer 1) : β z = 0 := by
-    refine (LieFiltration.ofEigenspaceAd_layer_le_iff (p := LinearMap.ker β)).2
-      (fun j hj z hz ↦ hβ.apply_eq_zero (j := j) (by exact_mod_cast (by omega : j ≠ 0)) ?_) hz
-    simpa using hz
-  rw [LieFiltration.ofEigenspaceAd_layer_eq_eigenspace_sup] at hx hy
-  obtain ⟨x₀, hx₀, x₁, hx₁, rfl⟩ := Submodule.mem_sup.1 hx
-  obtain ⟨y₀, hy₀, y₁, hy₁, rfl⟩ := Submodule.mem_sup.1 hy
-  have hF := LieFiltration.eigenspace_ad_zero_le_ofEigenspaceAd_layer_zero (R := K) h
-  rw [Int.cast_zero] at hx₀ hy₀
-  have h01 := h1 ((LieFiltration.ofEigenspaceAd K h).lie_mem (hF hx₀) hy₁)
-  have h10 := h1 ((LieFiltration.ofEigenspaceAd K h).lie_mem hx₁ (hF hy₀))
-  have h11 := h1 ((LieFiltration.ofEigenspaceAd K h).antitone (by norm_num)
-    ((LieFiltration.ofEigenspaceAd K h).lie_mem hx₁ hy₁))
-  have h00 := hβ.map_lie x₀ y₀ (by simpa using hx₀) (by simpa using hy₀)
-  simp only [add_lie, lie_add, map_add, h00, h01, h10, h11, add_zero]
-
 /-- The character of the currents of nonnegative weight. -/
 private def loopCharacter (hβ : IsLeviCharacter h β) : borelLoops Φ hΦ hΦs h →ₗ⁅K⁆ A where
   toLinearMap := currentValue β D Φ hΦ hΦs ∘ₗ (borelLoops Φ hΦ hΦs h).toSubmodule.subtype
   map_lie' {z w} := by
+    have : HasUniqueDiv A := .of_isTorsionFree K A
     rw [Ring.lie_def, mul_comm, sub_self]
     refine loops_induction Φ hΦ hΦs (p := fun z ↦ currentValue β D Φ hΦ hΦs ⁅z, (w : N)⁆ = 0)
       (by simp) (fun _ _ h h' ↦ by rw [add_lie, map_add, h, h', add_zero]) (fun i x hx ↦ ?_)
@@ -254,8 +221,12 @@ private def loopCharacter (hβ : IsLeviCharacter h β) : borelLoops Φ hΦ hΦs 
       (p := fun w ↦ currentValue β D Φ hΦ hΦs ⁅negativeMode Φ hΦ hΦs i x, w⁆ = 0)
       (by simp) (fun _ _ h h' ↦ by rw [lie_add, map_add, h, h', add_zero]) (fun j y hy ↦ ?_)
       (w : N) w.property
-    rw [lie_negativeMode_negativeMode, currentValue_negativeMode, modeValue, LinearMap.smul_apply,
-      LinearMap.comp_apply, hβ.map_lie_of_mem hx hy, map_zero, smul_zero]
+    rw [lie_negativeMode_negativeMode, currentValue_negativeMode, modeValue_apply,
+      hβ.map_lie_of_mem_layer_zero (by simpa using hx) (by simpa using hy), iterate_map_zero,
+      smul_zero]
+
+private theorem loopCharacter_apply (hβ : IsLeviCharacter h β) (z : borelLoops Φ hΦ hΦs h) :
+    loopCharacter D Φ hΦ hΦs hβ z = currentValue β D Φ hΦ hΦs z := rfl
 
 /-! ### Induction on ordered products -/
 
@@ -282,11 +253,12 @@ omit [CharZero K] in
 /-- Induction on the enveloping algebra of the currents with coefficients in a layer, by left
 multiplication by the modes of the weight vectors. -/
 private theorem loopEnveloping_induction {h : L} {i : ℤ} {hi : 0 ≤ i}
-    {q : UniversalEnvelopingAlgebra K (loops Φ hΦ hΦs (layerSubalgebra (K := K) h hi)) → Prop}
+    {q : UniversalEnvelopingAlgebra K (loops Φ hΦ hΦs (layerSubalgebra K h hi)) → Prop}
     (one : q 1) (add : ∀ u v, q u → q v → q (u + v)) (smul : ∀ (r : K) u, q u → q (r • u))
     (mode : ∀ n, ∀ x, ∀ hx : x ∈ weightVectors (K := K) h i, ∀ u, q u →
       q (UniversalEnvelopingAlgebra.ι K
-        ⟨negativeMode Φ hΦ hΦs n x, negativeMode_mem_loops (weightVectors_subset h i hx) n⟩ * u))
+        ⟨negativeMode Φ hΦ hΦs n x,
+          negativeMode_mem_loops_layerSubalgebra hi (weightVectors_subset h i hx) n⟩ * u))
     (u) : q u := by
   have zero : q 0 := by simpa using smul 0 1 one
   suffices H : ∀ v, q v → q (u * v) by simpa using H 1 one
@@ -297,18 +269,19 @@ private theorem loopEnveloping_induction {h : L} {i : ℤ} {hi : 0 ≤ i}
   | ι z =>
     intro v hv
     obtain ⟨z, hz⟩ := z
-    let Q : Submodule K (loops Φ hΦ hΦs (layerSubalgebra (K := K) h hi)) :=
+    let Q : Submodule K (loops Φ hΦ hΦs (layerSubalgebra K h hi)) :=
       { carrier := {z | q (UniversalEnvelopingAlgebra.ι K z * v)}
         zero_mem' := by simpa using zero
         add_mem' := fun hz hw ↦ by
           simpa only [Set.mem_ofPred_eq, map_add, add_mul] using add _ _ hz hw
         smul_mem' := fun r _ hz ↦ by
           simpa only [Set.mem_ofPred_eq, map_smul, smul_mul_assoc] using smul r _ hz }
-    have hQ : z ∈ Q.map (loops Φ hΦ hΦs (layerSubalgebra (K := K) h hi)).toSubmodule.subtype := by
+    have hQ : z ∈ Q.map (loops Φ hΦ hΦs (layerSubalgebra K h hi)).toSubmodule.subtype := by
       refine loops_induction Φ hΦ hΦs (S := (LieFiltration.ofEigenspaceAd K h).layer i)
-        (zero_mem _) (fun _ _ ↦ add_mem) (fun n x hx ↦ ?_) z hz
+        (zero_mem _) (fun _ _ ↦ add_mem) (fun n x hx ↦ ?_) z
+        fun n ↦ (LieFiltration.mem_layerLieSubalgebra_iff _ hi).1 (hz n)
       have hle : Submodule.span K (weightVectors (K := K) h i) ≤
-          (Q.map (loops Φ hΦ hΦs (layerSubalgebra (K := K) h hi)).toSubmodule.subtype).comap
+          (Q.map (loops Φ hΦ hΦs (layerSubalgebra K h hi)).toSubmodule.subtype).comap
             (negativeMode Φ hΦ hΦs n) :=
         Submodule.span_le.2 fun x hx ↦ ⟨_, mode n x hx v hv, rfl⟩
       exact hle (layer_le_span_weightVectors h i hx)
@@ -320,7 +293,7 @@ private theorem loopEnveloping_induction {h : L} {i : ℤ} {hi : 0 ≤ i}
 private theorem isCompl_negLoops_borelLoops (hβ : IsLeviCharacter h β) :
     IsCompl (negLoops Φ hΦ hΦs h).toSubmodule (borelLoops Φ hΦ hΦs h).toSubmodule :=
   isCompl_loops <| by
-    simpa [layerSubalgebra_toSubmodule] using (LieFiltration.isCompl_ofEigenspaceAd_layer_layer_neg
+    simpa using (LieFiltration.isCompl_ofEigenspaceAd_layer_layer_neg
       hβ.iSup_eigenspace_eq_top (-1)).symm
 
 variable {Φ hΦ hΦs} in
@@ -436,7 +409,8 @@ theorem vacuumCartanProjection_smul_of_neg (hβ : IsLeviCharacter h β) {n j : �
     (hx : ⁅h, x⁆ = -((j + 1 : ℕ) : K) • x) (v : V) :
     vacuumCartanProjection D a hβ (ι[x, -(n : ℤ) - 1] • v) = 0 := by
   have hmem : negativeMode Φ hΦ hΦs n x ∈ negLoops Φ hΦ hΦs h :=
-    negativeMode_mem_loops (weightVectors_subset _ _ (mem_weightVectors_neg_one hx)) n
+    negativeMode_mem_loops_layerSubalgebra zero_le_one
+      (weightVectors_subset _ _ (mem_weightVectors_neg_one hx)) n
   induction v using ordered_induction hβ with
   | add v w hv hw => rw [smul_add, map_add, hv, hw, add_zero]
   | smul_smul u v =>
@@ -449,29 +423,19 @@ private theorem vacuumCartanProjection_smul_borelAction (hβ : IsLeviCharacter h
     (hx : x ∈ (LieFiltration.ofEigenspaceAd K h).layer 0) (u) :
     vacuumCartanProjection D a hβ (ι[x, -(n : ℤ) - 1] • borelAction Φ hΦ hΦs a h u • Ω) =
       modeValue β D n x * vacuumCartanProjection D a hβ (borelAction Φ hΦ hΦs a h u • Ω) := by
-  have hmem : negativeMode Φ hΦ hΦs n x ∈ borelLoops Φ hΦ hΦs h := negativeMode_mem_loops hx n
+  have hmem : negativeMode Φ hΦ hΦs n x ∈ borelLoops Φ hΦ hΦs h :=
+    negativeMode_mem_loops_layerSubalgebra le_rfl hx n
   rw [← borelAction_ι_mul_smul hmem, vacuumCartanProjection_borelAction,
-    vacuumCartanProjection_borelAction, map_mul, UniversalEnvelopingAlgebra.lift_ι_apply]
-  congr 1
-  exact currentValue_negativeMode D Φ hΦ hΦs n x
+    vacuumCartanProjection_borelAction, map_mul, UniversalEnvelopingAlgebra.lift_ι_apply,
+    loopCharacter_apply, currentValue_negativeMode]
 
 omit [CharZero K] in
-/-- The commutation of two modes whose indices do not add up to zero. -/
-private theorem mode_smul_mode_smul (x y : L) {m n : ℤ} (hmn : m + n ≠ 0) (v : V) :
-    ι[x, m] • ι[y, n] • v = ι[y, n] • ι[x, m] • v + ι[⁅x, y⁆, m + n] • v := by
-  have H := congrArg (· • v) (envelopingι_single_tmul_mul_sub_mul Φ hΦ hΦs a x y m n)
-  simp only [ite_eq_right hmn, map_zero, add_zero, sub_smul, mul_smul] at H
-  rw [← H, add_sub_cancel]
-
-omit [CharZero K] in
+/-- Translation on the modes of index `-n - 1`. -/
 private theorem vacuumTranslation_mode_smul (x : L) (n : ℕ) (v : V) :
     vacuumTranslation Φ hΦ hΦs a (ι[x, -(n : ℤ) - 1] • v) =
       ι[x, -(n : ℤ) - 1] • vacuumTranslation Φ hΦ hΦs a v +
         ((n + 1 : ℕ) : K) • ι[x, -((n + 1 : ℕ) : ℤ) - 1] • v := by
-  have H := vacuumTranslation_ncoeff_currentField_apply (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a)
-    x (-(n : ℤ) - 1) v
-  simp only [ncoeff_currentField, envelopingAction_apply] at H
-  rw [H, sub_eq_add_neg, ← neg_smul,
+  rw [vacuumTranslation_envelopingι_single_tmul_smul, sub_eq_add_neg, ← neg_smul,
     show -(n : ℤ) - 1 - 1 = -((n + 1 : ℕ) : ℤ) - 1 by push_cast; ring]
   congr 2
   push_cast
@@ -483,10 +447,7 @@ theorem vacuumCartanProjection_smul_of_lie_eq_zero (hβ : IsLeviCharacter h β) 
     (hx : ⁅h, x⁆ = 0) (v : V) :
     vacuumCartanProjection D a hβ (ι[x, -(n : ℤ) - 1] • v) =
       (n.factorial : K)⁻¹ • D^[n] (β x) * vacuumCartanProjection D a hβ v := by
-  have hval : modeValue β D n x = (n.factorial : K)⁻¹ • D^[n] (β x) := by
-    rw [modeValue, LinearMap.smul_apply, LinearMap.comp_apply, pow_apply_eq_iterate,
-      Derivation.coeFn_coe]
-  rw [← hval]
+  rw [← modeValue_apply]
   induction v using triangular_induction hβ with
   | add v w hv hw => rw [smul_add, map_add, hv, hw, map_add, mul_add]
   | smul r v hv => rw [smul_comm, map_smul, hv, map_smul, mul_smul_comm]
@@ -496,8 +457,8 @@ theorem vacuumCartanProjection_smul_of_lie_eq_zero (hβ : IsLeviCharacter h β) 
   | neg k j y hy v _ =>
     have hxy : ⁅h, ⁅x, y⁆⁆ = -((j + 1 : ℕ) : K) • ⁅x, y⁆ := by
       rw [leibniz_lie, hx, zero_lie, zero_add, hy, lie_smul]
-    rw [mode_smul_mode_smul x y (by omega), map_add, vacuumCartanProjection_smul_of_neg D hβ hy,
-      vacuumCartanProjection_smul_of_neg D hβ hy,
+    rw [envelopingι_single_tmul_smul_smul Φ hΦ hΦs a x y (by omega), map_add,
+      vacuumCartanProjection_smul_of_neg D hβ hy, vacuumCartanProjection_smul_of_neg D hβ hy,
       show -(n : ℤ) - 1 + (-(k : ℤ) - 1) = -((n + k + 1 : ℕ) : ℤ) - 1 by push_cast; ring,
       vacuumCartanProjection_smul_of_neg D hβ hxy, mul_zero, add_zero]
 
@@ -508,21 +469,27 @@ private def borelVectors (h : L) : Submodule K V :=
       (borelAction Φ hΦ hΦs a h).toLinearMap)
 
 omit [CharZero K] in
+private theorem mem_borelVectors_iff {v : V} :
+    v ∈ borelVectors h ↔ ∃ u, borelAction Φ hΦ hΦs a h u • Ω = v := by
+  simp [borelVectors]
+
+omit [CharZero K] in
 private theorem borelAction_smul_mem (u) : borelAction Φ hΦ hΦs a h u • Ω ∈ borelVectors h :=
-  ⟨u, rfl⟩
+  mem_borelVectors_iff.2 ⟨u, rfl⟩
 
 omit [CharZero K] in
 private theorem mode_smul_mem_borelVectors (n : ℕ) {x : L}
     (hx : x ∈ (LieFiltration.ofEigenspaceAd K h).layer 0) {v : V} (hv : v ∈ borelVectors h) :
     ι[x, -(n : ℤ) - 1] • v ∈ borelVectors h := by
-  obtain ⟨u, rfl⟩ := hv
-  exact ⟨_, borelAction_ι_mul_smul (negativeMode_mem_loops hx n) u Ω⟩
+  obtain ⟨u, rfl⟩ := mem_borelVectors_iff.1 hv
+  rw [← borelAction_ι_mul_smul (negativeMode_mem_loops_layerSubalgebra le_rfl hx n)]
+  exact borelAction_smul_mem _
 
 private theorem vacuumCartanProjection_smul_of_mem (hβ : IsLeviCharacter h β) (n : ℕ) {x : L}
     (hx : x ∈ (LieFiltration.ofEigenspaceAd K h).layer 0) {v : V} (hv : v ∈ borelVectors h) :
     vacuumCartanProjection D a hβ (ι[x, -(n : ℤ) - 1] • v) =
       modeValue β D n x * vacuumCartanProjection D a hβ v := by
-  obtain ⟨u, rfl⟩ := hv
+  obtain ⟨u, rfl⟩ := mem_borelVectors_iff.1 hv
   exact vacuumCartanProjection_smul_borelAction D hβ n hx u
 
 /-- **The Cartan projection intertwines the translation operator with the derivation.** -/
@@ -561,12 +528,13 @@ theorem vacuumCartanProjection_vacuumTranslation (hβ : IsLeviCharacter h β) (v
 /-- **The zeroth modes of the centralizer of `h` are killed by the Cartan projection.** -/
 theorem vacuumCartanProjection_zero_mode_smul (hβ : IsLeviCharacter h β) {x : L}
     (hx : ⁅h, x⁆ = 0) (v : V) : vacuumCartanProjection D a hβ (ι[x, 0] • v) = 0 := by
+  have : HasUniqueDiv A := .of_isTorsionFree K A
   have hx₀ : x ∈ (LieFiltration.ofEigenspaceAd K h).layer 0 :=
     weightVectors_subset h 0 ⟨0, by simpa using hx⟩
   have hcomm (y : L) (n : ℕ) (v : V) : ι[x, 0] • ι[y, -(n : ℤ) - 1] • v =
       ι[y, -(n : ℤ) - 1] • ι[x, 0] • v + ι[⁅x, y⁆, -(n : ℤ) - 1] • v := by
     simpa only [zero_add] using
-      mode_smul_mode_smul (a := a) x y (by omega : 0 + (-(n : ℤ) - 1) ≠ 0) v
+      envelopingι_single_tmul_smul_smul Φ hΦ hΦs a x y (by omega : 0 + (-(n : ℤ) - 1) ≠ 0) v
   induction v using triangular_induction hβ with
   | add v w hv hw => rw [smul_add, map_add, hv, hw, add_zero]
   | smul r v hv => rw [smul_comm, LinearMap.map_smul, hv, smul_zero]
@@ -593,13 +561,24 @@ theorem vacuumCartanProjection_zero_mode_smul (hβ : IsLeviCharacter h β) {x : 
         ?_⟩
       rw [map_add, vacuumCartanProjection_smul_of_mem D hβ n hy hu.1, hu.2,
         vacuumCartanProjection_smul_of_mem D hβ n hxy hu', mul_zero, zero_add,
-        modeValue, LinearMap.smul_apply, LinearMap.comp_apply, hβ.map_lie_of_mem hx₀ hy, map_zero,
-        smul_zero, zero_mul]
+        modeValue_apply, hβ.map_lie_of_mem_layer_zero hx₀ hy, iterate_map_zero, smul_zero, zero_mul]
   | neg n j y hy v _ =>
     have hxy : ⁅h, ⁅x, y⁆⁆ = -((j + 1 : ℕ) : K) • ⁅x, y⁆ := by
       rw [leibniz_lie, hx, zero_lie, zero_add, hy, lie_smul]
     rw [hcomm, map_add, vacuumCartanProjection_smul_of_neg D hβ hy,
       vacuumCartanProjection_smul_of_neg D hβ hxy, add_zero]
+
+/-- **The Cartan projection vanishes on the vectors of nonzero weight**, that is on the eigenvectors
+of the zeroth mode of `h` for the nonzero eigenvalues. -/
+theorem vacuumCartanProjection_eq_zero_of_mem_eigenspace (hβ : IsLeviCharacter h β) {k : K}
+    (hk : k ≠ 0) {v : V} (hv : v ∈ (envelopingAction (M := V) Φ hΦ hΦs a
+      (HahnSeries.single 0 (1 : K) ⊗ₜ[K] h)).eigenspace k) :
+    vacuumCartanProjection D a hβ v = 0 := by
+  have H := vacuumCartanProjection_zero_mode_smul (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) D hβ
+    (lie_self h) v
+  rw [Module.End.mem_eigenspace_iff, envelopingAction_apply] at hv
+  rw [hv, LinearMap.map_smul] at H
+  exact (smul_eq_zero_iff_right hk).1 H
 
 /-! ### Multiplicativity on the center -/
 
@@ -608,24 +587,13 @@ private def nonnegVectors (h : L) : Submodule K V :=
   ⨆ k : ℕ, (envelopingAction (M := V) Φ hΦ hΦs a (HahnSeries.single 0 1 ⊗ₜ[K] h)).eigenspace (k : K)
 
 omit [CharZero K] in
-/-- A mode of a vector of weight `j` for `ad h` raises the eigenvalue of the zeroth mode of `h` by
-`j`. -/
-private theorem mode_smul_mem_eigenspace {x : L} {j k : K} (hx : ⁅h, x⁆ = j • x) (n : ℕ) {v : V}
-    (hv : v ∈ (envelopingAction (M := V) Φ hΦ hΦs a (HahnSeries.single 0 1 ⊗ₜ[K] h)).eigenspace k) :
-    ι[x, -(n : ℤ) - 1] • v ∈ (envelopingAction (M := V) Φ hΦ hΦs a
-      (HahnSeries.single 0 1 ⊗ₜ[K] h)).eigenspace (k + j) := by
-  rw [Module.End.mem_eigenspace_iff, envelopingAction_apply] at hv ⊢
-  rw [mode_smul_mode_smul h x (by omega), hv, zero_add, hx, TensorProduct.tmul_smul, map_smul,
-    smul_assoc, smul_comm, add_smul]
-
-omit [CharZero K] in
 private theorem mode_smul_mem_nonnegVectors {x : L} {j : ℕ} (hx : ⁅h, x⁆ = (j : K) • x) (n : ℕ)
     {v : V} (hv : v ∈ nonnegVectors h) : ι[x, -(n : ℤ) - 1] • v ∈ nonnegVectors h := by
   induction hv using Submodule.iSup_induction' with
   | mem k v hv =>
     refine Submodule.mem_iSup_of_mem (k + j) ?_
     rw [Nat.cast_add]
-    exact mode_smul_mem_eigenspace hx n hv
+    exact envelopingι_single_tmul_smul_mem_eigenspace hx _ hv
   | zero => rw [smul_zero]; exact zero_mem _
   | add v w _ _ hv hw => rw [smul_add]; exact add_mem hv hw
 
@@ -636,12 +604,8 @@ private theorem vacuumCartanProjection_smul_of_pos (hβ : IsLeviCharacter h β) 
     vacuumCartanProjection D a hβ (ι[x, -(n : ℤ) - 1] • v) = 0 := by
   induction hv using Submodule.iSup_induction' with
   | mem k v hv =>
-    have H := vacuumCartanProjection_zero_mode_smul (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) D hβ
-      (lie_self h) (ι[x, -(n : ℤ) - 1] • v)
-    have hv' := mode_smul_mem_eigenspace hx n hv
-    rw [Module.End.mem_eigenspace_iff, envelopingAction_apply] at hv'
-    rw [hv', LinearMap.map_smul] at H
-    exact (smul_eq_zero_iff_right (by norm_cast)).1 H
+    exact vacuumCartanProjection_eq_zero_of_mem_eigenspace D hβ (by norm_cast)
+      (envelopingι_single_tmul_smul_mem_eigenspace hx _ hv)
   | zero => rw [smul_zero, map_zero]
   | add v w _ _ hv hw => rw [smul_add, map_add, hv, hw, add_zero]
 
@@ -674,12 +638,11 @@ private theorem vacuumCartanProjection_borelAction_smul (hβ : IsLeviCharacter h
     cases j with
     | zero =>
       have hj : ⁅h, x⁆ = 0 := by simpa using hj
-      rw [vacuumCartanProjection_smul_of_lie_eq_zero D hβ n hj, hu.2, mul_assoc, modeValue,
-        LinearMap.smul_apply, LinearMap.comp_apply, pow_apply_eq_iterate, Derivation.coeFn_coe]
+      rw [vacuumCartanProjection_smul_of_lie_eq_zero D hβ n hj, hu.2, mul_assoc, modeValue_apply]
     | succ j =>
-      rw [vacuumCartanProjection_smul_of_pos D hβ hj n hu.1, modeValue, LinearMap.smul_apply,
-        LinearMap.comp_apply, hβ.apply_eq_zero (Nat.cast_ne_zero.2 j.succ_ne_zero) hj, map_zero,
-        smul_zero, zero_mul, zero_mul]
+      rw [vacuumCartanProjection_smul_of_pos D hβ hj n hu.1, modeValue_apply,
+        hβ.apply_eq_zero (Nat.cast_ne_zero.2 j.succ_ne_zero) hj, iterate_map_zero, smul_zero,
+        zero_mul, zero_mul]
 
 /-- **The Cartan projection is linear over the center** of the affine vertex algebra, which acts on
 the target through its own Cartan projection. -/
