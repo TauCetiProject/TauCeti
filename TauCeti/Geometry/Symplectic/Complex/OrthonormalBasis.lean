@@ -211,22 +211,9 @@ theorem exists_orthonormalBasis_sum_apply_inr_eq (J : AlmostComplexStructure V)
     (hJ : ∀ v, ‖J v‖ = ‖v‖) (n : ℕ) (hdim : finrank ℝ V = 2 * n) :
     ∃ e : OrthonormalBasis (Fin n ⊕ Fin n) ℝ V, ∀ j, e (.inr j) = J (e (.inl j)) := by
   obtain ⟨b, hb⟩ := exists_adapted_orthonormalBasis J hJ n hdim
-  -- The interleaving `inl j ↦ 2 j`, `inr j ↦ 2 j + 1`.
-  let E : Fin n ⊕ Fin n ≃ Fin (2 * n) :=
-    { toFun := Sum.elim (fun j ↦ ⟨2 * j, by omega⟩) (fun j ↦ ⟨2 * j + 1, by omega⟩)
-      invFun := fun i ↦ if i.val % 2 = 0 then .inl ⟨i / 2, by omega⟩ else .inr ⟨i / 2, by omega⟩
-      left_inv := by
-        rintro (j | j)
-        · simp
-        · have h : (2 * (j : ℕ) + 1) % 2 ≠ 0 := by omega
-          simp only [Sum.elim_inr, h, ↓reduceIte, Sum.inr.injEq]
-          ext
-          simp only
-          omega
-      right_inv := fun i ↦ by
-        by_cases h : i.val % 2 = 0 <;> simp only [h, ↓reduceIte, Sum.elim_inl, Sum.elim_inr] <;>
-          ext <;> simp only <;> omega }
-  exact ⟨b.reindex E.symm, fun j ↦ by simpa [E] using hb j⟩
+  -- Reindex along the interleaving `inl j ↦ 2 j`, `inr j ↦ 2 j + 1`.
+  exact ⟨b.reindex (complexRealSumIndexEquiv n).symm, fun j ↦ by
+    simpa [complexRealIndexEquiv_apply_zero, complexRealIndexEquiv_apply_one] using hb j⟩
 
 /-- Up to half the dimension, there are families of `r` vectors that are orthonormal for the
 Hermitian metric of an orthogonal almost complex structure `J`: `u` is orthonormal and

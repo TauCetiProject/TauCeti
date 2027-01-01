@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.PositiveCone
 public import TauCeti.LinearAlgebra.ExteriorPower.AlmostComplexType
 import TauCeti.Analysis.InnerProductSpace.AlternatingForm.Complex
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.ComplexContraction.TypeShift
+import TauCeti.LinearAlgebra.SesquilinearForm.Complex.PosSemidef
 
 /-!
 # The curvature commutator `[γ, Λ]` and the Nakano lower bound on `(n,q)`-forms
@@ -114,7 +115,11 @@ In the namespace `TauCeti.AlmostComplexStructure`, for an orthogonal `J`:
   `([γ, Λ] u)_r = 2 ∑ C (j, r) (l, s) e_{b_j^(1,0)} i_{b_l^(1,0)} u_s` when every
   `e_{b_j^(0,1)} u_s` vanishes, and `sum_sesqComplexification_matrixCurvatureCommutator`, the
   resulting Hermitian pairing.
-* `matrixCurvatureWedge_one`: in a unitary frame, `C = 1` is `ω ⊗ Id_E`.
+* `matrixCurvatureWedge_add`, `matrixCurvatureWedge_sub`, `matrixCurvatureWedge_smul`,
+  `matrixCurvatureWedge_zero` and their `matrixCurvatureCommutator` counterparts: both operators
+  are linear in the coefficient matrix `C`.
+* `matrixCurvatureWedge_one`: in a unitary frame, `C = 1` is `ω ⊗ Id_E`, so `C - c 1` is the
+  coefficient matrix of `γ - c ω ⊗ Id_E` (`matrixCurvatureWedge_sub_smul_one`).
 * `sum_two_smul_complexWedgeLeft_complexContraction_holomorphicPart`: the holomorphic number
   operator `∑ⱼ 2 e_{e_j^(1,0)} i_{e_j^(1,0)} = q` on type `(q,n)`, in a unitary frame.
 * `mul_sum_sesqComplexification_le_sum_sesqComplexification_matrixCurvatureCommutator`: the
@@ -274,6 +279,25 @@ theorem complexWedgeLeft_antiholomorphicPart_eq_zero_of_mem_typeSubmodule {n q k
     (apply_apply J) (by omega)
   rwa [hbot, Submodule.mem_bot] at hmem
 
+/-- **`[ω, Λ] = q` on forms of type `(n,q)`**: in dimension `2n`, the complexified curvature
+commutator of the Kähler two-vector multiplies every complexified `(k + 2)`-vector of type `(q,n)`,
+the metric dual of a form of type `(n,q)`, by `q`. -/
+theorem baseChange_curvatureCommutator_kahlerForm_apply_of_mem_typeSubmodule {n q k : ℕ}
+    (hn : finrank ℝ V = 2 * n) {x : ℂ ⊗[ℝ] ⋀[ℝ]^(k + 2) V}
+    (hx : x ∈ typeSubmodule (k + 2) J.toLinearMap q n) :
+    (J.curvatureCommutator k J.kahlerForm).baseChange ℂ x = (q : ℂ) • x := by
+  -- Outside degree `q + n` there are no nonzero vectors of type `(q,n)`.
+  by_cases hk : q + n = k + 2
+  swap
+  · rw [typeSubmodule_eq_bot hk, Submodule.mem_bot] at hx
+    simp [hx]
+  have hω : (k : ℝ) + 2 - finrank ℝ V / 2 = q := by
+    have hk' : (q : ℝ) + n = k + 2 := by exact_mod_cast hk
+    rw [hn, Nat.cast_mul, Nat.cast_ofNat]
+    linarith
+  rw [curvatureCommutator_kahlerForm hJ, hω, LinearMap.baseChange_smul, LinearMap.baseChange_id,
+    LinearMap.smul_apply, LinearMap.id_apply, Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul]
+
 /-- **The curvature lower bound on forms of type `(n,q)`**, the scalar case of the curvature
 estimate behind the Nakano vanishing theorem (Demailly, Chapter VII). Let `V` have dimension `2n`
 with an orthogonal `J`, and let the real `(1,1)`-form `γ` satisfy `γ ≥ a ω`, that is, `γ - a ω` is
@@ -289,18 +313,9 @@ theorem mul_sesqComplexification_le_baseChange_curvatureCommutator {γ : ⋀[ℝ
     ((q * a : ℝ) : ℂ) * LinearMap.BilinForm.sesqComplexification (innerₗ (⋀[ℝ]^(k + 2) V)) x x ≤
       LinearMap.BilinForm.sesqComplexification (innerₗ (⋀[ℝ]^(k + 2) V))
         ((J.curvatureCommutator k γ).baseChange ℂ x) x := by
-  -- Outside degree `q + n` there are no nonzero vectors of type `(q,n)`.
-  by_cases hk : q + n = k + 2
-  swap
-  · rw [typeSubmodule_eq_bot hk, Submodule.mem_bot] at hx
-    simp [hx]
   obtain ⟨b, μ, hμ, hκ⟩ := exists_eq_smul_sum_of_mem_positiveCone hJ hγ
   rw [sub_eq_iff_eq_add'] at hκ
   -- `[γ, Λ] x = q a x + ∑ᵢ μᵢ e_{bᵢ^(1,0)} i_{bᵢ^(1,0)} x`.
-  have hω : (k : ℝ) + 2 - finrank ℝ V / 2 = q := by
-    have hk' : (q : ℝ) + n = k + 2 := by exact_mod_cast hk
-    rw [hn, Nat.cast_mul, Nat.cast_ofNat]
-    linarith
   have hline (i) :=
     baseChange_curvatureCommutator_ιMulti_two_self_apply_of_complexWedgeLeft_eq_zero hJ k (b i)
     (complexWedgeLeft_antiholomorphicPart_eq_zero_of_mem_typeSubmodule hn.le (b i) hx)
@@ -309,12 +324,15 @@ theorem mul_sesqComplexification_le_baseChange_curvatureCommutator {γ : ⋀[ℝ
       ((q * a : ℝ) : ℂ) • x + ∑ i, (μ i : ℂ) • complexWedgeLeft (k + 1) (J.holomorphicPart (b i))
         (complexContraction (k + 1) (J.holomorphicPart (b i)) x) := by
     rw [hκ]
-    simp only [map_add, map_smul, map_sum, curvatureCommutator_kahlerForm hJ, hω,
-      LinearMap.baseChange_add, LinearMap.baseChange_smul, LinearMap.baseChange_sum,
-      LinearMap.add_apply, LinearMap.smul_apply, LinearMap.sum_apply,
-      LinearMap.baseChange_id, LinearMap.id_apply, hline, smul_smul, Finset.smul_sum]
+    simp only [map_add, map_smul, map_sum, LinearMap.baseChange_add, LinearMap.baseChange_smul,
+      LinearMap.baseChange_sum, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.sum_apply,
+      baseChange_curvatureCommutator_kahlerForm_apply_of_mem_typeSubmodule hJ hn hx, hline,
+      smul_smul, Finset.smul_sum]
     congr 1
-    · rw [hr, mul_comm]
+    · rw [← hr, smul_smul]
+      congr 1
+      push_cast
+      ring
     · refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [← hr, smul_smul]
       congr 1
@@ -364,6 +382,40 @@ theorem matrixCurvatureWedge_apply (b : κ → V) (C : Matrix (κ × ι) (κ × 
         (complexWedgeLeft m (J.antiholomorphicPart (b l)) (u s)) := by
   simp [matrixCurvatureWedge]
 
+omit [FiniteDimensional ℝ V] in
+/-- The matrix-valued `(1,1)`-vector with coefficient matrix `0` is zero. -/
+@[simp]
+theorem matrixCurvatureWedge_zero (b : κ → V) (m : ℕ) :
+    J.matrixCurvatureWedge b (0 : Matrix (κ × ι) (κ × ι) ℂ) m = 0 :=
+  LinearMap.ext fun u ↦ funext fun r ↦ by simp
+
+omit [FiniteDimensional ℝ V] in
+/-- Exterior multiplication by a matrix-valued `(1,1)`-vector is additive in the coefficient
+matrix. -/
+theorem matrixCurvatureWedge_add (b : κ → V) (C D : Matrix (κ × ι) (κ × ι) ℂ) (m : ℕ) :
+    J.matrixCurvatureWedge b (C + D) m =
+      J.matrixCurvatureWedge b C m + J.matrixCurvatureWedge b D m :=
+  LinearMap.ext fun u ↦ funext fun r ↦ by
+    simp [mul_add, add_smul, Finset.sum_add_distrib]
+
+omit [FiniteDimensional ℝ V] in
+/-- Exterior multiplication by a matrix-valued `(1,1)`-vector turns a difference of coefficient
+matrices into a difference of operators. -/
+theorem matrixCurvatureWedge_sub (b : κ → V) (C D : Matrix (κ × ι) (κ × ι) ℂ) (m : ℕ) :
+    J.matrixCurvatureWedge b (C - D) m =
+      J.matrixCurvatureWedge b C m - J.matrixCurvatureWedge b D m :=
+  LinearMap.ext fun u ↦ funext fun r ↦ by
+    simp only [matrixCurvatureWedge_apply, LinearMap.sub_apply, Pi.sub_apply, Matrix.sub_apply,
+      mul_sub, sub_smul, Finset.sum_sub_distrib]
+
+omit [FiniteDimensional ℝ V] in
+/-- Exterior multiplication by a matrix-valued `(1,1)`-vector is homogeneous in the coefficient
+matrix. -/
+theorem matrixCurvatureWedge_smul (b : κ → V) (c : ℂ) (C : Matrix (κ × ι) (κ × ι) ℂ) (m : ℕ) :
+    J.matrixCurvatureWedge b (c • C) m = c • J.matrixCurvatureWedge b C m :=
+  LinearMap.ext fun u ↦ funext fun r ↦ by
+    simp [Finset.smul_sum, smul_smul, mul_left_comm]
+
 /-- The **matrix curvature commutator** `[γ, Λ] = γ ∧ Λ · - Λ (γ ∧ ·)` on families
 `u : ι → ℂ ⊗[ℝ] ⋀ᵏ⁺² V`, with `γ` the matrix-valued `(1,1)`-vector of
 `TauCeti.AlmostComplexStructure.matrixCurvatureWedge` and `Λ` acting on each component. For
@@ -383,6 +435,36 @@ theorem matrixCurvatureCommutator_apply (b : κ → V) (C : Matrix (κ × ι) (�
       J.matrixCurvatureWedge b C k (fun s ↦ (J.dualLefschetz k).baseChange ℂ (u s)) r -
         (J.dualLefschetz (k + 2)).baseChange ℂ (J.matrixCurvatureWedge b C (k + 2) u r) :=
   (rfl)
+
+/-- The matrix curvature commutator with coefficient matrix `0` is zero. -/
+@[simp]
+theorem matrixCurvatureCommutator_zero (b : κ → V) (k : ℕ) :
+    J.matrixCurvatureCommutator b (0 : Matrix (κ × ι) (κ × ι) ℂ) k = 0 := by
+  simp [matrixCurvatureCommutator]
+
+/-- The matrix curvature commutator is additive in the coefficient matrix. -/
+theorem matrixCurvatureCommutator_add (b : κ → V) (C D : Matrix (κ × ι) (κ × ι) ℂ) (k : ℕ) :
+    J.matrixCurvatureCommutator b (C + D) k =
+      J.matrixCurvatureCommutator b C k + J.matrixCurvatureCommutator b D k := by
+  simp only [matrixCurvatureCommutator, matrixCurvatureWedge_add, LinearMap.add_comp,
+    LinearMap.comp_add]
+  abel
+
+/-- The matrix curvature commutator turns a difference of coefficient matrices into a difference
+of operators. -/
+theorem matrixCurvatureCommutator_sub (b : κ → V) (C D : Matrix (κ × ι) (κ × ι) ℂ) (k : ℕ) :
+    J.matrixCurvatureCommutator b (C - D) k =
+      J.matrixCurvatureCommutator b C k - J.matrixCurvatureCommutator b D k := by
+  simp only [matrixCurvatureCommutator, matrixCurvatureWedge_sub, LinearMap.sub_comp,
+    LinearMap.comp_sub]
+  abel
+
+/-- The matrix curvature commutator is homogeneous in the coefficient matrix. -/
+theorem matrixCurvatureCommutator_smul (b : κ → V) (c : ℂ) (C : Matrix (κ × ι) (κ × ι) ℂ)
+    (k : ℕ) :
+    J.matrixCurvatureCommutator b (c • C) k = c • J.matrixCurvatureCommutator b C k := by
+  simp only [matrixCurvatureCommutator, matrixCurvatureWedge_smul, LinearMap.smul_comp,
+    LinearMap.comp_smul, smul_sub]
 
 section Orthogonal
 
@@ -466,62 +548,14 @@ theorem sum_two_smul_complexWedgeLeft_complexContraction_holomorphicPart {q k : 
     ∑ j, (2 : ℂ) • complexWedgeLeft (k + 1) (J.holomorphicPart (e (.inl j)))
         (complexContraction (k + 1) (J.holomorphicPart (e (.inl j))) x) = (q : ℂ) • x := by
   have hJ := inner_apply_apply_of_orthonormalBasis_sum he
-  have hn : finrank ℝ V = 2 * Fintype.card κ := by
-    rw [finrank_eq_card_basis e.toBasis, Fintype.card_sum]
-    ring
-  by_cases hk : q + Fintype.card κ = k + 2
-  swap
-  · rw [typeSubmodule_eq_bot hk, Submodule.mem_bot] at hx
-    simp [hx]
-  have h := LinearMap.congr_fun
-    (congrArg (LinearMap.baseChange ℂ) (curvatureCommutator_kahlerForm hJ k)) x
-  have hω : (k : ℝ) + 2 - finrank ℝ V / 2 = q := by
-    have hk' : (q : ℝ) + Fintype.card κ = k + 2 := by exact_mod_cast hk
-    rw [hn, Nat.cast_mul, Nat.cast_ofNat]
-    linarith
-  rw [hω, LinearMap.baseChange_smul, LinearMap.baseChange_id, LinearMap.smul_apply,
-    LinearMap.id_apply, kahlerForm_eq_sum_ιMulti_of_orthonormalBasis he, map_sum,
-    LinearMap.baseChange_sum, LinearMap.sum_apply] at h
-  rw [Nat.cast_smul_eq_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, ← h]
+  have hn := finrank_eq_two_mul_card_of_orthonormalBasis e
+  have h := baseChange_curvatureCommutator_kahlerForm_apply_of_mem_typeSubmodule hJ hn hx
+  rw [kahlerForm_eq_sum_ιMulti_of_orthonormalBasis he, map_sum, LinearMap.baseChange_sum,
+    LinearMap.sum_apply] at h
+  rw [← h]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [baseChange_curvatureCommutator_ιMulti_two_self_apply_of_complexWedgeLeft_eq_zero hJ k _
     (complexWedgeLeft_antiholomorphicPart_eq_zero_of_mem_typeSubmodule hn.le _ hx)]
-
-omit he in
-/-- **A Hermitian matrix bounded below by `a` gives a Hermitian form bounded below by `a`** on
-families in a complexified exterior power: if `C - a 1` is positive semidefinite, then
-`a ∑_p ⟨y p, y p⟩ ≤ ∑_{p, p'} conj (C p p') ⟨y p', y p⟩` for the Hermitian Gram product. -/
-private theorem mul_sum_le_sum_sum_of_posSemidef {P : Type*} [Fintype P] [DecidableEq P]
-    {C : Matrix P P ℂ} {a : ℝ} (hC : (C - (a : ℂ) • 1).PosSemidef) {m : ℕ}
-    (y : P → ℂ ⊗[ℝ] ⋀[ℝ]^m V) :
-    (a : ℂ) * ∑ p, LinearMap.BilinForm.sesqComplexification (innerₗ (⋀[ℝ]^m V)) (y p) (y p) ≤
-      ∑ p, ∑ p', starRingEnd ℂ (C p p') *
-        LinearMap.BilinForm.sesqComplexification (innerₗ (⋀[ℝ]^m V)) (y p') (y p) := by
-  set h := LinearMap.BilinForm.sesqComplexification (innerₗ (⋀[ℝ]^m V))
-  -- `C - a 1 = ∑ᵢ vᵢ vᵢᴴ`, so its part of the form is `∑ᵢ ⟨zᵢ, zᵢ⟩ ≥ 0` with
-  -- `zᵢ = ∑_p conj (vᵢ p) y p`.
-  obtain ⟨n, v, hv⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.1 hC
-  have hCv (p p' : P) : starRingEnd ℂ (C p p') =
-      ∑ i, starRingEnd ℂ (v i p) * v i p' + if p = p' then (a : ℂ) else 0 := by
-    have h₁ := congrFun (congrFun hv p) p'
-    rw [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.sum_apply] at h₁
-    rw [eq_add_of_sub_eq h₁, map_add, map_sum]
-    congr 1
-    · simp [Matrix.vecMulVec_apply, mul_comm]
-    · by_cases hp : p = p' <;> simp [Matrix.one_apply, hp]
-  have hz : ∑ p, ∑ p', ∑ i, starRingEnd ℂ (v i p) * v i p' * h (y p') (y p) =
-      ∑ i, h (∑ p, starRingEnd ℂ (v i p) • y p) (∑ p, starRingEnd ℂ (v i p) • y p) := by
-    rw [Finset.sum_congr rfl fun p _ ↦ Finset.sum_comm, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [map_sum, LinearMap.sum_apply, LinearMap.map_smulₛₗ, LinearMap.smul_apply,
-      map_smul, smul_eq_mul, Complex.conj_conj, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun p' _ ↦ ?_
-    ring
-  simp only [hCv, add_mul, Finset.sum_add_distrib, Finset.sum_mul, ite_mul, zero_mul,
-    Finset.sum_ite_eq, Finset.mem_univ, ite_true, hz, ← Finset.mul_sum]
-  exact le_add_of_nonneg_left (Finset.sum_nonneg fun i _ ↦
-    (LinearMap.BilinForm.isPosSemidef_iff.2 isPosSemidef_inner).sesqComplexification.isNonneg.nonneg
-      _)
 
 /-- **The Nakano curvature bound on forms of type `(n,q)`** (Demailly, Chapter VII). Let
 `(e_j, J e_j)_j` be an orthonormal basis of `V`, and let `γ` be the
@@ -542,16 +576,17 @@ theorem mul_sum_sesqComplexification_le_sum_sesqComplexification_matrixCurvature
         (innerₗ (⋀[ℝ]^(k + 2) V)) (u r) (u r) ≤
       ∑ r, LinearMap.BilinForm.sesqComplexification (innerₗ (⋀[ℝ]^(k + 2) V))
         (J.matrixCurvatureCommutator (fun j ↦ e (.inl j)) C k u r) (u r) := by
-  have hn : finrank ℝ V = 2 * Fintype.card κ := by
-    rw [finrank_eq_card_basis e.toBasis, Fintype.card_sum]
-    ring
   rw [sum_sesqComplexification_matrixCurvatureCommutator
     (inner_apply_apply_of_orthonormalBasis_sum he) _ C k fun s _ ↦
-      complexWedgeLeft_antiholomorphicPart_eq_zero_of_mem_typeSubmodule hn.le _ (hu s)]
+      complexWedgeLeft_antiholomorphicPart_eq_zero_of_mem_typeSubmodule
+        (finrank_eq_two_mul_card_of_orthonormalBasis e).le _ (hu s)]
   -- The Nakano form is at least `a` on the contractions `i_{e_j^(1,0)} u_s`, and by the number
   -- operator `∑ⱼ |i_{e_j^(1,0)} u_s|² = (q / 2) |u_s|²`.
-  refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left (mul_sum_le_sum_sum_of_posSemidef hC
-    fun p ↦ complexContraction (k + 1) (J.holomorphicPart (e (.inl p.1))) (u p.2)) zero_le_two)
+  refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left
+    ((LinearMap.BilinForm.isPosSemidef_iff.2 isPosSemidef_inner).sesqComplexification.isNonneg
+      |>.mul_sum_le_sum_sum_of_posSemidef hC
+        fun p ↦ complexContraction (k + 1) (J.holomorphicPart (e (.inl p.1))) (u p.2))
+    zero_le_two)
   rw [Fintype.sum_prod_type, Finset.sum_comm, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   have h₁ := congrArg (fun z ↦ LinearMap.BilinForm.sesqComplexification
@@ -567,9 +602,9 @@ theorem mul_sum_sesqComplexification_le_sum_sesqComplexification_matrixCurvature
 matrix-valued `(1,1)`-vector with coefficient matrix `1` acts on each component by the
 complexified Lefschetz operator `L = ω ∧ ·`. So the Nakano form of `ω ⊗ Id_E` has matrix `1` in
 these frames, and `C - a 1` is the matrix of the Nakano form of `γ - a ω ⊗ Id_E`. -/
-theorem matrixCurvatureWedge_one [DecidableEq κ] [DecidableEq ι] (m : ℕ)
-    (u : ι → ℂ ⊗[ℝ] ⋀[ℝ]^m V) (r : ι) :
-    J.matrixCurvatureWedge (fun j ↦ e (.inl j)) 1 m u r = (J.lefschetz m).baseChange ℂ (u r) := by
+theorem matrixCurvatureWedge_one [DecidableEq κ] [DecidableEq ι] (m : ℕ) :
+    J.matrixCurvatureWedge (fun j ↦ e (.inl j)) 1 m =
+      LinearMap.piMap fun _ : ι ↦ (J.lefschetz m).baseChange ℂ := by
   -- `e_{v^(1,0)} e_{v^(0,1)} = (i / 2) (ε_v ε_{J v})`, complexified.
   have hline (v : V) :
       complexWedgeLeft (m + 1) (J.holomorphicPart v) ∘ₗ
@@ -592,7 +627,9 @@ theorem matrixCurvatureWedge_one [DecidableEq κ] [DecidableEq ι] (m : ℕ)
     LinearMap.ext fun x ↦ Subtype.ext <| by
       simp [kahlerForm_eq_sum_ιMulti_of_orthonormalBasis he, Finset.sum_mul,
         mul_assoc]
-  rw [matrixCurvatureWedge_apply, hL, LinearMap.baseChange_sum, LinearMap.sum_apply]
+  refine LinearMap.ext fun u ↦ funext fun r ↦ ?_
+  rw [LinearMap.coe_piMap, Pi.map_apply, matrixCurvatureWedge_apply, hL, LinearMap.baseChange_sum,
+    LinearMap.sum_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   simp only [Matrix.one_apply, Prod.mk.injEq, mul_ite, mul_one, mul_zero, ite_smul, zero_smul]
   rw [Finset.sum_eq_single j (fun l _ hl ↦ by simp [Ne.symm hl]) (by simp),
@@ -600,6 +637,16 @@ theorem matrixCurvatureWedge_one [DecidableEq κ] [DecidableEq ι] (m : ℕ)
   simp only [and_self, ite_true]
   rw [← LinearMap.comp_apply (complexWedgeLeft (m + 1) _), hline, LinearMap.smul_apply, smul_smul]
   rw [show -2 * I * (I / 2) = -(I * I) by ring, I_mul_I, neg_neg, one_smul]
+
+/-- **`C - c 1` is the coefficient matrix of `γ - c ω ⊗ Id_E`**: if `(e_j, J e_j)_j` is an
+orthonormal basis of `V`, subtracting `c` times the identity from the coefficient matrix subtracts
+`c` times the complexified Lefschetz operator `L = ω ∧ ·` from each component. -/
+theorem matrixCurvatureWedge_sub_smul_one [DecidableEq κ] [DecidableEq ι]
+    (C : Matrix (κ × ι) (κ × ι) ℂ) (c : ℂ) (m : ℕ) :
+    J.matrixCurvatureWedge (fun j ↦ e (.inl j)) (C - c • 1) m =
+      J.matrixCurvatureWedge (fun j ↦ e (.inl j)) C m -
+        c • LinearMap.piMap fun _ : ι ↦ (J.lefschetz m).baseChange ℂ := by
+  rw [matrixCurvatureWedge_sub, matrixCurvatureWedge_smul, matrixCurvatureWedge_one he]
 
 end Frame
 
