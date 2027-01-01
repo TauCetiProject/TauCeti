@@ -207,10 +207,9 @@ private theorem eval_C_eq_zero_of_sum_pow_mul_eval_X_pow_eq_zero {e D : ℕ}
   rw [hP0, coeff_zero] at h₀
   exact h₀.symm
 
-/-- The case `f ≠ 0` of `Polynomial.sum_pow_mul_eval_X_pow_eq_zero_iff`, for `a` with `f(a) ≠ 0`.
-The proof is by induction on the sum of the degrees of the `Aᵢ` in `Y`. If every `Aᵢ` is zero there
-is nothing to prove. Otherwise every `Aᵢ` vanishes at `Y = a`, so `Aᵢ = (Y - a) A'ᵢ`, and the `A'ᵢ`
-satisfy the same hypotheses with a smaller sum of degrees in `Y`. -/
+/-- If `f(a) ≠ 0` and `∑ᵢ f ^ (i c) · Aᵢ(X, X ^ q) = 0` under the hypotheses of
+`Polynomial.sum_pow_mul_eval_X_pow_eq_zero_iff` on `e`, `f` and the degrees, then every `Aᵢ` is
+zero. -/
 private theorem forall_eq_zero_of_sum_pow_mul_eval_X_pow_eq_zero {e D : ℕ}
     (he : e ∣ Nat.card F - 1) {f : F[X]} {a : F} (hfa : f.eval a ≠ 0)
     (hf : ∀ (b : F) (h : F[X]) (ℓ : ℕ), 1 < ℓ → ℓ ∣ e → f ≠ C b * h ^ ℓ)
