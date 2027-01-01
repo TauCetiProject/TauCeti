@@ -12,9 +12,10 @@ public import TauCeti.RingTheory.Semisimple.DoubleCentralizer
 /-!
 # Simple modules of algebras with a uniform algebraic degree bound
 
-A uniform strict bound on the degrees of annihilating polynomials gives the same strict
-bound on the rank of a simple module over its endomorphism division ring. In particular,
-the module is finite over that division ring and the natural action is surjective.
+Let `R` be a `k`-algebra over a field. If every element of `R` is annihilated by a nonzero
+polynomial in `k[X]` of degree less than `n`, then a simple `R`-module `V` has rank less than `n`
+over its endomorphism division ring `E = End_R(V)`. In particular, `V` is finite over `E` and
+the natural action map from `R` to `End_E(V)` is surjective.
 
 The proof uses finite interpolation from Jacobson density to realize the shift on a
 linearly independent family. An annihilating polynomial of the shift gives a relation
@@ -35,8 +36,9 @@ namespace TauCeti
 variable {k R V : Type*} [Field k] [Ring R] [Algebra k R]
   [AddCommGroup V] [Module R V] [IsSimpleModule R V]
 
-/-- If every element of the algebra has a nonzero annihilating polynomial of degree less than
-`n`, the rank of a simple module over its endomorphism division ring is less than `n`. -/
+/-- Let `R` be a `k`-algebra over a field and `V` a simple `R`-module. If every element of `R`
+has a nonzero annihilating polynomial in `k[X]` of degree less than `n`, the rank of `V` over
+its endomorphism division ring is less than `n`. -/
 theorem rank_moduleEnd_lt_of_bounded_algebraicity {n : ℕ}
     (h : ∀ r : R, ∃ f : k[X], f ≠ 0 ∧ f.natDegree < n ∧ aeval r f = 0) :
     Module.rank (Module.End R V) V < n := by
@@ -54,14 +56,10 @@ theorem rank_moduleEnd_lt_of_bounded_algebraicity {n : ℕ}
       rw [pow_succ', mul_smul, ih hprev]
       simpa only [w, dite_eq_left hi] using hr ⟨i, hprev⟩
   let : Module k V := Module.compHom V (algebraMap k R)
-  let : SMulCommClass k R V := ⟨fun a b x ↦ by
-    -- The restricted scalar action is multiplication by the central image of `a`.
-    change algebraMap k R a • (b • x) = b • (algebraMap k R a • x)
-    rw [← mul_smul, ← mul_smul, Algebra.commutes a b]⟩
-  let c : k →+* Module.End R V := Module.toModuleEnd R V
+  have := IsScalarTower.of_compHom k R V
+  let c : k →+* Module.End R V := algebraMap k (Module.End R V)
   have hc (a : k) (x : V) : c a • x = algebraMap k R a • x := by
-    -- Both actions evaluate the same scalar endomorphism.
-    rfl
+    simp only [c, algebraMap_smul]
   obtain ⟨f, hf, hd, heval⟩ := h r
   rw [aeval_eq_sum_range' hd] at heval
   have hsum := congrArg (fun x : R ↦ x • v ⟨0, hn⟩) heval
@@ -79,26 +77,26 @@ theorem rank_moduleEnd_lt_of_bounded_algebraicity {n : ℕ}
   · exact c.injective ((hcoeff ⟨i, hi⟩).trans c.map_zero.symm)
   · exact coeff_eq_zero_of_natDegree_lt (hd.trans_le (Nat.le_of_not_gt hi))
 
-/-- A simple module over an algebra with uniformly bounded algebraic degrees is finite
-over its endomorphism division ring. -/
+/-- Let `R` be a `k`-algebra over a field and `V` a simple `R`-module. If every element of `R`
+has a nonzero annihilating polynomial in `k[X]` of degree less than `n`, then `V` is finite over
+its endomorphism division ring. -/
 theorem finite_moduleEnd_of_bounded_algebraicity {n : ℕ}
     (h : ∀ r : R, ∃ f : k[X], f ≠ 0 ∧ f.natDegree < n ∧ aeval r f = 0) :
     Module.Finite (Module.End R V) V :=
   Module.rank_lt_aleph0_iff.mp
     ((rank_moduleEnd_lt_of_bounded_algebraicity (V := V) h).trans Cardinal.natCast_lt_aleph0)
 
-/-- The finite dimension of a simple module over its endomorphism division ring is
-strictly less than a uniform strict bound on the algebraic degrees in the algebra. -/
+/-- Let `R` be a `k`-algebra over a field and `V` a simple `R`-module. If every element of `R`
+has a nonzero annihilating polynomial in `k[X]` of degree less than `n`, the finite dimension
+of `V` over its endomorphism division ring is less than `n`. -/
 theorem finrank_moduleEnd_lt_of_bounded_algebraicity {n : ℕ}
     (h : ∀ r : R, ∃ f : k[X], f ≠ 0 ∧ f.natDegree < n ∧ aeval r f = 0) :
-    Module.finrank (Module.End R V) V < n := by
-  let := finite_moduleEnd_of_bounded_algebraicity (V := V) h
-  have hRank := rank_moduleEnd_lt_of_bounded_algebraicity (V := V) h
-  rw [← Module.finrank_eq_rank] at hRank
-  exact_mod_cast hRank
+    Module.finrank (Module.End R V) V < n :=
+  Module.finrank_lt_of_rank_lt (rank_moduleEnd_lt_of_bounded_algebraicity (V := V) h)
 
-/-- Over an algebra with uniformly bounded algebraic degrees, the action on a simple
-module realizes every endomorphism linear over the module's endomorphism division ring. -/
+/-- Let `R` be a `k`-algebra over a field and `V` a simple `R`-module with endomorphism
+division ring `E`. If every element of `R` has a nonzero annihilating polynomial in `k[X]`
+of degree less than `n`, the natural action map from `R` to `End_E(V)` is surjective. -/
 theorem toModuleEnd_moduleEnd_surjective_of_bounded_algebraicity {n : ℕ}
     (h : ∀ r : R, ∃ f : k[X], f ≠ 0 ∧ f.natDegree < n ∧ aeval r f = 0) :
     Function.Surjective (Module.toModuleEnd (Module.End R V) V (S := R)) := by
