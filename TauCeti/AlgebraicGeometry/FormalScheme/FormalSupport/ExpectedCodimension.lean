@@ -60,7 +60,7 @@ automatic.
 
 That `W ⟶ Z` is a regular immersion of the local codimension of `Y ⟶ X` is
 `TauCeti.FormalScheme.IsRegularImmersionAt.of_localCodim_add_localCodim_le` and
-`TauCeti.FormalScheme.localCodim_eq_of_localCodim_add_localCodim_eq`. The identification
+`TauCeti.FormalScheme.localCodim_eq_of_add_localCodim_eq`. The identification
 `i_* 𝒪_Y ⊗ j_* 𝒪_Z ≅ k_* 𝒪_W` is `TauCeti.FormalScheme.Modules.tensorPushforwardUnitIso`.
 
 ## References

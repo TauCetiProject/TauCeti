@@ -126,7 +126,7 @@ the local codimension of `Y ⟶ X`. The intersection is given by a commutative s
   `TauCeti.FormalScheme.IsRegularImmersionAt.of_localCodim_add_localCodim_le`: if equality holds and
   `Z` is Cohen–Macaulay at the point, the equations of `Y` are regular on `Z`, and `Y ∩ Z ⟶ Z` is a
   regular immersion there. Its local codimension is that of `Y ⟶ X`, by
-  `TauCeti.FormalScheme.localCodim_eq_of_localCodim_add_localCodim_eq`.
+  `TauCeti.FormalScheme.localCodim_eq_of_add_localCodim_eq`.
 
 ## References
 
@@ -625,7 +625,8 @@ end LocallyConstant
 section Intersection
 
 open IdealSheafData
-open AlgebraicGeometry.LocallyRingedSpace.IsClosedImmersion (isClosedEmbedding stalkMap_surjective)
+open AlgebraicGeometry.LocallyRingedSpace.IsClosedImmersion (isClosedEmbedding
+  ringKrullDim_stalk_le stalkMap_surjective)
 
 variable {i : Y ⟶ X} {j : Z ⟶ X} {p : W ⟶ Y} {q : W ⟶ Z} {k : W ⟶ X} {w : W}
 
@@ -733,7 +734,7 @@ theorem IsRegularImmersionAt.exists_isRegular_map_stalkMap
   rw [hker, ringKrullDim_eq_of_ringEquiv (RingHom.quotientKerEquivOfSurjective
       (stalkMap_surjective q.hom w)),
     List.length_map, add_comm, ← coe_localCodim_add_ringKrullDim_stalk q w
-      (ringKrullDim_stalk_le_of_isClosedImmersion q w)]
+      (ringKrullDim_stalk_le q.hom w)]
   gcongr
   exact_mod_cast hd
 

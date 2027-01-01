@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+public import Mathlib.RingTheory.KrullDimension.Basic
 public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.ClosedSubspace
 public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Ker
 
@@ -83,6 +84,11 @@ instance closedSubspaceι (𝒥 : (SheafOfModules.unit (ringCatSheaf X.sheaf)).S
 section
 
 variable (f : X ⟶ Y) [IsClosedImmersion f]
+
+/-- A closed immersion does not raise the dimension of the local rings. -/
+theorem ringKrullDim_stalk_le (x : X) :
+    ringKrullDim (X.presheaf.stalk x) ≤ ringKrullDim (Y.presheaf.stalk (f.base x)) :=
+  ringKrullDim_le_of_surjective (f.stalkMap x).hom (stalkMap_surjective f x)
 
 /-- **A closed immersion is a closed subspace.** The isomorphism of the source of a closed immersion
 `f : X ⟶ Y` with the closed subspace of `Y` cut out by the kernel of `f`. -/
