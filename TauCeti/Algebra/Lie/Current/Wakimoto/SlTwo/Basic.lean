@@ -56,8 +56,9 @@ Wakimoto homomorphism sends the center of `V_κ(sl₂)` into `1 ⊗ π`
 (`TauCeti.CurrentAlgebra.exists_slTwoWakimotoHom_eq_one_tmul_of_mem_center`). At the critical
 level `k = -2` the boson is commutative, and the center, with its `(-1)` product and translation,
 maps to the polynomial algebra `π₀` by a homomorphism of differential algebras
-(`TauCeti.CurrentAlgebra.slTwoWakimotoCenterHom`). Its injectivity and the description of its image
-are not treated here.
+(`TauCeti.CurrentAlgebra.slTwoWakimotoCenterHom`). The Wakimoto homomorphism and its restriction to
+the critical center are injective, see `TauCeti.Algebra.Lie.Current.Wakimoto.SlTwo.Injective`; the
+description of the image of the center is not treated here.
 
 ## Main definitions
 
@@ -74,6 +75,8 @@ are not treated here.
   the affine operator product expansion at level `k`.
 * `TauCeti.CurrentAlgebra.slTwoWakimotoHom_vacuumCurrentState`: the Wakimoto homomorphism sends
   the generating state `x₋₁|0⟩` to the Wakimoto state of `x`.
+* `TauCeti.CurrentAlgebra.slTwoWakimotoHom_envelopingι_single_smul`: it intertwines the current
+  modes with the modes of the fields of the Wakimoto states.
 * `TauCeti.CurrentAlgebra.slTwoWakimotoAlgebra_field_slTwoWakimotoCurrent_single_zero_one` and its
   two companions: the fields of the Wakimoto states of `e`, `f` and `h`.
 * `TauCeti.CurrentAlgebra.slTwoWakimotoAlgebra_field_tmul_one`,
@@ -100,8 +103,11 @@ public section
 
 noncomputable section
 
-open scoped VertexOperator TensorProduct
+open scoped VertexOperator TensorProduct LaurentSeries
 open MvPolynomial VertexOperator TauCeti.BetaGamma
+open LieAlgebra.ofTwoCocycle (envelopingι)
+
+attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace TauCeti.CurrentAlgebra
 
@@ -432,6 +438,19 @@ theorem slTwoWakimotoHom_vacuumCurrentState (k : R)
     (x : LieAlgebra.SpecialLinear.sl (Fin 2) R) :
     slTwoWakimotoHom hΦ hΦs k hk (vacuumCurrentState Φ hΦ hΦs a x) = slTwoWakimotoCurrent k x :=
   vacuumVertexLift_vacuumCurrentState _ x
+
+/-- The Wakimoto homomorphism intertwines the mode `xₙ`, which acts on the vacuum module by the
+current `x ⊗ tⁿ`, with the mode `n` of the field of the Wakimoto current of `x`. -/
+@[simp]
+theorem slTwoWakimotoHom_envelopingι_single_smul (k : R)
+    (hk : a • Φ = -(k • LieAlgebra.SpecialLinear.traceForm R (Fin 2)))
+    (x : LieAlgebra.SpecialLinear.sl (Fin 2) R) (n : ℤ) (v : VacuumModule Φ hΦ hΦs a) :
+    slTwoWakimotoHom hΦ hΦs k hk
+        (envelopingι (twoCocycleOfBilinear R (LieAlgebra.SpecialLinear.sl (Fin 2) R) Φ hΦ hΦs) a
+          (HahnSeries.single n 1 ⊗ₜ x) • v) =
+      (((slTwoWakimotoAlgebra k).field (slTwoWakimotoCurrent k x))[[n]])
+        (slTwoWakimotoHom hΦ hΦs k hk v) :=
+  vacuumVertexLift_envelopingι_single_smul _ x n v
 
 end Hom
 
