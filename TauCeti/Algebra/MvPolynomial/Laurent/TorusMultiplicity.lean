@@ -15,8 +15,11 @@ public import TauCeti.RingTheory.Length.Quotient
 public import TauCeti.RingTheory.Length.Support
 import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.Algebra.MvPolynomial.Laurent.KrullDimension
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.Span.Range
 import TauCeti.RingTheory.Intersection.Proper
+import TauCeti.RingTheory.KrullDimension.Parameter
+import TauCeti.RingTheory.KrullDimension.Presentation
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 
 /-!
@@ -76,6 +79,12 @@ the finite sum of the multiplicities over the common zeros.
 * `TauCeti.LaurentRing.torusMultiplicity_ne_top_of_mem_minimalPrimes`: in finitely many
   variables, the multiplicity at a point whose ideal is minimal over the ideal of the system is
   finite.
+* `TauCeti.LaurentRing.ringKrullDim_quotient_eq_one_of_le_torusIdeal`: for at most as many members
+  as variables, if the ideal of `x` is minimal over the ideal of the system, the components through
+  `x` of the zero scheme of the members other than `f i` are curves.
+* `TauCeti.LaurentRing.isSMulRegular_algebraMap_of_torusMultiplicity_ne_top`: for at most as many
+  members as variables, each member is a nonzerodivisor modulo the others in the local ring at a
+  point of finite multiplicity.
 * `TauCeti.LaurentRing.torusIdeal_mem_minimalPrimes`: over an algebraically closed field, in
   finitely many variables, a common zero of a system with finitely many common zeros gives a
   minimal prime over the ideal of the system.
@@ -289,6 +298,65 @@ theorem torusMultiplicity_ne_top_of_mem_minimalPrimes [Finite K] {f : ι → Lau
       (Algebra.linearMap (LaurentRing k K) (Localization.AtPrime (torusIdeal x))) I)
   rw [torusMultiplicity_def, ← Ideal.localized'_eq_map _ S, key, Module.length_ne_top_iff]
   exact hfin
+
+/-- If the ideal of `x` is minimal over the ideal of a system `f` of at most as many members as
+variables, that is, if `x` alone is a component of the zero scheme of the system, every component
+through `x` of the zero scheme of the members other than `f i` is a curve. -/
+theorem ringKrullDim_quotient_eq_one_of_le_torusIdeal [Finite ι]
+    (hι : Nat.card ι ≤ Nat.card K) {f : ι → LaurentRing k K} {i : ι} {x : K → kˣ}
+    (hx : torusIdeal x ∈ (Ideal.span (Set.range f)).minimalPrimes) {q : Ideal (LaurentRing k K)}
+    (hq : q ∈ (Ideal.span (f '' {i}ᶜ)).minimalPrimes) (hqx : q ≤ torusIdeal x) :
+    ringKrullDim (LaurentRing k K ⧸ q) = 1 := by
+  have : Finite K :=
+    Nat.finite_of_card_ne_zero ((Nat.card_pos_iff.2 ⟨⟨i⟩, inferInstance⟩).trans_le hι).ne'
+  have := hq.1.1
+  refine le_antisymm
+    (Ideal.ringKrullDim_quotient_le_one_of_mem_minimalPrimes_sup k (p := torusIdeal x)
+      (t := f i) ?_) ?_
+  · -- `x` is an isolated point of the zero set of `f i` on `V(q)`
+    have hspan : Ideal.span (Set.range f) = Ideal.span (f '' {i}ᶜ) ⊔ Ideal.span {f i} :=
+      Submodule.span_range_eq_span_image_compl_sup_span_singleton f i
+    rw [hspan] at hx
+    exact ⟨⟨hx.1.1, sup_le hqx (le_sup_right.trans hx.1.2)⟩,
+      fun r hr hrx ↦ hx.2 ⟨hr.1, (sup_le_sup_right hq.1.2 _).trans hr.2⟩ hrx⟩
+  · -- `V(q)` is a component of the zero set of fewer equations than variables
+    rw [Set.image_eq_range] at hq
+    have h := ringKrullDim_le_ringKrullDim_quotient_add_of_mem_minimalPrimes_span_range k hq
+    have hcard := Set.ncard_add_ncard_compl ({i} : Set ι)
+    rw [Set.ncard_singleton, ← Nat.card_coe_set_eq] at hcard
+    rw [ringKrullDim_eq_natCard] at h
+    refine (WithBot.one_le_iff_pos _).2 (not_le.1 fun h0 ↦ ?_)
+    have hle := h.trans (add_le_add_left h0 _)
+    rw [zero_add, Nat.cast_le] at hle
+    omega
+
+/-- In the local ring at a point `x` at which a system `f` of at most as many members as variables
+has finite multiplicity, `f i` is a nonzerodivisor modulo the other members. -/
+theorem isSMulRegular_algebraMap_of_torusMultiplicity_ne_top [Finite ι]
+    (hι : Nat.card ι ≤ Nat.card K) {f : ι → LaurentRing k K} {x : K → kˣ}
+    (hx : torusMultiplicity f x ≠ ⊤) (i : ι) :
+    IsSMulRegular (Localization.AtPrime (torusIdeal x) ⧸
+        (Ideal.span (f '' {i}ᶜ)).map (algebraMap _ (Localization.AtPrime (torusIdeal x))))
+      (algebraMap _ (Localization.AtPrime (torusIdeal x)) (f i)) := by
+  have : Finite K :=
+    Nat.finite_of_card_ne_zero ((Nat.card_pos_iff.2 ⟨⟨i⟩, inferInstance⟩).trans_le hι).ne'
+  set R := Localization.AtPrime (torusIdeal x)
+  set r : ({i}ᶜ : Set ι) → R := fun j ↦ algebraMap _ R (f j)
+  have hr : (Ideal.span (f '' {i}ᶜ)).map (algebraMap _ R) = Ideal.span (Set.range r) := by
+    rw [Ideal.map_span, Set.image_image, Set.image_eq_range]
+  have hdim : ((Nat.card ({i}ᶜ : Set ι) + 1 : ℕ) : WithBot ℕ∞) ≤ ringKrullDim R := by
+    have h2 := Set.ncard_add_ncard_compl ({i} : Set ι)
+    rw [Set.ncard_singleton, add_comm, ← Nat.card_coe_set_eq] at h2
+    rw [IsLocalization.AtPrime.ringKrullDim_eq_height (torusIdeal x),
+      height_eq_natCard_of_isMaximal, h2]
+    exact_mod_cast hι
+  have hspan : Ideal.span (Set.range f) = Ideal.span (f '' {i}ᶜ) ⊔ Ideal.span {f i} :=
+    Submodule.span_range_eq_span_image_compl_sup_span_singleton f i
+  rw [torusMultiplicity_def, hspan, Ideal.map_sup, hr, Ideal.map_span, Set.image_singleton] at hx
+  have h := (IsRegularLocalRing.isCohenMacaulay (R := R)).mk_mem_nonZeroDivisors_of_length_ne_top
+    r hdim hx
+  rwa [← Ideal.Quotient.algebraMap_eq, ← isSMulRegular_iff_mem_nonZeroDivisors,
+    isSMulRegular_algebraMap_iff, ← hr] at h
 
 /-- Over an algebraically closed field and in finitely many variables, if a system has only
 finitely many common zeros on the torus, then its multiplicity at every point is finite. -/

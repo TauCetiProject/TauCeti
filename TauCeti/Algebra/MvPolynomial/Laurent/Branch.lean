@@ -52,14 +52,14 @@ torus rather than at infinity.
 
 ## Main results
 
-* `TauCeti.LaurentRing.coeff_apply_minWeight_of_branch`: the coefficient of least weight in the
+* `AlgHom.coeff_apply_minWeight_of_branch`: the coefficient of least weight in the
   image of a Laurent polynomial under a branch is a value of an initial form.
 * `TauCeti.LaurentRing.aeval_initialForm_eq_zero_of_branch`: initial forms along a branch.
 * `TauCeti.LaurentRing.aeval_initialForm_eq_zero_of_apply_eq_zero`: the case `R = k`, for a
   Laurent polynomial killed by a branch.
-* `TauCeti.LaurentRing.order_apply_eq_minWeight`: the order of the image of a Laurent polynomial
-  under a branch is the least weight of its exponents, unless its initial form vanishes at the
-  leading coefficients.
+* `AlgHom.order_apply_eq_minWeight_of_branch`: the order of the image of a Laurent polynomial `F`
+  under a branch is the least weight of the exponents of `r F`, unless the initial form of `r F`
+  vanishes at the leading coefficients; `AlgHom.order_apply_eq_minWeight` is the case `R = k`.
 * `TauCeti.LaurentRing.branchWeight_eq_zero_iff`: a branch has weight `0` if and only if every
   Laurent polynomial is sent to a power series.
 
@@ -170,8 +170,8 @@ let `F` be a Laurent polynomial. If no exponent of `F` has smaller weight, for t
 branch, than the least weight `d` of the exponents of the image `r F` of `F` under `r`, then the
 coefficient of `s ^ d` in `φ F` is the value of the initial form of `r F` at the leading
 coefficients of the branch. -/
-theorem coeff_apply_minWeight_of_branch (r : R →ₐ[k] k)
-    (φ : LaurentRing R K →ₐ[k] LaurentSeries k)
+theorem _root_.AlgHom.coeff_apply_minWeight_of_branch
+    (φ : LaurentRing R K →ₐ[k] LaurentSeries k) (r : R →ₐ[k] k)
     (hφ : ∀ c : R, 0 ≤ (φ (single 0 c)).order ∧ (φ (single 0 c)).coeff 0 = r c)
     {F : LaurentRing R K}
     (hF : ∀ α ∈ F.coeff.support, ∃ β ∈ (mapAlgHom _ r F).coeff.support,
@@ -210,7 +210,32 @@ theorem aeval_initialForm_eq_zero_of_branch (r : R →ₐ[k] k)
       Finsupp.weight (branchWeight φ) β ≤ Finsupp.weight (branchWeight φ) α)
     (hφF : φ F = 0) :
     aeval (branchLeadingCoeff φ) (initialForm (branchWeight φ) (mapAlgHom _ r F)) = 0 := by
-  rw [← coeff_apply_minWeight_of_branch r φ hφ hF, hφF, HahnSeries.coeff_zero]
+  rw [← φ.coeff_apply_minWeight_of_branch r hφ hF, hφF, HahnSeries.coeff_zero]
+
+/-- **The order along a branch.** Let `φ` be a branch of the Laurent ring over a `k`-algebra `R`,
+sending every coefficient `c ∈ R` to a power series with constant term `r c`, and let `F` be a
+Laurent polynomial none of whose exponents has smaller weight, for the weight of the branch, than
+the least weight `d` of the exponents of the image `r F` of `F` under `r`. If the initial form of
+`r F` for that weight does not vanish at the leading coefficients of the branch, then `φ F` has
+order `d`. -/
+theorem _root_.AlgHom.order_apply_eq_minWeight_of_branch
+    (φ : LaurentRing R K →ₐ[k] LaurentSeries k) (r : R →ₐ[k] k)
+    (hφ : ∀ c : R, 0 ≤ (φ (single 0 c)).order ∧ (φ (single 0 c)).coeff 0 = r c)
+    {F : LaurentRing R K}
+    (hF : ∀ α ∈ F.coeff.support, ∃ β ∈ (mapAlgHom _ r F).coeff.support,
+      Finsupp.weight (branchWeight φ) β ≤ Finsupp.weight (branchWeight φ) α)
+    (h : aeval (branchLeadingCoeff φ) (initialForm (branchWeight φ) (mapAlgHom _ r F)) ≠ 0) :
+    (φ F).order = minWeight (branchWeight φ) (mapAlgHom _ r F).coeff.support := by
+  have hcoeff := φ.coeff_apply_minWeight_of_branch r hφ hF
+  have hne : φ F ≠ 0 := mt (aeval_initialForm_eq_zero_of_branch r φ hφ hF) h
+  refine le_antisymm (HahnSeries.order_le_of_coeff_ne_zero (hcoeff ▸ h))
+    (le_of_not_gt fun hlt ↦ HahnSeries.coeff_order_eq_zero.not.2 hne ?_)
+  -- below the least weight of the exponents of `r F` the coefficients of `φ F` vanish
+  have hα {α : K →₀ ℤ} (hα : α ∈ F.coeff.support) :
+      (φ F).order < Finsupp.weight (branchWeight φ) α :=
+    let ⟨_, hβ, hle⟩ := hF α hα; hlt.trans_le ((minWeight_le hβ).trans hle)
+  rw [coeff_apply_of_forall_le r φ hφ fun α h ↦ (hα h).le]
+  exact Finset.sum_eq_zero fun α h ↦ ite_eq_right (hα h).ne'
 
 /-- A branch of the Laurent ring over `k` sends the constant `c` to the constant series `c`. -/
 private theorem apply_single_zero (φ : LaurentRing k K →ₐ[k] LaurentSeries k) (c : k) :
@@ -229,11 +254,13 @@ private theorem order_apply_single_zero_and_coeff (φ : LaurentRing k K →ₐ[k
 /-- The coefficient of least weight along a branch `φ` over `k`: if `d` is the least weight of the
 exponents of `f`, for the weight of the branch, the coefficient of `s ^ d` in `φ f` is the value of
 the initial form of `f` at the leading coefficients of the branch. -/
-theorem coeff_apply_minWeight (φ : LaurentRing k K →ₐ[k] LaurentSeries k) (f : LaurentRing k K) :
+theorem _root_.AlgHom.coeff_apply_minWeight (φ : LaurentRing k K →ₐ[k] LaurentSeries k)
+    (f : LaurentRing k K) :
     (φ f).coeff (minWeight (branchWeight φ) f.coeff.support) =
       aeval (branchLeadingCoeff φ) (initialForm (branchWeight φ) f) := by
-  have h := coeff_apply_minWeight_of_branch (AlgHom.id k k) φ (order_apply_single_zero_and_coeff φ)
-    (F := f) fun α hα ↦ ⟨α, by simpa [mapAlgHom_id] using hα, le_rfl⟩
+  have h := φ.coeff_apply_minWeight_of_branch (AlgHom.id k k)
+    (order_apply_single_zero_and_coeff φ) (F := f) fun α hα ↦
+      ⟨α, by simpa [mapAlgHom_id] using hα, le_rfl⟩
   rwa [mapAlgHom_id, AlgHom.id_apply] at h
 
 /-- **Initial forms along a branch over `k`.** If a branch `φ` of the Laurent ring over `k` kills
@@ -242,23 +269,18 @@ the branch. -/
 theorem aeval_initialForm_eq_zero_of_apply_eq_zero (φ : LaurentRing k K →ₐ[k] LaurentSeries k)
     {f : LaurentRing k K} (hf : φ f = 0) :
     aeval (branchLeadingCoeff φ) (initialForm (branchWeight φ) f) = 0 := by
-  rw [← coeff_apply_minWeight, hf, HahnSeries.coeff_zero]
+  rw [← φ.coeff_apply_minWeight, hf, HahnSeries.coeff_zero]
 
-/-- **The order along a branch.** If the initial form of `f` for the weight of a branch `φ` does not
-vanish at the leading coefficients of the branch, the order of `φ f` is the least weight of the
-exponents of `f`. -/
-theorem order_apply_eq_minWeight (φ : LaurentRing k K →ₐ[k] LaurentSeries k) {f : LaurentRing k K}
-    (hf : aeval (branchLeadingCoeff φ) (initialForm (branchWeight φ) f) ≠ 0) :
+/-- **The order along a branch over `k`.** If the initial form of `f` for the weight of a branch `φ`
+does not vanish at the leading coefficients of the branch, the order of `φ f` is the least weight of
+the exponents of `f`. -/
+theorem _root_.AlgHom.order_apply_eq_minWeight (φ : LaurentRing k K →ₐ[k] LaurentSeries k)
+    {f : LaurentRing k K} (hf : aeval (branchLeadingCoeff φ) (initialForm (branchWeight φ) f) ≠ 0) :
     (φ f).order = minWeight (branchWeight φ) f.coeff.support := by
-  have hne : φ f ≠ 0 := mt (aeval_initialForm_eq_zero_of_apply_eq_zero φ) hf
-  refine le_antisymm (HahnSeries.order_le_of_coeff_ne_zero (by rwa [coeff_apply_minWeight]))
-    (le_of_not_gt fun hlt ↦ HahnSeries.coeff_order_eq_zero.not.2 hne ?_)
-  -- below the least weight of the exponents of `f` the coefficients of `φ f` vanish
-  have hα {α : K →₀ ℤ} (h : α ∈ f.coeff.support) :
-      (φ f).order < Finsupp.weight (branchWeight φ) α := hlt.trans_le (minWeight_le h)
-  rw [coeff_apply_of_forall_le (AlgHom.id k k) φ (order_apply_single_zero_and_coeff φ)
-    fun α h ↦ (hα h).le]
-  exact Finset.sum_eq_zero fun α h ↦ ite_eq_right (hα h).ne'
+  have h := φ.order_apply_eq_minWeight_of_branch (AlgHom.id k k)
+    (order_apply_single_zero_and_coeff φ) (F := f)
+    (fun α hα ↦ ⟨α, by simpa [mapAlgHom_id] using hα, le_rfl⟩) (by simpa [mapAlgHom_id] using hf)
+  rwa [mapAlgHom_id, AlgHom.id_apply] at h
 
 /-- A branch `φ` of the Laurent ring over `k` has weight `0` if and only if it sends every Laurent
 polynomial to a power series, that is to a Laurent series of nonnegative order. -/

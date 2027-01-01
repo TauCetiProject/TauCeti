@@ -27,7 +27,8 @@ Scalar multiples of a spanning family span over any second scalar semiring
 
 Replacing one member of a family by `x` gives the span of the other members together with `x`
 (`Submodule.span_range_update`), and prepending `x` to a family adds the line of `x` to its span
-(`Submodule.span_range_fin_cons`).
+(`Submodule.span_range_fin_cons`). In particular the span of a family is that of the other members
+together with any one of them (`Submodule.span_range_eq_span_image_compl_sup_span_singleton`).
 -/
 
 public section
@@ -126,6 +127,12 @@ theorem Submodule.span_range_update {R M ι : Type*} [Semiring R] [AddCommMonoid
   · rintro (⟨i, hi, rfl⟩ | rfl)
     · exact ⟨i, by simp [hi]⟩
     · exact ⟨j, by simp⟩
+
+/-- The span of a family is the span of the members other than `f j` together with `f j`. -/
+theorem Submodule.span_range_eq_span_image_compl_sup_span_singleton {R M ι : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] (f : ι → M) (j : ι) :
+    span R (Set.range f) = span R (f '' {j}ᶜ) ⊔ span R {f j} := by
+  rw [← span_union, ← Set.image_singleton, ← Set.image_union, Set.compl_union_self, Set.image_univ]
 
 /-- Prepending `x` to a family adds the span of `x` to the span of the family. -/
 theorem Submodule.span_range_fin_cons {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]

@@ -16,8 +16,9 @@ import TauCeti.RingTheory.KrullDimension.FiniteType
 /-!
 # Function fields as residue fields, and their points on affine schemes
 
-Let `S` be a finite type algebra over a field `k`. The residue field of a prime `p` of `S` is a
-function field of one variable over `k` exactly when `V(p)` is a curve.
+Let `S` be a finite type algebra over a field `k`. If `S` is a domain, its fraction field is a
+function field of one variable over `k` exactly when `S` has dimension one. So the residue field of
+a prime `p` of `S` is a function field of one variable over `k` exactly when `V(p)` is a curve.
 
 Let `F` be a function field of one variable over `k`. An affine scheme of finite type over `F` which
 is nonempty has a closed point, and the residue field of that point is a finite extension of `F`,
@@ -28,6 +29,8 @@ variable.
 
 ## Main results
 
+* `TauCeti.isFunctionField_iff_ringKrullDim_eq_one`: the fraction field of a domain of finite type
+  over `k` is a function field of one variable exactly when the domain has dimension one.
 * `Ideal.isFunctionField_residueField_iff`: the residue field of `p` is a function field of one
   variable exactly when `S ⧸ p` has dimension one.
 * `TauCeti.IsFunctionField.exists_algHom_of_nontrivial_tensorProduct`: a nonempty fibre `F ⊗[S] A`
@@ -42,15 +45,24 @@ open TensorProduct
 
 universe u v w
 
+/-- The fraction field `K` of a domain `S` of finite type over a field `k` is a function field of
+one variable over `k` exactly when `S` has Krull dimension one. -/
+theorem TauCeti.isFunctionField_iff_ringKrullDim_eq_one {k : Type*} (S : Type*) {K : Type*}
+    [Field k] [CommRing S] [Algebra k S] [Algebra.FiniteType k S] [Field K] [Algebra k K]
+    [Algebra S K] [IsScalarTower k S K] [IsFractionRing S K] :
+    IsFunctionField k K ↔ ringKrullDim S = 1 := by
+  have : Algebra.EssFiniteType S K := .of_isLocalization K (nonZeroDivisors S)
+  have : Algebra.EssFiniteType k K := .comp k S K
+  rw [ringKrullDim_eq_toNat_trdeg_of_isFractionRing k S K, isFunctionField_iff_trdeg_eq_one,
+    ← Cardinal.toNat_eq_one]
+  norm_cast
+
 /-- The residue field of a prime `p` of a finite type algebra over a field is a function field of
 one variable exactly when the quotient by `p` has Krull dimension one. -/
 theorem Ideal.isFunctionField_residueField_iff {k S : Type*} [Field k] [CommRing S] [Algebra k S]
     [Algebra.FiniteType k S] (p : Ideal S) [p.IsPrime] :
-    TauCeti.IsFunctionField k p.ResidueField ↔ ringKrullDim (S ⧸ p) = 1 := by
-  have : Algebra.EssFiniteType k p.ResidueField := .comp k S _
-  rw [Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField k,
-    TauCeti.isFunctionField_iff_trdeg_eq_one, ← Cardinal.toNat_eq_one]
-  norm_cast
+    TauCeti.IsFunctionField k p.ResidueField ↔ ringKrullDim (S ⧸ p) = 1 :=
+  TauCeti.isFunctionField_iff_ringKrullDim_eq_one (S ⧸ p)
 
 namespace TauCeti.IsFunctionField
 
