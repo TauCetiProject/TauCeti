@@ -52,11 +52,16 @@ namespace TauCeti
 
 open AdelicPoints PointTopology TauCeti.Algebra
 
-variable (K H : Type*) [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
+variable (K H : Type*) [Field K] [NumberField K] [CommRing H]
+
+section Bialgebra
+
+variable [Bialgebra K H]
 
 /-- **The infinite adelic points are the real points of a real algebraic group.** For an affine
-group `G = Spec H` over a number field `K`, the real points of the base change `(Res_{K/ℚ} G)_ℝ` are
-the points of `G` over the infinite adeles of `K`, as topological groups. -/
+group, or only an affine monoid, `G = Spec H` over a number field `K`, the real points of the base
+change `(Res_{K/ℚ} G)_ℝ` are the points of `G` over the infinite adeles of `K`, as topological
+groups or monoids. -/
 def Algebra.WeilRestriction.baseChangeRealPointsContinuousMulEquiv :
     WithConv (ℝ ⊗[ℚ] WeilRestriction ℚ K H →ₐ[ℝ] ℝ) ≃ₜ* InfinitePoints K H :=
   (baseChangePointsContinuousMulEquiv (k := ℚ) (K := ℝ)).symm.trans
@@ -72,9 +77,11 @@ theorem Algebra.WeilRestriction.baseChangeRealPointsContinuousMulEquiv_baseChang
   rw [← baseChangePointsContinuousMulEquiv_apply, baseChangeRealPointsContinuousMulEquiv,
     ContinuousMulEquiv.trans_apply, ContinuousMulEquiv.symm_apply_apply]
 
+end Bialgebra
+
 namespace IsCartanInvolution
 
-variable {K H} [Algebra.Smooth K H]
+variable {K H} [HopfAlgebra K H] [Algebra.Smooth K H]
   [ConnectedSpace (PrimeSpectrum (ℝ ⊗[ℚ] WeilRestriction ℚ K H))]
   {θ : CommHopfAlgCat.of ℝ (ℝ ⊗[ℚ] WeilRestriction ℚ K H) ≅
     CommHopfAlgCat.of ℝ (ℝ ⊗[ℚ] WeilRestriction ℚ K H)}

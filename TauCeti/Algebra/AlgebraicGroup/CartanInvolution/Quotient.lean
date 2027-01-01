@@ -72,8 +72,7 @@ theorem IsCartanInvolution.of_surjective {K : _root_.CommHopfAlgCat.{u} ℝ} {θ
   · ext x
     obtain ⟨x, rfl⟩ := hf x
     have hθx : θ.hom.hom (θ.hom.hom x) = x := ConcreteCategory.congr_hom hθ.hom_comp_self x
-    change ψ.hom.hom (ψ.hom.hom (f x)) = f x
-    rw [hcomm, hcomm, hθx]
+    simp [hcomm, hθx]
   · have h : twistedRealPoints ψ = (fun p ↦ p.comp (f : K →ₐ[ℝ] H)) ⁻¹' twistedRealPoints θ :=
       Set.ext fun _ ↦ mem_twistedRealPoints_iff_comp_of_surjective (f := (f : K →ₐ[ℝ] H)) hf hcomm
     rw [h]

@@ -13,8 +13,8 @@ import TauCeti.Algebra.AlgebraicGroup.CartanInvolution.Density
 import TauCeti.Algebra.AlgebraicGroup.CartanInvolution.Quotient
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution
 import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
 import TauCeti.LinearAlgebra.Matrix.OfReal
-import TauCeti.RepresentationTheory.Compact.MatrixGroup
 
 /-!
 # Cartan involutions are inverse adjoints
@@ -163,12 +163,15 @@ private theorem exists_posDef_of_isCartanInvolution (hθ : IsCartanInvolution θ
     ∃ S : Matrix (Fin e.dim) (Fin e.dim) ℝ, S.PosDef ∧ ∀ p ∈ twistedRealPointsSubgroup θ,
       (e.onPoints ℂ p).valᴴ * S.map ((↑) : ℝ → ℂ) * (e.onPoints ℂ p).val =
         S.map ((↑) : ℝ → ℂ) := by
-  have := hθ.compactSpace_twistedRealPointsSubgroup
-  obtain ⟨M, hM, hinv⟩ := ((e.onPoints ℂ).comp
-    (twistedRealPointsSubgroup θ).subtype).exists_posDef_conjTranspose_mul_mul_eq
-      ((e.isEmbedding_onPoints ℂ).continuous.comp continuous_subtypeVal)
+  have hK : IsCompact
+      ((twistedRealPointsSubgroup θ).map (e.onPoints ℂ) : Set (GL (Fin e.dim) ℂ)) := by
+    rw [Subgroup.coe_map]
+    exact (isCompact_iff_compactSpace.2 hθ.compactSpace_twistedRealPointsSubgroup).image
+      (e.isEmbedding_onPoints ℂ).continuous
+  obtain ⟨M, hM, hinv⟩ := GeneralLinearGroup.exists_posDef_conjTranspose_mul_mul_eq hK
   refine ⟨M.map Complex.re, hM.map_re, fun p hp ↦ ?_⟩
-  have h₁ : (e.onPoints ℂ p).valᴴ * M * (e.onPoints ℂ p).val = M := hinv ⟨p, hp⟩
+  have h₁ : (e.onPoints ℂ p).valᴴ * M * (e.onPoints ℂ p).val = M :=
+    hinv _ ⟨p, hp, rfl⟩
   -- The twisted real points are stable under complex conjugation, so they also preserve the
   -- conjugate form.
   have h₂ : (e.onPoints ℂ p).valᴴ * M.map (starRingEnd ℂ) * (e.onPoints ℂ p).val =
@@ -176,7 +179,7 @@ private theorem exists_posDef_of_isCartanInvolution (hθ : IsCartanInvolution θ
     have h : ((e.onPoints ℂ p).val.map (starRingEnd ℂ))ᴴ * M *
         (e.onPoints ℂ p).val.map (starRingEnd ℂ) = M := by
       rw [← val_onPoints_mapValue_conj]
-      exact hinv ⟨_, mapValue_conj_mem_twistedRealPointsSubgroup hp⟩
+      exact hinv _ ⟨_, mapValue_conj_mem_twistedRealPointsSubgroup hp, rfl⟩
     have hsq : ((e.onPoints ℂ p).val.map (starRingEnd ℂ)).map (starRingEnd ℂ) =
         (e.onPoints ℂ p).val := by ext; simp
     have hsq' : ((e.onPoints ℂ p).val.map (starRingEnd ℂ))ᴴ.map (starRingEnd ℂ) =
