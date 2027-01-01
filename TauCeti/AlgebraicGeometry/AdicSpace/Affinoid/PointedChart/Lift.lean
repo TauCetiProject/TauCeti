@@ -253,8 +253,8 @@ theorem exists_hom_point_comp_eq (P : StandardEtalePresentation Aplus ϖ Cplus)
   -- Rescale the equations so that their coefficients lie in a ring of definition.
   choose m hm using fun i ↦ exists_pow_smul_mem_tateSeriesPlus Q.isOpen_ringOfDefinition
     hϖ.isTopologicallyNilpotent (P.F i)
-  have hx0 := P.weightedEval_smul_F_of_hom m χ
-  have hJ := ((P.isUnit_π_jacobian_smul m).map χ.toRingHom).ne_zero
+  have hx0 := P.weightedEval_smul_F_of_hom (fun i ↦ ϖ ^ m i) χ
+  have hJ := ((P.isUnit_π_jacobian_smul fun i ↦ hϖ.isUnit.pow (m i)).map χ.toRingHom).ne_zero
   rw [P.toRingHom_π χ, hχ] at hJ
   rw [hχ] at hx0
   obtain ⟨c, k, t, r, j, ht, hj, hr, hxt, hjJ, hrG⟩ :=
@@ -293,7 +293,7 @@ theorem exists_hom_comp_eq (P : StandardEtalePresentation Aplus ϖ Cplus)
     hϖ.isTopologicallyNilpotent (P.F i)
   let q := (α.comp P.toBasePairHom).toRingHom ϖ
   -- The inverse of the rescaled Jacobian determinant at `α` is bounded by a power of `ϖ`.
-  have hJ := (P.isUnit_π_jacobian_smul m).map α.toRingHom
+  have hJ := (P.isUnit_π_jacobian_smul fun i ↦ hϖ.isUnit.pow (m i)).map α.toRingHom
   obtain ⟨k, hk⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
     (hϖ.map hφ).isTopologicallyNilpotent (T.isRingOfIntegralElements.isOpen.mem_nhds (zero_mem _))
     (↑hJ.unit⁻¹ : R)
@@ -328,7 +328,8 @@ theorem exists_hom_comp_eq (P : StandardEtalePresentation Aplus ϖ Cplus)
       rw [hqc, Pair.Hom.toRingHom_comp, RingHom.comp_apply,
         Pair.Hom.toRingHom_comp, RingHom.comp_apply, ← this]
       ring)
-    (P.weightedEval_smul_F_of_hom m _) (hAc ▸ P.weightedEval_smul_F_of_hom m (c.hom.comp β))
+    (P.weightedEval_smul_F_of_hom (fun i ↦ ϖ ^ m i) _)
+    (hAc ▸ P.weightedEval_smul_F_of_hom (fun i ↦ ϖ ^ m i) (c.hom.comp β))
   refine Pair.Hom.ext <| P.ringHom_ext_of_continuous (c.hom.comp α).continuous_toRingHom
     (c.hom.comp β).continuous_toRingHom (fun x ↦ ?_) (congrFun key)
   rw [← P.toBasePairHom_toRingHom, ← RingHom.comp_apply, ← Pair.Hom.toRingHom_comp,

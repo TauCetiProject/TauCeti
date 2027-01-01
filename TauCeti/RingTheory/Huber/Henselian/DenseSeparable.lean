@@ -40,8 +40,6 @@ powers of a pseudouniformiser.
 * `TauCeti.Huber.eventually_mem_subfield_of_isRoot`: Krasner's lemma: closed subfields containing
   a given pseudouniformiser, the coefficients of a polynomial and a point close enough to a simple
   root of it contain the root.
-* `TauCeti.Huber.PairOfDefinition.eq_of_isRoot_of_isTopologicallyNilpotent`: local uniqueness of
-  simple roots.
 * `TauCeti.Huber.exists_mem_aeval_eq_zero_of_mem_nhds`: continuity of simple roots.
 * `Subfield.HasDenseSeparableGenerator`: the condition above.
 * `Subfield.HasDenseSeparableGenerator.of_le_topologicalClosure`: it passes to dense subfields.
@@ -91,28 +89,6 @@ private theorem PairOfDefinition.derivative_eval_add_ne_zero [IsHuberRing L]
   convert mul_ne_zero hd (P.one_add_mul_ne_zero k.property hn) using 1
   field_simp
   ring
-
-/-- **Local uniqueness of simple roots.** Let `f` be a polynomial with coefficients in a ring of
-definition `A₀`, and let `y, z ∈ A₀` be roots of `f`, the root `y` being simple. If
-`(z - y) / f'(y)` is topologically nilpotent, then `z = y`. -/
-theorem PairOfDefinition.eq_of_isRoot_of_isTopologicallyNilpotent [IsHuberRing L]
-    (P : PairOfDefinition L) {f : L[X]} (hf : ∀ i, f.coeff i ∈ P.ringOfDefinition) {y z : L}
-    (hy : y ∈ P.ringOfDefinition) (hz : z ∈ P.ringOfDefinition) (hfy : f.IsRoot y)
-    (hfz : f.IsRoot z) (hd : f.derivative.eval y ≠ 0)
-    (hn : IsTopologicallyNilpotent ((z - y) / f.derivative.eval y)) : z = y := by
-  lift y to P.ringOfDefinition using hy
-  lift z to P.ringOfDefinition using hz
-  obtain ⟨g, -, hg⟩ := exists_map_eq_and_eval_eq (f := P.ringOfDefinition.subtype)
-    fun i ↦ ⟨⟨_, hf i⟩, rfl⟩
-  obtain ⟨k, hk⟩ := g.binom_expansion y (z - y)
-  have hk' := congrArg P.ringOfDefinition.subtype hk
-  simp only [add_sub_cancel, map_add, map_sub, map_mul, map_pow, ← (hg _).1, ← (hg _).2,
-    Subring.subtype_apply, hfy.eq_zero, hfz.eq_zero, zero_add] at hk'
-  by_contra hne
-  refine mul_ne_zero (mul_ne_zero hd (P.one_add_mul_ne_zero k.property hn))
-    (sub_ne_zero.mpr hne) ?_
-  rw [hk']
-  field_simp
 
 /-- The polynomial `b * f(c * X)`, whose roots are those of `f` divided by `c`. -/
 private noncomputable def rescale (b c : L) (f : L[X]) : L[X] := C b * f.comp (C c * X)
@@ -210,7 +186,8 @@ private theorem PairOfDefinition.mem_subfield_of_isRoot (P : PairOfDefinition L)
     refine (hQ _).mp (add_mem ((hQ _).mpr hy) (mul_mem ((hQ _).mpr ?_) hs))
     simpa using h₃
   have : (z : L) = θ := by
-    refine P.eq_of_isRoot_of_isTopologicallyNilpotent hf hθ hz' hfθ ?_ hd ?_
+    refine P.eq_of_isRoot_of_isTopologicallyNilpotent hf hθ hz' hfθ ?_
+      (mem_nonZeroDivisors_of_ne_zero hd) ?_ (mul_div_cancel₀ _ hd).symm
     · rw [IsRoot, (hg z).1, hroot.eq_zero, ZeroMemClass.coe_zero]
     · convert isTopologicallyNilpotent_add h₁ ((P.isBounded_ringOfDefinition.isPowerBounded_of_mem
         ((hQ _).mp hs)).isTopologicallyNilpotent_mul h₂) using 1
@@ -369,9 +346,14 @@ theorem exists_mem_aeval_eq_zero_of_mem_nhds {f : L[X]} {θ : L} (hfθ : f.IsRoo
   · rw [← eval_map_algebraMap, hg]; exact hy
   · rwa [← eval_map_algebraMap, ← derivative_map, hg]
 
+end Field
+
 /-! ### Subfields with a dense separable generator -/
 
-omit [IsUniformAddGroup L] [CompleteSpace L] [T2Space L] [IsTateRing L] in
+section HasDenseSeparableGenerator
+
+variable {L : Type*} [Field L] [TopologicalSpace L]
+
 /-- A subfield `k` of a topological field `L` *has a dense separable generator* if there is `θ ∈ L`,
 separable over `k`, such that no proper closed subfield of `L` contains `k` and `θ`; that is, the
 finite separable extension `k(θ)` of `k` is dense in `L`. -/
@@ -379,23 +361,19 @@ def _root_.Subfield.HasDenseSeparableGenerator (k : Subfield L) : Prop :=
   ∃ θ : L, IsSeparable k θ ∧
     ∀ M : Subfield L, IsClosed (M : Set L) → k ≤ M → θ ∈ M → M = ⊤
 
-omit [IsUniformAddGroup L] [IsTopologicalDivisionRing L] [CompleteSpace L] [T2Space L]
-  [IsTateRing L] in
 /-- Unfolding lemma for `Subfield.HasDenseSeparableGenerator`. -/
 theorem _root_.Subfield.hasDenseSeparableGenerator_iff {k : Subfield L} :
     k.HasDenseSeparableGenerator ↔ ∃ θ : L, IsSeparable k θ ∧
       ∀ M : Subfield L, IsClosed (M : Set L) → k ≤ M → θ ∈ M → M = ⊤ :=
   (Iff.rfl)
 
-omit [IsUniformAddGroup L] [CompleteSpace L] [T2Space L] [IsTateRing L] in
 /-- A dense subfield has a dense separable generator. -/
-theorem _root_.Subfield.hasDenseSeparableGenerator_of_topologicalClosure_eq_top {k : Subfield L}
-    (hk : k.topologicalClosure = ⊤) : k.HasDenseSeparableGenerator :=
+theorem _root_.Subfield.hasDenseSeparableGenerator_of_topologicalClosure_eq_top
+    [IsTopologicalDivisionRing L] {k : Subfield L} (hk : k.topologicalClosure = ⊤) :
+    k.HasDenseSeparableGenerator :=
   ⟨0, by simpa using isSeparable_algebraMap (F := k) (K := L) 0, fun _ hM hkM _ ↦
     top_le_iff.mp (hk ▸ k.topologicalClosure_minimal hkM hM)⟩
 
-omit [IsUniformAddGroup L] [IsTopologicalDivisionRing L] [CompleteSpace L] [T2Space L]
-  [IsTateRing L] in
 /-- A dense separable generator over a finite separable extension of `k` gives one over `k`. -/
 theorem _root_.Subfield.HasDenseSeparableGenerator.of_isSeparable {k : Subfield L}
     (F : IntermediateField k L) [FiniteDimensional k F] [Algebra.IsSeparable k F]
@@ -420,33 +398,6 @@ theorem _root_.Subfield.HasDenseSeparableGenerator.of_isSeparable {k : Subfield 
   · exact (IntermediateField.adjoin F {θ}).algebraMap_mem ⟨x, hx⟩
   · exact IntermediateField.mem_adjoin_simple_self F θ
 
-/-- **Dense separable generators descend to dense subfields.** Let `k` and `k'` be subfields of a
-complete Tate field `L`, where `k` contains a pseudouniformiser of `L` and `k'` is contained in the
-closure of `k`. If `k'` has a dense separable generator, then so does `k`. -/
-theorem _root_.Subfield.HasDenseSeparableGenerator.of_le_topologicalClosure {k k' : Subfield L}
-    (hk : k' ≤ k.topologicalClosure) {ϖ : L} (hϖ : IsPseudoUniformizer ϖ) (hϖk : ϖ ∈ k)
-    (h : k'.HasDenseSeparableGenerator) : k.HasDenseSeparableGenerator := by
-  obtain ⟨θ, hθ, h⟩ := h
-  set f : L[X] := (minpoly k' θ).map (algebraMap k' L)
-  have hfk (i : ℕ) : f.coeff i ∈ k.topologicalClosure := by
-    rw [coeff_map]
-    exact hk (Subtype.prop _)
-  have hfθ : f.IsRoot θ := by simp [f, IsRoot, eval_map_algebraMap]
-  have hfd : f.derivative.eval θ ≠ 0 := by
-    simpa [f, derivative_map, eval_map_algebraMap] using
-      hθ.aeval_derivative_ne_zero (minpoly.aeval k' θ)
-  obtain ⟨g, y, hy, hgy, hgd⟩ := exists_mem_aeval_eq_zero_of_mem_nhds hfθ hfd hfk
-    (eventually_mem_subfield_of_isRoot hfθ hfd hϖ)
-  have hg0 : g ≠ 0 := by rintro rfl; simp at hgd
-  have hyint : IsIntegral k y := (show IsAlgebraic k y from ⟨g, hg0, hgy⟩).isIntegral
-  refine ⟨y, (separable_iff_derivative_ne_zero (minpoly.irreducible hyint)).mpr fun h0 ↦ hgd ?_,
-    fun M hM hkM hyM ↦ h M hM (hk.trans (k.topologicalClosure_minimal hkM hM)) ?_⟩
-  · obtain ⟨r, rfl⟩ := minpoly.dvd k y hgy
-    simp [h0]
-  · exact hy M hM (hkM hϖk) (fun i ↦ k.topologicalClosure_minimal hkM hM (hfk i)) hyM
-
-omit [IsUniformAddGroup L] [IsTopologicalDivisionRing L] [CompleteSpace L] [T2Space L]
-  [IsTateRing L] in
 /-- **Dense separable generators descend along finite unramified ring homomorphisms.** Let
 `φ : A → B` be a finite and formally unramified ring homomorphism, for instance a finite étale one,
 and `ε : B → L` a homomorphism to a topological field. If the subfield of `L` generated by the image
@@ -489,6 +440,33 @@ theorem _root_.Subfield.HasDenseSeparableGenerator.of_finite_formallyUnramified 
       exact ⟨1 ⊗ₜ b, by simp [q, ε']⟩
   exact .of_isSeparable F (hF ▸ h)
 
-end Field
+end HasDenseSeparableGenerator
+
+/-- **Dense separable generators descend to dense subfields.** Let `k` and `k'` be subfields of a
+complete Tate field `L`, where `k` contains a pseudouniformiser of `L` and `k'` is contained in the
+closure of `k`. If `k'` has a dense separable generator, then so does `k`. -/
+theorem _root_.Subfield.HasDenseSeparableGenerator.of_le_topologicalClosure {L : Type*}
+    [Field L] [UniformSpace L] [IsUniformAddGroup L] [IsTopologicalDivisionRing L]
+    [CompleteSpace L] [T2Space L] [IsTateRing L] {k k' : Subfield L}
+    (hk : k' ≤ k.topologicalClosure) {ϖ : L} (hϖ : IsPseudoUniformizer ϖ) (hϖk : ϖ ∈ k)
+    (h : k'.HasDenseSeparableGenerator) : k.HasDenseSeparableGenerator := by
+  obtain ⟨θ, hθ, h⟩ := h
+  set f : L[X] := (minpoly k' θ).map (algebraMap k' L)
+  have hfk (i : ℕ) : f.coeff i ∈ k.topologicalClosure := by
+    rw [coeff_map]
+    exact hk (Subtype.prop _)
+  have hfθ : f.IsRoot θ := by simp [f, IsRoot, eval_map_algebraMap]
+  have hfd : f.derivative.eval θ ≠ 0 := by
+    simpa [f, derivative_map, eval_map_algebraMap] using
+      hθ.aeval_derivative_ne_zero (minpoly.aeval k' θ)
+  obtain ⟨g, y, hy, hgy, hgd⟩ := exists_mem_aeval_eq_zero_of_mem_nhds hfθ hfd hfk
+    (eventually_mem_subfield_of_isRoot hfθ hfd hϖ)
+  have hg0 : g ≠ 0 := by rintro rfl; simp at hgd
+  have hyint : IsIntegral k y := (show IsAlgebraic k y from ⟨g, hg0, hgy⟩).isIntegral
+  refine ⟨y, (separable_iff_derivative_ne_zero (minpoly.irreducible hyint)).mpr fun h0 ↦ hgd ?_,
+    fun M hM hkM hyM ↦ h M hM (hk.trans (k.topologicalClosure_minimal hkM hM)) ?_⟩
+  · obtain ⟨r, rfl⟩ := minpoly.dvd k y hgy
+    simp [h0]
+  · exact hy M hM (hkM hϖk) (fun i ↦ k.topologicalClosure_minimal hkM hM (hfk i)) hyM
 
 end TauCeti.Huber

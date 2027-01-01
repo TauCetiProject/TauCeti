@@ -47,16 +47,14 @@ open Huber PreAdicSpace ValuationSpectrum
 
 universe u
 
+section Definition
+
 variable {A B C L : Type u}
-  [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
-  [IsHuberRing A]
-  [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B]
-  [IsHuberRing B]
-  [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C]
-  [IsHuberRing C]
+  [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+  [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
+  [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C]
   {S : Pair A} {T : Pair B} {U : Pair C}
-  [Field L] [UniformSpace L] [IsUniformAddGroup L] [IsTopologicalDivisionRing L]
-  [IsHuberRing L] [CompleteSpace L] [T2Space L] {V : Pair L}
+  [Field L] [TopologicalSpace L] [IsTopologicalDivisionRing L] [IsHuberRing L] {V : Pair L}
 
 /-- A morphism `f : (A, A⁺) → (B, B⁺)` *has unique local lifts of `(L, L⁺)`-valued points* if the
 following hold for every `(L, L⁺)`-valued point `ε` of a sheafy pair `(R, R⁺)`.
@@ -80,12 +78,8 @@ structure HasUniqueLocalLifts (V : Pair L) (f : S.Hom T) : Prop where
     {α β : T.Hom W}, α.comp f = β.comp f → ε.comp α = ε.comp β →
       ∃ c : PointedChart hW ε, c.hom.comp α = c.hom.comp β
 
-namespace HasUniqueLocalLifts
-
-omit [IsUniformAddGroup A] [IsUniformAddGroup B] [IsUniformAddGroup C] [IsUniformAddGroup L]
-  [CompleteSpace L] [T2Space L] in
 /-- Having unique local lifts of points is stable under composition. -/
-theorem comp {f : S.Hom T} {g : T.Hom U} (hg : HasUniqueLocalLifts V g)
+theorem HasUniqueLocalLifts.comp {f : S.Hom T} {g : T.Hom U} (hg : HasUniqueLocalLifts V g)
     (hf : HasUniqueLocalLifts V f) : HasUniqueLocalLifts V (g.comp f) where
   exists_hom hW ε hε z χ h := by
     obtain ⟨c, α, hα, hαχ⟩ := hf.exists_hom hW hε z (χ.comp g) (by rw [Pair.Hom.comp_assoc, h])
@@ -101,10 +95,18 @@ theorem comp {f : S.Hom T} {g : T.Hom U} (hg : HasUniqueLocalLifts V g)
       (by simpa only [← Pair.Hom.comp_assoc, c.point_comp_hom] using hε)
     exact ⟨c.trans d, by simpa only [Pair.Hom.comp_assoc] using hd⟩
 
+end Definition
+
+namespace HasUniqueLocalLifts
+
+variable {L : Type u} [Field L] [UniformSpace L] [IsUniformAddGroup L]
+  [IsTopologicalDivisionRing L] [IsHuberRing L] [CompleteSpace L] [T2Space L] {V : Pair L}
+
 /-- If `A` is complete and Hausdorff and every point of `Spa(L, L⁺)` specializes to `p`, then the
 structure morphism of an affinoid neighbourhood of an `(L, L⁺)`-valued point has unique local lifts
 of points. -/
-theorem of_pointedChart [CompleteSpace A] [T2Space A]
+theorem of_pointedChart {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
+    [IsTopologicalRing A] [IsHuberRing A] [CompleteSpace A] [T2Space A] {S : Pair A}
     {hS : IsSheafyForEveryPresentation S.plus} {ε₀ : S.Hom V} (c : PointedChart hS ε₀)
     {p : spa V.plus} (hp : ∀ w, w ⤳ p) :
     HasUniqueLocalLifts V c.hom where
@@ -127,21 +129,21 @@ theorem of_pointedChart [CompleteSpace A] [T2Space A]
     obtain ⟨d⟩ := PointedChart.nonempty hW ε hp
     exact ⟨d, c.hom_ext (by rw [Pair.Hom.comp_assoc, h, Pair.Hom.comp_assoc])⟩
 
-omit [IsUniformAddGroup B] in
+section Etale
+
+variable {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
+  [IsTateRing A] [CompleteSpace A] [T2Space A] {S : Pair A}
+  {B : Type u} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B] {T : Pair B}
+
 /-- The structure morphism of a standard étale algebra has unique local lifts of points. -/
-theorem of_standardEtalePresentation {A : Type u} [CommRing A] [UniformSpace A]
-    [IsUniformAddGroup A] [IsTopologicalRing A] [IsTateRing A] [CompleteSpace A] [T2Space A]
-    {S : Pair A} {ϖ : A} [Algebra A B] (P : StandardEtalePresentation S ϖ T) (V : Pair L) :
-    HasUniqueLocalLifts V P.toBasePairHom where
+theorem of_standardEtalePresentation {ϖ : A} [Algebra A B] (P : StandardEtalePresentation S ϖ T)
+    (V : Pair L) : HasUniqueLocalLifts V P.toBasePairHom where
   exists_hom hW _ hε z χ h := PointedChart.exists_hom_point_comp_eq P hW hε z χ h
   exists_comp_eq hW _ _ _ h hε := PointedChart.exists_hom_comp_eq P hW h hε
 
-omit [IsUniformAddGroup B] in
 /-- A finite étale morphism of Huber pairs over a complete Tate ring has unique local lifts of
 points. -/
-theorem of_isFiniteEtale {A : Type u} [CommRing A] [UniformSpace A]
-    [IsUniformAddGroup A] [IsTopologicalRing A] [IsTateRing A] [CompleteSpace A] [T2Space A]
-    {S : Pair A} {f : S.Hom T} (hf : f.IsFiniteEtale) (V : Pair L) :
+theorem of_isFiniteEtale {f : S.Hom T} (hf : f.IsFiniteEtale) (V : Pair L) :
     HasUniqueLocalLifts V f := by
   obtain ⟨_, hfA⟩ : ∃ _ : Algebra A B, f.toRingHom = algebraMap A B :=
     ⟨f.toRingHom.toAlgebra, (RingHom.algebraMap_toAlgebra _).symm⟩
@@ -151,7 +153,8 @@ theorem of_isFiniteEtale {A : Type u} [CommRing A] [UniformSpace A]
   have : P.toBasePairHom = f := Pair.Hom.ext (P.toBasePairHom_toRingHom.trans hfA.symm)
   exact this ▸ of_standardEtalePresentation P V
 
-omit [IsUniformAddGroup A] in
+end Etale
+
 /-- **Two algebras with unique local lifts of points are locally isomorphic at a common point.**
 Let `f₁ : (A, A⁺) → (B, B⁺)` and `f₂ : (A, A⁺) → (C, C⁺)` have unique local lifts of
 `(L, L⁺)`-valued points, let `ε₁` and `ε₂` be points of `(B, B⁺)` and `(C, C⁺)` over the same point
@@ -159,8 +162,13 @@ of `(A, A⁺)`, and suppose that the images of `B` and of `C` generate dense sub
 every point of `Spa(L, L⁺)` specializes to `p`. Then an adic space over `Spa(A, A⁺)` is an open
 subspace of both `Spa(B, B⁺)` and `Spa(C, C⁺)`, and as a subspace of `Spa(B, B⁺)` it contains the
 image of `p` under `ε₁`. -/
-theorem exists_isOpenImmersion [CompleteSpace B] [T2Space B] [CompleteSpace C]
-    [T2Space C] {hS : IsSheafyForEveryPresentation S.plus}
+theorem exists_isOpenImmersion {A B C : Type u}
+    [CommRing A] [UniformSpace A] [IsTopologicalRing A] [IsHuberRing A]
+    [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B] [IsHuberRing B]
+    [CompleteSpace B] [T2Space B]
+    [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C] [IsHuberRing C]
+    [CompleteSpace C] [T2Space C] {S : Pair A} {T : Pair B} {U : Pair C}
+    {hS : IsSheafyForEveryPresentation S.plus}
     (hT : IsSheafyForEveryPresentation T.plus) (hU : IsSheafyForEveryPresentation U.plus)
     {f₁ : S.Hom T} {f₂ : S.Hom U} (h₁ : HasUniqueLocalLifts V f₁) (h₂ : HasUniqueLocalLifts V f₂)
     {ε₁ : T.Hom V} {ε₂ : U.Hom V}
