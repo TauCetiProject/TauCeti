@@ -13,6 +13,7 @@ import TauCeti.Analysis.Analytic.Inverse
 import TauCeti.Analysis.Analytic.Order
 import TauCeti.Analysis.Analytic.Polynomial.Basic
 import TauCeti.Analysis.Polynomial.Order
+import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.RingTheory.Invariant.Orbit.Polynomial
 import TauCeti.RingTheory.Invariant.Orbit.Separation
 
@@ -245,9 +246,7 @@ theorem exists_analyticAt_eventually_eq_comp_invariants
   -- The sums of the `m α` over the stabilizer are functions of the invariants.
   choose Γ hΓ hmΓ using fun α ↦ exists_analyticAt_eventually_eq_of_smul_eq (x₀ := x₀)
     (a := ∑ s : stabilizer G x₀, (s : G) • m α) hf hev hinj hcont fun g hg ↦ by
-      rw [Finset.smul_sum]
-      exact Fintype.sum_equiv (Equiv.mulLeft (⟨g, hg⟩ : stabilizer G x₀)) _ _
-        fun s ↦ by simp [mul_smul]
+      simpa only [Subgroup.smul_def] using smul_sum_smul (⟨g, hg⟩ : stabilizer G x₀) (m α)
   have hcard : (Fintype.card (stabilizer G x₀) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   refine ⟨fun y ↦ (Fintype.card (stabilizer G x₀) : ℂ)⁻¹ * ∑ α, c α y * Γ α y,
     analyticAt_const.mul (Finset.analyticAt_fun_sum _ fun α _ ↦ (hc α).mul (hΓ α)), ?_⟩

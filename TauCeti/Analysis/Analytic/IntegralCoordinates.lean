@@ -82,15 +82,10 @@ theorem AnalyticAt.exists_eventually_eq_sum_mul_prod_pow {n : ℕ} {z : X → Fi
     have hz0 : Tendsto (fun x ↦ z x 0) l (𝓝 (a 0)) := tendsto_pi_nhds.1 hz 0
     have hg : AnalyticAt ℂ
         (fun q : (M × (Fin n → ℂ)) × ℂ ↦ u (q.1.1, Fin.cons q.2 q.1.2))
-        ((m₀, Fin.tail a), a 0) := by
-      refine hu.comp_of_eq ((analyticAt_fst.comp analyticAt_fst).prod
-        (analyticAt_pi_iff.2 fun j ↦ ?_)) (by simp)
-      cases j using Fin.cases with
-      | zero => simpa using analyticAt_snd
-      | succ j =>
-        have h : AnalyticAt ℂ (fun q : (M × (Fin n → ℂ)) × ℂ ↦ q.1.2) ((m₀, Fin.tail a), a 0) :=
-          analyticAt_snd.comp analyticAt_fst
-        simpa using analyticAt_pi_iff.1 h j
+        ((m₀, Fin.tail a), a 0) :=
+      hu.comp_of_eq ((analyticAt_fst.comp analyticAt_fst).prod
+        (((Fin.consEquivL ℂ fun _ : Fin (n + 1) ↦ ℂ).analyticAt _).comp
+          (analyticAt_snd.prod (analyticAt_snd.comp analyticAt_fst)))) (by simp)
     have hf : AnalyticAt ℂ
         (fun q : (M × (Fin n → ℂ)) × ℂ ↦ P 0 (q.1.1, q.2)) ((m₀, Fin.tail a), a 0) :=
       (hP 0).comp_of_eq ((analyticAt_fst.comp analyticAt_fst).prod analyticAt_snd) rfl
