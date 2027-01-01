@@ -26,8 +26,9 @@ import TauCeti.RingTheory.Henselization.RationalPoint
 Let `K / k` be an extension of separably closed fields, for instance of algebraically closed ones,
 and `X` a proper scheme over `k`. Every finite étale cover of `X_K = X ×_k K` is the base
 change of a finite étale cover of `X`
-(`TauCeti.FiniteEtaleScheme.essSurj_pullback_of_isProper`). The characteristic is arbitrary;
-properness cannot be dropped in positive characteristic.
+(`TauCeti.FiniteEtaleScheme.essSurj_pullback_of_isProper`), and base change is an equivalence of
+categories (`TauCeti.FiniteEtaleScheme.isEquivalence_pullback_of_isProper`). The characteristic is
+arbitrary; properness cannot be dropped in positive characteristic.
 
 An algebraic extension of a separably closed field is purely inseparable, and finite étale covers do
 not change under such an extension
@@ -57,6 +58,8 @@ not change under such an extension
   fibre is fully faithful.
 * `TauCeti.FiniteEtaleScheme.essSurj_pullback_of_isProper`: finite étale covers of the base change
   of a proper scheme to `K` descend to `k`.
+* `TauCeti.FiniteEtaleScheme.isEquivalence_pullback_of_isProper`: base change from `k` to `K` is an
+  equivalence on finite étale covers of a proper scheme.
 
 ## References
 
@@ -203,5 +206,16 @@ theorem essSurj_pullback_of_isProper {k K : Type u} [Field k] [IsSepClosed k] [F
   have : (pullback g ⋙ pullback r).EssSurj := Functor.essSurj_of_iso
     ((pullbackComp m q).symm ≪≫ eqToIso (by rw [hmq]) ≪≫ pullbackComp r g)
   exact Functor.essSurj_of_comp_fully_faithful _ (pullback r)
+
+/-- **Finite étale covers of a proper scheme do not change under extension of a separably
+closed base field.** Let `X` be proper over a separably closed field `k` and `X'` its base change to
+a separably closed extension field `K`. Base change along `X' ⟶ X` is an equivalence between the
+categories of finite étale schemes over `X` and over `X'`. The characteristic is arbitrary. -/
+theorem isEquivalence_pullback_of_isProper {k K : Type u} [Field k] [IsSepClosed k] [Field K]
+    [IsSepClosed K] [Algebra k K] {X' : Scheme.{u}} {p : X ⟶ Spec (.of k)} [IsProper p]
+    {p' : X' ⟶ Spec (.of K)} {g : X' ⟶ X} (H : IsPullback g p' p (Spec.algebraMap k K)) :
+    (pullback g).IsEquivalence :=
+  have := essSurj_pullback_of_isProper H
+  isEquivalence_pullback_of_isSepClosed_of_essSurj H
 
 end TauCeti.FiniteEtaleScheme

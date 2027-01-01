@@ -5,11 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Idempotent
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
+public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Jacobson.Radical
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
+import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.RingTheory.Henselian.Idempotent
+import TauCeti.RingTheory.Henselian.Integral
+import TauCeti.RingTheory.Henselian.Radical
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
@@ -36,7 +43,10 @@ For the ring of global functions on `X` over a local ring `R`, this means that a
 at no point of the closed fibre lies in the Jacobson radical
 (`TauCeti.AlgebraicGeometry.mem_ringJacobson_of_forall_notMem_basicOpen`), and that these functions
 form the Jacobson radical when `Γ(X, 𝒪_X)` is integral over `R`
-(`TauCeti.AlgebraicGeometry.mem_ringJacobson_iff_forall_notMem_basicOpen`).
+(`TauCeti.AlgebraicGeometry.mem_ringJacobson_iff_forall_notMem_basicOpen`). If `R` is henselian and
+`X ⟶ Spec R` is universally closed, then `Γ(X, 𝒪_X)` is henselian along its Jacobson radical, so a
+function with values `0` and `1` on the closed fibre has the same values there as an idempotent
+(`TauCeti.AlgebraicGeometry.exists_isIdempotentElem_forall_mem_basicOpen_iff`).
 -/
 
 public section
@@ -162,5 +172,39 @@ theorem mem_ringJacobson_iff_forall_notMem_basicOpen (hf : IsClosedMap f)
   exact fun h ↦ (PrimeSpectrum.mem_basicOpen r (closedPoint R)).mp h hr
 
 end IsLocalRing
+
+open IsLocalRing in
+/-- **Lifting functions with values `0` and `1` on the closed fibre to idempotents.** Let `X` be
+universally closed over a henselian local ring `R`, and `s` a global function on `X` such that at
+every point of the closed fibre one of `s` and `1 - s` is not invertible, that is, `s` has the value
+`0` or `1`. Then there is an idempotent global function on `X` which is invertible at the same
+points of the closed fibre as `s`. -/
+theorem exists_isIdempotentElem_forall_mem_basicOpen_iff {R : Type u} [CommRing R]
+    [HenselianLocalRing R] {X : Scheme.{u}} (f : X ⟶ Spec (.of R)) [UniversallyClosed f]
+    {s : Γ(X, ⊤)}
+    (hs : ∀ x, f x = closedPoint R → x ∈ X.basicOpen s → x ∉ X.basicOpen (1 - s)) :
+    ∃ e : Γ(X, ⊤), IsIdempotentElem e ∧
+      ∀ x, f x = closedPoint R → (x ∈ X.basicOpen e ↔ x ∈ X.basicOpen s) := by
+  -- `s * s - s` is invertible at no point of the closed fibre, that is, it lies in the Jacobson
+  -- radical of the ring `A` of global functions on `X`, which is integral over `R`.
+  let A := Γ(X, ⊤)
+  have hA : ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom.IsIntegral := by
+    rw [CommRingCat.hom_comp]
+    exact (RingHom.isIntegral_respectsIso.cancel_left_isIso _ _).mpr
+      (isIntegral_appTop_of_universallyClosed f)
+  have hjac := mem_ringJacobson_iff_forall_notMem_basicOpen f f.isClosedMap hA
+  have hs' : s * s - s ∈ Ring.jacobson A := by
+    refine (hjac _).mpr fun x hx ↦ ?_
+    rw [show s * s - s = -1 * (s * (1 - s)) by ring, X.basicOpen_mul, X.basicOpen_mul]
+    exact fun h ↦ hs x hx h.2.1 h.2.2
+  -- `A` is henselian along its Jacobson radical, so `s` is congruent to an idempotent `e`.
+  have : HenselianRing A (Ring.jacobson A) := by
+    let := ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom.toAlgebra
+    have : Algebra.IsIntegral R A := ⟨hA⟩
+    rw [← Ring.radical_map_maximalIdeal_eq_jacobson R A]
+    infer_instance
+  obtain ⟨e, he, hes⟩ := HenselianRing.exists_isIdempotentElem_sub_mem _ hs'
+  exact ⟨e, he, fun x hx ↦
+    Scheme.mem_basicOpen_iff_of_notMem_basicOpen_sub ((hjac _).mp hes x hx)⟩
 
 end TauCeti.AlgebraicGeometry
