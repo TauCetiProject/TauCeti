@@ -46,6 +46,10 @@ particular the coefficient of `uʲ` in the image of a symmetric function of degr
   `TauCeti.SymmetricFunction.coeff_addAlphabet_eq_zero`: the degrees of the coefficients.
 * `TauCeti.SymmetricFunction.coeff_zero_addAlphabet`, `TauCeti.SymmetricFunction.addAlphabet_zero`:
   the constant coefficient is `F`, and the empty alphabet gives the inclusion of constants.
+* `TauCeti.SymmetricFunction.aevalTower_addAlphabet_comp_addAlphabet`: successive substitutions add
+  the alphabets.
+* `TauCeti.SymmetricFunction.aevalTower_eval_comp_addAlphabet`: for a finite alphabet `A`, the
+  substitution is the evaluation at a concatenated family.
 
 ## References
 
@@ -101,6 +105,23 @@ theorem coeff_zero_addAlphabet (a : ℕ → R) (x : SymmetricFunction R) :
       AlgHom.id R _ :=
     algHom_ext_of_stablePsum fun r => by simp
   simpa [coeff_zero_eq_eval_zero] using DFunLike.congr_fun this x
+
+/-- **Composition of substitutions**: adding `B u` to the alphabet and then adding `A u`, with `u`
+fixed, adds `(A + B) u`, where `pₖ[A + B] = a(k) + b(k)`. -/
+theorem aevalTower_addAlphabet_comp_addAlphabet (a b : ℕ → R) :
+    (aevalTower (addAlphabet a) X).comp (addAlphabet b) = addAlphabet (a + b) :=
+  eq_addAlphabet fun hk => by simp [add_smul, add_assoc]
+
+/-- **Compatibility with finite alphabets**: if `A` is the finite alphabet of the letters
+`y₀, …, y_(e-1)`, so that `pₖ[A] = ∑ᵢ yᵢᵏ`, then evaluating `F[X + A u]` at `X = x₀ + ⋯ + x_(d-1)`
+and `u = t` is evaluating `F` at the concatenated family `x₀, …, x_(d-1), y₀ t, …, y_(e-1) t`. For
+`t = 1` this is the evaluation of `F` at the letters of `x` and `y`. -/
+theorem aevalTower_eval_comp_addAlphabet {S : Type*} [CommSemiring S] [Algebra R S] {d e : ℕ}
+    (x : Fin d → S) (y : Fin e → R) (t : S) :
+    (aevalTower (eval R x) t).comp (addAlphabet fun k => ∑ i, y i ^ k) =
+      eval R (Fin.append x fun i => algebraMap R S (y i) * t) :=
+  algHom_ext_of_stablePsum fun r => by
+    simp [MvPolynomial.psum, Fin.sum_univ_add, mul_pow, sum_mul, Algebra.smul_def]
 
 /-- **The substitution is a convolution product**: `F[X + A u] = ∑ F₁ F₂[A u]` for the coproduct
 `Δ F = ∑ F₁ ⊗ F₂`, since the power sums are primitive. -/

@@ -177,6 +177,7 @@ theorem creationB_apply_one (q : R) (r : ℕ) :
 
 /-- **`B_r` at `q = 1`**: the alphabet `-(q - 1)` is empty, and `B_r` is multiplication by
 `(-1)ʳ eᵣ`. -/
+@[simp]
 theorem creationB_one_left (r : ℕ) (x : Λ) :
     creationB 1 r x = (-1 : R) ^ r • (of _ r (stableEsymm R r) * x) := by
   simp [creationB, extractCoeff, seriesB]
@@ -234,6 +235,7 @@ theorem creationC_apply_one (q : Rˣ) (r : ℕ) :
 
 /-- **`C_r` at `q = 1`**: the alphabet `q⁻¹ - 1` is empty, and `C_r` is multiplication by
 `-hᵣ`. -/
+@[simp]
 theorem creationC_one_left (r : ℕ) (x : Λ) :
     creationC 1 r x = -(of _ r (stableHsymm R r) * x) := by
   simp [creationC, extractCoeff, seriesC]
