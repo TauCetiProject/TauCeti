@@ -480,13 +480,9 @@ the enveloping algebra. -/
 theorem representation_mem_leftEquivariant {f : adelicSmoothFunctions I G D}
     (hf : f ∈ leftEquivariant I χ)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
-    representation ℂ _ (adelicSmoothFunctions I G D) u f ∈ leftEquivariant I χ := by
-  let _ := asModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D)
-  rw [← asModule_smul_def]
-  apply mem_leftEquivariantLieSubmodule.mp
-  apply (mem_lieSubmoduleOrderIsoAsModule ℂ _ _).mp
-  exact (lieSubmoduleOrderIsoAsModule ℂ _ _ (leftEquivariantLieSubmodule I χ)).smul_mem u
-    ((mem_lieSubmoduleOrderIsoAsModule ℂ _ _).mpr (mem_leftEquivariantLieSubmodule.mpr hf))
+    representation ℂ _ (adelicSmoothFunctions I G D) u f ∈ leftEquivariant I χ :=
+  mem_leftEquivariantLieSubmodule.mp <|
+    representation_apply_mem_lieSubmodule _ _ _ (mem_leftEquivariantLieSubmodule.mpr hf) u
 
 end LeftEquivariant
 
