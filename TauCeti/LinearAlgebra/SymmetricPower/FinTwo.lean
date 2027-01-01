@@ -72,6 +72,14 @@ variable (R) in
 def symFinTwoMonomial (m j : ℕ) : Sym[R]^m (Fin 2 → R) :=
   ⨂ₛ[R] i, (Pi.single (symFinTwoIndex m j i) 1 : Fin 2 → R)
 
+/-- The monomial `e₀ ^ (m - j) e₁ ^ j` as a pure symmetric tensor: its `i`-th factor is the
+first standard basis vector when `i < m - j` and the second otherwise. -/
+theorem symFinTwoMonomial_eq_tprod (m j : ℕ) :
+    symFinTwoMonomial R m j =
+      ⨂ₛ[R] i : Fin m,
+        (Pi.single (if (i : ℕ) < m - j then (0 : Fin 2) else 1) (1 : R) : Fin 2 → R) := by
+  simp [symFinTwoMonomial, symFinTwoIndex]
+
 /-- The monomial `e₀ ^ (m - j) e₁ ^ j` is the vector of the basis of `Sym^m (R²)` induced by the
 standard basis indexed by the unordered tuple with `m - j` entries `0`. For `j ≥ m` it is the top
 monomial `e₁ ^ m`. -/

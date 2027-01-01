@@ -260,23 +260,12 @@ theorem subsingleton_H1_of_mulEquiv {H M : Type u} [Group H]
     (heq : ∀ g, ρ g = σ (e g))
     (h : Subsingleton (H1 (Rep.of ρ))) :
     Subsingleton (H1 (Rep.of σ)) := by
-  let f : G →* H := e.toMonoidHom
-  have hf : Function.Bijective f := e.bijective
-  let φ : Rep.res f (Rep.of σ) ⟶ Rep.of ρ := Rep.ofHom
-    { toLinearMap := LinearMap.id
-      isIntertwining' := fun g => by
-        ext v
-        simp only [LinearMap.id_comp, LinearMap.comp_id, MonoidHom.comp_apply]
-        have hg : ρ g = σ (f g) := heq g
-        rw [← hg] }
-  have hφ : Function.Bijective (Rep.Hom.hom φ) := by
-    constructor
-    · intro a b hab
-      exact hab
-    · intro a
-      exact ⟨a, rfl⟩
-  have hbij := map_bijective hf hφ 1
-  exact ⟨fun x y => hbij.1 (Subsingleton.elim _ _)⟩
+  have he : ∀ g, (LinearEquiv.refl k M) ∘ₗ (Rep.of ρ).ρ g =
+      (Rep.of σ).ρ (e g) ∘ₗ (LinearEquiv.refl k M) := fun g => by
+    simpa using heq g
+  let iso := groupCohomology.mapIso (A := Rep.of σ) (B := Rep.of ρ) e
+    (LinearEquiv.refl k M) he 1
+  exact iso.toLinearEquiv.toEquiv.subsingleton_congr.mp h
 
 /-- In degree zero, a compatible pair `(f, φ)` with `φ` injective induces an injection: on
 invariants it is the restriction of `φ`. No hypothesis on `f` is needed. -/
