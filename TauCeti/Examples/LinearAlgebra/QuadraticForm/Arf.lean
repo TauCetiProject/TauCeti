@@ -63,7 +63,8 @@ example :
     (binaryQuadraticForm (ZMod 2) 1 1).arf = 1 ∧
       (binaryQuadraticForm (ZMod 2) 1 1).gaussSum = -2 ∧
       (binaryQuadraticForm (ZMod 2) 1 1).Anisotropic :=
-  ⟨by simp, by simp [ZMod.val_one], anisotropic_binaryQuadraticForm_one⟩
+  ⟨by simp, by simp [ZMod.val_one],
+    anisotropic_binaryQuadraticForm_one_one_of_natCard_eq_two (Nat.card_zmod 2)⟩
 
 /-- On `[0, 0]`, the sheared symplectic pair `a = ![1, 1]`, `b = ![0, 1]` satisfies
 `polar [0, 0] a b = 1` and preserves the Arf product `q a * q b = 0`, whereas `q a + q b = 1`

@@ -30,14 +30,16 @@ namespace TauCeti
 /-- The field `𝔽₈` has degree three over `𝔽₂`, so the coordinate extension of `[1, 1]` from `𝔽₂`
 to `𝔽₈` is anisotropic. -/
 example : (extendScalars (GaloisField 2 3) (binaryQuadraticForm (ZMod 2) 1 1)).Anisotropic :=
-  anisotropic_extendScalars_of_odd_finrank anisotropic_binaryQuadraticForm_one _ <| by
+  anisotropic_extendScalars_of_odd_finrank
+    (anisotropic_binaryQuadraticForm_one_one_of_natCard_eq_two (Nat.card_zmod 2)) _ <| by
     rw [GaloisField.finrank 2 (by decide)]
     decide
 
 /-- The polynomial `t² + t + 1` has no root in `𝔽₈`: the block `[1, 1]` is anisotropic over
 `𝔽₈`. -/
 example (t : GaloisField 2 3) : t ^ 2 + t + 1 ≠ 0 := by
-  have h := anisotropic_extendScalars_of_odd_finrank anisotropic_binaryQuadraticForm_one
+  have h := anisotropic_extendScalars_of_odd_finrank
+    (anisotropic_binaryQuadraticForm_one_one_of_natCard_eq_two (Nat.card_zmod 2))
     (GaloisField 2 3) (by rw [GaloisField.finrank 2 (by decide)]; decide)
   rw [extendScalars_binaryQuadraticForm, map_one] at h
   exact (anisotropic_binaryQuadraticForm_one_iff 1).mp h t
