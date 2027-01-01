@@ -13,9 +13,9 @@ import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.QuotientGroup
 import TauCeti.MeasureTheory.Measure.Haar.Unique
+import TauCeti.RepresentationTheory.Automorphic.CentralCharacter.Quotient
 import TauCeti.RepresentationTheory.Smooth.Admissible.Quotient
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
-import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 
 /-!
 # Square-integrable smooth representations
@@ -82,28 +82,19 @@ namespace HasIotaUnitaryCentralCharacter
 
 /-! ### Absolute values of matrix coefficients on the quotient -/
 
-/-- If `Z` acts through an `ι`-unitary character, the absolute value at `ι` of a matrix coefficient
-is invariant under `Z`. -/
-theorem norm_matrixCoefficient_mul_right (h : HasIotaUnitaryCentralCharacter ι ρ Z.subtype)
-    (l : Dual E V) (v : V) (g : G) {z : G} (hz : z ∈ Z) :
-    ‖ι (ρ.matrixCoefficient l v (g * z))‖ = ‖ι (ρ.matrixCoefficient l v g)‖ := by
-  obtain ⟨ω, hω, hω1⟩ := (hasIotaUnitaryCentralCharacter_iff ι ρ _).1 h
-  have hzv : ρ z v = (ω ⟨z, hz⟩ : E) • v := hω ⟨z, hz⟩ v
-  simp [matrixCoefficient_apply, hzv, hω1]
-
 /-- The function on `G ⧸ Z` induced by the absolute value `g ↦ |ι (l (ρ(g) v))|` of a matrix
 coefficient, for a subgroup `Z` acting through an `ι`-unitary character. -/
 noncomputable def normCoeffMod (h : HasIotaUnitaryCentralCharacter ι ρ Z.subtype) (l : Dual E V)
     (v : V) : G ⧸ Z → ℝ :=
-  QuotientGroup.liftPeriodic Z (fun g ↦ ‖ι (ρ.matrixCoefficient l v g)‖)
-    fun g _ hz ↦ h.norm_matrixCoefficient_mul_right l v g hz
+  have hω := ((hasIotaUnitaryCentralCharacter_iff ι ρ _).1 h).choose_spec
+  ((hasCentralCharacter_matrixCoefficient (fun z ↦ hω.1 z v) l).map (ι : E →* ℂ)).normQuotient hω.2
 
 variable (h : HasIotaUnitaryCentralCharacter ι ρ Z.subtype)
 
 @[simp]
 theorem normCoeffMod_mk (l : Dual E V) (v : V) (g : G) :
     h.normCoeffMod l v (g : G ⧸ Z) = ‖ι (ρ.matrixCoefficient l v g)‖ :=
-  QuotientGroup.liftPeriodic_mk Z _ _ g
+  HasCentralCharacter.normQuotient_mk _ _ g
 
 theorem normCoeffMod_nonneg (l : Dual E V) (v : V) (x : G ⧸ Z) : 0 ≤ h.normCoeffMod l v x := by
   induction x using QuotientGroup.induction_on with
@@ -184,8 +175,9 @@ variable [TopologicalSpace G] [SeparatelyContinuousMul G] [IsSmooth ρ]
 /-- For a smooth representation, the absolute values of the coefficients are continuous on
 `G ⧸ Z`. -/
 theorem continuous_normCoeffMod (l : Dual E V) (v : V) : Continuous (h.normCoeffMod l v) :=
-  QuotientGroup.continuous_liftPeriodic
-    ((ρ.isLocallyConstant_matrixCoefficient l v).comp fun c ↦ ‖ι c‖).continuous _
+  (QuotientGroup.isQuotientMap_mk Z).continuous_iff.2 <| by
+    simpa [Function.comp_def] using
+      ((ρ.isLocallyConstant_matrixCoefficient l v).comp fun c ↦ ‖ι c‖).continuous
 
 variable [MeasurableSpace G] [OpensMeasurableSpace (G ⧸ Z)] {μ : Measure (G ⧸ Z)} {p : ℝ≥0∞}
 

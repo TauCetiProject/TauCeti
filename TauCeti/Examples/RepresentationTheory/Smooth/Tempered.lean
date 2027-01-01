@@ -60,7 +60,7 @@ closure of `ℚ` and not at another. -/
 example : ∃ (χ : GL (Fin 1) F →* (AlgebraicClosure ℚ)ˣ) (ι ι' : AlgebraicClosure ℚ →+* ℂ),
     IsIotaTempered ι (ofLinearCharacter χ) ∧ ¬IsIotaTempered ι' (ofLinearCharacter χ) := by
   let : TopologicalSpace (AlgebraicClosure ℚ)ˣ := ⊥
-  obtain ⟨ζ, ι, ι', hι, hι'⟩ := exists_norm_apply_eq_one_and_one_lt_norm_apply
+  obtain ⟨ζ, ι, ι', -, hι, hι'⟩ := exists_norm_apply_eq_one_and_one_lt_norm_apply
   exact ⟨_, ι, ι', (isIotaTempered_unramifiedCharacter_iff ι ζ).2 hι,
     fun h ↦ hι'.ne' ((isIotaTempered_unramifiedCharacter_iff ι' ζ).1 h)⟩
 

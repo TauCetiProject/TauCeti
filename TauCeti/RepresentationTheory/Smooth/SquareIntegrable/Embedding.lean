@@ -85,8 +85,7 @@ theorem isIotaSquareIntegrableMod_baseChange_iff [Algebra E L] {ι : L →+* ℂ
       IsIotaSquareIntegrableMod (ι.comp (algebraMap E L)) ρ Z μ := by
   have hω : HasIotaUnitaryCentralCharacter ι (ρ.baseChange L) Z.subtype ↔
       HasIotaUnitaryCentralCharacter (ι.comp (algebraMap E L)) ρ Z.subtype :=
-    ρ.baseChangeEquivBaseChangeAlongAlgebraMap.hasIotaUnitaryCentralCharacter_iff.trans
-      hasIotaUnitaryCentralCharacter_baseChangeAlong_iff
+    hasIotaUnitaryCentralCharacter_baseChange_iff
   -- The coefficient at the base change of `l` and `b ⊗ v` is `b` times the coefficient at `l`, `v`.
   have hcoeff (h : HasIotaUnitaryCentralCharacter ι (ρ.baseChange L) Z.subtype) (l : Dual E V)
       (b : L) (v : V) :

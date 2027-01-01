@@ -62,7 +62,7 @@ example : ∃ (χ : Fˣ →* (AlgebraicClosure ℚ)ˣ) (ι ι' : AlgebraicClosur
     IsIotaSquareIntegrableMod ι (ofLinearCharacter χ) (Subgroup.center Fˣ) μ ∧
       ¬IsIotaSquareIntegrableMod ι' (ofLinearCharacter χ) (Subgroup.center Fˣ) μ := by
   let : TopologicalSpace (AlgebraicClosure ℚ)ˣ := ⊥
-  obtain ⟨ζ, ι, ι', hι, hι'⟩ := exists_norm_apply_eq_one_and_one_lt_norm_apply
+  obtain ⟨ζ, ι, ι', -, hι, hι'⟩ := exists_norm_apply_eq_one_and_one_lt_norm_apply
   exact ⟨_, ι, ι', (isIotaSquareIntegrableMod_unramifiedCharacter_iff ι ζ).2 hι,
     fun h ↦ hι'.ne' ((isIotaSquareIntegrableMod_unramifiedCharacter_iff ι' ζ).1 h)⟩
 

@@ -10,9 +10,10 @@ public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 public import TauCeti.RepresentationTheory.Smooth.SquareIntegrable.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Group.QuotientGroup
+import TauCeti.RepresentationTheory.Automorphic.CentralCharacter.Quotient
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
-import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 
 /-!
 # Irreducible square-integrable representations are unitary
@@ -59,64 +60,29 @@ variable {G V : Type*} [Group G] [AddCommGroup V] [Module ℂ V] {ρ : Represent
 
 namespace HasIotaUnitaryCentralCharacter
 
-/-- If `Z` acts through a unitary character, the product of a matrix coefficient with the complex
-conjugate of another one is invariant under `Z`. -/
-theorem conj_matrixCoefficient_mul_mul_right
-    (h : HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ Z.subtype) (l : Dual ℂ V) (v w : V) (g : G)
-    {z : G} (hz : z ∈ Z) :
-    conj (ρ.matrixCoefficient l v (g * z)) * ρ.matrixCoefficient l w (g * z) =
-      conj (ρ.matrixCoefficient l v g) * ρ.matrixCoefficient l w g := by
-  obtain ⟨ω, hω, hω1⟩ := (hasIotaUnitaryCentralCharacter_iff _ ρ _).1 h
-  have hzv (u : V) : ρ z u = (ω ⟨z, hz⟩ : ℂ) • u := hω ⟨z, hz⟩ u
-  have h1 : conj (ω ⟨z, hz⟩ : ℂ) * ω ⟨z, hz⟩ = 1 := by
-    rw [Complex.conj_mul', ← RingHom.id_apply (ω ⟨z, hz⟩ : ℂ), hω1]
-    simp
-  simp only [matrixCoefficient_apply, map_mul, mul_apply_eq_comp, hzv, map_smul, smul_eq_mul]
-  linear_combination conj (l (ρ g v)) * l (ρ g w) * h1
-
 /-- The function on `G ⧸ Z` induced by `g ↦ conj (l (ρ(g) v)) * l (ρ(g) w)`, for a subgroup `Z`
-acting through a unitary character. -/
+acting through a unitary character. It is conjugate-linear in `v` and linear in `w`. -/
 noncomputable def conjCoeffMulMod (h : HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ Z.subtype)
-    (l : Dual ℂ V) (v w : V) : G ⧸ Z → ℂ :=
-  QuotientGroup.liftPeriodic Z
-    (fun g ↦ conj (ρ.matrixCoefficient l v g) * ρ.matrixCoefficient l w g)
-    fun g _ hz ↦ h.conj_matrixCoefficient_mul_mul_right l v w g hz
+    (l : Dual ℂ V) : V →ₗ⋆[ℂ] V →ₗ[ℂ] (G ⧸ Z → ℂ) :=
+  let ω := ((hasIotaUnitaryCentralCharacter_iff _ ρ _).1 h).choose
+  have hω := ((hasIotaUnitaryCentralCharacter_iff _ ρ _).1 h).choose_spec
+  have hl (v : V) : HasCentralCharacter Z ω (ρ.matrixCoefficient l v) :=
+    hasCentralCharacter_matrixCoefficient (fun z ↦ hω.1 z v) l
+  -- The linear map from vectors to their matrix coefficients at `l`.
+  let c : V →ₗ[ℂ] centralCharacterSubmodule Z ω :=
+    (LinearMap.pi fun g ↦ l ∘ₗ ρ g).codRestrict _ fun v ↦ mem_centralCharacterSubmodule.2 <| by
+      simpa [hasCentralCharacter_iff, matrixCoefficient_apply] using hl v
+  ((centralCharacterPairing fun z ↦ RCLike.mem_unitary_iff_norm_eq_one.2 (hω.2 z)).comp c).compl₂ c
 
 variable (h : HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ Z.subtype)
 
 @[simp]
 theorem conjCoeffMulMod_mk (l : Dual ℂ V) (v w : V) (g : G) :
     h.conjCoeffMulMod l v w (g : G ⧸ Z) =
-      conj (ρ.matrixCoefficient l v g) * ρ.matrixCoefficient l w g :=
-  QuotientGroup.liftPeriodic_mk Z _ _ g
-
-/-- The product is additive in the first vector. -/
-@[simp]
-theorem conjCoeffMulMod_add_left (l : Dual ℂ V) (v v' w : V) (x : G ⧸ Z) :
-    h.conjCoeffMulMod l (v + v') w x = h.conjCoeffMulMod l v w x + h.conjCoeffMulMod l v' w x := by
-  induction x using QuotientGroup.induction_on with
-  | H g => simp [add_mul]
-
-/-- The product is additive in the second vector. -/
-@[simp]
-theorem conjCoeffMulMod_add_right (l : Dual ℂ V) (v w w' : V) (x : G ⧸ Z) :
-    h.conjCoeffMulMod l v (w + w') x = h.conjCoeffMulMod l v w x + h.conjCoeffMulMod l v w' x := by
-  induction x using QuotientGroup.induction_on with
-  | H g => simp [mul_add]
-
-/-- The product is conjugate-homogeneous in the first vector. -/
-@[simp]
-theorem conjCoeffMulMod_smul_left (l : Dual ℂ V) (c : ℂ) (v w : V) (x : G ⧸ Z) :
-    h.conjCoeffMulMod l (c • v) w x = conj c * h.conjCoeffMulMod l v w x := by
-  induction x using QuotientGroup.induction_on with
-  | H g => simp [mul_assoc]
-
-/-- The product is homogeneous in the second vector. -/
-@[simp]
-theorem conjCoeffMulMod_smul_right (l : Dual ℂ V) (c : ℂ) (v w : V) (x : G ⧸ Z) :
-    h.conjCoeffMulMod l v (c • w) x = c * h.conjCoeffMulMod l v w x := by
-  induction x using QuotientGroup.induction_on with
-  | H g => simp [mul_left_comm]
+      conj (ρ.matrixCoefficient l v g) * ρ.matrixCoefficient l w g := by
+  rw [conjCoeffMulMod, LinearMap.compl₂_apply, LinearMap.comp_apply,
+    centralCharacterPairing_apply_mk, LinearMap.codRestrict_apply, LinearMap.codRestrict_apply]
+  simp [matrixCoefficient_apply]
 
 /-- Complex conjugation exchanges the two vectors. -/
 @[simp]
@@ -146,9 +112,10 @@ theorem conjCoeffMulMod_apply_apply [Z.Normal] (l : Dual ℂ V) (g : G) (v w : V
 /-- For a smooth representation the function on `G ⧸ Z` is continuous. -/
 theorem continuous_conjCoeffMulMod [TopologicalSpace G] [SeparatelyContinuousMul G] [IsSmooth ρ]
     (l : Dual ℂ V) (v w : V) : Continuous (h.conjCoeffMulMod l v w) :=
-  QuotientGroup.continuous_liftPeriodic
+  (QuotientGroup.isQuotientMap_mk Z).continuous_iff.2 <|
     ((Complex.continuous_conj.comp (ρ.isLocallyConstant_matrixCoefficient l v).continuous).mul
-      (ρ.isLocallyConstant_matrixCoefficient l w).continuous) _
+      (ρ.isLocallyConstant_matrixCoefficient l w).continuous).congr fun g ↦
+        (h.conjCoeffMulMod_mk l v w g).symm
 
 end HasIotaUnitaryCentralCharacter
 
@@ -176,19 +143,18 @@ noncomputable def coeffForm (h : IsIotaSquareIntegrableMod (RingHom.id ℂ) ρ Z
   LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ)
     (fun v w ↦ ∫ x, h.hasIotaUnitaryCentralCharacter.conjCoeffMulMod l v w x ∂μ)
     (fun v v' w ↦ by
-      simp only [HasIotaUnitaryCentralCharacter.conjCoeffMulMod_add_left]
+      simp only [map_add, LinearMap.add_apply, Pi.add_apply]
       exact integral_add (h.integrable_conjCoeffMulMod hl v w)
         (h.integrable_conjCoeffMulMod hl v' w))
     (fun c v w ↦ by
-      simp only [HasIotaUnitaryCentralCharacter.conjCoeffMulMod_smul_left, smul_eq_mul]
+      simp only [map_smulₛₗ, LinearMap.smul_apply, Pi.smul_apply, smul_eq_mul]
       exact integral_const_mul _ _)
     (fun v w w' ↦ by
-      simp only [HasIotaUnitaryCentralCharacter.conjCoeffMulMod_add_right]
+      simp only [map_add, Pi.add_apply]
       exact integral_add (h.integrable_conjCoeffMulMod hl v w)
         (h.integrable_conjCoeffMulMod hl v w'))
     (fun c v w ↦ by
-      simp only [HasIotaUnitaryCentralCharacter.conjCoeffMulMod_smul_right, RingHom.id_apply,
-        smul_eq_mul]
+      simp only [map_smul, Pi.smul_apply, RingHom.id_apply, smul_eq_mul]
       exact integral_const_mul _ _)
 
 variable (h : IsIotaSquareIntegrableMod (RingHom.id ℂ) ρ Z μ) (hl : l ∈ ρ.dual.smoothVectors)

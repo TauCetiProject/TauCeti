@@ -70,8 +70,9 @@ root greater than `1`. These checks close the file.
 * `TauCeti.exists_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero_and_norm_eq_one`,
   `TauCeti.exists_one_lt_and_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero`: the
   quartic has a complex root of absolute value `1` and a real root greater than `1`.
-* `TauCeti.exists_norm_apply_eq_one_and_one_lt_norm_apply`: a unit of the algebraic closure of `ℚ`
-  with absolute value `1` at one complex embedding and greater than `1` at another.
+* `TauCeti.exists_norm_apply_eq_one_and_one_lt_norm_apply`: a root of the quartic in the algebraic
+  closure of `ℚ`, as a unit, with absolute value `1` at one complex embedding and greater than `1`
+  at another.
 
 ## References
 
@@ -263,7 +264,8 @@ root of `X⁴ - X³ - X² - X + 1`, which has absolute value `1` at one complex 
 value greater than `1` at another. -/
 theorem exists_norm_apply_eq_one_and_one_lt_norm_apply :
     ∃ (ζ : (AlgebraicClosure ℚ)ˣ) (ι ι' : AlgebraicClosure ℚ →+* ℂ),
-      ‖ι ζ‖ = 1 ∧ 1 < ‖ι' ζ‖ := by
+      aeval (ζ : AlgebraicClosure ℚ) (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℚ[X]) = 0 ∧
+        ‖ι ζ‖ = 1 ∧ 1 < ‖ι' ζ‖ := by
   obtain ⟨z, hz, hz1⟩ :=
     exists_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero_and_norm_eq_one
   obtain ⟨r, hr1, hr⟩ :=
@@ -281,7 +283,7 @@ theorem exists_norm_apply_eq_one_and_one_lt_norm_apply :
       (fun y ↦ ⟨Algebra.IsIntegral.isIntegral y, IsAlgClosed.splits _⟩) (hmin ▸ hw)
   obtain ⟨ι, hι⟩ := hroot z hz
   obtain ⟨ι', hι'⟩ := hroot r hr
-  refine ⟨Units.mk0 ζ (by rintro rfl; simp at hζ), ι, ι', by simp [hι, hz1], ?_⟩
+  refine ⟨Units.mk0 ζ (by rintro rfl; simp at hζ), ι, ι', by simpa using hζ, by simp [hι, hz1], ?_⟩
   simpa [hι', abs_of_pos (zero_lt_one.trans hr1)] using hr1
 
 /- A root `α` of `X⁴ - X³ - X² - X + 1` on the unit circle is `ι`-pure of weight `0` for the
