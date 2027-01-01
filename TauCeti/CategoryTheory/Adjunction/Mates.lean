@@ -94,6 +94,10 @@ composing with the image of its inverse gives the identity.
   faithful `H` and a two-square with invertible components, when a component of the mate is
   invertible;
 * `CategoryTheory.Adjunction.homEquiv_conjugateEquiv`;
+* `CategoryTheory.Adjunction.conjugateEquiv_self_ofNatIsoRight` and
+  `CategoryTheory.Adjunction.conjugateEquiv_ofNatIsoRight_self`: for an adjunction transported along
+  an isomorphism of right adjoints, the identity of the left adjoint is conjugate to that
+  isomorphism and to its inverse;
 * `CategoryTheory.Adjunction.conjugateEquiv_eq_mateEquiv` and
   `CategoryTheory.Adjunction.conjugateEquiv_symm_eq_mateEquiv_symm`: conjugation and its inverse
   as the mate and the inverse mate for identity side functors;
@@ -177,6 +181,25 @@ theorem conjugateEquiv_symm_eq_mateEquiv_symm (β : R₁ ⟶ R₂) :
       L₂.leftUnitor.inv ≫
         (mateEquiv adj₁ adj₂).symm (R₁.rightUnitor.hom ≫ β ≫ R₂.leftUnitor.inv) ≫
         L₁.rightUnitor.hom := (rfl)
+
+/-- For an adjunction transported along `e : R₁ ≅ R₂`, the identity of the left adjoint is conjugate
+to `e.hom`. -/
+@[simp]
+theorem conjugateEquiv_self_ofNatIsoRight (e : R₁ ≅ R₂) :
+    conjugateEquiv adj₁ (adj₁.ofNatIsoRight e) (𝟙 L₁) = e.hom := by
+  ext d
+  have h := homEquiv_conjugateEquiv adj₁ (adj₁.ofNatIsoRight e) (𝟙 L₁) (adj₁.counit.app d)
+  rw [homEquiv_ofNatIsoRight_apply, NatTrans.id_app, Category.id_comp, homEquiv_unit,
+    right_triangle_components, Category.id_comp, Category.id_comp] at h
+  exact h
+
+/-- For an adjunction transported along `e : R₁ ≅ R₂`, the identity of the left adjoint is conjugate
+to `e.inv` in the other direction. -/
+@[simp]
+theorem conjugateEquiv_ofNatIsoRight_self (e : R₁ ≅ R₂) :
+    conjugateEquiv (adj₁.ofNatIsoRight e) adj₁ (𝟙 L₁) = e.inv := by
+  rw [← cancel_epi e.hom, Iso.hom_inv_id, ← conjugateEquiv_self_ofNatIsoRight adj₁ e,
+    conjugateEquiv_comp, Category.comp_id, conjugateEquiv_id]
 
 end Adjunction
 

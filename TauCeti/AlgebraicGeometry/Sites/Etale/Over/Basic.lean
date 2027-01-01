@@ -158,6 +158,13 @@ lemma smallEtaleMapCongr_hom_app_left (W : X.Etale) :
 lemma smallEtaleMapCongr_inv_app_left (W : X.Etale) :
     ((smallEtaleMapCongr h).inv.app W).left = 𝟙 W.left := (rfl)
 
+/-- `smallEtaleMapCongr` at `rfl` is the identity natural isomorphism. -/
+@[simp]
+theorem smallEtaleMapCongr_refl :
+    smallEtaleMapCongr (rfl : j = j) = Iso.refl j.smallEtaleMap := by
+  ext W : 3
+  exact Etale.hom_ext (smallEtaleMapCongr_hom_app_left rfl W)
+
 end MapCongr
 
 section BaseChange

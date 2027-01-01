@@ -18,6 +18,7 @@ public import TauCeti.CategoryTheory.Sites.Continuous
 import TauCeti.CategoryTheory.Adjunction.Linear
 import TauCeti.CategoryTheory.Adjunction.Mates
 import TauCeti.CategoryTheory.Adjunction.Representable
+import TauCeti.CategoryTheory.Adjunction.Unique
 
 /-!
 # Functoriality, exactness, and existence of sheaf pullback
@@ -47,7 +48,8 @@ This file develops basic properties of Mathlib's `CategoryTheory.Functor.sheafPu
   `CategoryTheory.Adjunction.sheafPullbackIso : G.sheafPullback A K J ≅
   F.sheafPushforwardContinuous A J K`, which on representable sheaves of sets reduces to
   `adj.compYonedaIso.symm` (`sheafPullbackIso_symm_trans_yonedaCompSheafPullbackIso_eq`) and
-  pointwise to `adj.homEquiv`.
+  pointwise to `adj.homEquiv`. It is compatible with the comparisons for identities and composites
+  of functors (`sheafPullbackId'_hom_eq`, `sheafPullbackComp'_inv_comp_sheafPullbackIso_hom`).
 * **Existence via essentially small subsites**: `u.sheafPushforwardContinuous A J K` is a right
   adjoint when `C` is `w`-essentially small, `D` is `w`-locally small, `A` has `w`-small colimits,
   and `(D, K)` has weak sheafification, and existence descends along continuous functors whose
@@ -809,6 +811,64 @@ lemma sheafPullbackIso_hom_app_counit (Y : Sheaf J A) :
         (adj.sheafPushforwardContinuous J K).counit.app Y =
       (G.sheafAdjunctionContinuous A K J).counit.app Y :=
   leftAdjointUniq_hom_app_counit _ _ Y
+
+/-- The identification of the sheaf pullback along `G` with the sheaf pushforward along `F` is
+conjugate to the identity of the sheaf pushforward along `G`. -/
+@[simp]
+lemma conjugateEquiv_sheafPullbackIso_hom :
+    conjugateEquiv (adj.sheafPushforwardContinuous J K) (G.sheafAdjunctionContinuous A K J)
+      (adj.sheafPullbackIso A J K).hom = 𝟙 _ := by
+  rw [sheafPullbackIso_eq_leftAdjointUniq, conjugateEquiv_leftAdjointUniq_hom]
+
+/-- Let `F ⊣ G` be an adjunction of continuous endofunctors, with conjugate isomorphisms
+`e : F ≅ 𝟭 C` and `e' : G ≅ 𝟭 C`. The comparison with `𝟭` of the sheaf pullback along `G` is its
+identification with the sheaf pushforward along `F`, followed by the comparison of the latter with
+`𝟭`. -/
+lemma sheafPullbackId'_hom_eq {F G : C ⥤ C} (adj : F ⊣ G)
+    [F.IsContinuous J J] [G.IsContinuous J J] [(G.sheafPushforwardContinuous A J J).IsRightAdjoint]
+    (e : F ≅ 𝟭 C) (e' : G ≅ 𝟭 C) (h : conjugateEquiv adj .id e.inv = e'.hom) :
+    (Functor.sheafPullbackId' e' A J).hom =
+      (adj.sheafPullbackIso A J J).hom ≫ (Functor.sheafPushforwardContinuousId' e A J).hom := by
+  apply (conjugateEquiv .id (G.sheafAdjunctionContinuous A J J)).injective
+  rw [← conjugateEquiv_comp _ (adj.sheafPushforwardContinuous J J),
+    conjugateEquiv_sheafPullbackIso_hom,
+    conjugateEquiv_sheafPushforwardContinuousId'_hom adj A J e e' h,
+    Functor.conjugateEquiv_sheafPullbackId'_hom, Category.comp_id]
+
+/-- Let `F₁ ⊣ G₁`, `F₂ ⊣ G₂` and `F₁₂ ⊣ G₁₂` be adjunctions of continuous functors, with conjugate
+isomorphisms `e : F₁ ⋙ F₂ ≅ F₁₂` and `e' : G₂ ⋙ G₁ ≅ G₁₂`. The comparison of the sheaf pullbacks
+along `G₂`, `G₁` and `G₁₂` becomes that of the sheaf pushforwards along `F₂`, `F₁` and `F₁₂`,
+once the three pullbacks are identified with pushforwards. -/
+@[reassoc]
+lemma sheafPullbackComp'_inv_comp_sheafPullbackIso_hom {E : Type*} [Category* E]
+    (L : GrothendieckTopology E) {F₁ : C ⥤ D} {G₁ : D ⥤ C} {F₂ : D ⥤ E} {G₂ : E ⥤ D}
+    {F₁₂ : C ⥤ E} {G₁₂ : E ⥤ C} (adj₁ : F₁ ⊣ G₁) (adj₂ : F₂ ⊣ G₂) (adj₁₂ : F₁₂ ⊣ G₁₂)
+    [F₁.IsContinuous J K] [G₁.IsContinuous K J] [F₂.IsContinuous K L] [G₂.IsContinuous L K]
+    [F₁₂.IsContinuous J L] [G₁₂.IsContinuous L J]
+    [(G₁.sheafPushforwardContinuous A K J).IsRightAdjoint]
+    [(G₂.sheafPushforwardContinuous A L K).IsRightAdjoint]
+    [(G₁₂.sheafPushforwardContinuous A L J).IsRightAdjoint]
+    (e : F₁ ⋙ F₂ ≅ F₁₂) (e' : G₂ ⋙ G₁ ≅ G₁₂)
+    (h : conjugateEquiv (adj₁.comp adj₂) adj₁₂ e.inv = e'.hom) :
+    (Functor.sheafPullbackComp' e' A L K J).inv ≫
+        Functor.whiskerRight (adj₂.sheafPullbackIso A K L).hom (G₁.sheafPullback A K J) ≫
+          Functor.whiskerLeft _ (adj₁.sheafPullbackIso A J K).hom ≫
+            (Functor.sheafPushforwardContinuousComp' e A J K L).hom =
+      (adj₁₂.sheafPullbackIso A J L).hom := by
+  let r₁ := adj₁.sheafPushforwardContinuous (E := A) J K
+  let r₂ := adj₂.sheafPushforwardContinuous (E := A) K L
+  let r₁₂ := adj₁₂.sheafPushforwardContinuous (E := A) J L
+  apply (conjugateEquiv r₁₂ (G₁₂.sheafAdjunctionContinuous A L J)).injective
+  rw [conjugateEquiv_sheafPullbackIso_hom,
+    ← conjugateEquiv_comp r₁₂
+      ((G₂.sheafAdjunctionContinuous A L K).comp (G₁.sheafAdjunctionContinuous A K J)),
+    ← conjugateEquiv_comp r₁₂ (r₂.comp (G₁.sheafAdjunctionContinuous A K J)),
+    ← conjugateEquiv_comp r₁₂ (r₂.comp r₁),
+    conjugateEquiv_whiskerRight, conjugateEquiv_whiskerLeft,
+    conjugateEquiv_sheafPullbackIso_hom, conjugateEquiv_sheafPullbackIso_hom,
+    conjugateEquiv_sheafPushforwardContinuousComp'_hom adj₁ adj₂ adj₁₂ A J K L e e' h,
+    Functor.conjugateEquiv_sheafPullbackComp'_inv]
+  simp
 
 section Yoneda
 
