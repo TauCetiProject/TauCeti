@@ -82,6 +82,8 @@ algebra of `sl n` is `TauCeti.CurrentAlgebra.lift_traceSugawaraVacuum_slProjecti
   topological generators of the center, and are algebraically independent.
 * `TauCeti.CurrentAlgebra.multiProj_slCriticalCenterEquiv_eq_zero_iff`: the isomorphism is
   compatible with the filtrations.
+* `TauCeti.CurrentAlgebra.slCentralCharacter_comp_slCriticalCenterEquiv_symm`: in the coordinates
+  `q_(i,j)` of the center, the character `χ_q` is evaluation at `q`.
 * `TauCeti.CurrentAlgebra.slCentralCharacter_homothety`,
   `TauCeti.CurrentAlgebra.operCoordChange_of_slCentralCharacter_comp`: the central characters under
   coordinate changes.
@@ -361,6 +363,16 @@ theorem slCentralCharacter_slCriticalCenterEquiv_symm (q : Fin m → R⸨X⸩)
     slCentralCharacter h q ((slCriticalCenterEquiv (hΦ := hΦ) (hΦs := hΦs) h).symm f) =
       LaurentCoordinateAlgebra.eval q (LaurentCoordinateAlgebra.exists_isPoleBound q) f := by
   rw [slCentralCharacter_apply, ContinuousAlgEquiv.apply_symm_apply]
+
+/-- **The central character `χ_q` lies over the tuple `q`**: composed with the isomorphism
+`q_(i,j) ↦ S_(i+2)[-j-1]` from the coordinate algebra to the center, it is evaluation at `q`. -/
+theorem slCentralCharacter_comp_slCriticalCenterEquiv_symm (q : Fin m → R⸨X⸩) :
+    (slCentralCharacter h q).comp
+        (slCriticalCenterEquiv (hΦ := hΦ) (hΦs := hΦs) h).symm.toAlgEquiv.toAlgHom =
+      LaurentCoordinateAlgebra.eval q (LaurentCoordinateAlgebra.exists_isPoleBound q) :=
+  AlgHom.ext fun f ↦ by
+    rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ContinuousAlgEquiv.coe_toAlgEquiv,
+      slCentralCharacter_slCriticalCenterEquiv_symm]
 
 /-- `χ_q(S_(i+2)[r]) = coeff_(-r-1) (q i)`. -/
 @[simp]

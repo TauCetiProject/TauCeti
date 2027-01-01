@@ -194,12 +194,6 @@ section Motion
 
 variable {R : Type*} [CommRing R] [Algebra K R] (q : Fin m → R⸨X⸩)
 
-private theorem slCentralCharacter_comp :
-    (slCentralCharacter h q).comp σ = eval q (exists_isPoleBound q) :=
-  AlgHom.ext fun f ↦ by
-    rw [AlgHom.comp_apply, coe_toAlgHom_slCriticalCenterEquiv_symm,
-      slCentralCharacter_slCriticalCenterEquiv_symm]
-
 /-- **The first-order motion of the central characters of `sl n` along `θ`.** Let the derivation `D`
 represent `θ ξ`, and let `e` be a scalar of square zero. The motion `χ_q + e (χ_q ∘ D)` of the
 central character `χ_q` is the central character of `q + e P_q(ξ(q))`. -/
@@ -213,8 +207,9 @@ theorem firstOrderCharacter_slCentralCharacter_of_mkQ_eq (e : R) (he : e * e = 0
   ext z
   obtain ⟨f, rfl⟩ := (slCriticalCenterEquiv h).symm.surjective z
   rw [slCentralCharacter_slCriticalCenterEquiv_symm,
-    ← LieRinehartAlgebra.Hom.firstOrderCharacter_comp_of_mkQ_eq hD (slCentralCharacter_comp h q)
-      e he, AlgHom.comp_apply, coe_toAlgHom_slCriticalCenterEquiv_symm]
+    ← LieRinehartAlgebra.Hom.firstOrderCharacter_comp_of_mkQ_eq hD
+      (slCentralCharacter_comp_slCriticalCenterEquiv_symm h q) e he,
+    AlgHom.comp_apply, coe_toAlgHom_slCriticalCenterEquiv_symm]
 
 variable [NeZero m]
 
@@ -325,7 +320,7 @@ theorem centralCharacterModules_sl_derivationExtension_iff {M : ModuleCat.{w} Û
         (ModuleCat.of Û (DerivationExtension (D : derivationLieAlgebra K Û) M)) ↔
       PoissonBracket.hamiltonianOperator ρ hρ q (ξ.valueAt q (exists_isPoleBound q)) = 0 :=
   LieRinehartAlgebra.Hom.centralCharacterModules_derivationExtension_iff_of_mkQ_eq
-    (slCentralCharacter_comp h q) (by
+    (slCentralCharacter_comp_slCriticalCenterEquiv_symm h q) (by
       rw [coe_toAlgHom_slCriticalCenterEquiv_symm]; exact ContinuousAlgEquiv.surjective _) hD hM
 
 /-- **Nonvanishing of the self-extensions of `sl n` along moving characters.** Let the center of
@@ -338,7 +333,7 @@ theorem selfExtClass_sl_ne_zero {M : (discreteModules.{max u w} Û).FullSubcateg
     (slOuterDerivationHom hΦ hΦs h).selfExtClass M
       (PoissonBracket.ofCompletedDifferential ρ hρ ξ) ≠ 0 :=
   LieRinehartAlgebra.Hom.selfExtClass_ne_zero_of_hamiltonianOperator_ne_zero
-    (slCentralCharacter_comp h q) hM hξ
+    (slCentralCharacter_comp_slCriticalCenterEquiv_symm h q) hM hξ
 
 variable [NeZero m]
 
