@@ -14,10 +14,10 @@ public import TauCeti.Combinatorics.Additive.GeneralizedProgression
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Algebra.Module.ZLattice.Haar
 import TauCeti.Algebra.Module.ZLattice.Quotient
+import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 import TauCeti.NumberTheory.GeometryOfNumbers.ProperProgression
 import TauCeti.Topology.Circle.AddCircle
-import TauCeti.Topology.Circle.Metric
 
 /-!
 # Bohr sets contain large proper progressions
@@ -25,11 +25,12 @@ import TauCeti.Topology.Circle.Metric
 Let `ψ i`, for `i` in a finite type of cardinality `d`, be characters of an abelian group `G` with
 values in the unit circle, and let `w i ∈ [0, 2]` be widths. The Bohr set
 `{x | ∀ i, ‖ψ i x - 1‖ ≤ w i}` contains the common kernel `H` of the characters. This file proves
-that it contains a much larger structured set: a sum `H + P`, where `P` is a symmetric generalized
-arithmetic progression with `d` generators that is proper modulo `H`, and whose image in `G ⧸ H` has
-at least `(∏ i, w i / (2 π d)) * [G : H]` elements. In a finite group the set `H + P`, a proper
-coset progression of rank `d`, therefore has at least `(∏ i, w i / (2 π d)) * #G` elements. This
-passage from Bohr sets to progressions is a step in the proofs of Freiman-type theorems.
+that it contains a structured set: a sum `H + P`, where `P` is a symmetric generalized arithmetic
+progression with `d` generators that is proper modulo `H`. When `H` has finite index, the image of
+`P` in `G ⧸ H` has at least `(∏ i, w i / (2 π d)) * [G : H]` elements; when the index is infinite,
+there is no bound on the size of `P`. In a finite group the set `H + P`, a proper coset progression
+of rank `d`, therefore has at least `(∏ i, w i / (2 π d)) * #G` elements. This passage from Bohr
+sets to progressions is a step in the proofs of Freiman-type theorems.
 
 The characters define a homomorphism from `G` to the torus `(ℝ / ℤ)ᵈ`, and the Bohr set contains the
 preimage of a box, because `‖e(θ) - 1‖ ≤ 2 π ‖θ‖`. The progression comes from Minkowski's second
@@ -176,7 +177,8 @@ theorem exists_isProperGAP_forall_norm_sub_one_le (ψ : ι → AddChar G Circle)
   rw [hker] at hproper hmem hcard
   refine ⟨v, N, hproper, fun x hx i ↦ ?_, by simpa only [div_div] using hcard⟩
   calc ‖(ψ i x : ℂ) - 1‖ ≤ 2 * π * ‖φ x i‖ := by
-        simpa [hφ] using (φ x i).norm_toCircle_sub_one_le
+        simpa [AddCircle.fourier_one, hφ, abs_of_pos Real.pi_pos] using
+          norm_fourier_sub_one_le 1 (φ x i)
     _ ≤ 2 * π * (w i / (2 * π)) := by gcongr; exact hmem x hx i
     _ = w i := mul_div_cancel₀ _ Real.two_pi_pos.ne'
 

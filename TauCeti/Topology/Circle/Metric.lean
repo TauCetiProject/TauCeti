@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
-public import Mathlib.Analysis.Normed.Group.AddCircle
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -74,8 +73,6 @@ circle.
   most the arc, so an arc of angles of length `b - a` has image of diameter at most `b - a`, and
   `TauCeti.diam_range_circlePath_le` — the same bound for Mathlib's arc `Circle.path x y`, whose
   angle is `Circle.angleDiff x y`.
-* `AddCircle.norm_toCircle_sub_one_le` — the same comparison on `AddCircle T`: the chord from `1` to
-  `toCircle x` has length at most `2 * π / |T| * ‖x‖`.
 * `TauCeti.min_angleDiff_le_pi_div_two_mul_dist` — the shorter of the two arcs joining two points of
   the circle has length at most `π / 2` times their distance.
 
@@ -588,21 +585,6 @@ theorem lipschitzWith_one_circleExp : LipschitzWith 1 Circle.exp :=
   LipschitzWith.mk_one fun a b => by
     rw [Real.dist_eq, dist_circleExp_eq_norm_exp_sub_one, ← Real.norm_eq_abs]
     exact Real.norm_exp_I_mul_ofReal_sub_one_le
-
-/-- The chord from `1` to the point `toCircle x` of the unit circle is at most the arc between them,
-which is `2 * π / |T|` times the distance of `x` from `0` in `AddCircle T`. -/
-theorem _root_.AddCircle.norm_toCircle_sub_one_le {T : ℝ} (x : AddCircle T) :
-    ‖(x.toCircle : ℂ) - 1‖ ≤ 2 * π / |T| * ‖x‖ := by
-  induction x using QuotientAddGroup.induction_on with | _ t
-  -- The representative `s` of `x` nearest to `0` realizes the norm of `x`.
-  obtain ⟨s, hs, hnorm⟩ : ∃ s : ℝ, (s : AddCircle T) = t ∧ ‖(t : AddCircle T)‖ = |s| :=
-    ⟨t - round (T⁻¹ * t) * T, by simp [← zsmul_eq_mul, AddCircle.coe_period], AddCircle.norm_eq T⟩
-  rw [hnorm, ← hs, AddCircle.toCircle_apply_mk]
-  calc ‖(Circle.exp (2 * π / T * s) : ℂ) - 1‖
-      = dist (Circle.exp (2 * π / T * s)) (Circle.exp 0) := by simp [Circle.dist_eq_norm_coe_sub]
-    _ ≤ 2 * π / |T| * |s| := by
-        simpa [Real.dist_eq, abs_mul, abs_div, abs_of_pos Real.pi_pos] using
-          lipschitzWith_one_circleExp.dist_le_mul (2 * π / T * s) 0
 
 /-- An arc of the circle spanning the angles `Set.Icc a b` has diameter at most `b - a`. -/
 theorem diam_circleExp_image_Icc_le {a b : ℝ} (hab : a ≤ b) :

@@ -35,9 +35,10 @@ second theorem bounds `∏ i, λᵢ` from above.
 The second result transports this to an abelian group `G` with a homomorphism `φ` to a torus
 `E ⧸ L`. If `K` embeds in the torus, then the set of `x` for which `φ x` lies in the image of `K`
 contains a progression that is proper modulo the kernel of `φ`, together with all its translates by
-the kernel. Here the lattice is the preimage in `E` of the image of `φ`, whose covolume is
-`covolume L μ` divided by the index of the kernel. For the standard torus and a box `K`, these sets
-are the Bohr sets of additive combinatorics.
+the kernel. When the kernel has finite index, the lattice used is the preimage in `E` of the image
+of `φ`, whose covolume is `covolume L μ` divided by that index, and this bounds the size of the
+progression from below. When the index is infinite, no size bound is given. For the standard torus
+and a box `K`, these sets are the Bohr sets of additive combinatorics.
 
 ## Main results
 

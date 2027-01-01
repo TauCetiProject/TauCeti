@@ -10,8 +10,8 @@ public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 public import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 
-import TauCeti.Algebra.Module.ZLattice.ComapIndex
 import TauCeti.Algebra.Module.ZLattice.Haar
+import TauCeti.GroupTheory.Index.Comap
 
 /-!
 # Finite quotients of tori
@@ -105,7 +105,8 @@ theorem covolume_eq_natCard_mul_covolume_comap_mk' [MeasurableSpace E] [BorelSpa
     rw [← ZLattice.covolume_comap _ ν volume he, ← ZLattice.covolume_comap _ ν volume he,
       ← div_eq_iff (ZLattice.covolume_ne_zero _ _),
       ZLattice.covolume_div_covolume_eq_relIndex _ _ hle,
-      ZLattice.relIndex_comap_of_surjective e.surjective]
+      ZLattice.comap_toAddSubgroup, ZLattice.comap_toAddSubgroup,
+      relIndex_comap_comap_of_surjective e.surjective]
     simp [hindex]
   rw [ZLattice.covolume_eq_addHaarScalarFactor_mul_covolume _ μ ν, hν, mul_left_comm,
     ← ZLattice.covolume_eq_addHaarScalarFactor_mul_covolume]
