@@ -122,8 +122,8 @@ private theorem sub_two_le_card_filter_far (w : List (Fin R))
         obtain ⟨y, hy, rfl⟩ := Finset.mem_map.1 hn
         have hxy := le_add_one_of_not_far (w := w) (d := x) (d' := y)
           (by simpa [s] using hx) (by simpa [s] using hy)
-        -- The composite embedding sends each digit to the corresponding integer.
-        change ((y : ℕ) : ℤ) - ((x : ℕ) : ℤ) ≤ 1
+        simp only [Function.Embedding.trans_apply, Fin.valEmbedding_apply,
+          Nat.castEmbedding_apply, Int.cast_id]
         omega)
     rw [Finset.card_map] at hcard
     omega
