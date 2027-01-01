@@ -76,8 +76,9 @@ edges is needed for edge reconstruction, and three edges are not enough.
 * `SimpleGraph.isEdgeReconstructible_bot` and
   `SimpleGraph.isEdgeReconstructible_of_ncard_edgeSet_eq_one`: graphs with no edge and with one
   edge are edge-reconstructible.
-* `SimpleGraph.isEdgeReconstructible_top`: complete graphs are edge-reconstructible, on any vertex
-  type.
+* `SimpleGraph.isEdgeHypomorphic_top_iff` and `SimpleGraph.isEdgeReconstructible_top`: on any
+  vertex type, the only graph edge-hypomorphic to the complete graph is the complete graph, so
+  complete graphs are edge-reconstructible.
 * `SimpleGraph.isEdgeHypomorphic_of_forall_nonempty_iso`: graphs with equally many edges, finitely
   many, are edge-hypomorphic when every edge-deleted subgraph of the one is isomorphic to every
   edge-deleted subgraph of the other.
@@ -229,13 +230,13 @@ theorem isEdgeHypomorphic_bot_iff : (⊥ : SimpleGraph V).IsEdgeHypomorphic H �
 theorem isEdgeReconstructible_bot : (⊥ : SimpleGraph V).IsEdgeReconstructible :=
   fun _ h => isEdgeHypomorphic_bot_iff.1 h ▸ ⟨Iso.refl⟩
 
-/-- The complete graph on any vertex type, finite or not, is edge-reconstructible: the only graph
-edge-hypomorphic to it is the complete graph. -/
-theorem isEdgeReconstructible_top : (⊤ : SimpleGraph V).IsEdgeReconstructible := by
+/-- On any vertex type, finite or not, the only graph edge-hypomorphic to the complete graph is the
+complete graph. -/
+@[simp]
+theorem isEdgeHypomorphic_top_iff : (⊤ : SimpleGraph V).IsEdgeHypomorphic H ↔ H = ⊤ := by
+  refine ⟨fun ⟨θ, hθ, hiso⟩ => ?_, fun h => h ▸ .rfl⟩
   -- A non-edge `s(u, w)` of `H` and the deleted edge `θ s(u, w)` would be two distinct non-edges of
   -- `H` minus that edge, while `⊤` minus `s(u, w)` has only one.
-  rintro H ⟨θ, hθ, hiso⟩
-  suffices H = ⊤ from this ▸ ⟨Iso.refl⟩
   refine eq_top_iff.2 fun u w huw => by_contra fun hH => ?_
   have he : s(u, w) ∈ (⊤ : SimpleGraph V).edgeSet := huw
   have hmem : θ s(u, w) ∈ H.edgeSet := hθ.mapsTo he
@@ -254,6 +255,10 @@ theorem isEdgeReconstructible_top : (⊤ : SimpleGraph V).IsEdgeReconstructible 
   rw [← Sym2.map_mk, ← Sym2.map_mk] at h
   rw [Sym2.map.injective φ.symm.injective h] at hmem
   exact hH hmem
+
+/-- The complete graph on any vertex type, finite or not, is edge-reconstructible. -/
+theorem isEdgeReconstructible_top : (⊤ : SimpleGraph V).IsEdgeReconstructible :=
+  fun _ h => isEdgeHypomorphic_top_iff.1 h ▸ ⟨Iso.refl⟩
 
 /-- Two graphs with equally many edges, finitely many, are edge-hypomorphic as soon as every
 edge-deleted subgraph of the one is isomorphic to every edge-deleted subgraph of the other: any
