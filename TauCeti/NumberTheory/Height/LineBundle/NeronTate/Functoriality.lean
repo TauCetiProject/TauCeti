@@ -110,12 +110,7 @@ point is considered over a larger algebraic extension of `K`. For an automorphis
 theorem neronTateHeight_map {Ω' : Type u} [Field Ω'] [Algebra K Ω'] [Algebra.IsAlgebraic K Ω']
     (f : Ω →ₐ[K] Ω') (c : LineBundleClass A.toScheme) (P : A.Points Ω) :
     A.neronTateHeight Ω' c (Points.map f P) = A.neronTateHeight Ω c P := by
-  obtain ⟨q, l, hq, hl, h, h'⟩ := exists_neronTateHeight_eq_add Ω' c
-  have key := neronTateHeight_eq_add Ω (c := c) (q := q ∘ Points.map f) (l := l ∘ Points.map f)
-    (fun Q ↦ by simp only [Function.comp_apply, map_nsmul, hq])
-    (fun Q ↦ by simp only [Function.comp_apply, map_nsmul, hl])
-    (by rw [← pullback_map_weilHeight Ω f, ← h, HeightClass.pullback_mk, Pi.add_comp])
-  rw [key, h']
-  simp only [Pi.add_apply, Function.comp_apply]
+  rw [neronTateHeight_eq_mul_of_weilHeight_eq_smul_pullback Ω (Points.map f) (r := 1)
+    (by rw [pullback_map_weilHeight, one_smul]) P, one_mul]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

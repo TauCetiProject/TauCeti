@@ -124,28 +124,6 @@ theorem polar_neronTateHeight_zsmul_right (c : LineBundleClass A.toScheme) (n : 
       n • QuadraticMap.polar (A.neronTateHeight Ω c) P Q := by
   simp only [QuadraticMap.polar_comm _ P, polar_neronTateHeight_zsmul_left]
 
-/-! ### Negation -/
-
-/-- The Néron–Tate height of `[-1]^* c` at `P` is the Néron–Tate height of `c` at `-P`. -/
-@[simp]
-theorem neronTateHeight_pullback_inv (c : LineBundleClass A.toScheme) (P : A.Points Ω) :
-    A.neronTateHeight Ω (pullback ι[A.toOver].left c) P = A.neronTateHeight Ω c (-P) := by
-  have h := congrFun (neronTateHeight_pullback_toSchemeHom Ω (𝟙 A)⁻¹ c) P
-  rwa [Hom.toSchemeHom, Hom.toOverHom_inv, Hom.toOverHom_id, pullback_inv_point, Over.id_left,
-    pullback_id, Function.comp_apply, Points.mapHom_inv, Points.mapHom_id] at h
-
-/-- The Néron–Tate height of a symmetric class is an even function. -/
-theorem neronTateHeight_neg_of_symmetric {c : LineBundleClass A.toScheme}
-    (hc : pullback ι[A.toOver].left c = c) (P : A.Points Ω) :
-    A.neronTateHeight Ω c (-P) = A.neronTateHeight Ω c P := by
-  rw [← neronTateHeight_pullback_inv, hc]
-
-/-- The Néron–Tate height of an antisymmetric class is an odd function. -/
-theorem neronTateHeight_neg_of_antisymmetric {c : LineBundleClass A.toScheme}
-    (hc : pullback ι[A.toOver].left c = c⁻¹) (P : A.Points Ω) :
-    A.neronTateHeight Ω c (-P) = -A.neronTateHeight Ω c P := by
-  rw [← neronTateHeight_pullback_inv, hc, neronTateHeight_inv, Pi.neg_apply]
-
 /-! ### Symmetric classes -/
 
 /-- **The Néron–Tate height of a symmetric class as a quadratic map** `A(Ω) → ℝ` over `ℤ`. -/
@@ -192,17 +170,8 @@ theorem neronTateHeight_add_of_antisymmetric {c : LineBundleClass A.toScheme}
 /-- **The Néron–Tate height of a class in `Pic⁰(A)` is additive.** -/
 theorem neronTateHeight_add_of_mem_picZero {c : LineBundleClass A.toScheme} (hc : c ∈ A.picZero)
     (P Q : A.Points Ω) :
-    A.neronTateHeight Ω c (P + Q) = A.neronTateHeight Ω c P + A.neronTateHeight Ω c Q := by
-  let R := (Points.prodEquiv A A Ω).symm (P, Q)
-  have h : pairing (G := A.toOver) c (Hom.toOverHom (prod.fst A A))
-      (Hom.toOverHom (prod.snd A A)) = 1 := by
-    have h := (GroupScheme.forall_pairingKernel_eq_top_iff.mpr hc _).ge
-      (Subgroup.mem_top (Hom.toOverHom (prod.fst A A)))
-    simpa only [Category.id_comp] using mem_pairingKernel_iff_forall.mp h (𝟙 _) _
-  have h' := neronTateHeight_pairing Ω c (prod.fst A A) (prod.snd A A) R
-  simp only [h, neronTateHeight_one, Pi.zero_apply, R, Points.mapHom_fst_prodEquiv_symm,
-    Points.mapHom_snd_prodEquiv_symm, QuadraticMap.polar] at h'
-  linarith
+    A.neronTateHeight Ω c (P + Q) = A.neronTateHeight Ω c P + A.neronTateHeight Ω c Q :=
+  neronTateHeight_add_of_antisymmetric Ω (pullback_inv_left_of_mem_picZero hc) P Q
 
 /-- **Symmetric classes with the same Néron–Severi class have the same Néron–Tate height.** -/
 theorem neronTateHeight_eq_of_symmetric_of_div_mem_picZero {a b : LineBundleClass A.toScheme}

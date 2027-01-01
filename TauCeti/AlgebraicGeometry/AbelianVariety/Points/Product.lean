@@ -7,12 +7,15 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # The points of a product of abelian varieties
 
-For abelian varieties `A` and `B` over a field `K` and a `K`-algebra `L`, the group `(A × B)(L)` is
-the product of the groups `A(L)` and `B(L)`, by the maps on points of the two projections
+For abelian varieties `A` and `B` over a field `K` and a scheme `T` over `K`, the group `(A × B)(T)`
+is the product of the groups `A(T)` and `B(T)`, by the two projections
+(`TauCeti.AlgebraicGeometry.AbelianVariety.prodPointsAddEquiv`). For a `K`-algebra `L` and
+`T = Spec L`, this is the statement for `L`-valued points
 (`TauCeti.AlgebraicGeometry.AbelianVariety.Points.prodEquiv`).
 -/
 
@@ -23,18 +26,48 @@ open scoped CategoryTheory.MonObj
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry.AbelianVariety.Points
+namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
-variable {K : Type u} [Field K] (A B : AbelianVariety K) (L : Type u) [CommRing L] [Algebra K L]
+variable {K : Type u} [Field K]
 
-/-- **The points of a product of abelian varieties** are the pairs of points of the two factors. -/
-noncomputable def prodEquiv : (prod A B).Points L ≃+ A.Points L × B.Points L where
-  toFun P := (mapHom L (prod.fst A B) P, mapHom L (prod.snd A B) P)
-  invFun P := .ofMul (CartesianMonoidalCategory.lift P.1.toMul P.2.toMul ≫
-    eqToHom (prod_toOver A B).symm)
-  left_inv P := Additive.toMul.injective <| prod.toOver_hom_ext (by simp) (by simp)
-  right_inv P := Prod.ext (Additive.toMul.injective (by simp)) (Additive.toMul.injective (by simp))
-  map_add' P Q := by simp only [map_add, Prod.mk_add_mk]
+/-- The points of `A × B` with values in a scheme `T` over `K`, written additively, are the pairs of
+points of `A` and `B`: a point goes to its images under the two projections. -/
+noncomputable def prodPointsAddEquiv (A B : AbelianVariety K) (T : Over (Spec (.of K))) :
+    Additive (T ⟶ (prod A B).toOver) ≃+ Additive (T ⟶ A.toOver) × Additive (T ⟶ B.toOver) :=
+  have : IsMonHom (eqToIso (prod_toOver A B)).hom := ⟨prod_one A B, prod_mul A B⟩
+  ((Hom.mulEquivCongrRight (eqToIso (prod_toOver A B)) T).trans
+    (homMulEquivToProd T A.toOver B.toOver)).toAdditive.trans (AddEquiv.prodAdditive _ _)
+
+/-- A point of `A × B` corresponds to its images under the two projections. -/
+@[simp]
+theorem prodPointsAddEquiv_apply (A B : AbelianVariety K) (T : Over (Spec (.of K)))
+    (x : Additive (T ⟶ (prod A B).toOver)) :
+    prodPointsAddEquiv A B T x = (.ofMul (x.toMul ≫ Hom.toOverHom (prod.fst A B)),
+      .ofMul (x.toMul ≫ Hom.toOverHom (prod.snd A B))) := by
+  have : IsMonHom (eqToIso (prod_toOver A B)).hom := ⟨prod_one A B, prod_mul A B⟩
+  -- `Hom.mulEquivCongrRight` is defined through the Yoneda embedding; it is postcomposition.
+  have h : Hom.mulEquivCongrRight (eqToIso (prod_toOver A B)) T x.toMul =
+      x.toMul ≫ eqToHom (prod_toOver A B) := Hom.mulEquivCongrRight_apply _ T x.toMul
+  simp [prodPointsAddEquiv, h]
+
+/-- A pair of points of `A` and `B` corresponds to the point of `A × B` that they lift to. -/
+@[simp]
+theorem prodPointsAddEquiv_symm_apply (A B : AbelianVariety K) (T : Over (Spec (.of K)))
+    (p : Additive (T ⟶ A.toOver) × Additive (T ⟶ B.toOver)) :
+    (prodPointsAddEquiv A B T).symm p =
+      .ofMul (CartesianMonoidalCategory.lift p.1.toMul p.2.toMul ≫
+        eqToHom (prod_toOver A B).symm) := by
+  rw [AddEquiv.symm_apply_eq, prodPointsAddEquiv_apply]
+  exact Prod.ext (Additive.toMul.injective (by simp)) (Additive.toMul.injective (by simp))
+
+namespace Points
+
+variable (A B : AbelianVariety K) (L : Type u) [CommRing L] [Algebra K L]
+
+/-- **The points of a product of abelian varieties** are the pairs of points of the two factors. It
+is the case `T = Spec L` of `TauCeti.AlgebraicGeometry.AbelianVariety.prodPointsAddEquiv`. -/
+noncomputable def prodEquiv : (prod A B).Points L ≃+ A.Points L × B.Points L :=
+  prodPointsAddEquiv A B _
 
 variable {A B L}
 
@@ -42,16 +75,20 @@ variable {A B L}
 @[simp]
 theorem prodEquiv_apply (P : (prod A B).Points L) :
     prodEquiv A B L P = (mapHom L (prod.fst A B) P, mapHom L (prod.snd A B) P) :=
-  (rfl)
+  (prodPointsAddEquiv_apply A B _ P).trans <| Prod.ext
+    (Additive.toMul.injective (toMul_mapHom _ P).symm)
+    (Additive.toMul.injective (toMul_mapHom _ P).symm)
 
 @[simp]
 theorem mapHom_fst_prodEquiv_symm (P : A.Points L × B.Points L) :
     mapHom L (prod.fst A B) ((prodEquiv A B L).symm P) = P.1 :=
-  congrArg Prod.fst ((prodEquiv A B L).apply_symm_apply P)
+  congrArg Prod.fst ((prodEquiv_apply _).symm.trans ((prodEquiv A B L).apply_symm_apply P))
 
 @[simp]
 theorem mapHom_snd_prodEquiv_symm (P : A.Points L × B.Points L) :
     mapHom L (prod.snd A B) ((prodEquiv A B L).symm P) = P.2 :=
-  congrArg Prod.snd ((prodEquiv A B L).apply_symm_apply P)
+  congrArg Prod.snd ((prodEquiv_apply _).symm.trans ((prodEquiv A B L).apply_symm_apply P))
 
-end TauCeti.AlgebraicGeometry.AbelianVariety.Points
+end Points
+
+end TauCeti.AlgebraicGeometry.AbelianVariety

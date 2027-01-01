@@ -21,7 +21,8 @@ public import TauCeti.NumberTheory.Height.LineBundle.NeronTate.Quadratic
   Néron–Tate height zero.
 * The Néron–Tate height of an exterior product `p₁^* a ⊗ p₂^* b` on `A × B` is the sum of the
   Néron–Tate heights of `a` and `b`.
-* The Néron–Tate height of a line bundle is invariant under translation by a torsion point.
+* The Néron–Tate height of a line bundle is invariant under translation by a point `Q` with
+  `3 Q = 0`.
 * Over `ℚ` the absolute Néron–Tate height is equal to the relative one.
 * Tate's limit is needed: on `y² = x³ - 2` over `ℚ`, the point `P = (3, 5)` has
   `x(2 P) = 129 / 100`, so the height of the `x`-coordinate is `log 3` at `P` and `log 129` at
@@ -79,7 +80,8 @@ example (B : AbelianVariety K) (a : LineBundleClass A.toScheme) (b : LineBundleC
     AbelianVariety.Points.mapHom_fst_prodEquiv_symm,
     AbelianVariety.Points.mapHom_snd_prodEquiv_symm]
 
-/-- **Check.** The Néron–Tate height is invariant under translation by a torsion point. -/
+/-- **Check.** The Néron–Tate height is invariant under translation by a point `Q` with
+`3 Q = 0`. -/
 example (c : LineBundleClass A.toScheme) (P Q : A.Points Ω) (hQ : 3 • Q = 0) :
     A.neronTateHeight Ω c (P + Q) = A.neronTateHeight Ω c P :=
   AbelianVariety.neronTateHeight_add_of_isOfFinAddOrder Ω c P

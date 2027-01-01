@@ -24,7 +24,9 @@ invariant under finite extension of `K`.
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.AbelianVariety.absoluteNeronTateHeight`: the absolute Néron–Tate height
-  over a number field.
+  over a number field, and
+  `TauCeti.AlgebraicGeometry.AbelianVariety.absoluteNeronTateHeightHom`, the same height as a
+  homomorphism from the group of line-bundle classes.
 
 ## Main results
 
@@ -65,16 +67,10 @@ theorem neronTateHeight_pullback_baseChangeπ (K' : Type u) [Field K'] [Algebra 
       (A.baseChange K').neronTateHeight Ω (LineBundleClass.pullback (A.baseChangeπ K') c) P) =
       finrank K K' * A.neronTateHeight Ω c (Points.baseChangeEquiv A K' Ω P) := by
   let := Height.GeneralizedGlobalField.extend K K'
-  let e := Points.baseChangeEquiv A K' Ω
-  obtain ⟨q, l, hq, hl, h, h'⟩ := exists_neronTateHeight_eq_add Ω c
-  have key := neronTateHeight_eq_add Ω (c := LineBundleClass.pullback (A.baseChangeπ K') c)
-    (q := (finrank K K' : ℝ) • (q ∘ e)) (l := (finrank K K' : ℝ) • (l ∘ e))
-    (fun Q ↦ by simp only [Pi.smul_apply, Function.comp_apply, map_nsmul, hq, mul_smul_comm])
-    (fun Q ↦ by simp only [Pi.smul_apply, Function.comp_apply, map_nsmul, hl, mul_smul_comm])
-    (by rw [weilHeight_pullback_baseChangeπ, ← h, HeightClass.pullback_mk, ← smul_add,
-      ← Pi.add_comp, ← Nat.cast_smul_eq_nsmul ℝ, ← Submodule.Quotient.mk_smul])
-  rw [key, h']
-  simp only [Pi.add_apply, Pi.smul_apply, Function.comp_apply, smul_eq_mul, mul_add, e]
+  exact neronTateHeight_eq_mul_of_weilHeight_eq_smul_pullback Ω
+    (Points.baseChangeEquiv A K' Ω).toAddMonoidHom
+    (by rw [weilHeight_pullback_baseChangeπ, Nat.cast_smul_eq_nsmul,
+      AddEquiv.coe_toAddMonoidHom]) P
 
 end GeneralizedGlobalField
 
@@ -125,6 +121,47 @@ theorem absoluteNeronTateHeight_mul (a b : LineBundleClass A.toScheme) :
       A.absoluteNeronTateHeight Ω a + A.absoluteNeronTateHeight Ω b := by
   funext P
   simp only [absoluteNeronTateHeight_def, neronTateHeight_mul, Pi.add_apply, add_div]
+
+variable (A) in
+/-- The absolute Néron–Tate height as a homomorphism from the group of line-bundle classes on `A`,
+written additively, to the real functions on `A(Ω)`. -/
+noncomputable def absoluteNeronTateHeightHom :
+    Additive (LineBundleClass A.toScheme) →+ (A.Points Ω → ℝ) :=
+  AddMonoidHom.mk' (fun c ↦ A.absoluteNeronTateHeight Ω c.toMul) fun a b ↦
+    absoluteNeronTateHeight_mul Ω a.toMul b.toMul
+
+@[simp]
+theorem absoluteNeronTateHeightHom_apply (c : Additive (LineBundleClass A.toScheme)) :
+    A.absoluteNeronTateHeightHom Ω c = A.absoluteNeronTateHeight Ω c.toMul :=
+  (rfl)
+
+/-- The absolute Néron–Tate height of the structure sheaf is zero. -/
+@[simp]
+theorem absoluteNeronTateHeight_one : A.absoluteNeronTateHeight Ω 1 = 0 :=
+  map_zero (A.absoluteNeronTateHeightHom Ω)
+
+/-- The absolute Néron–Tate height of the dual line bundle is the negative of the absolute
+Néron–Tate height. -/
+@[simp]
+theorem absoluteNeronTateHeight_inv (c : LineBundleClass A.toScheme) :
+    A.absoluteNeronTateHeight Ω c⁻¹ = -A.absoluteNeronTateHeight Ω c :=
+  map_neg (A.absoluteNeronTateHeightHom Ω) (.ofMul c)
+
+@[simp]
+theorem absoluteNeronTateHeight_div (a b : LineBundleClass A.toScheme) :
+    A.absoluteNeronTateHeight Ω (a / b) =
+      A.absoluteNeronTateHeight Ω a - A.absoluteNeronTateHeight Ω b :=
+  map_sub (A.absoluteNeronTateHeightHom Ω) (.ofMul a) (.ofMul b)
+
+@[simp]
+theorem absoluteNeronTateHeight_pow (c : LineBundleClass A.toScheme) (n : ℕ) :
+    A.absoluteNeronTateHeight Ω (c ^ n) = n • A.absoluteNeronTateHeight Ω c :=
+  map_nsmul (A.absoluteNeronTateHeightHom Ω) n (.ofMul c)
+
+@[simp]
+theorem absoluteNeronTateHeight_zpow (c : LineBundleClass A.toScheme) (n : ℤ) :
+    A.absoluteNeronTateHeight Ω (c ^ n) = n • A.absoluteNeronTateHeight Ω c :=
+  map_zsmul (A.absoluteNeronTateHeightHom Ω) n (.ofMul c)
 
 /-- Functoriality of the absolute Néron–Tate height for homomorphisms. -/
 theorem absoluteNeronTateHeight_pullback_toSchemeHom (φ : A ⟶ B) (c : LineBundleClass B.toScheme) :
