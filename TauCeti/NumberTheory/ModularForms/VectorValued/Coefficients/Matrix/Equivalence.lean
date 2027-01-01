@@ -107,13 +107,13 @@ gives a linear equivalence on coefficient families for the two choices of expone
 noncomputable def coefficientEquiv (hP : Intertwines P r s) (hQP : Q * P = 1)
     (hPQ : P * Q = 1) : (J → ℤ → ℂ) ≃ₗ[ℂ] (L → ℤ → ℂ) where
   toLinearMap := P.mulVecCoefficientsLinearMap (integerShift P r s hP)
-  invFun := mulVecCoefficients Q (integerShift Q s r (hP.of_inverse hQP hPQ))
+  invFun := mulVecCoefficients Q (integerShift Q s r (hP.inverse hQP hPQ))
   left_inv c := by
     simpa only [LinearMap.toFun_eq_coe, Matrix.mulVecCoefficientsLinearMap_apply] using
-      leftInverse_mulVecCoefficients hP (hP.of_inverse hQP hPQ) hQP c
+      leftInverse_mulVecCoefficients hP (hP.inverse hQP hPQ) hQP c
   right_inv c := by
     simpa only [LinearMap.toFun_eq_coe, Matrix.mulVecCoefficientsLinearMap_apply] using
-      leftInverse_mulVecCoefficients (hP.of_inverse hQP hPQ) hP hPQ c
+      leftInverse_mulVecCoefficients (hP.inverse hQP hPQ) hP hPQ c
 
 /-- The forward coordinate equivalence uses the given matrix with the canonical shifts of its
 nonzero entries. -/
@@ -128,7 +128,7 @@ theorem coefficientEquiv_apply (hP : Intertwines P r s) (hQP : Q * P = 1) (hPQ :
 theorem coefficientEquiv_symm_apply (hP : Intertwines P r s) (hQP : Q * P = 1) (hPQ : P * Q = 1)
     (c : L → ℤ → ℂ) :
     (coefficientEquiv hP hQP hPQ).symm c =
-      mulVecCoefficients Q (integerShift Q s r (hP.of_inverse hQP hPQ)) c := (rfl)
+      mulVecCoefficients Q (integerShift Q s r (hP.inverse hQP hPQ)) c := (rfl)
 
 /-- A coefficient normalization specified by agreement with a reference family on a set of
 actual exponents holds before transport exactly when it holds after transporting both families. -/

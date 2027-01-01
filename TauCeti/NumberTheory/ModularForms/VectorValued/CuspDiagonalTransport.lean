@@ -103,7 +103,7 @@ theorem intertwines_iff_mul_eq {J L : Type*} [Fintype J] [DecidableEq J]
 
 /-- The two-sided inverse of a diagonal monodromy intertwiner intertwines in the reverse
 direction. -/
-theorem Intertwines.of_inverse {J L : Type*} [Fintype J] [DecidableEq J] [Fintype L]
+theorem Intertwines.inverse {J L : Type*} [Fintype J] [DecidableEq J] [Fintype L]
     [DecidableEq L] {P : Matrix L J ℂ} {Q : Matrix J L ℂ} {r : J → ℂ} {s : L → ℂ}
     (hP : Intertwines P r s) (hQP : Q * P = 1) (hPQ : P * Q = 1) : Intertwines Q s r := by
   apply (intertwines_iff_mul_eq Q s r).2
