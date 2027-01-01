@@ -218,9 +218,8 @@ theorem HasConjugationWeight.mapDomain_mem_parabolic_cocharacter {R H X A : Type
     (F := x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (Polynomial.C a * Polynomial.X ^ n)))) ?_
   rw [ofPolyPoint_apply, ← AlgHom.mapValue_apply, mapValue_mapDomain_gaPointsMulEquiv_symm,
     conjugate_apply, constPoint_mapDomain_gaPointsMulEquiv_symm, genericPoint_eq_pointsHom,
-    h.pointsHom_mul_mapDomain, mul_inv_cancel_right, hn,
-    genericUnit_zpow_val, AlgHom.restrictScalars_apply, Polynomial.toLaurentAlg_apply,
-    Polynomial.toLaurent_C_mul_X_pow, mul_comm]
+    h.pointsHom_mul_mapDomain, mul_inv_cancel_right, hn]
+  simp
 
 open AdditiveGroup Cocharacter in
 /-- **A subgroup `𝔾ₐ` in the dynamic parabolic subgroup of a cocharacter.** Let `x : 𝔾ₐ → G` be a
