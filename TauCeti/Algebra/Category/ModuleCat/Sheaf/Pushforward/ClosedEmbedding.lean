@@ -264,8 +264,10 @@ def toStalkPushforwardUnit (x : X) :
 theorem toStalkPushforwardUnit_germ (x : X) (U : Opens X) (hx : x ∈ U) (s : 𝒪X.obj.obj (op U)) :
     toStalkPushforwardUnit φ x (germ 𝒪X.obj U x hx s) =
       germ ((pushforward φ).obj (SheafOfModules.unit (ringCatSheaf 𝒪Y))).val.presheaf U x hx
-        (φ.hom.app (op U) s) :=
-  (congrArg _ (PresheafOfModules.unitStalkLinearEquivCommRing_germ x 𝒪X.obj U hx s)).trans
+        (φ.hom.app (op U) s) := by
+  rw [← SheafOfModules.unitToPushforwardObjUnit_val_app_apply φ s]
+  -- `toStalkPushforwardUnit` is by definition the composite of these two maps
+  exact (congrArg _ (PresheafOfModules.unitStalkLinearEquivCommRing_germ x 𝒪X.obj U hx s)).trans
     (PresheafOfModules.stalkMapCommRing_germ (S := 𝒪X.obj) x
       (SheafOfModules.unitToPushforwardObjUnit φ).val U hx s)
 
@@ -287,7 +289,10 @@ private theorem exists_toStalkPushforwardUnit_eq (x : X) :
     exact h'
   refine ⟨((SheafOfModules.stalkFunctor 𝒪X x).mapIso
     ((pushforward φ).mapIso (pullbackObjUnitIso φ))).toLinearEquiv, ?_⟩
-  rw [toStalkPushforwardUnit, h]
+  rw [toStalkPushforwardUnit, h, Iso.toLinearMap_toLinearEquiv, Functor.mapIso_hom,
+    Functor.mapIso_hom]
+  -- by definition `stalkFunctor` maps a morphism to `stalkMapCommRing` of the underlying morphism of
+  -- presheaves, and the morphism of presheaves underlying a composite is the composite
   exact congrArg (· ∘ₗ _) (PresheafOfModules.stalkMapCommRing_comp (S := 𝒪X.obj) x _ _)
 
 variable {φ} {N : (SheafOfModules.unit (ringCatSheaf 𝒪X)).Submodule}

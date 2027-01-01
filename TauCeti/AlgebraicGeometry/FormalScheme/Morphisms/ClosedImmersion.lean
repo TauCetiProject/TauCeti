@@ -114,7 +114,7 @@ attribute [instance] isFiniteType_ker
 
 /-- The stalk maps of the morphism of sheaves of rings `𝒪_Y → f_* 𝒪_X` of a closed immersion
 `f : X ⟶ Y`, as used for sheaves of modules, are surjective. -/
-theorem ringStalkMap_surjective (f : X ⟶ Y) [IsClosedImmersion f] (x : X) :
+theorem ringStalkMap_surjective (f : X ⟶ Y) [LocallyRingedSpace.IsClosedImmersion f.hom] (x : X) :
     Function.Surjective (TauCeti.SheafOfModules.ringStalkMap (toRingCatSheafHom f) x) := by
   rw [ringStalkMap_toRingCatSheafHom]
   exact stalkMap_surjective f.hom x
@@ -162,14 +162,9 @@ theorem of_comp_of_isEmbedding (f : X ⟶ Y) (g : Y ⟶ Z) (hg : Topology.IsEmbe
     (hg' : ∀ y, Function.Surjective (g.hom.stalkMap y)) [IsClosedImmersion (f ≫ g)] :
     IsClosedImmersion f := by
   -- `(f ≫ g).hom` is by definition the composite of the morphisms of locally ringed spaces
-  have hbase : Topology.IsClosedEmbedding f.hom.base := .of_comp hg (isClosedEmbedding (f ≫ g).hom)
-  refine { isClosedEmbedding := hbase
-           stalkMap_surjective := fun x ↦ ?_
-           isFiniteType_ker := ?_ }
-  · have h := stalkMap_surjective (f ≫ g).hom x
-    rw [show (f ≫ g).hom.stalkMap x = g.hom.stalkMap (f.hom.base x) ≫ f.hom.stalkMap x from
-      LocallyRingedSpace.stalkMap_comp f.hom g.hom x] at h
-    exact .of_comp (g := g.hom.stalkMap (f.hom.base x)) h
+  have : LocallyRingedSpace.IsClosedImmersion (f.hom ≫ g.hom) :=
+    inferInstanceAs (LocallyRingedSpace.IsClosedImmersion (f ≫ g).hom)
+  refine { toIsClosedImmersion := .of_comp_of_isEmbedding f.hom g.hom hg, isFiniteType_ker := ?_ }
   refine (SheafOfModules.Submodule.isFiniteType_iff_exists_finite_stalkIdeal_eq_span
     (R := Y.sheaf)).mpr fun y ↦ ?_
   obtain ⟨U, hy, S, hS, h⟩ :=
@@ -235,11 +230,13 @@ instance ofScheme_map {S T : Scheme.{u}} (f : S ⟶ T) [AlgebraicGeometry.IsClos
 
 end IsClosedImmersion
 
-/-! ### Direct image of modules along a closed immersion -/
+/-! ### Direct image of modules along a closed immersion
+
+The ideal sheaf of the closed immersion need not be of finite type here. -/
 
 namespace Modules
 
-variable (i : X ⟶ Y) [IsClosedImmersion i]
+variable (i : X ⟶ Y) [LocallyRingedSpace.IsClosedImmersion i.hom]
 
 /-- Direct image of modules along a closed immersion is exact. It preserves all limits, as a right
 adjoint. -/

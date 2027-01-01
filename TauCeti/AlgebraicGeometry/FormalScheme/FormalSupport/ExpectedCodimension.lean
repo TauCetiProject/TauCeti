@@ -23,9 +23,10 @@ these points. Then
 
 * `Tor_n(i_* 𝒪_Y, j_* 𝒪_Z) = 0` for all `n > 0`;
 * `W ⟶ Z` is a regular immersion, of the same local codimensions as `Y ⟶ X`;
-* the finite Tor class `∑ n, (-1)ⁿ [Tor_n(i_* 𝒪_Y, j_* 𝒪_Z)]` is `[𝒪_W]` in `K′₀(W)`, and the same
-  holds on every noetherian open of `W`. If `X` is regular of finite dimension, this says that the
-  derived intersection of `Y` and `Z` has the class of `W`.
+* if moreover the structure sheaf of `X` is coherent and `W` is locally noetherian, for instance if
+  `X` is locally noetherian, the finite Tor class `∑ n, (-1)ⁿ [Tor_n(i_* 𝒪_Y, j_* 𝒪_Z)]` is `[𝒪_W]`
+  in `K′₀(W)`, and the same holds on every locally noetherian open of `W`. If `X` is regular of
+  finite dimension, this says that the derived intersection of `Y` and `Z` has the class of `W`.
 
 At a point `w` of `W`, let `f₁, …, f_m` be a regular sequence generating the ideal of `Y` in the
 local ring `R` of `X`, and let `B` be the local ring of `Z`. The local ring of `W` is
@@ -42,21 +43,24 @@ cannot be dropped either: `Tor₁` of `𝒪_Y` with itself is not zero for `Y = 
 The intersection is given by a commutative square `p ≫ i = k`, `q ≫ j = k` of formal schemes over
 `X`, with `k : W ⟶ X` a closed immersion whose ideal sheaf is contained in, hence equal to,
 `ker i ⊔ ker j`. The expected codimension is assumed as the inequality `≤`, the other one being
-automatic.
+automatic. The results on coherent Tor sheaves and on classes assume that the structure sheaf of `X`
+is coherent, and that the ideal sheaves of `Y` and `Z` are of finite type, so that `i_* 𝒪_Y` and
+`j_* 𝒪_Z` are coherent; the vanishing of the Tor sheaves needs neither.
 
 ## Main definitions
 
-* `TauCeti.FormalScheme.Coh.pullbackTorZeroPushforwardUnitIso`: on every formal scheme over `Y` and
-  `Z`, the inverse image of `Tor₀(i_* 𝒪_Y, j_* 𝒪_Z)` is the structure sheaf.
+* `TauCeti.FormalScheme.Coh.pullbackTorZeroPushforwardUnitIso`: for `𝒪_X` coherent, on every formal
+  scheme over `Y` and `Z`, the inverse image of `Tor₀(i_* 𝒪_Y, j_* 𝒪_Z)` is the structure sheaf.
 
 ## Main results
 
 * `TauCeti.FormalScheme.isZero_derivedTor_succ_pushforward_unit`,
   `TauCeti.FormalScheme.Coh.isZero_tor_succ_pushforward_unit`: vanishing of the higher Tor sheaves.
-* `TauCeti.FormalScheme.sum_cohK0_of_pullback_tor_eq_of_tensorUnit`: if the higher Tor sheaves
-  vanish, the finite Tor class is `[𝒪_W]`.
-* `TauCeti.FormalScheme.derivedIntersectionClass_eq_of_tensorUnit`: in the expected codimension, the
-  class of the derived intersection is `[𝒪_W]`.
+* `TauCeti.FormalScheme.sum_cohK0_of_pullback_tor_eq_of_tensorUnit`: for `𝒪_X` coherent, if the
+  higher Tor sheaves vanish, the finite Tor class is `[𝒪_W]`.
+* `TauCeti.FormalScheme.derivedIntersectionClass_eq_of_tensorUnit`: for `X` regular of finite
+  dimension with `𝒪_X` coherent, in the expected codimension, the class of the derived intersection
+  is `[𝒪_W]`.
 
 That `W ⟶ Z` is a regular immersion of the local codimension of `Y ⟶ X` is
 `TauCeti.FormalScheme.IsRegularImmersionAt.of_localCodim_add_localCodim_le` and
@@ -89,7 +93,8 @@ variable {X Y Z W : FormalScheme.{u}} {i : Y ⟶ X} {j : Z ⟶ X} {p : W ⟶ Y} 
 
 section Tor
 
-variable [IsClosedImmersion i] [IsClosedImmersion j] [HasDerivedCategory.{w} X.Modules]
+variable [LocallyRingedSpace.IsClosedImmersion i.hom] [LocallyRingedSpace.IsClosedImmersion j.hom]
+  [HasDerivedCategory.{w} X.Modules]
 
 /-- The Tor sheaves of `i_* 𝒪_Y` and `j_* 𝒪_Z` vanish if at every point `x` of `X` the Tor modules
 of `𝒪_{X,x} ⧸ I_x` and `𝒪_{X,x} ⧸ J_x` do, for the ideal sheaves `I` and `J` of `Y` and `Z`. -/
@@ -104,7 +109,7 @@ private theorem isZero_derivedTor_of_forall_isZero_Tor {n : ℕ}
       (((Tor _ n).mapIso (Modules.stalkPushforwardUnitEquiv i x).symm.toModuleIso).app _ ≪≫
         ((Tor _ n).obj _).mapIso (Modules.stalkPushforwardUnitEquiv j x).symm.toModuleIso)
 
-variable [IsClosedImmersion k]
+variable [LocallyRingedSpace.IsClosedImmersion k.hom]
   [∀ w, IsNoetherianRing (X.presheaf.stalk (j.hom.base (q.hom.base w)))]
   [∀ w, Ring.IsCohenMacaulay (Z.presheaf.stalk (q.hom.base w))] (hp : p ≫ i = k) (hq : q ≫ j = k)
   (hW : ker k ≤ ker i ⊔ ker j) (hi : ∀ w, IsRegularImmersionAt i (p.hom.base w))
@@ -117,7 +122,8 @@ intersection `W`, of a formal scheme `X`. Suppose that at every point of `W` the
 is noetherian, for instance because `X` is locally noetherian, `Z` is Cohen–Macaulay, `Y` is a
 regular immersion, and the codimension of `W` in `X` is the sum of those of `Y` and `Z`. Then
 `Tor_n(i_* 𝒪_Y, j_* 𝒪_Z) = 0` for all `n > 0`. Only the inequality `≤` has to be assumed, by
-`TauCeti.FormalScheme.localCodim_le_localCodim_add_localCodim`. -/
+`TauCeti.FormalScheme.localCodim_le_localCodim_add_localCodim`. The ideal sheaves of `Y` and `Z`
+need not be of finite type. -/
 theorem isZero_derivedTor_succ_pushforward_unit (n : ℕ) :
     IsZero (((derivedTor X.Modules (n + 1)).obj ((Modules.pushforward i).obj (𝟙_ Y.Modules))).obj
       ((Modules.pushforward j).obj (𝟙_ Z.Modules))) := by
@@ -155,9 +161,11 @@ theorem isZero_derivedTor_succ_pushforward_unit (n : ℕ) :
     · have := Ideal.Quotient.subsingleton_iff.2 h
       exact Functor.map_isZero _ (ModuleCat.isZero_of_subsingleton _)
 
+omit [LocallyRingedSpace.IsClosedImmersion i.hom] [LocallyRingedSpace.IsClosedImmersion j.hom] in
 /-- **Tor vanishing in the expected codimension**, for the Tor bifunctor of coherent modules, if the
 structure sheaf of `X` is coherent. -/
-theorem Coh.isZero_tor_succ_pushforward_unit [X.sheaf.IsCoherentRing] (n : ℕ) :
+theorem Coh.isZero_tor_succ_pushforward_unit [IsClosedImmersion i] [IsClosedImmersion j]
+    [X.sheaf.IsCoherentRing] (n : ℕ) :
     IsZero (((Coh.tor X (n + 1)).obj ((Coh.pushforward i).obj (𝟙_ Y.Coh))).obj
       ((Coh.pushforward j).obj (𝟙_ Z.Coh))) :=
   Coh.isZero_tor_of_isZero_derivedTor
@@ -191,30 +199,32 @@ theorem Coh.pullbackTorZeroPushforwardUnitIso_hom_hom [X.sheaf.IsCoherentRing] :
       (Modules.pullback k).map (((derivedTorZeroHom X.Modules).app
         ((Modules.pushforward i).obj (𝟙_ Y.Modules))).app
           ((Modules.pushforward j).obj (𝟙_ Z.Modules))) ≫
-        (Modules.pullbackTensorPushforwardUnitIso hp hq).hom :=
-  congrArg (fun f ↦ (Modules.pullback k).map f ≫ _) (Coh.torZeroIso_hom_app_app_hom _ _)
+        (Modules.pullbackTensorPushforwardUnitIso hp hq).hom := by
+  rw [Coh.pullbackTorZeroPushforwardUnitIso, Iso.trans_hom, ObjectProperty.FullSubcategory.comp_hom,
+    Functor.mapIso_hom, Coh.pullback_map_hom, Iso.app_hom, Iso.app_hom]
+  -- the direct images and the tensor product of coherent modules are by definition those of the
+  -- underlying `𝒪_X`-modules, and `ObjectProperty.isoMk` does not change the isomorphism
+  exact congrArg (fun f ↦ (Modules.pullback k).map f ≫ _) (Coh.torZeroIso_hom_app_app_hom _ _)
 
 include hp hq in
 /-- **The Tor class without higher Tor.** Let the structure sheaf of `X` be coherent, and let `W` be
 a locally noetherian formal scheme over `Y` and `Z`, for instance an open formal subscheme of
-`Y ∩ Z` if `X` is locally noetherian. If `Tor_n(i_* 𝒪_Y, j_* 𝒪_Z) = 0` for all `n > 0`, then the
-finite Tor class `∑ n ∈ s, (-1)ⁿ [Tor_n(i_* 𝒪_Y, j_* 𝒪_Z)]`, restricted to `W`, is `[𝒪_W]` in
-`K′₀(W)`, for every finite set `s` of degrees containing `0`. No finiteness of the dimension of `X`
-is needed. -/
+`Y ∩ Z` if `X` is locally noetherian. Let `s` be a finite set of degrees containing `0`. If
+`Tor_n(i_* 𝒪_Y, j_* 𝒪_Z) = 0` for all `n ≠ 0` in `s`, then the finite Tor class
+`∑ n ∈ s, (-1)ⁿ [Tor_n(i_* 𝒪_Y, j_* 𝒪_Z)]`, restricted to `W`, is `[𝒪_W]` in `K′₀(W)`. No finiteness
+of the dimension of `X` is needed. -/
 theorem sum_cohK0_of_pullback_tor_eq_of_tensorUnit [X.sheaf.IsCoherentRing] [W.IsLocallyNoetherian]
-    [EssentiallySmall.{w₁} W.Coh]
-    (hTor : ∀ n, IsZero (((derivedTor X.Modules (n + 1)).obj
+    [EssentiallySmall.{w₁} W.Coh] {s : Finset ℕ} (hs : 0 ∈ s)
+    (hTor : ∀ n ∈ s, n ≠ 0 → IsZero (((derivedTor X.Modules n).obj
       ((Modules.pushforward i).obj (𝟙_ Y.Modules))).obj
-        ((Modules.pushforward j).obj (𝟙_ Z.Modules))))
-    {s : Finset ℕ} (hs : 0 ∈ s) :
+        ((Modules.pushforward j).obj (𝟙_ Z.Modules)))) :
     ∑ n ∈ s, (-1 : ℤ) ^ n • (.of ((Coh.pullback k).obj (((Coh.tor X n).obj
       ((Coh.pushforward i).obj (𝟙_ Y.Coh))).obj ((Coh.pushforward j).obj (𝟙_ Z.Coh)))) : CohK0 W) =
       .of (𝟙_ W.Coh) := by
-  rw [Finset.sum_eq_single_of_mem 0 hs fun n _ hn ↦ ?_, pow_zero, one_smul,
+  rw [Finset.sum_eq_single_of_mem 0 hs fun n hns hn ↦ ?_, pow_zero, one_smul,
     AbelianK0.of_congr (Coh.pullbackTorZeroPushforwardUnitIso hp hq)]
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
-  have h0 : IsZero (((Coh.tor X (n + 1)).obj ((Coh.pushforward i).obj (𝟙_ Y.Coh))).obj
-      ((Coh.pushforward j).obj (𝟙_ Z.Coh))) := Coh.isZero_tor_of_isZero_derivedTor (hTor n)
+  have h0 : IsZero (((Coh.tor X n).obj ((Coh.pushforward i).obj (𝟙_ Y.Coh))).obj
+      ((Coh.pushforward j).obj (𝟙_ Z.Coh))) := Coh.isZero_tor_of_isZero_derivedTor (hTor n hns hn)
   rw [AbelianK0.of_eq_zero_of_isZero ((Coh.pullback k).map_isZero h0), smul_zero]
 
 variable [X.sheaf.IsCoherentRing] [IsClosedImmersion k] [X.IsRegular]
@@ -224,17 +234,18 @@ variable [X.sheaf.IsCoherentRing] [IsClosedImmersion k] [X.IsRegular]
 
 include hp hq in
 /-- **The derived intersection in the expected codimension.** Let `Y` and `Z` be noetherian closed
-formal subschemes of a regular formal scheme `X` of finite dimension, with intersection `W`. If at
-every point of `W` the formal subscheme `Z` is Cohen–Macaulay, `Y` is a regular immersion, and the
-codimension of `W` is the sum of those of `Y` and `Z`, then the class of the derived intersection of
-`Y` and `Z` is `[𝒪_W]`. -/
+formal subschemes, with intersection `W`, of a regular formal scheme `X` of finite dimension whose
+structure sheaf is coherent. If at every point of `W` the formal subscheme `Z` is Cohen–Macaulay,
+`Y` is a regular immersion, and the codimension of `W` is the sum of those of `Y` and `Z`, then the
+class of the derived intersection of `Y` and `Z` is `[𝒪_W]`. -/
 theorem derivedIntersectionClass_eq_of_tensorUnit (hX : X.dim < ⊤) (hW : ker k ≤ ker i ⊔ ker j)
     (hi : ∀ w, IsRegularImmersionAt i (p.hom.base w))
     (hd : ∀ w, localCodim i (p.hom.base w) + localCodim j (q.hom.base w) ≤ localCodim k w) :
     derivedIntersectionClass hX i j k hW = (.of (𝟙_ W.Coh) : CohK0 W) := by
   have hTor := isZero_derivedTor_succ_pushforward_unit hp hq hW hi hd
   rw [derivedIntersectionClass_eq_sum hX i j k hW (s := {0}) fun n hn ↦ ?_]
-  · exact sum_cohK0_of_pullback_tor_eq_of_tensorUnit hp hq hTor (Finset.mem_singleton_self 0)
+  · exact sum_cohK0_of_pullback_tor_eq_of_tensorUnit hp hq (Finset.mem_singleton_self 0)
+      fun n hn h0 ↦ (h0 (Finset.mem_singleton.1 hn)).elim
   · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Finset.notMem_singleton.1 hn)
     exact hTor n
 

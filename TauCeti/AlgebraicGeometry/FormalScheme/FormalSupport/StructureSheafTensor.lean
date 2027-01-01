@@ -11,7 +11,8 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.ClosedImmersion
 /-!
 # The structure sheaf of an intersection of closed formal subschemes
 
-Let `i : Y ⟶ X` and `j : Z ⟶ X` be closed immersions of formal schemes. The structure maps
+Let `i : Y ⟶ X` and `j : Z ⟶ X` be closed immersions of formal schemes; that their ideal sheaves
+are of finite type is not needed. The structure maps
 `𝒪_X ⟶ i_* 𝒪_Y` and `𝒪_X ⟶ j_* 𝒪_Z` give a morphism `𝒪_X ⟶ i_* 𝒪_Y ⊗ j_* 𝒪_Z`
 (`TauCeti.FormalScheme.Modules.unitToTensorPushforward`). It becomes an isomorphism after inverse
 image along every morphism `k : W ⟶ X` that factors through both `Y` and `Z`, so
@@ -51,7 +52,7 @@ public section
 
 universe u
 
-open CategoryTheory Limits MonoidalCategory
+open CategoryTheory Limits MonoidalCategory AlgebraicGeometry
 
 namespace TauCeti.FormalScheme.Modules
 
@@ -70,7 +71,8 @@ variable {i j} {p : W ⟶ Y} {q : W ⟶ Z} {k : W ⟶ X}
 
 section
 
-variable [IsClosedImmersion i] [IsClosedImmersion j] (hp : p ≫ i = k) (hq : q ≫ j = k)
+variable [LocallyRingedSpace.IsClosedImmersion i.hom] [LocallyRingedSpace.IsClosedImmersion j.hom]
+  (hp : p ≫ i = k) (hq : q ≫ j = k)
 
 include hp hq in
 /-- If `k` factors through `Y` and `Z`, the inverse image along `k` of the morphism
@@ -103,7 +105,7 @@ end
 
 section Intersection
 
-variable [IsClosedImmersion k]
+variable [LocallyRingedSpace.IsClosedImmersion k.hom]
   (hW : IdealSheafData.ker k ≤ IdealSheafData.ker i ⊔ IdealSheafData.ker j)
 
 include hW in
@@ -120,7 +122,8 @@ theorem isIso_unit_app_tensor_pushforward (F : Y.Modules) (G : Z.Modules) :
         (SheafOfModules.annihilator_le_annihilator_tensorObj_right (R := X.sheaf) _ _))))
   exact (pullbackPushforwardAdjunction k).isIso_unit_app_of_iso hmem.getIso.symm
 
-variable [IsClosedImmersion i] [IsClosedImmersion j] (hp : p ≫ i = k) (hq : q ≫ j = k)
+variable [LocallyRingedSpace.IsClosedImmersion i.hom] [LocallyRingedSpace.IsClosedImmersion j.hom]
+  (hp : p ≫ i = k) (hq : q ≫ j = k)
 
 /-- **The structure sheaf of an intersection.** For closed formal subschemes `Y` and `Z` of `X` with
 intersection `W`, the tensor product `i_* 𝒪_Y ⊗ j_* 𝒪_Z` is the structure sheaf of `W`. -/
@@ -138,11 +141,12 @@ theorem unitToTensorPushforward_comp_tensorPushforwardUnitIso_hom :
     unitToTensorPushforward i j ≫ (tensorPushforwardUnitIso hW hp hq).hom =
       unitToPushforwardObjUnit k := by
   have hn := (pullbackPushforwardAdjunction k).unit.naturality (unitToTensorPushforward i j)
-  dsimp at hn
-  rw [← homEquiv_pullbackObjUnitIso_hom, Adjunction.homEquiv_unit, tensorPushforwardUnitIso]
-  dsimp
-  rw [reassoc_of% hn, ← Functor.map_comp,
+  rw [Functor.id_map, Functor.comp_map] at hn
+  rw [← homEquiv_pullbackObjUnitIso_hom, Adjunction.homEquiv_unit, tensorPushforwardUnitIso,
+    Iso.trans_hom, asIso_hom, Functor.mapIso_hom, reassoc_of% hn, ← Functor.map_comp,
     map_unitToTensorPushforward_comp_pullbackTensorPushforwardUnitIso_hom]
+  -- the unit object `𝟙_ X.Modules` is by definition the unit module `𝒪_X`
+  rfl
 
 end Intersection
 

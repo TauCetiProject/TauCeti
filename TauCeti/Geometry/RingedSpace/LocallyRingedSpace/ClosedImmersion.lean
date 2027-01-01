@@ -75,6 +75,24 @@ instance comp (f : X ⟶ Y) (g : Y ⟶ Z) [IsClosedImmersion f] [IsClosedImmersi
     rw [stalkMap_comp]
     exact (stalkMap_surjective f x).comp (stalkMap_surjective g (f.base x))
 
+/-- If `f ≫ g` is a closed immersion and `g` is an embedding on points, then `f` is a closed
+immersion. -/
+theorem of_comp_of_isEmbedding (f : X ⟶ Y) (g : Y ⟶ Z) (hg : Topology.IsEmbedding g.base)
+    [IsClosedImmersion (f ≫ g)] : IsClosedImmersion f where
+  isClosedEmbedding := by
+    have h := isClosedEmbedding (f ≫ g)
+    rw [comp_base, TopCat.coe_comp] at h
+    exact .of_comp hg h
+  stalkMap_surjective x := by
+    have h := stalkMap_surjective (f ≫ g) x
+    rw [stalkMap_comp] at h
+    exact .of_comp (g := g.stalkMap (f.base x)) h
+
+/-- If `g` and `f ≫ g` are closed immersions, so is `f`. -/
+theorem of_comp (f : X ⟶ Y) (g : Y ⟶ Z) [IsClosedImmersion g] [IsClosedImmersion (f ≫ g)] :
+    IsClosedImmersion f :=
+  .of_comp_of_isEmbedding f g (isClosedEmbedding g).isEmbedding
+
 /-- The inclusion of the closed subspace cut out by an ideal sheaf is a closed immersion. -/
 instance closedSubspaceι (𝒥 : (SheafOfModules.unit (ringCatSheaf X.sheaf)).Submodule) :
     IsClosedImmersion (X.closedSubspaceι 𝒥) where
