@@ -123,6 +123,56 @@ theorem overMapRestrictionSquareIso_def {P : C} {fst : P ⟶ X} {snd : P ⟶ Y}
         (overMapCompIso R snd g).symm :=
   (rfl)
 
+/-- On sections, transport of restriction along an equality of morphisms is the presheaf
+restriction map of the induced comparison of slice functors. -/
+private theorem eqToHom_overMap_app_val_app {k k' : X ⟶ Z} (e : k = k')
+    (M : SheafOfModules.{v} (R.over Z)) (U : (Over X)ᵒᵖ)
+    (x : M.val.obj (Opposite.op ((Over.map k).obj U.unop))) :
+    ((eqToHom (congrArg (overMap.{v} R) e)).app M).val.app U x =
+      M.val.presheaf.map ((Over.mapCongr k' k e.symm).hom.app U.unop).op x := by
+  subst e
+  rw [eqToHom_refl, Over.mapCongr_rfl]
+  -- Both sides are now components of identity transformations; the left one fixes `x`.
+  exact (ConcreteCategory.congr_hom (M.val.presheaf.map_id _) x).symm
+
+/-- The hom of the restriction square isomorphism on sections. -/
+@[simp]
+theorem overMapRestrictionSquareIso_hom_app_val_app {P : C} {fst : P ⟶ X} {snd : P ⟶ Y}
+    {f : X ⟶ Z} {g : Y ⟶ Z} (w : fst ≫ f = snd ≫ g)
+    (M : SheafOfModules.{v} (R.over Z)) (U : (Over P)ᵒᵖ)
+    (x : M.val.obj (Opposite.op ((Over.map fst ⋙ Over.map f).obj U.unop))) :
+    (dsimp% ((overMapRestrictionSquareIso R w).hom.app M).val.app U x) =
+      M.val.map ((Over.mapComp snd g).inv.app U.unop ≫
+        (Over.mapCongr (snd ≫ g) (fst ≫ f) w.symm).hom.app U.unop ≫
+        (Over.mapComp fst f).hom.app U.unop).op x := by
+  -- The action of `M` on sections is that of its underlying presheaf of abelian groups.
+  change _ = M.val.presheaf.map _ x
+  rw [overMapRestrictionSquareIso_def, op_comp, op_comp, Functor.map_comp, Functor.map_comp]
+  -- By definition, the hom of the composite isomorphism applies its three components
+  -- successively to a section, so each formula rewrites the outermost remaining component.
+  refine (overMapCompIso_inv_app_val_app R snd g M U _).trans (congrArg _ ?_)
+  refine (eqToHom_overMap_app_val_app R w M U _).trans (congrArg _ ?_)
+  exact overMapCompIso_hom_app_val_app R fst f M U x
+
+/-- The inverse of the restriction square isomorphism on sections. -/
+@[simp]
+theorem overMapRestrictionSquareIso_inv_app_val_app {P : C} {fst : P ⟶ X} {snd : P ⟶ Y}
+    {f : X ⟶ Z} {g : Y ⟶ Z} (w : fst ≫ f = snd ≫ g)
+    (M : SheafOfModules.{v} (R.over Z)) (U : (Over P)ᵒᵖ)
+    (x : M.val.obj (Opposite.op ((Over.map snd ⋙ Over.map g).obj U.unop))) :
+    (dsimp% ((overMapRestrictionSquareIso R w).inv.app M).val.app U x) =
+      M.val.map ((Over.mapComp fst f).inv.app U.unop ≫
+        (Over.mapCongr (fst ≫ f) (snd ≫ g) w).hom.app U.unop ≫
+        (Over.mapComp snd g).hom.app U.unop).op x := by
+  -- The action of `M` on sections is that of its underlying presheaf of abelian groups.
+  change _ = M.val.presheaf.map _ x
+  rw [overMapRestrictionSquareIso_def, op_comp, op_comp, Functor.map_comp, Functor.map_comp]
+  -- By definition, the inverse of the composite isomorphism applies its three components
+  -- successively to a section, so each formula rewrites the outermost remaining component.
+  refine (overMapCompIso_inv_app_val_app R fst f M U _).trans (congrArg _ ?_)
+  refine (eqToHom_overMap_app_val_app R w.symm M U _).trans (congrArg _ ?_)
+  exact overMapCompIso_hom_app_val_app R snd g M U x
+
 /-- The hom of the identity comparison on sections. -/
 @[simp]
 theorem overMapIdIso_hom_app_val_app (X : C)

@@ -101,44 +101,14 @@ theorem overMapExtensionByZeroIso_unit (sq : IsPullback fst snd f g)
   unit_conjugateEquiv_symm (a.comp (overMapPushforwardAdj R g))
     ((overMapPushforwardAdj R fst).comp b) (overMapOverPullbackIso R sq).inv M
 
-omit [HasPullbacks C] in
-/-- On sections, transport of restriction along an equality of morphisms is the presheaf
-restriction map of the induced comparison of slice functors. -/
-private theorem eqToHom_overMap_app_val_app {k k' : P ⟶ Z} (e : k = k')
-    (M : SheafOfModules.{v} (R.over Z)) (U : (Over P)ᵒᵖ)
-    (x : M.val.obj (Opposite.op ((Over.map k).obj U.unop))) :
-    ((eqToHom (congrArg (overMap.{v} R) e)).app M).val.app U x =
-      M.val.presheaf.map ((Over.mapCongr k' k e.symm).hom.app U.unop).op x := by
-  subst e
-  exact (ConcreteCategory.congr_hom (M.val.presheaf.map_id _) x).symm
-
-omit [HasPullbacks C] in
-/-- On sections, the restriction square is the presheaf restriction map of the comparison of
-the two composite slice functors. -/
-private theorem overMapRestrictionSquareIso_hom_app_val_app (w : fst ≫ f = snd ≫ g)
-    (M : SheafOfModules.{v} (R.over Z)) (U : (Over P)ᵒᵖ)
-    (x : M.val.obj (Opposite.op ((Over.map fst ⋙ Over.map f).obj U.unop))) :
-    ((overMapRestrictionSquareIso.{u, v} R w).hom.app M).val.app U x =
-      M.val.presheaf.map ((Over.mapComp snd g).inv.app U.unop ≫
-        (Over.mapCongr (snd ≫ g) (fst ≫ f) w.symm).hom.app U.unop ≫
-        (Over.mapComp fst f).hom.app U.unop).op x := by
-  rw [overMapRestrictionSquareIso_def, op_comp, op_comp, Functor.map_comp, Functor.map_comp]
-  refine (overMapCompIso_inv_app_val_app R snd g M U _).trans (congrArg _ ?_)
-  refine (eqToHom_overMap_app_val_app R w M U _).trans (congrArg _ ?_)
-  exact overMapCompIso_hom_app_val_app R fst f M U x
-
-/-- The comparison of pullback functors on slices is compatible with the counits of the
-adjunctions between composition and pullback. -/
-private theorem map_overPullbackCompMapIso_hom_app_comp_counit (sq : IsPullback fst snd f g)
-    (U : Over X) :
-    (Over.map g).map (sq.overPullbackCompMapIso.hom.app U) ≫
-        (Over.mapPullbackAdj g).counit.app ((Over.map f).obj U) =
-      ((Over.mapComp snd g).inv.app ((Over.pullback fst).obj U) ≫
-        (Over.mapCongr (snd ≫ g) (fst ≫ f) sq.w.symm).hom.app ((Over.pullback fst).obj U) ≫
-        (Over.mapComp fst f).hom.app ((Over.pullback fst).obj U)) ≫
-        (Over.map f).map ((Over.mapPullbackAdj fst).counit.app U) := by
-  apply Over.OverMorphism.ext
-  simp [sq.overPullbackCompMapIso_hom_app_left_fst]
+/-- On sections, the unit of the adjunction between restriction and direct image is the presheaf
+restriction map of the counit of the adjunction between composition and pullback. -/
+private theorem overMapPushforwardAdj_unit_app_val_app (f : X ⟶ Z)
+    (M : SheafOfModules.{v} (R.over Z)) (U : (Over Z)ᵒᵖ) (x : M.val.obj U) :
+    dsimp% ((overMapPushforwardAdj R f).unit.app M).val.app U x =
+      M.val.map ((Over.mapPullbackAdj f).counit.app U.unop).op x := by
+  unfold overMapPushforwardAdj
+  exact pushforwardPushforwardAdj_unit_app_val_app ..
 
 /-- An equality of composites gives an equality of iterated presheaf restriction maps. -/
 private theorem presheaf_map_map_eq {D : Type*} [Category* D] (F : Dᵒᵖ ⥤ Ab) {A B B' E : D}
@@ -147,6 +117,21 @@ private theorem presheaf_map_map_eq {D : Type*} [Category* D] (F : Dᵒᵖ ⥤ A
     F.map a.op (F.map b.op x) = F.map c.op (F.map d.op x) := by
   rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, ← F.map_comp, ← F.map_comp,
     ← op_comp, ← op_comp, h]
+
+/-- On sections over `U`, the restriction maps along the counit for `g` and the comparison of
+pullback functors compose to those along the counit for `fst` and the square. -/
+private theorem map_overPullbackCompMapIso_map_counit_apply (sq : IsPullback fst snd f g)
+    (M : SheafOfModules.{v} (R.over Z)) (U : (Over X)ᵒᵖ)
+    (x : M.val.obj (Opposite.op ((Over.map f).obj U.unop))) :
+    ((overMap R g).obj M).val.map (sq.overPullbackCompMapIso.hom.app U.unop).op
+        (M.val.map ((Over.mapPullbackAdj g).counit.app ((Over.map f).obj U.unop)).op x) =
+      M.val.map ((Over.mapComp snd g).inv.app ((Over.pullback fst).obj U.unop) ≫
+          (Over.mapCongr (snd ≫ g) (fst ≫ f) sq.w.symm).hom.app ((Over.pullback fst).obj U.unop) ≫
+          (Over.mapComp fst f).hom.app ((Over.pullback fst).obj U.unop)).op
+        (((overMap R f).obj M).val.map ((Over.mapPullbackAdj fst).counit.app U.unop).op x) :=
+  -- By definition, `overMap R f` restricts `M` along the image of a morphism under `Over.map f`.
+  presheaf_map_map_eq M.val.presheaf
+    (sq.map_overPullbackCompMapIso_hom_app_comp_counit U.unop) x
 
 /-- The mate, under the adjunctions between restriction and direct image, of the restriction
 square of a pullback square is the inverse of the comparison of direct images. -/
@@ -157,11 +142,20 @@ theorem mateEquiv_overMapRestrictionSquareIso_hom (sq : IsPullback fst snd f g) 
   refine (Adjunction.mateEquiv_eq_iff_unit _ _ _ _).mpr fun M ↦ ?_
   apply SheafOfModules.hom_ext
   ext U x
+  -- By definition, a composite of morphisms of module sheaves applies its factors successively
+  -- to a section. So the left side is the comparison applied to the unit for `g`.
   refine (overMapOverPullbackIso_inv_app_val_app R sq ((overMap R g).obj M) U _).trans ?_
-  refine Eq.trans ?_ (overMapRestrictionSquareIso_hom_app_val_app R sq.w M
-    (Opposite.op ((Over.pullback fst).obj U.unop)) _).symm
-  exact presheaf_map_map_eq M.val.presheaf
-    (map_overPullbackCompMapIso_hom_app_comp_counit sq U.unop) x
+  refine (congrArg (((overMap R g).obj M).val.map (sq.overPullbackCompMapIso.hom.app U.unop).op)
+    (overMapPushforwardAdj_unit_app_val_app R g M
+      (Opposite.op ((Over.map f).obj U.unop)) x)).trans ?_
+  refine (map_overPullbackCompMapIso_map_counit_apply R sq M U x).trans (Eq.symm ?_)
+  -- On the other side, the unit for `fst` is the restriction map of its counit.
+  refine (congrArg (((overPullback R fst).map
+    ((overMapRestrictionSquareIso R sq.w).hom.app M)).val.app U)
+    (overMapPushforwardAdj_unit_app_val_app R fst ((overMap R f).obj M) U x)).trans ?_
+  -- The direct image along `fst` evaluates the restriction square at the image of `U`.
+  exact overMapRestrictionSquareIso_hom_app_val_app R sq.w M
+    (Opposite.op ((Over.pullback fst).obj U.unop)) _
 
 /-- The mate of base change for extension by zero is the restriction square. -/
 theorem overMapExtensionByZeroIso_mate (sq : IsPullback fst snd f g) :
@@ -169,7 +163,7 @@ theorem overMapExtensionByZeroIso_mate (sq : IsPullback fst snd f g) :
       (overMapRestrictionSquareIso R sq.w).hom := by
   apply (mateEquiv a b).eq_symm_apply.mp
   rw [(mateEquiv _ _).eq_symm_apply.mpr (mateEquiv_overMapRestrictionSquareIso_hom R sq),
-    iterated_mateEquiv_conjugateEquiv_symm]
-  rfl
+    iterated_mateEquiv_conjugateEquiv_symm, overMapExtensionByZeroIso,
+    conjugateIsoEquiv_symm_apply_hom, Iso.symm_hom]
 
 end CategoryTheory.Sheaf
