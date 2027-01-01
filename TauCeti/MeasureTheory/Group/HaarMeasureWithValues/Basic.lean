@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import Mathlib.Algebra.Group.Pointwise.Set.Card
 import TauCeti.GroupTheory.Coset.Card
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
 # Haar measures with values in a ring
@@ -472,17 +473,11 @@ theorem exists_apply_eq_one_of_isClosed (hG : HasCofinalUnitProOrder A G) {H : S
     ∃ (μ : HaarMeasureWithValues A H) (U : OpenSubgroup H) (hU : IsCompact (U : Set H)),
       μ (U.toCompactOpens hU) = 1 := by
   obtain ⟨K, hKc, hK, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
-  -- The open subgroups of `K` form a neighbourhood basis of `1`, so `K ∩ H` inherits the condition
-  -- on the pro-order.
-  have h := hK.subgroup_of_forall_mem_nhds_one (fun _ hs ↦
-    ((hG.openSubgroup K).exists_openSubgroup_subset hs).imp fun _ h ↦ h.2.2)
-      ((K.toSubgroup ⊓ H).subgroupOf K)
-  replace h := (Subgroup.hasUnitProOrder_subgroupOf_iff inf_le_right).2
-    ((Subgroup.hasUnitProOrder_subgroupOf_iff (inf_le_left : K.toSubgroup ⊓ H ≤ K)).1 h)
-  rw [Subgroup.inf_subgroupOf_right] at h
+  have := hG.nonarchimedeanGroup
+  have : NonarchimedeanGroup K := inferInstanceAs (NonarchimedeanGroup K.toSubgroup)
   exact ⟨.normalized A (K.comap H.subtype continuous_subtypeVal)
-    (OpenSubgroup.isCompact_comap_subtype hKc hH) h, _, _, normalized_apply_self _ _⟩
+    (OpenSubgroup.isCompact_comap_subtype hKc hH) (hK.comap hKc (f := H.subtype) .subtypeVal),
+      _, _, normalized_apply_self _ _⟩
 
 /-- **Uniqueness of `A`-valued Haar measures.** Every `A`-valued Haar measure is the normalised
 measure multiplied on the right by its volume of `U₀`. -/

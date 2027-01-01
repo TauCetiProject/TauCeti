@@ -33,7 +33,8 @@ which its conjugation exchanges the two entries.
 * `TauCeti.hasOpenBigCell_gl2WeylElement`: the open big cell of `GL₂(F)`, and
   `TauCeti.hasOpenBigCell_glTitsSystem_one_standardParabolic_empty`, the same for `B` as the
   standard parabolic subgroup `P_∅` of the Tits system.
-* `TauCeti.isClosed_glTitsSystem_one_standardParabolic_empty`: the instance that `P_∅` is closed.
+* `TauCeti.isClosed_glTitsSystem_standardParabolic_empty`: the instance that `P_∅` is closed in
+  `GLₙ₊₁(F)`.
 * `TauCeti.gl2WeylConj_gl2WeylConj`: conjugation by the Weyl element is an involution.
 -/
 
@@ -92,17 +93,17 @@ theorem hasOpenBigCell_glTitsSystem_one_standardParabolic_empty :
       (unitriangularSubgroup (id : Fin 2 → Fin 2) F) (GL2WeylElement F) := by
   have h := hasOpenBigCell_gl2WeylElement (F := F)
   rw [blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id] at h
-  rwa [glTitsSystem_one_standardParabolic_empty]
+  rwa [glTitsSystem_standardParabolic_empty]
 
 end BigCell
 
-/-- The upper triangular subgroup of `GL₂(F)`, as the standard parabolic subgroup `P_∅` of the Tits
-system, is closed. So the projective line `GL₂(F) ⧸ P_∅` is Hausdorff. -/
-instance isClosed_glTitsSystem_one_standardParabolic_empty (F : Type*) [Field F]
-    [TopologicalSpace F] [T1Space F] :
-    IsClosed ((glTitsSystem F 1).standardParabolic ∅ : Set (GL (Fin 2) F)) := by
-  rw [glTitsSystem_one_standardParabolic_empty]
-  exact isClosed_upperTriangularGroup (Fin 2) F
+/-- The upper triangular subgroup of `GLₙ₊₁(F)`, as the standard parabolic subgroup `P_∅` of the
+Tits system, is closed. -/
+instance isClosed_glTitsSystem_standardParabolic_empty (F : Type*) [Field F] [TopologicalSpace F]
+    [T1Space F] (n : ℕ) :
+    IsClosed ((glTitsSystem F n).standardParabolic ∅ : Set (GL (Fin (n + 1)) F)) := by
+  rw [glTitsSystem_standardParabolic_empty]
+  exact isClosed_upperTriangularGroup (Fin (n + 1)) F
 
 section WeylConj
 

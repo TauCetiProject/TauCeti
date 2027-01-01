@@ -27,7 +27,8 @@ group of order two.
 
 * `Subgroup.HasOpenBigCell.mul_mul_inj`: the factorization `p * w * n` is unique.
 * `Subgroup.HasOpenBigCell.le`: the subgroup `N` is contained in `P`.
-* `Subgroup.HasOpenBigCell.isClosed`: the subgroup `P` is closed.
+* `Subgroup.HasOpenBigCell.isClosed`, `Subgroup.HasOpenBigCell.t2Space`: the subgroup `P` is closed,
+  and `N` is Hausdorff.
 * `Subgroup.HasOpenBigCell.isOpenEmbedding_mk_inv`, `Subgroup.HasOpenBigCell.range_mk_inv`:
   `n ↦ (w * n)⁻¹ P` is an open embedding of `N` in `G ⧸ P`, whose range is the complement of the
   base point `P`.
@@ -94,6 +95,13 @@ theorem isOpenEmbedding_mk_inv [IsTopologicalGroup G] :
         (Homeomorph.Set.univ N).symm.isOpenEmbedding using 1
   exact funext fun n ↦
     (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel_mk P (w * n : G)).symm
+
+/-- The group `N` is Hausdorff, since it embeds into the quotient of `G` by the closed
+subgroup `P`. -/
+theorem t2Space [IsTopologicalGroup G] : T2Space N :=
+  have : T1Space (G ⧸ P) := QuotientGroup.t1Space_iff.2 h.isClosed
+  have : T1Space N := h.isOpenEmbedding_mk_inv.isEmbedding.t1Space
+  inferInstance
 
 /-- The cosets `(w * n)⁻¹ P` for `n` in `N` are all the cosets other than `P` itself. -/
 theorem range_mk_inv :
