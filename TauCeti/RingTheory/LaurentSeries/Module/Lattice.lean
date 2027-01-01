@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.RingTheory.PowerSeries.PiTopology
+import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.Topology.Algebra.OpenMapping.Complete
 
 /-!
 # Power-series lattices in module-valued Laurent series
@@ -27,6 +29,9 @@ For the topology in which the lattices form a basis of neighbourhoods of zero, `
 `X`-adic topology is an open topological subspace of `HahnModule ℤ R R`
 (`HahnModule.isOpenEmbedding_of_coe_powerSeries`). So every continuous action of `R⸨X⸩`
 restricts to a continuous action of `R⟦X⟧` (`Continuous.continuousSMul_compHom_ofPowerSeries`).
+A continuous `R⸨X⸩`-linear map out of `HahnModule ℤ R V` to a Hausdorff module is open as soon as
+the closure of the image of one lattice is a neighbourhood of zero
+(`LinearMap.isOpenMap_of_closure_image_lattice_mem_nhds`).
 -/
 
 public section
@@ -428,6 +433,25 @@ theorem _root_.Continuous.continuousSMul_compHom_ofPowerSeries {M : Type*}
   letI := MulAction.compHom M (HahnSeries.ofPowerSeries ℤ R).toMonoidHom
   ⟨(hc.comp (isOpenEmbedding_of_coe_powerSeries.continuous.prodMap continuous_id)).congr fun p ↦ by
     simp [MulAction.compHom_smul_def]⟩
+
+/-- **An open mapping criterion for module-valued Laurent series.** A continuous `R⸨X⸩`-linear map
+from `V((t))` to a Hausdorff topological group on which each Laurent series acts continuously is
+open if the closure of the image of a single lattice is a neighbourhood of zero. -/
+theorem _root_.LinearMap.isOpenMap_of_closure_image_lattice_mem_nhds {V M : Type*} [AddCommGroup V]
+    [Module R V] [AddCommGroup M] [Module R⸨X⸩ M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+    [T2Space M] [ContinuousConstSMul R⸨X⸩ M] (p : HahnModule ℤ R V →ₗ[R⸨X⸩] M) (hp : Continuous p)
+    {b : ℤ} (h : closure (p '' lattice R V b) ∈ 𝓝 0) : IsOpenMap p := by
+  refine TauCeti.isOpenMap_of_closure_image_mem_nhds p hp.continuousAt fun W hW ↦ ?_
+  obtain ⟨a, -, ha⟩ := (hasBasis_nhds_zero_lattice R V).mem_iff.mp hW
+  -- Multiplication by `Xᵃ⁻ᵇ` moves the given neighbourhood into the closure of `p (tᵃ V⟦t⟧)`.
+  let u : R⸨X⸩ˣ := TauCeti.LaurentSeries.unitX ^ (a - b)
+  have hu : u • closure (p '' lattice R V b) ∈ 𝓝 0 := by simpa using smul_mem_nhds_smul u h
+  refine mem_of_superset hu ?_
+  rintro _ ⟨x, hx, rfl⟩
+  refine map_mem_closure (continuous_const_smul u) hx ?_
+  rintro _ ⟨y, hy, rfl⟩
+  refine ⟨(HahnSeries.single (a - b) 1 : R⸨X⸩) • y, ha ?_, by simp [u]⟩
+  simpa using (single_smul_mem_lattice_iff (a - b) b y).mpr hy
 
 end Topology
 

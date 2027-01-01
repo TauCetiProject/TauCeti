@@ -24,7 +24,7 @@ linearized operator in a chart with uniform coefficients is an isomorphism
 (`TauCeti.SmoothTwoForm.HasBijectiveFloerLinearization`). For `J` compatible with `σ`, such a
 solution with nondegenerate contractible orbits has a chart in which, for a smooth torsion-free
 connection and `2 ≤ p < ∞`, it is enough that the operator is onto
-(`exists_isFloerPairOfPantsChart_hasBijectiveFloerLinearization_of_surjective_of_index_eq_zero`
+(`exists_isFloerChart_hasBijectiveFloerLinearization_of_surjective_of_index_eq_zero`
 in the namespace `TauCeti.SmoothTwoForm.IsFloerPairOfPants`). The solutions of class `A` then form
 a discrete subset of `C(S, M)`, in every closed symplectic manifold. In the monotone case, under the
 hypotheses on the indices above, the solutions of index `0` with given orbits all have the same
@@ -94,7 +94,8 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   (κ : ∀ q, OrbitCapClass a c (x q)) (A : SphericalPeriodGroup a c)
   (hreg : ∀ ⦃u : ℝ × ℝ → M⦄
     (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u),
-    hu.index hσ hc hHs κ = 0 → hu.productClass κ = A → HasBijectiveFloerLinearization F σ K J u)
+    hu.index hσ hc hHs κ = 0 → hu.productClass κ = A →
+      HasBijectiveFloerLinearization F σ thricePuncturedSphereReal cylindricalWeight K J u)
 
 include ha hK hKH hH hJ hJt hJe hnd hreg
 
@@ -109,8 +110,9 @@ theorem isDiscrete_rigidFloerPairOfPantsSpace :
   rw [isDiscrete_iff_forall_mem_exists_isOpen]
   intro f hfA
   obtain ⟨u, hu, hu₀, huA, hf⟩ := mem_rigidFloerPairOfPantsSpace.1 hfA
-  obtain ⟨U, hU, hUo, hfU⟩ := eventually_nhds_iff.1 ((hreg hu hu₀ huA).eventually_nhds_eq hu
-    hσ.isNondegenerate ha hK hKH hH hHs hJ hJt hJe hnd κ hf)
+  obtain ⟨U, hU, hUo, hfU⟩ := eventually_nhds_iff.1 ((hreg hu hu₀ huA)
+    |>.eventually_nhds_isFloerPairOfPants_eq hu hσ.isNondegenerate ha hK hKH hH hHs hJ hJt hJe
+      hnd κ hf)
   refine ⟨U, hUo, subset_antisymm ?_ (singleton_subset_iff.2 ⟨hfU, hfA⟩)⟩
   rintro g ⟨hgU, hgA⟩
   obtain ⟨v, hv, -, hvA, hg⟩ := mem_rigidFloerPairOfPantsSpace.1 hgA

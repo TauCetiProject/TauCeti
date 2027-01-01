@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Topology
-public import TauCeti.NumberTheory.Padics.MirabolicPsiModule.Restriction
+public import TauCeti.NumberTheory.Padics.Measure.Clopen.Basic
 public import TauCeti.NumberTheory.Padics.Measure.PhiPsi
+public import TauCeti.NumberTheory.Padics.MirabolicPsiModule.ClopenQp
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.NumberTheory.Padics.QuotientTower
 
 /-!
 # Measures on `ℤ_p` as a `(P(ℤ_p), φ, ψ)`-module
@@ -46,6 +48,10 @@ identity. So measures form a `(P(ℤ_p), φ, ψ)`-module, whose abstract restric
   classes modulo `p` partition the identity, `∑_{i < p} u(i) φ ψ u(-i) = id`.
 * `AbstractMeasure.resBall_mirabolicPhiPsiModule`: `Res_{a + pⁿℤ_p}` is restriction of measures
   to the residue class of `a` modulo `pⁿ`.
+* `TopologicalSpace.Clopens.resClopen_mirabolicPhiPsiModule`: for a clopen subset `U` of `ℤ_p`, the
+  abstract `Res_U` is restriction of measures to `U`, extended by zero.
+* `TopologicalSpace.Clopens.resQp_diracQp`: for a clopen subset `U` of `ℚ_p`, `Res_U` keeps the
+  Dirac measure at `x` if `x ∈ U`, and kills it otherwise.
 * `AbstractMeasure.boxtimesRep_diracQp`: `g ∈ P(ℚ_p)` sends the Dirac measure at `x` to the
   Dirac measure at `g • x`.
 
@@ -232,6 +238,47 @@ theorem resBall_mirabolicPhiPsiModule (n : ℕ) (a : ℤ_[p]) :
     mirabolicPhiPsiModule_toMirabolicPsiModule, mirabolicPsiModule_ψ, mirabolicPsiModule_ρ,
     phiMeasure_pow_psiMeasure_pow, affineRep_restrictResidue_zero_affineRep]
 
+/-- **On measures, `Res_U` is restriction of measures to the clopen subset `U` of `ℤ_p`**,
+extended by zero to `ℤ_p`. -/
+theorem _root_.TopologicalSpace.Clopens.resClopen_mirabolicPhiPsiModule
+    (U : TopologicalSpace.Clopens ℤ_[p]) (μ : D(ℤ_[p], R)) :
+    (mirabolicPhiPsiModule p R).resClopen U μ =
+      map (subtypeVal (U : Set ℤ_[p])) (restrictClopen U μ) := by
+  classical
+  obtain ⟨n, hn⟩ := U.exists_forall_mem_of_toZModPow_eq
+  have hU := hn n le_rfl
+  -- It suffices to compare the two sides on measures supported on a residue class of depth `n`.
+  refine LinearMap.congr_fun ((mirabolicPhiPsiModule p R).linearMap_ext_resBall n
+    (g := map (subtypeVal (U : Set ℤ_[p])) ∘ₗ restrictClopen U) fun a ν ↦ ?_) μ
+  rw [MirabolicPhiPsiModule.resClopen_resBall_apply _ fun b hb ↦ ⟨hU b a hb, hU a b hb.symm⟩,
+    resBall_mirabolicPhiPsiModule]
+  ext f
+  rw [LinearMap.comp_apply, map_subtype_restrictClopen_apply, restrictResidue_apply]
+  have hind : fiberIndicator (R := R) ⟨PadicInt.toZModPow n, PadicInt.continuous_toZModPow n⟩
+        (PadicInt.toZModPow n a) * ((LocallyConstant.charFn R U.isClopen : C(ℤ_[p], R)) * f) =
+      if a ∈ U then fiberIndicator ⟨PadicInt.toZModPow n, PadicInt.continuous_toZModPow n⟩
+        (PadicInt.toZModPow n a) * f else 0 := by
+    ext x
+    have hx (h : PadicInt.toZModPow n x = PadicInt.toZModPow n a) : x ∈ U ↔ a ∈ U :=
+      ⟨hU _ _ h, hU _ _ h.symm⟩
+    by_cases h : PadicInt.toZModPow n x = PadicInt.toZModPow n a <;> by_cases ha : a ∈ U <;>
+      simp [fiberIndicator_apply, LocallyConstant.charFn, h, ha, hx]
+  rw [hind]
+  split_ifs
+  · rw [restrictResidue_apply]
+  · rw [map_zero, ← coe_toCLMEquiv, map_zero, _root_.zero_apply]
+
+open scoped Classical in
+/-- Restriction to `U` keeps the Dirac measure at `x ∈ ℤ_p` if `x ∈ U`, and kills it otherwise. -/
+@[simp]
+theorem _root_.TopologicalSpace.Clopens.resClopen_dirac (U : TopologicalSpace.Clopens ℤ_[p])
+    (x : ℤ_[p]) :
+    (mirabolicPhiPsiModule p R).resClopen U (dirac R x) = if x ∈ U then dirac R x else 0 := by
+  rw [U.resClopen_mirabolicPhiPsiModule]
+  split_ifs with hx
+  · rw [restrictClopen_dirac_mem U hx, map_dirac, subtypeVal_apply]
+  · rw [restrictClopen_dirac_not_mem U hx, map_zero]
+
 /-! ### Dirac measures on `ℚ_p` -/
 
 variable (R) in
@@ -320,5 +367,28 @@ theorem boxtimesRep_diracQp (g : AffineGroup ℚ_[p]) (x : ℚ_[p]) :
     simpa [AffineGroup.smul_def] using hsmul
   · rw [coe_diracQp_of_not_norm_le_one hl,
       coe_diracQp_of_not_norm_le_one (fun h' ↦ hl (hiff.mp h')), map_zero]
+
+open scoped Classical in
+/-- **`Res_U` on Dirac measures on `ℚ_p`**: restriction to `U` keeps the Dirac measure at `x` if
+`x ∈ U`, and kills it otherwise. -/
+@[simp]
+theorem _root_.TopologicalSpace.Clopens.resQp_diracQp (U : TopologicalSpace.Clopens ℚ_[p])
+    (x : ℚ_[p]) :
+    (mirabolicPhiPsiModule p R).resQp U (diracQp R x) = if x ∈ U then diracQp R x else 0 := by
+  refine Subtype.ext (funext fun n ↦ ?_)
+  have hp : (p : ℚ_[p]) ^ n ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero)
+  refine ((mirabolicPhiPsiModule p R).coe_resQp_apply U (diracQp R x) n).trans ?_
+  by_cases hn : ‖(p : ℚ_[p]) ^ n * x‖ ≤ 1
+  · have hx : Padic.lift _ hn ∈ U.padicIntTrace n ↔ x ∈ U := by
+      rw [TopologicalSpace.Clopens.mem_padicIntTrace, PadicInt.coe_lift, inv_mul_cancel_left₀ hp]
+    rw [coe_diracQp_of_norm_le_one hn, TopologicalSpace.Clopens.resClopen_dirac]
+    simp only [hx]
+    split_ifs
+    · rw [coe_diracQp_of_norm_le_one hn]
+    · simp only [Submodule.coe_zero, Pi.zero_apply]
+  · rw [coe_diracQp_of_not_norm_le_one hn, map_zero]
+    split_ifs
+    · rw [coe_diracQp_of_not_norm_le_one hn]
+    · simp only [Submodule.coe_zero, Pi.zero_apply]
 
 end AbstractMeasure

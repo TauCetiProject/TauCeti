@@ -17,7 +17,8 @@ import TauCeti.RingTheory.Localization.AtPrime.Quotient
 The primes of a localization at `M` correspond to the primes of the base ring disjoint from
 `M`, with the same heights (`IsLocalization.height_under`). Thus the dimension of the localization
 is bounded by `d` exactly when the heights of these primes are
-(`TauCeti.ringKrullDim_localization_le_iff_height_le`).
+(`TauCeti.ringKrullDim_localization_le_iff_height_le`). In particular a localization of a ring of
+dimension at most `n` has dimension at most `n` (`TauCeti.krullDimLE_of_isLocalization`).
 
 Localizing a quotient `A ⧸ I` at a prime `q ⊇ I` yields `S ⧸ I S` for any localization `S` of `A`
 at `q`, so `dim (S ⧸ I S) = ht (q ⧸ I)`
@@ -52,6 +53,16 @@ theorem ringKrullDim_localization_le_iff_height_le {A S : Type*} [CommRing A] [C
   · rw [← IsLocalization.height_under M p]
     exact h (p.under A) inferInstance
       ((IsLocalization.isPrime_iff_isPrime_disjoint M S p).mp hp).2
+
+/-- The localizations of a ring of Krull dimension at most `n` have Krull dimension at most `n`. -/
+theorem krullDimLE_of_isLocalization {A : Type*} (S : Type*) [CommRing A] [CommRing S] [Algebra A S]
+    (M : Submonoid A) [IsLocalization M S] (n : ℕ) [Ring.KrullDimLE n A] : Ring.KrullDimLE n S :=
+  Ring.krullDimLE_iff.mpr <| (ringKrullDim_localization_le_iff_height_le M n).mpr fun _ hp _ ↦
+    (Ideal.height_le_ringKrullDim_of_ne_top hp.ne_top).trans (Ring.krullDimLE_iff.mp inferInstance)
+
+instance krullDimLE_localization {A : Type*} [CommRing A] (M : Submonoid A) (n : ℕ)
+    [Ring.KrullDimLE n A] : Ring.KrullDimLE n (Localization M) :=
+  krullDimLE_of_isLocalization _ M n
 
 /-- For a localization `S` of `A` at a prime `q` and an ideal `I ≤ q`, the Krull dimension of
 `S ⧸ I S` is the height of the image of `q` in `A ⧸ I`. -/

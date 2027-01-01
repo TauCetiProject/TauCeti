@@ -81,19 +81,16 @@ private lemma isIso_pullback_map_relativeDifferentialsPullbackHom (H : IsPullbac
   have outer := P'.paste_horiz H
   rw [← hU.SpecMap_appLE_fromSpec g hV e] at outer
   have K := outer.of_right' P
-  -- Both ways around the cube, the canonical morphism to the differentials of the chart agree.
-  have h := (K.toCommSq.horiz_comp P.toCommSq).relativeDifferentialsPullbackHom_congr
-    (P'.toCommSq.horiz_comp H.toCommSq) (P.lift_fst _ _ _)
+  -- The general base-change naturality compares the two pasted squares around the cube.
+  have h := CommSq.relativeDifferentialsPullbackHom_naturality (hp := P'.toCommSq)
+    (hq := P.toCommSq)
+    (hf := (P.lift_fst _ _ _).symm) (hleft := H.toCommSq) (hleft' := K.toCommSq)
   have := K.isIso_relativeDifferentialsPullbackHom_of_Spec
   have := P.toCommSq.isIso_relativeDifferentialsPullbackHom_of_isOpenImmersion
     hU.fromSpec.isZero_relativeDifferentials_of_isOpenImmersion
   have := P'.toCommSq.isIso_relativeDifferentialsPullbackHom_of_isOpenImmersion
     hV.fromSpec.isZero_relativeDifferentials_of_isOpenImmersion
-  rw [P'.toCommSq.relativeDifferentialsPullbackHom_comp H.toCommSq,
-    K.toCommSq.relativeDifferentialsPullbackHom_comp P.toCommSq] at h
-  rw [← IsIso.eq_inv_comp, ← IsIso.eq_inv_comp, ← IsIso.eq_comp_inv] at h
-  rw [h]
-  infer_instance
+  exact IsIso.of_isIso_fac_right h
 
 /-- **Relative differentials commute with base change.** For a cartesian square, the canonical
 morphism `g'^* Ω_{X/Y} ⟶ Ω_{X'/Y'}` is an isomorphism. There is no condition on `f` or `g`. -/
