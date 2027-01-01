@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Topology.Instances.Real.Lemmas
+import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # Continuous functions with a geometric modulus along a sequence of relations
@@ -29,14 +30,19 @@ formula is the pseudometric that only compares `x 0` and `y 0`. For `θ < 0` it 
 
 ## Main results
 
-Both results assume that `E 0` relates any two points and that `E 1` is reflexive.
+The first two results assume that `E 0` relates any two points and that `E 1` is reflexive.
 
 * `TauCeti.apply_eq_of_abs_sub_le_mul_pow_of_neg`: for `θ < 0`, a function with
   `|f x - f y| ≤ K θ ^ m` whenever `E m x y` is constant.
 * `TauCeti.relLipschitz_mono`: the submodule `relLipschitz E θ` is monotone in `θ`.
+* `TauCeti.continuous_of_rel_dist_le_mul_pow`: if, for every `m`, all points near `x` are related to
+  `x` by `E m`, then a function to a pseudometric space with `dist (f x) (f y) ≤ K θ ^ m` whenever
+  `E m x y`, for a `θ < 1`, is continuous.
 -/
 
 public section
+
+open Filter Topology
 
 namespace TauCeti
 
@@ -52,6 +58,24 @@ theorem apply_eq_of_abs_sub_le_mul_pow_of_neg (h₀ : ∀ x y, E 0 x y) (h₁ : 
   exact sub_eq_zero.1 (abs_nonpos_iff.1 (h.trans hK))
 
 variable [TopologicalSpace X]
+
+/-- Let `f` be a function to a pseudometric space with `dist (f x) (f y) ≤ K θ ^ m` whenever
+`E m x y`, for a `θ < 1`. If, for every `x` and `m`, all points `y` near `x` satisfy `E m y x`, then
+`f` is continuous. -/
+theorem continuous_of_rel_dist_le_mul_pow {Y : Type*} [PseudoMetricSpace Y] {f : X → Y} {K : ℝ}
+    (hE : ∀ (m : ℕ) (x : X), ∀ᶠ y in 𝓝 x, E m y x) (hθ : θ < 1)
+    (hf : ∀ (m : ℕ) (x y : X), E m x y → dist (f x) (f y) ≤ K * θ ^ m) : Continuous f := by
+  refine Metric.continuous_iff'.2 fun x ε hε ↦ ?_
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, K * θ ^ m < ε := by
+    rcases lt_or_ge θ 0 with hθ₀ | hθ₀
+    · -- For `θ < 0`, the bound for `m = 1` at the pair `x, x` gives `K ≤ 0`.
+      have hK : K ≤ 0 :=
+        nonpos_of_mul_nonneg_left (by simpa using hf 1 x x (hE 1 x).self_of_nhds) hθ₀
+      exact ⟨0, by simpa using hK.trans_lt hε⟩
+    · have hlim : Tendsto (fun m : ℕ ↦ K * θ ^ m) atTop (𝓝 0) := by
+        simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hθ₀ hθ).const_mul K
+      exact (hlim.eventually_lt_const hε).exists
+  filter_upwards [hE m x] with y hy using (hf m y x hy).trans_lt hm
 
 variable (E) in
 /-- The continuous functions `f` with `|f x - f y| ≤ K θ ^ m`, for some `K`, whenever `E m x y`. -/

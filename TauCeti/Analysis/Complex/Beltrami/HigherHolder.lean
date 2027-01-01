@@ -425,7 +425,7 @@ private theorem cauchyTransform_sub_regularity (hα : 0 < α) (hα1 : α < 1) (h
       Function.support (v : CkHolderSpace k α ℂ ℂ) ⊆ closedBall c r :=
     support_subset_of_mem_supportedCkHolderSubmodule v.property
   simp only [Submodule.coe_sub, CkHolderSpace.coe_sub,
-    cauchyTransform_sub_of_memLp (p := ⊤) (q := 1) (by norm_num) (hmem h) (hsupp h) (hmem g)
+    cauchyTransform_sub_of_memLp (p := ⊤) (by norm_num) (hmem h) (hsupp h) (hmem g)
       (hsupp g)] at hjet hholder
   exact ⟨hjet, hholder⟩
 

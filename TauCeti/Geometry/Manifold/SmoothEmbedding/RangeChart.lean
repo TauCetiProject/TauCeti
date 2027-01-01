@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Manifold.Boundary.HalfSpaceChart
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 
 /-!
 # The inclusion of a domain cut out by charts is a smooth embedding
@@ -63,21 +64,14 @@ theorem isSmoothEmbedding_subtypeVal_of_forall_mem_atlas_rangeChart (L : E' ≃L
   have hx : (x : M) ∈ e.source := by
     have := mem_chart_source H' x
     rwa [heq, OpenPartialHomeomorph.rangeChart_source] at this
-  -- The ambient chart `e`, with values in the model space of `M`.
-  let T : E' ≃ₜ H := L.toHomeomorph.trans I.toHomeomorph.symm
-  let ψ : OpenPartialHomeomorph M H := e.transHomeomorph T
-  have hT (v : E') : I (T v) = L v := I.right_inv (I.range_eq_univ ▸ mem_univ (L v))
-  have hψ : ψ ∈ IsManifold.maximalAtlas I m M := by
-    refine (IsManifold.mem_maximalAtlas_iff_contMDiffOn ψ).2 ⟨?_, ?_⟩
-    · have h₁ : ContMDiff 𝓘(𝕜, E') I m T := by
-        have h := I.contMDiffOn_symm (n := m)
-        rw [I.range_eq_univ, contMDiffOn_univ] at h
-        exact h.comp L.contDiff.contMDiff
-      exact h₁.comp_contMDiffOn hc
-    · have h₁ : ContMDiff I 𝓘(𝕜, E') m T.symm := L.symm.contDiff.contMDiff.comp I.contMDiff
-      exact hc'.comp h₁.contMDiffOn fun z hz ↦ hz
+  -- The ambient chart `e`, with values in the model vector space of `M`.
+  let φ : OpenPartialHomeomorph M E := e.transHomeomorph L.toHomeomorph
+  have hψ : φ.transHomeomorph I.toHomeomorph.symm ∈ IsManifold.maximalAtlas I m M :=
+    φ.transHomeomorph_toHomeomorph_symm_mem_maximalAtlas
+      (L.contDiff.contMDiff.comp_contMDiffOn hc)
+      (hc'.comp L.symm.contDiff.contMDiff.contMDiffOn fun _ hz ↦ hz)
   refine IsImmersionAtOfComplement.mk_of_charts
-    ((ContinuousLinearEquiv.prodUnique 𝕜 _ _).trans L) (chartAt H' x) ψ
+    ((ContinuousLinearEquiv.prodUnique 𝕜 _ _).trans L) (chartAt H' x) _
     (mem_chart_source H' x) hx (IsManifold.chart_mem_maximalAtlas x) hψ ?_ fun v hv ↦ ?_
   · rw [heq, OpenPartialHomeomorph.rangeChart_source]
     exact Subset.rfl
@@ -90,15 +84,17 @@ theorem isSmoothEmbedding_subtypeVal_of_forall_mem_atlas_rangeChart (L : E' ≃L
     have hwe : J (chartAt H' x w) = e w := by
       rw [heq, OpenPartialHomeomorph.rangeChart_source] at hw
       rw [heq, OpenPartialHomeomorph.rangeChart_apply _ _ hw]
-    -- By definition `ψ.extend I` is `e`, followed by `T` and `I`.
-    calc (ψ.extend I) w = I (T (e w)) := rfl
-      _ = L v := by rw [hT, ← hwe, hwv]
+    rw [OpenPartialHomeomorph.extend_transHomeomorph_toHomeomorph_symm]
+    have hφ : φ w = L v := by
+      simp only [φ, OpenPartialHomeomorph.transHomeomorph_apply, comp_apply, ← hwe, hwv,
+        ContinuousLinearEquiv.coe_toHomeomorph]
+    exact hφ
 
 end RangeChart
 
 section HalfSpaceChart
 
-variable {n : ℕ} {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {n : ℕ} {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace H M] {m : ℕ∞ω} [IsManifold I m M] {s : Set M}
   [ChartedSpace (EuclideanHalfSpace (n + 1)) s]
@@ -115,6 +111,7 @@ theorem isSmoothEmbedding_subtypeVal_of_forall_mem_atlas_halfSpaceChart
         (he' : ∀ w ∈ e'.source, w ∈ s ↔ 0 ≤ e' w 0) (x : s),
         e'.IsExtendTransChart I m ∧ e = e'.halfSpaceChart he' x) :
     IsSmoothEmbedding (𝓡∂ (n + 1)) I m (Subtype.val : s → M) :=
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hn
   isSmoothEmbedding_subtypeVal_of_forall_mem_atlas_rangeChart
     (ContinuousLinearEquiv.ofFinrankEq (by rw [finrank_euclideanSpace_fin, hn]))
     (forall_mem_atlas_rangeChart_of_halfSpaceChart h)

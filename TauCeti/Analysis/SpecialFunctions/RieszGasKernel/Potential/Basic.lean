@@ -32,6 +32,9 @@ the potential of a finite measure converges absolutely almost everywhere and is 
 integrable provided the source has a finite moment of order `-s` when `s < 0` or of some
 positive order when `s = 0`. No moment is needed for `s > 0`.
 
+For `0 < s < dim E`, the integral of the translated kernel over a set of finite Haar measure is
+bounded independently of the pole (`integrableOn_toReal_gasKernel_sub_and_setIntegral_norm_le`).
+
 For a source finite on compact sets, the translated kernel is locally integrable on the
 product of the observation and source spaces.
 
@@ -186,6 +189,41 @@ theorem locallyIntegrable_toReal_gasKernel (hs : s < (finrank ℝ E : ℝ)) :
   simp_rw [toReal_gasKernel_of_ne_zero hs0]
   simpa only [zero_sub, norm_neg, div_eq_inv_mul, Pi.smul_def, smul_eq_mul] using
     (locallyIntegrable_norm_sub_rpow (mu := ρ) (neg_lt_neg hs) (0 : E)).smul s⁻¹
+
+/-- **Uniform bound for the translated kernel.** For `0 < s < d` with `d = dim E`, and a set `A`
+of finite Haar measure, the kernel with pole `a` is integrable on `A`, and its absolute integral
+there is at most `(d * ρ.real (ball 0 1) / (d - s) + ρ.real A) / s`. The bound does not depend on
+the pole. -/
+theorem integrableOn_toReal_gasKernel_sub_and_setIntegral_norm_le (hs : 0 < s)
+    (hsd : s < (finrank ℝ E : ℝ)) {A : Set E} (hA : ρ A ≠ ∞) (a : E) :
+    IntegrableOn (fun x ↦ (gasKernel s (x - a)).toReal) A ρ ∧
+      ∫ x in A, ‖(gasKernel s (x - a)).toReal‖ ∂ρ ≤
+        ((finrank ℝ E : ℝ) * ρ.real (ball (0 : E) 1) / (finrank ℝ E - s) + ρ.real A) / s := by
+  wlog hAm : MeasurableSet A generalizing A
+  · have h := this (A := toMeasurable ρ A) (by rwa [measure_toMeasurable])
+      (measurableSet_toMeasurable ρ A)
+    rwa [IntegrableOn, Measure.restrict_toMeasurable hA, measureReal_def ρ (toMeasurable ρ A),
+      measure_toMeasurable, ← measureReal_def] at h
+  let χ : E → ℝ := A.indicator (fun _ ↦ 1)
+  have hχ : Integrable χ ρ := (integrable_indicator_iff hAm).mpr (integrableOn_const hA)
+  have hχle : ∀ᵐ x ∂ρ, ‖χ x‖ ≤ 1 := ae_of_all _ fun _ ↦
+    (norm_indicator_le_norm_self ..).trans_eq (norm_one (α := ℝ))
+  have hχA : ∫ x, ‖χ x‖ ∂ρ = ρ.real A := by
+    simp [χ, norm_indicator_eq_indicator_norm, integral_indicator hAm]
+  have h := integrable_norm_sub_rpow_mul_norm_and_integral_le hχ hχle
+    (neg_nonpos.mpr hs.le) (neg_lt_neg hsd) a
+  have hcut (x : E) : ‖a - x‖ ^ (-s) * ‖χ x‖ =
+      A.indicator (fun y ↦ ‖y - a‖ ^ (-s)) x := by
+    by_cases hx : x ∈ A <;> simp [χ, hx, norm_sub_rev a x]
+  simp only [hcut] at h
+  rw [integrable_indicator_iff hAm, integral_indicator hAm, hχA] at h
+  have hn (x : E) : ‖(gasKernel s (x - a)).toReal‖ = ‖x - a‖ ^ (-s) / s := by
+    rw [toReal_gasKernel_of_ne_zero hs.ne', Real.norm_of_nonneg (by positivity)]
+  refine ⟨by simpa only [IntegrableOn, toReal_gasKernel_of_ne_zero hs.ne'] using
+    h.1.div_const s, ?_⟩
+  simp_rw [hn]
+  rw [integral_div]
+  simpa only [sub_eq_add_neg, one_mul] using div_le_div_of_nonneg_right h.2 hs.le
 
 /-- The translated kernel is locally integrable on the product of Haar measure and
 any source measure finite on compact sets, including a second Haar measure. -/

@@ -70,10 +70,7 @@ variable {V : Type u} [CommRing V] (S : BasicSetup V)
 `ModuleCat V` by this class. -/
 instance almostZero_isSerreClass :
     (S.almostZero : ObjectProperty (ModuleCat.{v} V)).IsSerreClass := by
-  have : (S.almostZero : ObjectProperty (ModuleCat.{v} V)) =
-      fun M : ModuleCat.{v} V ↦ Module.IsTorsionBySet V M (S.ideal : Set V) :=
-    funext fun M ↦ propext ((S.almostZero_iff M).trans isAlmostZero_iff_isTorsionBySet)
-  rw [this]
+  rw [S.almostZero_eq_isTorsionBySet]
   exact S.ideal.isSerreClass_isTorsionBySet S.isIdempotentElem
 
 /-- **A morphism of `V`-modules is an almost isomorphism iff it is an isomorphism modulo almost
