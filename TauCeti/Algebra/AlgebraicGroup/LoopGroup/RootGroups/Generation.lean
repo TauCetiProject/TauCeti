@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Polynomial.Preimage
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.PositiveRoot
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.SimpleRoots
 
 /-!

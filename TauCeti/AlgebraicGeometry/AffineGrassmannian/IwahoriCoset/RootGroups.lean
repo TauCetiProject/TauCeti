@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.PositiveRoot
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.ClosedSubgroup
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.IwahoriCoset.Polynomial
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.RootGroups.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
@@ -77,7 +77,11 @@ theorem rootPoints_mem_iwahoriLoopSubgroup_iff (R : CommAlgCat.{u} k) (a : R⸨X
     dsimp% D.rootPoints i (.ofAdd a) ∈ iwahoriLoopSubgroup H B R ↔
       (∀ n < 0, a.coeff n = 0) ∧
         D.rootPoints i (.ofAdd (a.coeff 0)) ∈ CommHopfAlgCat.quotientPointsSubgroup H B R := by
-  refine (mem_iwahoriLoopSubgroup_iff H B R _).trans ?_
+  -- `I_form` is the image of the preimage of `B(R)` under the injection `R⟦X⟧ → R⸨X⸩`. The values of
+  -- the loop functors at `R` are by definition groups of algebra homomorphisms out of `H`, where the
+  -- root groups live. Rewriting does not unfold this.
+  refine ((mem_iwahoriLoopSubgroup_iff H B R _).trans (Subgroup.mem_map
+    (f := ((positiveLoopToLoop k H).app R).hom)).symm).trans ?_
   rw [positiveLoopToLoop_app_hom]
   refine (D.rootPoints_mem_map_mapValue_iff (A := R⟦X⟧) (B := R⸨X⸩)
     (φ := HahnSeries.ofPowerSeriesAlg ℤ k)
@@ -98,9 +102,8 @@ theorem rootPoints_mem_polynomialIwahoriLoopSubgroup_iff (R : CommAlgCat.{w'} k)
     dsimp% D.rootPoints i (.ofAdd a) ∈ polynomialIwahoriLoopSubgroup H B R ↔
       (∀ n < 0, a.coeff n = 0) ∧
         D.rootPoints i (.ofAdd (a.coeff 0)) ∈ CommHopfAlgCat.quotientPointsSubgroup H B R := by
-  -- Compare with the formal Iwahori subgroup, whose preimage is the polynomial one.
-  -- The values of the loop functors at `R` are by definition groups of algebra homomorphisms out of
-  -- `H`, where the root groups live. Rewriting does not unfold this.
+  -- `I_poly` is the image of the preimage of `B(R)` under the injection `R[X] → R[T;T⁻¹]`. As above,
+  -- the values of the loop functors are by definition groups of algebra homomorphisms.
   refine ((mem_polynomialIwahoriLoopSubgroup_iff H B R _).trans (Subgroup.mem_map
     (f := ((positivePolynomialLoopToPolynomialLoop k H).app R).hom)).symm).trans ?_
   rw [positivePolynomialLoopToPolynomialLoop_app_hom, Cocharacter.ofPolyPoint_def]
