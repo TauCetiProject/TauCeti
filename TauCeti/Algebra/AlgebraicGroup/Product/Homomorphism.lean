@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Product
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Group.Prod
 
 /-!
@@ -14,7 +15,14 @@ import TauCeti.Algebra.Group.Prod
 A homomorphism out of a product `G₁ × G₂` of affine groups is determined by its restrictions to
 the two factors, whose images commute. In coordinates the restrictions are the composites with the
 counit projections `H₁ ⊗ H₂ → H₁` and `H₁ ⊗ H₂ → H₂`. If one restriction is trivial, the
-homomorphism factors through the projection to the other factor.
+homomorphism factors through the projection to the other factor. Conversely, two homomorphisms
+`G₁ → G` and `G₂ → G` whose images commute are the restrictions of a unique homomorphism
+`G₁ × G₂ → G`, their product.
+
+## Main definitions
+
+* `TauCeti.AffineGroup.Product.liftOfCommute`: the homomorphism out of a product given by two
+  commuting homomorphisms out of the factors.
 
 ## Main results
 
@@ -25,6 +33,12 @@ homomorphism factors through the projection to the other factor.
 * `TauCeti.AffineGroup.Product.includeRight_comp_projectRight_comp_eq` and
   `TauCeti.AffineGroup.Product.includeLeft_comp_projectLeft_comp_eq`: a homomorphism that is
   trivial on one factor factors through the projection to the other.
+* `TauCeti.AffineGroup.Product.bialgHom_ext`: a homomorphism out of a product is determined by its
+  restrictions to the factors.
+* `TauCeti.AffineGroup.Product.projectLeft_comp_liftOfCommute`,
+  `TauCeti.AffineGroup.Product.projectRight_comp_liftOfCommute` and
+  `TauCeti.AffineGroup.Product.mapDomain_liftOfCommute`: the restrictions of `liftOfCommute` to the
+  factors, and its values on points.
 
 ## References
 
@@ -83,31 +97,143 @@ variable {R H₁ H₂ Q : Type*} [CommSemiring R]
 variable [CommSemiring H₁] [CommSemiring H₂] [_root_.Bialgebra R H₁] [_root_.Bialgebra R H₂]
 variable [Semiring Q] [_root_.Bialgebra R Q]
 
+/-- A homomorphism out of a product is determined by its restrictions to the two factors. -/
+theorem bialgHom_ext {φ ψ : Q →ₐc[R] H₁ ⊗[R] H₂} (hl : projectLeft.comp φ = projectLeft.comp ψ)
+    (hr : projectRight.comp φ = projectRight.comp ψ) : φ = ψ := by
+  have h := mapDomain_projectLeft_mul_projectRight φ (toConv (AlgHom.id R (H₁ ⊗[R] H₂)))
+  rw [hl, hr, mapDomain_projectLeft_mul_projectRight] at h
+  ext x
+  simpa [BialgHom.mapDomain_apply] using congr(($h).ofConv x).symm
+
 /-- A homomorphism out of a product that is trivial on the left factor factors through the
 projection to the right factor. -/
 theorem includeRight_comp_projectRight_comp_eq (φ : Q →ₐc[R] H₁ ⊗[R] H₂)
     (hφ : projectLeft.comp φ = (_root_.Bialgebra.unitBialgHom R H₁).comp
       (_root_.Bialgebra.counitBialgHom R Q)) :
-    includeRight.comp (projectRight.comp φ) = φ := by
-  have h := mapDomain_projectLeft_mul_projectRight φ (toConv (AlgHom.id R (H₁ ⊗[R] H₂)))
-  rw [hφ, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom, one_mul, ← MonoidHom.comp_apply,
-    ← BialgHom.mapDomain_comp] at h
-  ext x
-  simpa [BialgHom.mapDomain_apply] using congrArg (fun y ↦ y.ofConv x) h
+    includeRight.comp (projectRight.comp φ) = φ :=
+  bialgHom_ext (by rw [← BialgHom.comp_assoc, projectLeft_comp_includeRight, hφ,
+    BialgHom.unitBialgHom_comp_counitBialgHom_comp])
+    (by rw [← BialgHom.comp_assoc, projectRight_comp_includeRight, BialgHom.id_comp])
 
 /-- A homomorphism out of a product that is trivial on the right factor factors through the
 projection to the left factor. -/
 theorem includeLeft_comp_projectLeft_comp_eq (φ : Q →ₐc[R] H₁ ⊗[R] H₂)
     (hφ : projectRight.comp φ = (_root_.Bialgebra.unitBialgHom R H₂).comp
       (_root_.Bialgebra.counitBialgHom R Q)) :
-    includeLeft.comp (projectLeft.comp φ) = φ := by
-  have h := mapDomain_projectLeft_mul_projectRight φ (toConv (AlgHom.id R (H₁ ⊗[R] H₂)))
-  rw [hφ, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom, mul_one, ← MonoidHom.comp_apply,
-    ← BialgHom.mapDomain_comp] at h
-  ext x
-  simpa [BialgHom.mapDomain_apply] using congrArg (fun y ↦ y.ofConv x) h
+    includeLeft.comp (projectLeft.comp φ) = φ :=
+  bialgHom_ext (by rw [← BialgHom.comp_assoc, projectLeft_comp_includeLeft, BialgHom.id_comp])
+    (by rw [← BialgHom.comp_assoc, projectRight_comp_includeLeft, hφ,
+      BialgHom.unitBialgHom_comp_counitBialgHom_comp])
 
 end Factorization
+
+section Lift
+
+variable {R H₁ H₂ A Q : Type*} [CommSemiring R]
+variable [CommSemiring H₁] [CommSemiring H₂] [_root_.Bialgebra R H₁] [_root_.Bialgebra R H₂]
+variable [Semiring Q] [_root_.Bialgebra R Q] [CommSemiring A] [Algebra R A]
+
+/-- If `f₁ y₁` and `f₂ y₂` commute for the universal point `(y₁, y₂)` of `G₁ × G₂`, then the images
+of `f₁` and `f₂` commute over every algebra. -/
+theorem commute_mapDomain_of_commute {f₁ : Q →ₐc[R] H₁} {f₂ : Q →ₐc[R] H₂}
+    (h : Commute (toConv (includeLeft (H₂ := H₂).comp f₁).toAlgHom)
+      (toConv (includeRight (H₁ := H₁).comp f₂).toAlgHom))
+    (y : WithConv (H₁ →ₐ[R] A)) (z : WithConv (H₂ →ₐ[R] A)) :
+    Commute (BialgHom.mapDomain f₁ y) (BialgHom.mapDomain f₂ z) := by
+  convert h.map (AlgHom.mapValue (Algebra.TensorProduct.productMap y.ofConv z.ofConv)) using 1 <;>
+  · ext x
+    simp [AlgHom.mapValue_apply]
+
+/-- The product of two commuting homomorphisms is multiplicative at the universal pair of points. -/
+private theorem mapValue_comulAlgHom_mul {f₁ : Q →ₐc[R] H₁} {f₂ : Q →ₐc[R] H₂}
+    (h : Commute (toConv (includeLeft (H₂ := H₂).comp f₁).toAlgHom)
+      (toConv (includeRight (H₁ := H₁).comp f₂).toAlgHom)) :
+    let p := toConv (includeLeft (H₂ := H₂).comp f₁).toAlgHom *
+      toConv (includeRight (H₁ := H₁).comp f₂).toAlgHom
+    AlgHom.mapValue (_root_.Bialgebra.comulAlgHom R (H₁ ⊗[R] H₂)) p =
+      AlgHom.mapValue Algebra.TensorProduct.includeLeft p *
+        AlgHom.mapValue Algebra.TensorProduct.includeRight p := by
+  -- The value of `f₂` at the first point of the pair commutes with that of `f₁` at the second.
+  have hc : Commute
+      (AlgHom.mapValue (Algebra.TensorProduct.includeLeft (R := R) (S := R)
+        (A := H₁ ⊗[R] H₂) (B := H₁ ⊗[R] H₂)) (toConv (includeRight.comp f₂).toAlgHom))
+      (AlgHom.mapValue (Algebra.TensorProduct.includeRight (R := R)
+        (A := H₁ ⊗[R] H₂) (B := H₁ ⊗[R] H₂)) (toConv (includeLeft.comp f₁).toAlgHom)) := by
+    simpa only [← BialgHom.mapDomain_toConv, BialgHom.mapDomain_comp, MonoidHom.comp_apply] using
+      (commute_mapDomain_of_commute h _ _).symm
+  simp only [map_mul, BialgHom.mapValue_comulAlgHom]
+  exact Commute.mul_mul_mul_comm (S := WithConv (Q →ₐ[R] _)) hc.symm _ _
+
+/-- **Two commuting homomorphisms give a homomorphism out of the product.** If the images of
+`f₁ : G₁ → G` and `f₂ : G₂ → G` commute, then `(y₁, y₂) ↦ f₁ y₁ * f₂ y₂` is a homomorphism
+`G₁ × G₂ → G`. It is enough that `f₁ y₁` and `f₂ y₂` commute for the universal point `(y₁, y₂)` of
+`G₁ × G₂`. -/
+noncomputable def liftOfCommute (f₁ : Q →ₐc[R] H₁) (f₂ : Q →ₐc[R] H₂)
+    (h : Commute (toConv (includeLeft (H₂ := H₂).comp f₁).toAlgHom)
+      (toConv (includeRight (H₁ := H₁).comp f₂).toAlgHom)) : Q →ₐc[R] H₁ ⊗[R] H₂ :=
+  .ofAlgHom (toConv (includeLeft.comp f₁).toAlgHom * toConv (includeRight.comp f₂).toAlgHom).ofConv
+    (toConv_injective <| by
+      rw [← AlgHom.mapValue_apply, map_mul, BialgHom.mapValue_counitAlgHom,
+        BialgHom.mapValue_counitAlgHom, one_mul]
+      ext x
+      simp [AlgHom.convOne_apply])
+    (toConv_injective <| by
+      rw [AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.map_comp_includeLeft,
+        Algebra.TensorProduct.map_comp_includeRight]
+      simpa only [AlgHom.mapValue_apply] using (mapValue_comulAlgHom_mul h).symm)
+
+/-- As a point of `G` with values in `H₁ ⊗ H₂`, the homomorphism `liftOfCommute f₁ f₂` is the
+product of `f₁` and `f₂`. -/
+theorem toConv_toAlgHom_liftOfCommute {f₁ : Q →ₐc[R] H₁} {f₂ : Q →ₐc[R] H₂} (h) :
+    toConv (liftOfCommute f₁ f₂ h).toAlgHom =
+      toConv (includeLeft.comp f₁).toAlgHom * toConv (includeRight.comp f₂).toAlgHom :=
+  -- `BialgHom.ofAlgHom` does not change the underlying function.
+  WithConv.ofConv_injective (AlgHom.ext fun _ ↦ by rw [liftOfCommute]; rfl)
+
+/-- On points, `liftOfCommute f₁ f₂` is `(y₁, y₂) ↦ f₁ y₁ * f₂ y₂`. -/
+theorem mapDomain_liftOfCommute {f₁ : Q →ₐc[R] H₁} {f₂ : Q →ₐc[R] H₂} (h)
+    (y : WithConv ((H₁ ⊗[R] H₂) →ₐ[R] A)) :
+    BialgHom.mapDomain (liftOfCommute f₁ f₂ h) y =
+      BialgHom.mapDomain f₁ (BialgHom.mapDomain includeLeft y) *
+        BialgHom.mapDomain f₂ (BialgHom.mapDomain includeRight y) := by
+  rw [← toConv_ofConv y, BialgHom.mapDomain_toConv, toConv_toAlgHom_liftOfCommute, map_mul]
+  simp only [← BialgHom.mapDomain_toConv, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
+/-- The restriction of `liftOfCommute f₁ f₂` to the first factor is `f₁`. -/
+@[simp]
+theorem projectLeft_comp_liftOfCommute {f₁ : Q →ₐc[R] H₁} {f₂ : Q →ₐc[R] H₂} (h) :
+    projectLeft.comp (liftOfCommute f₁ f₂ h) = f₁ := by
+  have h₁ : BialgHom.mapDomain (includeLeft (H₂ := H₂))
+      (toConv (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom) =
+      toConv (BialgHom.id R H₁).toAlgHom := by
+    rw [BialgHom.mapDomain_toConv_toAlgHom, projectLeft_comp_includeLeft]
+  have h₂ : BialgHom.mapDomain (includeRight (H₁ := H₁) (H₂ := H₂))
+      (toConv (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom) = 1 := by
+    ext; simp [AlgHom.convOne_apply, Algebra.algebraMap_eq_smul_one]
+  have key := mapDomain_liftOfCommute h
+    (toConv (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom)
+  rw [h₁, h₂, map_one, mul_one, BialgHom.mapDomain_toConv_toAlgHom,
+    BialgHom.mapDomain_toConv_toAlgHom, BialgHom.id_comp] at key
+  exact BialgHom.coe_toAlgHom_injective (toConv_injective key)
+
+/-- The restriction of `liftOfCommute f₁ f₂` to the second factor is `f₂`. -/
+@[simp]
+theorem projectRight_comp_liftOfCommute {f₁ : Q →ₐc[R] H₁} {f₂ : Q →ₐc[R] H₂} (h) :
+    projectRight.comp (liftOfCommute f₁ f₂ h) = f₂ := by
+  have h₁ : BialgHom.mapDomain (includeLeft (H₁ := H₁) (H₂ := H₂))
+      (toConv (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom) = 1 := by
+    ext; simp [AlgHom.convOne_apply, Algebra.algebraMap_eq_smul_one]
+  have h₂ : BialgHom.mapDomain (includeRight (H₁ := H₁))
+      (toConv (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom) =
+      toConv (BialgHom.id R H₂).toAlgHom := by
+    rw [BialgHom.mapDomain_toConv_toAlgHom, projectRight_comp_includeRight]
+  have key := mapDomain_liftOfCommute h
+    (toConv (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom)
+  rw [h₁, h₂, map_one, one_mul, BialgHom.mapDomain_toConv_toAlgHom,
+    BialgHom.mapDomain_toConv_toAlgHom, BialgHom.id_comp] at key
+  exact BialgHom.coe_toAlgHom_injective (toConv_injective key)
+
+end Lift
 
 end AffineGroup.Product
 

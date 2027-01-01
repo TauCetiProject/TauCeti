@@ -39,6 +39,8 @@ lattice factors through a finite quotient.
   for a closed subgroup, may be checked after an algebraic extension.
 * `TauCeti.torusCommHopfAlgProperty.exists_finiteGalois_split`: a torus splits over a finite Galois
   extension.
+* `TauCeti.torusCommHopfAlgProperty.split_of_isSepClosed`: a torus over a separably closed field is
+  split.
 * `TauCeti.torusCommHopfAlgProperty.exists_finiteDVRExtension_split`: a torus over the fraction
   field of a discrete valuation ring splits over a finite extension of discrete valuation rings.
 
@@ -129,6 +131,14 @@ theorem exists_finiteGalois_split {k : Type u} [Field k]
     hTE.geometricallyConnected.connectedSpace
   exact ⟨E, .of_groupLikeSetSpan_eq_top _
     ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp hE)⟩
+
+/-- Every torus over a separably closed field is split. -/
+theorem split_of_isSepClosed {k : Type u} [Field k] [IsSepClosed k]
+    {T : FiniteTypeCommHopfAlgCat.{u, u} k} (hT : torusCommHopfAlgProperty k T) :
+    splitTorusCommHopfAlgProperty k T := by
+  obtain ⟨E, hE⟩ := hT.exists_finiteGalois_split
+  exact FiniteTypeCommHopfAlgCat.prop_of_prop_baseChange_of_bijective_algebraMap
+    (IsSepClosed.algebraMap_bijective k E) (fun _ h ↦ h.baseChange k) hE
 
 /-- Every torus over the fraction field of a discrete valuation ring splits over a finite extension
 of discrete valuation rings. -/

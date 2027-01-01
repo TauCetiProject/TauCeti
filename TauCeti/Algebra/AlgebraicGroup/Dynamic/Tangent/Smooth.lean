@@ -14,7 +14,9 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWei
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Smooth
 
@@ -63,6 +65,9 @@ so a split torus whose Lie algebra contains `𝔤_1` contains every central subg
   and only if `ψ` pairs nonnegatively with its adjoint weights.
 * `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_iff`: the inclusion between the dynamic
   parabolic subgroups of two cocharacters, in terms of the adjoint weights.
+* `BialgHom.exists_forall_parabolicDefiningHopfIdeal_cocharacter_le_mul_pow`: the dynamic parabolic
+  subgroup of `ψ ψ'ⁿ` lies in that of `ψ'` for large `n`. Here the group need not be smooth or
+  connected.
 * `BialgHom.le_parabolicDefiningHopfIdeal_cocharacter_of_adjointWeightSpace_le`: a smooth subgroup
   containing the diagonalizable subgroup contains the dynamic parabolic subgroup of `ψ` if its Lie
   algebra contains the weight spaces on which `ψ` is nonnegative.
@@ -224,6 +229,43 @@ theorem parabolicDefiningHopfIdeal_cocharacter_le_iff {X : Type u} [CommGroup X]
   rw [h]
   simp_rw [πI, I, π.mem_nontrivialAdjointWeights_liftBialgHom_parabolicDefiningHopfIdeal_iff ψ,
     and_imp]
+
+/-- The smooth connected case of `exists_forall_parabolicDefiningHopfIdeal_cocharacter_le_mul_pow`,
+by comparing the adjoint weights. -/
+private theorem exists_forall_parabolicDefiningHopfIdeal_cocharacter_le_mul_pow_of_smooth
+    {X : Type u} [CommGroup X] [ConnectedSpace (PrimeSpectrum H)] (π : H →ₐc[k] MonoidAlgebra k X)
+    (ψ ψ' : X →* Multiplicative ℤ) :
+    ∃ N : ℕ, ∀ n ≥ N, parabolicDefiningHopfIdeal (π.cocharacter ψ') ≤
+      parabolicDefiningHopfIdeal (π.cocharacter (ψ * ψ' ^ n)) := by
+  obtain ⟨N, hN⟩ := ((Derivation.finite_nontrivialAdjointWeights π).image
+    fun χ ↦ (DiagonalizableGroup.pairing χ ψ).toNat).bddAbove
+  refine ⟨N + 1, fun n hn ↦
+    (π.parabolicDefiningHopfIdeal_cocharacter_le_iff _ _).mpr fun χ hχ h ↦ ?_⟩
+  have hχN : (DiagonalizableGroup.pairing χ ψ).toNat ≤ N := hN ⟨χ, hχ, rfl⟩
+  rw [DiagonalizableGroup.pairing_mul_right, ← zpow_natCast,
+    DiagonalizableGroup.pairing_zpow_right] at h
+  by_contra! hneg
+  have : DiagonalizableGroup.pairing χ ψ ≤ N := Int.toNat_le.mp hχN
+  nlinarith
+
+omit [Algebra.Smooth k H] in
+/-- **The dynamic parabolic subgroup of `ψ ψ'ⁿ` lies in that of `ψ'` for large `n`.** Here `ψ` and
+`ψ'` are cocharacters of a diagonalizable group `D(X)` with a homomorphism `D(X) → G`, for an affine
+group `G` of finite type over a field. The proof embeds `G` in some `GLₙ`, which is smooth and
+connected. -/
+theorem exists_forall_parabolicDefiningHopfIdeal_cocharacter_le_mul_pow {X : Type u} [CommGroup X]
+    (π : H →ₐc[k] MonoidAlgebra k X) (ψ ψ' : X →* Multiplicative ℤ) :
+    ∃ N : ℕ, ∀ n ≥ N, parabolicDefiningHopfIdeal (π.cocharacter ψ') ≤
+      parabolicDefiningHopfIdeal (π.cocharacter (ψ * ψ' ^ n)) := by
+  obtain ⟨m, φ, hφ⟩ :=
+    Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective (k := k) (H := H)
+  obtain ⟨N, hN⟩ :=
+    exists_forall_parabolicDefiningHopfIdeal_cocharacter_le_mul_pow_of_smooth
+      (H := .of k (GeneralLinear.coordinateHopfAlgebra k m)) (π.comp φ) ψ ψ'
+  refine ⟨N, fun n hn ↦ ?_⟩
+  rw [parabolicDefiningHopfIdeal_eq_map_of_surjective φ hφ,
+    parabolicDefiningHopfIdeal_eq_map_of_surjective φ hφ, cocharacter_comp, cocharacter_comp]
+  exact HopfIdeal.map_mono φ (hN n hn)
 
 /-- **A smooth subgroup contains a dynamic parabolic subgroup as soon as its Lie algebra does.** Let
 `I` cut out a smooth closed subgroup `Q` of a smooth connected affine group `G` over a field of any

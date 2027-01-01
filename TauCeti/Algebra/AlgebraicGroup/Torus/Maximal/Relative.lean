@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Algebra.Group.Center
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
+import TauCeti.Algebra.AlgebraicGroup.Torus.RationalPoints
 import TauCeti.Algebra.Group.Center
 
 /-!
@@ -162,6 +165,22 @@ theorem IsMaximalTorusIn.conjugate_centralizer
     (h : IsMaximalTorusIn H (ι ⁻¹' s.centralizer) I) (g : WithConv (H →ₐ[k] k)) :
     IsMaximalTorusIn H (ι ⁻¹' (MulAut.conj (ι g) '' s).centralizer) (I.conjugate g) :=
   (isMaximalTorusIn_conjugate_centralizer_iff g).mpr h
+
+/-- Over an infinite field, let `I` define a torus that is maximal among those whose rational points
+centralize `s`. Then each element of `s` centralizes this torus as a closed subgroup scheme, because
+its rational points are dense. -/
+theorem IsMaximalTorusIn.subset_centralizerPoints [Infinite k] {s : Set (WithConv (H →ₐ[k] k))}
+    (h : IsMaximalTorusIn H s.centralizer I) : s ⊆ I.centralizerPoints := fun g hg ↦ by
+  rw [SetLike.mem_coe, mem_centralizerPoints_iff_centralizerHopfIdeal_le_ker,
+    ← BialgHom.pointCentralizer_image_mapDomain _ (T := Set.univ) fun c hc ↦
+      vanishingIdeal_top_eq_bot_iff.mp h.torus.vanishingIdeal_top_eq_bot c fun t ↦
+        hc (WithConv.toConv t) (Set.mem_univ _)]
+  refine (mem_quotientPointsSubgroup_iff_toIdeal_le_ker (.of k H) _ (CommAlgCat.of k k) g).mp ?_
+  rw [quotientPointsSubgroup_pointCentralizer, Subgroup.mem_centralizer_iff]
+  rintro _ ⟨t, _, rfl⟩
+  refine (h.points_subset ?_ g hg).symm
+  exact (mem_quotientPointsSubgroup_iff _ _ _ _).mpr
+    ((mem_range_mapDomain_mkBialgHom_iff I).mp ⟨t, rfl⟩)
 
 end Centralizer
 

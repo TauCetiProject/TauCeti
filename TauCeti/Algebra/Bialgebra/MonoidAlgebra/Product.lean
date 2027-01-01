@@ -31,6 +31,9 @@ This is generic monoid-algebra API used by the diagonalizable-group product calc
 
 ## Main results
 
+* `MonoidAlgebra.mapDomainBialgHom_fst_comp_prodTensorBialgEquiv_symm` and
+  `MonoidAlgebra.mapDomainBialgHom_snd_comp_prodTensorBialgEquiv_symm`: under this isomorphism, the
+  morphisms induced by the projections of `G × H` are the counit projections of the tensor product.
 * `MonoidAlgebra.mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm_tmul`: under this
   isomorphism, the morphism induced by `φ.coprod ψ : G × H → P` is the product of the morphisms
   induced by `φ` and `ψ`.
@@ -89,6 +92,26 @@ theorem prodTensorBialgEquiv_single (p : G × H) (r : R) :
 theorem prodTensorBialgEquiv_symm_single_tmul_single (g : G) (h : H) (r s : R) :
     (prodTensorBialgEquiv R).symm (single g r ⊗ₜ[R] single h s) = single (g, h) (r * s) :=
   tensorEquiv_single_tmul_single g r h s
+
+/-- Under `R[G × H] ≃ R[G] ⊗ R[H]`, the morphism induced by the projection `G × H → G` is the counit
+projection `R[G] ⊗ R[H] → R[G]`. -/
+theorem _root_.MonoidAlgebra.mapDomainBialgHom_fst_comp_prodTensorBialgEquiv_symm :
+    (mapDomainBialgHom R (MonoidHom.fst G H)).comp
+        (prodTensorBialgEquiv (G := G) (H := H) R).symm.toBialgHom =
+      Bialgebra.TensorProduct.projectLeft (R := R) (H₁ := MonoidAlgebra R G)
+        (H₂ := MonoidAlgebra R H) := by
+  apply BialgHom.coe_toAlgHom_injective
+  ext <;> simp [one_def]
+
+/-- Under `R[G × H] ≃ R[G] ⊗ R[H]`, the morphism induced by the projection `G × H → H` is the counit
+projection `R[G] ⊗ R[H] → R[H]`. -/
+theorem _root_.MonoidAlgebra.mapDomainBialgHom_snd_comp_prodTensorBialgEquiv_symm :
+    (mapDomainBialgHom R (MonoidHom.snd G H)).comp
+        (prodTensorBialgEquiv (G := G) (H := H) R).symm.toBialgHom =
+      Bialgebra.TensorProduct.projectRight (R := R) (H₁ := MonoidAlgebra R G)
+        (H₂ := MonoidAlgebra R H) := by
+  apply BialgHom.coe_toAlgHom_injective
+  ext <;> simp [one_def]
 
 /-- Under `R[G × H] ≃ R[G] ⊗ R[H]`, the morphism `R[G × H] → R[P]` induced by `φ : G → P` and
 `ψ : H → P` is the product of the morphisms induced by `φ` and `ψ`. -/

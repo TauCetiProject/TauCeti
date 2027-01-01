@@ -22,6 +22,10 @@ homomorphism maps `G₂` into the center.
   when both components are.
 * `TauCeti.AffineGroup.Product.isCentralPoint_projectRight_of_injective`: if the restriction
   to the left factor is schematically dominant, the right factor maps into the center.
+* `TauCeti.AffineGroup.Product.commute_includeLeft_includeRight_of_isCentralPoint_left` and
+  `TauCeti.AffineGroup.Product.commute_includeLeft_includeRight_of_isCentralPoint_right`: a
+  homomorphism with central image commutes with every other homomorphism, so the two give a
+  homomorphism out of the product by `TauCeti.AffineGroup.Product.liftOfCommute`.
 
 ## References
 
@@ -83,6 +87,31 @@ theorem isCentralPoint_projectRight_of_injective {k H₁ H₂ Q : Type*} [CommRi
   refine HopfAlgebra.isCentralPoint_of_commute_mapDomain hφ ?_
   rw [← BialgHom.mapDomain_toConv]
   exact (commute_mapDomain_projectLeft_projectRight φ _ _).symm
+
+section Lift
+
+variable {R H₁ H₂ Q : Type*} [CommRing R] [CommRing H₁] [CommRing H₂] [CommRing Q]
+variable [_root_.Bialgebra R H₁] [_root_.Bialgebra R H₂] [_root_.Bialgebra R Q]
+
+/-- A homomorphism `G₁ → G` with central image commutes with each homomorphism `G₂ → G`, in the form
+required by `liftOfCommute`. -/
+theorem commute_includeLeft_includeRight_of_isCentralPoint_left {f₁ : Q →ₐc[R] H₁}
+    (h : HopfAlgebra.IsCentralPoint (toConv f₁.toAlgHom)) (f₂ : Q →ₐc[R] H₂) :
+    Commute (toConv (includeLeft (H₂ := H₂).comp f₁).toAlgHom)
+      (toConv (includeRight (H₁ := H₁).comp f₂).toAlgHom) := by
+  rw [← BialgHom.mapDomain_toConv_toAlgHom f₁, BialgHom.mapDomain_toConv]
+  exact h.commute_mapValue _ _
+
+/-- A homomorphism `G₂ → G` with central image commutes with each homomorphism `G₁ → G`, in the form
+required by `liftOfCommute`. -/
+theorem commute_includeLeft_includeRight_of_isCentralPoint_right (f₁ : Q →ₐc[R] H₁)
+    {f₂ : Q →ₐc[R] H₂} (h : HopfAlgebra.IsCentralPoint (toConv f₂.toAlgHom)) :
+    Commute (toConv (includeLeft (H₂ := H₂).comp f₁).toAlgHom)
+      (toConv (includeRight (H₁ := H₁).comp f₂).toAlgHom) := by
+  rw [← BialgHom.mapDomain_toConv_toAlgHom f₂, BialgHom.mapDomain_toConv]
+  exact (h.commute_mapValue _ _).symm
+
+end Lift
 
 end AffineGroup.Product
 
