@@ -13,6 +13,9 @@ import TauCeti.Algebra.MvPolynomial.Funext
 /-!
 # Multivariate polynomials over a local ring
 
+Over a local ring, a multivariate polynomial has nonzero reduction modulo the maximal ideal exactly
+when one of its coefficients is a unit (`MvPolynomial.map_residue_ne_zero_iff`).
+
 Over a local ring `O`, a finite product of multivariate polynomials each having a unit coefficient
 has a unit coefficient (`IsLocalRing.exists_isUnit_coeff_prod`). Indeed, the reductions of the
 factors modulo the maximal ideal are nonzero polynomials over the residue field, a domain, so their
@@ -26,6 +29,13 @@ public section
 
 open MvPolynomial
 
+/-- Over a local ring, a multivariate polynomial has nonzero reduction modulo the maximal ideal if
+and only if one of its coefficients is a unit. -/
+theorem MvPolynomial.map_residue_ne_zero_iff {R σ : Type*} [CommRing R] [IsLocalRing R]
+    {p : MvPolynomial σ R} :
+    map (IsLocalRing.residue R) p ≠ 0 ↔ ∃ m, IsUnit (p.coeff m) := by
+  simp [ne_zero_iff, coeff_map]
+
 namespace IsLocalRing
 
 /-- **Gauss's lemma over a local ring.** A finite product of multivariate polynomials each having
@@ -34,17 +44,8 @@ and so is their product over the residue field. -/
 theorem exists_isUnit_coeff_prod {O σ B : Type*} [CommRing O] [IsLocalRing O] (s : Finset B)
     {G : B → MvPolynomial σ O} (hG : ∀ b ∈ s, ∃ t, IsUnit ((G b).coeff t)) :
     ∃ t, IsUnit ((∏ b ∈ s, G b).coeff t) := by
-  have hmap : ∀ b ∈ s, map (residue O) (G b) ≠ 0 := fun b hb ↦ by
-    obtain ⟨t, ht⟩ := hG b hb
-    refine ne_of_apply_ne (fun p ↦ p.coeff t) ?_
-    simpa [coeff_map] using (residue_ne_zero_iff_isUnit _).2 ht
-  have hprod : map (residue O) (∏ b ∈ s, G b) ≠ 0 := by
-    rw [map_prod]
-    exact Finset.prod_ne_zero_iff.2 hmap
-  obtain ⟨t, ht⟩ := support_nonempty.2 hprod
-  refine ⟨t, (residue_ne_zero_iff_isUnit _).1 ?_⟩
-  rw [← coeff_map]
-  exact mem_support_iff.1 ht
+  rw [← map_residue_ne_zero_iff, map_prod]
+  exact Finset.prod_ne_zero_iff.2 fun b hb ↦ map_residue_ne_zero_iff.2 (hG b hb)
 
 end IsLocalRing
 

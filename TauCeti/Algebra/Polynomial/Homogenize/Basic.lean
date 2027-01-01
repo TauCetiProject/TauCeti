@@ -400,6 +400,19 @@ theorem homogenize_comp (p q : S[X]) {m n : ℕ} (hp : p.natDegree ≤ m) (hq : 
 
 end Mul
 
+section ToTuple
+
+variable {S : Type*} [CommSemiring S]
+
+/-- Mapping coefficients along `f` commutes with the pair `(p.homogenize n, X₁ ^ n)`, `n` the degree
+of `p`, when `f` preserves the degree of `p`. -/
+theorem toTupleMvPolynomial_map {T : Type*} [CommSemiring T] {f : S →+* T} {p : S[X]}
+    (h : (p.map f).natDegree = p.natDegree) (i : Fin 2) :
+    (p.map f).toTupleMvPolynomial i = MvPolynomial.map f (p.toTupleMvPolynomial i) := by
+  fin_cases i <;> simp [toTupleMvPolynomial, h, homogenize_map]
+
+end ToTuple
+
 section Evaluation
 
 variable {S : Type*} [CommSemiring S]
