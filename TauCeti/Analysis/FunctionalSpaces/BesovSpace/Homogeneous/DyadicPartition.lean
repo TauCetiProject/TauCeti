@@ -207,11 +207,18 @@ theorem norm_weightedDyadicBlocks_apply_of_eq (hψ : IsHomogeneousDyadicFamily �
       (congrArg _ hf).trans (Lp.toTemperedDistribution_smul _ f).symm
   rw [h, norm_smul, Complex.norm_of_nonneg (by positivity)]
 
+/-- The weighted block of index `j` is `2^{js} ψⱼ(D) u`, as an `Lᵖ` function. -/
+theorem weightedDyadicBlocks_apply (hψ : IsHomogeneousDyadicFamily ψ)
+    (u : HomogeneousBesovSpace F φ s p q) (j : ℤ) :
+    weightedDyadicBlocks hψ u j = (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) • dyadicBlock hψ j u :=
+  Lp.toTemperedDistribution_injective <| by
+    simp only [Lp.toTemperedDistribution_smul, coe_weightedDyadicBlocks_apply, coe_dyadicBlock]
+
 /-- The weighted block of index `j` has norm `2^{js} ‖ψⱼ(D) u‖_p`. -/
 theorem norm_weightedDyadicBlocks_apply (hψ : IsHomogeneousDyadicFamily ψ)
     (u : HomogeneousBesovSpace F φ s p q) (j : ℤ) :
-    ‖weightedDyadicBlocks hψ u j‖ = 2 ^ (s * j) * ‖dyadicBlock hψ j u‖ :=
-  norm_weightedDyadicBlocks_apply_of_eq hψ (coe_dyadicBlock hψ j u).symm
+    ‖weightedDyadicBlocks hψ u j‖ = 2 ^ (s * j) * ‖dyadicBlock hψ j u‖ := by
+  rw [weightedDyadicBlocks_apply, norm_smul, Complex.norm_of_nonneg (by positivity)]
 
 /-- The weighted norm `2^{js} ‖ψⱼ(D) u‖_p` of a block is at most the norm of the sequence of
 weighted blocks. -/
@@ -227,9 +234,8 @@ theorem continuous_dyadicBlock (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) :
       (dyadicBlock hψ j : HomogeneousBesovSpace F φ s p q → Lp F p (volume : Measure E)) := by
   have h : ⇑(dyadicBlock hψ j : HomogeneousBesovSpace F φ s p q →ₗ[ℂ] _) =
       fun u ↦ (((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹ • weightedDyadicBlocks hψ u j :=
-    funext fun u ↦ (dyadicBlock_eq_iff hψ).2 <| by
-      rw [Lp.toTemperedDistribution_smul, coe_weightedDyadicBlocks_apply,
-        inv_smul_smul₀ (Complex.ofReal_ne_zero.2 (by positivity))]
+    funext fun u ↦ by
+      rw [weightedDyadicBlocks_apply, inv_smul_smul₀ (Complex.ofReal_ne_zero.2 (by positivity))]
   rw [h]
   exact (continuous_const (y := (((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹)).smul
     ((lp.evalCLM ℂ (fun _ : ℤ ↦ Lp F p (volume : Measure E)) q j).continuous.comp
