@@ -18,18 +18,23 @@ fraction field of `ℤ[v, v⁻¹]`. Its value is characterized by
 `n ≠ 0` is a unit of the fraction field.
 
 Let `R` be a commutative ring. The involution `T ↦ T⁻¹` of `R[T;T⁻¹]` (Mathlib's
-`LaurentPolynomial.invert`) extends to every ring of fractions `K` of `R[T;T⁻¹]`.
+`LaurentPolynomial.invert`) extends to every ring of fractions `K` of `R[T;T⁻¹]`, and so does the
+rescaling `T ↦ c T` by a unit `c` of `R` (`LaurentPolynomial.rescale`).
 
 ## Main definitions
 
 * `LaurentPolynomial.fractionGenericUnit`: the generic unit `v` in the fraction field.
 * `TauCeti.laurentFractionInvert`: the automorphism `T ↦ T⁻¹` of `K`.
+* `TauCeti.laurentFractionRescale`: the automorphisms `T ↦ c T` of `K`, as a homomorphism from the
+  units of `R` to the ring automorphisms of `K`.
 
 ## Main results
 
 * `LaurentPolynomial.isUnit_one_sub_fractionGenericUnit_pow`: `1 - v ^ n` is a unit for `n ≠ 0`.
 * `TauCeti.laurentFractionInvert_symm`, `TauCeti.laurentFractionInvert_laurentFractionInvert`: the
   automorphism `T ↦ T⁻¹` is its own inverse.
+* `TauCeti.laurentFractionRescale_smul`: the automorphism `T ↦ c T` is semilinear along the
+  rescaling of Laurent polynomials.
 -/
 
 public section
@@ -94,5 +99,26 @@ theorem laurentFractionInvert_laurentFractionInvert (x : K) :
 /-- `T ↦ T⁻¹` is an involution of a ring of fractions of `R[T;T⁻¹]`, as a statement on functions. -/
 theorem laurentFractionInvert_involutive : Function.Involutive (laurentFractionInvert R K) :=
   laurentFractionInvert_laurentFractionInvert R K
+
+/-- The automorphisms `T ↦ c T` of a ring of fractions `K` of `R[T;T⁻¹]`, for the units `c` of `R`,
+as a homomorphism to the group of ring automorphisms of `K`. -/
+noncomputable def laurentFractionRescale : Rˣ →* (K ≃+* K) :=
+  (IsFractionRing.ringEquivOfRingEquivHom R[T;T⁻¹] K).comp
+    ((MulSemiringAction.toRingEquiv (R[T;T⁻¹] ≃ₐ[R] R[T;T⁻¹]) R[T;T⁻¹]).comp rescaleEquiv)
+
+variable {R}
+
+/-- On Laurent polynomials, the automorphism `T ↦ c T` of `K` is `LaurentPolynomial.rescale`. -/
+@[simp]
+theorem laurentFractionRescale_algebraMap (c : Rˣ) (p : R[T;T⁻¹]) :
+    laurentFractionRescale R K c (algebraMap R[T;T⁻¹] K p) =
+      algebraMap R[T;T⁻¹] K (rescale R c p) := by
+  simp [laurentFractionRescale]
+
+/-- The automorphism `T ↦ c T` of `K` is semilinear along `LaurentPolynomial.rescale`. -/
+@[simp]
+theorem laurentFractionRescale_smul (c : Rˣ) (p : R[T;T⁻¹]) (x : K) :
+    laurentFractionRescale R K c (p • x) = rescale R c p • laurentFractionRescale R K c x := by
+  rw [Algebra.smul_def, map_mul, laurentFractionRescale_algebraMap, ← Algebra.smul_def]
 
 end TauCeti
