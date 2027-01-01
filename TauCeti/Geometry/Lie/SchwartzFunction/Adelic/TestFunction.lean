@@ -42,6 +42,8 @@ vector spaces (`TauCeti.AdelicSchwartzFunction.testFunctionEquiv`).
 * `TauCeti.AdelicSchwartzFunction.induction_on_tmul`: induction on pure tensors `a ⊗ f`.
 * `TauCeti.AdelicSchwartzFunction.mem_range_ofTestFunction_iff`: the adelic test functions are the
   adelic Schwartz functions with compact support.
+* `TauCeti.AdelicSchwartzFunction.leftDeriv_ofTestFunction`: the inclusion of the adelic test
+  functions commutes with left differentiation.
 
 ## References
 
@@ -225,6 +227,19 @@ theorem involution_ofTestFunction (F : AdelicTestFunction I G Gf) :
     involution (ofTestFunction I H Gf F) =
       ofTestFunction I H Gf (AdelicTestFunction.involution I G Gf F) :=
   ext fun p ↦ by simp
+
+/-- The inclusion of the adelic test functions commutes with left differentiation in the archimedean
+variable. -/
+theorem leftDeriv_ofTestFunction (X : GroupLieAlgebra I G) (F : AdelicTestFunction I G Gf) :
+    leftDeriv X (ofTestFunction I H Gf F) =
+      ofTestFunction I H Gf ((LieTestFunction.leftDeriv X).rTensor _ F) := by
+  induction F using TensorProduct.inductionOn with
+  | tmul a f =>
+    refine ext_slice fun h ↦ ?_
+    rw [LinearMap.rTensor_tmul, slice_leftDeriv, ofTestFunction_tmul, ofTestFunction_tmul,
+      slice_tensorEquiv_tmul, slice_tensorEquiv_tmul, map_smul,
+      LieSchwartzFunction.leftDeriv_ofTestFunction]
+  | add F F' h h' => simp only [map_add, h, h']
 
 /-! ### Compact groups -/
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
+public import TauCeti.Algebra.Algebra.Units.Real
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Unipotent
@@ -15,11 +16,13 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.NhdsBasis
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Extension
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact.Powers
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.DetScalar
 
 /-!
 # Rational points and unipotent radicals of `GLₙ` over the adeles of `ℚ`
@@ -32,9 +35,14 @@ approximation, every element of `N` can be moved by a rational one to an element
 component and finite component in a given open subgroup. So the rational points of `N` are cocompact
 in `N`.
 
+The quotient of `GLₙ(ℝ) × GLₙ(𝔸_f)` by `GLₙ(ℚ)` has infinite volume for `n ≥ 1`, because of the
+positive real scalars. The group `ℝ_{>0} GLₙ(ℚ)`, with the positive scalars in the real component,
+is closed as well, and its elements in `N` are rational.
+
 ## Main definitions
 
 * `TauCeti.AdelicGL.rationalSubgroup`: `GLₙ(ℚ)` as a subgroup of `GLₙ(ℝ) × GLₙ(𝔸_f)`.
+* `TauCeti.AdelicGL.scaledRationalSubgroup`: the group `ℝ_{>0} GLₙ(ℚ)`.
 * `TauCeti.AdelicGL.unipotentRadical`: the unipotent radical of the maximal parabolic subgroup for
   a partition of the indices into two sets.
 
@@ -49,6 +57,9 @@ in `N`.
   `TauCeti.AdelicGL.locallyCompactSpace_unipotentRadical` and
   `TauCeti.AdelicGL.secondCountableTopology_unipotentRadical`: these unipotent radicals are closed,
   locally compact and second countable.
+* `TauCeti.AdelicGL.isClosed_scaledRationalSubgroup`,
+  `TauCeti.AdelicGL.scaledRationalSubgroup_inf_unipotentRadical`: `ℝ_{>0} GLₙ(ℚ)` is closed, and it
+  has the same intersection with these unipotent radicals as `GLₙ(ℚ)`.
 -/
 
 public section
@@ -227,6 +238,120 @@ instance compactSpace_quotient_unipotentRadical (p : m → Prop) [DecidablePred 
     (mem_unipotentRadical_iff.1 (δ * g).property).1).det_eq_one
   exact mem_mul.2 ⟨δ⁻¹, inv_mem hδ, δ * g,
     ⟨⟨h1, (abs_one.symm.trans (congrArg abs hdet.symm)).le⟩, h2⟩, inv_mul_cancel_left δ g⟩
+
+/-! ### Rational points and positive scalars -/
+
+variable (m) in
+/-- The group `ℝ_{>0} GLₙ(ℚ)`: the products of a matrix in `GLₙ(ℚ)`, embedded diagonally in
+`GLₙ(ℝ) × GLₙ(𝔸_f)`, and a positive scalar in the real component. -/
+def scaledRationalSubgroup : Subgroup (GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]) :=
+  rationalSubgroup m ⊔ (Units.posRealSubgroup (Matrix m m ℝ)).prod ⊥
+
+theorem rationalSubgroup_le_scaledRationalSubgroup :
+    rationalSubgroup m ≤ scaledRationalSubgroup m :=
+  le_sup_left
+
+theorem posRealSubgroup_prod_bot_le_scaledRationalSubgroup :
+    (Units.posRealSubgroup (Matrix m m ℝ)).prod ⊥ ≤ scaledRationalSubgroup m :=
+  le_sup_right
+
+/-- The elements of `scaledRationalSubgroup m` are the pairs `(z γ, γ)`, for a rational matrix `γ`
+and a positive real scalar `z`. -/
+@[simp]
+theorem mem_scaledRationalSubgroup_iff {x : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]} :
+    x ∈ scaledRationalSubgroup m ↔ ∃ γ : GL m ℚ, ∃ z ∈ Units.posRealSubgroup (Matrix m m ℝ),
+      (z * GeneralLinearGroup.map (algebraMap ℚ ℝ) γ,
+        GeneralLinearGroup.map (algebraMap ℚ 𝔸ᶠ[ℤ, ℚ]) γ) = x := by
+  have hA : (Units.posRealSubgroup (Matrix m m ℝ)).Normal :=
+    Subgroup.normal_of_le_center Units.posRealSubgroup_le_center
+  rw [scaledRationalSubgroup, sup_comm, Subgroup.mem_sup_of_normal_left]
+  constructor
+  · rintro ⟨⟨z, w⟩, ⟨hz, hw⟩, _, ⟨γ, rfl⟩, rfl⟩
+    obtain rfl : w = 1 := hw
+    exact ⟨γ, z, hz, by simp⟩
+  · rintro ⟨γ, z, hz, rfl⟩
+    exact ⟨(z, 1), ⟨hz, rfl⟩, _, ⟨γ, rfl⟩, by simp⟩
+
+/-- The elements of `ℝ_{>0} GLₙ(ℚ)` in a unipotent radical `unipotentRadical p` lie in `GLₙ(ℚ)`. -/
+theorem scaledRationalSubgroup_inf_unipotentRadical (p : m → Prop) [DecidablePred p] :
+    scaledRationalSubgroup m ⊓ unipotentRadical p = rationalSubgroup m ⊓ unipotentRadical p := by
+  refine le_antisymm (fun x hx ↦ ⟨?_, hx.2⟩)
+    (inf_le_inf_right _ rationalSubgroup_le_scaledRationalSubgroup)
+  obtain ⟨γ, z, hz, rfl⟩ := mem_scaledRationalSubgroup_iff.1 hx.1
+  obtain ⟨h₁, h₂⟩ := mem_unipotentRadical_iff.1 hx.2
+  have hγ : (γ : Matrix m m ℚ).det = 1 :=
+    FiniteAdeleRing.algebraMap_injective ℚ Int.not_isField <| by
+      simpa [RingHom.map_det] using ((mem_unitriangularSubgroup _).1 h₂).det_eq_one
+  have hz1 : (z : Matrix m m ℝ).det = 1 := by
+    have h := ((mem_unitriangularSubgroup _).1 h₁).det_eq_one
+    have hγ' : ((GeneralLinearGroup.map (algebraMap ℚ ℝ) γ : GL m ℝ) : Matrix m m ℝ).det = 1 := by
+      rw [← GeneralLinearGroup.val_det_apply, GeneralLinearGroup.map_det, Units.coe_map,
+        GeneralLinearGroup.val_det_apply, hγ]
+      exact map_one _
+    rwa [Units.val_mul, det_mul, hγ', mul_one] at h
+  exact ⟨γ, by
+    simp [GeneralLinearGroup.eq_one_of_mem_posRealSubgroup_of_abs_det_eq_one hz
+      (by rw [hz1, abs_one])]⟩
+
+/-- The rational points of `unipotentRadical p` in `ℝ_{>0} GLₙ(ℚ)` and in `GLₙ(ℚ)` agree. -/
+private theorem scaledRationalSubgroup_subgroupOf_unipotentRadical (p : m → Prop)
+    [DecidablePred p] : (scaledRationalSubgroup m).subgroupOf (unipotentRadical p) =
+      (rationalSubgroup m).subgroupOf (unipotentRadical p) := by
+  rw [← Subgroup.inf_subgroupOf_right, scaledRationalSubgroup_inf_unipotentRadical,
+    Subgroup.inf_subgroupOf_right]
+
+/-- `ℝ_{>0} GLₙ(ℚ)` meets `unipotentRadical p` in a discrete subgroup. -/
+instance discreteTopology_scaledRationalSubgroup_subgroupOf (p : m → Prop) [DecidablePred p] :
+    DiscreteTopology ((scaledRationalSubgroup m).subgroupOf (unipotentRadical p)) := by
+  rw [scaledRationalSubgroup_subgroupOf_unipotentRadical]
+  infer_instance
+
+/-- `ℝ_{>0} GLₙ(ℚ)` meets `unipotentRadical p` in a cocompact subgroup. -/
+instance compactSpace_quotient_scaledRationalSubgroup_subgroupOf (p : m → Prop) [DecidablePred p] :
+    CompactSpace (unipotentRadical p ⧸
+      (scaledRationalSubgroup m).subgroupOf (unipotentRadical p)) := by
+  rw [scaledRationalSubgroup_subgroupOf_unipotentRadical]
+  infer_instance
+
+/-- **`ℝ_{>0} GLₙ(ℚ)` is closed** in `GLₙ(ℝ) × GLₙ(𝔸_f)`. -/
+instance isClosed_scaledRationalSubgroup :
+    IsClosed (scaledRationalSubgroup m : Set (GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ])) := by
+  -- On the open subgroup `U = GLₙ(ℝ) × GLₙ(ℤ̂)`, the elements of `ℝ_{>0} GLₙ(ℚ)` are the pairs
+  -- `(z γ, γ)` with `γ` in `GLₙ(ℤ)`, so scaling the determinant to `±1` carries them into `GLₙ(ℚ)`.
+  let U : Subgroup (GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]) := .prod ⊤ (integralGL (R := ℤ) ℚ m).range
+  have hU : IsOpen (U : Set (GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ])) := by
+    rw [Subgroup.coe_prod]
+    exact isOpen_univ.prod (isOpen_range_integralGL ℚ m)
+  let r (x : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]) := (GeneralLinearGroup.detScalar x.1 * x.1, x.2)
+  have hr : Continuous r :=
+    ((GeneralLinearGroup.continuous_detScalar.comp continuous_fst).mul continuous_fst).prodMk
+      continuous_snd
+  have hr' : IsClosed (r ⁻¹' rationalSubgroup m) :=
+    (Subgroup.isClosed_of_discreteTopology (U := rationalSubgroup m)).preimage hr
+  have hsub : (scaledRationalSubgroup m : Set (GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ])) ∩ U ⊆
+      r ⁻¹' rationalSubgroup m := by
+    rintro _ ⟨hx, -, hxU⟩
+    obtain ⟨γ, z, hz, rfl⟩ := mem_scaledRationalSubgroup_iff.1 hx
+    obtain ⟨δ, rfl⟩ := map_algebraMap_mem_range_integralGL_iff.1 hxU
+    set γ : GL m ℝ := GeneralLinearGroup.map (algebraMap ℚ ℝ)
+      (GeneralLinearGroup.map (algebraMap ℤ ℚ) δ) with hγ
+    have hdet : |(γ : Matrix m m ℝ).det| = 1 := by
+      have h : (γ : Matrix m m ℝ) = (δ : Matrix m m ℤ).map (Int.cast : ℤ → ℝ) := by ext; simp [hγ]
+      rw [h, ← Int.cast_det, ← Int.cast_abs,
+        Int.isUnit_iff_abs_eq.1 ((isUnit_iff_isUnit_det _).1 δ.isUnit), Int.cast_one]
+    have h : GeneralLinearGroup.detScalar (z * γ) = z⁻¹ :=
+      GeneralLinearGroup.detScalar_eq_of_mem_posRealSubgroup (inv_mem hz)
+        (by rw [inv_mul_cancel_left, hdet])
+    exact mem_rationalSubgroup_iff.2 ⟨GeneralLinearGroup.map (algebraMap ℤ ℚ) δ,
+      Prod.ext (by simp only [r, h, inv_mul_cancel_left]; exact hγ.symm) rfl⟩
+  refine Subgroup.isClosed_of_isLocallyClosedAt _ (one_mem _)
+    (isLocallyClosedAt_iff_exists_isClosed_eventuallyEqSet.2 ⟨_, hr', ?_⟩)
+  filter_upwards [hU.mem_nhds U.one_mem] with x hxU
+  refine ⟨fun hx ↦ hsub ⟨hx, hxU⟩, fun hx ↦ mem_scaledRationalSubgroup_iff.2 ?_⟩
+  obtain ⟨δ, hδ⟩ := mem_rationalSubgroup_iff.1 hx
+  obtain ⟨hδ₁, hδ₂⟩ := Prod.ext_iff.1 hδ
+  exact ⟨δ, _, inv_mem (GeneralLinearGroup.detScalar_mem_posRealSubgroup x.1),
+    Prod.ext (inv_mul_eq_of_eq_mul hδ₁) hδ₂⟩
 
 end AdelicGL
 

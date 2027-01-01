@@ -25,7 +25,10 @@ Both are instances of results on closed invariant subspaces of `L²(Γ \ 𝒢)`,
 `TauCeti/RepresentationTheory/Automorphic/RightTranslation.lean`. By these the bound is only at
 issue outside a compact subset of `Γ \ 𝒢`, which may depend on `f`. It is there that cuspidality
 enters, through the geometry of `Γ \ 𝒢` near infinity. The hypothesis is
-`Subgroup.HasConvolutionBounds`, for the cuspidal subspace.
+`Subgroup.HasConvolutionBounds`, for the cuspidal subspace. It is verified in
+`TauCeti/RepresentationTheory/Automorphic/CuspidalSpectrum/ConvolutionBounds.lean` for groups in
+which the unipotent radicals are contracted near infinity, and in
+`TauCeti/RepresentationTheory/Automorphic/GeneralLinear/Cuspidal/Spectrum.lean` for `GLₙ` over `ℚ`.
 
 ## Main results
 

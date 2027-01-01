@@ -63,6 +63,9 @@ The file also defines the space of measurable functions of moderate growth with 
 * `TauCeti.GroupHeight.integrableOn_univ_prod_rpow_neg`,
   `TauCeti.GroupHeight.HasIntegrableInvPow.exists_integrableOn_univ_prod`: for a height on a product
   `G × G'`, a negative power is integrable on `G × S` with `S` compact, if this holds on `G`.
+* `TauCeti.GroupHeight.HasIntegrableInvPow.exists_forall_measure_mul_smul_le`: on such a product
+  the volume of the translates `A * y • S` of compact sets is bounded by a power of `K y`, as long
+  as the component of `y` in `G'` remains in a compact set.
 * `TauCeti.GroupHeight.moderateGrowthSubmodule_le_of_hasModerateGrowth`: a measurable function
   of moderate growth relative to `H'` is one relative to `H` if `H'` is polynomially dominated by
   `H`.
@@ -71,7 +74,7 @@ The file also defines the space of measurable functions of moderate growth with 
 public section
 
 open MeasureTheory Module Topology
-open scoped ENNReal
+open scoped ENNReal NNReal Pointwise
 
 namespace TauCeti.GroupHeight
 
@@ -305,6 +308,42 @@ theorem HasIntegrableInvPow.exists_integrableOn_univ_prod
   refine ⟨N, fun S hS ↦ ?_⟩
   simpa only [Real.rpow_neg (K.nonneg _), Real.rpow_natCast] using
     integrableOn_univ_prod_rpow_neg (ν := ν) hN' hS
+
+/-- **Polynomial volume growth of translates.** If the restriction to `G` of a height `K` on
+`G × G'` has an integrable negative power, then for compact sets `A` and `S` in `G × G'` the volume
+of `A * y • S` is bounded by a constant times a power of `K y`, as long as the second component of
+`y` remains in a compact set. The exponent does not depend on the compact sets. -/
+theorem HasIntegrableInvPow.exists_forall_measure_mul_smul_le [ContinuousMul G']
+    (hK : K.restrictFst.HasIntegrableInvPow μ) :
+    ∃ N : ℕ, ∀ {A S : Set (G × G')} {L : Set G'}, IsCompact A → IsCompact S → IsCompact L →
+      ∃ C : ℝ≥0, ∀ y : G × G', y.2 ∈ L → μ.prod ν (A * y • S) ≤ C * ENNReal.ofReal (K y ^ N) := by
+  obtain ⟨N, hN⟩ := hK.exists_integrableOn_univ_prod (ν := ν)
+  refine ⟨N, fun {A S L} hA hS hL ↦ ?_⟩
+  obtain ⟨C₁, hC₁, h₁⟩ := K.exists_forall_mem_mul_le hA
+  obtain ⟨C₂, hC₂, h₂⟩ := K.exists_forall_mem_mul_le hS
+  set L' : Set G' := Prod.snd '' A * L * Prod.snd '' S
+  have hJ := (hN L' (((hA.image continuous_snd).mul hL).mul
+    (hS.image continuous_snd))).lintegral_lt_top.ne
+  set J := ∫⁻ p in Set.univ ×ˢ L', ENNReal.ofReal (K p ^ N)⁻¹ ∂μ.prod ν
+  refine ⟨((C₁ * C₂) ^ N).toNNReal * J.toNNReal, fun y hy ↦ ?_⟩
+  have hsub : A * y • S ⊆ {p | K p ≤ C₁ * C₂ * K y} ∩ Set.univ ×ˢ L' := by
+    rintro _ ⟨a, ha, _, ⟨s, hs, rfl⟩, rfl⟩
+    refine ⟨?_, trivial, ?_⟩
+    · rw [Set.mem_ofPred_eq, mul_assoc C₁]
+      exact (h₁ a ha _).1.1.trans (by gcongr; exact (h₂ s hs y).2.1)
+    · simpa only [L', mul_assoc, smul_eq_mul, Prod.snd_mul] using
+        Set.mul_mem_mul (Set.mem_image_of_mem Prod.snd ha)
+          (Set.mul_mem_mul hy (Set.mem_image_of_mem Prod.snd hs))
+  calc μ.prod ν (A * y • S)
+      ≤ (μ.prod ν).restrict (Set.univ ×ˢ L') {p | K p ≤ C₁ * C₂ * K y} :=
+        (measure_mono hsub).trans (Measure.le_restrict_apply _ _)
+    _ ≤ ENNReal.ofReal ((C₁ * C₂ * K y) ^ N) * J := by
+        simpa only [J, Real.rpow_neg (K.nonneg _), Real.rpow_natCast] using
+          measure_le_rpow_mul_lintegral_rpow_neg (A := N) K.continuous.aemeasurable
+            (.of_forall K.pos) N.cast_nonneg (C₁ * C₂ * K y)
+    _ = _ := by
+        rw [mul_pow, ENNReal.ofReal_mul (by positivity), ENNReal.coe_mul, ENNReal.coe_toNNReal hJ,
+          ENNReal.ofReal, mul_right_comm]
 
 end Prod
 

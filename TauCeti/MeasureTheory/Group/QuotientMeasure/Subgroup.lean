@@ -70,6 +70,8 @@ invariance of a measure `ρ` on `H \ G` is
   `Subgroup.locallyIntegrable_comp_mk`: for a nonzero right invariant measure on `H \ G` and a Haar
   measure on `G`, the pullback of functions from `H \ G` to `G` is bounded in `L¹` over compact
   sets, respects almost everywhere equality, and preserves local integrability.
+* `Subgroup.exists_forall_map_mk_restrict_le_measure_inv_mul_smul`: over an arbitrary set the
+  bound in `L¹` is a multiple of the volume of a neighbourhood of the set.
 * `Subgroup.stronglyMeasurable_coeFn_Lp_comp_mk`, `Subgroup.locallyIntegrable_coeFn_Lp_comp_mk`:
   the pullbacks of classes in `Lᵖ(H \ G)` are strongly measurable and locally integrable.
 * `Subgroup.exists_measurePreserving_quotient_mk`: every measure on `H \ G` that is finite on
@@ -93,7 +95,7 @@ public section
 
 open MeasureTheory Measure MulAction Set
 
-open scoped ENNReal NNReal Pointwise
+open scoped ENNReal NNReal Pointwise Topology
 
 namespace Subgroup
 
@@ -390,6 +392,72 @@ theorem exists_map_mk_restrict_le_smul {K : Set G} (hK : IsCompact K) :
         exact Measure.restrict_le_self
     _ = ((c : ℝ≥0∞) • ρ) s := by
         rw [lintegral_indicator_one hs, smul_apply, smul_eq_mul]
+
+omit [LocallyCompactSpace H] in
+/-- The special case of `Subgroup.exists_forall_map_mk_restrict_le_measure_inv_mul_smul` in which
+the neighbourhood `V` is compact and the sets `T` are measurable. -/
+private theorem exists_forall_map_mk_restrict_le_of_isCompact {V : Set G} (hV : IsCompact V)
+    (hV1 : V ∈ 𝓝 1) :
+    ∃ c : ℝ≥0, ∀ T : Set G, MeasurableSet T →
+      (μ.restrict T).map (Quotient.mk (orbitRel H G)) ≤ (c * μ (V⁻¹ * T)) • ρ := by
+  obtain ⟨c, hc⟩ := H.exists_setLIntegral_comp_mk_le μ ρ hV
+  have h0 : μ V ≠ 0 := (measure_pos_of_mem_nhds μ hV1).ne'
+  have hinv : (μ V)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 h0
+  refine ⟨(μ V)⁻¹.toNNReal * c, fun T hT ↦ Measure.le_iff.2 fun s hs ↦ ?_⟩
+  rw [← lintegral_indicator_one hs, ← lintegral_indicator_one hs]
+  generalize hF' : s.indicator (1 : orbitRel.Quotient H G → ℝ≥0∞) = F
+  have hF : Measurable F := hF' ▸ measurable_one.indicator hs
+  clear hF'
+  let F' : G → ℝ≥0∞ := fun x ↦ F (Quotient.mk (orbitRel H G) x)
+  have hF' : Measurable F' := hF.comp measurable_quotient_mk''
+  -- The integral of `F` over the orbit of `z` under `V` is bounded independently of `z`.
+  have hz (z : G) : ∫⁻ h in V, F' (h * z) ∂μ ≤ c * ∫⁻ q, F q ∂ρ := by
+    have h := hc (hF.comp (measurable_const_smul (MulOpposite.op z)))
+    exact h.trans <| mul_le_mul_right ((setLIntegral_le_lintegral _ _).trans_eq <|
+      (measurePreserving_smul (MulOpposite.op z) ρ).lintegral_comp hF) _
+  rw [lintegral_map hF measurable_quotient_mk'', lintegral_smul_measure, smul_eq_mul,
+    ENNReal.coe_mul, ENNReal.coe_toNNReal hinv]
+  calc ∫⁻ x in T, F' x ∂μ
+      = (μ V)⁻¹ * ∫⁻ h in V, (∫⁻ z, T.indicator F' (h * z) ∂μ) ∂μ := by
+        simp only [lintegral_mul_left_eq_self, lintegral_indicator hT, setLIntegral_const]
+        rw [mul_comm _ (μ V), ENNReal.inv_mul_cancel_left h0 hV.measure_ne_top]
+    _ = (μ V)⁻¹ * ∫⁻ z, (∫⁻ h in V, T.indicator F' (h * z) ∂μ) ∂μ := by
+        rw [lintegral_lintegral_swap]
+        exact ((hF'.indicator hT).comp measurable_mul).aemeasurable
+    _ ≤ (μ V)⁻¹ * ∫⁻ z, (V⁻¹ * T).indicator (fun _ ↦ c * ∫⁻ q, F q ∂ρ) z ∂μ := by
+        gcongr with z
+        by_cases h : z ∈ V⁻¹ * T
+        · rw [indicator_of_mem h]
+          exact (lintegral_mono fun _ ↦ indicator_le_self _ _ _).trans (hz z)
+        · rw [indicator_of_notMem h, nonpos_iff_eq_zero]
+          refine (setLIntegral_congr_fun hV.measurableSet fun x hx ↦ indicator_of_notMem
+            (fun hxz ↦ h ?_) _).trans lintegral_zero
+          simpa using mul_mem_mul (inv_mem_inv.2 hx) hxz
+    _ ≤ (μ V)⁻¹ * (c * (∫⁻ q, F q ∂ρ) * μ (V⁻¹ * T)) := by
+        gcongr
+        exact (lintegral_indicator_le _ _).trans_eq (setLIntegral_const _ _)
+    _ = _ := by ring
+
+omit [LocallyCompactSpace H] in
+/-- **The pullback is bounded in `L¹` over a set by the volume of a neighbourhood of the set.** Let
+`μ` be a Haar measure on `G`, `ρ` a nonzero right invariant measure on `H \ G`, finite on compact
+sets, and `V` a neighbourhood of `1` in `G`. There is a constant `c` such that for every set `T` the
+image in `H \ G` of the restriction of `μ` to `T` is at most `c * μ (V⁻¹ * T)` times `ρ`. -/
+theorem exists_forall_map_mk_restrict_le_measure_inv_mul_smul {V : Set G} (hV : V ∈ 𝓝 1) :
+    ∃ c : ℝ≥0, ∀ T : Set G,
+      (μ.restrict T).map (Quotient.mk (orbitRel H G)) ≤ (c * μ (V⁻¹ * T)) • ρ := by
+  obtain ⟨W, hW, hW1, hWV⟩ := exists_open_nhds_one_mul_subset hV
+  obtain ⟨K, hK, hKW, hKc⟩ := local_compact_nhds (hW.mem_nhds hW1)
+  obtain ⟨c, hc⟩ := H.exists_forall_map_mk_restrict_le_of_isCompact μ ρ hKc hK
+  -- Replace `T` by the open set `W⁻¹ * T`.
+  refine ⟨c, fun T ↦ ?_⟩
+  have hT : T ⊆ W⁻¹ * T := fun x hx ↦ ⟨1, by simpa using hW1, x, hx, one_mul x⟩
+  have hKT : K⁻¹ * (W⁻¹ * T) ⊆ V⁻¹ * T := by
+    rw [← mul_assoc, ← mul_inv_rev]
+    exact mul_subset_mul_right (inv_subset_inv.2 ((mul_subset_mul_left hKW).trans hWV))
+  refine (Measure.map_mono (Measure.restrict_mono hT le_rfl) measurable_quotient_mk'').trans
+    ((hc _ (hW.inv.mul_right).measurableSet).trans ?_)
+  gcongr
 
 omit [LocallyCompactSpace H] in
 /-- The quotient map `G → H \ G` is quasi-measure-preserving for a Haar measure on `G` and any

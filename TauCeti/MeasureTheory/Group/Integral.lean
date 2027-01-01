@@ -39,6 +39,9 @@ against an `s`-finite measure `ν` (or over a set `s`) and then `x` against `μ`
 generally, translating the first variable of a kernel `K (x, z)` by `g z` does not change its
 iterated integral.
 
+For a left-invariant measure `μ`, `∫ f g • φ (x * g) ∂μ = ∫ f (x⁻¹ * g) • φ g ∂μ`: a translation of
+`φ` may be moved onto the weight `f`.
+
 For a group `G` acting jointly measurably on `X` and preserving an `s`-finite measure `μ`, and a
 finite measure `ν` on `G`, the translates `(x, g) ↦ F (g • x)` of an integrable `F` are integrable
 for `μ.prod ν`, and `∫ (∫ F (g • x) dν(g)) dμ(x) = ν(G) • ∫ F dμ` by Fubini's theorem and
@@ -81,6 +84,8 @@ need to be measurable.
   a vector-valued function to its scalar factor when the translated pairing is integrable.
 * `TauCeti.integral_comp_add_sub_mul_eq`: moving a translation of an integrable function
   onto an a.e. strongly measurable, essentially bounded function inside an integral.
+* `TauCeti.integral_smul_comp_mul_left`, `TauCeti.integral_smul_comp_add_left`: moving a left
+  translation from a function onto a weight.
 * `TauCeti.setIntegral_ball_eq_setIntegral_ball_zero_add`: translating a ball integral to the
   origin.
 * `TauCeti.setIntegral_ball_comp_add_right`: the integral of a translate over a ball is the
@@ -295,6 +300,20 @@ theorem lintegral_setLIntegral_div_right [MeasurableInv G] (hf : AEMeasurable f 
   rw [lintegral_lintegral_div_right hf hg, Measure.restrict_apply_univ]
 
 end LIntegral
+
+section Substitution
+
+/-- **Translation onto a weight.** For a left-invariant measure, the substitution `g ↦ x⁻¹ * g`
+moves the translation by `x` from `φ` to the weight `f`. -/
+@[to_additive /-- **Translation onto a weight.** For a left-invariant measure, the substitution
+`g ↦ -x + g` moves the translation by `x` from `φ` to the weight `f`. -/]
+theorem integral_smul_comp_mul_left {G 𝕜 E : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G]
+    {μ : Measure G} [μ.IsMulLeftInvariant] [NormedAddCommGroup E] [NormedSpace ℝ E] [SMul 𝕜 E]
+    (f : G → 𝕜) (φ : G → E) (x : G) :
+    ∫ g, f g • φ (x * g) ∂μ = ∫ g, f (x⁻¹ * g) • φ g ∂μ := by
+  simpa using integral_mul_left_eq_self (fun g ↦ f (x⁻¹ * g) • φ g) x
+
+end Substitution
 
 section ActionFubini
 
