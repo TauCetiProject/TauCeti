@@ -332,7 +332,8 @@ theorem simplicialMonoid_le_of_smul (f : κ → κ') {q : κ → ℚ}
   rcases le_or_gt 0 (q k) with hqk | hqk
   · have hmem : α k ∈ simplicialMonoid (fun _ : Unit => β (f k)) := by
       rw [← SetLike.mem_coe, coe_simplicialMonoid]
-      exact ⟨fun _ => q k, fun _ => hqk, fun i => by simpa using congrFun (h k) i⟩
+      exact mem_ratCombinations.2
+        ⟨fun _ => q k, fun _ => Set.mem_Ici.2 hqk, fun i => by simpa using congrFun (h k) i⟩
     exact (simplicialMonoid_le_iff (nsmulSaturated_simplicialMonoid β)).2
       (fun _ => apply_mem_simplicialMonoid β (f k)) hmem
   · -- A negative multiple of a natural vector is natural only when it is zero.

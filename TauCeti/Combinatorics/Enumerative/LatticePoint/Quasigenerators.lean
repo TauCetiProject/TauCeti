@@ -278,23 +278,32 @@ theorem IsQuasigenerators.simplicialInterior_eq [Fintype κ] [Fintype κ']
 
 omit [Finite κ] [Finite κ'] in
 /-- Reindexing a family of quasigenerators of `F` and rescaling each member by a positive rational
-number gives again a family of quasigenerators of `F`. -/
+number gives again a family of quasigenerators of `F`. The rescaling equation forces each
+coefficient to be positive because the original family has no zero vector. -/
 theorem IsQuasigenerators.of_equiv_pos_smul (hα : IsQuasigenerators F α) (e : κ ≃ κ')
-    {q : κ → ℚ} (hq : ∀ k, 0 < q k)
-    (h : ∀ k, (fun i => (β (e k) i : ℚ)) = q k • fun i => (α k i : ℚ)) :
+    {q : κ → ℚ} (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (e k) i : ℚ)) :
     IsQuasigenerators F β := by
-  have h' (k : κ) : (fun i => (α k i : ℚ)) = (q k)⁻¹ • fun i => (β (e k) i : ℚ) :=
-    (eq_inv_smul_iff₀ (hq k).ne').2 (h k).symm
+  have hq (k : κ) : 0 < q k := by
+    have hi : ∃ i, α k i ≠ 0 := by
+      by_contra! hzero
+      exact hα.ne_zero k (funext hzero)
+    obtain ⟨i, hi⟩ := hi
+    have hpos : (0 : ℚ) < α k i := by exact_mod_cast Nat.pos_of_ne_zero hi
+    have heq : (α k i : ℚ) = q k * (β (e k) i : ℚ) := by
+      simpa using congrFun (h k) i
+    exact pos_of_mul_pos_left (heq ▸ hpos) (Nat.cast_nonneg _)
   refine ⟨?_, ?_⟩
-  · have h2 := (hα.linearIndependent.units_smul fun k => Units.mk0 (q k) (hq k).ne').comp
-      e.symm e.symm.injective
-    convert h2 using 1
+  · have hinv (k : κ) :
+        (fun i => (β (e k) i : ℚ)) = (q k)⁻¹ • fun i => (α k i : ℚ) :=
+      (eq_inv_smul_iff₀ (hq k).ne').2 (h k).symm
+    have hβ := (hα.linearIndependent.units_smul fun k =>
+      Units.mk0 (q k)⁻¹ (inv_ne_zero (hq k).ne')).comp e.symm e.symm.injective
+    convert hβ using 1
     ext j i
-    have hj := congrFun (h (e.symm j)) i
+    have hj := congrFun (hinv (e.symm j)) i
     simp only [Equiv.apply_symm_apply, Pi.smul_apply, smul_eq_mul] at hj
     simp [hj, Units.smul_def]
-  · rw [hα.eq_simplicialMonoid,
-      simplicialMonoid_eq_of_equiv_pos_smul e (fun k => inv_pos.2 (hq k)) h']
+  · rw [hα.eq_simplicialMonoid, simplicialMonoid_eq_of_equiv_pos_smul e hq h]
 end TauCeti
 
 /-! ### The unit vectors -/
