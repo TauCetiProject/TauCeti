@@ -28,8 +28,9 @@ operate on this family. Finite grids are available too: the `k` intervals `[r * 
 can be
 subdivided into `N` equal pieces of width below any positive bound
 (`Real.exists_nat_step_lt_of_lt`), giving a strictly increasing subdivision of mesh below that bound
-(`Real.exists_strictMono_subdivision_mesh_lt`). The common length of the pieces can also be kept
-between `k / 2` and `k` (`Real.exists_nat_div_le_and_le_two_mul`), so that a rectangle has
+(`Real.exists_strictMono_subdivision_mesh_lt`). For any length `ℓ` with `0 < ℓ ≤ b - a`, the
+common length of the pieces can also be kept between `ℓ / 2` and `ℓ`
+(`Real.exists_nat_div_le_and_le_two_mul`), so that a rectangle with sides of positive length has
 arbitrarily fine grids in whose cells neither side is longer than twice the other
 (`Real.exists_balanced_grid`). The theorem `Real.exists_interval_grid_point`
 locates a grid point just to the left of any point of a bounded interval. Borel measurability is

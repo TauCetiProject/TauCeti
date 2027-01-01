@@ -130,6 +130,7 @@ theorem mem_rectangle_iff (hre : z.re ≤ w.re) (him : z.im ≤ w.im) {s : ℂ} 
 
 /-- The point `x + y * I` lies in the rectangle with opposite corners `z` and `w` if and only if `x`
 lies between their real parts and `y` between their imaginary parts. -/
+@[simp]
 theorem add_mul_I_mem_rectangle_iff {x y : ℝ} :
     (x + y * I : ℂ) ∈ Rectangle z w ↔ x ∈ [[z.re, w.re]] ∧ y ∈ [[z.im, w.im]] := by
   simp [Rectangle, mem_reProdIm]

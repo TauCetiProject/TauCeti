@@ -232,8 +232,9 @@ theorem ContinuousOn.wedgeIntegral_add_wedgeIntegral_eq_zero {z w : ℂ}
     (isConservativeOn_of_continuousOn_of_differentiableOn_interior hf hd z w Subset.rfl)
 
 /-- **Shrinking a rectangle.** Let `f` be continuous on the rectangle with lower left corner `z` and
-upper right corner `w`, and holomorphic in its interior outside a smaller rectangle with corners `u`
-and `v`. Then the boundary integrals of `f` over the two rectangles are equal. -/
+upper right corner `w`, and holomorphic in its interior outside a smaller rectangle contained in it,
+with lower left corner `u` and upper right corner `v`. Then the boundary integrals of `f` over the
+two rectangles are equal. -/
 theorem ContinuousOn.wedgeIntegral_add_wedgeIntegral_eq_of_differentiableOn_sdiff {z w u v : ℂ}
     (hf : ContinuousOn f (Rectangle z w))
     (hd : DifferentiableOn ℂ f (interior (Rectangle z w) \ Rectangle u v))
