@@ -63,6 +63,8 @@ for every `n`.
 
 * `TauCeti.SymmetricFunction.apply_eq_pow_mul_apply_of_stableEsymm`: a specialization with
   `φ(eᵣ) = cʳ ψ(eᵣ)` for `1 ≤ r ≤ n` satisfies `φ(f) = cⁿ ψ(f)` for every `f` of degree `n`.
+* `TauCeti.SymmetricFunction.liftPsum_pow_mul_of`: the same for specializations prescribed on the
+  power sums, `p_(r + 1) ↦ c^(r + 1) a r`.
 * `TauCeti.SymmetricFunction.extendScalars_map`: the `S`-linear extension of a specialization
   restricts to it along the change of coefficients.
 * `TauCeti.SymmetricFunction.eval_comp_perm`, `TauCeti.SymmetricFunction.eval_snoc_zero`: the
@@ -175,6 +177,28 @@ theorem liftPsum_apply_of_stablePsum (a : ℕ → A) (r : ℕ) :
 theorem liftPsum_symm_apply (φ : SymmetricFunction R →ₐ[R] A) (r : ℕ) :
     (liftPsum R).symm φ r = φ (DirectSum.of _ (r + 1) (stablePsum R r.succ_ne_zero)) :=
   (rfl)
+
+/-- The specialization prescribed on the power sums evaluates the power-sum presentation. -/
+theorem liftPsum_apply (a : ℕ → A) (x : SymmetricFunction R) :
+    liftPsum R a x = aeval a ((psumAlgEquiv R).symm x) :=
+  (rfl)
+
+/-- **Scaling an alphabet by a letter `c`**: multiplying each prescribed value `a r` on
+`p_(r + 1)` by `c^(r + 1)` multiplies the value at a symmetric function of degree `n` by `cⁿ`,
+since `f` is a polynomial of weighted degree `n` in the power sums. -/
+theorem liftPsum_pow_mul_of (c : A) (a : ℕ → A) {n : ℕ} (f : stableSymmetricSubmodule R n) :
+    liftPsum R (fun r => c ^ (r + 1) * a r) (DirectSum.of _ n f) =
+      c ^ n * liftPsum R a (DirectSum.of _ n f) := by
+  simp only [liftPsum_apply]
+  exact (isWeightedHomogeneous_psumAlgEquiv_symm_of R f).aeval_pow_mul c a
+
+/-- A specialization with values in `R`, followed by the structure map to `A`, is prescribed on
+the power sums by the images of its values. -/
+theorem liftPsum_algebraMap (a : ℕ → R) (x : SymmetricFunction R) :
+    liftPsum R (fun r => algebraMap R A (a r)) x = algebraMap R A (liftPsum R a x) := by
+  have : liftPsum R (fun r => algebraMap R A (a r)) = (Algebra.ofId R A).comp (liftPsum R a) :=
+    algHom_ext_of_stablePsum fun r => by simp
+  rw [this, AlgHom.comp_apply, Algebra.ofId_apply]
 
 end Rat
 
