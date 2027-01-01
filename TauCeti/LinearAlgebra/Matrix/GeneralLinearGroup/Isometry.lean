@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Similitude
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Similitude.BaseChange
 
 /-!
 # The isometry group of a sesquilinear Gram matrix
@@ -68,11 +69,9 @@ an isometry of `Q` gives an isometry of `Q.map f` for the twist `τ`. -/
 theorem map_mem_isometryGroup {τ : L →+* L} (f : K →+* L) (hf : ∀ x, f (σ x) = τ (f x))
     {g : GL n K} (hg : g ∈ Q.isometryGroup σ) :
     GeneralLinearGroup.map f g ∈ (Q.map f).isometryGroup τ := by
-  have hστ : ((g : Matrix n n K).map f).map τ = ((g : Matrix n n K).map σ).map f := by
-    ext i j
-    simp [hf]
-  rw [mem_isometryGroup_iff] at hg ⊢
-  rw [GeneralLinearGroup.val_map_apply, hστ, ← transpose_map, ← Matrix.map_mul, ← Matrix.map_mul,
-    hg]
+  have hmap := (similitudeGroupOf.map f f (fun _ ↦ rfl) hf rfl
+    (⟨(g, 1), hg⟩ : similitudeGroupOf K σ Q)).property
+  rw [mem_isometryGroup_iff, ← mk_one_mem_similitudeGroupOf_iff (K := L)]
+  simpa only [similitudeGroupOf.coe_map, map_one] using hmap
 
 end Matrix
