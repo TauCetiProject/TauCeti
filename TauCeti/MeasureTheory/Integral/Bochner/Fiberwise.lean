@@ -28,6 +28,9 @@ group by their characteristic polynomial).
   sum is a.e. strongly measurable, and the finite partial sums over `F : Finset α` are uniformly
   dominated a.e. by an integrable function `g : X → ℝ`, then
   `HasSum (fun a ↦ ∫ x, ∑' i : χ ⁻¹' {a}, K i x ∂μ) (∫ x, ∑' i, K i x ∂μ)`.
+* `MeasureTheory.hasSum_integral_tsum_fiberwise_of_lintegral_tsum_enorm_ne_top`: the same conclusion
+  for countably many a.e. strongly measurable `K i` such that the sum of the norms has finite
+  integral.
 
 ## Provenance
 
@@ -79,6 +82,24 @@ theorem hasSum_integral_tsum_fiberwise [CompleteSpace E] [Countable α] {χ : ι
   TauCeti.hasSum_integral_of_dominated_partialSums hmeas hg hbound <| by
     filter_upwards [hs] with x hx
     exact hx.hasSum.tsum_fiberwise χ
+
+/-- **Fiberwise decomposition under absolute convergence.** If the sum of the norms of countably
+many a.e. strongly measurable functions `K i` has finite integral, then the fiber integrals
+`a ↦ ∫ x, ∑' i : χ ⁻¹' {a}, K i x ∂μ` along any map `χ : ι → α` sum to `∫ x, ∑' i, K i x ∂μ`. -/
+theorem hasSum_integral_tsum_fiberwise_of_lintegral_tsum_enorm_ne_top [Countable ι] (χ : ι → α)
+    {K : ι → X → E} (hK : ∀ i, AEStronglyMeasurable (K i) μ)
+    (h_fin : ∫⁻ x, ∑' i, ‖K i x‖ₑ ∂μ ≠ ⊤) :
+    HasSum (fun a : α ↦ ∫ x, ∑' i : χ ⁻¹' {a}, K i x ∂μ) (∫ x, ∑' i, K i x ∂μ) := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [integral_of_not_completeSpace hE]
+  refine ((hasSum_integral_of_lintegral_tsum_enorm_ne_top hK h_fin).tsum_fiberwise χ).congr_fun
+    fun a ↦ ?_
+  have h_fiber : ∫⁻ x, ∑' i : χ ⁻¹' {a}, ‖K i x‖ₑ ∂μ ≠ ⊤ :=
+    ne_top_of_le_ne_top h_fin <| lintegral_mono fun x ↦
+      tsum_comp_le_tsum_of_injective Subtype.val_injective fun i ↦ ‖K i x‖ₑ
+  exact (hasSum_integral_of_lintegral_tsum_enorm_ne_top
+    (fun i : χ ⁻¹' {a} ↦ hK i) h_fiber).tsum_eq.symm
 
 end Bochner
 

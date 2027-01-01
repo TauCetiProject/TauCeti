@@ -48,6 +48,7 @@ isomorphism at each endpoint of the local morphism.
 * `CategoryTheory.Pseudofunctor.pullHomMapObjIso`: the same construction for an isomorphism `φ`.
 * `CategoryTheory.Pseudofunctor.pullHom_pullHomMapObj`: restricting it further along `h` is
   restricting `φ` along `h ≫ k`.
+* `CategoryTheory.Pseudofunctor.pullHom_pullHomMapObj_overMap`: evaluation at a point of the slice.
 * `CategoryTheory.Pseudofunctor.pullHomMapObj_map`: the formula for a morphism from the base.
 * `CategoryTheory.Pseudofunctor.pullHomMapObj_comp_map_mapComp'_hom`: compatibility with successive
   changes of base.
@@ -198,5 +199,27 @@ def pullHomMapObjIso
       (F.map b.op.toLoc).toFunctor.obj ((F.map g.op.toLoc).toFunctor.obj N) where
   hom := pullHomMapObj g e.hom k a b ha hb
   inv := pullHomMapObj g e.inv k b a hb ha
+
+/-- Reading a restriction on the pulled-back objects and evaluating at a point of the new slice
+is the same as evaluating at its image and applying the comparison of presheaves of morphisms. -/
+lemma pullHom_pullHomMapObj_overMap {P : Over X} {Q : Over X₁}
+    (t : (Over.map g).obj Q ⟶ P)
+    (a : (F.map P.hom.op.toLoc).toFunctor.obj M ⟶ (F.map P.hom.op.toLoc).toFunctor.obj N)
+    {T : C} {q : T ⟶ X₁} (x : Over.mk q ⟶ Q) :
+    pullHom (pullHomMapObj g a t.left Q.hom Q.hom (Over.w t) (Over.w t))
+        x.left q q (Over.w x) (Over.w x) =
+      (F.overMapCompPresheafHomIso M N g).hom.app (op (Over.mk q))
+        (pullHom a ((Over.map g).map x ≫ t).left (q ≫ g) (q ≫ g)
+          (Over.w ((Over.map g).map x ≫ t)) (Over.w ((Over.map g).map x ≫ t))) := by
+  rw [pullHom_pullHomMapObj g a t.left Q.hom Q.hom (Over.w t) (Over.w t)
+    x.left q q (Over.w x) (Over.w x)]
+  have he : ((Over.map g).map x ≫ t).left = x.left ≫ t.left := by
+    rw [Over.comp_left, Over.map_map_left]
+  have hw : (x.left ≫ t.left) ≫ P.hom = q ≫ g := by
+    rw [← he]
+    exact Over.w ((Over.map g).map x ≫ t)
+  rw [pullHomMapObj_congr g a q q hw hw (Over.w ((Over.map g).map x ≫ t))
+    (Over.w ((Over.map g).map x ≫ t)) he.symm]
+  simp only [pullHomMapObj_def, overMapCompPresheafHomIso_hom_app_mk, compIso_hom, compIso_inv]
 
 end CategoryTheory.Pseudofunctor

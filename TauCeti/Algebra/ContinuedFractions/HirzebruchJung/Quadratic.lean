@@ -17,7 +17,6 @@ import Mathlib.Data.Int.Interval
 import Mathlib.Data.Int.Lemmas
 import Mathlib.Dynamics.PeriodicPts.Lemmas
 import Mathlib.Order.OrderIsoNat
-import Mathlib.RingTheory.SimpleRing.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
@@ -25,7 +24,7 @@ import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.CharZero.RatCast
 import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.Dynamics.PeriodicPts.Finite
-import TauCeti.FieldTheory.Quadratic
+import TauCeti.RingTheory.Algebraic.LinearIndependent
 
 /-!
 # Hirzebruch–Jung continued fractions of quadratic irrationals

@@ -36,7 +36,9 @@ trajectories counted by the matrix entry of the Floer differential at `(x₀, x�
   of `v` (`index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub`, in the namespace
   `TauCeti.SymplecticForm.IsConnectingTrajectory`). For a nonstationary `v` the kernel of `D_v`
   contains `∂_s v ≠ 0`, so the index is at least one when `D_v` is surjective
-  (`TauCeti.SymplecticForm.IsConnectingTrajectory.orbitConleyZehnderIndex_add_one_le`).
+  (`TauCeti.SymplecticForm.IsConnectingTrajectory.orbitConleyZehnderIndex_add_one_le`). So a regular
+  trajectory between orbits of the same index is stationary
+  (`eq_comp_snd_of_orbitConleyZehnderIndex_eq`, in the same namespace).
 * **Compactness.** Each member of a broken trajectory therefore raises the index by at least one
   (`TauCeti.SymplecticForm.eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen`). If the index
   rises by at most one along two consecutive chains, one of them is trivial
@@ -376,6 +378,36 @@ theorem IsConnectingTrajectory.orbitConleyZehnderIndex_add_one_le
   have hpos : 1 ≤ Module.finrank ℝ D.ker := Submodule.one_le_finrank_iff.2 hker
   have : (1 : ℝ) ≤ Module.finrank ℝ D.ker := mod_cast hpos
   linarith
+
+/-- **A regular trajectory between orbits of the same index is stationary.** Let `ω = Im ⟪·, ·⟫`,
+let `J` be compatible with `ω` everywhere, and let `x₀`, `x₁` be nondegenerate one-periodic orbits
+of the same Conley–Zehnder index. If the linearized operator of a connecting trajectory `u` in `K`
+from `x₀` to `x₁` is surjective unless `u` is stationary, then `u(s, t) = x₀(t)`. -/
+theorem IsConnectingTrajectory.eq_comp_snd_of_orbitConleyZehnderIndex_eq
+    (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0))
+    (hμ : ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
+        (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt) =
+      ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
+        (continuous_iff_continuousAt.2 fun t ↦ (hx₁ t).continuousAt))
+    (hsurj : (∃ s t, u (s, t) ≠ u (0, t)) → Surjective (ω.floerSobolevOperator 2
+      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) u)) :
+    u = fun z ↦ x₀ z.2 := by
+  -- A trajectory that is not stationary raises the index.
+  have hstat (s t : ℝ) : u (s, t) = u (0, t) := by
+    by_contra hne
+    exact (lt_add_one _).not_ge ((h.orbitConleyZehnderIndex_add_one_le ⟨s, t, hne⟩ hω hH hHper hJ
+      hJper hJc hL hx₀ hnd₀ hx₁ hnd₁ (hsurj ⟨s, t, hne⟩)).trans_eq hμ.symm)
+  refine funext fun ⟨s, t⟩ ↦ (hstat s t).trans (tendsto_nhds_unique ?_
+    (h.tendstoUniformly_atBot.tendsto_at t))
+  exact tendsto_const_nhds.congr fun s ↦ (hstat s t).symm
 
 /-- **Breaking lowers the Conley–Zehnder index.** Let `ω = Im ⟪·, ·⟫`, let `J` be compatible with
 `ω` everywhere, let all one-periodic orbits in the closed set `K` be nondegenerate, and suppose that

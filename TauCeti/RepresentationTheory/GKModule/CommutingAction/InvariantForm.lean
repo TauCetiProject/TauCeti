@@ -107,7 +107,9 @@ theorem comp_compl₂ (h : A.IsInvariantSesqForm P) (q : N.Hom M)
       ((P.comp q.toLieModuleHom.toLinearMap).compl₂ q.toLieModuleHom.toLinearMap) where
   isInvariantSesqForm_gkModule_ρ := h.isInvariantSesqForm_gkModule_ρ.comp_compl₂
     (q.toLieModuleHom.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ q.map_ρ)
+    (q.toLieModuleHom.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ q.map_ρ)
   isInvariantSesqForm_action_ρ := h.isInvariantSesqForm_action_ρ.comp_compl₂
+    (q.toLieModuleHom.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ hq.isIntertwining)
     (q.toLieModuleHom.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ hq.isIntertwining)
   apply_one_tmul_lie x v w := by simp [h.apply_one_tmul_lie]
 
