@@ -14,7 +14,7 @@ import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Int.Interval
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
-import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.MayerVietoris
+import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Restriction
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.TupleSign
 

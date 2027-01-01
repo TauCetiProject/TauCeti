@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.MayerVietoris
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Restriction
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Augmentation
 public import Mathlib.CategoryTheory.Abelian.Basic
 

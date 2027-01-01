@@ -153,6 +153,8 @@ theorem edgeHomologyIso_succ_hom_apply_eq_iff {n : ℕ}
   rw [edgeHomologyIso_hom_apply_eq_iff_mem hx hy,
     CochainComplex.mem_moduleCatClassGraph_succ_zero_iff, (K.totalOfFamily_surjective n).exists]
   refine exists_congr fun z ↦ ?_
+  -- `total_d_totalOfFamily`, with the differential applied as a morphism of `ModuleCat` and not
+  -- through its underlying linear map; the two agree by definition
   have hd : (K.total (up ℕ)).d n (n + 1) (K.totalOfFamily n z) =
       K.totalOfFamily (n + 1) (K.totalD z) := K.total_d_totalOfFamily n z
   rw [hd, totalOfFamily_eq_iff]

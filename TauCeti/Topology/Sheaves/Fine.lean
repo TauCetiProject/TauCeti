@@ -439,6 +439,13 @@ private def IsPartitionOfUnity.glueHom (hη : F.IsPartitionOfUnity U η) :
     exact Finset.sum_congr rfl fun i hi ↦
       map_comp_glueTerm g.unop (homOfLE (h.le_of_mem i hi)) (homOfLE h.le)
 
+/-- Over an admissible open, `glueHom` is the finite sum. -/
+private lemma IsPartitionOfUnity.glueHom_app_comp_map (hη : F.IsPartitionOfUnity U η)
+    {W N : Opens X} {s : Finset ι} (h : IsAdmissible U η W N s) :
+    hη.glueHom.app (op W) ≫ F.obj.map (homOfLE h.le).op = ∑ i ∈ s, glueTerm η W N i :=
+  -- the component of `glueHom` at `op W` is `glueApp W` by definition
+  hη.glueApp_comp_map h
+
 /-- **A sheaf with a partition of unity is a retract of the product of its restrictions** to the
 members of the cover: the restrictions are split by the locally finite sum
 `(xᵢ)ᵢ ↦ ∑ᵢ η i (xᵢ)`, with each term extended by zero. The two maps are described by
@@ -455,8 +462,7 @@ def IsPartitionOfUnity.retractPiRestrict (hη : F.IsPartitionOfUnity U η) :
       (fun y hy ↦ ⟨N y, homOfLE (hN y hy), Sieve.ofArrows_mk _ _ (⟨y, hy⟩ : W), hyN y hy⟩)
       fun ⟨y, hy⟩ ↦ ?_
     rw [NatTrans.comp_app, Category.assoc, NatTrans.id_app, Category.id_comp]
-    refine (congrArg (_ ≫ ·) (hη.glueApp_comp_map ⟨hN y hy, hs y hy, hs' y hy⟩)).trans ?_
-    rw [← Category.comp_id (F.obj.map _), ← hsum y hy, Preadditive.comp_sum, Preadditive.comp_sum]
+    rw [hη.glueHom_app_comp_map ⟨hN y hy, hs y hy, hs' y hy⟩, ← Category.comp_id (F.obj.map _), ← hsum y hy, Preadditive.comp_sum, Preadditive.comp_sum]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
     rw [glueTerm_eq (prod.lift (homOfLE (hs y hy i hi)) (homOfLE (hN y hy))),
       TauCeti.CategoryTheory.Limits.prod.piLift_restrictionHom_app_comp_π_assoc,
@@ -491,8 +497,7 @@ theorem IsPartitionOfUnity.retractPiRestrict_r_app_comp_map (hη : F.IsPartition
       ∑ i : s, (Pi.π (fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj) i).app (op W) ≫
         F.obj.map (prod.lift (homOfLE (hs i i.property)) (homOfLE hN)).op ≫
           (η i).hom.app (op N) := by
-  refine (hη.glueApp_comp_map ⟨hN, hs, hs'⟩).trans ?_
-  rw [← Finset.sum_coe_sort]
+  rw [retractPiRestrict, hη.glueHom_app_comp_map ⟨hN, hs, hs'⟩, ← Finset.sum_coe_sort]
   exact Finset.sum_congr rfl fun i _ ↦
     glueTerm_eq (prod.lift (homOfLE (hs i i.property)) (homOfLE hN))
 

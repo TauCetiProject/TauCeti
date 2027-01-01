@@ -46,6 +46,8 @@ in every degree `n`, which depends only on the entries on the diagonal `p + q = 
 * `HomologicalComplex₂.totalOfFamily_singleFamily`,
   `HomologicalComplex₂.totalOfFamily_singleFamily_of_ne`: a family with a single entry gives the
   image of that entry, or `0` in the degrees other than that of the entry.
+* `HomologicalComplex₂.total_map_totalOfFamily`: a map of bicomplexes acts on the entries of a
+  family.
 * `HomologicalComplex₂.total_ext_components`: an element is determined by its components.
 * `HomologicalComplex₂.totalOfFamily_surjective`, `HomologicalComplex₂.totalOfFamily_eq_iff`: every
   element is given by a family, and two families give the same element exactly when they agree on
@@ -234,6 +236,19 @@ lemma totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply (n : I)
     exact K.πTotalProduct_totalToTotalProduct_ιTotal_apply_of_ne (Finset.mem_antidiagonal.1 h') _
       (fun he ↦ hne (Subtype.ext he)) _
   · simp
+
+variable {K} in
+/-- A map of bicomplexes sends the element of the total complex given by a family to the element
+given by the images of the entries. -/
+@[simp]
+lemma total_map_totalOfFamily {L : HomologicalComplex₂ (ModuleCat.{v} R) c c} (φ : K ⟶ L) (n : I)
+    (z : ∀ p q, (K.X p).X q) :
+    ((total.map φ c).f n).hom (K.totalOfFamily n z) =
+      L.totalOfFamily n fun p q ↦ ((φ.f p).f q).hom (z p q) :=
+  total_ext_components fun p q hpq ↦ by
+    rw [total_map_totalToTotalProduct_f_πTotalProduct_apply,
+      totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply,
+      totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply]
 
 /-- Every element of the total complex is given by a family of elements. -/
 lemma totalOfFamily_surjective (n : I) : Function.Surjective (K.totalOfFamily n) := by

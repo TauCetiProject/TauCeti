@@ -36,7 +36,7 @@ manifold, multiplication by a smooth real function is likewise an endomorphism
 * `TauCeti.smoothSheafModule.sectionsEquiv_smulEnd_hom_app_apply` and
   `TauCeti.smoothSheafModule.smulEnd_hom_app_eq_of_eqOn`: sectionwise pointwise evaluation and
   locality of `smulEnd I 𝕜 V g` for the sheaf of modules; `TauCeti.smoothSheafModule.smulEnd_add`,
-  `smulEnd_zero`, `smulEnd_sum` and `smulEnd_one` are its algebraic laws.
+  `smulEnd_zero`, `smulEnd_sum`, `smulEnd_one` and `smulEnd_mul` are its algebraic laws.
 * `TauCeti.smoothSheafAddCommGroup.smulEnd_add`,
   `TauCeti.smoothSheafAddCommGroup.smulEnd_zero`,
   `TauCeti.smoothSheafAddCommGroup.smulEnd_sum`, and
@@ -246,5 +246,14 @@ theorem smulEnd_one :
     ext f
     refine smoothSheafModule.ext fun x ↦ ?_
     simp [smulEnd, smulSections]
+
+/-- Multiplication by a product of smooth functions is the composite of the multiplications. -/
+@[simp]
+theorem smulEnd_mul (g₁ g₂ : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) :
+    smulEnd I 𝕜 V (g₁ * g₂) = smulEnd I 𝕜 V g₂ ≫ smulEnd I 𝕜 V g₁ :=
+  Sheaf.hom_ext <| NatTrans.ext <| funext fun ⟨W⟩ ↦ by
+    ext f
+    refine smoothSheafModule.ext fun x ↦ ?_
+    simp [smulEnd, smulSections, mul_smul]
 
 end TauCeti.smoothSheafModule

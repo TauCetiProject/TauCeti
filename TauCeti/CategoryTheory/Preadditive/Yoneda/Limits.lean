@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Ulift
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 import Mathlib.Algebra.Category.Grp.Limits
 import Mathlib.CategoryTheory.Limits.Yoneda
@@ -17,9 +16,7 @@ For an object `X` of a preadditive category `C` with morphisms in `Type v`, Math
 functor `Hom(X, -)` to abelian groups preserves limits indexed by categories in `Type v`
 (`CategoryTheory.preservesLimits_preadditiveCoyoneda_obj`). It preserves the limits of every size
 (`TauCeti.CategoryTheory.preservesLimitsOfSize_preadditiveCoyoneda_obj`), as the underlying functor
-to types does. Hence so does its composite with `AddCommGrpCat.uliftFunctor`, whose target has
-products indexed by types in a larger universe; that composite is computed on elements by
-`TauCeti.CategoryTheory.preadditiveCoyoneda_obj_comp_uliftFunctor_map_up`.
+to types does.
 -/
 
 public section
@@ -39,13 +36,5 @@ instance preservesLimitsOfSize_preadditiveCoyoneda_obj (X : Cᵒᵖ) :
   preservesLimitsOfShape := ⟨⟨fun hc ↦
     -- the underlying functor to types is `coyoneda.obj X`, by definition
     ⟨isLimitOfReflects (forget AddCommGrpCat) (isLimitOfPreserves (coyoneda.obj X) hc)⟩⟩⟩
-
-/-- The functor `Hom(X, -)` to abelian groups, lifted to a larger universe, sends a morphism `f` to
-composition with `f`, on the lift of a morphism `x : X ⟶ Y`. -/
-theorem preadditiveCoyoneda_obj_comp_uliftFunctor_map_up (X : Cᵒᵖ) {Y Z : C} (f : Y ⟶ Z)
-    (x : X.unop ⟶ Y) :
-    (preadditiveCoyoneda.obj X ⋙ AddCommGrpCat.uliftFunctor.{w}).map f (ULift.up x) =
-      ULift.up (x ≫ f) :=
-  (rfl)
 
 end TauCeti.CategoryTheory

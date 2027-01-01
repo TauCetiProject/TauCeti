@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Ulift
 public import Mathlib.Algebra.Homology.Linear
 public import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
-public import TauCeti.CategoryTheory.Preadditive.Yoneda.Limits
+public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Basic
-import Mathlib.Algebra.Category.Grp.EpiMono
-import Mathlib.Algebra.Homology.ShortComplex.Ab
+import TauCeti.Algebra.Homology.HomologicalComplex.Separating
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
+import TauCeti.CategoryTheory.Preadditive.Yoneda.Limits
 
 /-!
 # Čech complexes under a change of coefficients
@@ -406,46 +407,11 @@ end Homology
 section HomFunctor
 
 /-- The functor `Hom(G, -)` to abelian groups, lifted to a universe in which products indexed by
-types in `Type w` exist. The elements of its value at `X` are, by definition, the lifts `ULift.up x`
-of the morphisms `x : G ⟶ X`. -/
+types in `Type w` exist. -/
 private abbrev homFunctor (G : A) : A ⥤ AddCommGrpCat.{max w v'} :=
   preadditiveCoyoneda.obj (op G) ⋙ AddCommGrpCat.uliftFunctor.{w}
 
-variable (P : Cᵒᵖ ⥤ A) (G : A)
-
-/-- The Čech cochain of `Hom(G, P)` given by a morphism from `G` to a term of `Č(U, P)`. -/
-private def homCochain {n : ℕ} (x : G ⟶ ((cechComplexFunctor U).obj P).X n) :
-    ((cechComplexFunctor U).obj (P ⋙ homFunctor.{w} G)).X n :=
-  ((cechComplexFunctorMap U (homFunctor.{w} G)).app P).f n (ULift.up x)
-
-private lemma homCochain_bijective (n : ℕ) : Function.Bijective (homCochain U P G (n := n)) := by
-  have := isIso_cechComplexFunctorMap_app U (homFunctor.{w} G) P
-  exact (ConcreteCategory.bijective_of_isIso
-    (((cechComplexFunctorMap U (homFunctor.{w} G)).app P).f n)).comp ULift.up_bijective
-
-private lemma d_homCochain {i j : ℕ} (x : G ⟶ ((cechComplexFunctor U).obj P).X i) :
-    ((cechComplexFunctor U).obj (P ⋙ homFunctor.{w} G)).d i j (homCochain U P G x) =
-      homCochain U P G (x ≫ ((cechComplexFunctor U).obj P).d i j) :=
-  (ConcreteCategory.congr_hom (((cechComplexFunctorMap U (homFunctor.{w} G)).app P).comm i j)
-    (ULift.up x)).trans <|
-      congrArg (ConcreteCategory.hom (((cechComplexFunctorMap U (homFunctor.{w} G)).app P).f j))
-        (preadditiveCoyoneda_obj_comp_uliftFunctor_map_up _ _ x)
-
-private lemma homCochain_zero (n : ℕ) :
-    homCochain U P G (0 : G ⟶ ((cechComplexFunctor U).obj P).X n) = 0 :=
-  -- `ULift.up 0` is by definition the zero of the lifted group
-  map_zero (((cechComplexFunctorMap U (homFunctor.{w} G)).app P).f n).hom
-
-private lemma cechAugmentation₀_homFunctor [HasZeroObject A] {T : C} (hT : IsTerminal T)
-    (s : G ⟶ P.obj (op T)) :
-    cechAugmentation₀ U hT (P ⋙ homFunctor.{w} G) (ULift.up s) =
-      homCochain U P G (s ≫ cechAugmentation₀ U hT P) :=
-  (ConcreteCategory.congr_hom (map_cechAugmentation₀_comp_cechComplexFunctorMap U
-    (homFunctor.{w} G) hT P) (ULift.up s)).symm.trans <|
-      congrArg (ConcreteCategory.hom (((cechComplexFunctorMap U (homFunctor.{w} G)).app P).f 0))
-        (preadditiveCoyoneda_obj_comp_uliftFunctor_map_up _ _ s)
-
-variable {P}
+variable {P : Cᵒᵖ ⥤ A}
 
 /-- **Čech acyclicity can be tested on the functors `Hom(G, -)`.** If the augmented Čech complex of
 the presheaf of abelian groups `Hom(G, P(-))` for the family `U` is exact for every object `G` of
@@ -456,31 +422,18 @@ theorem quasiIso_cechAugmentation_of_forall_preadditiveCoyoneda [HasZeroObject A
     (h : ∀ G : A, QuasiIso (cechAugmentation U hT
       (P ⋙ preadditiveCoyoneda.obj (op G) ⋙ AddCommGrpCat.uliftFunctor.{w}))) :
     QuasiIso (cechAugmentation U hT P) := by
-  -- the argument of `HomologicalComplex.acyclic_of_isSeparating`, for a complex which need not be
-  -- acyclic in degree `0`
-  rw [quasiIso_cechAugmentation_iff, ← quasiIsoAt_cechAugmentation_zero_iff,
-    quasiIsoAt_cechAugmentation_zero_iff_isLimit]
-  refine ⟨⟨Fork.IsLimit.ofExistsUnique fun s ↦ ?_⟩, fun n ↦ ?_⟩
-  · -- in degree `0`, a morphism `G ⟶ Č⁰(U, P)` killed by the differential is a cocycle
-    have hs := (h s.pt).quasiIsoAt 0
-    have hinj := (homCochain_bijective U P s.pt 0).1
-    obtain ⟨t, ht⟩ := exists_cechAugmentation₀_eq_of_d_eq_zero U hT _ hs (homCochain U P _ s.ι)
-      (by rw [d_homCochain, KernelFork.condition s, homCochain_zero])
-    refine ⟨t.down, hinj ((cechAugmentation₀_homFunctor ..).symm.trans ht), fun t' ht' ↦ ?_⟩
-    have := mono_cechAugmentation₀_of_quasiIsoAt U hT _ hs
-    exact ULift.up_injective <| (AddCommGrpCat.mono_iff_injective _).1 this <|
-      (cechAugmentation₀_homFunctor ..).trans ((congrArg _ ht').trans ht.symm)
-  · -- in positive degrees, the inclusion of the cocycles lifts along the differential
-    let S := ((cechComplexFunctor U).obj P).sc' n (n + 1) (n + 2)
-    have hex := ((quasiIso_cechAugmentation_iff U hT _).1 (h S.cycles)).2 n
-    rw [HomologicalComplex.exactAt_iff' _ n (n + 1) (n + 2) (by simp) (by simp)] at hex ⊢
-    obtain ⟨y, hy⟩ := (ShortComplex.ab_exact_iff _).1 hex (homCochain U P _ S.iCycles)
-      ((d_homCochain ..).trans ((congrArg _ S.iCycles_g).trans (homCochain_zero ..)))
-    obtain ⟨t, rfl⟩ := (homCochain_bijective U P _ n).2 y
-    have ht : t ≫ S.f = S.iCycles :=
-      (homCochain_bijective U P _ (n + 1)).1 ((d_homCochain ..).symm.trans hy)
-    have : IsSplitEpi S.toCycles := .mk' ⟨t, by simp [← cancel_mono S.iCycles, ht]⟩
-    exact S.exact_iff_epi_toCycles.2 inferInstance
+  refine HomologicalComplex.quasiIso_of_forall_linearCoyoneda _ fun G ↦ ?_
+  -- `Hom(G, -)` with its lift is `Hom(G, -)` as a functor to `ℤ`-modules followed by `E`, by
+  -- definition, and `E` changes neither the homology nor whether a map is an isomorphism
+  let E : ModuleCat.{v'} ℤ ⥤ AddCommGrpCat.{max w v'} :=
+    forget₂ (ModuleCat.{v'} ℤ) AddCommGrpCat.{v'} ⋙ AddCommGrpCat.uliftFunctor.{w}
+  refine (HomologicalComplex.quasiIso_map_iff_of_preservesHomology _ E).1 ?_
+  have := h G
+  have := isIso_cechComplexFunctorMap_app U (homFunctor.{w} G) P
+  refine (quasiIso_iff_comp_right (((homFunctor.{w} G).mapHomologicalComplex _).map
+    (cechAugmentation U hT P)) ((cechComplexFunctorMap U (homFunctor.{w} G)).app P)).1 ?_
+  rw [map_cechAugmentation_comp_cechComplexFunctorMap]
+  infer_instance
 
 /-- **Čech acyclicity can be tested in abelian groups.** If the augmented Čech complex of `P ⋙ F`
 for the family `U` is exact for every additive functor `F` to abelian groups which preserves

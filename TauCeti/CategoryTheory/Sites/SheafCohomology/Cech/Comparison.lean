@@ -8,7 +8,8 @@ module
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Products
 public import TauCeti.Algebra.Homology.ShortComplex.Limit
 public import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.MayerVietoris
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Exact
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Restriction
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import TauCeti.Algebra.Category.Grp.AB
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Coefficients
