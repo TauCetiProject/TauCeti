@@ -70,6 +70,22 @@ section Bounds
 
 variable {d q : ℝ} {n : ℕ}
 
+/-- If `2 ^ n * d_K ^ 2 < q`, then `d_K ^ 2 < q`. -/
+theorem sq_convexBodySumSqConst_lt_of_two_pow_mul_lt
+    (h : 2 ^ finrank ℚ K * convexBodySumSqConst K ^ 2 < q) : convexBodySumSqConst K ^ 2 < q :=
+  (le_mul_of_one_le_left (sq_nonneg _) (one_le_pow₀ one_le_two)).trans_lt h
+
+/-- If `(2 ^ n * d_K ^ 2) ^ 6 < q ^ 5`, then `d_K ^ 2 < q`. -/
+theorem sq_convexBodySumSqConst_lt_of_pow_lt
+    (h : (2 ^ finrank ℚ K * convexBodySumSqConst K ^ 2) ^ 6 < q ^ 5) :
+    convexBodySumSqConst K ^ 2 < q := by
+  have hq : 0 < q := (Odd.pow_pos_iff (by decide)).1 ((by positivity : (0 : ℝ) ≤ _).trans_lt h)
+  have h1 : 1 ≤ 2 ^ finrank ℚ K * convexBodySumSqConst K ^ 2 :=
+    one_le_mul_of_one_le_of_one_le (one_le_pow₀ one_le_two)
+      (one_le_pow₀ (one_le_convexBodySumSqConst K))
+  exact sq_convexBodySumSqConst_lt_of_two_pow_mul_lt <|
+    lt_of_pow_lt_pow_left₀ 5 hq.le ((pow_le_pow_right₀ h1 (by simp)).trans_lt h)
+
 private theorem two_pow_mul_sq_lt_sq (hq : 0 < q) (h : 2 ^ n * d ^ 2 < q) :
     2 ^ n * (d * √q * (d * √q)) < q ^ 2 := by
   calc 2 ^ n * (d * √q * (d * √q)) = 2 ^ n * d ^ 2 * (√q * √q) := by ring
@@ -102,7 +118,8 @@ variable (π) in
 primes of smaller norm: the map from the units of the residue field of `v` to the `S`-units modulo
 Tate's group `U₁` that sends `c` to the class of a small fraction with bound `d_K * √q` and residue
 `c`. By `TauCeti.AlgebraicK2.residueSection_unitResidue_of_mem_smallFractions` the class does not
-depend on the small fraction with this bound when `2 ^ n * d_K ^ 2 < q`. -/
+depend on the small fraction with this bound when `2 ^ n * d_K ^ 2 < q` and `π` is a unit away from
+`S ∪ {v}` of order one at `v`. -/
 noncomputable def residueSection (hv : v ∉ S)
     (hS : ∀ w : HeightOneSpectrum (𝓞 K), Ideal.absNorm w.asIdeal < Ideal.absNorm v.asIdeal → w ∈ S)
     (hq : convexBodySumSqConst K ^ 2 < Ideal.absNorm v.asIdeal)
@@ -147,7 +164,8 @@ theorem residueSection_unitResidue_of_mem_smallFractions (hπ : π ∈ (insert v
   rw [h', QuotientGroup.eq_iff_div_mem]
   exact div_mem_tateUnitSubgroup_of_mem_smallFractions hv hS hπ hπv hu' hu h ht
 
-/-- The residue section sends one to one if `2 ^ n * d_K ^ 2 < q`. -/
+/-- Let `π` be a unit away from `S ∪ {v}` of order one at `v`. If `2 ^ n * d_K ^ 2 < q`, then the
+residue section sends one to one. -/
 theorem residueSection_one (hπ : π ∈ (insert v S).unit K) (hπv : (v.valuation K).ord (π : K) = 1)
     (h : 2 ^ finrank ℚ K * convexBodySumSqConst K ^ 2 < Ideal.absNorm v.asIdeal) :
     residueSection π hv hS (sq_convexBodySumSqConst_lt_of_two_pow_mul_lt h) 1 = 1 := by
@@ -160,8 +178,9 @@ theorem residueSection_one (hπ : π ∈ (insert v S).unit K) (hπv : (v.valuati
       (Real.one_le_sqrt.2 h1))) (two_pow_mul_sq_lt_sq hq0 h)
   rwa [map_one] at h
 
-/-- The residue section commutes with inversion if `2 ^ n * d_K ^ 2 < q`: if `a / b` has residue
-`c`, then `b / a` has residue `c⁻¹`. -/
+/-- Let `π` be a unit away from `S ∪ {v}` of order one at `v`. If `2 ^ n * d_K ^ 2 < q`, then the
+residue section commutes with inversion: if `a / b` has residue `c`, then `b / a` has residue
+`c⁻¹`. -/
 theorem residueSection_inv (hπ : π ∈ (insert v S).unit K) (hπv : (v.valuation K).ord (π : K) = 1)
     (h : 2 ^ finrank ℚ K * convexBodySumSqConst K ^ 2 < Ideal.absNorm v.asIdeal)
     (c : (IsLocalRing.ResidueField (v.valuation K).valuationSubring)ˣ) :
@@ -232,8 +251,9 @@ theorem residueSectionHom_apply (c : (IsLocalRing.ResidueField (v.valuation K).v
       residueSection π hv hS (sq_convexBodySumSqConst_lt_of_pow_lt h) c := (rfl)
 
 include hπ h₃ h in
-/-- **The residue on the units modulo `U₁`, from generators.** Suppose that the norm of `v` is so
-large that the residue section is a homomorphism. If the residue section sends the residue of `w` to
+/-- **The residue on the units modulo `U₁`, from generators.** Let `π` be a unit away from
+`S ∪ {v}` of order one at `v`, and suppose that `d_K ^ 3 < q` and `(2 ^ n * d_K ^ 2) ^ 6 < q ^ 5`,
+so that the residue section is a homomorphism. If the residue section sends the residue of `w` to
 the class of `w` for all `w` in a set `W` of generators of the `S`-units, then the residue is an
 isomorphism from the `S`-units modulo Tate's group `U₁` to the units of the residue field. -/
 theorem tateQuotientResidue_bijective_of_closure_eq_top {W : Set (S.unit K)}
@@ -253,10 +273,11 @@ theorem tateQuotientResidue_bijective_of_closure_eq_top {W : Set (S.unit K)}
   exact DFunLike.congr_fun hcomp u
 
 include hπ hπv h₃ h in
-/-- **The graded residue, from generators.** Suppose that the norm of `v` is so large that the
-residue section is a homomorphism. If the residue section sends the residue of `w` to the class of
-`w` for all `w` in a set `W` of generators of the `S`-units, then the graded residue of Tate's
-filtration of `K₂(K)` at `v` is an isomorphism. -/
+/-- **The graded residue, from generators.** Let `π` be a unit away from `S ∪ {v}` of order one at
+`v`, and suppose that `d_K ^ 3 < q` and `(2 ^ n * d_K ^ 2) ^ 6 < q ^ 5`, so that the residue section
+is a homomorphism. If the residue section sends the residue of `w` to the class of `w` for all `w`
+in a set `W` of generators of the `S`-units, then the graded residue of Tate's filtration of `K₂(K)`
+at `v` is an isomorphism. -/
 theorem tateGradedResidue_bijective_of_closure_eq_top {W : Set (S.unit K)}
     (hW : Subgroup.closure W = ⊤)
     (hWv : ∀ w ∈ W,

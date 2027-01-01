@@ -525,22 +525,6 @@ variable (K) in
 theorem one_le_convexBodySumSqConst : 1 ≤ convexBodySumSqConst K :=
   (one_le_minkowskiClassBound K).trans (minkowskiClassBound_le_convexBodySumSqConst K)
 
-/-- If `2 ^ n * d_K ^ 2 < q`, then `d_K ^ 2 < q`. -/
-theorem sq_convexBodySumSqConst_lt_of_two_pow_mul_lt {q : ℝ}
-    (h : 2 ^ finrank ℚ K * convexBodySumSqConst K ^ 2 < q) : convexBodySumSqConst K ^ 2 < q :=
-  (le_mul_of_one_le_left (sq_nonneg _) (one_le_pow₀ one_le_two)).trans_lt h
-
-/-- If `(2 ^ n * d_K ^ 2) ^ 6 < q ^ 5`, then `d_K ^ 2 < q`. -/
-theorem sq_convexBodySumSqConst_lt_of_pow_lt {q : ℝ}
-    (h : (2 ^ finrank ℚ K * convexBodySumSqConst K ^ 2) ^ 6 < q ^ 5) :
-    convexBodySumSqConst K ^ 2 < q := by
-  have hq : 0 < q := (Odd.pow_pos_iff (by decide)).1 ((by positivity : (0 : ℝ) ≤ _).trans_lt h)
-  have h1 : 1 ≤ 2 ^ finrank ℚ K * convexBodySumSqConst K ^ 2 :=
-    one_le_mul_of_one_le_of_one_le (one_le_pow₀ one_le_two)
-      (one_le_pow₀ (one_le_convexBodySumSqConst K))
-  exact sq_convexBodySumSqConst_lt_of_two_pow_mul_lt <|
-    lt_of_pow_lt_pow_left₀ 5 hq.le ((pow_le_pow_right₀ h1 (by simp)).trans_lt h)
-
 /-- The Minkowski threshold of `ℚ` is `1`: the ball `B_t` is the interval `[-t, t]`. -/
 @[simp]
 theorem convexBodySumSqConst_rat : convexBodySumSqConst ℚ = 1 := by
