@@ -484,14 +484,6 @@ theorem sum_sesqComplexification_matrixCurvatureCommutator (b : κ → V)
 end Orthogonal
 
 omit [FiniteDimensional ℝ V] in
-/-- Exterior multiplication by vectors anticommutes, `ε_u ε_w = -ε_w ε_u`. -/
-private theorem wedgeLeft_comp_wedgeLeft_comm (u w : V) (m : ℕ) :
-    ExteriorAlgebra.wedgeLeft (R := ℝ) u (m + 1) ∘ₗ ExteriorAlgebra.wedgeLeft w m =
-      -(ExteriorAlgebra.wedgeLeft w (m + 1) ∘ₗ ExteriorAlgebra.wedgeLeft u m) :=
-  LinearMap.ext fun x ↦ Subtype.ext <| by
-    simp [← mul_assoc, eq_neg_of_add_eq_zero_left (ExteriorAlgebra.ι_add_mul_swap u w)]
-
-omit [FiniteDimensional ℝ V] in
 /-- The `(1,1)`-part of `v ∧ J v` as an operator: `e_{v^(1,0)} e_{v^(0,1)} = (i / 2) ε_v ε_{J v}`,
 complexified. -/
 private theorem complexWedgeLeft_holomorphicPart_comp_antiholomorphicPart (v : V) (m : ℕ) :
@@ -503,7 +495,7 @@ private theorem complexWedgeLeft_holomorphicPart_comp_antiholomorphicPart (v : V
     complexWedgeLeft_tmul, one_smul, LinearMap.smul_comp, LinearMap.comp_smul,
     LinearMap.sub_comp, LinearMap.comp_add, ← LinearMap.baseChange_comp,
     ExteriorAlgebra.wedgeLeft_comp_wedgeLeft, LinearMap.baseChange_zero,
-    wedgeLeft_comp_wedgeLeft_comm (J v) v, LinearMap.baseChange_neg]
+    ExteriorAlgebra.wedgeLeft_comp_wedgeLeft_comm (J v) v, LinearMap.baseChange_neg]
   module
 
 section Frame
