@@ -7,15 +7,19 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
 
 /-!
-# Pullbacks of product projections
+# Pullback squares in a cartesian monoidal category
 
 In a cartesian monoidal category the first projection `G ⊗ H ⟶ G` is stable under base change:
 its pullback along a morphism `f : X ⟶ G` is the first projection `X ⊗ H ⟶ X`, with `f ▷ H` as
 the comparison map (`TauCeti.isPullback_fst_whiskerRight`), and symmetrically for the second
 projection (`TauCeti.isPullback_snd_whiskerLeft`). In particular these pullbacks exist without
 assuming that the category has pullbacks.
+
+The tensor product of two pullback squares is a pullback square
+(`CategoryTheory.IsPullback.tensorHom`).
 -/
 
 public section
@@ -46,3 +50,27 @@ theorem isPullback_snd_whiskerLeft (G : C) {X H : C} (f : X ⟶ H) :
       (fun c ↦ by ext <;> simp [← c.condition]) (fun c m h₁ h₂ ↦ by ext <;> simp [← h₁, ← h₂])
 
 end TauCeti
+
+namespace CategoryTheory.IsPullback
+
+variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
+
+/-- The tensor product of two pullback squares in a cartesian monoidal category is a pullback
+square. For the chosen product `⨯` this is `CategoryTheory.IsPullback.prodMap`. -/
+theorem tensorHom {P X Y Z P' X' Y' Z' : C} {a : P ⟶ X} {b : P ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
+    {a' : P' ⟶ X'} {b' : P' ⟶ Y'} {f' : X' ⟶ Z'} {g' : Y' ⟶ Z'}
+    (s : IsPullback a b f g) (t : IsPullback a' b' f' g') :
+    IsPullback (a ⊗ₘ a') (b ⊗ₘ b') (f ⊗ₘ f') (g ⊗ₘ g') := by
+  let e (U V : C) : U ⨯ V ≅ U ⊗ V :=
+    (prodIsProd U V).conePointUniqueUpToIso (tensorProductIsBinaryProduct U V)
+  have e_fst (U V : C) : (e U V).hom ≫ fst U V = prod.fst :=
+    (prodIsProd U V).conePointUniqueUpToIso_hom_comp _ ⟨WalkingPair.left⟩
+  have e_snd (U V : C) : (e U V).hom ≫ snd U V = prod.snd :=
+    (prodIsProd U V).conePointUniqueUpToIso_hom_comp _ ⟨WalkingPair.right⟩
+  have naturality {U V U' V' : C} (h : U ⟶ V) (h' : U' ⟶ V') :
+      prod.map h h' ≫ (e V V').hom = (e U U').hom ≫ (h ⊗ₘ h') := by
+    ext <;> simp [e_fst, e_snd, reassoc_of% e_fst, reassoc_of% e_snd]
+  exact (s.prodMap t).of_iso (e _ _) (e _ _) (e _ _) (e _ _) (naturality _ _) (naturality _ _)
+    (naturality _ _) (naturality _ _)
+
+end CategoryTheory.IsPullback

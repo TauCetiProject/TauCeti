@@ -100,6 +100,13 @@ noncomputable def homMk (l : M ⟶ X) (hl : Wₗ l) (r : M ⟶ Y) (hr : Wᵣ r) 
     mk Wₗ Wᵣ X ⟶ mk Wₗ Wᵣ Y :=
   Truncation.homMk (SpanBicat.mkHom (X := ⟨X⟩) (Y := ⟨Y⟩) l r hl hr)
 
+/-- The class of a span in the truncation of `SpanBicat C Wₗ Wᵣ` is the correspondence of its two
+legs. This is not a `simp` lemma: on a composite of spans it would compete with
+`Truncation.homMk_comp` and expose the chosen pullback. -/
+theorem truncationHomMk_eq_homMk {X Y : SpanBicat C Wₗ Wᵣ} (S : X ⟶ Y) :
+    Truncation.homMk S = homMk S.l S.wl S.r S.wr :=
+  (rfl)
+
 /-- Every correspondence is represented by a span. -/
 theorem homMk_surjective (f : mk Wₗ Wᵣ X ⟶ mk Wₗ Wᵣ Y) :
     ∃ (M : C) (l : M ⟶ X) (hl : Wₗ l) (r : M ⟶ Y) (hr : Wᵣ r), homMk l hl r hr = f := by
@@ -517,6 +524,16 @@ theorem ofHomRev_inv (e : X ≅ Y) :
   rw [ofIso_hom, ← homMk_id_right _ _ (Wᵣ.id_mem _), ← homMk_id_left (Wₗ.id_mem _),
     homMk_eq_homMk_iff]
   exact ⟨e.symm, by simp, by simp⟩
+
+/-- An isomorphism of apices over isomorphisms of the end objects gives a commutative square of
+correspondences. -/
+theorem homMk_comp_ofIso_hom {X' Y' N : C} {l : M ⟶ X} {hl : Wₗ l} {r : M ⟶ Y} {hr : Wᵣ r}
+    {a : N ⟶ X'} {ha : Wₗ a} {b : N ⟶ Y'} {hb : Wᵣ b} {i : X ≅ X'} {j : Y ≅ Y'} (e : M ≅ N)
+    (h : l ≫ i.hom = e.hom ≫ a) (h' : r ≫ j.hom = e.hom ≫ b) :
+    homMk l hl r hr ≫ (ofIso j).hom = (ofIso i).hom ≫ homMk a ha b hb := by
+  rw [← ofHomRev_inv i, ofIso_hom, homMk_comp_ofHom, ofHomRev_comp_homMk]
+  refine homMk_eq_homMk_iff.mpr ⟨e, ?_, h'.symm⟩
+  rw [← Category.assoc, ← h, Category.assoc, Iso.hom_inv_id, Category.comp_id]
 
 end General
 
