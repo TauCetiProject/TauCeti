@@ -439,8 +439,9 @@ private theorem eLpNorm_fderiv_apply_rpow_le {U : E → F} (hU : ContDiff ℝ 2 
     ENNReal.HolderTriple.mul_toReal_inv_add_mul_toReal_inv_eq_two hq0
   -- For `c = a, b`, the exponents `q / (q - q / c)` and `c` are conjugate, and `q / c ≤ q`.
   have hconj {c : ℝ≥0∞} (hc : 1 ≤ c) :
-      ENNReal.HolderTriple (ENNReal.ofReal ((q - q * c.toReal⁻¹) / q))⁻¹ c 1 := by
-    rw [sub_div, div_self hq0.ne', mul_div_cancel_left₀ _ hq0.ne']
+      ENNReal.HolderTriple (ENNReal.ofReal q / ENNReal.ofReal (q - q * c.toReal⁻¹)) c 1 := by
+    rw [← ENNReal.inv_div (.inl ENNReal.ofReal_ne_top) (.inl (ENNReal.ofReal_pos.2 hq0).ne'),
+      ← ENNReal.ofReal_div_of_pos hq0, sub_div, div_self hq0.ne', mul_div_cancel_left₀ _ hq0.ne']
     exact ENNReal.HolderConjugate.inv_ofReal_one_sub_toReal_inv hc
   have hle {c : ℝ≥0∞} (hc : 1 ≤ c) : q * c.toReal⁻¹ ≤ q :=
     mul_le_of_le_one_right hq0.le (by simpa using ENNReal.one_sub_one_div_toReal_nonneg hc)
@@ -464,8 +465,8 @@ private theorem eLpNorm_fderiv_apply_rpow_le {U : E → F} (hU : ContDiff ℝ 2 
     rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) ht, ofReal_norm]
   simp only [hpow (sub_nonneg.2 hα), hpow (sub_nonneg.2 hβ)]
   gcongr
-  · exact lintegral_rpow_enorm_mul_enorm_le _ _ hq0 (sub_nonneg.2 hβ)
-  · exact lintegral_rpow_enorm_mul_enorm_le _ _ hq0 (sub_nonneg.2 hα)
+  · exact lintegral_rpow_enorm_mul_enorm_le _ _ (sub_nonneg.2 hβ)
+  · exact lintegral_rpow_enorm_mul_enorm_le _ _ (sub_nonneg.2 hα)
 
 /-- **The one-step interpolation inequality along a direction.** Let `1 ≤ a, b ≤ ∞` and
 `1 ≤ q < ∞` with `1 / a + 1 / b = 2 / q`. For a `C²` function `U` with compact support and a

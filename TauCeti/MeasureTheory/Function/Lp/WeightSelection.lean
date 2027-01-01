@@ -8,9 +8,6 @@ module
 public import Mathlib.Basic.ENNReal.Holder
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Measure.WithDensity
--- Public for the instance `ENormSMulClass ℝ≥0 E` for real normed spaces `E`, which is needed to
--- apply the theorems on homogeneous maps.
-public import TauCeti.Analysis.Normed.MulAction
 import Mathlib.Data.EReal.BigOperators
 import TauCeti.Analysis.Convex.Minimax
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
@@ -24,6 +21,7 @@ import TauCeti.MeasureTheory.Function.Lp.ENNReal
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
+import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.MeasureTheory.Function.LpSeminorm.ENNReal
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderExtremal
 import TauCeti.MeasureTheory.Function.LpSeminorm.MixedNorm
@@ -45,35 +43,36 @@ for all finite sets `t` and all coefficients `c i ≥ 0` by weighted `Lᵃ` esti
 pairs `(f i, g i)`, in which one weight serves the whole family. The constant `C` is the same in
 both conditions, and the exponents may be below one. Weights take values in `[0, ∞]`.
 
-* **Exponents above `a`.** Let `p'` and `q'` be the conjugate exponents of `p / a` and `q / a`, so
-  that `p, q ≥ a`. If `a < p < ∞` and `f i ∈ Lᵖ(μ)`, the simultaneous estimate gives, for every
+* **Exponents at least `a`.** Let `p'` and `q'` be the conjugate exponents of `p / a` and `q / a`,
+  so that `p, q ≥ a`. If `p < ∞` and `f i ∈ Lᵖ(μ)`, the simultaneous estimate gives, for every
   weight `w` in `L^{q'}(ν)`, a weight `v` with `‖v‖_{p'} ≤ ‖w‖_{q'}` and
   `‖g i‖_{Lᵃ(w dν)} ≤ C ‖f i‖_{Lᵃ(v dμ)}` for all `i`
   (`exists_weight_forall_eLpNorm_withDensity_le`). The converse holds if `q < ∞` and `g i ∈ L^q(ν)`
   (`eLpNorm_sum_le_of_forall_exists_weight`).
-* **Exponents below `a`.** Let `1 + 1 / p' = a / p` and `1 + 1 / q' = a / q`, so that `p, q ≤ a`.
-  If `q < a`, the simultaneous estimate gives, for every weight `v` in `L^{p'}(μ)`, a weight `w`
+* **Exponents at most `a`.** Let `1 + 1 / p' = a / p` and `1 + 1 / q' = a / q`, so that `p, q ≤ a`.
+  The simultaneous estimate gives, for every weight `v` in `L^{p'}(μ)`, a weight `w`
   with `‖w‖_{q'} ≤ ‖v‖_{p'}` and `‖g i‖_{Lᵃ(w⁻¹ dν)} ≤ C ‖f i‖_{Lᵃ(v⁻¹ dμ)}` for all `i`
   (`exists_weight_forall_eLpNorm_withDensity_inv_le`). The converse holds if `f i ∈ Lᵖ(μ)`, and it
   only needs the weighted estimates for those `i` for which `‖f i‖_{Lᵃ(v⁻¹ dμ)}` is finite
   (`eLpNorm_sum_le_of_forall_exists_weight_inv`).
 
-If the family of pairs is closed under multiplication by positive numbers, at least for the norms,
-then the coefficients `c i` are not needed, and both directions combine to an equivalence
-(`forall_eLpNorm_sum_le_iff_forall_exists_weight`,
+The coefficients `c i` are not needed if the estimate holds for all finite tuples of pairs, with
+repetitions allowed: repetitions give coefficients in `ℕ`, and the general case follows by
+approximation (`eLpNorm_rpow_sum_mul_rpow_le_of_forall_fin`). In this form both directions combine
+to an equivalence (`forall_eLpNorm_sum_le_iff_forall_exists_weight`,
 `forall_eLpNorm_sum_le_iff_forall_exists_weight_inv`). For real exponents with `0 < a < min p q` or
-`0 < p, q < a` this applies to a set `F` of maps on functions that send `Lᵖ(μ)` to `L^q(ν)` and are
-positively homogeneous in norm (`forall_eLpNorm_sum_apply_le_iff_forall_exists_weight`,
-`forall_eLpNorm_sum_apply_le_iff_forall_exists_weight_inv`). No linearity is needed, and the
-functions may have values in a real normed space or in `[0, ∞]`. Here `p' = p / (p - a)` for `a < p`
-and `p' = p / (a - p)` for `p < a`.
+`0 < p, q < a` it applies to every set `F` of maps that send functions in `Lᵖ(μ)` to functions in
+`L^q(ν)`, or only to almost everywhere strongly measurable functions if `p, q < a`
+(`forall_eLpNorm_sum_apply_le_iff_forall_exists_weight`,
+`forall_eLpNorm_sum_apply_le_iff_forall_exists_weight_inv`). Neither linearity nor homogeneity of
+the maps is needed. Here `p' = p / (p - a)` for `a < p` and `p' = p / (a - p)` for `p < a`.
 
 ## Proof
 
 After taking `a`-th powers one may assume `a = 1` and that all functions have values in `[0, ∞]`.
 
 For exponents above one, the weight `v` is sought in the closed ball of radius `‖w‖_{q'}` in
-`L^{p'}`, which is weakly compact by reflexivity, as `1 < p < ∞`. The conditions
+`L^{p'}`, which is weakly compact by reflexivity if `1 < p < ∞`. The conditions
 `∫ g i * w ≤ C * ∫ f i * v` are affine and weakly continuous in `v`. By Ky Fan's lemma
 (`TauCeti.KyFan.exists_forall_le`) they have a common solution if every convex combination of them
 has an approximate solution. For the combination with coefficients `c i` the solution is the
@@ -86,6 +85,9 @@ with `z` in a ball of the real space `L²` and `z⁺` its positive part, as a fu
 powers of `0` are `∞`. They are convex on all of `L²`, and weakly lower semicontinuous by Fatou's
 lemma, so Ky Fan's lemma applies again. The extremal weight now comes from Hölder's inequality for
 the exponents `1` and `q'`.
+
+In the limiting cases `p = 1` of the first argument and `q = 1` of the second the other weight is
+constant, equal to the norm of the given weight, and no compactness is needed.
 
 The converse statements use the same extremal weights
 (`MeasureTheory.exists_eLpNorm_le_one_lintegral_enorm_mul_eq`,
@@ -201,8 +203,8 @@ private theorem exists_forall_le_mul_lintegral_mul {h : ι → α → ℝ≥0∞
 /-- **Selection of an input weight**, for functions with values in `[0, ∞]`, an exponent
 `1 < s < ∞` and any exponent `r ≥ 1`. For a finite combination the weight is the extremal weight in
 Hölder's inequality. -/
-private theorem exists_weight_forall_lintegral_mul_le {g : ι → β → ℝ≥0∞} {h : ι → α → ℝ≥0∞}
-    {r r' s s' : ℝ≥0∞} [r.HolderConjugate r'] [s.HolderConjugate s'] {C : ℝ≥0}
+private theorem exists_weight_forall_lintegral_mul_le_of_one_lt {g : ι → β → ℝ≥0∞}
+    {h : ι → α → ℝ≥0∞} {r r' s s' : ℝ≥0∞} [r.HolderConjugate r'] [s.HolderConjugate s'] {C : ℝ≥0}
     (hs₁ : 1 < s) (hs : s ≠ ∞) (hh : ∀ i, eLpNorm (h i) s μ ≠ ∞)
     (H : ∀ (t : Finset ι) (c : ι → ℝ≥0), eLpNorm (fun y ↦ ∑ i ∈ t, c i * g i y) r ν ≤
       C * eLpNorm (fun x ↦ ∑ i ∈ t, c i * h i x) s μ)
@@ -239,6 +241,30 @@ private theorem exists_weight_forall_lintegral_mul_le {g : ι → β → ℝ≥0
         lintegral_enorm_mul_enorm_le (p := r) (q := r') (fun y ↦ ∑ i ∈ t, d i * g i y) w
     _ ≤ C * eLpNorm (fun x ↦ ∑ i ∈ t, d i * h i x) s μ * eLpNorm w r' ν := by gcongr; exact H t d
     _ = _ := by rw [h₁]; ring
+
+/-- **Selection of an input weight**, for functions with values in `[0, ∞]` and exponents
+`1 ≤ s < ∞` and `r ≥ 1`. For `s = 1` the weight is constant. -/
+private theorem exists_weight_forall_lintegral_mul_le {g : ι → β → ℝ≥0∞} {h : ι → α → ℝ≥0∞}
+    {r r' s s' : ℝ≥0∞} [r.HolderConjugate r'] [s.HolderConjugate s'] {C : ℝ≥0} (hs : s ≠ ∞)
+    (hh : ∀ i, eLpNorm (h i) s μ ≠ ∞)
+    (H : ∀ (t : Finset ι) (c : ι → ℝ≥0), eLpNorm (fun y ↦ ∑ i ∈ t, c i * g i y) r ν ≤
+      C * eLpNorm (fun x ↦ ∑ i ∈ t, c i * h i x) s μ)
+    {w : β → ℝ≥0∞} (hw : eLpNorm w r' ν ≠ ∞) :
+    ∃ v : α → ℝ≥0∞, eLpNorm v s' μ ≤ eLpNorm w r' ν ∧
+      ∀ i, ∫⁻ y, g i y * w y ∂ν ≤ C * ∫⁻ x, h i x * v x ∂μ := by
+  rcases (HolderConjugate.one_le s s').eq_or_lt with rfl | hs₁
+  · obtain rfl : s' = ∞ := (HolderConjugate.eq_top_iff_eq_one s' 1).2 rfl
+    refine ⟨fun _ ↦ eLpNorm w r' ν, eLpNorm_exponent_top_const_le _, fun i ↦ ?_⟩
+    have hi : eLpNorm (g i) r ν ≤ C * eLpNorm (h i) 1 μ := by simpa using H {i} 1
+    have hm : AEStronglyMeasurable (h i) μ := aestronglyMeasurable_of_eLpNorm_ne_top (hh i)
+    calc ∫⁻ y, g i y * w y ∂ν ≤ eLpNorm (g i) r ν * eLpNorm w r' ν := by
+          simpa only [eNorm_eq_self] using
+            lintegral_enorm_mul_enorm_le (p := r) (q := r') (g i) w
+      _ ≤ C * eLpNorm (h i) 1 μ * eLpNorm w r' ν := by gcongr
+      _ = C * ∫⁻ x, h i x * eLpNorm w r' ν ∂μ := by
+          rw [lintegral_mul_const' _ _ hw, eLpNorm_one_eq_lintegral_eNorm hm, mul_assoc]
+          simp only [eNorm_eq_self]
+  · exact exists_weight_forall_lintegral_mul_le_of_one_lt hs₁ hs hh H hw
 
 /-! ### Selection of an output weight -/
 
@@ -316,18 +342,37 @@ private theorem exists_forall_lintegral_mul_inv_le {g : ι → β → ℝ≥0∞
       EReal.coe_ennreal_le_coe_ennreal_iff] at h₁
     simpa only [ENNReal.rpow_neg] using h₁
 
+/-- Multiplication of an output weight by a constant: if `‖G‖_r ≤ D * R` with `R < ∞`, and the
+weight `w` satisfies `∫ G / w ≤ ‖G‖_r`, then `∫ G / (R * w) ≤ D`. -/
+private theorem lintegral_mul_inv_const_mul_le {G w : β → ℝ≥0∞} {r D R : ℝ≥0∞} (hr : r ≠ 0)
+    (hR : R ≠ ∞) (hG : eLpNorm G r ν ≤ D * R) (hw : ∫⁻ y, G y * (w y)⁻¹ ∂ν ≤ eLpNorm G r ν) :
+    ∫⁻ y, G y * (R * w y)⁻¹ ∂ν ≤ D := by
+  rcases eq_or_ne R 0 with rfl | hR₀
+  · have h : eLpNorm G r ν = 0 := by simpa using hG
+    rw [lintegral_eq_zero_of_ae_eq_zero (((eLpNorm_eq_zero_iff hr).1 h).mono
+      fun y hy ↦ by simp only [Pi.zero_apply] at hy; simp [hy])]
+    exact zero_le
+  · have h (y : β) : G y * (R * w y)⁻¹ = R⁻¹ * (G y * (w y)⁻¹) := by
+      rw [ENNReal.mul_inv (.inl hR₀) (.inl hR)]
+      ring
+    simp only [h]
+    rw [lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 hR₀)]
+    calc R⁻¹ * ∫⁻ y, G y * (w y)⁻¹ ∂ν ≤ R⁻¹ * (D * R) := by gcongr; exact hw.trans hG
+      _ = D * (R * R⁻¹) := by ring
+      _ = D := by rw [ENNReal.mul_inv_cancel hR₀ hR, mul_one]
+
 /-- **Selection of an output weight**, for functions with values in `[0, ∞]`, almost everywhere
-measurable `h i`, exponents `0 < r < 1` and `s ≤ 1`, and finite integrals `∫ h i / v`. For a finite
-combination the weight is the extremal weight in Hölder's inequality below one. -/
+measurable `h i`, exponents `0 < r ≤ 1` and `s ≤ 1`, and finite integrals `∫ h i / v`. For `r < 1`
+and a finite combination the weight is the extremal weight in Hölder's inequality below one. For
+`r = 1` the weight is constant. -/
 private theorem exists_weight_forall_lintegral_mul_inv_le_of_ne_top {g : ι → β → ℝ≥0∞}
     {h : ι → α → ℝ≥0∞} {r r' s s' : ℝ≥0∞} [HolderTriple 1 r' r] [HolderTriple 1 s' s] {C : ℝ≥0}
-    (hr0 : r ≠ 0) (hr1 : r ≠ 1) (hh : ∀ i, AEMeasurable (h i) μ)
+    (hr0 : r ≠ 0) (hh : ∀ i, AEMeasurable (h i) μ)
     (H : ∀ (t : Finset ι) (c : ι → ℝ≥0), eLpNorm (fun y ↦ ∑ i ∈ t, c i * g i y) r ν ≤
       C * eLpNorm (fun x ↦ ∑ i ∈ t, c i * h i x) s μ)
     {v : α → ℝ≥0∞} (hv : eLpNorm v s' μ ≠ ∞) (hB : ∀ i, ∫⁻ x, h i x * (v x)⁻¹ ∂μ ≠ ∞) :
     ∃ w : β → ℝ≥0∞, eLpNorm w r' ν ≤ eLpNorm v s' μ ∧
       ∀ i, ∫⁻ y, g i y * (w y)⁻¹ ∂ν ≤ C * ∫⁻ x, h i x * (v x)⁻¹ ∂μ := by
-  obtain ⟨hr'0, hr'⟩ := HolderTriple.ne_zero_and_ne_top_of_ne (q := r') hr0 hr1
   set R := eLpNorm v s' μ
   set B : ι → ℝ≥0∞ := fun i ↦ ∫⁻ x, h i x * (v x)⁻¹ ∂μ
   have hDtop (t : Finset ι) (d : ι → ℝ≥0) : ∑ i ∈ t, d i * B i ≠ ∞ :=
@@ -348,6 +393,13 @@ private theorem exists_weight_forall_lintegral_mul_inv_le_of_ne_top {g : ι → 
     (ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.mul_ne_top (hDtop t d) hv)) (hG t d)
   have hgm (i : ι) : AEMeasurable (g i) ν :=
     (aestronglyMeasurable_of_eLpNorm_ne_top (by simpa using hGtop {i} 1)).aemeasurable
+  rcases eq_or_ne r 1 with rfl | hr1
+  · obtain rfl : r' = ∞ := (HolderConjugate.eq_top_iff_eq_one r' 1).2 rfl
+    refine ⟨fun _ ↦ R, eLpNorm_exponent_top_const_le _, fun i ↦ ?_⟩
+    simpa using lintegral_mul_inv_const_mul_le (w := 1) hr0 hv
+      (by simpa [mul_assoc] using hG {i} 1)
+      (by simp [eLpNorm_one_eq_lintegral_eNorm (hgm i).aestronglyMeasurable])
+  obtain ⟨hr'0, hr'⟩ := HolderTriple.ne_zero_and_ne_top_of_ne (q := r') hr0 hr1
   refine exists_forall_lintegral_mul_inv_le hr'0 hr' hgm
     (fun i ↦ ENNReal.mul_ne_top ENNReal.coe_ne_top (hB i)) hv fun t d ↦ ?_
   obtain ⟨w₀, hw₀, hw₀g⟩ :=
@@ -359,26 +411,13 @@ private theorem exists_weight_forall_lintegral_mul_inv_le_of_ne_top {g : ι → 
   refine (lintegral_finsetSum_mul_mul _ (fun _ _ ↦ ENNReal.coe_ne_top) fun i _ ↦
     hgm i).symm.trans_le ?_
   simp only [mul_left_comm _ (C : ℝ≥0∞), ← Finset.mul_sum]
-  rcases eq_or_ne R 0 with hR | hR
-  · have h₂ : eLpNorm (fun y ↦ ∑ i ∈ t, d i * g i y) r ν = 0 := by simpa [hR] using hG t d
-    rw [lintegral_eq_zero_of_ae_eq_zero (((eLpNorm_eq_zero_iff hr0).1 h₂).mono
-      fun y hy ↦ by simp only [Pi.zero_apply] at hy; simp [hy])]
-    exact zero_le
-  · have h₂ (y : β) : (∑ i ∈ t, d i * g i y) * (R * w₀ y)⁻¹ =
-        R⁻¹ * ((∑ i ∈ t, d i * g i y) * (w₀ y)⁻¹) := by
-      rw [ENNReal.mul_inv (.inl hR) (.inl hv)]
-      ring
-    simp only [h₂]
-    rw [lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 hR), hw₀g]
-    calc _ ≤ R⁻¹ * (C * ((∑ i ∈ t, d i * B i) * R)) := by gcongr; exact hG t d
-      _ = C * (∑ i ∈ t, d i * B i) * (R * R⁻¹) := by ring
-      _ = _ := by rw [ENNReal.mul_inv_cancel hR hv, mul_one]
+  exact lintegral_mul_inv_const_mul_le hr0 hv ((hG t d).trans_eq (mul_assoc _ _ _).symm) hw₀g.le
 
 /-- **Selection of an output weight**, for functions with values in `[0, ∞]`, almost everywhere
-measurable `h i`, and exponents `r < 1` and `s ≤ 1`. The integrals `∫ h i / v` may be infinite. -/
+measurable `h i`, and exponents `r, s ≤ 1`. The integrals `∫ h i / v` may be infinite. -/
 private theorem exists_weight_forall_lintegral_mul_inv_le {g : ι → β → ℝ≥0∞}
     {h : ι → α → ℝ≥0∞} {r r' s s' : ℝ≥0∞} [HolderTriple 1 r' r] [HolderTriple 1 s' s] {C : ℝ≥0}
-    (hr1 : r ≠ 1) (hh : ∀ i, AEMeasurable (h i) μ)
+    (hh : ∀ i, AEMeasurable (h i) μ)
     (H : ∀ (t : Finset ι) (c : ι → ℝ≥0), eLpNorm (fun y ↦ ∑ i ∈ t, c i * g i y) r ν ≤
       C * eLpNorm (fun x ↦ ∑ i ∈ t, c i * h i x) s μ)
     {v : α → ℝ≥0∞} (hv : eLpNorm v s' μ ≠ ∞) :
@@ -400,7 +439,7 @@ private theorem exists_weight_forall_lintegral_mul_inv_le {g : ι → β → ℝ
   -- Only the indices with finite integral `∫ h i / v` matter.
   let J := {i // ∫⁻ x, h i x * (v x)⁻¹ ∂μ ≠ ∞}
   obtain ⟨w, hw, hwJ⟩ := exists_weight_forall_lintegral_mul_inv_le_of_ne_top
-    (g := fun i : J ↦ g i) (h := fun i : J ↦ h i) (r' := r') (s := s) hr0 hr1 (fun i ↦ hh i)
+    (g := fun i : J ↦ g i) (h := fun i : J ↦ h i) (r' := r') (s := s) hr0 (fun i ↦ hh i)
     (fun t c ↦ by
       have h₁ := H (t.map (Function.Embedding.subtype _)) (Function.extend Subtype.val c 0)
       simpa only [Finset.sum_map, Function.Embedding.subtype_apply,
@@ -416,16 +455,15 @@ private theorem exists_weight_forall_lintegral_mul_inv_le {g : ι → β → ℝ
 variable {E G : Type*} [TopologicalSpace E] [ContinuousENorm E] [TopologicalSpace G]
   [ContinuousENorm G] {f : ι → α → E} {g : ι → β → G} {a : ℝ} {p p' q q' : ℝ≥0∞} {C : ℝ≥0}
 
-/-- **Weight selection, exponents above `a`.** Let `0 < a < p < ∞`, and let `p'` and `q'` be
-conjugate to `p / a` and `q / a`. Suppose that `f i ∈ Lᵖ(μ)` and the almost everywhere strongly
-measurable `g i` satisfy the simultaneous estimate
+/-- **Weight selection, exponents at least `a`.** Let `a > 0`, let `p'` and `q'` be conjugate to
+`p / a` and `q / a`, so that `p, q ≥ a`, and let `p < ∞`. Suppose that `f i ∈ Lᵖ(μ)` and the almost
+everywhere strongly measurable `g i` satisfy the simultaneous estimate
 `‖(∑ i ∈ t, c i * ‖g i‖ ^ a) ^ (1/a)‖_q ≤ C ‖(∑ i ∈ t, c i * ‖f i‖ ^ a) ^ (1/a)‖_p` for all finite
 sets `t` and all `c i ≥ 0`. Then for every weight `w` with `‖w‖_{q'} < ∞` there is one weight `v`
 with `‖v‖_{p'} ≤ ‖w‖_{q'}` and `‖g i‖_{Lᵃ(w dν)} ≤ C ‖f i‖_{Lᵃ(v dμ)}` for all `i`. -/
 theorem exists_weight_forall_eLpNorm_withDensity_le (ha : 0 < a)
     [(p / .ofReal a).HolderConjugate p'] [(q / .ofReal a).HolderConjugate q']
-    (hp : .ofReal a < p) (hp_top : p ≠ ∞) (hf : ∀ i, MemLp (f i) p μ)
-    (hg : ∀ i, AEStronglyMeasurable (g i) ν)
+    (hp : p ≠ ∞) (hf : ∀ i, MemLp (f i) p μ) (hg : ∀ i, AEStronglyMeasurable (g i) ν)
     (H : ∀ (t : Finset ι) (c : ι → ℝ≥0),
       eLpNorm (fun y ↦ (∑ i ∈ t, c i * ‖g i y‖ₑ ^ a) ^ a⁻¹) q ν ≤
         C * eLpNorm (fun x ↦ (∑ i ∈ t, c i * ‖f i x‖ₑ ^ a) ^ a⁻¹) p μ)
@@ -437,8 +475,7 @@ theorem exists_weight_forall_eLpNorm_withDensity_le (ha : 0 < a)
   obtain ⟨v, hv, hvi⟩ := exists_weight_forall_lintegral_mul_le (ν := ν) (r := q / .ofReal a)
     (s := p / .ofReal a) (r' := q') (s' := p') (g := fun i y ↦ ‖g i y‖ₑ ^ a)
     (h := fun i x ↦ ‖f i x‖ₑ ^ a) (C := C ^ a)
-    ((ENNReal.lt_div_iff_mul_lt (.inl ha0) (.inl ENNReal.ofReal_ne_top)).2 (by rwa [one_mul]))
-    (ENNReal.div_ne_top hp_top ha0) (fun i ↦ (hf i).eLpNorm_rpow_enorm_ne_top ha)
+    (ENNReal.div_ne_top hp ha0) (fun i ↦ (hf i).eLpNorm_rpow_enorm_ne_top ha)
     (fun t c ↦ by
       simpa only [ENNReal.coe_rpow_of_nonneg _ ha.le] using
         (eLpNorm_rpow_inv_le_mul_iff ha).1 (H t c)) hw
@@ -449,8 +486,8 @@ theorem exists_weight_forall_eLpNorm_withDensity_le (ha : 0 < a)
     ((hg i).mono_ac (withDensity_absolutelyContinuous ν w)) ha).2 ?_⟩
   simpa only [ENNReal.coe_rpow_of_nonneg _ ha.le] using hvi i
 
-/-- **Weight selection, exponents below `a`.** Let `1 + 1 / p' = a / p` and `1 + 1 / q' = a / q`
-with `a > 0` and `q < a`; then `p ≤ a`. Suppose that `f i` and `g i` are almost everywhere strongly
+/-- **Weight selection, exponents at most `a`.** Let `1 + 1 / p' = a / p` and `1 + 1 / q' = a / q`
+with `a > 0`, so that `p, q ≤ a`. Suppose that `f i` and `g i` are almost everywhere strongly
 measurable and satisfy the simultaneous estimate
 `‖(∑ i ∈ t, c i * ‖g i‖ ^ a) ^ (1/a)‖_q ≤ C ‖(∑ i ∈ t, c i * ‖f i‖ ^ a) ^ (1/a)‖_p` for all finite
 sets `t` and all `c i ≥ 0`. Then for every weight `v` with `‖v‖_{p'} < ∞` there is one weight `w`
@@ -458,8 +495,7 @@ with `‖w‖_{q'} ≤ ‖v‖_{p'}` and `‖g i‖_{Lᵃ(w⁻¹ dν)} ≤ C ‖
 functions `f i` need not be in `Lᵖ(μ)`, and the norms in the conclusion may be infinite. -/
 theorem exists_weight_forall_eLpNorm_withDensity_inv_le (ha : 0 < a)
     [HolderTriple 1 p' (p / .ofReal a)] [HolderTriple 1 q' (q / .ofReal a)]
-    (hq : q ≠ .ofReal a) (hf : ∀ i, AEStronglyMeasurable (f i) μ)
-    (hg : ∀ i, AEStronglyMeasurable (g i) ν)
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hg : ∀ i, AEStronglyMeasurable (g i) ν)
     (H : ∀ (t : Finset ι) (c : ι → ℝ≥0),
       eLpNorm (fun y ↦ (∑ i ∈ t, c i * ‖g i y‖ₑ ^ a) ^ a⁻¹) q ν ≤
         C * eLpNorm (fun x ↦ (∑ i ∈ t, c i * ‖f i x‖ₑ ^ a) ^ a⁻¹) p μ)
@@ -467,11 +503,9 @@ theorem exists_weight_forall_eLpNorm_withDensity_inv_le (ha : 0 < a)
     ∃ w : β → ℝ≥0∞, eLpNorm w q' ν ≤ eLpNorm v p' μ ∧
       ∀ i, eLpNorm (g i) (.ofReal a) (ν.withDensity w⁻¹) ≤
         C * eLpNorm (f i) (.ofReal a) (μ.withDensity v⁻¹) := by
-  have ha0 : ENNReal.ofReal a ≠ 0 := (ENNReal.ofReal_pos.2 ha).ne'
   obtain ⟨w, hw, hwi⟩ := exists_weight_forall_lintegral_mul_inv_le (ν := ν) (r := q / .ofReal a)
     (s := p / .ofReal a) (r' := q') (s' := p') (g := fun i y ↦ ‖g i y‖ₑ ^ a)
     (h := fun i x ↦ ‖f i x‖ₑ ^ a) (C := C ^ a)
-    (fun h ↦ hq (by rwa [ENNReal.div_eq_one_iff ha0 ENNReal.ofReal_ne_top] at h))
     (fun i ↦ (hf i).eNorm.pow_const a) (fun t c ↦ by
       simpa only [ENNReal.coe_rpow_of_nonneg _ ha.le] using
         (eLpNorm_rpow_inv_le_mul_iff ha).1 (H t c)) hv
@@ -483,24 +517,26 @@ theorem exists_weight_forall_eLpNorm_withDensity_inv_le (ha : 0 < a)
   simpa only [ENNReal.coe_rpow_of_nonneg _ ha.le, Pi.inv_apply] using hwi i
 
 /-- **Weighted estimates give the simultaneous estimate, exponents at least `a`.** Let `a > 0`, let
-`p'` and `q'` be conjugate to `p / a` and `q / a`, and let `q < ∞`. Let `f i` be almost everywhere
-strongly measurable and `g i ∈ L^q(ν)`. If for every weight `w` with `‖w‖_{q'} ≤ 1` there is a
-weight `v` with `‖v‖_{p'} ≤ 1` and `‖g i‖_{Lᵃ(w dν)} ≤ C ‖f i‖_{Lᵃ(v dμ)}` for all `i`, then
-`‖(∑ i ∈ t, c i * ‖g i‖ ^ a) ^ (1/a)‖_q ≤ C ‖(∑ i ∈ t, c i * ‖f i‖ ^ a) ^ (1/a)‖_p` for all finite
-sets `t` and all `c i ≥ 0`. This is a converse of `exists_weight_forall_eLpNorm_withDensity_le`. -/
+`p'` and `q'` be conjugate to `p / a` and `q / a`, and let `q < ∞`. Let `t` be a finite set and
+`c i ≥ 0`, and for `i ∈ t` let `f i` be almost everywhere strongly measurable and `g i ∈ L^q(ν)`. If
+for every weight `w` with `‖w‖_{q'} ≤ 1` there is a weight `v` with `‖v‖_{p'} ≤ 1` and
+`‖g i‖_{Lᵃ(w dν)} ≤ C ‖f i‖_{Lᵃ(v dμ)}` for all `i ∈ t` with `c i ≠ 0`, then
+`‖(∑ i ∈ t, c i * ‖g i‖ ^ a) ^ (1/a)‖_q ≤ C ‖(∑ i ∈ t, c i * ‖f i‖ ^ a) ^ (1/a)‖_p`. This is a
+converse of `exists_weight_forall_eLpNorm_withDensity_le`. -/
 theorem eLpNorm_sum_le_of_forall_exists_weight (ha : 0 < a)
     [(p / .ofReal a).HolderConjugate p'] [(q / .ofReal a).HolderConjugate q'] (hq : q ≠ ∞)
-    (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hg : ∀ i, MemLp (g i) q ν)
+    (t : Finset ι) (c : ι → ℝ≥0) (hf : ∀ i ∈ t, AEStronglyMeasurable (f i) μ)
+    (hg : ∀ i ∈ t, MemLp (g i) q ν)
     (H : ∀ w : β → ℝ≥0∞, eLpNorm w q' ν ≤ 1 → ∃ v : α → ℝ≥0∞, eLpNorm v p' μ ≤ 1 ∧
-      ∀ i, eLpNorm (g i) (.ofReal a) (ν.withDensity w) ≤
-        C * eLpNorm (f i) (.ofReal a) (μ.withDensity v)) (t : Finset ι) (c : ι → ℝ≥0) :
+      ∀ i ∈ t, c i ≠ 0 → eLpNorm (g i) (.ofReal a) (ν.withDensity w) ≤
+        C * eLpNorm (f i) (.ofReal a) (μ.withDensity v)) :
     eLpNorm (fun y ↦ (∑ i ∈ t, c i * ‖g i y‖ₑ ^ a) ^ a⁻¹) q ν ≤
       C * eLpNorm (fun x ↦ (∑ i ∈ t, c i * ‖f i x‖ₑ ^ a) ^ a⁻¹) p μ := by
   have ha0 : ENNReal.ofReal a ≠ 0 := (ENNReal.ofReal_pos.2 ha).ne'
   rw [eLpNorm_rpow_inv_le_mul_iff ha]
   obtain ⟨w, hw, hwg⟩ := exists_eLpNorm_le_one_lintegral_enorm_mul_eq (q := q')
-    (ENNReal.div_ne_top hq ha0) (eLpNorm_finsetSum_const_mul_ne_top (μ := ν) t c fun i _ ↦
-      (hg i).eLpNorm_rpow_enorm_ne_top ha)
+    (ENNReal.div_ne_top hq ha0) (eLpNorm_finsetSum_const_mul_ne_top (μ := ν) t c fun i hi ↦
+      (hg i hi).eLpNorm_rpow_enorm_ne_top ha)
   obtain ⟨v, hv, hvi⟩ := H w hw
   have hwm := (aestronglyMeasurable_of_eLpNorm_ne_top
     (ne_top_of_le_ne_top ENNReal.one_ne_top hw)).aemeasurable
@@ -509,34 +545,35 @@ theorem eLpNorm_sum_le_of_forall_exists_weight (ha : 0 < a)
   simp only [eNorm_eq_self] at hwg
   rw [← hwg]
   refine (lintegral_finsetSum_rpow_enorm_mul_le hvm hwm
-    (fun i _ ↦ (hf i).mono_ac (withDensity_absolutelyContinuous μ v))
-    (fun i _ ↦ (hg i).aestronglyMeasurable.mono_ac (withDensity_absolutelyContinuous ν w)) ha
-    fun i _ _ ↦ hvi i).trans ?_
+    (fun i hi ↦ (hf i hi).mono_ac (withDensity_absolutelyContinuous μ v))
+    (fun i hi ↦ (hg i hi).aestronglyMeasurable.mono_ac (withDensity_absolutelyContinuous ν w)) ha
+    fun i hi hci ↦ hvi i hi (ENNReal.coe_ne_zero.1 hci)).trans ?_
   gcongr
   refine le_trans ?_ (mul_le_of_le_one_right' hv)
   simpa only [eNorm_eq_self] using lintegral_enorm_mul_enorm_le (p := p / .ofReal a) (q := p')
     (fun x ↦ ∑ i ∈ t, c i * ‖f i x‖ₑ ^ a) v
 
 /-- **Weighted estimates give the simultaneous estimate, exponents at most `a`.** Let `a > 0`, let
-`1 + 1 / p' = a / p` and `1 + 1 / q' = a / q`, let `f i ∈ Lᵖ(μ)`, and let `g i` be almost everywhere
-strongly measurable. If for every weight `v` with `‖v‖_{p'} ≤ 1` there is a weight `w` with
-`‖w‖_{q'} ≤ 1` and `‖g i‖_{Lᵃ(w⁻¹ dν)} ≤ C ‖f i‖_{Lᵃ(v⁻¹ dμ)}` for all `i` for which the norm of
+`1 + 1 / p' = a / p` and `1 + 1 / q' = a / q`. Let `t` be a finite set and `c i ≥ 0`, and for
+`i ∈ t` let `f i ∈ Lᵖ(μ)` and let `g i` be almost everywhere strongly measurable. If for every
+weight `v` with `‖v‖_{p'} ≤ 1` there is a weight `w` with `‖w‖_{q'} ≤ 1` and
+`‖g i‖_{Lᵃ(w⁻¹ dν)} ≤ C ‖f i‖_{Lᵃ(v⁻¹ dμ)}` for all `i ∈ t` for which `c i ≠ 0` and the norm of
 `f i` is finite, then
-`‖(∑ i ∈ t, c i * ‖g i‖ ^ a) ^ (1/a)‖_q ≤ C ‖(∑ i ∈ t, c i * ‖f i‖ ^ a) ^ (1/a)‖_p` for all finite
-sets `t` and all `c i ≥ 0`. This is a converse of `exists_weight_forall_eLpNorm_withDensity_inv_le`.
--/
+`‖(∑ i ∈ t, c i * ‖g i‖ ^ a) ^ (1/a)‖_q ≤ C ‖(∑ i ∈ t, c i * ‖f i‖ ^ a) ^ (1/a)‖_p`. This is a
+converse of `exists_weight_forall_eLpNorm_withDensity_inv_le`. -/
 theorem eLpNorm_sum_le_of_forall_exists_weight_inv (ha : 0 < a)
     [HolderTriple 1 p' (p / .ofReal a)] [HolderTriple 1 q' (q / .ofReal a)]
-    (hf : ∀ i, MemLp (f i) p μ) (hg : ∀ i, AEStronglyMeasurable (g i) ν)
+    (t : Finset ι) (c : ι → ℝ≥0) (hf : ∀ i ∈ t, MemLp (f i) p μ)
+    (hg : ∀ i ∈ t, AEStronglyMeasurable (g i) ν)
     (H : ∀ v : α → ℝ≥0∞, eLpNorm v p' μ ≤ 1 → ∃ w : β → ℝ≥0∞, eLpNorm w q' ν ≤ 1 ∧
-      ∀ i, eLpNorm (f i) (.ofReal a) (μ.withDensity v⁻¹) ≠ ∞ →
+      ∀ i ∈ t, c i ≠ 0 → eLpNorm (f i) (.ofReal a) (μ.withDensity v⁻¹) ≠ ∞ →
         eLpNorm (g i) (.ofReal a) (ν.withDensity w⁻¹) ≤
-          C * eLpNorm (f i) (.ofReal a) (μ.withDensity v⁻¹)) (t : Finset ι) (c : ι → ℝ≥0) :
+          C * eLpNorm (f i) (.ofReal a) (μ.withDensity v⁻¹)) :
     eLpNorm (fun y ↦ (∑ i ∈ t, c i * ‖g i y‖ₑ ^ a) ^ a⁻¹) q ν ≤
       C * eLpNorm (fun x ↦ (∑ i ∈ t, c i * ‖f i x‖ₑ ^ a) ^ a⁻¹) p μ := by
   rw [eLpNorm_rpow_inv_le_mul_iff ha]
-  have hF := eLpNorm_finsetSum_const_mul_ne_top t c fun i _ ↦
-    (hf i).eLpNorm_rpow_enorm_ne_top ha
+  have hF := eLpNorm_finsetSum_const_mul_ne_top t c fun i hi ↦
+    (hf i hi).eLpNorm_rpow_enorm_ne_top ha
   obtain ⟨v, hv, hvf⟩ := exists_eLpNorm_le_one_lintegral_enorm_mul_inv_eq (q := p') hF
   obtain ⟨w, hw, hwi⟩ := H v hv
   have hwt := ne_top_of_le_ne_top ENNReal.one_ne_top hw
@@ -544,8 +581,8 @@ theorem eLpNorm_sum_le_of_forall_exists_weight_inv (ha : 0 < a)
     (ne_top_of_le_ne_top ENNReal.one_ne_top hv)).aemeasurable.inv
   have hwm : AEMeasurable w⁻¹ ν := (aestronglyMeasurable_of_eLpNorm_ne_top hwt).aemeasurable.inv
   simp only [eNorm_eq_self, ← Pi.inv_apply] at hvf
-  have hfv (i : ι) (_ : i ∈ t) : AEStronglyMeasurable (f i) (μ.withDensity v⁻¹) :=
-    (hf i).aestronglyMeasurable.mono_ac (withDensity_absolutelyContinuous μ v⁻¹)
+  have hfv (i : ι) (hi : i ∈ t) : AEStronglyMeasurable (f i) (μ.withDensity v⁻¹) :=
+    (hf i hi).aestronglyMeasurable.mono_ac (withDensity_absolutelyContinuous μ v⁻¹)
   -- For the extremal weight `v`, the weighted norms of all `f i` with `c i ≠ 0` are finite.
   have hsum : ∑ i ∈ t, c i * eLpNorm (f i) (.ofReal a) (μ.withDensity v⁻¹) ^ a ≠ ∞ := by
     rwa [← lintegral_finsetSum_rpow_enorm_mul_eq t _ hvm hfv ha, hvf]
@@ -557,62 +594,57 @@ theorem eLpNorm_sum_le_of_forall_exists_weight_inv (ha : 0 < a)
       C ^ a * eLpNorm (fun x ↦ ∑ i ∈ t, c i * ‖f i x‖ₑ ^ a) (p / .ofReal a) μ := by
     rw [← hvf]
     exact lintegral_finsetSum_rpow_enorm_mul_le hvm hwm hfv
-      (fun i _ ↦ (hg i).mono_ac (withDensity_absolutelyContinuous ν w⁻¹)) ha
-      fun i hi hci ↦ hwi i (hfin i hi hci)
+      (fun i hi ↦ (hg i hi).mono_ac (withDensity_absolutelyContinuous ν w⁻¹)) ha
+      fun i hi hci ↦ hwi i hi (ENNReal.coe_ne_zero.1 hci) (hfin i hi hci)
   have h₂ := eLpNorm_le_lintegral_enorm_mul_inv_mul (p := q / .ofReal a) (q := q')
-    (Finset.aemeasurable_fun_sum t fun i _ ↦
-      ((hg i).eNorm.pow_const a).const_mul (c i : ℝ≥0∞)).aestronglyMeasurable hwt (by
+    (Finset.aemeasurable_fun_sum t fun i hi ↦
+      ((hg i hi).eNorm.pow_const a).const_mul (c i : ℝ≥0∞)).aestronglyMeasurable hwt (by
         simp only [eNorm_eq_self]
         exact ne_top_of_le_ne_top (ENNReal.mul_ne_top
           (ENNReal.rpow_ne_top_of_nonneg ha.le ENNReal.coe_ne_top) hF) h₁)
   simp only [eNorm_eq_self] at h₂
   exact h₂.trans ((mul_le_of_le_one_right' hw).trans h₁)
 
-/-! ### Families closed under positive multiples -/
+/-! ### Estimates for all finite tuples -/
 
-/-- **Weight selection for families closed under positive multiples, exponents above `a`.** Let
-`0 < a < p < ∞` and `q < ∞`, and let `p'` and `q'` be conjugate to `p / a` and `q / a`. Let
-`f i ∈ Lᵖ(μ)` and `g i ∈ L^q(ν)` be a family of pairs that contains, for every `i` and `c > 0`, a
-pair with norms `c ‖f i‖` and `c ‖g i‖` almost everywhere. Then the estimate
+/-- **Weight selection for finite tuples, exponents at least `a`.** Let `a > 0` and `p, q < ∞`, and
+let `p'` and `q'` be conjugate to `p / a` and `q / a`, so that `p, q ≥ a`. Let `f i ∈ Lᵖ(μ)` and
+`g i ∈ L^q(ν)` be an arbitrary family of pairs. Then the estimate
 `‖(∑ j, ‖g (σ j)‖ ^ a) ^ (1/a)‖_q ≤ C ‖(∑ j, ‖f (σ j)‖ ^ a) ^ (1/a)‖_p` for all finite tuples `σ` of
-indices is equivalent to the following condition: for every weight `w` with `‖w‖_{q'} < ∞` there is
-one weight `v` with `‖v‖_{p'} ≤ ‖w‖_{q'}` and `‖g i‖_{Lᵃ(w dν)} ≤ C ‖f i‖_{Lᵃ(v dμ)}` for all `i`.
--/
+indices, with repetitions allowed, is equivalent to the following condition: for every weight `w`
+with `‖w‖_{q'} < ∞` there is one weight `v` with `‖v‖_{p'} ≤ ‖w‖_{q'}` and
+`‖g i‖_{Lᵃ(w dν)} ≤ C ‖f i‖_{Lᵃ(v dμ)}` for all `i`. -/
 theorem forall_eLpNorm_sum_le_iff_forall_exists_weight (ha : 0 < a)
     [(p / .ofReal a).HolderConjugate p'] [(q / .ofReal a).HolderConjugate q']
-    (hp : .ofReal a < p) (hp_top : p ≠ ∞) (hq_top : q ≠ ∞) (hf : ∀ i, MemLp (f i) p μ)
-    (hg : ∀ i, MemLp (g i) q ν)
-    (hsmul : ∀ i (c : ℝ≥0), 0 < c → ∃ j, (∀ᵐ x ∂μ, ‖f j x‖ₑ = c * ‖f i x‖ₑ) ∧
-      ∀ᵐ y ∂ν, ‖g j y‖ₑ = c * ‖g i y‖ₑ) :
+    (hp : p ≠ ∞) (hq : q ≠ ∞) (hf : ∀ i, MemLp (f i) p μ) (hg : ∀ i, MemLp (g i) q ν) :
     (∀ (k : ℕ) (σ : Fin k → ι), eLpNorm (fun y ↦ (∑ j, ‖g (σ j) y‖ₑ ^ a) ^ a⁻¹) q ν ≤
       C * eLpNorm (fun x ↦ (∑ j, ‖f (σ j) x‖ₑ ^ a) ^ a⁻¹) p μ) ↔
     ∀ w : β → ℝ≥0∞, eLpNorm w q' ν ≠ ∞ → ∃ v : α → ℝ≥0∞, eLpNorm v p' μ ≤ eLpNorm w q' ν ∧
       ∀ i, eLpNorm (g i) (.ofReal a) (ν.withDensity w) ≤
         C * eLpNorm (f i) (.ofReal a) (μ.withDensity v) := by
-  refine ⟨fun H w hw ↦ exists_weight_forall_eLpNorm_withDensity_le ha hp hp_top hf
+  refine ⟨fun H w hw ↦ exists_weight_forall_eLpNorm_withDensity_le ha hp hf
     (fun i ↦ (hg i).aestronglyMeasurable)
-    (eLpNorm_rpow_sum_mul_rpow_le_of_forall_fin ha hsmul H) hw,
+    (fun t ↦ eLpNorm_rpow_sum_mul_rpow_le_of_forall_fin ha
+      (fun i _ ↦ (hf i).aestronglyMeasurable.eNorm)
+      (fun i _ ↦ (hg i).aestronglyMeasurable.eNorm) fun k σ _ ↦ H k σ) hw,
     fun H k σ ↦ ?_⟩
-  simpa using eLpNorm_sum_le_of_forall_exists_weight (p' := p') (q' := q') ha hq_top
-    (fun j ↦ (hf (σ j)).aestronglyMeasurable) (fun j ↦ hg (σ j)) (fun w hw ↦ by
+  simpa using eLpNorm_sum_le_of_forall_exists_weight (p' := p') (q' := q') ha hq Finset.univ 1
+    (fun j _ ↦ (hf (σ j)).aestronglyMeasurable) (fun j _ ↦ hg (σ j)) (fun w hw ↦ by
       obtain ⟨v, hv, hvi⟩ := H w (ne_top_of_le_ne_top ENNReal.one_ne_top hw)
-      exact ⟨v, hv.trans hw, fun j ↦ hvi (σ j)⟩) Finset.univ 1
+      exact ⟨v, hv.trans hw, fun j _ _ ↦ hvi (σ j)⟩)
 
-/-- **Weight selection for families closed under positive multiples, exponents below `a`.** Let
-`1 + 1 / p' = a / p` and `1 + 1 / q' = a / q` with `a > 0` and `q < a`; then `p ≤ a`. Let
-`f i ∈ Lᵖ(μ)` and `g i` be a family of pairs, with `g i` almost everywhere strongly measurable, that
-contains, for every `i` and `c > 0`, a pair with norms `c ‖f i‖` and `c ‖g i‖` almost everywhere.
-Then the estimate
+/-- **Weight selection for finite tuples, exponents at most `a`.** Let `1 + 1 / p' = a / p` and
+`1 + 1 / q' = a / q` with `a > 0`, so that `p, q ≤ a`. Let `f i ∈ Lᵖ(μ)` and `g i` be an arbitrary
+family of pairs, with `g i` almost everywhere strongly measurable. Then the estimate
 `‖(∑ j, ‖g (σ j)‖ ^ a) ^ (1/a)‖_q ≤ C ‖(∑ j, ‖f (σ j)‖ ^ a) ^ (1/a)‖_p` for all finite tuples `σ` of
-indices is equivalent to the following condition: for every weight `v` with `‖v‖_{p'} < ∞` there is
-one weight `w` with `‖w‖_{q'} ≤ ‖v‖_{p'}` and `‖g i‖_{Lᵃ(w⁻¹ dν)} ≤ C ‖f i‖_{Lᵃ(v⁻¹ dμ)}` for all
-`i` for which the norm of `f i` is finite. By `exists_weight_forall_eLpNorm_withDensity_inv_le` the
-weight `w` can be chosen such that this holds for all `i`. -/
+indices, with repetitions allowed, is equivalent to the following condition: for every weight `v`
+with `‖v‖_{p'} < ∞` there is one weight `w` with `‖w‖_{q'} ≤ ‖v‖_{p'}` and
+`‖g i‖_{Lᵃ(w⁻¹ dν)} ≤ C ‖f i‖_{Lᵃ(v⁻¹ dμ)}` for all `i` for which the norm of `f i` is finite. By
+`exists_weight_forall_eLpNorm_withDensity_inv_le` the weight `w` can be chosen such that this holds
+for all `i`. -/
 theorem forall_eLpNorm_sum_le_iff_forall_exists_weight_inv (ha : 0 < a)
     [HolderTriple 1 p' (p / .ofReal a)] [HolderTriple 1 q' (q / .ofReal a)]
-    (hq : q ≠ .ofReal a) (hf : ∀ i, MemLp (f i) p μ) (hg : ∀ i, AEStronglyMeasurable (g i) ν)
-    (hsmul : ∀ i (c : ℝ≥0), 0 < c → ∃ j, (∀ᵐ x ∂μ, ‖f j x‖ₑ = c * ‖f i x‖ₑ) ∧
-      ∀ᵐ y ∂ν, ‖g j y‖ₑ = c * ‖g i y‖ₑ) :
+    (hf : ∀ i, MemLp (f i) p μ) (hg : ∀ i, AEStronglyMeasurable (g i) ν) :
     (∀ (k : ℕ) (σ : Fin k → ι), eLpNorm (fun y ↦ (∑ j, ‖g (σ j) y‖ₑ ^ a) ^ a⁻¹) q ν ≤
       C * eLpNorm (fun x ↦ (∑ j, ‖f (σ j) x‖ₑ ^ a) ^ a⁻¹) p μ) ↔
     ∀ v : α → ℝ≥0∞, eLpNorm v p' μ ≠ ∞ → ∃ w : β → ℝ≥0∞, eLpNorm w q' ν ≤ eLpNorm v p' μ ∧
@@ -621,49 +653,31 @@ theorem forall_eLpNorm_sum_le_iff_forall_exists_weight_inv (ha : 0 < a)
           C * eLpNorm (f i) (.ofReal a) (μ.withDensity v⁻¹) := by
   refine ⟨fun H v hv ↦ ?_, fun H k σ ↦ ?_⟩
   · obtain ⟨w, hw, hwi⟩ := exists_weight_forall_eLpNorm_withDensity_inv_le (p' := p') (q' := q')
-      ha hq (fun i ↦ (hf i).aestronglyMeasurable) hg
-      (eLpNorm_rpow_sum_mul_rpow_le_of_forall_fin ha hsmul H) hv
+      ha (fun i ↦ (hf i).aestronglyMeasurable) hg
+      (fun t ↦ eLpNorm_rpow_sum_mul_rpow_le_of_forall_fin ha
+        (fun i _ ↦ (hf i).aestronglyMeasurable.eNorm) (fun i _ ↦ (hg i).eNorm)
+        fun k σ _ ↦ H k σ) hv
     exact ⟨w, hw, fun i _ ↦ hwi i⟩
-  · simpa using eLpNorm_sum_le_of_forall_exists_weight_inv (p' := p') (q' := q') ha
-      (fun j ↦ hf (σ j)) (fun j ↦ hg (σ j)) (fun v hv ↦ by
+  · simpa using eLpNorm_sum_le_of_forall_exists_weight_inv (p' := p') (q' := q') ha Finset.univ 1
+      (fun j _ ↦ hf (σ j)) (fun j _ ↦ hg (σ j)) (fun v hv ↦ by
         obtain ⟨w, hw, hwi⟩ := H v (ne_top_of_le_ne_top ENNReal.one_ne_top hv)
-        exact ⟨w, hw.trans hv, fun j ↦ hwi (σ j)⟩) Finset.univ 1
+        exact ⟨w, hw.trans hv, fun j _ _ ↦ hwi (σ j)⟩)
 
-/-! ### Families of homogeneous maps -/
+/-! ### Families of maps -/
 
 section Maps
 
-variable {E G : Type*} [TopologicalSpace E] [ContinuousENorm E] [SMul ℝ≥0 E]
-  [ContinuousConstSMul ℝ≥0 E] [ENormSMulClass ℝ≥0 E] [TopologicalSpace G] [ContinuousENorm G]
-  {F : Set ((α → E) → β → G)} {a p q : ℝ} {C : ℝ≥0}
+variable {F : Set ((α → E) → β → G)} {p q : ℝ}
 
-/-- If every `T ∈ F` is positively homogeneous in norm on `Lᵖ`, then the pairs `(‖f‖ₑ, ‖T f‖ₑ)` of
-pointwise norms, `T ∈ F` and `f ∈ Lᵖ`, are closed under positive multiples, up to almost everywhere
-equality. The pairs `(f, T f)` themselves need not be. -/
-private theorem exists_enorm_eq_mul_of_forall_mem {p : ℝ≥0∞}
-    (hsmul : ∀ T ∈ F, ∀ f, MemLp f p μ → ∀ c : ℝ≥0, 0 < c →
-      ∀ᵐ y ∂ν, ‖T (c • f) y‖ₑ = c * ‖T f y‖ₑ)
-    (z : {z : ((α → E) → β → G) × (α → E) // z.fst ∈ F ∧ MemLp z.snd p μ}) (c : ℝ≥0) (hc : 0 < c) :
-    ∃ z' : {z : ((α → E) → β → G) × (α → E) // z.fst ∈ F ∧ MemLp z.snd p μ},
-      (∀ᵐ x ∂μ, ‖z'.val.snd x‖ₑ = c * ‖z.val.snd x‖ₑ) ∧
-      ∀ᵐ y ∂ν, ‖z'.val.fst z'.val.snd y‖ₑ = c * ‖z.val.fst z.val.snd y‖ₑ := by
-  obtain ⟨⟨T, f⟩, hT, hf⟩ := z
-  have hcf (x : α) : ‖(c • f) x‖ₑ = c * ‖f x‖ₑ := by
-    rw [Pi.smul_apply, eNorm_smul, NNReal.eNorm_eq_coe]
-  exact ⟨⟨(T, c • f), hT, hf.of_eNorm_le_mul (hf.aestronglyMeasurable.const_smul c)
-    (.of_forall fun x ↦ (hcf x).le)⟩, .of_forall hcf, hsmul T hT f hf c hc⟩
-
-/-- **Weight selection for homogeneous maps, exponents above `a`.** Let `0 < a < min p q`, and let
-`F` be a set of maps on functions that send `Lᵖ(μ)` to `L^q(ν)` and are positively homogeneous in
-norm: `‖T (c f)‖ = c ‖T f‖` almost everywhere for `c > 0` and `f ∈ Lᵖ(μ)`. Then the estimate
+/-- **Weight selection for maps, exponents above `a`.** Let `0 < a < min p q`, and let `F` be a set
+of maps that send functions in `Lᵖ(μ)` to functions in `L^q(ν)`. The maps need not be linear or
+homogeneous. Then the estimate
 `‖(∑ i, ‖T i (f i)‖ ^ a) ^ (1/a)‖_q ≤ C ‖(∑ i, ‖f i‖ ^ a) ^ (1/a)‖_p` for all finite tuples of
 `T i ∈ F` and `f i ∈ Lᵖ(μ)` is equivalent to the following condition: for every weight `w` in
 `L^{q/(q-a)}(ν)` there is one weight `v` with `‖v‖_{p/(p-a)} ≤ ‖w‖_{q/(q-a)}` and
 `‖T f‖_{Lᵃ(w dν)} ≤ C ‖f‖_{Lᵃ(v dμ)}` for all `T ∈ F` and `f ∈ Lᵖ(μ)`. -/
 theorem forall_eLpNorm_sum_apply_le_iff_forall_exists_weight (ha : 0 < a) (hp : a < p) (hq : a < q)
-    (hF : ∀ T ∈ F, ∀ f, MemLp f (.ofReal p) μ → MemLp (T f) (.ofReal q) ν)
-    (hsmul : ∀ T ∈ F, ∀ f, MemLp f (.ofReal p) μ → ∀ c : ℝ≥0, 0 < c →
-      ∀ᵐ y ∂ν, ‖T (c • f) y‖ₑ = c * ‖T f y‖ₑ) :
+    (hF : ∀ T ∈ F, ∀ f, MemLp f (.ofReal p) μ → MemLp (T f) (.ofReal q) ν) :
     (∀ (k : ℕ) (T : Fin k → (α → E) → β → G), (∀ i, T i ∈ F) →
       ∀ f : Fin k → α → E, (∀ i, MemLp (f i) (.ofReal p) μ) →
         eLpNorm (fun y ↦ (∑ i, ‖T i (f i) y‖ₑ ^ a) ^ a⁻¹) (.ofReal q) ν ≤
@@ -682,19 +696,17 @@ theorem forall_eLpNorm_sum_apply_le_iff_forall_exists_weight (ha : 0 < a) (hp : 
   have h := forall_eLpNorm_sum_le_iff_forall_exists_weight (C := C)
     (ι := {z : ((α → E) → β → G) × (α → E) // z.fst ∈ F ∧ MemLp z.snd (.ofReal p) μ})
     (f := fun z ↦ z.val.snd) (g := fun z ↦ z.val.fst z.val.snd) (p' := .ofReal (p / (p - a)))
-    (q' := .ofReal (q / (q - a))) ha ((ENNReal.ofReal_lt_ofReal_iff (ha.trans hp)).2 hp)
-    ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top (fun z ↦ z.property.right)
-    (fun z ↦ hF _ z.property.left _ z.property.right) (exists_enorm_eq_mul_of_forall_mem hsmul)
+    (q' := .ofReal (q / (q - a))) ha ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
+    (fun z ↦ z.property.right) (fun z ↦ hF _ z.property.left _ z.property.right)
   refine Iff.trans ⟨fun H k σ ↦ ?_, fun H k T hT f hf ↦ ?_⟩ (h.trans ?_)
   · exact H k _ (fun i ↦ (σ i).property.left) _ fun i ↦ (σ i).property.right
   · exact H k fun i ↦ ⟨(T i, f i), hT i, hf i⟩
   · exact forall₂_congr fun w _ ↦ exists_congr fun v ↦ and_congr_right fun _ ↦
       ⟨fun h T hT f hf ↦ h ⟨(T, f), hT, hf⟩, fun h z ↦ h _ z.property.left _ z.property.right⟩
 
-/-- **Weight selection for homogeneous maps, exponents below `a`.** Let `p, q > 0` and
-`max p q < a`, and let `F` be a set of maps on functions that send `Lᵖ(μ)` to almost everywhere
-strongly measurable functions and are positively homogeneous in norm: `‖T (c f)‖ = c ‖T f‖` almost
-everywhere for `c > 0` and `f ∈ Lᵖ(μ)`. Then the estimate
+/-- **Weight selection for maps, exponents below `a`.** Let `p, q > 0` and `max p q < a`, and let
+`F` be a set of maps that send functions in `Lᵖ(μ)` to almost everywhere strongly measurable
+functions. The maps need not be linear or homogeneous. Then the estimate
 `‖(∑ i, ‖T i (f i)‖ ^ a) ^ (1/a)‖_q ≤ C ‖(∑ i, ‖f i‖ ^ a) ^ (1/a)‖_p` for all finite tuples of
 `T i ∈ F` and `f i ∈ Lᵖ(μ)` is equivalent to the following condition: for every weight `v` in
 `L^{p/(a-p)}(μ)` there is one weight `w` with `‖w‖_{q/(a-q)} ≤ ‖v‖_{p/(a-p)}` and
@@ -702,9 +714,7 @@ everywhere for `c > 0` and `f ∈ Lᵖ(μ)`. Then the estimate
 the right is finite. -/
 theorem forall_eLpNorm_sum_apply_le_iff_forall_exists_weight_inv (hp₀ : 0 < p) (hq₀ : 0 < q)
     (hp : p < a) (hq : q < a)
-    (hF : ∀ T ∈ F, ∀ f, MemLp f (.ofReal p) μ → AEStronglyMeasurable (T f) ν)
-    (hsmul : ∀ T ∈ F, ∀ f, MemLp f (.ofReal p) μ → ∀ c : ℝ≥0, 0 < c →
-      ∀ᵐ y ∂ν, ‖T (c • f) y‖ₑ = c * ‖T f y‖ₑ) :
+    (hF : ∀ T ∈ F, ∀ f, MemLp f (.ofReal p) μ → AEStronglyMeasurable (T f) ν) :
     (∀ (k : ℕ) (T : Fin k → (α → E) → β → G), (∀ i, T i ∈ F) →
       ∀ f : Fin k → α → E, (∀ i, MemLp (f i) (.ofReal p) μ) →
         eLpNorm (fun y ↦ (∑ i, ‖T i (f i) y‖ₑ ^ a) ^ a⁻¹) (.ofReal q) ν ≤
@@ -724,9 +734,8 @@ theorem forall_eLpNorm_sum_apply_le_iff_forall_exists_weight_inv (hp₀ : 0 < p)
   have h := forall_eLpNorm_sum_le_iff_forall_exists_weight_inv (C := C)
     (ι := {z : ((α → E) → β → G) × (α → E) // z.fst ∈ F ∧ MemLp z.snd (.ofReal p) μ})
     (f := fun z ↦ z.val.snd) (g := fun z ↦ z.val.fst z.val.snd) (p' := .ofReal (p / (a - p)))
-    (q' := .ofReal (q / (a - q))) ha ((ENNReal.ofReal_lt_ofReal_iff ha).2 hq).ne
-    (fun z ↦ z.property.right)
-    (fun z ↦ hF _ z.property.left _ z.property.right) (exists_enorm_eq_mul_of_forall_mem hsmul)
+    (q := .ofReal q) (q' := .ofReal (q / (a - q))) ha (fun z ↦ z.property.right)
+    (fun z ↦ hF _ z.property.left _ z.property.right)
   refine Iff.trans ⟨fun H k σ ↦ ?_, fun H k T hT f hf ↦ ?_⟩ (h.trans ?_)
   · exact H k _ (fun i ↦ (σ i).property.left) _ fun i ↦ (σ i).property.right
   · exact H k fun i ↦ ⟨(T i, f i), hT i, hf i⟩

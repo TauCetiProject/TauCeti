@@ -77,7 +77,7 @@ integration-by-parts arguments:
   hypotheses; this includes weights with values in `[0, ∞]`. The integral is finite if both
   seminorms are (`TauCeti.lintegral_enorm_mul_enorm_ne_top`). For a power of an extended norm,
   `TauCeti.lintegral_rpow_enorm_mul_enorm_le`: `∫ ‖f‖ ^ t ‖g‖ ≤ ‖f‖_q ^ t ‖g‖_b` for
-  `t/q + 1/b = 1`, including `t = 0`, again without measurability hypotheses.
+  `t/q + 1/b = 1`, including `t = 0` and `q = ∞`, again without measurability hypotheses.
 * `TauCeti.lintegral_enorm_mul_enorm_mul_enorm_le`, its Bochner form
   `TauCeti.integral_norm_mul_norm_mul_norm_le` and
   `MeasureTheory.MemLp.integrable_norm_mul_norm_mul_norm`: Hölder's inequality in three factors,
@@ -643,27 +643,28 @@ theorem lintegral_enorm_mul_enorm_ne_top {α E F : Type*} [MeasurableSpace α] {
   ne_top_of_le_ne_top (ENNReal.mul_ne_top hf hg) (lintegral_enorm_mul_enorm_le f g)
 
 /-- **Hölder's inequality** for a power of an extended norm times an extended norm:
-`∫ ‖f‖ ^ t ‖g‖ ≤ ‖f‖_q ^ t ‖g‖_b` for `0 ≤ t`, `0 < q` and `t/q + 1/b = 1`. For `t = 0` the first
-factor is the constant `1` in `L^∞`, and `b = 1`. The functions need not be measurable. -/
+`∫ ‖f‖ ^ t ‖g‖ ≤ ‖f‖_q ^ t ‖g‖_b` for `0 ≤ t` and `t/q + 1/b = 1`. This relation gives `0 < q`. For
+`q = ∞` and for `t = 0` it gives `b = 1`. The functions need not be measurable. -/
 theorem lintegral_rpow_enorm_mul_enorm_le {α E F : Type*} [MeasurableSpace α] {μ : Measure α}
     [TopologicalSpace E] [ContinuousENorm E] [TopologicalSpace F] [ContinuousENorm F] (f : α → E)
-    (g : α → F) {q t : ℝ} (hq : 0 < q) (ht : 0 ≤ t) {b : ℝ≥0∞}
-    [h : ENNReal.HolderTriple (ENNReal.ofReal (t / q))⁻¹ b 1] :
-    ∫⁻ x, ‖f x‖ₑ ^ t * ‖g x‖ₑ ∂μ ≤ eLpNorm f (ENNReal.ofReal q) μ ^ t * eLpNorm g b μ := by
+    (g : α → F) {q b : ℝ≥0∞} {t : ℝ} (ht : 0 ≤ t)
+    [h : ENNReal.HolderTriple (q / ENNReal.ofReal t) b 1] :
+    ∫⁻ x, ‖f x‖ₑ ^ t * ‖g x‖ₑ ∂μ ≤ eLpNorm f q μ ^ t * eLpNorm g b μ := by
   rcases ht.eq_or_lt with rfl | ht
-  · have : ENNReal.HolderTriple ∞ b 1 := by simpa using h
+  · have hq : q ≠ 0 := by
+      rintro rfl
+      exact ENNReal.HolderConjugate.ne_zero (0 / ENNReal.ofReal 0) b ENNReal.zero_div
+    have : ENNReal.HolderTriple ∞ b 1 := by
+      rwa [ENNReal.ofReal_zero, ENNReal.div_zero hq] at h
     obtain rfl : b = 1 := ENNReal.HolderTriple.unique ∞ b b 1
     simpa using lintegral_eNorm_le_eLpNorm_one (f := g)
-  · have hqt : (ENNReal.ofReal (t / q))⁻¹ * ENNReal.ofReal t = ENNReal.ofReal q := by
-      rw [ENNReal.ofReal_div_of_pos hq, ENNReal.inv_div (.inl ENNReal.ofReal_ne_top)
-        (.inl (ENNReal.ofReal_pos.2 hq).ne'),
-        ENNReal.div_mul_cancel (ENNReal.ofReal_pos.2 ht).ne' ENNReal.ofReal_ne_top]
-    calc ∫⁻ x, ‖f x‖ₑ ^ t * ‖g x‖ₑ ∂μ
-        ≤ eLpNorm (fun x ↦ ‖f x‖ₑ ^ t) (ENNReal.ofReal (t / q))⁻¹ μ * eLpNorm g b μ := by
+  · calc ∫⁻ x, ‖f x‖ₑ ^ t * ‖g x‖ₑ ∂μ
+        ≤ eLpNorm (fun x ↦ ‖f x‖ₑ ^ t) (q / ENNReal.ofReal t) μ * eLpNorm g b μ := by
           simpa only [eNorm_eq_self] using lintegral_enorm_mul_enorm_le (fun x ↦ ‖f x‖ₑ ^ t) g
-      _ = eLpNorm (fun x ↦ ‖f x‖ₑ) (ENNReal.ofReal q) μ ^ t * eLpNorm g b μ := by
-          rw [eLpNorm_ennreal_rpow _ ht, hqt]
-      _ ≤ eLpNorm f (ENNReal.ofReal q) μ ^ t * eLpNorm g b μ := by
+      _ = eLpNorm (fun x ↦ ‖f x‖ₑ) q μ ^ t * eLpNorm g b μ := by
+          rw [eLpNorm_ennreal_rpow _ ht,
+            ENNReal.div_mul_cancel (ENNReal.ofReal_pos.2 ht).ne' ENNReal.ofReal_ne_top]
+      _ ≤ eLpNorm f q μ ^ t * eLpNorm g b μ := by
           gcongr
           exact eLpNorm_eNorm_le f
 

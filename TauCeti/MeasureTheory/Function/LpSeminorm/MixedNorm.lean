@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import Mathlib.Algebra.Order.Floor.Semifield
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.ENNReal
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
 /-!
@@ -28,9 +30,10 @@ finite set, and is proved directly by Hölder's inequality, which needs no σ-fi
 measure `μ` (`TauCeti.sum_Lp_lintegral_le`).
 
 An estimate `‖(∑ⱼ gⱼ ^ t) ^ (1 / t)‖_q ≤ C ‖(∑ⱼ fⱼ ^ t) ^ (1 / t)‖ₚ` that holds for all finite
-tuples of pairs `(fⱼ, gⱼ)` from a family closed under positive multiples, with repetitions allowed,
-also holds with nonnegative coefficients in the two sums, since `c f ^ t = (c ^ (1 / t) f) ^ t` and
-terms with coefficient zero can be left out.
+tuples of pairs `(fⱼ, gⱼ)` of almost everywhere measurable functions from a family, with repetitions
+allowed, also holds with coefficients `cⱼ ≥ 0` in the two sums. Repetitions give coefficients in
+`ℕ`. For real coefficients, use the integer parts of `n cⱼ`, divide by `n`, and let `n → ∞`. The
+family need not be closed under multiples.
 
 These inequalities transfer bounds between a Banach space `X` and the Bochner space `Lᵖ(X)` whose
 norm is computed fibrewise, for instance for martingale type and cotype.
@@ -42,8 +45,7 @@ norm is computed fibrewise, for instance for martingale type and cotype.
 * `TauCeti.rpow_sum_eLpNorm_rpow_le`: `(∑ᵢ ‖fᵢ‖ₚ ^ t) ^ (1 / t) ≤ ‖(∑ᵢ fᵢ ^ t) ^ (1 / t)‖ₚ` for
   `0 < t` and `p ≤ t`.
 * `TauCeti.eLpNorm_rpow_sum_mul_rpow_le_of_forall_fin`: an estimate between mixed norms for all
-  finite tuples from a family closed under positive multiples gives the estimate for all finite sums
-  with nonnegative coefficients.
+  finite tuples from a family gives the estimate for all finite sums with nonnegative coefficients.
 
 ## References
 
@@ -53,7 +55,7 @@ norm is computed fibrewise, for instance for martingale type and cotype.
 
 public section
 
-open MeasureTheory Finset
+open MeasureTheory Finset Filter
 open scoped ENNReal NNReal
 
 namespace TauCeti
@@ -140,38 +142,75 @@ theorem rpow_sum_eLpNorm_rpow_le (s : Finset ι) {f : ι → α → ℝ≥0∞}
         congr 1
         field_simp
 
-/-- **From tuples to nonnegative coefficients.** Let `(f i, g i)` be a family of pairs of functions
-closed under positive multiples, up to almost everywhere equality. If
+/-- An estimate between mixed norms for all finite tuples of indices in `s`, with repetitions
+allowed, gives the estimate for the sums over `s` with coefficients `m i` in `ℕ`: take the tuple
+that contains every `i ∈ s` exactly `m i` times. -/
+private theorem eLpNorm_sum_natCast_mul_rpow_le_of_forall_fin {β : Type*} [MeasurableSpace β]
+    {ν : Measure β} {f : ι → α → ℝ≥0∞} {g : ι → β → ℝ≥0∞} {t : ℝ} (ht : 0 < t) {p q C : ℝ≥0∞}
+    {s : Finset ι} (H : ∀ (k : ℕ) (σ : Fin k → ι), (∀ j, σ j ∈ s) →
+      eLpNorm (fun y ↦ (∑ j, g (σ j) y ^ t) ^ t⁻¹) q ν ≤
+        C * eLpNorm (fun x ↦ (∑ j, f (σ j) x ^ t) ^ t⁻¹) p μ) (m : ι → ℕ) :
+    eLpNorm (fun y ↦ ∑ i ∈ s, m i * g i y ^ t) (q / .ofReal t) ν ≤
+      C ^ t * eLpNorm (fun x ↦ ∑ i ∈ s, m i * f i x ^ t) (p / .ofReal t) μ := by
+  let e := (Fintype.equivFin (Σ i : s, Fin (m i))).symm
+  have hsum (z : ι → ℝ≥0∞) : ∑ j, z (e j).fst = ∑ i ∈ s, m i * z i := by
+    rw [e.sum_comp fun j ↦ z j.fst, Fintype.sum_sigma, ← Finset.sum_coe_sort s]
+    simp
+  have h := (eLpNorm_rpow_inv_le_mul_iff ht).1 (H _ (fun j ↦ (e j).fst) fun j ↦ (e j).fst.property)
+  rwa [funext fun y ↦ hsum fun i ↦ g i y ^ t, funext fun x ↦ hsum fun i ↦ f i x ^ t] at h
+
+/-- **From tuples to nonnegative coefficients.** Let `s` be a finite set of indices, and for `i ∈ s`
+let `f i` and `g i` be almost everywhere measurable functions with values in `[0, ∞]`. If
 `‖(∑ⱼ g (σ j) ^ t) ^ (1 / t)‖_q ≤ C ‖(∑ⱼ f (σ j) ^ t) ^ (1 / t)‖_p` for all finite tuples `σ` of
-indices, then `‖(∑ᵢ cᵢ g i ^ t) ^ (1 / t)‖_q ≤ C ‖(∑ᵢ cᵢ f i ^ t) ^ (1 / t)‖_p` for all finite sums
-with coefficients `cᵢ ≥ 0`. The family need not contain the pair `(0, 0)`. -/
+indices in `s`, with repetitions allowed, then
+`‖(∑ᵢ cᵢ g i ^ t) ^ (1 / t)‖_q ≤ C ‖(∑ᵢ cᵢ f i ^ t) ^ (1 / t)‖_p` for all coefficients `cᵢ ≥ 0`. -/
 theorem eLpNorm_rpow_sum_mul_rpow_le_of_forall_fin {β : Type*} [MeasurableSpace β] {ν : Measure β}
-    {f : ι → α → ℝ≥0∞} {g : ι → β → ℝ≥0∞} {t : ℝ} (ht : 0 < t) {p q C : ℝ≥0∞}
-    (hsmul : ∀ i (c : ℝ≥0), 0 < c →
-      ∃ j, (∀ᵐ x ∂μ, f j x = c * f i x) ∧ ∀ᵐ y ∂ν, g j y = c * g i y)
-    (H : ∀ (k : ℕ) (σ : Fin k → ι), eLpNorm (fun y ↦ (∑ j, g (σ j) y ^ t) ^ t⁻¹) q ν ≤
-      C * eLpNorm (fun x ↦ (∑ j, f (σ j) x ^ t) ^ t⁻¹) p μ) (s : Finset ι) (c : ι → ℝ≥0) :
+    {f : ι → α → ℝ≥0∞} {g : ι → β → ℝ≥0∞} {t : ℝ} (ht : 0 < t) {p q C : ℝ≥0∞} {s : Finset ι}
+    (hf : ∀ i ∈ s, AEMeasurable (f i) μ) (hg : ∀ i ∈ s, AEMeasurable (g i) ν)
+    (H : ∀ (k : ℕ) (σ : Fin k → ι), (∀ j, σ j ∈ s) →
+      eLpNorm (fun y ↦ (∑ j, g (σ j) y ^ t) ^ t⁻¹) q ν ≤
+        C * eLpNorm (fun x ↦ (∑ j, f (σ j) x ^ t) ^ t⁻¹) p μ) (c : ι → ℝ≥0) :
     eLpNorm (fun y ↦ (∑ i ∈ s, c i * g i y ^ t) ^ t⁻¹) q ν ≤
       C * eLpNorm (fun x ↦ (∑ i ∈ s, c i * f i x ^ t) ^ t⁻¹) p μ := by
-  -- Terms with coefficient zero do not contribute.
-  have hs (z : ι → ℝ≥0∞) : ∑ i ∈ s with 0 < c i, c i * z i = ∑ i ∈ s, c i * z i :=
-    Finset.sum_filter_of_ne fun i _ hi ↦ pos_iff_ne_zero.2 fun h ↦ hi (by simp [h])
-  simp only [← hs]
-  set s' := s.filter (0 < c ·)
-  choose σ hσf hσg using fun i : s' ↦
-    hsmul i (c i ^ t⁻¹) (NNReal.rpow_pos (Finset.mem_filter.1 i.prop).2)
-  let e := s'.equivFin.symm
-  have hpow (i : ι) {z z' : ℝ≥0∞} (hz : z' = (c i ^ t⁻¹ : ℝ≥0) * z) : z' ^ t = c i * z ^ t := by
-    rw [hz, ENNReal.mul_rpow_of_nonneg _ _ ht.le, ENNReal.coe_rpow_of_nonneg _ (inv_nonneg.2 ht.le),
-      ENNReal.rpow_inv_rpow ht.ne']
-  have h := H s'.card fun j ↦ σ (e j)
-  rwa [eLpNorm_congr_ae (g := fun y ↦ (∑ i ∈ s', c i * g i y ^ t) ^ t⁻¹),
-    eLpNorm_congr_ae (g := fun x ↦ (∑ i ∈ s', c i * f i x ^ t) ^ t⁻¹)] at h
-  · filter_upwards [ae_all_iff.2 fun j ↦ hσf (e j)] with x hx
-    rw [← Finset.sum_coe_sort s', ← e.sum_comp]
-    exact congrArg (· ^ t⁻¹) (Finset.sum_congr rfl fun j _ ↦ hpow _ (hx j))
-  · filter_upwards [ae_all_iff.2 fun j ↦ hσg (e j)] with y hy
-    rw [← Finset.sum_coe_sort s', ← e.sum_comp]
-    exact congrArg (· ^ t⁻¹) (Finset.sum_congr rfl fun j _ ↦ hpow _ (hy j))
+  -- It suffices to prove the estimate for the `t`-th powers with an additional factor `b < 1`.
+  rw [eLpNorm_rpow_inv_le_mul_iff ht]
+  refine (one_mul _).symm.trans_le (ENNReal.mul_le_of_forall_lt fun b' hb' z hz ↦ ?_)
+  obtain ⟨b, hb'b, hb₁⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hb'
+  refine (mul_le_mul' hb'b.le hz.le).trans ?_
+  have hb₀ : 0 < b := ENNReal.coe_pos.1 (bot_le.trans_lt hb'b)
+  -- Approximate the coefficients `c i` from below by the fractions `⌊n * c i⌋₊ / n`.
+  obtain ⟨n, hn₀, hn⟩ : ∃ n : ℕ, n ≠ 0 ∧ ∀ i ∈ s, b * (n * c i) ≤ ⌊n * c i⌋₊ := by
+    refine ((eventually_ne_atTop 0).and ((eventually_all_finset s).2 fun i _ ↦ ?_)).exists
+    rcases eq_or_ne (c i) 0 with hi | hi
+    · simp [hi]
+    filter_upwards [(tendsto_natCast_atTop_atTop.atTop_mul_const
+      (pos_iff_ne_zero.2 hi)).eventually_ge_atTop (⌈(b / (1 - b) : ℝ)⌉₊ : ℝ≥0)] with n hn
+    exact_mod_cast (Nat.mul_lt_floor (K := ℝ) (b := b) (a := n * c i) (by exact_mod_cast hb₀)
+      (by exact_mod_cast hb₁) (by exact_mod_cast hn)).le
+  have hfm (d : ι → ℝ≥0∞) : AEMeasurable (fun x ↦ ∑ i ∈ s, d i * f i x ^ t) μ :=
+    Finset.aemeasurable_fun_sum s fun i hi ↦ ((hf i hi).pow_const t).const_mul _
+  have hgm (d : ι → ℝ≥0∞) : AEMeasurable (fun y ↦ ∑ i ∈ s, d i * g i y ^ t) ν :=
+    Finset.aemeasurable_fun_sum s fun i hi ↦ ((hg i hi).pow_const t).const_mul _
+  rw [← ENNReal.mul_le_mul_iff_right (Nat.cast_ne_zero.2 hn₀) (ENNReal.natCast_ne_top n)]
+  calc n * (b * eLpNorm (fun y ↦ ∑ i ∈ s, c i * g i y ^ t) (q / .ofReal t) ν)
+      = eLpNorm (fun y ↦ n * b * ∑ i ∈ s, c i * g i y ^ t) (q / .ofReal t) ν := by
+        rw [eLpNorm_const_mul_ennreal (hgm _).aestronglyMeasurable, mul_assoc]
+    _ ≤ eLpNorm (fun y ↦ ∑ i ∈ s, (⌊n * c i⌋₊ : ℝ≥0∞) * g i y ^ t) (q / .ofReal t) ν := by
+        refine eLpNorm_mono_eNorm_ae ((hgm _).const_mul _).aestronglyMeasurable
+          (.of_forall fun y ↦ ?_)
+        simp only [eNorm_eq_self, Finset.mul_sum, ← mul_assoc]
+        gcongr with i hi
+        rw [mul_comm (n : ℝ≥0∞), mul_assoc]
+        exact_mod_cast hn i hi
+    _ ≤ C ^ t * eLpNorm (fun x ↦ ∑ i ∈ s, (⌊n * c i⌋₊ : ℝ≥0∞) * f i x ^ t) (p / .ofReal t) μ :=
+        eLpNorm_sum_natCast_mul_rpow_le_of_forall_fin ht H fun i ↦ ⌊n * c i⌋₊
+    _ ≤ C ^ t * eLpNorm (fun x ↦ n * ∑ i ∈ s, c i * f i x ^ t) (p / .ofReal t) μ := by
+        gcongr
+        refine eLpNorm_mono_eNorm_ae (hfm _).aestronglyMeasurable (.of_forall fun x ↦ ?_)
+        simp only [eNorm_eq_self, Finset.mul_sum, ← mul_assoc]
+        gcongr with i
+        exact_mod_cast Nat.floor_le (zero_le (a := n * c i))
+    _ = n * (C ^ t * eLpNorm (fun x ↦ ∑ i ∈ s, c i * f i x ^ t) (p / .ofReal t) μ) := by
+        rw [eLpNorm_const_mul_ennreal (hfm _).aestronglyMeasurable, mul_left_comm]
 
 end TauCeti
