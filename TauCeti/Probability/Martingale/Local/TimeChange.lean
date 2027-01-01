@@ -237,14 +237,18 @@ theorem martingale_inner_stoppedValue_hittingAfter_Ioi [InnerProductSpace ℝ E]
       hM.exists_memLp_two_forall_le_hittingAfter_Ioi hprog hMc h0 hMA hAc (hA0t t) (hT t)
     obtain ⟨g', hg', hgM'⟩ :=
       hM'.exists_memLp_two_forall_le_hittingAfter_Ioi hprog' hMc' h0' hMA' hAc (hA0t t) (hT t)
-    refine hMM'.setIntegral_stoppedValue_eq_of_dominated ?_ (hT s) (hT t)
-      (.of_forall fun ω ↦ monotone_hittingAfter_Ioi (A · ω) 0 (NNReal.coe_le_coe.2 hst)) (hfin t)
-      (hg.integrable_mul hg') ?_ ((Filtration.measurableSet_ofStoppingTimes_iff ..).1 hS)
-    · filter_upwards [hMc, hMc'] with ω h1 h2 u
+    have hrc : ∀ᵐ ω ∂P, IsRightContinuous fun u ↦ ⟪M u ω, M' u ω⟫ := by
+      filter_upwards [hMc, hMc'] with ω h1 h2 u
       exact (h1 u).inner (h2 u)
-    · filter_upwards [hgM, hgM'] with ω h1 h2 u hu
+    have hdom : ∀ᵐ ω ∂P, ∀ u : ℝ≥0, (u : WithTop ℝ≥0) ≤ hittingAfter (A · ω) (Ioi (t : ℝ)) 0 →
+        ‖⟪M u ω, M' u ω⟫‖ ≤ g ω * g' ω := by
+      filter_upwards [hgM, hgM'] with ω h1 h2 u hu
       exact (norm_inner_le_norm _ _).trans (mul_le_mul (h1 u hu).1 (h2 u hu).1 (norm_nonneg _)
         ((norm_nonneg _).trans (h1 u hu).1))
+    simpa only [stoppedValue_inner] using
+      hMM'.setIntegral_stoppedValue_eq_of_dominated hrc (hT s) (hT t)
+        (.of_forall fun ω ↦ monotone_hittingAfter_Ioi (A · ω) 0 (NNReal.coe_le_coe.2 hst)) (hfin t)
+        (hg.integrable_mul hg') hdom ((Filtration.measurableSet_ofStoppingTimes_iff ..).1 hS)
 
 /-- **The time change of a continuous local martingale by the inverse of its clock is continuous and
 is undone by the clock.** Let `M` and `‖M‖² - A` be local martingales, where `M` is Hilbert-valued

@@ -23,16 +23,22 @@ saying that `A` is continuous and nondecreasing, starts at zero, and that `M ^ 2
 martingale.
 
 The Brownian motion is the time change `B s = M (T s)` of `M` by the inverse
-`T s = inf {t | s < A t}` of the clock. It is a Brownian motion relative to the filtration of the
-events known at the times `T s`, provided that these are stopping times. This holds for an adapted
-clock with continuous paths if the filtration is right-continuous. In the theorem on the existence
-of `B` the filtration is arbitrary, and neither `M` nor `A` is assumed to be adapted: the time
-change is then carried out on the filtration with the null events adjoined, made right-continuous.
+`T s = inf {t | s < A t}` of the clock. If `M` is strongly progressive and the `T s` are stopping
+times, then this time change is a pre-Brownian motion relative to the filtration of the events known
+at the times `T s`. That its paths are almost surely continuous is a separate statement,
+`ProbabilityTheory.Locally.ae_continuous_stoppedValue_hittingAfter_Ioi`, which needs neither of
+these two conditions. The `T s` are stopping times if the clock is adapted with continuous paths and
+the filtration is right-continuous. In the theorem on the existence of `B` the filtration is
+arbitrary, and neither `M` nor `A` is assumed to be progressive or even adapted. There the time
+change is not applied to `M` itself but to a version of `M` with continuous paths, with a continuous
+version of the clock. These versions are adapted to the filtration with the ambient-measurable null
+events adjoined, and the time change is carried out on the right-continuous hull of that filtration.
 
-Both statements are also proved for a family of local martingales `M i` with a common clock `A`, for
-which the products `M i * M j` with `i ≠ j` are local martingales. The resulting Brownian motions
-`B i` are then independent, which does not follow from the theorem for the single `M i`. This is the
-form used for conformal martingales, and so for the conformal invariance of planar Brownian motion.
+The statement on the time change and the theorem on the existence of `B` are also proved for a
+family of local martingales `M i` with a common clock `A`, for which the products `M i * M j` with
+`i ≠ j` are local martingales. The resulting Brownian motions `B i` are then independent, which does
+not follow from the theorem for the single `M i`. This is the form used for conformal martingales,
+and so for the conformal invariance of planar Brownian motion.
 
 The assumption that `A` tends to infinity cannot be dropped: if `M = 0` and `A = 0`, then `B` is not
 determined by `M`, and the underlying probability space need not carry any Brownian motion.
@@ -41,9 +47,10 @@ determined by `M`, and the underlying probability space need not carry any Brown
 
 * `ProbabilityTheory.Locally.isFilteredPreBrownianVector_stoppedValue_hittingAfter_Ioi`,
   `ProbabilityTheory.Locally.isFilteredPreBrownianReal_stoppedValue_hittingAfter_Ioi`: the time
-  change by the inverse of the clock is a Brownian motion relative to the time-changed filtration.
-* `ProbabilityTheory.Locally.exists_isBrownianVector_forall_eq_toNNReal`,
-  `ProbabilityTheory.Locally.exists_isBrownianReal_forall_eq_toNNReal`: **the theorem of Dambis,
+  change of strongly progressive local martingales by the inverse of the clock is pre-Brownian
+  relative to the time-changed filtration.
+* `ProbabilityTheory.Locally.exists_isBrownianVector_ae_forall_eq_toNNReal`,
+  `ProbabilityTheory.Locally.exists_isBrownianReal_ae_forall_eq_toNNReal`: **the theorem of Dambis,
   Dubins and Schwarz** on an arbitrary filtration.
 
 ## References
@@ -68,13 +75,13 @@ namespace ProbabilityTheory.Locally
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
   {𝓕 : Filtration ℝ≥0 mΩ} {A : ℝ≥0 → Ω → ℝ}
 
-/-- **The time change of local martingales with a common clock is a vector Brownian motion.** Let
-`M i`, for `i` in any index type, be strongly progressive local martingales which have almost surely
-continuous paths and start at zero. Let the clock `A` be almost surely continuous and nondecreasing
-with `A 0 = 0`, and let it tend to infinity. Suppose that `M i ^ 2 - A` and the products `M i * M j`
-with `i ≠ j` are local martingales, and that the times `T s = inf {t | s < A t}` are stopping times.
-Then the processes `s ↦ M i (T s)` are the coordinates of a vector pre-Brownian motion relative to
-the filtration of the events known at the times `T s`. -/
+/-- **The time change of local martingales with a common clock is a vector pre-Brownian motion.**
+Let `M i`, for `i` in any index type, be strongly progressive local martingales which have almost
+surely continuous paths and start at zero. Let the clock `A` be almost surely continuous and
+nondecreasing with `A 0 = 0`, and let it tend to infinity. Suppose that `M i ^ 2 - A` and the
+products `M i * M j` with `i ≠ j` are local martingales, and that the times
+`T s = inf {t | s < A t}` are stopping times. Then the `s ↦ M i (T s)` are the coordinates of a
+vector pre-Brownian motion relative to the filtration of the events known at the times `T s`. -/
 theorem isFilteredPreBrownianVector_stoppedValue_hittingAfter_Ioi {ι : Type*}
     {M : ι → ℝ≥0 → Ω → ℝ} (hM : ∀ i, Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 (M i) P)
     (hprog : ∀ i, IsStronglyProgressive 𝓕 (M i)) (hMc : ∀ i, ∀ᵐ ω ∂P, Continuous (M i · ω))
@@ -118,10 +125,10 @@ theorem isFilteredPreBrownianVector_stoppedValue_hittingAfter_Ioi {ι : Type*}
         (by simpa only [Real.inner_apply] using hmul hij) (hprog i) (hprog j) (hrc i) (hrc j)
         (hL2 i) (hL2 j) (hnorm i) (hnorm j) hAc hA0 hfin hT
 
-/-- **The time change of a local martingale by the inverse of its clock is a Brownian motion.** Let
-`M` be a strongly progressive local martingale which has almost surely continuous paths and starts
-at zero. Let the clock `A` be almost surely continuous and nondecreasing with `A 0 = 0`, and let it
-tend to infinity. Suppose that `M ^ 2 - A` is a local martingale, and that the times
+/-- **The time change of a local martingale by the inverse of its clock is a pre-Brownian motion.**
+Let `M` be a strongly progressive local martingale which has almost surely continuous paths and
+starts at zero. Let the clock `A` be almost surely continuous and nondecreasing with `A 0 = 0`, and
+let it tend to infinity. Suppose that `M ^ 2 - A` is a local martingale, and that the times
 `T s = inf {t | s < A t}` are stopping times. Then `s ↦ M (T s)` is a pre-Brownian motion relative
 to the filtration of the events known at the times `T s`. -/
 theorem isFilteredPreBrownianReal_stoppedValue_hittingAfter_Ioi {M : ℝ≥0 → Ω → ℝ}
@@ -142,7 +149,7 @@ theorem isFilteredPreBrownianReal_stoppedValue_hittingAfter_Ioi {M : ℝ≥0 →
 /-- The theorem of Dambis, Dubins and Schwarz for vectors, for adapted processes all of whose paths
 are continuous and a right-continuous filtration. The Brownian motion is the time change by the
 inverse of the clock, whose values are stopping times. -/
-private theorem exists_isBrownianVector_forall_eq_toNNReal_of_isRightContinuous {ι : Type*}
+private theorem exists_isBrownianVector_ae_forall_eq_toNNReal_of_isRightContinuous {ι : Type*}
     [𝓕.IsRightContinuous] {M : ι → ℝ≥0 → Ω → ℝ}
     (hM : ∀ i, Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 (M i) P) (hMa : ∀ i, StronglyAdapted 𝓕 (M i))
     (hMc : ∀ i ω, Continuous (M i · ω)) (h0 : ∀ i, ∀ᵐ ω ∂P, M i 0 ω = 0)
@@ -175,7 +182,7 @@ be almost surely continuous and nondecreasing with `A 0 = 0`, and let it tend to
 vector Brownian motion `B` on the same probability space such that, for each `i`, almost surely
 `M i t = B i (A t)` for all times `t`. In particular the Brownian motions `B i` are independent. The
 filtration need not be complete or right-continuous, and the processes need not be adapted. -/
-theorem exists_isBrownianVector_forall_eq_toNNReal {ι : Type*} {M : ι → ℝ≥0 → Ω → ℝ}
+theorem exists_isBrownianVector_ae_forall_eq_toNNReal {ι : Type*} {M : ι → ℝ≥0 → Ω → ℝ}
     (hM : ∀ i, Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 (M i) P)
     (hMc : ∀ i, ∀ᵐ ω ∂P, Continuous (M i · ω)) (h0 : ∀ i, ∀ᵐ ω ∂P, M i 0 ω = 0)
     (hsq : ∀ i, Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 (fun t ω ↦ M i t ω ^ 2 - A t ω) P)
@@ -187,7 +194,8 @@ theorem exists_isBrownianVector_forall_eq_toNNReal {ι : Type*} {M : ι → ℝ�
       ∀ i, ∀ᵐ ω ∂P, ∀ t, M i t ω = B i (A t ω).toNNReal ω := by
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨k⟩⟩
   · exact ⟨M, .of_isEmpty M, isEmptyElim⟩
-  -- the usual augmentation of the filtration, and continuous versions of the processes on it
+  -- the right-continuous hull of the filtration with the ambient-measurable null events adjoined,
+  -- and continuous versions of the processes on it
   let 𝓖 : Filtration ℝ≥0 mΩ := (Filtration.ambientNullAugmentation P 𝓕).rightCont
   choose Y hY hYc hYM hYl using fun i ↦
     (hM i).exists_continuous_indist_locally_martingale_rightCont_ambientNullAugmentation (hMc i)
@@ -204,13 +212,14 @@ theorem exists_isBrownianVector_forall_eq_toNNReal {ι : Type*} {M : ι → ℝ�
     simp only [C, h1 t, h2 t, sub_sub_cancel]
   have hYsq (i : ι) : Locally (fun Y ↦ Martingale Y 𝓖 P) 𝓖 (fun t ω ↦ Y i t ω ^ 2 - C t ω) P := by
     refine (hsq i).martingale_rightCont_ambientNullAugmentation_of_indist
-      (fun t ↦ ((hYG i t).pow 2).sub (hCG t)) (fun ω ↦ ((hYc i ω).pow 2).sub (hCc ω)) ?_
+      (fun t ↦ ((hYG i t).pow 2).sub (hCG t))
+      (fun ω ↦ (((hYc i ω).pow 2).sub (hCc ω)).isRightContinuous) ?_
     filter_upwards [hYM i, hCA] with ω h1 h2 t
     rw [h1, h2]
   have hYmul : Pairwise fun i j ↦
       Locally (fun Y ↦ Martingale Y 𝓖 P) 𝓖 (fun t ω ↦ Y i t ω * Y j t ω) P := by
     refine fun i j hij ↦ (hmul hij).martingale_rightCont_ambientNullAugmentation_of_indist
-      (fun t ↦ (hYG i t).mul (hYG j t)) (fun ω ↦ (hYc i ω).mul (hYc j ω)) ?_
+      (fun t ↦ (hYG i t).mul (hYG j t)) (fun ω ↦ ((hYc i ω).mul (hYc j ω)).isRightContinuous) ?_
     filter_upwards [hYM i, hYM j] with ω h1 h2 t
     rw [h1, h2]
   have hY0 (i : ι) : ∀ᵐ ω ∂P, Y i 0 ω = 0 := by
@@ -219,7 +228,7 @@ theorem exists_isBrownianVector_forall_eq_toNNReal {ι : Type*} {M : ι → ℝ�
   have hC : ∀ᵐ ω ∂P, Monotone (C · ω) ∧ C 0 ω = 0 ∧ Tendsto (C · ω) atTop atTop := by
     filter_upwards [hA, hA0, htop, hCA] with ω h1 h2 h3 h4
     simpa only [h4] using ⟨h1.1, h2, h3⟩
-  obtain ⟨B, hB, hYB⟩ := exists_isBrownianVector_forall_eq_toNNReal_of_isRightContinuous hYl hYG
+  obtain ⟨B, hB, hYB⟩ := exists_isBrownianVector_ae_forall_eq_toNNReal_of_isRightContinuous hYl hYG
     hYc hY0 hYsq hYmul hCG hCc (hC.mono fun _ h ↦ h.1) (hC.mono fun _ h ↦ h.2.1)
     (hC.mono fun _ h ↦ h.2.2)
   refine ⟨B, hB, fun i ↦ ?_⟩
@@ -232,14 +241,14 @@ with `A 0 = 0`, and let `M ^ 2 - A` be a local martingale, so that `A` is the qu
 `M`. If `A` tends to infinity, then there is a Brownian motion `B` on the same probability space
 such that almost surely `M t = B (A t)` for all times `t`. The filtration need not be complete or
 right-continuous, and the processes need not be adapted. -/
-theorem exists_isBrownianReal_forall_eq_toNNReal {M : ℝ≥0 → Ω → ℝ}
+theorem exists_isBrownianReal_ae_forall_eq_toNNReal {M : ℝ≥0 → Ω → ℝ}
     (hM : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 M P) (hMc : ∀ᵐ ω ∂P, Continuous (M · ω))
     (h0 : ∀ᵐ ω ∂P, M 0 ω = 0)
     (hsq : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 (fun t ω ↦ M t ω ^ 2 - A t ω) P)
     (hA : ∀ᵐ ω ∂P, Monotone (A · ω) ∧ Continuous (A · ω)) (hA0 : ∀ᵐ ω ∂P, A 0 ω = 0)
     (htop : ∀ᵐ ω ∂P, Tendsto (A · ω) atTop atTop) :
     ∃ B : ℝ≥0 → Ω → ℝ, IsBrownianReal B P ∧ ∀ᵐ ω ∂P, ∀ t, M t ω = B (A t ω).toNNReal ω := by
-  obtain ⟨B, hB, h⟩ := exists_isBrownianVector_forall_eq_toNNReal (M := fun _ : Unit ↦ M)
+  obtain ⟨B, hB, h⟩ := exists_isBrownianVector_ae_forall_eq_toNNReal (M := fun _ : Unit ↦ M)
     (fun _ ↦ hM) (fun _ ↦ hMc) (fun _ ↦ h0) (fun _ ↦ hsq) Subsingleton.pairwise hA hA0 htop
   exact ⟨B (), hB.isBrownianReal (), h ()⟩
 

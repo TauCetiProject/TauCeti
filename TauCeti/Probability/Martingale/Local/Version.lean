@@ -42,8 +42,9 @@ need not have these path properties on the exceptional null set.
 A version with *all* paths continuous exists if the null events are known at all times: if the paths
 are almost surely continuous, then there is such a version which is adapted to the filtration with
 the ambient-measurable null events adjoined. Under a finite measure it is a native local martingale
-for the right-continuous hull of that filtration. First entrance times of such a version into open
-sets are stopping times of this hull.
+for the right-continuous hull of that filtration. If the time order is conditionally complete, as
+`ℝ≥0` is, then first entrance times of such a version into open sets are stopping times of this
+hull.
 
 ## References
 
@@ -86,26 +87,27 @@ theorem exists_isStronglyPredictable_indist_locally_martingale_of_ae_isLeftConti
   exact ⟨Y, hY, hYX, hY.isStronglyProgressive.locally_martingale_of_indist hX hYX.symm⟩
 
 /-- Let `X` be a local martingale, and let `Y` be a process indistinguishable from `X` all of whose
-paths are continuous. If `Y` is adapted to the right-continuous hull of the filtration with the
-ambient-measurable null events adjoined, then `Y` is a local martingale for this hull. The process
-`X` need not be adapted. -/
+paths are right-continuous. If `Y` is adapted to the right-continuous hull of the filtration with
+the ambient-measurable null events adjoined, then `Y` is a local martingale for this hull. The
+process `X` need not be adapted. -/
 theorem martingale_rightCont_ambientNullAugmentation_of_indist [IsFiniteMeasure P]
     (hX : Locally (fun U ↦ Martingale U ℱ P) ℱ X P) {Y : ι → Ω → E}
     (hY : StronglyAdapted (Filtration.ambientNullAugmentation P ℱ).rightCont Y)
-    (hYc : ∀ ω, Continuous (Y · ω)) (hXY : X ≡ᵐ[P] Y) :
+    (hYc : ∀ ω, IsRightContinuous (Y · ω)) (hXY : X ≡ᵐ[P] Y) :
     Locally (fun U ↦ Martingale U (Filtration.ambientNullAugmentation P ℱ).rightCont P)
       (Filtration.ambientNullAugmentation P ℱ).rightCont Y P := by
   borelize ι
-  refine (hY.isStronglyProgressive_of_continuous hYc).locally_martingale_of_indist
+  refine (hY.isStronglyProgressive_of_isRightContinuous hYc).locally_martingale_of_indist
     (hX.martingale_ambientNullAugmentation.martingale_rightCont fun s ↦ ?_) hXY
   filter_upwards [hXY] with ω hω
-  simpa only [funext hω] using (hYc ω).continuousWithinAt
+  simpa only [funext hω] using hYc ω s
 
-/-- **A continuous version of a local martingale on the usual augmentation.** Let `X` be a local
-martingale whose paths are almost surely continuous. Then `X` is indistinguishable from a process
-all of whose paths are continuous, which is adapted to the filtration with the ambient-measurable
-null events adjoined, and which is a local martingale for the right-continuous hull of this
-filtration. The process `X` need not be adapted. -/
+/-- **A continuous version of a local martingale on the right-continuous hull of the
+ambient-measurable null augmentation.** Let `X` be a local martingale whose paths are almost surely
+continuous. Then `X` is indistinguishable from a process all of whose paths are continuous, which is
+adapted to the filtration with the ambient-measurable null events adjoined, and which is a local
+martingale for the right-continuous hull of this filtration. Neither the filtration nor the measure
+is completed, and the process `X` need not be adapted. -/
 theorem exists_continuous_indist_locally_martingale_rightCont_ambientNullAugmentation
     [IsFiniteMeasure P] (hX : Locally (fun U ↦ Martingale U ℱ P) ℱ X P)
     (hc : ∀ᵐ ω ∂P, Continuous (X · ω)) :
@@ -121,6 +123,7 @@ theorem exists_continuous_indist_locally_martingale_rightCont_ambientNullAugment
     ⟨fun _ ↦ 0, continuous_const⟩ hcZ
   have hYX : Y ≡ᵐ[P] X := hZY.symm.trans hZX
   exact ⟨Y, hY, hYc, hYX, hX.martingale_rightCont_ambientNullAugmentation_of_indist
-    (fun t ↦ (hY t).mono (Filtration.le_rightCont _ t)) hYc hYX.symm⟩
+    (fun t ↦ (hY t).mono (Filtration.le_rightCont _ t)) (fun ω ↦ (hYc ω).isRightContinuous)
+    hYX.symm⟩
 
 end ProbabilityTheory.Locally
