@@ -79,6 +79,8 @@ layer deferred above.
   among the numerators.
 * `TauCeti.ValuationSpectrum.rationalSubset_image_mul_right` : multiplying every numerator and
   the denominator by the same unit does not change the rational subset.
+* `mem_spaBasicOpen_one_iff` and `isTopologicalBasis_spaBasicOpen_one` : over a field, the
+  opens requiring a finite set to lie in the valuation subring form a basis.
 * `TauCeti.ValuationSpectrum.rationalSubset_singleton_one` and
   `TauCeti.ValuationSpectrum.spaBasicOpen_singleton_one` : the whole spectrum is the
   rational subset `R({1}/1)` — Wedhorn's "`Spa (A, A⁺)` itself is rational".
@@ -340,6 +342,41 @@ theorem mem_spaBasicOpen {Aplus : Subring A} {T : Finset A} {s : A} {v : ↥(spa
     v ∈ spaBasicOpen Aplus T s ↔ (v : Spv A) ∈ rationalSubset Aplus T s :=
   Iff.rfl
 
+/-- **Membership in `spaBasicOpen` by inequalities**: `v ∈ R(T/s)` exactly when `v(t) ≤ v(s)` for
+every `t ∈ T` and `v(s) ≠ 0`. -/
+theorem mem_spaBasicOpen_iff_vle {Aplus : Subring A} {T : Finset A} {s : A} {v : ↥(spa Aplus)} :
+    v ∈ spaBasicOpen Aplus T s ↔
+      (∀ t ∈ T, (v : Spv A).toValuativeRel.vle t s) ∧ ¬ (v : Spv A).toValuativeRel.vle s 0 := by
+  simp only [mem_spaBasicOpen, mem_rationalSubset_iff, v.property, true_and]
+
+section Field
+
+variable {K : Type*} [Field K] [TopologicalSpace K] {R : Subring K}
+
+/-- The rational open with denominator one requires every numerator to lie in the
+valuation subring of the point. -/
+-- `mem_spaBasicOpen` already simplifies the left side.
+theorem mem_spaBasicOpen_one_iff {w : spa R} {s : Finset K} :
+    w ∈ spaBasicOpen R s 1 ↔ (s : Set K) ⊆ w.val.valuation.valuationSubring := by
+  simp only [mem_spaBasicOpen_iff_vle, w.val.toValuativeRel.not_vle_one_zero,
+    not_false_eq_true, and_true, Set.subset_def, SetLike.mem_coe,
+    mem_valuationSubring_iff_vle]
+
+/-- Over a field the rational opens with denominator one already form a basis. -/
+theorem isTopologicalBasis_spaBasicOpen_one (R : Subring K) :
+    TopologicalSpace.IsTopologicalBasis
+      (Set.range fun s : Finset K ↦ (spaBasicOpen R s 1 : Set (spa R))) := by
+  have h := isTopologicalBasis_setOf_subset_valuationSubring.induced
+    (Subtype.val : spa R → Spv K)
+  rw [← Set.range_comp'] at h
+  have heq : (fun s : Finset K ↦ (spaBasicOpen R s 1 : Set (spa R))) =
+      fun s : Finset K ↦ (Subtype.val : spa R → Spv K) ⁻¹'
+        {w : Spv K | (s : Set K) ⊆ w.valuation.valuationSubring} :=
+    funext fun s ↦ Set.ext fun w ↦ mem_spaBasicOpen_one_iff (w := w) (s := s)
+  rwa [heq]
+
+end Field
+
 /-- The basic open `R({1}/1)` is the whole adic spectrum `⊤`. -/
 @[simp]
 theorem spaBasicOpen_singleton_one (Aplus : Subring A) :
@@ -457,9 +494,9 @@ theorem mem_rationalSubset_of_mem_span_of_valuation_ne_zero (Aplus : Subring A)
     (ha : a ∈ Ideal.span (T : Set A)) (ha0 : v.valuation a ≠ 0) :
     ∃ s ∈ T, v ∈ rationalSubset Aplus T s := by
   obtain ⟨s, hs, hs0, hmax'⟩ :=
-    Valuation.exists_mem_max_restrict_ne_zero (T := T) (Ideal.le_radical ha) ha0
+    v.valuation.exists_mem_max_ne_zero (T := T) (Ideal.le_radical ha) ha0
   have hmax : ∀ t ∈ T, v.toValuativeRel.vle t s := fun t ht ↦
-    (valuation_le_iff v t s).mp (v.valuation.restrict_le_iff.mp (hmax' t ht))
+    (valuation_le_iff v t s).mp (hmax' t ht)
   refine ⟨s, hs, (mem_rationalSubset_iff Aplus T s v).mpr ⟨hv, hmax, fun hzero ↦ ?_⟩⟩
   exact hs0 (by simpa using (valuation_le_iff v s 0).mpr hzero)
 
@@ -506,10 +543,8 @@ theorem exists_rationalSubset_eq_insert_pseudoUniformizer_pow (Aplus : Subring A
       (∀ f ∈ insert (ϖ ^ N) T, f ∈ Aplus) ∧ s ∈ Aplus ∧
       rationalSubset Aplus T₀ s₀ = rationalSubset Aplus (insert (ϖ ^ N) T) s := by
   have hnil := hϖ.isTopologicallyNilpotent
-  obtain ⟨n, hn⟩ :=
-    hnil.exists_pow_mem_of_mem_nhds (hT₀.mem_nhds (Ideal.span (T₀ : Set A)).zero_mem)
   have htop : Ideal.span (T₀ : Set A) = ⊤ :=
-    Ideal.eq_top_of_isUnit_mem _ hn (hϖ.isUnit.pow n)
+    hϖ.eq_top_of_mem_nhds_zero (hT₀.mem_nhds (Ideal.span (T₀ : Set A)).zero_mem)
   have h1 : (1 : A) ∈ Ideal.span (T₀ : Set A) := htop ▸ Submodule.mem_top
   obtain ⟨c, -, hc⟩ := Submodule.mem_span_finset.mp h1
   have hM₀ : ∃ M₀ : ℕ, ϖ ^ M₀ ∈ Aplus ∧ ∀ t ∈ T₀, c t * ϖ ^ M₀ ∈ Aplus :=

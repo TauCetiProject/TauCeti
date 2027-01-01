@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Exponential.Differential
+public import TauCeti.Topology.VectorBundle.Radial
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 import TauCeti.Topology.Maps.IsInducing
@@ -35,6 +36,8 @@ notion with the exponential map a diffeomorphism; the comparison is
 ## Main definitions
 
 * `CovariantDerivative.IsNormalDomain`: **normal domains.**
+* `CovariantDerivative.segmentDomain`: the tangent vectors at `p` whose geodesic segment stays in a
+  given subset of `M`.
 * `CovariantDerivative.log`: the inverse of the exponential map on a normal domain.
 * `CovariantDerivative.IsNormalDomain.toOpenPartialHomeomorph`: the exponential map and the
   logarithm as a homeomorphism from a normal domain onto its normal neighbourhood.
@@ -49,6 +52,18 @@ notion with the exponential map a diffeomorphism; the comparison is
 * `CovariantDerivative.IsNormalDomain.isOpen_image` and
   `CovariantDerivative.IsNormalDomain.continuousOn_log`: a normal neighbourhood is open, and the
   logarithm is continuous on it.
+* `CovariantDerivative.IsNormalDomain.log_apply_of_mapsTo` and
+  `CovariantDerivative.IsNormalDomain.eqOn_exp_smul_log`: **uniqueness of geodesics from the centre
+  of a normal neighbourhood**, among all geodesics that stay in it.
+* `CovariantDerivative.IsNormalDomain.segmentDomain_image`: a normal domain is determined by its
+  normal neighbourhood, of which it is the segment domain.
+* `CovariantDerivative.starConvex_segmentDomain` and `CovariantDerivative.subset_segmentDomain`: the
+  segment domain of `A` is the largest star-shaped subset of the domain of `exp_p` which `exp_p`
+  maps into `A`.
+* `CovariantDerivative.setOfPred_mem_segmentDomain_eq_radialCore`: the segment domains of `A` are
+  the fibres of the radial core of the vectors in the domain of `exp` which `exp` maps into `A`.
+* `CovariantDerivative.isOpen_setOfPred_mem_segmentDomain`: the segment domains of an open set at
+  all points form an open subset of the tangent bundle.
 * `CovariantDerivative.IsNormalDomain.contMDiffAt_log` and
   `CovariantDerivative.IsNormalDomain.contMDiffOn_log`: the logarithm of a `C^n` connection is `C^n`
   where the differential of the exponential map is invertible.
@@ -98,6 +113,65 @@ protected structure IsNormalDomain (p : M) (U : Set (TangentSpace I p)) : Prop w
   /-- The exponential map restricts to a homeomorphism from a normal domain onto an open subset of
   the manifold. -/
   isOpenEmbedding_domRestrict : IsOpenEmbedding (U.domRestrict (cov.exp p))
+
+section SegmentDomain
+
+variable {p : M} {A B : Set M} {v : TangentSpace I p}
+
+/-- **The segment domain** of a set `A` at `p`: the vectors `v` in the domain of the exponential map
+at `p` for which the geodesic segment `t ↦ exp_p (t v)`, `0 ≤ t ≤ 1`, stays in `A`. -/
+def segmentDomain (p : M) (A : Set M) : Set (TangentSpace I p) :=
+  {v | v ∈ cov.expDomain p ∧ ∀ t ∈ Icc (0 : ℝ) 1, cov.exp p (t • v) ∈ A}
+
+/-- A vector lies in the segment domain of `A` when its geodesic segment is defined and stays in
+`A`. -/
+theorem mem_segmentDomain :
+    v ∈ cov.segmentDomain p A ↔
+      v ∈ cov.expDomain p ∧ ∀ t ∈ Icc (0 : ℝ) 1, cov.exp p (t • v) ∈ A :=
+  Iff.rfl
+
+/-- The segment domain lies in the domain of the exponential map. -/
+theorem segmentDomain_subset_expDomain : cov.segmentDomain p A ⊆ cov.expDomain p :=
+  fun _ hv ↦ hv.1
+
+/-- The segment domain of a larger set is larger. -/
+@[gcongr]
+theorem segmentDomain_mono (h : A ⊆ B) : cov.segmentDomain p A ⊆ cov.segmentDomain p B :=
+  fun _ hv ↦ ⟨hv.1, fun t ht ↦ h (hv.2 t ht)⟩
+
+/-- **The segment domain is the largest star-shaped set** in the domain of the exponential map which
+`exp_p` maps into `A`: it contains every such set. It is one itself by
+`CovariantDerivative.starConvex_segmentDomain` and
+`CovariantDerivative.mapsTo_exp_segmentDomain`. -/
+theorem subset_segmentDomain {V : Set (TangentSpace I p)} (hV : StarConvex ℝ 0 V)
+    (hVexp : V ⊆ cov.expDomain p) (hmaps : MapsTo (cov.exp p) V A) :
+    V ⊆ cov.segmentDomain p A :=
+  fun _ hv ↦ ⟨hVexp hv, fun _ ht ↦ hmaps (starConvex_zero_iff.1 hV hv ht.1 ht.2)⟩
+
+/-- The exponential map at `p` maps the segment domain of `A` into `A`. -/
+theorem mapsTo_exp_segmentDomain : MapsTo (cov.exp p) (cov.segmentDomain p A) A :=
+  fun v hv ↦ by simpa only [one_smul] using hv.2 1 (right_mem_Icc.2 zero_le_one)
+
+/-- The segment domain of an intersection is the intersection of the segment domains. -/
+@[simp]
+theorem segmentDomain_inter :
+    cov.segmentDomain p (A ∩ B) = cov.segmentDomain p A ∩ cov.segmentDomain p B := by
+  ext v
+  simp only [mem_segmentDomain, mem_inter_iff, forall₂_and]
+  tauto
+
+/-- The segment domain of the whole manifold is the domain of the exponential map. -/
+@[simp]
+theorem segmentDomain_univ : cov.segmentDomain p univ = cov.expDomain p := by
+  ext v
+  simp [mem_segmentDomain]
+
+/-- The segment domain of the empty set is empty. -/
+@[simp]
+theorem segmentDomain_empty : cov.segmentDomain p ∅ = ∅ :=
+  eq_empty_of_forall_notMem fun _ hv ↦ hv.2 0 (left_mem_Icc.2 zero_le_one)
+
+end SegmentDomain
 
 /-- **The logarithm** at `p` relative to a set `U` of tangent vectors: a chosen preimage in `U`
 under `exp_p`. When `U` is a normal domain it inverts `exp_p` on the normal neighbourhood
@@ -243,6 +317,53 @@ variable [T2Space M] [IsManifold I ∞ M] [I.Boundaryless]
   [ContMDiffCovariantDerivative cov 1] {p : M} {U : Set (TangentSpace I p)} {x : M}
   {v : TangentSpace I p} {t : ℝ}
 
+section SegmentDomain
+
+variable (cov) {A : Set M}
+
+omit [I.Boundaryless] in
+/-- A set with a vector in its segment domain at `p` contains `p`. -/
+theorem mem_of_mem_segmentDomain (hv : v ∈ cov.segmentDomain p A) : p ∈ A := by
+  simpa using hv.2 0 (left_mem_Icc.2 zero_le_one)
+
+omit [I.Boundaryless] in
+/-- The zero vector lies in the segment domain of `A` at `p` exactly when `p` lies in `A`. -/
+@[simp]
+theorem zero_mem_segmentDomain_iff : (0 : TangentSpace I p) ∈ cov.segmentDomain p A ↔ p ∈ A :=
+  ⟨cov.mem_of_mem_segmentDomain, fun hp ↦ ⟨cov.zero_mem_expDomain p, fun t _ ↦ by simpa using hp⟩⟩
+
+/-- **The segment domains are the fibres of a radial core**: a tangent vector lies in the segment
+domain of `A` exactly when its whole radial segment lies in the part of the domain of the
+exponential map which the exponential map sends into `A`. -/
+theorem setOfPred_mem_segmentDomain_eq_radialCore (A : Set M) :
+    {z : TangentBundle I M | z.snd ∈ cov.segmentDomain z.proj A} =
+      VectorBundle.radialCore ({z : TangentBundle I M | z.snd ∈ cov.expDomain z.proj} ∩
+        (fun z ↦ cov.exp z.proj z.snd) ⁻¹' A) :=
+  Subset.antisymm
+    (fun _ hz ↦ VectorBundle.mem_radialCore.2 fun t ht ↦
+      ⟨starConvex_zero_iff.1 (cov.starConvex_expDomain _) hz.1 ht.1 ht.2, hz.2 t ht⟩)
+    fun _ hz ↦ ⟨(VectorBundle.radialCore_subset _ hz).1,
+      fun t ht ↦ (VectorBundle.mem_radialCore.1 hz t ht).2⟩
+
+/-- **The segment domain is star-shaped** about the zero vector. -/
+theorem starConvex_segmentDomain (p : M) (A : Set M) :
+    StarConvex ℝ (0 : TangentSpace I p) (cov.segmentDomain p A) := by
+  have h := VectorBundle.starConvex_radialCore
+    ({z : TangentBundle I M | z.snd ∈ cov.expDomain z.proj} ∩
+      (fun z ↦ cov.exp z.proj z.snd) ⁻¹' A) p
+  rwa [← cov.setOfPred_mem_segmentDomain_eq_radialCore A] at h
+
+/-- The tangent vectors whose geodesic segment stays in an open set form an open subset of the
+tangent bundle. -/
+theorem isOpen_setOfPred_mem_segmentDomain (hA : IsOpen A) :
+    IsOpen {z : TangentBundle I M | z.snd ∈ cov.segmentDomain z.proj A} := by
+  rw [cov.setOfPred_mem_segmentDomain_eq_radialCore]
+  exact VectorBundle.isOpen_radialCore <|
+    (cov.contMDiffOn_exp_tangentBundle (n := 1) le_rfl).continuousOn.isOpen_inter_preimage
+      cov.isOpen_setOfPred_mem_expDomain hA
+
+end SegmentDomain
+
 /-! ### Existence -/
 
 /-- **A criterion for normal domains.** An open star-shaped neighbourhood of the origin in the
@@ -331,6 +452,82 @@ theorem isGeodesicOn_exp_smul_Icc (h : cov.IsNormalDomain p U) (hv : v ∈ U) :
     cov.IsGeodesicOn (fun t : ℝ ↦ cov.exp p (t • v)) (Icc 0 1) :=
   (cov.isGeodesicOn_exp_smul p v).mono (uniqueDiffOn_Icc zero_lt_one)
     fun _ ht ↦ h.mem_geodesicInterval hv ht.1 ht.2
+
+/-- **A geodesic from the centre of a normal neighbourhood which stays in it is radial**: if a
+geodesic `γ` on `[0, 1]` has initial velocity `v` at `p` and stays in `exp_p '' U`, then
+`log_p (γ t) = t v`. -/
+theorem log_apply_of_mapsTo (h : cov.IsNormalDomain p U) {γ : ℝ → M}
+    (hγ : cov.IsGeodesicOn γ (Icc 0 1))
+    (hv : curveVelocityLiftWithin I γ (Icc 0 1) 0 = TotalSpace.mk' E p v)
+    (hmaps : MapsTo γ (Icc 0 1) (cov.exp p '' U)) (ht : t ∈ Icc (0 : ℝ) 1) :
+    cov.log p U (γ t) = t • v := by
+  have hγ0 : γ 0 = p := by
+    simpa only [curveVelocityLiftWithin_proj] using congrArg TotalSpace.proj hv
+  -- Continuous induction: the set of times at which the claim holds is closed in `[0, 1]`.
+  have hclosed : IsClosed ({t | cov.log p U (γ t) = t • v} ∩ Icc 0 1) := by
+    rw [inter_comm]
+    exact ((h.continuousOn_log.comp hγ.continuousOn hmaps).prodMk
+      (by fun_prop : ContinuousOn (fun t : ℝ ↦ t • v) (Icc 0 1))).preimage_isClosed_of_isClosed
+        isClosed_Icc isClosed_diagonal
+  refine hclosed.Icc_subset_of_forall_mem_nhdsWithin (by simp [hγ0, h.log_self])
+    (fun x hx ↦ ?_) ht
+  -- At a time `s > x` with `s v` still in `U`, uniqueness of geodesics gives `γ s = exp_p (s v)`.
+  have hxU : x • v ∈ U := hx.1 ▸ log_mem (hmaps (Ico_subset_Icc_self hx.2))
+  have hnear : ∀ᶠ s in 𝓝 x, s • v ∈ U :=
+    (by fun_prop : Continuous fun s : ℝ ↦ s • v).continuousAt.eventually_mem (h.isOpen.mem_nhds hxU)
+  filter_upwards [nhdsWithin_le_nhds hnear, Ioc_mem_nhdsGT hx.2.2] with s hsU hs
+  have hs0 : 0 < s := hx.2.1.trans_lt hs.1
+  have hsub : Icc 0 s ⊆ cov.geodesicInterval p v :=
+    (cov.ordConnected_geodesicInterval p v).out (cov.zero_mem_geodesicInterval p v)
+      (cov.smul_mem_expDomain_iff.1 (h.subset_expDomain hsU))
+  have hvel : curveVelocityLiftWithin I γ (Icc 0 s) 0 =
+      curveVelocityLiftWithin I (cov.maximalGeodesic p v) (Icc 0 s) 0 := by
+    rw [curveVelocityLiftWithin_Icc_eq_Ici γ hs0, ← curveVelocityLiftWithin_Icc_eq_Ici γ one_pos,
+      hv, cov.curveVelocityLiftWithin_maximalGeodesic_zero
+        (uniqueDiffOn_Icc hs0 0 (left_mem_Icc.2 hs0.le))]
+  have heq : EqOn γ (cov.maximalGeodesic p v) (Icc 0 s) :=
+    (hγ.mono (uniqueDiffOn_Icc hs0) (Icc_subset_Icc_right hs.2)).eqOn_of_curveVelocityLiftWithin_eq
+      ((cov.isGeodesicOn_maximalGeodesic p v).mono (uniqueDiffOn_Icc hs0) hsub)
+      isPreconnected_Icc (left_mem_Icc.2 hs0.le) hvel
+  rw [heq (right_mem_Icc.2 hs0.le), ← CovariantDerivative.exp_smul, h.log_exp hsU]
+
+/-- **Uniqueness of geodesics from the centre of a normal neighbourhood**: a geodesic on `[0, 1]`
+which starts at `p` and stays in the normal neighbourhood `exp_p '' U` is the radial geodesic
+`t ↦ exp_p (t log_p x)` to its endpoint `x`. -/
+theorem eqOn_exp_smul_log (h : cov.IsNormalDomain p U) {γ : ℝ → M}
+    (hγ : cov.IsGeodesicOn γ (Icc 0 1)) (h0 : γ 0 = p)
+    (hmaps : MapsTo γ (Icc 0 1) (cov.exp p '' U)) :
+    EqOn γ (fun t : ℝ ↦ cov.exp p (t • cov.log p U (γ 1))) (Icc 0 1) := by
+  subst h0
+  intro t ht
+  have hlog {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :=
+    h.log_apply_of_mapsTo hγ (curveVelocityLiftWithin_apply γ _ 0) hmaps ht
+  simp only [hlog (right_mem_Icc.2 zero_le_one), one_smul, ← hlog ht,
+    CovariantDerivative.exp_log (hmaps ht)]
+
+/-- **A normal domain is determined by its normal neighbourhood**: it is the segment domain of its
+normal neighbourhood, that is, it consists of the vectors `v` in the domain of the exponential map
+whose radial geodesic `t ↦ exp_p (t v)`, `0 ≤ t ≤ 1`, stays in the normal neighbourhood. -/
+@[simp]
+theorem segmentDomain_image (h : cov.IsNormalDomain p U) :
+    cov.segmentDomain p (cov.exp p '' U) = U := by
+  refine Subset.antisymm (fun v ⟨hv, hmaps⟩ ↦ ?_)
+    (cov.subset_segmentDomain h.starConvex h.subset_expDomain (mapsTo_image _ _))
+  have hsub : Icc 0 1 ⊆ cov.geodesicInterval p v :=
+    (cov.ordConnected_geodesicInterval p v).out (cov.zero_mem_geodesicInterval p v)
+      (cov.mem_expDomain_iff.1 hv)
+  have hvel : curveVelocityLiftWithin I (fun t : ℝ ↦ cov.exp p (t • v)) (Icc 0 1) 0 =
+      TotalSpace.mk' E p v := by
+    simp only [CovariantDerivative.exp_smul]
+    exact cov.curveVelocityLiftWithin_maximalGeodesic_zero
+      (uniqueDiffOn_Icc one_pos 0 (left_mem_Icc.2 zero_le_one)) p v
+  have hlog := h.log_apply_of_mapsTo
+    ((cov.isGeodesicOn_exp_smul p v).mono (uniqueDiffOn_Icc one_pos) hsub) hvel hmaps
+    (right_mem_Icc.2 zero_le_one)
+  rw [one_smul] at hlog
+  have hmem := hmaps 1 (right_mem_Icc.2 zero_le_one)
+  rw [one_smul] at hmem
+  exact hlog ▸ log_mem hmem
 
 /-! ### Regularity of the logarithm -/
 

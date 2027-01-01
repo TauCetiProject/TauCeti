@@ -189,6 +189,22 @@ def orbitConnectionForm
   SmoothForm.mpullback (orbitRelFiberDiffeomorph I G I' M).symm
     (orbitRelFiberDiffeomorph I G I' M).symm.contMDiff A
 
+/-- A connection form read on `M` is its pullback along the inverse of the identification of the
+total space of the bundle of orbits with `M`. -/
+theorem orbitConnectionForm_def
+    (A : letI := orbitRelQuotientChartedSpace I G I' M
+      letI := orbitRelFiberBundle I G I' M
+      haveI := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
+      SmoothForm (𝓘(ℝ, QuotientModelSpace E E').prod I) (ManifoldTotalSpace G (orbitRelFiber G M))
+        E 1) :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    letI := orbitRelFiberBundle I G I' M
+    haveI := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
+    orbitConnectionForm A =
+      SmoothForm.mpullback (orbitRelFiberDiffeomorph I G I' M).symm
+        (orbitRelFiberDiffeomorph I G I' M).symm.contMDiff A :=
+  (rfl)
+
 section ConnectionForm
 
 variable {A : letI := orbitRelQuotientChartedSpace I G I' M

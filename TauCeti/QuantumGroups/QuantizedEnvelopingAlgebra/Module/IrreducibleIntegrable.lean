@@ -52,6 +52,8 @@ particular `u_λ ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.highestVector_mem_weightSpace`, `e_smul_highestVector`,
   `f_pow_toNat_succ_smul_highestVector_eq_zero`, `f_pow_succ_smul_highestVector_eq_zero`: `u_λ`
   is a highest-weight vector of weight `λ` with `Fᵢ^(max(⟨λ, hᵢ⟩, 0) + 1) u_λ = 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.finiteDimensional_linearMap_irreducibleIntegrable`:
+  `Hom_U(V(ν), M)` is finite-dimensional if the weight space `M_ν` is, for every module `M`.
 * `TauCeti.QuantizedEnvelopingAlgebra.span_list_prod_f_smul_highestVector_eq_top`: `V(λ)` is
   spanned by the `F`-words on `u_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isTypeOneWeightModule_irreducibleIntegrable`: `V(λ)` is a
@@ -78,10 +80,14 @@ particular `u_λ ≠ 0`.
   `finrank_weightSpace_irreducibleIntegrable_zero`: for generic `q` its only weight is `0`,
   and `smul_highestVector_zero_eq_counitAlgHom_smul`: `U` acts on its highest vector by the counit,
   for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.zeroBasis`: the highest vector as a
+  basis of `V(0)`, for `q ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_quantumDividedPower_f_succ_smul_highestVector`:
   `Eᵢ Fᵢ^(j+1) u_λ = [⟨λ, hᵢ⟩ - j]_(qᵢ) Fᵢ^(j) u_λ`, when `[j+1]_(qᵢ)! ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_f_pow_smul_highestVector`: for `λ` dominant
   and generic `q`, the `Fᵢʲ u_λ`, `0 ≤ j ≤ ⟨λ, hᵢ⟩`, are linearly independent.
+* `linearIndependent_quantumDividedPower_f_smul_highestVector_of_isGenericQuantumParameter`, in the
+  namespace `TauCeti.QuantizedEnvelopingAlgebra`: so are the divided powers `Fᵢ^(j) u_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.basisOfSubsingleton`,
   `finrank_irreducibleIntegrable_of_subsingleton`: in rank one, for generic `q` and
   `⟨λ, hᵢ⟩ = n ≥ 0`, `V(λ)` has basis `Fᵢʲ u_λ`, `0 ≤ j ≤ n`, matching the `(n+1)`-dimensional
@@ -271,6 +277,16 @@ theorem hom_ext {S N : Type*} [Semiring S] {σ : QuantizedEnvelopingAlgebra D q 
   rw [LinearMap.map_smulₛₗ, LinearMap.map_smulₛₗ, h]
 
 end IrreducibleIntegrable
+
+variable (D q) in
+/-- If the weight space `M_ν` is finite-dimensional, then so is `Hom_U(V(ν), M)`, for every
+`q` and `ν`. This is the case of `V(ν)` in `finite_linearMap_of_span_singleton_eq_top`. -/
+theorem finiteDimensional_linearMap_irreducibleIntegrable (M : Type*) [AddCommGroup M] [Module K M]
+    [Module (QuantizedEnvelopingAlgebra D q) M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+    (nu : X) [FiniteDimensional K (weightSpace D q M nu)] :
+    FiniteDimensional K
+      (IrreducibleIntegrable D q nu →ₗ[QuantizedEnvelopingAlgebra D q] M) :=
+  finite_linearMap_of_span_singleton_eq_top highestVector_mem_weightSpace span_highestVector
 
 /-! ### Spanning and weights -/
 
@@ -498,6 +514,17 @@ theorem finrank_weightSpace_irreducibleIntegrable_zero [DecidableEq X]
     rw [Function.onFun, htop, disjoint_top] at hdisj
     rw [hdisj, finrank_bot]
 
+/-- The highest vector as a basis of `V(0)`, for `q ≠ 0`. -/
+def IrreducibleIntegrable.zeroBasis (D : CartanDatum ι X Y) (hq : q ≠ 0) :
+    Basis (Fin 1) K (IrreducibleIntegrable D q (0 : X)) :=
+  FiniteDimensional.basisSingleton (Fin 1) (finrank_irreducibleIntegrable_zero hq)
+    (highestVector D q 0) (highestVector_ne_zero hq D.isDominant_zero)
+
+@[simp]
+theorem IrreducibleIntegrable.zeroBasis_apply (hq : q ≠ 0) (n : Fin 1) :
+    zeroBasis D hq n = highestVector D q 0 :=
+  FiniteDimensional.basisSingleton_apply ..
+
 /-! ### Homomorphisms between the modules `V(λ)` -/
 
 namespace IrreducibleIntegrable
@@ -511,6 +538,14 @@ theorem exists_eq_smul (hq : IsGenericQuantumParameter q)
     ∃ c : K, ∀ v, g v = c • v :=
   exists_eq_smul_of_span_singleton_eq_top hq highestVector_mem_weightSpace e_smul_highestVector
     span_highestVector g
+
+/-- For generic `q`, the scalars `K → End_U(V(λ))` are surjective: the form of `exists_eq_smul` for
+the isotypic decomposition of modules. -/
+theorem surjective_algebraMap_end (hq : IsGenericQuantumParameter q) (lam : X) :
+    Function.Surjective (algebraMap K
+      (Module.End (QuantizedEnvelopingAlgebra D q) (IrreducibleIntegrable D q lam))) := fun g =>
+  let ⟨c, hc⟩ := exists_eq_smul hq g
+  ⟨c, LinearMap.ext fun v => (hc v).symm⟩
 
 /-- For generic `q`, a nonzero quotient of both `V(λ)` and `V(μ)` determines the weight:
 `λ = μ`. -/
@@ -583,6 +618,28 @@ theorem linearIndependent_f_pow_smul_highestVector (hq : IsGenericQuantumParamet
     LinearIndependent K fun j : Fin (n + 1) => f D q i ^ (j : ℕ) • highestVector D q lam :=
   linearIndependent_f_pow_smul i hq highestVector_mem_weightSpace (e_smul_highestVector i)
     (highestVector_ne_zero hq.ne_zero hlam) (by rw [← D.coweight_def, hn])
+
+/-- For `λ` dominant, generic `q` and `n ≤ ⟨λ, hᵢ⟩`, the divided powers `Fᵢ^(j) u_λ`, `0 ≤ j ≤ n`,
+are linearly independent. -/
+theorem linearIndependent_quantumDividedPower_f_smul_highestVector_of_isGenericQuantumParameter
+    (hq : IsGenericQuantumParameter q) (hlam : D.IsDominant lam) {i : ι} {n : ℕ}
+    (hn : (n : ℤ) ≤ D.coweight lam i) :
+    LinearIndependent K fun j : Fin (n + 1) =>
+      quantumDividedPower (q ^ D.symmetrizer i) (f D q i) j • highestVector D q lam := by
+  simp_rw [quantumDividedPower_def, smul_assoc]
+  exact (linearIndependent_f_pow_smul i hq highestVector_mem_weightSpace (e_smul_highestVector i)
+    (highestVector_ne_zero hq.ne_zero hlam) (by rwa [← D.coweight_def])).units_smul
+      fun j => Units.mk0 _ (inv_ne_zero (quantumFactorial_ne_zero (hq.pow (D.symmetrizer_pos i)) j))
+
+/-- The divided powers of `fᵢ` on the highest vector of `V(λ)` are nonzero precisely through
+degree `⟨λ, hᵢ⟩`. -/
+@[simp] theorem quantumDividedPower_normalizedF_smul_highestVector_ne_zero_iff
+    (hq : IsGenericQuantumParameter q) (hlam : D.IsDominant lam) (i : ι) (n : ℕ) :
+    quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n •
+      highestVector D q lam ≠ 0 ↔ (n : ℤ) ≤ D.coweight lam i :=
+  quantumDividedPower_normalizedF_smul_ne_zero_iff i (hq.pow (D.symmetrizer_pos i))
+    highestVector_mem_weightSpace (e_smul_highestVector i) (highestVector_ne_zero hq.ne_zero hlam)
+    ⟨_, f_pow_toNat_succ_smul_highestVector_eq_zero i⟩ n
 
 /-! ### Rank one -/
 

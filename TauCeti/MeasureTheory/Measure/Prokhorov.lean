@@ -32,6 +32,10 @@ instance a Polish space, a weakly convergent sequence is tight.
 
 * `TauCeti.isCompact_closure_of_isTightMeasureSet_of_mass_le`: Prokhorov's theorem for finite
   measures, a tight set with uniformly bounded mass has compact closure.
+* `MeasureTheory.FiniteMeasure.tendsto_of_forall_tendsto_of_separating`: on a compact
+  Hausdorff space, finite measures of eventually bounded mass converge weakly to a finite measure
+  `μ` if their values under a family of continuous functions that determines `μ` converge to the
+  values at `μ`.
 * `TauCeti.exists_tendsto_finiteMeasure_of_eventually_measure_compl_eq_zero`: finite measures
   eventually carried by a compact set, with bounded mass, converge along an ultrafilter to a finite
   measure carried by that set.
@@ -49,6 +53,8 @@ instance a Polish space, a weakly convergent sequence is tight.
   of Borel measures on a locally compact, σ-compact, metrizable space that frequently lies in a
   set of measures with uniformly bounded masses on every compact set has a subsequence in the set
   converging vaguely to a locally finite measure.
+* `TauCeti.exists_mapClusterPt_of_isTightMeasureSet`: a family of probability measures on a
+  Hausdorff Borel space with tight range has a tight weak cluster point along any nontrivial filter.
 * `TauCeti.isTightMeasureSet_range_of_tendsto`: a weakly convergent sequence of probability
   measures on a second countable, completely pseudometrizable space is tight.
 * `TauCeti.exists_tendsto_and_fst_eq`: finite measures on a compact metrizable product with a fixed
@@ -93,6 +99,26 @@ theorem isCompact_closure_of_isTightMeasureSet_of_mass_le {S : Set (FiniteMeasur
     fun μ hμ => ⟨hmass μ hμ, fun j => ENNReal.coe_le_coe.mp ?_⟩
   simpa using (measure_mono (compl_subset_compl.mpr
     (Set.subset_accumulate (s := K) (x := j)))).trans (hK_tail j μ hμ)
+
+/-- **Weak convergence from a separating family.** Let `X` be a compact Hausdorff space, and let
+`F k` be continuous functions of a finite measure on `X` whose values determine the finite measure
+`μ`. If the masses of the finite measures `μs i` are eventually bounded, and `F k (μs i)` converges
+to `F k μ` for every `k`, then `μs i` converges weakly to `μ`. -/
+theorem _root_.MeasureTheory.FiniteMeasure.tendsto_of_forall_tendsto_of_separating
+    [CompactSpace α] {ι κ : Type*} {Y : κ → Type*} [∀ k, TopologicalSpace (Y k)]
+    [∀ k, T2Space (Y k)] {F : (k : κ) → FiniteMeasure α → Y k} (hF : ∀ k, Continuous (F k))
+    {l : Filter ι} {μs : ι → FiniteMeasure α} {μ : FiniteMeasure α}
+    (hsep : ∀ ν, (∀ k, F k ν = F k μ) → ν = μ)
+    (hmass : l.IsBoundedUnder (· ≤ ·) fun i ↦ (μs i).mass)
+    (h : ∀ k, Tendsto (fun i ↦ F k (μs i)) l (𝓝 (F k μ))) : Tendsto μs l (𝓝 μ) := by
+  -- The measures eventually lie in a compact set, where `μ` is the only cluster point.
+  obtain ⟨C, hC⟩ := hmass.eventually_le
+  refine (isCompact_setOfPred_finiteMeasure_le_of_compactSpace α
+    C).tendsto_nhds_of_unique_mapClusterPt hC fun ν _ hν ↦ hsep ν fun k ↦ ?_
+  -- The cluster point supplies the `NeBot` instance needed by `tendsto_nhds_unique`.
+  have := hν.clusterPt.neBot
+  exact tendsto_nhds_unique (((hF k).tendsto ν).mono_left inf_le_left)
+    ((tendsto_map' (h k)).mono_left inf_le_right)
 
 /-- **Prokhorov's theorem along an ultrafilter, for measures carried by a compact set.** Finite
 measures eventually carried by a compact set `K`, with mass eventually at most `C`, converge along
@@ -267,6 +293,36 @@ theorem exists_subseq_tendsto_integral_of_iSup_measure_ne_top [LocallyCompactSpa
 section ProbabilityMeasure
 
 variable {μs : ℕ → ProbabilityMeasure α} {μ : ProbabilityMeasure α}
+
+/-- **Tight cluster point of a tight family of probability measures.** A family of probability
+measures on a Hausdorff Borel space with tight range has a weak cluster point along any nontrivial
+filter that is itself tight. -/
+theorem exists_mapClusterPt_of_isTightMeasureSet {ι : Type*} {l : Filter ι} [l.NeBot]
+    {ν : ι → ProbabilityMeasure α}
+    (hTight : IsTightMeasureSet (range fun i ↦ (ν i : Measure α))) :
+    ∃ P : ProbabilityMeasure α, IsTightMeasureSet {(P : Measure α)} ∧ MapClusterPt P l ν := by
+  obtain ⟨K, hKc, hKle, -⟩ := hTight.exists_seq_isCompact_measure_compl_le
+  let K' : ℕ → Set α := Set.accumulate fun n ↦ K (n + 1)
+  let u : ℕ → ℝ≥0 := fun n ↦ ((n + 1 : ℕ) : ℝ≥0)⁻¹
+  have hu : Tendsto u atTop (𝓝 0) := NNReal.tendsto_coe.1 <| by
+    simpa [u, one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  have hC : IsCompact {P : ProbabilityMeasure α | ∀ n, P (K' n)ᶜ ≤ u n} :=
+    isCompact_setOfPred_probabilityMeasure_mass_eq_compl_isCompact_le hu
+      (isCompact_accumulate fun n ↦ hKc (n + 1)) (Or.inr Set.monotone_accumulate)
+  obtain ⟨P, hPC, hPcl⟩ := hC.exists_mapClusterPt (f := l) (u := ν) (Filter.tendsto_principal.2
+    (.of_forall fun i n ↦ by
+      rw [← ENNReal.coe_le_coe]
+      calc ((ν i (K' n)ᶜ : ℝ≥0) : ℝ≥0∞)
+          = (ν i : Measure α) (K' n)ᶜ := by simp [ProbabilityMeasure.coeFn_def]
+        _ ≤ (ν i : Measure α) (K (n + 1))ᶜ :=
+            measure_mono (compl_subset_compl.2
+              (Set.subset_accumulate (s := fun m ↦ K (m + 1)) (x := n)))
+        _ ≤ u n := by simpa [u] using hKle (n + 1) (ν i : Measure α) (mem_range_self i)))
+  refine ⟨P, isTightMeasureSet_iff_exists_isCompact_measure_compl_le.2 fun ε hε ↦ ?_, hPcl⟩
+  obtain ⟨n, hn⟩ := ((ENNReal.tendsto_coe.2 hu).eventually (gt_mem_nhds hε)).exists
+  refine ⟨K' n, isCompact_accumulate (fun m ↦ hKc (m + 1)) n, ?_⟩
+  rintro _ rfl
+  simpa [ProbabilityMeasure.coeFn_def] using (ENNReal.coe_le_coe.2 (hPC n)).trans hn.le
 
 omit [T2Space α] [BorelSpace α] in
 /-- **A weakly convergent sequence of probability measures is tight** on a second countable,

@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
@@ -66,6 +67,9 @@ in `K(N)` for the product `N` of the distinct places `w i`. In particular the ma
   congruence test needed only at places where the inverse of the generating idele is not integral.
 * `IsDedekindDomain.FiniteAdeleRing.principalLevel_le_level1`, `level1_le_level0` and the
   monotonicity lemmas `principalLevel_mono`, `level1_mono`, `level0_mono`.
+* `IsDedekindDomain.FiniteAdeleRing.level0_le_range_integralGL`, `level1_le_range_integralGL`:
+  `K₀(N)` and `K₁(N)` lie in `GL₂(Ô)`; `map_proj_mem_range_of_mem_level0` and
+  `map_proj_mem_range_of_mem_level1`: their components at a place `v` lie in `GL₂(𝒪_v)`.
 * `IsDedekindDomain.FiniteAdeleRing.principalLevel_bot`: `K(0) = {1}`.
 * `IsDedekindDomain.FiniteAdeleRing.inverseTranspose_mem_principalLevel_iff`: `K(N)` is stable
   under the inverse transpose `g ↦ (gᵀ)⁻¹`.
@@ -76,6 +80,9 @@ in `K(N)` for the product `N` of the distinct places `w i`. In particular the ma
   every `N` when `R` is not a field, `map_algebraMap_mem_principalLevel_iff`,
   `map_algebraMap_mem_level1_iff` and `map_algebraMap_mem_level0_iff` give the congruence
   conditions on the entries for the three levels.
+* `IsDedekindDomain.FiniteAdeleRing.map_algebraMap_mem_range_integralGL`: the diagonal image of
+  `GL_n(R)` lies in `GL_n(Ô)`; `IsDedekindDomain.FiniteAdeleRing.map_mapGL_mem_range_integralGL` is
+  the case of `SL_n(R)`, embedded through `GL_n(K)`.
 * `IsDedekindDomain.FiniteAdeleRing.neg_one_mem_principalLevel_of_two_mem`: if `2 ∈ N`, then
   `-1 ∈ K(N)`.
 * `IsDedekindDomain.FiniteAdeleRing.upperRightHom_mem_level1`,
@@ -212,16 +219,11 @@ theorem exists_apply_sub_one_eq_mul_of_mem_principalLevel {N : Ideal R} {c : R}
     ∃ a : v.adicCompletionIntegers K, (g : Matrix ι ι 𝔸ᶠ[R, K]) i j v -
       (1 : Matrix ι ι (v.adicCompletion K)) i j = algebraMap R (v.adicCompletion K) c * a := by
   obtain ⟨hint, -, h⟩ := mem_principalLevel_iff.mp hg
-  obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp
-    ((completedIdeal_mono K hN).trans_eq (completedIdeal_span_singleton (K := K) c) (h i j))
-  refine ⟨⟨(a : 𝔸ᶠ[R, K]) v, mem_integralAdeles.mp a.property v⟩, ?_⟩
-  have hv := congrArg (fun z : integralAdeles R K ↦ (z : 𝔸ᶠ[R, K]) v) ha
-  have hc : algebraMap R 𝔸ᶠ[R, K] c v = algebraMap R (v.adicCompletion K) c := by
-    rw [IsScalarTower.algebraMap_apply R K 𝔸ᶠ[R, K], algebraMap_apply_eq_algebraMap,
-      ← IsScalarTower.algebraMap_apply]
+  obtain ⟨a, ha⟩ := exists_apply_eq_mul_of_mem_completedIdeal hN (h i j) v
+  refine ⟨a, ?_⟩
   rcases eq_or_ne i j with rfl | hij
-  · simpa [mul_comm, hc] using hv.symm
-  · simpa [hij, mul_comm, hc] using hv.symm
+  · simpa using ha
+  · simpa [hij] using ha
 
 /-- The principal level `K(N)` is stable under the inverse transpose `g ↦ (gᵀ)⁻¹`. -/
 @[simp]
@@ -439,6 +441,30 @@ theorem level0_mono : Monotone (level0 K (R := R)) :=
 theorem level0_top : level0 K (⊤ : Ideal R) = (integralGL K (Fin 2)).range := by
   rw [level0, completedIdeal_top, GL2K0_top, ← MonoidHom.range_eq_map]
 
+/-- `K₀(N)` lies in `GL₂(Ô)`. -/
+theorem level0_le_range_integralGL (N : Ideal R) : level0 K N ≤ (integralGL K (Fin 2)).range :=
+  (level0_mono K le_top).trans_eq (level0_top K)
+
+/-- `K₁(N)` lies in `GL₂(Ô)`. -/
+theorem level1_le_range_integralGL (N : Ideal R) : level1 K N ≤ (integralGL K (Fin 2)).range :=
+  (level1_le_level0 K N).trans (level0_le_range_integralGL K N)
+
+variable {K} in
+/-- The component at `v` of an element of `K₀(N)` lies in `GL₂(𝒪_v)`. -/
+theorem map_proj_mem_range_of_mem_level0 {N : Ideal R} {g : GL (Fin 2) 𝔸ᶠ[R, K]}
+    (hg : g ∈ level0 K N) (v : HeightOneSpectrum R) :
+    Matrix.GeneralLinearGroup.map (proj K v) g ∈
+      (Matrix.GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype).range :=
+  mem_range_integralGL_iff_forall_place.mp (level0_le_range_integralGL K N hg) v
+
+variable {K} in
+/-- The component at `v` of an element of `K₁(N)` lies in `GL₂(𝒪_v)`. -/
+theorem map_proj_mem_range_of_mem_level1 {N : Ideal R} {g : GL (Fin 2) 𝔸ᶠ[R, K]}
+    (hg : g ∈ level1 K N) (v : HeightOneSpectrum R) :
+    Matrix.GeneralLinearGroup.map (proj K v) g ∈
+      (Matrix.GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype).range :=
+  map_proj_mem_range_of_mem_level0 (level1_le_level0 K N hg) v
+
 /-- For `N = R`, `K₁(N)` is `GL₂(Ô)`. -/
 @[simp]
 theorem level1_top : level1 K (⊤ : Ideal R) = (integralGL K (Fin 2)).range := by
@@ -451,6 +477,22 @@ theorem principalLevel_top : principalLevel K ι (⊤ : Ideal R) = (integralGL K
   refine congrArg _ (eq_top_iff.2 fun g _ ↦ ?_)
   rw [Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff, completedIdeal_top]
   exact fun _ _ ↦ Submodule.mem_top
+
+variable {ι} in
+/-- The diagonal image in `GL_n(𝔸_f)` of a matrix of `GL_n(R)` lies in `GL_n(Ô)`. -/
+theorem map_algebraMap_mem_range_integralGL (g : GL ι R) :
+    Matrix.GeneralLinearGroup.map (algebraMap R 𝔸ᶠ[R, K]) g ∈
+      (integralGL K ι (R := R)).range := by
+  rw [← principalLevel_top]
+  exact map_algebraMap_mem_principalLevel fun _ _ ↦ Submodule.mem_top
+
+variable {ι} in
+/-- The diagonal image in `GL_n(𝔸_f)` of a matrix of `SL_n(R)` lies in `GL_n(Ô)`. -/
+theorem map_mapGL_mem_range_integralGL (g : Matrix.SpecialLinearGroup ι R) :
+    Matrix.GeneralLinearGroup.map (algebraMap K 𝔸ᶠ[R, K]) (Matrix.SpecialLinearGroup.mapGL K g) ∈
+      (integralGL K ι (R := R)).range := by
+  rw [Matrix.SpecialLinearGroup.map_mapGL, Matrix.SpecialLinearGroup.mapGL_eq_map_toGL]
+  exact map_algebraMap_mem_range_integralGL K g.toGL
 
 /-- At the zero ideal the principal level is trivial: `K(0) = {1}`. -/
 @[simp]

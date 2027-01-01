@@ -25,7 +25,7 @@ the finger starts. The identification is proved for a weakly admissible diagram 
 
 * **`R` contains a basepoint.** A counted domain from a generator using the second new point to an
   old generator would have to cover `R`, so there is none
-  (`TauCeti.HeegaardRegionSystem.hatDomains_eq_empty_of_mem_fingerMoveTipGenerators_of_mem_range`),
+  (`HeegaardRegionSystem.hatDomains_fingerMoveGenerator_eq_empty_of_mem_fingerMoveTipGenerators`),
   and the correction term of the cancellation vanishes. Neither diagram has to be nice.
 * **`R` is a bigon, and the new diagram is nice.** Then the original diagram is nice too
   (`TauCeti.HeegaardRegionSystem.IsNice.of_fingerMove`). A counted domain between distinct
@@ -219,8 +219,7 @@ private theorem hatCoefficient_old_tip (x : H.Generator) {g : (H.fingerMove hP).
     rw [← betaStart_eq (hP := hP) hc]
     simp [hP.betaStart_mem_betaRightCut]
   rw [h'.hatCoefficient_eq_ite_of_cornerCount_eq_two
-    ((WeaklyAdmissible.fingerMove H hP hW).weaklyAdmissibleAt _ g) (cornerCount_pieces h' hc hz).1
-    (by simp) hα hβ fun D hD => covers_cut h' hW hc hz hg hD,
+    (cornerCount_pieces h' hc hz).1 (by simp) hα hβ fun D hD => covers_cut h' hW hc hz hg hD,
     point_fingerMoveGenerator]
   simp
 
@@ -239,8 +238,7 @@ private theorem hatCoefficient_tip_old {g : (H.fingerMove hP).Generator}
   have hβ : (H.fingerMove hP).betaRight (Sum.inr 1) = Sum.inl (H.alphaLeft P.alphaStart) := by
     simp [hP.alphaLeft_alphaStart_eq_betaRight_betaStart]
   rw [h'.hatCoefficient_eq_ite_of_cornerCount_eq_two
-    ((WeaklyAdmissible.fingerMove H hP hW).weaklyAdmissibleAt _ _) (cornerCount_pieces h' hc hz).2
-    (by simpa using hz) hα hβ
+    (cornerCount_pieces h' hc hz).2 (by simpa using hz) hα hβ
     fun D hD => covers_rest h' hW hc hz hg hD, point_fingerMoveGenerator]
   simp [mem_fingerMoveTipGenerators.mp hg]
 
@@ -300,8 +298,8 @@ private theorem hatCoefficient_eq_add (x y : H.Generator) :
     have hS : 0 ≤ D (H.alphaRight P.alphaStart) := hD0 _
     have hR' : 0 ≤ D (H.betaLeft P.alphaStart) := hD0 _
     rw [alphaBoundary_apply] at hlt
-    exact h.eq_single_of_mem_hatDomains_of_cornerCount_eq_two (hW.weaklyAdmissibleAt χ y) hc rfl
-      hβ hD (by omega) (by omega) (by omega)
+    exact h.eq_single_of_mem_hatDomains_of_cornerCount_eq_two hc rfl hβ hD (by omega) (by omega)
+      (by omega)
   rw [hab]
   split_ifs with hxy
   · rw [show H.hatDomains χ x y \
@@ -332,7 +330,7 @@ private theorem hatDifferential_mapDomain_eq_zero
   refine Finset.sum_eq_zero fun g _ => ?_
   dsimp only
   rw [hatCoefficient_eq_zero_of_hatDomains_eq_empty
-    (hatDomains_eq_empty_of_mem_fingerMoveTipGenerators_of_mem_range hR χ' g.property y),
+    (hatDomains_fingerMoveGenerator_eq_empty_of_mem_fingerMoveTipGenerators hR χ' g.property y),
     mul_zero]
 
 /-- The inverse of the pivot block sends the coefficients at the first new point of the boundary of

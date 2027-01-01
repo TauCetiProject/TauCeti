@@ -15,7 +15,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Mass
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Wedge
-import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
+import TauCeti.MeasureTheory.Integral.Bochner.Alternating
 
 /-!
 # Limits of large-parameter solutions losing the mass of their cutoff currents
@@ -107,7 +107,7 @@ private theorem mul_div_mul_abs_le_wedge_add {G : E [⋀^Fin 2]→L[ℝ] ℝ}
     {u₀ β : positiveHalfSpinors o ρ} {a : ℂ} {η : ⋀[ℝ]^2 E} {r K N s : ℝ} (hr : 0 < r)
     (hK : 0 ≤ K) (hs : 0 ≤ s) (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀)
     (hu₀1 : ‖u₀‖ = 1) (hβ : cliffordProjection o ρ J.kahlerForm β = 0)
-    (hφβ : ‖a‖ ^ 2 + ‖β‖ ^ 2 ≤ 1 + K / r) (hη : ‖η‖ ≤ N)
+    (hαK : ‖a‖ ^ 2 ≤ 1 + K / r) (hη : ‖η‖ ≤ N)
     (hG : (alternatingFormEquiv E 2).symm G + o.hodgeStar hkl ((alternatingFormEquiv E 2).symm G) =
       (r / 4) • J.kahlerForm -
         (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (a • u₀ + β)) : ⋀[ℝ]^2 E) - η) :
@@ -135,7 +135,7 @@ include h₀ h₂₃ hQ he in
 curvature.** Let `ψ ≥ 0` be a continuous, compactly supported function, `u₀` a unit canonical
 spinor, and let `G` be a continuous two-form field such that on the support of `ψ` the curvature
 equation `G + ⋆G = (r / 4) ω - q(√r (α u₀ + β)) - η` holds, with `β` in the complement of the
-canonical line, `|α|² + |β|² ≤ 1 + K / r` and `‖η‖ ≤ N`, where `r > 0` and `K ≥ 0`. Then for every
+canonical line, `|α|² ≤ 1 + K / r` and `‖η‖ ≤ N`, where `r > 0` and `K ≥ 0`. Then for every
 measure `μ` that is finite on compact sets, the defect measure
 `(r / 4) |1 - |α|² - |β|²| μ` satisfies
 
@@ -149,7 +149,7 @@ theorem integral_defectMeasure_le_integral_wedge_add {μ : Measure E}
     (hψc : HasCompactSupport ψ) (hψ0 : 0 ≤ ψ) (hα : Continuous α) (hβc : Continuous β)
     (hGc : Continuous G) (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀) (hu₀1 : ‖u₀‖ = 1)
     (hβ : ∀ x ∈ tsupport ψ, cliffordProjection o ρ J.kahlerForm (β x) = 0)
-    (hφβ : ∀ x ∈ tsupport ψ, ‖α x‖ ^ 2 + ‖β x‖ ^ 2 ≤ 1 + K / r)
+    (hαK : ∀ x ∈ tsupport ψ, ‖α x‖ ^ 2 ≤ 1 + K / r)
     (hη : ∀ x ∈ tsupport ψ, ‖η x‖ ≤ N)
     (hG : ∀ x ∈ tsupport ψ, (alternatingFormEquiv E 2).symm (G x) +
       o.hodgeStar hkl ((alternatingFormEquiv E 2).symm (G x)) = (r / 4) • J.kahlerForm -
@@ -165,7 +165,7 @@ theorem integral_defectMeasure_le_integral_wedge_add {μ : Measure E}
   simp_rw [hδ, smul_eq_mul]
   have hw : Integrable (fun x ↦
       wedge (G x) (ψ x • alternatingFormEquiv E 2 J.kahlerForm) e.toBasis) μ :=
-    integrable_wedge_apply _ hGc (hψ.smul continuous_const) hψc.smul_right
+    integrable_wedge_apply _ hGc.continuousOn (hψ.smul continuous_const) hψc.smul_right
   have hcψ : Integrable (fun x ↦ (K / 2 + √2 * N / 2) * ψ x) μ :=
     (continuous_const.mul hψ).integrable_of_hasCompactSupport hψc.mul_left
   rw [← integral_const_mul, ← integral_add hw hcψ]
@@ -173,7 +173,7 @@ theorem integral_defectMeasure_le_integral_wedge_add {μ : Measure E}
     (hw.add hcψ) fun x ↦ ?_
   by_cases hx : x ∈ tsupport ψ
   · exact mul_div_mul_abs_le_wedge_add h₀ h₂₃ hQ hkl he hr hK (hψ0 x) hu₀ hu₀1 (hβ x hx)
-      (hφβ x hx) (hη x hx) (hG x hx)
+      (hαK x hx) (hη x hx) (hG x hx)
   · simp only [image_eq_zero_of_notMem_tsupport hx, zero_smul, wedge_zero_right, zero_apply,
       mul_zero, add_zero, le_refl]
 
@@ -185,7 +185,7 @@ mass.** Let `(a_i, α_i, β_i)`, `a_i = i b_i`, be fields along a nontrivial fil
 * the curvature equation `i F_{a_i} + ⋆ i F_{a_i} = (r_i / 4) ω - q(√r_i (α_i u₀ + β_i)) - η_i`
   holds, with `i F_{a_i} = -d b_i`, `β_i` in the complement of the canonical line and
   `‖η_i‖ ≤ N`;
-* `|α_i|² + |β_i|² ≤ 1 + K / r_i`, and the coarse bounds of
+* `|α_i|² ≤ 1 + K / r_i`, and the coarse bounds of
   `TauCeti.SeibergWitten.tendsto_integral_cutoffCurrent_add_extDeriv_wedge_nhds_zero` hold with
   a constant `C`.
 
@@ -212,7 +212,7 @@ theorem integral_le_mul_integral_of_tendsto_setIntegral_norm_cutoffCurrent {ι :
         (r i / 4) • J.kahlerForm - (quadraticTwoForm o ρ hkl
           (((√(r i) : ℝ) : ℂ) • (α i x • u₀ + β i x)) : ⋀[ℝ]^2 E) - η i x)
     (hη : ∀ᶠ i in l, ∀ x ∈ S, ‖η i x‖ ≤ N)
-    (hφβ : ∀ᶠ i in l, ∀ x ∈ S, ‖α i x‖ ^ 2 + ‖β i x‖ ^ 2 ≤ 1 + K / r i)
+    (hαK : ∀ᶠ i in l, ∀ x ∈ S, ‖α i x‖ ^ 2 ≤ 1 + K / r i)
     (hL1 : ∀ᶠ i in l,
       r i * ∫ x in S, |1 - ‖α i x‖ ^ 2 - ‖β i x‖ ^ 2| ∂e.toBasis.addHaar ≤ C)
     (hβK : ∀ᶠ i in l, ∀ x ∈ S,
@@ -248,12 +248,12 @@ theorem integral_le_mul_integral_of_tendsto_setIntegral_norm_cutoffCurrent {ι :
         |>.integrableOn_compact hS) hL1 hβK hgrad hDbar).1 hmass
   have hfin : ∀ᶠ i in l, ∫ x, ψ x ∂defectMeasure μ (r i) (α i) (β i) ≤
       ∫ x, wedge (-extDeriv (b i) x) (ζ x) e.toBasis ∂μ + (K / 2 + √2 * N / 2) * ∫ x, ψ x ∂μ := by
-    filter_upwards [hα, hb, hβc, hβ, hF, hη, hφβ, hr.eventually_gt_atTop 0]
-      with i hαi hbi hβci hβi hFi hηi hφβi hri
+    filter_upwards [hα, hb, hβc, hβ, hF, hη, hαK, hr.eventually_gt_atTop 0]
+      with i hαi hbi hβci hβi hFi hηi hαKi hri
     exact integral_defectMeasure_le_integral_wedge_add (μ := μ)
       (G := fun x ↦ -extDeriv (b i) x) h₀ h₂₃ hQ hkl he hri hK hψ.continuous hψc hψ0
       hαi.continuous hβci (contDiff_extDeriv (r := 0) hbi (by norm_num)).continuous.neg hu₀ hu₀1
-      (fun x hx ↦ hβi x (hψS hx)) (fun x hx ↦ hφβi x (hψS hx)) (fun x hx ↦ hηi x (hψS hx))
+      (fun x hx ↦ hβi x (hψS hx)) (fun x hx ↦ hαKi x (hψS hx)) (fun x hx ↦ hηi x (hψS hx))
       (fun x hx ↦ hFi x (hψS hx))
   exact le_of_tendsto_of_tendsto hν
     (by simpa using hF0.add_const ((K / 2 + √2 * N / 2) * ∫ x, ψ x ∂μ)) hfin
@@ -321,8 +321,7 @@ theorem exists_forall_measure_closedBall_le_ofReal_mul_pow_four {ι : Type*} {l 
   have hCC : C ≤ C' := le_max_of_le_left (le_max_of_le_left (le_max_left _ _))
   have hC₁C : C₁ ≤ C' := le_max_of_le_left (le_max_of_le_left (le_max_right _ _))
   have hC₂C : C₂ ≤ C' := le_max_of_le_left (le_max_right _ _)
-  have hC' : 0 ≤ C' := le_max_right _ _
-  set M₀ := 3 * C' / 2 + √2 * max N 0 / 2
+  set M₀ := C' / 2 + √2 * max N 0 / 2
   have hM₀ : 0 ≤ M₀ := by positivity
   refine ⟨M₀ * 2 ^ 4 * μ.real (closedBall 0 1), ε / 4, by positivity, fun s hs hsε ↦ ?_⟩
   let f : ContDiffBump y := ⟨s, 2 * s, hs, by linarith⟩
@@ -330,15 +329,14 @@ theorem exists_forall_measure_closedBall_le_ofReal_mul_pow_four {ι : Type*} {l 
     rw [f.tsupport_eq]
     exact closedBall_subset_closedBall (by simp only [f]; linarith)
   have hf := integral_le_mul_integral_of_tendsto_setIntegral_norm_cutoffCurrent h₀ h₂₃ hQ hkl he
-    (ν := ν) (K := 3 * C') (N := max N 0) (C := C') hr (by positivity) hc hχc hχ₁ hχ hS
+    (ν := ν) (K := C') (N := max N 0) (C := C') hr (by positivity) hc hχc hχ₁ hχ hS
     f.contDiff hfS (fun x ↦ f.nonneg) hu₀ hu₀1 hα hb hβc
     (hevF.mono fun i hi x hx ↦ (hi x (hSUV hx).2).1)
     (hevF.mono fun i hi x hx ↦ (hi x (hSUV hx).2).2)
     (hN.mono fun i hi x hx ↦ (hi x hx).trans (le_max_left _ _))
     (by
-      filter_upwards [hev, hr.eventually_ge_atTop 1] with i hi hri x hx
-      exact add_le_one_add_three_mul_div (sq_nonneg _) hri hCC hC' (hi x (hSU hx)).1
-        (hi x (hSU hx)).2.1)
+      filter_upwards [hev, hr.eventually_gt_atTop 0] with i hi hri x hx
+      exact (hi x (hSU hx)).1.trans (by gcongr))
     (hC₁.mono fun i hi ↦ hi.trans hC₁C)
     (by
       filter_upwards [hev, hr.eventually_gt_atTop 0] with i hi hri x hx

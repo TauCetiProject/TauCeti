@@ -94,6 +94,26 @@ private theorem exists_ae_norm_sndL_le : ∃ C, ∀ᵐ x ∂μ, ‖HermitianSum.
 
 /-! ### Measurability and integrability -/
 
+private theorem aestronglyMeasurableBundleMap_fstL :
+    AEStronglyMeasurableBundleMap 𝕜 (V₁ × V₂) V₁ id μ (HermitianSum.fstL 𝕜 E₁ E₂) :=
+  isContinuousBundleMap_fstL.aestronglyMeasurableBundleMap aemeasurable_id
+
+private theorem aestronglyMeasurableBundleMap_sndL :
+    AEStronglyMeasurableBundleMap 𝕜 (V₁ × V₂) V₂ id μ (HermitianSum.sndL 𝕜 E₁ E₂) :=
+  isContinuousBundleMap_sndL.aestronglyMeasurableBundleMap aemeasurable_id
+
+variable (E₂ V₂) in
+private theorem aestronglyMeasurableBundleMap_inl :
+    AEStronglyMeasurableBundleMap 𝕜 V₁ (V₁ × V₂) (E := E₁) (E' := HermitianSum 𝕜 E₁ E₂) id μ
+      fun x ↦ (HermitianSum.inl 𝕜 E₂ x).toContinuousLinearMap :=
+  (isContinuousBundleMap_inl E₂ V₂).aestronglyMeasurableBundleMap aemeasurable_id
+
+variable (E₁ V₁) in
+private theorem aestronglyMeasurableBundleMap_inr :
+    AEStronglyMeasurableBundleMap 𝕜 V₂ (V₁ × V₂) (E := E₂) (E' := HermitianSum 𝕜 E₁ E₂) id μ
+      fun x ↦ (HermitianSum.inr 𝕜 E₁ x).toContinuousLinearMap :=
+  (isContinuousBundleMap_inr E₁ V₁).aestronglyMeasurableBundleMap aemeasurable_id
+
 /-- **Measurability of sections of an orthogonal direct sum.** A section of
 `HermitianSum 𝕜 E₁ E₂` is a.e.-strongly measurable exactly when both of its components are. -/
 theorem aestronglyMeasurableSection_hermitianSum_iff {s : ∀ x, HermitianSum 𝕜 E₁ E₂ x} :
@@ -105,11 +125,11 @@ theorem aestronglyMeasurableSection_hermitianSum_iff {s : ∀ x, HermitianSum �
   have hid := (MeasurePreserving.id μ).quasiMeasurePreserving
   refine ⟨fun hs ↦ ⟨?_, ?_⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
   · simpa only [id_eq, HermitianSum.fstL_apply] using
-      hs.comp_bundleMap isContinuousBundleMap_fstL hid
+      hs.comp_bundleMap aestronglyMeasurableBundleMap_fstL hid
   · simpa only [id_eq, HermitianSum.sndL_apply] using
-      hs.comp_bundleMap isContinuousBundleMap_sndL hid
-  refine ((h₁.comp_bundleMap (isContinuousBundleMap_inl E₂ V₂) hid).add
-    (h₂.comp_bundleMap (isContinuousBundleMap_inr E₁ V₁) hid)).congr (.of_forall fun x ↦ ?_)
+      hs.comp_bundleMap aestronglyMeasurableBundleMap_sndL hid
+  refine ((h₁.comp_bundleMap (aestronglyMeasurableBundleMap_inl E₂ V₂) hid).add
+    (h₂.comp_bundleMap (aestronglyMeasurableBundleMap_inr E₁ V₁) hid)).congr (.of_forall fun x ↦ ?_)
   simp only [id, LinearIsometry.coe_toContinuousLinearMap, HermitianSum.inl_add_inr,
     Prod.mk.eta, LinearEquiv.symm_apply_apply]
 
@@ -122,7 +142,7 @@ theorem memLp_norm_hermitianSum_toProd_fst {p : ENNReal} {s : ∀ x, HermitianSu
     (hs : AEStronglyMeasurableSection 𝕜 (V₁ × V₂) μ s) (hsp : MemLp (fun x ↦ ‖s x‖) p μ) :
     MemLp (fun x ↦ ‖(HermitianSum.toProd x (s x)).1‖) p μ := by
   simpa only [id_eq, HermitianSum.fstL_apply] using
-    memLp_norm_comp_bundleMap isContinuousBundleMap_fstL (.id μ)
+    memLp_norm_comp_bundleMap aestronglyMeasurableBundleMap_fstL (.id μ)
       exists_ae_norm_fstL_le.choose_spec hs hsp
 
 omit [ContinuousFiberNorm V₁ E₁] in
@@ -132,7 +152,7 @@ theorem memLp_norm_hermitianSum_toProd_snd {p : ENNReal} {s : ∀ x, HermitianSu
     (hs : AEStronglyMeasurableSection 𝕜 (V₁ × V₂) μ s) (hsp : MemLp (fun x ↦ ‖s x‖) p μ) :
     MemLp (fun x ↦ ‖(HermitianSum.toProd x (s x)).2‖) p μ := by
   simpa only [id_eq, HermitianSum.sndL_apply] using
-    memLp_norm_comp_bundleMap isContinuousBundleMap_sndL (.id μ)
+    memLp_norm_comp_bundleMap aestronglyMeasurableBundleMap_sndL (.id μ)
       exists_ae_norm_sndL_le.choose_spec hs hsp
 
 /-- The section of `HermitianSum 𝕜 E₁ E₂` formed by a pair of measurable sections of `E₁` and `E₂`
@@ -144,11 +164,11 @@ theorem memLp_norm_hermitianSum_toProd_symm {p : ENNReal} {s₁ : ∀ x, E₁ x}
   -- The section is the sum of the transports of `s₁` and `s₂` along the isometric inclusions.
   have hid := (MeasurePreserving.id μ).quasiMeasurePreserving
   simpa only [id, LinearIsometry.coe_toContinuousLinearMap, HermitianSum.inl_add_inr] using
-    memLp_norm_add (h₁.comp_bundleMap (isContinuousBundleMap_inl E₂ V₂) hid)
-      (memLp_norm_comp_bundleMap (isContinuousBundleMap_inl E₂ V₂) (.id μ)
+    memLp_norm_add (h₁.comp_bundleMap (aestronglyMeasurableBundleMap_inl E₂ V₂) hid)
+      (memLp_norm_comp_bundleMap (aestronglyMeasurableBundleMap_inl E₂ V₂) (.id μ)
         (ae_of_all _ fun x ↦ (HermitianSum.inl 𝕜 E₂ x).norm_toContinuousLinearMap_le) h₁ h₁p)
-      (h₂.comp_bundleMap (isContinuousBundleMap_inr E₁ V₁) hid)
-      (memLp_norm_comp_bundleMap (isContinuousBundleMap_inr E₁ V₁) (.id μ)
+      (h₂.comp_bundleMap (aestronglyMeasurableBundleMap_inr E₁ V₁) hid)
+      (memLp_norm_comp_bundleMap (aestronglyMeasurableBundleMap_inr E₁ V₁) (.id μ)
         (ae_of_all _ fun x ↦ (HermitianSum.inr 𝕜 E₁ x).norm_toContinuousLinearMap_le) h₂ h₂p)
 
 namespace LpSection
@@ -160,38 +180,39 @@ variable (μ) in
 `E₁`. -/
 private def toFst :
     LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ →L[𝕜] LpSection 𝕜 V₁ E₁ 2 μ :=
-  compBundleMap 2 (.id μ) _ isContinuousBundleMap_fstL exists_ae_norm_fstL_le
+  compBundleMap 2 (.id μ) _ aestronglyMeasurableBundleMap_fstL exists_ae_norm_fstL_le
 
 variable (μ) in
 /-- The second component of an `L²` section of the sum: its transport along the projection onto
 `E₂`. -/
 private def toSnd :
     LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ →L[𝕜] LpSection 𝕜 V₂ E₂ 2 μ :=
-  compBundleMap 2 (.id μ) _ isContinuousBundleMap_sndL exists_ae_norm_sndL_le
+  compBundleMap 2 (.id μ) _ aestronglyMeasurableBundleMap_sndL exists_ae_norm_sndL_le
 
 /-- The `L²` section of the sum formed by `g₁` and `g₂`: the sum of their transports along the
 isometric inclusions. -/
 private def pair (g₁ : LpSection 𝕜 V₁ E₁ 2 μ) (g₂ : LpSection 𝕜 V₂ E₂ 2 μ) :
     LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ :=
-  compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inl E₂ V₂) g₁ +
-    compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inr E₁ V₁) g₂
+  compBundleMapₗᵢ 2 (.id μ) _ (aestronglyMeasurableBundleMap_inl E₂ V₂) g₁ +
+    compBundleMapₗᵢ 2 (.id μ) _ (aestronglyMeasurableBundleMap_inr E₁ V₁) g₂
 
 private theorem coeFn_toFst (f : LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ) :
     ∀ᵐ x ∂μ, toFst μ f x = (HermitianSum.toProd x (f x)).1 := by
   simpa only [toFst, id_eq, HermitianSum.fstL_apply] using
-    coeFn_compBundleMap (.id μ) isContinuousBundleMap_fstL exists_ae_norm_fstL_le f
+    coeFn_compBundleMap (.id μ) aestronglyMeasurableBundleMap_fstL exists_ae_norm_fstL_le f
 
 private theorem coeFn_toSnd (f : LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ) :
     ∀ᵐ x ∂μ, toSnd μ f x = (HermitianSum.toProd x (f x)).2 := by
   simpa only [toSnd, id_eq, HermitianSum.sndL_apply] using
-    coeFn_compBundleMap (.id μ) isContinuousBundleMap_sndL exists_ae_norm_sndL_le f
+    coeFn_compBundleMap (.id μ) aestronglyMeasurableBundleMap_sndL exists_ae_norm_sndL_le f
 
 private theorem coeFn_pair (g₁ : LpSection 𝕜 V₁ E₁ 2 μ) (g₂ : LpSection 𝕜 V₂ E₂ 2 μ) :
     ∀ᵐ x ∂μ, pair g₁ g₂ x = (HermitianSum.toProd x).symm (g₁ x, g₂ x) := by
-  filter_upwards [coeFn_add (compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inl E₂ V₂) g₁)
-      (compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inr E₁ V₁) g₂),
-    coeFn_compBundleMapₗᵢ (.id μ) (isContinuousBundleMap_inl E₂ V₂) g₁,
-    coeFn_compBundleMapₗᵢ (.id μ) (isContinuousBundleMap_inr E₁ V₁) g₂] with x h h₁ h₂
+  filter_upwards [coeFn_add
+      (compBundleMapₗᵢ 2 (.id μ) _ (aestronglyMeasurableBundleMap_inl E₂ V₂) g₁)
+      (compBundleMapₗᵢ 2 (.id μ) _ (aestronglyMeasurableBundleMap_inr E₁ V₁) g₂),
+    coeFn_compBundleMapₗᵢ (.id μ) (aestronglyMeasurableBundleMap_inl E₂ V₂) g₁,
+    coeFn_compBundleMapₗᵢ (.id μ) (aestronglyMeasurableBundleMap_inr E₁ V₁) g₂] with x h h₁ h₂
   dsimp only [id_eq] at h₁ h₂
   exact h.trans (by rw [h₁, h₂, HermitianSum.inl_add_inr])
 

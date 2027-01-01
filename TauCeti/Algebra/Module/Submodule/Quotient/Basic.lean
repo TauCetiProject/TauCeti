@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.GroupTheory.Divisible
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 public import Mathlib.LinearAlgebra.Quotient.Basic
@@ -71,6 +72,11 @@ coefficients made explicit so an externally normalized Smith form can be retaine
 public section
 
 namespace Submodule
+
+/-- A quotient of a divisible module by any submodule is additively divisible. -/
+instance {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] [IsDivisibleBy M ℕ]
+    (N : Submodule R M) : IsDivisibleBy (M ⧸ N) ℕ :=
+  QuotientAddGroup.isDivisibleBy N.toAddSubgroup
 
 /-- Transport a subquotient across equalities of its ambient and denominator submodules. -/
 noncomputable def subquotientEquivOfEq

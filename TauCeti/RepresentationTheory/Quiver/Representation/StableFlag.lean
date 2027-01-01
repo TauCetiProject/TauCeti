@@ -34,6 +34,8 @@ These are statements about points and linear subspaces: the variety of flags and
 
 * `TauCeti.RepresentationSpace.familyInvariant W`: the subspace of points of `E_V` stabilizing
   every member of a family `W` of graded subspaces of `V`.
+* `TauCeti.RepresentationSpace.invariant W`: the points of `E_V` stabilizing a single graded
+  subspace `W`, the space `F_W` of Schiffmann (1.13).
 * `TauCeti.IsFlagOfType W c m`: `W` is a flag of type `(c, m)` in `V`.
 
 ## Main results
@@ -51,6 +53,11 @@ These are statements about points and linear subspaces: the variety of flags and
 * `TauCeti.RepresentationSpace.smul_mem_familyInvariant_iff` and
   `TauCeti.IsFlagOfType.map`: `G_V` acts on flags of type `(c, m)` and on the
   pairs `(x, W)` with `x` stabilizing `W`.
+* `TauCeti.RepresentationSpace.familyInvariant_eq_iInf_invariant`: the stabilizer of a family of
+  graded subspaces is the intersection of the stabilizers `F_W` of its members.
+* `TauCeti.RepresentationSpace.smul_mem_invariant_iff` and
+  `TauCeti.RepresentationSpace.congr_mem_invariant_iff`: `G_V` carries `F_W` to `F_(g W)`, and
+  transport along `φ : V ≃ V'` carries `F_W` to `F_(φ W)`.
 * `TauCeti.IsFlagOfType.apply_mem_pred` and `TauCeti.IsFlagOfType.pathMap_mem`: over a quiver
   without loops, a point stabilizing a flag of type `(c, m)` lowers it by one step along every
   arrow, and by the length of the path along every path.
@@ -63,6 +70,8 @@ These are statements about points and linear subspaces: the variety of flags and
   (2011), §1.1.
 * G. Lusztig, *Quivers, perverse sheaves, and quantized enveloping algebras*, J. Amer. Math. Soc. 4
   (1991), §1.
+* O. Schiffmann, *Lectures on canonical and crystal bases of Hall algebras*, arXiv:0910.4460,
+  §1.3, diagrams (1.10) and (1.13).
 -/
 
 public section
@@ -142,6 +151,47 @@ theorem smul_mem_familyInvariant_iff (g : ∀ i, LinearMap.GeneralLinearGroup k 
       x ∈ familyInvariant W := by
   rw [smul_eq_congr]
   exact congr_mem_familyInvariant_iff (fun i ↦ toLinearEquiv (g i)) W
+
+/-! #### A single graded subspace -/
+
+/-- The points of the representation space **stabilizing a graded subspace** `W` of `V`: those `x`
+with `x e (W a) ⊆ W b` for every arrow `e : a ⟶ b`, that is, for which `W` is a
+subrepresentation. This is the space `F_W` of Schiffmann (1.13), and the fibre over `W` of the
+variety of pairs `(x, W)` of Schiffmann (1.10). -/
+def invariant (W : ∀ i, Submodule k (V i)) : Submodule k (RepresentationSpace k V) :=
+  familyInvariant fun _ : Unit ↦ W
+
+@[simp]
+theorem mem_invariant {W : ∀ i, Submodule k (V i)} {x : RepresentationSpace k V} :
+    x ∈ invariant W ↔ ∀ (a b : Q) (e : a ⟶ b), ∀ v ∈ W a, x a b e v ∈ W b := by
+  simp [invariant]
+
+/-- The stabilizer of a single graded subspace is the stabilizer of the constant one-member family
+on it. -/
+theorem invariant_eq_familyInvariant (W : ∀ i, Submodule k (V i)) :
+    invariant W = familyInvariant fun _ : Unit ↦ W :=
+  (rfl)
+
+/-- The points stabilizing every member of a family `W` of graded subspaces are the intersection
+of the stabilizers of the members. -/
+theorem familyInvariant_eq_iInf_invariant (W : ι → ∀ i, Submodule k (V i)) :
+    familyInvariant W = ⨅ l, invariant (W l) := by
+  ext x
+  simp
+
+/-- **Transport**: along an isomorphism `φ : V ≃ V'` of vertex families, `congr φ x` stabilizes
+the image of `W` exactly when `x` stabilizes `W`. -/
+theorem congr_mem_invariant_iff (φ : ∀ i, V i ≃ₗ[k] V' i) (W : ∀ i, Submodule k (V i))
+    {x : RepresentationSpace k V} :
+    congr φ x ∈ invariant (fun i ↦ (W i).map (φ i : V i →ₗ[k] V' i)) ↔ x ∈ invariant W :=
+  congr_mem_familyInvariant_iff φ fun _ : Unit ↦ W
+
+/-- **`G_V`-equivariance**: `g • x` stabilizes the image of `W` under `g ∈ G_V` exactly when `x`
+stabilizes `W`. In particular the stabilizer of `W` in `G_V` acts on `F_W`. -/
+theorem smul_mem_invariant_iff (g : ∀ i, LinearMap.GeneralLinearGroup k (V i))
+    (W : ∀ i, Submodule k (V i)) {x : RepresentationSpace k V} :
+    g • x ∈ invariant (fun i ↦ (W i).map (g i : V i →ₗ[k] V i)) ↔ x ∈ invariant W :=
+  smul_mem_familyInvariant_iff g fun _ : Unit ↦ W
 
 end FamilyInvariant
 

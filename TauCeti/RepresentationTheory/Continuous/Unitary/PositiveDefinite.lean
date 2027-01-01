@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import TauCeti.Analysis.RCLike.Basic
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Positive-definite functions on groups and unitary representations
@@ -189,11 +189,15 @@ theorem norm_gnsVector_sub_sq (g h : G) :
   simp only [inner_gnsVector, inv_mul_cancel]
   ring
 
+/-- Every GNS vector has norm square `re (φ 1)`. -/
+theorem norm_gnsVector_sq (g : G) : ‖hφ.gnsVector g‖ ^ 2 = RCLike.re (φ 1) := by
+  rw [@norm_sq_eq_re_inner 𝕜, hφ.inner_gnsVector, inv_mul_cancel]
+
 /-- For a positive-definite function normalized by `φ 1 = 1`, the GNS vector at the identity is a
 unit vector. -/
 theorem norm_gnsVector_one (hφ1 : φ 1 = 1) : ‖hφ.gnsVector 1‖ = 1 := by
   have h : ‖hφ.gnsVector 1‖ ^ 2 = 1 := by
-    rw [@norm_sq_eq_re_inner 𝕜, hφ.inner_gnsVector, inv_mul_cancel, hφ1, RCLike.one_re]
+    rw [hφ.norm_gnsVector_sq, hφ1, RCLike.one_re]
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp h
 
 /-- For a positive-definite function normalized by `φ 1 = 1`, the GNS representation moves the GNS

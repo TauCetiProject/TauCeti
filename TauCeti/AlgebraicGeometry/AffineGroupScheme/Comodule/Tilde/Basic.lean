@@ -46,8 +46,11 @@ so that `Spec H` is an affine monoid scheme. The antipode makes them automorphis
   of `Γ(T, ⊤) ⊗[R] V`, a point acts through `TauCeti.Comodule.endOfPoint`.
 * `TauCeti.Comodule.tildeEnd_app_pullbackTildeSections`: on the global section given by `v : V`, a
   point acts through the coaction.
+* `TauCeti.Comodule.tildeEnd_trivial`: every point acts by the identity on a trivial comodule.
 * `TauCeti.Comodule.tildeEnd_one`, `TauCeti.Comodule.tildeEnd_mul`: the action laws.
 * `TauCeti.Comodule.modulesPullHom_tildeEnd`: compatibility with restriction of the test scheme.
+* `TauCeti.Comodule.tildeEnd_corestrict`: a point acts on a corestricted comodule through its image
+  under the homomorphism of affine monoid schemes.
 * `TauCeti.Comodule.tildeEnd_naturality`: a morphism of comodules commutes with the actions.
 * `TauCeti.Comodule.tildeAction_app_hom_hom`, `TauCeti.Comodule.tildeAction_app_inv_hom`: the
   automorphism of a point `g`, and its inverse, are the endomorphisms given by `g` and `g⁻¹`.
@@ -120,6 +123,17 @@ theorem tildeEnd_app_pullbackTildeSections (g : T ⟶ (Spec (.of H)).asOver (Spe
   let := T.hom.sectionsAlgebra ⊤
   rw [tildeEnd_eq_pullbackTildeMap, pullbackTildeMap_app_pullbackTildeSections, endOfPoint_one_tmul]
 
+/-- On a trivial comodule every point acts by the identity. The statement is adapted from
+Richard Eager's unpublished Lean formalization of Grassmannians. -/
+@[simp]
+theorem tildeEnd_trivial (V : Type u) [AddCommGroup V] [Module R V]
+    (g : T ⟶ (Spec (.of H)).asOver (Spec (.of R))) :
+    (letI : Comodule R H V := trivial
+     tildeEnd V g) = 𝟙 _ := by
+  let := T.hom.sectionsAlgebra ⊤
+  let : Comodule R H V := trivial
+  rw [tildeEnd_eq_pullbackTildeMap, endOfPoint_trivial, pullbackTildeMap_id]
+
 /-- The unit of the monoid of points acts as the identity. -/
 @[simp]
 theorem tildeEnd_one : tildeEnd V (1 : T ⟶ (Spec (.of H)).asOver (Spec (.of R))) = 𝟙 _ := by
@@ -145,6 +159,21 @@ theorem modulesPullHom_tildeEnd {T' : Over (Spec (.of R))} (f : T' ⟶ T)
   refine modulesPullHom_pullbackTildeMap f.left (Over.w f) fun v ↦ ?_
   rw [schemePointsSectionsMulEquiv_precomp, endOfPoint_one_tmul, endOfPoint_one_tmul,
     rTensor_pointCochain]
+
+/-- **Corestriction.** For a comodule `V` over `A` and a homomorphism `π : A ⟶ H`, a point `g` of
+`Spec H` acts on the corestricted comodule as its image under `Spec π` acts on `V`. -/
+@[simp]
+theorem tildeEnd_corestrict {A : Type u} [CommRing A] [Bialgebra R A] (V : Type u) [AddCommGroup V]
+    [Module R V] [Comodule R A V] (π : A →ₐc[R] H)
+    (g : T ⟶ (Spec (.of H)).asOver (Spec (.of R))) :
+    (letI : Comodule R H V := Corestrict π.toCoalgHom
+     tildeEnd V g) =
+      tildeEnd V (g ≫ (Spec.map (CommRingCat.ofHom (π : A →ₐ[R] H).toRingHom)).asOver
+        (Spec (.of R))) := by
+  let := T.hom.sectionsAlgebra ⊤
+  rw [tildeEnd_eq_pullbackTildeMap, tildeEnd_eq_pullbackTildeMap,
+    schemePointsSectionsMulEquiv_mapDomain, BialgHom.mapDomain_apply, ofConv_toConv]
+  exact congrArg T.hom.pullbackTildeMap (endOfPoint_corestrict π _)
 
 variable {V} in
 /-- The action of points is functorial in the comodule. -/

@@ -14,7 +14,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.GrassmannianOrbit.Ba
 public import TauCeti.AlgebraicGeometry.Grassmannian.Points
 public import TauCeti.RingTheory.Grassmannian.CoordinateSubspace
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
 import TauCeti.LinearAlgebra.Pi.Kernel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
@@ -526,6 +525,17 @@ noncomputable def fppfHomogeneousQuotientStandardWeightIsoGrassmannian (a : Fin 
     eqToIso (congrArg (fun r ↦ CommAlgCat.pointsSheaf
         (Over.mk (Grassmannian.toSpec R (Fin (n + 1) → R) r)))
       (by simp [Finset.card_compl, Fin.card_Iic]))
+
+variable {n : ℕ} in
+/-- The standard Grassmannian isomorphism is the coordinate orbit isomorphism with
+quotient rank identified with `n - a`. -/
+theorem fppfHomogeneousQuotientStandardWeightIsoGrassmannian_def (a : Fin n) :
+    fppfHomogeneousQuotientStandardWeightIsoGrassmannian R a =
+      fppfHomogeneousQuotientIsoGrassmannian R _ _ (standardWeight_compl_singleton_lt_iff a) ≪≫
+        eqToIso (congrArg (fun r ↦ CommAlgCat.pointsSheaf
+            (Over.mk (Grassmannian.toSpec R (Fin (n + 1) → R) r)))
+          (by simp [Finset.card_compl, Fin.card_Iic])) :=
+  (rfl)
 
 variable {n : ℕ} in
 /-- The isomorphism `GL_(n+1)/P_({a}ᶜ) ≅ Gr(n - a, R^(n+1))` is the orbit map of the coordinate

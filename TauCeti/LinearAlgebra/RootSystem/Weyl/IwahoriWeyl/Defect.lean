@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Ring.NegOnePow
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.FiniteFactor
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
-import TauCeti.LinearAlgebra.Determinant.FiniteOrder
+import TauCeti.LinearAlgebra.Determinant.FiniteOrder.Basic
 import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Weyl.FixedRank
@@ -211,13 +211,15 @@ theorem negOnePow_defect [P.IsReduced] [Module.Finite ℤ N] (b : P.Base) :
     have h1 : (⟨_, hmem⟩ : P.weylGroup) = 1 := eq_one_of_mapsTo_posRoots (b := b) fun i hi ↦ by
       rw [MonoidHom.domRestrict_apply, map_mul, map_inv, hidx, hidx]
       simpa using hi
-    exact mul_inv_eq_one.mp congr(($h1 : P.Aut))
+    exact mul_inv_eq_one.mp (by simpa only [Subgroup.coe_one] using congr(($h1 : P.Aut)))
+  have hcoweight : ((u : P.Aut) * δ).coweightMap = δ.coweightMap ∘ₗ (u : P.Aut).coweightMap := by
+    rw [Equiv.toHom_mul, Hom.coweightMap_mul]
   have hdet := LinearMap.det_eq_neg_one_pow_of_comp_pow_eq_pow
     (f := δ.coweightMap) (u := (u : P.Aut).coweightMap) hn
-    (by rw [← Equiv.coweightMap_mul, ← Equiv.coweightMap_pow, ← Equiv.coweightMap_pow, hpow]) ?_
-  · have hcoe : ((u : P.Aut).coweightEquiv : N →ₗ[ℤ] N) = (u : P.Aut).coweightMap :=
-      LinearMap.ext fun x ↦ Equiv.coweightEquiv_apply _ x
-    rw [← Equiv.coweightMap_mul, ← hcoe, det_coweightEquiv P b u] at hdet
+    (by
+      rw [← hcoweight, ← Hom.coweightMap_pow, ← Hom.coweightMap_pow, ← Equiv.toHom_pow,
+        ← Equiv.toHom_pow, hpow]) ?_
+  · rw [← hcoweight, ← Equiv.coe_coweightEquiv, det_coweightEquiv P b u] at hdet
     rw [defect_def, ← hu, Int.negOnePow_sub, Int.negOnePow_def, Int.negOnePow_def]
     ext
     simpa [pow_add] using hdet.symm
@@ -226,13 +228,16 @@ theorem negOnePow_defect [P.IsReduced] [Module.Finite ℤ N] (b : P.Base) :
     have hx := P.sub_mem_corootSpan_of_mem_closure_range_coreflection
       (P.mem_closure_range_coreflection_iff.mpr ⟨_, inv_mem u.property, rfl⟩)
       (P.coweightLattice_eq_top ▸ Submodule.mem_top (x := x))
-    rw [Equiv.coweightEquiv_inv] at hx
+    rw [Equiv.inv_eq_symm, Equiv.coweightEquiv_symm, LinearEquiv.symm_symm,
+      Equiv.coweightEquiv_apply] at hx
+    rw [LinearMap.sub_apply, LinearMap.id_apply]
     refine Submodule.span_le.mpr ?_ hx
     rintro _ ⟨i, rfl⟩
-    rw [SetLike.mem_coe, LinearMap.mem_fixedSubmodule_iff, ← Equiv.coweightMap_pow,
+    rw [SetLike.mem_coe, LinearMap.mem_fixedSubmodule_iff, ← Hom.coweightMap_pow, ← Equiv.toHom_pow,
       Hom.coroot_coweightMap_apply]
     have hi : (δ ^ n : P.Aut).indexEquiv = 1 := by rw [← Equiv.indexHom_apply, hidx]
-    simp [hi, _root_.Equiv.symm_apply_eq]
+    rw [hi]
+    simp [_root_.Equiv.symm_apply_eq]
 
 /-- The parity of the defect is that of the length of the finite part. -/
 theorem intCast_defect [Module.Finite ℤ N] (b : P.Base) :

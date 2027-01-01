@@ -5,21 +5,22 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.RepresentationTheory.Invariants
+public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.RingTheory.TensorProduct.Basic
-import Mathlib.RingTheory.Flat.Basic
-import TauCeti.FieldTheory.Galois.Trace
+import TauCeti.Algebra.TensorProduct.Galois
 
 /-!
 # Injectivity in semilinear Galois descent
 
-Let `G` be a finite Galois group for a field extension `L/k` (`IsGaloisGroup G k L`), for
-instance `Gal(L/k)` itself when `L/k` is finite Galois. An injective `k`-linear map into the
+Let a group `G` act on a field `L` with fixed field `k` (`Algebra.IsInvariant k L G`), for instance
+the Galois group of a finite or infinite Galois extension, or the group of all automorphisms of an
+algebraically closed field `L` over a perfect subfield `k`. An injective `k`-linear map into the
 invariant vectors of a semilinear representation of `G` stays injective after extending scalars
-to `L`. Together with the spanning theorem for invariant vectors, this identifies a semilinear
-representation with the scalar extension of its invariants. The result applies to
-infinite-dimensional vector spaces and does not require the order of `G` to be invertible.
+to `L`: the kernel of the extended map is a `G`-stable subspace of a scalar extension, hence is
+itself extended from `k`. So a semilinear representation is the scalar extension of its invariants
+as soon as the invariant vectors span it. The result applies to infinite-dimensional vector spaces
+and does not require `G` to be finite or `L / k` to be algebraic.
 
 ## References
 
@@ -32,63 +33,53 @@ open scoped TensorProduct
 
 namespace TauCeti.GaloisDescent
 
-section Finite
-
 variable {k G L V W : Type*} [Field k] [Group G] [Field L] [Algebra k L]
-variable [MulSemiringAction G L] [IsGaloisGroup G k L] [Finite G]
+variable [MulSemiringAction G L] [Algebra.IsInvariant k L G]
 variable [AddCommGroup V] [Module k V] [Module L V] [IsScalarTower k L V]
 variable [AddCommGroup W] [Module k W]
 
-/-- An injective map into invariant vectors of a semilinear representation of a finite Galois
-group `G` of `L/k` remains injective after scalar extension. Semilinearity is only required on
+/-- An injective map into invariant vectors of a semilinear representation of a group `G` acting on
+`L` with fixed field `k` remains injective after scalar extension. Semilinearity is only required on
 scalar multiples of the image of the map. No dimension restriction is imposed on either
-module. -/
+module, `G` may be infinite, and `L/k` may be transcendental. -/
 theorem liftBaseChange_injective_of_invariant
     {ρ : Representation k G V}
     {f : W →ₗ[k] V} (hf : Function.Injective f)
     (hsemi : ∀ (g : G) (a : L) (w : W), ρ g (a • f w) = (g • a) • f w) :
     Function.Injective (f.liftBaseChange L) := by
-  classical
-  have := IsGaloisGroup.finiteDimensional G k L
-  have := IsGaloisGroup.isGalois G k L
-  let := Fintype.ofFinite G
-  let b := Module.finBasis k L
-  -- The trace-dual basis extracts each coefficient of a tensor by an orbit sum.
-  have hnorm (a : L) (w : W) :
-      ρ.norm (a • f w) = Algebra.trace k L a • f w := by
-    simp only [Representation.norm, LinearMap.sum_apply, hsemi]
-    rw [← Finset.sum_smul, ← IsGaloisGroup.algebraMap_trace_eq_sum G k,
-      IsScalarTower.algebraMap_smul]
-  let p : V →ₗ[k] L ⊗[k] V := ∑ i,
-    (TensorProduct.mk k L V (b i)).comp
-      (ρ.norm.comp ((LinearMap.lsmul L V (b.traceDual i)).restrictScalars k))
-  have hp : p.comp ((f.liftBaseChange L).restrictScalars k) = f.lTensor L := by
-    refine TensorProduct.ext' fun a w ↦ ?_
-    have hcoeff (i) : Algebra.trace k L (b.traceDual i * a) = b.repr a i := by
-      rw [← b.traceDual_traceDual, Module.Basis.traceDual_repr_apply]
-      simp [Algebra.traceForm, mul_comm]
-    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-      LinearMap.liftBaseChange_tmul, LinearMap.lTensor_tmul, p, LinearMap.sum_apply,
-      LinearMap.lsmul_apply, smul_smul, hnorm, hcoeff, TensorProduct.mk_apply,
-      ← TensorProduct.smul_tmul, ← TensorProduct.sum_tmul, b.sum_repr]
-  refine Function.Injective.of_comp (f := p) ?_
-  rw [← LinearMap.coe_restrictScalars k (f.liftBaseChange L), ← LinearMap.coe_comp, hp]
-  exact Module.Flat.lTensor_preserves_injective_linearMap f hf
+  cases subsingleton_or_nontrivial W
+  · exact Function.injective_of_subsingleton _
+  -- Since `ρ` is `k`-linear, semilinearity on one nonzero vector shows that `G` fixes `k`.
+  obtain ⟨w₀, hw₀⟩ := exists_ne (0 : W)
+  have hfix (g : G) (c : k) : g • algebraMap k L c = algebraMap k L c := by
+    have h := hsemi g (algebraMap k L c) w₀
+    have h1 : ρ g (f w₀) = f w₀ := by simpa using hsemi g 1 w₀
+    rw [algebraMap_smul, map_smul, h1, ← algebraMap_smul L c (f w₀)] at h
+    exact (smul_left_injective L ((map_ne_zero_iff f hf).2 hw₀) h).symm
+  have : SMulCommClass G k L := ⟨fun g c a ↦ by
+    rw [Algebra.smul_def, smul_mul', hfix, ← Algebra.smul_def]⟩
+  have : SMulCommClass k G L := .symm _ _ _
+  have hequiv (g : G) (x : L ⊗[k] W) :
+      f.liftBaseChange L (g • x) = ρ g (f.liftBaseChange L x) := by
+    induction x with
+    | tmul a w => simp [TensorProduct.smul_tmul', hsemi]
+    | add x y hx hy => rw [smul_add, map_add, hx, hy, map_add, map_add]
+  -- The kernel is stable under `G`, so it is extended from the subspace `ker f = 0` of `W`.
+  rw [← LinearMap.ker_eq_bot, ← Submodule.baseChange_comap_eq_of_forall_smul_mem G
+    (LinearMap.ker (f.liftBaseChange L)) fun g x hx ↦ by
+      rw [LinearMap.mem_ker, hequiv, LinearMap.mem_ker.1 hx, map_zero]]
+  convert Submodule.baseChange_bot L
+  ext w
+  simp [← hf.eq_iff]
 
-end Finite
-
-/-- The canonical scalar-extension map is bijective when the invariant vectors span and the
-injectivity criterion holds for scalar multiples of invariant vectors. -/
-theorem liftBaseChange_invariants_bijective_of_span_eq_top
-    {k G L V : Type*} [CommRing k] [Group G] [CommSemiring L] [Algebra k L] [SMul G L]
-    [AddCommGroup V] [Module k V] [Module L V] [IsScalarTower k L V] {ρ : Representation k G V}
+/-- For a semilinear representation of a group `G` acting on `L` with fixed field `k`, the canonical
+scalar-extension map from the invariant vectors is bijective when the invariant vectors span. -/
+theorem liftBaseChange_invariants_bijective_of_span_eq_top {ρ : Representation k G V}
     (hsemi : ∀ (g : G) (a : L) (v : V), ρ g (a • v) = (g • a) • ρ g v)
-    (hinj : (∀ (g : G) (a : L) (v : ρ.invariants), ρ g (a • (v : V)) = (g • a) • (v : V)) →
-      Function.Injective (ρ.invariants.subtype.liftBaseChange L))
     (hspan : Submodule.span L (ρ.invariants : Set V) = ⊤) :
     Function.Bijective (ρ.invariants.subtype.liftBaseChange L) := by
-  refine ⟨hinj (fun g a v ↦ ?_), ?_⟩
-  · rw [hsemi, (ρ.mem_invariants v.val).mp v.property g]
+  refine ⟨liftBaseChange_injective_of_invariant (ρ := ρ) Subtype.val_injective fun g a v ↦ ?_, ?_⟩
+  · rw [Submodule.subtype_apply, hsemi, (ρ.mem_invariants v.val).mp v.property g]
   · rwa [← LinearMap.range_eq_top, LinearMap.range_liftBaseChange, Submodule.range_subtype]
 
 end TauCeti.GaloisDescent

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorField.Prod
-public import TauCeti.Geometry.Symplectic.Liouville.Skeleton
+public import TauCeti.Geometry.Symplectic.Liouville.RelativeSkeleton
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.Flow.Prod
@@ -44,6 +44,10 @@ vector space, whose Liouville field `y / 2` has the origin as its skeleton, it s
 skeleton of the stabilization of `M` is `𝔠 × {0}`, where `𝔠` is the skeleton of `M`
 (`TauCeti.liouvilleSkeleton_prodVectorField_dilation`).
 
+The stop of a product of stopped Liouville manifolds is the ideal boundary of the product of the
+two relative skeleta, represented here by the trace of that product on the frontier of a Liouville
+domain of `M × N`. The relative skeleton of this stop is the product of the relative skeleta.
+
 ## Main results
 
 * `TauCeti.IsLiouvilleCompletion.prod_setOf_add_le`: a sublevel set `{f(x) + g(y) ≤ c}`, `c > 0`,
@@ -52,13 +56,15 @@ skeleton of the stabilization of `M` is `𝔠 × {0}`, where `𝔠` is the skele
   a Liouville domain containing the product of the two domains in its interior.
 * `TauCeti.liouvilleSkeleton_prodVectorField`: the skeleton of a product is the product of the
   skeleta.
+* `TauCeti.IsLiouvilleCompletion.relativeLiouvilleSkeleton_prodVectorField_prod_inter_frontier`:
+  the relative skeleton of the product stop is the product of the relative skeleta.
 
 ## References
 
 * S. Ganatra, J. Pardon, V. Shende, *Covariantly functorial wrapped Floer theory on Liouville
   sectors*, Publ. Math. IHÉS 131 (2020), Section 2.
 * S. Ganatra, J. Pardon, V. Shende, *Sectorial descent for wrapped Fukaya categories*, J. Amer.
-  Math. Soc. 37 (2024), 499–635.
+  Math. Soc. 37 (2024), 499–635, §1.2, (1.5) (product stops).
 * A. Oancea, *The Künneth formula in Floer homology for manifolds with restricted contact type
   boundary*, Math. Ann. 334 (2006), 65–89 (products of completions).
 -/
@@ -224,6 +230,84 @@ theorem exists_prod [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
   refine lt_subset_interior_le hfg continuous_const ?_
   rw [mem_ofPred_eq, hfW _ hp.1, hgV _ hp.2, add_zero]
   exact one_pos
+
+/-- **The relative skeleton of a product of stopped Liouville manifolds.** Let `M × N` be the
+completion of a Liouville domain `U`, with a product `(X, Y)` as its Liouville field. The product
+of the relative skeleta of `S` and `T` meets the frontier of `U` in the product stop, and the
+relative skeleton of this stop is again the product of the two relative skeleta. The sets `S` and
+`T` are arbitrary. For the product of two completions such a domain exists by
+`TauCeti.IsLiouvilleCompletion.exists_prod`. -/
+theorem relativeLiouvilleSkeleton_prodVectorField_prod_inter_frontier
+    {Ω : SmoothTwoForm (I.prod J) (M × N)} {Λ : SmoothForm (I.prod J) (M × N) ℝ 1}
+    {U : Set (M × N)} (h : IsLiouvilleCompletion Ω Λ U)
+    (hXY : RoughForm.interior (Manifold.prodVectorField X Y) Ω.val = Λ.val)
+    (S : Set M) (T : Set N) :
+    relativeLiouvilleSkeleton (Manifold.prodVectorField X Y)
+        ((relativeLiouvilleSkeleton X S ×ˢ relativeLiouvilleSkeleton Y T) ∩ frontier U) =
+      relativeLiouvilleSkeleton X S ×ˢ relativeLiouvilleSkeleton Y T := by
+  obtain _ | ⟨⟨x₀, y₀⟩⟩ := isEmpty_or_nonempty (M × N)
+  · exact Subsingleton.elim _ _
+  have : Nonempty M := ⟨x₀⟩
+  have : Nonempty N := ⟨y₀⟩
+  have : FiniteDimensional ℝ (E × F) := h.finiteDimensional (x₀, y₀)
+  have : FiniteDimensional ℝ E := .of_surjective (LinearMap.fst ℝ E F) LinearMap.fst_surjective
+  have : FiniteDimensional ℝ F := .of_surjective (LinearMap.snd ℝ E F) LinearMap.snd_surjective
+  -- The factors inherit regularity and completeness from the product field.
+  have hs := (contMDiff_equivTangentBundleProd (I := I) (M := M) (I' := J) (M' := N) (n := 1)).comp
+    ((h.contMDiff_of_interior_eq hXY).of_le (by simp))
+  have hX : ContMDiff I I.tangent 1 (T% X) :=
+    (contMDiff_fst.comp (hs.comp (contMDiff_id.prodMk (contMDiff_const (c := y₀))))).congr
+      fun x ↦ by simp [equivTangentBundleProd_apply]
+  have hY : ContMDiff J J.tangent 1 (T% Y) :=
+    (contMDiff_snd.comp (hs.comp ((contMDiff_const (c := x₀)).prodMk contMDiff_id))).congr
+      fun y ↦ by simp [equivTangentBundleProd_apply]
+  obtain ⟨hXc, hYc⟩ :=
+    Manifold.isCompleteVectorField_prodVectorField_iff.1 (h.isCompleteVectorField hXY)
+  refine h.relativeLiouvilleSkeleton_inter_frontier_eq_self_of_isInvariant hXY ?_ ?_
+  · rw [liouvilleSkeleton_prodVectorField hX hY]
+    exact prod_mono liouvilleSkeleton_subset_relativeLiouvilleSkeleton
+      liouvilleSkeleton_subset_relativeLiouvilleSkeleton
+  · rw [flowOf_eq_globalFlow (Manifold.contMDiff_prodVectorField hX hY)
+      (hXc.prodVectorField hYc), Manifold.globalFlow_prodVectorField hX hXc hY hYc]
+    intro t p hp
+    rw [Flow.prod_apply]
+    exact ⟨isInvariant_relativeLiouvilleSkeleton hX hXc t hp.1,
+      isInvariant_relativeLiouvilleSkeleton hY hYc t hp.2⟩
+
+/-- Three strata of a product stop (GPS24a §1.2, (1.5)). Flowing a pair by the negative
+of its product boundary time gives a point in the product stop precisely when at least one
+coordinate escapes and every escaping coordinate hits its own stop. If both escape, their
+boundary times can differ arbitrarily. If both are trapped, the product boundary time defaults
+to zero, so the pair stays off the frontier. -/
+theorem flowOf_neg_liouvilleBoundaryTime_mem_prod_stop_iff
+    {Ω : SmoothTwoForm (I.prod J) (M × N)} {Λ : SmoothForm (I.prod J) (M × N) ℝ 1}
+    {U : Set (M × N)} (h : IsLiouvilleCompletion Ω Λ U)
+    (hXY : RoughForm.interior (Manifold.prodVectorField X Y) Ω.val = Λ.val)
+    (hM : IsLiouvilleCompletion ω α W) (hX : RoughForm.interior X ω.val = α.val)
+    (hN : IsLiouvilleCompletion τ β V) (hY : RoughForm.interior Y τ.val = β.val)
+    {S : Set M} {T : Set N} (hS : S ⊆ frontier W) (hT : T ⊆ frontier V)
+    {x : M} {y : N} :
+    flowOf (Manifold.prodVectorField X Y)
+        (-liouvilleBoundaryTime (Manifold.prodVectorField X Y) U (x, y)) (x, y) ∈
+        (relativeLiouvilleSkeleton X S ×ˢ relativeLiouvilleSkeleton Y T) ∩ frontier U ↔
+      (flowOf X (-liouvilleBoundaryTime X W x) x ∈ S ∧ y ∈ liouvilleSkeleton Y) ∨
+      (flowOf X (-liouvilleBoundaryTime X W x) x ∈ S ∧
+        flowOf Y (-liouvilleBoundaryTime Y V y) y ∈ T) ∨
+      (x ∈ liouvilleSkeleton X ∧ flowOf Y (-liouvilleBoundaryTime Y V y) y ∈ T) := by
+  have : FiniteDimensional ℝ E := hM.finiteDimensional x
+  have : FiniteDimensional ℝ F := hN.finiteDimensional y
+  rw [h.flowOf_neg_liouvilleBoundaryTime_mem_stop_iff hXY inter_subset_right,
+    hM.flowOf_neg_liouvilleBoundaryTime_mem_stop_iff hX hS,
+    hN.flowOf_neg_liouvilleBoundaryTime_mem_stop_iff hY hT,
+    h.relativeLiouvilleSkeleton_prodVectorField_prod_inter_frontier hXY,
+    liouvilleSkeleton_prodVectorField
+      ((hM.contMDiff_of_interior_eq hX).of_le (by simp))
+      ((hN.contMDiff_of_interior_eq hY).of_le (by simp)), mem_prod, mem_prod]
+  have hx : x ∈ liouvilleSkeleton X → x ∈ relativeLiouvilleSkeleton X S :=
+    fun hx ↦ liouvilleSkeleton_subset_relativeLiouvilleSkeleton hx
+  have hy : y ∈ liouvilleSkeleton Y → y ∈ relativeLiouvilleSkeleton Y T :=
+    fun hy ↦ liouvilleSkeleton_subset_relativeLiouvilleSkeleton hy
+  tauto
 
 end IsLiouvilleCompletion
 

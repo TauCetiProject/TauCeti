@@ -5,26 +5,36 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.DedekindDomain.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
+import TauCeti.Algebra.Bialgebra.BaseChange
 
 /-!
 # Closed immersions into a general linear group
 
 A choice of matrix coordinates for an affine group consists of a dimension and a surjection
 from the coordinate algebra of the corresponding general linear group. The same coordinates
-work over all coefficient algebras. Over a field a finite-type affine group admits such a choice
-by the regular comodule construction in `Comodule.exists_coordinateBialgHom_surjective`.
+work over all coefficient algebras. A flat affine group scheme of finite type over a Dedekind
+domain, in particular an affine group of finite type over a field, admits such a choice by the
+regular comodule construction in `Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective`.
 
 The point maps are injective and natural in the coefficient algebra. Over a topological ring
-they are embeddings for the point topology, with closed image if the ring is T1.
+they are embeddings for the point topology, with closed image if the ring is T1. The matrices of the
+points are those at which the regular functions vanishing on the closed subgroup vanish
+(`ClosedImmersion.mem_range_onPoints_iff`).
+
+A closed immersion can be restricted along a further closed immersion
+(`ClosedImmersion.compSurjective`) and extended to a larger base ring
+(`ClosedImmersion.baseChange`). Neither operation changes the matrix of a point.
 -/
 
 public section
 
 noncomputable section
 
-open Matrix Topology WithConv
+open Matrix TensorProduct Topology WithConv
 open scoped MatrixGroups
 
 namespace TauCeti.GeneralLinear
@@ -40,14 +50,75 @@ structure ClosedImmersion (k H : Type*) [CommRing k] [Semiring H] [Bialgebra k H
 
 namespace ClosedImmersion
 
-/-- Every affine group of finite type over a field admits a closed immersion into some
-general linear group. The regular comodule supplies the matrix representation. -/
-instance instNonemptyOfFiniteType {k H : Type*} [Field k] [CommSemiring H] [HopfAlgebra k H]
-    [Algebra.FiniteType k H] :
+/-- Every flat affine group scheme of finite type over a Dedekind domain admits a closed immersion
+into some general linear group. In particular this holds for every affine group of finite type over
+a field. The regular comodule supplies the matrix representation. -/
+instance instNonemptyOfFiniteType {k H : Type*} [CommRing k] [IsDedekindDomain k] [CommSemiring H]
+    [HopfAlgebra k H] [Module.Flat k H] [Algebra.FiniteType k H] :
     Nonempty (ClosedImmersion k H) := by
   let : CommRing H := (algebraMap k H).commSemiringToCommRing
-  obtain ⟨M, n, b, hb⟩ := Comodule.exists_coordinateBialgHom_surjective (k := k) (H := H)
-  exact ⟨⟨n, Comodule.coordinateBialgHom (H := H) b, hb⟩⟩
+  obtain ⟨n, f, hf⟩ :=
+    Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective (k := k) (H := H)
+  exact ⟨⟨n, f, hf⟩⟩
+
+section Constructions
+
+variable {k H H' : Type*} [CommRing k] [Semiring H] [Bialgebra k H] [Semiring H'] [Bialgebra k H']
+  (e : ClosedImmersion k H)
+
+/-- The restriction of a closed immersion into a general linear group along a closed immersion of
+affine groups, given by a surjection `f` of coordinate algebras. The definition is exposed because
+the type of its matrices depends on its dimension. -/
+@[expose, simps]
+def compSurjective (f : H →ₐc[k] H') (hf : Function.Surjective f) : ClosedImmersion k H' where
+  dim := e.dim
+  coord := f.comp e.coord
+  surjective := by simpa using hf.comp e.surjective
+
+variable (K : Type*) [CommRing K] [Algebra k K]
+
+/-- The base change of a closed immersion into a general linear group: the scalar extension of
+`Spec H → GLₙ` to `K`, followed by the identification of the scalar extension of `GLₙ` with `GLₙ`
+over `K`. The definition is exposed because the type of its matrices depends on its dimension. -/
+@[expose, simps dim]
+def baseChange : ClosedImmersion K (K ⊗[k] H) where
+  dim := e.dim
+  coord := (_root_.Bialgebra.TensorProduct.map (.id K K) e.coord).comp
+    (coordinateHopfAlgebraBaseChangeBialgEquiv k K e.dim).symm.toBialgHom
+  surjective := by
+    have h : Function.Surjective (_root_.Bialgebra.TensorProduct.map (.id K K) e.coord) := by
+      rw [BialgHom.coe_tensorProduct_map_id]
+      exact LinearMap.lTensor_surjective K e.surjective
+    exact h.comp (coordinateHopfAlgebraBaseChangeBialgEquiv k K e.dim).symm.surjective
+
+/-- The coordinates of a base change are the base changes of the coordinates. -/
+@[simp]
+theorem baseChange_coord_coordinateHopfAlgebraBaseChangeBialgEquiv_tmul
+    (s : K) (a : coordinateHopfAlgebra k e.dim) :
+    (e.baseChange K).coord (coordinateHopfAlgebraBaseChangeBialgEquiv k K e.dim (s ⊗ₜ[k] a)) =
+      s ⊗ₜ[k] e.coord a := by
+  have h := (coordinateHopfAlgebraBaseChangeBialgEquiv k K e.dim).symm_apply_apply (s ⊗ₜ[k] a)
+  -- By definition `(e.baseChange K).coord` is the inverse of the equivalence followed by
+  -- `id ⊗ e.coord`, and `(e.baseChange K).dim` is `e.dim`. As the dimension occurs in the type of
+  -- `coord`, this is not a rewrite, and `h` is applied up to these definitions.
+  refine (congrArg (_root_.Bialgebra.TensorProduct.map (.id K K) e.coord) h).trans ?_
+  simp
+
+/-- The coordinates of a base change on an entry of the generic matrix. The entries are written in
+the form to which `genericMatrix_apply` simplifies them, so that `simp` can use this lemma after
+`ClosedImmersion.onPoints_apply`. -/
+@[simp]
+theorem baseChange_coord_X (i j : Fin (e.baseChange K).dim) :
+    (e.baseChange K).coord (coordinateHopfAlgebraAlgEquiv K (e.baseChange K).dim
+        (coordinateRingMap K (e.baseChange K).dim (MvPolynomial.X (i, j)))) =
+      1 ⊗ₜ[k] e.coord (coordinateHopfAlgebraAlgEquiv k e.dim
+        (coordinateRingMap k e.dim (MvPolynomial.X (i, j)))) :=
+  -- The dimension of `e.baseChange K` is `e.dim` by definition, so the formula for the base change
+  -- of a coordinate, which is about `GL` of size `e.dim`, applies to the entry `(i, j)`.
+  (congrArg _ (coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_X k K e.dim i j)).symm.trans
+    (e.baseChange_coord_coordinateHopfAlgebraBaseChangeBialgEquiv_tmul K 1 _)
+
+end Constructions
 
 variable {k H : Type*} [CommRing k] [Semiring H] [Bialgebra k H]
   (e : ClosedImmersion k H) (R : Type*) [CommRing R] [Algebra k R]
@@ -75,6 +146,25 @@ theorem onPoints_injective : Function.Injective (e.onPoints R) :=
   (pointsMulEquiv e.dim).injective.comp
     (BialgHom.mapDomain_injective_of_surjective e.coord e.surjective)
 
+variable {R} in
+/-- **The equations of a closed subgroup.** An invertible matrix is the matrix of a point of
+`Spec H` exactly when the regular functions on `GLₙ` that vanish on `Spec H` vanish at it. -/
+theorem mem_range_onPoints_iff {g : GL (Fin e.dim) R} :
+    g ∈ Set.range (e.onPoints R) ↔
+      ∀ a, e.coord a = 0 → (generalLinearToPoint (R := k) e.dim g).ofConv a = 0 := by
+  refine ⟨?_, fun hg ↦ ?_⟩
+  · rintro ⟨x, rfl⟩ a ha
+    rw [generalLinearToPoint_onPoints, ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom, ha,
+      map_zero]
+  · let : Ring H := Algebra.semiringToRing k
+    obtain ⟨y, hy⟩ := (Set.ext_iff.1 (AlgHom.range_comp_right_of_surjective (R := R)
+      (e.coord : coordinateHopfAlgebra k e.dim →ₐ[k] H) e.surjective) _).2 fun a ha ↦
+        hg a (by simpa only [RingHom.mem_ker, AlgHom.coe_toRingHom, BialgHom.coe_toAlgHom] using ha)
+    refine ⟨toConv y, (pointsMulEquiv (R := k) e.dim).symm.injective ?_⟩
+    rw [pointsMulEquiv_symm_apply, pointsMulEquiv_symm_apply, generalLinearToPoint_onPoints,
+      ofConv_toConv]
+    exact congrArg toConv hy
+
 /-- Each matrix entry is the evaluation of the corresponding pulled-back coordinate. -/
 @[simp]
 theorem onPoints_apply (x : WithConv (H →ₐ[k] R)) (i j : Fin e.dim) :
@@ -97,6 +187,49 @@ theorem onPoints_toConv_comp {S : Type*} [CommRing S] [Algebra k S]
     e.onPoints S (toConv (φ.comp x.ofConv)) =
       GeneralLinearGroup.map (φ : R →+* S) (e.onPoints R x) := by
   simpa only [AlgHom.mapValue_apply] using e.onPoints_mapValue φ x
+
+/-- Restricting a closed immersion to a closed subgroup does not change the matrix of a point. -/
+@[simp]
+theorem onPoints_compSurjective {H' : Type*} [Semiring H'] [Bialgebra k H'] (f : H →ₐc[k] H')
+    (hf : Function.Surjective f) (x : WithConv (H' →ₐ[k] R)) :
+    (e.compSurjective f hf).onPoints R x = e.onPoints R (BialgHom.mapDomain f x) := by
+  rw [onPoints_eq, onPoints_eq, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp]
+  -- Both sides are now the matrix of `x` pulled back along `f.comp e.coord`; the dimension of
+  -- `e.compSurjective f hf` is `e.dim` by definition.
+  rfl
+
+/-- Base change does not change the matrix of a point: over a `K`-algebra `S`, a point of the
+scalar extension has the matrix of the corresponding point of `Spec H`. -/
+@[simp]
+theorem onPoints_baseChange (K : Type*) [CommRing K] [Algebra k K] (S : Type*) [CommRing S]
+    [Algebra K S] [Algebra k S] [IsScalarTower k K S] (x : WithConv (H →ₐ[k] S)) :
+    (e.baseChange K).onPoints S (AlgHom.baseChangePointsMulEquiv x) = e.onPoints S x := by
+  have h (i j : Fin e.dim) : (e.onPoints S x).val i j = x (e.coord (coordinateHopfAlgebraAlgEquiv k
+      e.dim (coordinateRingMap k e.dim (MvPolynomial.X (i, j))))) := by
+    rw [onPoints_apply, genericMatrix_apply]
+  -- The dimension of `e.baseChange K` is `e.dim` by definition, so `h` applies to its indices.
+  refine GeneralLinearGroup.ext fun i j ↦ Eq.trans ?_ (h i j).symm
+  rw [onPoints_apply, genericMatrix_apply, baseChange_coord_X,
+    AlgHom.baseChangePointsMulEquiv_apply_tmul, one_smul]
+
+variable {R} in
+/-- **The points of a closed subgroup with values in a smaller algebra.** For an injective map
+`φ : R → S` of coefficient algebras, an `S`-valued point comes from an `R`-valued point exactly when
+its matrix comes from an invertible matrix over `R`. In other words `G(R) = G(S) ∩ GLₙ(R)`. -/
+theorem onPoints_mem_range_map_iff {S : Type*} [CommRing S] [Algebra k S] {φ : R →ₐ[k] S}
+    (hφ : Function.Injective φ) {x : WithConv (H →ₐ[k] S)} :
+    e.onPoints S x ∈ (GeneralLinearGroup.map (n := Fin e.dim) (φ : R →+* S)).range ↔
+      x ∈ MonoidHom.mrange (AlgHom.mapValue (H := H) φ) := by
+  refine ⟨?_, ?_⟩
+  · rintro ⟨M, hM⟩
+    refine (AlgHom.mem_mrange_mapValue_iff hφ).2 fun a ↦ ?_
+    obtain ⟨b, rfl⟩ := e.surjective a
+    have h := e.generalLinearToPoint_onPoints S x
+    rw [← hM, ← toConv_comp_generalLinearToPoint_ofConv] at h
+    exact ⟨(generalLinearToPoint (R := k) e.dim M).ofConv b,
+      DFunLike.congr_fun (congrArg WithConv.ofConv h) b⟩
+  · rintro ⟨y, rfl⟩
+    exact ⟨e.onPoints R y, (e.onPoints_mapValue φ y).symm⟩
 
 open PointTopology
 

@@ -47,11 +47,15 @@ topology on `M` from typeclass search.
   first-countable topological ring is first countable.
 * `TauCeti.nonarchimedeanAddGroup_moduleTopology`: over a nonarchimedean topological ring it makes
   the additive group of the module nonarchimedean.
+* `TauCeti.nonarchimedeanRing_of_isModuleTopology`: a finite algebra over a nonarchimedean ring,
+  with its module topology, is a nonarchimedean ring.
 * `TauCeti.completeSpace_of_isModuleTopology` and `TauCeti.completeSpace_moduleTopology`: over a
   complete first-countable ring it is complete for every uniform additive group structure inducing
   it, in particular for its canonical right uniformity.
 * `TauCeti.t2Space_moduleTopology_of_projective`: over a Hausdorff topological ring the module
   topology on a finite projective module is Hausdorff.
+* `TauCeti.moduleTopology_eq_iInf_induced_dual`: over a topological semiring the module topology on
+  a finite projective module is the coarsest one for which all linear functionals are continuous.
 * `TauCeti.t2Space_moduleTopology_of_compactSpace`: over a compact Hausdorff topological ring the
   module topology on a finitely presented module is Hausdorff.
 * `TauCeti.t2Space_of_isModuleTopology_of_isNoetherianRing`: over a noetherian compact Hausdorff
@@ -99,6 +103,16 @@ theorem nonarchimedeanAddGroup_moduleTopology [TopologicalSpace A]
     (IsModuleTopology.continuous_of_linearMap f).continuousAt
     (IsModuleTopology.isOpenQuotientMap_of_surjective hf).isOpenMap
 
+/-- **A finite algebra over a nonarchimedean ring is a nonarchimedean ring** in its module
+topology. The algebra need not be commutative. -/
+theorem nonarchimedeanRing_of_isModuleTopology (A : Type*) [CommRing A] [TopologicalSpace A]
+    [NonarchimedeanRing A] (B : Type*) [Ring B] [Algebra A B] [Module.Finite A B]
+    [TopologicalSpace B] [IsModuleTopology A B] : NonarchimedeanRing B := by
+  have : IsTopologicalRing B := IsModuleTopology.isTopologicalRing A B
+  have h := nonarchimedeanAddGroup_moduleTopology (A := A) (M := B)
+  rw [← eq_moduleTopology A B] at h
+  exact { is_nonarchimedean := h.is_nonarchimedean }
+
 /-- **A finite module with its module topology over a complete first-countable ring is complete**,
 for any uniform additive group structure inducing that topology. -/
 theorem completeSpace_of_isModuleTopology [UniformSpace A] [IsTopologicalRing A]
@@ -130,6 +144,22 @@ theorem t2Space_moduleTopology_of_projective [TopologicalSpace A] [IsTopological
   have _ : IsModuleTopology A M := inferInstance
   obtain ⟨n, -, g, -, hg, -⟩ := Module.Finite.exists_comp_eq_id_of_projective A M
   exact .of_injective_continuous hg (IsModuleTopology.continuous_of_linearMap g)
+
+/-- **The module topology on a finite projective module is the initial topology of its linear
+functionals**: the coarsest topology for which all of them are continuous. -/
+theorem moduleTopology_eq_iInf_induced_dual (S M : Type*) [Semiring S] [tS : TopologicalSpace S]
+    [IsTopologicalSemiring S] [AddCommMonoid M] [Module S M] [Module.Finite S M]
+    [Module.Projective S M] :
+    moduleTopology S M = ⨅ φ : Module.Dual S M, tS.induced φ := by
+  let _ := moduleTopology S M
+  have : IsModuleTopology S M := ⟨rfl⟩
+  refine le_antisymm (le_iInf fun φ ↦ (IsModuleTopology.continuous_of_linearMap φ).le_induced) ?_
+  -- The topology of the source gets a name, since below the source is `M` with another topology.
+  have key {X : Type _} [tX : TopologicalSpace X] {f : X → M} :
+      Continuous f ↔ ∀ φ : Module.Dual S M, Continuous fun x ↦ φ (f x) :=
+    IsModuleTopology.continuous_iff_forall_dual S
+  exact continuous_id_iff_le.mp <| (key (tX := ⨅ φ : Module.Dual S M, tS.induced φ)).mpr
+    fun φ ↦ continuous_iInf_dom (i := φ) continuous_induced_dom
 
 omit [Module.Finite A M] in
 /-- **The module topology on a finitely presented module over a compact Hausdorff topological ring

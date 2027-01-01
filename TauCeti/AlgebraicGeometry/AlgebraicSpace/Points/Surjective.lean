@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Basic
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Topology
 
 /-!
 # Surjective morphisms of algebraic spaces
@@ -32,6 +32,8 @@ smooth morphisms of algebraic spaces are the morphisms with `Spaces.EtaleLocal @
   surjective on points exactly when it is surjective.
 * `TauCeti.AlgebraicGeometry.Spaces.SurjectiveOnPoints.iff_surjective_of_comp_eq`: surjectivity
   of a morphism to a scheme is read on an étale atlas of its source.
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.surjectiveOnPoints`: étale atlases are surjective on
+  points.
 
 ## References
 
@@ -93,6 +95,22 @@ theorem yoneda_map_iff {X Y : Scheme.{u}} {f : X ⟶ Y} :
   (pointSet.map_surjective_iff (Functor.relativelyRepresentable.map yoneda f)).trans
     relative_map_iff
 
+/-- Being surjective on points is invariant under isomorphism. -/
+instance respectsIso : SurjectiveOnPoints.{u}.RespectsIso :=
+  IsStableUnderBaseChange.respectsIso
+
+/-- A morphism from a scheme is surjective on points exactly when the map `U → |F|` is
+surjective, as it is for an étale atlas (`EtaleAtlas.ofHom_surjective`). -/
+theorem iff_surjective_ofHom {U : Scheme.{u}} {a : yoneda.obj U ⟶ F} :
+    SurjectiveOnPoints a ↔ Function.Surjective (pointSet.ofHom a) := by
+  rw [iff_surjective_map, ← pointSet.map_comp_homeomorphOfScheme,
+    (pointSet.homeomorphOfScheme U).surjective.of_comp_iff]
+
+/-- If `f : F ⟶ G` is surjective on points and `|F|` is quasi-compact, then so is `|G|`. -/
+theorem compactSpace {f : F ⟶ G} (hf : SurjectiveOnPoints f) [CompactSpace (pointSet F)] :
+    CompactSpace (pointSet G) :=
+  (iff_surjective_map.1 hf).compactSpace (pointSet.continuous_map f)
+
 /-- Surjectivity on points is tested on base changes to schemes. -/
 theorem iff_forall_pullback_snd {f : F ⟶ G} :
     SurjectiveOnPoints f ↔
@@ -111,12 +129,16 @@ particular the surjectivity of `h` does not depend on the atlas. -/
 theorem iff_surjective_of_comp_eq {U T : Scheme.{u}} {a : yoneda.obj U ⟶ F}
     (ha : Function.Surjective (pointSet.ofHom a)) {f : F ⟶ yoneda.obj T} {h : U ⟶ T}
     (w : a ≫ f = yoneda.map h) : SurjectiveOnPoints f ↔ Surjective h := by
-  have ha : SurjectiveOnPoints a := fun p ↦
-    let ⟨u, hu⟩ := ha p
-    ⟨pointSet.ofHom (𝟙 _) u, by rw [pointSet.map_ofHom, Category.id_comp, hu]⟩
+  have ha := iff_surjective_ofHom.2 ha
   rw [← yoneda_map_iff, ← w]
   exact ⟨comp_mem _ _ _ ha, of_precomp (W' := ⊤) _ _ _ trivial⟩
 
 end SurjectiveOnPoints
+
+/-- An étale atlas is surjective on points. -/
+theorem EtaleAtlas.surjectiveOnPoints {F : SchemePresheaf.{u}} {U : Scheme.{u}}
+    {a : yoneda.obj U ⟶ F} (ha : EtaleAtlas a) : SurjectiveOnPoints a :=
+  SurjectiveOnPoints.iff_surjective_map.2
+    ((pointSet.map_surjective_iff ha.relativelyRepresentable).2 ha.surjective)
 
 end TauCeti.AlgebraicGeometry.Spaces

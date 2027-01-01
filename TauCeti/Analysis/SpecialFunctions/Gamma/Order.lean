@@ -246,6 +246,11 @@ theorem meromorphicOrderAt_Gamma_nonpos (s : ℂ) : meromorphicOrderAt Gamma s �
     exact WithTop.coe_le_coe.mpr (by norm_num : (-1 : ℤ) ≤ 0)
   · rw [meromorphicOrderAt_Gamma_of_ne_neg_nat (not_exists.mp hs)]
 
+/-- Gamma is nonzero throughout a punctured neighborhood of any point, including a pole. -/
+theorem eventually_Gamma_ne_zero_nhdsNE (s : ℂ) : ∀ᶠ c in 𝓝[≠] s, Gamma c ≠ 0 :=
+  (meromorphicOrderAt_ne_top_iff_eventually_ne_zero (Meromorphic.Gamma s)).mp
+    (ne_top_of_le_ne_top WithTop.zero_ne_top (meromorphicOrderAt_Gamma_nonpos s))
+
 /-- The real archimedean factor has simple poles exactly at the nonpositive even integers. -/
 theorem meromorphicOrderAt_Gammaℝ_eq_neg_one_iff (s : ℂ) :
     meromorphicOrderAt Gammaℝ s = -1 ↔ ∃ n : ℕ, s = -(2 * (n : ℂ)) := by

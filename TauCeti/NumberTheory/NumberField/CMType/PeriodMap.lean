@@ -143,9 +143,8 @@ omit [Fintype n] in
 /-- The image of `Kⁿ` in `Φ → n → ℂ` determines the vector, for a field `K` with a complex
 embedding: a CM type on `K` is then nonempty, and its embeddings are injective. -/
 theorem vecEmbedding_injective {K : Type*} [Field K] [Nonempty (K →+* ℂ)] (Ψ : CMType K) :
-    Function.Injective (Ψ.vecEmbedding : (n → K) → Ψ → n → ℂ) := by
-  obtain ⟨φ, hφ⟩ := Set.ne_empty_iff_nonempty.mp Ψ.coe_ne_empty
-  exact fun y y' h ↦ funext fun i ↦ φ.injective (congrFun (congrFun h ⟨φ, hφ⟩) i)
+    Function.Injective (Ψ.vecEmbedding : (n → K) → Ψ → n → ℂ) := fun _ _ h ↦ funext fun i ↦
+  Ψ.evaluation_injective (funext fun φ ↦ by simpa using congrFun (congrFun h φ) i)
 
 omit [Fintype n] in
 variable (Φ) in
@@ -209,6 +208,12 @@ theorem matrixAction_add (z z' : Matrix n n E) :
     Φ.matrixAction (z + z') = Φ.matrixAction z + Φ.matrixAction z' := by
   ext y φ i
   simp [Matrix.map_add, Matrix.add_mulVec]
+
+/-- The action of `Mₙ(E)` on `Φ → n → ℂ` is compatible with subtraction in the matrix. -/
+theorem matrixAction_sub (z z' : Matrix n n E) :
+    Φ.matrixAction (z - z') = Φ.matrixAction z - Φ.matrixAction z' := by
+  ext y φ i
+  simp [Matrix.map_sub, Matrix.sub_mulVec]
 
 /-- The action of `Mₙ(E)` on `Φ → n → ℂ` is multiplicative. -/
 theorem matrixAction_mul (z z' : Matrix n n E) :

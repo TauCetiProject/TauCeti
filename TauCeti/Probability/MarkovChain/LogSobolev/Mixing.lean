@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.LogSobolev.Gross
 import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.Probability.MarkovChain.LogSobolev.Redraw
 import TauCeti.Probability.Moments.Variance
 
@@ -162,8 +162,7 @@ example (ν : Measure (Fin 3)) [IsProbabilityMeasure ν] (hν : ∀ x, ν.real {
     (∑ y, |(Kernel.const (Fin 3) ν).heatSemigroup
         (3 * Real.log 2 / 4 * Real.log (Real.log 3) + c) x y - ν.real {y}|) / 2 ≤
       Real.exp (1 - c) / 2 := by
-  have hrev : (Kernel.const (Fin 3) ν).IsReversible ν :=
-    isReversible_iff_singleton.2 fun x y => by simp only [const_apply, mul_comm]
+  have hrev : (Kernel.const (Fin 3) ν).IsReversible ν := isReversible_const ν
   have hα : (Kernel.const (Fin 3) ν).logSobolevConstant ν = 1 / (3 * Real.log 2) := by
     rw [logSobolevConstant_const ν fun x => by norm_num [hν x]]
     simp only [hν, ciInf_const]

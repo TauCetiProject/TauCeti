@@ -26,6 +26,7 @@ Over a nontrivial commutative ring, the strong rank condition gives
 
 * `TauCeti.finrank_sl`: `sl n R` has rank `(card n) ^ 2 - 1`.
 * `TauCeti.finrank_sl_add_one`: the untruncated form, for a nonempty index type.
+* `TauCeti.natCast_finrank_sl`: the formula `(card n) ^ 2 - 1` in a ring, for a nonempty index type.
 * `TauCeti.finrank_inf_sl_add_one`: over a field in which the size of the matrices is nonzero, a
   subspace of matrices containing the identity meets `sl n K` in codimension one.
 * `TauCeti.finrank_ker_ad_sl_add_one`: applied to a centralizer, the centralizer of `x` in
@@ -174,6 +175,12 @@ theorem finrank_sl_add_one :
   rw [finrank_sl]
   omega
 
+/-- The rank of `sl n R` as an element of a ring `S`: the formula `(card n) ^ 2 - 1`, with the
+subtraction of `S`. -/
+theorem natCast_finrank_sl (S : Type*) [Ring S] :
+    (finrank R (SpecialLinear.sl n R) : S) = (Fintype.card n : S) ^ 2 - 1 :=
+  eq_sub_of_add_eq (by exact_mod_cast congrArg (Nat.cast (R := S)) (finrank_sl_add_one R n))
+
 end Finrank
 
 section Field
@@ -186,10 +193,7 @@ has trace `Fintype.card n`. -/
 theorem finrank_inf_sl_add_one (hn : (Fintype.card n : K) ≠ 0) {A : Submodule K (Matrix n n K)}
     (hA : (1 : Matrix n n K) ∈ A) :
     finrank K ↥(A ⊓ (SpecialLinear.sl n K).toSubmodule) + 1 = finrank K A := by
-  have hsl : (SpecialLinear.sl n K).toSubmodule = LinearMap.ker (Matrix.traceLinearMap n K K) := by
-    ext Y
-    simp [SpecialLinear.mem_sl_iff]
-  rw [inf_comm, hsl]
+  rw [inf_comm, SpecialLinear.sl_toSubmodule]
   exact Module.Dual.finrank_ker_inf_add_one fun h ↦ hn (by simpa using h hA)
 
 /-- **Centralizers in `sl n` and `gl n`.** When the size of the matrices is nonzero in `K`, the

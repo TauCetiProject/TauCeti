@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Zero
 # The Poincaré inequality on `W^{1,p}_0(Ω)`
 
 This file proves the **Poincaré inequality** on `W^{1,p}_0(Ω)`: for `1 ≤ p ≤ ∞` and a domain
-`Ω ⊆ ℝ^{n+1}` trapped between two parallel hyperplanes at distance `b - a`,
+`Ω ⊆ ℝ^{n+1}` trapped between two coordinate hyperplanes `xᵢ = a` and `xᵢ = b`,
 
 `‖u‖_p ≤ (b - a) ‖∇u‖_p` for every `u ∈ W^{1,p}_0(Ω)`.
 
@@ -31,12 +31,12 @@ not in `W^{1,p}_0(Ω)` (`TauCeti.W1p.const_notMem_w1p0Submodule`).
 
 ## Main declarations
 
-* `TauCeti.W1p.norm_value_le_mul_norm_gradient_of_subset_slab`: Poincaré on a slab-contained
-  domain.
+* `TauCeti.W1p.norm_value_le_mul_norm_gradient_of_subset_slab`: Poincaré on a domain contained in
+  a coordinate slab `a ≤ xᵢ ≤ b`.
 * `TauCeti.W1p.norm_value_le_mul_norm_gradient_of_subset_ball`: the bounded-ball corollary.
 * `TauCeti.W1p.const_notMem_w1p0Submodule`: on a nonempty bounded domain, nonzero constants do
   not lie in `W^{1,p}_0(Ω)`.
-* `TauCeti.W1p0.not_surjective_valueL`: consequently the value map
+* `TauCeti.W1p0.not_surjective_valueL`: consequently, on a nonempty bounded domain, the value map
   `W^{1,p}_0(Ω) → Lᵖ(Ω)` is not onto.
 
 ## References

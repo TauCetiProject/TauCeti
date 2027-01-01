@@ -147,9 +147,9 @@ private theorem mk_mem_positiveHalfTree_of_le (hv : v.Integers O) {g : GL (Fin 2
     (g : GL (Fin 2) K ⧸ (integralGL O K (Fin 2)).withCenter) ∈ positiveHalfTree O K := by
   have hd : g 1 1 ≠ 0 := by
     simpa only [rowSup, max_eq_right h10, Valuation.pos_iff] using rowSup_pos (v := v) g 1
-  obtain ⟨a, ha⟩ := hv.exists_algebraMap_eq_div h00
-  obtain ⟨b, hb⟩ := hv.exists_algebraMap_eq_div h01
-  obtain ⟨c, hc⟩ := hv.exists_algebraMap_eq_div h10
+  obtain ⟨a, ha⟩ := hv.exists_eq_mul_of_le h00
+  obtain ⟨b, hb⟩ := hv.exists_eq_mul_of_le h01
+  obtain ⟨c, hc⟩ := hv.exists_eq_mul_of_le h10
   let z : GL (Fin 2) K := GeneralLinearGroup.scalar (Fin 2) (Units.mk0 _ (inv_ne_zero hd))
   let k : GL (Fin 2) O := transvectionUnit (show (1 : Fin 2) ≠ 0 by decide) (-c)
   have hzk : z * GeneralLinearGroup.map (algebraMap O K) k ∈

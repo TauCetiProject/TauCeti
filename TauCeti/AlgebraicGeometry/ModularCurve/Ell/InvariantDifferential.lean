@@ -223,6 +223,13 @@ theorem pullbackDifferentialPower_comp (f : X ⟶ Y) (g : Y ⟶ Z) (k : ℕ) :
   -- the morphism of bases of `f ≫ g` is `f.base ≫ g.base` by definition
   exact pullbackTensorPowSectionsOfIso_comp R f.base g.base _ _ k
 
+/-- The pullback of a section along a composite arrow is its iterated pullback. -/
+theorem pullbackDifferentialPower_comp_apply (f : X ⟶ Y) (g : Y ⟶ Z) {k : ℕ}
+    (s : Γ(Z.differentialPower k, ⊤)) :
+    pullbackDifferentialPower (f ≫ g) k s =
+      pullbackDifferentialPower f k (pullbackDifferentialPower g k s) := by
+  rw [pullbackDifferentialPower_comp, LinearMap.comp_apply]
+
 /-- Pullback of sections of `ω^{⊗k}` is semilinear over the pullback of functions on the bases. -/
 @[simp]
 theorem pullbackDifferentialPower_smul (f : X ⟶ Y) {k : ℕ} (r : Γ(Y.base, ⊤))

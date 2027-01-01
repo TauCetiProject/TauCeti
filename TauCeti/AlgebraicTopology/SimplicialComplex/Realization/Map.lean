@@ -301,6 +301,19 @@ theorem realizationMap_comp
   apply Subtype.ext
   simp only [realizationMap_val, coe_comp, Finsupp.mapDomain_comp, ContinuousMap.comp_apply]
 
+/-- Relabelling along a vertex map `e` that factors as `s ∘ f`, for a simplicial map `s`, realizes
+as relabelling along `f` followed by the realization of `s`. -/
+theorem realizationMap_ofMapLE_of_eq_comp {f : α → β} {e : α → γ}
+    (s : SimplicialMap L.toPreAbstractSimplicialComplex P.toPreAbstractSimplicialComplex)
+    (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex)
+    (he : e = s ∘ f)
+    (h' : K.toPreAbstractSimplicialComplex.map e ≤ P.toPreAbstractSimplicialComplex) :
+    ⇑(ofMapLE e h').realizationMap = s.realizationMap ∘ (ofMapLE f h).realizationMap := by
+  subst he
+  rw [show ofMapLE (s ∘ f) h' = s.comp (ofMapLE f h) from
+      DFunLike.coe_injective (by rw [coe_ofMapLE, coe_comp, coe_ofMapLE]),
+    realizationMap_comp, ContinuousMap.coe_comp]
+
 /-- The simplicial realization of an inclusion agrees with the inclusion of polyhedra. -/
 @[simp]
 theorem realizationMap_inclusion [DecidableEq α] {L : AbstractSimplicialComplex α} (h : K ≤ L) :
@@ -445,27 +458,87 @@ theorem realizationMap_ofMapLE_injective {α β : Type*} [DecidableEq β]
 
 open _root_.PreAbstractSimplicialComplex
 
-/-- A point of the realization of `L` lies in the image of the simplicial map from `K` induced
-by a vertex map `f` exactly when its support is the image of a face of `K`. -/
+/-- A point of the realization of `L` lies in the image of the realization of a simplicial map
+`f` from `K` exactly when its support is the image of a face of `K`. -/
+-- Normalize to carrier membership before `Set.mem_range` expands the existential.
 @[simp 1100]
-theorem mem_range_realizationMap_ofMapLE_iff {α β : Type*} [DecidableEq β]
-    {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β} {f : α → β}
-    (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex)
+theorem mem_range_realizationMap_iff {α β : Type*} [DecidableEq β]
+    {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β}
+    (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
     {y : Realization L} :
-    y ∈ Set.range (SimplicialMap.ofMapLE f h).realizationMap ↔
-      y.val.support ∈ K.toPreAbstractSimplicialComplex.map f := by
+    y ∈ Set.range f.realizationMap ↔ y.val.support ∈ K.toPreAbstractSimplicialComplex.map f := by
   classical
   refine ⟨?_, fun hy => ?_⟩
   · rintro ⟨x, rfl⟩
-    rw [support_realizationMap, SimplicialMap.coe_ofMapLE]
+    rw [support_realizationMap]
     exact ⟨_, support_mem K x, rfl⟩
   · obtain ⟨σ, hσ, hσy⟩ := mem_map_iff.mp hy
     -- Lift the point through the simplex on the witnessing face, also when vertices are identified.
     obtain ⟨x, hx⟩ := StandardSimplex.map_surjective f ⟨y.val,
       Realization.mem_convexHull_of_support_subset L y (σ := σ.image f) (by rw [hσy])⟩
     refine ⟨faceInclusion K ⟨σ, hσ⟩ x, Subtype.ext ?_⟩
-    rw [SimplicialMap.realizationMap_val, SimplicialMap.coe_ofMapLE, faceInclusion_val]
+    rw [SimplicialMap.realizationMap_val, faceInclusion_val]
     exact congrArg Subtype.val hx
+
+/-- **Vertex-determined properties on images of simplicial maps.** Let `P` be a property of the
+points of `|L|` whose pullback along the realization of a simplicial map `f` from `K` holds at a
+point exactly when it holds at every vertex of its carrier. Then at every point of `|L|` whose
+support is the image of a face of `K`, `P` holds exactly when it holds at every vertex of the
+carrier. -/
+theorem iff_forall_mem_support_of_support_mem_map {α β : Type*} [DecidableEq β]
+    {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β}
+    (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
+    {P : Realization L → Prop}
+    (hP : ∀ x, P (f.realizationMap x) ↔ ∀ u ∈ x.val.support, P (f.realizationMap (vertex K u)))
+    {y : Realization L} (hy : y.val.support ∈ K.toPreAbstractSimplicialComplex.map f) :
+    P y ↔ ∀ v ∈ y.val.support, P (vertex L v) := by
+  obtain ⟨x, rfl⟩ := (mem_range_realizationMap_iff f).mpr hy
+  rw [hP, support_realizationMap, Finset.forall_mem_image]
+  simp only [SimplicialMap.realizationMap_vertex]
+
+/-- A point of the realization of `L` lies in the image of the simplicial map from `K` induced
+by a vertex map `f` exactly when its support is the image of a face of `K`. -/
+theorem mem_range_realizationMap_ofMapLE_iff {α β : Type*} [DecidableEq β]
+    {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β} {f : α → β}
+    (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex)
+    {y : Realization L} :
+    y ∈ Set.range (SimplicialMap.ofMapLE f h).realizationMap ↔
+      y.val.support ∈ K.toPreAbstractSimplicialComplex.map f := by
+  rw [mem_range_realizationMap_iff, SimplicialMap.coe_ofMapLE]
+
+/-- A point of the realization of `L` lies in the image of the simplicial map from `K` induced
+by a vertex map `f` as soon as it has a property `P` such that every closed simplex of `L`
+containing a point with property `P` is the image of a face of `K`. -/
+theorem mem_range_realizationMap_ofMapLE_of_forall_face {α β : Type*} [DecidableEq β]
+    {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β} {f : α → β}
+    (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex)
+    {P : Realization L → Prop}
+    (hP : ∀ σ : Face L, (∃ z, P (faceInclusion L σ z)) →
+      σ.val ∈ K.toPreAbstractSimplicialComplex.map f)
+    {y : Realization L} (hy : P y) : y ∈ Set.range (SimplicialMap.ofMapLE f h).realizationMap := by
+  rw [mem_range_realizationMap_ofMapLE_iff]
+  obtain ⟨z, hz⟩ := mem_range_faceInclusion_carrier L y
+  have := hP (carrier L y) ⟨z, by rwa [hz]⟩
+  rwa [carrier_val] at this
+
+/-- The simplicial maps into `L` induced by vertex maps with disjoint ranges have disjoint
+images. -/
+theorem disjoint_range_realizationMap_ofMapLE {α α' β : Type*} [DecidableEq β]
+    {K : AbstractSimplicialComplex α} {K' : AbstractSimplicialComplex α'}
+    {L : AbstractSimplicialComplex β} {f : α → β} {f' : α' → β}
+    (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex)
+    (h' : K'.toPreAbstractSimplicialComplex.map f' ≤ L.toPreAbstractSimplicialComplex)
+    (hff' : Disjoint (Set.range f) (Set.range f')) :
+    Disjoint (Set.range (SimplicialMap.ofMapLE f h).realizationMap)
+      (Set.range (SimplicialMap.ofMapLE f' h').realizationMap) := by
+  rw [Set.disjoint_left]
+  rintro _ ⟨y, rfl⟩ ⟨y', hyy'⟩
+  -- A vertex of the carrier of `y'` is sent by `f'` to a vertex of the carrier of `j y`.
+  obtain ⟨b, hb⟩ := support_nonempty K' y'
+  have hs := congrArg (fun z => z.val.support) hyy'
+  simp only [support_realizationMap, SimplicialMap.coe_ofMapLE] at hs
+  obtain ⟨a, -, ha⟩ := Finset.mem_image.mp (hs ▸ Finset.mem_image_of_mem f' hb)
+  exact hff'.ne_of_mem ⟨a, rfl⟩ ⟨b, rfl⟩ ha
 
 /-- For an injective vertex map `f` relabelling `K` into `L`, a point of the closed simplex on the
 image of a face `σ` of `K` is the image under the relabelling of the point of the closed simplex

@@ -7,10 +7,13 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Basic
+public import TauCeti.Analysis.Sobolev.GraphStep.Convergence
 public import TauCeti.Topology.Algebra.Group.Basic
 public import TauCeti.Topology.Homotopy.HomotopyClassGroup.Basic
+import TauCeti.Analysis.Normed.Module.Ball.Opens
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Approximation
+import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.OrderTwo
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.Morrey.Sphere
@@ -36,16 +39,25 @@ Let `G` be a closed subgroup of `U(n)`, let `E` be a real inner product space of
   (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq`), or only in `W^{1,p}` for some
   `p > d - 1` (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt_add_one`), nor, for
   `O ∈ G^{2,d/2}_loc`, under perturbations that are small in `W^{2,d/2}` there
-  (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two`);
+  (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two`). Along a family that
+  converges in `W^{k,d/k}_loc`, `1 ≤ k ≤ d`, it is eventually constant
+  (`ClosedSubgroup.MemWkpLoc.eventually_sphereClass_eq_of_tendstoWkpLoc`);
 * `[1] = 1`, `[O₁ O₂] = [O₁] [O₂]` and `[O⁻¹] = [O]⁻¹` (`ClosedSubgroup.sphereClass_one`,
   `ClosedSubgroup.MemWkpLoc.sphereClass_mul`, `ClosedSubgroup.sphereClass_inv`);
+* the class of `x ↦ O (t x)` is that of `O` on the dilated annulus, for `t > 0`
+  (`ClosedSubgroup.sphereClass_comp_smul`);
 * for `O` continuous on the annulus, `[O]` is the class of its restriction to any sphere
   (`ClosedSubgroup.sphereClass_eq_mk_of_continuousOn`);
 * if `O ∈ G^{1,d}_loc` on an open set containing the whole ball `{‖x‖ < b}`, then `[O]` is the class
   of a constant map (`ClosedSubgroup.MemWkpLoc.exists_sphereClass_eq_mk_const`). So a map on the
   annulus whose class is not that of a constant map has no extension of critical regularity to the
   ball. `G` is not assumed connected, and the constant need not be homotopic to `1`
-  (`ClosedSubgroup.sphereClass_const_eq_one_iff`).
+  (`ClosedSubgroup.sphereClass_const_eq_one_iff`). On an exterior domain `{a < ‖x‖}` the class is
+  also that of a constant map if the weak derivative of `O` is in `L^d` there and `d ≠ 1`; see
+  `TauCeti.Analysis.PDE.YangMills.SobolevGauge.ExteriorDomain`;
+* conversely, for `1 ≤ k < d`, a map in `G^{k,d/k}_loc` whose class is that of a constant map
+  extends to the ball after a change near the inner sphere of the annulus; see
+  `TauCeti.Analysis.PDE.YangMills.SobolevGauge.BallExtension`.
 
 The relation `G.HasSphereClass a b O c`, that `O` has a continuous representative of class `c` on
 almost every sphere, makes sense for every map `O`. It determines `c`, and the statements about
@@ -57,7 +69,8 @@ converges uniformly on almost every sphere
 homotopic (`ClosedSubgroup.exists_pos_forall_homotopic_of_norm_sub_lt`).
 
 The classes `G^{1,p}_loc` for `p ≥ d` and `G^{2,d/2}_loc` are contained in `G^{1,d}_loc`
-(`ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank` for the second), so the results apply to them.
+(`ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank` for the second, if `d ≥ 2`), so the results apply
+to them.
 
 ## References
 
@@ -182,6 +195,41 @@ theorem hasSphereClass_of_le (hba : b ≤ a) : G.HasSphereClass a b O c μ := by
   rw [HasSphereClass, Ioo_eq_empty hba.not_gt, Measure.restrict_empty, ae_zero]
   exact eventually_bot
 
+/-- **The class under dilations.** For `t > 0`, the map `x ↦ O (t x)` has the class `c` on the
+annulus `a < ‖x‖ < b` exactly when `O` has the class `c` on the annulus `t a < ‖x‖ < t b`. -/
+theorem hasSphereClass_comp_smul_iff {t : ℝ} (ht : 0 < t) :
+    G.HasSphereClass a b (fun x ↦ O (t • x)) c μ ↔ G.HasSphereClass (t * a) (t * b) O c μ := by
+  have he : MeasurableEmbedding (t * · : ℝ → ℝ) := measurableEmbedding_mulLeft₀ ht.ne'
+  have hpre : (t * · : ℝ → ℝ) ⁻¹' Ioo (t * a) (t * b) = Ioo a b := by
+    ext r
+    simp only [mem_preimage, mem_Ioo, mul_lt_mul_iff_right₀ ht]
+  have hvol : (volume.map (t * · : ℝ → ℝ)).restrict (Ioo (t * a) (t * b)) =
+      ENNReal.ofReal |t⁻¹| • volume.restrict (Ioo (t * a) (t * b)) := by
+    rw [Real.map_volume_mul_left ht.ne', Measure.restrict_smul]
+  have h0 : ENNReal.ofReal |t⁻¹| ≠ 0 := by simp [ht.ne']
+  rw [hasSphereClass_iff, hasSphereClass_iff,
+    ← Measure.ae_ennreal_smul_measure_iff (μ := volume.restrict (Ioo (t * a) (t * b))) h0, ← hvol,
+    he.restrict_map, he.ae_map_iff, hpre]
+  simp only [smul_smul]
+
+/-- The chosen witness, or the default value, depends only on the condition and the predicate up to
+equivalence. -/
+private theorem dite_choose_congr {α : Type*} {p q : Prop} {P Q : α → Prop} {x : α}
+    {_ : Decidable (p ∧ ∃ c, P c)} {_ : Decidable (q ∧ ∃ c, Q c)} (hpq : p ↔ q)
+    (hPQ : ∀ c, P c ↔ Q c) :
+    (if h : p ∧ ∃ c, P c then h.2.choose else x) =
+      if h : q ∧ ∃ c, Q c then h.2.choose else x := by
+  obtain rfl : p = q := propext hpq
+  obtain rfl : P = Q := funext fun c ↦ propext (hPQ c)
+  congr
+
+/-- The class of `x ↦ O (t x)` on the annulus `a < ‖x‖ < b` is that of `O` on the annulus
+`t a < ‖x‖ < t b`, for `t > 0`. -/
+theorem sphereClass_comp_smul {t : ℝ} (ht : 0 < t) :
+    G.sphereClass a b (fun x ↦ O (t • x)) μ = G.sphereClass (t * a) (t * b) O μ := by
+  rw [sphereClass, sphereClass]
+  exact dite_choose_congr (mul_lt_mul_iff_right₀ ht).symm fun _ ↦ hasSphereClass_comp_smul_iff ht
+
 variable [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
 
 /-- **The class is unique.** -/
@@ -275,7 +323,7 @@ variable [NormedSpace ℝ E]
 omit [MeasurableSpace E] in
 /-- The restriction of a continuous `G`-valued map on an annulus to the sphere of radius
 `r ∈ (a, b)`, as a continuous map from the unit sphere to `G`. -/
-private theorem exists_continuousMap_sphere_coe_eq (ha : 0 ≤ a)
+theorem exists_continuousMap_sphere_coe_eq (ha : 0 ≤ a)
     (hO : ContinuousOn O ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b))
     (hG : ∀ x : E, ‖x‖ ∈ Ioo a b →
       O x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) {r : ℝ} (hr : r ∈ Ioo a b) :
@@ -463,10 +511,6 @@ theorem exists_hasSphereClass_of_tendsto_eLpNorm {p : ℝ≥0} (hp : (finrank �
     exact hψc j (hj.trans (hOc'.unique hOc₀ hab))
   exact hev.mono fun j hj ↦ hj ▸ hc j
 
-/-- The shell `{a < ‖x‖ < b}` as an open set. -/
-private def shell (E : Type*) [NormedAddCommGroup E] (a b : ℝ) : Opens E :=
-  ⟨(fun x : E ↦ ‖x‖) ⁻¹' Ioo a b, isOpen_preimage_norm_Ioo⟩
-
 /-- On a compactly contained annulus, a critical gauge transformation has a class, shared by `C¹`
 maps with values in `G` that are arbitrarily close to it in `W^{1,p}`, where `d - 1 < p ≤ d`. -/
 private theorem MemWkpLoc.exists_hasSphereClass_and_approx {p : ℝ≥0}
@@ -474,24 +518,25 @@ private theorem MemWkpLoc.exists_hasSphereClass_and_approx {p : ℝ≥0}
     (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ) (ha : 0 ≤ a)
     (hΩ : (fun x : E ↦ ‖x‖) ⁻¹' Icc a b ⊆ Ω) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O D) :
     ∃ c, G.HasSphereClass a b O c μ ∧ ∀ ε > 0, ∃ (V : E → Matrix n n 𝕜) (DV : E → _),
-      ContDiffOn ℝ 1 V (shell E a b) ∧ TauCeti.HasWeakFDerivOn μ (shell E a b) V DV ∧
-      (∀ x ∈ shell E a b, V x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) ∧
-      eLpNorm (V - O) p (μ.restrict (shell E a b)) < ε ∧
-      eLpNorm (fun x ↦ DV x - D x) p (μ.restrict (shell E a b)) < ε ∧
+      ContDiffOn ℝ 1 V (normShell E a b) ∧ TauCeti.HasWeakFDerivOn μ (normShell E a b) V DV ∧
+      (∀ x ∈ normShell E a b, V x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) ∧
+      eLpNorm (V - O) p (μ.restrict (normShell E a b)) < ε ∧
+      eLpNorm (fun x ↦ DV x - D x) p (μ.restrict (normShell E a b)) < ε ∧
       G.HasSphereClass a b V c μ := by
+  have hcpt : IsCompact (closure (normShell E a b : Set E)) := isCompact_closure_normShell
   obtain ⟨V, DV, hV, hDV, hVG, hVO, hVD⟩ := h.exists_seq_contDiffOn_tendsto le_rfl
-    (ENNReal.natCast_ne_top _) hD (U := shell E a b) isCompact_closure_preimage_norm_Ioo
-    (closure_preimage_norm_Ioo_subset.trans hΩ)
-  have hV1 : ∀ j, ContDiffOn ℝ 1 (V j) (shell E a b) := fun j ↦ (hV j).of_le (by simp)
-  have : IsFiniteMeasure (μ.restrict (shell E a b)) := isFiniteMeasure_restrict.2
-    (measure_ne_top_of_subset subset_closure isCompact_closure_preimage_norm_Ioo.measure_ne_top)
+    (ENNReal.natCast_ne_top _) hD (U := normShell E a b) hcpt
+    (closure_normShell_subset.trans hΩ)
+  have hV1 : ∀ j, ContDiffOn ℝ 1 (V j) (normShell E a b) := fun j ↦ (hV j).of_le (by simp)
+  have : IsFiniteMeasure (μ.restrict (normShell E a b)) := isFiniteMeasure_restrict.2
+    (measure_ne_top_of_subset subset_closure hcpt.measure_ne_top)
   rw [← ENNReal.coe_natCast] at hVO hVD
   -- On the shell, which has finite measure, the `Lᵖ` norms are bounded by the `Lᵈ` norms.
   obtain ⟨C₀, hC₀⟩ := MeasureTheory.exists_eLpNorm_le_mul_eLpNorm_of_le
-    (μ := μ.restrict (shell E a b)) (E := Matrix n n 𝕜) (ENNReal.coe_le_coe.2 hpd)
+    (μ := μ.restrict (normShell E a b)) (E := Matrix n n 𝕜) (ENNReal.coe_le_coe.2 hpd)
   -- The matrices carry the topology of the norm, as in the comment at the head of this section.
   obtain ⟨C₁, hC₁⟩ := MeasureTheory.exists_eLpNorm_le_mul_eLpNorm_of_le
-    (μ := μ.restrict (shell E a b))
+    (μ := μ.restrict (normShell E a b))
     (E := @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) E _ _ (Matrix n n 𝕜)
       PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ _ _) (ENNReal.coe_le_coe.2 hpd)
   have hzero {C : ℝ≥0} {s t : ℕ → ℝ≥0∞} (hs : Tendsto s atTop (𝓝 0)) (hts : ∀ j, t j ≤ C * s j) :
@@ -502,7 +547,8 @@ private theorem MemWkpLoc.exists_hasSphereClass_and_approx {p : ℝ≥0}
   replace hVO := hzero hVO fun j ↦ hC₀ _
   replace hVD := hzero hVD fun j ↦ hC₁ _
   obtain ⟨c, hOc, hVc⟩ :=
-    exists_hasSphereClass_of_tendsto_eLpNorm hp ha Subset.rfl hV1 hDV hVG hVO hVD
+    exists_hasSphereClass_of_tendsto_eLpNorm hp ha (coe_normShell E a b).superset hV1 hDV hVG
+      hVO hVD
   refine ⟨c, hOc, fun ε hε ↦ ?_⟩
   obtain ⟨j, h₁, h₂, h₃⟩ := ((hVO.eventually_lt_const hε).and
     ((hVD.eventually_lt_const hε).and hVc)).exists
@@ -557,6 +603,7 @@ private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt {p : ℝ≥0}
   -- Otherwise there are `O' k → O` with other classes; replace them by nearby `C¹` maps `V k`.
   have hεk : ∀ k : ℕ, (0 : ℝ≥0∞) < ((k : ℝ≥0∞) + 1)⁻¹ := fun k ↦ by simp
   choose O' D' hO' hD' hOO' hDD' hclass using fun k : ℕ ↦ hne _ (hεk k)
+  simp only [← coe_normShell] at hOO' hDD'
   choose c hc happ using fun k ↦
     (hO' k).exists_hasSphereClass_and_approx hp hpd ha' hΩ' (hD' k)
   choose V DV hV hDV hVG hVO hVD hVc using fun k ↦ happ k _ (hεk k)
@@ -565,7 +612,7 @@ private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt {p : ℝ≥0}
     have h := (ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1))
     simpa using ENNReal.Tendsto.const_mul (h.add h) (Or.inr (ENNReal.LpAddConst_lt_top p).ne)
   obtain ⟨c₀, hOc₀, hev⟩ := exists_hasSphereClass_of_tendsto_eLpNorm (μ := μ) (O := O) (D := D)
-    hp ha' Subset.rfl hV hDV hVG
+    hp ha' (coe_normShell E a' b').superset hV hDV hVG
     (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le) fun k ↦
       (eLpNorm_sub_le_LpAddConst_mul_add _ _ _ _).trans
         (by gcongr; exacts [(hVO k).le, (hOO' k).le]))
@@ -643,6 +690,19 @@ theorem MemWkpLoc.exists_pos_forall_sphereClass_eq
   h.exists_pos_forall_sphereClass_eq_of_lt_add_one
     (ENNReal.lt_add_right (ENNReal.natCast_ne_top _) one_ne_zero) ha haa' hab' hbb' hΩ D
 
+/-- The inclusion `G^{2,d/2}_loc ⊆ G^{1,d}_loc` in dimension `d = 1`, which
+`ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank` does not cover: weak derivatives are locally
+integrable. -/
+private theorem MemWkpLoc.memWkpLoc_one_of_finrank_eq_one (hd : finrank ℝ E = 1)
+    (h : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ) : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ := by
+  obtain ⟨D, hD, -⟩ := (h.memW1pLoc one_le_two).exists_hasWeakFDerivOn
+  have hD₁ : MemLpLoc (finrank ℝ E) Ω D μ := by
+    rw [hd, Nat.cast_one]
+    exact (memLpLoc_one_iff_locallyIntegrableOn Ω.isOpen.isLocallyClosed).2
+      hD.locallyIntegrableOn_deriv
+  exact memWkpLoc_one_iff.2 ⟨TauCeti.memW1pLoc_iff.2
+    ⟨h.memLp_top.memLpLoc.mono_exponent le_top, D, hD, hD₁⟩, h.ae_mem⟩
+
 /-- `ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two` in dimension `d ≥ 2`. -/
 private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two_le (hd : 2 ≤ finrank ℝ E)
     (h : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ) (ha : 0 ≤ a) (haa' : a ≤ a') (hab' : a' < b')
@@ -658,19 +718,24 @@ private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two_le (hd : 2 ≤
   obtain ⟨a'', haa'', hab''⟩ := exists_between hab'
   obtain ⟨b'', hab''', hbb''⟩ := exists_between hab''
   -- The `W^{2,d/2}` norm on `a' < ‖x‖ < b'` controls the `W^{1,d}` norm on `a'' < ‖x‖ < b''`.
-  obtain ⟨ε, hε, hεO⟩ := h.memWkpLoc_one_finrank.exists_pos_forall_sphereClass_eq ha
+  have hle {O : E → Matrix n n 𝕜} (hO : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ) :
+      G.MemWkpLoc 1 (finrank ℝ E) Ω O μ :=
+    ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank one_le_two hd hO
+  obtain ⟨ε, hε, hεO⟩ := (hle h).exists_pos_forall_sphereClass_eq ha
     (haa'.trans haa''.le) hab''' (hbb''.le.trans hbb') hΩ D
-  have hsub : (shell E a' b' : Set E) ⊆ Ω :=
-    (preimage_mono (Ioo_subset_Ioo haa' hbb')).trans hΩ
-  have hcl : closure (shell E a'' b'' : Set E) ⊆ shell E a' b' :=
-    closure_preimage_norm_Ioo_subset.trans (preimage_mono (Icc_subset_Ioo haa'' hbb''))
+  have hsub : (normShell E a' b' : Set E) ⊆ Ω :=
+    (SetLike.coe_subset_coe.2 (normShell_mono haa' hbb')).trans
+      ((coe_normShell E a b).subset.trans hΩ)
+  have hcpt : IsCompact (closure (normShell E a'' b'' : Set E)) := isCompact_closure_normShell
+  have hcl : closure (normShell E a'' b'' : Set E) ⊆ normShell E a' b' :=
+    closure_normShell_subset_normShell haa'' hbb''
   obtain ⟨C₀, hC₀⟩ := TauCeti.exists_eLpNorm_finrank_le_mul_eLpNorm_add_eLpNorm (μ := μ)
-    (F := Matrix n n 𝕜) hd isCompact_closure_preimage_norm_Ioo hcl
+    (F := Matrix n n 𝕜) hd hcpt hcl
   -- The matrices carry the topology of the norm, as in the comment at the head of this section.
   obtain ⟨C₁, hC₁⟩ := TauCeti.exists_eLpNorm_finrank_le_mul_eLpNorm_add_eLpNorm (μ := μ)
     (F := @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) E _ _ (Matrix n n 𝕜)
-      PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ _ _) hd
-    isCompact_closure_preimage_norm_Ioo hcl
+      PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ _ _) hd hcpt hcl
+  simp only [coe_normShell] at hC₀ hC₁
   obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_nnreal_pos_mul_lt
     (ENNReal.coe_ne_top (r := (C₀ + C₁) * 2)) hε.ne'
   have hbound {C : ℝ≥0} (hC : C ≤ C₀ + C₁) {s t : ℝ≥0∞} (hs : s < δ) (ht : t < δ) :
@@ -679,7 +744,7 @@ private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two_le (hd : 2 ≤
     calc (C : ℝ≥0∞) * (s + t) ≤ (C₀ + C₁ : ℝ≥0) * (δ + δ) := by gcongr
       _ = δ * ((C₀ + C₁) * 2 : ℝ≥0) := by push_cast; ring
   refine ⟨δ, by exact_mod_cast hδ, fun {O' D' D₂'} hO' hD' hD₂' h₀ h₁ h₂ ↦ ?_⟩
-  exact hεO hO'.memWkpLoc_one_finrank hD'
+  exact hεO (hle hO') hD'
     ((hC₀ ((hD'.sub hD).mono hsub)).trans_lt (hbound le_self_add h₀ h₁))
     ((hC₁ ((hD₂'.sub hD₂).mono hsub)).trans_lt (hbound le_add_self h₁ h₂))
 
@@ -710,9 +775,44 @@ theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two
   have hp : (finrank ℝ E : ℝ≥0∞) < finrank ℝ E / 2 + 1 := by
     rw [hd1, Nat.cast_one, add_comm]
     exact ENNReal.lt_add_right ENNReal.one_ne_top (by simp)
-  obtain ⟨ε, hε, hεO⟩ := h.memWkpLoc_one_finrank.exists_pos_forall_sphereClass_eq_of_lt_add_one
-    hp ha haa' hab' hbb' hΩ D
-  exact ⟨ε, hε, fun hO' hD' _ h₀ h₁ _ ↦ hεO hO'.memWkpLoc_one_finrank hD' h₀ h₁⟩
+  obtain ⟨ε, hε, hεO⟩ := (h.memWkpLoc_one_of_finrank_eq_one hd1)
+    |>.exists_pos_forall_sphereClass_eq_of_lt_add_one hp ha haa' hab' hbb' hΩ D
+  exact ⟨ε, hε, fun hO' hD' _ h₀ h₁ _ ↦
+    hεO (hO'.memWkpLoc_one_of_finrank_eq_one hd1) hD' h₀ h₁⟩
+
+/-- **The class is eventually constant along critical convergence.** For `1 ≤ k ≤ d` in dimension
+`d`, let `O' i → O` in `W^{k,d/k}_loc(Ω)`, with `O` and eventually the `O' i` in `G^{k,d/k}_loc(Ω)`,
+where `Ω` contains the annulus `a < ‖x‖ < b`. Then eventually the class of `O' i` on the annulus is
+that of `O`. -/
+theorem MemWkpLoc.eventually_sphereClass_eq_of_tendstoWkpLoc {k : ℕ} (hk : 1 ≤ k)
+    (hkd : k ≤ finrank ℝ E) {ι : Type*} {l : Filter ι} {O' : ι → E → Matrix n n 𝕜}
+    (hO' : ∀ᶠ i in l, G.MemWkpLoc k (finrank ℝ E / k) Ω (O' i) μ)
+    (h : G.MemWkpLoc k (finrank ℝ E / k) Ω O μ)
+    (hlim : TendstoWkpLoc k (finrank ℝ E / k) Ω O' O l μ) (ha : 0 ≤ a)
+    (hΩ : (fun x : E ↦ ‖x‖) ⁻¹' Ioo a b ⊆ Ω) :
+    ∀ᶠ i in l, G.sphereClass a b (O' i) μ = G.sphereClass a b O μ := by
+  rcases le_or_gt b a with hba | hab
+  · simp only [sphereClass_eq_one_of_le hba, Filter.eventually_true]
+  -- The critical embedding reduces to `k = 1`.
+  have hO'₁ := hO'.mono fun _ hi ↦ hi.memWkpLoc_one_finrank hk hkd
+  have h₁ := h.memWkpLoc_one_finrank hk hkd
+  have hlim₁ : TendstoWkpLoc (0 + 1) (finrank ℝ E) Ω O' O l μ := by
+    simpa only [Nat.cast_one, div_one] using tendstoWkpLoc_critical_of_le le_rfl hk hkd hO' h hlim
+  obtain ⟨D, hD, -⟩ := (h₁.memW1pLoc le_rfl).exists_hasWeakFDerivOn
+  obtain ⟨D', hD'⟩ := Filter.skolem.1 <|
+    hO'₁.mono fun _ hi ↦ (hi.memW1pLoc le_rfl).exists_hasWeakFDerivOn
+  obtain ⟨a', haa', hab'⟩ := exists_between hab
+  obtain ⟨b', hab'', hbb'⟩ := exists_between hab'
+  obtain ⟨ε, hε, hεO⟩ := h₁.exists_pos_forall_sphereClass_eq ha haa'.le hab'' hbb'.le hΩ D
+  have hcl : closure (normShell E a' b' : Set E) ⊆ Ω :=
+    (closure_normShell_subset_normShell haa' hbb').trans ((coe_normShell E a b).subset.trans hΩ)
+  have h0 := (hlim₁.tendstoWkp isCompact_closure_normShell hcl).tendsto_eLpNorm
+  have h1 := ((hlim₁.of_hasWeakFDerivOn (hD'.mono fun _ hi ↦ hi.1) hD).tendstoWkp
+    isCompact_closure_normShell hcl).tendsto_eLpNorm
+  rw [coe_normShell] at h0 h1
+  filter_upwards [hO'₁, hD', h0.eventually_lt_const hε, h1.eventually_lt_const hε]
+    with i hi hDi hi₀ hi₁
+  exact hεO hi hDi.1 hi₀ hi₁
 
 /-- **A critical gauge transformation on the whole ball has the class of a constant map.** If
 `O ∈ G^{1,d}_loc(Ω)` and the open set `Ω` contains the ball `‖x‖ < b`, then the class of `O` on

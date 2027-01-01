@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Topology.ContinuousMap.Sigma
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # The summands of a coproduct of schemes
@@ -29,16 +30,23 @@ used to work one summand at a time:
   so are the inclusions of the two summands of a binary coproduct
   (`TauCeti.AlgebraicGeometry.isClosedImmersion_coprodInl`,
   `TauCeti.AlgebraicGeometry.isClosedImmersion_coprodInr`);
+* `TauCeti.AlgebraicGeometry.exists_basicOpen_eq_opensRange_sigmaι`: each summand is the basic open
+  of a global function;
 * `TauCeti.AlgebraicGeometry.sigmaIndex`: the locally constant summand index of a point, whose
   fibres are the summands (`TauCeti.AlgebraicGeometry.sigmaIndex_fiber`);
 * `TauCeti.AlgebraicGeometry.exists_range_subset_range_sigmaι`: a morphism from a connected scheme
   to `∐ X` lands in a single summand;
+* `TauCeti.AlgebraicGeometry.connectedComponentsSigmaEquiv`: if the summands are connected, they
+  are the connected components of `∐ X`;
 * `TauCeti.AlgebraicGeometry.locallyFinite_range_sigmaι`: the summands form a locally finite
   family;
 * `AlgebraicGeometry.isClosedImmersion_sigmaDesc`: a locally finite disjoint family of closed
   immersions gives a closed immersion from the coproduct;
 * `TauCeti.AlgebraicGeometry.isLocallyNoetherian_sigma`: a coproduct of locally Noetherian schemes
   is locally Noetherian;
+* `TauCeti.AlgebraicGeometry.comp_SpecMap_fst_eq_comp_SpecMap_snd_iff`: the two components of
+  `Spec (R × S) = Spec R ⊔ Spec S` are disjoint, so two morphisms through them agree only on the
+  empty scheme;
 * `AlgebraicGeometry.nonempty_isColimit_cofanMk_of_isPullback`: coproduct decompositions of schemes,
   with an arbitrary small index type, are stable under base change.
 -/
@@ -81,6 +89,15 @@ theorem isClopen_range_sigmaι (i : σ) : IsClopen (Set.range (Sigma.ι X i)) :=
   refine ⟨isOpen_compl_iff.mp ?_, (Sigma.ι X i).isOpenEmbedding.isOpen_range⟩
   rw [h]
   exact isOpen_iUnion fun j ↦ isOpen_iUnion fun _ ↦ (Sigma.ι X j).isOpenEmbedding.isOpen_range
+
+/-- **Each summand of a coproduct of schemes is a basic open**: it is the nonvanishing locus of some
+global function on the coproduct. -/
+theorem exists_basicOpen_eq_opensRange_sigmaι (i : σ) :
+    ∃ g : Γ(∐ X, ⊤), (∐ X).basicOpen g = (Sigma.ι X i).opensRange :=
+  (∐ X).exists_basicOpen_eq_of_isCompl
+    (W := ⟨(Set.range (Sigma.ι X i))ᶜ, (isClopen_range_sigmaι X i).compl.isOpen⟩)
+    (IsCompl.of_eq (TopologicalSpace.Opens.ext (Set.inter_compl_self _))
+      (TopologicalSpace.Opens.ext (Set.union_compl_self _)))
 
 /-- The summand chosen for a point of a summand is that summand. -/
 private theorem choose_sigmaι_jointly_surjective (i : σ) (x : X i) :
@@ -148,11 +165,38 @@ theorem exists_range_subset_range_sigmaι {W : Scheme.{u}} [ConnectedSpace W] (f
   have huniv := ((isClopen_range_sigmaι X i).preimage f.continuous).eq_univ ⟨w, y, hy⟩
   exact ⟨i, Set.range_subset_iff.mpr (Set.eq_univ_iff_forall.mp huniv)⟩
 
+/-- The connected components of a coproduct of connected schemes are its summands. -/
+noncomputable def connectedComponentsSigmaEquiv [∀ i, ConnectedSpace (X i)] :
+    ConnectedComponents ↑(∐ X) ≃ σ :=
+  ConnectedComponents.equivOfIsClopenOfIsConnected (isClopen_range_sigmaι X)
+    (fun i j hij ↦ TopologicalSpace.Opens.coe_disjoint.mpr (disjoint_opensRange_sigmaι X i j hij))
+    (Set.iUnion_eq_univ_iff.mpr (sigmaι_jointly_surjective X))
+    fun i ↦ isConnected_range (Sigma.ι X i).continuous
+
+/-- The connected component of a point of the summand `X i` corresponds to `i`. -/
+@[simp]
+theorem connectedComponentsSigmaEquiv_mk_ι [∀ i, ConnectedSpace (X i)] (i : σ) (x : X i) :
+    connectedComponentsSigmaEquiv X (.mk (Sigma.ι X i x)) = i :=
+  ConnectedComponents.equivOfIsClopenOfIsConnected_mk _ _ _ _ _ ⟨x, rfl⟩
+
 /-- A coproduct of locally Noetherian schemes is locally Noetherian: the summands form an open
 cover of it. -/
 instance isLocallyNoetherian_sigma [hX : ∀ i, IsLocallyNoetherian (X i)] :
     IsLocallyNoetherian (∐ X) :=
   (isLocallyNoetherian_iff_openCover (sigmaOpenCover X)).mpr hX
+
+/-- The two components `Spec R ⟶ Spec (R × S)` and `Spec S ⟶ Spec (R × S)` of
+`Spec (R × S) = Spec R ⊔ Spec S` are disjoint: morphisms `g : P ⟶ Spec R` and `h : P ⟶ Spec S`
+have equal composites with them exactly when `P` is empty. -/
+theorem comp_SpecMap_fst_eq_comp_SpecMap_snd_iff {R S : Type u} [CommRing R] [CommRing S]
+    {P : Scheme.{u}} (g : P ⟶ Spec (.of R)) (h : P ⟶ Spec (.of S)) :
+    g ≫ Spec.map (CommRingCat.ofHom (RingHom.fst R S)) =
+        h ≫ Spec.map (CommRingCat.ofHom (RingHom.snd R S)) ↔ IsEmpty P := by
+  -- Through `coprodSpec : Spec R ⨿ Spec S ≅ Spec (R × S)`, this is the disjointness of the
+  -- coproduct summands.
+  rw [← coprodSpec_inl, ← coprodSpec_inr, ← Category.assoc, ← Category.assoc, cancel_mono]
+  exact ⟨fun e => Scheme.isEmpty_of_commSq ⟨e⟩ (isCompl_range_inl_inr _ _).disjoint,
+    fun _ => isInitialOfIsEmpty.hom_ext _ _⟩
 
 end TauCeti.AlgebraicGeometry
 
