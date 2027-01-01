@@ -119,7 +119,7 @@ theorem unipotentRadicalDefiningIdeal_eq_augmentation_of_finite_kernel
   let _ : ConnectedSpace (PrimeSpectrum (unipotentRadical H)) :=
     geometricallyConnectedCommHopfAlgProperty.connectedSpace
       (geometricallyConnected_unipotentRadical H)
-  have hbot := HopfIdeal.augmentation_eq_bot_of_moduleFinite
+  have hbot := HopfIdeal.augmentation_eq_bot_of_isIntegral
     (k := k) (H := unipotentRadical H)
   exact (HopfIdeal.augmentation_quotient_eq_bot_iff (unipotentRadicalDefiningIdeal H)).mp hbot
 
