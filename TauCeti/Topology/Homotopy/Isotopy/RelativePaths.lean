@@ -43,8 +43,10 @@ theorem homotopic_map_symm_final_comp (Φ : AmbientIsotopy X) {f : C(X, X)} {S :
     {a b : X} (α : Path a b) (ha : a ∈ S) (hb : b ∈ S)
     (hα : α.Homotopic ((α.map f.continuous).cast (hf ha).symm (hf hb).symm)) :
     α.Homotopic ((α.map (Φ.symm.final.comp f).continuous).cast
-      (Φ.eqOn_id_symm_final_comp hf (fun x hx ↦ (Φ.final_apply x).trans (hΦ 1 hx)) ha).symm
-      (Φ.eqOn_id_symm_final_comp hf (fun x hx ↦ (Φ.final_apply x).trans (hΦ 1 hx)) hb).symm) := by
+      (Φ.eqOn_id_symm_final_comp (hf.trans fun x hx ↦
+        (hΦ 1 hx).symm.trans (Φ.final_apply x).symm) ha).symm
+      (Φ.eqOn_id_symm_final_comp (hf.trans fun x hx ↦
+        (hΦ 1 hx).symm.trans (Φ.final_apply x).symm) hb).symm) := by
   have hInv : (ContinuousMap.id X).HomotopicRel Φ.symm.final S :=
     Φ.symm.homotopicRel_id_final fun t _ hx ↦ Φ.symm_apply_eq_self_iff.2 (hΦ t hx)
   have hCorrection : f.HomotopicRel (Φ.symm.final.comp f) S := by

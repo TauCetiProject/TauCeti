@@ -82,8 +82,8 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
   `TauCeti.AmbientIsotopy.final_symm_final`: the final maps of the composite and inverse ambient
   isotopies, and that the inverse final map undoes the original on both sides.
 * `TauCeti.AmbientIsotopy.symm_final_of_final`: if `Φ_1 ∘ φ = ψ`, then `Φ⁻¹_1 ∘ ψ = φ`.
-* `TauCeti.AmbientIsotopy.eqOn_id_symm_final_comp`: postcomposition with the inverse final map
-  preserves pointwise fixation on sets fixed by the final map.
+* `TauCeti.AmbientIsotopy.eqOn_id_symm_final_comp` shows that postcomposing `f` with the
+  inverse final map fixes any set on which `f` agrees with the final map.
 * `TauCeti.AmbientIsotopy.symm_apply_apply_slice` /
   `TauCeti.AmbientIsotopy.apply_symm_apply_slice`: at every time `t`, the slices of an ambient
   isotopy and of its inverse undo each other on both sides.
@@ -483,13 +483,11 @@ theorem symm_final_of_final {φ ψ : Y → Y} (h : ∀ x, Φ.final (φ x) = ψ x
     Φ.symm.final (ψ y) = φ y := by
   rw [← h, symm_final_final]
 
-/-- If `f` and the final map of `Φ` fix `S` pointwise, so does their correction
-`Φ.symm.final.comp f`. -/
-theorem eqOn_id_symm_final_comp {f : C(Y, Y)} {S : Set Y}
-    (hf : Set.EqOn f id S) (hFinal : Set.EqOn Φ.final id S) :
-    Set.EqOn (Φ.symm.final.comp f) id S := by
-  intro x hx
-  rw [ContinuousMap.comp_apply, (hf hx).trans (hFinal hx).symm, symm_final_final, id_eq]
+/-- If `f` agrees with the final map of `Φ` on `S`, then `Φ.symm.final.comp f` fixes `S`
+pointwise. -/
+theorem eqOn_id_symm_final_comp {f : C(Y, Y)} {S : Set Y} (hf : Set.EqOn f Φ.final S) :
+    Set.EqOn (Φ.symm.final.comp f) id S :=
+  ((Function.LeftInverse.leftInvOn Φ.symm_final_final S).congr_right hf.symm).eqOn
 
 /-- An ambient isotopy whose final map fixes every point outside `K ⊆ W` maps `W` into itself
 at the final time. -/
