@@ -11,6 +11,7 @@ public import Mathlib.Topology.Covering.Deck
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Translation
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.Algebra.Group.Quotient.Compact
 
 /-!
 # Change of level as a finite quotient
@@ -25,11 +26,13 @@ the group acting effectively; it can be a proper quotient of `U / U'`, and it ne
 deck group when `X_{U'}` is disconnected.
 
 For an arbitrary `U' ≤ U` of finite index, the fibre over `[x, a]_U` is the image of
-`U / U' → X_{U'}`, `u ↦ [x, a u]_{U'}`, so it is finite with at most `[U : U']` points. Passing to
-the normal core of `U'` in `U`, the image of a closed set is the image of a finite union of
-translates of a closed set, so it is closed. Hence the level map is proper. When `U` is compact and
-`U'` is open, as for the levels of a Shimura variety, the index `[U : U']` is finite by
+`U / U' → X_{U'}`, `u ↦ [x, a u]_{U'}`, so it is finite with at most `[U : U']` points. When `U` is
+compact and `U'` is open, as for the levels of a Shimura variety, the index `[U : U']` is finite by
 `Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact`.
+
+The level map is proper as soon as `U / U'` is compact, in particular for `U'` of finite index: the
+projection `G(𝔸_{K,f})/U' → G(𝔸_{K,f})/U` is then proper, and a proper equivariant map induces a
+proper map of orbit spaces.
 
 ## Main definitions
 
@@ -47,7 +50,7 @@ translates of a closed set, so it is closed. Hence the level map is proper. When
   with at most `[U : U']` points.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.isClosedMap_levelMap`,
   `TauCeti.AdelicPoints.LocallySymmetricSpace.isProperMap_levelMap`: the level map is closed and
-  proper.
+  proper when `U / U'` is compact.
 
 ## References
 
@@ -169,47 +172,28 @@ theorem levelActionQuotientHomeomorph_mk (hU : U' ≤ U) [(U'.subgroupOf U).Norm
 
 /-! ### Properness -/
 
-/-- A normal change of level of finite index is a closed map: the target is the orbit space of a
-finite group, and the orbit map of a finite group is closed. -/
-private theorem isClosedMap_levelMap_of_normal (hU : U' ≤ U) [(U'.subgroupOf U).Normal]
-    [U'.IsFiniteRelIndex U] : IsClosedMap (levelMap (E := E) hU) := by
-  -- With the discrete topology, the finite image of `U / U'` is compact and acts continuously.
-  let : TopologicalSpace (levelAction (E := E) hU).range := ⊥
-  have : DiscreteTopology (levelAction (E := E) hU).range := ⟨rfl⟩
-  have : Finite (levelAction (E := E) hU).range := Set.finite_range (levelAction (E := E) hU)
-  have : ContinuousSMul (levelAction (E := E) hU).range (LocallySymmetricSpace E U') :=
-    ⟨continuous_prod_of_discrete_left.2 fun σ ↦
-      (Homeomorph.smul (σ : deck (levelMap (E := E) hU))).continuous⟩
-  convert (levelActionQuotientHomeomorph hU).isClosedMap.comp
-    (MulAction.isClosedMap_quotient (α := (levelAction (E := E) hU).range)) using 1
-  exact funext fun s ↦ (levelActionQuotientHomeomorph_mk hU s).symm
+/-- **A change of level is proper.** If `U / U'` is compact, for instance if `U'` has finite index
+in `U`, then `X_{U'} → X_U` is a proper map. -/
+theorem isProperMap_levelMap (hU : U' ≤ U) [CompactSpace (U ⧸ U'.subgroupOf U)] :
+    IsProperMap (levelMap (E := E) hU) := by
+  -- The level map is the map of orbit spaces induced by `E × G(𝔸_f)/U' → E × G(𝔸_f)/U`.
+  let φ := (MulActionHom.id (WithConv (H →ₐ[K] K)) (X := E)).prodMap
+    (Subgroup.quotientMapOfLEMulActionHom (WithConv (H →ₐ[K] K)) hU)
+  have hφ : levelMap (E := E) hU = φ.orbitRelQuotientMap := by
+    ext x a
+    rw [levelMap_mk, mk_def, mk_def]
+    refine .trans ?_ (φ.orbitRelQuotientMap_mk (x, a)).symm
+    simp [φ, BalancedProduct.mk]
+  rw [hφ]
+  exact φ.isProperMap_orbitRelQuotientMap
+    (isProperMap_id.prodMap (by simpa using Subgroup.isProperMap_quotientMapOfLE hU))
+    Function.surjective_id
 
-/-- **A change of level is a closed map.** If `U'` has finite index in `U`, then `X_{U'} → X_U` is
-closed. -/
-theorem isClosedMap_levelMap (hU : U' ≤ U) [U'.IsFiniteRelIndex U] :
-    IsClosedMap (levelMap (E := E) hU) := by
-  let N := (U'.subgroupOf U).normalCore.map U.subtype
-  have hNU : N ≤ U := Subgroup.map_subtype_le _
-  have hN : N.subgroupOf U = (U'.subgroupOf U).normalCore :=
-    Subgroup.comap_map_eq_self_of_injective U.subtype_injective _
-  have hNU' : N ≤ U' := fun g hg ↦ by
-    obtain ⟨u, hu, rfl⟩ := Subgroup.mem_map.1 hg
-    exact Subgroup.mem_subgroupOf.1 ((U'.subgroupOf U).normalCore_le hu)
-  have : (N.subgroupOf U).Normal := hN ▸ inferInstance
-  have : N.IsFiniteRelIndex U :=
-    Subgroup.isFiniteRelIndex_iff_finiteIndex.2 (hN ▸ inferInstance)
-  refine IsClosedMap.of_comp_surjective (isOpenQuotientMap_levelMap hNU').surjective
-    (isOpenQuotientMap_levelMap hNU').continuous ?_
-  rw [levelMap_comp_levelMap]
-  exact isClosedMap_levelMap_of_normal hNU
-
-/-- **A change of level is proper.** If `U'` has finite index in `U`, then `X_{U'} → X_U` is a
-proper map. -/
-theorem isProperMap_levelMap (hU : U' ≤ U) [U'.IsFiniteRelIndex U] :
-    IsProperMap (levelMap (E := E) hU) :=
-  isProperMap_iff_isClosedMap_and_compact_fibers.2
-    ⟨(isOpenQuotientMap_levelMap hU).continuous, isClosedMap_levelMap hU,
-      fun s ↦ (finite_preimage_levelMap hU s).isCompact⟩
+/-- **A change of level is a closed map.** If `U / U'` is compact, for instance if `U'` has finite
+index in `U`, then `X_{U'} → X_U` is closed. -/
+theorem isClosedMap_levelMap (hU : U' ≤ U) [CompactSpace (U ⧸ U'.subgroupOf U)] :
+    IsClosedMap (levelMap (E := E) hU) :=
+  (isProperMap_levelMap hU).isClosedMap
 
 end
 
