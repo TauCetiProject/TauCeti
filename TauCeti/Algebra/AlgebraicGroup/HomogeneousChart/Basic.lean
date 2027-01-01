@@ -67,6 +67,8 @@ the free-field realization of affine Kac–Moody algebras.
 * `LieSubalgebra.IsHomogeneousChart.apply_vectorField_eq_zero_of_mem` and
   `LieSubalgebra.IsHomogeneousChart.rTensor_correction_of_mem`: at a point where the chart is the
   identity of `G`, the vector field of `x ∈ 𝔭` vanishes and its correction is `x`.
+* `LieSubalgebra.IsHomogeneousChart.mem_of_vectorField_mem_ker_smul_top`: conversely, `x ∈ 𝔭` if its
+  vector field vanishes at such a point.
 
 ## References
 
@@ -353,6 +355,35 @@ theorem rTensor_correction_of_mem (hε : AlgHom.mapValue ε g = 1) {x : 𝔤} (h
         | add β γ hβ hγ => simp only [smul_add, map_add, hβ, hγ]
         | tmul b y => simp [TensorProduct.smul_tmul'] }
   simpa [χ] using hg.apply_vectorField_correction_of_mem hε hx χ
+
+include hg in
+/-- **The stabilizer of the base point is `𝔭`**: if the chart is the identity of `G` at the point
+`ε` and the vector field of `x` vanishes at `ε`, as a combination of derivations with coefficients
+in the kernel of `ε`, then `x ∈ 𝔭`. The converse direction is
+`LieSubalgebra.IsHomogeneousChart.apply_vectorField_eq_zero_of_mem`. -/
+theorem mem_of_vectorField_mem_ker_smul_top (hε : AlgHom.mapValue ε g = 1) {x : 𝔤}
+    (hx : hg.vectorField x ∈ RingHom.ker (ε : B →+* R) • (⊤ : Submodule B (Derivation R B B))) :
+    x ∈ 𝔭 := by
+  let χ : B ⊗[R] 𝔤 →ₗ[R] 𝔤 := (TensorProduct.lid R 𝔤).toLinearMap ∘ₗ ε.toLinearMap.rTensor 𝔤
+  have hχ (b : B) (z : B ⊗[R] 𝔤) : χ (b • z) = ε b • χ z := by
+    induction z with
+    | add z w hz hw => simp only [smul_add, map_add, hz, hw]
+    | tmul c y => simp [χ, TensorProduct.smul_tmul', mul_smul]
+  have h1 : χ (scalarExtensionLogDerivLinearMap g (hg.vectorField x)) = 0 := by
+    refine Submodule.smul_induction_on hx (fun b hb D _ ↦ ?_) fun D E hD hE ↦ ?_
+    · have hb' : ε b = 0 := RingHom.mem_ker.mp hb
+      rw [_root_.map_smul, hχ, hb', zero_smul]
+    · rw [map_add, map_add, hD, hE, add_zero]
+  have h2 (β : B ⊗[R] 𝔭) : χ (𝔭.incl.baseChange B β) ∈ 𝔭 := by
+    induction β with
+    | add β γ hβ hγ => rw [map_add, map_add]; exact 𝔭.add_mem hβ hγ
+    | tmul b y => simpa [χ] using 𝔭.smul_mem (ε b) y.property
+  have h := congrArg χ (hg.scalarExtensionLogDeriv_vectorField_add_correction x)
+  rw [map_add, ← scalarExtensionLogDerivLinearMap_apply, h1, zero_add] at h
+  have h3 : χ (adjointLieAut R H B g (1 ⊗ₜ x)) = x := by
+    simp [χ, rTensor_adjointLieAut, hε]
+  rw [← h3, ← h]
+  exact h2 _
 
 end BasePoint
 

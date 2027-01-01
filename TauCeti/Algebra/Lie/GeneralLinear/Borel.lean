@@ -11,6 +11,8 @@ public import Mathlib.Algebra.Lie.Solvable
 public import Mathlib.Algebra.Lie.TraceForm
 -- Private: `fin_cases` is used only inside proofs.
 import Mathlib.Tactic.FinCases
+-- Private: used only for an entry of a product with a matrix unit.
+import TauCeti.Data.Matrix.Basis
 -- Private: used only for the private coordinates on `𝔫⁺`.
 import TauCeti.LinearAlgebra.Matrix.Block.StrictlyTriangular
 
@@ -568,14 +570,11 @@ theorem lowerTriangularDiag_apply (A : lowerTriangular R n) :
 theorem lie_lie_single_apply_of_mem_lowerTriangular {A B : Matrix n n R}
     (hA : A ∈ lowerTriangular R n) (hB : B ∈ lowerTriangular R n) (i j : n) (c : R) :
     ⁅A, ⁅B, single i j c⁆⁆ i j = (A i i - A j j) * (B i i - B j j) * c := by
-  have hmid (C D : Matrix n n R) : (C * single i j c * D) i j = C i i * c * D j j := by
-    rw [Matrix.mul_assoc, Matrix.mul_apply, Finset.sum_eq_single i (by simp +contextual) (by simp)]
-    simp [mul_assoc]
   have h1 := congrFun (IsLowerTriangular.diag_mul hA hB) i
   have h2 := congrFun (IsLowerTriangular.diag_mul hB hA) j
   simp only [Matrix.diag_apply, Pi.mul_apply] at h1 h2
   simp only [LieRing.of_associative_ring_bracket, mul_sub, sub_mul, Matrix.sub_apply,
-    ← Matrix.mul_assoc, hmid, mul_single_apply_same, h1]
+    ← Matrix.mul_assoc, mul_single_mul_apply, mul_single_apply_same, h1]
   rw [Matrix.mul_assoc, single_mul_apply_same, h2]
   ring
 
@@ -606,23 +605,27 @@ theorem traceForm_quotient_eq_sum_of_mem_iff_mem_lowerTriangular {L : Type*} [Li
     ⟨e.symm (.of fun i j => if h : i < j then u ⟨(i, j), h⟩ else 0), funext fun i => by
       rw [hf, LieEquiv.apply_symm_apply, Matrix.of_apply, dite_eq_left i.property]⟩
   let q : (L ⧸ 𝔭.toLieSubmodule) ≃ₗ[R] {p : n × n // p.1 < p.2} → R :=
-    .ofBijective (𝔭.toSubmodule.liftQ f hker.ge)
-      ⟨LinearMap.ker_eq_bot.mp (Submodule.ker_liftQ_eq_bot _ _ _ hker.le),
-        fun u => (hsurj u).imp' _ fun v hv => (Submodule.liftQ_apply _ _ v).trans hv⟩
-  have hq (v : L) : q (LieSubmodule.Quotient.mk' 𝔭.toLieSubmodule v) = f v :=
-    𝔭.toSubmodule.liftQ_apply f (h := hker.ge) v
-  have hqs (i) : Module.Basis.ofEquivFun q i =
-      LieSubmodule.Quotient.mk' 𝔭.toLieSubmodule (e.symm (single i.val.1 i.val.2 1)) :=
-    q.injective <| by rw [Module.Basis.coe_ofEquivFun, LinearEquiv.apply_symm_apply, hq, hsingle]
-  rw [LieModule.traceForm_apply_apply,
-    LinearMap.trace_eq_matrix_trace R (Module.Basis.ofEquivFun q), Matrix.trace]
+    (Submodule.quotEquivOfEq _ _ ((LieSubalgebra.coe_toLieSubmodule 𝔭).trans hker.symm)).trans
+      (f.quotKerEquivOfSurjective hsurj)
+  have hq (v : L) : q (LieSubmodule.Quotient.mk v) = f v := by
+    rw [LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+      LinearMap.quotKerEquivOfSurjective_apply_mk]
+  let b := Module.Basis.ofEquivFun q
+  have hb (i) : b i = LieSubmodule.Quotient.mk (e.symm (single i.val.1 i.val.2 1)) :=
+    q.injective <| by simp [b, hq, hsingle]
+  -- `𝔭` acts on the quotient by the bracket of matrices
+  have hmk (z : 𝔭) (v : L) : ⁅z, (LieSubmodule.Quotient.mk v : L ⧸ 𝔭.toLieSubmodule)⁆ =
+      LieSubmodule.Quotient.mk ⁅(z : L), v⁆ :=
+    ((LieSubmodule.Quotient.mk' 𝔭.toLieSubmodule).map_lie z v).symm
+  have hact (v : L) (i) : q ⁅x, ⁅y, (LieSubmodule.Quotient.mk v : L ⧸ 𝔭.toLieSubmodule)⁆⁆ i =
+      ⁅e x, ⁅e y, e v⁆⁆ i.val.1 i.val.2 := by
+    simp [hmk, hq, hf, LieEquiv.map_lie]
+  rw [LieModule.traceForm_apply_apply, LinearMap.trace_eq_matrix_trace R b, Matrix.trace]
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, hqs, Module.Basis.ofEquivFun_repr_apply,
-    LinearMap.comp_apply, LieModule.toEnd_apply_apply, LieModule.toEnd_apply_apply,
-    ← LieModuleHom.map_lie, ← LieModuleHom.map_lie, hq, hf, LieSubalgebra.coe_bracket_of_module,
-    LieSubalgebra.coe_bracket_of_module, LieEquiv.map_lie, LieEquiv.map_lie,
-    LieEquiv.apply_symm_apply, lie_lie_single_apply_of_mem_lowerTriangular
-      ((h𝔭 _).mp x.property) ((h𝔭 _).mp y.property), mul_one]
+  have h := hact (e.symm (single i.val.1 i.val.2 1)) i
+  rw [LieEquiv.apply_symm_apply, lie_lie_single_apply_of_mem_lowerTriangular
+    ((h𝔭 _).mp x.property) ((h𝔭 _).mp y.property), mul_one] at h
+  simpa [LinearMap.toMatrix_apply, hb, b] using h
 
 /-! ### Nilpotence and solvability -/
 

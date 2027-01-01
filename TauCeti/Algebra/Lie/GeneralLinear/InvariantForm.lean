@@ -57,14 +57,8 @@ theorem apply_single_single_eq_zero (hΦ : Φ.lieInvariant (Matrix n n R)) {i j 
           Φ (Matrix.single i j r) (Matrix.single k l s) = 0 := by
       have hD (i j : n) (r : R) : ⁅Matrix.single a a (1 : R), Matrix.single i j r⁆ =
           ((if a = i then 1 else 0) - if a = j then 1 else 0 : R) • Matrix.single i j r := by
-        rw [LieRing.of_associative_ring_bracket, sub_smul]
-        congr 1
-        · split_ifs with h
-          · simp [h]
-          · simp [h]
-        · split_ifs with h
-          · simp [h]
-          · simp [Ne.symm h]
+        rw [lie_single_of_mem_diagonalCartan (single_self_mem_diagonalCartan a 1)]
+        simp [Matrix.single_apply]
       have := hΦ (Matrix.single a a 1) (Matrix.single i j r) (Matrix.single k l s)
       rw [hD, hD, map_smul, map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul] at this
       rw [add_mul, this, neg_add_cancel]

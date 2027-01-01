@@ -36,9 +36,12 @@ product expansion of the fields of `𝔫`, which need no correction, with the ot
 `𝔫` acts simply transitively, these contractions define a unique one-form `φ y`
 (`TauCeti.CurrentAlgebra.IsTriangularFrame.oneForm`).
 
-**The shifted level.** With this one-form the operator product expansion holds for all pairs of
-elements of `L` as soon as its double pole is correct at the origin of the affine space. Suppose
-that a Lie subalgebra `𝔭` complementary to `𝔫` fixes the origin. The double contraction of the
+**The shifted level.** Suppose that the additive groups of `R` and of the space of states are
+torsion-free. With this one-form the operator product expansion then holds for all pairs of elements
+of `L` as soon as its double pole is correct at the origin of the affine space: the errors of the
+double poles generate an ideal of `O` stable under all derivations, and over a ring with
+torsion-free additive group such an ideal is zero if its elements vanish at the origin. Let `𝔭` be
+the stabilizer of the origin, a Lie subalgebra complementary to `𝔫`. The double contraction of the
 fields of `y, z ∈ 𝔭` at the origin is the trace form `tr_{L/𝔭} (ad y ad z)`
 (`TauCeti.CurrentAlgebra.IsTriangularFrame.constantCoeff_doubleContraction`), so the condition is
 that the levels of the two currents differ by this trace form. For a Borel subalgebra `𝔭` with
@@ -60,8 +63,10 @@ By the universal property of the affine vertex algebra of `L`
 
 * `TauCeti.CurrentAlgebra.IsTriangularFrame.constantCoeff_doubleContraction`: the double
   contraction at the origin is the trace form of `𝔭` on `L ⧸ 𝔭`.
+* `TauCeti.CurrentAlgebra.IsTriangularFrame.isCompl_of_forall_mem_iff`: the stabilizer of the origin
+  is complementary to `𝔫`.
 * `TauCeti.CurrentAlgebra.IsTriangularFrame.isAffineCurrentMap_wakimotoCurrent`: the states
-  `ρ x + φ x + c x` are affine currents.
+  `ρ x + φ x + c x` are affine currents, over a ring with torsion-free additive group.
 
 ## References
 
@@ -239,40 +244,58 @@ private theorem bijective_originValue [Finite ι] (h : IsTriangularFrame ρ 𝔫
     refine ⟨e t, funext fun i ↦ ?_⟩
     simpa [ht] using hv t i
 
-/-- **The double contraction at the origin.** If the Lie subalgebra `𝔭` is complementary to a
-triangular frame and fixes the origin, then the double contraction of the fields of two elements of
-`𝔭` has at the origin the value of the trace form of `𝔭` on `L ⧸ 𝔭`, the tangent space at the
-origin. -/
+omit [Fintype ι] in
+/-- The stabilizer `𝔭` of the origin, formed by the elements whose fields vanish there, is
+complementary to a triangular frame. -/
+theorem isCompl_of_forall_mem_iff [Finite ι] (h : IsTriangularFrame ρ 𝔫)
+    (h𝔭 : ∀ x, x ∈ 𝔭 ↔ ∀ i, constantCoeff (ρ x (X i)) = 0) :
+    IsCompl 𝔫.toSubmodule 𝔭.toSubmodule := by
+  have hv := bijective_originValue h
+  refine ⟨Submodule.disjoint_def.mpr fun x hx hx' ↦ ?_,
+    codisjoint_iff.mpr (top_le_iff.mp fun x _ ↦ Submodule.mem_sup.mpr ?_)⟩
+  · have h0 := (injective_iff_map_eq_zero _).mp hv.1 ⟨x, hx⟩ (funext ((h𝔭 x).mp hx'))
+    exact congrArg Subtype.val h0
+  · obtain ⟨n, hn⟩ := hv.2 (originValue ρ x)
+    refine ⟨n, n.property, x - n, (h𝔭 _).mpr fun i ↦ ?_, add_sub_cancel _ _⟩
+    rw [← originValue_apply, map_sub, ← hn, LinearMap.comp_apply, Submodule.subtype_apply,
+      sub_self, Pi.zero_apply]
+
+/-- **The double contraction at the origin.** If the Lie subalgebra `𝔭` is the stabilizer of the
+origin, then the double contraction of the fields of two elements of `𝔭` has at the origin the value
+of the trace form of `𝔭` on `L ⧸ 𝔭`, the tangent space at the origin. -/
 theorem constantCoeff_doubleContraction (h : IsTriangularFrame ρ 𝔫)
-    (hc : IsCompl 𝔫.toSubmodule 𝔭.toSubmodule)
-    (h𝔭 : ∀ x ∈ 𝔭, ∀ i, constantCoeff (ρ x (X i)) = 0) (x y : 𝔭) :
+    (h𝔭 : ∀ x, x ∈ 𝔭 ↔ ∀ i, constantCoeff (ρ x (X i)) = 0) (x y : 𝔭) :
     constantCoeff ((ρ x).doubleContraction (ρ y)) =
       LieModule.traceForm R 𝔭 (L ⧸ 𝔭.toLieSubmodule) x y := by
   classical
-  let V : (L ⧸ 𝔭.toLieSubmodule) →ₗ[R] ι → R :=
-    𝔭.toSubmodule.liftQ (originValue ρ) fun z hz ↦ funext (h𝔭 z hz)
-  have hVmk (v : L) : V (LieSubmodule.Quotient.mk' 𝔭.toLieSubmodule v) = originValue ρ v :=
-    𝔭.toSubmodule.liftQ_apply (originValue ρ) v
-  have hV : Function.Bijective V := by
-    let q := LieSubmodule.quotientEquivOfIsCompl 𝔭.toLieSubmodule 𝔫.toSubmodule hc.symm
-    have hq (z : 𝔫.toSubmodule) : q.symm z = LieSubmodule.Quotient.mk' _ (z : L) :=
-      LieSubmodule.quotientEquivOfIsCompl_symm_apply _ _ _ z
-    have h2 : V ∘ q.symm = originValue ρ ∘ₗ 𝔫.toSubmodule.subtype := by
-      funext z
-      rw [Function.comp_apply, hq, hVmk, LinearMap.comp_apply, Submodule.subtype_apply]
-    exact (Function.Bijective.of_comp_iff _ q.symm.bijective).mp (h2 ▸ bijective_originValue h)
-  let E := LinearEquiv.ofBijective V hV
+  have hc := h.isCompl_of_forall_mem_iff h𝔭
+  have hc' : IsCompl 𝔭.toLieSubmodule.toSubmodule 𝔫.toSubmodule := by
+    rw [LieSubalgebra.coe_toLieSubmodule]; exact hc.symm
+  -- the quotient `L ⧸ 𝔭` is the tangent space at the origin, by the values of the fields there
+  let E : (L ⧸ 𝔭.toLieSubmodule) ≃ₗ[R] ι → R :=
+    (LieSubmodule.quotientEquivOfIsCompl 𝔭.toLieSubmodule 𝔫.toSubmodule hc').trans
+      (.ofBijective _ (bijective_originValue h))
+  have hE (v : L) : E (LieSubmodule.Quotient.mk v) = originValue ρ v := by
+    rw [LinearEquiv.trans_apply, LieSubmodule.quotientEquivOfIsCompl_apply_mk,
+      LinearEquiv.ofBijective_apply, LinearMap.comp_apply, Submodule.subtype_apply, ← sub_eq_zero,
+      ← map_sub]
+    refine funext ((h𝔭 _).mp ((LieSubalgebra.mem_toLieSubmodule _).mp
+      ((Submodule.projectionOnto_apply_eq_zero_iff hc'.symm).mp ?_)))
+    rw [map_sub, Submodule.projectionOnto_apply_left, sub_self]
+  have hmk (z : 𝔭) (v : L) : ⁅z, (LieSubmodule.Quotient.mk v : L ⧸ 𝔭.toLieSubmodule)⁆ =
+      LieSubmodule.Quotient.mk ⁅(z : L), v⁆ :=
+    ((LieSubmodule.Quotient.mk' 𝔭.toLieSubmodule).map_lie z v).symm
   let J (D : 𝒟) : (ι → R) →ₗ[R] ι → R := (D.jacobianMatrix.map constantCoeff).mulVecLin
   have hJ (z : 𝔭) : E.conj (LieModule.toEnd R 𝔭 (L ⧸ 𝔭.toLieSubmodule) z) = -J (ρ z) := by
     refine LinearMap.ext fun u ↦ ?_
     obtain ⟨q, rfl⟩ := E.surjective u
     obtain ⟨v, rfl⟩ := LieSubmodule.Quotient.surjective_mk' _ q
-    rw [LinearEquiv.conj_apply_apply, E.symm_apply_apply, LieModule.toEnd_apply_apply,
-      ← LieModuleHom.map_lie, LinearEquiv.ofBijective_apply, LinearEquiv.ofBijective_apply, hVmk,
-      hVmk, LieSubalgebra.coe_bracket_of_module]
+    rw [LieSubmodule.Quotient.mk'_apply, LinearEquiv.conj_apply_apply, E.symm_apply_apply,
+      LieModule.toEnd_apply_apply, hmk, hE, hE]
+    have hz := (h𝔭 z).mp z.property
     ext i
     simp [J, originValue_apply, Derivation.commutator_apply, Matrix.mulVec,
-      dotProduct, derivation_apply_eq_sum (ρ z) (ρ v (X i)), h𝔭 z z.property,
+      dotProduct, derivation_apply_eq_sum (ρ z) (ρ v (X i)), hz,
       derivation_apply_eq_sum (ρ v) (ρ z (X i))]
   rw [LieModule.traceForm_apply_apply, ← LinearMap.trace_conj' _ E, LinearEquiv.conj_comp, hJ, hJ,
     LinearMap.neg_comp, LinearMap.comp_neg, neg_neg, ← Matrix.mulVecLin_mul,
@@ -369,9 +392,7 @@ private theorem formDefect_add_swap (h : IsTriangularFrame ρ 𝔫) (hΨs : Ψ.I
   abel
 
 /-- **The defects vanish** as soon as the constant coefficients of the defect of the double poles
-do. The defect `F` of the simple poles vanishes on `𝔫` by triangularity. Then `apply_pairingDefect`
-shows first that `F(n, y) = 0` for `n ∈ 𝔫`, and then that the defects of the double poles generate
-an ideal stable under `𝔫`, hence under all derivations; such an ideal is generated by constants. -/
+do, if the additive group of `R` is torsion-free. -/
 private theorem pairingDefect_eq_zero_and_formDefect_eq_zero [HasUniqueDiv R]
     (h : IsTriangularFrame ρ 𝔫)
     (hΦ : Φ.lieInvariant L) (hΨ : Ψ.lieInvariant 𝔟) (hΨs : Ψ.IsSymm)
@@ -383,6 +404,8 @@ private theorem pairingDefect_eq_zero_and_formDefect_eq_zero [HasUniqueDiv R]
   have key := apply_pairingDefect (φ := h.oneForm Φ) hΦ hΨ hΨs hc
   have hφ {n : L} (hn : n ∈ 𝔫) : h.oneForm Φ n = 0 := h.oneForm_eq_zero hΦ𝔫 hn
   have hP {n : L} (hn : n ∈ 𝔫) (z : L) := h.pairingDefect_eq_zero_of_mem (Ψ := Ψ) hΦ𝔫 hc𝔫 hn z
+  -- the defect of the simple poles vanishes on `𝔫` by triangularity, hence, by `key`, if one of the
+  -- arguments is in `𝔫`
   have hF {n n' : L} (hn : n ∈ 𝔫) (hn' : n' ∈ 𝔫) : formDefect ρ (h.oneForm Φ) c Ψ n n' = 0 := by
     simp [formDefect, hφ hn, hφ hn', hφ (𝔫.lie_mem hn hn'), hc𝔫 n hn,
       h.doubleContractionForm_eq_zero hn hn']
@@ -391,6 +414,8 @@ private theorem pairingDefect_eq_zero_and_formDefect_eq_zero [HasUniqueDiv R]
       have := key n n' z
       rw [hP hn', hP (𝔫.lie_mem hn hn'), hP hn', hF hn hn'] at this
       simpa using this.symm
+  -- by `key`, the defects of the double poles generate an ideal stable under `𝔫`, which is zero
+  -- because its elements have constant coefficient zero
   have hP0 (y z : L) : pairingDefect ρ (h.oneForm Φ) c Φ Ψ y z = 0 := by
     have hJ : Ideal.span (Set.range fun p : L × L ↦
         pairingDefect ρ (h.oneForm Φ) c Φ Ψ p.1 p.2) = ⊥ := by
@@ -438,15 +463,15 @@ variable [HasUniqueDiv R] [HasUniqueDiv (MvPolynomial (ι × (ℕ ⊕ ℕ)) R �
   {B : FormalVertexAxioms R W} {j : 𝔟 →ₗ[R] W} {c : L →ₗ[R] MvPolynomial ι R ⊗[R] 𝔟}
 
 /-- **The Wakimoto currents are affine currents.** Let `ρ` be an action of `L` by polynomial vector
-fields with a triangular frame `𝔫`, and let `𝔭` be a complementary Lie subalgebra which fixes the
-origin. Let `c` be a correction of `ρ`, vanishing on `𝔫`, with values in affine currents `j` for the
-form `Ψ` at the central value `b`. Let `Φ` be an invariant symmetric form on `L` which vanishes on
-`𝔫`. If at the origin `a Φ` is on `𝔭` the sum of the trace form of `𝔭` on `L ⧸ 𝔭` and of
-`b Ψ(c, c)`, then the states `ρ x + φ x + c x` are affine currents for `Φ` at the central
-value `a`. -/
+fields with a triangular frame `𝔫`, and let `𝔭` be the stabilizer of the origin. Let `c` be a
+correction of `ρ`, vanishing on `𝔫`, with values in affine currents `j` for the form `Ψ` at the
+central value `b`. Let `Φ` be an invariant symmetric form on `L` which vanishes on `𝔫`. If at
+the origin `a Φ` is on `𝔭` the sum of the trace form of `𝔭` on `L ⧸ 𝔭` and of `b Ψ(c, c)`, then the
+states `ρ x + φ x + c x` are affine currents for `Φ` at the central value `a`. The additive groups
+of `R` and of the space `F ⊗ W` of states are assumed to be torsion-free; for `R` this is what
+allows the condition to be checked only at the origin. -/
 theorem isAffineCurrentMap_wakimotoCurrent (h : IsTriangularFrame ρ 𝔫)
-    (hj : IsAffineCurrentMap Ψ b B j) (h𝔫𝔭 : IsCompl 𝔫.toSubmodule 𝔭.toSubmodule)
-    (h𝔭 : ∀ x ∈ 𝔭, ∀ i, constantCoeff (ρ x (X i)) = 0)
+    (hj : IsAffineCurrentMap Ψ b B j) (h𝔭 : ∀ x, x ∈ 𝔭 ↔ ∀ i, constantCoeff (ρ x (X i)) = 0)
     (hΦ : (a • Φ).lieInvariant L) (hΦs : (a • Φ).IsSymm) (hΨ : (b • Ψ).lieInvariant 𝔟)
     (hΨs : (b • Ψ).IsSymm) (hc : ∀ x y, c ⁅x, y⁆ =
       (ρ x).toLinearMap.rTensor 𝔟 (c y) - (ρ y).toLinearMap.rTensor 𝔟 (c x) + ⁅c x, c y⁆)
@@ -455,6 +480,7 @@ theorem isAffineCurrentMap_wakimotoCurrent (h : IsTriangularFrame ρ 𝔫)
       b * constantCoeff (Ψ.baseChange O (c x) (c y))) :
     IsAffineCurrentMap Φ a ((formalVertexAxioms (ι := ι)).tensorProduct B)
       (h.wakimotoCurrent B j c Φ a) := by
+  have h𝔫𝔭 := h.isCompl_of_forall_mem_iff h𝔭
   have hb : (b • Ψ).baseChange O = b • Ψ.baseChange O := by
     ext x y; simp [smul_eq_C_mul]
   have hΦ𝔫' : ∀ x ∈ 𝔫, ∀ y ∈ 𝔫, (a • Φ) x y = 0 := by simpa using hΦ𝔫
@@ -464,12 +490,12 @@ theorem isAffineCurrentMap_wakimotoCurrent (h : IsTriangularFrame ρ 𝔫)
   -- the contractions with the fields of `𝔭` vanish at the origin
   have h𝔭' (x : 𝔭) (ω : Ω[O⁄R]) : constantCoeff ((ρ x).liftKaehlerDifferential ω) = 0 :=
     RingHom.mem_ker.mp <| (ρ x).liftKaehlerDifferential_mem_of_forall_X_mem
-      (fun i ↦ RingHom.mem_ker.mpr (h𝔭 x x.property i)) ω
+      (fun i ↦ RingHom.mem_ker.mpr ((h𝔭 x).mp x.property i)) ω
   have hlevel' (x y : 𝔭) : constantCoeff
       (pairingDefect ρ (h.oneForm (a • Φ)) c (a • Φ) (b • Ψ) x y) = 0 := by
     have := hlevel x y
     simp only [pairingDefect, map_add, map_sub, constantCoeff_C, h𝔭' x, h𝔭' y,
-      h.constantCoeff_doubleContraction h𝔫𝔭 h𝔭, hb, LinearMap.smul_apply, smul_eq_mul, this,
+      h.constantCoeff_doubleContraction h𝔭, hb, LinearMap.smul_apply, smul_eq_mul, this,
       smul_eq_C_mul, map_mul]
     ring
   have h0 (x y : L) : constantCoeff
