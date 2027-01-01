@@ -67,6 +67,8 @@ descends, so that every vertex is joined to the minimum by a descending path.
 * `TauCeti.Toric.IsDelzant.exists_activeSet_edgeEnd_eq_insert`: one facet is exchanged along an
   edge.
 * `TauCeti.Toric.IsDelzant.eq_edgeEnd_iff`: the endpoint of an edge, characterized.
+* `TauCeti.Toric.IsDelzant.add_edgeBasis_mem_facetPolyhedron`: with integral support constants,
+  `v + ε_j` lies in the polytope.
 * `TauCeti.Toric.IsDelzant.basis_repr_eq_neg_one_of_mem_activeSet_edgeEnd`,
   `TauCeti.Toric.IsDelzant.add_eq_sum_of_mem_activeSet_edgeEnd`: the wall relation.
 * `TauCeti.Toric.IsDelzant.edgeGraph_adj_iff`,
@@ -446,6 +448,41 @@ theorem add_eq_sum_of_mem_activeSet_edgeEnd [DecidableEq ι]
     neg_one_zsmul]
   simp only [hv.basis_apply]
   abel
+
+end IsDelzant
+
+/-! ### The first lattice point on an edge -/
+
+namespace IsDelzant
+
+variable {k : ι → ℤ} (hΔ : IsDelzant i u fun j ↦ (k j : ℝ)) (hi : IsIntegralLattice i)
+  {v : (facetPolyhedron i u fun j ↦ (k j : ℝ)).extremePoints ℝ}
+  {j : activeSet (facetPairing i u) (fun j ↦ (k j : ℝ)) v}
+
+/-- **The first lattice point on an edge.** For a Delzant polytope with integral support constants,
+the point `v + ε_j` one edge vector along the edge leaving the vertex `v` off the facet `j` lies in
+the polytope: the endpoint of the edge is the lattice point `v + t ε_j` with `t` a positive
+integer. -/
+theorem add_edgeBasis_mem_facetPolyhedron :
+    (v : StrongDual ℝ V) + (hΔ.isSmoothVertex v v.property).edgeBasis hi j ∈
+      facetPolyhedron i u fun j ↦ (k j : ℝ) := by
+  set w := hΔ.edgeEnd hi v j
+  -- The endpoint `w = v + t ε_j` is a lattice point, so `t` is a positive integer.
+  obtain ⟨n, hn⟩ := (hΔ.isSmoothVertex _ w.property).exists_realCharacter_eq hi
+  have ht : 1 ≤ (w : StrongDual ℝ V) (i (u j)) - k j := by
+    have h := hΔ.lt_apply_edgeEnd hi (v := v) (j := j)
+    rw [hi.apply_eq_of_realCharacter_eq hn] at h ⊢
+    have h' : k j + 1 ≤ n (u j) := Int.cast_lt.1 h
+    rw [le_sub_iff_add_le']
+    exact_mod_cast h'
+  set t := (w : StrongDual ℝ V) (i (u j)) - k j
+  refine facetFace_subset_facetPolyhedron
+    (activeSet (facetPairing i u) (fun j ↦ (k j : ℝ)) v \ {(j : ι)}) ?_
+  rw [hΔ.facetFace_sdiff_singleton_eq_segment hi, segment_eq_image']
+  refine ⟨t⁻¹, ⟨inv_nonneg.2 (zero_le_one.trans ht), inv_le_one_of_one_le₀ ht⟩, ?_⟩
+  dsimp only
+  rw [sub_eq_of_eq_add' (hΔ.coe_edgeEnd_eq_add_smul hi (v := v) (j := j)), smul_smul,
+    inv_mul_cancel₀ (zero_lt_one.trans_le ht).ne', one_smul]
 
 end IsDelzant
 

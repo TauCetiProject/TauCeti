@@ -52,6 +52,10 @@ change the exponent. So the theorem on Fredholm operators with a common restrict
   `TauCeti.ConformalSobolev.IsCauchyRiemannField.isFredholm_and_index_eq_of_H1` and
   `TauCeti.ConformalSobolev.IsCauchyRiemannField.surjective_iff_of_H1`: the same three theorems from
   the realization of `W^{1,2}` by conformal jets.
+* `TauCeti.ConformalSobolev.IsCauchyRiemannField.surjective_coprod_iff` and
+  `TauCeti.ConformalSobolev.IsCauchyRiemannField.surjective_coprod_iff_of_H1`: surjectivity of the
+  extended operators `(ξ, μ) ↦ D ξ + S μ` with a space of parameters `μ` does not depend on the
+  exponent either.
 
 ## References
 
@@ -193,6 +197,24 @@ private theorem exists_interSnd_eq (hρ : IsWeight U ρ) (hM : MemLp M ∞ (area
   exact ⟨⟨(⟨hx2.toLp _, hx.toLp_mem_W1p hρ hτ ENNReal.ofNat_ne_top hx2⟩, x),
     mem_lebesgue_restrict_inter_iff.2 hx2.coeFn_toLp⟩, CompatibleCouple.interSnd_apply _ _⟩
 
+/-- If the operator on `W^{1,2}` is Fredholm, the operator on `W^{1,p}` has closed range, and a jet
+in `W^{1,p}` with image in `L²` is a common jet. -/
+private theorem IsCauchyRiemannField.isClosed_range_and_exists_interSnd_eq
+    (hM : IsCauchyRiemannField U ρ J M) (hρ : HasBoundedGeometry U ρ) (hτ : IsHeight U ρ τ)
+    (hp : 2 ≤ p) (hpt : p ≠ ∞) [Fact (1 ≤ p)]
+    (hF : IsFredholm ((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL)) :
+    IsClosed (((jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL).range :
+        Set (Lp V p (areaMeasure U ρ))) ∧
+      ∀ (x : W1p V U ρ p) (y : (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).inter),
+        (jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL x =
+          (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).interSnd y →
+        ∃ x₀, ((CompatibleCouple.lebesgue ℝ (V × V × V) (areaMeasure U ρ) 2 p).restrict
+          (W1p V U ρ 2) (W1p V U ρ p)).interSnd x₀ = x := by
+  obtain ⟨K, hKU, hK, C₂, hC₂, hE⟩ :=
+    hτ.exists_eLpNorm_le_of_isFredholm ENNReal.ofNat_ne_top hρ.isWeight hM.memLp hF
+  exact ⟨hM.isClosed_range hρ hτ hp hpt hKU hK hC₂ hE,
+    exists_interSnd_eq hρ.isWeight hM.memLp hτ hp hKU hK hC₂ hE⟩
+
 /-- **The kernel and the cokernel do not depend on the exponent.** Let `M` be a Cauchy–Riemann field
 over a weight `ρ` of bounded geometry with a height function, and `2 ≤ p < ∞`. If the first-order
 operator of `M` is Fredholm from `W^{1,2}_0(U, V)` to `L²(U, V)`, for the norms of the metric
@@ -207,10 +229,7 @@ theorem IsCauchyRiemannField.isFredholm_and_finrank_eq (hM : IsCauchyRiemannFiel
     IsFredholm D ∧ Module.finrank ℝ D.ker = Module.finrank ℝ D₂.ker ∧
       Module.finrank ℝ (Lp V p (areaMeasure U ρ) ⧸ D.range) =
         Module.finrank ℝ (Lp V 2 (areaMeasure U ρ) ⧸ D₂.range) := by
-  have hw := hρ.isWeight
-  obtain ⟨K, hKU, hK, C₂, hC₂, hE⟩ :=
-    hτ.exists_eLpNorm_le_of_isFredholm ENNReal.ofNat_ne_top hw hM.memLp hF
-  have hcl := hM.isClosed_range hρ hτ hp hpt hKU hK hC₂ hE
+  obtain ⟨hcl, hreg⟩ := hM.isClosed_range_and_exists_interSnd_eq hρ hτ hp hpt hF
   let D := (CompatibleCouple.lebesgue ℝ (V × V × V) (areaMeasure U ρ) 2 p).restrict
     (W1p V U ρ 2) (W1p V U ρ p)
   let C := CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p
@@ -222,8 +241,7 @@ theorem IsCauchyRiemannField.isFredholm_and_finrank_eq (hM : IsCauchyRiemannFiel
     (jetOperator_comp_subtypeL_interFst M) D.interFst_injective
     C.interFst_injective hC.denseRange_interFst (hM.exists_interFst_eq hρ hτ hp hpt)
     (jetOperator_comp_subtypeL_interSnd M) D.interSnd_injective
-    C.interSnd_injective hC.denseRange_interSnd
-    (exists_interSnd_eq hw hM.memLp hτ hp hKU hK hC₂ hE)
+    C.interSnd_injective hC.denseRange_interSnd hreg
 
 /-- **The Fredholm index does not depend on the exponent.** Let `M` be a Cauchy–Riemann field over a
 weight `ρ` of bounded geometry with a height function, and `2 ≤ p < ∞`. If the first-order operator
@@ -253,6 +271,41 @@ theorem IsCauchyRiemannField.surjective_iff (hM : IsCauchyRiemannField U ρ J M)
   have := h.finite_coker
   have := hF.finite_coker
   exact LinearMap.surjective_iff_of_finrank_coker_eq hcoker
+
+/-- **Surjectivity of extended operators does not depend on the exponent.** Let `M` be a
+Cauchy–Riemann field over a weight `ρ` of bounded geometry with a height function, whose first-order
+operator `D₂` is Fredholm from `W^{1,2}_0(U, V)` to `L²(U, V)`, and let `2 ≤ p < ∞`. Let `P` be a
+space of parameters and let `S₂ : P → L²(U, V)` and `S : P → Lᵖ(U, V)` be operators for which
+`S₂ μ` and `S μ` are the same function for every `μ`. Then `(ξ, μ) ↦ D₂ ξ + S₂ μ` is onto `L²(U, V)`
+if and only if `(ξ, μ) ↦ D ξ + S μ`, for the first-order operator `D` of `M` on `W^{1,p}_0(U, V)`,
+is onto `Lᵖ(U, V)`. -/
+theorem IsCauchyRiemannField.surjective_coprod_iff {P : Type*} [TopologicalSpace P]
+    [AddCommGroup P] [Module ℝ P] (hM : IsCauchyRiemannField U ρ J M)
+    (hρ : HasBoundedGeometry U ρ) (hτ : IsHeight U ρ τ) (hp : 2 ≤ p) (hpt : p ≠ ∞)
+    [Fact (1 ≤ p)]
+    (hF : IsFredholm ((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL))
+    {S₂ : P →L[ℝ] Lp V 2 (areaMeasure U ρ)} {S : P →L[ℝ] Lp V p (areaMeasure U ρ)}
+    (hS : ∀ μ, S₂ μ =ᵐ[areaMeasure U ρ] S μ) :
+    Function.Surjective
+        (((jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL).coprod S) ↔
+      Function.Surjective
+        (((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL).coprod S₂) := by
+  obtain ⟨hcl, hreg⟩ := hM.isClosed_range_and_exists_interSnd_eq hρ hτ hp hpt hF
+  let D := (CompatibleCouple.lebesgue ℝ (V × V × V) (areaMeasure U ρ) 2 p).restrict
+    (W1p V U ρ 2) (W1p V U ρ p)
+  let C := CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p
+  have hC : C.IsRegular := CompatibleCouple.isRegular_lebesgue ENNReal.ofNat_ne_top hpt
+  exact hF.surjective_coprod_iff_of_regularity (E₀ := D.inter) (F₀ := C.inter)
+    (T₀ := (jetOperatorInter (W1p V U ρ 2) (W1p V U ρ p) M).toLinearMap)
+    (i₁ := D.interFst.toLinearMap) (i₂ := D.interSnd.toLinearMap)
+    (j₁ := C.interFst.toLinearMap) (j₂ := C.interSnd.toLinearMap)
+    (S₁ := S₂) (S₂ := S) hcl
+    (jetOperator_comp_subtypeL_interFst M)
+    C.interFst_injective hC.denseRange_interFst (hM.exists_interFst_eq hρ hτ hp hpt)
+    (jetOperator_comp_subtypeL_interSnd M)
+    C.interSnd_injective hC.denseRange_interSnd hreg
+    fun μ ↦ ⟨⟨(S₂ μ, S μ), CompatibleCouple.mem_lebesgue_inter_iff.2 (hS μ)⟩,
+      CompatibleCouple.interFst_apply _ _, CompatibleCouple.interSnd_apply _ _⟩
 
 end CauchyRiemann
 
@@ -309,5 +362,36 @@ theorem IsCauchyRiemannField.surjective_iff_of_H1 [InnerProductSpace ℝ V]
   have := h.finite_coker
   have := hF.finite_coker
   exact LinearMap.surjective_iff_of_finrank_coker_eq hcoker
+
+/-- **Surjectivity of extended operators does not depend on the exponent**, from the conformal
+realization of `W^{1,2}`. In the situation of
+`TauCeti.ConformalSobolev.IsCauchyRiemannField.isFredholm_and_finrank_eq_of_H1`, let `D₂` and `D` be
+the first-order operators of `M` on the closure `TauCeti.ConformalSobolev.H1` of the conformal jets
+and on `W^{1,p}_0(U, V)`, and let `S₂ : P → L²(U)` and `S : P → Lᵖ(U, V)` be operators on a space
+`P` of parameters with `S₂ μ = √ρ S μ`. Then `(ξ, μ) ↦ D ξ + S μ` is onto if and only if
+`(ξ, μ) ↦ D₂ ξ + S₂ μ` is. -/
+theorem IsCauchyRiemannField.surjective_coprod_iff_of_H1 {P : Type*} [TopologicalSpace P]
+    [AddCommGroup P] [Module ℝ P] [InnerProductSpace ℝ V]
+    [FiniteDimensional ℝ V] {J : ℝ × ℝ → V →L[ℝ] V} {M : ℝ × ℝ → V × V × V →L[ℝ] V}
+    (hM : IsCauchyRiemannField U ρ J M) (hρ : HasBoundedGeometry U ρ) (hτ : IsHeight U ρ τ)
+    (hp : 2 ≤ p) (hpt : p ≠ ∞) [Fact (1 ≤ p)]
+    (hF : IsFredholm ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL))
+    {S₂ : P →L[ℝ] Lp V 2 (volume.restrict U)} {S : P →L[ℝ] Lp V p (areaMeasure U ρ)}
+    (hS : ∀ μ, S₂ μ =ᵐ[volume.restrict U] fun z ↦ √(ρ z) • S μ z) :
+    Function.Surjective
+        (((jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL).coprod S) ↔
+      Function.Surjective
+        (((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).coprod S₂) := by
+  have hw := hρ.isWeight
+  -- `S₂` read in `L²(U, ρ ds dt)`.
+  let S₁ : P →L[ℝ] Lp V 2 (areaMeasure U ρ) :=
+    ((sqrtWeightL2Equiv V hw).symm.toContinuousLinearEquiv : _ →L[ℝ] _).comp S₂
+  have hS₁ (μ : P) : S₂ μ =ᵐ[volume.restrict U] fun z ↦ √(ρ z) • S₁ μ z := by
+    simpa [S₁] using coeFn_sqrtWeightL2Equiv hw (S₁ μ)
+  rw [← surjective_coprod_jetOperator_W1p_two_iff_H1 hw hS₁]
+  refine hM.surjective_coprod_iff hρ hτ hp hpt ((isFredholm_jetOperator_W1p_two_iff_H1 hw).2 hF)
+    fun μ ↦ areaMeasure_absolutelyContinuous.ae_eq ?_
+  filter_upwards [hS μ, hS₁ μ, ae_restrict_mem hw.isOpen.measurableSet] with z h h₁ hz
+  exact smul_right_injective V (Real.sqrt_pos.2 (hw.pos z hz)).ne' (h₁.symm.trans h)
 
 end TauCeti.ConformalSobolev

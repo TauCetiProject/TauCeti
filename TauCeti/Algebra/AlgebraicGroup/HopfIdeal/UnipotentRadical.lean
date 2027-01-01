@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Characteristic
 
 /-!
 # Unipotent radicals of closed subgroups
@@ -34,6 +35,8 @@ unipotent radical of a Borel subgroup enters the definition of horospherical sub
   subgroup of the ambient group.
 * `TauCeti.HopfIdeal.unipotentRadicalQuotientIso`: its coordinate algebra is that of the unipotent
   radical of the subgroup.
+* `TauCeti.HopfIdeal.unipotentRadical_eq_self_iff` and
+  `TauCeti.HopfIdeal.unipotentRadical_eq_augmentation_iff`: when `R_u(B)` is `B` or trivial.
 * `TauCeti.HopfIdeal.normalizer_unipotentRadical_le`: `B` normalises `R_u(B)`.
 * `TauCeti.HopfIdeal.unipotentRadical_le_unipotentRadical_iff`: for closed subgroups `P ⊆ Q`, one
   has `R_u(Q) ⊆ R_u(P)` if and only if `R_u(Q) ⊆ P`.
@@ -136,6 +139,35 @@ theorem smoothUnipotent_unipotentRadical (B : HopfIdeal k G) :
       (FiniteTypeCommHopfAlgCat.quotient G B.unipotentRadical) :=
   (smoothUnipotentCommHopfAlgProperty k).prop_of_iso B.unipotentRadicalQuotientIso.symm
     (FiniteTypeCommHopfAlgCat.smoothUnipotent_unipotentRadical _)
+
+/-- A closed subgroup `B` is its own unipotent radical if and only if it is geometrically connected,
+smooth and unipotent. -/
+@[simp]
+theorem unipotentRadical_eq_self_iff {B : HopfIdeal k G} :
+    B.unipotentRadical = B ↔
+      geometricallyConnectedCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G B).obj ∧
+        smoothUnipotentCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G B) := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦ ?_⟩
+  · simpa only [h] using B.geometricallyConnected_unipotentRadical
+  · simpa only [h] using B.smoothUnipotent_unipotentRadical
+  · ext x
+    rw [mem_unipotentRadical,
+      (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_eq_bot_iff _).mpr h, mem_bot,
+      CommHopfAlgCat.mkQuotient_eq_zero_iff]
+
+/-- The unipotent radical of a closed subgroup `B` is trivial in the ambient group if and only if it
+is trivial in `B`. -/
+@[simp]
+theorem unipotentRadical_eq_augmentation_iff {B : HopfIdeal k G} :
+    B.unipotentRadical = augmentation k G ↔
+      FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal
+          (FiniteTypeCommHopfAlgCat.quotient G B) =
+        augmentation k (FiniteTypeCommHopfAlgCat.quotient G B) := by
+  have hr := CommHopfAlgCat.mkQuotient_surjective G.obj B
+  rw [unipotentRadical_def, ← comapOfSurjective_augmentation _ hr]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
+  simpa only [map_comapOfSurjective] using
+    congr(HopfIdeal.map $h (CommHopfAlgCat.mkQuotient G.obj B).hom)
 
 /-- A closed subgroup `B` normalises its unipotent radical: `B ⊆ N_G(R_u(B))`. The inclusion is
 reversed on defining ideals. -/

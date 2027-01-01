@@ -111,12 +111,8 @@ theorem mumfordClass_pullback_fiberToBaseChange_eq_one_iff {k : Type u} [Field k
   have : GeometricallyIntegral F.hom :=
     inferInstanceAs (GeometricallyIntegral (pullback.fst g G.hom))
   -- Restriction to the fibre over `P` is the base change of the fibre `F` over `k` along `b`.
-  have hf : fiberToBaseChange G.hom (T := Over.mk g) b =
-      (pullbackRightPullbackFstIso g G.hom b).inv ≫ pullback.snd b F.hom := by
-    apply pullback.hom_ext <;> simp [F, fiberToBaseChange]
-  rw [hf, ← LineBundleClass.pullback_comp,
-    mumfordClass_pullback_pullbackRightPullbackFstIso_inv_eq_one_iff]
-  exact mumfordClass_mk_pullback_snd_eq_one_iff (G := F) b
+  exact (mumfordClass_pullback_fiberToBaseChange_eq_one_iff_pullback_snd g b c).trans
+    (mumfordClass_mk_pullback_snd_eq_one_iff (G := F) b)
 
 section Seesaw
 
