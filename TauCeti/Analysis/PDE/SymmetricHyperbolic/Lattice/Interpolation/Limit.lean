@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Tim
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Restriction.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 
@@ -278,22 +278,14 @@ theorem eventually_forall_norm_sub_lt_of_continuousOn {X Z : Type*} [PseudoMetri
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ c in l, ∀ m : ℕ, m * k c ∈ Icc 0 T →
       ‖φ (m * k c) (y c m) - φ (m * k c) (y₀ (m * k c))‖ < ε := by
-  -- `φ` is uniformly continuous near the compact graph of `y₀`, inside the slab.
-  set S := Icc 0 T ×ˢ (Set.univ : Set X)
-  have hG : IsCompact ((↑) ⁻¹' ((fun t ↦ (t, y₀ t)) '' Icc 0 T) : Set S) := by
-    rw [Subtype.isCompact_iff, Subtype.image_preimage_coe, Set.inter_eq_right.2
-      (Set.image_subset_iff.2 fun t ht ↦ mk_mem_prod ht (Set.mem_univ (y₀ t)))]
-    exact isCompact_Icc.image_of_continuousOn (continuousOn_id.prodMk hy₀)
-  obtain ⟨δ, hδ, hδφ⟩ := Metric.mem_uniformity_dist.1 (hG.uniformContinuousAt_of_continuousAt
-    (S.domRestrict (uncurry φ))
-    (fun _ _ ↦ (continuousOn_iff_continuous_domRestrict.1 hφ).continuousAt)
-    (Metric.dist_mem_uniformity hε))
+  obtain ⟨δ, hδ, H⟩ := (isCompact_univ (X := Icc (0 : ℝ) T)).exists_pos_forall_dist_lt
+    (x := fun t ↦ y₀ t) (f := fun p : Icc (0 : ℝ) T × X ↦ φ p.1 p.2)
+    (continuousOn_iff_continuous_domRestrict.1 hy₀).continuousOn
+    (fun _ _ ↦ (hφ.comp_continuous (by fun_prop : Continuous fun p : Icc (0 : ℝ) T × X ↦
+      ((p.1 : ℝ), p.2)) fun p ↦ ⟨p.1.property, Set.mem_univ _⟩).continuousAt) hε
   filter_upwards [hy δ hδ] with c hc m hm
-  rw [← dist_eq_norm, dist_comm]
-  refine hδφ (a := ⟨(m * k c, y₀ (m * k c)), hm, Set.mem_univ _⟩)
-    (b := ⟨(m * k c, y c m), hm, Set.mem_univ _⟩) ?_ ⟨m * k c, hm, rfl⟩
-  rw [Subtype.dist_eq, Prod.dist_eq, dist_self, dist_comm]
-  exact max_lt hδ (hc m hm)
+  rw [← dist_eq_norm]
+  exact H ⟨m * k c, hm⟩ (Set.mem_univ _) _ (hc m hm)
 
 /-- **Node values approximate the limit uniformly in time.** Let the meshes `h` be eventually
 nonzero, the time steps `k` eventually positive with `T ≤ M k`, and let the space-time interpolants
