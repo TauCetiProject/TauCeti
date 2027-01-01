@@ -36,6 +36,7 @@ factor is.
 * `RootPairing.reflection_pi_apply` and `RootPairing.coreflection_pi_apply`: the reflection in a
   root of the factor `k` acts as the reflection of that factor on the factor `k` and as the identity
   on the other factors, and likewise for coreflections.
+* `RootPairing.piUniqueEquiv`: the orthogonal sum of a family with one member is that member.
 * `RootPairing.Base.pi`: the base of the orthogonal sum whose support is the disjoint union of the
   supports.
 
@@ -257,6 +258,42 @@ instance [IsDomain R] [∀ k, (P k).IsReduced] : (pi P).IsReduced where
         simp only [root_pi, Pi.add_apply, Pi.smul_apply, Pi.single_eq_same,
           Pi.single_eq_of_ne hkl.symm, smul_zero, zero_add, Pi.zero_apply] at h2
         exact smul_left_injective R ((P l).ne_zero j) (h2.trans (zero_smul R _).symm)
+
+/-! ### Families with one member -/
+
+/-- The orthogonal sum of a family with one member is equivalent to that member. -/
+def piUniqueEquiv [Unique κ] : (pi P).Equiv (P default) where
+  weightMap := LinearMap.proj default
+  coweightMap := (LinearEquiv.piUnique R N).symm.toLinearMap
+  indexEquiv := .uniqueSigma ι
+  weight_coweight_transpose := LinearMap.ext₂ fun y x ↦ by simp
+  root_weightMap := by
+    ext ⟨k, i⟩
+    obtain rfl := Unique.eq_default k
+    simp [Equiv.uniqueSigma_apply]
+  coroot_coweightMap := by
+    ext i k
+    obtain rfl := Unique.eq_default k
+    simp
+  bijective_weightMap := (LinearEquiv.piUnique R M).bijective
+  bijective_coweightMap := (LinearEquiv.piUnique R N).symm.bijective
+
+@[simp]
+theorem piUniqueEquiv_weightMap [Unique κ] :
+    (piUniqueEquiv P).weightMap = LinearMap.proj default :=
+  (rfl)
+
+@[simp]
+theorem piUniqueEquiv_coweightMap [Unique κ] :
+    (piUniqueEquiv P).coweightMap = LinearMap.single R N default := by
+  ext y k
+  obtain rfl := Unique.eq_default k
+  simp [piUniqueEquiv]
+
+@[simp]
+theorem piUniqueEquiv_indexEquiv [Unique κ] :
+    (piUniqueEquiv P).indexEquiv = .uniqueSigma ι :=
+  (rfl)
 
 /-! ### Bases -/
 
