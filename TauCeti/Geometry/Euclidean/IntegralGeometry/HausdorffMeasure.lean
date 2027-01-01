@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Euclidean.IntegralGeometry.IntrinsicVolume
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
 import TauCeti.Geometry.Euclidean.IntegralGeometry.Steiner
+import TauCeti.Geometry.Euclidean.Volume.Convex
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.Geometry.Euclidean.Volume.Parallel
 import TauCeti.Geometry.Euclidean.Volume.SurfaceArea
@@ -37,10 +38,9 @@ orthogonal complement of the direction of `A` tends to `μHE[k](K)` as `ε → 0
 `p(ε) / ε ^ (d-k)` has a limit at `0⁺` is divisible by `ε ^ (d-k)`
 (`Polynomial.X_pow_dvd_of_isBigO_eval`), and its coefficient of `ε ^ (d-k)` is the limit. The
 result holds for every convex `K`: for unbounded `K` both sides are `0`, as `Measure.real` sends
-infinite measures to `0`. For the second, the right derivative at `0` of the
-Steiner polynomial is its coefficient `ω_1 V_(d-1)(K) = 2 V_(d-1)(K)`, and the right derivative of
-the parallel volume is the surface area
-(`Convex.hasDerivWithinAt_volume_real_add_smul_closedBall`).
+infinite measures to `0`. For the second, the right derivative at `0` of the Steiner polynomial is
+its coefficient `ω_1 V_(d-1)(K) = 2 V_(d-1)(K)`, and the right derivative of the parallel volume is
+the surface area (`Convex.hasDerivWithinAt_volume_real_add_smul_closedBall`).
 
 Convexity is needed, through Steiner's formula. For the two points `0` and `3 e` of a plane, with
 `‖e‖ = 1`, the Steiner polynomial interpolates the parallel area at `ε = 0, 1, 2`, where the two
@@ -126,13 +126,19 @@ theorem _root_.Convex.intrinsicVolume_eq_zero_of_subset_affineSubspace (hKc : Co
   simp [intrinsicVolume_def, hcoeff]
 
 /-- **Intrinsic volumes of lower-dimensional bodies.** If a convex set `K` lies in an affine
-subspace `A` of dimension `k`, then `V_k(K)` is the `k`-dimensional Euclidean Hausdorff measure of
-`K`. For unbounded `K` both are `0`, as `Measure.real` sends infinite measures to `0`. -/
+subspace `A` of dimension at most `k`, then `V_k(K)` is the `k`-dimensional Euclidean Hausdorff
+measure of `K`. For unbounded `K` both are `0`, as `Measure.real` sends infinite measures to `0`. -/
 theorem _root_.Convex.intrinsicVolume_eq_euclideanHausdorffMeasure_of_subset_affineSubspace
     (hKc : Convex ℝ K) {A : AffineSubspace ℝ E} (hKA : K ⊆ A) {k : ℕ}
-    (hk : finrank ℝ A.direction = k) :
+    (hk : finrank ℝ A.direction ≤ k) :
     intrinsicVolume k K = (μHE[k] : Measure E).real K := by
-  subst hk
+  rcases hk.lt_or_eq with hk | rfl
+  · have hlt : finrank ℝ (vectorSpan ℝ K) < k := by
+      refine (Submodule.finrank_mono ?_).trans_lt hk
+      rw [← direction_affineSpan]
+      exact AffineSubspace.direction_le (affineSpan_le.2 hKA)
+    rw [hKc.intrinsicVolume_eq_zero_of_subset_affineSubspace hKA hk, measureReal_def,
+      euclideanHausdorffMeasure_eq_zero_of_finrank_vectorSpan_lt hlt, ENNReal.toReal_zero]
   have hcoeff := (X_pow_dvd_steinerPolynomial_and_coeff_eq hKc hKA).2
   rwa [coeff_steinerPolynomial K A.direction.finrank_le,
     mul_right_inj' (ENNReal.toReal_ne_zero.2 ⟨unitBallVolume_ne_zero _,
@@ -141,12 +147,11 @@ theorem _root_.Convex.intrinsicVolume_eq_euclideanHausdorffMeasure_of_subset_aff
 /-- **The intrinsic volume `V_1` of a segment is its length.** -/
 @[simp]
 theorem intrinsicVolume_one_segment (a b : E) : intrinsicVolume 1 (segment ℝ a b) = dist a b := by
-  rcases eq_or_ne a b with rfl | hab
-  · simp
   have hKA : segment ℝ a b ⊆ line[ℝ, a, b] :=
     convexHull_pair (𝕜 := ℝ) a b ▸ convexHull_subset_affineSpan _
-  have hk : finrank ℝ line[ℝ, a, b].direction = 1 := by
-    rw [direction_affineSpan, vectorSpan_pair, finrank_span_singleton (vsub_ne_zero.2 hab)]
+  have hk : finrank ℝ line[ℝ, a, b].direction ≤ 1 := by
+    rw [direction_affineSpan]
+    exact collinear_iff_finrank_le_one.1 (collinear_pair ℝ a b)
   rw [(convex_segment a b).intrinsicVolume_eq_euclideanHausdorffMeasure_of_subset_affineSubspace
     hKA hk, Measure.euclideanHausdorffMeasure_one, measureReal_def,
     hausdorffMeasure_segment, edist_dist, ENNReal.toReal_ofReal dist_nonneg]
