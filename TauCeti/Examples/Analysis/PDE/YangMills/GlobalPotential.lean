@@ -12,8 +12,8 @@ public import TauCeti.Analysis.PDE.YangMills.Rough.Connection.GlobalPotential.Bo
 
 The bound
 `TauCeti.CompactMatrixStructureGroup.RoughConnection.exists_forall_isEquivalent_ofPotential_le` for
-global potentials on `B(0, R)` is for covers by traces of unit balls with a Lebesgue number `ℓ`:
-every `B(x, ℓ) ∩ B(0, R)` lies in one member of the cover. The constant depends on `ℓ`.
+global potentials on `B(0, R)` is for covers with a Lebesgue number `ℓ`: every `B(x, ℓ) ∩ B(0, R)`
+lies in one member of the cover. The constant depends on `ℓ`. Here the covers are by unit balls.
 
 * A lower bound for the distances between the centres does not give a lower bound for `ℓ`. In `ℝ⁴`,
   let `a = 1 - ε` with `0 < ε < 1/2`. The eight unit balls with centres `± a e_j` cover `B(0, 1)`,

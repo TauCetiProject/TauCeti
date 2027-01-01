@@ -60,6 +60,8 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   `g`, `Φ ∘ g` are integrable; it rests on `ConvexOn.continuousOn_Ici_of_monotoneOn`.
 * `TauCeti.enorm_setAverage_rpow_le`, `TauCeti.enorm_setAverage_le`: Hölder's bounds on an
   average over an arbitrary set, in `∫⁻` and `Lᵖ` form.
+* `TauCeti.eLpNorm_const_setAverage_le`: the `L^q` norm of an average over `s`, as a constant
+  function on `s`, is at most `μ s ^ (1/q - 1/p)` times the `Lᵖ` norm.
 * `TauCeti.measure_mul_enorm_setAverage_rpow_le`: the measure form of Hölder's bound,
   `μ s * ‖⨍_s f‖ₑ ^ q ≤ ∫⁻_s ‖f‖ₑ ^ q` for `q ≥ 1`.
 * `TauCeti.enorm_setAverage_le_eLpNorm_top`: the extended norm of the average over a set is at
@@ -368,6 +370,24 @@ theorem enorm_setAverage_le (hp : 1 ≤ p) :
   refine hroot.trans_eq ?_
   rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ENNReal.inv_rpow, ← ENNReal.rpow_neg,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp' hf.aestronglyMeasurable, one_div]
+
+/-- **The `L^q` norm of an average.** For `1 ≤ p`, the average of `f` over a set `s`, as a constant
+function on `s`, has `L^q` seminorm at most `μ s ^ (1/q - 1/p)` times the `Lᵖ` seminorm of `f` on
+`s`. Nothing is assumed about `s`: if its measure is `0` or `∞`, the left-hand side is zero. -/
+theorem eLpNorm_const_setAverage_le (hp : 1 ≤ p) (q : ℝ≥0∞) :
+    eLpNorm (fun _ : α => ⨍ y in s, f y ∂mu) q (mu.restrict s) ≤
+      mu s ^ (-p.toReal⁻¹ + 1 / q.toReal) * eLpNorm f p (mu.restrict s) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · rw [eLpNorm_exponent_zero aestronglyMeasurable_const]
+    exact zero_le
+  rcases eq_or_ne (mu s) 0 with hs0 | hs0
+  · simp [Measure.restrict_eq_zero.2 hs0]
+  by_cases hs : mu s = ∞
+  · simp [setAverage_eq, measureReal_def, hs]
+  rw [eLpNorm_const _ hq (by simpa using hs0), Measure.restrict_apply_univ,
+    ENNReal.rpow_add _ _ hs0 hs, mul_right_comm]
+  gcongr
+  exact enorm_setAverage_le hp
 
 end Holder
 

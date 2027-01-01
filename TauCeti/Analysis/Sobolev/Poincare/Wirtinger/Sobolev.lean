@@ -499,22 +499,12 @@ theorem W1p.eLpNorm_value_le_of_ball_subset [Nontrivial E] {p₀ q : ℝ≥0∞}
           eLpNorm (W1p.value u) q (mu.restrict (ball x₀ t))) := by
   set B := ball x₀ t
   set m := ⨍ y in B, W1p.value u y ∂mu
-  have hB0 : mu B ≠ 0 := (measure_ball_pos mu x₀ ht).ne'
-  have hBt : mu B ≠ ⊤ := measure_ball_lt_top.ne
   have hq1 : (1 : ℝ≥0∞) ≤ q := Fact.out
-  have hs0 : (s : ℝ≥0∞) ≠ 0 := (zero_lt_one.trans_le (hq1.trans hqs)).ne'
   -- The average is bounded by the `L^q` norm.
   have hm : eLpNorm (fun _ : E => m) s (mu.restrict B) ≤
       mu B ^ (-δ) * eLpNorm (W1p.value u) q (mu.restrict B) := by
-    rw [eLpNorm_const' _ hs0 ENNReal.coe_ne_top, Measure.restrict_apply_univ]
-    calc _ ≤ mu B ^ (-q.toReal⁻¹) * eLpNorm (W1p.value u) q (mu.restrict B) *
-          mu B ^ (1 / (s : ℝ≥0∞).toReal) := by
-          gcongr
-          exact enorm_setAverage_le hq1
-      _ = mu B ^ (-q.toReal⁻¹ + (s : ℝ)⁻¹) * eLpNorm (W1p.value u) q (mu.restrict B) := by
-          rw [ENNReal.rpow_add _ _ hB0 hBt, ENNReal.coe_toReal, one_div]
-          ring
-      _ = _ := by rw [← hδ, neg_sub, neg_add_eq_sub]
+    refine (eLpNorm_const_setAverage_le hq1 s).trans_eq ?_
+    rw [← hδ, neg_sub, neg_add_eq_sub, ENNReal.coe_toReal, one_div]
   calc eLpNorm (W1p.value u) s (mu.restrict B)
       = eLpNorm ((fun x => W1p.value u x - m) + fun _ => m) s (mu.restrict B) := by
         congr 1

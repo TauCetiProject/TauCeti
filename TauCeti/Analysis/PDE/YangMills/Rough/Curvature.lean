@@ -244,22 +244,14 @@ theorem eLpNorm_curvatureOfFDeriv_sub_le (hr : 1 ≤ r) {a a' : α → E →L[�
         ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊ *
           (eLpNorm a' p μ * eLpNorm (a - a') p μ) := by
   set C := ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊
-  have hmul {f g : α → E →L[ℝ] S.NormedLieAlgebra} (hf : AEStronglyMeasurable f μ)
-      (hg : AEStronglyMeasurable g μ) :
-      eLpNorm (fun x => (C : ℝ) * (‖f x‖ * ‖g x‖)) r μ ≤ C * (eLpNorm f p μ * eLpNorm g p μ) := by
-    refine (eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm (p := p) (q := p) (r := r)
-      (fun y z : E →L[ℝ] S.NormedLieAlgebra => (C : ℝ) * (‖y‖ * ‖z‖)) C
-      (by simp only [Function.uncurry_def]; fun_prop) hf hg
-      (.of_forall fun x => ?_)).trans_eq (mul_assoc _ _ _)
-    exact ((Real.norm_of_nonneg (by positivity)).trans (mul_assoc _ _ _).symm).le
   have hDD' : AEStronglyMeasurable (D - D') μ := hD.sub hD'
   have hd : AEStronglyMeasurable (fun x => ‖(D - D') x‖) μ :=
     AEStronglyMeasurable.norm (E := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) hDD'
   have h₁ : eLpNorm (fun x => 2 * ‖(D - D') x‖) r μ ≤ 2 * eLpNorm (D - D') r μ := by
     simpa using eLpNorm_le_mul_eLpNorm_of_ae_le_mul (c := 2) (g := D - D') (hd.const_mul 2)
       (.of_forall fun x => (Real.norm_of_nonneg (by positivity)).le) r
-  have h₂ := hmul (ha.sub ha') ha
-  have h₃ := hmul ha' (ha.sub ha')
+  have h₂ := eLpNorm_const_mul_norm_mul_norm_le (p := p) (q := p) (r := r) C (ha.sub ha') ha
+  have h₃ := eLpNorm_const_mul_norm_mul_norm_le (p := p) (q := p) (r := r) C ha' (ha.sub ha')
   have hF : AEStronglyMeasurable
       (fun x => S.curvatureOfFDeriv (a x) (D x) - S.curvatureOfFDeriv (a' x) (D' x)) μ :=
     (aestronglyMeasurable_curvatureOfFDeriv ha hD).sub

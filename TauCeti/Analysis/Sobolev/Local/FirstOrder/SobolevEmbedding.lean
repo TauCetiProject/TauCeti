@@ -90,8 +90,8 @@ private theorem eLpNorm_le_mul_eLpNorm_add_eLpNorm_real_of_w1p {p t : ℝ≥0∞
 
 variable (μ F) in
 /-- **Local estimates for `W1p` pass to vector-valued functions, uniformly in the domain.** There is
-a constant `K`, which depends only on the codomain `F`, with the following property. Let `V ⊆ Ω` and
-`1 ≤ t ≤ ∞`. If `‖v‖_{L^t(V)} ≤ C ‖v‖` for all `v` in the real Sobolev space `W1p μ Ω p`, then
+a constant `K`, independent of `Ω`, `V`, `p`, `t` and `C`, with the following property. Let `V ⊆ Ω`
+and `1 ≤ t ≤ ∞`. If `‖v‖_{L^t(V)} ≤ C ‖v‖` for all `v` in the real Sobolev space `W1p μ Ω p`, then
 `‖u‖_{L^t(V)} ≤ K (C + 1) (‖u‖_{L^p(Ω)} + ‖D‖_{L^p(Ω)})` for every `u : E → F` with weak derivative
 `D` on `Ω`. -/
 theorem exists_forall_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p [FiniteDimensional ℝ F] :

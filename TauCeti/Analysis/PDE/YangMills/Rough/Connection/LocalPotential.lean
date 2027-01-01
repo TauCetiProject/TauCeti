@@ -38,7 +38,8 @@ needed. This gives a bound for the patched potential.
 ## Main declarations
 
 * `TauCeti.CompactMatrixStructureGroup.ConnectionOn.IsPotentialOn`: potentials over an open set,
-  with `isPotentialOn_transition` for the members of the cover.
+  with `isPotentialOn_transition` for the members of the cover, the sheaf property
+  `isPotentialOn_iSup_iff`, and the potentials of a restriction, `isPotentialOn_restrict_iff`.
 * `TauCeti.CompactMatrixStructureGroup.ConnectionOn.IsPotentialOn.exists_ae_eq_mul`: two
   potentials over `W` differ by a gauge transformation.
 * `TauCeti.CompactMatrixStructureGroup.ConnectionOn.exists_isPotentialOn_iSup`: gluing.
@@ -96,6 +97,15 @@ theorem isPotentialOn_transition (D : S.ConnectionOn P) (a : P.ι) :
   ⟨P.isGaugeOn_transition a, fun i =>
     inf_comm (P.cover a) (P.cover i) ▸ D.isGaugeTransformOn a i⟩
 
+/-- **Potentials of a restriction.** The potentials over `W` of the restriction of `D` to `Y ⊆ X`
+are the potentials of `D` over `Y ∩ W`. -/
+theorem isPotentialOn_restrict_iff {Y : Opens E} (hY : Y ≤ X) :
+    (D.restrict hY).IsPotentialOn W T A ↔ D.IsPotentialOn (Y ⊓ W) T A :=
+  ⟨fun h => ⟨(RoughBundle.isGaugeOn_restrict_iff hY).1 h.isGaugeOn, fun i =>
+      inf_assoc (P.cover i) Y W ▸ h.isGaugeTransformOn i⟩,
+    fun h => ⟨(RoughBundle.isGaugeOn_restrict_iff hY).2 h.isGaugeOn, fun i =>
+      (inf_assoc (P.cover i) Y W).symm ▸ h.isGaugeTransformOn i⟩⟩
+
 variable [FiniteDimensional ℝ E] [BorelSpace E]
 
 omit [FiniteDimensional ℝ E] [BorelSpace E] in
@@ -103,8 +113,8 @@ omit [FiniteDimensional ℝ E] [BorelSpace E] in
 private theorem iSup_cover_inf (hW : W ≤ X) : ⨆ i, P.cover i ⊓ W = W := by
   rw [← iSup_inf_eq, P.iSup_cover, inf_eq_right.2 hW]
 
-/-- The sheaf property of potentials: a potential over the union of a family of open sets is a
-potential over each of them. -/
+/-- **The sheaf property of potentials.** `A` is a potential in the gauge `T` over the union of a
+family of open sets exactly when it is one over each of them. -/
 theorem isPotentialOn_iSup_iff {κ : Type*} (V : κ → Opens E) :
     D.IsPotentialOn (⨆ k, V k) T A ↔ ∀ k, D.IsPotentialOn (V k) T A := by
   refine ⟨fun h k => h.mono (le_iSup V k), fun h =>
@@ -166,6 +176,7 @@ theorem exists_isPotentialOn_sup (h₁ : D.IsPotentialOn W₁ T₁ A₁) (h₂ :
     (h : ∀ i, ∀ᵐ x ∂μ, x ∈ W₁ → x ∈ W₂ → x ∈ P.cover i → T₁ i x = T₂ i x) :
     ∃ T A, D.IsPotentialOn (W₁ ⊔ W₂) T A ∧
       (∀ i, ∀ᵐ x ∂μ, x ∈ W₁ → x ∈ P.cover i → T i x = T₁ i x) ∧
+      (∀ i, ∀ᵐ x ∂μ, x ∈ W₂ → x ∈ P.cover i → T i x = T₂ i x) ∧
       (∀ᵐ x ∂μ, x ∈ W₁ → A x = A₁ x) ∧ ∀ᵐ x ∂μ, x ∈ W₂ → A x = A₂ x := by
   obtain ⟨T, A, hT, hT₁, hA⟩ := exists_isPotentialOn_iSup (D := D) (fun b : Bool => cond b W₁ W₂)
     (Bool.forall_bool.2 ⟨hW₂, hW₁⟩) (T := fun b => cond b T₁ T₂) (A := fun b => cond b A₁ A₂)
@@ -175,7 +186,7 @@ theorem exists_isPotentialOn_sup (h₁ : D.IsPotentialOn W₁ T₁ A₁) (h₂ :
       · exact (h i).mono fun x hx h₂ h₁ hi => (hx h₁ h₂ hi).symm
       · exact h i
       · exact .of_forall fun _ _ _ _ => rfl
-  exact ⟨T, A, sup_eq_iSup W₁ W₂ ▸ hT, hT₁ true, hA true, hA false⟩
+  exact ⟨T, A, sup_eq_iSup W₁ W₂ ▸ hT, hT₁ true, hT₁ false, hA true, hA false⟩
 
 /-! ### Gauge transformations -/
 
@@ -219,13 +230,13 @@ theorem IsPotentialOn.exists_ae_eq_mul (h : D.IsPotentialOn W T A) (h' : D.IsPot
 of a rough connection over `W₁ ⊆ X` and `W₂ ⊆ X`, and let `V ⊆ W₁`. Suppose that some `C²` map `Φ`
 of `W₂` into `W₁ ∩ W₂` with invertible derivative is the identity on `V ∩ W₂`. Then there is a
 potential over `V ∪ W₂` which equals `A₁` on `V`. If the critical norms of `A₁` on `V`, and of `A₂`,
-`Φ^*A₁` and `Φ^*A₂` on `W₂`, are at most `M < ∞`, then its critical norm is at most
+`Φ^*A₁` and `Φ^*A₂` on `W₂`, are at most `M`, then its critical norm is at most
 `4 M + 4 κ M ^ 2`, where `κ` is the norm of the bracket of the Lie algebra. -/
 theorem IsPotentialOn.exists_sup (h₁ : D.IsPotentialOn W₁ T₁ A₁) (h₂ : D.IsPotentialOn W₂ T₂ A₂)
     (hd : 3 ≤ finrank ℝ E) (hV : V ≤ W₁) (hW₁ : W₁ ≤ X) (hW₂ : W₂ ≤ X) {Φ : E → E}
     (hΦ : ContDiffOn ℝ 2 Φ W₂) (hdet : ∀ x ∈ W₂, (fderiv ℝ Φ x).det ≠ 0)
     (hmaps : MapsTo Φ W₂ (W₁ ⊓ W₂ : Opens E)) (hid : ∀ x ∈ V, x ∈ W₂ → Φ x = x) {M : ℝ≥0∞}
-    (hM : M ≠ ∞) (hA₁ : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) V A₁ μ ≤ M)
+    (hA₁ : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) V A₁ μ ≤ M)
     (hA₂ : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) W₂ A₂ μ ≤ M)
     (hΦA₁ : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) W₂
       (fun x => A₁ (Φ x) ∘L fderiv ℝ Φ x) μ ≤ M)
@@ -247,10 +258,14 @@ theorem IsPotentialOn.exists_sup (h₁ : D.IsPotentialOn W₁ T₁ A₁) (h₂ :
     (by omega) hgΦ) le_rfl A₂
   have hgΦA := hgA.comp_contDiffOn_diffeo (hΦ.of_le one_le_two) hdet hmaps
   -- The bound for `A₂' = (g ∘ Φ) · A₂`, by comparison with `Φ^*A₁ = (g ∘ Φ) · Φ^*A₂`.
-  have hA₂'M := hA₂'.eLpNormW1_le hgΦA hgΦ hd (h₂.isRoughPotential hd hW₂)
-    (isRoughPotential_iff.2 (memW1pLoc_of_eLpNormW1_ne_top (one_pos.trans_le hp).ne'
-      ENNReal.half_le_self (ne_top_of_le_ne_top hM hΦA₂))) hA₂ hΦA₂ hΦA₁
-  obtain ⟨T, A, hA, hT₁, hAA₁, hAA₂⟩ := exists_isPotentialOn_sup (h₁.mono hV)
+  have hA₂'M : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) W₂ A₂' μ ≤
+      3 * M + 4 * ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊ * M ^ 2 := by
+    rcases eq_or_ne M ∞ with rfl | hM
+    · simp
+    exact hA₂'.eLpNormW1_le hgΦA hgΦ hd (h₂.isRoughPotential hd hW₂)
+      (isRoughPotential_iff.2 (memW1pLoc_of_eLpNormW1_ne_top (one_pos.trans_le hp).ne'
+        ENNReal.half_le_self (ne_top_of_le_ne_top hM hΦA₂))) hA₂ hΦA₂ hΦA₁
+  obtain ⟨T, A, hA, hT₁, -, hAA₁, hAA₂⟩ := exists_isPotentialOn_sup (h₁.mono hV)
     (h₂.mul_left hd hgΦ hA₂') (hV.trans hW₁) hW₂ fun i => by
       filter_upwards [hgT i] with x hx hxV hxW hi
       rw [Pi.mul_apply, hid x hxV hxW]

@@ -22,6 +22,8 @@ line through `x` and `c` lies in `ball x (2 * δ)`, and inside `ball c r` (movin
 * `TauCeti.exists_tangent_subball`: arbitrarily small tangent subballs at a point of a sphere.
 * `TauCeti.ball_lineMap_subset_ball_inter_ball`: the ball of radius `δ` about
   `lineMap x c (δ / r)` lies in `ball c r ∩ ball x (2 * δ)`.
+* `TauCeti.exists_ball_subset_ball_inter_ball`: a ball of radius `ρ` centred in `closedBall c R`
+  meets `ball c R` in a set that contains a ball of radius `min ρ R / 2`.
 * `TauCeti.ball_lineMap_neg_subset_compl_ball_inter_ball`: the ball of radius `δ` about
   `lineMap x c (-(δ / r))` lies in `(ball c r)ᶜ ∩ ball x (2 * δ)`.
 -/
@@ -76,6 +78,20 @@ theorem ball_lineMap_subset_ball_inter_ball (hx : dist x c = r) (hδr : δ ≤ r
     rw [dist_lineMap_right, hx, Real.norm_of_nonneg (sub_nonneg.2 ((div_le_one hr).2 hδr))]
     field_simp
   exact Set.subset_inter (ball_subset_ball' (by linarith)) (ball_subset_ball' (by linarith))
+
+/-- **Balls centred in a ball meet it in a large set.** The intersection of `ball c R` with a ball
+of radius `ρ` centred in `closedBall c R` contains a ball of radius `min ρ R / 2`. -/
+theorem exists_ball_subset_ball_inter_ball {c z : V} {R : ℝ} (hz : z ∈ closedBall c R) (ρ : ℝ) :
+    ∃ y, ball y (min ρ R / 2) ⊆ ball z ρ ∩ ball c R := by
+  have h₁ := min_le_left ρ R
+  have h₂ := min_le_right ρ R
+  rw [mem_closedBall] at hz
+  rcases le_or_gt (min ρ R / 2) (dist z c) with h | h
+  · exact ⟨_, (ball_lineMap_subset_ball_inter_ball rfl h).trans <| (Set.inter_comm _ _).subset.trans
+      (Set.inter_subset_inter (ball_subset_ball (by linarith)) (ball_subset_ball hz))⟩
+  · have h₀ := dist_nonneg (x := z) (y := c)
+    exact ⟨c, Set.subset_inter (ball_subset_ball' (by rw [dist_comm]; linarith))
+      (ball_subset_ball (by linarith))⟩
 
 /-- For `x` on `sphere c r`, `r > 0`, the ball of radius `δ` about the point at distance `δ` from
 `x` away from `c` lies outside `ball c r` and inside `ball x (2 * δ)`. -/

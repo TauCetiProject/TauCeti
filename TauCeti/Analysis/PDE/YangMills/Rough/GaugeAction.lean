@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.YangMills.Rough.CovariantDeriv
 public import TauCeti.Analysis.PDE.YangMills.Rough.Energy
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Basic
 import TauCeti.Analysis.Normed.Operator.FiniteDimensional
@@ -62,8 +63,10 @@ second weak derivatives are symmetric (`TauCeti.HasWeakFDerivOn.ae_flip_eq`).
 * `TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.energy_eq`: so is the energy.
 * `TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.comp_contDiffOn_diffeo`: the relation is
   invariant under changes of variables.
-* `TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.ae_sub_eq_and_weakFDeriv_sub_eq`: the
-  difference of two transforms by the same `O`, and its weak derivative.
+* `TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.ae_exists_sub_eq_Ad`: the difference of
+  two transforms by the same `O` is the image under `Ad(O)` of the difference.
+* `TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.ae_exists_covariantDerivOfFDeriv_sub_eq_Ad`:
+  so is its covariant derivative.
 
 ## References
 
@@ -360,20 +363,34 @@ theorem isRoughPotential (h : S.IsGaugeTransformOn Ω O A A' μ)
   ext1 v
   rw [← hx, compL_apply, comp_apply, comp_apply, toMatrixCLM_apply, ofMatrixCLM_coe]
 
+omit [μ.IsAddHaarMeasure] in
+/-- **The difference of two potentials is gauge covariant**: if `A' = O·A` and `B' = O·B`, then
+`A' - B' = Ad(O) (A - B)`. -/
+theorem ae_exists_sub_eq_Ad {B B' : E → E →L[ℝ] S.NormedLieAlgebra} {k : ℕ}
+    (h : S.IsGaugeTransformOn Ω O A A' μ) (h' : S.IsGaugeTransformOn Ω O B B' μ)
+    (hO : S.group.MemWkpLoc k p Ω O μ) :
+    ∀ᵐ x ∂μ.restrict Ω, ∃ g : S.group, ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) = O x ∧
+      ∀ v, (A' - B') x v = S.Ad g ((A - B) x v) := by
+  obtain ⟨D, hD, h⟩ := isGaugeTransformOn_iff.1 h
+  filter_upwards [h, h'.ae_coe_apply_eq hD, hO.ae_mem] with x hx hx' ⟨g, hg, hgx⟩
+  refine ⟨⟨g, hg⟩, hgx, fun v => NormedLieAlgebra.coe_injective S ?_⟩
+  simp only [Pi.sub_apply, sub_apply, NormedLieAlgebra.toMatrixLieAlgebra_sub,
+    AddSubgroupClass.coe_sub, hx, hx', ← hgx, Matrix.UnitaryGroup.coe_nonsing_inv,
+    Ad_toMatrixLieAlgebra, ClosedSubgroup.coe_matrixAdjointRepresentation_apply, mul_sub, sub_mul]
+  abel
+
 /-- **The derivative of a difference of potentials is gauge covariant.** In dimension `d ≥ 3`, let
 `A` and `B` be rough potentials, let `O ∈ G^{2,d/2}_loc(Ω)`, and let `A' = O·A` and `B' = O·B`. Then
-`A' - B' = Ad(O) (A - B)`, and the covariant derivative `∂ᵥ(A - B)_w + [B_v, (A - B)_w]` is
-transformed in the same way: with `g` the value of `O`, almost everywhere on `Ω`,
-
-`∂ᵥ(A' - B')_w = Ad(g) (∂ᵥ(A - B)_w + [B_v, (A - B)_w]) - [B'_v, (A' - B')_w]`. -/
-theorem ae_sub_eq_and_weakFDeriv_sub_eq {B B' : E → E →L[ℝ] S.NormedLieAlgebra}
+the covariant derivative `D_B (A - B)`, with entries `∂ᵥ(A - B)_w + [B_v, (A - B)_w]`, is
+transformed like the difference `A - B` itself: `D_{B'} (A' - B') = Ad(O) (D_B (A - B))`. -/
+theorem ae_exists_covariantDerivOfFDeriv_sub_eq_Ad {B B' : E → E →L[ℝ] S.NormedLieAlgebra}
     {DX DX' : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (h : S.IsGaugeTransformOn Ω O A A' μ)
     (h' : S.IsGaugeTransformOn Ω O B B' μ) (hO : S.group.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ)
     (hd : 3 ≤ finrank ℝ E) (hA : S.IsRoughPotential Ω A μ) (hB : S.IsRoughPotential Ω B μ)
     (hDX : HasWeakFDerivOn μ Ω (A - B) DX) (hDX' : HasWeakFDerivOn μ Ω (A' - B') DX') :
-    ∀ᵐ x ∂μ.restrict Ω, ∃ g : S.group,
-      (∀ w, (A' - B') x w = S.Ad g ((A - B) x w)) ∧
-      ∀ v w, DX' x v w = S.Ad g (DX x v w + ⁅B x v, (A - B) x w⁆) - ⁅B' x v, (A' - B') x w⁆ := by
+    ∀ᵐ x ∂μ.restrict Ω, ∃ g : S.group, ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) = O x ∧
+      ∀ v w, S.covariantDerivOfFDeriv (B' x) ((A' - B') x) (DX' x) v w =
+        S.Ad g (S.covariantDerivOfFDeriv (B x) ((A - B) x) (DX x) v w) := by
   obtain ⟨D, hD, -⟩ := (hO.memW1pLoc one_le_two).exists_hasWeakFDerivOn
   obtain ⟨D₂, hD₂, -⟩ := (hO.memW1pLoc_weakDeriv hD).exists_hasWeakFDerivOn
   obtain ⟨DA, hDA, -⟩ := (isRoughPotential_iff.1 hA).exists_hasWeakFDerivOn
@@ -389,39 +406,31 @@ theorem ae_sub_eq_and_weakFDeriv_sub_eq {B B' : E → E →L[ℝ] S.NormedLieAlg
     rw [Pi.sub_apply, Pi.sub_apply, ← hx, ← hx', comp_sub]
   have hDX'M := ((hDX'.clm_comp (ContinuousLinearMap.compL ℝ E S.NormedLieAlgebra _
     S.toMatrixCLM)).congr_ae hM).ae_eq (hDM.sub hDN)
-  filter_upwards [h.ae_coe_apply_eq hD, h'.ae_coe_apply_eq hD, hDX'M, hDX.ae_eq (hDA.sub hDB),
-    hO.ae_mem] with x hAx hBx hDx hDXx ⟨g, hg, hgx⟩
-  have hdet := ClosedSubgroup.isUnit_det_of_mem_image_coe_matrix ⟨g, hg, hgx⟩
+  filter_upwards [h.ae_exists_sub_eq_Ad h' hO, h'.ae_coe_apply_eq hD, hDX'M,
+    hDX.ae_eq (hDA.sub hDB)] with x ⟨g, hgx, hX⟩ hBx hDx hDXx
+  refine ⟨g, hgx, fun v w => NormedLieAlgebra.coe_injective S ?_⟩
+  have hdet := ClosedSubgroup.isUnit_det_of_mem_image_coe_matrix
+    ⟨(g : Matrix.unitaryGroup n ℂ), g.property, hgx⟩
   have hinv (M : Matrix n n ℂ) : (O x)⁻¹ * (O x * M) = M :=
     Matrix.nonsing_inv_mul_cancel_left _ _ hdet
-  have hAd (Y : S.NormedLieAlgebra) : (S.Ad ⟨g, hg⟩ Y : Matrix n n ℂ) = O x * Y * (O x)⁻¹ := by
+  have hAd (Y : S.NormedLieAlgebra) : (S.Ad g Y : Matrix n n ℂ) = O x * Y * (O x)⁻¹ := by
     simp only [← hgx, Matrix.UnitaryGroup.coe_nonsing_inv, Ad_toMatrixLieAlgebra,
       ClosedSubgroup.coe_matrixAdjointRepresentation_apply]
-  have hX (w : E) : ((A' - B') x w : Matrix n n ℂ) =
-      O x * ((A x w : Matrix n n ℂ) - B x w) * (O x)⁻¹ := by
-    have : ((A' - B') x w : Matrix n n ℂ) = (A' x w : Matrix n n ℂ) - B' x w := by simp
-    rw [this, hAx, hBx]
-    noncomm_ring
-  refine ⟨⟨g, hg⟩, fun w => NormedLieAlgebra.coe_injective S ?_, fun v w =>
-    NormedLieAlgebra.coe_injective S ?_⟩
-  · beta_reduce
-    rw [hX, hAd]
-    simp
-  · have hcoe : (DX' x v w : Matrix n n ℂ) = DM x v w - DN x v w := by
-      simpa using congrArg (fun T => T v w) hDx
-    have hlie (Y Z : S.NormedLieAlgebra) : ((⁅Y, Z⁆ : S.NormedLieAlgebra) : Matrix n n ℂ) =
-        (Y : Matrix n n ℂ) * Z - Z * Y := by simp [Ring.lie_def]
-    have hDXx' : (DX x v w : Matrix n n ℂ) = (DA x v w : Matrix n n ℂ) - DB x v w := by
-      simp [hDXx]
-    have hsub (Y Z : S.NormedLieAlgebra) :
-        ((Y - Z : S.NormedLieAlgebra) : Matrix n n ℂ) = (Y : Matrix n n ℂ) - Z := by simp
-    have hadd (Y Z : S.NormedLieAlgebra) :
-        ((Y + Z : S.NormedLieAlgebra) : Matrix n n ℂ) = (Y : Matrix n n ℂ) + Z := by simp
-    beta_reduce
-    rw [hsub, hAd, hadd, hlie, hlie, hX, hBx, hcoe, hDM_apply, hDN_apply, hDXx', Pi.sub_apply,
-      sub_apply, hsub]
-    simp only [mul_sub, sub_mul, mul_add, add_mul, mul_assoc, hinv]
-    abel
+  have hcoe : (DX' x v w : Matrix n n ℂ) = DM x v w - DN x v w := by
+    simpa using congrArg (fun T => T v w) hDx
+  have hlie (Y Z : S.NormedLieAlgebra) : ((⁅Y, Z⁆ : S.NormedLieAlgebra) : Matrix n n ℂ) =
+      (Y : Matrix n n ℂ) * Z - Z * Y := by simp [Ring.lie_def]
+  have hsub (Y Z : S.NormedLieAlgebra) :
+      ((Y - Z : S.NormedLieAlgebra) : Matrix n n ℂ) = (Y : Matrix n n ℂ) - Z := by simp
+  have hadd (Y Z : S.NormedLieAlgebra) :
+      ((Y + Z : S.NormedLieAlgebra) : Matrix n n ℂ) = (Y : Matrix n n ℂ) + Z := by simp
+  have hDXx' : (DX x v w : Matrix n n ℂ) = (DA x v w : Matrix n n ℂ) - DB x v w := by
+    simp [hDXx]
+  beta_reduce
+  rw [covariantDerivOfFDeriv_apply, covariantDerivOfFDeriv_apply, hX, hAd, hadd, hadd, hlie, hlie,
+    hAd, hBx, hcoe, hDM_apply, hDN_apply, hDXx', Pi.sub_apply, sub_apply, hsub]
+  simp only [mul_sub, sub_mul, mul_add, add_mul, mul_assoc, hinv]
+  abel
 
 /-- **Composition of critical gauge transformations**: `O₁·(O₂·A) = (O₁O₂)·A`, for
 `O₁, O₂ ∈ G^{2,d/2}_loc(Ω)` in dimension `d ≥ 3`. -/

@@ -90,21 +90,6 @@ theorem IsHarmonicYangMills.setIntegral_eq_zero_of_hasWeakFDerivOn
 
 namespace IsGaugeTransformOn
 
-omit [μ.IsAddHaarMeasure] in
-/-- The difference of the gauge transforms by `O` of `A + ψ` and `A` is `Ad(O) ψ`. -/
-private theorem ae_exists_sub_eq_Ad (h : S.IsGaugeTransformOn Ω O (fun x => A x + ψ x) B μ)
-    (h' : S.IsGaugeTransformOn Ω O A A' μ) {p : ℝ≥0∞} {k : ℕ} (hO : S.group.MemWkpLoc k p Ω O μ) :
-    ∀ᵐ x ∂μ.restrict Ω, ∃ g : S.group, ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) = O x ∧
-      ∀ v, B x v - A' x v = S.Ad g (ψ x v) := by
-  obtain ⟨D, hD, h⟩ := isGaugeTransformOn_iff.1 h
-  filter_upwards [h, h'.ae_coe_apply_eq hD, hO.ae_mem] with x hx hx' ⟨g, hg, hgx⟩
-  refine ⟨⟨g, hg⟩, hgx, fun v => NormedLieAlgebra.coe_injective S ?_⟩
-  simp only [NormedLieAlgebra.toMatrixLieAlgebra_sub, AddSubgroupClass.coe_sub, hx, hx', ← hgx,
-    Matrix.UnitaryGroup.coe_nonsing_inv, Ad_toMatrixLieAlgebra,
-    ClosedSubgroup.coe_matrixAdjointRepresentation_apply, _root_.add_apply,
-    NormedLieAlgebra.toMatrixLieAlgebra_add, AddMemClass.coe_add, mul_add, add_mul]
-  abel
-
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- If the curvatures of `A` and `A + b` are the images under `Ad(g)` of those of `A'` and `A' + b'`
 at a point, and `b = Ad(g) b'`, then the pairings of the curvatures with the covariant derivatives
@@ -175,7 +160,10 @@ theorem isHarmonicYangMills (hg : S.IsGaugeTransformOn Ω O A A' μ)
   obtain ⟨-, DA, hDA, hDA2⟩ := memW1pLoc_iff.1 (isRoughPotential_iff.1 hA)
   have hBr := hB.isRoughPotential hO' hd3 hA'φ
   obtain ⟨-, DB, hDB, hDB2⟩ := memW1pLoc_iff.1 (isRoughPotential_iff.1 hBr)
-  have hAd := hB.ae_exists_sub_eq_Ad hinv hO'
+  have hAd : ∀ᵐ x ∂μ.restrict Ω, ∃ g : S.group, ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) =
+      O⁻¹ x ∧ ∀ v, B x v - A x v = S.Ad g (φ x v) :=
+    (hB.ae_exists_sub_eq_Ad hinv hO').mono fun x ⟨g, hgx, hx⟩ =>
+      ⟨g, hgx, fun v => by simpa using hx v⟩
   set K := tsupport (φ : E → E →L[ℝ] S.NormedLieAlgebra)
   set ψ : E → E →L[ℝ] S.NormedLieAlgebra := K.indicator fun x => B x - A x with hψdef
   have hψB : ∀ᵐ x ∂μ.restrict Ω, B x - A x = ψ x := hAd.mono fun x ⟨g, _, hx⟩ => by

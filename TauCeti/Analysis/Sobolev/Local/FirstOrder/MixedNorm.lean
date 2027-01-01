@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
+public import TauCeti.Analysis.Sobolev.VectorD1p.Membership
 public import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding.Convex
 import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Flip
 
 /-!
 # First-order Sobolev norms with two exponents
@@ -30,7 +33,11 @@ shape of the domain, is used once, on a convex domain
 
 * `TauCeti.eLpNormW1`: the norm.
 * `TauCeti.HasWeakFDerivOn.eLpNormW1_eq`: its value for a given weak derivative.
+* `TauCeti.eLpNormW1_ne_top_iff_memD1p`: the norm is finite exactly on the class `D^{1,p}`
+  (`TauCeti.MemD1p`).
 * `TauCeti.memW1pLoc_of_eLpNormW1_ne_top`: maps of finite norm are in `W^{1,p}_loc`.
+* `TauCeti.eLpNormW1_const_smul`, `TauCeti.eLpNormW1_add_le`: homogeneity and the triangle
+  inequality.
 * `TauCeti.eLpNormW1_mono`, `TauCeti.eLpNormW1_sup_le`: dependence on the domain.
 * `TauCeti.eLpNormW1_le_mul_of_exponent_le`: dependence on the first exponent.
 * `TauCeti.exists_eLpNormW1_comp_le`, `TauCeti.exists_eLpNormW1_bilin_le`: composition with `C¹`
@@ -79,6 +86,82 @@ private theorem le_mul_eLpNormW1_of_forall {a c : ℝ≥0∞} (hc : c ≠ 0)
   · obtain ⟨D, hD⟩ := exists_hasWeakFDerivOn_of_eLpNormW1_ne_top hu
     exact h D hD
 
+/-- To bound a quantity by the sum of two Sobolev norms, one may assume that both maps have weak
+derivatives. -/
+private theorem le_eLpNormW1_add_of_forall {a : ℝ≥0∞}
+    (h : ∀ D D' : E → E →L[ℝ] F, HasWeakFDerivOn μ Ω u D → HasWeakFDerivOn μ Ω' v D' →
+      a ≤ eLpNormW1 q p Ω u μ + eLpNormW1 q p Ω' v μ) :
+    a ≤ eLpNormW1 q p Ω u μ + eLpNormW1 q p Ω' v μ := by
+  by_cases hu : eLpNormW1 q p Ω u μ = ∞
+  · simp [hu]
+  by_cases hv : eLpNormW1 q p Ω' v μ = ∞
+  · simp [hv]
+  obtain ⟨D, hD⟩ := exists_hasWeakFDerivOn_of_eLpNormW1_ne_top hu
+  obtain ⟨D', hD'⟩ := exists_hasWeakFDerivOn_of_eLpNormW1_ne_top hv
+  exact h D D' hD hD'
+
+/-- **Finiteness of the Sobolev norm**: for nonzero exponents, `‖u‖_{L^q(Ω)} + ‖Du‖_{L^p(Ω)}` is
+finite exactly when `u ∈ L^q(Ω)` has a weak derivative in `L^p(Ω)`. -/
+theorem eLpNormW1_ne_top_iff_memD1p (hq : q ≠ 0) (hp : p ≠ 0) :
+    eLpNormW1 q p Ω u μ ≠ ∞ ↔ MemD1p q p Ω u μ := by
+  rw [← lt_top_iff_ne_top, eLpNormW1, ENNReal.add_lt_top, memD1p_iff,
+    memLp_iff_eLpNorm_of_ne_zero hq]
+  simp only [iInf_lt_iff, exists_prop, memLp_iff_eLpNorm_of_ne_zero hp]
+
+/-- For `0 < p ≤ q`, a map of finite Sobolev norm is in `W^{1,p}_loc`. -/
+theorem memW1pLoc_of_eLpNormW1_ne_top [IsFiniteMeasureOnCompacts μ] (hp : p ≠ 0) (hpq : p ≤ q)
+    (h : eLpNormW1 q p Ω u μ ≠ ∞) : MemW1pLoc p Ω u μ :=
+  ((eLpNormW1_ne_top_iff_memD1p (hp.bot_lt.trans_le hpq).ne' hp).1 h).memW1pLoc hpq
+
+/-- The Sobolev norm depends on the map only up to null sets. -/
+theorem eLpNormW1_congr_ae (h : u =ᵐ[μ.restrict Ω] v) :
+    eLpNormW1 q p Ω u μ = eLpNormW1 q p Ω v μ := by
+  rw [eLpNormW1, eLpNormW1, eLpNorm_congr_ae h]
+  congr 1
+  exact iInf_congr fun D => iInf_congr_Prop
+    ⟨fun hD => hD.congr_ae h, fun hD => hD.congr_ae h.symm⟩ fun _ => rfl
+
+@[simp]
+theorem eLpNormW1_zero [CompleteSpace F] : eLpNormW1 q p Ω (0 : E → F) μ = 0 := by
+  rw [eLpNormW1, eLpNorm_zero, zero_add]
+  exact nonpos_iff_eq_zero.1 ((iInf₂_le 0 hasWeakFDerivOn_zero).trans_eq
+    (eLpNorm_zero (ε := E →L[ℝ] F)))
+
+@[simp]
+theorem eLpNormW1_bot [CompleteSpace F] : eLpNormW1 q p ⊥ u μ = 0 :=
+  (eLpNormW1_congr_ae (v := 0) (by simp [Filter.EventuallyEq])).trans eLpNormW1_zero
+
+private theorem eLpNormW1_neg_le : eLpNormW1 q p Ω (-u) μ ≤ eLpNormW1 q p Ω u μ := by
+  rw [eLpNormW1, eLpNormW1, eLpNorm_neg]
+  exact add_le_add le_rfl (le_iInf₂ fun D hD => (iInf₂_le (-D) hD.neg).trans_eq
+    (eLpNorm_neg (F := E →L[ℝ] F) D p _))
+
+@[simp]
+theorem eLpNormW1_neg : eLpNormW1 q p Ω (-u) μ = eLpNormW1 q p Ω u μ :=
+  eLpNormW1_neg_le.antisymm (by simpa using eLpNormW1_neg_le (u := -u) (q := q) (p := p) (Ω := Ω))
+
+private theorem eLpNormW1_const_smul_le {c : ℝ} (hc : c ≠ 0) :
+    eLpNormW1 q p Ω (c • u) μ ≤ ‖c‖ₑ * eLpNormW1 q p Ω u μ := by
+  have hc' : ‖c‖ₑ ≠ 0 := by simpa using hc
+  rw [eLpNormW1, eLpNormW1, eLpNorm_const_smul, mul_add, ENNReal.mul_iInf_of_ne hc' eNorm_ne_top]
+  refine add_le_add le_rfl (le_iInf fun D => ?_)
+  rw [ENNReal.mul_iInf_of_ne hc' eNorm_ne_top]
+  exact le_iInf fun hD => (iInf₂_le (c • D) (hD.const_smul c)).trans_eq
+    (eLpNorm_const_smul (F := E →L[ℝ] F) c D p _)
+
+/-- **Homogeneity of the Sobolev norm.** -/
+theorem eLpNormW1_const_smul [CompleteSpace F] (c : ℝ) (u : E → F) :
+    eLpNormW1 q p Ω (c • u) μ = ‖c‖ₑ * eLpNormW1 q p Ω u μ := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  refine (eLpNormW1_const_smul_le hc).antisymm ?_
+  have h := eLpNormW1_const_smul_le (q := q) (p := p) (Ω := Ω) (μ := μ) (u := c • u)
+    (inv_ne_zero hc)
+  rw [inv_smul_smul₀ hc] at h
+  calc ‖c‖ₑ * eLpNormW1 q p Ω u μ ≤ ‖c‖ₑ * (‖c⁻¹‖ₑ * eLpNormW1 q p Ω (c • u) μ) := by gcongr
+    _ = eLpNormW1 q p Ω (c • u) μ := by
+        rw [← mul_assoc, ← eNorm_mul, mul_inv_cancel₀ hc, eNorm_one, one_mul]
+
 section
 
 variable [FiniteDimensional ℝ E] [BorelSpace E]
@@ -95,16 +178,6 @@ theorem HasWeakFDerivOn.eLpNorm_le_eLpNormW1 (h : HasWeakFDerivOn μ Ω u D) :
     eLpNorm D p (μ.restrict Ω) ≤ eLpNormW1 q p Ω u μ :=
   h.eLpNormW1_eq (q := q) (p := p) ▸ le_add_self
 
-/-- For `0 < p ≤ q`, a map of finite Sobolev norm is in `W^{1,p}_loc`. -/
-theorem memW1pLoc_of_eLpNormW1_ne_top [IsFiniteMeasureOnCompacts μ] (hp : p ≠ 0) (hpq : p ≤ q)
-    (h : eLpNormW1 q p Ω u μ ≠ ∞) : MemW1pLoc p Ω u μ := by
-  obtain ⟨D, hD⟩ := exists_hasWeakFDerivOn_of_eLpNormW1_ne_top h
-  have hu : MemLp u q (μ.restrict Ω) := (memLp_iff_eLpNorm_of_ne_zero
-    (hp.bot_lt.trans_le hpq).ne').2 (eLpNorm_le_eLpNormW1.trans_lt h.lt_top)
-  have hDu : MemLp D p (μ.restrict Ω) := (memLp_iff_eLpNorm_of_ne_zero hp).2
-    (hD.eLpNorm_le_eLpNormW1.trans_lt h.lt_top)
-  exact memW1pLoc_iff.2 ⟨hu.memLpLoc.mono_exponent hpq, D, hD, hDu.memLpLoc⟩
-
 /-- The Sobolev norm is monotone in the domain. -/
 theorem eLpNormW1_mono (hΩ : Ω' ≤ Ω) : eLpNormW1 q p Ω' u μ ≤ eLpNormW1 q p Ω u μ := by
   rw [← one_mul (eLpNormW1 q p Ω u μ)]
@@ -113,53 +186,24 @@ theorem eLpNormW1_mono (hΩ : Ω' ≤ Ω) : eLpNormW1 q p Ω' u μ ≤ eLpNormW1
   exact add_le_add (eLpNorm_mono_measure _ (Measure.restrict_mono hΩ le_rfl))
     (eLpNorm_mono_measure _ (Measure.restrict_mono hΩ le_rfl))
 
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- The Sobolev norm depends on the map only up to null sets. -/
-theorem eLpNormW1_congr_ae (h : u =ᵐ[μ.restrict Ω] v) :
-    eLpNormW1 q p Ω u μ = eLpNormW1 q p Ω v μ := by
-  rw [eLpNormW1, eLpNormW1, eLpNorm_congr_ae h]
-  congr 1
-  exact iInf_congr fun D => iInf_congr_Prop
-    ⟨fun hD => hD.congr_ae h, fun hD => hD.congr_ae h.symm⟩ fun _ => rfl
-
 /-- The triangle inequality for the Sobolev norm. -/
 theorem eLpNormW1_add_le (hq : 1 ≤ q) (hp : 1 ≤ p) :
     eLpNormW1 q p Ω (u + v) μ ≤ eLpNormW1 q p Ω u μ + eLpNormW1 q p Ω v μ := by
-  by_cases hu : eLpNormW1 q p Ω u μ = ∞
-  · simp [hu]
-  by_cases hv : eLpNormW1 q p Ω v μ = ∞
-  · simp [hv]
-  obtain ⟨D, hD⟩ := exists_hasWeakFDerivOn_of_eLpNormW1_ne_top hu
-  obtain ⟨D', hD'⟩ := exists_hasWeakFDerivOn_of_eLpNormW1_ne_top hv
-  have h := (hD.add hD').eLpNormW1_eq (q := q) (p := p)
-  rw [h, hD.eLpNormW1_eq, hD'.eLpNormW1_eq, add_add_add_comm]
-  have h₁ : eLpNorm (u + v) q (μ.restrict Ω) ≤ _ := eLpNorm_add_le hq
+  refine le_eLpNormW1_add_of_forall fun D D' hD hD' => ?_
+  rw [(hD.add hD').eLpNormW1_eq, hD.eLpNormW1_eq, hD'.eLpNormW1_eq, add_add_add_comm]
   -- The type argument is explicit because unifying it through the norm of `E →L[ℝ] F` is slow.
-  have h₂ : eLpNorm (D + D') p (μ.restrict Ω) ≤ eLpNorm D p (μ.restrict Ω) +
-      eLpNorm D' p (μ.restrict Ω) := eLpNorm_add_le (ε := E →L[ℝ] F) (f := D) (g := D') hp
-  exact add_le_add h₁ h₂
+  exact add_le_add (eLpNorm_add_le hq) (eLpNorm_add_le (ε := E →L[ℝ] F) (f := D) (g := D') hp)
 
 /-- The triangle inequality for a difference, in the Sobolev norm. -/
 theorem eLpNormW1_sub_le (hq : 1 ≤ q) (hp : 1 ≤ p) :
     eLpNormW1 q p Ω (u - v) μ ≤ eLpNormW1 q p Ω u μ + eLpNormW1 q p Ω v μ := by
-  by_cases hu : eLpNormW1 q p Ω u μ = ∞
-  · simp [hu]
-  by_cases hv : eLpNormW1 q p Ω v μ = ∞
-  · simp [hv]
-  obtain ⟨D, hD⟩ := exists_hasWeakFDerivOn_of_eLpNormW1_ne_top hu
-  obtain ⟨D', hD'⟩ := exists_hasWeakFDerivOn_of_eLpNormW1_ne_top hv
-  rw [hD.eLpNormW1_eq, hD'.eLpNormW1_eq, (hD.sub hD').eLpNormW1_eq, add_add_add_comm]
-  exact add_le_add (eLpNorm_sub_le hq) (eLpNorm_sub_le hp)
+  rw [sub_eq_add_neg, ← eLpNormW1_neg (u := v)]
+  exact eLpNormW1_add_le hq hp
 
 /-- The Sobolev norm on the union of two open sets is at most the sum of the norms on them. -/
 theorem eLpNormW1_sup_le (hq : 1 ≤ q) (hp : 1 ≤ p) :
     eLpNormW1 q p (Ω ⊔ Ω') u μ ≤ eLpNormW1 q p Ω u μ + eLpNormW1 q p Ω' u μ := by
-  by_cases hu : eLpNormW1 q p Ω u μ = ∞
-  · simp [hu]
-  by_cases hu' : eLpNormW1 q p Ω' u μ = ∞
-  · simp [hu']
-  obtain ⟨D, hD⟩ := exists_hasWeakFDerivOn_of_eLpNormW1_ne_top hu
-  obtain ⟨D', hD'⟩ := exists_hasWeakFDerivOn_of_eLpNormW1_ne_top hu'
+  refine le_eLpNormW1_add_of_forall fun D D' hD hD' => ?_
   have := hD.completeSpace
   obtain ⟨D₀, hD₀, -⟩ := exists_hasWeakFDerivOn_iSup (u := u) (μ := μ) (fun b => cond b Ω Ω')
     (fun b => cond b D D') (by rintro (_ | _) <;> assumption)
@@ -225,21 +269,6 @@ theorem exists_eLpNormW1_comp_le [μ.IsAddHaarMeasure] (F : Type*) [NormedAddCom
     gcongr
     exact le_add_self.trans le_self_add
 
-/-- If `‖Dg‖ ≤ M` almost everywhere, then `v ↦ Dg(x) v (u x)` has `Lᵖ` norm at most `M ‖u‖_p`. -/
-private theorem eLpNorm_fderiv_flip_apply_le [FiniteDimensional ℝ F] {H : Type*}
-    [NormedAddCommGroup H] [NormedSpace ℝ H] [FiniteDimensional ℝ H] {ν : Measure E}
-    {g : E → F →L[ℝ] H} {u : E → F} {M : ℝ} (hu : AEStronglyMeasurable u ν)
-    (hM : ∀ᵐ x ∂ν, ‖fderiv ℝ g x‖ ≤ M) (p : ℝ≥0∞) :
-    eLpNorm (fun x => (fderiv ℝ g x).flip (u x)) p ν ≤ ENNReal.ofReal M * eLpNorm u p ν := by
-  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul (g := u) (c := M) ?_ (hM.mono fun x hx => ?_) p
-  · exact (ContinuousLinearMap.flipₗᵢ ℝ E F H).toContinuousLinearEquiv.toContinuousLinearMap
-      |>.aestronglyMeasurable_comp₂ (measurable_fderiv ℝ _).aestronglyMeasurable hu
-  · refine ContinuousLinearMap.opNorm_le_bound _
-      (mul_nonneg ((norm_nonneg (fderiv ℝ g x)).trans hx) (norm_nonneg _)) fun v => ?_
-    rw [ContinuousLinearMap.flip_apply, mul_right_comm]
-    exact ContinuousLinearMap.le_of_opNorm_le_of_le _ (ContinuousLinearMap.le_of_opNorm_le _ hx v)
-      le_rfl
-
 /-- **Multiplication by a `C¹` coefficient is bounded for the Sobolev norm.** Let `f` be `C¹` on an
 open set `U`, let `K ⊆ U` be compact and let `1 ≤ p ≤ q`. For every bilinear map `B` there is a
 constant `C` such that, for all open sets `Ω ⊆ K` and all maps `u`, the Sobolev norm of `B(f, u)` on
@@ -254,10 +283,7 @@ theorem exists_eLpNormW1_bilin_le [μ.IsAddHaarMeasure] [FiniteDimensional ℝ F
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hBf.continuousOn.mono hKU)
   obtain ⟨M', hM'⟩ := hK.exists_bound_of_continuousOn
     ((hBf.continuousOn_fderiv_of_isOpen hU le_rfl).mono hKU)
-  have hexp : 0 ≤ 1 / p.toReal - 1 / q.toReal := by
-    have := ENNReal.toReal_mono (ENNReal.inv_ne_top.2 (one_pos.trans_le hp).ne')
-      (ENNReal.inv_le_inv.2 hpq)
-    simpa [ENNReal.toReal_inv] using this
+  have hexp := ENNReal.one_div_toReal_sub_one_div_toReal_nonneg (one_pos.trans_le hp).ne' hpq
   -- On `K` the `Lᵖ` norm is at most `b` times the `L^q` norm.
   let b : ℝ≥0∞ := μ K ^ (1 / p.toReal - 1 / q.toReal)
   have hb : b ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hexp hK.measure_lt_top.ne
@@ -286,7 +312,8 @@ theorem exists_eLpNormW1_bilin_le [μ.IsAddHaarMeasure] [FiniteDimensional ℝ F
       (hm.mono fun x hx => ((B (f x)).opNorm_comp_le _).trans (by gcongr; exact hM x hx)) p
   have e₃ : eLpNorm (fun x => (fderiv ℝ (fun x => B (f x)) x).flip (u x)) p (μ.restrict Ω) ≤
       ENNReal.ofReal M' * (b * eLpNorm u q (μ.restrict Ω)) := by
-    refine (eLpNorm_fderiv_flip_apply_le hum (hm.mono hM') p).trans ?_
+    refine (ContinuousLinearMap.eLpNorm_flip_apply_le
+      (measurable_fderiv ℝ _).aestronglyMeasurable hum (hm.mono hM') p).trans ?_
     gcongr
     refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ hpq hum).trans ?_
     rw [Measure.restrict_apply_univ, mul_comm]

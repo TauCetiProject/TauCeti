@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.GaugeAction
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder.MixedNorm
+import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.NatCastDiv
+import TauCeti.MeasureTheory.Function.Lp.Holder
 
 /-!
 # Bounds for gauge transformations in the critical norm
@@ -48,31 +50,39 @@ variable {n E : Type*} [Fintype n] [DecidableEq n] {S : CompactMatrixStructureGr
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The pointwise form of `TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.eLpNormW1_sub_le`:
-if `Y = Ad(g) X` and `T' = Ad(g) (T + [b, X]) - [b', Y]`, then `‖T'‖` is at most
-`‖T‖ + κ ‖b‖ ‖X‖ + κ ‖b'‖ ‖X‖`, where `κ` is the norm of the bracket. -/
-private theorem norm_le_of_eq_Ad_sub {g : S.group} {X Y b b' : E →L[ℝ] S.NormedLieAlgebra}
-    {T T' : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (hY : ∀ w, Y w = S.Ad g (X w))
-    (hT : ∀ v w, T' v w = S.Ad g (T v w + ⁅b v, X w⁆) - ⁅b' v, Y w⁆) :
+if `Y = Ad(g) X`, and the covariant derivatives satisfy `T' + [b', Y] = Ad(g) (T + [b, X])`, then
+`‖T'‖` is at most `‖T‖ + κ ‖b‖ ‖X‖ + κ ‖b'‖ ‖X‖`, where `κ` is the norm of the bracket. -/
+private theorem norm_le_of_covariantDerivOfFDeriv_eq_Ad {g : S.group}
+    {X Y b b' : E →L[ℝ] S.NormedLieAlgebra} {T T' : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
+    (hY : ∀ w, Y w = S.Ad g (X w)) (hT : ∀ v w, S.covariantDerivOfFDeriv b' Y T' v w =
+      S.Ad g (S.covariantDerivOfFDeriv b X T v w)) :
     ‖T'‖ ≤ ‖T‖ + ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖ * (‖b‖ * ‖X‖) +
       ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖ * (‖b'‖ * ‖X‖) := by
-  set κ := ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖
-  have hlie (x y : S.NormedLieAlgebra) : ‖⁅x, y⁆‖ ≤ κ * ‖x‖ * ‖y‖ := by
-    simpa using (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).le_opNorm₂ x y
-  refine ContinuousLinearMap.opNorm_le_bound₂ _ (by positivity) fun v w => ?_
-  have h₁ : ‖⁅b v, X w⁆‖ ≤ κ * (‖b‖ * ‖v‖) * (‖X‖ * ‖w‖) :=
-    (hlie _ _).trans (by gcongr <;> exact ContinuousLinearMap.le_opNorm _ _)
-  have h₂ : ‖⁅b' v, Y w⁆‖ ≤ κ * (‖b'‖ * ‖v‖) * (‖X‖ * ‖w‖) := by
-    refine (hlie _ _).trans ?_
-    rw [hY, LinearIsometryEquiv.norm_map]
-    gcongr <;> exact ContinuousLinearMap.le_opNorm _ _
-  rw [hT]
-  calc _ ≤ ‖T v w‖ + ‖⁅b v, X w⁆‖ + ‖⁅b' v, Y w⁆‖ := by
-        refine (norm_sub_le _ _).trans (add_le_add_left ?_ _)
-        rw [LinearIsometryEquiv.norm_map]
-        exact norm_add_le _ _
-    _ ≤ ‖T‖ * ‖v‖ * ‖w‖ + κ * (‖b‖ * ‖v‖) * (‖X‖ * ‖w‖) + κ * (‖b'‖ * ‖v‖) * (‖X‖ * ‖w‖) :=
-        add_le_add_three (T.le_opNorm₂ v w) h₁ h₂
-    _ = _ := by ring
+  let L := lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra
+  -- The type arguments below are explicit because unifying them through the norms on spaces of
+  -- continuous linear maps fails.
+  have hYX : ‖Y‖ = ‖X‖ :=
+    ContinuousLinearMap.opNorm_ext _ _ fun w => by rw [hY, LinearIsometryEquiv.norm_map]
+  have hcov : ‖S.covariantDerivOfFDeriv b' Y T'‖ = ‖S.covariantDerivOfFDeriv b X T‖ :=
+    ContinuousLinearMap.opNorm_ext _ _ fun v => ContinuousLinearMap.opNorm_ext _ _ fun w => by
+      rw [hT, LinearIsometryEquiv.norm_map]
+  calc ‖T'‖ = ‖S.covariantDerivOfFDeriv b' Y T' - L.bilinearComp b' Y‖ := by
+        congr 1
+        ext1 v; ext1 w
+        simp [L]
+    _ ≤ ‖S.covariantDerivOfFDeriv b' Y T'‖ + ‖L.bilinearComp b' Y‖ :=
+        norm_sub_le (E := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) _ _
+    _ = ‖T + L.bilinearComp b X‖ + ‖L.bilinearComp b' Y‖ := by
+        rw [hcov]
+        congr 2
+        ext1 v; ext1 w
+        simp [L]
+    _ ≤ ‖T‖ + ‖L.bilinearComp b X‖ + ‖L.bilinearComp b' Y‖ := by
+        gcongr
+        exact norm_add_le (E := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) _ _
+    _ ≤ ‖T‖ + ‖L‖ * ‖b‖ * ‖X‖ + ‖L‖ * ‖b'‖ * ‖Y‖ := by
+        gcongr <;> exact ContinuousLinearMap.norm_bilinearComp_le _ _ _
+    _ = _ := by rw [hYX, mul_assoc, mul_assoc]
 
 /-- **Gauge transforms of two potentials by the same gauge transformation.** In dimension `d ≥ 3`,
 let `A` and `B` be rough potentials, let `O ∈ G^{2,d/2}_loc(Ω)`, and let `A' = O·A` and `B' = O·B`.
@@ -95,7 +105,8 @@ theorem eLpNormW1_sub_le (h : S.IsGaugeTransformOn Ω O A A' μ)
     (isRoughPotential_iff.1 hB)).exists_hasWeakFDerivOn
   obtain ⟨DY, hDY, -⟩ := ((isRoughPotential_iff.1 hA').sub
     (isRoughPotential_iff.1 hB')).exists_hasWeakFDerivOn
-  have key := h.ae_sub_eq_and_weakFDeriv_sub_eq h' hO hd hA hB hDX hDY
+  have hsub := h.ae_exists_sub_eq_Ad h' hO
+  have hcov := h.ae_exists_covariantDerivOfFDeriv_sub_eq_Ad h' hO hd hA hB hDX hDY
   have hXm := hDX.locallyIntegrableOn.aestronglyMeasurable
   have hDXm := hDX.locallyIntegrableOn_deriv.aestronglyMeasurable
   have hYm := hDY.locallyIntegrableOn.aestronglyMeasurable
@@ -103,18 +114,12 @@ theorem eLpNormW1_sub_le (h : S.IsGaugeTransformOn Ω O A A' μ)
   have hBm := (isRoughPotential_iff.1 hB).aestronglyMeasurable_restrict
   have hB'm := (isRoughPotential_iff.1 hB').aestronglyMeasurable_restrict
   set C := ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊
-  have hmul {f : E → E →L[ℝ] S.NormedLieAlgebra} (hf : AEStronglyMeasurable f (μ.restrict Ω)) :
-      eLpNorm (fun x => (C : ℝ) * (‖f x‖ * ‖(A - B) x‖)) (finrank ℝ E / 2) (μ.restrict Ω) ≤
-        C * (eLpNorm f (finrank ℝ E) (μ.restrict Ω) *
-          eLpNorm (A - B) (finrank ℝ E) (μ.restrict Ω)) := by
-    refine (eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm (p := finrank ℝ E) (q := finrank ℝ E)
-      (fun y z : E →L[ℝ] S.NormedLieAlgebra => (C : ℝ) * (‖y‖ * ‖z‖)) C
-      (by simp only [Function.uncurry_def]; fun_prop) hf hXm
-      (.of_forall fun x => ?_)).trans_eq (mul_assoc _ _ _)
-    exact ((Real.norm_of_nonneg (by positivity)).trans (mul_assoc _ _ _).symm).le
+  have hmul {f : E → E →L[ℝ] S.NormedLieAlgebra} (hf : AEStronglyMeasurable f (μ.restrict Ω)) :=
+    eLpNorm_const_mul_norm_mul_norm_le (p := finrank ℝ E) (q := finrank ℝ E)
+      (r := finrank ℝ E / 2) C hf hXm
   rw [hDX.eLpNormW1_eq, hDY.eLpNormW1_eq, add_assoc]
   refine add_le_add ?_ ?_
-  · refine eLpNorm_mono_ae hYm (key.mono fun x ⟨g, hg, _⟩ => ?_)
+  · refine eLpNorm_mono_ae hYm (hsub.mono fun x ⟨g, _, hg⟩ => ?_)
     exact (ContinuousLinearMap.opNorm_ext _ _ fun w => by rw [hg, LinearIsometryEquiv.norm_map]).le
   -- The type arguments are explicit because unifying them through the norms on spaces of
   -- continuous linear maps is slow.
@@ -125,8 +130,10 @@ theorem eLpNormW1_sub_le (h : S.IsGaugeTransformOn Ω O A A' μ)
     eLpNorm_mono_ae hd (.of_forall fun x => (norm_norm _).le)
   refine (eLpNorm_mono_ae_real (F := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)
     (g := (fun x => ‖DX x‖) + (fun x => (C : ℝ) * (‖B x‖ * ‖(A - B) x‖)) +
-      fun x => (C : ℝ) * (‖B' x‖ * ‖(A - B) x‖)) hDYm
-    (key.mono fun x ⟨g, hg, hg'⟩ => norm_le_of_eq_Ad_sub hg hg')).trans ?_
+      fun x => (C : ℝ) * (‖B' x‖ * ‖(A - B) x‖)) hDYm ?_).trans ?_
+  · filter_upwards [hsub, hcov] with x ⟨g, hgx, hg⟩ ⟨g', hgx', hg'⟩
+    obtain rfl : g' = g := Subtype.ext (Subtype.ext (hgx'.trans hgx.symm))
+    exact norm_le_of_covariantDerivOfFDeriv_eq_Ad hg hg'
   refine (eLpNorm_add_le hp).trans ((add_le_add ((eLpNorm_add_le hp).trans
     (add_le_add hDXn (hmul hBm))) (hmul hB'm)).trans_eq ?_)
   ring
