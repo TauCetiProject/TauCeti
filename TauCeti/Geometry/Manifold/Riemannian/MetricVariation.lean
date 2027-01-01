@@ -85,8 +85,6 @@ theorem pathELength_le_liminf_open
     (hconv : ∀ t ∈ Icc a b, Tendsto (fun i ↦ γi i t) l (𝓝 (γ t))) :
     Manifold.pathELength 𝓘(ℝ, F) γ a b ≤
       liminf (fun i ↦ Manifold.pathELength 𝓘(ℝ, F) (γi i) a b) l := by
-  let : IsContinuousRiemannianBundle F (fun x : F ↦ TangentSpace 𝓘(ℝ, F) x) :=
-    ⟨⟨_, (riemannianMetricVectorSpace F).contMDiff.continuous, fun _ _ _ ↦ rfl⟩⟩
   rw [Manifold.pathELength_subtypeVal_comp]
   have hconv' : ∀ t ∈ Icc a b,
       Tendsto (fun i ↦ (γi i t : F)) l (𝓝 (γ t : F)) := fun t ht ↦
