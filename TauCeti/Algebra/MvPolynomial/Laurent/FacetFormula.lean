@@ -9,13 +9,17 @@ public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.Algebra.MvPolynomial.Laurent.PlaceWeight
 public import TauCeti.Algebra.MvPolynomial.Laurent.TorusMultiplicity
 public import TauCeti.RingTheory.Length.LocalMultiplicity
+import TauCeti.Algebra.MvPolynomial.Laurent.KrullDimension
 import TauCeti.Algebra.MvPolynomial.Laurent.Zeros
+import TauCeti.FieldTheory.FunctionField.AffineModel.Family
 import TauCeti.FieldTheory.FunctionField.AffineModel.OrderOfVanishing
+import TauCeti.FieldTheory.FunctionField.Place.Center
 import TauCeti.FieldTheory.FunctionField.Place.Degree
 import TauCeti.FieldTheory.FunctionField.ResidueField
 import TauCeti.LinearAlgebra.Span.Complement
 import TauCeti.RingTheory.Ideal.MinimalPrime.Noetherian
 import TauCeti.RingTheory.Ideal.Quotient.FaithfulSMul
+import TauCeti.RingTheory.Valuation.Center.Comparison
 
 /-!
 # Root counts of Laurent systems and the ends of a curve
@@ -98,56 +102,39 @@ theorem _root_.Ideal.curveEndDegree_eq_sum_of_finite {I : Ideal (LaurentRing k K
   (I.curveEndDegree_def ν).trans <|
     finsum_cond_eq_sum_of_cond_iff _ fun _ ↦ hI.mem_toFinset.symm
 
-section Centre
-
-variable {F : Type*} [Field F] [Algebra k F] {φ : LaurentRing k K →ₐ[k] F} {P : Place k F}
-
-/-- A place is centred at a point `x` of the torus, in the sense that the value of `φ f` there is
-`f(x)` for all `f`, if and only if its valuation is at most `1` on the Laurent ring and less than
-`1` on the ideal of `x`. -/
-private theorem forall_valuation_apply_sub_lt_one_iff {x : K → kˣ} :
-    (∀ f, P.valuation (φ f - algebraMap k F (aeval x f)) < 1) ↔
-      ∀ f, P.valuation (φ f) ≤ 1 ∧ (f ∈ torusIdeal x → P.valuation (φ f) < 1) := by
-  refine ⟨fun h f ↦ ⟨?_, fun hf ↦ ?_⟩, fun h f ↦ ?_⟩
-  · rw [← P.mem_integers_iff, ← sub_add_cancel (φ f) (algebraMap k F (aeval x f))]
-    exact add_mem (P.mem_integers_iff.2 (h f).le) (P.algebraMap_mem_integers _)
-  · simpa [mem_torusIdeal.1 hf] using h f
-  · rw [← φ.commutes, ← map_sub]
-    exact (h _).2 (by simp)
-
-/-- The zeros of `φ g` at the places centred at the members of a finite set `Z` of points of the
-torus are all its zeros and poles at places of weight `0`, if `Z` contains the zeros of `g` among
-the points of the curve of `φ`. -/
-private theorem sum_finsum_ord_eq [IsAlgClosed k] (hF : IsFunctionField k F)
+/-- The zeros of `g` at the places of `F` centred at the members of a finite set `Z` of points of
+the torus are all its zeros and poles at places of weight `0`, if `Z` contains the zeros of `g`
+among the points of the curve whose coordinate ring is the image of the Laurent ring in `F`. -/
+private theorem sum_finsum_ord_eq [IsAlgClosed k] {F : Type*} [Field F] [Algebra k F]
+    [Algebra (LaurentRing k K) F] [IsScalarTower k (LaurentRing k K) F] (hF : IsFunctionField k F)
     {g : LaurentRing k K} {Z : Finset (K → kˣ)}
-    (hZ : ∀ x, (∀ f, φ f = 0 → aeval x f = 0) → aeval x g = 0 → x ∈ Z) :
-    ∑ x ∈ Z, ∑ᶠ (P : Place k F) (_ : ∀ f, P.valuation (φ f) ≤ 1 ∧
-        (f ∈ torusIdeal x → P.valuation (φ f) < 1)), P.ord (φ g) =
-      ∑ᶠ (P : Place k F) (_ : φ.placeWeight P = 0), (P.degree : ℤ) * P.ord (φ g) := by
+    (hZ : ∀ x, RingHom.ker (algebraMap (LaurentRing k K) F) ≤ torusIdeal x → g ∈ torusIdeal x →
+      x ∈ Z) :
+    ∑ x ∈ Z, ∑ᶠ (P : Place k F) (_ : P.integers.IsCenteredAt (torusIdeal x)),
+        P.ord (algebraMap (LaurentRing k K) F g) =
+      ∑ᶠ (P : Place k F) (_ : (IsScalarTower.toAlgHom k (LaurentRing k K) F).placeWeight P = 0),
+        (P.degree : ℤ) * P.ord (algebraMap (LaurentRing k K) F g) := by
   classical
-  simp only [← forall_valuation_apply_sub_lt_one_iff, finsum_eq_if]
+  simp only [finsum_eq_if]
   rw [← finsum_sum_comm]
   swap
-  · exact fun x _ ↦ (Place.finite_setOf_ord_ne_zero hF (φ g)).subset fun P hP ↦
+  · exact fun x _ ↦ (Place.finite_setOf_ord_ne_zero hF (algebraMap _ F g)).subset fun P hP ↦
       (ite_ne_right_iff.1 hP).2
   refine finsum_congr fun P ↦ ?_
-  rw [P.degree_eq_one_of_isAlgClosed_of_isFunctionField hF, Nat.cast_one, one_mul]
+  have hdeg := P.degree_eq_one_of_isAlgClosed_of_isFunctionField hF
+  rw [hdeg, Nat.cast_one, one_mul]
   split_ifs with hw
   · -- `P` is centred at a single point `x`, which is a zero of `g` if `P` is
-    obtain ⟨x, hx, huniq⟩ := φ.existsUnique_forall_valuation_apply_sub_lt_one
-      (P.degree_eq_one_of_isAlgClosed_of_isFunctionField hF) hw
+    obtain ⟨x, hx, huniq⟩ := P.existsUnique_isCenteredAt_torusIdeal hdeg hw
     rw [Finset.sum_eq_single x (fun y _ hy ↦ ite_eq_right fun h ↦ hy (huniq y h)) fun hxZ ↦ ?_,
       ite_eq_left hx]
     rw [ite_eq_left hx]
     by_contra hord
-    refine hxZ (hZ x (fun f hf ↦ ?_) (by_contra fun hg ↦ hord ?_))
-    · exact P.eq_of_valuation_sub_lt_one (hx f) (by simp [hf])
-    · exact P.ord_eq_zero_of_valuation_sub_algebraMap_lt_one (Units.mk0 _ hg) (hx g)
-  · refine Finset.sum_eq_zero fun x _ ↦ ite_eq_right fun hx ↦ hw ?_
-    exact (φ.placeWeight_eq_zero_iff P).2 fun f ↦
-      P.mem_integers_iff.2 (forall_valuation_apply_sub_lt_one_iff.1 hx f).1
-
-end Centre
+    have hg : algebraMap (LaurentRing k K) F g ≠ 0 := fun h ↦ hord (by rw [h, P.ord_zero])
+    exact hxZ <| hZ x hx.ker_algebraMap_le <| (Place.ord_pos_iff_mem_of_isCenteredAt hx hg).1 <|
+      (P.mem_integers_iff_ord_nonneg.1 (hx.algebraMap_mem g)).lt_of_ne' hord
+  · exact Finset.sum_eq_zero fun x _ ↦ ite_eq_right fun hx ↦
+      hw ((AlgHom.placeWeight_eq_zero_iff _ P).2 hx.algebraMap_mem)
 
 section Component
 
@@ -166,27 +153,32 @@ private theorem toNat_torusMultiplicity_eq_sum [IsAlgClosed k]
       ∑ q ∈ hI.toFinset,
         (((Ideal.span (f '' {i}ᶜ)).localMultiplicity q).toNat : ℤ) *
         ∑ᶠ (P : Place k (FractionRing (LaurentRing k K ⧸ q.asIdeal)))
-          (_ : ∀ g : LaurentRing k K, P.valuation (IsScalarTower.toAlgHom k (LaurentRing k K)
-              (FractionRing (LaurentRing k K ⧸ q.asIdeal)) g) ≤ 1 ∧
-            (g ∈ torusIdeal x → P.valuation (IsScalarTower.toAlgHom k (LaurentRing k K)
-              (FractionRing (LaurentRing k K ⧸ q.asIdeal)) g) < 1)),
-          P.ord (IsScalarTower.toAlgHom k (LaurentRing k K)
-            (FractionRing (LaurentRing k K ⧸ q.asIdeal)) (f i)) := by
+          (_ : P.integers.IsCenteredAt (torusIdeal x)),
+          P.ord (algebraMap (LaurentRing k K) (FractionRing (LaurentRing k K ⧸ q.asIdeal))
+            (f i)) := by
   have : Finite K :=
     Nat.finite_of_card_ne_zero ((Nat.card_pos_iff.2 ⟨⟨i⟩, inferInstance⟩).trans_le hι).ne'
-  have h := (Ideal.length_quotient_eq_finsum_mul_ord (k := k) (Ideal.span (f '' {i}ᶜ))
-    (torusIdeal x) (fun q hq hqx ↦
-      (ringKrullDim_quotient_eq_one_of_le_torusIdeal hι hx hq hqx).le)
-    (isSMulRegular_algebraMap_of_torusMultiplicity_ne_top hι
-      (torusMultiplicity_ne_top_of_mem_minimalPrimes hx) i)).2
   have hspan : Ideal.span (Set.range f) = Ideal.span (f '' {i}ᶜ) ⊔ Ideal.span {f i} := by
     rw [sup_comm, ← Set.image_singleton]
     exact (Submodule.span_image_sup_span_image_compl f {i}).symm
+  -- `f i` is a nonzerodivisor modulo the other equations, as the Laurent ring is Cohen–Macaulay
+  have hreg : (Ideal.span (f '' {i}ᶜ)).IsRegularAtIsolatedPoints (f i) (0 : k) := by
+    have : IsRegularRing (LaurentRing k K) := isRegularRing
+    have hcard := Set.ncard_add_ncard_compl ({i} : Set ι)
+    rw [Set.ncard_singleton, add_comm, ← Nat.card_coe_set_eq] at hcard
+    rw [Set.image_eq_range]
+    refine Ideal.isRegularAtIsolatedPoints_span_range _ ?_
+    rw [hcard, ringKrullDim_eq_natCard]
+    exact_mod_cast hι
+  rw [Ideal.isRegularAtIsolatedPoints_iff, map_zero, sub_zero, ← hspan] at hreg
+  have h := (Ideal.length_quotient_eq_finsum_mul_ord (k := k) (Ideal.span (f '' {i}ᶜ))
+    (torusIdeal x) (fun q hq hqx ↦
+      (ringKrullDim_quotient_eq_one_of_le_torusIdeal hι hx hq hqx).le)
+    (hreg ⟨torusIdeal x, inferInstance⟩ inferInstance hx)).2
   rw [← hspan, ← torusMultiplicity_def] at h
-  simp only [← Ideal.localMultiplicity_def] at h
-  -- restriction to a component is the structure map of the algebra `FractionRing (_ ⧸ q)`
-  simp only [← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_apply] at h
-  simp only [IsScalarTower.coe_toAlgHom']
+  simp only [← Ideal.localMultiplicity_def, ← Ideal.Quotient.algebraMap_eq,
+    ← IsScalarTower.algebraMap_apply, ← Valuation.isCenteredAt_valuationSubring_iff_of_isMaximal,
+    ← Place.integers_def] at h
   rw [h]
   refine finsum_cond_eq_sum_of_cond_iff _ fun {q} hne ↦ ?_
   rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
@@ -195,13 +187,9 @@ private theorem toNat_torusMultiplicity_eq_sum [IsAlgClosed k]
   -- a component contributes only if one of its places is centred at `x`
   by_contra hqx
   refine hne (mul_eq_zero_of_right _ <| finsum_eq_zero_of_forall_eq_zero fun P ↦ ?_)
-  classical
-  rw [finsum_eq_if]
-  refine ite_eq_right fun hP ↦ hqx fun g hg ↦ mem_torusIdeal.2 ?_
-  have h := forall_valuation_apply_sub_lt_one_iff (φ := IsScalarTower.toAlgHom k (LaurentRing k K)
-    (FractionRing (LaurentRing k K ⧸ q.asIdeal))).2 (by simpa using hP) g
-  exact P.eq_of_valuation_sub_lt_one h (by
-    simp [(Ideal.algebraMap_eq_zero_iff_of_faithfulSMul_quotient _).2 hg])
+  have hP : ¬P.integers.IsCenteredAt (torusIdeal x) := fun hP ↦
+    hqx hP.le_of_isScalarTower_quotient
+  simp only [hP, finsum_false]
 
 end Component
 
@@ -272,8 +260,8 @@ theorem toNat_torusRootCount_eq_neg_finsum_curveEndDegree [IsAlgClosed k] {ι : 
   -- the formula on each one-dimensional component of the zero scheme of the other equations
   have hcurve {q : PrimeSpectrum (LaurentRing k K)} (hq : q ∈ hcomp.toFinset) :
       ∑ x ∈ hfin.toFinset, ∑ᶠ (P : Place k (FractionRing (LaurentRing k K ⧸ q.asIdeal)))
-          (_ : ∀ g, P.valuation (φ q g) ≤ 1 ∧ (g ∈ torusIdeal x → P.valuation (φ q g) < 1)),
-          P.ord (φ q (f i)) =
+          (_ : P.integers.IsCenteredAt (torusIdeal x)),
+          P.ord (algebraMap (LaurentRing k K) (FractionRing (LaurentRing k K ⧸ q.asIdeal)) (f i)) =
         -∑ᶠ (ν : K → ℤ) (_ : IsPrimitive ν),
           minWeight ν (f i).coeff.support * ((φ q).endDegree ν : ℤ) := by
     rw [hcomp.mem_toFinset] at hq
@@ -288,8 +276,8 @@ theorem toNat_torusRootCount_eq_neg_finsum_curveEndDegree [IsAlgClosed k] {ι : 
     · rw [hfin.mem_toFinset]
       intro j
       by_cases hj : j = i
-      · exact hj ▸ hxi
-      · exact hx _ (hker j hj)
+      · exact hj ▸ mem_torusIdeal.1 hxi
+      · exact mem_torusIdeal.1 (hx (hker j hj))
   rw [torusRootCount_eq_sum_of_finite hfin,
     ENat.toNat_sum fun x _ ↦ torusMultiplicity_ne_top_of_finite hfin x, Nat.cast_sum,
     Finset.sum_congr rfl fun x hx ↦ toNat_torusMultiplicity_eq_sum hι

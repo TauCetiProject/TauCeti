@@ -7,14 +7,16 @@ module
 
 public import TauCeti.Algebra.Module.Primitive.Basic
 public import TauCeti.Algebra.MvPolynomial.Laurent.BKKNondegenerate
+public import TauCeti.Algebra.MvPolynomial.Laurent.TorusMultiplicity
 public import TauCeti.FieldTheory.FunctionField.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
+public import TauCeti.RingTheory.Valuation.Center
 import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.MvPolynomial.Laurent.Branch
-import TauCeti.Algebra.MvPolynomial.Laurent.TorusMultiplicity
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
+import TauCeti.FieldTheory.FunctionField.Place.Center
 import TauCeti.FieldTheory.FunctionField.Place.Expansion.Laurent.Basic
 
 /-!
@@ -64,8 +66,8 @@ largest exponent of `f` minus the smallest one.
   polynomial is regular there.
 * `TauCeti.LaurentRing.IsBKKNondegenerate.ord_apply_eq_minWeight`: orders at the rational
   places of nonzero weight are least weights, under Bernstein's non-degeneracy condition.
-* `AlgHom.existsUnique_forall_valuation_apply_sub_lt_one`: a rational place of weight `0` is centred
-  at a unique point of the torus.
+* `TauCeti.Place.existsUnique_isCenteredAt_torusIdeal`: a rational place of weight `0` is centred at
+  a unique point of the torus.
 * `AlgHom.endDegree_eq_sum`: `endDegree φ ν` as a sum over any finite set that contains the
   places of nonzero weight.
 * `AlgHom.natCast_endDegree_eq_finsum_ord`: if `⟨ν, β⟩ = 1`, then `endDegree φ ν` is the sum of
@@ -152,24 +154,16 @@ theorem IsBKKNondegenerate.ord_apply_eq_minWeight {ι : Type*} {f : ι → Laure
   obtain rfl : j = i := by_contra fun h ↦ (hx _ hj).1 (hφ j h)
   exact (hx _ hj).2
 
-/-- A rational place of weight `0` is centred at a unique point `x` of the torus: the value of `φ f`
-at the place is `f(x)`, for every Laurent polynomial `f`. -/
-theorem _root_.AlgHom.existsUnique_forall_valuation_apply_sub_lt_one
-    (φ : LaurentRing k K →ₐ[k] F) {P : Place k F} (hP : P.degree = 1) (hw : φ.placeWeight P = 0) :
-    ∃! x : K → kˣ, ∀ f, P.valuation (φ f - algebraMap k F (aeval x f)) < 1 := by
-  obtain ⟨x, hx⟩ := φ.exists_forall_ord_apply_eq_minWeight hP
-  simp only [hw, initialForm_zero_left, minWeight_zero_left] at hx
-  have hx' (f : LaurentRing k K) : P.valuation (φ f - algebraMap k F (aeval x f)) < 1 := by
-    -- `φ f` has a value `c` at `P`, and `f - c` has a zero at `P`, so it vanishes at `x`
-    obtain ⟨c, hc⟩ := P.degree_eq_one_iff_forall_exists_valuation_sub_lt_one.1 hP _
-      ((φ.placeWeight_eq_zero_iff P).1 hw f)
-    suffices h : aeval x f = c by rwa [h]
-    by_contra hne
-    have h := hx (f - algebraMap k _ c) (by simpa [sub_eq_zero] using hne)
-    rw [map_sub, AlgHom.commutes] at h
-    exact ((P.valuation_lt_one_iff_ord_pos h.1).1 hc).ne' h.2
-  refine ⟨x, hx', fun y hy ↦ torusIdeal_injective (Ideal.ext fun f ↦ ?_)⟩
-  rw [mem_torusIdeal, mem_torusIdeal, P.eq_of_valuation_sub_lt_one (hy f) (hx' f)]
+/-- Let `F` be an algebra over the Laurent ring, for instance the function field of a curve in the
+torus, with the restriction of Laurent polynomials to the curve. A rational place of `F` of weight
+`0` is centred at a unique point of the torus. -/
+theorem _root_.TauCeti.Place.existsUnique_isCenteredAt_torusIdeal [Algebra (LaurentRing k K) F]
+    [IsScalarTower k (LaurentRing k K) F] (P : Place k F) (hP : P.degree = 1)
+    (hw : (IsScalarTower.toAlgHom k (LaurentRing k K) F).placeWeight P = 0) :
+    ∃! x : K → kˣ, P.integers.IsCenteredAt (torusIdeal x) := by
+  obtain ⟨χ, hχ⟩ := P.exists_algHom_isCenteredAt_ker hP ((AlgHom.placeWeight_eq_zero_iff _ P).1 hw)
+  rw [← aeval_aevalEquiv_symm χ, ← torusIdeal_def] at hχ
+  exact ⟨_, hχ, fun y hy ↦ torusIdeal_injective (hy.unique hχ)⟩
 
 /-- The **degree of the ends** of `φ` in the direction of an integer vector `ν`: the number of
 places of `F ∣ k` whose weight is a positive multiple `d ν` of `ν`, counted with multiplicity `d`
