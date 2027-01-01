@@ -17,11 +17,14 @@ import TauCeti.Topology.Order.Cadlag
 A function into a seminormed additive group with bounded image on a set has a uniform norm bound
 there, recorded with a constant in `ℝ≥0`, the form in which Lipschitz and Hölder estimates take
 their bounds (`Bornology.IsBounded.exists_nnreal_forall_norm_le`). A function has bounded range
-exactly when its norms are bounded above (`TauCeti.isBounded_range_iff_bddAbove_norm`). An
-unbounded set stays unbounded after removing `{w | ‖w - c‖ ≤ ρ}`
-(`TauCeti.not_isBounded_inter_lt_norm_sub`). The left value at `s` of a function on a linear order,
-its limit along `atTop` on `Iio s`, satisfies every norm bound that the function satisfies on some
-`[a, s)` with `a < s` (`TauCeti.norm_le_of_tendsto_coe_Iio_atTop`).
+exactly when its norms are bounded above (`TauCeti.isBounded_range_iff_bddAbove_norm`), and the
+norm of a bounded group has a positive bound (`TauCeti.exists_pos_forall_norm_le`). A bounded
+family in normed groups vanishes if each of its norms is at most `c < 1` times another one
+(`TauCeti.eq_zero_of_forall_exists_norm_le_mul`). An unbounded set stays unbounded after removing
+`{w | ‖w - c‖ ≤ ρ}` (`TauCeti.not_isBounded_inter_lt_norm_sub`).
+The left value at `s` of a function on a linear order, its limit along `atTop` on `Iio s`,
+satisfies every norm bound that the function satisfies on some `[a, s)` with `a < s`
+(`TauCeti.norm_le_of_tendsto_coe_Iio_atTop`).
 
 On a linear order with compact closed intervals, a function continuous on `[a, ∞)` with a limit at
 `+∞` is bounded on `[a, ∞)` (`ContinuousOn.exists_forall_ge_norm_le_of_tendsto`), and a continuous
@@ -65,6 +68,27 @@ theorem isBounded_range_iff_bddAbove_norm' {X E : Type*} [SeminormedGroup E] {f 
     IsBounded (Set.range f) ↔ BddAbove (Set.range fun x ↦ ‖f x‖) := by
   rw [← bddAbove_image_norm_iff', ← Set.range_comp]
   rfl
+
+/-- In a bounded seminormed group the norm has a positive upper bound. -/
+theorem exists_pos_forall_norm_le (E : Type*) [SeminormedAddGroup E] [BoundedSpace E] :
+    ∃ C : ℝ, 0 < C ∧ ∀ x : E, ‖x‖ ≤ C := by
+  simpa using (isBounded_univ.2 ‹BoundedSpace E›).exists_pos_norm_le
+
+/-- Let `d` be a bounded family of elements of normed groups, which may depend on the index, and let
+`c < 1`. If the norm of each member of the family is at most `c` times the norm of another one, then
+`d` vanishes. -/
+theorem eq_zero_of_forall_exists_norm_le_mul {X : Type*} {E : X → Type*}
+    [∀ x, NormedAddGroup (E x)] {d : ∀ x, E x} {c C : ℝ} (hc : c < 1) (hd : ∀ x, ‖d x‖ ≤ C)
+    (h : ∀ x, ∃ y, ‖d x‖ ≤ c * ‖d y‖) (x : X) : d x = 0 := by
+  -- The supremum `s` of the norms satisfies `s ≤ max c 0 * s`, so it is zero.
+  have : Nonempty X := ⟨x⟩
+  have hbdd : BddAbove (Set.range fun x ↦ ‖d x‖) := ⟨C, Set.forall_mem_range.2 hd⟩
+  have hs : ⨆ x, ‖d x‖ ≤ max c 0 * ⨆ x, ‖d x‖ := ciSup_le fun z ↦ by
+    obtain ⟨y, hy⟩ := h z
+    exact hy.trans <| mul_le_mul (le_max_left c 0) (le_ciSup hbdd y) (norm_nonneg _)
+      (le_max_right c 0)
+  exact norm_le_zero_iff.1 <| (le_ciSup hbdd x).trans <| not_lt.1 fun hpos ↦
+    hs.not_gt (mul_lt_of_lt_one_left hpos (max_lt hc one_pos))
 
 /-- An unbounded set stays unbounded after removing `{w | ‖w - c‖ ≤ ρ}`: its far part
 `s ∩ {w | ρ < ‖w - c‖}` is unbounded. -/

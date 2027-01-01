@@ -329,13 +329,9 @@ theorem
     exact .equiv (U.symm.toCoeffLinearEquiv : p.rangeSubmodule ≃ₗ[A] E)
   · intro _
     obtain ⟨n, x, hx⟩ := exists_isParsevalFrame_of_finite (A := A) (E := E)
-    -- The range is generalized so that it can be replaced by the range of the analysis operator.
-    have hU (M : CStarSubmodule A C⋆ᵐᵒᵈ(A, Fin n → A)) (hM : M = (analysis A x).rangeSubmodule) :
-        Nonempty (CStarModuleUnitary A E M) := by
-      subst hM
-      exact ⟨rangeUnitary (by rw [adjoint_analysis]; exact hx.synthesis_comp_analysis_eq_id)⟩
     exact ⟨n, _, hx.isStarProjection_analysis_comp_synthesis,
-      hU _ hx.rangeSubmodule_analysis_comp_synthesis⟩
+      ⟨rangeUnitary (by rw [adjoint_analysis]; exact hx.synthesis_comp_analysis_eq_id)
+        hx.rangeSubmodule_analysis_comp_synthesis⟩⟩
 
 /-- Every finitely generated projective module over a unital C⋆-algebra `A` is isomorphic to the
 range of a projection on some `A^n`, and so carries a Hilbert C⋆-module structure. That range is

@@ -502,8 +502,6 @@ private theorem IsSymplectic.exists_readsAs_lipschitzOnWith (hform : form.IsSymp
   have hinv : ContMDiffAt 𝓘(ℝ, W) I ∞ e.symm (e p) := e.symm.contMDiffOn.contMDiffAt hpt
   have hKp := hK.contDiffOn.contDiffAt hpt
   obtain ⟨C, t, ht, hC⟩ := (hKp.of_le (by simp)).exists_lipschitzOnWith
-  have : IsContinuousRiemannianBundle W (fun x : W ↦ TangentSpace 𝓘(ℝ, W) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, W)) (n := ∞)
   obtain ⟨C₁, t₁, ht₁, hC₁⟩ := ((e.contMDiffOn_toFun.contMDiffAt
     (e.open_source.mem_nhds hp)).of_le (by simp)).exists_lipschitzOnWith
   obtain ⟨r₂, hr₂, C₂, hC₂⟩ := IsRiemannianManifold.exists_lipschitzOnWith_of_contMDiffAt

@@ -56,6 +56,8 @@ coordinate updates and slicing, and the binary Kronecker product `⊗ₖ`.
   indices acts by reading coordinates through these maps.
 * `Matrix.kroneckerPi_unique`: over a `Unique` index type, `kroneckerPi A` is the submatrix of
   `A default` along `Equiv.piUnique`.
+* `Matrix.kroneckerPi_surjective_of_unique`: over a `Unique` index type, every matrix is a
+  Kronecker product.
 * `Matrix.reindex_kroneckerPi`: reindexing `kroneckerPi` along `Equiv.piCongrRight` pushes
   inside `kroneckerPi`.
 * `Matrix.mul_kroneckerPi_update_one_apply`, `Matrix.kroneckerPi_update_one_mul_apply`,
@@ -341,6 +343,15 @@ theorem kroneckerPi_unique {R : Type*} [CommMonoid R] [Unique S]
     kroneckerPi A = (A default).submatrix (Equiv.piUnique a) (Equiv.piUnique b) := by
   ext α β
   simp [kroneckerPi_apply]
+
+/-- Over a `Unique` index type, every matrix between the product types is a Kronecker product: of
+the family consisting of its reindexing along `Equiv.piUnique`. -/
+theorem kroneckerPi_surjective_of_unique {R : Type*} [CommMonoid R] [Unique S] :
+    Function.Surjective
+      (kroneckerPi : (∀ s : S, Matrix (a s) (b s) R) → Matrix (∀ s, a s) (∀ s, b s) R) :=
+  fun M ↦ ⟨uniqueElim (M.submatrix (Equiv.piUnique a).symm (Equiv.piUnique b).symm), by
+    rw [kroneckerPi_unique, uniqueElim_default, submatrix_submatrix, Equiv.symm_comp_self,
+      Equiv.symm_comp_self, submatrix_id_id]⟩
 
 /-- Reindexing the rows and columns of `kroneckerPi A` along `Equiv.piCongrRight` is the
 Kronecker product of the reindexed factor matrices. -/

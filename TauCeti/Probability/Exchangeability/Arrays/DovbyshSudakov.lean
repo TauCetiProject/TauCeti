@@ -1,0 +1,288 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import Mathlib.MeasureTheory.Constructions.UnitInterval
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.LpSpace
+public import TauCeti.Probability.Exchangeability.Arrays.Basic
+import Mathlib.MeasureTheory.Measure.SeparableMeasure
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.AverageProduct
+import TauCeti.MeasureTheory.Function.Lp.Curry.StronglyMeasurable
+import TauCeti.MeasureTheory.Function.Lp.Kernel
+import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
+import TauCeti.MeasureTheory.Measure.AEMeasurable
+import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.Probability.Exchangeability.Arrays.AldousHoover.RowLaw
+import TauCeti.Probability.Kernel.ProbabilityMeasure
+import TauCeti.Probability.Process.Array.Gram
+import TauCeti.Probability.Process.PathLaw.Marginals
+import TauCeti.Probability.RandomField.GaussianField.Measurability
+
+/-!
+# The Dovbysh–Sudakov representation
+
+Let `R = (R i j)` be a random infinite symmetric matrix that is almost surely positive semidefinite,
+and whose law does not change when a permutation of `ℕ` is applied to its rows and columns
+simultaneously. The **Dovbysh–Sudakov theorem** says that `R` is the Gram matrix of a random sample,
+up to a term on the diagonal: there is a random probability measure `η` on `H × [0, ∞)`, where `H`
+is an infinite-dimensional real Hilbert space, such that, for `(x l, a l)` drawn
+independently from `η`,
+
+`R i j = ⟪x i, x j⟫ + a i` if `i = j`, and `R i j = ⟪x i, x j⟫` otherwise, in law.
+
+The diagonal term is needed: the identity matrix is represented by `x l = 0` and `a l = 1`. The
+matrix must be infinite: a `3 × 3` matrix with diagonal entries `1` and all other entries `-1/2` is
+positive semidefinite and invariant, while in the theorem `R i j` with `i ≠ j` has nonnegative mean
+if it is integrable, because `x i` and `x j` are conditionally independent with the same law.
+
+In the Sherrington–Kirkpatrick model `R` is a limit of the matrices of overlaps between replicas,
+and `η` is the asymptotic Gibbs measure.
+
+## Main results
+
+* `TauCeti.Probability.exists_isMarkovKernel_eq_bind_map_gram`: the Dovbysh–Sudakov theorem, for
+  `H = ℓ²(ℕ, ℝ)`.
+* `TauCeti.Probability.exists_isMarkovKernel_eq_bind_map_gram_of_not_finiteDimensional`: the same
+  for every infinite-dimensional real Hilbert space `H`.
+* `TauCeti.Probability.exists_measurable_map_gram_eq`: the functional form, in which `(x l, a l)`
+  is a measurable function of a common uniform variable and of the `l`-th term of an i.i.d. uniform
+  sequence.
+
+## Implementation notes
+
+As in Panchenko's proof, let the rows of an auxiliary array be conditionally independent centred
+Gaussian sequences with covariance `R`. The row law, which is a random measure on `ℕ → ℝ`, is
+invariant under permutations of the coordinates, so by the Aldous–Hoover theorem it is the law of
+`j ↦ F (w, s, v j, x j)`, where `w` and the `v j` are fixed and `s` and the `x j` are integrated
+out. Panchenko recovers `R` from the array by the strong law of large numbers. Here `R` is instead
+recovered as the matrix of second moments of the row law, which is a measurable function of that
+law: no limit is needed. With `h (w, v, s) = ∫ F (w, s, v, x) dx`, Fubini's theorem gives
+
+`R i j = ∫ h (w, v i, s) * h (w, v j, s) ds` for `i ≠ j`.
+
+So `x l` is the class of `h (w, v l, ·)` in `L²([0, 1])`, transported to `H` by an isometry, and
+`a l` is `∫∫ F (w, s, v l, x)² dx ds - ‖x l‖²`.
+
+## References
+
+* L. N. Dovbysh and V. N. Sudakov, *Gram–de Finetti matrices*, Zap. Nauchn. Sem. Leningrad. Otdel.
+  Mat. Inst. Steklov. (LOMI) **119** (1982), 77–86.
+* D. Panchenko, *The Sherrington–Kirkpatrick Model*, Springer, 2013, Theorem 1.7.
+
+Panchenko's proof is formalized in LML (<https://github.com/anhhuyalex/LML> at commit
+477c577e8a38291ddc5917668cc0c93abcb08267, Apache 2.0), directory
+`LeanMachineLearning/ForMathlib/Probability/Exchangeable/DovbyshSudakov`
+(`exists_dovbysh_sudakov_representation`, `exists_dovbysh_sudakov_measure`).
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory TopologicalSpace unitInterval
+open scoped ENNReal InnerProductSpace NNReal lp
+
+namespace TauCeti
+
+namespace Probability
+
+/-! ### Second moments of a coded row -/
+
+/-- A jointly exchangeable positive semidefinite array is the array of second moments of a coded
+row, whose coordinates are square integrable. -/
+private theorem exists_map_secondMoment_eq {ρ : Measure (ℕ × ℕ → ℝ)} [IsProbabilityMeasure ρ]
+    (hexch : JointlyExchangeable ρ fun p r ↦ r p)
+    (hpsd : ∀ᵐ r ∂ρ, (Matrix.of fun i j ↦ r (i, j)).PosSemidef) :
+    ∃ F : I × I × I × I → ℝ, Measurable F ∧
+      ((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ ↦ (volume : Measure I))).map
+        (fun z p ↦ ∫ x, x p.1 * x p.2 ∂(AldousHoover.separateRowLaw F z : Measure (ℕ → ℝ))) = ρ ∧
+      ∀ᵐ z ∂(volume : Measure I).prod (Measure.infinitePi fun _ : ℕ ↦ (volume : Measure I)),
+        ∀ l, MemLp (fun x : ℕ → ℝ ↦ x l) 2
+          (AldousHoover.separateRowLaw F z : Measure (ℕ → ℝ)) := by
+  -- Given the array `r`, let `γ r` be the centred Gaussian law with covariance `r`.
+  let γ (r : ℕ × ℕ → ℝ) : ProbabilityMeasure (ℕ → ℝ) :=
+    ⟨gaussianFieldLaw 0 fun i j ↦ r (i, j), inferInstance⟩
+  have hγ : Measurable γ :=
+    (measurable_gaussianFieldLaw.comp (measurable_const.prodMk (by fun_prop))).subtype_mk
+  have hlaw {r : ℕ × ℕ → ℝ} (hr : (Matrix.of fun i j ↦ r (i, j)).PosSemidef) :
+      IsGaussianFieldLaw 0 (fun i j ↦ r (i, j)) (γ r : Measure (ℕ → ℝ)) :=
+    isGaussianFieldLaw_gaussianFieldLaw 0 hr
+  have hinv (τ : Equiv.Perm ℕ) :
+      ρ.map (fun r ↦ (γ r).map fun (x : ℕ → ℝ) k ↦ x (τ k)) = ρ.map γ := by
+    have hτ : (fun r ↦ (γ r).map fun (x : ℕ → ℝ) k ↦ x (τ k)) =ᵐ[ρ] γ ∘ pairReindex τ τ := by
+      filter_upwards [hpsd] with r hr
+      refine ProbabilityMeasure.toMeasure_injective ?_
+      rw [ProbabilityMeasure.toMeasure_map]
+      -- By definition of `γ`, the right side is the Gaussian law of the reindexed covariance.
+      change _ = gaussianFieldLaw 0 (fun i j ↦ pairReindex τ τ r (i, j))
+      simpa only [pairReindex_apply, Pi.zero_apply, ← Pi.zero_def] using
+        ((hlaw hr).map_comp τ).eq_gaussianFieldLaw
+    rw [Measure.map_congr hτ, ← Measure.map_map hγ (by fun_prop), hexch.map_pairReindex]
+  obtain ⟨F, hF, hFγ⟩ := AldousHoover.exists_map_separateRowLaw_eq (ρ.map γ)
+    (map_map_permReindex_eq_of_map_eq hγ.aemeasurable hinv)
+  have hid : IdentDistrib (AldousHoover.separateRowLaw F) γ
+      ((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ ↦ (volume : Measure I))) ρ :=
+    ⟨(AldousHoover.measurable_separateRowLaw hF).aemeasurable, hγ.aemeasurable, hFγ⟩
+  refine ⟨F, hF, ?_, ?_⟩
+  · have hM := TauCeti.MeasureTheory.measurable_integral_mul_eval (ι := ℕ) (𝕜 := ℝ)
+    refine (hid.comp hM).map_eq.trans ((Measure.map_congr ?_).trans Measure.map_id)
+    filter_upwards [hpsd] with r hr
+    funext p
+    simpa using (hlaw hr).integral_eval_mul_eval p.1 p.2
+  · have hmeas : MeasurableSet {P : ProbabilityMeasure (ℕ → ℝ) |
+        ∀ l, MemLp (fun x : ℕ → ℝ ↦ x l) 2 (P : Measure (ℕ → ℝ))} := by
+      simpa only [samplingKernel_apply] using measurableSet_setOf_forall_memLp_kernel
+        (samplingKernel (ℕ → ℝ)) (p := fun _ ↦ 2) fun l : ℕ ↦
+          (measurable_pi_apply l).stronglyMeasurable
+    exact hid.symm.ae_snd hmeas
+      (hpsd.mono fun r hr l ↦ (hlaw hr).memLp_eval l ENNReal.ofNat_ne_top)
+
+/-! ### The representation -/
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  [MeasurableSpace H] [BorelSpace H]
+
+/-- **The Dovbysh–Sudakov representation, functional form.** Let `ρ` be the law of a jointly
+exchangeable array that is almost surely positive semidefinite, and `H` an
+infinite-dimensional real Hilbert space, separable or not. Then there are measurable functions `Φ`
+and `a ≥ 0` such that, for independent uniform variables `w, v 0, v 1, …`, the array with entries
+`⟪Φ (w, v i), Φ (w, v j)⟫`, plus `a (w, v i)` on the diagonal, has law `ρ`. -/
+theorem exists_measurable_map_gram_eq (hH : ¬ FiniteDimensional ℝ H)
+    {ρ : Measure (ℕ × ℕ → ℝ)} [IsProbabilityMeasure ρ]
+    (hexch : JointlyExchangeable ρ fun p r ↦ r p)
+    (hpsd : ∀ᵐ r ∂ρ, (Matrix.of fun i j ↦ r (i, j)).PosSemidef) :
+    ∃ (Φ : I × I → H) (a : I × I → ℝ≥0), Measurable Φ ∧ Measurable a ∧
+      ((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ ↦ (volume : Measure I))).map
+        (fun z p ↦ ⟪Φ (z.1, z.2 p.1), Φ (z.1, z.2 p.2)⟫_ℝ +
+          if p.1 = p.2 then (a (z.1, z.2 p.1) : ℝ) else 0) = ρ := by
+  obtain ⟨F, hF, hFρ, hF₂⟩ := exists_map_secondMoment_eq hexch hpsd
+  -- `f q` is the coding with the global and column variables `q` fixed, and `h (q, ·)` its average
+  -- over the cell variable.
+  let f (q : I × I) (y : I × I) : ℝ := F (q.1, y.1, q.2, y.2)
+  let h (y : (I × I) × I) : ℝ := ∫ x, f y.1 (y.2, x)
+  have hf : Measurable (Function.uncurry f) := hF.comp (by fun_prop)
+  have hh : Measurable h := (StronglyMeasurable.integral_prod_right (ν := (volume : Measure I))
+    (f := fun (y : (I × I) × I) x ↦ f y.1 (y.2, x))
+    (hf.comp (f := fun y : ((I × I) × I) × I ↦ (y.1.1, y.1.2, y.2))
+      (by fun_prop)).stronglyMeasurable).measurable
+  have hfh {q : I × I} (hq : MemLp (f q) 2 volume) : MemLp (fun s ↦ h (q, s)) 2 volume :=
+    MemLp.integral_prod_left one_le_two hq
+  -- The separable space `L²([0, 1])` has a linear isometry into `H`.
+  have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨ENNReal.ofNat_ne_top⟩
+  obtain ⟨U⟩ := nonempty_linearIsometry_of_separableSpace_of_not_finiteDimensional
+    (E := Lp ℝ 2 (volume : Measure I)) hH
+  let Φ (q : I × I) : H := U (curryLp 2 volume h q)
+  have hΦ : Measurable Φ := (U.continuous.comp_stronglyMeasurable
+    hh.stronglyMeasurable.stronglyMeasurable_curryLp).measurable
+  let a (q : I × I) : ℝ≥0 := ((∫ y, f q y ^ 2) - ‖Φ q‖ ^ 2).toNNReal
+  have hf₂ : Measurable fun q ↦ ∫ y, f q y ^ 2 :=
+    (StronglyMeasurable.integral_prod_right (ν := (volume : Measure (I × I)))
+      (f := fun q y ↦ f q y ^ 2) (hf.pow_const 2).stronglyMeasurable).measurable
+  have ha : Measurable a := (hf₂.fun_sub (hΦ.norm.pow_const 2)).real_toNNReal
+  refine ⟨Φ, a, hΦ, ha, ?_⟩
+  rw [← hFρ]
+  refine Measure.map_congr ?_
+  filter_upwards [hF₂] with ⟨w, v⟩ hz
+  funext p
+  have hmem (l : ℕ) : MemLp (f (w, v l)) 2 ((volume : Measure I).prod volume) :=
+    (AldousHoover.memLp_eval_separateRowLaw_iff hF (w, v) l).1 (hz l)
+  split_ifs with hp
+  · -- `a` is nonnegative because averaging over the cell variable contracts the `L²` norm.
+    have hsq : ‖(hmem p.1).toLp _‖ ^ 2 = ∫ y, f (w, v p.1) y ^ 2 := by
+      have h := (hmem p.1).norm_toLp_sq
+      simp only [Real.norm_eq_abs, sq_abs] at h
+      exact h
+    have hle : ‖Φ (w, v p.1)‖ ≤ ‖(hmem p.1).toLp _‖ := by
+      rw [U.norm_map, curryLp_of_memLp (hfh (hmem p.1))]
+      simpa only [Lp.averageProduct_toLp] using Lp.norm_averageProduct_le ℝ ((hmem p.1).toLp _)
+    have ha₀ : 0 ≤ (∫ y, f (w, v p.1) y ^ 2) - ‖Φ (w, v p.1)‖ ^ 2 := by
+      rw [← hsq, sub_nonneg]
+      gcongr
+    rw [← hp, AldousHoover.integral_mul_self_eval_separateRowLaw hF, real_inner_self_eq_norm_sq,
+      Real.coe_toNNReal _ ha₀, add_sub_cancel]
+  · rw [add_zero, AldousHoover.integral_mul_eval_separateRowLaw_of_ne hF (w, v) hp (hmem p.1)
+        (hmem p.2), U.inner_map_map, curryLp_of_memLp (hfh (hmem p.1)),
+      curryLp_of_memLp (hfh (hmem p.2)), L2.toLp_inner_of_ae_eq _ (MemLp.coeFn_toLp _)]
+    simp only [Real.inner_apply, h, f]
+
+/-- **The Dovbysh–Sudakov representation.** If `ρ` is the law of a jointly exchangeable array that
+is almost surely positive semidefinite, there is a Markov kernel `η` from the unit interval to
+`ℓ²(ℕ, ℝ) × [0, ∞)` such that `ρ` is the law of the following array: draw `w` uniformly and, given
+`w`, an i.i.d. sequence `(x l, a l)` with law `η w`; the entry at `(i, j)` is `⟪x i, x j⟫`, plus
+`a i` if `i = j`. -/
+theorem exists_isMarkovKernel_eq_bind_map_gram (ρ : Measure (ℕ × ℕ → ℝ)) [IsProbabilityMeasure ρ]
+    (hexch : JointlyExchangeable ρ fun p r ↦ r p)
+    (hpsd : ∀ᵐ r ∂ρ, (Matrix.of fun i j ↦ r (i, j)).PosSemidef) :
+    ∃ (η : Kernel I (ℓ²(ℕ, ℝ) × ℝ≥0)) (_ : IsMarkovKernel η),
+      ρ = (volume : Measure I).bind fun w ↦ (Measure.infinitePi fun _ : ℕ ↦ η w).map
+        fun s p ↦ ⟪(s p.1).1, (s p.2).1⟫_ℝ + if p.1 = p.2 then ((s p.1).2 : ℝ) else 0 := by
+  have ⟨_, hH⟩ := nonempty_linearIsometryEquiv_lp_nat_iff.1
+    ⟨LinearIsometryEquiv.refl ℝ ℓ²(ℕ, ℝ)⟩
+  have : SecondCountableTopology ℓ²(ℕ, ℝ) := UniformSpace.secondCountable_of_separable _
+  obtain ⟨Φ, a, hΦ, ha, hρ⟩ := exists_measurable_map_gram_eq hH hexch hpsd
+  have hΦa : Measurable fun q ↦ (Φ q, a q) := hΦ.prodMk ha
+  refine ⟨⟨fun w ↦ (volume : Measure I).map fun v ↦ (Φ (w, v), a (w, v)),
+    TauCeti.MeasureTheory.measurable_map_of_measurable_uncurry hΦa⟩,
+    ⟨fun w ↦ by dsimp; infer_instance⟩, ?_⟩
+  let G (w : I) (v : ℕ → I) (p : ℕ × ℕ) : ℝ :=
+    ⟪Φ (w, v p.1), Φ (w, v p.2)⟫_ℝ + if p.1 = p.2 then (a (w, v p.1) : ℝ) else 0
+  have hG : Measurable (Function.uncurry G) :=
+    measurable_gram_add_diag.comp (f := fun (z : I × (ℕ → I)) l ↦ (Φ (z.1, z.2 l), a (z.1, z.2 l)))
+      (by fun_prop)
+  refine (hρ.symm.trans (Measure.map_uncurry_prod_eq_bind_map _ _ hG.aemeasurable)).trans ?_
+  congr 1 with w : 1
+  have hw : Measurable fun v ↦ (Φ (w, v), a (w, v)) := hΦa.comp measurable_prodMk_left
+  rw [Kernel.coe_mk, ← Measure.infinitePi_map_pi (fun _ : ℕ ↦ (volume : Measure I)) fun _ ↦ hw,
+    Measure.map_map measurable_gram_add_diag (by fun_prop)]
+  simp only [Function.comp_def, G]
+
+/-- **The Dovbysh–Sudakov representation** in an infinite-dimensional real Hilbert space `H`,
+separable or not. If `ρ` is the law of a jointly exchangeable array that is almost surely positive
+semidefinite,
+there is a Markov kernel `η` from the unit interval to `H × [0, ∞)` such that `ρ` is the law of the
+following array: draw `w` uniformly and, given `w`, an i.i.d. sequence `(x l, a l)` with law `η w`;
+the entry at `(i, j)` is `⟪x i, x j⟫`, plus `a i` if `i = j`. -/
+theorem exists_isMarkovKernel_eq_bind_map_gram_of_not_finiteDimensional
+    (hH : ¬ FiniteDimensional ℝ H) (ρ : Measure (ℕ × ℕ → ℝ)) [IsProbabilityMeasure ρ]
+    (hexch : JointlyExchangeable ρ fun p r ↦ r p)
+    (hpsd : ∀ᵐ r ∂ρ, (Matrix.of fun i j ↦ r (i, j)).PosSemidef) :
+    ∃ (η : Kernel I (H × ℝ≥0)) (_ : IsMarkovKernel η),
+      ρ = (volume : Measure I).bind fun w ↦ (Measure.infinitePi fun _ : ℕ ↦ η w).map
+        fun s p ↦ ⟪(s p.1).1, (s p.2).1⟫_ℝ + if p.1 = p.2 then ((s p.1).2 : ℝ) else 0 := by
+  obtain ⟨η, _, hρ⟩ := exists_isMarkovKernel_eq_bind_map_gram ρ hexch hpsd
+  -- Transport `η` along a linear isometry `J : ℓ² → H`.
+  have ⟨_, _⟩ := nonempty_linearIsometryEquiv_lp_nat_iff.1
+    ⟨LinearIsometryEquiv.refl ℝ ℓ²(ℕ, ℝ)⟩
+  have : SecondCountableTopology ℓ²(ℕ, ℝ) := UniformSpace.secondCountable_of_separable _
+  obtain ⟨J⟩ := nonempty_linearIsometry_of_separableSpace_of_not_finiteDimensional
+    (E := ℓ²(ℕ, ℝ)) hH
+  have hT : MeasurableEmbedding (Prod.map J id : ℓ²(ℕ, ℝ) × ℝ≥0 → H × ℝ≥0) :=
+    J.isometry.isClosedEmbedding.measurableEmbedding.prodMap .id
+  refine ⟨η.map (Prod.map J id), Kernel.IsMarkovKernel.map _ hT.measurable, ?_⟩
+  rw [hρ]
+  congr 1 with t : 1
+  -- For nonseparable `H` the inner product need not be measurable on `H × H`. This does not matter
+  -- here, because the samples lie in the range of the measurable embedding `J`.
+  have hTs : MeasurableEmbedding (Pi.map fun _ : ℕ ↦ (Prod.map J id : ℓ²(ℕ, ℝ) × ℝ≥0 → H × ℝ≥0)) :=
+    .piMap (fun _ ↦ hT) (Set.to_countable _)
+  have hcomp : (fun (s : ℕ → H × ℝ≥0) (p : ℕ × ℕ) ↦
+        ⟪(s p.1).1, (s p.2).1⟫_ℝ + if p.1 = p.2 then ((s p.1).2 : ℝ) else 0) ∘
+      (Pi.map fun _ : ℕ ↦ (Prod.map J id : ℓ²(ℕ, ℝ) × ℝ≥0 → H × ℝ≥0)) =
+        fun s p ↦ ⟪(s p.1).1, (s p.2).1⟫_ℝ + if p.1 = p.2 then ((s p.1).2 : ℝ) else 0 := by
+    funext s p
+    simp only [Function.comp_apply, Pi.map_apply, Prod.map, J.inner_map_map, id]
+  have hmap : (Measure.infinitePi fun _ : ℕ ↦ η.map (Prod.map J id) t) =
+      (Measure.infinitePi fun _ : ℕ ↦ η t).map (Pi.map fun _ : ℕ ↦ Prod.map J id) := by
+    simp only [Kernel.map_apply _ hT.measurable]
+    exact (Measure.infinitePi_map_pi (fun _ : ℕ ↦ η t) fun _ ↦ hT.measurable).symm
+  rw [hmap, hTs.map_map_measure, hcomp]
+
+end Probability
+
+end TauCeti

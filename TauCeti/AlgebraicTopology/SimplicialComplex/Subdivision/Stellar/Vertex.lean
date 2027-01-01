@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Homeomorph
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Boundary
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Map
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.FacePoints
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplex.Homogeneous
 import Mathlib.Tactic.TypeStar
 
@@ -119,14 +120,11 @@ private theorem exists_homeomorph_starOption (K : AbstractSimplicialComplex ι) 
   let r₁ : Realization K ≃ₜ {y : Realization A // y.val.support ∈ P} :=
     K.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph Function.Embedding.some
       rfl rfl (le_top _)
-  have hmapL : L.toPreAbstractSimplicialComplex.map (Function.Embedding.refl (Option ι)) =
-      stellarSubdivision P (σ.image some) none := by
-    rw [Function.Embedding.coe_refl, PreAbstractSimplicialComplex.map_id]
-    exact toPreAbstractSimplicialComplex_starOption K σ hσK hσ
+  -- The target uses L's own faces since unfolding L and projecting from starOption gives
+  -- this subdivision by rfl (toPreAbstractSimplicialComplex_starOption).
   let r₂ : Realization L ≃ₜ {y : Realization A // y.val.support ∈
       stellarSubdivision P (σ.image some) none} :=
-    L.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph
-      (Function.Embedding.refl _) hmapL rfl (le_top _)
+    L.realizationHomeomorphFacePoints
   let e := r₂.trans (st.trans r₁.symm)
   -- In coordinates, `e` relabels, applies the barycentric stellar map and pulls back along
   -- `some`.
@@ -134,13 +132,12 @@ private theorem exists_homeomorph_starOption (K : AbstractSimplicialComplex ι) 
       (e z).val i = Finset.stellarSubdivisionLinearMap (σ.image some) none z.val (some i) := by
     have h₁ := K.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph_symm_val
       Function.Embedding.some rfl rfl (le_top _) (st (r₂ z))
-    have h₂ := L.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph_val
-      (Function.Embedding.refl _) hmapL rfl (le_top _) z
+    have h₂ := L.realizationHomeomorphFacePoints_val z
     simp only [e, Homeomorph.trans_apply]
-    -- `erw` is needed because the relabeling lemmas are stated with their own decidable
-    -- equality instance on `Option ι`.
+    -- `erw` matches the relabeling lemma across decidable equality instances on `Option ι`.
+    -- For `h₂` it unfolds `r₂` and identifies the two support conditions as above.
     erw [h₁, Finsupp.comapDomain_apply, hst, h₂]
-    rw [Function.Embedding.coe_refl, Finsupp.mapDomain_id, Function.Embedding.some_apply]
+    rw [Function.Embedding.some_apply]
   have hcard : (σ.card : ℝ) ≠ 0 := by norm_cast; omega
   refine ⟨e, ?_, fun i => ?_⟩
   · ext i

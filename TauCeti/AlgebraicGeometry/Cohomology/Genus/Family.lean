@@ -7,10 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Rank
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Universal
+public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.StructureSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.StructureSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Spec
+import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.FirstCohomology
 import TauCeti.AlgebraicGeometry.Descent.QuasiCompact
 
 /-!
@@ -22,7 +24,11 @@ A morphism `f : X ⟶ S` **has genus `g`** (`AlgebraicGeometry.Scheme.Hom.HasGen
 of a morphism of genus `g` the finrank of `H¹(X_s, 𝒪)` over `κ(s)` is `g`
 (`HasGenus.fiberCohomologyFinrank_eq`). A quasi-compact quasi-separated scheme `X` over a field `k`
 with finite-dimensional `H¹(X, 𝒪_X)` has genus `g` over `Spec k` exactly when its genus
-`X.genus k = dim_k H¹(X, 𝒪_X)` is `g` (`AlgebraicGeometry.Scheme.hasGenus_iff_genus_eq`).
+`X.genus k = dim_k H¹(X, 𝒪_X)` is `g` (`AlgebraicGeometry.Scheme.hasGenus_iff_genus_eq`); in
+particular a proper scheme over `k` has genus `X.genus k`
+(`AlgebraicGeometry.Scheme.hasGenus_genus`).
+A contraction `c : C ⟶ D` with `R¹ c_* 𝒪_C = 0` preserves the genus, if the formation of the first
+direct images of `𝒪_D` and of `𝒪_C` on `S` commutes with every base change (`hasGenus_comp_iff`).
 
 For a proper flat morphism to a locally Noetherian scheme whose fibres have `H²(X_s, 𝒪) = 0` and
 `dim_{κ(s)} H⁰(X_s, 𝒪) = 1`, the following are equivalent:
@@ -122,6 +128,18 @@ instance isStableUnderBaseChange (g : ℕ) : MorphismProperty.IsStableUnderBaseC
 
 end HasGenus
 
+/-- **The genus along a composite.** Let `c : C ⟶ D` be an isomorphism on functions over every open
+of `D` with `R¹ c_* 𝒪_C = 0`. If the formation of `R¹ p_* 𝒪_D` and of `R¹ (c ≫ p)_* 𝒪_C` commutes
+with every base change `S' ⟶ S`, then `c ≫ p` has genus `g` exactly when `p : D ⟶ S` does. -/
+theorem hasGenus_comp_iff {C D S : Scheme.{u}} (c : C ⟶ D) (hf : ∀ U, IsIso (c.app U))
+    (hc : IsZero ((c.higherDirectImage 1).obj (InvertibleSheaf.trivial C).obj)) (p : D ⟶ S)
+    (hp : p.HigherDirectImageCommutesWithBaseChange (InvertibleSheaf.trivial D).obj 1)
+    (hcp : (c ≫ p).HigherDirectImageCommutesWithBaseChange (InvertibleSheaf.trivial C).obj 1)
+    (g : ℕ) : (c ≫ p).HasGenus g ↔ p.HasGenus g :=
+  let e := c.higherDirectImageOneTrivialCompIso hf hc p
+  ⟨fun h ↦ ⟨(isVectorBundleOfRank S g).prop_of_iso e h.isVectorBundleOfRank, hp⟩,
+    fun h ↦ ⟨(isVectorBundleOfRank S g).prop_of_iso e.symm h.isVectorBundleOfRank, hcp⟩⟩
+
 /-- **The genus over a field.** Let `X` be a quasi-compact quasi-separated scheme over a field `k`
 with finite-dimensional `H¹(X, 𝒪_X)`, for instance a proper one. Then `X` has genus `g` over
 `Spec k` exactly when `X.genus k = dim_k H¹(X, 𝒪_X)` is `g`. -/
@@ -145,6 +163,14 @@ theorem _root_.AlgebraicGeometry.Scheme.hasGenus_iff_genus_eq (k : Type u) [Fiel
   exact (((X ↘ Spec (.of k)).rank_higherDirectImage_eq_fiberCohomologyFinrank M 1 s hf
     (hb.isIso (IsPullback.of_hasPullback _ _))).trans
       (fiberCohomologyFinrank_eq_finrank_cohomology M s 1)).trans h
+
+/-- A proper scheme `X` over a field `k` has genus `X.genus k` over `Spec k`. -/
+theorem _root_.AlgebraicGeometry.Scheme.hasGenus_genus (k : Type u) [Field k] (X : Scheme.{u})
+    [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))] :
+    (X ↘ Spec (.of k)).HasGenus (X.genus k) :=
+  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of k))
+  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated (X ↘ Spec (.of k))
+  (Scheme.hasGenus_iff_genus_eq k X _).2 rfl
 
 section Forms
 

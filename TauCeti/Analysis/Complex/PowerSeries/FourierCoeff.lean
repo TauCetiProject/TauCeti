@@ -8,9 +8,13 @@ module
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.Normed.Module.Completion
 import TauCeti.Analysis.Analytic.Basic
+import TauCeti.Analysis.Analytic.IteratedFDeriv
+import TauCeti.Analysis.Calculus.DiffContOnCl
 import TauCeti.Analysis.Complex.Laurent.Basic
+import TauCeti.Analysis.Complex.Taylor.GeometricRemainder
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 
@@ -49,6 +53,12 @@ For a function `f : ℂ → E` and a circle `C(c, R)` with `R ≠ 0`, write
   equal on the open disc to a power series `∑ zⁿ aₙ` has `aₙ` as the `n`-th Fourier coefficient of
   its boundary values for every `n ≥ 0`, whether or not the series converges on the circle
   (`DiffContOnCl.fourierCoeffOn_circleMap_eq_of_hasSum`): both are its Taylor coefficients;
+* rescaling to the unit disc, for `g` holomorphic on `ball c |r|` and continuous on its closure, the
+  Fourier coefficients of `θ ↦ g (c + r e^{iθ})` are `rⁿ (n!)⁻¹ g⁽ⁿ⁾(c)` for `n ≥ 0`
+  (`DiffContOnCl.fourierCoeffOn_circleMap_natCast`) and vanish for `n < 0`
+  (`DiffContOnCl.fourierCoeffOn_circleMap_eq_zero_of_neg`); they are absolutely summable when `g` is
+  complex differentiable on a larger disc `ball c ρ`, `|r| < ρ`
+  (`DifferentiableOn.summable_norm_fourierCoeffOn_circleMap`);
 * hence the `L¹` form of Cauchy's estimate: `‖aₙ‖ |r|ⁿ` is at most the mean of `‖∑ zⁿ aₙ‖` over the
   circle of radius `|r|` inside the disc of convergence
   (`TauCeti.norm_mul_abs_pow_le_integral_norm_circleMap`).
@@ -204,6 +214,61 @@ theorem DiffContOnCl.fourierCoeffOn_circleMap_eq_of_hasSum [CompleteSpace E] {H 
     TauCeti.coeff_mkPiRingSeries] at hc
   exact hc
 
+/-- **The boundary Fourier coefficients on a circle of any radius.** If `g` is holomorphic on the
+disc `ball c |r|` and continuous on its closure, then for every `n ≥ 0` the `n`-th Fourier
+coefficient on `[0, 2π]` of `θ ↦ g (c + r e^{iθ})` is `rⁿ aₙ`, where `aₙ = (n!)⁻¹ • g⁽ⁿ⁾(c)` is the
+`n`-th Taylor coefficient of `g` at `c`. The negative coefficients vanish
+(`DiffContOnCl.fourierCoeffOn_circleMap_eq_zero_of_neg`). -/
+theorem DiffContOnCl.fourierCoeffOn_circleMap_natCast [CompleteSpace E] {g : ℂ → E} {c : ℂ}
+    {r : ℝ} (hg : DiffContOnCl ℂ g (ball c |r|)) (n : ℕ) :
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ g (circleMap c r θ)) n =
+      (r : ℂ) ^ n • (n.factorial : ℂ)⁻¹ • iteratedDeriv n g c := by
+  have hd : DiffContOnCl ℂ (fun w ↦ g (c + r * w)) (ball 0 1) :=
+    DiffContOnCl.comp_const_add_smul (a := (r : ℂ)) (by simpa using hg)
+  -- The dilate `w ↦ g (c + r w)` has the power series `∑ wⁿ rⁿ aₙ` on the open unit disc.
+  have h := hd.fourierCoeffOn_circleMap_eq_of_hasSum
+    (a := fun n ↦ (r : ℂ) ^ n • (n.factorial : ℂ)⁻¹ • iteratedDeriv n g c) (fun w hw ↦ by
+      rcases eq_or_ne r 0 with rfl | hr
+      · simpa using hasSum_single (f := fun n ↦ w ^ n • ((0 : ℝ) : ℂ) ^ n •
+          (n.factorial : ℂ)⁻¹ • iteratedDeriv n g c) 0 fun n hn ↦ by simp [hn]
+      have hw' : c + r * w ∈ ball c |r| := by
+        simpa [mem_ball_iff_norm, abs_pos.2 hr] using hw
+      refine (Complex.hasSum_taylorSeries_on_ball hg.differentiableOn hw').congr_fun fun n ↦ ?_
+      simp only [add_sub_cancel_left, smul_smul]
+      ring_nf) n
+  simpa only [circleMap, zero_add, ofReal_one, one_mul] using h
+
+/-- If `g` is holomorphic on the disc `ball c |r|` and continuous on its closure, then the negative
+Fourier coefficients on `[0, 2π]` of `θ ↦ g (c + r e^{iθ})` vanish. -/
+theorem DiffContOnCl.fourierCoeffOn_circleMap_eq_zero_of_neg {g : ℂ → E} {c : ℂ} {r : ℝ}
+    (hg : DiffContOnCl ℂ g (ball c |r|)) {n : ℤ} (hn : n < 0) :
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ g (circleMap c r θ)) n = 0 := by
+  have hd : DiffContOnCl ℂ (fun w ↦ g (c + r * w)) (ball 0 1) :=
+    DiffContOnCl.comp_const_add_smul (a := (r : ℂ)) (by simpa using hg)
+  have h := (TauCeti.fourierCoeff_comp_toCircle (fun w ↦ g (c + r * w)) n).symm.trans
+    (hd.fourierCoeff_comp_toCircle_eq_zero hn)
+  simpa only [circleMap, zero_add, ofReal_one, one_mul] using h
+
+/-- If `g` is complex differentiable on the disc `ball c ρ` and `|r| < ρ`, then the Fourier
+coefficients on `[0, 2π]` of `θ ↦ g (c + r e^{iθ})` are absolutely summable. -/
+theorem DifferentiableOn.summable_norm_fourierCoeffOn_circleMap {g : ℂ → E} {c : ℂ} {ρ r : ℝ}
+    (hg : DifferentiableOn ℂ g (ball c ρ)) (hr : |r| < ρ) :
+    Summable fun n : ℤ ↦
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ g (circleMap c r θ)) n‖ := by
+  -- Without completeness every Fourier coefficient is the junk value `0` of the integral.
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [AddCircle.fourierCoeffOn_eq_integral, intervalIntegral,
+      MeasureTheory.integral_of_not_completeSpace hE]
+  have hd : DiffContOnCl ℂ g (ball c |r|) := hg.diffContOnCl_ball (closedBall_subset_ball hr)
+  refine Summable.of_nat_of_neg_add_one ?_ (summable_zero.congr fun n ↦ ?_)
+  · -- These are the norms of the Taylor terms of `g` at the point `c + r` of the disc.
+    have h := hg.summable_iSup_norm_taylorSeries_term (K := {c + (r : ℂ)}) isCompact_singleton
+      (by simpa using hr)
+    simpa only [ciSup_unique, Set.default_coe_singleton, add_sub_cancel_left,
+      hd.fourierCoeffOn_circleMap_natCast, smul_comm ((r : ℂ) ^ _)] using h
+  · rw [hd.fourierCoeffOn_circleMap_eq_zero_of_neg (by omega), norm_zero]
+
 namespace TauCeti
 
 /-- **The `L¹` Cauchy estimate.** If `∑ zⁿ • aₙ` converges to `f z` on the disc `‖z‖ < R`, then for
@@ -223,23 +288,15 @@ theorem norm_mul_abs_pow_le_integral_norm_circleMap {E : Type*} [SeminormedAddCo
       simpa only [zero_add, Function.comp_apply] using hι z (by rwa [← eball_ofReal])
   have hdiff : DifferentiableOn ℂ (ι ∘ f) (ball 0 R) := by
     simpa only [eball_ofReal] using hF.differentiableOn
-  have hmaps : MapsTo (fun w : ℂ ↦ (r : ℂ) * w) (closedBall 0 1) (ball 0 R) := fun w hw ↦ by
-    rw [mem_closedBall_zero_iff] at hw
-    rw [mem_ball_zero_iff, norm_mul, norm_real, Real.norm_eq_abs]
-    exact (mul_le_of_le_one_right (abs_nonneg r) hw).trans_lt hr
-  -- The coefficients of the dilate `w ↦ ι (f (r w))` are Fourier coefficients on the unit circle.
-  have hH : DifferentiableOn ℂ (fun w ↦ ι (f (r * w))) (closedBall 0 1) :=
-    hdiff.comp (by fun_prop) hmaps
-  have hcoeff := DiffContOnCl.fourierCoeffOn_circleMap_eq_of_hasSum (a := fun n ↦
-    (r : ℂ) ^ n • ι (a n)) (hH.diffContOnCl_ball Subset.rfl) (fun w hw ↦ by
-      simpa only [mul_pow, mul_comm ((r : ℂ) ^ _), mul_smul] using
-        hι _ (hmaps (ball_subset_closedBall hw))) n
-  have hcircle (θ : ℝ) : (r : ℂ) * circleMap 0 1 θ = circleMap 0 r θ := by
-    simp only [circleMap_zero, ofReal_one, one_mul]
+  -- The Fourier coefficients of `ι ∘ f` on the circle of radius `r` are `rⁿ • ι (a n)`.
+  have hcoeff := (hdiff.diffContOnCl_ball
+    (closedBall_subset_ball hr)).fourierCoeffOn_circleMap_natCast n
+  rw [← hF.hasFPowerSeriesAt.factorial_smul_coeff n, coeff_mkPiRingSeries,
+    ← Nat.cast_smul_eq_nsmul ℂ, inv_smul_smul₀ (Nat.cast_ne_zero.2 n.factorial_ne_zero)] at hcoeff
   have h := norm_fourierCoeffOn_le_integral_norm Real.two_pi_pos
-    (fun θ ↦ ι (f (r * circleMap 0 1 θ))) n
+    (fun θ ↦ (ι ∘ f) (circleMap 0 r θ)) n
   rw [hcoeff, norm_smul, norm_pow, norm_real, Real.norm_eq_abs, sub_zero] at h
-  simpa only [ι.norm_map, hcircle, mul_comm (‖a n‖)] using h
+  simpa only [Function.comp_apply, ι.norm_map, mul_comm (‖a n‖)] using h
 
 /-- The Fourier coefficients of the boundary defect `θ ↦ e^{ikθ} conj (T(e^{iθ})) - T(e^{iθ})` of a
 function `T` continuous on the unit circle are `conj (a (k - n)) - a n`, where `a` are the Fourier

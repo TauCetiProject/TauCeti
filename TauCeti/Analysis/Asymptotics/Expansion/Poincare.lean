@@ -90,6 +90,20 @@ section Poincare
 
 variable {𝕜 E : Type*}
 
+/-- The absolute form of an expansion of `Q g` in the powers of `w⁻¹`: if `C P Q = 1`, then
+`g = C P (∑_{k < N} c k w^{-k} + O(|w|^{-N}))`. -/
+theorem HasAsymptoticExpansion.isBigO_sub_mul_sum {α : Type*} [NormedField 𝕜]
+    {l : Filter α} {c : ℕ → 𝕜} {w g P Q : α → 𝕜} {C : 𝕜}
+    (h : HasAsymptoticExpansion l (fun k z ↦ (w z ^ k)⁻¹) c (fun z ↦ Q z * g z))
+    (hPQ : ∀ᶠ z in l, C * P z * Q z = 1) (N : ℕ) :
+    (fun z ↦ g z - C * P z * ∑ k ∈ Finset.range N, c k / w z ^ k) =O[l]
+      fun z ↦ ‖P z‖ / ‖w z‖ ^ N := by
+  refine ((((isBigO_refl P l).const_mul_left C).mul (h.isBigO N)).norm_right).congr' ?_
+    (.of_forall fun z ↦ by simp only [norm_mul, norm_inv, norm_pow, div_eq_mul_inv])
+  filter_upwards [hPQ] with z hz
+  simp only [smul_eq_mul, mul_comm _ (c _), ← div_eq_mul_inv]
+  linear_combination g z * hz
+
 /-- Uniqueness of Poincaré expansions at infinity on an unbounded subset `X`
 (`(Bornology.cobounded 𝕜 ⊓ 𝓟 X).NeBot`). -/
 theorem HasAsymptoticExpansion.unique_inv_pow_cobounded [NormedField 𝕜]

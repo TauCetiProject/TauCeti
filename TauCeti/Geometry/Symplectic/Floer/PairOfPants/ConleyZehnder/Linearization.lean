@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Cap
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Linearization.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.UnitaryFrame.Orbit
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OrbitFrame
 
 /-!
 # The index of the linearized Floer operator along a pair of pants in a symplectic manifold
@@ -213,7 +214,7 @@ theorem IsPairOfPantsFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff_an
     (fun q ↦ orbitLinearizedFlow_zero (hX₁ q) (x q))
     (fun q ↦ (isNondegenerateFixedPt_iff_orbitLinearizedFlow (hX₁ q) (x q)).1 (hx q))
     (fun q ↦ (hΘ q).contDiff_trivializedCoeff)
-    (fun q ↦ periodic_trivializedCoeff_of_isUnitaryOrbitFrame (hX₁ q) (hX' q) (hH q) (hΘ q))
+    (fun q ↦ (hΘ q).periodic_trivializedCoeff_of_positiveEnd (hX₁ q) (hX' q) (hH q))
     (fun q ↦ (hΘ q).im_inner_trivializedCoeff_add_eq_zero hω) hSi hSo hC
     (.of_forall fun z b d ↦ ?_) hend
     (OrbitCapClass.toSphericalCapClass (κ .zero)) (OrbitCapClass.toSphericalCapClass (κ .one))
@@ -303,7 +304,7 @@ theorem _root_.TauCeti.SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_isFr
   have hul (q : Puncture) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
       Tendsto (u ∘ positiveEndChart q) (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ((x q).val (q.endSign * t))) :=
     ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp (hus q t ht)
-  obtain ⟨T, χ, ρ, Θ, Ψ, hT, -, hχ, hχJ, hΘ, hχe⟩ :=
+  obtain ⟨T, χ, ρ, Θ, Ψ, hT, -, hχ, hχJ, hΘ, -, hχe⟩ :=
     hσ.exists_isPairOfPantsFrame_isUnitaryOrbitFrame hF le_rfl hH (fun q ↦ (hHs q).of_le (by simp))
       hJe hJq hJqω hJu hJω hul
   exact ⟨χ, ρ, hχ, hχJ,

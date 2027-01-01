@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Contiguous relations and derivative of the regularized Kummer function
@@ -20,16 +21,22 @@ in `z` for every pair of complex parameters `a` and `b`, including nonpositive i
 
 This file establishes the derivative `∂𝐌(a, b, z)/∂z = a 𝐌(a + 1, b + 1, z)`, the contiguous
 relations of `𝐌(a, b, z)` in `a` and `b`, and Kummer's differential equation, unconditionally for
-all `a, b, z : ℂ`. In particular,
+all `a, b, z : ℂ`. For `a ≠ 1`, shifting the derivative formula gives a primitive.
+
+In particular,
 `regularizedHGFun_one_singleton_eq_inv_Gamma_add_mul`, `regularizedHGFun_singleton_sub_mul`, and
 `regularizedHGFun_singleton_sub_mul_add_one_left` drive the three-term recurrence for the explicit
 Kummer solution of the incomplete Gamma continued fraction (DLMF 8.9.1).
 
 ## Main results
 
+* `Complex.hasSum_Gamma_mul_regularizedHGFun_singleton_prod_div` — the ordinary Kummer series
+  sums to `Γ(β) 𝐌(α, β, z)` when `β` is not a nonpositive integer.
 * `Complex.regularizedHGFun_zero_singleton` — `𝐌(0, b, z) = (Γ b)⁻¹`.
 * `Complex.hasDerivAt_regularizedHGFun_singleton`, `Complex.deriv_regularizedHGFun_singleton` —
   `∂𝐌(a, b, z)/∂z = a 𝐌(a + 1, b + 1, z)` (DLMF 13.3.15).
+* `Complex.hasDerivAt_regularizedHGFun_sub_one_div` — for `a ≠ 1`, a primitive of `𝐌(a, b, z)` is
+  `𝐌(a - 1, b - 1, z) / (a - 1)` (DLMF 13.10.1).
 * `Complex.regularizedHGFun_one_singleton_eq_inv_Gamma_add_mul` —
   `𝐌(1, b, z) = (Γ b)⁻¹ + z 𝐌(1, b + 1, z)`, the one-parameter case of
   `Complex.regularizedHGFun_one_left_eq_inv_prod_add_mul`.
@@ -46,8 +53,13 @@ Kummer solution of the incomplete Gamma continued fraction (DLMF 8.9.1).
 * `Complex.exp_neg_mul_regularizedHGFun_singleton_ode` — Kummer's equation with an exponential
   factor: `u(x) = e^{−cx} 𝐌(a, b, 2cx)` satisfies `x u'' + b u' + (c (b − 2a) − c² x) u = 0`.
 
+`Complex.hasDerivAt_regularizedHGFun_sub_one_div` is adapted from B. Braams,
+`lean-DLMF`, `DLMF/Confluent/Integrals/Laplace.lean`
+(<https://github.com/bjbraams/lean-DLMF>), DLMF §13.10(i).
+
 ## References
 
+* NIST Digital Library of Mathematical Functions, [§13.10](https://dlmf.nist.gov/13.10).
 * *NIST Digital Library of Mathematical Functions*, [§13.2](https://dlmf.nist.gov/13.2) and
   [§13.3](https://dlmf.nist.gov/13.3).
 -/
@@ -66,6 +78,19 @@ are `(a)ₙ / (n! Γ(b + n))`. -/
 theorem regularizedHGFunCoeff_singleton (a b : ℂ) (n : ℕ) :
     regularizedHGFunCoeff {a} {b} n = (ascPochhammer ℂ n).eval a / (n ! * Gamma (b + n)) := by
   simp [regularizedHGFunCoeff]
+
+/-- If `β` is not a nonpositive integer, the ordinary Kummer series
+`∑ₙ (∏_{j < n} (α + j) / (β + j)) zⁿ / n!` converges to `Γ(β) 𝐌(α, β, z)`. -/
+theorem hasSum_Gamma_mul_regularizedHGFun_singleton_prod_div (α z : ℂ) {β : ℂ}
+    (hβ : ∀ m : ℕ, β ≠ -m) :
+    HasSum (fun n : ℕ => (∏ j ∈ Finset.range n, (α + j) / (β + j)) / n ! * z ^ n)
+      (Gamma β * regularizedHGFun {α} {β} z) := by
+  refine ((hasSum_regularizedHGFun (by simp) z).mul_left (Gamma β)).congr_fun fun n => ?_
+  have hG := Gamma_ne_zero hβ
+  rw [regularizedHGFunCoeff_singleton, Gamma_add_natCast_eq_ascPochhammer_eval_mul hβ,
+    Finset.prod_div_distrib, ← TauCeti.ascPochhammer_eval_eq_prod_range,
+    ← TauCeti.ascPochhammer_eval_eq_prod_range]
+  field_simp
 
 /-- The constant term of the regularized Kummer series `𝐌(a, b, z)` is `(Γ b)⁻¹`. -/
 @[simp]
@@ -86,6 +111,14 @@ theorem hasDerivAt_regularizedHGFun_singleton (a b z : ℂ) :
     HasDerivAt (regularizedHGFun {a} {b}) (a * regularizedHGFun {a + 1} {b + 1} z) z := by
   simpa using hasDerivAt_regularizedHGFun (a := {a}) (b := {b}) (z := z)
     (by simp [radius_regularizedHGFunSeries_eq_top])
+
+/-- **A primitive of `𝐌`** (DLMF 13.10.1): for `a ≠ 1`, the function `𝐌(a - 1, b - 1, ·)/(a - 1)`
+has derivative `𝐌(a, b, z)` at every `z`, for every `b`. -/
+theorem hasDerivAt_regularizedHGFun_sub_one_div {a : ℂ} (ha : a ≠ 1) (b z : ℂ) :
+    HasDerivAt (fun w => regularizedHGFun {a - 1} {b - 1} w / (a - 1))
+      (regularizedHGFun {a} {b} z) z := by
+  have h := (hasDerivAt_regularizedHGFun_singleton (a - 1) (b - 1) z).div_const (a - 1)
+  rwa [sub_add_cancel, sub_add_cancel, mul_div_cancel_left₀ _ (sub_ne_zero.2 ha)] at h
 
 /-- The derivative of `𝐌(a, b, ·)` as a function: `deriv (𝐌(a, b, ·)) = a 𝐌(a + 1, b + 1, ·)`. -/
 @[simp]

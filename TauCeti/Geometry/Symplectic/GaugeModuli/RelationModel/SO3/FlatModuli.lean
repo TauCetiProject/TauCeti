@@ -14,13 +14,13 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonom
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Representation
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.Framed
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
-public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3
+public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.Basic
 import TauCeti.Geometry.Lie.Subgroup.Unitary.DoubleCover
 import TauCeti.Geometry.Lie.Subgroup.Unitary.SpecialOrthogonal
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Homeomorph
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.SurfaceGroup
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.LieAlgebra
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Lie.Algebra
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -58,7 +58,10 @@ The holonomy model is the quotient of `relationModuli 2 (-1) g`, a compact manif
 `6g - 6` when it is nonempty, by a finite group
 (`TauCeti.GaugeModuli.relationModuliSO3EquivCenterTwistQuotient`). The points of the model outside
 the image are the holonomies of the flat connections on the bundles with `w₂ ≠ 0` which are not
-isomorphic to `P`; that there are no such bundles is not proved here.
+isomorphic to `P`. All representations which do not lift to `SU(2)` have isomorphic flat bundles
+(`TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.FlatBundle`), so if `P` carries one flat
+connection, that is, if the image is nonempty, then the image is the whole model; this consequence
+is not stated here. That every bundle with `w₂ ≠ 0` carries a flat connection is not proved here.
 
 ## Main definitions
 

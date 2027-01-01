@@ -239,29 +239,37 @@ theorem potential_eq_sub_vsub (r : ∀ i, P i) (i : ι) (p : P i) :
     F ⟨i, p⟩ = F ⟨i, r i⟩ - N (p -ᵥ r i) := by
   simpa only [vsub_vadd] using hF i (p -ᵥ r i) (r i)
 
-/-- Finiteness above potential thresholds is equivalent to the Novikov support condition in
-every orbit, for any chosen lifts. -/
-theorem mem_iff_forall_finite_vadd_lt (r : ∀ i, P i) (a : (Σ i, P i) → R) :
-    a ∈ NovikovModule R F ↔
-      ∀ i C, {h | a ⟨i, h +ᵥ r i⟩ ≠ 0 ∧ N h < C}.Finite := by
+/-- **Finiteness above potential thresholds, orbit by orbit.** A set of generators has only
+finitely many elements at or above every potential threshold if and only if, in every orbit and for
+any chosen lifts, only finitely many of its elements have displacement of period below every
+bound. -/
+theorem forall_finite_ge_iff_forall_finite_vadd_lt (r : ∀ i, P i) (s : Set (Σ i, P i)) :
+    (∀ C : ℝ, {p | p ∈ s ∧ C ≤ F p}.Finite) ↔
+      ∀ i C, {h | ⟨i, h +ᵥ r i⟩ ∈ s ∧ N h < C}.Finite := by
   constructor
-  · intro ha i C
-    have hf := ha (F ⟨i, r i⟩ - C)
+  · intro hs i C
     have hinj : Function.Injective (fun h : H => (⟨i, h +ᵥ r i⟩ : Σ i, P i)) := by
       intro h k heq
       exact (vadd_right_injective (r i)) (eq_of_heq (Sigma.mk.inj_iff.mp heq).2)
-    refine (hf.preimage hinj.injOn).subset fun h hh => ?_
+    refine ((hs (F ⟨i, r i⟩ - C)).preimage hinj.injOn).subset fun h hh => ?_
     exact ⟨hh.1, by rw [hF]; linarith [hh.2]⟩
-  · intro ha C
+  · intro hs C
     have hf : ∀ i, (fun h => (⟨i, h +ᵥ r i⟩ : Σ i, P i)) ''
-        {h | a ⟨i, h +ᵥ r i⟩ ≠ 0 ∧ N h < F ⟨i, r i⟩ - C} |>.Finite :=
-      fun i => (ha i _).image _
+        {h | ⟨i, h +ᵥ r i⟩ ∈ s ∧ N h < F ⟨i, r i⟩ - C + 1} |>.Finite :=
+      fun i => (hs i _).image _
     refine (Set.finite_iUnion hf).subset ?_
     rintro ⟨i, p⟩ hp
     refine Set.mem_iUnion.mpr ⟨i, p -ᵥ r i, ⟨?_, ?_⟩, ?_⟩
     · simpa using hp.1
     · linarith [potential_eq_sub_vsub hF r i p, hp.2]
     · simp
+
+/-- Finiteness above potential thresholds is equivalent to the Novikov support condition in
+every orbit, for any chosen lifts. -/
+theorem mem_iff_forall_finite_vadd_lt (r : ∀ i, P i) (a : (Σ i, P i) → R) :
+    a ∈ NovikovModule R F ↔
+      ∀ i C, {h | a ⟨i, h +ᵥ r i⟩ ≠ 0 ∧ N h < C}.Finite :=
+  mem_iff_finite_ge.trans (forall_finite_ge_iff_forall_finite_vadd_lt hF r {p | a p ≠ 0})
 
 /-- Coordinates of a completed combination relative to one lift in each orbit. This is a
 ground-ring linear equivalence with a finite family of Novikov series. -/

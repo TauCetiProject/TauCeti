@@ -245,6 +245,11 @@ structure IsPValuationOfType (p e f : ℕ) (V : ValuationSubring K) : Prop where
 
 namespace IsPValuationOfType
 
+/-- A p-valuation of type `(e, f)` has prime parameter `p`. -/
+theorem prime (h : IsPValuationOfType p e f V) : p.Prime :=
+  let ⟨_, hV⟩ := h.exists_isPValuation
+  hV.prime
+
 /-- The prime `p` has value less than `1` for a p-valuation of type `(e, f)`. -/
 theorem valuation_natCast_lt_one (h : IsPValuationOfType p e f V) : V.valuation p < 1 :=
   let ⟨_, hV⟩ := h.exists_isPValuation

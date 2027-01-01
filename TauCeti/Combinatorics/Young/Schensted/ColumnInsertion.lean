@@ -30,10 +30,13 @@ Column insertion puts a letter in front of a word, as row insertion appends one:
 (`List.IsTableauRows.knuthEquiv_rowsKnuthReadingWord_colInsert`). Hence `P(x w) = x → P(w)`
 (`TauCeti.robinsonSchensted_cons_fst`), the insertion tableau of a word is also obtained by column
 inserting its letters from the last to the first
-(`List.robinsonSchensted_fst_eq_foldr_colInsert`), and column insertion commutes with row
-insertion (`List.IsTableauRows.rowInsert_colInsert`). In the plactic monoid, column insertion is
-multiplication by a letter on the left (`TauCeti.Plactic.coe_equivTableauRows_of_mul`), and a
-product of two tableaux is obtained by column inserting the reading word of the first into the
+(`List.robinsonSchensted_fst_eq_foldr_colInsert`), and column insertion commutes with row insertion
+(`List.IsTableauRows.rowInsert_colInsert`). On the columns, column inserting these letters is dual
+row insertion, so the transpose of the insertion tableau is obtained from the empty one by dual row
+insertion of the letters from the last to the first
+(`List.transpose_robinsonSchensted_fst_eq_foldr_dualRowInsert`). In the plactic monoid, column
+insertion is multiplication by a letter on the left (`TauCeti.Plactic.coe_equivTableauRows_of_mul`),
+and a product of two tableaux is obtained by column inserting the reading word of the first into the
 second (`TauCeti.Plactic.coe_equivTableauRows_mul_eq_foldr_colInsert`).
 
 These results compare the reading word of a tableau with its *column word*, which reads the columns
@@ -41,7 +44,9 @@ from left to right, each from the bottom up. The column word is
 `T.transpose.rowsKnuthReadingWord.reverse`. Inserting it gives back the tableau
 (`List.IsTableauRows.robinsonSchensted_reverse_rowsKnuthReadingWord_transpose`), so it is Knuth
 equivalent to the reading word
-(`List.IsTableauRows.knuthEquiv_reverse_rowsKnuthReadingWord_transpose`).
+(`List.IsTableauRows.knuthEquiv_reverse_rowsKnuthReadingWord_transpose`). In particular every word
+is Knuth equivalent to the column word of its insertion tableau
+(`List.knuthEquiv_reverse_rowsKnuthReadingWord_transpose_robinsonSchensted`).
 
 ## Main definitions
 
@@ -243,6 +248,14 @@ theorem _root_.List.IsTableauRows.knuthEquiv_reverse_rowsKnuthReadingWord_transp
   h.knuthEquiv_rowsKnuthReadingWord_iff.mpr
     h.robinsonSchensted_reverse_rowsKnuthReadingWord_transpose
 
+/-- **Every word is Knuth equivalent to the column word of its insertion tableau**, which reads the
+columns from left to right, each from the bottom up. -/
+theorem _root_.List.knuthEquiv_reverse_rowsKnuthReadingWord_transpose_robinsonSchensted
+    (w : List α) :
+    KnuthEquiv w (robinsonSchensted w).1.transpose.rowsKnuthReadingWord.reverse :=
+  (knuthEquiv_rowsKnuthReadingWord_robinsonSchensted w).trans
+    (isTableauRows_robinsonSchensted_fst w).knuthEquiv_reverse_rowsKnuthReadingWord_transpose.symm
+
 /-! ### Column insertion puts a letter in front of a word -/
 
 /-- **Column insertion by Knuth relations**: putting a letter `x` in front of the reading word of a
@@ -277,6 +290,23 @@ empty tableau, from the last letter to the first, gives its insertion tableau. -
 theorem _root_.List.robinsonSchensted_fst_eq_foldr_colInsert (w : List α) :
     (robinsonSchensted w).1 = w.foldr colInsert [] := by
   simpa using robinsonSchensted_append_fst_eq_foldr_colInsert w []
+
+/-- Putting a word `u` in front of a word `v` inserts the letters of `u`, from the last to the
+first, into the transpose of the insertion tableau of `v` by dual row insertion. -/
+theorem _root_.List.transpose_robinsonSchensted_append_fst_eq_foldr_dualRowInsert (u v : List α) :
+    (robinsonSchensted (u ++ v)).1.transpose =
+      u.foldr dualRowInsert (robinsonSchensted v).1.transpose := by
+  simpa using (foldr_hom (fun w => (robinsonSchensted w).1.transpose) (g₁ := cons) (l := u)
+    (init := v) fun x w => by
+      rw [robinsonSchensted_cons_fst,
+        (isTableauRows_robinsonSchensted_fst w).transpose_colInsert]).symm
+
+/-- **The transpose of the insertion tableau by dual row insertion**: dual row inserting the letters
+of a word into the empty tableau, from the last letter to the first, gives the transpose of its
+insertion tableau. -/
+theorem _root_.List.transpose_robinsonSchensted_fst_eq_foldr_dualRowInsert (w : List α) :
+    (robinsonSchensted w).1.transpose = w.foldr dualRowInsert [] := by
+  simpa using transpose_robinsonSchensted_append_fst_eq_foldr_dualRowInsert w []
 
 /-- **Row and column insertion commute**: `(x → T) ← y = x → (T ← y)`. -/
 theorem _root_.List.IsTableauRows.rowInsert_colInsert {rows : List (List α)}

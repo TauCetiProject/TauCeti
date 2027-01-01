@@ -1,0 +1,248 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.DeterminantCharacter
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
+public import TauCeti.RepresentationTheory.Langlands.HeckeSatake
+public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.FiniteAdeleRing
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
+
+import TauCeti.Algebra.Polynomial.Roots
+import TauCeti.NumberTheory.NumberField.FinitePlace.AbsNorm
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
+
+/-!
+# Satake parameters of the one-dimensional automorphic representations of `GL_n`
+
+Let `μ` be a Hecke character of a number field `K`. The one-dimensional representation `μ ∘ det` of
+`GL_n` over the adeles of `K` has a spherical character at the finite place `v` exactly when `μ` is
+unramified at `v`. Its Satake parameters there are
+
+  `μ(ϖ_v) q_v^{(n - 1) / 2 - j}`, `0 ≤ j < n`,
+
+that is, `TauCeti.Langlands.heckeSatake v {(μ, n - 1)}`, the parameters of the block of dimension
+`n` of `μ`. We read parameters off the Hecke polynomial: a spherical character `θ` has the
+parameters `S` when the polynomial formed from the eigenvalues of the minuscule double cosets is
+`∏_{z ∈ S} (X - q_v^{(n - 1) / 2} z)`.
+
+For `n ≥ 2` these numbers are distinct: for `n = 2` their ratio is `q_v ≠ 1`. The homomorphism
+`z ↦ diag(z, …, z)` from `GL_1` to `GL_n` sends the parameter of a Hecke character `χ` to
+`χ(ϖ_v), …, χ(ϖ_v)`, which is therefore never the parameter of `μ ∘ det`
+(`TauCeti.Langlands.heckeSatake_singleton_ne_nsmul`). So no `μ ∘ det` is a weak functorial lift of a
+Hecke character along that homomorphism.
+
+## Main definitions
+
+* `TauCeti.GlobalNumberFields.HeckeCharacter.detRepresentation`: the representation `μ ∘ det` of
+  `GL_n` over the finite adeles.
+
+## Main results
+
+* `TauCeti.GlobalNumberFields.HeckeCharacter.exists_hasSphericalCharacter_detRepresentation_iff`:
+  `μ ∘ det` has a spherical character at `v` exactly when `μ` is unramified at `v`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.hasSatakeParameterAt_detRepresentation_fin_one_iff`:
+  the Satake parameters of `μ` as a representation of `GL_1`.
+* `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_eq_prod_map_heckeSatake`: its Satake
+  parameters, and `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_eq_prod_iff`: it has no
+  others.
+* `TauCeti.Langlands.hasSatakeParameterAt_detRepresentation_fin_one_iff`: for `n = 1`, the Satake
+  parameter of `μ` at an unramified place is its value at the prime idele class.
+* `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_ne_prod_nsmul`: for `n ≥ 2` it has the
+  scalar parameters of `χ` at no finite place. In particular it does not have them at almost all
+  places (`TauCeti.Langlands.not_eventually_glnHeckePolynomial_detRepresentation_eq`).
+-/
+
+public section
+
+open HeckeRing.GLn IsDedekindDomain Matrix NumberField Polynomial TauCeti TauCeti.ClassFieldTheory
+  TauCeti.GlobalNumberFields Subgroup.HeckeFunctionAlgebra Filter
+open scoped NumberField
+
+namespace TauCeti.GlobalNumberFields.HeckeCharacter
+
+variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- **The representation `μ ∘ det`** of `GL_ι` over the finite adeles of `K` on `ℂ`, for a Hecke
+character `μ`: the restriction to the finite adeles of the one-dimensional representation `μ ∘ det`
+of `GL_ι` over the adeles. -/
+noncomputable def detRepresentation (μ : HeckeCharacter K) (ι : Type*) [Fintype ι]
+    [DecidableEq ι] : Representation ℂ (GL ι (FiniteAdeleRing (𝓞 K) K)) ℂ :=
+  Representation.ofLinearCharacter
+    ((μ.finitePart : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ).comp GeneralLinearGroup.det)
+
+/-- `μ ∘ det` is the representation of the linear character `g ↦ μ (det g)`. -/
+theorem detRepresentation_def (μ : HeckeCharacter K) :
+    μ.detRepresentation ι = Representation.ofLinearCharacter
+      ((μ.finitePart : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ).comp GeneralLinearGroup.det) :=
+  (rfl)
+
+/-- `μ ∘ det` acts by multiplication by `μ (det g)`. -/
+@[simp]
+theorem detRepresentation_apply (μ : HeckeCharacter K) (g : GL ι (FiniteAdeleRing (𝓞 K) K))
+    (x : ℂ) : μ.detRepresentation ι g x = (μ.finitePart (GeneralLinearGroup.det g) : ℂ) * x := by
+  simp [detRepresentation_def]
+
+/-- The component of `μ ∘ det` at a finite place `v` is `μ_v ∘ det`, for the component `μ_v` of `μ`
+at `v`. -/
+theorem detRepresentation_comp_ofAdicCompletionGL (μ : HeckeCharacter K)
+    (v : HeightOneSpectrum (𝓞 K)) :
+    (μ.detRepresentation ι).comp (FiniteAdeleRing.ofAdicCompletionGL K v) =
+      Representation.ofLinearCharacter
+        ((μ.finiteComponent v : (v.adicCompletion K)ˣ →* ℂˣ).comp GeneralLinearGroup.det) := by
+  rw [detRepresentation_def, Representation.ofLinearCharacter_comp]
+  refine congrArg _ (MonoidHom.ext fun g ↦ ?_)
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, FiniteAdeleRing.det_ofAdicCompletionGL]
+  exact finitePart_unitsOfAdicCompletion μ v _
+
+/-- For nonempty `ι`, the character `μ_v ∘ det` is trivial on `GL_ι(𝒪_v)` exactly when `μ` is
+unramified at `v`. -/
+theorem integralGL_le_ker_finiteComponent_comp_det_iff [Nonempty ι] (μ : HeckeCharacter K)
+    (v : HeightOneSpectrum (𝓞 K)) :
+    integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι ≤
+        ((μ.finiteComponent v : (v.adicCompletion K)ˣ →* ℂˣ).comp GeneralLinearGroup.det).ker ↔
+      μ.conductorExponent v = 0 := by
+  rw [integralGL_le_ker_comp_det_iff, conductorExponent_eq_zero_iff,
+    v.range_unitsMap_adicCompletionIntegers_eq_unitFiltration_zero]
+  simp only [IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_ker, MonoidHom.coe_ofClass]
+
+/-- **The spherical places of `μ ∘ det`.** For nonempty `ι` the representation `μ ∘ det` of
+`GL_ι` has a spherical character at the finite place `v` exactly when `μ` is unramified at `v`. -/
+theorem exists_hasSphericalCharacter_detRepresentation_iff [Nonempty ι] (μ : HeckeCharacter K)
+    (v : HeightOneSpectrum (𝓞 K)) :
+    (∃ θ, Representation.HasSphericalCharacter
+        (integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι)
+        ((μ.detRepresentation ι).comp (FiniteAdeleRing.ofAdicCompletionGL K v)) θ) ↔
+      μ.conductorExponent v = 0 := by
+  rw [detRepresentation_comp_ofAdicCompletionGL,
+    Representation.exists_hasSphericalCharacter_ofLinearCharacter_iff,
+    integralGL_le_ker_finiteComponent_comp_det_iff]
+
+/-- **The Satake parameters of a Hecke character.** As a representation of `GL₁(𝔸ᶠ)`, the Hecke
+character `χ` has the Satake parameter `t` at the finite place `v` exactly if it is unramified at
+`v` and `t = χ_v(ϖ)`, for any uniformizer `ϖ` at `v`. -/
+theorem hasSatakeParameterAt_detRepresentation_fin_one_iff {χ : HeckeCharacter K}
+    {v : HeightOneSpectrum (𝓞 K)} {t : GL (Fin 1) ℂ} {ϖ : v.adicCompletionIntegers K}
+    {π : (v.adicCompletion K)ˣ} (hϖ : Irreducible ϖ)
+    (hπ : algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) ϖ = π) :
+    (χ.detRepresentation (Fin 1)).HasSatakeParameterAt v t ↔
+      χ.conductorExponent v = 0 ∧ GeneralLinearGroup.det t = χ.finiteComponent v π := by
+  rw [detRepresentation_def,
+    Representation.hasSatakeParameterAt_ofLinearCharacter_det_iff hϖ hπ,
+    conductorExponent_eq_zero_iff, ← v.range_unitsMap_adicCompletionIntegers_eq_unitFiltration_zero]
+  simp [finitePart_unitsOfAdicCompletion, -finitePart_apply, -finiteComponent_apply]
+
+end TauCeti.GlobalNumberFields.HeckeCharacter
+
+namespace TauCeti.Langlands
+
+variable {K : Type} [Field K] [NumberField K] {n : ℕ} {μ : HeckeCharacter K}
+  {v : HeightOneSpectrum (𝓞 K)}
+
+/-- **The Satake parameters of `μ ∘ det`.** Where `μ ∘ det` has a spherical character `θ` on
+`GL_{n + 1}`, its parameters are those of the block `(μ, n)`, namely `μ(ϖ_v) q_v^{n / 2 - j}` for
+`0 ≤ j ≤ n`. -/
+theorem glnHeckePolynomial_detRepresentation_eq_prod_map_heckeSatake
+    {θ : (integralGL (v.adicCompletionIntegers K) (v.adicCompletion K)
+      (Fin (n + 1))).HeckeFunctionAlgebra ℂ →ₐ[ℂ] ℂ}
+    (hθ : Representation.HasSphericalCharacter _
+      ((μ.detRepresentation (Fin (n + 1))).comp (FiniteAdeleRing.ofAdicCompletionGL K v)) θ)
+    {ϖ : v.adicCompletionIntegers K} {π : (v.adicCompletion K)ˣ} (hϖ : Irreducible ϖ)
+    (hπ : algebraMap _ (v.adicCompletion K) ϖ = π) :
+    glnHeckePolynomial (n + 1) (Ideal.absNorm v.asIdeal : ℂ)
+        (fun j ↦ θ (indicatorDoubleCoset _ ℂ (minusculeDiag π (n + 1) j))) =
+      ((heckeSatake v {(μ, n)}).map fun z ↦
+        X - C ((Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ n * z)).prod := by
+  have hv := (μ.exists_hasSphericalCharacter_detRepresentation_iff v).1 ⟨θ, hθ⟩
+  rw [HeckeCharacter.detRepresentation_comp_ofAdicCompletionGL] at hθ
+  have hval : Valued.v (π : v.adicCompletion K) = WithZero.exp (-1) :=
+    hπ ▸ v.valued_algebraMap_eq_exp_neg_one_of_irreducible hϖ
+  have h := hθ.glnHeckePolynomial_det
+    ((μ.integralGL_le_ker_finiteComponent_comp_det_iff v).2 hv) hϖ hπ
+  rw [v.natCard_residueField_adicCompletionIntegers_eq_absNorm (K := K)] at h
+  rw [h, prod_map_heckeSatake_singleton, ← HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass
+    hv hval, MonoidHom.coe_ofClass]
+
+/-- A multiset `S` is the multiset of Satake parameters of `μ ∘ det` at `v` exactly when it is that
+of the block `(μ, n)`. -/
+theorem glnHeckePolynomial_detRepresentation_eq_prod_iff
+    {θ : (integralGL (v.adicCompletionIntegers K) (v.adicCompletion K)
+      (Fin (n + 1))).HeckeFunctionAlgebra ℂ →ₐ[ℂ] ℂ}
+    (hθ : Representation.HasSphericalCharacter _
+      ((μ.detRepresentation (Fin (n + 1))).comp (FiniteAdeleRing.ofAdicCompletionGL K v)) θ)
+    {ϖ : v.adicCompletionIntegers K} {π : (v.adicCompletion K)ˣ} (hϖ : Irreducible ϖ)
+    (hπ : algebraMap _ (v.adicCompletion K) ϖ = π) {S : Multiset ℂ} :
+    glnHeckePolynomial (n + 1) (Ideal.absNorm v.asIdeal : ℂ)
+        (fun j ↦ θ (indicatorDoubleCoset _ ℂ (minusculeDiag π (n + 1) j))) =
+      (S.map fun z ↦ X - C ((Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ n * z)).prod ↔
+      S = heckeSatake v {(μ, n)} := by
+  rw [glnHeckePolynomial_detRepresentation_eq_prod_map_heckeSatake hθ hϖ hπ]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
+  have hq : (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ n ≠ 0 :=
+    pow_ne_zero n (Complex.ofReal_ne_zero.2 (one_pos.trans v.one_lt_sqrt_absNorm).ne')
+  have hmap := map_eq_of_multiset_prod_X_sub_C_eq (RingHom.id ℂ)
+    (s := (heckeSatake v {(μ, n)}).map ((Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ n * ·))
+    (t := S.map ((Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ n * ·))
+    (by simpa only [Multiset.map_map, Function.comp_def] using h)
+  rw [RingHom.coe_id, Multiset.map_id, Multiset.map_id] at hmap
+  exact (Multiset.map_injective (mul_right_injective₀ hq) hmap).symm
+
+/-- **The Satake parameter of a Hecke character**: as a representation of `GL₁`, the Hecke character
+`μ` has the Satake parameter `t` at `v` exactly if it is unramified at `v` and `t` is its value at
+the prime idele class at `v`. -/
+@[simp]
+theorem hasSatakeParameterAt_detRepresentation_fin_one_iff {t : GL (Fin 1) ℂ} :
+    (μ.detRepresentation (Fin 1)).HasSatakeParameterAt v t ↔
+      μ.conductorExponent v = 0 ∧ GeneralLinearGroup.det t = μ (primeIdeleClass K v) := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ :=
+    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit (v.adicCompletionIntegers K)
+      (v.adicCompletion K)
+  have hval : Valued.v (π : v.adicCompletion K) = WithZero.exp (-1) :=
+    hπ ▸ v.valued_algebraMap_eq_exp_neg_one_of_irreducible hϖ
+  rw [HeckeCharacter.hasSatakeParameterAt_detRepresentation_fin_one_iff hϖ hπ]
+  exact and_congr_right fun hv ↦ by
+    rw [HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass hv hval]
+
+/-- **The parameters of `μ ∘ det` are not scalar.** For `n ≥ 1`, at no finite place `v` does the
+representation `μ ∘ det` of `GL_{n + 1}` have a spherical character with Satake parameters
+`χ(ϖ_v), …, χ(ϖ_v)`, for a Hecke character `χ`. -/
+theorem glnHeckePolynomial_detRepresentation_ne_prod_nsmul (hn : n ≠ 0) (χ : HeckeCharacter K)
+    {θ : (integralGL (v.adicCompletionIntegers K) (v.adicCompletion K)
+      (Fin (n + 1))).HeckeFunctionAlgebra ℂ →ₐ[ℂ] ℂ}
+    (hθ : Representation.HasSphericalCharacter _
+      ((μ.detRepresentation (Fin (n + 1))).comp (FiniteAdeleRing.ofAdicCompletionGL K v)) θ)
+    {ϖ : v.adicCompletionIntegers K} {π : (v.adicCompletion K)ˣ} (hϖ : Irreducible ϖ)
+    (hπ : algebraMap _ (v.adicCompletion K) ϖ = π) :
+    glnHeckePolynomial (n + 1) (Ideal.absNorm v.asIdeal : ℂ)
+        (fun j ↦ θ (indicatorDoubleCoset _ ℂ (minusculeDiag π (n + 1) j))) ≠
+      ((heckeSatake v ((n + 1) • {(χ, 0)})).map fun z ↦
+        X - C ((Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ n * z)).prod := fun h ↦
+  heckeSatake_singleton_ne_nsmul hn v μ χ
+    ((glnHeckePolynomial_detRepresentation_eq_prod_iff hθ hϖ hπ).1 h).symm
+
+/-- **No `μ ∘ det` is a weak lift of `χ` along the scalars.** For `n ≥ 1` and Hecke characters `μ`
+and `χ`, it is not the case that at almost all finite places `v` the representation `μ ∘ det` of
+`GL_{n + 1}` has a spherical character with Satake parameters `χ(ϖ_v), …, χ(ϖ_v)`. -/
+theorem not_eventually_glnHeckePolynomial_detRepresentation_eq (hn : n ≠ 0)
+    (μ χ : HeckeCharacter K) :
+    ¬ ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, ∃ θ, Representation.HasSphericalCharacter
+      (integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) (Fin (n + 1)))
+      ((μ.detRepresentation (Fin (n + 1))).comp (FiniteAdeleRing.ofAdicCompletionGL K v)) θ ∧
+      ∀ (ϖ : v.adicCompletionIntegers K) (π : (v.adicCompletion K)ˣ), Irreducible ϖ →
+        algebraMap _ (v.adicCompletion K) ϖ = π →
+        glnHeckePolynomial (n + 1) (Ideal.absNorm v.asIdeal : ℂ)
+            (fun j ↦ θ (indicatorDoubleCoset _ ℂ (minusculeDiag π (n + 1) j))) =
+          ((heckeSatake v ((n + 1) • {(χ, 0)})).map fun z ↦
+            X - C ((Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ n * z)).prod := by
+  intro h
+  obtain ⟨v, θ, hθ, h⟩ := h.exists
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+    (v.adicCompletionIntegers K) (v.adicCompletion K)
+  exact glnHeckePolynomial_detRepresentation_ne_prod_nsmul hn χ hθ hϖ hπ (h ϖ π hϖ hπ)
+
+end TauCeti.Langlands
