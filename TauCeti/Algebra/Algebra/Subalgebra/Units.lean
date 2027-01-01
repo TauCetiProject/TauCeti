@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.RingTheory.Artinian.Algebra
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+import TauCeti.Algebra.Group.Submonoid.Units
 import TauCeti.RingTheory.Adjoin.Unit
 
 /-!
@@ -81,7 +82,8 @@ theorem isUnit_iff_exists_unitsHom_eq {R A : Type*} [CommSemiring R] [Semiring A
 /-- The units of a commutative subalgebra form a commutative group. -/
 instance isMulCommutative_units {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     (E : Subalgebra R A) [IsMulCommutative E] : IsMulCommutative E.toSubmonoid.units :=
-  .of_setLike_mul_comm fun _ ha _ hb ↦ Units.ext <|
-    setLike_mul_comm (s := E) (E.val_mem_of_mem_units ha) (E.val_mem_of_mem_units hb)
+  have : IsMulCommutative E.toSubmonoid :=
+    .of_setLike_mul_comm fun _ ha _ hb ↦ setLike_mul_comm (s := E) ha hb
+  E.toSubmonoid.isMulCommutative_units
 
 end Subalgebra

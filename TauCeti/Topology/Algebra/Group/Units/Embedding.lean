@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Algebra.Group.Defs
@@ -22,9 +21,6 @@ determines this topology, without any continuity assumption on multiplication.
 In a monoid with continuous multiplication and open units the value does determine the topology, and
 every group that embeds in the monoid is a topological group
 (`Topology.IsInducing.isTopologicalGroup_of_isOpenUnits`).
-
-The units of a closed submonoid are closed in the group of units of the monoid
-(`Submonoid.isClosed_units`), as those of an open one are open (`Submonoid.isOpen_units`).
 -/
 
 public section
@@ -45,12 +41,6 @@ theorem isEmbedding_val_iff_continuousOn_inverse {M₀ : Type*} [MonoidWithZero 
   simpa only [Function.comp_def, Ring.inverse_unit] using continuous_coe_inv.continuousOn
 
 end Units
-
-/-- The units that lie in a closed submonoid together with their inverse form a closed subgroup of
-the group of units. -/
-theorem Submonoid.isClosed_units {M : Type*} [Monoid M] [TopologicalSpace M] {S : Submonoid M}
-    (hS : IsClosed (S : Set M)) : IsClosed (S.units : Set Mˣ) :=
-  (hS.preimage Units.continuous_val).inter (hS.preimage Units.continuous_coe_inv)
 
 /-- A group whose topology is induced by a homomorphism to a monoid with continuous multiplication
 and open units is a topological group: inversion is continuous on the units of the monoid. -/

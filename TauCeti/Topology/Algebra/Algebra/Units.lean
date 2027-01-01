@@ -11,8 +11,8 @@ public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.Algebra.Algebra.Subalgebra.Units
 import TauCeti.Topology.Algebra.Field
+import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Group.Units.CompactQuotient
-import TauCeti.Topology.Algebra.Group.Units.Embedding
 import TauCeti.Topology.Algebra.IsOpenUnits
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Topology.Instances.Matrix
