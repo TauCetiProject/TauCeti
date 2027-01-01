@@ -73,6 +73,7 @@ theorem twist_inv_app_eq_twistScalar_inv_smul :
 power of its scalar. -/
 theorem twist_zpow_hom_eq_twistScalar_zpow_smul (n : ℤ) :
     ((Aut.of (twist.app X) : Aut X) ^ n).asIso.hom = ((twistScalar hX ^ n : Rˣ) : R) • 𝟙 X := by
+  -- `twist.app X` is an automorphism of `(𝟭 C).obj X`, which is `X` by definition.
   rw [← Aut.unitsEquivAut_apply_asIso_hom hX, map_zpow, twistScalar, MulEquiv.apply_symm_apply]
 
 /-- The scalar of the twist is the only unit by which the twist multiplies. -/

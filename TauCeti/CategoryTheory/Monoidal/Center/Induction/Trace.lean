@@ -255,6 +255,7 @@ theorem trace_smul_id_eq_leftDim_of_counit_eq_coencircle {V B : C} (g : B ⊗ V 
       (biproduct.ι_π_self _ _)
   rw [trace_smul_id_eq_leftTrace_ι_comp_f_comp_π k (𝟙 ((induction k C).obj V)) g
     ((Category.id_comp _).trans h) R hR, hid, leftTrace_id]
+  -- By definition `inductionSummand V S` is `S.repr ⊗ V ⊗ S.reprᘁ`.
   exact leftDim_congr (inductionUnitSummandIso V)
 
 end CategoryTheory.Center

@@ -131,6 +131,8 @@ theorem _root_.CategoryTheory.NatTrans.leftTrace_app_eq_sum_simpleMultiplicities
       (simpleMultiplicities X).sum fun S n ↦ n • leftTrace (X := S.repr) (z.app S.repr) := by
   have : MonoidalPreadditive C := monoidalPreadditive_of_rightRigid C
   have : EssentiallySmall.{max u v} C := essentiallySmall_of_small_of_locallySmall C
+  -- Here and in `a`, the components of `z` at `Y` are endomorphisms of `(𝟭 C).obj Y`, which is `Y`
+  -- by definition.
   have hcomp {Y Z : C} (a : Y ⟶ Z) (b : Z ⟶ Y) : a ≫ z.app Z ≫ b = z.app Y ≫ a ≫ b := by
     simpa only [Functor.id_map] using z.naturality_assoc a b
   have hretract {Y Z : C} (a : Y ⟶ Z) (b : Z ⟶ Y) (h : a ≫ b = 𝟙 Y) :
@@ -145,6 +147,7 @@ theorem _root_.CategoryTheory.NatTrans.leftTrace_app_eq_sum_simpleMultiplicities
       map_biprod := fun Y Z ↦ by
         rw [leftTrace_biprod]
         exact congrArg₂ (· + ·) (hretract _ _ biprod.inl_fst) (hretract _ _ biprod.inr_snd) }
+  -- By definition `a.obj Y` is `leftTrace (z.app Y)`.
   have h := congrArg (SplitK0.lift a) (SplitK0.of_eq_sum X)
   simpa only [map_finsuppSum, map_nsmul, SplitK0.lift_of] using h
 

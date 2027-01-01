@@ -44,7 +44,7 @@ theorem twist_hom_app_rightDual_eq_smul {R : Type w} [Semiring R] [Linear R C] [
     {a : R} (h : twist.hom.app X = a • 𝟙 X) :
     twist.hom.app Xᘁ = a • 𝟙 Xᘁ := by
   rw [twist_rightDual, h]
-  exact (rightAdjointMate_smul a (𝟙 X)).trans (by rw [rightAdjointMate_id])
+  simp only [Functor.id_obj, rightAdjointMate_smul, rightAdjointMate_id]
 
 /-- The scalar of the twist of `Xᘁ` is the scalar of the twist of `X`. -/
 theorem twistScalar_rightDual {R : Type w} [CommSemiring R] [Linear R C] [MonoidalLinear R C]

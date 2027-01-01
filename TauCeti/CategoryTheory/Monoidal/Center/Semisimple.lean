@@ -128,6 +128,7 @@ theorem simpleMultiplicities_inductionCenterObj_apply_eq_finrank [Fintype (Simpl
       = Module.finrank k (M.repr ⟶ (induction k C).obj X) := by
         rw [← induction_obj, finrank_hom_simple_eq_simpleMultiplicities k,
           SimpleClasses.classOf_repr]
+    -- By definition `(forget C).obj M.repr` is `M.repr.1`.
     _ = Module.finrank k (M.repr.1 ⟶ X) :=
         ((forgetInductionAdjunction k C).homLinearEquiv k M.repr X).finrank_eq.symm
 

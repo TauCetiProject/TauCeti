@@ -175,6 +175,7 @@ theorem frobeniusSchurZIndicator_neg_one [SphericalCategory C] (hdim : globalDim
   have hd : leftDim X.dual.repr.1 = leftDim X.repr.1 := by
     rw [← leftDim_f, leftDim_congr e, leftDim_rightDual, rightDim_f, ← leftDim_eq_rightDim]
   have hr : Module.finrank k (X.dual.repr.1 ⟶ Vᘁ) = Module.finrank k (X.repr.1 ⟶ V) := by
+    -- By definition `(forget C).obj Y` is `Y.1`.
     let e' : X.dual.repr.1 ≅ X.repr.1ᘁ :=
       (forget C).mapIso e ≪≫ eqToIso (by rw [forget_obj, rightDual_fst])
     rw [(Linear.homCongr k e' (Iso.refl (Vᘁ : C))).finrank_eq,
