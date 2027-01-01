@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Slice.WithLp
 public import TauCeti.Analysis.Fourier.Prod
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Partial Fourier transforms of Schwartz functions
@@ -266,13 +267,9 @@ private theorem hasFDerivAt_pfe (f : 𝓢(V, F)) (v : V) :
 
 variable [FiniteDimensional ℝ V]
 
-/-- The coordinate functionals of the standard basis of `V`, as continuous linear maps. -/
-private def coordCLM (i : Fin (Module.finrank ℝ V)) : V →L[ℝ] ℝ :=
-  LinearMap.toContinuousLinearMap ((Module.finBasis ℝ V).coord i)
-
-/-- The map `c ↦ (coordCLM i).smulRight c`. -/
+/-- The map `c ↦ ((Module.finBasis ℝ V).coordL i).smulRight c`. -/
 private def coordSMulRight (i : Fin (Module.finrank ℝ V)) : F →L[ℝ] V →L[ℝ] F :=
-  ContinuousLinearMap.smulRightL ℝ ℝ ℝ V F (coordCLM i)
+  ContinuousLinearMap.smulRightL ℝ ℝ ℝ V F ((Module.finBasis ℝ V).coordL i)
 
 /-- The Schwartz functions whose partial transforms are the partial derivatives of `pfe e f`
 along the standard basis. -/
@@ -319,7 +316,7 @@ private theorem fderiv_pfe (f : 𝓢(V, F)) :
   rw [map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [map_smul, hb]
-  simp [coordSMulRight, coordCLM, b]
+  simp [coordSMulRight, b]
 
 /-- The partial transform of a Schwartz function is smooth. -/
 private theorem contDiff_pfe (n : ℕ) : ∀ f : 𝓢(V, F), ContDiff ℝ n (pfe e f) := by
