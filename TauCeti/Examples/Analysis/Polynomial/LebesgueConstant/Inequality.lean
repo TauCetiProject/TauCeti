@@ -18,15 +18,16 @@ import TauCeti.LinearAlgebra.Lagrange
 Lebesgue's inequality `TauCeti.norm_sub_interpolate_le` bounds the error of interpolating `f` at
 `n + 1` distinct nodes of `[a, b]` by `(1 + Λ) Eₙ(f)`, where `Λ` is the Lebesgue constant of the
 nodes and `Eₙ(f)` the error of best uniform approximation by polynomials of degree at most `n`.
-In the examples below both sides are computed.
+The examples below specialise the inequality to monomials and to a single node. For `x ^ 3` at
+`-1`, `0`, `1`, and for `x` at the node `1`, both sides are computed.
 
 * For `x ↦ x ^ (n + 1)` on `[-1, 1]`, where `Eₙ = 2⁻ⁿ`, the bound is `(1 + Λ) / 2 ^ n` for every
   choice of distinct nodes in `[-1, 1]`.
 * Interpolating `x ↦ x ^ 3` at `-1`, `0`, `1` gives the line `x ↦ x`. The error `x ^ 3 - x` has
   norm `2 / (3 √3) = 0.3849…`, and the bound is `(1 + 5 / 4) · (1 / 4) = 9 / 16 = 0.5625`.
-* For one node `c` the Lebesgue constant is `1`, and the inequality reads
-  `‖f - f c‖ ≤ 2 E₀(f)`. For `f = x` on `[-1, 1]` and `c = 1` both sides are `2`, so the factor
-  `1 + Λ` cannot be lowered there.
+* For one node `c` the Lebesgue constant is `1`, and the inequality reads `‖f - f c‖ ≤ 2 E₀(f)`
+  (`TauCeti.norm_sub_C_le_two_mul_bestApproxError_zero`). For `f = x` on `[-1, 1]` and `c = 1`
+  both sides are `2`, so the factor `1 + Λ` cannot be lowered there.
 -/
 
 public section
@@ -46,23 +47,8 @@ theorem norm_X_pow_succ_sub_interpolate_le {ι : Type*} [DecidableEq ι] {s : Fi
     ‖(X ^ (n + 1) : ℝ[X]).toContinuousMapOn (Set.Icc (-1) 1) -
       (Lagrange.interpolate s v (fun i ↦ v i ^ (n + 1))).toContinuousMapOn (Set.Icc (-1) 1)‖ ≤
       (1 + lebesgueConstant (-1) 1 s v) / 2 ^ n := by
-  -- Labels outside `s` may name points outside `[-1, 1]`: project them into the interval.
-  let w : ι → Set.Icc (-1 : ℝ) 1 := fun i ↦ Set.projIcc (-1) 1 (by norm_num) (v i)
-  have hw : Set.EqOn (fun i ↦ (w i : ℝ)) v s := fun i hi ↦
-    congrArg Subtype.val (Set.projIcc_of_mem _ (hmem i hi))
-  have hw' : Set.InjOn (fun i ↦ (w i : ℝ)) s := hv.congr hw.symm
-  have h := norm_sub_interpolate_le hs hw'
-    ((X ^ (n + 1) : ℝ[X]).toContinuousMapOn (Set.Icc (-1) 1))
-  have hinterp : Lagrange.interpolate s (fun i ↦ (w i : ℝ)) (fun i ↦ (w i : ℝ) ^ (n + 1)) =
-      Lagrange.interpolate s v (fun i ↦ v i ^ (n + 1)) := by
-    refine Lagrange.eq_interpolate_of_eval_eq _ hv (Lagrange.degree_interpolate_lt _ hw')
-      fun i hi ↦ ?_
-    rw [← hw hi]
-    exact Lagrange.eval_interpolate_at_node _ hw' hi
-  simp only [toContinuousMapOn_apply, toContinuousMap_apply, eval_pow, eval_X] at h
-  rwa [hinterp, lebesgueConstant_congr hw,
-    (BestApproximation.norm_sub_interpolate_and_bestApproxError_X_pow_succ n).2,
-    ← div_eq_mul_inv] at h
+  rw [div_eq_mul_inv, ← (BestApproximation.norm_sub_interpolate_and_bestApproxError_X_pow_succ n).2]
+  exact norm_sub_interpolate_le hs hv hmem _ fun i _ ↦ by simp
 
 /-! ### `x ↦ x ^ 3` at three equally spaced nodes -/
 
@@ -135,15 +121,6 @@ example : 1 / 4 < 2 / (3 * √3) ∧ 2 / (3 * √3) ∈ Set.Ioo 0.38485 0.38495 
   refine ⟨?_, ⟨?_, ?_⟩, ?_⟩ <;> linarith
 
 /-! ### One node -/
-
-/-- Lebesgue's inequality for the single node `c`: on `[a, b]` a continuous function differs from
-its value at `c` by at most twice the error of the best constant. -/
-theorem norm_sub_C_le_two_mul_bestApproxError_zero {a b : ℝ} (c : Set.Icc a b)
-    (f : C(Set.Icc a b, ℝ)) :
-    ‖f - (C (f c)).toContinuousMapOn (Set.Icc a b)‖ ≤ 2 * bestApproxError a b 0 f := by
-  have h := norm_sub_interpolate_le (n := 0) (s := {()}) (by simp) (v := fun _ ↦ c) (by simp) f
-  rwa [Lagrange.interpolate_singleton,
-    lebesgueConstant_singleton _ _ (c.property.1.trans c.property.2), one_add_one_eq_two] at h
 
 /-- For `f = x` on `[-1, 1]` and the node `c = 1`, both sides of Lebesgue's inequality are `2`. -/
 theorem norm_X_sub_one_and_two_mul_bestApproxError_zero_X :
