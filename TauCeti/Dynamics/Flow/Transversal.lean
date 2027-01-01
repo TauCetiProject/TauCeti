@@ -107,12 +107,8 @@ namespace Transversal
 
 variable {ψ : Flow ℝ Y} {j : Y → X} (S : ψ.Transversal j)
 
-/-- The height `0` lies in the interval `(-1, 1)` of heights, so that `⟨0, zero_mem_Ioo⟩` is the
-first box coordinate of the points of the arc. -/
-theorem zero_mem_Ioo : (0 : ℝ) ∈ Ioo (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
-
 private theorem nonempty_domain : Nonempty (Ioo (-1 : ℝ) 1 × S.interval) :=
-  ⟨(⟨0, zero_mem_Ioo⟩, ⟨_, S.nonempty_interval.some_mem⟩)⟩
+  ⟨(⟨0, neg_one_lt_zero, zero_lt_one⟩, ⟨_, S.nonempty_interval.some_mem⟩)⟩
 
 /-- The inverse chart of the box, used to define the box coordinates. -/
 private noncomputable def chart : OpenPartialHomeomorph (Ioo (-1 : ℝ) 1 × S.interval) X :=
@@ -150,13 +146,13 @@ theorem coord_box (q : Ioo (-1 : ℝ) 1 × S.interval) : S.coord (S.box q) = q.2
 theorem isOpen_range_box : IsOpen (range S.box) :=
   S.isOpenEmbedding_box.isOpen_range
 
-theorem height_mem_Ioo {x : X} (hx : x ∈ range S.box) : S.height x ∈ Ioo (-1 : ℝ) 1 := by
-  obtain ⟨q, rfl⟩ := hx
-  simp
+/-- The height of every point, even of a point outside the box, lies in `(-1, 1)`. -/
+theorem height_mem_Ioo (x : X) : S.height x ∈ Ioo (-1 : ℝ) 1 :=
+  (S.chart.symm x).1.property
 
-theorem coord_mem_interval {x : X} (hx : x ∈ range S.box) : S.coord x ∈ S.interval := by
-  obtain ⟨q, rfl⟩ := hx
-  simp
+/-- The coordinate of every point, even of a point outside the box, lies in the interval. -/
+theorem coord_mem_interval (x : X) : S.coord x ∈ S.interval :=
+  (S.chart.symm x).2.property
 
 /-- A point of the box is determined by its height and coordinate. -/
 theorem eq_of_height_eq_of_coord_eq {x x' : X} (hx : x ∈ range S.box) (hx' : x' ∈ range S.box)
@@ -203,13 +199,14 @@ theorem box_mem_arc_iff (q : Ioo (-1 : ℝ) 1 × S.interval) : S.box q ∈ S.arc
   simp [mem_arc_iff]
 
 /-- The point of the arc with coordinate `s`. -/
-theorem box_zero_mem_arc (s : S.interval) : S.box (⟨0, zero_mem_Ioo⟩, s) ∈ S.arc :=
+theorem box_zero_mem_arc (s : S.interval) :
+    S.box (⟨0, neg_one_lt_zero, zero_lt_one⟩, s) ∈ S.arc :=
   (S.box_mem_arc_iff _).2 rfl
 
 /-- The arc is parametrized by the coordinate: its points are the box points `box (0, s)` with `s`
 in the interval. -/
 theorem mem_arc_iff_exists_eq_box {x : X} :
-    x ∈ S.arc ↔ ∃ s : S.interval, x = S.box (⟨0, zero_mem_Ioo⟩, s) := by
+    x ∈ S.arc ↔ ∃ s : S.interval, x = S.box (⟨0, neg_one_lt_zero, zero_lt_one⟩, s) := by
   constructor
   · rintro ⟨⟨r, s⟩, hr, rfl⟩
     exact ⟨s, congrArg (fun r ↦ S.box (r, s)) (Subtype.ext hr)⟩
@@ -223,7 +220,7 @@ theorem injOn_coord_arc : InjOn S.coord S.arc := fun _ hx _ hx' hc ↦
 
 /-- The coordinate maps the arc bijectively onto the interval. -/
 theorem bijOn_coord_arc : BijOn S.coord S.arc S.interval :=
-  ⟨fun _ hx ↦ S.coord_mem_interval (S.arc_subset_range_box hx), S.injOn_coord_arc,
+  ⟨fun x _ ↦ S.coord_mem_interval x, S.injOn_coord_arc,
     fun s hs ↦ ⟨_, S.box_zero_mem_arc ⟨s, hs⟩, by simp⟩⟩
 
 /-- The arc is closed in the box. -/
@@ -489,14 +486,15 @@ theorem isCompact_arc_inter_preimage_coord {K : Set ℝ} (hK : IsCompact K)
   have hK' : IsCompact (((↑) : S.interval → ℝ) ⁻¹' K) := by
     rwa [Subtype.isCompact_iff, Subtype.image_preimage_coe, inter_eq_right.2 hKI]
   have heq : S.arc ∩ S.coord ⁻¹' K =
-      (fun s : S.interval ↦ S.box (⟨0, zero_mem_Ioo⟩, s)) '' (((↑) : S.interval → ℝ) ⁻¹' K) := by
+      (fun s : S.interval ↦ S.box (⟨0, neg_one_lt_zero, zero_lt_one⟩, s)) ''
+        (((↑) : S.interval → ℝ) ⁻¹' K) := by
     ext x
+    rw [mem_inter_iff, S.mem_arc_iff_exists_eq_box, mem_preimage]
     constructor
-    · rintro ⟨⟨q, hq, rfl⟩, hqK⟩
-      refine ⟨q.2, by simpa using hqK, ?_⟩
-      exact congrArg S.box (Prod.ext (Subtype.ext hq.symm) rfl)
+    · rintro ⟨⟨s, rfl⟩, hs⟩
+      exact ⟨s, by simpa using hs, rfl⟩
     · rintro ⟨s, hs, rfl⟩
-      exact ⟨⟨_, rfl, rfl⟩, by simpa using hs⟩
+      exact ⟨⟨s, rfl⟩, by simpa using hs⟩
   rw [heq]
   exact hK'.image (S.isOpenEmbedding_box.continuous.comp (by fun_prop))
 
@@ -807,7 +805,8 @@ theorem hasTransversal_constantVelocityFlow (p : ℝ × ℝ) :
       (isOpen_Ioo.isOpenEmbedding_subtypeVal.prodMap isOpen_univ.isOpenEmbedding_subtypeVal)
   refine (Transversal.ofHeight univ isOpen_univ ordConnected_univ univ_nonempty β hβ
     (fun x ↦ x.1 - p.1) (fun q ↦ by simp [β]) fun y₀ ⟨q₀, hq₀, hy₀⟩ ↦ ?_).hasTransversal
-    (by simpa using ⟨0, Transversal.zero_mem_Ioo, p.2, by simp [β]⟩)
+    ((Transversal.mem_arc_iff_exists_eq_box _).2
+      ⟨⟨p.2, trivial⟩, by ext <;> simp [β, Transversal.box_ofHeight]⟩)
   have hy₀₁ : y₀.1 = p.1 := by
     have := congrArg Prod.fst hy₀
     simp only [β, id] at this
