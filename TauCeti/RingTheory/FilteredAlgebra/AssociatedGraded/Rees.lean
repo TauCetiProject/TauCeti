@@ -64,8 +64,8 @@ from `TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Integer`.
   induction principle.
 * `TauCeti.laurentCoeffSubalgebra.isInternal_gradedPiece`: the symbol ranges decompose the
   associated graded algebra as an internal direct sum.
-* `TauCeti.laurentCoeffSubalgebra.AssociatedGraded.mul_comm_of_forall_sub_mem`: if commutators lose
-  one degree, the associated graded algebra is commutative.
+* `TauCeti.laurentCoeffSubalgebra.AssociatedGraded.forall_mul_comm_iff`: the associated graded
+  algebra is commutative exactly when commutators lose one degree.
 * `TauCeti.laurentCoeffSubalgebra.orderedProdEval_symbol_of_weight_le` and
   `TauCeti.laurentCoeffSubalgebra.orderedProdEval_symbol_weightedHomogeneousComponent`: ordered
   evaluation at symbols of the top weighted homogeneous component is the symbol of ordered
@@ -337,22 +337,23 @@ theorem AssociatedGraded.induction {motive : AssociatedGraded F h1 → Prop}
     exact symbol p b
   · simpa using symbol 0 0
 
-/-- The associated graded algebra of an almost commutative filtered algebra is commutative: it is
-enough that commutators lose one degree. -/
-theorem AssociatedGraded.mul_comm_of_forall_sub_mem
-    (h : ∀ p q, ∀ a ∈ F p, ∀ b ∈ F q, a * b - b * a ∈ F (p + q - 1))
-    (x y : AssociatedGraded F h1) : x * y = y * x := by
+/-- The associated graded algebra is commutative exactly when commutators lose one degree. -/
+theorem AssociatedGraded.forall_mul_comm_iff :
+    (∀ x y : AssociatedGraded F h1, x * y = y * x) ↔
+      ∀ p q, ∀ a ∈ F p, ∀ b ∈ F q, a * b - b * a ∈ F (p + q - 1) := by
+  have key {p q : ℤ} (a : F p) (b : F q) : symbol F h1 p a * symbol F h1 q b =
+      symbol F h1 q b * symbol F h1 p a ↔ (a * b - b * a : B) ∈ F (p + q - 1) := by
+    have hba : (b * a : B) ∈ F (p + q) :=
+      add_comm q p ▸ SetLike.mul_mem_graded b.property a.property
+    rw [symbol_mul_symbol, symbol_mul_symbol, symbol_congr (add_comm q p) (b := ⟨_, hba⟩) rfl,
+      symbol_eq_symbol_iff]
+  refine ⟨fun h p q a ha b hb ↦ (key ⟨a, ha⟩ ⟨b, hb⟩).1 (h _ _), fun h x y ↦ ?_⟩
   induction x using AssociatedGraded.induction with
   | add x x' hx hx' => rw [add_mul, mul_add, hx, hx']
   | symbol p a =>
     induction y using AssociatedGraded.induction with
     | add y y' hy hy' => rw [add_mul, mul_add, hy, hy']
-    | symbol q b =>
-      have hba : (b * a : B) ∈ F (p + q) :=
-        add_comm q p ▸ SetLike.mul_mem_graded b.property a.property
-      rw [symbol_mul_symbol, symbol_mul_symbol, symbol_congr (add_comm q p) (b := ⟨_, hba⟩) rfl,
-        symbol_eq_symbol_iff]
-      exact h p q a a.property b b.property
+    | symbol q b => exact (key a b).2 (h p q a a.property b b.property)
 
 noncomputable instance : GradedAlgebra (gradedPiece F h1) :=
   (isInternal_gradedPiece h1).gradedAlgebra

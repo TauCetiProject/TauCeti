@@ -12,9 +12,9 @@ public import TauCeti.RingTheory.Derivation.DifferentialOperator.FiniteOrder
 public import Mathlib.RingTheory.Kaehler.Basic
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.GradedFunLike
 import TauCeti.RingTheory.Derivation.DifferentialOperator.FiniteExpansion
 import TauCeti.RingTheory.Derivation.Projective
-import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Map
 
 /-!
 # The enveloping algebra of the derivations and differential operators
@@ -112,7 +112,7 @@ theorem toAlgHom_mem_orderFiltration (ρ : Representation R A L M) {p : ℤ}
   induction p generalizing v with
   | zero =>
     obtain ⟨a, rfl⟩ : v ∈ LinearMap.range (ιAlg R A L).toLinearMap := by simpa using hv
-    simpa using lsmul_mem_orderFiltration_zero R M a
+    simpa using Algebra.lsmul_mem_differentialOperators_zero (R := R) (M := M) a
   | succ m ih =>
     refine (mem_orderFiltration_iff_smulCommutator (by positivity)).2 fun a ↦ ?_
     rw [smulCommutator_toAlgHom, Nat.cast_succ, add_sub_cancel_right]
@@ -431,15 +431,9 @@ variable (R A L : Type*) [CommRing R] [CommRing A] [Algebra R A] [LieRing L] [Li
 `V(A, L)` on `A` by differential operators. -/
 def toDifferentialOperators :
     AssociatedGraded R A L →ₐ[A] orderFiltration.AssociatedGraded R A where
-  __ := ((orderFiltration.AssociatedGraded.equivRees R A).symm :
-      _ →+* orderFiltration.AssociatedGraded R A).comp <|
-    ((Representation.self R A L).toAlgHom.mapAssociatedGraded
-      (F := filtration R A L) (G := orderFiltration R A A A)
-      (fun _ _ hv ↦ (Representation.self R A L).toAlgHom_mem_orderFiltration hv)
-      (one_mem_filtration_one R A L) (one_mem_orderFiltration_one R A A)).toRingHom.comp
-        (equivRees R A L : AssociatedGraded R A L →+* _)
-  commutes' a := (orderFiltration.AssociatedGraded.equivRees R A).injective <| by
-    simp [algebraMap_associatedGraded_apply, orderFiltration.algebraMap_associatedGraded_apply]
+  __ := (isAlmostCommutative_filtration R A L).map (isAlmostCommutative_orderFiltration R A)
+    (Representation.self R A L).toAlgHom fun _ _ ↦ Representation.toAlgHom_mem_orderFiltration _
+  commutes' := IsAlmostCommutative.map_algebraMap _ _ _ _ (τ := id) (by simp)
 
 variable {R A L}
 
@@ -449,16 +443,13 @@ theorem toDifferentialOperators_symbol {p : ℤ} (v : filtration R A L p) :
     toDifferentialOperators R A L (symbol R A L p v) =
       orderFiltration.symbol R A p ⟨(Representation.self R A L).toAlgHom v,
         (Representation.self R A L).toAlgHom_mem_orderFiltration v.property⟩ :=
-  (orderFiltration.AssociatedGraded.equivRees R A).injective <| by
-    simp [toDifferentialOperators]
+  IsAlmostCommutative.map_symbol _ _ _ _ p v
 
 /-- The induced map preserves degrees. -/
 theorem toDifferentialOperators_mem_gradedPiece {p : ℤ} {u : AssociatedGraded R A L}
     (hu : u ∈ gradedPiece R A L p) :
-    toDifferentialOperators R A L u ∈ orderFiltration.gradedPiece R A p := by
-  obtain ⟨v, rfl⟩ := mem_gradedPiece_iff.1 hu
-  rw [toDifferentialOperators_symbol]
-  exact orderFiltration.symbol_mem_gradedPiece p _
+    toDifferentialOperators R A L u ∈ orderFiltration.gradedPiece R A p :=
+  IsAlmostCommutative.map_mem_gradedPiece _ _ _ _ hu
 
 end Map
 
@@ -481,21 +472,11 @@ variable (R A) [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]] [Alge
 /-- In characteristic zero, for `Ω[A⁄R]` finite and projective, the map
 `gr V(A, Der_R(A)) → gr D_{A/R}` is bijective. -/
 theorem toDifferentialOperators_bijective :
-    Function.Bijective (toDifferentialOperators R A (Derivation R A A)) := by
-  -- By definition, the map is the one of the quotients of the Rees algebras.
-  have h : ⇑(toDifferentialOperators R A (Derivation R A A)) =
-      (orderFiltration.AssociatedGraded.equivRees R A).symm ∘
-        (Representation.self R A (Derivation R A A)).toAlgHom.mapAssociatedGraded
-          (F := filtration R A (Derivation R A A)) (G := orderFiltration R A A A)
-          (fun _ _ hv ↦ Representation.toAlgHom_mem_orderFiltration _ hv)
-          (one_mem_filtration_one R A _) (one_mem_orderFiltration_one R A A) ∘
-            equivRees R A (Derivation R A A) := rfl
-  rw [h, EquivLike.comp_bijective, EquivLike.bijective_comp]
-  refine ⟨(AlgHom.mapAssociatedGraded_injective_iff _ _ _ _).2 fun p v _ hv ↦ ?_,
-    AlgHom.mapAssociatedGraded_surjective _ _ _ _ fun p ↦ ?_⟩
-  · simpa using hv
-  · rw [map_filtration_toAlgHom_self]
-    exact le_sup_left
+    Function.Bijective (toDifferentialOperators R A (Derivation R A A)) :=
+  ⟨(IsAlmostCommutative.map_injective_iff _ _ _ _).2 fun p v _ hv ↦ by simpa using hv,
+    IsAlmostCommutative.map_surjective _ _ _ _ fun p ↦ by
+      rw [map_filtration_toAlgHom_self]
+      exact le_sup_left⟩
 
 variable {R A} in
 /-- In characteristic zero, for `Ω[A⁄R]` finite and projective, the map
@@ -504,14 +485,10 @@ variable {R A} in
 theorem toDifferentialOperators_mem_gradedPiece_iff {p : ℤ}
     {u : AssociatedGraded R A (Derivation R A A)} :
     toDifferentialOperators R A (Derivation R A A) u ∈ orderFiltration.gradedPiece R A p ↔
-      u ∈ gradedPiece R A (Derivation R A A) p := by
-  refine ⟨fun hu ↦ ?_, toDifferentialOperators_mem_gradedPiece⟩
-  obtain ⟨⟨P, hP⟩, hPu⟩ := orderFiltration.mem_gradedPiece_iff.1 hu
-  rw [← map_filtration_toAlgHom_self] at hP
-  obtain ⟨v, hv, rfl⟩ := hP
-  refine mem_gradedPiece_iff.2 ⟨⟨v, hv⟩, (toDifferentialOperators_bijective R A).injective ?_⟩
-  rw [toDifferentialOperators_symbol]
-  exact hPu
+      u ∈ gradedPiece R A (Derivation R A A) p :=
+  Graded.map_mem_iff_of_injective_of_map_mem (gradedPiece R A _) (orderFiltration.gradedPiece R A) _
+    (toDifferentialOperators_bijective R A).injective fun _ _ ↦
+      toDifferentialOperators_mem_gradedPiece
 
 end EnvelopingAlgebra.AssociatedGraded
 
@@ -522,7 +499,30 @@ namespace TauCeti.orderFiltration
 open TauCeti.LieRinehartAlgebra TauCeti.LieRinehartAlgebra.EnvelopingAlgebra
 
 variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A]
-  [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]] [Algebra ℚ A]
+
+variable {R A} in
+/-- The canonical map sends the product of `n` derivations to the symbol of degree `n` of their
+composite. -/
+theorem symmetricAlgebraMap_prod_map_ι (l : List (Derivation R A A)) :
+    symmetricAlgebraMap R A (l.map (SymmetricAlgebra.ι A _)).prod =
+      orderFiltration.symbol R A l.length
+        ⟨(l.map fun δ : Derivation R A A ↦ (δ.toLinearMap : Module.End R A)).prod,
+          prod_map_derivation_mem_orderFiltration l⟩ := by
+  rw [← EnvelopingAlgebra.AssociatedGraded.toDifferentialOperators_pbwAssociatedGradedMap,
+    pbwAssociatedGradedMap_prod_map_ι,
+    EnvelopingAlgebra.AssociatedGraded.toDifferentialOperators_symbol]
+  exact IsAlmostCommutative.symbol_congr rfl (by simp [map_list_prod, Function.comp_def])
+
+variable {R A} in
+/-- The canonical map sends forms of degree `n` to homogeneous elements of degree `n`. -/
+theorem symmetricAlgebraMap_mem_gradedPiece {n : ℕ} {s : SymmetricAlgebra A (Derivation R A A)}
+    (hs : s ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule A (Derivation R A A) n) :
+    symmetricAlgebraMap R A s ∈ orderFiltration.gradedPiece R A n := by
+  rw [← EnvelopingAlgebra.AssociatedGraded.toDifferentialOperators_pbwAssociatedGradedMap]
+  exact EnvelopingAlgebra.AssociatedGraded.toDifferentialOperators_mem_gradedPiece
+    (pbwAssociatedGradedMap_mem_gradedPiece hs)
+
+variable [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]] [Algebra ℚ A]
 
 /-- In characteristic zero, for `Ω[A⁄R]` finite and projective, the canonical map
 `Sym_A(Der_R(A)) → gr D_{A/R}` is bijective. -/
@@ -565,7 +565,7 @@ theorem symmetricAlgebraMap_symmetricAlgebraEquiv_symm
 @[simp]
 theorem symmetricAlgebraEquiv_symm_symbol_derivation (δ : Derivation R A A) :
     (symmetricAlgebraEquiv R A).symm
-      (orderFiltration.symbol R A 1 ⟨δ, derivation_mem_orderFiltration_one δ⟩) =
+      (orderFiltration.symbol R A 1 ⟨δ, by simpa using δ.mem_differentialOperators_one⟩) =
         SymmetricAlgebra.ι A _ δ := by
   rw [← symmetricAlgebraMap_ι, symmetricAlgebraEquiv_symm_symmetricAlgebraMap]
 

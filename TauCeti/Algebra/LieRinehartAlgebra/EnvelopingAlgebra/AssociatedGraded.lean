@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Algebra.LieRinehartAlgebra.EnvelopingAlgebra.Filtration
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
-public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Rees
-import TauCeti.Algebra.DirectSum.Internal
-import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Map
+public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.AlmostCommutative
 
 /-!
 # The associated graded algebra of the enveloping algebra of a Lie–Rinehart algebra
@@ -29,6 +27,9 @@ isomorphism when `L` is projective over `A`.
 
 ## Main definitions and results
 
+* `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.isAlmostCommutative_filtration`: the filtration of
+  `V(A, L)` is almost commutative over `A`. The general properties of symbols are those of
+  `TauCeti.IsAlmostCommutative`.
 * `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.AssociatedGraded`: the associated graded algebra, a
   commutative `A`-algebra.
 * `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.symbol`: the symbol of degree `p` of an element of
@@ -45,13 +46,6 @@ isomorphism when `L` is projective over `A`.
 * `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.map_homogeneousSubmodule_pbwAssociatedGradedMap`:
   the image of the forms of degree `n` is the homogeneous part of degree `n`.
 
-## Implementation notes
-
-The associated graded algebra is `TauCeti.laurentCoeffSubalgebra.AssociatedGraded` of the
-filtration, under a new name that carries the `A`-algebra structure. For `A = R` that structure is
-not definitionally the `R`-algebra structure of the quotient of the Rees algebra, so the latter is
-only available through `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.AssociatedGraded.equivRees`.
-
 ## References
 
 * G. S. Rinehart, *Differential forms on general commutative algebras*, Trans. Amer. Math. Soc. 108
@@ -64,6 +58,8 @@ noncomputable section
 
 namespace TauCeti.LieRinehartAlgebra.EnvelopingAlgebra
 
+open IsAlmostCommutative
+
 open laurentCoeffSubalgebra (totalSymbol totalSymbol_of_mem totalSymbol_mul_totalSymbol
   totalSymbol_eq_of_sub_mem totalSymbol_eq_zero_of_mem)
 
@@ -71,11 +67,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable (R A L : Type*) [CommRing R] [CommRing A] [Algebra R A] [LieRing L] [LieAlgebra R L]
   [Module A L] [LieRingModule L A]
-
-/-- The associated graded algebra of the enveloping algebra `V(A, L)`, for the filtration by the
-number of factors from `L`. It is a commutative `A`-algebra. -/
-def AssociatedGraded : Type _ :=
-  laurentCoeffSubalgebra.AssociatedGraded (filtration R A L) (one_mem_filtration_one R A L)
 
 /-! ### Commutativity -/
 
@@ -171,189 +162,37 @@ private theorem rees_mul_comm (u v : laurentCoeffSubalgebra.AssociatedGraded (fi
 
 end Commute
 
-instance : Ring (AssociatedGraded R A L) :=
-  inferInstanceAs (Ring (laurentCoeffSubalgebra.AssociatedGraded (filtration R A L)
-    (one_mem_filtration_one R A L)))
-
-/-- The associated graded algebra is, as a ring, the one constructed from the Rees algebra of the
-filtration. -/
-def AssociatedGraded.equivRees : AssociatedGraded R A L ≃+*
-    laurentCoeffSubalgebra.AssociatedGraded (filtration R A L) (one_mem_filtration_one R A L) :=
-  RingEquiv.refl _
-
-instance : CommRing (AssociatedGraded R A L) where
-  mul_comm u v := (AssociatedGraded.equivRees R A L).injective <| by
-    rw [map_mul, map_mul, rees_mul_comm]
-
-/-! ### Symbols -/
-
-/-- The symbol of degree `p` of an element of the step of index `p` of the filtration. -/
-def symbol (p : ℤ) : filtration R A L p →+ AssociatedGraded R A L :=
-  (AssociatedGraded.equivRees R A L).symm.toAddMonoidHom.comp
-    (laurentCoeffSubalgebra.symbol _ (one_mem_filtration_one R A L) p).toAddMonoidHom
-
-@[simp]
-theorem AssociatedGraded.equivRees_symbol (p : ℤ) (v : filtration R A L p) :
-    equivRees R A L (symbol R A L p v) =
-      laurentCoeffSubalgebra.symbol _ (one_mem_filtration_one R A L) p v :=
-  (rfl)
-
-@[simp]
-theorem AssociatedGraded.equivRees_symm_symbol (p : ℤ) (v : filtration R A L p) :
-    (equivRees R A L).symm (laurentCoeffSubalgebra.symbol _ (one_mem_filtration_one R A L) p v) =
-      symbol R A L p v := by
-  rw [RingEquiv.symm_apply_eq, equivRees_symbol]
-
-variable {R A L}
-
-/-- The symbol of degree `p` vanishes exactly on the step of index `p - 1`. -/
-theorem symbol_eq_zero_iff {p : ℤ} (v : filtration R A L p) :
-    symbol R A L p v = 0 ↔ (v : EnvelopingAlgebra R A L) ∈ filtration R A L (p - 1) := by
-  rw [← map_eq_zero_iff _ (AssociatedGraded.equivRees R A L).injective,
-    AssociatedGraded.equivRees_symbol, laurentCoeffSubalgebra.symbol_eq_zero_iff]
-
-/-- Two symbols of degree `p` agree exactly when their representatives agree modulo the step of
-index `p - 1`. -/
-theorem symbol_eq_symbol_iff {p : ℤ} (v w : filtration R A L p) :
-    symbol R A L p v = symbol R A L p w ↔
-      (v : EnvelopingAlgebra R A L) - w ∈ filtration R A L (p - 1) := by
-  rw [← sub_eq_zero, ← map_sub, symbol_eq_zero_iff, Submodule.coe_sub]
-
-/-- Symbols multiply by multiplying representatives and adding degrees. -/
-@[simp]
-theorem symbol_mul_symbol {p q : ℤ} (v : filtration R A L p) (w : filtration R A L q) :
-    symbol R A L p v * symbol R A L q w =
-      symbol R A L (p + q) ⟨v * w, SetLike.mul_mem_graded v.property w.property⟩ :=
-  (AssociatedGraded.equivRees R A L).injective <| by simp
-
-/-- The symbol of degree `0` of `1` is the unit. -/
-@[simp]
-theorem symbol_zero_one : symbol R A L 0 ⟨1, SetLike.GradedOne.one_mem⟩ = 1 :=
-  (AssociatedGraded.equivRees R A L).injective <| by simp
-
-/-- The structure map of the `A`-algebra `gr V(A, L)` sends `a : A` to its symbol of degree `0`. -/
-instance : Algebra A (AssociatedGraded R A L) :=
-  RingHom.toAlgebra
-    { toFun a := symbol R A L 0 ⟨ιAlg R A L a, ιAlg_mem_filtration_zero a⟩
-      map_one' := by simp
-      map_mul' a b := by simp
-      map_zero' := (symbol_eq_zero_iff _).2 (by simp)
-      map_add' a b := by simp [← map_add] }
-
-theorem algebraMap_associatedGraded_apply (a : A) :
-    algebraMap A (AssociatedGraded R A L) a =
-      symbol R A L 0 ⟨ιAlg R A L a, ιAlg_mem_filtration_zero a⟩ :=
-  (rfl)
-
-/-- The scalars of `R`, acting through `A`, are those of the quotient of the Rees algebra. -/
-@[simp]
-theorem AssociatedGraded.equivRees_algebraMap_algebraMap (r : R) :
-    equivRees R A L (algebraMap A _ (algebraMap R A r)) = algebraMap R _ r := by
-  have h : (⟨ιAlg R A L (algebraMap R A r), ιAlg_mem_filtration_zero _⟩ : filtration R A L 0) =
-      r • ⟨1, SetLike.GradedOne.one_mem⟩ :=
-    Subtype.ext (by simp [Algebra.algebraMap_eq_smul_one])
-  rw [algebraMap_associatedGraded_apply, equivRees_symbol, h, map_smul,
-    laurentCoeffSubalgebra.symbol_zero_one, ← Algebra.algebraMap_eq_smul_one]
-
-@[simp]
-theorem AssociatedGraded.equivRees_symm_algebraMap (r : R) :
-    (equivRees R A L).symm (algebraMap R _ r) = algebraMap A _ (algebraMap R A r) := by
-  rw [RingEquiv.symm_apply_eq, equivRees_algebraMap_algebraMap]
-
-/-- Two symbols agree if their degrees and their representatives do. -/
-theorem symbol_congr {p q : ℤ} (hpq : p = q) {v : filtration R A L p} {w : filtration R A L q}
-    (hvw : (v : EnvelopingAlgebra R A L) = w) : symbol R A L p v = symbol R A L q w :=
-  (AssociatedGraded.equivRees R A L).injective <| by
-    simpa using laurentCoeffSubalgebra.symbol_congr hpq hvw
-
+variable {R A L} in
 /-- Commutators lose one degree: the commutator of elements of the steps of indices `p` and `q` lies
 in the step of index `p + q - 1`. -/
 theorem mul_sub_mul_mem_filtration {p q : ℤ} {v w : EnvelopingAlgebra R A L}
     (hv : v ∈ filtration R A L p) (hw : w ∈ filtration R A L q) :
-    v * w - w * v ∈ filtration R A L (p + q - 1) := by
-  have hwv : w * v ∈ filtration R A L (p + q) := add_comm q p ▸ SetLike.mul_mem_graded hw hv
-  refine (symbol_eq_symbol_iff ⟨_, SetLike.mul_mem_graded hv hw⟩ ⟨_, hwv⟩).1 ?_
-  rw [← symbol_mul_symbol ⟨v, hv⟩ ⟨w, hw⟩, mul_comm, symbol_mul_symbol]
-  exact symbol_congr (add_comm q p) rfl
+    v * w - w * v ∈ filtration R A L (p + q - 1) :=
+  (laurentCoeffSubalgebra.AssociatedGraded.forall_mul_comm_iff (one_mem_filtration_one R A L)).1
+    rees_mul_comm p q v hv w hw
 
-/-- The scalar multiplication of `A` on symbols is left multiplication by elements of `A` on
-representatives. -/
-theorem smul_symbol (a : A) {p : ℤ} (v : filtration R A L p) :
-    a • symbol R A L p v =
-      symbol R A L p ⟨ιAlg R A L a * v, ιAlg_mul_mem_filtration a v.property⟩ := by
-  rw [Algebra.smul_def, algebraMap_associatedGraded_apply, symbol_mul_symbol]
-  exact symbol_congr (zero_add p) rfl
+/-- The filtration of `V(A, L)` is almost commutative over `A`. -/
+theorem isAlmostCommutative_filtration :
+    IsAlmostCommutative (filtration R A L) (ιAlg R A L) where
+  one_mem_one := one_mem_filtration_one R A L
+  map_mem_zero := ιAlg_mem_filtration_zero
+  mul_sub_mul_mem := mul_sub_mul_mem_filtration
 
-/-- The scalars of `R` act on symbols through `A`. -/
-theorem symbol_smul (r : R) {p : ℤ} (v : filtration R A L p) :
-    symbol R A L p (r • v) = algebraMap R A r • symbol R A L p v := by
-  rw [smul_symbol]
-  exact symbol_congr rfl (by simp [Algebra.smul_def])
+/-- The associated graded algebra of the enveloping algebra `V(A, L)`, for the filtration by the
+number of factors from `L`. It is a commutative `A`-algebra. -/
+abbrev AssociatedGraded : Type _ :=
+  (isAlmostCommutative_filtration R A L).AssociatedGraded
 
-/-- Induction on the associated graded algebra: its elements are the sums of symbols. -/
-@[elab_as_elim]
-theorem AssociatedGraded.induction {motive : AssociatedGraded R A L → Prop}
-    (symbol : ∀ p v, motive (symbol R A L p v))
-    (add : ∀ u v, motive u → motive v → motive (u + v)) (u : AssociatedGraded R A L) :
-    motive u := by
-  induction h : equivRees R A L u using laurentCoeffSubalgebra.AssociatedGraded.induction
-    generalizing u with
-  | symbol p v =>
-    rw [← equivRees_symbol] at h
-    exact (equivRees R A L).injective h ▸ symbol p v
-  | add v w hv hw =>
-    obtain rfl := (equivRees R A L).eq_symm_apply.2 h
-    rw [map_add]
-    exact add _ _ (hv _ (by simp)) (hw _ (by simp))
+/-- The symbol of degree `p` of an element of the step of index `p` of the filtration. -/
+abbrev symbol (p : ℤ) : filtration R A L p →+ AssociatedGraded R A L :=
+  (isAlmostCommutative_filtration R A L).symbol p
 
-/-! ### The grading -/
-
-variable (R A L) in
 /-- The homogeneous part of degree `p` of the associated graded algebra: the symbols of
 degree `p`. -/
-def gradedPiece (p : ℤ) : Submodule A (AssociatedGraded R A L) where
-  __ := (symbol R A L p).range
-  smul_mem' := by
-    rintro a _ ⟨v, rfl⟩
-    exact ⟨_, (smul_symbol a v).symm⟩
+abbrev gradedPiece (p : ℤ) : Submodule A (AssociatedGraded R A L) :=
+  (isAlmostCommutative_filtration R A L).gradedPiece p
 
-/-- The homogeneous elements of degree `p` are the symbols of degree `p`. -/
-theorem mem_gradedPiece_iff {p : ℤ} {u : AssociatedGraded R A L} :
-    u ∈ gradedPiece R A L p ↔ ∃ v, symbol R A L p v = u :=
-  Iff.rfl
-
-/-- A symbol of degree `p` is homogeneous of degree `p`. -/
-@[simp]
-theorem symbol_mem_gradedPiece (p : ℤ) (v : filtration R A L p) :
-    symbol R A L p v ∈ gradedPiece R A L p :=
-  mem_gradedPiece_iff.2 ⟨v, rfl⟩
-
-/-- The homogeneous parts of negative degree vanish. -/
-theorem gradedPiece_eq_bot {p : ℤ} (hp : p < 0) : gradedPiece R A L p = ⊥ := by
-  refine eq_bot_iff.2 fun u hu ↦ ?_
-  obtain ⟨v, rfl⟩ := mem_gradedPiece_iff.1 hu
-  exact (symbol_eq_zero_iff v).2 ((filtration_eq_bot hp).trans_le bot_le v.property)
-
-instance : SetLike.GradedMonoid (gradedPiece R A L) where
-  one_mem := symbol_zero_one (R := R) (A := A) (L := L) ▸ symbol_mem_gradedPiece 0 _
-  mul_mem p q u v hu hv := by
-    obtain ⟨u, rfl⟩ := mem_gradedPiece_iff.1 hu
-    obtain ⟨v, rfl⟩ := mem_gradedPiece_iff.1 hv
-    rw [symbol_mul_symbol]
-    exact symbol_mem_gradedPiece _ _
-
-variable (R A L) in
-/-- The associated graded algebra is the direct sum of its homogeneous parts. -/
-theorem isInternal_gradedPiece : DirectSum.IsInternal (gradedPiece R A L) := by
-  refine TauCeti.DirectSum.isInternal_comap
-    (laurentCoeffSubalgebra.gradedPiece (filtration R A L) (one_mem_filtration_one R A L)) _
-    (AssociatedGraded.equivRees R A L) (AssociatedGraded.equivRees R A L).injective
-    (fun p u ↦ ?_) fun _ _ ↦ (AssociatedGraded.equivRees R A L).surjective _
-  simp only [mem_gradedPiece_iff, laurentCoeffSubalgebra.mem_gradedPiece_iff,
-    ← AssociatedGraded.equivRees_symbol, EmbeddingLike.apply_eq_iff_eq]
-
-instance : GradedAlgebra (gradedPiece R A L) :=
-  (isInternal_gradedPiece R A L).gradedAlgebra
+variable {R A L}
 
 /-! ### Functoriality -/
 
@@ -365,24 +204,22 @@ variable {A' L' : Type*} [CommRing A'] [Algebra R A'] [LieRing L'] [LieAlgebra R
 /-- The map of associated graded algebras induced by a morphism of Lie–Rinehart algebras. -/
 def AssociatedGraded.map (f : LieRinehartAlgebra.Hom τ L L') :
     AssociatedGraded R A L →+* AssociatedGraded R A' L' :=
-  ((equivRees R A' L').symm : _ →+* AssociatedGraded R A' L').comp <|
-    ((EnvelopingAlgebra.map f).mapAssociatedGraded (map_mem_filtration f)
-      (one_mem_filtration_one R A L) (one_mem_filtration_one R A' L')).toRingHom.comp
-        (equivRees R A L : AssociatedGraded R A L →+* _)
+  (isAlmostCommutative_filtration R A L).map (isAlmostCommutative_filtration R A' L')
+    (EnvelopingAlgebra.map f) (map_mem_filtration f)
 
 @[simp]
 theorem AssociatedGraded.map_symbol (f : LieRinehartAlgebra.Hom τ L L') (p : ℤ)
     (v : filtration R A L p) :
     AssociatedGraded.map f (symbol R A L p v) =
       symbol R A' L' p ⟨EnvelopingAlgebra.map f v, map_mem_filtration f p v v.property⟩ :=
-  (equivRees R A' L').injective <| by simp [AssociatedGraded.map]
+  IsAlmostCommutative.map_symbol _ _ _ _ p v
 
 /-- The induced map is `τ` on scalars. -/
 @[simp]
 theorem AssociatedGraded.map_algebraMap (f : LieRinehartAlgebra.Hom τ L L') (a : A) :
     AssociatedGraded.map f (algebraMap A (AssociatedGraded R A L) a) =
-      algebraMap A' (AssociatedGraded R A' L') (τ a) := by
-  simp [algebraMap_associatedGraded_apply]
+      algebraMap A' (AssociatedGraded R A' L') (τ a) :=
+  IsAlmostCommutative.map_algebraMap _ _ _ _ (by simp) a
 
 /-- The induced map is semilinear over `τ`. -/
 @[simp]
@@ -394,30 +231,23 @@ protected theorem AssociatedGraded.map_smul (f : LieRinehartAlgebra.Hom τ L L')
 /-- The induced map preserves degrees. -/
 theorem AssociatedGraded.map_mem_gradedPiece (f : LieRinehartAlgebra.Hom τ L L') {p : ℤ}
     {u : AssociatedGraded R A L} (hu : u ∈ gradedPiece R A L p) :
-    AssociatedGraded.map f u ∈ gradedPiece R A' L' p := by
-  obtain ⟨v, rfl⟩ := mem_gradedPiece_iff.1 hu
-  rw [map_symbol]
-  exact symbol_mem_gradedPiece p _
+    AssociatedGraded.map f u ∈ gradedPiece R A' L' p :=
+  IsAlmostCommutative.map_mem_gradedPiece _ _ _ _ hu
 
 /-- The identity morphism induces the identity of the associated graded algebra. -/
 @[simp]
 theorem AssociatedGraded.map_id :
     AssociatedGraded.map (LieRinehartAlgebra.Hom.id : LieRinehartAlgebra.Hom (.id R A) L L) =
       RingHom.id _ := by
-  ext u
-  induction u using AssociatedGraded.induction with
-  | symbol p v => simp
-  | add u v hu hv => rw [map_add, map_add, hu, hv]
+  simp only [AssociatedGraded.map, EnvelopingAlgebra.map_id, IsAlmostCommutative.map_id]
 
 /-- The map induced by a composite of morphisms is the composite of the induced maps. -/
 theorem AssociatedGraded.map_comp {A'' L'' : Type*} [CommRing A''] [Algebra R A''] [LieRing L'']
     [LieAlgebra R L''] [Module A'' L''] [LieRingModule L'' A''] {υ : A' →ₐ[R] A''}
     (f : LieRinehartAlgebra.Hom τ L L') (g : LieRinehartAlgebra.Hom υ L' L'') :
     AssociatedGraded.map (f.comp g) = (AssociatedGraded.map g).comp (AssociatedGraded.map f) := by
-  ext u
-  induction u using AssociatedGraded.induction with
-  | symbol p v => simp
-  | add u v hu hv => rw [map_add, map_add, hu, hv]
+  simp only [AssociatedGraded.map, EnvelopingAlgebra.map_comp]
+  exact IsAlmostCommutative.map_comp ..
 
 end Map
 
@@ -443,12 +273,12 @@ product in the enveloping algebra. -/
 theorem pbwAssociatedGradedMap_prod_map_ι (l : List L) :
     pbwAssociatedGradedMap R A L (l.map (SymmetricAlgebra.ι A L)).prod =
       symbol R A L l.length ⟨(l.map (ιLie R A L)).prod, prod_map_ιLie_mem_filtration le_rfl⟩ := by
-  refine (AssociatedGraded.equivRees R A L).injective ?_
-  rw [AssociatedGraded.equivRees_symbol, ← totalSymbol_of_mem, totalSymbol_prod_map_ιLie,
-    map_list_prod, map_list_prod, List.map_map, List.map_map]
+  refine (isAlmostCommutative_filtration R A L).equivRees.injective ?_
+  rw [equivRees_symbol, ← totalSymbol_of_mem, totalSymbol_prod_map_ιLie, map_list_prod,
+    map_list_prod, List.map_map, List.map_map]
   refine congrArg List.prod (List.map_congr_left fun x _ ↦ ?_)
-  rw [Function.comp_apply, Function.comp_apply, pbwAssociatedGradedMap_ι,
-    AssociatedGraded.equivRees_symbol, totalSymbol_of_mem]
+  rw [Function.comp_apply, Function.comp_apply, pbwAssociatedGradedMap_ι, equivRees_symbol,
+    totalSymbol_of_mem]
 
 /-- The canonical map sends forms of degree `n` to homogeneous elements of degree `n`. -/
 theorem pbwAssociatedGradedMap_mem_gradedPiece {n : ℕ} {s : SymmetricAlgebra A L}
@@ -471,18 +301,18 @@ theorem map_homogeneousSubmodule_pbwAssociatedGradedMap (n : ℕ) :
   refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun s hs ↦
     pbwAssociatedGradedMap_mem_gradedPiece hs) fun u hu ↦ ?_
   obtain ⟨⟨v, hv⟩, rfl⟩ := mem_gradedPiece_iff.1 hu
-  rw [← AssociatedGraded.equivRees_symm_symbol, ← totalSymbol_of_mem]
-  refine totalSymbol_induction (motive := fun x ↦ (AssociatedGraded.equivRees R A L).symm x ∈
-    (TauCeti.SymmetricAlgebra.homogeneousSubmodule A L n).map
-      (pbwAssociatedGradedMap R A L).toLinearMap)
+  rw [← equivRees_symm_symbol, ← totalSymbol_of_mem]
+  refine totalSymbol_induction (motive := fun x ↦
+    (isAlmostCommutative_filtration R A L).equivRees.symm x ∈
+      (TauCeti.SymmetricAlgebra.homogeneousSubmodule A L n).map
+        (pbwAssociatedGradedMap R A L).toLinearMap)
     (by rw [map_zero]; exact zero_mem _)
     (fun u v hu hv ↦ by rw [map_add]; exact add_mem hu hv) (fun a l hl ↦ ?_) hv
   obtain rfl : l.length = n := by exact_mod_cast hl
   refine ⟨a • (l.map (SymmetricAlgebra.ι A L)).prod, Submodule.smul_mem _ a
     (TauCeti.SymmetricAlgebra.prod_map_ι_mem_homogeneousSubmodule A L l), ?_⟩
   rw [map_smul, AlgHom.toLinearMap_apply, pbwAssociatedGradedMap_prod_map_ι, smul_symbol,
-    totalSymbol_of_mem _ (ιAlg_mul_prod_map_ιLie_mem_filtration a le_rfl),
-    AssociatedGraded.equivRees_symm_symbol]
+    totalSymbol_of_mem _ (ιAlg_mul_prod_map_ιLie_mem_filtration a le_rfl), equivRees_symm_symbol]
 
 variable (R A L) in
 /-- The canonical map `Sym_A(L) → gr V(A, L)` is surjective, for every Lie–Rinehart algebra. -/
@@ -493,10 +323,10 @@ theorem pbwAssociatedGradedMap_surjective :
   induction u using AssociatedGraded.induction with
   | add u v hu hv => exact add_mem hu hv
   | symbol p v =>
-    have hv := symbol_mem_gradedPiece p v
+    have hv : symbol R A L p v ∈ gradedPiece R A L p := symbol_mem_gradedPiece p v
     obtain hp | hp := lt_or_ge p 0
-    · rw [gradedPiece_eq_bot hp, Submodule.mem_bot] at hv
-      exact hv ▸ zero_mem _
+    · rw [(Submodule.mem_bot A).1 ((gradedPiece_eq_bot (filtration_eq_bot hp)).le hv)]
+      exact zero_mem _
     · lift p to ℕ using hp
       rw [← map_homogeneousSubmodule_pbwAssociatedGradedMap] at hv
       obtain ⟨s, -, hs⟩ := hv
