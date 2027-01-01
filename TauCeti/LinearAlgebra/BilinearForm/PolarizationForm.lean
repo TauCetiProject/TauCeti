@@ -54,8 +54,8 @@ Over the reals this form, packaged as a `SymplecticForm`, is `TauCeti.cotangentS
 * `TauCeti.polarizationShear R X`: the homomorphism `C ↦ u(C)` into the isometry group.
 * `LinearEquiv.polarizationFormCongr e`: the isometric equivalence of standard polarized spaces
   induced by a linear equivalence `e`.
-* `TauCeti.polarizationFormProd R X Y`: the isometric equivalence from the orthogonal sum of the
-  spaces of `X` and `Y` to the space of `X × Y`.
+* `TauCeti.polarizationFormProdIsometryEquiv R X Y`: the isometric equivalence from the orthogonal
+  sum of the spaces of `X` and `Y` to the space of `X × Y`.
 * `LinearEquiv.polarizationJ e he`: the rotation `J` attached to a symmetric `e : X ≃ₗ[R] X*`.
 
 ## Main results
@@ -305,7 +305,7 @@ variable (R X Y : Type*) [CommRing R] [AddCommGroup X] [Module R X] [AddCommGrou
 
 /-- The orthogonal sum of the standard polarized spaces of `X` and `Y` is that of `X × Y`, by
 `((x, φ), (y, ψ)) ↦ ((x, y), φ ∘ fst + ψ ∘ snd)`. -/
-def polarizationFormProd :
+def polarizationFormProdIsometryEquiv :
     ((polarizationForm R X).prod (polarizationForm R Y)).IsometryEquiv
       (polarizationForm R (X × Y)) where
   __ := (LinearEquiv.prodProdProdComm R X (Dual R X) Y (Dual R Y)).trans <|
@@ -315,13 +315,13 @@ def polarizationFormProd :
 variable {R X Y}
 
 @[simp]
-theorem polarizationFormProd_apply (v : (X × Dual R X) × (Y × Dual R Y)) :
-    polarizationFormProd R X Y v = ((v.1.1, v.2.1), v.1.2.coprod v.2.2) :=
+theorem polarizationFormProdIsometryEquiv_apply (v : (X × Dual R X) × (Y × Dual R Y)) :
+    polarizationFormProdIsometryEquiv R X Y v = ((v.1.1, v.2.1), v.1.2.coprod v.2.2) :=
   (rfl)
 
 @[simp]
-theorem polarizationFormProd_symm_apply (v : (X × Y) × Dual R (X × Y)) :
-    (polarizationFormProd R X Y).symm v =
+theorem polarizationFormProdIsometryEquiv_symm_apply (v : (X × Y) × Dual R (X × Y)) :
+    (polarizationFormProdIsometryEquiv R X Y).symm v =
       ((v.1.1, v.2 ∘ₗ LinearMap.inl R X Y), (v.1.2, v.2 ∘ₗ LinearMap.inr R X Y)) :=
   (rfl)
 

@@ -43,23 +43,24 @@ are counted by the rank.** The monoid of isomorphism classes, under direct sum, 
 `ℕ`. -/
 noncomputable def skeletonMulEquiv :
     Skeleton (FiniteProjectiveModule.{u} R) ≃* Multiplicative ℕ :=
-  Skeleton.mulEquivOfRank (fun X ↦ finrank R X) (fun n ↦ free R (Fin n))
-    (fun _ _ e ↦ (ConcreteCategory.hom e.hom).finrank_eq) (fun _ ↦ finrank_fin_fun R)
+  Skeleton.mulEquivOfInvariant (fun X ↦ .ofAdd (finrank R X)) (fun n ↦ free R (Fin n.toAdd))
+    (fun _ _ e ↦ congrArg _ (ConcreteCategory.hom e.hom).finrank_eq)
+    (fun n ↦ (congrArg _ (finrank_fin_fun R)).trans (ofAdd_toAdd n))
     (fun X ↦ X.nonempty_iso_free) fun X Y ↦ by
       have : Module.Free R X := Module.free_of_finite_type_torsion_free'
       have : Module.Free R Y := Module.free_of_finite_type_torsion_free'
       -- The module underlying `X ⊗ Y` is `X × Y` by definition.
-      exact finrank_prod (R := R) (M := X) (M' := Y)
+      exact (congrArg _ (finrank_prod (R := R) (M := X) (M' := Y))).trans (ofAdd_add _ _)
 
 @[simp]
 theorem skeletonMulEquiv_toSkeleton (X : FiniteProjectiveModule.{u} R) :
     skeletonMulEquiv R (toSkeleton X) = .ofAdd (finrank R X) :=
-  Skeleton.mulEquivOfRank_toSkeleton ..
+  Skeleton.mulEquivOfInvariant_toSkeleton ..
 
 @[simp]
 theorem skeletonMulEquiv_symm_ofAdd (n : ℕ) :
     (skeletonMulEquiv R).symm (.ofAdd n) = toSkeleton (free R (Fin n)) :=
-  Skeleton.mulEquivOfRank_symm_ofAdd ..
+  Skeleton.mulEquivOfInvariant_symm_apply ..
 
 open MonoidalActionCategory TauCeti.CategoryTheory TauCeti.CategoryTheory.classifyingSpace
 

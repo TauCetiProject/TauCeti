@@ -52,19 +52,21 @@ variable [IsDomain R] [IsPrincipalIdealRing R]
 /-- **Isometry classes of symplectic modules over a principal ideal domain are counted by the
 half-rank.** The monoid of isometry classes, under orthogonal sum, is isomorphic to `ℕ`. -/
 noncomputable def skeletonMulEquiv : Skeleton (SymplecticModule.{u} R) ≃* Multiplicative ℕ :=
-  Skeleton.mulEquivOfRank halfRank (fun n ↦ standard R (Fin n))
-    (fun _ _ ↦ halfRank_eq_of_iso) (fun n ↦ (halfRank_standard (Fin n)).trans (Fintype.card_fin n))
-    nonempty_iso_standard halfRank_tensorObj
+  Skeleton.mulEquivOfInvariant (fun X ↦ .ofAdd X.halfRank) (fun n ↦ standard R (Fin n.toAdd))
+    (fun _ _ e ↦ congrArg _ (halfRank_eq_of_iso e))
+    (fun n ↦ (congrArg _ ((halfRank_standard _).trans (Fintype.card_fin _))).trans (ofAdd_toAdd n))
+    (fun X ↦ X.nonempty_iso_standard)
+    fun X Y ↦ (congrArg _ (halfRank_tensorObj X Y)).trans (ofAdd_add _ _)
 
 @[simp]
 theorem skeletonMulEquiv_toSkeleton (X : SymplecticModule.{u} R) :
     skeletonMulEquiv R (toSkeleton X) = .ofAdd X.halfRank :=
-  Skeleton.mulEquivOfRank_toSkeleton ..
+  Skeleton.mulEquivOfInvariant_toSkeleton ..
 
 @[simp]
 theorem skeletonMulEquiv_symm_ofAdd (n : ℕ) :
     (skeletonMulEquiv R).symm (.ofAdd n) = toSkeleton (standard R (Fin n)) :=
-  Skeleton.mulEquivOfRank_symm_ofAdd ..
+  Skeleton.mulEquivOfInvariant_symm_apply ..
 
 end SymplecticModule
 

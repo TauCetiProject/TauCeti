@@ -242,21 +242,21 @@ variable (P Q : FiniteProjectiveModule.{u} R) (x : (P × Dual R P) × (Q × Dual
 
 private theorem isoMk_polarizationFormProd_hom_apply :
     (isoMk (X := (hyperbolic R).obj P ⊗ (hyperbolic R).obj Q) (Y := (hyperbolic R).obj (P ⊗ Q))
-      (polarizationFormProd R P Q)).hom x = ((x.1.1, x.2.1), x.1.2.coprod x.2.2) :=
-  (isoMk_hom_apply _ _).trans (polarizationFormProd_apply x)
+      (polarizationFormProdIsometryEquiv R P Q)).hom x = ((x.1.1, x.2.1), x.1.2.coprod x.2.2) :=
+  (isoMk_hom_apply _ _).trans (polarizationFormProdIsometryEquiv_apply x)
 
 -- The two components in the form in which `simp` meets them below. The lemmas
--- `polarizationFormProd_apply` and `LinearMap.coprod_apply` are about products of modules, and do
--- not match at the modules underlying tensor products.
+-- `polarizationFormProdIsometryEquiv_apply` and `LinearMap.coprod_apply` are about products of
+-- modules, and do not match at the modules underlying tensor products.
 private theorem isoMk_polarizationFormProd_hom_apply_fst :
     ((isoMk (X := (hyperbolic R).obj P ⊗ (hyperbolic R).obj Q) (Y := (hyperbolic R).obj (P ⊗ Q))
-      (polarizationFormProd R P Q)).hom x).1 = (x.1.1, x.2.1) :=
+      (polarizationFormProdIsometryEquiv R P Q)).hom x).1 = (x.1.1, x.2.1) :=
   congrArg Prod.fst (isoMk_polarizationFormProd_hom_apply P Q x)
 
 private theorem isoMk_polarizationFormProd_hom_apply_snd
     (y : (P ⊗ Q : FiniteProjectiveModule.{u} R)) :
     ((isoMk (X := (hyperbolic R).obj P ⊗ (hyperbolic R).obj Q) (Y := (hyperbolic R).obj (P ⊗ Q))
-      (polarizationFormProd R P Q)).hom x).2 y = x.1.2 y.1 + x.2.2 y.2 :=
+      (polarizationFormProdIsometryEquiv R P Q)).hom x).2 y = x.1.2 y.1 + x.2.2 y.2 :=
   (congrArg (fun z : (P × Q) × Dual R (P × Q) ↦ z.2 y)
     (isoMk_polarizationFormProd_hom_apply P Q x)).trans (LinearMap.coprod_apply _ _ y)
 
@@ -269,8 +269,8 @@ private theorem hom_hyperbolic_ext {X : SymplecticModule.{u} R} {P : FiniteProje
     (h₂ : ∀ x y, (f x).2 y = (g x).2 y) : f = g :=
   hom_ext fun x ↦ Prod.ext (h₁ x) (LinearMap.ext (h₂ x))
 
--- `hom_isoMk_hom` would rewrite the isometry to `polarizationFormProd` before the two lemmas on its
--- components apply.
+-- `hom_isoMk_hom` would rewrite the isometry to `polarizationFormProdIsometryEquiv` before the two
+-- lemmas on its components apply.
 attribute [-simp] hom_isoMk_hom in
 attribute [local simp] isoMk_polarizationFormProd_hom_apply_fst
   isoMk_polarizationFormProd_hom_apply_snd in
@@ -282,7 +282,7 @@ noncomputable instance : (hyperbolic R).Monoidal :=
           -- `ofSubsingleton` is the zero map and the form of the unit is zero, by definition.
           map_app' _ _ := (polarizationForm_apply _ _).trans (sub_self 0) }
       μIso P Q := isoMk (X := (hyperbolic R).obj P ⊗ (hyperbolic R).obj Q)
-        (Y := (hyperbolic R).obj (P ⊗ Q)) (polarizationFormProd R P Q)
+        (Y := (hyperbolic R).obj (P ⊗ Q)) (polarizationFormProdIsometryEquiv R P Q)
       μIso_hom_natural_left _ _ := by apply hom_hyperbolic_ext <;> simp
       μIso_hom_natural_right _ _ := by apply hom_hyperbolic_ext <;> simp
       associativity _ _ _ := by apply hom_hyperbolic_ext <;> simp [add_assoc]
@@ -300,8 +300,8 @@ theorem hyperbolic_δ_apply (P Q : FiniteProjectiveModule.{u} R) (x : (P × Q) �
     δ (hyperbolic R) P Q x =
       ((x.1.1, x.2 ∘ₗ LinearMap.inl R P Q), (x.1.2, x.2 ∘ₗ LinearMap.inr R P Q)) :=
   (isoMk_inv_apply (X := (hyperbolic R).obj P ⊗ (hyperbolic R).obj Q)
-    (Y := (hyperbolic R).obj (P ⊗ Q)) (polarizationFormProd R P Q) x).trans
-      (polarizationFormProd_symm_apply x)
+    (Y := (hyperbolic R).obj (P ⊗ Q)) (polarizationFormProdIsometryEquiv R P Q) x).trans
+      (polarizationFormProdIsometryEquiv_symm_apply x)
 
 noncomputable instance : (hyperbolic R).Braided where
   braided _ _ := by

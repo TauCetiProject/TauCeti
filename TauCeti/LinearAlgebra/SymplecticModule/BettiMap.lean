@@ -67,15 +67,25 @@ variable (R : Type u) [CommRing R]
 
 /-- **The Betti map** `c_B : KSpₙ(R) → Kₙ(R)`, for `n ≥ 1`: the map of K-groups induced by
 forgetting the form of a symplectic module. -/
-noncomputable abbrev kSpBettiMap (n : ℕ) [Nonempty (Fin n)] :
+noncomputable def kSpBettiMap (n : ℕ) [Nonempty (Fin n)] :
     KSp R n →* KGroup (FiniteProjectiveModule.{u} R) n :=
   KGroup.map (SymplecticModule.forget R) n
 
+/-- The Betti map is the map of K-groups induced by the forgetful functor. -/
+theorem kSpBettiMap_def (n : ℕ) [Nonempty (Fin n)] :
+    kSpBettiMap R n = KGroup.map (SymplecticModule.forget R) n :=
+  (rfl)
+
 /-- **The hyperbolic map** `H : Kₙ(R) → KSpₙ(R)`, for `n ≥ 1`: the map of K-groups induced by
 `P ↦ P ⊕ P^∨` with the form `((x, ξ), (y, η)) ↦ η x - ξ y`. -/
-noncomputable abbrev kSpHyperbolicMap (n : ℕ) [Nonempty (Fin n)] :
+noncomputable def kSpHyperbolicMap (n : ℕ) [Nonempty (Fin n)] :
     KGroup (FiniteProjectiveModule.{u} R) n →* KSp R n :=
   KGroup.map (SymplecticModule.hyperbolic R) n
+
+/-- The hyperbolic map is the map of K-groups induced by the hyperbolic functor. -/
+theorem kSpHyperbolicMap_def (n : ℕ) [Nonempty (Fin n)] :
+    kSpHyperbolicMap R n = KGroup.map (SymplecticModule.hyperbolic R) n :=
+  (rfl)
 
 /-- **`c_B ∘ H = 1 + ψ⁻¹`**, written multiplicatively, where `ψ⁻¹` is the map of K-groups induced by
 the duality functor `P ↦ P^∨`, `f ↦ (f⁻¹)^∨`. -/
@@ -83,7 +93,7 @@ theorem kSpBettiMap_kSpHyperbolicMap (n : ℕ) [Nonempty (Fin n)]
     (x : KGroup (FiniteProjectiveModule.{u} R) n) :
     kSpBettiMap R n (kSpHyperbolicMap R n x) =
       x * KGroup.map (FiniteProjectiveModule.dual R) n x := by
-  rw [← MonoidHom.comp_apply, ← KGroup.map_comp,
+  rw [kSpBettiMap_def, kSpHyperbolicMap_def, ← MonoidHom.comp_apply, ← KGroup.map_comp,
     KGroup.map_eq_of_iso (SymplecticModule.hyperbolicCompForgetIso R), KGroup.map_prod'_comp_tensor,
     KGroup.map_id, MonoidHom.id_apply]
 
@@ -92,7 +102,7 @@ symplectic form identifies a module with its dual. -/
 @[simp]
 theorem map_dual_kSpBettiMap (n : ℕ) [Nonempty (Fin n)] (x : KSp R n) :
     KGroup.map (FiniteProjectiveModule.dual R) n (kSpBettiMap R n x) = kSpBettiMap R n x := by
-  rw [← MonoidHom.comp_apply, ← KGroup.map_comp,
+  rw [kSpBettiMap_def, ← MonoidHom.comp_apply, ← KGroup.map_comp,
     ← KGroup.map_eq_of_iso (SymplecticModule.forgetIsoForgetCompDual R)]
 
 /-- On the classes fixed by duality, `c_B ∘ H` is multiplication by `2`. -/
@@ -106,14 +116,24 @@ theorem kSpBettiMap_kSpHyperbolicMap_of_map_dual_eq (n : ℕ) [Nonempty (Fin n)]
 
 /-- **The Betti map** `c_B : KSp₀(R) → K₀(R)`, induced by forgetting the form of a symplectic
 module. -/
-noncomputable abbrev kSpBettiMapZero : KSp R 0 → KGroup (FiniteProjectiveModule.{u} R) 0 :=
+noncomputable def kSpBettiMapZero : KSp R 0 → KGroup (FiniteProjectiveModule.{u} R) 0 :=
   KGroup.mapZero (SymplecticModule.forget R)
+
+/-- The Betti map on `K₀` is the map induced by the forgetful functor. -/
+theorem kSpBettiMapZero_def :
+    kSpBettiMapZero R = KGroup.mapZero (SymplecticModule.forget R) :=
+  (rfl)
 
 /-- **The hyperbolic map** `H : K₀(R) → KSp₀(R)`, induced by `P ↦ P ⊕ P^∨` with the form
 `((x, ξ), (y, η)) ↦ η x - ξ y`. -/
-noncomputable abbrev kSpHyperbolicMapZero :
+noncomputable def kSpHyperbolicMapZero :
     KGroup (FiniteProjectiveModule.{u} R) 0 → KSp R 0 :=
   KGroup.mapZero (SymplecticModule.hyperbolic R)
+
+/-- The hyperbolic map on `K₀` is the map induced by the hyperbolic functor. -/
+theorem kSpHyperbolicMapZero_def :
+    kSpHyperbolicMapZero R = KGroup.mapZero (SymplecticModule.hyperbolic R) :=
+  (rfl)
 
 /-- **`c_B ∘ H = 1 + ψ⁻¹` on `K₀`**, written multiplicatively in the Grothendieck group of the
 monoid of isomorphism classes of finitely generated projective modules. -/
@@ -122,7 +142,7 @@ theorem kGroupZeroEquiv_kSpBettiMapZero_kSpHyperbolicMapZero
     kGroupZeroEquiv _ (kSpBettiMapZero R (kSpHyperbolicMapZero R x)) =
       kGroupZeroEquiv _ x *
         kGroupZeroEquiv _ (KGroup.mapZero (FiniteProjectiveModule.dual R) x) := by
-  rw [kSpBettiMapZero, kSpHyperbolicMapZero, ← Function.comp_apply (f := KGroup.mapZero _),
+  rw [kSpBettiMapZero_def, kSpHyperbolicMapZero_def, ← Function.comp_apply (f := KGroup.mapZero _),
     ← KGroup.mapZero_comp,
     KGroup.mapZero_eq_of_natTrans (SymplecticModule.hyperbolicCompForgetIso R).hom,
     kGroupZeroEquiv_mapZero_prod'_comp_tensor, KGroup.mapZero_id, id_eq]
@@ -132,7 +152,7 @@ theorem kGroupZeroEquiv_kSpBettiMapZero_kSpHyperbolicMapZero
 theorem mapZero_dual_kSpBettiMapZero (x : KSp R 0) :
     KGroup.mapZero (FiniteProjectiveModule.dual R) (kSpBettiMapZero R x) =
       kSpBettiMapZero R x := by
-  rw [kSpBettiMapZero, ← Function.comp_apply (f := KGroup.mapZero _), ← KGroup.mapZero_comp,
+  rw [kSpBettiMapZero_def, ← Function.comp_apply (f := KGroup.mapZero _), ← KGroup.mapZero_comp,
     ← KGroup.mapZero_eq_of_natTrans (SymplecticModule.forgetIsoForgetCompDual R).hom]
 
 section PID
@@ -146,7 +166,7 @@ theorem kGroupZeroEquivInt_kSpBettiMapZero (x : KSp R 0) :
     FiniteProjectiveModule.kGroupZeroEquivInt R (kSpBettiMapZero R x) =
       2 * kSpZeroEquivInt R x := by
   obtain ⟨y, rfl⟩ := KGroup.exists_pi0EquivZerothHomotopy_symm_mk_vertex_eq x
-  simp only [KGroup.mapZero_pi0EquivZerothHomotopy_symm_mk_vertex,
+  simp only [kSpBettiMapZero_def, KGroup.mapZero_pi0EquivZerothHomotopy_symm_mk_vertex,
     FiniteProjectiveModule.kGroupZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex,
     kSpZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex]
   -- The module underlying `(forget R).obj X` is that of `X` by definition.
@@ -162,7 +182,7 @@ theorem kSpZeroEquivInt_kSpHyperbolicMapZero (x : KGroup (FiniteProjectiveModule
     kSpZeroEquivInt R (kSpHyperbolicMapZero R x) =
       FiniteProjectiveModule.kGroupZeroEquivInt R x := by
   obtain ⟨y, rfl⟩ := KGroup.exists_pi0EquivZerothHomotopy_symm_mk_vertex_eq x
-  simp only [KGroup.mapZero_pi0EquivZerothHomotopy_symm_mk_vertex,
+  simp only [kSpHyperbolicMapZero_def, KGroup.mapZero_pi0EquivZerothHomotopy_symm_mk_vertex,
     FiniteProjectiveModule.kGroupZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex,
     kSpZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex]
   have h (P : FiniteProjectiveModule.{u} R) :
