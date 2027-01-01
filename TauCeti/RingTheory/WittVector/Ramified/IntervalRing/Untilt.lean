@@ -246,7 +246,8 @@ include hA'' in
 inverted, then it is one in `W(A')`. -/
 private theorem mem_span_of_toIntervalLocalization_eq_mul
     (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
-    (hρ : 0 < ρ) {x : W A'} {l : L} (hx : ιL x = ιL ξ * l) : x ∈ span {ξ} := by
+    {x : W A'} {l : L} (hx : ιL x = ιL ξ * l) : x ∈ span {ξ} := by
+  have hρ : 0 < ρ := h.exponent_pos (apply_nonneg f _) (by simpa using hA' (ξ.coeff 0)) hc
   have hπ' : algebraMap O A' π = 0 := Subtype.ext (by simpa using hπ)
   let := (toIntervalLocalization hpow hπ hc hr hs hA').toRingHom.toAlgebra
   have : IsLocalization.Away (algebraMap O (W A') π * teichmuller (ξ.coeff 0)) L :=
@@ -370,7 +371,7 @@ theorem toIntervalRing_mem_span_iff
     obtain ⟨w, l', hw⟩ := h.exists_eq_of_norm_le (hA' := hA') hA'' hq hρ hz
     have hmem : x - algebraMap O _ π ^ k * w ∈ span {ξ} :=
       h.mem_span_of_toIntervalLocalization_eq_mul (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr)
-        (hs := hs) (hA' := hA') hA'' hq ((lt_min hr hs).trans_le hρ.1) (l := l + l') <| by
+        (hs := hs) (hA' := hA') hA'' hq (l := l + l') <| by
           simp only [map_sub, map_mul, map_pow, AlgHom.commutes]
           linear_combination hw
     rw [(Ideal.Quotient.mk_eq_mk_iff_sub_mem ..).2 hmem, map_mul, map_pow]
