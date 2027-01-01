@@ -5,7 +5,7 @@ Authors: witeg4
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Epsilon
+public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Epsilon.Basic
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Theta
 import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Derivative
