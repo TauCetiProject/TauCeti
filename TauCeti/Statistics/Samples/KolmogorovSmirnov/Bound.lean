@@ -86,23 +86,11 @@ theorem ksStatistic_quantile_comp_le {κ : Type*} [Fintype κ] (P : Measure ℝ)
   intro t
   rw [empiricalCdf_quantile_comp P hu]
   rcases (cdf_nonneg P t).eq_or_lt with h0 | h0
-  · have he : empiricalCdf u (cdf P t) = 0 := by
-      rw [empiricalCdf_eq_card_filter_div]
-      have hf : (Finset.univ.filter fun i ↦ u i ≤ cdf P t) = ∅ := by
-        refine Finset.filter_eq_empty_iff.2 fun i _ ↦ ?_
-        rw [← h0]
-        exact not_le.2 (hu i).1
-      simp [hf]
+  · have he : empiricalCdf u (cdf P t) = 0 := empiricalCdf_eq_zero_iff.2 fun i ↦ h0 ▸ (hu i).1
     rw [he, ← h0, sub_self, abs_zero]
     exact ksStatistic_nonneg _ _
   · rcases (cdf_le_one P t).eq_or_lt with h1 | h1
-    · have he : empiricalCdf u (cdf P t) = 1 := by
-        rw [empiricalCdf_eq_card_filter_div]
-        have hf : (Finset.univ.filter fun i ↦ u i ≤ cdf P t) = Finset.univ := by
-          refine Finset.filter_true_of_mem fun i _ ↦ ?_
-          rw [h1]
-          exact (hu i).2.le
-        simp [hf, Fintype.card_ne_zero]
+    · have he : empiricalCdf u (cdf P t) = 1 := empiricalCdf_eq_one_iff.2 fun i ↦ h1 ▸ (hu i).2.le
       rw [he, h1, sub_self, abs_zero]
       exact ksStatistic_nonneg _ _
     · simpa only [TauCeti.Probability.cdf_volume_restrict_Ioo
