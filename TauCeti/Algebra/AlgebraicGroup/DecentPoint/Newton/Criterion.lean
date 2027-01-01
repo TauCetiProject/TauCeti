@@ -146,8 +146,10 @@ private theorem iterate_mapValue_eq_of_forall_iterate_eq (hσπ : (σ : L →ₐ
   have hx' : Comodule.endOfPoint H p⁻¹.ofConv ((π : L) ^ a • x) = x := by
     rw [map_smul, Comodule.endOfPoint_eq_zpow_smul_of_mem_cocharacterWeightSpace hp' hw,
       smul_smul, inv_zpow, ← Units.val_zpow_eq_zpow_val, Units.mul_inv, one_smul]
-  rw [AlgEquiv.iterate_mapValue, AlgEquiv.baseChangePointsMulEquiv_mapValue_smul, AlgEquiv.coe_pow,
-    hSg x hx, map_mul, ← WithConv.ofConv_endOfPoint_regular, hΦ, map_mul,
+  rw [AlgEquiv.iterate_mapValue,
+    (σ ^ r).baseChangePointsMulEquiv_mapValue_smul (φ := ((σ ^ r : L ≃ₐ[E] L) : L →ₐ[E] L))
+      (fun _ ↦ rfl), AlgEquiv.coe_toAlgHom, AlgEquiv.coe_pow, hSg x hx, map_mul,
+    ← WithConv.ofConv_endOfPoint_regular, hΦ, map_mul,
     ← WithConv.ofConv_endOfPoint_regular, hx']
 
 attribute [local instance] Comodule.baseChange in
