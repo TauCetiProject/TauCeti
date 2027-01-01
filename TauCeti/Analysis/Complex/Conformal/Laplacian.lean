@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Complex.Isometry
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
@@ -33,6 +35,8 @@ with a holomorphic factor
 
 * `TauCeti.laplacian_comp_eq_norm_deriv_sq_smul`: `Δ (f ∘ m) z = ‖m' z‖² • Δ f (m z)` for `m`
   holomorphic at `z`.
+* `TauCeti.laplacian_comp_add_mul`: the case `Δ (ζ ↦ f (z + a ζ)) = ‖a‖² • (Δ f) (z + a ζ)` of an
+  affine map.
 
 ## References
 
@@ -63,5 +67,13 @@ theorem laplacian_comp_eq_norm_deriv_sq_smul {f : ℂ → F} {m : ℂ → ℂ} {
   -- The second derivative of `m` enters only through `Δ m z`, which is zero.
   have hΔm : Δ m z = 0 := hm.harmonicAt.2.self_of_nhds
   simpa [hΔm] using! hf.laplacian_fun_comp_of_fderiv_eq_smul (hm.restrict_scalars ℝ) hd
+
+/-- The Laplacian of an affine reparametrization `ζ ↦ f (z + a ζ)` of a map of the plane is `‖a‖²`
+times that of `f`. -/
+theorem laplacian_comp_add_mul {f : ℂ → F} {z a ζ : ℂ} (hf : ContDiffAt ℝ 2 f (z + a * ζ)) :
+    Δ (fun ζ ↦ f (z + a * ζ)) ζ = ‖a‖ ^ 2 • Δ f (z + a * ζ) := by
+  have hd : deriv (fun ζ ↦ z + a * ζ) ζ = a := by simp
+  simpa only [hd, Function.comp_def] using
+    laplacian_comp_eq_norm_deriv_sq_smul (m := fun ζ ↦ z + a * ζ) hf (by fun_prop)
 
 end TauCeti
