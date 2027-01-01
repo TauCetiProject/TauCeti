@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Isotypic.MultiplicityPairing
+import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import TauCeti.Order.Involutive
 import TauCeti.RepresentationTheory.InvariantForm.Twisted
 import TauCeti.RepresentationTheory.Isotypic
@@ -37,6 +38,9 @@ under these assumptions.
 * `Representation.IsPairedFamily.multiplicityPairing_self_nondegenerate` and
   `Representation.IsPairedFamily.multiplicityPairing_swap_nondegenerate`: for a semisimple `ρ`, the
   pairings of multiplicity spaces induced by a nondegenerate form are nondegenerate.
+* `Representation.IsPairedFamily.bijective_flip_multiplicityPairing_swap`: for finite multiplicity,
+  such a pairing identifies the second multiplicity space of an exchanged pair with the dual of the
+  first.
 * `Representation.exists_isPairedFamily`: the existence of paired families.
 
 ## References
@@ -114,6 +118,17 @@ theorem IsPairedFamily.multiplicityPairing_swap_nondegenerate (hF : IsPairedFami
   have := (hF.isAbsolutelyIrreducible (.inr (.inr l))).finiteDimensional
   multiplicityPairing_nondegenerate hΦ hΦnd (hF.isAbsolutelyIrreducible _).isIrreducible
     (hF.swap_apply_apply l) (hF.swap_nondegenerate l)
+
+/-- For two constituents of a semisimple `ρ` exchanged with each other, if the first occurs with
+finite multiplicity, the pairing of multiplicity spaces induced by a nondegenerate `τ`-invariant
+form `Φ` identifies the second multiplicity space with the dual of the first. -/
+theorem IsPairedFamily.bijective_flip_multiplicityPairing_swap (hF : IsPairedFamily τ ρ σ β β')
+    (hΦ : ∀ g v v', Φ (ρ g v) (ρ (τ g) v') = Φ v v') (hΦnd : Φ.Nondegenerate) (l : K)
+    [FiniteDimensional k (IntertwiningMap (σ (.inr (.inl l))) ρ)] :
+    Function.Bijective
+      (multiplicityPairing ρ ρ (σ (.inr (.inl l))) (σ (.inr (.inr l))) Φ (β' l)).flip :=
+  have hnd := hF.multiplicityPairing_swap_nondegenerate hΦ hΦnd l
+  (LinearMap.IsPerfPair.of_injective hnd.1.injective hnd.2.flip_injective).bijective_right
 
 end Structure
 

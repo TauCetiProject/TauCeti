@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
+import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import TauCeti.RepresentationTheory.Irreducible.Dual
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -30,8 +30,8 @@ most one `τ`-invariant pairing, up to scalars.
 
 ## Main results
 
-* `Representation.exists_intertwiningMap_of_isPerfPair`: a `τ`-invariant pairing factors
-  through a perfect one by an equivariant map.
+* `Representation.exists_intertwiningMap_of_bijective_flip`: a `τ`-invariant pairing factors by an
+  equivariant map through one that identifies its second space with the dual of the first.
 * `Representation.eq_zero_of_nondegenerate_of_isEmpty_equiv`: a representation paired
   nondegenerately with a finite-dimensional irreducible representation is paired nontrivially with
   no other irreducible representation.
@@ -70,22 +70,25 @@ theorem flip_apply_symm_apply {k G W W' : Type*} [CommSemiring k] [Monoid G] [Ad
     (w' : W') (w : W) : β.flip (σ' g w') (σ (τ.symm g) w) = β.flip w' w := by
   simpa using hβ (τ.symm g) w w'
 
-/-- **A `τ`-invariant pairing factors through a perfect one**: if `β` is a perfect `τ`-invariant
-pairing between `σ` and `σ'`, then every `τ`-invariant pairing between `σ` and `σ''` is
-`(w, w'') ↦ β w (T w'')` for an equivariant map `T : σ'' → σ'`. Over a field, a nondegenerate
-pairing is perfect if one of its two spaces is finite-dimensional. -/
-theorem exists_intertwiningMap_of_isPerfPair {k G W W' W'' : Type*} [CommSemiring k] [Group G]
+/-- **Factoring `τ`-invariant pairings**: if `β` is a `τ`-invariant pairing between `σ` and `σ'`
+that identifies the space of `σ'` with the dual of that of `σ`, then every `τ`-invariant pairing
+between `σ` and `σ''` is `(w, w'') ↦ β w (T w'')` for an equivariant map `T : σ'' → σ'`. The
+hypothesis on `β` holds if `β` is perfect, so over a field it holds if `β` is nondegenerate and one
+of its two spaces is finite-dimensional. It also holds for the evaluation pairing of any
+representation with its dual. -/
+theorem exists_intertwiningMap_of_bijective_flip {k G W W' W'' : Type*} [CommSemiring k] [Group G]
     [AddCommMonoid W] [Module k W] [AddCommMonoid W'] [Module k W'] [AddCommMonoid W'']
     [Module k W''] {τ : G ≃* G} {σ : Representation k G W} {σ' : Representation k G W'}
     {σ'' : Representation k G W''} {β : W →ₗ[k] W' →ₗ[k] k} {γ : W →ₗ[k] W'' →ₗ[k] k}
-    [β.IsPerfPair] (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w')
+    (hb : Function.Bijective β.flip) (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w')
     (hγ : ∀ g w w'', γ (σ g w) (σ'' (τ g) w'') = γ w w'') :
     ∃ T : IntertwiningMap σ'' σ', ∀ w w'', γ w w'' = β w (T w'') := by
-  let T : W'' →ₗ[k] W' := β.flip.toPerfPair.symm.toLinearMap ∘ₗ γ.flip
-  have hT (w : W) (w'' : W'') : β w (T w'') = γ w w'' := by simp [T]
+  let T : W'' →ₗ[k] W' := (LinearEquiv.ofBijective β.flip hb).symm.toLinearMap ∘ₗ γ.flip
+  have hT (w : W) (w'' : W'') : β w (T w'') = γ w w'' :=
+    LinearMap.congr_fun ((LinearEquiv.ofBijective β.flip hb).apply_symm_apply (γ.flip w'')) w
   refine ⟨⟨T, fun g ↦ LinearMap.ext fun w'' ↦ ?_⟩, fun w w'' ↦ (hT w w'').symm⟩
   obtain ⟨g, rfl⟩ := τ.surjective g
-  refine (LinearMap.IsPerfPair.bijective_right β).injective (LinearMap.ext fun w ↦ ?_)
+  refine hb.injective (LinearMap.ext fun w ↦ ?_)
   obtain ⟨w, rfl⟩ := (σ.apply_bijective g).surjective w
   exact (hT _ _).trans ((hγ _ _ _).trans ((hT _ _).symm.trans (hβ _ _ _).symm))
 
@@ -97,7 +100,8 @@ theorem eq_zero_of_nondegenerate_of_isEmpty_equiv [FiniteDimensional k W'] [σ'.
     (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') (hnd : β.Nondegenerate)
     (hγ : ∀ g w w'', γ (σ g w) (σ'' (τ g) w'') = γ w w'') : γ = 0 := by
   have : β.IsPerfPair := .of_injective' hnd.1.injective hnd.2.flip_injective
-  obtain ⟨T, hT⟩ := exists_intertwiningMap_of_isPerfPair hβ hγ
+  obtain ⟨T, hT⟩ := exists_intertwiningMap_of_bijective_flip
+    (LinearMap.IsPerfPair.bijective_right β) hβ hγ
   obtain rfl : T = 0 := Subsingleton.elim _ _
   exact LinearMap.ext₂ fun w w'' ↦ by simp [hT]
 
@@ -110,7 +114,8 @@ theorem IsAbsolutelyIrreducible.exists_eq_smul_of_nondegenerate {γ : W →ₗ[k
     (hγ : ∀ g w w', γ (σ g w) (σ' (τ g) w') = γ w w') : ∃ c : k, γ = c • β := by
   have := hσ'.finiteDimensional
   have : β.IsPerfPair := .of_injective' hnd.1.injective hnd.2.flip_injective
-  obtain ⟨T, hT⟩ := exists_intertwiningMap_of_isPerfPair hβ hγ
+  obtain ⟨T, hT⟩ := exists_intertwiningMap_of_bijective_flip
+    (LinearMap.IsPerfPair.bijective_right β) hβ hγ
   obtain ⟨c, hc⟩ := exists_smul_eq_of_commute_of_span_range_eq_top hσ'.span_range_eq_top
     (f := T.toLinearMap) T.isIntertwining'
   refine ⟨c, LinearMap.ext₂ fun w w' ↦ ?_⟩
@@ -206,8 +211,9 @@ theorem exists_forall_apply_apply_eq_of_ne_zero [ρ'.IsSemisimpleRepresentation]
     ∃ f' : IntertwiningMap σ' ρ', ∀ w w', Φ (f w) (f' w') = β w w' := by
   have : β.IsPerfPair := .of_injective' hnd.1.injective hnd.2.flip_injective
   -- The adjoint `T : ρ' → σ'` of `f` is nonzero, so it is onto and has a section.
-  obtain ⟨T, hT⟩ := exists_intertwiningMap_of_isPerfPair (σ'' := ρ')
-    (γ := Φ ∘ₗ f.toLinearMap) hβ fun g w v' ↦ by simp [f.isIntertwining, hΦ]
+  obtain ⟨T, hT⟩ := exists_intertwiningMap_of_bijective_flip (σ'' := ρ')
+    (γ := Φ ∘ₗ f.toLinearMap) (LinearMap.IsPerfPair.bijective_right β) hβ
+    fun g w v' ↦ by simp [f.isIntertwining, hΦ]
   have hT0 : T ≠ 0 := by
     rintro rfl
     exact hf <| IntertwiningMap.ext <| LinearMap.ext fun w ↦ hΦl _ fun v' ↦ by simpa using hT w v'
