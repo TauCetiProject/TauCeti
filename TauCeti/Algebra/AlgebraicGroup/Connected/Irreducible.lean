@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
@@ -14,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
+import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import TauCeti.RingTheory.Smooth.Regular
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.RingTheory.TensorProduct.Reduced
@@ -49,7 +51,8 @@ type is geometrically irreducible.
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty.irreducibleSpace`: a geometrically connected
   finite-type commutative Hopf algebra over any field has irreducible prime spectrum.
 * `CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace`: a reduced finite-type commutative Hopf
-  algebra over any field with connected prime spectrum is a domain.
+  algebra over any field with connected prime spectrum is a domain. In particular this holds for a
+  smooth one (`CommHopfAlgCat.isDomain_of_smooth_of_connectedSpace`).
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty.irreducibleSpace_tensorProduct`: it keeps
   irreducible prime spectrum after every extension of the base field.
 
@@ -137,3 +140,11 @@ theorem CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace (k : Type u) [Fie
   have := TauCeti.geometricallyConnectedCommHopfAlgProperty.irreducibleSpace k H
     (.of_connectedSpace k H)
   PrimeSpectrum.isDomain_of_isReduced_of_irreducibleSpace H
+
+/-- **A smooth connected affine group over a field is integral**: its coordinate algebra is a
+domain. -/
+theorem CommHopfAlgCat.isDomain_of_smooth_of_connectedSpace (k : Type u) [Field k]
+    (H : CommHopfAlgCat.{v} k) [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] :
+    IsDomain H :=
+  have : IsReduced H := TauCeti.isReduced_of_smooth k H
+  isDomain_of_isReduced_of_connectedSpace k H

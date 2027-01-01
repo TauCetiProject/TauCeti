@@ -189,26 +189,10 @@ theorem forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacte
         (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom = l := by
   constructor
   · intro hl
-    let ι : LaurentPolynomial K →ₐ[R] LaurentPolynomial S :=
-      AddMonoidAlgebra.mapAlgHom ℤ (IsScalarTower.toAlgHom R K S)
-    have hfun : ⇑ι = AddMonoidAlgebra.map (algebraMap K S : K →+ S) := by
-      ext p n
-      simp [ι]
-    have hι : Function.Injective ι := hfun ▸ AddMonoidAlgebra.map_injective _ hK
-    -- The coefficients of `l` on `H` are fixed by `Γ`, so they come from `K`.
-    have hr (x : H) : l (1 ⊗ₜ x) ∈ ι.range := by
-      rw [← SetLike.mem_coe, AlgHom.coe_range, hfun, AddMonoidAlgebra.range_map]
-      refine fun n ↦ hΓ.le fun σ hσ ↦ ?_
-      have := congrArg (fun p ↦ p.coeff n) (scalarConjCocharacter_one_tmul σ l x)
-      simpa [hl σ hσ] using this.symm
-    obtain ⟨f, hf⟩ := (AlgHom.mem_mrange_mapValue_iff (H := H) hι (f := toConv
-      ((l.toAlgHom.restrictScalars R).comp Algebra.TensorProduct.includeRight))).mpr hr
-    refine exists_baseChangeCocharacter_comp_eq hK l f.ofConv fun x ↦ ?_
-    have hx : ι (f.ofConv x) = l (1 ⊗ₜ x) := by
-      simpa using DFunLike.congr_fun (congrArg ofConv hf) x
-    rw [← hx]
-    ext n
-    simp [ι, Algebra.ofId_apply]
+    -- The coefficients of `l` are fixed by `Γ`, so they lie in `K`.
+    refine exists_baseChangeCocharacter_comp_eq_of_adjoin_eq_top hK l (Algebra.adjoin_univ R H)
+      fun x _ n ↦ hΓ.le fun σ hσ ↦ ?_
+    simpa using congr(($(hl σ hσ) (1 ⊗ₜ x)).coeff n)
   · rintro ⟨l₀, rfl⟩ σ hσ
     rw [scalarConjCocharacter_baseChangeCocharacter_tower K (τ := 1)
       fun x ↦ hΓ.ge (Set.mem_range_self x) σ hσ, scalarConjCocharacter_one]
