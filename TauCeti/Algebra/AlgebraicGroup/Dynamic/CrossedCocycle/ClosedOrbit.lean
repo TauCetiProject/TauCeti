@@ -107,11 +107,12 @@ private theorem IsCocharacterLimit.exists_mem_unipotent_smul_eq_of_corepresentab
       fun _ _ f γ x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom f) (η γ) x).CorepresentableBy A) :
     ∃ u ∈ unipotent k l, u • c = d := by
   let := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
+  -- The component of the identity `𝟙 _` at `k` sends each point to itself, by definition. So the
+  -- lemmas on `ν = 𝟙 _` are about the gauge transforms by the points themselves.
   obtain ⟨u, hu, hcu⟩ := (e.isCocharacterLimit_oppositeCocharacter_iff.mpr
     hd).exists_mem_unipotent_pointAct_eq
       ((e.exists_pointAct_homEquiv_symm_eq_iff (S := .of k k) (ν := 𝟙 _)).mpr hcd)
   rw [BialgHom.oppositeCocharacter_oppositeCocharacter] at hu
-  -- The component of the identity `𝟙 _` at `k` sends each point to itself, by definition.
   exact ⟨u⁻¹, inv_mem hu,
     (e.pointAct_homEquiv_symm_eq_iff_inv_smul_eq (S := .of k k) (ν := 𝟙 _)).mp hcu⟩
 
@@ -154,6 +155,7 @@ theorem IsCocharacterLimit.exists_mem_unipotent_smul_eq_of_hasClosedGaugeOrbit
     ∃ u ∈ unipotent k l, u • c = d := by
   obtain ⟨A, e, x, hx, h⟩ := (hasClosedGaugeOrbit_def _ _ _ _).mp hc
   let := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
+  -- The component of the identity `𝟙 _` at `k` sends each point to itself, by definition.
   exact hd.exists_mem_unipotent_smul_eq <|
     (e.exists_pointAct_homEquiv_symm_eq_iff (S := .of k k) (ν := 𝟙 _)).mp <|
       (e.isCocharacterLimit_oppositeCocharacter_iff.mpr
@@ -225,6 +227,7 @@ theorem hasClosedGaugeOrbit_iff_forall_isCocharacterLimit (hπ : π.HasCartanDec
   obtain ⟨d, hd⟩ := (e.homEquiv (Y := .of k k)).symm.surjective (CommAlgCat.ofHom r)
   obtain rfl : r = ((e.homEquiv (Y := .of k k)).symm d).hom := congrArg CommAlgCat.Hom.hom hd.symm
   rw [← BialgHom.oppositeCocharacter_oppositeCocharacter l] at hr
+  -- The component of the identity `𝟙 _` at `k` sends each point to itself, by definition.
   exact (e.exists_pointAct_homEquiv_symm_eq_iff (S := .of k k) (ν := 𝟙 _)).mpr <|
     h _ d (e.isCocharacterLimit_oppositeCocharacter_iff.mp hr)
 

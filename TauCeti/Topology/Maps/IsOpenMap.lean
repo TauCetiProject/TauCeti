@@ -48,15 +48,11 @@ theorem IsOpenMap.iterate {f : X → X} (h : IsOpenMap f) (n : ℕ) : IsOpenMap 
 /-- An open map followed by an inducing map, for example an embedding, is open onto its range. -/
 theorem IsOpenMap.rangeFactorization_comp {Z : Type*} [TopologicalSpace Z] {f : X → Y} {g : Y → Z}
     (hf : IsOpenMap f) (hg : IsInducing g) : IsOpenMap (rangeFactorization (g ∘ f)) := by
-  intro U hU
-  obtain ⟨W, hW, hWU⟩ := hg.isOpen_iff.mp (hf U hU)
-  refine isOpen_induced_iff.mpr ⟨W, hW, ?_⟩
-  have hW (x : X) : g (f x) ∈ W ↔ f x ∈ f '' U := Set.ext_iff.mp hWU (f x)
-  ext ⟨_, x, rfl⟩
-  refine (hW x).trans ⟨fun ⟨x', hx', h⟩ ↦ ⟨x', hx', Subtype.ext (congrArg g h)⟩, ?_⟩
-  rintro ⟨x', hx', h⟩
-  have h : g (f x') = g (f x) := congrArg Subtype.val h
-  exact (hW x).mp (h ▸ (hW x').mpr (mem_image_of_mem f hx'))
+  have hm : MapsTo g (range f) (range (g ∘ f)) := (range_comp g f).symm ▸ mapsTo_image g (range f)
+  have hs : Function.Surjective (hm.restrict g _ _) :=
+    hm.restrict_surjective_iff.mpr (range_comp g f).le
+  exact ((hg.restrict hm).isOpenMap (hs.range_eq ▸ isOpen_univ)).comp
+    (hf.codRestrict mem_range_self)
 
 /-- **Compact neighbourhoods in the image make a continuous injection open at a point.** Let `f`
 be a continuous injective map into a Hausdorff space, and `C` a compact set whose image is a
