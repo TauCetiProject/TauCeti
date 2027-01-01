@@ -78,6 +78,8 @@ theorem integratedActionMod_mem_leftSmoothEnd (f : compactlySupportedMod ω⁻¹
     IsSmooth.isOpen_stabilizer f⟩,
       integratedActionMod_mem_invariants μ ρ hρ fun k ↦ mem_stabilizer.1 k.property⟩
 
+section HasFiniteProjectiveInvariants
+
 variable [ρ.HasFiniteProjectiveInvariants] [σ.HasFiniteProjectiveInvariants]
   [τ.HasFiniteProjectiveInvariants] (hG : HasCofinalUnitProOrder A G)
 
@@ -116,14 +118,6 @@ theorem traceDistributionMod_eq_projectiveTrace (K : OpenSubgroup G)
           integratedActionMod_mem_invariants μ ρ hρ hf v) :=
   ρ.smoothTrace_eq_projectiveTrace hG K _ (integratedActionMod_mem_invariants μ ρ hρ hf)
 
-/-- On a finitely generated projective module, the trace distribution is the trace of `ρ(f)` on the
-whole module. -/
-theorem traceDistributionMod_eq_projectiveTrace_self [Module.Finite A V] [Module.Projective A V]
-    (f : compactlySupportedMod ω⁻¹) (μ : HaarMeasureWithValues A (G ⧸ Z)) :
-    ρ.traceDistributionMod hρ hG f μ =
-      LinearMap.projectiveTrace A V (μ.integratedActionMod ρ hρ f) :=
-  ρ.smoothTrace_eq_projectiveTrace_self hG _
-
 variable {ρ}
 
 /-- **The trace distribution with fixed central character is additive** along short exact sequences
@@ -150,25 +144,46 @@ variable (ρ)
 character `ψ` of `G`, then the trace of a test function `f` with central character `ω'⁻¹` on the
 twist of `ρ` by `ψ` is the trace of `f ψ` on `ρ`. -/
 theorem traceDistributionMod_charTwist {ψ : G →* Aˣ} (hψ : IsSmoothCharacter ψ)
-    [(charTwist ψ ρ).IsSmooth] [(charTwist ψ ρ).HasFiniteProjectiveInvariants] {ω' : Z →* Aˣ}
-    (h : ∀ z : Z, ω' z = ω z * ψ z) (f : compactlySupportedMod ω'⁻¹)
+    {ω' : Z →* Aˣ} (h : ∀ z : Z, ω' z = ω z * ψ z) (f : compactlySupportedMod ω'⁻¹)
     (μ : HaarMeasureWithValues A (G ⧸ Z)) :
+    haveI := hψ.isSmooth_charTwist ρ
+    haveI := HasFiniteProjectiveInvariants.charTwist (ρ := ρ) hψ
     (charTwist ψ ρ).traceDistributionMod (charTwist_apply_eq_smul hρ h) hG f μ =
       ρ.traceDistributionMod hρ hG
         (compactlySupportedMod.mulCharacter hψ (χ' := ω⁻¹) (fun z ↦ by simp [h]) f) μ := by
+  have := hψ.isSmooth_charTwist ρ
+  have := HasFiniteProjectiveInvariants.charTwist (ρ := ρ) hψ
   simp only [traceDistributionMod_apply, integratedActionMod_charTwist μ ρ hρ hψ h f]
   exact ρ.smoothTrace_charTwist hG hψ ⟨_, ρ.integratedActionMod_mem_leftSmoothEnd hρ _ μ⟩
+
+end HasFiniteProjectiveInvariants
+
+section FiniteProjective
+
+variable (hG : HasCofinalUnitProOrder A G)
+
+/-- On a finitely generated projective module, the trace distribution is the trace of `ρ(f)` on the
+whole module. -/
+theorem traceDistributionMod_eq_projectiveTrace_self [Module.Finite A V] [Module.Projective A V]
+    (f : compactlySupportedMod ω⁻¹) (μ : HaarMeasureWithValues A (G ⧸ Z)) :
+    ρ.traceDistributionMod hρ hG f μ =
+      LinearMap.projectiveTrace A V (μ.integratedActionMod ρ hρ f) :=
+  ρ.smoothTrace_eq_projectiveTrace_self hG _
 
 /-- **The trace on a character.** The trace of `f` on the one-dimensional representation given by a
 smooth character `η` of `G` is `∫_{G ⧸ Z} f η dμ`. -/
 theorem traceDistributionMod_ofLinearCharacter {η : G →* Aˣ} (hη : IsSmoothCharacter η)
-    [(ofLinearCharacter η).IsSmooth] (h : ∀ z : Z, η z = ω z) (f : compactlySupportedMod ω⁻¹)
+    (h : ∀ z : Z, η z = ω z) (f : compactlySupportedMod ω⁻¹)
     (μ : HaarMeasureWithValues A (G ⧸ Z)) :
+    haveI := isSmooth_ofLinearCharacter_iff.2 hη
     (ofLinearCharacter η).traceDistributionMod (fun z a ↦ by simp [h, Units.smul_def]) hG f μ =
       μ.integral (compactlySupportedMod.toQuotient
         (compactlySupportedMod.mulCharacter hη (χ' := 1) (fun z ↦ by simp [h]) f)) := by
+  have := isSmooth_ofLinearCharacter_iff.2 hη
   rw [traceDistributionMod_eq_projectiveTrace_self, integratedActionMod_ofLinearCharacter μ hη h,
     LinearMap.projectiveTrace_self_apply, LinearMap.smul_apply, LinearMap.id_apply, smul_eq_mul,
     mul_one]
+
+end FiniteProjective
 
 end Representation

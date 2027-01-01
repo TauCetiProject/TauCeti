@@ -62,8 +62,8 @@ open scoped Pointwise Topology
 variable {A G : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] {Z : Subgroup G}
   {χ χ' : Z →* Aˣ}
 
-/-- The support of a locally constant function with a central character is the preimage of a clopen
-subset of `G ⧸ Z`, its image. -/
+/-- The support of a locally constant function with a central character has clopen image in
+`G ⧸ Z`. -/
 theorem TauCeti.HasCentralCharacter.isClopen_image_support {f : LocallyConstant G A}
     (hf : HasCentralCharacter Z χ f) : IsClopen (((↑) : G → G ⧸ Z) '' support f) := by
   rw [← (QuotientGroup.isQuotientMap_mk Z).isClopen_preimage]
@@ -202,7 +202,7 @@ def compactlySupportedModRep [SeparatelyContinuousMul G] :
       exact ⟨g⁻¹ * x, by simpa using hx, by
         simp only [MulAction.Quotient.smul_coe, smul_eq_mul, mul_inv_cancel_left]⟩
     · rintro ⟨x, hx, rfl⟩
-      exact ⟨g * x, by simpa using hx, rfl⟩
+      exact ⟨g * x, by simpa using hx, by simp⟩
 
 @[simp]
 theorem compactlySupportedModRep_apply_coe [SeparatelyContinuousMul G] (g : G)

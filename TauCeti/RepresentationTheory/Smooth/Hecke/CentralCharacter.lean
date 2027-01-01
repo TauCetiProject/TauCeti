@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
+public import TauCeti.RepresentationTheory.Smooth.Character
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport.CentralCharacter
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
 
@@ -68,13 +69,6 @@ variable {A G V W : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [AddC
 
 namespace Representation
 
-omit [TopologicalSpace G] in
-/-- If `Z` acts on `ρ` through `ω`, then it acts on the twist of `ρ` by `ψ` through `ω ψ|_Z`. -/
-theorem charTwist_apply_eq_smul {ω' : Z →* Aˣ} {ρ : Representation A G V}
-    (hρ : ∀ (z : Z) v, ρ z v = ω z • v) {ψ : G →* Aˣ} (h : ∀ z : Z, ω' z = ω z * ψ z) (z : Z)
-    (v : V) : charTwist ψ ρ z v = ω' z • v := by
-  rw [charTwist_apply_apply, hρ, h, mul_comm, mul_smul, ← Units.smul_def]
-
 variable [ContinuousConstSMul G G] (ρ : Representation A G V) [ρ.IsSmooth]
   (hρ : ∀ (z : Z) v, ρ z v = ω z • v)
 
@@ -90,9 +84,8 @@ def orbitIntegrandMod :
       have hF : ∀ a, ∀ z ∈ Z, F (a * z) = F a := fun a z hz ↦ by
         -- Unfold the values of `F`.
         change f.val (a * z) • ρ (a * z) v = f.val a • ρ a v
-        rw [compactlySupportedMod.apply_mul f ⟨z, hz⟩ a, map_mul, mul_apply_eq_comp, hρ ⟨z, hz⟩,
-          Units.smul_def, map_smul, smul_smul, mul_right_comm, inv_apply, Units.inv_mul,
-          one_mul]
+        simp [compactlySupportedMod.apply_mul f ⟨z, hz⟩, hρ ⟨z, hz⟩, Units.smul_def, smul_smul,
+          mul_comm _ (f.val a), mul_assoc]
       ⟨F.liftQuotient hF, mem_compactlySupported.2 <| hasCompactSupport_iff_isCompact_support.2 <|
         (compactlySupportedMod.isCompact_image_support f).of_isClosed_subset
           (isClopen_support _).isClosed <| support_liftQuotient F hF ▸
@@ -153,6 +146,7 @@ theorem map_integratedActionMod (φ : ρ.IntertwiningMap σ) (f : compactlySuppo
   induction q using QuotientGroup.induction_on
   simp [φ.isIntertwining]
 
+omit [σ.IsSmooth] in
 variable {μ ρ hρ} in
 /-- A test function that acts by zero on `ρ` acts by zero on every subquotient of `ρ`, that is, on
 every quotient `τ` of a representation `σ` that embeds into `ρ`. -/
@@ -161,6 +155,7 @@ theorem integratedActionMod_eq_zero_of_subquotient {U : Type*} [AddCommMonoid U]
     {f : compactlySupportedMod ω⁻¹} (hf : integratedActionMod μ ρ hρ f = 0)
     {i : σ.IntertwiningMap ρ} (hi : Injective i) {p : σ.IntertwiningMap τ}
     (hp : Surjective p) : integratedActionMod μ τ hτ f = 0 := by
+  have := IsSmooth.of_injective i hi
   have hσ (z : Z) (w : W) : σ z w = ω z • w := hi <| by
     rw [i.isIntertwining, hρ, Units.smul_def, Units.smul_def, map_smul]
   ext u
@@ -173,11 +168,12 @@ theorem integratedActionMod_eq_zero_of_subquotient {U : Type*} [AddCommMonoid U]
 smooth character `ψ` of `G`, then a test function `f` with central character `ω'⁻¹` acts on the
 twist of `ρ` by `ψ` as the test function `f ψ`, with central character `ω⁻¹`, acts on `ρ`. -/
 theorem integratedActionMod_charTwist {ψ : G →* Aˣ} (hψ : IsSmoothCharacter ψ)
-    [(charTwist ψ ρ).IsSmooth] {ω' : Z →* Aˣ} (h : ∀ z : Z, ω' z = ω z * ψ z)
-    (f : compactlySupportedMod ω'⁻¹) :
+    {ω' : Z →* Aˣ} (h : ∀ z : Z, ω' z = ω z * ψ z) (f : compactlySupportedMod ω'⁻¹) :
+    haveI := hψ.isSmooth_charTwist ρ
     integratedActionMod μ (charTwist ψ ρ) (charTwist_apply_eq_smul hρ h) f =
       integratedActionMod μ ρ hρ
         (compactlySupportedMod.mulCharacter hψ (χ' := ω⁻¹) (fun z ↦ by simp [h]) f) := by
+  have := hψ.isSmooth_charTwist ρ
   ext v
   rw [integratedActionMod_apply, integratedActionMod_apply]
   congr 1
@@ -189,11 +185,13 @@ theorem integratedActionMod_charTwist {ψ : G →* Aˣ} (hψ : IsSmoothCharacter
 function it induces on `G ⧸ Z`. The character `ω` through which `Z` acts is trivial when the module
 is faithful; here only the function `f` is required to have trivial central character. -/
 theorem integratedActionMod_comp_mk' (τ : Representation A (G ⧸ Z) V) [τ.IsSmooth]
-    [IsSmooth (τ.comp (QuotientGroup.mk' Z))]
     (hτ : ∀ (z : Z) v, τ.comp (QuotientGroup.mk' Z) z v = ω z • v) (f : compactlySupportedMod ω⁻¹)
-    (hf : (f : LocallyConstant G A) ∈ compactlySupportedMod (1 : Z →* Aˣ)) :
+    (hf : HasCentralCharacter Z (1 : Z →* Aˣ) (f : LocallyConstant G A)) :
+    haveI : IsSmooth (τ.comp (QuotientGroup.mk' Z)) := .comp QuotientGroup.continuous_mk
     integratedActionMod μ (τ.comp (QuotientGroup.mk' Z)) hτ f =
-      integratedAction μ τ (compactlySupportedMod.toQuotient ⟨f, hf⟩) := by
+      integratedAction μ τ (compactlySupportedMod.toQuotient
+        ⟨f, mem_compactlySupportedMod.2 ⟨hf, compactlySupportedMod.isCompact_image_support f⟩⟩) := by
+  have : IsSmooth (τ.comp (QuotientGroup.mk' Z)) := .comp QuotientGroup.continuous_mk
   ext v
   rw [integratedActionMod_apply, integratedAction_apply]
   congr 1
@@ -204,11 +202,13 @@ theorem integratedActionMod_comp_mk' (τ : Representation A (G ⧸ Z) V) [τ.IsS
 /-- **The action on a character.** A test function `f` acts on the one-dimensional representation
 given by a smooth character `η` of `G` as multiplication by `∫_{G ⧸ Z} f η dμ`. -/
 theorem integratedActionMod_ofLinearCharacter {η : G →* Aˣ} (hη : IsSmoothCharacter η)
-    [(ofLinearCharacter η).IsSmooth] (h : ∀ z : Z, η z = ω z) (f : compactlySupportedMod ω⁻¹) :
+    (h : ∀ z : Z, η z = ω z) (f : compactlySupportedMod ω⁻¹) :
+    haveI := isSmooth_ofLinearCharacter_iff.2 hη
     integratedActionMod μ (ofLinearCharacter η) (fun z a ↦ by simp [h, Units.smul_def]) f =
       μ.integral (compactlySupportedMod.toQuotient
         (compactlySupportedMod.mulCharacter hη (χ' := 1) (fun z ↦ by simp [h]) f)) •
           LinearMap.id := by
+  have := isSmooth_ofLinearCharacter_iff.2 hη
   ext
   simp only [integratedActionMod_apply, LinearMap.smul_apply, LinearMap.id_apply, smul_eq_mul,
     mul_one]
@@ -230,10 +230,10 @@ theorem integratedActionMod_compactlySupportedModRep (g : G) (f : compactlySuppo
   congr 1
   ext q
   induction q using QuotientGroup.induction_on with | H x =>
-  rw [orbitIntegrandMod_apply_mk, compactlySupportedRep_apply_coe, smul_eq_mul,
-    ← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul, compactlySupported.map_apply,
-    orbitIntegrandMod_apply_mk, map_smul, compactlySupportedModRep_apply_coe,
-    ← mul_apply_eq_comp (ρ g), ← map_mul, mul_inv_cancel_left]
+  have hq : ((g : G ⧸ Z)⁻¹ • (x : G ⧸ Z)) = ((g⁻¹ * x : G) : G ⧸ Z) := by simp
+  have hv : ρ g (ρ (g⁻¹ * x) v) = ρ x v := by simp [← mul_apply_eq_comp, ← map_mul]
+  simp only [orbitIntegrandMod_apply_mk, compactlySupportedModRep_apply_coe,
+    compactlySupportedRep_apply_coe, compactlySupported.map_apply, hq, map_smul, hv]
 
 end TauCeti.HaarMeasureWithValues
 

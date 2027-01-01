@@ -238,7 +238,7 @@ private theorem conj_apply_mem_invariants {K : Subgroup G} {T : Module.End A V}
   ρ.map_invariants_comp_subtype g K ▸ Submodule.mem_map_of_mem (hT (ρ g⁻¹ v))
 
 /-- Conjugation by the operators of the representation preserves `Representation.leftSmoothEnd`. -/
-theorem conj_mem_leftSmoothEnd [IsTopologicalGroup G] {T : Module.End A V}
+theorem conj_mem_leftSmoothEnd [SeparatelyContinuousMul G] {T : Module.End A V}
     (hT : T ∈ ρ.leftSmoothEnd) (g : G) : ρ g ∘ₗ T ∘ₗ ρ g⁻¹ ∈ ρ.leftSmoothEnd := by
   obtain ⟨K, hK⟩ := mem_leftSmoothEnd_iff.1 hT
   exact mem_leftSmoothEnd_iff.2 ⟨⟨(K : Subgroup G).map (MulAut.conj g),
@@ -318,14 +318,14 @@ def smoothTrace : ρ.leftSmoothEnd →ₗ[A] A where
     have hS (v) := invariants_comp_subtype_antitone hKU (hU v)
     rw [smoothTraceAux_eq ρ hG K S hS, smoothTraceAux_eq ρ hG K T hK,
       smoothTraceAux_eq ρ hG K (S + T) fun v ↦ add_mem (hS v) (hK v), ← map_add]
-    rfl
+    exact congrArg _ (LinearMap.ext fun v ↦ Subtype.ext (by simp))
   map_smul' c T := by
     obtain ⟨K, hc, hu, -, hK⟩ := exists_le_forall_apply_mem_invariants ρ hG ⊤ T.property
     have := HasFiniteProjectiveInvariants.finite_invariants (ρ := ρ) K hc hu
     have := HasFiniteProjectiveInvariants.projective_invariants (ρ := ρ) K hc hu
     rw [smoothTraceAux_eq ρ hG K T hK,
       smoothTraceAux_eq ρ hG K (c • T) fun v ↦ Submodule.smul_mem _ c (hK v), ← map_smul]
-    rfl
+    exact congrArg _ (LinearMap.ext fun v ↦ Subtype.ext (by simp))
 
 /-- **The trace is computed at any level.** If `K` is an open subgroup whose invariants are
 finitely generated projective and `T(V) ⊆ V^K`, then the trace of `T` is its trace on `V^K`. -/
@@ -338,24 +338,21 @@ theorem smoothTrace_eq_projectiveTrace (K : OpenSubgroup G)
 
 /-- On a finitely generated projective module, the trace of an operator into the invariants of an
 open subgroup is its trace on the whole module. -/
-theorem smoothTrace_eq_projectiveTrace_self [ρ.IsSmooth] [Module.Finite A V]
-    [Module.Projective A V] (T : ρ.leftSmoothEnd) :
+theorem smoothTrace_eq_projectiveTrace_self [Module.Finite A V] [Module.Projective A V]
+    (T : ρ.leftSmoothEnd) :
     ρ.smoothTrace hG T = LinearMap.projectiveTrace A V T := by
-  obtain ⟨K, hc, hu, hK, hT⟩ := exists_le_forall_apply_mem_invariants ρ hG
-    ⟨ρ.ker, IsSmooth.isOpen_ker⟩ T.property
+  obtain ⟨K, hc, hu, -, hT⟩ := exists_le_forall_apply_mem_invariants ρ hG ⊤ T.property
   have := HasFiniteProjectiveInvariants.finite_invariants (ρ := ρ) K hc hu
   have := HasFiniteProjectiveInvariants.projective_invariants (ρ := ρ) K hc hu
-  let e : invariants (ρ.comp (K : Subgroup G).subtype) ≃ₗ[A] V :=
-    LinearEquiv.ofTop _ (eq_top_iff.2 fun v _ k ↦
-      congrArg (· v) (MonoidHom.mem_ker.1 (hK k.property)))
-  rw [smoothTrace_eq_projectiveTrace ρ hG K T hT, ← LinearMap.projectiveTrace_conj _ e]
-  refine congrArg (LinearMap.projectiveTrace A V) (LinearMap.ext fun v ↦ ?_)
-  simp [e, LinearEquiv.conj_apply]
+  -- `T` is `ι ∘ S` and its restriction to `V^K` is `S ∘ ι`, for the inclusion `ι : V^K → V` and the
+  -- corestriction `S : V → V^K`.
+  rw [smoothTrace_eq_projectiveTrace ρ hG K T hT]
+  exact LinearMap.projectiveTrace_cyclic (Submodule.subtype _) (T.val.codRestrict _ hT)
 
 end LeftSmoothEnd
 
 /-- **The trace is invariant under conjugation** by the operators of the representation. -/
-theorem smoothTrace_conj [IsTopologicalGroup G] [ρ.HasFiniteProjectiveInvariants]
+theorem smoothTrace_conj [SeparatelyContinuousMul G] [ρ.HasFiniteProjectiveInvariants]
     (hG : HasCofinalUnitProOrder A G) (g : G) (T : ρ.leftSmoothEnd) :
     ρ.smoothTrace hG ⟨ρ g ∘ₗ T.val ∘ₗ ρ g⁻¹, conj_mem_leftSmoothEnd T.property g⟩ =
       ρ.smoothTrace hG T := by
@@ -395,9 +392,11 @@ theorem mem_leftSmoothEnd_charTwist [SeparatelyContinuousMul G] {ψ : G →* Aˣ
 `K`, on which `ψ` is trivial, the representations `ρ` and `ρ ⊗ ψ` have the same invariants. -/
 theorem smoothTrace_charTwist [SeparatelyContinuousMul G] [ρ.HasFiniteProjectiveInvariants]
     (hG : HasCofinalUnitProOrder A G) {ψ : G →* Aˣ} (hψ : IsSmoothCharacter ψ)
-    [(charTwist ψ ρ).HasFiniteProjectiveInvariants] (T : ρ.leftSmoothEnd) :
+    (T : ρ.leftSmoothEnd) :
+    haveI := HasFiniteProjectiveInvariants.charTwist (ρ := ρ) hψ
     (charTwist ψ ρ).smoothTrace hG ⟨T, mem_leftSmoothEnd_charTwist hψ T.property⟩ =
       ρ.smoothTrace hG T := by
+  have := HasFiniteProjectiveInvariants.charTwist (ρ := ρ) hψ
   obtain ⟨K, hc, hu, hK, hKT⟩ := exists_le_forall_apply_mem_invariants ρ hG
     ⟨ψ.ker, isSmoothCharacter_iff.1 hψ⟩ T.property
   have := HasFiniteProjectiveInvariants.finite_invariants (ρ := ρ) K hc hu
@@ -410,7 +409,7 @@ theorem smoothTrace_charTwist [SeparatelyContinuousMul G] [ρ.HasFiniteProjectiv
   rw [smoothTrace_eq_projectiveTrace ρ hG K _ hKT,
     smoothTrace_eq_projectiveTrace (charTwist ψ ρ) hG K _ fun v ↦ h ▸ hKT v,
     ← LinearMap.projectiveTrace_conj _ (LinearEquiv.ofEq _ _ h)]
-  rfl
+  exact congrArg _ (LinearMap.ext fun v ↦ Subtype.ext (by simp [LinearEquiv.conj_apply]))
 
 /-! ### The trace distribution -/
 
