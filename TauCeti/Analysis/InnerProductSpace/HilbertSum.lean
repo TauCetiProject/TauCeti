@@ -32,8 +32,8 @@ every summand is. For the ampliation `lp.ampliation ι 2 T` of a single operator
   of the summands `E i` along the coordinate isometries `lp.singleLI 𝕜 E 2 i`, with identity
   synthesis map and equivalence.
 * `IsHilbertSum.completeSpace`: the summands of a Hilbert sum are complete.
-* `IsHilbertSum.topologicalClosure_iSup_eq_top`: if a Hilbert space is the Hilbert sum of
-  subspaces, then their algebraic sum is dense.
+* `IsHilbertSum.topologicalClosure_iSup_range_eq_top`: the algebraic sum of the summands of a
+  Hilbert sum is dense, and `IsHilbertSum.topologicalClosure_iSup_eq_top`, the case of subspaces.
 * `lp.adjoint_mapCLM`: `(⊕ T i)† = ⊕ (T i)†`.
 * `lp.star_mapCLM`: the same identity for families of endomorphisms, stated with `star`.
 * `lp.isSelfAdjoint_mapCLM_iff`: `⊕ T i` is self-adjoint iff every `T i` is.
@@ -74,16 +74,23 @@ theorem IsHilbertSum.completeSpace {ι 𝕜 H : Type*} [RCLike 𝕜] [NormedAddC
       ((lp.evalCLM 𝕜 E 2 i).continuous.comp e.continuous) (V i).continuous
   exact (V i).isometry.isUniformInducing.completeSpace hcl.isComplete
 
+/-- The algebraic sum of the summands of a Hilbert sum is dense. -/
+theorem IsHilbertSum.topologicalClosure_iSup_range_eq_top {ι 𝕜 H : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] {E : ι → Type*}
+    [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace 𝕜 (E i)] {V : ∀ i, E i →ₗᵢ[𝕜] H}
+    (h : IsHilbertSum 𝕜 E V) :
+    (⨆ i, LinearMap.range (V i).toLinearMap).topologicalClosure = ⊤ := by
+  have := h.completeSpace
+  rw [← h.OrthogonalFamily.range_linearIsometry, LinearMap.range_eq_top]
+  exact h.surjective_isometry
+
 /-- If a Hilbert space is the Hilbert sum of a family of subspaces, then the algebraic sum of the
 subspaces is dense. -/
 theorem IsHilbertSum.topologicalClosure_iSup_eq_top {ι 𝕜 H : Type*} [RCLike 𝕜]
     [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] {V : ι → Submodule 𝕜 H}
     (h : IsHilbertSum 𝕜 (fun i ↦ V i) fun i ↦ (V i).subtypeₗᵢ) :
     (⨆ i, V i).topologicalClosure = ⊤ := by
-  have := h.completeSpace
-  have hrange := h.OrthogonalFamily.range_linearIsometry
-  rw [LinearMap.range_eq_top.2 h.surjective_isometry] at hrange
-  simpa using hrange.symm
+  simpa using h.topologicalClosure_iSup_range_eq_top
 
 namespace lp
 

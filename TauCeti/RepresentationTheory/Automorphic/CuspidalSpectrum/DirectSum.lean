@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Automorphic.CuspForm
 public import TauCeti.RepresentationTheory.Automorphic.CuspidalSpectrum.Discrete
 public import TauCeti.RepresentationTheory.Automorphic.SquareIntegrable.AutomorphicLp
 import TauCeti.Analysis.InnerProductSpace.HilbertSum
+import TauCeti.Analysis.InnerProductSpace.Projection.FiniteComponents
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 
@@ -201,13 +202,14 @@ theorem HasConvolutionBounds.isInternal_submoduleOf_automorphicLp {W : Submodule
   have := Manifold.locallyCompact_of_finiteDimensional (M := G) I
   have := I.t1Space G
   have := hsum.completeSpace
-  refine (isUnitary_lpRightTranslation.subrepresentation hinv).isInternal_submoduleOf hV hsum
+  refine hsum.OrthogonalFamily.isInternal_submoduleOf (hsum.topologicalClosure_iSup_eq_top ▸ le_top)
     (fun i u hu ↦ coe_starProjection_mem_automorphicLp C hinv (hV i) hu) fun u hu ↦ ?_
   obtain ⟨φ, hφ⟩ := exists_integral_smul_lpRightTranslation_eq C ENNReal.ofNat_ne_top
     (Submodule.mem_comap.1 hu)
   obtain ⟨T, hT, hTc, hTu⟩ := h.exists_isCompactOperator_coe_apply_eq hinv
     ((haar : Measure G).prod haar) φ
-  exact ⟨T, hT, hTc, Subtype.ext ((hTu u).trans hφ)⟩
+  exact ⟨T, hTc, fun i ↦ (isUnitary_lpRightTranslation.subrepresentation
+    hinv).commute_starProjection_of_mem_adjoin_range hT (hV i), Subtype.ext ((hTu u).trans hφ)⟩
 
 open scoped Classical in
 /-- **The cuspidal spectrum and cusp forms, given convolution bounds.** Let the cuspidal subspace of

@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.VonNeumannAlgebra.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Orbit
+import TauCeti.MeasureTheory.Integral.PeakFunction
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 /-!
@@ -259,38 +260,34 @@ theorem isCompactOperator_integratedOperatorCc_of_forall_nhds (μ : Measure G)
   have hpos : 0 < ∫ g, f g ∂μ := by
     obtain ⟨g₀, hg₀⟩ := Function.ne_iff.1 hfne
     exact hf.integral_pos_of_hasCompactSupport_nonneg_ne_zero hfc hf0 hg₀
-  let f' : C_c(G, 𝕜) := ⟨⟨fun g ↦ (f g : 𝕜), by fun_prop⟩, hfc.comp_left RCLike.ofReal_zero⟩
   set c := ∫ g, f g ∂μ
-  have hfint := hf.integrable_of_hasCompactSupport (μ := μ) hfc
+  let f' : C_c(G, 𝕜) := ⟨⟨fun g ↦ (f g : 𝕜), by fun_prop⟩, hfc.comp_left RCLike.ofReal_zero⟩
   have hB (v : V) : integratedOperatorCc π hπ μ f' v = ∫ g, (f g : 𝕜) • π g v ∂μ :=
     integratedOperatorCc_apply π hπ μ f' v
-  -- `B` is the average of the operators `π g` over the weight `f / ∫ f`.
   refine ⟨((c⁻¹ : ℝ) : 𝕜) • (integratedOperatorCc π hπ μ f' ∘L A), ?_, ?_⟩
   · refine IsCompactOperator.smul ?_ _
     refine IsCompactOperator.comp_clm (f := integratedOperatorCc π hπ μ f') ?_ A
     rwa [funext hB]
-  rw [dist_eq_norm]
+  rw [dist_eq_norm, norm_sub_rev]
   refine (ContinuousLinearMap.opNorm_le_bound _ (half_pos hε).le fun v ↦ ?_).trans_lt
     (half_lt_self hε)
-  have hint : Integrable (fun g ↦ f g • π g (A v)) μ :=
-    (hf.smul (hπ (A v))).integrable_of_hasCompactSupport hfc.smul_right
-  have hAv : A v - (((c⁻¹ : ℝ) : 𝕜) • (integratedOperatorCc π hπ μ f' ∘L A)) v =
-      c⁻¹ • ∫ g, f g • (A v - π g (A v)) ∂μ := by
-    simp only [smul_sub]
-    rw [integral_sub (hfint.smul_const _) hint, integral_smul_const, smul_sub,
-      inv_smul_smul₀ hpos.ne', smul_apply, ContinuousLinearMap.comp_apply, hB]
-    simp only [← RCLike.real_smul_eq_coe_smul]
-  rw [sub_apply, hAv, norm_smul, norm_inv, Real.norm_of_nonneg hpos.le, inv_mul_le_iff₀ hpos]
-  calc ‖∫ g, f g • (A v - π g (A v)) ∂μ‖ ≤ ∫ g, f g * (ε / 2 * ‖v‖) ∂μ :=
-        norm_integral_le_of_norm_le (hfint.mul_const _) (.of_forall fun g ↦ ?_)
-    _ = c * (ε / 2 * ‖v‖) := integral_mul_const _ _
-  rw [norm_smul, Real.norm_of_nonneg (hf0 g)]
-  by_cases hg : f g = 0
-  · simp [hg]
-  refine mul_le_mul_of_nonneg_left ?_ (hf0 g)
-  have h2 : ‖A - (π g : V →L[𝕜] V) ∘L A‖ ≤ ε / 2 := by
-    simpa [dist_eq_norm, norm_sub_rev, A, ContinuousLinearMap.one_def] using hfU hg
-  exact ContinuousLinearMap.le_of_opNorm_le _ h2 v
+  -- The operator is the average of the operators `π g ∘ A` over the weight `f / ∫ f`.
+  let f₀ : C_c(G, ℝ) := ⟨⟨fun g ↦ c⁻¹ * f g, by fun_prop⟩, hfc.mul_left⟩
+  have hf₀ : 0 ≤ f₀ := CompactlySupportedContinuousMap.le_def.2 fun g ↦
+    mul_nonneg (inv_nonneg.2 hpos.le) (hf0 g)
+  have hf₀1 : ∫ g, f₀ g ∂μ = 1 :=
+    (integral_const_mul _ _).trans (inv_mul_cancel₀ hpos.ne')
+  have hf₀U : tsupport f₀ ⊆ {g | ‖(π g : V →L[𝕜] V) ∘L A - A‖ ≤ ε / 2} := by
+    refine closure_minimal (fun g hg ↦ ?_) (isClosed_le (by fun_prop) continuous_const)
+    simpa [dist_eq_norm, A, ContinuousLinearMap.one_def] using hfU (right_ne_zero_of_mul hg)
+  have h := CompactlySupportedContinuousMap.norm_integral_smul_sub_le hf₀ hf₀1 (hπ (A v))
+    (y := A v) (ε := ε / 2 * ‖v‖) fun g hg ↦ ContinuousLinearMap.le_of_opNorm_le _ (hf₀U hg) v
+  have hint : ∫ g, f₀ g • π g (A v) ∂μ =
+      (((c⁻¹ : ℝ) : 𝕜) • (integratedOperatorCc π hπ μ f' ∘L A)) v := by
+    rw [smul_apply, ContinuousLinearMap.comp_apply, hB]
+    simp only [f₀, CompactlySupportedContinuousMap.coe_mk, ContinuousMap.coe_mk, mul_smul,
+      integral_smul, ← RCLike.real_smul_eq_coe_smul]
+  rwa [hint] at h
 
 end Compactness
 

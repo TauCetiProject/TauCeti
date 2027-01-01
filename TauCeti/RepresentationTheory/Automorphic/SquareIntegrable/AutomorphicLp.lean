@@ -48,11 +48,15 @@ hence elements of the enveloping algebra that annihilate `f` annihilate it too.
 * `TauCeti.adelicSmoothFunctions.toLp I Γ p ν`: the map from these functions to `Lᵖ(Γ \ (G × D))`.
 * `TauCeti.adelicSmoothFunctions.automorphicLp I Γ p ν K`: the classes of those functions that are
   finite under `K` and the centre of the enveloping algebra.
+* `TauCeti.adelicSmoothFunctions.automorphicLpSubrepresentation I Γ p ν K`: this space with the
+  action of the normalizer of `K` and of `D` by right translation.
 
 ## Main results
 
 * `TauCeti.adelicSmoothFunctions.toLp_injective`: the map to `Lᵖ` is injective, and
   `TauCeti.adelicSmoothFunctions.toLp_rightTranslate`: it commutes with right translation.
+* `TauCeti.adelicSmoothFunctions.lpRightTranslation_mem_automorphicLp`: right translation by
+  `(a, t)` takes `automorphicLp` for `K` to `automorphicLp` for `a K a⁻¹`.
 * `TauCeti.adelicSmoothFunctions.exists_integral_smul_lpRightTranslation_eq`: a class in
   `automorphicLp` is fixed by the integral of right translations against some continuous function of
   compact support.
@@ -75,7 +79,7 @@ noncomputable section
 
 open LocallyConstant MeasureTheory Measure MulAction Set
 open TauCeti.UniversalEnvelopingAlgebra
-open scoped CompactlySupported ContRepresentation ContDiff ENNReal Manifold TensorProduct
+open scoped CompactlySupported ContRepresentation ContDiff ENNReal Manifold Pointwise TensorProduct
 
 namespace TauCeti.adelicSmoothFunctions
 
@@ -274,6 +278,72 @@ theorem isGFinite_toLp_iff {K : Type*} [Monoid K] (j : K →* G × D)
 
 end Translation
 
+section TranslationClasses
+
+variable [LieGroup I ∞ G] [CompleteSpace E] [ContinuousMul G] [BorelSpace G]
+  [IsTopologicalGroup D] [SecondCountableTopology D] [BorelSpace D]
+  [SMulInvariantMeasure (G × D)ᵐᵒᵖ (orbitRel.Quotient Γ (G × D)) ν] [Fact (1 ≤ p)]
+  {K : Subgroup G} {u : Lp ℂ p ν}
+
+/-- Right translation by `y` takes the classes in `automorphicLp` for `K` to those for the conjugate
+`y.1 K y.1⁻¹`. -/
+theorem lpRightTranslation_mem_automorphicLp (hu : u ∈ automorphicLp I Γ p ν K) (y : G × D) :
+    lpRightTranslation (G × D) ℂ ℂ p ν y u ∈ automorphicLp I Γ p ν (MulAut.conj y.1 • K) := by
+  obtain ⟨f, hf, hK, hZ, huf⟩ := mem_automorphicLp_iff.1 hu
+  obtain ⟨hfm, rfl⟩ := exists_toLp_eq hf huf
+  rw [← toLp_rightTranslate]
+  exact mem_automorphicLp_iff.2 ⟨_, rightTranslate_mem_leftInvariant hf y,
+    isGFinite_rightTranslate hK y, isCenterFinite_rightTranslate hZ y, coeFn_toLp _⟩
+
+/-- Right translation by `y` preserves `automorphicLp` if `y.1` normalizes `K`, in particular if
+`y.1` belongs to `K`. -/
+theorem lpRightTranslation_mem_automorphicLp_of_mem_normalizer
+    (hu : u ∈ automorphicLp I Γ p ν K) {y : G × D} (hy : y.1 ∈ Subgroup.normalizer (K : Set G)) :
+    lpRightTranslation (G × D) ℂ ℂ p ν y u ∈ automorphicLp I Γ p ν K := by
+  have hK : MulAut.conj y.1 • K = K := Subgroup.mem_normalizer_iff_map_conj_eq.mp hy
+  simpa only [hK] using lpRightTranslation_mem_automorphicLp hu y
+
+variable (I Γ p ν K) in
+/-- **Right translation on the space of classes.** The space `automorphicLp` is stable under the
+normalizer of `K` in `G` and under `D`. In particular `K` and `D` act on it. -/
+def automorphicLpSubrepresentation :
+    Subrepresentation ((lpRightTranslation (G × D) ℂ ℂ p ν).toRepresentation.comp
+      ((Subgroup.normalizer (K : Set G)).subtype.prodMap (MonoidHom.id D))) where
+  toSubmodule := automorphicLp I Γ p ν K
+  apply_mem_toSubmodule y _ hu :=
+    lpRightTranslation_mem_automorphicLp_of_mem_normalizer hu y.1.property
+
+@[simp]
+theorem automorphicLpSubrepresentation_toSubmodule :
+    (automorphicLpSubrepresentation I Γ p ν K).toSubmodule = automorphicLp I Γ p ν K :=
+  (rfl)
+
+@[simp]
+theorem mem_automorphicLpSubrepresentation :
+    u ∈ automorphicLpSubrepresentation I Γ p ν K ↔ u ∈ automorphicLp I Γ p ν K := by
+  rw [← Subrepresentation.mem_toSubmodule, automorphicLpSubrepresentation_toSubmodule]
+
+/-- The action of `D` on `automorphicLp` is smooth: every class is fixed by a level of the function
+that represents it. -/
+instance isSmooth_automorphicLpSubrepresentation :
+    Representation.IsSmooth ((automorphicLpSubrepresentation I Γ p ν K).toRepresentation.comp
+      (MonoidHom.inr (Subgroup.normalizer (K : Set G)) D)) := by
+  refine ⟨fun ⟨u, hu⟩ ↦ ?_⟩
+  obtain ⟨f, hf, -, -, huf⟩ := mem_automorphicLp_iff.1 (mem_automorphicLpSubrepresentation.1 hu)
+  obtain ⟨hfm, rfl⟩ := exists_toLp_eq hf huf
+  refine Subgroup.isOpen_mono (fun t ht ↦ ?_)
+    (Representation.IsSmooth.isOpen_stabilizer (ρ := finiteRightTranslate I G D) f)
+  rw [Representation.mem_stabilizer, ← rightTranslate_one_mk] at ht
+  rw [Representation.mem_stabilizer]
+  refine Subtype.ext ?_
+  have h := toLp_rightTranslate (1, t) ⟨f, hfm⟩
+  simp only [ht] at h
+  rw [MonoidHom.comp_apply, Subrepresentation.coe_toRepresentation_apply, MonoidHom.comp_apply,
+    ContRepresentation.toRepresentation_apply]
+  simpa using h.symm
+
+end TranslationClasses
+
 /-! ### Right convolution by test functions -/
 
 section Operator
@@ -355,6 +425,24 @@ private theorem levelOperator_apply_comm {Γ' : Subgroup (G × D)} [IsClosed (Γ
 
 variable [NeZero ν]
 
+/-- Let the left `Γ`-invariant function `F` of level `J` represent `u`. Then integrating
+`y ↦ u (Γ x y)` against `β ⊗ e_J` is convolving `F` with `β` in the archimedean variable. -/
+private theorem integral_levelTestFunction_mul_mk (J : OpenSubgroup D) (hJ : IsCompact (J : Set D))
+    (β : LieTestFunction I G) {F : G × D → ℂ} (hFΓ : ∀ γ ∈ Γ, ∀ x, F (γ * x) = F x)
+    (hFJ : ∀ x t, ∀ j ∈ J, F (x, t * j) = F (x, t)) {u : orbitRel.Quotient Γ (G × D) → ℂ}
+    (hu : u =ᵐ[ν] fun q ↦ F q.out) (x : G × D) :
+    ∫ y, AdelicTestFunction.toFunction I G D (levelTestFunction J hJ β) y *
+      u (Quotient.mk (orbitRel Γ (G × D)) (x * y)) ∂(haar : Measure G).prod haar =
+        ∫ y, β y * F (x.1 * y, x.2) ∂haar := by
+  have hu' : (fun x ↦ u (Quotient.mk (orbitRel Γ (G × D)) x)) =ᵐ[(haar : Measure G).prod haar] F :=
+    ((Γ.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure _ ν).ae_eq_comp hu).trans
+      (.of_forall fun x ↦ TauCeti.MulAction.apply_out_mk_of_smul_invariant (G := Γ) (F := F)
+        (fun γ x ↦ hFΓ γ γ.property x) x)
+  rw [← integral_levelTestFunction_mul J hJ β hFJ x]
+  refine integral_congr_ae ?_
+  filter_upwards [(measurePreserving_mul_left _ x).quasiMeasurePreserving.ae hu'] with y hy
+  rw [hy]
+
 /-- On the class of a function `f` of level `J`, the operator `R(β ⊗ e_J)` is convolution of `f`
 with `β` in the archimedean variable. -/
 private theorem levelOperator_ae_eq (hp : p ≠ ⊤) (J : OpenSubgroup D) (hJ : IsCompact (J : Set D))
@@ -362,16 +450,9 @@ private theorem levelOperator_ae_eq (hp : p ≠ ⊤) (J : OpenSubgroup D) (hJ : 
     (hu : u =ᵐ[ν] fun q ↦ f.val q.out) :
     levelOperator hp J hJ β u =ᵐ[ν] fun q ↦ ∫ y, β y * f.val (q.out.1 * y, q.out.2) ∂haar := by
   rw [mem_leftInvariantLevel_iff, mem_level_iff] at hf
-  refine (coeFn_levelOperator hp J hJ β u).trans (.of_forall fun q ↦ ?_)
-  dsimp only
-  have hu' := ((Γ.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure
-    ((haar : Measure G).prod haar) ν).ae_eq_comp hu)
-  rw [← integral_levelTestFunction_mul J hJ β (fun x t j hj ↦
-    mem_rightTranslationStabilizer.1 (hf.2.2 x hj) t) q.out]
-  refine integral_congr_ae ?_
-  filter_upwards [(measurePreserving_mul_left _ q.out).quasiMeasurePreserving.ae hu'] with y hy
-  rw [Function.comp_apply] at hy
-  rw [hy, Function.comp_apply, apply_out_mk hf.1]
+  exact (coeFn_levelOperator hp J hJ β u).trans (.of_forall fun q ↦
+    integral_levelTestFunction_mul_mk J hJ β (mem_leftInvariant_iff.1 hf.1)
+      (fun x t j hj ↦ mem_rightTranslationStabilizer.1 (hf.2.2 x hj) t) hu q.out)
 
 variable [LieGroup I ∞ G]
 
@@ -407,15 +488,8 @@ private theorem exists_mem_leftInvariantLevel_of_levelOperator_eq (hp : p ≠ �
     rw [h1, h2]
   have hu : u =ᵐ[ν] fun q ↦ F q.out := by
     simpa only [h] using coeFn_levelOperator hp J hJ α u
-  have hu' : (fun x ↦ u (Quotient.mk (orbitRel Γ (G × D)) x)) =ᵐ[(haar : Measure G).prod haar] F :=
-    ((Γ.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure _ ν).ae_eq_comp hu).trans
-      (.of_forall fun x ↦ TauCeti.MulAction.apply_out_mk_of_smul_invariant (G := Γ) (F := F)
-        (fun γ x ↦ hFΓ γ γ.property x) x)
-  have hfix (x : G) (t : D) : ∫ y, α y * F (x * y, t) ∂haar = F (x, t) := by
-    rw [← integral_levelTestFunction_mul J hJ α hFJ (x, t)]
-    refine integral_congr_ae ?_
-    filter_upwards [(measurePreserving_mul_left _ (x, t)).quasiMeasurePreserving.ae hu'] with y hy
-    rw [hy]
+  have hfix (x : G) (t : D) : ∫ y, α y * F (x * y, t) ∂haar = F (x, t) :=
+    (integral_levelTestFunction_mul_mk J hJ α hFΓ hFJ hu (x, t)).symm
   have hFs (t : D) : ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x ↦ F (x, t) := by
     have h1 := (ContinuousLinearMap.mul ℝ ℂ).contMDiff_integral_comp_inv_mul (I := I) (ν := haar)
       α.contMDiff α.hasCompactSupport (hFc.comp (.prodMk_left t))
