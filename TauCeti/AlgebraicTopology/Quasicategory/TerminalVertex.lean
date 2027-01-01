@@ -41,7 +41,9 @@ vertex of the nerve of a category is terminal exactly when it is a terminal obje
 (`CategoryTheory.nerve.isTerminalVertex_uliftFunctorObjEquiv_iff`). Every vertex of a terminal
 simplicial set, such as `Δ[0]`, is terminal (`SSet.isTerminalVertex_of_isTerminal`). Trivial
 fibrations preserve and reflect terminal vertices
-(`SSet.isTerminalVertex_iff_of_rlp_monomorphisms`).
+(`SSet.isTerminalVertex_iff_of_rlp_monomorphisms`). A map on `A ⋆ T ∪ S ⋆ B`
+with terminal values at the vertices of `T` extends to `S ⋆ T`
+(`SSet.exists_extension_unionJoin_of_isTerminalVertex`).
 
 ## References
 
@@ -108,6 +110,38 @@ lemma exists_extension_unionProd_of_isTerminalVertex {D : SSet.{u}} {n m : ℕ}
   change x.val = _
   rw [hx, ← hlast _ hz.2, ← hlast _ hz.1]
   apply Prod.ext <;> ext a <;> simp
+
+/-- A map on `A ⋆ T ∪ S ⋆ B` extends to `S ⋆ T` if it takes a terminal vertex at each vertex of
+the right factor `T` of `A ⋆ T`. -/
+lemma exists_extension_unionJoin_of_isTerminalVertex {S T X : SSet.{u}} (A : S.Subcomplex)
+    (B : T.Subcomplex)
+    (f : (Subcomplex.unionJoin A B : SSet.{u}) ⟶ X)
+    (hf : ∀ w : T _⦋0⦌, X.IsTerminalVertex
+      (f.app _ ((Subcomplex.unionJoin.ι₁ A B).app _ ((join.inr (A : SSet.{u}) T).app _ w)))) :
+    ∃ g : join S T ⟶ X, (Subcomplex.unionJoin A B).ι ≫ g = f := by
+  refine exists_extension_of_boundary_at_vertex (Subcomplex.unionJoin A B).ι f Fin.last
+    X.IsTerminalVertex (fun _ σ h ↦ (isTerminalVertex_iff_last_vertex _).1 h σ rfl) fun d z ↦ ?_
+  have hz : z.simplex ∉ (Subcomplex.unionJoin A B).obj _ := by
+    simpa only [← Subfunctor.range_obj, Subfunctor.range_ι] using z.notMem
+  -- A simplex outside the union does not lie in `S`, so its last vertex lies in `T`.
+  have hy : (join.π S T).app _ z.simplex (Fin.last d) = 1 := by
+    refine Fin.eq_one_of_ne_zero _ fun h ↦ hz ?_
+    have hl : z.simplex ∈ (Subcomplex.range (join.inl S T)).obj _ := by
+      rw [join.range_inl, mem_joinFiber_iff]
+      exact fun l ↦ Fin.le_zero_iff.1 (h ▸ stdSimplex.monotone_apply _ (Fin.le_last l))
+    obtain ⟨w, hw⟩ := hl
+    refine Subcomplex.range_join_map_id_ι_le_unionJoin A B _ ⟨(join.inl S B).app _ w, ?_⟩
+    rw [← NatTrans.comp_app_apply, join.inl_map, Category.id_comp, hw]
+  have hv : (join S T).map (SimplexCategory.const ⦋0⦌ ⦋d⦌ (Fin.last d)).op z.simplex ∈
+      (Subcomplex.range (join.inr S T)).obj _ := by
+    rw [join.range_inr, mem_joinFiber_iff, NatTrans.naturality_apply]
+    intro j
+    rw [stdSimplex.map_apply]
+    exact hy
+  obtain ⟨w, hw⟩ := hv
+  refine ⟨(Subcomplex.unionJoin.ι₁ A B).app _ ((join.inr A T).app _ w), ?_, hf w⟩
+  rw [← hw, ← NatTrans.comp_app_apply, Subcomplex.unionJoin.ι₁_ι]
+  rw [← NatTrans.comp_app_apply, join.inr_map, Category.id_comp]
 
 namespace IsTerminalVertex
 

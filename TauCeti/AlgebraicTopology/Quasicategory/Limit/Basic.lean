@@ -50,10 +50,10 @@ colimit cocones are invariant under isomorphisms of diagrams
 (`SSet.slice.isLimit_map_iff_of_isIso`, `SSet.coslice.isColimit_map_iff_of_isIso`). In a
 terminal simplicial set, such as `Δ[0]`, every cone is a limit cone and every cocone a colimit
 cocone (`SSet.slice.isLimit_of_isTerminal`, `SSet.coslice.isColimit_of_isTerminal`).
-A cone whose cone point and diagram vertices are all terminal is a limit cone, and a cocone whose
-cone point and diagram vertices are all initial is a colimit cocone
-(`SSet.slice.isLimit_of_forall_isTerminalVertex`,
-`SSet.coslice.isColimit_of_forall_isInitialVertex`). Hence a constant map at a terminal vertex
+When all diagram vertices are terminal, `C_{/p} ⟶ C` is a trivial fibration, so a cone is a limit
+cone exactly when its cone point is terminal, and dually for initial vertices
+(`SSet.slice.isLimit_iff_of_forall_isTerminalVertex`,
+`SSet.coslice.isColimit_iff_of_forall_isInitialVertex`). Hence a constant map at a terminal vertex
 sends every cone to a limit cone, and one at an initial vertex sends every cocone to a colimit
 cocone, for any shape and any simplicial sets
 (`SSet.slice.isLimit_map_const_of_isTerminalVertex`,
@@ -74,13 +74,6 @@ the stages of an exhaustive filtration are such families.
 
 * A. Joyal, *Quasi-categories and Kan complexes*, J. Pure Appl. Algebra 175 (2002), §4.
 * J. Lurie, *Higher Topos Theory*, Definition 1.2.13.4 and §1.2.12.
-* Fargues–Scholze, *Geometrization of the local Langlands correspondence*, §VIII.4,
-  setup before Theorem VIII.4.1, pp. 290–291, for exact functors.
-* `SSet.exists_lift_pre_boundary_of_isTerminalVertex` in `Quasicategory/PointwiseZero`
-  for relative extension and `SSet.isTerminalVertex_iff_rlp_monomorphisms_π` in
-  `Quasicategory/TerminalVertex` for gluing along the union of two joins.
-
-AI assistance: OpenAI Codex, Claude.
 -/
 
 public section
@@ -142,13 +135,63 @@ lemma isLimit_iff_of_val_eq {q : K ⟶ C} {c : (slice p) _⦋0⦌} {d : (slice q
     (h : (objEquiv c).val = (objEquiv d).val) : IsLimit p c ↔ IsLimit q d :=
   ⟨fun hc ↦ hc.of_val_eq h, fun hd ↦ hd.of_val_eq h.symm⟩
 
+/-- If every vertex of the diagram is terminal, then the projection `C_{/p} ⟶ C` is a trivial
+fibration. -/
+lemma rlp_monomorphisms_π_of_forall_isTerminalVertex
+    (hp : ∀ k : K _⦋0⦌, C.IsTerminalVertex (p.app _ k)) :
+    (MorphismProperty.monomorphisms SSet.{u}).rlp (π p) := by
+  intro A B j hj
+  have : Mono j := (MorphismProperty.monomorphisms.iff j).1 hj
+  refine hasLiftingProperty_of_forall_cell j _ fun n _ ↦ ⟨fun {a b} sq ↦ ?_⟩
+  -- Glue the map on `∂Δ[n] ⋆ K` given by `a` and the map `b` on `Δ[n] ≅ Δ[n] ⋆ ∅`.
+  let E : K.Subcomplex := ⊥
+  have hE : ¬ (E : SSet.{u}).Nonempty := fun ⟨z⟩ ↦ z.property
+  have := join.isIso_inl (K := Δ[n]) hE
+  have := join.isIso_inl (K := (∂Δ[n] : SSet.{u})) hE
+  have hab : join.map (𝟙 _) E.ι ≫ (homEquiv a).val =
+      join.map ∂Δ[n].ι (𝟙 _) ≫ inv (join.inl Δ[n] E) ≫ b := by
+    rw [← cancel_epi (join.inl (∂Δ[n] : SSet.{u}) E), join.inl_map_assoc, join.inl_map_assoc,
+      Category.id_comp, IsIso.hom_inv_id_assoc, ← comp_π, sq.w]
+  let po := Subcomplex.unionJoin.isPushout ∂Δ[n] E
+  obtain ⟨g, hg⟩ := exists_extension_unionJoin_of_isTerminalVertex ∂Δ[n] E (po.desc _ _ hab)
+    fun k ↦ by
+    rw [← NatTrans.comp_app_apply, po.inl_desc, ← NatTrans.comp_app_apply,
+      (homEquiv a).property]
+    exact hp k
+  have h₁ : join.map ∂Δ[n].ι (𝟙 _) ≫ g = (homEquiv a).val := by
+    rw [← Subcomplex.unionJoin.ι₁_ι ∂Δ[n] E, Category.assoc, hg, po.inl_desc]
+  have h₂ : join.inl Δ[n] K ≫ g = b := by
+    have h : join.map (𝟙 _) E.ι ≫ g = inv (join.inl Δ[n] E) ≫ b := by
+      rw [← Subcomplex.unionJoin.ι₂_ι ∂Δ[n] E, Category.assoc, hg, po.inr_desc]
+    simpa only [join.inl_map_assoc, Category.id_comp, IsIso.hom_inv_id_assoc] using
+      congrArg (join.inl Δ[n] E ≫ ·) h
+  -- The glued map corresponds to the lift, and its two restrictions are the two triangles.
+  refine ⟨⟨homEquiv.symm ⟨g, (join.inr_comp_eq_of_map_id_comp_eq h₁).trans
+    (homEquiv a).property⟩, hom_ext ?_, ?_⟩⟩
+  · rw [homEquiv_comp_coe, Equiv.apply_symm_apply, h₁]
+  · rw [comp_π, Equiv.apply_symm_apply, h₂]
+
+/-- If every vertex of the diagram is terminal, then a cone is a limit cone exactly when its cone
+point is terminal. -/
+theorem isLimit_iff_of_forall_isTerminalVertex
+    (hp : ∀ k : K _⦋0⦌, C.IsTerminalVertex (p.app _ k)) (c : (slice p) _⦋0⦌) :
+    IsLimit p c ↔ C.IsTerminalVertex ((π p).app _ c) :=
+  (isTerminalVertex_iff_of_rlp_monomorphisms
+    (rlp_monomorphisms_π_of_forall_isTerminalVertex hp) c).symm
+
+/-- A cone all of whose vertices are terminal is a limit cone: it suffices that the cone point
+and each vertex of the diagram are terminal. -/
+theorem isLimit_of_forall_isTerminalVertex (c : (slice p) _⦋0⦌)
+    (hc : C.IsTerminalVertex ((π p).app _ c))
+    (hp : ∀ k : K _⦋0⦌, C.IsTerminalVertex (p.app _ k)) : IsLimit p c :=
+  (isLimit_iff_of_forall_isTerminalVertex hp c).2 hc
+
 variable (p) in
 /-- The limit cones of the empty diagram are the terminal vertices: when `K` is empty, a cone over
 `p` is a limit cone exactly when its cone point is a terminal vertex of `C`. -/
 lemma isLimit_iff_isTerminalVertex_π (hK : ¬ K.Nonempty) (c : (slice p) _⦋0⦌) :
     IsLimit p c ↔ C.IsTerminalVertex ((π p).app _ c) :=
-  have := isIso_π p hK
-  (isTerminalVertex_iff_of_iso (asIso (π p)) c).symm
+  isLimit_iff_of_forall_isTerminalVertex (fun k ↦ (hK ⟨k⟩).elim) c
 
 /-- The empty diagram has a limit exactly when the target has a terminal vertex. -/
 theorem exists_isLimit_iff_exists_isTerminalVertex (p : K ⟶ C) (hK : ¬ K.Nonempty) :
@@ -231,110 +274,6 @@ lemma isLimit_iff_rlp_map_inr {p : Y ⟶ X} (c : (slice p) _⦋0⦌) :
 
 end RLP
 
-/-- A vertex of a join `S ⋆ T` is a vertex of `S` or a vertex of `T`. -/
-private lemma exists_inl_or_exists_inr {S T : SSet.{u}} (w : (join S T) _⦋0⦌) :
-    (∃ x, (join.inl S T).app _ x = w) ∨ ∃ y, (join.inr S T).app _ y = w := by
-  have h : w ∈ (joinFiber (join.π S T) 0).obj _ ∨ w ∈ (joinFiber (join.π S T) 1).obj _ := by
-    simp only [mem_joinFiber_iff]
-    obtain h | h := eq_or_ne ((join.π S T).app _ w 0) 0
-    · exact .inl fun j ↦ by rwa [Fin.eq_zero j]
-    · exact .inr fun j ↦ by rw [Fin.eq_zero j, Fin.eq_one_of_ne_zero _ h]
-  simpa only [← join.range_inl, ← join.range_inr, Subfunctor.range_obj, Set.mem_range] using h
-
-/-- A map on `A ⋆ T ∪ S ⋆ B` extends to `S ⋆ T` if it takes a terminal vertex at each vertex of
-the right factor `T` of `A ⋆ T`. -/
-private lemma exists_extension_unionJoin {S T X : SSet.{u}} (A : S.Subcomplex) (B : T.Subcomplex)
-    (f : (Subcomplex.unionJoin A B : SSet.{u}) ⟶ X)
-    (hf : ∀ w : T _⦋0⦌, X.IsTerminalVertex
-      (f.app _ ((Subcomplex.unionJoin.ι₁ A B).app _ ((join.inr (A : SSet.{u}) T).app _ w)))) :
-    ∃ g : join S T ⟶ X, (Subcomplex.unionJoin A B).ι ≫ g = f := by
-  refine exists_extension_of_boundary_at_vertex (Subcomplex.unionJoin A B).ι f Fin.last
-    X.IsTerminalVertex (fun _ σ h ↦ (isTerminalVertex_iff_last_vertex _).1 h σ rfl) fun d z ↦ ?_
-  have hz : z.simplex ∉ (Subcomplex.unionJoin A B).obj _ := by
-    simpa only [← Subfunctor.range_obj, Subfunctor.range_ι] using z.notMem
-  -- A simplex outside the union does not lie in `S`, so its last vertex lies in `T`.
-  have hy : (join.π S T).app _ z.simplex (Fin.last d) = 1 := by
-    refine Fin.eq_one_of_ne_zero _ fun h ↦ hz ?_
-    have hl : z.simplex ∈ (Subcomplex.range (join.inl S T)).obj _ := by
-      rw [join.range_inl, mem_joinFiber_iff]
-      exact fun l ↦ Fin.le_zero_iff.1 (h ▸ stdSimplex.monotone_apply _ (Fin.le_last l))
-    obtain ⟨w, hw⟩ := hl
-    refine Subcomplex.range_join_map_id_ι_le_unionJoin A B _ ⟨(join.inl S B).app _ w, ?_⟩
-    rw [← NatTrans.comp_app_apply, join.inl_map, Category.id_comp, hw]
-  have hv : (join S T).map (SimplexCategory.const ⦋0⦌ ⦋d⦌ (Fin.last d)).op z.simplex ∈
-      (Subcomplex.range (join.inr S T)).obj _ := by
-    rw [join.range_inr, mem_joinFiber_iff, NatTrans.naturality_apply]
-    intro j
-    rw [stdSimplex.map_apply]
-    exact hy
-  obtain ⟨w, hw⟩ := hv
-  refine ⟨(Subcomplex.unionJoin.ι₁ A B).app _ ((join.inr A T).app _ w), ?_, hf w⟩
-  rw [← hw, ← NatTrans.comp_app_apply, Subcomplex.unionJoin.ι₁_ι]
-  rw [← NatTrans.comp_app_apply, join.inr_map, Category.id_comp]
-
-/-- For a subcomplex `A` of `S` and a monomorphism `i : R ⟶ T`, two maps `a : A ⋆ T ⟶ X` and
-`b : S ⋆ R ⟶ X` that agree on `A ⋆ R` have a common extension to `S ⋆ T`, if `a` takes a terminal
-vertex at each vertex of `T`. -/
-private lemma exists_extension_join {R S T X : SSet.{u}} (A : S.Subcomplex) (i : R ⟶ T) [Mono i]
-    (a : join (A : SSet.{u}) T ⟶ X) (b : join S R ⟶ X)
-    (hab : join.map (𝟙 _) i ≫ a = join.map A.ι (𝟙 _) ≫ b)
-    (ha : ∀ w : T _⦋0⦌, X.IsTerminalVertex (a.app _ ((join.inr (A : SSet.{u}) T).app _ w))) :
-    ∃ g : join S T ⟶ X, join.map A.ι (𝟙 _) ≫ g = a ∧ join.map (𝟙 _) i ≫ g = b := by
-  -- Replace `R` by its image `B` in `T`, and glue `a` and `b` over `A ⋆ T ∪ S ⋆ B`.
-  let B := Subcomplex.range i
-  let t := Subcomplex.toRange i
-  have ht : t ≫ B.ι = i := Subcomplex.toRange_ι i
-  have hab' : join.map (𝟙 _) B.ι ≫ a = join.map A.ι (𝟙 _) ≫ join.map (𝟙 _) (inv t) ≫ b := by
-    rw [join.map_id_comp_id_map_assoc, ← hab, ← join.map_comp_assoc, Category.id_comp,
-      (IsIso.inv_comp_eq t).2 ht.symm]
-  let po := Subcomplex.unionJoin.isPushout A B
-  obtain ⟨g, hg⟩ := exists_extension_unionJoin A B (po.desc a _ hab') fun w ↦ by
-    rw [← NatTrans.comp_app_apply, po.inl_desc]
-    exact ha w
-  refine ⟨g, ?_, ?_⟩
-  · rw [← Subcomplex.unionJoin.ι₁_ι A B, Category.assoc, hg, po.inl_desc]
-  · have hB : join.map (𝟙 _) B.ι ≫ g = join.map (𝟙 _) (inv t) ≫ b := by
-      rw [← Subcomplex.unionJoin.ι₂_ι A B, Category.assoc, hg, po.inr_desc]
-    have h := congrArg (join.map (𝟙 S) t ≫ ·) hB
-    simpa only [← join.map_comp_assoc, Category.comp_id, ht, IsIso.hom_inv_id, join.map_id,
-      Category.id_comp] using h
-
-/-- If the cone point and the vertices of the diagram are terminal, then the map `Δ[0] ⋆ K ⟶ C`
-of a cone takes a terminal vertex at every vertex. -/
-private lemma isTerminalVertex_objEquiv_app (c : (slice p) _⦋0⦌)
-    (hc : C.IsTerminalVertex ((π p).app _ c))
-    (hp : ∀ k : K _⦋0⦌, C.IsTerminalVertex (p.app _ k)) (w : (join Δ[0] K) _⦋0⦌) :
-    C.IsTerminalVertex ((objEquiv c).val.app _ w) := by
-  obtain ⟨u, rfl⟩ | ⟨k, rfl⟩ := exists_inl_or_exists_inr w
-  · -- `Δ[0]` has only one vertex, so `u` is the cone point.
-    rw [π_app, yonedaEquiv_comp] at hc
-    have hu : u = yonedaEquiv (𝟙 _) := stdSimplex.objEquiv.injective (Subsingleton.elim _ _)
-    rwa [hu, ← yonedaEquiv_comp, Category.id_comp]
-  · rw [← NatTrans.comp_app_apply, (objEquiv c).property]
-    exact hp k
-
-/-- A cone all of whose vertices are terminal is a limit cone: it suffices that the cone point
-and each vertex of the diagram are terminal. -/
-theorem isLimit_of_forall_isTerminalVertex (c : (slice p) _⦋0⦌)
-    (hc : C.IsTerminalVertex ((π p).app _ c))
-    (hp : ∀ k : K _⦋0⦌, C.IsTerminalVertex (p.app _ k)) : IsLimit p c := by
-  rw [isLimit_iff_rlp_map_inr]
-  intro A B j hj
-  have : Mono j := (MorphismProperty.monomorphisms.iff j).1 hj
-  refine hasLiftingProperty_of_forall_cell j _ fun n _ ↦ ⟨fun {a b} sq ↦ ?_⟩
-  -- Glue the maps on `∂Δ[n] ⋆ (Δ[0] ⋆ K)` and `Δ[n] ⋆ K` that correspond to `a` and `b`.
-  have hab : join.map (𝟙 _) (join.inr Δ[0] K) ≫ (homEquiv a).val =
-      join.map ∂Δ[n].ι (𝟙 _) ≫ (homEquiv b).val := by
-    rw [← homEquiv_comp_coe, ← sq.w, homEquiv_comp_map_coe, Category.comp_id]
-  obtain ⟨g, h₁, h₂⟩ := exists_extension_join ∂Δ[n] (join.inr Δ[0] K) _ _ hab fun w ↦ by
-    rw [← NatTrans.comp_app_apply, (homEquiv a).property]
-    exact isTerminalVertex_objEquiv_app c hc hp w
-  -- The glued map corresponds to the lift, and its two restrictions are the two triangles.
-  refine ⟨⟨homEquiv.symm ⟨g, (join.inr_comp_eq_of_map_id_comp_eq h₁).trans
-    (homEquiv a).property⟩, hom_ext ?_, hom_ext ?_⟩⟩
-  · rw [homEquiv_comp_coe, Equiv.apply_symm_apply, h₁]
-  · rw [homEquiv_comp_map_coe, Equiv.apply_symm_apply, Category.comp_id, h₂]
-
 variable {D : SSet.{u}} {x : D _⦋0⦌}
 
 /-- For a terminal vertex `x`, the constant map at `x` carries any cone over `p` to a
@@ -342,8 +281,8 @@ limit cone. -/
 theorem isLimit_map_const_of_isTerminalVertex (hx : D.IsTerminalVertex x)
     (c : (slice p) _⦋0⦌) :
     IsLimit (p ≫ const x) ((map (𝟙 K) (const x) (Category.id_comp _)).app _ c) := by
-  refine isLimit_of_forall_isTerminalVertex _ ?_ fun _ ↦ by
-    simpa [SimplexCategory.const_eq_id] using hx
+  refine (isLimit_iff_of_forall_isTerminalVertex (fun _ ↦ by
+    simpa [SimplexCategory.const_eq_id] using hx) _).2 ?_
   have h : (objEquiv ((map (𝟙 K) (const x) (Category.id_comp _)).app _ c)).val = const x := by
     rw [objEquiv_map_app_coe, comp_const, comp_const]
   rw [π_app, h, comp_const, yonedaEquiv_const]
@@ -411,13 +350,40 @@ lemma isColimit_iff_of_val_eq {q : K ⟶ C} {c : (coslice p) _⦋0⦌} {d : (cos
     (h : (objEquiv c).val = (objEquiv d).val) : IsColimit p c ↔ IsColimit q d :=
   ⟨fun hc ↦ hc.of_val_eq h, fun hd ↦ hd.of_val_eq h.symm⟩
 
+/-- If every vertex of the diagram is initial, then the projection `C_{p/} ⟶ C` is a trivial
+fibration. -/
+lemma rlp_monomorphisms_π_of_forall_isInitialVertex
+    (hp : ∀ k : K _⦋0⦌, C.IsInitialVertex (p.app _ k)) :
+    (MorphismProperty.monomorphisms SSet.{u}).rlp (π p) := by
+  rw [← MorphismProperty.cancel_left_of_respectsIso (MorphismProperty.monomorphisms SSet.{u}).rlp
+      (opSliceIso p).inv, opSliceIso_inv_comp_π,
+    MorphismProperty.cancel_right_of_respectsIso (MorphismProperty.monomorphisms SSet.{u}).rlp,
+    rlp_monomorphisms_opFunctor_map_iff]
+  refine slice.rlp_monomorphisms_π_of_forall_isTerminalVertex fun k ↦ ?_
+  rw [opFunctor_map]
+  exact (isInitialVertex_iff_isTerminalVertex_op _).1 (hp (opObjEquiv k))
+
+/-- If every vertex of the diagram is initial, then a cocone is a colimit cocone exactly when its
+cone point is initial. -/
+theorem isColimit_iff_of_forall_isInitialVertex
+    (hp : ∀ k : K _⦋0⦌, C.IsInitialVertex (p.app _ k)) (c : (coslice p) _⦋0⦌) :
+    IsColimit p c ↔ C.IsInitialVertex ((π p).app _ c) :=
+  (isInitialVertex_app_iff_of_rlp_monomorphisms
+    (rlp_monomorphisms_π_of_forall_isInitialVertex hp) c).symm
+
+/-- A cocone all of whose vertices are initial is a colimit cocone: it suffices that the cone
+point and each vertex of the diagram are initial. -/
+theorem isColimit_of_forall_isInitialVertex (c : (coslice p) _⦋0⦌)
+    (hc : C.IsInitialVertex ((π p).app _ c))
+    (hp : ∀ k : K _⦋0⦌, C.IsInitialVertex (p.app _ k)) : IsColimit p c :=
+  (isColimit_iff_of_forall_isInitialVertex hp c).2 hc
+
 variable (p) in
 /-- The colimit cocones of the empty diagram are the initial vertices: when `K` is empty, a cocone
 under `p` is a colimit cocone exactly when its cone point is an initial vertex of `C`. -/
 lemma isColimit_iff_isInitialVertex_π (hK : ¬ K.Nonempty) (c : (coslice p) _⦋0⦌) :
     IsColimit p c ↔ C.IsInitialVertex ((π p).app _ c) :=
-  have := isIso_π p hK
-  (isInitialVertex_iff_of_iso (asIso (π p)) c).symm
+  isColimit_iff_of_forall_isInitialVertex (fun k ↦ (hK ⟨k⟩).elim) c
 
 /-- The empty diagram has a colimit exactly when the target has an initial vertex. -/
 theorem exists_isColimit_iff_exists_isInitialVertex (p : K ⟶ C) (hK : ¬ K.Nonempty) :
@@ -526,25 +492,6 @@ lemma isColimit_map_iff_isLimit_op {L D : SSet.{u}} {q : L ⟶ D} (i : L ⟶ K) 
   simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Iso.hom_inv_id_app_apply] at e
   rw [e, Iso.inv_hom_id_app_apply, opFunctor_map, Equiv.apply_symm_apply]
 
-/-- A cocone all of whose vertices are initial is a colimit cocone: it suffices that the cone
-point and each vertex of the diagram are initial. -/
-theorem isColimit_of_forall_isInitialVertex (c : (coslice p) _⦋0⦌)
-    (hc : C.IsInitialVertex ((π p).app _ c))
-    (hp : ∀ k : K _⦋0⦌, C.IsInitialVertex (p.app _ k)) : IsColimit p c := by
-  have h (d : (coslice p) _⦋0⦌) : (slice.π (opFunctor.map p)).app _
-      ((slice (opFunctor.map p)).opObjEquiv ((opSliceIso p).hom.app _ d)) =
-      opObjEquiv.symm ((π p).app _ d) := by
-    have e := congr_arg (fun f ↦ f.app _ ((opSliceIso p).hom.app _ d)) (opSliceIso_inv_comp_π p)
-    simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Iso.hom_inv_id_app_apply] at e
-    rw [e, opFunctorCompOpFunctorIso_hom_app_app_hom_apply, opFunctor_map,
-      Equiv.apply_symm_apply, Equiv.symm_apply_apply]
-  rw [isColimit_iff_isLimit_op]
-  refine slice.isLimit_of_forall_isTerminalVertex _ ?_ fun k ↦ ?_
-  · rw [h]
-    exact (isInitialVertex_iff_isTerminalVertex_op _).1 hc
-  · rw [opFunctor_map]
-    exact (isInitialVertex_iff_isTerminalVertex_op _).1 (hp (opObjEquiv k))
-
 variable {D : SSet.{u}} {x : D _⦋0⦌}
 
 /-- For an initial vertex `x`, the constant map at `x` carries any cocone under `p` to a
@@ -552,8 +499,8 @@ colimit cocone. -/
 theorem isColimit_map_const_of_isInitialVertex (hx : D.IsInitialVertex x)
     (c : (coslice p) _⦋0⦌) :
     IsColimit (p ≫ const x) ((map (𝟙 K) (const x) (Category.id_comp _)).app _ c) := by
-  refine isColimit_of_forall_isInitialVertex _ ?_ fun _ ↦ by
-    simpa [SimplexCategory.const_eq_id] using hx
+  refine (isColimit_iff_of_forall_isInitialVertex (fun _ ↦ by
+    simpa [SimplexCategory.const_eq_id] using hx) _).2 ?_
   have h : (objEquiv ((map (𝟙 K) (const x) (Category.id_comp _)).app _ c)).val = const x := by
     rw [objEquiv_map_app_coe, comp_const, comp_const]
   rw [π_app, h, comp_const, yonedaEquiv_const]
