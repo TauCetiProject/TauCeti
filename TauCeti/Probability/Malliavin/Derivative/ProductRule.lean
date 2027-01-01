@@ -13,7 +13,6 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.Probability.Malliavin.ChainRule
 import TauCeti.Probability.Malliavin.Derivative.Core
 
@@ -28,8 +27,9 @@ first-order Wiener integral takes Malliavin Sobolev functions to square-integrab
 ## Main results
 
 * `TauCeti.mk_mem_malliavinGraph_mul`: the product rule on the closed graph.
-* `TauCeti.mem_sobolev12_mul` and `TauCeti.IsIsonormal.mem_sobolev12_mul_cylinder`:
-  membership of the product in the Malliavin Sobolev space.
+* `TauCeti.mem_sobolev12_mul`: membership of the product in the Malliavin Sobolev space.
+* `TauCeti.exists_mk_mem_malliavinGraph_mul_cylinder`: the graph pair for a product with
+  a compactly supported smooth cylinder.
 * `TauCeti.IsIsonormal.malliavinDeriv_mul`: the formula for the derivative of the product.
 * `TauCeti.IsIsonormal.memLp_mul_eval`: square integrability after multiplication by a
   first-order Wiener integral.
@@ -105,7 +105,6 @@ private theorem mk_mem_malliavinGraph_mul_comp [IsFiniteMeasure P]
 private theorem mk_mem_malliavinGraph_mul_of_cutoffs [IsFiniteMeasure P]
     {x y : Lp ℝ 2 P × Lp H 2 P} (hx : x ∈ malliavinGraph W P) (hy : y ∈ malliavinGraph W P)
     (hxy : MemLp (fun ω ↦ x.1 ω • y.2 ω) 2 P)
-    (hyx : MemLp (fun ω ↦ y.1 ω • x.2 ω) 2 P)
     {FG : Lp ℝ 2 P} {D : Lp H 2 P} (hFG : FG =ᵐ[P] fun ω ↦ x.1 ω * y.1 ω)
     (hD : D =ᵐ[P] fun ω ↦ x.1 ω • y.2 ω + y.1 ω • x.2 ω)
     {χ : ℕ → ℝ → ℝ} {B : ℝ} (hχ : ∀ n, Continuous (χ n))
@@ -114,6 +113,8 @@ private theorem mk_mem_malliavinGraph_mul_of_cutoffs [IsFiniteMeasure P]
     (hψb : ∀ n t, ‖deriv (fun s ↦ s * χ n s) t‖ ≤ B)
     (hlim : ∀ t, ∀ᶠ n in atTop, χ n t = 1 ∧ deriv (fun s ↦ s * χ n s) t = 1) :
     (FG, D) ∈ malliavinGraph W P := by
+  have hyx : MemLp (fun ω ↦ y.1 ω • x.2 ω) 2 P :=
+    ((Lp.memLp D).sub hxy).ae_eq (hD.mono fun ω hω ↦ by simp [Pi.sub_apply, hω])
   let ψ (n : ℕ) (t : ℝ) := t * χ n t
   let f (n : ℕ) (ω : Ω) := (χ n (x.1 ω) * χ n (y.1 ω)) * (x.1 ω * y.1 ω)
   let d (n : ℕ) (ω : Ω) := (χ n (x.1 ω) * deriv (ψ n) (y.1 ω)) • (x.1 ω • y.2 ω) +
@@ -163,21 +164,20 @@ private theorem mk_mem_malliavinGraph_mul_of_cutoffs [IsFiniteMeasure P]
     simp only [d, ψ, ← mul_smul]
     congr 1 <;> congr 1 <;> ring
 
-/-- **Product rule on the graph.** If the product and both Leibniz terms are square integrable,
-the product and its Leibniz derivative lie in the closed graph of the Malliavin derivative. -/
+/-- **Product rule on the graph.** A square-integrable product and its square-integrable
+Leibniz sum form a graph pair when the first Leibniz term is square integrable. The other
+term is then square integrable by subtraction. -/
 theorem mk_mem_malliavinGraph_mul [IsFiniteMeasure P] {x y : Lp ℝ 2 P × Lp H 2 P}
     (hx : x ∈ malliavinGraph W P) (hy : y ∈ malliavinGraph W P)
     (hxy : MemLp (fun ω ↦ x.1 ω • y.2 ω) 2 P)
-    (hyx : MemLp (fun ω ↦ y.1 ω • x.2 ω) 2 P)
     {FG : Lp ℝ 2 P} {D : Lp H 2 P} (hFG : FG =ᵐ[P] fun ω ↦ x.1 ω * y.1 ω)
     (hD : D =ᵐ[P] fun ω ↦ x.1 ω • y.2 ω + y.1 ω • x.2 ω) :
     (FG, D) ∈ malliavinGraph W P := by
   obtain ⟨C, χ, hχ, hc, hχb, hχd, hχlim⟩ := exists_expanding_cutoff_abs_deriv_le
   have hd (n : ℕ) (t : ℝ) : deriv (fun s ↦ s * χ n s) t = χ n t + t * deriv (χ n) t := by
-    rw [show (fun s ↦ s * χ n s) = id * χ n from by funext s; simp [Pi.mul_apply]]
-    simpa using ((hasDerivAt_id t).mul
-      (((hχ n).differentiable (by simp)) t).hasDerivAt).deriv
-  refine mk_mem_malliavinGraph_mul_of_cutoffs hx hy hxy hyx hFG hD (fun n ↦ (hχ n).continuous)
+    rw [show (fun s ↦ s * χ n s) = id * χ n from by funext s; simp [Pi.mul_apply],
+      deriv_mul differentiableAt_id ((hχ n).differentiable (by simp) t), deriv_id, one_mul, id_eq]
+  refine mk_mem_malliavinGraph_mul_of_cutoffs hx hy hxy hFG hD (fun n ↦ (hχ n).continuous)
     hc hχb (fun n ↦ contDiff_id.mul ((hχ n).of_le (by simp))) (B := 1 + C) ?_ ?_
   · intro n t
     rw [Real.norm_eq_abs, hd]
@@ -194,7 +194,7 @@ theorem mem_sobolev12_mul [IsFiniteMeasure P] {F G FG : Lp ℝ 2 P}
     (hFG : FG =ᵐ[P] fun ω ↦ F ω * G ω) : FG ∈ sobolev12 W P :=
   mem_sobolev12_iff_exists_mem_malliavinGraph.2 ⟨_, mk_mem_malliavinGraph_mul
     (mk_malliavinDeriv_mem_malliavinGraph hF) (mk_malliavinDeriv_mem_malliavinGraph hG)
-    h₁ h₂ hFG (h₁.add h₂).coeFn_toLp⟩
+    h₁ hFG (h₁.add h₂).coeFn_toLp⟩
 
 /-- The derivative of the product is the sum of the two Leibniz terms. -/
 theorem IsIsonormal.malliavinDeriv_mul [CompleteSpace H] (hW : IsIsonormal W P)
@@ -208,30 +208,32 @@ theorem IsIsonormal.malliavinDeriv_mul [CompleteSpace H] (hW : IsIsonormal W P)
   have hD := (h₁.add h₂).coeFn_toLp
   rw [hW.malliavinDeriv_eq_of_mem_malliavinGraph (mk_mem_malliavinGraph_mul
     (mk_malliavinDeriv_mem_malliavinGraph hF) (mk_malliavinDeriv_mem_malliavinGraph hG)
-    h₁ h₂ hFG hD)]
+    h₁ hFG hD)]
   exact hD
 
-/-- The product with a compactly supported smooth cylinder belongs to `𝔻^{1,2}`. -/
-theorem IsIsonormal.mem_sobolev12_mul_cylinder (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
-    (hF : F ∈ sobolev12 W P) {n : ℕ} {k : Fin n → H}
-    {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hfc : HasCompactSupport f)
-    {G FG : Lp ℝ 2 P} (hG : G =ᵐ[P] fun ω ↦ f (wVec W k ω))
-    (hFG : FG =ᵐ[P] fun ω ↦ F ω * G ω) : FG ∈ sobolev12 W P := by
-  have := hW.isProbabilityMeasure
-  have hft := hfc.hasTemperateGrowth (by simpa using hf)
-  have hgrad := memLp_cylinderGrad hW k hft (p := 2) (by simp)
-  let DG := hgrad.toLp _
-  have hDG : DG =ᵐ[P] cylinderGrad W k f := hgrad.coeFn_toLp
-  have hg : (G, DG) ∈ malliavinGraph W P := smoothGraph_subset_malliavinGraph
-    (mem_smoothGraph_iff.2 ⟨n, k, f, hft, hG, hDG⟩)
+/-- Multiplication by a compactly supported smooth cylinder produces a graph pair with the
+Leibniz derivative. Both entries have square-integrable representatives because the cylinder
+and its gradient are bounded. -/
+theorem exists_mk_mem_malliavinGraph_mul_cylinder [IsFiniteMeasure P]
+    {x : Lp ℝ 2 P × Lp H 2 P} (hx : x ∈ malliavinGraph W P)
+    {n : ℕ} {k : Fin n → H} {f : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hfc : HasCompactSupport f)
+    {G : Lp ℝ 2 P} {DG : Lp H 2 P} (hG : G =ᵐ[P] fun ω ↦ f (wVec W k ω))
+    (hDG : DG =ᵐ[P] cylinderGrad W k f) :
+    ∃ (FG : Lp ℝ 2 P) (D : Lp H 2 P), FG =ᵐ[P] (fun ω ↦ x.1 ω * G ω) ∧
+      D =ᵐ[P] (fun ω ↦ x.1 ω • DG ω + G ω • x.2 ω) ∧ (FG, D) ∈ malliavinGraph W P := by
   obtain ⟨C, hGb⟩ := exists_ae_bound_of_ae_eq_comp_wVec hf.continuous hfc hG
   obtain ⟨C', hDGb⟩ := exists_ae_bound_of_ae_eq_cylinderGrad (hf.of_le (by simp)) hfc hDG
   have hGt := memLp_top_of_bound (Lp.aestronglyMeasurable G) C hGb
   have hDGt := memLp_top_of_bound (Lp.aestronglyMeasurable DG) C' hDGb
-  have hd := (Lp.memLp F).smul_add_smul (Lp.memLp (malliavinDeriv W P F)) hGt hDGt
-  exact mem_sobolev12_iff_exists_mem_malliavinGraph.2 ⟨_, mk_mem_malliavinGraph_mul
-    (mk_malliavinDeriv_mem_malliavinGraph hF) hg ((Lp.memLp F).smul hDGt)
-    (hGt.smul (Lp.memLp _)) hFG hd.coeFn_toLp⟩
+  have hGg : (G, DG) ∈ malliavinGraph W P := smoothGraph_subset_malliavinGraph
+    (mem_smoothGraph_iff.2 ⟨n, k, f, hfc.hasTemperateGrowth (by simpa using hf), hG, hDG⟩)
+  have hFG : MemLp (fun ω ↦ x.1 ω * G ω) 2 P := (Lp.memLp x.1).mul hGt
+  have h₁ : MemLp (fun ω ↦ x.1 ω • DG ω) 2 P := (Lp.memLp x.1).smul hDGt
+  have h₂ : MemLp (fun ω ↦ G ω • x.2 ω) 2 P := hGt.smul (Lp.memLp x.2)
+  have hD := h₁.add h₂
+  exact ⟨_, _, hFG.coeFn_toLp, hD.coeFn_toLp,
+    mk_mem_malliavinGraph_mul hx hGg h₁ hFG.coeFn_toLp hD.coeFn_toLp⟩
 
 /-! ### Square integrability of `F W h` -/
 

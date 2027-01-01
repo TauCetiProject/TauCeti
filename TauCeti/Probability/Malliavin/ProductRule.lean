@@ -6,12 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Malliavin.Divergence
-import TauCeti.Algebra.Order.Field.Basic
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.L2Space.Integral
-import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
-import TauCeti.Probability.Malliavin.ChainRule
 import TauCeti.Probability.Malliavin.Derivative.ProductRule
 
 /-!
@@ -33,10 +29,10 @@ unique, so these expressions equal `δ(F u)`, `δ(h)` and `δ(F h)`, respectivel
 
 ## Implementation notes
 
-The identities are tested on compactly supported smooth cylinder functionals `G`, which suffices
-by `TauCeti.IsIsonormal.isDivergence_of_forall_hasCompactSupport`. The product rule
-`TauCeti.mk_mem_malliavinGraph_mul` applies to `G` and to the truncation `F χₘ(F)`, for
-smooth cutoffs `χₘ` that tend to `1`, and the truncation is removed by dominated convergence.
+It suffices to test against compactly supported smooth cylinder functionals `G`.
+Their bounded values and gradients let us apply the graph product rule directly to `F G`.
+Testing the original divergence on that pair and splitting the Leibniz derivative gives the
+duality identity for `F u`.
 
 ## References
 
@@ -58,159 +54,6 @@ namespace TauCeti
 variable {Ω H : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
 
-/-! ### The truncated duality identity -/
-
-/-- The truncation `F χ(F)` of `F ∈ 𝔻^{1,2}`, for a bounded `C¹` function `χ` with `t χ'(t)`
-bounded, lies in the graph of the Malliavin derivative with derivative `(t χ(t))'(F) DF`. -/
-private theorem exists_mem_malliavinGraph_mul_cutoff [IsFiniteMeasure P] {F : Lp ℝ 2 P}
-    (hF : F ∈ sobolev12 W P) {χ : ℝ → ℝ} (hχ : ContDiff ℝ 1 χ) {C : ℝ}
-    (hχ1 : ∀ t, |χ t| ≤ 1) (hχd : ∀ t, |t * deriv χ t| ≤ C) :
-    ∃ (Φ : Lp ℝ 2 P) (DΦ : Lp H 2 P), Φ =ᵐ[P] (fun ω ↦ F ω * χ (F ω)) ∧
-      DΦ =ᵐ[P] (fun ω ↦ deriv (fun s : ℝ ↦ s * χ s) (F ω) • malliavinDeriv W P F ω) ∧
-      (Φ, DΦ) ∈ malliavinGraph W P := by
-  have hφ1 : ContDiff ℝ 1 (fun t : ℝ ↦ t * χ t) := contDiff_id.mul hχ
-  have hφb (t : ℝ) : |deriv (fun s : ℝ ↦ s * χ s) t| ≤ 1 + C := by
-    have hd : HasDerivAt (fun s : ℝ ↦ s * χ s) (1 * χ t + t * deriv χ t) t :=
-      (hasDerivAt_id t).mul ((hχ.differentiable (by simp)) t).hasDerivAt
-    rw [hd.deriv, one_mul]
-    exact (abs_add_le _ _).trans (add_le_add (hχ1 t) (hχd t))
-  have hχm : AEStronglyMeasurable (fun ω ↦ χ (F ω)) P :=
-    hχ.continuous.comp_aestronglyMeasurable (Lp.aestronglyMeasurable F)
-  have hFχ : MemLp (fun ω ↦ F ω * χ (F ω)) 2 P := (Lp.memLp F).mul (memLp_top_of_bound hχm 1
-    (.of_forall fun ω ↦ by simpa only [Real.norm_eq_abs] using hχ1 (F ω)))
-  have hDφm : AEStronglyMeasurable (fun ω ↦ deriv (fun s : ℝ ↦ s * χ s) (F ω)) P :=
-    (hφ1.continuous_deriv le_rfl).comp_aestronglyMeasurable (Lp.aestronglyMeasurable F)
-  have hDFχ : MemLp (fun ω ↦ deriv (fun s : ℝ ↦ s * χ s) (F ω) • malliavinDeriv W P F ω)
-      2 P := (memLp_top_of_bound hDφm (1 + C)
-        (.of_forall fun ω ↦ by simpa only [Real.norm_eq_abs] using hφb (F ω))).smul (Lp.memLp _)
-  exact ⟨_, _, hFχ.coeFn_toLp, hDFχ.coeFn_toLp, mk_mem_malliavinGraph_comp_real
-    (mk_malliavinDeriv_mem_malliavinGraph hF) hφ1 hφb hFχ.coeFn_toLp hDFχ.coeFn_toLp⟩
-
-/-- The duality identity tested on the product of a truncated `F` and a compactly supported
-smooth cylinder. -/
-private theorem integral_cutoff_identity [CompleteSpace H] (hW : IsIsonormal W P)
-    {F V : Lp ℝ 2 P} (hF : F ∈ sobolev12 W P) {u : Lp H 2 P} (hV : IsDivergence W P u V)
-    {χ : ℝ → ℝ} (hχ : ContDiff ℝ 1 χ) {C : ℝ}
-    (hχ1 : ∀ t, |χ t| ≤ 1) (hχd : ∀ t, |t * deriv χ t| ≤ C)
-    {n : ℕ} {k : Fin n → H} {f : EuclideanSpace ℝ (Fin n) → ℝ}
-    (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hfc : HasCompactSupport f)
-    {G : Lp ℝ 2 P} {DG : Lp H 2 P} (hG : G =ᵐ[P] fun ω ↦ f (wVec W k ω))
-    (hDG : DG =ᵐ[P] cylinderGrad W k f) :
-    ∫ ω, (F ω * χ (F ω)) * ⟪DG ω, u ω⟫ ∂P =
-      ∫ ω, χ (F ω) * (G ω * (F ω * V ω - ⟪malliavinDeriv W P F ω, u ω⟫)) -
-        (F ω * deriv χ (F ω)) * (G ω * ⟪malliavinDeriv W P F ω, u ω⟫) ∂P := by
-  have := hW.isProbabilityMeasure
-  -- The truncated product `F χ(F) G` lies in the graph.
-  obtain ⟨Φ, DΦ, hΦ, hDΦ, hΦg⟩ := exists_mem_malliavinGraph_mul_cutoff hF hχ hχ1 hχd
-  obtain ⟨CG, hCG⟩ := exists_ae_bound_of_ae_eq_comp_wVec hf.continuous hfc hG
-  obtain ⟨CD, hCD⟩ := exists_ae_bound_of_ae_eq_cylinderGrad (hf.of_le (by simp)) hfc hDG
-  have hGt := memLp_top_of_bound (Lp.aestronglyMeasurable G) CG hCG
-  have hDGt := memLp_top_of_bound (Lp.aestronglyMeasurable DG) CD hCD
-  have hGg : (G, DG) ∈ malliavinGraph W P := smoothGraph_subset_malliavinGraph
-    (mem_smoothGraph_iff.2 ⟨n, k, f, hfc.hasTemperateGrowth (by simpa using hf), hG, hDG⟩)
-  have hT : MemLp (fun ω ↦ Φ ω * G ω) 2 P := (Lp.memLp Φ).mul hGt
-  have hDT := (Lp.memLp Φ).smul_add_smul (Lp.memLp DΦ) hGt hDGt
-  have hgraph := mk_mem_malliavinGraph_mul hΦg hGg ((Lp.memLp Φ).smul hDGt)
-    (hGt.smul (Lp.memLp DΦ)) hT.coeFn_toLp hDT.coeFn_toLp
-  -- Test the divergence `V` of `u` on it and expand both sides.
-  have hdual := isDivergence_iff.1 hV _
-    (mem_sobolev12_iff_exists_mem_malliavinGraph.2 ⟨_, hgraph⟩)
-  rw [hW.malliavinDeriv_eq_of_mem_malliavinGraph hgraph,
-    L2.inner_eq_integral_mul (Filter.EventuallyEq.refl _ _), L2.inner_def] at hdual
-  have hTae : (fun ω ↦ hT.toLp _ ω * V ω) =ᵐ[P] fun ω ↦ (F ω * χ (F ω)) * G ω * V ω := by
-    filter_upwards [hT.coeFn_toLp, hΦ] with ω h1 h2
-    rw [h1, h2]
-  have he2 : ∫ ω, ⟪hDT.toLp _ ω, u ω⟫ ∂P =
-      ∫ ω, (F ω * χ (F ω)) * ⟪DG ω, u ω⟫ +
-        deriv (fun s : ℝ ↦ s * χ s) (F ω) * (G ω * ⟪malliavinDeriv W P F ω, u ω⟫) ∂P := by
-    refine integral_congr_ae ?_
-    filter_upwards [hDT.coeFn_toLp, hΦ, hDΦ] with ω h1 h2 h3
-    rw [h1, h2, h3, inner_add_left, real_inner_smul_left, real_inner_smul_left,
-      real_inner_smul_left]
-    ring
-  -- Split the integrals and rearrange.
-  have i1 := ((Lp.memLp (hT.toLp _)).integrable_mul (Lp.memLp V)).congr hTae
-  have i2 : Integrable (fun ω ↦ (F ω * χ (F ω)) * ⟪DG ω, u ω⟫) P := by
-    refine (MemLp.integrable_inner ((Lp.memLp Φ).smul hDGt) (Lp.memLp u)).congr ?_
-    filter_upwards [hΦ] with ω hω
-    simp only [Pi.smul_apply', hω, real_inner_smul_left]
-  have i3 : Integrable (fun ω ↦ deriv (fun s : ℝ ↦ s * χ s) (F ω) *
-      (G ω * ⟪malliavinDeriv W P F ω, u ω⟫)) P := by
-    refine ((MemLp.integrable_inner (Lp.memLp DΦ) (Lp.memLp u)).bdd_mul
-      (Lp.aestronglyMeasurable G) hCG).congr ?_
-    filter_upwards [hDΦ] with ω hω
-    rw [hω, real_inner_smul_left]
-    ring
-  rw [integral_congr_ae hTae, he2, integral_add i2 i3] at hdual
-  have hsplit (ω : Ω) : χ (F ω) * (G ω * (F ω * V ω - ⟪malliavinDeriv W P F ω, u ω⟫)) -
-      (F ω * deriv χ (F ω)) * (G ω * ⟪malliavinDeriv W P F ω, u ω⟫) =
-      (F ω * χ (F ω)) * G ω * V ω -
-        deriv (fun s : ℝ ↦ s * χ s) (F ω) * (G ω * ⟪malliavinDeriv W P F ω, u ω⟫) := by
-    have hd : HasDerivAt (fun s : ℝ ↦ s * χ s) (1 * χ (F ω) + F ω * deriv χ (F ω)) (F ω) :=
-      (hasDerivAt_id (F ω)).mul ((hχ.differentiable (by simp)) (F ω)).hasDerivAt
-    rw [hd.deriv]
-    ring
-  rw [integral_congr_ae (.of_forall hsplit), integral_sub i1 i3]
-  linarith
-
-/-! ### Removing the truncation -/
-
-/-- The left side of the truncated duality identity converges as the cutoffs expand. -/
-private theorem tendsto_integral_mul_cutoff_inner {F : Lp ℝ 2 P} {u DG : Lp H 2 P}
-    (hFu : MemLp (fun ω ↦ F ω • u ω) 2 P) {χ : ℕ → ℝ → ℝ} (hχ : ∀ m, Continuous (χ m))
-    (hχ1 : ∀ m t, |χ m t| ≤ 1) (hχlim : ∀ t, ∀ᶠ m in atTop, χ m t = 1) :
-    Tendsto (fun m ↦ ∫ ω, (F ω * χ m (F ω)) * ⟪DG ω, u ω⟫ ∂P) atTop
-      (𝓝 (∫ ω, ⟪DG ω, F ω • u ω⟫ ∂P)) := by
-  refine tendsto_integral_of_dominated_convergence (fun ω ↦ ‖⟪DG ω, F ω • u ω⟫‖)
-    (fun m ↦ ?_) (MemLp.integrable_inner (Lp.memLp DG) hFu).norm (fun m ↦ ?_) ?_
-  · exact ((Lp.aestronglyMeasurable F).mul ((hχ m).comp_aestronglyMeasurable
-      (Lp.aestronglyMeasurable F))).mul
-      ((Lp.aestronglyMeasurable DG).inner (Lp.aestronglyMeasurable u))
-  · refine .of_forall fun ω ↦ ?_
-    rw [real_inner_smul_right]
-    simp only [norm_mul, Real.norm_eq_abs]
-    calc |F ω| * |χ m (F ω)| * |⟪DG ω, u ω⟫|
-        ≤ |F ω| * 1 * |⟪DG ω, u ω⟫| := by
-          gcongr
-          exact hχ1 m (F ω)
-      _ = |F ω| * |⟪DG ω, u ω⟫| := by ring
-  · refine .of_forall fun ω ↦ tendsto_const_nhds.congr' ?_
-    filter_upwards [hχlim (F ω)] with m hm
-    rw [hm, mul_one, real_inner_smul_right]
-
-/-- The right side of the truncated duality identity converges as the cutoffs expand. -/
-private theorem tendsto_integral_cutoff_sub [IsFiniteMeasure P] {F V G : Lp ℝ 2 P}
-    {u : Lp H 2 P} (hR : MemLp (fun ω ↦ F ω * V ω - ⟪malliavinDeriv W P F ω, u ω⟫) 2 P)
-    {CG : ℝ} (hCG : ∀ᵐ ω ∂P, ‖G ω‖ ≤ CG) {χ : ℕ → ℝ → ℝ} (hχ : ∀ m, ContDiff ℝ 1 (χ m))
-    {C : ℝ} (hχ1 : ∀ m t, |χ m t| ≤ 1) (hχd : ∀ m t, |t * deriv (χ m) t| ≤ C)
-    (hχlim : ∀ t, ∀ᶠ m in atTop, χ m t = 1 ∧ deriv (χ m) t = 0) :
-    Tendsto (fun m ↦ ∫ ω, χ m (F ω) * (G ω * (F ω * V ω - ⟪malliavinDeriv W P F ω, u ω⟫)) -
-        (F ω * deriv (χ m) (F ω)) * (G ω * ⟪malliavinDeriv W P F ω, u ω⟫) ∂P) atTop
-      (𝓝 (∫ ω, G ω * (F ω * V ω - ⟪malliavinDeriv W P F ω, u ω⟫) ∂P)) := by
-  have hRI : Integrable (fun ω ↦ G ω * (F ω * V ω - ⟪malliavinDeriv W P F ω, u ω⟫)) P :=
-    (hR.integrable one_le_two).bdd_mul (Lp.aestronglyMeasurable G) hCG
-  have hDI : Integrable (fun ω ↦ G ω * ⟪malliavinDeriv W P F ω, u ω⟫) P :=
-    (MemLp.integrable_inner (Lp.memLp _) (Lp.memLp u)).bdd_mul (Lp.aestronglyMeasurable G) hCG
-  refine tendsto_integral_of_dominated_convergence
-    (fun ω ↦ ‖G ω * (F ω * V ω - ⟪malliavinDeriv W P F ω, u ω⟫)‖ +
-      C * ‖G ω * ⟪malliavinDeriv W P F ω, u ω⟫‖)
-    (fun m ↦ ?_) (hRI.norm.add (hDI.norm.const_mul C)) (fun m ↦ ?_) ?_
-  · exact (((hχ m).continuous.comp_aestronglyMeasurable (Lp.aestronglyMeasurable F)).mul
-      hRI.aestronglyMeasurable).sub (((Lp.aestronglyMeasurable F).mul
-        (((hχ m).continuous_deriv le_rfl).comp_aestronglyMeasurable
-          (Lp.aestronglyMeasurable F))).mul hDI.aestronglyMeasurable)
-  · refine .of_forall fun ω ↦ (norm_sub_le _ _).trans (add_le_add ?_ ?_)
-    · rw [norm_mul]
-      exact mul_le_of_le_one_left (norm_nonneg _)
-        (by simpa only [Real.norm_eq_abs] using hχ1 m (F ω))
-    · rw [norm_mul]
-      exact mul_le_mul_of_nonneg_right
-        (by simpa only [Real.norm_eq_abs] using hχd m (F ω)) (norm_nonneg _)
-  · refine .of_forall fun ω ↦ tendsto_const_nhds.congr' ?_
-    filter_upwards [hχlim (F ω)] with m hm
-    rw [hm.1, hm.2]
-    ring
-
 /-! ### The product rule for the divergence -/
 
 /-- **Factoring a scalar out of a divergence.** Let `W` be an isonormal process on a complete
@@ -229,15 +72,38 @@ theorem IsIsonormal.isDivergence_smul [CompleteSpace H] (hW : IsIsonormal W P)
   obtain ⟨G, DG⟩ := x
   dsimp only at hG hDG ⊢
   rw [L2.inner_eq_integral_mul (Filter.EventuallyEq.refl _ _), L2.inner_def]
-  -- Truncate `F` by expanding cutoffs `χ m` and pass to the limit on both sides.
-  obtain ⟨C, χ, hχ, _, hχ1, hχd, hχlim⟩ := exists_expanding_cutoff_abs_deriv_le
-  obtain ⟨CG, hCG⟩ := exists_ae_bound_of_ae_eq_comp_wVec hf.continuous hfc hG
-  have hχ' (m : ℕ) : ContDiff ℝ 1 (χ m) := (hχ m).of_le (by simp)
-  have herr (m : ℕ) (t : ℝ) := abs_mul_le_of_abs_le_mul_inv (hχd m t)
-  have heq := tendsto_nhds_unique (tendsto_integral_cutoff_sub hR hCG hχ' hχ1 herr hχlim)
-    ((tendsto_integral_mul_cutoff_inner hFu (fun m ↦ (hχ m).continuous) hχ1
-      fun t ↦ (hχlim t).mono fun _ h ↦ h.1).congr fun m ↦
-        integral_cutoff_identity hW hF hV (hχ' m) (hχ1 m) (herr m) hf hfc hG hDG)
+  obtain ⟨FG, D, hFG, hD, hgraph⟩ := exists_mk_mem_malliavinGraph_mul_cylinder
+    (mk_malliavinDeriv_mem_malliavinGraph hF) hf hfc hG hDG
+  have hdual := isDivergence_iff.1 hV FG
+    (mem_sobolev12_iff_exists_mem_malliavinGraph.2 ⟨D, hgraph⟩)
+  rw [hW.malliavinDeriv_eq_of_mem_malliavinGraph hgraph,
+    L2.inner_eq_integral_mul (Filter.EventuallyEq.refl _ _), L2.inner_def] at hdual
+  have iFGV := (Lp.memLp FG).integrable_mul (Lp.memLp V)
+  have iDu : Integrable (fun ω ↦ ⟪D ω, u ω⟫) P :=
+    MemLp.integrable_inner (Lp.memLp D) (Lp.memLp u)
+  have iDGu : Integrable (fun ω ↦ ⟪DG ω, F ω • u ω⟫) P :=
+    MemLp.integrable_inner (Lp.memLp DG) hFu
+  have hsplit : (fun ω ↦ G ω * (F ω * V ω - ⟪malliavinDeriv W P F ω, u ω⟫)) =ᵐ[P]
+      fun ω ↦ FG ω * V ω - (⟪D ω, u ω⟫ - ⟪DG ω, F ω • u ω⟫) := by
+    filter_upwards [hFG, hD] with ω hFGω hDω
+    -- Expose the projections of the graph pair before expanding the inner products.
+    change FG ω = F ω * G ω at hFGω
+    change D ω = F ω • DG ω + G ω • malliavinDeriv W P F ω at hDω
+    rw [hFGω, hDω, inner_add_left, real_inner_smul_left, real_inner_smul_left,
+      real_inner_smul_right]
+    ring
+  have heq : ∫ ω, G ω * (F ω * V ω - ⟪malliavinDeriv W P F ω, u ω⟫) ∂P =
+      ∫ ω, ⟪DG ω, F ω • u ω⟫ ∂P := by
+    rw [integral_congr_ae hsplit]
+    calc
+      _ = (∫ ω, FG ω * V ω ∂P) - ∫ ω, (⟪D ω, u ω⟫ - ⟪DG ω, F ω • u ω⟫) ∂P := by
+        simpa only [Pi.sub_apply, Pi.mul_apply] using integral_sub iFGV (iDu.sub iDGu)
+      _ = _ := by
+        have hinner : ∫ ω, (⟪D ω, u ω⟫ - ⟪DG ω, F ω • u ω⟫) ∂P =
+            (∫ ω, ⟪D ω, u ω⟫ ∂P) - ∫ ω, ⟪DG ω, F ω • u ω⟫ ∂P := by
+          simpa only [Pi.sub_apply] using integral_sub iDu iDGu
+        rw [hinner]
+        linarith only [hdual]
   calc ∫ ω, G ω * toL2 P (fun ω ↦ F ω * V ω - ⟪malliavinDeriv W P F ω, u ω⟫) ω ∂P
       = ∫ ω, G ω * (F ω * V ω - ⟪malliavinDeriv W P F ω, u ω⟫) ∂P := by
         refine integral_congr_ae ?_
