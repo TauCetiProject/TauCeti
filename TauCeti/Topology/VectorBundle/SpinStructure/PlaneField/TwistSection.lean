@@ -300,9 +300,12 @@ theorem exists_planeFieldTwistSection_eq_smul {A : Type*} [TopologicalSpace A] {
   -- The frames `f` as a continuous family of points of the bundle of adapted frames.
   let p (a : A) : (planeFieldFrameLift s o hR hR₁ hF).P (g a) :=
     ⟨.ofFrame (f a), mk_mem_sectionFrames_iff.2 (hfR a), mem_orientedFrames_iff.2 (hfo a)⟩
+  -- `planeFieldFrameLift` is by definition a `reductionLift`, whose frame map is continuous and
+  -- inducing, and it sends `p a` to its frame `f a` (`planeFieldFrameLift_toFrame`).
   have hp : Continuous fun a ↦ TotalSpace.mk' axisRotationGroup (g a) (p a) :=
     (isInducing_reductionLift_toFrame
-      (isLocallyTrivialReduction_planeFieldFrames s o hR hR₁ hF)).continuous_iff.2 hf
+      (isLocallyTrivialReduction_planeFieldFrames s o hR hR₁ hF)).continuous_iff.2
+        (hf.congr fun a ↦ (planeFieldFrameLift_toFrame s o hR hR₁ hF ⟨g a, p a⟩).symm)
   -- The frame is `[ℓ, (2 i conj β)⁻¹]`, since `w₁ - i w₂ = 2 i α conj β`.
   let c (ψ : ThreeSpinor) : ℂ := (2 * Complex.I * starRingEnd ℂ ψ.snd)⁻¹
   have hc (z : Circle) (ψ : ThreeSpinor) :

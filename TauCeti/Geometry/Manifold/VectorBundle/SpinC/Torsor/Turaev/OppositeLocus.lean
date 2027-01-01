@@ -37,8 +37,9 @@ curves with multiplicities `dᵢ`
 multiple of `V`, take a positively oriented orthonormal frame `(b₀, b₁, b₂)` of `E` with
 `b₀ = V / ‖V‖`, and write `W = w₀ b₀ + w₁ b₁ + w₂ b₂`. The complex function `w₁ - i w₂` vanishes on
 the disc only where `W` is opposite to `V`, so at most at the centre, and `dᵢ` is its number of
-zeros counted with multiplicity (`ContinuousMap.zeroCharge`). When `W` is opposite to `V` along the
-curve and transverse to it, this is `1` or `-1`.
+zeros counted with multiplicity (`ContinuousMap.zeroCharge`). When `w₁ - i w₂` vanishes at the
+centre of the disc with invertible real derivative there, that is, when the section `W / ‖W‖` meets
+`-V / ‖V‖` transversally along the curve, this is `1` or `-1`.
 
 **Method.** Let `𝔰(V)` be the `Spinᶜ` structure of `V`, and `Q` a principal circle bundle with
 `𝔰(V) ⊗ Q ≅ 𝔰(W)`. Then `W` is the vector field of a spinor field of `𝔰(V) ⊗ Q`, which gives a
@@ -292,6 +293,7 @@ theorem intCohomologyPoincareDualEquiv_vsub_eq_sum :
   refine congrArg _ (Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) ?_)
   exact hcharge _ _ _ (hb i) (hbV i) (hbo i) (hVW' i) (hc i)
 
+omit hf in
 /-- **The difference of two vector fields is a signed cycle of the curves where they are
 opposite.** In the setting of
 `TauCeti.VectorFieldClass.intCohomologyPoincareDualEquiv_vsub_eq_sum`, let the cores `S i` be closed
@@ -300,8 +302,9 @@ connected oriented one-manifolds. Then there are signs `δᵢ = ±1` with
 `PD([W] - [V]) = ∑ i, δᵢ dᵢ • (f i)_*[S i]_ℤ` in `H₁(M; ℤ)`,
 
 where `dᵢ` is the number of zeros of `c i = w₁ - i w₂` on a normal disc of the curve `f i`, counted
-with multiplicity. The sign `δᵢ` compares the orientation of `S i` with the one that `M` and the
-tube induce, and includes the universal sign `TauCeti.circleBundleTransitionSign`. -/
+with multiplicity. The statement does not identify the signs; for the formula with explicit
+coefficients, in terms of the shriek classes `i^![M]_ℤ`, see
+`TauCeti.VectorFieldClass.intCohomologyPoincareDualEquiv_vsub_eq_sum`. -/
 theorem exists_intCohomologyPoincareDualEquiv_vsub_eq_sum {G : ι → Type}
     [∀ i, NormedAddCommGroup (G i)] [∀ i, NormedSpace ℝ (G i)] [∀ i, FiniteDimensional ℝ (G i)]
     [∀ i, ChartedSpace (G i) (S i)] [∀ i, T2Space (S i)] [∀ i, CompactSpace (S i)]
@@ -315,24 +318,21 @@ theorem exists_intCohomologyPoincareDualEquiv_vsub_eq_sum {G : ι → Type}
         ∑ i, (δ i * (ContinuousMap.id ℂ).zeroCharge (c i)) •
           ((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ (ModuleCat.{0} ℤ))).map
             (TopCat.ofHom (f i)) ((oS i).intFundamentalClass (hG i)) := by
-  have hsh (i : ι) := tubeShriek_intFundamentalClass_eq_or_eq_neg oM hEM (hΦ i) (hΦf i) (hf i)
-    Complex.finrank_real_complex (oS i) (hG i) rfl
-    ((oN i).isThomClass_intThomClass Complex.finrank_real_complex)
-  have hδ (i : ι) : ∃ δ : ℤ, (δ = 1 ∨ δ = -1) ∧
-      tubeShriek ℂ (N i) (𝟙_ (ModuleCat.{0} ℤ)) (hΦ i) (hΦf i) (hf i) 2 1 3 rfl
-        ((oN i).intThomClass Complex.finrank_real_complex) (oM.intFundamentalClass hEM) =
-        δ • (oS i).intFundamentalClass (hG i) :=
-    (hsh i).elim (fun h ↦ ⟨1, .inl rfl, by simp [h]⟩) fun h ↦ ⟨-1, .inr rfl, by simp [h]⟩
-  choose δ hδ hδS using hδ
+  -- The cores are compact, hence closed.
+  have hf (i : ι) : IsClosed (range (f i)) := (isCompact_range (f i).continuous).isClosed
+  obtain ⟨Q, _, _, _, _, _, σ, hσ, hdiff, hσ₀, hcharge⟩ :=
+    exists_section_uliftIntCohomologyIso_inv_vsub_eq s o (hV := hV) (hV₀ := hV₀) (hW := hW)
+      (hW₀ := hW₀) IM hEM hF
+  obtain ⟨δ, hδ, hPD⟩ :=
+    exists_poincareDualEquiv_uliftIntegralCohomologyEquiv_lineFirstChernClass_eq_sum hσ oN oM hEM
+      oS hG rfl hΦ hΦf hf hd (fun y hy h ↦ hVW y hy ((hσ₀ y).1 h)) x φ hφ
   refine ⟨fun i ↦ (circleBundleTransitionSign : ℤ) * δ i, fun i ↦ ?_, ?_⟩
   · rcases Int.units_eq_one_or circleBundleTransitionSign with h | h <;>
       rcases hδ i with h' | h' <;> simp [h, h']
-  · rw [intCohomologyPoincareDualEquiv_vsub_eq_sum s o IM hEM hF oM oN hΦ hΦf hf hd hVW x φ hφ
-      hVW' hb hbV hbo hc, ← Finset.sum_zsmul]
+  · rw [HomologicalOrientation.intCohomologyPoincareDualEquiv_apply, hdiff, map_zsmul, map_zsmul,
+      hPD, ← Finset.sum_zsmul]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [hδS i, map_zsmul, smul_smul, smul_smul]
-    congr 1
-    ring
+    rw [hcharge _ _ _ (hb i) (hbV i) (hbo i) (hVW' i) (hc i), smul_smul, mul_assoc]
 
 end VectorFieldClass
 
