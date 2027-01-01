@@ -190,8 +190,8 @@ theorem restrictedLaurentAlgEquiv_ofFactorUnit_zpow {i : ι} {x : K i}
     RestrictedProduct.mulSingle_one, restrictedProductFinsupp_mulSingle, toAdd_ofAdd, map_zpow,
     toAdd_zpow, smul_eq_mul]
 
-/-- `restrictedLaurentAlgEquiv` on the unit coming from `x ∈ K i`: the monomial with exponent `v i x`
-at `i` and `0` elsewhere. -/
+/-- `restrictedLaurentAlgEquiv` on the unit coming from `x ∈ K i`: the monomial with exponent
+`v i x` at `i` and `0` elsewhere. -/
 @[simp]
 theorem restrictedLaurentAlgEquiv_ofFactorUnit {i : ι} {x : K i}
     (hx : ((1, x) : G i × K i) ∈ normalizer ((H i).prod (V i) : Set (G i × K i))) :

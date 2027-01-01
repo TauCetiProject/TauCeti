@@ -17,8 +17,8 @@ For instance, when the points of a group over every `ℚ_p` split as a product `
 with the integral points, so do its points over the finite adeles.
 
 The subgroups are given as elements of `Subgroup (G i)`, as in `TauCeti.integralSubgroup`, so that
-the coordinate lemmas are found by `simp`. For a family `U i : S i` in any `SubgroupClass`, apply the
-results to `Subgroup.ofClass (U i)`. Everything here is also stated for additive groups
+the coordinate lemmas are found by `simp`. For a family `U i : S i` in any `SubgroupClass`, apply
+the results to `Subgroup.ofClass (U i)`. Everything here is also stated for additive groups
 (`TauCeti.addRestrictedProductProd`, …).
 
 For a finite family of restricted products over the same index type, see
