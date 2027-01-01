@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.NumberTheory.Harmonic.Defs
@@ -21,14 +22,16 @@ candidates and then takes the first one that is better than all before it, for t
 with `1/r + 1/(r + 1) + ⋯ + 1/(n - 1) ≤ 1`. This file defines that threshold,
 `TauCeti.secretaryThreshold n`, writing the tail sum as `∑_{k=r+1}^{n} 1/(k - 1)`, the form in
 which it appears in the increments of the winning probabilities of threshold rules. It proves the
-characterisation of the threshold through the tail sum and its asymptotics: the threshold lies
-between `n / e` and `(n - 1) / e + 2`, so the optimal fraction of candidates to pass over tends to
+characterisation of the threshold through the tail sum and its asymptotics: the threshold is at
+least `n / e` and lies between `(n - 1/2) / e + 1/2 - 1 / (3n)` and `(n - 1/2) / e + 3/2`. So it is
+determined up to about one unit, and the optimal fraction of candidates to pass over tends to
 `1 / e`. For zero or one candidate the threshold is `1`.
 
-The tail sum is the harmonic difference `H_{n-1} - H_{r-1}`, and the bounds come from the
-logarithmic bounds on harmonic differences: the tail at the threshold is at most `1` and at least
-`log (n / r)`, which gives `r ≥ n / e`; the tail one step before the threshold exceeds `1` and, for
-`r ≥ 3`, is at most `log ((n - 1) / (r - 2))`, which gives `r - 2 < (n - 1) / e`.
+The tail sum is the harmonic difference `H_{n-1} - H_{r-1}`, and the bounds come from logarithmic
+bounds on harmonic differences. The tail at the threshold is at most `1` and at least
+`log (n / r)`, which gives `r ≥ n / e`. The midpoint rule compares `H_b - H_a` with
+`log ((2b + 1) / (2a + 1))` up to an error of order `1 / a²`, and so locates `r - 1/2` relative to
+`(n - 1/2) / e`.
 
 ## Main definitions
 
@@ -40,8 +43,10 @@ logarithmic bounds on harmonic differences: the tail at the threshold is at most
 * `TauCeti.secretaryThreshold_le_iff`, `TauCeti.lt_secretaryThreshold_iff`: for `r ≥ 1`, the
   threshold is at most `r` exactly when the tail sum from `r` is at most `1`.
 * `TauCeti.exp_neg_one_mul_le_secretaryThreshold`: `n / e ≤ secretaryThreshold n`.
-* `TauCeti.secretaryThreshold_lt_exp_neg_one_mul_add_two`:
-  `secretaryThreshold n < (n - 1) / e + 2`.
+* `TauCeti.exp_neg_one_mul_sub_half_add_sub_le_secretaryThreshold`:
+  `(n - 1/2) / e + 1/2 - 1 / (3n) ≤ secretaryThreshold n`.
+* `TauCeti.secretaryThreshold_lt_exp_neg_one_mul_sub_half_add`:
+  `secretaryThreshold n < (n - 1/2) / e + 3/2`.
 * `TauCeti.tendsto_secretaryThreshold_div`: `secretaryThreshold n / n → 1 / e`.
 
 ## References
@@ -135,45 +140,99 @@ theorem exp_neg_one_mul_le_secretaryThreshold (n : ℕ) :
   push_cast
   rwa [Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos 1)]
 
-/-- The optimal threshold is less than `(n - 1) / e + 2`. -/
-theorem secretaryThreshold_lt_exp_neg_one_mul_add_two (n : ℕ) :
-    (secretaryThreshold n : ℝ) < Real.exp (-1) * (n - 1) + 2 := by
-  have he : Real.exp (-1) < 1 := Real.exp_lt_one_iff.2 (by norm_num)
+/-- The exponential of `u = 1 / (6 A²) ≤ 1 / 6` is at most `1 / (1 - u) ≤ 1 + 6 u / 5`. -/
+private lemma exp_one_div_six_mul_sq_mul_le {A : ℝ} (hA : 1 ≤ A) :
+    Real.exp (1 / (6 * A ^ 2)) * A ≤ A + 1 / (5 * A) := by
+  have hu1 : 1 / (6 * A ^ 2) ≤ 1 / 6 := by
+    gcongr
+    nlinarith
+  have hu0 : 0 ≤ 1 / (6 * A ^ 2) := by positivity
+  have hx := Real.exp_bound_div_one_sub_of_interval hu0 (by linarith)
+  have hx' : 1 / (1 - 1 / (6 * A ^ 2)) ≤ 1 + 6 / 5 * (1 / (6 * A ^ 2)) := by
+    rw [div_le_iff₀ (by linarith)]
+    nlinarith
+  calc _ ≤ (1 + 6 / 5 * (1 / (6 * A ^ 2))) * A := by gcongr; exact hx.trans hx'
+    _ = _ := by field_simp
+
+/-- The optimal threshold is at least `(n - 1/2) / e + 1/2 - 1 / (3n)`. For `n ≥ 2` this improves
+`TauCeti.exp_neg_one_mul_le_secretaryThreshold`. Together with
+`TauCeti.secretaryThreshold_lt_exp_neg_one_mul_sub_half_add` it confines the threshold to an
+interval of length `1 + 1 / (3n)`. -/
+theorem exp_neg_one_mul_sub_half_add_sub_le_secretaryThreshold (n : ℕ) :
+    Real.exp (-1) * (n - 1 / 2) + 1 / 2 - 1 / (3 * n) ≤ secretaryThreshold n := by
   have he0 : 0 < Real.exp (-1) := Real.exp_pos _
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp only [secretaryThreshold_zero, Nat.cast_one, Nat.cast_zero]
+  · norm_num
     linarith
-  have hrn := secretaryThreshold_le hn.ne'
-  rcases Nat.lt_or_ge (secretaryThreshold n) 3 with hr | hr
-  · -- A threshold `1 ≤ r ≤ 2` is below the bound, since `r - 2 < e⁻¹ (r - 1) ≤ e⁻¹ (n - 1)`.
-    have h1 : (1 : ℝ) ≤ secretaryThreshold n := mod_cast one_le_secretaryThreshold n
-    have h2 : (secretaryThreshold n : ℝ) ≤ 2 := mod_cast (by omega : _ ≤ 2)
-    have h3 : (secretaryThreshold n : ℝ) ≤ n := mod_cast hrn
-    nlinarith [h1, h2, h3, he, he0]
-  -- For `r = a + 2` with `a = c + 1`, the tail sum from `a + 1` exceeds `1` and is at most
-  -- `log (b / a)`.
+  have hne := exp_neg_one_mul_le_secretaryThreshold n
   obtain ⟨b, rfl⟩ : ∃ b, n = b + 1 := ⟨n - 1, by omega⟩
-  obtain ⟨c, ha⟩ := Nat.exists_eq_add_of_le' hr
-  have hab : c + 1 ≤ b := by omega
-  have h := (lt_secretaryThreshold_iff (n := b + 1) (r := c + 1 + 1) (by omega)).1 (by omega)
+  obtain ⟨a, ha⟩ := Nat.exists_eq_add_of_le' (one_le_secretaryThreshold (b + 1))
+  have hab : a ≤ b := by have := secretaryThreshold_le (n := b + 1) (by omega); omega
+  have h := (secretaryThreshold_mem (b + 1)).2
+  rw [ha, sum_Icc_one_div_sub_one_eq hab] at h
+  rw [ha] at hne ⊢
+  -- With `A = 2a + 1` and `B = 2b + 1`, the tail sum is at least `log (B / A) - 1 / (6 A²)`.
+  set A : ℝ := 2 * a + 1 with hA
+  have hA1 : 1 ≤ A := by simp [hA]
+  have hlog : Real.log ((2 * b + 1) / A) ≤ 1 + 1 / (6 * A ^ 2) := by
+    have h' := (log_two_mul_add_one_div_sub_le_harmonic_sub_harmonic hab).trans h
+    have hB : 0 ≤ 1 / (2 * (b : ℝ) + 1) ^ 2 := by positivity
+    have hu : 1 / (6 * A ^ 2) = 1 / A ^ 2 / 6 := by field_simp
+    rw [hu]
+    linarith
+  rw [Real.log_le_iff_le_exp (by positivity), div_le_iff₀ (by positivity), Real.exp_add] at hlog
+  have hexp := exp_one_div_six_mul_sq_mul_le hA1
+  have hB : Real.exp (-1) * (2 * b + 1) ≤ A + 1 / (5 * A) := by
+    rw [Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos 1)]
+    refine hlog.trans ?_
+    rw [mul_assoc]
+    gcongr
+  -- The error is at most `1 / (3n)`, because `A ≥ r ≥ n / e` for the threshold `r = a + 1`.
+  have herr : 1 / (5 * A) ≤ 2 / (3 * ((b : ℝ) + 1)) := by
+    have he : 0.3 < Real.exp (-1) := Real.exp_neg_one_gt_d9.trans' (by norm_num)
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    push_cast at hne
+    nlinarith [a.cast_nonneg (α := ℝ)]
+  have h3 : 1 / (3 * ((b : ℝ) + 1)) = 2 / (3 * ((b : ℝ) + 1)) / 2 := by ring
+  push_cast
+  rw [h3]
+  linarith
+
+/-- The optimal threshold is less than `(n - 1/2) / e + 3/2`. -/
+theorem secretaryThreshold_lt_exp_neg_one_mul_sub_half_add (n : ℕ) :
+    (secretaryThreshold n : ℝ) < Real.exp (-1) * (n - 1 / 2) + 3 / 2 := by
+  have he : Real.exp (-1) < 1 := Real.exp_lt_one_iff.2 (by norm_num)
+  have he0 : 0 < Real.exp (-1) := Real.exp_pos _
+  rcases (one_le_secretaryThreshold n).eq_or_lt with hr | hr
+  · rw [← hr]
+    push_cast
+    nlinarith [n.cast_nonneg (α := ℝ)]
+  -- For `r = a + 2`, the tail sum from `a + 1` exceeds `1` and is at most
+  -- `log ((2n - 1) / (2a + 1))`.
+  have hn : n ≠ 0 := by
+    rintro rfl
+    simp at hr
+  have hrn := secretaryThreshold_le hn
+  obtain ⟨b, rfl⟩ : ∃ b, n = b + 1 := ⟨n - 1, by omega⟩
+  obtain ⟨a, ha⟩ := Nat.exists_eq_add_of_le' hr
+  have hab : a ≤ b := by omega
+  have h := (lt_secretaryThreshold_iff (n := b + 1) (r := a + 1) (by omega)).1 (by omega)
   rw [sum_Icc_one_div_sub_one_eq hab] at h
-  have hlog := h.trans_le (harmonic_sub_harmonic_le_log_div (by omega) hab)
-  have hc : (0 : ℝ) < (c + 1 : ℕ) := Nat.cast_pos.2 c.succ_pos
-  have hb : (0 : ℝ) < b := Nat.cast_pos.2 (by omega)
-  rw [Real.lt_log_iff_exp_lt (div_pos hb hc), lt_div_iff₀ hc] at hlog
-  have hba : ((c + 1 : ℕ) : ℝ) < Real.exp (-1) * b := by
-    rwa [Real.exp_neg, lt_inv_mul_iff₀ (Real.exp_pos 1)]
+  have hlog := h.trans_le (harmonic_sub_harmonic_le_log_two_mul_add_one_div hab)
+  rw [Real.lt_log_iff_exp_lt (by positivity), lt_div_iff₀ (by positivity),
+    ← lt_inv_mul_iff₀ (Real.exp_pos 1), ← Real.exp_neg] at hlog
   rw [ha]
-  push_cast at hba ⊢
+  push_cast
   linarith
 
 /-- The optimal threshold divided by the number of candidates tends to `1 / e`: asymptotically
 the best rule passes over a fraction `1 / e` of the candidates. -/
 theorem tendsto_secretaryThreshold_div :
     Tendsto (fun n : ℕ ↦ (secretaryThreshold n : ℝ) / n) atTop (𝓝 (Real.exp (-1))) := by
-  have hup : Tendsto (fun n : ℕ ↦ Real.exp (-1) + (2 - Real.exp (-1)) / n) atTop
+  have hup : Tendsto (fun n : ℕ ↦ Real.exp (-1) + (3 / 2 - Real.exp (-1) / 2) / n) atTop
       (𝓝 (Real.exp (-1))) := by
-    simpa using tendsto_const_nhds.add (tendsto_const_div_atTop_nhds_zero_nat (2 - Real.exp (-1)))
+    simpa using tendsto_const_nhds.add
+      (tendsto_const_div_atTop_nhds_zero_nat (3 / 2 - Real.exp (-1) / 2))
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hup ?_ ?_
   · filter_upwards [eventually_gt_atTop 0] with n hn
     rw [le_div_iff₀ (by exact_mod_cast hn)]
@@ -181,6 +240,6 @@ theorem tendsto_secretaryThreshold_div :
   · filter_upwards [eventually_gt_atTop 0] with n hn
     have hn' : (0 : ℝ) < n := by exact_mod_cast hn
     rw [div_le_iff₀ hn', add_mul, div_mul_cancel₀ _ hn'.ne']
-    linarith [secretaryThreshold_lt_exp_neg_one_mul_add_two n]
+    linarith [secretaryThreshold_lt_exp_neg_one_mul_sub_half_add n]
 
 end TauCeti

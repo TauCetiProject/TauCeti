@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Harmonic.Defs
 import Mathlib.NumberTheory.Harmonic.Bounds
 import Mathlib.NumberTheory.Harmonic.EulerMascheroni
+import TauCeti.Analysis.SpecialFunctions.Log.OneAddInv
 
 /-!
 # Bounds on harmonic-type sums
@@ -26,7 +27,9 @@ partial summation up to the level `N`.
 Differences of harmonic numbers are logarithms up to the end terms: for `a ≤ b`,
 `log ((b + 1) / (a + 1)) ≤ H_b - H_a`, and `H_b - H_a ≤ log (b / a)` when moreover `a ≠ 0`. Both
 come from the monotonicity of Mathlib's two sequences converging to the Euler–Mascheroni constant,
-`H_n - log (n + 1)` increasing and `H_n - log n` decreasing.
+`H_n - log (n + 1)` increasing and `H_n - log n` decreasing. The midpoint rule, which compares
+`1 / k` with `log ((2k + 1) / (2k - 1))`, is sharper: `H_b - H_a` is at most
+`log ((2b + 1) / (2a + 1))`, and falls short of it by at most `(1/(2a + 1)² - 1/(2b + 1)²) / 6`.
 
 The same Mathlib bound controls any sum of reciprocals `∑_{i ∈ s} (d i)⁻¹` whose positive
 denominators are distinct elements of `[1, m]`: those reciprocals form a subfamily of the harmonic
@@ -51,6 +54,9 @@ is `log (2 n + 1) ≤ 2 ∑_{i < n} 1/(2 i + 1)`, the odd-denominator analogue o
   contribute at most one harmonic sum on each side.
 * `TauCeti.log_add_one_div_add_one_le_harmonic_sub_harmonic` and
   `TauCeti.harmonic_sub_harmonic_le_log_div`: the two logarithmic bounds on `H_b - H_a`.
+* `TauCeti.harmonic_sub_harmonic_le_log_two_mul_add_one_div` and
+  `TauCeti.log_two_mul_add_one_div_sub_le_harmonic_sub_harmonic`: the two midpoint bounds on
+  `H_b - H_a`.
 * `TauCeti.log_add_mul_sub_log_le_mul_sum_range_inv`: for `a > 0` and `d ≥ 0`,
   `log (a + n d) - log a ≤ d ∑_{i < n} 1/(a + i d)`.
 * `TauCeti.sum_range_inv_two_mul_add_one_le`: `∑_{i < n} 1/(2 i + 1) ≤ (3 + log n) / 2`.
@@ -152,6 +158,62 @@ theorem harmonic_sub_harmonic_le_log_div {a b : ℕ} (ha : a ≠ 0) (hab : a ≤
   simp only [Real.eulerMascheroniSeq', ha, hb, ↓reduceIte] at h
   rw [Real.log_div (by exact_mod_cast hb) (by exact_mod_cast ha)]
   linarith
+
+/-- The midpoint upper bound on a harmonic difference: for `a ≤ b`,
+`H_b - H_a = 1/(a + 1) + ⋯ + 1/b` is at most `log ((2b + 1) / (2a + 1))`. -/
+theorem harmonic_sub_harmonic_le_log_two_mul_add_one_div {a b : ℕ} (hab : a ≤ b) :
+    (harmonic b : ℝ) - harmonic a ≤ Real.log ((2 * b + 1) / (2 * a + 1)) := by
+  induction b, hab using Nat.le_induction with
+  | base => simp [div_self (by positivity : (2 * (a : ℝ) + 1) ≠ 0)]
+  | succ b _ ih =>
+    have h := Real.two_mul_sub_one_div_add_one_le_log
+      (x := (2 * ((b + 1 : ℕ) : ℝ) + 1) / (2 * b + 1))
+      (by rw [one_le_div (by positivity)]; push_cast; linarith)
+    have he : 2 * ((2 * ((b + 1 : ℕ) : ℝ) + 1) / (2 * b + 1) - 1) /
+        ((2 * ((b + 1 : ℕ) : ℝ) + 1) / (2 * b + 1) + 1) = ((b : ℝ) + 1)⁻¹ := by
+      push_cast
+      field_simp
+      ring
+    rw [he, Real.log_div (by positivity) (by positivity)] at h
+    rw [Real.log_div (by positivity) (by positivity)] at ih ⊢
+    rw [harmonic_succ]
+    push_cast at h ⊢
+    linarith
+
+/-- The midpoint lower bound on a harmonic difference: for `a ≤ b`,
+`H_b - H_a = 1/(a + 1) + ⋯ + 1/b` is at least `log ((2b + 1) / (2a + 1))` minus
+`(1/(2a + 1)² - 1/(2b + 1)²) / 6`. -/
+theorem log_two_mul_add_one_div_sub_le_harmonic_sub_harmonic {a b : ℕ} (hab : a ≤ b) :
+    Real.log ((2 * b + 1) / (2 * a + 1)) -
+        (1 / (2 * (a : ℝ) + 1) ^ 2 - 1 / (2 * (b : ℝ) + 1) ^ 2) / 6 ≤
+      (harmonic b : ℝ) - harmonic a := by
+  induction b, hab using Nat.le_induction with
+  | base => simp [div_self (by positivity : (2 * (a : ℝ) + 1) ≠ 0)]
+  | succ b _ ih =>
+    -- With `x = b + 1/2`, the step is the midpoint upper bound for `log (1 + 1 / x)`.
+    have h := Real.log_one_add_inv_le_two_div_add (a := (b : ℝ) + 1 / 2) (by positivity)
+    have hx : 1 + ((b : ℝ) + 1 / 2)⁻¹ = (2 * ((b + 1 : ℕ) : ℝ) + 1) / (2 * b + 1) := by
+      push_cast
+      field_simp
+      ring
+    have hstep : 1 / (6 * ((b : ℝ) + 1 / 2) * (b + 1 / 2 + 1) * (2 * (b + 1 / 2) + 1)) ≤
+        (1 / (2 * (b : ℝ) + 1) ^ 2 - 1 / (2 * ((b + 1 : ℕ) : ℝ) + 1) ^ 2) / 6 := by
+      have hd : (1 / (2 * (b : ℝ) + 1) ^ 2 - 1 / (2 * ((b + 1 : ℕ) : ℝ) + 1) ^ 2) / 6 -
+          1 / (6 * ((b : ℝ) + 1 / 2) * (b + 1 / 2 + 1) * (2 * (b + 1 / 2) + 1)) =
+          1 / (3 * (b + 1) * (2 * b + 1) ^ 2 * (2 * b + 3) ^ 2) := by
+        push_cast
+        field_simp
+        ring
+      rw [← sub_nonneg, hd]
+      positivity
+    have he : 2 / (2 * ((b : ℝ) + 1 / 2) + 1) = ((b : ℝ) + 1)⁻¹ := by
+      field_simp
+      ring
+    rw [hx, he, Real.log_div (by positivity) (by positivity)] at h
+    rw [Real.log_div (by positivity) (by positivity)] at ih ⊢
+    rw [harmonic_succ]
+    push_cast at h hstep ⊢
+    linarith
 
 /-- The reciprocals of an arithmetic progression `a, a + d, …, a + (n - 1) d` with `a > 0` and
 `d ≥ 0` bound a logarithm from above (equivalently, their sum is at least a logarithm):

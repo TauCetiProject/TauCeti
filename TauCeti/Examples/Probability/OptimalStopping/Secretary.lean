@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.OptimalStopping.Secretary.Optimality
+import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Analysis.SpecialFunctions.Log.OneAddInv
+import TauCeti.NumberTheory.Harmonic.Basic
+import TauCeti.NumberTheory.Harmonic.Bounds
 
 /-!
-# Small secretary problems
+# Small and large secretary problems
 
 Suppose the relative ranks are measurable, independent and uniform on their respective ranges.
 In a nonempty pool the first candidate is almost surely a record, so rewarding any record
@@ -19,6 +23,12 @@ candidates the second threshold wins with probability `11 / 24`.
 `TauCeti.Examples.secretaryThreshold_two_table` gives both winning probabilities for two
 candidates, and `TauCeti.Examples.secretaryThreshold_secretaryValue_table` gives the exact optimal
 thresholds and winning probabilities for three through ten candidates.
+
+For larger pools the limit `1 / e ≈ 0.3678794` is visible.
+`TauCeti.Examples.secretaryThreshold_large_table` gives the optimal thresholds `38`, `369` and
+`367880` for `100`, `1000` and `10 ^ 6` candidates, read off from the general bounds on the
+threshold, and `TauCeti.Examples.secretaryValue_large_table` gives the winning probabilities
+`0.371043`, `0.368196` and `0.3678798`, rounded to the digits shown.
 
 ## References
 
@@ -100,5 +110,97 @@ example : ∀ n ∈ Set.Icc 3 10, ∀ r ∈ Set.Icc 1 n,
   interval_cases n <;>
     norm_num [secretaryThreshold_secretaryValue_table, thresholdWinProb_of_ne_one,
       sum_Icc_succ_top] at hle
+
+/-! ### Large pools -/
+
+/-- The optimal threshold is `m` as soon as `m - 1` lies below the lower bound and `m` is at least
+`(n - 1/2) / e + 1/2`. -/
+private theorem secretaryThreshold_eq_of_lt_of_le {n m : ℕ}
+    (h1 : (m : ℝ) - 1 < Real.exp (-1) * (n - 1 / 2) + 1 / 2 - 1 / (3 * n))
+    (h2 : Real.exp (-1) * (n - 1 / 2) + 1 / 2 ≤ m) : secretaryThreshold n = m := by
+  have hlo := h1.trans_le (exp_neg_one_mul_sub_half_add_sub_le_secretaryThreshold n)
+  have hhi := secretaryThreshold_lt_exp_neg_one_mul_sub_half_add n
+  have hlo' : m < secretaryThreshold n + 1 := by
+    exact_mod_cast (by linarith : (m : ℝ) < secretaryThreshold n + 1)
+  have hhi' : secretaryThreshold n < m + 1 := by
+    exact_mod_cast (by linarith : (secretaryThreshold n : ℝ) < m + 1)
+  omega
+
+/-- The least optimal thresholds for `100`, `1000` and `10 ^ 6` candidates. -/
+public theorem secretaryThreshold_large_table :
+    secretaryThreshold 100 = 38 ∧ secretaryThreshold 1000 = 369 ∧
+      secretaryThreshold (10 ^ 6) = 367880 := by
+  have hlo := Real.exp_neg_one_gt_d9
+  have hhi := Real.exp_neg_one_lt_d9
+  refine ⟨?_, ?_, ?_⟩ <;> apply secretaryThreshold_eq_of_lt_of_le <;> norm_num <;> linarith
+
+/-- The winning probability of the threshold `a + 2` as a harmonic difference. -/
+private theorem thresholdWinProb_add_two {a b : ℕ} (hab : a ≤ b) :
+    thresholdWinProb (b + 1) (a + 2) =
+      ((a : ℝ) + 1) / (b + 1) * ((harmonic b : ℝ) - harmonic a) := by
+  rw [thresholdWinProb_eq_sum_Ico (by omega), cast_harmonic_sub_harmonic_eq_sum_Ioc hab,
+    show a + 2 - 1 = a + 1 by omega, Ico_add_one_add_one_eq_Ioc]
+  push_cast
+  ring
+
+/-- Numerical bounds on a harmonic difference close to `1`, from the midpoint bounds and the
+bounds `2 (x - 1) / (x + 1) ≤ log x ≤ x - 1` at `x = (2b + 1) / (2a + 1) / e`. -/
+private theorem harmonic_sub_harmonic_mem_Icc {a b : ℕ} {l u : ℝ} (hl : 1 ≤ l)
+    (hlx : l ≤ (2 * b + 1) / (2 * a + 1) * Real.exp (-1))
+    (hxu : (2 * b + 1) / (2 * a + 1) * Real.exp (-1) ≤ u) :
+    (harmonic b : ℝ) - harmonic a ∈
+      Set.Icc (1 + 2 * (l - 1) / (l + 1) - 1 / (6 * (2 * (a : ℝ) + 1) ^ 2)) u := by
+  have hab : a ≤ b := by
+    have h1 : 1 ≤ (2 * (b : ℝ) + 1) / (2 * a + 1) :=
+      (hl.trans hlx).trans (mul_le_of_le_one_right (by positivity) (by simp))
+    rw [one_le_div (by positivity)] at h1
+    exact_mod_cast (by linarith : (a : ℝ) ≤ b)
+  have hlog : Real.log ((2 * b + 1) / (2 * a + 1)) =
+      1 + Real.log ((2 * b + 1) / (2 * a + 1) * Real.exp (-1)) := by
+    rw [Real.log_mul (by positivity) (Real.exp_ne_zero _), Real.log_exp]
+    ring
+  constructor
+  · have h := log_two_mul_add_one_div_sub_le_harmonic_sub_harmonic hab
+    have hl' := (Real.two_mul_sub_one_div_add_one_le_log hl).trans
+      (Real.log_le_log (by linarith) hlx)
+    have hB : 0 ≤ 1 / (2 * (b : ℝ) + 1) ^ 2 := by positivity
+    have hu : 1 / (6 * (2 * (a : ℝ) + 1) ^ 2) = 1 / (2 * (a : ℝ) + 1) ^ 2 / 6 := by field_simp
+    rw [hu]
+    linarith
+  · have h := harmonic_sub_harmonic_le_log_two_mul_add_one_div hab
+    have hu' := Real.log_le_sub_one_of_pos
+      (x := (2 * b + 1) / (2 * a + 1) * Real.exp (-1)) (by positivity)
+    linarith
+
+/-- The optimal winning probabilities for `100`, `1000` and `10 ^ 6` candidates, rounded to six,
+six and seven decimals. -/
+public theorem secretaryValue_large_table :
+    |secretaryValue 100 - 0.371043| < 5e-7 ∧ |secretaryValue 1000 - 0.368196| < 5e-7 ∧
+      |secretaryValue (10 ^ 6) - 0.3678798| < 5e-8 := by
+  obtain ⟨h1, h2, h3⟩ := secretaryThreshold_large_table
+  have hlo := Real.exp_neg_one_gt_d9
+  have hhi := Real.exp_neg_one_lt_d9
+  refine ⟨?_, ?_, ?_⟩
+  · -- For `100` candidates the sum is evaluated exactly.
+    rw [secretaryValue_def, h1, thresholdWinProb_eq_sum_Ico (by norm_num), abs_lt,
+      sum_Ico_eq_sum_range]
+    norm_num [sum_range_succ]
+  · have h := harmonic_sub_harmonic_mem_Icc (a := 367) (b := 999)
+      (l := 1.00053197) (u := 1.00053198) (by norm_num) (by norm_num; linarith)
+      (by norm_num; linarith)
+    rw [secretaryValue_def, h2, thresholdWinProb_add_two (a := 367) (b := 999) (by norm_num),
+      abs_lt]
+    generalize (harmonic 999 : ℝ) - harmonic 367 = x at h ⊢
+    norm_num at h ⊢
+    constructor <;> linarith [h.1, h.2]
+  · have h := harmonic_sub_harmonic_mem_Icc (a := 367878) (b := 999999)
+      (l := 1.000002058) (u := 1.000002059) (by norm_num) (by norm_num; linarith)
+      (by norm_num; linarith)
+    rw [secretaryValue_def, h3,
+      show (10 : ℕ) ^ 6 = 999999 + 1 by norm_num,
+      thresholdWinProb_add_two (a := 367878) (b := 999999) (by norm_num), abs_lt]
+    generalize (harmonic 999999 : ℝ) - harmonic 367878 = x at h ⊢
+    norm_num at h ⊢
+    constructor <;> linarith [h.1, h.2]
 
 end TauCeti.Examples
