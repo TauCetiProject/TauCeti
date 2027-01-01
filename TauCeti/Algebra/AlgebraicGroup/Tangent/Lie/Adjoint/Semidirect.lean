@@ -205,13 +205,14 @@ theorem baseChange_tangentAction_cotangentDualTowerEquiv {Θ : Type*} [Monoid Θ
     (z : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
     (tangentAction (baseChangeAction S ρ) θ).baseChange A (cotangentDualTowerEquiv R S H A z) =
       cotangentDualTowerEquiv R S H A ((tangentAction ρ θ).baseChange A z) := by
+  have h : tangentAction (baseChangeAction S ρ) θ = Derivation.dualCotangentMap
+      (Bialgebra.TensorProduct.map (BialgHom.id S S) (ρ θ).asIso.inv.hom) := by
+    rw [tangentAction_apply, Aut.inv_asIso, Iso.symm_hom, baseChangeAction_asIso_inv,
+      hom_baseChangeMap]
   induction z with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a x =>
-    rw [cotangentDualTowerEquiv_tmul, LinearMap.baseChange_tmul, LinearMap.baseChange_tmul,
-      cotangentDualTowerEquiv_tmul, tangentAction_apply, tangentAction_apply,
-      ← dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul, Aut.inv_asIso, Aut.inv_asIso,
-      Iso.symm_hom, Iso.symm_hom, baseChangeAction_asIso_inv, hom_baseChangeMap]
+    simp [h, tangentAction_apply, ← dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul]
 
 variable [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
   [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]

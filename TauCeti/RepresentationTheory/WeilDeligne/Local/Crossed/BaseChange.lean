@@ -308,10 +308,12 @@ theorem baseChange_ofCocycle (c : CrossedCocycle ((pointsAction ρ E).comp η.to
 @[simp]
 theorem restrict_baseChange {W' : Type*} [Group W'] [TopologicalSpace W']
     {deg' : W' →* Multiplicative ℤ} {ι : W' →* WeilGroup K} {hι : Continuous ι} {f : ℕ}
-    {hf : ∀ w, (weilDegree K (ι w)).toAdd = f * (deg' w).toAdd} (hρ : ∀ w, ρ (η (ι w)) = 1) :
-    (D.baseChange E').restrict ι hι f hf
-        (fun w ↦ baseChangeAction_eq_one E' (hρ w)) =
-      (D.restrict ι hι f hf hρ).baseChange E' := by
+    {hf : ∀ w, (weilDegree K (ι w)).toAdd = f * (deg' w).toAdd}
+    (hρ : ∀ w, baseChangeAction E' ρ (η (ι w)) = 1) :
+    (D.baseChange E').restrict ι hι f hf hρ =
+      (D.restrict ι hι f hf fun w ↦ orderOf_eq_one_iff.mp <| by
+        rw [← orderOf_baseChangeAction (algebraMap E E').injective, hρ,
+          orderOf_one]).baseChange E' := by
   refine GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) ?_
   · rw [restrict_φ_apply, cocycle_baseChange_apply, GroupWeilDeligneParameter.baseChange_φ,
       MonoidHom.comp_apply, restrict_φ_apply]
@@ -382,11 +384,13 @@ def baseChangeAdjointCompIso :
       _root_.map_smul]
     rw [adjointComp_r_apply, adjointComp_r_apply, semidirectAdjoint_toSemidirectHom_baseChange]
   comp_N := TensorProduct.AlgebraTensorModule.ext fun a z ↦ by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      WeilDeligneParameter.baseChange_N, LinearMap.baseChange_tmul, adjointBaseChangeEquiv_tmul,
-      adjointBaseChangeEquiv_tmul, _root_.map_smul, adjointComp_N_apply, adjointComp_N_apply,
-      monodromy_baseChange, ← LieEquiv.map_lie]
-    simp only [← LieAlgebra.ExtendScalars.map_lieHomId_eq_rTensor, LieHom.map_lie]
+    have h : (Algebra.ofId E E').toLinearMap.rTensor _ ⁅D.monodromy, z⁆ =
+        ⁅(Algebra.ofId E E').toLinearMap.rTensor _ D.monodromy,
+          (Algebra.ofId E E').toLinearMap.rTensor _ z⁆ := by
+      simp only [← LieAlgebra.ExtendScalars.map_lieHomId_eq_rTensor, LieHom.map_lie]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, WeilDeligneParameter.baseChange_N,
+      LinearMap.baseChange_tmul, adjointBaseChangeEquiv_tmul, _root_.map_smul]
+    rw [adjointComp_N_apply, adjointComp_N_apply, monodromy_baseChange, h, LieEquiv.map_lie]
 
 variable (E' D) in
 /-- The comparison sends `a ⊗ z` to `a` times the image of `z` in `E' ⊗ 𝔤_{E'}`. -/
@@ -406,10 +410,9 @@ theorem baseChangeAdjointCompIso_symm_tmul (a b : E')
     (D.baseChangeAdjointCompIso E').symm (a ⊗ₜ cotangentDualBaseChangeEquiv E E' H (b ⊗ₜ x)) =
       (b * a) ⊗ₜ (1 ⊗ₜ x) := by
   refine EquivLike.injective (D.baseChangeAdjointCompIso E') ?_
-  rw [WeilDeligneParameter.Iso.apply_symm_apply, baseChangeAdjointCompIso_tmul,
-    LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one, ← _root_.map_smul,
-    TensorProduct.smul_tmul', smul_eq_mul, mul_one, ← LieEquiv.symm_apply_eq,
-    cotangentDualTowerEquiv_symm_tmul, smul_eq_mul]
+  rw [WeilDeligneParameter.Iso.apply_symm_apply, baseChangeAdjointCompIso_tmul, ← _root_.map_smul,
+    ← LieEquiv.symm_apply_eq, cotangentDualTowerEquiv_symm_tmul]
+  simp [TensorProduct.smul_tmul']
 
 /-- **Purity of the adjoint composite is invariant under scalar extension.** This is the condition
 that is relevant for a group with a central torus. -/
