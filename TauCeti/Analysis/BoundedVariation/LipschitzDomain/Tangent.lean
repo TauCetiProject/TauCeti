@@ -8,11 +8,10 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Basic
+import TauCeti.Analysis.BoundedVariation.HausdorffMeasure
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Perimeter
 import TauCeti.Analysis.BoundedVariation.Rectifiable
 import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
-import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 
 /-!
 # Tangent planes of Lipschitz boundaries
@@ -50,25 +49,14 @@ theorem ae_norm_outerNormal_eq_one_and_approximateTangentPlane_eq (hΩ : Ω.IsLi
         (ℝ ∙ outerNormal volume ⊤ Ω x)ᗮ := by
   have h : frontier Ω =ᵐ[μHE[finrank ℝ V - 1]] reducedBoundary volume ⊤ Ω := by
     simpa using hΩ.frontier_inter_ae_eq_reducedBoundary (μ := volume) ⊤
-  have : IsFiniteMeasureOnCompacts (μHE[finrank ℝ V - 1].restrict (frontier Ω)) := by
+  rw [Measure.restrict_congr_set h]
+  have : IsFiniteMeasureOnCompacts
+      (μHE[finrank ℝ V - 1].restrict (reducedBoundary volume ⊤ Ω)) := by
     refine ⟨fun K hK ↦ ?_⟩
     rw [Measure.restrict_apply hK.measurableSet, inter_comm]
-    exact hΩ.euclideanHausdorffMeasure_frontier_inter_lt_top hK
-  rw [ae_restrict_iff' isClosed_frontier.measurableSet]
-  have huniq := hΩ.countablyRectifiable_frontier.ae_existsUnique_isApproximateTangentPlane
-    isClosed_frontier.measurableSet.nullMeasurableSet
-  filter_upwards [h.mem_iff, huniq] with x hx hu hxΩ
-  have hxR := hx.mp hxΩ
-  refine ⟨norm_outerNormal hxR, ?_⟩
-  by_cases hn : 2 ≤ finrank ℝ V
-  · have hp := (IsApproximateTangentPlane.congr_ae h).mpr
-      (isApproximateTangentPlane_reducedBoundary hn hxR)
-    exact hp.approximateTangentPlane_eq fun _ hq ↦ (hu hxΩ).unique hq hp
-  · have hν : outerNormal volume ⊤ Ω x ≠ 0 :=
-      norm_ne_zero_iff.mp ((norm_outerNormal hxR).trans_ne one_ne_zero)
-    rw [show finrank ℝ V - 1 = 0 by omega, approximateTangentPlane_zero, eq_comm,
-      ← Submodule.finrank_eq_zero,
-      Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one hν]
-    omega
+    exact euclideanHausdorffMeasure_reducedBoundary_inter_lt_top hK (subset_univ K)
+  filter_upwards [ae_restrict_mem measurableSet_reducedBoundary,
+    ae_approximateTangentPlane_reducedBoundary] with x hx hp
+  exact ⟨norm_outerNormal hx, (approximateTangentPlane_congr_ae h x).trans hp⟩
 
 end Set.IsLipschitzDomain

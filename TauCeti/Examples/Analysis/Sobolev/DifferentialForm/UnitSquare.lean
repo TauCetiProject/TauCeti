@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.DifferentialForm.TangentialTrace
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Examples.Planar
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
-import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Submodule
 
 /-!
 # Tangential trace on the unit square
@@ -35,10 +34,13 @@ private theorem tangentialTrace_openUnitSquare_of_eventuallyEq {x ν : E} (hν :
   have hd : finrank ℝ (ℝ ∙ ν)ᗮ = 1 := by
     rw [Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one hν,
       (WithLp.linearEquiv 2 ℝ (ℝ × ℝ)).finrank_eq, finrank_prod, finrank_self]
-  have hp := (ℝ ∙ ν)ᗮ.approximateTangentProjection_eq
-    (Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hx)
+  have hp := (ℝ ∙ ν)ᗮ.ofCovector_tangentialTrace_eq
+    (Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hx) (fun _ ↦ Covector.ofVector E e₂)
   rw [hd] at hp
-  rw [tangentialTrace_ofVector, approximateTangentProjection_congr_nhds h, hp]
+  apply Covector.ext
+  rw [tangentialTrace_congr_nhds 1 h, hp]
+  ext v
+  simp [Submodule.inner_starProjection_left_eq_right]
 
 /-- On the left edge of the unit square the tangential trace of `dy` is `dy`. -/
 theorem tangentialTrace_openUnitSquare_left {x : E} (hx : x.fst = 0) (hy : x.snd ∈ Ioo 0 1) :

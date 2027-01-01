@@ -9,7 +9,8 @@ public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Basic
 public import TauCeti.Analysis.InnerProductSpace.Covector
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.InnerProductSpace.AlternatingForm.Projection
-import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Field
+import TauCeti.Analysis.Normed.Module.Alternating.Basic
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Submodule
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
@@ -28,7 +29,7 @@ contractive and preserves surface Lᵖ membership.
 public noncomputable section
 
 open MeasureTheory Module TauCeti
-open scoped ENNReal RealInnerProductSpace
+open scoped ENNReal RealInnerProductSpace Topology
 
 namespace Set
 
@@ -52,6 +53,38 @@ variable (S : Set V) (d : ℕ)
 theorem ofCovector_tangentialTrace (u : V → Covector V k) (x : V) :
     (S.tangentialTrace d u x).ofCovector =
       (u x).ofCovector.compContinuousLinearMap (approximateTangentProjection d S x) := (rfl)
+
+/-- The trace at a point depends only on the germ of the surface there. -/
+theorem tangentialTrace_congr_nhds {S T : Set V} {x : V} (h : S =ᶠ[𝓝 x] T)
+    (u : V → Covector V k) :
+    S.tangentialTrace d u x = T.tangentialTrace d u x := by
+  apply Covector.ext
+  rw [ofCovector_tangentialTrace, ofCovector_tangentialTrace,
+    approximateTangentProjection_congr_nhds h]
+
+/-- Changing the surface by a surface-null set preserves the trace at every point. -/
+theorem tangentialTrace_congr_ae_set {S T : Set V} {d : ℕ} (h : S =ᵐ[μHE[d]] T)
+    (u : V → Covector V k) :
+    S.tangentialTrace d u = T.tangentialTrace d u := by
+  funext x
+  apply Covector.ext
+  rw [ofCovector_tangentialTrace, ofCovector_tangentialTrace,
+    approximateTangentProjection_congr_ae h]
+
+/-- Almost everywhere equal forms have almost everywhere equal traces, in particular for
+surface measure restricted to `S`. -/
+theorem tangentialTrace_congr_ae_fun {μ : Measure V} {u v : V → Covector V k}
+    (h : u =ᵐ[μ] v) : S.tangentialTrace d u =ᵐ[μ] S.tangentialTrace d v := by
+  filter_upwards [h] with x hx
+  apply Covector.ext
+  rw [ofCovector_tangentialTrace, ofCovector_tangentialTrace, hx]
+
+/-- On a subspace the trace is pullback along its orthogonal projection. -/
+theorem _root_.Submodule.ofCovector_tangentialTrace_eq (P : Submodule ℝ V) {x : V}
+    (hx : x ∈ P) (u : V → Covector V k) :
+    ((P : Set V).tangentialTrace (finrank ℝ P) u x).ofCovector =
+      (u x).ofCovector.compContinuousLinearMap P.starProjection := by
+  rw [ofCovector_tangentialTrace, P.approximateTangentProjection_eq hx]
 
 /-- On tangent vectors the trace evaluates to the original form. -/
 theorem tangentialTrace_apply_of_mem (u : V → Covector V k) {x : V} {v : Fin k → V}
@@ -146,11 +179,9 @@ theorem aestronglyMeasurable_tangentialTrace (hS : CountablyRectifiable d S)
     AEStronglyMeasurable (S.tangentialTrace d u) (μHE[d].restrict S) := by
   let e := Covector.ofCovectorL V k
   have hc : Continuous (fun p : (V →L[ℝ] V) × Covector V k ↦
-      e.symm (ContinuousAlternatingMap.compContinuousLinearMapCLM p.1 (e p.2))) :=
+      e.symm ((e p.2).compContinuousLinearMap p.1)) :=
     e.symm.continuous.comp
-      ((ContinuousAlternatingMap.continuous_compContinuousLinearMapCLM.comp
-        continuous_fst).clm_apply
-        (e.continuous.comp continuous_snd))
+      ((e.continuous.comp continuous_snd).compContinuousLinearMap continuous_fst)
   refine (hc.comp_aestronglyMeasurable
     ((hS.aemeasurable_approximateTangentProjection hm).aestronglyMeasurable.prodMk hu)).congr ?_
   filter_upwards with x

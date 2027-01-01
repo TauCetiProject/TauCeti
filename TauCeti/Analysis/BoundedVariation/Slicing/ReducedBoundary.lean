@@ -20,7 +20,7 @@ import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 /-!
 # Lines parallel to a direction meet the reduced boundary transversally
 
-Let `E` be a real inner product space of dimension `n ≥ 2`, `Ω ⊆ E` open, and `s` a set of finite
+Let `E` be a real inner product space of dimension `n`, `Ω ⊆ E` open, and `s` a set of finite
 perimeter in `Ω`, with reduced boundary `∂*s` (`TauCeti.reducedBoundary volume Ω s`) and
 measure-theoretic outer normal `ν_s` (`TauCeti.outerNormal volume Ω s`). Fix a unit vector `e`.
 Every point of `E` is `y + t • e` for a unique `y ∈ (ℝ ∙ e)ᗮ` and `t : ℝ`, and the line through
@@ -57,7 +57,7 @@ The proof applies the tangential area formula on countably rectifiable sets
 (`LocallyLipschitzOn.lintegral_tangentialJacobian_mul_eq_lintegral_tsum`) to the orthogonal
 projection onto `(ℝ ∙ e)ᗮ`. De Giorgi's theorem makes `∂*s` countably `(n - 1)`-rectifiable
 (`TauCeti.countablyRectifiable_reducedBoundary`) with approximate tangent plane `(ℝ ∙ ν_s)ᗮ`
-(`TauCeti.isApproximateTangentPlane_reducedBoundary`), so the tangential Jacobian of the
+(`TauCeti.ae_approximateTangentPlane_reducedBoundary`), so the tangential Jacobian of the
 projection is the Jacobian of the projection between the hyperplanes `(ℝ ∙ ν_s)ᗮ` and
 `(ℝ ∙ e)ᗮ`, which is `|⟪ν_s, e⟫|` (`LinearMap.normDet_domRestrict_orthogonalProjectionOnto`). The
 fibre of the projection over `y` is the line through `y` parallel to `e`, and on the hyperplane
@@ -89,22 +89,23 @@ private theorem isFiniteMeasure_restrict_reducedBoundary (hP : perimeter volume 
   isFiniteMeasure_restrict.2
     (ne_top_of_le_ne_top hP euclideanHausdorffMeasure_reducedBoundary_le_perimeter)
 
-/-- **The tangential Jacobian of the projection onto a hyperplane along the reduced boundary.** In
-dimension `n ≥ 2`, at `Hⁿ⁻¹`-almost every point `x` of the reduced boundary of a set of finite
-perimeter, the orthogonal projection onto `(ℝ ∙ e)ᗮ` has tangential Jacobian `|⟪ν_s x, e⟫|` along
+/-- **The tangential Jacobian of the projection onto a hyperplane along the reduced boundary.**
+At `Hⁿ⁻¹`-almost every point `x` of a reduced boundary with locally finite surface measure,
+the orthogonal projection onto `(ℝ ∙ e)ᗮ` has tangential Jacobian `|⟪ν_s x, e⟫|` along
 `∂*s`. -/
 theorem ae_tangentialJacobian_orthogonalProjectionOnto_reducedBoundary
-    (hn : 2 ≤ finrank ℝ E) (hP : perimeter volume Ω s ≠ ∞) {e : E} (he : ‖e‖ = 1) :
+    [IsLocallyFiniteMeasure (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s))]
+    {e : E} (he : ‖e‖ = 1) :
     ∀ᵐ x ∂μHE[finrank ℝ E - 1], x ∈ reducedBoundary volume Ω s →
       tangentialJacobian (finrank ℝ E - 1) (reducedBoundary volume Ω s)
         (ℝ ∙ e)ᗮ.orthogonalProjectionOnto x = |⟪outerNormal volume Ω s x, e⟫| := by
-  have := isFiniteMeasure_restrict_reducedBoundary hP
-  filter_upwards [(countablyRectifiable_reducedBoundary (μ := volume) (Ω := Ω) (s := s)
+  have hp := ae_approximateTangentPlane_reducedBoundary (Ω := Ω) (s := s)
+  rw [ae_restrict_iff' measurableSet_reducedBoundary] at hp
+  filter_upwards [hp, (countablyRectifiable_reducedBoundary (μ := volume) (Ω := Ω) (s := s)
     ).ae_existsUnique_isApproximateTangentPlane
-    measurableSet_reducedBoundary.nullMeasurableSet] with x hu hx
-  have hT := isApproximateTangentPlane_reducedBoundary hn hx
+    measurableSet_reducedBoundary.nullMeasurableSet] with x hT hu hx
   rw [(ℝ ∙ e)ᗮ.orthogonalProjectionOnto.hasFDerivAt.hasFDerivWithinAt.tangentialJacobian_eq
-      (hu hx), hT.approximateTangentPlane_eq fun Q hQ => (hu hx).unique hQ hT,
+      (hu hx), hT hx,
     LinearMap.normDet_domRestrict_orthogonalProjectionOnto (norm_outerNormal hx) he]
 
 /-- The tangential area formula for the projection onto `(ℝ ∙ e)ᗮ` along `∂*s`, with the fibres
@@ -146,12 +147,12 @@ theorem aemeasurable_tsum_lineSection_reducedBoundary (hP : perimeter volume Ω 
       volume :=
   (aemeasurable_tsum_and_setLIntegral_eq_lintegral_tsum hP he hw).1
 
-/-- **The area formula for the projection of the reduced boundary onto a hyperplane.** In
-dimension `n ≥ 2`, for a set `s` of finite perimeter in `Ω`, a unit vector `e` and an a.e.
+/-- **The area formula for the projection of the reduced boundary onto a hyperplane.**
+For a set `s` of finite perimeter in `Ω`, a unit vector `e` and an a.e.
 measurable weight `w ≥ 0` on `∂*s`,
 
 `∫_{∂*s} |⟪ν_s, e⟫| w dHⁿ⁻¹ = ∫_{(ℝ ∙ e)ᗮ} ∑_{t : y + t • e ∈ ∂*s} w (y + t • e) dy`. -/
-theorem setLIntegral_abs_inner_outerNormal_mul_eq_lintegral_tsum (hn : 2 ≤ finrank ℝ E)
+theorem setLIntegral_abs_inner_outerNormal_mul_eq_lintegral_tsum
     (hP : perimeter volume Ω s ≠ ∞) {e : E} (he : ‖e‖ = 1) {w : E → ℝ≥0∞}
     (hw : AEMeasurable w (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s))) :
     ∫⁻ x in reducedBoundary volume Ω s,
@@ -161,40 +162,42 @@ theorem setLIntegral_abs_inner_outerNormal_mul_eq_lintegral_tsum (hn : 2 ≤ fin
   rw [← (aemeasurable_tsum_and_setLIntegral_eq_lintegral_tsum hP (ne_zero_of_norm_ne_zero
     (he ▸ one_ne_zero)) hw).2]
   refine setLIntegral_congr_fun_ae measurableSet_reducedBoundary ?_
-  filter_upwards [ae_tangentialJacobian_orthogonalProjectionOnto_reducedBoundary hn hP he]
+  have := isFiniteMeasure_restrict_reducedBoundary hP
+  filter_upwards [ae_tangentialJacobian_orthogonalProjectionOnto_reducedBoundary
+    (Ω := Ω) (s := s) he]
     with x hx hxs
   rw [hx hxs]
 
-/-- **Counting the intersections of lines with the reduced boundary.** In dimension `n ≥ 2`, for a
-set `s` of finite perimeter in `Ω` and a unit vector `e`, the number of points in which the line
-through `y` parallel to `e` meets `∂*s` integrates over `(ℝ ∙ e)ᗮ` to
+/-- **Counting the intersections of lines with the reduced boundary.**
+For a set `s` of finite perimeter in `Ω` and a unit vector `e`, the number of points in which the
+line through `y` parallel to `e` meets `∂*s` integrates over `(ℝ ∙ e)ᗮ` to
 `∫_{∂*s} |⟪ν_s, e⟫| dHⁿ⁻¹`. -/
-theorem setLIntegral_abs_inner_outerNormal_eq_lintegral_encard (hn : 2 ≤ finrank ℝ E)
+theorem setLIntegral_abs_inner_outerNormal_eq_lintegral_encard
     (hP : perimeter volume Ω s ≠ ∞) {e : E} (he : ‖e‖ = 1) :
     ∫⁻ x in reducedBoundary volume Ω s,
         ENNReal.ofReal |⟪outerNormal volume Ω s x, e⟫| ∂μHE[finrank ℝ E - 1] =
       ∫⁻ y : (ℝ ∙ e)ᗮ, {t : ℝ | (y : E) + t • e ∈ reducedBoundary volume Ω s}.encard := by
   simpa only [Pi.one_apply, mul_one, ENNReal.tsum_set_one] using
-    setLIntegral_abs_inner_outerNormal_mul_eq_lintegral_tsum hn hP he (w := 1) aemeasurable_const
+    setLIntegral_abs_inner_outerNormal_mul_eq_lintegral_tsum hP he (w := 1) aemeasurable_const
 
-/-- In dimension `n ≥ 2`, the number of points in which the lines parallel to a unit vector `e`
+/-- The number of points in which the lines parallel to a unit vector `e`
 meet the reduced boundary of a set `s` integrates over `(ℝ ∙ e)ᗮ` to at most the perimeter of `s`
 in `Ω`. -/
-theorem lintegral_encard_lineSection_reducedBoundary_le_perimeter (hn : 2 ≤ finrank ℝ E)
+theorem lintegral_encard_lineSection_reducedBoundary_le_perimeter
     (hP : perimeter volume Ω s ≠ ∞) {e : E} (he : ‖e‖ = 1) :
     ∫⁻ y : (ℝ ∙ e)ᗮ, {t : ℝ | (y : E) + t • e ∈ reducedBoundary volume Ω s}.encard ≤
       perimeter volume Ω s := by
-  rw [← setLIntegral_abs_inner_outerNormal_eq_lintegral_encard hn hP he]
+  rw [← setLIntegral_abs_inner_outerNormal_eq_lintegral_encard hP he]
   refine (setLIntegral_mono' measurableSet_reducedBoundary fun x hx => ?_).trans
     ((setLIntegral_one _).trans_le euclideanHausdorffMeasure_reducedBoundary_le_perimeter)
   refine ENNReal.ofReal_le_one.2 ((abs_real_inner_le_norm _ _).trans ?_)
   rw [norm_outerNormal hx, he, one_mul]
 
-/-- **Almost every line meets the reduced boundary transversally.** In dimension `n ≥ 2`, for a
-set `s` of finite perimeter in `Ω` and a unit vector `e`, for almost every `y ∈ (ℝ ∙ e)ᗮ` the outer
-normal is not orthogonal to `e` at any point in which the line through `y` parallel to `e` meets
-`∂*s`. -/
-theorem ae_inner_outerNormal_add_smul_ne_zero (hn : 2 ≤ finrank ℝ E)
+/-- **Almost every line meets the reduced boundary transversally.**
+For a set `s` of finite perimeter in `Ω` and a unit vector `e`, for almost every `y ∈ (ℝ ∙ e)ᗮ` the
+outer normal is not orthogonal to `e` at any point in which the line through `y` parallel to `e`
+meets `∂*s`. -/
+theorem ae_inner_outerNormal_add_smul_ne_zero
     (hP : perimeter volume Ω s ≠ ∞) {e : E} (he : ‖e‖ = 1) :
     ∀ᵐ y : (ℝ ∙ e)ᗮ, ∀ t : ℝ, (y : E) + t • e ∈ reducedBoundary volume Ω s →
       ⟪outerNormal volume Ω s ((y : E) + t • e), e⟫ ≠ 0 := by
@@ -204,7 +207,7 @@ theorem ae_inner_outerNormal_add_smul_ne_zero (hn : 2 ≤ finrank ℝ E)
   have hw : AEMeasurable (Z.indicator (1 : E → ℝ≥0∞))
       (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s)) :=
     (measurable_one.indicator hZ).aemeasurable
-  have h0 := setLIntegral_abs_inner_outerNormal_mul_eq_lintegral_tsum hn hP he hw
+  have h0 := setLIntegral_abs_inner_outerNormal_mul_eq_lintegral_tsum hP he hw
   -- The weight vanishes where `|⟪ν_s, e⟫|` does not, so the left side of the area formula is `0`.
   have hzero (x : E) : ENNReal.ofReal |⟪outerNormal volume Ω s x, e⟫| * Z.indicator 1 x = 0 := by
     by_cases hx : ⟪outerNormal volume Ω s x, e⟫ = 0 <;> simp [Z, hx]
@@ -214,12 +217,12 @@ theorem ae_inner_outerNormal_add_smul_ne_zero (hn : 2 ≤ finrank ℝ E)
   filter_upwards [h0] with y hy t ht
   simpa [Z] using tsum_eq_zero_iff.1 hy ⟨t, ht⟩
 
-/-- **Reciprocal cosines integrate to the transversal area.** In dimension `n ≥ 2`, for a set `s`
-of finite perimeter in `Ω`, a unit vector `e` and a measurable set `G ⊆ (ℝ ∙ e)ᗮ`, summing
-`|⟪ν_s, e⟫|⁻¹` over the points in which the line through `y` parallel to `e` meets `∂*s` and
+/-- **Reciprocal cosines integrate to the transversal area.**
+For a set `s` of finite perimeter in `Ω`, a unit vector `e` and a measurable set `G ⊆ (ℝ ∙ e)ᗮ`,
+summing `|⟪ν_s, e⟫|⁻¹` over the points in which the line through `y` parallel to `e` meets `∂*s` and
 integrating over `y ∈ G` gives the `Hⁿ⁻¹`-measure of the part of `∂*s` above `G` at which `ν_s` is
 not orthogonal to `e`. -/
-theorem setLIntegral_tsum_inv_abs_inner_outerNormal_eq (hn : 2 ≤ finrank ℝ E)
+theorem setLIntegral_tsum_inv_abs_inner_outerNormal_eq
     (hP : perimeter volume Ω s ≠ ∞) {e : E} (he : ‖e‖ = 1) {G : Set (ℝ ∙ e)ᗮ}
     (hG : MeasurableSet G) :
     ∫⁻ y in G, ∑' t : {t : ℝ | (y : E) + t • e ∈ reducedBoundary volume Ω s},
@@ -247,7 +250,7 @@ theorem setLIntegral_tsum_inv_abs_inner_outerNormal_eq (hn : 2 ≤ finrank ℝ E
       · simp [T, hx, hcx, ENNReal.mul_inv_cancel]
     · simp [T, hx]
   -- On the right, every point of the line through `y` projects to `y`.
-  have h := setLIntegral_abs_inner_outerNormal_mul_eq_lintegral_tsum hn hP he hw.aemeasurable
+  have h := setLIntegral_abs_inner_outerNormal_mul_eq_lintegral_tsum hP he hw.aemeasurable
   simp only [hleft, Submodule.orthogonalProjectionOnto_add_smul, ENNReal.tsum_mul_left] at h
   rw [lintegral_indicator_one hT, Measure.restrict_apply hT] at h
   have hset : reducedBoundary volume Ω s ∩ (ℝ ∙ e)ᗮ.orthogonalProjectionOnto ⁻¹' G ∩

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.BoundedVariation.Dilation
 import TauCeti.Analysis.BoundedVariation.Hyperplane
+import TauCeti.Analysis.BoundedVariation.Rectifiable
 import TauCeti.Analysis.BoundedVariation.ReducedBoundary.LowDimension
 import TauCeti.Analysis.Convex.Cone.InfDist
 import TauCeti.Geometry.Euclidean.Volume.Measure
@@ -231,6 +232,28 @@ theorem isApproximateTangentPlane_reducedBoundary (hn : 2 ≤ finrank ℝ E)
   simp_rw [inter_comm (reducedBoundary volume Ω s), heq]
   rw [hd.limsup_eq]
   exact zero_lt_one
+
+/-- Almost everywhere on a reduced boundary with locally finite surface measure, the canonical
+approximate tangent plane is the orthogonal complement of the outer normal. In dimension one
+this is the zero plane. -/
+theorem ae_approximateTangentPlane_reducedBoundary
+    [IsLocallyFiniteMeasure (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s))] :
+    ∀ᵐ x ∂μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s),
+      approximateTangentPlane (finrank ℝ E - 1) (reducedBoundary volume Ω s) x =
+        (ℝ ∙ outerNormal volume Ω s x)ᗮ := by
+  rw [ae_restrict_iff' measurableSet_reducedBoundary]
+  filter_upwards [(countablyRectifiable_reducedBoundary (μ := volume) (Ω := Ω) (s := s)
+    ).ae_existsUnique_isApproximateTangentPlane
+    measurableSet_reducedBoundary.nullMeasurableSet] with x hu hx
+  by_cases hn : 2 ≤ finrank ℝ E
+  · have hp := isApproximateTangentPlane_reducedBoundary hn hx
+    exact hp.approximateTangentPlane_eq fun _ hq ↦ (hu hx).unique hq hp
+  · have hν : outerNormal volume Ω s x ≠ 0 :=
+      norm_ne_zero_iff.mp ((norm_outerNormal hx).trans_ne one_ne_zero)
+    rw [show finrank ℝ E - 1 = 0 by omega, approximateTangentPlane_zero, eq_comm,
+      ← Submodule.finrank_eq_zero,
+      Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one hν]
+    omega
 
 /-! ### The approximate tangent space of the perimeter measure -/
 

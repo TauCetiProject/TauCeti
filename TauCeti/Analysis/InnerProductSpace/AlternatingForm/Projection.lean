@@ -47,6 +47,29 @@ end ContinuousAlternatingMap
 
 variable [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
+variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
+
+/-- Pulling a form back along a linear map acts on its representing multivector by the
+exterior power of the adjoint. -/
+theorem ContinuousLinearMap.alternatingFormEquiv_symm_compContinuousLinearMap
+    (A : V →L[ℝ] W) (α : W [⋀^Fin k]→L[ℝ] ℝ) :
+    (alternatingFormEquiv V k).symm (α.compContinuousLinearMap A) =
+      exteriorPower.map k A.toLinearMap.adjoint ((alternatingFormEquiv W k).symm α) := by
+  apply (alternatingFormEquiv V k).injective
+  ext v
+  simp [alternatingFormEquiv_apply, ← exteriorPower.adjoint_map, LinearMap.adjoint_inner_left,
+    exteriorPower.map_apply_ιMulti, inner_alternatingFormEquiv_symm_ιMulti]
+
+/-- The Gram adjoint of pullback along a linear map is pullback along its adjoint. -/
+theorem ContinuousLinearMap.alternatingFormInner_compContinuousLinearMap
+    (A : V →L[ℝ] W) (α : W [⋀^Fin k]→L[ℝ] ℝ) (β : V [⋀^Fin k]→L[ℝ] ℝ) :
+    alternatingFormInner V k (α.compContinuousLinearMap A) β =
+      alternatingFormInner W k α
+        (β.compContinuousLinearMap A.toLinearMap.adjoint.toContinuousLinearMap) := by
+  simp only [alternatingFormInner_apply, alternatingFormEquiv_symm_compContinuousLinearMap,
+    LinearMap.coe_toContinuousLinearMap, LinearMap.adjoint_adjoint]
+  rw [← exteriorPower.adjoint_map, LinearMap.adjoint_inner_left]
+
 /-- Precomposition by a symmetric operator in all slots is symmetric for the Gram inner
 product of alternating forms. -/
 theorem LinearMap.IsSymmetric.alternatingFormInner_compContinuousLinearMap {A : V →L[ℝ] V}
@@ -54,16 +77,8 @@ theorem LinearMap.IsSymmetric.alternatingFormInner_compContinuousLinearMap {A : 
     (α β : V [⋀^Fin k]→L[ℝ] ℝ) :
     alternatingFormInner V k (α.compContinuousLinearMap A) β =
       alternatingFormInner V k α (β.compContinuousLinearMap A) := by
-  have hs := hA.exteriorPower_map k
-  have h (γ : V [⋀^Fin k]→L[ℝ] ℝ) :
-      (alternatingFormEquiv V k).symm (γ.compContinuousLinearMap A) =
-        exteriorPower.map k A.toLinearMap ((alternatingFormEquiv V k).symm γ) := by
-    apply (alternatingFormEquiv V k).injective
-    ext v
-    rw [LinearEquiv.apply_symm_apply, alternatingFormEquiv_apply, hs,
-      exteriorPower.map_apply_ιMulti, inner_alternatingFormEquiv_symm_ιMulti]
-    simp
-  rw [alternatingFormInner_apply, alternatingFormInner_apply, h, h, hs]
+  rw [A.alternatingFormInner_compContinuousLinearMap,
+    (LinearMap.toContinuousLinearMap_eq_iff_eq_toLinearMap _ A).mpr hA.adjoint_eq]
 
 namespace TauCeti
 
