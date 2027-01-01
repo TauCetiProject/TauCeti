@@ -98,7 +98,7 @@ private theorem isCompact_levelSet [∀ v : HeightOneSpectrum R, Finite (R ⧸ v
       (Units.mk0 (m : ℚ) (by exact_mod_cast hm))
   have htinv : ((t⁻¹ : (FiniteAdeleRing R ℚ)ˣ) : FiniteAdeleRing R ℚ) =
       algebraMap ℚ (FiniteAdeleRing R ℚ) (m : ℚ)⁻¹ := by
-    rw [Units.coe_map_inv, Units.val_inv_eq_inv_val, Units.val_mk0, MonoidHom.coe_coe]
+    rw [Units.coe_map_inv, Units.val_inv_eq_inv_val, Units.val_mk0, MonoidHom.coe_ofClass]
   have ht : {b | algebraMap ℚ (FiniteAdeleRing R ℚ) (m : ℚ)⁻¹ * b ∈ integralAdeles R ℚ} =
       finiteAdelicIdeal (toFractionalIdeal t) := by
     rw [t.coe_finiteAdelicIdeal_eq_preimage rfl, htinv]
@@ -229,13 +229,14 @@ theorem exists_rat_add_mem_Ico_and_mem_span {M : ℕ} (hM : M ≠ 0) (x : ℝ)
   obtain ⟨q, hq, -⟩ := existsUnique_sub_algebraMap_mem_ratFundamentalDomain
     (by exact_mod_cast Nat.pos_of_ne_zero hM : (0 : ℤ) < M) (AdeleRing.ratEquiv.symm (x, η))
   rw [sub_algebraMap_mem_ratFundamentalDomain_iff, ← AdeleRing.ratEquiv_fst,
-    ← AdeleRing.ratEquiv_snd, RingEquiv.apply_symm_apply, Int.cast_natCast, Int.cast_natCast] at hq
+    ← AdeleRing.ratEquiv_snd, RingEquiv.apply_symm_apply, Int.cast_natCast, Int.cast_natCast,
+    map_mul, ← mul_sub] at hq
   refine ⟨-q, by simpa [sub_eq_add_neg] using hq.1, M * ⟨_, hq.2⟩,
     Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _), ?_⟩
   have hMM : (M : FiniteAdeleRing ℤ ℚ) * algebraMap ℚ (FiniteAdeleRing ℤ ℚ) (M : ℚ)⁻¹ = 1 := by
     rw [← map_natCast (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)), ← map_mul,
       mul_inv_cancel₀ (Nat.cast_ne_zero.2 hM), map_one]
-  push_cast
-  rw [map_mul, ← mul_sub, ← mul_assoc, hMM, one_mul, map_neg, sub_eq_add_neg]
+  simp only [Subalgebra.coe_mul, SubringClass.coe_natCast]
+  rw [← mul_assoc, hMM, one_mul, map_neg, sub_eq_add_neg]
 
 end TauCeti.GlobalNumberFields

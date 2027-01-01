@@ -143,8 +143,10 @@ instance compactSpace_unipotentRadical_quotient :
   obtain ⟨a, rfl⟩ := finTwoContinuousMulEquiv.surjective u
   obtain ⟨q, hq, -⟩ := existsUnique_sub_algebraMap_mem_ratFundamentalDomain one_pos a.toAdd
   simp only [mem_ratFundamentalDomain_iff, Int.cast_one, inv_one, map_one, one_mul] at hq
-  refine Set.mem_mul.2
-    ⟨_, finTwoContinuousMulEquiv_mem_subgroupOf_range_ofRat_iff.2 ⟨q, rfl⟩, _, Set.mem_image_of_mem _
+  have hqN : finTwoContinuousMulEquiv (.ofAdd (algebraMap ℚ (AdeleRing ℤ ℚ) q)) ∈
+      ofRat.range.subgroupOf unipotentRadical :=
+    finTwoContinuousMulEquiv_mem_subgroupOf_range_ofRat_iff.2 ⟨q, rfl⟩
+  refine Set.mem_mul.2 ⟨_, hqN, _, Set.mem_image_of_mem _
     ⟨_, ⟨?_, ?_⟩, AdeleRing.ratEquiv.symm_apply_apply (a.toAdd - algebraMap ℚ (AdeleRing ℤ ℚ) q)⟩,
       ?_⟩
   · rw [AdeleRing.ratEquiv_fst]

@@ -322,7 +322,7 @@ theorem IsFundamentalDomain.of_existsUnique_inv_mul {A α : Type*} [Group α] [M
     obtain ⟨y, hy⟩ := (hS _).1 (inv_mem hg)
     obtain rfl := hxu y (by
       simpa only [hy, inv_inv, Subgroup.mk_smul, smul_eq_mul] using hga)
-    exact Subtype.ext (eq_inv_of_eq_inv hy)
+    exact Subtype.ext (inv_eq_iff_eq_inv.2 hy).symm
 
 /-- **A set meeting every coset exactly once is a fundamental domain.** In a commutative group
 `α`, a null-measurable set `s` containing exactly one quotient `a / φ x` of every point `a` by
