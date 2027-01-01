@@ -433,7 +433,7 @@ theorem isIntegral_map_baseChange (f : M →ₗ[R] N) {J : Subalgebra R (Symmetr
   let φ : J.map (map R f) →+* J'.map (map S (f.baseChange S)) :=
     (ψ.comp (J.map (map R f)).val.toRingHom).codRestrict _ <| by
       rintro ⟨_, p, hp, rfl⟩
-      exact ⟨_, hJ p hp, f.map_baseChange_scalarTensorBialgEquiv _⟩
+      exact ⟨_, hJ p hp, by simp [hψ]⟩
   refine isIntegral_of_span_eq_top _ (s := Set.range (TensorProduct.mk R S N 1)) ?_ ?_
   · rw [← Submodule.baseChange_top (R := R), Submodule.baseChange_eq_span, Submodule.map_top,
       LinearMap.coe_range]

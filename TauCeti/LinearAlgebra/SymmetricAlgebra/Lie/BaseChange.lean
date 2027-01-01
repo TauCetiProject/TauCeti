@@ -63,6 +63,7 @@ variable [LieRing L] [LieAlgebra R L] [LieRingModule L M] [LieModule R L M]
 
 /-- **Equivariance**: the isomorphism `A ⊗ S(M) ≃ S(A ⊗ M)` intertwines the action of `a ⊗ y` on
 `S(A ⊗ M)` with `a` times the extension of scalars of the action of `y : L` on `S(M)`. -/
+@[simp]
 theorem lieModuleDerivation_scalarTensorBialgEquiv (a : A) (y : L)
     (z : A ⊗[R] _root_.SymmetricAlgebra R M) :
     lieModuleDerivation A (A ⊗[R] L) (A ⊗[R] M) (a ⊗ₜ[R] y)
@@ -72,8 +73,8 @@ theorem lieModuleDerivation_scalarTensorBialgEquiv (a : A) (y : L)
   let e : A ⊗[R] _root_.SymmetricAlgebra R M ≃ₐ[A] _root_.SymmetricAlgebra A (A ⊗[R] M) :=
     (scalarTensorBialgEquiv (k := R) (K := A)).toAlgEquiv
   have he (z) : scalarTensorBialgEquiv (k := R) (K := A) z = e z := by simp [e]
-  have hι (b : A) (m : M) : e (b ⊗ₜ ι R M m) = ι A (A ⊗[R] M) (b ⊗ₜ m) :=
-    scalarTensorBialgEquiv_tmul_ι b m
+  have hι (b : A) (m : M) : e (b ⊗ₜ ι R M m) = ι A (A ⊗[R] M) (b ⊗ₜ m) := by
+    rw [← he, scalarTensorBialgEquiv_tmul_ι]
   have h : lieModuleDerivation A (A ⊗[R] L) (A ⊗[R] M) (a ⊗ₜ[R] y) =
       a • ((lieModuleDerivation R L M y).baseChange A).conjAlgEquiv e := by
     refine derivation_ext fun m ↦ ?_

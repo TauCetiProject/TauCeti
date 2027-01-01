@@ -129,6 +129,7 @@ theorem lieHom_injective : Function.Injective (M.lieHom I) := by
 
 /-- `dπ (Ad g X) = π(g) dπ(X) π(g)⁻¹`: the differential `dπ` intertwines the adjoint action of `G`
 with conjugation of matrices. -/
+@[simp]
 theorem lieHom_Ad (g : G) (X : LeftInvariantDerivation I G) :
     M.lieHom I (Lie.Ad (I := I) g X) =
       (M.toGL g : Matrix (Fin M.N) (Fin M.N) ℝ) * M.lieHom I X *

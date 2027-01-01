@@ -303,11 +303,14 @@ theorem scalarTensorBialgEquiv_comp_map {N : Type*} [AddCommMonoid N] [Module R 
 
 /-- The map of symmetric algebras induced by an extension of scalars `S ⊗ f`, read through the
 scalar-extension comparison, is the extension of scalars of the map induced by `f`. -/
+@[simp]
 theorem map_baseChange_scalarTensorBialgEquiv {N : Type*} [AddCommMonoid N] [Module R N]
     (f : M →ₗ[R] N) (z : S ⊗[R] SymmetricAlgebra R M) :
     SymmetricAlgebra.map S (f.baseChange S) (scalarTensorBialgEquiv (k := R) (K := S) z) =
       scalarTensorBialgEquiv (k := R) (K := S)
-        ((SymmetricAlgebra.map R f).toLinearMap.baseChange S z) :=
-  (AlgHom.congr_fun (scalarTensorBialgEquiv_comp_map (S := S) f) z).symm
+        ((SymmetricAlgebra.map R f).toLinearMap.baseChange S z) := by
+  induction z with
+  | tmul s p => simpa using congr($(scalarTensorBialgEquiv_comp_map (S := S) f) (s ⊗ₜ p)).symm
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 end LinearMap

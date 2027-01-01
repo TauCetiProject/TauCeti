@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 public import Mathlib.Algebra.Lie.Killing
 import TauCeti.Geometry.Lie.Adjoint.LieMap
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 /-!
@@ -40,8 +41,8 @@ these conditions. The form `B_θ` is an instance of `LieEquiv.twistedForm`.
 * `TauCeti.Lie.ReductiveCartanDatum`: a Cartan involution datum with a compatible form `B`.
 * `TauCeti.Lie.ReductiveCartanDatum.ofKillingForm`: the datum given by the Killing form, if the Lie
   algebra is semisimple.
-* `TauCeti.Lie.ReductiveCartanDatum.orthogonalProjection`: the orthogonal projection of `𝔤` onto a
-  subspace of `𝔭`, for the form `B`.
+* `TauCeti.Lie.ReductiveCartanDatum.orthogonalProjectionOnto`: the orthogonal projection of `𝔤` onto
+  a subspace of `𝔭`, for the form `B`.
 * `TauCeti.Lie.ReductiveCartanDatum.innerForm`: the form `B_θ (X, Y) = -B (X, dθ Y)`.
 
 ## Main results
@@ -53,8 +54,8 @@ these conditions. The form `B_θ` is an instance of `LieEquiv.twistedForm`.
 * `TauCeti.Lie.ReductiveCartanDatum.posDef_form_restrict`: `B` is an inner product on every subspace
   of `𝔭`.
 * `TauCeti.Lie.ReductiveCartanDatum.form_cartanPProjection` and
-  `TauCeti.Lie.ReductiveCartanDatum.form_orthogonalProjection`: the projections of `𝔤` onto `𝔭` and
-  onto a subspace of `𝔭` do not change the values of `B` against vectors of these subspaces.
+  `TauCeti.Lie.ReductiveCartanDatum.form_orthogonalProjectionOnto`: the projections of `𝔤` onto `𝔭`
+  and onto a subspace of `𝔭` do not change the values of `B` against vectors of these subspaces.
 * `TauCeti.Lie.ReductiveCartanDatum.lieInvariant_form`: `B` is invariant under `ad`.
 * `TauCeti.Lie.ReductiveCartanDatum.ad_mem_selfAdjointSubmodule_innerForm` and
   `TauCeti.Lie.ReductiveCartanDatum.ad_mem_skewAdjointSubmodule_innerForm`: `ad X` is symmetric for
@@ -179,45 +180,46 @@ section OrthogonalProjection
 
 variable {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)}
 
-/-- The orthogonal projection of `𝔤` onto a subspace `𝔞` of `𝔭`, for the form `B` of a reductive
-Cartan datum. It exists because `B` is positive definite on `𝔭`. -/
-def orthogonalProjection (h𝔞 : 𝔞 ≤ D.differential.cartanP) :
-    LeftInvariantDerivation I G →ₗ[ℝ] 𝔞 :=
+variable (h𝔞 : 𝔞 ≤ D.differential.cartanP)
+
+include h𝔞 in
+/-- A subspace `𝔞` of `𝔭` is complementary to its orthogonal for `B`, since `B` is positive definite
+on `𝔞`. -/
+theorem isCompl_orthogonal_form : IsCompl 𝔞 (D.form.orthogonal 𝔞) :=
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  𝔞.projectionOnto (D.form.orthogonal 𝔞)
-    (LinearMap.BilinForm.isCompl_orthogonal_of_restrict_nondegenerate D.isSymm_form.isRefl
-      (LinearMap.BilinForm.posDef_toQuadraticMap_iff_isPosSemidef_and_nondegenerate _
-        (D.isSymm_form.restrict 𝔞) |>.1 (D.posDef_form_restrict h𝔞)).2)
+  LinearMap.BilinForm.isCompl_orthogonal_of_restrict_nondegenerate D.isSymm_form.isRefl
+    (LinearMap.BilinForm.nondegenerate_of_anisotropic _ (D.posDef_form_restrict h𝔞).anisotropic)
 
-variable (h𝔞 : 𝔞 ≤ D.differential.cartanP)
+/-- The orthogonal projection of `𝔤` onto a subspace `𝔞` of `𝔭`, for the form `B` of a reductive
+Cartan datum. It exists because `B` is positive definite on `𝔭`. -/
+def orthogonalProjectionOnto : LeftInvariantDerivation I G →ₗ[ℝ] 𝔞 :=
+  𝔞.projectionOnto (D.form.orthogonal 𝔞) (D.isCompl_orthogonal_form h𝔞)
 
 /-- The orthogonal projection onto `𝔞` is the identity on `𝔞`. -/
 @[simp]
-theorem orthogonalProjection_apply_coe (X : 𝔞) : D.orthogonalProjection h𝔞 X = X :=
+theorem orthogonalProjectionOnto_apply_coe (X : 𝔞) : D.orthogonalProjectionOnto h𝔞 X = X :=
   Submodule.projectionOnto_apply_left _ X
 
 /-- The orthogonal projection onto `𝔞` changes a vector by an element orthogonal to `𝔞`. -/
-theorem sub_orthogonalProjection_mem_orthogonal (X : LeftInvariantDerivation I G) :
-    X - D.orthogonalProjection h𝔞 X ∈ D.form.orthogonal 𝔞 :=
-  Submodule.sub_projection_mem _ X
+theorem sub_orthogonalProjectionOnto_mem_orthogonal (X : LeftInvariantDerivation I G) :
+    X - D.orthogonalProjectionOnto h𝔞 X ∈ D.form.orthogonal 𝔞 := by
+  rw [orthogonalProjectionOnto, ← Submodule.projection_apply]
+  exact Submodule.sub_projection_mem _ X
 
 /-- The orthogonal projection onto `𝔞` vanishes exactly on the vectors orthogonal to `𝔞`. -/
 @[simp]
-theorem orthogonalProjection_apply_eq_zero_iff {X : LeftInvariantDerivation I G} :
-    D.orthogonalProjection h𝔞 X = 0 ↔ X ∈ D.form.orthogonal 𝔞 :=
+theorem orthogonalProjectionOnto_apply_eq_zero_iff {X : LeftInvariantDerivation I G} :
+    D.orthogonalProjectionOnto h𝔞 X = 0 ↔ X ∈ D.form.orthogonal 𝔞 :=
   Submodule.projectionOnto_apply_eq_zero_iff _
 
 /-- The orthogonal projection `r X` of `X` onto `𝔞` satisfies `B (r X, Y) = B (X, Y)` for `Y` in
 `𝔞`. -/
 @[simp]
-theorem form_orthogonalProjection (X : LeftInvariantDerivation I G) (Y : 𝔞) :
-    D.form (D.orthogonalProjection h𝔞 X) Y = D.form X Y := by
-  have h := LinearMap.BilinForm.mem_orthogonal_iff.1
-    (D.sub_orthogonalProjection_mem_orthogonal h𝔞 X) Y Y.property
-  rw [D.isSymm_form.eq, map_sub, LinearMap.sub_apply, sub_eq_zero] at h
-  exact h.symm
+theorem form_orthogonalProjectionOnto (X : LeftInvariantDerivation I G) (Y : 𝔞) :
+    D.form (D.orthogonalProjectionOnto h𝔞 X) Y = D.form X Y :=
+  LinearMap.BilinForm.IsRefl.apply_projectionOnto_orthogonal D.isSymm_form.isRefl _ X Y.property
 
 end OrthogonalProjection
 

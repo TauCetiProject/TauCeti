@@ -266,9 +266,11 @@ theorem charpoly_coeff_genericActionMatrix_mem_symmetricAlgebraInvariants {K : T
     (genericActionMatrix R L c).charpoly.coeff i ∈ Ad.dual.symmetricAlgebraInvariants := by
   refine (Representation.mem_symmetricAlgebraInvariants _ _).2 fun g ↦ ?_
   have hT := map_dualMap_genericActionMatrix (Ad g⁻¹)
-    (LinearMap.GeneralLinearGroup.generalLinearEquiv R M (ρ.asGroupHom g⁻¹)) (h g⁻¹) c
-  rw [Representation.symmetricAlgebra_apply, ← RingHom.coe_coe, ← Polynomial.coeff_map,
-    ← Matrix.charpoly_map]
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv R M (ρ.asGroupHom g⁻¹))
+    (fun x m ↦ by simpa only [LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv,
+      Representation.asGroupHom_apply] using h g⁻¹ x m) c
+  rw [Representation.symmetricAlgebra_apply, Representation.dual_apply, ← LinearMap.dualMap_def,
+    ← RingHom.coe_coe, ← Polynomial.coeff_map, ← Matrix.charpoly_map]
   exact congr(($hT).charpoly.coeff i).trans <| by rw [charpoly_genericActionMatrix_eq R L c]
 
 /-- **The lower characteristic coefficients of the generic action matrix vanish at the origin**:

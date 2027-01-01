@@ -220,6 +220,12 @@ theorem sub_cartanPProjection_mem_fixedSubalgebra (x : L) :
     x - θ.cartanPProjection h2 hθ x ∈ θ.toLieHom.fixedSubalgebra :=
   Submodule.sub_projection_mem _ x
 
+/-- The projection onto `𝔭` along `𝔨` is the identity on `𝔭`. -/
+@[simp]
+theorem cartanPProjection_apply_of_mem_cartanP {x : L} (hx : x ∈ θ.cartanP) :
+    θ.cartanPProjection h2 hθ x = x :=
+  Submodule.projection_apply_of_mem_left _ hx
+
 /-- The projection onto `𝔭` along `𝔨` fixes exactly the elements of `𝔭`. -/
 @[simp]
 theorem cartanPProjection_apply_eq_self_iff {x : L} :
@@ -231,6 +237,20 @@ theorem cartanPProjection_apply_eq_self_iff {x : L} :
 theorem cartanPProjection_apply_eq_zero_iff {x : L} :
     θ.cartanPProjection h2 hθ x = 0 ↔ x ∈ θ.toLieHom.fixedSubalgebra :=
   Submodule.projection_apply_eq_zero_iff _
+
+/-- The projection onto `𝔭` along `𝔨` vanishes on `𝔨`. -/
+@[simp]
+theorem cartanPProjection_apply_of_mem_fixedSubalgebra {x : L}
+    (hx : x ∈ θ.toLieHom.fixedSubalgebra) : θ.cartanPProjection h2 hθ x = 0 :=
+  (cartanPProjection_apply_eq_zero_iff h2 hθ).2 hx
+
+/-- The projection onto `𝔭` along `𝔨` is `x ↦ (x - θ x) / 2`. -/
+theorem two_smul_cartanPProjection (x : L) :
+    (2 : R) • θ.cartanPProjection h2 hθ x = x - θ x := by
+  have hk := LieHom.mem_fixedSubalgebra.1 (sub_cartanPProjection_mem_fixedSubalgebra h2 hθ x)
+  have hp := mem_cartanP.1 (cartanPProjection_mem_cartanP h2 hθ x)
+  rw [coe_toLieHom, map_sub, hp, sub_neg_eq_add] at hk
+  rw [two_smul, eq_sub_iff_add_eq, add_assoc, add_comm _ (θ x), hk, add_sub_cancel]
 
 end Projection
 
