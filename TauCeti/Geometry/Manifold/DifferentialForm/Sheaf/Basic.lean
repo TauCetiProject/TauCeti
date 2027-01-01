@@ -283,8 +283,8 @@ theorem d_hom_app_globalSectionsEquiv_symm (k : ℕ) (φ : SmoothForm I M F k) :
     (SmoothForm.mextDerivₗ_mpullback _ _ k φ)
 
 /-- The global section of a smooth form is killed by the differential of the de Rham complex of
-sheaves exactly when the form is closed. Not `@[simp]`: `TauCeti.smoothDeRhamSheafComplex_d` rewrites
-the differential first. -/
+sheaves exactly when the form is closed. Not `@[simp]`: `TauCeti.smoothDeRhamSheafComplex_d`
+rewrites the differential first. -/
 theorem d_hom_app_globalSectionsEquiv_symm_eq_zero_iff {k : ℕ} {φ : SmoothForm I M F k} :
     ((smoothDeRhamSheafComplex I M F).d k (k + 1)).hom.app (op ⊤)
         ((globalSectionsEquiv I M F k).symm φ) = 0 ↔ mextDerivₗ I k φ = 0 := by

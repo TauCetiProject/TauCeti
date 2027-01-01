@@ -250,8 +250,8 @@ theorem d_comp_comap [IsManifold I 2 M] [IsManifold I' 2 N] (k : ℕ) :
   rw [Sheaf.comp_hom_app_apply, Sheaf.comp_hom_app_apply, TopCat.Sheaf.pushforward_map,
     TopCat.Presheaf.pushforward_map_app']
   have h := SmoothForm.mextDerivₗ_mpullback _ (ContMDiff.restrictPreimage hf (U.unop : Opens N)) k φ
-  -- `(Opens.map f).obj U` is `⟨f ⁻¹' U, _⟩` by definition (`TopologicalSpace.Opens.map_def`), so the
-  -- sections over it are the forms on `f⁻¹ U` in `comap_hom_app_apply`.
+  -- `(Opens.map f).obj U` is `⟨f ⁻¹' U, _⟩` by definition (`TopologicalSpace.Opens.map_def`), so
+  -- the sections over it are the forms on `f⁻¹ U` in `comap_hom_app_apply`.
   refine ((congrArg _ (d_hom_app_apply I' N F k U φ)).trans ?_).trans
     (d_hom_app_apply I M F k (op ⟨f ⁻¹' (U.unop : Opens N), _⟩) _).symm
   exact (comap_hom_app_apply F hf (k + 1) U.unop _).trans
