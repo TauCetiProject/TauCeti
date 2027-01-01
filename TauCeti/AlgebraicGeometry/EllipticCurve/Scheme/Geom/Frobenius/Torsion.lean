@@ -78,15 +78,13 @@ theorem torsionMap_verschiebung_comp_relativeFrobenius (n : ℤ) :
 theorem isIso_torsionMap_relativeFrobenius {n : ℤ} (hn : IsCoprime (p : ℤ) n) :
     IsIso (GroupScheme.torsionMap (E.relativeFrobenius p hS) n) :=
   GroupScheme.isIso_torsionMap_of_comp_eq_intCast _ (E.verschiebung p hS)
-    (by simpa using E.relativeFrobenius_verschiebung p hS)
-    (by simpa using E.verschiebung_relativeFrobenius p hS) hn
+    (by simp) (by simp) hn
 
 /-- **Verschiebung is an isomorphism on `n`-torsion for `n` prime to `p`.** -/
 theorem isIso_torsionMap_verschiebung {n : ℤ} (hn : IsCoprime (p : ℤ) n) :
     IsIso (GroupScheme.torsionMap (E.verschiebung p hS) n) :=
   GroupScheme.isIso_torsionMap_of_comp_eq_intCast _ (E.relativeFrobenius p hS)
-    (by simpa using E.verschiebung_relativeFrobenius p hS)
-    (by simpa using E.relativeFrobenius_verschiebung p hS) hn
+    (by simp) (by simp) hn
 
 /-! ### The Barsotti–Tate group -/
 
