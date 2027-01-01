@@ -78,8 +78,7 @@ the Galois action on `G'(L)`. -/
 @[simp]
 theorem pointsEquiv_smul (σ : L ≃ₐ[k] L) (g : NonabelianH1.Twist P.cocycle) :
     P.pointsEquiv (σ • g) = σ • P.pointsEquiv g := by
-  rw [pointsEquiv_apply, pointsEquiv_apply, smul_mapOver, P.scalarConj_iso,
-    _root_.CommHopfAlgCat.ofHom_hom, mapOver_comp, mapOver_conjIso_hom,
+  rw [pointsEquiv_apply, pointsEquiv_apply, smul_mapOver_of_scalarConj_eq (P.scalarConj_iso σ),
     NonabelianH1.Twist.toOriginal_smul]
 
 /-- The inverse `ψ⁻¹ : G'(L) → G(L)` carries the Galois action on `G'(L)` to the twisted Galois

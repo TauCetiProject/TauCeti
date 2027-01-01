@@ -67,6 +67,12 @@ noncomputable def iterateFrobeniusPoints :
     WithConv (H →ₐ[ℤ] A) →* WithConv (H →ₐ[ℤ] A) :=
   AlgHom.mapValue (iterateFrobenius A p n).toIntAlgHom
 
+/-- Frobenius on points is change of value algebra along the iterated Frobenius. -/
+theorem iterateFrobeniusPoints_eq_mapValue :
+    iterateFrobeniusPoints p n (H := H) (A := A) =
+      AlgHom.mapValue (iterateFrobenius A p n).toIntAlgHom :=
+  (rfl)
+
 /-- Frobenius on points is post-composition with the iterated Frobenius of the value algebra. -/
 theorem iterateFrobeniusPoints_apply (f : WithConv (H →ₐ[ℤ] A)) :
     iterateFrobeniusPoints p n f =

@@ -10,6 +10,7 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Invariant.Defs
+public import TauCeti.GroupTheory.FixedSubgroup
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -64,7 +65,8 @@ the identity and `f ∘ S` is the inverse.
   are those on which `mapValue ψ₁` and `mapValue ψ₂` agree.
 * `AlgHom.mem_mrange_mapValue_iff_mapValue_eq`: when the image of an injective `φ` is the fixed
   ring of an endomorphism `τ`, the points coming from the source of `φ` are those fixed by
-  `mapValue τ`.
+  `mapValue τ`. For a Hopf algebra, `AlgHom.pointsEquivFixedSubgroup` is the resulting isomorphism
+  of the points valued in the source of `φ` with the subgroup fixed by `mapValue τ`.
 * `AlgHom.mem_mrange_mapValue_toAlgHom_iff`: when `K` is the ring of invariants of `L`, for instance
   when `L / K` is a Galois extension of fields, the points coming from `K` are those fixed by the
   automorphisms of `L` over `K`.
@@ -415,6 +417,39 @@ lemma ofConv_convPow_id_apply {K : Type*} [CommSemiring K] [_root_.Bialgebra R K
     (map_pow (mapValue (H := K) x.ofConv) (toConv (AlgHom.id R K)) n)
 
 end Bialgebra
+
+section FixedPoints
+
+variable [Semiring H] [_root_.HopfAlgebra R H] [CommSemiring A] [Algebra R A]
+variable {B : Type*} [CommSemiring B] [Algebra R B] {φ : A →ₐ[R] B} {σ : B →ₐ[R] B}
+
+/-- **Points of the fixed ring.** If an injective `φ : A → B` maps onto the elements of `B` fixed by
+an endomorphism `σ`, then extension of scalars along `φ` is an isomorphism from the group of points
+valued in `A` to the group of points valued in `B` that are fixed by `σ`. -/
+noncomputable def pointsEquivFixedSubgroup (hφ : Function.Injective φ)
+    (hσ : {x | σ x = x} = Set.range φ) :
+    WithConv (H →ₐ[R] A) ≃* TauCeti.fixedSubgroup (G := WithConv (H →ₐ[R] B)) (mapValue σ) :=
+  (MonoidHom.ofInjective (mapValue_injective hφ)).trans <| MulEquiv.subgroupCongr <|
+    SetLike.ext fun _ ↦ mem_mrange_mapValue_iff_mapValue_eq hφ hσ
+
+/-- The fixed point corresponding to a point valued in `A` is its extension of scalars. -/
+@[simp]
+theorem coe_pointsEquivFixedSubgroup_apply (hφ : Function.Injective φ)
+    (hσ : {x | σ x = x} = Set.range φ) (x : WithConv (H →ₐ[R] A)) :
+    (pointsEquivFixedSubgroup hφ hσ x : WithConv (H →ₐ[R] B)) = mapValue φ x := by
+  rw [pointsEquivFixedSubgroup, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    MonoidHom.ofInjective_apply]
+
+/-- The point valued in `A` corresponding to a fixed point extends to that fixed point. This is a
+`simp↓` lemma so that it fires before `simp` unfolds `mapValue` with `mapValue_apply`. -/
+@[simp↓]
+theorem mapValue_pointsEquivFixedSubgroup_symm (hφ : Function.Injective φ)
+    (hσ : {x | σ x = x} = Set.range φ)
+    (x : TauCeti.fixedSubgroup (G := WithConv (H →ₐ[R] B)) (mapValue σ)) :
+    mapValue φ ((pointsEquivFixedSubgroup hφ hσ).symm x) = x := by
+  rw [← coe_pointsEquivFixedSubgroup_apply hφ hσ, MulEquiv.apply_symm_apply]
+
+end FixedPoints
 
 section Action
 
