@@ -59,6 +59,8 @@ separately as a subtype of `MeasureTheory.ProbabilityMeasure (X × Y)`.
   given an event of nonzero measure that moves no point of the event;
 * `TauCeti.exists_isCoupling_iff` — a finite measure and any other measure admit a coupling
   exactly when they have the same total mass, the witness being their normalised product;
+* `TauCeti.isCoupling_sum_map_permute` — permuting the targets of jointly sampled pairs
+  preserves both aggregate marginals.
 * `TauCeti.isCoupling_sum_map_pi` — pairing the source of each of finitely many independent
   samples with the target of a permuted one preserves both total marginals;
 * `TauCeti.isCoupling_withDensity_of_lintegral_eq` — a density against `μ.prod ν` with almost
@@ -759,6 +761,30 @@ theorem exists_isCoupling_add_of_le_marginals [IsFiniteMeasure μ]
       Measure.sub_add_cancel_of_le hsnd] at h
   · rw [← hρ.measure_univ_left, Measure.sub_apply MeasurableSet.univ hfst, Measure.fst_univ]
 
+/-- Permuting the target coordinates of a joint law of pairs preserves both marginals of the
+sum of the coordinate laws. The pairs may be dependent. -/
+theorem isCoupling_sum_map_permute {ι : Type*} (κ : Measure (ι → X × Y))
+    (σ : Equiv.Perm ι) :
+    IsCoupling (Measure.sum fun i ↦ κ.map fun w ↦ ((w i).1, (w (σ i)).2))
+      (Measure.sum fun i ↦ κ.map (Function.eval i)).fst
+      (Measure.sum fun i ↦ κ.map (Function.eval i)).snd := by
+  have hfst (i : ι) :
+      (κ.map fun w ↦ ((w i).1, (w (σ i)).2)).fst = (κ.map (Function.eval i)).fst := by
+    rw [Measure.fst_map_prodMk (measurable_pi_apply i).fst (measurable_pi_apply _).snd,
+      Measure.fst, Measure.map_map measurable_fst (measurable_pi_apply i)]
+    rfl
+  have hsnd (i : ι) :
+      (κ.map fun w ↦ ((w i).1, (w (σ i)).2)).snd = (κ.map (Function.eval (σ i))).snd := by
+    rw [Measure.snd_map_prodMk (measurable_pi_apply i).fst (measurable_pi_apply _).snd,
+      Measure.snd, Measure.map_map measurable_snd (measurable_pi_apply _)]
+    rfl
+  constructor
+  · rw [Measure.fst_sum, Measure.fst_sum]
+    simp only [hfst]
+  · rw [Measure.snd_sum, Measure.snd_sum]
+    simp only [hsnd]
+    exact Measure.sum_comp_equiv σ (fun i ↦ (κ.map (Function.eval i)).snd)
+
 /-- Draw independent samples `w i ∼ ρ i` of pairs and pair the source of `w i` with the target of
 `w (σ i)`. Summed over `i`, the laws of these permuted pairs have the same two marginals as
 `∑ i, ρ i`. -/
@@ -766,26 +792,9 @@ theorem isCoupling_sum_map_pi {ι : Type*} [Fintype ι] (ρ : ι → Measure (X 
     [∀ i, IsProbabilityMeasure (ρ i)] (σ : Equiv.Perm ι) :
     IsCoupling (Measure.sum fun i ↦ (Measure.pi ρ).map fun w ↦ ((w i).1, (w (σ i)).2))
       (Measure.sum ρ).fst (Measure.sum ρ).snd := by
-  have hev : ∀ i, MeasurePreserving (Function.eval i) (Measure.pi ρ) (ρ i) :=
-    measurePreserving_eval ρ
-  -- In both computations the remaining goal holds because `Prod.fst ∘ Function.eval i` is
-  -- `fun w ↦ (w i).1` by definition, and likewise for `Prod.snd`.
-  have hfst : ∀ i, ((Measure.pi ρ).map fun w ↦ ((w i).1, (w (σ i)).2)).fst = (ρ i).fst :=
-    fun i ↦ by
-      rw [Measure.fst_map_prodMk (measurable_pi_apply i).fst (measurable_pi_apply _).snd,
-        Measure.fst, ← (hev i).map_eq,
-        Measure.map_map measurable_fst (measurable_pi_apply i)]
-      rfl
-  have hsnd : ∀ i, ((Measure.pi ρ).map fun w ↦ ((w i).1, (w (σ i)).2)).snd = (ρ (σ i)).snd :=
-    fun i ↦ by
-      rw [Measure.snd_map_prodMk (measurable_pi_apply i).fst (measurable_pi_apply _).snd,
-        Measure.snd, ← (hev (σ i)).map_eq,
-        Measure.map_map measurable_snd (measurable_pi_apply (σ i))]
-      rfl
-  have h := IsCoupling.sum fun i ↦ (⟨hfst i, hsnd i⟩ : IsCoupling
-    ((Measure.pi ρ).map fun w ↦ ((w i).1, (w (σ i)).2)) (ρ i).fst (ρ (σ i)).snd)
-  rw [Measure.fst_sum, Measure.snd_sum, ← Measure.sum_comp_equiv σ fun i ↦ (ρ i).snd]
-  exact h
+  have hmap (i : ι) : (Measure.pi ρ).map (Function.eval i) = ρ i :=
+    (measurePreserving_eval ρ i).map_eq
+  simpa only [hmap] using isCoupling_sum_map_permute (Measure.pi ρ) σ
 
 section Dirac
 
