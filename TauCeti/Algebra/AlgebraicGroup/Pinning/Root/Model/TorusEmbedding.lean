@@ -264,6 +264,15 @@ theorem mapDomain_torusPoints {p : X →ₗ[ℤ] X'} {φ : H ⟶ H'}
 
 end TorusHom
 
+/-- A point of the torus belongs to each closed subgroup containing the torus.
+The inclusion of the defining ideals is reversed. -/
+theorem torusPoints_mem_quotientPointsSubgroup {A : Type*} [CommRing A] [Algebra k A]
+    {I : HopfIdeal k H} (h : I ≤ T.definingIdeal) (t : Multiplicative X →* Aˣ) :
+    M.torusPoints t ∈ CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of k A) := by
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+  intro f hf
+  rw [torusPoints_apply, (T.mem_definingIdeal f).mp (h hf), map_zero]
+
 end SplitMaximalTorus.RootModel
 
 /-- Every point given by the model of the pinned torus lies in the pinned Borel. -/
@@ -274,10 +283,7 @@ theorem Pinning.torusPoints_mem_borelPoints {R : Type u} [CommRing R]
     {S : Type*} [CommRing S] [Algebra R S]
     {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
     {P : RootDatum ι X Y} {b : P.Base} (M : p.torus.RootModel p.borel b)
-    (t : Multiplicative X →* Sˣ) : M.torusPoints t ∈ p.borelPoints := by
-  rw [Pinning.mem_borelPoints_iff]
-  intro f hf
-  rw [SplitMaximalTorus.RootModel.torusPoints_apply,
-    (p.torus.mem_definingIdeal f).mp (p.borel_le_torus hf), map_zero]
+    (t : Multiplicative X →* Sˣ) : M.torusPoints t ∈ p.borelPoints :=
+  M.torusPoints_mem_quotientPointsSubgroup p.borel_le_torus t
 
 end TauCeti

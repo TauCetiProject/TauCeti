@@ -21,8 +21,9 @@ need not descend. For each Galois element a single inner conjugation must return
 the Borel subgroup and induce the prescribed action on every point of its torus.
 
 The canonical comparison with another absolute root datum carries its action to the
-same action on the geometric torus. This works for an inner twist, in particular
-for two choices of rational maximal torus in one group.
+same action on the geometric torus whenever the comparison is inner at the chosen
+Galois element. This includes an inner twist and in particular a change of rational
+maximal torus in one group.
 
 See Buzzard–Gee, _The conjectural connections between automorphic representations
 and Galois representations_, §2.1.
@@ -38,9 +39,9 @@ namespace TauCeti
 
 variable {k : Type u} [Field k]
 
-/-- An absolute root datum together with a geometric pinning realizing its base.
+/-- An absolute root datum together with a geometric Borel pair realizing its base.
 The action is the one computed from the rational torus of `datum`. The geometric
-torus in the pinning need not be the scalar extension of that rational torus. -/
+torus in the pair need not be the scalar extension of that rational torus. -/
 structure GeometricAbsoluteRootData (G : ReductiveCommHopfAlgCat.{u} k) where
   /-- A model of the geometric fiber. -/
   fiber : G.GeometricModel
@@ -56,16 +57,24 @@ structure GeometricAbsoluteRootData (G : ReductiveCommHopfAlgCat.{u} k) where
   datum : AbsoluteRootData G.obj index character cocharacter
   /-- The dimension of the maximal torus, including the central directions. -/
   rank : ℕ
-  /-- The geometric pinning specifying the torus and Borel subgroup. -/
-  pinning : Pinning (AlgebraicClosure k) fiber.obj rank
-  /-- The realization of the based root datum on the pinned torus. -/
-  model : pinning.torus.RootModel pinning.borel datum.base
+  /-- The chosen split maximal torus over the algebraic closure. -/
+  torus : SplitMaximalTorus (AlgebraicClosure k) fiber.obj rank
+  /-- The ideal defining the geometric Borel subgroup. -/
+  borel : HopfIdeal (AlgebraicClosure k) fiber.obj
+  /-- The chosen subgroup is a Borel. -/
+  isBorel : borel.IsBorelOver (AlgebraicClosure k) fiber.obj
+  /-- The geometric torus lies in the Borel subgroup. -/
+  borel_le_torus : borel ≤ torus.definingIdeal
+  /-- The realization of the based root datum on the geometric torus. -/
+  model : torus.RootModel borel datum.base
   /-- For each Galois element a single inner automorphism recovers both the chosen Borel
   and the prescribed action on the chosen torus. -/
   compatible : ∀ σ : Field.absoluteGaloisGroup k,
+    let U := CommHopfAlgCat.quotientPointsSubgroup fiber.obj borel
+      (CommAlgCat.of (AlgebraicClosure k) (AlgebraicClosure k))
     ∃ g : WithConv (fiber.obj →ₐ[AlgebraicClosure k] AlgebraicClosure k),
-      (∀ x, x ∈ pinning.borelPoints ↔
-        g * fiber.identify.geometricAction σ x * g⁻¹ ∈ pinning.borelPoints) ∧
+      (∀ x, x ∈ U ↔
+        g * fiber.identify.geometricAction σ x * g⁻¹ ∈ U) ∧
       ∀ t, g * fiber.identify.geometricAction σ (model.torusPoints t) * g⁻¹ =
         model.torusPoints (datum.galoisAction.torusPointAction σ t)
 
@@ -74,6 +83,30 @@ namespace GeometricAbsoluteRootData
 attribute [instance] charAdd cocharAdd
 
 variable {G : ReductiveCommHopfAlgCat.{u} k} (A : GeometricAbsoluteRootData.{u, v, w, z} G)
+
+/-- If the scalar conjugate of the comparison differs by an inner automorphism at
+`σ`, the same conjugator of the geometric Borel pair works on all torus points after
+transport through the canonical based equivalence. -/
+theorem exists_conj_geometricAction_of_scalarConj_eq
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+    (D : AbsoluteRootData H ι X Y)
+    {e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj.obj ≅
+      CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj}
+    (σ : Field.absoluteGaloisGroup k) {u : GaloisPoints k H.obj (AlgebraicClosure k)}
+    (hσ : e.hom.hom.scalarConj σ = (e.hom ≫ (GaloisPoints.conjIso u).hom).hom) :
+    let U := CommHopfAlgCat.quotientPointsSubgroup A.fiber.obj A.borel
+      (CommAlgCat.of (AlgebraicClosure k) (AlgebraicClosure k))
+    let f := (D.comparison A.datum e).weightEquiv.symm.toAddEquiv.toMultiplicative.toMonoidHom
+    ∃ g : WithConv (A.fiber.obj →ₐ[AlgebraicClosure k] AlgebraicClosure k),
+      (∀ x, x ∈ U ↔
+        g * A.fiber.identify.geometricAction σ x * g⁻¹ ∈ U) ∧
+      ∀ t : Multiplicative X →* (AlgebraicClosure k)ˣ,
+        g * A.fiber.identify.geometricAction σ (A.model.torusPoints (t.comp f)) * g⁻¹ =
+          A.model.torusPoints ((D.galoisAction.torusPointAction σ t).comp f) := by
+  obtain ⟨g, hg, ht⟩ := A.compatible σ
+  refine ⟨g, hg, fun t ↦ ?_⟩
+  rw [ht, MonoidHom.torusPointAction_comp_weightEquiv_symm D.galoisAction A.datum.galoisAction
+    (D.comparison A.datum e) σ (D.autCongr_comparison_galoisAction A.datum hσ)]
 
 /-- The canonical based equivalence transports the Galois action of an inner form to the
 one read on the geometric Borel pair. The same conjugator works for every torus point.
@@ -84,18 +117,17 @@ theorem exists_conj_geometricAction_of_isInnerTwist
     {e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj.obj ≅
       CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj}
     (h : GaloisPoints.IsInnerTwist e) (σ : Field.absoluteGaloisGroup k) :
+    let U := CommHopfAlgCat.quotientPointsSubgroup A.fiber.obj A.borel
+      (CommAlgCat.of (AlgebraicClosure k) (AlgebraicClosure k))
     let f := (D.comparison A.datum e).weightEquiv.symm.toAddEquiv.toMultiplicative.toMonoidHom
     ∃ g : WithConv (A.fiber.obj →ₐ[AlgebraicClosure k] AlgebraicClosure k),
-      (∀ x, x ∈ A.pinning.borelPoints ↔
-        g * A.fiber.identify.geometricAction σ x * g⁻¹ ∈ A.pinning.borelPoints) ∧
+      (∀ x, x ∈ U ↔
+        g * A.fiber.identify.geometricAction σ x * g⁻¹ ∈ U) ∧
       ∀ t : Multiplicative X →* (AlgebraicClosure k)ˣ,
         g * A.fiber.identify.geometricAction σ (A.model.torusPoints (t.comp f)) * g⁻¹ =
           A.model.torusPoints ((D.galoisAction.torusPointAction σ t).comp f) := by
-  obtain ⟨g, hg, ht⟩ := A.compatible σ
-  refine ⟨g, hg, fun t ↦ ?_⟩
-  rw [ht, MonoidHom.torusPointAction_comp_weightEquiv_symm D.galoisAction A.datum.galoisAction
-    (D.comparison A.datum e) σ (DFunLike.congr_fun
-      (D.autCongr_comparison_comp_galoisAction A.datum h) σ)]
+  obtain ⟨u, hu⟩ := GaloisPoints.isInnerTwist_iff.mp h σ
+  exact A.exists_conj_geometricAction_of_scalarConj_eq D σ hu
 
 end GeometricAbsoluteRootData
 

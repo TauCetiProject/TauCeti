@@ -64,15 +64,4 @@ theorem geometricAction_apply_tmul
   exact BialgEquiv.scalarActionOnPoints_apply_tmul (k := k) (K := AlgebraicClosure k) (A := G)
     (_root_.CommHopfAlgCat.ofIso e.symm) (Field.absoluteGaloisGroup.toAlgEquiv σ) x r a
 
-/-- On functions defined over the base field the geometric action acts on values. -/
-@[simp↓]
-theorem geometricAction_apply_one_tmul
-    (e : H ≅ TauCeti.CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G)
-    (σ : Field.absoluteGaloisGroup k) (x : WithConv (H →ₐ[AlgebraicClosure k] AlgebraicClosure k))
-    (a : G) :
-    (e.geometricAction σ x).ofConv (e.inv (TensorProduct.tmul k (1 : AlgebraicClosure k) a)) =
-      Field.absoluteGaloisGroup.toAlgEquiv σ
-        (x.ofConv (e.inv (TensorProduct.tmul k (1 : AlgebraicClosure k) a))) := by
-  simpa only [one_mul] using e.geometricAction_apply_tmul σ x 1 a
-
 end CategoryTheory.Iso
