@@ -8,8 +8,8 @@ module
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.Unitary
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
-import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
-import Mathlib.Analysis.CStarAlgebra.Spectrum
+public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
+public import Mathlib.Analysis.CStarAlgebra.Spectrum
 
 /-!
 # Parity for projective unitary lifts
@@ -92,7 +92,8 @@ def rephase [ContinuousMul G] (c : G → Circle) (hc : Continuous c) (hc₁ : c 
     (hc₁ : c 1 = 1) (he : ∀ x, c x⁻¹ = c x) : (R.rephase c hc hc₁ he).P = R.P :=
   (rfl)
 
-/-- Reflection of bounded operators by parity. -/
+/-- Reflection of bounded operators by parity. As a star algebra equivalence it
+reflects and preserves order by `map_le_map_iff R.reflection`. -/
 def reflection : B ≃⋆ₐ[ℂ] B := Unitary.conjStarAlgAut ℂ B R.P.toUnitary
 
 theorem reflection_def : R.reflection = Unitary.conjStarAlgAut ℂ B R.P.toUnitary :=
@@ -126,10 +127,6 @@ theorem reflection_adjoint (A : B) :
     R.reflection (ContinuousLinearMap.adjoint A) = ContinuousLinearMap.adjoint (R.reflection A) :=
   map_star R.reflection A
 
-@[simp] theorem reflection_le_reflection_iff (A T : B) :
-    R.reflection A ≤ R.reflection T ↔ A ≤ T :=
-  map_le_map_iff R.reflection
-
 /-- Reflecting a translate is translating the reflection by the inverse. -/
 theorem reflection_conjStarAlgAut (x : G) (A : B) :
     R.reflection (D.conjStarAlgAut x A) = D.conjStarAlgAut x⁻¹ (R.reflection A) := by
@@ -139,7 +136,7 @@ theorem reflection_conjStarAlgAut (x : G) (A : B) :
 open OperatorIdealFamily ContinuousLinearMap
 
 /-- An operator is trace class exactly when its reflection is. -/
-@[simp] theorem reflection_mem_traceClass_iff (T : B) :
+theorem reflection_mem_traceClass_iff (T : B) :
     R.reflection T ∈ ((traceClass ℂ).operatorGauge H H).finiteSubmodule ↔
       T ∈ ((traceClass ℂ).operatorGauge H H).finiteSubmodule := by
   have h : ∀ {A : B}, A ∈ ((traceClass ℂ).operatorGauge H H).finiteSubmodule →
