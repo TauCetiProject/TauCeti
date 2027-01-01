@@ -17,8 +17,9 @@ A monoid `G` acts on the functions on `G` by right translation, `(R(y) f)(g) = f
 
 Pullback along an additive map `ℓ` from `G` to an additive monoid carries the forward differences to
 the operators `R(z) - 1`. Conversely, pullback along a map `φ` from an additive monoid to `G` with
-`φ (m + h) = φ m * z` carries `R(z) - 1` to the forward difference with step `h`. Pullback along a surjective homomorphism preserves and reflects the
-property that the translates of a function span a finite-dimensional space.
+`φ (m + h) = φ m * z` carries `R(z) - 1` to the forward difference with step `h`. Pullback along a
+surjective homomorphism preserves and reflects the property that the translates of a function span a
+finite-dimensional space.
 
 ## Main results
 

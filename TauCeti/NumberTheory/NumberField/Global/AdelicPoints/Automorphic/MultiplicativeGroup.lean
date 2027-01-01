@@ -202,8 +202,8 @@ theorem aeval_logIdeleNorm_mem_automorphicForms (P : ℂ[X]) :
     | monomial n a h =>
       rw [pow_succ, ← mul_assoc, map_mul, Polynomial.aeval_X]
       exact h.mul d.hasModerateGrowth_logIdeleNorm h₀
-  have hfin := (isGFinite_rightTranslate_iff_of_eq_comp_toIdeleClass (f := aeval (logIdeleNorm K) P) <|
-    funext fun p ↦ by
+  have hfin := (isGFinite_rightTranslate_iff_of_eq_comp_toIdeleClass
+    (f := aeval (logIdeleNorm K) P) <| funext fun p ↦ by
       rw [aeval_logIdeleNorm_apply, Function.comp_apply, exponentialPolynomial_single]; simp).2
       (mem_range_exponentialPolynomial_log_ideleClassNorm_iff.1 ⟨.single 1 P, rfl⟩).2
   refine mem_automorphicForms.2 ⟨adelicSmoothFunctions.mem_leftInvariant_iff.2 fun γ hγ x ↦ ?_,

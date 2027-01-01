@@ -22,9 +22,10 @@ counterpart to Mathlib's `Rat.add_intCast_den`), and the height-one characteriza
 `Rat.abs_num_le_one_and_den_le_one_iff`, and the integrality criterion
 `Rat.intCast_div_intCast_mem_range_iff`. It also records that the sum of two denominators is
 positive in `ℚ` (`Rat.den_add_den_pos`), the nonvanishing used when two fractions are combined over
-the sum of their denominators, that every rational number is a natural multiple of the inverse of
-its denominator up to a natural number (`Rat.exists_eq_neg_add_mul_inv_den`), that `2` is not a square in `ℚ` (`Rat.not_isSquare_two`), and that
-`{x : ℚ | x ^ 2 < 2}` has no least upper bound (`Rat.not_isLUB_setOf_sq_lt_two`).
+the sum of their denominators, that every rational number is of the form `-N + k / m` with its
+denominator `m` and natural numbers `N` and `k` (`Rat.exists_eq_neg_add_mul_inv_den`), that `2` is
+not a square in `ℚ` (`Rat.not_isSquare_two`), and that `{x : ℚ | x ^ 2 < 2}` has no least upper
+bound (`Rat.not_isLUB_setOf_sq_lt_two`).
 -/
 
 public section
