@@ -9,6 +9,10 @@ public import Mathlib.Algebra.Group.Equiv.Defs
 public import Mathlib.Algebra.Group.Submonoid.Membership
 public import Mathlib.Algebra.GroupWithZero.Basic
 public import Mathlib.Algebra.Group.Prod
+public import Mathlib.Algebra.Group.Equiv.TypeTags
+public import Mathlib.Algebra.Group.Nat.Hom
+public import Mathlib.Algebra.GroupWithZero.Commute
+public import Mathlib.GroupTheory.NoncommCoprod
 import Mathlib.Algebra.Ring.Int.Defs
 import Mathlib.Algebra.Ring.Nat
 import Mathlib.Data.Nat.Cast.Basic
@@ -142,25 +146,16 @@ theorem equivNatProd_apply (x : standardPuncturingGhost) :
 variable {R : Type*} [MonoidWithZero R]
 
 /-- The chart map with parameter `t` at the marking. -/
-def chart (t : R) : Multiplicative standardPuncturingGhost →* R where
-  toFun x := if x.toAdd.val.1 = 0 then t ^ x.toAdd.val.2.toNat else 0
-  map_one' := by
-    simp
-  map_mul' x y := by
-    have ha := (mem_iff _).1 x.toAdd.property
-    have hb := (mem_iff _).1 y.toAdd.property
-    simp only [toAdd_mul, AddSubmonoid.coe_add, Prod.fst_add, Prod.snd_add]
-    by_cases h : x.toAdd.val.1 = 0
-    · by_cases k : y.toAdd.val.1 = 0
-      · have he : (x.toAdd.val.2 + y.toAdd.val.2).toNat =
-            x.toAdd.val.2.toNat + y.toAdd.val.2.toNat := by omega
-        simp [h, k, he, pow_add]
-      · simp [h, k]
-    · simp [Nat.add_eq_zero_iff, h]
+def chart (t : R) : Multiplicative standardPuncturingGhost →* R :=
+  (((powersHom R 0).noncommCoprod (powersHom R t) fun _ _ ↦
+    (Commute.zero_left t).pow_pow _ _).comp (MulEquiv.prodMultiplicative ℕ ℕ).toMonoidHom).comp
+      equivNatProd.toMultiplicative.toMonoidHom
 
 /-- Evaluate the chart in base and marking coordinates. -/
 theorem chart_apply (t : R) (x : Multiplicative standardPuncturingGhost) :
-    chart t x = if x.toAdd.val.1 = 0 then t ^ x.toAdd.val.2.toNat else 0 := (rfl)
+    chart t x = if x.toAdd.val.1 = 0 then t ^ x.toAdd.val.2.toNat else 0 := by
+  change 0 ^ (equivNatProd x.toAdd).1 * t ^ (equivNatProd x.toAdd).2 = _
+  by_cases h : x.toAdd.val.1 = 0 <;> simp [h, zero_pow]
 
 /-- The pole generator maps to zero. -/
 @[simp] theorem chart_pole (t : R) : chart t (.ofAdd ⟨_, pole_mem⟩) = 0 := by
