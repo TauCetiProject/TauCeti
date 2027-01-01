@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
 import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Localization.Completion
@@ -621,28 +622,43 @@ theorem toIntervalRing_verschiebung_pow_teichmuller (n : ℕ) (a : R) :
 theorem continuous_toIntervalRing [TopologicalSpace (RamifiedWittVector π R)] {ϖ : R}
     (hI : IsAdic (Ideal.span {algebraMap O (RamifiedWittVector π R) π, teichmuller ϖ}))
     (hϖ : f (algebraMap R A ϖ) < 1) : Continuous (toIntervalRing hpow hπ hc hr hs hR) := by
-  -- the topology of the power-bounded subring `B°`, which contains the image, is the `π`-adic one
-  have hπB := isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs
-  have hJ := (powerBoundedSubring B).isAdic_span_singleton_of_isOpen_of_isBounded
-    (isOpen_powerBoundedSubring B) IsUniform.isBounded_powerBoundedSubring hπB
-    (mem_powerBoundedSubring.2 (.of_isTopologicallyNilpotent hπB.isTopologicallyNilpotent))
-  let g : W R →+* powerBoundedSubring B :=
-    (toIntervalRing hpow hπ hc hr hs hR).toRingHom.codRestrict _ fun x ↦
-      mem_powerBoundedSubring.2 <|
-        (isPowerBounded_iff_norm_le_one_intervalRing ..).2 (norm_toIntervalRing_le_one ..)
-  have hg {x : W R} (hx : IsTopologicallyNilpotent (toIntervalRing hpow hπ hc hr hs hR x)) :
-      g x ∈ (Ideal.span {(⟨algebraMap O B π, _⟩ : powerBoundedSubring B)}).radical :=
-    hJ.isTopologicallyNilpotent_iff_mem_radical.1 <|
-      isTopologicallyNilpotent_mk (g x).property (by simpa [g] using hx)
-  refine (continuous_subtypeVal.comp <| hI.continuous_of_map_le_radical hJ
-    (Submodule.fg_span (by simp)) (f := g) ?_).congr fun x ↦ by simp [g]
-  rw [Ideal.map_le_iff_le_comap, Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
-  refine ⟨hg ?_, hg (tendsto_pow_atTop_nhds_zero_of_norm_lt_one ?_)⟩
-  · rw [AlgHom.commutes]
-    exact hπB.isTopologicallyNilpotent
-  · rw [toIntervalRing_teichmuller, norm_teichmuller_intervalRing]
-    exact max_lt (Real.rpow_lt_one (apply_nonneg f _) hϖ hr)
-      (Real.rpow_lt_one (apply_nonneg f _) hϖ hs)
+  have : IsTopologicalRing (W R) := hI ▸ (Ideal.span _).nonarchimedean.toIsTopologicalRing
+  -- the images of `π` and `[ϖ]` have norm at most `ρ < 1`, so that of `(π, [ϖ]) ^ n` lies in the
+  -- ball of radius `ρ ^ n`
+  obtain ⟨ρ, hρ, hρ1⟩ := exists_between (max_lt hc.2 <|
+    max_lt (Real.rpow_lt_one (apply_nonneg f _) hϖ hr) (Real.rpow_lt_one (apply_nonneg f _) hϖ hs))
+  obtain ⟨hcρ, hϖρ⟩ := max_lt_iff.1 hρ
+  have h1 := norm_toIntervalRing_le_one hpow hπ hc hr hs hR
+  have hspan : ∀ z ∈ Ideal.span {algebraMap O (W R) π, teichmuller ϖ},
+      ‖toIntervalRing hpow hπ hc hr hs hR z‖ ≤ ρ := by
+    intro z hz
+    obtain ⟨a, b, rfl⟩ := Ideal.mem_span_pair.1 hz
+    rw [map_add, map_mul, map_mul, AlgHom.commutes, mul_comm _ (algebraMap O B π)]
+    refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)
+    · rw [norm_algebraMap_self_mul_intervalRing]
+      exact (mul_le_of_le_one_right hc.1.le (h1 a)).trans hcρ.le
+    · refine (norm_mul_le_of_norm_le_one_left (h1 b) _).trans ?_
+      rw [toIntervalRing_teichmuller, norm_teichmuller_intervalRing]
+      exact hϖρ.le
+  have hle (n : ℕ) : ∀ x ∈ Ideal.span {algebraMap O (W R) π, teichmuller ϖ} ^ n,
+      ‖toIntervalRing hpow hπ hc hr hs hR x‖ ≤ ρ ^ n := by
+    induction n with
+    | zero => simpa using h1
+    | succ n ih =>
+      intro x hx
+      rw [pow_succ] at hx
+      refine Submodule.mul_induction_on hx (fun y hy z hz ↦ ?_) fun y z hy hz ↦ ?_
+      · rw [map_mul, pow_succ]
+        exact (norm_mul_le _ _).trans
+          (mul_le_mul (ih y hy) (hspan z hz) (norm_nonneg _)
+            (pow_nonneg (hc.1.trans hcρ).le n))
+      · rw [map_add]
+        exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hy hz)
+  refine continuous_of_tendsto_nhds_zero (toIntervalRing hpow hπ hc hr hs hR) ?_
+  rw [hI.hasBasis_nhds_zero.tendsto_iff Metric.nhds_basis_closedBall]
+  intro ε hε
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hε hρ1
+  exact ⟨n, trivial, fun x hx ↦ mem_closedBall_zero_iff.2 ((hle n x hx).trans hn.le)⟩
 
 /-- **Denominators.** Suppose that the image of `R` in `A` contains `{f < δ}` for some `δ > 0`, and
 let `f(ϖ) < 1`. Every element of the ring of bounded vectors with `π` inverted becomes a bounded
