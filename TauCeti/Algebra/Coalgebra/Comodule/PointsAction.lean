@@ -99,6 +99,12 @@ tensor expressions in the regular cocycle identity.
 * `TauCeti.Comodule.endOfPoint_trivial`: every point acts identically on a trivial comodule.
 * `TauCeti.Comodule.pointsRepresentation`: the action, as a `Representation` of the
   convolution monoid of points on the scalar extension.
+* `TauCeti.Comodule.tensorPointsRepresentation`: the action of the points on `M ⊗[R] V` for an
+  `A`-module `M`, with value `TauCeti.Comodule.tensorPointsRepresentation_tmul` on a pure tensor.
+* `TauCeti.Comodule.rTensor_tensorPointsRepresentation`: this action is natural in the value algebra
+  and in the module `M` together. It is functorial in `M`
+  (`TauCeti.Comodule.rTensor_restrictScalars_tensorPointsRepresentation`) and in `V`
+  (`TauCeti.Comodule.lTensor_tensorPointsRepresentation`).
 * `TauCeti.Comodule.pointsMulDistribMulAction`: the action of the convolution monoid of points
   on the scalar extension written multiplicatively, with formula `WithConv.points_smul_def`.
 * `TauCeti.Comodule.rTensor_comp_endOfPoint`: the action is natural in the value algebra;
@@ -919,6 +925,98 @@ theorem _root_.WithConv.points_smul_def (g : WithConv (H →ₐ[R] A))
   congrArg (fun f ↦ Multiplicative.ofAdd (f x.toAdd)) (pointsRepresentation_apply V g)
 
 end Bialgebra
+
+section Coefficients
+
+open TensorProduct.AlgebraTensorModule (cancelBaseChange)
+
+variable {R H A M V : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+  [CommSemiring A] [Algebra R A]
+  [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+  [AddCommMonoid V] [Module R V] [Comodule R H V]
+
+variable (M V) in
+/-- The action of the `A`-points `g` of `Spec H` on `M ⊗[R] V`, for an `A`-module `M` and a
+comodule `V` over `H`: it sends `m ⊗ v` to `∑ g (v₁) • m ⊗ v₀`. It is the action
+`TauCeti.Comodule.pointsRepresentation` on the free module `A ⊗[R] V`, tensored with `M`. -/
+noncomputable def tensorPointsRepresentation :
+    Representation A (WithConv (H →ₐ[R] A)) (M ⊗[R] V) :=
+  ((cancelBaseChange R A A M V).conjRingEquiv.toMonoidHom.comp
+    (Module.End.lTensorAlgHom A (A ⊗[R] V) M).toMonoidHom).comp (pointsRepresentation V)
+
+/-- The action on `M ⊗[R] V` is the action on `A ⊗[R] V`, tensored with `M`. -/
+theorem tensorPointsRepresentation_cancelBaseChange (g : WithConv (H →ₐ[R] A))
+    (z : M ⊗[A] (A ⊗[R] V)) :
+    tensorPointsRepresentation M V g (cancelBaseChange R A A M V z) =
+      cancelBaseChange R A A M V ((endOfPoint V g.ofConv).lTensor M z) := by
+  induction z with
+  | add z z' hz hz' => simp only [map_add, hz, hz']
+  | tmul m y => simp [tensorPointsRepresentation, TensorProduct.liftAux_tmul]
+
+/-- The action on a pure tensor. -/
+@[simp]
+theorem tensorPointsRepresentation_tmul (g : WithConv (H →ₐ[R] A)) (m : M) (v : V) :
+    tensorPointsRepresentation M V g (m ⊗ₜ v) =
+      cancelBaseChange R A A M V (m ⊗ₜ[A] endOfPoint V g.ofConv (1 ⊗ₜ v)) := by
+  simpa using tensorPointsRepresentation_cancelBaseChange g (m ⊗ₜ[A] ((1 : A) ⊗ₜ[R] v))
+
+/-- On the free module `A ⊗[R] V`, the action is `TauCeti.Comodule.endOfPoint`. -/
+theorem tensorPointsRepresentation_self (g : WithConv (H →ₐ[R] A)) :
+    tensorPointsRepresentation A V g = endOfPoint V g.ofConv := by
+  ext v
+  simp [TensorProduct.AlgebraTensorModule.cancelBaseChange_self_eq_lid]
+
+/-- **The action is natural in the value algebra and in the module.** Let `φ : A → A'` be a map of
+value algebras, and let `π : M → M'` be a map from an `A`-module to an `A'`-module that is
+semilinear along `φ`. Then `π ⊗ V` takes the action of a point `g` to that of its image `φ ∘ g`. -/
+theorem rTensor_tensorPointsRepresentation {A' M' : Type*} [CommSemiring A'] [Algebra R A']
+    [AddCommMonoid M'] [Module R M'] [Module A' M'] [IsScalarTower R A' M'] {φ : A →ₐ[R] A'}
+    {π : M →ₗ[R] M'} (hπ : ∀ (a : A) (m : M), π (a • m) = φ a • π m)
+    (g : WithConv (H →ₐ[R] A)) (z : M ⊗[R] V) :
+    π.rTensor V (tensorPointsRepresentation M V g z) =
+      tensorPointsRepresentation M' V (AlgHom.mapValue φ g) (π.rTensor V z) := by
+  have h (m : M) (y : A ⊗[R] V) : π.rTensor V (cancelBaseChange R A A M V (m ⊗ₜ[A] y)) =
+      cancelBaseChange R A' A' M' V (π m ⊗ₜ[A'] φ.toLinearMap.rTensor V y) := by
+    induction y with
+    | add y y' hy hy' => simp only [TensorProduct.tmul_add, map_add, hy, hy']
+    | tmul a v => simp [hπ]
+  induction z with
+  | add z z' hz hz' => simp only [map_add, hz, hz']
+  | tmul m v =>
+    have hφ := LinearMap.congr_fun (rTensor_comp_endOfPoint V φ g.ofConv) (1 ⊗ₜ[R] v)
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] at hφ
+    rw [tensorPointsRepresentation_tmul, h, hφ]
+    simp
+
+/-- The action is functorial in the `A`-module `M`: it commutes with the `A`-linear maps. -/
+theorem rTensor_restrictScalars_tensorPointsRepresentation {M' : Type*} [AddCommMonoid M']
+    [Module R M'] [Module A M'] [IsScalarTower R A M'] (f : M →ₗ[A] M')
+    (g : WithConv (H →ₐ[R] A)) (z : M ⊗[R] V) :
+    (f.restrictScalars R).rTensor V (tensorPointsRepresentation M V g z) =
+      tensorPointsRepresentation M' V g ((f.restrictScalars R).rTensor V z) := by
+  simpa using rTensor_tensorPointsRepresentation (φ := .id R A) (π := f.restrictScalars R)
+    (fun a m ↦ f.map_smul a m) g z
+
+/-- The action is functorial in the comodule `V`. -/
+theorem lTensor_tensorPointsRepresentation {W : Type*} [AddCommMonoid W] [Module R W]
+    [Comodule R H W] (f : Hom R H V W) (g : WithConv (H →ₐ[R] A)) (z : M ⊗[R] V) :
+    f.toLinearMap.lTensor M (tensorPointsRepresentation M V g z) =
+      tensorPointsRepresentation M W g (f.toLinearMap.lTensor M z) := by
+  induction z with
+  | add z z' hz hz' => simp only [map_add, hz, hz']
+  | tmul m v =>
+    have h := LinearMap.congr_fun (TensorProduct.AlgebraTensorModule.lTensor_comp_cancelBaseChange
+      R A A (M := M) f.toLinearMap) (m ⊗ₜ[A] endOfPoint V g.ofConv (1 ⊗ₜ[R] v))
+    have hf : f.toLinearMap.lTensor A (endOfPoint V g.ofConv (1 ⊗ₜ[R] v)) =
+        endOfPoint W g.ofConv (1 ⊗ₜ[R] f v) := by
+      simpa [LinearMap.baseChange_eq_lTensor] using
+        LinearMap.congr_fun (baseChange_comp_endOfPoint f g.ofConv) (1 ⊗ₜ[R] v)
+    rw [tensorPointsRepresentation_tmul, LinearMap.lTensor_tmul, tensorPointsRepresentation_tmul,
+      Hom.coe_toLinearMap, ← hf]
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      TensorProduct.AlgebraTensorModule.coe_lTensor, LinearMap.lTensor_tmul] using h
+
+end Coefficients
 
 section DiagonalCoaction
 

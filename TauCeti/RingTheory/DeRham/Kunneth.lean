@@ -50,6 +50,8 @@ base changes from `B` and from `C` is the tensor product over `A`
   Koszul sign `(-1)ᵖ`.
 * `TauCeti.DeRham.zeroEquiv_kunnethMap_tmul`: in degree zero it is the multiplication
   `b ⊗ c ↦ b c`.
+* `TauCeti.DeRham.kunnethMap_zero_right`, `TauCeti.DeRham.kunnethMap_zero_left`: on `α ⊗ 1` and
+  `1 ⊗ β`, the Künneth map restricts to pullback along `B → D` and `C → D`.
 * `TauCeti.DeRham.kunnethEquiv_lof`: the Künneth equivalence restricts to the Künneth map on each
   summand.
 
@@ -107,6 +109,24 @@ theorem zeroEquiv_kunnethMap_tmul (α : Forms A B 0) (β : Forms A C 0) :
   apply (ExteriorAlgebra.algebraMap_leftInverse (R := D) Ω[D⁄A]).injective
   rw [← exteriorPower.coe_eq_algebraMap_zeroEquiv, coe_kunnethMap_tmul]
   simp [exteriorPower.coe_eq_algebraMap_zeroEquiv, zeroEquiv_pullback]
+
+/-- On `α ⊗ 1`, the Künneth map restricts to pullback along `B → D`. -/
+@[simp]
+theorem kunnethMap_zero_right (p : ℕ) (α : Forms A B p) :
+    kunnethMap A B C D p 0 p (add_zero p) (α ⊗ₜ (exteriorPower.zeroEquiv C Ω[C⁄A]).symm 1) =
+      pullback (IsScalarTower.toAlgHom A B D) p α := by
+  apply Subtype.ext
+  rw [coe_kunnethMap_tmul, exteriorPower.coe_eq_algebraMap_zeroEquiv, zeroEquiv_pullback]
+  simp
+
+/-- On `1 ⊗ β`, the Künneth map restricts to pullback along `C → D`. -/
+@[simp]
+theorem kunnethMap_zero_left (q : ℕ) (β : Forms A C q) :
+    kunnethMap A B C D 0 q q (zero_add q) ((exteriorPower.zeroEquiv B Ω[B⁄A]).symm 1 ⊗ₜ β) =
+      pullback (IsScalarTower.toAlgHom A C D) q β := by
+  apply Subtype.ext
+  rw [coe_kunnethMap_tmul, exteriorPower.coe_eq_algebraMap_zeroEquiv, zeroEquiv_pullback]
+  simp
 
 /-- **The Künneth map commutes with the differentials**, with the Koszul sign: the de Rham
 differential of the image of `α ⊗ β` is the image of `dα ⊗ β + (-1)ᵖ α ⊗ dβ`. The two terms land in

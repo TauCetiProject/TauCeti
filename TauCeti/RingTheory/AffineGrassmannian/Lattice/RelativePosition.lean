@@ -64,6 +64,8 @@ standard lattice it is `TauCeti.ProjectiveLattice.HasQuotientTypeLE`.
 * `TauCeti.ProjectiveLattice.hasRelativePosition_smul_standard_iff`: the double coset form.
 * `TauCeti.ProjectiveLattice.hasRelativePosition_standard_iff`: the lattices in a given relative
   position to the standard lattice form one orbit of `GLₙ(B)`.
+* `TauCeti.ProjectiveLattice.HasRelativePosition.eq_scalar_smul`: lattices in a constant relative
+  position `(m, …, m)` differ by the scalar `ξ ^ m`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.exists_det_eq`: the determinants of the two
   frames differ by a unit times `ξ ^ ∑ᵢ aᵢ`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.baseChange`,
@@ -199,6 +201,16 @@ theorem hasRelativePosition_scalar_smul_iff (m : ℤ) :
     congr 2
     exact funext fun i ↦ add_comm _ _
   simp only [hasRelativePosition_iff, key, smul_left_cancel_iff]
+
+/-- Lattices in relative position `(m, …, m)` differ by the scalar `ξ ^ m`. -/
+theorem HasRelativePosition.eq_scalar_smul {m : ℤ} (h : HasRelativePosition hξ (fun _ ↦ m) Λ Λ') :
+    Λ' = GeneralLinearGroup.scalar n (hξ.unit ^ m) • Λ := by
+  have h' : HasRelativePosition hξ (fun i ↦ (0 : n → ℤ) i + m) Λ
+      (GeneralLinearGroup.scalar n (hξ.unit ^ m) •
+        (GeneralLinearGroup.scalar n (hξ.unit ^ m))⁻¹ • Λ') := by
+    simpa using h
+  rw [hasRelativePosition_scalar_smul_iff] at h'
+  rw [h'.eq, smul_inv_smul]
 
 /-- **The double coset form of the relative position.** The lattices `g Bⁿ` and `g' Bⁿ` are in
 relative position `a` exactly when `g⁻¹ g'` lies in `GLₙ(B) diag(ξ^a) GLₙ(B)`. -/

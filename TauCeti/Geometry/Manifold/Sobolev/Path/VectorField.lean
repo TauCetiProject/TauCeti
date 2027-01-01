@@ -52,6 +52,8 @@ the linearization of the field on `N` at this zero.
 * `TauCeti.IsPathTube.eventually_atBot_exists_vectorFieldChartDerivative_apply_eq`,
   `TauCeti.IsPathTube.eventually_atTop_exists_vectorFieldChartDerivative_apply_eq`: its derivative
   at the origin near `±∞` is conjugate to the linearization of the field on the manifold.
+* `TauCeti.IsPathTube.contDiffOn_pathTubeTangentCoord_apply`: the coordinates in a tube of a field
+  on the manifold are as regular as the field.
 
 ## References
 
@@ -478,6 +480,21 @@ theorem pathTubeField_transition (h : IsPathTube J x y Θ) (h' : IsPathTube J x 
   -- typed at `Θ (s, v)`, so `ContinuousLinearMap.comp_apply` does not rewrite here. Both tangent
   -- spaces are by definition `ℝ × E`, and evaluating the composite is definitional.
   rfl
+
+/-! ### Varying the field -/
+
+/-- The coordinates in a tube of a `C^n` field on the manifold are a `C^n` function. -/
+theorem contDiffOn_pathTubeTangentCoord_apply [IsManifold J 1 N] {n : ℕ∞} (h : IsPathTube J x y Θ)
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent n
+      fun z : ℝ × N ↦ (⟨z.2, X z.1 z.2⟩ : TangentBundle J N)) :
+    ContDiffOn ℝ n (fun z : ℝ × E ↦ pathTubeTangentCoord J Θ z.1 (Θ z).2 (X z.1 (Θ z).2))
+      Θ.source := by
+  have h₀ : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent n
+      fun z : ℝ × N ↦ (⟨z.2, 0⟩ : TangentBundle J N) :=
+    (Bundle.contMDiff_zeroSection ℝ (TangentSpace J : N → Type _)).comp contMDiff_snd
+  refine ((h.contDiffOn_pathTubeField hX).sub
+    (h.contDiffOn_pathTubeField (X := fun _ _ ↦ 0) h₀)).congr fun z hz ↦ ?_
+  rw [h.pathTubeField_sub_pathTubeField X (fun _ _ ↦ 0) hz, sub_zero]
 
 end IsPathTube
 

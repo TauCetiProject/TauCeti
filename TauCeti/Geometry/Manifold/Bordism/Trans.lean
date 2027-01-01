@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Geometry.Manifold.Bordism.Basic
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
+public import TauCeti.Geometry.Manifold.Gluing.Boundary.Basic
 import TauCeti.Geometry.Manifold.Boundary.Collar.Existence
 import TauCeti.Geometry.Manifold.Boundary.Collar.Retain
 import TauCeti.Geometry.Manifold.Gluing.Boundary.Components
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Diffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sum
+import TauCeti.Logic.Equiv.Sum
 
 /-!
 # Composition of bordisms, and the bordism relation
@@ -32,7 +34,8 @@ proved here.
 * `TauCeti.Bordism.transInl`, `TauCeti.Bordism.transInr`: the inclusions of the two bordisms.
 * `TauCeti.Bordism.transDesc`: the continuous map out of the composite given by continuous maps on
   the two bordisms that agree along `s`.
-* `TauCeti.Bordant`: two cycles are bordant if there is a bordism between them.
+* `TauCeti.Bordism.transCollar`: the cylinder `s × (-1, 1)` around `s` in the composite, given by
+  the two collars.
 * `TauCeti.Bordant.setoid`: the equivalence relation on the cycles.
 
 ## Main results
@@ -42,6 +45,10 @@ proved here.
   bordisms are closed subspaces of the composite, included by smooth maps with invertible
   differentials.
 * `TauCeti.Bordism.transInl_eq_transInr_iff`: they meet exactly along `s`.
+* `TauCeti.Bordism.transCollar_of_nonneg`, `TauCeti.Bordism.transCollar_of_nonpos`,
+  `TauCeti.Bordism.isOpenEmbedding_transCollar`, `TauCeti.Bordism.isLocalDiffeomorph_transCollar`:
+  on the two halves of the cylinder the map `transCollar` is the given collar, and it is an open
+  embedding and a local diffeomorphism. This describes the smooth structure near `s`.
 * `TauCeti.Bordant.equivalence`: being bordant is an equivalence relation. By
   `TauCeti.Bordant.sum` and `TauCeti.Bordant.map` it is compatible with disjoint unions and with
   continuous maps `X → Y`.
@@ -65,7 +72,7 @@ noncomputable section
 open Function Set Topology TopologicalSpace
 open scoped Manifold ContDiff
 
-universe u v w
+universe u v
 
 namespace TauCeti
 
@@ -92,10 +99,7 @@ private def outgoing : Clopens ((𝓡∂ (n + 1)).boundary B.W) :=
       (B.boundaryDiffeomorph.toHomeomorph.isOpenEmbedding.comp .inr).isOpen_range⟩⟩
 
 private theorem compl_incoming : B.incomingᶜ = B.outgoing :=
-  Clopens.ext <| by
-    simp only [Clopens.coe_compl, incoming, outgoing, Clopens.coe_mk, range_comp]
-    exact (image_compl_eq B.boundaryDiffeomorph.bijective).symm.trans
-      (congrArg _ compl_range_inl)
+  Clopens.ext (Equiv.range_comp_inr B.boundaryDiffeomorph.toEquiv).symm
 
 private theorem compl_outgoing : B.outgoingᶜ = B.incoming := by
   rw [← compl_incoming, compl_compl]
@@ -145,8 +149,7 @@ private theorem forall_seam_iff {p : B.W → B'.W → Prop} :
       ((seam B B').toHomeomorph a : (𝓡∂ (n + 1)).boundary B'.W)) ↔
       ∀ z : s.M, p (B.boundaryDiffeomorph (.inr z)) (B'.boundaryDiffeomorph (.inl z)) := by
   refine ((outgoingDiffeomorph (B := B) rfl).toEquiv.forall_congr fun z ↦ ?_).symm
-  rw [Diffeomorph.coe_toEquiv, Diffeomorph.coe_toHomeomorph, seam, Diffeomorph.coe_trans,
-    comp_apply, Diffeomorph.symm_apply_apply, coe_outgoingDiffeomorph, coe_incomingDiffeomorph]
+  simp [seam, coe_outgoingDiffeomorph, coe_incomingDiffeomorph]
 
 variable (c : SmoothCollar n ∞ B.W) (d : SmoothCollar n ∞ B'.W)
 
@@ -165,16 +168,14 @@ private theorem coe_transBoundaryDiffeomorph_inl (x : r.M) :
     (transBoundaryDiffeomorph B B' c d (.inl x) : ComponentPushout (seam B B').toHomeomorph) =
       ComponentPushout.inl _ (B.boundaryDiffeomorph (.inl x) : B.W) := by
   let := ComponentPushout.chartedSpace (c.retain _) (d.retain _) (seam B B')
-  rw [transBoundaryDiffeomorph, Diffeomorph.coe_trans, comp_apply, Diffeomorph.sumCongr_coe,
-    Sum.map_inl, ComponentPushout.coe_boundaryDiffeomorph_inl, coe_incomingDiffeomorph]
+  simp [transBoundaryDiffeomorph, coe_incomingDiffeomorph]
 
 private theorem coe_transBoundaryDiffeomorph_inr (y : t.M) :
     letI := ComponentPushout.chartedSpace (c.retain _) (d.retain _) (seam B B')
     (transBoundaryDiffeomorph B B' c d (.inr y) : ComponentPushout (seam B B').toHomeomorph) =
       ComponentPushout.inr _ (B'.boundaryDiffeomorph (.inr y) : B'.W) := by
   let := ComponentPushout.chartedSpace (c.retain _) (d.retain _) (seam B B')
-  rw [transBoundaryDiffeomorph, Diffeomorph.coe_trans, comp_apply, Diffeomorph.sumCongr_coe,
-    Sum.map_inr, ComponentPushout.coe_boundaryDiffeomorph_inr, coe_outgoingDiffeomorph]
+  simp [transBoundaryDiffeomorph, coe_outgoingDiffeomorph]
 
 /-- **Composition of bordisms.** Bordisms `B` from `r` to `s` and `B'` from `s` to `t` are glued
 along `s` to a bordism from `r` to `t`. The smooth structure near `s` is given by collars `c` and
@@ -246,6 +247,41 @@ theorem isInvertible_mfderiv_transInr (y : B'.W) :
     (mfderiv (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) (B.transInr B' c d) y).IsInvertible :=
   ComponentPushout.isInvertible_mfderiv_inr (c.retain _) (d.retain _) (seam B B') (by simp) y
 
+/-- The cylinder `s × (-1, 1)` around the cycle `s` in the composite: the seam collar
+`TauCeti.ComponentPushout.seamCollar` of the gluing, with its base identified with `s`. -/
+def transCollar (p : s.M × BoundaryPushout.signedDepth) : (B.trans B' c d).W :=
+  ComponentPushout.seamCollar (c.retain _) (d.retain _) (seam B B')
+    (outgoingDiffeomorph rfl p.1, p.2)
+
+/-- At nonnegative depth, the cylinder around `s` in the composite is the collar of the first
+bordism. -/
+theorem transCollar_of_nonneg {p : s.M × BoundaryPushout.signedDepth} (hp : 0 ≤ (p.2 : ℝ)) :
+    B.transCollar B' c d p = B.transInl B' c d
+      (c (B.boundaryDiffeomorph (.inr p.1), BoundaryPushout.depthPos p.2)) := by
+  refine (ComponentPushout.seamCollar_eq_inl_depthPos _ _ _ hp).trans (congrArg _ ?_)
+  rw [SmoothCollar.coe_retain_apply, Diffeomorph.apply_symm_apply, coe_outgoingDiffeomorph]
+
+/-- At nonpositive depth, the cylinder around `s` in the composite is the collar of the second
+bordism. -/
+theorem transCollar_of_nonpos {p : s.M × BoundaryPushout.signedDepth} (hp : (p.2 : ℝ) ≤ 0) :
+    B.transCollar B' c d p = B.transInr B' c d
+      (d (B'.boundaryDiffeomorph (.inl p.1), BoundaryPushout.depthNeg p.2)) := by
+  refine (ComponentPushout.seamCollar_eq_inr_depthNeg _ _ _ hp).trans (congrArg _ ?_)
+  rw [SmoothCollar.coe_retain_apply, Diffeomorph.apply_symm_apply, seam, Diffeomorph.coe_trans,
+    comp_apply, Diffeomorph.symm_apply_apply, coe_incomingDiffeomorph]
+
+/-- The cylinder around `s` is an open subspace of the composite. -/
+theorem isOpenEmbedding_transCollar : IsOpenEmbedding (B.transCollar B' c d) :=
+  (ComponentPushout.isOpenEmbedding_seamCollar (c.retain _) (d.retain _) (seam B B')).comp <|
+    (outgoingDiffeomorph rfl).toHomeomorph.isOpenEmbedding.prodMap .id
+
+/-- The cylinder around `s` is mapped to the composite by a local diffeomorphism. -/
+theorem isLocalDiffeomorph_transCollar :
+    IsLocalDiffeomorph ((𝓡 n).prod 𝓘(ℝ)) (𝓡∂ (n + 1)) ∞ (B.transCollar B' c d) := fun p ↦
+  (((outgoingDiffeomorph (B := B) rfl).isLocalDiffeomorph p.1).prodMap
+    ((Diffeomorph.refl 𝓘(ℝ) BoundaryPushout.signedDepth ∞).isLocalDiffeomorph p.2)).comp
+      (hg := ComponentPushout.isLocalDiffeomorph_seamCollar (c.retain _) (d.retain _) (seam B B') _)
+
 /-- The map to `X` of the composite restricts to the map of the first bordism. -/
 @[simp] theorem trans_F_transInl (x : B.W) :
     (B.trans B' c d).F (B.transInl B' c d x) = B.F x :=
@@ -303,28 +339,12 @@ end Bordism
 
 /-! ### The bordism relation -/
 
-/-- Two cycles over `X` are **bordant** if there is a bordism between them. -/
-def Bordant (s t : BordismCycle.{u} n X) : Prop := Nonempty (Bordism s t)
-
-/-- Two cycles are bordant exactly when there is a bordism between them. -/
-theorem bordant_iff : Bordant s t ↔ Nonempty (Bordism s t) := (Iff.rfl)
-
-/-- A bordism shows that its two cycles are bordant. -/
-theorem Bordism.bordant (B : Bordism s t) : Bordant s t := ⟨B⟩
-
 namespace Bordant
-
-/-- Every cycle is bordant to itself. -/
-@[refl] protected theorem refl (s : BordismCycle.{u} n X) : Bordant s s := (Bordism.refl s).bordant
-
-/-- Being bordant is a symmetric relation. -/
-@[symm] protected theorem symm (h : Bordant s t) : Bordant t s :=
-  h.elim fun B ↦ B.symm.bordant
 
 /-- Being bordant is a transitive relation. -/
 @[trans] protected theorem trans (h : Bordant r s) (h' : Bordant s t) : Bordant r t := by
-  obtain ⟨B⟩ := h
-  obtain ⟨B'⟩ := h'
+  obtain ⟨B⟩ := bordant_iff.1 h
+  obtain ⟨B'⟩ := bordant_iff.1 h'
   obtain ⟨c⟩ := nonempty_smoothCollar (n := n) (M := B.W)
   obtain ⟨d⟩ := nonempty_smoothCollar (n := n) (M := B'.W)
   exact (B.trans B' c d).bordant
@@ -341,16 +361,6 @@ def setoid : Setoid (BordismCycle.{u} n X) := ⟨Bordant, equivalence n X⟩
 
 /-- The relation of `Bordant.setoid` is that of being bordant. -/
 @[simp] theorem setoid_r_iff : (setoid n X).r s t ↔ Bordant s t := (Iff.rfl)
-
-/-- Disjoint unions of bordant cycles are bordant. -/
-protected theorem sum {s' t' : BordismCycle.{u} n X} (h : Bordant s t) (h' : Bordant s' t') :
-    Bordant (s.sum s') (t.sum t') :=
-  h.elim fun B ↦ h'.elim fun B' ↦ (B.sum B').bordant
-
-/-- The images of bordant cycles under a continuous map are bordant. -/
-protected theorem map {Y : Type w} [TopologicalSpace Y] (g : C(X, Y)) (h : Bordant s t) :
-    Bordant (s.map g) (t.map g) :=
-  h.elim fun B ↦ (B.map g).bordant
 
 end Bordant
 

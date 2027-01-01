@@ -60,8 +60,9 @@ A convex set with at least two points contains a segment, so it is infinite
 (`Convex.infinite_of_nontrivial`).
 
 The affine half-open segment result is also recorded here: in an additive commutative group with a
-module structure over a linear ordered field, it identifies the image of a scalar interval under
-an affine parametrization with a segment whose terminal endpoint is removed.
+module structure over a linear ordered field, it identifies the image of a scalar interval of
+positive length under an affine parametrization of nonzero direction with a segment whose terminal
+endpoint is removed.
 
 ## Main results
 
@@ -98,10 +99,11 @@ an affine parametrization with a segment whose terminal endpoint is removed.
   `⟪x, y⟫ ∈ [0, 1]` differs from `⟪x, y⟫ • y`; for unit `y`, it lies off the line through `y`.
 * `TauCeti.add_smul_mem_segment` — a point `p + t • v` with `t` between `t₀` and `t₁` lies on
   the segment from `p + t₀ • v` to `p + t₁ • v`.
-* `TauCeti.image_add_smul_Ico` — the affine image of `Ico 0 D` is a segment with its terminal
-  endpoint removed.
-* `TauCeti.image_eq_segment_sdiff_of_forall_eq_add_smul` — a map equal to `c + d x • u` on a set
-  where `d` takes exactly the values in `Ico 0 D` has the half-open segment as its image.
+* `TauCeti.image_add_smul_Ico` — for `D > 0` and `u ≠ 0`, the image of `Ico 0 D` under
+  `t ↦ x + t • u` is the segment from `x` to `x + D • u` with its terminal endpoint removed.
+* `TauCeti.image_eq_segment_sdiff_of_forall_eq_add_smul` — for `D > 0` and `u ≠ 0`, a map equal to
+  `c + d x • u` on a set where `d` takes exactly the values in `Ico 0 D` has as its image the
+  segment from `c` to `c + D • u` without `c + D • u`.
 * `TauCeti.ne_neg_of_zero_notMem_segment_smul` — if the segment from `x` to `c • y` with `c > 0`
   misses the origin, then `x ≠ -y`.
 * `TauCeti.zero_notMem_segment_smul` — the segment from a nonzero vector `v` to a positive

@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
 import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.BaseChange
 
 /-!
 # Unipotent radicals of nested parabolic subgroups
@@ -26,19 +25,19 @@ subgroup cut out by `I` is contained in the one cut out by `J`.
 
 ## Main results
 
-* `TauCeti.HopfIdeal.IsParabolic.le_unipotentRadical_of_le`: `R_u(Q) ⊆ P`.
+* `TauCeti.HopfIdeal.IsParabolicOverAlgClosed.le_unipotentRadical_of_le` and
+  `TauCeti.HopfIdeal.IsParabolic.le_unipotentRadical_of_le`: `R_u(Q) ⊆ P`.
 * `TauCeti.HopfIdeal.IsParabolic.unipotentRadical_le_unipotentRadical`: `R_u(Q) ⊆ R_u(P)`.
 * `TauCeti.HopfIdeal.IsParabolic.unipotentRadicalPoints_le_unipotentRadicalPoints`: the same for
   the groups of rational points.
 
 ## References
 
-* A. Borel, *Linear Algebraic Groups*, 2nd ed. (1991), §11.1 and §14.18.
+* A. Borel, *Linear Algebraic Groups*, 2nd ed. (1991), §§11.1–11.2, 11.21 and 14.18.
+* J. S. Milne, *Algebraic Groups* (2017), §17.c.
 -/
 
 public section
-
-open CategoryTheory
 
 namespace TauCeti.HopfIdeal
 
@@ -46,33 +45,25 @@ universe u
 
 variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k} {I J : HopfIdeal k G}
 
+/-- Over an algebraically closed field, if `P ⊆ Q` are closed subgroups and `P` is parabolic, then
+`P` contains the unipotent radical of `Q`. Here `I` cuts out `P` and `J` cuts out `Q`. -/
+theorem IsParabolicOverAlgClosed.le_unipotentRadical_of_le (hI : IsParabolicOverAlgClosed k G I)
+    (hJI : J ≤ I) : I ≤ J.unipotentRadical := by
+  obtain ⟨B, hB, hIB⟩ := hI.exists_le_isBorelOverAlgClosed
+  refine hIB.trans ?_
+  -- `B` is a Borel subgroup of `Q`, so it contains the unipotent radical of `Q`
+  rw [unipotentRadical_def, ← comapOfSurjective_map_mkBialgHom (hJI.trans hIB)]
+  exact comapOfSurjective_mono _ _
+    (hB.map_of_le (hJI.trans hIB)).le_unipotentRadicalDefiningIdeal
+
 /-- If `P ⊆ Q` are closed subgroups and `P` is parabolic, then `P` contains the unipotent radical
 of `Q`. Here `I` cuts out `P` and `J` cuts out `Q`. -/
 theorem IsParabolic.le_unipotentRadical_of_le (hI : IsParabolic k G.obj I) (hJI : J ≤ I) :
     I ≤ J.unipotentRadical := by
-  let K := AlgebraicClosure k
-  let Q := FiniteTypeCommHopfAlgCat.quotient G J
-  let f : G ⟶ Q := FiniteTypeCommHopfAlgCat.mkQuotient G J
-  let F := FiniteTypeCommHopfAlgCat.baseChangeMap (K := K) f
-  have hF : Function.Surjective (FiniteTypeCommHopfAlgCat.toBialgHom F) :=
-    CommHopfAlgCat.baseChangeMap_surjective f.hom (CommHopfAlgCat.mkQuotient_surjective _ _)
-  obtain ⟨B, hB, hIB⟩ := hI.exists_le_isBorelOverAlgClosed
-  -- The Borel subgroup `B` of `G` over `K` lies in `P`, hence in `Q`, where it is again Borel.
-  have hker : kerOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom F) hF ≤ B := fun x hx ↦
-    hIB (CommHopfAlgCat.baseChangeHopfIdeal_mono hJI
-      ((CommHopfAlgCat.mem_baseChangeHopfIdeal_iff J x).mpr ((mem_kerOfSurjective _ _).mp hx)))
-  have hBQ : IsBorelOverAlgClosed K (FiniteTypeCommHopfAlgCat.baseChange (K := K) Q)
-      (B.map (FiniteTypeCommHopfAlgCat.toBialgHom F)) := by
-    refine .of_comapOfSurjective F hF ?_
-    rwa [comapOfSurjective_map, sup_eq_left.mpr hker]
-  -- So `B` contains the unipotent radical of `Q` over `K`, and `P ⊇ R_u(Q)` descends to `k`.
-  have hle : I.map f.hom.hom ≤ FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal Q := by
-    rw [← CommHopfAlgCat.baseChangeHopfIdeal_le_iff_of_faithfullyFlat (K := K),
-      CommHopfAlgCat.baseChangeHopfIdeal_map]
-    exact (map_mono _ hIB).trans (hBQ.le_unipotentRadicalDefiningIdeal.trans
-      (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_baseChange_le Q))
-  rw [unipotentRadical_def]
-  exact (map_le_iff_le_comapOfSurjective (CommHopfAlgCat.mkQuotient_surjective _ _)).mp hle
+  rw [← CommHopfAlgCat.baseChangeHopfIdeal_le_iff_of_faithfullyFlat (K := AlgebraicClosure k)]
+  exact (((isParabolic_iff_isParabolicOverAlgClosed_baseChange k G.obj I).mp
+    hI).le_unipotentRadical_of_le (CommHopfAlgCat.baseChangeHopfIdeal_mono hJI)).trans
+      J.unipotentRadical_baseChangeHopfIdeal_le
 
 /-- **The unipotent radical reverses inclusions of parabolic subgroups.** If `P ⊆ Q` are closed
 subgroups and `P` is parabolic, then `R_u(Q) ⊆ R_u(P)`. Here `I` cuts out `P` and `J` cuts out

@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Flow.PassingFilter
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.ChainMap
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.ModuliSpace
+public import TauCeti.Topology.Constructions.AdjoinPoints
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Chain
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.IndexOne
 import Mathlib.Topology.Metrizable.ContinuousMap
@@ -55,9 +56,15 @@ happens, and describes each kind of breaking by a filter on the space of cylinde
   (`TauCeti.SymplecticForm.iSup_cylinderBreakingFilter_eq_cocompact`). The once-broken cylinders,
   of which there are finitely many (`TauCeti.SymplecticForm.finite_brokenCylinderSpace`), account
   for all the ends of the space.
+* **Compactification.** Adding the once-broken cylinders, with the breaking filters as their
+  punctured neighbourhoods, gives the space `TauCeti.SymplecticForm.CompactifiedCylinderSpace`. It
+  is Hausdorff (`TauCeti.SymplecticForm.t2Space_compactifiedCylinderSpace`) and compact
+  (`TauCeti.SymplecticForm.compactSpace_compactifiedCylinderSpace`).
 
 It is not shown here that every once-broken cylinder is a limit of cylinders from `x` to `z`, that
-is, that its filter is nontrivial. This is the content of gluing.
+is, that its filter is nontrivial. This is the content of gluing, which shows that a once-broken
+cylinder whose pieces are regular and rigid, and lie in a compact set of which `B` is a
+neighbourhood, is exactly one end (`TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing.End`).
 
 ## References
 
@@ -252,6 +259,24 @@ theorem disjoint_nhds_cylinderBreakingFilter (u : ω.connectingCylinderSpace J K
 
 end Filter
 
+section Defs
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- The **compactified space of continuation cylinders** in `B` from the orbit `x` of `H₋` to the
+orbit `z` of `H₊`: the Floer cylinders of the data `(J, K_s, K_t)` together with the once-broken
+ones, where the cylinders close to a once-broken cylinder `b`, in the sense of
+`TauCeti.SymplecticForm.cylinderBreakingFilter`, form the punctured neighbourhoods of `b`. Only
+cylinders broken at one orbit are added, so the space is compact only when cylinders from `x` to `z`
+break at most once; see `TauCeti.SymplecticForm.compactSpace_compactifiedCylinderSpace`. It is
+Hausdorff by `TauCeti.SymplecticForm.t2Space_compactifiedCylinderSpace`. -/
+abbrev CompactifiedCylinderSpace (ω : SymplecticForm V) (J : ℝ × ℝ → V → AlmostComplexStructure V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (Jm Jp : ℝ → V → AlmostComplexStructure V) {Hm Hp : ℝ → V → ℝ}
+    {B : Set V} (x : ω.periodicOrbitsIn Hm B) (z : ω.periodicOrbitsIn Hp B) : Type _ :=
+  AdjoinPoints (cylinderBreakingFilter : ω.BrokenCylinderSpace J Ks Kt Jm Jp x z → _)
+
+end Defs
+
 section Uniqueness
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -361,6 +386,17 @@ theorem disjoint_cylinderBreakingFilter
       obtain rfl : v = v' := Subtype.ext hv
       exact hb (by rw [mk_eq_mk_of_tendsto_passingFilter_atTop hcyl hH hJ hHper hB hJt y.property
         hg' hg])
+
+/-- **The compactified space of continuation cylinders is Hausdorff.** Let `H` be a smooth homotopy
+and `J` a smooth family of almost complex structures, cylindrical near the ends, with `H` of period
+one in `t` and `J` tamed by `ω` on the compact set `B`. Then the space of Floer cylinders and
+once-broken cylinders in `B` from `x` to `z` is Hausdorff, since a family of cylinders breaks into
+at most one once-broken cylinder and then has no limit among the cylinders. -/
+theorem t2Space_compactifiedCylinderSpace :
+    T2Space (ω.CompactifiedCylinderSpace J (fun _ _ ↦ 0) H Jm Jp x z) :=
+  AdjoinPoints.t2Space (fun _ _ ↦ interior_mem_cylinderBreakingFilter)
+    (fun _ _ ↦ disjoint_cylinderBreakingFilter hcyl hH hJ hHper hB hJt)
+    fun b u ↦ (disjoint_nhds_cylinderBreakingFilter u b).symm
 
 end Uniqueness
 
@@ -480,6 +516,28 @@ theorem iSup_cylinderBreakingFilter_eq_cocompact {x : ω.periodicOrbitsIn Hm B}
         hφ, hv⟩
     · obtain ⟨n, hn⟩ := (hb.eventually (hS' b)).exists
       exact absurd hn (hw (φ n))
+
+/-- **The compactified space of continuation cylinders of index one is compact.** Let `H` be a
+smooth homotopy and `J` a smooth family of almost complex structures, of period one in `t` and
+cylindrical near the ends, with `J` compatible with `ω = Im ⟪·, ·⟫`. Let the suspended vector fields
+of `H₋` and `H₊` be globally Lipschitz, and let the one-periodic orbits of `H₋` and `H₊` in the
+compact set `B` be nondegenerate. Suppose that the linearized operators on `W^{1,2}` of the
+finite-energy Floer cylinders in `B`, and of the nonstationary connecting trajectories in `B` of the
+two ends, are onto. If the degree of the orbit `z` of `H₊` is that of the orbit `x` of `H₋` plus
+one, then the space of Floer cylinders and once-broken cylinders in `B` from `x` to `z` is
+compact. -/
+theorem compactSpace_compactifiedCylinderSpace {x : ω.periodicOrbitsIn Hm B}
+    {z : ω.periodicOrbitsIn Hp B} (h : floerDegree hHp z = floerDegree hHm x + 1) :
+    CompactSpace (ω.CompactifiedCylinderSpace J (fun _ _ ↦ 0) H Jm Jp x z) := by
+  have := finite_brokenCylinderSpace hω hcyl hH hJ hHper hJper hB hJc hLm hLp hndm hndp hreg hregm
+    hregp h
+  refine AdjoinPoints.compactSpace fun U hUo hU ↦ ?_
+  have hmem : (⋃ b, U b) ∈ cocompact (ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B x z) := by
+    rw [← iSup_cylinderBreakingFilter_eq_cocompact hω hcyl hH hJ hHper hJper hB hJc hLm hLp hndm
+      hndp hreg hregm hregp h]
+    exact mem_iSup.2 fun b ↦ mem_of_superset (hU b) (subset_iUnion U b)
+  obtain ⟨C, hC, hCU⟩ := mem_cocompact.1 hmem
+  exact hC.of_isClosed_subset (isOpen_iUnion hUo).isClosed_compl (compl_subset_comm.1 hCU)
 
 end Compactness
 

@@ -10,9 +10,8 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.InternalEnergy.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
-import TauCeti.MeasureTheory.Integral.EReal.Log
+import TauCeti.MeasureTheory.Integral.EReal.Log.LikelihoodRatio
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 import TauCeti.MeasureTheory.Measure.WithDensity.Lintegral
@@ -210,31 +209,13 @@ integral of `log (dμ/dP)⁻¹` with respect to `P`. No absolute continuity is n
 `P` which is singular to `μ`, the density `dμ/dP` vanishes, and the logarithm is `⊤`. -/
 theorem klIntegral_eq_erealIntegral_log_inv_rnDeriv [SigmaFinite P] [IsFiniteMeasure μ] :
     klIntegral P μ = erealIntegral P (fun x ↦ ENNReal.log (μ.rnDeriv P x)⁻¹) := by
-  have hbot : erealIntegral P (fun x ↦ ENNReal.log (μ.rnDeriv P x)⁻¹) ≠ ⊥ :=
-    erealIntegral_log_ne_bot (by simpa using (Measure.lintegral_rnDeriv_lt_top μ P).ne)
-  have hmeas : Measurable fun x ↦ ENNReal.log (μ.rnDeriv P x)⁻¹ := by fun_prop
+  simp only [ENNReal.log_inv]
   by_cases h_ac : P ≪ μ
-  · have hllr : (fun x ↦ ENNReal.log (μ.rnDeriv P x)⁻¹) =ᵐ[P] fun x ↦ (llr P μ x : EReal) := by
-      filter_upwards [TauCeti.llr_ae_eq_neg_log_rnDeriv h_ac,
-        toReal_rnDeriv_pos' h_ac] with x hx hpos
-      rw [hx, ENNReal.log_inv, ENNReal.log_pos_real' hpos, EReal.coe_neg]
+  · rw [erealIntegral_congr_ae (neg_log_rnDeriv_ae_eq_llr h_ac)]
     by_cases h_int : Integrable (llr P μ) P
-    · rw [klIntegral_of_ac_of_integrable h_ac h_int, erealIntegral_congr_ae hllr,
-        erealIntegral_coe h_int]
-    · rw [klIntegral_of_not_integrable h_int]
-      by_contra htop
-      refine h_int ((integrable_toReal_of_erealIntegral_ne_bot_of_ne_top hmeas.aemeasurable hbot
-        (Ne.symm htop)).congr ?_)
-      filter_upwards [hllr] with x hx
-      rw [hx, EReal.toReal_coe]
-  · -- The density `dμ/dP` vanishes on a set of positive measure for `P`.
-    have h0 : P {x | ENNReal.log (μ.rnDeriv P x)⁻¹ = ⊤} ≠ 0 := by
-      refine fun h ↦ h_ac (absolutelyContinuous_iff_ae_rnDeriv_pos.2 ?_)
-      simpa [ae_iff, pos_iff_ne_zero] using h
-    rw [klIntegral_of_not_ac h_ac, eq_comm, erealIntegral_eq_top_iff]
-    refine ⟨lintegral_eq_top_of_measure_eq_top_ne_zero hmeas.ereal_toENNReal.aemeasurable ?_,
-      erealIntegral_eq_bot_iff.not.1 hbot⟩
-    simpa only [EReal.toENNReal_eq_top_iff] using h0
+    · rw [klIntegral_of_ac_of_integrable h_ac h_int, erealIntegral_coe h_int]
+    · rw [klIntegral_of_not_integrable h_int, (erealIntegral_llr_eq_top_iff h_ac).2 h_int]
+  · rw [klIntegral_of_not_ac h_ac, erealIntegral_neg_log_rnDeriv_eq_top h_ac]
 
 /-- Let `P` be σ-finite and let `X` be almost everywhere measurable for `P`. If `X⁻¹` has finite
 integral with respect to `P`, then the Kullback–Leibler integral from `P` to the measure with

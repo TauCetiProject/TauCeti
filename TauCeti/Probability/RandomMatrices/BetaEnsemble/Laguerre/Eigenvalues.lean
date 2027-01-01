@@ -87,8 +87,8 @@ theorem eq_map_prod_haarProb_laguerreBetaEnsemble {a : ℝ} (ha : dimDivRank �
   · exact (by fun_prop : Measurable fun t : ℝ ↦
       t ^ (a - dimDivRank 𝕜 n) * rexp (-((finrank ℝ 𝕜 : ℝ) / 2) * t)).indicator measurableSet_Ioi
   · exact fun t ↦ indicator_nonneg (fun s (hs : 0 < s) ↦ by positivity) t
-  · rw [hμ, detExpMeasure_eq_withDensity_coordVolume, ← withDensity_indicator
-      measurableSet_setOf_posDef_selfAdjoint,
+  · rw [hμ, detExpMeasure_eq_withDensity_coordVolume, posCone_def,
+      ← withDensity_indicator measurableSet_setOf_posDef_selfAdjoint,
       funext (indicator_posDef_det_rpow_mul_exp_trace_eq_prod (𝕜 := 𝕜) (n := n) _ _)]
 
 end TauCeti.Probability

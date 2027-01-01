@@ -41,6 +41,7 @@ where both sides are `0` for large `n`.
 * `Complex.isBigO_ringChoose_add_sub_one`: `Ring.choose (α + n - 1) n = O(n ^ (Re α - 1))`.
 * `TauCeti.hasSum_multichoose_neg_mul_pow_of_norm_le_one`: for `Re α > 0`, the Taylor series of
   `(1 - z) ^ α` at `0` converges to it on the closed unit disc.
+* `TauCeti.hasSum_multichoose_neg_mul_pow_of_abs_le_one`: the real form, on `[-1, 1]`.
 
 ## References
 
@@ -162,5 +163,20 @@ theorem hasSum_multichoose_neg_mul_pow_of_norm_le_one {α z : ℂ} (hα : 0 < α
   have hs : Summable fun n : ℕ ↦ Ring.multichoose (-α) n * z ^ n :=
     .of_norm_bounded (summable_norm_multichoose_neg hα) fun n ↦ hbound n z hz'
   simpa only [heq hz'] using hs.hasSum
+
+/-- **The binomial series on `[-1, 1]`.** For real `a ≥ 0`, the Taylor series of `(1 - x) ^ a` at
+`0` converges to it for every real `x` with `|x| ≤ 1`. -/
+theorem hasSum_multichoose_neg_mul_pow_of_abs_le_one {a x : ℝ} (ha : 0 ≤ a) (hx : |x| ≤ 1) :
+    HasSum (fun n : ℕ ↦ Ring.multichoose (-a) n * x ^ n) ((1 - x) ^ a) := by
+  rcases ha.eq_or_lt with rfl | ha
+  · rw [Real.rpow_zero]
+    refine (hasSum_ite_eq 0 (1 : ℝ)).congr_fun fun n ↦ ?_
+    cases n <;> simp [Ring.multichoose_zero_succ]
+  have h := hasSum_multichoose_neg_mul_pow_of_norm_le_one (α := a) (z := x)
+    (by rwa [ofReal_re]) (by rwa [norm_real])
+  rw [← ofReal_one, ← ofReal_sub, ← ofReal_cpow (sub_nonneg.2 (le_of_abs_le hx))] at h
+  refine Complex.hasSum_ofReal.1 (h.congr_fun fun n ↦ ?_)
+  rw [ofReal_mul, ofReal_pow, ← ofReal_neg, ← ofRealHom_eq_coe (Ring.multichoose (-a) n),
+    Ring.map_multichoose, ofRealHom_eq_coe]
 
 end TauCeti

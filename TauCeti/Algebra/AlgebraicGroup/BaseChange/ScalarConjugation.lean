@@ -22,6 +22,9 @@ change of a point with values in the ground ring commutes with the scalar automo
 (`TauCeti.AlgHom.pointsBaseChange_smul`). For points with values in the scalars, see
 `AlgEquiv.baseChangePointsMulEquiv_mapValue_smul`.
 
+For a composite of two isomorphisms after base change,
+`CategoryTheory.Iso.inv_comp_scalarConj_trans` computes the transport of scalar conjugation.
+
 If the ground field is the fixed field of the scalar automorphisms, for instance over a Galois
 extension of fields, an isomorphism of scalar extensions fixed by all scalar conjugations is defined
 over the ground field (`TauCeti.CommHopfAlgCat.galoisDescendIso`).
@@ -89,6 +92,35 @@ theorem AlgHom.toConv_scalarConj {k K H G : Type*}
 namespace TauCeti.CommHopfAlgCat
 
 universe u
+
+section Geometric
+
+universe v w
+
+open _root_.CommHopfAlgCat (ofHom hom_ofHom)
+
+variable {k : Type u} {L : Type w} [CommRing k] [CommRing L] [Algebra k L]
+  {H H' H'' : _root_.CommHopfAlgCat.{v} k}
+
+/-- **Composition of geometric isomorphisms.** If `e` and `f` represent `ψ` and `η` in coordinates,
+the automorphism of `η ∘ ψ` is the composite of the transport of the automorphism of `η`
+through `ψ` with that of `ψ`. Coordinate maps reverse the order of composition. -/
+-- The transport formula expands the expression, so it is used explicitly.
+theorem _root_.CategoryTheory.Iso.inv_comp_scalarConj_trans
+    (e : baseChange (K := L) H' ≅ baseChange (K := L) H)
+    (f : baseChange (K := L) H'' ≅ baseChange (K := L) H') (σ : L ≃ₐ[k] L) :
+    (f ≪≫ e).inv ≫ ofHom ((f ≪≫ e).hom.hom.scalarConj σ) =
+      (e.inv ≫ (f.inv ≫ ofHom (f.hom.hom.scalarConj σ)) ≫ e.hom) ≫
+        (e.inv ≫ ofHom (e.hom.hom.scalarConj σ)) := by
+  have h : ofHom ((f ≪≫ e).hom.hom.scalarConj σ) =
+      ofHom (f.hom.hom.scalarConj σ) ≫ ofHom (e.hom.hom.scalarConj σ) := by
+    apply _root_.CommHopfAlgCat.hom_ext
+    simp only [Iso.trans_hom, hom_ofHom, _root_.CommHopfAlgCat.hom_comp,
+      BialgHom.scalarConj_comp]
+  rw [h, Iso.trans_inv]
+  simp only [Category.assoc, Iso.hom_inv_id_assoc]
+
+end Geometric
 
 variable {k K : Type u} [CommRing k] [CommRing K] [Algebra k K]
   {H G : _root_.CommHopfAlgCat.{u} k}

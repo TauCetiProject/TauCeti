@@ -32,6 +32,7 @@ orthogonal group of an even-dimensional space, the second to an odd-dimensional 
   `K`-conjugate homomorphisms to `K` are `N`-conjugate.
 * `MonoidHom.ConjugacyClass.postcomp_subtype_injective_of_sup_center_eq_top`: no class splits if
   `N ⊔ center K = ⊤`.
+* `Subgroup.isConj_coe_iff_of_sup_center_eq_top`: the same for conjugacy classes of elements.
 * `MonoidHom.ConjugacyClass.preimage_postcomp_subtype_of_index_eq_two`: for `N` of index two, the
   `N`-classes in the `K`-class of `c` are `c` and its conjugate by an element outside `N`.
 * `MonoidHom.ConjugacyClass.ncard_preimage_postcomp_subtype_eq_one_iff` and
@@ -52,6 +53,16 @@ theorem MonoidHom.conjugacyClass_eq_iff_of_sup_center_eq_top {G K : Type*} [Mono
   obtain ⟨n, hn, z, hz, rfl⟩ := Subgroup.mem_sup_of_normal_right.mp (h.ge (Subgroup.mem_top k))
   refine ⟨⟨n, hn⟩, MonoidHom.ext fun g ↦ ?_⟩
   simp [mul_assoc, ← Subgroup.mem_center_iff.mp hz (ψ g)]
+
+/-- If a subgroup `N` and the centre of `K` generate `K`, then two elements of `N` are conjugate in
+`K` exactly when they are conjugate in `N`. -/
+theorem Subgroup.isConj_coe_iff_of_sup_center_eq_top {K : Type*} [Group K] {N : Subgroup K}
+    (h : N ⊔ center K = ⊤) {x y : N} : IsConj (x : K) y ↔ IsConj x y := by
+  refine ⟨fun hxy ↦ ?_, N.subtype.map_isConj⟩
+  obtain ⟨k, hk⟩ := isConj_iff.mp hxy
+  obtain ⟨n, hn, z, hz, rfl⟩ := mem_sup_of_normal_right.mp (h.ge (mem_top k))
+  refine isConj_iff.mpr ⟨⟨n, hn⟩, Subtype.ext ?_⟩
+  simpa [mul_assoc, ← mem_center_iff.mp hz (x : K)] using hk
 
 namespace MonoidHom.ConjugacyClass
 
