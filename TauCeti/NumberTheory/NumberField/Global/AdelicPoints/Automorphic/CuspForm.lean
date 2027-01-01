@@ -45,7 +45,9 @@ constant term along `G°` is `f` itself, and the space is zero.
 ## Main results
 
 * `AutomorphicData.constantTerm_apply_infinitePlacesFiniteContinuousMulEquiv`: the constant term in
-  the coordinates `∏_w G(K_w) × G(𝔸_{K,f})` is the constant term on `G(𝔸_K)`.
+  the coordinates `∏_w G(K_w) × G(𝔸_{K,f})` is the constant term on `G(𝔸_K)`. In particular one
+  vanishes exactly when the other does
+  (`AutomorphicData.constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite_eq_zero_iff`).
 * `TauCeti.AdelicPoints.AutomorphicData.isAutomorphicForm_constantTerm`: the constant term of an
   automorphic form along `P` is an automorphic form for the subgroup `N(𝔸_K) P(K)`.
 * `AutomorphicData.mem_cuspForms_iff_forall_isParabolic_constantTerm_eq_zero`,
@@ -107,6 +109,29 @@ theorem cuspForms_le_automorphicForms :
       (Subgroup.pi Set.univ d.compactSubgroup) d.one_le_height :=
   adelicSmoothFunctions.cuspForms_le_automorphicForms
 
+/-- Let `f` be a left `G(K)`-invariant smooth function of finite level on
+`∏_w G(K_w) × G(𝔸_{K,f})`. Its constant term along the adelic points of the unipotent radical of `P`,
+evaluated at the image of `x ∈ G(𝔸_K)`, is the constant term along `P` at `x` of `f` viewed as a
+function on `G(𝔸_K)`. -/
+theorem constantTerm_apply_infinitePlacesFiniteContinuousMulEquiv (P : HopfIdeal K G)
+    (f : adelicSmoothFunctions.leftInvariant I Γ) (x : AdelicPoints (𝓞 K) K G) :
+    (adelicSmoothFunctions.constantTerm I Γ (unipotentRadicalPointsOfInfinitePlacesFinite P)
+      f).val (φ x) = constantTerm P (fun y ↦ f.val.val (φ y)) x := by
+  rw [adelicSmoothFunctions.coe_constantTerm]
+  exact constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite P
+    (adelicSmoothFunctions.continuous f.val).borel_measurable
+    (fun γ hγ ↦ adelicSmoothFunctions.mem_leftInvariant_iff.mp f.property γ hγ.1) x
+
+/-- The constant term along `P` of a left `G(K)`-invariant smooth function of finite level vanishes
+on `∏_w G(K_w) × G(𝔸_{K,f})` exactly when it vanishes on `G(𝔸_K)`. -/
+theorem constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite_eq_zero_iff (P : HopfIdeal K G)
+    (f : adelicSmoothFunctions.leftInvariant I Γ) :
+    Subgroup.constantTerm Γ (unipotentRadicalPointsOfInfinitePlacesFinite P) f.val.val = 0 ↔
+      constantTerm (V := ℂ) P (fun x ↦ f.val.val (φ x)) = 0 := by
+  rw [← adelicSmoothFunctions.coe_constantTerm, funext_iff, (EquivLike.surjective φ).forall,
+    funext_iff]
+  simp only [constantTerm_apply_infinitePlacesFiniteContinuousMulEquiv, Pi.zero_apply]
+
 variable {d d'} {f : adelicSmoothFunctions (infinitePointsModel K G)
   (∀ w, InfiniteLocalPoints K G w) (FiniteAdelicPoints (𝓞 K) K G)}
 
@@ -120,11 +145,8 @@ theorem mem_cuspForms_iff_forall_isParabolic_constantTerm_eq_zero :
         constantTerm (V := ℂ) P (fun x ↦ f.val (φ x)) = 0 := by
   rw [cuspForms_def, adelicSmoothFunctions.mem_cuspForms]
   refine and_congr_right fun hf ↦ ?_
-  have h (P : HopfIdeal K G) (x) := constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite P
-    (adelicSmoothFunctions.continuous f).borel_measurable
-    (fun γ hγ ↦ adelicSmoothFunctions.mem_leftInvariant_iff.mp hf.left γ hγ.1) x
-  simp only [Subtype.forall, and_imp, funext_iff, (EquivLike.surjective φ).forall, h,
-    Pi.zero_apply]
+  simp only [Subtype.forall, and_imp,
+    constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite_eq_zero_iff _ ⟨f, hf.left⟩]
 
 /-- **Cusp forms are tested on maximal parabolic subgroups**: for a reductive group `G`, a cusp form
 is an automorphic form `f` with `f_P = 0` for every maximal proper parabolic subgroup `P` of `G`
@@ -162,17 +184,6 @@ theorem one_mem_cuspForms_iff :
   simp only [ne_eq, not_and, not_not]
 
 /-! ### The constant term of an automorphic form -/
-
-/-- The constant term along `P` of a left `G(K)`-invariant smooth function of finite level, as a
-function on `G(𝔸_K)`, is the constant term along `P` of that function on `G(𝔸_K)`. -/
-theorem constantTerm_apply_infinitePlacesFiniteContinuousMulEquiv (P : HopfIdeal K G)
-    (f : adelicSmoothFunctions.leftInvariant I Γ) (x : AdelicPoints (𝓞 K) K G) :
-    (adelicSmoothFunctions.constantTerm I Γ (unipotentRadicalPointsOfInfinitePlacesFinite P)
-      f).val (φ x) = constantTerm P (fun y ↦ f.val.val (φ y)) x := by
-  rw [adelicSmoothFunctions.coe_constantTerm]
-  exact constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite P
-    (adelicSmoothFunctions.continuous f.val).borel_measurable
-    (fun γ hγ ↦ adelicSmoothFunctions.mem_leftInvariant_iff.mp f.property γ hγ.1) x
 
 /-- **The constant term along `P` of an automorphic form is an automorphic form** for the subgroup
 `N(𝔸_K) P(K)` of `G(𝔸_K)`, where `N` is the unipotent radical of `P`. -/

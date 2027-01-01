@@ -22,10 +22,13 @@ and let `Y i` be a space of functions on a group `P i × D' i` mapping to `G × 
 Suppose that the index set is ordered so that the restriction of the constant term `f_{N i}` lies in
 `Y i` whenever `f_{N j} = 0` for all `j < i`, and that only `f = 0` has vanishing constant terms
 along all `N i`. Then every irreducible subquotient of `V` is a subquotient of the module induced
-from some `Y i` (`TauCeti.adelicSmoothFunctions.exists_isSubquotientOf_induced`). For automorphic
-forms, `Y i` consists of functions which are cuspidal on the Levi quotient, and the statement is the
-step from automorphic representations to constituents of cuspidal induction. With the identity maps
-of `G` and `D`, the induced module is the largest jointly stable subspace of `Y i`.
+from some `Y i` (`TauCeti.adelicSmoothFunctions.exists_isSubquotientOf_induced`). With the identity
+maps of `G` and `D`, the induced module is the largest jointly stable subspace of `Y i`.
+
+In the application to automorphic forms, `Y i` is the space of cusp forms along a parabolic subgroup,
+and the statement is the constant-term half of the passage from automorphic representations to
+cuspidal induction. The other half, the decomposition of these cusp forms along the Levi quotient, is
+not treated here.
 
 ## References
 

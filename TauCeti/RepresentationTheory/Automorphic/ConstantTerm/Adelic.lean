@@ -36,6 +36,9 @@ whole group is `⊥`.
 ## Main declarations
 
 * `TauCeti.AdelicPoints.constantTerm`: the constant term along `P`.
+* `TauCeti.AdelicPoints.constantTerm_zero`, `TauCeti.AdelicPoints.constantTerm_smul` and
+  `TauCeti.AdelicPoints.constantTerm_add`: it is linear on continuous functions left invariant under
+  the rational points of `N`.
 * `TauCeti.AdelicPoints.constantTerm_bot`: `f_G = f` if the unipotent radical of `G` is trivial.
 * `TauCeti.AdelicPoints.constantTerm_conjugate`: `f_{γPγ⁻¹}(γ g) = f_P(g)` for `γ ∈ G(K)`.
 * `TauCeti.AdelicPoints.constantTerm_conjugate_eq_zero_iff`: `f_{γPγ⁻¹} = 0` exactly when `f_P = 0`.
@@ -88,6 +91,19 @@ theorem constantTerm_def (P : HopfIdeal K G) (f : AdelicPoints (𝓞 K) K G → 
     constantTerm P f = (diagonal (𝓞 K) K G).range.constantTerm (unipotentRadicalPoints P) f :=
   (rfl)
 
+/-- The constant term of the zero function is zero. -/
+@[simp]
+theorem constantTerm_zero (P : HopfIdeal K G) :
+    constantTerm P (0 : AdelicPoints (𝓞 K) K G → V) = 0 :=
+  Subgroup.constantTerm_zero _ _
+
+/-- The constant term commutes with multiplication by scalars. -/
+@[simp]
+theorem constantTerm_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 V] [SMulCommClass ℝ 𝕜 V]
+    (P : HopfIdeal K G) (c : 𝕜) (f : AdelicPoints (𝓞 K) K G → V) :
+    constantTerm P (c • f) = c • constantTerm P f :=
+  Subgroup.constantTerm_smul _ _ c f
+
 variable {f : AdelicPoints (𝓞 K) K G → V}
 
 /-- **The constant term along the whole group**: `f_G = f` if the unipotent radical of `G` is
@@ -108,6 +124,19 @@ private theorem apply_mul_of_mem_range_diagonal_inf {P : HopfIdeal K G}
     ∀ γ ∈ (diagonal (𝓞 K) K G).range ⊓ unipotentRadicalPoints P, ∀ x, f (γ * x) = f x := by
   rintro _ ⟨⟨γ, rfl⟩, hγ⟩ x
   exact hinv γ ((diagonal_mem_unipotentRadicalPoints_iff P γ).mp hγ) x
+
+/-- The constant term along `P` is additive on continuous functions which are left invariant under
+the rational points of the unipotent radical of `P`. -/
+theorem constantTerm_add (P : HopfIdeal K G) {f' : AdelicPoints (𝓞 K) K G → V}
+    (hf : Continuous f)
+    (hinv : ∀ γ ∈ quotientPointsSubgroup G.obj P.unipotentRadical (CommAlgCat.of K K),
+      ∀ x, f (diagonal (𝓞 K) K G γ * x) = f x)
+    (hf' : Continuous f')
+    (hinv' : ∀ γ ∈ quotientPointsSubgroup G.obj P.unipotentRadical (CommAlgCat.of K K),
+      ∀ x, f' (diagonal (𝓞 K) K G γ * x) = f' x) :
+    constantTerm P (f + f') = constantTerm P f + constantTerm P f' :=
+  Subgroup.constantTerm_add _ _ hf (apply_mul_of_mem_range_diagonal_inf hinv) hf'
+    (apply_mul_of_mem_range_diagonal_inf hinv')
 
 /-- Constant terms along conjugate subgroups: `f_{γPγ⁻¹}(γ g) = f_P(g)` for `γ ∈ G(K)`. Of the
 invariance of `f` under `G(K)` this uses `γ` and the rational points of the unipotent radical of

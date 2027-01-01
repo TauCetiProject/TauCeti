@@ -93,43 +93,13 @@ radical of every `Q ⊆ P`. -/
 private theorem apply_diagonal_mul {P Q : HopfIdeal K G} (hPQ : P ≤ Q)
     {f : adelicSmoothFunctions I (∀ w, InfiniteLocalPoints K G w) 𝔾f}
     (hf : f ∈ leftInvariant I Γ[P]) :
-    ∀ γ ∈ (diagonal (𝓞 K) K G).range ⊓ unipotentRadicalPoints Q, ∀ x,
-      f.val (Φ (γ * x)) = f.val (Φ x) := by
-  rintro _ ⟨⟨γ, rfl⟩, hγ⟩ x
+    ∀ γ ∈ quotientPointsSubgroup G.obj Q.unipotentRadical (CommAlgCat.of K K), ∀ x,
+      f.val (Φ (diagonal (𝓞 K) K G γ * x)) = f.val (Φ x) := by
+  intro γ hγ x
   rw [map_mul]
   refine mem_leftInvariant_iff.mp hf _ (Subgroup.mem_sup_right ?_) _
   exact Subgroup.mem_map_of_mem _ (Subgroup.mem_map_of_mem _
-    (quotientPointsSubgroup_le_of_le _ (hPQ.trans Q.le_unipotentRadical) _
-      ((diagonal_mem_unipotentRadicalPoints_iff Q γ).mp hγ)))
-
-/-- If the constant terms of two functions along `Q ⊆ P` vanish, so does that of the sum. -/
-private theorem constantTerm_add_eq_zero {P Q : HopfIdeal K G} (hPQ : P ≤ Q)
-    {f f' : adelicSmoothFunctions I (∀ w, InfiniteLocalPoints K G w) 𝔾f}
-    (hf : f ∈ leftInvariant I Γ[P]) (hf' : f' ∈ leftInvariant I Γ[P])
-    (h : constantTerm (V := ℂ) Q (fun x ↦ f.val (Φ x)) = 0)
-    (h' : constantTerm (V := ℂ) Q (fun x ↦ f'.val (Φ x)) = 0) :
-    constantTerm (V := ℂ) Q (fun x ↦ (f + f').val (Φ x)) = 0 := by
-  have hadd := Subgroup.constantTerm_add _ _
-    ((adelicSmoothFunctions.continuous f).comp (map_continuous Φ)) (apply_diagonal_mul hPQ hf)
-    ((adelicSmoothFunctions.continuous f').comp (map_continuous Φ)) (apply_diagonal_mul hPQ hf')
-  simp only [← constantTerm_def, Function.comp_def, h, h', add_zero] at hadd
-  simpa only [Subalgebra.coe_add, Pi.add_def] using hadd
-
-/-- If the constant term of a function along `Q` vanishes, so does that of its multiples. -/
-private theorem constantTerm_smul_eq_zero {Q : HopfIdeal K G} (c : ℂ)
-    {f : adelicSmoothFunctions I (∀ w, InfiniteLocalPoints K G w) 𝔾f}
-    (h : constantTerm (V := ℂ) Q (fun x ↦ f.val (Φ x)) = 0) :
-    constantTerm (V := ℂ) Q (fun x ↦ (c • f).val (Φ x)) = 0 := by
-  have hsmul := Subgroup.constantTerm_smul (diagonal (𝓞 K) K G).range (unipotentRadicalPoints Q) c
-    fun x ↦ f.val (Φ x)
-  simpa only [← constantTerm_def, h, smul_zero, Subalgebra.coe_smul, Pi.smul_def] using hsmul
-
-/-- The constant term of the zero function vanishes. -/
-private theorem constantTerm_coe_zero (Q : HopfIdeal K G) :
-    constantTerm (V := ℂ) Q (fun x ↦ (0 : adelicSmoothFunctions I
-      (∀ w, InfiniteLocalPoints K G w) 𝔾f).val (Φ x)) = 0 := by
-  rw [constantTerm_def]
-  exact Subgroup.constantTerm_zero _ _
+    (quotientPointsSubgroup_le_of_le _ (hPQ.trans Q.le_unipotentRadical) _ hγ))
 
 variable (d : AutomorphicData K G)
 
@@ -144,14 +114,20 @@ def cuspFormsAlong (P : HopfIdeal K G) :
   carrier := {f | IsAutomorphicForm Γ[P] K∞[d] d.height f ∧
     ∀ Q : HopfIdeal K G, HopfIdeal.IsParabolic K G.obj Q → P < Q →
       constantTerm (V := ℂ) Q (fun x ↦ f.val (Φ x)) = 0}
-  zero_mem' := ⟨IsAutomorphicForm.zero, fun Q _ _ ↦ constantTerm_coe_zero Q⟩
+  zero_mem' := ⟨IsAutomorphicForm.zero, fun Q _ _ ↦ constantTerm_zero Q⟩
   add_mem' {f f'} hf hf' := by
     refine ⟨IsAutomorphicForm.add hf.1 hf'.1 d.one_le_height, fun Q hQ hPQ ↦ ?_⟩
-    exact constantTerm_add_eq_zero (f := f) (f' := f') hPQ.le hf.1.left hf'.1.left
-      (hf.2 Q hQ hPQ) (hf'.2 Q hQ hPQ)
+    have h := constantTerm_add Q
+      ((adelicSmoothFunctions.continuous f).comp (map_continuous Φ))
+      (apply_diagonal_mul hPQ.le hf.1.left)
+      ((adelicSmoothFunctions.continuous f').comp (map_continuous Φ))
+      (apply_diagonal_mul hPQ.le hf'.1.left)
+    simp only [Function.comp_def, hf.2 Q hQ hPQ, hf'.2 Q hQ hPQ, add_zero] at h
+    simpa only [Subalgebra.coe_add, Pi.add_def] using h
   smul_mem' c f hf := by
     refine ⟨IsAutomorphicForm.smul hf.1 c, fun Q hQ hPQ ↦ ?_⟩
-    exact constantTerm_smul_eq_zero (f := f) c (hf.2 Q hQ hPQ)
+    have h := constantTerm_smul Q c fun x ↦ f.val (Φ x)
+    simpa only [hf.2 Q hQ hPQ, smul_zero, Subalgebra.coe_smul, Pi.smul_def] using h
 
 variable {d} {P : HopfIdeal K G} {f : adelicSmoothFunctions (infinitePointsModel K G)
   (∀ w, InfiniteLocalPoints K G w) (FiniteAdelicPoints (𝓞 K) K G)}
@@ -226,14 +202,6 @@ theorem mem_cuspFormsAlong_of_mem_cuspFormsAlongModule
   (le_cuspFormsAlongModule_iff (d.isStable_cuspFormsAlongModule P)).mp le_rfl f hf
 
 /-! ### Constituents -/
-
-/-- In coordinates, the constant term along `P` vanishes exactly when it does on `G(𝔸)`. -/
-private theorem constantTerm_eq_zero_iff (f : leftInvariant I Γ) :
-    Subgroup.constantTerm Γ (unipotentRadicalPointsOfInfinitePlacesFinite P) f.val.val = 0 ↔
-      constantTerm (V := ℂ) P (fun x ↦ f.val.val (Φ x)) = 0 := by
-  rw [← adelicSmoothFunctions.coe_constantTerm, funext_iff, (EquivLike.surjective Φ).forall,
-    funext_iff]
-  simp only [constantTerm_apply_infinitePlacesFiniteContinuousMulEquiv, Pi.zero_apply]
 
 /-- The parabolic subgroups in `S`, with `P ≤ Q` if some rational conjugate of `P` is contained in
 `Q`. -/
@@ -310,13 +278,15 @@ theorem exists_isSubquotientOf_cuspFormsAlongModule
     refine (constantTerm_mem_cuspFormsAlong_iff (f := f') (hVf f hf)).mpr fun Q hQ hPQ ↦ ?_
     obtain ⟨g, hg⟩ := hSP Q hQ
     exact (constantTerm_conjugate_eq_zero_iff Q (hc f').borel_measurable (hinv f') g).mp
-      ((constantTerm_eq_zero_iff f').mp (hlt _ (conjugatePreorder_lt hPQ hg (hQ.conjugate g))))
+      ((constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite_eq_zero_iff _ f').mp
+        (hlt _ (conjugatePreorder_lt hPQ hg (hQ.conjugate g))))
   · have hbot : HopfIdeal.IsParabolic K G.obj ⊥ :=
       (HopfIdeal.isParabolic_bot_iff G.obj).mpr
         ((smoothCommHopfAlgProperty_iff _).mpr inferInstance)
     obtain ⟨g, hg⟩ := hSP ⊥ hbot
     rw [HopfIdeal.conjugate_bot] at hg
-    have hf0 := (constantTerm_eq_zero_iff ⟨f.val, (hVf f hf).left⟩).mp (h0 ⟨⊥, hg, hbot⟩)
+    have hf0 := (constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite_eq_zero_iff ⊥
+      ⟨f.val, (hVf f hf).left⟩).mp (h0 ⟨⊥, hg, hbot⟩)
     rw [constantTerm_bot hG] at hf0
     exact Subtype.ext (Subtype.ext (funext ((EquivLike.surjective Φ).forall.mpr (congrFun hf0))))
 

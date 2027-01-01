@@ -104,15 +104,11 @@ radical of `G`. -/
 theorem unipotentRadical_bot :
     (⊥ : HopfIdeal k G).unipotentRadical =
       FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal G := by
-  let e : G ≅ FiniteTypeCommHopfAlgCat.quotient G ⊥ :=
-    ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBotIso G.obj).symm
-  have he : FiniteTypeCommHopfAlgCat.toBialgHom e.hom =
-      (CommHopfAlgCat.mkQuotient G.obj ⊥).hom :=
-    congrArg CommHopfAlgCat.Hom.hom (CommHopfAlgCat.quotientBotIso_inv G.obj)
-  ext x
-  rw [mem_unipotentRadical, ← he,
-    ← FiniteTypeCommHopfAlgCat.comapOfSurjective_unipotentRadicalDefiningIdeal e,
-    mem_comapOfSurjective]
+  have h := FiniteTypeCommHopfAlgCat.comapOfSurjective_unipotentRadicalDefiningIdeal
+    (FiniteTypeCommHopfAlgCat.quotientBotIso G).symm
+  simp only [Iso.symm_hom, FiniteTypeCommHopfAlgCat.quotientBotIso_inv,
+    FiniteTypeCommHopfAlgCat.toBialgHom, ObjectProperty.homMk_hom] at h
+  rw [unipotentRadical_def, h]
 
 /-- The coordinate algebra of `R_u(B)` computed inside `G` is that of the unipotent radical of the
 coordinate algebra of `B`. -/
