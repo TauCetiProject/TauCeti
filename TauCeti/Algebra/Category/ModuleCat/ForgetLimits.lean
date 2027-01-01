@@ -25,8 +25,6 @@ reflects them.
 
 ## Main declarations
 
-* `AddCommGrpCat.reflectsLimitsOfSize_forget`: the forgetful functor from abelian groups to sets
-  reflects limits of any size.
 * `ModuleCat.preservesLimitsOfSize_forget₂_addCommGrpCat`: the forgetful functor from modules to
   abelian groups preserves limits of any size.
 -/
@@ -36,33 +34,6 @@ public section
 universe w w' v u
 
 open CategoryTheory Limits
-
-namespace AddCommGrpCat
-
-/-- A cone of abelian groups is a limit cone if its underlying cone of sets is one. -/
-noncomputable def isLimitOfForget {J : Type w} [Category.{w'} J] {K : J ⥤ AddCommGrpCat.{v}}
-    {c : Cone K} (hc : IsLimit ((forget AddCommGrpCat.{v}).mapCone c)) : IsLimit c :=
-  have ext {x y : c.pt} (h : ∀ j, c.π.app j x = c.π.app j y) : x = y := by
-    have := hc.hom_ext (W := PUnit) (f := ↾fun _ ↦ x) (f' := ↾fun _ ↦ y) fun j ↦ by
-      ext; exact h j
-    exact congr($this PUnit.unit)
-  have fac (s : Cone K) (j : J) (x : s.pt) :
-      c.π.app j (hc.lift ((forget AddCommGrpCat.{v}).mapCone s) x) = s.π.app j x :=
-    congr($(hc.fac ((forget AddCommGrpCat.{v}).mapCone s) j) x)
-  { lift s := ofHom
-      { toFun := hc.lift ((forget AddCommGrpCat.{v}).mapCone s)
-        map_zero' := ext fun j ↦ by rw [fac, map_zero, map_zero]
-        map_add' x y := ext fun j ↦ by rw [fac, map_add, map_add, fac, fac] }
-    fac s j := by ext x; exact fac s j x
-    uniq s m hm := by
-      ext x
-      exact ext fun j ↦ (congr($(hm j) x)).trans (fac s j x).symm }
-
-/-- The forgetful functor from abelian groups to sets reflects limits of any size. -/
-instance reflectsLimitsOfSize_forget : ReflectsLimitsOfSize.{w', w} (forget AddCommGrpCat.{v}) where
-  reflectsLimitsOfShape := ⟨⟨fun hc ↦ ⟨isLimitOfForget hc⟩⟩⟩
-
-end AddCommGrpCat
 
 namespace ModuleCat
 

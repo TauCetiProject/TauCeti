@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.ForgetLimits
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ExtensionByZero
-import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
 import TauCeti.AlgebraicGeometry.Sites.Etale.GeometricPoint
+import TauCeti.AlgebraicGeometry.Sites.Small
 
 /-!
 # Extension by zero and change of coefficients on the small étale site
@@ -59,10 +59,10 @@ private theorem isZero_obj_of_hasSheafCompose {A B : Type*} [Category* A] [Categ
   let F : Sheaf (smallEtaleTopology S) A := ⟨(Functor.const _).obj M,
     Presheaf.isSheaf_of_isTerminal _ hM.isTerminal⟩
   let E : S.Etale := Etale.mk (Scheme.emptyTo S)
-  have hE : ⊥ ∈ smallEtaleTopology S E :=
-    (mem_smallEtaleTopology_iff _).2 fun x ↦ (x : (∅ : Scheme.{u})).elim
+  have : IsEmpty E.left := inferInstanceAs (IsEmpty (∅ : Scheme.{u}))
   exact (IsZero.iff_id_eq_zero _).2
-    ((((sheafCompose _ R).obj F).isTerminalOfBotCover E hE).hom_ext _ _)
+    ((((sheafCompose _ R).obj F).isTerminalOfBotCover E
+      (bot_mem_smallGrothendieckTopology E)).hom_ext _ _)
 
 variable {X Y : Scheme.{u}} (j : X ⟶ Y) [Etale j] {A B : Type*} [Category* A] [Category* B]
   (R : A ⥤ B) [(smallEtaleTopology X).HasSheafCompose R] [(smallEtaleTopology Y).HasSheafCompose R]
