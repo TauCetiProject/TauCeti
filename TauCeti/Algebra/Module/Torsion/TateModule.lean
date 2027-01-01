@@ -95,7 +95,8 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
 * `TauCeti.TateModule.instIsTorsionFreePadicInt`: `T_p A` is torsion-free over `ℤ_p`.
 * `TauCeti.TateModule.subsingleton_of_pow_nsmul_eq_zero`: if `p ^ N` kills the `p`-power torsion
   of `A`, then `T_p A = 0`. In particular the Tate module of a torsion-free group, such as `ℤ`,
-  is zero. It is enough that some positive integer kills the `p`-power torsion
+  is zero, and so is the Tate module of any group at `p = 0`. It is enough that some positive
+  integer kills the `p`-power torsion
   (`TauCeti.TateModule.subsingleton_of_exponentExists_primaryComponent`).
 * `TauCeti.TateModule.map_injective_iff_subsingleton_tateModule_ker`: a homomorphism `g` induces an
   injective map on Tate modules exactly when `T_p (ker g) = 0`, for instance if its kernel is
@@ -370,7 +371,9 @@ instance levelZModModule (n : ℕ) :
     Module (ZMod (p ^ n)) (TateModuleLevel p A n) :=
   AddSubgroup.torsionBy.zmodModule
 
-private theorem transition_smul (n : ℕ) (a : ℤ_[p])
+/-- The transition map `A[p^(n+1)] → A[p^n]` is semilinear for the reductions
+`ℤ_p → ZMod (p ^ (n + 1))` and `ℤ_p → ZMod (p ^ n)`. -/
+theorem tateModuleTransition_smul (n : ℕ) (a : ℤ_[p])
     (x : TateModuleLevel p A (n + 1)) :
     tateModuleTransition p A n (PadicInt.toZModPow (n + 1) a • x) =
       PadicInt.toZModPow n a • tateModuleTransition p A n x := by
@@ -386,7 +389,7 @@ private theorem transition_smul (n : ℕ) (a : ℤ_[p])
 torsion level. -/
 instance : SMul ℤ_[p] (TateModule p A) where
   smul a x := mk (fun n ↦ PadicInt.toZModPow n a • proj n x) fun n ↦ by
-    rw [transition_smul, proj_succ]
+    rw [tateModuleTransition_smul, proj_succ]
 
 /-- Scalar multiplication on the `n`-th projection is reduction modulo `p^n`. -/
 @[simp]
@@ -1021,6 +1024,10 @@ instance [IsAddTorsionFree A] : Subsingleton (TateModule p A) :=
   subsingleton_of_pow_nsmul_eq_zero (N := 1) fun n a ha ↦ by
     simp only [nsmul_eq_zero_iff, Nat.pow_eq_zero, ne_eq, pow_one] at ha ⊢
     tauto
+
+/-- The Tate module at `p = 0` is zero, because its transition maps are zero. -/
+instance : Subsingleton (TateModule 0 A) :=
+  subsingleton_of_pow_nsmul_eq_zero (N := 1) fun _ a _ ↦ by rw [pow_one, zero_nsmul]
 
 /-- **The Tate module of a group whose `p`-primary component has bounded exponent is zero.** Here
 `p` need not be prime. In contrast to `subsingleton_of_pow_nsmul_eq_zero`, the positive integer that
