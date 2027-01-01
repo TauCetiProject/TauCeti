@@ -47,8 +47,9 @@ Davidson, *C*-Algebras by Example*, Theorem I.5.4 and Corollary I.5.5).
   `NonUnitalStarAlgHom.exists_starAlgHom_ker_comp_eq_of_comp_eq`: a `⋆`-homomorphism `f` with
   `φ ∘ f = 0` factors through `ker φ`, and commuting squares induce maps of kernels.
 * `NonUnitalStarAlgHom.isClosed_range`, `StarAlgHom.isClosed_range`,
-  `TwoSidedIdeal.isClosed_map_mk`, and `TwoSidedIdeal.isClosed_sup`: `⋆`-homomorphism ranges,
-  images of closed ideals in quotients, and sums `I ⊔ J` of closed ideals are automatically closed.
+  `NonUnitalStarSubalgebra.isClosed_map`, `TwoSidedIdeal.isClosed_map_mk`, and
+  `TwoSidedIdeal.isClosed_sup`: `⋆`-homomorphism ranges, images of closed `⋆`-subalgebras, images
+  of closed ideals in quotients, and sums `I ⊔ J` of closed ideals are automatically closed.
   Hence the supremum of two closed ideals in the lattice `TauCeti.ClosedIdeal A` is their sum
   (`TauCeti.ClosedIdeal.val_sup`).
 * `NonUnitalStarAlgHom.norm_apply_eq_infDist_ker`: `‖φ a‖` is the distance from `a` to `ker φ`.
@@ -536,6 +537,16 @@ a C⋆-subalgebra in its own right. -/
 instance isClosed_range : IsClosed (φ.range : Set B) := by
   rw [NonUnitalStarAlgHom.coe_range]
   exact φ.isClosed_setRange
+
+/-- The image of a closed `⋆`-subalgebra under a `⋆`-homomorphism of C⋆-algebras is closed. -/
+instance _root_.NonUnitalStarSubalgebra.isClosed_map (S : NonUnitalStarSubalgebra ℂ A)
+    [IsClosed (S : Set A)] : IsClosed (S.map φ : Set B) := by
+  have e : (S.map φ : Set B) =
+      ((φ.comp (NonUnitalStarSubalgebraClass.subtype S)).range : Set B) := by
+    ext y
+    simp
+  rw [e]
+  infer_instance
 
 /-- Every `⋆`-homomorphism between C⋆-algebras with dense range is surjective. -/
 theorem surjective_of_denseRange {φ : A →⋆ₙₐ[ℂ] B} (hφ : DenseRange φ) :

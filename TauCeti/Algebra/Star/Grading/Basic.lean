@@ -28,7 +28,8 @@ conjugation `a ↦ u a u` by a self-adjoint unitary `u`.
   homogeneous element.
 * `TauCeti.StarGrading A`: a grading, an involutive `⋆`-automorphism, coerced to functions through
   `EquivLike`, `AlgEquivClass` and `StarRingEquivClass` instances; `StarGrading.trivial`, and
-  `StarGrading.op`, the grading of `Aᵐᵒᵖ` induced by a grading of `A`.
+  `StarGrading.op`, the grading of `Aᵐᵒᵖ` induced by a grading of `A`, and
+  `StarGrading.restrict`, the restriction to a `⋆`-subalgebra stable under the grading.
 * `TauCeti.StarGrading.even`, `odd`: the even `⋆`-subalgebra and the odd subspace, with the parity
   rules `mul_mem_even_of_mem_odd`, `mul_mem_odd_of_mem_even_of_mem_odd`,
   `mul_mem_odd_of_mem_odd_of_mem_even`, `star_mem_odd`.
@@ -40,7 +41,7 @@ conjugation `a ↦ u a u` by a self-adjoint unitary `u`.
   odd elements anticommute with `u` (`mem_odd_ofSelfAdjointUnitary_iff`).
 * `TauCeti.StarGrading.IsGradedHom`: star homomorphisms commuting with the gradings, with
   `isGradedHom_iff`, `IsGradedHom.map_apply`, `IsGradedHom.map_mem_even`, `map_mem_odd`,
-  `IsGradedHom.id`, `IsGradedHom.comp`.
+  `IsGradedHom.map_gradedDerives`, `IsGradedHom.id`, `IsGradedHom.comp`.
 
 ## References
 
@@ -117,6 +118,18 @@ def op : StarGrading Aᵐᵒᵖ where
 @[simp] theorem op_apply (a : Aᵐᵒᵖ) : γ.op a = MulOpposite.op (γ (MulOpposite.unop a)) := (rfl)
 
 @[simp] theorem op_trivial : (trivial A).op = trivial Aᵐᵒᵖ := ext fun _ ↦ by simp
+
+/-- The restriction of a grading to a `⋆`-subalgebra stable under it. -/
+def restrict (B : NonUnitalStarSubalgebra ℂ A) (h : ∀ b ∈ B, γ b ∈ B) : StarGrading B :=
+  let f : B →⋆ₙₐ[ℂ] B := (γ.toStarAlgEquiv.toNonUnitalStarAlgHom.comp
+    (NonUnitalStarSubalgebraClass.subtype B)).codRestrict B fun b ↦ h b b.property
+  have hf : f.comp f = .id ℂ B :=
+    NonUnitalStarAlgHom.ext fun b ↦ Subtype.ext (γ.apply_apply (b : A))
+  { toStarAlgEquiv := StarAlgEquiv.ofNonUnitalStarAlgHom f f hf hf
+    apply_apply' b := Subtype.ext (γ.apply_apply (b : A)) }
+
+@[simp] theorem coe_restrict_apply (B : NonUnitalStarSubalgebra ℂ A) (h : ∀ b ∈ B, γ b ∈ B)
+    (b : B) : (γ.restrict B h b : A) = γ b := (rfl)
 
 /-! ### Even and odd elements -/
 
@@ -350,6 +363,18 @@ theorem IsGradedHom.map_mem_even {φ : A →⋆ₙₐ[ℂ] B} (hφ : IsGradedHom
 theorem IsGradedHom.map_mem_odd {φ : A →⋆ₙₐ[ℂ] B} (hφ : IsGradedHom γ δ φ) {a : A}
     (ha : a ∈ γ.odd) : φ a ∈ δ.odd := by
   rw [mem_odd, ← hφ.map_apply, mem_odd.mp ha, map_neg]
+
+/-- A graded star homomorphism carries an element graded-deriving `s` to one graded-deriving the
+image of `s`. -/
+theorem IsGradedHom.map_gradedDerives {φ : A →⋆ₙₐ[ℂ] B} (hφ : IsGradedHom γ δ φ) {s : Set A}
+    {d : A} (hd : γ.GradedDerives s d) : δ.GradedDerives (φ '' s) (φ d) := by
+  rcases gradedDerives_iff.mp hd with ⟨hde, hds⟩ | ⟨hdo, hds⟩
+  · refine gradedDerives_iff.mpr (.inl ⟨hφ.map_mem_even hde, ?_⟩)
+    rintro _ ⟨b, hb, rfl⟩
+    exact ⟨_, hds b hb, by rw [map_sub, map_mul, map_mul]⟩
+  · refine gradedDerives_iff.mpr (.inr ⟨hφ.map_mem_odd hdo, ?_⟩)
+    rintro _ ⟨b, hb, rfl⟩
+    exact ⟨_, hds b hb, by rw [map_sub, map_mul, map_mul, hφ.map_apply]⟩
 
 variable (γ) in
 theorem IsGradedHom.id : IsGradedHom γ γ (.id ℂ A) := isGradedHom_iff.mpr fun _ ↦ rfl

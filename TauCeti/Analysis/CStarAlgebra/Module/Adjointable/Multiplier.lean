@@ -40,7 +40,9 @@ topology on norm-bounded sets with strong-* convergence on `E`.
    `NonUnitalStarSubalgebra.multiplierHom`. Conversely, for `m : 𝓜(ℂ, K_A(E))`, the map
    `x ↦ m.fst k_x y_x` (where `k_x y_x = x`) is well-defined independently of the factorization
    and has adjoint `x ↦ (star m).fst k_x y_x`, yielding an isometric unital `⋆`-isomorphism
-   `TauCeti.AdjointableMap.multiplierStarAlgEquiv A E : L_A(E) ≃⋆ₐ[ℂ] 𝓜(ℂ, K_A(E))`.
+   `TauCeti.AdjointableMap.multiplierStarAlgEquiv A E : L_A(E) ≃⋆ₐ[ℂ] 𝓜(ℂ, K_A(E))`, which
+   carries `K_A(E)` onto the canonical ideal of `𝓜(ℂ, K_A(E))`
+   (`multiplierStarAlgEquiv_mem_coeTwoSidedIdeal_iff`).
    On the right self-module `A = Bᵐᵒᵖ` (`E = B`), this agrees with
    `multiplierMulOppositeStarAlgEquiv` transported along `compactOperatorMulOppositeStarAlgEquiv`
    (`multiplierMulOppositeStarAlgEquiv_trans_congr`).
@@ -317,6 +319,15 @@ theorem mem_compactOperator_iff_exists_coe_eq_multiplierStarAlgEquiv
       (multiplierStarAlgEquiv A E).injective (hk.symm.trans (multiplierStarAlgEquiv_coe k).symm)
     rw [hT]
     exact mem_compactOperatorIdeal_toNonUnitalStarSubalgebra.mp k.property
+
+/-- Under `L_A(E) ≃⋆ₐ[ℂ] 𝓜(ℂ, K_A(E))`, the module-compact operators are the operators sent into
+the canonical ideal `K_A(E)` of the multiplier algebra. -/
+theorem multiplierStarAlgEquiv_mem_coeTwoSidedIdeal_iff {T : AdjointableMap A E E} :
+    multiplierStarAlgEquiv A E T ∈
+        DoubleCentralizer.coeTwoSidedIdeal ℂ (compactOperatorIdeal A E).toNonUnitalStarSubalgebra ↔
+      T ∈ compactOperator A E E := by
+  rw [DoubleCentralizer.mem_coeTwoSidedIdeal,
+    mem_compactOperator_iff_exists_coe_eq_multiplierStarAlgEquiv]
 
 /-- Compatibility with the right self-module (`Adjointable.Self`): on `E = A` as a right module
 `Aᵐᵒᵖ`, `L_A(A) ≃⋆ₐ[ℂ] 𝓜(ℂ, A)` followed by `DoubleCentralizer.congr` along
