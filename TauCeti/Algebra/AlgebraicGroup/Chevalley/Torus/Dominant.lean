@@ -122,9 +122,7 @@ theorem fg_dominantCocharacters : D.dominantCocharacters.FG := by
       (D.weightLatticeBasis.equivFun.toLinearMap.dualMap ∘ₗ
         (dotProductEquiv ℤ _).toLinearMap).toAddMonoidHom := by
     ext l
-    rw [mem_dominantCocharacters_iff_mem_dominantWeights, AddSubmonoid.mem_comap,
-      LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearMap.dualMap_apply']
+    simp [dominantCocharacters]
   rw [h]
   exact (D.rootDatum.flip.fg_dominantWeights D.rootDatumBase.flip).comap _
 
