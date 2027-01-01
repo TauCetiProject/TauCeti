@@ -117,10 +117,8 @@ theorem tendsto_lowPass_smul_lowPass_of_hasSum {N : ℕ} {q₁' q₂' : ℝ≥0�
       atTop (𝓝 w₃)) :
     Tendsto (fun M ↦ ((u.lowPass M • v.lowPass M : Lp F r (volume : Measure E)) : 𝓢'(E, F)))
       atTop (𝓝 (w₁ + w₂ + w₃)) := by
-  refine ((h₁.tendsto_sum_nat.add h₂.tendsto_sum_nat).add h₃).congr'
-    (Eventually.of_forall fun M ↦ ?_)
-  simp_rw [← Lp.toTemperedDistributionCLM_apply]
-  rw [← map_sum, ← map_sum, ← map_add, ← map_add, lowPass_smul_lowPass N M u v]
+  simp only [lowPass_eq_sum] at h₁ h₂ ⊢
+  exact tendsto_sum_range_smul_sum_range_of_hasSum h₁ h₂ h₃
 
 /-- For every admissible gap `N`, `S_M u · S_M v` converges in `𝓢'(E, F)` to
 `T_u^N v + T_v^N u + R_N(u, v)`. -/
