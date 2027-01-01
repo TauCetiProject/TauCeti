@@ -20,6 +20,7 @@ public section
 namespace TauCeti
 
 /-- Casting a real quantum integer to ℂ gives the quantum integer at the cast parameter. -/
+@[simp, norm_cast]
 theorem ofReal_qInt (δ : ℝ) (n : ℕ) :
     (qInt ℝ δ n : ℂ) = qInt ℂ (δ : ℂ) n := by
   simpa only [Complex.ofRealHom_eq_coe] using Complex.ofRealHom.map_qInt δ n

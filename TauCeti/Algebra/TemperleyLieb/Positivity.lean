@@ -371,7 +371,7 @@ theorem exists_map_star_mul_self_neg (htr : IsMarkovTrace ℂ (δ : ℂ) tr) (h�
     exact isUnit_qInt_ofReal_of_pos (qInt_pos_of_notMem_jonesLoopParameters hδ hδJ hj hjk)
   obtain ⟨x, hx⟩ := htr.exists_map_star_mul_self_eq hunit hn
   refine ⟨x, ?_⟩
-  rw [hx, ← ofReal_qInt]
+  rw [hx]
   exact_mod_cast mul_neg_of_pos_of_neg (pow_pos hδ _)
     (qInt_floor_add_one_neg_of_notMem_jonesLoopParameters hδ hδJ)
 
