@@ -44,6 +44,8 @@ trivially.
   of transformations of the space of connections is the stabilizer there.
 * `TauCeti.AssociatedBundle.sobolevGaugeStabilizer_ofContMDiffSection`: the Sobolev stabilizer of a
   smooth connection is its stabilizer in the smooth gauge group.
+* `TauCeti.AssociatedBundle.stabilizer_ofContMDiffSection_le_stabilizer_iff`: inclusions between
+  stabilizers of smooth connections may be tested in the smooth gauge group.
 * `TauCeti.AssociatedBundle.mem_stabilizer_sobolevGaugeTransformationGroup_zero_iff`: the stabilizer
   of `Θ` in `sobolevGaugeTransformationGroup` consists of smooth gauge transformations.
 * `TauCeti.AssociatedBundle.exists_gaugeStabilizer_smul_ofContMDiffSection_eq`: this stabilizer acts
@@ -189,6 +191,24 @@ theorem map_evalSobolevGauge_sobolevGaugeStabilizer_ofContMDiffSection
   rw [sobolevGaugeStabilizer_ofContMDiffSection, Subgroup.map_map]
   ext g
   simp [Subgroup.mem_map]
+
+/-- Inclusions between the stabilizers of smooth connections in the group of Sobolev gauge
+transformations are inclusions between their stabilizers in the smooth gauge group. -/
+theorem stabilizer_ofContMDiffSection_le_stabilizer_iff {η η' : adTensorialForms G P I₀ IG 1} :
+    MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs)
+          (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) ≤
+        MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs)
+          (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η')) ↔
+      gaugeStabilizer (Θ + η.val) ≤ gaugeStabilizer (Θ + η'.val) := by
+  have h (ζ : adTensorialForms G P I₀ IG 1) :
+      (MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs)
+        (B.ofContMDiffSection s (adTensorialOneFormsEquivSection ζ))).comap
+          (sobolevGaugeAction hΘ A B hs) = (gaugeStabilizer (Θ + ζ.val)).map
+            (Subgroup.inclusion (gaugeGroup_le_sobolevGaugeGroup A _)) :=
+    (Subgroup.ext fun _ ↦ (mem_sobolevGaugeStabilizer_iff hΘ A B hs).symm).trans
+      (sobolevGaugeStabilizer_ofContMDiffSection hΘ A B hs ζ)
+  rw [← Subgroup.comap_le_comap_of_surjective (sobolevGaugeAction_surjective hΘ A B hs), h, h,
+    Subgroup.map_le_map_iff_of_injective (Subgroup.inclusion_injective _)]
 
 /-! ### The stabilizer of the reference connection -/
 

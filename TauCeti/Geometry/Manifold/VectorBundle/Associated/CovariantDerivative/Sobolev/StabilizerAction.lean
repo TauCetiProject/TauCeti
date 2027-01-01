@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SmoothAction
 import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
@@ -20,9 +21,15 @@ Let `P` be a principal `G`-bundle over a connected compact manifold `M`, with an
 on the Lie algebra `𝔤`, and let `Θ` be a smooth connection form on `P`. The stabilizer `Z_Θ` of `Θ`
 in the gauge group acts linearly on the space `H^s(T*M ⊗ ad P)` of one-forms of class `H^s`
 (`TauCeti.AssociatedBundle.sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer`). This
-file shows that it acts by uniformly bounded operators, so that `0` has arbitrarily small open
-neighbourhoods invariant under `Z_Θ`, and that, without any assumption on the norm of `𝔤`, the
-operator of `u ∈ Z_Θ` depends smoothly on the value `u(x₀)` at a point `x₀` of `P`.
+file defines this representation and shows that it acts by uniformly bounded operators, so that `0`
+has arbitrarily small open neighbourhoods invariant under `Z_Θ`, and that, without any assumption on
+the norm of `𝔤`, the operator of `u ∈ Z_Θ` depends smoothly on the value `u(x₀)` at a point `x₀` of
+`P`.
+
+## Main definitions
+
+* `TauCeti.AssociatedBundle.sobolevStabilizerRepresentation`: the representation of the stabilizer
+  of `Θ` on `H^s(T*M ⊗ ad P)`.
 
 ## Main results
 
@@ -84,6 +91,32 @@ variable {κ : Type*} [Fintype κ]
   (B : SquareChartPartition κ 𝓘(ℝ, E) ((E →L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
     (fun x : M ↦ (TangentSpace 𝓘(ℝ, E) x →L[ℝ] AdjointBundle IG G P x) →L[ℝ]
       DensityBundle 𝓘(ℝ, E) M x)) (s : ℝ)
+
+omit [PreconnectedSpace M] in
+/-- The representation of the stabilizer `Z_Θ` of a connection form `Θ` on the `ad(P)`-valued
+one-forms of class `H^s`, the tangent vectors at `Θ` to the connections of class `H^s`. An element
+`u` acts by `TauCeti.AssociatedBundle.sobolevGaugeTransform`, the gauge action on connections in the
+coordinate `a ↦ Θ + a`, which is linear for `u ∈ Z_Θ`. -/
+def sobolevStabilizerRepresentation :
+    ContRepresentation ℝ (gaugeStabilizer Θ) (B.sobolevSpace s) :=
+  .ofMonoidHom
+    { toFun u := B.sobolevMapCLM B
+        (gaugeActionOneForm (AdjointModule IG G) (u : gaugeGroup G P 𝓘(ℝ, E) IG)).contMDiff s
+      map_one' := ContinuousLinearMap.ext fun a ↦ by
+        rw [← sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer hΘ B s (one_mem _)]
+        exact sobolevGaugeTransform_one hΘ B s a
+      map_mul' u v := ContinuousLinearMap.ext fun a ↦ by
+        rw [mul_apply_eq_comp]
+        iterate 3 rw [← sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer hΘ B s
+          (Subtype.property _)]
+        exact sobolevGaugeTransform_mul hΘ B s u v a }
+
+omit [PreconnectedSpace M] in
+/-- An element `u` of the stabilizer of `Θ` acts by `sobolevGaugeTransform`. -/
+@[simp]
+theorem sobolevStabilizerRepresentation_apply (u : gaugeStabilizer Θ) (a : B.sobolevSpace s) :
+    sobolevStabilizerRepresentation hΘ B s u a = sobolevGaugeTransform hΘ B s u a :=
+  (sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer hΘ B s u.property a).symm
 
 include hΘ in
 /-- A linear relation between the operators `Ad(u(x₀))`, for `u` in the stabilizer of `Θ`, holds
