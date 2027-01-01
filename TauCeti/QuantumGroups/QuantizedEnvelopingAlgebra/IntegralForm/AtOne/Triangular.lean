@@ -64,64 +64,6 @@ local notation "𝕂" => FractionRing ℤ[T;T⁻¹]
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
   (R : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R]
 
-/-! ### Tensor products of three modules
-
-Instance search does not find these two statements for the three factors below, where it has to
-unfold the torus at `v = 1`. -/
-
-section Tensor
-
-variable (R N T P : Type*) [CommRing R] [AddCommGroup N] [Module R N] [AddCommGroup T] [Module R T]
-  [AddCommGroup P] [Module R P]
-
-private theorem flat_tensor [Module.Flat R N] [Module.Free R T] [Module.Flat R P] :
-    Module.Flat R (N ⊗[R] (T ⊗[R] P)) :=
-  inferInstance
-
-private theorem projective_tensor [Module.Projective R N] [Module.Free R T]
-    [Module.Projective R P] : Module.Projective R (N ⊗[R] (T ⊗[R] P)) :=
-  inferInstance
-
-end Tensor
-
-/-! ### The toral factor -/
-
-/-- The quotient map from the toral part `R ⊗ U_A⁰` to the torus at `v = 1`. -/
-private noncomputable def torusQuotient : TorusBaseChange D R →ₐ[R] ToralAtOne 𝕂 Y R :=
-  (Ideal.Quotient.mkₐ R _).comp
-    (Algebra.TensorProduct.map (AlgHom.id R R) (integralToralEquiv D 𝕂).symm.toAlgHom)
-
-private theorem torusQuotient_tmul (r : R) (t : integralFormTorus D 𝕂) :
-    torusQuotient D R (r ⊗ₜ t) = r • ToralAtOne.ofToral R ((integralToralEquiv D 𝕂).symm t) := by
-  rw [torusQuotient, AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, Ideal.Quotient.mkₐ_eq_mk]
-  exact ToralAtOne.mk_tmul ..
-
-private theorem torusQuotient_torusK (y : Y) : torusQuotient D R (torusK D R y) = 1 := by
-  have h : (integralToralEquiv D 𝕂).symm ⟨_, k_mem_integralFormTorus D y⟩ =
-      ⟨_, single_mem_integralToralSubalgebra y⟩ :=
-    (AlgEquiv.symm_apply_eq _).2 (Subtype.ext (by simp))
-  rw [torusK_def, torusQuotient_tmul, h, ToralAtOne.ofToral_single, one_smul]
-
-private theorem torusQuotient_surjective : Function.Surjective (torusQuotient D R) := fun x => by
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy =>
-    obtain ⟨a, ha⟩ := hx
-    obtain ⟨b, hb⟩ := hy
-    exact ⟨a + b, by rw [map_add, map_add, ha, hb]⟩
-  | tmul r t =>
-    exact ⟨r ⊗ₜ integralToralEquiv D 𝕂 t, by
-      rw [torusQuotient_tmul, AlgEquiv.symm_apply_apply, ToralAtOne.mk_tmul]⟩
-
-private theorem toralAtOneHom_comp_torusQuotient :
-    (toralAtOneHom D R).comp (torusQuotient D R) = (mk D R).comp (torusToForm D R R) :=
-  torus_algHom_ext D R fun y c m => by
-    have h : (integralToralEquiv D 𝕂).symm ⟨_, toralBinomial_mem_integralFormTorus D y c m⟩ =
-        ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c m⟩ :=
-      (AlgEquiv.symm_apply_eq _).2 (Subtype.ext (by simp [toralBinomial_def]))
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, torusToForm_torusBinomial, torusBinomial_def,
-      torusQuotient_tmul, h, one_smul, ← ToralAtOne.binomial_def, toralAtOneHom_binomial]
-
 /-! ### The triangular decomposition -/
 
 /-- The products `x t y`, with `x` and `y` in the images of `R ⊗ U_A⁻` and `R ⊗ U_A⁺` and `t` in the
@@ -149,7 +91,7 @@ theorem triangularMap_bijective (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) : Fu
     (torusQuotient_surjective D R) (toralAtOneHom_comp_torusQuotient D R)
     (S := Set.range fun y => torusK D R y - 1) ?_ ?_ ?_
   · rintro _ ⟨y, rfl⟩
-    rw [map_sub, map_one, torusQuotient_torusK, sub_self]
+    simp
   · rintro _ ⟨y, rfl⟩ p
     rw [map_sub, map_one, torusToForm_torusK]
     exact (commute_specializedK D hR y _).sub_left (Commute.one_left _)
@@ -199,7 +141,8 @@ lattice `Y` is free and `U_A⁺` is flat over `ℤ[v, v⁻¹]`. -/
 theorem flat [Module.Free ℤ Y] : Module.Flat R (IntegralFormAtOne D R) := by
   have : Module.Free R (ToralAtOne 𝕂 Y R) :=
     .of_basis (ToralAtOne.basis 𝕂 (Module.Free.chooseBasis ℤ Y) hR)
-  have := flat_tensor R (NegativeBaseChange D R) (ToralAtOne 𝕂 Y R) (PositiveBaseChange D R)
+  have : Module.Flat R (ToralAtOne 𝕂 Y R) := .of_free
+  have : Module.Flat R (ToralAtOne 𝕂 Y R ⊗[R] PositiveBaseChange D R) := inferInstance
   exact .of_linearEquiv (triangularEquiv D hR).symm
 
 end Flat
@@ -213,7 +156,7 @@ theorem projective [Module.Projective ℤ[T;T⁻¹] (integralFormPositive D 𝕂
     .of_equiv (integralFormPositiveEquivNegative D 𝕂).toLinearEquiv
   have : Module.Free R (ToralAtOne 𝕂 Y R) :=
     .of_basis (ToralAtOne.basis 𝕂 (Module.Free.chooseBasis ℤ Y) hR)
-  have := projective_tensor R (NegativeBaseChange D R) (ToralAtOne 𝕂 Y R) (PositiveBaseChange D R)
+  have : Module.Projective R (ToralAtOne 𝕂 Y R ⊗[R] PositiveBaseChange D R) := .tensorProduct
   exact .of_equiv (triangularEquiv D hR)
 
 end TauCeti.QuantizedEnvelopingAlgebra.IntegralFormAtOne

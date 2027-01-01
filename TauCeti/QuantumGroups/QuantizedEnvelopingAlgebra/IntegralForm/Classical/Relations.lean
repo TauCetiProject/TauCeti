@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Presentation.Serre
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.AtOne.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.AtOne
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.BaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
 
 import TauCeti.Algebra.Lie.AdjointAction.AssociativeDividedPower
@@ -46,6 +47,8 @@ relations of the split reductive Lie algebra with Cartan subalgebra `R ⊗ Y`.
   `[K_y; c choose m]`, for any `R`. Additivity of `H_y` is the case `m = 1` with shifts `0`.
 * `IntegralFormAtOne.mk_specializedToralBinomial_one`: `[K_y; c choose 1] = H_y + c`.
 * `IntegralFormAtOne.toralAtOneHom`: the map induced by the toral inclusion on the quotients.
+  `IntegralFormAtOne.toralAtOneHom_comp_torusQuotient` is its commutative square with the two
+  quotient maps.
 * `IntegralFormAtOne.factorial_smul_mk_specializedToralBinomial`:
   `m! [K_y; c choose m] = x (x - 1) ⋯ (x - m + 1)` for `x = H_y + c`.
 * `IntegralFormAtOne.mk_specializedToralBinomialPow`: `[K_(d y); c choose m]` in `v^d`, for `d > 0`,
@@ -162,6 +165,17 @@ theorem toralAtOneHom_binomial (y : Y) (c : ℤ) (m : ℕ) :
     toralAtOneHom D R (ToralAtOne.binomial 𝕂 R y c m) =
       mk D R (specializedToralBinomial D R y c m) := by
   rw [toralAtOneHom, ToralAtOne.lift_binomial, ofTorus_toralBinomial]
+
+/-- The square of the quotient maps `R ⊗ U_A⁰ → ToralAtOne` and `R ⊗ U_A → IntegralFormAtOne D R`
+with the maps induced by the inclusion `U_A⁰ → U_A` commutes. -/
+theorem toralAtOneHom_comp_torusQuotient :
+    (toralAtOneHom D R).comp (torusQuotient D R) = (mk D R).comp (torusToForm D R R) :=
+  torus_algHom_ext D R fun y c m => by simp
+
+@[simp]
+theorem toralAtOneHom_torusQuotient (x : TorusBaseChange D R) :
+    toralAtOneHom D R (torusQuotient D R x) = mk D R (torusToForm D R R x) :=
+  DFunLike.congr_fun (toralAtOneHom_comp_torusQuotient D R) x
 
 variable {D R}
 

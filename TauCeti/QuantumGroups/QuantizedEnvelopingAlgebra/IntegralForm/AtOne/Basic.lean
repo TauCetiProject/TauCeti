@@ -9,6 +9,7 @@ public import Mathlib.Algebra.RingQuot
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
+import TauCeti.Algebra.RingQuot
 import TauCeti.Algebra.Subalgebra.Center.BaseChange
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -263,15 +264,13 @@ theorem ker_mk (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) :
     rintro _ ⟨y, rfl⟩
     exact Semigroup.mem_center_iff.2 fun x =>
       ((commute_specializedK D hR y x).sub_left (Commute.one_left x)).eq.symm
-  refine le_antisymm (fun x hx => ?_) (Ideal.span_le.2 ?_)
-  · have hx : mk D R x = 0 := RingHom.mem_ker.1 hx
-    have h := lift_mk D R ⟨Ideal.Quotient.mkₐ R I, fun y =>
-      Ideal.Quotient.eq.2 (Ideal.subset_span ⟨y, rfl⟩)⟩ x
-    rw [hx, map_zero] at h
-    exact Ideal.Quotient.eq_zero_iff_mem.1 h.symm
+  rw [mk_def, RingQuot.mkAlgHom_coe, RingQuot.ker_mkRingHom_eq_span]
+  refine le_antisymm ?_ (Ideal.span_le.2 ?_)
+  · rw [← I.asIdeal_toTwoSided, TwoSidedIdeal.asIdeal_le_asIdeal, TwoSidedIdeal.span_le]
+    rintro _ ⟨_, _, ⟨y, rfl, rfl⟩, rfl⟩
+    exact Ideal.mem_toTwoSided.2 (Ideal.subset_span ⟨y, rfl⟩)
   · rintro _ ⟨y, rfl⟩
-    rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, map_sub, mk_specializedK, map_one,
-      sub_self]
+    exact TwoSidedIdeal.mem_asIdeal.2 (TwoSidedIdeal.subset_span ⟨_, _, ⟨y, rfl, rfl⟩, rfl⟩)
 
 /-- The image of `Eᵢ^(n)`. -/
 noncomputable def dividedE (i : ι) (n : ℕ) : IntegralFormAtOne D R :=
