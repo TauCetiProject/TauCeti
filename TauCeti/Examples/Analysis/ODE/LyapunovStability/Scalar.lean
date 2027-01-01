@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.ODE.Logistic
 public import TauCeti.Analysis.ODE.LyapunovStability.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.ODE.Transform
@@ -13,13 +14,14 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.Deriv.Mobius
 import TauCeti.Analysis.ODE.Gronwall.Power
 import TauCeti.Analysis.ODE.LyapunovStability.AsymptoticStability
+import TauCeti.Analysis.ODE.LyapunovStability.DirectMethod
 
 /-!
 # Scalar fields separating asymptotic stability from its stronger forms
 
-Three autonomous fields on `ℝ` show that asymptotic stability implies neither exponential nor
-global asymptotic stability, and that the existence of forward solutions built into Lyapunov
-stability matters.
+Three autonomous fields on `ℝ` show that asymptotic stability does not imply exponential stability,
+that even exponential stability does not imply global asymptotic stability, and that the existence
+of forward solutions built into Lyapunov stability matters.
 
 * `x′ = x ^ 2`: from a point `a > 0` there is no forward solution, since by comparison with the
   Riccati solution `a / (1 - a t)` a solution would have to blow up by time `1 / a`
@@ -37,11 +39,15 @@ stability matters.
   the field vanishes there. It is not exponentially stable: the solution `a / √(1 + 2 a ^ 2 t)`
   decays only like `t ^ (-1 / 2)`
   (`TauCeti.LyapunovStabilityExample.not_isExponentiallyStable_neg_cube`).
-* `x′ = -x + x ^ 2`: with `V x = x ^ 2`, whose derivative `-2 x ^ 2 (1 - x)` along the field is
-  negative on the punctured interval `(-1, 1)`, the origin is asymptotically stable
-  (`TauCeti.LyapunovStabilityExample.isAsymptoticallyStable_neg_add_sq`). It is not globally
+* `x′ = -x + x ^ 2`: with `V x = x ^ 2`, whose derivative `-2 x ^ 2 (1 - x)` along the field is at
+  most `-V x` on the interval `(-1 / 2, 1 / 2)`, the origin is exponentially stable
+  (`TauCeti.LyapunovStabilityExample.isExponentiallyStable_neg_add_sq`). It is not globally
   asymptotically stable, because `1` is a second equilibrium
-  (`TauCeti.LyapunovStabilityExample.not_isGloballyAsymptoticallyStable_neg_add_sq`).
+  (`TauCeti.LyapunovStabilityExample.not_isGloballyAsymptoticallyStable_neg_add_sq`). That
+  equilibrium bounds the basin of attraction: every forward solution from a point `a < 1` tends to
+  `0` (`TauCeti.LyapunovStabilityExample.tendsto_of_mem_forwardSolutions_neg_add_sq`), and there is
+  no forward solution from a point `a > 1`
+  (`TauCeti.LyapunovStabilityExample.forwardSolutions_neg_add_sq_eq_empty`).
 
 ## References
 
@@ -54,6 +60,30 @@ public section
 open Filter Metric Set Topology
 
 namespace TauCeti.LyapunovStabilityExample
+
+/-! ### Blow-up for the fields `-c x + x ^ 2` -/
+
+/-- For `0 ≤ c` and the scalar field `x′ = -c x + x ^ 2` there is no forward solution from a point
+`a > c`, the larger of the two equilibria `0` and `c`: a solution would blow up in finite time. -/
+theorem forwardSolutions_neg_mul_add_sq_eq_empty {c a : ℝ} (hc : 0 ≤ c) (ha : c < a) :
+    forwardSolutions (fun x : ℝ ↦ -c * x + x ^ 2) a = ∅ := by
+  refine eq_empty_iff_forall_notMem.2 fun γ hγ ↦ ?_
+  obtain ⟨h₀, hγ⟩ := mem_forwardSolutions_iff.1 hγ
+  have ha' : 0 < a - c := sub_pos.2 ha
+  -- `w t = exp (-c t) * (γ t - c)` has derivative `exp (c t) * w t ^ 2`, so the Riccati comparison
+  -- bounds the lifespan of a solution from `a` by `1 / (a - c)`.
+  have hw (s : ℝ) (hs : 0 ≤ s) : HasDerivWithinAt (fun t ↦ Real.exp (-c * t) * (γ t - c))
+      (Real.exp (-c * s) * (γ s - c) ^ 2) (Ici 0) s :=
+    ((hasDerivAt_const_mul (-c)).exp.hasDerivWithinAt.mul ((hγ s hs).sub_const c)).congr_deriv
+      (by ring)
+  have h := mul_sub_lt_of_sq_le_mul_hasDerivAt (inv_nonneg.2 ha'.le) one_pos
+    (fun t ht ↦ (hw t ht.1).continuousWithinAt.mono Icc_subset_Ici_self)
+    (fun s hs ↦ (hw s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)) fun s hs ↦ by
+      rw [one_mul, mul_pow]
+      gcongr
+      exact pow_le_of_le_one (Real.exp_pos _).le
+        (Real.exp_le_one_iff.2 (by nlinarith [mul_nonneg hc hs.1.le])) two_ne_zero
+  simp [h₀, ha'.ne'] at h
 
 /-! ### The field `x ^ 2` -/
 
@@ -95,14 +125,7 @@ theorem mem_Icc_of_mem_forwardSolutions_sq {a : ℝ} {γ : ℝ → ℝ} (ha : a 
 solution `a / (1 - a t)` from `a` blows up at time `1 / a`. -/
 theorem forwardSolutions_sq_eq_empty {a : ℝ} (ha : 0 < a) :
     forwardSolutions (fun x : ℝ ↦ x ^ 2) a = ∅ := by
-  refine eq_empty_iff_forall_notMem.2 fun γ hγ ↦ ?_
-  obtain ⟨h₀, hγ⟩ := mem_forwardSolutions_iff.1 hγ
-  -- The Riccati comparison bounds the lifespan of a solution from `a` by `1 / a`.
-  have h := mul_sub_lt_of_sq_le_mul_hasDerivAt (inv_nonneg.2 ha.le) one_pos
-    (fun t ht ↦ (hγ t ht.1).continuousWithinAt.mono Icc_subset_Ici_self)
-    (fun s hs ↦ (hγ s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)) fun s _ ↦ (one_mul _).ge
-  rw [h₀, sub_zero, mul_inv_cancel₀ ha.ne'] at h
-  exact lt_irrefl _ h
+  simpa using forwardSolutions_neg_mul_add_sq_eq_empty le_rfl ha
 
 /-- Every forward solution of `x′ = x ^ 2`, from any initial point, tends to `0`: from `a ≤ 0`
 it is `t ↦ a / (1 - a t)`, and from `a > 0` there is none. -/
@@ -189,14 +212,50 @@ theorem not_isExponentiallyStable_neg_cube : ¬ IsExponentiallyStable (fun x : �
 
 /-! ### The field `-x + x ^ 2` -/
 
+/-- The field `-x + x ^ 2` is the logistic field of rate `-1` and capacity `1`. -/
+private theorem logisticField_neg_one_one : logisticField (-1) 1 = fun x ↦ -x + x ^ 2 := by
+  ext x
+  rw [logisticField_def]
+  ring
+
+/-- For `a ≤ 1`, the logistic solution `t ↦ a / (a + (1 - a) exp t)` is a forward solution of
+`x′ = -x + x ^ 2` from `a`. -/
+theorem logisticSolution_mem_forwardSolutions_neg_add_sq {a : ℝ} (ha : a ≤ 1) :
+    logisticSolution (-1) 1 a ∈ forwardSolutions (fun x : ℝ ↦ -x + x ^ 2) a :=
+  mem_forwardSolutions_iff.2 ⟨logisticSolution_apply_zero _ one_ne_zero a,
+    logisticField_neg_one_one ▸ isIntegralCurveOn_logisticSolution_of_denom_ne_zero
+      fun _ ht ↦ (logisticSolution_denom_pos_of_nonpos neg_one_lt_zero.le one_pos ha ht).ne'⟩
+
+/-- For the scalar field `x′ = -x + x ^ 2` there is no forward solution from a point `a > 1`. -/
+theorem forwardSolutions_neg_add_sq_eq_empty {a : ℝ} (ha : 1 < a) :
+    forwardSolutions (fun x : ℝ ↦ -x + x ^ 2) a = ∅ := by
+  simpa using forwardSolutions_neg_mul_add_sq_eq_empty zero_le_one ha
+
+/-- Every forward solution of `x′ = -x + x ^ 2` from a point `a ≠ 1` tends to `0`: from `a < 1` it
+is `t ↦ a / (a + (1 - a) exp t)`, and from `a > 1` there is none. -/
+theorem tendsto_of_mem_forwardSolutions_neg_add_sq {a : ℝ} {γ : ℝ → ℝ} (ha : a ≠ 1)
+    (hγ : γ ∈ forwardSolutions (fun x : ℝ ↦ -x + x ^ 2) a) : Tendsto γ atTop (𝓝 0) := by
+  rcases ha.lt_or_gt with h | h
+  · obtain ⟨h₀, hγ⟩ := mem_forwardSolutions_iff.1 hγ
+    rw [← logisticField_neg_one_one] at hγ
+    exact tendsto_atTop_zero_of_isIntegralCurveOn_logisticField neg_one_lt_zero hγ
+      (by rwa [h₀, div_one])
+  · rw [forwardSolutions_neg_add_sq_eq_empty h] at hγ
+    exact hγ.elim
+
+/-- The origin is an exponentially stable equilibrium of the scalar field `x′ = -x + x ^ 2`. -/
+theorem isExponentiallyStable_neg_add_sq :
+    IsExponentiallyStable (fun x : ℝ ↦ -x + x ^ 2) 0 :=
+  isExponentiallyStable_of_lyapunov (V := fun x : ℝ ↦ x ^ 2) (r := 1 / 2) (a := 1) (b := 1)
+    (κ := 1) (by fun_prop) one_half_pos (by fun_prop) one_pos one_pos (by simp) (by simp)
+    fun x hx ↦ by
+      rw [fderiv_sq_apply]
+      have hx' : x < 1 / 2 := (abs_lt.1 (by simpa using hx)).2
+      nlinarith [sq_nonneg x]
+
 /-- The origin is an asymptotically stable equilibrium of the scalar field `x′ = -x + x ^ 2`. -/
 theorem isAsymptoticallyStable_neg_add_sq : IsAsymptoticallyStable (fun x : ℝ ↦ -x + x ^ 2) 0 :=
-  isAsymptoticallyStable_of_lyapunov (V := fun x : ℝ ↦ x ^ 2) (r := 1) (by fun_prop) one_pos
-    (by fun_prop) (by simp) (fun x _ hx ↦ by positivity)
-    fun x hx hx₀ ↦ by
-      rw [fderiv_sq_apply]
-      have hx1 : x < 1 := (abs_lt.1 (by simpa using hx)).2
-      nlinarith [pow_pos (abs_pos.2 hx₀) 2, sq_abs x]
+  isExponentiallyStable_neg_add_sq.isAsymptoticallyStable
 
 /-- The origin is not a globally asymptotically stable equilibrium of the scalar field
 `x′ = -x + x ^ 2`: the constant solution at the second equilibrium `1` does not tend to `0`. -/
