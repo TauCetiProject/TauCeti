@@ -75,6 +75,20 @@ theorem TauCeti.DiagonalizableGroup.pointsMulEquiv_pointsHom_toMultiplicativeBia
   refine MonoidHom.ext_mint (Units.ext ?_)
   simp [Cocharacter.pointsHom_apply, BialgHom.mapDomain_apply]
 
+/-- The value at a unit `u` of a cocharacter with coordinate map `l`, in terms of the isomorphism
+from `𝔾ₘ` to the diagonalizable group with character group `ℤ`: it is the image of the point with
+character `n ↦ u ^ n`. -/
+theorem BialgHom.mapDomain_toMultiplicativeBialgEquiv_comp_pointsMulEquiv_symm
+    {R A H : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [Semiring H] [Bialgebra R H]
+    (l : H →ₐc[R] LaurentPolynomial R) (u : Aˣ) :
+    BialgHom.mapDomain ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l)
+      ((TauCeti.DiagonalizableGroup.pointsMulEquiv (R := R)).symm (zpowersHom Aˣ u)) =
+        TauCeti.Cocharacter.pointsHom A l u := by
+  rw [← TauCeti.DiagonalizableGroup.pointsMulEquiv_pointsHom_toMultiplicativeBialgEquiv_symm
+    (R := R), MulEquiv.symm_apply_apply]
+  ext h
+  simp [TauCeti.Cocharacter.pointsHom_apply, BialgHom.mapDomain_apply]
+
 /-- **Change of the base ring**: for an algebra `A` over `R` and over `S`, the points over `R` and
 over `S` of the diagonalizable group with character group `ℤ` which are attached to a unit `u` of
 `A` have the same character. -/

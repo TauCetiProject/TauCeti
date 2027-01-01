@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Isomonodromy
-public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Scalar
+public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Scalar.Basic
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.RegularConnection
 import TauCeti.RingTheory.HahnSeries.PowerSeries
 

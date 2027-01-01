@@ -19,7 +19,8 @@ For the affine algebraic group with coordinate Hopf algebra `H` over a
 number field `K`, fix an embedding into a general linear group, an integral
 model and maximal compact subgroups at infinity.
 
-The height is evaluated on the adelic group after reassembling its coordinates.
+The height is evaluated on the adelic group after reassembling its coordinates; it is
+also a `TauCeti.GroupHeight` (`TauCeti.AdelicPoints.AutomorphicData.groupHeight`).
 Changing the embedding changes the height by at most a polynomial in either
 direction and hence gives the same moderate growth condition.
 -/

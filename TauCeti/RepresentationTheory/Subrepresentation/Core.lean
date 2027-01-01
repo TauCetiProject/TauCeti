@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Intertwining
+public import Mathlib.RepresentationTheory.Semisimple
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.Algebra.Module.Submodule.GroupAction
 public import TauCeti.RepresentationTheory.Subrepresentation
+
+import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # The largest subrepresentation contained in a submodule
@@ -18,6 +22,14 @@ be stable under `G`, the vectors `v` with `ρ g v ∈ N` for all `g` form the la
 of `ρ` contained in `N`. This is the **core** of `N`. Taking for `N` the kernel of a covector `ξ`,
 the core is the largest subrepresentation on which every translate `ξ ∘ ρ g` vanishes. It lets one
 replace a representation by a subrepresentation on which a given coefficient function is zero.
+
+For a semisimple representation the core detects stable submodules through the irreducible
+subrepresentations. If every irreducible subrepresentation lies in a member of a family of
+submodules, then the cores of the members span. If moreover the family is independent, then each
+member is its own core, so it is stable. The same argument applies to several families at once, such
+as the decompositions of the space by the eigenvalues of several operators `ρ g`: if the members
+containing an irreducible subrepresentation have the same index in every family, then the families
+agree.
 
 ## Main results
 
@@ -29,6 +41,10 @@ replace a representation by a subrepresentation on which a given coefficient fun
   adjoint, and its monotonicity.
 * `Subrepresentation.core_eq_self`, `Subrepresentation.core_eq_top_iff`: when the core is the given
   submodule or everything.
+* `Subrepresentation.iSup_core_eq_top`: the cores of submodules which together contain all
+  irreducible subrepresentations of a semisimple representation span.
+* `Subrepresentation.toSubmodule_core_iInf_eq`: independent families of submodules whose members
+  contain the irreducible subrepresentations with the same index are equal and stable.
 * `Representation.IntertwiningMap.apply_mem_core`: if an intertwining map takes the translates of
   `v` into a submodule, then it takes `v` into the core.
 
@@ -100,6 +116,38 @@ theorem core_eq_self (S : Subrepresentation ρ) : core ρ S.toSubmodule = S :=
 theorem core_eq_top_iff : core ρ N = ⊤ ↔ N = ⊤ :=
   ⟨fun h ↦ eq_top_iff.2 fun _ _ ↦ toSubmodule_core_le (h.symm ▸ mem_top),
     fun h ↦ eq_top_iff.2 (le_core_iff.2 (h.symm ▸ le_top))⟩
+
+section Semisimple
+
+variable {k V I X : Type*} [Field k] [AddCommGroup V] [Module k V] {σ : Representation k G V}
+  [σ.IsSemisimpleRepresentation]
+
+/-- If every irreducible subrepresentation of a semisimple representation lies in one of the
+submodules `N i`, then the cores of the `N i` span. -/
+theorem iSup_core_eq_top {N : I → Submodule k V}
+    (h : ∀ τ : Subrepresentation σ, τ.toRepresentation.IsIrreducible → ∃ i, τ.toSubmodule ≤ N i) :
+    ⨆ i, (core σ (N i)).toSubmodule = ⊤ := by
+  rw [eq_top_iff,
+    ← (Representation.isSemisimpleRepresentation_iff_iSup_atoms_eq_top (ρ := σ)).1 ‹_›]
+  refine iSup_le fun ⟨τ, hτ⟩ ↦ ?_
+  obtain ⟨i, hi⟩ := h τ (Representation.isIrreducible_toRepresentation_of_isAtom hτ)
+  exact le_iSup_of_le i (toSubmodule_le_toSubmodule.2 (le_core_iff.2 hi))
+
+/-- **Independent families that contain the irreducible subrepresentations are stable and equal.**
+Let `N x`, for `x` in `X`, be families of submodules with a common index set `I`. Suppose that every
+irreducible subrepresentation of a semisimple representation lies, for some `i`, in `N x i` for all
+`x`. If the family `N x` is independent, then each of its members `N x i` is the core of the
+intersection of the `N y i`. So `N x i` is stable, and it does not depend on `x` as long as `N x` is
+independent. -/
+theorem toSubmodule_core_iInf_eq {N : X → I → Submodule k V} {x : X} (hN : iSupIndep (N x))
+    (h : ∀ τ : Subrepresentation σ, τ.toRepresentation.IsIrreducible →
+      ∃ i, ∀ y, τ.toSubmodule ≤ N y i) (i : I) :
+    (core σ (⨅ y, N y i)).toSubmodule = N x i :=
+  congrFun ((hN.le_iff_eq_of_iSup_eq_top
+    (iSup_core_eq_top fun τ hτ ↦ (h τ hτ).imp fun _ ↦ le_iInf)).1
+      fun _ ↦ toSubmodule_core_le.trans (iInf_le _ x)) i
+
+end Semisimple
 
 end Subrepresentation
 

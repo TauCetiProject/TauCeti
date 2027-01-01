@@ -29,6 +29,8 @@ equivalences whenever `Y` carries the corresponding algebraic structure.
 
 * `LocallyConstant.comap_bijective_of_connectedSpace`: pulling back along a continuous map between
   connected spaces is a bijection on locally constant functions.
+* `LocallyConstant.const_surjective_iff`: all locally constant functions to a type with at least two
+  elements are constant exactly when the space is preconnected.
 * `LocallyConstant.connectedSpace_iff_of_comap_bijective`: bijective pullback with nontrivial
   coefficients preserves and reflects connectedness.
 -/
@@ -129,3 +131,18 @@ theorem LocallyConstant.connectedSpace_iff_of_comap_bijective
     ConnectedSpace Y ↔ ConnectedSpace X :=
   TopologicalSpace.Clopens.connectedSpace_iff_of_comap_bijective φ
     (TopologicalSpace.Clopens.comap_bijective_of_locallyConstant_comap_bijective φ h)
+
+/-- All locally constant functions from `X` to a type with at least two elements are constant if and
+only if `X` is preconnected. -/
+theorem LocallyConstant.const_surjective_iff {X Y : Type*} [TopologicalSpace X] [Nontrivial Y] :
+    Function.Surjective (LocallyConstant.const X : Y → LocallyConstant X Y) ↔
+      PreconnectedSpace X := by
+  refine ⟨fun h ↦ preconnectedSpace_of_forall_constant fun f hf x y ↦ ?_, fun _ f ↦ ?_⟩
+  · obtain ⟨a, b, hab⟩ := exists_pair_ne Y
+    -- The composite of `f` with an injective map `i` from `Bool` to `Y` is constant.
+    let i (t : Bool) : Y := cond t b a
+    have hi : Function.Injective i := Bool.injective_iff.mpr hab
+    obtain ⟨c, hc⟩ := h (.map i ⟨f, (IsLocallyConstant.iff_continuous f).mpr hf⟩)
+    have hc' (z : X) : c = i (f z) := by simpa using DFunLike.congr_fun hc z
+    exact hi ((hc' x).symm.trans (hc' y))
+  · exact f.exists_eq_const.imp fun _ h ↦ h.symm
