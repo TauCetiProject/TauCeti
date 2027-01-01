@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Distribution
 import TauCeti.Algebra.AlgebraicGroup.Distribution.FirstOrder
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Comodule
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Translation
@@ -18,7 +19,8 @@ import TauCeti.LinearAlgebra.SymmetricAlgebra.Translation
 # Differentials of additive one-parameter subgroups
 
 The differential of a morphism from the additive group has image spanned by the image of its
-unit tangent vector, and coefficient change preserves that image. When the target's cotangent
+unit tangent vector (`TauCeti.AdditiveGroup.range_dualCotangentMap_eq_span`), and coefficient change
+preserves that image. When the target's cotangent
 space is finite projective, scalar extension gives the differential with the same parameter.
 These statements
 allow a root-space trivialization to be compared with its root-subgroup parametrization without
@@ -30,6 +32,10 @@ representation of `G`, over any commutative ring
 (`TauCeti.AdditiveGroup.isNilpotent_comoduleDifferential_derivationComp`). If `φ` is a homomorphism
 from `𝔾ₐ`, then the image of the unit tangent vector acts by the first divided-power operator of `φ`
 (`TauCeti.AdditiveGroup.dividedPower_one_eq_differential`).
+
+If the additive group of the base ring has no torsion, then a homomorphism from `𝔾ₐ` is determined
+by the image of the unit tangent vector
+(`BialgHom.eq_iff_derivationComp_gaTangentLinearEquiv_symm_one`).
 
 The higher coefficients of a homomorphism from `𝔾ₐ` are not tangent vectors in general. But if two
 homomorphisms from `𝔾ₐ` have the same coefficients in all degrees less than `n`, then the difference
@@ -47,6 +53,8 @@ coefficient-change calculation follows
 
 * J. S. Milne, *Algebraic Groups* (2017), §10.a.
 * B. Conrad, *Reductive Group Schemes* (2014), §5.1.
+* J. C. Jantzen, *Representations of Algebraic Groups*, 2nd ed. (2003), I.7.8 (the distributions of
+  `𝔾ₐ`).
 -/
 
 public section
@@ -132,6 +140,19 @@ theorem derivationComp_eq_smul (φ : H →ₐc[R] SymmetricAlgebra R R)
     (derivationCompLieHom (B := B) φ).map_smul (gaTangentLinearEquiv d)
       ((gaTangentLinearEquiv (R := R) (B := B)).symm 1)
 
+/-- **The tangent vector of a homomorphism `φ : 𝔾ₐ → G`**, the image of the unit tangent vector of
+`𝔾ₐ`, as a functional on the cotangent space: its value at a function `a` on `G` is the linear
+coefficient of `a ∘ φ`. -/
+@[simp]
+theorem cotangentLinearEquiv_symm_derivationComp_apply_cotangentMap
+    (φ : H →ₐc[R] SymmetricAlgebra R R) (a : H) :
+    Derivation.cotangentLinearEquiv.symm
+        (derivationComp (B := R) φ (gaTangentLinearEquiv.symm 1)) (Bialgebra.cotangentMap R H a) =
+      coeff R 1 (φ a) := by
+  rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply]
+  simp only [LinearEquiv.apply_symm_apply, algEquivSelf_derivationComp_apply,
+    algEquivSelf_gaTangentLinearEquiv_symm_apply, smul_eq_mul, mul_one, BialgHom.coe_toAlgHom]
+
 /-- An injective additive one-parameter subgroup differential sends the unit tangent vector
 to a nonzero vector over every nontrivial coefficient algebra. -/
 theorem derivationComp_gaTangentLinearEquiv_symm_one_ne_zero [Nontrivial B]
@@ -177,6 +198,23 @@ theorem range_derivationCompLieHom_eq_span (B : Type v) [CommRing B] [Algebra R 
     exact ⟨(gaTangentLinearEquiv (R := R) (B := B)).symm c,
       by rw [gaTangentLinearEquiv_symm_eq_smul_symm_one, map_smul,
         derivationCompLieHom_apply]⟩
+
+/-- The image of the differential of a homomorphism `φ : 𝔾ₐ → G` on cotangent duals is spanned by
+the image of the unit tangent vector of `𝔾ₐ`. -/
+theorem range_dualCotangentMap_eq_span (φ : H →ₐc[R] SymmetricAlgebra R R) :
+    LinearMap.range (Derivation.dualCotangentMap φ) =
+      R ∙ Derivation.cotangentLinearEquiv.symm
+        (derivationComp (B := R) φ (gaTangentLinearEquiv.symm 1)) := by
+  ext y
+  rw [LinearMap.mem_range, Derivation.cotangentLinearEquiv.symm.surjective.exists]
+  have h := SetLike.ext_iff.mp (range_derivationCompLieHom_eq_span R φ)
+    (Derivation.cotangentLinearEquiv y)
+  rw [LieSubalgebra.mem_toSubmodule, LieHom.mem_range, Submodule.mem_span_singleton] at h
+  simp only [derivationCompLieHom_apply] at h
+  simp only [Submodule.mem_span_singleton, Derivation.dualCotangentMap_cotangentLinearEquiv_symm,
+    LinearEquiv.symm_apply_eq]
+  refine h.trans (exists_congr fun c ↦ ?_)
+  rw [← LinearEquiv.symm_apply_eq, map_smul]
 
 /-- **The first divided-power operator of an additive one-parameter subgroup** is the action of its
 derivative, the image of the unit tangent vector under the differential. -/
@@ -234,6 +272,17 @@ end TauCeti.AdditiveGroup
 namespace BialgHom
 
 open TauCeti TauCeti.AdditiveGroup WithConv
+
+/-- **A homomorphism from `𝔾ₐ` is determined by its tangent vector**, the image of the unit tangent
+vector of `𝔾ₐ`, if the additive group of the base ring has no torsion. -/
+theorem eq_iff_derivationComp_gaTangentLinearEquiv_symm_one {R H : Type*} [CommSemiring R]
+    [HasUniqueDiv R] [CommSemiring H] [Bialgebra R H] {x y : H →ₐc[R] SymmetricAlgebra R R} :
+    x = y ↔ derivationComp (B := R) x (gaTangentLinearEquiv.symm 1) =
+      derivationComp (B := R) y (gaTangentLinearEquiv.symm 1) := by
+  refine ⟨fun h ↦ h ▸ rfl, fun h ↦ eq_iff_forall_coeff_one_eq.mpr fun a ↦ ?_⟩
+  simpa only [algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply,
+    smul_eq_mul, mul_one, BialgHom.coe_toAlgHom] using
+    congrArg (fun d ↦ Bialgebra.CounitAlgebra.algEquivSelf R H R (d a)) h
 
 /-- **The first difference of two homomorphisms `𝔾ₐ → G` is a tangent vector.** Let `x` and `x'` be
 homomorphisms from `𝔾ₐ` to an affine monoid `G`. If their coefficients agree in all degrees less

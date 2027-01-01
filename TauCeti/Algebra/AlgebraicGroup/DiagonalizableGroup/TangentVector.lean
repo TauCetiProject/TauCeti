@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Sl2
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cotangent
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
@@ -44,8 +47,8 @@ character `χ` gives `c χ = β χ`.
 
 ## Main results
 
-* `BialgHom.mem_range_tangentVector_iff`: these vectors form the image of the
-  differential of `D(X) → G`.
+* `BialgHom.mem_range_tangentVector_iff` and `BialgHom.range_tangentVector`: these vectors form
+  the image of the differential of `D(X) → G`.
 * `BialgHom.tangentVector_injective`: for a closed subgroup, the vector
   determines the additive map.
 * `BialgHom.dualCotangentMap_tangentVector` and
@@ -102,6 +105,32 @@ theorem mem_range_tangentVector_iff {x : Dual R (Bialgebra.CotangentSpace R H)} 
       ∃ d, derivationComp (B := R) π d = Derivation.cotangentLinearEquiv (B := R) x := by
   simp only [LinearMap.mem_range, (tangentLinearEquiv R X R).symm.surjective.exists,
     ← cotangentLinearEquiv_tangentVector, EmbeddingLike.apply_eq_iff_eq]
+
+/-- The vectors `tangentVector π c` form the image of the differential of `π` on cotangent
+duals. -/
+theorem range_tangentVector :
+    LinearMap.range (tangentVector π) = LinearMap.range (Derivation.dualCotangentMap π) := by
+  ext x
+  rw [mem_range_tangentVector_iff, LinearMap.mem_range,
+    Derivation.cotangentLinearEquiv.symm.surjective.exists]
+  simp only [Derivation.dualCotangentMap_cotangentLinearEquiv_symm, LinearEquiv.symm_apply_eq]
+
+/-- **The tangent vector of a cocharacter.** For an additive map `ψ : X → ℤ`, the differential of
+the cocharacter `𝔾ₘ → D(X) → G` of `ψ` sends the unit tangent vector of `𝔾ₘ` to the vector that
+differentiates each character `x` to `ψ x`. -/
+theorem cotangentLinearEquiv_symm_derivationComp_cocharacter (ψ : X →+ ℤ) :
+    Derivation.cotangentLinearEquiv.symm
+        (derivationComp (B := R) (π.cocharacter ψ.toMultiplicative)
+          (MultiplicativeGroup.tangentLinearEquiv.symm 1)) =
+      tangentVector π (Algebra.linearMap ℤ R ∘ₗ ψ.toIntLinearMap) := by
+  rw [LinearEquiv.symm_apply_eq, cotangentLinearEquiv_tangentVector, ← cocharacter_id_comp,
+    derivationComp_comp, LinearMap.comp_apply]
+  congr 1
+  rw [LinearEquiv.eq_symm_apply]
+  refine LinearMap.ext fun x ↦ ?_
+  rw [tangentLinearEquiv_apply,
+    algEquivSelf_derivationComp_cocharacter _ _ _ (BialgHom.id_apply R _ _), pairing_def]
+  simp
 
 /-- For a closed subgroup `D(X)` of `G`, the vector `tangentVector π c` of `Lie G` determines the
 additive map `c` of derivatives of the characters. -/

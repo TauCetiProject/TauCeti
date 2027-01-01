@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
+public import TauCeti.Algebra.AlgebraicGroup.OppositeRootRelation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
@@ -15,6 +16,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Bas
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Basic
 public import TauCeti.Algebra.Lie.AdjointAction.GradingAut
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Centralizer
 import TauCeti.Algebra.Lie.Sl2.Spectrum
 
@@ -35,6 +37,8 @@ its adjoint action on `Lie(G)` is `TauCeti.gradingAut`
 `t.symm.cocharacter = t.cocharacter.oppositeCocharacter`; adjoint conjugation by a rational
 point `g` corresponds to `BialgHom.conjCocharacter g`; and a rational point whose adjoint action
 fixes `h` commutes with the values of `t.cocharacter` (`commute_pointsHom_cocharacter`).
+If `h`, `e` and `f` are the tangent vectors of homomorphisms `l : 𝔾ₘ → G` and `x`, `y : 𝔾ₐ → G`,
+then these satisfy the relation between opposite root groups (`hasOppositeRootRelation`).
 
 ## References
 
@@ -83,6 +87,27 @@ theorem derivationComp_cocharacter_unit (t : IsSl2Triple h e f) :
     derivationComp (B := k) t.cocharacter
         ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1) = h := by
   rw [t.derivationComp_cocharacter, LinearEquiv.apply_symm_apply, one_smul]
+
+/-- **The relation of `SL₂` from an `sl₂`-triple.** Let `x`, `y : 𝔾ₐ → G` be homomorphisms and let
+`l : 𝔾ₘ → G` be a cocharacter. If the tangent vectors of `l`, `x` and `y` form an `sl₂`-triple, then
+`x(a) y(b) = y(b / p) l(p) x(a / p)` whenever `p = 1 + a b` is a unit. -/
+theorem hasOppositeRootRelation {x y : H →ₐc[k] SymmetricAlgebra k k}
+    {l : H →ₐc[k] LaurentPolynomial k}
+    (t : IsSl2Triple
+      (derivationComp (B := k) l (MultiplicativeGroup.tangentLinearEquiv.symm 1))
+      (derivationComp (B := k) x (AdditiveGroup.gaTangentLinearEquiv.symm 1))
+      (derivationComp (B := k) y (AdditiveGroup.gaTangentLinearEquiv.symm 1)))
+    (A : Type w) [CommRing A] [Algebra k A] : x.HasOppositeRootRelation y l (1 : A) := by
+  -- All three homomorphisms factor through `SL₂ → G`, since they are determined by their tangent
+  -- vectors.
+  have hx := BialgHom.eq_iff_derivationComp_gaTangentLinearEquiv_symm_one.mpr
+    t.derivationComp_sl2CoordinateMap_rootSubgroup_zero_one
+  have hy := BialgHom.eq_iff_derivationComp_gaTangentLinearEquiv_symm_one.mpr
+    t.derivationComp_sl2CoordinateMap_rootSubgroup_one_zero
+  have hl := BialgHom.eq_of_derivationComp_eq t.derivationComp_cocharacter_unit
+  have h := (SpecialLinear.hasOppositeRootRelation_simpleCorootCocharacter (R := k) (0 : Fin 1) A)
+    |>.comp t.sl2CoordinateMap.hom
+  rwa [← CommHopfAlgCat.hom_comp, ← CommHopfAlgCat.hom_comp, ← cocharacter_def, hx, hy, hl] at h
 
 /-- **Naturality of `t.cocharacter`** along a morphism of finite-type affine groups. -/
 theorem cocharacter_map {H' : Type u} [CommRing H'] [HopfAlgebra k H'] [Algebra.FiniteType k H']

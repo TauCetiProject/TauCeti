@@ -27,6 +27,8 @@ expresses `H_i` through root vectors and one conjugate of a root vector.
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.RootGroups.rootVector`: the root vector `X_i`.
+* `TauCeti.SplitMaximalTorus.RootGroups.rootVector_injective`: the root vectors determine the
+  system of root groups, over a base ring without additive torsion.
 * `TauCeti.SplitMaximalTorus.RootGroups.coe_rootSpaceEquiv_apply`: the equivalence `rootSpaceEquiv`
   in terms of `X_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.cotangentLinearEquiv_symm_rootVector_mem`:
@@ -66,6 +68,14 @@ noncomputable def rootVector (i : ι) : Derivation R H (Bialgebra.CounitAlgebra 
 theorem rootVector_def (i : ι) :
     D.rootVector i = derivationComp (B := R) (D.rootHom i).hom (gaTangentLinearEquiv.symm 1) :=
   (rfl)
+
+/-- **A system of root groups is determined by its root vectors**, over a base ring without additive
+torsion. -/
+theorem rootVector_injective [HasUniqueDiv R] :
+    Function.Injective (rootVector : T.RootGroups P → _) := fun D D' h ↦
+  RootGroups.ext <| funext fun i ↦ CommHopfAlgCat.hom_ext <|
+    BialgHom.eq_iff_derivationComp_gaTangentLinearEquiv_symm_one.mpr <| by
+      simpa only [rootVector_def] using congrFun h i
 
 /-- The root vector over an `R`-algebra `A` is the image of the unit tangent vector of `𝔾ₐ` over
 `A`. -/
@@ -113,9 +123,7 @@ theorem rootVector_mem_lieSubalgebra_of_forall_eq_zero {B : HopfIdeal R H} {i : 
 theorem cotangentLinearEquiv_symm_rootVector_apply_cotangentMap (i : ι) (a : H) :
     Derivation.cotangentLinearEquiv.symm (D.rootVector i) (Bialgebra.cotangentMap R H a) =
       coeff R 1 ((D.rootHom i).hom a) := by
-  rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
-    rootVector_def, algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply,
-    smul_eq_mul, mul_one, BialgHom.coe_toAlgHom]
+  rw [rootVector_def, cotangentLinearEquiv_symm_derivationComp_apply_cotangentMap]
 
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 

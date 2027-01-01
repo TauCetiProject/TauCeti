@@ -87,11 +87,7 @@ theorem map_elementary_le_adjointExpSubgroup :
   refine range_mapDomain_le_adjointExpSubgroup (rootSubgroupCoordinateMap (R := R) hij).hom
     ⟨AdditiveGroup.gaPointsMulEquiv.symm (.ofAdd b), ?_⟩
   rw [MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MulEquiv.eq_symm_apply,
-    BialgHom.mapDomain_apply]
-  have h := mapPointsFunctor_rootSubgroupCoordinateMap_app (R := R) hij (CommAlgCat.of R B)
-    (AdditiveGroup.gaPointsMulEquiv.symm (.ofAdd b))
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
-  rw [h, pointsMulEquiv_rootSubgroupPoints, MulEquiv.apply_symm_apply, toAdd_ofAdd]
+    pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap]
 
 /-- If transvections generate `SLₙ(B)`, then the points which act on `B ⊗[R] 𝔤` by the exponential
 of some `ad x` generate `SLₙ(B)`. -/

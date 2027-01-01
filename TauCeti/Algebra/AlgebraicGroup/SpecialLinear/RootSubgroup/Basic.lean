@@ -44,6 +44,8 @@ the type-A root subgroup lands in determinant one, over every base ring.
 
 * `TauCeti.SpecialLinear.pointsMulEquiv_rootSubgroupPoints`: under the special-linear point
   equivalence, the root subgroup point is the elementary transvection of its additive parameter.
+* `TauCeti.SpecialLinear.pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap`: the same for the
+  coordinate morphism.
 * `TauCeti.SpecialLinear.rootSubgroupPoints_injective`: the root subgroup is injective on points.
 * `TauCeti.SpecialLinear.mapValue_rootSubgroupPoints`: the root subgroup on points is natural in the
   value algebra.
@@ -179,6 +181,21 @@ theorem mapPointsFunctor_rootSubgroupCoordinateMap_app (hij : i ≠ j)
   -- `GrpCat.ofHom_apply` does not fire because the source is spelled `pointsFunctor.obj`.
   refine (mapValue_rootSubgroupPoints f.ofConv hij _).trans ?_
   rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
+
+/-- On points, the coordinate morphism of a root subgroup sends the parameter `a` to the elementary
+transvection `1 + a Eᵢⱼ`. -/
+-- `simp↓`: `simp` would otherwise first rewrite the argument by `BialgHom.mapDomain_apply`.
+@[simp↓]
+theorem pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap (hij : i ≠ j) {A : Type w} [CommRing A]
+    [Algebra R A] (a : A) :
+    pointsMulEquiv (R := R) (A := A) N ((rootSubgroupCoordinateMap (R := R) hij).hom.mapDomain
+      (AdditiveGroup.gaPointsMulEquiv.symm (.ofAdd a))) =
+        Matrix.SpecialLinearGroup.transvection hij a := by
+  have h := mapPointsFunctor_rootSubgroupCoordinateMap_app (R := R) hij (CommAlgCat.of R A)
+    (AdditiveGroup.gaPointsMulEquiv.symm (.ofAdd a))
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
+  rw [BialgHom.mapDomain_apply, h, pointsMulEquiv_rootSubgroupPoints, MulEquiv.apply_symm_apply,
+    toAdd_ofAdd]
 
 /-- The quotient coordinate map followed by the special-linear root coordinate map is the
 general-linear root coordinate map. -/
