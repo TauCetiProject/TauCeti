@@ -137,9 +137,10 @@ variable {G₀ G₁ H₀ H₁ N₀ N₁ : Type*}
   [NormedAddCommGroup G₁] [NormedSpace ℝ G₁] [TopologicalSpace H₁]
   {J₁ : ModelWithCorners ℝ G₁ H₁} [TopologicalSpace N₁] [ChartedSpace H₁ N₁]
 
+omit [I.Boundaryless] in
 /-- Holonomy-equivalent paths have the same holonomy germ from any map `ι₀` continuous near `z₀`
 to any `C¹` transversal `ι₁` through their endpoints, based at an interior point `z₁` of `ι₁`. -/
-theorem HolonomyEquiv.holonomyGerm_eq {N : Type*} [TopologicalSpace N]
+theorem HolonomyEquiv.holonomyGerm_eq [BoundarylessManifold I M] {N : Type*} [TopologicalSpace N]
     {ι₀ : N → M} {ι₁ : N₁ → M} {z₀ : N} {z₁ : N₁}
     {γ γ' : ℝ → M} (h : F.HolonomyEquiv γ γ') (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z)
     (hι₁ : F.IsTransversal J₁ 1 ι₁) (hz₁ : J₁.IsInteriorPoint z₁)
