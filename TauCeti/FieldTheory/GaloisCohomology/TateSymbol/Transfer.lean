@@ -180,9 +180,10 @@ theorem tateTwistTwoCor_tateTwistTwoCor (E : Type*) [Field E] [Algebra K E] [Alg
   refine (ContinuousAddEquiv.symm_apply_eq _).2 ?_
   simp [tateTwistTwoCoeffEquiv_apply, tateTwistTwoCoeffBaseChange_compSeparableClosure]
 
+-- Not a `simp` lemma: on the left `hℓ` occurs only inside a proof, so `simp` cannot find it, and
+-- the `simpNF` linter rejects `IsUnit (ℓ : K)` as a side condition.
 /-- **The projection formula for Kummer classes**: `cor ((a) ⌣ (b)) = (a) ⌣ (N b)` for `a ∈ Kˣ` and
 `b ∈ Lˣ`. -/
-@[simp]
 theorem tateTwistTwoCor_adicKummerCup (hℓ : IsUnit (ℓ : K)) (a : Kˣ) (b : Lˣ) :
     tateTwistTwoCor ℓ K L (adicKummerCup ℓ L (by simpa using hℓ.map (algebraMap K L))
         (Units.map (algebraMap K L) a) b) =

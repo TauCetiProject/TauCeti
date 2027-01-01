@@ -180,9 +180,10 @@ private theorem tateTwistCorAlong_kummer_separableClosure
   exact explicitCorMap1_explicitMap1_of_range _ _ _ _ _ U hU hrange φ hφ _ _ _
     (tateTwistCoeffEquiv_symm_map τ) _
 
+-- Not a `simp` lemma: on the left `hℓ` occurs only inside a proof, so `simp` cannot find it, and
+-- the `simpNF` linter rejects `IsUnit (ℓ : K)` as a side condition.
 /-- **The corestriction of an adic Kummer class is the adic Kummer class of the norm**, for a finite
 extension `L / K`, separable or not. -/
-@[simp]
 theorem tateTwistCor_padicTateTwistKummerMap (hℓ : IsUnit (ℓ : K)) (b : Lˣ) :
     tateTwistCor ℓ K L (padicTateTwistKummerMap ℓ L (by simpa using hℓ.map (algebraMap K L))
         b).toAdd =
