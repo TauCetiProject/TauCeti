@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Operator.RankOneSeries
+public import TauCeti.Analysis.InnerProductSpace.RankOne.Series
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Basic
 public import TauCeti.Probability.Determinantal.Spectral.Form
 import TauCeti.MeasureTheory.Function.L2Space
@@ -224,23 +224,32 @@ theorem hasSum_rankOne (hW : MeasurableSet W) (hT : IsKernelOperatorL2 T fun z �
   obtain ⟨S, hS, hs⟩ := F.exists_hasSum_rankOne hW
   rwa [hT.unique hS]
 
+/-- The spectral expansion evaluated at each vector of `L²(μ|W)`. -/
+theorem hasRankOneExpansion (hW : MeasurableSet W)
+    (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2) :
+    T.HasRankOneExpansion F.eigenvalue F.eigenvector := by
+  rw [ContinuousLinearMap.hasRankOneExpansion_def]
+  intro x
+  simpa only [ContinuousLinearMap.apply_apply, smul_apply, rankOne_apply] using
+    (F.hasSum_rankOne hW hT).mapL (ContinuousLinearMap.apply 𝕜 _ x)
+
 include F in
 /-- **The integral operator of a spectral form is positive.** -/
 theorem isPositive (hW : MeasurableSet W) (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2) :
     T.IsPositive :=
-  (F.hasSum_rankOne hW hT).isPositive_smul_rankOne F.eigenvalue_nonneg
+  (F.hasRankOneExpansion hW hT).isPositive F.eigenvalue_nonneg
 
 /-- The diagonal entries of the integral operator: `re ⟪f, T f⟫ = ∑ₖ λₖ |⟪f, φₖ⟫|²`. -/
 theorem hasSum_re_inner_apply_self (hW : MeasurableSet W)
     (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2) (f : Lp 𝕜 2 (μ.restrict W)) :
     HasSum (fun k ↦ F.eigenvalue k * ‖⟪f, F.eigenvector k⟫_𝕜‖ ^ 2) (RCLike.re ⟪f, T f⟫_𝕜) :=
-  (F.hasSum_rankOne hW hT).hasSum_re_inner_apply_self_of_smul_rankOne f
+  (F.hasRankOneExpansion hW hT).hasSum_re_inner_apply_self f
 
 /-- **The trace norm of the integral operator of a spectral form** is the sum of the eigenvalues:
 `‖T‖₁ = ∑ₖ λₖ` in `ℝ≥0∞`. -/
 theorem nuclearENorm_eq_tsum (hW : MeasurableSet W) (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2) :
     T.nuclearENorm = ∑' k, ENNReal.ofReal (F.eigenvalue k) := by
-  rw [(F.hasSum_rankOne hW hT).nuclearENorm_eq_tsum_of_smul_rankOne F.eigenvalue_nonneg]
+  rw [(F.hasRankOneExpansion hW hT).nuclearENorm_eq_tsum F.eigenvalue_nonneg]
   simp_rw [F.eigenvalue_mul_norm_eigenvector_sq]
 
 /-- **Eigenvectors**: each eigenfunction of nonzero eigenvalue is an eigenvector of the integral
@@ -248,33 +257,33 @@ operator, `T φₖ = λₖ φₖ`. -/
 theorem apply_eigenvector (hW : MeasurableSet W) (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2)
     {k : ℕ} (hk : F.eigenvalue k ≠ 0) :
     T (F.eigenvector k) = (F.eigenvalue k : 𝕜) • F.eigenvector k :=
-  (F.hasSum_rankOne hW hT).apply_eq_of_smul_rankOne F.orthonormal_eigenvector hk
+  (F.hasRankOneExpansion hW hT).apply_eq_smul F.orthonormal_eigenvector hk
 
 /-- Each nonzero eigenvalue `λₖ` lies in the real spectrum of the integral operator. -/
 theorem eigenvalue_mem_spectrum (hW : MeasurableSet W)
     (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2) {k : ℕ} (hk : F.eigenvalue k ≠ 0) :
     F.eigenvalue k ∈ spectrum ℝ T :=
-  (F.hasSum_rankOne hW hT).mem_spectrum_of_smul_rankOne F.orthonormal_eigenvector hk
+  (F.hasRankOneExpansion hW hT).mem_spectrum F.orthonormal_eigenvector hk
 
 /-- **Bessel bound**: if every eigenvalue is at most `1`, then `re ⟪f, T f⟫ ≤ ‖f‖²` for every `f`,
 that is, the integral operator is at most the identity. -/
 theorem le_one (hW : MeasurableSet W) (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2)
     (h : ∀ k, F.eigenvalue k ≤ 1) : T ≤ 1 :=
-  (F.hasSum_rankOne hW hT).le_one_of_smul_rankOne F.orthonormal_eigenvector h
+  (F.hasRankOneExpansion hW hT).le_one F.orthonormal_eigenvector h
 
 /-- **The spectrum of the integral operator** lies in `[0, 1]` exactly when every eigenvalue is
 at most `1`. -/
 theorem spectrum_subset_Icc_iff (hW : MeasurableSet W)
     (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2) :
     spectrum ℝ T ⊆ Set.Icc 0 1 ↔ ∀ k, F.eigenvalue k ≤ 1 :=
-  (F.hasSum_rankOne hW hT).spectrum_subset_Icc_iff_of_smul_rankOne
+  (F.hasRankOneExpansion hW hT).spectrum_subset_Icc_iff
     F.eigenvalue_nonneg F.orthonormal_eigenvector
 
 /-- **The operator bound `T ≤ 1`** holds for the integral operator exactly when every eigenvalue
 is at most `1`. -/
 theorem le_one_iff (hW : MeasurableSet W) (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2) :
     T ≤ 1 ↔ ∀ k, F.eigenvalue k ≤ 1 :=
-  (F.hasSum_rankOne hW hT).le_one_iff_of_smul_rankOne F.orthonormal_eigenvector
+  (F.hasRankOneExpansion hW hT).le_one_iff F.orthonormal_eigenvector
 
 end SpectralForm
 
@@ -291,7 +300,7 @@ exactly when every eigenvalue is at most `1`. -/
 theorem SpectralForm.spectrum_complex_subset_Icc_iff (hW : MeasurableSet W)
     (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2) :
     spectrum ℂ T ⊆ Set.Icc 0 1 ↔ ∀ k, F.eigenvalue k ≤ 1 :=
-  (F.hasSum_rankOne hW hT).spectrum_complex_subset_Icc_iff_of_smul_rankOne
+  (F.hasRankOneExpansion hW hT).spectrum_complex_subset_Icc_iff
     F.eigenvalue_nonneg F.orthonormal_eigenvector
 
 /-- **The integral operator of a spectral form** on a measurable window is positive and trace

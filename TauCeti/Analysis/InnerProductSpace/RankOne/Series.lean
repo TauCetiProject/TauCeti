@@ -7,12 +7,13 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.Nuclear.Basic
 import TauCeti.Algebra.Algebra.Spectrum.Quasispectrum
+import TauCeti.Analysis.Normed.Operator.Spectrum
 import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
 
 /-!
 # Series of rank-one operators
 
-Let `T` be an operator on an inner product space with `T = ∑ᵢ λᵢ |φᵢ⟩⟨φᵢ|` in operator norm, for
+Let `T` be an operator on an inner product space with `T = ∑ᵢ λᵢ |φᵢ⟩⟨φᵢ|` pointwise, for
 real weights `λᵢ` and vectors `φᵢ` indexed by any type. Then `T` is symmetric with quadratic form
 `re ⟪f, T f⟫ = ∑ᵢ λᵢ |⟪f, φᵢ⟫|²`. If the weights are nonnegative, `T` is positive, and on a Hilbert
 space its trace norm is `∑ᵢ λᵢ ‖φᵢ‖²`, also when this sum is infinite.
@@ -24,71 +25,80 @@ nonincreasing.
 
 ## Main results
 
-* `HasSum.isSymmetric_smul_rankOne`, `HasSum.hasSum_re_inner_apply_self_of_smul_rankOne`: symmetry
-  and the quadratic form.
-* `HasSum.isPositive_smul_rankOne`: nonnegative weights give a positive operator.
-* `HasSum.nuclearENorm_eq_tsum_of_smul_rankOne`: the trace norm for nonnegative weights.
-* `HasSum.apply_eq_of_smul_rankOne`, `HasSum.mem_spectrum_of_smul_rankOne`: nonzero weights are
-  eigenvalues and lie in the real spectrum.
-* `HasSum.le_one_iff_of_smul_rankOne`: `T ≤ 1` if and only if every weight is at most `1` (Bessel's
-  inequality, `HasSum.le_one_of_smul_rankOne`).
-* `HasSum.spectrum_subset_Icc_iff_of_smul_rankOne`,
-  `HasSum.spectrum_complex_subset_Icc_iff_of_smul_rankOne`: for nonnegative weights on a Hilbert
-  space, the spectrum lies in `[0, 1]` if and only if every weight is at most `1`.
+For `ContinuousLinearMap.HasRankOneExpansion`, the following lemmas give:
+
+* `isSymmetric` and `hasSum_re_inner_apply_self`: symmetry and the quadratic form.
+* `isPositive` and `nuclearENorm_eq_tsum`: positivity and the trace norm for nonnegative weights.
+* `apply_eq_smul` and `mem_spectrum`: nonzero weights are eigenvalues in the real spectrum.
+* `le_one` and `le_one_iff`: the operator bound by Bessel's inequality.
+* `spectrum_subset_Icc_iff` and `spectrum_complex_subset_Icc_iff`: for nonnegative weights on a
+  Hilbert space, the spectrum lies in `[0, 1]` if and only if every weight is at most `1`.
 -/
 
 public section
 
-open Filter InnerProductSpace ContinuousLinearMap
+open InnerProductSpace
 open scoped InnerProductSpace
 
-namespace HasSum
+namespace ContinuousLinearMap
 
 variable {ι 𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-  {lam : ι → ℝ} {φ : ι → E} {T : E →L[𝕜] E}
-  (hT : HasSum (fun i ↦ (lam i : 𝕜) • rankOne 𝕜 (φ i) (φ i)) T)
+
+/-- A pointwise expansion of `T` as a sum of real multiples of `|φᵢ⟩⟨φᵢ|`. -/
+def HasRankOneExpansion (T : E →L[𝕜] E) (lam : ι → ℝ) (φ : ι → E) : Prop :=
+  ∀ x, HasSum (fun i ↦ (lam i : 𝕜) • ⟪φ i, x⟫_𝕜 • φ i) (T x)
+
+theorem hasRankOneExpansion_def {T : E →L[𝕜] E} {lam : ι → ℝ} {φ : ι → E} :
+    T.HasRankOneExpansion lam φ ↔ ∀ x, HasSum (fun i ↦ (lam i : 𝕜) • ⟪φ i, x⟫_𝕜 • φ i) (T x) :=
+  Iff.rfl
+
+namespace HasRankOneExpansion
+
+variable {lam : ι → ℝ} {φ : ι → E} {T : E →L[𝕜] E} (hT : T.HasRankOneExpansion lam φ)
 
 include hT
 
 /-- A sum of rank-one operators with real weights is symmetric. -/
-theorem isSymmetric_smul_rankOne : (T : E →ₗ[𝕜] E).IsSymmetric := by
-  refine isClosed_setOf_isSymmetric.mem_of_tendsto hT (Eventually.of_forall fun s ↦ ?_)
-  rw [Set.mem_ofPred_eq, toLinearMap_sum]
-  exact LinearMap.isSymmetric_sum s fun _ _ ↦
-    (isSymmetric_rankOne_self _).smul (RCLike.conj_ofReal _)
+theorem isSymmetric : (T : E →ₗ[𝕜] E).IsSymmetric := by
+  intro x y
+  have h := (RCLike.hasSum_conj' 𝕜).2 ((hT x).mapL (innerSL 𝕜 y))
+  simp only [innerSL_apply_apply, inner_smul_right, map_mul, RCLike.conj_ofReal,
+    inner_conj_symm] at h
+  refine h.unique ?_
+  simpa only [innerSL_apply_apply, inner_smul_right, mul_comm ⟪x, φ _⟫_𝕜, coe_coe] using
+    (hT y).mapL (innerSL 𝕜 x)
 
 /-- The real part of the quadratic form is the weighted sum of squared inner products. -/
-theorem hasSum_re_inner_apply_self_of_smul_rankOne (f : E) :
+theorem hasSum_re_inner_apply_self (f : E) :
     HasSum (fun k ↦ lam k * ‖⟪f, φ k⟫_𝕜‖ ^ 2) (RCLike.re ⟪f, T f⟫_𝕜) := by
-  have h := ((hT.mapL (ContinuousLinearMap.apply 𝕜 _ f)).mapL (innerSL 𝕜 f)).mapL RCLike.reCLM
-  simp only [RCLike.reCLM_apply, innerSL_apply_apply, ContinuousLinearMap.apply_apply,
-    smul_apply, rankOne_apply, inner_smul_right] at h
+  have h := ((hT f).mapL (innerSL 𝕜 f)).mapL RCLike.reCLM
+  simp only [RCLike.reCLM_apply, innerSL_apply_apply, inner_smul_right] at h
   convert h using 2 with k
   -- `⟪φₖ, f⟫ ⟪f, φₖ⟫ = |⟪f, φₖ⟫|²`, a real number
   rw [← inner_conj_symm f, RCLike.mul_conj, RCLike.norm_conj]
   norm_cast
 
 /-- A sum of rank-one operators with nonnegative weights is positive. -/
-theorem isPositive_smul_rankOne (h₀ : ∀ i, 0 ≤ lam i) : T.IsPositive := by
-  refine ⟨hT.isSymmetric_smul_rankOne, fun f ↦ ?_⟩
+theorem isPositive (h₀ : ∀ i, 0 ≤ lam i) : T.IsPositive := by
+  refine ⟨hT.isSymmetric, fun f ↦ ?_⟩
   rw [reApplyInnerSelf_apply, inner_re_symm]
-  exact (hT.hasSum_re_inner_apply_self_of_smul_rankOne f).nonneg fun i ↦
+  exact (hT.hasSum_re_inner_apply_self f).nonneg fun i ↦
     mul_nonneg (h₀ i) (sq_nonneg _)
 
 /-- The extended trace norm of a nonnegatively weighted rank-one series is the sum of
 the weights times the squared norms of the vectors. -/
-theorem nuclearENorm_eq_tsum_of_smul_rankOne [CompleteSpace E]
+theorem nuclearENorm_eq_tsum [CompleteSpace E]
     (h₀ : ∀ i, 0 ≤ lam i) :
     T.nuclearENorm = ∑' k, ENNReal.ofReal (lam k * ‖φ k‖ ^ 2) := by
   obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
-  have hp := hT.isPositive_smul_rankOne h₀
+  have hp := hT.isPositive h₀
   have hnn (k : ι) (x : E) : 0 ≤ lam k * ‖⟪x, φ k⟫_𝕜‖ ^ 2 := mul_nonneg (h₀ k) (sq_nonneg _)
   rw [hp.nuclearENorm_eq_tsum_inner b]
   -- Expand each diagonal entry, exchange the sums, and use Parseval for each vector.
   calc ∑' i, ENNReal.ofReal (RCLike.re ⟪T (b i), b i⟫_𝕜)
       = ∑' i, ∑' k, ENNReal.ofReal (lam k * ‖⟪b i, φ k⟫_𝕜‖ ^ 2) := by
         refine tsum_congr fun i ↦ ?_
-        have h := hT.hasSum_re_inner_apply_self_of_smul_rankOne (b i)
+        have h := hT.hasSum_re_inner_apply_self (b i)
         rw [inner_re_symm, ← h.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (hnn · (b i)) h.summable]
     _ = ∑' k, ∑' i, ENNReal.ofReal (lam k * ‖⟪b i, φ k⟫_𝕜‖ ^ 2) := tsum_comm
     _ = ∑' k, ENNReal.ofReal (lam k * ‖φ k‖ ^ 2) := by
@@ -98,41 +108,36 @@ theorem nuclearENorm_eq_tsum_of_smul_rankOne [CompleteSpace E]
 
 /-- If the vectors with nonzero weight are orthonormal, then each of them is an eigenvector of `T`,
 with its weight as eigenvalue. -/
-theorem apply_eq_of_smul_rankOne
+theorem apply_eq_smul
     (ho : Orthonormal 𝕜 fun i : {i // lam i ≠ 0} ↦ φ i)
     {k : ι} (hk : lam k ≠ 0) :
     T (φ k) = (lam k : 𝕜) • φ k := by
-  have hs := (hasSum_subtype_iff_of_support_subset (s := {k | lam k ≠ 0})
-    fun k hk h0 ↦ hk (by simp [h0])).2 hT
-  exact ho.apply_eq_of_hasSum_smul_rankOne
-    (c := fun i ↦ (lam i : 𝕜)) (f := fun i ↦ φ i) hs ⟨k, hk⟩
+  refine (hT (φ k)).unique ?_
+  convert hasSum_single k fun j hj ↦ ?_ using 1
+  · rw [inner_self_eq_one_of_norm_eq_one (ho.1 ⟨k, hk⟩), one_smul]
+  · by_cases h : lam j = 0
+    · simp [h]
+    have hz : ⟪φ j, φ k⟫_𝕜 = 0 :=
+      ho.2 (i := ⟨j, h⟩) (j := ⟨k, hk⟩) fun e ↦ hj (congrArg Subtype.val e)
+    simp [hz]
 
 /-- Each nonzero weight belongs to the real spectrum for an orthonormal family on the support. -/
-theorem mem_spectrum_of_smul_rankOne [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E]
+theorem mem_spectrum [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E]
     (ho : Orthonormal 𝕜 fun i : {i // lam i ≠ 0} ↦ φ i)
     {k : ι} (hk : lam k ≠ 0) :
-    lam k ∈ spectrum ℝ T := by
-  have h : Module.End.HasEigenvector (T : Module.End 𝕜 E) (lam k : 𝕜) (φ k) :=
-    ⟨Module.End.mem_eigenspace_iff.2 (hT.apply_eq_of_smul_rankOne ho hk), fun h0 ↦ by
-      simpa [h0] using ho.1 ⟨k, hk⟩⟩
-  have hmem := (Module.End.hasEigenvalue_of_hasEigenvector h).mem_spectrum
-  refine (spectrum.algebraMap_mem_iff 𝕜).1 fun hu ↦ hmem ?_
-  -- A bounded inverse of `λₖ - T` is an inverse of the linear map.
-  rw [spectrum.mem_resolventSet_iff]
-  convert hu.map (toLinearMapRingHom (M₁ := E) (R₁ := 𝕜)) using 1
-  ext x
-  simp [Algebra.algebraMap_eq_smul_one]
+    lam k ∈ spectrum ℝ T :=
+  T.mem_spectrum_of_apply_eq_algebraMap_smul (ho.ne_zero ⟨k, hk⟩) (hT.apply_eq_smul ho hk)
 
 /-- Bessel's inequality bounds the operator by the identity for weights at most one and
 vectors orthonormal on the support. -/
-theorem le_one_of_smul_rankOne
+theorem le_one
     (ho : Orthonormal 𝕜 fun i : {i // lam i ≠ 0} ↦ φ i)
     (h : ∀ k, lam k ≤ 1) : T ≤ 1 := by
   rw [ContinuousLinearMap.le_def]
-  refine ⟨isPositive_one.isSymmetric.sub hT.isSymmetric_smul_rankOne, fun x ↦ ?_⟩
+  refine ⟨isPositive_one.isSymmetric.sub hT.isSymmetric, fun x ↦ ?_⟩
   -- Bessel's inequality for the orthonormal vectors with nonzero weight.
   have hs := (hasSum_subtype_iff_of_support_subset (s := {k | lam k ≠ 0})
-    fun k hk ↦ left_ne_zero_of_mul hk).2 (hT.hasSum_re_inner_apply_self_of_smul_rankOne x)
+    fun k hk ↦ left_ne_zero_of_mul hk).2 (hT.hasSum_re_inner_apply_self x)
   have hx : RCLike.re ⟪x, T x⟫_𝕜 ≤ ‖x‖ ^ 2 := by
     refine (hasSum_le (fun i ↦ ?_) hs (ho.inner_products_summable x).hasSum).trans
       (ho.tsum_inner_products_le x)
@@ -143,7 +148,7 @@ theorem le_one_of_smul_rankOne
 
 /-- For nonnegative weights and vectors orthonormal on the support, the real spectrum lies
 in `[0, 1]` exactly when each weight is at most one. -/
-theorem spectrum_subset_Icc_iff_of_smul_rankOne [CompleteSpace E]
+theorem spectrum_subset_Icc_iff [CompleteSpace E]
     [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E]
     (h₀ : ∀ i, 0 ≤ lam i)
     (ho : Orthonormal 𝕜 fun i : {i // lam i ≠ 0} ↦ φ i) :
@@ -152,39 +157,42 @@ theorem spectrum_subset_Icc_iff_of_smul_rankOne [CompleteSpace E]
   · by_cases hk : lam k = 0
     · rw [hk]
       exact zero_le_one
-    · exact (h (hT.mem_spectrum_of_smul_rankOne ho hk)).2
+    · exact (h (hT.mem_spectrum ho hk)).2
   refine TauCeti.spectrum_subset_Icc_of_nonneg_of_le_algebraMap
-    (nonneg_iff_isPositive.2 (hT.isPositive_smul_rankOne h₀)) ?_
+    (nonneg_iff_isPositive.2 (hT.isPositive h₀)) ?_
   rw [map_one]
-  exact hT.le_one_of_smul_rankOne ho h
+  exact hT.le_one ho h
 
 /-- For vectors orthonormal on the support, the operator is bounded by the identity
 exactly when each weight is at most one. -/
-theorem le_one_iff_of_smul_rankOne
+theorem le_one_iff
     (ho : Orthonormal 𝕜 fun i : {i // lam i ≠ 0} ↦ φ i) :
     T ≤ 1 ↔ ∀ k, lam k ≤ 1 := by
-  refine ⟨fun h k ↦ ?_, hT.le_one_of_smul_rankOne ho⟩
+  refine ⟨fun h k ↦ ?_, hT.le_one ho⟩
   by_cases hk : lam k = 0
   · simp [hk]
   have hn : ‖φ k‖ = 1 := ho.1 ⟨k, hk⟩
   have hx := (ContinuousLinearMap.le_def.mp h).2 (φ k)
-  simpa [reApplyInnerSelf_apply, inner_sub_left, hT.apply_eq_of_smul_rankOne ho hk,
+  simpa [reApplyInnerSelf_apply, inner_sub_left, hT.apply_eq_smul ho hk,
     inner_smul_left, inner_self_eq_norm_sq_to_K, hn] using hx
 
-end HasSum
+end HasRankOneExpansion
+
+end ContinuousLinearMap
 
 open scoped ComplexOrder
 
 /-- For nonnegative weights and vectors orthonormal on the support, the complex spectrum lies
 in `[0, 1]` exactly when each weight is at most one. -/
-theorem HasSum.spectrum_complex_subset_Icc_iff_of_smul_rankOne {ι E : Type*} [NormedAddCommGroup E]
+theorem ContinuousLinearMap.HasRankOneExpansion.spectrum_complex_subset_Icc_iff
+    {ι E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℂ E] [CompleteSpace E] {lam : ι → ℝ} {φ : ι → E} {T : E →L[ℂ] E}
-    (hT : HasSum (fun i ↦ (lam i : ℂ) • rankOne ℂ (φ i) (φ i)) T)
+    (hT : T.HasRankOneExpansion lam φ)
     (h₀ : ∀ i, 0 ≤ lam i)
     (ho : Orthonormal ℂ fun i : {i // lam i ≠ 0} ↦ φ i) :
     spectrum ℂ T ⊆ Set.Icc 0 1 ↔ ∀ k, lam k ≤ 1 := by
-  rw [← hT.spectrum_subset_Icc_iff_of_smul_rankOne h₀ ho,
-    ← (hT.isPositive_smul_rankOne h₀).isSelfAdjoint.spectrumRestricts.algebraMap_image,
+  rw [← hT.spectrum_subset_Icc_iff h₀ ho,
+    ← (hT.isPositive h₀).isSelfAdjoint.spectrumRestricts.algebraMap_image,
     Set.image_subset_iff]
   refine forall₂_congr fun r _ ↦ ?_
   simp only [Set.mem_preimage, Set.mem_Icc, Complex.coe_algebraMap, Complex.zero_le_real,
