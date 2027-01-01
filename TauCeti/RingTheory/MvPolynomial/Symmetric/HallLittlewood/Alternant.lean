@@ -80,6 +80,7 @@ theorem hallLittlewoodAlternant_def (t : R) (x : Fin n → L) (a : Fin n → ℤ
 
 /-- The alternating sum is alternating: permuting the points `x_i` multiplies it by the sign of the
 permutation. -/
+@[simp]
 theorem hallLittlewoodAlternant_comp_perm (t : R) (x : Fin n → L) (a : Fin n → ℤ)
     (σ : Perm (Fin n)) :
     hallLittlewoodAlternant t (x ∘ σ) a = Perm.sign σ • hallLittlewoodAlternant t x a := by

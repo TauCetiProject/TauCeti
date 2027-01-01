@@ -88,7 +88,7 @@ theorem actionSum_sum (H : Subgroup G) {ι : Type*} (s : Finset ι) (f : ι → 
   exact sum_comm
 
 /-- If `f` is constant on the orbit `H x`, then its sum over `H` at `x` is a multiple of `f x`. -/
-theorem actionSum_of_forall_smul_eq (H : Subgroup G) {f : X → V} {x : X}
+theorem actionSum_eq_card_nsmul_of_forall_smul_eq (H : Subgroup G) {f : X → V} {x : X}
     (h : ∀ g ∈ H, f (g • x) = f x) :
     H.actionSum f x = Nat.card (H.map (toPermHom G X)) • f x := by
   have := Fintype.ofFinite (H.map (toPermHom G X))
@@ -115,7 +115,8 @@ theorem card_nsmul_actionSum_eq_of_le {H P : Subgroup G} (hHP : H ≤ P) {f : X 
   have := Fintype.ofFinite (P.map (toPermHom G X))
   have h₁ : Nat.card (H.map (toPermHom G X)) • P.actionSum f x =
       ∑ σ : H.map (toPermHom G X), P.actionSum f ((σ : Equiv.Perm X) x) := by
-    rw [← actionSum_apply, H.actionSum_of_forall_smul_eq fun g hg ↦ P.actionSum_smul f (hHP hg) x]
+    rw [← actionSum_apply, H.actionSum_eq_card_nsmul_of_forall_smul_eq fun g hg ↦
+      P.actionSum_smul f (hHP hg) x]
   have h₂ : Nat.card (P.map (toPermHom G X)) • H.actionSum f x =
       ∑ τ : P.map (toPermHom G X), H.actionSum (fun y ↦ f ((τ : Equiv.Perm X) y)) x := by
     rw [Nat.card_eq_fintype_card, ← Finset.card_univ]
@@ -177,7 +178,7 @@ theorem sum_eq_card_nsmul_of_actionSum_smul [Fintype X] [IsPretransitive G X] [H
     | inv a _ ha => intro x; rw [← ha, smul_inv_smul]
   have hconst (x : X) : H.actionSum f x = Nat.card (H.map (toPermHom G X)) • f x₀ := by
     obtain ⟨g, rfl⟩ := exists_smul_eq G x₀ x
-    rw [hinv, H.actionSum_of_forall_smul_eq h₀]
+    rw [hinv, H.actionSum_eq_card_nsmul_of_forall_smul_eq h₀]
   have := Nat.card_pos (α := H.map (toPermHom G X))
   refine nsmul_right_injective this.ne' ?_
   dsimp only
