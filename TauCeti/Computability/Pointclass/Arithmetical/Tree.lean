@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Computability.Pointclass.Arithmetical.Basic
 public import TauCeti.SetTheory.Descriptive.WellFoundedTree
-import TauCeti.Computability.SingleOracle.HaltingTree
+import TauCeti.Computability.SingleOracle.HaltingTree.Basic
 
 /-!
 # Prefix and tree characterizations of level-one pointsets
