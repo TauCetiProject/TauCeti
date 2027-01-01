@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.Body
 import TauCeti.Topology.MetricSpace.HausdorffDistance.Antitone
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # Functionals on sets that are continuous on convex bodies
@@ -38,8 +39,8 @@ sets that are not convex bodies are free.
   nonempty compact convex set eventually along a filter `l` and converges in the Hausdorff
   distance to a nonempty compact convex set `K₀`, then `φ (K i)` converges to `φ K₀`.
 * `TauCeti.IsHausdorffContinuous.tendsto_iInter_of_antitone`: if `φ` is continuous on convex bodies
-  and `K i` is a decreasing family of compact convex sets, then `φ (K i)` converges to
-  `φ (⋂ i, K i)`.
+  in a real normed space and `K i` is a decreasing family of compact convex sets, then
+  `φ (K i)` converges to `φ (⋂ i, K i)`.
 * `TauCeti.isHausdorffContinuous_const`, `TauCeti.IsHausdorffContinuous.add`,
   `TauCeti.IsHausdorffContinuous.neg`, `TauCeti.IsHausdorffContinuous.sub`,
   `TauCeti.IsHausdorffContinuous.const_mul`, `TauCeti.isHausdorffContinuous_finsetSum`: the
@@ -131,9 +132,9 @@ theorem IsHausdorffContinuous.tendsto (hφ : IsHausdorffContinuous φ) {ι : Typ
   filter_upwards [hK, h.eventually_lt_const hδ] with i hi hd
   exact H (K i) hi.1 hi.2.1 hi.2.2 hd
 
-/-- Let `φ` be continuous on convex bodies, and let `K i` be compact convex sets, antitone in an
-index `i` from a preorder. Then `φ (K i)` converges to `φ (⋂ i, K i)` along `atTop`, also when the
-intersection is empty, since then `K i` is empty for all large `i`. -/
+/-- In a real normed space, let `φ` be continuous on convex bodies and let `K i` be compact convex
+sets, antitone in an index `i` from a preorder. Then `φ (K i)` converges to `φ (⋂ i, K i)` along
+`atTop`, also when the intersection is empty, since then `K i` is empty for all large `i`. -/
 theorem IsHausdorffContinuous.tendsto_iInter_of_antitone {E ι : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {φ : Set E → ℝ} (hφ : IsHausdorffContinuous φ)
     [Preorder ι] {K : ι → Set E} (hK : Antitone K) (hc : ∀ i, IsCompact (K i))
@@ -144,10 +145,10 @@ theorem IsHausdorffContinuous.tendsto_iInter_of_antitone {E ι : Type*}
   · simp [h]
   obtain ⟨_, _⟩ := atTop_neBot_iff.1 h
   by_cases hne : ∀ i, (K i).Nonempty
-  · have hI : IsCompact (⋂ i, K i) := (hc (Classical.arbitrary ι)).of_isClosed_subset
-      (isClosed_iInter fun i ↦ (hc i).isClosed) (Set.iInter_subset K _)
+  · have hI : IsCompact (⋂ i, K i) := by
+      simpa only [Set.biInter_univ] using isCompact_biInter Set.univ_nonempty (fun i _ ↦ hc i)
     refine hφ.tendsto hI (convex_iInter hconv) ?_ (.of_forall fun i ↦ ⟨hc i, hconv i, hne i⟩)
-      (tendsto_hausdorffDist_iInter_of_antitone hK hc)
+      (hK.tendsto_hausdorffDist_iInter hc)
     exact IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed K hK.directed_ge hne hc
       fun i ↦ (hc i).isClosed
   · push Not at hne
