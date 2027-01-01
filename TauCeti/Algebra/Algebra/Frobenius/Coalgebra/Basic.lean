@@ -223,6 +223,16 @@ omit [Module.Finite R A] [Module.Projective R A] in
   simp [traceDualBasis]
 
 omit [Module.Finite R A] [Module.Projective R A] in
+/-- An element whose trace pairings with `b` are `ε(x * b j) = δ_ij` is the `i`-th trace-dual
+basis vector. -/
+theorem traceDualBasis_eq_of_forall_mul {ι : Type*} [Finite ι] [DecidableEq ι]
+    (b : Module.Basis ι R A) (i : ι) {x : A} (hx : ∀ j, ε (x * b j) = if j = i then 1 else 0) :
+    traceDualBasis ε b i = x := by
+  apply (traceDualBasis ε b).repr.injective
+  ext j
+  rw [Module.Basis.repr_self, traceDualBasis_repr, hx, Finsupp.single_apply]
+
+omit [Module.Finite R A] [Module.Projective R A] in
 /-- Taking the trace-dual basis twice on a commutative algebra recovers the original basis. -/
 @[simp] theorem traceDualBasis_traceDualBasis {ι : Type*} [Finite ι] (b : Module.Basis ι R A) :
     traceDualBasis ε (traceDualBasis ε b) = b := by

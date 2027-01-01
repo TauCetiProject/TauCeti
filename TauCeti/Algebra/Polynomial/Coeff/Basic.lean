@@ -71,6 +71,16 @@ theorem monic_X_sq_sub_C_mul_X_add_C {R : Type*} [Ring R] (b c : R) :
     (X ^ 2 - C b * X + C c : R[X]).Monic := by
   monicity!
 
+/-- The quadratic `X² - b X - c` is monic. -/
+theorem monic_X_sq_sub_C_mul_X_sub_C {R : Type*} [Ring R] (b c : R) :
+    (X ^ 2 - C b * X - C c : R[X]).Monic := by
+  monicity!
+
+/-- Over a nontrivial ring, the quadratic `X² - b X - c` has degree two. -/
+theorem natDegree_X_sq_sub_C_mul_X_sub_C {R : Type*} [Ring R] [Nontrivial R] (b c : R) :
+    (X ^ 2 - C b * X - C c : R[X]).natDegree = 2 := by
+  compute_degree!
+
 /-- The coefficients of `X ^ l * p` vanish outside the window from `l` to `l + n`
 when `p.natDegree ≤ n`. -/
 theorem coeff_X_pow_mul_of_natDegree_le {R : Type*} [Semiring R]
