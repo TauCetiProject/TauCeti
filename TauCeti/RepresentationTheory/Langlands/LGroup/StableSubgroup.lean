@@ -133,7 +133,6 @@ variable {τ : W →* Aut (H.quotient I)}
 
 /-- **The L-group of a stable closed subgroup.** The homomorphism of L-groups induced by the
 inclusion of `N` in `G` has the image `N(K) ⋊ W`. -/
-@[simp]
 theorem range_lGroupMap_mkQuotient :
     (LGroup.map (H.mkQuotient I) (.id W) h K).range = hI.semidirectSubgroup K := by
   ext x
