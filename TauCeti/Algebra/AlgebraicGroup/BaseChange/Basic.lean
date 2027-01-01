@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 
 /-!
 # Base change of bialgebra points
@@ -38,6 +39,12 @@ tensor-product Hopf algebra antipode formula, and `AlgHom.liftEquiv`.
   `TauCeti.AlgHom.baseChangePointsMulEquiv_symm_inv_apply`: pointwise formulas for
   convolution inverses of base-changed points.
 
+## Main results
+
+* `TauCeti.AlgHom.exists_finset_forall_baseChangePointsMulEquiv_apply_mem`: the value of a
+  base-changed point at a fixed element is integral as soon as the values of the point on generators
+  and finitely many scalars are.
+
 ## See also
 
 The tensor-product bialgebra and Hopf-algebra structures and algebra base-change adjunction
@@ -52,6 +59,8 @@ open _root_.Coalgebra HopfAlgebra TensorProduct WithConv
 namespace TauCeti
 
 namespace AlgHom
+
+universe w
 
 variable {k K A R : Type*} [CommSemiring k] [CommSemiring K] [Semiring A]
   [CommSemiring R] [Algebra k K] [_root_.Bialgebra k A] [Algebra K R] [Algebra k R]
@@ -124,6 +133,35 @@ lemma baseChangePointsMulEquiv_symm_apply (f : WithConv (K ⊗[k] A →ₐ[K] R)
     ((baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R)).symm f).ofConv a =
       f.ofConv (1 ⊗ₜ[k] a) :=
   rfl
+
+/-- Let `X` generate the `k`-algebra `A`, and let `y ∈ K ⊗[k] A`. There are finitely many elements
+of `K` such that, for every point `f` of `Spec A` with values in a `K`-algebra `R`, the value at `y`
+of the base change of `f` lies in every subsemiring of `R` which contains these elements and the
+values of `f` on `X`. -/
+theorem exists_finset_forall_baseChangePointsMulEquiv_apply_mem {X : Set A}
+    (hX : Algebra.adjoin k X = ⊤) (y : K ⊗[k] A) :
+    ∃ t : Finset K, ∀ (R : Type w) [CommSemiring R] [Algebra K R] [Algebra k R]
+      [IsScalarTower k K R] (C : Subsemiring R), (∀ s ∈ t, algebraMap K R s ∈ C) →
+        ∀ f : WithConv (A →ₐ[k] R), (∀ a ∈ X, f.ofConv a ∈ C) →
+          (baseChangePointsMulEquiv f).ofConv y ∈ C := by
+  have hy : y ∈ Algebra.adjoin K ((fun a : A ↦ (1 : K) ⊗ₜ[k] a) '' X) :=
+    Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := K) _ hX ▸ Algebra.mem_top
+  obtain ⟨t, ht⟩ := Algebra.exists_finset_forall_mem_adjoin hy
+  refine ⟨t, fun R _ _ _ _ C hC f hf ↦ ?_⟩
+  -- The scalars with image in `C` form a subsemiring `O`, and `X` generates `y` over `O`.
+  let O := C.comap (algebraMap K R)
+  replace hy := ht O fun s hs ↦ ⟨⟨s, hC s hs⟩, rfl⟩
+  clear ht
+  induction hy using Algebra.adjoin_induction with
+  | mem y hy =>
+    obtain ⟨a, ha, rfl⟩ := hy
+    simpa using hf a ha
+  | algebraMap s =>
+    rw [IsScalarTower.algebraMap_apply O K, AlgHom.commutes]
+    -- The map from the subsemiring `O` to `K` is the inclusion by definition.
+    exact Subsemiring.mem_comap.1 s.property
+  | add y z _ _ hy hz => simpa only [map_add] using add_mem hy hz
+  | mul y z _ _ hy hz => simpa only [map_mul] using mul_mem hy hz
 
 end AlgHom
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Form
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.BaseChange
 
@@ -91,7 +92,7 @@ extension of `g` at `x`. -/
 theorem baseChangeEquiv_smul_apply_smul (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) (x : L ⊗[k] H) :
     (baseChangeEquiv k L H (σ • g)).ofConv (σ • x) = σ ((baseChangeEquiv k L H g).ofConv x) := by
   rw [baseChangeEquiv_apply, baseChangeEquiv_apply, equiv_symm_smul]
-  exact σ.baseChangePointsMulEquiv_mapValue_smul _ x
+  exact σ.baseChangePointsMulEquiv_mapValue_smul (fun _ ↦ rfl) _ x
 
 /-- Scalar conjugation of the extension of `g` to `G_L` is the extension of `σ g`. -/
 @[simp]
@@ -189,21 +190,32 @@ theorem mapOver_inv_mapOver_hom (e : baseChange (K := L) H' ≅ baseChange (K :=
   mapOver_hom_mapOver_inv e.symm g
 
 /-- The isomorphism `G(L) ≃* G'(L)` of an isomorphism `G_L ≅ G'_L` of affine groups over `L`, given
-by its coordinate map. -/
+by its coordinate map. It is `BialgEquiv.formPointsMulEquiv` for points with values in `L`. -/
 noncomputable def mapOverEquiv (e : baseChange (K := L) H' ≅ baseChange (K := L) H) :
     GaloisPoints k H L ≃* GaloisPoints k H' L :=
-  (mapOver e.hom).toMulEquiv (mapOver e.inv)
-    (MonoidHom.ext (mapOver_inv_mapOver_hom e)) (MonoidHom.ext (mapOver_hom_mapOver_inv e))
+  (equiv k H L).symm.trans <|
+    ((_root_.CommHopfAlgCat.ofIso e).symm.formPointsMulEquiv L).trans (equiv k H' L)
 
-@[simp]
-theorem mapOverEquiv_apply (e : baseChange (K := L) H' ≅ baseChange (K := L) H)
-    (g : GaloisPoints k H L) : mapOverEquiv e g = mapOver e.hom g :=
+/-- The isomorphism `mapOverEquiv e` is `BialgEquiv.formPointsMulEquiv` on algebra homomorphisms. -/
+theorem mapOverEquiv_def (e : baseChange (K := L) H' ≅ baseChange (K := L) H) :
+    mapOverEquiv e = (equiv k H L).symm.trans
+      (((_root_.CommHopfAlgCat.ofIso e).symm.formPointsMulEquiv L).trans (equiv k H' L)) :=
   (rfl)
 
 @[simp]
+theorem mapOverEquiv_apply (e : baseChange (K := L) H' ≅ baseChange (K := L) H)
+    (g : GaloisPoints k H L) : mapOverEquiv e g = mapOver e.hom g := by
+  apply (equiv k H' L).symm.injective
+  ext a
+  rw [equiv_symm_mapOver_apply, ← _root_.CommHopfAlgCat.ofIso_apply]
+  simp [mapOverEquiv, baseChangeEquiv_apply]
+
+@[simp]
 theorem mapOverEquiv_symm (e : baseChange (K := L) H' ≅ baseChange (K := L) H) :
-    (mapOverEquiv e).symm = mapOverEquiv e.symm :=
-  MulEquiv.ext fun _ ↦ (rfl)
+    (mapOverEquiv e).symm = mapOverEquiv e.symm := by
+  ext g : 1
+  rw [MulEquiv.symm_apply_eq, mapOverEquiv_apply, mapOverEquiv_apply, Iso.symm_hom,
+    mapOver_hom_mapOver_inv]
 
 /-- For a homomorphism defined over `k`, the map on points is `TauCeti.GaloisPoints.map`. -/
 @[simp]

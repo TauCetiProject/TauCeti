@@ -29,6 +29,8 @@ whole condition. This is the common form of the statement that an affine group i
 
 ## Main results
 
+* `BialgEquiv.symm_symm` and `BialgEquiv.refl_symm`: taking the inverse is involutive and fixes the
+  identity.
 * `BialgEquiv.symm_trans_apply`: the inverse of a composite applies the two inverses in reverse
   order.
 * `BialgEquiv.arrowCongr_apply` and `BialgEquiv.arrowCongr_symm_apply`: it and its inverse are
@@ -41,6 +43,23 @@ whole condition. This is the common form of the statement that an affine group i
 public section
 
 namespace BialgEquiv
+
+section Symm
+
+variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
+  [CoalgebraStruct R A] [CoalgebraStruct R B]
+
+/-- The inverse of the inverse of a bialgebra equivalence is the equivalence. -/
+@[simp]
+theorem symm_symm (e : A ≃ₐc[R] B) : e.symm.symm = e :=
+  (rfl)
+
+/-- The inverse of the identity bialgebra equivalence is the identity. -/
+@[simp]
+theorem refl_symm : (refl R A).symm = refl R A :=
+  (rfl)
+
+end Symm
 
 section Trans
 
