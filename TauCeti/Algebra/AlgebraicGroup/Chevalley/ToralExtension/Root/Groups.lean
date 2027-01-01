@@ -41,8 +41,6 @@ any finite type `κ`. The bundled system of root groups needs `E : D.ToralExtens
 
 ## Main results
 
-* `ToralExtension.exists_mapDomain_mul_mapDomain_eq`: every point of `G` is a product of a point of
-  `G_D` and a point of `T`.
 * `ToralExtension.range_dualCotangentMap_sup_range_eq_top`:
   `Lie G = Lie G_D + Lie T`.
 * `ToralExtension.mulEquiv_rootGroups_rootPoints`: on points, the
@@ -72,23 +70,6 @@ universe v
 variable {t : DynkinType} {ht : t.Valid} {D : ChevalleyDatum t ht} {κ : Type}
 
 /-! ### The Lie algebra -/
-
-/-- **Every point of `G` over a commutative ring is a product of a point of `G_D` and a point of the
-torus.** This is `ToralExtension.exists_pointsInclusion_mul_torusPoints_eq` for the points of the
-coordinate Hopf algebras. -/
-theorem exists_mapDomain_mul_mapDomain_eq [Finite κ] (E : D.ToralExtension κ) {A : Type v}
-    [CommRing A] [Algebra ℤ A] (g : WithConv (E.coordinateHopfAlgebra →ₐ[ℤ] A)) :
-    ∃ (p : WithConv (D.coordinateHopfAlgebra →ₐ[ℤ] A))
-      (q : WithConv (MonoidAlgebra ℤ (Multiplicative (κ →₀ ℤ)) →ₐ[ℤ] A)),
-      E.inclusionCoordinateMap.hom.mapDomain p * E.torusCoordinateMap.hom.mapDomain q = g := by
-  have := Fintype.ofFinite κ
-  obtain ⟨g₀, s, h⟩ := E.exists_pointsInclusion_mul_torusPoints_eq
-    ((E.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) g)
-  refine ⟨((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).symm g₀,
-    SplitTorus.pointsMulEquiv.symm s,
-    ((E.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).injective ?_⟩
-  simpa only [map_mul, E.mulEquiv_mapDomain_inclusionCoordinateMap A,
-    E.mulEquiv_mapDomain_torusCoordinateMap A, MulEquiv.apply_symm_apply] using h
 
 /-- **The Lie algebra of a toral extension is the sum of the Lie algebra of the group scheme of `D`
 and that of the larger torus.** -/
@@ -163,14 +144,11 @@ theorem hasConjugationWeight_rootSubgroupCoordinateMap [Fintype κ]
     (E : D.ToralExtension κ) (γ : Fin t.numRoots) :
     (E.rootSubgroupCoordinateMap γ).hom.HasConjugationWeight E.torusCoordinateMap.hom
       (SplitTorus.weightCharacter (E.root γ)) := by
-  refine BialgHom.hasConjugationWeight_iff_forall.2 fun A _ _ s a ↦ ?_
-  -- The criterion takes commutative semirings `A` over `ℤ`, and `pointsPresentation` rings.
-  let : CommRing A := (algebraMap ℤ A).commSemiringToCommRing
-  apply ((E.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).injective
-  have h := E.torusPoints_mul_pointsInclusion_rootSubgroupPoints A (SplitTorus.pointsMulEquiv s) γ a
-  rw [← SplitTorus.charOfPoint_weightCharacter, DiagonalizableGroup.charOfPoint_apply_coe] at h
+  refine BialgHom.hasConjugationWeight_weightCharacter_iff_forall.2 fun A _ _ s a ↦
+    ((E.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).injective ?_
   simpa only [map_mul, E.mulEquiv_mapDomain_torusCoordinateMap A,
-    E.mulEquiv_mapDomain_rootSubgroupCoordinateMap _ A, MulEquiv.apply_symm_apply] using h
+    E.mulEquiv_mapDomain_rootSubgroupCoordinateMap _ A, MulEquiv.apply_symm_apply] using
+    E.torusPoints_mul_pointsInclusion_rootSubgroupPoints A s γ a
 
 /-! ### The system of root groups -/
 

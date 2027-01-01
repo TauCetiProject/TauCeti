@@ -52,8 +52,9 @@ noncomputable def splitMaximalTorus : SplitMaximalTorus ℤ D.coordinateHopfAlge
   .ofCentralizerLe D.torusCoordinateMap D.torusCoordinateMap_surjective fun k _ _ _ ↦
     have : Infinite k := IsAlgClosed.instInfinite
     SplitTorus.centralizer_range_mapDomain_le_range D.torusCoordinateMap.hom
-      ((D.pointsPresentation k).mulEquiv (A := CommAlgCat.of ℤ k)) _
-      (D.mulEquiv_mapDomain_torusCoordinateMap k) (D.centralizer_range_torusPoints k)
+      ((D.pointsPresentation k).mulEquiv (A := CommAlgCat.of ℤ k)).toMonoidHom
+      (MulEquiv.injective _) _ (D.mulEquiv_mapDomain_torusCoordinateMap k)
+      (D.centralizer_range_torusPoints k).le
 
 /-- The split maximal torus of `D` is its torus, with lifted coordinate indices. -/
 @[simp]

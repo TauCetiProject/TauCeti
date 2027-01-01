@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Dense
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Semilocal
@@ -51,6 +52,8 @@ equations is a product. The proof has three steps.
 
 * `ToralExtension.exists_pointsInclusion_mul_torusPoints_eq`: over every commutative ring, a point
   is the product of a point of `D` and a point of the larger torus.
+* `ToralExtension.exists_mapDomain_mul_mapDomain_eq`: the same for the points of the coordinate
+  Hopf algebras.
 * `ToralExtension.torusPoints_mem_range_pointsInclusion_iff`: the points of the larger torus that
   come from `D` are those of the torus of `D`.
 * `ToralExtension.exists_inv_mul_mem_range_bigCellMul`: over a local ring, the translates of the big
@@ -310,6 +313,24 @@ theorem exists_pointsInclusion_mul_torusPoints_eq {A : Type*} [CommRing A] (g : 
   obtain ⟨f, rfl, -⟩ := (E.pointsPresentation _).existsUnique_map_universalPoint_eq
     (E.pointsPresentation A) g
   exact E.exists_eq_map f (E.exists_eq_of_isDomain _)
+
+omit [Fintype κ] in
+/-- **Every point of `G` over a commutative ring is a product of a point of `G_D` and a point of the
+torus.** This is `ToralExtension.exists_pointsInclusion_mul_torusPoints_eq` for the points of the
+coordinate Hopf algebras. -/
+theorem exists_mapDomain_mul_mapDomain_eq [Finite κ] {A : Type*} [CommRing A] [Algebra ℤ A]
+    (g : WithConv (E.coordinateHopfAlgebra →ₐ[ℤ] A)) :
+    ∃ (p : WithConv (D.coordinateHopfAlgebra →ₐ[ℤ] A))
+      (q : WithConv (MonoidAlgebra ℤ (Multiplicative (κ →₀ ℤ)) →ₐ[ℤ] A)),
+      E.inclusionCoordinateMap.hom.mapDomain p * E.torusCoordinateMap.hom.mapDomain q = g := by
+  have := Fintype.ofFinite κ
+  obtain ⟨g₀, s, h⟩ := E.exists_pointsInclusion_mul_torusPoints_eq
+    ((E.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) g)
+  refine ⟨((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).symm g₀,
+    SplitTorus.pointsMulEquiv.symm s,
+    ((E.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).injective ?_⟩
+  simpa only [map_mul, E.mulEquiv_mapDomain_inclusionCoordinateMap A,
+    E.mulEquiv_mapDomain_torusCoordinateMap A, MulEquiv.apply_symm_apply] using h
 
 section LocalRing
 

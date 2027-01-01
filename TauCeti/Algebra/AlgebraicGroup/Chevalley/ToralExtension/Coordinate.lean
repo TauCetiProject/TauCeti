@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Coordinate
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Points
 
 /-!
 # The torus of a toral extension on coordinate algebras
@@ -156,11 +157,7 @@ theorem mulEquiv_mapDomain_torusCoordinateMap [Fintype κ] (E : D.ToralExtension
     (E.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
       (E.torusCoordinateMap.hom.mapDomain q) = E.torusPoints A (SplitTorus.pointsMulEquiv q) := by
   apply Subtype.ext
-  have h := GeneralLinear.pointsMulEquiv_mapPointsFunctor_weightTorusCoordinateMap
-    E.weight (CommAlgCat.of ℤ A) q
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply] at h
-  rw [GeneralLinear.IntegralPointsPresentation.coe_mulEquiv_mapDomain,
-    mkQuotient_comp_torusCoordinateMap, coe_torusPoints]
-  exact h
+  rw [GeneralLinear.IntegralPointsPresentation.coe_mulEquiv_mapDomain_eq_diagonal _
+    E.mkQuotient_comp_torusCoordinateMap, coe_torusPoints]
 
 end TauCeti.DynkinType.ChevalleyDatum.ToralExtension

@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
 import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
@@ -38,7 +39,7 @@ field, and so it lies in the torus. This is `TauCeti.SplitMaximalTorus.ofDiagona
 * `TauCeti.SplitMaximalTorus.ofCentralizerLe`: the same for a torus with coordinates indexed by
   `Fin r`, which need not lie in the universe of the base ring.
 * `TauCeti.SplitTorus.centralizer_range_mapDomain_le_range`: the condition of `ofCentralizerLe` for
-  a group whose points are identified with another group, for instance a group of matrices.
+  a group whose points embed in another group, for instance a group of matrices.
 * `TauCeti.SplitMaximalTorus.ofDiagonalPoints`: the split maximal torus of a closed immersion by
   diagonal matrices with pairwise distinct weights.
 
@@ -60,25 +61,24 @@ universe u v
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
 
 /-- Let `ρ` be a homomorphism from a split torus to an affine group, on coordinate rings, and let
-`e` identify the points of this group over `A` with a group `G`, and the torus with the image of
-`f : (κ → Aˣ) → G`. If the image of `f` is its own centralizer in `G`, then the torus is its own
+`e` embed the points of this group over `A` in a group `G` and identify the torus with the image of
+`f : (κ → Aˣ) → G`. If the image of `f` contains its centralizer in `G`, then the torus contains its
 centralizer on the points over `A`. -/
-theorem SplitTorus.centralizer_range_mapDomain_le_range {R K κ A G : Type*} [CommRing R]
-    [CommRing K] [HopfAlgebra R K] [CommRing A] [Algebra R A] [Group G]
+theorem SplitTorus.centralizer_range_mapDomain_le_range {R K κ A G : Type*} [CommSemiring R]
+    [CommSemiring K] [HopfAlgebra R K] [CommSemiring A] [Algebra R A] [Group G]
     (ρ : K →ₐc[R] MonoidAlgebra R (Multiplicative (κ →₀ ℤ)))
-    (e : WithConv (K →ₐ[R] A) ≃* G) (f : (κ → Aˣ) →* G)
+    (e : WithConv (K →ₐ[R] A) →* G) (hinj : Function.Injective e) (f : (κ → Aˣ) →* G)
     (he : ∀ q, e (ρ.mapDomain q) = f (SplitTorus.pointsMulEquiv q))
-    (hf : Subgroup.centralizer (Set.range f) = f.range) :
+    (hf : Subgroup.centralizer (Set.range f) ≤ f.range) :
     Subgroup.centralizer (Set.range (ρ.mapDomain (A := A))) ≤
       MonoidHom.range (G := WithConv (MonoidAlgebra R (Multiplicative (κ →₀ ℤ)) →ₐ[R] A))
         (ρ.mapDomain (A := A)) := by
+  have h : e '' Set.range (ρ.mapDomain (A := A)) = Set.range f := by
+    rw [← Set.range_comp, ← (SplitTorus.pointsMulEquiv (R := R)).surjective.range_comp f]
+    exact congrArg Set.range (funext he)
+  rw [← Subgroup.comap_centralizer_image_of_injective hinj, h]
   intro p hp
-  have h : e p ∈ f.range := hf ▸ Subgroup.mem_centralizer_iff.mpr (by
-    rintro _ ⟨s, rfl⟩
-    simpa only [map_mul, he, MulEquiv.apply_symm_apply] using
-      congrArg e (hp _ ⟨SplitTorus.pointsMulEquiv.symm s, rfl⟩))
-  obtain ⟨s, hs⟩ := h
-  exact ⟨SplitTorus.pointsMulEquiv.symm s, e.injective <| by rw [he, MulEquiv.apply_symm_apply, hs]⟩
+  exact hinj.mem_set_image.mp (h.symm ▸ MonoidHom.mem_range.mp (hf hp))
 
 namespace SplitMaximalTorus
 

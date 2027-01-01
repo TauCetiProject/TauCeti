@@ -45,6 +45,8 @@ standard split torus.
 * `ToralExtension.restrictWeightLattice_weight`, `ToralExtension.restrictWeightLattice_root` and
   `ToralExtension.restrictWeightLattice_simpleRoot`: the weights, the roots and the simple roots
   restrict to those of `D`.
+* `ToralExtension.map_restrictWeightLattice`: restriction of characters after a change of
+  coordinates on the larger torus.
 * `ToralExtension.corootKer_rootDatum` and `ToralExtension.corootKer_coordinateRootDatum`: the
   characters that pair to zero with all coroots are those that are trivial on the torus of `D`.
 * `ToralExtension.hasCartanType_rootDatum` and
@@ -74,6 +76,17 @@ the lattice `Λ(D)` spanned by the weights of `D`. In the chosen basis of `Λ(D)
 `E.restrict`. -/
 noncomputable def restrictWeightLattice : (κ → ℤ) →ₗ[ℤ] D.weightLattice :=
   D.weightLatticeBasis.equivFun.symm.toLinearMap ∘ₗ E.restrict
+
+theorem restrictWeightLattice_def : E.restrictWeightLattice =
+    D.weightLatticeBasis.equivFun.symm.toLinearMap ∘ₗ E.restrict :=
+  (rfl)
+
+/-- After a change of coordinates `f` on the larger torus, restriction of characters is restriction
+of the characters in the old coordinates. -/
+@[simp]
+theorem map_restrictWeightLattice {κ' : Type} (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
+    (E.map f).restrictWeightLattice = E.restrictWeightLattice ∘ₗ f.symm.toLinearMap := by
+  rw [restrictWeightLattice_def, restrictWeightLattice_def, map_restrict, LinearMap.comp_assoc]
 
 @[simp]
 theorem weightLatticeBasis_repr_restrictWeightLattice (μ : κ → ℤ) :

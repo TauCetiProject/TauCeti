@@ -227,16 +227,14 @@ theorem Derivation.range_dualCotangentMap_sup_eq_top {R H K L : Type*} [CommRing
       (fun _ ↦ by simp [← AlgHom.comp_assoc, fstHom_comp_inlAlgHom]) q))
   -- These constant points cancel, because the product of the reductions is the identity.
   have h₁ := congrArg (AlgHom.mapValue (inlAlgHom R R R)) (hg ▸ hv)
-  rw [map_mul, map_mul, map_one, ← BialgHom.mapDomain_mapValue_apply,
-    ← BialgHom.mapDomain_mapValue_apply, ← BialgHom.mapDomain_mapValue_apply,
-    ← BialgHom.mapDomain_mapValue_apply] at h₁
+  simp only [map_mul, map_one, ← BialgHom.mapDomain_mapValue_apply] at h₁
   have hde : φ.mapDomain d.dualNumberPoint * ψ.mapDomain e.dualNumberPoint =
       (cotangentLinearEquiv v).dualNumberPoint := by
     have hcancel {Γ : Type _} [Group Γ] {a b c d : Γ} (h : b * c = 1) :
         a * b⁻¹ * (c⁻¹ * d) = a * d := by
       rw [inv_eq_of_mul_eq_one_right h, mul_assoc, mul_inv_cancel_left]
     simpa only [hd, he, ← hg, map_mul, map_inv] using hcancel h₁
-  rw [mapDomain_dualNumberPoint, mapDomain_dualNumberPoint, ← dualNumberPoint_add] at hde
+  simp only [mapDomain_dualNumberPoint, ← dualNumberPoint_add] at hde
   rw [← cotangentLinearEquiv.symm_apply_apply v, ← dualNumberPoint_injective hde, map_add,
     ← dualCotangentMap_cotangentLinearEquiv_symm, ← dualCotangentMap_cotangentLinearEquiv_symm]
   exact Submodule.add_mem_sup ⟨_, rfl⟩ ⟨_, rfl⟩

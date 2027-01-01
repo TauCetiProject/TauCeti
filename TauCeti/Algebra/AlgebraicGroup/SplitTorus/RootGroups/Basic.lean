@@ -231,12 +231,12 @@ theorem range_sup_iSup_range_rootPoints_eq_top_iff {G' : Type*} [Group G']
     (T.coordinateMap.hom.mapDomain (A := A)).range ⊔ ⨆ i, (D.rootPoints (A := A) i).range = ⊤ ↔
       f.range ⊔ ⨆ i, (x i).range = ⊤ := by
   have hT : (T.coordinateMap.hom.mapDomain (A := A)).range.map e.toMonoidHom = f.range := by
-    ext g
-    simp only [Subgroup.mem_map, MonoidHom.mem_range, exists_exists_eq_and,
-      MulEquiv.coe_toMonoidHom, hf]
-    refine ⟨fun ⟨q, hq⟩ ↦ ⟨_, hq⟩, fun ⟨s, hs⟩ ↦ ⟨(SplitTorus.pointsMulEquiv (R := R)).symm fun i ↦
-      s i.down, ?_⟩⟩
-    rwa [MulEquiv.apply_symm_apply]
+    let E := (SplitTorus.pointsMulEquiv (R := R)).trans
+      (MulEquiv.arrowCongr (Equiv.ulift.{u} (α := Fin r)) (.refl Aˣ))
+    apply SetLike.coe_injective
+    rw [Subgroup.coe_map, MonoidHom.coe_range, MonoidHom.coe_range, MulEquiv.coe_toMonoidHom,
+      ← Set.range_comp, ← E.surjective.range_comp f]
+    exact congrArg Set.range (funext hf)
   have hX (i) : (D.rootPoints (A := A) i).range.map e.toMonoidHom = (x i).range := by
     rw [MonoidHom.map_range]
     exact congrArg _ (MonoidHom.ext (hx i))
