@@ -10,12 +10,15 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.FieldTheory.Finiteness
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.Topology.Algebra.Group.Subgroup
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Module.Torsion.Map
+import Mathlib.NumberTheory.Padics.ProperSpace
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.RootsOfUnity.Congruence
+import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 import TauCeti.Topology.Compactness.InverseSystem
 
 /-!
@@ -92,6 +95,10 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
   endomorphism of finite order of `T_p A` that is the identity after projection to `A[p^k]`, that
   is modulo `p^k T_p A`, with `p^k ≥ 3`, is the identity.
 * `TauCeti.TateModule.instIsTorsionFreePadicInt`: `T_p A` is torsion-free over `ℤ_p`.
+* `TauCeti.TateModule.continuous_of_addMonoidHom`: every additive map between Tate modules is
+  continuous.
+* `TauCeti.TateModule.instIsModuleTopologyPadicInt`: if `T_p A` is finitely generated over `ℤ_p`,
+  then its topology is the `ℤ_p`-module topology.
 * `TauCeti.TateModule.subsingleton_of_pow_nsmul_eq_zero`: if `p ^ N` kills the `p`-power torsion
   of `A`, then `T_p A = 0`. In particular the Tate module of a torsion-free group, such as `ℤ`,
   is zero, and so is the Tate module of any group at `p = 0`.
@@ -612,15 +619,6 @@ instance [∀ n, Finite (TateModuleLevel p A n)] : CompactSpace (TateModule p A)
     (continuous_of_discreteTopology.comp (continuous_apply (n + 1)))
     (continuous_apply n)
 
-/-- The homomorphism on Tate modules induced by an additive homomorphism is continuous. -/
-theorem continuous_map {B : Type*} [AddCommGroup B] (f : A →+ B) :
-    Continuous (map (p := p) f : TateModule p A → TateModule p B) := by
-  refine continuous_iff.2 fun n ↦ ?_
-  -- Unfold the component formula `proj_map` as a composition with the source projection.
-  change IsLocallyConstant
-    ((levelMap (p := p) f n : TateModuleLevel p A n → TateModuleLevel p B n) ∘ proj n)
-  exact (isLocallyConstant_proj (p := p) (A := A) n).comp (levelMap (p := p) f n)
-
 /-- **Homomorphisms moving torsion locally constantly act continuously on Tate modules.** If
 `f : G → (A →+ B)` is a family of homomorphisms parametrised by a topological space `G`, and
 `g ↦ f g x` is locally constant for every `p`-power torsion point `x`, then
@@ -927,6 +925,21 @@ theorem ker_proj (n : ℕ) :
   rw [AddMonoidHom.mem_ker, proj_eq_zero_iff, AddMonoidHom.mem_range]
   simp [eq_comm]
 
+/-- **Additive maps between Tate modules are continuous.** In particular every `ℤ_p`-linear map
+between Tate modules is continuous, without any finiteness hypothesis. -/
+@[fun_prop]
+theorem continuous_of_addMonoidHom {B F : Type*} [AddCommGroup B]
+    [FunLike F (TateModule p A) (TateModule p B)]
+    [AddMonoidHomClass F (TateModule p A) (TateModule p B)] (f : F) : Continuous f := by
+  refine continuous_iff.2 fun n ↦ (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ ?_
+  -- The map sends `p ^ n T_p A` into `p ^ n T_p B`, and these subgroups are the kernels of the
+  -- projections to the torsion levels.
+  filter_upwards [(IsLocallyConstant.iff_eventually_eq _).1 (isLocallyConstant_proj n) x] with y hy
+  rw [← sub_eq_zero, ← map_sub, proj_eq_zero_iff] at hy
+  obtain ⟨z, hz⟩ := hy
+  rw [← sub_eq_zero, ← map_sub, ← map_sub, proj_eq_zero_iff]
+  exact ⟨f z, by rw [hz, map_nsmul]⟩
+
 section MaximalIdeal
 
 variable [Fact p.Prime]
@@ -1008,6 +1021,12 @@ instance instIsTorsionFreePadicInt [Fact p.Prime] :
     rw [PadicInt.unitCoeff_spec ha, mul_comm, mul_smul, ← Nat.cast_pow,
       Nat.cast_smul_eq_nsmul] at h
     simpa using eq_zero_of_pow_nsmul_eq_zero h
+
+/-- When `T_p A` is finitely generated over `ℤ_p`, its inverse-limit topology is the module
+topology. -/
+instance instIsModuleTopologyPadicInt [Fact p.Prime] [Module.Finite ℤ_[p] (TateModule p A)] :
+    IsModuleTopology ℤ_[p] (TateModule p A) :=
+  isModuleTopology_of_finite_of_compactSpace
 
 /-- **The Tate module vanishes under bounded exponent.** If `p ^ N` kills the whole `p`-power
 torsion subgroup of `A`, then `T_p A = 0`. This applies in particular when `A` itself is killed by

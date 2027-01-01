@@ -60,12 +60,6 @@ theorem coe_proj_tateMap (f : A ⟶ B) (x : A.tateModule ℓ) (n : ℕ) :
   simp only [tateMap_apply, TateModule.proj_map, TateModule.levelMap_apply,
     Points.toMul_mapHom]
 
-/-- The map on Tate modules is continuous for the inverse-limit topology. -/
-theorem continuous_tateMap (f : A ⟶ B) :
-    Continuous (tateMap ℓ f : A.tateModule ℓ → B.tateModule ℓ) :=
-  (TateModule.continuous_map (p := ℓ) (Points.mapHom _ f)).congr
-    fun x ↦ (TateModule.mapLinearMap_apply _ x).symm
-
 /-- The identity of an abelian variety induces the identity on its Tate module. -/
 @[simp]
 theorem tateMap_id :

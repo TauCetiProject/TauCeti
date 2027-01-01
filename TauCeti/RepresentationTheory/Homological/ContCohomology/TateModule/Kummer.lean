@@ -169,7 +169,7 @@ theorem explicitMap1_tateKummerMap {H : Type*} [Group H] [TopologicalSpace H] {B
     [ContinuousSMul H B] (hpB : Function.Surjective fun b : B ↦ p • b) (φ : H →ₜ* G) (f : A →+ B)
     (hequiv : ∀ (h : H) (a : A), f (φ h • a) = h • f a) (a : H0 G A) :
     explicitMap1 G (TateModule p A) H (TateModule p B) φ (TateModule.map f)
-        (TateModule.continuous_map f)
+        (TateModule.continuous_of_addMonoidHom _)
         (fun h x ↦ TateModule.map_smul_of_equivariant (hequiv h) x) (tateKummerMap G hp a) =
       tateKummerMap H hpB (explicitMap0 G A (φ : H →* G) f hequiv a) := by
   obtain ⟨α, hα0, hα⟩ := exists_forall_smul_succ_eq hp (a : A)

@@ -11,7 +11,6 @@ import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.Topology.Algebra.Module.Compact
 import TauCeti.Algebra.Group.TypeTags.Hom
-import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 
 /-!
 # The second `p`-adic Tate twist
@@ -247,7 +246,6 @@ variable {p Ω}
 /-- The pairing `ℤ_p(1) × ℤ_p(1) → ℤ_p(2)` is jointly continuous. -/
 theorem continuous_tmul :
     Continuous fun q : PadicTateTwist p Ω × PadicTateTwist p Ω ↦ tmul p Ω q.1 q.2 := by
-  have : IsModuleTopology ℤ_[p] (PadicTateTwist p Ω) := isModuleTopology_of_finite_of_compactSpace
   let B : PadicTateTwist p Ω →ₗ[ℤ_[p]] PadicTateTwist p Ω →ₗ[ℤ_[p]] PadicTateTwistTwo p Ω :=
     TensorProduct.mk ℤ_[p] _ _
   -- by definition `tmul` has the same underlying function as `B`

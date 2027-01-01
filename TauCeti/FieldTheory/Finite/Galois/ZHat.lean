@@ -9,6 +9,8 @@ public import Mathlib.FieldTheory.Galois.Profinite
 public import TauCeti.FieldTheory.Finite.SepClosedSubfield
 public import TauCeti.FieldTheory.IsSepClosed
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Basic
+import Mathlib.Topology.Algebra.Group.SubmonoidClosure
+import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
@@ -33,7 +35,8 @@ equivalence `TauCeti.zHat.liftContinuousMulEquiv` that both identifications shar
 
 * `TauCeti.FiniteField.topologicalClosure_zpowers_frobeniusAlgEquivOfAlgebraic`: Frobenius
   generates `Gal(L/k)` topologically, since its fixed field is `k`
-  (`TauCeti.fixedField_zpowers_frobeniusAlgEquivOfAlgebraic`).
+  (`TauCeti.fixedField_zpowers_frobeniusAlgEquivOfAlgebraic`), and
+  `TauCeti.FiniteField.denseRange_pow_frobeniusAlgEquivOfAlgebraic`: its powers are dense.
 * `TauCeti.FiniteField.galoisGroupEquivZHat`: `Gal(L/k) ≃ₜ* ℤ̂`, with
   `galoisGroupEquivZHat_symm_apply` (its inverse is the lift of Frobenius),
   `galoisGroupEquivZHat_apply_frobenius` and `galoisGroupEquivZHat_symm_apply_gen`.
@@ -58,6 +61,13 @@ theorem topologicalClosure_zpowers_frobeniusAlgEquivOfAlgebraic [IsGalois k L] :
       ⊤ := by
   rw [← fixingSubgroup_fixedField_eq_topologicalClosure,
     fixedField_zpowers_frobeniusAlgEquivOfAlgebraic, fixingSubgroup_bot]
+
+/-- The powers of Frobenius with exponent in `ℕ` are already dense in `Gal(L/k)`. -/
+theorem denseRange_pow_frobeniusAlgEquivOfAlgebraic :
+    DenseRange (_root_.FiniteField.frobeniusAlgEquivOfAlgebraic k L ^ · : ℕ → Gal(L/k)) := by
+  rw [← denseRange_zpow_iff_pow, DenseRange, ← Subgroup.coe_zpowers,
+    Subgroup.dense_iff_topologicalClosure_eq_top]
+  exact topologicalClosure_zpowers_frobeniusAlgEquivOfAlgebraic k L
 
 variable [IsSepClosed L]
 

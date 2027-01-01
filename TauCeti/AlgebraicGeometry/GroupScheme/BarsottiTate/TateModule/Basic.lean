@@ -158,7 +158,7 @@ theorem tateProj_tateMap {G : BarsottiTate S p h₁} (f : Hom G H) (v : ℕ) (x 
 /-- The map of Tate modules is continuous. -/
 theorem continuous_tateMap {G : BarsottiTate S p h₁} (f : Hom G H) :
     Continuous (tateMap Z f) :=
-  (TateModule.continuous_map (Points.map Z f)).congr fun x ↦ (tateMap_apply f x).symm
+  TateModule.continuous_of_addMonoidHom _
 
 /-- The identity of `G` induces the identity of its Tate module. -/
 @[simp]
@@ -205,7 +205,7 @@ theorem tateProj_tatePrecomp (t : Z' ⟶ Z) (v : ℕ) (x : G.tateModule Z) :
 
 /-- The map `tatePrecomp t` of Tate modules is continuous. -/
 theorem continuous_tatePrecomp (t : Z' ⟶ Z) : Continuous (tatePrecomp (G := G) t) :=
-  (TateModule.continuous_map (Points.precomp t)).congr fun x ↦ (tatePrecomp_apply t x).symm
+  TateModule.continuous_of_addMonoidHom _
 
 /-- Composition with the identity of `Z` is the identity of the Tate module at `Z`. -/
 @[simp]
@@ -259,12 +259,12 @@ theorem tateModuleBaseChangeEquiv_symm_apply (x : G.tateModule ((Over.map s).obj
 
 /-- The identification of the Tate module of a base change is continuous. -/
 theorem continuous_tateModuleBaseChangeEquiv : Continuous (tateModuleBaseChangeEquiv G s W) :=
-  (TateModule.continuous_map _).congr fun x ↦ (tateModuleBaseChangeEquiv_apply s x).symm
+  TateModule.continuous_of_addMonoidHom _
 
 /-- The inverse of the identification of the Tate module of a base change is continuous. -/
 theorem continuous_tateModuleBaseChangeEquiv_symm :
     Continuous (tateModuleBaseChangeEquiv G s W).symm :=
-  (TateModule.continuous_map _).congr fun x ↦ (tateModuleBaseChangeEquiv_symm_apply s x).symm
+  TateModule.continuous_of_addMonoidHom _
 
 /-- On the levels, the identification of the Tate module of a base change is the identification of
 the points of a base change. -/

@@ -259,7 +259,7 @@ theorem explicitMap1_padicTateTwistKummerMap {L : Type*} [Field L] [Algebra K L]
     (τ : SeparableClosure K →ₐ[K] SeparableClosure L) (hℓ : IsUnit (ℓ : K)) (a : Kˣ) :
     explicitMap1 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K))
         (AbsoluteGaloisGroup L) (PadicTateTwist ℓ (SeparableClosure L)) (absoluteGaloisGroupMap τ)
-        (TateModule.map (unitsCoeffBaseChange τ)) (TateModule.continuous_map _)
+        (TateModule.map (unitsCoeffBaseChange τ)) (TateModule.continuous_of_addMonoidHom _)
         (fun g x ↦ TateModule.map_smul_of_equivariant (unitsCoeffBaseChange_smul τ g) x)
         (padicTateTwistKummerMap ℓ K hℓ a).toAdd =
       (padicTateTwistKummerMap ℓ L (by simpa using hℓ.map (algebraMap K L))
