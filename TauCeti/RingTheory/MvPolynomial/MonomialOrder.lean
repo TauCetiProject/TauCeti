@@ -1097,10 +1097,9 @@ theorem degree_aeval_le_of_forall_le {P : MvPolynomial ι R} {e : σ →₀ ℕ}
 
 open scoped Classical in
 /-- Write `A w = ∑ i, w i • m.degree (c i)`. If each `c i` with `i ∈ P.vars` has non-zero-divisor
-leading coefficient and `A` is injective on the support of a nonzero polynomial `P`, then
-`aeval c P` has leading exponent `A w` and leading coefficient
-`P.coeff w * ∏ i, m.leadingCoeff (c i) ^ w i` for the exponent `w ∈ P.support` maximizing `A w`
-in `m`. -/
+leading coefficient and `A` is injective on the support of a nonzero polynomial `P`, then there is
+an exponent `w ∈ P.support` such that `aeval c P` has leading exponent `A w` and leading coefficient
+`P.coeff w * ∏ i, m.leadingCoeff (c i) ^ w i`. -/
 theorem exists_mem_support_degree_aeval_eq_and_leadingCoeff_eq {P : MvPolynomial ι R}
     (hc : ∀ i ∈ P.vars, m.leadingCoeff (c i) ∈ nonZeroDivisors R)
     (hinj : Set.InjOn (Finsupp.linearCombination ℕ fun i ↦ m.degree (c i)) ↑P.support)
