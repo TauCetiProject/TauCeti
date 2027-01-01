@@ -105,8 +105,8 @@ private theorem normal_integralSubgroup : (integralSubgroup V).Normal :=
 of a surjection `v i : K i → ℤ` for every `i`, then the Hecke ring of the restricted product of the
 `G i × K i` with respect to the `H i × V i` is the ring of Laurent polynomials, in variables indexed
 by `ι`, over that of the restricted product of the `G i`. The double coset of `(g, x)` corresponds
-to that of `g` times the monomial with exponents `v i (x i)` (`restrictedLaurentAlgEquiv_single_mk`).
--/
+to that of `g` times the monomial with exponents `v i (x i)`
+(`restrictedLaurentAlgEquiv_single_mk`). -/
 noncomputable def restrictedLaurentAlgEquiv :
     𝕋 (⊤ : Submonoid (RestrictedProductGroup fun i ↦ (H i).prod (V i)))
         (integralSubgroup fun i ↦ (H i).prod (V i)) R ≃ₐ[R]
