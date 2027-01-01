@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Flap
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Fintype.EquivFin
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Combinatorics.SimpleGraph.LineGraph.Connected
 
 /-!
 # Small connected sets meeting given sets of vertices
@@ -32,15 +34,24 @@ pair in `L m`, for every `1 ≤ m ≤ ⌈r⌉`. These `⌈r⌉` sets are disjoin
 Alon, Seymour and Thomas measure distances in a graph made of `k - 1` copies of `G`; the pairs
 `(v, i)` are its vertices.
 
+There is also a form in which edges are deleted, due to Joret, Lochet and Seweryn: in a graph with
+`m` edges, either a connected set of at most `r + 1` vertices meets every `A i`, or at most
+`(k - 1) * m / r` edges can be deleted so that no connected component of the rest meets every `A i`.
+It follows by applying the connecting lemma to the line graph.
+
 ## Main results
 
 * `SimpleGraph.exists_connected_or_exists_forall_isFlap_disjoint`: the connecting lemma.
+* `SimpleGraph.exists_connected_or_exists_forall_connectedComponent_deleteEdges_disjoint`: the
+  connecting lemma for edges.
 
 ## References
 
 * N. Alon, P. Seymour and R. Thomas, *A separator theorem for nonplanar graphs*,
   J. Amer. Math. Soc. 3 (1990), 801-808, <https://doi.org/10.1090/S0894-0347-1990-1065053-0>,
   item (2.1).
+* G. Joret, W. Lochet and M. T. Seweryn, *Edge separators for graphs excluding a minor*,
+  Electron. J. Combin. 30 (2023), no. 4, P4.12, <https://doi.org/10.37236/11744>, Lemma 7.
 -/
 
 public section
@@ -168,5 +179,80 @@ theorem exists_connected_or_exists_forall_isFlap_disjoint [Finite V] {ι : Type*
     · refine .inr ⟨Z, by rwa [Nat.cast_sub hcard.le, Nat.cast_one] at hZ, fun C hC ↦ ?_⟩
       obtain ⟨j, -, hj⟩ := h C hC.connected hC.disjoint
       exact ⟨_, disjoint_iff_inter_eq_empty.mpr (not_nonempty_iff_eq_empty.mp hj)⟩
+
+/-- Let `Z` be a set of edges such that every `Z`-flap of the line graph avoids, for some `i`, all
+edges with an end in `A i`. If no vertex lies in every `A i`, then no component of `G` without the
+edges in `Z` meets every `A i`. -/
+private theorem exists_disjoint_supp_of_forall_isFlap {ι : Type*} {A : ι → Set V}
+    {Z : Set G.edgeSet} (hA : ∀ x, ∃ i, x ∉ A i)
+    (hZ : ∀ D, G.lineGraph.IsFlap Z D →
+      ∃ i, Disjoint {e : G.edgeSet | ∃ v ∈ A i, v ∈ (e : Sym2 V)} D)
+    (C : (G.deleteEdges (Subtype.val '' Z)).ConnectedComponent) : ∃ i, Disjoint (A i) C.supp := by
+  refine C.ind fun x ↦ ?_
+  by_contra! hC
+  replace hC i : ∃ y ∈ A i, (G.deleteEdges (Subtype.val '' Z)).Reachable x y := by
+    obtain ⟨y, hyA, hy⟩ := not_disjoint_iff.mp (hC i)
+    exact ⟨y, hyA, ConnectedComponent.mem_supp_connectedComponentMk_iff.mp hy⟩
+  -- Some `A i` avoids `x` and meets the component of `x`, so an edge at `x` is not deleted.
+  obtain ⟨i, hi⟩ := hA x
+  obtain ⟨y, hyA, hxy⟩ := hC i
+  obtain ⟨b, hb⟩ := mem_support_of_reachable (ne_of_mem_of_not_mem hyA hi).symm hxy
+  obtain ⟨hab, habZ⟩ := deleteEdges_adj.mp hb
+  -- The flap of this edge has an edge at each vertex of the component, so it meets every `A i`.
+  obtain ⟨D, hD, heD⟩ := G.lineGraph.exists_isFlap_superset (X := Z) (S := {⟨s(x, b), hab⟩})
+    .of_subsingleton (disjoint_singleton_right.mpr fun h ↦ habZ ⟨_, h, rfl⟩)
+  obtain ⟨j, hj⟩ := hZ D hD
+  obtain ⟨z, hzA, hxz⟩ := hC j
+  obtain ⟨f, hf, hzf⟩ :=
+    hD.exists_mem_of_reachable_deleteEdges ⟨_, heD rfl, Sym2.mem_mk_left x b⟩ hxz
+  exact hj.notMem_of_mem_left ⟨z, hzA, hzf⟩ hf
+
+/-- **The connecting lemma for edges**, due to Joret, Lochet and Seweryn. Let `A i` be `k` sets of
+vertices of a graph `G` with `m` edges, and let `r > 0`. Then either a connected set of at most
+`r + 1` vertices meets every `A i`, or some set `F` of at most `(k - 1) * m / r` edges leaves no
+component of `G` without the edges in `F` that meets every `A i`. -/
+theorem exists_connected_or_exists_forall_connectedComponent_deleteEdges_disjoint
+    [Finite G.edgeSet] {ι : Type*} [Fintype ι] (A : ι → Set V) {r : ℝ} (hr : 0 < r) :
+    (∃ U : Finset V, (G.induce (U : Set V)).Connected ∧ (U.card : ℝ) ≤ r + 1 ∧
+      ∀ i, (A i ∩ U).Nonempty) ∨
+    ∃ F : Finset (Sym2 V), (F : Set (Sym2 V)) ⊆ G.edgeSet ∧
+      (F.card : ℝ) ≤ (Fintype.card ι - 1) * G.edgeSet.ncard / r ∧
+      ∀ C : (G.deleteEdges F).ConnectedComponent, ∃ i, Disjoint (A i) C.supp := by
+  -- A vertex in every `A i` is a connected set.
+  by_cases! hx : ∃ x, ∀ i, x ∈ A i
+  · obtain ⟨x, hx⟩ := hx
+    exact .inl ⟨{x}, by rw [Finset.coe_singleton]; exact .of_subsingleton, by simpa using hr.le,
+      fun i ↦ ⟨x, hx i, by simp⟩⟩
+  obtain hι | hι := subsingleton_or_nontrivial ι
+  · -- If there is only one set `A i`, it is empty. If there is none, there is no vertex.
+    refine .inr ⟨∅, by simp, ?_, ConnectedComponent.ind fun x ↦ ?_⟩
+    · obtain _ | ⟨⟨i⟩⟩ := isEmpty_or_nonempty ι
+      · have : IsEmpty V := ⟨fun x ↦ (hx x).elim fun i _ ↦ isEmptyElim i⟩
+        simp [Set.eq_empty_of_isEmpty G.edgeSet]
+      · simp [Fintype.card_eq_one_iff.mpr ⟨i, fun j ↦ Subsingleton.elim j i⟩]
+    · obtain ⟨i, -⟩ := hx x
+      refine ⟨i, Set.disjoint_left.mpr fun y hy _ ↦ ?_⟩
+      obtain ⟨j, hj⟩ := hx y
+      exact hj (Subsingleton.elim i j ▸ hy)
+  -- Apply the connecting lemma to the edges with an end in `A i`, as vertices of the line graph.
+  obtain ⟨S, hS, hSr, hA⟩ | ⟨Z, hZ, hZA⟩ :=
+    G.lineGraph.exists_connected_or_exists_forall_isFlap_disjoint
+      (fun i ↦ {e : G.edgeSet | ∃ v ∈ A i, v ∈ (e : Sym2 V)}) hr
+      fun h ↦ (not_subsingleton ι h).elim
+  · have hfin : (⋃ e ∈ S, ((e : Sym2 V) : Set V)).Finite :=
+      S.toFinite.biUnion fun ⟨e, _⟩ _ ↦ by induction e with | _ a b => simp
+    refine .inl ⟨hfin.toFinset, ?_, ?_, fun i ↦ ?_⟩
+    · rw [hfin.coe_toFinset]
+      exact connected_induce_biUnion_of_lineGraph hS
+    · rw [← ncard_eq_toFinset_card _ hfin]
+      calc _ ≤ ((S.ncard + 1 : ℕ) : ℝ) :=
+            Nat.cast_le.mpr (ncard_biUnion_le_of_connected_induce_lineGraph hS)
+        _ ≤ r + 1 := by push_cast; gcongr
+    · obtain ⟨e, ⟨v, hv, hve⟩, he⟩ := hA i
+      exact ⟨v, hv, hfin.mem_toFinset.mpr (mem_biUnion he hve)⟩
+  · refine .inr ⟨Z.toFinite.toFinset.map (.subtype _), by simp, ?_, ?_⟩
+    · rwa [Finset.card_map, ← ncard_eq_toFinset_card, ← Nat.card_coe_set_eq G.edgeSet]
+    · rw [Finset.coe_map, Finite.coe_toFinset]
+      exact exists_disjoint_supp_of_forall_isFlap hx hZA
 
 end SimpleGraph
