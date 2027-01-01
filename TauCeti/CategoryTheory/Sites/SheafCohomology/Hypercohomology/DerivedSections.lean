@@ -17,7 +17,8 @@ import TauCeti.CategoryTheory.Preadditive.Yoneda
 # Derived sections on a ringed site
 
 `CategoryTheory.Sheaf.derivedSectionsFunctor` is represented by the free module sheaf on
-a site object in degree zero. Its shifts preserve small limits.
+a site object in degree zero. Its shifts preserve small limits, in particular all products indexed
+by a `w`-small type, where `w` is the universe of the morphisms of the derived category.
 `CategoryTheory.Sheaf.derivedSectionsZeroAddEquiv` identifies morphisms between the
 corresponding objects in degree zero with sections, compatibly with restriction.
 -/
@@ -112,5 +113,11 @@ instance derivedSectionsFunctor_preservesLimits_shift (q : ℤ) :
     PreservesLimits ((H).shift q) := by
   rw [derivedSectionsFunctor_shift]
   exact Functor.preservesLimits_shift (preadditiveCoyoneda.obj (op ((S).obj (P U)))) q
+
+/-- Every integer shift of the derived sections functor preserves the products indexed by a type
+which is small relative to the morphisms of the derived category. -/
+instance derivedSectionsFunctor_preservesProducts_shift {ι : Type*} [Small.{w} ι] (q : ℤ) :
+    PreservesLimitsOfShape (Discrete ι) ((H).shift q) :=
+  preservesLimitsOfShape_of_equiv (Discrete.equivalence (equivShrink.{w} ι).symm) _
 
 end CategoryTheory.Sheaf
