@@ -28,6 +28,13 @@ for this family is obtained from one on the product of the two lattices.
 * `TauCeti.SplitTorus.piLatticeEquiv`: a product of standard lattices is a standard lattice.
 * `AddEquiv.prodTorusLatticeEquiv`: an isomorphism `φ` for `(∏ k, S k) × 𝔾ₘᵐ`, as one for the family
   over `Option κ`.
+
+## Main results
+
+* `TauCeti.SplitTorus.piInclusion_injective`: the character groups of the factors embed in that of
+  the product.
+* `TauCeti.SplitTorus.pairwise_disjoint_range_piInclusion`: the images of the character groups of
+  two different factors meet only in the trivial character.
 -/
 
 public section
@@ -56,6 +63,29 @@ noncomputable def piInclusion (k : κ) :
 theorem piInclusion_ofAdd (k : κ) (χ : ULift.{u} (Fin (r k)) →₀ ℤ) :
     (piInclusion φ k).hom.hom (.ofAdd χ) = .ofAdd (φ (Pi.single k χ)) :=
   (rfl)
+
+/-- Pullback along the projection to a factor is injective on character groups. -/
+theorem piInclusion_injective (k : κ) : Function.Injective (piInclusion φ k).hom.hom := by
+  intro (χ : Multiplicative (_ →₀ ℤ)) (ψ : Multiplicative (_ →₀ ℤ)) h
+  obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective χ
+  obtain ⟨ψ, rfl⟩ := Multiplicative.ofAdd.surjective ψ
+  have h := (piInclusion_ofAdd φ k χ).symm.trans (h.trans (piInclusion_ofAdd φ k ψ))
+  exact congrArg _ (Pi.single_injective k (φ.injective (Multiplicative.ofAdd.injective h)))
+
+/-- The images of the character groups of two different factors meet only in the trivial
+character. -/
+theorem pairwise_disjoint_range_piInclusion :
+    Pairwise fun j k ↦
+      Disjoint (piInclusion φ j).hom.hom.range (piInclusion φ k).hom.hom.range := by
+  refine fun j k hjk ↦ Subgroup.disjoint_def.2 ?_
+  rintro _ ⟨(χ : Multiplicative (_ →₀ ℤ)), rfl⟩ ⟨(ψ : Multiplicative (_ →₀ ℤ)), h⟩
+  obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective χ
+  obtain ⟨ψ, rfl⟩ := Multiplicative.ofAdd.surjective ψ
+  have h := (piInclusion_ofAdd φ k ψ).symm.trans (h.trans (piInclusion_ofAdd φ j χ))
+  have hχ : 0 = χ := by
+    simpa [hjk] using congrFun (φ.injective (Multiplicative.ofAdd.injective h)) j
+  rw [← hχ, ofAdd_zero]
+  exact map_one _
 
 /-- A reparametrization `ψ` of the standard lattice composes with the inclusion of a factor. -/
 theorem piInclusion_trans (ψ : (ULift.{u} (Fin n) →₀ ℤ) ≃+ (ULift.{u} (Fin n) →₀ ℤ)) (k : κ) :

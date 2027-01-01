@@ -24,7 +24,8 @@ fieldwise reductive property. It keeps this condition separate from the ambient 
 from the choice of a maximal torus. Its base-change theorem permits an integral group scheme
 and its specializations to be recognized using the same condition. Direct products of reductive
 group schemes are reductive, because scalar extension commutes with tensor products of
-coordinate Hopf algebras.
+coordinate Hopf algebras. The same holds for the product of a finite family
+(`TauCeti.reductiveCommHopfAlgPropertyOver.iteratedTensorProduct`).
 
 Reductivity over a field is invariant under every field extension
 (`TauCeti.reductiveCommHopfAlgProperty.baseChange_iff`). Hence every fiber of a reductive group
@@ -121,6 +122,16 @@ theorem tensorProduct {K : FiniteTypeCommHopfAlgCat.{u, u} R}
     reductiveCommHopfAlgPropertyOver R (FiniteTypeCommHopfAlgCat.tensorProduct H K) :=
   smoothFiberwiseCommHopfAlgPropertyOver.tensorProduct
     (fun _ _ _ ↦ reductiveCommHopfAlgProperty.tensorProduct) hH hK
+
+/-- **A finite product of reductive group schemes over a ring is reductive.** The product of the
+empty family is the trivial group. -/
+theorem iteratedTensorProduct {ι : Type*} [Finite ι] {H : ι → CommHopfAlgCat.{u} R}
+    [∀ i, Algebra.FiniteType R (H i)]
+    (hH : ∀ i, reductiveCommHopfAlgPropertyOver R (.of R (H i))) :
+    reductiveCommHopfAlgPropertyOver R
+      (.of R (CommHopfAlgCat.iteratedTensorProduct.{u, u} R H)) :=
+  smoothFiberwiseCommHopfAlgPropertyOver.iteratedTensorProduct
+    (fun _ _ _ _ ↦ reductiveCommHopfAlgProperty.iteratedTensorProduct_iff.2) hH
 
 end reductiveCommHopfAlgPropertyOver
 
