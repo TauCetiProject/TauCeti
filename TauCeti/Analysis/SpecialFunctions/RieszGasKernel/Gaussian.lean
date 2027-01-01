@@ -249,15 +249,17 @@ private theorem exists_sigmaFinite_support (hμ : 0 ≤ s → ∀ᵐ x ∂μ, f 
     exact div_pos (Real.rpow_pos_of_pos (norm_pos_iff.mpr (hx hn)) _) h
   exact smul_ne_zero hp.ne' hn (hfx hxA)
 
-/-- For `-2 < s`, the normalized kernel pairing is a weighted integral of Gaussian pairings.
-Only nonpositive exponents need an integrable test of mean zero. For nonnegative
-exponents, the test must vanish at the pole if the spatial measure charges it. -/
-theorem gaussianConstant_smul_integral_gasKernel_smul (hs : -2 < s)
+/-- For `-2 < s`, the normalized kernel pairing is a weighted integral of Gaussian pairings
+with the compensation term retained. Only nonpositive exponents need an integrable test. For
+nonnegative exponents, the test must vanish at the pole if the spatial measure charges it. -/
+theorem gaussianConstant_smul_integral_gasKernel_smul_sub_gaussianOffset (hs : -2 < s)
     (hμ : 0 ≤ s → ∀ᵐ x ∂μ, f x ≠ 0 → x ≠ 0)
     (hg : Integrable (fun x ↦ (gasKernel s x).toReal • f x) μ)
-    (hi : s ≤ 0 → Integrable f μ) (h0 : s ≤ 0 → ∫ x, f x ∂μ = 0) :
+    (hi : s ≤ 0 → Integrable f μ) :
     gaussianConstant s • ∫ x, (gasKernel s x).toReal • f x ∂μ =
-      ∫ t in Ioi (0 : ℝ), t ^ (s / 2 - 1) • ∫ x, exp (-(π * ‖x‖ ^ 2 * t)) • f x ∂μ := by
+      ∫ t in Ioi (0 : ℝ), t ^ (s / 2 - 1) •
+        ((∫ x, exp (-(π * ‖x‖ ^ 2 * t)) • f x ∂μ) -
+          gaussianOffset s t • ∫ x, f x ∂μ) := by
   calc
     _ = ∫ x, (∫ t in Ioi (0 : ℝ), compensatedGaussian s ‖x‖ t) • f x ∂μ := by
       simp_rw [integral_compensatedGaussian hs, mul_smul, integral_smul]
@@ -271,14 +273,33 @@ theorem gaussianConstant_smul_integral_gasKernel_smul (hs : -2 < s)
         (integrable_compensatedGaussian_smul hs (fun h ↦ ae_restrict_of_ae (hμ h)) hg.restrict)
       simpa only [hA] using h
     _ = _ := by
-      refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+      refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
       simp_rw [compensatedGaussian_apply, mul_smul]
       rw [integral_smul]
       rcases lt_or_ge 0 s with h | h
-      · simp only [gaussianOffset_of_pos h, sub_zero]
+      · simp only [gaussianOffset_of_pos h, sub_zero, zero_smul, sub_zero]
       · simp_rw [sub_smul]
-        rw [integral_sub_eq_left_of_integral_eq_zero _ (g := fun x ↦ gaussianOffset s t • f x)
-          ((hi h).smul (gaussianOffset s t))
-          (by simp only [integral_smul, h0 h, smul_zero])]
+        have hexp : Integrable (fun x ↦ exp (-(π * ‖x‖ ^ 2 * t)) • f x) μ :=
+          (hi h).mono (by fun_prop) (.of_forall fun x ↦ by
+            rw [norm_smul, Real.norm_of_nonneg (exp_pos _).le]
+            exact mul_le_of_le_one_left (norm_nonneg _) (exp_le_one_iff.mpr
+              (neg_nonpos.mpr (mul_nonneg (mul_nonneg pi_pos.le (sq_nonneg _)) ht.le))))
+        rw [integral_sub (g := fun x ↦ gaussianOffset s t • f x) hexp
+          ((hi h).smul (gaussianOffset s t)), integral_smul]
+
+/-- For `-2 < s`, the normalized kernel pairing is a weighted integral of Gaussian pairings.
+Only nonpositive exponents need an integrable test of mean zero. For nonnegative
+exponents, the test must vanish at the pole if the spatial measure charges it. -/
+theorem gaussianConstant_smul_integral_gasKernel_smul (hs : -2 < s)
+    (hμ : 0 ≤ s → ∀ᵐ x ∂μ, f x ≠ 0 → x ≠ 0)
+    (hg : Integrable (fun x ↦ (gasKernel s x).toReal • f x) μ)
+    (hi : s ≤ 0 → Integrable f μ) (h0 : s ≤ 0 → ∫ x, f x ∂μ = 0) :
+    gaussianConstant s • ∫ x, (gasKernel s x).toReal • f x ∂μ =
+      ∫ t in Ioi (0 : ℝ), t ^ (s / 2 - 1) • ∫ x, exp (-(π * ‖x‖ ^ 2 * t)) • f x ∂μ := by
+  rw [gaussianConstant_smul_integral_gasKernel_smul_sub_gaussianOffset hs hμ hg hi]
+  refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+  by_cases h : s ≤ 0
+  · rw [h0 h, smul_zero, sub_zero]
+  · rw [gaussianOffset_of_pos (lt_of_not_ge h), zero_smul, sub_zero]
 
 end TauCeti.RieszGasKernel
