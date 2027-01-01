@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
-import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 
 /-!
 # Differentiability of the pullback of a bilinear field
@@ -46,15 +46,10 @@ theorem mdifferentiableAt_apply₂_mfderiv {f : M → N} {x : M} (hf : ContMDiff
     (hb' : ∀ ⦃σ τ : Π y : N, TangentSpace J y⦄, MDiffAt (T% σ) (f x) → MDiffAt (T% τ) (f x) →
       MDiffAt (fun y ↦ b' y (σ y) (τ y)) (f x))
     ⦃σ τ : Π y : M, TangentSpace I y⦄ (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x) :
-    MDiffAt (fun y ↦ b' (f y) (mfderiv I J f y (σ y)) (mfderiv I J f y (τ y))) x := by
-  -- The differential applied to a differentiable field is the tangent map after that field.
-  have hpush {ρ : Π y : M, TangentSpace I y} (hρ : MDiffAt (T% ρ) x) :
-      MDifferentiableAt I (J.prod 𝓘(𝕜, F))
-        (fun y ↦ TotalSpace.mk' F (f y) (mfderiv I J f y (ρ y))) x :=
-    ((hf.contMDiffAt_tangentMap (X := ⟨x, ρ x⟩) (m := 1) le_rfl).mdifferentiableAt
-      one_ne_zero).comp x hρ
-  exact MDifferentiableAt.clm_bundle_apply₂_trivial
+    MDiffAt (fun y ↦ b' (f y) (mfderiv I J f y (σ y)) (mfderiv I J f y (τ y))) x :=
+  MDifferentiableAt.clm_bundle_apply₂_trivial
     ((mdifferentiableAt_bilinearField_of_apply₂ hb').comp x (hf.mdifferentiableAt two_ne_zero))
-    (hpush hσ) (hpush hτ)
+    (hf.mdifferentiableAt_totalSpace_mfderiv (γ := id) (V := σ) le_rfl hσ)
+    (hf.mdifferentiableAt_totalSpace_mfderiv (γ := id) (V := τ) le_rfl hτ)
 
 end TauCeti.Manifold

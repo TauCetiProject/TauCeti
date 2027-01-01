@@ -157,7 +157,7 @@ theorem momentumDensity_rescale (x : M) :
     funext (D.secondFundamentalForm_rescale hc)
   have hcov ⦃Y : Π y : M, TangentSpace I y⦄ (hY : MDiffAt (T% Y) x) :
       ((D.rescale c hc).metric.leviCivitaConnection) Y x = (D.metric.leviCivitaConnection) Y x := by
-    rw [ContMDiffRiemannianMetric.leviCivitaConnection_def,
+    rw [metric_rescale, ContMDiffRiemannianMetric.leviCivitaConnection_def,
       ContMDiffRiemannianMetric.leviCivitaConnection_def]
     exact D.metric.leviCivitaConnection_rescale_const_apply (by simp) hc2 hY
   rw [momentumDensity_eq, momentumDensity_eq, hmean, hk,

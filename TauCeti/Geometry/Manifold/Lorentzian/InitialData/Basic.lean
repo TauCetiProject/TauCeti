@@ -244,8 +244,10 @@ variable {D}
 
 /-- Time-symmetric data are maximal. -/
 theorem IsTimeSymmetric.isMaximal (h : D.IsTimeSymmetric) : D.IsMaximal := fun x ↦ by
-  rw [meanCurvature_def, h x]
-  exact map_zero _
+  have h0 : (D.secondFundamentalForm x).toBilinForm = 0 := by
+    ext v w
+    simp [D.isTimeSymmetric_def.1 h x]
+  rw [meanCurvature_def, h0, map_zero]
 
 /-- Maximal data have constant mean curvature. -/
 theorem IsMaximal.isCMC (h : D.IsMaximal) : D.IsCMC := ⟨0, h⟩
@@ -440,7 +442,10 @@ theorem IsTimeSymmetric.energyDensity_eq (h : D.IsTimeSymmetric) (x : M) :
 /-- The momentum density of time-symmetric data vanishes. -/
 theorem IsTimeSymmetric.momentumDensity_eq_zero (h : D.IsTimeSymmetric) (x : M) :
     D.momentumDensity x = 0 := by
-  rw [h.isMaximal.isCMC.momentumDensity_eq, show D.secondFundamentalForm = 0 from funext h,
+  have hk : D.secondFundamentalForm = 0 := by
+    ext1 x
+    rw [D.isTimeSymmetric_def.1 h x, Pi.zero_apply]
+  rw [h.isMaximal.isCMC.momentumDensity_eq, hk,
     ContMDiffNondegenerateMetric.divergenceBilinearTensor_zero]
 
 /-- Time-symmetric data solve the vacuum constraint equations with cosmological constant `Λ` exactly

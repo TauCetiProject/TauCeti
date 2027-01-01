@@ -47,7 +47,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `IsLocalIsometry.id` and `IsLocalIsometry.comp`: the identity and composites.
 * `IsLocalIsometry.contMDiff_mpullback`: pullbacks of smooth vector fields are smooth.
 * `isLocalIsometry_ofRiemannianBundle_iff`: for Riemannian metrics, local isometries are the local
-  Riemannian isometries.
+  Riemannian isometries. For bundled metrics this is
+  `Bundle.ContMDiffRiemannianMetric.isLocalIsometry_toNondegenerateMetric_iff`.
 * `IsLocalIsometry.koszul_mpullback`: the Koszul expression is natural under local isometries.
 * `IsLocalIsometry.two_apply_mfderiv_eq_koszul`: the Koszul formula of a Levi-Civita connection of
   the source metric, read in the target through the differential; it needs no connection of the
@@ -174,6 +175,28 @@ theorem isLocalIsometry_ofRiemannianBundle_iff
   · intro hf
     exact ⟨hf.contMDiff, hf.isInvertible_mfderiv, fun x v w ↦ by
       simpa only [ofRiemannianBundle_apply] using hf.inner_mfderiv x v w⟩
+
+/-- For bundled smooth Riemannian metrics `g` and `g'`, a local isometry of the underlying
+nondegenerate metrics is exactly a local Riemannian isometry, with `g` and `g'` installed as the
+fibre inner products. -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.isLocalIsometry_toNondegenerateMetric_iff
+    (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
+    (g' : ContMDiffRiemannianMetric J ∞ F (fun y : N ↦ TangentSpace J y)) {f : M → N} :
+    g.toNondegenerateMetric.IsLocalIsometry g'.toNondegenerateMetric f ↔
+      letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+      letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g'.toRiemannianMetric⟩
+      IsLocalRiemannianIsometry I J f := by
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  let _ : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g'.toRiemannianMetric⟩
+  constructor
+  · intro hf
+    exact ⟨hf.contMDiff, hf.isInvertible_mfderiv, fun x v w ↦ by
+      rw [g.inner_riemannianBundle, g'.inner_riemannianBundle, ← g.toNondegenerateMetric_apply,
+        ← g'.toNondegenerateMetric_apply, hf.apply_mfderiv]⟩
+  · intro hf
+    exact ⟨hf.contMDiff, hf.isInvertible_mfderiv, fun x v w ↦ by
+      rw [g.toNondegenerateMetric_apply, g'.toNondegenerateMetric_apply,
+        ← g.inner_riemannianBundle, ← g'.inner_riemannianBundle, hf.inner_mfderiv]⟩
 
 namespace IsLocalIsometry
 
