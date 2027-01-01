@@ -84,14 +84,32 @@ instance : (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).IsRightAdjoint :=
 
 variable {Λ}
 
+/-- The bijection of `extendScalarsAdj` sends a `Λ`-linear map `f : Λ ⊗[ℤ] A → M` to
+`x ↦ f (1 ⊗ x)`. -/
+lemma extendScalarsAdj_homEquiv_apply {A : AddCommGrpCat.{u}} {M : ModuleCat.{u} Λ}
+    (f : (extendScalars Λ).obj A ⟶ M) (x : A) :
+    ((extendScalarsAdj Λ).homEquiv A M f).hom x = f.hom ((1 : Λ) ⊗ₜ x) :=
+  (rfl)
+
+/-- The inverse bijection of `extendScalarsAdj` sends an additive map `g : A → M` to the
+`Λ`-linear map `a ⊗ x ↦ a • g x`. -/
+lemma extendScalarsAdj_homEquiv_symm_apply_tmul {A : AddCommGrpCat.{u}} {M : ModuleCat.{u} Λ}
+    (g : A ⟶ (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).obj M) (a : Λ) (x : A) :
+    (((extendScalarsAdj Λ).homEquiv A M).symm g).hom (a ⊗ₜ x) =
+      -- `g x` is an element of `M`, whose `Λ`-action is not found on the forgetful image of `M`.
+      HSMul.hSMul (β := M) a (g.hom x) :=
+  (rfl)
+
 /-- The unit of `extendScalarsAdj` sends `x` to `1 ⊗ x`. -/
+@[simp]
 lemma extendScalarsAdj_unit_app_apply (A : AddCommGrpCat.{u}) (x : A) :
-    ((extendScalarsAdj Λ).unit.app A).hom x = (1 : Λ) ⊗ₜ x :=
+    dsimp% ((extendScalarsAdj Λ).unit.app A).hom x = (1 : Λ) ⊗ₜ x :=
   (rfl)
 
 /-- The counit of `extendScalarsAdj` sends `a ⊗ m` to `a • m`. -/
+@[simp]
 lemma extendScalarsAdj_counit_app_tmul (M : ModuleCat.{u} Λ) (a : Λ) (m : M) :
-    ((extendScalarsAdj Λ).counit.app M).hom (a ⊗ₜ m) = a • m :=
+    dsimp% ((extendScalarsAdj Λ).counit.app M).hom (a ⊗ₜ m) = a • m :=
   (rfl)
 
 /-- **`Λ ⊗[ℤ] ℤ/n = Λ` when `n = 0` in `Λ`.** The isomorphism sends `a ⊗ c` to `a c`. -/
@@ -104,12 +122,20 @@ noncomputable def extendScalarsObjZModIso {n : ℕ} (hn : (n : Λ) = 0) :
     (equivOfCompatibleSMul ℤ (ZMod n) Λ Λ (ZMod n)).symm ≪≫ₗ
     AlgebraTensorModule.rid (ZMod n) Λ Λ).toModuleIso
 
-/-- `extendScalarsObjZModIso` sends `a ⊗ k` to `a k`. -/
+/-- `extendScalarsObjZModIso` sends `a ⊗ c` to `a c`. -/
 @[simp]
+lemma extendScalarsObjZModIso_hom_tmul {n : ℕ} (hn : (n : Λ) = 0) (a : Λ) (x : ULift.{u} (ZMod n)) :
+    (extendScalarsObjZModIso hn).hom (a ⊗ₜ x) = a * (x.down.cast : Λ) := by
+  simp [extendScalarsObjZModIso, equivOfCompatibleSMul, Algebra.smul_def, mul_comm]
+  -- What remains is `algebraMap (ZMod n) Λ (AddEquiv.ulift x) = x.down.cast`: the algebra map of
+  -- `ZMod.algebra'` is the cast `ZMod n →+* Λ`, and `AddEquiv.ulift` is `ULift.down`, both by
+  -- definition, with no Mathlib lemma stating either.
+  rfl
+
+/-- `extendScalarsObjZModIso` sends `a ⊗ k` to `a k` for an integer `k`. -/
 lemma extendScalarsObjZModIso_hom_tmul_intCast {n : ℕ} (hn : (n : Λ) = 0) (a : Λ) (k : ℤ) :
     (extendScalarsObjZModIso hn).hom (a ⊗ₜ (k : ULift.{u} (ZMod n))) = a * k := by
-  change ZMod.cast (k : ZMod n) * a = a * k
-  rw [ZMod.cast_intCast (ringChar.dvd hn), mul_comm]
+  rw [extendScalarsObjZModIso_hom_tmul, ULift.down_intCast, ZMod.cast_intCast (ringChar.dvd hn)]
 
 /-- The inverse of `extendScalarsObjZModIso` sends `a` to `a ⊗ 1`. -/
 @[simp]

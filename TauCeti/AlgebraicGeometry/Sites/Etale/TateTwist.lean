@@ -70,6 +70,11 @@ and `μ_n`, this is `Λ ⊗_{ℤ/n} μ_n`. -/
 @[expose] noncomputable def etaleTateTwistOne : Sheaf (smallEtaleTopology S) (ModuleCat.{u} Λ) :=
   (Sheaf.composeAndSheafify _ (AddCommGrpCat.extendScalars Λ)).obj (muEtale S (ringChar Λ))
 
+/-- `Λ(1)` is the sheafified extension of scalars of `μ_n` along `ℤ → Λ`. -/
+lemma etaleTateTwistOne_eq : etaleTateTwistOne S Λ =
+    (Sheaf.composeAndSheafify _ (AddCommGrpCat.extendScalars Λ)).obj (muEtale S (ringChar Λ)) :=
+  (rfl)
+
 section Invertible
 
 variable [IsInvertibleOn (ringChar Λ) S]
@@ -212,7 +217,7 @@ which the prime `p` vanishes, `μ_{p^j}` is zero, and so is `Λ(1)` for `ringCha
 theorems above, which need `n` invertible, do not apply. -/
 theorem isZero_etaleTateTwistOne_of_natCast_eq_zero [IsReduced S] (p j : ℕ) [Fact p.Prime]
     (hp : (p : Γ(S, ⊤)) = 0) (hΛ : ringChar Λ = p ^ j) : IsZero (etaleTateTwistOne S Λ) := by
-  rw [etaleTateTwistOne, hΛ]
+  rw [etaleTateTwistOne_eq, hΛ]
   exact Functor.map_isZero _ (isZero_muEtale_prime_pow_of_natCast_eq_zero S p j hp)
 
 end Degenerate
