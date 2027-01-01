@@ -11,7 +11,10 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Satake.Paramete
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import Mathlib.Algebra.Central.Matrix
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.RingTheory.SimpleRing.Matrix
+import TauCeti.Algebra.CentralSimple.SkolemNoether
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.LinearAlgebra.Eigenspace.Diagonalizable
 import TauCeti.LinearAlgebra.JordanChevalley.Matrix
@@ -20,6 +23,7 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.LinearCharacter
+import TauCeti.RepresentationTheory.Intertwining.Conj
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
@@ -57,7 +61,11 @@ is trivial on `Rˣ`, and the parameter is `χ(ϖ)`.
 * `Representation.exists_hasSatakeParameter_iff`: existence.
 * `Representation.HasSatakeParameter.isConj`, `Representation.HasSatakeParameter.congr_isConj`:
   the parameters of `ρ` form one conjugacy class.
+* `Representation.HasSatakeParameter.congr_charpoly`: among semisimple matrices they are determined
+  by the characteristic polynomial.
 * `Representation.Equiv.hasSatakeParameter_iff`: invariance under isomorphism.
+* `Representation.hasSatakeParameter_comp_mapEquiv_iff`: invariance under the automorphisms of the
+  algebra `M_n(K)`.
 * `Representation.HasSatakeParameter.apply_unitsMap_eq_one_and_det_eq`: the determinant of the
   parameter and the character by which scalar matrices act.
 * `Representation.exists_hasSatakeParameter_ofLinearCharacter_iff`: existence for linear characters.
@@ -140,6 +148,14 @@ theorem isConj (h : ρ.HasSatakeParameter R t) (h' : ρ.HasSatakeParameter R t')
       ((Units.mk0 _ (pow_ne_zero (n - 1) hq)).charpoly_smul_inj _ _).1
         ((hP ϖ π hϖ hπ).symm.trans (hP' ϖ π hϖ hπ))
 
+/-- A semisimple matrix with the characteristic polynomial of a Satake parameter is a Satake
+parameter. -/
+theorem congr_charpoly (h : ρ.HasSatakeParameter R t)
+    (ht' : Module.End.IsSemisimple t'.val.mulVecLin) (ht : t.val.charpoly = t'.val.charpoly) :
+    ρ.HasSatakeParameter R t' :=
+  h.congr_isConj <| (GeneralLinearGroup.isConj_iff_charpoly_eq_of_isSemisimple t
+    (by rw [toLin'_apply']; exact h.isSemisimple) (by rwa [toLin'_apply'])).2 ht
+
 /-- Isomorphic representations have the same Satake parameters. -/
 theorem of_equiv (h : ρ.HasSatakeParameter R t) (e : ρ.Equiv σ) : σ.HasSatakeParameter R t :=
   let ⟨θ, hθ, hP⟩ := h.exists_hasSphericalCharacter
@@ -186,6 +202,24 @@ end HasSatakeParameter
 theorem Equiv.hasSatakeParameter_iff (e : ρ.Equiv σ) :
     ρ.HasSatakeParameter R t ↔ σ.HasSatakeParameter R t :=
   ⟨fun h ↦ h.of_equiv e, fun h ↦ h.of_equiv e.symm⟩
+
+/-- **Satake parameters are invariant under automorphisms of the algebra `M_n(K)`**: these are inner
+by the Skolem–Noether theorem, so they change a representation of `GL_n(K)` into an isomorphic
+one. -/
+@[simp]
+theorem hasSatakeParameter_comp_mapEquiv_iff
+    (e : Matrix (Fin n) (Fin n) K ≃ₐ[K] Matrix (Fin n) (Fin n) K) :
+    HasSatakeParameter R (ρ.comp (Units.mapEquiv e.toMulEquiv : GL (Fin n) K →* GL (Fin n) K)) t ↔
+      ρ.HasSatakeParameter R t := by
+  obtain ⟨u, hu⟩ : ∃ u : GL (Fin n) K, ∀ x, e x = u.val * x * u⁻¹.val := by
+    rcases n.eq_zero_or_pos with rfl | hn
+    · exact ⟨1, fun x ↦ Subsingleton.elim _ _⟩
+    · have : NeZero n := ⟨hn.ne'⟩
+      exact exists_unit_conj_of_algEquiv K e
+  have he : (Units.mapEquiv e.toMulEquiv : GL (Fin n) K →* GL (Fin n) K) =
+      (MulAut.conj u).toMonoidHom.comp (MonoidHom.id (GL (Fin n) K)) :=
+    MonoidHom.ext fun g ↦ Units.ext <| by simp [hu]
+  rw [he, ← (ρ.compConjEquiv (MonoidHom.id _) u).hasSatakeParameter_iff, MonoidHom.comp_id]
 
 /-- **The Satake parameter and the Hecke eigenvalues.** The diagonal matrix with entries `zⱼ` is a
 Satake parameter of `ρ` exactly if the Hecke algebra acts on the fixed vectors through a character
@@ -292,5 +326,16 @@ theorem hasSatakeParameter_ofLinearCharacter_det_iff {χ : Kˣ →* ℂˣ} {t : 
       rintro _ ⟨u, rfl⟩
       exact h u
   exact GeneralLinearGroup.det_injective_of_subsingleton ((hdet hu).2.trans ht.symm) ▸ hu
+
+/-- **Powers of an unramified character**: if `χ` has the Satake parameter `s` as a representation
+of `GL₁(K)`, then `χ ^ k` has the Satake parameter `s ^ k`. -/
+theorem HasSatakeParameter.ofLinearCharacter_zpow {χ : Kˣ →* ℂˣ} {s : GL (Fin 1) ℂ}
+    (h : (ofLinearCharacter
+      (χ.comp (GeneralLinearGroup.det (n := Fin 1)))).HasSatakeParameter R s) (k : ℤ) :
+    (ofLinearCharacter
+      ((χ ^ k).comp (GeneralLinearGroup.det (n := Fin 1)))).HasSatakeParameter R (s ^ k) := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
+  rw [hasSatakeParameter_ofLinearCharacter_det_iff hϖ hπ] at h ⊢
+  exact ⟨fun u ↦ by simp [h.1 u], by simp [h.2]⟩
 
 end Representation

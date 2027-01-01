@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Graph
+public import TauCeti.AlgebraicGeometry.Over.Opens
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Framed
+public import TauCeti.CategoryTheory.Comma.Over.FiberProduct
 public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
+public import TauCeti.CategoryTheory.Limits.Shapes.WidePullback.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
+import TauCeti.AlgebraicGeometry.Over.Opens.Pullback
 import TauCeti.Data.Fin.Crossing
 
 /-!
@@ -42,6 +46,7 @@ lattices is in `TauCeti/AlgebraicGeometry/AffineGrassmannian/Polynomial`.
 
 * `TauCeti.AlgebraicGeometry.legsCompl`: the complement of the scheme-theoretic images of the graphs
   of the legs in a block, which is the complement of the graphs themselves when `f` is separated;
+* `TauCeti.AlgebraicGeometry.tautologicalLeg`: the tautological legs over the fibre power `X^I`;
 * `TauCeti.AlgebraicGeometry.bdGrassmannian`: the Beilinson–Drinfeld Grassmannian;
 * `TauCeti.AlgebraicGeometry.bdGrassmannianLegs`, `TauCeti.AlgebraicGeometry.bdGrassmannianUnit`:
   the projection to the legs and its unit section;
@@ -71,6 +76,13 @@ noncomputable section
 
 variable {B X : Scheme.{u}} {f : X ⟶ B} {I : Type w} [Fintype I] {J : Type w'} [Fintype J]
   {k : ℕ}
+
+variable (f) in
+/-- The `i`-th tautological leg over the fibre power `X^I` of `X` over `B`: the `i`-th
+projection. -/
+abbrev tautologicalLeg (i : I) :
+    Over.mk (WidePullback.base fun _ : I ↦ f) ⟶ Over.mk f :=
+  CategoryTheory.Limits.widePullbackOverπ (fun _ : I ↦ f) i
 
 section LegsCompl
 
@@ -250,6 +262,38 @@ instance isSchemeTheoreticallyDominant_legsCompl_ι [IsSeparated f] [SmoothOfRel
   have h := isRelativeEffectiveCartier_prod_ker_finset (f := pullback.fst T.hom f)
     (t := {i | p i = j}) fun i _ ↦ graphSection_fst (x i)
   exact h.isEffectiveCartier.isSchemeTheoreticallyDominant_support_compl_ι
+
+/-- If `f` is separated and smooth of relative dimension one, the preimage of `legsCompl p x j` in
+`T' ×_T (T ×_B X)` is scheme-theoretically dense for every `φ : T' ⟶ T`: it is the complement of the
+graphs of the pullbacks of the legs to `T'`. -/
+instance isSchemeTheoreticallyDominant_preimage_legsCompl_ι [IsSeparated f]
+    [SmoothOfRelativeDimension 1 f] (p : I → Fin k) {T T' : Over B} (φ : T' ⟶ T)
+    (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
+    IsSchemeTheoreticallyDominant
+      (pullback.snd φ.left (pullback.fst T.hom f) ⁻¹ᵁ legsCompl p x j).ι := by
+  let e := pullbackFstBaseChangeIso f φ
+  let V := legsCompl p (fun i ↦ φ ≫ x i) j
+  rw [preimage_legsCompl p φ (fun _ ↦ rfl) j]
+  have h : (e.hom ⁻¹ᵁ V).ι = (e.hom ∣_ V) ≫ V.ι ≫ e.inv := by
+    rw [morphismRestrict_ι_assoc, Iso.hom_inv_id, Category.comp_id]
+  exact h ▸ inferInstance
+
+/-- If `f` is separated and smooth of relative dimension one, the inclusion of `T' ×_T V` in
+`T' ×_T (T ×_B X)`, for `V = legsCompl p x j`, is scheme-theoretically dominant for every `T'` over
+`T`. This is `isSchemeTheoreticallyDominant_preimage_legsCompl_ι` for the morphism of schemes over
+`X` given by `Over.fiberProductOverMap`. -/
+lemma isSchemeTheoreticallyDominant_fiberProductOverMap_legsCompl [IsSeparated f]
+    [SmoothOfRelativeDimension 1 f] (p : I → Fin k) {T : Over B} (x : I → (T ⟶ Over.mk f))
+    (T' : Over T.left) (j : Fin k) :
+    IsSchemeTheoreticallyDominant ((Over.fiberProductOverMap (pullback.snd T.hom f)
+      (Scheme.overOpensι (Over.mk (pullback.fst T.hom f)) (legsCompl p x j))).app T').left := by
+  have h : IsSchemeTheoreticallyDominant
+      (pullback.snd T'.hom (pullback.fst T.hom f) ⁻¹ᵁ legsCompl p x j).ι :=
+    isSchemeTheoreticallyDominant_preimage_legsCompl_ι p
+      (Over.homMk T'.hom : Over.mk (T'.hom ≫ T.hom) ⟶ T) x j
+  rw [Over.fiberProductOverHom_app_left]
+  exact (isSchemeTheoreticallyDominant_fiberProduct_map_overOpensι_app_iff T'
+    (X := Over.mk (pullback.fst T.hom f))).mpr h
 
 /-- Without legs, `legsCompl p x j` is everything, so restriction of vector bundles to it is an
 equivalence. -/
