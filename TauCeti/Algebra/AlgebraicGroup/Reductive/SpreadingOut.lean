@@ -11,6 +11,7 @@ import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.RingTheory.FiniteType.GenericPointLifting
+import TauCeti.RingTheory.Localization.Away.Units
 import TauCeti.RingTheory.Smooth.Generic
 import TauCeti.RingTheory.Smooth.GeometricallyIntegral
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
@@ -138,28 +139,26 @@ theorem exists_ne_zero_forall_reductive_baseChange (K : Type u) [Field K] [CharZ
     (FiniteTypeCommHopfAlgCat.baseChange (K := A₁) H)
     ((reductiveCommHopfAlgProperty K).prop_of_iso
       (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := A₁) A K H).symm hH)
-  obtain ⟨n, a, ha⟩ := IsLocalization.Away.surj r a₁
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    rw [map_zero] at ha
-    exact mul_ne_zero ha₁ (hu.pow n).ne_zero ha
-  refine ⟨r * a, mul_ne_zero hr ha0, fun B _ _ hB ↦ ?_⟩
-  rw [map_mul, IsUnit.mul_iff] at hB
-  refine (reductiveCommHopfAlgPropertyOver_iff B _).mpr ⟨hsm B hB.1, fun k _ _ _ ↦ ?_⟩
+  obtain ⟨a, ha, hlift⟩ :=
+    IsLocalization.Away.exists_ne_zero_forall_exists_algebra_isUnit r ha₁
+  refine ⟨a, ha, fun B _ _ hB ↦ ?_⟩
+  obtain ⟨_, _, hB₁⟩ := hlift B hB
+  have hrB : IsUnit (algebraMap A B r) := by
+    rw [IsScalarTower.algebraMap_apply A A₁ B]
+    exact hu.map _
+  refine (reductiveCommHopfAlgPropertyOver_iff B _).mpr ⟨hsm B hrB, fun k _ _ _ ↦ ?_⟩
   let : Algebra A k := ((algebraMap B k).comp (algebraMap A B)).toAlgebra
   have : IsScalarTower A B k := .of_algebraMap_eq fun _ ↦ rfl
-  have hk (x : A) (hx : IsUnit (algebraMap A B x)) : IsUnit (algebraMap A k x) := by
-    rw [IsScalarTower.algebraMap_apply A B k]
-    exact hx.map _
-  let : Algebra A₁ k := (IsLocalization.Away.lift r (hk r hB.1)).toAlgebra
-  have : IsScalarTower A A₁ k := .of_algebraMap_eq fun x ↦
-    (IsLocalization.Away.lift_eq r (hk r hB.1) x).symm
+  let : Algebra A₁ k := ((algebraMap B k).comp (algebraMap A₁ B)).toAlgebra
+  have : IsScalarTower A₁ B k := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower A A₁ k := .of_algebraMap_eq fun x ↦ by
+    rw [IsScalarTower.algebraMap_apply A B k, IsScalarTower.algebraMap_apply A A₁ B,
+      ← IsScalarTower.algebraMap_apply A₁ B k]
   refine (reductiveCommHopfAlgProperty k).prop_of_iso
     (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := A₁) A k H ≪≫
-      (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := B) A k H).symm) (hfib k fun h ↦ ?_)
-  have h' := congrArg (algebraMap A₁ k) ha
-  rw [map_mul, h, zero_mul, ← IsScalarTower.algebraMap_apply] at h'
-  exact (hk a hB.2).ne_zero h'.symm
+      (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := B) A k H).symm) (hfib k ?_)
+  rw [IsScalarTower.algebraMap_apply A₁ B k]
+  exact (hB₁.map _).ne_zero
 
 end
 

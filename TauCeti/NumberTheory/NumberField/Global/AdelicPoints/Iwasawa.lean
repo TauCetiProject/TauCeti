@@ -12,9 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Iwasawa.SpreadingOut
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.FieldExtension
-import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HopfIdeal
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel.SpreadingOut
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.SInteger.AdicCompletion
@@ -209,9 +207,8 @@ theorem exists_finset_forall_productLevel_mul_parabolic_eq_univ [Algebra.Smooth 
   refine ⟨h.toFinset, fun U hUM hU ↦ ?_⟩
   have hP : parabolic (FiniteAdeleRing R K) l =
       productLevel fun v ↦ parabolic (v.adicCompletion K) l := by
-    ext x
-    simp only [mem_productLevel, ← quotientPointsSubgroup_parabolicDefiningHopfIdeal]
-    exact mem_quotientPointsSubgroup_iff_forall_finiteLocalProjection (H := .of K H) _
+    simp only [← quotientPointsSubgroup_parabolicDefiningHopfIdeal]
+    exact quotientPointsSubgroup_finiteAdeleRing_eq_productLevel (H := .of K H) _
   rw [hP]
   refine M.productLevel_mul_productLevel_eq_univ (h.subset fun v hv ↦
     of_not_not fun hv' ↦ hv (hUM v (h.mem_toFinset.not.mpr hv'))) fun v ↦ ?_

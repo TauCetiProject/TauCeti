@@ -20,6 +20,7 @@ import TauCeti.RingTheory.Etale.StandardEtale.BaseChange
 import TauCeti.RingTheory.Etale.StandardEtale.Irreducible
 import TauCeti.RingTheory.FiniteType.GenericPointLifting
 import TauCeti.RingTheory.FiniteType.MvPolynomial
+import TauCeti.RingTheory.Localization.Away.Units
 import TauCeti.RingTheory.MvPolynomial.BertiniNoether
 import TauCeti.RingTheory.Smooth.Generic
 import TauCeti.RingTheory.Spectrum.Prime.GenericFreeness
@@ -156,10 +157,11 @@ private theorem exists_ne_zero_forall_isDomain_tensorProduct_of_isAlgClosed {A B
 
 /-- The case of a smooth algebra `B` over `A`. -/
 private theorem exists_ne_zero_forall_isDomain_tensorProduct_of_smooth {A B : Type*} (L : Type*)
-    [CommRing A] [IsDomain A] [CommRing B] [Algebra A B] [Algebra.Smooth A B] [Field L]
-    [IsAlgClosed L] [Algebra A L] [FaithfulSMul A L] [IsDomain (L ⊗[A] B)] :
+    [CommRing A] [CommRing B] [Algebra A B] [Algebra.Smooth A B] [Field L] [IsAlgClosed L]
+    [Algebra A L] [FaithfulSMul A L] [IsDomain (L ⊗[A] B)] :
     ∃ a : A, a ≠ 0 ∧ ∀ (k : Type w) [Field k] [Algebra A k],
       algebraMap A k a ≠ 0 → IsDomain (k ⊗[A] B) := by
+  have : IsDomain A := (FaithfulSMul.algebraMap_injective A L).isDomain
   obtain ⟨a, ha, h⟩ := exists_ne_zero_forall_isDomain_tensorProduct_of_isAlgClosed.{w}
     (A := A) (B := B) L
   refine ⟨a, ha, fun k _ _ hk ↦ ?_⟩
@@ -179,11 +181,12 @@ type over a domain `A` with fraction field `K`, with smooth generic fibre `K ⊗
 element `a` of `A` such that `k ⊗[A] B` is a domain for every field `k` over `A` in which `a` is
 nonzero. -/
 theorem exists_ne_zero_forall_isDomain_tensorProduct {A B : Type*} (K L : Type*) [CommRing A]
-    [IsDomain A] [CommRing B] [Algebra A B] [Algebra.FiniteType A B] [Field K] [Algebra A K]
+    [CommRing B] [Algebra A B] [Algebra.FiniteType A B] [Field K] [Algebra A K]
     [IsFractionRing A K] [Algebra.FormallySmooth K (K ⊗[A] B)] [Field L] [IsAlgClosed L]
     [Algebra A L] [FaithfulSMul A L] [IsDomain (L ⊗[A] B)] :
     ∃ a : A, a ≠ 0 ∧ ∀ (k : Type w) [Field k] [Algebra A k],
       algebraMap A k a ≠ 0 → IsDomain (k ⊗[A] B) := by
+  have : IsDomain A := (IsFractionRing.injective A K).isDomain
   obtain ⟨r, hr, hsm⟩ := exists_ne_zero_forall_smooth_tensorProduct A B K
   -- After inverting `r` the algebra is smooth, and the fibres can be treated over `A₁ = A[1/r]`.
   let A₁ := Localization.Away r
@@ -203,18 +206,11 @@ theorem exists_ne_zero_forall_isDomain_tensorProduct {A B : Type*} (K L : Type*)
     (Algebra.TensorProduct.cancelBaseChange A A₁ L L B).toMulEquiv.isDomain _
   obtain ⟨a₁, ha₁, h⟩ := exists_ne_zero_forall_isDomain_tensorProduct_of_smooth.{w}
     (A := A₁) (B := A₁ ⊗[A] B) L
-  obtain ⟨n, a, ha⟩ := IsLocalization.Away.surj r a₁
-  refine ⟨r * a, mul_ne_zero hr ?_, fun k _ _ hk ↦ ?_⟩
-  · rintro rfl
-    rw [map_zero] at ha
-    exact mul_ne_zero ha₁ (hu.pow n).ne_zero ha
-  rw [map_mul] at hk
-  have hrk := (left_ne_zero_of_mul hk).isUnit
-  let : Algebra A₁ k := (IsLocalization.Away.lift r hrk).toAlgebra
-  have : IsScalarTower A A₁ k :=
-    .of_algebraMap_eq fun x ↦ (IsLocalization.Away.lift_eq r hrk x).symm
-  have := h k fun h0 ↦ right_ne_zero_of_mul hk <| by
-    rw [IsScalarTower.algebraMap_apply A A₁ k, ← ha, map_mul, h0, zero_mul]
+  obtain ⟨a, ha, hlift⟩ :=
+    IsLocalization.Away.exists_ne_zero_forall_exists_algebra_isUnit r ha₁
+  refine ⟨a, ha, fun k _ _ hk ↦ ?_⟩
+  obtain ⟨_, _, hk₁⟩ := hlift k hk.isUnit
+  have := h k hk₁.ne_zero
   exact (Algebra.TensorProduct.cancelBaseChange A A₁ k k B).symm.toMulEquiv.isDomain _
 
 

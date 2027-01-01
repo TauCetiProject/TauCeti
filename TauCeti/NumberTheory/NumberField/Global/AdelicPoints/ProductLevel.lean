@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HopfIdeal
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct
 public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
 public import TauCeti.Topology.Algebra.RestrictedProduct.Congr.Basic
@@ -29,10 +30,11 @@ in both directions, and `U` differs from a product at finitely many places only.
 The condition at almost all places is stated with the restricting subgroups
 `IntegralModel.SIntegerModel.level` of the model: the integral points `𝓗(𝒪_v)` for `v ∉ S`
 (`IntegralModel.SIntegerModel.level_of_notMem`) and all of `G(K_v)` for `v ∈ S`. As `S` is finite,
-these are the integral points at almost all places. Two results are proved for a model away from an
-arbitrary set `S`: the openness of `∏_v U_v`, where the condition also concerns the places of `S`,
-and that the components of the points of a compact set lie in these subgroups at almost all places,
-which says nothing at the places of `S`.
+these are the integral points at almost all places. Three results are proved for a model away from
+an arbitrary set `S`: the openness of `∏_v U_v` and the assembly of local decompositions
+`G(K_v) = U_v Q_v`, where the condition on `U_v` also concerns the places of `S`, and that the
+components of the points of a compact set lie in these subgroups at almost all places, which says
+nothing at the places of `S`.
 
 That any two compact open subgroups of `G(𝔸_{K,f})` are commensurable holds in every topological
 group: it is `Subgroup.Commensurable.of_isCompact_of_isOpen`.
@@ -40,6 +42,8 @@ group: it is `Subgroup.Commensurable.of_isCompact_of_isOpen`.
 ## Main declarations
 
 * `TauCeti.AdelicPoints.productLevel`: the subgroup `∏_v U_v` of `G(𝔸_{K,f})`.
+* `TauCeti.AdelicPoints.quotientPointsSubgroup_finiteAdeleRing_eq_productLevel`: the finite adelic
+  points of a closed subgroup scheme are the product level of its local points.
 * `TauCeti.AdelicPoints.isOpen_productLevel_of_mem_nhds`: a product level is open if its factors
   are open and at almost all places contain the components of a neighbourhood of `1`.
 * `TauCeti.IntegralModel.SIntegerModel.isOpen_productLevel`,
@@ -48,7 +52,7 @@ group: it is `Subgroup.Commensurable.of_isCompact_of_isOpen`.
   product level.
 * `TauCeti.IntegralModel.SIntegerModel.productLevel_mul_productLevel_eq_univ`: decompositions
   `G(K_v) = U_v Q_v` at all places `v` give `G(𝔸_{K,f}) = (∏_v U_v) (∏_v Q_v)`, if `U_v` contains
-  the integral points at almost all places.
+  the restricting subgroup `M.level v` of an integral model at almost all places.
 * `TauCeti.IntegralModel.SIntegerModel.openProductLevel`: the product level of a family of open
   subgroups `U_v` which are the integral points at almost all places, as an open subgroup.
 * `TauCeti.IntegralModel.SIntegerModel.restrictedProductOfLevelsContinuousMulEquiv`: the
@@ -103,6 +107,17 @@ theorem mem_productLevel {U : ∀ v, Subgroup (LocalPoints R K H v)}
     {x : FiniteAdelicPoints R K H} :
     x ∈ productLevel U ↔ ∀ v, finiteLocalProjection R K H v x ∈ U v := by
   simp [productLevel, Subgroup.mem_iInf]
+
+/-- **The finite adelic points of a closed subgroup scheme are the product of its local points**, in
+the sense of product levels: they are the finite adelic points of `G` whose component at every
+finite place `v` is a `K_v`-point of the subgroup scheme. -/
+theorem quotientPointsSubgroup_finiteAdeleRing_eq_productLevel {H : _root_.CommHopfAlgCat.{u} K}
+    (I : HopfIdeal K H) :
+    CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of K (FiniteAdeleRing R K)) =
+      productLevel fun v ↦
+        CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of K (v.adicCompletion K)) :=
+  Subgroup.ext fun _ ↦
+    (mem_quotientPointsSubgroup_iff_forall_finiteLocalProjection I).trans mem_productLevel.symm
 
 /-- The component at `v` of the product level `∏_v U_v` is its factor `U_v`. -/
 @[simp]
