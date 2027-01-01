@@ -148,7 +148,8 @@ theorem exists_algEquiv_forall_apply_eq_mul_of_forall_pow_eq_prod_zpow {F ι : T
     (exists_mem_adjoin_range_pow_eq_of_mem_closure hα ha).imp fun _ ↦ And.right
   have : (powMonoidHom n : Kˣ →* Kˣ).range.IsFiniteRelIndex Δ :=
     Subgroup.isFiniteRelIndex_range_powMonoidHom_closure (Set.range u)
-  obtain ⟨χ, hχ⟩ := QuotientGroup.exists_monoidHom_subgroupOf_range_powMonoidHom_apply_mk_eq u η hη
+  obtain ⟨χ, hχ⟩ := QuotientGroup.exists_monoidHom_subgroupOf_apply_mk_eq
+    (powMonoidHom n : Kˣ →* Kˣ).range u η fun e ⟨y, hy⟩ ↦ hη e y hy
   obtain ⟨τ, hτ⟩ := (kummerPairingEquiv hroots).surjective χ
   refine ⟨τ.liftNormal F, fun i ↦ ?_⟩
   set β : kummerField F n Δ := ⟨α i, mem_kummerField_of_pow_eq (hu i) (hα i)⟩
