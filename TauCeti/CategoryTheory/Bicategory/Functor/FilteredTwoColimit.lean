@@ -39,6 +39,8 @@ filtered colimit of rings, where base change is functorial only up to isomorphis
 * `TauCeti.CategoryTheory.FilteredTwoColimit.exists_homMk`: every morphism comes from a stage.
 * `TauCeti.CategoryTheory.FilteredTwoColimit.exists_homMk_pair`: two arrows between pairs from
   common source and target stages have representatives over a common cospan.
+* `TauCeti.CategoryTheory.FilteredTwoColimit.exists_forall_nonempty_iso_ι_obj`: a finite family
+  of objects comes, up to isomorphism, from one stage.
 * `TauCeti.CategoryTheory.FilteredTwoColimit.homMk_eq_homMk_iff`: two morphisms given at stages are
   equal exactly when they agree at a later stage.
 * `TauCeti.CategoryTheory.FilteredTwoColimit.ιCompIso_id_hom_app`,
@@ -574,6 +576,20 @@ theorem ιCompIso_comp_hom_app (a : i ⟶ j) (b : j ⟶ k) (ab : i ⟶ k) (h : a
     (Category.comp_id ab), ← Functor.map_comp_assoc, Iso.hom_inv_id,
       CategoryTheory.Functor.map_id,
     Category.id_comp]
+
+/-- The objects of a finite family in the 2-colimit are isomorphic to the images of objects of
+one stage. -/
+theorem exists_forall_nonempty_iso_ι_obj [Nonempty J] {I : Type*} [Finite I]
+    (A : I → FilteredTwoColimit F) :
+    ∃ (k : J) (X : I → F.obj (.mk k)), ∀ i, Nonempty (A i ≅ (ι F k).obj (X i)) := by
+  have : IsFiltered J := { }
+  have := Fintype.ofFinite I
+  classical
+  obtain ⟨k, hk⟩ := IsFiltered.sup_objs_exists (Finset.univ.image fun i ↦ (A i).stage)
+  have a (i : I) : (A i).stage ⟶ k :=
+    (hk (Finset.mem_image_of_mem _ (Finset.mem_univ i))).some
+  exact ⟨k, fun i ↦ (F.map (a i).toLoc).toFunctor.obj (A i).obj,
+    fun i ↦ ⟨((ιCompIso (a i)).app (A i).obj).symm⟩⟩
 
 /-- Two arrows with sources from one stage and targets from another admit representatives
 over a single cospan, even when their endpoints differ. -/
