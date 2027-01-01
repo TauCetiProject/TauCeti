@@ -34,7 +34,9 @@ pullback of a function `h` is given by the values of the root vectors `X_{e_k}` 
   homomorphism is the ordered product.
 * `TauCeti.SplitMaximalTorus.RootGroups.coeff_single_rootProdCoordinateMap`: the linear coefficients
   of the pullback of a function.
-* `TauCeti.SplitMaximalTorus.RootGroups.baseChange_rootProd`: compatibility with base change.
+* `TauCeti.SplitMaximalTorus.RootGroups.baseChange_rootProd` and
+  `TauCeti.SplitMaximalTorus.RootGroups.baseChange_rootProdCoordinateMap`: compatibility with base
+  change, on points and on coordinate rings.
 
 ## References
 
@@ -45,6 +47,7 @@ pullback of a function `h` is given by the values of the root vectors `X_{e_k}` 
 public section
 
 open TauCeti.AdditiveGroup WithConv
+open scoped TensorProduct
 
 universe u v w
 
@@ -115,6 +118,22 @@ ordered product at the coordinates of `f`. -/
 theorem toConv_comp_rootProdCoordinateMap (f : MvPolynomial (Fin n) R →ₐ[R] A) :
     toConv (f.comp (D.rootProdCoordinateMap e)) = D.rootProd e (f ∘ MvPolynomial.X) := by
   rw [← mapValue_rootProd, AlgHom.mapValue_apply, rootProdCoordinateMap]
+
+/-- **The coordinate map of an ordered product commutes with base change** `R → S`: for the root
+groups of `G_S` it is the scalar extension of the coordinate map for `G`. -/
+@[simp]
+theorem baseChange_rootProdCoordinateMap [Module.Projective R (Bialgebra.CotangentSpace R H)]
+    (S : Type u) [CommRing S] [Algebra R S] (s : S) (h : H) :
+    (D.baseChange S).rootProdCoordinateMap e (s ⊗ₜ[R] h) =
+      s • MvPolynomial.map (algebraMap R S) (D.rootProdCoordinateMap e h) := by
+  have h₁ := D.toConv_comp_rootProdCoordinateMap e (MvPolynomial.mapAlgHom (Algebra.ofId R S))
+  have hX : MvPolynomial.mapAlgHom (Algebra.ofId R S) ∘ MvPolynomial.X =
+      (MvPolynomial.X : Fin n → MvPolynomial (Fin n) S) := by
+    ext1 k
+    simp
+  have h₂ := D.baseChange_rootProd e S (MvPolynomial.X (R := S))
+  rw [← toConv_rootProdCoordinateMap, ← hX, ← h₁] at h₂
+  simpa using congr(($h₂).ofConv (s ⊗ₜ h))
 
 /-- The value at the origin of the pullback of a function `h` on `G` is the value of `h` at the
 identity. -/

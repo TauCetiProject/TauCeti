@@ -142,8 +142,8 @@ theorem HasConjugationWeight.coeff_weightProj [DecidableEq X] (h : x.HasConjugat
     by_cases hχ : α ^ n = χ <;> obtain rfl | hk := eq_or_ne k n <;>
       simp [L, monomialBasis_apply, MonoidAlgebra.single_pow, Finsupp.single_apply, *]
   rw [Comodule.weightProj_apply, conjugationComoduleAlgebra_coact_apply, hL, ← AlgHom.comp_apply,
-    h.map_comp_conjugationCoactAlgHom, AlgHom.comp_apply, coe_toAlgHom]
-  refine congr($hτ (x a)).trans ?_
+    h.map_comp_conjugationCoactAlgHom, AlgHom.comp_apply, coe_toAlgHom,
+    ← AlgHom.toLinearMap_apply, ← LinearMap.comp_apply, hτ]
   split_ifs <;> simp
 
 end Conjugation

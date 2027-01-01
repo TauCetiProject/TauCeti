@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCochara
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.OpenCell.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.OpenImmersion
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RegularCocharacter
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Centralizer
 import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
 
 /-!
@@ -43,6 +43,8 @@ connectedness.
 * `TauCeti.SplitMaximalTorus.RootGroups.openCellCoordinateMap`: the homomorphism of coordinate rings
   of the multiplication map.
 * `TauCeti.SplitMaximalTorus.RootGroups.toConv_comp_openCellCoordinateMap`: its value on points.
+* `TauCeti.SplitMaximalTorus.RootGroups.baseChange_openCellCoordinateMap`: its compatibility with
+  base change.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootProd_mul_mapDomain_mul_rootProd_inj`: the factors of a
   point of the open cell are unique.
 * `TauCeti.SplitMaximalTorus.RootGroups.exists_comp_openCellCoordinateMap_eq_iff`: the points of the
@@ -120,6 +122,73 @@ theorem toConv_comp_openCellCoordinateMap (φ : OpenCellRing R r m n →ₐ[R] A
     toConv_comp_rootProdCoordinateMap, BialgHom.mapDomain_apply]
   simp only [Function.comp_def, AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply,
     Algebra.TensorProduct.includeRight_apply]
+
+/-! ### Base change -/
+
+section BaseChange
+
+variable (S : Type u) [CommRing S] [Algebra R S]
+
+variable (R r m n) in
+/-- The homomorphism from the coordinate ring of `𝔸ᵐ × T × 𝔸ⁿ` over `R` to that over an `R`-algebra
+`S` that maps the coefficients of functions along `R → S`. -/
+noncomputable def openCellRingMap : OpenCellRing R r m n →ₐ[R] OpenCellRing S r m n :=
+  (Algebra.TensorProduct.mapOfCompatibleSMul S R R _ _).comp <| Algebra.TensorProduct.map
+    ((Algebra.TensorProduct.mapOfCompatibleSMul S R R _ _).comp <| Algebra.TensorProduct.map
+      (MvPolynomial.mapAlgHom (Algebra.ofId R S)) (MonoidAlgebra.mapAlgHom _ (Algebra.ofId R S)))
+    (MvPolynomial.mapAlgHom (Algebra.ofId R S))
+
+/-- On a product of functions on the three factors of `𝔸ᵐ × T × 𝔸ⁿ`, `openCellRingMap` maps the
+coefficients of each factor. -/
+-- Not `@[simp]`: `simp` does not find the left-hand side, because the carrier of the coordinate
+-- ring of `T` is a projection of a bundled Hopf algebra. Use `rw`.
+theorem openCellRingMap_tmul (p : MvPolynomial (Fin m) R)
+    (t : (DiagonalizableGroup.coordinateRing R
+      (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj) (q : MvPolynomial (Fin n) R) :
+    openCellRingMap R r m n S ((p ⊗ₜ t) ⊗ₜ q) =
+      (MvPolynomial.map (algebraMap R S) p ⊗ₜ MonoidAlgebra.mapAlgHom _ (Algebra.ofId R S) t) ⊗ₜ
+        MvPolynomial.map (algebraMap R S) q := by
+  simp [openCellRingMap]
+
+variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
+
+/-- **The coordinate map of the open cell commutes with base change** `R → S`: for the root groups
+of `G_S` it is the scalar extension of the coordinate map for `G`. -/
+@[simp]
+theorem baseChange_openCellCoordinateMap (s : S) (h : H) :
+    (D.baseChange S).openCellCoordinateMap f e (s ⊗ₜ[R] h) =
+      s • openCellRingMap R r m n S (D.openCellCoordinateMap f e h) := by
+  -- At every point `φ` of the cell of `G_S` both sides are the product of the same three points.
+  suffices key : ∀ (A : Type u) [CommRing A] [Algebra R A] [Algebra S A] [IsScalarTower R S A]
+      (φ : OpenCellRing S r m n →ₐ[S] A),
+      φ ((D.baseChange S).openCellCoordinateMap f e (s ⊗ₜ[R] h)) =
+        s • φ (openCellRingMap R r m n S (D.openCellCoordinateMap f e h)) from
+    key (OpenCellRing S r m n) (.id S _)
+  intro A _ _ _ _ φ
+  let φ' := (φ.restrictScalars R).comp (openCellRingMap R r m n S)
+  have hφ' x : φ' x = φ (openCellRingMap R r m n S x) := by simp [φ']
+  have hf k : φ' ((.X k ⊗ₜ 1) ⊗ₜ 1) = φ ((.X k ⊗ₜ 1) ⊗ₜ 1) := by
+    rw [hφ', openCellRingMap_tmul]
+    simp
+  have he k : φ' (1 ⊗ₜ .X k) = φ (1 ⊗ₜ .X k) := by
+    rw [hφ', Algebra.TensorProduct.one_def, openCellRingMap_tmul]
+    simp [Algebra.TensorProduct.one_def]
+  have ht : (T.baseChange S).coordinateMap.hom.mapDomain (toConv ((φ.comp
+      Algebra.TensorProduct.includeLeft).comp Algebra.TensorProduct.includeRight)) =
+      AlgHom.baseChangePointsMulEquiv (K := S) (T.coordinateMap.hom.mapDomain
+        (toConv ((φ'.comp Algebra.TensorProduct.includeLeft).comp
+          Algebra.TensorProduct.includeRight))) := by
+    ext x
+    have hx : φ' ((1 ⊗ₜ T.coordinateMap.hom x) ⊗ₜ 1) = _ :=
+      (hφ' _).trans (congrArg φ (openCellRingMap_tmul S _ _ _))
+    simp [hx, BialgHom.mapDomain_apply]
+  have h₁ := (D.baseChange S).toConv_comp_openCellCoordinateMap (f := f) (e := e) φ
+  have h₂ := D.toConv_comp_openCellCoordinateMap (f := f) (e := e) φ'
+  simp only [hf, he] at h₂
+  rw [ht, baseChange_rootProd, baseChange_rootProd, ← map_mul, ← map_mul, ← h₂] at h₁
+  simpa [hφ'] using congr(($h₁).ofConv (s ⊗ₜ h))
+
+end BaseChange
 
 /-! ### Points -/
 
