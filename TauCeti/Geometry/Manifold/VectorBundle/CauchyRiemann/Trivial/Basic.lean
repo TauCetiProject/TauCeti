@@ -230,17 +230,6 @@ theorem dbarFunction_sub {σ τ : M → F} {x : M} (hσ : MDifferentiableAt I �
     j.dbarFunction (σ - τ) x = j.dbarFunction σ x - j.dbarFunction τ x := by
   rw [sub_eq_add_neg, dbarFunction_add j hσ hτ.neg, dbarFunction_neg, sub_eq_add_neg]
 
-/-- The Leibniz rule for `∂bar` on functions: `∂bar (f σ) = f ∂bar σ + (∂bar f) ⊗ σ` for a complex
-valued function `f`, at a point where `f` and `σ` are differentiable. -/
-theorem dbarFunction_smul {f : M → ℂ} {σ : M → F} {x : M}
-    (hf : MDifferentiableAt I 𝓘(ℝ, ℂ) f x) (hσ : MDifferentiableAt I 𝓘(ℝ, F) σ x) :
-    j.dbarFunction (f • σ) x =
-      f x • j.dbarFunction σ x + (j.dbarFunction f x).smulRight (σ x) := by
-  rw [dbarFunction, dbarFunction, dbarFunction, mvfderiv_smul_algebra hf hσ, zeroOnePart_add,
-    zeroOnePart_complex_smul, add_right_inj]
-  ext v
-  simp only [zeroOnePart_apply, ContinuousLinearMap.smulRight_apply, add_smul, smul_assoc]
-
 /-- The Leibniz rule for `∂bar` and a continuous complex bilinear map `B`:
 `∂bar (B(f, g)) = B(∂bar f, g) + B(f, ∂bar g)`, at a point where `f` and `g` are differentiable. -/
 theorem dbarFunction_of_bilinear {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁]
@@ -256,6 +245,18 @@ theorem dbarFunction_of_bilinear {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [
     LinearMapClass.map_smul_of_tower B, LinearMapClass.map_smul_of_tower (B (f x))]
   simp only [map_add, map_smul, smul_apply, add_apply, smul_add]
   abel
+
+/-- The Leibniz rule for `∂bar` on functions: `∂bar (f σ) = f ∂bar σ + (∂bar f) ⊗ σ` for a complex
+valued function `f`, at a point where `f` and `σ` are differentiable. -/
+theorem dbarFunction_smul {f : M → ℂ} {σ : M → F} {x : M}
+    (hf : MDifferentiableAt I 𝓘(ℝ, ℂ) f x) (hσ : MDifferentiableAt I 𝓘(ℝ, F) σ x) :
+    j.dbarFunction (f • σ) x =
+      f x • j.dbarFunction σ x + (j.dbarFunction f x).smulRight (σ x) := by
+  ext v
+  have h := j.dbarFunction_of_bilinear (ContinuousLinearMap.lsmul ℂ ℂ) hf hσ v
+  simp only [ContinuousLinearMap.lsmul_apply] at h
+  rw [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, add_comm]
+  exact h
 
 /-- `∂bar` on functions is the `(0,1)`-part of the canonical connection of the trivial bundle. -/
 theorem dbarFunction_eq_zeroOnePart_trivial :
@@ -444,18 +445,6 @@ theorem contMDiffCovariantDerivativeOn_delFunction
       hσ)).congr fun y _ ↦ ?_
     rw [Pi.sub_apply, CovariantDerivative.trivial_apply, delFunction]
 
-/-- The Leibniz rule for `∂` on functions: `∂ (f σ) = f ∂ σ + (∂ f) ⊗ σ` for a complex valued
-function `f`, at a point where `f` and `σ` are differentiable. -/
-theorem delFunction_smul {f : M → ℂ} {σ : M → F} {x : M}
-    (hf : MDifferentiableAt I 𝓘(ℝ, ℂ) f x) (hσ : MDifferentiableAt I 𝓘(ℝ, F) σ x) :
-    j.delFunction (f • σ) x =
-      f x • j.delFunction σ x + (j.delFunction f x).smulRight (σ x) := by
-  ext v
-  rw [delFunction, sub_apply, mvfderiv_smul_algebra hf hσ, dbarFunction_smul j hf hσ]
-  simp only [delFunction, add_apply, sub_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
-    smul_sub, sub_smul]
-  abel
-
 /-- The Leibniz rule for `∂` and a continuous complex bilinear map `B`:
 `∂ (B(f, g)) = B(∂ f, g) + B(f, ∂ g)`, at a point where `f` and `g` are differentiable. -/
 theorem delFunction_of_bilinear {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁]
@@ -469,6 +458,18 @@ theorem delFunction_of_bilinear {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [N
     ContinuousLinearMap.coe_restrictScalars'] at hd
   simp only [delFunction, sub_apply, hd, dbarFunction_of_bilinear j B hf hg, map_sub]
   abel
+
+/-- The Leibniz rule for `∂` on functions: `∂ (f σ) = f ∂ σ + (∂ f) ⊗ σ` for a complex valued
+function `f`, at a point where `f` and `σ` are differentiable. -/
+theorem delFunction_smul {f : M → ℂ} {σ : M → F} {x : M}
+    (hf : MDifferentiableAt I 𝓘(ℝ, ℂ) f x) (hσ : MDifferentiableAt I 𝓘(ℝ, F) σ x) :
+    j.delFunction (f • σ) x =
+      f x • j.delFunction σ x + (j.delFunction f x).smulRight (σ x) := by
+  ext v
+  have h := j.delFunction_of_bilinear (ContinuousLinearMap.lsmul ℂ ℂ) hf hσ v
+  simp only [ContinuousLinearMap.lsmul_apply] at h
+  rw [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, add_comm]
+  exact h
 
 /-- Conjugation exchanges `∂` and `∂bar`: `∂ (conj f) = conj (∂bar f)` for a complex valued function
 `f`. -/

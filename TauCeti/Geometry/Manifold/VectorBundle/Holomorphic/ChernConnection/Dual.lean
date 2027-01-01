@@ -87,11 +87,17 @@ theorem _root_.MDifferentiableAt.chernConnection_dual_apply
         (fun _ ↦ real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) Complex.norm_I) φ x v (s x) =
       mvfderiv 𝓘(ℝ, E) (fun y ↦ (φ y (s y) : ℂ)) x v - φ x (chernConnection E F V
         (fun _ ↦ real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) Complex.norm_I) s x v) := by
-  -- The product rule for the inner product of `φ♯` and `s`, where `∇ (φ♯) = (∇ φ)♯`.
-  have h := (isChernConnection_chernConnection
-    (fun _ ↦ real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) Complex.norm_I)).mvfderiv_inner_complex
-      hφ.toDual_symm_bundle hs v
-  rw [← hφ.toDual_symm_chernConnection_dual v] at h
+  -- The product rule for the inner product of `φ♯` and `s`.
+  have h := (isChernConnection_chernConnection (V := fun y ↦ V y →L[ℂ] Trivial M ℂ y)
+      (fun _ ↦ real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) Complex.norm_I)).mvfderiv_inner_riesz
+    (isChernConnection_chernConnection
+      (fun _ ↦ real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) Complex.norm_I))
+    (ρ := fun y φ ↦ (InnerProductSpace.toDual ℂ (V y)).symm φ)
+    (.of_forall fun _ _ _ ↦ (StrongDual.inner_eq_inner_toDual_symm _ _).symm)
+    (InnerProductSpace.toDual ℂ (V x)).symm.surjective
+    (fun _ h ↦ h.toDual_symm_bundle) (fun φ s hφ hs v ↦ by
+      simpa only [InnerProductSpace.toDual_symm_apply] using hφ.dbarFunction_clm_apply hs v)
+    hφ hs v
   simp only [InnerProductSpace.toDual_symm_apply] at h
   -- `φ x` has values in the fibre of `Trivial M ℂ`, which is `ℂ` by definition, with the same
   -- addition.

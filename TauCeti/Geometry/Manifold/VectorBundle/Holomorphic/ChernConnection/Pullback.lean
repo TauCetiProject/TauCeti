@@ -10,12 +10,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.ChernConnection
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
-import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback
-import TauCeti.Geometry.Manifold.VectorBundle.Complexification
+import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ChernConnection.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Pullback.Curvature
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Pullback.Hom
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Pullback.Metric
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexLinear
 import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.Pullback
 
 /-!
@@ -67,43 +63,11 @@ holomorphic map `f`, the pullback of the Chern connection of a Hermitian holomor
 `f *ᵖ V`. -/
 theorem isChernConnection_pullback_chernConnection (hf : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) f) :
     IsChernConnection (ofComplexManifold E' N) (dbarSection E' F (V := (f : N → M) *ᵖ V))
-      ((chernConnection E F V hV).pullback (J := 𝓘(ℝ, E')) f) := by
-  have hfℝ (x) := (hf x).restrictScalars_modelWithCornersSelf ℝ
-  set cov := chernConnection E F V hV
-  have hc : IsChernConnection (ofComplexManifold E M) (dbarSection E F) cov :=
-    isChernConnection_chernConnection hV
-  set covf := cov.pullback (J := 𝓘(ℝ, E')) f
-  refine ⟨fun σ x hσ ↦ ?_, hc.isMetricCompatible.pullback hfℝ, fun σ x hσ ↦ ?_⟩
-  · -- The endomorphism `i` of `V` is parallel, so its pullback, the endomorphism `i` of `f *ᵖ V`,
-    -- is parallel. The fibre of `f *ᵖ V` at `y` is `V (f y)` by definition, with the same complex
-    -- structure, so `A y` below is definitionally `Complex.smulIEquiv (V (f y))`, the field which
-    -- `hom_pullback_eq_zero` shows to be parallel.
-    let A (y : N) := (Complex.smulIEquiv (((f : N → M) *ᵖ V) y)).toContinuousLinearMap
-    have hA : MDifferentiableAt 𝓘(ℝ, E') (𝓘(ℝ, E').prod 𝓘(ℝ, F →L[ℝ] F))
-        (fun y ↦ TotalSpace.mk' (F →L[ℝ] F)
-          (E := fun z ↦ ((f : N → M) *ᵖ V) z →L[ℝ] ((f : N → M) *ᵖ V) z) y (A y)) x :=
-      (contMDiff_smulIEquiv_bundle (n := 1)).mdifferentiableAt one_ne_zero
-    have hpar : covf.hom covf A x = 0 := cov.hom_pullback_eq_zero cov f (hfℝ x)
-      ((contMDiff_smulIEquiv_bundle (n := 1)).mdifferentiableAt one_ne_zero)
-      (cov.hom_smulIEquiv_eq_zero fun _ hs ↦ hc.apply_I_smul hs)
-    have hAσ : (fun y ↦ A y (σ y)) = Complex.I • σ :=
-      funext fun y ↦ Complex.smulIEquiv_apply (σ y)
-    ext v
-    rw [← hAσ, covf.covariantDerivative_clm_apply_of_hom_eq_zero covf hA hσ hpar v]
-    exact Complex.smulIEquiv_apply _
-  · -- The condition is tensorial and holds for the pulled back sections `s ∘ f`, which take all
-    -- values, so it holds for all sections.
-    obtain ⟨s, hs, hsf, hsx⟩ :=
-      Manifold.exists_mdifferentiableAt_sectionPullback_eq (F₀ := F) f (hfℝ x) (σ x)
-    simp only [sectionPullback_apply] at hsf
-    have hT := (isRealCauchyRiemannOperator_dbarSection (E := E') (F := F)
-      (V := (f : N → M) *ᵖ V)).tensorialAt_sub_zeroOnePart covf.isCovariantDerivativeOnUniv
-        (mem_univ x)
-    rw [eq_comm, ← sub_eq_zero, hT.pointwise hσ hsf hsx.symm, sub_eq_zero]
-    ext v
-    rw [(hf x).dbarSection_comp hs, ← hc.zeroOnePart_apply hs,
-      cov.pullback_apply_comp f (hfℝ x) hs, zeroOnePart_comp_mfderiv_apply_of_isPseudoholomorphicAt
-        (isPseudoholomorphicAt_ofComplexManifold_iff.2 (hf x))]
+      ((chernConnection E F V hV).pullback (J := 𝓘(ℝ, E')) f) :=
+  (isChernConnection_chernConnection hV).pullback
+    (isPseudoholomorphic_ofComplexManifold_iff.2 hf)
+    (isRealCauchyRiemannOperator_dbarSection (V := (f : N → M) *ᵖ V))
+    fun _ x hs v ↦ (hf x).dbarSection_comp hs v
 
 /-- **The Chern connection of a holomorphic pullback** is the pullback of the Chern connection, on
 the sections real differentiable at the point. -/
