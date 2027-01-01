@@ -9,8 +9,8 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Monoid
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
-public import TauCeti.RingTheory.Artinian.Finrank
 public import TauCeti.RingTheory.Localization.Annihilator
+import TauCeti.RingTheory.Artinian.Finrank
 
 /-!
 # The degree of a sum of relative effective Cartier divisors

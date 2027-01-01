@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Function.L1Space.VectorMeasure
 public import TauCeti.MeasureTheory.Function.MetricDerivative.StieltjesMeasure
+public import TauCeti.Topology.MetricSpace.Lipschitz.Extension
+public import TauCeti.Topology.MetricSpace.Lipschitz.ZeroAt
 
 /-!
 # Lipschitz curves and operators on `L¹` of an interval
@@ -18,8 +20,9 @@ increment formula
   `T 𝟙_(s, t] = f t - f s`  for `a ≤ s ≤ t ≤ b`,
 
 and the operator norm `‖T‖` is the least Lipschitz constant of `f`. With the normalization
-`f a = 0` this is a bijection between bounded operators on `L¹(a, b)` and Lipschitz curves on
-`[a, b]` vanishing at `a`, isometric for the least Lipschitz constant. The scalars of `L¹` may be
+`f a = 0` this is an isometric linear isomorphism `TauCeti.LipschitzZeroAt.incrementEquiv` from the
+Banach space `TauCeti.LipschitzZeroAt` of Lipschitz curves on `[a, b]` vanishing at `a`, normed by
+the least Lipschitz constant, onto the bounded operators on `L¹(a, b)`. The scalars of `L¹` may be
 any nontrivially normed field which is a normed `ℝ`-algebra acting compatibly on `X`, such as
 `ℝ` or `ℂ`.
 
@@ -46,6 +49,10 @@ any nontrivially normed field which is a normed `ℝ`-algebra acting compatibly 
 * `ContinuousLinearMap.lipschitzWith_apply_indicatorConstLp_Ioc` and
   `ContinuousLinearMap.eq_incrementCLM`: every bounded operator on `L¹(a, b)` is the increment
   operator of its primitive, which is Lipschitz with constant `‖T‖`.
+* `TauCeti.LipschitzZeroAt.incrementEquiv`: the isometric isomorphism between the Lipschitz curves
+  on `[a, b]` vanishing at `a` and the bounded operators on `L¹(a, b)`.
+* `TauCeti.LipschitzZeroAt.incrementEquiv_eq_incrementCLM`: the operator of a normalized curve is
+  the increment operator of its extension to the line by its values at the endpoints.
 
 ## References
 
@@ -228,3 +235,79 @@ theorem eq_incrementCLM (T : Lp 𝕜 1 (volume.restrict (Ioc a b)) →L[𝕜] X)
     T.apply_indicatorConstLp_Ioc_eq_sub ht.1
 
 end ContinuousLinearMap
+
+namespace TauCeti.LipschitzZeroAt
+
+variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAddCommGroup X]
+  [NormedSpace ℝ X] [NormedSpace 𝕜 X] [IsScalarTower ℝ 𝕜 X] [CompleteSpace X] {a b : ℝ}
+
+/-- The increment operator of the constant extension has the norm of the curve. -/
+private theorem nnnorm_incrementCLM_IccExtend {x₀ : Icc a b} (f : LipschitzZeroAt x₀ X)
+    (hab : a ≤ b) :
+    ‖(f.lipschitzWith.IccExtend hab).lipschitzOnWith.incrementCLM 𝕜 hab‖₊ = ‖f‖₊ := by
+  refine le_antisymm (LipschitzOnWith.nnnorm_incrementCLM_le _ hab) (nnnorm_le_iff.2 fun s t ↦ ?_)
+  simpa [Subtype.edist_eq] using
+    (f.lipschitzWith.IccExtend hab).lipschitzOnWith.lipschitzOnWith_nnnorm_incrementCLM (𝕜 := 𝕜) hab
+      s.property t.property
+
+variable (𝕜) in
+/-- **Lipschitz curves and operators on `L¹`.** The Lipschitz curves `f` on `[a, b]` with
+`f a = 0`, normed by their least Lipschitz constant, are isometrically isomorphic to the bounded
+operators from `L¹(a, b)` to `X`. The operator of `f` sends `𝟙_(s, t]` to `f t - f s`
+(`TauCeti.LipschitzZeroAt.incrementEquiv_indicatorConstLp_Ioc`), and the curve of `T` is
+`t ↦ T 𝟙_(a, t]` (`TauCeti.LipschitzZeroAt.incrementEquiv_symm_apply`). -/
+def incrementEquiv (hab : a ≤ b) :
+    LipschitzZeroAt (⟨a, left_mem_Icc.2 hab⟩ : Icc a b) X ≃ₗᵢ[𝕜]
+      (Lp 𝕜 1 (volume.restrict (Ioc a b)) →L[𝕜] X) where
+  toFun f := (f.lipschitzWith.IccExtend hab).lipschitzOnWith.incrementCLM 𝕜 hab
+  map_add' f g := by
+    refine ((LipschitzOnWith.eq_incrementCLM_iff _ hab).2 fun s hs t ht ↦ ?_).symm
+    simp only [_root_.add_apply, LipschitzOnWith.incrementCLM_indicatorConstLp_Ioc _ hab hs ht,
+      IccExtend, Function.comp_apply]
+    abel
+  map_smul' c f := by
+    refine ((LipschitzOnWith.eq_incrementCLM_iff _ hab).2 fun s hs t ht ↦ ?_).symm
+    simp [LipschitzOnWith.incrementCLM_indicatorConstLp_Ioc _ hab hs ht, IccExtend, smul_sub]
+  invFun T :=
+    { toFun := fun t ↦ T (indicatorConstLp 1 measurableSet_Ioc
+        (measure_ne_top (volume.restrict (Ioc a b)) (Ioc a (t : ℝ))) 1)
+      exists_lipschitzWith' :=
+        ⟨‖T‖₊, T.lipschitzWith_apply_indicatorConstLp_Ioc.restrict (Icc a b)⟩
+      map_base' := by simp }
+  left_inv f := by
+    ext t
+    simp [LipschitzOnWith.incrementCLM_indicatorConstLp_Ioc _ hab (left_mem_Icc.2 hab) t.property]
+  right_inv T := by
+    refine ((LipschitzOnWith.eq_incrementCLM_iff _ hab).2 fun s hs t ht ↦ ?_).symm
+    have ht' : t ∈ Icc a b := ⟨hs.1.trans ht.1, ht.2⟩
+    simp [IccExtend_of_mem _ _ hs, IccExtend_of_mem _ _ ht',
+      T.apply_indicatorConstLp_Ioc_eq_sub ht.1]
+  norm_map' f := congrArg NNReal.toReal (f.nnnorm_incrementCLM_IccExtend hab)
+
+/-- The operator of a Lipschitz curve on `[a, b]` vanishing at `a` is the increment operator of the
+extension of the curve to the line by its values at the endpoints. -/
+theorem incrementEquiv_eq_incrementCLM (hab : a ≤ b)
+    (f : LipschitzZeroAt (⟨a, left_mem_Icc.2 hab⟩ : Icc a b) X) :
+    incrementEquiv 𝕜 hab f = (f.lipschitzWith.IccExtend hab).lipschitzOnWith.incrementCLM 𝕜 hab :=
+  (rfl)
+
+/-- The operator of a Lipschitz curve `f` on `[a, b]` with `f a = 0` sends the indicator of
+`(s, t]` to `f t - f s`, for `s ≤ t` in `[a, b]`. -/
+@[simp]
+theorem incrementEquiv_indicatorConstLp_Ioc (hab : a ≤ b)
+    (f : LipschitzZeroAt (⟨a, left_mem_Icc.2 hab⟩ : Icc a b) X) {s t : Icc a b} (hst : s ≤ t) :
+    incrementEquiv 𝕜 hab f (indicatorConstLp 1 measurableSet_Ioc
+      (measure_ne_top (volume.restrict (Ioc a b)) (Ioc (s : ℝ) t)) 1) = f t - f s := by
+  rw [incrementEquiv_eq_incrementCLM,
+    LipschitzOnWith.incrementCLM_indicatorConstLp_Ioc _ hab s.property ⟨hst, t.property.2⟩,
+    IccExtend_val, IccExtend_val]
+
+/-- The curve of a bounded operator `T` on `L¹(a, b)` is its primitive `t ↦ T 𝟙_(a, t]`. -/
+@[simp]
+theorem incrementEquiv_symm_apply (hab : a ≤ b)
+    (T : Lp 𝕜 1 (volume.restrict (Ioc a b)) →L[𝕜] X) (t : Icc a b) :
+    (incrementEquiv 𝕜 hab).symm T t = T (indicatorConstLp 1 measurableSet_Ioc
+      (measure_ne_top (volume.restrict (Ioc a b)) (Ioc a (t : ℝ))) 1) :=
+  (rfl)
+
+end TauCeti.LipschitzZeroAt

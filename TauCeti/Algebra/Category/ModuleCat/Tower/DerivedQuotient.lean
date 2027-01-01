@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Injective
 public import TauCeti.Algebra.Category.ModuleCat.Tower.ConeToConst
 public import TauCeti.Algebra.Category.ModuleCat.Tower.SeqSMul
+public import TauCeti.Algebra.Homology.DerivedCategory.MappingCone.Functor
 
 /-!
 # The tower of derived quotients by products of scalars
@@ -21,7 +22,8 @@ squares commute strictly, so the tower is a complex of towers of modules
 `K ←a₀ K ←a₁ K ← ⋯` to the constant tower on `K` given by the `Pₙ`, a case of the general
 construction `TauCeti.ModuleTower.coneToConst`. It preserves quasi-isomorphisms
 in `K` and induces a functor `D(A) ⥤ D(ℕᵒᵖ ⥤ ModuleCat A)`
-(`TauCeti.ModuleTower.derivedQuotientTower`), to which the derived limit `Rlim` applies.
+(`TauCeti.ModuleTower.derivedQuotientTower`), a case of
+`CategoryTheory.NatTrans.derivedMappingCone`, to which the derived limit `Rlim` applies.
 
 The maps `K ⟶ K / Pₙ` are compatible with the transitions, so they define a natural map
 `M ⟶ Rlim (M / Pₙ)` in `D(A)` (`TauCeti.ModuleTower.toDerivedLimitQuotientTower`). Its composite
@@ -242,27 +244,18 @@ section Derived
 variable {A : Type u} [CommRing A] (a : ℕ → A)
   [HasDerivedCategory.{w} (ModuleTower.{v} A)] [HasDerivedCategory.{w'} (ModuleCat.{v} A)]
 
-omit [HasDerivedCategory.{w'} (ModuleCat.{v} A)] in
-/-- The tower of derived quotients inverts quasi-isomorphisms after localization. -/
-theorem quasiIso_isInvertedBy_quotientTowerComplex_comp_Q :
-    (HomologicalComplex.quasiIso (ModuleCat.{v} A) (ComplexShape.up ℤ)).IsInvertedBy
-      (quotientTowerComplex a ⋙ DerivedCategory.Q) := fun _ _ f hf ↦ by
-  have : QuasiIso f := hf
-  dsimp only [Functor.comp_map]
-  infer_instance
-
 /-- The functor `D(A) ⥤ D(ℕᵒᵖ ⥤ ModuleCat A)` sending `M` to the tower of its derived quotients
-`M / (a₀ ⋯ aₙ₋₁)`, induced by `TauCeti.ModuleTower.quotientTowerComplex`. -/
-def derivedQuotientTower :
+`M / (a₀ ⋯ aₙ₋₁)`: the derived mapping cone of the multiplications by `a₀ ⋯ aₙ₋₁`, from the tower
+`M ←a₀ M ←a₁ M ← ⋯` to the constant tower. -/
+abbrev derivedQuotientTower :
     DerivedCategory (ModuleCat.{v} A) ⥤ DerivedCategory (ModuleTower.{v} A) :=
-  Localization.lift _ (quasiIso_isInvertedBy_quotientTowerComplex_comp_Q a)
-    (DerivedCategory.Q (C := ModuleCat.{v} A))
+  (seqSMulToConst a).derivedMappingCone
 
 /-- On a complex `K`, the tower of derived quotients is computed by the mapping cones of the
 `a₀ ⋯ aₙ₋₁ : K ⟶ K`. -/
-def derivedQuotientTowerFactors :
+abbrev derivedQuotientTowerFactors :
     DerivedCategory.Q ⋙ derivedQuotientTower a ≅ quotientTowerComplex a ⋙ DerivedCategory.Q :=
-  Localization.fac _ (quasiIso_isInvertedBy_quotientTowerComplex_comp_Q a) _
+  (seqSMulToConst a).derivedMappingConeFactors
 
 /-- On a complex `K`, the derived limit of the derived quotients is computed by the homotopy limit
 of the mapping cones of the `a₀ ⋯ aₙ₋₁ : K ⟶ K`. -/

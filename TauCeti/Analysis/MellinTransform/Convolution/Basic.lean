@@ -50,6 +50,8 @@ carried by `[0, ∞)`, it turns the multiplicative convolution `μ ∗ₘ ν` of
   in logarithmic coordinates, without measurability, convergence or completeness hypotheses.
 * `TauCeti.mellinConv_exp_neg_eq_convolution`: in logarithmic coordinates `x = e^{-u}` the Mellin
   convolution is an ordinary convolution, with no integrability hypothesis.
+* `TauCeti.mellinConv_exp_eq_integral`: the Mellin convolution at `e^s` as an integral over
+  the real line.
 * `TauCeti.mellinConv_comm_of_pos`: `mellinConv f g x = mellinConv g f x` for `x > 0`, with no
   integrability hypothesis.
 * `TauCeti.mellinConv_const_mul_left`, `TauCeti.mellinConv_const_mul_right`: scalar homogeneity in
@@ -191,6 +193,18 @@ theorem mellinConv_exp_neg_eq_convolution (f g : ℝ → ℂ) (u : ℝ) :
   rw [ContinuousLinearMap.mul_apply', Complex.real_smul]
   push_cast
   ring
+
+/-- For complex functions `f` and `g` and real `s`, the Mellin convolution at `e^s` is
+`∫_ℝ f(e^v) g(e^{s-v}) dv`, with no integrability hypothesis. -/
+theorem mellinConv_exp_eq_integral (f g : ℝ → ℂ) (s : ℝ) :
+    mellinConv f g (Real.exp s) = ∫ v : ℝ, f (Real.exp v) * g (Real.exp (s - v)) := by
+  have h := mellinConv_exp_neg_eq_convolution f g (-s)
+  rw [neg_neg] at h
+  rw [h, convolution_def]
+  simp only [ContinuousLinearMap.mul_apply']
+  rw [← integral_neg_eq_self (fun v : ℝ ↦ f (Real.exp v) * g (Real.exp (s - v)))]
+  refine integral_congr_ae (Eventually.of_forall fun v ↦ ?_)
+  simp [sub_eq_add_neg, add_comm]
 
 /-- Mellin convolution is commutative at positive arguments, with no integrability hypothesis. -/
 theorem mellinConv_comm_of_pos (f g : ℝ → ℂ) {x : ℝ} (hx : 0 < x) :

@@ -436,6 +436,12 @@ def almostZero : CategoryTheory.ObjectProperty (ModuleCat.{v} V) := fun M ↦ S.
 theorem almostZero_iff (M : ModuleCat.{v} V) : S.almostZero M ↔ S.IsAlmostZero M :=
   Iff.rfl
 
+/-- The almost zero modules are precisely the modules annihilated by `S.ideal`. -/
+theorem almostZero_eq_isTorsionBySet :
+    (S.almostZero : CategoryTheory.ObjectProperty (ModuleCat.{v} V)) =
+      fun M : ModuleCat.{v} V ↦ Module.IsTorsionBySet V M (S.ideal : Set V) :=
+  funext fun M ↦ propext ((S.almostZero_iff M).trans isAlmostZero_iff_isTorsionBySet)
+
 instance : S.almostZero.IsClosedUnderIsomorphisms :=
   ⟨fun e h ↦ (e.toLinearEquiv.isAlmostZero_iff S).mp h⟩
 
