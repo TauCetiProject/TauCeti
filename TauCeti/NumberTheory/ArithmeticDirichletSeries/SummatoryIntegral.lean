@@ -10,6 +10,7 @@ public import TauCeti.Order.Northcott.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Measure.Restrict.Basic
 import TauCeti.Order.Northcott.Countable
 
 /-!
@@ -56,12 +57,6 @@ namespace TauCeti
 
 variable {ι : Type*} (N : ι → ℕ) [Northcott N] {a : ℝ}
 
-/-- On `(a, ∞)` the ray `[r, ∞)` is, up to a null set, the ray `(max a r, ∞)`. -/
-private theorem restrict_Ioi_restrict_Ici (a r : ℝ) :
-    (volume.restrict (Ioi a)).restrict (Ici r) = volume.restrict (Ioi (max a r)) := by
-  rw [Measure.restrict_restrict measurableSet_Ici, inter_comm, ← Ioi_inter_Ioi]
-  exact Measure.restrict_congr_set ((Filter.EventuallyEqSet.refl _ _).inter Ioi_ae_eq_Ici.symm)
-
 /-- **Tonelli for summatory functions.** For a kernel `k` and a weight `w` with values in `ℝ≥0∞`,
 the integral of `k t * summatory N w t` over `(a, ∞)` is the sum over the indices `i` of the
 integral of `k` over `(max a (N i), ∞)`, times `w i`. -/
@@ -77,9 +72,9 @@ theorem lintegral_mul_summatory {k : ℝ → ℝ≥0∞}
       (indicator_of_mem (mem_Ici.mpr ((mem_normLE N).mp hi)) fun t ↦ k t * w i).symm
   simp_rw [hsum]
   rw [lintegral_tsum fun i ↦ (aemeasurable_indicator_iff measurableSet_Ici).mpr
-    (restrict_Ioi_restrict_Ici a (N i) ▸ (hk i).mul_const (w i))]
+    (Measure.restrict_Ioi_restrict_Ici volume a (N i) ▸ (hk i).mul_const (w i))]
   exact tsum_congr fun i ↦ by
-    rw [lintegral_indicator measurableSet_Ici, restrict_Ioi_restrict_Ici,
+    rw [lintegral_indicator measurableSet_Ici, Measure.restrict_Ioi_restrict_Ici,
       lintegral_mul_const'' _ (hk i)]
 
 /-! ### Kernels with values in a normed ring -/
@@ -107,7 +102,7 @@ omit [Northcott N] in
 private theorem integrableOn_summatoryRay {i : ι} (hk : IntegrableOn k (Ioi (max a (N i))))
     (w : ι → E) : IntegrableOn (summatoryRay N k w i) (Ioi a) := by
   rw [IntegrableOn, summatoryRay, integrable_indicator_iff measurableSet_Ici, IntegrableOn,
-    restrict_Ioi_restrict_Ici]
+    Measure.restrict_Ioi_restrict_Ici]
   exact hk.smul_const _
 
 omit [Northcott N] in
@@ -117,7 +112,7 @@ private theorem summable_integral_norm_summatoryRay
     Summable fun i ↦ ∫ t in Ioi a, ‖summatoryRay N k w i t‖ := by
   refine .of_nonneg_of_le (fun i ↦ integral_nonneg fun t ↦ norm_nonneg _) (fun i ↦ ?_) h
   simp_rw [summatoryRay, norm_indicator_eq_indicator_norm]
-  rw [integral_indicator measurableSet_Ici, restrict_Ioi_restrict_Ici, ← integral_mul_const]
+  rw [integral_indicator measurableSet_Ici, Measure.restrict_Ioi_restrict_Ici, ← integral_mul_const]
   exact integral_mono ((hk i).smul_const _).norm ((hk i).norm.mul_const _) fun t ↦ norm_smul_le _ _
 
 /-- If `k` is integrable on each ray `(max a (N i), ∞)` and the integrals of `‖k‖` over these rays,
@@ -146,7 +141,7 @@ theorem hasSum_integral_Ioi_smul {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGr
     (fun i ↦ integrableOn_summatoryRay N (hk i) w) (summable_integral_norm_summatoryRay N hk h)
   simp_rw [(hasSum_summatoryRay N k w _).tsum_eq] at key
   refine key.congr_fun fun i ↦ ?_
-  rw [summatoryRay, integral_indicator measurableSet_Ici, restrict_Ioi_restrict_Ici,
+  rw [summatoryRay, integral_indicator measurableSet_Ici, Measure.restrict_Ioi_restrict_Ici,
     integral_smul_const]
 
 /-- Under the hypotheses of `TauCeti.integrableOn_smul_summatory`, the integral of the norm of

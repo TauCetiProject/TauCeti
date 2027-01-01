@@ -56,7 +56,7 @@ theorem setIntegral_Ioc_summatoryStieltjes_eq_sub_sub_integral {𝕜 : Type*} [R
       g b * summatory N w b - g a * summatory N w a -
         ∫ t in Ioc a b, deriv g t * summatory N w t := by
   have hcast (x : ℝ) : ((summatory N w x : ℝ) : 𝕜) = summatory N (fun i ↦ (w i : 𝕜)) x :=
-    summatory_map N (algebraMap ℝ 𝕜) w x
+    map_summatory N (algebraMap ℝ 𝕜) w x
   simp only [setIntegral_Ioc_summatoryStieltjes N hw g hab, RCLike.real_smul_eq_coe_mul, hcast]
   exact summatory_mul_eq_sub_sub_integral_mul N _ hab hg_diff hg_int
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Almost-everywhere vanishing outside the topological support
@@ -19,7 +20,9 @@ The file also records that almost every point under `μ.restrict s` belongs to `
 or not `s` is measurable, the total mass of a rescaled restriction, and that normalized
 restrictions to sets of positive mass, scaled by the smallest mass over their number, sum to at
 most the measure. On a linear order, a property of almost every point of `[a, ∞)` holds almost
-everywhere on `Ι a b` for `a ≤ b`, the form of hypothesis that interval integrals use.
+everywhere on `Ι a b` for `a ≤ b`, the form of hypothesis that interval integrals use. Also on a
+linear order, restricting a measure with null singletons to `(a, ∞)` and then to `[b, ∞)` restricts
+it to `(max a b, ∞)`.
 
 ## Main results
 
@@ -33,6 +36,8 @@ everywhere on `Ι a b` for `a ≤ b`, the form of hypothesis that interval integ
   `f =ᵐ[μ.restrict sᶜ] 0`.
 * `MeasureTheory.ae_uIoc_of_ae_restrict_Ici`: a property of almost every point of `[a, ∞)` holds
   for almost every point of `Ι a b` when `a ≤ b`.
+* `MeasureTheory.Measure.restrict_Ioi_restrict_Ici`: for a measure with null singletons,
+  `(μ.restrict (Ioi a)).restrict (Ici b) = μ.restrict (Ioi (max a b))`.
 -/
 
 public section
@@ -66,6 +71,20 @@ theorem ae_uIoc_of_ae_restrict_Ici {α : Type*} [MeasurableSpace α] [LinearOrde
   (ae_imp_of_ae_restrict h).mono fun _ hx hxab ↦ hx (uIoc_of_le hab ▸ hxab).1.le
 
 namespace Measure
+
+/-- On a linear order, restricting a measure with null singletons to `(a, ∞)` and then to `[b, ∞)`
+restricts it to `(max a b, ∞)`. The rays need not be measurable. -/
+theorem restrict_Ioi_restrict_Ici {α : Type*} [LinearOrder α] {_ : MeasurableSpace α}
+    (μ : Measure α) [NullSingletonClass μ] (a b : α) :
+    (μ.restrict (Ioi a)).restrict (Ici b) = μ.restrict (Ioi (max a b)) := by
+  rcases le_or_gt b a with h | h
+  · rw [max_eq_left h]
+    refine le_antisymm restrict_le_self (le_iff.2 fun s hs ↦ ?_)
+    rw [restrict_apply hs, restrict_apply hs]
+    have hsub : s ∩ Ioi a ⊆ s ∩ Ici b ∩ Ioi a := fun x hx ↦ ⟨⟨hx.1, h.trans hx.2.le⟩, hx.2⟩
+    exact (measure_mono hsub).trans (le_restrict_apply _ _)
+  · rw [max_eq_right h.le, restrict_restrict_of_subset (Ici_subset_Ioi.2 h),
+      restrict_Ioi_eq_restrict_Ici]
 
 /-- The total mass of the restriction to `A` of a measure, rescaled by `s`. -/
 theorem smul_restrict_univ {α : Type*} [MeasurableSpace α] (s : ℝ≥0∞) (μ : Measure α)

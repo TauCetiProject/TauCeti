@@ -10,7 +10,6 @@ public import Mathlib.CategoryTheory.Presentable.IsCardinalFiltered
 public import TauCeti.Order.Northcott.Comparison
 public import TauCeti.Order.Northcott.Prod
 
-import Mathlib.Data.Set.Countable
 import Mathlib.Logic.Encodable.Basic
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Order.Lattice.Nat

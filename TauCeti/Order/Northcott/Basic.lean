@@ -160,7 +160,7 @@ theorem summatory_congr {M : Type*} [AddCommMonoid M] {w₁ w₂ : ι → M} {x 
   exact Finset.sum_congr rfl h
 
 /-- An additive homomorphism commutes with summatory functions. -/
-theorem summatory_map {F M P : Type*} [AddCommMonoid M] [AddCommMonoid P] [FunLike F M P]
+theorem map_summatory {F M P : Type*} [AddCommMonoid M] [AddCommMonoid P] [FunLike F M P]
     [AddMonoidHomClass F M P] (φ : F) (w : ι → M) (x : ℝ) :
     φ (summatory N w x) = summatory N (fun i ↦ φ (w i)) x := by
   rw [summatory_apply, summatory_apply, map_sum]
@@ -189,7 +189,7 @@ theorem summatory_sub {M : Type*} [SubtractionCommMonoid M] (w₁ w₂ : ι → 
 theorem summatory_const_mul {R : Type*} [NonUnitalNonAssocSemiring R] (c : R) (w : ι → R)
     (x : ℝ) :
     summatory N (fun i ↦ c * w i) x = c * summatory N w x :=
-  (summatory_map N (AddMonoidHom.mulLeft c) w x).symm
+  (map_summatory N (AddMonoidHom.mulLeft c) w x).symm
 
 /-- At a uniform lower-bound cutoff, twisting a weight by a function of its `N`-value multiplies
 the summatory function by the value of the twist at that cutoff. -/
