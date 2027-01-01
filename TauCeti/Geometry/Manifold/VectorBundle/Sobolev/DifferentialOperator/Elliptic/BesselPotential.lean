@@ -225,6 +225,17 @@ theorem exists_besselPotentialOfContMDiffSection_eq [CompactSpace M]
     (by simpa using congrArg (B.besselPotentialToDistribution t p) hu)
   exact ⟨v, A.besselPotentialToDistribution_injective (by simp [hv]), hDv⟩
 
+/-- Smoothness of solutions in the form of the regularity hypothesis of the comparison lemmas in
+`TauCeti/Analysis/Fredholm/Regularity.lean`: an element of `H^{s,p}` sent by `D` to a smooth
+section is a smooth section. -/
+private theorem forall_exists_besselPotentialOfContMDiffSection_eq [CompactSpace M]
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (h : t + m ≤ s) :
+    ∀ u f, A.besselPotentialDifferentialOperatorCLM B hp hp_top hD h u =
+      B.besselPotentialOfContMDiffSection t hp hp_top f →
+        ∃ v, A.besselPotentialOfContMDiffSection s hp hp_top v = u :=
+  fun _ _ hu ↦ (hDe.exists_besselPotentialOfContMDiffSection_eq A B hp hp_top h hu).imp
+    fun _ ↦ And.left
+
 /-- **The elliptic estimate for the operator on `H^{s,p}`.** Let `1 < p < ∞`. For an elliptic
 operator `D` of order at most `m` and `r ≤ s = t + m`,
 `‖u‖_{H^{s,p}} ≤ C (‖D u‖_{H^{t,p}} + ‖u‖_{H^{r,p}})`. -/
@@ -277,9 +288,8 @@ theorem ker_besselPotentialDifferentialOperatorCLM [CompactSpace M]
   (LinearMap.map_ker_eq_ker_of_regularity
     (f := (A.besselPotentialDifferentialOperatorCLM B hp hp_top hD h).toLinearMap)
     (j := B.besselPotentialOfContMDiffSection t hp hp_top) (fun u ↦ by simp)
-    (B.besselPotentialOfContMDiffSection_injective t hp hp_top) fun _ _ hu ↦
-      (hDe.exists_besselPotentialOfContMDiffSection_eq A B hp hp_top h hu).imp
-        fun _ ↦ And.left).symm
+    (B.besselPotentialOfContMDiffSection_injective t hp hp_top)
+    (forall_exists_besselPotentialOfContMDiffSection_eq A B hDe hp hp_top h)).symm
 
 /-- **The elliptic estimate transverse to the kernel.** Let `1 < p < ∞`, let `D` be an elliptic
 operator of order at most `m` and let `j` be a continuous linear map on `H^{s,p}`, `s = t + m`,
@@ -338,8 +348,7 @@ theorem isCompl_range_besselPotentialDifferentialOperatorCLM_map (hDe : IsSectio
     (hDe.isClosed_range_besselPotentialDifferentialOperatorCLM A B hp hp_top h) (fun u ↦ by simp)
     (B.besselPotentialOfContMDiffSection_injective t hp hp_top)
     (B.denseRange_besselPotentialOfContMDiffSection t hp hp_top)
-    (fun _ _ hu ↦ (hDe.exists_besselPotentialOfContMDiffSection_eq A B hp hp_top h.le hu).imp
-      fun _ ↦ And.left) hK
+    (forall_exists_besselPotentialOfContMDiffSection_eq A B hDe hp hp_top h.le) hK
 
 /-- **Elliptic operators are Fredholm on the spaces `H^{s,p}`**, as operators
 `H^{t + m,p}(V) → H^{t,p}(W)`, for `1 < p < ∞` and every real `t`. No measure, metric or formal
@@ -352,11 +361,9 @@ theorem isFredholm_besselPotentialDifferentialOperatorCLM (hDe : IsSectionEllipt
   exact .of_regularity_of_isClosed_range (T' := D)
     (i := A.besselPotentialOfContMDiffSection s hp hp_top)
     (hDe.isClosed_range_besselPotentialDifferentialOperatorCLM A B hp hp_top h) (fun u ↦ by simp)
-    (A.besselPotentialOfContMDiffSection_injective s hp hp_top)
     (B.besselPotentialOfContMDiffSection_injective t hp hp_top)
     (B.denseRange_besselPotentialOfContMDiffSection t hp hp_top)
-    fun _ _ hu ↦ (hDe.exists_besselPotentialOfContMDiffSection_eq A B hp hp_top h.le hu).imp
-      fun _ ↦ And.left
+    (forall_exists_besselPotentialOfContMDiffSection_eq A B hDe hp hp_top h.le)
 
 /-- The kernel of an elliptic operator on `H^{s,p}` has the dimension of its kernel on smooth
 sections. -/
@@ -367,9 +374,8 @@ theorem finrank_ker_besselPotentialDifferentialOperatorCLM (hDe : IsSectionEllip
   exact (LinearMap.kerEquivOfRegularity
     (f := (A.besselPotentialDifferentialOperatorCLM B hp hp_top hD h).toLinearMap)
     (fun u ↦ by simp) (A.besselPotentialOfContMDiffSection_injective s hp hp_top)
-    (B.besselPotentialOfContMDiffSection_injective t hp hp_top) fun _ _ hu ↦
-      (hDe.exists_besselPotentialOfContMDiffSection_eq A B hp hp_top h hu).imp
-        fun _ ↦ And.left).finrank_eq.symm
+    (B.besselPotentialOfContMDiffSection_injective t hp hp_top)
+    (forall_exists_besselPotentialOfContMDiffSection_eq A B hDe hp hp_top h)).finrank_eq.symm
 
 /-- The cokernel of an elliptic operator `D : H^{t + m,p}(V) → H^{t,p}(W)` has the dimension of its
 cokernel on smooth sections. -/
@@ -385,8 +391,7 @@ theorem finrank_quotient_range_besselPotentialDifferentialOperatorCLM
       B.besselPotentialOfContMDiffSection t hp hp_top (D u) := by simp
   exact (LinearMap.cokerEquivOfRegularity hcomm
     (B.besselPotentialOfContMDiffSection_injective t hp hp_top)
-    (fun _ _ hu ↦ (hDe.exists_besselPotentialOfContMDiffSection_eq A B hp hp_top h.le hu).imp
-      fun _ ↦ And.left)
+    (forall_exists_besselPotentialOfContMDiffSection_eq A B hDe hp hp_top h.le)
     (ContinuousLinearMap.range_sup_range_eq_top_of_isClosed_range hcomm
       (B.denseRange_besselPotentialOfContMDiffSection t hp hp_top)
       (hDe.isClosed_range_besselPotentialDifferentialOperatorCLM A B hp hp_top h))).finrank_eq.symm
@@ -399,20 +404,9 @@ partitions. -/
 theorem index_besselPotentialDifferentialOperatorCLM_eq_index (hDe : IsSectionElliptic ⟨D, hD⟩)
     (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (h : t + m = s) :
     (A.besselPotentialDifferentialOperatorCLM B hp hp_top hD h.le).index = D.index := by
-  have := finiteDimensional_coker hD hDe
-  have hcomm (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯) :
-      A.besselPotentialDifferentialOperatorCLM B hp hp_top hD h.le
-        (A.besselPotentialOfContMDiffSection s hp hp_top u) =
-      B.besselPotentialOfContMDiffSection t hp hp_top (D u) := by simp
-  rw [ContinuousLinearMap.index_def]
-  exact (LinearMap.index_eq_of_regularity hcomm
-    (A.besselPotentialOfContMDiffSection_injective s hp hp_top)
-    (B.besselPotentialOfContMDiffSection_injective t hp hp_top)
-    (fun _ _ hu ↦ (hDe.exists_besselPotentialOfContMDiffSection_eq A B hp hp_top h.le hu).imp
-      fun _ ↦ And.left)
-    (ContinuousLinearMap.range_sup_range_eq_top_of_isClosed_range hcomm
-      (B.denseRange_besselPotentialOfContMDiffSection t hp hp_top)
-      (hDe.isClosed_range_besselPotentialDifferentialOperatorCLM A B hp hp_top h))).symm
+  rw [ContinuousLinearMap.index_eq_finrank_sub, LinearMap.index_eq_finrank_sub,
+    hDe.finrank_ker_besselPotentialDifferentialOperatorCLM A B hp hp_top h.le,
+    hDe.finrank_quotient_range_besselPotentialDifferentialOperatorCLM A B hp hp_top h]
 
 /-- **Lower-order perturbations do not change the index.** Let `1 < p < ∞`. If `D` is elliptic of
 order at most `m` and `D'` differs from `D` by an operator of order `k < m`, then `D'` and `D` have

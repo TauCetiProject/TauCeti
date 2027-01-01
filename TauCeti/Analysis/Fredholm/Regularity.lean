@@ -187,7 +187,7 @@ theorem IsFredholm.of_regularity (hT : IsFredholm T)
 
 /-- **Fredholm property from another regularity level.** Let `T` be an operator with closed range
 between real or complex Banach spaces and `T (i x) = j (T' x)` for a linear map `T'` with
-finite-dimensional kernel and cokernel, with `i` and `j` injective, `j` of dense range, and
+finite-dimensional kernel and cokernel, with `j` injective of dense range, and
 `T x = j y` only when `x` is in the range of `i`. Then `T` is Fredholm. No topology on the spaces of
 `T'` is involved: for an elliptic operator `T'` may be its action on smooth sections. -/
 theorem IsFredholm.of_regularity_of_isClosed_range {E F E' F' : Type*} [NormedAddCommGroup E]
@@ -196,10 +196,10 @@ theorem IsFredholm.of_regularity_of_isClosed_range {E F E' F' : Type*} [NormedAd
     {T' : E' →ₗ[𝕜] F'} {i : E' →ₗ[𝕜] E} {j : F' →ₗ[𝕜] F} [FiniteDimensional 𝕜 (LinearMap.ker T')]
     [FiniteDimensional 𝕜 (F' ⧸ LinearMap.range T')]
     (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F)) (hcomm : ∀ x, T (i x) = j (T' x))
-    (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
+    (hj : Function.Injective j) (hjd : DenseRange j)
     (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) : IsFredholm T := by
   exact .of_finite_ker_coker T
-    (LinearMap.kerEquivOfRegularity (f := (T : E →ₗ[𝕜] F)) hcomm hi hj hreg).finiteDimensional
+    (LinearMap.map_ker_eq_ker_of_regularity (f := (T : E →ₗ[𝕜] F)) hcomm hj hreg ▸ inferInstance)
     (LinearMap.cokerEquivOfRegularity (f := (T : E →ₗ[𝕜] F)) hcomm hj hreg
       (range_sup_range_eq_top_of_isClosed_range hcomm hjd hT)).finiteDimensional
 

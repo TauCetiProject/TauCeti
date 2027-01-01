@@ -471,7 +471,7 @@ theorem isFredholm_sobolevDifferentialOperatorCLM (hDe : IsSectionElliptic ⟨D,
   have := finiteDimensional_coker hD hDe
   exact .of_regularity_of_isClosed_range (T' := D) (i := A.ofContMDiffSection s)
     (hDe.isClosed_range_sobolevDifferentialOperatorCLM A B h) (fun u ↦ by simp)
-    (A.ofContMDiffSection_injective s) (B.ofContMDiffSection_injective t)
+    (B.ofContMDiffSection_injective t)
     (B.denseRange_ofContMDiffSection t)
     fun _ _ hu ↦ (hDe.exists_ofContMDiffSection_eq A B h.le hu).imp fun _ ↦ And.left
 

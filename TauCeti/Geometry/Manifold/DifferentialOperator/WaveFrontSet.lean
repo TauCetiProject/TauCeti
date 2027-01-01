@@ -70,8 +70,10 @@ function whose coefficient along a basis vector `bᵢ` of the model fibre of `W`
 differential operator on `C^∞(E)`
 (`OpenPartialHomeomorph.sectionChartCompression_mem_differentialOperators`), so the Euclidean
 statements
-`Distribution.exists_forall_apply_eq_and_isMicrolocallySmoothAt_of_mem_differentialOperators` and
-`Distribution.exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators`
+`Distribution.exists_forall_apply_eq_and_isMicrolocallySmoothAt_of_mem_differentialOperators`,
+`Distribution.exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators` and,
+for local `H^{s,p}` regularity,
+`Distribution.exists_forall_apply_eq_and_isLocallyMemSobolevAt_of_mem_differentialOperators`
 apply to every term (`TauCeti.BundleTest.chartComponent_localOperatorDualCLM_apply`).
 
 If `σ(P)(ξ)` is surjective, choose vectors `v k` of the model fibre of `V` such that `σ(P)(ξ)`

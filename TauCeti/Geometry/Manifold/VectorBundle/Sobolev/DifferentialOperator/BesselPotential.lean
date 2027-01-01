@@ -209,6 +209,7 @@ theorem besselPotentialDifferentialOperatorCLM_besselPotentialExponentInclusion 
   B.besselPotentialToDistribution_injective (by simp)
 
 /-- For `p = 2`, the action on `H^{s,2}` is the action on the Sobolev space `H^s`. -/
+@[simp]
 theorem besselPotentialSpaceTwoEquivSobolevSpace_besselPotentialDifferentialOperatorCLM
     (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
       Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) (h : t + m ≤ s) (u : A.besselPotentialSpace s 2) :
