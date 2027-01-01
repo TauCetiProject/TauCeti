@@ -16,7 +16,7 @@ import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Loop
 Let `W` be a space with basepoint `w₀` and `u : W → ℝ≥0` a continuous function vanishing exactly at
 `w₀`. The James map `J W → Ωᴹ(ΣW)` attached to `u`, restricted to the stage `J_r W` of the
 word-length filtration and followed by the comparison of Moore loops with loops, is a map
-`j_r : J_r W → Ω(ΣW)` (`TauCeti.JamesReducedProduct.filtrationLoopMap`). For a natural number `n`
+`j_r : J_r W → Ω(ΣW)` (`TauCeti.JamesReducedProduct.filtrationJamesMap`). For a natural number `n`
 let `ΣW → P` be the Postnikov section which keeps the homotopy groups of `ΣW` up to dimension
 `n + 1` and kills the others (`TauCeti.killHomotopyGroups (n + 2)`). This file studies the homotopy
 fibre of
@@ -55,19 +55,19 @@ covers as in this file. Land, Mathew, Meier and Tamme use the looped stages `Ω(
 
 ## Main declarations
 
-* `TauCeti.JamesReducedProduct.filtrationLoopMap`,
+* `TauCeti.JamesReducedProduct.filtrationJamesMap`,
   `TauCeti.JamesReducedProduct.filtrationPostnikovMap`: the maps `J_r W → Ω(ΣW)` and
   `J_r W → Ω P`.
 * `TauCeti.JamesReducedProduct.FiltrationConnectedCover`: the space `J_r W⟨n⟩`, with its projection
   `TauCeti.JamesReducedProduct.filtrationConnectedCoverProj` and the maps
   `TauCeti.JamesReducedProduct.filtrationConnectedCoverMap` between the stages.
-* `TauCeti.JamesReducedProduct.filtrationConnectedCoverLoopMap`: the map
+* `TauCeti.JamesReducedProduct.filtrationConnectedCoverJamesMap`: the map
   `J_r W⟨n⟩ → Ω(ΣW⟨n + 1⟩)`.
 * `TauCeti.JamesReducedProduct.subsingleton_homotopyGroup_filtrationConnectedCover`,
   `TauCeti.JamesReducedProduct.bijective_homotopyGroupMap_filtrationConnectedCoverProj`: the
   homotopy groups of `J_r W⟨n⟩`.
-* `TauCeti.JamesReducedProduct.isNConnected_filtrationConnectedCoverLoopMap`,
-  `TauCeti.JamesReducedProduct.isNConnected_loopMap_filtrationConnectedCoverLoopMap`: the
+* `TauCeti.JamesReducedProduct.isNConnected_filtrationConnectedCoverJamesMap`,
+  `TauCeti.JamesReducedProduct.isNConnected_loopMap_filtrationConnectedCoverJamesMap`: the
   connectivity of `J_r W⟨n⟩ → Ω(ΣW⟨n + 1⟩)` and of its loop map.
 
 ## References
@@ -103,25 +103,25 @@ variable {W : Type u} [TopologicalSpace W] {w₀ : W} (u : C(W, ℝ≥0)) (hu : 
 
 /-- The restriction `J_r W → Ω(ΣW)` of the James map to the `r`-th stage of the word-length
 filtration, with values in the loops parametrized by the unit interval. -/
-def filtrationLoopMap (r : ℕ) :
+def filtrationJamesMap (r : ℕ) :
     C(filtration W w₀ r, Ω (ReducedSuspension W w₀) ReducedSuspension.basepoint) :=
   (MooreLoopSpace.homotopyEquivPath _).toFun.comp
     ((jamesMap u hu).toContinuousMap.comp (.subtypeVal (filtration W w₀ r)))
 
 @[simp]
-theorem filtrationLoopMap_apply {r : ℕ} (w : filtration W w₀ r) :
-    filtrationLoopMap u hu r w = (jamesMap u hu w.val).toPath :=
+theorem filtrationJamesMap_apply {r : ℕ} (w : filtration W w₀ r) :
+    filtrationJamesMap u hu r w = (jamesMap u hu w.val).toPath :=
   MooreLoopSpace.homotopyEquivPath_apply _
 
 /-- The map `J_r W → Ω(ΣW)` sends the empty word to the constant loop. -/
-theorem filtrationLoopMap_one (r : ℕ) :
-    filtrationLoopMap u hu r ⟨1, one_mem_filtration r⟩ = Path.refl _ := by
-  rw [filtrationLoopMap_apply, map_one, MooreLoopSpace.toPath_one]
+theorem filtrationJamesMap_one (r : ℕ) :
+    filtrationJamesMap u hu r ⟨1, one_mem_filtration r⟩ = Path.refl _ := by
+  rw [filtrationJamesMap_apply, map_one, MooreLoopSpace.toPath_one]
 
 /-- The maps `J_r W → Ω(ΣW)` are compatible with the inclusions of the stages. -/
-theorem filtrationLoopMap_comp_inclusion {r s : ℕ} (h : r ≤ s) :
-    (filtrationLoopMap u hu s).comp (.inclusion (filtration_monotone h)) =
-      filtrationLoopMap u hu r := (rfl)
+theorem filtrationJamesMap_comp_inclusion {r s : ℕ} (h : r ≤ s) :
+    (filtrationJamesMap u hu s).comp (.inclusion (filtration_monotone h)) =
+      filtrationJamesMap u hu r := (rfl)
 
 /-- The map `J_r W → Ω(ΣW) → Ω P`, where `P` is the Postnikov section of `ΣW` which keeps the
 homotopy groups up to dimension `n + 1`. -/
@@ -131,19 +131,20 @@ def filtrationPostnikovMap (r : ℕ) :
         ReducedSuspension.basepoint)
         (killHomotopyGroupsIncl (n + 2) _ _ ReducedSuspension.basepoint)) :=
   ((killHomotopyGroupsIncl (n + 2) (TopCat.of (ReducedSuspension W w₀))
-    ReducedSuspension.basepoint).hom.loopMap rfl).comp (filtrationLoopMap u hu r)
+    ReducedSuspension.basepoint).hom.loopMap rfl).comp (filtrationJamesMap u hu r)
 
 @[simp]
 theorem filtrationPostnikovMap_apply_apply {r : ℕ} (w : filtration W w₀ r) (t : I) :
     filtrationPostnikovMap u hu n r w t =
       killHomotopyGroupsIncl (n + 2) (TopCat.of (ReducedSuspension W w₀)) _
-        (filtrationLoopMap u hu r w t) :=
+        (filtrationJamesMap u hu r w t) :=
   ContinuousMap.loopMap_apply _ _ _ _
 
 /-- The map `J_r W → Ω P` sends the empty word to the constant loop. -/
+@[simp]
 theorem filtrationPostnikovMap_one (r : ℕ) :
     filtrationPostnikovMap u hu n r ⟨1, one_mem_filtration r⟩ = Path.refl _ := by
-  rw [filtrationPostnikovMap, ContinuousMap.comp_apply, filtrationLoopMap_one,
+  rw [filtrationPostnikovMap, ContinuousMap.comp_apply, filtrationJamesMap_one,
     ContinuousMap.loopMap_refl]
 
 /-- The maps `J_r W → Ω P` are compatible with the inclusions of the stages. -/
@@ -195,6 +196,7 @@ theorem filtrationConnectedCoverMap_val {r s : ℕ} (h : r ≤ s)
   MappingPathFiber.map_val _ _ _ _ z
 
 /-- The map `J_r W⟨n⟩ → J_s W⟨n⟩` lies over the inclusion `J_r W → J_s W`. -/
+@[simp]
 theorem proj_comp_filtrationConnectedCoverMap {r s : ℕ} (h : r ≤ s) :
     (filtrationConnectedCoverProj u hu n s).comp (filtrationConnectedCoverMap u hu n h) =
       (ContinuousMap.inclusion (filtration_monotone h)).comp
@@ -223,65 +225,65 @@ theorem filtrationConnectedCoverMap_basepoint {r s : ℕ} (h : r ≤ s) :
 the map of homotopy fibres over `Ω P` induced by `J_r W → Ω(ΣW)`, followed by the identification
 `TauCeti.MappingPathFiber.loopHomeomorph` of the homotopy fibre of `Ω(ΣW) → Ω P` with the loop space
 of the homotopy fibre of `ΣW → P`. -/
-def filtrationConnectedCoverLoopMap (r : ℕ) :
+def filtrationConnectedCoverJamesMap (r : ℕ) :
     C(FiltrationConnectedCover u hu n r,
       Ω (nConnectedCover (n + 1) (TopCat.of (ReducedSuspension W w₀)) ReducedSuspension.basepoint)
         (nConnectedCoverBasepoint (n + 1) _ _)) :=
   (MappingPathFiber.loopHomeomorph _ rfl
     (TopCat.Hom.homotopyFiberBasepoint_val _ _)).symm.toContinuousMap.comp
-    (MappingPathFiber.map (filtrationLoopMap u hu r) (.id _) (ContinuousMap.id_comp _) rfl)
+    (MappingPathFiber.map (filtrationJamesMap u hu r) (.id _) (ContinuousMap.id_comp _) rfl)
 
 /-- The source point of the image of `(w, γ)` at time `t` is the point `j_r w t` of `ΣW`. -/
 @[simp]
-theorem filtrationConnectedCoverLoopMap_apply_val_fst {r : ℕ}
+theorem filtrationConnectedCoverJamesMap_apply_val_fst {r : ℕ}
     (z : FiltrationConnectedCover u hu n r) (t : I) :
-    (filtrationConnectedCoverLoopMap u hu n r z t).val.1 = filtrationLoopMap u hu r z.val.1 t :=
+    (filtrationConnectedCoverJamesMap u hu n r z t).val.1 = filtrationJamesMap u hu r z.val.1 t :=
   (MappingPathFiber.loopHomeomorph_symm_apply_val_fst _ _ _ _ t).trans
     (congrArg (fun q : Ω _ _ × C(I, Ω _ _) ↦ q.1 t) (MappingPathFiber.map_val _ _ _ _ z))
 
 /-- The path of the image of `(w, γ)` at time `t` is `s ↦ γ s t`. -/
 @[simp]
-theorem filtrationConnectedCoverLoopMap_apply_val_snd {r : ℕ}
+theorem filtrationConnectedCoverJamesMap_apply_val_snd {r : ℕ}
     (z : FiltrationConnectedCover u hu n r) (s t : I) :
-    (filtrationConnectedCoverLoopMap u hu n r z t).val.2 s = z.val.2 s t :=
+    (filtrationConnectedCoverJamesMap u hu n r z t).val.2 s = z.val.2 s t :=
   (MappingPathFiber.loopHomeomorph_symm_apply_val_snd_apply _ _ _ _ s t).trans
     (congrArg (fun q : Ω _ _ × C(I, Ω _ _) ↦ q.2 s t) (MappingPathFiber.map_val _ _ _ _ z))
 
 /-- The maps `J_r W⟨n⟩ → Ω(ΣW⟨n + 1⟩)` are compatible with the maps between the stages. -/
-theorem filtrationConnectedCoverLoopMap_comp_map {r s : ℕ} (h : r ≤ s) :
-    (filtrationConnectedCoverLoopMap u hu n s).comp (filtrationConnectedCoverMap u hu n h) =
-      filtrationConnectedCoverLoopMap u hu n r := by
+theorem filtrationConnectedCoverJamesMap_comp_map {r s : ℕ} (h : r ≤ s) :
+    (filtrationConnectedCoverJamesMap u hu n s).comp (filtrationConnectedCoverMap u hu n h) =
+      filtrationConnectedCoverJamesMap u hu n r := by
   refine ContinuousMap.ext fun z ↦ Path.ext (funext fun t ↦ Subtype.ext (Prod.ext ?_
     (ContinuousMap.ext fun q ↦ ?_)))
-  · rw [ContinuousMap.comp_apply, filtrationConnectedCoverLoopMap_apply_val_fst,
-      filtrationConnectedCoverLoopMap_apply_val_fst, filtrationConnectedCoverMap_val]
-    exact congrArg (· t) (DFunLike.congr_fun (filtrationLoopMap_comp_inclusion u hu h) z.val.1)
-  · rw [ContinuousMap.comp_apply, filtrationConnectedCoverLoopMap_apply_val_snd,
-      filtrationConnectedCoverLoopMap_apply_val_snd, filtrationConnectedCoverMap_val]
+  · rw [ContinuousMap.comp_apply, filtrationConnectedCoverJamesMap_apply_val_fst,
+      filtrationConnectedCoverJamesMap_apply_val_fst, filtrationConnectedCoverMap_val]
+    exact congrArg (· t) (DFunLike.congr_fun (filtrationJamesMap_comp_inclusion u hu h) z.val.1)
+  · rw [ContinuousMap.comp_apply, filtrationConnectedCoverJamesMap_apply_val_snd,
+      filtrationConnectedCoverJamesMap_apply_val_snd, filtrationConnectedCoverMap_val]
 
 /-- The map `J_r W⟨n⟩ → Ω(ΣW⟨n + 1⟩)` lifts `J_r W → Ω(ΣW)` along the projections of the connected
 covers. -/
-theorem loopMap_proj_comp_filtrationConnectedCoverLoopMap (r : ℕ) :
+theorem loopMap_proj_comp_filtrationConnectedCoverJamesMap (r : ℕ) :
     ((nConnectedCoverProj (n + 1) _ _).hom.loopMap
       (nConnectedCoverProj_nConnectedCoverBasepoint (n + 1) _ _)).comp
-        (filtrationConnectedCoverLoopMap u hu n r) =
-      (filtrationLoopMap u hu r).comp (filtrationConnectedCoverProj u hu n r) := by
+        (filtrationConnectedCoverJamesMap u hu n r) =
+      (filtrationJamesMap u hu r).comp (filtrationConnectedCoverProj u hu n r) := by
   refine ContinuousMap.ext fun z ↦ Path.ext (funext fun t ↦ ?_)
   rw [ContinuousMap.comp_apply, ContinuousMap.comp_apply, ContinuousMap.loopMap_apply,
     MappingPathFiber.proj_apply]
   exact (TopCat.Hom.homotopyFiberProj_apply _ _ _).trans
-    (filtrationConnectedCoverLoopMap_apply_val_fst u hu n z t)
+    (filtrationConnectedCoverJamesMap_apply_val_fst u hu n z t)
 
 /-- The map `J_r W⟨n⟩ → Ω(ΣW⟨n + 1⟩)` sends the base point to the constant loop. -/
 @[simp]
-theorem filtrationConnectedCoverLoopMap_basepoint (r : ℕ) :
-    filtrationConnectedCoverLoopMap u hu n r (filtrationConnectedCoverBasepoint u hu n r) =
+theorem filtrationConnectedCoverJamesMap_basepoint (r : ℕ) :
+    filtrationConnectedCoverJamesMap u hu n r (filtrationConnectedCoverBasepoint u hu n r) =
       Path.refl _ := by
   refine Path.ext (funext fun t ↦ Subtype.ext (Prod.ext ?_ (ContinuousMap.ext fun q ↦ ?_)))
-  · rw [filtrationConnectedCoverLoopMap_apply_val_fst, filtrationConnectedCoverBasepoint_val,
-      filtrationLoopMap_one]
+  · rw [filtrationConnectedCoverJamesMap_apply_val_fst, filtrationConnectedCoverBasepoint_val,
+      filtrationJamesMap_one]
     simp
-  · rw [filtrationConnectedCoverLoopMap_apply_val_snd, filtrationConnectedCoverBasepoint_val]
+  · rw [filtrationConnectedCoverJamesMap_apply_val_snd, filtrationConnectedCoverBasepoint_val]
     simp
 
 end Defs
@@ -299,15 +301,15 @@ include hc
 the basepoint have dimension at least `c ≥ 1`, then `J_r W → Ω(ΣW)` is `((r + 1) c - 1)`-connected.
 This is `TauCeti.JamesReducedProduct.isNConnected_jamesMap_comp_subtypeVal` for loops parametrized
 by the unit interval. -/
-theorem isNConnected_filtrationLoopMap (hc₁ : 1 ≤ c) (r : ℕ) :
-    (filtrationLoopMap u hu r).IsNConnected ((r + 1) * c - 1) :=
+theorem isNConnected_filtrationJamesMap (hc₁ : 1 ≤ c) (r : ℕ) :
+    (filtrationJamesMap u hu r).IsNConnected ((r + 1) * c - 1) :=
   (MooreLoopSpace.homotopyEquivPath _).isWeakHomotopyEquivalence.isNConnected_comp_iff.2
     (isNConnected_jamesMap_comp_subtypeVal u hu hc hc₁ r)
 
 /-- The map `J_r W → Ω P` is `m`-connected when `m ≤ n + 1` and `m + 1 ≤ (r + 1) c`. -/
 theorem isNConnected_filtrationPostnikovMap {n r m : ℕ} (hm : m ≤ n + 1)
     (hr : m + 1 ≤ (r + 1) * c) : (filtrationPostnikovMap u hu n r).IsNConnected m :=
-  have h := isNConnected_filtrationLoopMap u hu hc
+  have h := isNConnected_filtrationJamesMap u hu hc
     (Nat.pos_of_mul_pos_left (a := r + 1) (by omega)) r
   (((isNConnected_killHomotopyGroupsIncl (n + 2) (TopCat.of (ReducedSuspension W w₀))
     ReducedSuspension.basepoint).loopMap rfl).mono hm).comp (h.mono (by omega))
@@ -331,8 +333,8 @@ theorem subsingleton_homotopyGroup_filtrationConnectedCover {n r k : ℕ} (hk : 
 
 /-- **The connected covers of the stages approximate `Ω(ΣW⟨n + 1⟩)`**: the map
 `J_r W⟨n⟩ → Ω(ΣW⟨n + 1⟩)` is `((r + 1) c - 1)`-connected, for every `n` and `r`. -/
-theorem isNConnected_filtrationConnectedCoverLoopMap (n r : ℕ) :
-    (filtrationConnectedCoverLoopMap u hu n r).IsNConnected ((r + 1) * c - 1) := by
+theorem isNConnected_filtrationConnectedCoverJamesMap (n r : ℕ) :
+    (filtrationConnectedCoverJamesMap u hu n r).IsNConnected ((r + 1) * c - 1) := by
   rcases c.eq_zero_or_pos with rfl | hc₁
   · -- The assertion is surjectivity on path components, and the target is path-connected.
     have := (pathConnectedSpace_loopSpace_iff_subsingleton_pi1 _).2
@@ -343,18 +345,18 @@ theorem isNConnected_filtrationConnectedCoverLoopMap (n r : ℕ) :
       fun k hk ↦ absurd hk k.not_lt_zero, fun k hk z ↦ ?_⟩
     obtain rfl := Nat.le_zero.1 hk
     have := (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (N := Fin 0)
-      (filtrationConnectedCoverLoopMap u hu n r z)).1 this
+      (filtrationConnectedCoverJamesMap u hu n r z)).1 this
     exact Function.surjective_to_subsingleton _
   · exact (Homeomorph.isWeakHomotopyEquivalence _).isNConnected_comp_iff.2
-      ((isNConnected_filtrationLoopMap u hu hc hc₁ r).mappingPathFiberMap _ _)
+      ((isNConnected_filtrationJamesMap u hu hc hc₁ r).mappingPathFiberMap _ _)
 
 /-- **The looped connected covers of the stages approximate `Ω²(ΣW⟨n + 1⟩)`**: the loop map
 `Ω(J_r W⟨n⟩) → Ω²(ΣW⟨n + 1⟩)` is `((r + 1) c - 2)`-connected as soon as `(r + 1) c ≥ 2`. -/
-theorem isNConnected_loopMap_filtrationConnectedCoverLoopMap (n : ℕ) {r : ℕ}
+theorem isNConnected_loopMap_filtrationConnectedCoverJamesMap (n : ℕ) {r : ℕ}
     (hr : 2 ≤ (r + 1) * c) :
-    ((filtrationConnectedCoverLoopMap u hu n r).loopMap
-      (filtrationConnectedCoverLoopMap_basepoint u hu n r)).IsNConnected ((r + 1) * c - 2) := by
-  have h := isNConnected_filtrationConnectedCoverLoopMap u hu hc n r
+    ((filtrationConnectedCoverJamesMap u hu n r).loopMap
+      (filtrationConnectedCoverJamesMap_basepoint u hu n r)).IsNConnected ((r + 1) * c - 2) := by
+  have h := isNConnected_filtrationConnectedCoverJamesMap u hu hc n r
   rw [show (r + 1) * c - 1 = (r + 1) * c - 2 + 1 by omega] at h
   exact h.loopMap _
 
@@ -376,9 +378,9 @@ end Connectivity
 
 /-- **The space `J_r W⟨n⟩` has the homotopy groups of `J_r W` above dimension `n`**: the projection
 `J_r W⟨n⟩ → J_r W` induces a bijection on `π_k` for every `k > n`, at every point. Here `W` is any
-completely regular Hausdorff space, for instance a Hausdorff CW complex. -/
+Hausdorff space, for instance a Hausdorff CW complex. -/
 theorem bijective_homotopyGroupMap_filtrationConnectedCoverProj {W : Type u} [TopologicalSpace W]
-    [T35Space W] {w₀ : W} (u : C(W, ℝ≥0)) (hu : ∀ w, u w = 0 ↔ w = w₀) {n r k : ℕ} (hk : n < k)
+    [T2Space W] {w₀ : W} (u : C(W, ℝ≥0)) (hu : ∀ w, u w = 0 ↔ w = w₀) {n r k : ℕ} (hk : n < k)
     (z : FiltrationConnectedCover u hu n r) {w : filtration W w₀ r}
     (hz : filtrationConnectedCoverProj u hu n r z = w) :
     Function.Bijective
@@ -420,20 +422,20 @@ theorem subsingleton_homotopyGroup_filtrationConnectedCover_sphere {n r k : ℕ}
 
 /-- The map `J_r Sᵈ⟨n⟩ → Ω(ΣSᵈ⟨n + 1⟩)` is `((r + 1) d - 1)`-connected. For `S²` it is
 `(2 r + 1)`-connected. -/
-theorem isNConnected_filtrationConnectedCoverLoopMap_sphere (n r : ℕ) :
-    (filtrationConnectedCoverLoopMap u hu n r).IsNConnected ((r + 1) * d - 1) := by
+theorem isNConnected_filtrationConnectedCoverJamesMap_sphere (n r : ℕ) :
+    (filtrationConnectedCoverJamesMap u hu n r).IsNConnected ((r + 1) * d - 1) := by
   let _ := sphereSpaceCWComplex h
-  exact isNConnected_filtrationConnectedCoverLoopMap u hu
+  exact isNConnected_filtrationConnectedCoverJamesMap u hu
     (fun _ _ ↦ le_of_spherePolePoint_notMem_openCell h) n r
 
 /-- For `(r + 1) d ≥ 2` the loop map `Ω(J_r Sᵈ⟨n⟩) → Ω²(ΣSᵈ⟨n + 1⟩)` is
 `((r + 1) d - 2)`-connected. For `S²` it is `2 r`-connected. -/
-theorem isNConnected_loopMap_filtrationConnectedCoverLoopMap_sphere (n : ℕ) {r : ℕ}
+theorem isNConnected_loopMap_filtrationConnectedCoverJamesMap_sphere (n : ℕ) {r : ℕ}
     (hr : 2 ≤ (r + 1) * d) :
-    ((filtrationConnectedCoverLoopMap u hu n r).loopMap
-      (filtrationConnectedCoverLoopMap_basepoint u hu n r)).IsNConnected ((r + 1) * d - 2) := by
+    ((filtrationConnectedCoverJamesMap u hu n r).loopMap
+      (filtrationConnectedCoverJamesMap_basepoint u hu n r)).IsNConnected ((r + 1) * d - 2) := by
   let _ := sphereSpaceCWComplex h
-  exact isNConnected_loopMap_filtrationConnectedCoverLoopMap u hu
+  exact isNConnected_loopMap_filtrationConnectedCoverJamesMap u hu
     (fun _ _ ↦ le_of_spherePolePoint_notMem_openCell h) n hr
 
 end Sphere

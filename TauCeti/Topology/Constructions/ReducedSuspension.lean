@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Separation.CompletelyRegular
 public import Mathlib.Topology.Subpath
 public import TauCeti.Topology.Category.TopPair
 public import TauCeti.Topology.Category.TopPair.Quotient
@@ -55,8 +54,8 @@ image of the collapsed locus. Write `[x, s]` for the image of `(x, s)`
   (`TauCeti.JamesReducedProduct.toPath_jamesMap_letter`).
 * Every point `[x, s]` lies on the meridian through `x`, so the reduced suspension of any pointed
   space is path connected.
-* The reduced suspension of a completely regular `T₁` space is Hausdorff
-  (`TauCeti.ReducedSuspension.instT2Space`); this covers metric spaces and Hausdorff CW complexes.
+* The reduced suspension of a Hausdorff space is Hausdorff
+  (`TauCeti.ReducedSuspension.instT2Space`).
 
 ## References
 
@@ -253,40 +252,54 @@ end Lift
 
 section Separation
 
-variable [T35Space X]
+variable [T2Space X]
 
-/-- A point `[p]` of the reduced suspension of a completely regular `T₁` space, with `p` off the
-collapsed locus, is separated from every other point `[q]` by a continuous real function: the
-descent of a function on the cylinder equal to `1` at `p` and vanishing on the locus and at `q`. -/
-private theorem exists_continuousMap_ne {p q : X × I} (hp : p ∉ reducedSuspensionLocus X x₀)
-    (hpq : (mk p : ReducedSuspension X x₀) ≠ mk q) :
-    ∃ f : C(ReducedSuspension X x₀, ℝ), f (mk p) ≠ f (mk q) := by
-  have hK : IsClosed (reducedSuspensionLocus X x₀ ∪ {q}) :=
-    isClosed_reducedSuspensionLocus.union isClosed_singleton
-  have hpK : p ∉ reducedSuspensionLocus X x₀ ∪ {q} := by
-    rintro (h | rfl)
-    exacts [hp h, hpq rfl]
-  obtain ⟨g, hg, hgp, hgK⟩ := CompletelyRegularSpace.completely_regular p _ hK hpK
-  let φ : C(X × I, ℝ) := ⟨fun z ↦ 1 - (g z : ℝ), by fun_prop⟩
-  have hφ (z) (hz : z ∈ reducedSuspensionLocus X x₀ ∪ {q}) : φ z = 0 := by
-    simp [φ, hgK hz]
-  refine ⟨lift φ 0 fun z hz ↦ hφ z (.inl hz), ?_⟩
-  rw [lift_mk, lift_mk, hφ q (.inr rfl)]
-  simp [φ, hgp]
+/-- A point `[p]` of the reduced suspension of a Hausdorff space, with `p` off the collapsed locus,
+and every other point `[q]` have disjoint neighbourhoods: the images of disjoint open subsets of the
+cylinder, one containing `p` and the other containing both the locus and `q`. -/
+private theorem separatedNhds_mk {p q : X × I} (hp : p ∉ reducedSuspensionLocus X x₀)
+    (hpq : p ≠ q) :
+    SeparatedNhds {(mk p : ReducedSuspension X x₀)} {mk q} := by
+  simp only [mem_reducedSuspensionLocus, not_or] at hp
+  -- Separate `p` from `{x₀} × I` and from `X × {0, 1}` in the two factors of the cylinder.
+  have h₁ : SeparatedNhds {p} (Prod.fst ⁻¹' {x₀}) :=
+    ((SeparatedNhds.of_finite (Set.finite_singleton p.1) (Set.finite_singleton x₀)
+      (by simpa using hp.1)).preimage continuous_fst).mono (by simp) subset_rfl
+  have h₂ : SeparatedNhds {p} (Prod.snd ⁻¹' {0, 1}) :=
+    ((SeparatedNhds.of_finite (Set.finite_singleton p.2) (Set.toFinite {0, 1})
+      (by simpa using hp.2)).preimage continuous_snd).mono (by simp) subset_rfl
+  have h₃ : SeparatedNhds {p} {q} :=
+    .of_finite (Set.finite_singleton p) (Set.finite_singleton q) (by simpa using hpq)
+  obtain ⟨U, V, hU, hV, hpU, hqV, hUV⟩ := (h₁.union_right h₂).union_right h₃
+  have hLV : reducedSuspensionLocus X x₀ ⊆ V := fun z hz ↦ hqV (.inl hz)
+  have hUL {z} (hz : z ∈ U) : z ∉ reducedSuspensionLocus X x₀ :=
+    fun h ↦ Set.disjoint_left.1 hUV hz (hLV h)
+  -- Both open sets are unions of fibres of the projection, so their images are open.
+  have hU' : mk (x₀ := x₀) ⁻¹' (mk '' U) = U :=
+    (Set.subset_preimage_image _ _).antisymm' fun z ⟨w, hw, hwz⟩ ↦
+      (mk_eq_mk_iff.1 hwz).elim (· ▸ hw) fun h ↦ absurd h.1 (hUL hw)
+  have hV' : mk (x₀ := x₀) ⁻¹' (mk '' V) = V :=
+    (Set.subset_preimage_image _ _).antisymm' fun z ⟨w, hw, hwz⟩ ↦
+      (mk_eq_mk_iff.1 hwz).elim (· ▸ hw) fun h ↦ hLV h.2
+  refine ⟨mk '' U, mk '' V, isQuotientMap_mk.isOpen_preimage.1 (hU'.symm ▸ hU),
+    isQuotientMap_mk.isOpen_preimage.1 (hV'.symm ▸ hV),
+    Set.singleton_subset_iff.2 ⟨p, hpU rfl, rfl⟩,
+    Set.singleton_subset_iff.2 ⟨q, hqV (.inr rfl), rfl⟩, Set.disjoint_left.2 ?_⟩
+  rintro _ ⟨z, hz, rfl⟩ hzV
+  exact Set.disjoint_left.1 hUV hz (hV'.subset hzV)
 
-/-- The reduced suspension of a completely regular `T₁` space, for instance of a metric space or of
-a Hausdorff CW complex, is Hausdorff. -/
+/-- The reduced suspension of a Hausdorff space is Hausdorff. -/
 instance instT2Space : T2Space (ReducedSuspension X x₀) where
   t2 a b hab := by
     obtain ⟨p, rfl⟩ := mk_surjective a
     obtain ⟨q, rfl⟩ := mk_surjective b
+    have hpq : p ≠ q := fun h ↦ hab (congrArg mk h)
+    simp only [← Set.singleton_subset_iff]
     by_cases hp : p ∈ reducedSuspensionLocus X x₀
     · -- Not both points lie in the collapsed locus, which is sent to the basepoint.
       have hq : q ∉ reducedSuspensionLocus X x₀ := fun hq ↦ hab (mk_eq_mk_iff.2 (.inr ⟨hp, hq⟩))
-      obtain ⟨f, hf⟩ := exists_continuousMap_ne hq (Ne.symm hab)
-      exact separated_by_continuous f.continuous (Ne.symm hf)
-    · obtain ⟨f, hf⟩ := exists_continuousMap_ne hp hab
-      exact separated_by_continuous f.continuous hf
+      exact (separatedNhds_mk hq hpq.symm).symm
+    · exact separatedNhds_mk hp hpq
 
 end Separation
 
