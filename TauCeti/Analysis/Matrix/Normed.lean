@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Topology.Instances.Matrix
+import Mathlib.Analysis.Analytic.Composition
 import Mathlib.Analysis.Analytic.Linear
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Topology.UniformSpace.Matrix
@@ -70,6 +71,8 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
   functions to matrices with the topology of the `L∞` operator norm.
 * `Matrix.analyticAt_apply_apply`: each entry of a matrix is an analytic function of the matrix, for
   the `L∞` operator norm.
+* `AnalyticAt.comp_matrix_of`: pulling back a function on matrices along `Matrix.of` preserves
+  analyticity, for the `L∞` operator norm.
 * `Matrix.norm_mul_apply_le_of_le`: entrywise bounds on a matrix product.
 * `Matrix.norm_mul_le_card_mul_norm`, `Matrix.norm_mul_le_two_mul_norm`: entrywise norm bounds on
   products, with a factor given by the inner dimension.
@@ -383,6 +386,20 @@ theorem analyticAt_apply_apply {𝕜 F m n : Type*} [NontriviallyNormedField �
     (M : Matrix m n F) : AnalyticAt 𝕜 (fun N : Matrix m n F ↦ N i j) M :=
   (((ContinuousLinearMap.proj (R := 𝕜) j).comp (ContinuousLinearMap.proj i)).comp
     (ofContinuousLinearEquiv 𝕜).symm.toContinuousLinearMap).analyticAt M
+
+open scoped Norms.Operator in
+/-- Pulling back a function on matrices along `Matrix.of` preserves analyticity, for the `L∞`
+operator norm on matrices. -/
+theorem _root_.AnalyticAt.comp_matrix_of {𝕜 F G m n : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    [Fintype m] [Fintype n] {f : Matrix m n F → G} {M : Matrix m n F}
+    (hf : AnalyticAt 𝕜 f M) :
+    AnalyticAt 𝕜 (fun z : m → n → F ↦ f (of z)) (fun i j ↦ M i j) := by
+  have hof : ∀ z : m → n → F, (ofContinuousLinearEquiv 𝕜).toContinuousLinearMap z = of z :=
+    fun z ↦ congrFun (coe_ofContinuousLinearEquiv 𝕜) z
+  have hM : of (fun i j ↦ M i j) = M := by ext i j; simp
+  exact (hf.comp_of_eq ((ofContinuousLinearEquiv 𝕜).toContinuousLinearMap.analyticAt _)
+    ((hof _).trans hM)).congr (.of_forall fun z ↦ congrArg f (hof z))
 
 section
 

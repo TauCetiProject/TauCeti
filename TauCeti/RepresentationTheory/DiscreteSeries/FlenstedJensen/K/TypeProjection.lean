@@ -797,21 +797,6 @@ private theorem eventually_integral_conj_principalMinorProd_mul_flenstedJensen
   exact kTypeProjection_of_circleFactorization hl hpar x b ho_inj hν_dom hμ_dom hN hN0
     hacc hb_acc hfactor hA_acc
 
-omit [DecidableEq ι] in
-/-- Pull back `ℂ`-analyticity on `Matrix ι ι ℂ` along `Matrix.of` to `ℝ`-analyticity on entry
-functions `ι → ι → ℂ`. -/
-private theorem analyticAt_comp_of {f : Matrix ι ι ℂ → ℂ} {g : Matrix ι ι ℂ}
-    (hf : AnalyticAt ℂ f g) :
-    AnalyticAt ℝ (fun z : ι → ι → ℂ ↦ f (Matrix.of z)) (fun i j ↦ g i j) := by
-  have hof : ∀ z : ι → ι → ℂ,
-      (Matrix.ofContinuousLinearEquiv ℝ).toContinuousLinearMap z = Matrix.of z := fun z ↦
-    congrFun (Matrix.coe_ofContinuousLinearEquiv ℝ) z
-  have hg : Matrix.of (fun i j ↦ g i j) = g := by ext i j; simp
-  have hcomp := hf.restrictScalars.comp_of_eq
-    ((Matrix.ofContinuousLinearEquiv ℝ).toContinuousLinearMap.analyticAt (fun i j ↦ g i j))
-    ((hof _).trans hg)
-  exact hcomp.congr (.of_forall fun z ↦ congrArg f (hof z))
-
 /-- Combined `K`-type projection identity on all of `U(ε)`, by analytic continuation from a
 neighbourhood of `1`. -/
 private theorem integral_conj_principalMinorProd_mul_flenstedJensen_eq_mul_ite
@@ -839,11 +824,13 @@ private theorem integral_conj_principalMinorProd_mul_flenstedJensen_eq_mul_ite
       if ν = lowestKType ε l then 1 else 0
   have hP (g : unitaryGroup ε) :
       AnalyticAt ℝ P fun i j ↦ ((g : GL ι ℂ) : Matrix ι ι ℂ) i j :=
-    analyticAt_comp_of (analyticAt_integral_conj_principalMinorProd_mul_flenstedJensen ν x g)
+    (analyticAt_integral_conj_principalMinorProd_mul_flenstedJensen ν x g).comp_matrix_of
+      |>.restrictScalars
   have hQ (g : unitaryGroup ε) :
       AnalyticAt ℝ Q fun i j ↦ ((g : GL ι ℂ) : Matrix ι ι ℂ) i j :=
-    analyticAt_comp_of ((analyticAt_const.mul (analyticAt_const.mul
-      (analyticAt_flenstedJensen_coe (ε := ε) (l := l) g))).mul analyticAt_const)
+    ((analyticAt_const.mul (analyticAt_const.mul
+      (analyticAt_flenstedJensen_coe (ε := ε) (l := l) g))).mul analyticAt_const).comp_matrix_of
+      |>.restrictScalars
   have h := eq_of_analyticAt_of_eventually_eq hP hQ
     (eventually_integral_conj_principalMinorProd_mul_flenstedJensen hl hpar x hν hcone) b
   have hb : Matrix.of (fun i j ↦ ((b : GL ι ℂ) : Matrix ι ι ℂ) i j) =
