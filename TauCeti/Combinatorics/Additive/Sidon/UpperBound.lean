@@ -8,14 +8,16 @@ module
 public import TauCeti.Combinatorics.Additive.Sidon.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Algebra.Order.Group.Int.Sum
+import Mathlib.Data.ZMod.Basic
 
 /-!
 # The Erdős–Turán–Lindström bound
 
 A Sidon set `A ⊆ {1, …, N}` of natural numbers has fewer than `√N + N^(1/4) + 1` elements
-(`Finset.IsSidon.card_lt_sqrt_add_rpow_add_one`). Counting all positive differences only gives
-`|A| (|A| - 1) ≤ 2 (N - 1)`, that is about `√(2N)` elements; the bound here is sharper by the
-factor `√2`, and Singer's perfect difference sets show that its leading term `√N` is optimal.
+(`Finset.IsSidon.card_lt_sqrt_add_rpow_add_one`). Counting all differences only gives
+`|A| (|A| - 1) ≤ 2 (N - 1)` (`Finset.IsSidon.card_mul_card_sub_one_le_two_mul`), that is about
+`√(2N)` elements; the bound here is sharper by the factor `√2`, and Singer's perfect difference
+sets show that its leading term `√N` is optimal.
 
 The argument, due to Erdős and Turán and simplified by Lindström, counts only the differences of
 nearby elements. List `A` as `a₀ < ⋯ < a_{r-1}` and fix `u ≤ r`. The differences
@@ -27,6 +29,8 @@ at most `j (N - 1)`, so the sum is at most `(N - 1) u (u + 1) / 2`. Hence
 
 ## Main results
 
+* `Finset.IsSidon.card_mul_card_sub_one_le_two_mul`: a Sidon set `A ⊆ {1, …, N}` has
+  `|A| (|A| - 1) ≤ 2 (N - 1)`.
 * `Finset.IsSidon.card_lt_sqrt_add_rpow_add_one`: a Sidon set `A ⊆ {1, …, N}` has
   `|A| < √N + N^(1/4) + 1`.
 
@@ -44,6 +48,30 @@ public section
 open Real
 
 namespace Finset
+
+/-- The counting bound in the integers: a Sidon set `A ⊆ {1, …, N}` of natural numbers satisfies
+`|A| (|A| - 1) ≤ 2 (N - 1)`. Its residues modulo `2N - 1` form a Sidon set with as many elements,
+since two sums of elements of `{1, …, N}` differ by at most `2N - 2`, so
+`Finset.IsSidon.card_mul_card_sub_one_le` applies. -/
+theorem IsSidon.card_mul_card_sub_one_le_two_mul {N : ℕ} {A : Finset ℕ} (hA : IsSidon A)
+    (hAN : A ⊆ Icc 1 N) : #A * (#A - 1) ≤ 2 * (N - 1) := by
+  have hcard : #A ≤ N := by simpa using card_le_card hAN
+  rcases le_or_gt N 1 with hN | hN
+  · rw [Nat.sub_eq_zero_of_le (by omega : #A ≤ 1), mul_zero]
+    exact Nat.zero_le _
+  have : NeZero (2 * N - 1) := ⟨by omega⟩
+  have hmem {a} (ha : a ∈ A) : 1 ≤ a ∧ a ≤ N := mem_Icc.1 (hAN ha)
+  have hB := hA.image (f := ((↑) : ℕ → ZMod (2 * N - 1))) fun a ha b hb c hc d hd h => by
+    rw [← Nat.cast_add, ← Nat.cast_add, ZMod.natCast_eq_natCast_iff] at h
+    have := hmem ha; have := hmem hb; have := hmem hc; have := hmem hd
+    exact h.eq_of_abs_lt (abs_sub_lt_iff.2 ⟨by omega, by omega⟩)
+  have hinj : Set.InjOn ((↑) : ℕ → ZMod (2 * N - 1)) A := fun a ha b hb h => by
+    rw [ZMod.natCast_eq_natCast_iff] at h
+    have := hmem ha; have := hmem hb
+    exact h.eq_of_lt_of_lt (by omega) (by omega)
+  have := hB.card_mul_card_sub_one_le
+  rw [card_image_of_injOn hinj, Nat.card_zmod] at this
+  omega
 
 /-- The lower half of the Erdős–Turán–Lindström argument. Let `a 0 < ⋯ < a (r - 1)` lie in a
 Sidon set. The differences `a (j + 1 + i) - a i` of elements `j + 1 ≤ u` places apart are
