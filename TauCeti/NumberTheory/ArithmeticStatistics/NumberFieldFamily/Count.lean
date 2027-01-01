@@ -246,6 +246,27 @@ theorem fieldCount_zero_eq_fieldCount_odd (hη : 0 ≤ η) :
   simp only [mem_fieldCountSet, ← discr_neg_iff]
   grind
 
+/-- A negative discriminant forces `r₂` odd, so `N_n(P ∧ r₂ even; ξ, η) = 0` for `η ≤ 0`; in
+particular `N_n(P ∧ r₂ even; -X, 0) = 0`. -/
+@[simp]
+theorem fieldCount_even_eq_zero (hη : η ≤ 0) :
+    fieldCount n (fun c ↦ P c ∧ Even c.nrComplexPlaces) ξ η = 0 := by
+  rw [fieldCount_def, Set.ncard_eq_zero (finite_fieldCountSet _ _ _ _),
+    Set.eq_empty_iff_forall_notMem]
+  rintro c ⟨-, -, h₂, -, heven⟩
+  exact (c.discr_pos_iff.mpr heven).not_gt (Int.cast_lt_zero.mp (h₂.trans_le hη))
+
+/-- **Positive discriminants are even signatures.** `N_n(P; 0, η) = N_n(P ∧ r₂ even; ξ, η)` for
+`ξ ≤ 0`; in particular `N_n(P; 0, X) = N_n(P ∧ r₂ even; -X, X)` for `0 ≤ X`. -/
+theorem fieldCount_zero_eq_fieldCount_even (hξ : ξ ≤ 0) :
+    fieldCount n P 0 η = fieldCount n (fun c ↦ P c ∧ Even c.nrComplexPlaces) ξ η := by
+  rw [fieldCount_def, fieldCount_def]
+  congr 1
+  ext c
+  have h : (0 : ℝ) < c.discr ↔ 0 < c.discr := Int.cast_pos
+  simp only [mem_fieldCountSet, ← discr_pos_iff]
+  grind
+
 /-- **Fields of degree one.** The only number field of degree one is `ℚ`, of discriminant `1`. -/
 theorem fieldCount_one [Decidable (ξ < 1 ∧ 1 < η ∧ P (self ℚ))] :
     fieldCount 1 P ξ η = if ξ < 1 ∧ 1 < η ∧ P (self ℚ) then 1 else 0 := by
