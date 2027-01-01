@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Order.LiminfLimsup
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Tactic.Linarith
 
@@ -14,7 +15,10 @@ import Mathlib.Tactic.Linarith
 
 This file collects elementary lemmas about suprema and infima of sets of real numbers:
 
-* `Real.iInf_neg`: `⨅ i, -f i = -⨆ i, f i` for every real family, bounded or not.
+* `Real.iInf_neg` and `Real.iSup_neg`: `⨅ i, -f i = -⨆ i, f i` and `⨆ i, -f i = -⨅ i, f i` for
+  every real family, bounded or not.
+* `Real.liminf_neg` and `Real.limsup_neg`: `liminf (-u) f = -limsup u f` and
+  `limsup (-u) f = -liminf u f` for every real function and filter, bounded or not.
 * `Real.abs_sSup_image_sub_sSup_image_le` and `Real.abs_sSup_image_sub_sSup_image_le_of_abs_le`:
   a uniform pointwise bound on the difference of two functions bounds the difference of their
   suprema even when the domain is empty or the functions are unbounded above;
@@ -46,6 +50,27 @@ namespace Real
 one unbounded above, both sides are `0`. -/
 protected theorem iInf_neg {ι : Sort*} (f : ι → ℝ) : ⨅ i, -f i = -⨆ i, f i := by
   rw [iSup, ← Real.sInf_neg, ← image_neg_eq_neg, ← range_comp, iInf, Function.comp_def]
+
+/-- The supremum of `-f` is minus the infimum of `f`, for every real family. For an empty family or
+one unbounded below, both sides are `0`. -/
+protected theorem iSup_neg {ι : Sort*} (f : ι → ℝ) : ⨆ i, -f i = -⨅ i, f i := by
+  rw [← neg_neg (⨆ i, -f i), ← Real.iInf_neg]
+  simp only [neg_neg]
+
+/-- The lower limit of `-u` is minus the upper limit of `u`, for every real function and filter.
+Where `u` is not bounded and cobounded, both sides take the same junk value. -/
+protected theorem liminf_neg {α : Type*} (u : α → ℝ) (f : Filter α) :
+    Filter.liminf (-u) f = -Filter.limsup u f := by
+  rw [Filter.liminf_eq, Filter.limsup_eq, ← Real.sSup_neg]
+  congr 1
+  ext a
+  simp [le_neg]
+
+/-- The upper limit of `-u` is minus the lower limit of `u`, for every real function and filter.
+Where `u` is not bounded and cobounded, both sides take the same junk value. -/
+protected theorem limsup_neg {α : Type*} (u : α → ℝ) (f : Filter α) :
+    Filter.limsup (-u) f = -Filter.liminf u f := by
+  rw [← neg_neg (Filter.limsup (-u) f), ← Real.liminf_neg, neg_neg]
 
 /-- If `F ≤ G + c` and `G ≤ F + c` on `U` with `c ≥ 0`, the suprema of `F` and `G` over `U` differ
 by at most `c`. If either image is unbounded above, so is the other and both suprema are `0`. -/
