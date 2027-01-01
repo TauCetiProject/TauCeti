@@ -7,8 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import TauCeti.Data.EReal.Operations
+import TauCeti.MeasureTheory.Measure.Smul
 
 /-!
 # Truncated integrals of extended-real functions
@@ -34,6 +34,10 @@ function `k`, its infimum over all levels is `∫ z, k z ∂μ`.
   integral, with the zero measure giving zero.
 * `MeasureTheory.truncatedIntegral_eq_integral`: for a finite measure and an integrable real
   representative, the truncated integral agrees with the Bochner integral.
+* `MeasureTheory.truncatedIntegral_eq_lintegral`: for a finite measure and an almost everywhere
+  nonnegative kernel, the truncated integral agrees with the lower integral.
+* `MeasureTheory.truncatedIntegral_eq_top_of_atom`: an atom where `K = ⊤` forces the truncated
+  integral to be `⊤`.
 * `MeasureTheory.monotone_coe_lintegral_toENNReal_sub_add`: the truncated integral is monotone in
   the level.
 * `MeasureTheory.coe_lintegral_toENNReal_sub_add_eq_of_ae_le`: below an almost sure lower bound,
@@ -114,19 +118,31 @@ theorem truncatedIntegral_smul_measure (K : γ → EReal) (μ : Measure γ) (c :
   congr 1
   ring
 
+/-- An atom `z₀` where `K z₀ = ⊤` makes the lower integral of `K` above every level infinite. -/
+private theorem lintegral_toENNReal_sub_eq_top_of_atom [MeasurableSingletonClass γ]
+    {K : γ → EReal} {z₀ : γ} (hz₀ : μ {z₀} ≠ 0) (hK : K z₀ = ⊤) (a : ℝ) :
+    ∫⁻ z, (K z - a).toENNReal ∂μ = ∞ := by
+  refine top_unique ?_
+  calc
+    ∞ = ∫⁻ z in {z₀}, (K z - a).toENNReal ∂μ := by
+      rw [lintegral_singleton, hK]
+      simp [hz₀]
+    _ ≤ _ := setLIntegral_le_lintegral _ _
+
+/-- An atom `z₀` where `K z₀ = ⊤` forces the truncated integral to be `⊤`. -/
+theorem truncatedIntegral_eq_top_of_atom [MeasurableSingletonClass γ]
+    {K : γ → EReal} {z₀ : γ} (hz₀ : μ {z₀} ≠ 0) (hK : K z₀ = ⊤) :
+    truncatedIntegral K μ = ⊤ := by
+  rw [truncatedIntegral_def]
+  refine iInf_eq_top.mpr fun a ↦ ?_
+  rw [lintegral_toENNReal_sub_eq_top_of_atom hz₀ hK, EReal.coe_ennreal_top, EReal.top_add_coe]
+
 /-- An atom `z₀` where `K z₀ = ⊤` forces the infimum of the truncated integrals to be `⊤`. -/
 theorem iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_atom [MeasurableSingletonClass γ]
     {K : γ → EReal} {z₀ : γ} (hz₀ : μ {z₀} ≠ 0) (hK : K z₀ = ⊤) :
     ⨅ a : ℝ, ((∫⁻ z, (K z - a).toENNReal ∂μ : ℝ≥0∞) : EReal) + a = ⊤ := by
   refine iInf_eq_top.mpr fun a ↦ ?_
-  have hint : ∫⁻ z, (K z - a).toENNReal ∂μ = ∞ := by
-    refine top_unique ?_
-    calc
-      ∞ = ∫⁻ z in {z₀}, (K z - a).toENNReal ∂μ := by
-        rw [lintegral_singleton, hK]
-        simp [hz₀]
-      _ ≤ _ := setLIntegral_le_lintegral _ _
-  rw [hint, EReal.coe_ennreal_top, EReal.top_add_coe]
+  rw [lintegral_toENNReal_sub_eq_top_of_atom hz₀ hK, EReal.coe_ennreal_top, EReal.top_add_coe]
 
 section Probability
 
@@ -261,28 +277,33 @@ theorem truncatedIntegral_eq_integral [IsFiniteMeasure μ] {K : γ → EReal} {k
     truncatedIntegral K μ = ((∫ z, k z ∂μ : ℝ) : EReal) := by
   obtain rfl | _ := eq_zero_or_neZero μ
   · simp
-  have := Measure.nonempty_of_neZero μ
-  let ν : FiniteMeasure γ := ⟨μ, inferInstance⟩
-  have hν : ν ≠ 0 := by
-    intro hν
-    apply NeZero.ne μ
-    simpa [ν] using congrArg FiniteMeasure.toMeasure hν
-  let _ : IsProbabilityMeasure (ν.normalize : Measure γ) := ν.normalize.property
-  have hnorm : (ν.normalize : Measure γ) = ν.mass⁻¹ • μ := by
-    simpa [ν] using ν.toMeasure_normalize_eq_of_ne_zero hν
-  have hμscale : μ = ν.mass • (ν.normalize : Measure γ) := by
-    simpa [ν] using congrArg FiniteMeasure.toMeasure ν.self_eq_mass_smul_normalize
-  have hkν : Integrable k (ν.normalize : Measure γ) := by
-    rw [hnorm]
+  obtain ⟨c, ν, _, hμν, hνμ⟩ := μ.exists_isProbabilityMeasure_eq_smul
+  have hkν : Integrable k ν := by
+    rw [hνμ]
     exact hk.smul_measure_nnreal
-  have hKν : ∀ᵐ z ∂(ν.normalize : Measure γ), K z = k z := by
-    rw [hnorm]
+  have hKν : ∀ᵐ z ∂ν, K z = k z := by
+    rw [hνμ]
     exact Measure.ae_smul_measure hK _
-  have htrunc : truncatedIntegral K (ν.normalize : Measure γ) =
-      ((∫ z, k z ∂(ν.normalize : Measure γ) : ℝ) : EReal) := by
+  have htrunc : truncatedIntegral K ν = ((∫ z, k z ∂ν : ℝ) : EReal) := by
     simpa [truncatedIntegral_def] using
       iInf_coe_lintegral_toENNReal_sub_add_eq_integral hkν hKν
-  rw [hμscale, truncatedIntegral_smul_measure, integral_smul_nnreal_measure,
+  rw [hμν, truncatedIntegral_smul_measure, integral_smul_nnreal_measure,
     NNReal.smul_def, smul_eq_mul, EReal.coe_mul, htrunc]
+
+/-- For a finite measure, the truncated integral of an almost everywhere nonnegative
+extended-real function is its lower integral. -/
+theorem truncatedIntegral_eq_lintegral [IsFiniteMeasure μ] {K : γ → EReal}
+    (hK : ∀ᵐ z ∂μ, 0 ≤ K z) :
+    truncatedIntegral K μ = ((∫⁻ z, (K z).toENNReal ∂μ : ℝ≥0∞) : EReal) := by
+  obtain rfl | _ := eq_zero_or_neZero μ
+  · simp
+  obtain ⟨c, ν, _, hμν, hνμ⟩ := μ.exists_isProbabilityMeasure_eq_smul
+  have hKν : ∀ᵐ z ∂ν, ((0 : ℝ) : EReal) ≤ K z := by
+    rw [hνμ]
+    exact Measure.ae_smul_measure (by simpa using hK) _
+  have htrunc : truncatedIntegral K ν = ((∫⁻ z, (K z).toENNReal ∂ν : ℝ≥0∞) : EReal) := by
+    simpa [truncatedIntegral_def] using iInf_coe_lintegral_toENNReal_sub_add_eq_of_ae_le hKν
+  rw [hμν, truncatedIntegral_smul_measure, lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul,
+    EReal.coe_ennreal_mul, EReal.coe_nnreal_eq_coe_real, htrunc]
 
 end MeasureTheory

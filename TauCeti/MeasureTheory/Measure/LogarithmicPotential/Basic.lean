@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Kernel
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
+import TauCeti.Analysis.SpecialFunctions.Log.NormSub
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
@@ -212,8 +213,7 @@ theorem integrable_log_abs_sub_prod_of_le_smul_volume {μ ν : Measure ℝ} [IsF
   · rw [abs_of_nonpos (Real.log_nonpos (abs_nonneg _) ht)]
     linarith [neg_le_negPart (Real.log |x - y|)]
   · have hlog : Real.log |x - y| ≤ Real.log (1 + |x|) + Real.log (1 + |y|) := by
-      rw [← Real.log_mul (by positivity) (by positivity)]
-      exact Real.log_le_log (by linarith) (by nlinarith [abs_sub x y, abs_nonneg x, abs_nonneg y])
+      simpa only [Real.norm_eq_abs] using TauCeti.log_norm_sub_le x y
     rw [abs_of_nonneg (Real.log_nonneg ht.le)]
     linarith [negPart_nonneg (Real.log |x - y|)]
 
