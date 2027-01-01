@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.TrivSqZeroExt.Ideal
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.DualNumber
+public import Mathlib.RingTheory.Nilpotent.Lemmas
 
 /-!
 # Products, nilpotency and ring homomorphisms out of trivial square-zero extensions
@@ -43,6 +44,9 @@ For an ideal `I` of `R`, the ideal `I ⊕ M` of `TrivSqZeroExt R M` is generated
   of `R` on `M` agree.
 * `TrivSqZeroExt.fstHom_comp_inlAlgHom`: `(fstHom k R M).comp (inlAlgHom k R M) = AlgHom.id k R`.
 * `TrivSqZeroExt.isNilpotent_sub_inl_fst`: `y - inl y.fst` is nilpotent.
+* `TrivSqZeroExt.kerIdeal_le_nilradical`: the ideal `M` consists of nilpotent elements.
+* `TrivSqZeroExt.algHom_eq_fstHom`: over a reduced `R`, the projection is the only `R`-algebra
+  homomorphism `TrivSqZeroExt R M → R`.
 * `Ideal.kerIdeal_sup_map_inlHom`: `M ⊔ I.map inlHom = I ⊕ M`.
 * `TrivSqZeroExt.liftOfMulEqZero_apply`: the value of the lift at `(b, v)` is
   `φ b + ∑ j, φ (v j) * L j`.
@@ -119,6 +123,25 @@ theorem isNilpotent_sub_inl_fst {R M : Type*} [Ring R] [AddCommGroup M] [Module 
   have hy : y - inl y.fst = inr y.snd := by ext <;> simp
   rw [hy]
   exact isNilpotent_inr y.snd
+
+section CommSemiring
+
+variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [Module Rᵐᵒᵖ M]
+  [IsCentralScalar R M]
+
+variable (R M) in
+/-- The ideal `M` of `TrivSqZeroExt R M`, the kernel of the projection to `R`, consists of nilpotent
+elements. -/
+theorem kerIdeal_le_nilradical : kerIdeal R M ≤ nilradical (TrivSqZeroExt R M) := fun x hx ↦ by
+  rw [(mem_kerIdeal_iff_inr R M x).1 hx]
+  exact isNilpotent_inr x.snd
+
+/-- Over a reduced commutative semiring `R`, the projection is the only `R`-algebra homomorphism
+`TrivSqZeroExt R M → R`. -/
+theorem algHom_eq_fstHom [IsReduced R] (φ : TrivSqZeroExt R M →ₐ[R] R) : φ = fstHom R R M :=
+  algHom_ext fun m ↦ by simpa using ((isNilpotent_inr m).map φ).eq_zero
+
+end CommSemiring
 
 variable {B C ι : Type*} [CommRing B] [CommRing C] [Fintype ι]
 
