@@ -56,6 +56,8 @@ evaluated on `K`-algebras.
 * `CommHopfAlgCat.baseChangeFunctor`: functorial base change on commutative Hopf algebras.
 * `CommHopfAlgCat.baseChangeAction`: the action of a monoid on the base change that extends an
   action on the Hopf algebra.
+* `CommHopfAlgCat.baseChangeAction_congr`: elements that act in the same way on the Hopf algebra act
+  in the same way on the base change.
 * `CommHopfAlgCat.orderOf_baseChangeAction`: along an injective algebra map, the base change of an
   action on a flat Hopf algebra acts by automorphisms of the same orders.
 * `CommHopfAlgCat.baseChangeTowerIso` and `CommHopfAlgCat.baseChangeSelfIso`: base change
@@ -266,6 +268,19 @@ composed with `η`. -/
 theorem baseChangeAction_comp {Γ : Type*} [Monoid Γ] (ρ : Θ →* Aut H) (η : Γ →* Θ) :
     baseChangeAction K (ρ.comp η) = (baseChangeAction K ρ).comp η :=
   (MonoidHom.comp_assoc _ _ _).symm
+
+variable (K) in
+/-- If `θ'` acts on `H` as `θ` does, then it acts on the base change as `θ` does. The two elements
+can belong to different monoids, for example to a group and to a quotient of it. -/
+theorem baseChangeAction_congr {Θ' : Type*} [Monoid Θ'] {ρ : Θ →* Aut H} {ρ' : Θ' →* Aut H} {θ : Θ}
+    {θ' : Θ'} (h : ρ' θ' = ρ θ) : baseChangeAction K ρ' θ' = baseChangeAction K ρ θ :=
+  Aut.ext <| Iso.ext <| by rw [baseChangeAction_asIso_hom, baseChangeAction_asIso_hom, h]
+
+variable (K) in
+/-- An element that acts trivially on `H` acts trivially on the base change. -/
+theorem baseChangeAction_eq_one {ρ : Θ →* Aut H} {θ : Θ} (h : ρ θ = 1) :
+    baseChangeAction K ρ θ = 1 := by
+  rw [baseChangeAction_congr K (ρ := ρ) (θ := 1) (by rw [h, map_one]), map_one]
 
 variable (K) in
 /-- An element that acts on `H` by an automorphism of finite order acts on the base change by an
