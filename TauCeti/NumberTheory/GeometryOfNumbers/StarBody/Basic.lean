@@ -421,7 +421,7 @@ theorem toConvexBody_toStarBody [FiniteDimensional ℝ E]
 
 /-- The star body of a convex body with `0` in its interior is of finite type. -/
 theorem isFiniteType_toStarBody : (K.toStarBody h).IsFiniteType := by
-  have := ConvexBody.finiteDimensional_of_zero_mem_interior h
+  have := ConvexBody.finiteDimensional_of_mem_interior h
   exact StarBody.isFiniteType_of_isBounded (by rw [coe_toStarBody]; exact K.isCompact.isBounded)
 
 end ConvexBody

@@ -298,6 +298,14 @@ lemma mem_reg_of_lt (t : OneTruss T) {a b : T} (h : a < b) : a ∈ t.reg :=
 lemma mem_sing_of_lt (t : OneTruss T) {a b : T} (h : a < b) : b ∈ t.sing :=
   mem_sing_iff.2 (t.dim_of_lt h).2
 
+/-- Two elements of the same dimension that are comparable in the face order are equal. -/
+lemma eq_of_le_of_dim_eq (t : OneTruss T) {a b : T} (hab : a ≤ b) (hd : t.dim a = t.dim b) :
+    a = b :=
+  hab.eq_or_lt.resolve_right fun hlt => by
+    obtain ⟨h₁, h₀⟩ := t.dim_of_lt hlt
+    rw [h₁, h₀] at hd
+    exact absurd hd (by decide)
+
 /-- A singular element and a regular element are distinct. -/
 lemma ne_of_mem_sing_of_mem_reg (t : OneTruss T) {a b : T} (ha : a ∈ t.sing) (hb : b ∈ t.reg) :
     a ≠ b := by

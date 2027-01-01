@@ -24,7 +24,8 @@ first `j` subdiagonal entries of `H`. Hence a reduction `H = Qᴴ A Q` of `A` to
 form, with `Q` unitary with first column `q₀`, gives the factorization
 `K(A, q₀) = Q K(H, e₀)` of the Krylov matrix of `A` at `q₀` into a unitary and an upper triangular
 factor. Over an integral domain, the determinant of `K(H, e₀)` is nonzero precisely when
-`H` is unreduced.
+`H` is unreduced; over a field, this says that `K(A, q₀)` is invertible precisely when `H` is
+unreduced.
 
 ## Main results
 
@@ -37,6 +38,9 @@ factor. Over an integral domain, the determinant of `K(H, e₀)` is nonzero prec
   the determinant criterion for unreducedness.
 * `Matrix.finrank_krylov_eq_iff_isUnreducedHessenberg`: if `q₀` is a multiple of `b`,
   the Krylov space of `A` at `b` has full rank iff the Hessenberg form is unreduced.
+* `Matrix.IsUpperHessenberg.isUnit_krylovMatrix_iff`,
+  `Matrix.isUnit_krylovMatrix_iff_isUnreducedHessenberg`: over a field, these Krylov matrices
+  are invertible exactly when the Hessenberg matrix is unreduced.
 
 ## References
 
@@ -139,9 +143,7 @@ theorem finrank_krylov_eq_iff_isUnreducedHessenberg [StarRing R]
     funext i
     rw [Pi.smul_apply, smul_eq_mul, hcol]
   have hK : krylovMatrix A (fun i ↦ U i 0) = c • krylovMatrix A b := by
-    rw [hv]
-    ext i j
-    rw [krylovMatrix_apply, mulVec_smul, Matrix.smul_apply, krylovMatrix_apply, Pi.smul_apply]
+    rw [hv, krylovMatrix_smul]
   have hr := rank_eq_card_iff_det_ne_zero (krylovMatrix A b)
   rw [Fintype.card_fin] at hr
   rw [← span_range_col_krylovMatrix, finrank_span_range_col, hr,
@@ -150,5 +152,30 @@ theorem finrank_krylov_eq_iff_isUnreducedHessenberg [StarRing R]
   simp [det_ne_zero_of_left_inverse hUU, hc]
 
 end Domain
+
+section Field
+
+variable {K : Type*} [Field K]
+
+/-- The Krylov matrix of an upper Hessenberg matrix `H` over a field at the first standard basis
+vector is invertible exactly when `H` is unreduced. -/
+theorem IsUpperHessenberg.isUnit_krylovMatrix_iff
+    {H : Matrix (Fin (n + 1)) (Fin (n + 1)) K} (hH : H.IsUpperHessenberg) :
+    IsUnit (krylovMatrix H (Pi.single 0 1)) ↔ H.IsUnreducedHessenberg := by
+  rw [isUnit_iff_isUnit_det, isUnit_iff_ne_zero,
+    hH.isUnreducedHessenberg_iff_det_krylovMatrix_ne_zero]
+
+/-- **Nonsingular Krylov matrices of a Hessenberg reduction.** If `H = Qᴴ A Q` is upper
+Hessenberg for a unitary `Q` with first column `q₀`, the Krylov matrix `K(A, q₀)` is invertible
+exactly when `H` is unreduced. -/
+theorem isUnit_krylovMatrix_iff_isUnreducedHessenberg [StarRing K]
+    {A Q : Matrix (Fin (n + 1)) (Fin (n + 1)) K}
+    (hQ : Q ∈ unitary (Matrix (Fin (n + 1)) (Fin (n + 1)) K))
+    (hH : (Qᴴ * A * Q).IsUpperHessenberg) :
+    IsUnit (krylovMatrix A (fun i ↦ Q i 0)) ↔ (Qᴴ * A * Q).IsUnreducedHessenberg := by
+  rw [krylovMatrix_eq_mul_krylovMatrix hQ, (isUnit_of_mem_unitary hQ).mul_left_iff,
+    hH.isUnit_krylovMatrix_iff]
+
+end Field
 
 end Matrix
