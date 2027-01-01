@@ -17,9 +17,11 @@ import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 # Derivatives and exterior derivatives of pullbacks of one-forms
 
 The pullback of a one-form `a : F → F →L[𝕜] G` under a map `φ : E → F` is
-`x ↦ (a (φ x)).comp (fderiv 𝕜 φ x)`. For a `C²` map `φ` this file computes its derivative. The
-antisymmetric part of the derivative is the pullback of the antisymmetric part of `Da`: the exterior
-derivative commutes with pullback.
+`x ↦ (a (φ x)).comp (fderiv 𝕜 φ x)`. For a `C²` map `φ` this file computes its derivative, over any
+nontrivially normed field `𝕜`. If `φ` is `C^r` with `minSmoothness 𝕜 2 ≤ r`, that is, `C²` over `ℝ`
+or `ℂ` and analytic over other fields, then `D²φ` is symmetric, and the antisymmetric part of the
+derivative is the pullback of the antisymmetric part of `Da`: the exterior derivative commutes with
+pullback.
 
 There is a substitute for maps that are only `C¹`. Let `Y : E → F` be a map and `A : E → F →L[ℝ] G`
 a one-form along `Y`. The pullback of `A` is the one-form `y ↦ A y ∘ DY(y)` on `E`. When `Y` is
@@ -33,7 +35,8 @@ This is the form needed for the flow of a vector field which is only `C¹`.
 ## Main results
 
 * `HasFDerivAt.comp_clm_comp_fderiv`: the derivative of the pullback of a one-form by a `C²` map.
-* `ContDiffAt.fderiv_comp_clm_comp_fderiv_sub_flip`: its antisymmetric part.
+* `ContDiffAt.fderiv_comp_clm_comp_fderiv_sub_flip`: its antisymmetric part, for a map that is `C²`
+  over `ℝ` or `ℂ`, and analytic over other fields.
 * `TauCeti.sub_eq_sub_of_hasFDerivAt_comp_sub`: the exterior derivatives agree.
 -/
 
@@ -61,9 +64,10 @@ theorem HasFDerivAt.comp_clm_comp_fderiv {A : F →L[𝕜] F →L[𝕜] G} (ha :
   ext v w
   simp [add_comm]
 
-/-- **The exterior derivative commutes with pullback.** The antisymmetric part of the derivative of
-the pullback `y ↦ a (φ y) ∘ Dφ y` is the pullback of the antisymmetric part of the derivative of
-`a`. -/
+/-- **The exterior derivative commutes with pullback.** Let `a` be differentiable at `φ x`, and let
+`φ` be `C^r` at `x` with `minSmoothness 𝕜 2 ≤ r`, that is, `C²` over `ℝ` or `ℂ` and analytic over
+other fields. Then the antisymmetric part of the derivative of the pullback `y ↦ a (φ y) ∘ Dφ y` at
+`x` is the pullback of the antisymmetric part of the derivative of `a`. -/
 theorem ContDiffAt.fderiv_comp_clm_comp_fderiv_sub_flip {r : WithTop ℕ∞}
     (ha : DifferentiableAt 𝕜 a (φ x)) (hφ : ContDiffAt 𝕜 r φ x) (hr : minSmoothness 𝕜 2 ≤ r) :
     fderiv 𝕜 (fun y ↦ (a (φ y)).comp (fderiv 𝕜 φ y)) x -

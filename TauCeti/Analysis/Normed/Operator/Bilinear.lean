@@ -73,7 +73,8 @@ Postcomposition with a continuous linear map `a` has norm at most `‖a‖`
 and the bilinear map
 `(h, k) ↦ B h k • c` has norm at most `‖c‖ ‖B‖`
 (`ContinuousLinearMap.norm_smulRightL_flip_comp_le`). The antisymmetric part of `a ∘ B` has norm at
-most `‖a‖` times that of `B` (`ContinuousLinearMap.norm_compL_comp_sub_flip_le`).
+most `‖a‖` times the norm of the antisymmetric part of `B`
+(`ContinuousLinearMap.norm_compL_comp_sub_flip_le`).
 
 Pulling back along continuous linear equivalences keeps a bilinear map `B₀ : V →L V' →L G`
 invertible as a map to the dual (`ContinuousLinearMap.IsInvertible.bilinearComp`), and

@@ -23,17 +23,18 @@ Let `E` be a finite-dimensional real inner product space and `u` a one-form on a
 divergence-free, that is `U x` is symmetric and `∑ₖ U x bₖ bₖ = 0` for almost every `x`, then `u` is
 weakly harmonic, hence almost everywhere equal to a harmonic one-form.
 
-On the unit ball such a one-form is determined by its normal component: if the function `x ↦ u x x`
-lies in `W^{1,p}_0`, then `u = 0`. Indeed `x ↦ u x x` is then a harmonic function with zero trace,
-so it vanishes, and a closed one-form whose contraction with the position vector field vanishes is
-zero (`TauCeti.eqOn_zero_of_apply_self_eq_zero_of_fderiv_flip_eq`).
+On the unit ball such a one-form with real values is determined by its normal component: if `V = ℝ`
+and the function `x ↦ u x x` lies in `W^{1,p}_0`, then `u = 0`. Indeed `x ↦ u x x` is
+then a harmonic function with zero trace, so it vanishes, and a closed one-form whose contraction
+with the position vector field vanishes is zero
+(`TauCeti.eqOn_zero_of_apply_self_eq_zero_of_fderiv_flip_eq`).
 
 ## Main statements
 
 * `TauCeti.HasWeakFDerivOn.weaklyHarmonicOn_of_sum_eq_zero_of_flip_eq`: closed divergence-free
   one-forms are weakly harmonic.
 * `TauCeti.HasWeakFDerivOn.ae_eq_zero_of_sum_eq_zero_of_flip_eq_of_w1p0`: a closed divergence-free
-  one-form on the unit ball with zero normal component on the sphere is zero.
+  real one-form on the unit ball with zero normal component on the sphere is zero.
 -/
 
 public section
