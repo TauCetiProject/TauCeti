@@ -101,13 +101,19 @@ theorem exists_isStandardCoweight_and_standardParabolicHopfIdeal_eq (J : Set b.s
       M.standardParabolicHopfIdeal J = parabolicDefiningHopfIdeal (M.cocharacter (-y)) :=
   ⟨_, (b.exists_isStandardCoweight J).choose_spec, rfl⟩
 
+/-- **The standard Levi subgroup `M_J` lies in the standard parabolic subgroup `P_J`.** Hopf
+ideals reverse inclusions of closed subgroups. -/
+theorem standardParabolicHopfIdeal_le_standardLeviHopfIdeal (J : Set b.support) :
+    M.standardParabolicHopfIdeal J ≤ M.standardLeviHopfIdeal J := by
+  rw [standardParabolicHopfIdeal, M.standardLeviHopfIdeal_def, cocharacter_neg,
+    ← leviDefiningHopfIdeal_oppositeCocharacter]
+  exact parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _
+
 /-- The standard parabolic subgroups contain the torus. -/
 theorem standardParabolicHopfIdeal_le_definingIdeal (J : Set b.support) :
-    M.standardParabolicHopfIdeal J ≤ T.definingIdeal := by
-  obtain ⟨y, -, h⟩ := M.exists_isStandardCoweight_and_standardParabolicHopfIdeal_eq J
-  rw [h, cocharacter_def]
-  exact (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _).trans
-    (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal _)
+    M.standardParabolicHopfIdeal J ≤ T.definingIdeal :=
+  (M.standardParabolicHopfIdeal_le_standardLeviHopfIdeal J).trans
+    (M.standardLeviHopfIdeal_le_definingIdeal J)
 
 /-- The negative of a standard coweight for `J` pairs nonnegatively exactly with the positive roots
 and the roots in the span of `J`. -/
@@ -190,16 +196,6 @@ theorem standardParabolicHopfIdeal_eq_parabolicDefiningHopfIdeal (hy : b.IsStand
     exact h.root'_nonpos_iff.mpr (hy.root'_nonpos_iff.mp hi)
   · rw [map_neg, neg_nonneg] at hi ⊢
     exact hy.root'_nonpos_iff.mpr (h.root'_nonpos_iff.mp hi)
-
-/-- **The standard Levi subgroup `M_J` lies in the standard parabolic subgroup `P_J`.** Hopf
-ideals reverse inclusions of closed subgroups. -/
-theorem standardParabolicHopfIdeal_le_standardLeviHopfIdeal (J : Set b.support) :
-    M.standardParabolicHopfIdeal J ≤ M.standardLeviHopfIdeal J := by
-  obtain ⟨y, hy⟩ := b.exists_isStandardCoweight J
-  rw [M.standardParabolicHopfIdeal_eq_parabolicDefiningHopfIdeal hy,
-    M.standardLeviHopfIdeal_eq_leviDefiningHopfIdeal hy, cocharacter_neg,
-    ← leviDefiningHopfIdeal_oppositeCocharacter]
-  exact parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _
 
 /-- The negative `-α_j` of a simple root is a root of `P_J` exactly when `j ∈ J`: it is not
 positive, and it lies in the span of `J` exactly when `α_j` does. -/
