@@ -45,13 +45,11 @@ domains, is in `TauCeti.Analysis.PDE.Neumann.Solvability`.
 
 ## Main results
 
-* `MvPolynomial.exists_laplacian_eq_sphereEval_eq_iff`: the Neumann problem with polynomial data is
-  solvable by a polynomial exactly when `∫_B f = ∫_S g`.
-* `MvPolynomial.setIntegral_ball_laplacian`: the integral of `Δu` over the ball is the integral of
-  the normal derivative of `u` over the sphere.
-* `MvPolynomial.laplacian_eq_and_sphereEval_eq_iff`: two polynomials solve the same Neumann problem
-  exactly when they differ by a constant.
-* `TauCeti.exists_laplacian_polynomialEvalₗ_eq_iff`: the same criterion in terms of the
+* `MvPolynomial.exists_laplacian_eq_sphereEval_sum_X_mul_pderiv_eq_iff`: the Neumann problem with
+  polynomial data is solvable by a polynomial exactly when `∫_B f = ∫_S g`.
+* `MvPolynomial.laplacian_eq_and_sphereEval_sum_X_mul_pderiv_eq_iff`: two polynomials solve the same
+  Neumann problem exactly when they differ by a constant.
+* `TauCeti.exists_laplacian_polynomialEvalₗ_eq_fderiv_eq_iff`: the same criterion in terms of the
   Laplacian and the Fréchet derivative of polynomial functions, for the Neumann datum `x · w`.
 
 ## References
@@ -71,7 +69,7 @@ variable {σ : Type*} [Fintype σ]
 
 /-- Every polynomial `q` is, on the unit sphere and up to a constant, the normal derivative of a
 harmonic polynomial. -/
-private theorem exists_laplacian_eq_zero_sphereEval_eq_sub (q : MvPolynomial σ ℝ) :
+private theorem exists_laplacian_eq_zero_sphereEval_sum_X_mul_pderiv_eq_sub (q : MvPolynomial σ ℝ) :
     ∃ (h : MvPolynomial σ ℝ) (c : ℝ), laplacian h = 0 ∧
       sphereEval (∑ i, X i * pderiv i h) = sphereEval (q - C c) := by
   suffices H : ∀ y ∈ ⨆ d, LinearMap.range (harmonicSphereRestriction (R := ℝ) σ d),
@@ -108,18 +106,10 @@ private theorem exists_laplacian_eq_zero_sphereEval_eq_sub (q : MvPolynomial σ 
 
 variable (μ : Measure (EuclideanSpace ℝ σ)) [μ.IsAddHaarMeasure]
 
-/-- Green's formula for a polynomial `u`, tested with `1`: the integral of `Δu` over the unit ball
-is the integral of the normal derivative `∑ᵢ Xᵢ ∂ᵢu` over the unit sphere. -/
-theorem setIntegral_ball_laplacian (u : MvPolynomial σ ℝ) :
-    ∫ x in ball (0 : EuclideanSpace ℝ σ) 1, polynomialEvalₗ σ (laplacian u) x ∂μ =
-      ∫ θ, sphereEval (∑ i, X i * pderiv i u) θ ∂μ.toSphere := by
-  simpa only [polyDivergence_apply, ← laplacian_apply] using
-    setIntegral_ball_polyDivergence μ fun i ↦ pderiv i u
-
 /-- **The Neumann problem on the unit ball with polynomial data.** For real polynomials `f` and `g`
 there is a polynomial `u` with `Δu = f` and with normal derivative `g` on the unit sphere exactly
 when `∫_B f = ∫_S g`. The normal derivative on the sphere is the Euler derivative `∑ᵢ Xᵢ ∂ᵢu`. -/
-theorem exists_laplacian_eq_sphereEval_eq_iff (f g : MvPolynomial σ ℝ) :
+theorem exists_laplacian_eq_sphereEval_sum_X_mul_pderiv_eq_iff (f g : MvPolynomial σ ℝ) :
     (∃ u, laplacian u = f ∧ sphereEval (∑ i, X i * pderiv i u) = sphereEval g) ↔
       ∫ x in ball (0 : EuclideanSpace ℝ σ) 1, polynomialEvalₗ σ f x ∂μ =
         ∫ θ, sphereEval g θ ∂μ.toSphere := by
@@ -136,7 +126,7 @@ theorem exists_laplacian_eq_sphereEval_eq_iff (f g : MvPolynomial σ ℝ) :
       simpa [integral_of_isEmpty, hpos] using hfg
     exact ⟨0, by simp [hc], by ext θ; exact isEmptyElim θ⟩
   obtain ⟨u, rfl⟩ := laplacian_surjective f
-  obtain ⟨h, c, hh, hc⟩ := exists_laplacian_eq_zero_sphereEval_eq_sub
+  obtain ⟨h, c, hh, hc⟩ := exists_laplacian_eq_zero_sphereEval_sum_X_mul_pderiv_eq_sub
     (g - ∑ i, X i * pderiv i u)
   have hsum : sphereEval (∑ i, X i * pderiv i (u + h)) = sphereEval g - sphereEval (C c) := by
     simp only [map_add, mul_add, Finset.sum_add_distrib] at hc ⊢
@@ -159,7 +149,8 @@ theorem exists_laplacian_eq_sphereEval_eq_iff (f g : MvPolynomial σ ℝ) :
 
 /-- **The energy identity**: a harmonic polynomial whose normal derivative vanishes on the unit
 sphere is constant. -/
-private theorem exists_eq_C_of_laplacian_eq_zero {u : MvPolynomial σ ℝ} (hu : laplacian u = 0)
+private theorem exists_eq_C_of_laplacian_eq_zero_of_sphereEval_sum_X_mul_pderiv_eq_zero
+    {u : MvPolynomial σ ℝ} (hu : laplacian u = 0)
     (hν : sphereEval (∑ i, X i * pderiv i u) = 0) : ∃ c, u = C c := by
   -- The divergence of `u ∇u` is `|∇u|²`, and its normal component on the sphere is zero.
   have hdiv : polyDivergence (fun i ↦ u * pderiv i u) = ∑ i, pderiv i u ^ 2 := by
@@ -186,13 +177,14 @@ private theorem exists_eq_C_of_laplacian_eq_zero {u : MvPolynomial σ ℝ} (hu :
 /-- **Uniqueness for the Neumann problem on the unit ball with polynomial data**: two polynomials
 have the same Laplacian and the same normal derivative on the unit sphere exactly when they differ
 by a constant. -/
-theorem laplacian_eq_and_sphereEval_eq_iff {u v : MvPolynomial σ ℝ} :
+theorem laplacian_eq_and_sphereEval_sum_X_mul_pderiv_eq_iff {u v : MvPolynomial σ ℝ} :
     (laplacian u = laplacian v ∧
       sphereEval (∑ i, X i * pderiv i u) = sphereEval (∑ i, X i * pderiv i v)) ↔
       ∃ c, u = v + C c := by
   constructor
   · rintro ⟨hΔ, hν⟩
-    obtain ⟨c, hc⟩ := exists_eq_C_of_laplacian_eq_zero (u := u - v) (by rw [map_sub, hΔ, sub_self])
+    obtain ⟨c, hc⟩ := exists_eq_C_of_laplacian_eq_zero_of_sphereEval_sum_X_mul_pderiv_eq_zero
+      (u := u - v) (by rw [map_sub, hΔ, sub_self])
       (by simp only [map_sub, mul_sub, Finset.sum_sub_distrib, hν, sub_self])
     exact ⟨c, by rw [← hc, add_sub_cancel]⟩
   · rintro ⟨c, rfl⟩
@@ -210,18 +202,16 @@ variable {ι : Type*} [Fintype ι]
 polynomial vector field `w` there is a polynomial function `u` on `EuclideanSpace ℝ ι` with `Δu = f`
 and `Du(x) x = ∑ᵢ xᵢ wᵢ(x)` on the unit sphere, that is, with normal derivative the normal component
 of `w`, exactly when `∫_B f = ∫_B div w`. -/
-theorem exists_laplacian_polynomialEvalₗ_eq_iff (μ : Measure (EuclideanSpace ℝ ι))
+theorem exists_laplacian_polynomialEvalₗ_eq_fderiv_eq_iff (μ : Measure (EuclideanSpace ℝ ι))
     [μ.IsAddHaarMeasure] (f : MvPolynomial ι ℝ) (w : ι → MvPolynomial ι ℝ) :
     (∃ u : MvPolynomial ι ℝ, Δ (polynomialEvalₗ ι u) = polynomialEvalₗ ι f ∧
       ∀ x : EuclideanSpace ℝ ι, ‖x‖ = 1 →
         fderiv ℝ (polynomialEvalₗ ι u) x x = ∑ i, x i * polynomialEvalₗ ι (w i) x) ↔
       ∫ x in ball (0 : EuclideanSpace ℝ ι) 1, polynomialEvalₗ ι f x ∂μ =
         ∫ x in ball (0 : EuclideanSpace ℝ ι) 1, polynomialEvalₗ ι (polyDivergence w) x ∂μ := by
-  rw [setIntegral_ball_polyDivergence, ← exists_laplacian_eq_sphereEval_eq_iff]
+  rw [setIntegral_ball_polyDivergence, ← exists_laplacian_eq_sphereEval_sum_X_mul_pderiv_eq_iff]
   refine exists_congr fun u ↦ and_congr ?_ ?_
-  · have h : Δ (polynomialEvalₗ ι u) = polynomialEvalₗ ι (laplacian u) := by
-      simpa only [← polynomialEvalₗ_apply] using laplacian_eval_euclidean u
-    rw [h, (polynomialEvalₗ_injective ι).eq_iff]
+  · rw [laplacian_polynomialEvalₗ, (polynomialEvalₗ_injective ι).eq_iff]
   · simp [ContinuousMap.ext_iff, fderiv_polynomialEvalₗ_apply, mul_comm]
 
 end TauCeti

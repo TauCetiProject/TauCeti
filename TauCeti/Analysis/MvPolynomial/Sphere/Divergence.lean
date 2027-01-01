@@ -26,6 +26,8 @@ the integral of `MvPolynomial.sphereEval (∑ᵢ Xᵢ vᵢ)` for the surface mea
 ## Main results
 
 * `MvPolynomial.setIntegral_ball_polyDivergence`: the divergence theorem for polynomial fields.
+* `MvPolynomial.setIntegral_ball_laplacian`: the integral of `Δu` over the ball is the integral of
+  the normal derivative of `u` over the sphere.
 
 ## References
 
@@ -53,5 +55,14 @@ theorem setIntegral_ball_polyDivergence (μ : Measure (EuclideanSpace ℝ σ)) [
   rw [h]
   refine integral_congr_ae (.of_forall fun θ ↦ ?_)
   simp [PiLp.inner_apply]
+
+/-- Green's formula for a polynomial `u`, tested with `1`: the integral of `Δu` over the unit ball
+is the integral of the normal derivative `∑ᵢ Xᵢ ∂ᵢu` over the unit sphere. -/
+theorem setIntegral_ball_laplacian (μ : Measure (EuclideanSpace ℝ σ)) [μ.IsAddHaarMeasure]
+    (u : MvPolynomial σ ℝ) :
+    ∫ x in ball (0 : EuclideanSpace ℝ σ) 1, polynomialEvalₗ σ (laplacian u) x ∂μ =
+      ∫ θ, sphereEval (∑ i, X i * pderiv i u) θ ∂μ.toSphere := by
+  simpa only [polyDivergence_apply, ← laplacian_apply] using
+    setIntegral_ball_polyDivergence μ fun i ↦ pderiv i u
 
 end MvPolynomial
