@@ -88,8 +88,8 @@ every Frobenius element at `w` to the `f`-th power of a Frobenius element at the
 weak lift of `π` along `φ` and `π'` a weak base change of `π`. If there are Frobenius elements at
 almost all `w`, then `P'` is a weak lift of `π'` along the pull-back of `φ` to `W'` exactly if it is
 a weak base change of `P`. -/
-theorem IsWeakLift.isWeakLift_comap_iff_isWeakBaseChange (hP : φ.IsWeakLift Φ π P)
-    (hπ : π.IsWeakBaseChange π')
+theorem IsWeakLift.isWeakLift_comap_iff_isWeakBaseChange [FaithfulSMul O O']
+    (hP : φ.IsWeakLift Φ π P) (hπ : π.IsWeakBaseChange π')
     (hΨ : ∀ᶠ w in cofinite, ∀ τ ∈ Ψ w, ∃ σ ∈ Φ (w.under O),
       ι τ * (σ ^ w.asIdeal.inertiaDeg O)⁻¹ ∈ φ.cocycle.ker)
     (hne : ∀ᶠ w in cofinite, (Ψ w).Nonempty) :

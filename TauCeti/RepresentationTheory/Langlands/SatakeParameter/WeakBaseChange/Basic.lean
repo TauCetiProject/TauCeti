@@ -143,7 +143,7 @@ theorem isWeakBaseChange_self_iff :
 /-- **Weak base change in towers.** Let `π'` be a weak base change of `π` from `F` to `F'`. Then a
 representation is a weak base change of `π` from `F` to `F''` exactly if it is a weak base change of
 `π'` from `F'` to `F''`. -/
-theorem IsWeakBaseChange.trans_iff (h : π.IsWeakBaseChange π') :
+theorem IsWeakBaseChange.trans_iff [FaithfulSMul O' O''] (h : π.IsWeakBaseChange π') :
     π.IsWeakBaseChange π'' ↔ π'.IsWeakBaseChange π'' := by
   have h' := (HeightOneSpectrum.tendsto_under_cofinite O' O'').eventually
     (h.and (isWeakBaseChange_iff_forall.1 h).2)
@@ -160,7 +160,7 @@ theorem IsWeakBaseChange.trans_iff (h : π.IsWeakBaseChange π') :
   · exact hpow u s ▸ hu.2 _ (h s hs)
 
 /-- **Weak base change is transitive.** -/
-theorem IsWeakBaseChange.trans (h : π.IsWeakBaseChange π')
+theorem IsWeakBaseChange.trans [FaithfulSMul O' O''] (h : π.IsWeakBaseChange π')
     (h' : π'.IsWeakBaseChange π'') : π.IsWeakBaseChange π'' :=
   h.trans_iff.2 h'
 
@@ -168,7 +168,7 @@ theorem IsWeakBaseChange.trans (h : π.IsWeakBaseChange π')
 degree**: for almost all places `w` of `F'`, the Satake parameters of a weak base change of `π` at
 `w` are conjugate to those at every place `w'` above the same place of `F` that has the same residue
 degree. So a representation of `GL_n(𝔸_{F'}ᶠ)` without this property is no weak base change. -/
-theorem IsWeakBaseChange.eventually_isConj_of_under_eq
+theorem IsWeakBaseChange.eventually_isConj_of_under_eq [FaithfulSMul O O']
     (h : π.IsWeakBaseChange π') :
     ∀ᶠ w : HeightOneSpectrum O' in cofinite, ∀ w' : HeightOneSpectrum O',
       w'.under O = w.under O → w'.asIdeal.inertiaDeg O = w.asIdeal.inertiaDeg O →

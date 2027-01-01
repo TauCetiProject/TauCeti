@@ -62,7 +62,7 @@ namespace TauCeti
 section Pullback
 
 variable {A B : Type*} [CommRing A] [IsDomain A] [CommRing B] [IsDedekindDomain B]
-  [Algebra A B] [Algebra.IsIntegral A B]
+  [Algebra A B] [Algebra.IsIntegral A B] [FaithfulSMul A B]
   {M : HeightOneSpectrum A → Type*} {N : HeightOneSpectrum B → Type*}
   [∀ v, AddCommMonoid (M v)] [∀ w, AddCommMonoid (N w)]
 
@@ -143,7 +143,7 @@ section Tower
 
 variable {A B C : Type*} [CommRing A] [IsDomain A] [CommRing B] [IsDedekindDomain B]
   [CommRing C] [IsDedekindDomain C] [Algebra A B] [Algebra B C] [Algebra A C] [IsScalarTower A B C]
-  [Algebra.IsIntegral A B] [Algebra.IsIntegral B C]
+  [Algebra.IsIntegral A B] [FaithfulSMul A B] [Algebra.IsIntegral B C] [FaithfulSMul B C]
   {M : HeightOneSpectrum A → Type*} {N : HeightOneSpectrum B → Type*}
   {P : HeightOneSpectrum C → Type*}
   [∀ v, AddCommMonoid (M v)] [∀ w, AddCommMonoid (N w)] [∀ u, AddCommMonoid (P u)]
@@ -156,12 +156,6 @@ theorem ramifiedResiduePullback_tower_apply
     (u : HeightOneSpectrum C) :
     ramifiedResiduePullback res₂ (ramifiedResiduePullback res₁ x) u =
       u.asIdeal.ramificationIdx A • res₂ u (res₁ (u.under B) (x ((u.under B).under A))) := by
-  -- As `C` has the nonzero prime `u` and is integral over `B`, the map `B → C` is injective.
-  have : FaithfulSMul B C := by
-    rw [faithfulSMul_iff_algebraMap_injective, RingHom.injective_iff_ker_eq_bot,
-      RingHom.ker_eq_comap_bot]
-    exact Ring.DimensionLEOne.eq_bot_of_lt _ _ <| Ideal.IsIntegral.under_lt_under (R := B) <|
-      bot_lt_iff_ne_bot.mpr u.ne_bot
   simp [Ideal.ramificationIdx_tower (R := A) (u.under B).asIdeal u.asIdeal, smul_smul, mul_comm]
 
 end Tower
