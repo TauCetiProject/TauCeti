@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 import TauCeti.RepresentationTheory.FinitelyGenerated
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
+import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
@@ -69,6 +70,8 @@ admissible.
 * `Representation.HasCompactMatrixCoefficientsModCenter.of_surjective` and
   `Representation.HasCompactMatrixCoefficientsModCenter.of_injective`: the same for compactness
   modulo the centre.
+* `Representation.HasCompactMatrixCoefficientsModCenter.exists_isCompact_support_matrixCoefficient_subset`:
+  if `G` is locally compact, such coefficients are supported in `C * Z(G)` with `C` compact.
 * `Representation.hasCompactMatrixCoefficients_iff_compactSpace_of_isTrivial`: a nonzero trivial
   representation on a projective module (for instance over a field) is compact exactly when the
   group is compact.
@@ -82,9 +85,16 @@ admissible.
 public section
 
 open Function Module Set
-open scoped MonoidAlgebra
+open scoped MonoidAlgebra Pointwise
 
 namespace Representation
+
+/-- Matrix coefficients of a smooth representation are locally constant. -/
+theorem isLocallyConstant_matrixCoefficient {A G V : Type*} [CommSemiring A] [Group G]
+    [TopologicalSpace G] [ContinuousConstSMul G G] [AddCommMonoid V] [Module A V]
+    (ρ : Representation A G V) [IsSmooth ρ] (l : Dual A V) (v : V) :
+    IsLocallyConstant (ρ.matrixCoefficient l v) := by
+  simpa only [comp_def, ← matrixCoefficient_apply] using (ρ.isLocallyConstant_orbit v).comp l
 
 section Defs
 
@@ -158,6 +168,19 @@ instance HasCompactMatrixCoefficients.hasCompactMatrixCoefficientsModCenter
   ⟨fun hl v ↦
     ((HasCompactMatrixCoefficients.hasCompactSupport_matrixCoefficient hl v).isCompact.image
       QuotientGroup.continuous_mk).closure_of_subset (image_mono subset_closure)⟩
+
+variable {ρ} in
+/-- The matrix coefficients of a representation of a locally compact group that is compact modulo
+the centre are supported in sets `C * Z(G)` with `C` compact. -/
+theorem HasCompactMatrixCoefficientsModCenter.exists_isCompact_support_matrixCoefficient_subset
+    [WeaklyLocallyCompactSpace G] [HasCompactMatrixCoefficientsModCenter ρ] {l : Dual A V}
+    (hl : l ∈ ρ.dual.smoothVectors) (v : V) : ∃ C : Set G, IsCompact C ∧
+      support (ρ.matrixCoefficient l v) ⊆ C * (Subgroup.center G : Set G) := by
+  obtain ⟨C, hC, h⟩ := QuotientGroup.exists_isCompact_subset_image_mk
+    (isCompact_closure_image_support_matrixCoefficient hl v)
+  refine ⟨C, hC, fun g hg ↦ ?_⟩
+  obtain ⟨c, hc, hcg⟩ := h (subset_closure (mem_image_of_mem _ hg))
+  exact ⟨c, hc, c⁻¹ * g, QuotientGroup.eq.1 hcg, mul_inv_cancel_left c g⟩
 
 end ModCenter
 

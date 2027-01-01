@@ -8,12 +8,13 @@ module
 public import Mathlib.Topology.Clopen
 
 /-!
-# Clopen sets from finite closed covers and quotient maps
+# Clopen sets from finite closed covers and quotient maps, and extension from clopen sets
 
 Every member of a finite pairwise disjoint closed cover is clopen
 (`TauCeti.isClopen_of_finite_pairwiseDisjoint_closed_cover`). A clopen subset of the source of a
 quotient map which is a union of fibres is the preimage of a clopen subset of the target
-(`Topology.IsQuotientMap.exists_isClopen_preimage_eq`).
+(`Topology.IsQuotientMap.exists_isClopen_preimage_eq`). A continuous function on a clopen subset
+can be extended by any continuous function (`Topology.IsOpenEmbedding.continuous_extend`).
 
 ## Applications
 
@@ -54,3 +55,20 @@ theorem Topology.IsQuotientMap.exists_isClopen_preimage_eq {X Y : Type*} [Topolo
   have h : q ⁻¹' (q '' W) = W :=
     (subset_preimage_image q W).antisymm' fun x ⟨y, hy, hyx⟩ ↦ (hWq y x hyx).mp hy
   exact ⟨q '' W, hq.isClopen_preimage.mp (h.symm ▸ hW), h⟩
+
+/-- Let `e : X → Y` be an open embedding with closed range, for instance the inclusion of a clopen
+subset. Then the function that is `f` on `X` and `g` outside `X` is continuous if `f` and `g`
+are. -/
+theorem Topology.IsOpenEmbedding.continuous_extend {X Y Z : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [TopologicalSpace Z] {e : X → Y} (he : IsOpenEmbedding e)
+    (hr : IsClosed (range e)) {f : X → Z} {g : Y → Z} (hf : Continuous f) (hg : Continuous g) :
+    Continuous (extend e f g) := by
+  refine continuous_iff_continuousAt.2 fun y ↦ ?_
+  by_cases hy : y ∈ range e
+  · obtain ⟨x, rfl⟩ := hy
+    rw [← he.continuousAt_iff, funext fun x ↦ show (extend e f g ∘ e) x = f x from
+      he.injective.extend_apply f g x]
+    exact hf.continuousAt
+  · refine hg.continuousAt.congr ?_
+    filter_upwards [hr.isOpen_compl.mem_nhds hy] with x hx
+    exact (extend_apply' f g x hx).symm

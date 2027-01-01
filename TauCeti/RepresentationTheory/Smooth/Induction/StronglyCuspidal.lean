@@ -82,16 +82,11 @@ theorem integratedAction_indFunctor_eq_zero
   have : LocallyCompactSpace N := IsClosed.locallyCompactSpace (s := (N : Set G)) inferInstance
   have := MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed (G := G) lam.inv
   refine integral_smul_eq_zero_of_forall_integral_smul_eq_zero (ν := lam) (fun g ↦ ?_)
-    (fun n g ↦ ?_) ?_
+    fun n g ↦ ?_
   · simpa only [Subgroup.smul_def, smul_eq_mul, mul_assoc] using hf.integral_eq_zero x⁻¹ g
   · simpa only [hX, Subgroup.subtype_apply, Subgroup.coe_inclusion, one_apply_eq_self,
       Subgroup.smul_def, smul_eq_mul] using
         congrArg ℓ (mem_coindV.1 φ.val.property (Subgroup.inclusion hNP n) g)
-  · refine ((compactlySupported.integrable μ (compactlySupported.map e
-      (((SmoothRep.indFunctor 𝕜 P).obj X).obj.ρ.orbitIntegrand f φ))).comp_mul_left x⁻¹).congr
-        (.of_forall fun g ↦ ?_)
-    beta_reduce
-    rw [compactlySupported.map_apply, orbitIntegrand_apply, map_smul, he, mul_inv_cancel_left]
 
 /-- A strongly cuspidal test function acts by zero on every subquotient of an induced
 representation, that is, on every quotient `W` of a representation `Y` that embeds into
