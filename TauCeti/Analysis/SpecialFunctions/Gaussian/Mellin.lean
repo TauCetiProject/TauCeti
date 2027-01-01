@@ -12,7 +12,7 @@ import TauCeti.Analysis.MellinTransform.Convolution.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
 
 /-!
 # Mellin integrals of weighted Gaussians
@@ -74,7 +74,7 @@ theorem integrableOn_cpow_mul_cexp_neg_mul_sq_Ioi_iff {b s : ℂ} :
         (Ioi 0) := by
       refine IntegrableOn.congr_fun h.norm (fun u hu ↦ ?_) measurableSet_Ioi
       simpa using norm_cpow_mul_cexp_neg_mul_sq_sub_mul b (s - 1) 0 (mem_Ioi.mp hu)
-    have hreal := MeasureTheory.integrable_comp_abs hnorm
+    have hreal := hnorm.integrable_comp_abs
     simp only [sq_abs, integrable_abs_rpow_mul_exp_neg_mul_sq_iff, sub_re, one_re] at hreal
     exact ⟨by linarith [hreal.1], hreal.2⟩
   · rintro ⟨hs, hb⟩
