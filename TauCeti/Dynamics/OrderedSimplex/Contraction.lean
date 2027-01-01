@@ -494,17 +494,17 @@ theorem norm_fderivWithin_wordMap_le (u : List (ℕ × Fin d)) {x : Fin d → �
 
 /-- The uniform bound `2 · 8 (d + 1)² / (1 - contractionRatio d)` for the derivatives of word delays
 on the ordered simplex in dimension `d`. -/
-noncomputable def contractionBound (d : ℕ) : ℝ :=
+noncomputable def wordDelayDerivBound (d : ℕ) : ℝ :=
   2 * (8 * ((d : ℝ) + 1) ^ 2) / (1 - contractionRatio d)
 
-theorem contractionBound_def (d : ℕ) :
-    contractionBound d = 2 * (8 * ((d : ℝ) + 1) ^ 2) / (1 - contractionRatio d) :=
+theorem wordDelayDerivBound_def (d : ℕ) :
+    wordDelayDerivBound d = 2 * (8 * ((d : ℝ) + 1) ^ 2) / (1 - contractionRatio d) :=
   (rfl)
 
 /-- The uniform bound for the derivatives of word delays is nonnegative. -/
-theorem contractionBound_nonneg (d : ℕ) :
-    0 ≤ contractionBound d := by
-  rw [contractionBound_def]
+theorem wordDelayDerivBound_nonneg (d : ℕ) :
+    0 ≤ wordDelayDerivBound d := by
+  rw [wordDelayDerivBound_def]
   exact div_nonneg (by positivity) (sub_pos.2 (contractionRatio_lt_one d)).le
 
 /-- **Eventual uniform contraction** (Gamburd–Magee–Ronan 2019, Proposition 45): there are `D ≥ 1`
@@ -558,7 +558,7 @@ constant, depending only on the dimension. -/
 theorem norm_fderivWithin_wordDelay_le (u : List (ℕ × Fin d)) {x : Fin d → ℝ}
     (hx : x ∈ orderedSimplex d) :
     ‖fderivWithin ℝ (wordDelay u) (orderedSimplex d) x‖ ≤
-      contractionBound d := by
+      wordDelayDerivBound d := by
   refine (norm_fderivWithin_wordDelay_le_sum u hx).trans ?_
   have hg := geom_sum_Ico_le_of_lt_one (m := 0) (n := u.length)
     (x := contractionRatio d)
@@ -566,7 +566,7 @@ theorem norm_fderivWithin_wordDelay_le (u : List (ℕ × Fin d)) {x : Fin d → 
   rw [pow_zero, ← Finset.range_eq_Ico] at hg
   have hD : (0 : ℝ) ≤ 2 * (8 * ((d : ℝ) + 1) ^ 2) := by positivity
   refine (mul_le_mul_of_nonneg_left hg hD).trans_eq ?_
-  simp only [contractionBound_def]
+  simp only [wordDelayDerivBound_def]
   ring
 
 end TauCeti

@@ -77,11 +77,11 @@ private theorem norm_wordTermDeriv_le (u : List (ℕ × Fin d)) (s : ℂ)
     (f : (Fin d → ℝ) → ℂ) {x : Fin d → ℝ} (hx : x ∈ orderedSimplex d) :
     ‖wordTermDeriv u s f x‖ ≤
       Real.exp (-s.re * wordDelay u x) *
-        (contractionBound d *
+        (wordDelayDerivBound d *
             ‖s‖ * ‖f (wordMap u x)‖ +
           (8 * ((d : ℝ) + 1) ^ 2) * contractionRatio d ^ u.length *
             ‖fderivWithin ℝ f (orderedSimplex d) (wordMap u x)‖) := by
-  set C : ℝ := contractionBound d
+  set C : ℝ := wordDelayDerivBound d
   have h₁ :
       ‖(fderivWithin ℝ f (orderedSimplex d) (wordMap u x)).comp
         (fderivWithin ℝ (wordMap u) (orderedSimplex d) x)‖ ≤
@@ -137,8 +137,8 @@ private theorem hasFDerivWithinAt_tsum_exp_wordDelay_mul {s : ℂ} (hs : 1 < s.r
   obtain ⟨K₀, hK₀⟩ := (isCompact_orderedSimplex d).exists_bound_of_continuousOn hf.continuousOn
   obtain ⟨K₁, hK₁⟩ := (isCompact_orderedSimplex d).exists_bound_of_continuousOn
     (hf.continuousOn_fderivWithin hu le_rfl)
-  set C : ℝ := contractionBound d
-  have hC : 0 ≤ C := contractionBound_nonneg d
+  set C : ℝ := wordDelayDerivBound d
+  have hC : 0 ≤ C := wordDelayDerivBound_nonneg d
   set B : (Fin m → ℕ × Fin d) → ℝ := fun u =>
     ∏ i : Fin m, ((((u i).1 : ℝ) + 3) / 2) ^ (-s.re)
   set M : ℝ := C * ‖s‖ * max K₀ 0 +
@@ -223,14 +223,14 @@ theorem norm_fderivWithin_transferOp_iterate_le {s : ℂ} (hs : 1 < s.re)
     {f : (Fin d → ℝ) → ℂ} (hf : ContDiffOn ℝ 1 f (orderedSimplex d)) (m : ℕ)
     {w : Fin d → ℝ} (hw : w ∈ orderedSimplex d) :
     ‖fderivWithin ℝ ((transferOp d s)^[m] f) (orderedSimplex d) w‖ ≤
-      contractionBound d * ‖s‖ *
+      wordDelayDerivBound d * ‖s‖ *
           ((transferOp d (s.re : ℂ))^[m] (fun y => (‖f y‖ : ℂ)) w).re +
         (8 * ((d : ℝ) + 1) ^ 2) * contractionRatio d ^ m *
           ((transferOp d (s.re : ℂ))^[m]
             (fun y => (‖fderivWithin ℝ f (orderedSimplex d) y‖ : ℂ)) w).re := by
   set D : ℝ := (8 * ((d : ℝ) + 1) ^ 2)
   set ρ : ℝ := contractionRatio d
-  set C : ℝ := contractionBound d
+  set C : ℝ := wordDelayDerivBound d
   obtain ⟨K₀, hK₀⟩ := (isCompact_orderedSimplex d).exists_bound_of_continuousOn hf.continuousOn
   obtain ⟨K₁, hK₁⟩ := (isCompact_orderedSimplex d).exists_bound_of_continuousOn
     (hf.continuousOn_fderivWithin (uniqueDiffOn_orderedSimplex d) le_rfl)
@@ -296,7 +296,7 @@ theorem exists_norm_fderivWithin_transferOp_iterate_le (d : ℕ) :
                   (fun y => (‖fderivWithin ℝ f (orderedSimplex d) y‖ : ℂ)) w).re := by
   set D : ℝ := (8 * ((d : ℝ) + 1) ^ 2)
   set ρ : ℝ := contractionRatio d
-  set C : ℝ := contractionBound d
+  set C : ℝ := wordDelayDerivBound d
   have hD : 1 ≤ D := by
     have : (1 : ℝ) ≤ ((d : ℝ) + 1) ^ 2 := one_le_pow₀ (by linarith [(Nat.cast_nonneg d : (0:ℝ) ≤
         d)])
@@ -304,7 +304,7 @@ theorem exists_norm_fderivWithin_transferOp_iterate_le (d : ℕ) :
     linarith
   have hρ0 : 0 < ρ := contractionRatio_pos d
   have hρ1 : ρ < 1 := contractionRatio_lt_one d
-  have hC : 0 ≤ C := contractionBound_nonneg d
+  have hC : 0 ≤ C := wordDelayDerivBound_nonneg d
   refine ⟨C, D, ρ, hC, hD, hρ0, hρ1, fun s hs f hf m => ?_⟩
   obtain ⟨K₀, hK₀⟩ := (isCompact_orderedSimplex d).exists_bound_of_continuousOn hf.continuousOn
   exact ⟨contDiffOn_transferOp_iterate hs hf m, fun w hw =>
