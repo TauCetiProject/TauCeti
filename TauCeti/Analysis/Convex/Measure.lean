@@ -82,6 +82,11 @@ This permits geometric arguments on compact convex sets to apply to essentially 
 The boundedness argument uses `Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le`, the
 ball-and-point volume estimate. The representative is the closure of the convex set;
 Mathlib's `Convex.addHaar_frontier` ensures that taking this closure changes only a null set.
+
+Two consequences reduce statements about the measure of convex sets to compact convex sets: in a
+Minkowski sum of convex sets a summand may be replaced by its closure
+(`Convex.addHaar_closure_add`), and an unbounded convex set has measure `0` or `∞`, hence
+real-valued measure `0` (`Convex.addHaar_real_eq_zero_of_not_isBounded`).
 -/
 
 public section
@@ -422,3 +427,27 @@ theorem exists_isCompact_convex_ae_eq (hpos : 0 < μ s) (hfin : μ s ≠ ∞)
     heq.trans (closure_ae_eq_of_null_frontier (hC.addHaar_frontier μ)).symm⟩
 
 end MeasureTheory.Measure
+
+namespace Convex
+
+variable (μ)
+
+/-- Replacing a convex set `s` by its closure does not change the Haar measure of its Minkowski
+sum with a convex set `t`. -/
+theorem addHaar_closure_add (hs : Convex ℝ s) (ht : Convex ℝ t) :
+    μ (closure s + t) = μ (s + t) := by
+  refine le_antisymm ?_ (measure_mono (add_subset_add_right subset_closure))
+  rw [← measure_closure_of_null_frontier ((hs.add ht).addHaar_frontier μ)]
+  refine measure_mono ?_
+  rintro _ ⟨x, hx, y, hy, rfl⟩
+  exact map_mem_closure₂ continuous_add hx (subset_closure hy) fun _ ha _ hb ↦ add_mem_add ha hb
+
+/-- An unbounded convex set has Haar measure `0` or `∞`, so its real-valued measure is `0`. -/
+theorem addHaar_real_eq_zero_of_not_isBounded (hs : Convex ℝ s) (hb : ¬ IsBounded s) :
+    μ.real s = 0 := by
+  rw [measureReal_def, ENNReal.toReal_eq_zero_iff, hs.addHaar_eq_zero_iff_interior_eq_empty]
+  refine (interior s).eq_empty_or_nonempty.imp_right fun hi ↦ ?_
+  by_contra hfin
+  exact hb ((μ.isBounded_iff_measure_ne_top_of_convex hs hi).2 hfin)
+
+end Convex

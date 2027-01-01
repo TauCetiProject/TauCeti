@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Additive.CovBySMul
 public import Mathlib.MeasureTheory.Group.Action
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Prod
@@ -26,7 +27,9 @@ measurable set that is invariant up to null sets is again invariant
 (`SMulInvariantMeasure.cond`); for a measure-preserving action, invariance up to null sets
 passes to every set almost everywhere equal to an almost invariant one
 (`preimage_smul_ae_eq_self_of_ae_eq`); for a transitive isometric action all balls of one radius
-have the same invariant measure (`measure_ball_eq_measure_ball`), and on a finite measure space with
+have the same invariant measure (`measure_ball_eq_measure_ball`); a set covered by at
+most `K` translates of a set `B` under a group action has invariant measure at most `K * μ B`
+(`CovBySMul.measure_le`); and on a finite measure space with
 measurable singletons every atom has a finite orbit (`finite_orbit_of_measure_singleton_ne_zero`).
 Continuous scalar maps that preserve the measure also preserve its support
 (`Measure.orbit_subset_support`). If a subgroup orbit contains the support, each larger
@@ -69,7 +72,7 @@ public section
 
 open Metric Set
 
-open scoped Pointwise ProbabilityTheory
+open scoped Finset Pointwise ProbabilityTheory
 
 namespace MeasureTheory
 
@@ -131,6 +134,21 @@ theorem preimage_smul_ae_eq_self_of_ae_eq [MeasurableConstSMul G X] [SMulInvaria
     hts.symm
 
 end Restrict
+
+/-- For a measure invariant under a group action, a set covered by at most `K` translates of `B` has
+measure at most `K * μ B`. No measurability is assumed. -/
+@[to_additive /-- For a measure invariant under an additive group action, a set covered by at most
+`K` translates of `B` has measure at most `K * μ B`. No measurability is assumed. -/]
+theorem _root_.CovBySMul.measure_le {G α : Type*} [Group G] [MulAction G α] [MeasurableSpace α]
+    {μ : Measure α} [SMulInvariantMeasure G α μ] {K : ℝ} {A B : Set α} (h : CovBySMul G K A B) :
+    μ A ≤ ENNReal.ofReal K * μ B := by
+  obtain ⟨F, hF, hA⟩ := h
+  rw [← iUnion_smul_set] at hA
+  calc μ A ≤ ∑ f ∈ F, μ (f • B) := (measure_mono hA).trans (measure_biUnion_finset_le F _)
+    _ = #F * μ B := by simp [measure_smul]
+    _ ≤ ENNReal.ofReal K * μ B := by
+      gcongr
+      simpa using ENNReal.ofReal_le_ofReal hF
 
 section Ball
 
