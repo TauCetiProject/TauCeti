@@ -67,8 +67,8 @@ Lagrangian and Hamiltonian flows of a hyperregular Lagrangian
 (`TauCeti.IsHyperregularLagrangian.isMIntegralCurveOn_legendreMap_comp_iff`,
 `TauCeti.IsHyperregularLagrangian.legendreMap_flowOf_hamiltonianVectorField`). The Legendre map
 inverts the Riesz isomorphism and is isometric on fibres, so the flow results are also stated for
-an arbitrary initial covector `p`, whose geodesic starts with the Riesz dual of `p`. On a
-boundaryless manifold every kinetic Hamiltonian trajectory on a parameter set with unique
+an arbitrary initial covector `p`, whose geodesic starts with the Riesz dual of `p`. When the
+tangent bundle is boundaryless, every kinetic Hamiltonian trajectory on a parameter set with unique
 derivatives projects to a geodesic there, and the Legendre map conjugates the maximal flows and
 their domains; no geodesic completeness is assumed.
 
@@ -688,6 +688,42 @@ theorem eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn_kineticEner
   open ContMDiffNondegenerateMetric in
   exact eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn_kineticHamiltonian hs hδ ht
 
+/-- Every integral curve of the kinetic Hamiltonian vector field on a parameter set with unique
+derivatives projects to a geodesic there; the integral-curve equation supplies the projection's
+`C²` regularity. -/
+theorem isGeodesicCurveOn_proj_of_isMIntegralCurveOn_kineticEnergy
+    {δ : ℝ → CotangentBundle I M} {s : Set ℝ} (hs : UniqueDiffOn ℝ s)
+    (hδ : IsMIntegralCurveOn δ ((CotangentBundle.symplecticForm I M).hamiltonianVectorField
+      (CotangentBundle.kineticEnergy I M)) s) :
+    IsGeodesicCurveOn I (fun t ↦ (δ t).proj) s := by
+  rw [← kineticHamiltonian_ofRiemannianBundle] at hδ
+  exact isGeodesicCurveOn_iff_isGeodesicOn.2
+    ((ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection
+      I M).isGeodesicOn_proj_of_isMIntegralCurveOn_kineticHamiltonian hs hδ)
+
+/-- The kinetic Hamiltonian flow through the Legendre transform of `(p, v)` has exactly the
+maximal geodesic interval of `(p, v)` as its time domain. -/
+theorem mem_flowDomain_kineticEnergy_legendreMap_iff
+    (p : M) (v : TangentSpace I p) (t : ℝ) :
+    (t, legendreMap
+      (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0)
+        (TotalSpace.mk' E p v)) ∈
+      flowDomain ((CotangentBundle.symplecticForm I M).hamiltonianVectorField
+        (CotangentBundle.kineticEnergy I M)) ↔ t ∈ geodesicInterval I M p v := by
+  rw [← kineticHamiltonian_ofRiemannianBundle,
+    geodesicInterval_eq_geodesicInterval_leviCivitaConnection]
+  exact (ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection
+    I M).mem_flowDomain_kineticHamiltonian_legendreMap_iff p v t
+
+/-- The kinetic Hamiltonian flow through a covector `p` has exactly the maximal geodesic interval
+of the Riesz dual of `p` as its time domain. -/
+theorem mem_flowDomain_kineticEnergy_iff (p : CotangentBundle I M) (t : ℝ) :
+    (t, p) ∈ flowDomain ((CotangentBundle.symplecticForm I M).hamiltonianVectorField
+        (CotangentBundle.kineticEnergy I M)) ↔
+      t ∈ geodesicInterval I M p.proj (Riemannian.Tensor.rieszDual (I := I) p.proj p.snd) := by
+  conv_lhs => rw [← legendreMap_mechanicalLagrangian_ofRiemannianBundle_rieszDual 0 p]
+  exact mem_flowDomain_kineticEnergy_legendreMap_iff _ _ t
+
 variable [T2Space M]
 
 /-- The Legendre map conjugates the maximal geodesic-spray flow and the kinetic Hamiltonian
@@ -736,48 +772,6 @@ theorem proj_flowOf_kineticEnergy (p : CotangentBundle I M) (t : ℝ) :
   exact proj_flowOf_kineticEnergy_legendreMap _ _ t
 
 end BoundarylessTangentBundle
-
-section Boundaryless
-
-variable [I.Boundaryless]
-
-/-- Every integral curve of the kinetic Hamiltonian vector field on a parameter set with unique
-derivatives projects to a geodesic there; the integral-curve equation supplies the projection's
-`C²` regularity. -/
-theorem isGeodesicCurveOn_proj_of_isMIntegralCurveOn_kineticEnergy
-    {δ : ℝ → CotangentBundle I M} {s : Set ℝ} (hs : UniqueDiffOn ℝ s)
-    (hδ : IsMIntegralCurveOn δ ((CotangentBundle.symplecticForm I M).hamiltonianVectorField
-      (CotangentBundle.kineticEnergy I M)) s) :
-    IsGeodesicCurveOn I (fun t ↦ (δ t).proj) s := by
-  rw [← kineticHamiltonian_ofRiemannianBundle] at hδ
-  exact isGeodesicCurveOn_iff_isGeodesicOn.2
-    ((ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection
-      I M).isGeodesicOn_proj_of_isMIntegralCurveOn_kineticHamiltonian hs hδ)
-
-/-- The kinetic Hamiltonian flow through the Legendre transform of `(p, v)` has exactly the
-maximal geodesic interval of `(p, v)` as its time domain. -/
-theorem mem_flowDomain_kineticEnergy_legendreMap_iff
-    (p : M) (v : TangentSpace I p) (t : ℝ) :
-    (t, legendreMap
-      (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0)
-        (TotalSpace.mk' E p v)) ∈
-      flowDomain ((CotangentBundle.symplecticForm I M).hamiltonianVectorField
-        (CotangentBundle.kineticEnergy I M)) ↔ t ∈ geodesicInterval I M p v := by
-  rw [← kineticHamiltonian_ofRiemannianBundle,
-    geodesicInterval_eq_geodesicInterval_leviCivitaConnection]
-  exact (ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection
-    I M).mem_flowDomain_kineticHamiltonian_legendreMap_iff p v t
-
-/-- The kinetic Hamiltonian flow through a covector `p` has exactly the maximal geodesic interval
-of the Riesz dual of `p` as its time domain. -/
-theorem mem_flowDomain_kineticEnergy_iff (p : CotangentBundle I M) (t : ℝ) :
-    (t, p) ∈ flowDomain ((CotangentBundle.symplecticForm I M).hamiltonianVectorField
-        (CotangentBundle.kineticEnergy I M)) ↔
-      t ∈ geodesicInterval I M p.proj (Riemannian.Tensor.rieszDual (I := I) p.proj p.snd) := by
-  conv_lhs => rw [← legendreMap_mechanicalLagrangian_ofRiemannianBundle_rieszDual 0 p]
-  exact mem_flowDomain_kineticEnergy_legendreMap_iff _ _ t
-
-end Boundaryless
 
 end Riemannian
 
