@@ -648,8 +648,7 @@ theorem isGlHighestWeightVector_single_bot_top :
   · intro hz
     have := congrArg (fun A : Matrix n n R => A ⊥ ⊤) hz
     simp at this
-  · rw [lie_single_of_isDiag
-      (mem_diagonalCartan_iff_isDiag.mp (single_self_mem_diagonalCartan k 1)) ⊥ ⊤ 1]
+  · rw [(mem_diagonalCartan_iff_isDiag.mp (single_self_mem_diagonalCartan k 1)).lie_single ⊥ ⊤ 1]
     congr 1
     simp [single_apply, Pi.single_apply]
   · have hjb : j ≠ (⊥ : n) := (bot_le.trans_lt hij).ne'

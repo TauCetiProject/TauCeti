@@ -49,7 +49,7 @@ here, and the Cartan subalgebra has to be produced by hand.
 
 * `TauCeti.instIsCartanSubalgebraDiagonalCartan`: `diagonalCartan R n` is a Cartan subalgebra.
 * `TauCeti.diagonalCartan_normalizer_eq_self`: the diagonal Cartan is self-normalizing.
-* `TauCeti.lie_lie_single_eq_smul_of_isDiag`: bracketing a vector satisfying `⁅A, v⁆ = c • v` for a
+* `Matrix.IsDiag.lie_lie_single_eq_smul`: bracketing a vector satisfying `⁅A, v⁆ = c • v` for a
   diagonal matrix `A` with a multiple of a matrix unit `Eₚq` yields a vector satisfying the shifted
   equation with scalar `c + (A p p - A q q)` (an eigenvalue whenever the bracket is nonzero).
 * `TauCeti.lie_single_self_lie_single_eq_smul`: a matrix unit `Eₚq` shifts the `Eᵢᵢ`-eigenvector
@@ -74,7 +74,7 @@ height operator. The height operator `glHeightMatrix` requires only `[Zero R] [I
 `[AddCommGroupWithOne R]` for its expansion in diagonal matrix units), `glHeight` requires only
 `[Semiring R] [IntCast R]`, and `lie_glHeightMatrix_eq_smul` works over an arbitrary ring `R`. The
 self-normalizing argument needs only the single matrix unit `Eᵢᵢ` as a test element, and abelianness
-is `TauCeti.lie_eq_zero_of_isDiag`.
+is `Matrix.IsDiag.lie_eq_zero`.
 
 Mathlib does not register `LieRing.ofAssociativeRing` as a global instance, so, as in
 `Mathlib/Algebra/Lie/Matrix.lean`, it is a local instance here.
@@ -103,7 +103,7 @@ def diagonalCartan : LieSubalgebra R (Matrix n n R) where
   add_mem' hA hB := hA.add hB
   zero_mem' := isDiag_zero
   smul_mem' c _ hA := hA.smul c
-  lie_mem' hA hB := by simp [lie_eq_zero_of_isDiag hA hB]
+  lie_mem' hA hB := by simp [Matrix.IsDiag.lie_eq_zero hA hB]
 
 variable {R n}
 
@@ -127,7 +127,7 @@ theorem single_self_mem_diagonalCartan (i : n) (c : R) : single i i c ∈ diagon
   exact diagonal_mem_diagonalCartan _
 
 instance : IsLieAbelian (diagonalCartan R n) where
-  trivial A B := Subtype.ext (by simpa using lie_eq_zero_of_isDiag A.property B.property)
+  trivial A B := Subtype.ext (by simpa using Matrix.IsDiag.lie_eq_zero A.property B.property)
 
 /-! ### Raising and shifting eigenvectors of the diagonal -/
 
@@ -139,11 +139,11 @@ variable {M : Type*} [AddCommGroup M] [Module R M] [LieRingModule (Matrix n n R)
 /-- If a diagonal matrix `A` satisfies `⁅A, v⁆ = c • v`, then the bracket `⁅r Eₚq, v⁆` satisfies
 the eigenvector equation for `A` with the shifted scalar `c + (A p p - A q q)`, which is therefore
 an eigenvalue whenever that bracket is nonzero. -/
-theorem lie_lie_single_eq_smul_of_isDiag {A : Matrix n n R} (hA : A.IsDiag) {c : R} {v : M}
-    (hv : ⁅A, v⁆ = c • v) (p q : n) (r : R) :
+theorem _root_.Matrix.IsDiag.lie_lie_single_eq_smul {A : Matrix n n R} (hA : A.IsDiag)
+    {c : R} {v : M} (hv : ⁅A, v⁆ = c • v) (p q : n) (r : R) :
     ⁅A, ⁅(single p q r : Matrix n n R), v⁆⁆ =
       (c + (A p p - A q q)) • ⁅(single p q r : Matrix n n R), v⁆ := by
-  simpa using lie_pow_toEnd_eq_smul hv (lie_single_of_isDiag hA p q r) 1
+  simpa using lie_pow_toEnd_eq_smul hv (hA.lie_single p q r) 1
 
 /-- **Raising a weight vector.** If `⁅Eᵢᵢ, v⁆ = c • v`, then the bracket `⁅r Eₚq, v⁆` satisfies the
 `Eᵢᵢ`-eigenvector equation with the shifted scalar `c + (δᵢₚ - δᵢq)`, which is therefore an
@@ -154,8 +154,8 @@ theorem lie_single_self_lie_single_eq_smul {c : R} {v : M} {i : n}
       (c + ((Pi.single p 1 : n → R) i - (Pi.single q 1 : n → R) i)) •
         ⁅(single p q r : Matrix n n R), v⁆ := by
   simpa [single_apply, Pi.single_apply, eq_comm] using
-    lie_lie_single_eq_smul_of_isDiag
-      (mem_diagonalCartan_iff_isDiag.mp (single_self_mem_diagonalCartan i 1)) hv p q r
+    (mem_diagonalCartan_iff_isDiag.mp (single_self_mem_diagonalCartan i 1)).lie_lie_single_eq_smul
+      hv p q r
 
 end Raising
 
@@ -173,7 +173,7 @@ theorem diagonalCartan_normalizer_eq_self :
   have hi := single_self_mem_diagonalCartan i (1 : R)
   have h := mem_diagonalCartan_iff.mp
     (((diagonalCartan R n).mem_normalizer_iff' X).mp hX _ hi) i j hij
-  rw [lie_apply_of_isDiag (mem_diagonalCartan_iff_isDiag.mp hi)] at h
+  rw [(mem_diagonalCartan_iff_isDiag.mp hi).lie_apply] at h
   simpa [hij] using h
 
 /-- The diagonal matrices form a Cartan subalgebra of `gl n R`: they are nilpotent (indeed abelian)
@@ -307,7 +307,7 @@ zero root space. -/
 theorem single_mem_rootSpace (i j : n) (c : R) :
     single i j c ∈ LieAlgebra.rootSpace (diagonalCartan R n) (glWeightSub R n i j) :=
   mem_genWeightSpace_of_forall_lie_eq_smul fun A => by
-    rw [glWeightSub_apply, lie_single_of_isDiag (mem_diagonalCartan_iff_isDiag.mp A.property)]
+    rw [glWeightSub_apply, (mem_diagonalCartan_iff_isDiag.mp A.property).lie_single]
 
 end DiagonalCartan
 
@@ -413,7 +413,7 @@ theorem lie_glHeightMatrix_lie_single_eq_smul [CommRing R] [DecidableEq n] {M : 
       (c + ((glHeightLabel n a - glHeightLabel n b : ℤ) : R)) •
         ⁅(single a b r : Matrix n n R), v⁆ := by
   simpa [Int.cast_sub] using
-    lie_lie_single_eq_smul_of_isDiag (isDiag_glHeightMatrix R n) hv a b r
+    (isDiag_glHeightMatrix R n).lie_lie_single_eq_smul hv a b r
 
 end Height
 

@@ -35,7 +35,7 @@ two `εᵢ - εⱼ = εⱼ - εᵢ`, so the pairs `(i, j)` and `(j, i)` share a 
 `i ≠ j`, and for `2` regular, is a root space the line spanned by a single matrix unit
 (`TauCeti.rootSpace_glWeightSub_eq_span`).
 
-Everything rests on one computation, `TauCeti.lie_apply_of_isDiag`: commutation with a diagonal
+Everything rests on one computation, `Matrix.IsDiag.lie_apply`: commutation with a diagonal
 matrix `A` scales the `(a, b)` entry by `A a a - A b b`. Equivalently `ad A` is the
 diagonal operator on the matrix-unit basis with entries `A a a - A b b`
 (`TauCeti.toEnd_diagonalCartan_eq_toLin_diagonal`), which is what puts Mathlib's theory of diagonal
@@ -125,7 +125,7 @@ theorem toEnd_diagonalCartan_eq_toLin_diagonal (A : diagonalCartan R n) :
   rw [LieModule.toEnd_apply_apply, LieSubalgebra.coe_bracket_of_module, toLin_self,
     Finset.sum_eq_single p (fun q _ hq => by rw [diagonal_apply_ne _ hq, zero_smul]) (by simp),
     diagonal_apply_eq, stdBasis_eq_single,
-    lie_single_of_isDiag (mem_diagonalCartan_iff_isDiag.mp A.property)]
+    (mem_diagonalCartan_iff_isDiag.mp A.property).lie_single]
 
 /-! ### Triangularizability: the diagonal Cartan of `gl n R` is split -/
 
@@ -161,7 +161,7 @@ private theorem entryLinearMap_diagonalCartan_lie (A : diagonalCartan R n) (B : 
     (a b : n) :
     entryLinearMap R R a b ⁅A, B⁆ = glWeightSub R n a b A • entryLinearMap R R a b B := by
   rw [entryLinearMap_apply, entryLinearMap_apply, LieSubalgebra.coe_bracket_of_module,
-    lie_apply_of_isDiag (mem_diagonalCartan_iff_isDiag.mp A.property), glWeightSub_apply,
+    (mem_diagonalCartan_iff_isDiag.mp A.property).lie_apply, glWeightSub_apply,
     smul_eq_mul]
 
 /-- A matrix supported on the pairs `(a, b)` with `εₐ - ε_b = χ` lies in the root space of `χ`. It

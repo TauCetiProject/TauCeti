@@ -195,7 +195,7 @@ theorem typeBDiagonalCartan_lie_apply (A : typeBDiagonalCartan K ι)
   have hA : (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K).IsDiag := by
     obtain ⟨d, hd⟩ := mem_typeBDiagonalCartan_iff.mp A.property
     exact hd ▸ isDiag_typeBDiagonalMatrix d
-  rw [lie_apply_of_isDiag hA, typeBMatrixWeight_apply]
+  rw [hA.lie_apply, typeBMatrixWeight_apply]
 
 /-- Reading off the `(a, b)` entry of a type-`B` matrix turns the action of the diagonal Cartan
 into scaling by the weight of that entry. -/

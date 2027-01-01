@@ -399,7 +399,7 @@ theorem typeDDiagonalCartan_lie_apply (A : typeDDiagonalCartan K ι)
     (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) (a b : ι ⊕ ι) :
     ⁅(A : Matrix (ι ⊕ ι) (ι ⊕ ι) K),
         X⁆ a b = typeDMatrixWeight a b A * X a b := by
-  rw [lie_apply_of_isDiag (mem_typeDDiagonalCartan_iff_isDiag.mp A.property),
+  rw [(mem_typeDDiagonalCartan_iff_isDiag.mp A.property).lie_apply,
     typeDMatrixWeight_apply]
 
 /-- Reading off the `(a, b)` entry of a type-`D` matrix turns the action of the diagonal Cartan

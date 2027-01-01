@@ -164,7 +164,7 @@ theorem typeDDiagonalMatrix_lie_apply (d : ι → K) (X : Matrix (ι ⊕ ι) (ι
     ⁅typeDDiagonalMatrix d, X⁆ a b =
       (typeDDiagonalValue d a - typeDDiagonalValue d b) * X a b := by
   simpa only [typeDDiagonalMatrix, diagonal_apply_eq] using
-    lie_apply_of_isDiag (isDiag_diagonal (typeDDiagonalValue d)) X a b
+    (isDiag_diagonal (typeDDiagonalValue d)).lie_apply X a b
 
 /-- Bracketing in the reverse order with the matrix `diag(d, -d)` scales each matrix entry by the
 reverse weight difference. -/
@@ -174,7 +174,7 @@ theorem lie_typeDDiagonalMatrix_apply (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) (d 
     ⁅X, typeDDiagonalMatrix d⁆ a b =
       (typeDDiagonalValue d b - typeDDiagonalValue d a) * X a b := by
   simpa only [typeDDiagonalMatrix, diagonal_apply_eq] using
-    lie_apply_of_isDiag_right (isDiag_diagonal (typeDDiagonalValue d)) X a b
+    (isDiag_diagonal (typeDDiagonalValue d)).lie_apply_right X a b
 
 end Commutator
 
@@ -249,8 +249,7 @@ instance : IsLieAbelian (typeDDiagonalCartan K ι) where
   trivial A B := by
     apply Subtype.ext
     apply Subtype.ext
-    exact lie_eq_zero_of_isDiag
-      (mem_typeDDiagonalCartan_iff_isDiag.mp A.property)
+    exact (mem_typeDDiagonalCartan_iff_isDiag.mp A.property).lie_eq_zero
       (mem_typeDDiagonalCartan_iff_isDiag.mp B.property)
 
 /-! ### Self-normalization -/

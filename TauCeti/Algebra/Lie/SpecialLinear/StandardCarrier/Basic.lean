@@ -354,7 +354,7 @@ theorem lie_cartanGenerator_rootGenerator (k : Fin r ⊕ Fin r) (j : Fin r) :
     rw [SetLike.val_smul, val_rootGenerator]
   rw [LieSubalgebra.coe_bracket, hcoe]
   rw [val_cartanGenerator, val_rootGenerator,
-    TauCeti.lie_single_of_isDiag (by
+    Matrix.IsDiag.lie_single (by
       rw [← Matrix.diagonal_single, ← Matrix.diagonal_single]
       exact (Matrix.isDiag_diagonal _).sub (Matrix.isDiag_diagonal _)),
     ← ite_sub_ite_sub_ite_sub_ite_eq_rootGeneratorWeight r k j]

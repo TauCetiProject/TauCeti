@@ -36,7 +36,7 @@ theorem lie_single_of_isDiag {R n : Type*} [CommRing R] [Fintype n] [DecidableEq
       ((N : Matrix n n R) i i - (N : Matrix n n R) j j) • single i j hij c := by
   apply Subtype.ext
   simpa only [LieSubalgebra.coe_bracket, val_single, SetLike.val_smul] using
-    TauCeti.lie_single_of_isDiag hN i j c
+    hN.lie_single i j c
 
 end LieAlgebra.SpecialLinear
 
@@ -69,7 +69,7 @@ theorem lie_apply_of_mem_specialLinearDiagonal {H : sl (Fin (r + 1)) A}
         (H : Matrix (Fin (r + 1)) (Fin (r + 1)) A) l l) *
         (X : Matrix (Fin (r + 1)) (Fin (r + 1)) A) k l := by
   rw [LieSubalgebra.coe_bracket]
-  exact lie_apply_of_isDiag ((mem_specialLinearDiagonal_iff r A H).mp hH) _ k l
+  exact ((mem_specialLinearDiagonal_iff r A H).mp hH).lie_apply _ k l
 
 variable {r A} in
 /-- Trace-zero diagonal matrices commute. -/
@@ -77,7 +77,7 @@ theorem lie_eq_zero_of_mem_specialLinearDiagonal {X Y : sl (Fin (r + 1)) A}
     (hX : X ∈ specialLinearDiagonal r A) (hY : Y ∈ specialLinearDiagonal r A) : ⁅X, Y⁆ = 0 :=
   Subtype.ext <| by
     rw [LieSubalgebra.coe_bracket, ZeroMemClass.coe_zero]
-    exact lie_eq_zero_of_isDiag ((mem_specialLinearDiagonal_iff r A X).mp hX)
+    exact ((mem_specialLinearDiagonal_iff r A X).mp hX).lie_eq_zero
       ((mem_specialLinearDiagonal_iff r A Y).mp hY)
 
 /-- Reading the first diagonal entries identifies a trace-zero diagonal matrix with a tuple.

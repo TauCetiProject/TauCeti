@@ -210,7 +210,7 @@ def typeBDiagonalCartan : LieSubalgebra K (LieAlgebra.Orthogonal.typeB ι K) whe
     change (⁅(A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K),
       (B : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K)⁆ :
         Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) = typeBDiagonalMatrix 0
-    rw [lie_eq_zero_of_isDiag (hd ▸ isDiag_diagonal _) (he ▸ isDiag_diagonal _),
+    rw [Matrix.IsDiag.lie_eq_zero (hd ▸ isDiag_diagonal _) (he ▸ isDiag_diagonal _),
       typeBDiagonalMatrix_zero]
 
 variable {K ι}
@@ -278,7 +278,7 @@ instance : IsLieAbelian (typeBDiagonalCartan K ι) where
     obtain ⟨e, he⟩ := B.property
     apply Subtype.ext
     apply Subtype.ext
-    exact lie_eq_zero_of_isDiag (hd ▸ isDiag_diagonal _) (he ▸ isDiag_diagonal _)
+    exact Matrix.IsDiag.lie_eq_zero (hd ▸ isDiag_diagonal _) (he ▸ isDiag_diagonal _)
 
 /-! ### Self-normalization -/
 
@@ -331,7 +331,7 @@ theorem lie_typeBDiagonalEquiv_apply (X : LieAlgebra.Orthogonal.typeB ι K) (d :
       (typeBDiagonalValue d b - typeBDiagonalValue d a) *
         (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b := by
   rw [LieSubalgebra.coe_bracket, coe_typeBDiagonalEquiv_apply,
-    lie_apply_of_isDiag_right (isDiag_typeBDiagonalMatrix d)]
+    (isDiag_typeBDiagonalMatrix d).lie_apply_right]
   simp only [typeBDiagonalMatrix_apply, ite_true]
 
 /-- When multiplication by `2` is injective, membership in the type-`B` diagonal Cartan is

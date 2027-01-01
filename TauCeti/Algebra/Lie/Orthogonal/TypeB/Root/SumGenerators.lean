@@ -312,8 +312,7 @@ theorem typeBDiagonalMatrix_lie_sumRootGenerator (d : ι → K) (i j : ι) :
   have hd := isDiag_typeBDiagonalMatrix d
   apply Subtype.ext
   rw [LieSubalgebra.coe_bracket, SetLike.val_smul, coe_typeBSumRootGenerator,
-    typeBSumRootMatrix_def, lie_sub, lie_single_of_isDiag hd,
-    lie_single_of_isDiag hd, smul_sub]
+    typeBSumRootMatrix_def, lie_sub, hd.lie_single, hd.lie_single, smul_sub]
   simp [add_comm]
 
 /-- A split diagonal element acts on the sum-root vector of weight `-εᵢ - εⱼ`. -/
@@ -325,8 +324,7 @@ theorem typeBDiagonalMatrix_lie_sumNegativeRootGenerator (d : ι → K) (i j : �
   have hd := isDiag_typeBDiagonalMatrix d
   apply Subtype.ext
   rw [LieSubalgebra.coe_bracket, SetLike.val_smul, coe_typeBSumNegativeRootGenerator,
-    typeBSumNegativeRootMatrix_def, lie_sub, lie_single_of_isDiag hd,
-    lie_single_of_isDiag hd, smul_sub]
+    typeBSumNegativeRootMatrix_def, lie_sub, hd.lie_single, hd.lie_single, smul_sub]
   simp [sub_eq_add_neg, add_comm]
 
 /-! ### Chevalley relations with the long and short families -/

@@ -102,7 +102,7 @@ theorem mem_slTwoDiagonalCartan_iff {x : SpecialLinear.sl (Fin 2) R} :
 
 instance : IsLieAbelian (slTwoDiagonalCartan R) where
   trivial x y := Subtype.ext <| Subtype.ext <| by
-    simpa using lie_eq_zero_of_isDiag (mem_slTwoDiagonalCartan_iff_isDiag.mp x.property)
+    simpa using (mem_slTwoDiagonalCartan_iff_isDiag.mp x.property).lie_eq_zero
       (mem_slTwoDiagonalCartan_iff_isDiag.mp y.property)
 
 /-- The top diagonal entry of `h = E₀₀ - E₁₁` is `1`. -/
@@ -116,7 +116,7 @@ private theorem val_lie_of_mem_slTwoDiagonalCartan {x : SpecialLinear.sl (Fin 2)
     (hx : x ∈ slTwoDiagonalCartan R) (y : SpecialLinear.sl (Fin 2) R) (i j : Fin 2) :
     (⁅x, y⁆ : SpecialLinear.sl (Fin 2) R).val i j = (x.val i i - x.val j j) * y.val i j := by
   rw [LieSubalgebra.coe_bracket]
-  exact lie_apply_of_isDiag (mem_slTwoDiagonalCartan_iff_isDiag.mp hx) _ _ _
+  exact (mem_slTwoDiagonalCartan_iff_isDiag.mp hx).lie_apply _ _ _
 
 /-- An element of the diagonal Cartan raises `E₀₁` by twice its top diagonal entry. -/
 private theorem lie_single_zero_one_of_mem (x : slTwoDiagonalCartan R) (c : R) :

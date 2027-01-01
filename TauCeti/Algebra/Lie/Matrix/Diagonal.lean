@@ -21,24 +21,22 @@ are diagonal, the commutator is that of the entries.
 
 ## Main results
 
-* `TauCeti.lie_eq_zero_of_isDiag`: two diagonal matrices have vanishing commutator.
-* `TauCeti.lie_apply_of_isDiag`: commutation with a diagonal matrix `A` is entrywise scaling, by
-  `A a a - A b b` in the `(a, b)` entry; `TauCeti.lie_apply_of_isDiag_right` is the version for
+* `Matrix.IsDiag.lie_eq_zero`: two diagonal matrices have vanishing commutator.
+* `Matrix.IsDiag.lie_apply`: commutation with a diagonal matrix `A` is entrywise scaling, by
+  `A a a - A b b` in the `(a, b)` entry; `Matrix.IsDiag.lie_apply_right` is the version for
   `⁅B, A⁆`.
-* `TauCeti.lie_single_of_isDiag`: for diagonal `A`, every multiple of the matrix unit `Eᵢⱼ`
+* `Matrix.IsDiag.lie_single`: for diagonal `A`, every multiple of the matrix unit `Eᵢⱼ`
   satisfies the eigenvector equation of `ad A` with scalar the difference `A i i - A j j`.
 -/
 
 public section
 
-namespace TauCeti
-
-open Matrix
+namespace Matrix.IsDiag
 
 variable {R : Type*} [NonUnitalNonAssocCommRing R] {n : Type*} [Fintype n]
 
 /-- Two diagonal matrices commute, so their commutator vanishes. -/
-theorem lie_eq_zero_of_isDiag {A B : Matrix n n R} (hA : A.IsDiag) (hB : B.IsDiag) :
+theorem lie_eq_zero {A B : Matrix n n R} (hA : A.IsDiag) (hB : B.IsDiag) :
     ⁅A, B⁆ = 0 := by
   classical
   rw [← hA.diagonal_diag, ← hB.diagonal_diag]
@@ -46,7 +44,7 @@ theorem lie_eq_zero_of_isDiag {A B : Matrix n n R} (hA : A.IsDiag) (hB : B.IsDia
 
 /-- Commutation with a diagonal matrix `A` is entrywise scaling: `⁅A, B⁆` has `(a, b)` entry
 `(A a a - A b b) * B a b`. -/
-theorem lie_apply_of_isDiag {A : Matrix n n R} (hA : A.IsDiag) (B : Matrix n n R) (a b : n) :
+theorem lie_apply {A : Matrix n n R} (hA : A.IsDiag) (B : Matrix n n R) (a b : n) :
     ⁅A, B⁆ a b = (A a a - A b b) * B a b := by
   classical
   rw [← hA.diagonal_diag, Ring.lie_def]
@@ -55,19 +53,19 @@ theorem lie_apply_of_isDiag {A : Matrix n n R} (hA : A.IsDiag) (B : Matrix n n R
 
 /-- Commutation with a diagonal matrix `A` in the second argument is entrywise scaling by the
 reversed difference: `⁅B, A⁆` has `(a, b)` entry `(A b b - A a a) * B a b`. -/
-theorem lie_apply_of_isDiag_right {A : Matrix n n R} (hA : A.IsDiag) (B : Matrix n n R) (a b : n) :
+theorem lie_apply_right {A : Matrix n n R} (hA : A.IsDiag) (B : Matrix n n R) (a b : n) :
     ⁅B, A⁆ a b = (A b b - A a a) * B a b := by
-  rw [← neg_sub (A a a), neg_mul, ← lie_apply_of_isDiag hA, Ring.lie_def, Ring.lie_def,
+  rw [← neg_sub (A a a), neg_mul, ← hA.lie_apply, Ring.lie_def, Ring.lie_def,
     ← neg_sub (A * B), Matrix.neg_apply]
 
 /-- For a diagonal matrix `A`, the matrix `c Eᵢⱼ` satisfies the eigenvector equation for
 commutation with `A`, with scalar the difference `A i i - A j j` of diagonal entries. -/
-theorem lie_single_of_isDiag [DecidableEq n] {A : Matrix n n R} (hA : A.IsDiag) (i j : n) (c : R) :
+theorem lie_single [DecidableEq n] {A : Matrix n n R} (hA : A.IsDiag) (i j : n) (c : R) :
     ⁅A, single i j c⁆ = (A i i - A j j) • single i j c := by
   ext a b
-  rw [lie_apply_of_isDiag hA, Matrix.smul_apply, smul_eq_mul, single_apply]
+  rw [hA.lie_apply, Matrix.smul_apply, smul_eq_mul, single_apply]
   split_ifs with h
   · rw [h.1, h.2]
   · simp
 
-end TauCeti
+end Matrix.IsDiag

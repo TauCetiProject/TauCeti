@@ -25,17 +25,17 @@ the Killing-form API available by typeclass synthesis.
 The proof is the structure of the Lie ideals of `gl n K`. The centre is always an abelian, hence
 solvable, ideal, so it is contained in the radical. For the other inclusion, every solvable ideal
 must consist of scalar matrices, and that is a consequence of the sharper statement
-`TauCeti.slIdeal_le_of_notMem_center`: **a Lie ideal containing a single non-central matrix already
+`LieIdeal.slIdeal_le_of_notMem_center`: **a Lie ideal containing a single non-central matrix already
 contains all of `sl n K`**. Since `sl n K` is perfect (`TauCeti.lie_slIdeal_slIdeal`) and nonzero as
 soon as there are two indices, it is not solvable, so no solvable ideal reaches outside the centre.
 
 The ideal-generation argument runs through matrix units, and only two brackets are needed.
 Bracketing against a diagonal matrix rescales a matrix unit,
-`⁅diagonal d, Eₚq c⁆ = Eₚq ((dₚ - d_q) c)` (`TauCeti.lie_single_of_isDiag`), which extracts
+`⁅diagonal d, Eₚq c⁆ = Eₚq ((dₚ - d_q) c)` (`Matrix.IsDiag.lie_single`), which extracts
 `Eₚq` from any diagonal element separating the indices `p` and `q`.
 Bracketing twice against `Eⱼᵢ` annihilates everything except one entry, `(ad Eⱼᵢ)² x = Eⱼᵢ (-2 xᵢⱼ)`
 (`Matrix.lie_single_lie_single_of_ne`), which extracts `Eⱼᵢ` from any element with a nonzero
-`(i, j)` entry (`TauCeti.single_mem_of_isUnit_apply`). A non-central matrix is either non-diagonal,
+`(i, j)` entry (`LieIdeal.single_mem_of_isUnit_apply`). A non-central matrix is either non-diagonal,
 and then the second bracket applies, or diagonal with two distinct entries, and then the first does.
 Once one off-diagonal matrix unit lies in the ideal, so does the difference of diagonal units
 `E_bb - Eₐₐ = ⁅E_bₐ, Eₐb⁆`, which separates `b` from every other index; that produces every unit in
@@ -44,8 +44,8 @@ bracket again, all the remaining units.
 
 ## Main results
 
-* `TauCeti.slIdeal_le_of_notMem_center`: **a Lie ideal of `gl n K` containing a non-central matrix
-  contains `sl n K`**; equivalently `TauCeti.slIdeal_le_or_le_center`, every Lie ideal of `gl n K`
+* `LieIdeal.slIdeal_le_of_notMem_center`: **a Lie ideal of `gl n K` containing a non-central matrix
+  contains `sl n K`**; equivalently `LieIdeal.slIdeal_le_or_le_center`, every Lie ideal of `gl n K`
   either contains `sl n K` or consists of scalar matrices.
 * `TauCeti.lie_slIdeal_slIdeal`: **`sl n R` is perfect**, `⁅sl n R, sl n R⁆ = sl n R`, whenever `2`
   is invertible in `R`, whence `TauCeti.not_isSolvable_slIdeal`: it is not solvable when `R` is
@@ -66,13 +66,13 @@ one, where the radical and the centre are both everything.
 
 The results about ideals containing a non-central matrix are stated over a field, because extracting
 a first matrix unit divides by an arbitrary nonzero matrix entry or difference of diagonal entries.
-The steps that divide by units alone, `TauCeti.single_mem_of_diagonal_mem`,
-`TauCeti.single_mem_of_isUnit_apply` and `TauCeti.slIdeal_le_of_single_mem`, are stated over a
+The steps that divide by units alone, `LieIdeal.single_mem_of_diagonal_mem`,
+`LieIdeal.single_mem_of_isUnit_apply` and `LieIdeal.slIdeal_le_of_single_mem`, are stated over a
 commutative ring. The matrix-unit bracket identities need only a ring, and perfectness of `sl n R` —
 which divides by `2` alone — is stated over a commutative ring in which `2` is a unit,
 non-solvability adding only `Nontrivial R`; the radical computation specialises these to a field.
 
-The bracket against a diagonal matrix comes from `TauCeti.lie_single_of_isDiag`.
+The bracket against a diagonal matrix comes from `Matrix.IsDiag.lie_single`.
 The matrix-unit bracket identities are supplied by
 `TauCeti/Algebra/Lie/Matrix/Single.lean`.
 
@@ -98,11 +98,12 @@ variable {R : Type*} {n : Type*} [DecidableEq n] [Fintype n]
 /-- **A diagonal element of a Lie ideal separating two indices contributes their matrix unit.** Over
 a commutative ring the two diagonal entries have to differ by a unit; over a field this only says
 that they are different. -/
-theorem single_mem_of_diagonal_mem [CommRing R] (I : LieIdeal R (Matrix n n R)) {d : n → R}
-    (hd : diagonal d ∈ I) {p q : n} (hpq : IsUnit (d p - d q)) (c : R) : single p q c ∈ I := by
+theorem _root_.LieIdeal.single_mem_of_diagonal_mem [CommRing R] (I : LieIdeal R (Matrix n n R))
+    {d : n → R} (hd : diagonal d ∈ I) {p q : n} (hpq : IsUnit (d p - d q)) (c : R) :
+    single p q c ∈ I := by
   obtain ⟨t, ht⟩ := hpq.exists_right_inv
   have hmem := lie_mem_left R (Matrix n n R) I _ (single p q (t * c)) hd
-  rwa [lie_single_of_isDiag (isDiag_diagonal d), diagonal_apply_eq, diagonal_apply_eq, smul_single,
+  rwa [(isDiag_diagonal d).lie_single, diagonal_apply_eq, diagonal_apply_eq, smul_single,
     smul_eq_mul, ← mul_assoc, ht, one_mul] at hmem
 
 /-- **A Lie ideal containing a difference of diagonal matrix units contains the matrix unit between
@@ -110,7 +111,7 @@ any two indices that the difference separates by a unit**, the separation being 
 diagonal entries of `Eₐₐ - E_bb`.
 
 This is the shape in which the generation argument below applies
-`TauCeti.single_mem_of_diagonal_mem`, so it stays private. -/
+`LieIdeal.single_mem_of_diagonal_mem`, so it stays private. -/
 private theorem single_mem_of_single_self_sub_single_self_mem [CommRing R]
     (I : LieIdeal R (Matrix n n R)) {a b : n} (hmem : single a a (1 : R) - single b b (1 : R) ∈ I)
     {p q : n} (hpq : IsUnit ((single a a (1 : R) - single b b (1 : R)) p p
@@ -119,11 +120,11 @@ private theorem single_mem_of_single_self_sub_single_self_mem [CommRing R]
   rw [← Matrix.diagonal_single a (1 : R), ← Matrix.diagonal_single b (1 : R),
     Matrix.diagonal_sub] at hmem hpq
   rw [diagonal_apply_eq, diagonal_apply_eq] at hpq
-  exact single_mem_of_diagonal_mem I hmem hpq c
+  exact I.single_mem_of_diagonal_mem hmem hpq c
 
 /-- **An element of a Lie ideal with an invertible off-diagonal entry contributes the transposed
 matrix unit there**, if `2` is invertible. Over a field the entry only has to be nonzero. -/
-theorem single_mem_of_isUnit_apply [CommRing R] (I : LieIdeal R (Matrix n n R))
+theorem _root_.LieIdeal.single_mem_of_isUnit_apply [CommRing R] (I : LieIdeal R (Matrix n n R))
     (htwo : IsUnit (2 : R)) {x : Matrix n n R} (hx : x ∈ I) {i j : n} (hij : i ≠ j)
     (hxij : IsUnit (x i j)) (c : R) : single j i c ∈ I := by
   obtain ⟨t, ht⟩ := (htwo.mul hxij).neg.exists_left_inv
@@ -133,7 +134,7 @@ theorem single_mem_of_isUnit_apply [CommRing R] (I : LieIdeal R (Matrix n n R))
   simpa only [smul_single, smul_eq_mul, mul_assoc, ht, mul_one] using
     SMulMemClass.smul_mem (c * t) h
 
-/-- The off-diagonal case of `TauCeti.slIdeal_le_of_single_mem`: if `2` is invertible, a Lie ideal
+/-- The off-diagonal case of `LieIdeal.slIdeal_le_of_single_mem`: if `2` is invertible, a Lie ideal
 of `gl n R` containing `Eₐb` for some `a ≠ b` contains every trace-zero matrix. -/
 private theorem slIdeal_le_of_single_mem_of_ne [CommRing R] (I : LieIdeal R (Matrix n n R))
     (htwo : IsUnit (2 : R)) {a b : n} (hab : a ≠ b) (hmem : single a b (1 : R) ∈ I) :
@@ -185,7 +186,7 @@ private theorem slIdeal_le_of_single_mem_of_ne [CommRing R] (I : LieIdeal R (Mat
 
 /-- **One matrix unit generates `sl n R`** when `2` is invertible: a Lie ideal of `gl n R`
 containing any `Eₐb`, on or off the diagonal, contains every trace-zero matrix. -/
-theorem slIdeal_le_of_single_mem [CommRing R] (I : LieIdeal R (Matrix n n R))
+theorem _root_.LieIdeal.slIdeal_le_of_single_mem [CommRing R] (I : LieIdeal R (Matrix n n R))
     (htwo : IsUnit (2 : R)) {a b : n} (hmem : single a b (1 : R) ∈ I) : slIdeal R n ≤ I := by
   -- A diagonal unit `Eₐₐ` contributes `Eₚₐ = ⁅Eₚₐ, Eₐₐ⁆` for any other index `p`.
   rcases eq_or_ne a b with rfl | hab
@@ -207,8 +208,8 @@ section Ideals
 variable {K : Type*} [Field K] (I : LieIdeal K (Matrix n n K))
 
 /-- **A Lie ideal of `gl n K` containing a non-central matrix contains `sl n K`.** -/
-theorem slIdeal_le_of_notMem_center (htwo : (2 : K) ≠ 0) {x : Matrix n n K} (hxI : x ∈ I)
-    (hx : x ∉ LieAlgebra.center K (Matrix n n K)) : slIdeal K n ≤ I := by
+theorem _root_.LieIdeal.slIdeal_le_of_notMem_center (htwo : (2 : K) ≠ 0) {x : Matrix n n K}
+    (hxI : x ∈ I) (hx : x ∉ LieAlgebra.center K (Matrix n n K)) : slIdeal K n ≤ I := by
   by_cases hoff : ∀ i j : n, i ≠ j → x i j = 0
   · -- `x` is diagonal, and not a scalar, so two of its diagonal entries differ.
     have hx' : x = diagonal fun k ↦ x k k :=
@@ -225,20 +226,20 @@ theorem slIdeal_le_of_notMem_center (htwo : (2 : K) ≠ 0) {x : Matrix n n K} (h
         refine ⟨x k k, ?_⟩
         rw [Matrix.smul_one_eq_diagonal]
         exact hx'.trans (congrArg diagonal (funext fun i ↦ hall i k))
-    exact slIdeal_le_of_single_mem I (isUnit_iff_ne_zero.mpr htwo)
-      (single_mem_of_diagonal_mem I hxd (sub_ne_zero.mpr hpq).isUnit 1)
+    exact I.slIdeal_le_of_single_mem (isUnit_iff_ne_zero.mpr htwo)
+      (I.single_mem_of_diagonal_mem hxd (sub_ne_zero.mpr hpq).isUnit 1)
   · obtain ⟨i, j, hij, hxij⟩ : ∃ i j : n, i ≠ j ∧ x i j ≠ 0 := by simpa using hoff
-    exact slIdeal_le_of_single_mem I (isUnit_iff_ne_zero.mpr htwo)
-      (single_mem_of_isUnit_apply I (isUnit_iff_ne_zero.mpr htwo) hxI hij
+    exact I.slIdeal_le_of_single_mem (isUnit_iff_ne_zero.mpr htwo)
+      (I.single_mem_of_isUnit_apply (isUnit_iff_ne_zero.mpr htwo) hxI hij
         (isUnit_iff_ne_zero.mpr hxij) 1)
 
 /-- **The Lie ideals of `gl n K` are the scalar ones and those containing `sl n K`.** -/
-theorem slIdeal_le_or_le_center (htwo : (2 : K) ≠ 0) :
+theorem _root_.LieIdeal.slIdeal_le_or_le_center (htwo : (2 : K) ≠ 0) :
     slIdeal K n ≤ I ∨ I ≤ LieAlgebra.center K (Matrix n n K) := by
   by_cases hle : I ≤ LieAlgebra.center K (Matrix n n K)
   · exact Or.inr hle
   · obtain ⟨x, hxI, hx⟩ := not_le_iff_exists_mem_notMem.mp hle
-    exact Or.inl (slIdeal_le_of_notMem_center I htwo hxI hx)
+    exact Or.inl (I.slIdeal_le_of_notMem_center htwo hxI hx)
 
 end Ideals
 
@@ -310,7 +311,7 @@ variable {K : Type*} [Field K]
 reductive.
 
 Every solvable Lie ideal consists of scalar matrices, since an ideal containing a non-central matrix
-contains the non-solvable `sl n K` (`TauCeti.slIdeal_le_of_notMem_center`), and conversely the
+contains the non-solvable `sl n K` (`LieIdeal.slIdeal_le_of_notMem_center`), and conversely the
 centre is itself a solvable ideal. -/
 theorem radical_matrix_eq_center (htwo : (2 : K) ≠ 0) :
     radical K (Matrix n n K) = LieAlgebra.center K (Matrix n n K) := by
@@ -322,7 +323,7 @@ theorem radical_matrix_eq_center (htwo : (2 : K) ≠ 0) :
   rcases subsingleton_or_nontrivial n with hn | hn
   · simp only [center_matrix_eq_top, LieSubmodule.mem_top, not_true_eq_false] at hx
   exact not_isSolvable_slIdeal (isUnit_iff_ne_zero.mpr htwo)
-    (LieAlgebra.le_solvable_ideal_solvable (slIdeal_le_of_notMem_center I htwo hxI hx) hI)
+    (LieAlgebra.le_solvable_ideal_solvable (I.slIdeal_le_of_notMem_center htwo hxI hx) hI)
 
 /-- **`gl n K` is reductive**, for any field in which `2 ≠ 0`. -/
 theorem hasCentralRadical_matrix (htwo : (2 : K) ≠ 0) :

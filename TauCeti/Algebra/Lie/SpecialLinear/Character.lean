@@ -233,7 +233,7 @@ theorem lie_specialLinearDiagonalCartan_specialLinearRootBasis
     apply Subtype.ext
     rw [LieSubalgebra.coe_bracket, specialLinearSignedRoot_val, SetLike.val_smul,
       specialLinearSignedRoot_val,
-      TauCeti.lie_single_of_isDiag ((mem_specialLinearDiagonalCartan_iff r A _).mp h.property)]
+      ((mem_specialLinearDiagonalCartan_iff r A _).mp h.property).lie_single]
     simp [specialLinearRootBasisWeight]
 
 /-- The diagonal Cartan subalgebra acts on the matrix unit `Eᵢⱼ` by the root `εᵢ - εⱼ`. -/

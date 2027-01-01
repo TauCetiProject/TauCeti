@@ -211,7 +211,7 @@ def cartanGenerator (i : Fin (n + 1)) : sp (Fin (n + 1)) ℚ :=
 private theorem lie_cartanGeneratorMatrix_cartanGeneratorMatrix (i j : Fin (n + 1)) :
     ⁅cartanGeneratorMatrix n i, cartanGeneratorMatrix n j⁆ = 0 := by
   rw [cartanGeneratorMatrix, cartanGeneratorMatrix]
-  exact lie_eq_zero_of_isDiag (isDiag_diagonal _) (isDiag_diagonal _)
+  exact Matrix.IsDiag.lie_eq_zero (isDiag_diagonal _) (isDiag_diagonal _)
 
 /-- The standard representation of the symplectic Lie algebra, extended to its enveloping
 algebra. -/
@@ -405,7 +405,7 @@ private theorem lie_cartanGeneratorMatrix_single (j : Fin (n + 1))
     (a b : Fin (n + 1) ⊕ Fin (n + 1)) :
     ⁅cartanGeneratorMatrix n j, single a b (1 : ℚ)⁆ =
       ((weight n a j - weight n b j : ℤ) : ℚ) • single a b (1 : ℚ) := by
-  rw [cartanGeneratorMatrix, lie_single_of_isDiag (isDiag_diagonal _),
+  rw [cartanGeneratorMatrix, Matrix.IsDiag.lie_single (isDiag_diagonal _),
     diagonal_apply_eq, diagonal_apply_eq, Int.cast_sub]
 
 /-- The matrix commutator of a Cartan generator with a raising generator. -/

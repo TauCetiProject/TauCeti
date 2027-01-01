@@ -356,8 +356,7 @@ theorem upperTriangular_normalizer_eq_self :
   have hmem := diagonalCartan_le_upperTriangular (single_self_mem_diagonalCartan j (1 : R))
   have h := (LieSubalgebra.mem_normalizer_iff' _ X).mp hX _ hmem
   have hentry : ⁅single j j (1 : R), X⁆ i j = -X i j := by
-    rw [lie_apply_of_isDiag
-      (mem_diagonalCartan_iff_isDiag.mp (single_self_mem_diagonalCartan j 1))]
+    rw [(mem_diagonalCartan_iff_isDiag.mp (single_self_mem_diagonalCartan j 1)).lie_apply]
     simp [hij.ne]
   rw [mem_upperTriangular_iff] at h
   simpa [hentry] using h i j hij
