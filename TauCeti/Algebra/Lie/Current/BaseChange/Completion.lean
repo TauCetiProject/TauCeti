@@ -61,6 +61,8 @@ ideals.
   uniqueness of the action of `S ⊗[R] Û` on a smooth module.
 * `TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeHom_mem_completedOrderLeftIdeal_iff`: for `S`
   finitely presented over `R`, the comparison matches the kernels of the projections to `U / I_n`.
+* `TauCeti.CurrentAlgebra.hasSum_completedEnvelopingBaseChangeHom_tmul`: convergent series in `Û`
+  give convergent series in the completed enveloping algebra over `S`.
 * `TauCeti.CurrentAlgebra.hasSum_completedEnvelopingBaseChangeHom_map`: for `S` finitely
   presented over `R`, a map `S → T` of `R`-algebras preserves convergence in the completed
   enveloping algebras over `S` and `T`.
@@ -152,6 +154,18 @@ theorem continuous_completedEnvelopingBaseChangeHom_tmul (s : S) :
       completedEnvelopingBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ x) := by
   simp only [completedEnvelopingBaseChangeHom_apply]
   exact ModuleTower.continuous_limBaseChange_tmul _ _ _ s
+
+variable {Φ hΦ hΦs a} in
+/-- The comparison of completions carries a convergent series in `Û` to a convergent series. -/
+theorem hasSum_completedEnvelopingBaseChangeHom_tmul (s : S) {ι : Type*}
+    {f : ι → CompletedEnveloping Φ hΦ hΦs a} {β : CompletedEnveloping Φ hΦ hΦs a}
+    (h : HasSum f β) :
+    HasSum (fun i ↦ completedEnvelopingBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ f i))
+      (completedEnvelopingBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ β)) := by
+  simpa only [Function.comp_def, AddMonoidHom.mk'_apply] using h.map (AddMonoidHom.mk'
+    (fun x ↦ completedEnvelopingBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ x))
+      fun x y ↦ by rw [TensorProduct.tmul_add, map_add])
+    (continuous_completedEnvelopingBaseChangeHom_tmul S Φ hΦ hΦs a s)
 
 /-- The comparison of completions is surjective, for every finite `R`-module `S`. -/
 theorem completedEnvelopingBaseChangeHom_surjective [Module.Finite R S] :

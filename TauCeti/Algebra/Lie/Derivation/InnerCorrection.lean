@@ -39,8 +39,9 @@ homomorphism to a commutative group, so the corrections agree on the commutator 
 (`IsInnerCorrection.unique`). If `A` has a topology and `H` acts continuously,
 the pairs are also closed under convergent series (`IsInnerCorrection.of_hasSum`), and a continuous
 derivation has a correction as soon as another one with the same outer class has
-(`IsInnerCorrection.exists_of_mkQ_eq`). They can be transported along isomorphisms of rings
-(`IsInnerCorrection.of_ringEquiv`) and along changes of the coefficient ring
+(`IsInnerCorrection.exists_of_mkQ_eq`, and `IsInnerCorrection.exists_baseChange_of_mkQ_eq` for the
+extensions of derivations to a coefficient ring). They can be transported along isomorphisms of
+rings (`IsInnerCorrection.of_ringEquiv`) and along changes of the coefficient ring
 (`IsInnerCorrection.map_baseChange`).
 
 Such pairs come from deformations (`isInnerCorrection_of_mul_eq`). Let `π : B → A` be a surjective
@@ -298,6 +299,21 @@ theorem IsInnerCorrection.exists_of_mkQ_eq [TopologicalSpace A] [IsTopologicalAd
     ∃ c : A, IsInnerCorrection a (D' : derivationLieAlgebra R A) fun h ↦ b h + (a h c - c) := by
   obtain ⟨c, rfl⟩ := ContinuousOuterDerivation.mkQ_eq_mkQ_iff.1 hD
   exact ⟨c, by simpa using hb.add_innerDerivation c⟩
+
+open scoped TensorProduct in
+/-- **Corrections over a coefficient ring `S` depend only on the outer class over `R`.** If the
+extension `S ⊗ D` of a continuous derivation `D` of `A` has a correction `b`, so has `S ⊗ D'` for
+every continuous derivation `D'` with the same outer class: for some `c : A`, the elements
+`b h + (a h (1 ⊗ c) - 1 ⊗ c)` are a correction of `S ⊗ D'`. -/
+theorem IsInnerCorrection.exists_baseChange_of_mkQ_eq [TopologicalSpace A]
+    [IsTopologicalAddGroup A] [SeparatelyContinuousMul A] {S : Type*} [CommRing S] [Algebra R S]
+    {a : H →* RingAut (S ⊗[R] A)} {D D' : continuousDerivationLieAlgebra R A} {b : H → S ⊗[R] A}
+    (hb : IsInnerCorrection a (baseChange S (D : derivationLieAlgebra R A)) b)
+    (hD : (LieIdeal.mkQ _ D : ContinuousOuterDerivation R A) = LieIdeal.mkQ _ D') :
+    ∃ c : A, IsInnerCorrection a (baseChange S (D' : derivationLieAlgebra R A))
+      fun h ↦ b h + (a h (1 ⊗ₜ c) - 1 ⊗ₜ c) := by
+  obtain ⟨c, rfl⟩ := ContinuousOuterDerivation.mkQ_eq_mkQ_iff.1 hD
+  exact ⟨c, by simpa using hb.add_innerDerivation ((1 : S) ⊗ₜ[R] c)⟩
 
 /-- The inner derivation `ad c` has the correction `h ↦ a h c - c`. -/
 theorem isInnerCorrection_innerDerivation (a : H →* RingAut A) (c : A) :

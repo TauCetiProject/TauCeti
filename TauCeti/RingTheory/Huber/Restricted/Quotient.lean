@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.OpenQuotient
 public import TauCeti.Topology.Algebra.Nonarchimedean.Quotient
 import TauCeti.RingTheory.Huber.OpenMapping
 import TauCeti.Topology.Algebra.Nonarchimedean.Pi
-import TauCeti.Topology.LiftTendstoCofinite
+import TauCeti.Topology.LiftTendsto
 import Mathlib.Data.Finsupp.Encodable
 
 /-!

@@ -26,9 +26,10 @@ the currents (`TauCeti.CurrentAlgebra.eq_levelDeformationAutHom`), and the speci
 `A_ℏ → Û_a` at `ℏ = 0` intertwines it with the action on `Û_a` which it induces
 (`TauCeti.CurrentAlgebra.levelSpecialization_levelDeformationAutHom`).
 
-**The first-order term.** Over a field `ℏ` is regular and generates the kernel of the
-specialization. So for an algebra endomorphism `α` of `A_ℏ` and a lift `x` in `A_ℏ` of an element of
-`Û_a` which `α` does not move modulo `ℏ`, the class `(α x - x) / ℏ mod ℏ` in `Û_a` is defined. It is
+**The first-order term.** If `L` and the modules of currents of order at least `n` are free, for
+instance over a field, `ℏ` is regular and generates the kernel of the specialization. So for an
+algebra endomorphism `α` of `A_ℏ` and a lift `x` in `A_ℏ` of an element of `Û_a` which `α` does not
+move modulo `ℏ`, the class `(α x - x) / ℏ mod ℏ` in `Û_a` is defined. It is
 `TauCeti.CurrentAlgebra.levelDividedDifference`, an instance of `AlgHom.dividedDifference`, and it
 is continuous in `x` for continuous `α`
 (`TauCeti.CurrentAlgebra.continuous_levelDividedDifference`).
@@ -179,33 +180,33 @@ theorem levelSpecialization_levelDeformationAutHom {g : G}
 
 end Action
 
-/-! ### The first-order term of an endomorphism, over a field -/
+/-! ### The first-order term of an endomorphism -/
 
-section Field
+section Free
 
-variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
-  {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
+-- Over a field the two freeness conditions are found by instance search.
+variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [Module.Free R L]
+  [∀ n : ℕ, Module.Free R (orderSubmodule R L n)]
+  {Φ : LinearMap.BilinForm R L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : R}
 
 /-- **The divided difference of an endomorphism of the deformation**: for an algebra endomorphism
 `α` of `A_ℏ`, the linear map `x ↦ (α x - x) / ℏ mod ℏ` with values in `Û_a`, defined on the
 subalgebra of the `x` in `A_ℏ` whose specialization in `Û_a` is that of `α x`. It is an instance of
 `AlgHom.dividedDifference`, whose general lemmas apply. -/
 abbrev levelDividedDifference
-    (α : LevelDeformation Φ hΦ hΦs a →ₐ[K] LevelDeformation Φ hΦ hΦs a) :
+    (α : LevelDeformation Φ hΦ hΦs a →ₐ[R] LevelDeformation Φ hΦ hΦs a) :
     AlgHom.equalizer ((levelSpecialization Φ hΦ hΦs a).comp α) (levelSpecialization Φ hΦ hΦs a)
-      →ₗ[K] CompletedEnveloping Φ hΦ hΦs a :=
+      →ₗ[R] CompletedEnveloping Φ hΦ hΦs a :=
   (levelSpecialization Φ hΦ hΦs a).dividedDifference (levelParameter Φ hΦ hΦs a)
     (isLeftRegular_levelParameter Φ hΦ hΦs a)
     (fun _ hx ↦ (levelSpecialization_eq_zero_iff.1 hx).imp fun _ ↦ Eq.symm) α
 
 /-- The divided difference of a continuous endomorphism of the deformation is continuous. -/
 theorem continuous_levelDividedDifference
-    {α : LevelDeformation Φ hΦ hΦs a →ₐ[K] LevelDeformation Φ hΦ hΦs a} (hα : Continuous α) :
+    {α : LevelDeformation Φ hΦ hΦs a →ₐ[R] LevelDeformation Φ hΦ hΦs a} (hα : Continuous α) :
     Continuous (levelDividedDifference α) :=
   AlgHom.continuous_dividedDifference _ _ _ _ (isInducing_levelParameter_mul Φ hΦ hΦs a)
     (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a).continuous hα
-
-local notation "c" => twoCocycleOfBilinear K L Φ hΦ hΦs
 
 /-- **Conjugating the divided commutator by an action.** Let a monoid `G` act on `A_ℏ` by
 algebra automorphisms `ρ g` which fix `ℏ` and induce automorphisms `ρ' g` of `Û_a`. Let `x` in `A_ℏ`
@@ -215,25 +216,25 @@ be a lift of an element of `Û_a` fixed by `G`, and let `δ` be the derivation
 these elements satisfy the cocycle law `b (g h) = b g + ρ' g (b h)`. It is an instance of
 `TauCeti.derivationLieAlgebra.isInnerCorrection_dividedDifference`. -/
 theorem isInnerCorrection_levelDividedDifference {G : Type*} [Monoid G]
-    {ρ : G →* (LevelDeformation Φ hΦ hΦs a ≃ₐ[K] LevelDeformation Φ hΦ hΦs a)}
-    {ρ' : G →* (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[K] CompletedEnveloping Φ hΦ hΦs a)}
+    {ρ : G →* (LevelDeformation Φ hΦ hΦs a ≃ₐ[R] LevelDeformation Φ hΦ hΦs a)}
+    {ρ' : G →* (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[R] CompletedEnveloping Φ hΦ hΦs a)}
     (hℏ : ∀ g, ρ g (levelParameter Φ hΦ hΦs a) = levelParameter Φ hΦ hΦs a)
     (hρ : ∀ g y, levelSpecialization Φ hΦ hΦs a (ρ g y) =
       ρ' g (levelSpecialization Φ hΦ hΦs a y))
     {x : LevelDeformation Φ hΦ hΦs a}
     (hx : ∀ g, x ∈ AlgHom.equalizer ((levelSpecialization Φ hΦ hΦs a).comp (ρ g).toAlgHom)
       (levelSpecialization Φ hΦ hΦs a))
-    {δ : derivationLieAlgebra K (CompletedEnveloping Φ hΦ hΦs a)}
+    {δ : derivationLieAlgebra R (CompletedEnveloping Φ hΦ hΦs a)}
     (hδ : ∀ y, ∃ q, levelParameter Φ hΦ hΦs a * q = x * y - y * x ∧
-      (δ : Module.End K _) (levelSpecialization Φ hΦ hΦs a y) =
+      (δ : Module.End R _) (levelSpecialization Φ hΦ hΦs a y) =
         levelSpecialization Φ hΦ hΦs a q) :
     derivationLieAlgebra.IsInnerCorrection ((MulSemiringAction.toRingAut
-        (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[K] CompletedEnveloping Φ hΦ hΦs a) _).comp ρ') δ
+        (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[R] CompletedEnveloping Φ hΦ hΦs a) _).comp ρ') δ
       fun g ↦ levelDividedDifference (ρ g).toAlgHom ⟨x, hx g⟩ :=
   derivationLieAlgebra.isInnerCorrection_dividedDifference
     (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a).surjective
     (levelParameter_mem_center Φ hΦ hΦs a) _ _ hℏ hρ hx hδ
 
-end Field
+end Free
 
 end TauCeti.CurrentAlgebra
