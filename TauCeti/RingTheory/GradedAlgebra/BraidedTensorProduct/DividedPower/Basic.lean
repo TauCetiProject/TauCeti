@@ -74,12 +74,12 @@ theorem coassoc_of_dividedPower :
   have h1 (m k : ℕ) : tmul (grading ℋ ℋ χ) ℋ χ (Δ (E i m)) (E i k) =
       ∑ r ∈ Finset.antidiagonal m, c i ^ (r.1 * r.2) •
         tmul (grading ℋ ℋ χ) ℋ χ (tmul ℋ ℋ χ (E i r.1) (E i r.2)) (E i k) := by
-    rw [hΔ, ← tmulBilinear_apply, map_sum, LinearMap.sum_apply]
+    rw [hΔ, sum_tmul]
     simp
   have h2 (k m : ℕ) : tmul ℋ (grading ℋ ℋ χ) χ (E i k) (Δ (E i m)) =
       ∑ r ∈ Finset.antidiagonal m, c i ^ (r.1 * r.2) •
         tmul ℋ (grading ℋ ℋ χ) χ (E i k) (tmul ℋ ℋ χ (E i r.1) (E i r.2)) := by
-    rw [hΔ, ← tmulBilinear_apply, map_sum]
+    rw [hΔ, tmul_sum]
     simp
   simp only [GradedAlgHom.coe_toAlgHom, GradedAlgHom.comp_apply]
   rw [hΔ i n]
