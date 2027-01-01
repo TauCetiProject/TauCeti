@@ -201,8 +201,10 @@ theorem MartingaleOnCover.eLorentzNorm_iSup_transform_le_of_weak_hardy
   simpa only [hne, ite_false, ← martingaleTransform_apply, hL] using h
 
 /-- A terminal weak Hardy bound at one finite exponent gives the strong maximal bound
-`113 p (1 + p / q) K` relative to the `Lᵖ` norm of the running maximum up to the terminal time, for
-every `1 ≤ p < ∞`. This includes the Hardy endpoint `p = 1`. -/
+`113 p (1 + p / q) K` relative to the `Lᵖ` norm of the running maximum up to the terminal time `b`,
+for every `1 ≤ p < ∞` and every martingale on a cover that is almost everywhere constant up to its
+starting time and whose value at time `b` is in `Lᵖ`. The martingale need not be constant from time
+`b` on. This includes the Hardy endpoint `p = 1`. -/
 theorem MartingaleOnCover.eLpNorm_iSup_transform_le_eLpNorm_runningMax_of_weak_hardy
     {q p : ℝ≥0∞} (hq : 1 ≤ q) (hq_top : q ≠ ∞) (hp : 1 ≤ p) (hp_top : p ≠ ∞) {K : ℝ≥0}
     (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
@@ -212,16 +214,30 @@ theorem MartingaleOnCover.eLpNorm_iSup_transform_le_eLpNorm_runningMax_of_weak_h
       eLorentzNorm (martingaleTransform z v a g b) q ∞ μ ≤
         K * eLpNorm (runningMax g b) q μ)
     {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) {a b : ℤ} (hab : a ≤ b)
-    (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) (hb : ∀ j, b ≤ j → f j =ᵐ[μ] f b) (hfp : MemLp (f b) p μ) :
+    (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) (hfp : MemLp (f b) p μ) :
     eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖martingaleTransform z v a f j ω‖ₑ) p μ ≤
       ENNReal.ofReal (113 * p.toReal * (1 + p.toReal / q.toReal)) * K *
         eLpNorm (runningMax f b) p μ := by
-  refine (hf.eLpNorm_iSup_eNorm_martingaleTransform_le_of_weak_hardy hq hq_top hp hp_top hz hv hK
-    hab ha hb hfp).trans (mul_le_mul_right ?_ _)
+  -- Stop `f` at time `b`, which changes neither `f` nor its transform on the window.
+  have h := (hf.min_const b).eLpNorm_iSup_eNorm_martingaleTransform_le_of_weak_hardy hq hq_top hp
+    hp_top hz hv hK hab
+    (fun j hj ↦ by simpa [min_eq_left (hj.trans hab), min_eq_left hab] using ha j hj)
+    (fun j hj ↦ .of_eq (by simp [min_eq_right hj])) (by simpa using hfp)
+  have heq : (fun ω ↦ ⨆ j ∈ Icc a b, ‖martingaleTransform z v a (fun n ↦ f (min n b)) j ω‖ₑ) =
+      fun ω ↦ ⨆ j ∈ Icc a b, ‖martingaleTransform z v a f j ω‖ₑ := by
+    refine funext fun ω ↦ biSup_congr fun j hj ↦ ?_
+    rw [martingaleTransform_apply, martingaleTransform_apply, min_eq_left hab]
+    refine congrArg (‖z ω (f a ω) + ·‖ₑ) (sum_congr rfl fun k hk ↦ ?_)
+    have hkb : k ≤ b := (mem_Ioc.1 hk).2.trans (mem_Icc.1 hj).2
+    rw [min_eq_left hkb, min_eq_left ((sub_le_self k zero_le_one).trans hkb)]
+  rw [heq] at h
+  refine h.trans (mul_le_mul_right ?_ _)
   refine eLpNorm_mono_eNorm (measurable_iSup_enorm
-    (fun j _ ↦ hf.stronglyAdapted j)).aestronglyMeasurable fun ω ↦ ?_
+    (fun j _ ↦ (hf.min_const b).stronglyAdapted j)).aestronglyMeasurable fun ω ↦ ?_
   rw [eNorm_eq_self]
-  exact iSup₂_le fun j hj ↦ eNorm_le_runningMax (mem_Icc.1 hj).2
+  refine iSup₂_le fun j hj ↦ ?_
+  rw [min_eq_left (mem_Icc.1 hj).2]
+  exact eNorm_le_runningMax (mem_Icc.1 hj).2
 
 /-- On finite martingale tests, a terminal weak Hardy bound at one finite exponent is
 equivalent to each of: strong maximal `Lᵖ` bounds for every `1 < p < ∞`, the strong maximal
@@ -265,11 +281,10 @@ theorem transform_boundedness_finite_tests_iff
         ((hf.stronglyAdapted b).mono (ℱ.le b)).aestronglyMeasurable) _))
   · rintro ⟨q, hq, hqt, K, hK⟩
     refine ⟨(113 * (1 : ℝ≥0∞).toReal * (1 + (1 : ℝ≥0∞).toReal / q.toReal)).toNNReal * K, ?_⟩
-    intro a b hab f hf ha hb hfp
+    intro a b hab f hf ha _ hfp
     rw [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal]
     exact hf.eLpNorm_iSup_transform_le_eLpNorm_runningMax_of_weak_hardy hq hqt le_rfl
-      ENNReal.one_ne_top hz hv hK hab (fun j hj ↦ .of_eq (ha j hj))
-      (fun j hj ↦ .of_eq (hb j hj)) hfp
+      ENNReal.one_ne_top hz hv hK hab (fun j hj ↦ .of_eq (ha j hj)) hfp
   · rintro ⟨K, hK⟩
     refine ⟨1, le_rfl, by norm_num, K, ?_⟩
     intro a b hab f hf ha hb hfp

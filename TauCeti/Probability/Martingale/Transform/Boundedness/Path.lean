@@ -249,11 +249,11 @@ theorem IsTransformPath.eLpNorm_iSup_le_of_finiteTest_weak_hardy
   rw [eLpNorm_congr_ae hMF, ← ENNReal.ofNNReal_toNNReal, ← ENNReal.coe_mul]
   refine (h.congr hfF (fun _ ↦ .rfl) .rfl).eLpNorm_iSup_le_of_finiteTest_hardy_bound hF hp hp_top
     hFM ?_
-  intro a b hab G hG ha hb hGp
+  intro a b hab G hG ha _ hGp
   rw [iSup_le_eNorm_martingaleTransform_eq_iSup_Icc hab, ENNReal.coe_mul,
     ENNReal.ofNNReal_toNNReal]
   exact hG.eLpNorm_iSup_transform_le_eLpNorm_runningMax_of_weak_hardy hq hq_top hp hp_top hz hv hK
-    hab (fun j hj ↦ .of_eq (ha j hj)) (fun j hj ↦ .of_eq (hb j hj)) hGp
+    hab (fun j hj ↦ .of_eq (ha j hj)) hGp
 
 /-- A bound by the terminal `Lᵖ` norm of the generating function becomes a bound by the `Lᵖ` norm
 of the maximal function of the input, with the same constant: conditioning the generating function
