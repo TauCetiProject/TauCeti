@@ -37,6 +37,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   regular there as the metric, up to `C^∞`.
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_toNondegenerateMetric`: for a Riemannian metric
   and a smooth Levi-Civita connection of it, this is the scalar curvature of the metric.
+* `einsteinTensor_eq_iff`: in dimension `d ≠ 2` the equation `G = T` is
+  `Ric = T - (tr_g T / (d - 2)) g`.
 * `IsVacuumEinstein`: the vacuum Einstein equations `G + Λ g = 0`, and
   `isVacuumEinstein_iff_ricciTensor_eq_smul`: in dimension `d ≠ 2` they are
   `Ric = (2 Λ / (d - 2)) g`.
@@ -200,29 +202,63 @@ theorem contMDiffAt_of_eventually_ricciTensor_eq_smul {n : ℕ∞ω} {a : M → 
   filter_upwards [ha] with y hy
   rw [g.scalarCurvature_eq_of_ricciTensor_eq_smul cov hy, mul_div_cancel_left₀ _ hd]
 
+/-- In dimension `d ≠ 2`, if the Einstein tensor is `T` at a point, then the scalar curvature there
+is `-2 (tr_g T) / (d - 2)`. -/
+theorem scalarCurvature_eq_of_einsteinTensor_eq (hd : finrank ℝ E ≠ 2) {x : M}
+    {T : LinearMap.BilinForm ℝ (TangentSpace I x)} (h : g.einsteinTensor cov x = T) :
+    g.scalarCurvature cov x =
+      -(2 * (g x).toBilinForm.traceOf (g.nondegenerate x) T / (finrank ℝ E - 2)) := by
+  have hd' : (finrank ℝ E : ℝ) - 2 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hd)
+  rw [← h, traceOf_einsteinTensor]
+  field_simp
+  ring
+
+/-- **The trace-reversed Einstein equation.** In dimension `d ≠ 2`, the equation `G = T` at a point
+is `Ric = T - (tr_g T / (d - 2)) g`, at every signature. -/
+theorem einsteinTensor_eq_iff (hd : finrank ℝ E ≠ 2) {x : M}
+    {T : LinearMap.BilinForm ℝ (TangentSpace I x)} :
+    g.einsteinTensor cov x = T ↔ cov.ricciTensor x =
+      T - ((g x).toBilinForm.traceOf (g.nondegenerate x) T / (finrank ℝ E - 2)) •
+        (g x).toBilinForm := by
+  have hd' : (finrank ℝ E : ℝ) - 2 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hd)
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · ext u v
+    have hG := LinearMap.congr_fun₂ h u v
+    rw [einsteinTensor_apply, g.scalarCurvature_eq_of_einsteinTensor_eq cov hd h] at hG
+    simp only [LinearMap.sub_apply, LinearMap.smul_apply, ContinuousLinearMap.toBilinForm_apply,
+      smul_eq_mul]
+    linear_combination hG
+  · have hS : g.scalarCurvature cov x =
+        -(2 * (g x).toBilinForm.traceOf (g.nondegenerate x) T / (finrank ℝ E - 2)) := by
+      rw [scalarCurvature_def, h, LinearMap.BilinForm.traceOf_sub, map_smul,
+        LinearMap.BilinForm.traceOf_self, TauCeti.finrank_tangentSpace, smul_eq_mul]
+      field_simp
+      ring
+    ext u v
+    rw [einsteinTensor_apply, hS, h]
+    simp only [LinearMap.sub_apply, LinearMap.smul_apply, ContinuousLinearMap.toBilinForm_apply,
+      smul_eq_mul]
+    ring
+
 /-- **The vacuum Einstein equations with cosmological constant.** In dimension `d ≠ 2`, the
 equation `G + Λ g = 0` at a point is `Ric = (2 Λ / (d - 2)) g`, at every signature. -/
 theorem einsteinTensor_add_smul_eq_zero_iff (hd : finrank ℝ E ≠ 2) (Λ : ℝ) (x : M) :
     g.einsteinTensor cov x + Λ • (g x).toBilinForm = 0 ↔
       cov.ricciTensor x = (2 * Λ / (finrank ℝ E - 2)) • (g x).toBilinForm := by
   have hd' : (finrank ℝ E : ℝ) - 2 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hd)
-  -- Stated for any module, since `rw` does not find `sub_add` in the bilinear forms on
+  -- Stated for any module, since `rw` does not find `neg_smul` in the bilinear forms on
   -- `TangentSpace I x`.
-  have key {V : Type _} [AddCommGroup V] [Module ℝ V] (A G : V) (a : ℝ) :
-      A - a • G + Λ • G = 0 ↔ A = (a - Λ) • G := by
-    rw [sub_add, ← sub_smul, sub_eq_zero]
-  rw [einsteinTensor_def]
-  refine (key (cov.ricciTensor x) (g x).toBilinForm (g.scalarCurvature cov x / 2)).trans ?_
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hS := g.scalarCurvature_eq_of_ricciTensor_eq_smul cov h
-    rw [h]
-    congr 1
-    field_simp
-    linear_combination -2 * hS
-  · rw [g.scalarCurvature_eq_of_ricciTensor_eq_smul cov h, h]
-    congr 1
-    field_simp
-    ring
+  have key {W : Type _} [AddCommGroup W] [Module ℝ W] (A G : W) :
+      A + Λ • G = 0 ↔ A = (-Λ) • G := by
+    rw [neg_smul, add_eq_zero_iff_eq_neg]
+  refine (key (g.einsteinTensor cov x) (g x).toBilinForm).trans ?_
+  rw [g.einsteinTensor_eq_iff cov hd, map_smul, LinearMap.BilinForm.traceOf_self,
+    TauCeti.finrank_tangentSpace, smul_eq_mul]
+  refine Eq.congr_right ?_
+  ext u v
+  simp only [LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
+  field_simp
+  ring
 
 /-- The **vacuum Einstein equations** `G + Λ g = 0` with cosmological constant `Λ`, for a smooth
 connection and a nondegenerate metric `g` of any signature. -/

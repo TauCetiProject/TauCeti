@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Gradient
+import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -25,6 +27,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * `IsMetricCompatible.eq_fderiv_of_forall_apply_eq`: a torsion-free connection compatible with a
   constant metric is the Fréchet derivative on differentiable vector fields.
+* `IsMetricCompatible.apply_gradient_eq_fderiv_fderiv_of_forall_apply_eq`: in finite dimensions the
+  Hessian of a function for a constant metric is its second Fréchet derivative.
 
 ## References
 
@@ -93,5 +97,28 @@ theorem IsMetricCompatible.eq_fderiv_of_forall_apply_eq (h : g.IsMetricCompatibl
   have hw : g x (cov V x v) w = B (d v) w := by linarith
   rw [ContinuousLinearMap.toBilinForm_apply, map_sub, sub_apply, hw]
   exact sub_eq_zero.mpr (hB x (d v) w).symm
+
+/-- **The Hessian for a constant metric.** If the metric `g` on the finite-dimensional normed space
+`F` has the value `B` at every point, then for a torsion-free connection compatible with `g` and a
+function `u` which is `C²` at `x`, `g(∇_v (grad u), w) = D²u(x)(v, w)`. -/
+theorem IsMetricCompatible.apply_gradient_eq_fderiv_fderiv_of_forall_apply_eq
+    [FiniteDimensional ℝ F] (h : g.IsMetricCompatible cov) (ht : cov.IsTorsionFree) (hk : 1 ≤ k)
+    {B : F →L[ℝ] F →L[ℝ] ℝ} (hB : ∀ (y : F) (v w : TangentSpace 𝓘(ℝ, F) y), g y v w = B v w)
+    {u : F → ℝ} {x : F} (hu : ContDiffAt ℝ 2 u x) (v w : TangentSpace 𝓘(ℝ, F) x) :
+    g x (cov (g.gradient u) x v) w = fderiv ℝ (fderiv ℝ u) x v w := by
+  -- The constant field with value `w`, as a section of the tangent bundle.
+  let W : Π y : F, TangentSpace 𝓘(ℝ, F) y := fun _ ↦ w
+  have hW : cov W x v = 0 := by
+    rw [h.eq_fderiv_of_forall_apply_eq ht hB (V := W) (differentiableAt_const w)]
+    exact DFunLike.congr_fun (fderiv_const_apply (𝕜 := ℝ) (E := F) w) v
+  have hH := h.apply_gradient_eq_mvfderiv_sub hk hu.contMDiffAt (W := W)
+    (mdifferentiableAt_vectorSpace_iff_differentiableAt.2 (differentiableAt_const w)) v
+  rw [hW, map_zero, sub_zero, mvfderiv_eq_fderiv_apply] at hH
+  have hdW : (fun y ↦ mvfderiv 𝓘(ℝ, F) u y (W y)) = fun y ↦ fderiv ℝ u y w :=
+    funext fun y ↦ mvfderiv_eq_fderiv_apply u y w
+  rw [hdW, (hu.hasFDerivAt_fderiv_apply le_rfl w).fderiv] at hH
+  -- `hH` has the arguments in the order `(D²u(x)).flip w v`. The tangent vectors `v` and `w` are
+  -- elements of `F` by definition, which blocks rewriting with `flip_apply`.
+  exact hH.trans (ContinuousLinearMap.flip_apply (fderiv ℝ (fderiv ℝ u) x) v w)
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

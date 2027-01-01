@@ -92,9 +92,9 @@ theorem IsWarpedProduct.scalarCurvature :
     (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
     (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp) p
   rw [scalarCurvature_eq_of_apply_eq_inner _ _ hg] at hS
-  simp only [gradient_ofRiemannianBundle, scalarCurvature_ofRiemannianBundle,
-    ofRiemannianBundle_apply, real_inner_self_eq_norm_sq, ← divergence_def,
-    ← laplaceBeltrami_def] at hS
+  simp only [laplacian_ofRiemannianBundle, gradient_ofRiemannianBundle,
+    scalarCurvature_ofRiemannianBundle, ofRiemannianBundle_apply,
+    real_inner_self_eq_norm_sq] at hS
   rw [hS]
   rcases hf' hf.continuous with hF | rfl
   · -- Over a fibre of dimension zero the warping function does not matter.

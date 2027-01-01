@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Orthochronous
-import TauCeti.LinearAlgebra.BilinearForm.Trace.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski.Trace
 
 /-!
 # Isometries of the Minkowski form in coordinates
@@ -69,26 +69,14 @@ theorem apply_sub_sum_apply_map_of_mem_isometryGroup {ι F : Type*} [Fintype ι]
         ∑ i, B ((g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) (0, b i)) ((g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) (0, b i)) =
       B (1, 0) (1, 0) - ∑ i, B (0, b i) (0, b i) := by
   have : FiniteDimensional ℝ E := b.toBasis.finiteDimensional_of_finite
-  -- The trace against the Minkowski form, in the orthogonal basis `e₀, fᵢ`, is the negative of
-  -- `C(e₀, e₀) - ∑ᵢ C(fᵢ, fᵢ)`; an isometry preserves it.
-  have hc : (minkowskiForm E).IsOrthoᵢ ((Module.Basis.singleton Unit ℝ).prod b.toBasis) := by
-    rintro (i | i) (j | j) hij <;>
-      simp only [Function.onFun, Module.Basis.prod_apply, minkowskiForm_apply]
-    · exact absurd (Subsingleton.elim i j) fun h ↦ hij (congrArg Sum.inl h)
-    · simp
-    · simp
-    · simpa using b.orthonormal.2 fun h ↦ hij (congrArg Sum.inr h)
-  have htr (C : LinearMap.BilinMap ℝ (ℝ × E) F) :
-      (minkowskiForm E).traceOf nondegenerate_minkowskiForm C =
-        -(C (1, 0) (1, 0) - ∑ i, C (0, b i) (0, b i)) := by
-    rw [LinearMap.BilinForm.traceOf_eq_sum_inv_smul _ _ C _ hc, Fintype.sum_sum_type]
-    simp [Module.Basis.prod_apply, b.orthonormal.1, sub_eq_neg_add]
+  -- The trace against the Minkowski form is the negative of `C(e₀, e₀) - ∑ᵢ C(fᵢ, fᵢ)`, and an
+  -- isometry preserves it.
   have h := LinearMap.BilinForm.traceOf_eq_of_linearEquiv (minkowskiForm E)
     (g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) nondegenerate_minkowskiForm nondegenerate_minkowskiForm
     (LinearMap.isometryGroup_map_app _ g) (C := B.compl₁₂ (g : (ℝ × E) ≃ₗ[ℝ] ℝ × E).toLinearMap
       (g : (ℝ × E) ≃ₗ[ℝ] ℝ × E).toLinearMap) (C' := B) fun _ _ ↦ rfl
-  rw [htr, htr, neg_inj] at h
-  simpa using h.symm
+  rw [b.traceOf_minkowskiForm, b.traceOf_minkowskiForm] at h
+  simpa using (congrArg Neg.neg h).symm
 
 /-- An orthochronous isometry `g` of the Minkowski form preserves the open future cone `‖x‖ < t`:
 the vector `g v` is in the cone exactly when `v` is. -/
