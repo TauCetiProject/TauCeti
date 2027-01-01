@@ -72,6 +72,8 @@ a base change transported along an isomorphism from its torus, Borel subgroup an
 * `TauCeti.Pinning.baseChange`: the base change of a pinning, with simple roots those of the
   original pinning (`TauCeti.Pinning.isSimpleRoot_baseChange_iff`).
 * `TauCeti.Pinning.baseChange_rootVector`: its root vectors are the scalar extensions `1 ⊗ X_α`.
+* `TauCeti.Pinning.baseChange_injective`: a pinning is determined by its base change along an
+  injective map.
 * `TauCeti.Pinning.comapOfIso_baseChange_self`, `TauCeti.Pinning.baseChange_baseChange` and
   `TauCeti.Pinning.baseChange_comapOfIso`: the laws for the identity, for composites and for
   transport along isomorphisms.
@@ -318,6 +320,27 @@ theorem baseChange_rootVector (P : Pinning R H r)
       Derivation.cotangentDualBaseChangeEquiv R S H
         (1 ⊗ₜ P.rootVector ⟨α.val, (P.isSimpleRoot_baseChange_iff S _).mp α.property⟩) := by
   rw [rootVector_def, coe_baseChange_rootSpaceEquiv_apply]
+
+/-- **A pinning is determined by its base change along an injective map** `R → S`. -/
+theorem baseChange_injective [FaithfulSMul R S] :
+    Function.Injective (baseChange S : Pinning R H r → _) := fun P Q h ↦ by
+  have hS := FaithfulSMul.algebraMap_injective R S
+  refine ext_rootVector (SplitMaximalTorus.ext (_root_.CommHopfAlgCat.hom_ext
+    (BialgHom.monoidAlgebraBaseChange_injective hS ?_))) ?_ fun α hP hQ ↦ ?_
+  · simpa only [baseChange_torus, SplitMaximalTorus.hom_baseChange_coordinateMap] using
+      congrArg (·.torus.coordinateMap.hom) h
+  · have hB := congrArg borel h
+    rw [baseChange_borel, baseChange_borel] at hB
+    have := P.isBorel.smooth
+    have := Q.isBorel.smooth
+    have := Algebra.Smooth.flat R (CommHopfAlgCat.quotient H P.borel)
+    have := Algebra.Smooth.flat R (CommHopfAlgCat.quotient H Q.borel)
+    exact le_antisymm ((CommHopfAlgCat.baseChangeHopfIdeal_le_iff hS).mp hB.le)
+      ((CommHopfAlgCat.baseChangeHopfIdeal_le_iff hS).mp hB.ge)
+  · have hα := rootVector_congr h α ((P.isSimpleRoot_baseChange_iff S α).mpr hP)
+      ((Q.isSimpleRoot_baseChange_iff S α).mpr hQ)
+    rw [baseChange_rootVector, baseChange_rootVector, EmbeddingLike.apply_eq_iff_eq] at hα
+    exact Module.Flat.tensorProduct_mk_injective R _ S hα
 
 /-- **Base change of a pinning identifies root spaces geometrically**: the comparison
 `TauCeti.Pinning.rootSpaceBaseChangeEquiv` of a simple root space of `P`, extended to `S`, with the
