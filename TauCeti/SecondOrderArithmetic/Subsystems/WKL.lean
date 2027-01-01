@@ -38,6 +38,7 @@ after the same prefix.
 ## Main definitions
 
 * `TauCeti.SecondOrder.Model.ModelsWKL`: weak König's lemma in an extensional `L₂`-model.
+* `TauCeti.SecondOrder.Model.ModelsKL`: König's lemma in an extensional `L₂`-model.
 * `TauCeti.SecondOrderArithmetic.WKL`: weak König's lemma as an `L₂`-sentence.
 * `TauCeti.SecondOrderArithmetic.WKL0`: the formal system `WKL₀ := RCA₀ ∪ {WKL}`.
 
@@ -50,6 +51,9 @@ after the same prefix.
 * `TauCeti.SecondOrderArithmetic.exists_leftmost_isNatPath_of_models_ACA0`: in `ACA₀`, every
   infinite finitely branching coded tree has a leftmost coded path [S, III.7.2].
 * `TauCeti.SecondOrder.CodedSet.IsInfiniteBinaryTree.exists_leftmost_isPath`: the binary case.
+* `TauCeti.SecondOrder.Model.modelsKL_def` and `modelsWKL_of_modelsKL`: unfolding
+  characterization of `ModelsKL`, and the implication from König's lemma to weak König's lemma
+  over `basicAxioms` and `Σ⁰₀` induction.
 * `TauCeti.SecondOrder.Model.modelsWKL_of_models_ACA0` and
   `TauCeti.SecondOrderArithmetic.models_WKL0_of_models_ACA0`: every model of `ACA₀` satisfies
   weak König's lemma, hence `WKL₀` [S, I.10.2; DM, 5.6.14(1)].
@@ -82,6 +86,25 @@ def ModelsWKL (M : Model N) : Prop :=
 theorem modelsWKL_def (M : Model N) :
     M.ModelsWKL ↔ ∀ T : CodedSet M, T.IsInfiniteBinaryTree → ∃ f : CodedSet M, f.IsPath T :=
   (Iff.rfl)
+
+/-- König's lemma in `M`: every coded infinite finitely branching tree has a coded infinite path
+[S, III.7.1]. -/
+def ModelsKL (M : Model N) : Prop :=
+  ∀ T : CodedSet M, T.IsInfiniteNatTree → T.IsFinitelyBranchingTree →
+    ∃ f : CodedSet M, f.IsNatPath T
+
+/-- Unfolding characterization of `ModelsKL`. -/
+theorem modelsKL_def (M : Model N) :
+    M.ModelsKL ↔ ∀ T : CodedSet M, T.IsInfiniteNatTree → T.IsFinitelyBranchingTree →
+      ∃ f : CodedSet M, f.IsNatPath T :=
+  (Iff.rfl)
+
+/-- Every model of `basicAxioms` and `Σ⁰₀` induction satisfying König's lemma satisfies weak
+König's lemma. -/
+theorem modelsWKL_of_modelsKL {M : Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    (hKL : M.ModelsKL) : M.ModelsWKL := (modelsWKL_def M).mpr fun T hT => by
+  obtain ⟨f, hf⟩ := hKL T hT.isInfiniteNatTree (hT.isBinaryTree.isFinitelyBranchingTree hB hI)
+  exact ⟨f, hf.isPath hB hI hT.isBinaryTree⟩
 
 end TauCeti.SecondOrder.Model
 
@@ -502,11 +525,12 @@ open scoped FirstOrder TauCeti.SecondOrder
 
 variable {N : Type w} [L2.Structure N] {M : Model N}
 
-/-- Every model of `ACA₀` satisfies weak König's lemma, the binary case of
-`TauCeti.SecondOrderArithmetic.exists_isNatPath_of_models_ACA0` [S, I.10.2; DM, 5.6.14(1)]. -/
-theorem modelsWKL_of_models_ACA0 (hM : M ⊨ ACA0) : M.ModelsWKL := fun T hT => by
-  obtain ⟨f, hf, -⟩ := hT.exists_leftmost_isPath hM
-  exact ⟨f, hf⟩
+/-- Every model of `ACA₀` satisfies weak König's lemma, via König's lemma
+(`TauCeti.SecondOrderArithmetic.exists_isNatPath_of_models_ACA0`) [S, I.10.2; DM, 5.6.14(1)]. -/
+theorem modelsWKL_of_models_ACA0 (hM : M ⊨ ACA0) : M.ModelsWKL :=
+  modelsWKL_of_modelsKL (models_ACA0_iff.mp hM).1
+    (models_sigma0kInd_zero_of_models_RCA0 (models_RCA0_of_models_ACA0 hM))
+    fun _ hT hfb => exists_isNatPath_of_models_ACA0 hM hT hfb
 
 end TauCeti.SecondOrder.Model
 
