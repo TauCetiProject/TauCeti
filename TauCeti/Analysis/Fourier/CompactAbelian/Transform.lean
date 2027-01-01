@@ -23,9 +23,9 @@ the uniform measure this is the normalised discrete Fourier transform `𝔼 x, f
 
 This file contains the algebra of the transform: linearity, the bound `‖cft f μ ψ‖ ≤ ‖f‖₁`,
 orthogonality of characters, the effect of modulation, translation, reflection and conjugation, and
-the identity `cft (f ⋆ g) = cft f * cft g`. The convolution identity holds on every compact abelian
-group. Addition `G × G → G` is not assumed measurable for the product σ-algebra, which can fail
-when `G` is not second countable.
+the identity `cft (f ⋆ g) = cft f * cft g`. The convolution identity holds on every σ-compact
+locally compact abelian group, in particular on every compact one. Addition `G × G → G` is not
+assumed measurable for the product σ-algebra, which can fail when `G` is not second countable.
 
 ## Main definitions
 
@@ -182,10 +182,12 @@ theorem cft_comp_sub_left [MeasurableAdd G] [MeasurableNeg G] [μ.IsAddLeftInvar
   simp_rw [h, cft_comp_neg (fun x ↦ f (x + a)), cft_comp_add_right, AddChar.inv_apply',
     Circle.coe_inv_eq_conj]
 
-/-- **The convolution identity** on a compact abelian group: the Fourier transform of the
-convolution of two integrable functions is the product of their Fourier transforms. -/
-theorem cft_convolution [TopologicalSpace G] [IsTopologicalAddGroup G] [CompactSpace G]
-    [BorelSpace G] [μ.IsAddHaarMeasure] {f g : G → ℂ} (hf : Integrable f μ) (hg : Integrable g μ)
+/-- **The convolution identity** on a σ-compact locally compact abelian group: the Fourier
+transform of the convolution of two integrable functions is the product of their Fourier transforms.
+The hypotheses on `μ` hold for every Haar measure on a compact abelian group. -/
+theorem cft_convolution [TopologicalSpace G] [IsTopologicalAddGroup G] [LocallyCompactSpace G]
+    [SigmaCompactSpace G] [BorelSpace G] [μ.IsAddLeftInvariant] [IsLocallyFiniteMeasure μ]
+    [μ.InnerRegularCompactLTTop] {f g : G → ℂ} (hf : Integrable f μ) (hg : Integrable g μ)
     {ψ : AddChar G Circle} (hψ : Continuous ψ) :
     cft (f ⋆[ContinuousLinearMap.mul ℂ ℂ, μ] g) μ ψ = cft f μ ψ * cft g μ ψ := by
   have hψ' : AEStronglyMeasurable (fun x ↦ (ψ x : ℂ)) μ :=
@@ -201,6 +203,7 @@ theorem cft_convolution [TopologicalSpace G] [IsTopologicalAddGroup G] [CompactS
     ring
   -- Fubini's theorem for convolutions is stated for multiplicative groups. We apply it to
   -- `Multiplicative G`, a type synonym of `G` in which `y⁻¹ * x` is by definition `-y + x`.
+  have : SigmaCompactSpace (Multiplicative G) := inferInstanceAs (SigmaCompactSpace G)
   have : IsLocallyFiniteMeasure (α := Multiplicative G) μ :=
     inferInstanceAs (IsLocallyFiniteMeasure μ)
   have : Measure.InnerRegularCompactLTTop (X := Multiplicative G) μ :=
