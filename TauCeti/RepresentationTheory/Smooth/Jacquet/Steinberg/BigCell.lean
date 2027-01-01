@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
 public import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 public import TauCeti.RepresentationTheory.Smooth.GeneralizedSteinberg
-import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjectiveLine
 import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.InvariantDistribution
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Pushforward
@@ -51,11 +51,11 @@ its kernel is the span of the vectors `n v - v` for `n ∈ N`. The torus acts by
 
 ## Main results
 
-* `TauCeti.GL2.steinbergBigCellEquiv_apply_of_mem_leviSubgroup`: the action of the torus on
+* `TauCeti.GL2.steinbergBigCellEquiv_generalizedSteinberg_apply`: the action of the torus on
   `C_c^∞(N, M)`.
 * `TauCeti.GL2.steinbergIntegral_surjective`, `TauCeti.GL2.ker_steinbergIntegral`: `λ` identifies
   the `N`-coinvariants of `St` with `M`.
-* `TauCeti.GL2.steinbergIntegral_apply_of_mem_leviSubgroup`: `λ(t v) = δ_B(t) λ(v)`.
+* `TauCeti.GL2.steinbergIntegral_generalizedSteinberg_apply`: `λ(t v) = δ_B(t) λ(v)`.
 
 ## References
 
@@ -77,7 +77,7 @@ variable (R F M : Type*) [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F]
 
 /-- The upper unitriangular subgroup of `GL₂(F)`. -/
-local notation "𝓝" => unitriangularSubgroup (id : Fin 2 → Fin 2) F
+local notation "N" => unitriangularSubgroup (id : Fin 2 → Fin 2) F
 
 /-- The Steinberg representation of `GL₂(F)` with coefficients in `M`, the locally constant
 functions on the projective line modulo the constant functions. -/
@@ -92,38 +92,21 @@ section Ring
 
 variable [Ring R] [AddCommGroup M] [Module R M]
 
-variable {F} in
-omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-private theorem standardParabolic_empty_eq :
-    (glTitsSystem F 1).standardParabolic ∅ = GL2Borel F :=
-  Subgroup.ext fun _ ↦ mem_glTitsSystem_one_standardParabolic_empty_iff.trans GL2Borel.mem_iff.symm
-
-variable {R F M} in
-omit [ValuativeRel F] [IsNonarchimedeanLocalField F] in
-/-- The scalar matrices act trivially on the Steinberg representation of `GL₂(F)`. -/
-@[simp]
-theorem generalizedSteinberg_empty_scalar_apply [IsTopologicalRing F] (z : Fˣ) (v : 𝓥) :
-    𝓢t (GeneralLinearGroup.scalar (Fin 2) z) v = v := by
-  refine TitsSystem.generalizedSteinberg_apply_of_mem_normalCore (fun g ↦ ?_) v
-  rw [Subgroup.mem_center_iff.1 (GeneralLinearGroup.center_eq_range_scalar.ge ⟨z, rfl⟩) g,
-    mul_inv_cancel_right, mem_glTitsSystem_one_standardParabolic_empty_iff]
-  simp
-
 /-- The parametrization `n ↦ n w B` of the big cell of `GL₂(F) ⧸ B`. -/
-private def bigCell (n : 𝓝) : GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅ :=
+private def bigCell (n : N) : GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅ :=
   ((n * GL2WeylElement F : GL (Fin 2) F) : GL (Fin 2) F ⧸ _)
 
 private theorem isOpenEmbedding_bigCell : Topology.IsOpenEmbedding (bigCell F) := by
   unfold bigCell
-  rw [standardParabolic_empty_eq]
-  exact GL2Borel.isOpenEmbedding_mk_mul_weyl
+  rw [glTitsSystem_one_standardParabolic_empty]
+  exact GL2Borel.isOpenEmbedding_quotientMk_mul_gl2WeylElement
 
 omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
 private theorem range_bigCell : Set.range (bigCell F) =
     {((1 : GL (Fin 2) F) : GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅)}ᶜ := by
   unfold bigCell
-  rw [standardParabolic_empty_eq]
-  exact GL2Borel.range_mk_mul_weyl
+  rw [glTitsSystem_one_standardParabolic_empty]
+  exact GL2Borel.range_quotientMk_mul_gl2WeylElement
 
 private instance compactSpace_quotient_standardParabolic_empty :
     CompactSpace (GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅) :=
@@ -132,7 +115,7 @@ private instance compactSpace_quotient_standardParabolic_empty :
 private theorem t2Space_quotient_standardParabolic_empty :
     T2Space (GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅) := by
   have : IsClosed ((glTitsSystem F 1).standardParabolic ∅ : Set (GL (Fin 2) F)) := by
-    rw [standardParabolic_empty_eq]
+    rw [glTitsSystem_one_standardParabolic_empty]
     exact isClosed_upperTriangularGroup (Fin 2) F
   infer_instance
 
@@ -140,7 +123,7 @@ private theorem t2Space_quotient_standardParabolic_empty :
 line to test functions on `N`. -/
 private def bigCellRestrict :
     LocallyConstant (GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅) M →ₗ[R]
-      compactlySupported R 𝓝 M :=
+      compactlySupported R N M :=
   punctureₗ R M (isOpenEmbedding_bigCell F) (range_bigCell F)
 
 private theorem ker_bigCellRestrict :
@@ -151,7 +134,7 @@ private theorem ker_bigCellRestrict :
     TitsSystem.generalizedSteinbergMk_apply, Submodule.Quotient.mk_eq_zero]
 
 private theorem bigCellRestrict_apply
-    (f : LocallyConstant (GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅) M) (n : 𝓝) :
+    (f : LocallyConstant (GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅) M) (n : N) :
     (bigCellRestrict R F M f).val n = f ((n * GL2WeylElement F : GL (Fin 2) F) : GL (Fin 2) F ⧸ _) -
       f ((1 : GL (Fin 2) F) : GL (Fin 2) F ⧸ _) :=
   punctureₗ_apply _ _ f n
@@ -159,7 +142,7 @@ private theorem bigCellRestrict_apply
 /-- An upper triangular `g` fixes the base point of the projective line. So it acts on the test
 function `n ↦ f(n w B) - f(B)` through its action on the big cell. -/
 private theorem bigCellRestrict_locallyConstantRep {g : GL (Fin 2) F} (hg : g 1 0 = 0)
-    (f : LocallyConstant (GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅) M) {n n' : 𝓝}
+    (f : LocallyConstant (GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅) M) {n n' : N}
     (h : ((g⁻¹ * (n * GL2WeylElement F) : GL (Fin 2) F) :
         GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅) =
       (n' * GL2WeylElement F : GL (Fin 2) F)) :
@@ -173,7 +156,7 @@ private theorem bigCellRestrict_surjective : Function.Surjective (bigCellRestric
   punctureₗ_surjective (isOpenEmbedding_bigCell F) (range_bigCell F)
 
 /-- The linear equivalence underlying `TauCeti.GL2.steinbergBigCellEquiv`. -/
-private def bigCellLinearEquiv : 𝓥 ≃ₗ[R] compactlySupported R 𝓝 M :=
+private def bigCellLinearEquiv : 𝓥 ≃ₗ[R] compactlySupported R N M :=
   (Submodule.mkQ _).equivOfSurjectiveOfKerEq (bigCellRestrict R F M) (Submodule.mkQ_surjective _)
     (bigCellRestrict_surjective R F M)
     ((Submodule.ker_mkQ _).trans (ker_bigCellRestrict R F M).symm)
@@ -188,16 +171,17 @@ function `f` on the projective line `GL₂(F) ⧸ B` goes to the test function `
 the upper unitriangular subgroup `N`, for the Weyl element `w`. This is an isomorphism of the
 restriction of the Steinberg representation to `N` with left translation on `C_c^∞(N, M)`. -/
 def steinbergBigCellEquiv :
-    Representation.Equiv ((𝓢t).comp (𝓝).subtype) (compactlySupportedRep R 𝓝 𝓝 M) :=
+    Representation.Equiv ((𝓢t).comp (N).subtype) (compactlySupportedRep R N N M) :=
   .mk (bigCellLinearEquiv R F M) fun n ↦ LinearMap.ext fun v ↦ by
     obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ v
     have hn : (n : GL (Fin 2) F) 1 0 = 0 := blockUnitriangular_iff_forall_le.1
       ((mem_unitriangularSubgroup _).1 n.property) 1 0 zero_le_one
     ext x
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      MonoidHom.comp_apply, Subgroup.subtype_apply, TitsSystem.generalizedSteinberg_apply_mk,
-      bigCellLinearEquiv_mk, bigCellLinearEquiv_mk, compactlySupportedRep_apply_coe,
-      bigCellRestrict_locallyConstantRep R F M hn f (n' := n⁻¹ • x) (by simp [mul_assoc])]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, MonoidHom.comp_apply,
+      Subgroup.subtype_apply, TitsSystem.generalizedSteinberg_apply_mk,
+      compactlySupportedRep_apply_coe]
+    rw [bigCellLinearEquiv_mk, bigCellLinearEquiv_mk]
+    exact bigCellRestrict_locallyConstantRep R F M hn f (n' := n⁻¹ • x) (by simp [mul_assoc])
 
 variable {R F M}
 
@@ -209,7 +193,7 @@ private theorem steinbergBigCellEquiv_mk
 /-- The value of `steinbergBigCellEquiv` on the class of `f` is `n ↦ f(n w B) - f(B)`. -/
 @[simp]
 theorem steinbergBigCellEquiv_apply_mk
-    (f : LocallyConstant (GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅) M) (n : 𝓝) :
+    (f : LocallyConstant (GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅) M) (n : N) :
     (steinbergBigCellEquiv R F M (Submodule.Quotient.mk f)).val n =
       f ((n * GL2WeylElement F : GL (Fin 2) F) : GL (Fin 2) F ⧸ _) -
         f ((1 : GL (Fin 2) F) : GL (Fin 2) F ⧸ _) := by
@@ -217,19 +201,19 @@ theorem steinbergBigCellEquiv_apply_mk
 
 /-- **The action of the torus on the big cell**: under `steinbergBigCellEquiv`, a diagonal matrix
 `t` acts on `C_c^∞(N, M)` by `φ ↦ (n ↦ φ(t⁻¹ n t))`. -/
-theorem steinbergBigCellEquiv_apply_of_mem_leviSubgroup
+theorem steinbergBigCellEquiv_generalizedSteinberg_apply
     (t : leviSubgroup (id : Fin 2 → Fin 2) F)
-    (v : 𝓥) (n : 𝓝) :
+    (v : 𝓥) (n : N) :
     (steinbergBigCellEquiv R F M (𝓢t t v)).val n = (steinbergBigCellEquiv R F M v).val
-      (((𝓝).normalizerConj (Subgroup.inclusion
+      (((N).normalizerConj (Subgroup.inclusion
         (leviSubgroup_le_normalizer_unitriangularSubgroup (τ := id) F) t)).symm n) := by
   obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ v
   have ht {i j : Fin 2} (hij : i ≠ j) : (t : GL (Fin 2) F) i j = 0 :=
     (mem_leviSubgroup _).1 t.property i j hij
   rw [TitsSystem.generalizedSteinberg_apply_mk, steinbergBigCellEquiv_mk, steinbergBigCellEquiv_mk]
   refine bigCellRestrict_locallyConstantRep R F M (ht one_ne_zero) f ?_
-  have hn : ((((𝓝).normalizerConj (Subgroup.inclusion
-      (leviSubgroup_le_normalizer_unitriangularSubgroup (τ := id) F) t)).symm n : 𝓝) :
+  have hn : ((((N).normalizerConj (Subgroup.inclusion
+      (leviSubgroup_le_normalizer_unitriangularSubgroup (τ := id) F) t)).symm n : N) :
         GL (Fin 2) F) = (t : GL (Fin 2) F)⁻¹ * n * t :=
     Subgroup.coe_normalizerConj_symm_apply _ _ _
   -- Both sides are `t⁻¹ n w B`, since `w⁻¹ t w` is diagonal.
@@ -250,33 +234,34 @@ variable {R F M} [CommRing R] [AddCommGroup M] [Module R M]
 variable (M) in
 /-- The linear form `λ(f) = ∫_N (f(n w B) - f(B)) dμ(n)` on the Steinberg representation of
 `GL₂(F)`, for a Haar measure `μ` on the upper unitriangular subgroup `N`. -/
-def steinbergIntegral (μ : HaarMeasureWithValues R 𝓝) :
+def steinbergIntegral (μ : HaarMeasureWithValues R N) :
     𝓥 →ₗ[R] M :=
   μ.integral ∘ₗ (steinbergBigCellEquiv R F M).toLinearEquiv.toLinearMap
 
 /-- Unfolding of `TauCeti.GL2.steinbergIntegral`. -/
-theorem steinbergIntegral_apply (μ : HaarMeasureWithValues R 𝓝) (v : 𝓥) :
+theorem steinbergIntegral_apply (μ : HaarMeasureWithValues R N) (v : 𝓥) :
     steinbergIntegral M μ v = μ.integral (steinbergBigCellEquiv R F M v) :=
   (rfl)
 
 /-- The linear form `λ` on the Steinberg representation is surjective if `μ` takes an invertible
 value on a compact open subgroup. -/
-theorem steinbergIntegral_surjective {μ : HaarMeasureWithValues R 𝓝} {U : OpenSubgroup 𝓝}
-    (hU : IsCompact (U : Set 𝓝)) (hμ : IsUnit (μ (U.toCompactOpens hU))) :
+theorem steinbergIntegral_surjective {μ : HaarMeasureWithValues R N} {U : OpenSubgroup N}
+    (hU : IsCompact (U : Set N)) (hμ : IsUnit (μ (U.toCompactOpens hU))) :
     Function.Surjective (steinbergIntegral M μ) := fun m ↦ by
   obtain ⟨c, hc⟩ := hμ
-  obtain ⟨v, hv⟩ := (steinbergBigCellEquiv R F M).toLinearEquiv.surjective
+  obtain ⟨v, hv : steinbergBigCellEquiv R F M v = _⟩ := (steinbergBigCellEquiv R F M).surjective
     ⟨compactOpenIndicator (U.toCompactOpens hU) ((c⁻¹ : Rˣ) • m),
       compactOpenIndicator_mem_compactlySupported _ _⟩
-  refine ⟨v, (congrArg μ.integral hv).trans ?_⟩
-  rw [CompactOpensAddContent.integral_compactOpenIndicator, ← hc, ← Units.smul_def, smul_inv_smul]
+  refine ⟨v, ?_⟩
+  rw [steinbergIntegral_apply, hv, CompactOpensAddContent.integral_compactOpenIndicator, ← hc,
+    ← Units.smul_def, smul_inv_smul]
 
 /-- **The coinvariants of the Steinberg representation of `GL₂(F)` under the unipotent radical.**
 If `μ` takes an invertible value on a compact open subgroup, the kernel of the linear form `λ` is
 the span of the vectors `n v - v` for `n ∈ N`. -/
-theorem ker_steinbergIntegral {μ : HaarMeasureWithValues R 𝓝} {U : OpenSubgroup 𝓝}
-    (hU : IsCompact (U : Set 𝓝)) (hμ : IsUnit (μ (U.toCompactOpens hU))) :
-    LinearMap.ker (steinbergIntegral M μ) = Coinvariants.ker ((𝓢t).comp (𝓝).subtype) := by
+theorem ker_steinbergIntegral {μ : HaarMeasureWithValues R N} {U : OpenSubgroup N}
+    (hU : IsCompact (U : Set N)) (hμ : IsUnit (μ (U.toCompactOpens hU))) :
+    LinearMap.ker (steinbergIntegral M μ) = Coinvariants.ker ((𝓢t).comp (N).subtype) := by
   let e := steinbergBigCellEquiv R F M
   rw [← e.symm.toIntertwiningMap.map_coinvariantsKer_of_surjective e.symm.surjective,
     ← μ.ker_integral_eq_coinvariantsKer hU hμ]
@@ -287,23 +272,25 @@ theorem ker_steinbergIntegral {μ : HaarMeasureWithValues R 𝓝} {U : OpenSubgr
 /-- **The torus acts on the coinvariants of the Steinberg representation by the modulus
 character**: `λ(t v) = δ_B(t) λ(v)` for a diagonal matrix `t`. Here `q` is the order of the residue
 field, a unit of `R`. -/
-theorem steinbergIntegral_apply_of_mem_leviSubgroup (μ : HaarMeasureWithValues R 𝓝) {q : Rˣ}
+theorem steinbergIntegral_generalizedSteinberg_apply (μ : HaarMeasureWithValues R N) {q : Rˣ}
     (hq : (q : R) = Nat.card 𝓀[F]) (t : leviSubgroup (id : Fin 2 → Fin 2) F) (v : 𝓥) :
     steinbergIntegral M μ (𝓢t t v) =
       (blockModulusChar F id q (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup t) : R) •
         steinbergIntegral M μ v := by
   let p := Subgroup.inclusion leviSubgroup_le_blockTriangularGroup t
-  let φ : ContinuousAut 𝓝 := (𝓝).normalizerConj
+  let φ : ContinuousAut N := (N).normalizerConj
     (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F id) p)
-  have hφ : ContinuousAut.modulus 𝓝 φ⁻¹ = (Nat.card 𝓀[F] : ℚ≥0) ^
+  have hφ : ContinuousAut.modulus N φ⁻¹ = (Nat.card 𝓀[F] : ℚ≥0) ^
       (normalizedValuation F (blockRadicalAdDet F id p)).toAdd := by
     rw [map_inv, ← Subgroup.conjModulus_apply, conjModulus_unitriangularSubgroup_eq_zpow,
       ← _root_.zpow_neg, neg_neg]
   have key : steinbergBigCellEquiv R F M (𝓢t t v) = compactlySupported.comapₗ R M
       φ⁻¹.toHomeomorph.toCocompactMap (steinbergBigCellEquiv R F M v) :=
     compactlySupported.ext fun n ↦ by
-      rw [compactlySupported.comapₗ_apply]
-      exact steinbergBigCellEquiv_apply_of_mem_leviSubgroup t v n
+      have hn : φ⁻¹.toHomeomorph.toCocompactMap n = ((N).normalizerConj (Subgroup.inclusion
+          (leviSubgroup_le_normalizer_unitriangularSubgroup (τ := id) F) t)).symm n :=
+        Subtype.ext (by simp [φ, p])
+      rw [compactlySupported.comapₗ_apply, hn, steinbergBigCellEquiv_generalizedSteinberg_apply]
   rw [steinbergIntegral_apply, key, ← HaarMeasureWithValues.integral_pushforward,
     μ.pushforward_eq_smul_of_modulus_eq_zpow hq hφ, Units.blockModulusChar_apply,
     HaarMeasureWithValues.toCompactOpensAddContent_smul,

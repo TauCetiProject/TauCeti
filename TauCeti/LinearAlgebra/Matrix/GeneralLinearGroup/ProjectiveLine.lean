@@ -11,6 +11,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 -- `TauCeti.GL2WeylElement` occurs in the statement of the inverse of the identification with
 -- `OnePoint`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
+-- `TauCeti.unitriangularSubgroup` occurs in the description of the big cell below.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 -- `Matrix.GeneralLinearGroup.diagonal` occurs in the statements below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- `TauCeti.jordanGL` occurs in the statements below.
@@ -24,6 +26,9 @@ public import TauCeti.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 -- `Set.ncard` occurs in the statements below.
 public import Mathlib.Data.Set.Card
+-- Non-public: the coordinate on the upper unitriangular subgroup of `GL₂` is used only in proofs.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Unipotent
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 
 /-!
 # The cosets of the Borel subgroup of `GL₂` are the projective line
@@ -50,6 +55,9 @@ scalar matrix fixes all `q + 1` cosets, a diagonal matrix with distinct entries 
 `1`, and an element of the non-split torus that does not come from `F` fixes `0`. Those four
 numbers, less one, are the character values of the Steinberg representation.
 
+The affine points form the **big cell**: for the upper unitriangular subgroup `N` and the Weyl
+element `w`, the map `n ↦ n w B` is a bijection from `N` onto the complement of the base point `B`.
+
 Only the scalar count needs `F` to be finite, and only because it is the one whose value is the
 number of points; the other three are the same over any field, and the two general Borel counts
 hold there too.
@@ -70,6 +78,9 @@ hold there too.
 * `TauCeti.GL2Borel.quotientEquivOnePoint_smul`: that identification is equivariant, whence
   `TauCeti.GL2Borel.natCard_fixedCosets_eq_ncard`, the fixed cosets of `g` are counted by its fixed
   points on `OnePoint F`.
+* `TauCeti.GL2Borel.quotientMk_mul_gl2WeylElement`: the coset of `n w` is the affine point `n₀₁`,
+  whence `TauCeti.GL2Borel.injective_quotientMk_mul_gl2WeylElement` and
+  `TauCeti.GL2Borel.range_quotientMk_mul_gl2WeylElement`, the description of the big cell.
 * `TauCeti.GL2Borel.natCard_fixedCosets_of_mem_of_diagonal_ne` and
   `TauCeti.GL2Borel.natCard_fixedCosets_of_mem_of_diagonal_eq_of_upperRight_ne_zero`: an
   upper-triangular element fixes exactly `2` cosets when its diagonal entries differ, and exactly
@@ -198,6 +209,13 @@ theorem quotientEquivOnePoint_symm_coe (t : F) :
 
 variable {F}
 
+/-- For an upper unitriangular `n` and the Weyl element `w`, the coset of `n w` is the affine point
+given by the upper right entry of `n`. -/
+theorem quotientMk_mul_gl2WeylElement (n : unitriangularSubgroup (id : Fin 2 → Fin 2) F) :
+    ((n * GL2WeylElement F : GL (Fin 2) F) : GL (Fin 2) F ⧸ GL2Borel F) =
+      (quotientEquivOnePoint F).symm ((n : GL (Fin 2) F) 0 1 : F) := by
+  rw [quotientEquivOnePoint_symm_coe, upperRightHom_unitriangularSubgroup_apply_zero_one]
+
 /-- **The fixed-coset count is a fixed-point count on the projective line**, by the equivariant
 identification `TauCeti.GL2Borel.quotientEquivOnePoint`. -/
 theorem natCard_fixedCosets_eq_ncard (g : GL (Fin 2) F) :
@@ -223,6 +241,37 @@ end OnePointModel
 section Field
 
 variable {F : Type u} [Field F]
+
+/-- **The big cell of the projective line**: for the Weyl element `w`, the cosets of the matrices
+`n w` with `n` upper unitriangular are all cosets other than the Borel subgroup itself. -/
+theorem range_quotientMk_mul_gl2WeylElement :
+    Set.range (fun n : unitriangularSubgroup (id : Fin 2 → Fin 2) F ↦
+        ((n * GL2WeylElement F : GL (Fin 2) F) : GL (Fin 2) F ⧸ GL2Borel F)) =
+      {((1 : GL (Fin 2) F) : GL (Fin 2) F ⧸ GL2Borel F)}ᶜ := by
+  classical
+  simp only [quotientMk_mul_gl2WeylElement]
+  ext x
+  obtain ⟨y, rfl⟩ := (quotientEquivOnePoint F).symm.surjective x
+  rw [Set.mem_compl_singleton_iff, ← quotientEquivOnePoint_symm_infty, ne_eq,
+    (quotientEquivOnePoint F).symm.apply_eq_iff_eq]
+  cases y with
+  | infty => simp
+  | coe t =>
+    have ht := UpperUnitriangularGroup.upperRightHom_mem_upperUnitriangularGroup t
+    rw [← unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono
+      (strictMono_id (α := Fin 2))] at ht
+    exact iff_of_true ⟨⟨_, ht⟩, by simp⟩ (OnePoint.coe_ne_infty t)
+
+/-- The upper unitriangular subgroup acts freely on the big cell: for the Weyl element `w`, the map
+`n ↦ n w B` is injective. -/
+theorem injective_quotientMk_mul_gl2WeylElement :
+    Function.Injective fun n : unitriangularSubgroup (id : Fin 2 → Fin 2) F ↦
+      ((n * GL2WeylElement F : GL (Fin 2) F) : GL (Fin 2) F ⧸ GL2Borel F) := fun n n' h ↦ by
+  classical
+  simp only [quotientMk_mul_gl2WeylElement, EmbeddingLike.apply_eq_iff_eq,
+    OnePoint.coe_eq_coe] at h
+  exact Subtype.ext (by rw [← upperRightHom_unitriangularSubgroup_apply_zero_one n, h,
+    upperRightHom_unitriangularSubgroup_apply_zero_one])
 
 variable (F) in
 /-- **The Borel subgroup is the stabilizer of `[1 : 0]`** for the action of `GL₂(F)` on the

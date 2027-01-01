@@ -58,8 +58,8 @@ action of `G`.
   compact open subgroup, also when its pro-order is not invertible.
 * `TauCeti.HaarMeasureWithValues.isSmoothCharacter_rightTranslationCharacter`: `χ_G` is smooth.
 * `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_eq`: `χ_G` does not depend on `U₀`.
-* `TauCeti.HaarMeasureWithValues.apply_toCompactOpens_of_coe_eq_image`: an automorphism multiplies
-  the volumes of compact open subgroups by its modulus.
+* `TauCeti.HaarMeasureWithValues.apply_toCompactOpens_eq_zpow_mul_of_modulus_eq_zpow`: an
+  automorphism multiplies the volumes of compact open subgroups by its modulus.
 * `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_apply_eq_zpow`: if conjugation by `g`
   has modulus `q ^ k`, for a natural number `q` whose image in `A` is a unit `u`, then
   `χ_G(g) = u ^ (-k)`.
@@ -314,8 +314,8 @@ variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] [Semiring A]
 `q ^ k` and `u` is a unit of `A` with `u = q`, then the volume of `φ(U)` is `u ^ k` times the volume
 of `U`, for every compact open subgroup `U` and every `A`-valued Haar measure. No condition on the
 pro-order of `U` is needed. -/
-theorem apply_toCompactOpens_of_coe_eq_image (μ : HaarMeasureWithValues A G) {q : ℕ} {u : Aˣ}
-    (hu : (u : A) = q) {φ : ContinuousAut G} {k : ℤ}
+theorem apply_toCompactOpens_eq_zpow_mul_of_modulus_eq_zpow (μ : HaarMeasureWithValues A G)
+    {q : ℕ} {u : Aˣ} (hu : (u : A) = q) {φ : ContinuousAut G} {k : ℤ}
     (hk : ContinuousAut.modulus G φ = (q : ℚ≥0) ^ k) {U V : OpenSubgroup G}
     (hU : IsCompact (U : Set G)) (hV : IsCompact (V : Set G)) (hVφ : (V : Set G) = φ '' U) :
     μ (V.toCompactOpens hV) = (u ^ k : Aˣ) * μ (U.toCompactOpens hU) := by
@@ -365,7 +365,7 @@ theorem rightTranslationCharacter_apply_eq_zpow {q : ℕ} {u : Aˣ} (hu : (u : A
       smul_inv_smul]
   refine Units.ext ?_
   rw [coe_rightTranslationCharacter_apply, hcoset, apply_smul,
-    apply_toCompactOpens_of_coe_eq_image _ hu (φ := ContinuousAut.conj g⁻¹) (k := -k)
+    apply_toCompactOpens_eq_zpow_mul_of_modulus_eq_zpow _ hu (φ := ContinuousAut.conj g⁻¹) (k := -k)
       (by rw [map_inv, map_inv, hk, zpow_neg]) hU₀ _
       (ContinuousAut.coe_smul_compactOpenSubgroup _ U), normalized_apply_self, mul_one]
 

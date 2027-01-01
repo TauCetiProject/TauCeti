@@ -59,6 +59,8 @@ half-spaces (Schneider–Stuhler; Colmez–Dospinescu–Nizioł, *Cohomology of 
   reflection, a function vanishes in `Sp_∅(M)` if and only if it is constant.
 * `TauCeti.TitsSystem.isSmooth_generalizedSteinberg`: when `G ⧸ B` is compact, `Sp_J(M)` is a
   smooth representation.
+* `TauCeti.TitsSystem.generalizedSteinberg_apply_of_mem_normalCore`: the normal core of `P_J` acts
+  trivially on `Sp_J(M)`.
 * `TauCeti.TitsSystem.invariants_generalizedSteinberg_eq_bot`: for `J` not the set of all simple
   reflections, a compact subgroup of invertible pro-order which is transitive on `X_J` has no
   nonzero fixed vector in `Sp_J(M)`.

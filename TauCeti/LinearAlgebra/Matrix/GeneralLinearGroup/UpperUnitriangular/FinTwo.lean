@@ -7,8 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.LinearAlgebra.Semisimple
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.AdjacentQuotient
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Unipotent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semisimple
 
 /-!
@@ -41,6 +43,8 @@ the Whittaker characters of `GL₂` are built.
   `!![1, b; 0, 1]` is `b`.
 * `TauCeti.UpperUnitriangularGroup.upperRightHom_toAdd_finTwoCoord`: every element of `U₂(R)` is
   `!![1, b; 0, 1]` for its coordinate `b`.
+* `TauCeti.upperRightHom_unitriangularSubgroup_apply_zero_one`: the same for the elements of the
+  block upper unitriangular subgroup of the identity ranking.
 * `TauCeti.UpperUnitriangularGroup.finTwoCoord_surjective`: the coordinate is surjective.
 * `TauCeti.UpperUnitriangularGroup.instIsMulCommutativeFinTwo`: `U₂(R)` is commutative.
 * `TauCeti.UpperUnitriangularGroup.isSemisimple_upperRightHom_iff`: over a field, `!![1, b; 0, 1]`
@@ -173,5 +177,14 @@ theorem finTwoMulEquiv_ofAdd_apply_zero_one (u : upperUnitriangularGroup (Fin 2)
   rw [← finTwoCoord_apply, ← finTwoMulEquiv_symm_apply, MulEquiv.apply_symm_apply]
 
 end UpperUnitriangularGroup
+
+/-- An element of the block upper unitriangular subgroup of `GL₂` for the identity ranking is
+`!![1, b; 0, 1]` for its upper right entry `b`. -/
+theorem upperRightHom_unitriangularSubgroup_apply_zero_one {R : Type*} [CommRing R]
+    (n : unitriangularSubgroup (id : Fin 2 → Fin 2) R) :
+    GeneralLinearGroup.upperRightHom ((n : GL (Fin 2) R) 0 1) = n := by
+  have hn := (unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono strictMono_id).le
+    n.property
+  simpa using UpperUnitriangularGroup.upperRightHom_toAdd_finTwoCoord ⟨(n : GL (Fin 2) R), hn⟩
 
 end TauCeti

@@ -37,7 +37,7 @@ open Function Set Topology
 
 namespace LocallyConstant
 
-variable {R M X Y : Type*} [Ring R] [AddCommGroup M] [Module R M] [TopologicalSpace X]
+variable {R M X Y : Type*} [Semiring R] [AddCommGroup M] [Module R M] [TopologicalSpace X]
   [TopologicalSpace Y] [CompactSpace X] {j : Y → X} (hj : IsOpenEmbedding j) {o : X}
   (ho : range j = {o}ᶜ)
 
@@ -83,7 +83,6 @@ theorem punctureₗ_surjective [T2Space X] : Surjective (punctureₗ R M hj ho) 
   have hfo : f.val o = 0 := compactlySupported.extendByZero_apply_of_notMem _ _ (by simp [ho])
   refine ⟨f.val, compactlySupported.ext fun y ↦ ?_⟩
   have hfy : f.val (e y) = g.val y := by simp [f]
-  rw [punctureₗ_apply, hfo, sub_zero, ← hfy]
-  rfl
+  rw [punctureₗ_apply, hfo, sub_zero, ← hfy, hj.isEmbedding.toHomeomorph_apply_coe]
 
 end LocallyConstant

@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
 public import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Dual
 public import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Translation
 public import TauCeti.RepresentationTheory.Dual
+import TauCeti.RepresentationTheory.Smooth.CompactSupport.ConvIndicator
 
 /-!
 # Haar measures are the invariant distributions
@@ -180,41 +181,30 @@ end Unique
 
 section Coinvariants
 
-variable [CommRing A] [AddCommGroup M] [Module A M] [T2Space G] [IsTopologicalGroup G]
+variable [CommRing A] [AddCommGroup M] [Module A M] [IsTopologicalGroup G]
   {U₀ : OpenSubgroup G}
 
-open scoped Pointwise in
 /-- Modulo translations, a test function invariant under right translation by a compact open
-subgroup `W` is the indicator of `W` times the sum of its values on the cosets of `W`. -/
-private theorem exists_sub_compactOpenIndicator_mem_coinvariantsKer (W : OpenSubgroup G)
+subgroup `W` is the function supported on `W` whose value there is the sum of its values on the
+cosets of `W`. -/
+private theorem ofQuotient_sub_single_mem_coinvariantsKer (W : OpenSubgroup G)
     (hW : IsCompact (W : Set G)) (φ : G ⧸ (W : Subgroup G) →₀ M) :
-    (⟨(compactlySupportedRightInvariantEquiv (R := A) W hW).symm φ,
-          compactlySupportedRightInvariant_le_compactlySupported _ (Subtype.property _)⟩ -
-        ⟨compactOpenIndicator (W.toCompactOpens hW) (φ.sum fun _ m ↦ m),
-          compactOpenIndicator_mem_compactlySupported _ _⟩ : compactlySupported A G M) ∈
+    compactlySupported.ofQuotient A W hW
+        (φ - .single ((1 : G) : G ⧸ (W : Subgroup G)) (φ.sum fun _ m ↦ m)) ∈
       Representation.Coinvariants.ker (compactlySupportedRep A G G M) := by
-  classical
-  -- Both terms are additive in `φ`, so it suffices to consider the indicator of one coset `g W`.
+  -- The function is additive in `φ`, so it suffices to consider the indicator of one coset `g W`.
   induction φ using Finsupp.induction_linear with
-  | zero => convert Submodule.zero_mem _; ext x; simp
+  | zero => simp
   | add φ ψ hφ hψ =>
     convert Submodule.add_mem _ hφ hψ using 1
-    ext x
-    rw [Finsupp.sum_add_index' (fun _ ↦ rfl) fun _ _ _ ↦ rfl]
-    simp [compactOpenIndicator_add, add_sub_add_comm]
+    rw [Finsupp.sum_add_index' (fun _ ↦ rfl) fun _ _ _ ↦ rfl, Finsupp.single_add,
+      add_sub_add_comm, map_add]
   | single q m =>
-    convert Representation.Coinvariants.sub_mem_ker (ρ := compactlySupportedRep A G G M) q.out
-      ⟨compactOpenIndicator (W.toCompactOpens hW) m,
-        compactOpenIndicator_mem_compactlySupported _ _⟩ using 1
-    rw [compactlySupportedRep_apply_compactOpenIndicator, Finsupp.sum_single_index rfl]
-    congr 1
-    ext x
-    rw [compactlySupportedRightInvariantEquiv_symm_apply, Finsupp.single_apply]
-    by_cases hx : (x : G ⧸ (W : Subgroup G)) = q
-    · rw [ite_eq_left hx, compactOpenIndicator_of_mem
-        ((W.mem_out_smul_toCompactOpens_iff hW q x).2 hx)]
-    · rw [ite_eq_right hx, compactOpenIndicator_of_notMem
-        (mt (W.mem_out_smul_toCompactOpens_iff hW q x).1 hx)]
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+    convert Representation.Coinvariants.sub_mem_ker (ρ := compactlySupportedRep A G G M) g
+      (compactlySupported.ofQuotient A W hW (.single ((1 : G) : G ⧸ (W : Subgroup G)) m)) using 1
+    rw [Finsupp.sum_single_index rfl, map_sub, compactlySupportedRep_ofQuotient,
+      Finsupp.mapDomain_single, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
 
 /-- **The coinvariants of test functions.** Let `μ` be a Haar measure for which a compact open
 subgroup has unit volume. A test function with values in an `A`-module has integral `0` if and only
@@ -223,25 +213,26 @@ theorem ker_integral_eq_coinvariantsKer (μ : HaarMeasureWithValues A G)
     (hU₀ : IsCompact (U₀ : Set G)) (hμ : IsUnit (μ (U₀.toCompactOpens hU₀))) :
     LinearMap.ker (μ.integral (M := M)) =
       Representation.Coinvariants.ker (compactlySupportedRep A G G M) := by
+  -- Every test function is invariant under right translation by a compact open subgroup `W` of unit
+  -- volume, so it comes from a function on `G ⧸ W`.
+  have key (f : compactlySupported A G M) : ∃ (W : OpenSubgroup G) (hW : IsCompact (W : Set G))
+      (φ : G ⧸ (W : Subgroup G) →₀ M),
+        IsUnit (μ (W.toCompactOpens hW)) ∧ compactlySupported.ofQuotient A W hW φ = f := by
+    obtain ⟨V, hV⟩ := exists_openSubgroup_forall_mul_eq (mem_compactlySupported.1 f.property)
+    have hW : IsCompact ((V ⊓ U₀ : OpenSubgroup G) : Set G) :=
+      hU₀.of_isClosed_subset (V ⊓ U₀).isClosed fun _ h ↦ h.2
+    obtain ⟨φ, hφ⟩ := (compactlySupported.mem_range_ofQuotient_iff hW).2 fun u hu x ↦
+      (hV u hu.1 x).2
+    refine ⟨V ⊓ U₀, hW, φ, ?_, hφ⟩
+    rw [μ.apply_toCompactOpens_eq_relIndex_smul hU₀ hW inf_le_right, nsmul_eq_mul] at hμ
+    exact isUnit_of_mul_isUnit_right hμ
   refine le_antisymm (fun f hf ↦ ?_) (Submodule.span_le.2 ?_)
-  · obtain ⟨V, hV⟩ := exists_openSubgroup_forall_mul_eq (mem_compactlySupported.1 f.property)
-    let W := V ⊓ U₀
-    have hWc : IsCompact (W : Set G) := hU₀.of_isClosed_subset W.isClosed fun _ h ↦ h.2
-    have hW : IsUnit (μ (W.toCompactOpens hWc)) := by
-      rw [μ.apply_toCompactOpens_eq_relIndex_smul hU₀ hWc inf_le_right, nsmul_eq_mul] at hμ
-      exact isUnit_of_mul_isUnit_right hμ
-    let F : compactlySupportedRightInvariant A M (W : Subgroup G) := ⟨f.val,
-      mem_compactlySupportedRightInvariant.2 ⟨mem_compactlySupported.1 f.property,
-        fun u hu x ↦ (hV u hu.1 x).2⟩⟩
-    have hsum := exists_sub_compactOpenIndicator_mem_coinvariantsKer (A := A) W hWc
-      (compactlySupportedRightInvariantEquiv W hWc F)
-    have h0 : ((compactlySupportedRightInvariantEquiv W hWc F).sum fun _ m ↦ m) = 0 :=
-      hW.smul_eq_zero.1 <| (μ.integral_eq_smul_sum W hWc F).symm.trans hf
-    convert hsum using 1
-    ext x
-    simp [h0, F]
+  · obtain ⟨W, hW, φ, hμW, rfl⟩ := key f
+    rw [LinearMap.mem_ker, integral_ofQuotient, hμW.smul_eq_zero] at hf
+    simpa [hf] using ofQuotient_sub_single_mem_coinvariantsKer (A := A) W hW φ
   · rintro _ ⟨⟨g, f⟩, rfl⟩
-    simp [μ.integral_compactlySupportedRep]
+    obtain ⟨W, hW, φ, -, rfl⟩ := key f
+    simp [compactlySupportedRep_ofQuotient, integral_ofQuotient, Finsupp.sum_mapDomain_index]
 
 end Coinvariants
 

@@ -9,9 +9,10 @@ public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.BlockExponent
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Normalized.GeneralLinear
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Steinberg.BigCell
-import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.LinearAlgebra.LinearMap.Ker
-import TauCeti.Topology.Instances.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Unipotent
+import TauCeti.NumberTheory.LocalField.Haar.UnipotentRadical
+import TauCeti.RepresentationTheory.Smooth.GeneralizedSteinberg.GeneralLinear
 
 /-!
 # The Jacquet module of the Steinberg representation of `GL₂`
@@ -41,8 +42,8 @@ character `δ_B` (`TauCeti.GL2.steinbergIntegral`). This file draws three conseq
 * `TauCeti.GL2.isBlockExponent_generalizedSteinberg_empty_iff`: the exponents of `St`.
 * `TauCeti.GL2.nonempty_normalizedJacquetSteinbergEquiv`: `r_B(St)` is isomorphic to `M` with the
   action of `T` by `δ_B^{1/2}`.
-* `TauCeti.GL2.exists_injective_steinberg_hom_normalizedParabolicIndGL`: `St` embeds into
-  `i_B(δ_B^{1/2})`.
+* `TauCeti.GL2.exists_injective_hom_generalizedSteinberg_empty_normalizedParabolicIndGL`: `St`
+  embeds into `i_B(δ_B^{1/2})`.
 
 ## References
 
@@ -68,7 +69,7 @@ variable {R : Type u} {F : Type v} {M : Type w} [Field F] [ValuativeRel F] [Topo
   [IsNonarchimedeanLocalField F] [CommRing R] [AddCommGroup M] [Module R M]
 
 /-- The upper unitriangular subgroup of `GL₂(F)`. -/
-local notation "𝓝" => unitriangularSubgroup (id : Fin 2 → Fin 2) F
+local notation "N" => unitriangularSubgroup (id : Fin 2 → Fin 2) F
 
 /-- The Steinberg representation of `GL₂(F)` with coefficients in `M`, the locally constant
 functions on the projective line modulo the constant functions. -/
@@ -80,22 +81,6 @@ local notation "δ½" r => MonoidHom.comp (blockModulusChar F (id : Fin 2 → Fi
 
 section Exponent
 
-/-- If the order of the residue field is a unit of `R`, then `N` has a Haar measure with values in
-`R` which takes the value `1` on a compact open subgroup. -/
-private theorem exists_haarMeasureWithValues (hq : IsUnit (Nat.card 𝓀[F] : R)) :
-    ∃ (μ : HaarMeasureWithValues R 𝓝) (U : OpenSubgroup 𝓝) (hU : IsCompact (U : Set 𝓝)),
-      μ (U.toCompactOpens hU) = 1 := by
-  obtain ⟨K, hKc, hK, -⟩ :=
-    (GeneralLinear.hasCofinalUnitProOrder F (Fin 2) hq).exists_openSubgroup_subset Filter.univ_mem
-  have hN : IsClosed (𝓝 : Set (GL (Fin 2) F)) := by
-    convert (isClosed_setOfPred_forall_apply_eq (fun i j : Fin 2 ↦ j ≤ i)
-      (1 : Matrix _ _ F)).preimage Units.continuous_val
-    ext g
-    simp [mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le]
-  have hU := OpenSubgroup.isCompact_comap_subtype hKc hN
-  exact ⟨.normalized R _ hU (hK.comap_subtype hKc _), _, hU,
-    HaarMeasureWithValues.normalized_apply_self _ _⟩
-
 /-- The linear form `λ` identifies the unnormalized Jacquet module for a ranking `b` which defines
 the upper triangular subgroup, and the block-scalar matrices act on it by the modulus character. So
 the exponents along `b` are determined by this action. -/
@@ -104,9 +89,11 @@ private theorem isBlockExponent_iff_of_strictMono [IsDomain R] [Module.IsTorsion
     (hq : (q : R) = Nat.card 𝓀[F]) {χ : (α → Fˣ) →* Rˣ} :
     IsBlockExponent 𝓢t b χ ↔
       χ = (blockModulusChar F b q).comp (BlockTriangularGroup.blockScalar b) := by
-  obtain ⟨μ, U, hU, hμ⟩ := exists_haarMeasureWithValues (F := F) (hq ▸ q.isUnit)
-  have hN : unitriangularSubgroup b F = 𝓝 := Subgroup.ext fun g ↦ by
-    simp [mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le, hb.le_iff_le]
+  obtain ⟨μ, U, hU, hμ⟩ := HaarMeasureWithValues.exists_unitriangularSubgroup_apply_eq_one
+    (F := F) (id : Fin 2 → _) (hq ▸ q.isUnit)
+  have hN : unitriangularSubgroup b F = N :=
+    (unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono hb).trans
+      (unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono strictMono_id).symm
   have hker : Coinvariants.ker (((𝓢t).comp (blockTriangularGroup F b).subtype).comp
       (BlockTriangularGroup.diagBlocks F b).ker.subtype) =
         LinearMap.ker (steinbergIntegral M μ) := by
@@ -119,7 +106,7 @@ private theorem isBlockExponent_iff_of_strictMono [IsDomain R] [Module.IsTorsion
         (blockModulusChar F b q (BlockTriangularGroup.blockScalar b a) : R) •
           steinbergIntegral M μ v := by
     let t : leviSubgroup (id : Fin 2 → Fin 2) F := ⟨_, diagGL_mem_leviSubgroup id (a ∘ b)⟩
-    have h := steinbergIntegral_apply_of_mem_leviSubgroup μ hq t v
+    have h := steinbergIntegral_generalizedSteinberg_apply μ hq t v
     have h' : Subgroup.inclusion leviSubgroup_le_blockTriangularGroup t =
         BlockTriangularGroup.blockScalar id (a ∘ b) :=
       Subtype.ext (BlockTriangularGroup.coe_blockScalar _).symm
@@ -128,53 +115,25 @@ private theorem isBlockExponent_iff_of_strictMono [IsDomain R] [Module.IsTorsion
     rw [MonoidHom.comp_apply, Subgroup.subtype_apply, h'', h, h']
     simp only [Units.blockModulusChar_apply, blockRadicalAdDet_blockScalar, hb.lt_iff_lt, id,
       Function.comp_apply]
-  simp only [isBlockExponent_def, isJacquetExponent_iff_exists_notMem_ker, hker, LinearMap.mem_ker,
-    map_sub, map_smul, hact, ← sub_smul]
-  constructor
-  · rintro ⟨v, hv, h⟩
-    refine MonoidHom.ext fun a ↦ Units.ext (sub_eq_zero.1 ?_).symm
-    exact (smul_eq_zero.1 (h a)).resolve_right hv
-  · rintro rfl
-    obtain ⟨m, hm⟩ := exists_ne (0 : M)
-    obtain ⟨v, rfl⟩ := steinbergIntegral_surjective hU (hμ ▸ isUnit_one) m
-    exact ⟨v, hm, fun a ↦ by simp⟩
+  obtain ⟨m, hm⟩ := exists_ne (0 : M)
+  obtain ⟨v, rfl⟩ := steinbergIntegral_surjective hU (hμ ▸ isUnit_one) m
+  rw [isBlockExponent_def]
+  exact isJacquetExponent_iff_eq_of_ker_eq (DFunLike.ne_iff.2 ⟨v, hm⟩) hker.symm hact
 
-/-- Along a constant ranking, whose parabolic subgroup is `GL₂(F)`, the only exponent is trivial. -/
-private theorem isBlockExponent_const_iff [IsDomain R] [Module.IsTorsionFree R M] [Nontrivial M]
-    {α : Type*} [LinearOrder α] {x : α} (hq : IsUnit (Nat.card 𝓀[F] : R))
-    {χ : (α → Fˣ) →* Rˣ} : IsBlockExponent 𝓢t (fun _ ↦ x) χ ↔ χ = 1 := by
-  constructor
-  · intro h
-    have : IsTrivial (((𝓢t).comp (blockTriangularGroup F fun _ : Fin 2 ↦ x).subtype).comp
-        (BlockTriangularGroup.diagBlocks F fun _ : Fin 2 ↦ x).ker.subtype) := ⟨fun n ↦ by
-      have hn : ((n : blockTriangularGroup F fun _ : Fin 2 ↦ x) : GL (Fin 2) F) = 1 :=
-        Units.ext (Matrix.ext fun i j ↦
-          BlockTriangularGroup.mem_ker_diagBlocks_iff.1 n.property i j rfl)
-      simp [hn, Module.End.one_eq_id]⟩
-    rw [isBlockExponent_def, isJacquetExponent_iff_exists_notMem_ker, coinvariantsKer_eq_bot] at h
-    obtain ⟨v, hv, h⟩ := h
-    obtain ⟨n, hn⟩ : ∃ n, (steinbergBigCellEquiv R F M v).val n ≠ 0 := by
-      by_contra! h0
-      refine hv ((Submodule.mem_bot _).2 ((steinbergBigCellEquiv R F M).injective ?_))
-      rw [map_zero]
-      exact LocallyConstant.compactlySupported.ext h0
-    refine MonoidHom.ext fun a ↦ Units.ext ?_
-    have ha := h a
-    rw [MonoidHom.comp_apply, Subgroup.subtype_apply, BlockTriangularGroup.coe_blockScalar,
-      diagGL_const, generalizedSteinberg_empty_scalar_apply, Submodule.mem_bot, sub_eq_zero] at ha
-    have hn' : (1 : R) • (steinbergBigCellEquiv R F M v).val n =
-        (χ a : R) • (steinbergBigCellEquiv R F M v).val n := by
-      simpa using congrArg (fun w ↦ (steinbergBigCellEquiv R F M w).val n) ha
-    exact (smul_left_injective R hn hn').symm
-  · rintro rfl
-    obtain ⟨μ, U, hU, hμ⟩ := exists_haarMeasureWithValues (F := F) hq
-    have := (steinbergIntegral_surjective (M := M) hU (hμ ▸ isUnit_one)).nontrivial
-    exact isBlockExponent_const (ω := 1) (by simp) x
+/-- The Steinberg representation is torsion-free if the module of coefficients is. -/
+private theorem isTorsionFree_steinberg [Module.IsTorsionFree R M] :
+    Module.IsTorsionFree R
+      (LocallyConstant (GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅) M ⧸
+        (glTitsSystem F 1).steinbergRelations R M ∅) :=
+  Function.Injective.moduleIsTorsionFree (fun v n ↦ (steinbergBigCellEquiv R F M v).val n)
+    (fun _ _ h ↦ (steinbergBigCellEquiv R F M).injective
+      (LocallyConstant.compactlySupported.ext (congrFun h)))
+    fun c v ↦ funext fun n ↦ by simp
 
-/-- **The exponents of the Steinberg representation of `GL₂(F)`**: along every ranking `b` of the
-two indices there is exactly one, the modulus character `δ_P` of the parabolic subgroup `P` which
-`b` defines. Here `q` is the order of the residue field, a unit of `R`. If `b` is constant, `P` is
-`GL₂(F)` and the exponent is trivial. -/
+/-- **The exponents of the Steinberg representation of `GL₂(F)`**: if `M ≠ 0` is torsion-free over
+the domain `R`, then along every ranking `b` of the two indices there is exactly one, the modulus
+character `δ_P` of the parabolic subgroup `P` which `b` defines. Here `q` is the order of the
+residue field, a unit of `R`. If `b` is constant, `P` is `GL₂(F)` and the exponent is trivial. -/
 theorem isBlockExponent_generalizedSteinberg_empty_iff [IsDomain R] [Module.IsTorsionFree R M]
     [Nontrivial M] {α : Type*} [LinearOrder α] {b : Fin 2 → α} {q : Rˣ}
     (hq : (q : R) = Nat.card 𝓀[F]) {χ : (α → Fˣ) →* Rˣ} :
@@ -183,7 +142,12 @@ theorem isBlockExponent_generalizedSteinberg_empty_iff [IsDomain R] [Module.IsTo
   rcases lt_trichotomy (b 0) (b 1) with h | h | h
   · exact isBlockExponent_iff_of_strictMono (Fin.strictMono_iff_lt_succ.2 <| by simpa) hq
   · obtain ⟨x, rfl⟩ : ∃ x, b = fun _ ↦ x := ⟨b 0, funext <| Fin.forall_fin_two.2 ⟨rfl, h.symm⟩⟩
-    rw [isBlockExponent_const_iff (hq ▸ q.isUnit)]
+    obtain ⟨μ, U, hU, hμ⟩ := HaarMeasureWithValues.exists_unitriangularSubgroup_apply_eq_one
+      (F := F) (id : Fin 2 → _) (hq ▸ q.isUnit)
+    have := (steinbergIntegral_surjective (M := M) hU (hμ ▸ isUnit_one)).nontrivial
+    have := isTorsionFree_steinberg (R := R) (F := F) (M := M)
+    -- The scalar matrices act trivially.
+    rw [isBlockExponent_const_iff (ω := 1) (by simp) x, MonoidHom.one_comp]
     refine Eq.congr_right (MonoidHom.ext fun a ↦ ?_)
     simp [Units.blockModulusChar_apply, blockRadicalAdDet_blockScalar]
   · -- Exchanging the two indices reduces to the first case.
@@ -198,67 +162,77 @@ end Exponent
 section Normalized
 
 /-- The linear form `λ` induces an isomorphism of the coinvariants of the Steinberg representation
-under `N`, as a subgroup of the upper triangular subgroup, with `M`. -/
-private def coinvariantsLinearEquiv (μ : HaarMeasureWithValues R 𝓝)
-    {U : OpenSubgroup 𝓝} (hU : IsCompact (U : Set 𝓝)) (hμ : IsUnit (μ (U.toCompactOpens hU))) :
-    Coinvariants (((𝓢t).comp (blockTriangularGroup F id).subtype).comp
-      ((𝓝).subgroupOf (blockTriangularGroup F id)).subtype) ≃ₗ[R] M :=
+under `N`, as a subgroup of the upper triangular subgroup, with `M`. The restriction of `St` to the
+upper triangular subgroup is written in the form in which it occurs in the Jacquet functor. -/
+private def coinvariantsLinearEquiv (μ : HaarMeasureWithValues R N)
+    {U : OpenSubgroup N} (hU : IsCompact (U : Set N)) (hμ : IsUnit (μ (U.toCompactOpens hU))) :
+    Coinvariants (((SmoothRep.resBlockTriangular R id).obj (SmoothRep.of 𝓢t)).obj.ρ.comp
+      ((N).subgroupOf (blockTriangularGroup F id)).subtype) ≃ₗ[R] M :=
   (Coinvariants.mk _).equivOfSurjectiveOfKerEq (steinbergIntegral M μ)
-    (Coinvariants.mk_surjective _) (steinbergIntegral_surjective hU hμ) <| by
-      rw [Coinvariants.ker_mk, ker_steinbergIntegral hU hμ,
-        coinvariantsKer_comp_subtype_subgroupOf _
-          (unitriangularSubgroup_le_blockTriangularGroup id)]
+    (Coinvariants.mk_surjective _) (steinbergIntegral_surjective hU hμ) <|
+      -- The functor `resBlockTriangular` composes a representation with the inclusion of the
+      -- subgroup, by definition, so `coinvariantsKer_comp_subtype_subgroupOf` applies to `St`.
+      (Coinvariants.ker_mk _).trans <| (coinvariantsKer_comp_subtype_subgroupOf 𝓢t
+        (unitriangularSubgroup_le_blockTriangularGroup id)).trans (ker_steinbergIntegral hU hμ).symm
 
-private theorem coinvariantsLinearEquiv_mk (μ : HaarMeasureWithValues R 𝓝)
-    {U : OpenSubgroup 𝓝} (hU : IsCompact (U : Set 𝓝)) (hμ : IsUnit (μ (U.toCompactOpens hU))) (v) :
+private theorem coinvariantsLinearEquiv_mk (μ : HaarMeasureWithValues R N)
+    {U : OpenSubgroup N} (hU : IsCompact (U : Set N)) (hμ : IsUnit (μ (U.toCompactOpens hU))) (v) :
     coinvariantsLinearEquiv (M := M) μ hU hμ (Coinvariants.mk _ v) = steinbergIntegral M μ v :=
   LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ v
 
 /-- **The normalized Jacquet module of the Steinberg representation of `GL₂(F)`** is the module `M`
-of coefficients, on which the diagonal torus acts by `δ_B^{1/2}`. The isomorphism sends the class
-of `v` to `∫_N (v(n w B) - v(B)) dμ(n)`, for a Haar measure `μ` on `N` which takes an invertible
-value on a compact open subgroup. -/
-def normalizedJacquetSteinbergEquiv (μ : HaarMeasureWithValues R 𝓝)
-    {U : OpenSubgroup 𝓝} (hU : IsCompact (U : Set 𝓝))
+of coefficients, on which the diagonal torus acts by `δ_B^{1/2}`. Here `r` is a unit of `R` with
+`r² = q`, where `q` is the order of the residue field, and `δ_B^{1/2}` is the square root of `δ_B`
+defined by `r`. The isomorphism sends the class of `v` to `∫_N (v(n w B) - v(B)) dμ(n)`, for a Haar
+measure `μ` on `N` which takes an invertible value on a compact open subgroup. -/
+def normalizedJacquetSteinbergEquiv (μ : HaarMeasureWithValues R N)
+    {U : OpenSubgroup N} (hU : IsCompact (U : Set N))
     (hμ : IsUnit (μ (U.toCompactOpens hU))) {r : Rˣ} (hr : (r : R) ^ 2 = Nat.card 𝓀[F]) :
     Representation.Equiv
       ((SmoothRep.normalizedJacquetFunctorGL R id r).obj (SmoothRep.of 𝓢t)).obj.ρ
       (charTwist (δ½ r) (trivial R _ M)) :=
   .mk (coinvariantsLinearEquiv μ hU hμ) fun g ↦ LinearMap.ext fun x ↦ by
     obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective
-      (((𝓢t).comp (blockTriangularGroup F id).subtype).comp
-        ((𝓝).subgroupOf (blockTriangularGroup F id)).subtype) x
+      (((SmoothRep.resBlockTriangular R id).obj (SmoothRep.of 𝓢t)).obj.ρ.comp
+        ((N).subgroupOf (blockTriangularGroup F id)).subtype) x
     have hq : ((r ^ 2 : Rˣ) : R) = Nat.card 𝓀[F] := by rw [Units.val_pow_eq_pow_val, hr]
-    have h := (coinvariantsLinearEquiv_mk μ hU hμ _).trans
-      (steinbergIntegral_apply_of_mem_leviSubgroup (M := M) μ hq g v)
+    -- The space of the normalized Jacquet module is the space of coinvariants by definition only,
+    -- so `rw` cannot rewrite under `coinvariantsLinearEquiv`. Apply it to both sides instead.
+    have h := congrArg (coinvariantsLinearEquiv μ hU hμ)
+      (SmoothRep.normalizedJacquetFunctorGL_obj_obj_ρ_apply_mk r (SmoothRep.of 𝓢t) g v)
+    rw [Units.smul_def, map_smul] at h
     -- `δ_B^{-1/2} δ_B = δ_B^{1/2}`
-    refine ((congrArg (coinvariantsLinearEquiv μ hU hμ)
-      (SmoothRep.normalizedJacquetFunctorGL_obj_obj_ρ_apply_mk r (SmoothRep.of 𝓢t) g v)).trans
-        ((LinearEquiv.map_smul _ (_ : R) _).trans (congrArg _ h))).trans ?_
-    refine Eq.trans ?_ (congrArg (charTwist (δ½ r) (trivial R _ M) g)
-      (coinvariantsLinearEquiv_mk μ hU hμ v)).symm
-    rw [charTwist_apply_apply, trivial_apply, Units.blockModulusChar_pow, smul_smul]
-    simp [sq]
+    have hδ (m : M) : (((blockModulusChar F id r (Subgroup.inclusion
+        leviSubgroup_le_blockTriangularGroup g))⁻¹ : Rˣ) : R) • (blockModulusChar F id (r ^ 2)
+          (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup g) : R) • m =
+            charTwist (δ½ r) (trivial R _ M) g m := by
+      rw [charTwist_apply_apply, trivial_apply, Units.blockModulusChar_pow, smul_smul]
+      simp [sq]
+    exact (h.trans (congrArg _ ((coinvariantsLinearEquiv_mk μ hU hμ _).trans
+      (steinbergIntegral_generalizedSteinberg_apply μ hq g v)))).trans
+        ((hδ _).trans (congrArg _ (coinvariantsLinearEquiv_mk μ hU hμ v).symm))
 
 /-- The isomorphism `normalizedJacquetSteinbergEquiv` sends the class of `v` to
 `∫_N (v(n w B) - v(B)) dμ(n)`. This is not a `simp` lemma, because `simp` rewrites the restriction
 of `St` to `B` in the left side. -/
-theorem normalizedJacquetSteinbergEquiv_apply_mk (μ : HaarMeasureWithValues R 𝓝)
-    {U : OpenSubgroup 𝓝} (hU : IsCompact (U : Set 𝓝))
+theorem normalizedJacquetSteinbergEquiv_apply_mk (μ : HaarMeasureWithValues R N)
+    {U : OpenSubgroup N} (hU : IsCompact (U : Set N))
     (hμ : IsUnit (μ (U.toCompactOpens hU))) {r : Rˣ} (hr : (r : R) ^ 2 = Nat.card 𝓀[F]) (v) :
     normalizedJacquetSteinbergEquiv (M := M) μ hU hμ hr (Coinvariants.mk
       (((SmoothRep.resBlockTriangular R id).obj (SmoothRep.of 𝓢t)).obj.ρ.comp
-        ((𝓝).subgroupOf (blockTriangularGroup F id)).subtype) v) = steinbergIntegral M μ v :=
+        ((N).subgroupOf (blockTriangularGroup F id)).subtype) v) = steinbergIntegral M μ v :=
   coinvariantsLinearEquiv_mk μ hU hμ v
 
 /-- **`r_B(St) ≅ δ_B^{1/2}`**: the normalized Jacquet module of the Steinberg representation of
 `GL₂(F)` is isomorphic to the module `M` of coefficients, on which the diagonal torus acts by
-`δ_B^{1/2}`. -/
+`δ_B^{1/2}`. Here `r` is a unit of `R` with `r² = q`, where `q` is the order of the residue field,
+and `δ_B^{1/2}` is the square root of `δ_B` defined by `r`. -/
 theorem nonempty_normalizedJacquetSteinbergEquiv {r : Rˣ} (hr : (r : R) ^ 2 = Nat.card 𝓀[F]) :
     Nonempty (Representation.Equiv
       ((SmoothRep.normalizedJacquetFunctorGL R id r).obj (SmoothRep.of 𝓢t)).obj.ρ
       (charTwist (δ½ r) (trivial R _ M))) := by
-  obtain ⟨μ, U, hU, hμ⟩ := exists_haarMeasureWithValues (F := F) (hr ▸ r.isUnit.pow 2)
+  obtain ⟨μ, U, hU, hμ⟩ := HaarMeasureWithValues.exists_unitriangularSubgroup_apply_eq_one
+    (F := F) (id : Fin 2 → _) (hr ▸ r.isUnit.pow 2)
   exact ⟨normalizedJacquetSteinbergEquiv μ hU (hμ ▸ isUnit_one) hr⟩
 
 end Normalized
@@ -275,13 +249,15 @@ parabolic induction of the square root of the modulus character of the upper tri
 subgroup `B`, for a square root `r` of the order `q` of the residue field, if it is irreducible. By
 `TauCeti.GL2.isIrreducible_generalizedSteinberg_empty` it is irreducible if the pro-order of
 `GL₂(𝒪)` is invertible in `k`, for instance if `k` has characteristic `0`. -/
-theorem exists_injective_steinberg_hom_normalizedParabolicIndGL
+theorem exists_injective_hom_generalizedSteinberg_empty_normalizedParabolicIndGL
     [(TitsSystem.generalizedSteinberg (glTitsSystem F 1) k k ∅).IsIrreducible]
     {r : kˣ} (hr : (r : k) ^ 2 = Nat.card 𝓀[F]) :
     ∃ f : SmoothRep.of (TitsSystem.generalizedSteinberg (glTitsSystem F 1) k k ∅) ⟶
       (SmoothRep.normalizedParabolicIndGL.{max v w, v, 0, w} k (id : Fin 2 → Fin 2) r).obj
         (Units.isSmoothCharacter_blockModulusChar_comp_inclusion r).smoothRep,
       Function.Injective f.hom.hom := by
+  -- The space of a smooth character `IsSmoothCharacter.smoothRep` is `k` by definition. The type
+  -- ascriptions `@Eq k` below state equations between its vectors in `k`.
   obtain ⟨e⟩ := nonempty_normalizedJacquetSteinbergEquiv (M := k) hr
   let e' : (SmoothRep.normalizedJacquetFunctorGL.{max v w, v, 0, max v w} k id r).obj
       (SmoothRep.of (TitsSystem.generalizedSteinberg (glTitsSystem F 1) k k ∅)) ≅
@@ -292,14 +268,21 @@ theorem exists_injective_steinberg_hom_normalizedParabolicIndGL
   let adj := SmoothRep.normalizedJacquetAdjunctionGL.{max v w, v, 0, w} k (F := F)
     (id : Fin 2 → Fin 2) r
   refine ⟨adj.homEquiv _ _ e'.hom, (IsIrreducible.injective_or_eq_zero _).resolve_right fun h0 ↦ ?_⟩
-  -- At `v` and `1 ∈ GL₂(F)`, the map takes the value `e [v]`.
   obtain ⟨x, hx⟩ := e.surjective 1
   obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective _ x
-  have h1 := SmoothRep.normalizedJacquetAdjunctionGL_homEquiv_apply_hom_hom_apply_val_val.{
-    max v w, v, 0, w} r e'.hom v 1
-  rw [map_one, h0] at h1
-  -- So it is not the zero map.
-  exact one_ne_zero (α := k) (hx.symm.trans h1.symm)
+  have he (y) : @Eq k (e'.hom.hom.hom y) (e y) := SmoothRep.mkIso_hom_hom_hom_apply _ _ y
+  -- At `v` and `1 ∈ GL₂(F)`, the map takes the value `e [v] = 1`.
+  have h1 : @Eq k (((adj.homEquiv _ _ e'.hom).hom.hom v).val.val 1) 1 := by
+    refine (SmoothRep.normalizedJacquetAdjunctionGL_homEquiv_apply_hom_hom_apply_val_val.{
+      max v w, v, 0, w} r e'.hom v 1).trans ((he _).trans ?_)
+    rw [map_one]
+    exact (congrArg (fun y ↦ e (Coinvariants.mk _ y)) (one_apply_eq_self v)).trans hx
+  -- So it is not the zero map, which takes the value `0`.
+  have h2 (x : (SmoothRep.of (TitsSystem.generalizedSteinberg (glTitsSystem F 1) k k ∅)).obj) :
+      ((adj.homEquiv _ _ e'.hom).hom.hom x).val.val 1 = 0 := by
+    rw [h0, IntertwiningMap.coe_zero, Pi.zero_apply, ZeroMemClass.coe_zero, ZeroMemClass.coe_zero,
+      Pi.zero_apply]
+  exact one_ne_zero (α := k) (h1.symm.trans (h2 v))
 
 end Embedding
 

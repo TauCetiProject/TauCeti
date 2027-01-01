@@ -103,8 +103,8 @@ theorem pushforward_eq_smul_of_modulus_eq_zpow [Semiring A] [NonarchimedeanGroup
   rw [μ.pushforward_apply_toCompactOpens φ (V := V.toOpenSubgroup) V.isCompact hW fun x ↦ by
       rw [CompactOpenSubgroup.mem_toOpenSubgroup, ContinuousAut.mem_smul_compactOpenSubgroup_iff,
         ← ContinuousAut.inv_apply, inv_inv, CompactOpenSubgroup.mem_mk],
-    μ.apply_toCompactOpens_of_coe_eq_image hu (φ := φ⁻¹) (k := -k) (by rw [map_inv, hk, zpow_neg])
-      hW _ (ContinuousAut.coe_smul_compactOpenSubgroup _ _),
+    μ.apply_toCompactOpens_eq_zpow_mul_of_modulus_eq_zpow hu (φ := φ⁻¹) (k := -k)
+      (by rw [map_inv, hk, zpow_neg]) hW _ (ContinuousAut.coe_smul_compactOpenSubgroup _ _),
     toCompactOpensAddContent_smul, CompactOpensAddContent.smul_apply, smul_eq_mul]
 
 variable [CommSemiring A]

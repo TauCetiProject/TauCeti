@@ -7,10 +7,10 @@ module
 
 public import TauCeti.GroupTheory.TitsSystem.Bruhat.Basic
 public import TauCeti.GroupTheory.TitsSystem.Parabolic.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 
 import TauCeti.Data.Fin.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 
 /-!
 # The standard Tits systems of the general linear groups
@@ -49,7 +49,8 @@ its simple reflections are the adjacent transpositions.
 * `TauCeti.nonempty_glTitsSystem_simple`: for `n ≠ 0` there is a simple reflection.
 * `TauCeti.glTitsSystem_simple_eq_preimage`: under the Weyl-group identification, the simple
   reflections are the adjacent transpositions.
-* `TauCeti.mem_glTitsSystem_one_standardParabolic_empty_iff`: for `GL₂(k)`, the standard parabolic
+* `TauCeti.glTitsSystem_one_standardParabolic_empty`,
+  `TauCeti.mem_glTitsSystem_one_standardParabolic_empty_iff`: for `GL₂(k)`, the standard parabolic
   subgroup of the empty set is the upper triangular subgroup.
 
 ## References
@@ -397,13 +398,18 @@ theorem glTitsSystem_simple_eq_preimage :
     exact ⟨i, (glTitsSystemWeylGroupMulEquivPerm k n).injective
       (by rw [glTitsSystemWeylGroupMulEquivPerm_simpleRep, hi])⟩
 
-variable {k} in
 /-- In the standard Tits system of `GL₂(k)`, the standard parabolic subgroup of the empty set of
 simple reflections is the upper triangular subgroup. -/
+theorem glTitsSystem_one_standardParabolic_empty :
+    (glTitsSystem k 1).standardParabolic ∅ = GL2Borel k := by
+  rw [TitsSystem.standardParabolic_empty, glTitsSystem_subgroupB]
+
+variable {k} in
+/-- In the standard Tits system of `GL₂(k)`, the standard parabolic subgroup of the empty set of
+simple reflections consists of the matrices with lower left entry `0`. -/
 theorem mem_glTitsSystem_one_standardParabolic_empty_iff {g : GL (Fin 2) k} :
     g ∈ (glTitsSystem k 1).standardParabolic ∅ ↔ g 1 0 = 0 := by
-  rw [TitsSystem.standardParabolic_empty, glTitsSystem_subgroupB]
-  exact GL2Borel.mem_iff
+  rw [glTitsSystem_one_standardParabolic_empty, GL2Borel.mem_iff]
 
 end TitsSystem
 

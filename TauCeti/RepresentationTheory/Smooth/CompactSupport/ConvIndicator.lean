@@ -36,6 +36,9 @@ locally profinite group, every test function is of the form `a ⋆ 1_U` for some
 
 ## Main results
 
+* `TauCeti.compactlySupportedRep_ofQuotient`: the map from finitely supported functions on `G ⧸ U`
+  to test functions on `G` commutes with left translation;
+  `TauCeti.compactlySupportedRightRep_ofQuotient`: its values are fixed by right translation by `U`.
 * `TauCeti.coe_convIndicator`: `a ⋆ 1_U = ∑ c_b 1_{bU}`.
 * `TauCeti.convIndicator_apply`: `(a ⋆ 1_U)(x)` is the sum of the coefficients of `a` over `xU`.
 * `TauCeti.convIndicator_single`, `TauCeti.convIndicator_single_apply`: `(c b) ⋆ 1_U` is the
@@ -88,6 +91,29 @@ section Semiring
 
 variable [IsTopologicalGroup G] [Semiring R]
 
+/-- Left translation by `g` of the test function attached to a finitely supported function on
+`G ⧸ U` is translation by `g` on `G ⧸ U`. -/
+theorem compactlySupportedRep_ofQuotient {M : Type*} [AddCommMonoid M] [Module R M]
+    {U : OpenSubgroup G} (hU : IsCompact (U : Set G)) (g : G) (φ : G ⧸ (U : Subgroup G) →₀ M) :
+    compactlySupportedRep R G G M g (compactlySupported.ofQuotient R U hU φ) =
+      compactlySupported.ofQuotient R U hU (φ.mapDomain (g • ·)) := by
+  ext x
+  have h := Finsupp.mapDomain_apply_of_injective (MulAction.injective g) φ
+    (g⁻¹ • (x : G ⧸ (U : Subgroup G)))
+  rw [smul_inv_smul] at h
+  rw [compactlySupportedRep_apply_coe, compactlySupported.ofQuotient_apply,
+    compactlySupported.ofQuotient_apply, h, MulAction.Quotient.smul_coe]
+
+/-- The test function attached to a finitely supported function on `G ⧸ U` is fixed by right
+translation by `U`. -/
+theorem compactlySupportedRightRep_ofQuotient {M : Type*} [AddCommMonoid M] [Module R M]
+    {U : OpenSubgroup G} (hU : IsCompact (U : Set G)) {u : G} (hu : u ∈ U)
+    (φ : G ⧸ (U : Subgroup G) →₀ M) :
+    compactlySupportedRightRep R G M u (compactlySupported.ofQuotient R U hU φ) =
+      compactlySupported.ofQuotient R U hU φ :=
+  compactlySupported.ext fun x ↦ (compactlySupportedRightRep_apply_coe u _ x).trans <|
+    (compactlySupported.mem_range_ofQuotient_iff hU).1 ⟨φ, rfl⟩ u hu x
+
 variable (R) in
 /-- **The test function `a ⋆ 1_U`** of an element `a = ∑ c_b b` of the group algebra `R[G]`, for a
 compact open subgroup `U`: the locally constant function with compact support `∑ c_b 1_{bU}`
@@ -95,10 +121,9 @@ compact open subgroup `U`: the locally constant function with compact support `�
 coset `xU`. -/
 def convIndicator (U : OpenSubgroup G) (hU : IsCompact (U : Set G)) :
     R[G] →ₗ[R] compactlySupported R G R :=
-  Submodule.inclusion (compactlySupportedRightInvariant_le_compactlySupported _) ∘ₗ
-    (compactlySupportedRightInvariantEquiv U hU).symm.toLinearMap ∘ₗ
-      Finsupp.lmapDomain R R (QuotientGroup.mk : G → G ⧸ (U : Subgroup G)) ∘ₗ
-        (coeffLinearEquiv R).toLinearMap
+  compactlySupported.ofQuotient R U hU ∘ₗ
+    Finsupp.lmapDomain R R (QuotientGroup.mk : G → G ⧸ (U : Subgroup G)) ∘ₗ
+      (coeffLinearEquiv R).toLinearMap
 
 variable {U : OpenSubgroup G} {hU : IsCompact (U : Set G)}
 
@@ -225,12 +250,10 @@ theorem mem_range_convIndicator_iff {f : compactlySupported R G R} :
   · rintro ⟨a, rfl⟩ u hu x
     exact convIndicator_apply_mul_of_mem a x hu
   · -- `f` is the test function of a lift to `R[G]` of its finitely supported function on `G ⧸ U`.
-    let f' : compactlySupportedRightInvariant R R (U : Subgroup G) :=
-      ⟨f, mem_compactlySupportedRightInvariant.2 ⟨mem_compactlySupported.1 f.property, hf⟩⟩
-    obtain ⟨a, ha⟩ := Finsupp.mapDomain_surjective QuotientGroup.mk_surjective
-      (compactlySupportedRightInvariantEquiv U hU f')
+    obtain ⟨φ, rfl⟩ := (compactlySupported.mem_range_ofQuotient_iff hU).2 hf
+    obtain ⟨a, rfl⟩ := Finsupp.mapDomain_surjective QuotientGroup.mk_surjective φ
     refine ⟨ofCoeff a, compactlySupported.ext fun x ↦ ?_⟩
-    rw [convIndicator_apply, ha, compactlySupportedRightInvariantEquiv_apply_mk]
+    rw [convIndicator_apply, compactlySupported.ofQuotient_apply]
 
 /-- Convolution with the indicator of `U ≤ K` vanishes outside `K` if the group-algebra
 input is supported on `K`. -/

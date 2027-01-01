@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSyste
 public import TauCeti.RepresentationTheory.Smooth.GeneralizedSteinberg
 public import TauCeti.RepresentationTheory.Smooth.Tempered.Basic
 import TauCeti.NumberTheory.LocalField.SteinbergCharacter
+import TauCeti.RepresentationTheory.Smooth.GeneralizedSteinberg.GeneralLinear
 import TauCeti.RepresentationTheory.Smooth.Jacquet.Steinberg.Normalized
 
 /-!
