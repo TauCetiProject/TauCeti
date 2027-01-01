@@ -95,7 +95,7 @@ theorem IsLeastSquares.sub_mul_norm_sub_le {b b' : F} {x y : E} (hx : T.IsLeastS
   have hPr : ‖P (b - T x)‖ ≤ δ / σ * ‖b - T x‖ := by
     simpa only [hr, sub_zero] using norm_starProjection_range_sub_le hσ hδ hT hST (b - T x)
   calc (σ - δ) * ‖x - y‖ ≤ ‖S (y - x)‖ :=
-        norm_sub_rev x y ▸ sub_mul_norm_le_norm_apply hT hST _
+        norm_sub_rev x y ▸ TauCeti.sub_mul_norm_le_norm_apply hT hST _
     _ ≤ ‖P (b - T x)‖ + ‖(b' - b) - (S x - T x)‖ := by
         rw [hSyx]
         exact (norm_add_le _ _).trans (add_le_add le_rfl ((range S).norm_starProjection_apply_le _))
@@ -191,8 +191,8 @@ theorem leastSquares_perturbation {A ΔA : Matrix m n 𝕜} {b Δb : EuclideanSp
   have hb : b + Δb - b = Δb := add_sub_cancel_left b Δb
   refine ⟨?_, ?_, ?_⟩
   · rw [rank_eq_card_iff_mulVec_injective, ← injective_toEuclideanLin_iff]
-    exact LinearMap.injective_of_forall_mul_norm_le (by nlinarith)
-      (LinearMap.sub_mul_norm_le_norm_apply hT hST)
+    exact TauCeti.injective_of_forall_mul_norm_le (by nlinarith)
+      (TauCeti.sub_mul_norm_le_norm_apply hT hST)
   · have h := hx.sub_mul_norm_sub_le hy hσ (norm_nonneg _) hT hST
     rw [hb] at h
     -- `‖b‖ ≤ ‖A x‖ + ‖r‖ ≤ κ σ ‖x‖ + ‖r‖`.

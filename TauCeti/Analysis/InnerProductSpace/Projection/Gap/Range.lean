@@ -66,8 +66,9 @@ variable [FiniteDimensional 𝕜 E]
 theorem projectionGap_range_le (hσ : 0 < σ) (hδ : 0 ≤ δ) (hT : ∀ v, σ * ‖v‖ ≤ ‖T v‖)
     (hST : ∀ v, ‖S v - T v‖ ≤ δ * ‖v‖) : projectionGap (range T) (range S) ≤ δ / σ := by
   rcases lt_or_ge δ σ with hδσ | hσδ
-  · have hTi := injective_of_forall_mul_norm_le hσ hT
-    have hSi := injective_of_forall_mul_norm_le (sub_pos.2 hδσ) (sub_mul_norm_le_norm_apply hT hST)
+  · have hTi := TauCeti.injective_of_forall_mul_norm_le hσ hT
+    have hSi := TauCeti.injective_of_forall_mul_norm_le (sub_pos.2 hδσ)
+      (TauCeti.sub_mul_norm_le_norm_apply hT hST)
     rw [projectionGap_eq_directedProjectionGap_of_finrank_eq _ _
       ((finrank_range_of_inj hTi).trans (finrank_range_of_inj hSi).symm)]
     exact directedProjectionGap_range_le hσ hδ hT hST

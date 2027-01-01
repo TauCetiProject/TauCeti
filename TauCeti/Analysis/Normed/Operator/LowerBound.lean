@@ -44,10 +44,10 @@ of `T` and `T'` are close, and `Q` almost vanishes on that of `T`.
   injective operator with a right inverse.
 * `TauCeti.norm_le_mul_norm_apply_of_norm_sub_le`: the transferred lower bound.
 * `AntilipschitzWith.eventually_nhds_continuousLinearMap`: a bound below persists nearby.
-* `LinearMap.sub_mul_norm_le_norm_apply`: a perturbation of size `δ` of a linear map bounded
-  below by `σ` is bounded below by `σ - δ`.
-* `LinearMap.injective_of_forall_mul_norm_le`: a linear map bounded below by a positive constant
-  is injective.
+* `TauCeti.sub_mul_norm_le_norm_apply`: a perturbation of size `δ` of a map bounded below by
+  `σ` is bounded below by `σ - δ`.
+* `TauCeti.injective_of_forall_mul_norm_le`: an additive map bounded below by a positive
+  constant is injective.
 * `ContinuousLinearMap.norm_comp_le_of_range_subset`: the estimate of `Q ∘ S`.
 * `ContinuousLinearMap.eventually_norm_comp_le_of_range_subset`: `Q ∘ S` is small in comparison with
   `S`, for families `T` and `T'` with the same limit.
@@ -197,26 +197,27 @@ end ContinuousLinearMap
 
 end Perturbation
 
-namespace LinearMap
+namespace TauCeti
 
-variable {R E F : Type*} [Semiring R] [SeminormedAddCommGroup E] [SeminormedAddCommGroup F]
-  [Module R E] [Module R F]
+variable {E F : Type*}
 
-/-- **A bound below for a linear map persists under perturbation.** If `σ ‖v‖ ≤ ‖T v‖` and
+/-- **A bound below persists under perturbation.** If `σ ‖v‖ ≤ ‖T v‖` and
 `‖S v - T v‖ ≤ δ ‖v‖` for every `v`, then `(σ - δ) ‖v‖ ≤ ‖S v‖`. -/
-theorem sub_mul_norm_le_norm_apply {T S : E →ₗ[R] F} {σ δ : ℝ} (hT : ∀ v, σ * ‖v‖ ≤ ‖T v‖)
-    (hST : ∀ v, ‖S v - T v‖ ≤ δ * ‖v‖) (v : E) : (σ - δ) * ‖v‖ ≤ ‖S v‖ := by
+theorem sub_mul_norm_le_norm_apply [Norm E] [SeminormedAddCommGroup F] {T S : E → F} {σ δ : ℝ}
+    (hT : ∀ v, σ * ‖v‖ ≤ ‖T v‖) (hST : ∀ v, ‖S v - T v‖ ≤ δ * ‖v‖) (v : E) :
+    (σ - δ) * ‖v‖ ≤ ‖S v‖ := by
   have h := norm_sub_le (S v) (S v - T v)
   rw [sub_sub_cancel] at h
   linarith [hT v, hST v, sub_mul σ δ ‖v‖]
 
-/-- A linear map bounded below by a positive constant, `c ‖v‖ ≤ ‖T v‖` with `0 < c`, is
+/-- An additive map bounded below by a positive constant, `c ‖v‖ ≤ ‖T v‖` with `0 < c`, is
 injective. -/
-theorem injective_of_forall_mul_norm_le {E : Type*} [NormedAddCommGroup E] [Module R E]
-    {T : E →ₗ[R] F} {c : ℝ} (hc : 0 < c) (hT : ∀ v, c * ‖v‖ ≤ ‖T v‖) : Function.Injective T := by
+theorem injective_of_forall_mul_norm_le {𝓕 : Type*} [NormedAddGroup E] [SeminormedAddGroup F]
+    [FunLike 𝓕 E F] [AddMonoidHomClass 𝓕 E F] {T : 𝓕} {c : ℝ} (hc : 0 < c)
+    (hT : ∀ v, c * ‖v‖ ≤ ‖T v‖) : Function.Injective T := by
   refine (injective_iff_map_eq_zero T).2 fun v hv ↦ norm_le_zero_iff.1 ?_
   have := hT v
   rw [hv, norm_zero] at this
   exact nonpos_of_mul_nonpos_right this hc
 
-end LinearMap
+end TauCeti
