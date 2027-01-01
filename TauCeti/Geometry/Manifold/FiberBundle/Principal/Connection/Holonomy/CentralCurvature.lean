@@ -15,8 +15,7 @@ public import TauCeti.RepresentationTheory.InvariantForm
 import TauCeti.Geometry.Lie.Adjoint.Intertwiner
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward.Naturality
-import TauCeti.Geometry.Manifold.SmoothApprox.Basic
-import TauCeti.Geometry.Manifold.Topology
+import TauCeti.Geometry.Manifold.Instances.UniversalCover
 
 /-!
 # The adjoint holonomy representation of a connection with central curvature
@@ -183,8 +182,6 @@ theorem holonomy_ofCurve_eq (h : IsFlatCompanion β β' A A' f φ N r) {c : ℝ 
     hx₀ hc.continuous hs ht (fun _ ↦ hproj _)]
   exact h.isConnectionForm.holonomy_fiberwiseMap (φ := φ) h.isConnectionForm' h.mpullback_eq
     (h.fiberwiseMap_op_smul x₀) hc
-
-variable [IB.Boundaryless] [FiniteDimensional ℝ EB] [T2Space B]
 
 /-- With complete source group model, each value of the companion representation lies in `φ(G)`
 by choosing a `C²` representative of the loop class. -/

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Projective.
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.ProjectionMorphism
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.KoszulComplex.Exact
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongExactSequence
+import TauCeti.AlgebraicGeometry.LineBundle.Dual
 import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple.GlobalGeneration
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 import TauCeti.AlgebraicGeometry.VectorBundle.KoszulComplex
@@ -47,7 +48,11 @@ statement `π_*(q ⊗ 𝒪(n)) = 0` implies `π_*(q ⊗ 𝒪(n + 1)) = 0`, so al
 * `projectiveBundle.`
   `epi_tensorToPushforward_universalQuotient_tensor_twistingSheaf_of_isMumfordRegular` and
   `projectiveBundle.epi_counit_app_tensor_twistingSheaf_of_isMumfordRegular`: these statements for
-  `F ⊗ 𝒪(k)`, where `F` is `m`-regular and `m ≤ k`.
+  `F ⊗ 𝒪(k)`, where `F` is `m`-regular and `m ≤ k`;
+* `projectiveBundle.epi_pullbackTwistAdjunction_counit_app_of_isMumfordRegular`: the evaluation
+  `π^* π_*(F ⊗ 𝒪(n)) ⊗ 𝒪(-n) ⟶ F` is an epimorphism for `n`-regular quasi-coherent `F`;
+* `projectiveBundle.isZero_of_isMumfordRegular_of_isZero_pushforward`: an `m`-regular quasi-coherent
+  `F` with `π_*(F ⊗ 𝒪(m)) = 0` is zero.
 
 ## References
 
@@ -77,8 +82,7 @@ private noncomputable def tensorTwistNegOneIso (E : S.Modules) [E.IsQuasicoheren
       tensorRight F :=
   tensorRightCompTensorLeftIso _ _ ≪≫
     (tensoringRight _).mapIso (tensorTwistingSheafIso S E F (add_neg_cancel 1) ≪≫
-      whiskerLeftIso F ((SheafOfModules.isInvertible _).ι.mapIso
-        (tensorUnitIsoTwistingSheafZero S E)).symm ≪≫ ρ_ F)
+      (tensorRightTwistingSheafZeroIso S E).app F)
 
 variable {E : FiniteLocallyFreeSheaf S} {F : (projectiveBundle S E.obj).Modules}
 
@@ -196,5 +200,24 @@ theorem epi_counit_app_tensor_twistingSheaf_of_isMumfordRegular [F.IsQuasicohere
   have := (twistingSheaf S E.obj k).isQuasicoherent_obj
   exact epi_counit_app_of_isMumfordRegular
     (isMumfordRegular_tensor_twistingSheaf_iff.2 (isMumfordRegular_of_le (by simpa using hk) hF))
+
+/-- The evaluation `π^* π_*(F ⊗ 𝒪(n)) ⊗ 𝒪(-n) ⟶ F` is an epimorphism for `F` quasi-coherent and
+`n`-regular. -/
+theorem epi_pullbackTwistAdjunction_counit_app_of_isMumfordRegular [F.IsQuasicoherent] {n : ℤ}
+    (hF : isMumfordRegular E.obj n F) :
+    Epi ((pullbackTwistAdjunction S E.obj n).counit.app F) := by
+  have := epi_counit_app_tensor_twistingSheaf_of_isMumfordRegular hF le_rfl
+  rw [pullbackTwistAdjunction_counit_app]
+  exact epi_comp' ((tensorRight (twistingSheaf S E.obj (-n)).obj).map_epi _) inferInstance
+
+/-- A quasi-coherent `m`-regular module `F` with `π_*(F ⊗ 𝒪(m)) = 0` is zero. -/
+theorem isZero_of_isMumfordRegular_of_isZero_pushforward [F.IsQuasicoherent] {m : ℤ}
+    (hF : isMumfordRegular E.obj m F)
+    (h : IsZero ((Scheme.Modules.pushforward (projection S E.obj)).obj
+      (F ⊗ (twistingSheaf S E.obj m).obj))) : IsZero F :=
+  have := epi_pullbackTwistAdjunction_counit_app_of_isMumfordRegular hF
+  IsZero.of_epi ((pullbackTwistAdjunction S E.obj m).counit.app F)
+    ((Scheme.Modules.pullback (projection S E.obj) ⋙
+      tensorRight (twistingSheaf S E.obj (-m)).obj).map_isZero h)
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle

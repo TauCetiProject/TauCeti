@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.DrinfeldModules.PowerSum
+import TauCeti.FieldTheory.RatFunc.Valuation
 
 /-!
 # Multiple power sums of Thakur and Carlitz type
@@ -50,6 +51,12 @@ are proved once at that generality.
   `S_d(ε; s) = ε ^ d S_d(s)` and `Si_d(ε; s) = ε ^ d ℓ_d⁻ˢ`.
 * `TauCeti.DrinfeldModules.multiplePowerSum_eq_polylogPowerSum`: by Carlitz's identity, the two
   sums agree when every exponent lies between `1` and `q`.
+* `TauCeti.DrinfeldModules.inftyValuation_multiplePowerSum_le` and
+  `TauCeti.DrinfeldModules.inftyValuation_multiplePowerSumLT_le_one`: at infinity,
+  `|S_d(ε; s)|∞ ≤ q ^ (-s₁ d)` for nonempty arrays and `|S_{<d}(ε; s)|∞ ≤ 1`.
+* `TauCeti.DrinfeldModules.inftyValuation_multiplePowerSum_le_exp_neg`: `|S_d(ε; s)|∞ ≤ q ^ (-d)`
+  for every array and every `d ≥ 0`, including `s₁ = 0` and the empty array. This bound makes the
+  zeta series `∑_d S_d(ε; s)` converge in the completion at infinity.
 
 ## References
 
@@ -302,6 +309,28 @@ theorem degreeTupleSumLT_add_one (f : Fin (r + 1) → ℕ → M) (d : ℤ) :
 
 end DegreeTupleSum
 
+/-! ### Valuations of sums over degree tuples -/
+
+section Valuation
+
+variable {M Γ₀ : Type*} [CommRing M] [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation M Γ₀)
+  {r : ℕ}
+
+/-- If every factor has valuation at most `1`, so has every truncated sum over degree tuples. -/
+theorem valuation_degreeTupleSumLT_le_one {f : Fin r → ℕ → M} (hf : ∀ i n, v (f i n) ≤ 1)
+    (d : ℤ) : v (degreeTupleSumLT f d) ≤ 1 :=
+  v.map_sum_le fun n _ ↦ (map_prod v _ _).trans_le (prod_le_one fun i _ ↦ hf i (n i))
+
+/-- If every factor after the first has valuation at most `1`, a sum over nonempty degree tuples
+with largest entry `m` has valuation at most that of its first factor at `m`. -/
+theorem valuation_degreeTupleSum_le {f : Fin (r + 1) → ℕ → M}
+    (hf : ∀ i n, v (f (Fin.succ i) n) ≤ 1) (m : ℕ) :
+    v (degreeTupleSum f m) ≤ v (f 0 m) := by
+  rw [degreeTupleSum_succ, map_mul]
+  exact mul_le_of_le_one_right' (valuation_degreeTupleSumLT_le_one v (fun i n ↦ hf i n) m)
+
+end Valuation
+
 /-! ### Monic tuples -/
 
 section MonicTuples
@@ -351,6 +380,13 @@ theorem mem_monicTuplesLT {a : Fin r → R[X]} :
     a ∈ monicTuplesLT R r d ↔ (∀ i, (a i).Monic) ∧ StrictAnti (fun i ↦ (a i).natDegree) ∧
       ∀ i, ((a i).natDegree : ℤ) < d := by
   rw [monicTuplesLT, mem_disjiUnion_piFinset_monicsOfDegree, mem_degreeTuplesLT]
+
+/-- A nonempty tuple of monic polynomials with strictly decreasing degrees lies in
+`monicTuples R (r + 1) d` exactly when its first entry has degree `d`. -/
+theorem mem_monicTuples_succ {a : Fin (r + 1) → R[X]} :
+    a ∈ monicTuples R (r + 1) d ↔ (∀ i, (a i).Monic) ∧ StrictAnti (fun i ↦ (a i).natDegree) ∧
+      ((a 0).natDegree : ℤ) = d := by
+  rw [monicTuples, mem_disjiUnion_piFinset_monicsOfDegree, mem_degreeTuples_succ]
 
 /-- Grouping the monic tuples with degrees in a set `D` of degree tuples by their degrees. -/
 private theorem sum_disjiUnion_piFinset_monicsOfDegree {S : Type*} [CommSemiring S]
@@ -477,6 +513,53 @@ theorem multiplePowerSumLT_eq_sum (ε : Fin (r + 1) → F) (s : Fin (r + 1) → 
 theorem multiplePowerSumLT_add_one (ε : Fin (r + 1) → F) (s : Fin (r + 1) → ℕ) (d : ℤ) :
     multiplePowerSumLT F ε s (d + 1) = multiplePowerSumLT F ε s d + multiplePowerSum F ε s d :=
   degreeTupleSumLT_add_one _ d
+
+/-- Each factor `ε ^ n S_n(k)` of a multiple power sum has valuation at most `1` at infinity. -/
+private theorem inftyValuation_C_pow_mul_powerSum_le_one [DecidableEq (RatFunc F)] (e : F)
+    (n k : ℕ) : RatFunc.inftyValuation F (RatFunc.C e ^ n * powerSum F n k) ≤ 1 := by
+  rw [map_mul, map_pow]
+  exact mul_le_one (pow_le_one (RatFunc.inftyValuation_C_le_one e) n)
+    ((inftyValuation_powerSum_le F n k).trans
+      (WithZero.exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity))))
+
+/-- The truncated multiple power sums are bounded at infinity: `|S_{<d}(ε; s)|∞ ≤ 1`. -/
+theorem inftyValuation_multiplePowerSumLT_le_one [DecidableEq (RatFunc F)] (ε : Fin r → F)
+    (s : Fin r → ℕ) (d : ℤ) : RatFunc.inftyValuation F (multiplePowerSumLT F ε s d) ≤ 1 :=
+  valuation_degreeTupleSumLT_le_one _
+    (fun i n ↦ inftyValuation_C_pow_mul_powerSum_le_one F (ε i) n (s i)) d
+
+/-- The bound `|S_d(ε; s)|∞ ≤ q ^ (-s₁ d)` for a nonempty array; for `s₁ ≥ 1` this already makes
+the zeta series converge, even when `s₁ = 1`. -/
+theorem inftyValuation_multiplePowerSum_le [DecidableEq (RatFunc F)] (ε : Fin (r + 1) → F)
+    (s : Fin (r + 1) → ℕ) (d : ℤ) :
+    RatFunc.inftyValuation F (multiplePowerSum F ε s d) ≤ WithZero.exp (-(s 0 * d)) := by
+  rcases lt_or_ge d 0 with hd | hd
+  · simp [multiplePowerSum_eq_zero_of_neg F ε s hd]
+  lift d to ℕ using hd
+  refine (valuation_degreeTupleSum_le _
+    (fun i n ↦ inftyValuation_C_pow_mul_powerSum_le_one F (ε i.succ) n (s i.succ)) d).trans ?_
+  rw [map_mul, map_pow]
+  exact mul_le_of_le_one_left' (pow_le_one (RatFunc.inftyValuation_C_le_one (ε 0)) d)
+    |>.trans (inftyValuation_powerSum_le F d (s 0))
+
+/-- Every multiple power sum, including those of the empty array and of arrays with `s₁ = 0`,
+satisfies `|S_d(ε; s)|∞ ≤ q ^ (-d)` in degrees `d ≥ 0`. -/
+theorem inftyValuation_multiplePowerSum_le_exp_neg [DecidableEq (RatFunc F)] (ε : Fin r → F)
+    (s : Fin r → ℕ) (d : ℕ) :
+    RatFunc.inftyValuation F (multiplePowerSum F ε s d) ≤ WithZero.exp (-(d : ℤ)) := by
+  rcases r with _ | r
+  · rw [multiplePowerSum_fin_zero]
+    split_ifs with h
+    · simp [show d = 0 by omega]
+    · simp
+  rcases Nat.eq_zero_or_pos (s 0) with hs | hs
+  · rcases d with _ | d
+    · simpa using inftyValuation_multiplePowerSum_le F ε s 0
+    · rw [multiplePowerSum_succ, hs, powerSum_zero_right]
+      simp
+  · refine (inftyValuation_multiplePowerSum_le F ε s d).trans (WithZero.exp_le_exp.mpr ?_)
+    have : (d : ℤ) ≤ s 0 * d := le_mul_of_one_le_left (by positivity) (by exact_mod_cast hs)
+    omega
 
 end MultiplePowerSum
 

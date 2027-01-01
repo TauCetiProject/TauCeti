@@ -27,8 +27,8 @@ of each point of `S_{n+1}` not yet hit. A point `x` which enters at level `n + 1
 `x'` in `P_n` with the same image in `S_n`, and contributes the measure `δ_x - δ_{x'}`; a point
 of `P_0` contributes `δ_x`. At level `n` these measures form a basis of `R[S_n]`, triangular
 with respect to the coefficients at the points `x` of `P_n`. Taking these coefficients
-identifies `lim_n R[S_n]` with `∏_J R`, where `J = ⋃_n P_n` is countable, and infinite when `S`
-is infinite.
+identifies `lim_n R[S_n]` with `∏_J R`, where `J = ⋃_n P_n` is countable, and infinite exactly
+when `S` is infinite.
 
 For `R = ℤ` this is the module `lim_n ℤ[S_n] ≅ ∏_J ℤ` which Rodríguez Camargo, *Notes on Solid
 Geometry*, [Theorem 3.2.4](https://arxiv.org/abs/2603.03012v1), identifies with the free light
@@ -486,11 +486,12 @@ private lemma ofPi_toPi : ofPi R S ≫ toPi R S = 𝟙 _ := by
   · exact fun h ↦ absurd ((mem_ptsUpTo S).mpr (mem_liftSet_of_pts S y)) h
 
 /-- The light condensed module of measures on a light profinite set `S` is a countable product
-`∏_J R` of discrete copies of `R`, with `J` infinite when `S` is. -/
+`∏_J R` of discrete copies of `R`, with `J` infinite exactly when `S` is. -/
 theorem exists_lightMeasures_iso_pi :
-    ∃ J : Type u, Countable J ∧ (Infinite S → Infinite J) ∧ Nonempty (lightMeasures R S ≅
+    ∃ J : Type u, Countable J ∧ (Infinite S ↔ Infinite J) ∧ Nonempty (lightMeasures R S ≅
       ∏ᶜ fun _ : J ↦ (LightCondMod.LocallyConstant.functor R).obj (ModuleCat.of R R)) :=
-  ⟨Pts S, countable_pts S, fun _ ↦ infinite_pts S,
+  ⟨Pts S, countable_pts S,
+    ⟨fun _ ↦ infinite_pts S, fun _ ↦ Infinite.of_injective (β := Pts S) _ Subtype.val_injective⟩,
     ⟨⟨toPi R S, ofPi R S, toPi_ofPi R S, ofPi_toPi R S⟩⟩⟩
 
 end Product

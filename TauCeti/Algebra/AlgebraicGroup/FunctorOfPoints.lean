@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Invariant.Defs
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -51,7 +53,10 @@ the identity and `f ∘ S` is the inverse.
   convolution monoids, with `AlgHom.ofConv_comp_mapValue` describing it on underlying
   homomorphisms, `AlgHom.mapValue_id`, `AlgHom.mapValue_comp`, `AlgHom.mapValue_mapValue` and
   `AlgHom.mapValue_comp_mapValue_eq` recording its functoriality in the value algebra,
+  `AlgHom.mapValue_eq_mapValue_iff` recording when two points have the same image,
   `AlgHom.mapValue_injective` recording that it loses no information when `φ` does not,
+  `AlgHom.mapValue_quotientMk_eq_iff` recording that two points have the same reduction
+  modulo an ideal exactly when they agree modulo it,
   `AlgHom.range_mapValue` describing its image and `AlgHom.mapValue_surjective` recording that
   points lift when algebra homomorphisms do.
 * `AlgHom.mem_mrange_mapValue_iff_mapValue_eq_mapValue`: points preserve equalizers; when an
@@ -60,6 +65,9 @@ the identity and `f ∘ S` is the inverse.
 * `AlgHom.mem_mrange_mapValue_iff_mapValue_eq`: when the image of an injective `φ` is the fixed
   ring of an endomorphism `τ`, the points coming from the source of `φ` are those fixed by
   `mapValue τ`.
+* `AlgHom.mem_mrange_mapValue_toAlgHom_iff`: when `K` is the ring of invariants of `L`, for instance
+  when `L / K` is a Galois extension of fields, the points coming from `K` are those fixed by the
+  automorphisms of `L` over `K`.
 * `AlgHom.periodicPts_mapValue_subset_range`: when the image of an injective `φ` contains the
   periodic points of an endomorphism `τ`, the periodic points of `mapValue τ` come from the source
   of `φ`.
@@ -70,6 +78,7 @@ the identity and `f ∘ S` is the inverse.
   points are the actions of its powers; `AlgEquiv.iterate_mapValue` is the form for automorphisms.
 * `AlgEquiv.mapValueMulEquiv`: an isomorphism of value algebras induces an isomorphism of
   convolution monoids.
+* `AlgEquiv.mapValueMulAut`: the action of the automorphism group of the value algebra on points.
 * `AlgHom.piValueMulEquiv`: points valued in a product of commutative algebras are families of
   points valued in the factors.
 * `AlgHom.ofConv_convPow_id_apply`: the convolution powers of the identity of a commutative
@@ -218,14 +227,26 @@ lemma mapValue_id :
   ext f : 1
   simp
 
+/-- Two points `x` and `y` have the same image under `mapValue φ` exactly when `φ` sends `x h` and
+`y h` to the same element for every `h` in `H`. -/
+lemma mapValue_eq_mapValue_iff {φ : A →ₐ[R] B} {x y : WithConv (H →ₐ[R] A)} :
+    mapValue φ x = mapValue φ y ↔ ∀ h, φ (x.ofConv h) = φ (y.ofConv h) := by
+  simp only [mapValue_apply, WithConv.toConv_injective.eq_iff, AlgHom.ext_iff, AlgHom.comp_apply]
+
 /-- An injective homomorphism of value algebras induces an injective map on points: a point is
 determined by its values. -/
 lemma mapValue_injective {φ : A →ₐ[R] B} (hφ : Function.Injective φ) :
-    Function.Injective (mapValue (H := H) φ) := by
-  intro f g hfg
-  rw [mapValue_apply, mapValue_apply] at hfg
-  refine WithConv.ofConv_injective (AlgHom.ext fun h => hφ ?_)
-  exact DFunLike.congr_fun (WithConv.toConv_injective hfg) h
+    Function.Injective (mapValue (H := H) φ) := fun _ _ hfg ↦
+  WithConv.ofConv_injective <| AlgHom.ext fun h ↦ hφ (mapValue_eq_mapValue_iff.mp hfg h)
+
+/-- Two convolution points with values in a commutative ring `S` have equal reductions modulo
+an ideal `I` exactly when their values agree modulo `I` on every element of `H`. -/
+theorem mapValue_quotientMk_eq_iff {S : Type*} [CommRing S] [Algebra R S] {I : Ideal S}
+    {x y : WithConv (H →ₐ[R] S)} :
+    mapValue (Ideal.Quotient.mkₐ R I) x = mapValue (Ideal.Quotient.mkₐ R I) y ↔
+      ∀ h, x.ofConv h - y.ofConv h ∈ I := by
+  simp only [mapValue_eq_mapValue_iff, Ideal.Quotient.mkₐ_eq_mk,
+    Ideal.Quotient.mk_eq_mk_iff_sub_mem]
 
 /-- The image of `mapValue φ` consists of the points whose underlying homomorphisms factor
 through `φ`. -/
@@ -276,6 +297,23 @@ lemma mem_mrange_mapValue_iff_mapValue_eq {φ : A →ₐ[R] B} (hφ : Function.I
     f ∈ MonoidHom.mrange (mapValue (H := H) φ) ↔ mapValue τ f = f := by
   rw [mem_mrange_mapValue_iff_mapValue_eq_mapValue hφ (ψ₂ := AlgHom.id R B) hτ, mapValue_id,
     MonoidHom.id_apply]
+
+/-- Let `K` be the ring of invariants of `L`, for instance let `L / K` be a Galois extension of
+fields. A point valued in `L` comes from a point valued in `K` exactly when it is fixed by the
+automorphisms of `L` over `K`. -/
+lemma mem_mrange_mapValue_toAlgHom_iff (K : Type*) {L : Type*} [CommSemiring K] [CommSemiring L]
+    [Algebra R K] [Algebra R L] [Algebra K L] [IsScalarTower R K L] [FaithfulSMul K L]
+    [Algebra.IsInvariant K L (L ≃ₐ[K] L)] {t : WithConv (H →ₐ[R] L)} :
+    t ∈ MonoidHom.mrange (mapValue (H := H) (IsScalarTower.toAlgHom R K L)) ↔
+      ∀ γ : L ≃ₐ[K] L, mapValue ((γ : L →ₐ[K] L).restrictScalars R) t = t := by
+  refine (mem_mrange_mapValue_iff (FaithfulSMul.algebraMap_injective K L)).trans
+    ⟨fun h γ ↦ ?_, fun h x ↦ ?_⟩
+  · refine WithConv.ext (AlgHom.ext fun x ↦ ?_)
+    obtain ⟨a, ha⟩ := h x
+    simp [← ha]
+  · refine Algebra.IsInvariant.isInvariant (self := ‹Algebra.IsInvariant K L (L ≃ₐ[K] L)›) _
+      fun γ ↦ ?_
+    simpa using congrArg (fun s : WithConv (H →ₐ[R] L) ↦ s.ofConv x) (h γ)
 
 /-- When the image of an injective `φ : A →ₐ[R] B` contains the periodic points of an endomorphism
 `τ` of `B`, every periodic point of `mapValue τ` comes from a point valued in `A`. -/
@@ -349,6 +387,24 @@ lemma _root_.AlgEquiv.mapValueMulEquiv_apply (e : A ≃ₐ[R] B) (f : WithConv (
 @[simp]
 lemma _root_.AlgEquiv.mapValueMulEquiv_symm_apply (e : A ≃ₐ[R] B) (f : WithConv (H →ₐ[R] B)) :
     e.mapValueMulEquiv.symm f = mapValue (e.symm : B →ₐ[R] A) f := (rfl)
+
+variable (R H A) in
+/-- The automorphism group of a commutative `R`-algebra `A` acts on the convolution monoid of
+`A`-valued points by automorphisms, through the values. -/
+noncomputable def _root_.AlgEquiv.mapValueMulAut :
+    (A ≃ₐ[R] A) →* MulAut (WithConv (H →ₐ[R] A)) where
+  toFun σ := σ.mapValueMulEquiv
+  map_one' := by
+    ext g : 1
+    exact ofConv_injective (AlgHom.ext fun a ↦ by simp)
+  map_mul' σ τ := by
+    ext g : 1
+    exact ofConv_injective (AlgHom.ext fun a ↦ by simp)
+
+@[simp]
+lemma _root_.AlgEquiv.mapValueMulAut_apply_apply (σ : A ≃ₐ[R] A) (g : WithConv (H →ₐ[R] A)) :
+    AlgEquiv.mapValueMulAut R H A σ g = mapValue (σ : A →ₐ[R] A) g :=
+  σ.mapValueMulEquiv_apply g
 
 /-- The `n`-th convolution power of the identity of a commutative bialgebra `K` is the coordinate
 map of `x ↦ x ^ n` on points. -/

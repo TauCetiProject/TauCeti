@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.Units.Haar.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Basic.NNReal.NNRat
 import TauCeti.NumberTheory.LocalField.NormedField
 import TauCeti.MeasureTheory.Group.Units
 import TauCeti.NumberTheory.LocalField.Topology
@@ -160,9 +161,8 @@ theorem integral_unitsFormMeasure (h : K → ℂ) :
     filter_upwards [μ.ae_ne 0] with x hx
     have hx' : ((normalizedAbsoluteValue K x : ℝ) : ℂ) ≠ 0 := by
       exact_mod_cast (normalizedAbsoluteValue K).ne_zero hx
-    have hc : ((normalizedAbsoluteValue K x : ℝ≥0) : ℝ) = normalizedAbsoluteValue K x := by
-      rw [← NNReal.coe_toRealHom, map_nnratCast]
-    simp only [ENNReal.toReal_inv, ENNReal.coe_toReal, hc, Complex.real_smul, Complex.ofReal_inv]
+    simp only [ENNReal.toReal_inv, ENNReal.coe_toReal, NNReal.coe_nnratCast, Complex.real_smul,
+      Complex.ofReal_inv]
     field_simp
   · filter_upwards [μ.ae_ne 0] with x hx
     simpa using (normalizedAbsoluteValue K).ne_zero hx

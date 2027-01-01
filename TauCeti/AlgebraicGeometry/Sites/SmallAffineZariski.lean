@@ -35,6 +35,9 @@ images. This is the compatibility needed to glue morphisms out of `T` along this
   functions on its affine opens (`Scheme.AffineZariskiSite.specDiagram`).
 * `Scheme.AffineZariskiSite.isOpenCover_toOpens`: the affine opens of `X`, indexed by the small
   affine Zariski site, form an open cover of `X`.
+* `Scheme.AffineZariskiSite.hom_ext_of_preimage` and
+  `Scheme.AffineZariskiSite.function_ext_of_preimage`: for `q : T ⟶ X`, morphisms from `T` and
+  functions on `T` are determined by their restrictions to the inverse images of the affine opens.
 * `Scheme.AffineZariskiSite.le_basicOpen_iff`: a basic open of an affine open `U` lies below the
   basic open `D(f)` of `U` in the small affine Zariski site exactly when it is contained in it.
 * `Scheme.Hom.affinePairCover`: for a morphism `g : X ⟶ Y`, the affine open cover
@@ -120,6 +123,24 @@ theorem isOpenCover_toOpens (X : Scheme.{u}) :
     TopologicalSpace.IsOpenCover fun U : X.AffineZariskiSite ↦ U.toOpens := by
   simpa only [Scheme.Opens.opensRange_ι] using
     (directedCover X).isOpenCover_opensRange
+
+/-- For `q : T ⟶ X`, morphisms from `T` are equal if they agree on the inverse images of the affine
+opens of `X`. -/
+lemma hom_ext_of_preimage {X T : Scheme.{u}} (q : T ⟶ X) {Z : Scheme.{u}} {f g : T ⟶ Z}
+    (h : ∀ U : X.AffineZariskiSite, (q ⁻¹ᵁ U.toOpens).ι ≫ f = (q ⁻¹ᵁ U.toOpens).ι ≫ g) : f = g :=
+  Scheme.Cover.hom_ext (T.openCoverOfIsOpenCover (fun U : X.AffineZariskiSite ↦ q ⁻¹ᵁ U.toOpens)
+    (q.iSup_preimage_eq_top (iSup_affineOpens_eq_top X))) _ _ h
+
+/-- For `q : T ⟶ X`, global functions on `T` are equal if they agree on the inverse images of the
+affine opens of `X`. -/
+lemma function_ext_of_preimage {X T : Scheme.{u}} (q : T ⟶ X) {s t : Γ(T, ⊤)}
+    (h : ∀ U : X.AffineZariskiSite,
+      T.presheaf.map (homOfLE (le_top : q ⁻¹ᵁ U.toOpens ≤ ⊤)).op s =
+        T.presheaf.map (homOfLE (le_top : q ⁻¹ᵁ U.toOpens ≤ ⊤)).op t) : s = t := by
+  refine T.IsSheaf.section_ext fun x _ ↦ ?_
+  obtain ⟨U : X.AffineZariskiSite, hxU⟩ := TopologicalSpace.Opens.mem_iSup.mp
+    ((q.iSup_preimage_eq_top (iSup_affineOpens_eq_top X)).ge (Set.mem_univ x))
+  exact ⟨q ⁻¹ᵁ U.toOpens, le_top, hxU, h U⟩
 
 /-- A basic open `W` of an affine open `U` lies below the basic open `D(f)` of `U` in the small
 affine Zariski site exactly when it is contained in `D(f)`: it is then the basic open of `D(f)`
