@@ -34,7 +34,6 @@ subgroup preserving `C` is the subgroup preserving a colouring with four colours
 * `TauCeti.fiberSubgroup_inf_map_conj`: the intersection with a conjugate for arbitrary colourings.
 * `TauCeti.mem_doubleCoset_iff_contingencyTable_eq`: two permutations lie in the same double coset
   if and only if they have the same contingency table.
-* `TauCeti.mem_fiberSubgroup_inf_map_conj_iff`: description of the intersection with a conjugate.
 
 ## References
 
@@ -314,16 +313,6 @@ theorem fiberSubgroup_inf_map_conj {κ κ' : Type*} (c : ι → κ) (c' : ι →
     fiberSubgroup c ⊓ (fiberSubgroup c').map (MulAut.conj σ).toMonoidHom =
       fiberSubgroup fun x ↦ (c x, c' (σ.symm x)) := by
   rw [fiberSubgroup_map_conj (g := fun x ↦ c' (σ.symm x)) σ (by simp), fiberSubgroup_inf]
-
-/-- The intersection of the subgroup of permutations preserving `A` with the conjugate by `σ` of
-the subgroup preserving `C` consists of the permutations preserving both membership in `A` and
-membership of the preimage under `σ` in `C`. -/
-theorem mem_fiberSubgroup_inf_map_conj_iff (A C : Set ι) (σ τ : Equiv.Perm ι) :
-    τ ∈ fiberSubgroup (fun x ↦ x ∈ A) ⊓
-        (fiberSubgroup (fun x ↦ x ∈ C)).map (MulAut.conj σ).toMonoidHom ↔
-      τ ∈ fiberSubgroup (fun x ↦ (x ∈ A, σ.symm x ∈ C)) := by
-  rw [fiberSubgroup_inf_map_conj]
-
 
 /-- The points whose membership in `A` and whose preimage's membership in `C`
 have prescribed truth values are counted on the domain side of the permutation. -/

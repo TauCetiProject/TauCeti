@@ -17,7 +17,8 @@ permutation preserves the colour of every point form a subgroup. For a subset `A
 subgroup consists of those elements whose top permutation preserves `A` and its complement.
 
 On a finite index type, the double cosets of two block subgroups are classified by `2 × 2`
-contingency tables. These results are derived from the corresponding statements for the symmetric
+contingency tables. Each element is classified by `TauCeti.contingencyTable` applied to its top
+permutation. These results are derived from the corresponding statements for the symmetric
 group in `TauCeti.GroupTheory.Perm.DoubleCoset`. The subgroup associated to a colouring is the
 product of the wreath products on its fibres, which describes the intersections appearing in
 Mackey's formula.
@@ -26,7 +27,6 @@ Mackey's formula.
 
 * `TauCeti.WreathProduct.fiberSubgroup`: elements whose top permutation preserves a colouring.
 * `TauCeti.WreathProduct.blockSubgroup`: elements whose top permutation preserves a subset.
-* `TauCeti.WreathProduct.contingencyTable`: the four counts associated to an element.
 * `TauCeti.WreathProduct.doubleCosetQuotientEquivContingencyTables`: the bijection induced by the
   contingency table.
 * `TauCeti.WreathProduct.fiberSubgroupMulEquivPi`: decomposition over the fibres of a colouring.
@@ -34,13 +34,11 @@ Mackey's formula.
 ## Main results
 
 * `TauCeti.WreathProduct.mem_doubleCoset_iff_contingencyTable_eq`: two elements lie in the same
-  double coset if and only if they have the same contingency table.
+  double coset if and only if their top permutations have the same contingency table.
 * `TauCeti.WreathProduct.mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq`: classification
   of double cosets for arbitrary colourings.
 * `TauCeti.WreathProduct.fiberSubgroup_inf_map_conj`: the intersection with a conjugate for
   arbitrary colourings.
-* `TauCeti.WreathProduct.mem_blockSubgroup_inf_map_conj_iff`: the intersection of a block subgroup
-  with a conjugate block subgroup is a subgroup associated to a colouring with four colours.
 
 ## References
 
@@ -95,46 +93,10 @@ theorem mem_fiberSubgroup_of_right_eq_one {κ : Type*} {c : ι → κ} {w : Wrea
     (h : w.right = 1) : w ∈ fiberSubgroup D c := by
   simp [h]
 
-/-- An element of the base group, that is, an element with trivial top permutation, lies in
-every block subgroup. -/
-theorem mem_blockSubgroup_of_right_eq_one {A : Set ι} {w : WreathProduct D ι} (h : w.right = 1) :
-    w ∈ blockSubgroup D A :=
-  mem_fiberSubgroup_of_right_eq_one h
-
 /-- The base group is contained in every fibre subgroup. -/
 theorem inl_mem_fiberSubgroup {κ : Type*} (c : ι → κ) (d : ι → D) :
     (SemidirectProduct.inl d : WreathProduct D ι) ∈ fiberSubgroup D c :=
   mem_fiberSubgroup_of_right_eq_one (SemidirectProduct.right_inl d)
-
-/-- The base group is contained in every block subgroup. -/
-theorem inl_mem_blockSubgroup (A : Set ι) (d : ι → D) :
-    (SemidirectProduct.inl d : WreathProduct D ι) ∈ blockSubgroup D A :=
-  inl_mem_fiberSubgroup _ d
-
-/-- The contingency table of `g` relative to two subsets. Its four entries count the points of `C`
-sent into `A`, the points of `C` sent outside `A`, the points outside `C` sent into `A`, and the
-points outside `C` sent outside `A`, in that order. -/
-noncomputable def contingencyTable (A C : Set ι) (g : WreathProduct D ι) : ℕ × ℕ × ℕ × ℕ :=
-  TauCeti.contingencyTable A C g.right
-
-/-- The contingency table of an element of a wreath product is that of its top permutation. -/
-@[simp]
-theorem contingencyTable_eq_contingencyTable_right (A C : Set ι) (g : WreathProduct D ι) :
-    contingencyTable A C g = TauCeti.contingencyTable A C g.right :=
-  (rfl)
-
-theorem contingencyTable_def (A C : Set ι) (g : WreathProduct D ι) :
-    contingencyTable A C g =
-      (Nat.card {x : ι // x ∈ C ∧ g.right x ∈ A},
-       Nat.card {x : ι // x ∈ C ∧ g.right x ∉ A},
-       Nat.card {x : ι // x ∉ C ∧ g.right x ∈ A},
-       Nat.card {x : ι // x ∉ C ∧ g.right x ∉ A}) :=
-  TauCeti.contingencyTable_def A C g.right
-
-/-- Every contingency table arising from an element has the prescribed row and column sums. -/
-theorem contingencyTable_mem_contingencyTables [Finite ι] (A C : Set ι)
-    (g : WreathProduct D ι) : contingencyTable A C g ∈ TauCeti.ContingencyTables A C :=
-  TauCeti.contingencyTable_mem_contingencyTables A C g.right
 
 /-- The top permutation preserves a colouring if and only if the element lies in the
 corresponding fibre subgroup of the wreath product. -/
@@ -146,8 +108,9 @@ theorem right_mem_fiberSubgroup_iff {κ : Type*} {c : ι → κ} {w : WreathProd
 side. -/
 theorem contingencyTable_mul_mul {A C : Set ι} {h k : WreathProduct D ι}
     (hh : h ∈ blockSubgroup D A) (hk : k ∈ blockSubgroup D C) (g : WreathProduct D ι) :
-    contingencyTable A C (h * g * k) = contingencyTable A C g := by
-  simp only [contingencyTable_eq_contingencyTable_right, SemidirectProduct.mul_right]
+    TauCeti.contingencyTable A C (h * g * k).right =
+      TauCeti.contingencyTable A C g.right := by
+  simp only [SemidirectProduct.mul_right]
   exact TauCeti.contingencyTable_mul_mul (right_mem_fiberSubgroup_iff.mpr hh)
     (right_mem_fiberSubgroup_iff.mpr hk) g.right
 
@@ -173,26 +136,26 @@ theorem mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq [Finite ι] {κ 
   exact TauCeti.mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq c c' g.right g'.right
 
 /-- Two elements of a wreath product on a finite index type lie in the same double coset of two
-block subgroups if and only if they have the same contingency table. -/
+block subgroups if and only if their top permutations have the same contingency table. -/
 theorem mem_doubleCoset_iff_contingencyTable_eq [Finite ι] (A C : Set ι)
     (g g' : WreathProduct D ι) :
     g' ∈ DoubleCoset.doubleCoset g (blockSubgroup D A : Set (WreathProduct D ι))
         (blockSubgroup D C : Set (WreathProduct D ι)) ↔
-      contingencyTable A C g = contingencyTable A C g' := by
+      TauCeti.contingencyTable A C g.right = TauCeti.contingencyTable A C g'.right := by
   rw [blockSubgroup_eq_fiberSubgroup, blockSubgroup_eq_fiberSubgroup,
     mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq,
-    contingencyTable_eq_contingencyTable_right, contingencyTable_eq_contingencyTable_right,
     ← TauCeti.mem_doubleCoset_iff_contingencyTable_eq,
     TauCeti.mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq]
-
 
 /-- Every nonnegative integer table with the cardinalities of the blocks and their complements
 as margins is the contingency table of some element of the wreath product. -/
 theorem exists_contingencyTable_eq [Finite ι] {A C : Set ι}
     {t : ℕ × ℕ × ℕ × ℕ} (ht : t ∈ TauCeti.ContingencyTables A C) :
-    ∃ g : WreathProduct D ι, contingencyTable A C g = t := by
+    ∃ g : WreathProduct D ι, TauCeti.contingencyTable A C g.right = t := by
   obtain ⟨σ, hσ⟩ := TauCeti.exists_contingencyTable_eq ht
-  exact ⟨SemidirectProduct.inr σ, by simpa using hσ⟩
+  refine ⟨SemidirectProduct.inr σ, ?_⟩
+  rw [SemidirectProduct.right_inr]
+  exact hσ
 
 /-- On a finite index type, the double cosets of two block subgroups correspond bijectively, via
 the contingency table, to the nonnegative integer tables with the cardinalities of the blocks and
@@ -214,12 +177,12 @@ noncomputable def doubleCosetQuotientEquivContingencyTables [Finite ι] (A C : S
 theorem doubleCosetQuotientEquivContingencyTables_mk [Finite ι] (A C : Set ι)
     (g : WreathProduct D ι) :
     (doubleCosetQuotientEquivContingencyTables A C (DoubleCoset.mk _ _ g) : ℕ × ℕ × ℕ × ℕ) =
-      contingencyTable A C g := by
+      TauCeti.contingencyTable A C g.right := by
   -- The equivalence first sends the double coset of g to that of its top permutation.
   rw [doubleCosetQuotientEquivContingencyTables, Equiv.trans_apply,
     DoubleCoset.quotientEquivOfSurjective_apply_mk,
     TauCeti.doubleCosetQuotientEquivContingencyTables_mk,
-    SemidirectProduct.rightHom_eq_right, contingencyTable_eq_contingencyTable_right]
+    SemidirectProduct.rightHom_eq_right]
 
 section Fibers
 
@@ -327,43 +290,6 @@ theorem fiberSubgroup_inf_map_conj {κ' : Type*} (c : ι → κ) (c' : ι → κ
     ← right_mem_fiberSubgroup_iff, ← TauCeti.fiberSubgroup_inf_map_conj c c' g.right,
     Subgroup.mem_inf, Subgroup.mem_map_equiv, MulAut.conj_symm_apply]
   simp only [SemidirectProduct.mul_right, SemidirectProduct.inv_right]
-
-/-- The intersection of a block subgroup with the conjugate by `g` of another block subgroup is
-the subgroup preserving both membership in `A` and membership of the preimage under `g` in
-`C`. -/
-theorem mem_blockSubgroup_inf_map_conj_iff (A C : Set ι) (g w : WreathProduct D ι) :
-    w ∈ blockSubgroup D A ⊓ (blockSubgroup D C).map (MulAut.conj g).toMonoidHom ↔
-      w ∈ fiberSubgroup D (fun x ↦ (x ∈ A, g.right.symm x ∈ C)) := by
-  rw [blockSubgroup_eq_fiberSubgroup, blockSubgroup_eq_fiberSubgroup,
-    fiberSubgroup_inf_map_conj]
-
-/-- The points of `A` whose preimage under `g` lies in `C` are counted by the first entry of the
-contingency table. -/
-theorem natCard_fiber_true_true_eq_contingencyTable (A C : Set ι) (g : WreathProduct D ι) :
-    Nat.card {x : ι // (x ∈ A, g.right.symm x ∈ C) = (True, True)} =
-      (contingencyTable A C g).1 :=
-  TauCeti.natCard_fiber_true_true_eq_contingencyTable A C g.right
-
-/-- The points of `A` whose preimage under `g` lies outside `C` are counted by the third entry of
-the contingency table. -/
-theorem natCard_fiber_true_false_eq_contingencyTable (A C : Set ι) (g : WreathProduct D ι) :
-    Nat.card {x : ι // (x ∈ A, g.right.symm x ∈ C) = (True, False)} =
-      (contingencyTable A C g).2.2.1 :=
-  TauCeti.natCard_fiber_true_false_eq_contingencyTable A C g.right
-
-/-- The points outside `A` whose preimage under `g` lies in `C` are counted by the second entry of
-the contingency table. -/
-theorem natCard_fiber_false_true_eq_contingencyTable (A C : Set ι) (g : WreathProduct D ι) :
-    Nat.card {x : ι // (x ∈ A, g.right.symm x ∈ C) = (False, True)} =
-      (contingencyTable A C g).2.1 :=
-  TauCeti.natCard_fiber_false_true_eq_contingencyTable A C g.right
-
-/-- The points outside `A` whose preimage under `g` lies outside `C` are counted by the fourth
-entry of the contingency table. -/
-theorem natCard_fiber_false_false_eq_contingencyTable (A C : Set ι) (g : WreathProduct D ι) :
-    Nat.card {x : ι // (x ∈ A, g.right.symm x ∈ C) = (False, False)} =
-      (contingencyTable A C g).2.2.2 :=
-  TauCeti.natCard_fiber_false_false_eq_contingencyTable A C g.right
 
 end Fibers
 
