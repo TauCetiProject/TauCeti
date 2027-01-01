@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Data.Finset.Order
 import Mathlib.Order.Prod.Lex.Basic
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Interval.Set.UnorderedInterval
@@ -44,6 +45,11 @@ vertex atoms in the Watkins–Mader bound for vertex-transitive graphs.
 
 Rounding up to a finite set `D` containing `T`, that is sending `s` to the least point of `D` above
 `min s T`, is a monotone map (`TauCeti.exists_monotone_isLeast`).
+
+Under a total transitive relation `r`, which need not be antisymmetric, a function on a nonempty
+finite set has a value related to all its values on the set
+(`Finset.exists_mem_forall_rel_of_total`). For divisibility in a valuation ring this picks a member
+dividing all others.
 -/
 
 public section
@@ -134,6 +140,17 @@ theorem exists_lexMin {α β γ : Type*} [LinearOrder β] [LinearOrder γ]
   rcases Prod.Lex.toLex_le_toLex.mp (h b hb) with hlt | ⟨heq, hle⟩
   · exact ⟨hlt.le, fun hba ↦ absurd hba hlt.not_ge⟩
   · exact ⟨heq.le, fun _ ↦ hle⟩
+
+/-- Under a total transitive relation `r`, a function on a nonempty finite set has a value related
+to all its values on the set. The relation need not be antisymmetric, as for divisibility. -/
+theorem exists_mem_forall_rel_of_total {ι α : Type*} (s : Finset ι) (r : α → α → Prop)
+    [Std.Total r] [IsTrans α r] (hs : s.Nonempty) (f : ι → α) :
+    ∃ i ∈ s, ∀ j ∈ s, r (f i) (f j) := by
+  have : Nonempty s := hs.to_subtype
+  have : Std.Total (Function.swap r) := ⟨fun a b ↦ total_of r b a⟩
+  obtain ⟨⟨i, hi⟩, h⟩ :=
+    (Std.Total.directed (r := Function.swap r) (f ∘ (↑) : s → α)).finset_le s.attach
+  exact ⟨i, hi, fun j hj ↦ h ⟨j, hj⟩ (mem_attach _ _)⟩
 
 end Finset
 
