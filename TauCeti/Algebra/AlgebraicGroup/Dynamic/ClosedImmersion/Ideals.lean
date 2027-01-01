@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Cocommutative
 
 /-!
 # Defining ideals of dynamic subgroups under closed immersions
@@ -20,7 +21,7 @@ equalities allows a faithful matrix representation to compute dynamic tangent sp
 For a homomorphism that need not be a closed immersion there is an inclusion of these ideals.
 Read in the ambient group, the dynamic parabolic and unipotent subgroups of a closed subgroup `Z`
 are the intersections `Z ∩ P_G(λ)` and `Z ∩ U_G(λ)`, and its dynamic Levi subgroup is
-`Z ∩ Z_G(λ)`.
+`Z ∩ Z_G(λ)`. So the latter is commutative if `Z_G(λ)` is.
 
 The comparison retains the infinitesimal structure; no reducedness or smoothness
 assumption is required.
@@ -102,6 +103,17 @@ theorem leviDefiningHopfIdeal_eq_map_of_surjective
     parabolicDefiningHopfIdeal_eq_map_of_surjective φ hφ l,
     parabolicDefiningHopfIdeal_eq_map_of_surjective φ hφ l.oppositeCocharacter,
     oppositeCocharacter_comp]
+
+/-- If a cocharacter `λ` of `G` factors through a closed subgroup and the ambient dynamic Levi
+subgroup `Z_G(λ)` is commutative, then so is the dynamic Levi subgroup of the closed subgroup. -/
+theorem isCocomm_quotient_leviDefiningHopfIdeal_of_comp
+    (φ : H →ₐc[R] K) (hφ : Function.Surjective φ) (l : K →ₐc[R] LaurentPolynomial R)
+    [Coalgebra.IsCocomm R (H ⧸ (leviDefiningHopfIdeal (l.comp φ)).toIdeal)] :
+    Coalgebra.IsCocomm R (K ⧸ (leviDefiningHopfIdeal l).toIdeal) := by
+  refine HopfIdeal.isCocomm_quotient_of_surjective (I := leviDefiningHopfIdeal (l.comp φ)) φ hφ
+    fun x hx ↦ ?_
+  rw [leviDefiningHopfIdeal_eq_map_of_surjective φ hφ l]
+  exact HopfIdeal.mem_map_of_mem φ hx
 
 /-- The dynamic unipotent subgroup of a closed subgroup is the scheme-theoretic inverse
 image of the ambient dynamic unipotent subgroup. -/
