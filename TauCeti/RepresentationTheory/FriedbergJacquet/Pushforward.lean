@@ -91,19 +91,6 @@ variable {F K V₁ V₂ E : Type*} [NontriviallyNormedField F] [CompleteSpace F]
   [FiniteDimensional K V₁] [FiniteDimensional K V₂]
   {σ : K →+* K} {ε : ℤˣ} (H₁ : SignedHermitianSpace K V₁ σ ε) (H₂ : SignedHermitianSpace K V₂ σ ε)
 
-/-- The contraction is invariant under the right action of `U(W₂)`: `r₁(X u) = r₁(X)`. -/
-@[simp]
-theorem continuousLeftContraction_comp_isometryGroup (X : V₂ →L[K] V₁)
-    (u : H₂.form.isometryGroup) :
-    continuousLeftContraction H₁ H₂
-        (X.comp ((u : V₂ ≃ₗ[K] V₂).toContinuousLinearEquiv : V₂ →L[K] V₂)) =
-      continuousLeftContraction H₁ H₂ X :=
-  ContinuousLinearMap.coe_injective <| by
-    rw [coe_continuousLeftContraction, coe_continuousLeftContraction,
-      ContinuousLinearMap.toLinearMap_comp,
-      ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
-      LinearEquiv.toLinearEquiv_toContinuousLinearEquiv, leftContraction_comp_isometryGroup]
-
 variable [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace H₂.form.isometryGroup] (μ : Measure H₂.form.isometryGroup)
 
@@ -139,16 +126,14 @@ theorem leftContractionPushforward_continuousLeftContraction [MeasurableMul H₂
   rw [leftContractionPushforward, dite_eq_left h]
   obtain ⟨hY, hYX⟩ := h.choose_spec
   set Y := h.choose
-  set eX := LinearEquiv.ofBijective (X : V₂ →ₗ[K] V₁) hX
-  set eY := LinearEquiv.ofBijective (Y : V₂ →ₗ[K] V₁) hY
-  have hcoe (Z : V₂ →L[K] V₁) (hZ : Function.Bijective Z) :
-      ((LinearEquiv.ofBijective (Z : V₂ →ₗ[K] V₁) hZ : V₂ ≃ₗ[K] V₁) : V₂ →ₗ[K] V₁) = Z := by
-    ext
-    simp
+  obtain ⟨eX, heX⟩ : ∃ e : V₂ ≃ₗ[K] V₁, (e : V₂ →ₗ[K] V₁) = X :=
+    ⟨.ofBijective (X : V₂ →ₗ[K] V₁) hX, by ext; simp⟩
+  obtain ⟨eY, heY⟩ : ∃ e : V₂ ≃ₗ[K] V₁, (e : V₂ →ₗ[K] V₁) = Y :=
+    ⟨.ofBijective (Y : V₂ →ₗ[K] V₁) hY, by ext; simp⟩
   -- the two lifts differ by the element `u₀ = X⁻¹ Y` of `U(W₂)`
   have hu₀ : eY.trans eX.symm ∈ H₂.form.isometryGroup :=
     (leftContraction_eq_leftContraction_iff H₁ H₂ eX eY).1 <| by
-      rw [hcoe, hcoe, ← coe_continuousLeftContraction, ← coe_continuousLeftContraction, hYX]
+      rw [heX, heY, ← coe_continuousLeftContraction, ← coe_continuousLeftContraction, hYX]
   conv_rhs => rw [← integral_mul_left_eq_self _ ⟨_, hu₀⟩]
   congr 1 with u
   congr 1
@@ -156,8 +141,9 @@ theorem leftContractionPushforward_continuousLeftContraction [MeasurableMul H₂
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     LinearEquiv.coe_toContinuousLinearEquiv', Subgroup.coe_mul, mul_apply_eq_comp,
     LinearEquiv.trans_apply]
-  rw [← ContinuousLinearMap.coe_coe X, LinearEquiv.apply_ofBijective_symm_apply]
-  simp only [eY, LinearEquiv.ofBijective_apply, ContinuousLinearMap.coe_coe]
+  have hXe (w : V₂) : X w = eX w := (LinearMap.congr_fun heX w).symm
+  have hYe (w : V₂) : Y w = eY w := (LinearMap.congr_fun heY w).symm
+  rw [hXe, LinearEquiv.apply_symm_apply, hYe]
 
 @[simp]
 theorem leftContractionPushforward_zero :
@@ -288,21 +274,16 @@ private theorem eventually_leftContractionPushforward_eq
           ContinuousLinearMap.one_def, ContinuousLinearMap.id_comp])
   obtain ⟨U, hU, hX₀U, s, hsa, hs₀, hs⟩ :=
     exists_analyticOnNhd_section_continuousLeftContraction H₁ H₂ hσ h2 X₀ hX₀
-  set e := LinearEquiv.ofBijective (X₀ : V₂ →ₗ[K] V₁) hX₀
+  obtain ⟨e, he⟩ : ∃ e : V₂ ≃L[K] V₁, (e : V₂ →L[K] V₁) = X₀ :=
+    ⟨(LinearEquiv.ofBijective (X₀ : V₂ →ₗ[K] V₁) hX₀).toContinuousLinearEquiv, by ext; simp⟩
   -- `A(y) = s(y) X₀⁻¹` tends to the identity as `y` tends to `r₁(X₀)`
-  set A : (V₁ →L[K] V₁) → (V₁ →L[K] V₁) := fun y ↦ (s y).comp
-    (e.symm.toContinuousLinearEquiv : V₁ →L[K] V₂)
+  set A : (V₁ →L[K] V₁) → (V₁ →L[K] V₁) := fun y ↦ (s y).comp (e.symm : V₁ →L[K] V₂)
   have hAX₀ : ∀ y, (A y).comp X₀ = s y := fun y ↦ by
-    ext v
-    simp only [A, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-      LinearEquiv.coe_toContinuousLinearEquiv']
-    rw [← ContinuousLinearMap.coe_coe X₀, LinearEquiv.ofBijective_symm_apply_apply]
+    rw [← he, ContinuousLinearMap.comp_assoc, ContinuousLinearEquiv.coe_symm_comp_coe,
+      ContinuousLinearMap.comp_id]
   have hA1 : A (continuousLeftContraction H₁ H₂ X₀) = 1 := by
-    ext v
-    simp only [A, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply,
-      ContinuousLinearMap.comp_apply, hs₀,
-      ContinuousLinearEquiv.coe_coe, LinearEquiv.coe_toContinuousLinearEquiv']
-    rw [← ContinuousLinearMap.coe_coe X₀, LinearEquiv.apply_ofBijective_symm_apply]
+    simp only [A]
+    rw [hs₀, ← he, ContinuousLinearEquiv.coe_comp_coe_symm, ContinuousLinearMap.one_def]
   have hA : Filter.Tendsto A (𝓝 (continuousLeftContraction H₁ H₂ X₀)) (𝓝 1) := by
     rw [← hA1]
     exact ((hsa _ hX₀U).continuousAt.clm_comp continuousAt_const).tendsto

@@ -95,6 +95,19 @@ theorem coe_continuousLeftContraction (X : V₂ →L[K] V₁) :
     (continuousLeftContraction H₁ H₂ X : Module.End K V₁) = leftContraction H₁ H₂ X :=
   (rfl)
 
+/-- The contraction is invariant under the right action of `U(W₂)`: `r₁(X u) = r₁(X)`. -/
+@[simp]
+theorem continuousLeftContraction_comp_isometryGroup (X : V₂ →L[K] V₁)
+    (u : H₂.form.isometryGroup) :
+    continuousLeftContraction H₁ H₂
+        (X.comp ((u : V₂ ≃ₗ[K] V₂).toContinuousLinearEquiv : V₂ →L[K] V₂)) =
+      continuousLeftContraction H₁ H₂ X :=
+  ContinuousLinearMap.coe_injective <| by
+    rw [coe_continuousLeftContraction, coe_continuousLeftContraction,
+      ContinuousLinearMap.toLinearMap_comp,
+      ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
+      LinearEquiv.toLinearEquiv_toContinuousLinearEquiv, leftContraction_comp_isometryGroup]
+
 @[simp]
 theorem continuousLeftContraction_apply (X : V₂ →L[K] V₁) (v : V₁) :
     continuousLeftContraction H₁ H₂ X v = -X (signedHermitianHomAdjoint H₂ H₁ X v) := by
