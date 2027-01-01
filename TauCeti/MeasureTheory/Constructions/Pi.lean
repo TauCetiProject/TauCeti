@@ -163,6 +163,9 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 
 ## Main statements
 
+* `MeasureTheory.Measure.inv_mul_pi_preimage_comp_embedding_le` — the inverse of the product of
+  the discarded masses times the measure of a preimage is at most the retained product measure
+  of the set, for arbitrary factors and sets;
 * `TauCeti.measurePreserving_pi_comp_embedding` — restricting a product assignment along an
   embedding is measure preserving;
 * `TauCeti.measurePreserving_pi_comp_equiv` — relabelling a product assignment along a bijection
@@ -338,7 +341,8 @@ open Classical in
 `Measure.pi μ` along the restriction, divided by `c`, is at most the product measure on `ι`, since
 the preimage of a box lies in a box whose discarded sides are full. For `c = 1` this is one
 inequality of `measurePreserving_pi_comp_embedding`. -/
-private theorem inv_mul_pi_preimage_comp_embedding_le {ι κ : Type*} [Fintype ι] [Fintype κ]
+theorem _root_.MeasureTheory.Measure.inv_mul_pi_preimage_comp_embedding_le
+    {ι κ : Type*} [Fintype ι] [Fintype κ]
     {α : κ → Type*} [∀ j, MeasurableSpace (α j)] (μ : ∀ j, Measure (α j)) (e : ι ↪ κ)
     (A : Set (∀ i, α (e i))) :
     (∏ j : {j // j ∉ range e}, μ j univ)⁻¹ *
@@ -398,7 +402,7 @@ theorem measurePreserving_pi_comp_embedding {ι κ : Type*} [Fintype ι] [Fintyp
   refine ⟨hr, Measure.ext fun A hA ↦ ?_⟩
   rw [Measure.map_apply hr hA]
   refine le_antisymm ?_ ?_
-  · simpa only [hone, inv_one, one_mul] using inv_mul_pi_preimage_comp_embedding_le μ e A
+  · simpa only [hone, inv_one, one_mul] using Measure.inv_mul_pi_preimage_comp_embedding_le μ e A
   · -- Conversely, `P ⊗ ν` carried back to `κ` lies below the product outer measure on `κ`, and it
     -- gives `r ⁻¹' A` the mass `P A`.
     have h : OuterMeasure.map E.symm (P.prod ν).toOuterMeasure ≤
@@ -1335,7 +1339,7 @@ theorem quasiMeasurePreserving_pi_comp_embedding {ι κ : Type*} [Fintype ι] [F
     ← iUnion_univ_pi_of_monotone hmono, inter_iUnion, measure_iUnion_null_iff]
   intro n
   rw [← restrict_apply (hr hA), restrict_pi_pi_of_measurableSet μ fun j ↦ hmeas j n]
-  have h := TauCeti.inv_mul_pi_preimage_comp_embedding_le (fun j ↦ (μ j).restrict (s j n)) e A
+  have h := inv_mul_pi_preimage_comp_embedding_le (fun j ↦ (μ j).restrict (s j n)) e A
   simp only [hret _ (mem_range_self _), restrict_univ, h0, nonpos_iff_eq_zero, mul_eq_zero,
     ENNReal.inv_eq_zero] at h
   refine h.resolve_left (ENNReal.prod_ne_top fun j _ ↦ ?_)
