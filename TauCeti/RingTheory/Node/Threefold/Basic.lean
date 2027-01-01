@@ -38,6 +38,7 @@ not factorial.
 * `TauCeti.ThreefoldNodeRing k`: the ring `k[x, y, z, w] ⧸ (xy - zw)`, with coordinates
   `TauCeti.ThreefoldNodeRing.coord k i`, quotient map `TauCeti.ThreefoldNodeRing.mk` and universal
   property `TauCeti.ThreefoldNodeRing.lift`.
+* `TauCeti.ThreefoldNodeRing.opposite`: the involution `x ↔ y`, `z ↔ w` of the coordinates.
 * `TauCeti.ThreefoldNodeRing.vertexHom k`: evaluation at the vertex `x = y = z = w = 0`.
 * `TauCeti.ThreefoldNodeRing.mapRingHom`: the map induced by a homomorphism of base rings.
 * `TauCeti.ThreefoldNodeRing.equivNodeAlgebra`: its identification with the algebra of `xy = a` over
@@ -143,6 +144,53 @@ theorem coord_zero_mul_coord_one : coord k 0 * coord k 1 = coord k 2 * coord k 3
   simp only [← mk_X, ← map_mul]
   rw [← sub_eq_zero, ← map_sub, ← RingHom.coe_coe (mk k), ← RingHom.mem_ker, ker_mk]
   exact Ideal.mem_span_singleton_self _
+
+/-- The index of the coordinate opposite to the `i`-th one in the equation `xy = zw`: the
+coordinates `x` and `y` are opposite, and so are `z` and `w`. -/
+def opposite : Fin 4 → Fin 4 :=
+  ![1, 0, 3, 2]
+
+@[simp]
+theorem opposite_zero : opposite 0 = 1 :=
+  (rfl)
+
+@[simp]
+theorem opposite_one : opposite 1 = 0 :=
+  (rfl)
+
+@[simp]
+theorem opposite_two : opposite 2 = 3 :=
+  (rfl)
+
+@[simp]
+theorem opposite_three : opposite 3 = 2 :=
+  (rfl)
+
+/-- Passing to the opposite coordinate is an involution. -/
+@[simp]
+theorem opposite_opposite (i : Fin 4) : opposite (opposite i) = i := by
+  decide +revert
+
+/-- No coordinate is opposite to itself. -/
+@[simp]
+theorem opposite_ne (i : Fin 4) : opposite i ≠ i := by
+  decide +revert
+
+/-- The opposite of a coordinate can be moved across an equality. -/
+theorem opposite_eq_iff {i j : Fin 4} : opposite i = j ↔ i = opposite j := by
+  decide +revert
+
+/-- Two coordinates from different opposite pairs, together with their opposites, are all the
+coordinates. -/
+theorem eq_or_eq_opposite_or {i j : Fin 4} (hij : j ≠ i) (hij' : j ≠ opposite i) (l : Fin 4) :
+    l = i ∨ l = opposite i ∨ l = j ∨ l = opposite j := by
+  decide +revert
+
+/-- The equation of the threefold node: the product of a coordinate and its opposite does not depend
+on the coordinate. -/
+theorem coord_mul_coord_opposite (i : Fin 4) :
+    coord k i * coord k (opposite i) = coord k 2 * coord k 3 := by
+  fin_cases i <;> simp [mul_comm (coord k 1), mul_comm (coord k 3)]
 
 variable {k} {A : Type*} [CommSemiring A] [Algebra k A]
 

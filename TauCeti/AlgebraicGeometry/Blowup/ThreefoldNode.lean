@@ -8,9 +8,11 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.Blowup.RegularSlice
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Intersection
+public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 public import TauCeti.RingTheory.Node.Threefold.Blowup
 import TauCeti.AlgebraicGeometry.Blowup.AffineCharts
 import TauCeti.AlgebraicGeometry.Blowup.IsoLocus
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.IsoLocus
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.KrullDimension.Regular
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
@@ -94,8 +96,8 @@ private theorem comap_id_planeIdealSheaf {s t : ThreefoldNodeRing k}
 
 /-- **The charts of the blowup of a plane in the threefold node.** Let `s = coord k i` and
 `t = coord k j` be the two coordinates generating the ideal of the plane, in either order. This is
-the chart `s ≠ 0` of the blowup of the plane, as an open immersion of affine three-space with
-coordinates `s`, `t/s` and the coordinate opposite to `t`. -/
+the chart of the blowup of the plane on which `s` generates the exceptional ideal, as an open
+immersion of affine three-space with coordinates `s`, `t/s` and the coordinate opposite to `t`. -/
 def planeBlowupChartι (hij : j ≠ i) (hij' : j ≠ opposite i)
     (h : Ideal.span {coord k i, coord k j} = planeIdeal k m) :
     Spec (.of (MvPolynomial (Fin 3) k)) ⟶ (planeIdealSheaf k m).blowup :=
@@ -135,8 +137,8 @@ theorem planeBlowupChartι_blowupToBase :
   ext r
   simp
 
-/-- The image of the chart `s ≠ 0` is the standard open `D₊(s T)` of the blowup, the projective
-spectrum of the Rees algebra in the variable `T`. -/
+/-- The image of `planeBlowupChartι` is the standard open `D₊(s T)` of the blowup, the projective
+spectrum of the Rees algebra in the variable `T`, where `s = coord k i`. -/
 theorem opensRange_planeBlowupChartι :
     (planeBlowupChartι hij hij' h).opensRange =
       (planeIdealSheaf k m).blowupChartSpec (𝟙 _) (comap_id _) ''ᵁ
@@ -202,7 +204,7 @@ theorem smoothOfRelativeDimension_blowup_planeIdealSheaf (hj : j = 2 ∨ j = 3) 
 regular sequence. -/
 private theorem isWeaklyRegular_restrictOppositePlane (hj : j = 2 ∨ j = 3) :
     RingTheory.Sequence.IsWeaklyRegular (MvPolynomial (Fin 2) k)
-      [restrictOppositePlane k j (coord k 0), restrictOppositePlane k j (coord k j)] := by
+      ([coord k 0, coord k j].map (restrictOppositePlane k j)) := by
   simpa [hj] using isWeaklyRegular_map_X (R := k) [(0 : Fin 2), 1] (by decide)
 
 variable (k) in
@@ -228,13 +230,17 @@ theorem exists_isPullback_projectiveLine_blowup_planeIdealSheaf (hj : j = 2 ∨ 
       congrArg (algebraMap k K) (constantCoeff_restrictOppositePlane j r).symm
   have hz (i : Fin 4) : algebraMap (ThreefoldNodeRing k) K (coord k i) = 0 := by
     simp [RingHom.algebraMap_toAlgebra]
-  have hreg := isWeaklyRegular_restrictOppositePlane (k := k) hj
-  have hI := comap_id_planeIdealSheaf (planeIdeal_def (k := k) j).symm
-  have H := (planeIdealSheaf k j).isPullback_regularSliceι_blowupChartSpec K
-    (P := MvPolynomial (Fin 2) k) hreg (hz 0) (hz j) (𝟙 _) hI
+  have hreg : RingTheory.Sequence.IsWeaklyRegular (MvPolynomial (Fin 2) k)
+      ([coord k 0, coord k j].map (algebraMap _ (MvPolynomial (Fin 2) k))) :=
+    isWeaklyRegular_restrictOppositePlane hj
+  have h0 : ∀ r ∈ [coord k 0, coord k j], algebraMap (ThreefoldNodeRing k) K r = 0 := by simp [hz]
+  have hK : Ideal.ofList [coord k 0, coord k j] = planeIdeal k j := by
+    simp [planeIdeal_def, Ideal.span_insert]
+  have H := (planeIdealSheaf k j).isPullback_regularPairSliceι_blowupChartSpec K (𝟙 _)
+    (comap_id _) hreg h0 hK
   rw [Category.comp_id] at H
-  exact ⟨_, H, (planeIdealSheaf k j).pullback_regularSliceι_mk_toInvertibleSheaf K
-    (P := MvPolynomial (Fin 2) k) hreg (hz 0) (hz j) (𝟙 _) hI⟩
+  exact ⟨_, H, (planeIdealSheaf k j).pullback_regularPairSliceι_mk_toInvertibleSheaf K (𝟙 _)
+    (comap_id _) hreg h0 hK⟩
 
 /-- **The exceptional curves of the Atiyah flop.** Let `k` be a field. The fibre over the vertex of
 the blowup of the threefold node `V(xy - zw)` along the plane `V(x, z)` or `V(x, w)` is isomorphic

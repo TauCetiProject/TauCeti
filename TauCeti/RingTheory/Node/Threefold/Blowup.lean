@@ -24,7 +24,6 @@ charts of the blowup of `Spec A` along `V(s, t)`. It is the polynomial ring `k[X
 
 ## Main definitions
 
-* `TauCeti.ThreefoldNodeRing.opposite`: the involution `x ↔ y`, `z ↔ w` of the coordinates.
 * `TauCeti.ThreefoldNodeRing.planeChartHom`: the map `A → k[X₀, X₁, X₂]` from functions on the node
   to functions on the chart.
 * `TauCeti.ThreefoldNodeRing.affineBlowupEquivMvPolynomial`: the isomorphism
@@ -47,55 +46,6 @@ universe u
 
 namespace TauCeti.ThreefoldNodeRing
 
-/-! ### Opposite coordinates -/
-
-/-- The index of the coordinate opposite to the `i`-th one in the equation `xy = zw`: the
-coordinates `x` and `y` are opposite, and so are `z` and `w`. -/
-def opposite : Fin 4 → Fin 4 :=
-  ![1, 0, 3, 2]
-
-@[simp]
-theorem opposite_zero : opposite 0 = 1 :=
-  (rfl)
-
-@[simp]
-theorem opposite_one : opposite 1 = 0 :=
-  (rfl)
-
-@[simp]
-theorem opposite_two : opposite 2 = 3 :=
-  (rfl)
-
-@[simp]
-theorem opposite_three : opposite 3 = 2 :=
-  (rfl)
-
-/-- Passing to the opposite coordinate is an involution. -/
-@[simp]
-theorem opposite_opposite (i : Fin 4) : opposite (opposite i) = i := by
-  decide +revert
-
-/-- No coordinate is opposite to itself. -/
-@[simp]
-theorem opposite_ne (i : Fin 4) : opposite i ≠ i := by
-  decide +revert
-
-/-- The opposite of a coordinate can be moved across an equality. -/
-theorem opposite_eq_iff {i j : Fin 4} : opposite i = j ↔ i = opposite j := by
-  decide +revert
-
-/-- Two coordinates from different opposite pairs, together with their opposites, are all the
-coordinates. -/
-theorem eq_or_eq_opposite_or {i j : Fin 4} (hij : j ≠ i) (hij' : j ≠ opposite i) (l : Fin 4) :
-    l = i ∨ l = opposite i ∨ l = j ∨ l = opposite j := by
-  decide +revert
-
-/-- The equation of the threefold node: the product of a coordinate and its opposite does not depend
-on the coordinate. -/
-theorem coord_mul_coord_opposite (k : Type u) [CommRing k] (i : Fin 4) :
-    coord k i * coord k (opposite i) = coord k 2 * coord k 3 := by
-  fin_cases i <;> simp [mul_comm (coord k 1), mul_comm (coord k 3)]
-
 /-! ### The map to the chart -/
 
 variable {k : Type u} [CommRing k] {i j : Fin 4}
@@ -111,8 +61,8 @@ private theorem planeChartCoord_mul (hij : j ≠ i) (hij' : j ≠ opposite i) :
 
 /-- For coordinates `s = coord k i` and `t = coord k j` from different opposite pairs, the map
 `k[x, y, z, w] ⧸ (xy - zw) → k[X₀, X₁, X₂]` with `s ↦ X₀` and `t ↦ X₀ X₁`, and with `t' ↦ X₂` and
-`s' ↦ X₁ X₂` for the opposite coordinates. It describes the chart `s ≠ 0` of the blowup of the plane
-`V(s, t)` in the threefold node. -/
+`s' ↦ X₁ X₂` for the opposite coordinates. It describes the chart of the blowup of the plane `V(s, t)`
+in the threefold node on which `s` generates the exceptional ideal. -/
 def planeChartHom (hij : j ≠ i) (hij' : j ≠ opposite i) :
     ThreefoldNodeRing k →ₐ[k] MvPolynomial (Fin 3) k :=
   lift _ _ _ _ (planeChartCoord_mul hij hij')
@@ -224,18 +174,25 @@ def affineBlowupEquivMvPolynomial (hij : j ≠ i) (hij' : j ≠ opposite i) :
         commutes' := DFunLike.congr_fun (ofMvPolynomial_comp_planeChartHom S hij hij') }
     have hG : G.comp F = .id _ _ := Ideal.affineBlowup_algHom_ext
       Ideal.isRegular_algebraMap_affineBlowup.left
+    -- `G` and `F` have by definition the same underlying functions as `ofMvPolynomial S` and
+    -- `F.restrictScalars k`.
     exact AlgHom.ext fun x ↦ show G (F x) = x from DFunLike.congr_fun hG x)
 
 section affineBlowupEquivMvPolynomial
 
 variable (hij : j ≠ i) (hij' : j ≠ opposite i)
 
+/-- The inverse of the chart isomorphism is given by `ofMvPolynomial`. -/
+private theorem affineBlowupEquivMvPolynomial_symm_apply (p : MvPolynomial (Fin 3) k) :
+    (affineBlowupEquivMvPolynomial S hij hij').symm p = ofMvPolynomial S p :=
+  (rfl)
+
 /-- On functions of the threefold node, the chart isomorphism is `planeChartHom`. -/
 @[simp]
 theorem affineBlowupEquivMvPolynomial_algebraMap (r : ThreefoldNodeRing k) :
     affineBlowupEquivMvPolynomial S hij hij'
       (algebraMap _ ((P).affineBlowup (coord k i) S) r) = planeChartHom hij hij' r := by
-  rw [← AlgEquiv.eq_symm_apply]
+  rw [← AlgEquiv.eq_symm_apply, affineBlowupEquivMvPolynomial_symm_apply]
   exact (DFunLike.congr_fun (ofMvPolynomial_comp_planeChartHom S hij hij') r).symm
 
 /-- The variable `X₀` of the chart is the coordinate `s`. -/
@@ -250,8 +207,8 @@ theorem affineBlowupEquivMvPolynomial_symm_X_zero :
 @[simp]
 theorem coe_affineBlowupEquivMvPolynomial_symm_X_one :
     ((affineBlowupEquivMvPolynomial S hij hij').symm (X 1 : MvPolynomial (Fin 3) k) : S) =
-      divBy (coord k j) (coord k i) :=
-  congrArg Subtype.val (show ofMvPolynomial S (X 1) = planeRatio S by simp [ofMvPolynomial])
+      divBy (coord k j) (coord k i) := by
+  simp [affineBlowupEquivMvPolynomial_symm_apply, ofMvPolynomial, planeRatio]
 
 /-- The variable `X₂` of the chart is the coordinate opposite to `t`. -/
 @[simp]
