@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Continuous
-public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 public import Mathlib.Topology.MetricSpace.IsometricSMul
+import TauCeti.Analysis.InnerProductSpace.Isometry
 
 /-!
 # Isometric linear actions on inner product spaces
@@ -43,13 +43,10 @@ theorem inner_smul_smul_of_isIsometricSMul {𝕜 V M : Type*} [RCLike 𝕜] [Sem
     inner 𝕜 (g • u) (g • w) = inner 𝕜 u w := by
   -- An element of `M` commutes with the scalar `0`, so it fixes the origin and preserves the norm.
   have h0 : g • (0 : V) = 0 := by simpa using smul_comm g (0 : 𝕜) (0 : V)
-  have hnorm (v : V) : ‖g • v‖ = ‖v‖ := by simpa [h0] using dist_smul g v 0
-  -- By polarization it preserves the real part of the inner product, and the imaginary part is
-  -- the real part for `I • w`, up to sign.
-  have hre (v : V) : RCLike.re (inner 𝕜 (g • u) (g • v)) = RCLike.re (inner 𝕜 u v) := by
-    rw [re_inner_eq_norm_mul_self_add_norm_mul_self_sub_norm_sub_mul_self_div_two,
-      re_inner_eq_norm_mul_self_add_norm_mul_self_sub_norm_sub_mul_self_div_two,
-      ← dist_eq_norm (g • u), dist_smul, dist_eq_norm, hnorm, hnorm]
+  let := InnerProductSpace.rclikeToReal 𝕜 V
+  have hre (v : V) : RCLike.re (inner 𝕜 (g • u) (g • v)) = RCLike.re (inner 𝕜 u v) :=
+    real_inner_map_map_of_dist_map_eq (s := Set.univ) (g := (g • ·)) trivial h0
+      (fun z _ w _ ↦ dist_smul g z w) (z := u) (w := v) trivial trivial
   refine RCLike.ext (hre w) ?_
   have hI := hre ((RCLike.I : 𝕜) • w)
   rwa [smul_comm g, inner_smul_right, inner_smul_right, RCLike.I_mul_re, RCLike.I_mul_re,

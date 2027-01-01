@@ -24,13 +24,13 @@ matrices over `𝕜 = ℝ` or `ℂ` indexed by any finite type.
 The proof is Gel'fand's criterion (`MeasureTheory.Measure.isGelfandPair_of_antiAut`). When the
 coordinates of `η` are real, the anti-automorphism is the transposition `g ↦ gᵀ`, which preserves
 `⟪η, g η⟫` and hence every double coset of `K_η`
-(`TauCeti.exists_mul_mul_eq_iff_inner_unitaryGroup`). Every `η` is moved by a unitary matrix `u` to
+(`EuclideanSpace.exists_mul_mul_eq_iff_inner_unitaryGroup`). Every `η` is moved by a unitary `u` to
 a vector with real coordinates, and the anti-automorphism is then transposition conjugated by `u`.
 
 ## Main results
 
-* `TauCeti.isGelfandPair_unitaryGroup_stabilizer`: `(U(n), K_η)` is a Gel'fand pair for every Haar
-  measure on `U(n)` and every `η`.
+* `MeasureTheory.Measure.isGelfandPair_unitaryGroup_stabilizer`: `(U(n), K_η)` is a Gel'fand pair
+  for every Haar measure on `U(n)` and every `η`.
 
 ## References
 
@@ -47,16 +47,9 @@ public section
 open MeasureTheory
 open scoped InnerProductSpace Matrix.UnitaryGroup
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜]
-
-/-- Every vector of `𝕜ⁿ` is moved by a unitary matrix to a vector with real coordinates. -/
-private theorem exists_star_ofLp_unitaryGroup_smul_eq (η : EuclideanSpace 𝕜 ι) :
-    ∃ u : Matrix.unitaryGroup ι 𝕜, star (u • η).ofLp = (u • η).ofLp := by
-  obtain ⟨u, hu⟩ := exists_smul_eq_unitary (η := η)
-    (ξ := WithLp.toLp 2 fun i ↦ ((‖η i‖ : ℝ) : 𝕜)) (by simp [EuclideanSpace.norm_eq])
-  exact ⟨u, by ext i; simp [hu]⟩
 
 /-- **`(U(n), K_η)` is a Gel'fand pair.** For every Haar measure `μ` on the group `U(n)` of unitary
 matrices over `𝕜 = ℝ` or `ℂ` and every `η ∈ 𝕜ⁿ`, convolution of continuous compactly supported
@@ -66,23 +59,21 @@ theorem isGelfandPair_unitaryGroup_stabilizer [MeasurableSpace (Matrix.unitaryGr
     [BorelSpace (Matrix.unitaryGroup ι 𝕜)] (μ : Measure (Matrix.unitaryGroup ι 𝕜))
     [μ.IsHaarMeasure] (η : EuclideanSpace 𝕜 ι) :
     μ.IsGelfandPair (MulAction.stabilizer (Matrix.unitaryGroup ι 𝕜) η) := by
-  obtain ⟨u, hu⟩ := exists_star_ofLp_unitaryGroup_smul_eq η
+  obtain ⟨u, hu⟩ := η.exists_star_ofLp_unitaryGroup_smul_eq
   -- transposition, conjugated by `u`
-  refine Measure.isGelfandPair_of_antiAut μ _
-    (σ := fun g ↦ u⁻¹ * Matrix.UnitaryGroup.transpose (u * g * u⁻¹) * u)
-    ((continuous_const.mul (Matrix.UnitaryGroup.continuous_transpose.comp (by fun_prop))).mul
-      continuous_const) (fun g h ↦ ?_) (fun g ↦ ?_) fun g ↦ ?_
-  · rw [show u * (g * h) * u⁻¹ = (u * g * u⁻¹) * (u * h * u⁻¹) by group,
-      Matrix.UnitaryGroup.transpose_mul]
-    group
-  · rw [show ∀ t, u * (u⁻¹ * t * u) * u⁻¹ = t from fun t ↦ by group,
-      Matrix.UnitaryGroup.transpose_transpose]
-    group
-  · refine (exists_mul_mul_eq_iff_inner_unitaryGroup η _ _).2 ?_
-    -- both inner products are moved by `u`, where transposition can be dropped
-    rw [← inner_smul_smul_of_isIsometricSMul (𝕜 := 𝕜) u η (g • η),
-      ← inner_smul_smul_of_isIsometricSMul (𝕜 := 𝕜) u η (_ • η), mul_smul, mul_smul,
-      smul_inv_smul, Matrix.UnitaryGroup.inner_transpose_smul, hu, WithLp.toLp_ofLp, mul_smul,
-      inv_smul_smul, mul_smul]
+  let e := MulAut.conj u
+  refine μ.isGelfandPair_of_antiAut _
+    (σ := fun g ↦ e.symm (Matrix.UnitaryGroup.transpose (e g)))
+    ?_ (fun g h ↦ ?_) (fun g ↦ ?_) fun g ↦ ?_
+  · simp only [e, MulAut.conj_symm_apply, MulAut.conj_apply]
+    fun_prop
+  · rw [map_mul, Matrix.UnitaryGroup.transpose_mul, map_mul]
+  · rw [MulEquiv.apply_symm_apply, Matrix.UnitaryGroup.transpose_transpose,
+      MulEquiv.symm_apply_apply]
+  · refine (η.exists_mul_mul_eq_iff_inner_unitaryGroup _ _).2 ?_
+    rw [← TauCeti.inner_smul_smul_of_isIsometricSMul (𝕜 := 𝕜) u η (g • η),
+      ← TauCeti.inner_smul_smul_of_isIsometricSMul (𝕜 := 𝕜) u η (_ • η)]
+    simp only [e, MulAut.conj_symm_apply, MulAut.conj_apply, mul_smul, smul_inv_smul,
+      inv_smul_smul, Matrix.UnitaryGroup.inner_transpose_smul, hu, WithLp.toLp_ofLp]
 
-end TauCeti
+end MeasureTheory.Measure

@@ -257,6 +257,12 @@ theorem continuous_conjStarAlgAut [ContinuousStar R] :
   simp only [Unitary.conjStarAlgAut_apply]
   fun_prop
 
+/-- Transposition of unitary matrices is continuous. -/
+@[fun_prop]
+theorem continuous_transpose {α : Type*} [CommRing α] [StarRing α] [TopologicalSpace α] :
+    Continuous (UnitaryGroup.transpose : unitaryGroup n α → unitaryGroup n α) :=
+  Continuous.subtype_mk continuous_subtypeVal.matrix_transpose _
+
 end Matrix.UnitaryGroup
 
 namespace Matrix

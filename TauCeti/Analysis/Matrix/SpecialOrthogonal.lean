@@ -12,7 +12,6 @@ public import TauCeti.Topology.Algebra.OrthogonalGroup
 import TauCeti.Analysis.InnerProductSpace.DoubleCoset
 import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
-import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
 # Real special orthogonal matrices as Euclidean operators
@@ -270,7 +269,8 @@ theorem exists_mul_mul_eq_iff_inner (hι : 3 ≤ Fintype.card ι) (η : Euclidea
       ∃ k₂ ∈ MulAction.stabilizer (Matrix.specialOrthogonalGroup ι ℝ) η, h = k₁ * g * k₂) ↔
       ⟪η, g • η⟫_ℝ = ⟪η, h • η⟫_ℝ :=
   exists_mul_mul_eq_iff_inner_of_forall_exists_smul_eq
-    (fun _ _ ↦ exists_mem_stabilizer_smul_eq hι) g h
+    (fun _ _ he ↦ exists_mem_stabilizer_smul_eq hι he (by
+      simp only [norm_eq_sqrt_re_inner (𝕜 := ℝ), inner_smul_smul_of_isIsometricSMul])) g h
 
 /-- **Gel'fand's criterion for `(SO(ι), K_η)`.** In dimension at least three, every `g⁻¹` lies in
 the double coset `K_η g K_η` of the stabilizer `K_η` of `η`, since

@@ -17,9 +17,7 @@ conjugation: `⟪x, Uᵀ y⟫ = ⟪conj y, U (conj x)⟫`.
 
 ## Main results
 
-* `Matrix.UnitaryGroup.transpose_mul`, `Matrix.UnitaryGroup.transpose_transpose`: transposition
-  reverses products and is an involution.
-* `Matrix.UnitaryGroup.continuous_transpose`: transposition is continuous.
+* `Matrix.inner_transpose_toEuclideanLin`: the identity for any rectangular matrix.
 * `Matrix.UnitaryGroup.inner_transpose_smul`: `⟪x, Uᵀ y⟫ = ⟪conj y, U (conj x)⟫`.
 -/
 
@@ -27,41 +25,29 @@ public section
 
 open scoped InnerProductSpace
 
-namespace Matrix.UnitaryGroup
+namespace Matrix
+
+/-- Transposition exchanges the two arguments of the inner product up to entrywise conjugation. -/
+theorem inner_transpose_toEuclideanLin {m n 𝕜 : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] [RCLike 𝕜]
+    (A : Matrix m n 𝕜) (x : EuclideanSpace 𝕜 n) (y : EuclideanSpace 𝕜 m) :
+    ⟪x, Aᵀ.toEuclideanLin y⟫_𝕜 =
+      ⟪WithLp.toLp 2 (star y.ofLp), A.toEuclideanLin (WithLp.toLp 2 (star x.ofLp))⟫_𝕜 := by
+  simp only [EuclideanSpace.inner_eq_star_dotProduct, toLpLin_apply, star_star]
+  rw [dotProduct_comm, dotProduct_transpose_mulVec, dotProduct_comm]
+
+namespace UnitaryGroup
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-section Algebra
-
-variable {α : Type*} [CommRing α] [StarRing α]
-
-/-- Transposition of unitary matrices reverses products. -/
-protected theorem transpose_mul (U V : unitaryGroup n α) :
-    UnitaryGroup.transpose (U * V) = UnitaryGroup.transpose V * UnitaryGroup.transpose U :=
-  Subtype.ext <| by
-    simp only [transpose_coe, Submonoid.coe_mul, Matrix.transpose_mul]
-
-/-- Transposition of unitary matrices is an involution. -/
-@[simp]
-protected theorem transpose_transpose (U : unitaryGroup n α) :
-    UnitaryGroup.transpose (UnitaryGroup.transpose U) = U :=
-  Subtype.ext <| by simp only [transpose_coe, Matrix.transpose_transpose]
-
-/-- Transposition of unitary matrices is continuous. -/
-theorem continuous_transpose [TopologicalSpace α] :
-    Continuous (UnitaryGroup.transpose : unitaryGroup n α → unitaryGroup n α) :=
-  Continuous.subtype_mk continuous_subtypeVal.matrix_transpose _
-
-end Algebra
 
 /-- The transpose of a unitary matrix `U` acts on Euclidean space by
 `⟪x, Uᵀ y⟫ = ⟪conj y, U (conj x)⟫`, where `conj` is conjugation of the coordinates. -/
 theorem inner_transpose_smul {𝕜 : Type*} [RCLike 𝕜] (U : unitaryGroup n 𝕜)
     (x y : EuclideanSpace 𝕜 n) :
     ⟪x, UnitaryGroup.transpose U • y⟫_𝕜 =
-      ⟪WithLp.toLp 2 (star y.ofLp), U • WithLp.toLp 2 (star x.ofLp)⟫_𝕜 := by
-  simp only [EuclideanSpace.inner_eq_star_dotProduct, Submonoid.smul_def, WithLp.ofLp_smul,
-    Matrix.smul_eq_mulVec, transpose_coe, star_star]
-  rw [dotProduct_comm, dotProduct_transpose_mulVec, dotProduct_comm]
+      ⟪WithLp.toLp 2 (star y.ofLp), U • WithLp.toLp 2 (star x.ofLp)⟫_𝕜 :=
+  inner_transpose_toEuclideanLin U.val x y
 
-end Matrix.UnitaryGroup
+end UnitaryGroup
+
+end Matrix
