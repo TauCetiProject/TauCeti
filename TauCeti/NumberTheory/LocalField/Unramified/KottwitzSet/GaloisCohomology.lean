@@ -47,6 +47,9 @@ holds when `H` is of finite type over `E`.
 
 * `TauCeti.MaxUnramifiedCompletion.nonabelianH1ToKottwitzSet_injective`: the map is injective.
 * `TauCeti.MaxUnramifiedCompletion.mem_range_nonabelianH1ToKottwitzSet_iff`: the image of the map.
+* `exists_twistedNorm_eq_one_and_mk_eq_nonabelianH1ToKottwitzSet` in the namespace
+  `TauCeti.MaxUnramifiedCompletion`: each value of the map is the class of some `b` with
+  `b * σ b * ⋯ * σ^(r - 1) b = 1` for some `r ≠ 0`, also if the action is not continuous.
 * `TauCeti.MaxUnramifiedCompletion.mapDomain_nonabelianH1ToKottwitzSet`: naturality in `G`.
 * `TauCeti.MaxUnramifiedCompletion.isOfFinOrder_nonabelianH1ToKottwitzSetHom`: for commutative `G`,
   the values of the map have finite order.
@@ -80,20 +83,29 @@ variable (E H) in
 /-- The inclusion of `G(E^{ur})` into `G(Breve E)`. -/
 private noncomputable abbrev pointsInclusion :
     GaloisPoints E H (Unramified E) →* WithConv (H →ₐ[E] Breve E) :=
-  (mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E))).comp
-    (GaloisPoints.equiv E H (Unramified E)).symm
+  (GaloisPoints.equiv E H (Breve E)).symm.toMonoidHom.comp
+    (GaloisPoints.mapValue H (IsScalarTower.toAlgHom E (Unramified E) (Breve E)) :
+      GaloisPoints E H (Unramified E) →* GaloisPoints E H (Breve E))
 
 variable (E H) in
 private theorem pointsInclusion_injective : Function.Injective (pointsInclusion E H) :=
-  (mapValue_injective (coe_toAlgHom E ▸ UniformSpace.Completion.coe_injective _)).comp
-    (MulEquiv.injective _)
+  (GaloisPoints.equiv E H (Breve E)).symm.injective.comp <| GaloisPoints.mapValue_injective
+    (coe_toAlgHom E ▸ UniformSpace.Completion.coe_injective _)
+
+/-- The inclusion of points in terms of the convolution groups. -/
+private theorem pointsInclusion_apply (x : GaloisPoints E H (Unramified E)) :
+    pointsInclusion E H x = mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E))
+      ((GaloisPoints.equiv E H (Unramified E)).symm x) :=
+  GaloisPoints.equiv_symm_mapValue _ x
 
 variable (E H) in
 /-- A periodic point over `Breve E` is a point over `E^{ur}`. -/
 private theorem periodicPts_subset_range_pointsInclusion :
     Function.periodicPts (mapValue (H := H) (frobenius E : Breve E →ₐ[E] Breve E)) ⊆
       Set.range (pointsInclusion E H) := by
-  rw [MonoidHom.coe_comp, MonoidHom.coe_ofClass, (MulEquiv.surjective _).range_comp]
+  have h : ⇑(pointsInclusion E H) = mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E)) ∘
+      (GaloisPoints.equiv E H (Unramified E)).symm := funext pointsInclusion_apply
+  rw [h, (MulEquiv.surjective _).range_comp]
   refine periodicPts_mapValue_subset_range ?_ ?_
   · rw [coe_toAlgHom]
     exact UniformSpace.Completion.coe_injective _
@@ -104,13 +116,10 @@ variable (E H) in
 /-- The inclusion of points intertwines the Frobenius endomorphisms. -/
 private theorem pointsInclusion_smul (x : GaloisPoints E H (Unramified E)) :
     pointsInclusion E H (unramifiedFrobenius E • x) =
-      mapValue (frobenius E) (pointsInclusion E H x) := by
-  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
-    GaloisPoints.equiv_symm_smul, mapValue_mapValue, mapValue_mapValue]
-  congr 2
-  ext x
-  simp only [AlgHom.comp_apply, coe_toAlgHom]
-  exact (frobenius_coe x).symm
+      mapValue (frobenius E) (pointsInclusion E H x) :=
+  (congrArg (GaloisPoints.equiv E H (Breve E)).symm
+    (GaloisPoints.mapValue_smul (fun y ↦ (frobenius_coe y).symm) x)).trans
+      (GaloisPoints.equiv_symm_smul _ _)
 
 /-- The inclusion of points is natural in `G`. -/
 private theorem mapDomain_pointsInclusion {H' : Type*} [Semiring H'] [HopfAlgebra E H']
@@ -118,9 +127,8 @@ private theorem mapDomain_pointsInclusion {H' : Type*} [Semiring H'] [HopfAlgebr
     BialgHom.mapDomain φ (pointsInclusion E H' x) =
       pointsInclusion E H (GaloisPoints.map (Unramified E) φ x) := by
   obtain ⟨x, rfl⟩ := (GaloisPoints.equiv E H' (Unramified E)).surjective x
-  rw [GaloisPoints.map_equiv, MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
-    MonoidHom.coe_ofClass, MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply,
-    BialgHom.mapDomain_mapValue_apply]
+  rw [GaloisPoints.map_equiv, pointsInclusion_apply, pointsInclusion_apply,
+    MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply, BialgHom.mapDomain_mapValue_apply]
 
 variable (E H) in
 /-- **From Galois cohomology to `B(G)`.** The map `H¹(Gal(E^{ur}/E), G(E^{ur})) → B(G)` sends the
@@ -137,7 +145,8 @@ theorem nonabelianH1ToKottwitzSet_mk
     nonabelianH1ToKottwitzSet E H (.mk c) =
       .mk _ (mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E))
         ((GaloisPoints.equiv E H (Unramified E)).symm (c (unramifiedFrobenius E)))) :=
-  NonabelianH1.toTwistedConjClasses_mk (pointsInclusion_smul E H) c
+  (NonabelianH1.toTwistedConjClasses_mk (pointsInclusion_smul E H) c).trans <|
+    congrArg (MonoidHom.TwistedConjClasses.mk _) (pointsInclusion_apply _)
 
 variable (E H) in
 /-- The base point goes to the class of `1`. -/
@@ -158,6 +167,16 @@ theorem mapDomain_nonabelianH1ToKottwitzSet {H' : Type*} [Semiring H'] [HopfAlge
   exact (NonabelianH1.toTwistedConjClasses_map (pointsInclusion_smul E H')
     (pointsInclusion_smul E H) (.id _) rfl (GaloisPoints.map (Unramified E) φ) (by simp)
     (BialgHom.mapDomain φ) (BialgHom.mapValue_mapDomain φ _) (mapDomain_pointsInclusion φ) x).symm
+
+/-- Each class from Galois cohomology is the class of some `b ∈ G(Breve E)` with
+`b * σ b * ⋯ * σ^(r - 1) b = 1` for some `r ≠ 0`. The action on `G(E^{ur})` need not be continuous.
+For a continuous action, `mem_range_nonabelianH1ToKottwitzSet_iff` has the converse. -/
+theorem exists_twistedNorm_eq_one_and_mk_eq_nonabelianH1ToKottwitzSet
+    (x : NonabelianH1 Gal(Unramified E/E) (GaloisPoints E H (Unramified E))) :
+    ∃ r ≠ 0, ∃ b, (mapValue (frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm r b = 1 ∧
+      .mk _ b = nonabelianH1ToKottwitzSet E H x :=
+  NonabelianH1.exists_twistedNorm_eq_one_and_mk_eq_toTwistedConjClasses
+    (B := WithConv (H →ₐ[E] Breve E)) (pointsInclusion_smul E H) x
 
 variable (E H) in
 /-- **`H¹(Gal(E^{ur}/E), G(E^{ur})) → B(G)` is injective.** The Galois action on `G(E^{ur})` need

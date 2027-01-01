@@ -144,11 +144,9 @@ theorem IsEffectiveCartier.eulerDegree_mk_mul_inv_mk_toInvertibleSheaf
   have hML : LineBundleClass.mk M * LineBundleClass.mk hI.toInvertibleSheaf =
       LineBundleClass.mk L := by
     rw [hM, inv_mul_cancel_right]
-  obtain ⟨e⟩ := LineBundleClass.mk_eq_mk_iff.mp
-    ((LineBundleClass.mk_tensorProduct M hI.toInvertibleSheaf).trans hML)
+  obtain ⟨e⟩ := LineBundleClass.mk_eq_mul_iff.mp hML.symm
   let e' : M.obj ⊗ I.sheaf ≅ L.obj :=
-    eqToIso (by rw [IsEffectiveCartier.toInvertibleSheaf_obj]) ≪≫
-      (InvertibleSheaf.tensorProductObjIso M hI.toInvertibleSheaf).symm ≪≫ e
+    eqToIso (by rw [IsEffectiveCartier.toInvertibleSheaf_obj]) ≪≫ e
   have hiff := I.finiteDimensional_cohomology_tensor_sheaf_iff (k := k)
     (E := (InvertibleSheaf.toFixedRankOne X).obj M)
   rw [InvertibleSheaf.toFixedRankOne_obj_obj, ObjectProperty.ιOfLE_obj_obj] at hiff

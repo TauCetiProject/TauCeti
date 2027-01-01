@@ -11,7 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import TauCeti.Analysis.Normed.Field.Basic
-import TauCeti.Analysis.PSeries
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.DiscSeries
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Distribution
@@ -74,7 +74,7 @@ in the closed unit disc `‖z‖ ≤ 1`, the series `∑_{k ≥ 0} z ^ (k + 1) /
 `polylog n z`. -/
 theorem hasSum_polylog_of_norm_le_one {n : ℤ} (hn : 2 ≤ n) {z : ℂ} (hz : ‖z‖ ≤ 1) :
     HasSum (fun k : ℕ ↦ z ^ (k + 1) / (k + 1 : ℂ) ^ n) (polylog n z) := by
-  have hsum := summable_norm_inv_natCast_add_one_zpow ℂ hn
+  have hsum := (summable_norm_inv_natCast_add_one_zpow_iff ℂ).mpr hn
   have heq : EqOn (polylog n) (fun w ↦ ∑' k : ℕ, w ^ (k + 1) / (k + 1 : ℂ) ^ n)
       (closedBall 0 1) :=
     EqOn.of_subset_closure (fun w hw ↦ polylog_eq_tsum n (mem_ball_zero_iff.mp hw))
@@ -140,7 +140,7 @@ theorem tendstoUniformlyOn_polylog_closedBall_one {n : ℤ} (hn : 2 ≤ n) :
     TendstoUniformlyOn
       (fun N (z : ℂ) ↦ ∑ k ∈ Finset.range N, z ^ (k + 1) / (k + 1 : ℂ) ^ n)
       (polylog n) atTop (closedBall 0 1) :=
-  (tendstoUniformlyOn_tsum_nat (summable_norm_inv_natCast_add_one_zpow ℂ hn)
+  (tendstoUniformlyOn_tsum_nat ((summable_norm_inv_natCast_add_one_zpow_iff ℂ).mpr hn)
     fun _ _ hz ↦ norm_pow_div_le_norm_inv (mem_closedBall_zero_iff.mp hz) _ _).congr_right
       fun _ hz ↦ (hasSum_polylog_of_norm_le_one hn (mem_closedBall_zero_iff.mp hz)).tsum_eq
 

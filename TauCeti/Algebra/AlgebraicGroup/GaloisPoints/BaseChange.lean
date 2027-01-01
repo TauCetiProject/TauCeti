@@ -31,6 +31,8 @@ map for restriction in Galois cohomology.
 
 * `TauCeti.GaloisPoints.baseChangeEquiv_map`: naturality in the affine group over `k`.
 * `TauCeti.GaloisPoints.baseChangeEquiv_ofRational`: the extension of a rational point.
+* `TauCeti.GaloisPoints.baseChangeEquiv_mapValue_map`: compatibility with extension of scalars
+  `G(L) → G(M)`.
 * `TauCeti.GaloisPoints.baseChange_smul`: equivariance for automorphisms intertwined by `τ`.
 * `TauCeti.GaloisPoints.baseChange_comp_algEquiv`: change of `τ` by an automorphism of `L`.
 * `TauCeti.GaloisPoints.map_baseChange`: naturality in the group.
@@ -96,6 +98,17 @@ theorem baseChangeEquiv_ofRational (g : WithConv (H →ₐ[k] k)) :
     AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
     MonoidHom.coe_ofClass]
 
+/-- The homomorphisms `L ⊗[k] H → L` and `M ⊗[k] H → M` given by a point of `G(L)` and by its image
+in `G(M)` are compatible with `τ : L → M`. -/
+theorem baseChangeEquiv_mapValue_map {M : Type*} [CommSemiring M] [Algebra k M] (τ : L →ₐ[k] M)
+    (g : GaloisPoints k H L) (x : L ⊗[k] H) :
+    (baseChangeEquiv k M H (mapValue H τ g)).ofConv
+        (Algebra.TensorProduct.map τ (AlgHom.id k H) x) =
+      τ ((baseChangeEquiv k L H g).ofConv x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul s a => simp
+  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
+
 end Identification
 
 section Extension
@@ -148,6 +161,16 @@ theorem baseChange_comp_algEquiv (τ : L →ₐ[k] M) (σ : L ≃ₐ[k] L) (x : 
     GaloisPoints.baseChange K A (τ.comp (σ : L →ₐ[k] L)) x =
       GaloisPoints.baseChange K A τ (σ • x) :=
   ext_one_tmul K fun a ↦ by simp
+
+variable (k A M) in
+/-- The base change along the identity of `M` is a bijection of `G(M)` with `G_K(M)`. -/
+theorem baseChange_id_bijective : Function.Bijective (GaloisPoints.baseChange K A (.id k M)) := by
+  let e : GaloisPoints k A M ≃* GaloisPoints K (K ⊗[k] A) M :=
+    (equiv k A M).symm.trans (AlgHom.baseChangePointsMulEquiv.trans (equiv K (K ⊗[k] A) M))
+  have h : ⇑(GaloisPoints.baseChange K A (.id k M)) = e := by
+    funext x
+    simp [e, baseChange_apply]
+  exact h ▸ e.bijective
 
 /-- The base change is natural in the group. -/
 theorem map_baseChange {B : Type*} [Semiring B] [_root_.HopfAlgebra k B] (φ : A →ₐc[k] B)

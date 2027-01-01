@@ -10,6 +10,8 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
 public import TauCeti.Topology.VectorBundle.FiniteRank.HomotopyInvariance
 public import TauCeti.Topology.Homotopy.Homotopic.PathComponent
 public import TauCeti.Topology.PathComponent
+import Mathlib.RingTheory.Nilpotent.Basic
+import TauCeti.Analysis.Normed.Algebra.RealField
 import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
@@ -39,11 +41,21 @@ a continuous map preserves this relation (`CategoryTheory.Iso.FiniteRankAtlasHom
 and so do composition and inversion of isomorphisms
 (`CategoryTheory.Iso.FiniteRankAtlasHomotopic.hcomp`,
 `CategoryTheory.Iso.FiniteRankAtlasHomotopic.symm₂`).
+The straight line between two bundle maps `f g : A ⟶ D` is a bundle map over `X × [0, 1]`
+(`TauCeti.FiniteRankAtlas.lineMapHom`); it gives such a homotopy when it is bijective on fibres
+(`CategoryTheory.Iso.FiniteRankAtlasHomotopic.of_bijective_lineMapHom`). This applies to the
+identity and a unipotent automorphism
+(`CategoryTheory.Iso.FiniteRankAtlasHomotopic.refl_of_isNilpotent_sub_one`), for instance one with
+unipotent matrix on a sum of copies of a bundle
+(`CategoryTheory.Iso.FiniteRankAtlasHomotopic.exists_refl_of_isNilpotent_matrix_sub_one`).
 
 If `T` is contractible and `X × T` is paracompact and R₁, every bundle over `X × T` is pulled back
 from `X` (`TauCeti.FiniteRankAtlas.essSurj_pullbackFunctor_fst`). For every `T`, the pullbacks of an
 isomorphism over `X × T` along maps `z ↦ (b z, c₀ z)` and `z ↦ (b z, c₁ z)` are homotopic when `c₀`
 and `c₁` are (`TauCeti.FiniteRankAtlas.finiteRankAtlasHomotopic_mapIso_prodMk`).
+
+Every bundle over a contractible paracompact R₁ space is trivial
+(`TauCeti.FiniteRankAtlas.nonempty_iso_trivial_of_contractibleSpace`).
 
 ## References
 
@@ -70,6 +82,16 @@ theorem isIso_pullbackMap_iff (g : A ⟶ D) :
   -- `pullback` is exposed for this), so the two sides agree after unfolding it.
   exact Iff.rfl
 
+/-- The pullback of an isomorphism of bundles is an isomorphism. -/
+instance isIso_pullbackMap (g : A ⟶ D) [IsIso g] : IsIso (pullbackMap f g) :=
+  (isIso_pullbackMap_iff f g).2 fun x' ↦ (isIso_iff_bijective g).1 inferInstance (f x')
+
+/-- If `g + h` is an isomorphism, so is the sum of the pullbacks of `g` and `h`. -/
+instance isIso_pullbackMap_add_pullbackMap (g h : A ⟶ D) [IsIso (g + h)] :
+    IsIso (pullbackMap f g + pullbackMap f h) := by
+  rw [← pullbackMap_add]
+  infer_instance
+
 /-- The isomorphism `A.pullback f ≅ D.pullback f` given by a bundle morphism `g : A ⟶ D` that is
 bijective on every fibre over the image of `f`. -/
 noncomputable def pullbackIsoOfBijective (g : A ⟶ D)
@@ -88,6 +110,50 @@ theorem fiberMap_pullbackIsoOfBijective_hom (g : A ⟶ D)
   rw [pullbackIsoOfBijective_hom, fiberMap_pullbackMap]
 
 end PullbackIso
+
+section LineMap
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] {X : Type*}
+  [TopologicalSpace X] {A D : FiniteRankAtlas 𝕜 X}
+
+/-- The straight line from a bundle map `f` to a bundle map `g`, as a bundle map over
+`X × [0, 1]`. Its fibre map over `(x, t)` is `(1 - t) f_x + t g_x`. -/
+noncomputable def lineMapHom (f g : A ⟶ D) :
+    A.pullback (ContinuousMap.fst : C(X × unitInterval, X)) ⟶ D.pullback ContinuousMap.fst :=
+  AffineMap.lineMap (pullbackMap .fst f) (pullbackMap .fst g)
+    (⟨fun p ↦ algebraMap ℝ 𝕜 p.2, by fun_prop⟩ : C(X × unitInterval, 𝕜))
+
+/-- The fibre map of the straight line over `(x, t)` is the point at `t` of the straight line
+between the fibre maps over `x`. -/
+@[simp] theorem fiberMap_lineMapHom (f g : A ⟶ D) (x : X) (t : unitInterval) :
+    (lineMapHom f g).fiberMap (x, t) =
+      AffineMap.lineMap (f.fiberMap x) (g.fiberMap x) (algebraMap ℝ 𝕜 t) := by
+  simp only [lineMapHom, AffineMap.lineMap_apply_module', fiberMap_add, fiberMap_smul,
+    fiberMap_sub, fiberMap_pullbackMap]
+  -- The fibres of the pullbacks over `(x, t)` are literally those of `A` and `D` over `x`.
+  rfl
+
+/-- The straight line from `f` to `g` restricts to `f` at `0`. -/
+theorem fiberMap_lineMapHom_zero (f g : A ⟶ D) (x : X) :
+    (lineMapHom f g).fiberMap (x, 0) = f.fiberMap x := by
+  -- Applied by unification, since the fibre over `(x, 0)` is that over `x` by unfolding `pullback`.
+  have h : AffineMap.lineMap (f.fiberMap x) (g.fiberMap x)
+      (algebraMap ℝ 𝕜 ((0 : unitInterval) : ℝ)) = f.fiberMap x := by simp
+  exact (fiberMap_lineMapHom f g x 0).trans h
+
+/-- The straight line from `f` to `g` restricts to `g` at `1`. -/
+theorem fiberMap_lineMapHom_one (f g : A ⟶ D) (x : X) :
+    (lineMapHom f g).fiberMap (x, 1) = g.fiberMap x := by
+  -- Applied by unification, since the fibre over `(x, 1)` is that over `x` by unfolding `pullback`.
+  have h : AffineMap.lineMap (f.fiberMap x) (g.fiberMap x)
+      (algebraMap ℝ 𝕜 ((1 : unitInterval) : ℝ)) = g.fiberMap x := by simp
+  exact (fiberMap_lineMapHom f g x 1).trans h
+
+/-- The straight line from a bundle map to itself is constant. -/
+@[simp] theorem lineMapHom_self (f : A ⟶ D) : lineMapHom f f = pullbackMap .fst f :=
+  AffineMap.lineMap_same_apply _ _
+
+end LineMap
 
 end TauCeti.FiniteRankAtlas
 
@@ -159,6 +225,44 @@ theorem FiniteRankAtlasHomotopic.symm₂ {σ₀ σ₁ : A ≅ D}
       (τ.finiteRankAtlas_fiberMap_inv_hom_id_apply x v)).symm
   exact ⟨σ.symm, fun x ↦ ⟨key σ₀ x 0 (hσ x).1, key σ₁ x 1 (hσ x).2⟩⟩
 
+/-- Two isomorphisms are homotopic through isomorphisms when the straight line between them is
+bijective on every fibre. -/
+theorem FiniteRankAtlasHomotopic.of_bijective_lineMapHom [NormedAlgebra ℝ 𝕜] {σ₀ σ₁ : A ≅ D}
+    (h : ∀ w, Function.Bijective ((FiniteRankAtlas.lineMapHom σ₀.hom σ₁.hom).fiberMap w)) :
+    σ₀.FiniteRankAtlasHomotopic σ₁ :=
+  have := (FiniteRankAtlas.isIso_iff_bijective _).2 h
+  ⟨asIso (FiniteRankAtlas.lineMapHom σ₀.hom σ₁.hom), fun x ↦
+    ⟨FiniteRankAtlas.fiberMap_lineMapHom_zero σ₀.hom σ₁.hom x,
+      FiniteRankAtlas.fiberMap_lineMapHom_one σ₀.hom σ₁.hom x⟩⟩
+
+/-- A unipotent automorphism of a bundle is homotopic to the identity through automorphisms. -/
+theorem FiniteRankAtlasHomotopic.refl_of_isNilpotent_sub_one [NormedAlgebra ℝ 𝕜] {σ : A ≅ A}
+    (h : IsNilpotent (End.of σ.hom - 1)) : (Iso.refl A).FiniteRankAtlasHomotopic σ := by
+  refine .of_bijective_lineMapHom <| (FiniteRankAtlas.isIso_iff_bijective _).1 ?_
+  -- Over `X × [0, 1]`, the straight line is `1 + t N`, where `N` is the pullback of `σ - 1`.
+  let c : C(X × unitInterval, 𝕜) := ⟨fun p ↦ algebraMap ℝ 𝕜 p.2, by fun_prop⟩
+  let N := FiniteRankAtlas.pullbackEnd A (ContinuousMap.fst : C(X × unitInterval, X))
+    (.of σ.hom - 1)
+  have hN : IsNilpotent N := h.map _
+  -- Instance search does not find this inside `IsNilpotent.smul`.
+  have := IsScalarTower.right (R := C(X × unitInterval, 𝕜))
+    (A := End (A.pullback (ContinuousMap.fst : C(X × unitInterval, X))))
+  convert (isUnit_iff_isIso _).1 (hN.smul c).isUnit_one_add using 1
+  simp [FiniteRankAtlas.lineMapHom, AffineMap.lineMap_apply_module', add_comm, N, c]
+
+/-- A unipotent matrix `M` of endomorphisms of a bundle `A` gives an automorphism of a sum of copies
+of `A` that is homotopic to the identity through automorphisms. -/
+theorem FiniteRankAtlasHomotopic.exists_refl_of_isNilpotent_matrix_sub_one [NormedAlgebra ℝ 𝕜]
+    {J : Type*} [Fintype J] [DecidableEq J] {b : Limits.Bicone fun _ : J ↦ A} (hb : b.IsBilimit)
+    {M : Matrix J J (End A)} (hM : IsNilpotent (M - 1)) :
+    ∃ σ : b.pt ≅ b.pt, σ.hom = (hb.endRingEquivMatrix.symm M).asHom ∧
+      (Iso.refl b.pt).FiniteRankAtlasHomotopic σ := by
+  have hN : IsNilpotent (hb.endRingEquivMatrix.symm M - 1) := by
+    simpa using hM.map hb.endRingEquivMatrix.symm
+  have := (isUnit_iff_isIso _).1 (sub_add_cancel (hb.endRingEquivMatrix.symm M) 1 ▸
+    hN.isUnit_add_one)
+  exact ⟨asIso (hb.endRingEquivMatrix.symm M).asHom, rfl, .refl_of_isNilpotent_sub_one hN⟩
+
 end CategoryTheory.Iso
 
 open unitInterval
@@ -180,8 +284,10 @@ theorem _root_.CategoryTheory.Iso.FiniteRankAtlasHomotopic.sliceIso
   -- Pulling back along `x ↦ (x, t)` and then along `fst` is literally pulling back along `id`, so
   -- `H` is also an isomorphism between the pullbacks of `E` and `F` to `X × [0, 1]`.
   refine ⟨H, fun x ↦ ⟨?_, ?_⟩⟩
-  · exact (hH x).1.trans ((fiberMap_pullbackMap _ φ.hom x).trans (fiberMap_sliceIso_hom φ t x).symm)
-  · exact (hH x).2.trans ((fiberMap_pullbackMap _ ψ.hom x).trans (fiberMap_sliceIso_hom ψ t x).symm)
+  · rw [sliceIso_hom, fiberMap_sliceHom]
+    exact (hH x).1.trans (fiberMap_pullbackMap _ φ.hom x)
+  · rw [sliceIso_hom, fiberMap_sliceHom]
+    exact (hH x).2.trans (fiberMap_pullbackMap _ ψ.hom x)
 
 /-- Let `φ` be an isomorphism over `X × T` between the pullbacks of two bundles `E` and `F` over
 `X`, and let `b : Z → X`. Its pullbacks along `(b, c₀)` and `(b, c₁)`, two isomorphisms
@@ -316,5 +422,22 @@ theorem essSurj_pullbackFunctor_fst {T : Type*} [TopologicalSpace T] [Contractib
   rw [← ContinuousMap.HomotopyEquiv.prodContractible_toFun]
   exact essSurj_pullbackFunctor_of_homotopic_id
     (ContinuousMap.HomotopyEquiv.prodContractible X T).left_inv
+
+omit [CompleteSpace 𝕜] in
+/-- **Bundles over a contractible space are trivial.** Over a contractible paracompact R₁ space,
+every bundle atlas is isomorphic to the trivial atlas of its rank. -/
+theorem nonempty_iso_trivial_of_contractibleSpace {X : Type*} [TopologicalSpace X] [R1Space X]
+    [ParacompactSpace X] [ContractibleSpace X] (A : FiniteRankAtlas 𝕜 X) :
+    Nonempty (A ≅ trivial 𝕜 X A.rank) := by
+  have : CompleteSpace 𝕜 := NormedAlgebra.Real.completeSpace 𝕜
+  obtain ⟨x₀, h⟩ := id_nullhomotopic X
+  obtain ⟨e⟩ := A.nonempty_pullback_iso_pullback_of_homotopic h
+  -- The constant map factors through a point, over which every atlas is trivial, and a trivial
+  -- atlas pulls back literally to a trivial atlas (`pullback_trivial`).
+  let c : C(X, Unit) := .const X ()
+  let a : A.pullback (.const X x₀) ≅ trivial 𝕜 X (.const X (A.rank x₀)) :=
+    (pullbackFunctor 𝕜 c).mapIso (isoTrivialOfSubsingleton (A.pullback (.const Unit x₀)))
+  rw [A.rank.eq_const x₀]
+  exact ⟨(pullbackIdIso A).symm ≪≫ e ≪≫ a⟩
 
 end TauCeti.FiniteRankAtlas

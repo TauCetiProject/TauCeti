@@ -17,6 +17,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import Mathlib.Algebra.CharP.Basic
 import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.Data.Nat.Prime.Int
+import TauCeti.Data.Finset.Card
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Periodic
 
@@ -266,6 +267,12 @@ include T in
 /-- A Frobenius cycle has at least two letters, since its length is even and nonzero. -/
 theorem two_le_numLetters : 2 ≤ N :=
   Nat.one_lt_of_ne_zero_of_even T.neZero.ne T.even
+
+/-- Half the letters of a Frobenius cycle are even: adding `1` swaps the even and odd letters. -/
+theorem two_mul_card_filter_isEven [NeZero N] :
+    2 * (Finset.univ.filter fun s : ZMod N ↦ T.isEven s = true).card = N := by
+  simpa only [ZMod.card] using
+    TauCeti.two_mul_card_filter_eq_true T.isEven (Equiv.addRight 1) T.isEven_add_one
 
 /-- The parity of every letter is determined by the parity of the letter `0`. The two cycles may
 have different target rings. -/

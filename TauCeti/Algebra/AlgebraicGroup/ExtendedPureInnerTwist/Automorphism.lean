@@ -68,7 +68,7 @@ theorem smul_mapOver_breveIso (g : GaloisPoints E H (Breve E)) :
     MaxUnramifiedCompletion.frobenius E • mapOver P.breveIso.hom g =
       mapOver P.breveIso.hom
         (P.brevePoint * MaxUnramifiedCompletion.frobenius E • g * P.brevePoint⁻¹) :=
-  smul_mapOver_hom_of_scalarConj_eq P.scalarConj_breveIso g
+  smul_mapOver_of_scalarConj_eq P.scalarConj_breveIso g
 
 /-- **The rational points of `G'` are the `σ`-centralizer of `b`.** For an extended pure inner twist
 `(G', ψ, b)` of `G`, the isomorphism `ψ⁻¹` identifies `G'(E)` with the group
@@ -110,6 +110,15 @@ theorem coe_autTwistedCentralizerEquiv_apply (e : Aut P) :
       (equiv E H (Breve E)).symm (Hom.point e.asIso.hom) :=
   (MonoidHom.TwistedConjGroupoid.coe_fixedSubgroupMulEquivAut_symm_apply _ _).trans
     (conjugator_toKottwitzGroupoid_map _)
+
+/-- The automorphism corresponding to an element `g` of `J_b(E)` has the point `g`. -/
+@[simp]
+theorem point_autTwistedCentralizerEquiv_symm
+    (g : AlgHom.twistedCentralizer (MaxUnramifiedCompletion.frobenius E : Breve E →ₐ[E] Breve E)
+      ((equiv E H (Breve E)).symm P.brevePoint)) :
+    Hom.point (P.autTwistedCentralizerEquiv.symm g).asIso.hom = equiv E H (Breve E) g := by
+  obtain ⟨e, rfl⟩ := P.autTwistedCentralizerEquiv.surjective g
+  rw [MulEquiv.symm_apply_apply, coe_autTwistedCentralizerEquiv_apply, MulEquiv.apply_symm_apply]
 
 /-- The automorphism group of an extended pure inner twist `(G', ψ, b)` is the group `G'(E)`: the
 automorphism `(f, g)` corresponds to `ψ(g)`. -/

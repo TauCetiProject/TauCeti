@@ -26,8 +26,6 @@ considered, and `L` need not be algebraic over `k`.
 
 ## Main results
 
-* `TauCeti.GaloisPoints.smul_mapOver_hom_of_scalarConj_eq`: the action of `σ` on `G'(L)` in terms of
-  `G(L)`.
 * `TauCeti.GaloisPoints.mem_twistedCentralizer_iff_smul_mapOver_eq`: a point `g` lies in the twisted
   centralizer of `b` exactly when `ψ(g)` is fixed by `σ`.
 
@@ -48,12 +46,6 @@ variable {k L : Type u} [CommRing k] [CommRing L] [Algebra k L] {σ : L ≃ₐ[k
   {G H : _root_.CommHopfAlgCat.{u} k} {ψ : baseChange (K := L) G ≅ baseChange (K := L) H}
   {b : GaloisPoints k H L}
 
-/-- If `σ(ψ) = ψ ∘ Ad(b)`, then `σ(ψ(g)) = ψ(b σ(g) b⁻¹)`. -/
-theorem smul_mapOver_hom_of_scalarConj_eq
-    (hψ : ψ.hom.hom.scalarConj σ = (ψ.hom ≫ (conjIso b).hom).hom) (g : GaloisPoints k H L) :
-    σ • mapOver ψ.hom g = mapOver ψ.hom (b * σ • g * b⁻¹) := by
-  rw [smul_mapOver, hψ, _root_.CommHopfAlgCat.ofHom_hom, mapOver_comp, mapOver_conjIso_hom]
-
 /-- If `σ(ψ) = ψ ∘ Ad(b)`, a point `g` lies in the twisted centralizer of `b` exactly when `ψ(g)` is
 fixed by `σ`. -/
 theorem mem_twistedCentralizer_iff_smul_mapOver_eq
@@ -65,7 +57,7 @@ theorem mem_twistedCentralizer_iff_smul_mapOver_eq
   have hinj : Function.Injective (mapOver ψ.hom) :=
     Function.LeftInverse.injective (mapOver_inv_mapOver_hom ψ)
   rw [AlgHom.mem_twistedCentralizer_iff, h, ← map_mul, ← map_mul, EmbeddingLike.apply_eq_iff_eq,
-    smul_mapOver_hom_of_scalarConj_eq hψ, hinj.eq_iff, mul_inv_eq_iff_eq_mul, eq_comm]
+    smul_mapOver_of_scalarConj_eq hψ, hinj.eq_iff, mul_inv_eq_iff_eq_mul, eq_comm]
 
 variable [FaithfulSMul k L]
 

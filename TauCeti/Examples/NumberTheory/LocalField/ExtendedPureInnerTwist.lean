@@ -31,11 +31,11 @@ example (u : Eˣ) : Nonempty (ExtendedPureInnerTwist.ofIsCocomm (E := E) (H := .
         ExtendedPureInnerTwist.trivial) ↔ valuation E u = 1 := by
   -- The class of the twist is the class of `u` in `B(𝔾ₘ)`.
   have hmk : (GaloisPoints.equiv E E[T;T⁻¹] (Breve E)).symm
-      (GaloisPoints.extendScalars E (Unramified E) (Breve E) (CommHopfAlgCat.of E E[T;T⁻¹])
+      (GaloisPoints.mapValue _ (IsScalarTower.toAlgHom E (Unramified E) (Breve E))
         (GaloisPoints.ofRational E _ (Unramified E) (MultiplicativeGroup.pointsMulEquiv.symm u))) =
       (MultiplicativeGroup.pointsMulEquiv (R := E)).symm
         (Units.map (algebraMap E (Breve E) : E →* Breve E) u) := by
-    rw [GaloisPoints.extendScalars_ofRational, GaloisPoints.ofRational_apply,
+    rw [GaloisPoints.mapValue_ofRational, GaloisPoints.ofRational_apply,
       MulEquiv.symm_apply_apply]
     exact MultiplicativeGroup.mapValue_pointsMulEquiv_symm_apply (Algebra.ofId E (Breve E)) u
   rw [ExtendedPureInnerTwist.nonempty_iso_trivial_iff,

@@ -8,8 +8,8 @@ module
 public import TauCeti.RingTheory.FormalGroup.CoordinateChange.Lazard
 public import TauCeti.RingTheory.FormalGroup.LazardRing.Localization
 public import TauCeti.RingTheory.FormalGroup.Typical
-public import TauCeti.RingTheory.GradedAlgebra.Localization
 import TauCeti.RingTheory.GradedAlgebra.Basic
+import TauCeti.RingTheory.GradedAlgebra.Localization
 
 /-!
 # Quillen's `p`-typicalization idempotent on the localized Lazard ring
@@ -338,13 +338,8 @@ include halg
 `ℕ`-grading `ℬ` on `S`. -/
 theorem typicalIdempotent_mem_graded {k : ℕ} {b : S} (hb : b ∈ ℬ k) :
     typicalIdempotent p S b ∈ ℬ k := by
-  let f : grading →+*ᵍ ℬ := ⟨algebraMap LazardRing S, fun hx ↦ halg hx⟩
-  have halg_inst : f.toRingHom.toAlgebra = ‹Algebra LazardRing S› :=
-    Algebra.algebra_ext _ _ fun _ ↦ rfl
-  have hloc : letI := f.toRingHom.toAlgebra; IsLocalization (coprimeSubmonoid p) S :=
-    halg_inst.symm ▸ ‹IsLocalization (coprimeSubmonoid p) S›
-  obtain ⟨a, ha, m, hbm⟩ := f.exists_mem_mul_eq_of_isLocalization hloc
-    (fun _ hm ↦ coprimeSubmonoid_subset_grading_zero p hm) hb
+  obtain ⟨a, ha, m, hbm⟩ := TauCeti.IsLocalization.exists_mem_mul_eq grading ℬ (coprimeSubmonoid p)
+    halg (fun _ hm ↦ coprimeSubmonoid_subset_grading_zero p hm) hb
   have hm_fix : typicalIdempotent p S (algebraMap LazardRing S m) = algebraMap LazardRing S m := by
     obtain ⟨n, _, _, hn⟩ := mem_coprimeSubmonoid_iff.mp m.property
     rw [← hn, map_natCast, map_natCast]

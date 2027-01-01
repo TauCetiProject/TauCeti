@@ -56,23 +56,6 @@ universe u
 
 open GaloisPoints MaxUnramifiedCompletion
 
-section Points
-
-/- The relation of an isomorphism in terms of the convolution group of points. It is stated over
-arbitrary rings `k` and `L`, because over `Breve E` itself unification does not identify the several
-paths to the ring structure. -/
-
-private theorem equiv_symm_eq_iff {k L H : Type*} [CommRing k] [CommRing L] [Algebra k L]
-    [Semiring H] [HopfAlgebra k H] {σ : L ≃ₐ[k] L} {a b g : GaloisPoints k H L} :
-    (equiv k H L).symm g * (equiv k H L).symm a *
-        (AlgHom.mapValue (σ : L →ₐ[k] L) ((equiv k H L).symm g))⁻¹ = (equiv k H L).symm b ↔
-      b = g * a * (σ • g)⁻¹ := by
-  have h : AlgHom.mapValue (σ : L →ₐ[k] L) ((equiv k H L).symm g) =
-      (equiv k H L).symm (σ • g) := (equiv_symm_smul σ g).symm
-  rw [h, ← map_inv, ← map_mul, ← map_mul, EmbeddingLike.apply_eq_iff_eq, eq_comm]
-
-end Points
-
 variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {H : _root_.CommHopfAlgCat.{u} E}
   {P Q : ExtendedPureInnerTwist H}
@@ -101,8 +84,9 @@ of `b`. -/
 @[simp]
 theorem kottwitzClass_ofIsCocomm [Coalgebra.IsCocomm E H] (b : GaloisPoints E H (Unramified E)) :
     (ofIsCocomm b).kottwitzClass =
-      .mk _ ((equiv E H (Breve E)).symm (extendScalars E (Unramified E) (Breve E) H b)) := by
-  rw [kottwitzClass_def, brevePoint_def, ofIsCocomm_point]
+      .mk _ ((equiv E H (Breve E)).symm
+        (mapValue H (IsScalarTower.toAlgHom E (Unramified E) (Breve E)) b)) := by
+  rw [kottwitzClass_def, brevePoint_ofIsCocomm]
 
 /-- The functor from the groupoid of extended pure inner twists of `G` to the groupoid of
 representatives of `B(G)`. It sends `(G', ψ, b)` to `b` and an isomorphism `(f, g)` to `g`. -/
@@ -111,7 +95,7 @@ representatives of `B(G)`. It sends `(G', ψ, b)` to `b` and an isomorphism `(f,
     ExtendedPureInnerTwist H ⥤ KottwitzGroupoid E H where
   obj P := objEquiv _ ((equiv E H (Breve E)).symm P.brevePoint)
   map a := homMk ((equiv E H (Breve E)).symm (Hom.point a))
-    (by exact equiv_symm_eq_iff.mpr (Hom.brevePoint_eq a))
+    (by exact equiv_symm_mul_mul_mapValue_inv_eq_iff.mpr (Hom.brevePoint_eq a))
   map_id P := by
     ext1
     rw [conjugator_homMk, id_point, map_one, conjugator_id]
@@ -136,7 +120,7 @@ twists `(G'₁, ψ₁, b₁) ≅ (G'₂, ψ₂, b₂)` are the `g ∈ G(Breve E)
 noncomputable def fullyFaithfulToKottwitzGroupoid :
     (toKottwitzGroupoid (H := H)).FullyFaithful where
   preimage {P Q} a := homOfPoint (equiv E H (Breve E) (conjugator a)) <|
-    equiv_symm_eq_iff.mp <| by
+    equiv_symm_mul_mul_mapValue_inv_eq_iff.mp <| by
       rw [MulEquiv.symm_apply_apply]
       simpa using conjugator_mul_mul_inv a
   map_preimage a := by

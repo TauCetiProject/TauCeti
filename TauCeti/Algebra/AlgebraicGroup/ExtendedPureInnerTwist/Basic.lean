@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ExtendScalars
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.BasicClass
+public import TauCeti.Algebra.Group.Action.TwistedConj
 
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.AutomorphismDescent
 
@@ -78,29 +79,6 @@ universe u
 
 open TauCeti.CommHopfAlgCat GaloisPoints MaxUnramifiedCompletion
 
-section Points
-
-/- These identities are stated over arbitrary rings `k` and `L`. Over `Breve E` itself, unification
-does not identify the several paths to the ring structure. -/
-
-variable {k L H : Type*} [CommRing k] [CommRing L] [Algebra k L] [Semiring H] [HopfAlgebra k H]
-  (σ : L ≃ₐ[k] L) {a b c g h : GaloisPoints k H L}
-
-private theorem eq_one_mul_mul_inv (b : GaloisPoints k H L) : b = 1 * b * (σ • 1)⁻¹ := by
-  rw [smul_one, inv_one, one_mul, mul_one]
-
-private theorem eq_mul_mul_mul_inv (hb : b = g * a * (σ • g)⁻¹) (hc : c = h * b * (σ • h)⁻¹) :
-    c = h * g * a * (σ • (h * g))⁻¹ := by
-  rw [hc, hb, smul_mul', mul_inv_rev]
-  simp only [mul_assoc]
-
-private theorem eq_inv_mul_mul_inv (hb : b = g * a * (σ • g)⁻¹) :
-    a = g⁻¹ * b * (σ • g⁻¹)⁻¹ := by
-  rw [hb, smul_inv']
-  group
-
-end Points
-
 variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
 
@@ -117,8 +95,8 @@ structure ExtendedPureInnerTwist (H : _root_.CommHopfAlgCat.{u} E) where
   point : GaloisPoints E H (Unramified E)
   /-- The class of `b` in `B(G)` is basic. -/
   isBasic : KottwitzSet.IsBasic
-    (.mk _ ((equiv E H (Breve E)).symm (extendScalars E (Unramified E) (Breve E) H point)) :
-      KottwitzSet E H)
+    (.mk _ ((equiv E H (Breve E)).symm
+      (mapValue H (IsScalarTower.toAlgHom E (Unramified E) (Breve E)) point)) : KottwitzSet E H)
   /-- The relation `σ(ψ) = ψ ∘ Ad(b)`. -/
   scalarConj_iso :
     iso.hom.hom.scalarConj (unramifiedFrobenius E) = (iso.hom ≫ (conjIso point).hom).hom
@@ -129,7 +107,7 @@ variable {H : _root_.CommHopfAlgCat.{u} E}
 
 /-- The point `b` of an extended pure inner twist `(G', ψ, b)`, as a point of `G(Breve E)`. -/
 noncomputable def brevePoint (P : ExtendedPureInnerTwist H) : GaloisPoints E H (Breve E) :=
-  extendScalars E (Unramified E) (Breve E) H P.point
+  mapValue H (IsScalarTower.toAlgHom E (Unramified E) (Breve E)) P.point
 
 /-- The coordinate map of the isomorphism `ψ` of an extended pure inner twist `(G', ψ, b)`, extended
 to `Breve E`. -/
@@ -139,7 +117,7 @@ noncomputable def breveIso (P : ExtendedPureInnerTwist H) :
 
 /-- The point of `G(Breve E)` is the image of the point of `G(E^{ur})`. -/
 theorem brevePoint_def (P : ExtendedPureInnerTwist H) :
-    P.brevePoint = extendScalars E (Unramified E) (Breve E) H P.point :=
+    P.brevePoint = mapValue H (IsScalarTower.toAlgHom E (Unramified E) (Breve E)) P.point :=
   (rfl)
 
 /-- The isomorphism over `Breve E` is the extension of the isomorphism over `E^{ur}`. -/
@@ -186,6 +164,8 @@ theorem Hom.ext_point {a b : Hom P Q} (h : a.point = b.point) : a = b := by
   cases hiso
   rfl
 
+-- The arguments of the identities for twisted conjugation are explicit here and below, because over
+-- `Breve E` unification does not identify the several paths to the ring structure.
 /-- The identity is `(id, 1)`, and the composite of `(f, g)` and `(f', g')` is `(f' ∘ f, g' g)`. -/
 noncomputable instance : CategoryStruct (ExtendedPureInnerTwist H) where
   Hom := Hom
@@ -193,15 +173,19 @@ noncomputable instance : CategoryStruct (ExtendedPureInnerTwist H) where
     { iso := Iso.refl _
       point := 1
       baseChangeMap_comp := by
-        rw [Iso.refl_hom, ← baseChangeFunctor_map, CategoryTheory.Functor.map_id, conjIso_one]
-        exact (Category.id_comp _).trans (Category.comp_id _).symm
-      brevePoint_eq := by exact eq_one_mul_mul_inv _ _ }
-  comp a b :=
+        rw [Iso.refl_hom, baseChangeMap_id, conjIso_one, Iso.refl_hom, Category.id_comp,
+          Category.comp_id]
+      brevePoint_eq := by
+        exact (one_mul_mul_smul_one_inv (MaxUnramifiedCompletion.frobenius E) P.brevePoint).symm }
+  comp {P _ _} a b :=
     { iso := b.iso ≪≫ a.iso
       point := b.point * a.point
       baseChangeMap_comp :=
         baseChangeMap_comp_comp_eq_comp_conjIso_mul a.baseChangeMap_comp b.baseChangeMap_comp
-      brevePoint_eq := by exact eq_mul_mul_mul_inv _ a.brevePoint_eq b.brevePoint_eq }
+      brevePoint_eq := by
+        rw [b.brevePoint_eq, a.brevePoint_eq]
+        exact (mul_mul_smul_mul_inv (MaxUnramifiedCompletion.frobenius E) b.point a.point
+          P.brevePoint).symm }
 
 /-- An isomorphism `(f, g)` of extended pure inner twists is determined by the point `g`. -/
 @[ext]
@@ -275,7 +259,10 @@ theorem existsUnique_hom_point_eq (g : GaloisPoints E H (Breve E))
 
 /-- Every morphism of extended pure inner twists is invertible, with inverse `(f⁻¹, g⁻¹)`. -/
 noncomputable instance : Groupoid (ExtendedPureInnerTwist H) where
-  inv {P Q} a := homOfPoint (Hom.point a)⁻¹ (by exact eq_inv_mul_mul_inv _ (Hom.brevePoint_eq a))
+  inv {P Q} a := homOfPoint (Hom.point a)⁻¹ <| by
+    rw [Hom.brevePoint_eq a]
+    exact (inv_mul_mul_mul_smul_inv_inv (MaxUnramifiedCompletion.frobenius E) (Hom.point a)
+      P.brevePoint).symm
   inv_comp a := hom_ext (by rw [comp_point, homOfPoint_point, id_point, mul_inv_cancel])
   comp_inv a := hom_ext (by rw [comp_point, homOfPoint_point, id_point, inv_mul_cancel])
 
@@ -310,6 +297,12 @@ noncomputable instance : Inhabited (ExtendedPureInnerTwist H) := ⟨trivial⟩
 theorem brevePoint_trivial : (trivial : ExtendedPureInnerTwist H).brevePoint = 1 := by
   rw [brevePoint_def, trivial_point, map_one]
 
+/-- The isomorphism over `Breve E` of the trivial extended pure inner twist is the identity. -/
+@[simp]
+theorem breveIso_trivial : (trivial : ExtendedPureInnerTwist H).breveIso = Iso.refl _ := by
+  rw [breveIso_def, trivial_iso]
+  exact extendScalarsIso_refl _
+
 /-- For a commutative affine group `G`, every point `b` of `G(E^{ur})` gives an extended pure inner
 twist `(G, id, b)`, whose underlying group is `G` itself. -/
 -- Exposed because the types of the other components depend on the component `form`.
@@ -321,6 +314,22 @@ noncomputable def ofIsCocomm [Coalgebra.IsCocomm E H] (b : GaloisPoints E H (Unr
   point := b
   isBasic := KottwitzSet.isBasic_of_isCocomm _
   scalarConj_iso := by exact scalarConj_refl_hom_of_conjIso_eq_refl (conjIso_of_isCocomm _)
+
+/-- The point of `G(Breve E)` of the extended pure inner twist `(G, id, b)` of a commutative group
+is the image of `b`. -/
+@[simp]
+theorem brevePoint_ofIsCocomm [Coalgebra.IsCocomm E H] (b : GaloisPoints E H (Unramified E)) :
+    (ofIsCocomm b).brevePoint =
+      mapValue H (IsScalarTower.toAlgHom E (Unramified E) (Breve E)) b := by
+  rw [brevePoint_def, ofIsCocomm_point]
+
+/-- The isomorphism over `Breve E` of the extended pure inner twist `(G, id, b)` of a commutative
+group is the identity. -/
+@[simp]
+theorem breveIso_ofIsCocomm [Coalgebra.IsCocomm E H] (b : GaloisPoints E H (Unramified E)) :
+    (ofIsCocomm b).breveIso = Iso.refl _ := by
+  rw [breveIso_def, ofIsCocomm_iso]
+  exact extendScalarsIso_refl _
 
 end ExtendedPureInnerTwist
 

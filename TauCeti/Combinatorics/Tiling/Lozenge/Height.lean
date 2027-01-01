@@ -53,7 +53,8 @@ is a bijection from the height functions vanishing at `0` onto the plane tilings
   `TauCeti.vadd_tilingOfHeight_of_forall`: if `H(u + w) = H(u) + c` for all `u`, the tiling of `H`
   is invariant under the translation by `w`.
 * `TauCeti.IsHeightFunction.sub_le_max`, `TauCeti.IsTiling.tilingHeight_sub_le_max`: the Lipschitz
-  bound `H(u + (a, b)) − H(u) ≤ max(a, b, 0)`.
+  bound `H(u + (a, b)) − H(u) ≤ max(a, b, 0)`; `TauCeti.IsHeightFunction.le_add_max` is its form
+  for two vertices.
 * `TauCeti.IsTiling.tilingHeight_rot`: `H_{ρM}(w) = H_M(ρ⁻¹ w) + w₁`; for height functions,
   `TauCeti.IsHeightFunction.comp_latticeRot_symm_add_fst` and
   `TauCeti.tilingOfHeight_comp_latticeRot_symm_add_fst`.
@@ -272,6 +273,17 @@ theorem TriFace.existsUnique_mem_tilingOfHeight_edges (f : TriFace)
   · exact ⟨0, by simp; omega, fun k hk => huniq 0 (by simp; omega) k hk⟩
   · omega
 
+/-- Adding a constant to a height function gives a height function. -/
+theorem IsHeightFunction.add_const (hH : IsHeightFunction H) (a : ℤ) :
+    IsHeightFunction fun v => H v + a :=
+  isHeightFunction_def.2 fun e => by simpa using hH e
+
+/-- Adding a constant to a height function does not change its tiling. -/
+@[simp] theorem tilingOfHeight_add_const (H : ℤ × ℤ → ℤ) (a : ℤ) :
+    tilingOfHeight (fun v => H v + a) = tilingOfHeight H := by
+  ext e
+  simp
+
 namespace IsHeightFunction
 
 /-- **The tiling of a height function is a plane tiling**: round every face exactly one edge has
@@ -402,6 +414,12 @@ theorem sub_le_max (u : ℤ × ℤ) (a b : ℤ) : H (u + (a, b)) - H u ≤ max a
       u + m.toNat • latticeDir 2 := by
     ext <;> simp <;> omega
   rw [hv] at h2
+  omega
+
+/-- **The Lipschitz bound** for height functions, between any two vertices `u` and `v`. -/
+theorem le_add_max (u v : ℤ × ℤ) : H v ≤ H u + max (v.1 - u.1) (max (v.2 - u.2) 0) := by
+  have := hH.sub_le_max u (v.1 - u.1) (v.2 - u.2)
+  rw [← Prod.mk_sub_mk, add_sub_cancel, Prod.mk.eta] at this
   omega
 
 end IsHeightFunction

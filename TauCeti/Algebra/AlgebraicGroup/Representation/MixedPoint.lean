@@ -57,8 +57,13 @@ finite type.
 * `TauCeti.HopfAlgebra.isMixedPoint_of_pow_eq_one`, `TauCeti.HopfAlgebra.isMixedPoint_inv_iff`,
   `TauCeti.HopfAlgebra.IsMixedPoint.zpow`, `TauCeti.HopfAlgebra.isMixedPoint_conj_iff`: points of
   finite order, inverses, powers and conjugates.
+* `TauCeti.HopfAlgebra.IsMixedPoint.mul_of_commute`: products of commuting points.
+* `TauCeti.Comodule.weightMultiset_endOfPoint_of_pow_eq_one`: all weights of a point of finite order
+  are zero.
 * `TauCeti.HopfAlgebra.isMixedPoint_pow_iff`: `g ^ n` is mixed relative to `q ^ n` exactly when `g`
   is mixed relative to `q`.
+* `TauCeti.HopfAlgebra.IsMixedPoint.of_pow_left`: a point that is mixed relative to `q ^ n`, for
+  `n ≠ 0` and `0 ≤ q`, is mixed relative to `q`.
 * `TauCeti.HopfAlgebra.isMixedPoint_iff_isMixed_endOfPoint_of_isFaithful`: the condition can be
   tested in one faithful representation.
 * `TauCeti.IsGradedPure.isMixedPoint_of_isFaithful`,
@@ -221,6 +226,20 @@ theorem weightMultiset_endOfPoint_baseChangePointsMulEquiv {F : Type*} [Field F]
       weightMultiset q (endOfPoint M g.ofConv) := by
   rw [AlgHom.baseChangePointsMulEquiv_apply_ofConv, weightMultiset_endOfPoint_liftEquiv]
 
+/-- A point of finite order acts on every comodule by an endomorphism pure of weight `0`, relative
+to every `q > 1`. -/
+theorem isPure_endOfPoint_of_pow_eq_one {g : WithConv (H →ₐ[k] K)} (hq : 1 < q) {n : ℕ} (hn : n ≠ 0)
+    (hg : g ^ n = 1) : IsPure q 0 (endOfPoint M g.ofConv) :=
+  isPure_zero_of_pow_eq_one hq hn (by
+    rw [← pointsRepresentation_apply, ← map_pow, hg, map_one])
+
+/-- All weights of a point of finite order are `0`, relative to every real number `q`. -/
+theorem weightMultiset_endOfPoint_of_pow_eq_one {g : WithConv (H →ₐ[k] K)} {n : ℕ} (hn : n ≠ 0)
+    (hg : g ^ n = 1) :
+    weightMultiset q (endOfPoint M g.ofConv) = Multiset.replicate (Module.finrank k M) 0 := by
+  rw [weightMultiset_of_pow_eq_one hn (by
+    rw [← pointsRepresentation_apply, ← map_pow, hg, map_one]), Module.finrank_baseChange]
+
 end Bialgebra
 
 section Hopf
@@ -319,11 +338,10 @@ theorem IsMixedPoint.one_lt (hg : IsMixedPoint q g) : 1 < q := by
   exact (hg k).one_lt
 
 /-- A point of finite order is mixed relative to every `q > 1`. All its weights are `0`, by
-`TauCeti.isPure_zero_of_pow_eq_one`. -/
+`TauCeti.Comodule.weightMultiset_endOfPoint_of_pow_eq_one`. -/
 theorem isMixedPoint_of_pow_eq_one (hq : 1 < q) {n : ℕ} (hn : n ≠ 0) (hg : g ^ n = 1) :
-    IsMixedPoint q g := fun M _ _ _ _ ↦
-  (isPure_zero_of_pow_eq_one hq hn (by
-    rw [← Comodule.endOfPoint_pow, hg, Comodule.endOfPoint_convOne, Module.End.one_eq_id])).isMixed
+    IsMixedPoint q g := fun _ _ _ _ _ ↦
+  (Comodule.isPure_endOfPoint_of_pow_eq_one hq hn hg).isMixed
 
 /-- The identity point is mixed exactly relative to the real numbers `q > 1`. -/
 @[simp]
@@ -353,12 +371,25 @@ theorem IsMixedPoint.zpow (hg : IsMixedPoint q g) (n : ℤ) : IsMixedPoint q (g 
   | ofNat n => simpa using hg.pow n
   | negSucc n => simpa using (hg.pow (n + 1)).inv
 
+/-- The product of two commuting mixed points is mixed. -/
+theorem IsMixedPoint.mul_of_commute {g' : WithConv (H →ₐ[k] K)} (hg : IsMixedPoint q g)
+    (hg' : IsMixedPoint q g') (h : Commute g g') : IsMixedPoint q (g * g') :=
+  fun M _ _ _ _ ↦ by
+    rw [Comodule.endOfPoint_convMul, ← Module.End.mul_eq_comp]
+    exact (hg M).mul_of_commute (hg' M) (by simpa using h.map (Comodule.pointsRepresentation M))
+
 /-- For `n ≠ 0` and `q ≥ 0`, the power `g ^ n` is mixed relative to `q ^ n` exactly when `g` is
 mixed relative to `q`. For a Frobenius element this is the passage to the extension of degree `n`
 of the residue field. -/
 theorem isMixedPoint_pow_iff {n : ℕ} (hn : n ≠ 0) (hq : 0 ≤ q) :
     IsMixedPoint (q ^ n) (g ^ n) ↔ IsMixedPoint q g := by
   simp only [isMixedPoint_def, Comodule.endOfPoint_pow, isMixed_pow_iff hn hq]
+
+/-- A point that is mixed relative to a power `q ^ n`, with `n ≠ 0` and `0 ≤ q`, is mixed relative
+to `q`. -/
+theorem IsMixedPoint.of_pow_left {n : ℕ} (hn : n ≠ 0) (hq : 0 ≤ q) (h : IsMixedPoint (q ^ n) g) :
+    IsMixedPoint q g := fun M _ _ _ _ ↦
+  (h M).of_pow_left hn hq
 
 /-- Conjugation preserves and reflects mixed points. -/
 @[simp]

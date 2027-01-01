@@ -12,9 +12,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Eq
 /-!
 # Properness of projective orbits descends to larger subgroups
 
-Let `G` be an affine group of finite type over an algebraically closed field and let `P ⊆ Q` be
-closed subgroups. If a projective orbit scheme representing `G/P` is proper over the base field,
-then every projective orbit scheme representing `G/Q` is proper. The projection `G/P ⟶ G/Q` is
+Let `G` be an affine group of finite type over a field and let `P ⊆ Q` be closed subgroups. If a
+projective orbit scheme representing `G/P` is proper over the base field, then every projective
+orbit scheme representing `G/Q` is proper. The projection `G/P ⟶ G/Q` is
 induced by a surjective morphism of the representing orbit schemes
 (`CommHopfAlgCat.fppfHomogeneousQuotientSchemeMap`), so universal closedness descends, and the
 orbit scheme of `G/Q` is separated and of finite type as a subscheme of projective space.
@@ -47,7 +47,7 @@ namespace TauCeti.Comodule
 
 universe u
 
-variable {k : Type u} [Field k] [IsAlgClosed k] {H : _root_.CommHopfAlgCat.{u} k}
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H]
   {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
   {M' : Type u} [AddCommGroup M'] [Module k M'] [Comodule k H M'] [Module.Finite k M']
