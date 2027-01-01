@@ -20,14 +20,16 @@ Let `k` be a separably closed field, `X` a scheme over `k` and `X' = X ×_k T` i
 `k`-scheme `T`, with projection `g : X' ⟶ X`. The main case is `T = Spec L` for a field extension
 `L` of `k`, so that `X'` is the base change of `X` to `L`.
 
-* If `T` is connected, base change of finite étale schemes along `g` is fully faithful, because `g`
-  is open and geometrically connected.
+* If `T` is connected, base change of finite étale schemes along `g` is fully faithful
+  (`TauCeti.FiniteEtaleScheme.fullyFaithfulPullbackOfIsSepClosed`, in
+  `TauCeti.AlgebraicGeometry.FiniteEtale.GeometricallyConnected`). So it is an equivalence as soon
+  as it is essentially surjective.
 * If `X` is connected, `π₁(X', x) → π₁(X, y)` is surjective, for every `T`: the geometric point `x`
   of `X'` lifts to the base change of `X` to the field of `x`, whose fundamental group already maps
   onto that of `X`.
 * If every finite étale `X'`-scheme is the base change of a finite étale `X`-scheme, then
-  `π₁(X', x) → π₁(X, y)` is bijective, whether or not `X` is connected. In that case `T` is
-  connected, so that base change is an equivalence.
+  `π₁(X', x) → π₁(X, y)` is bijective, whether or not `X` is connected. In that case, if `X'` is
+  nonempty, `T` is connected, so that base change is an equivalence.
 
 No finiteness hypothesis on `X` is needed and the characteristic is arbitrary. If `X` is proper
 and `T = Spec L` for a separably closed extension field `L` of `k`, then every finite étale

@@ -91,9 +91,10 @@ noncomputable def fullyFaithfulPullbackOfIsProperOfFlat {f : X ⟶ Spec (.of R)}
     AlgebraicGeometry.bijOn_isClopen_preimage_of_isPullback (f := Y.obj.hom ≫ f)
       ((isPullback_pullbackFst i Y).flip.paste_horiz H.flip).flip ht
 
-/-- **Finite étale covers of a constant proper family.** Let `X` be proper over a field `k` and `R`
+/-- **Finite étale covers of a constant proper family.** Let `X₀` be proper over a field `k` and `R`
 a Noetherian henselian local `k`-algebra with a `k`-algebra map to `k`, that is, with residue field
-`k`. Every finite étale cover of `X ×_k R` is the base change of a finite étale cover of `X`. -/
+`k`. Let `X` be the base change `X₀ ×_k R`, with projection `q : X ⟶ X₀`. Every finite étale
+`X`-scheme is the base change along `q` of a finite étale `X₀`-scheme. -/
 theorem essSurj_pullback_of_henselianLocalRing {k : Type u} [Field k] [Algebra k R]
     (σ : R →ₐ[k] k) {p : X₀ ⟶ Spec (.of k)} [IsProper p] {q : X ⟶ X₀} {f : X ⟶ Spec (.of R)}
     (H : IsPullback q f p (Spec.algebraMap k R)) : (pullback q).EssSurj := by
