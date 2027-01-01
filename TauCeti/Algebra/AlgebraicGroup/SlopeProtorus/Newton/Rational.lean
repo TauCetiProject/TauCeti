@@ -63,6 +63,8 @@ The names are in the namespace `TauCeti.MaxUnramifiedCompletion`.
   of the class of `l(ϖ)`, for a uniformizer `ϖ` of `E`.
 * `KottwitzSet.IsNewtonRepresentative.isBasic_of_character_comp`: the class is basic if a
   representative factors through a central cocharacter.
+* `apply_val_eq_single_of_newtonHom_eq`: if `ν_b` is the base change of `ν`, the slope of `ν` on a
+  character over `E` is the normalized valuation of the value of the character at `b`.
 * `mapValue_mul_newtonCentralizerHom_mul_inv`: a conjugator from `ν_b` to `ν` carries the
   homomorphism `D → J_b` to `ν`.
 * `KottwitzSet.bijOn_mapDomain_centralizer`: the reduction to the centralizer of a representative.
@@ -149,6 +151,19 @@ theorem mem_centralizerPointsSubgroup_of_mul_mul_mapValue_inv_eq
     g ∈ BialgHom.centralizerPointsSubgroup ν (.of E (Breve E)) := by
   rw [BialgHom.mem_centralizerPointsSubgroup_iff_monoidAlgebraBaseChange_comp_eq, ← hb]
   exact newtonHom_comp_pointConjugationBialgEquiv_of_mul_mul_mapValue_inv_eq b hg
+
+/-- If the Newton morphism of `b` is the base change of `ν : D → G`, then the composite of a
+character `x` of `G` over `E` with `ν` is the character of `D` whose slope is the normalized
+valuation of `x(b)`. -/
+theorem apply_val_eq_single_of_newtonHom_eq
+    (hb : newtonHom b = ν.monoidAlgebraBaseChange (Breve E)) (x : GroupLike E H) :
+    ν x.val = MonoidAlgebra.single (ofAdd (((valuation
+      (Breve E)).normalizedValuation (x.characterValue (Breve E) b)).toAdd : ℚ)) 1 := by
+  have h := b.newtonHom_one_tmul_groupLike x
+  rw [hb, BialgHom.monoidAlgebraBaseChange_tmul, one_smul] at h
+  -- The coefficients of `ν x` lie in `E`, so its value can be computed over `Breve E`.
+  exact MonoidAlgebra.mapAlgHom_injective (f := Algebra.ofId E (Breve E))
+    (algebraMap E (Breve E)).injective (h.trans (by simp))
 
 end Newton
 

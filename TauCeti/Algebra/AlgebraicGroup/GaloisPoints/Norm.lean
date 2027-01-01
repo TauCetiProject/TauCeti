@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
+public import TauCeti.RingTheory.Norm.Units
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Group.Hom.Lift
@@ -41,6 +43,8 @@ multiplicative group and an extension of fields it is the norm `Lˣ → Kˣ`.
   isomorphisms of extensions, and invariance under `Gal(L/K)`.
 * `WithConv.galoisNorm_galoisNorm`: transitivity in a tower of domains.
 * `BialgHom.galoisNorm_mapDomain`: naturality in `T`.
+* `GroupLike.characterValue_galoisNorm`: the value of a character defined over `R` at the norm of a
+  point is the norm of its value.
 -/
 
 public section
@@ -218,6 +222,20 @@ theorem _root_.WithConv.galoisNorm_galoisNorm {M : Type*} [CommRing M] [IsDomain
   refine Finset.prod_congr rfl fun τ _ ↦ ?_
   rw [mapValue_mapValue]
   exact congrArg (mapValue · t) (AlgHom.ext fun x ↦ by simp)
+
+/-- **Characters commute with norms.** For a free extension `L / K` of domains with finite Galois
+group, for instance a finite Galois extension of fields, the value of a character `χ` defined over
+`R` at the norm of a point `t` is the norm of its value at `t`. -/
+@[simp]
+theorem _root_.GroupLike.characterValue_galoisNorm {H : Type*} [Semiring H] [HopfAlgebra R H]
+    [Coalgebra.IsCocomm R H] [IsDomain L] [Module.Free K L] (χ : GroupLike R H)
+    (t : WithConv (H →ₐ[R] L)) :
+    χ.characterValue K (galoisNorm K t) = Algebra.normUnits K (χ.characterValue L t) := by
+  refine Units.ext (FaithfulSMul.algebraMap_injective K L ?_)
+  have h := congrArg (fun s ↦ (χ.characterValue L s : L)) (mapValue_galoisNorm K t)
+  simp only [map_prod, Units.coe_prod, GroupLike.characterValue_mapValue, Units.coe_map] at h
+  rw [Algebra.coe_normUnits, IsGaloisGroup.algebraMap_norm_eq_prod Gal(L/K)]
+  simpa using h
 
 end Domain
 
