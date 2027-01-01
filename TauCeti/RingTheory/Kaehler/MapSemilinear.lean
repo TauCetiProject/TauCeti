@@ -10,32 +10,40 @@ public import Mathlib.RingTheory.Kaehler.Basic
 import TauCeti.Algebra.Module.LinearMap.CompHom
 
 /-!
-# Semilinear functoriality of Kähler differentials along algebra homomorphisms
+# Semilinear functoriality of Kähler differentials along ring homomorphisms
 
-For an `R`-algebra homomorphism `f : A →ₐ[R] B`, the induced map on Kähler differentials sends
-`D x` to `D (f x)`. It is `R`-linear, since `f` fixes `R`, but it moves the `A`-action through
-`f` — it is `f`-**semilinear**, `mapSemilinear f (a • ω) = f a • mapSemilinear f ω` — so it is
-packaged as a semilinear map `Ω[A⁄R] →ₛₗ[f.toRingHom] Ω[B⁄R]`, following the precedent of
-`LinearMap.frobenius`. The motivating special case is an algebra *endomorphism*
-`f : S →ₐ[R] S` (for instance Frobenius), where this is the pullback of differentials along `f`
-and where the map need not be `S`-linear.
+For a commutative square of ring homomorphisms `f : R →+* R'` and `g : A →+* B` compatible with
+the algebra structures `R → A` and `R' → B` (i.e.
+`g.comp (algebraMap R A) = (algebraMap R' B).comp f`), the induced map on Kähler differentials
+sends `D x` to `D (g x)`. It is `g`-**semilinear**,
+`mapSemilinearOfRingHom f g hg (a • ω) = g a • mapSemilinearOfRingHom f g hg ω`, so it is
+packaged as a semilinear map `Ω[A⁄R] →ₛₗ[g] Ω[B⁄R']`, following the precedent of
+`LinearMap.frobenius`.
 
-Mathlib's `KaehlerDifferential.map` is functoriality for a *tower* `[Algebra A B]`
-`[IsScalarTower R A B]`, so it cannot state this map: for an arbitrary `f : A →ₐ[R] B` no
-`Algebra A B` instance exists, and for an endomorphism, installing one would clash with
-`Algebra.id`. The two structures induced by `f` do exist *locally*, however, and `mapSemilinear` is
-`KaehlerDifferential.map` under those local `letI` instances, repackaged with the `A`-action on
-the target unfolded into `f`-semilinearity — which is exactly the statement that survives
-outside the `letI` scope.
+Mathlib's `KaehlerDifferential.map` is functoriality for a commutative square of algebras
+requiring typeclass instances `[Algebra R R']`, `[Algebra A B]`, `[Algebra R B]`,
+`[IsScalarTower R A B]`, and `[IsScalarTower R R' B]`. For arbitrary ring homomorphisms `(f, g)`
+those instances need not exist, and for an endomorphism installing `Algebra A A` would clash with
+`Algebra.id`. The structures induced by `f` and `g` do exist *locally*, however, and
+`mapSemilinearOfRingHom` wraps `KaehlerDifferential.map` under those local `let` instances,
+repackaging the `A`-action on the target into `g`-semilinearity — the statement that survives
+outside the local scope.
+
+The fixed-base specialization `mapSemilinear f : Ω[A⁄R] →ₛₗ[f.toRingHom] Ω[B⁄R]` along an
+`R`-algebra homomorphism `f : A →ₐ[R] B` is defined directly as
+`mapSemilinearOfRingHom (RingHom.id R) f.toRingHom _`. The motivating special case is an algebra
+*endomorphism* `f : S →ₐ[R] S` (for instance Frobenius), where this is the pullback of
+differentials along `f` and where the map need not be `S`-linear.
 
 ## Main definitions
 
-* `KaehlerDifferential.mapSemilinear f : Ω[A⁄R] →ₛₗ[f.toRingHom] Ω[B⁄R]`
-* `KaehlerDifferential.mapSemilinearEquiv e : Ω[A⁄R] ≃ₛₗ[e] Ω[B⁄R]`: the semilinear
-  equivalence along an algebra isomorphism `e`.
 * `KaehlerDifferential.mapSemilinearOfRingHom f g hg : Ω[A⁄R] →ₛₗ[g] Ω[B⁄R']`: the
   `g`-semilinear map induced by a commutative square of ring homomorphisms `(f, g)` changing the
   base ring.
+* `KaehlerDifferential.mapSemilinear f : Ω[A⁄R] →ₛₗ[f.toRingHom] Ω[B⁄R]`: its fixed-base
+  specialization along an `R`-algebra homomorphism `f : A →ₐ[R] B`.
+* `KaehlerDifferential.mapSemilinearEquiv e : Ω[A⁄R] ≃ₛₗ[e] Ω[B⁄R]`: the semilinear
+  equivalence along an algebra isomorphism `e`.
 
 ## Main results
 

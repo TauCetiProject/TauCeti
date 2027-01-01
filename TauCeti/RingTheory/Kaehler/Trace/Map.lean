@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.Kaehler.Trace.Basic
 public import TauCeti.LinearAlgebra.Matrix.ToLin
 
+import TauCeti.RingTheory.Kaehler.MapSemilinear
+
 /-!
 # Functoriality of the trace of differentials
 
@@ -123,16 +125,13 @@ lemma liftKaehlerDifferential_traceDerivation_D_map
     (traceDerivation (B := B') (KaehlerDifferential.D k' R')).liftKaehlerDifferential
         (KaehlerDifferential.map k k' B B' ω) (algebraMap B B' c) =
       KaehlerDifferential.map k k' R R'
-        ((traceDerivation (B := B) (KaehlerDifferential.D k R)).liftKaehlerDifferential ω c) := by
-  let μ : Ω[R⁄k] →ₛₗ[algebraMap R R'] Ω[R'⁄k'] :=
-    { toFun := KaehlerDifferential.map k k' R R'
-      map_add' := map_add _
-      map_smul' r x := by
-        rw [LinearMap.map_smul]
-        exact (algebraMap_smul R' r ((KaehlerDifferential.map k k' R R') x)).symm }
-  exact liftKaehlerDifferential_traceDerivation_map
-    (KaehlerDifferential.D k R) (KaehlerDifferential.D k' R') b b' hb μ
-    (fun r ↦ (KaehlerDifferential.map_D k k' R R' r).symm) ω c
+        ((traceDerivation (B := B) (KaehlerDifferential.D k R)).liftKaehlerDifferential ω c) :=
+  (liftKaehlerDifferential_traceDerivation_map
+    (KaehlerDifferential.D k R) (KaehlerDifferential.D k' R') b b' hb
+    (KaehlerDifferential.mapSemilinearOfRingHom (algebraMap k k') (algebraMap R R')
+      (by rw [← IsScalarTower.algebraMap_eq k R R', IsScalarTower.algebraMap_eq k k' R']))
+    (fun r ↦ (KaehlerDifferential.mapSemilinearOfRingHom_D _ _ _ r).symm) ω c).trans
+    (KaehlerDifferential.mapSemilinearOfRingHom_algebraMap_apply _)
 
 /-- The universal differential trace commutes with changes of constant and base rings
 when the algebra map carries the displayed basis to the target basis. -/

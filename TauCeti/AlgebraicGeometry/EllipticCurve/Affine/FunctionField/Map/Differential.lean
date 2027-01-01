@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.InvariantDifferential
 
+import TauCeti.RingTheory.Kaehler.MapSemilinear
+
 /-!
 # Kähler differentials of a Weierstrass function field under base change
 
@@ -52,37 +54,17 @@ the semilinear map `Ω[F(W)/F] → Ω[K(W.map f)/K]` induced by the commuting sq
 and `FunctionField.map W f`. -/
 noncomputable def mapDifferential (W : WeierstrassCurve.Affine F) (f : F →+* K) :
     KaehlerDifferential F W.FunctionField →ₛₗ[FunctionField.map W f]
-      KaehlerDifferential K (W.map f).FunctionField := by
-  letI : Algebra F K := f.toAlgebra
-  letI : Algebra W.FunctionField (W.map f).FunctionField :=
-    (FunctionField.map W f).toAlgebra
-  letI : Algebra F (W.map f).FunctionField :=
-    ((algebraMap K (W.map f).FunctionField).comp f).toAlgebra
-  letI : SMul F (W.map f).FunctionField :=
-    (inferInstance : Algebra F (W.map f).FunctionField).toSMul
-  letI : IsScalarTower F K (W.map f).FunctionField :=
-    IsScalarTower.of_algebraMap_eq' rfl
-  letI : IsScalarTower F W.FunctionField (W.map f).FunctionField :=
-    IsScalarTower.of_algebraMap_eq'
-      (WeierstrassCurve.Affine.FunctionField.map_comp_algebraMap W f).symm
-  letI : SMulCommClass K W.FunctionField (W.map f).FunctionField :=
-    SMulCommClass.of_commMonoid K W.FunctionField (W.map f).FunctionField
-  exact
-    { toFun := KaehlerDifferential.map F K W.FunctionField (W.map f).FunctionField
-      map_add' := map_add _
-      map_smul' := fun c η ↦ by
-        -- `KaehlerDifferential.map` is `F(W)`-linear for the action on the target restricted
-        -- along the local algebra structure, whose `algebraMap` is `FunctionField.map W f`.
-        rw [LinearMap.map_smul, ← IsScalarTower.algebraMap_smul (W.map f).FunctionField c,
-          RingHom.algebraMap_toAlgebra] }
+      KaehlerDifferential K (W.map f).FunctionField :=
+  KaehlerDifferential.mapSemilinearOfRingHom f (FunctionField.map W f)
+    (WeierstrassCurve.Affine.FunctionField.map_comp_algebraMap W f)
 
 /-- Base change of differentials sends `d z` to the differential of the image of `z`. -/
 @[simp]
 theorem mapDifferential_D (W : WeierstrassCurve.Affine F) (f : F →+* K)
     (z : W.FunctionField) :
     mapDifferential W f (KaehlerDifferential.D F W.FunctionField z) =
-      KaehlerDifferential.D K (W.map f).FunctionField (FunctionField.map W f z) := by
-  simp [mapDifferential, KaehlerDifferential.map_D, RingHom.algebraMap_toAlgebra]
+      KaehlerDifferential.D K (W.map f).FunctionField (FunctionField.map W f z) :=
+  KaehlerDifferential.mapSemilinearOfRingHom_D _ _ _ z
 
 /-- Base change carries the denominator `2y + a₁x + a₃` of the invariant differential to the
 corresponding denominator on the base-changed curve. -/
