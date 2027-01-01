@@ -42,8 +42,9 @@ linearized operator along `w` in place of a right inverse, so that the uniquenes
 small `ξ`.
 
 **Transverse intersection points.** Let `L₀` and `L₁` be transverse Lagrangian subspaces. The
-constant strip at a point `x` is a strip with boundary on `x + L₀` and `x + L₁`, and for a
-compatible almost complex structure `J₀` its linearized operator is the isomorphism `∂s + J₀ ∂t`
+constant strip at a point `x` is a strip with boundary on `x + L₀` and `x + L₁`. If there is no
+Hamiltonian perturbation and `J(·, x)` is a single almost complex structure `J₀` with
+`ω(v, J₀ w) = ⟪v, w⟫`, its linearized operator is the isomorphism `∂s + J₀ ∂t`
 (`TauCeti.SymplecticForm.isInvertible_floerStripSobolevOperator_const`). Fix bounds `K`, `M`, `N`
 on the derivatives in the target point of `J` and of the zeroth-order term
 `G = -X_{K_s} - J X_{K_t}` (`K` bounds that of `J`, and the two are `M`- and `N`-Lipschitz). There
@@ -52,14 +53,16 @@ are `δ`, `r > 0`, depending only on `K`, `M`, `N`, such that for almost complex
 almost every `z` and `G(·, x)` has `Lᵖ` norm at most `δ` on the strip, there is exactly one Floer
 strip `x + ξ` with `‖ξ‖ ≤ r`
 (`TauCeti.SymplecticForm.exists_pos_forall_exists_forall_ae_floer_const_iff_eq`). Without a
-Hamiltonian perturbation it is the constant strip: no other pseudoholomorphic strip with the same
-boundary conditions is close to `x` in `W^{1,p}`
+Hamiltonian perturbation, and with `J(·, x) = J₀`, it is the constant strip: no other
+pseudoholomorphic strip with the same boundary conditions is close to `x` in `W^{1,p}`
 (`TauCeti.SymplecticForm.exists_pos_forall_ae_cauchyRiemann_const_iff_eq_zero`).
 
 The solutions have boundary values in `w(s, 0) + F₀` and `w(s, 1) + F₁`
 (`TauCeti.StripSobolev.continuousValueIccExtend_apply_zero_mem`,
-`TauCeti.StripSobolev.continuousValueIccExtend_apply_one_mem`), and are as regular as the data on
-the open strip (`TauCeti.SymplecticForm.contDiffOn_add_continuousValueIccExtend_of_ae_floer`).
+`TauCeti.StripSobolev.continuousValueIccExtend_apply_one_mem`). If `w` and `J` are of class `C^ℓ`
+and `K_s`, `K_t` of class `C^(ℓ+1)` on the open strip, a solution `u = w + ξ` with
+`J(z, u z)² = -1` almost everywhere is of class `C^ℓ` on the open strip
+(`TauCeti.SymplecticForm.contDiffOn_add_continuousValueIccExtend_of_ae_floer`).
 
 ## References
 

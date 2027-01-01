@@ -27,9 +27,9 @@ applies. This file describes that zero set.
 
 almost everywhere, with the weak derivatives `ξ_s`, `ξ_t` of `ξ` in place of its classical ones
 (`TauCeti.SymplecticForm.floerSection_eq_zero_iff`). This holds on any space of `Lᵖ` jets with
-continuous representatives. On the cylinder, elliptic regularity then makes every zero as regular
-as the data: for `w`, `J` of class `C^ℓ` and `K_s`, `K_t` of class `C^(ℓ+1)`, `ℓ ≥ 1`, the map
-`u = w + ξ` is of class `C^ℓ`
+continuous representatives. On the cylinder, elliptic regularity then makes every zero with
+`J(z, u z)² = -1` along `u = w + ξ` as regular as the data: for `w`, `J` of class `C^ℓ` and `K_s`,
+`K_t` of class `C^(ℓ+1)`, `ℓ ≥ 1`, all of period one in `t`, the map `u` is of class `C^ℓ`
 (`TauCeti.SymplecticForm.contDiff_add_continuousValue_of_floerSection_eq_zero`).
 
 **The local model at a regular cylinder.** The derivative of the Floer section at `0` is the
@@ -77,7 +77,7 @@ cylinder, and to strips with boundary values in two subspaces
   `TauCeti.SymplecticForm.setOf_floerSection_eq_zero_eq_setOf_ae_floer`: the zeros of the Floer
   section around a Floer cylinder are the weak solutions of the Floer equation.
 * `TauCeti.SymplecticForm.contDiff_add_continuousValue_of_floerSection_eq_zero`: on the cylinder
-  they are as regular as the data.
+  they are as regular as the data, if `J² = -1` along them.
 * `TauCeti.SymplecticForm.exists_openPartialHomeomorph_setOf_floerSection_eq_zero` and
   `TauCeti.SymplecticForm.exists_openPartialHomeomorph_setOf_ae_floer`: near a regular cylinder
   they are parametrized by `ℝⁿ`, `n` the index.

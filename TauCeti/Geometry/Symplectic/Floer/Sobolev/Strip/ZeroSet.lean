@@ -36,9 +36,10 @@ Hamiltonian perturbation and `J(·, x)` is a single almost complex structure `J`
 (`TauCeti.SymplecticForm.isInvertible_floerStripSobolevOperator_const`).
 
 These are the results of `TauCeti.Geometry.Symplectic.Floer.Sobolev.ZeroSet`, which hold on any
-space of `Lᵖ` jets with continuous representatives, for the Sobolev space of the strip. The
-elements of the set are `C^ℓ` on the open strip when the data are, by
-`TauCeti.SymplecticForm.contDiffOn_add_continuousValueIccExtend_of_ae_floer`.
+space of `Lᵖ` jets with continuous representatives, for the Sobolev space of the strip. They do not
+assume `J² = -1`. If `w` and `J` are of class `C^ℓ` and `K_s`, `K_t` of class `C^(ℓ+1)` on the open
+strip, a solution `u = w + ξ` with `J(z, u z)² = -1` almost everywhere is of class `C^ℓ` on the open
+strip (`TauCeti.SymplecticForm.contDiffOn_add_continuousValueIccExtend_of_ae_floer`).
 
 ## Main results
 
