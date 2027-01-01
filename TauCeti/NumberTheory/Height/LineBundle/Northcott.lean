@@ -116,7 +116,9 @@ theorem finite_setOf_sectionsHeight_le (hs : L.SeparatesPointsOver s (X ↘ Spec
     rintro _ ⟨x, ⟨hx, hB⟩, rfl⟩
     obtain ⟨F, _, hF, y, hy⟩ := Points.mem_degreeLE.mp hx
     obtain ⟨r, hr0, hrF, hr, hrh⟩ :=
-      exists_coordinates_mem (K := K) hs.iSup_nonvanishingLocus_eq_top F y
+      exists_coordinates_mem (K := K) hs.iSup_nonvanishingLocus_eq_top F y.val
+    have hy : Spec.map (CommRingCat.ofHom (algebraMap F Ω)) ≫ y.val = x.val :=
+      (mapAlgHom_val F.val y).symm.trans (congrArg Subtype.val hy)
     rw [hy] at hr hrh
     obtain ⟨u, hu⟩ := hr.exists_units_eq_mul (hv x)
     refine ⟨r, hr0, ((Projectivization.mk_eq_mk_iff' Ω (c x) r (hc x) hr0).mpr

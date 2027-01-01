@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
-public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
+public import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
 
 /-!
 # Points of bounded degree
 
 Let `X` be a scheme over a field `K` and `Ω` a field extension of `K`. A point of `X` with values
 in `Ω` has *degree at most `D`* over `K` when it is defined over an intermediate field `F` of
-`Ω / K` of degree at most `D` over `K`, that is, it factors through `Spec Ω ⟶ Spec F`
+`Ω / K` of degree at most `D` over `K`, that is, it is the image of a point with values in `F`
+under the change of coefficients `TauCeti.SchemePointTopology.mapAlgHom` along `F → Ω`
 (`TauCeti.SchemePointTopology.Points.degreeLE`). These are the points that Northcott-type
 finiteness statements for heights count.
 
@@ -47,7 +48,7 @@ intermediate field `F` of `Ω / K` that is finite over `K` of degree at most `D`
 is needed, since `finrank K F` is `0` when `F` is infinite-dimensional over `K`. -/
 def degreeLE (D : ℕ) : Set (Points (R := Ω) f) :=
   {x | ∃ F : IntermediateField K Ω, FiniteDimensional K F ∧ finrank K F ≤ D ∧
-    ∃ y : Spec (.of F) ⟶ X, Spec.map (CommRingCat.ofHom (algebraMap F Ω)) ≫ y = x.val}
+    ∃ y : Points (R := F) f, mapAlgHom F.val y = x}
 
 variable {f}
 
@@ -55,7 +56,7 @@ variable {f}
 degree at most `D` over `K`. -/
 theorem mem_degreeLE {D : ℕ} {x : Points (R := Ω) f} :
     x ∈ degreeLE f D ↔ ∃ F : IntermediateField K Ω, FiniteDimensional K F ∧ finrank K F ≤ D ∧
-      ∃ y : Spec (.of F) ⟶ X, Spec.map (CommRingCat.ofHom (algebraMap F Ω)) ≫ y = x.val :=
+      ∃ y : Points (R := F) f, mapAlgHom F.val y = x :=
   Iff.rfl
 
 variable (Ω f) in
@@ -68,18 +69,16 @@ image of a point defined over `F` is defined over `F`. -/
 theorem mapsTo_map_degreeLE {Y : Scheme.{u}} {fY : Y ⟶ Spec (.of K)} (g : X ⟶ Y)
     (hg : g ≫ fY = f) (D : ℕ) :
     Set.MapsTo (map g hg) (degreeLE (Ω := Ω) f D) (degreeLE fY D) :=
-  fun _ ⟨F, hF, hFD, y, hy⟩ ↦ ⟨F, hF, hFD, y ≫ g, by rw [map_val, ← hy, Category.assoc]⟩
+  fun _ ⟨F, hF, hFD, y, hy⟩ ↦ ⟨F, hF, hFD, map g hg y, by rw [← map_mapAlgHom, hy]⟩
 
 /-- When `Ω` is finite over `K`, every point with values in `Ω` has degree at most `[Ω : K]`:
 it is defined over the top intermediate field. -/
 theorem mem_degreeLE_finrank [FiniteDimensional K Ω] (x : Points (R := Ω) f) :
     x ∈ degreeLE f (finrank K Ω) := by
-  refine ⟨⊤, inferInstance, (IntermediateField.finrank_top' (F := K) (E := Ω)).le,
-    Spec.map (CommRingCat.ofHom (IntermediateField.topEquiv (F := K) (E := Ω)).symm.toRingHom) ≫
-      x.val, ?_⟩
+  refine ⟨⊤, inferInstance, IntermediateField.finrank_top'.le,
+    mapAlgHom IntermediateField.topEquiv.symm.toAlgHom x, ?_⟩
   -- `Ω → ⊤ → Ω` is the identity.
-  rw [← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
-    show (algebraMap (⊤ : IntermediateField K Ω) Ω).comp _ = RingHom.id Ω from rfl,
-    CommRingCat.ofHom_id, Spec.map_id, Category.id_comp]
+  rw [mapAlgHom_mapAlgHom, show (IntermediateField.val ⊤).comp _ = AlgHom.id K Ω from rfl,
+    mapAlgHom_id]
 
 end TauCeti.SchemePointTopology.Points
