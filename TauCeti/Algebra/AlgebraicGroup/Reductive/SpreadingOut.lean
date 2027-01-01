@@ -11,9 +11,9 @@ import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.RingTheory.FiniteType.GenericPointLifting
+import TauCeti.RingTheory.Localization.Away.SpreadingOut
 import TauCeti.RingTheory.Smooth.Generic
 import TauCeti.RingTheory.Smooth.GeometricallyIntegral
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # Reductivity spreads out from the generic fibre
@@ -55,7 +55,7 @@ universe u
 
 section
 
-variable {A : Type u} [CommRing A] [IsDomain A]
+variable {A : Type u} [CommRing A]
 
 -- In the proofs below, `FiniteTypeCommHopfAlgCat.baseChange (K := R) H` is by definition the
 -- coordinate algebra `R ⊗[A] H`, and properties are moved between the two forms by type ascription.
@@ -73,20 +73,19 @@ private theorem exists_ne_zero_forall_reductive_baseChange_aux (K : Type u) [Fie
     ∃ a : A, a ≠ 0 ∧ ∀ (k : Type u) [Field k] [Algebra A k] [IsAlgClosed k],
       algebraMap A k a ≠ 0 →
         reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.baseChange (K := k) H) := by
+  have : IsDomain A := (IsFractionRing.injective A K).isDomain
   let L := AlgebraicClosure K
   have : CharZero L := charZero_of_injective_algebraMap (algebraMap K L).injective
   have : FaithfulSMul A L := .trans A K L
   have hL : reductiveCommHopfAlgProperty L (FiniteTypeCommHopfAlgCat.baseChange (K := L) H) :=
     (reductiveCommHopfAlgProperty L).prop_of_iso
       (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := K) A L H) (hH.baseChange (K := L))
-  have : IsReduced (FiniteTypeCommHopfAlgCat.baseChange (K := L) H) :=
-    have := hL.smooth
-    isReduced_of_smooth L _
+  have := hL.smooth
   have : ConnectedSpace (PrimeSpectrum (FiniteTypeCommHopfAlgCat.baseChange (K := L) H)) :=
     hL.geometricallyConnected.connectedSpace
-  have : IsDomain (L ⊗[A] H) := CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace L
+  have : IsDomain (L ⊗[A] H) := CommHopfAlgCat.isDomain_of_smooth_of_connectedSpace L
     (FiniteTypeCommHopfAlgCat.baseChange (K := L) H).obj
-  obtain ⟨a₁, ha₁, hdom⟩ := exists_ne_zero_forall_isDomain_tensorProduct (A := A) (B := H) L
+  obtain ⟨a₁, ha₁, hdom⟩ := exists_ne_zero_forall_isDomain_tensorProduct (A := A) (B := H) K L
   obtain ⟨D⟩ := FaithfulTraceDatum.nonempty_of_reductive hL
   obtain ⟨A', hA', ⟨D'⟩⟩ := D.exists_fg_nonempty
   have : Algebra.FiniteType A A' := A'.fg_iff_finiteType.mp hA'
@@ -121,6 +120,7 @@ theorem exists_ne_zero_forall_reductive_baseChange (K : Type u) [Field K] [CharZ
     (hH : reductiveCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)) :
     ∃ a : A, a ≠ 0 ∧ ∀ (B : Type u) [CommRing B] [Algebra A B], IsUnit (algebraMap A B a) →
       reductiveCommHopfAlgPropertyOver B (FiniteTypeCommHopfAlgCat.baseChange (K := B) H) := by
+  have : IsDomain A := (IsFractionRing.injective A K).isDomain
   have : Algebra.Smooth K (K ⊗[A] H) := hH.smooth
   obtain ⟨r, hr, hsm⟩ := exists_ne_zero_forall_smooth_tensorProduct A H K
   -- After inverting `r` the group is smooth, and the fibres can be treated over `A₁ = A[1/r]`.
@@ -138,28 +138,26 @@ theorem exists_ne_zero_forall_reductive_baseChange (K : Type u) [Field K] [CharZ
     (FiniteTypeCommHopfAlgCat.baseChange (K := A₁) H)
     ((reductiveCommHopfAlgProperty K).prop_of_iso
       (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := A₁) A K H).symm hH)
-  obtain ⟨n, a, ha⟩ := IsLocalization.Away.surj r a₁
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    rw [map_zero] at ha
-    exact mul_ne_zero ha₁ (hu.pow n).ne_zero ha
-  refine ⟨r * a, mul_ne_zero hr ha0, fun B _ _ hB ↦ ?_⟩
-  rw [map_mul, IsUnit.mul_iff] at hB
-  refine (reductiveCommHopfAlgPropertyOver_iff B _).mpr ⟨hsm B hB.1, fun k _ _ _ ↦ ?_⟩
+  obtain ⟨a, ha, hlift⟩ :=
+    IsLocalization.Away.exists_ne_zero_forall_exists_algebra_isUnit r ha₁
+  refine ⟨a, ha, fun B _ _ hB ↦ ?_⟩
+  obtain ⟨_, _, hB₁⟩ := hlift B hB
+  have hrB : IsUnit (algebraMap A B r) := by
+    rw [IsScalarTower.algebraMap_apply A A₁ B]
+    exact hu.map _
+  refine (reductiveCommHopfAlgPropertyOver_iff B _).mpr ⟨hsm B hrB, fun k _ _ _ ↦ ?_⟩
   let : Algebra A k := ((algebraMap B k).comp (algebraMap A B)).toAlgebra
   have : IsScalarTower A B k := .of_algebraMap_eq fun _ ↦ rfl
-  have hk (x : A) (hx : IsUnit (algebraMap A B x)) : IsUnit (algebraMap A k x) := by
-    rw [IsScalarTower.algebraMap_apply A B k]
-    exact hx.map _
-  let : Algebra A₁ k := (IsLocalization.Away.lift r (hk r hB.1)).toAlgebra
-  have : IsScalarTower A A₁ k := .of_algebraMap_eq fun x ↦
-    (IsLocalization.Away.lift_eq r (hk r hB.1) x).symm
+  let : Algebra A₁ k := ((algebraMap B k).comp (algebraMap A₁ B)).toAlgebra
+  have : IsScalarTower A₁ B k := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower A A₁ k := .of_algebraMap_eq fun x ↦ by
+    rw [IsScalarTower.algebraMap_apply A B k, IsScalarTower.algebraMap_apply A A₁ B,
+      ← IsScalarTower.algebraMap_apply A₁ B k]
   refine (reductiveCommHopfAlgProperty k).prop_of_iso
     (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := A₁) A k H ≪≫
-      (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := B) A k H).symm) (hfib k fun h ↦ ?_)
-  have h' := congrArg (algebraMap A₁ k) ha
-  rw [map_mul, h, zero_mul, ← IsScalarTower.algebraMap_apply] at h'
-  exact (hk a hB.2).ne_zero h'.symm
+      (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := B) A k H).symm) (hfib k ?_)
+  rw [IsScalarTower.algebraMap_apply A₁ B k]
+  exact (hB₁.map _).ne_zero
 
 end
 

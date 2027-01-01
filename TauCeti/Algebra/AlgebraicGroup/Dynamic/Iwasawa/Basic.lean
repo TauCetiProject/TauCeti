@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Henselian
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Points
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Over
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
@@ -24,8 +25,6 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Stabilizer
 import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Affine
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.Henselian.SmoothSection
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
-import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 import TauCeti.RingTheory.Valuation.Dominates
 
 /-!
@@ -36,7 +35,9 @@ example the ring of integers of a nonarchimedean local field. Let `G` be a smoot
 `R` with connected fibres, and let `λ` be a cocharacter of `G` over `R` whose dynamic subgroup
 `P(λ)` is a parabolic subgroup of `G`. Then `G(K) = G(R) P(λ)(K)`
 (`TauCeti.Cocharacter.exists_mapValue_ofId_mul_eq`,
-`TauCeti.Cocharacter.integralPoints_mul_parabolic_eq_univ`).
+`TauCeti.Cocharacter.integralPoints_mul_parabolic_eq_univ`). More generally, it is enough that `λ`
+has a separating parabolic semi-invariant function
+(`TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.exists_mapValue_ofId_mul_eq`).
 
 If `R` is the ring of integers of a nonarchimedean local field and `G` is a reductive group scheme,
 then `G(R)` is a hyperspecial maximal compact subgroup of `G(K)`. No splitting assumption is made,
@@ -92,11 +93,7 @@ private theorem IsSeparatingParabolicSemiInvariant.exists_inv_mul_mapValue_mem_p
     ∃ y : WithConv (H →ₐ[R] κ),
       h⁻¹ * AlgHom.mapValue (IsScalarTower.toAlgHom R κ k) y ∈ parabolic k l := by
   have := Fintype.ofFinite κ
-  have hc := geometricallyConnectedCommHopfAlgProperty.of_connectedSpace κ
-    (.of κ (κ ⊗[R] H))
-  have : ConnectedSpace (PrimeSpectrum (k ⊗[R] H)) :=
-    PrimeSpectrum.connectedSpace_tensorProduct_tensorProduct_iff.mp
-      (geometricallyConnectedCommHopfAlgProperty.baseChange κ k _ hc).connectedSpace
+  have := connectedSpace_primeSpectrum_tensorProduct_of_isScalarTower R κ k H
   let φ : k →ₐ[R] k := (FiniteField.frobeniusAlgHom κ k).restrictScalars R
   let σ : k ≃ₐ[R] k := (FiniteField.frobeniusAlgEquiv κ k (ringExpChar k)).restrictScalars R
   have hσ : (σ : k →ₐ[R] k) = φ := by ext; simp [σ, φ]
@@ -186,25 +183,24 @@ private theorem exists_mapValue_mul_eq_of_mapValue_residue [Algebra.Smooth R H]
 
 end Descent
 
-/-- **Iwasawa decomposition.** Let `R` be a henselian discrete valuation ring with finite residue
-field and fraction field `K`, let `G` be a smooth affine group over `R` with connected fibres, and
-let `λ` be a cocharacter such that `P(λ)` is a parabolic subgroup of `G`. Every point of `G(K)` is
-the product of a point of `G(R)` and a point of `P(λ)(K)`. -/
-theorem exists_mapValue_ofId_mul_eq [IsDomain R] [IsDiscreteValuationRing R] [HenselianLocalRing R]
-    [Finite (ResidueField R)] {K : Type u} [Field K] [Algebra R K] [IsFractionRing R K]
-    [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))]
-    [ConnectedSpace (PrimeSpectrum (ResidueField R ⊗[R] H))]
-    (hl : HopfIdeal.IsParabolicOver R (.of R H) (parabolicDefiningHopfIdeal l))
-    (g : WithConv (H →ₐ[R] K)) :
+/-- **Iwasawa decomposition from a separating semi-invariant.** Let `R` be a henselian discrete
+valuation ring with finite residue field and fraction field `K`, let `G` be a smooth affine group
+over `R` with connected fibres, and let `λ` be a cocharacter with a separating parabolic
+semi-invariant function. Every point of `G(K)` is the product of a point of `G(R)` and a point of
+`P(λ)(K)`. -/
+theorem IsSeparatingParabolicSemiInvariant.exists_mapValue_ofId_mul_eq [IsDomain R]
+    [IsDiscreteValuationRing R] [HenselianLocalRing R] [Finite (ResidueField R)] {K : Type u}
+    [Field K] [Algebra R K] [IsFractionRing R K] [Algebra.Smooth R H]
+    [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))]
+    [ConnectedSpace (PrimeSpectrum (ResidueField R ⊗[R] H))] {f : H}
+    (hf : IsSeparatingParabolicSemiInvariant l f) (g : WithConv (H →ₐ[R] K)) :
     ∃ w : WithConv (H →ₐ[R] R), ∃ q ∈ parabolic K l,
       AlgHom.mapValue (Algebra.ofId R K) w * q = g := by
-  obtain ⟨f, hf⟩ := exists_isSeparatingParabolicSemiInvariant l hl
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
   -- The coordinate rings of `G` and of its special fibre are domains.
   have {k : Type u} [Field k] [Algebra R k] [ConnectedSpace (PrimeSpectrum (k ⊗[R] H))] :
       IsDomain (k ⊗[R] H) :=
-    have : IsReduced (k ⊗[R] H) := isReduced_of_smooth k _
-    CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace k (.of k (k ⊗[R] H))
+    CommHopfAlgCat.isDomain_of_smooth_of_connectedSpace k (.of k (k ⊗[R] H))
   have : Module.Flat R H := inferInstance
   have hinj : Function.Injective (Algebra.TensorProduct.includeRight : H →ₐ[R] K ⊗[R] H) :=
     Algebra.TensorProduct.includeRight_injective (IsFractionRing.injective R K)
@@ -244,6 +240,21 @@ theorem exists_mapValue_ofId_mul_eq [IsDomain R] [IsDiscreteValuationRing R] [He
   rw [IsScalarTower.toAlgHom_eq_ofId, AlgHom.mapValue_mapValue_ofId] at hy
   rw [map_mul, map_inv, AlgHom.mapValue_mapValue_ofId]
   exact hy
+
+/-- **Iwasawa decomposition.** Let `R` be a henselian discrete valuation ring with finite residue
+field and fraction field `K`, let `G` be a smooth affine group over `R` with connected fibres, and
+let `λ` be a cocharacter such that `P(λ)` is a parabolic subgroup of `G`. Every point of `G(K)` is
+the product of a point of `G(R)` and a point of `P(λ)(K)`. -/
+theorem exists_mapValue_ofId_mul_eq [IsDomain R] [IsDiscreteValuationRing R] [HenselianLocalRing R]
+    [Finite (ResidueField R)] {K : Type u} [Field K] [Algebra R K] [IsFractionRing R K]
+    [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))]
+    [ConnectedSpace (PrimeSpectrum (ResidueField R ⊗[R] H))]
+    (hl : HopfIdeal.IsParabolicOver R (.of R H) (parabolicDefiningHopfIdeal l))
+    (g : WithConv (H →ₐ[R] K)) :
+    ∃ w : WithConv (H →ₐ[R] R), ∃ q ∈ parabolic K l,
+      AlgHom.mapValue (Algebra.ofId R K) w * q = g := by
+  obtain ⟨f, hf⟩ := exists_isSeparatingParabolicSemiInvariant l hl
+  exact hf.exists_mapValue_ofId_mul_eq g
 
 /-- **Iwasawa decomposition**, for the subgroup of integral points: `G(K) = G(R) P(λ)(K)`, as
 subsets of the group of points of the generic fibre `G_K`. -/

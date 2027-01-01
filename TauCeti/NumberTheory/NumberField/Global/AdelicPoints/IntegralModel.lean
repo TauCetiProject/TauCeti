@@ -50,8 +50,9 @@ into a general linear group (`TauCeti.CommHopfAlgCat.exists_flat_bialgEquiv_base
 
 * `TauCeti.IntegralModel.SIntegerModel`: an integral model of `Spec H` away from `S`.
 * `TauCeti.IntegralModel.SIntegerModel.localPoints`: the integral points `𝓗(𝒪_v) ⊆ G(K_v)` at a
-  place `v ∉ S`, with membership criteria `SIntegerModel.mem_localPoints_iff` and
-  `SIntegerModel.mem_localPoints_iff_of_adjoin_eq_top`, and the isomorphism
+  place `v ∉ S`, with membership criteria `SIntegerModel.mem_localPoints_iff`,
+  `SIntegerModel.mem_localPoints_iff_of_adjoin_eq_top` and
+  `SIntegerModel.mem_localPoints_iff_restrictPointsMulEquiv_mem_range`, and the isomorphism
   `SIntegerModel.localPointsMulEquiv` with `Hom_{𝒪_{K,S}}(𝓗, 𝒪_v)`.
   A compatible map of models over a homomorphism of generic fibres carries integral points to
   integral points (`SIntegerModel.localPoints_le_comap`).
@@ -135,6 +136,23 @@ theorem mem_localPoints_iff (v : HeightOneSpectrum R) (hv : v ∉ S)
     g ∈ M.localPoints v hv ↔
       ∀ a : M.coord, g (M.genericFiberEquiv (1 ⊗ₜ a)) ∈ v.adicCompletionIntegers K := by
   simpa using M.mem_localPoints_iff_of_adjoin_eq_top v hv (Algebra.adjoin_univ _ _)
+
+/-- Let `φ : O → K_v` be an injective homomorphism of algebras over the `S`-integers with image
+`𝒪_v`, for instance the inclusion of `𝒪_v`. A local point `g ∈ G(K_v)` at a place `v ∉ S` is
+integral for the model exactly when its restriction to the coordinate algebra `𝓗` of the model comes
+from a point of `𝓗` with values in `O`. -/
+theorem mem_localPoints_iff_restrictPointsMulEquiv_mem_range (v : HeightOneSpectrum R) (hv : v ∉ S)
+    {O : Type*} [CommSemiring O] [Algebra (S.integer K) O]
+    {φ : O →ₐ[S.integer K] v.adicCompletion K} (hφ : Function.Injective φ)
+    (hφr : φ.range = v.adicCompletionIntegersSubalgebra K hv)
+    {g : AdelicPoints.LocalPoints R K H v} :
+    g ∈ M.localPoints v hv ↔
+      M.genericFiberEquiv.restrictPointsMulEquiv (v.adicCompletion K) g ∈
+        (AlgHom.mapValue (H := M.coord) φ).range := by
+  rw [mem_localPoints_iff, MonoidHom.mem_range, ← MonoidHom.mem_mrange,
+    AlgHom.mem_mrange_mapValue_iff hφ, hφr]
+  simp only [BialgEquiv.restrictPointsMulEquiv_apply,
+    HeightOneSpectrum.mem_adicCompletionIntegersSubalgebra]
 
 /-- The integral points `𝓗(𝒪_v) = Hom_{𝒪_{K,S}}(𝓗, 𝒪_v)` of a model at a place `v ∉ S` are
 isomorphic to the subgroup `SIntegerModel.localPoints` of `G(K_v)`, by the inclusion
