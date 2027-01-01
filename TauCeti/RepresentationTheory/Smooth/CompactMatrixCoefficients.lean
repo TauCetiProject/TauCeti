@@ -48,6 +48,8 @@ admissible.
 
 ## Main results
 
+* `Representation.isLocallyConstant_matrixCoefficient`: matrix coefficients of smooth
+  representations are locally constant.
 * `Representation.hasCompactMatrixCoefficients_iff_hasCompactSupport_smoothAverage`: the
   description by the functions `g ↦ e_K (ρ(g) v)`.
 * `Representation.HasCompactMatrixCoefficients.finiteDimensional_span_smoothAverage`: the values of
@@ -90,6 +92,13 @@ section Defs
 
 variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] [AddCommMonoid V] [Module A V] (ρ : Representation A G V)
+
+/-- The matrix coefficients of a smooth representation are locally constant. The linear form need
+not be smooth. -/
+theorem isLocallyConstant_matrixCoefficient [IsSmooth ρ] (l : Dual A V) (v : V) :
+    IsLocallyConstant (ρ.matrixCoefficient l v) := by
+  rw [funext (ρ.matrixCoefficient_apply l v)]
+  exact (ρ.isLocallyConstant_orbit v).comp l
 
 /-- A smooth representation is *compact* when the matrix coefficients `g ↦ l (ρ(g) v)` of all
 smooth linear forms `l` and all vectors `v` are compactly supported. -/
