@@ -17,6 +17,7 @@ import Mathlib.LinearAlgebra.Ray
 import TauCeti.Analysis.Calculus.Taylor.Basic
 import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.NormedSpace
 import TauCeti.Geometry.MeasureTheory.Rectifiable.EmbeddedSubmanifold
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Subspace
 import TauCeti.Geometry.MeasureTheory.Varifold.Constancy
 import TauCeti.Geometry.MeasureTheory.Varifold.StationaryExamples
 import TauCeti.MeasureTheory.Function.AreaFormula.Graph
@@ -226,9 +227,8 @@ private theorem hasDensity_weightedCross_of_restrictOpens_eq {c : ℝ≥0∞}
       rectifiableVarifold 1 U ((weight (weightedCross ha hb)).support ∩ U) fun _ ↦ c)
     (hx : x ∈ (ℝ ∙ a : Set E) ∪ (ℝ ∙ b : Set E)) (hxU : x ∈ U) (hx0 : x ≠ 0) :
     (weight (weightedCross ha hb)).HasDensity 1 x c := by
-  have hrect (u : E) (hu : u ≠ 0) : CountablyRectifiable 1 (ℝ ∙ u : Set E) :=
-    countablyRectifiable_of_forall_isEmbeddedSubmanifoldAt one_ne_zero fun _ hy ↦
-      isEmbeddedSubmanifoldAt_span_singleton hu 1 hy
+  have hrect (u : E) (hu : u ≠ 0) : CountablyRectifiable 1 (ℝ ∙ u : Set E) := by
+    simpa [finrank_span_singleton hu] using (ℝ ∙ u).countablyRectifiable
   have hS : CountablyRectifiable 1 ((weight (weightedCross ha hb)).support ∩ U) :=
     ((hrect a ha).union (hrect b hb)).mono
       (inter_subset_left.trans support_weight_weightedCross.subset)

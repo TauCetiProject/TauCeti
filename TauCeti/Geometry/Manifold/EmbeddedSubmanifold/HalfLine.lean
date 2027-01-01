@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Ray
 public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Basic
 public import TauCeti.Topology.Algebra.Module.HalfLine
 import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.NormedSpace
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Crossing lines and half-lines as singular sets
@@ -110,10 +111,8 @@ theorem isEmbeddedSubmanifoldAt_span_singleton_union_span_singleton (hx : x ∈ 
     exact hx0 (by simpa using hx)
   by_cases hxb : x ∈ ℝ ∙ b
   · -- The two lines share the point `x ≠ 0`, so they are equal.
-    have hspan {v : E} (hv : x ∈ ℝ ∙ v) : ℝ ∙ x = ℝ ∙ v := by
-      obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hv
-      exact Submodule.span_singleton_smul_eq (IsUnit.mk0 c (left_ne_zero_of_smul hx0)) v
-    rw [← hspan hxb, hspan hx, union_self]
+    rw [← Submodule.span_singleton_eq_of_mem_of_ne_zero hxb hx0,
+      Submodule.span_singleton_eq_of_mem_of_ne_zero hx hx0, union_self]
     exact isEmbeddedSubmanifoldAt_span_singleton ha r hx
   · exact isEmbeddedSubmanifoldAt_of_forall_notMem ha (ℝ ∙ b).isClosed_of_finiteDimensional
       (fun y hy ↦ ⟨fun h ↦ h.resolve_right hy, .inl⟩) hx hxb
