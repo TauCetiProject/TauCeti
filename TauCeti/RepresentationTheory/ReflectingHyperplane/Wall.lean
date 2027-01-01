@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.ReflectingHyperplane.FundamentalDomain
 import Mathlib.Algebra.Module.Submodule.Union
-import Mathlib.Topology.Algebra.Module.Basic
 import TauCeti.Analysis.Convex.ZeroLocus
 
 /-!

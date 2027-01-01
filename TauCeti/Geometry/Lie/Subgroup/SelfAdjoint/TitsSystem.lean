@@ -489,16 +489,11 @@ include hG hstar hexp hH₀ in
 private theorem closure_subgroupOf_eq_top :
     closure (((G.minimalParabolic 𝔞 H₀).subgroupOf G : Set G) ∪ 𝔞.conjStabilizer.subgroupOf G) =
       ⊤ := by
-  refine eq_top_iff.2 fun g _ ↦ ?_
-  obtain ⟨k, hk, hgk⟩ :=
-    h𝔞.exists_mem_doubleCoset_minimalParabolic hG hstar hexp hH₀ g.property
-  obtain ⟨p, hp, q, hq, hg⟩ := DoubleCoset.mem_doubleCoset.1 hgk
-  have hP := h𝔞.minimalParabolic_le H₀.property
-  have hkN := orthogonalNormalizer_le_inf_conjStabilizer G 𝔞 hk
-  have : g = ⟨p, hP hp⟩ * ⟨k, hkN.1⟩ * ⟨q, hP hq⟩ := Subtype.ext hg
-  rw [this]
-  exact mul_mem (mul_mem (subset_closure (.inl (mem_subgroupOf.2 hp)))
-    (subset_closure (.inr (mem_subgroupOf.2 hkN.2)))) (subset_closure (.inl (mem_subgroupOf.2 hq)))
+  apply map_injective G.subtype_injective
+  rw [MonoidHom.map_closure, Set.image_union, ← coe_map, ← coe_map,
+    map_subgroupOf_eq_of_le (h𝔞.minimalParabolic_le H₀.property), subgroupOf_map_subtype, inf_comm,
+    h𝔞.closure_minimalParabolic_union_inf_conjStabilizer hG hstar hexp hH₀,
+    ← MonoidHom.range_eq_map, range_subtype]
 
 include hstar hexp in
 /-- `P ∩ N_G(𝔞)` is normal in `N_G(𝔞)`, as subgroups of `G`. -/
