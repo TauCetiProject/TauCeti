@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Graph.Simple
 public import TauCeti.Combinatorics.Graph.MinorSparse.Basic
 public import TauCeti.Combinatorics.Graph.Connectivity.ConnectedFamily.Minor
+import TauCeti.Combinatorics.SimpleGraph.Minor.Density
 
 /-!
 # The minor form of minor-sparsity
@@ -23,12 +24,14 @@ finite vertex types; the bridge lemmas are in
 So minor-sparsity depends only on which simple graphs are minors of `G^s`. It passes to every
 multigraph whose simplification is a minor of `G^s`, in particular to the multigraph read from a
 minor of `G^s`, and it is invariant under isomorphisms of simplifications and of multigraphs.
+By Mader's bound, excluding a finite minor gives minor-sparsity.
 
 ## Main results
 
 * `Graph.IsMinorSparse.ncard_edgeSet_le_of_isMinor`: a minor `H` on a finite type `W` of the
   simplification of a `(c, k)`-minor-sparse multigraph has at most `c (|W| + k)` edges.
 * `Graph.isMinorSparse_iff_forall_isMinor`: **the minor form of minor-sparsity**.
+* `Graph.isMinorSparse_iff_forall_isMinor_fin`: the minor form, tested on the vertex types `Fin n`.
 * `Graph.IsMinorSparse.of_isMinor`: minor-sparsity passes to every multigraph whose simplification
   is a minor of the simplification of `G`.
 * `Graph.IsMinorSparse.ofSimpleGraph`: a minor `H` of the simplification of a `(c, k)`-minor-sparse
@@ -36,6 +39,12 @@ minor of `G^s`, and it is invariant under isomorphisms of simplifications and of
 * `Graph.isMinorSparse_ofSimpleGraph_toSimpleGraph_iff`, `Graph.isMinorSparse_iff_of_iso`,
   `Graph.Iso.isMinorSparse_iff`: minor-sparsity depends only on the simplification, up to
   isomorphism.
+* `Graph.isMinorSparse_of_not_isMinor`: a multigraph without a given minor on `t` vertices is
+  `(2 ^ (t - 3), 0)`-minor-sparse.
+
+## References
+
+* R. Diestel, *Graph Theory*, 6th edition, Springer, Proposition 7.2.1.
 -/
 
 public section
@@ -69,6 +78,18 @@ theorem isMinorSparse_iff_forall_isMinor :
     fun S hS ↦ ?_⟩
   simpa [Nat.card_eq_finsetCard] using h S (G.quotientGraph S) hS.isMinor_quotientGraph
 
+/-- The minor form of minor-sparsity, tested on the vertex types `Fin n`. By
+`Graph.IsMinorSparse.ncard_edgeSet_le_of_isMinor` the bound then holds for minors on every finite
+vertex type. -/
+theorem isMinorSparse_iff_forall_isMinor_fin : G.IsMinorSparse c k ↔
+    ∀ (n : ℕ) (H : SimpleGraph (Fin n)), G.toSimpleGraph.IsMinor H →
+      (H.edgeSet.ncard : ℝ) ≤ c * (n + k) := by
+  refine ⟨fun hG n H h ↦ by simpa using hG.ncard_edgeSet_le_of_isMinor h,
+    fun h ↦ isMinorSparse_iff_forall_isMinor.mpr fun W _ H hH ↦ ?_⟩
+  let e := SimpleGraph.Iso.map (Finite.equivFin W) H
+  refine le_trans (mod_cast ?_) (h _ _ (hH.trans (.of_injective e.symm.toHom e.symm.injective)))
+  exact (Set.ncard_congr' e.mapEdgeSet).le
+
 /-- Minor-sparsity passes from `G` to every multigraph `G'` whose simplification is a minor of the
 simplification of `G`. -/
 theorem IsMinorSparse.of_isMinor (hG : G.IsMinorSparse c k)
@@ -100,5 +121,19 @@ theorem isMinorSparse_ofSimpleGraph_toSimpleGraph_iff :
 /-- Minor-sparsity is invariant under isomorphisms of multigraphs. -/
 theorem Iso.isMinorSparse_iff (f : Iso G G') : G.IsMinorSparse c k ↔ G'.IsMinorSparse c k :=
   isMinorSparse_iff_of_iso f.toSimpleGraphIso
+
+/-- **Excluded minors give minor-sparsity.** Let `H` be a graph on `t` vertices. A multigraph,
+finite or not, without an `H` minor is `(2 ^ (t - 3), 0)`-minor-sparse. -/
+theorem isMinorSparse_of_not_isMinor [Finite W] {H : SimpleGraph W}
+    (h : ¬ G.toSimpleGraph.IsMinor H) : G.IsMinorSparse (2 ^ (Nat.card W - 3)) 0 := by
+  refine isMinorSparse_iff.mpr fun S hS ↦ ?_
+  rcases S.eq_empty_or_nonempty with rfl | hne
+  · simp [Subsingleton.elim (G.quotientGraph ∅) ⊥]
+  have := hne.to_subtype
+  by_contra! hlt
+  refine h (hS.isMinor_quotientGraph.trans (SimpleGraph.isMinor_of_two_pow_mul_natCard_le H ?_))
+  rw [add_zero] at hlt
+  rw [Nat.card_eq_finsetCard]
+  exact_mod_cast hlt.le
 
 end Graph

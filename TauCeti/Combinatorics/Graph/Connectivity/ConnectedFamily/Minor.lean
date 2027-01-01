@@ -32,6 +32,9 @@ receives a bijective homomorphism from `H`.
 * `Graph.exists_isConnectedFamily_of_isMinor`: a simple graph `H` on a finite type that is a minor
   of the simplification receives a bijective homomorphism to the quotient graph of some connected
   family.
+* `Graph.isMinor_toSimpleGraph_iff_exists_isConnectedFamily`: the minors of the simplification on
+  finite types are, up to isomorphism, the spanning subgraphs of the quotient graphs of connected
+  families.
 * `Graph.isMinor_completeGraph_iff_exists_isConnectedFamily`: `G^s` has a `K_t` minor if and only
   if some connected family with `t` members has a complete quotient graph.
 -/
@@ -123,6 +126,15 @@ theorem exists_isConnectedFamily_of_isMinor [Finite W] {H : SimpleGraph W}
   obtain ⟨M⟩ := SimpleGraph.isMinor_iff_nonempty.mp h
   obtain ⟨S, hS, f, hf, -⟩ := exists_isConnectedFamily_of_minorModel M
   exact ⟨S, hS, f, hf⟩
+
+/-- **Minors and connected families.** A simple graph `H` on a finite type is a minor of the
+simplification of `G` if and only if it is, up to relabelling its vertices, a spanning subgraph of
+the quotient graph of a connected family. -/
+theorem isMinor_toSimpleGraph_iff_exists_isConnectedFamily [Finite W] {H : SimpleGraph W} :
+    G.toSimpleGraph.IsMinor H ↔ ∃ S : Finset (Set V), G.IsConnectedFamily S ∧
+      ∃ f : H →g G.quotientGraph S, Function.Bijective f :=
+  ⟨exists_isConnectedFamily_of_isMinor, fun ⟨_, hS, f, hf⟩ ↦
+    hS.isMinor_quotientGraph.trans (.of_injective f hf.injective)⟩
 
 /-- **Complete minors.** The simplification of `G` has a `K_t` minor if and only if some connected
 family of `G` with `t` members has a complete quotient graph. -/

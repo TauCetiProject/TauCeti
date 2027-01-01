@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Data.Fin.VecNotation
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Subgraph
+import TauCeti.Order.Disjoint
 
 /-!
 # Graph minors
@@ -42,6 +43,10 @@ of the `K_{1,3}` criterion assumes local finiteness.
   one vertex each gives a copy of `H` in `G`.
 * `SimpleGraph.IsMinor.refl`, `SimpleGraph.IsMinor.trans`: being a minor is reflexive and
   transitive.
+* `SimpleGraph.IsMinor.of_top`: a graph with a complete minor has every graph on at most as many
+  vertices as a minor.
+* `SimpleGraph.IsMinor.top_fin_succ`: a `K_t` minor in the neighbourhood of a disjoint connected set
+  gives a `K_{t+1}` minor.
 * `SimpleGraph.IsMinor.card_le`: a minor of a finite graph has at most as many vertices.
 * `SimpleGraph.isMinor_top_fin_three_iff_not_isAcyclic`: `K₃` is a minor of `G` if and only if
   `G` has a cycle.
@@ -187,6 +192,47 @@ theorem IsMinor.trans (h₁ : G.IsMinor H) (h₂ : H.IsMinor K) : G.IsMinor K :=
   let ⟨M₁⟩ := h₁
   let ⟨M₂⟩ := h₂
   (M₁.trans M₂).isMinor
+
+/-- **Complete minors contain all others**: if the complete graph on `U` is a minor of `G`, then so
+is every graph whose vertex type embeds into `U`. -/
+theorem IsMinor.of_top (h : G.IsMinor (⊤ : SimpleGraph U)) (f : W ↪ U) : G.IsMinor H :=
+  h.trans (.of_injective ⟨f, fun hab ↦ f.injective.ne hab.ne⟩ f.injective)
+
+/-- **Coning off a complete minor**: if `K_t` is a minor of the subgraph induced on `s`, and `T` is
+a connected set disjoint from `s` such that every vertex of `s` has a neighbour in `T`, then
+`K_{t+1}` is a minor of `G`. -/
+theorem IsMinor.top_fin_succ {s T : Set V} {t : ℕ}
+    (h : (G.induce s).IsMinor (⊤ : SimpleGraph (Fin t))) (hT : (G.induce T).Connected)
+    (hdis : Disjoint T s) (hadj : ∀ x ∈ s, ∃ u ∈ T, G.Adj u x) :
+    G.IsMinor (⊤ : SimpleGraph (Fin (t + 1))) := by
+  obtain ⟨M⟩ := h
+  -- read the branch sets of `M` in `G`
+  let f : G.induce s ↪g G := Embedding.induce s
+  let M' := (MinorModel.ofInjective f.toHom f.injective).trans M
+  have hM' (i) : M'.branch i ⊆ s := by
+    simp only [M', f, MinorModel.trans_branch, MinorModel.ofInjective_branch,
+      RelEmbedding.coe_toRelHom, Embedding.comap_apply, Function.Embedding.subtype_apply]
+    exact Set.iUnion₂_subset fun w _ ↦ Set.singleton_subset_iff.2 w.property
+  have hT' (i) : ∃ u ∈ T, ∃ x ∈ M'.branch i, G.Adj u x := by
+    obtain ⟨x, hx⟩ := M'.nonempty_branch i
+    obtain ⟨u, hu, hux⟩ := hadj x (hM' i hx)
+    exact ⟨u, hu, x, hx, hux⟩
+  refine ⟨MinorModel.mk (Fin.cons T M'.branch)
+    (M'.pairwise_disjoint.disjoint_fin_cons fun i ↦ hdis.mono_right (hM' i)) ?_ ?_⟩
+  · intro i
+    cases i using Fin.cases
+    · rw [Fin.cons_zero]
+      exact hT
+    · rw [Fin.cons_succ]
+      exact M'.connected _
+  · intro i j hij
+    cases i using Fin.cases <;> cases j using Fin.cases <;>
+      simp only [Fin.cons_zero, Fin.cons_succ]
+    · exact absurd rfl hij.ne
+    · exact hT' _
+    · obtain ⟨u, hu, x, hx, hux⟩ := hT' _
+      exact ⟨x, hx, u, hu, hux.symm⟩
+    · exact M'.exists_adj _ _ (ne_of_apply_ne Fin.succ hij.ne)
 
 /-- Choosing one vertex per branch embeds the vertex type of a minor into that of the graph. -/
 theorem IsMinor.nonempty_embedding (h : G.IsMinor H) : Nonempty (W ↪ V) := by
