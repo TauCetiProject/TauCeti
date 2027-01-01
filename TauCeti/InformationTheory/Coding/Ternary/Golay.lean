@@ -9,7 +9,7 @@ public import TauCeti.InformationTheory.Coding.GeneratorParityCheck
 public import TauCeti.InformationTheory.Coding.Ternary.SelfDual
 public import TauCeti.LinearAlgebra.Matrix.Rank
 
-import TauCeti.Data.Matrix.Append
+import TauCeti.Data.Matrix.ColumnRowPartitioned
 
 /-!
 # The extended ternary Golay code

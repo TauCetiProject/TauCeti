@@ -9,7 +9,7 @@ public import TauCeti.InformationTheory.Coding.Binary.Generators
 public import TauCeti.InformationTheory.Coding.Binary.TypeII
 public import TauCeti.InformationTheory.Coding.Weight.Enumerator
 
-import TauCeti.Data.Matrix.Append
+import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.Data.ZMod.Two
 import TauCeti.InformationTheory.Coding.MinimumDistance.Operations
 import Mathlib.Tactic.FinCases
