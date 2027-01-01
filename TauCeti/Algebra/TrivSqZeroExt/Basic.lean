@@ -33,6 +33,7 @@ For an ideal `I` of `R`, the ideal `I ⊕ M` of `TrivSqZeroExt R M` is generated
 
 * `TrivSqZeroExt.linearEquivProd`: linear coordinates on the underlying module over
   any common scalar semiring.
+* `TrivSqZeroExt.kerIdealEquiv`: the inclusion of `M` as an isomorphism onto the ideal `M`.
 * `TrivSqZeroExt.liftOfMulEqZero`: the ring homomorphism `B ⊕ B ^ ι →+* C` extending
   `φ` and sending the `j`-th basis vector to `L j`.
 
@@ -154,6 +155,37 @@ theorem liftOfMulEqZero_inr_single [DecidableEq ι] (φ : B →+* C) (L : ι →
     (hL : ∀ i j, L i * L j = 0) (j : ι) :
     liftOfMulEqZero φ L hL (inr (Pi.single j 1)) = L j := by
   simp [liftOfMulEqZero_apply, Pi.single_apply]
+
+section KerIdeal
+
+variable (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Module R M] [Module Rᵐᵒᵖ M]
+  [IsCentralScalar R M]
+
+/-- The ideal `M` of `TrivSqZeroExt R M` has square zero. -/
+theorem kerIdeal_mul_self_le : kerIdeal R M * kerIdeal R M ≤ ⊥ := by
+  rw [← pow_two, kerIdeal_sq]
+
+/-- The inclusion `m ↦ inr m` is an `R`-linear isomorphism of `M` with the ideal `M` of
+`TrivSqZeroExt R M`. -/
+def kerIdealEquiv : M ≃ₗ[R] kerIdeal R M where
+  toFun m := ⟨inr m, (mem_kerIdeal_iff_inr R M _).2 (by rw [snd_inr])⟩
+  map_add' _ _ := Subtype.ext (inr_add ..)
+  map_smul' _ _ := Subtype.ext (inr_smul ..)
+  invFun x := snd x.val
+  left_inv _ := snd_inr ..
+  right_inv x := Subtype.ext ((mem_kerIdeal_iff_inr R M _).1 x.property).symm
+
+variable {R M}
+
+@[simp]
+theorem coe_kerIdealEquiv_apply (m : M) : (kerIdealEquiv R M m : TrivSqZeroExt R M) = inr m :=
+  (rfl)
+
+@[simp]
+theorem kerIdealEquiv_symm_apply (x : kerIdeal R M) : (kerIdealEquiv R M).symm x = snd x.val :=
+  (rfl)
+
+end KerIdeal
 
 end TrivSqZeroExt
 

@@ -31,7 +31,9 @@ by the cyclotomic character `w ↦ q ^ deg w`. Its elements are called the twist
 invariants, or the twisted invariants. These are the linear forms `ψ` with
 `ψ ∘ Ad(c w, w) = q ^ deg w • ψ` for all `w`. Fargues and Scholze identify the fibre at `φ` of the
 singularity stack of the stack of L-parameters with this module. The identification is not proved
-here, and the statements below are about the module.
+here, and the statements below are about the module. For the tame group, on the chart of framed
+parameters, it is
+`CategoryTheory.Functor.CorepresentableBy.coeffH1CotangentEquivCharEigenspace`.
 
 ## Nilpotence
 

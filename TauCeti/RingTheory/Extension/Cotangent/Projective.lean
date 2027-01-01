@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Smooth.Basic
+public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.RingTheory.Syntomic.Basic
 import Mathlib.RingTheory.Extension.ExtendScalars
 import Mathlib.RingTheory.RingHom.LocallyStandardSmooth
 import TauCeti.RingTheory.Extension.Cotangent.Basic
+import TauCeti.RingTheory.Extension.Cotangent.Coefficients
 import TauCeti.RingTheory.Extension.Cotangent.FlatLift
 import TauCeti.RingTheory.Extension.Cotangent.Smooth
 import TauCeti.RingTheory.Extension.Smooth
@@ -43,6 +45,8 @@ principal opens.
   by principal opens.
 * `Algebra.Extension.finite_and_projective_cotangent_of_isSyntomic`: the condition holds for a
   syntomic algebra.
+* `Algebra.Extension.rankAtStalk_cotangent_add_eq_of_isStandardSyntomicOfRelativeDimension`: the
+  rank of the conormal module for a standard syntomic algebra.
 * `Algebra.Extension.projective_cotangent_of_hasFiniteProjectiveConormal`: the conormal module is
   then projective for every formally smooth presentation.
 * `Algebra.Extension.finite_cotangent_of_hasFiniteProjectiveConormal`: it is finite for every
@@ -130,6 +134,47 @@ theorem finite_and_projective_cotangent_of_isSyntomic [TauCeti.Algebra.IsSyntomi
   obtain ⟨ι, σ, _, _, P, hP⟩ := hn.exists_presentation
   let b := P.basisCotangent hP hn.ringKrullDim_fiber_le
   exact ⟨P.toExtension, inferInstance, .of_basis b, .of_basis b⟩
+
+section Rank
+
+variable (n : ℕ) [hn : TauCeti.Algebra.IsStandardSyntomicOfRelativeDimension n R S]
+  (Q : Extension.{w} R S) [FormallySmooth R Q.Ring] [Module.Finite S Q.CotangentSpace]
+
+include hn
+
+/-- At a field-valued point of a standard syntomic algebra `S` of relative dimension `n`, the
+dimension of the fibre of the conormal module of a formally smooth presentation `Q` is `n` less than
+that of the fibre of `S ⊗[Q] Ω[Q⁄R]`. -/
+theorem finrank_tensor_cotangent_add_eq_of_isStandardSyntomicOfRelativeDimension (F : Type*)
+    [Field F] [Algebra S F] :
+    finrank F (F ⊗[S] Q.Cotangent) + n = finrank F (F ⊗[S] Q.CotangentSpace) := by
+  have : Nontrivial S := (algebraMap S F).domain_nontrivial
+  have := TauCeti.Algebra.IsSyntomic.of_isStandardSyntomicOfRelativeDimension (R := R) (S := S) n
+  have := Q.finite_and_projective_cotangent_of_isSyntomic.1
+  obtain ⟨ι, σ, _, _, P, hP⟩ := hn.exists_presentation
+  have := Fintype.ofFinite ι
+  have := Fintype.ofFinite σ
+  let b := P.basisCotangent hP hn.ringKrullDim_fiber_le
+  let b' := P.cotangentSpaceBasis
+  have : Module.Finite S P.toExtension.Cotangent := .of_basis b
+  have : Module.Finite S P.toExtension.CotangentSpace := .of_basis b'
+  have h := Q.finrank_tensor_cotangent_add_finrank_tensor_cotangentSpace F P.toExtension
+  rw [finrank_eq_card_basis (b.baseChange F), finrank_eq_card_basis (b'.baseChange F),
+    ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, hP] at h
+  lia
+
+/-- **The rank of the conormal module.** Let `S` be standard syntomic over `R` of relative dimension
+`n`. For a formally smooth presentation `Q → S` with kernel `I`, the rank of `I/I²` at each prime is
+`n` less than the rank of `S ⊗[Q] Ω[Q⁄R]`. -/
+theorem rankAtStalk_cotangent_add_eq_of_isStandardSyntomicOfRelativeDimension
+    (p : PrimeSpectrum S) :
+    rankAtStalk Q.Cotangent p + n = rankAtStalk Q.CotangentSpace p := by
+  have := TauCeti.Algebra.IsSyntomic.of_isStandardSyntomicOfRelativeDimension (R := R) (S := S) n
+  obtain ⟨_, _⟩ := Q.finite_and_projective_cotangent_of_isSyntomic
+  rw [rankAtStalk_eq, rankAtStalk_eq]
+  exact Q.finrank_tensor_cotangent_add_eq_of_isStandardSyntomicOfRelativeDimension n _
+
+end Rank
 
 end Algebra.Extension
 

@@ -65,6 +65,9 @@ The coefficients `N` are a module over an `S`-algebra `T`, and the homology is a
 * `Algebra.Extension.coeffH1Cotangent.map_eq`: the map induced by a homomorphism of presentations
   does not depend on the homomorphism.
 * `Algebra.Extension.coeffH1Cotangent.map_bijective_of_smooth`: invariance under smooth maps.
+* `Algebra.Extension.finrank_tensor_cotangent_add_finrank_tensor_cotangentSpace`: at a field-valued
+  point, the fibres of `I/I²` and `S ⊗[P] Ω[P⁄R]` have the same difference of dimensions for all
+  formally smooth presentations.
 
 ## References
 
@@ -576,5 +579,47 @@ theorem map_bijective_of_smooth [Smooth S T'] {P : Extension.{w} R S}
 end Smooth
 
 end coeffH1Cotangent
+
+section Finrank
+
+open Module
+
+variable (F : Type*) [Field F] [Algebra S F]
+
+/-- **The Euler characteristic of the naive cotangent complex at a field-valued point.** At a point
+`S → F`, the fibres of `I/I²` and `S ⊗[P] Ω[P⁄R]` have the same difference of dimensions as the
+first homology with coefficients in `F` and the fibre of `Ω[S⁄R]`. -/
+theorem finrank_coeffH1Cotangent_add_finrank_tensor_cotangentSpace (P : Extension.{w} R S)
+    [Module.Finite F (F ⊗[S] P.Cotangent)] [Module.Finite F (F ⊗[S] P.CotangentSpace)] :
+    finrank F (P.coeffH1Cotangent F F) + finrank F (F ⊗[S] P.CotangentSpace) =
+      finrank F (F ⊗[S] P.Cotangent) + finrank F (F ⊗[S] Ω[S⁄R]) := by
+  let d := AlgebraTensorModule.lTensor F F P.cotangentComplex
+  let p := AlgebraTensorModule.lTensor F F P.toKaehler
+  have hp : Function.Surjective p := LinearMap.lTensor_surjective F P.toKaehler_surjective
+  have hdp : LinearMap.ker p = LinearMap.range d := LinearMap.exact_iff.mp <|
+    lTensor_exact F P.exact_cotangentComplex_toKaehler P.toKaehler_surjective
+  have h₁ := d.finrank_range_add_finrank_ker
+  have h₂ := p.finrank_range_add_finrank_ker
+  rw [LinearMap.range_eq_top.mpr hp, finrank_top, hdp] at h₂
+  -- By definition, the homology with coefficients in `F` is the kernel of `d`.
+  have h₃ : P.coeffH1Cotangent F F = LinearMap.ker d := rfl
+  rw [h₃]
+  lia
+
+/-- **Fibres of conormal modules of two presentations.** At a field-valued point of `S`, the
+difference of the dimensions of the fibres of `I/I²` and `S ⊗[P] Ω[P⁄R]` is the same for all
+formally smooth presentations `P → S` for which these fibres are finite-dimensional. -/
+theorem finrank_tensor_cotangent_add_finrank_tensor_cotangentSpace (P₁ : Extension.{w} R S)
+    (P₂ : Extension.{w'} R S) [FormallySmooth R P₁.Ring] [FormallySmooth R P₂.Ring]
+    [Module.Finite F (F ⊗[S] P₁.Cotangent)] [Module.Finite F (F ⊗[S] P₁.CotangentSpace)]
+    [Module.Finite F (F ⊗[S] P₂.Cotangent)] [Module.Finite F (F ⊗[S] P₂.CotangentSpace)] :
+    finrank F (F ⊗[S] P₁.Cotangent) + finrank F (F ⊗[S] P₂.CotangentSpace) =
+      finrank F (F ⊗[S] P₂.Cotangent) + finrank F (F ⊗[S] P₁.CotangentSpace) := by
+  have h₁ := P₁.finrank_coeffH1Cotangent_add_finrank_tensor_cotangentSpace F
+  have h₂ := P₂.finrank_coeffH1Cotangent_add_finrank_tensor_cotangentSpace F
+  rw [(coeffH1Cotangent.equivOfFormallySmooth F F P₁ P₂).finrank_eq] at h₁
+  lia
+
+end Finrank
 
 end Algebra.Extension
