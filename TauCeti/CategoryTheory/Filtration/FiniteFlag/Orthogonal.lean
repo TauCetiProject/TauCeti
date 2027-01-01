@@ -51,6 +51,13 @@ lemma hasFiniteFlag.hom_eq_zero_of_tgt (hY : E.hasFiniteFlag P Y)
   have hg := h h₃ (g ≫ S.g)
   rw [← pair.lift_f g hg, ih (pair.lift g hg), zero_comp]
 
+/-- A nonzero morphism to an object with a finite flag yields a nonzero morphism to some allowed
+factor. -/
+lemma hasFiniteFlag.exists_hom_ne_zero_of_tgt (hY : E.hasFiniteFlag P Y) {f : X ⟶ Y}
+    (hf : f ≠ 0) : ∃ Z, P Z ∧ ∃ g : X ⟶ Z, g ≠ 0 := by
+  by_contra! h
+  exact hf (hY.hom_eq_zero_of_tgt h f)
+
 /-- Restrict a flag to `P` if its object is left orthogonal to the other factors `Q`
 and maps to `Q` extend across each inflation with quotient in `P`. -/
 lemma hasFiniteFlag.of_leftOrthogonal (hX : E.hasFiniteFlag (P ⊔ Q) X)
