@@ -113,17 +113,15 @@ character lattice. -/
 theorem chevalleyGroupEquiv_weightTorusPoints (s : Fin r → Aˣ) :
     chevalleyGroupEquiv r ht A (weightTorusPoints r A s) =
       ((DynkinType.A r).scChevalleyDatum ht).torusPoints A s := by
-  have hres := ChevalleyDatum.torusRestriction_eq_id_of_coe_weightLatticeBasis
-    (A := A) (chevalleyDatum r ht) ((DynkinType.A r).scChevalleyDatum ht)
-    ((scChevalleyDatum_weightLattice _ ht).trans (chevalleyDatum_weightLattice r ht).symm).le
-    fun i => by rw [coe_scChevalleyDatum_weightLatticeBasis, coe_chevalleyDatum_weightLatticeBasis]
   -- The carrier parametrizes its torus by `Fin r`, the datum by `Fin (DynkinType.A r).rank`; the
   -- two agree by `DynkinType.rank_A`, so the datum equations are chained rather than rewritten.
   refine (chevalleyGroupEquiv_apply r ht A _).trans <|
-    (congrArg _ (chevalleyDatumPointsEquiv_symm_weightTorusPoints r ht A s)).trans <|
-      (ChevalleyDatum.comparisonPoints_torusPoints (D := chevalleyDatum r ht) _ _ A s).trans ?_
-  rw [hres]
-  exact congrArg _ (MonoidHom.id_apply _ s)
+    (congrArg _ (chevalleyDatumPointsEquiv_symm_weightTorusPoints r ht A s)).trans ?_
+  exact ChevalleyDatum.comparisonPoints_torusPoints_of_coe_weightLatticeBasis
+    (D := chevalleyDatum r ht) _ _
+    (fun i => by
+      rw [coe_scChevalleyDatum_weightLatticeBasis, coe_chevalleyDatum_weightLatticeBasis])
+    A s
 
 /-- The inverse isomorphism sends the root subgroup of `G_sc(A_r)` at `αᵢ` to the raising subgroup
 of the carrier at node `i`. -/
@@ -185,7 +183,8 @@ Frobenius of the carrier to that of `G_sc(A_r)`. -/
 theorem chevalleyGroupEquiv_frobenius (p k : ℕ) [ExpChar A p] (g : points r A) :
     chevalleyGroupEquiv r ht A (frobenius r p k A g) =
       ((DynkinType.A r).scChevalleyDatum ht).frobenius p k A (chevalleyGroupEquiv r ht A g) := by
-  rw [frobenius_eq_map, chevalleyGroupEquiv_map, ChevalleyDatum.frobenius_def]
+  rw [chevalleyGroupEquiv_apply, chevalleyGroupEquiv_apply,
+    chevalleyDatumPointsEquiv_symm_frobenius, ChevalleyDatum.comparisonPoints_frobenius]
 
 /-- The inverse isomorphism carries the `p ^ k`-power Frobenius of `G_sc(A_r)` to that of the
 carrier. -/

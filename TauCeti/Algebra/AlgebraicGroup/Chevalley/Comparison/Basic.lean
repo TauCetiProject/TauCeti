@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Comparison
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Coordinate
@@ -57,6 +58,9 @@ All declarations are in the namespace `TauCeti.DynkinType.ChevalleyDatum`.
 * `comparisonCoordinateMap_self` and `comparisonCoordinateMap_comp`: identity and composition.
 * `comparisonPoints_rootSubgroupPoints`, `comparisonPoints_torusPoints` and `comparisonPoints_map`:
   the values on points, and naturality in the value ring.
+* `comparisonPoints_torusPoints_of_coe_weightLatticeBasis` and `comparisonPoints_frobenius`: when
+  the chosen bases of the character lattices agree, the comparison keeps torus parameters; and it
+  intertwines the Frobenius maps.
 * `comparisonPoints_eq_extendedElementaryComparison`: over a field it is Chevalley's comparison.
 * `comparisonPoints_surjective` and `comparisonCoordinateMap_injective`: the comparison is
   surjective on points over a local ring if restriction of characters is, and it is injective on
@@ -219,6 +223,25 @@ theorem comparisonPoints_torusPoints (A : Type v) [CommRing A] (s : Fin t.rank �
   rw [← mulEquiv_mapDomain_torusCoordinateMap, ← mulEquiv_mapDomain_comparisonCoordinateMap,
     ← mulEquiv_mapDomain_torusCoordinateMap_comp, ← comparisonCoordinateMap_comp_torusCoordinateMap,
     _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
+/-- **The comparison keeps torus parameters when the chosen bases agree**: if each basis vector of
+`Λ(E)` is the corresponding basis vector of `Λ(D)`, for instance when both are the fundamental
+weights, it sends `T_D(s)` to `T_E(s)`. -/
+theorem comparisonPoints_torusPoints_of_coe_weightLatticeBasis
+    (hb : ∀ i, (E.weightLatticeBasis i : Fin t.rank → ℤ) = D.weightLatticeBasis i)
+    (A : Type v) [CommRing A] (s : Fin t.rank → Aˣ) :
+    D.comparisonPoints E h A (D.torusPoints A s) = E.torusPoints A s := by
+  rw [comparisonPoints_torusPoints, torusRestriction_eq_id_of_coe_weightLatticeBasis D E h hb,
+    MonoidHom.id_apply]
+
+/-- **The comparison intertwines the Frobenius maps**: it carries the `p ^ k`-power Frobenius of
+`D(A)` to that of `E(A)`. -/
+@[simp]
+theorem comparisonPoints_frobenius (p k : ℕ) (A : Type v) [CommRing A] [ExpChar A p]
+    (g : D.points A) :
+    D.comparisonPoints E h A (D.frobenius p k A g) =
+      E.frobenius p k A (D.comparisonPoints E h A g) := by
+  rw [frobenius_def, frobenius_def, comparisonPoints_map]
 
 /-- **The comparison matches every root subgroup** on coordinate algebras. -/
 @[reassoc (attr := simp)]
