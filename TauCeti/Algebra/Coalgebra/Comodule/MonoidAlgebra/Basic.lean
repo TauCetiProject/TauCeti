@@ -45,9 +45,10 @@ says that the `h`-coefficient of `v g` is `v g` when `h = g` and `0` otherwise. 
 maps are therefore orthogonal idempotents with images the weight submodules, which gives both the
 spanning and the independence half of the decomposition.
 
-The file also shows that every finite-dimensional comodule over a field has a basis of weight
-vectors, whose vectors of a given weight span that weight space, and that a tensor product of
-weight vectors is a weight vector whose weight is the product of their weights.
+The file also shows that every finite torsion-free comodule over a principal ideal domain, for
+instance a finite-dimensional one over a field, has a basis of weight vectors, whose vectors of a
+given weight span that weight space, and that a tensor product of weight vectors is a weight vector
+whose weight is the product of their weights.
 
 ## Main definitions
 

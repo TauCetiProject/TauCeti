@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weyl
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 import TauCeti.GroupTheory.DoubleCoset.Identity
 import TauCeti.GroupTheory.DoubleCoset.Inv
@@ -34,8 +35,10 @@ Then `α(e₁) = e₂ g` for some `g ∈ G(K)`, and other trivializations replac
 opposite position, and the trivial position means that `α` extends to `O`.
 
 The cases of interest are `O = k⟦t⟧`, for which the double cosets are the Schubert cells of the
-affine Grassmannian, and `O = B_dR⁺`, for which they are the Schubert cells of the
-`B_dR⁺`-Grassmannian and bound the modifications of vector bundles on the Fargues–Fontaine curve.
+affine Grassmannian, `O = B_dR⁺`, for which they are the Schubert cells of the
+`B_dR⁺`-Grassmannian and bound the modifications of vector bundles on the Fargues–Fontaine curve,
+and the ring of integers `O` of a `p`-adic field `K` with `G` defined over `R = O`, for which they
+are the double cosets of the Cartan decomposition of `G(K)`.
 
 ## Main definitions
 
@@ -216,8 +219,8 @@ theorem hasRelativePosition_baseChangeCocharacter_iff (S : Type*) [CommRing S] [
       e '' (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom R O K)).range := by
     have h (a : WithConv (H →ₐ[R] O)) :
         AlgHom.mapValue (IsScalarTower.toAlgHom S O K) (AlgHom.baseChangePointsMulEquiv a) =
-          e (AlgHom.mapValue (IsScalarTower.toAlgHom R O K) a) :=
-      AlgHom.mapValue_baseChangePointsMulEquiv _ a
+          e (AlgHom.mapValue (IsScalarTower.toAlgHom R O K) a) := by
+      rw [AlgHom.mapValue_baseChangePointsMulEquiv, IsScalarTower.restrictScalars_toAlgHom]
     rw [MonoidHom.coe_range, MonoidHom.coe_range, ← Set.range_comp,
       ← (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) (R := O)).surjective.range_comp]
     exact congrArg Set.range (funext h)

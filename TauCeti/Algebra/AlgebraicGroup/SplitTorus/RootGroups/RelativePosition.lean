@@ -14,7 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.LinearAlgebra.RootSystem.Base.Integral
-import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 
 /-!
@@ -63,8 +63,8 @@ every `a ∈ O` and every `j` up to the string length `k_{α_i}` of `y`.
   smooth group with connected generic fibre, the double cosets of `λ_μ(ϖ)` for different dominant
   `μ` are disjoint.
 * `TauCeti.SplitMaximalTorus.RootGroups.hasRelativePosition_iff_exists_weylGroup_smul_eq`: in the
-  same situation, if `P` is reduced, the relative positions of a point form one orbit of the Weyl
-  group.
+  same situation, if `P` is reduced, the relative positions of a point that has one form a single
+  orbit of the Weyl group.
 
 ## References
 
@@ -293,18 +293,17 @@ theorem eq_of_hasRelativePosition_of_mem_dominantChamber (D : T.RootGroups P) {b
   obtain ⟨i, hi⟩ := D'.nontrivialAdjointWeights_subset_range_root hχ
   exact ⟨i, congrArg Multiplicative.toAdd hi⟩
 
-/-- **The relative positions of a point form one orbit of the Weyl group**, for a smooth group over
-a commutative ring with root groups, a reduced root datum and connected generic fibre. So the double
-cosets of `λ_μ(ϖ)` and `λ_ν(ϖ)` are equal if `μ` and `ν` lie in one orbit, and disjoint
-otherwise. -/
+/-- **The relative positions of a point that has one form a single orbit of the Weyl group**, for a
+smooth group over a commutative ring with root groups, a reduced root datum and connected generic
+fibre: if `g` has relative position `μ`, then its relative positions are the coweights in the orbit
+of `μ`. So the double cosets of `λ_μ(ϖ)` and `λ_ν(ϖ)` are equal if `μ` and `ν` lie in one orbit, and
+disjoint otherwise. -/
 theorem hasRelativePosition_iff_exists_weylGroup_smul_eq [P.IsReduced] (D : T.RootGroups P)
     {μ ν : Y} {g : WithConv (H →ₐ[R] K)} (hgμ : HasRelativePosition O (T.cocharacter P μ) g) :
     HasRelativePosition O (T.cocharacter P ν) g ↔ ∃ w : P.flip.weylGroup, w • μ = ν := by
   have := (D.baseChange O).finite_index
   have : Module.Finite ℤ Y := .equiv P.flip.toLinearMap.toPerfPair.symm
   obtain ⟨b⟩ := P.nonempty_base_int
-  have := b.flip.isReduced
-  have := P.flip.finite_weylGroup_of_base b.flip
   exact iff_exists_weylGroup_smul_eq_of_forall_mem_dominantChamber (b := b.flip)
     (fun w y ↦ (D.hasRelativePosition_cocharacter_weylGroup_smul_iff w y).mpr)
     (fun _ hx _ hy ↦ D.eq_of_hasRelativePosition_of_mem_dominantChamber hx hy) hgμ

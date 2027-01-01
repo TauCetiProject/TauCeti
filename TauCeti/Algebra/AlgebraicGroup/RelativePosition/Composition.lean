@@ -20,7 +20,7 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Composition
 import TauCeti.LinearAlgebra.RootSystem.Flip
-import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 
 /-!
@@ -76,7 +76,7 @@ These inequalities detect the dominance order by
 * `BialgHom.eq_of_hasRelativePosition_of_mem_dominantChamber`: uniqueness of the dominant relative
   position.
 * `BialgHom.hasRelativePosition_iff_exists_weylGroup_smul_eq`: the relative positions of a point
-  form one orbit of the Weyl group.
+  that has one form a single orbit of the Weyl group.
 * `BialgHom.hasRelativePositionLE_iff_rootLE`: the bounds on the relative position of a point of
   dominant position `μ` are the coweights above `μ`.
 * `BialgHom.hasRelativePositionLE_list_prod` and
@@ -197,7 +197,7 @@ theorem IsHighestWeight.pairing_le_sum_of_hasRelativePosition_list_prod [HopfAlg
   let N := Subcomodule.cyclic K (K ⊗[O] H) v
   have : Module.Finite K N := Subcomodule.finite_cyclic v
   let : Module O N := Module.compHom N (algebraMap O K)
-  have : IsScalarTower O K N := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower O K N := .of_compHom O K N
   let := Comodule.restrictScalars (R := O) (A := K) (C := H) (M := N)
   obtain ⟨L, _, n, b, wt, hb⟩ := exists_isFullLattice_basis_mem_weightSpace (F := K) N π.toCoalgHom
   -- This basis is also a basis of `N`, so the weight `x` occurs in it and is the largest one.
@@ -310,8 +310,6 @@ theorem hasRelativePosition_iff_exists_weylGroup_smul_eq {g : WithConv (H →ₐ
     (hμ : HasRelativePosition O (π.cocharacter (P.coweightCocharacter μ)) g) :
     HasRelativePosition O (π.cocharacter (P.coweightCocharacter ν)) g ↔
       ∃ w : P.flip.weylGroup, w • μ = ν := by
-  have := b.flip.isReduced
-  have := P.flip.finite_weylGroup_of_base b.flip
   exact iff_exists_weylGroup_smul_eq_of_forall_mem_dominantChamber (b := b.flip)
     (fun w y ↦ (hasRelativePosition_coweightCocharacter_smul_iff hW w y).mpr)
     (fun _ hx _ hy ↦ eq_of_hasRelativePosition_of_mem_dominantChamber hroots hW hx hy) hμ
