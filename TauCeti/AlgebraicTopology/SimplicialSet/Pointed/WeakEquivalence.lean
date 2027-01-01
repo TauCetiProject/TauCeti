@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.Smash.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakEquivalence
+public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.PiZero
 
 /-!
@@ -25,6 +26,22 @@ open SSet.modelCategoryQuillen
 universe u
 
 open TauCeti TauCeti.PointedSSet
+
+/-- The two vertices of the smash unit represent distinct connected components. -/
+lemma TauCeti.PointedSSet.π₀_mk_point_ne_mk_tensorUnitSimplex :
+    SSet.π₀.mk ((𝟙_ PointedSSet.{u}).point (Opposite.op (SimplexCategory.mk 0))) ≠
+      SSet.π₀.mk (tensorUnitSimplex.{u} (Opposite.op (SimplexCategory.mk 0))) := by
+  classical
+  intro h
+  let discr : (𝟙_ PointedSSet.{u}).right ⟶
+      (Functor.const SimplexCategoryᵒᵖ).obj (ULift.{u} Bool) :=
+    { app := fun m ↦ ↾fun y ↦ ULift.up (decide (y = tensorUnitSimplex m))
+      naturality := fun m l g ↦ by
+        ext y
+        rcases eq_point_or_eq_tensorUnitSimplex y with rfl | rfl <;> simp [eq_comm] }
+  have hd := congrArg (SSet.homConstEquiv _ _ discr) h
+  rw [SSet.homConstEquiv_apply_mk, SSet.homConstEquiv_apply_mk] at hd
+  simp [discr, eq_comm] at hd
 
 /-- No map from the point to the pointed zero-sphere is a weak equivalence, since it misses
 the non-basepoint component. -/
@@ -46,12 +63,4 @@ lemma CategoryTheory.Limits.IsInitial.not_weakEquivalence_right_to_unit
     rw [he]
     exact hom_app T _ _
   rw [hpt] at hc
-  classical
-  let discr : T.right ⟶ (Functor.const SimplexCategoryᵒᵖ).obj (ULift.{u} Bool) :=
-    { app := fun m ↦ ↾fun y ↦ ULift.up (decide (y = tensorUnitSimplex m))
-      naturality := fun m l g ↦ by
-        ext y
-        rcases eq_point_or_eq_tensorUnitSimplex y with rfl | rfl <;> simp [T, eq_comm] }
-  have hd := congrArg (SSet.homConstEquiv _ _ discr) hc
-  rw [SSet.homConstEquiv_apply_mk, SSet.homConstEquiv_apply_mk] at hd
-  simp [discr, T, n, eq_comm] at hd
+  exact π₀_mk_point_ne_mk_tensorUnitSimplex hc

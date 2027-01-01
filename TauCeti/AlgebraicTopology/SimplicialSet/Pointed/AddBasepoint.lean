@@ -274,8 +274,10 @@ lemma addBasepointZeroIso_hom_right_app_some (n : SimplexCategoryᵒᵖ)
 @[simp]
 lemma addBasepointZeroIso_inv_right_app_tensorUnitSimplex (n : SimplexCategoryᵒᵖ) :
     addBasepointZeroIso.{u}.inv.right.app n (tensorUnitSimplex n) =
-      some (SSet.stdSimplex.const 0 0 n) :=
-  congr_hom (NatTrans.congr_app (congrArg Under.Hom.right addBasepointZeroIso.{u}.hom_inv_id) n)
+      some (SSet.stdSimplex.const 0 0 n) := by
+  rw [← addBasepointZeroIso_hom_right_app_some n (SSet.stdSimplex.const 0 0 n)]
+  exact congr_hom
+    (NatTrans.congr_app (congrArg Under.Hom.right addBasepointZeroIso.{u}.hom_inv_id) n)
     (some (SSet.stdSimplex.const 0 0 n) : Option ((Δ[0] : SSet.{u}).obj n))
 
 end TauCeti.PointedSSet
