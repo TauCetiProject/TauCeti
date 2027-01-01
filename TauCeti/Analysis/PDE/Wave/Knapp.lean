@@ -246,9 +246,6 @@ private theorem volume_knappCap_div_two_le {e x : E} (he : ‖e‖ = 1) {ρ η �
         (knappCap e (ρ • e) η δ).indicator (fun _ ↦ (1 : ℂ)) ξ) x‖ := by
   set S := knappCap e (ρ • e) η δ
   have hS : MeasurableSet S := (isOpen_knappCap _ _ _ _).measurableSet
-  have hfin : volume S ≠ ∞ := by
-    rw [volume_knappCap he _ _ hδ]
-    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne
   set φ : E → ℝ := fun ξ ↦ ⟪ξ, x⟫ + t * ‖ξ‖
   set φ₀ := ρ * ⟪e, x⟫ + t * ρ
   have hint : (fun ξ ↦ cexp (((2 * π * ⟪ξ, x⟫ : ℝ) : ℂ) * I) •
@@ -264,7 +261,7 @@ private theorem volume_knappCap_div_two_le {e x : E} (he : ‖e‖ = 1) {ρ η �
   rw [Real.fourierInv_eq', hint, integral_indicator hS]
   -- On the cap the phase is within `1 / 8` of `φ₀`, so the rescaled phase is within `π / 3`.
   rw [← measureReal_def]
-  refine measureReal_div_two_le_norm_setIntegral_exp_mul_I hS hfin (φ := fun ξ ↦ 2 * π * φ ξ)
+  refine measureReal_div_two_le_norm_setIntegral_exp_mul_I (φ := fun ξ ↦ 2 * π * φ ξ)
     (φ₀ := 2 * π * φ₀) (by dsimp [φ]; fun_prop) ?_
   intro ξ hξ
   obtain ⟨hs, hp, -⟩ := mem_knappCap he hδ hξ

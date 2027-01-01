@@ -47,7 +47,7 @@ equality, by Pythagoras, when `e` is a unit vector.
 * `TauCeti.inner_sq_add_norm_sub_sq_eq_norm_sq`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²` for `‖e‖ = 1`.
 * `TauCeti.inner_sq_add_norm_sub_sq_le`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² ≤ ‖d‖²` for `‖e‖ ≤ 1`.
 * `TauCeti.abs_real_inner_sub_one_le_sq_div_two_of_norm_sub_le`,
-  `TauCeti.norm_sub_real_inner_smul_le_of_norm_sub_le`: bounds on the components of a unit vector
+  `TauCeti.norm_sub_inner_smul_le_of_norm_sub_le`: bounds on the components of a unit vector
   close to another unit vector.
 * `TauCeti.norm_sub_inner_smul_le`: in particular `‖d - ⟪d, e⟫ e‖ ≤ ‖d‖` for `‖e‖ ≤ 1`.
 -/
@@ -211,16 +211,20 @@ theorem abs_real_inner_sub_one_le_sq_div_two_of_norm_sub_le {F : Type*}
   rw [abs_sub_comm, hphase, abs_of_nonneg (by positivity)]
   linarith
 
-/-- For a real unit vector `e` and `‖w - e‖ ≤ δ`, the component of `w` orthogonal to `e` has norm
-at most `δ`. -/
-theorem norm_sub_real_inner_smul_le_of_norm_sub_le {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] {e w : F} (he : ‖e‖ = 1) {δ : ℝ} (h : ‖w - e‖ ≤ δ) :
-    ‖w - ⟪e, w⟫_ℝ • e‖ ≤ δ := by
-  have hee : ⟪e, e⟫_ℝ = 1 := by simp [he]
-  have heq : (w - e) - ⟪w - e, e⟫_ℝ • e = w - ⟪e, w⟫_ℝ • e := by
-    rw [real_inner_comm e (w - e), inner_sub_right, hee]
+/-- If `e` is a unit vector and `‖w - e‖ ≤ δ`, the component of `w` orthogonal to `e`
+has norm at most `δ`. -/
+theorem norm_sub_inner_smul_le_of_norm_sub_le {F : Type*} [SeminormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] {e w : F} (he : ‖e‖ = 1) {δ : ℝ} (h : ‖w - e‖ ≤ δ) :
+    ‖w - ⟪e, w⟫_𝕜 • e‖ ≤ δ := by
+  have hee : ⟪e, e⟫_𝕜 = 1 := by rw [inner_self_eq_norm_sq_to_K, he]; norm_num
+  have heq : (w - e) - ⟪e, w - e⟫_𝕜 • e = w - ⟪e, w⟫_𝕜 • e := by
+    rw [inner_sub_right, hee]
     module
+  have hle : ‖(w - e) - ⟪e, w - e⟫_𝕜 • e‖ ≤ ‖w - e‖ := by
+    apply (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
+    rw [norm_sub_inner_smul_sq he]
+    exact sub_le_self _ (sq_nonneg _)
   rw [← heq]
-  exact (norm_sub_inner_smul_le (w - e) he.le).trans h
+  exact hle.trans h
 
 end TauCeti

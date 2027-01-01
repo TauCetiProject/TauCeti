@@ -88,20 +88,14 @@ private theorem knapp_image_bounds {e z : E} (he : ‖e‖ = 1) {δ : ℝ}
   constructor
   · have h := real_inner_le_norm e y
     rwa [he, one_mul, hiy] at h
-  · have hsq : ‖y‖ ^ 2 = ⟪e, z⟫_ℝ ^ 2 + δ ^ 2 * ‖z - ⟪e, z⟫_ℝ • e‖ ^ 2 :=
-      Submodule.norm_normalDilation_orthogonal_span_singleton_apply_sq he δ z
-    have hzsq : ⟪e, z⟫_ℝ ^ 2 + ‖z - ⟪e, z⟫_ℝ • e‖ ^ 2 = ‖z‖ ^ 2 := by
-      simpa only [real_inner_comm z e] using inner_sq_add_norm_sub_sq_eq_norm_sq z he
-    have hdist : ‖z - (1 / 2 : ℝ) • e‖ < 1 / 8 := mem_ball_iff_norm.1 hz
+  · have hdist : ‖z - (1 / 2 : ℝ) • e‖ < 1 / 8 := mem_ball_iff_norm.1 hz
     have hz5 : ‖z‖ < 5 / 8 := by
       have h := norm_add_le (z - (1 / 2 : ℝ) • e) ((1 / 2 : ℝ) • e)
       rw [sub_add_cancel, norm_smul, he] at h
       norm_num at h
       linarith
-    have hδsq : δ ^ 2 ≤ 1 := by nlinarith
-    have hmul : δ ^ 2 * ‖z - ⟪e, z⟫_ℝ • e‖ ^ 2 ≤ 1 * ‖z - ⟪e, z⟫_ℝ • e‖ ^ 2 :=
-      mul_le_mul_of_nonneg_right hδsq (sq_nonneg _)
-    nlinarith [norm_nonneg y, norm_nonneg z]
+    exact ((ℝ ∙ e)ᗮ.norm_normalDilation_apply_le δ z).trans_lt
+      (by rwa [max_eq_left (by rwa [abs_of_pos hδ]), one_mul])
 
 private theorem knapp_angle {e z : E} (he : ‖e‖ = 1) {δ : ℝ}
     (hδ : 0 < δ) (hδ1 : δ ≤ 1) (hz : z ∈ ball ((1 / 2 : ℝ) • e) (1 / 8)) :
@@ -185,14 +179,12 @@ private def knappTube (e : E) (δ : ℝ) : Set E :=
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem isOpen_knappTube (e : E) {δ : ℝ} (hδ : 0 < δ) : IsOpen (knappTube e δ) := by
+  rw [knappTube]
   have hD : IsOpen ((ℝ ∙ e)ᗮ.normalDilation δ '' ball (0 : E) 1) := by
     have h := ((ℝ ∙ e)ᗮ.normalDilationEquiv hδ.ne').toHomeomorph.isOpenMap
       (ball (0 : E) 1) isOpen_ball
-    have hf : ⇑((ℝ ∙ e)ᗮ.normalDilationEquiv hδ.ne').toHomeomorph =
-        ⇑((ℝ ∙ e)ᗮ.normalDilation δ) :=
-      funext fun x ↦ (ℝ ∙ e)ᗮ.normalDilationEquiv_apply hδ.ne' x
-    rwa [hf] at h
-  exact (isOpenMap_smul₀ (by positivity : (1 / 16 : ℝ) / δ ^ 2 ≠ 0)) _ hD
+    rwa [ContinuousLinearEquiv.coe_toHomeomorph, Submodule.coeFn_normalDilationEquiv] at h
+  exact hD.smul₀ (by positivity)
 
 private theorem volume_knappTube {e : E} (he : ‖e‖ = 1) {δ : ℝ} (hδ : 0 < δ) :
     volume (knappTube e δ) =
@@ -241,7 +233,7 @@ private theorem knapp_phase {e z : E} (he : ‖e‖ = 1) {δ : ℝ} (hδ : 0 < �
     rw [hc'] at h
     exact h.trans hz1.le
   have hp := abs_real_inner_sub_one_le_sq_div_two_of_norm_sub_le he hω1 hωδ.le
-  have hperp := norm_sub_real_inner_smul_le_of_norm_sub_le he hωδ.le
+  have hperp := norm_sub_inner_smul_le_of_norm_sub_le (𝕜 := ℝ) he hωδ.le
   have hdecomp := knapp_phase_decompose he c δ z w
   have h1 : |(c * u) * (⟪e, w⟫_ℝ - 1)| ≤ c * (δ ^ 2 / 2) := by
     rw [abs_mul, abs_mul, abs_of_pos hc]
@@ -315,7 +307,7 @@ private theorem knapp_eLpNorm_le {q : ℝ≥0∞} (hq : q ≠ 0) {C : ℝ≥0∞
     obtain ⟨_, ⟨z, hz, rfl⟩, rfl⟩ := hx
     refine ENNReal.ofReal_le_ofReal ?_
     rw [← hreal]
-    refine measureReal_div_two_le_norm_fourierIntegral_indicator σ hS hfin
+    refine measureReal_div_two_le_norm_fourierIntegral_indicator σ hS
       (φ₀ := 2 * Real.pi * ⟪((1 / 16 : ℝ) / δ ^ 2) • (ℝ ∙ e)ᗮ.normalDilation δ z, e⟫_ℝ) ?_
     rintro _ ⟨ω, hω, rfl⟩
     rw [← mul_sub, ← inner_sub_right]

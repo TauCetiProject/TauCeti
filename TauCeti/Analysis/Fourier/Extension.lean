@@ -40,11 +40,10 @@ open scoped InnerProductSpace FourierTransform
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
 
-/-- If the phase `2 π ⟪x, ξ⟫` differs from `φ₀` by at most `π / 3` on a measurable set `S`
-of finite measure, then the Fourier extension of the indicator of `S` at `x` has norm at least
-`μ.real S / 2`. -/
+/-- If the phase `2 π ⟪x, ξ⟫` differs from `φ₀` by at most `π / 3` on a measurable set `S`,
+then the Fourier extension of the indicator of `S` at `x` has norm at least `μ.real S / 2`. -/
 theorem measureReal_div_two_le_norm_fourierIntegral_indicator [OpensMeasurableSpace E]
-    (μ : Measure E) {S : Set E} (hS : MeasurableSet S) (hfin : μ S ≠ ⊤) {φ₀ : ℝ} {x : E}
+    (μ : Measure E) {S : Set E} (hS : MeasurableSet S) {φ₀ : ℝ} {x : E}
     (h : ∀ ξ ∈ S, |2 * Real.pi * ⟪x, ξ⟫_ℝ - φ₀| ≤ Real.pi / 3) :
     μ.real S / 2 ≤
       ‖VectorFourier.fourierIntegral 𝐞 μ (-innerₗ E)
@@ -59,6 +58,7 @@ theorem measureReal_div_two_le_norm_fourierIntegral_indicator [OpensMeasurableSp
     · simp [Circle.smul_def, Real.fourierChar_apply, hξ, real_inner_comm ξ x]
     · simp [hξ]
   rw [heq]
-  exact measureReal_div_two_le_norm_setIntegral_exp_mul_I hS hfin (by fun_prop) h
+  exact measureReal_div_two_le_norm_setIntegral_exp_mul_I
+    (by apply Measurable.aemeasurable; fun_prop) h
 
 end TauCeti
