@@ -79,7 +79,7 @@ theorem standardLeviHopfIdeal_le_ker (J : Set b.support) :
   fun _ hx ↦ (T.mem_definingIdeal _).mp (M.standardLeviHopfIdeal_le_definingIdeal J hx)
 
 /-- **The torus as a subgroup of the standard Levi subgroup**: restriction of functions on `M_J` to
-the torus `T`, which `M_J` contains by `standardLeviHopfIdeal_le_definingIdeal`. -/
+the torus `T`, which `M_J` contains by `standardLeviHopfIdeal_le_ker`. -/
 def standardLeviTorusCoordinateMap (J : Set b.support) : H.quotient (M.standardLeviHopfIdeal J) ⟶
     (DiagonalizableGroup.coordinateRing k (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj :=
   liftQuotient _ T.coordinateMap (M.standardLeviHopfIdeal_le_ker J)
@@ -166,9 +166,10 @@ private theorem mem_weylGroup_standardLeviTorusCoordinateMap_iff_of_eq {y : Y}
     obtain ⟨x, rfl⟩ := hχ χ
     rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hwu, hψ', hψ', hu]
 
-/-- **The Weyl group of a standard Levi subgroup** is the Weyl group of its root datum: an
-automorphism of the characters is induced by the normalizer of the torus in `M_J` exactly when it is
-the action of an element of the Weyl group of the roots in the span of `J`. -/
+/-- **The Weyl group of a standard Levi subgroup** is that of the root pairing `b.leviPairing J` of
+the roots in the span of `J`: an automorphism of the characters is induced by the normalizer of the
+torus in `M_J` exactly when it is the action of an element of the Weyl group of this root
+pairing. -/
 theorem mem_weylGroup_standardLeviTorusCoordinateMap_iff
     {w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))} :
     w ∈ BialgHom.weylGroup (M.standardLeviTorusCoordinateMap J).hom
