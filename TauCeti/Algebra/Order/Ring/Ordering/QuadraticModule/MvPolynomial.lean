@@ -9,14 +9,15 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Topology.Algebra.Ring.Real
 public import TauCeti.Algebra.Order.Ring.Ordering.QuadraticModule.Generated
 import Mathlib.Topology.Algebra.MvPolynomial
-import Mathlib.Analysis.Real.Sqrt
 import TauCeti.Algebra.Ring.Semireal
 
 /-!
 # The Archimedean criterion and compactness in polynomial rings
 
-For generators `g : Fin k → MvPolynomial ι ℝ`, `K(g)` (`TauCeti.basicClosedSet g`) is the basic
-closed semi-algebraic set `{x | g₁(x) ≥ 0, …, g_k(x) ≥ 0}`. Every element of the generated
+For generators `g : κ → MvPolynomial ι ℝ`, `K(g)` (`TauCeti.basicClosedSet g`) is the set
+`{x | ∀ j, 0 ≤ g j (x)}` of points where every member of the family `g` is nonnegative; for a
+finite family this is the basic closed semi-algebraic set of Schmüdgen, (12.3). For a finite
+family `g : Fin k → MvPolynomial ι ℝ`, every element of the generated
 quadratic module `Q(g)` (`TauCeti.quadraticModuleOf g`) or of the generated preprime `P(g)`
 (`TauCeti.preprimeOf g`) is nonnegative on `K(g)` (`TauCeti.eval_nonneg_of_mem_quadraticModuleOf`
 and `TauCeti.eval_nonneg_of_mem_preprimeOf`), and `K(g)` is exactly the set of points where
@@ -27,8 +28,8 @@ every element of `Q(g)`, or of `P(g)`, is nonnegative
 A quadratic module `Q` of `ℝ[x₁, …, x_d]` is Archimedean exactly when it contains `N - ∑ xᵢ²` for
 some `N`, and exactly when it contains some `Nᵢ - xᵢ²` for each `i`
 (`TauCeti.IsQuadraticModule.isArchimedeanCone_iff`), because the variables generate the polynomial
-ring. If `Q(g)` is Archimedean, `K(g)` is compact (`TauCeti.isCompact_basicClosedSet`), since
-each `Nᵢ - xᵢ² ≥ 0` on `K(g)`; this holds for any set of variables.
+ring. If `Q(g)` is Archimedean, `K(g)` is compact (`TauCeti.isCompact_basicClosedSet`), which
+follows from `TauCeti.isCompact_of_isArchimedeanCone`; this holds for any set of variables.
 
 ## Main definitions
 
@@ -37,6 +38,8 @@ each `Nᵢ - xᵢ² ≥ 0` on `K(g)`; this holds for any set of variables.
 ## Main statements
 
 * `TauCeti.IsQuadraticModule.isArchimedeanCone_iff`: the Archimedean criterion.
+* `TauCeti.isCompact_of_isArchimedeanCone`: a closed set on which every element of an
+  Archimedean set is nonnegative is compact.
 * `TauCeti.isCompact_basicClosedSet`: `K(g)` is compact when `Q(g)` is Archimedean.
 
 The compactness argument is adapted from B. Braams, `lean-POLY`,
@@ -56,22 +59,25 @@ namespace TauCeti
 
 variable {ι : Type*}
 
-/-- The basic closed semi-algebraic set `K(g) = {x | g₁(x) ≥ 0, …, g_k(x) ≥ 0}`
-(Schmüdgen, (12.3)). -/
-def basicClosedSet {k : ℕ} (g : Fin k → MvPolynomial ι ℝ) : Set (ι → ℝ) :=
+/-- The set `K(g) = {x | ∀ j, 0 ≤ g j (x)}` of points where every member of the family `g` is
+nonnegative; for a finite family this is the basic closed semi-algebraic set of Schmüdgen,
+(12.3). -/
+def basicClosedSet {κ : Type*} (g : κ → MvPolynomial ι ℝ) : Set (ι → ℝ) :=
   {x | ∀ j, 0 ≤ eval x (g j)}
 
 variable {k : ℕ} {g : Fin k → MvPolynomial ι ℝ}
 
 /-- Membership in `K(g)`. -/
 @[simp]
-theorem mem_basicClosedSet {x : ι → ℝ} : x ∈ basicClosedSet g ↔ ∀ j, 0 ≤ eval x (g j) :=
+theorem mem_basicClosedSet {κ : Type*} {g : κ → MvPolynomial ι ℝ} {x : ι → ℝ} :
+    x ∈ basicClosedSet g ↔ ∀ j, 0 ≤ eval x (g j) :=
   Iff.rfl
 
 /-- With no generators, `K` is the whole space. -/
 @[simp]
-theorem basicClosedSet_fin_zero (g : Fin 0 → MvPolynomial ι ℝ) : basicClosedSet g = Set.univ :=
-  Set.eq_univ_of_forall fun _ j => j.elim0
+theorem basicClosedSet_of_isEmpty {κ : Type*} [IsEmpty κ] (g : κ → MvPolynomial ι ℝ) :
+    basicClosedSet g = Set.univ :=
+  Set.eq_univ_of_forall fun _ j => isEmptyElim j
 
 /-- Every element of `Q(g)` is nonnegative on `K(g)`. -/
 theorem eval_nonneg_of_mem_quadraticModuleOf {x : ι → ℝ} (hx : x ∈ basicClosedSet g)
@@ -101,23 +107,34 @@ theorem forall_mem_preprimeOf_eval_nonneg_iff {x : ι → ℝ} :
   ⟨fun h j ↦ h _ (apply_mem_preprimeOf j), fun hx _ hp ↦ eval_nonneg_of_mem_preprimeOf hx hp⟩
 
 /-- `K(g)` is closed. -/
-theorem isClosed_basicClosedSet (g : Fin k → MvPolynomial ι ℝ) : IsClosed (basicClosedSet g) := by
+theorem isClosed_basicClosedSet {κ : Type*} (g : κ → MvPolynomial ι ℝ) :
+    IsClosed (basicClosedSet g) := by
   have : basicClosedSet g = ⋂ j, {x | 0 ≤ eval x (g j)} := by ext; simp
   rw [this]
   exact isClosed_iInter fun j => isClosed_le continuous_const (MvPolynomial.continuous_eval _)
 
+/-- If `Q` is Archimedean, a closed set `S` on which every element of `Q` is nonnegative is
+compact. The set of variables may be infinite (product topology). -/
+theorem isCompact_of_isArchimedeanCone {Q : Set (MvPolynomial ι ℝ)}
+    (h : IsArchimedeanCone Q) {S : Set (ι → ℝ)} (hS : IsClosed S)
+    (hpos : ∀ x ∈ S, ∀ p ∈ Q, 0 ≤ eval x p) : IsCompact S := by
+  have h' := isArchimedeanCone_def.1 h
+  choose c hc using fun i : ι => h' (X i)
+  choose c' hc' using fun i : ι => h' (-X i)
+  refine (isCompact_univ_pi fun i => isCompact_Icc (a := -c' i) (b := c i)).of_isClosed_subset
+    hS fun x hx i _ => ?_
+  have hu : x i ≤ c i := by simpa [sub_nonneg] using hpos x hx _ (hc i)
+  have hl : -c' i ≤ x i := by
+    have hi : 0 ≤ c' i + x i := by simpa using hpos x hx _ (hc' i)
+    exact sub_nonneg.1 (by rw [sub_neg_eq_add, add_comm]; exact hi)
+  exact ⟨hl, hu⟩
+
 /-- **Compactness** (Schmüdgen, Corollary 12.9): if `Q(g)` is Archimedean, then `K(g)` is
-compact, since some `Nᵢ - xᵢ² ∈ Q(g)` is nonnegative on `K(g)` for each `i`, so `K(g)` lies in a
-closed box. The set of variables may be infinite (product topology). -/
+compact, for any set of variables (product topology). -/
 theorem isCompact_basicClosedSet (h : IsArchimedeanCone (quadraticModuleOf g)) :
-    IsCompact (basicClosedSet g) := by
-  choose N hN using ((isQuadraticModule_quadraticModuleOf g).isArchimedeanCone_iff_forall_sub_sq_mem
-    (MvPolynomial.adjoin_range_X (σ := ι) (R := ℝ))).1 h
-  refine (isCompact_univ_pi fun i => isCompact_Icc (a := -√(N i)) (b := √(N i))).of_isClosed_subset
-    (isClosed_basicClosedSet g) fun x hx i _ => ?_
-  have hxi : x i ^ 2 ≤ N i := by
-    simpa [sub_nonneg] using eval_nonneg_of_mem_quadraticModuleOf hx (hN i)
-  exact abs_le.1 (Real.abs_le_sqrt hxi)
+    IsCompact (basicClosedSet g) :=
+  isCompact_of_isArchimedeanCone h
+    (isClosed_basicClosedSet g) fun _ hx _ hp => eval_nonneg_of_mem_quadraticModuleOf hx hp
 
 variable [Fintype ι]
 
