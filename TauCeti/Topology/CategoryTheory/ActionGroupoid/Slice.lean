@@ -12,6 +12,7 @@ public import TauCeti.Topology.CategoryTheory.InducedCategory
 public import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 import TauCeti.Topology.CategoryTheory.Groupoid.Constructions
+import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
 # Slice charts of topological action groupoids
@@ -95,6 +96,9 @@ so the refined presentation maps to `G ⋉ M` by a topological essential equival
   presentations.
 * `CategoryTheory.InducedCategory.exists_homeomorph_isomorphismClasses_orbitRel`: when every orbit
   meets the image of `σ`, the coarse space of the pullback is the orbit space `M ⧸ G`.
+* `CategoryTheory.InducedCategory.exists_isCompact_forall_nonempty_hom_of_isOpenMap_smul`: when the
+  orbit space `M ⧸ G` is compact and every orbit meets the image of `σ`, a compact set of objects
+  of the pullback meets every isomorphism class.
 
 ## References
 
@@ -332,6 +336,27 @@ namespace CategoryTheory.InducedCategory
 
 variable {G M X : Type*} [Group G] [MulAction G M] [TopologicalSpace G] [TopologicalSpace M]
   [TopologicalSpace X] {σ : X → M}
+
+/-- **A compact set of slice points meets every orbit of a cocompact action.** If the slice map
+`(h, y) ↦ h • σ y` is an open map `G × X → M`, every orbit meets the image of `σ`, the orbit space
+`M ⧸ G` is compact and `X` is weakly locally compact, there is a compact set of objects of the
+pullback of `G ⋉ M` along `σ` from which every object receives an arrow. -/
+theorem exists_isCompact_forall_nonempty_hom_of_isOpenMap_smul
+    [CompactSpace (MulAction.orbitRel.Quotient G M)] [WeaklyLocallyCompactSpace X]
+    (hΦ : IsOpenMap fun p : G × X ↦ p.1 • σ p.2)
+    (hsurj : ∀ y : M, ∃ g : G, ∃ x : X, g • σ x = y) :
+    ∃ L : Set (InducedCategory (ActionCategory G M) fun x : X ↦ ActionCategory.objEquiv G M (σ x)),
+      IsCompact L ∧ ∀ y, ∃ x ∈ L, Nonempty (x ⟶ y) := by
+  let := MulAction.orbitRel G M
+  let q (x : X) : MulAction.orbitRel.Quotient G M := Quotient.mk' (σ x)
+  have hq (x : X) (y : M) : q x = Quotient.mk' y ↔ ∃ g : G, g • σ x = y :=
+    Quotient.eq''.trans (MulAction.orbitRel_apply.trans MulAction.mem_orbit_symm)
+  have hqo : IsOpenMap q := TauCeti.MulAction.isOpenMap_quotientMk_of_isOpenMap_smul hΦ
+  obtain ⟨L, hL, hLs⟩ := hqo.exists_isCompact_subset_image isCompact_univ fun y _ ↦
+    Quotient.inductionOn y fun y ↦ let ⟨g, x, h⟩ := hsurj y; ⟨x, (hq x y).2 ⟨g, h⟩⟩
+  refine ⟨L, hL, fun y ↦ ?_⟩
+  obtain ⟨x, hx, hxy⟩ := hLs (Set.mem_univ (q y))
+  exact ⟨x, hx, ActionCategory.nonempty_hom_inducedCategory_iff.2 ((hq x (σ y)).1 hxy)⟩
 
 /-- **The pullback along a slice is topologically essentially surjective onto `G ⋉ M`.** If the
 slice map `(h, y) ↦ h • σ y` is a local homeomorphism `G × X → M` and every orbit meets the image
