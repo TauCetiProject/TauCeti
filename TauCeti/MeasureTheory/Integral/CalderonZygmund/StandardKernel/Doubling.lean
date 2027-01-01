@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.Doubling
+public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Doubling.Hormander
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Covering.Vitali
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
@@ -53,27 +53,6 @@ variable {X G : Type*} [MetricSpace X] [MeasurableSpace X] {μ : Measure X}
 
 section
 variable [SeminormedAddGroup G]
-
-/-- The smoothness estimate in one variable suffices for Hörmander's integral bound at
-the given pair of points. No size estimate or measurability of the kernel is needed. -/
-theorem IsDoubling.setLIntegral_enorm_sub_le_of_norm_sub_le_div_measureReal
-    (hD : IsDoubling μ D) {y y' : X} (hδ : 0 < δ)
-    (hK : ∀ x, x ≠ y' → 2 * dist y y' ≤ dist x y' →
-      ‖K x y - K x y'‖ ≤ C * (dist y y' / dist x y') ^ δ / μ.real (ball x (dist x y'))) :
-    ∫⁻ x in {x | 2 * dist y y' ≤ dist x y'}, ‖K x y - K x y'‖ₑ ∂μ ≤
-      (D : ℝ≥0∞) ^ 2 * C * ENNReal.ofReal (1 / (2 ^ δ - 1)) := by
-  by_cases hy : y = y'
-  · simp [hy]
-  refine hD.setLIntegral_compl_ball_le_of_mul_measure_ball_le (dist_pos.2 hy) hδ fun x hx ↦ ?_
-  have hxy := dist_pos.1 ((mul_pos two_pos (dist_pos.2 hy)).trans_le hx)
-  have h := hK x hxy hx
-  rcases measureReal_nonneg (μ := μ) (s := ball x (dist x y')) |>.eq_or_lt with ht | ht
-  · rw [← ht, div_zero] at h
-    simp [← ofReal_norm, ENNReal.ofReal_of_nonpos h]
-  rw [← ofReal_norm, ← ofReal_measureReal (ENNReal.toReal_pos_iff.mp ht).2.ne,
-    ← ENNReal.ofReal_mul (norm_nonneg _), ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_mul C.coe_nonneg]
-  exact ENNReal.ofReal_le_ofReal ((le_div_iff₀ ht).1 h)
 
 namespace IsMeasureStandardKernel
 
