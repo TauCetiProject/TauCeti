@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Integral
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 public import TauCeti.RepresentationTheory.Smooth.GeneralizedSteinberg
 public import TauCeti.Topology.Algebra.Group.BigCell
-import TauCeti.GroupTheory.TitsSystem.Parabolic.BigCell
+import TauCeti.GroupTheory.TitsSystem.Parabolic.TwoCell
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.InvariantDistribution
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Pushforward
 import TauCeti.Topology.LocallyConstant.CompactSupport.Puncture
@@ -21,8 +21,9 @@ import TauCeti.Topology.LocallyConstant.CompactSupport.Puncture
 Let `G` be a topological group with a Tits system, and let `P = P_∅` be its Borel subgroup. Assume
 that `G ⧸ P` is compact and that `P` has a complementary open big cell `P w N`
 (`Subgroup.HasOpenBigCell`), for instance `G = GL₂(F)` for a nonarchimedean local field `F`. Then
-the Tits system has exactly one simple reflection
-(`TauCeti.TitsSystem.subsingleton_simple_of_hasOpenBigCell`). The Steinberg representation `St` with
+the Tits system has exactly one simple reflection: at most one by
+`TauCeti.TitsSystem.subsingleton_simple_of_mem_or_mem_doubleCoset`, and at least one since `w` is
+not in `P`. The Steinberg representation `St` with
 coefficients in an `R`-module `M` is the space of locally constant functions on `G ⧸ P` modulo the
 constant functions. The space `G ⧸ P` is the one-point compactification of the cell `N w⁻¹ P`, so
 
@@ -151,8 +152,10 @@ private theorem generalizedSteinbergMk_res_surjective (N : Subgroup G) :
 
 private theorem ker_generalizedSteinbergMk_res :
     ((T.generalizedSteinbergMk R M ∅).res N.subtype).ker = (bigCellIntertwiningMap h R M).ker :=
-  have := subsingleton_simple_of_hasOpenBigCell h
-  have := nonempty_simple_of_hasOpenBigCell h
+  have hB : T.subgroupB.HasOpenBigCell N w := T.standardParabolic_empty ▸ h
+  have := T.subsingleton_simple_of_mem_or_mem_doubleCoset hB.le hB.mem_or_mem_doubleCoset
+  have : Nonempty T.simple := Set.nonempty_coe_sort.2 <| Set.ne_empty_iff_nonempty.1 fun hT ↦
+    hB.mul_mul_notMem 1 1 (T.subgroupB_eq_top_iff.2 hT ▸ Subgroup.mem_top _)
   SetLike.ext fun f ↦ by
     rw [IntertwiningMap.mem_ker, IntertwiningMap.mem_ker, IntertwiningMap.coe_res,
       bigCellIntertwiningMap_apply, bigCellRestrict, punctureₗ_eq_zero_iff,
@@ -197,8 +200,10 @@ theorem steinbergBigCellEquiv_generalizedSteinberg_apply {t : Subgroup.normalize
       (steinbergBigCellEquiv h R M v).val ((N.normalizerConj t).symm n) := by
   obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ v
   rw [generalizedSteinberg_apply_mk, steinbergBigCellEquiv_mk, steinbergBigCellEquiv_mk]
-  refine bigCellRestrict_locallyConstantRep h R M
-    (normalizer_le_standardParabolic_empty_of_hasOpenBigCell h t.property) f ?_
+  have hB : T.subgroupB.HasOpenBigCell N w := T.standardParabolic_empty ▸ h
+  refine bigCellRestrict_locallyConstantRep h R M (T.subgroupB_le_standardParabolic ∅
+    (T.normalizer_le_subgroupB_of_mem_or_mem_doubleCoset hB.le hB.mem_or_mem_doubleCoset
+      t.property)) f ?_
   -- Both sides are `t⁻¹ n w⁻¹ P`, since `w t w⁻¹` is in `P`.
   rw [QuotientGroup.eq, Subgroup.coe_normalizerConj_symm_apply, Subgroup.coe_inv]
   convert hw using 1

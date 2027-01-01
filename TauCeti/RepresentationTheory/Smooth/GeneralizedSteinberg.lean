@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.TitsSystem.Parabolic.Basic
+public import TauCeti.GroupTheory.TitsSystem.Parabolic.Topology
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.LocallyConstant
 import TauCeti.LinearAlgebra.Quotient.Basic
@@ -61,8 +61,6 @@ half-spaces (Schneider–Stuhler; Colmez–Dospinescu–Nizioł, *Cohomology of 
 * `TauCeti.TitsSystem.isTorsionFree_generalizedSteinberg_compl_singleton`,
   `TauCeti.TitsSystem.isTorsionFree_generalizedSteinberg_empty`: in these cases `Sp_J(M)` is
   torsion-free if `M` is.
-* `TauCeti.TitsSystem.compactSpace_quotient_standardParabolic`: when `G ⧸ B` is compact, every flag
-  variety `G ⧸ P_J` is compact.
 * `TauCeti.TitsSystem.isSmooth_generalizedSteinberg`: when `G ⧸ B` is compact, `Sp_J(M)` is a
   smooth representation.
 * `TauCeti.TitsSystem.generalizedSteinberg_apply_of_mem_normalCore`: the normal core of `P_J` acts
@@ -341,11 +339,6 @@ theorem generalizedSteinbergUnivEquiv_symm_apply (m : M) :
     (T.generalizedSteinbergUnivEquiv R M).symm m =
       Submodule.Quotient.mk (LocallyConstant.const _ m) :=
   (rfl)
-
-/-- When `G ⧸ B` is compact, every flag variety `G ⧸ P_J` is compact. -/
-instance compactSpace_quotient_standardParabolic [CompactSpace (G ⧸ T.subgroupB)]
-    (J : Set T.simple) : CompactSpace (G ⧸ T.standardParabolic J) :=
-  Subgroup.compactSpace_quotient_of_le (T.subgroupB_le_standardParabolic J)
 
 /-- When `G ⧸ B` is compact, **the generalized Steinberg representation is smooth**: every vector is
 fixed by an open subgroup. -/
