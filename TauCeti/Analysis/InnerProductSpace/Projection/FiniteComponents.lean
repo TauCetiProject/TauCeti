@@ -9,7 +9,6 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.InnerProductSpace.Subspace
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
-import Mathlib.Algebra.DirectSum.LinearMap
 import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
 import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 

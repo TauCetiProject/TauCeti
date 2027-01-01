@@ -20,7 +20,6 @@ import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.MeasureTheory.Integral.Bochner.Orbit
 import TauCeti.MeasureTheory.Integral.PeakFunction
-import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
@@ -59,9 +58,6 @@ automorphic kernel `K_f(x, y) = ∑ γ : Γ, f (x⁻¹ γ y)`.
 
 ## Main results
 
-* `Subgroup.continuous_lpRightTranslation_apply`: right translation on `Lᵖ(Γ \ G)` is strongly
-  continuous for `p < ∞`, and `Subgroup.continuous_subrepresentation_lpRightTranslation_apply`: so
-  is its restriction to an invariant subspace.
 * `Subgroup.coeFn_integral_smul_lpRightTranslation`: for `Γ` discrete and cocompact, `R(f)` is the
   integral operator of the automorphic kernel of `f`.
 * `Subgroup.exists_ae_norm_integral_smul_lpRightTranslation_le`: `R(f) u` is bounded by a multiple
@@ -189,31 +185,6 @@ section Compactness
 variable [IsClosed (Γ : Set G)] {ν : Measure (orbitRel.Quotient Γ G)} [IsFiniteMeasureOnCompacts ν]
   [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient Γ G) ν]
   (μ : Measure G) [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ] {f : G → ℂ}
-
-section StrongContinuity
-
-variable {𝕜 E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
-  {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- Right translation on `Lᵖ(Γ \ G)` is strongly continuous for `p < ∞`. -/
-protected theorem continuous_lpRightTranslation_apply (hp : p ≠ ∞) (u : Lp E p ν) :
-    Continuous fun g ↦ lpRightTranslation G 𝕜 E p ν g u := by
-  have : LocallyCompactSpace (orbitRel.Quotient Γ G) :=
-    isOpenQuotientMap_quotientMk.locallyCompactSpace
-  have : SecondCountableTopology (orbitRel.Quotient Γ G) :=
-    ContinuousConstSMul.secondCountableTopology
-  exact continuous_lpRightTranslation_apply hp u
-
-variable {Γ} in
-/-- Right translation on an invariant subspace of `Lᵖ(Γ \ G)` is strongly continuous for
-`p < ∞`. -/
-theorem continuous_subrepresentation_lpRightTranslation_apply (hp : p ≠ ∞)
-    {W : Submodule 𝕜 (Lp E p ν)} (hinv : ∀ g, ∀ u ∈ W, lpRightTranslation G 𝕜 E p ν g u ∈ W)
-    (u : W) : Continuous fun g ↦ (lpRightTranslation G 𝕜 E p ν).subrepresentation W hinv g u :=
-  ContRepresentation.continuous_subrepresentation_apply
-    (Γ.continuous_lpRightTranslation_apply hp) u
-
-end StrongContinuity
 
 variable (ν) in
 /-- **Right convolution operators are locally bounded.** Let `f` be continuous of compact support on

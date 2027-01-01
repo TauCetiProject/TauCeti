@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.Continuous.LpKoopman.RightTranslation
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.LocallyIntegrable
-import TauCeti.RepresentationTheory.Automorphic.RightTranslation
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Instances.RealVectorSpace
 

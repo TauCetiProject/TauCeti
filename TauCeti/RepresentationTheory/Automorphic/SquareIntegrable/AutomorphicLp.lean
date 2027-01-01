@@ -14,7 +14,6 @@ public import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.InvariantFunction
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Weighted
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
-import TauCeti.RepresentationTheory.Automorphic.RightTranslation
 import TauCeti.RepresentationTheory.Continuous.Integrated.Adelic
 import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 

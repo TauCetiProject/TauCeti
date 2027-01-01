@@ -17,26 +17,26 @@ import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 # The space of cusp forms as an algebraic direct sum
 
 Let `G` be the archimedean group and `D` the group of finite adelic points, `Γ` a closed subgroup of
-`G × D`, and `ν` a nonzero finite right invariant measure on `Γ \ (G × D)`. By the theorem of
-Gelfand and Piatetski-Shapiro the cuspidal subspace of `L²(Γ \ (G × D), ν)` is a *Hilbert* direct
-sum of closed irreducible subrepresentations. This file treats the vectors of that space that come
-from functions finite under the maximal compact subgroup `K` and the centre of the enveloping
-algebra, which make up the subspace `automorphicLp I Γ 2 ν K`. Those in the cuspidal subspace are
-the classes of the square-integrable functions satisfying all conditions on a cusp form except the
-growth condition. Their space is the *algebraic* direct sum of its intersections with the
+`G × D`, and `ν` a nonzero finite right invariant measure on `Γ \ (G × D)`. Suppose that the
+cuspidal subspace of `L²(Γ \ (G × D), ν)` has convolution bounds, in the sense of
+`Subgroup.HasConvolutionBounds`; this is so if `Γ \ (G × D)` is compact. By the theorem of Gelfand
+and Piatetski-Shapiro the cuspidal subspace is then a *Hilbert* direct sum of closed irreducible
+subrepresentations. This file treats the vectors of that space that come from functions finite under
+the maximal compact subgroup `K` and the centre of the enveloping algebra, which make up the
+subspace `automorphicLp I Γ 2 ν K`. Those in the cuspidal subspace are the classes of the
+square-integrable functions satisfying all conditions on a cusp form except the growth condition.
+Under the same hypothesis their space is the *algebraic* direct sum of its intersections with the
 irreducible subrepresentations.
 
 Two facts are behind this. The orthogonal projection to a closed invariant subspace commutes with
 right translation, so it preserves the space of classes. And each class `u` in that space satisfies
 `R(φ) u = u` for some continuous function `φ` of compact support, by Harish-Chandra's theorem. The
-operator `R(φ)` is compact on the cuspidal subspace, so its eigenspace for the eigenvalue `1` is
-finite dimensional. The components of `u` are pairwise orthogonal vectors of this eigenspace, hence
-almost all of them vanish.
+operator `R(φ)` is compact on the cuspidal subspace by the convolution bounds, so its eigenspace for
+the eigenvalue `1` is finite dimensional. The components of `u` are pairwise orthogonal vectors of
+this eigenspace, hence almost all of them vanish.
 
-As for the Hilbert sum, the hypothesis is that the cuspidal subspace has convolution bounds, in the
-sense of `Subgroup.HasConvolutionBounds`. It is satisfied if `Γ \ (G × D)` is compact, and in that
-case the classes concerned are precisely those of the cusp forms. The direct sum decomposition is
-proved for every closed invariant subspace `W` of `L²` with convolution bounds.
+If `Γ \ (G × D)` is compact, the classes concerned are precisely those of the cusp forms. The direct
+sum decomposition is proved for every closed invariant subspace `W` of `L²` with convolution bounds.
 
 ## Main results
 
@@ -45,9 +45,10 @@ proved for every closed invariant subspace `W` of `L²` with convolution bounds.
 * `Subgroup.HasConvolutionBounds.isInternal_submoduleOf_automorphicLp`: for a decomposition of `W`
   as a Hilbert sum of invariant subspaces `V i`, the space `W ∩ automorphicLp` is the algebraic
   direct sum of the spaces `V i ∩ automorphicLp`.
-* `Subgroup.HasConvolutionBounds.exists_isHilbertSum_isInternal_cuspidalLp`: the cuspidal subspace
-  is the Hilbert sum of a set of irreducible subrepresentations, and the space of the classes in
-  `automorphicLp` that it contains is the algebraic direct sum of its intersections with them.
+* `Subgroup.HasConvolutionBounds.exists_isHilbertSum_isInternal_cuspidalLp`: if the cuspidal
+  subspace has convolution bounds, it is the Hilbert sum of a set of irreducible subrepresentations,
+  and the space of the classes in `automorphicLp` that it contains is the algebraic direct sum of
+  its intersections with them.
 * `Subgroup.exists_isHilbertSum_isInternal_cuspidalLp`: this is so if `Γ \ (G × D)` is compact.
 * `TauCeti.adelicSmoothFunctions.mem_cuspidalLp_and_mem_automorphicLp_iff`: the vectors of the
   cuspidal subspace that belong to `automorphicLp`, in terms of functions, and
