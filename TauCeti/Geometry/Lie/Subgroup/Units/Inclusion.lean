@@ -168,25 +168,19 @@ theorem tangentToLeftInvariantDerivation_groupLieAlgebraEquivLinearLieSubalgebra
 theorem hasDerivAt_coe_lieExp_smul_linearLieEquiv_symm_zero (X : G.linearLieSubalgebra) :
     HasDerivAt (fun t : ℝ ↦
       (((lieExp (t • (G.linearLieEquiv I).symm X) : G) : Rˣ) : R)) (X : R) 0 := by
-  simp only [coe_lieExp, map_smul, lieInclusion_linearLieEquiv_symm]
-  simpa only [expUnitHom_apply, expUnit_coe] using hasDerivAt_expUnitHom_val_zero (X : R)
+  simpa only [← lieInclusion_eq_unitsLieMap, lieInclusion_linearLieEquiv_symm,
+    ContinuousMonoidHom.subgroupSubtype_apply] using
+    (ContinuousMonoidHom.subgroupSubtype G).hasDerivAt_coe_lieExp_smul_zero
+      ((G.linearLieEquiv I).symm X)
 
 /-- **The tangent equivalence is the differential of the inclusion.** At the identity the
 differential of `G → R` sends a tangent vector to its algebra coordinate. -/
 theorem mvfderiv_unitsVal_subtypeVal_one_apply (v : GroupLieAlgebra I G) :
     mvfderiv I (fun g : G ↦ ((g : Rˣ) : R)) 1 v =
       (G.groupLieAlgebraEquivLinearLieSubalgebra I v : R) := by
-  have hι : MDifferentiableAt I 𝓘(ℝ, R) (fun g : G ↦ ((g : Rˣ) : R)) 1 :=
-    ((G.contMDiff_unitsVal_subtypeVal I).mdifferentiable (by simp)).mdifferentiableAt
-  -- Both sides are the initial velocity in `R` of the exponential line of `v`.
-  have h := hasDerivAt_coe_lieExp_smul_linearLieEquiv_symm_zero I G
-    (G.groupLieAlgebraEquivLinearLieSubalgebra I v)
-  simp only [← tangentToLeftInvariantDerivation_groupLieAlgebraEquivLinearLieSubalgebra_symm,
-    LieEquiv.symm_apply_apply, lieExp_smul_eq_mulInvariantExp,
-    ← leftInvariantDerivationEquivGroupLieAlgebra_symm_apply
-      BoundarylessManifold.isInteriorPoint, LinearEquiv.apply_symm_apply] at h
-  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
-  exact (hι.hasMFDerivAt.hasDerivAt_comp_mulInvariantExp_smul_zero v).unique h
+  simpa only [← lieInclusion_eq_unitsLieMap, coe_groupLieAlgebraEquivLinearLieSubalgebra_apply,
+    ContinuousMonoidHom.subgroupSubtype_apply] using
+    (ContinuousMonoidHom.subgroupSubtype G).mvfderiv_coe_one_apply v
 
 end Tangent
 
