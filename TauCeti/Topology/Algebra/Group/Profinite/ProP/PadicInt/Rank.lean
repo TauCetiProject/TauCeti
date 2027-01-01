@@ -75,7 +75,9 @@ theorem lift_cardinalMk_le_of_injective_padicIntPi (hf : Function.Injective f) :
 
 /-- A continuous surjection between products of p-adic integers can only decrease the
 number of coordinates. -/
-theorem lift_cardinalMk_le_of_surjective_padicIntPi (hf : Function.Surjective f) :
+theorem lift_cardinalMk_le_of_surjective_padicIntPi {q : ℕ} [Fact q.Prime]
+    (f : Multiplicative (ι → ℤ_[p]) →ₜ* Multiplicative (κ → ℤ_[q]))
+    (hf : Function.Surjective f) :
     Cardinal.lift.{u} (Cardinal.mk κ) ≤ Cardinal.lift.{v} (Cardinal.mk ι) := by
   simpa using lift_topologicalGeneratorRank_le_of_surjective f.toMonoidHom f.continuous hf
 

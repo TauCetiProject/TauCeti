@@ -16,16 +16,21 @@ import TauCeti.Topology.Algebra.PontryaginDual.Padic
 import TauCeti.Topology.Algebra.PontryaginDual.Profinite
 
 /-!
-# Torsion-free compact abelian pro-p groups
+# Torsion-free profinite abelian pro-p groups
 
-The Pontryagin dual of a torsion-free abelian pro-p group is divisible and p-primary.
-The classification `IsAddPGroup.exists_nonempty_addEquiv_padicQuotientPrimarySum`
+The Pontryagin dual of a torsion-free profinite abelian pro-p group is divisible and
+p-primary. The classification `IsAddPGroup.exists_nonempty_addEquiv_padicQuotientPrimarySum`
 therefore writes the dual as a direct sum of Prüfer groups. Product duality and
 `TauCeti.padicIntPiDualEquiv` identify this sum with the dual of a product of p-adic integers,
 so profinite biduality gives the product decomposition in arbitrary rank.
 
 Closed subgroups of these products inherit the classification. The embedding bound on
 coordinate ranks controls the number of factors, with equality for open subgroups.
+
+## References
+
+* Jonathan A. Kiehlmann, *Classifications of countably based abelian profinite groups*,
+  [arXiv:1101.3005v3](https://arxiv.org/abs/1101.3005v3), Corollary 1.2, p. 4.
 -/
 
 public section

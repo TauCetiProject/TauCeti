@@ -22,7 +22,6 @@ public import TauCeti.Algebra.Module.LocalizedModule.Basic
 public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.NumberTheory.Padics.Basic
 import Mathlib.Algebra.Module.Rat
-import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FreeModule.PID
 
 /-!

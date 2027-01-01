@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.Topology.Algebra.ContinuousZModDual
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
-import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import Mathlib.LinearAlgebra.Dual.Basis
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.DualRank
 import TauCeti.Topology.Algebra.Monoid
 
@@ -111,56 +110,44 @@ theorem continuousZModDual_eq_zero_of_forall_ofAdd_single [DecidableEq X]
   exact continuousMonoidHom_ext_multiplicative_pi_padicInt p X fun i ↦
     toAdd_eq_zero.mp (h i)
 
-/-- The coordinate characters of a product of p-adic integers are linearly independent. -/
-theorem linearIndependent_piPadicIntCoordinateCharacter :
-    LinearIndependent (ZMod p) (piPadicIntCoordinateCharacter p X) := by
-  classical
-  refine LinearIndependent.of_pairwise_dual_eq_zero_one _
-    (fun i ↦ continuousZModDual.evalₗ (ofAdd (Pi.single i (1 : ℤ_[p])))) ?_ ?_
-  · intro i j hij
-    simp [piPadicIntCoordinateCharacter_ofAdd_single_of_ne p X hij.symm]
-  · intro i
-    simp
+private theorem piPadicIntCoordinateDualBases [DecidableEq X] :
+    Module.DualBases (piPadicIntCoordinateCharacter p X)
+      (fun i ↦ continuousZModDual.evalₗ (ofAdd (Pi.single i (1 : ℤ_[p])))) where
+  eval_same i := by simp
+  eval_of_ne i j hij := by simp [piPadicIntCoordinateCharacter_ofAdd_single_of_ne p X hij.symm]
+  total := by
+    intro χ ψ h
+    apply sub_eq_zero.mp
+    apply continuousZModDual_eq_zero_of_forall_ofAdd_single p X
+    intro i
+    rw [← continuousZModDual.evalₗ_apply, map_sub, h i, sub_self]
+  finite χ := by
+    -- The coordinate vectors converge to one, and the character has open kernel.
+    have ht := (continuous_ofAdd.tendsto (0 : X → ℤ_[p])).comp
+      (tendsto_single_cofinite fun _ : X ↦ (1 : ℤ_[p]))
+    have hopen := (MonoidHom.continuous_iff_isOpen_ker _).mp χ.toMul.continuous
+    simp only [continuousZModDual.evalₗ_apply]
+    exact Filter.mem_cofinite.mp ((ht.eventually (hopen.mem_nhds (Subgroup.one_mem _))).mono
+      fun _ h ↦ toAdd_eq_zero.mpr (MonoidHom.mem_ker.mp h))
 
 /-- The coordinate characters form a basis of the continuous mod-`p` dual, including
 for infinite products. The coefficient of a character at `i` is its value on the `i`-th
 coordinate vector. -/
 noncomputable def piPadicIntCoordinateBasis :
-    Module.Basis X (ZMod p) (continuousZModDual p (Multiplicative (X → ℤ_[p]))) :=
-  Module.Basis.mk (linearIndependent_piPadicIntCoordinateCharacter p X) <| by
-    classical
-    intro χ _
-    let e (j : X) : continuousZModDual p (Multiplicative (X → ℤ_[p])) →ₗ[ZMod p] ZMod p :=
-      continuousZModDual.evalₗ (ofAdd (Pi.single j (1 : ℤ_[p])))
-    -- The coordinate vectors converge to one, and the character has open kernel.
-    have ht := (continuous_ofAdd.tendsto (0 : X → ℤ_[p])).comp
-      (tendsto_single_cofinite fun _ : X ↦ (1 : ℤ_[p]))
-    have hopen := (MonoidHom.continuous_iff_isOpen_ker _).mp χ.toMul.continuous
-    have hfin : {j | e j χ ≠ 0}.Finite := by
-      simp only [e, continuousZModDual.evalₗ_apply]
-      exact Filter.mem_cofinite.mp ((ht.eventually (hopen.mem_nhds (Subgroup.one_mem _))).mono
-        fun _ h ↦ toAdd_eq_zero.mpr (MonoidHom.mem_ker.mp h))
-    let s := hfin.toFinset
-    have heq : χ = ∑ i ∈ s, e i χ • piPadicIntCoordinateCharacter p X i := by
-      rw [← sub_eq_zero]
-      apply continuousZModDual_eq_zero_of_forall_ofAdd_single p X
-      intro j
-      rw [← continuousZModDual.evalₗ_apply, map_sub, map_sum]
-      rw [Finset.sum_eq_single j]
-      · simp [e]
-      · intro i _ hij
-        simp [piPadicIntCoordinateCharacter_ofAdd_single_of_ne p X hij]
-      · intro hj
-        simp [show e j χ = 0 by simpa [s] using hj]
-    rw [heq]
-    exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _
-      (Submodule.subset_span (Set.mem_range_self i))
+    Module.Basis X (ZMod p) (continuousZModDual p (Multiplicative (X → ℤ_[p]))) := by
+  classical
+  exact (piPadicIntCoordinateDualBases p X).basis
 
 /-- The basis vector indexed by `i` is projection onto the corresponding coordinate modulo `p`. -/
 @[simp]
 theorem piPadicIntCoordinateBasis_apply (i : X) :
-    piPadicIntCoordinateBasis p X i = piPadicIntCoordinateCharacter p X i :=
-  Module.Basis.mk_apply _ _ _
+    piPadicIntCoordinateBasis p X i = piPadicIntCoordinateCharacter p X i := by
+  simp [piPadicIntCoordinateBasis]
+
+/-- The coordinate characters of a product of p-adic integers are linearly independent. -/
+theorem linearIndependent_piPadicIntCoordinateCharacter :
+    LinearIndependent (ZMod p) (piPadicIntCoordinateCharacter p X) := by
+  simpa [piPadicIntCoordinateBasis] using (piPadicIntCoordinateBasis p X).linearIndependent
 
 /-- Reading a basis coefficient amounts to evaluation at the corresponding coordinate vector. -/
 @[simp]
@@ -168,15 +155,11 @@ theorem piPadicIntCoordinateBasis_repr_apply [DecidableEq X]
     (χ : continuousZModDual p (Multiplicative (X → ℤ_[p]))) (i : X) :
     (piPadicIntCoordinateBasis p X).repr χ i =
       toAdd (χ.toMul (ofAdd (Pi.single i (1 : ℤ_[p])))) := by
-  let b := piPadicIntCoordinateBasis p X
-  have h : b.coord i = continuousZModDual.evalₗ (ofAdd (Pi.single i (1 : ℤ_[p]))) := by
-    apply b.ext
-    intro j
-    rw [Module.Basis.coord_apply, Module.Basis.repr_self_apply, continuousZModDual.evalₗ_apply]
-    by_cases hji : j = i
-    · simp [b, hji]
-    · simp [b, hji, piPadicIntCoordinateCharacter_ofAdd_single_of_ne p X hji]
-  exact (DFunLike.congr_fun h χ).trans (continuousZModDual.evalₗ_apply _ _)
+  simp only [piPadicIntCoordinateBasis, Module.DualBases.basis_repr_apply,
+    Module.DualBases.coeffs_apply, continuousZModDual.evalₗ_apply]
+  -- The basis uses classical decidable equality for the coordinate vectors.
+  congr 4
+  exact Subsingleton.elim _ _
 
 /-- The continuous mod-`p` character space of a p-adic product recovers its index cardinality. -/
 @[simp]

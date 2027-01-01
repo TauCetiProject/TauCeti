@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import TauCeti.Topology.Algebra.PontryaginDual.Products
 public import TauCeti.Topology.Algebra.PontryaginDual.ZMod
 import Mathlib.SetTheory.Cardinal.Finsupp
+import TauCeti.Algebra.Group.Equiv.TypeTags
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.GroupTheory.PGroup.TorsionBy
 import TauCeti.GroupTheory.Torsion.Basic
@@ -295,9 +296,18 @@ theorem padicQuotientDualEquiv_symm_apply_padicIntPiDualEquiv_apply (ι : Type*)
     (padicQuotientDualEquiv p).symm (ofAdd x) (ofAdd (padicIntPiDualEquiv p ι χ i)) =
       χ.toMul (ofAdd (Pi.single i x)) := by
   rw [← padicIntDualEquiv_symm_apply_apply]
-  simp [padicIntPiDualEquiv, ContinuousMulEquiv.piMultiplicative_symm_apply, Pi.mulSingle,
-    Pi.single]
-  congr 2
+  simp [padicIntPiDualEquiv, ← MulEquiv.funMultiplicative_ofAdd_single,
+    MulEquiv.funMultiplicative, ContinuousMulEquiv.piMultiplicative_symm_apply]
+
+/-- The character reconstructed from a finitely supported family evaluates by multiplying
+the pairings of the corresponding coordinates. -/
+@[simp]
+theorem padicIntPiDualEquiv_symm_apply_apply (ι : Type*) (ψ : ι →₀ D)
+    (x : Multiplicative (ι → ℤ_[p])) :
+    ((padicIntPiDualEquiv p ι).symm ψ).toMul x =
+      ∏ᶠ i, (padicQuotientDualEquiv p).symm (ofAdd (x.toAdd i)) (ofAdd (ψ i)) := by
+  simp [padicIntPiDualEquiv, ContinuousMulEquiv.pontryaginDual_symm_apply,
+    ContinuousMulEquiv.piMultiplicative_apply]
 
 open Cardinal in
 /-- For an infinite product, the discrete dual has as many elements as the product has
