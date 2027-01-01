@@ -67,7 +67,8 @@ identically distributed real random variables converge in distribution to a stab
   of `n ^ β / a n` over `1 ≤ n ≤ N` is at most of order `N ^ (β + 1) / a N`.
 * `TauCeti.IsRegularlyVarying.tendsto_atTop_of_natCeil` and
   `TauCeti.IsRegularlyVarying.summable_inv_of_natCeil`: `a n → ∞` when `ρ > 0`, and `∑ 1 / a n`
-  converges when `ρ > 1`.
+  converges when `ρ > 1`. `TauCeti.IsRegularlyVarying.summable_of_natCeil`: `∑ a n` converges when
+  `ρ < -1`.
 * `TauCeti.IsRegularlyVarying.tendsto_natCast_div_of_natCeil_div` and
   `TauCeti.IsRegularlyVarying.isLittleO_rpow_natCast_div_of_natCeil_div`: for an asymptotic inverse
   `A` of `a`, in the sense that `a ⌈A r⌉₊ ∼ r`, the ratio `r / a n` is compared with powers of
@@ -189,6 +190,11 @@ theorem IsRegularlyVarying.summable_inv_of_natCeil (h : IsRegularlyVarying ρ fu
   have hpow : 0 < (n : ℝ) ^ (ρ - (ρ - 1) / 2) := by positivity
   rw [norm_inv, norm_inv, Real.norm_of_nonneg hpow.le, Real.norm_of_nonneg (hpow.le.trans hn.1)]
   exact inv_anti₀ hpow hn.1
+
+/-- A regularly varying sequence with index `ρ < -1` is summable. -/
+theorem IsRegularlyVarying.summable_of_natCeil (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊)
+    (hρ : ρ < -1) : Summable a := by
+  simpa using h.inv.summable_inv_of_natCeil (a := fun n ↦ (a n)⁻¹) (by linarith)
 
 /-- The case `r = 0` of `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, by Potter's bounds. -/
 private theorem IsRegularlyVarying.tendsto_div_of_natCeil_of_zero

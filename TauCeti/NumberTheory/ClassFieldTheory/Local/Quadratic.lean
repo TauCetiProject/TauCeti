@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.CyclicClass
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Reciprocity
+import TauCeti.FieldTheory.Kummer.Cyclic
 
 /-!
 # The local Artin map of a quadratic extension

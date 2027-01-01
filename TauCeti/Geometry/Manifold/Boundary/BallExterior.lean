@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Geometry.Manifold.Instances.Cylinder
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Topology.Connected.Complement
 
 /-!
 # The exterior of a coordinate ball is a manifold with boundary
@@ -188,7 +189,7 @@ theorem connectedSpace_ballExterior [ProperSpace E] [T2Space X] [PreconnectedSpa
   refine { toNonempty := ⟨⟨φ x, hx'⟩⟩, toPreconnectedSpace := ?_ }
   apply Subtype.preconnectedSpace
   rw [ballExterior]
-  apply isPreconnected_compl_of_isPreconnected_frontier (hφ.isOpenMap _ isOpen_ball)
+  apply (hφ.isOpenMap _ isOpen_ball).isPreconnected_compl_of_isPreconnected_frontier
   rw [← frontier_compl, ← ballExterior, hφ.frontier_ballExterior hr.ne']
   exact (isPreconnected_sphere hdim (0 : E) r).image φ hφ.continuous.continuousOn
 

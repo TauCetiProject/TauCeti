@@ -159,10 +159,8 @@ theorem normIdeleClass_surjective : Function.Surjective (normIdeleClass a b) := 
   exact QuotientGroup.mk_mul_of_mem u (MonoidHom.mem_range.mpr ⟨t, rfl⟩)
 
 /-- **The reduced norm to the idele class group is an open quotient map.** -/
-theorem isOpenQuotientMap_normIdeleClass : IsOpenQuotientMap (normIdeleClass a b) := by
-  have := IsModuleTopology.isTopologicalRing 𝔸[F]
-    ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]
-  exact ⟨normIdeleClass_surjective a b, (normIdeleClass a b).continuous,
+theorem isOpenQuotientMap_normIdeleClass : IsOpenQuotientMap (normIdeleClass a b) :=
+  ⟨normIdeleClass_surjective a b, (normIdeleClass a b).continuous,
     (normIdeleClass a b).toMonoidHom.isOpenMap_of_sigmaCompact (normIdeleClass_surjective a b)
       (normIdeleClass a b).continuous⟩
 

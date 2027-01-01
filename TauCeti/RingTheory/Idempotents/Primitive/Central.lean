@@ -22,14 +22,19 @@ ideals `Aeᵢ` only up to isomorphism, here the idempotents themselves agree.
 
 ## Main results
 
+* `CompleteOrthogonalIdempotents.existsUnique_mul_eq_of_isPrimitiveIdempotent`: in a commutative
+  ring, a primitive idempotent lies below exactly one term of a complete orthogonal family of
+  idempotents, which need not be primitive.
 * `CompleteOrthogonalIdempotents.existsUnique_eq_of_isPrimitiveIdempotent`: in a commutative ring,
   a primitive idempotent is exactly one term of a complete orthogonal family of primitive
   idempotents.
 * `CompleteOrthogonalIdempotents.exists_equiv_of_isPrimitiveIdempotent`: in a commutative ring,
   two complete orthogonal families of primitive idempotents indexed by finite types agree up to a
   bijection of the index types.
-* `CompleteOrthogonalIdempotents.exists_eq_sum_of_isIdempotentElem`: in a commutative ring, every
-  idempotent is the sum of a subfamily of a complete orthogonal family of primitive idempotents.
+* `CompleteOrthogonalIdempotents.eq_sum_filter_of_isIdempotentElem`,
+  `CompleteOrthogonalIdempotents.exists_eq_sum_of_isIdempotentElem`: in a commutative ring, every
+  idempotent is the sum of a subfamily of a complete orthogonal family of primitive idempotents,
+  namely of the terms below it.
 * `CompleteOrthogonalIdempotents.span_range_eq_span_setOf_isIdempotentElem`: hence such a family
   spans, over any scalars, the same submodule as all idempotents.
 
@@ -44,23 +49,32 @@ namespace CompleteOrthogonalIdempotents
 
 variable {A : Type*} [CommRing A] {ι κ : Type*} [Fintype ι] [Fintype κ]
 
-/-- **A primitive idempotent is exactly one term of a primitive decomposition of `1`**, in a
-commutative ring. From `f = ∑ i, f * e i`, some `f * e i` is nonzero, and then `f = e i` because
-commuting primitive idempotents with nonzero product are equal; orthogonality makes `i` unique. -/
-theorem existsUnique_eq_of_isPrimitiveIdempotent {e : ι → A}
-    (he : CompleteOrthogonalIdempotents e) (hep : ∀ i, TauCeti.IsPrimitiveIdempotent (e i))
-    {f : A} (hf : TauCeti.IsPrimitiveIdempotent f) :
-    ∃! i, f = e i := by
+/-- **A primitive idempotent lies below exactly one term of a decomposition of `1`**, in a
+commutative ring: for a complete orthogonal family of idempotents `e`, not assumed primitive, and a
+primitive idempotent `f`, there is exactly one `i` with `f * e i = f`. -/
+theorem existsUnique_mul_eq_of_isPrimitiveIdempotent {e : ι → A}
+    (he : CompleteOrthogonalIdempotents e) {f : A} (hf : TauCeti.IsPrimitiveIdempotent f) :
+    ∃! i, f * e i = f := by
   have hex : ∃ i, f * e i ≠ 0 := by
     by_contra! h
     refine hf.ne_zero ?_
     rw [← mul_one f, ← he.complete, Finset.mul_sum]
     exact Finset.sum_eq_zero fun i _ ↦ h i
   obtain ⟨i, hi⟩ := hex
-  refine ⟨i, hf.eq_of_commute_of_mul_ne_zero (hep i) (Commute.all _ _) hi, ?_⟩
+  have hi' := (hf.mul_eq_zero_or_eq_of_commute (he.idem i) (Commute.all _ _)).resolve_left hi
+  refine ⟨i, hi', fun j hj ↦ by_contra fun hji ↦ hf.ne_zero ?_⟩
+  rw [← hj, ← hi', mul_assoc, he.ortho (Ne.symm hji), mul_zero]
+
+/-- **A primitive idempotent is exactly one term of a primitive decomposition of `1`**, in a
+commutative ring. -/
+theorem existsUnique_eq_of_isPrimitiveIdempotent {e : ι → A}
+    (he : CompleteOrthogonalIdempotents e) (hep : ∀ i, TauCeti.IsPrimitiveIdempotent (e i))
+    {f : A} (hf : TauCeti.IsPrimitiveIdempotent f) :
+    ∃! i, f = e i := by
+  obtain ⟨i, hi, huniq⟩ := he.existsUnique_mul_eq_of_isPrimitiveIdempotent hf
+  refine ⟨i, hf.eq_of_commute_of_mul_ne_zero (hep i) (Commute.all _ _) (hi.symm ▸ hf.ne_zero), ?_⟩
   rintro j rfl
-  by_contra hji
-  exact hi (he.ortho hji)
+  exact huniq j (he.idem j).eq
 
 /-- **Uniqueness of the primitive decomposition of `1` in a commutative ring.** Two complete
 orthogonal families of primitive idempotents indexed by finite types agree up to a bijection of
@@ -78,20 +92,27 @@ theorem exists_equiv_of_isPrimitiveIdempotent {e : ι → A} {f : κ → A}
   · exact (hf.existsUnique_eq_of_isPrimitiveIdempotent hfp (hfp j)).unique
       ((hτ j).trans (hσ (τ j))) rfl
 
-/-- **Every idempotent is a sum of primitive ones**, in a commutative ring with a complete
-orthogonal family of primitive idempotents `e`. From `f = ∑ i, f * e i`, each `f * e i` is `0` or
-`e i` because `e i` is primitive, so `f` is the sum of the `e i` with `f * e i = e i`. -/
-theorem exists_eq_sum_of_isIdempotentElem {e : ι → A} (he : CompleteOrthogonalIdempotents e)
-    (hep : ∀ i, TauCeti.IsPrimitiveIdempotent (e i)) {f : A} (hf : IsIdempotentElem f) :
-    ∃ s : Finset ι, f = ∑ i ∈ s, e i := by
-  classical
-  refine ⟨Finset.univ.filter fun i ↦ e i * f = e i, ?_⟩
+/-- **An idempotent is the sum of the primitive ones below it**, in a commutative ring with a
+complete orthogonal family of primitive idempotents `e`: `f` is the sum of the `e i` with
+`e i * f = e i`. -/
+theorem eq_sum_filter_of_isIdempotentElem {e : ι → A} (he : CompleteOrthogonalIdempotents e)
+    (hep : ∀ i, TauCeti.IsPrimitiveIdempotent (e i)) {f : A} (hf : IsIdempotentElem f)
+    [DecidablePred fun i ↦ e i * f = e i] : f = ∑ i with e i * f = e i, e i := by
   conv_lhs => rw [← one_mul f, ← he.complete, Finset.sum_mul]
   rw [Finset.sum_filter]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   split_ifs with h
   · exact h
   · exact ((hep i).mul_eq_zero_or_eq_of_commute hf (Commute.all _ _)).resolve_right h
+
+/-- **Every idempotent is a sum of primitive ones**, in a commutative ring with a complete
+orthogonal family of primitive idempotents `e`. The index set is made explicit in
+`CompleteOrthogonalIdempotents.eq_sum_filter_of_isIdempotentElem`. -/
+theorem exists_eq_sum_of_isIdempotentElem {e : ι → A} (he : CompleteOrthogonalIdempotents e)
+    (hep : ∀ i, TauCeti.IsPrimitiveIdempotent (e i)) {f : A} (hf : IsIdempotentElem f) :
+    ∃ s : Finset ι, f = ∑ i ∈ s, e i := by
+  classical
+  exact ⟨_, he.eq_sum_filter_of_isIdempotentElem hep hf⟩
 
 /-- **A primitive decomposition of `1` spans the idempotents**, in a commutative ring: over any
 scalars `K`, a complete orthogonal family of primitive idempotents `e` spans the same `K`-submodule

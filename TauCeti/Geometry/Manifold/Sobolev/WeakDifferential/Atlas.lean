@@ -86,6 +86,15 @@ theorem chartWeakMFDeriv_eq_chartTangentHom (u : M → F) (e : OpenPartialHomeom
   rfl
 
 omit [MeasureSpace E] in
+/-- The coefficients of `Du` in a chart `e` of `M` and the preferred chart of a normed space, along
+any `u : M → F`, are the expression of `Du` in `e`. -/
+theorem chartTangentHom_chartAt_eq_chartWeakMFDeriv (u : M → F) (e : OpenPartialHomeomorph M H)
+    (Du : (x : M) → TangentSpace I x →L[ℝ] F) (y₀ : F) :
+    chartTangentHom I 𝓘(ℝ, F) e (chartAt F y₀) u Du = chartWeakMFDeriv I e Du := by
+  rw [chartAt_self_eq]
+  exact funext fun y ↦ (chartWeakMFDeriv_eq_chartTangentHom u e y).symm
+
+omit [MeasureSpace E] in
 /-- In the chart `e` of the `C¹` maximal atlas, the family `x ↦ D (e x) ∘ de_x` has the chart
 expression `D` on the chart target. -/
 theorem chartWeakMFDeriv_comp_mvfderiv_extend (he : e ∈ IsManifold.maximalAtlas I 1 M)
