@@ -86,7 +86,7 @@ theorem IsIrreducible.nonempty_smoothDual_equiv_comp_inverseTranspose [ρ.IsAdmi
     pushforward_eq_self_of_involutive (fun g ↦ by simp [θ]) μ
   refine nonempty_equiv_of_traceDistribution_eq (V := ρ.dual.smoothVectors.toSubmodule) hG hμ₀
     (σ := ρ.comp ((θ : GL n F ≃* GL n F) : GL n F →* GL n F)) fun f ↦ ?_
-  rw [traceDistribution_smoothDual ρ hG hμ, traceDistribution_comp_continuousMulEquiv θ hG hG, hθμ]
+  rw [traceDistribution_smoothDual ρ hG hμ, traceDistribution_comp_continuousMulEquiv θ hG, hθμ]
   -- the character of `ρ` is conjugation invariant, hence invariant under transpose
   have hT (g : GL n F) (f : compactlySupported k (GL n F) k) :
       (ρ.traceDistribution hG).flip μ

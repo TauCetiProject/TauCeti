@@ -14,8 +14,8 @@ public import Mathlib.Topology.Compactness.SigmaCompact
 # The topology of the conjugation-action copy of a group
 
 The type synonym `ConjAct G`, through which a group `G` acts by conjugation, carries the topology of
-`G`. It is a topological group when `G` is, and compact, locally compact, σ-compact, second countable
-or nonarchimedean when `G` is.
+`G`. It is a topological group when `G` is, and compact, locally compact, σ-compact, second
+countable or nonarchimedean when `G` is.
 
 ## Main results
 

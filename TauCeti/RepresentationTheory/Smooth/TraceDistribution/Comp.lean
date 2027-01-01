@@ -20,8 +20,8 @@ Let `e : G ≃ₜ* H` be an isomorphism of topological groups, and let `ρ` be a
 
 ## Main results
 
-* `Representation.HasFiniteProjectiveInvariants.comp`: the restriction of `ρ` along a continuous open
-  homomorphism, for instance along `e`, has finite projective invariants.
+* `Representation.HasFiniteProjectiveInvariants.comp`: the restriction of `ρ` along a continuous
+  open homomorphism, for instance along `e`, has finite projective invariants.
 * `Representation.traceDistribution_comp_continuousMulEquiv`: the trace distribution of the
   restriction of `ρ` along `e`.
 
@@ -68,10 +68,10 @@ variable [IsTopologicalGroup G] [IsTopologicalGroup H] [T2Space G] [T2Space H]
 /-- **The trace distribution of a restriction** along an isomorphism `e : G ≃ₜ* H` of topological
 groups: its value at `f` and `μ` is that of `ρ` at `f ∘ e⁻¹` and `e_* μ`. -/
 theorem traceDistribution_comp_continuousMulEquiv [ρ.IsSmooth] [ρ.HasFiniteProjectiveInvariants]
-    (e : G ≃ₜ* H) (hG : HasCofinalUnitProOrder A G) (hH : HasCofinalUnitProOrder A H)
-    (f : compactlySupported A G A) (μ : HaarMeasureWithValues A G) :
+    (e : G ≃ₜ* H) (hG : HasCofinalUnitProOrder A G) (f : compactlySupported A G A)
+    (μ : HaarMeasureWithValues A G) :
     traceDistribution (ρ.comp ((e : G ≃* H) : G →* H)) hG f μ =
-      ρ.traceDistribution hH (compactlySupported.congrLeftₗ A A e.toHomeomorph f)
+      ρ.traceDistribution (hG.of_equiv e) (compactlySupported.congrLeftₗ A A e.toHomeomorph f)
         (μ.pushforward e) := by
   obtain ⟨K, hKc, hKu, -, hf⟩ := (compactlySupportedRep A G G A).exists_le_mem_invariants hG ⊤ f
   obtain ⟨_, _, h⟩ := traceDistribution_eq_projectiveTrace_of_isCompact
@@ -92,7 +92,8 @@ theorem traceDistribution_comp_continuousMulEquiv [ρ.IsSmooth] [ρ.HasFinitePro
     have := congrArg (fun φ : compactlySupported A G A ↦ φ.val (e.symm x))
       (hf ⟨g, hg⟩)
     simpa using this
-  rw [h, ρ.traceDistribution_eq_projectiveTrace hH K' hf', ← LinearMap.projectiveTrace_conj _ E]
+  rw [h, ρ.traceDistribution_eq_projectiveTrace (hG.of_equiv e) K' hf',
+    ← LinearMap.projectiveTrace_conj _ E]
   congr 1
   ext v
   have hE : ((E.symm v : invariants _) : V) = v := by

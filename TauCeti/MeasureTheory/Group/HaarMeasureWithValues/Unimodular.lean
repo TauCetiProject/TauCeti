@@ -49,8 +49,8 @@ namespace TauCeti.HaarMeasureWithValues
 
 variable {A G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
-/-- Right translation by an element with trivial modular character fixes every left Haar measure. The
-values may lie in any module. In particular, Haar measures on a unimodular group are right
+/-- Right translation by an element with trivial modular character fixes every left Haar measure.
+The values may lie in any module. In particular, Haar measures on a unimodular group are right
 invariant. -/
 theorem rightTranslation_apply_eq_self_of_modularCharacter_eq_one [LocallyCompactSpace G]
     {R : Type*} [Semiring R] [AddCommMonoid A] [Module R A] {g : G}
@@ -61,8 +61,8 @@ theorem rightTranslation_apply_eq_self_of_modularCharacter_eq_one [LocallyCompac
   rw [rightTranslation_apply_apply]
   refine apply_eq_of_measure_eq Measure.haar μ ?_
   rw [CompactOpens.coe_smul, ← Set.preimage_smul_inv]
-  simpa [hg] using
-    Measure.measure_preimage_mul_right_eq_modularCharacter_mul_of_regular Measure.haar g⁻¹ (K : Set G)
+  simpa [hg] using Measure.measure_preimage_mul_right_eq_modularCharacter_mul_of_regular
+    Measure.haar g⁻¹ (K : Set G)
 
 /-- The character by which `G` acts by right translation on the `A`-valued Haar measures is trivial
 at the elements with trivial modular character. -/
