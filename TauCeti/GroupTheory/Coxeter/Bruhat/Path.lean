@@ -86,6 +86,22 @@ theorem isReflection (h : cs.IsBruhatPath u v p) (ht : t ∈ p) : cs.IsReflectio
     · exact h.1.1
     · exact ih h.2 ht
 
+/-- Consecutive reflections differ since repeating a reflection returns to the previous vertex. -/
+theorem isChain_ne (h : cs.IsBruhatPath u v p) : p.IsChain (· ≠ ·) := by
+  induction p generalizing u with
+  | nil => simp
+  | cons a p ih =>
+    rw [isBruhatPath_cons] at h
+    cases p with
+    | nil => simp
+    | cons b p =>
+      refine List.isChain_cons_cons.mpr ⟨?_, ih h.2⟩
+      rintro rfl
+      have ha := (cs.bruhatStep_mul_right_iff.mp h.1).1
+      have hb := (cs.isBruhatPath_cons.mp h.2).1.length_lt
+      rw [mul_assoc, ha.mul_self, mul_one] at hb
+      exact h.1.length_lt.not_ge hb.le
+
 /-- A path witnesses Bruhat comparability. -/
 theorem bruhatLE (h : cs.IsBruhatPath u v p) : cs.BruhatLE u v := by
   induction p generalizing u with
