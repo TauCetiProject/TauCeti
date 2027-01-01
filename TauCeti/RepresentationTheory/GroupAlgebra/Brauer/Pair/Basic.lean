@@ -298,10 +298,10 @@ instance : CovariantClass G (BrauerPair R G p) HSMul.hSMul LE.le where
 /-! ### The pair of a block of `G` -/
 
 /-- The isomorphism `G ≃* C_G(⊥)` onto the centralizer of the first component of a block's pair:
-`Subgroup.centralizerBotEquiv`, whose type is stated with `{1}`, transported along
+`Subgroup.centralizerSingletonOneEquiv`, whose type is stated with `{1}`, transported along
 `Subgroup.coe_bot`. -/
 private def centralizerCoeBotEquiv : G ≃* Subgroup.centralizer ((⊥ : Subgroup G) : Set G) :=
-  Subgroup.centralizerBotEquiv.trans (MulEquiv.subgroupCongr (by rw [Subgroup.coe_bot]))
+  Subgroup.centralizerSingletonOneEquiv.trans (MulEquiv.subgroupCongr (by rw [Subgroup.coe_bot]))
 
 private theorem subtype_comp_centralizerCoeBotEquiv :
     (Subgroup.centralizer ((⊥ : Subgroup G) : Set G)).subtype.comp

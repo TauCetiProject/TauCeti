@@ -36,7 +36,7 @@ centralizes `N ⊓ C_G(s)` or centralizes none of its nontrivial elements.
   `t ⊆ f(s)`.
 * `MulEquiv.centralizerMap`: the restriction `C_G(s) ≃* C_{G'}(t)` of `e : G ≃* G'`, for
   `t = e(s)`.
-* `Subgroup.centralizerBotEquiv`: the isomorphism `G ≃* C_G(1)`.
+* `Subgroup.centralizerSingletonOneEquiv`: the isomorphism `G ≃* C_G(1)`.
 * `Subgroup.centerEquivOfMapSubtypeEq`: an isomorphism identifying `S ≤ G` with `Subgroup.center H`
   when `(Subgroup.center H).map H.subtype = S`.
 
@@ -116,21 +116,20 @@ theorem centralizer_eq_center_of_closure_eq_top {s : Set G} (hs : closure s = �
     centralizer s = center G := by
   rw [← centralizer_closure, hs, coe_top, centralizer_univ]
 
-/-- The isomorphism `G ≃* C_G(1)`: every element centralizes the trivial subgroup. The type is
+/-- The isomorphism `G ≃* C_G(1)`: every element centralizes the identity. The type is
 stated with `{1}`, the simp normal form of `((⊥ : Subgroup G) : Set G)`. -/
-@[to_additive /-- The isomorphism `G ≃+ C_G(0)`: every element centralizes the trivial additive
-subgroup. The type is stated with `{0}`, the simp normal form of
-`((⊥ : AddSubgroup G) : Set G)`. -/]
-def centralizerBotEquiv : G ≃* centralizer {(1 : G)} :=
+@[to_additive /-- The isomorphism `G ≃+ C_G(0)`: every element centralizes zero. The type is
+stated with `{0}`, the simp normal form of `((⊥ : AddSubgroup G) : Set G)`. -/]
+def centralizerSingletonOneEquiv : G ≃* centralizer {(1 : G)} :=
   topEquiv.symm.trans (MulEquiv.subgroupCongr (by ext; simp [mem_centralizer_iff]))
 
 @[to_additive (attr := simp)]
-theorem coe_centralizerBotEquiv (g : G) : (centralizerBotEquiv g : G) = g :=
+theorem coe_centralizerSingletonOneEquiv (g : G) : (centralizerSingletonOneEquiv g : G) = g :=
   (rfl)
 
 @[to_additive (attr := simp)]
-theorem centralizerBotEquiv_symm_apply (c : centralizer {(1 : G)}) :
-    centralizerBotEquiv.symm c = c :=
+theorem centralizerSingletonOneEquiv_symm_apply (c : centralizer {(1 : G)}) :
+    centralizerSingletonOneEquiv.symm c = c :=
   (rfl)
 
 /-- An injective homomorphism `f : G →* G'` pulls the centralizer `C_{G'}(f(s))` back to
