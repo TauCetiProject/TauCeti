@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.CochainComplex.SymmetricStructure
 public import TauCeti.Algebra.Homology.EulerCharacteristic.Cancellation
-import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 
 /-!
@@ -18,7 +17,7 @@ Let `S` be an `ε`-symmetric structure of dimension `n = 2m + 1` on a cochain co
 so on. Closedness and `ε`-symmetry combine to make the form `(x, y) ↦ T(d x, y)` on `C^m`, where
 `d : C^m ⟶ C^(m+1)` is the middle differential, skew-symmetric, hence alternating when `2` is
 a non-zero-divisor. If `S` is strict, this form has radical `ker d` over a field, so the middle
-differential has even rank. By Euler cancellation
+differential has even rank (`LinearMap.even_finrank_range_of_skew`). By Euler cancellation
 (`CochainComplex.homologyEulerCharLE_modEq_sum_finrank_of_skew`), the semicharacteristic
 `χ≤m(C) = ∑_{q ≤ m} (-1)^q dim H^q(C)` then has the parity of the unsigned sum
 `∑_{q ≤ m} dim C^q` of the term dimensions.
@@ -37,8 +36,6 @@ can jump, while the term dimensions cannot; this is why the parity is expressed 
 
 * `CochainComplex.SymmetricStructure.pairing_d_eq_neg_pairing_d_swap`: in dimension `2m + 1` with
   symmetry sign `(-1)^m`, `T(d x, y) = -T(d y, x)` for `x, y` of degree `m`.
-* `CochainComplex.SymmetricStructure.isAlt_pairing_comp_d`: hence `(x, y) ↦ T(d x, y)` is an
-  alternating form on `C^m` when `2` is a non-zero-divisor.
 * `CochainComplex.SymmetricStructure.IsStrict.even_finrank_range_d`: for a strict such structure
   over a field of characteristic different from two, the middle differential has even rank.
 * `CochainComplex.SymmetricStructure.IsStrict.homologyEulerCharLE_modEq_sum_finrank`: **parity of
@@ -78,14 +75,6 @@ theorem pairing_d_eq_neg_pairing_d_swap (x y : C.X m) :
     S.pairing_symm m (m + 1) (by omega), smul_smul, Int.negOnePow_even _ (Int.even_mul_succ_self m),
     mul_one, Int.units_mul_self, one_smul]
 
-/-- In dimension `2m + 1` with symmetry sign `(-1)^m`, the form `(x, y) ↦ T(d x, y)` on `C^m` is
-alternating when `2` is a non-zero-divisor of `R`. -/
-theorem isAlt_pairing_comp_d (h2 : IsSMulRegular R (2 : R)) :
-    LinearMap.BilinForm.IsAlt
-      ((S.pairing (m + 1) m (by omega)).comp (C.d m (m + 1)).hom :
-        LinearMap.BilinForm R (C.X m)) :=
-  fun x ↦ h2.eq_zero_of_eq_neg (S.pairing_d_eq_neg_pairing_d_swap m hn hε x x)
-
 end CommRing
 
 section Field
@@ -96,12 +85,11 @@ variable {K : Type u} [Field K] [NeZero (2 : K)] {C : CochainComplex (ModuleCat.
 /-- For a strict `(-1)^m`-symmetric structure of dimension `2m + 1` over a field of characteristic
 different from two, the middle differential `d : C^m ⟶ C^(m+1)` has even rank. -/
 theorem IsStrict.even_finrank_range_d (hS : S.IsStrict) (m : ℤ) (hn : 2 * m + 1 = n)
-    (hε : ε = m.negOnePow) : Even (finrank K (LinearMap.range (C.d m (m + 1)).hom)) := by
-  refine LinearMap.BilinForm.IsAlt.even_finrank_range_of_ker_eq (S.isAlt_pairing_comp_d m hn hε
-    ((isUnit_iff_ne_zero.mpr (NeZero.ne (2 : K))).isSMulRegular K)) ?_
-  -- The form `(x, y) ↦ T(d x, y)` has radical `ker d`, because strictness makes `T` injective.
-  exact LinearMap.ker_comp_of_ker_eq_bot _ (LinearMap.ker_eq_bot_of_injective
-    (S.isStrict_iff_bijective_pairing.1 hS (m + 1) m (by omega)).injective)
+    (hε : ε = m.negOnePow) : Even (finrank K (LinearMap.range (C.d m (m + 1)).hom)) :=
+  -- Strictness makes `T` injective, so it separates the boundaries.
+  (C.d m (m + 1)).hom.even_finrank_range_of_skew (S.pairing (m + 1) m (by omega))
+    (S.isStrict_iff_bijective_pairing.1 hS (m + 1) m (by omega)).injective.injOn
+    (S.pairing_d_eq_neg_pairing_d_swap m hn hε)
 
 /-- **Parity of the semicharacteristic.** For a strict `(-1)^m`-symmetric structure of dimension
 `2m + 1` on a complex concentrated in degrees at least `a`, over a field of characteristic

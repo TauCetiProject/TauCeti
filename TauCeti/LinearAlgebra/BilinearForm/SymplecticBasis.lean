@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.SymplecticGroup
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearForm.Modular
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
@@ -84,6 +85,8 @@ any commutative ring and are stated at that level.
   vector at `inl 0` of some symplectic basis.
 * `LinearMap.IsAlt.even_finrank_of_injective`: a space carrying an injective alternating map into
   a line has even dimension.
+* `LinearMap.even_finrank_range_of_skew`: in characteristic different from two, a linear map `f`
+  has even rank if some pairing separating its range makes `(x, y) ↦ P (f x) y` skew-symmetric.
 
 ## References
 
@@ -524,5 +527,19 @@ theorem IsAlt.even_finrank_of_injective {K V Q : Type*} [Field K] [AddCommGroup 
     Even (Module.finrank K V) := by
   obtain ⟨e, hB⟩ := exists_nondegenerate_compr₂_of_injective hinj hQ
   exact BilinForm.IsAlt.even_finrank (fun v ↦ by simp [hL.self_eq_zero v]) hB
+
+/-- **A skew pairing that separates the range forces even rank.** Over a field of characteristic
+different from two, if `P` pairs `W` with `V`, is injective on the range of `f : V → W`, and makes
+`(x, y) ↦ P (f x) y` skew-symmetric, then `f` has even rank: that form is alternating with radical
+`ker f`. No finiteness is needed. -/
+theorem even_finrank_range_of_skew {K V W : Type*} [Field K] [NeZero (2 : K)] [AddCommGroup V]
+    [Module K V] [AddCommGroup W] [Module K W] (f : V →ₗ[K] W) (P : W →ₗ[K] V →ₗ[K] K)
+    (hP : Set.InjOn P (range f)) (hskew : ∀ x y, P (f x) y = -P (f y) x) :
+    Even (Module.finrank K (range f)) := by
+  refine BilinForm.IsAlt.even_finrank_range_of_ker_eq (B := P.comp f) (fun x ↦ ?_) ?_
+  · exact ((isUnit_iff_ne_zero.mpr (NeZero.ne (2 : K))).isSMulRegular K).eq_zero_of_eq_neg
+      (hskew x x)
+  · refine le_antisymm (fun x hx ↦ ?_) (ker_le_ker_comp _ _)
+    exact hP (mem_range_self f x) (zero_mem _) ((mem_ker.mp hx).trans (map_zero P).symm)
 
 end LinearMap

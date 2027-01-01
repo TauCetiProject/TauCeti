@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Homology.EulerCharacteristic.Semicharacteristic
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 import Mathlib.Algebra.BigOperators.ModEq
-import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Order.SuccPred.Int
@@ -116,14 +115,8 @@ theorem homologyEulerCharLE_modEq_sum_finrank_of_skew [NeZero (2 : K)]
     (P : C.X (m + 1) →ₗ[K] C.X m →ₗ[K] K)
     (hP : Set.InjOn P (LinearMap.range (C.d m (m + 1)).hom))
     (hskew : ∀ x y, P (C.d m (m + 1) x) y = -P (C.d m (m + 1) y) x) :
-    C.homologyEulerCharLE m ≡ ∑ q ∈ Finset.Icc a m, (finrank K (C.X q) : ℤ) [ZMOD 2] := by
-  refine C.homologyEulerCharLE_modEq_sum_finrank_of_isAlt a m hfin
-    (P.comp (C.d m (m + 1)).hom) ?_ ?_
-  · exact fun x ↦ ((isUnit_iff_ne_zero.mpr (NeZero.ne (2 : K))).isSMulRegular K).eq_zero_of_eq_neg
-      (hskew x x)
-  · refine le_antisymm ?_ (LinearMap.ker_le_ker_comp _ _)
-    intro x hx
-    exact hP (LinearMap.mem_range_self _ x) (Submodule.zero_mem _)
-      ((LinearMap.mem_ker.mp hx).trans (map_zero P).symm)
+    C.homologyEulerCharLE m ≡ ∑ q ∈ Finset.Icc a m, (finrank K (C.X q) : ℤ) [ZMOD 2] :=
+  (C.homologyEulerCharLE_modEq_sum_finrank_iff a m hfin).2
+    ((C.d m (m + 1)).hom.even_finrank_range_of_skew P hP hskew)
 
 end CochainComplex
