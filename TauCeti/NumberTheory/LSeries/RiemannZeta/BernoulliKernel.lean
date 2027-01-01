@@ -17,7 +17,6 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Exp.DividedDifference
 import TauCeti.Analysis.SpecialFunctions.Exp.InvSubOne
-import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -301,51 +300,48 @@ private theorem hasDerivAt_auxExp3_6 (z : ℝ) :
     HasDerivAt auxExp3_6 (auxExp3_7 z) z := by
   deriv_by_simp z for auxExp3_6 unfolding [auxExp3_6] [auxExp3_7]
 
-private theorem pos_of_zero_of_deriv_pos {f f' : ℝ → ℝ} (hf : ∀ y, HasDerivAt f (f' y) y)
-    (h0 : f 0 = 0) (hf' : ∀ y, 0 < y → 0 < f' y) : ∀ x, 0 < x → 0 < f x := by
-  intro x hx
-  have h := lt_of_hasDerivAt_pos hx (fun y _ => (hf y).continuousAt.continuousWithinAt)
-    (fun y _ => hf y) (fun y hy => hf' y hy.1)
-  rwa [h0] at h
+-- Each step uses the mean value theorem and the polynomial's value at zero.
+local macro "propagate_deriv_sign " mvt:ident hd:ident f:ident hs:ident : term =>
+  `(fun (z : ℝ) (hz : 0 < z) => by
+    have h := $mvt hz (fun y _ => ($hd y).continuousAt.continuousWithinAt)
+      (fun y _ => $hd y) (fun y hy => $hs y hy.1)
+    have hzero : $f 0 = 0 := by unfold $f; norm_num
+    rwa [hzero] at h)
 
-private theorem neg_of_zero_of_deriv_neg {f f' : ℝ → ℝ} (hf : ∀ y, HasDerivAt f (f' y) y)
-    (h0 : f 0 = 0) (hf' : ∀ y, 0 < y → f' y < 0) : ∀ x, 0 < x → f x < 0 := by
-  intro x hx
-  have h := lt_of_hasDerivAt_neg hx (fun y _ => (hf y).continuousAt.continuousWithinAt)
-    (fun y _ => hf y) (fun y hy => hf' y hy.1)
-  rwa [h0] at h
-
-private theorem one_sub_div_add_sq_sub_lt_of_pos {z : ℝ} (hz : 0 < z) :
-    1 - z / 2 + z ^ 2 / 12 - z ^ 4 / 720 < z / (Real.exp z - 1) := by
+private theorem one_sub_div_add_sq_sub_lt_bernoulliKernel_of_pos {z : ℝ} (hz : 0 < z) :
+    1 - z / 2 + z ^ 2 / 12 - z ^ 4 / 720 < bernoulliKernel z := by
+  rw [bernoulliKernel_of_ne_zero hz.ne']
   have h5 : ∀ t : ℝ, 0 < t → auxExp2_5 t < 0 := by
     intro t ht
     have hp : 0 < Real.exp t * (t ^ 4 / 720 + t ^ 3 / 36 + t ^ 2 / 12) := by positivity
     unfold auxExp2_5
     nlinarith
-  have h4 := neg_of_zero_of_deriv_neg hasDerivAt_auxExp2_4 (by norm_num [auxExp2_4]) h5
-  have h3 := neg_of_zero_of_deriv_neg hasDerivAt_auxExp2_3 (by norm_num [auxExp2_3]) h4
-  have h2 := neg_of_zero_of_deriv_neg hasDerivAt_auxExp2_2 (by norm_num [auxExp2_2]) h3
-  have h1 := neg_of_zero_of_deriv_neg hasDerivAt_auxExp2_1 (by norm_num [auxExp2_1]) h2
-  have h0 := neg_of_zero_of_deriv_neg hasDerivAt_auxExp2_0 (by norm_num [auxExp2_0]) h1
+  have h4 := propagate_deriv_sign lt_of_hasDerivAt_neg hasDerivAt_auxExp2_4 auxExp2_4 h5
+  have h3 := propagate_deriv_sign lt_of_hasDerivAt_neg hasDerivAt_auxExp2_3 auxExp2_3 h4
+  have h2 := propagate_deriv_sign lt_of_hasDerivAt_neg hasDerivAt_auxExp2_2 auxExp2_2 h3
+  have h1 := propagate_deriv_sign lt_of_hasDerivAt_neg hasDerivAt_auxExp2_1 auxExp2_1 h2
+  have h0 := propagate_deriv_sign lt_of_hasDerivAt_neg hasDerivAt_auxExp2_0 auxExp2_0 h1
   have h := h0 z hz
   unfold auxExp2_0 at h
   rw [lt_div_iff₀ (sub_pos.2 (Real.one_lt_exp_iff.2 hz))]
   nlinarith
 
-private theorem div_exp_sub_one_lt_of_pos {z : ℝ} (hz : 0 < z) :
-    z / (Real.exp z - 1) < 1 - z / 2 + z ^ 2 / 12 - z ^ 4 / 720 + z ^ 6 / 30240 := by
+private theorem bernoulliKernel_lt_one_sub_div_add_sq_sub_add_of_pos {z : ℝ}
+    (hz : 0 < z) :
+    bernoulliKernel z < 1 - z / 2 + z ^ 2 / 12 - z ^ 4 / 720 + z ^ 6 / 30240 := by
+  rw [bernoulliKernel_of_ne_zero hz.ne']
   have k7 : ∀ t : ℝ, 0 < t → 0 < auxExp3_7 t := by
     intro t ht
     unfold auxExp3_7
     rw [sub_zero]
     positivity
-  have k6 := pos_of_zero_of_deriv_pos hasDerivAt_auxExp3_6 (by norm_num [auxExp3_6]) k7
-  have k5 := pos_of_zero_of_deriv_pos hasDerivAt_auxExp3_5 (by norm_num [auxExp3_5]) k6
-  have k4 := pos_of_zero_of_deriv_pos hasDerivAt_auxExp3_4 (by norm_num [auxExp3_4]) k5
-  have k3 := pos_of_zero_of_deriv_pos hasDerivAt_auxExp3_3 (by norm_num [auxExp3_3]) k4
-  have k2 := pos_of_zero_of_deriv_pos hasDerivAt_auxExp3_2 (by norm_num [auxExp3_2]) k3
-  have k1 := pos_of_zero_of_deriv_pos hasDerivAt_auxExp3_1 (by norm_num [auxExp3_1]) k2
-  have k0 := pos_of_zero_of_deriv_pos hasDerivAt_auxExp3_0 (by norm_num [auxExp3_0]) k1
+  have k6 := propagate_deriv_sign lt_of_hasDerivAt_pos hasDerivAt_auxExp3_6 auxExp3_6 k7
+  have k5 := propagate_deriv_sign lt_of_hasDerivAt_pos hasDerivAt_auxExp3_5 auxExp3_5 k6
+  have k4 := propagate_deriv_sign lt_of_hasDerivAt_pos hasDerivAt_auxExp3_4 auxExp3_4 k5
+  have k3 := propagate_deriv_sign lt_of_hasDerivAt_pos hasDerivAt_auxExp3_3 auxExp3_3 k4
+  have k2 := propagate_deriv_sign lt_of_hasDerivAt_pos hasDerivAt_auxExp3_2 auxExp3_2 k3
+  have k1 := propagate_deriv_sign lt_of_hasDerivAt_pos hasDerivAt_auxExp3_1 auxExp3_1 k2
+  have k0 := propagate_deriv_sign lt_of_hasDerivAt_pos hasDerivAt_auxExp3_0 auxExp3_0 k1
   have k := k0 z hz
   unfold auxExp3_0 at k
   rw [div_lt_iff₀ (sub_pos.2 (Real.one_lt_exp_iff.2 hz))]
@@ -356,24 +352,20 @@ private theorem div_exp_sub_one_lt_of_pos {z : ℝ} (hz : 0 < z) :
 theorem one_sub_div_add_sq_sub_lt_bernoulliKernel {t : ℝ} (ht : t ≠ 0) :
     1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 < bernoulliKernel t := by
   rcases lt_or_gt_of_ne ht with hneg | hpos
-  · have h := one_sub_div_add_sq_sub_lt_of_pos (neg_pos.2 hneg)
-    rw [bernoulliKernel_eq_bernoulliKernel_neg_sub t,
-      bernoulliKernel_of_ne_zero (neg_ne_zero.2 ht)]
+  · have h := one_sub_div_add_sq_sub_lt_bernoulliKernel_of_pos (neg_pos.2 hneg)
+    rw [bernoulliKernel_eq_bernoulliKernel_neg_sub t]
     nlinarith
-  · rw [bernoulliKernel_of_ne_zero ht]
-    exact one_sub_div_add_sq_sub_lt_of_pos hpos
+  · exact one_sub_div_add_sq_sub_lt_bernoulliKernel_of_pos hpos
 
 /-- For every real `t ≠ 0`, the Bernoulli kernel satisfies
 `bernoulliKernel t < 1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 + t ^ 6 / 30240`. -/
 theorem bernoulliKernel_lt_one_sub_div_add_sq_sub_add {t : ℝ} (ht : t ≠ 0) :
     bernoulliKernel t < 1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 + t ^ 6 / 30240 := by
   rcases lt_or_gt_of_ne ht with hneg | hpos
-  · have h := div_exp_sub_one_lt_of_pos (neg_pos.2 hneg)
-    rw [bernoulliKernel_eq_bernoulliKernel_neg_sub t,
-      bernoulliKernel_of_ne_zero (neg_ne_zero.2 ht)]
+  · have h := bernoulliKernel_lt_one_sub_div_add_sq_sub_add_of_pos (neg_pos.2 hneg)
+    rw [bernoulliKernel_eq_bernoulliKernel_neg_sub t]
     nlinarith
-  · rw [bernoulliKernel_of_ne_zero ht]
-    exact div_exp_sub_one_lt_of_pos hpos
+  · exact bernoulliKernel_lt_one_sub_div_add_sq_sub_add_of_pos hpos
 
 /-! ### Exponential decay of the derivatives -/
 

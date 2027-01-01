@@ -61,7 +61,7 @@ private theorem w3_eq {x : ℝ} (hx : x ≠ -1) :
   field_simp [h]
   ring
 
-private theorem w2_pos {x : ℝ} (hx : 0 < x) : 0 < w2 (1 / (x + 1)) := by
+private theorem w2_pos {x : ℝ} (hx : 0 ≤ x) : 0 < w2 (1 / (x + 1)) := by
   rw [w2_eq (by linarith : x ≠ -1)]
   unfold p2
   positivity
@@ -90,7 +90,7 @@ private noncomputable def lowerBound (x : ℝ) : ℝ :=
 private noncomputable def upperBound (x : ℝ) : ℝ :=
   lowerBound x + 97 / (720 * x ^ 5)
 
-private theorem logarithmic_bracket {x : ℝ} (hx : 0 < x) :
+private theorem logarithmic_bracket {x : ℝ} (hx : 0 ≤ x) :
     bracketLower x < Real.digamma (x + 1) + Real.log (Real.exp (1 / (x + 1)) - 1) ∧
       Real.digamma (x + 1) + Real.log (Real.exp (1 / (x + 1)) - 1) < bracketUpper x := by
   set zz : ℝ := 1 / (x + 1) with hzdef
@@ -144,25 +144,13 @@ private theorem hasDerivAt_rational_combination (e q : ℝ) {x : ℝ} (hx : 0 < 
   have a3 := der q 720 5 (hasDerivAt_id' x) (by positivity)
   have h := ((((u0.fun_add u1).fun_add u2).fun_add u3).fun_sub
     (((a0.fun_add a1).fun_add a2).fun_add a3))
-  have heq :
-      (fun t : ℝ =>
-        ((-1) / (2 * (t + 1) ^ 1) + (-1) / (12 * (t + 1) ^ 2) +
-          1 / (120 * (t + 1) ^ 4) + e / (252 * (t + 1) ^ 6)) -
-        ((-1) / (24 * t ^ 2) + 1 / (12 * t ^ 3) + (-337) / (2880 * t ^ 4) +
-          q / (720 * t ^ 5))) =
-      (fun t : ℝ =>
-        ((-1) / (2 * (t + 1)) + (-1) / (12 * (t + 1) ^ 2) +
-          1 / (120 * (t + 1) ^ 4) + e / (252 * (t + 1) ^ 6)) -
-        ((-1) / (24 * t ^ 2) + 1 / (12 * t ^ 3) + (-337) / (2880 * t ^ 4) +
-          q / (720 * t ^ 5))) := by
-    simp only [pow_one]
-  rw [← heq]
+  simp only [pow_one] at h
   refine h.congr_deriv ?_
   field_simp
   ring
 
 private theorem hasDerivAt_rational_combination_sub_log {w : ℝ → ℝ} {w' e q x : ℝ}
-    (hx : 0 < x) (hw : HasDerivAt w w' (1 / (x + 1))) (hpos : 0 < w (1 / (x + 1))) :
+    (hx : 0 < x) (hw : HasDerivAt w w' (1 / (x + 1))) (hne : w (1 / (x + 1)) ≠ 0) :
     HasDerivAt
       (fun t =>
         (((-1) / (2 * (t + 1)) + (-1) / (12 * (t + 1) ^ 2) +
@@ -178,7 +166,7 @@ private theorem hasDerivAt_rational_combination_sub_log {w : ℝ → ℝ} {w' e 
       (by positivity)).congr_deriv (by ring)
   have hc : HasDerivAt (fun t => w (1 / (t + 1))) (w' * (-1 / (x + 1) ^ 2)) x :=
     HasDerivAt.comp (h₂ := w) x hw hz
-  exact (hasDerivAt_rational_combination e q hx).fun_sub (hc.log hpos.ne')
+  exact (hasDerivAt_rational_combination e q hx).fun_sub (hc.log hne)
 
 private theorem bracketUpper_derivative_identity {x : ℝ} (hx : 0 < x) :
     (1 / (2 * (x + 1) ^ 2) + 1 / (6 * (x + 1) ^ 3) - 1 / (30 * (x + 1) ^ 5)) -
@@ -218,7 +206,7 @@ private theorem hasDerivAt_bracketUpper {x : ℝ} (hx : 0 < x) :
     ring
   rw [heq]
   refine (hasDerivAt_rational_combination_sub_log (e := 0) (q := 97) hx
-    (hasDerivAt_w2 (1 / (x + 1))) (w2_pos hx)).congr_deriv ?_
+    (hasDerivAt_w2 (1 / (x + 1))) (w2_pos hx.le).ne').congr_deriv ?_
   rw [← bracketUpper_derivative_identity hx]
   ring
 
@@ -241,9 +229,8 @@ private theorem bracketLower_derivative_identity {x : ℝ} (hx : 0 < x) :
 private theorem hasDerivAt_w3 (z : ℝ) : HasDerivAt w3 (-1 / 2 + z / 6 - z ^ 3 / 180
     + z ^ 5 / 5040) z := by
   have hpow : HasDerivAt (fun t : ℝ => t ^ 6 / 30240) (z ^ 5 / 5040) z := by
-    refine (((hasDerivAt_id z).pow 6).div_const (30240 : ℝ)).congr_deriv ?_
-    -- Specialize the power rule at six before normalizing the coefficient.
-    change 6 * z ^ 5 * 1 / 30240 = z ^ 5 / 5040
+    refine ((hasDerivAt_pow 6 z).div_const (30240 : ℝ)).congr_deriv ?_
+    norm_num
     ring
   exact (hasDerivAt_w2 z).add hpow
 
@@ -265,7 +252,7 @@ private theorem hasDerivAt_bracketLower {x : ℝ} (hx : 0 < x) :
     ring
   rw [heq]
   refine (hasDerivAt_rational_combination_sub_log (e := (-1)) (q := 0) hx
-    (hasDerivAt_w3 (1 / (x + 1))) (w3_pos (1 / (x + 1)))).congr_deriv ?_
+    (hasDerivAt_w3 (1 / (x + 1))) (w3_pos (1 / (x + 1))).ne').congr_deriv ?_
   rw [← bracketLower_derivative_identity hx]
   ring
 
@@ -281,10 +268,10 @@ private theorem tendsto_brackets :
     tendsto_atTop_mono (fun x : ℝ => le_add_of_nonneg_right zero_le_one) hx
   have hz : Tendsto (fun x : ℝ => 1 / (x + 1)) atTop (𝓝 0) := by
     simpa using term 1 1 1 (by decide) (by norm_num) hy
-  have hlog (w : ℝ → ℝ) (hw : Continuous w) (hw0 : w 0 = 1) :
+  have hlog (w : ℝ → ℝ) (hw : ContinuousAt w 0) (hw0 : w 0 = 1) :
       Tendsto (fun x : ℝ => Real.log (w (1 / (x + 1)))) atTop (𝓝 0) := by
     have h : Tendsto (fun x : ℝ => w (1 / (x + 1))) atTop (𝓝 (w 0)) :=
-      hw.continuousAt.tendsto.comp hz
+      hw.tendsto.comp hz
     rw [hw0] at h
     simpa using h.log (by norm_num)
   have hl2 := hlog w2 (by unfold w2; fun_prop) (by norm_num [w2])
@@ -300,13 +287,27 @@ private theorem tendsto_brackets :
   have a3 := term 97 720 5 (by decide) (by norm_num) hx
   constructor
   · have hU := (((u0.add u1).add u2).sub hl2).sub (((a0.add a1).add a2).add a3)
-    simpa using hU.congr' (Eventually.of_forall fun t => by
+    have hUpper : (fun t => bracketUpper t - upperBound t) =
+        (fun t : ℝ => (((-1) / (2 * (t + 1)) + (-1) / (12 * (t + 1) ^ 2) +
+          1 / (120 * (t + 1) ^ 4)) - Real.log (w2 (1 / (t + 1)))) -
+          ((-1) / (24 * t ^ 2) + 1 / (12 * t ^ 3) + (-337) / (2880 * t ^ 4) +
+            97 / (720 * t ^ 5))) := by
+      funext t
       unfold bracketUpper upperBound lowerBound
-      ring)
+      ring
+    rw [hUpper]
+    simpa only [add_zero, sub_zero] using hU
   · have hL := ((((u0.add u1).add u2).add u3).sub hl3).sub ((a0.add a1).add a2)
-    simpa using hL.congr' (Eventually.of_forall fun t => by
+    have hLower : (fun t => bracketLower t - lowerBound t) =
+        (fun t : ℝ => (((-1) / (2 * (t + 1)) + (-1) / (12 * (t + 1) ^ 2) +
+          1 / (120 * (t + 1) ^ 4) + (-1) / (252 * (t + 1) ^ 6)) -
+            Real.log (w3 (1 / (t + 1)))) -
+          ((-1) / (24 * t ^ 2) + 1 / (12 * t ^ 3) + (-337) / (2880 * t ^ 4))) := by
+      funext t
       unfold bracketLower lowerBound
-      ring)
+      ring
+    rw [hLower]
+    simpa only [add_zero, sub_zero] using hL
 
 private theorem bounds_comparison {x : ℝ} (hx : 0 < x) :
     bracketUpper x < upperBound x ∧ lowerBound x < bracketLower x := by
@@ -346,15 +347,14 @@ theorem mortici_digamma_log_estimate {x : ℝ} (hx : 0 < x) :
       Real.digamma (x + 1) + Real.log (Real.exp (1 / (x + 1)) - 1) <
         -1 / (24 * x ^ 2) + 1 / (12 * x ^ 3) - 337 / (2880 * x ^ 4) +
           97 / (720 * x ^ 5) := by
-  obtain ⟨h1, h2⟩ := logarithmic_bracket hx
+  obtain ⟨h1, h2⟩ := logarithmic_bracket hx.le
   obtain ⟨h3, h4⟩ := bounds_comparison hx
   exact ⟨lt_trans h4 h1, lt_trans h2 h3⟩
 
 /-- For every natural number `n ≥ 1`, writing `H_n` for the harmonic number and `γ` for the
 Euler–Mascheroni constant,
 `a(n) < H_n - γ + log (exp (1 / (n + 1)) - 1) < a(n) + 97 / (720 n⁵)`, where
-`a(x) = -1 / (24x²) + 1 / (12x³) - 337 / (2880x⁴)`. This follows from
-`mortici_digamma_log_estimate` and the identity `ψ(n + 1) = H_n - γ`. -/
+`a(x) = -1 / (24x²) + 1 / (12x³) - 337 / (2880x⁴)`. -/
 theorem mortici_harmonic_log_estimate {n : ℕ} (hn : 1 ≤ n) :
     -1 / (24 * (n : ℝ) ^ 2) + 1 / (12 * (n : ℝ) ^ 3) - 337 / (2880 * (n : ℝ) ^ 4) <
         (harmonic n : ℝ) - Real.eulerMascheroniConstant +
