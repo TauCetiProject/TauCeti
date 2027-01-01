@@ -244,15 +244,16 @@ theorem exists_similarity_of_isWeakLinearCauchyRiemannOn {p : ℝ≥0∞} (hp : 
   -- the standard frame turns the equation into one for the structure `i` near `z₀`
   obtain ⟨Φ₁, hΦ₁⟩ := (J z₀).exists_continuousLinearEquiv_comp_eq_comp_I_smul (hJ2 z₀ hz₀)
   obtain ⟨r₁, hr₁, hr₁Ω, hu⟩ :=
-    exists_ball_isUnit_standardFrame (Φ₁ := Φ₁) Ω.isOpen hz₀ hJc (hJ2 z₀ hz₀)
+    (hJc.continuousAt (Ω.isOpen.mem_nhds hz₀)).exists_ball_isUnit_standardFrame (Φ₁ := Φ₁)
+      (hJ2 z₀ hz₀) (Ω.isOpen.mem_nhds hz₀)
   let Ω₁ : Opens ℂ := ⟨ball z₀ r₁, isOpen_ball⟩
   set Φs := standardFrame J z₀ Φ₁
-  have hΦsc : ContinuousOn Φs Ω₁ := continuousOn_standardFrame (hJc.mono hr₁Ω)
+  have hΦsc : ContinuousOn Φs Ω₁ := (hJc.mono hr₁Ω).standardFrame
   have hΦsW : MemWkpLoc p Ω₁ 1 Φs := (memWkpLoc_standardFrame hJ).mono hr₁Ω
   obtain ⟨DΦ, hDΦ, hDΦp⟩ := hΦsW.exists_weakFDeriv_of_isOpen
   rw [memWkpLoc_zero_iff] at hDΦp
   have hη := (isWeakLinearCauchyRiemannOn_iff_standardFrame hp (hJc.mono hr₁Ω)
-    (fun z hz ↦ hJ2 z (hr₁Ω hz)) (hJ2 z₀ hz₀) hΦ₁ hu hDΦ hDΦp).1 (hξ.mono hr₁Ω)
+    (fun z hz ↦ hJ2 z (hr₁Ω hz)) hΦ₁ hu hDΦ hDΦp).1 (hξ.mono hr₁Ω)
   have hC' : MemLpLoc p Ω₁ (frameCoeff J C Φs DΦ) :=
     (memLpLoc_frameCoeff_iff isOpen_ball.measurableSet hΦsc hDΦp hu (hJc.mono hr₁Ω)).2
       (hC.mono_set hr₁Ω)
@@ -273,7 +274,7 @@ theorem exists_similarity_of_isWeakLinearCauchyRiemannOn {p : ℝ≥0∞} (hp : 
     exact (hΦsW.mono hrΩ₁ : MemWkpLoc p Ω₂ 1 Φs).bilin
       (ContinuousLinearMap.compL ℝ V V V) hp hp1 le_rfl hW
   · exact (hu z (hrΩ₁ hz)).mul (ContinuousLinearMap.isUnit_restrictScalars (hΨu z hz).ringInverse)
-  · have h := comp_standardFrame (Φ₁ := Φ₁) (hJ2 z (hr₁Ω (hrΩ₁ hz))) (hJ2 z₀ hz₀) hΦ₁
+  · have h := comp_standardFrame (Φ₁ := Φ₁) (hJ2 z (hr₁Ω (hrΩ₁ hz))) hΦ₁
     ext v
     have hv := congr($h (Ring.inverse (Ψ z) v))
     simpa [R, Φs] using hv

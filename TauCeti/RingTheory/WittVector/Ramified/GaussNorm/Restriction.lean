@@ -92,8 +92,7 @@ private theorem apply_teichmuller_add_le (x y : A) :
   have heq : teichmuller (s ^ q ^ n + t ^ q ^ n) = (teichmuller s + teichmuller t) ^ q ^ n +
       algebraMap O (W A) π ^ (n + 1) * -w := by
     have hker : maximalIdeal O ≤ RingHom.ker (algebraMap O A) :=
-      (Fact.out : maximalIdeal O = _).le.trans
-        ((Ideal.span_singleton_le_iff_mem _).2 (RingHom.mem_ker.2 hπ))
+      maximalIdeal_le_ker_algebraMap (le_of_eq Fact.out) hπ
     rw [← IsLocalRing.add_pow_natCard_residueField_pow hker, map_pow, mul_neg, ← hw]
     ring
   have hteich (u : A) : b (teichmuller (u ^ q ^ n)) = b (teichmuller u) ^ q ^ n := by

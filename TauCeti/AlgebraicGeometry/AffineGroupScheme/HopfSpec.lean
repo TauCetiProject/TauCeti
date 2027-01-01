@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Coalgebra.Convolution
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.RingTheory.Flat.Projective
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.CategoryTheory.Monoidal.Grp.Basic
 
 /-!
@@ -39,7 +40,6 @@ same-universe restriction is inherited from Mathlib's current `hopfSpec` constru
 * `TauCeti.hopfSpec_obj_eq_asOver`: its bundled identification with the group object on the
   ordinary spectrum.
 * `TauCeti.hopfSpec_obj_tensor_X_left`: the source of its multiplication.
-* `TauCeti.algSpec_map_left_ofAlgHom`: the underlying spectrum map of an algebra morphism.
 * `TauCeti.hopfSpec_map_hom_hom_left`: the underlying spectrum map of a Hopf-algebra morphism.
 * `CommHopfAlgCat.isSchemeTheoreticallyDominant_hopfSpec_map_iff`: schematic dominance
   of this map corresponds to injectivity of the Hopf-algebra morphism.
@@ -185,21 +185,6 @@ lemma hopfSpec_obj_tensor_X_left (H : CommHopfAlgCat.{u} R) :
     exact eqToHom_comp_heq _ _
   cases hopfSpec_obj_X_left R H
   exact congrArg (fun k ↦ Limits.pullback k k) (eq_of_heq h)
-
-/-- Applying `algSpec` to an algebra homomorphism has underlying scheme map `Spec.map` of its
-underlying ring homomorphism.
-
-Mathlib's `algSpec_map_left` leaves this map expressed through the `CommAlgCat`/under-category
-equivalence, and no public computation lemma exposes the resulting `Under.Hom.right`. The final
-reduction is therefore definitional and is localized here. -/
-@[simp↓]
-lemma algSpec_map_left_ofAlgHom {A B : Type u} [CommRing A] [CommRing B]
-    [Algebra R A] [Algebra R B] (f : A →ₐ[R] B) :
-    ((AlgebraicGeometry.algSpec (CommRingCat.of R)).map
-      (CommAlgCat.ofHom f).op).left =
-        Spec.map (CommRingCat.ofHom f) := by
-  rw [AlgebraicGeometry.algSpec_map_left, ← AlgHom.toRingHom_eq_coe]
-  rfl
 
 /-- The scheme morphism underlying the `hopfSpec` image of a Hopf-algebra morphism `f` is
 `Spec.map` of its underlying ring homomorphism, over any commutative base ring. -/
