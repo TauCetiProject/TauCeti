@@ -244,6 +244,7 @@ private theorem coeff_hamiltonianOperator_single_zero (r : ℤ) (i : Fin m) (l s
 
 /-- **The motion by translation.** The value `P_q(1, 0, …, 0)` of the Hamiltonian operator, the
 motion of `χ_q` along `θ(dq_(0,-1)) = 2 n a⁻¹ [d/dt]`, is `-2 n a⁻¹ q'`. -/
+@[simp]
 theorem hamiltonianOperator_slPoissonBracket_single_zero_one (i : Fin m) :
     PoissonBracket.hamiltonianOperator ρ hρ q (Pi.single 0 1) i =
       -((2 * (m + 1) * a⁻¹ : K) • LaurentSeries.derivative R (q i)) := by
@@ -260,6 +261,7 @@ theorem hamiltonianOperator_slPoissonBracket_single_zero_one (i : Fin m) :
 motion of `χ_q` along `θ(dq_(0,-2)) = 2 n a⁻¹ [t d/dt]`, has the components
 `-2 n a⁻¹ (t q_i' + (i + 2) q_i)`. So the series `q i` moves like a differential of order
 `i + 2`. -/
+@[simp]
 theorem hamiltonianOperator_slPoissonBracket_single_single_one (i : Fin m) :
     PoissonBracket.hamiltonianOperator ρ hρ q (Pi.single 0 (HahnSeries.single 1 1)) i =
       -((2 * (m + 1) * a⁻¹ : K) • (HahnSeries.single 1 1 * LaurentSeries.derivative R (q i) +

@@ -299,6 +299,7 @@ theorem exists_isPoleBound_derivationValue : ∃ N, IsPoleBound (derivationValue
 
 /-- **A continuous derivation is the derivative along its value**:
 `f(q + ε D(q)) = f(q) + ε (D f)(q)`. -/
+@[simp]
 theorem evalFirstOrder_derivationValue (f : LaurentCoordinateAlgebra ι k) :
     evalFirstOrder q (derivationValue q hq D hD) hq (exists_isPoleBound_derivationValue q hq D hD)
       f = inl (eval q hq f) + inr (eval q hq (D f)) :=

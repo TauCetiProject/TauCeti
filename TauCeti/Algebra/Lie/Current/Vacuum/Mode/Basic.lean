@@ -376,6 +376,7 @@ private theorem exists_forall_vacuumMode_sub_recursionSum_mem (x : L) (n m : ℤ
     fun i hi ↦ hM i (by omega)⟩
 
 /-- **The degree derivation on the modes**: `t d/dt (v₍ₘ₎) = (m + 1) v₍ₘ₎ - (L₀ v)₍ₘ₎`. -/
+@[simp]
 theorem vectorFieldCompletedEnvelopingDerivation_single_one_vacuumMode (m : ℤ)
     (v : VacuumModule Φ hΦ hΦs a) :
     δ[HahnSeries.single 1 1] (vacuumMode m v) =
@@ -445,6 +446,7 @@ private theorem vectorFieldCompletedEnvelopingDerivation_single_zero_recursionSu
 
 /-- **The derivation `d/dt` on the modes**: `d/dt (v₍ₘ₎) = m v₍ₘ₋₁₎`. By
 `TauCeti.CurrentAlgebra.vacuumMode_vacuumTranslation` this is the mode `-(T v)₍ₘ₎`. -/
+@[simp]
 theorem vectorFieldCompletedEnvelopingDerivation_one_vacuumMode (m : ℤ)
     (v : VacuumModule Φ hΦ hΦs a) :
     δ[1] (vacuumMode m v) = m • vacuumMode (m - 1) v := by
