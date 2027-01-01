@@ -21,13 +21,15 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 Let `F` be a finite-dimensional vector space with a nondegenerate symmetric bilinear form `b` of any
 signature, taken as a constant metric on `F`, and let `f : M → F` be an immersion of codimension
-one into the hyperquadric `{p | b (p, p) = ε}`, where `ε = ± 1`. The position vector `f` is then a
-unit normal of sign `ε`. Its covariant derivative along `f` is `df`, so the scalar second
-fundamental form is the induced form, `k = f^* b`, and the Gauss equation gives
+one in `F` with values in the hyperquadric `{p | b (p, p) = c}`, where `c ≠ 0`. The position vector
+`f` is then a normal field with `b (f, f) = c`. Its covariant derivative along `f` is `df`, so the
+scalar second fundamental form is the induced form, `k = f^* b`, and the Gauss equation gives
 
-`R^M(u, v) w = ε (gM (v, w) u - gM (u, w) v)`,
+`R^M(u, v) w = c⁻¹ (gM (v, w) u - gM (u, w) v)`,
 
-that is, `M` has constant curvature `ε`. The three classical cases in dimension two are
+that is, `M` has constant curvature `c⁻¹`. For instance the sphere of radius `r`, with `c = r²`, has
+curvature `1 / r²`. For the unit hyperquadrics `c = ε = ± 1` the curvature is the sign `ε` of the
+unit normal; the three classical cases in dimension two are
 
 * the unit sphere in Euclidean `ℝ³`, with `ε = 1` and curvature `1`;
 * the hyperboloid `{b = -1}` in Minkowski space `ℝ^{1,2}`, a spacelike surface with `ε = -1` and
@@ -40,9 +42,11 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * `scalarSecondFundamentalForm_self_of_eq_fderiv`: with the position vector as normal field and the
   flat connection, `k` is the induced form.
+* `scalarSecondFundamentalForm_const_of_eq_fderiv`: for a constant field and the flat connection,
+  `k` vanishes.
 * `mem_orthogonalNormalSpace_of_eventually_apply_self_eq`: the position vector is normal to a
   hyperquadric.
-* `isInvertible_inducedFormL_of_eventually_apply_self_eq`: hyperquadrics with `ε ≠ 0` are
+* `isInvertible_inducedFormL_of_eventually_apply_self_eq`: hyperquadrics with `c ≠ 0` are
   nondegenerate hypersurfaces.
 * `IsLeviCivitaConnection.curvatureTensor_eq_of_eventually_apply_self_eq`: hyperquadrics have
   constant curvature; `IsLeviCivitaConnection.hasSectionalCurvatureAt_of_eventually_apply_self_eq`
@@ -80,6 +84,18 @@ theorem scalarSecondFundamentalForm_self_of_eq_fderiv [FiniteDimensional ℝ F]
   ext v w
   rw [scalarSecondFundamentalForm_apply, cov.alongMap_self_of_eq_fderiv hcov, inducedFormL_apply]
 
+/-- The scalar second fundamental form of a map into a normed space with respect to a constant field
+vanishes, for the flat connection. -/
+theorem scalarSecondFundamentalForm_const_of_eq_fderiv [FiniteDimensional ℝ F]
+    {cov : CovariantDerivative 𝓘(ℝ, F) F (fun y : F ↦ TangentSpace 𝓘(ℝ, F) y)}
+    (hcov : ∀ (V : Π p : F, TangentSpace 𝓘(ℝ, F) p) (p : F) (v : TangentSpace 𝓘(ℝ, F) p),
+      DifferentiableAt ℝ V p → cov V p v = fderiv ℝ V p v) (f : M → F) (a : F) (x : M) :
+    g.scalarSecondFundamentalForm I cov f
+      (fun y ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) (f y)).symm a) x = 0 := by
+  ext v w
+  rw [scalarSecondFundamentalForm_apply, cov.alongMap_const_of_eq_fderiv hcov]
+  simp only [zero_apply, map_zero]
+
 /-- **The position vector is normal to hyperquadrics.** If `g` has the value `b` at `f x` and
 `b (f, f)` is constant near `x`, then the position vector `f x` is orthogonal to the range of
 `df_x`. -/
@@ -110,16 +126,16 @@ theorem mem_orthogonalNormalSpace_of_eventually_apply_self_eq
   linarith
 
 /-- **Hyperquadrics are nondegenerate hypersurfaces.** Let `f : M → F` have codimension one and
-injective differential at `x`, and take values near `x` in the hyperquadric `{p | b (p, p) = ε}`
-with `ε ≠ 0`. If `g` has the value `b` at `f x`, the form induced at `x` is strong. -/
+injective differential at `x`, and take values near `x` in the hyperquadric `{p | b (p, p) = c}`
+with `c ≠ 0`. If `g` has the value `b` at `f x`, the form induced at `x` is strong. -/
 theorem isInvertible_inducedFormL_of_eventually_apply_self_eq [FiniteDimensional ℝ F]
     (hb : ∀ v w : TangentSpace 𝓘(ℝ, F) (f x), g (f x) v w = b v w)
     (hdim : finrank ℝ E + 1 = finrank ℝ F)
-    (hinj : Function.Injective (mfderiv I 𝓘(ℝ, F) f x)) {ε : ℝ} (hε : ε ≠ 0)
-    (hfε : ∀ᶠ y in 𝓝 x, b (f y) (f y) = ε) : (g.inducedFormL I f x).IsInvertible :=
+    (hinj : Function.Injective (mfderiv I 𝓘(ℝ, F) f x)) {c : ℝ} (hc : c ≠ 0)
+    (hfc : ∀ᶠ y in 𝓝 x, b (f y) (f y) = c) : (g.inducedFormL I f x).IsInvertible :=
   isInvertible_inducedFormL_of_normal hdim hinj
-    (mem_orthogonalNormalSpace_of_eventually_apply_self_eq hb hfε)
-    ((hb _ _).trans_ne (hfε.self_of_nhds.trans_ne hε))
+    (mem_orthogonalNormalSpace_of_eventually_apply_self_eq hb hfc)
+    ((hb _ _).trans_ne (hfc.self_of_nhds.trans_ne hc))
 
 section Curvature
 
@@ -130,16 +146,16 @@ variable [FiniteDimensional ℝ F] [FiniteDimensional ℝ E] [IsManifold I ∞ M
 
 /-- **Hyperquadrics have constant curvature.** Let `g` be a constant nondegenerate metric on the
 vector space `F`, with value `b`, and let `f : M → F` be `C³` at `x`, of codimension one, with
-values near `x` in the hyperquadric `{p | b (p, p) = ε}`, `ε ^ 2 = 1`. If `gM` is a nondegenerate
+values near `x` in the hyperquadric `{p | b (p, p) = c}`, `c ≠ 0`. If `gM` is a nondegenerate
 metric on `M` induced by `f` near `x`, and `∇^M` a smooth Levi-Civita connection of `gM`, then its
-curvature at `x` is `R^M(u, v) w = ε (gM (v, w) u - gM (u, w) v)`. -/
+curvature at `x` is `R^M(u, v) w = c⁻¹ (gM (v, w) u - gM (u, w) v)`. -/
 theorem IsLeviCivitaConnection.curvatureTensor_eq_of_eventually_apply_self_eq
     (hM : gM.IsLeviCivitaConnection covM)
     (hb : ∀ (p : F) (v w : TangentSpace 𝓘(ℝ, F) p), g p v w = b v w)
     (hdim : finrank ℝ E + 1 = finrank ℝ F) (hf : ContMDiffAt I 𝓘(ℝ, F) 3 f x)
-    (hgM : ∀ᶠ y in 𝓝 x, gM y = g.inducedFormL I f y) {ε : ℝ} (hε : ε ^ 2 = 1)
-    (hfε : ∀ᶠ y in 𝓝 x, b (f y) (f y) = ε) (u v w : TangentSpace I x) :
-    covM.curvatureTensor x u v w = ε • (gM x v w • u - gM x u w • v) := by
+    (hgM : ∀ᶠ y in 𝓝 x, gM y = g.inducedFormL I f y) {c : ℝ} (hc : c ≠ 0)
+    (hfc : ∀ᶠ y in 𝓝 x, b (f y) (f y) = c) (u v w : TangentSpace I x) :
+    covM.curvatureTensor x u v w = c⁻¹ • (gM x v w • u - gM x u w • v) := by
   -- The constant metric `b` as a smooth metric, with its flat Levi-Civita connection.
   let g' : ContMDiffNondegenerateMetric (I := 𝓘(ℝ, F)) (M := F) ∞ := .const b
     ⟨fun v w ↦ (hb 0 v w).symm.trans ((g.apply_comm 0 v w).trans (hb 0 w v))⟩
@@ -154,36 +170,36 @@ theorem IsLeviCivitaConnection.curvatureTensor_eq_of_eventually_apply_self_eq
       (hV : DifferentiableAt ℝ V p) : g'.leviCivitaConnection V p v = fderiv ℝ V p v :=
     hcov.isMetricCompatible.eq_fderiv_of_forall_apply_eq hcov.isTorsionFree hb' hV v
   have := contMDiffCovariantDerivative_of_eq_fderiv hflat ∞
-  -- The position vector is a unit normal.
+  -- The position vector is a normal field with square `c`.
   have hν : MDifferentiableAt I 𝓘(ℝ, F).tangent (fun y ↦ TotalSpace.mk' F (f y)
       ((NormedSpace.fromTangentSpace (𝕜 := ℝ) (f y)).symm (f y))) x := by
     have hP : MDiffAt (T% (fun p : F ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) p).symm p)) (f x) :=
       mdifferentiableAt_vectorSpace_iff_differentiableAt.2 differentiableAt_id
     exact hP.comp x (hf.mdifferentiableAt (by norm_num))
   have hνn : ∀ᶠ y in 𝓝 x, (NormedSpace.fromTangentSpace (𝕜 := ℝ) (f y)).symm (f y) ∈
-      g'.orthogonalNormalSpace I f y := (eventually_eventually_nhds.2 hfε).mono fun y hy ↦
+      g'.orthogonalNormalSpace I f y := (eventually_eventually_nhds.2 hfc).mono fun y hy ↦
     mem_orthogonalNormalSpace_of_eventually_apply_self_eq (hb' (f y)) hy
   refine sub_eq_zero.1 ((gM.nondegenerate x).1 _ fun z ↦ ?_)
   rw [ContinuousLinearMap.toBilinForm_apply, map_sub, sub_apply,
-    hM.apply_curvatureTensor_eq_add_scalarSecondFundamentalForm hdim hcov (by simp) hf hgM' hν hνn
-      hε ((hb' _ _ _).trans hfε.self_of_nhds),
+    hM.apply_curvatureTensor_eq_add_inv_mul_scalarSecondFundamentalForm hdim hcov (by simp) hf hgM'
+      hν hνn hc ((hb' _ _ _).trans hfc.self_of_nhds),
     curvatureTensor_eq_zero_of_eq_fderiv hflat, scalarSecondFundamentalForm_self_of_eq_fderiv hflat,
     ← hgM'.self_of_nhds]
   simp only [map_smul, map_sub, smul_apply, sub_apply, smul_eq_mul, LinearMap.zero_apply, map_zero,
     zero_apply]
   ring
 
-/-- **Hyperquadrics have constant sectional curvature** `ε`: under the assumptions of
+/-- **Hyperquadrics have constant sectional curvature** `c⁻¹`: under the assumptions of
 `IsLeviCivitaConnection.curvatureTensor_eq_of_eventually_apply_self_eq`, every nondegenerate plane
-at `x` has sectional curvature `ε`. -/
+at `x` has sectional curvature `c⁻¹`. -/
 theorem IsLeviCivitaConnection.hasSectionalCurvatureAt_of_eventually_apply_self_eq
     (hM : gM.IsLeviCivitaConnection covM)
     (hb : ∀ (p : F) (v w : TangentSpace 𝓘(ℝ, F) p), g p v w = b v w)
     (hdim : finrank ℝ E + 1 = finrank ℝ F) (hf : ContMDiffAt I 𝓘(ℝ, F) 3 f x)
-    (hgM : ∀ᶠ y in 𝓝 x, gM y = g.inducedFormL I f y) {ε : ℝ} (hε : ε ^ 2 = 1)
-    (hfε : ∀ᶠ y in 𝓝 x, b (f y) (f y) = ε) : gM.HasSectionalCurvatureAt covM x ε :=
+    (hgM : ∀ᶠ y in 𝓝 x, gM y = g.inducedFormL I f y) {c : ℝ} (hc : c ≠ 0)
+    (hfc : ∀ᶠ y in 𝓝 x, b (f y) (f y) = c) : gM.HasSectionalCurvatureAt covM x c⁻¹ :=
   hasSectionalCurvatureAt_of_curvatureTensor_eq_smul_apply_sub
-    (hM.curvatureTensor_eq_of_eventually_apply_self_eq hb hdim hf hgM hε hfε)
+    (hM.curvatureTensor_eq_of_eventually_apply_self_eq hb hdim hf hgM hc hfc)
 
 end Curvature
 

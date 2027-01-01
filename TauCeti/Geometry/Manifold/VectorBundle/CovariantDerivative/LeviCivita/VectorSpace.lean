@@ -13,9 +13,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMa
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Christoffel.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Flat
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.ModelSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Flat
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Topology.Algebra.Module.BilinearForm
@@ -61,8 +62,6 @@ Christoffel map, which is the input of the coordinate curvature formula of
   field along a curve is its ordinary derivative, within a parameter set or unrestricted.
 * `TauCeti.Manifold.alongCurveWithin_add_smul_model_space` and
   `TauCeti.Manifold.alongCurve_add_smul_model_space`: the covariant derivative of an affine field.
-* `TauCeti.Manifold.sectionCoord_model_space`: a field along a map into `F` is its own coordinate
-  reading in every tangent trivialization of `F`.
 * `TauCeti.Manifold.alongMap_leviCivitaConnection_model_space`: the covariant derivative of a
   field along a map into `F` is its ordinary derivative.
 
@@ -261,22 +260,6 @@ theorem leviCivitaConnection_eq_fderiv_model_space
 
 end Christoffel
 
-/-! ### Fields along a map into the model space -/
-
-section SectionCoord
-
-/-- For a map into the model space `F`, the coordinate reading of a field along the map in any
-tangent trivialization of `F` is the field itself, as an `F`-valued map. -/
-@[simp]
-theorem sectionCoord_model_space {M : Type*} (f : M → F)
-    (V : Π y, TangentSpace 𝓘(ℝ, F) (f y)) (a : F) :
-    sectionCoord ℝ (F := F) f V a = fun y ↦ (V y : F) := by
-  funext t
-  rw [sectionCoord_apply, TangentBundle.continuousLinearMapAt_model_space]
-  exact one_apply_eq_self (F := F →L[ℝ] F) (V t : F)
-
-end SectionCoord
-
 /-! ### The standard inner-product metric -/
 
 section InnerProductSpace
@@ -353,27 +336,14 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 /-- **Covariant differentiation along a map into a Euclidean space is differentiation.** For the
 flat Levi-Civita connection of a finite-dimensional inner product space `F`, the covariant
 derivative of a field `V` along a map `f : M → F` is the derivative of `V`, read as an `F`-valued
-map. -/
-theorem alongMap_leviCivitaConnection_model_space {f : M → F}
-    {V : Π y, TangentSpace 𝓘(ℝ, F) (f y)} {x : M}
-    (hf : MDifferentiableAt I 𝓘(ℝ, F) f x)
-    (hV : MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ (V y : F)) x) (v : TangentSpace I x) :
+map. No differentiability is needed, since both sides vanish where `V` is not differentiable. -/
+theorem alongMap_leviCivitaConnection_model_space (f : M → F)
+    (V : Π y, TangentSpace 𝓘(ℝ, F) (f y)) (x : M) (v : TangentSpace I x) :
     (leviCivitaConnection 𝓘(ℝ, F) F).alongMap I f V x v =
-      mfderiv I 𝓘(ℝ, F) (fun y ↦ (V y : F)) x v := by
-  have hT : MDifferentiableAt I 𝓘(ℝ, F).tangent
-      (fun y ↦ TotalSpace.mk' F (E := TangentSpace 𝓘(ℝ, F)) (f y) (V y)) x := by
-    rw [mdifferentiableAt_totalSpace_iff]
-    exact ⟨hf, by simpa [trivializationAt_model_space_apply] using hV⟩
-  rw [alongMap_apply_of_mem_baseSet _ hT (FiberBundle.mem_baseSet_trivializationAt' (f x))
-    (FiberBundle.mem_baseSet_trivializationAt' (f x)), ← christoffelMap_eq_bundleChristoffelMap]
-  simp only [christoffelMap_leviCivita_model_space, TangentBundle.symmL_model_space,
-    sectionCoord_model_space]
-  refine Eq.trans ?_ ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := I)
-    (fun y ↦ (V y : F)) x v).trans (NormedSpace.fromTangentSpace_apply _ _))
-  -- The goal is well typed only after unfolding `TangentSpace 𝓘(ℝ, F) (f x)` to `F`, so the
-  -- zero Christoffel term must be rewritten up to that unfolding.
-  erw [zero_apply, add_zero]
-  exact one_apply_eq_self (F := F →L[ℝ] F) _
+      mfderiv I 𝓘(ℝ, F) (fun y ↦ (V y : F)) x v :=
+  (alongMap_apply_of_eq_fderiv (fun _ _ w hV ↦ leviCivitaConnection_eq_fderiv_model_space hV w)
+    f (fun y ↦ (V y : F)) x v).trans
+    (mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply (fun y ↦ (V y : F)) x v).symm
 
 end InnerProductSpace
 

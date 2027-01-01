@@ -38,6 +38,8 @@ component is positive at one point, and every time orientation is `[∂_t]` or `
 
 ## Main results
 
+* `TauCeti.Manifold.minkowskiMetric_apply_eq_lorentzForm`: at every point the metric is the
+  continuous bilinear form `TauCeti.lorentzForm`.
 * `TauCeti.Manifold.toBilinForm_minkowskiMetric`: at every point the metric is the Minkowski
   form, and `TauCeti.Manifold.signature_minkowskiMetric`: its signature is `(dim E, 1)`.
 * `TauCeti.Manifold.isFutureTimelike_minkowskiTimeOrientation_iff` and
@@ -94,6 +96,12 @@ theorem minkowskiMetric_apply (p : ℝ × E) (v w : TangentSpace 𝓘(ℝ, ℝ �
     ← toBilinForm_lorentzForm]
   -- The two sides are `lorentzForm v w`, read at `v w : TangentSpace 𝓘(ℝ, ℝ × E) p = ℝ × E`.
   exact (ContinuousLinearMap.toBilinForm_apply lorentzForm v w).symm
+
+/-- The Minkowski metric, as a nondegenerate metric, has the Lorentz form as its value at every
+point. -/
+theorem minkowskiMetric_apply_eq_lorentzForm (p : ℝ × E) (v w : TangentSpace 𝓘(ℝ, ℝ × E) p) :
+    (minkowskiMetric E k).val p v w = lorentzForm (E := E) v w := by
+  rw [minkowskiMetric, ContMDiffNondegenerateMetric.const_apply]
 
 /-- The Minkowski metric on tangent vectors given as elements `(t, x)` and `(s, y)` of `ℝ × E`:
 the pairing is `−ts + ⟪x, y⟫`. -/

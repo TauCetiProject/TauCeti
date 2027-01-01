@@ -41,6 +41,8 @@ For a null hypersurface the normals are its null normals; see
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.smul`: rescaling a normal.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.isNormalOn_gradient`: the gradient of a `C¹`
   function with nonzero differential that is locally constant along a continuous map is a normal.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.orthogonal_range_mfderiv_eq_span_singleton`: in
+  codimension one the normal line is spanned by any nonzero vector in it.
 * `Manifold.IsImmersion.exists_isNormalOn`: local existence of normals of a codimension-one
   immersion.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.orthogonal_eq_span` and
@@ -112,6 +114,18 @@ end IsNormalOn
 
 variable [FiniteDimensional ℝ E]
 
+/-- Let `M` be finite-dimensional. At a point where the differential of `F` is injective with image
+of codimension one, the orthogonal complement of that image is the line spanned by any nonzero
+vector in it. -/
+theorem orthogonal_range_mfderiv_eq_span_singleton {y : S} (hinj : Injective (mfderiv J I F y))
+    (hdim : finrank ℝ E' + 1 = finrank ℝ E) {n : TangentSpace I (F y)}
+    (hn : n ∈ (g (F y)).toBilinForm.orthogonal (mfderiv J I F y).range) (hn0 : n ≠ 0) :
+    (g (F y)).toBilinForm.orthogonal (mfderiv J I F y).range = Submodule.span ℝ {n} := by
+  refine eq_span_singleton_of_mem_of_finrank_eq_one ?_ hn hn0
+  rw [LinearMap.BilinForm.finrank_orthogonal (g.nondegenerate (F y)),
+    LinearMap.finrank_range_of_inj hinj, finrank_tangentSpace, finrank_tangentSpace, ← hdim,
+    Nat.add_sub_cancel_left]
+
 /-- **Gradients are normals.** Let `F` be continuous on `s` and `M` finite-dimensional. If `u` is
 `C¹` with nonzero differential at the points of `F(s)` and is locally constant along `F` near each
 point of `s`, then `grad u` is a normal of `F` on `s`. -/
@@ -135,11 +149,8 @@ variable {L L' : (y : S) → TangentSpace I (F y)} {s : Set S}
 of codimension one, the orthogonal complement of that image is the line spanned by any normal. -/
 theorem orthogonal_eq_span (hL : g.IsNormalOn J F L s) {y : S}
     (hinj : Injective (mfderiv J I F y)) (hdim : finrank ℝ E' + 1 = finrank ℝ E) (hy : y ∈ s) :
-    (g (F y)).toBilinForm.orthogonal (mfderiv J I F y).range = Submodule.span ℝ {L y} := by
-  refine eq_span_singleton_of_mem_of_finrank_eq_one ?_ (hL.mem_orthogonal hy) (hL.ne_zero y hy)
-  rw [LinearMap.BilinForm.finrank_orthogonal (g.nondegenerate (F y)),
-    LinearMap.finrank_range_of_inj hinj, finrank_tangentSpace, finrank_tangentSpace, ← hdim,
-    Nat.add_sub_cancel_left]
+    (g (F y)).toBilinForm.orthogonal (mfderiv J I F y).range = Submodule.span ℝ {L y} :=
+  orthogonal_range_mfderiv_eq_span_singleton hinj hdim (hL.mem_orthogonal hy) (hL.ne_zero y hy)
 
 /-- **Uniqueness of normals.** Let `M` be finite-dimensional. Two normals of a codimension-one
 immersion into `M` on a set differ there by a continuous nowhere vanishing factor. -/

@@ -88,8 +88,8 @@ theorem immersionNormalConnection_incl {n : ℝ² → ℝ⁴} {n' : ℝ² →L[�
     (h0 : d 0 = 0) (h1 : d 1 = 0) :
     immersionNormalConnection (leviCivitaConnection 𝓘(ℝ, ℝ⁴) ℝ⁴) (fun y ↦ incl y)
       (fun y ↦ (n y : TangentSpace 𝓘(ℝ, ℝ⁴) (incl y))) dx x = d := by
-  rw [immersionNormalConnection_model_space incl.differentiableAt.mdifferentiableAt
-    hn.differentiableAt.mdifferentiableAt]
+  refine (immersionNormalConnection_model_space (fun y ↦ incl y)
+    (fun y ↦ (n y : TangentSpace 𝓘(ℝ, ℝ⁴) (incl y))) dx x).trans ?_
   have hm : mfderiv 𝓘(ℝ, ℝ²) 𝓘(ℝ, ℝ⁴) (fun y ↦ (n y : ℝ⁴)) x (dx x) = d := by
     rw [hn.hasMFDerivAt.mfderiv]
     exact hd

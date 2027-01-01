@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Immersion.SourceIsometry
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Immersion
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 import TauCeti.Geometry.Manifold.VectorField.Constant
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -105,24 +106,21 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 /-- **The second fundamental form of a map into a Euclidean space**: `B(X, Y)` is the normal part
 of the derivative, in the direction `X`, of the `F`-valued map `y ↦ df_y (Y y)`. -/
-theorem immersionSecondFundamentalForm_model_space {f : M → F} {X Y : Π y : M, TangentSpace I y}
-    {x : M} (hf : MDifferentiableAt I 𝓘(ℝ, F) f x)
-    (hY : MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ (mfderiv I 𝓘(ℝ, F) f y (Y y) : F)) x) :
+theorem immersionSecondFundamentalForm_model_space (f : M → F) (X Y : Π y : M, TangentSpace I y)
+    (x : M) :
     immersionSecondFundamentalForm (leviCivitaConnection 𝓘(ℝ, F) F) f X Y x =
       (orthogonalNormalSpace I 𝓘(ℝ, F) f x).starProjection
         (mfderiv I 𝓘(ℝ, F) (fun y ↦ (mfderiv I 𝓘(ℝ, F) f y (Y y) : F)) x (X x)) := by
-  rw [immersionSecondFundamentalForm_def, alongMap_leviCivitaConnection_model_space hf hY]
+  rw [immersionSecondFundamentalForm_def, alongMap_leviCivitaConnection_model_space]
 
 /-- **The normal connection of a map into a Euclidean space**: `∇^⊥_X ν` is the normal part of the
 derivative, in the direction `X`, of the `F`-valued map `ν`. -/
-theorem immersionNormalConnection_model_space {f : M → F}
-    {ν : Π y : M, TangentSpace 𝓘(ℝ, F) (f y)} {X : Π y : M, TangentSpace I y} {x : M}
-    (hf : MDifferentiableAt I 𝓘(ℝ, F) f x)
-    (hν : MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ (ν y : F)) x) :
+theorem immersionNormalConnection_model_space (f : M → F)
+    (ν : Π y : M, TangentSpace 𝓘(ℝ, F) (f y)) (X : Π y : M, TangentSpace I y) (x : M) :
     immersionNormalConnection (leviCivitaConnection 𝓘(ℝ, F) F) f ν X x =
       (orthogonalNormalSpace I 𝓘(ℝ, F) f x).starProjection
         (mfderiv I 𝓘(ℝ, F) (fun y ↦ (ν y : F)) x (X x)) := by
-  rw [immersionNormalConnection_def, alongMap_leviCivitaConnection_model_space hf hν]
+  rw [immersionNormalConnection_def, alongMap_leviCivitaConnection_model_space]
 
 variable [FiniteDimensional ℝ E] [IsManifold I 2 M]
 
@@ -135,11 +133,8 @@ theorem immersionSecondFundamentalFormAt_model_space {f : M → F} {x : M}
     immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x (V x) (W x) =
       (orthogonalNormalSpace I 𝓘(ℝ, F) f x).starProjection
         (mfderiv I 𝓘(ℝ, F) (fun y ↦ (mfderiv I 𝓘(ℝ, F) f y (W y) : F)) x (V x)) := by
-  have hdW : MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ (mfderiv I 𝓘(ℝ, F) f y (W y) : F)) x := by
-    simpa only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
-      NormedSpace.fromTangentSpace_apply] using mdifferentiableAt_mvfderiv_apply hf le_rfl hW
   rw [immersionSecondFundamentalFormAt_apply hf hV hW,
-    immersionSecondFundamentalForm_model_space (hf.mdifferentiableAt two_ne_zero) hdW]
+    immersionSecondFundamentalForm_model_space]
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
@@ -382,7 +377,7 @@ private theorem inner_immersionSecondFundamentalForm_subtypeVal_sphere (x : sphe
   have hW := inner_immersionShapeOperator_mfderiv (isMetricCompatible_leviCivitaConnection _)
     (hι x) hν hνn X hdY
   rw [← hW, immersionShapeOperator_def,
-    alongMap_leviCivitaConnection_model_space (hι x) (hι x)]
+    alongMap_leviCivitaConnection_model_space]
   have hmem : mfderiv (𝓡 n) 𝓘(ℝ, E) ι x (X x) ∈
       LinearMap.range (mfderiv (𝓡 n) 𝓘(ℝ, E) ι x).toLinearMap := LinearMap.mem_range_self _ _
   rw [Submodule.starProjection_eq_self_iff.mpr hmem, inner_neg_left, inner_tangentSpace_sphere,

@@ -27,6 +27,7 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`, for `g y v w =
   `mfderiv_tangentialPart_eq_starProjection`: the two splittings agree.
 * `normalConnection_eq_immersionNormalConnection`,
   `mfderiv_shapeOperator_eq_immersionShapeOperator`,
+  `secondFundamentalForm_apply_eq_immersionSecondFundamentalForm`,
   `secondFundamentalForm_eq_immersionSecondFundamentalFormAt`: so do the normal connections, the
   shape operators and the second fundamental forms.
 
@@ -120,6 +121,16 @@ theorem mfderiv_shapeOperator_eq_immersionShapeOperator [IsManifold J 2 N]
   rw [shapeOperator_apply, map_neg, mfderiv_tangentialPart_eq_starProjection hg hx,
     immersionShapeOperator_def]
 
+/-- For a Riemannian metric, the second fundamental form on vector fields is
+`TauCeti.immersionSecondFundamentalForm`. -/
+theorem secondFundamentalForm_apply_eq_immersionSecondFundamentalForm [IsManifold I 2 M]
+    [IsManifold J 2 N] (hg : ∀ v w : TangentSpace J (f x), g (f x) v w = inner ℝ v w)
+    (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible)
+    (X : Π y : M, TangentSpace I y) {Y : Π y : M, TangentSpace I y} (hY : MDiffAt (T% Y) x) :
+    g.secondFundamentalForm I cov f x (X x) (Y x) = immersionSecondFundamentalForm cov f X Y x := by
+  rw [secondFundamentalForm_apply hf hx hY, normalPart_eq_starProjection hg hx,
+    immersionSecondFundamentalForm_def]
+
 /-- **Agreement with the Riemannian theory.** For a Riemannian metric, the second fundamental form
 is `TauCeti.immersionSecondFundamentalFormAt`. -/
 theorem secondFundamentalForm_eq_immersionSecondFundamentalFormAt [FiniteDimensional ℝ E]
@@ -131,11 +142,10 @@ theorem secondFundamentalForm_eq_immersionSecondFundamentalFormAt [FiniteDimensi
   · ext v w
     have hV := FiberBundle.mdifferentiableAt_extend I E v
     have hW := FiberBundle.mdifferentiableAt_extend I E w
-    have h1 := secondFundamentalForm_apply (cov := cov) hf hx hW v
+    have h1 := secondFundamentalForm_apply_eq_immersionSecondFundamentalForm (cov := cov) hg hf hx
+      (FiberBundle.extend E v) hW
     have h2 := immersionSecondFundamentalFormAt_apply (cov := cov) hf hV hW
-    rw [immersionSecondFundamentalForm_def, FiberBundle.extend_apply_self,
-      FiberBundle.extend_apply_self] at h2
-    rw [FiberBundle.extend_apply_self, normalPart_eq_starProjection hg hx] at h1
+    simp only [FiberBundle.extend_apply_self] at h1 h2
     exact h1.trans h2.symm
   · rw [secondFundamentalForm_of_not_contMDiffAt hf,
       immersionSecondFundamentalFormAt_of_not_contMDiffAt hf]

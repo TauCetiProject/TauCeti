@@ -23,8 +23,8 @@ The Gauss equation for hyperquadrics gives the sectional curvature of the three 
 dimension:
 
 * the unit sphere in a Euclidean space has constant curvature `1`;
-* the hyperboloid `{-t² + ‖x‖² = -1}` in Minkowski space, a spacelike hypersurface with timelike
-  normal, has constant curvature `-1`;
+* the upper sheet `{-t² + ‖x‖² = -1, t > 0}` of the hyperboloid in Minkowski space, a spacelike
+  hypersurface with timelike normal, has constant curvature `-1`;
 * de Sitter space `{-t² + ‖x‖² = 1}`, a timelike hypersurface with spacelike normal, has constant
   curvature `1`.
 
@@ -48,13 +48,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {k : ℕ�
 
 /-! ### Hyperquadrics -/
 
-private theorem minkowskiMetric_apply_eq_lorentzForm [FiniteDimensional ℝ V] (p : ℝ × V)
-    (v w : TangentSpace 𝓘(ℝ, ℝ × V) p) :
-    (minkowskiMetric V k).val p v w = lorentzForm (E := V) v w := by
-  rw [LorentzianMetric.val_apply]
-  exact (minkowskiMetric_apply_eq_inner p v w).trans
-    ((neg_add_eq_sub _ _).trans (lorentzForm_apply (E := V) v w).symm)
-
 /-- **The unit sphere** `Sⁿ` in a Euclidean space of dimension `n + 1`, with its round metric, has
 constant sectional curvature `1`: the Gauss equation with `ε = 1`. -/
 example [FiniteDimensional ℝ V] {n : ℕ} [Fact (finrank ℝ V = n + 1)]
@@ -66,6 +59,7 @@ example [FiniteDimensional ℝ V] {n : ℕ} [Fact (finrank ℝ V = n + 1)]
     (sphereRoundMetric (E := V) (n := n)).toNondegenerateMetric.HasConstantSectionalCurvature
       cov 1 := by
   refine (hasConstantSectionalCurvature_def _ _ _).2 fun x ↦
+    (inv_one (G := ℝ)).subst (motive := fun r ↦ HasSectionalCurvatureAt _ cov x r) <|
     hcov.hasSectionalCurvatureAt_of_eventually_apply_self_eq (k := ∞) (b := innerSL ℝ)
       (g := .const (innerSL ℝ) ⟨fun v w ↦ by simp [real_inner_comm]⟩
         ⟨fun v h ↦ inner_self_eq_zero.1 (h v), fun v h ↦ inner_self_eq_zero.1 (h v)⟩)
@@ -79,14 +73,16 @@ example [FiniteDimensional ℝ V] {n : ℕ} [Fact (finrank ℝ V = n + 1)]
     exact (const_apply (innerSL ℝ) _ _ _ _ _).symm
   · exact (real_inner_self_eq_norm_sq _).trans (by rw [norm_eq_of_mem_sphere, one_pow])
 
-/-- **The hyperboloid** `{-t² + ‖x‖² = -1}` in Minkowski space, parametrized as a graph over `V`,
-has constant sectional curvature `-1`: the Gauss equation with `ε = -1`. -/
+/-- **The upper sheet of the hyperboloid**, `{-t² + ‖x‖² = -1, t > 0}` in Minkowski space,
+parametrized as a graph over `V`, has constant sectional curvature `-1`:
+the Gauss equation with `ε = -1`. -/
 example [FiniteDimensional ℝ V]
     {cov : CovariantDerivative 𝓘(ℝ, V) V (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x)}
     [ContMDiffCovariantDerivative cov ∞]
     (hcov : (hyperboloidGraphMetric V).toNondegenerateMetric.IsLeviCivitaConnection cov) :
     (hyperboloidGraphMetric V).toNondegenerateMetric.HasConstantSectionalCurvature cov (-1) := by
   refine (hasConstantSectionalCurvature_def _ _ _).2 fun x ↦
+    (inv_neg_one (R := ℝ)).subst (motive := fun r ↦ HasSectionalCurvatureAt _ cov x r) <|
     hcov.hasSectionalCurvatureAt_of_eventually_apply_self_eq (g := (minkowskiMetric V ∞).val)
       (b := lorentzForm) (f := fun y : V ↦ (Hyperboloid.parametrization y : ℝ × V))
       minkowskiMetric_apply_eq_lorentzForm (by simp [add_comm])
@@ -111,6 +107,7 @@ example [FiniteDimensional ℝ V] {n : ℕ} [Fact (finrank ℝ V = n + 1)]
     (hcov : (deSitterMetric V n k).val.IsLeviCivitaConnection cov) :
     (deSitterMetric V n k).val.HasConstantSectionalCurvature cov 1 := by
   refine (hasConstantSectionalCurvature_def _ _ _).2 fun p ↦
+    (inv_one (G := ℝ)).subst (motive := fun r ↦ HasSectionalCurvatureAt _ cov p r) <|
     hcov.hasSectionalCurvatureAt_of_eventually_apply_self_eq (g := (minkowskiMetric V k).val)
       (b := lorentzForm) minkowskiMetric_apply_eq_lorentzForm
       (by simp [(Fact.out : finrank ℝ V = n + 1), add_comm, add_left_comm])
@@ -240,11 +237,9 @@ theorem scalarSecondFundamentalForm_spaceAxis
     (hcov : (minkowskiMetric V k).val.IsLeviCivitaConnection cov) (x : V) :
     (minkowskiMetric V k).val.scalarSecondFundamentalForm 𝓘(ℝ, V) cov
       (ContinuousLinearMap.inr ℝ ℝ V)
-      (fun _ ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) _).symm (1, 0)) x = 0 := by
-  refine ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ ?_
-  rw [scalarSecondFundamentalForm_apply, cov.alongMap_const_of_eq_fderiv
-    (fun _ _ v hV ↦ leviCivita_minkowskiMetric_eq_fderiv hcov hV v)]
-  simp only [zero_apply, map_zero]
+      (fun _ ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) _).symm (1, 0)) x = 0 :=
+  scalarSecondFundamentalForm_const_of_eq_fderiv
+    (fun _ _ v hV ↦ leviCivita_minkowskiMetric_eq_fderiv hcov hV v) _ _ x
 
 /-- The time axis has vanishing second fundamental form for every constant normal `(0, n)`. -/
 theorem scalarSecondFundamentalForm_timeAxis
@@ -252,11 +247,9 @@ theorem scalarSecondFundamentalForm_timeAxis
     (hcov : (minkowskiMetric V k).val.IsLeviCivitaConnection cov) (n : V) (t : ℝ) :
     (minkowskiMetric V k).val.scalarSecondFundamentalForm 𝓘(ℝ, ℝ) cov
       (ContinuousLinearMap.inl ℝ ℝ V)
-      (fun _ ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) _).symm (0, n)) t = 0 := by
-  refine ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ ?_
-  rw [scalarSecondFundamentalForm_apply, cov.alongMap_const_of_eq_fderiv
-    (fun _ _ v hV ↦ leviCivita_minkowskiMetric_eq_fderiv hcov hV v)]
-  simp only [zero_apply, map_zero]
+      (fun _ ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) _).symm (0, n)) t = 0 :=
+  scalarSecondFundamentalForm_const_of_eq_fderiv
+    (fun _ _ v hV ↦ leviCivita_minkowskiMetric_eq_fderiv hcov hV v) _ _ t
 
 end Axes
 

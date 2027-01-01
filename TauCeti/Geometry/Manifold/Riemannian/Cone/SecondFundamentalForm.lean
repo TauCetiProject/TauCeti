@@ -54,8 +54,6 @@ theorem immersionSecondFundamentalForm_parametrization_radial
     exact ((mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply (parametrization f) q
       (prodVectorField radialVector 0 q)).trans
         (NormedSpace.fromTangentSpace_symm_apply _ _)).trans h_radial
-  have h_snd : MDifferentiableAt (𝓘(ℝ).prod I) 𝓘(ℝ, F) (f ∘ Prod.snd) p :=
-    hf.self_of_nhds.comp p mdifferentiableAt_snd
   have h_deriv := mvfderiv_comp_snd_apply f p (X p)
   rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
     NormedSpace.fromTangentSpace_apply] at h_deriv
@@ -68,9 +66,7 @@ theorem immersionSecondFundamentalForm_parametrization_radial
   have h_change := congrArg (fun D ↦ (D (X p) : F))
     (h_field.mfderiv_eq (I := 𝓘(ℝ).prod I) (I' := 𝓘(ℝ, F)))
   let P := (orthogonalNormalSpace (𝓘(ℝ).prod I) 𝓘(ℝ, F) (parametrization f) p).starProjection
-  exact (immersionSecondFundamentalForm_model_space
-    (mdifferentiableAt_parametrization hf.self_of_nhds)
-    (h_snd.congr_of_eventuallyEq h_field)).trans
+  exact (immersionSecondFundamentalForm_model_space _ _ _ _).trans
       ((congrArg P (h_change.trans h_project)).trans
         (starProjection_orthogonalNormalSpace_parametrization_link hf.self_of_nhds _))
 
@@ -119,9 +115,7 @@ theorem immersionSecondFundamentalForm_parametrization_link
   have h_change := congrArg (fun D ↦ (D (X p) : F))
     (h_field.mfderiv_eq (I := 𝓘(ℝ).prod I) (I' := 𝓘(ℝ, F)))
   let P := (orthogonalNormalSpace (𝓘(ℝ).prod I) 𝓘(ℝ, F) (parametrization f) p).starProjection
-  refine (immersionSecondFundamentalForm_model_space
-    (mdifferentiableAt_parametrization (hf.mdifferentiableAt two_ne_zero))
-    ((mdifferentiableAt_parametrization hg).congr_of_eventuallyEq h_field)).trans
+  refine (immersionSecondFundamentalForm_model_space _ _ _ _).trans
     ((congrArg P (h_change.trans h_project)).trans ?_)
   dsimp only [P]
   simp only [map_add, map_smul]
