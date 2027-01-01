@@ -175,12 +175,12 @@ theorem rectify_slide (T : SkewSemistandardYoungTableau inner outer) {b : ℕ ×
 
 /-- **A monotone relabelling of the entries that is strictly monotone on the inversions of the Knuth
 reading word preserves jeu de taquin equivalence.** If one of two equivalent tableaux satisfies this
-condition, then so does the other (`List.KnuthEquiv.pairwise_lt_imp_map_lt_iff`). -/
+condition, then so does the other (`List.KnuthEquiv.pairwise_gt_imp_map_gt_iff`). -/
 theorem JdtEquiv.map (h : JdtEquiv S T) {f : ℕ → ℕ} (hf : Monotone f)
     (hS : S.2.2.knuthReadingWord.Pairwise fun a b => b < a → f b < f a) :
     JdtEquiv ⟨_, _, S.2.2.map f hf (map_lt_map_of_pairwise_knuthReadingWord hS)⟩
       ⟨_, _, T.2.2.map f hf (map_lt_map_of_pairwise_knuthReadingWord
-        ((h.knuthEquiv.pairwise_lt_imp_map_lt_iff hf).mp hS))⟩ := by
+        ((h.knuthEquiv.pairwise_gt_imp_map_gt_iff hf).mp hS))⟩ := by
   rw [jdtEquiv_iff_knuthEquiv, knuthReadingWord_map, knuthReadingWord_map]
   exact h.knuthEquiv.map hf hS
 
@@ -190,7 +190,7 @@ theorem rectify_map (T : SkewSemistandardYoungTableau inner outer) {f : ℕ → 
     (hT : T.knuthReadingWord.Pairwise fun a b => b < a → f b < f a) :
     (T.map f hf (map_lt_map_of_pairwise_knuthReadingWord hT)).rectify =
       ⟨T.rectify.1, T.rectify.2.map f hf (map_lt_map_of_pairwise_knuthReadingWord
-        ((T.knuthEquiv_knuthReadingWord_rectify.pairwise_lt_imp_map_lt_iff hf).mpr hT))⟩ :=
+        ((T.knuthEquiv_knuthReadingWord_rectify.pairwise_gt_imp_map_gt_iff hf).mpr hT))⟩ :=
   jdtEquiv_bot_iff_rectify_eq.mp (T.jdtEquiv_rectify.map hf hT)
 
 /-- The rectification has the content of the tableau. -/

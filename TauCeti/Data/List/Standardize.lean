@@ -37,11 +37,8 @@ left to right. Replacing each rank `k` by the `k`-th smallest letter of `w` reco
   exactly when they compare every entry with the later ones alike.
 * `List.stdWord_map_eq_stdWord_iff`: a monotone relabelling leaves the standardization unchanged
   exactly when it is strictly monotone on the inversions of the word.
-* `List.pairwise_lt_imp_map_lt_iff_pairwise_map_eq_imp_le`: this condition holds exactly when the
-  letters with the same image occur in weakly increasing order, which is the form used by
-  `TauCeti.robinsonSchensted_map`.
-* `List.exists_monotone_map_stdWord_eq`: every word is a monotone relabelling of its
-  standardization.
+* `List.exists_monotone_map_stdWord_eq`: every word over a nonempty alphabet is a monotone
+  relabelling of its standardization.
 * `List.getElem_stdWord_le_getElem_stdWord_iff`,
   `List.getElem_stdWord_lt_getElem_stdWord_iff_of_lt`: the standardization preserves the
   comparisons of letters read from left to right.
@@ -175,14 +172,6 @@ theorem stdWord_map_eq_stdWord_map_iff {ι : Type*} {l : List ι} {f : ι → α
   simp only [funext_iff, Fin.val_inj, ← Equiv.ext_iff, Tuple.standardize_eq_standardize_iff,
     Function.comp_apply]
 
-/-- A monotone map `f` from a linear order is strictly monotone on the inversions of a word
-exactly when the letters with the same image under `f` occur in weakly increasing order. -/
-theorem pairwise_lt_imp_map_lt_iff_pairwise_map_eq_imp_le {γ : Type*} [PartialOrder γ] {f : α → γ}
-    (hf : Monotone f) {w : List α} :
-    (w.Pairwise fun a b => b < a → f b < f a) ↔ w.Pairwise fun a b => f a = f b → a ≤ b :=
-  Pairwise.iff fun _ _ => ⟨fun h he => not_lt.mp fun hba => (h hba).ne he.symm,
-    fun h hba => (hf.lt_iff_lt_of_eq_imp_le h).mpr hba⟩
-
 /-- **A monotone relabelling of the letters leaves the standardization unchanged exactly when it is
 strictly monotone on the inversions of the word**, the pairs of a letter and a smaller letter after
 it. -/
@@ -207,8 +196,8 @@ theorem map_getElem?_mergeSort_stdWord (w : List α) :
   refine ext_getElem (by simp) fun k _ _ => ?_
   simp [getElem_mergeSort, Tuple.standardize_def]
 
-/-- **Destandardization by a monotone relabelling**: every word is the image of its standardization
-under a monotone map. -/
+/-- **Destandardization by a monotone relabelling**: every word over a nonempty alphabet is the
+image of its standardization under a monotone map. -/
 theorem exists_monotone_map_stdWord_eq [Nonempty α] (w : List α) :
     ∃ f : ℕ → α, Monotone f ∧ w.stdWord.map f = w := by
   let g (k : ℕ) : α := (w.mergeSort (· ≤ ·)).getD k (Classical.arbitrary α)

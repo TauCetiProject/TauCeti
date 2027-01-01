@@ -59,13 +59,11 @@ def map (T : SkewSemistandardYoungTableau inner outer) (f : ℕ → ℕ) (hf : M
   entry i j := if (i, j) ∈ outer.cells \ inner.cells then f (T i j) else 0
   le := T.le
   row_weak' {i j₁ j₂} hj h₁ h₂ := by
-    have h₁' := outer.up_left_mem le_rfl hj.le h₂
-    have h₂' : (i, j₂) ∉ inner := fun h => h₁ (inner.up_left_mem le_rfl hj.le h)
-    simpa [h₁, h₂, h₁', h₂'] using hf (T.row_weak hj h₂)
+    obtain ⟨m₁, m₂⟩ := YoungDiagram.mem_cells_sdiff_of_le (Prod.mk_le_mk.2 ⟨le_rfl, hj.le⟩) h₁ h₂
+    simpa only [m₁, m₂, ite_true] using hf (T.row_weak hj h₂)
   col_strict' {i₁ i₂ j} hi h₁ h₂ := by
-    have h₁' := outer.up_left_mem hi.le le_rfl h₂
-    have h₂' : (i₂, j) ∉ inner := fun h => h₁ (inner.up_left_mem hi.le le_rfl h)
-    simpa [h₁, h₂, h₁', h₂'] using hcol hi h₁ h₂
+    obtain ⟨m₁, m₂⟩ := YoungDiagram.mem_cells_sdiff_of_le (Prod.mk_le_mk.2 ⟨hi.le, le_rfl⟩) h₁ h₂
+    simpa only [m₁, m₂, ite_true] using hcol hi h₁ h₂
   zeros_inner' h := by simp [h]
   zeros' h := by simp [h]
 
@@ -74,10 +72,9 @@ the columns strictly increasing. -/
 theorem map_lt_map_of_pairwise_knuthReadingWord {T : SkewSemistandardYoungTableau inner outer}
     {f : ℕ → ℕ} (hT : T.knuthReadingWord.Pairwise fun a b => b < a → f b < f a) ⦃i₁ i₂ j : ℕ⦄
     (hi : i₁ < i₂) (h₁ : (i₁, j) ∉ inner) (h₂ : (i₂, j) ∈ outer) : f (T i₁ j) < f (T i₂ j) := by
-  have h₁' := outer.up_left_mem hi.le le_rfl h₂
-  have h₂' : (i₂, j) ∉ inner := fun h => h₁ (inner.up_left_mem hi.le le_rfl h)
-  exact pairwise_pair.mp (hT.sublist (T.pair_sublist_knuthReadingWord (c := (i₂, j)) (d := (i₁, j))
-    (by simp [h₂, h₂']) (by simp [h₁, h₁']) (.inl hi))) (T.col_strict hi h₁ h₂)
+  obtain ⟨m₁, m₂⟩ := YoungDiagram.mem_cells_sdiff_of_le (Prod.mk_le_mk.2 ⟨hi.le, le_rfl⟩) h₁ h₂
+  exact pairwise_pair.mp (hT.sublist (T.pair_sublist_knuthReadingWord m₂ m₁ (.inl hi)))
+    (T.col_strict hi h₁ h₂)
 
 section
 
@@ -105,6 +102,14 @@ theorem rowKnuthReadingWord_map (i : ℕ) :
     simp only [Finset.mem_sdiff, YoungDiagram.mem_cells, YoungDiagram.mem_iff_lt_rowLen]
     omega
   simp [map_apply_of_mem_sdiff _ _ _ this]
+
+/-- The word of a row of the relabelled tableau, read from right to left, is the relabelled word of
+the row. -/
+@[simp]
+theorem rowReadingWord_map (i : ℕ) :
+    (T.map f hf hcol).rowReadingWord i = (T.rowReadingWord i).map f := by
+  rw [← reverse_rowKnuthReadingWord, rowKnuthReadingWord_map, ← map_reverse,
+    reverse_rowKnuthReadingWord]
 
 /-- **The Knuth reading word of the relabelled tableau is the relabelled Knuth reading word.** -/
 @[simp]
@@ -137,10 +142,10 @@ protected theorem map_map {g : ℕ → ℕ} (hg : Monotone g)
     (hcol' : ∀ ⦃i₁ i₂ j : ℕ⦄, i₁ < i₂ → (i₁, j) ∉ inner → (i₂, j) ∈ outer →
       g (T.map f hf hcol i₁ j) < g (T.map f hf hcol i₂ j)) :
     (T.map f hf hcol).map g hg hcol' = T.map (g ∘ f) (hg.comp hf) fun i₁ i₂ j hi h₁ h₂ => by
-      have h := hcol' hi h₁ h₂
-      rwa [map_apply_of_mem_sdiff _ _ _ (by simp [h₁, outer.up_left_mem hi.le le_rfl h₂]),
-        map_apply_of_mem_sdiff _ _ _ (by
-          simpa [h₂] using fun h => h₁ (inner.up_left_mem hi.le le_rfl h))] at h := by
+      obtain ⟨m₁, m₂⟩ := YoungDiagram.mem_cells_sdiff_of_le
+        (Prod.mk_le_mk.2 ⟨hi.le, le_rfl⟩) h₁ h₂
+      simpa only [map_apply_of_mem_sdiff _ _ _ m₁, map_apply_of_mem_sdiff _ _ _ m₂,
+        Function.comp_apply] using hcol' hi h₁ h₂ := by
   rw [← knuthReadingWord_inj, knuthReadingWord_map, knuthReadingWord_map, knuthReadingWord_map,
     List.map_map]
 

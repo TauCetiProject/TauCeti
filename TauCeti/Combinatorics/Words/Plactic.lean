@@ -39,7 +39,7 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
 * `List.KnuthEquiv.append`: Knuth equivalence is compatible with concatenation.
 * `List.KnuthEquiv.map`: it is preserved by a monotone relabelling of the letters that is strictly
   monotone on the inversions of the words, the pairs of a letter and a smaller letter after it. By
-  `List.KnuthEquiv.pairwise_lt_imp_map_lt_iff` two Knuth equivalent words satisfy this condition
+  `List.KnuthEquiv.pairwise_gt_imp_map_gt_iff` two Knuth equivalent words satisfy this condition
   together. Every strictly monotone relabelling satisfies it
   (`List.KnuthEquiv.map_of_strictMono`).
 * `List.KnuthEquiv.stdWord`: it is preserved by standardization.
@@ -216,8 +216,9 @@ variable [Preorder α] [Preorder β] {f : α → β} {u v : List α}
 /-- **Knuth equivalence preserves strict monotonicity on inversions**: let `f` be monotone. If `f`
 is strictly monotone on the inversions of a word, the pairs of a letter and a smaller letter after
 it, then it is so on the inversions of every Knuth equivalent word. For linear orders the condition
-says that letters with the same image under `f` occur in weakly increasing order. -/
-theorem KnuthEquiv.pairwise_lt_imp_map_lt_iff (hf : Monotone f) (h : KnuthEquiv u v) :
+says that letters with the same image under `f` occur in weakly increasing order
+(`List.pairwise_gt_imp_map_gt_iff_pairwise_map_eq_imp_le`). -/
+theorem KnuthEquiv.pairwise_gt_imp_map_gt_iff (hf : Monotone f) (h : KnuthEquiv u v) :
     (u.Pairwise fun a b => b < a → f b < f a) ↔ v.Pairwise fun a b => b < a → f b < f a := by
   refine Iff.of_eq (Relation.eqvGen_le (r' := InvImage Eq (Pairwise fun a b => b < a → f b < f a))
     (fun u v h => propext ?_) _ _ h)
@@ -240,9 +241,9 @@ theorem KnuthEquiv.map (hf : Monotone f)
     KnuthEquiv (u.map f) (v.map f) := by
   induction h with
   | refl => rfl
-  | symm u v h ih => exact (ih ((KnuthEquiv.pairwise_lt_imp_map_lt_iff hf h).mpr hu)).symm
+  | symm u v h ih => exact (ih ((KnuthEquiv.pairwise_gt_imp_map_gt_iff hf h).mpr hu)).symm
   | trans u v w h _ ih ih' =>
-    exact (ih hu).trans (ih' ((KnuthEquiv.pairwise_lt_imp_map_lt_iff hf h).mp hu))
+    exact (ih hu).trans (ih' ((KnuthEquiv.pairwise_gt_imp_map_gt_iff hf h).mp hu))
   | rel u v h =>
     cases h with
     | xzy u v hxy hyz =>
