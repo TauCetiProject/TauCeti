@@ -131,7 +131,8 @@ theorem normOneQuotientHomeomorph_symm_op_smul (g : AdelicPoints (𝓞 K) K H)
 
 /-- **Equivariance.** The homeomorphism `G(K) \ G(𝔸_K)^1 ≃ₜ G(K) A_G(ℝ)^0 \ G(𝔸_K)` respects right
 translation by the elements of `G(𝔸_K)^1`. -/
-@[simp]
+-- Not a `simp` lemma: on `op g • q` the simplifier tries `op_smul_eq_smul`, whose search for a left
+-- action of `G(𝔸_K)^1` on the quotient fails only after about the default heartbeat limit.
 theorem normOneQuotientHomeomorph_op_smul (g : normOne K H)
     (q : orbitRel.Quotient (rationalSubgroupOfNormOne K H) (normOne K H)) :
     normOneQuotientHomeomorph hH (MulOpposite.op g • q) =
