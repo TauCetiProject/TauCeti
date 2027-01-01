@@ -118,60 +118,11 @@ theorem exists_span_range_apply_eq_top (ρ : Representation A G V) [Module.Finit
   ext w
   simp [exists_comm (α := G)]
 
-/-- **Finite generation in terms of subrepresentations.** If some finite set of vectors lies in no
-subrepresentation other than `⊤`, then `ρ` is finitely generated over `A[G]`. -/
-theorem finite_asModule_of_forall_eq_top (ρ : Representation A G V) {s : Set V} (hs : s.Finite)
-    (h : ∀ Y : Subrepresentation ρ, s ⊆ Y.toSubmodule → Y = ⊤) : Module.Finite A[G] ρ.asModule := by
-  refine ⟨Submodule.fg_def.2 ⟨ρ.asModuleEquiv.symm '' s, hs.image _, eq_top_iff.2 fun v _ ↦ ?_⟩⟩
-  have hY := h (.ofSubmodule' (Submodule.span A[G] (ρ.asModuleEquiv.symm '' s))) fun x hx ↦
-    Subrepresentation.mem_ofSubmodule'_iff.2 (Submodule.subset_span ⟨x, hx, rfl⟩)
-  have hv : ρ.asModuleEquiv v ∈ (⊤ : Subrepresentation ρ) := Subrepresentation.mem_top
-  rwa [← hY, Subrepresentation.mem_ofSubmodule'_iff, asModuleEquiv_apply] at hv
-
 /-- **Finite generation passes to quotients.** -/
 theorem finite_asModule_of_surjective [Module.Finite A[G] ρ.asModule] (f : IntertwiningMap ρ σ)
     (hf : Function.Surjective f) : Module.Finite A[G] σ.asModule :=
   Module.Finite.of_surjective (IntertwiningMap.equivLinearMapAsModule ρ σ f)
     ((IntertwiningMap.equivLinearMapAsModule_surjective_iff f).2 hf)
-
-variable (ρ) in
-/-- **Finite generation along a homomorphism.** Let `f : H →* G`, and suppose that the orbit of each
-vector lies in the union of the `f(H)`-orbits of finitely many vectors. If `ρ` is finitely generated
-over `A[G]`, then its restriction along `f` is finitely generated over `A[H]`. -/
-theorem finite_asModule_comp_of_forall_exists_finite {H : Type*} [Monoid H] (f : H →* G)
-    (hf : ∀ v, ∃ T : Set V, T.Finite ∧ ∀ g, ∃ h, ∃ w ∈ T, ρ g v = ρ (f h) w)
-    [Module.Finite A[G] ρ.asModule] : Module.Finite A[H] (asModule (ρ.comp f)) := by
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A[G]) (M := ρ.asModule)
-  let σ : Representation A H V := ρ.comp f
-  choose O hO hOf using hf
-  let T : Set σ.asModule := σ.asModuleEquiv.symm ''
-    ⋃ v ∈ (s : Set ρ.asModule), O (ρ.asModuleEquiv v)
-  have hT : T.Finite := (s.finite_toSet.biUnion fun v _ ↦ hO _).image _
-  refine ⟨Submodule.fg_def.2 ⟨T, hT, eq_top_iff.2 fun x _ ↦ ?_⟩⟩
-  -- The `A[H]`-span of `T` contains the `G`-translates of the generators, which span `V` over `A`.
-  let N : Submodule A[H] σ.asModule := Submodule.span A[H] T
-  let Y : Subrepresentation σ := .ofSubmodule' N
-  have hY : ⊤ ≤ Y.toSubmodule := by
-    rw [← ρ.span_biUnion_range_apply_eq_top hs, Submodule.span_le]
-    refine Set.iUnion₂_subset fun v hv ↦ Set.range_subset_iff.2 fun g ↦ ?_
-    obtain ⟨h, w, hw, e⟩ := hOf (ρ.asModuleEquiv v) g
-    rw [e]
-    refine Y.apply_mem_toSubmodule h ((Subrepresentation.mem_ofSubmodule'_iff (N := N)).2 ?_)
-    exact Submodule.subset_span ⟨w, Set.mem_biUnion hv hw, asModuleEquiv_symm_apply w⟩
-  have hx : σ.asModuleEquiv x ∈ Y := hY Submodule.mem_top
-  rwa [Subrepresentation.mem_ofSubmodule'_iff, asModuleEquiv_apply] at hx
-
-variable (ρ) in
-/-- **Finite generation along a homomorphism with representatives.** Let `f : H →* G` and let `C` be
-a subset of `G` such that each `g` is a product `f h * c` with `c ∈ C`. Suppose that each vector has
-finitely many translates by `C`. If `ρ` is finitely generated over `A[G]`, then its restriction
-along `f` is finitely generated over `A[H]`. -/
-theorem finite_asModule_comp_of_finite_image {H : Type*} [Monoid H] (f : H →* G) {C : Set G}
-    (hC : ∀ g, ∃ h, ∃ c ∈ C, f h * c = g) (hfin : ∀ v, ((fun c ↦ ρ c v) '' C).Finite)
-    [Module.Finite A[G] ρ.asModule] : Module.Finite A[H] (asModule (ρ.comp f)) := by
-  refine ρ.finite_asModule_comp_of_forall_exists_finite f fun v ↦ ⟨_, hfin v, fun g ↦ ?_⟩
-  obtain ⟨h, c, hc, rfl⟩ := hC g
-  exact ⟨h, _, ⟨c, hc, rfl⟩, by rw [map_mul, mul_apply_eq_comp]⟩
 
 variable (ρ) in
 /-- **Finite generation ascends along a homomorphism.** If the restriction of `ρ` along
@@ -186,6 +137,47 @@ theorem finite_asModule_of_finite_asModule_comp {H : Type*} [Monoid H] (f : H �
   have : Module.Finite A[H] ρ.asModule :=
     .equiv (ρ.linearEquivAsModuleComp f (fun _ _ ↦ rfl) (LinearEquiv.refl _ _)).symm
   exact .of_restrictScalars_finite A[H] A[G] ρ.asModule
+
+/-- **Finite generation in terms of subrepresentations.** If some finite set of vectors lies in no
+subrepresentation other than `⊤`, then `ρ` is finitely generated over `A[G]`. -/
+theorem finite_asModule_of_forall_eq_top (ρ : Representation A G V) {s : Set V} (hs : s.Finite)
+    (h : ∀ Y : Subrepresentation ρ, s ⊆ Y.toSubmodule → Y = ⊤) : Module.Finite A[G] ρ.asModule := by
+  -- The restriction of `ρ` along `FreeMonoid G →* G` is already finitely generated.
+  have hρ : ρ.comp (FreeMonoid.lift id) = FreeMonoid.lift ρ := FreeMonoid.hom_eq fun g ↦ by simp
+  have : Module.Finite A[FreeMonoid G] (asModule (ρ.comp (FreeMonoid.lift id))) :=
+    hρ ▸ finite_asModule_lift ρ hs fun P hsP hP ↦
+      congr(Subrepresentation.toSubmodule $(h ⟨P, fun g _ hx ↦ hP g _ hx⟩ hsP))
+  exact ρ.finite_asModule_of_finite_asModule_comp (FreeMonoid.lift id)
+
+variable (ρ) in
+/-- **Finite generation along a homomorphism.** Let `f : H →* G`, and suppose that the orbit of each
+vector lies in the union of the `f(H)`-orbits of finitely many vectors. If `ρ` is finitely generated
+over `A[G]`, then its restriction along `f` is finitely generated over `A[H]`. -/
+theorem finite_asModule_comp_of_forall_exists_finite {H : Type*} [Monoid H] (f : H →* G)
+    (hf : ∀ v, ∃ T : Set V, T.Finite ∧ ∀ g, ∃ h, ∃ w ∈ T, ρ g v = ρ (f h) w)
+    [Module.Finite A[G] ρ.asModule] : Module.Finite A[H] (asModule (ρ.comp f)) := by
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A[G]) (M := ρ.asModule)
+  choose O hO hOf using hf
+  refine finite_asModule_of_forall_eq_top (ρ.comp f)
+    (s.finite_toSet.biUnion fun v _ ↦ hO (ρ.asModuleEquiv v)) fun Y hY ↦
+      Subrepresentation.toSubmodule_injective (eq_top_iff.2 ?_)
+  -- `Y` contains the `G`-translates of the generators, which span `V` over `A`.
+  rw [← ρ.span_biUnion_range_apply_eq_top hs, Submodule.span_le]
+  refine Set.iUnion₂_subset fun v hv ↦ Set.range_subset_iff.2 fun g ↦ ?_
+  obtain ⟨h, w, hw, e⟩ := hOf (ρ.asModuleEquiv v) g
+  exact e ▸ Y.apply_mem_toSubmodule h (hY (Set.mem_biUnion hv hw))
+
+variable (ρ) in
+/-- **Finite generation along a homomorphism with representatives.** Let `f : H →* G` and let `C` be
+a subset of `G` such that each `g` is a product `f h * c` with `c ∈ C`. Suppose that each vector has
+finitely many translates by `C`. If `ρ` is finitely generated over `A[G]`, then its restriction
+along `f` is finitely generated over `A[H]`. -/
+theorem finite_asModule_comp_of_finite_image {H : Type*} [Monoid H] (f : H →* G) {C : Set G}
+    (hC : ∀ g, ∃ h, ∃ c ∈ C, f h * c = g) (hfin : ∀ v, ((fun c ↦ ρ c v) '' C).Finite)
+    [Module.Finite A[G] ρ.asModule] : Module.Finite A[H] (asModule (ρ.comp f)) := by
+  refine ρ.finite_asModule_comp_of_forall_exists_finite f fun v ↦ ⟨_, hfin v, fun g ↦ ?_⟩
+  obtain ⟨h, c, hc, rfl⟩ := hC g
+  exact ⟨h, _, ⟨c, hc, rfl⟩, by rw [map_mul, mul_apply_eq_comp]⟩
 
 /-- **Finite generation and restriction to a subgroup of finite index.** A representation of a
 group is finitely generated over `A[G]` exactly when its restriction to a subgroup `S` of finite
