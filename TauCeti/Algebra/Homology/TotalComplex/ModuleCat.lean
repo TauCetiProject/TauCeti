@@ -31,6 +31,7 @@ in every degree `n`, which depends only on the entries on the diagonal `p + q = 
 
 ## Main definitions
 
+* `HomologicalComplex₂.singleFamily`: the family with a single nonzero entry.
 * `HomologicalComplex₂.totalOfFamily`: the element of the total complex given by a family.
 
 ## Main results
@@ -42,6 +43,8 @@ in every degree `n`, which depends only on the entries on the diagonal `p + q = 
   complex is the sum of its components.
 * `HomologicalComplex₂.totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply`: the components of
   the element given by a family are the entries of the family.
+* `HomologicalComplex₂.totalOfFamily_singleFamily`: a family with a single entry gives the image of
+  that entry.
 * `HomologicalComplex₂.total_ext_components`: an element is determined by its components.
 * `HomologicalComplex₂.totalOfFamily_surjective`, `HomologicalComplex₂.totalOfFamily_eq_iff`: every
   element is given by a family, and two families give the same element exactly when they agree on
@@ -138,6 +141,31 @@ theorem total_map_totalToTotalProduct_f_πTotalProduct_apply
 
 end Components
 
+/-! ### Families of elements -/
+
+section SingleFamily
+
+variable [DecidableEq I₁] [DecidableEq I₂] (K : HomologicalComplex₂ (ModuleCat.{v} R) c₁ c₂)
+
+/-- The family with the single entry `a`, at `(i, q)`. -/
+def singleFamily (i : I₁) (q : I₂) (a : (K.X i).X q) : ∀ i q, (K.X i).X q :=
+  Pi.single i (Pi.single q a)
+
+/-- The entry of `HomologicalComplex₂.singleFamily` at its place. -/
+@[simp]
+lemma singleFamily_eq_same (i : I₁) (q : I₂) (a : (K.X i).X q) : K.singleFamily i q a i q = a := by
+  simp [singleFamily]
+
+/-- The other entries of `HomologicalComplex₂.singleFamily` vanish. -/
+lemma singleFamily_eq_of_ne {i : I₁} {q : I₂} (a : (K.X i).X q) {i' : I₁} {q' : I₂}
+    (h : i' ≠ i ∨ q' ≠ q) : K.singleFamily i q a i' q' = 0 := by
+  by_cases hi : i' = i
+  · subst hi
+    simp [singleFamily, h.resolve_left (not_not_intro rfl)]
+  · simp [singleFamily, hi]
+
+end SingleFamily
+
 section Families
 
 variable {I : Type*} [AddMonoid I] [DecidableEq I] [Finset.HasAntidiagonal I] {c : ComplexShape I}
@@ -156,6 +184,18 @@ lemma totalOfFamily_apply (n : I) (z : ∀ p q, (K.X p).X q) :
     K.totalOfFamily n z = ∑ i : Finset.antidiagonal n,
       (K.ιTotal c i.val.1 i.val.2 n (Finset.mem_antidiagonal.1 i.property)).hom
         (z i.val.1 i.val.2) := (rfl)
+
+/-- A family with a single entry gives the image of that entry in the total complex. -/
+@[simp]
+lemma totalOfFamily_singleFamily (n p q : I) (h : p + q = n) (a : (K.X p).X q) :
+    K.totalOfFamily n (K.singleFamily p q a) = (K.ιTotal c p q n h).hom a := by
+  rw [totalOfFamily_apply, Finset.sum_eq_single ⟨(p, q), Finset.mem_antidiagonal.2 h⟩]
+  · simp
+  · rintro ⟨⟨p', q'⟩, h'⟩ - hne
+    rw [K.singleFamily_eq_of_ne a, map_zero]
+    by_contra! hc
+    exact hne (Subtype.ext (Prod.ext hc.1 hc.2))
+  · simp
 
 /-- `HomologicalComplex₂.totalOfFamily` as a sum over the antidiagonal, with the inclusions of the
 summands extended by zero to all bidegrees. -/

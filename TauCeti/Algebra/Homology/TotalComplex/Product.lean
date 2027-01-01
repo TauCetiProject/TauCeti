@@ -54,7 +54,7 @@ the total complex of this bicomplex for the shape `c₁₂.symm`. Its signs are 
   `HomologicalComplex₂.hasTotalProduct_of_hasCountableProducts`: existence of both totalisations
   of a bicomplex indexed by countable types in a category with countable coproducts or products.
 * `HomologicalComplex₂.hasTotalProduct_of_hasFiniteProducts`: existence of the product total complex
-  in a category with finite products, when every antidiagonal is finite.
+  in a category with finite products, when there are finitely many bidegrees of each total degree.
 * `HomologicalComplex₂.totalToTotalProduct`: for a shape `c` with tensor signs, the natural chain
   map from the total complex to the product total complex which is the identity on each term.
   It commutes with the flip isomorphisms
@@ -371,11 +371,13 @@ instance hasTotalProduct_of_hasCountableProducts [HasCountableProducts C]
 
 end Countable
 
-/-- A bicomplex indexed by a monoid with finite antidiagonals has a product total complex in a
-category with finite products. -/
-instance hasTotalProduct_of_hasFiniteProducts [HasFiniteProducts C] {I : Type*} [AddMonoid I]
-    [Finset.HasAntidiagonal I] {c : ComplexShape I} [c.TensorSigns]
-    (K : HomologicalComplex₂ C c c) : K.HasTotalProduct c :=
+/-- A bicomplex with finitely many bidegrees of each total degree has a product total complex in a
+category with finite products. This applies to bicomplexes indexed by a monoid with finite
+antidiagonals (`ComplexShape.finite_π_preimage_singleton`). -/
+instance hasTotalProduct_of_hasFiniteProducts [HasFiniteProducts C]
+    (K : HomologicalComplex₂ C c₁ c₂)
+    (c₁₂ : ComplexShape I₁₂) [TotalComplexShape c₁.symm c₂.symm c₁₂.symm]
+    [∀ n, Finite (ComplexShape.π c₁.symm c₂.symm c₁₂.symm ⁻¹' {n})] : K.HasTotalProduct c₁₂ :=
   fun _ ↦ inferInstance
 
 section TensorSigns

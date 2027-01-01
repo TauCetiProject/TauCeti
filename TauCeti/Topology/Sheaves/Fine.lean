@@ -15,6 +15,7 @@ import Mathlib.CategoryTheory.Limits.Constructions.LimitsOfProductsAndEqualizers
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Sites.Over.Basic
 import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
+import TauCeti.CategoryTheory.Thin
 import TauCeti.Topology.Sheaves.Cohomology.Restriction
 import TauCeti.Topology.Sheaves.Exact
 import TauCeti.Topology.Sheaves.Flasque.Basic
@@ -82,6 +83,8 @@ morphisms into the sections, so that `F` may take values in any preadditive cate
 
 ## Main results
 
+* `TopCat.Sheaf.exists_isPartitionOfUnity_of_isFine`: the partitions of unity of a fine sheaf, for
+  covers indexed by a type in any universe.
 * `TopCat.Sheaf.IsPartitionOfUnity.exists_nhds_le_sum_eq_id`: small neighbourhoods on which a
   partition of unity is a finite sum of endomorphisms supported in members of the cover.
 * `TopCat.Sheaf.IsPartitionOfUnity.retractPiRestrict_i_comp_π`,
@@ -207,19 +210,39 @@ theorem exists_nhds_le_sum_eq_id {F : X.Sheaf C} {ι : Type*} {U : ι → Opens 
   · rw [← hsum (inf_le_left.trans inf_le_left : N ≤ N₀)]
     exact Finset.sum_subset (Finset.filter_subset _ _) fun i _ hi ↦ hzero i (hsV i hi)
 
+/-- Extending a sheaf partition of unity by zero along an injection of index types. -/
+theorem extend {F : X.Sheaf C} {ι κ : Type*} {e : ι → κ} (he : Function.Injective e)
+    {U : κ → Opens X} {η : ι → (F ⟶ F)} (hη : F.IsPartitionOfUnity (U ∘ e) η) :
+    F.IsPartitionOfUnity U (Function.extend e η 0) := by
+  obtain ⟨V, htop, hzero, hloc⟩ := hη
+  refine ⟨Function.extend e V ⊤, fun k ↦ ?_, fun k W hW ↦ ?_, fun x ↦ ?_⟩
+  · by_cases hk : ∃ i, e i = k
+    · obtain ⟨i, rfl⟩ := hk
+      rw [he.extend_apply]
+      exact htop i
+    · rw [Function.extend_apply' _ _ _ hk, Pi.top_apply, sup_top_eq]
+  · by_cases hk : ∃ i, e i = k
+    · obtain ⟨i, rfl⟩ := hk
+      rw [he.extend_apply] at hW ⊢
+      exact hzero i hW
+    · simp [Function.extend_apply' _ _ _ hk]
+  · obtain ⟨N, hxN, s, hsV, hsum⟩ := hloc x
+    refine ⟨N, hxN, s.map ⟨e, he⟩, fun k hk ↦ ?_, fun W hW ↦ ?_⟩
+    · by_cases hk' : ∃ i, e i = k
+      · obtain ⟨i, rfl⟩ := hk'
+        rw [he.extend_apply]
+        exact hsV i fun hi ↦ hk (Finset.mem_map.2 ⟨i, hi, rfl⟩)
+      · rw [Function.extend_apply' _ _ _ hk']
+        exact le_top
+    · rw [Finset.sum_map, ← hsum hW]
+      exact Finset.sum_congr rfl fun i _ ↦ by rw [Function.Embedding.coeFn_mk, he.extend_apply]
+
 /-- Reindexing a sheaf partition of unity along an equivalence of index types. -/
 theorem reindex {F : X.Sheaf C} {ι κ : Type*} (e : ι ≃ κ) {U : κ → Opens X}
     {η : ι → (F ⟶ F)} (hη : F.IsPartitionOfUnity (U ∘ e) η) :
     F.IsPartitionOfUnity U (η ∘ e.symm) := by
-  obtain ⟨V, htop, hzero, hloc⟩ := hη
-  refine ⟨V ∘ e.symm, fun k ↦ by simpa [Function.comp_apply] using htop (e.symm k),
-    fun k W hW ↦ hzero (e.symm k) hW, fun x ↦ ?_⟩
-  obtain ⟨N, hxN, s, hsV, hsum⟩ := hloc x
-  refine ⟨N, hxN, s.map e.toEmbedding, fun k hk ↦ ?_, fun W hW ↦ ?_⟩
-  · refine hsV (e.symm k) fun hmem ↦ hk ?_
-    exact Finset.mem_map.2 ⟨e.symm k, hmem, by simp⟩
-  · rw [Finset.sum_map]
-    simpa [Function.comp_apply] using hsum hW
+  convert hη.extend e.injective using 1
+  exact funext (e.surjective.forall.2 fun i ↦ by simp [e.injective.extend_apply])
 
 /-- Conjugating a sheaf partition of unity along a retraction gives a sheaf partition of unity on
 the retract. -/
@@ -263,6 +286,16 @@ theorem sheafCompose {D : Type*} [Category* D] [Preadditive D] (G : C ⥤ D) [G.
   exact (Finset.sum_congr rfl fun i _ ↦ happ i W).trans hsum'
 
 end IsPartitionOfUnity
+
+/-- A fine sheaf has a partition of unity subordinate to every open cover, in any universe of index
+types: one for the set of members of the cover, extended by zero to the index type. -/
+theorem exists_isPartitionOfUnity_of_isFine (F : X.Sheaf C) [F.IsFine] {ι : Type*}
+    (U : ι → Opens X) (hU : ⨆ i, U i = ⊤) : ∃ η : ι → (F ⟶ F), F.IsPartitionOfUnity U η := by
+  choose e he using fun W : Set.range U ↦ W.property
+  obtain ⟨η, hη⟩ := IsFine.exists_isPartitionOfUnity (F := F)
+    (fun W : Set.range U ↦ (W : Opens X)) ((iSup_range' id U).trans hU)
+  have hinj : Function.Injective e := fun W W' h ↦ Subtype.ext (by rw [← he W, ← he W', h])
+  exact ⟨_, IsPartitionOfUnity.extend hinj ((funext he : U ∘ e = _) ▸ hη)⟩
 
 /-- A retract of a fine sheaf is fine. -/
 theorem IsFine.of_retract {F G : X.Sheaf C} (r : Retract F G) [G.IsFine] : F.IsFine where
@@ -346,8 +379,8 @@ variable {W N N' : Opens X} {i : ι} {s : Finset ι}
 
 private lemma glueTerm_eq (g : N ⟶ (U i ⨯ W : Opens X)) :
     glueTerm η W N i = (Pi.π (fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj) i).app (op W) ≫
-      F.obj.map g.op ≫ (η i).hom.app (op N) :=
-  dite_eq_left g.le
+      F.obj.map g.op ≫ (η i).hom.app (op N) := by
+  rw [glueTerm, dite_eq_left g.le, Subsingleton.elim (homOfLE g.le) g]
 
 private lemma glueTerm_eq_zero (h : (η i).hom.app (op N) = 0) :
     glueTerm (U := U) η W N i = 0 := by
@@ -364,9 +397,7 @@ private lemma map_comp_glueTerm (g : N' ⟶ W) (hN : N ⟶ U i) (hN' : N ⟶ N')
     (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj).map g.op ≫ glueTerm η N' N i =
       glueTerm η W N i := by
   rw [glueTerm_eq (prod.lift hN hN'), glueTerm_eq (prod.lift hN (hN' ≫ g)),
-    NatTrans.naturality_assoc, Functor.comp_map, ← F.obj.map_comp_assoc]
-  -- the two morphisms `N ⟶ U i ⨯ W` agree, since `Opens X` is thin
-  rfl
+    NatTrans.naturality_assoc, Functor.comp_map, reassoc_of% F.obj.map_comp_map_eq]
 
 /-- Restriction of the finite sum over an admissible open to a smaller one. -/
 private lemma sum_glueTerm_comp_map (h : IsAdmissible U η W N s) (g : N' ⟶ N) :
@@ -403,10 +434,11 @@ private def IsPartitionOfUnity.glueHom (hη : F.IsPartitionOfUnity U η) :
   naturality W W' g := by
     refine F.property.hom_ext_ofArrows _ (hη.ofArrows_isAdmissible_mem W'.unop) fun ⟨(N, s), h⟩ ↦ ?_
     have h' : IsAdmissible U η W.unop N s := ⟨h.le.trans g.unop.le, h.le_of_mem, h.eq_zero⟩
-    rw [Category.assoc, Category.assoc, hη.glueApp_comp_map h, ← F.obj.map_comp,
+    rw [Category.assoc, Category.assoc, hη.glueApp_comp_map h,
+      F.obj.map_comp_map_eq g (homOfLE h.le).op (homOfLE h'.le).op, hη.glueApp_comp_map h',
       Preadditive.comp_sum]
-    refine (Finset.sum_congr rfl fun i hi ↦ ?_).trans (hη.glueApp_comp_map h').symm
-    exact map_comp_glueTerm g.unop (homOfLE (h.le_of_mem i hi)) (homOfLE h.le)
+    exact Finset.sum_congr rfl fun i hi ↦
+      map_comp_glueTerm g.unop (homOfLE (h.le_of_mem i hi)) (homOfLE h.le)
 
 /-- **A sheaf with a partition of unity is a retract of the product of its restrictions** to the
 members of the cover: the restrictions are split by the locally finite sum

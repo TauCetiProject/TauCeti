@@ -391,11 +391,7 @@ theorem columnFiltrationSpectralSequence_page_two_d (p k : ℕ) :
     HomologicalComplex.homologyMapIso_inv, HomologicalComplex.homologyMapIso_hom]
   rw [reassoc_of% (K.flip.rowFiltrationSpectralSequence_page_two_d_of_f _ _ p k (by omega)
       (by omega) ((K.flip.flipXIso (p + 1)).hom ≫ K.d (p + 1) p ≫ (K.flip.flipXIso p).inv)
-      -- The identities are those of `(K.X (p + 1)).X q` and `(K.X p).X q`, up to unfolding
-      -- `flip`.
-      (fun q ↦ by
-        simp only [HomologicalComplex.comp_f, flipXIso_hom_f, flipXIso_inv_f, flip_X_d]
-        exact (Category.id_comp _).trans (Category.comp_id _))),
+      (K.flip.flipXIso_hom_d_flipXIso_inv_f (p + 1) p)),
     Preadditive.zsmul_comp, Preadditive.comp_zsmul, ← HomologicalComplex.homologyMap_comp,
     ← HomologicalComplex.homologyMap_comp]
   simp

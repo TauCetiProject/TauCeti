@@ -51,8 +51,8 @@ compares the homology sequences of these short exact sequences.
   complexes indexed by `ℤ`.
 * `HomologicalComplex₂.total.hom_ext_of_isZero`: morphisms out of a total complex are determined on
   the summands in a family of columns outside which the bicomplex vanishes.
-* `HomologicalComplex₂.hasTotal_of_hasFiniteCoproducts`: bicomplexes indexed by a monoid with finite
-  antidiagonals, such as first-quadrant bicomplexes, have total complexes.
+* `HomologicalComplex₂.hasTotal_of_hasFiniteCoproducts`: bicomplexes with finitely many
+  bidegrees of each total degree, such as first-quadrant bicomplexes, have total complexes.
 * `HomologicalComplex₂.totalAugmentation`: the chain map from the total complex induced by an
   augmentation of the column `0`.
 * `HomologicalComplex₂.total_map_totalAugmentation`: naturality of the augmentation under maps
@@ -235,12 +235,14 @@ lemma ιTotal_total_d_down (K : HomologicalComplex₂ C (ComplexShape.down ℤ) 
     (by simp; omega)]
   simp
 
-/-- A bicomplex indexed by a monoid with finite antidiagonals has a total complex in a category with
-finite coproducts. This applies to first-quadrant bicomplexes, with homological or cohomological
-differentials. -/
-instance hasTotal_of_hasFiniteCoproducts [HasFiniteCoproducts C] {I : Type*} [AddMonoid I]
-    [Finset.HasAntidiagonal I] {c : ComplexShape I} [c.TensorSigns]
-    (K : HomologicalComplex₂ C c c) : K.HasTotal c :=
+/-- A bicomplex with finitely many bidegrees of each total degree has a total complex in a category
+with finite coproducts. This applies to bicomplexes indexed by a monoid with finite antidiagonals
+(`ComplexShape.finite_π_preimage_singleton`), such as first-quadrant bicomplexes, with homological
+or cohomological differentials. -/
+instance hasTotal_of_hasFiniteCoproducts [HasFiniteCoproducts C] {I₁ I₂ I₁₂ : Type*}
+    {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂} (K : HomologicalComplex₂ C c₁ c₂)
+    (c₁₂ : ComplexShape I₁₂) [TotalComplexShape c₁ c₂ c₁₂]
+    [∀ n, Finite (ComplexShape.π c₁ c₂ c₁₂ ⁻¹' {n})] : K.HasTotal c₁₂ :=
   fun _ ↦ inferInstance
 
 variable (K : HomologicalComplex₂ C (ComplexShape.down ℕ) (ComplexShape.down ℕ))

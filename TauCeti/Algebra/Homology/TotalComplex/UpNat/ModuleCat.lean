@@ -61,18 +61,6 @@ theorem total_d_ιTotal_apply (s t n : ℕ) (h : s + t = n) (x : (K.X s).X t) :
 
 /-! ### Families of elements -/
 
-/-- A family with a single entry gives the image of that entry in the total complex. -/
-@[simp]
-lemma totalOfFamily_singleFamily (n p q : ℕ) (h : p + q = n) (a : (K.X p).X q) :
-    K.totalOfFamily n (K.singleFamily p q a) = (K.ιTotal (up ℕ) p q n h).hom a := by
-  rw [totalOfFamily_apply, Finset.sum_eq_single ⟨(p, q), Finset.mem_antidiagonal.2 h⟩]
-  · simp
-  · rintro ⟨⟨p', q'⟩, h'⟩ - hne
-    rw [K.singleFamily_eq_of_ne a, map_zero]
-    by_contra! hc
-    exact hne (Subtype.ext (Prod.ext hc.1 hc.2))
-  · simp
-
 /-- The differential of the total complex is `HomologicalComplex₂.totalD` on families. -/
 @[simp]
 theorem total_d_totalOfFamily (n : ℕ) (z : ∀ p q, (K.X p).X q) :

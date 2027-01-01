@@ -40,4 +40,9 @@ groups are exact. -/
 instance addCommGrpCat_ab4OfSize [UnivLE.{w, v}] : AB4OfSize.{w} AddCommGrpCat.{v} where
   ofShape _ := inferInstance
 
+/-- Products of abelian groups indexed by types in a universe that embeds in the universe of the
+groups are exact. -/
+instance addCommGrpCat_ab4StarOfSize [UnivLE.{w, v}] : AB4StarOfSize.{w} AddCommGrpCat.{v} where
+  ofShape _ := inferInstance
+
 end TauCeti

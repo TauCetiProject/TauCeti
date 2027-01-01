@@ -9,6 +9,9 @@ public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Products
 public import TauCeti.Algebra.Homology.ShortComplex.Limit
 public import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.MayerVietoris
+import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+import TauCeti.Algebra.Category.Grp.AB
+import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Coefficients
 
 /-!
 # Comparing the Čech acyclicity of two families
@@ -104,22 +107,34 @@ theorem quasiIso_cechAugmentation_pi {J : Type w} [HasExactLimitsOfShape (Discre
     QuasiIso (cechAugmentation U hT (∏ᶜ G)) :=
   quasiIso_cechAugmentation_limit U hT (Discrete.functor G) fun j ↦ hG j.as
 
-/-- **Retracts of products of restrictions are acyclic.** Let `C` be thin. If products indexed by
-`ι` are exact in `A` and `P` is a retract of the product `∏ᵢ P(U i × -)` of its restrictions to
-the members of `U`, then the augmented Čech complex of `P` for `U` is exact. Each `P(U i × -)` is
-acyclic for `U`, since `U i` is itself a member of `U` (`quasiIso_cechAugmentation_prod_of_hom`).
+section Retract
+
+variable {B : Type u'} [Category.{v'} B] [Preadditive B] [HasZeroObject B] [CategoryWithHomology B]
+  [HasProducts.{w} B]
+
+/-- **Retracts of products of restrictions are acyclic.** Let `C` be thin. If `P` is a retract of
+the product `∏ᵢ P(U i × -)` of its restrictions to the members of `U`, then the augmented Čech
+complex of `P` for `U` is exact. Products need not be exact in the coefficient category: exactness
+can be tested in abelian groups (`quasiIso_cechAugmentation_of_forall_comp`), where they are, and
+each `P(U i × -)` is acyclic for `U`, since `U i` is itself a member of `U`
+(`quasiIso_cechAugmentation_prod_of_hom`).
 
 This is the Čech form of the acyclicity of fine sheaves. For an open cover `U` of a space and a
 sheaf of modules over a sheaf of rings with a partition of unity `ψ i` subordinate to `U`, the
 restrictions `P ⟶ ∏ᵢ P(U i ∩ -)` and the map `∏ᵢ P(U i ∩ -) ⟶ P` sending `(sᵢ)ᵢ` to the locally
 finite sum `∑ᵢ ψ i • sᵢ`, each term extended by zero off the support of `ψ i`, exhibit such a
 retract. -/
-theorem quasiIso_cechAugmentation_of_retract_pi [Quiver.IsThin C]
-    [HasExactLimitsOfShape (Discrete ι) A]
-    (P : Cᵒᵖ ⥤ A) (h : Retract P (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ P)) :
+theorem quasiIso_cechAugmentation_of_retract_pi [Quiver.IsThin C] (P : Cᵒᵖ ⥤ B)
+    (h : Retract P (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ P)) :
     QuasiIso (cechAugmentation U hT P) :=
-  quasiIso_cechAugmentation_of_retract U hT P h <| quasiIso_cechAugmentation_pi U hT _ fun i ↦
-    quasiIso_cechAugmentation_prod_of_hom U hT P (U i) (𝟙 _)
+  quasiIso_cechAugmentation_of_forall_comp U hT fun F _ _ ↦ by
+    let G := (Functor.whiskeringRight Cᵒᵖ B AddCommGrpCat.{max w v'}).obj F
+    refine quasiIso_cechAugmentation_of_retract U hT _ (h.map G) ?_
+    rw [quasiIso_cechAugmentation_iff_of_iso U hT _ (PreservesProduct.iso G _)]
+    exact quasiIso_cechAugmentation_pi U hT _ fun i ↦
+      quasiIso_cechAugmentation_prod_of_hom U hT (P ⋙ F) (U i) (𝟙 _)
+
+end Retract
 
 /-! ### Comparing two families
 

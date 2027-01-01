@@ -113,12 +113,12 @@ lemma extendedCechRowIso_hom_comp_cechComplexMap
     simp only [← HomologicalComplex.comp_f_assoc, Iso.inv_hom_id,
       HomologicalComplex.id_f, Category.id_comp, Iso.inv_hom_id_assoc]
     have h := congrArg (fun f ↦ f.f n)
-      (cechComplexFunctorMapIso_hom_app_comp_cechComplexMap U
+      (cechComplexFunctorMap_app_comp_cechComplexMap U
         (HomologicalComplex.eval A (ComplexShape.up ℤ) q) P φ)
     simp only [HomologicalComplex.comp_f, Functor.mapHomologicalComplex_map_f,
       HomologicalComplex.eval_map] at h
     simp only [HomologicalComplex.comp_f, Category.assoc]
-    simpa only [Category.assoc] using congrArg (fun f ↦
+    simpa only [Category.assoc, cechComplexFunctorMapIso_hom] using congrArg (fun f ↦
       ((((cechComplexFunctor V).obj P).extendXIso ComplexShape.embeddingUpNat
         (i := n) rfl).hom.f q) ≫ f ≫
       (((cechComplexFunctor U).obj

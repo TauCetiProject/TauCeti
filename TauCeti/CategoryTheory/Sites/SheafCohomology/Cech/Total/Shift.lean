@@ -200,8 +200,9 @@ theorem cechTotalComplexAugmentation_comp_cechTotalComplexShiftIso_hom {T : C}
   have h₂ : (cechAugmentation U hT (P ⋙ shiftFunctor _ y)).f 0 ≫
       ((cechComplexFunctorMapIso U (shiftFunctor (CochainComplex A ℤ) y)).inv.app P).f 0 =
       (shiftFunctor (CochainComplex A ℤ) y).map ((cechAugmentation U hT P).f 0) := by
-    rw [← map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso U _ hT P, Category.assoc,
-      ← HomologicalComplex.comp_f, Iso.hom_inv_id_app, HomologicalComplex.id_f]
+    rw [← map_cechAugmentation_f_zero_comp_cechComplexFunctorMap U _ hT P, Category.assoc,
+      ← cechComplexFunctorMapIso_hom, ← HomologicalComplex.comp_f, Iso.hom_inv_id_app,
+      HomologicalComplex.id_f]
     exact Category.comp_id _
   rw [HomologicalComplex.extendMap_f _ _ (i := 0) (i' := (0 : ℤ)) rfl,
     HomologicalComplex.mapExtendIso_inv_f _ _ _ (j := 0) (j' := (0 : ℤ)) rfl]

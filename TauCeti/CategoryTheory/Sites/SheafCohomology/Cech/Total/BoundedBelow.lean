@@ -141,8 +141,8 @@ private lemma rowCoaugmentationUpInt_comp_extendedCechRowIso (q : ℤ) :
   simp only [HomologicalComplex.eval_map, Category.assoc]
   simp only [← HomologicalComplex.comp_f_assoc, Iso.inv_hom_id,
     HomologicalComplex.id_f, Category.id_comp]
-  simpa only [HomologicalComplex.eval_map] using
-    (map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso_assoc U
+  simpa only [HomologicalComplex.eval_map, cechComplexFunctorMapIso_hom] using
+    (map_cechAugmentation_f_zero_comp_cechComplexFunctorMap_assoc U
       (HomologicalComplex.eval A (ComplexShape.up ℤ) q) hT P _)
 
 end

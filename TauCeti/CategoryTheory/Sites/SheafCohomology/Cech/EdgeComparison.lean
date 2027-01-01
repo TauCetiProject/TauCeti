@@ -49,6 +49,8 @@ extends the Čech direction by zero instead.
 
 * `TauCeti.CategoryTheory.cechRowCoaugmentation`: the edge map from the Čech complex of `F` to the
   row `q = 0` of the Čech bicomplex of `K`.
+* `cechRowCoaugmentation_comp_flipXIso_inv_comp_cechComplexFunctorMap_app`, in the same namespace:
+  under the identification of this row with the Čech complex of `K⁰`, it is induced by `F ⟶ K⁰`.
 * `rowCoaugmentation_cechAugmentation₀_comp_cechComplexFunctorMapIso_hom_app`,
   `rowCoaugmentation_cechRowCoaugmentation`, in the same namespace: in each degree the two edge maps
   are the Čech augmentation of `Kᵠ` and the product of the maps `ε`.
@@ -103,6 +105,16 @@ def cechRowCoaugmentation :
     (cechComplexFunctorMapIso U (HomologicalComplex.eval A (ComplexShape.up ℕ) 0)).inv.app K ≫
       (flipXIso ((cechComplexFunctor U).obj K) 0).hom
 
+/-- Under the identification of the row `0` of the Čech bicomplex of `K` with the Čech complex of
+`K⁰`, the row edge map is the map of Čech complexes induced by `F ⟶ K⁰`. -/
+@[reassoc (attr := simp)]
+lemma cechRowCoaugmentation_comp_flipXIso_inv_comp_cechComplexFunctorMap_app :
+    cechRowCoaugmentation U ε ≫ (flipXIso ((cechComplexFunctor U).obj K) 0).inv ≫
+        (cechComplexFunctorMap U (HomologicalComplex.eval A (ComplexShape.up ℕ) 0)).app K =
+      (cechComplexFunctor U).map ε.augmentationι := by
+  rw [← cechComplexFunctorMapIso_hom]
+  simp [cechRowCoaugmentation, -cechComplexFunctorMapIso_hom]
+
 /-- The factors of the row edge map: on the factor indexed by `a` it is the map `F ⟶ K⁰` over
 `U (a 0) × ⋯ × U (a p)`. -/
 @[reassoc]
@@ -114,12 +126,10 @@ lemma cechRowCoaugmentation_f_π (p : ℕ) (a : Fin (p + 1) → ι) :
   let G := HomologicalComplex.eval A (ComplexShape.up ℕ) 0
   have h : (cechRowCoaugmentation U ε).f p ≫ ((cechComplexFunctorMap U G).app K).f p =
       ((cechComplexFunctor U).map ε.augmentationι).f p := by
-    rw [cechRowCoaugmentation, HomologicalComplex.comp_f, HomologicalComplex.comp_f, flipXIso_hom_f,
-      ← cechComplexFunctorMapIso_hom]
-    -- the terms of the row are those of the columns by definition, as in `flipXIso_hom_f`
-    refine ((_ ≫= Category.comp_id _) =≫ _).trans ?_
-    rw [Category.assoc, ← HomologicalComplex.comp_f, Iso.inv_hom_id_app, HomologicalComplex.id_f]
-    exact Category.comp_id _
+    rw [← cechRowCoaugmentation_comp_flipXIso_inv_comp_cechComplexFunctorMap_app,
+      HomologicalComplex.comp_f, HomologicalComplex.comp_f, flipXIso_inv_f]
+    -- the terms of the row are those of the columns by definition, as in `flipXIso_inv_f`
+    exact _ ≫= (Category.id_comp _).symm
   -- the factors of the Čech terms are only defeq to the products they are projected from, so the
   -- steps are composed as terms rather than rewrites
   exact (_ ≫= (cechComplexFunctorMap_app_f_π U G K p a).symm).trans <|
@@ -148,8 +158,8 @@ lemma cechRowCoaugmentation_comp_d :
       ((cechComplexFunctor U).map (Functor.whiskerLeft K τ))
       ((cechComplexFunctorMapIso U (G 1)).app K).hom := ⟨this.symm⟩
     exact sq.horiz_inv.w
-  rw [cechRowCoaugmentation, Category.assoc, Category.assoc, flipXIso_hom_comp_flip_d,
-    reassoc_of% h, ← Functor.map_comp_assoc, hτ, Functor.map_zero, zero_comp]
+  simp only [cechRowCoaugmentation, Category.assoc, flipXIso_hom_comp_flip_d]
+  rw [reassoc_of% h, ← Functor.map_comp_assoc, hτ, Functor.map_zero, zero_comp]
 
 variable {U} in
 /-- The row edge maps are compatible with the maps of Čech complexes induced by a morphism of
@@ -159,9 +169,9 @@ lemma cechRowCoaugmentation_comp_cechComplexMap {V : κ → C}
     (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) :
     cechRowCoaugmentation V ε ≫ ((flipFunctor A _ _).map (cechComplexMap K φ)).f 0 =
       cechComplexMap F φ ≫ cechRowCoaugmentation U ε := by
-  rw [cechRowCoaugmentation, cechRowCoaugmentation, Category.assoc, Category.assoc,
-    flipXIso_hom_naturality, ← cechComplexMap_comp_cechComplexFunctorMapIso_inv_app_assoc,
-    ← Category.assoc, cechComplexMap_naturality, Category.assoc]
+  simp only [cechRowCoaugmentation, Category.assoc, flipXIso_hom_naturality,
+    ← cechComplexMap_comp_cechComplexFunctorMapIso_inv_app_assoc]
+  rw [reassoc_of% cechComplexMap_naturality]
 
 /-- The row edge map is natural in the augmented presheaf of complexes. -/
 @[reassoc]
@@ -178,9 +188,8 @@ lemma cechRowCoaugmentation_naturality {F' : Cᵒᵖ ⥤ A} {K' : Cᵒᵖ ⥤ Co
     simp [G, this]
   have h' := (cechComplexFunctorMapIso U G).inv.naturality α
   simp only [Functor.comp_map, Functor.whiskeringRight_obj_map] at h'
-  rw [cechRowCoaugmentation, cechRowCoaugmentation, Category.assoc, Category.assoc,
-    flipXIso_hom_naturality, ← reassoc_of% h', ← Functor.map_comp_assoc, hα, Functor.map_comp,
-    Category.assoc]
+  simp only [cechRowCoaugmentation, Category.assoc, flipXIso_hom_naturality]
+  rw [← reassoc_of% h', ← Functor.map_comp_assoc, hα, Functor.map_comp_assoc]
 
 /-- The row edge map in Čech degree `p` is `ε`: the coaugmentation of the column `Čᵖ(U, K)` of the
 Čech bicomplex induced by the row edge map is the product of the maps `F ⟶ K` over the products of
@@ -226,15 +235,12 @@ lemma rowCoaugmentation_cechAugmentation₀_comp_cechComplexFunctorMapIso_hom_ap
         (cechComplexFunctorMapIso U (HomologicalComplex.eval A (ComplexShape.up ℕ) q)).hom.app K =
       cechAugmentation U hT (K ⋙ HomologicalComplex.eval A (ComplexShape.up ℕ) q) := by
   refine HomologicalComplex.from_single_hom_ext ?_
-  -- the Čech term of degree `0` is only defeq to the product it is projected from, so the steps are
-  -- composed as terms, as in `cechRowCoaugmentation_f_π`
+  -- the isomorphism in `cechAugmentation₀_def` is the identity of `K(T)` by definition
   have h₀ : (cechAugmentation₀ U hT K).f q = ((cechAugmentation U hT K).f 0).f q :=
-    HomologicalComplex.piX_hom_ext (fun a : Fin 1 → ι ↦ K.obj (op (∏ᶜ fun j ↦ U (a j)))) fun a ↦
-      (HomologicalComplex.comp_f _ _ q).symm.trans <| (congrArg (fun f ↦ f.f q) <|
-        (cechAugmentation₀_comp_π U hT K a).trans
-          (cechAugmentation_f_zero_comp_π U hT K a).symm).trans (HomologicalComplex.comp_f _ _ q)
-  rw [HomologicalComplex.comp_f, rowCoaugmentation_f_zero, h₀, ← HomologicalComplex.eval_map]
-  exact map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso U
+    congrArg (fun f ↦ f.f q) ((cechAugmentation₀_def U hT K).trans (Category.id_comp _))
+  rw [HomologicalComplex.comp_f, rowCoaugmentation_f_zero, h₀, ← HomologicalComplex.eval_map,
+    cechComplexFunctorMapIso_hom]
+  exact map_cechAugmentation_f_zero_comp_cechComplexFunctorMap U
     (HomologicalComplex.eval A (ComplexShape.up ℕ) q) hT K
 
 end Preadditive

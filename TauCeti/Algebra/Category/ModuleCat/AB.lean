@@ -65,4 +65,10 @@ instance moduleCat_hasExactLimitsOfShape_discrete (R : Type u) [Ring R]
   exact HasExactLimitsOfShape.domain_of_functor (C := ModuleCat.{v} R)
     (D := AddCommGrpCat.{v}) (Discrete ι) (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})
 
+/-- Products of modules indexed by types in a universe that embeds in the universe of the modules
+are exact, with no restriction on the universe of the coefficient ring. -/
+instance moduleCat_ab4StarOfSize (R : Type u) [Ring R] [UnivLE.{w, v}]
+    [HasProducts.{w} (ModuleCat.{v} R)] : AB4StarOfSize.{w} (ModuleCat.{v} R) where
+  ofShape _ := inferInstance
+
 end TauCeti

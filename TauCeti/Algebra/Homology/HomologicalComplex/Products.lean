@@ -31,10 +31,12 @@ namespace HomologicalComplex
 instance hasProducts {C : Type*} [Category* C] [HasZeroMorphisms C] [HasProducts.{w} C]
     {ι : Type*} (c : ComplexShape ι) : HasProducts.{w} (HomologicalComplex C c) where
 
-/-- A map into the term of degree `i` of a product of homological complexes is determined by its
-composites with the projections to the terms of the factors. -/
+/-- If evaluation in degree `i` preserves a product of homological complexes, for instance if the
+category has products of this size, a map into the term of degree `i` of this product is determined
+by its composites with the projections to the terms of the factors. -/
 lemma piX_hom_ext {C : Type*} [Category* C] [HasZeroMorphisms C] {ι : Type*} {c : ComplexShape ι}
-    {J : Type*} [HasLimitsOfShape (Discrete J) C] (K : J → HomologicalComplex C c) {i : ι} {W : C}
+    {J : Type*} (K : J → HomologicalComplex C c) [HasProduct K] {i : ι}
+    [PreservesLimit (Discrete.functor K) (eval C c i)] {W : C}
     {f g : W ⟶ (∏ᶜ K).X i} (h : ∀ j, f ≫ (Pi.π K j).f i = g ≫ (Pi.π K j).f i) : f = g :=
   Fan.IsLimit.hom_ext (isLimitOfHasProductOfPreservesLimit (eval C c i) K) f g h
 
