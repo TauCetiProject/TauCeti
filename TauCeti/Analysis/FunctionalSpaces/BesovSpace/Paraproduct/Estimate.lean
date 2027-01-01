@@ -8,32 +8,27 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.One
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.FunctionalSpaces.BesovSpace.AlmostDiagonal
-import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Decay
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.DyadicPartition
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.SingleBlock
-import TauCeti.Analysis.Normed.Lp.Holder
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Bony's paraproduct estimates on Besov spaces
 
-For a bump function `φ` and gap `N : ℕ` with `φ.rOut ≤ 2 ^ N * φ.rIn`, the Littlewood–Paley blocks
-of the products `S_{j - N} u · Δⱼ v` and `Δⱼ u · S_{j - N} v` decay rapidly away from the index `j`
-(`TauCeti.BesovSpace.exists_littlewoodPaleyBlock_lowPass_smul_block_eq_and_norm_le` and
-`TauCeti.BesovSpace.exists_littlewoodPaleyBlock_block_smul_lowPass_eq_and_norm_le`).
-Reconstructing Besov norms from almost diagonal series
-(`TauCeti.BesovSpace.exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le`) yields
-Bahouri–Chemin–Danchin, Theorem 2.82. The condition includes the customary choice `N = 1`,
-`φ.rOut = 2 * φ.rIn`, for which the products `S_{j - 1} u · Δⱼ v` are not spectrally supported in
-annuli.
+For a bump function `φ` and gap `N : ℕ` with `φ.rOut ≤ 2 ^ N * φ.rIn`, the paraproducts
+`T_u v = ∑ⱼ S_{j - N} u · Δⱼ v` and `T_v u = ∑ⱼ Δⱼ u · S_{j - N} v` are continuous bilinear maps
+between Besov spaces (Bahouri–Chemin–Danchin, Theorem 2.82). The estimates are the case of the
+Littlewood–Paley partition of `φ` of those for an arbitrary smooth dyadic partition, proved in
+`TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.DyadicPartition`. The condition includes
+the customary choice `N = 1`, `φ.rOut = 2 * φ.rIn`, for which the products `S_{j - 1} u · Δⱼ v` are
+not spectrally supported in annuli.
 
 * **Boundedness from `L^{p₁}`:** `TauCeti.BesovSpace.paraproductLpCLM : L^{p₁} × B^β_{p₂,q} →`
   `B^β_{r,q}` and `TauCeti.BesovSpace.paraproductRightLpCLM : B^α_{p₁,q} × L^{p₂} → B^α_{r,q}` for
   every `α, β ∈ ℝ` and `1/r = 1/p₁ + 1/p₂`, with operator norms independent of `p₁, p₂, r, q`.
 * **Negative regularity:** `TauCeti.BesovSpace.paraproductNegCLM` (`α < 0`) and
   `TauCeti.BesovSpace.paraproductRightNegCLM` (`β < 0`) mapping
-  `B^α_{p₁,q₁} × B^β_{p₂,q₂} → B^{α + β}_{r,q}` (`1/r = 1/p₁ + 1/p₂`, `1/q = 1/q₁ + 1/q₂`),
-  proved via `TauCeti.BesovSpace.exists_lp_lowPass_sub_le_of_neg` and `lp.mulL`.
+  `B^α_{p₁,q₁} × B^β_{p₂,q₂} → B^{α + β}_{r,q}` (`1/r = 1/p₁ + 1/p₂`, `1/q = 1/q₁ + 1/q₂`).
 * **Vanishing and constant-`1` identities:** `paraproductLpCLM_eq_zero`,
   `paraproductRightLpCLM_eq_zero`, `paraproductNegCLM_eq_zero`, `paraproductRightNegCLM_eq_zero`
   (with single-block corollaries) and `toDistr_paraproductLpCLM_one_left`,
@@ -60,61 +55,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 namespace TauCeti.BesovSpace
 
-section Helpers
-
-variable {φ : ContDiffBump (0 : E)} {N : ℕ}
-
-/-- A series of `Lʳ` functions `gⱼ` with `‖Δₖ gⱼ‖ ≤ C 2^{-M |k - j|} cⱼ`, where `M = ⌊|s|⌋ + 1`,
-converges in `B^s_{r,q}` as soon as `2^{js} cⱼ` is dominated by a sequence in `ℓ^q`. -/
-private theorem exists_hasSum_of_norm_littlewoodPaleyBlock_le {r q : ℝ≥0∞} [Fact (1 ≤ r)]
-    [Fact (1 ≤ q)] {C : ℝ} (hC : 0 ≤ C) (s : ℝ) (g : ℕ → Lp F r (volume : Measure E)) {c : ℕ → ℝ}
-    (hg : ∀ k j : ℕ, ∃ x : Lp F r (volume : Measure E),
-      littlewoodPaleyBlock F φ k (g j : 𝓢'(E, F)) = x ∧
-        ‖x‖ ≤ C * 2 ^ (-((⌊|s|⌋₊ + 1 : ℕ) * |(k : ℝ) - j|)) * c j)
-    (w : lp (fun _ : ℕ ↦ ℝ) q) (hw : ∀ j : ℕ, 2 ^ (s * j) * c j ≤ w j) :
-    ∃ y : BesovSpace F φ s r q, HasSum (fun j ↦ (g j : 𝓢'(E, F))) y.toDistr ∧
-      ‖y‖ ≤ C * (∑' d : ℤ, ((2 : ℝ) ^ (|s| - (⌊|s|⌋₊ + 1 : ℕ))) ^ d.natAbs) * ‖w‖ := by
-  refine exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le
-    (by exact_mod_cast Nat.lt_floor_add_one |s|) hC _ w fun k j ↦ ?_
-  obtain ⟨x, hx, hxn⟩ := hg k j
-  refine ⟨x, hx, (mul_le_mul_of_nonneg_left hxn (by positivity)).trans ?_⟩
-  rw [mul_left_comm]
-  exact mul_le_mul_of_nonneg_left (hw j) (by positivity)
-
-/-- The paraproduct series `∑ⱼ S_{j-N} u · Δⱼ v` converges in `B^s_{r,q}` as soon as
-`2^{js} ‖S_j u‖ ‖Δⱼ v‖` is dominated by a sequence in `ℓ^q`. -/
-private theorem exists_hasSum_lowPass_smul_block_and_norm_le (hN : φ.rOut ≤ 2 ^ N * φ.rIn)
-    (s : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q₁ q₂ q : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)]
-      [Fact (1 ≤ q)] [p₁.HolderTriple p₂ r] {α β : ℝ} (u : BesovSpace ℂ φ α p₁ q₁)
-      (v : BesovSpace F φ β p₂ q₂) (w : lp (fun _ : ℕ ↦ ℝ) q),
-      (∀ j : ℕ, 2 ^ (s * j) * (‖u.lowPass j‖ * ‖v.block j‖) ≤ w j) →
-      ∃ y : BesovSpace F φ s r q,
-        HasSum (fun j ↦ ((u.lowPass (j - N) • v.block j : Lp F r (volume : Measure E)) :
-          𝓢'(E, F))) y.toDistr ∧ ‖y‖ ≤ C * ‖w‖ := by
-  obtain ⟨C, hC, hdecay⟩ :=
-    exists_littlewoodPaleyBlock_lowPass_smul_block_eq_and_norm_le (F := F) hN (⌊|s|⌋₊ + 1)
-  exact ⟨_, mul_nonneg hC (tsum_nonneg fun _ ↦ by positivity), fun u v w hw ↦
-    exists_hasSum_of_norm_littlewoodPaleyBlock_le hC s _ (hdecay u v) w hw⟩
-
-/-- The paraproduct series `∑ⱼ Δⱼ u · S_{j-N} v` converges in `B^s_{r,q}` as soon as
-`2^{js} ‖Δⱼ u‖ ‖S_j v‖` is dominated by a sequence in `ℓ^q`. -/
-private theorem exists_hasSum_block_smul_lowPass_and_norm_le (hN : φ.rOut ≤ 2 ^ N * φ.rIn)
-    (s : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q₁ q₂ q : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)]
-      [Fact (1 ≤ q)] [p₁.HolderTriple p₂ r] {α β : ℝ} (u : BesovSpace ℂ φ α p₁ q₁)
-      (v : BesovSpace F φ β p₂ q₂) (w : lp (fun _ : ℕ ↦ ℝ) q),
-      (∀ j : ℕ, 2 ^ (s * j) * (‖u.block j‖ * ‖v.lowPass j‖) ≤ w j) →
-      ∃ y : BesovSpace F φ s r q,
-        HasSum (fun j ↦ ((u.block j • v.lowPass (j - N) : Lp F r (volume : Measure E)) :
-          𝓢'(E, F))) y.toDistr ∧ ‖y‖ ≤ C * ‖w‖ := by
-  obtain ⟨C, hC, hdecay⟩ :=
-    exists_littlewoodPaleyBlock_block_smul_lowPass_eq_and_norm_le (F := F) hN (⌊|s|⌋₊ + 1)
-  exact ⟨_, mul_nonneg hC (tsum_nonneg fun _ ↦ by positivity), fun u v w hw ↦
-    exists_hasSum_of_norm_littlewoodPaleyBlock_le hC s _ (hdecay u v) w hw⟩
-
-end Helpers
-
 section ParaproductLp
 
 variable {φ : ContDiffBump (0 : E)} {N : ℕ} {α β : ℝ} {p₁ p₂ r q : ℝ≥0∞}
@@ -129,22 +69,16 @@ tempered distribution of `u` is an `L^{p₁}` function `f` and `v ∈ B^β_{p₂
 `B^β_{r,q}` of norm at most `C ‖f‖_{p₁} ‖v‖`. -/
 private theorem exists_hasSum_lowPass_smul_block_and_norm_le_of_toDistr_eq (β : ℝ) {N : ℕ}
     (hN : φ.rOut ≤ 2 ^ N * φ.rIn) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)]
-      [Fact (1 ≤ q)] [p₁.HolderTriple p₂ r] {α : ℝ} {q₁ : ℝ≥0∞} (u : BesovSpace ℂ φ α p₁ q₁)
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q q₁ : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)]
+      [Fact (1 ≤ q)] [Fact (1 ≤ q₁)] [p₁.HolderTriple p₂ r] {α : ℝ} (u : BesovSpace ℂ φ α p₁ q₁)
       {f : Lp ℂ p₁ (volume : Measure E)}, u.toDistr = f → ∀ v : BesovSpace F φ β p₂ q,
       ∃ w : BesovSpace F φ β r q,
         HasSum (fun j ↦ ((u.lowPass (j - N) • v.block j : Lp F r (volume : Measure E)) :
           𝓢'(E, F))) w.toDistr ∧ ‖w‖ ≤ C * ‖f‖ * ‖v‖ := by
-  obtain ⟨C, hC, hCw⟩ := exists_hasSum_lowPass_smul_block_and_norm_le (F := F) hN β
-  set A := ∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖
-  refine ⟨C * A, by positivity, fun {p₁ p₂ r q} _ _ _ _ _ {α q₁} u f hf v ↦ ?_⟩
-  obtain ⟨w, hw, hwn⟩ := hCw (r := r) u v ((A * ‖f‖) • v.weightedBlockNorms) fun j ↦ by
-    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, weightedBlockNorms_apply, mul_left_comm]
-    gcongr
-    exact norm_lowPass_le_of_toDistr_eq u hf _
-  refine ⟨w, hw, hwn.trans_eq ?_⟩
-  rw [norm_smul, Real.norm_of_nonneg (by positivity), norm_weightedBlockNorms]
-  ring
+  simpa only [dyadicLowPass_inhomogeneousLittlewoodPaley, dyadicBlock_inhomogeneousLittlewoodPaley]
+    using exists_hasSum_dyadicLowPass_smul_dyadicBlock_of_toDistr_eq (F := F)
+      φ.isDyadicPartition_inhomogeneousLittlewoodPaley
+      (φ.isDyadicGap_inhomogeneousLittlewoodPaley hN) φ β
 
 variable (φ) in
 /-- **The paraproduct estimate for a bounded low-frequency factor**, for the paraproduct
@@ -156,23 +90,16 @@ function `g`, then `T_v u` converges in the tempered distributions to an element
 norm at most `C ‖u‖ ‖g‖_{p₂}`. -/
 private theorem exists_hasSum_block_smul_lowPass_and_norm_le_of_toDistr_eq (α : ℝ) {N : ℕ}
     (hN : φ.rOut ≤ 2 ^ N * φ.rIn) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)]
-      [Fact (1 ≤ q)] [p₁.HolderTriple p₂ r] (u : BesovSpace ℂ φ α p₁ q) {β : ℝ} {q₂ : ℝ≥0∞}
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q q₂ : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)]
+      [Fact (1 ≤ q)] [Fact (1 ≤ q₂)] [p₁.HolderTriple p₂ r] (u : BesovSpace ℂ φ α p₁ q) {β : ℝ}
       (v : BesovSpace F φ β p₂ q₂) {g : Lp F p₂ (volume : Measure E)}, v.toDistr = g →
       ∃ w : BesovSpace F φ α r q,
         HasSum (fun j ↦ ((u.block j • v.lowPass (j - N) : Lp F r (volume : Measure E)) :
           𝓢'(E, F))) w.toDistr ∧ ‖w‖ ≤ C * ‖u‖ * ‖g‖ := by
-  obtain ⟨C, hC, hCw⟩ := exists_hasSum_block_smul_lowPass_and_norm_le (F := F) hN α
-  set A := ∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖
-  refine ⟨C * A, by positivity, fun {p₁ p₂ r q} _ _ _ _ _ u {β q₂} v g hg ↦ ?_⟩
-  obtain ⟨w, hw, hwn⟩ := hCw (r := r) u v ((A * ‖g‖) • u.weightedBlockNorms) fun j ↦ by
-    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, weightedBlockNorms_apply, ← mul_assoc,
-      mul_comm (A * ‖g‖)]
-    gcongr
-    exact norm_lowPass_le_of_toDistr_eq v hg _
-  refine ⟨w, hw, hwn.trans_eq ?_⟩
-  rw [norm_smul, Real.norm_of_nonneg (by positivity), norm_weightedBlockNorms]
-  ring
+  simpa only [dyadicLowPass_inhomogeneousLittlewoodPaley, dyadicBlock_inhomogeneousLittlewoodPaley]
+    using exists_hasSum_dyadicBlock_smul_dyadicLowPass_of_toDistr_eq (F := F)
+      φ.isDyadicPartition_inhomogeneousLittlewoodPaley
+      (φ.isDyadicGap_inhomogeneousLittlewoodPaley hN) φ α
 
 private def paraproductNegTerm {α β : ℝ} {p₁ p₂ r q₁ q₂ : ℝ≥0∞}
     [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [p₁.HolderTriple p₂ r] (N j : ℕ) :
@@ -349,24 +276,6 @@ variable {φ : ContDiffBump (0 : E)} {N : ℕ} {α β : ℝ} {p₁ p₂ r q₁ q
   [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)] [p₁.HolderTriple p₂ r]
   [Fact (1 ≤ q₁)] [Fact (1 ≤ q₂)] [Fact (1 ≤ q)] [q₁.HolderTriple q₂ q]
 
-/-- For `u ∈ B^α_{p₁,q₁}` with `α < 0` and `v ∈ B^β_{p₂,q₂}`, the sequence
-`2^{(α+β)j} ‖S_j u‖ ‖Δⱼ v‖` is dominated by a sequence in `ℓ^q` of norm at most
-`(2^{-α} - 1)⁻¹ ‖u‖ ‖v‖`, for `1/q = 1/q₁ + 1/q₂`. -/
-private theorem exists_lp_lowPass_mul_block_le {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
-    [CompleteSpace G] (hα : α < 0) (u : BesovSpace G φ α p₁ q₁) (v : BesovSpace F φ β p₂ q₂) :
-    ∃ w : lp (fun _ : ℕ ↦ ℝ) q,
-      (∀ j : ℕ, 2 ^ ((α + β) * j) * (‖u.lowPass j‖ * ‖v.block j‖) ≤ w j) ∧
-        ‖w‖ ≤ (2 ^ (-α) - 1)⁻¹ * ‖u‖ * ‖v‖ := by
-  obtain ⟨a, ha, han⟩ := exists_lp_lowPass_sub_le_of_neg hα 0 u
-  refine ⟨lp.mulL ℝ ℝ q a v.weightedBlockNorms, fun j ↦ ?_, ?_⟩
-  · rw [lp.mulL_apply_apply, add_mul, Real.rpow_add two_pos, mul_mul_mul_comm,
-      weightedBlockNorms_apply]
-    gcongr
-    exact ha j
-  · refine (lp.norm_mulL_apply_apply_le ℝ ℝ q a _).trans ?_
-    rw [norm_weightedBlockNorms]
-    gcongr
-
 /-- Uniform existence and Besov bound for `T_u v = ∑ⱼ S_{j - N} u · Δⱼ v` when `α < 0`. -/
 private theorem exists_paraproductNeg (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hα : α < 0) (β : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q₁ q₂ q : ℝ≥0∞}
@@ -377,14 +286,10 @@ private theorem exists_paraproductNeg (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hα : �
         HasSum (fun j ↦ ((u.lowPass (j - N) • v.block j :
           Lp F r (volume : Measure E)) : 𝓢'(E, F))) y.toDistr ∧
         ‖y‖ ≤ C * ‖u‖ * ‖v‖ := by
-  obtain ⟨C₀, hC₀, hsum⟩ := exists_hasSum_lowPass_smul_block_and_norm_le (F := F) hN (α + β)
-  have hden : 0 ≤ ((2 : ℝ) ^ (-α) - 1)⁻¹ :=
-    inv_nonneg.2 (sub_nonneg.2 (Real.one_lt_rpow one_lt_two (neg_pos.2 hα)).le)
-  refine ⟨C₀ * (2 ^ (-α) - 1)⁻¹, by positivity,
-    fun {p₁ p₂ r q₁ q₂ q} _ _ _ _ _ _ _ _ u v ↦ ?_⟩
-  obtain ⟨w, hw, hwn⟩ := exists_lp_lowPass_mul_block_le (q := q) hα u v
-  obtain ⟨y, hy, hyn⟩ := hsum (r := r) u v w hw
-  exact ⟨y, hy, (hyn.trans (mul_le_mul_of_nonneg_left hwn hC₀)).trans_eq (by ring)⟩
+  simpa only [dyadicLowPass_inhomogeneousLittlewoodPaley, dyadicBlock_inhomogeneousLittlewoodPaley]
+    using exists_hasSum_dyadicLowPass_smul_dyadicBlock_of_neg (F := F)
+      φ.isDyadicPartition_inhomogeneousLittlewoodPaley
+      (φ.isDyadicGap_inhomogeneousLittlewoodPaley hN) φ hα β
 
 private theorem paraproductNegTerm_hasSum (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hα : α < 0)
     (u : BesovSpace ℂ φ α p₁ q₁) (v : BesovSpace F φ β p₂ q₂) :
@@ -452,17 +357,10 @@ private theorem exists_paraproductRightNeg (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (α
         HasSum (fun j ↦ ((u.block j • v.lowPass (j - N) :
           Lp F r (volume : Measure E)) : 𝓢'(E, F))) y.toDistr ∧
         ‖y‖ ≤ C * ‖u‖ * ‖v‖ := by
-  obtain ⟨C₀, hC₀, hsum⟩ := exists_hasSum_block_smul_lowPass_and_norm_le (F := F) hN (α + β)
-  have hden : 0 ≤ ((2 : ℝ) ^ (-β) - 1)⁻¹ :=
-    inv_nonneg.2 (sub_nonneg.2 (Real.one_lt_rpow one_lt_two (neg_pos.2 hβ)).le)
-  refine ⟨C₀ * (2 ^ (-β) - 1)⁻¹, by positivity,
-    fun {p₁ p₂ r q₁ q₂ q} _ _ _ _ _ _ _ _ u v ↦ ?_⟩
-  have : q₂.HolderTriple q₁ q := .symm
-  obtain ⟨w, hw, hwn⟩ := exists_lp_lowPass_mul_block_le (q := q) hβ v u
-  obtain ⟨y, hy, hyn⟩ := hsum (r := r) u v w fun j ↦ by
-    rw [add_comm α β, mul_comm ‖u.block j‖]
-    exact hw j
-  exact ⟨y, hy, (hyn.trans (mul_le_mul_of_nonneg_left hwn hC₀)).trans_eq (by ring)⟩
+  simpa only [dyadicLowPass_inhomogeneousLittlewoodPaley, dyadicBlock_inhomogeneousLittlewoodPaley]
+    using exists_hasSum_dyadicBlock_smul_dyadicLowPass_of_neg (F := F)
+      φ.isDyadicPartition_inhomogeneousLittlewoodPaley
+      (φ.isDyadicGap_inhomogeneousLittlewoodPaley hN) φ α hβ
 
 private theorem paraproductRightNegTerm_hasSum (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hβ : β < 0)
     (u : BesovSpace ℂ φ α p₁ q₁) (v : BesovSpace F φ β p₂ q₂) :

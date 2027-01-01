@@ -40,6 +40,9 @@ these sum to `u`. So `B^s_{p,q}` is a retract of `ℓ^q(ℕ, Lᵖ)` through any 
   from the blocks of any dyadic partition.
 * `TauCeti.BesovSpace.weightedDyadicBlocks`: the weighted blocks `(2^{js} ψⱼ(D) u)ⱼ` of a dyadic
   family as a continuous linear map `B^s_{p,q} → ℓ^q(ℕ, Lᵖ)`.
+* `TauCeti.BesovSpace.dyadicBlock`: a single unweighted block `ψⱼ(D) u` as a continuous linear map
+  `B^s_{p,q} → Lᵖ`, and `TauCeti.BesovSpace.dyadicLowPass`: the low-frequency cut-offs
+  `∑_{k < m} ψₖ(D) u`.
 * `TauCeti.BesovSpace.exists_norm_weightedDyadicBlocks_le_and_norm_le`: the equivalence of norms.
 * `TauCeti.BesovSpace.exists_norm_weightedDyadicBlocks_apply_le`,
   `TauCeti.BesovSpace.tendsto_norm_weightedDyadicBlocks_of_tendsto` and
@@ -239,6 +242,69 @@ theorem norm_weightedDyadicBlocks_apply_of_eq (hψ : IsDyadicFamily ψ) {u : Bes
     Lp.toTemperedDistribution_injective <| (coe_weightedDyadicBlocks_apply hψ u j).trans <|
       (congrArg _ hf).trans (Lp.toTemperedDistribution_smul _ f).symm
   rw [h, norm_smul, Complex.norm_of_nonneg (by positivity)]
+
+/-- **A single block of a dyadic family on a Besov space:** the continuous linear map
+`u ↦ ψⱼ(D) u` from `B^s_{p,q}` to `Lᵖ`, for any smooth dyadic family `ψ`. It is the `j`-th entry of
+`TauCeti.BesovSpace.weightedDyadicBlocks` without its weight `2^{js}`. -/
+def dyadicBlock (hψ : IsDyadicFamily ψ) (j : ℕ) :
+    BesovSpace F φ s p q →L[ℂ] Lp F p (volume : Measure E) :=
+  (((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹ •
+    (lp.evalCLM ℂ (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q j ∘L weightedDyadicBlocks hψ)
+
+/-- The `Lᵖ` function `TauCeti.BesovSpace.dyadicBlock hψ j u` is the block `ψⱼ(D) u`. -/
+@[simp]
+theorem coe_dyadicBlock (hψ : IsDyadicFamily ψ) (j : ℕ) (u : BesovSpace F φ s p q) :
+    (dyadicBlock hψ j u : 𝓢'(E, F)) = fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u.toDistr := by
+  have h : dyadicBlock hψ j u =
+      (((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹ • weightedDyadicBlocks hψ u j := by simp [dyadicBlock]
+  rw [h, Lp.toTemperedDistribution_smul, coe_weightedDyadicBlocks_apply,
+    inv_smul_smul₀ (Complex.ofReal_ne_zero.2 (by positivity))]
+
+/-- The entries of `TauCeti.BesovSpace.weightedDyadicBlocks` have norm `2^{js} ‖ψⱼ(D) u‖_p`. -/
+theorem norm_weightedDyadicBlocks_apply (hψ : IsDyadicFamily ψ) (u : BesovSpace F φ s p q)
+    (j : ℕ) : ‖weightedDyadicBlocks hψ u j‖ = 2 ^ (s * j) * ‖dyadicBlock hψ j u‖ :=
+  norm_weightedDyadicBlocks_apply_of_eq hψ (coe_dyadicBlock hψ j u).symm
+
+/-- Elements of two Besov spaces with the same tempered distribution have the same blocks. -/
+theorem dyadicBlock_eq_of_toDistr_eq (hψ : IsDyadicFamily ψ) {φ' : ContDiffBump (0 : E)} {s' : ℝ}
+    {q' : ℝ≥0∞} [Fact (1 ≤ q')] {u : BesovSpace F φ s p q} {v : BesovSpace F φ' s' p q'}
+    (h : u.toDistr = v.toDistr) (j : ℕ) : dyadicBlock hψ j u = dyadicBlock hψ j v :=
+  Lp.toTemperedDistribution_injective <| (coe_dyadicBlock hψ j u).trans <|
+    h ▸ (coe_dyadicBlock hψ j v).symm
+
+/-- For the Littlewood–Paley partition of the bump function that defines the Besov space, the blocks
+are `TauCeti.BesovSpace.block`. -/
+@[simp]
+theorem dyadicBlock_inhomogeneousLittlewoodPaley (j : ℕ) (u : BesovSpace F φ s p q) :
+    dyadicBlock φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily j u =
+      u.block j :=
+  Lp.toTemperedDistribution_injective <| (coe_dyadicBlock _ j u).trans <|
+    (littlewoodPaleyBlock_apply φ j u.toDistr).symm.trans (u.coe_block j).symm
+
+/-- **The low-frequency cut-off of a dyadic family on a Besov space:** the continuous linear map
+`u ↦ ∑_{k < m} ψₖ(D) u` from `B^s_{p,q}` to `Lᵖ`. -/
+def dyadicLowPass (hψ : IsDyadicFamily ψ) (m : ℕ) :
+    BesovSpace F φ s p q →L[ℂ] Lp F p (volume : Measure E) :=
+  ∑ k ∈ Finset.range m, dyadicBlock hψ k
+
+/-- Unfolding `TauCeti.BesovSpace.dyadicLowPass`. -/
+theorem dyadicLowPass_apply (hψ : IsDyadicFamily ψ) (m : ℕ) (u : BesovSpace F φ s p q) :
+    dyadicLowPass hψ m u = ∑ k ∈ Finset.range m, dyadicBlock hψ k u := by
+  simp [dyadicLowPass]
+
+/-- The `Lᵖ` function `TauCeti.BesovSpace.dyadicLowPass hψ m u` is `∑_{k < m} ψₖ(D) u`. -/
+@[simp]
+theorem coe_dyadicLowPass (hψ : IsDyadicFamily ψ) (m : ℕ) (u : BesovSpace F φ s p q) :
+    (dyadicLowPass hψ m u : 𝓢'(E, F)) =
+      ∑ k ∈ Finset.range m, fourierMultiplierCLM F (fun ξ ↦ (ψ k ξ : ℂ)) u.toDistr := by
+  simp [dyadicLowPass_apply, Lp.toTemperedDistribution_sum]
+
+/-- Elements of two Besov spaces with the same tempered distribution have the same low-frequency
+cut-offs. -/
+theorem dyadicLowPass_eq_of_toDistr_eq (hψ : IsDyadicFamily ψ) {φ' : ContDiffBump (0 : E)} {s' : ℝ}
+    {q' : ℝ≥0∞} [Fact (1 ≤ q')] {u : BesovSpace F φ s p q} {v : BesovSpace F φ' s' p q'}
+    (h : u.toDistr = v.toDistr) (m : ℕ) : dyadicLowPass hψ m u = dyadicLowPass hψ m v := by
+  simp only [dyadicLowPass_apply, dyadicBlock_eq_of_toDistr_eq hψ h]
 
 /-- For the Littlewood–Paley partition of the bump function that defines the Besov space, the blocks
 are `TauCeti.BesovSpace.weightedBlocks`. -/

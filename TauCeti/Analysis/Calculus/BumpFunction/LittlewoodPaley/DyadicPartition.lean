@@ -253,7 +253,7 @@ variable {χ : E → ℝ} {r R : ℝ} {ψ : ℕ → E → ℝ}
 
 /-- The support condition for the pieces `χ (2^{-(j+1)} ·) - χ (2^{-j} ·)`: above `2^{j+1} R` both
 terms vanish, and below `2^j r` both are `1`. -/
-private theorem norm_le_and_le_norm_of_telescope_ne_zero (hr : 0 < r) (h1 : ∀ ξ, ‖ξ‖ ≤ r → χ ξ = 1)
+theorem norm_le_and_le_norm_of_telescope_ne_zero (hr : 0 < r) (h1 : ∀ ξ, ‖ξ‖ ≤ r → χ ξ = 1)
     (h0 : ∀ ξ, R < ‖ξ‖ → χ ξ = 0) {j : ℕ} {ξ : E}
     (hξ : χ (((2 : ℝ) ^ (j + 1))⁻¹ • ξ) - χ (((2 : ℝ) ^ j)⁻¹ • ξ) ≠ 0) :
     ‖ξ‖ ≤ 2 ^ (j + 1) * R ∧ 2 ^ (j + 1) * (r / 2) ≤ ‖ξ‖ := by
