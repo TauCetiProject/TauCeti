@@ -87,8 +87,7 @@ theorem IsToricOrbifoldPresentation.comp_continuousMulEquiv
       mpullback_smul := h.mpullback_smul
       isEquivariantMomentMap := by
         convert h.isEquivariantMomentMap using 2 with x
-        rw [hd, ← hμ x]
-        rfl
+        rw [hd, ← hμ x, ContinuousLinearMap.toLinearMap_comp, LinearMap.comp_assoc]
       ker_bilinFormAt_le := fun x ↦ (h.ker_bilinFormAt_le x).trans <| by
         rw [hd]
         exact Submodule.map_mono (LinearMap.ker_le_ker_comp _ _)
