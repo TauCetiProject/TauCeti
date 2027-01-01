@@ -10,9 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.KilledByRank
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Rank
-import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.Affine
+import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.Affine.KilledBy
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
-import TauCeti.CategoryTheory.Monoidal.Mon
 
 /-!
 # Finite locally free commutative group schemes are killed by their rank
@@ -54,7 +53,7 @@ powers in the groups of points.
 
 public section
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry Opposite WithConv
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
 open scoped CategoryTheory.MonObj CategoryTheory.Obj
 
 universe u
@@ -70,75 +69,26 @@ the unit. -/
 theorem pow_eq_one_of_rankAtStalk {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
     [Coalgebra.IsCocomm R H] [Module.Finite R H] [Module.Flat R H] {n : ℕ}
     (hn : ∀ p, Module.rankAtStalk (R := R) H p = n) {X : Over (Spec (CommRingCat.of R))}
-    (x : X ⟶ (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) : x ^ n = 1 := by
-  -- It suffices to treat the universal point, the identity of `Spec H`.
-  suffices hid : (𝟙 ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))) ^ n = 1 by
-    rw [← Category.comp_id x, ← MonObj.comp_pow, hid, MonObj.comp_one]
-  have h : AlgebraicGeometry.Spec.mapMulEquiv (toConv (AlgHom.id R H)) = 𝟙 _ := by
-    apply Over.OverMorphism.ext
-    rw [CommHopfAlgCat.mapMulEquiv_left, Over.id_left]
-    -- `CommRingCat.ofHom (AlgHom.id R H)` is the identity of `CommRingCat.of H`, and the
-    -- underlying scheme of `(Spec H).asOver _` is `Spec H`.
-    exact Spec.map_id _
-  rw [← h, ← map_pow, TauCeti.AlgHom.convPow_eq_one_of_rankAtStalk hn, map_one]
+    (x : X ⟶ (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) : x ^ n = 1 :=
+  pow_eq_one_of_toConv_id_pow_eq_one (TauCeti.AlgHom.convPow_eq_one_of_rankAtStalk hn _) x
 
 end Spec
 
 namespace FiniteFlatCommGroupScheme
-
-/-- The identity of a finite locally free commutative group scheme of constant rank `n` over an
-affine base is killed by `n`. -/
-private theorem pow_id_eq_one_of_isAffine {R : CommRingCat.{u}}
-    (G : FiniteFlatCommGroupScheme (Spec R)) {n : ℕ} (hn : ∀ s, G.structureMap.finrank s = n) :
-    (𝟙 G.toOver) ^ n = 1 := by
-  let A := Grp.mk G.toOver
-  let G' := (toAffine R).obj G
-  let H := FiniteLocallyFreeCommAffineGroupSchemeCat.coordinateHopfAlgebra R G'
-  -- `A` is the Hopf spectrum of its coordinate Hopf algebra `H`.
-  let e : (hopfSpec (CommRingCat.of R)).obj (op H.obj) ≅ A :=
-    FiniteLocallyFreeCommAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraGrpIso R G'
-  have hH : ∀ p, Module.rankAtStalk (R := R) H p = n := fun p => by
-    rw [← FiniteLocallyFreeCommAffineGroupSchemeCat.finrank_eq_rankAtStalk_coordinateHopfAlgebra
-      R G' p]
-    exact hn p
-  -- The Hopf spectrum is the group object on `(Spec H).asOver (Spec R)` by
-  -- `hopfSpec_obj_eq_asOver`, which holds by `rfl`; rewriting along it is blocked by the
-  -- dependent group-object instance, so the comparison is made by `exact`.
-  have h1 : (𝟙 ((hopfSpec (CommRingCat.of R)).obj (op H.obj)).X) ^ n = 1 :=
-    Spec.pow_eq_one_of_rankAtStalk (H := H) hH _
-  have hφ : e.hom.hom.hom ^ n = 1 := by
-    rw [← Category.id_comp e.hom.hom.hom, ← MonObj.pow_comp, h1, MonObj.one_comp]
-  calc (𝟙 G.toOver) ^ n = (e.inv.hom.hom ≫ e.hom.hom.hom) ^ n := by
-        rw [← Grp.comp_hom_hom, e.inv_hom_id, Grp.id_hom_hom]
-    _ = e.inv.hom.hom ≫ e.hom.hom.hom ^ n := (MonObj.comp_pow _ _ _).symm
-    _ = 1 := by rw [hφ, MonObj.comp_one]
 
 /-- **Deligne's theorem.** Let `G` be a finite locally free commutative group scheme over `S`
 whose rank is `n` at every point of `S`. Then every point `x : X ⟶ G` over `S` is killed by
 `n`: its `n`-th power in the group of `X`-valued points of `G` is the unit. -/
 theorem pow_eq_one_of_finrank {S : Scheme.{u}} (G : FiniteFlatCommGroupScheme S) {n : ℕ}
     (hn : ∀ s, G.structureMap.finrank s = n) {X : Over S} (x : X ⟶ G.toOver) : x ^ n = 1 := by
-  -- It suffices to treat the universal point, the identity of `G`.
-  suffices h : (𝟙 G.toOver) ^ n = 1 by
-    rw [← Category.comp_id x, ← MonObj.comp_pow, h, MonObj.comp_one]
-  apply Over.OverMorphism.ext
-  -- Check the equality on the base changes of `G` to the affine opens of `S`.
-  refine Scheme.Cover.hom_ext (S.affineCover.pullback₁ G.structureMap) _ _ fun i => ?_
-  let g := S.affineCover.f i
-  -- The base change of `G` to `g` is the group object `(Over.pullback g).mapGrp.obj G`.
-  have hG : (𝟙 ((Over.pullback g).mapGrp.obj (Grp.mk G.toOver)).X) ^ n = 1 := by
-    have hrank : ∀ y, ((Over.pullback g).mapGrp.obj (Grp.mk G.toOver)).X.hom.finrank y = n :=
-      fun y => (Scheme.Hom.finrank_pullback_snd G.structureMap g y).trans (hn _)
-    rw [← G.grpMk_baseChange g] at hrank ⊢
-    exact pow_id_eq_one_of_isAffine (G.baseChange g) hrank
-  have key : (Over.pullback g).map ((𝟙 G.toOver) ^ n) = (Over.pullback g).map 1 := by
-    rw [← Functor.homMonoidHom_apply, map_pow, Functor.homMonoidHom_apply,
-      CategoryTheory.Functor.map_id, Functor.map_one]
-    exact hG
-  have := congrArg (fun k => k.left ≫ pullback.fst G.structureMap g) key
-  simp only [Over.pullback_map_left, Over.mk_hom, pullback.lift_fst] at this
-  -- The `i`-th map of the pulled-back cover is the first projection `pullback.fst _ g`.
-  exact this
+  refine Grp.pow_eq_one_of_openCover (Grp.mk G.toOver) S.affineCover (fun i => ?_) x
+  rw [← G.grpMk_baseChange (S.affineCover.f i)]
+  -- the member `S.affineCover.X i` of the affine cover is a spectrum by construction
+  refine pow_eq_one_of_toConv_id_coordinateHopfAlgebra_pow_eq_one
+    (G.baseChange (S.affineCover.f i)) ?_ _
+  refine TauCeti.AlgHom.convPow_eq_one_of_rankAtStalk (fun p => ?_) _
+  rw [← FiniteLocallyFreeCommAffineGroupSchemeCat.finrank_eq_rankAtStalk_coordinateHopfAlgebra]
+  exact (G.finrank_structureMap_baseChange (S.affineCover.f i) p).trans (hn _)
 
 end FiniteFlatCommGroupScheme
 

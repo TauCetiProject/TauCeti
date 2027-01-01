@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Degree
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
+import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Points
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Etale
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.SeparablePoints
 import TauCeti.GroupTheory.FiniteAbelian.InvariantFactors
@@ -34,6 +35,8 @@ group `E(Ω)[p]` of an elliptic curve has order `1` or `p`, although `E[p]` has 
 
 ## Main results
 
+* `AbelianVariety.finite_torsionBy_points`: `A(Ω)[n]` is finite for `n ≠ 0` and every field `Ω` over
+  `K`, in any characteristic.
 * `AbelianVariety.natCard_torsionBy_geometricPoints`: `#A(Ω)[n] = deg [n]` when `(n : K) ≠ 0` and
   `Ω` is a separably closed extension of `K`.
 * `AbelianVariety.natCard_torsionBy_geometricPoints_of_dim_eq`: `#A(Ω)[n] = |n|^{2g}` for such
@@ -57,6 +60,22 @@ universe u
 
 variable {K : Type u} [Field K] (A : AbelianVariety K) (Ω : Type u) [Field Ω] [Algebra K Ω]
   [IsSepClosed Ω]
+
+omit [IsSepClosed Ω] in
+/-- **For each nonzero `n`, the `n`-torsion points of an abelian variety are finite in number.** For
+`n ≠ 0` and every field `Ω` over `K`, in any characteristic, the group `A(Ω)[n]` is finite. -/
+theorem finite_torsionBy_points {n : ℤ} (hn : n ≠ 0) :
+    Finite (AddSubgroup.torsionBy (A.Points Ω) n) := by
+  have hf : GroupScheme.IsIsogeny (n : CategoryTheory.End (CommGrp.mk A.toOver)).asHom.hom := by
+    rw [intCast_asHom_eq_mulBy_hom]
+    exact (isIsogeny_mulBy A hn).isogenyOfDegree_deg.isIsogeny
+  have := hf.isFinite
+  have h := GroupScheme.finite_ker_monoidHom
+    (n : CategoryTheory.End (CommGrp.mk A.toOver)).asHom.hom
+    (Spec.map (CommRingCat.ofHom (algebraMap K Ω)))
+  rw [CommGrp.monoidHom_intCast_hom_hom_hom, ker_zpowGroupHom_eq_torsionBy] at h
+  -- `A.Points Ω` is the additive group of the points of `A` above `Spec Ω ⟶ Spec K`
+  exact h
 
 /-- **The number of geometric `n`-torsion points is the degree of `[n]`.** For an integer `n`
 nonzero in `K`, the group of points of `A` over a separably closed extension `Ω` of `K` (for

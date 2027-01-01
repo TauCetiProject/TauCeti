@@ -28,6 +28,8 @@ Contravariantly, this is the relative Frobenius homomorphism `G ⟶ G^(p)` of th
 
 ## Main results
 
+* `TauCeti.toConv_relativeFrobeniusBialgHom_eq_one_iff`: the relative Frobenius of `H` is trivial if
+  and only if `x ^ p` is the constant `ε(x) ^ p` for every `x` in `H`, where `ε` is the counit.
 * `TauCeti.one_tmul_relativeFrobeniusBialgHom`: followed by `h ↦ 1 ⊗ h`, the relative Frobenius is
   the absolute Frobenius of the twist.
 * `TauCeti.relativeFrobeniusBialgHom_naturality`: every homomorphism of bialgebras commutes with the
@@ -48,7 +50,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-open TensorAlong
+open TensorAlong WithConv
 
 variable {k : Type*} [CommSemiring k] {p : ℕ} [Fact p.Prime] (hk : (p : k) = 0)
 
@@ -86,6 +88,18 @@ theorem relativeFrobeniusBialgHom_apply (x : TensorAlong (powRingHom k p hk) H) 
 theorem relativeFrobeniusBialgHom_tmul (c : k) (h : H) :
     relativeFrobeniusBialgHom hk H (tmul c h) = c • h ^ p :=
   relativeFrobeniusAlgHom_tmul hk c h
+
+/-- The relative Frobenius of a commutative bialgebra `H` is trivial if and only if `x ^ p` is the
+constant `ε(x) ^ p` for every `x` in `H`, where `ε` is the counit. -/
+theorem toConv_relativeFrobeniusBialgHom_eq_one_iff :
+    toConv (relativeFrobeniusBialgHom hk H) = 1 ↔
+      ∀ x : H, x ^ p = algebraMap k H (Coalgebra.counit x ^ p) := by
+  refine ⟨fun h x ↦ ?_, fun h ↦ ofConv_injective ?_⟩
+  · simpa using DFunLike.congr_fun (congrArg ofConv h) (TensorAlong.tmul 1 x)
+  · ext x
+    refine (relativeFrobeniusBialgHom_tmul hk 1 x).trans ?_
+    rw [one_smul, h]
+    simp
 
 /-- The relative Frobenius of a bialgebra followed by the tautological map `h ↦ 1 ⊗ h` is the
 absolute Frobenius of the twist. -/
