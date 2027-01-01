@@ -115,21 +115,22 @@ theorem commute_orthogonalActionMatrix_kroneckerPower (D : BrauerDiagram k)
   -- Conjugating `M` by `K` is the sum of `sum_isConstantOnArcs_prod_apply` at `Sum.elim u v`.
   have hconj : K * M * Kᵀ = M := by
     ext v u
-    have hprod : ∀ m : Fin k ⊕ Fin k → ι, ∏ x, A (Sum.elim u v x) (m x) =
-        (∏ i, A (v i) (m (Sum.inr i))) * ∏ j, A (u j) (m (Sum.inl j)) := fun m => by
-      rw [Fintype.prod_sum_type, mul_comm]
-      simp only [Sum.elim_inl, Sum.elim_inr]
-    rw [Matrix.mul_apply]
-    simp only [K, M, Matrix.mul_apply, Matrix.transpose_apply, kroneckerPower_apply,
-      orthogonalActionMatrix_apply, mul_ite, mul_one, mul_zero, Finset.sum_mul, ite_mul, zero_mul]
-    rw [← D.sum_isConstantOnArcs_prod_apply (mul_eq_one_comm.mp hA)
-      (Sum.elim u v), Finset.sum_filter,
-      ← (Equiv.sumArrowEquivProdArrow (Fin k) (Fin k) ι).symm.sum_comp, Fintype.sum_prod_type]
-    refine Fintype.sum_congr _ _ fun w' => Fintype.sum_congr _ _ fun w => ?_
-    have hsymm : (Equiv.sumArrowEquivProdArrow (Fin k) (Fin k) ι).symm (w', w) = Sum.elim w' w :=
-      funext fun x => by cases x <;> simp
-    rw [hsymm, hprod]
-    simp
+    have hM (w : Fin k ⊕ Fin k → ι) :
+        M (w ∘ Equiv.sumComm (Fin k) (Fin k) ∘ Sum.inl)
+          (w ∘ Equiv.sumComm (Fin k) (Fin k) ∘ Sum.inr) =
+          if D.IsConstantOnArcs w then 1 else 0 := by
+      have hw : Sum.elim (w ∘ Equiv.sumComm (Fin k) (Fin k) ∘ Sum.inr)
+          (w ∘ Equiv.sumComm (Fin k) (Fin k) ∘ Sum.inl) = w := by
+        ext (i | i) <;> simp
+      simp only [M, orthogonalActionMatrix_apply, hw]
+    have hv : Sum.elim u v ∘ Equiv.sumComm (Fin k) (Fin k) ∘ Sum.inl = v := by ext; simp
+    have hu : Sum.elim u v ∘ Equiv.sumComm (Fin k) (Fin k) ∘ Sum.inr = u := by ext; simp
+    have h := A.kroneckerPower_mulVec_comp_sum (Equiv.sumComm (Fin k) (Fin k)) M (Sum.elim u v)
+    rw [hv, hu] at h
+    refine h.symm.trans ?_
+    simp only [hM, Matrix.mulVec_apply_eq_sum, kroneckerPower_apply, mul_ite, mul_one, mul_zero]
+    rw [← Finset.sum_filter, D.sum_isConstantOnArcs_prod_apply (mul_eq_one_comm.mp hA)]
+    simp only [M, orthogonalActionMatrix_apply]
   calc M * K = K * M * Kᵀ * K := by rw [hconj]
     _ = K * M := by rw [Matrix.mul_assoc, transpose_kroneckerPower_mul_self hA, Matrix.mul_one]
 
