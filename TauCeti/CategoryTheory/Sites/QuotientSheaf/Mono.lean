@@ -204,9 +204,9 @@ theorem quotientSheaf.isPullback_map_restrictRel [Mono g]
   have hec : pullback.lift (𝟙 U') (g ≫ h.refl) (by simp) ≫ c = 𝟙 U' := by
     simp [← cancel_mono g, hc]
   have hcov : Sieve.generate (Presieve.singleton c) ∈ J U' := by
-    convert J.top_mem U'
-    rw [← Sieve.id_mem_iff_eq_top]
-    exact ⟨_, _, c, ⟨⟩, hec⟩
+    have : IsSplitEpi c := .mk' ⟨_, hec⟩
+    rw [Sieve.generate_of_singleton_isSplitEpi]
+    exact J.top_mem U'
   obtain ⟨p, hp⟩ := quotientSheaf.exists_isPullback_map_restrictRel.{w} g g c hc hcov
   have : p = quotientSheaf.π J (restrictRel.snd g t s) (restrictRel.fst g t s) := by
     rw [← cancel_mono (quotientSheaf.map.{w} J g (restrictRel.proj g t s)

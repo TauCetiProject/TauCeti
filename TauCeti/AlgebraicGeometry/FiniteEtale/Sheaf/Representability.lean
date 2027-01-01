@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.RelativeGluing
 import TauCeti.AlgebraicGeometry.Cover.Directed
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
 import TauCeti.AlgebraicGeometry.Gluing.Relative
+import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Sites.Etale.Opens
 
 /-!
@@ -513,11 +514,7 @@ private theorem exists_mem_toSheaf_iso_of_isLocallyConstantIn {S : Scheme.{u}}
   have hq : q ≫ W.ι = a := IsOpenImmersion.lift_fac _ _ _
   have : Etale (q ≫ W.ι) := hq ▸ inferInstance
   have : Etale q := Etale.of_comp q W.ι
-  have : Surjective q := ⟨fun w ↦ by
-    obtain ⟨y, hy⟩ := w.property
-    refine ⟨y, W.ι.isOpenEmbedding.injective ?_⟩
-    rw [← Scheme.Hom.comp_apply, hq, hy]
-    exact (Scheme.Opens.ι_apply _ w).symm⟩
+  have : Surjective q := IsOpenImmersion.surjective_lift W.ι a hW (Scheme.Opens.range_ι W).le
   have : IsAffine A.toScheme := hA
   have : IsAffine W₀.toScheme := hW₀
   have : QuasiSeparatedSpace W.toScheme :=

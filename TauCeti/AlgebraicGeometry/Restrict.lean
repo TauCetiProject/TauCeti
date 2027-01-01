@@ -54,6 +54,8 @@ over the open lift along the same inclusion.
   `coprod.desc f g` when it holds for `f` and for `g`.
 * `AlgebraicGeometry.IsZariskiLocalAtSource.pullback_snd_sigmaDesc_comp`: the property passes
   from each `pullback.snd (g i) s ≫ t` to `pullback.snd (Sigma.desc g) s ≫ t`.
+* `AlgebraicGeometry.IsOpenImmersion.surjective_lift`: a morphism with the same image as an open
+  immersion `i` factors through `i` by a surjective morphism.
 * `AlgebraicGeometry.Scheme.Hom.isIso_morphismRestrict_of_le_opensRange`: an open immersion
   restricts to an isomorphism over every open contained in its range.
 * `AlgebraicGeometry.Scheme.Hom.opensRange_preimage_ι_comp_of_le`: the inverse image under an
@@ -277,6 +279,16 @@ theorem Scheme.Hom.surjective_morphismRestrict_of_subset_range {V : Y.Opens}
   obtain ⟨z, hz⟩ := hV y.property
   exact ⟨⟨z, (Scheme.Hom.mem_preimage _).mpr (hz ▸ y.property)⟩,
     Subtype.ext ((morphismRestrict_base_coe _ _ _).trans hz)⟩
+
+/-- Let `i` be an open immersion and `g` a morphism with the same image. Then the morphism through
+which `g` factors, from its source to the source of `i`, is surjective. -/
+theorem IsOpenImmersion.surjective_lift {Z V : Scheme.{u}} (i : V ⟶ Y) [IsOpenImmersion i]
+    (g : Z ⟶ Y) (hg : Set.range g ⊆ Set.range i) (hi : Set.range i ⊆ Set.range g) :
+    Surjective (IsOpenImmersion.lift i g hg) := by
+  refine ⟨fun y ↦ ?_⟩
+  obtain ⟨z, hz⟩ := hi ⟨y, rfl⟩
+  exact ⟨z, i.isOpenEmbedding.injective
+    (by rw [← Scheme.Hom.comp_apply, IsOpenImmersion.lift_fac, hz])⟩
 
 /-- An open immersion `f` restricts to an isomorphism over every open `V` contained in its
 range. -/

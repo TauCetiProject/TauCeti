@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Opens
 import TauCeti.AlgebraicGeometry.Descent.Immersion
 import TauCeti.AlgebraicGeometry.Descent.QuasiFinite.Representable
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # Restricting an equivalence relation of schemes along a flat morphism
@@ -183,10 +184,7 @@ theorem quotientSpace.exists_isPullback_restrictMap :
   have : Flat c := MorphismProperty.of_postcomp (show MorphismProperty Scheme from @Flat)
     (W' := @IsOpenImmersion) c (orbitOpens s t g).ι inferInstance hflat
   have : LocallyOfFinitePresentation c := locallyOfFinitePresentation_of_comp c (orbitOpens s t g).ι
-  have : Surjective c := ⟨fun y ↦ by
-    obtain ⟨z, hz⟩ := hι.le ⟨y, rfl⟩
-    exact ⟨z, (orbitOpens s t g).ι.isOpenEmbedding.injective
-      (by rw [← Scheme.Hom.comp_apply, hc, hz])⟩⟩
+  have : Surjective c := IsOpenImmersion.surjective_lift _ _ hι.ge hι.le
   rw [quotientSpace.restrictMap_def]
   exact TauCeti.CategoryTheory.quotientSheaf.exists_isPullback_yoneda_map_restrictRel g _ c hc
     (Precoverage.generate_mem_toGrothendieck c.singleton_mem_fppfPrecoverage)
