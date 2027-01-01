@@ -161,29 +161,22 @@ the chart of `N` at `y` on the first coordinate, and assemble the result with th
 coordinate into a point of the half-space. -/
 def collarChart (hC : b ⁻¹' C = univ ×ˢ Ici 0) (hb : IsBicollar f b) (y : N) :
     OpenPartialHomeomorph C (EuclideanHalfSpace (n + 1)) :=
-  haveI : Nonempty (N × EuclideanHalfSpace 1) := ⟨(y, 0)⟩
-  ((isOpenEmbedding_collarPiece hb hC).toOpenPartialHomeomorph _).symm.trans
-    (((chartAt (EuclideanSpace ℝ (Fin n)) y).prod (OpenPartialHomeomorph.refl _)).trans
-      (EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).toHomeomorph.toOpenPartialHomeomorph)
+  (((chartAt (EuclideanSpace ℝ (Fin n)) y).prod (OpenPartialHomeomorph.refl _)).trans
+    (EuclideanHalfSpace.collarDiffeomorph (k := ⊤)
+      n).toHomeomorph.toOpenPartialHomeomorph).liftOpenEmbedding
+        (isOpenEmbedding_collarPiece hb hC)
 
 /-- A collar chart contains its base point and sends it to the boundary hyperplane. -/
 private theorem collarChart_spec (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0) (y : N)
     {x : C} (hx : (x : M) = f y) :
     x ∈ (collarChart (n := n) hC hb y).source ∧ (collarChart (n := n) hC hb y x).val 0 = 0 := by
-  have : Nonempty (N × EuclideanHalfSpace 1) := ⟨(y, 0)⟩
   have hxy : x = collarPiece hC (y, 0) := Subtype.ext (by rw [hx, collarPiece_apply_zero hb])
-  have hsymm : ((isOpenEmbedding_collarPiece hb hC).toOpenPartialHomeomorph _).symm x = (y, 0) := by
-    rw [hxy, IsOpenEmbedding.toOpenPartialHomeomorph_left_inv]
   refine ⟨?_, ?_⟩
-  · simp only [collarChart, OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source,
-      IsOpenEmbedding.toOpenPartialHomeomorph_target, OpenPartialHomeomorph.prod_source,
-      OpenPartialHomeomorph.refl_source, Homeomorph.toOpenPartialHomeomorph_source, preimage_univ,
-      inter_univ, mem_inter_iff, mem_preimage, hsymm, mem_prod, mem_univ, and_true]
-    exact ⟨⟨_, hxy.symm⟩, mem_chart_source _ y⟩
-  · simp only [collarChart, OpenPartialHomeomorph.coe_trans, Function.comp_apply, hsymm,
-      OpenPartialHomeomorph.prod_apply, OpenPartialHomeomorph.refl_apply, id_eq,
-      Homeomorph.toOpenPartialHomeomorph_apply, Diffeomorph.coe_toHomeomorph,
-      EuclideanHalfSpace.collarDiffeomorph_apply_zero, EuclideanHalfSpace.val_zero_apply]
+  · rw [hxy, collarChart, OpenPartialHomeomorph.liftOpenEmbedding_source]
+    refine ⟨(y, 0), ?_, rfl⟩
+    simp
+  · rw [hxy, collarChart, OpenPartialHomeomorph.liftOpenEmbedding_apply]
+    simp
 
 /-- A point of the bicollared hypersurface is in the source of the collar chart at the
 corresponding base point. -/
@@ -203,33 +196,25 @@ private theorem isOpenEmbedding_inclusion_sdiff (hCo : IsOpen (C \ range f)) :
     IsOpenEmbedding (inclusion (sdiff_subset : C \ range f ⊆ C)) :=
   IsOpenEmbedding.inclusion sdiff_subset (hCo.preimage continuous_subtypeVal)
 
-omit [TopologicalSpace N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N] in
-private theorem inclusion_sdiff_symm_apply (hCo : IsOpen (C \ range f))
-    [Nonempty ↥(C \ range f)] {c : C} (hc : (c : M) ∉ range f) :
-    ((isOpenEmbedding_inclusion_sdiff hCo).toOpenPartialHomeomorph _).symm c =
-      ⟨c, c.property, hc⟩ := by
-  simpa only [inclusion_right] using
-    (isOpenEmbedding_inclusion_sdiff hCo).toOpenPartialHomeomorph_left_inv
-      (x := (⟨c, c.property, hc⟩ : ↥(C \ range f)))
-
 /-- The chart at `x`, off the image of `f`, obtained from an open partial homeomorphism `e` of
 the ambient space into the Euclidean half-space. -/
 def offRangeChart (hCo : IsOpen (C \ range f)) (x : C) (hx : (x : M) ∉ range f)
     (e : OpenPartialHomeomorph M (EuclideanHalfSpace (n + 1))) :
     OpenPartialHomeomorph C (EuclideanHalfSpace (n + 1)) :=
-  haveI : Nonempty ↥(C \ range f) := ⟨⟨x, x.property, hx⟩⟩
-  ((isOpenEmbedding_inclusion_sdiff hCo).toOpenPartialHomeomorph _).symm.trans
-    ((hCo.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph _).trans e)
+  (e.subtypeRestr (s := ⟨C \ range f, hCo⟩)
+    ⟨⟨x, x.property, hx⟩⟩).liftOpenEmbedding (isOpenEmbedding_inclusion_sdiff hCo)
 
 omit [TopologicalSpace N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N] in
 /-- A chart off the image of `f` applies its ambient partial homeomorphism away from that image. -/
 theorem offRangeChart_apply (hCo : IsOpen (C \ range f)) (x : C) (hx : (x : M) ∉ range f)
     (e : OpenPartialHomeomorph M (EuclideanHalfSpace (n + 1))) {c : C}
     (hc : (c : M) ∉ range f) : offRangeChart (n := n) hCo x hx e c = e c := by
-  have : Nonempty ↥(C \ range f) := ⟨⟨x, x.property, hx⟩⟩
-  have hsymm := inclusion_sdiff_symm_apply hCo hc
-  simp only [offRangeChart, OpenPartialHomeomorph.coe_trans, Function.comp_apply, hsymm,
-    IsOpenEmbedding.toOpenPartialHomeomorph_apply]
+  simpa only [offRangeChart, OpenPartialHomeomorph.subtypeRestr_coe,
+    Set.domRestrict_apply] using
+    (OpenPartialHomeomorph.liftOpenEmbedding_apply
+      (e.subtypeRestr (s := ⟨C \ range f, hCo⟩) ⟨⟨x, x.property, hx⟩⟩)
+      (isOpenEmbedding_inclusion_sdiff hCo)
+      (x := (⟨c, c.property, hc⟩ : ↥(C \ range f))))
 
 omit [TopologicalSpace N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N] in
 /-- A point is in the source of a chart off the image of `f` exactly when it is off that image
@@ -238,41 +223,14 @@ theorem mem_offRangeChart_source_iff (hCo : IsOpen (C \ range f)) (x : C)
     (hx : (x : M) ∉ range f) (e : OpenPartialHomeomorph M (EuclideanHalfSpace (n + 1)))
     {c : C} : c ∈ (offRangeChart (n := n) hCo x hx e).source ↔
       (c : M) ∉ range f ∧ (c : M) ∈ e.source := by
-  have : Nonempty ↥(C \ range f) := ⟨⟨x, x.property, hx⟩⟩
+  rw [offRangeChart, OpenPartialHomeomorph.liftOpenEmbedding_source]
   constructor
-  · intro hc
-    simp only [offRangeChart, OpenPartialHomeomorph.trans_source,
-      OpenPartialHomeomorph.symm_source, IsOpenEmbedding.toOpenPartialHomeomorph_target,
-      mem_inter_iff, mem_preimage] at hc
-    obtain ⟨⟨c', rfl⟩, hc'⟩ := hc
-    rw [IsOpenEmbedding.toOpenPartialHomeomorph_left_inv] at hc'
-    exact ⟨c'.property.2, hc'.2⟩
+  · rintro ⟨c', hc', rfl⟩
+    exact ⟨c'.property.2, by
+      simpa only [OpenPartialHomeomorph.subtypeRestr_source, mem_preimage] using hc'⟩
   · rintro ⟨hc, hce⟩
-    have hsymm := inclusion_sdiff_symm_apply hCo hc
-    simp only [offRangeChart, OpenPartialHomeomorph.trans_source,
-      OpenPartialHomeomorph.symm_source, IsOpenEmbedding.toOpenPartialHomeomorph_target,
-      IsOpenEmbedding.toOpenPartialHomeomorph_source, IsOpenEmbedding.toOpenPartialHomeomorph_apply,
-      mem_inter_iff, mem_preimage, hsymm]
-    exact ⟨⟨⟨c, c.property, hc⟩, rfl⟩, mem_univ _, hce⟩
-
-omit [TopologicalSpace N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N] in
-/-- A point in the target of a chart off the image of `f` lies in the ambient target, and the
-inverse chart coerces to the inverse ambient partial homeomorphism. -/
-private theorem mem_target_and_coe_symm_eq_of_mem_offRangeChart_target
-    (hCo : IsOpen (C \ range f)) (x : C)
-    (hx : (x : M) ∉ range f) (e : OpenPartialHomeomorph M (EuclideanHalfSpace (n + 1)))
-    {z : EuclideanHalfSpace (n + 1)} (hz : z ∈ (offRangeChart (n := n) hCo x hx e).target) :
-    z ∈ e.target ∧ ((offRangeChart (n := n) hCo x hx e).symm z : M) = e.symm z := by
-  have : Nonempty ↥(C \ range f) := ⟨⟨x, x.property, hx⟩⟩
-  simp only [offRangeChart, OpenPartialHomeomorph.trans_target,
-    OpenPartialHomeomorph.symm_target, OpenPartialHomeomorph.coe_trans_symm,
-    IsOpenEmbedding.toOpenPartialHomeomorph_target, mem_inter_iff, mem_preimage] at hz
-  obtain ⟨⟨hzc, hval⟩, -⟩ := hz
-  refine ⟨hzc, ?_⟩
-  simp only [offRangeChart, OpenPartialHomeomorph.coe_trans_symm,
-    OpenPartialHomeomorph.symm_symm, IsOpenEmbedding.toOpenPartialHomeomorph_apply,
-    Function.comp_apply, coe_inclusion]
-  exact hCo.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph_right_inv _ hval
+    refine ⟨⟨c, c.property, hc⟩, ?_, rfl⟩
+    rwa [OpenPartialHomeomorph.subtypeRestr_source, mem_preimage]
 
 omit [TopologicalSpace N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N] in
 /-- A point in the target of a chart off the image of `f` lies in the ambient partial
@@ -280,8 +238,10 @@ homeomorphism's target. -/
 theorem mem_target_of_mem_offRangeChart_target (hCo : IsOpen (C \ range f)) (x : C)
     (hx : (x : M) ∉ range f) (e : OpenPartialHomeomorph M (EuclideanHalfSpace (n + 1)))
     {z : EuclideanHalfSpace (n + 1)} (hz : z ∈ (offRangeChart (n := n) hCo x hx e).target) :
-    z ∈ e.target :=
-  (mem_target_and_coe_symm_eq_of_mem_offRangeChart_target hCo x hx e hz).1
+    z ∈ e.target := by
+  apply OpenPartialHomeomorph.subtypeRestr_target_subset
+    (s := ⟨C \ range f, hCo⟩) ⟨⟨x, x.property, hx⟩⟩
+  simpa only [offRangeChart, OpenPartialHomeomorph.liftOpenEmbedding_target] using hz
 
 omit [TopologicalSpace N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N] in
 /-- The inverse of a chart off the image of `f` agrees with the inverse ambient partial
@@ -289,8 +249,13 @@ homeomorphism on its target. -/
 theorem coe_offRangeChart_symm_apply_of_mem_target (hCo : IsOpen (C \ range f)) (x : C)
     (hx : (x : M) ∉ range f) (e : OpenPartialHomeomorph M (EuclideanHalfSpace (n + 1)))
     {z : EuclideanHalfSpace (n + 1)} (hz : z ∈ (offRangeChart (n := n) hCo x hx e).target) :
-    ((offRangeChart (n := n) hCo x hx e).symm z : M) = e.symm z :=
-  (mem_target_and_coe_symm_eq_of_mem_offRangeChart_target hCo x hx e hz).2
+    ((offRangeChart (n := n) hCo x hx e).symm z : M) = e.symm z := by
+  have hz' : z ∈ (e.subtypeRestr (s := ⟨C \ range f, hCo⟩)
+      ⟨⟨x, x.property, hx⟩⟩).target := by
+    simpa only [offRangeChart, OpenPartialHomeomorph.liftOpenEmbedding_target] using hz
+  simpa only [offRangeChart, OpenPartialHomeomorph.liftOpenEmbedding_symm,
+    Function.comp_apply, coe_inclusion] using
+    e.subtypeRestr_symm_apply ⟨⟨x, x.property, hx⟩⟩ hz'
 
 open Classical in
 private def atlasChart (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0)
@@ -439,9 +404,8 @@ theorem collarChart_apply_collarPiece (hb : IsBicollar f b)
     collarChart (n := n) hC hb y (collarPiece hC q) =
       EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n
         (chartAt (EuclideanSpace ℝ (Fin n)) y q.1, q.2) := by
-  have : Nonempty (N × EuclideanHalfSpace 1) := ⟨(y, 0)⟩
-  simp only [collarChart, OpenPartialHomeomorph.coe_trans, Function.comp_apply,
-    IsOpenEmbedding.toOpenPartialHomeomorph_left_inv, OpenPartialHomeomorph.prod_apply,
+  simp only [collarChart, OpenPartialHomeomorph.liftOpenEmbedding_apply,
+    OpenPartialHomeomorph.coe_trans, Function.comp_apply, OpenPartialHomeomorph.prod_apply,
     OpenPartialHomeomorph.refl_apply, id_eq, Homeomorph.toOpenPartialHomeomorph_apply,
     Diffeomorph.coe_toHomeomorph]
 
@@ -470,8 +434,28 @@ theorem collarPiece_mem_collarChart_source_iff (hb : IsBicollar f b)
     (hC : b ⁻¹' C = univ ×ˢ Ici 0) (y : N) (q : N × EuclideanHalfSpace 1) :
     collarPiece hC q ∈ (collarChart (n := n) hC hb y).source ↔
       q.1 ∈ (chartAt (EuclideanSpace ℝ (Fin n)) y).source := by
-  have : Nonempty (N × EuclideanHalfSpace 1) := ⟨(y, 0)⟩
-  simp [collarChart, IsOpenEmbedding.toOpenPartialHomeomorph_left_inv]
+  simp only [collarChart, OpenPartialHomeomorph.liftOpenEmbedding_source, Set.mem_image,
+    OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.prod_source,
+    OpenPartialHomeomorph.refl_source, Homeomorph.toOpenPartialHomeomorph_source,
+    preimage_univ, inter_univ, mem_prod, mem_univ, and_true]
+  constructor
+  · rintro ⟨q', hq', hqq'⟩
+    rwa [(isOpenEmbedding_collarPiece hb hC).injective hqq'] at hq'
+  · intro hq
+    exact ⟨q, hq, rfl⟩
+
+/-- Every point in a collar chart's source is a collar piece whose first coordinate lies in
+the corresponding chart source. -/
+theorem exists_of_mem_collarChart_source (hb : IsBicollar f b)
+    (hC : b ⁻¹' C = univ ×ˢ Ici 0) (y : N) {c : C}
+    (hc : c ∈ (collarChart (n := n) hC hb y).source) :
+    ∃ q, collarPiece hC q = c ∧ q.1 ∈ (chartAt (EuclideanSpace ℝ (Fin n)) y).source := by
+  rw [collarChart, OpenPartialHomeomorph.liftOpenEmbedding_source] at hc
+  obtain ⟨q, hq, rfl⟩ := hc
+  refine ⟨q, rfl, ?_⟩
+  simpa only [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.prod_source,
+    OpenPartialHomeomorph.refl_source, Homeomorph.toOpenPartialHomeomorph_source,
+    preimage_univ, inter_univ, mem_prod, mem_univ, and_true] using hq
 
 variable {k : WithTop ℕ∞}
 
@@ -606,24 +590,19 @@ theorem contMDiffOn_offRangeChart_symm_trans_offRangeChart
       ((offRangeChart (n := n) hCo x hx e).symm ≫ₕ offRangeChart (n := n) hCo x' hx' e')
       ((offRangeChart (n := n) hCo x hx e).symm ≫ₕ
         offRangeChart (n := n) hCo x' hx' e').source := by
-  have hF : ∀ w ∈ ((offRangeChart (n := n) hCo x hx e).symm ≫ₕ
-      offRangeChart (n := n) hCo x' hx' e').source,
-      ((offRangeChart (n := n) hCo x hx e).symm ≫ₕ offRangeChart (n := n) hCo x' hx' e') w =
-        e' (e.symm w) := by
-    intro w hw
-    obtain ⟨hwt, hw⟩ := mem_target_and_mem_source_of_mem_symm_trans_source hw
-    rw [OpenPartialHomeomorph.coe_trans, Function.comp_apply, offRangeChart_apply hCo x' hx' e'
-      ((mem_offRangeChart_source_iff hCo x' hx' e').1 hw).1,
-      coe_offRangeChart_symm_apply_of_mem_target hCo x hx e hwt]
-  refine ContMDiffOn.congr ?_ hF
+  have hes' := e.contMDiffOn_subtypeRestr_symm
+    (U := ⟨C \ range f, hCo⟩) ⟨⟨x, x.property, hx⟩⟩ hes
+  have he'' := e'.contMDiffOn_subtypeRestr
+    (U := ⟨C \ range f, hCo⟩) ⟨⟨x', x'.property, hx'⟩⟩ he'
+  rw [offRangeChart, offRangeChart, OpenPartialHomeomorph.liftOpenEmbedding_symm_trans,
+    OpenPartialHomeomorph.coe_trans]
   intro z hz
   obtain ⟨hzt, hzs⟩ := mem_target_and_mem_source_of_mem_symm_trans_source hz
-  have hzt' := mem_target_of_mem_offRangeChart_target hCo x hx e hzt
-  have hzeq := coe_offRangeChart_symm_apply_of_mem_target hCo x hx e hzt
-  have hzs' := ((mem_offRangeChart_source_iff hCo x' hx' e').1 hzs).2
-  rw [hzeq] at hzs'
-  exact ((he'.contMDiffAt (e'.open_source.mem_nhds hzs')).comp z
-    (hes.contMDiffAt (e.open_target.mem_nhds hzt'))).contMDiffWithinAt
+  exact ((he''.contMDiffAt ((e'.subtypeRestr
+    (s := ⟨C \ range f, hCo⟩) ⟨⟨x', x'.property, hx'⟩⟩).open_source.mem_nhds hzs)).comp z
+      (hes'.contMDiffAt ((e.subtypeRestr
+        (s := ⟨C \ range f, hCo⟩) ⟨⟨x, x.property, hx⟩⟩).open_target.mem_nhds
+          hzt))).contMDiffWithinAt
 
 /-- A point in the source of a transition from a chart off the image of `f` to a collar chart is
 a point of the collar at positive depth. -/
@@ -637,17 +616,7 @@ private theorem exists_collarPiece_eq_offRangeChart_symm (hb : IsBicollar f b)
       q.1 ∈ (chartAt (EuclideanSpace ℝ (Fin n)) y).source ∧ 0 < q.2.val 0 ∧
       e.symm w = b (q.1, q.2.val 0) := by
   obtain ⟨hwt, hws⟩ := mem_target_and_mem_source_of_mem_symm_trans_source hw
-  let z := collarChart (n := n) hC hb y ((offRangeChart (n := n) hCo x hx e).symm w)
-  let q : N × EuclideanHalfSpace 1 :=
-    ((chartAt (EuclideanSpace ℝ (Fin n)) y).symm
-      ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).1,
-      ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).2)
-  have hq : collarPiece hC q = (offRangeChart (n := n) hCo x hx e).symm w := by
-    rw [← collarChart_symm_apply]
-    exact (collarChart (n := n) hC hb y).left_inv hws
-  have hq1 : q.1 ∈ (chartAt (EuclideanSpace ℝ (Fin n)) y).source := by
-    rw [← collarPiece_mem_collarChart_source_iff hb hC y q, hq]
-    exact hws
+  obtain ⟨q, hq, hq1⟩ := exists_of_mem_collarChart_source (n := n) hb hC y hws
   refine ⟨q, hq, hq1, lt_of_le_of_ne q.2.property fun h ↦ ?_,
     (coe_offRangeChart_symm_apply_of_mem_target hCo x hx e hwt).symm.trans
       (by rw [← hq, coe_collarPiece])⟩
