@@ -35,10 +35,14 @@ univariate polynomial in the variable `Xᵢ`, on monomials.
   as a sum of monomials.
 * `MvPolynomial.coeff_prod_univ_X_pow`: the coefficients of the monomial `∏ᵢ Xᵢ ^ Lᵢ` in finitely
   many variables.
-* `MvPolynomial.prod_X_pow_ne_zero`, `MvPolynomial.prod_X_pow_eq_one_iff` and
-  `MvPolynomial.isUnit_prod_X_pow_iff`: a monomial `∏ᵢ Xᵢ ^ eᵢ` in finitely many variables is
-  nonzero, it is `1` exactly when every exponent is `0`, and it is a unit exactly when it is
-  `1`.
+* `MvPolynomial.X_pow_ne_zero`, `MvPolynomial.prod_X_pow_ne_zero`,
+  `MvPolynomial.prod_X_pow_eq_one_iff` and `MvPolynomial.isUnit_prod_X_pow_iff`: a power of a
+  variable or a monomial `∏ᵢ Xᵢ ^ eᵢ` in finitely many variables is nonzero, `∏ᵢ Xᵢ ^ eᵢ` is `1`
+  exactly when every exponent is `0`, and it is a unit exactly when it is `1`.
+* `MvPolynomial.monomial_mem_iff_monomial_one_mem`: a set closed under scalar multiplication
+  contains `c X^a` for a unit `c` if and only if it contains `X^a`.
+* `MvPolynomial.aeval_monomial_one_eq_zero_iff`: evaluating `X^u` in a nontrivial algebra without
+  zero divisors vanishes if and only if some variable in `u.support` maps to zero.
 * `MvPolynomial.coeff_prod_X_pow_mul_prod_X_pow`: the coefficients of a product `Xᵃ Yᵇ` of
   monomials in two disjoint groups of variables.
 * `MvPolynomial.coeff_prod_X_mul_X_pow_eq_zero`: the monomials `∏_{(i, j)} (XᵢYⱼ) ^ lᵢⱼ` with
@@ -121,11 +125,40 @@ theorem coeff_prod_univ_X_pow [Fintype ι] (L : ι → ℕ) (K : ι →₀ ℕ) 
   classical
   simp [coeff_prod_X_pow, Finsupp.ext_iff, eq_comm]
 
+/-- Over a nontrivial semiring, the powers of a variable are nonzero. -/
+theorem X_pow_ne_zero [Nontrivial A] (i : ι) (k : ℕ) :
+    (X i ^ k : MvPolynomial ι A) ≠ 0 := by
+  rw [X_pow_eq_monomial, Ne, monomial_eq_zero]
+  exact one_ne_zero
+
 /-- Over a nontrivial semiring, no product of powers of the variables vanishes. -/
 theorem prod_X_pow_ne_zero [Nontrivial A] [Fintype ι] (e : ι → ℕ) :
     ∏ i, (X i : MvPolynomial ι A) ^ e i ≠ 0 := by
   rw [prod_X_pow, Ne, monomial_eq_zero]
   exact one_ne_zero
+
+/-- A set of polynomials closed under scalar multiplication (for example a submodule or a
+subalgebra) contains a monomial with unit coefficient if and only if it contains the
+corresponding monomial with coefficient one. -/
+theorem monomial_mem_iff_monomial_one_mem {S : Type*}
+    [SetLike S (MvPolynomial ι A)] [SMulMemClass S A (MvPolynomial ι A)]
+    {a : ι →₀ ℕ} {c : A} (C : S) (hc : IsUnit c) :
+    monomial a c ∈ C ↔ monomial a 1 ∈ C := by
+  obtain ⟨u, rfl⟩ := hc
+  have h : monomial a (u : A) = (u : A) • monomial a 1 := by simp [smul_monomial]
+  rw [h]
+  refine ⟨fun hu ↦ ?_, SMulMemClass.smul_mem _⟩
+  simpa [smul_smul] using SMulMemClass.smul_mem ((u⁻¹ : Aˣ) : A) hu
+
+/-- Evaluating a coefficient-one monomial in a nontrivial algebra without zero divisors vanishes if
+and only if some variable occurring in the monomial maps to zero. -/
+@[simp]
+theorem aeval_monomial_one_eq_zero_iff {B : Type*} [CommSemiring B] [Algebra A B]
+    [Nontrivial B] [NoZeroDivisors B] {b : ι → B} {u : ι →₀ ℕ} :
+    aeval b (monomial u (1 : A)) = 0 ↔ ∃ i ∈ u.support, b i = 0 := by
+  simp only [aeval_monomial, map_one, one_mul, Finsupp.prod, Finset.prod_eq_zero_iff]
+  exact exists_congr fun i ↦ and_congr_right fun hi ↦
+    pow_eq_zero_iff (Finsupp.mem_support_iff.1 hi)
 
 /-- Over a nontrivial semiring, a product of powers of the variables is `1` exactly when every
 exponent is `0`. -/

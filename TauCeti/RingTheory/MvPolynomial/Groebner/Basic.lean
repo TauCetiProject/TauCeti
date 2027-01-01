@@ -567,7 +567,9 @@ private theorem IsGroebnerBasis.mem_boundedSpan (h : m.IsGroebnerBasis G I) (hf 
   rw [leadingTerm, coeff_monomial, ite_eq_left rfl] at hc
   obtain ⟨q, hq, hqf⟩ := span_leadingCoeff_le_map_boundedSpan (m.degree f) hc
   rw [← hW] at hq
-  have hdeg := m.withBotDegree_sub_lt hf0 (withBotDegree_le_of_mem_boundedSpan hq) hqf
+  have hdeg := (m.withBotDegree_sub_lt_iff
+    ((m.withBotDegree_le_withBotDegree_iff_of_ne_zero _ hf0).1
+      (withBotDegree_le_of_mem_boundedSpan hq)) hqf).2 hf0
   have hqI : q ∈ I := Ideal.span_le.2 h.subset (mem_span_of_mem_boundedSpan hq)
   have := add_mem (boundedSpan_mono hdeg.le (ih _ hdeg (sub_mem hf hqI) rfl)) hq
   rwa [sub_add_cancel] at this
