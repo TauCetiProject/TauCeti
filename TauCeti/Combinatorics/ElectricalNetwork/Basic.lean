@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.FiniteSupport.Basic
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Basic.NNReal.Defs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
-public import Mathlib.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Electrical networks given by conductances
@@ -20,15 +18,20 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Real
 An electrical network on a vertex type `V` is a symmetric nonnegative conductance function
 `c : V → V → ℝ`. The pairs of distinct vertices with positive conductance are the edges of the
 network; a positive value `c x x` is a loop at `x`, and parallel edges are not modelled separately,
-their conductances adding up to one value of `c`. This is the setting in which reversible random
-walks on graphs and electrical networks are two descriptions of the same object: with the weight
-`c x = ∑' y, c x y` of a vertex `x`, the walk steps from `x` to `y` with probability `c x y / c x`
-when `c x > 0` and is absorbing (stays at `x` with probability `1`) when `c x = 0` (see
-`TauCeti.Combinatorics.ElectricalNetwork.RandomWalk`). A vertex may have infinitely many
-neighbours. The weight is the total conductance at `x` when the conductances at `x` are summable,
-which is automatic when only finitely many of them are nonzero; otherwise the total conductance is
-infinite and the weight takes the junk value `0`. A network has finite weights when
-`∀ x, Summable (N.cond x)`; every locally finite network does.
+their conductances adding up to one value of `c`. A vertex may have infinitely many neighbours. The
+weight `c x = ∑' y, c x y` of a vertex `x` is the total conductance at `x` when the conductances at
+`x` are summable, which is automatic when only finitely many of them are nonzero; otherwise the
+total conductance is infinite and the weight takes the junk value `0`. A network has finite weights
+when `∀ x, Summable (N.cond x)`; every locally finite network does.
+
+The random walk of the network steps from `x` to `y` with probability `c x y / c x` when `c x > 0`
+and is absorbing (stays at `x` with probability `1`) when `c x = 0` (see
+`TauCeti.Combinatorics.ElectricalNetwork.RandomWalk`). On a network with finite weights it is
+reversible with respect to counting measure weighted by the vertex weights. Conversely, on a finite
+vertex type, a Markov kernel reversible with respect to a finite measure that charges every vertex
+is the walk of the network whose conductances are its flows between vertices. At a vertex whose
+conductances are not summable the walk stays put, and then reversibility with respect to the vertex
+weights can fail.
 
 The edge-indexed `TauCeti.ResistorNetwork` describes a network by a family of resistors with
 positive resistances, which may be parallel. Here a network is determined by its conductance
@@ -71,8 +74,10 @@ function alone, which is what the random walk and the voltage problem depend on.
   weights.
 * `TauCeti.ElectricalNetwork.tsum_ofReal_cond_eq_ofReal_weight`: at a vertex with summable
   conductances, the sum of the conductances in `ℝ≥0∞` is the weight.
+* `TauCeti.ElectricalNetwork.summable_cond_mul_sub`: a potential that is constant outside a finite
+  set drives a summable current out of every vertex with summable conductances.
 * `SimpleGraph.graph_unitNetwork` and `SimpleGraph.weight_unitNetwork`: the graph of the unit
-  network of `G` is `G`, and the weight of a vertex is its degree.
+  network of `G` is `G`, and the weight of a vertex with finitely many neighbours is its degree.
 * `SimpleGraph.edgeFinset_graph_unitNetwork` and `SimpleGraph.edgeCond_unitNetwork_of_mem_edgeSet`:
   the edges of the unit network of `G` are those of `G`, and each has conductance `1`.
 * `SimpleGraph.totalWeight_unitNetwork`: the total weight is twice the number of edges.
@@ -82,7 +87,7 @@ function alone, which is what the random walk and the voltage problem depend on.
 * D. A. Levin and Y. Peres, *Markov chains and mixing times*, second edition, American
   Mathematical Society, 2017, §9.1.
 * R. Lyons and Y. Peres, *Probability on trees and networks*, Cambridge University Press, 2016,
-  §2.1.
+  §2.1, and §2.2, (2.6), for finite weights.
 -/
 
 public section
@@ -228,6 +233,25 @@ theorem graph_induce (N : ElectricalNetwork V) (S : Set V) :
   ext u v
   simp only [graph_adj, induce_cond, SimpleGraph.induce_adj, ne_eq, Subtype.ext_iff]
 
+/-- If the conductances at `x ∈ S` are summable in `N`, they are summable in the induced network
+`N.induce S`. -/
+theorem summable_induce_cond {S : Set V} {x : S} (hsum : Summable (N.cond x)) :
+    Summable ((N.induce S).cond x) :=
+  (hsum.subtype (· ∈ S)).congr fun y => (N.induce_cond S x y).symm
+
+/-- No edge of positive conductance leaves a connected component of the graph of a network. -/
+theorem mem_supp_of_cond_pos {C : N.graph.ConnectedComponent} {x y : V} (hx : x ∈ C.supp)
+    (h : 0 < N.cond x y) : y ∈ C.supp :=
+  (SimpleGraph.ConnectedComponent.mem_supp_iff C y).2 <|
+    (SimpleGraph.ConnectedComponent.sound (N.reachable_of_cond_pos h)).symm.trans
+      ((SimpleGraph.ConnectedComponent.mem_supp_iff C x).1 hx)
+
+/-- The network induced on a connected component of the graph is preconnected. -/
+theorem preconnected_graph_induce_supp (C : N.graph.ConnectedComponent) :
+    (N.induce C.supp).graph.Preconnected := by
+  rw [graph_induce]
+  exact C.maximal_connected_induce_supp.prop.preconnected
+
 /-- Restricting a reweighted network to `S` agrees with reweighting the induced network by the
 pulled-back factors. -/
 @[simp]
@@ -250,9 +274,23 @@ theorem weight_def (x : V) : N.weight x = ∑' y, N.cond x y := (rfl)
 theorem weight_nonneg (x : V) : 0 ≤ N.weight x :=
   tsum_nonneg fun y => N.nonneg x y
 
+/-- A vertex whose conductances are not summable has weight `0`, the junk value of `tsum`. -/
+theorem weight_eq_zero_of_not_summable {x : V} (h : ¬Summable (N.cond x)) : N.weight x = 0 := by
+  rw [weight_def, tsum_eq_zero_of_not_summable h]
+
 /-- The conductances at a vertex of positive weight are summable. -/
 theorem summable_cond_of_weight_pos {x : V} (hx : 0 < N.weight x) : Summable (N.cond x) :=
-  by_contra fun h => hx.ne' (tsum_eq_zero_of_not_summable h)
+  by_contra fun h => hx.ne' (N.weight_eq_zero_of_not_summable h)
+
+/-- If the conductances at `x` are summable and the potential `f` is constant outside a finite set
+`S`, then the products `c x y * (r - f y)` are summable for every real number `r`. For `r = f x`
+they are the currents that `f` drives out of `x`. -/
+theorem summable_cond_mul_sub {N : ElectricalNetwork V} {x : V} (hsum : Summable (N.cond x))
+    {S : Finset V} {f : V → ℝ} {b : ℝ} (hf : ∀ y ∉ S, f y = b) (r : ℝ) :
+    Summable fun y => N.cond x y * (r - f y) := by
+  have hout (y : ↥((↑S : Set V)ᶜ)) : N.cond x y * (r - b) = N.cond x y * (r - f y) := by
+    rw [hf y y.property]
+  exact S.summable_compl_iff.1 (((hsum.subtype _).mul_right (r - b)).congr hout)
 
 /-- If the conductances at `x` are summable, their `ℝ≥0∞`-sum is `ENNReal.ofReal (N.weight x)`. -/
 theorem tsum_ofReal_cond_eq_ofReal_weight {N : ElectricalNetwork V} {x : V}
@@ -265,7 +303,7 @@ when every conductance at it vanishes, that is, when it carries no edge and no l
 theorem weight_eq_zero_iff {x : V}
     (hsum : Summable (N.cond x) := by exact .of_finite) :
     N.weight x = 0 ↔ ∀ y, N.cond x y = 0 := by
-  rw [weight, ← hsum.hasSum_iff, hasSum_zero_iff_of_nonneg (N.nonneg x), funext_iff]
+  rw [weight_def, ← hsum.hasSum_iff, hasSum_zero_iff_of_nonneg (N.nonneg x), funext_iff]
   rfl
 
 /-- A vertex with summable conductances (automatic on a finite vertex type) has positive weight
@@ -280,8 +318,9 @@ theorem weight_pos_iff {x : V}
 conductance at `x` is at most the weight of `x`. -/
 theorem cond_le_weight (x y : V)
     (hsum : Summable (N.cond x) := by exact .of_finite) :
-    N.cond x y ≤ N.weight x :=
-  hsum.le_tsum y fun z _ => N.nonneg x z
+    N.cond x y ≤ N.weight x := by
+  rw [weight_def]
+  exact hsum.le_tsum y fun z _ => N.nonneg x z
 
 /-- A vertex with summable conductances (automatic on a finite vertex type) and a neighbour in the
 graph of the network has positive weight. -/
@@ -478,7 +517,8 @@ theorem induce_unitNetwork (S : Set V) :
   ext u v
   simp only [TauCeti.ElectricalNetwork.induce_cond, unitNetwork_cond, SimpleGraph.induce_adj]
 
-/-- The weight of a vertex in the unit network of `G` is its degree in `G`. -/
+/-- At a vertex with finitely many neighbours, the weight in the unit network of `G` is the degree
+in `G`. -/
 @[simp]
 theorem weight_unitNetwork (x : V) [Fintype (G.neighborSet x)] :
     G.unitNetwork.weight x = G.degree x := by

@@ -18,12 +18,16 @@ import TauCeti.Probability.MarkovChain.ClosedClass
 Let `N` be a preconnected network with finite weights (the conductances at every vertex are
 summable) and infinitely many vertices. The walk started at `a` never returns to `a` with
 probability `1 / (c a * R)`, where `c a` is the weight of `a` and `R` its resistance to infinity.
-Hence the walk is transient at `a` exactly when `R` is finite, and recurrent exactly when the
-finitely supported potentials equal to `1` at `a` have energies with infimum `0`. If `N` is locally
-finite, the current to infinity has energy `R`, so the walk is transient at `a` exactly when some
-unit flow from `a` to infinity has finite energy. The last criterion holds on every locally finite
-network, connected or not and infinite or not: the walk and the flows only see the connected
-component of `a`, and if this component is finite both sides fail.
+Hence the walk is transient at `a` exactly when `R` is finite. If `N` is locally finite and `R` is
+finite, the current to infinity is a unit flow of energy `R`.
+
+Two criteria hold on networks that may be disconnected or finite. If `N` has finite weights, the
+walk is recurrent at `a` exactly when the finitely supported potentials equal to `1` at `a` have
+energies with infimum `0`. If `N` is locally finite, it is transient at `a` exactly when some unit
+flow from `a` to infinity has finite energy. Both follow from the case of the connected component of
+`a`, in which the walk started at `a` stays. Restricting a potential or a unit flow to this
+component does not increase its energy, and extending it by zero preserves the energy. If the
+component is finite, the walk is recurrent at `a` and there is no unit flow from `a` to infinity.
 
 The probability of leaving a finite set `S` before returning to `a` is known from the wired network
 `N.wired S`. As `S` grows to the whole vertex set, the wired resistances increase to `R`, and up to
@@ -36,8 +40,13 @@ a null event the walk leaves every finite `S` before it returns exactly when it 
   probability of never returning.
 * `TauCeti.ElectricalNetwork.isTransient_walk_iff_resistanceToInfty_lt_top`:
   the walk is transient exactly when the resistance to infinity is finite.
-* `TauCeti.ElectricalNetwork.isRecurrent_walk_iff_iInf_potentialEnergy_eq_zero`:
-  the walk is recurrent exactly when the infimum in Dirichlet's principle at infinity is zero.
+* `TauCeti.ElectricalNetwork.isTransient_walk_induce_iff` and
+  `TauCeti.ElectricalNetwork.isRecurrent_walk_induce_iff`: if no edge leaves a set of vertices, the
+  walk of the induced network is transient or recurrent at a vertex of the set exactly when the walk
+  of the network is.
+* `TauCeti.ElectricalNetwork.isRecurrent_walk_iff_iInf_potentialEnergy_eq_zero`: on every network
+  with finite weights, the walk is recurrent at `a` exactly when the energies of the finitely
+  supported potentials equal to one at `a` have infimum zero.
 * `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.`
   `isTransient_walk_iff_exists_isUnitFlowToInfty_and_flowEnergyToInfty_lt_top`: on every locally
   finite network, the walk is transient exactly when there is a unit flow to infinity of finite
@@ -46,6 +55,10 @@ a null event the walk leaves every finite `S` before it returns exactly when it 
 ## References
 
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, CUP, 2016, Theorems 2.3 and 2.11.
+* The recurrence criterion was formalized before in PaperLib (google-deepmind/formal-papers, at
+  `6fbdced1`, `PaperLib/Probability/RandomWalk/NashWilliams.lean`,
+  `isRecurrent_infConductanceKernel_iff_effectiveConductanceInf_eq_zero`), for connected locally
+  finite networks. This is a statement reference only.
 -/
 
 public section
@@ -57,6 +70,24 @@ namespace TauCeti.ElectricalNetwork
 
 variable {V : Type*} [MeasurableSpace V] [DiscreteMeasurableSpace V] [Infinite V]
   {N : ElectricalNetwork V}
+
+omit [Infinite V] in
+/-- If no edge of positive conductance leaves the set of vertices `S`, the walk of the induced
+network `N.induce S` is transient at `a ∈ S` exactly when the walk of `N` is. -/
+theorem isTransient_walk_induce_iff {S : Set V} (hS : ∀ x ∈ S, ∀ y, 0 < N.cond x y → y ∈ S)
+    (a : S) : (N.induce S).walk.IsTransient a ↔ N.walk.IsTransient (a : V) := by
+  have hwalk := N.walk_induce hS
+  have : IsMarkovKernel (N.walk.subtype (.of_discrete : MeasurableSet S)) := by
+    rw [← hwalk]
+    infer_instance
+  exact (Kernel.isTransient_congr hwalk a).trans (N.walk.isTransient_subtype_iff .of_discrete a)
+
+omit [Infinite V] in
+/-- If no edge of positive conductance leaves the set of vertices `S`, the walk of the induced
+network `N.induce S` is recurrent at `a ∈ S` exactly when the walk of `N` is. -/
+theorem isRecurrent_walk_induce_iff {S : Set V} (hS : ∀ x ∈ S, ∀ y, 0 < N.cond x y → y ∈ S)
+    (a : S) : (N.induce S).walk.IsRecurrent a ↔ N.walk.IsRecurrent (a : V) := by
+  simpa only [Kernel.isTransient_iff, not_iff_not] using isTransient_walk_induce_iff hS a
 
 /-- **The probability of never returning.** On a preconnected network with finite weights and
 infinitely many vertices, the walk started at `a` never returns to `a` with probability
@@ -122,22 +153,37 @@ theorem isTransient_walk_iff_resistanceToInfty_lt_top (hsum : ∀ x, Summable (N
   simp [hw, lt_top_iff_ne_top]
 
 omit [Infinite V] in
-/-- **Recurrence and Dirichlet's principle.** On a preconnected network with finite weights, the
-walk is recurrent at `a` exactly when the infimum of the energies of the finitely supported
-potentials taking value one at `a` is zero. The network need not be infinite. -/
-theorem isRecurrent_walk_iff_iInf_potentialEnergy_eq_zero (hsum : ∀ x, Summable (N.cond x))
+/-- The criterion `isRecurrent_walk_iff_iInf_potentialEnergy_eq_zero` on a preconnected network. -/
+private theorem isRecurrent_walk_iff_of_preconnected (hsum : ∀ x, Summable (N.cond x))
     (hN : N.graph.Preconnected) (a : V) :
     N.walk.IsRecurrent a ↔
       (⨅ (f : V → ℝ) (_ : f a = 1) (_ : (Function.support f).Finite), N.potentialEnergy f) = 0 := by
   rcases finite_or_infinite V with _ | _
-  · -- Both sides hold: the walk is irreducible, and the constant potential `1` has energy zero.
-    have := N.isIrreducible_walk hN fun x => (hsum x).tsum_ofReal_ne_top
-    exact iff_of_true (Kernel.isRecurrent_of_finite a) <| nonpos_iff_eq_zero.1 <|
+  · -- Both sides hold: every state is recurrent, and the constant potential `1` has energy zero.
+    exact iff_of_true (N.isPositiveRecurrent_walk a).isRecurrent <| nonpos_iff_eq_zero.1 <|
       iInf_le_of_le (fun _ => 1) <| iInf₂_le_of_le rfl (Set.toFinite _)
         (N.potentialEnergy_const 1).le
   rw [← inv_resistanceToInfty hsum hN a, ENNReal.inv_eq_zero, ← not_iff_not,
     ← Kernel.isTransient_iff, isTransient_walk_iff_resistanceToInfty_lt_top hsum hN a,
     lt_top_iff_ne_top]
+
+omit [Infinite V] in
+/-- **Recurrence and Dirichlet's principle.** On a network with finite weights, the walk is
+recurrent at `a` exactly when the infimum of the energies of the finitely supported potentials
+taking value one at `a` is zero. The network need not be connected or infinite. -/
+theorem isRecurrent_walk_iff_iInf_potentialEnergy_eq_zero (hsum : ∀ x, Summable (N.cond x))
+    (a : V) :
+    N.walk.IsRecurrent a ↔
+      (⨅ (f : V → ℝ) (_ : f a = 1) (_ : (Function.support f).Finite), N.potentialEnergy f) = 0 := by
+  -- Pass to the network induced on the connected component `C` of `a`.
+  let C := N.graph.connectedComponentMk a
+  have hC : ∀ x ∈ C.supp, ∀ y, 0 < N.cond x y → y ∈ C.supp :=
+    fun _ hx _ => N.mem_supp_of_cond_pos hx
+  let b : C.supp := ⟨a, (SimpleGraph.ConnectedComponent.mem_supp_iff _ a).2 rfl⟩
+  exact (isRecurrent_walk_induce_iff hC b).symm.trans <|
+    (isRecurrent_walk_iff_of_preconnected (fun x => N.summable_induce_cond (hsum x))
+      (N.preconnected_graph_induce_supp C) b).trans <|
+      iff_of_eq (congrArg (· = 0) (iInf_potentialEnergy_induce hC b))
 
 namespace IsLocallyFiniteNetwork
 
@@ -148,31 +194,22 @@ The network need not be connected or infinite. -/
 theorem isTransient_walk_iff_exists_isUnitFlowToInfty_and_flowEnergyToInfty_lt_top
     (hlf : N.IsLocallyFiniteNetwork) (a : V) :
     N.walk.IsTransient a ↔ ∃ θ, N.IsUnitFlowToInfty a θ ∧ N.flowEnergyToInfty θ < ∞ := by
-  -- Pass to the network induced on the connected component `K` of `a`.
-  let K : Set V := (N.graph.connectedComponentMk a).supp
-  have hK : ∀ x ∈ K, ∀ y, 0 < N.cond x y → y ∈ K := fun x hx y h =>
-    (SimpleGraph.ConnectedComponent.mem_supp_iff _ y).2 <|
-      (SimpleGraph.ConnectedComponent.sound (N.reachable_of_cond_pos h)).symm.trans
-        ((SimpleGraph.ConnectedComponent.mem_supp_iff _ x).1 hx)
-  let b : K := ⟨a, (SimpleGraph.ConnectedComponent.mem_supp_iff _ a).2 rfl⟩
-  have hwalk := N.walk_induce hK
-  have : IsMarkovKernel (N.walk.subtype (.of_discrete : MeasurableSet K)) := by
-    rw [← hwalk]
-    infer_instance
-  refine (N.walk.isTransient_subtype_iff .of_discrete b).symm.trans <|
-    ((Kernel.isTransient_congr hwalk b).symm.trans ?_).trans <|
-      N.exists_isUnitFlowToInfty_induce_and_flowEnergyToInfty_lt_iff hK b ∞
-  have hlfK := hlf.induce K
-  have hN : (N.induce K).graph.Preconnected := by
-    rw [graph_induce]
-    exact (N.graph.connectedComponentMk a).maximal_connected_induce_supp.prop.preconnected
-  rcases finite_or_infinite K with hfin | hinf
-  · exact iff_of_false ((N.induce K).isPositiveRecurrent_walk b).not_isTransient
+  -- Pass to the network induced on the connected component `C` of `a`.
+  let C := N.graph.connectedComponentMk a
+  have hC : ∀ x ∈ C.supp, ∀ y, 0 < N.cond x y → y ∈ C.supp :=
+    fun _ hx _ => N.mem_supp_of_cond_pos hx
+  let b : C.supp := ⟨a, (SimpleGraph.ConnectedComponent.mem_supp_iff _ a).2 rfl⟩
+  refine (isTransient_walk_induce_iff hC b).symm.trans <| Iff.trans ?_ <|
+    N.exists_isUnitFlowToInfty_induce_and_flowEnergyToInfty_lt_iff hC b ∞
+  have hlfC := hlf.induce C.supp
+  have hN := N.preconnected_graph_induce_supp C
+  rcases finite_or_infinite C.supp with hfin | hinf
+  · exact iff_of_false ((N.induce C.supp).isPositiveRecurrent_walk b).not_isTransient
       fun ⟨_, hθ, _⟩ => hθ.infinite.not_finite hfin
-  rw [isTransient_walk_iff_resistanceToInfty_lt_top hlfK.summable hN b]
-  refine ⟨fun hR => ⟨_, isUnitFlowToInfty_iSup_wiredVoltage hlfK hN hR.ne, ?_⟩,
-    fun ⟨θ, hθ, hE⟩ => (resistanceToInfty_le_flowEnergyToInfty hlfK hθ).trans_lt hE⟩
-  rwa [flowEnergyToInfty_iSup_wiredVoltage hlfK hN hR.ne]
+  rw [isTransient_walk_iff_resistanceToInfty_lt_top hlfC.summable hN b]
+  refine ⟨fun hR => ⟨_, isUnitFlowToInfty_iSup_wiredVoltage hlfC hN hR.ne, ?_⟩,
+    fun ⟨θ, hθ, hE⟩ => (resistanceToInfty_le_flowEnergyToInfty hlfC hθ).trans_lt hE⟩
+  rwa [flowEnergyToInfty_iSup_wiredVoltage hlfC hN hR.ne]
 
 end IsLocallyFiniteNetwork
 

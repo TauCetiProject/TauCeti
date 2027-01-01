@@ -32,16 +32,24 @@ into a zero boundary condition. Enlarging `S` relaxes the constraint.
   semicontinuous function of the potential, for the topology of pointwise convergence.
 * `TauCeti.ElectricalNetwork.potentialEnergy_le_of_tendsto`: if potentials converge pointwise
   along a filter and frequently have energy at most `E`, the limit has energy at most `E`.
-* `TauCeti.ElectricalNetwork.potentialEnergy_eq_wired`: if the conductances at each vertex
-  of `S` are summable, wiring preserves the energy of potentials supported in `S` when the
-  wired vertex is held at zero. No connectivity is required.
-* `TauCeti.ElectricalNetwork.isLeast_potentialEnergy`: under the same condition,
-  if the wired graph is preconnected and the source lies in `S`, the reciprocal wired
+* `TauCeti.ElectricalNetwork.potentialEnergy_induce_le`: restricting a potential to an induced
+  network does not increase its energy.
+* `TauCeti.ElectricalNetwork.potentialEnergy_eq_induce_of_support_subset`: if no edge leaves `S`, a
+  potential supported in `S` has the same energy in the network induced on `S`.
+* `TauCeti.ElectricalNetwork.iInf_potentialEnergy_induce`: if no edge leaves `S` and `a ∈ S`, the
+  infimum of the energies of the finitely supported potentials equal to one at `a` is the same for
+  the network induced on `S`.
+* `TauCeti.ElectricalNetwork.potentialEnergy_eq_wired`: wiring preserves the energy of a potential
+  supported in `S` when the wired vertex is held at zero, if the conductances are summable at each
+  vertex where the potential is nonzero. No connectivity is required.
+* `TauCeti.ElectricalNetwork.isLeast_potentialEnergy`: if the conductances at each vertex of `S` are
+  summable, the wired graph is preconnected and the source lies in `S`, the reciprocal wired
   resistance is the least energy of a potential supported in `S` and equal to one at
   the source.
 
-On a preconnected network with finite weights (the conductances at every vertex are summable) and
-infinitely many vertices, in particular on a locally finite one:
+The following results hold on a preconnected network with infinitely many vertices and finite
+weights (the conductances at every vertex are summable), in particular on a locally finite
+preconnected network with infinitely many vertices:
 
 * `TauCeti.ElectricalNetwork.monotone_wiredResistance`: wired resistance is monotone
   under inclusion of finite sets.
@@ -152,22 +160,89 @@ theorem potentialEnergy_eq_ofReal_dirichletEnergy [Fintype V] (f : V → ℝ) :
   simp only [tsum_fintype, ENNReal.ofReal_ofNat,
     ENNReal.ofReal_sum_of_nonneg fun _ _ => hn _ _]
 
-variable {N} {S : Finset V}
+/-- Restricting a potential to a set `S` of vertices does not increase its energy: the pairs with
+both entries in `S` contribute at most the whole sum. -/
+theorem potentialEnergy_induce_le (S : Set V) (f : V → ℝ) :
+    (N.induce S).potentialEnergy (fun x => f x) ≤ N.potentialEnergy f := by
+  rw [potentialEnergy_def, potentialEnergy_def]
+  refine ENNReal.div_le_div_right ?_ 2
+  simp only [induce_cond]
+  exact (tsum_le_tsum fun x : S => tsum_comp_le_tsum_of_injective Subtype.val_injective
+    fun y => ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2)).trans
+    (tsum_comp_le_tsum_of_injective Subtype.val_injective
+      fun x => ∑' y, ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2))
 
-/-- If the conductances at every vertex of `S` are summable, a potential supported in `S` has the
-same energy as its restriction with the wired boundary grounded. No connectivity assumption is
-needed. -/
-theorem potentialEnergy_eq_wired (hsum : ∀ x : S, Summable (N.cond x))
-    {f : V → ℝ} (hs : support f ⊆ ↑S) {g : Option S → ℝ}
+variable {N}
+
+/-- If no edge of positive conductance leaves the set of vertices `S`, a potential supported in `S`
+has the same energy in the induced network `N.induce S` as in `N`. -/
+theorem potentialEnergy_eq_induce_of_support_subset {S : Set V} {f : V → ℝ}
+    (hS : ∀ x ∈ S, ∀ y, 0 < N.cond x y → y ∈ S) (hf : support f ⊆ S) :
+    N.potentialEnergy f = (N.induce S).potentialEnergy fun x => f x := by
+  have h0 {x : V} (hx : x ∉ S) : f x = 0 := notMem_support.1 (mt (@hf x) hx)
+  have hcross {x y : V} (hx : x ∈ S) (hy : y ∉ S) : N.cond x y = 0 :=
+    ((N.nonneg x y).eq_or_lt.resolve_right fun h => hy (hS x hx y h)).symm
+  -- A pair with an entry outside `S` does not contribute.
+  have hout (x y : V) (h : ¬(x ∈ S ∧ y ∈ S)) :
+      ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2) = 0 := by
+    by_cases hx : x ∈ S
+    · simp [hcross hx fun hy => h ⟨hx, hy⟩]
+    by_cases hy : y ∈ S
+    · simp [N.symm x y, hcross hy hx]
+    · simp [h0 hx, h0 hy]
+  rw [potentialEnergy_def, potentialEnergy_def]
+  congr 1
+  rw [← tsum_subtype_eq_of_support_subset (s := S)
+    (f := fun x => ∑' y, ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2)) fun x hx =>
+      by_contra fun h => hx (tsum_eq_zero_iff.2 fun y => hout x y fun h' => h h'.1)]
+  refine tsum_congr fun x => ?_
+  rw [← tsum_subtype_eq_of_support_subset (s := S)
+    (f := fun y => ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2)) fun y hy =>
+      by_contra fun h => hy (hout x y fun h' => h h'.2)]
+  simp only [induce_cond]
+
+/-- If no edge of positive conductance leaves the set of vertices `S`, then for `a ∈ S` the energies
+of the finitely supported potentials with value one at `a` have the same infimum in the induced
+network `N.induce S` as in `N`. -/
+theorem iInf_potentialEnergy_induce {S : Set V} (hS : ∀ x ∈ S, ∀ y, 0 < N.cond x y → y ∈ S)
+    (a : S) :
+    ⨅ (g : S → ℝ) (_ : g a = 1) (_ : (support g).Finite), (N.induce S).potentialEnergy g =
+      ⨅ (f : V → ℝ) (_ : f a = 1) (_ : (support f).Finite), N.potentialEnergy f := by
+  refine le_antisymm (le_iInf fun f => le_iInf₂ fun ha hf => ?_)
+    (le_iInf fun g => le_iInf₂ fun ha hg => ?_)
+  · exact iInf_le_of_le (fun x => f x) <| iInf₂_le_of_le ha
+      (hf.preimage Subtype.val_injective.injOn) (N.potentialEnergy_induce_le S f)
+  · -- Extend `g` by zero.
+    let f : V → ℝ := extend Subtype.val g 0
+    have hval (x : S) : f x = g x := Subtype.val_injective.extend_apply g 0 x
+    have hsupp : support f ⊆ Subtype.val '' support g := fun x hx => by
+      by_cases h : ∃ y : S, (y : V) = x
+      · obtain ⟨y, rfl⟩ := h
+        exact ⟨y, by simpa [hval] using hx, rfl⟩
+      · exact absurd (extend_apply' g (0 : V → ℝ) x h) hx
+    refine iInf_le_of_le f <| iInf₂_le_of_le ((hval a).trans ha)
+      ((hg.image _).subset hsupp) ?_
+    rw [potentialEnergy_eq_induce_of_support_subset hS
+      (hsupp.trans (Subtype.coe_image_subset S _)), funext hval]
+
+variable {S : Finset V}
+
+/-- A potential supported in `S` has the same energy as its restriction with the wired boundary
+grounded, if the conductances are summable at every vertex where it is nonzero. No connectivity
+assumption is needed. -/
+theorem potentialEnergy_eq_wired {f : V → ℝ} (hsum : ∀ x ∈ support f, Summable (N.cond x))
+    (hs : support f ⊆ ↑S) {g : Option S → ℝ}
     (hg : ∀ x : S, g (some x) = f x) (h0 : g none = 0) :
     N.potentialEnergy f = ENNReal.ofReal ((N.wired S).dirichletEnergy g) := by
   let E (x y : V) := ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2)
   let W (x y : Option S) := ENNReal.ofReal ((N.wired S).cond x y * (g x - g y) ^ 2)
   have hz (y : ↥((↑S : Set V)ᶜ)) : f y = 0 := notMem_support.mp (mt (@hs y) y.property)
   have cross (x : S) : ∑' y : ↥((↑S : Set V)ᶜ), E x y = W (some x) none := by
+    by_cases hx : f x = 0
+    · simp [E, W, hg, hz, h0, hx]
     simp only [E, W, hg, hz, h0, sub_zero, ENNReal.ofReal_mul (N.nonneg _ _),
       ENNReal.ofReal_mul ((N.wired S).nonneg _ _), ENNReal.tsum_mul_right,
-      ofReal_wired_cond_some_none x (hsum x)]
+      ofReal_wired_cond_some_none x (hsum x hx)]
   have row (x : S) : ∑' y, E x y = ∑ y, W (some x) y := by
     rw [← sum_add_tsum_compl S (E x), ← Finset.sum_coe_sort,
       Fintype.sum_option, cross x, add_comm]
@@ -215,10 +290,11 @@ theorem isLeast_potentialEnergy (hsum : ∀ x : S, Summable (N.cond x))
       by_contra h
       exact hx (dite_eq_right h)
     refine ⟨f, ⟨by simpa only [f, dite_eq_left ha] using hga, hs⟩, ?_⟩
-    rw [potentialEnergy_eq_wired hsum hs (g := g) (fun x => by simp [f]) h0, he]
+    rw [potentialEnergy_eq_wired (fun x hx => hsum ⟨x, hs hx⟩) hs (g := g)
+      (fun x => by simp [f]) h0, he]
   · rintro _ ⟨f, ⟨ha', hs⟩, rfl⟩
     let g : Option S → ℝ := fun y => Option.elim y 0 (fun x => f x)
-    rw [potentialEnergy_eq_wired hsum hs (g := g) (fun _ => rfl) rfl]
+    rw [potentialEnergy_eq_wired (fun x hx => hsum ⟨x, hs hx⟩) hs (g := g) (fun _ => rfl) rfl]
     exact ENNReal.ofReal_le_ofReal (hmin.2 ⟨g, ⟨ha', rfl⟩, rfl⟩)
 
 variable [Infinite V]

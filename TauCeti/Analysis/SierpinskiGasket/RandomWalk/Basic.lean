@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Analysis.SierpinskiGasket.Neighbors
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
-public import TauCeti.Probability.MarkovChain.Reachability
 public import TauCeti.Probability.Process.HittingTime.Disjoint
+import TauCeti.Probability.MarkovChain.Reachability
 
 /-!
 # The simple random walk on the level graphs of the Sierpiński gasket

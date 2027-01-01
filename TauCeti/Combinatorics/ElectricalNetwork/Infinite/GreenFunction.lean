@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Transience
+import TauCeti.Probability.Kernel.DetailedBalance
 
 /-!
 # The Green function of an infinite network
@@ -68,10 +69,8 @@ theorem tsum_pow_walk_apply_singleton (hsum : ∀ x, Summable (N.cond x))
   -- By reversibility, `c a * G(a, x) = c x * G(x, a)`.
   have hrev : ENNReal.ofReal (N.weight a) * ∑' n, (N.walk ^ n) a {x} =
       ENNReal.ofReal (N.weight x) * ∑' n, (N.walk ^ n) x {a} := by
-    simp_rw [← ENNReal.tsum_mul_left]
-    refine tsum_congr fun n => ?_
     simpa [withDensity_apply _ (measurableSet_singleton _), lintegral_singleton] using
-      Kernel.isReversible_iff_singleton.1 ((N.isReversible_walk_withDensity_weight hsum).pow n) a x
+      (N.isReversible_walk_withDensity_weight hsum).mul_tsum_pow_apply_singleton a x
   -- The walk from `x` first has to reach `a`.
   have hhit := N.walk.tsum_pow_comp_apply_singleton (Measure.dirac x) a
   simp_rw [Measure.dirac_bind (Kernel.measurable _)] at hhit

@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.ENNReal.Basic
-public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
-import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Data.Sym.Sym2
 
 /-!
@@ -38,11 +35,19 @@ and finite sets of pairs with endpoints in `S`.
 
 * `TauCeti.ElectricalNetwork.weight_wired_some`: wiring outside a finite set `S` preserves the
   weight of every vertex `x ∈ S` whose conductances are summable.
-* `TauCeti.ElectricalNetwork.laplacian_wired_mulVec_some`: for a potential that is constant outside
-  `S`, the current leaving a vertex `x ∈ S` in `N.wired S` is the current leaving `x` in `N`,
-  provided the conductances at `x` are summable.
+* `TauCeti.ElectricalNetwork.hasSum_laplacian_wired_mulVec_some`: for a potential that is constant
+  outside `S`, the currents leaving a vertex `x ∈ S` in `N` are summable, and their sum is the
+  current leaving `x` in `N.wired S`, provided the conductances at `x` are summable.
 * `TauCeti.ElectricalNetwork.ofReal_wired_cond_some_none`: for a summable row,
   the boundary conductance is the extended nonnegative sum of the outside conductances.
+* `TauCeti.ElectricalNetwork.wired_cond_some_none_pos_iff`: the edge from `x ∈ S` to the merged
+  vertex is present exactly when the conductances at `x` are summable and `x` has a neighbour
+  outside `S`.
+* `TauCeti.ElectricalNetwork.exists_adj_of_wired_adj`: every edge of the wired network at a vertex
+  of `S` comes from an edge of `N`.
+* `TauCeti.ElectricalNetwork.exists_reachable_wired_of_notMem`: a vertex of `S` that is joined in
+  `N` to a vertex outside `S` is joined in the wired network to the merged vertex, or to a vertex of
+  a given set `A ⊆ S` outside which the conductances are summable.
 * `TauCeti.ElectricalNetwork.connected_wired`: wiring a proper finite set in a preconnected
   network preserves connectivity when the rows inside the set are summable.
 
@@ -158,6 +163,61 @@ theorem ofReal_wired_cond_some_none (x : S) (hx : Summable (N.cond x)) :
   rw [wired_cond_some_none]
   exact ENNReal.ofReal_tsum_of_nonneg (fun y => N.nonneg x y) (hx.subtype _)
 
+/-- The conductance from `x ∈ S` to the merged vertex is positive exactly when the conductances at
+`x` are summable and one of those to the vertices outside `S` is positive. -/
+theorem wired_cond_some_none_pos_iff (x : S) :
+    0 < (N.wired S).cond (some x) none ↔ Summable (N.cond x) ∧ ∃ y ∉ S, 0 < N.cond x y := by
+  rw [wired_cond_some_none]
+  refine ⟨fun h => ⟨S.summable_compl_iff.1 (by_contra fun h' =>
+    h.ne' (tsum_eq_zero_of_not_summable h')), ?_⟩, fun ⟨hsum, y, hy, hc⟩ =>
+    (hsum.subtype _).tsum_pos (fun z => N.nonneg x z) ⟨y, by simpa using hy⟩ hc⟩
+  by_contra! h0
+  exact h.ne' ((tsum_congr fun y : ↥((↑S : Set V)ᶜ) =>
+    (h0 y y.property).antisymm (N.nonneg x y)).trans tsum_zero)
+
+/-- If the conductances at `x ∈ S` are summable, the conductance from `x` to the merged vertex
+vanishes exactly when those from `x` to all vertices outside `S` do. -/
+theorem wired_cond_some_none_eq_zero_iff (x : S) (hsum : Summable (N.cond x)) :
+    (N.wired S).cond (some x) none = 0 ↔ ∀ y ∉ S, N.cond x y = 0 := by
+  rw [← not_iff_not, ← ne_eq, ← ((N.wired S).nonneg _ _).lt_iff_ne', wired_cond_some_none_pos_iff]
+  simp [hsum, (N.nonneg _ _).lt_iff_ne']
+
+/-- Every edge of `N.wired S` at a vertex `x ∈ S` comes from an edge of `N` from `x` to a vertex
+`y`. Its other end is `y` if `y ∈ S`, and the merged vertex otherwise. -/
+theorem exists_adj_of_wired_adj [DecidableEq V] {x : S} {o : Option S}
+    (h : (N.wired S).graph.Adj (some x) o) :
+    ∃ y, N.graph.Adj x y ∧ (if hy : y ∈ S then some ⟨y, hy⟩ else none) = o := by
+  rw [graph_adj] at h
+  rcases o with _ | z
+  · obtain ⟨-, y, hy, hc⟩ := (wired_cond_some_none_pos_iff x).1 h.2
+    exact ⟨y, N.graph_adj.2 ⟨fun hxy => hy (hxy ▸ x.property), hc⟩, dite_eq_right hy⟩
+  · rw [wired_cond_some_some] at h
+    exact ⟨z, N.graph_adj.2 ⟨fun hxz => h.1 (congrArg some (Subtype.ext hxz)), h.2⟩,
+      dite_eq_left z.property⟩
+
+/-- Let `A ⊆ S`, and let every vertex of `S` outside `A` that `x ∈ S` reaches in `N.wired S` have
+summable conductances. If `x` is joined in `N` to a vertex outside `S`, then it is joined in
+`N.wired S` to `none` or to a vertex of `A`. -/
+theorem exists_reachable_wired_of_notMem {A : Set S} {x : S} {z : V}
+    (hsum : ∀ y : S, (N.wired S).graph.Reachable (some x) (some y) → y ∉ A → Summable (N.cond y))
+    (hxz : N.graph.Reachable x z) (hz : z ∉ S) :
+    ∃ b ∈ {none} ∪ some '' A, (N.wired S).graph.Reachable (some x) b := by
+  by_contra! hx
+  -- Otherwise every vertex joined to `x` in `N` lies in `S` and is joined to `x` in `N.wired S`.
+  suffices h : ∃ hz : z ∈ S, (N.wired S).graph.Reachable (some x) (some ⟨z, hz⟩) from hz h.1
+  rw [SimpleGraph.reachable_iff_reflTransGen] at hxz
+  clear hz
+  induction hxz with
+  | refl => exact ⟨x.property, .refl _⟩
+  | @tail y z _ hyz ih =>
+    obtain ⟨hy, hxy⟩ := ih
+    have hyA : (⟨y, hy⟩ : S) ∉ A := fun h => hx _ (.inr ⟨_, h, rfl⟩) hxy
+    have hc := N.cond_pos_of_adj hyz
+    by_cases hz : z ∈ S
+    · exact ⟨hz, hxy.trans ((N.wired S).reachable_of_cond_pos (by simpa using hc))⟩
+    · exact absurd (hxy.trans ((N.wired S).reachable_of_cond_pos
+        ((wired_cond_some_none_pos_iff _).2 ⟨hsum _ hxy hyA, z, hz, hc⟩))) (hx none (by simp))
+
 /-- Wiring a proper finite subset of a preconnected network gives a connected network
 provided the conductances at every vertex of the set are summable. -/
 theorem connected_wired (hc : N.graph.Preconnected)
@@ -166,23 +226,11 @@ theorem connected_wired (hc : N.graph.Preconnected)
   refine (SimpleGraph.connected_iff_exists_forall_reachable _).2 ⟨none, ?_⟩
   rintro (_ | x)
   · exact .rfl
-  -- An edge leaving the reachable interior must leave S, hence leads to the boundary.
-  let K := {v : V | ∃ hv : v ∈ S, (N.wired S).graph.Reachable (some x) (some ⟨v, hv⟩)}
-  obtain ⟨b, hb⟩ := hs
-  have hb' : b ∉ K := fun ⟨h, _⟩ => hb h
-  obtain ⟨v, ⟨hv, hreach⟩, w, hw, hadj⟩ :=
-    hc.exists_adj_of_mem_of_notMem (s := K) (a := x.val) ⟨x.property, .rfl⟩ hb'
-  have hp := N.cond_pos_of_adj hadj
-  have hout : w ∉ S := by
-    intro h
-    apply hw
-    refine ⟨h, hreach.trans ((N.wired S).reachable_of_cond_pos ?_)⟩
-    rwa [wired_cond_some_some]
-  apply SimpleGraph.Reachable.symm
-  refine hreach.trans ((N.wired S).reachable_of_cond_pos ?_)
-  rw [← ENNReal.ofReal_pos, ofReal_wired_cond_some_none _ (hsum _)]
-  exact (ENNReal.ofReal_pos.mpr hp).trans_le
-    (le_tsum (fun y : ↥((↑S : Set V)ᶜ) => ENNReal.ofReal (N.cond v y)) ⟨w, hout⟩)
+  obtain ⟨z, hz⟩ := hs
+  obtain ⟨b, hb, hxb⟩ :=
+    exists_reachable_wired_of_notMem (A := ∅) (fun y _ _ => hsum y) (hc x z) hz
+  obtain rfl : b = none := by simpa using hb
+  exact hxb.symm
 
 end
 
@@ -226,25 +274,23 @@ theorem weight_wired_some (S : Finset V) (x : S)
 
 /-- Let the potential `f` on the vertices of `N` take the value `g none` at every vertex outside
 `S`, and agree with the potential `g` on `S`. Then at a vertex `x ∈ S` whose conductances in `N` are
-summable, the Laplacian of `N.wired S` sends `g` to the current that `f` drives out of `x` in
-`N`. -/
-theorem laplacian_wired_mulVec_some [DecidableEq V] {S : Finset V} {f : V → ℝ} {g : Option S → ℝ}
-    (hg : ∀ y : S, g (some y) = f y) (hf : ∀ y ∉ S, f y = g none) (x : S)
+summable, the currents that `f` drives out of `x` in `N` are summable, and their sum is the value at
+`x` of the Laplacian of `N.wired S` applied to `g`. -/
+theorem hasSum_laplacian_wired_mulVec_some [DecidableEq V] {S : Finset V} {f : V → ℝ}
+    {g : Option S → ℝ} (hg : ∀ y : S, g (some y) = f y) (hf : ∀ y ∉ S, f y = g none) (x : S)
     (hx : Summable (N.cond x)) :
-    ((N.wired S).laplacian *ᵥ g) (some x) = ∑' y, N.cond x y * (f x - f y) := by
-  have hout (y : ↥((↑S : Set V)ᶜ)) : N.cond x y * (f x - g none) = N.cond x y * (f x - f y) := by
-    rw [hf y y.property]
-  have hsum : Summable fun y => N.cond x y * (f x - f y) :=
-    S.summable_compl_iff.1 (((hx.subtype _).mul_right (f x - g none)).congr hout)
-  rw [laplacian_mulVec_apply, Fintype.sum_option, ← hsum.sum_add_tsum_compl (s := S),
-    ← Finset.sum_coe_sort S, add_comm]
+    HasSum (fun y => N.cond x y * (f x - f y)) (((N.wired S).laplacian *ᵥ g) (some x)) := by
+  have hsum := summable_cond_mul_sub hx hf (f x)
+  rw [hsum.hasSum_iff, laplacian_mulVec_apply, Fintype.sum_option,
+    ← hsum.sum_add_tsum_compl (s := S), ← Finset.sum_coe_sort S, add_comm]
   congr 1
-  · simp only [wired_cond_some_some, hg]
   · rw [wired_cond_some_none, hg, ← tsum_mul_right]
-    exact tsum_congr hout
+    exact tsum_congr fun y => by rw [hf y y.property]
+  · simp only [wired_cond_some_some, hg]
 
-/-- The effective resistance from `a` to the merged vertex `none` in `N.wired S`, and `0`
-when `a ∉ S`. -/
+/-- The effective resistance from `a ∈ S` to the merged vertex `none` in `N.wired S`. It is `0` if
+`a ∉ S`, and also if the graph of `N.wired S` is disconnected, the junk value of
+`TauCeti.ElectricalNetwork.effResistance`. -/
 noncomputable def wiredResistance (S : Finset V) (a : V) : ℝ := by
   classical
   exact if ha : a ∈ S then (N.wired S).effResistance (some ⟨a, ha⟩) none else 0

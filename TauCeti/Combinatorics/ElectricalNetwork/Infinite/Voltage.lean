@@ -10,9 +10,10 @@ public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Dirichlet
 /-!
 # Voltages of wired networks
 
-For a finite set `S` of vertices of an electrical network `N`, possibly infinite, the wired voltage
-`N.wiredVoltage S a` is the voltage of the unit current from `a` to the merged vertex of
-`N.wired S`, as a potential on all vertices of `N`: it is `0` outside `S`.
+Let `S` be a finite set of vertices of an electrical network `N`, possibly infinite. For `a ∈ S` and
+connected `N.wired S`, the wired voltage `N.wiredVoltage S a` is the voltage of the unit current
+from `a` to the merged vertex of `N.wired S`, as a potential on all vertices of `N`: it is `0`
+outside `S`. If `a ∉ S` or `N.wired S` is disconnected, it is `0` everywhere.
 
 ## Main definitions
 
@@ -23,13 +24,14 @@ For a finite set `S` of vertices of an electrical network `N`, possibly infinite
 * `TauCeti.ElectricalNetwork.wiredVoltage_of_notMem_right`,
   `TauCeti.ElectricalNetwork.wiredVoltage_of_notMem_left`: the wired voltage is `0` at every vertex
   `x ∉ S`, and at every vertex if `a ∉ S`.
+* `TauCeti.ElectricalNetwork.support_wiredVoltage_subset`: the wired voltage is supported in `S`.
 * `TauCeti.ElectricalNetwork.wiredVoltage_self`: the wired voltage at `a` is the wired resistance.
 * `TauCeti.ElectricalNetwork.wiredVoltage_nonneg`,
   `TauCeti.ElectricalNetwork.wiredVoltage_le_wiredResistance`: the wired voltage lies between `0`
   and the wired resistance.
-* `TauCeti.ElectricalNetwork.tsum_cond_mul_wiredVoltage_sub`: if the graph of `N.wired S` is
-  preconnected, then at each vertex `x ∈ S` whose conductances are summable, the current that the
-  wired voltage drives in `N` has net outflow `1` if `x = a`, and `0` otherwise.
+* `TauCeti.ElectricalNetwork.hasSum_cond_mul_wiredVoltage_sub`: if the graph of `N.wired S` is
+  preconnected, then at each vertex `x ∈ S` whose conductances are summable, the currents that the
+  wired voltage drives out of `x` in `N` are summable, with sum `1` if `x = a`, and `0` otherwise.
 * `TauCeti.ElectricalNetwork.wiredVoltage_mono`: wired voltages increase from `S` to
   `T ⊇ S`, if the conductances at each vertex of `S` are summable and the graph of `N.wired T` is
   preconnected.
@@ -40,7 +42,8 @@ For a finite set `S` of vertices of an electrical network `N`, possibly infinite
   is the wired resistance, if the conductances at each vertex of `S` are summable.
 * `TauCeti.ElectricalNetwork.iSup_wiredVoltage_self`: the supremum of the wired voltages at the
   source `a`, which under the hypotheses of `tendsto_wiredVoltage` is the value of their limit,
-  is the resistance from `a` to infinity.
+  is the real number `(N.resistanceToInfty a).toReal`. If the resistance to infinity is infinite,
+  both are the junk value `0`.
 
 ## References
 
@@ -87,6 +90,11 @@ theorem wiredVoltage_of_notMem_right {S : Finset V} {a x : V} (hx : x ∉ S) :
   classical
   simp [wiredVoltage_def, hx]
 
+/-- The wired voltage of `S` is supported in `S`. -/
+theorem support_wiredVoltage_subset (S : Finset V) (a : V) :
+    Function.support (N.wiredVoltage S a) ⊆ ↑S :=
+  fun _ hx => by_contra fun h => hx (N.wiredVoltage_of_notMem_right h)
+
 /-- The wired voltage of `S` is `0` at every vertex if the source `a` is outside `S`. -/
 @[simp]
 theorem wiredVoltage_of_notMem_left {S : Finset V} {a x : V} (ha : a ∉ S) :
@@ -119,16 +127,18 @@ theorem wiredVoltage_le_wiredResistance (S : Finset V) (a x : V) :
 
 variable {N} in
 /-- **The node law of the wired voltage.** If the graph of `N.wired S` is preconnected, then at
-every vertex `x ∈ S` whose conductances are summable the current driven by the wired voltage in `N`
-has net outflow `1` if `x = a`, and `0` otherwise. -/
-theorem tsum_cond_mul_wiredVoltage_sub [DecidableEq V] {S : Finset V}
+every vertex `x ∈ S` whose conductances are summable the currents that the wired voltage drives out
+of `x` in `N` are summable, with sum `1` if `x = a`, and `0` otherwise. -/
+theorem hasSum_cond_mul_wiredVoltage_sub [DecidableEq V] {S : Finset V}
     (hS : (N.wired S).graph.Preconnected) (a : V) {x : V} (hx : x ∈ S)
     (hsum : Summable (N.cond x)) :
-    ∑' y, N.cond x y * (N.wiredVoltage S a x - N.wiredVoltage S a y) = if x = a then 1 else 0 := by
-  rw [← N.laplacian_wired_mulVec_some (f := N.wiredVoltage S a) (g := (N.wired S).voltage
+    HasSum (fun y => N.cond x y * (N.wiredVoltage S a x - N.wiredVoltage S a y))
+      (if x = a then 1 else 0) := by
+  have h := N.hasSum_laplacian_wired_mulVec_some (f := N.wiredVoltage S a) (g := (N.wired S).voltage
     (if h : a ∈ S then some ⟨a, h⟩ else none) none) (fun y => by simp [wiredVoltage_def])
-    (fun y hy => by simp [hy]) ⟨x, hx⟩ hsum,
-    laplacian_mulVec_voltage_apply _ hS (Option.some_ne_none _)]
+    (fun y hy => by simp [hy]) ⟨x, hx⟩ hsum
+  rw [laplacian_mulVec_voltage_apply _ hS (Option.some_ne_none _)] at h
+  convert h using 1
   by_cases ha : a ∈ S
   · simp [ha]
   · simp [ha, ne_of_mem_of_not_mem hx ha]
@@ -140,9 +150,9 @@ is the wired resistance. -/
 theorem potentialEnergy_wiredVoltage {S : Finset V} (hsum : ∀ x : S, Summable (N.cond x)) (a : V) :
     N.potentialEnergy (N.wiredVoltage S a) = ENNReal.ofReal (N.wiredResistance S a) := by
   classical
-  rw [potentialEnergy_eq_wired hsum
+  have hs := N.support_wiredVoltage_subset S a
+  rw [potentialEnergy_eq_wired (fun x hx => hsum ⟨x, hs hx⟩) hs
     (g := (N.wired S).voltage (if h : a ∈ S then some ⟨a, h⟩ else none) none)
-    (fun x hx => by_contra fun h => hx (N.wiredVoltage_of_notMem_right (mt Finset.mem_coe.2 h)))
     (fun x => by simp [wiredVoltage_def]) (voltage_apply_right _ _ _), dirichletEnergy_voltage]
   by_cases ha : a ∈ S
   · rw [dite_eq_left ha, wiredResistance_of_mem _ ha]
@@ -171,20 +181,15 @@ theorem wiredVoltage_mono {S T : Finset V} (hST : S ⊆ T)
       (N.wired T).HarmonicAt g o := by
     obtain ⟨y, rfl, hy⟩ : ∃ y, o = some y ∧ (y : V) ∈ S := by simpa using ho
     have hrow : Summable (N.cond y) := hsum ⟨y, hy⟩
-    -- A wired voltage vanishes outside a finite set, so the current that it drives is summable.
-    have hcur (U : Finset V) :
-        Summable fun z => N.cond y z * (N.wiredVoltage U a y - N.wiredVoltage U a z) := by
-      simp_rw [mul_sub]
-      refine (hrow.mul_right _).sub (summable_of_hasFiniteSupport (U.finite_toSet.subset ?_))
-      exact fun z hz => by_contra fun h => hz (by simp [N.wiredVoltage_of_notMem_right h])
-    have hu (z : V) : N.cond y z * (u y - u z) =
-        N.cond y z * (N.wiredVoltage S a y - N.wiredVoltage S a z) -
-          N.cond y z * (N.wiredVoltage T a y - N.wiredVoltage T a z) := by ring
-    rw [harmonicAt_iff_laplacian_mulVec_apply_eq_zero, N.laplacian_wired_mulVec_some (f := u)
-      (fun _ => rfl) (fun z hz => by simp [g, u, hz, mt (@hST z) hz]) y hrow]
-    simp_rw [hu]
-    rw [(hcur S).tsum_sub (hcur T), tsum_cond_mul_wiredVoltage_sub hS.preconnected a hy hrow,
-      tsum_cond_mul_wiredVoltage_sub hT a y.property hrow, sub_self]
+    rw [harmonicAt_iff_laplacian_mulVec_apply_eq_zero]
+    refine (N.hasSum_laplacian_wired_mulVec_some (f := u) (fun _ => rfl)
+      (fun z hz => by simp [g, u, hz, mt (@hST z) hz]) y hrow).unique ?_
+    -- At `y` both voltages have the same net outflow.
+    convert (hasSum_cond_mul_wiredVoltage_sub hS.preconnected a hy hrow).sub
+      (hasSum_cond_mul_wiredVoltage_sub hT a y.property hrow) using 1
+    · ext z
+      ring
+    · rw [sub_self]
   -- By the maximum principle it is at most one of its values outside `S`, which are nonpositive.
   obtain ⟨o, ho, -, hle⟩ := (N.wired T).exists_mem_le_of_harmonicAt (some ⟨x, hST hx⟩)
     ⟨none, by simp, hT _ _⟩ fun o _ => hharm o

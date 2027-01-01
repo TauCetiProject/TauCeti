@@ -24,8 +24,9 @@ has a unit flow of finite energy. This is the flow used for the transience half 
 ## Main results
 
 * `TauCeti.LocallyFiniteTree.IsFlow.exists_isUnitFlowToInfty_and_flowEnergyToInfty_eq`: a flow of
-  positive strength that vanishes where the conductance does gives a unit flow from the root to
-  infinity, with its energy.
+  positive strength that vanishes where the conductance does, divided by its strength, gives a unit
+  flow from the root to infinity whose energy is the tree energy divided by the square of the
+  strength.
 
 ## References
 

@@ -19,10 +19,10 @@ tail event agrees up to a null set with an event invariant under the shift of pa
 gives the standard example showing that laziness cannot be dropped, even for an irreducible chain
 with the Liouville property.
 
-The chain is the random walk of the network on `ℕ` in which the edge `{k - 1, k}` has conductance
-`2 ^ (k.choose 2)`: from `k` it crosses one of the edges at `k`, with probability proportional to
-its conductance. From `0` it always moves to `1`, and from `k ≥ 1` it steps back to `k - 1` with
-probability `1 / (1 + 2 ^ k)`, which is summable in `k`.
+The chain is the random walk of the network on `ℕ` in which, for every `k ≥ 1`, the edge
+`{k - 1, k}` has conductance `2 ^ (k.choose 2)`: from `k` it crosses one of the edges at `k`, with
+probability proportional to its conductance. From `0` it always moves to `1`, and from `k ≥ 1` it
+steps back to `k - 1` with probability `1 / (1 + 2 ^ k)`, which is summable in `k`.
 
 * Harmonic functions of this chain are constant, so its shift-invariant events have probability
   `0` or `1` for every initial probability measure.

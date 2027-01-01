@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Harmonic
-public import TauCeti.Data.ENNReal.Weights
 public import TauCeti.MeasureTheory.MeasurableSpace.Subtype
 public import TauCeti.Probability.Kernel.ClosedClass.Basic
 public import TauCeti.Probability.Kernel.Invariance
+import TauCeti.Data.ENNReal.Weights
+import TauCeti.Probability.Kernel.DetailedBalance
 import TauCeti.Probability.ProbabilityMassFunction.Integrals
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 
 /-!
 # The random walk of an electrical network
@@ -24,8 +24,9 @@ normalizes the conductances `ENNReal.ofReal (c x ·)` by their `ℝ≥0∞`-sum
 `y` with probability `c x y / c x` when `c x > 0` and stays at `x` when `c x = 0`. The walk is not
 made lazy: from a vertex of positive weight it stays at `x` only through a loop.
 
-On a connected network with finite weights, in particular on a finite or locally finite one, the
-walk is irreducible, every vertex reaching every other along the edges of the graph of the network.
+On a connected network with finite weights, in particular on every connected locally finite network,
+the walk is irreducible, every vertex reaching every other along the edges of the graph of the
+network.
 On a finite vertex type, the walk is reversible with respect to the measure `π {x} = c x / c_G`,
 where `c_G` is the total weight: the flow `π {x} * P(x, y) = c x y / c_G` from `x` to `y` is
 symmetric in `x` and `y`. Hence `π` is invariant, and it is a probability measure as soon as
@@ -35,8 +36,8 @@ to a probability measure charging every point is the walk of the network with co
 finite state space is thus the walk of an electrical network, which is what lets voltages and
 effective resistances describe hitting probabilities and hitting times of reversible chains.
 
-On a network with finite weights and countably many vertices, the walk is reversible with respect to
-the measure `x ↦ c x`, which is not normalized and may be infinite.
+On a network with finite weights, the walk is reversible with respect to counting measure weighted
+by `c x`. This measure is not normalized and need not be finite.
 
 ## Main definitions
 
@@ -55,14 +56,18 @@ the measure `x ↦ c x`, which is not normalized and may be infinite.
   positive weight, and `TauCeti.ElectricalNetwork.sub_integral_walk_eq_iff`: there, for a potential
   `f` with `∑' y, c x y * f y` convergent (automatic on a finite vertex type), the eigenvalue
   equations of the walk and of the network agree.
-* `TauCeti.ElectricalNetwork.isReversible_walk`: the walk is reversible with respect to
-  `stationaryMeasure`, so (`TauCeti.ElectricalNetwork.invariant_walk`) this measure is invariant.
+* `TauCeti.ElectricalNetwork.hasSum_cond_mul_sub_integral_walk`: at a vertex with summable
+  conductances, the currents that such a potential drives out of `x` sum to `c x` times the
+  difference of `f x` and the mean of `f` after one step of the walk.
+* `TauCeti.ElectricalNetwork.isReversible_walk`: on a finite vertex type, the walk is reversible
+  with respect to `stationaryMeasure`, so (`TauCeti.ElectricalNetwork.invariant_walk`) this measure
+  is invariant.
 * `TauCeti.ElectricalNetwork.ofReal_weight_mul_walk_apply_singleton`: at a vertex `x` with summable
   conductances, `c x * P(x, y) = c x y`.
-* `TauCeti.ElectricalNetwork.isReversible_walk_withDensity_weight`: on countably many vertices, the
-  walk of a network with finite weights is reversible with respect to the measure `x ↦ c x`.
-* `TauCeti.ElectricalNetwork.integral_stationaryMeasure`: the integral of `f` under
-  `stationaryMeasure` is the weighted average `(∑ x, c x * f x) / c_G`.
+* `TauCeti.ElectricalNetwork.isReversible_walk_withDensity_weight`: the walk of a network with
+  finite weights is reversible with respect to counting measure weighted by `c x`.
+* `TauCeti.ElectricalNetwork.integral_stationaryMeasure`: on a finite vertex type, the integral of
+  `f` under `stationaryMeasure` is the weighted average `(∑ x, c x * f x) / c_G`.
 * `TauCeti.ElectricalNetwork.isClosedSet_walk_setOf_reachable`: the walk never leaves a connected
   component in one step.
 * `TauCeti.ElectricalNetwork.walk_induce`: on a set of vertices that no edge leaves, the walk of the
@@ -129,8 +134,9 @@ theorem walkPMF_of_tsum_eq_top {x : V} (h : ∑' y, ENNReal.ofReal (N.cond x y) 
     N.walkPMF x = PMF.pure x :=
   dite_eq_right fun h' => h'.2 h
 
-/-- From a vertex of positive weight the walk moves to `y` with probability `c x y / c x`. A
-positive weight forces the conductances at `x` to be summable, so this needs no hypothesis. -/
+/-- From a vertex `x` of positive weight the walk moves to `y` with probability `c x y / c x`.
+Positive weight implies that the conductances at `x` are summable, so no separate summability
+hypothesis is needed. -/
 @[simp]
 theorem walkPMF_apply {x : V} (hx : 0 < N.weight x) (y : V) :
     N.walkPMF x y = ENNReal.ofReal (N.cond x y / N.weight x) := by
@@ -212,7 +218,7 @@ theorem toReal_walk_apply_singleton {x : V} (hx : 0 < N.weight x) (y : V) :
     (N.walk x {y}).toReal = N.cond x y / N.weight x := by
   rw [N.walk_apply_singleton hx, ENNReal.toReal_ofReal (div_nonneg (N.nonneg x y) hx.le)]
 
-/-- The walk stays forever at a vertex of weight zero. -/
+/-- At a vertex of weight zero the one-step transition measure is the point mass at that vertex. -/
 @[simp]
 theorem walk_apply_of_weight_eq_zero {x : V} (hx : N.weight x = 0) :
     N.walk x = Measure.dirac x := by
@@ -329,8 +335,10 @@ theorem IsLocallyFiniteNetwork.isIrreducible_walk {N : ElectricalNetwork V}
     Kernel.IsIrreducible Measure.count N.walk :=
   N.isIrreducible_walk hN hlf.tsum_ofReal_cond_ne_top
 
-/-- The walk stays at a vertex of weight zero, so a potential keeps its value there. -/
-theorem integral_walk_of_weight_eq_zero (f : V → ℝ) {x : V} (hx : N.weight x = 0) :
+/-- The walk stays at a vertex of weight zero, so the mean of a function after one step from there
+is its value at the vertex. -/
+theorem integral_walk_of_weight_eq_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (f : V → E) {x : V} (hx : N.weight x = 0) :
     ∫ y, f y ∂N.walk x = f x := by
   rw [N.walk_apply_of_weight_eq_zero hx, integral_dirac]
 
@@ -344,6 +352,21 @@ theorem integral_walk (f : V → ℝ) {x : V} (hx : 0 < N.weight x) :
   rw [N.walkPMF_apply hx, ENNReal.toReal_ofReal (div_nonneg (N.nonneg x y) hx.le), smul_eq_mul,
     div_mul_eq_mul_div]
 
+/-- At a vertex `x` with summable conductances, let `f` be a potential with `∑' y, c x y * f y`
+convergent (both automatic on a finite vertex type). Then the currents `c x y * (f x - f y)` out of
+`x` are summable, and their sum is `c x` times the difference of `f x` and the mean of `f` after one
+step of the walk from `x`. -/
+theorem hasSum_cond_mul_sub_integral_walk {f : V → ℝ} {x : V}
+    (hsum : Summable (N.cond x) := by exact .of_finite)
+    (hf : Summable fun y => N.cond x y * f y := by exact .of_finite) :
+    HasSum (fun y => N.cond x y * (f x - f y)) (N.weight x * (f x - ∫ y, f y ∂N.walk x)) := by
+  rcases (N.weight_nonneg x).eq_or_lt with hx | hx
+  · simp [← hx, (N.weight_eq_zero_iff hsum).1 hx.symm]
+  · convert (hsum.hasSum.mul_right (f x)).sub hf.hasSum using 1
+    · ext y
+      ring
+    · rw [N.integral_walk f hx, ← N.weight_def, mul_sub, mul_div_cancel₀ _ hx.ne']
+
 /-- **The eigenvalue equations of the walk and of the network.** At a vertex `x` of positive weight,
 a potential `f` with `∑' y, c x y * f y` convergent (automatic on a finite vertex type) satisfies
 `f x - (P f) x = l * f x`, for the transition operator `P` of the walk, exactly when
@@ -352,11 +375,8 @@ theorem sub_integral_walk_eq_iff {f : V → ℝ} {x : V} (hx : 0 < N.weight x) (
     (hf : Summable fun y => N.cond x y * f y := by exact .of_finite) :
     f x - ∫ y, f y ∂N.walk x = l * f x ↔
       ∑' y, N.cond x y * (f x - f y) = l * N.weight x * f x := by
-  have hc := hx.ne'
-  simp only [N.integral_walk f hx, mul_sub]
-  rw [((N.summable_cond_of_weight_pos hx).mul_right (f x)).tsum_sub hf, tsum_mul_right,
-    ← N.weight_def]
-  field_simp
+  rw [(N.hasSum_cond_mul_sub_integral_walk (N.summable_cond_of_weight_pos hx) hf).tsum_eq,
+    mul_comm l (N.weight x), mul_assoc, mul_right_inj' hx.ne']
 
 /-- **Detailed balance** for the weights: at a vertex `x` with summable conductances (automatic on a
 finite vertex type), the flow `c x * P(x, y)` from `x` to `y` is the conductance `c x y`. -/
@@ -367,20 +387,18 @@ theorem ofReal_weight_mul_walk_apply_singleton (x y : V)
   · simp [← hx, (N.weight_eq_zero_iff hsum).1 hx.symm y]
   · rw [N.walk_apply_singleton hx, ← ENNReal.ofReal_mul hx.le, mul_div_cancel₀ _ hx.ne']
 
-/-- On a network with finite weights and countably many vertices, the random walk is reversible with
-respect to the measure that gives each vertex `x` its weight `c x`. -/
-theorem isReversible_walk_withDensity_weight [Countable V] (hsum : ∀ x, Summable (N.cond x)) :
-    N.walk.IsReversible (Measure.count.withDensity fun x => ENNReal.ofReal (N.weight x)) := by
-  -- The flow from `x` to `y` is the conductance `c x y`.
-  have hflow (x y : V) := N.ofReal_weight_mul_walk_apply_singleton x y (hsum x)
-  refine Kernel.isReversible_iff_singleton.2 fun x y => ?_
-  simp only [withDensity_apply _ (measurableSet_singleton _), lintegral_singleton,
-    Measure.count_singleton, mul_one, hflow, N.symm x y]
+/-- On a network with finite weights, the random walk is reversible with respect to the measure that
+gives each vertex `x` its weight `c x`. The vertex type may be uncountable. -/
+theorem isReversible_walk_withDensity_weight (hsum : ∀ x, Summable (N.cond x)) :
+    N.walk.IsReversible (Measure.count.withDensity fun x => ENNReal.ofReal (N.weight x)) :=
+  (Kernel.isReversible_ofPMF_withDensity_count_iff _ _).2 fun x y => by
+    simp only [← walk_apply_singleton_eq_walkPMF,
+      N.ofReal_weight_mul_walk_apply_singleton _ _ (hsum _), N.symm x y]
 
 variable [Fintype V]
 
-/-- A potential is harmonic at a vertex exactly when it equals its mean after one step of the
-walk. At a vertex of weight zero the walk stays put, so this also holds there. -/
+/-- On a finite network, a potential is harmonic at a vertex exactly when it equals its mean after
+one step of the walk. At a vertex of weight zero the walk stays put, so this also holds there. -/
 theorem harmonicAt_iff_integral_walk {f : V → ℝ} {x : V} :
     N.HarmonicAt f x ↔ ∫ y, f y ∂N.walk x = f x := by
   rcases (N.weight_nonneg x).eq_or_lt with hx | hx
@@ -437,14 +455,14 @@ theorem stationaryMeasure_singleton_mul_walk_apply_singleton (x y : V) :
     N.ofReal_weight_mul_walk_apply_singleton x y, ← ENNReal.ofReal_mul (N.nonneg x y),
     ← div_eq_mul_inv]
 
-/-- **Reversibility of the walk**: the walk of a network is reversible with respect to its
+/-- **Reversibility of the walk**: the walk of a finite network is reversible with respect to its
 stationary measure `π {x} = c x / c_G`. -/
 theorem isReversible_walk : N.walk.IsReversible N.stationaryMeasure :=
   Kernel.isReversible_iff_singleton.2 fun x y => by
     rw [stationaryMeasure_singleton_mul_walk_apply_singleton,
       stationaryMeasure_singleton_mul_walk_apply_singleton, N.symm]
 
-/-- The stationary measure `π {x} = c x / c_G` is invariant under the walk. -/
+/-- The stationary measure `π {x} = c x / c_G` of a finite network is invariant under the walk. -/
 theorem invariant_walk : N.walk.Invariant N.stationaryMeasure :=
   N.isReversible_walk.invariant
 
@@ -453,8 +471,9 @@ section OfIsReversible
 variable {κ : Kernel V V} {π : Measure V}
 
 /-- The network of a kernel `κ` reversible with respect to a measure `π`: the conductance between
-`x` and `y` is the flow `π {x} * κ x {y}`, symmetric by detailed balance. On a finite vertex
-type, when `κ` is Markov and `π` is a finite measure charging every point, its walk is `κ`
+`x` and `y` is the flow `π {x} * κ x {y}` as a real number, symmetric by detailed balance. An
+infinite flow gives conductance `0`, the junk value of `ENNReal.toReal`. On a finite vertex type,
+when `κ` is Markov and `π` is a finite measure charging every point, its walk is `κ`
 (`TauCeti.ElectricalNetwork.walk_ofIsReversible`). -/
 noncomputable def ofIsReversible (κ : Kernel V V) (π : Measure V) (hκ : κ.IsReversible π) :
     ElectricalNetwork V where
@@ -463,7 +482,7 @@ noncomputable def ofIsReversible (κ : Kernel V V) (π : Measure V) (hκ : κ.Is
   nonneg _ _ := ENNReal.toReal_nonneg
 
 /-- The conductance between `x` and `y` in the network of a reversible kernel is the flow
-`π {x} * κ x {y}`. -/
+`π {x} * κ x {y}` as a real number, which is `0` for an infinite flow. -/
 @[simp]
 theorem ofIsReversible_cond (hκ : κ.IsReversible π) (x y : V) :
     (ofIsReversible κ π hκ).cond x y = (π {x} * κ x {y}).toReal := (rfl)

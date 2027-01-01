@@ -9,19 +9,23 @@ public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.Kernel.Lazy
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # The lazy network
 
 Adding at every vertex `x` of a network a loop of conductance `c x` gives the *lazy network*
-`N.lazy`. Its random walk is the lazy version `(I + P) / 2` of the walk `P` of `N`: from `x` it
-stays put with probability `1 / 2` and otherwise steps as `P` does. Loops are not edges, carry no
-current and cancel on the diagonal of the Laplacian, so the lazy network has the same graph, the
-same Laplacian, the same harmonic functions, the same voltages and the same effective resistances as
-`N`. Every weight doubles. On a finite vertex type the total weight `c_G` doubles as well, and if
-`c_G > 0` the stationary law `c x / c_G` is unchanged. Holding in place doubles every mean hitting
-time. On a finite preconnected network the commute time identity
-`E_a τ_b + E_b τ_a = c_G R(a ↔ b)` therefore holds for the lazy walk with both sides doubled.
+`N.lazy`. Its random walk is the lazy version `(I + P) / 2` of the walk `P` of `N`: at each step it
+chooses with probability `1 / 2` to stay put, and otherwise takes a step of `P`. So its total
+probability of staying at `x` is `(1 + P(x, x)) / 2`. Holding in place doubles every mean hitting
+time. Loops are not edges, so the lazy network has the same graph as `N`, and every weight doubles.
+
+On a finite vertex type, the added loops carry no current and cancel on the diagonal of the
+Laplacian, so the lazy network has the same Laplacian, the same harmonic functions, the same
+voltages and the same effective resistances as `N`. The total weight `c_G` doubles, and the
+stationary measure `c x / c_G` is unchanged. On a finite preconnected network the commute time
+identity `E_a τ_b + E_b τ_a = c_G R(a ↔ b)` therefore holds for the lazy walk with both sides
+doubled.
 
 ## Main definitions
 
@@ -33,12 +37,16 @@ time. On a finite preconnected network the commute time identity
 * `TauCeti.ElectricalNetwork.walk_lazy`: the walk of the lazy network is
   `ProbabilityTheory.Kernel.lazyKernel` of the walk; pointwise,
   `TauCeti.ElectricalNetwork.walkPMF_lazy_apply`.
-* `TauCeti.ElectricalNetwork.weight_lazy` and `TauCeti.ElectricalNetwork.totalWeight_lazy`: the
-  weights and the total weight double.
-* `TauCeti.ElectricalNetwork.stationaryMeasure_lazy`: the stationary measure is unchanged.
+* `TauCeti.ElectricalNetwork.summable_lazy_cond_iff`: the conductances of the lazy network at a
+  vertex are summable exactly when those of the network are.
+* `TauCeti.ElectricalNetwork.weight_lazy`: the weights double.
+* `TauCeti.ElectricalNetwork.totalWeight_lazy` and
+  `TauCeti.ElectricalNetwork.stationaryMeasure_lazy`: on a finite vertex type, the total weight
+  doubles and the stationary measure is unchanged.
 * `TauCeti.ElectricalNetwork.laplacian_lazy`, `TauCeti.ElectricalNetwork.harmonicAt_lazy_iff`,
-  `TauCeti.ElectricalNetwork.voltage_lazy` and `TauCeti.ElectricalNetwork.effResistance_lazy`: the
-  Laplacian, the harmonic functions, the voltages and the effective resistances are unchanged.
+  `TauCeti.ElectricalNetwork.voltage_lazy` and `TauCeti.ElectricalNetwork.effResistance_lazy`: on a
+  finite vertex type, the Laplacian, the harmonic functions, the voltages and the effective
+  resistances are unchanged.
 * `TauCeti.ElectricalNetwork.meanHittingTime_walk_lazy`: the mean hitting times of the lazy walk
   are twice those of the walk.
 
@@ -119,6 +127,17 @@ theorem isLocallyFiniteNetwork_lazy_iff :
     N.lazy.IsLocallyFiniteNetwork ↔ N.IsLocallyFiniteNetwork := by
   simp only [isLocallyFiniteNetwork_def, finite_support_lazy_cond_iff]
 
+/-- The conductances of the lazy network at a vertex are summable exactly when those of `N` are: the
+two rows differ in at most one entry. -/
+@[simp]
+theorem summable_lazy_cond_iff (x : V) : Summable (N.lazy.cond x) ↔ Summable (N.cond x) := by
+  classical
+  have hs : Summable fun y => if x = y then N.weight x else 0 :=
+    (hasSum_ite_eq' x (N.weight x)).summable
+  rw [show N.lazy.cond x = fun y => N.cond x y + if x = y then N.weight x else 0 from
+    funext fun y => N.lazy_cond x y]
+  exact ⟨fun h => by simpa using h.sub hs, fun h => h.add hs⟩
+
 /-- Every weight doubles in the lazy network. This needs no summability: when the conductances of
 `N` at `x` are not summable, both weights are the junk value `0`. -/
 @[simp]
@@ -130,12 +149,11 @@ theorem weight_lazy (x : V) : N.lazy.weight x = 2 * N.weight x := by
     rw [N.lazy.weight_def x]
     simp only [lazy_cond]
     rw [hsum.tsum_add hs.summable, hs.tsum_eq, ← N.weight_def x, two_mul]
-  · have h0 : N.weight x = 0 := by rw [weight_def, tsum_eq_zero_of_not_summable hsum]
-    have hrow : N.lazy.cond x = N.cond x := funext fun y => by simp [lazy_cond, h0]
-    rw [weight_def, hrow, ← weight_def, h0, mul_zero]
+  · rw [N.weight_eq_zero_of_not_summable hsum, mul_zero,
+      N.lazy.weight_eq_zero_of_not_summable (mt (N.summable_lazy_cond_iff x).1 hsum)]
 
-/-- The transition law of the lazy network holds with probability `1 / 2` and otherwise follows the
-transition law of `N`. -/
+/-- The transition law of the lazy network from `x` is the equal mixture of the point mass at `x`
+and the transition law of `N` from `x`. -/
 @[simp]
 theorem walkPMF_lazy_apply (x y : V) :
     N.lazy.walkPMF x y = 2⁻¹ * (PMF.pure x y + N.walkPMF x y) := by
@@ -236,14 +254,10 @@ vertex `x` turns the walk `P` into its lazy version `(I + P) / 2`. This needs no
 the conductances are not summable, no loop is added and both walks stay put. -/
 @[simp]
 theorem walk_lazy : N.lazy.walk = Kernel.lazyKernel N.walk := by
-  ext x s hs
-  rw [Kernel.lazyKernel_apply, walk_apply, walk_apply, ← PMF.toMeasure_pure, smul_apply,
-    add_apply, PMF.toMeasure_apply _ hs, PMF.toMeasure_apply _ hs, PMF.toMeasure_apply _ hs,
-    smul_eq_mul, ← tsum_add, ← ENNReal.tsum_mul_left]
-  refine tsum_congr fun y => ?_
-  by_cases hy : y ∈ s
-  · simp [hy]
-  · simp [hy]
+  classical
+  refine Kernel.ext fun x => Measure.ext_of_singleton_of_tsum_eq_one (N.lazy.walkPMF x).tsum_coe
+    (N.lazy.walk_apply_singleton_eq_walkPMF x) fun y => ?_
+  simp [Kernel.lazyKernel_apply, PMF.pure_apply, Set.indicator_apply, eq_comm, mul_add]
 
 /-- **Hitting times of the lazy walk.** The mean hitting time of every set of vertices, from every
 initial law, is twice as long for the walk of the lazy network as for the walk of `N`. On a finite

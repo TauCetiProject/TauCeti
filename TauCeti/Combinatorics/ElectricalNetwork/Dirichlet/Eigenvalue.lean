@@ -26,10 +26,11 @@ vertex outside `B` has positive weight, then `λ_B` is the least `λ` for which 
 `1 - P` to the complement of `B`: extend a function on the complement by zero, apply `1 - P` and
 restrict the result to the complement.
 
-The admissible potentials that vanish at the vertices of weight zero form a compact set, and the
-values at those vertices do not enter the energy, so a minimizer exists. For every potential `g`
-vanishing on `B` the energy inequality `λ_B * ∑ x, c(x) (f + t g)(x)² ≤ E(f + t g)`, an equality at
-`t = 0`, makes the linear term in `t` vanish, which is the eigenvalue equation.
+If some vertex outside `B` has positive weight, the admissible potentials that vanish at the
+vertices of weight zero form a nonempty compact set. The values at those vertices do not enter the
+energy, so a minimizer exists. For every potential `g` vanishing on `B` the energy inequality
+`λ_B * ∑ x, c(x) (f + t g)(x)² ≤ E(f + t g)`, an equality at `t = 0`, makes the linear term in `t`
+vanish, which is the eigenvalue equation.
 
 ## Main definitions
 
@@ -40,10 +41,11 @@ vanishing on `B` the energy inequality `λ_B * ∑ x, c(x) (f + t g)(x)² ≤ E(
 * `TauCeti.ElectricalNetwork.dirichletEigenvalue_mul_le`: the Poincaré inequality
   `λ_B * ∑ x, c(x) f(x)² ≤ E(f)` for the potentials `f` vanishing on `B`.
 * `TauCeti.ElectricalNetwork.exists_dirichletEnergy_eq_dirichletEigenvalue`: the infimum is
-  attained.
+  attained if some vertex outside `B` has positive weight.
 * `TauCeti.ElectricalNetwork.isLeast_dirichletEigenvalue` and
-  `TauCeti.ElectricalNetwork.isLeast_dirichletEigenvalue_walk`: `λ_B` is the least eigenvalue, in
-  terms of the conductances and of the random walk. The forms
+  `TauCeti.ElectricalNetwork.isLeast_dirichletEigenvalue_walk`: if some vertex lies outside `B` and
+  every such vertex has positive weight, `λ_B` is the least eigenvalue, in terms of the conductances
+  and of the random walk. The forms
   `TauCeti.ElectricalNetwork.isLeast_dirichletEigenvalue_of_sum_pos` and
   `TauCeti.ElectricalNetwork.isLeast_dirichletEigenvalue_walk_of_sum_pos` allow vertices of weight
   zero outside `B`.
@@ -256,9 +258,10 @@ theorem isLeast_dirichletEigenvalue_of_sum_pos (hB : ∃ x ∉ B, 0 < N.weight x
   exact ⟨f, h1 ▸ one_pos, hf, fun x hx => (N.laplacian_mulVec_apply f x).symm.trans
     (laplacian_mulVec_apply_eq_of_dirichletEnergy_eq hf h1 hE hx)⟩
 
-/-- **The principal Dirichlet eigenvalue** is the least `λ` for which a nonzero potential `f`
-vanishing on `B` solves `∑ y, c(x, y) (f x - f y) = λ c(x) f x` at every `x ∉ B`. The weights have
-to be positive outside `B`, see `exists_eigenfunction_of_weight_eq_zero`. -/
+/-- If some vertex lies outside `B` and every such vertex has positive weight, **the principal
+Dirichlet eigenvalue** is the least `λ` for which a nonzero potential `f` vanishing on `B` solves
+`∑ y, c(x, y) (f x - f y) = λ c(x) f x` at every `x ∉ B`. The weights have to be positive outside
+`B`, see `exists_eigenfunction_of_weight_eq_zero`. -/
 theorem isLeast_dirichletEigenvalue (hB : ∃ x, x ∉ B) (hpos : ∀ x ∉ B, 0 < N.weight x) :
     IsLeast {l : ℝ | ∃ f : V → ℝ, f ≠ 0 ∧ (∀ y ∈ B, f y = 0) ∧
         ∀ x ∉ B, ∑ y, N.cond x y * (f x - f y) = l * N.weight x * f x}
