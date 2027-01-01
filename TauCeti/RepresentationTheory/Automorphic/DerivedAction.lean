@@ -19,6 +19,7 @@ public import TauCeti.RepresentationTheory.Automorphic.SmoothFunction
 public import TauCeti.RingTheory.Derivation.Lie
 import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.ForwardDiff
+import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.LinearAlgebra.End.Restrict
 
 /-!
@@ -37,7 +38,8 @@ it (`slice_representation`). The submodules `leftInvariantLieSubmodule` and, for
 `leftEquivariantLieSubmodule` are stable under every such operator. A finite-dimensional space of
 functions stable under right translation by a one-parameter subgroup of the archimedean group is
 stable under the derivative in its direction
-(`derivedAction_mem_of_forall_rightTranslate_mem`).
+(`derivedAction_mem_of_forall_rightTranslate_mem`). The derivative along a one-parameter subgroup
+bounds the variation of a function along it (`norm_apply_mul_mulInvariantExp_sub_le`).
 
 On a slice, the monomials in a family of real tangent vectors act as the iterated derivatives along
 the corresponding left-invariant vector fields (`slice_representation_pbwMonomial`). An element of
@@ -324,6 +326,17 @@ theorem norm_alternating_sum_apply_mul_mulInvariantExp_le (X : GroupLieAlgebra I
     simp only [h, pow_zero, one_apply_eq_self]
   simp only [h0]
   rwa [← hsum, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
+
+/-- **The mean value theorem along a one-parameter subgroup**: a bound for the derivative of `f`
+along `X` at the points `(x exp (s X), t)` with `0 ≤ s ≤ 1` bounds the difference of the values of
+`f` at `(x exp X, t)` and `(x, t)`. -/
+theorem norm_apply_mul_mulInvariantExp_sub_le [T2Space G] (f : adelicSmoothFunctions I G D)
+    (X : GroupLieAlgebra I G) (x : G) (t : D) {C : ℝ} (hC : ∀ s ∈ Set.Icc (0 : ℝ) 1,
+      ‖(derivedAction I G D (1 ⊗ₜ[ℝ] X) f).val (x * mulInvariantExp (s • X), t)‖ ≤ C) :
+    ‖f.val (x * mulInvariantExp X, t) - f.val (x, t)‖ ≤ C := by
+  simpa using norm_image_sub_le_of_norm_deriv_le_segment_01'
+    (fun s _ ↦ (hasDerivAt_apply_mul_mulInvariantExp_smul X f x t s).hasDerivWithinAt)
+      fun s hs ↦ hC s (Set.Ico_subset_Icc_self hs)
 
 section Translation
 
