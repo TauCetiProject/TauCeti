@@ -101,8 +101,8 @@ theorem IsNewtonRepresentative.toAdd_splitCharacterMap {x : KottwitzSet E H}
     simp only [hx, map_prod, BialgHom.splitCharacterMap_smul, Finset.prod_const, Finset.card_univ,
       toAdd_pow, toAdd_ofAdd, nsmul_eq_mul] at h
     rw [mul_comm, Nat.card_eq_fintype_card, h]
-  rw [torusNormKottwitzMulEquiv_mk_galoisNorm, toAdd_ofAdd, dualTensorHom_rationalAverage_cocharacterRepresentation_mk,
-    eq_div_iff (by simp), hsum]
+  rw [torusNormKottwitzMulEquiv_mk_galoisNorm, toAdd_ofAdd,
+    dualTensorHom_rationalAverage_cocharacterRepresentation_mk, eq_div_iff (by simp), hsum]
 
 /-- **Newton points of a torus are Galois averages.** A homomorphism `ν : D → T` over `E` is the
 rational Newton representative of a class `x` in `B(T)` exactly when its slope on each character `χ`
