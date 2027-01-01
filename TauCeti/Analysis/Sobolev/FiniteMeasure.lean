@@ -33,6 +33,12 @@ scales under dilation. In particular `W^{1,2}_0` of a ball embeds in some `L^q` 
 every dimension, including `n = 1` and `n = 2`, where no critical exponent is available. The
 borderline case `p = n` is `TauCeti.W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient`.
 
+For `1 ≤ p < n`, Hölder's inequality deduces from the critical inequality the bound
+`‖u‖_{L^q} ≤ C ‖∇u‖_{Lᵖ}` on the whole range `0 < q ≤ p⋆`, `1/p⋆ = 1/p - 1/n`
+(`TauCeti.W1p.eLpNorm_value_le_mul_enorm_gradient_of_measure_ne_top`). It includes `q < p` and
+`q = p⋆`, which the bound above does not, and `Ω` may have infinite measure if `u` vanishes outside
+a subset of finite measure.
+
 A `C¹` function `u` with compact support in `Ω` is bounded pointwise by the Riesz potential of
 `‖Du‖` of order one, `‖u x‖ ≤ (n ω)⁻¹ ∫_Ω ‖Du y‖ ‖x - y‖ ^ (1 - n) dy`
 (`TauCeti.enorm_le_lintegral_enorm_fderiv_mul_enorm_sub_rpow`), and that potential maps
@@ -46,6 +52,9 @@ with `κ = 1/n`). The estimate then passes from test functions to their closure 
   supported `C¹` functions.
 * `TauCeti.W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt`: the bound on
   `W^{1,p}_0(Ω)`.
+* `TauCeti.W1p.eLpNorm_value_le_mul_enorm_gradient_of_measure_ne_top`: for `1 ≤ p < n` and
+  `0 < q ≤ p⋆`, the bound of `‖u‖_{L^q}` by `‖∇u‖_{Lᵖ}` for `u ∈ W^{1,p}_0(Ω)` vanishing outside
+  a set `A` with `μ(Ω ∩ A) < ∞`, with Mathlib's constant for `Ω ∩ A`.
 * `TauCeti.Wkp.exists_norm_value_le_mul_norm_ofExponentLEL`: the `Lᵖ(Ω)` norm of
   `u ∈ W^{k+1,p}(Ω)` with first-order part in `W^{1,p}_0(Ω)` is bounded by its `W^{k+1,s}(Ω)` norm
   for `1/s - 1/p < 1/n`.
@@ -212,6 +221,65 @@ theorem W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt
       phi.hasCompactSupport phi.tsupport_subset
       (by exact_mod_cast hpp ▸ hp1) (by exact_mod_cast hpp ▸ hpq)
       (by rwa [ENNReal.coe_toNNReal_eq_toReal]) hδn
+
+/-- **The subcritical Sobolev inequality on `W^{1,p}_0(Ω)` for functions supported in a set of
+finite measure.** Let `n` be the dimension, `1 ≤ p < n` and `1/p - 1/n ≤ 1/q`, that is
+`0 < q ≤ p⋆`. If `u ∈ W^{1,p}_0(Ω)` vanishes almost everywhere on `Ω` outside a set `A`, not
+necessarily measurable, with `μ(Ω ∩ A) < ∞`, then
+
+`‖u‖_q ≤ C ‖∇u‖_p`,
+
+where `C` is Mathlib's constant `MeasureTheory.eLpNormLESNormFDerivOfLeConst` for `Ω ∩ A`. By
+`TauCeti.coe_eLpNormLESNormFDerivOfLeConst` it is the constant of the critical inequality
+`TauCeti.W1p.eLpNorm_value_le_mul_enorm_gradient` times `μ(Ω ∩ A) ^ (1/q - 1/p⋆)`. With
+`A = Set.univ` this is the inequality on a set `Ω` of finite measure, bounded or not.
+
+For `C¹` functions supported in a bounded set this is Mathlib's
+`MeasureTheory.eLpNorm_le_eLpNorm_fderiv_of_le`. As in its proof, the estimate follows from the
+critical one by Hölder's inequality, here applied to `u ∈ W^{1,p}_0(Ω)` itself. -/
+theorem W1p.eLpNorm_value_le_mul_enorm_gradient_of_measure_ne_top {q : ℝ≥0}
+    (hpn : p < (finrank ℝ E : ℝ≥0∞))
+    (hpq : p.toReal⁻¹ - (finrank ℝ E : ℝ)⁻¹ ≤ (q : ℝ)⁻¹)
+    {A : Set E} (hA : mu ((Omega : Set E) ∩ A) ≠ ∞)
+    {u : W1p mu Omega p} (hu : u ∈ w1p0Submodule mu Omega p)
+    (huA : ∀ᵐ x ∂mu.restrict Omega, x ∉ A → W1p.value u x = 0) :
+    eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega) ≤
+      eLpNormLESNormFDerivOfLeConst ℝ mu ((Omega : Set E) ∩ A) p.toNNReal q *
+        ‖W1p.gradient u‖ₑ := by
+  obtain ⟨pstar, hpstar, hexp⟩ := exists_inv_add_inv_eq_inv_of_lt hpn
+  have hpstar0 : 0 < pstar := zero_lt_one.trans_le (one_le_of_inv_add_eq_inv hexp)
+  have hreal := ENNReal.toReal_inv_add_inv_eq_inv (zero_lt_one.trans_le Fact.out).ne' hexp
+  rw [ENNReal.toReal_natCast] at hreal
+  have hinv := eq_sub_of_add_eq hreal
+  lift pstar to ℝ≥0 using hpstar
+  rw [ENNReal.coe_toReal] at hinv
+  have hpstarq := hinv.trans_le hpq
+  have hq : (q : ℝ) ≤ pstar := by
+    simpa only [inv_inv] using
+      inv_anti₀ (inv_pos.2 (NNReal.coe_pos.2 (ENNReal.coe_pos.1 hpstar0))) hpstarq
+  have hC := coe_eLpNormLESNormFDerivOfLeConst ℝ mu hA (p := p.toNNReal)
+    (by rwa [ENNReal.coe_toNNReal_eq_toReal]) hpstarq
+  rw [ENNReal.coe_toNNReal_eq_toReal] at hC
+  have hm := Lp.aestronglyMeasurable (W1p.value u)
+  have hsupp : mu.restrict Omega (support (W1p.value u)) ≤ mu ((Omega : Set E) ∩ A) := by
+    rw [inter_comm, ← Measure.restrict_apply' Omega.isOpen.measurableSet]
+    refine measure_mono_ae ?_
+    filter_upwards [huA] with x hx hxu
+    exact by_contra fun hxA ↦ hxu (hx hxA)
+  -- Hölder's inequality on the support of `u`, then the inequality at the critical exponent.
+  calc eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega)
+      ≤ eLpNorm (W1p.value u) pstar (mu.restrict Omega) *
+          mu.restrict Omega (support (W1p.value u)) ^ (1 / (q : ℝ) - 1 / (pstar : ℝ)) := by
+        simpa only [eLpNorm_restrict_eq_of_support_subset hm subset_rfl, ENNReal.coe_toReal,
+          Measure.restrict_apply_univ] using
+          eLpNorm_le_eLpNorm_mul_rpow_measure_univ (ENNReal.coe_le_coe.2 (NNReal.coe_le_coe.1 hq))
+            (hm.restrict (s := support (W1p.value u)))
+    _ ≤ SNormLESNormFDerivOfEqConst ℝ mu p.toReal * ‖W1p.gradient u‖ₑ *
+          mu ((Omega : Set E) ∩ A) ^ (1 / (q : ℝ) - 1 / (pstar : ℝ)) := by
+        gcongr
+        · exact W1p.eLpNorm_value_le_mul_enorm_gradient ENNReal.coe_ne_top hexp hu
+        · simpa only [one_div, sub_nonneg] using hpstarq
+    _ = _ := by rw [hC, mul_right_comm]
 
 /-- **The Sobolev inequality across exponents.** Let `n` be the dimension, let `Ω` have finite
 measure, and let `s ≤ p < ∞` with `1/s - 1/p < 1/n`. Then for every `k` the `Lᵖ(Ω)` norm of every

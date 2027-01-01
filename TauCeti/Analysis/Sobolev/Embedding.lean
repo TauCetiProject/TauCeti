@@ -9,8 +9,6 @@ public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import Mathlib.Analysis.FunctionalSpaces.SobolevInequality
 public import TauCeti.Analysis.FunctionalSpaces.SobolevInequality
 public import TauCeti.Data.ENNReal.Holder
--- The value of `eLpNormLESNormFDerivOfLeConst` is not exposed by Mathlib.
-import all Mathlib.Analysis.FunctionalSpaces.SobolevInequality
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Data.ENNReal.Inv
@@ -69,10 +67,10 @@ is exactly what rules this out, and it is carried as an explicit hypothesis thro
   is also read as `1 < n / 2`
   (`TauCeti.one_lt_natCast_div_two_of_inv_add_inv_eq_inv_two`). The reading of the relation in `ℝ`
   and its other consequences for `p`, `p⋆` and `n` are in `TauCeti.Data.ENNReal.Holder`.
-  Multiplying by `n` gives `n/p⋆ + 1 = n/p`
+  For `p ≠ 0`, multiplying by `n` gives `n/p⋆ + 1 = n/p`
   (`TauCeti.natCast_div_toReal_add_one_of_inv_add_inv_eq_inv`), so that the conditions
-  `(s - 1) p > -n` and `s p⋆ > -n` agree when `p⋆` is finite
-  (`TauCeti.neg_natCast_lt_sub_one_mul_iff_of_inv_add_inv_eq_inv`); a space of dimension `n`
+  `(s - 1) p > -n` and `s p⋆ > -n` agree when `p⋆` is also finite
+  (`TauCeti.neg_natCast_lt_sub_one_mul_iff_of_inv_add_inv_eq_inv`), and a space of dimension `n`
   admitting the relation is nontrivial (`TauCeti.nontrivial_of_inv_add_inv_eq_inv`). With
   `γ = p⋆ (1 - 1/n)` and `p'` the conjugate exponent of `p`, `(γ - 1) p' = p⋆` and
   `1 - 1/n = 1/p⋆ + 1/p'`
@@ -90,8 +88,6 @@ is exactly what rules this out, and it is carried as an explicit hypothesis thro
   inequality on `W^{1,p}_0(Ω)` at the critical exponent `p⋆`.
 * `TauCeti.norm_testFunctionLp_le_mul_norm_gradientTestFunctionLp`: the same inequality between
   the `L^{p⋆}` class of a test function and the `Lᵖ` class of its gradient.
-* `TauCeti.W1p.eLpNorm_value_le_mul_enorm_gradient_of_measure_ne_top`: the inequality on
-  `W^{1,p}_0(Ω)` for every `q ≤ p⋆` when `p < n` and `Ω` has finite measure.
 * `TauCeti.W1p.memLp_value_of_mem_w1p0Submodule`: a `W^{1,p}_0(Ω)` function is `L^{p⋆}`.
 * `TauCeti.W1p0.sobolevEmbeddingL`: the embedding `W^{1,p}_0(Ω) →L[ℝ] L^{p⋆}(Ω)`, together
   with `TauCeti.W1p0.coeFn_sobolevEmbeddingL` identifying it with the function itself and
@@ -466,63 +462,6 @@ theorem norm_testFunctionLp_le_mul_norm_gradientTestFunctionLp (hpstar : pstar �
     eLpNorm_congr_ae (testFunctionLp_apply_ae p phi)] at h
   rw [Lp.norm_def, eLpNorm_congr_ae (testFunctionLp_apply_ae pstar phi), ← toReal_eNorm]
   simpa using ENNReal.toReal_mono (by finiteness) h
-
-/-! ### Subcritical exponents on a domain of finite measure -/
-
-/-- **The subcritical Sobolev embedding on a domain of finite measure.** For `1 ≤ p < n` and any
-exponent `q > 0` with `1/p - 1/n ≤ 1/q`, an open set `Ω` of finite measure, bounded or not, gives
-
-`‖u‖_q ≤ C ‖∇u‖_p` for every `u ∈ W^{1,p}_0(Ω)`,
-
-with Mathlib's constant `MeasureTheory.eLpNormLESNormFDerivOfLeConst`, which depends on `Ω` only
-through its measure. Taking `q = p⋆` recovers `TauCeti.W1p.eLpNorm_value_le_mul_enorm_gradient`;
-the point of this form is the whole range `0 < q ≤ p⋆`, where the estimate follows from the critical
-one by Hölder's inequality. The hypotheses exclude `q = 0`, as `1/p - 1/n > 0`.
-
-Unlike at the critical exponent, some restriction on `Ω` is needed here: on the whole space the
-scaling `u ↦ u(λ ·)` rules the estimate out for every `q ≠ p⋆`. -/
-theorem W1p.eLpNorm_value_le_mul_enorm_gradient_of_measure_ne_top {q : ℝ≥0}
-    (hpn : p < (finrank ℝ E : ℝ≥0∞))
-    (hpq : (p.toReal)⁻¹ - (finrank ℝ E : ℝ)⁻¹ ≤ (q : ℝ)⁻¹)
-    (hOmega : mu Omega ≠ ∞)
-    {u : W1p mu Omega p} (hu : u ∈ w1p0Submodule mu Omega p) :
-    eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega) ≤
-      eLpNormLESNormFDerivOfLeConst ℝ mu (Omega : Set E) p.toNNReal q * ‖W1p.gradient u‖ₑ := by
-  obtain ⟨pstar, hpstar, hexp⟩ := exists_inv_add_inv_eq_inv_of_lt hpn
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  have hinv : pstar.toReal⁻¹ = p.toReal⁻¹ - (finrank ℝ E : ℝ)⁻¹ := by
-    have := ENNReal.toReal_inv_add_inv_eq_inv hp0 hexp
-    rw [ENNReal.toReal_natCast] at this
-    linarith
-  have hpstar0 : 0 < pstar.toReal :=
-    ENNReal.toReal_pos (zero_lt_one.trans_le (one_le_of_inv_add_eq_inv hexp)).ne' hpstar
-  have hq0 : 0 < (q : ℝ) := inv_pos.1 ((inv_pos.2 hpstar0).trans_le (hinv.trans_le hpq))
-  have hq : (q : ℝ≥0∞) ≤ pstar := by
-    rw [← ENNReal.ofReal_toReal hpstar, ← ENNReal.ofReal_coe_nnreal]
-    exact ENNReal.ofReal_le_ofReal ((inv_le_inv₀ hpstar0 hq0).1 (hinv.trans_le hpq))
-  have hpq' : ((p.toNNReal⁻¹ - (finrank ℝ E : ℝ≥0)⁻¹)⁻¹ : ℝ≥0) = pstar.toNNReal := by
-    rw [inv_eq_iff_eq_inv, ← NNReal.coe_inj, NNReal.coe_sub]
-    · simpa [ENNReal.coe_toNNReal_eq_toReal] using hinv.symm
-    · rw [← NNReal.coe_le_coe]
-      simpa using sub_nonneg.1 (hinv ▸ inv_nonneg.2 hpstar0.le)
-  have hC : (eLpNormLESNormFDerivOfLeConst ℝ mu (Omega : Set E) p.toNNReal q : ℝ≥0∞) =
-      SNormLESNormFDerivOfEqConst ℝ mu p.toReal *
-        mu Omega ^ (1 / (q : ℝ) - 1 / pstar.toReal) := by
-    rw [eLpNormLESNormFDerivOfLeConst, hpq', ENNReal.coe_mul, mul_comm,
-      ENNReal.coe_rpow_of_nonneg, ENNReal.coe_toNNReal hOmega]
-    · rfl
-    · rw [one_div, one_div, sub_nonneg, ENNReal.coe_toNNReal_eq_toReal, hinv]
-      exact hpq
-  calc eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega)
-      ≤ eLpNorm (W1p.value u : E → ℝ) pstar (mu.restrict Omega) *
-          (mu.restrict Omega) univ ^ (1 / (q : ℝ≥0∞).toReal - 1 / pstar.toReal) :=
-        eLpNorm_le_eLpNorm_mul_rpow_measure_univ hq (Lp.aestronglyMeasurable _)
-    _ ≤ SNormLESNormFDerivOfEqConst ℝ mu p.toReal * ‖W1p.gradient u‖ₑ *
-          mu Omega ^ (1 / (q : ℝ) - 1 / pstar.toReal) := by
-        rw [Measure.restrict_apply_univ, ENNReal.coe_toReal]
-        gcongr
-        exact W1p.eLpNorm_value_le_mul_enorm_gradient hpstar hexp hu
-    _ = _ := by rw [hC]; ring
 
 /-! ### The embedding as a continuous linear map -/
 

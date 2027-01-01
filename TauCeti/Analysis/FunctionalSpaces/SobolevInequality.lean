@@ -16,6 +16,8 @@ import TauCeti.Analysis.Sobolev.SmoothCutoff
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.Topology.Algebra.Module.FiniteDimension
+-- The value of `eLpNormLESNormFDerivOfLeConst` is not exposed by Mathlib.
+import all Mathlib.Analysis.FunctionalSpaces.SobolevInequality
 
 /-!
 # Sobolev inequalities for smooth functions
@@ -85,6 +87,9 @@ norms. It is stated for the derivative `Dʲ u` in terms of `D^{j + l} u`, `l ≤
 * `TauCeti.eLpNorm_le_eLpNorm_fderiv_of_inv_add_inv_eq_inv`: Mathlib's
   Gagliardo–Nirenberg–Sobolev inequality for compactly supported `C¹` functions, for exponents in
   `ℝ≥0∞` with `1 / p⋆ + 1 / n = 1 / p`.
+* `TauCeti.coe_eLpNormLESNormFDerivOfLeConst`: the constant of Mathlib's inequality
+  `‖u‖_q ≤ C ‖Du‖_p`, `q ≤ p⋆`, for functions supported in a set `s` of finite measure is the
+  constant at `p⋆` times `μ(s) ^ (1 / q - 1 / p⋆)`.
 * `TauCeti.sobolevConst`: the constant `C(n, p)` of the Gagliardo–Nirenberg–Sobolev inequality
   `‖u‖_{p⋆} ≤ C(n, p) ‖Du‖_p`, depending on the dimension and the exponent alone.
 * `TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv`: that inequality for compactly supported
@@ -480,6 +485,25 @@ theorem eLpNorm_le_eLpNorm_fderiv_of_inv_add_inv_eq_inv {u : E → F} (hu : Cont
   exact eLpNorm_le_eLpNorm_fderiv_of_eq μ hu hc (by exact_mod_cast hp)
     (Nat.pos_of_ne_zero (Nat.cast_ne_zero.1 (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp0 hexp)))
     (eq_sub_of_add_eq hreal)
+
+variable (F) in
+/-- **The constant of the subcritical Gagliardo–Nirenberg–Sobolev inequality.** Mathlib's constant
+`MeasureTheory.eLpNormLESNormFDerivOfLeConst` for a set `s` of finite measure and exponents with
+`1/p⋆ = 1/p - 1/n ≤ 1/q` is the constant `MeasureTheory.SNormLESNormFDerivOfEqConst` of the
+inequality at `p⋆` times `μ(s) ^ (1/q - 1/p⋆)`. In particular it depends on `s` only through its
+measure. -/
+theorem coe_eLpNormLESNormFDerivOfLeConst {s : Set E} (hs : μ s ≠ ∞) {p q pstar : ℝ≥0}
+    (hpstar : (pstar : ℝ)⁻¹ = (p : ℝ)⁻¹ - (finrank ℝ E : ℝ)⁻¹)
+    (hq : (pstar : ℝ)⁻¹ ≤ (q : ℝ)⁻¹) :
+    (eLpNormLESNormFDerivOfLeConst F μ s p q : ℝ≥0∞) =
+      SNormLESNormFDerivOfEqConst F μ p * μ s ^ (1 / (q : ℝ) - 1 / (pstar : ℝ)) := by
+  have hpstar' : (p⁻¹ - (finrank ℝ E : ℝ≥0)⁻¹)⁻¹ = pstar := by
+    refine inv_eq_iff_eq_inv.2 (tsub_eq_of_eq_add (NNReal.coe_injective ?_))
+    push_cast
+    exact (sub_eq_iff_eq_add.1 hpstar.symm)
+  have hexp : 0 ≤ 1 / (q : ℝ) - 1 / (pstar : ℝ) := by simpa only [one_div, sub_nonneg] using hq
+  rw [eLpNormLESNormFDerivOfLeConst, hpstar', mul_comm, ENNReal.coe_mul,
+    ENNReal.coe_rpow_of_nonneg _ hexp, ENNReal.coe_toNNReal hs]
 
 end TauCeti
 
