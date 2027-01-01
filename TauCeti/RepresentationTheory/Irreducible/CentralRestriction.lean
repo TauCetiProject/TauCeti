@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Subrepresentation.ProportionalOperators
 
 /-!
 # Restricting an irreducible representation to a subgroup that generates modulo the centre
@@ -35,20 +36,9 @@ theorem isIrreducible_comp_iff_of_forall_exists_mem_center (ρ : Representation 
     (hf : ∀ g, ∃ z ∈ Submonoid.center G, ∃ h, g = z * f h) :
     IsIrreducible (ρ.comp f) ↔ ρ.IsIrreducible := by
   refine ⟨fun _ ↦ .of_comp f, fun hρ ↦ ?_⟩
-  have := hρ.nontrivial
-  refine ⟨fun S ↦ ?_⟩
-  let T : Subrepresentation ρ :=
-    { toSubmodule := S.toSubmodule
-      apply_mem_toSubmodule g v hv := by
-        obtain ⟨z, hz, h, rfl⟩ := hf g
-        obtain ⟨c, hc⟩ := IsIrreducible.exists_forall_apply_eq_smul_of_mem_center (ρ := ρ) hz
-        rw [map_mul, mul_apply_eq_comp, hc]
-        exact S.toSubmodule.smul_mem c (S.apply_mem_toSubmodule h hv) }
-  refine (eq_bot_or_eq_top T).imp (fun h ↦ ?_) fun h ↦ ?_ <;>
-    apply Subrepresentation.toSubmodule_injective
-  · simpa only [T, Subrepresentation.toSubmodule_bot] using
-      congrArg Subrepresentation.toSubmodule h
-  · simpa only [T, Subrepresentation.toSubmodule_top] using
-      congrArg Subrepresentation.toSubmodule h
+  refine (isIrreducible_iff_of_smul _ ρ (fun h ↦ ⟨f h, 1, (one_smul k _).symm⟩) fun g ↦ ?_).2 hρ
+  obtain ⟨z, hz, h, rfl⟩ := hf g
+  obtain ⟨c, hc⟩ := IsIrreducible.exists_forall_apply_eq_smul_of_mem_center (ρ := ρ) hz
+  exact ⟨h, c, LinearMap.ext fun v ↦ by simp [mul_apply_eq_comp, hc]⟩
 
 end Representation

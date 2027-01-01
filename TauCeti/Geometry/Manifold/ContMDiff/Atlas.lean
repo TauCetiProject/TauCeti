@@ -460,6 +460,17 @@ theorem mem_extChartTargetOpens [I.Boundaryless] {x : M} {z : E} :
     z ∈ extChartTargetOpens I x ↔ z ∈ (extChartAt I x).target :=
   Iff.rfl
 
+/-- An open set lies in the target of the preferred chart at `x`, as an open set, exactly when it
+does as a set. -/
+theorem le_extChartTargetOpens_iff [I.Boundaryless] {x : M} {Ω : Opens E} :
+    Ω ≤ extChartTargetOpens I x ↔ (Ω : Set E) ⊆ (extChartAt I x).target := by
+  rw [← SetLike.coe_subset_coe, coe_extChartTargetOpens]
+
+/-- On an open subset of the model space the target of every preferred chart is the open subset. -/
+theorem _root_.TopologicalSpace.Opens.extChartTargetOpens_opens_model_space (Ω : Opens E) (x : Ω) :
+    extChartTargetOpens 𝓘(𝕜, E) x = Ω :=
+  Opens.ext ((coe_extChartTargetOpens x).trans (Ω.extChartAt_opens_target x))
+
 variable (n) in
 /-- On a boundaryless model, the extended chart at `x` is a native `C^n` diffeomorphism from the
 domain of the chart onto its open target in the model vector space. -/
