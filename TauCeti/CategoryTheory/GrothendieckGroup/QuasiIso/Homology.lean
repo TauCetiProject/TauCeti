@@ -168,10 +168,10 @@ theorem map_ιOfLE_homologyClass {S' : ObjectProperty A} [S'.ContainsZero] [S'.I
   rfl
 
 /-- **The homology class map is natural for exact functors.** Let `F : A ⥤ B` be a functor that
-preserves homology, and suppose that the termwise extension of `F` respects the relations
-between the complexes in `P` and those in `P'`. If `F` restricts to an exact functor `G` from the
-class `S` of homology objects in `A` to the class `S'` in `B`, then the homology class of `F K` is
-the image under `G` of the homology class of `K`. -/
+preserves homology, and suppose that the termwise extension of `F` respects the relations between
+the complexes in `P` and those in the class `Q` of complexes in `B`. If `F` restricts to an exact
+functor `G` from the class `S` of homology objects in `A` to the class `S'` in `B`, then the
+homology class of `F K` is the image under `G` of the homology class of `K`. -/
 theorem homologyClass_map {B : Type*} [Category* B] [Abelian B] (F : A ⥤ B)
     [F.PreservesZeroMorphisms] [F.PreservesHomology] {Q : ObjectProperty (CochainComplex B ℤ)}
     [EssentiallySmall.{w''} Q.FullSubcategory] {S' : ObjectProperty B} [S'.ContainsZero]

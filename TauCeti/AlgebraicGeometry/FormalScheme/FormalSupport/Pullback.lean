@@ -15,13 +15,15 @@ inverse image of a coherent module formally supported on `Z` is coherent and for
 `f⁻¹ Z = V(𝒥 · 𝒪_X)`, so inverse image restricts to a functor `Coh_Z(Y) ⥤ Coh_{Z'}(X)` for every
 closed formal subscheme `Z'` of `X` containing `f⁻¹ Z`
 (`TauCeti.FormalScheme.IdealSheafData.cohSupportedPullback`). If `f` is flat, for instance the
-inclusion of an open formal subscheme, this functor is exact and induces a homomorphism
+inclusion of an open formal subscheme, and the structure sheaf of `Y` is coherent, this functor is
+exact. If the structure sheaf of `X` is coherent too, it induces a homomorphism
 `f^* : K₀(Coh_Z(Y)) →+ K₀(Coh_{Z'}(X))`
-(`TauCeti.FormalScheme.IdealSheafData.cohSupportedK0Pullback`).
+(`TauCeti.FormalScheme.IdealSheafData.cohSupportedK0Pullback`). Both structure sheaves are coherent
+if `X` and `Y` are locally noetherian.
 
 By dévissage, `K₀(Coh_Z(Y))` is the group `K′₀(Z)` of coherent modules on `Z` if `Z` is noetherian.
-Under this identification `f^*` is the inverse image `K′₀(Z) →+ K′₀(f⁻¹ Z)` along the morphism
-`f⁻¹ Z ⟶ Z` induced by `f`, if that is flat too
+If `f⁻¹ Z` is noetherian as well, then under this identification `f^*` is the inverse image
+`K′₀(Z) →+ K′₀(f⁻¹ Z)` along the morphism `f⁻¹ Z ⟶ Z` induced by `f`, which is flat because `f` is
 (`TauCeti.FormalScheme.cohSupportedK0Pullback_cohK0EquivCohSupported`).
 
 As for inverse images of strict complexes (`TauCeti.FormalScheme.IdealSheafData.strictK0Pullback`),
@@ -155,7 +157,8 @@ instance preservesFiniteColimits_cohSupportedPullback (f : X ⟶ Y) (h : 𝒦 �
     comp_preservesFiniteColimits _ _
   ObjectProperty.preservesFiniteColimits_lift _ _ _
 
-/-- **Inverse image of coherent modules with formal support along a flat morphism is exact.** -/
+/-- **Inverse image of coherent modules with formal support along a flat morphism `f : X ⟶ Y` is
+exact**, if the structure sheaf of `Y` is coherent. -/
 instance preservesFiniteLimits_cohSupportedPullback [Y.sheaf.IsCoherentRing] (f : X ⟶ Y) [Flat f]
     (h : 𝒦 ≤ 𝒥.extension f) : PreservesFiniteLimits (cohSupportedPullback f h) :=
   have : PreservesFiniteLimits (𝒥.cohSupported.ι ⋙ Modules.pullback f) :=
@@ -174,8 +177,8 @@ variable [X.sheaf.IsCoherentRing] [Y.sheaf.IsCoherentRing] [Z.sheaf.IsCoherentRi
   [EssentiallySmall.{w''} ℒ.cohSupported.FullSubcategory]
 
 /-- The homomorphism `f^* : K₀(Coh_Z(Y)) →+ K₀(Coh_{Z'}(X))`, `[F] ↦ [f^* F]`, of a flat morphism
-`f : X ⟶ Y`, for closed formal subschemes `Z = V(𝒥)` of `Y` and `Z' = V(𝒦)` of `X` with
-`f⁻¹ Z ⊆ Z'`, that is, `𝒦 ≤ 𝒥 · 𝒪_X`. -/
+`f : X ⟶ Y` of formal schemes with coherent structure sheaves, for closed formal subschemes
+`Z = V(𝒥)` of `Y` and `Z' = V(𝒦)` of `X` with `f⁻¹ Z ⊆ Z'`, that is, `𝒦 ≤ 𝒥 · 𝒪_X`. -/
 noncomputable def cohSupportedK0Pullback (f : X ⟶ Y) [Flat f] (h : 𝒦 ≤ 𝒥.extension f) :
     AbelianK0 𝒥.cohSupported.FullSubcategory →+ AbelianK0 𝒦.cohSupported.FullSubcategory :=
   AbelianK0.map (cohSupportedPullback f h)
@@ -228,8 +231,13 @@ theorem cohSupportedK0Pullback_cohSupportedK0Pullback (g : Z ⟶ X) (f : X ⟶ Y
         (h'.trans ((extension_mono h g).trans_eq (𝒥.extension_comp g f).symm)) x :=
   DFunLike.congr_fun (cohSupportedK0Pullback_comp g f h h') x
 
+/-! #### Enlargement of supports
+
+The next two lemmas are not tagged `simp`: the inclusion of supports does not occur as data in their
+left-hand sides, so `simp` cannot find it.
+-/
+
 /-- Enlarging the supports after an inverse image. -/
-@[simp]
 theorem map_ιOfLE_cohSupportedK0Pullback (f : X ⟶ Y) [Flat f] (h : 𝒦 ≤ 𝒥.extension f)
     (h' : 𝒦' ≤ 𝒦) (x : AbelianK0 𝒥.cohSupported.FullSubcategory) :
     (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h'))
@@ -244,7 +252,6 @@ theorem map_ιOfLE_cohSupportedK0Pullback (f : X ⟶ Y) [Flat f] (h : 𝒦 ≤ �
   exact AbelianK0.of_congr (ObjectProperty.isoMk _ (Iso.refl _))
 
 /-- Enlarging the supports before an inverse image. -/
-@[simp]
 theorem cohSupportedK0Pullback_map_ιOfLE (f : X ⟶ Y) [Flat f] (h : 𝒥' ≤ 𝒥)
     (h' : 𝒦 ≤ 𝒥'.extension f) (x : AbelianK0 𝒥.cohSupported.FullSubcategory) :
     (cohSupportedK0Pullback f h' (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h)) x :
@@ -268,8 +275,8 @@ variable [X.IsLocallyNoetherian] [Y.IsLocallyNoetherian]
   [EssentiallySmall.{w'} 𝒦.cohSupported.FullSubcategory]
   [EssentiallySmall.{w₁} Y.Coh] [EssentiallySmall.{w₂} X.Coh]
 
-/-- Forgetting the supports after an inverse image: the class of `f^* F` in `K′₀(X)` is the inverse
-image of the class of `F` in `K′₀(Y)`. -/
+/-- Forgetting the supports after an inverse image, for locally noetherian `X` and `Y`: the class of
+`f^* F` in `K′₀(X)` is the inverse image of the class of `F` in `K′₀(Y)`. -/
 @[simp]
 theorem map_ιOfLE_isFinitePresentation_cohSupportedK0Pullback (f : X ⟶ Y) [Flat f]
     (h : 𝒦 ≤ 𝒥.extension f) (x : AbelianK0 𝒥.cohSupported.FullSubcategory) :
@@ -303,21 +310,25 @@ variable {W W' : FormalScheme.{u}} [X.sheaf.IsCoherentRing] [Y.sheaf.IsCoherentR
   {𝒦 : X.IdealSheafData} [EssentiallySmall.{w₁} 𝒥.cohSupported.FullSubcategory]
   [EssentiallySmall.{w₂} 𝒦.cohSupported.FullSubcategory]
   (i : W ⟶ Y) (i' : W' ⟶ X) [IsClosedImmersion i] [IsClosedImmersion i']
-  (f : X ⟶ Y) (g : W' ⟶ W) [Flat f] [Flat g]
+  (f : X ⟶ Y) (g : W' ⟶ W) [Flat f]
 
 /-- **Flat inverse image is compatible with dévissage.** Let `i : W ⟶ Y` be a noetherian closed
-formal subscheme, `f : X ⟶ Y` a flat morphism and `i' : W' ⟶ X` the inverse image of `W`, with a
-flat projection `g : W' ⟶ W`. Under the dévissage isomorphisms `K′₀(W) ≃+ K₀(Coh_W(Y))` and
-`K′₀(W') ≃+ K₀(Coh_{W'}(X))`, inverse image along `f` corresponds to inverse image along `g`. -/
+formal subscheme, `f : X ⟶ Y` a flat morphism and `i' : W' ⟶ X` the inverse image of `W`, also
+noetherian, where `X` and `Y` have coherent structure sheaves. Then the projection `g : W' ⟶ W` is
+flat (`TauCeti.FormalScheme.Flat.of_ker_le_extension`), and under the dévissage isomorphisms
+`K′₀(W) ≃+ K₀(Coh_W(Y))` and `K′₀(W') ≃+ K₀(Coh_{W'}(X))`, inverse image along `f` corresponds to
+inverse image along `g`. -/
 theorem cohSupportedK0Pullback_cohK0EquivCohSupported (hg : i' ≫ f = g ≫ i)
     (hW' : ker i' ≤ (ker i).extension f)
     (hi : (ker i).formallySupported = 𝒥.formallySupported)
     (hi' : (ker i').formallySupported = 𝒦.formallySupported) (h : 𝒦 ≤ 𝒥.extension f)
     (x : CohK0 W) :
+    haveI := Flat.of_ker_le_extension hg hW'
     (cohSupportedK0Pullback f h
       (cohK0EquivCohSupported i hi x : AbelianK0 𝒥.cohSupported.FullSubcategory) :
         AbelianK0 𝒦.cohSupported.FullSubcategory) =
       cohK0EquivCohSupported i' hi' (cohK0Pullback g x : CohK0 W') := by
+  have := Flat.of_ker_le_extension hg hW'
   refine DFunLike.congr_fun (AbelianK0.hom_ext (f := (cohSupportedK0Pullback f h).comp
     (cohK0EquivCohSupported (𝒥 := 𝒥) i hi).toAddMonoidHom)
     (g := (cohK0EquivCohSupported (𝒥 := 𝒦) i' hi').toAddMonoidHom.comp
@@ -336,16 +347,19 @@ theorem cohSupportedK0Pullback_cohK0EquivCohSupported (hg : i' ≫ f = g ≫ i)
       (Coh.pullback g).mapIso (asIso ((Coh.pullbackPushforwardAdjunction i).counit.app G)))
 
 /-- The class in `K′₀(W')` of the inverse image along a flat morphism `f : X ⟶ Y` of a coherent
-module formally supported on `W` is the inverse image along `g : W' ⟶ W` of its class in
-`K′₀(W)`. -/
+module formally supported on `W` is the inverse image along `g : W' ⟶ W` of its class in `K′₀(W)`.
+Here `W` and its inverse image `W'` are noetherian, and `X` and `Y` have coherent structure
+sheaves. -/
 theorem cohK0EquivCohSupported_symm_cohSupportedK0Pullback (hg : i' ≫ f = g ≫ i)
     (hW' : ker i' ≤ (ker i).extension f)
     (hi : (ker i).formallySupported = 𝒥.formallySupported)
     (hi' : (ker i').formallySupported = 𝒦.formallySupported) (h : 𝒦 ≤ 𝒥.extension f)
     (x : AbelianK0 𝒥.cohSupported.FullSubcategory) :
+    haveI := Flat.of_ker_le_extension hg hW'
     (cohK0EquivCohSupported i' hi').symm
         (cohSupportedK0Pullback f h x : AbelianK0 𝒦.cohSupported.FullSubcategory) =
       (cohK0Pullback g ((cohK0EquivCohSupported i hi).symm x : CohK0 W) : CohK0 W') := by
+  have := Flat.of_ker_le_extension hg hW'
   rw [AddEquiv.symm_apply_eq, ← cohSupportedK0Pullback_cohK0EquivCohSupported i i' f g hg hW' hi hi'
     h, AddEquiv.apply_symm_apply]
 

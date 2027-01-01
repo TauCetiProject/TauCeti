@@ -39,8 +39,9 @@ group `K′₀(Y)` of coherent modules on `Y`.
 The map is compatible with enlargement of supports: for `Y ⊆ Y'`, enlarging the support of a strict
 complex and then taking its homology class is the same as taking the homology class and then
 regarding `Coh_Y(X)` as a subcategory of `Coh_{Y'}(X)` (`homologyClass_strictK0Enlarge`). It is also
-compatible with inverse image along a flat morphism, in particular with restriction to an open
-formal subscheme (`homologyClass_strictK0Pullback`). Flatness cannot be dropped: inverse image along
+compatible with inverse image along a flat morphism between formal schemes with coherent structure
+sheaves, in particular with restriction to an open formal subscheme
+(`homologyClass_strictK0Pullback`). Flatness cannot be dropped: inverse image along
 `Spec 𝔽_p → Spf ℤ_p` sends the strict complex `p : 𝒪 ⟶ 𝒪`, which has homology class `[𝔽_p]`, to
 `0 : 𝒪 ⟶ 𝒪`, which has homology class `0`, although the inverse image of `𝔽_p` is not zero.
 
@@ -223,8 +224,9 @@ variable {Y : FormalScheme.{u}} [Y.sheaf.IsCoherentRing] {ℒ : Y.IdealSheafData
   [EssentiallySmall.{w₂} ℒ.cohSupported.FullSubcategory]
 
 /-- **The homology class map commutes with flat inverse image.** Let `f : Y ⟶ X` be a flat morphism,
-for instance the inclusion of an open formal subscheme, and let `Z = V(𝒥)` and `Z' = V(ℒ)` be closed
-formal subschemes of `X` and `Y` with `f⁻¹ Z ⊆ Z'`. Then the homology class of `f^* x` in
+for instance the inclusion of an open formal subscheme, where `X` and `Y` have coherent structure
+sheaves, and let `Z = V(𝒥)` and `Z' = V(ℒ)` be closed formal subschemes of `X` and `Y` with
+`f⁻¹ Z ⊆ Z'`. Then the homology class of `f^* x` in
 `K₀(Coh_{Z'}(Y))` is the inverse image of the homology class of `x` in `K₀(Coh_Z(X))`. -/
 theorem homologyClass_strictK0Pullback (f : Y ⟶ X) [Flat f] (h : ℒ ≤ 𝒥.extension f)
     (x : StrictK0 𝒥) :
@@ -238,17 +240,19 @@ theorem homologyClass_strictK0Pullback (f : Y ⟶ X) [Flat f] (h : ℒ ≤ 𝒥.
 
 /-- **The homology class map `K₀^W(X) →+ K′₀(W)` commutes with flat inverse image.** Let
 `i : W ⟶ X` be a noetherian closed formal subscheme, `f : Y ⟶ X` a flat morphism and `i' : W' ⟶ Y`
-the inverse image of `W`, with a flat projection `g : W' ⟶ W`. If the homology classes of `x` and
-of `f^* x` are regarded as classes in `K′₀(W)` and `K′₀(W')` by dévissage, then that of `f^* x` is
-the inverse image along `g` of that of `x`. -/
+the inverse image of `W`, also noetherian, where `X` and `Y` have coherent structure sheaves. Then
+the projection `g : W' ⟶ W` is flat (`TauCeti.FormalScheme.Flat.of_ker_le_extension`). If the
+homology classes of `x` and of `f^* x` are regarded as classes in `K′₀(W)` and `K′₀(W')` by
+dévissage, then that of `f^* x` is the inverse image along `g` of that of `x`. -/
 theorem cohK0EquivCohSupported_symm_homologyClass_strictK0Pullback {W W' : FormalScheme.{u}}
     [W.IsLocallyNoetherian] [CompactSpace W] [W'.IsLocallyNoetherian] [CompactSpace W']
     [EssentiallySmall.{w₃} W.Coh] [EssentiallySmall.{w₄} W'.Coh] (i : W ⟶ X) (i' : W' ⟶ Y)
-    [IsClosedImmersion i] [IsClosedImmersion i'] (f : Y ⟶ X) (g : W' ⟶ W) [Flat f] [Flat g]
+    [IsClosedImmersion i] [IsClosedImmersion i'] (f : Y ⟶ X) (g : W' ⟶ W) [Flat f]
     (hg : i' ≫ f = g ≫ i) (hW' : ker i' ≤ (ker i).extension f)
     (hi : (ker i).formallySupported = 𝒥.formallySupported)
     (hi' : (ker i').formallySupported = ℒ.formallySupported) (h : ℒ ≤ 𝒥.extension f)
     (x : StrictK0 𝒥) :
+    haveI := Flat.of_ker_le_extension hg hW'
     (cohK0EquivCohSupported i' hi').symm
         (homologyClass.{w₁, w₂} ℒ (strictK0Pullback f h x)) =
       (cohK0Pullback g ((cohK0EquivCohSupported i hi).symm
