@@ -11,7 +11,10 @@ public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 import TauCeti.Analysis.Normed.Module.Dual.LocalReflexivity
 import TauCeti.Analysis.Normed.Operator.HomogeneousBound
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
+import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Function.SimpleFunc.Lp
+import TauCeti.MeasureTheory.Integral.Bochner.SimpleFunc
 
 /-!
 # The bidual norm of a finite coefficient space
@@ -42,6 +45,13 @@ the finite coefficient space over `X⋆⋆`, and its canonical embedding is the 
 canonical embedding of `X`
 (`TauCeti.BiorthogonalAt.finiteDualEquiv_dualPi_inclusionInDoubleDual`).
 
+For biorthogonal systems, a coefficient bound on `Y` gives the transposed bound on `Y⋆`
+using only the canonical image of `Y` for testing. Here the measure need only be semifinite
+at the exponent `∞`. The simple-function argument adapts
+`TauCeti.BiorthogonalAt.jointSumNorm_le_enorm_truncation_mul` and the canonical norming
+subspace argument of
+`MeasureTheory.AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_simpleFunc_le`.
+
 ## Main results
 
 * `TauCeti.enorm_sum_bidual_apply_le_jointDualNorm_mul_jointSumNorm`: Hölder's inequality for
@@ -71,7 +81,7 @@ pairing of `g` with the coefficient sum of `z` (`TauCeti.sum_apply_integral_smul
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
-  Springer, 2017, Proposition 6.3.4 and its proof, pp. 29–33.
+  Springer, 2017, Proposition 6.3.4 and its proof, pp. 29–33, and §7.4, pp. 109–113.
 -/
 
 public section
@@ -175,6 +185,99 @@ theorem jointSumNorm_eq_iSup_jointDualNorm_le_one [Fact (1 ≤ p)] [SigmaFinite 
           enorm_sum_bidual_apply_le_jointDualNorm_mul_jointSumNorm ha
             (ne_top_of_le_ne_top ENNReal.one_ne_top hf) z
       _ ≤ jointSumNorm a p μ z := mul_le_of_le_one_left' hf
+
+section Norming
+
+open NormedSpace
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+
+/-- For a contractive pairing, the joint dual norm of the image of a tuple under `J`
+is at most that of its canonical image in the bidual. -/
+theorem _root_.ContinuousLinearMap.jointDualNorm_comp_le_of_opNorm_le_one
+    (J : Y →L[𝕜] StrongDual 𝕜 X)
+    (hJ : ‖J‖ ≤ 1) (y : ι → Y) :
+    jointDualNorm a p μ (J ∘ y) ≤
+      jointDualNorm a p μ (fun i ↦ inclusionInDoubleDual 𝕜 Y (y i)) := by
+  refine jointDualNorm_le_iff.2 fun x hx ↦ ?_
+  have hle : jointSumNorm a p μ (J.flip ∘ x) ≤ 1 := by
+    refine le_trans ?_ hx
+    simp only [jointSumNorm_def, Function.comp_apply, ← map_smul, ← map_sum]
+    refine J.flip.eLpNorm_comp_le.trans (mul_le_of_le_one_left' ?_)
+    rw [ContinuousLinearMap.opENorm_flip, ← ofReal_norm]
+    exact ENNReal.ofReal_le_one.2 hJ
+  simpa only [Function.comp_apply, dual_def, ContinuousLinearMap.flip_apply] using
+    enorm_sum_apply_le_jointDualNorm (f := fun i ↦ inclusionInDoubleDual 𝕜 Y (y i)) hle
+
+variable [Fact (1 ≤ p)] {b : ι → Ω → 𝕜}
+
+/-- To bound a coefficient sum it suffices to bound its pairings with tuples in a
+norming subspace by the joint dual norm times the proposed bound. At `p = ∞` the
+measure is assumed semifinite. -/
+theorem jointSumNorm_le_of_forall_enorm_sum_apply_le (ha : ∀ i, MemLp (a i) p μ)
+    (hμ : p ≠ ∞ ∨ ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ u ⊆ s, MeasurableSet u ∧ μ u ≠ 0 ∧ μ u < ∞)
+    {V : Submodule 𝕜 (StrongDual 𝕜 X)}
+    (hV : ∀ x : X, ∀ r < ‖x‖, ∃ y ∈ V, ‖y‖ ≤ 1 ∧ r < ‖y x‖) {x : ι → X} {C : ℝ≥0∞}
+    (hC : ∀ y : ι → StrongDual 𝕜 X, (∀ i, y i ∈ V) → ‖∑ i, y i (x i)‖ₑ ≤
+      C * jointDualNorm a p μ y) :
+    jointSumNorm a p μ x ≤ C := by
+  have hx := memLp_sum_smul_const ha x
+  rw [jointSumNorm_def]
+  have key (g : SimpleFunc Ω (StrongDual 𝕜 X)) (hgV : ∀ ω, g ω ∈ V) (hg : Integrable g μ) :
+      ‖∫ ω, g ω (∑ i, a i ω • x i) ∂μ‖ₑ ≤ C * eLpNorm g p.conjExponent μ := by
+    have hg' := SimpleFunc.memLp_of_integrable hg p.conjExponent
+    rw [← sum_integral_smul_apply ha hg']
+    exact (hC _ fun i ↦ g.integral_smul_mem (.of_forall hgV) (a i)).trans
+      (mul_le_mul' le_rfl (jointDualNorm_le_eLpNorm ha hg' fun _ ↦ rfl))
+  rcases eq_or_ne p ∞ with rfl | hp
+  · have h1 : (∞ : ℝ≥0∞).conjExponent = 1 := ENNReal.HolderConjugate.conjExponent_eq
+    simp only [h1] at key
+    exact hx.aestronglyMeasurable
+      |>.eLpNorm_top_le_of_forall_enorm_integral_apply_le_of_semifinite
+        (hμ.resolve_left (not_not.2 rfl)) hV key
+  · exact hx.eLpNorm_le_of_forall_enorm_integral_apply_le_of_ne_top hV hp key
+
+/-- A bound for the conjugated tests on `Y` implies the transposed bound on `Y⋆` using
+only the canonical copy of `Y` for testing. No completeness or reflexivity is needed.
+At `p = ∞` the measure is assumed semifinite. -/
+theorem BiorthogonalAt.jointSumNorm_le_mul_jointDualNorm_of_forall
+    (h : BiorthogonalAt a b p μ)
+    (hμ : p ≠ ∞ ∨ ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ u ⊆ s, MeasurableSet u ∧ μ u ≠ 0 ∧ μ u < ∞)
+    {K : ℝ≥0∞}
+    (hK : ∀ y : ι → Y, jointSumNorm (fun i ω ↦ conj (b i ω)) p.conjExponent μ y ≤
+      K * jointDualNorm a p μ (fun i ↦ inclusionInDoubleDual 𝕜 Y (y i)))
+    (z : ι → StrongDual 𝕜 Y) :
+    jointSumNorm a p μ z ≤ K * jointDualNorm (fun i ω ↦ conj (b i ω)) p.conjExponent μ z := by
+  refine jointSumNorm_le_of_forall_enorm_sum_apply_le h.memLp_left hμ
+    (V := LinearMap.range (inclusionInDoubleDual 𝕜 Y).toLinearMap)
+    (fun φ r hr ↦ ?_) fun f hf ↦ ?_
+  · obtain ⟨y, hy, hry⟩ := φ.exists_lt_apply_of_lt_opNorm hr
+    exact ⟨inclusionInDoubleDual 𝕜 Y y, ⟨y, rfl⟩, (double_dual_bound 𝕜 Y y).trans hy.le,
+      by simpa only [dual_def] using hry⟩
+  choose y hy using fun i ↦ LinearMap.mem_range.1 (hf i)
+  have he : f = fun i ↦ inclusionInDoubleDual 𝕜 Y (y i) := funext fun i ↦ (hy i).symm
+  rw [he, mul_comm K, mul_assoc]
+  simp only [dual_def]
+  exact (enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm (h.jointDualNorm_conj_ne_top z)
+    (jointSumNorm_ne_top (fun i ↦ (h.memLp_right i).star) y)).trans (mul_le_mul' le_rfl (hK y))
+
+/-- If evaluation embeds `X` isometrically into `Y⋆`, a coefficient bound on `Y` controls
+the dual test restricted to the image of `J`. At `p = ∞` the measure is assumed semifinite. -/
+theorem BiorthogonalAt.jointSumNorm_le_mul_jointDualNorm_of_norming
+    (h : BiorthogonalAt a b p μ)
+    (hμ : p ≠ ∞ ∨ ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ u ⊆ s, MeasurableSet u ∧ μ u ≠ 0 ∧ μ u < ∞)
+    (J : Y →L[𝕜] StrongDual 𝕜 X) (hJ : Isometry J.flip) {K : ℝ≥0∞}
+    (hK : ∀ y : ι → Y, jointSumNorm (fun i ω ↦ conj (b i ω)) p.conjExponent μ y ≤
+      K * jointDualNorm a p μ (fun i ↦ inclusionInDoubleDual 𝕜 Y (y i))) (x : ι → X) :
+    jointSumNorm a p μ x ≤ K * jointDualNorm (fun i ω ↦ conj (b i ω)) p.conjExponent μ
+      (J.flip ∘ x) := by
+  have he : jointSumNorm a p μ (J.flip ∘ x) = jointSumNorm a p μ x := by
+    simp only [jointSumNorm_def, Function.comp_apply, ← map_smul, ← map_sum]
+    exact hJ.eLpNorm_comp_of_map_zero (map_zero _) _ _ _
+  rw [← he]
+  exact h.jointSumNorm_le_mul_jointDualNorm_of_forall hμ hK _
+
+end Norming
 
 section BidualCoordinates
 
