@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Rank
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion.Basic
 import TauCeti.GroupTheory.Index.NSmul
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Extension
 
 /-!
@@ -120,7 +121,7 @@ theorem nonempty_continuousMulEquiv_pi_padicInt_of_isOpen {U : Subgroup B}
     have hUΦ := hfg.isOpen_proPFrattini p
     rw [proPFrattini_eq_range_powMonoidHom hp.out] at hUΦ ⊢
     refine Subgroup.isOpen_mono (H₁ := (powMonoidHom p : U →* U).range.map U.subtype) ?_
-      (hUo.isOpenMap_subtypeVal _ hUΦ)
+      (Subgroup.isOpen_map_subtype hUo hUΦ)
     rintro _ ⟨_, ⟨u, rfl⟩, rfl⟩
     exact ⟨u, rfl⟩
   -- `[B : Bᵖ] = [U : Uᵖ]`, as the `p`-torsion of `B` and of `U` is trivial.
