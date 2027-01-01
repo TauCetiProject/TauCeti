@@ -79,8 +79,23 @@ namespace DiscreteDual
 noncomputable instance : AddCommGroup (DiscreteDual R Q) :=
   inferInstanceAs (AddCommGroup (Module.Dual R Q))
 
-noncomputable instance : Module R (DiscreteDual R Q) :=
-  inferInstanceAs (Module R (Module.Dual R Q))
+/-- Scalars acting on `R` and commuting with it act on `Q*` through the values of functionals. In
+particular `Q*` is a module over `R`, and over every commutative ring over which `R` is an
+algebra. -/
+noncomputable instance {A : Type*} [Semiring A] [Module A R] [SMulCommClass R A R] :
+    Module A (DiscreteDual R Q) :=
+  inferInstanceAs (Module A (Module.Dual R Q))
+
+/-- The actions of `R` and of `A` on `Q*` commute, so `A` acts on `R`-linear maps into `Q*`. -/
+instance {A : Type*} [Semiring A] [Module A R] [SMulCommClass R A R] :
+    SMulCommClass R A (DiscreteDual R Q) :=
+  inferInstanceAs (SMulCommClass R A (Module.Dual R Q))
+
+instance {A : Type*} [Semiring A] [Module A R] [SMulCommClass R A R] :
+    IsScalarTower A R (DiscreteDual R Q) :=
+  have := SMulCommClass.symm R A R
+  have := IsScalarTower.of_commMonoid A R
+  inferInstanceAs (IsScalarTower A R (Module.Dual R Q))
 
 instance : FunLike (DiscreteDual R Q) Q R :=
   inferInstanceAs (FunLike (Module.Dual R Q) Q R)
@@ -123,7 +138,8 @@ instance : IsNegApply (DiscreteDual R Q) where
 
 instance : IsSubApply (DiscreteDual R Q) where
 
-instance : IsSMulApply R (DiscreteDual R Q) where
+instance {A : Type*} [Semiring A] [Module A R] [SMulCommClass R A R] :
+    IsSMulApply A (DiscreteDual R Q) where
 
 /-- The topology of `DiscreteDual R Q` is induced by evaluation from the product topology on
 `Q → R`, with `R` discrete. -/
