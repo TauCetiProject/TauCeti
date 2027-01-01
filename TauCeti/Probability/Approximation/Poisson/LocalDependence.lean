@@ -52,6 +52,10 @@ The number of occurrences `TauCeti.Probability.occurrences` and the intensity
   Arratia, Goldstein and Gordon, with `b₃ = 0`.
 * `TauCeti.Probability.tvDist_poissonBinomialMeasure_le`: the bound of Barbour and Hall for
   independent indicators, `2 (1 - e^(-λ)) / λ · ∑ pᵢ²`.
+* `TauCeti.Probability.two_mul_one_sub_exp_neg_div_mul_sum_sq_lt`: unless every `pᵢ` is `0`, this is
+  smaller than the bound of Le Cam, `2 ∑ pᵢ²`.
+* `TauCeti.Probability.tvDist_binomial_poissonMeasure_mul_le`: the bound of Barbour and Hall for
+  binomial laws, `2 p (1 - e^(-n p))`.
 
 ## Implementation notes
 
@@ -420,5 +424,36 @@ theorem tvDist_poissonBinomialMeasure_le (p : ι → unitInterval) :
     (fun i ↦ Finset.mem_singleton_self i) hind
   rw [hlaw, hint] at key
   simpa [hp, sq] using key
+
+/-- **The bound of Barbour and Hall is smaller than the bound of Le Cam**
+(`TauCeti.Probability.tvDist_poissonBinomialMeasure_le_two_mul_sum_sq`), unless every success
+probability is `0`. -/
+theorem two_mul_one_sub_exp_neg_div_mul_sum_sq_lt {p : ι → unitInterval} {i : ι} (hi : p i ≠ 0) :
+    2 * ((1 - Real.exp (-((∑ i, unitInterval.toNNReal (p i) : ℝ≥0) : ℝ))) /
+        ((∑ i, unitInterval.toNNReal (p i) : ℝ≥0) : ℝ)) * ∑ i, (p i : ℝ) ^ 2 <
+      2 * ∑ i, (p i : ℝ) ^ 2 := by
+  have hpos : 0 < (p i : ℝ) := unitInterval.pos_iff_ne_zero.2 hi
+  have hsq : 0 < ∑ i, (p i : ℝ) ^ 2 :=
+    Finset.sum_pos' (fun _ _ ↦ by positivity) ⟨i, Finset.mem_univ i, by positivity⟩
+  have hlam : 0 < ((∑ i, unitInterval.toNNReal (p i) : ℝ≥0) : ℝ) := by
+    simp only [NNReal.coe_sum, unitInterval.coe_toNNReal]
+    exact Finset.sum_pos' (fun j _ ↦ unitInterval.nonneg (p j)) ⟨i, Finset.mem_univ i, hpos⟩
+  have hfac := (div_lt_one hlam).2 <| sub_lt_comm.1 <| Real.one_sub_lt_exp_neg hlam.ne'
+  nlinarith
+
+/-- **The bound of Barbour and Hall for binomial laws.** The total variation distance between
+`Bin(n, p)` and the Poisson law with the same mean `n p` is at most `2 p (1 - e^(-n p))`. -/
+theorem tvDist_binomial_poissonMeasure_mul_le (n : ℕ) (p : unitInterval) :
+    tvDist (binomial n p) (poissonMeasure (n * unitInterval.toNNReal p)) ≤
+      2 * (p * (1 - Real.exp (-(n * (p : ℝ))))) := by
+  have h := tvDist_poissonBinomialMeasure_le fun _ : Fin n ↦ p
+  simp only [poissonBinomialMeasure_const, Fintype.card_fin, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul, NNReal.coe_mul, NNReal.coe_natCast, unitInterval.coe_toNNReal] at h
+  refine h.trans_eq ?_
+  rcases eq_or_ne (n * (p : ℝ)) 0 with h0 | h0
+  · simp [h0]
+  · have hn := left_ne_zero_of_mul h0
+    have hp := right_ne_zero_of_mul h0
+    field_simp
 
 end TauCeti.Probability

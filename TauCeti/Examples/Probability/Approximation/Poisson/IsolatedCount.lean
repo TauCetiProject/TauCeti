@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Approximation.Poisson.IsolatedCount
-import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Examples.Probability.Approximation.Poisson.TwoPoint
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
-import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.LogTime
 import TauCeti.Probability.Distributions.Poisson.Basic
 
@@ -91,22 +90,12 @@ mean `1`. -/
 theorem tvDist_isolatedCount_of_card_eq_two_of_coe_eq_half (hV : Fintype.card V = 2)
     (hp : (p : ℝ) = 1 / 2) :
     tvDist (G(V, p).map isolatedCount) (poissonMeasure 1) = 2 - 3 * Real.exp (-1) := by
-  have he := Real.exp_pos (-1)
-  have he' := Real.exp_neg_one_lt_half
-  rw [map_isolatedCount_of_card_eq_two p hV,
-    tvDist_eq_measureReal_univ_add_sub_two_mul_tsum_min,
-    tsum_eq_sum (s := {0, 2}) fun k hk ↦ ?_]
-  · rw [Finset.sum_pair (by norm_num), bernoulliMeasure_real_apply_singleton_right _ two_ne_zero,
-      bernoulliMeasure_real_apply_singleton_left _ two_ne_zero]
-    simp only [probReal_univ, poissonMeasure_real_singleton, coe_symm_eq, hp, NNReal.coe_one]
-    norm_num [Nat.factorial]
-    rw [min_eq_right (by linarith), min_eq_right (by linarith)]
-    ring
-  · have h0 : (bernoulliMeasure (2 : ℕ) 0 (σ p)).real {k} = 0 := by
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
-      exact bernoulliMeasure_real_apply_of_notMem_of_notMem _ (.singleton k)
-        (by simpa using Ne.symm hk.2) (by simpa using Ne.symm hk.1)
-    rw [h0, min_eq_left measureReal_nonneg]
+  rw [map_isolatedCount_of_card_eq_two p hV]
+  refine tvDist_poissonMeasure_one_of_real_singleton_eq_half ?_ ?_
+  · rw [bernoulliMeasure_real_apply_singleton_right _ two_ne_zero]
+    simp [hp]
+  · rw [bernoulliMeasure_real_apply_singleton_left _ two_ne_zero, coe_symm_eq, hp]
+    norm_num
 
 /-- **Complete graphs.** For `p = 1` and at least two vertices, there is no isolated vertex and
 the mean of the count is `0`, so its law is the Poisson law with this mean. -/
