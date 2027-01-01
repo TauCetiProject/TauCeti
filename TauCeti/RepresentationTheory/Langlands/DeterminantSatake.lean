@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.FiniteAdele
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 
 import TauCeti.Algebra.Polynomial.Roots
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.NumberTheory.NumberField.FinitePlace.AbsNorm
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
@@ -205,7 +206,7 @@ theorem hasSatakeParameterAt_detRepresentation_fin_one_iff {t : GL (Fin 1) ℂ} 
     (μ.detRepresentation (Fin 1)).HasSatakeParameterAt v t ↔
       μ.conductorExponent v = 0 ∧ GeneralLinearGroup.det t = μ (primeIdeleClass K v) := by
   have ht : t = GeneralLinearGroup.diagonal fun _ ↦ GeneralLinearGroup.det t :=
-    Units.ext (by ext i j; simp [Subsingleton.elim i 0, Subsingleton.elim j 0])
+    (GeneralLinearGroup.eq_scalar_det t).trans (diagGL_const _).symm
   rw [ht, hasSatakeParameterAt_detRepresentation_diagonal_iff]
   simp [Units.ext_iff]
 

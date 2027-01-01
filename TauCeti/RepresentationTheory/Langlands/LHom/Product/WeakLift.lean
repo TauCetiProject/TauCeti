@@ -18,9 +18,9 @@ L-homomorphism from the L-group of `∏ i, GL_{n i}` to the L-group of `GL_m` ov
 part `(t, w) ↦ β(t, w)`. A representation `P` of `GL_m(𝔸ᶠ)` is a *weak lift* of a family of
 representations `π i` of `GL_{n i}(𝔸ᶠ)` along `β` if, at almost all places `v`, every `π i` has a
 Satake parameter `t i` and `P` has the Satake parameter `β(t, w)` for every Frobenius element `w` at
-`v`. This is the definition of `TauCeti.Langlands.LHom.IsWeakLift` for the group `∏ i, GL_{n i}` and
-the external tensor product of the `π i`, whose Satake parameter at `v` is the tuple of the `t i`.
-The sets `Φ v` of Frobenius elements are parameters, with the conventions explained there. In
+`v`. This is the analogue of `TauCeti.Langlands.LHom.IsWeakLift` for the group `∏ i, GL_{n i}`.
+Informally, the tuple of the `t i` is the Satake parameter at `v` of the external tensor product of
+the `π i`, which is not formalized here. The sets `Φ v` of Frobenius elements are parameters, with the conventions explained there. In
 particular the definition is meant for sets `Φ v` that are nonempty at almost all places.
 
 If `β` is the direct sum, then `P` has at almost all places the Satake parameters of the isobaric
