@@ -32,6 +32,7 @@ those of `(z - w)ⁿ`.
 
 * `TauCeti.FormalCoordinate.val_linearCoeff_recenter`: its linear coefficient is `φ'`.
 * `TauCeti.FormalCoordinate.map_constantCoeff_recenter`: its value at `w = 0` is `φ`.
+* `TauCeti.FormalCoordinate.map_recenter`: recentring commutes with base change.
 * `TauCeti.FormalCoordinate.recenter_homothety`: homotheties are their own recentred coordinates.
 * `TauCeti.FormalCoordinate.recenter_mul`: the chain rule for recentred coordinates.
 * `TauCeti.FormalCoordinate.toPowerSeries_recenter_eq_X_mul`: the recentred coordinate in terms of
@@ -88,6 +89,18 @@ theorem map_constantCoeff_recenter (φ : FormalCoordinate R) :
   rw [toPowerSeries_map, coeff_map, toPowerSeries_recenter, coeff_diagonalTaylor_map_C_sub_C,
     map_sub, ← coeff_zero_eq_constantCoeff_apply, coeff_hasseDeriv]
   split_ifs with hj <;> simp [hj]
+
+/-- Recentring commutes with base change of the coefficients. -/
+@[simp]
+theorem map_recenter {S : Type*} [CommRing S] (f : R →+* S) (φ : FormalCoordinate R) :
+    FormalCoordinate.map (PowerSeries.map f) φ.recenter = (FormalCoordinate.map f φ).recenter := by
+  have hC : PowerSeries.map (PowerSeries.map f) (PowerSeries.map C φ.toPowerSeries) =
+      PowerSeries.map C (PowerSeries.map f φ.toPowerSeries) := by
+    ext1 k
+    simp
+  refine FormalCoordinate.ext ?_
+  rw [toPowerSeries_map, toPowerSeries_recenter, toPowerSeries_recenter, map_diagonalTaylor,
+    map_sub, map_C, toPowerSeries_map, hC]
 
 /-- A homothety is linear, so the recentred coordinate is the same homothety. -/
 @[simp]

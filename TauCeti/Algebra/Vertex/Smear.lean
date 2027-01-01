@@ -32,6 +32,7 @@ Fields form a module over the Laurent series, and `B{f}` is the zeroth mode of t
 
 * `VertexOperator.smear_single`, `VertexOperator.smear_smul`, `VertexOperator.smear_idField`: the
   values on monomials, on the products `g(z) B(z)` and on the identity field.
+* `VertexOperator.smear_derivative`: integration by parts, `(∂B){f} = -B{f'}`.
 * `VertexOperator.smear_apply_eq_sum_Ico`: on a vector, `B{f}` is a finite sum of modes.
 * `VertexOperator.eq_smear_apply`: smearing is determined by its values on the monomials.
 * `VertexOperator.nthProduct_smul_right`: the product `A₍ₙ₎ B` is linear over Laurent series in `B`.
@@ -115,6 +116,21 @@ theorem eq_smear_apply {T : R⸨X⸩ →ₗ[R] V} {N : ℤ} (hT : ∀ f ∈ latt
     (g := (smear.flip B).flip v) (fun f hf ↦ ?_) fun n ↦ by simp [h]) f
   exact (hT f (lattice_antitone (le_max_right _ _) hf)).trans
     (smear_apply_eq_zero (lattice_antitone (le_max_left _ _) hf) hM).symm
+
+/-- **Integration by parts:** smearing the derivative of a field by `f` is smearing the field by
+`-f'`. -/
+@[simp]
+theorem smear_derivative (f : R⸨X⸩) (B : VertexOperator R V) :
+    smear f (derivative B) = -smear (_root_.LaurentSeries.derivative R f) B := by
+  ext v
+  obtain ⟨N, hN⟩ := B.exists_forall_ncoeff_apply_eq_zero v
+  refine (eq_smear_apply (N := N + 1)
+    (T := -((smear.flip B).flip v).comp (_root_.LaurentSeries.derivative R)) (fun f hf ↦ ?_)
+    (fun n ↦ ?_) f).symm
+  · have hf' := derivative_mem_lattice hf
+    rw [add_sub_cancel_right] at hf'
+    simp [-_root_.LaurentSeries.derivative_apply, smear_apply_eq_zero hf' hN]
+  · simp [Int.cast_smul_eq_zsmul]
 
 /-- Smearing by a power series involves the modes of nonnegative index only. -/
 theorem smear_coe_apply_eq_sum_range (g : R⟦X⟧) {N : ℕ} {B : VertexOperator R V} {v : V}

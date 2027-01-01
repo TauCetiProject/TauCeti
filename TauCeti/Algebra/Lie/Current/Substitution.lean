@@ -19,7 +19,8 @@ substituting `φ` in the scalar series. This is a continuous Lie automorphism, p
 submodule, and preserves the residue cocycle of every invariant symmetric form. Thus the cocycle
 defining an affine central extension is independent of the formal parameter, and twisting a
 projective action of the currents by a coordinate change keeps its commutator relations
-(`TauCeti.CurrentAlgebra.comp_substLieEquiv_mul_sub_mul`).
+(`TauCeti.CurrentAlgebra.comp_substLieEquiv_mul_sub_mul_eq_add_smul`,
+`TauCeti.CurrentAlgebra.comp_substLieEquiv_mul_sub_mul`).
 
 The construction uses Mathlib's `LieAlgebra.ExtendScalars.map` and the Laurent-series
 substitution equivalence. Coordinates multiply by composition of parameters, so the
@@ -141,6 +142,24 @@ theorem residuePairing_substLieEquiv (φ : FormalCoordinate R) (Φ : LinearMap.B
     | add v w hv hw => simp only [map_add, hv, hw]
   | add u w hu hw => simp only [map_add, LinearMap.add_apply, hu, hw]
 
+/-- Let `σ` be a linear map from the currents to a ring whose commutators are given by the bracket
+and the residue pairing of `Φ` times an element `Z`. Then its twist by a change of coordinate has
+the same property, with the same `Z`, since the residue pairing is invariant. The ring need not be
+associative. -/
+theorem comp_substLieEquiv_mul_sub_mul_eq_add_smul (φ : FormalCoordinate R) {A : Type*}
+    [NonUnitalNonAssocRing A] [Module R A] {σ : currentAlgebra R L →ₗ[R] A}
+    {Φ : LinearMap.BilinForm R L} {Z : A}
+    (hσ : ∀ u v, σ u * σ v - σ v * σ u = σ ⁅u, v⁆ + residuePairing R L Φ u v • Z)
+    (u v : currentAlgebra R L) :
+    (σ ∘ₗ (substLieEquiv (L := L) φ).toLinearMap) u *
+        (σ ∘ₗ (substLieEquiv (L := L) φ).toLinearMap) v -
+      (σ ∘ₗ (substLieEquiv (L := L) φ).toLinearMap) v *
+        (σ ∘ₗ (substLieEquiv (L := L) φ).toLinearMap) u =
+      (σ ∘ₗ (substLieEquiv (L := L) φ).toLinearMap) ⁅u, v⁆ + residuePairing R L Φ u v • Z := by
+  have h := hσ (substLieEquiv φ u) (substLieEquiv φ v)
+  rw [residuePairing_substLieEquiv, ← LieEquiv.map_lie] at h
+  simpa using h
+
 /-- Let `σ` be a linear map from the currents to an associative algebra which satisfies the
 commutator relations of the affine Lie algebra of `Φ` at the central value `a`. Then its twist by a
 change of coordinate satisfies the same relations, since the residue pairing is invariant. -/
@@ -155,9 +174,10 @@ theorem comp_substLieEquiv_mul_sub_mul (φ : FormalCoordinate R) {A : Type*} [Ri
         (σ ∘ₗ (substLieEquiv (L := L) φ).toLinearMap) u =
       (σ ∘ₗ (substLieEquiv (L := L) φ).toLinearMap) ⁅u, v⁆ +
         algebraMap R A (a * residuePairing R L Φ u v) := by
-  have h := hσ (substLieEquiv φ u) (substLieEquiv φ v)
-  rw [residuePairing_substLieEquiv, ← LieEquiv.map_lie] at h
-  simpa using h
+  have hZ (r : R) : algebraMap R A (a * r) = r • algebraMap R A a := by
+    rw [mul_comm, map_mul, ← Algebra.smul_def]
+  simp only [hZ] at hσ ⊢
+  exact comp_substLieEquiv_mul_sub_mul_eq_add_smul φ hσ u v
 
 /-- The `R⸨X⸩`-bilinear extension of a form on `L` commutes with substitution. -/
 @[simp]

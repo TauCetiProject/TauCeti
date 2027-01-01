@@ -8,10 +8,12 @@ module
 public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.AdicCompletion.Topology
 public import Mathlib.RingTheory.PowerSeries.Evaluation
+public import TauCeti.RingTheory.PowerSeries.Diagonal
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
 public import TauCeti.RingTheory.PowerSeries.Taylor
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 public import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
+import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.PiTopology
 
 /-!
@@ -35,7 +37,8 @@ topology on `B`. Its coefficients are finite binomial sums modulo each power of 
 For `B = R⟦w⟧` and `c = w` this is the substitution `F(w, z) ↦ F(w, w + t)`
 (`PowerSeries.diagonalTaylor`). It sends `f(z)` to its Taylor expansion
 `f(w + t) = ∑ⱼ (Δʲ f)(w) tʲ`, whose coefficients are the Hasse derivatives of `f`
-(`PowerSeries.coeff_diagonalTaylor_map_C`).
+(`PowerSeries.coeff_diagonalTaylor_map_C`). The constant term in `t` is the restriction `F(w, w)` to
+the diagonal (`PowerSeries.constantCoeff_diagonalTaylor`).
 -/
 
 public section
@@ -391,12 +394,22 @@ theorem coeff_diagonalTaylor_map_C (f : R⟦X⟧) (j : ℕ) :
   · rw [coeff_mul_X_pow', coeff_map, ← map_natCast C, ← map_mul, coeff_C]
     split_ifs <;> first | rfl | omega
 
-/-- The constant coefficient of `f(w + t)` is the value `f(w)` on the diagonal. -/
+/-- The constant coefficient of `F(w, w + t)` is the restriction `F(w, w)` to the diagonal. -/
 @[simp]
-theorem constantCoeff_diagonalTaylor_map_C (f : R⟦X⟧) :
-    constantCoeff (diagonalTaylor (map (C : R →+* R⟦X⟧) f)) = f := by
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_diagonalTaylor_map_C, hasseDeriv_zero,
-    LinearMap.id_apply]
+theorem constantCoeff_diagonalTaylor (F : R⟦X⟧⟦X⟧) :
+    constantCoeff (diagonalTaylor F) = restrictDiagonal F := by
+  have h : (constantCoeff (R := R⟦X⟧)).comp diagonalTaylor.toRingHom = restrictDiagonal :=
+    ringHom_ext_of_mem (I := Ideal.span {(X : R⟦X⟧)}) (by ext1 f; simp)
+      (by simp) (by simp)
+  simpa using congr($h F)
+
+/-- **Naturality.** The diagonal Taylor expansion commutes with base change of the coefficients. -/
+theorem map_diagonalTaylor {S : Type*} [CommRing S] (f : R →+* S) (F : R⟦X⟧⟦X⟧) :
+    map (map f) (diagonalTaylor F) = diagonalTaylor (map (map f) F) := by
+  have hf : Ideal.span {(X : R⟦X⟧)} ^ 1 ≤ (Ideal.span {(X : S⟦X⟧)}).comap (map f) := by
+    simp
+  rw [diagonalTaylor_apply, diagonalTaylor_apply, map_adicTaylorAlgHom _ hf]
+  simp only [map_X]
 
 end Diagonal
 

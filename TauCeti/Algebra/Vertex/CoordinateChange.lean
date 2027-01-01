@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Vertex.Smear
-public import TauCeti.RingTheory.LaurentSeries.Substitution.Coordinate
+public import TauCeti.RingTheory.LaurentSeries.Substitution.Form
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Lattice
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Recenter
 public import TauCeti.RingTheory.PowerSeries.Swap
@@ -47,6 +47,8 @@ expanded in `|w| > |z|`. For functions `F` of `w` alone `ρₙ(F)` is the smeare
   Laurent series and functoriality.
 * `VertexOperator.coordinateChange_derivative_smul_idField`: `φ*(φ' id) = id`.
 * `VertexOperator.nthProduct_coordinateChange`: the products of transformed fields.
+* `VertexOperator.nthProduct_coordinateChange_of_forall_lt`: the highest nonzero product is only
+  multiplied by a power of `φ'`.
 
 ## References
 
@@ -461,6 +463,19 @@ theorem nthProduct_coordinateChange (φ : FormalCoordinate R) {A B : VertexOpera
   refine sum_congr rfl fun j _ ↦ ?_
   rw [ncoeff_coordinateChange, smear_smul, nthProduct_smul_right, smear_smul, mul_comm,
     coe_coeff_recenter hφ]
+
+/-- **The highest product of transformed fields.** If `A₍ₘ₎ B = 0` for all `m > n`, then
+`(φ*A)₍ₙ₎ (φ*B) = φ*((φ')ⁿ A₍ₙ₎ B)`. -/
+theorem nthProduct_coordinateChange_of_forall_lt (φ : FormalCoordinate R)
+    {A B : VertexOperator R V} {n : ℤ} (h : ∀ m, n < m → nthProduct m A B = 0) :
+    nthProduct n (coordinateChange φ A) (coordinateChange φ B) =
+      coordinateChange φ (((φ.derivativeUnit ^ n : R⸨X⸩ˣ) : R⸨X⸩) • nthProduct n A B) := by
+  have hu : φ.derivativeUnit ^ n =
+      Units.map (ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) (φ.recenter.linearCoeff ^ n) := by
+    rw [φ.derivativeUnit_eq_map φ.val_linearCoeff_recenter, map_zpow]
+  rw [nthProduct_coordinateChange φ (J := 1) fun m hm ↦ h m (by omega), sum_range_one,
+    Nat.cast_zero, add_zero, coeff_substAlgEquiv_single_self, one_mul, hu,
+    Units.coe_map, MonoidHom.coe_ofClass]
 
 end Product
 
