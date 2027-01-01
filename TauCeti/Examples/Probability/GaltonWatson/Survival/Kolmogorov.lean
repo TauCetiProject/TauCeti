@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Probability.GaltonWatson.LocalLimit.Stable
+public import TauCeti.MeasureTheory.Measure.AtomMixture
 public import TauCeti.Probability.GaltonWatson.Survival.Basic
-public import Mathlib.Probability.Distributions.Geometric
+public import TauCeti.Topology.UnitInterval.Quarter
 import TauCeti.Examples.Probability.GaltonWatson.LocalLimit.Basic
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.Probability.GaltonWatson.GeometricOffspring
 import TauCeti.Probability.GaltonWatson.Survival.Stable
@@ -105,25 +105,6 @@ example (h : IsGaltonWatson (dirac 1) Z μ) :
 
 /-! ### Infinite variance -/
 
-/-- The generating function `s + (1 - s) ^ α / α` of `stableOffspring α` has the expansion of
-`MeasureTheory.Measure.IsGaltonWatson.tendsto_rpow_mul_measureReal_pos` with `c = 1 / α`. -/
-theorem tendsto_pgf_stableOffspring_sub_div_rpow {α : ℝ} (hα : α ∈ Ioc 1 2) :
-    Tendsto (fun s ↦ (pgf id (stableOffspring α) s - s) / (1 - s) ^ α) (𝓝[<] 1) (𝓝 (1 / α)) := by
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [Ioo_mem_nhdsLT (show (-1 : ℝ) < 1 by norm_num)] with s hs
-  have := (Real.rpow_pos_of_pos (sub_pos.2 hs.2) α).ne'
-  rw [pgf_stableOffspring hα (abs_le.2 ⟨hs.1.le, hs.2.le⟩)]
-  field_simp
-  ring
-
-/-- For `1 < α < 2` the offspring law with generating function `s + (1 - s) ^ α / α` has infinite
-variance. -/
-theorem evariance_stableOffspring {α : ℝ} (hα : α ∈ Ioo 1 2) :
-    evariance (fun k : ℕ ↦ (k : ℝ)) (stableOffspring α) = ∞ := by
-  have := isProbabilityMeasure_stableOffspring ⟨hα.1, hα.2.le⟩
-  exact evariance_eq_top_of_tendsto_pgf_sub_div_rpow hα (one_div_pos.2 (zero_lt_one.trans hα.1)).ne'
-    (tendsto_pgf_stableOffspring_sub_div_rpow ⟨hα.1, hα.2.le⟩)
-
 -- For `1 < α ≤ 2` the process with generating function `s + (1 - s) ^ α / α` survives to generation
 -- `n` with probability of order `n ^ (-1 / (α - 1))`.
 example {α : ℝ} (hα : α ∈ Ioc 1 2) [IsProbabilityMeasure (stableOffspring α)]
@@ -137,35 +118,44 @@ example {α : ℝ} (hα : α ∈ Ioc 1 2) [IsProbabilityMeasure (stableOffspring
 point mass at `1`, of weight `1 / 4`, and of the law with generating function
 `s + (1 - s) ^ (3 / 2) / (3 / 2)`, of weight `3 / 4`. -/
 noncomputable def threeHalvesOffspring : Measure ℕ :=
-  (1 / 4 : ℝ≥0∞) • dirac 1 + (3 / 4 : ℝ≥0∞) • stableOffspring (3 / 2)
+  (stableOffspring (3 / 2)).atomMixture 1 unitInterval.quarter
 
 /-- The defining formula of `threeHalvesOffspring`. -/
-theorem threeHalvesOffspring_def : threeHalvesOffspring =
-    (1 / 4 : ℝ≥0∞) • dirac 1 + (3 / 4 : ℝ≥0∞) • stableOffspring (3 / 2) := by
+theorem threeHalvesOffspring_def :
+    threeHalvesOffspring = (stableOffspring (3 / 2)).atomMixture 1 unitInterval.quarter := by
   rw [threeHalvesOffspring]
 
 private theorem three_halves_mem : (3 / 2 : ℝ) ∈ Ioo 1 2 := by norm_num
 
 instance : IsProbabilityMeasure threeHalvesOffspring := by
   have := isProbabilityMeasure_stableOffspring (Ioo_subset_Ioc_self three_halves_mem)
-  have hw : (1 / 4 : ℝ≥0∞) + 3 / 4 = 1 := by
-    rw [ENNReal.div_add_div_same, show (1 + 3 : ℝ≥0∞) = 4 by norm_num,
-      ENNReal.div_self (by simp) (by simp)]
   rw [threeHalvesOffspring_def]
-  exact TauCeti.MeasureTheory.isProbabilityMeasure_smul_add_smul hw _ _
+  infer_instance
 
 /-- An individual has no child with probability `1 / 2`. -/
+@[simp]
 theorem threeHalvesOffspring_singleton_zero : threeHalvesOffspring {0} = 1 / 2 := by
-  have h : (3 / 4 : ℝ≥0∞) = ENNReal.ofReal (3 / 4) := by
-    rw [ENNReal.ofReal_div_of_pos (by norm_num)]; simp
-  rw [threeHalvesOffspring_def, add_apply, smul_apply, smul_apply,
-    stableOffspring_singleton, stableMass_zero, h, smul_eq_mul, smul_eq_mul,
-    ← ENNReal.ofReal_mul (by norm_num)]
+  rw [threeHalvesOffspring_def, atomMixture_singleton_of_ne _ one_ne_zero,
+    stableOffspring_singleton, stableMass_zero, ← ENNReal.ofReal_mul (by simp; norm_num)]
   norm_num [ENNReal.ofReal_div_of_pos]
 
 /-- An individual has one child with probability `1 / 4`. -/
+@[simp]
 theorem threeHalvesOffspring_singleton_one : threeHalvesOffspring {1} = 1 / 4 := by
-  simp [threeHalvesOffspring_def, stableOffspring_singleton, stableMass_one]
+  rw [threeHalvesOffspring_def, atomMixture_singleton, stableOffspring_singleton,
+    stableMass_one (by norm_num)]
+  norm_num [ENNReal.ofReal_div_of_pos]
+
+/-- An individual has `k` children with positive probability, for every `k`. -/
+theorem threeHalvesOffspring_singleton_pos (k : ℕ) : 0 < threeHalvesOffspring {k} := by
+  match k with
+  | 0 => simp
+  | 1 => simp
+  | k + 2 =>
+    have hk := stableMass_pos three_halves_mem (Nat.le_add_left 2 k)
+    rw [threeHalvesOffspring_def, atomMixture_singleton_of_ne _ (by omega),
+      stableOffspring_singleton]
+    exact ENNReal.mul_pos (by norm_num) (ENNReal.ofReal_pos.2 hk).ne'
 
 /-- On `[-1, 1]`, the generating function of `threeHalvesOffspring` is
 `s + (1 - s) ^ (3 / 2) / 2`. -/
@@ -173,14 +163,11 @@ theorem pgf_threeHalvesOffspring {s : ℝ} (hs : |s| ≤ 1) :
     pgf id threeHalvesOffspring s = s + (1 - s) ^ (3 / 2 : ℝ) / 2 := by
   have hα := Ioo_subset_Ioc_self three_halves_mem
   have := isProbabilityMeasure_stableOffspring hα
-  have hint {ν : Measure ℕ} [IsProbabilityMeasure ν] : Integrable (fun k : ℕ ↦ s ^ id k) ν :=
-    integrable_pow_of_abs_le_one aemeasurable_id hs
   have h := pgf_stableOffspring hα hs
   rw [pgf_def] at h
-  rw [pgf_def, threeHalvesOffspring_def, integral_add_measure (hint.smul_measure (by simp))
-    (hint.smul_measure (by finiteness)), integral_smul_measure, integral_smul_measure, h,
-    integral_dirac]
-  norm_num
+  rw [pgf_def, threeHalvesOffspring_def,
+    integral_atomMixture _ _ _ _ (integrable_pow_of_abs_le_one aemeasurable_id hs), h]
+  simp only [unitInterval.coe_quarter, id_eq, pow_one, smul_eq_mul]
   ring
 
 /-- The generating function of `threeHalvesOffspring` has the expansion of
@@ -188,19 +175,17 @@ theorem pgf_threeHalvesOffspring {s : ℝ} (hs : |s| ≤ 1) :
 `c = 1 / 2`. -/
 theorem tendsto_pgf_threeHalvesOffspring_sub_div_rpow :
     Tendsto (fun s ↦ (pgf id threeHalvesOffspring s - s) / (1 - s) ^ (3 / 2 : ℝ)) (𝓝[<] 1)
-      (𝓝 (1 / 2)) := by
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [Ioo_mem_nhdsLT (show (-1 : ℝ) < 1 by norm_num)] with s hs
-  have := (Real.rpow_pos_of_pos (sub_pos.2 hs.2) (3 / 2)).ne'
-  rw [pgf_threeHalvesOffspring (abs_le.2 ⟨hs.1.le, hs.2.le⟩), add_sub_cancel_left]
-  field_simp
+      (𝓝 (1 / 2)) :=
+  tendsto_pgf_sub_div_rpow_of_pgf_eq fun _ ↦ pgf_threeHalvesOffspring
 
 /-- The mean of `threeHalvesOffspring` is one. -/
+@[simp]
 theorem offspringMean_threeHalvesOffspring : threeHalvesOffspring.offspringMean = 1 :=
   offspringMean_eq_one_of_tendsto_pgf_sub_div_rpow three_halves_mem.1
     tendsto_pgf_threeHalvesOffspring_sub_div_rpow
 
 /-- The variance of `threeHalvesOffspring` is infinite. -/
+@[simp]
 theorem evariance_threeHalvesOffspring :
     eVar[(fun k : ℕ ↦ (k : ℝ)); threeHalvesOffspring] = ∞ :=
   evariance_eq_top_of_tendsto_pgf_sub_div_rpow three_halves_mem (by norm_num)

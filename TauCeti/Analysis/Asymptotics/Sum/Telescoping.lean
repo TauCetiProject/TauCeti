@@ -308,8 +308,8 @@ theorem _root_.Filter.Tendsto.rpow_neg_div_natCast_of_sub_succ_div_rpow {u : ℕ
     have hratio : 1 - (u n - u (n + 1)) / u n = u (n + 1) / u n := by
       field_simp
       ring
-    rw [sub_zero, smul_eq_mul, sub_zero, Real.one_rpow, hratio,
-      Real.div_rpow hn1.le hn.le, ← hg] at hdiff
+    simp only [sub_zero, smul_eq_mul, Real.one_rpow, hratio, Real.div_rpow hn1.le hn.le,
+      ← hg] at hdiff
     have hup : u n ^ (-p) ≠ 0 := (Real.rpow_pos_of_pos hn _).ne'
     calc _ = u n ^ (-p) * ((u n - u (n + 1)) / u n * g ((u n - u (n + 1)) / u n)) := by
           rw [Function.comp_apply, Real.rpow_add_one hn.ne', Real.rpow_neg hn.le]
@@ -324,8 +324,8 @@ theorem _root_.Filter.Tendsto.rpow_neg_div_natCast_of_sub_succ_div_rpow {u : ℕ
   ring
 
 /-- **Power decay from decrements on the scale of the sequence.** If `u` is eventually positive and
-`(u n - u (n + 1)) / u n ^ (p + 1) → c` with `p > 0` and `c > 0`, then `u → 0` and
-`n ^ (1 / p) u n → (p c) ^ (-1 / p)`. -/
+`(u n - u (n + 1)) / u n ^ (p + 1) → c` with `p > 0` and `c > 0`, then
+`n ^ (1 / p) u n → (p c) ^ (-1 / p)`. In particular `u → 0`, which need not be assumed. -/
 theorem _root_.Filter.Tendsto.rpow_inv_mul_of_sub_succ_div_rpow {u : ℕ → ℝ} {p c : ℝ}
     (h : Tendsto (fun n ↦ (u n - u (n + 1)) / u n ^ (p + 1)) atTop (𝓝 c)) (hp : 0 < p)
     (hc : 0 < c) (hpos : ∀ᶠ n in atTop, 0 < u n) :
@@ -350,7 +350,9 @@ theorem _root_.Filter.Tendsto.rpow_inv_mul_of_sub_succ_div_rpow {u : ℕ → ℝ
   refine ((h.rpow_neg_div_natCast_of_sub_succ_div_rpow hp hu hpos).rpow_const
     (p := -p⁻¹) (Or.inl (by positivity))).congr' ?_
   filter_upwards [hpos] with n hn
-  rw [Real.div_rpow (by positivity) n.cast_nonneg, ← Real.rpow_mul hn.le, neg_mul_neg,
-    mul_inv_cancel₀ hp.ne', Real.rpow_one, Real.rpow_neg n.cast_nonneg, div_inv_eq_mul, mul_comm]
+  have hroot : (u n ^ (-p)) ^ (-p⁻¹) = u n := by
+    rw [← inv_neg, Real.rpow_rpow_inv hn.le (neg_ne_zero.2 hp.ne')]
+  rw [Real.div_rpow (by positivity) n.cast_nonneg, hroot, Real.rpow_neg n.cast_nonneg]
+  field_simp
 
 end TauCeti
