@@ -184,7 +184,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
   {s : Fin 2 → Π x : M, TangentSpace I x} {u : Set M}
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
-  [ContMDiffCovariantDerivative cov 1] [ContMDiffCovariantDerivative cov ∞]
+  [ContMDiffCovariantDerivative cov 1]
 
 /-- **The structure equation of a surface.** For a metric connection on the tangent bundle and a
 smooth local frame `(e₀, e₁)`, orthonormal on its open domain, the connection one-form

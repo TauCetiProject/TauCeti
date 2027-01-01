@@ -12,9 +12,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
 
 /-!
-# Scalar curvature of a smooth connection
+# Scalar curvature of a connection
 
-The scalar curvature of a connection on a Riemannian tangent bundle is the metric trace of its
+The scalar curvature of a `C¹` connection on a Riemannian tangent bundle is the metric trace of its
 Ricci tensor. The definition is basis-free; in an orthonormal basis it is the sum of the diagonal
 Ricci curvatures. In the chart-local frame of a tangent trivialization it is the classical
 contraction `gⁱʲ Rᵢⱼ` of the Ricci coefficients against the inverse Gram matrix. Applying it to
@@ -25,14 +25,14 @@ function, `Bundle.ContMDiffRiemannianMetric.scalarCurvature_rescale_eq_sum` comp
 curvature in an orthonormal basis for `g`.
 
 As for `CovariantDerivative.ricciTensor`, the connection need not preserve the metric or be torsion
-free. The pointwise formulas do not need the metric to vary smoothly; for a smooth metric, the
-chart formula shows that scalar curvature is a smooth function. Compactness and absence of
-boundary are not required.
+free. The pointwise formulas do not need the metric to vary smoothly; for a smooth metric
+and a smooth connection, the chart formula shows that scalar curvature is a smooth function.
+Compactness and absence of boundary are not required.
 
 For the convention
 `R(w,u)v = κ (⟨u,v⟩ w - ⟨w,v⟩ u)`, the scalar curvature is `n (n - 1) κ` in
 real dimension `n`. Consequently, in dimension at least two, a function `κ` for which the curvature
-has this form near a point is differentiable there
+of a smooth connection has this form near a point is differentiable there
 (`CovariantDerivative.mdifferentiableAt_of_eventually_curvatureTensor_eq_smul_inner_sub`).
 
 The definition and convention follow J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed.,
@@ -54,12 +54,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   [RiemannianBundle (TangentSpace I : M → Type _)]
   (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
-  [ContMDiffCovariantDerivative cov ∞]
+
+section Contraction
+
+variable [ContMDiffCovariantDerivative cov 1]
 
 local notation "curvature" => cov.curvatureTensor (I := I) (M := M) (F := E)
   (V := TangentSpace I)
 
-/-- The scalar curvature of a smooth connection on the tangent bundle, defined as the metric
+/-- The scalar curvature of a `C¹` connection on the tangent bundle, defined as the metric
 trace of its Ricci tensor. -/
 def scalarCurvature (x : M) : ℝ :=
   LinearMap.BilinMap.metricTrace (cov.ricciTensor x)
@@ -86,6 +89,80 @@ theorem scalarCurvature_eq_sum_chartInvGramMatrix (a : M) {x : M}
       cov.ricciTensor x (chartLocalFrame (I := I) a i x) (chartLocalFrame (I := I) a j x) := by
   rw [scalarCurvature_apply, metricTrace_eq_sum_chartInvGramMatrix a hx]
   simp only [smul_eq_mul]
+
+/-- In an orthonormal basis, scalar curvature is the double contraction of the curvature
+tensor. The inner sum contracts the curvature output against its first argument; the outer sum
+contracts the two Ricci arguments. -/
+theorem scalarCurvature_eq_sum_inner_curvatureTensor {i : Type*} [Fintype i] (x : M)
+    (b : OrthonormalBasis i ℝ (TangentSpace I x)) :
+    cov.scalarCurvature x =
+      ∑ j, ∑ k, inner ℝ (b k) (curvature x (b k) (b j) (b j)) := by
+  rw [scalarCurvature_eq_sum cov x b]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  exact ricciTensor_eq_sum_inner cov x b (b j) (b j)
+
+/-- Vanishing Ricci curvature implies vanishing scalar curvature. -/
+theorem scalarCurvature_eq_zero_of_ricciTensor_eq_zero (x : M)
+    (h : cov.ricciTensor x = 0) : cov.scalarCurvature x = 0 := by
+  rw [scalarCurvature_apply, h, map_zero]
+
+/-- On a manifold modelled on the zero space the scalar curvature vanishes: the Ricci tensor is a
+bilinear form on the zero space. -/
+theorem scalarCurvature_eq_zero_of_subsingleton [Subsingleton E] (x : M) :
+    cov.scalarCurvature x = 0 :=
+  have : Subsingleton (TangentSpace I x) := inferInstanceAs (Subsingleton E)
+  scalarCurvature_eq_zero_of_ricciTensor_eq_zero cov x (Subsingleton.elim _ _)
+
+/-- A point with zero curvature tensor has zero scalar curvature. -/
+theorem scalarCurvature_eq_zero_of_curvatureTensor_eq_zero (x : M)
+    (h : curvature x = 0) : cov.scalarCurvature x = 0 :=
+  scalarCurvature_eq_zero_of_ricciTensor_eq_zero cov x
+    (ricciTensor_eq_zero_of_curvatureTensor_eq_zero cov x h)
+
+/-- On a base of tangent dimension at most `1`, the scalar curvature of every `C¹` connection
+vanishes. -/
+theorem scalarCurvature_eq_zero_of_finrank_le_one (x : M)
+    (hdim : Module.finrank ℝ (TangentSpace I x) ≤ 1) : cov.scalarCurvature x = 0 :=
+  cov.scalarCurvature_eq_zero_of_curvatureTensor_eq_zero x
+    (cov.curvatureTensor_eq_zero_of_finrank_le_one x hdim)
+
+/-- If Ricci curvature is a scalar multiple of the metric, scalar curvature is that scalar times
+the real dimension. -/
+theorem scalarCurvature_eq_of_ricciTensor_eq_smul_inner (x : M) (c : ℝ)
+    (h : cov.ricciTensor x = c • innerₗ (TangentSpace I x)) :
+    cov.scalarCurvature x = (Module.finrank ℝ (TangentSpace I x) : ℝ) * c := by
+  rw [scalarCurvature_apply, h, map_smul, LinearMap.BilinMap.metricTrace_inner]
+  simp only [smul_eq_mul]
+  ring
+
+/-- Contracting curvature of the form `R(w,u)v = B(u,v)w - B(w,v)u` gives scalar curvature
+`(dim - 1) trace(B)`. -/
+theorem scalarCurvature_eq_of_curvatureTensor_eq_smul_sub (x : M)
+    (B : TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℝ)
+    (h : ∀ w u v, curvature x w u v = B u v • w - B w v • u) :
+    cov.scalarCurvature x =
+      (Module.finrank ℝ (TangentSpace I x) - 1 : ℝ) * LinearMap.BilinMap.metricTrace B := by
+  rw [scalarCurvature_apply, ricciTensor_eq_of_curvatureTensor_eq_smul_sub cov x B h,
+    map_smul]
+  simp only [smul_eq_mul]
+
+/-- The scalar curvature of the constant-curvature model
+`R(w,u)v = κ (⟨u,v⟩ w - ⟨w,v⟩ u)` is `n (n - 1) κ`. -/
+theorem scalarCurvature_eq_of_curvatureTensor_eq_smul_inner_sub (x : M) (k : ℝ)
+    (h : ∀ w u v, curvature x w u v =
+      k • (inner ℝ u v • w - inner ℝ w v • u)) :
+    cov.scalarCurvature x = (Module.finrank ℝ (TangentSpace I x) : ℝ) *
+      (Module.finrank ℝ (TangentSpace I x) - 1) * k := by
+  rw [scalarCurvature_apply, cov.ricciTensor_eq_of_curvatureTensor_eq_smul_inner_sub x k h,
+    map_smul, LinearMap.BilinMap.metricTrace_inner]
+  simp only [smul_eq_mul]
+  ring
+
+end Contraction
+
+section Smooth
+
+variable [ContMDiffCovariantDerivative cov ∞]
 
 open Riemannian.Tensor in
 /-- The scalar curvature of a smooth connection on the tangent bundle is `C^n` when the metric is
@@ -138,82 +215,15 @@ theorem exists_nonneg_forall_neg_le_scalarCurvature [CompactSpace M]
   exact ⟨max C 0, le_max_right C 0, fun x ↦
     neg_le_of_abs_le ((hC x).trans (le_max_left C 0))⟩
 
-/-- In an orthonormal basis, scalar curvature is the double contraction of the curvature
-tensor. The inner sum contracts the curvature output against its first argument; the outer sum
-contracts the two Ricci arguments. -/
-theorem scalarCurvature_eq_sum_inner_curvatureTensor {i : Type*} [Fintype i] (x : M)
-    (b : OrthonormalBasis i ℝ (TangentSpace I x)) :
-    cov.scalarCurvature x =
-      ∑ j, ∑ k, inner ℝ (b k) (curvature x (b k) (b j) (b j)) := by
-  rw [scalarCurvature_eq_sum cov x b]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  exact ricciTensor_eq_sum_inner cov x b (b j) (b j)
-
-/-- Vanishing Ricci curvature implies vanishing scalar curvature. -/
-theorem scalarCurvature_eq_zero_of_ricciTensor_eq_zero (x : M)
-    (h : cov.ricciTensor x = 0) : cov.scalarCurvature x = 0 := by
-  rw [scalarCurvature_apply, h, map_zero]
-
-/-- On a manifold modelled on the zero space the scalar curvature vanishes: the Ricci tensor is a
-bilinear form on the zero space. -/
-theorem scalarCurvature_eq_zero_of_subsingleton [Subsingleton E] (x : M) :
-    cov.scalarCurvature x = 0 :=
-  have : Subsingleton (TangentSpace I x) := inferInstanceAs (Subsingleton E)
-  scalarCurvature_eq_zero_of_ricciTensor_eq_zero cov x (Subsingleton.elim _ _)
-
-/-- A point with zero curvature tensor has zero scalar curvature. -/
-theorem scalarCurvature_eq_zero_of_curvatureTensor_eq_zero (x : M)
-    (h : curvature x = 0) : cov.scalarCurvature x = 0 :=
-  scalarCurvature_eq_zero_of_ricciTensor_eq_zero cov x
-    (ricciTensor_eq_zero_of_curvatureTensor_eq_zero cov x h)
-
-/-- On a base of tangent dimension at most `1`, the scalar curvature of every smooth connection
-vanishes. -/
-theorem scalarCurvature_eq_zero_of_finrank_le_one (x : M)
-    (hdim : Module.finrank ℝ (TangentSpace I x) ≤ 1) : cov.scalarCurvature x = 0 :=
-  cov.scalarCurvature_eq_zero_of_curvatureTensor_eq_zero x
-    (cov.curvatureTensor_eq_zero_of_finrank_le_one x hdim)
-
-/-- If Ricci curvature is a scalar multiple of the metric, scalar curvature is that scalar times
-the real dimension. -/
-theorem scalarCurvature_eq_of_ricciTensor_eq_smul_inner (x : M) (c : ℝ)
-    (h : cov.ricciTensor x = c • innerₗ (TangentSpace I x)) :
-    cov.scalarCurvature x = (Module.finrank ℝ (TangentSpace I x) : ℝ) * c := by
-  rw [scalarCurvature_apply, h, map_smul, LinearMap.BilinMap.metricTrace_inner]
-  simp only [smul_eq_mul]
-  ring
-
-/-- Contracting curvature of the form `R(w,u)v = B(u,v)w - B(w,v)u` gives scalar curvature
-`(dim - 1) trace(B)`. -/
-theorem scalarCurvature_eq_of_curvatureTensor_eq_smul_sub (x : M)
-    (B : TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℝ)
-    (h : ∀ w u v, curvature x w u v = B u v • w - B w v • u) :
-    cov.scalarCurvature x =
-      (Module.finrank ℝ (TangentSpace I x) - 1 : ℝ) * LinearMap.BilinMap.metricTrace B := by
-  rw [scalarCurvature_apply, ricciTensor_eq_of_curvatureTensor_eq_smul_sub cov x B h,
-    map_smul]
-  simp only [smul_eq_mul]
-
-/-- The scalar curvature of the constant-curvature model
-`R(w,u)v = κ (⟨u,v⟩ w - ⟨w,v⟩ u)` is `n (n - 1) κ`. -/
-theorem scalarCurvature_eq_of_curvatureTensor_eq_smul_inner_sub (x : M) (k : ℝ)
-    (h : ∀ w u v, curvature x w u v =
-      k • (inner ℝ u v • w - inner ℝ w v • u)) :
-    cov.scalarCurvature x = (Module.finrank ℝ (TangentSpace I x) : ℝ) *
-      (Module.finrank ℝ (TangentSpace I x) - 1) * k := by
-  rw [scalarCurvature_apply, cov.ricciTensor_eq_of_curvatureTensor_eq_smul_inner_sub x k h,
-    map_smul, LinearMap.BilinMap.metricTrace_inner]
-  simp only [smul_eq_mul]
-  ring
-
-/-- In dimension at least two, a function `κ` for which the curvature tensor has the pointwise
-constant-curvature form `R(w, u)v = κ(y) (⟨u, v⟩ w - ⟨w, v⟩ u)` at every point `y` near `x` is
-differentiable at `x`: near `x` it is the smooth scalar curvature divided by `n (n - 1)`. -/
+/-- For a smooth connection in dimension at least two, a function `κ` for which the curvature tensor
+has the pointwise constant-curvature form `R(w, u)v = κ(y) (⟨u, v⟩ w - ⟨w, v⟩ u)` at every point `y`
+near `x` is differentiable at `x`: near `x` it is the smooth scalar curvature divided by
+`n (n - 1)`. -/
 theorem mdifferentiableAt_of_eventually_curvatureTensor_eq_smul_inner_sub
     [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)]
     (hdim : 2 ≤ Module.finrank ℝ E) {κ : M → ℝ} {x : M}
     (hκ : ∀ᶠ y in 𝓝 x, ∀ (w u v : TangentSpace I y),
-      curvature y w u v = κ y • (inner ℝ u v • w - inner ℝ w v • u)) :
+      cov.curvatureTensor y w u v = κ y • (inner ℝ u v • w - inner ℝ w v • u)) :
     MDifferentiableAt I 𝓘(ℝ) κ x := by
   have hn : ((Module.finrank ℝ E : ℝ) * (Module.finrank ℝ E - 1)) ≠ 0 := by
     have : (2 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hdim
@@ -223,6 +233,8 @@ theorem mdifferentiableAt_of_eventually_curvatureTensor_eq_smul_inner_sub
   filter_upwards [hκ] with y hy
   rw [cov.scalarCurvature_eq_of_curvatureTensor_eq_smul_inner_sub y (κ y) hy, eq_div_iff hn]
   exact mul_comm _ _
+
+end Smooth
 
 end CovariantDerivative
 

@@ -134,8 +134,8 @@ theorem covariantDerivative_curvatureOperator_cyclic_eq_zero
         (hA.mdifferentiable (by simp) y) (hB.mdifferentiable (by simp) y)).symm
     rw [curvatureOperator_antisymm cov C (fun y ↦ covT A y (B y)),
       curvatureOperator_antisymm cov C (mlieBracket I A B), heq,
-      curvatureOperator_add_first hAB hBA.neg_section hσ,
-      curvatureOperator_neg_first hBA hσ]
+      curvatureOperator_add_first (n := ∞) (by simp) hAB hBA.neg_section hσ,
+      curvatureOperator_neg_first (n := ∞) (by simp) hBA hσ]
     simp only [Pi.neg_apply, Pi.add_apply, neg_neg]
   have h := curvatureOperator_commutator_cyclic_eq_zero cov hX hY hZ hσ x
   have hXY := hpair (C := Z) hX hY

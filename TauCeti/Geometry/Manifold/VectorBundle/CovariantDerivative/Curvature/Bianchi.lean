@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.VectorField.LieBracket
 /-!
 # The first Bianchi identity
 
-For a torsion-free smooth connection on the tangent bundle, curvature satisfies
+For a torsion-free connection of class `C¹` on the tangent bundle, curvature satisfies
 `R(X,Y)Z + R(Y,Z)X + R(Z,X)Y = 0`.
 
 Together with the skew-adjointness of metric curvature, this identity gives the
@@ -37,17 +37,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M]
   {cov : CovariantDerivative I E (TangentSpace I : M → Type _)}
-  [ContMDiffCovariantDerivative cov ∞]
+
+section Operator
+
+variable {n : ℕ∞ω} [ContMDiffCovariantDerivative cov n]
 
 local notation "curvature" => cov.curvatureOperator (I := I) (M := M) (F := E)
   (V := TangentSpace I)
 
-/-- The first Bianchi identity for smooth vector fields and a torsion-free smooth
-connection on the tangent bundle. -/
-theorem curvatureOperator_cyclic_eq_zero
+/-- The first Bianchi identity for vector fields of class `C^(n + 1)` and a torsion-free
+connection of class `C^n`, `1 ≤ n`, on the tangent bundle. -/
+theorem curvatureOperator_cyclic_eq_zero (hn : 1 ≤ n)
     (ht : cov.IsTorsionFree)
     {X Y Z : Π x : M, TangentSpace I x}
-    (hX : CMDiff ∞ (T% X)) (hY : CMDiff ∞ (T% Y)) (hZ : CMDiff ∞ (T% Z))
+    (hX : CMDiff (n + 1) (T% X)) (hY : CMDiff (n + 1) (T% Y)) (hZ : CMDiff (n + 1) (T% Z))
     (x : M) :
     curvature X Y Z x + curvature Y Z X x +
       curvature Z X Y x = 0 := by
@@ -55,27 +58,39 @@ theorem curvatureOperator_cyclic_eq_zero
       MDiffAt (T% U) y → MDiffAt (T% V) y →
         cov V y (U y) - cov U y (V y) = mlieBracket I U V y :=
     (isTorsionFree_iff cov).mp ht
-  let _ : IsManifold I (minSmoothness ℝ 3) M :=
+  have : IsManifold I (minSmoothness ℝ 3) M :=
     IsManifold.of_le (m := minSmoothness ℝ 3) (n := ∞) (by simp)
-  have ht' {U V : Π y : M, TangentSpace I y}
-      (hU : CMDiff ∞ (T% U)) (hV : CMDiff ∞ (T% V)) :
-      mlieBracket I U V x = cov V x (U x) - cov U x (V x) :=
-    (ht'free (hU.mdifferentiable (by simp) x) (hV.mdifferentiable (by simp) x)).symm
-  have hj := leibniz_identity_mlieBracket_apply
-    (hX.of_le (by simp [minSmoothness_of_isRCLikeNormedField])).contMDiffAt
-    (hY.of_le (by simp [minSmoothness_of_isRCLikeNormedField])).contMDiffAt
-    (hZ.of_le (by simp [minSmoothness_of_isRCLikeNormedField])).contMDiffAt (x := x)
-  rw [ht' hX (contMDiff_mlieBracket hY hZ), ht' (contMDiff_mlieBracket hX hY) hZ,
-    ht' hY (contMDiff_mlieBracket hX hZ),
-    cov.covariantDerivative_mlieBracket_apply_eq_sub_of_torsion_free ht hY hZ x (X x),
-    cov.covariantDerivative_mlieBracket_apply_eq_sub_of_torsion_free ht hX hY x (Z x),
-    cov.covariantDerivative_mlieBracket_apply_eq_sub_of_torsion_free ht hX hZ x (Y x)] at hj
+  have h2 : minSmoothness ℝ 2 ≤ n + 1 := by
+    rw [minSmoothness_of_isRCLikeNormedField, ← one_add_one_eq_two]
+    gcongr
+  have hd {U : Π y : M, TangentSpace I y} (hU : CMDiff (n + 1) (T% U)) : MDiffAt (T% U) x :=
+    hU.mdifferentiable (by simp) x
+  have h2' : ((2 : ℕ∞) : ℕ∞ω) ≤ n + 1 := by
+    rw [WithTop.coe_ofNat]
+    simpa only [minSmoothness_of_isRCLikeNormedField] using h2
+  have hdbr {U V : Π y : M, TangentSpace I y}
+      (hU : CMDiff (n + 1) (T% U)) (hV : CMDiff (n + 1) (T% V)) :
+      MDiffAt (T% (mlieBracket I U V)) x :=
+    have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := ∞) (by simp)
+    have : IsManifold I (((2 : ℕ∞) : ℕ∞ω) + 1) M := .of_le (n := ∞) (by simp)
+    (ContMDiffAt.mlieBracket_vectorField (m := 1) (n := 2) ((hU x).of_le h2') ((hV x).of_le h2')
+      (by simp [one_add_one_eq_two])).mdifferentiableAt (by simp)
+  have ht' {U V : Π y : M, TangentSpace I y} (hU : MDiffAt (T% U) x) (hV : MDiffAt (T% V) x) :
+      mlieBracket I U V x = cov V x (U x) - cov U x (V x) := (ht'free hU hV).symm
+  have hj := leibniz_identity_mlieBracket_apply ((hX x).of_le h2) ((hY x).of_le h2)
+    ((hZ x).of_le h2)
+  rw [ht' (hd hX) (hdbr hY hZ), ht' (hdbr hX hY) (hd hZ), ht' (hd hY) (hdbr hX hZ),
+    cov.covariantDerivative_mlieBracket_apply_eq_sub_of_torsion_free hn ht hY hZ x (X x),
+    cov.covariantDerivative_mlieBracket_apply_eq_sub_of_torsion_free hn ht hX hY x (Z x),
+    cov.covariantDerivative_mlieBracket_apply_eq_sub_of_torsion_free hn ht hX hZ x (Y x)] at hj
   simp only [curvatureOperator_apply]
   rw [mlieBracket_swap_apply (V := Z) (W := X), map_neg]
   convert sub_eq_zero.mpr hj using 1
   abel
 
-variable [FiniteDimensional ℝ E] [T2Space M]
+end Operator
+
+variable [FiniteDimensional ℝ E] [T2Space M] [ContMDiffCovariantDerivative cov 1]
 
 local notation "tensor" => cov.curvatureTensor
 
@@ -90,8 +105,9 @@ theorem curvatureTensor_cyclic_eq_zero (ht : cov.torsion = 0)
   rw [curvatureTensor_apply cov x hX hY hZ,
     curvatureTensor_apply cov x hY hZ hX,
     curvatureTensor_apply cov x hZ hX hY]
-  exact curvatureOperator_cyclic_eq_zero
-    ((isTorsionFree_iff_torsion_eq_zero cov).mpr ht) hX hY hZ x
+  exact curvatureOperator_cyclic_eq_zero (n := 1) le_rfl
+    ((isTorsionFree_iff_torsion_eq_zero cov).mpr ht) (hX.of_le (by simp)) (hY.of_le (by simp))
+    (hZ.of_le (by simp)) x
 
 section Riemannian
 

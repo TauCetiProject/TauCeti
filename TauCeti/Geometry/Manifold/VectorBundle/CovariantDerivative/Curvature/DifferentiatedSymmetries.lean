@@ -70,7 +70,7 @@ theorem derivCurvatureTensor_cyclic_last_eq_zero
   have hR : cov.curvatureOperator U V W + cov.curvatureOperator V W U +
       cov.curvatureOperator W U V = 0 := by
     ext y
-    exact cov.curvatureOperator_cyclic_eq_zero
+    exact cov.curvatureOperator_cyclic_eq_zero (n := ∞) (by simp)
       ((isTorsionFree_iff_torsion_eq_zero cov).2 ht) hU hV hW y
   have h₁ := (cov.contMDiff_curvatureOperator hU hV hW).mdifferentiableAt (by simp) (x := x)
   have h₂ := (cov.contMDiff_curvatureOperator hV hW hU).mdifferentiableAt (by simp) (x := x)

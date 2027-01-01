@@ -67,7 +67,7 @@ they give the classical coordinate formula for `∇ σ` along a frame direction.
   gives the continuously differentiable case for a smooth connection on a smooth bundle, and
   `CovariantDerivative.ContMDiffCovariantDerivative.one_of_one_le` that for a `C^n` connection on
   a smooth bundle, `1 ≤ n ≤ ∞`. Instances supply the case `m = 0` for `C¹` and for smooth
-  connections.
+  connections, and the case `m = 1` for smooth connections.
 * `TauCeti.Manifold.covariantDerivative_eq_of_localFrame_eq`: two covariant derivatives which
   agree on the frame sections at a point agree at that point on every section differentiable
   there.
@@ -769,11 +769,17 @@ instance _root_.CovariantDerivative.instContMDiffCovariantDerivativeZeroOfOne
   have : ContMDiffVectorBundle (1 + 1) F V I := by rwa [one_add_one_eq_two]
   exact h.of_le zero_le_one
 
+/-- A smooth connection on a smooth finite-rank vector bundle is continuously differentiable. This
+is the instance form of `CovariantDerivative.ContMDiffCovariantDerivative.one_of_contMDiff`. -/
+instance _root_.CovariantDerivative.instContMDiffCovariantDerivativeOneOfInfty
+    [ContMDiffVectorBundle ∞ F V I] [h : cov.ContMDiffCovariantDerivative ∞] :
+    cov.ContMDiffCovariantDerivative 1 :=
+  h.one_of_contMDiff
+
 /-- A smooth connection on a smooth finite-rank vector bundle is continuous. -/
 instance _root_.CovariantDerivative.instContMDiffCovariantDerivativeZeroOfInfty
-    [ContMDiffVectorBundle ∞ F V I] [h : cov.ContMDiffCovariantDerivative ∞] :
+    [ContMDiffVectorBundle ∞ F V I] [cov.ContMDiffCovariantDerivative ∞] :
     cov.ContMDiffCovariantDerivative 0 :=
-  have := h.one_of_contMDiff
   inferInstance
 
 end Continuous

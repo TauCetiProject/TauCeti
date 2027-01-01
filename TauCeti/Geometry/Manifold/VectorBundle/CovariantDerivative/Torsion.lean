@@ -77,27 +77,28 @@ theorem IsTorsionFree.mlieBracket_eq_zero_of_cov_eq_zero
 
 section TorsionFree
 
-variable {cov : _root_.CovariantDerivative I E (TangentSpace I : M → Type _)}
-  [cov.ContMDiffCovariantDerivative ∞]
+variable {cov : _root_.CovariantDerivative I E (TangentSpace I : M → Type _)} {n : ℕ∞ω}
+  [cov.ContMDiffCovariantDerivative n]
 
-/-- Applying a torsion-free connection to the Lie bracket of smooth vector fields gives the
-difference of applying it to their two covariant derivatives. -/
-theorem covariantDerivative_mlieBracket_apply_eq_sub_of_torsion_free
+/-- Applying a torsion-free connection of class `C^n`, `1 ≤ n`, to the Lie bracket of `C^(n + 1)`
+vector fields gives the difference of applying it to their two covariant derivatives. -/
+theorem covariantDerivative_mlieBracket_apply_eq_sub_of_torsion_free (hn : 1 ≤ n)
     (ht : cov.IsTorsionFree)
     {Y Z : Π x : M, TangentSpace I x}
-    (hY : CMDiff ∞ (T% Y)) (hZ : CMDiff ∞ (T% Z))
+    (hY : CMDiff (n + 1) (T% Y)) (hZ : CMDiff (n + 1) (T% Z))
     (x : M) (u : TangentSpace I x) :
     cov (mlieBracket I Y Z) x u =
       cov (fun y ↦ cov Z y (Y y)) x u - cov (fun y ↦ cov Y y (Z y)) x u := by
-  have hYZ := cov.contMDiff_apply hY hZ
-  have hZY := cov.contMDiff_apply hZ hY
+  have hn0 : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
+  have hYZ := cov.contMDiff_apply (hY.of_le le_self_add) hZ
+  have hZY := cov.contMDiff_apply (hZ.of_le le_self_add) hY
   have heq : mlieBracket I Y Z =
       (fun y ↦ cov Z y (Y y)) - fun y ↦ cov Y y (Z y) := by
     funext y
     exact ((isTorsionFree_iff cov).mp ht
       (hY.mdifferentiable (by simp) y) (hZ.mdifferentiable (by simp) y)).symm
-  rw [heq, cov.isCovariantDerivativeOnUniv.sub (hYZ.mdifferentiable (by simp) x)
-    (hZY.mdifferentiable (by simp) x), sub_apply]
+  rw [heq, cov.isCovariantDerivativeOnUniv.sub (hYZ.mdifferentiable hn0 x)
+    (hZY.mdifferentiable hn0 x), sub_apply]
 
 end TorsionFree
 

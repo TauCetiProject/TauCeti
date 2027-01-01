@@ -16,7 +16,7 @@ linearly independent vectors `u, v` is
 
 `<R(u, v)v, u> / det(Gram(u, v))`.
 
-This file defines that quotient for a smooth metric-compatible connection on a Riemannian tangent
+This file defines that quotient for a `C¹` metric-compatible connection on a Riemannian tangent
 bundle and packages the pointwise and global constant-sectional-curvature predicates.  The
 quotient is defined for all pairs, as is conventional for an algebraic API; the geometric
 predicates quantify only over linearly independent pairs, where the Gram determinant is strictly
@@ -68,7 +68,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
   (cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x))
-  [ContMDiffCovariantDerivative cov ∞]
+  [ContMDiffCovariantDerivative cov 1]
 
 local notation "curvature" => cov.curvatureTensor (I := I) (M := M) (F := E)
   (V := TangentSpace I)

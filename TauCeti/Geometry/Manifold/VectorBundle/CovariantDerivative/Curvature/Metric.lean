@@ -19,7 +19,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 The curvature endomorphisms of a metric-compatible connection are skew-adjoint:
 `⟪R(X,Y)σ, τ⟫ = -⟪σ, R(X,Y)τ⟫`. The first theorem applies to `C^n` fields and
 `C^(n + 1)` sections for `1 ≤ n`, under the corresponding finite regularity hypotheses;
-the second specializes it to the smooth pointwise curvature tensor on arbitrary fibre vectors.
+the second specializes it to the pointwise curvature tensor on arbitrary fibre vectors.
 Consequently `⟪R(u, v) w, w⟫ = 0`, and on the tangent bundle the pairing `⟪R(w, v) v, w⟫` does
 not change when a multiple of `v` is subtracted from `w`.
 
@@ -109,12 +109,12 @@ theorem IsMetricCompatible.inner_curvatureOperator_eq_neg [CompleteSpace E]
     (by simpa only [innerₗ_apply_apply, minSmoothness_of_isRCLikeNormedField] using
       ((hσ.of_le (m := 2) h2).inner_bundle (hτ.of_le (m := 2) h2)).contMDiffAt)
 
-/-- Every pointwise curvature endomorphism of a smooth metric-compatible connection is
+/-- Every pointwise curvature endomorphism of a `C¹` metric-compatible connection is
 skew-adjoint. For the tangent bundle, this is the last-pair antisymmetry of the Riemann
 curvature tensor after lowering its output index with the metric. -/
 theorem IsMetricCompatible.inner_curvatureTensor_eq_neg
     [IsManifold I ∞ M] [ContMDiffVectorBundle ∞ F V I]
-    [ContMDiffCovariantDerivative cov ∞]
+    [ContMDiffCovariantDerivative cov 1]
     [IsContMDiffRiemannianBundle I 2 F V]
     [FiniteDimensional ℝ E] [T2Space M] (hcov : cov.IsMetricCompatible)
     (x : M) (u v : TangentSpace I x) (w z : V x) :
@@ -126,11 +126,11 @@ theorem IsMetricCompatible.inner_curvatureTensor_eq_neg
     (fun _ _ hs ht ↦ by simpa only [innerₗ_apply_apply] using
       (hs.of_le (m := 2) (by simp)).inner_bundle (ht.of_le (m := 2) (by simp))) x u v w z
 
-/-- For a smooth metric-compatible connection, the curvature pairing `⟪R(u, v) w, w⟫` vanishes,
+/-- For a `C¹` metric-compatible connection, the curvature pairing `⟪R(u, v) w, w⟫` vanishes,
 by the skew-adjointness `CovariantDerivative.IsMetricCompatible.inner_curvatureTensor_eq_neg`. -/
 theorem IsMetricCompatible.inner_curvatureTensor_self_eq_zero
     [IsManifold I ∞ M] [ContMDiffVectorBundle ∞ F V I]
-    [ContMDiffCovariantDerivative cov ∞]
+    [ContMDiffCovariantDerivative cov 1]
     [IsContMDiffRiemannianBundle I 2 F V]
     [FiniteDimensional ℝ E] [T2Space M] (hcov : cov.IsMetricCompatible)
     (x : M) (u v : TangentSpace I x) (w : V x) :
@@ -149,9 +149,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
-  [ContMDiffCovariantDerivative cov ∞]
+  [ContMDiffCovariantDerivative cov 1]
 
-/-- For a smooth metric-compatible connection on the tangent bundle, the curvature pairing
+/-- For a `C¹` metric-compatible connection on the tangent bundle, the curvature pairing
 `⟪R(w, v) v, w⟫` does not change when a multiple of `v` is subtracted from `w`: `R` is
 antisymmetric in its first two arguments, and `⟪R(w, v) v, v⟫ = 0`
 (`CovariantDerivative.IsMetricCompatible.inner_curvatureTensor_self_eq_zero`). -/
