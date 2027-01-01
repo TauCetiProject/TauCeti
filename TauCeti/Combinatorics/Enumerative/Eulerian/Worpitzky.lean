@@ -21,9 +21,9 @@ expansions of `xⁿ` in the binomial basis and of `Xⁿ` in the falling-factoria
 
 * `TauCeti.pow_eq_sum_eulerianNumber_mul_add_choose` — Worpitzky's identity
   `xⁿ = ∑ₖ A(n, k) C(x + k, n)` for `x : ℕ`.
-* `TauCeti.factorial_mul_X_pow_eq_sum_eulerianNumber_mul_descPochhammer_comp` — the same identity
+* `Nat.factorial_mul_X_pow_eq_sum_eulerianNumber_mul_descPochhammer_comp` — the same identity
   multiplied by `n!`, for the polynomial `X` over every ring.
-* `TauCeti.pow_eq_sum_eulerianNumber_mul_ringChoose` — Worpitzky's identity for `x` in a binomial
+* `Nat.pow_eq_sum_eulerianNumber_mul_ringChoose` — Worpitzky's identity for `x` in a binomial
   ring, with `C(x + k, n)` the generalized binomial coefficient `Ring.choose (x + k) n`.
 * `TauCeti.pow_eq_sum_sum_eulerianNumber_mul_choose_mul_choose` — the expansion of `xⁿ` in the
   binomial basis `C(x, j)` with coefficients `∑ₖ A(n, k) C(k, n - j)`.
@@ -80,7 +80,7 @@ theorem pow_eq_sum_eulerianNumber_mul_add_choose (n x : ℕ) :
 
 /-- **Worpitzky's identity** as a polynomial identity over every ring, with denominators cleared:
 `n! Xⁿ = ∑ₖ A(n, k) (X + k)(X + k - 1)⋯(X + k - n + 1)`. -/
-theorem factorial_mul_X_pow_eq_sum_eulerianNumber_mul_descPochhammer_comp {R : Type*}
+theorem _root_.Nat.factorial_mul_X_pow_eq_sum_eulerianNumber_mul_descPochhammer_comp {R : Type*}
     [Ring R] (n : ℕ) :
     (n.factorial : R[X]) * X ^ n =
       ∑ k ∈ range (n + 1),
@@ -101,11 +101,11 @@ theorem factorial_mul_X_pow_eq_sum_eulerianNumber_mul_descPochhammer_comp {R : T
 `xⁿ = ∑ₖ A(n, k) C(x + k, n)` for `x : R`, where `C(y, n)` is `Ring.choose y n`. For `R = ℚ[X]` and
 `x = X` this is the identity of polynomials over `ℚ`. The form for `x : ℕ` and `Nat.choose` is
 `TauCeti.pow_eq_sum_eulerianNumber_mul_add_choose`. -/
-theorem pow_eq_sum_eulerianNumber_mul_ringChoose {R : Type*} [NonAssocRing R] [Pow R ℕ]
+theorem _root_.Nat.pow_eq_sum_eulerianNumber_mul_ringChoose {R : Type*} [NonAssocRing R] [Pow R ℕ]
     [NatPowAssoc R] [BinomialRing R] (n : ℕ) (x : R) :
     x ^ n = ∑ k ∈ range (n + 1), (eulerianNumber n k : R) * Ring.choose (x + k) n := by
   have h := congrArg (smeval.linearMap ℤ x)
-    (factorial_mul_X_pow_eq_sum_eulerianNumber_mul_descPochhammer_comp (R := ℤ) n)
+    (Nat.factorial_mul_X_pow_eq_sum_eulerianNumber_mul_descPochhammer_comp (R := ℤ) n)
   simp only [map_sum, smeval.linearMap_apply, smeval_mul, smeval_X_pow, smeval_comp, smeval_add,
     smeval_X, smeval_natCast, npow_zero, npow_one, nsmul_one] at h
   simp only [Ring.descPochhammer_eq_factorial_smul_choose, mul_smul_comm, ← smul_sum,
