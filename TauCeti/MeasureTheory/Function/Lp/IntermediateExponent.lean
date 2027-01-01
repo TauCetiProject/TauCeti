@@ -61,6 +61,10 @@ exponents. A reverse inequality with an additional term, `‖f‖_r ≤ A + K �
 `MeasureTheory.toReal_eLpNorm_le_two_mul_add_of_le_add_mul` for real-valued norms): a lower-order
 term is absorbed whatever the size of `K`.
 
+Conversely, a bound `‖f‖_r ≤ K ‖f‖_p` gives
+`‖f‖_q ≤ K ^ ((1 / p - 1 / q) / (1 / p - 1 / r)) ‖f‖_p` for all `0 < p ≤ q ≤ r`, with no
+finiteness assumption (`MeasureTheory.eLpNorm_le_rpow_mul_eLpNorm_of_le_of_le`).
+
 Logarithmic convexity gives `L^{p₀} ∩ L^{p₁} ⊆ Lᵖ` at the interpolated exponent for endpoint
 exponents in either order, `0` included (`MeasureTheory.MemLp.of_inv_eq`).
 
@@ -489,6 +493,25 @@ theorem Lp.LpSubmodule_le_sup_of_mem_uIcc (𝕜 : Type*) {E : Type*} [NormedAddC
     hh.coeFn_toLp] with x hx hgx hhx
   rw [hx, Pi.add_apply, hgx, hhx, ← Pi.add_apply, hgh]
 
+/-- **Intermediate norms from a comparison of two norms.** Let `0 < p ≤ q ≤ r`. If
+`‖f‖_r ≤ K ‖f‖_p`, then `‖f‖_q ≤ K ^ ((1 / p - 1 / q) / (1 / p - 1 / r)) ‖f‖_p`.
+No finiteness assumption is needed, and the exponent of `K` is `0` when `p = r`. -/
+theorem eLpNorm_le_rpow_mul_eLpNorm_of_le_of_le {f : α → ε} {p q r K : ℝ≥0∞}
+    (hp : p ≠ 0) (hpq : p ≤ q) (hqr : q ≤ r) (h : eLpNorm f r μ ≤ K * eLpNorm f p μ) :
+    eLpNorm f q μ ≤
+      K ^ ((p⁻¹.toReal - q⁻¹.toReal) / (p⁻¹.toReal - r⁻¹.toReal)) * eLpNorm f p μ := by
+  obtain ⟨hθ, -⟩ := TauCeti.mem_Icc_and_inv_eq_of_le_of_le hp hpq hqr
+  set θ := (p⁻¹.toReal - q⁻¹.toReal) / (p⁻¹.toReal - r⁻¹.toReal)
+  calc eLpNorm f q μ
+      ≤ eLpNorm f p μ ^ (1 - θ) * eLpNorm f r μ ^ θ :=
+        eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le hp hpq hqr
+    _ ≤ eLpNorm f p μ ^ (1 - θ) * (K * eLpNorm f p μ) ^ θ := by
+        gcongr
+        · exact hθ.1
+    _ = K ^ θ * eLpNorm f p μ := by
+        simpa only [one_mul, ENNReal.one_rpow] using
+          ENNReal.mul_rpow_one_sub_mul_mul_rpow hθ.1 hθ.2 1 K (eLpNorm f p μ)
+
 /-- **Extrapolation of a reverse moment inequality.** Let `0 < p ≤ s < r` and `p ≤ q ≤ r`. If
 `‖f‖_r` is finite and `‖f‖_r ≤ K ‖f‖_s`, then
 
@@ -504,9 +527,7 @@ theorem eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_le_mul {f : α → ε} {p q s r K
     (hr : eLpNorm f r μ ≠ ∞) (h : eLpNorm f r μ ≤ K * eLpNorm f s μ) :
     eLpNorm f q μ ≤
       K ^ ((p⁻¹.toReal - q⁻¹.toReal) / (s⁻¹.toReal - r⁻¹.toReal)) * eLpNorm f p μ := by
-  obtain ⟨hθq, -⟩ := TauCeti.mem_Icc_and_inv_eq_of_le_of_le hp hpq hqr
   have hs := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le (f := f) (μ := μ) hp hps hsr.le
-  have hq := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le (f := f) (μ := μ) hp hpq hqr
   -- Real reciprocal exponents `a = 1 / p`, `b = 1 / s`, `c = 1 / r` and `d = 1 / q`.
   have hp' : p⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hp
   have hs' : s⁻¹ ≠ ∞ := ne_top_of_le_ne_top hp' (ENNReal.inv_le_inv.2 hps)
@@ -541,11 +562,8 @@ theorem eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_le_mul {f : α → ε} {p q s r K
       ring
     rw [ht', hθ_def]
     field_simp
-  calc eLpNorm f q μ ≤ A ^ (1 - θ) * C ^ θ := hq
-    _ ≤ A ^ (1 - θ) * (K ^ t⁻¹ * A) ^ θ := by gcongr; exact hθq.1
-    _ = K ^ ((a - d) / (b - c)) * A := by
-      simpa only [one_mul, ENNReal.one_rpow, ← ENNReal.rpow_mul, he] using
-        ENNReal.mul_rpow_one_sub_mul_mul_rpow hθq.1 hθq.2 1 (K ^ t⁻¹) A
+  have key := eLpNorm_le_rpow_mul_eLpNorm_of_le_of_le (q := q) hp hpq hqr hC
+  rwa [← ENNReal.rpow_mul, ← hθ_def, he] at key
 
 /-- **Absorbing an intermediate norm.** Let `0 < p ≤ s < r`. If `‖f‖_r` is finite and
 `‖f‖_r ≤ A + K ‖f‖_s`, then
