@@ -19,7 +19,10 @@ invariant under left multiplication by the subgroup. The factor is the
 modular character of that element. An orbit cutoff reduces
 the formula to the same one for Haar measure on the subgroup. For a Haar measure of the whole group
 it says that the modular character of the subgroup is the restriction of that of the group
-(`Subgroup.modularCharacter_coe_of_normal`).
+(`Subgroup.modularCharacter_coe_of_normal`). When the subgroup is the whole group, it gives the
+translation formulas for s-finite invariant measures, which need not be finite on compact sets
+(`MeasureTheory.Measure.map_right_mul_eq_modularCharacter_smul_of_sFinite`,
+`MeasureTheory.Measure.map_left_mul_eq_modularCharacter_inv_smul_of_sFinite`).
 -/
 
 public section
@@ -85,5 +88,19 @@ theorem _root_.Subgroup.modularCharacter_coe_of_normal [LocallyCompactSpace N] (
   rw [TauCeti.modularCharacter_apply,
     Measure.modularCharacterFun_eq_haarScalarFactor (Measure.haar : Measure G)]
   simp [Measure.map_right_mul_eq_modularCharacter_smul_of_normal]
+
+/-- Right translation scales every s-finite left invariant measure by the modular character. -/
+theorem Measure.map_right_mul_eq_modularCharacter_smul_of_sFinite (μ : Measure G) [SFinite μ]
+    [μ.IsMulLeftInvariant] (a : G) : μ.map (· * a) = Measure.modularCharacter a • μ := by
+  have : LocallyCompactSpace (⊤ : Subgroup G) := isClosed_univ.locallyCompactSpace
+  have h := μ.map_right_mul_eq_modularCharacter_smul_of_normal (⟨a, trivial⟩ : (⊤ : Subgroup G))
+  rwa [← Subgroup.modularCharacter_coe_of_normal] at h
+
+/-- Left translation scales every s-finite right invariant measure by the modular character of the
+inverse. -/
+theorem Measure.map_left_mul_eq_modularCharacter_inv_smul_of_sFinite (μ : Measure G) [SFinite μ]
+    [μ.IsMulRightInvariant] (a : G) : μ.map (a * ·) = Measure.modularCharacter a⁻¹ • μ :=
+  μ.map_left_mul_eq_modularCharacter_inv_smul_of_inv a <|
+    μ.inv.map_right_mul_eq_modularCharacter_smul_of_sFinite a⁻¹
 
 end MeasureTheory

@@ -67,12 +67,12 @@ Haar measure on any of them is right invariant.
   are products of the local ones.
 * `TauCeti.AdelicPoints.modularCharacter_eq_adjointModulus`: the modular character of `G(𝔸_K)` is
   the modulus of `G`.
-* `TauCeti.AdelicPoints.modularCharacter_diagonal_eq_one`,
+* `WithConv.modularCharacter_diagonal_eq_one`,
   `TauCeti.AdelicPoints.modularCharacter_normOne_eq_one`: it is trivial on `G(K)`, and
   `G(𝔸_K)^1` is unimodular.
 * `MeasureTheory.Measure.isMulRightInvariant_adelicPointsNormOne`,
-  `MeasureTheory.Measure.isMulLeftInvariant_adelicPointsNormOne`: left Haar measures on
-  `G(𝔸_K)^1` are right invariant, and right Haar measures are left invariant.
+  `MeasureTheory.Measure.isMulLeftInvariant_adelicPointsNormOne`: an s-finite measure on
+  `G(𝔸_K)^1`, for instance a Haar measure, is left invariant if and only if it is right invariant.
 * `TauCeti.AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_adjointModulus`: for a closed
   subgroup `M` of `G`, the modular character of `M(𝔸_K) ⊆ G(𝔸_K)` is the modulus of `M`.
 * `TauCeti.AdelicPoints.modularCharacter_infinitePoints_eq_one`,
@@ -191,7 +191,7 @@ theorem modularCharacter_eq_adjointModulus (x : AdelicPoints (𝓞 K) K H) :
 
 /-- The modular character of `G(𝔸_K)` is trivial at rational points, by the product formula. -/
 @[simp]
-theorem modularCharacter_diagonal_eq_one (γ : WithConv (H →ₐ[K] K)) :
+theorem _root_.WithConv.modularCharacter_diagonal_eq_one (γ : WithConv (H →ₐ[K] K)) :
     modularCharacter (diagonal (𝓞 K) K H γ) = 1 := by
   simp [modularCharacter_eq_adjointModulus]
 
@@ -199,7 +199,7 @@ theorem modularCharacter_diagonal_eq_one (γ : WithConv (H →ₐ[K] K)) :
 theorem range_diagonal_le_ker_modularCharacter :
     (diagonal (𝓞 K) K H).range ≤ (modularCharacter (G := AdelicPoints (𝓞 K) K H)).ker := by
   rintro _ ⟨γ, rfl⟩
-  exact MonoidHom.mem_ker.2 (modularCharacter_diagonal_eq_one γ)
+  exact MonoidHom.mem_ker.2 γ.modularCharacter_diagonal_eq_one
 
 /-- **The norm-one group `G(𝔸_K)^1` is unimodular**, for every affine group `G` of finite type over
 a number field `K`. -/
@@ -208,24 +208,21 @@ theorem modularCharacter_normOne_eq_one (x : normOne K H) : modularCharacter x =
   rw [← Subgroup.modularCharacter_coe_of_normal, modularCharacter_eq_adjointModulus,
     adjointModulus_eq_one_of_mem_normOne x.property, Units.val_one]
 
-/-- The modular character of `G(𝔸_K)^1` is trivial on `G(K)`. -/
-theorem rationalSubgroupOfNormOne_le_ker_modularCharacter :
-    rationalSubgroupOfNormOne K H ≤ (modularCharacter (G := normOne K H)).ker :=
-  fun γ _ ↦ MonoidHom.mem_ker.2 (modularCharacter_normOne_eq_one γ)
-
-/-- Every Haar measure on `G(𝔸_K)^1` is right invariant, for every affine group `G` of finite type
-over a number field `K`. -/
+/-- Every s-finite left invariant measure on `G(𝔸_K)^1` is right invariant, for every affine group
+`G` of finite type over a number field `K`. -/
 instance _root_.MeasureTheory.Measure.isMulRightInvariant_adelicPointsNormOne
     [MeasurableSpace (normOne K H)] [BorelSpace (normOne K H)] (μ : Measure (normOne K H))
-    [μ.IsHaarMeasure] : μ.IsMulRightInvariant :=
-  Measure.isMulRightInvariant_of_modularCharacter_eq_one μ modularCharacter_normOne_eq_one
+    [SFinite μ] [μ.IsMulLeftInvariant] : μ.IsMulRightInvariant :=
+  ⟨fun g ↦ by rw [μ.map_right_mul_eq_modularCharacter_smul_of_sFinite,
+    modularCharacter_normOne_eq_one, one_smul]⟩
 
-/-- Every right invariant measure on `G(𝔸_K)^1` that is finite on compact sets is left invariant,
-for every affine group `G` of finite type over a number field `K`. -/
+/-- Every s-finite right invariant measure on `G(𝔸_K)^1` is left invariant, for every affine group
+`G` of finite type over a number field `K`. -/
 instance _root_.MeasureTheory.Measure.isMulLeftInvariant_adelicPointsNormOne
     [MeasurableSpace (normOne K H)] [BorelSpace (normOne K H)] (μ : Measure (normOne K H))
-    [μ.IsMulRightInvariant] [IsFiniteMeasureOnCompacts μ] : μ.IsMulLeftInvariant :=
-  Measure.isMulLeftInvariant_of_modularCharacter_eq_one μ modularCharacter_normOne_eq_one
+    [SFinite μ] [μ.IsMulRightInvariant] : μ.IsMulLeftInvariant :=
+  ⟨fun g ↦ by rw [μ.map_left_mul_eq_modularCharacter_inv_smul_of_sFinite,
+    modularCharacter_normOne_eq_one, one_smul]⟩
 
 /-! ### Reductive groups -/
 
