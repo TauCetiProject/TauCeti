@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.HyperellipticCurve.Point.Basic
 public import Mathlib.RingTheory.QuadraticAlgebra
 public import TauCeti.RingTheory.Etale.Discriminant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
-public import TauCeti.Algebra.QuadraticAlgebra.TracePower
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.QuadraticAlgebra.Basic
 
@@ -20,7 +19,8 @@ import TauCeti.Algebra.QuadraticAlgebra.Basic
 The chart over the affine line has coordinate ring `R[x,y]/(y² + h(x)y - f(x))`.
 We use Mathlib's `QuadraticAlgebra` to exhibit the free basis `1, y` over `R[x]`.
 The traces of `y` and `y²` are `-h` and `2f + h²` by `QuadraticAlgebra.trace_omega`
-and `TauCeti.QuadraticAlgebra.trace_omega_sq`. The Weierstrass form cuts out the discriminant
+and `TauCeti.QuadraticAlgebra.trace_omega_sq` (in `TauCeti.Algebra.QuadraticAlgebra.TracePower`).
+The Weierstrass form cuts out the discriminant
 locus. After any base change on the affine line, its invertibility characterizes
 étaleness of the cover, including in characteristic two where the form is `h²`.
 
@@ -54,6 +54,7 @@ abbrev chartX : W.ChartRing := algebraMap R[X] W.ChartRing X
 abbrev chartY : W.ChartRing := ω
 
 /-- The defining relation of the affine chart. -/
+@[simp]
 theorem chartY_sq_add_aeval_h_mul :
     W.chartY ^ 2 + aeval W.chartX W.h * W.chartY = aeval W.chartX W.f := by
   rw [chartX, ← algebraMap_eq_aeval, ← algebraMap_eq_aeval, chartY, sq,
@@ -247,7 +248,9 @@ theorem infinityChart_equation_of_mul_eq_one {A : Type*} [CommRing A] [Algebra R
   simpa only [sub_eq_zero.mpr h, mul_zero, Units.val_one, map_one, one_pow, one_mul,
     sub_eq_zero] using key.symm
 
-private theorem overlapY_sq_add_aeval_h_mul :
+/-- The defining relation of the affine chart restricted to the overlap where `x` is a unit. -/
+@[simp]
+theorem overlapY_sq_add_aeval_h_mul :
     W.overlapY ^ 2 + aeval W.overlapX W.h * W.overlapY = aeval W.overlapX W.f := by
   simpa only [overlapX, overlapY, map_add, map_pow, map_mul, ← aeval_algebraMap_apply] using
     congrArg (algebraMap W.ChartRing W.ChartOverlap) W.chartY_sq_add_aeval_h_mul
