@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Descent
 public import TauCeti.FieldTheory.Galois.Algebra.Form
-import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Form
+import TauCeti.Algebra.Bialgebra.Equiv
 import TauCeti.Algebra.HopfAlgebra.GaloisDescent
 
 /-!

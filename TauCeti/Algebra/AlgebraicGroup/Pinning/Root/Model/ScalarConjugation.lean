@@ -67,7 +67,8 @@ noncomputable def scalarConj (M : T.RootModel B b) (σ : L ≃ₐ[k] L) :
   range_root_eq := by rw [nontrivialAdjointWeights_scalarConj, M.range_root_eq]
   isSimpleRoot_root_iff i := by rw [isSimpleRoot_scalarConj_iff, M.isSimpleRoot_root_iff]
   weylGroupEquiv := (MulEquiv.subgroupCongr (T.weylGroup_scalarConj σ)).trans M.weylGroupEquiv
-  weylGroupEquiv_apply w x := M.weylGroupEquiv_apply _ x
+  weylGroupEquiv_apply w x := by
+    rw [MulEquiv.trans_apply, M.weylGroupEquiv_apply, MulEquiv.subgroupCongr_apply]
 
 /-- The conjugate model identifies the characters as the original model does. -/
 @[simp]
@@ -187,7 +188,9 @@ theorem weightEquiv_scalarAction_smul [Nontrivial L] {ι' X' Y' : Type*} [AddCom
   have h := comapOfIso_scalarConjIso_eq_reindex hf (T.scalarConj_eq_reindex_scalarAction hT σ)
     (T'.scalarConj_eq_reindex_scalarAction hT' σ)
   rw [CommHopfAlgCat.scalarConjIso_mapIso_baseChangeFunctor, hf, reindex_inj] at h
-  exact AddEquiv.ext fun y ↦
-    ((T'.scalarAction hT' σ).toAdd.symm.eq_symm_apply.mp (DFunLike.congr_fun h y)).symm
+  refine AddEquiv.ext fun y ↦ ?_
+  have hy := DFunLike.congr_fun h y
+  rw [AddEquiv.trans_apply, AddEquiv.trans_apply, AddEquiv.eq_symm_apply] at hy
+  rw [AddEquiv.trans_apply, AddEquiv.trans_apply, hy]
 
 end TauCeti.SplitMaximalTorus.RootModel

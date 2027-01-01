@@ -132,6 +132,9 @@ private theorem weylGroup_le_weylGroup_comapOfIso_baseChange [ConnectedSpace (Pr
           (SplitMaximalTorus.surjective _) := fun w hw ↦ by
   have hw' := BialgHom.mem_weylGroup_of_baseChange T.surjective (T.baseChange M).surjective
     (baseChange_coordinateMap_hom_one_tmul M T) hw
+  have h : ((MulEquiv.refl (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))).symm.trans w).trans
+      (.refl _) = w := MulEquiv.ext fun x ↦ by simp
+  rw [← h] at hw'
   refine (BialgHom.symm_trans_trans_mem_weylGroup_iff_of_comp_eq (u := .refl _)
     (f := CommHopfAlgCat.ofIso (CommHopfAlgCat.baseChangeTowerIso k M H).symm)
     (SplitMaximalTorus.surjective _) (T.baseChange M).surjective ?_).mp hw'

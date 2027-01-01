@@ -25,7 +25,8 @@ every `L`-algebra `B` this identifies the group `G(B)` with `G'(B)`.
 Let `σ` be an automorphism of `L` over `k`. The isomorphism need not commute with `σ`. Suppose that
 the difference is an automorphism `γ` of `H'` defined over `k`, in the sense that
 `e⁻¹ (1 ⊗ γ h) = σ (e⁻¹ (1 ⊗ h))`; so the value at `σ` of the cocycle of the form `G` of `G'` is
-defined over `k`. Let `φ` be an endomorphism of `B` over `k` which acts on `L` by `σ`. Then the
+defined over `k`. `BialgEquiv.symm_one_tmul_eq_smul_iff` states this in terms of the scalar conjugate
+of `e⁻¹`. Let `φ` be an endomorphism of `B` over `k` which acts on `L` by `σ`. Then the
 endomorphism `x ↦ φ ∘ x` of `G(B)` becomes the endomorphism `x ↦ φ ∘ x ∘ γ⁻¹` of `G'(B)`. If `A` is
 the ring of elements of `B` fixed by `φ`, it follows that `G(A)` is the group of fixed points of
 the latter, `G(A) = {x ∈ G'(B) | φ ∘ x = x ∘ γ}`, also as topological groups. The endomorphism
@@ -54,8 +55,6 @@ integral values has integral values too, as soon as these elements of `L` are in
 
 * `BialgEquiv.formPointsMulEquiv_mapValue_apply`: the isomorphism `G(B) ≃ G'(B)` is natural in `B`,
   for homomorphisms which act on `L` by `σ`, up to `γ`.
-* `BialgEquiv.symm_one_tmul_eq_smul_iff`: the condition on `γ` in terms of the scalar conjugate of
-  `e⁻¹`.
 * `BialgEquiv.formPointsMulEquiv_comp_mapValue`: the isomorphism `G(B) ≃ G'(B)` intertwines `φ` with
   its twist by `γ`.
 * `BialgEquiv.range_formPointsHom`: the image of `G(A)` in `G'(B)` consists of the fixed points of
@@ -185,16 +184,6 @@ theorem refl_symm_one_tmul_eq_smul (σ : L ≃ₐ[k] L) (h : H) :
     (BialgEquiv.refl L (L ⊗[k] H)).symm (1 ⊗ₜ BialgEquiv.refl k H h) =
       σ • (BialgEquiv.refl L (L ⊗[k] H)).symm (1 ⊗ₜ h) := by
   simp
-
-/-- The condition `e⁻¹ (1 ⊗ γ h) = σ (e⁻¹ (1 ⊗ h))` says that the scalar conjugate of `e⁻¹` by `σ`
-is the composite of `e⁻¹` with the scalar extension of `γ`. -/
-theorem symm_one_tmul_eq_smul_iff {σ : L ≃ₐ[k] L} {γ : H' ≃ₐc[k] H'} :
-    (∀ h, e.symm (1 ⊗ₜ γ h) = σ • e.symm (1 ⊗ₜ h)) ↔
-      e.symm.toBialgHom.scalarConj σ =
-        e.symm.toBialgHom.comp (Bialgebra.TensorProduct.map (BialgHom.id L L) γ.toBialgHom) := by
-  rw [← BialgHom.coe_toAlgHom_injective.eq_iff, ← (AlgHom.liftEquiv k L H' _).symm.injective.eq_iff,
-    AlgHom.ext_iff]
-  exact forall_congr' fun h ↦ by simp [eq_comm]
 
 /-- **The form twists the endomorphisms of the values.** Let `γ` be an automorphism of `H'` over `k`
 with `e⁻¹ (1 ⊗ γ h) = σ (e⁻¹ (1 ⊗ h))`, and let `φ` be an endomorphism of `B` which acts on `L` by

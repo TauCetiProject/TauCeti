@@ -438,7 +438,7 @@ theorem scalarConjIso_asIso_eq_self_of_mem_pinnedAut [IsDomain L] [CharZero L] {
     CommHopfAlgCat.scalarConjIso σ a.asIso = a.asIso := by
   obtain ⟨φ, hφ⟩ := Q.mem_pinnedAut_iff.mp ha
   have h := hQ.trans Q.reindex_refl.symm
-  exact (scalarConjIso_eq_self_iff hφ h h).mpr (AddEquiv.ext fun _ ↦ rfl)
+  exact (scalarConjIso_eq_self_iff hφ h h).mpr (AddEquiv.ext fun _ ↦ by simp)
 
 /-- **The twisting automorphism of a stable pinning is pinned.** Let `e` be an isomorphism of
 coordinate algebras over `L` which matches a pinning `Q`, fixed by `σ`, with a pinning `P`, up to
