@@ -9,7 +9,7 @@ public import Mathlib.Dynamics.Ergodic.Action.Basic
 public import Mathlib.MeasureTheory.Group.Action
 import Mathlib.MeasureTheory.Measure.Haar.Basic
 import TauCeti.MeasureTheory.Group.ErgodicExtreme
-import TauCeti.MeasureTheory.Group.OrbitSection
+import TauCeti.MeasureTheory.Group.Orbit.Section
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!

@@ -94,6 +94,7 @@ positive coroot is not merely positive but at least `1`, being a positive intege
 * `TauCeti.twoWeylVector_mem_openDominantChamber`: over a linearly ordered coefficient ring `2ρ`
   is strictly dominant, with no inverse of `2` needed; hence `TauCeti.openDominantChamber_nonempty`:
   the open dominant chamber has a point, the witness being `2ρ`.
+* `TauCeti.toLinearMap_twoWeylVector_nonneg`: `0 ≤ ⟨2ρ, x⟩` for every dominant coweight `x`.
 * `TauCeti.eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone`: a dominant weight `y` with `-y`
   in the positive root cone is `0`, for a reduced root pairing that need not be a root system.
 * `TauCeti.add_weylVector_mem_openDominantChamber` and
@@ -558,6 +559,13 @@ theorem weylVector_ne_zero [Nonempty ι] : weylVector P b ≠ 0 :=
   (isRegularWeight_weylVector P b).ne_zero
 
 end Weyl
+
+/-- **The sum of the positive roots is nonnegative on dominant coweights**, `0 ≤ ⟨2ρ, x⟩`. -/
+theorem toLinearMap_twoWeylVector_nonneg [Preorder R] [IsOrderedAddMonoid R] {x : N}
+    (hx : x ∈ dominantChamber P.flip b.flip) : 0 ≤ P.toLinearMap (twoWeylVector P b) x := by
+  rw [twoWeylVector_def]
+  exact toLinearMap_apply_nonneg_of_mem_posRootCone ((mem_dominantChamber_flip_iff P b x).mp hx)
+    (sum_root_mem_posRootCone_of_subset P b subset_rfl)
 
 section OrderedTwoWeylVector
 
