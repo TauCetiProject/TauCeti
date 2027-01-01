@@ -188,6 +188,8 @@ private theorem of_ulift_fin_mem_card_le {k m : ℕ} (h : k ≤ m) :
     (@Bundled.of _ (ULift.{w} (Fin k)) Language.emptyStructure :
       Bundled.{w} Language.empty.Structure) ∈
       {M : Bundled.{w} Language.empty.Structure | Finite M ∧ Nat.card M ≤ m} := by
+  rw [Set.mem_ofPred_eq]
+  -- The carrier of `Bundled.of α` is definitionally `α`.
   change Finite (ULift.{w} (Fin k)) ∧ Nat.card (ULift.{w} (Fin k)) ≤ m
   exact ⟨inferInstance, by simpa using h⟩
 
@@ -259,6 +261,7 @@ theorem not_strongAmalgamation_card_le {m : ℕ} (hm : 1 ≤ m) :
   have hle := Nat.card_le_card_of_injective s hs
   rw [Nat.card_sum] at hle
   have hUc : Nat.card UB = n + 1 := by
+    -- The carrier of `Bundled.of α` is definitionally `α`.
     change Nat.card (ULift.{w} (Fin (n + 1))) = n + 1
     simp
   rw [hUc, Nat.card_unique (α := Unit)] at hle

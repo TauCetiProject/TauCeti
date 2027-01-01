@@ -156,8 +156,7 @@ theorem linearOrderAmalgamGlue_apply_self (a : A) :
   classical
   rw [linearOrderAmalgamGlue, Function.comp_apply,
     Equiv.Set.sumCompl_symm_apply_of_mem (mem_range_self a), Sum.map_inl]
-  exact congrArg (linearOrderAmalgamInl f g)
-    (congrArg f (Equiv.ofInjective_symm_apply g.injective a))
+  rw [linearOrderAmalgamEquiv_symm_inl, Equiv.ofInjective_symm_apply]
 
 @[simp]
 theorem linearOrderAmalgamGlue_of_notMem {c : C} (hc : c ∉ range g) :
@@ -165,7 +164,8 @@ theorem linearOrderAmalgamGlue_of_notMem {c : C} (hc : c ∉ range g) :
   classical
   rw [linearOrderAmalgamGlue, Function.comp_apply,
     Equiv.Set.sumCompl_symm_apply_of_notMem hc, Sum.map_inr]
-  rfl
+  rw [id_eq]
+  exact linearOrderAmalgamEquiv_symm_inr f g ⟨c, hc⟩
 
 theorem linearOrderAmalgamGlue_injective :
     Function.Injective (linearOrderAmalgamGlue f g) := by
@@ -222,6 +222,14 @@ def linearOrderAmalgamCutLowerSet (q : linearOrderAmalgamCarrier f g) : LowerSet
     · simp only [linearOrderAmalgamCut, h, mem_ofPred_eq] at hb ⊢
       exact le_trans (g.monotone hab) hb
 
+/-- For the amalgam along `f` and `g`, coercing the lower-set cut at `q` to a set
+recovers the cut at `q`. -/
+@[simp] theorem coe_linearOrderAmalgamCutLowerSet (q : linearOrderAmalgamCarrier f g) :
+    (linearOrderAmalgamCutLowerSet f g q : Set A) = linearOrderAmalgamCut f g q := by
+  rw [linearOrderAmalgamCutLowerSet]
+  -- The coercion from `LowerSet` to `Set` projects the carrier.
+  rfl
+
 /-- The linear order on the amalgam of the linear orders `B` and `C` along embeddings of the
 linear order `A` into both. -/
 noncomputable instance linearOrderAmalgam :
@@ -244,8 +252,11 @@ theorem linearOrderAmalgam_le_iff (q r : linearOrderAmalgamCarrier f g) :
   change toLex (linearOrderAmalgamCutLowerSet f g q, toLex (linearOrderAmalgamEquiv f g q)) ≤
     toLex (linearOrderAmalgamCutLowerSet f g r, toLex (linearOrderAmalgamEquiv f g r)) ↔ _
   rw [Prod.Lex.toLex_le_toLex]
-  exact or_congr Iff.rfl (and_congr_left' ⟨fun h => congrArg (fun t : LowerSet A => (t : Set A)) h,
-    fun h => LowerSet.ext h⟩)
+  refine or_congr ?_ (and_congr_left' ?_)
+  · rw [← LowerSet.coe_ssubset_coe, coe_linearOrderAmalgamCutLowerSet,
+      coe_linearOrderAmalgamCutLowerSet]
+  · rw [← SetLike.coe_set_eq, coe_linearOrderAmalgamCutLowerSet,
+      coe_linearOrderAmalgamCutLowerSet]
 
 /-- The order of the amalgam restricts to the order of the first factor. -/
 @[simp]
