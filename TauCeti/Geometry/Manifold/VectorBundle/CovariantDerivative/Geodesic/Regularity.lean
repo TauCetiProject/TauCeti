@@ -9,6 +9,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesi
 public import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+public import TauCeti.Geometry.Manifold.ContMDiff.Holder
+import TauCeti.Geometry.Manifold.ContMDiff.Holder.Comp.Basic
+import TauCeti.Geometry.Manifold.Lipschitz.Section
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 
 /-!
@@ -16,9 +19,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 
 The geodesic spray of a connection `∇` on the tangent bundle is, in tangent-bundle coordinates,
 `(x, v) ↦ (v, -Γ_x (v, v))`, so it is as regular as the Christoffel map of `∇`. Here this is stated
-as a vector field on the tangent bundle: the spray of a `C^n` connection is a `C^n` vector field.
-This is the regularity input needed to apply existence and uniqueness theorems for integral curves
-to the geodesic equation.
+as a vector field on the tangent bundle: the spray of a `C^n` connection is a `C^n` vector field,
+and the spray of a connection whose Christoffel maps are locally Lipschitz is a locally Lipschitz
+vector field. This is the regularity input needed to apply existence and uniqueness theorems for
+integral curves to the geodesic equation.
 
 As a first consequence, the projection of an integral curve of a continuous spray is a geodesic,
 with no separate regularity assumption on the projection. Together with
@@ -32,6 +36,10 @@ curves of the spray with the velocity lifts of geodesics.
   of class `C^(n + 2)`.
 * `CovariantDerivative.contMDiff_geodesicSpray`: **the spray of a `C^n` connection on a smooth
   manifold is `C^n`.**
+* `CovariantDerivative.contMDiffHolderAt_geodesicSpray` and
+  `CovariantDerivative.contMDiffHolder_geodesicSpray`: **the spray of a connection with locally
+  Lipschitz Christoffel maps is locally Lipschitz**, on a manifold of class `C²`. The Christoffel
+  map at each point is read in the preferred trivialization at that point.
 * `CovariantDerivative.isGeodesicOn_proj_of_continuousAt_geodesicSpray`: **every integral curve of
   a continuous spray projects to a geodesic**, on a manifold of class `C²`, with
   `CovariantDerivative.isGeodesicOn_proj_of_isMIntegralCurveOn` the case of a `C⁰` connection on a
@@ -45,7 +53,7 @@ curves of the spray with the velocity lifts of geodesics.
 public section
 
 open Bundle Module Set
-open TauCeti.Manifold
+open TauCeti TauCeti.Manifold
 open scoped ContDiff Manifold Topology
 
 noncomputable section
@@ -161,6 +169,58 @@ theorem contMDiff_geodesicSpray_of_forall_baseSet [IsManifold I m M] (hm : n + 2
     have hzbase : z.proj ∈ (chartAt H z₀.proj).source := by
       simpa only [e, TangentBundle.trivializationAt_source, mem_preimage] using hz
     exact trivializationAt_geodesicSpray_coord cov z₀ z hzbase
+
+/-- **The geodesic spray of a connection with locally Lipschitz Christoffel maps is locally
+Lipschitz.** If the Christoffel map of `cov` in the preferred trivialization at `z₀.proj` is locally
+Lipschitz at `z₀.proj`, then the geodesic spray, as a section of the tangent bundle of `TM`, is
+locally Lipschitz at `z₀`. This is the hypothesis under which geodesics are unique. -/
+theorem contMDiffHolderAt_geodesicSpray (z₀ : TangentBundle I M)
+    (hΓ : ContMDiffHolderAt I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] E) 0 1
+      (christoffelMap (finBasis ℝ E) (cov.isCovariantDerivativeOn
+        (s := (trivializationAt E (TangentSpace I) z₀.proj).baseSet))) z₀.proj) :
+    ContMDiffHolderAt I.tangent I.tangent.tangent 0 1
+      (fun z : TangentBundle I M ↦
+        (⟨z, cov.geodesicSpray z⟩ : TangentBundle I.tangent (TangentBundle I M))) z₀ := by
+  let _ : IsManifold I (1 + 1) M := IsManifold.of_le (n := 2) (by norm_num)
+  let _ : ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I :=
+    TangentBundle.contMDiffVectorBundle
+  let e := trivializationAt E (TangentSpace I) z₀.proj
+  have hz₀e : z₀ ∈ e.source := by
+    simpa only [e, TangentBundle.trivializationAt_source, mem_preimage] using
+      mem_chart_source H z₀.proj
+  -- In the trivialization at `z₀`, the spray is `z ↦ (v, -Γ (v, v))` for the fibre coordinate `v`
+  -- of `z`, which is smooth, and the Christoffel map `Γ` at the base point of `z`, which is
+  -- locally Lipschitz.
+  have hv : ContMDiffHolderAt I.tangent 𝓘(ℝ, E) 0 1 (fun z : TangentBundle I M ↦ (e z).2) z₀ :=
+    ContMDiffAt.contMDiffHolderAt_one (k := 0) (by
+      simpa using ((e.contMDiffOn z₀ hz₀e).contMDiffAt (e.open_source.mem_nhds hz₀e)).snd)
+  have hΓ' := hΓ.comp_of_order_zero_of_contMDiffAt_right
+    (Bundle.contMDiff_proj (TangentSpace I) z₀)
+  have hq := ContMDiffHolderAt.continuousLinearMap_comp₂ (.id ℝ _) le_rfl
+    (ContMDiffHolderAt.continuousLinearMap_comp₂ (.id ℝ _) le_rfl hΓ' hv) hv
+  have hG : ContMDiffHolderAt I.tangent 𝓘(ℝ, E × E) 0 1
+      (fun z : TangentBundle I M ↦ ((e z).2, -christoffelMap (finBasis ℝ E)
+        (cov.isCovariantDerivativeOn (s := e.baseSet)) z.proj (e z).2 (e z).2)) z₀ :=
+    ((hv.continuousLinearMap_comp (.inl ℝ E E)).add
+      (hq.neg.continuousLinearMap_comp (.inr ℝ E E))).congr_of_eventuallyEq
+      (.of_forall fun z ↦ by simp)
+  rw [contMDiffHolderAt_zero_one_section_iff]
+  refine hG.congr_of_eventuallyEq ?_
+  filter_upwards [e.open_source.mem_nhds hz₀e] with z hz
+  exact trivializationAt_geodesicSpray_coord cov z₀ z
+    (by simpa only [e, TangentBundle.trivializationAt_source, mem_preimage] using hz)
+
+/-- **The geodesic spray of a connection with locally Lipschitz Christoffel maps is a locally
+Lipschitz vector field** on the tangent bundle: at each point `x`, the Christoffel map of the
+connection in the preferred trivialization at `x` is assumed locally Lipschitz at `x`. -/
+theorem contMDiffHolder_geodesicSpray
+    (hΓ : ∀ x : M, ContMDiffHolderAt I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] E) 0 1
+      (christoffelMap (finBasis ℝ E) (cov.isCovariantDerivativeOn
+        (s := (trivializationAt E (TangentSpace I) x).baseSet))) x) :
+    ContMDiffHolder I.tangent I.tangent.tangent 0 1
+      (fun z : TangentBundle I M ↦
+        (⟨z, cov.geodesicSpray z⟩ : TangentBundle I.tangent (TangentBundle I M))) :=
+  contMDiffHolder_iff.mpr fun z₀ ↦ contMDiffHolderAt_geodesicSpray cov z₀ (hΓ z₀.proj)
 
 /-- **The base curve of an integral curve of a continuous geodesic spray is a geodesic.** If the
 spray is continuous at the points of an integral curve `z`, then the integral curve equation

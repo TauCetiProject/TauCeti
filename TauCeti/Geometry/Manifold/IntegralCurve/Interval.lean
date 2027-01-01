@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+public import TauCeti.Geometry.Manifold.ContMDiff.Holder
+import TauCeti.Geometry.Manifold.Lipschitz.Basic
 import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.OpenPartialHomeomorph.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
@@ -18,10 +20,14 @@ import Mathlib.Topology.Connected.Clopen
 # Uniqueness of integral curves on intervals with endpoints
 
 On a Hausdorff manifold, integral curves on a preconnected real parameter set agree everywhere
-if they agree once and the vector field is C¹ along the first curve, including when the
-initial time is an endpoint. The local comparison uses one-sided derivatives and Grönwall's
-inequality in a fixed chart. It does not require an extension of either curve beyond its
-parameter set, nor regularity of the vector field away from the first curve.
+if they agree once and the vector field is locally Lipschitz along the first curve, including when
+the initial time is an endpoint (`IsMIntegralCurveOn.eqOn_of_isPreconnected_of_contMDiffHolderAt`).
+Local Lipschitz continuity of the field is that of the section `x ↦ (x, v x)` of the tangent
+bundle, `TauCeti.ContMDiffHolderAt` of order `0` and exponent `1`, which does not depend on the
+charts. A field that is C¹ along the curve is locally Lipschitz there
+(`IsMIntegralCurveOn.eqOn_of_isPreconnected`). The local comparison uses one-sided derivatives
+and Grönwall's inequality in a fixed chart. It does not require an extension of either curve
+beyond its parameter set, nor regularity of the vector field away from the first curve.
 
 If the field vanishes at one point and is C¹ there, a curve passing through that point
 is constant, even without a Hausdorff assumption (`IsMIntegralCurveOn.apply_eq_of_eq_zero`
@@ -39,9 +45,9 @@ vanishing on `U` avoids `U` if the two endpoint sets have no common point in `U`
 non-Hausdorff manifolds.
 
 For the general uniqueness results assume the manifold is Hausdorff.
-The curves may meet the boundary of the manifold. In a chart the coordinate field is C¹
-within the range of the model, which is convex, so it is Lipschitz on a neighbourhood relative
-to that range, and the chart coordinates of both curves stay in the range. Thus uniqueness
+The curves may meet the boundary of the manifold. In a chart the coordinate field is Lipschitz
+on a neighbourhood relative to the range of the model (for a C¹ field because that range is
+convex), and the chart coordinates of both curves stay in the range. Thus uniqueness
 holds at boundary points, where Mathlib's `isMIntegralCurveOn_Ioo_eqOn_of_contMDiff` asks for
 interior points. In particular two forward integral curves starting at the same boundary
 point agree, which is what is needed to glue local flows of an inward-pointing vector field.
@@ -127,20 +133,21 @@ theorem eqOn_Icc_of_lipschitzOnWith_extChartAt {x : M} {z : Set E} {K : ℝ≥0}
   exact fun r hr ↦ φ.injOn (hγsrc r hr) (hδsrc r hr) (hcoord hr)
 
 /-- Two integral curves that agree at a parameter agree near it within a preconnected
-parameter set, as soon as the vector field is C¹ at their common value. That value may lie on
-the boundary of the manifold: uniqueness, unlike existence, needs no interior assumption. -/
-theorem eventuallyEq_of_isPreconnected
+parameter set, as soon as the vector field is locally Lipschitz at their common value. That value
+may lie on the boundary of the manifold: uniqueness, unlike existence, needs no interior
+assumption. -/
+theorem eventuallyEq_of_isPreconnected_of_contMDiffHolderAt
     (hγ : IsMIntegralCurveOn γ v s) (hδ : IsMIntegralCurveOn δ v s)
     (hs : IsPreconnected s) (ht : t₀ ∈ s)
-    (hv : CMDiffAt 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t₀))
+    (hv : TauCeti.ContMDiffHolderAt I I.tangent 0 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t₀))
     (heq : γ t₀ = δ t₀) : γ =ᶠ[𝓝[s] t₀] δ := by
   let φ := extChartAt I (γ t₀)
-  let w : E → E := fun y ↦ tangentCoordChange I (φ.symm y) (γ t₀) (φ.symm y) (v (φ.symm y))
-  obtain ⟨_, hv⟩ := contMDiffAt_iff.mp hv
-  -- The coordinate field is C¹ within the convex range of the model, so it is Lipschitz on a
-  -- neighbourhood of the common value relative to that range.
-  obtain ⟨K, z, hz, hlip⟩ : ∃ K, ∃ z ∈ 𝓝[range I] (φ (γ t₀)), LipschitzOnWith K w z :=
-    hv.snd.exists_lipschitzOnWith I.convex_range
+  -- The coordinate field is the fibre component of the chart representative of the section, so it
+  -- is Lipschitz on a neighbourhood of the common value relative to the range of the model.
+  obtain ⟨-, K, z, hz, hK⟩ := TauCeti.contMDiffHolderAt_zero_one_iff.mp hv
+  have hlip : LipschitzOnWith (1 * K) (fun y ↦ (writtenInExtChartAt I I.tangent (γ t₀)
+      (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) y).2) z :=
+    LipschitzWith.prod_snd.comp_lipschitzOnWith hK
   -- Chart coordinates of a curve through the common value stay in the range of the model, so
   -- they eventually lie in `z`.
   have hnear {c : ℝ → M} (hc : IsMIntegralCurveOn c v s) (hc₀ : c t₀ = γ t₀) :
@@ -163,6 +170,17 @@ theorem eventuallyEq_of_isPreconnected
     (fun r hr ↦ (hgood (hsub hr)).1.1) (fun r hr ↦ (hgood (hsub hr)).2.1)
     (fun r hr ↦ (hgood (hsub hr)).1.2) (fun r hr ↦ (hgood (hsub hr)).2.2) hlip
     left_mem_uIcc heq right_mem_uIcc
+
+/-- Two integral curves that agree at a parameter agree near it within a preconnected
+parameter set, as soon as the vector field is C¹ at their common value. That value may lie on
+the boundary of the manifold: uniqueness, unlike existence, needs no interior assumption. -/
+theorem eventuallyEq_of_isPreconnected
+    (hγ : IsMIntegralCurveOn γ v s) (hδ : IsMIntegralCurveOn δ v s)
+    (hs : IsPreconnected s) (ht : t₀ ∈ s)
+    (hv : CMDiffAt 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t₀))
+    (heq : γ t₀ = δ t₀) : γ =ᶠ[𝓝[s] t₀] δ :=
+  hγ.eventuallyEq_of_isPreconnected_of_contMDiffHolderAt hδ hs ht
+    (ContMDiffAt.contMDiffHolderAt_one (k := 0) (by simpa using hv)) heq
 
 /-- An integral curve through a zero of the field is constant on any preconnected set of
 times, including its endpoints. The field need only be C¹ at the zero. -/
@@ -263,11 +281,13 @@ theorem _root_.IsOpen.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero
 
 /-- On a Hausdorff manifold, integral curves of a vector field on a preconnected real parameter
 set are determined by their value at any one parameter, including an endpoint, provided the field
-is C¹ at each point of the first curve. The curves may meet the boundary of the manifold. -/
-theorem eqOn_of_isPreconnected [T2Space M]
+is locally Lipschitz at each point of the first curve. The curves may meet the boundary of the
+manifold. -/
+theorem eqOn_of_isPreconnected_of_contMDiffHolderAt [T2Space M]
     (hγ : IsMIntegralCurveOn γ v s) (hδ : IsMIntegralCurveOn δ v s)
     (hs : IsPreconnected s) (ht : t₀ ∈ s)
-    (hv : ∀ t ∈ s, CMDiffAt 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t))
+    (hv : ∀ t ∈ s,
+      TauCeti.ContMDiffHolderAt I I.tangent 0 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t))
     (heq : γ t₀ = δ t₀) : EqOn γ δ s := by
   let : PreconnectedSpace s := isPreconnected_iff_preconnectedSpace.mp hs
   have hcγ : Continuous (fun t : s ↦ γ t) := hγ.continuousOn.domRestrict
@@ -275,7 +295,7 @@ theorem eqOn_of_isPreconnected [T2Space M]
   have hopen : IsOpen {t : s | γ t = δ t} := by
     rw [isOpen_iff_mem_nhds]
     intro t ht'
-    have he := hγ.eventuallyEq_of_isPreconnected hδ hs t.property
+    have he := hγ.eventuallyEq_of_isPreconnected_of_contMDiffHolderAt hδ hs t.property
       (hv t t.property) ht'
     rw [nhds_subtype_eq_comap_nhdsWithin]
     exact Filter.preimage_mem_comap he
@@ -283,6 +303,17 @@ theorem eqOn_of_isPreconnected [T2Space M]
     ⟨isClosed_eq hcγ hcδ, hopen⟩ ⟨⟨t₀, ht⟩, heq⟩
   intro t ht'
   exact Set.eq_univ_iff_forall.mp hall ⟨t, ht'⟩
+
+/-- On a Hausdorff manifold, integral curves of a vector field on a preconnected real parameter
+set are determined by their value at any one parameter, including an endpoint, provided the field
+is C¹ at each point of the first curve. The curves may meet the boundary of the manifold. -/
+theorem eqOn_of_isPreconnected [T2Space M]
+    (hγ : IsMIntegralCurveOn γ v s) (hδ : IsMIntegralCurveOn δ v s)
+    (hs : IsPreconnected s) (ht : t₀ ∈ s)
+    (hv : ∀ t ∈ s, CMDiffAt 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t))
+    (heq : γ t₀ = δ t₀) : EqOn γ δ s :=
+  hγ.eqOn_of_isPreconnected_of_contMDiffHolderAt hδ hs ht
+    (fun t ht ↦ ContMDiffAt.contMDiffHolderAt_one (k := 0) (by simpa using hv t ht)) heq
 
 /-- Integral curves on `[0, a]` and `[0, b]` with a common end point `γ a = δ b` agree after
 running back for the same time `min a b`. The field need only be C¹ along the first curve
