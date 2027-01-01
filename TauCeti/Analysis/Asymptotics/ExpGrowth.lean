@@ -372,7 +372,9 @@ theorem liminf_neg_logb_div_eq {b : ℝ} (hb : 1 < b) {u : ℕ → ℝ} (hu : �
   · rw [ite_eq_left hzero.symm, ← hzero, ENNReal.ofReal_zero, ENNReal.log_zero,
       EReal.bot_div_of_pos_ne_top (by exact_mod_cast hn) (EReal.natCast_ne_top n),
       ← EReal.coe_inv, ← EReal.coe_neg,
-      EReal.mul_bot_of_neg (by rw [← EReal.coe_zero, EReal.coe_lt_coe_iff]; exact neg_neg_of_pos (inv_pos.2 hlog))]
+      EReal.mul_bot_of_neg (by
+        rw [← EReal.coe_zero, EReal.coe_lt_coe_iff]
+        exact neg_neg_of_pos (inv_pos.2 hlog))]
   · rw [ite_eq_right hpos.ne', ENNReal.log_ofReal_of_pos hpos, ← EReal.coe_natCast, ← EReal.coe_div,
       ← EReal.coe_inv, ← EReal.coe_neg, ← EReal.coe_mul, EReal.coe_eq_coe_iff, Real.logb]
     field_simp [hn_pos.ne', hlog.ne']
