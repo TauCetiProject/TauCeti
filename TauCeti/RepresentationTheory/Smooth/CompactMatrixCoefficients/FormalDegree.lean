@@ -61,6 +61,8 @@ on an inner product space.
   of finite rank, then `d * μ(G)` is the rank of `V`.
 * `Representation.HasFormalDegree.integratedActionTwoSided_comp_formalDegreeSection`: the section
   property.
+* `Representation.HasFormalDegree.compactMatrixCoefficient_injective`: the span of the matrix
+  coefficients is a copy of `V^∨ ⊗ V`, for `V` projective.
 * `Representation.HasFormalDegree.isCompl`: the splitting of `C_c^∞(G)` over a field, and
   `Representation.HasFormalDegree.isCompl_of_isAdmissible` over a commutative ring.
 
@@ -143,6 +145,14 @@ theorem HasFormalDegree.smul_integratedAction_compactMatrixCoefficient {d : A}
   induction t using TensorProduct.inductionOn with
   | tmul l v => exact LinearMap.ext fun w ↦ by simpa using h l v w
   | add s t hs ht => simp only [map_add, smul_add, hs, ht, Submodule.coe_add]
+
+/-- If `ρ` has a formal degree and `V` is projective, a tensor in `V^∨ ⊗ V` is determined by its
+matrix coefficient. -/
+theorem HasFormalDegree.compactMatrixCoefficient_injective [Module.Projective A V] {d : A}
+    (h : ρ.HasFormalDegree μ d) : Function.Injective ρ.compactMatrixCoefficient := fun s t hst ↦
+  smoothDualTensorHom_injective ρ ρ <| Subtype.ext <| by
+    rw [← h.smul_integratedAction_compactMatrixCoefficient, hst,
+      h.smul_integratedAction_compactMatrixCoefficient]
 
 /-- Equivalent representations have the same formal degree. -/
 theorem HasFormalDegree.of_equiv {W : Type*} [AddCommMonoid W] [Module A W]
@@ -294,7 +304,9 @@ include hU₀ hA in
 /-- For an admissible representation with a formal degree, on a projective module over a commutative
 ring `A`, `C_c^∞(G)` is the direct sum of the span of the matrix coefficients and the space of test
 functions acting by zero, if `G` has a compact open subgroup whose pro-order is invertible in `A`.
-Over a field see `Representation.HasFormalDegree.isCompl`. -/
+The first summand is a copy of `V^∨ ⊗ V` by
+`Representation.HasFormalDegree.compactMatrixCoefficient_injective`. Over a field see
+`Representation.HasFormalDegree.isCompl`. -/
 theorem HasFormalDegree.isCompl_of_isAdmissible (h : ρ.HasFormalDegree μ d) :
     IsCompl (LinearMap.range ρ.compactMatrixCoefficient.toLinearMap)
       (LinearMap.ker (integratedAction μ ρ)) := by
@@ -411,8 +423,8 @@ theorem HasFormalDegree.isIrreducible [Nontrivial ρ.dual.smoothVectors.toSubmod
   obtain ⟨w, hwN, hw⟩ : ∃ w ∈ N, w ≠ 0 := by
     by_contra! h0
     exact hN (eq_bot_iff.2 fun w hw ↦ by simpa using h0 w hw)
-  -- For a smooth `l` with `l(w) ≠ 0`, Schur orthogonality writes every vector `v` as the action of a
-  -- test function on `w`.
+  -- For a smooth `l` with `l(w) ≠ 0`, Schur orthogonality writes every vector `v` as the action of
+  -- a test function on `w`.
   obtain ⟨l, hl⟩ := ρ.exists_smoothDual_apply_ne_zero hU₀ hA hw
   have hv := N.toSubmodule.smul_mem d <| integratedAction_mem μ ρ
     (fun g _ hx ↦ N.apply_mem_toSubmodule g hx) (ρ.compactMatrixCoefficient (l ⊗ₜ v)) hwN
@@ -431,7 +443,9 @@ theorem HasFormalDegree.isAdmissible (hU₀ : IsCompact (U₀ : Set G)) (hA : Ha
 
 /-- **The matrix coefficients of a compact representation split off the test functions.** If `ρ` has
 a formal degree over a field, then `C_c^∞(G)` is the direct sum of the span of the functions
-`g ↦ l(ρ(g⁻¹) v)`, with `l` smooth, and the space of test functions acting by zero on `V`. -/
+`g ↦ l(ρ(g⁻¹) v)`, with `l` smooth, and the space of test functions acting by zero on `V`. The first
+summand is a copy of `V^∨ ⊗ V` by
+`Representation.HasFormalDegree.compactMatrixCoefficient_injective`. -/
 theorem HasFormalDegree.isCompl [T2Space G] (h : ρ.HasFormalDegree μ d) :
     IsCompl (LinearMap.range ρ.compactMatrixCoefficient.toLinearMap)
       (LinearMap.ker (integratedAction μ ρ)) := by

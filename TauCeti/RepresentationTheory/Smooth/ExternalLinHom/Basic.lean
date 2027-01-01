@@ -107,11 +107,17 @@ noncomputable def smoothDualTensorHom [σ.IsSmooth] :
         ext v
         simp [dual_apply, Dual.transpose_apply] }
 
+/-- The operator attached to a tensor in `V^∨ ⊗ W` is its image under `dualTensorHom`. -/
+theorem coe_smoothDualTensorHom [σ.IsSmooth] (t : ρ.dual.smoothVectors.toSubmodule ⊗[k] W) :
+    (smoothDualTensorHom ρ σ t : V →ₗ[k] W) =
+      dualTensorHom k V W (ρ.dual.smoothVectors.toSubmodule.subtype.rTensor W t) := by
+  simp [smoothDualTensorHom]
+
 @[simp]
 theorem coe_smoothDualTensorHom_tmul_apply [σ.IsSmooth] (l : ρ.dual.smoothVectors.toSubmodule)
     (w : W) (v : V) :
     (smoothDualTensorHom ρ σ (l ⊗ₜ w) : V →ₗ[k] W) v = (l : Dual k V) v • w := by
-  simp [smoothDualTensorHom]
+  simp [coe_smoothDualTensorHom]
 
 variable (ρ σ) in
 /-- A tensor in `V^∨ ⊗ W`, for `W` projective, is determined by the operator `V → W` it defines. -/
@@ -121,7 +127,7 @@ theorem smoothDualTensorHom_injective [σ.IsSmooth] [Module.Projective k W] :
       ρ.dual.smoothVectors.toSubmodule.subtype.rTensor W) :=
     (dualTensorHom_injective k V W).comp
       (Module.Flat.rTensor_preserves_injective_linearMap _ (Submodule.subtype_injective _))
-  exact fun s t hst ↦ h (by simpa [smoothDualTensorHom] using congrArg Subtype.val hst)
+  exact fun s t hst ↦ h (by simpa [coe_smoothDualTensorHom] using congrArg Subtype.val hst)
 
 end Semiring
 
