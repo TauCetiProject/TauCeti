@@ -20,7 +20,8 @@ identified with `V`. This file compares the two: if the identifications `e x : V
 twisted differential to an endomorphism `D` of `∀ x, W x`, then `D` squares to zero
 (`TauCeti.TwistingCocycle.apply_apply_eq_zero_of_piCongrRight_twistedDifferential`) and the twisted
 complex is isomorphic to the complex of `D`, graded by `-ind`
-(`TauCeti.TwistingCocycle.twistedCochainComplexIsoOfPiCongrRight`).
+(`TauCeti.map_piCongrRight_twistedTotalGrading_trivialGrading`,
+`TauCeti.TwistingCocycle.twistedCochainComplexIsoOfPiCongrRight`).
 
 ## References
 
@@ -71,23 +72,22 @@ theorem apply_apply_eq_zero_of_piCongrRight_twistedDifferential (c : ∀ x, W x)
   obtain ⟨g, rfl⟩ := (LinearEquiv.piCongrRight e).surjective c
   rw [← he, ← he, m.twistedDifferential_sq_zero dV hV, map_zero]
 
-variable {hdeg : LinearMap.IsHomogeneous D (piDegreePiece R W fun x ↦ -ind x)
-    (piDegreePiece R W fun x ↦ -ind x) 1}
-  {hsq : ∀ n (c : piDegreePiece R W (fun x ↦ -ind x) n), D (D c) = 0}
+variable {G : ℤ → Submodule R (∀ x, W x)}
+  (hG : ∀ n, (twistedTotalGrading (trivialGrading R V) ind n).map
+    (LinearEquiv.piCongrRight e : (P → V) →ₗ[R] ∀ x, W x) = G n)
+  {hdeg : LinearMap.IsHomogeneous D G G 1} {hsq : ∀ n (c : G n), D (D c) = 0}
 
 /-- The identifications `e x : V ≃ W x`, on the chains of degree `n`. -/
 private noncomputable def twistedCochainComplexXEquivOfPiCongrRight (n : ℤ) :
-    (m.twistedCochainComplex dV hV).X n ≃ₗ[R]
-      (gradedCochainComplex (piDegreePiece R W fun x ↦ -ind x) D hdeg hsq).X n :=
+    (m.twistedCochainComplex dV hV).X n ≃ₗ[R] (gradedCochainComplex G D hdeg hsq).X n :=
   (twistedCochainComplexXEquiv m.mem_graded m.twisting hV n).trans
-    (((LinearEquiv.piCongrRight e).ofSubmodules _ _
-      (map_piCongrRight_twistedTotalGrading_trivialGrading e n)).trans
-        (gradedCochainComplexXEquiv n).symm)
+    (((LinearEquiv.piCongrRight e).ofSubmodules _ _ (hG n)).trans
+      (gradedCochainComplexXEquiv n).symm)
 
 private theorem gradedCochainComplexXEquiv_twistedCochainComplexXEquivOfPiCongrRight (n : ℤ)
     (g : (m.twistedCochainComplex dV hV).X n) :
     (gradedCochainComplexXEquiv n
-        (twistedCochainComplexXEquivOfPiCongrRight (hdeg := hdeg) (hsq := hsq) e hV n g) :
+        (twistedCochainComplexXEquivOfPiCongrRight (hdeg := hdeg) (hsq := hsq) e hV hG n g) :
           ∀ x, W x) =
       LinearEquiv.piCongrRight e (twistedCochainComplexXEquiv m.mem_graded m.twisting hV n g) :=
   -- The composite of linear equivalences unfolds to `piCongrRight e`, read back through the inverse
@@ -97,13 +97,13 @@ private theorem gradedCochainComplexXEquiv_twistedCochainComplexXEquivOfPiCongrR
 /-- **Twisted complexes with coefficients in degree zero.** If the identifications `e x : V ≃ W x`
 carry the twisted differential of a twisting cocycle `m`, with coefficients in a module `V`
 concentrated in degree zero, to the endomorphism `D` of the families `∀ x, W x`, then they give an
-isomorphism from the twisted complex to the complex of `D`, whose term of degree `n` is the module
-of families supported on the generators of index `-n`. -/
+isomorphism from the twisted complex to the complex of `D` graded by `G`. The grading `G` is any
+grading onto which `e` carries the chains of each total degree, such as the families supported on
+the generators of index `-n` (`TauCeti.map_piCongrRight_twistedTotalGrading_trivialGrading`). -/
 noncomputable def twistedCochainComplexIsoOfPiCongrRight :
-    m.twistedCochainComplex dV hV ≅
-      gradedCochainComplex (piDegreePiece R W fun x ↦ -ind x) D hdeg hsq :=
+    m.twistedCochainComplex dV hV ≅ gradedCochainComplex G D hdeg hsq :=
   HomologicalComplex.Hom.isoOfComponents
-    (fun n ↦ (twistedCochainComplexXEquivOfPiCongrRight e hV n).toModuleIso) fun i j hij ↦ by
+    (fun n ↦ (twistedCochainComplexXEquivOfPiCongrRight e hV hG n).toModuleIso) fun i j hij ↦ by
       obtain rfl : i + 1 = j := hij
       refine ModuleCat.hom_ext (LinearMap.ext fun g ↦
         (gradedCochainComplexXEquiv (i + 1)).injective (Subtype.ext ?_))
@@ -121,22 +121,22 @@ identification `e x` at each generator `x`. -/
 theorem gradedCochainComplexXEquiv_twistedCochainComplexIsoOfPiCongrRight_hom_f (n : ℤ)
     (g : (m.twistedCochainComplex dV hV).X n) :
     (gradedCochainComplexXEquiv n
-        (((twistedCochainComplexIsoOfPiCongrRight (hdeg := hdeg) (hsq := hsq) e hV he).hom.f n).hom
-          g) : ∀ x, W x) =
+        (((twistedCochainComplexIsoOfPiCongrRight (hdeg := hdeg) (hsq := hsq) e hV he hG).hom.f
+          n).hom g) : ∀ x, W x) =
       LinearEquiv.piCongrRight e (twistedCochainComplexXEquiv m.mem_graded m.twisting hV n g) :=
-  gradedCochainComplexXEquiv_twistedCochainComplexXEquivOfPiCongrRight e hV n g
+  gradedCochainComplexXEquiv_twistedCochainComplexXEquivOfPiCongrRight e hV hG n g
 
 /-- On the chains of degree `n`, the inverse of the isomorphism
 `twistedCochainComplexIsoOfPiCongrRight` is the inverse of the identification `e x` at each
 generator `x`. -/
 @[simp]
 theorem twistedCochainComplexXEquiv_twistedCochainComplexIsoOfPiCongrRight_inv_f (n : ℤ)
-    (c : (gradedCochainComplex (piDegreePiece R W fun x ↦ -ind x) D hdeg hsq).X n) :
+    (c : (gradedCochainComplex G D hdeg hsq).X n) :
     (twistedCochainComplexXEquiv m.mem_graded m.twisting hV n
-        (((twistedCochainComplexIsoOfPiCongrRight e hV he).inv.f n).hom c) : P → V) =
+        (((twistedCochainComplexIsoOfPiCongrRight e hV he hG).inv.f n).hom c) : P → V) =
       (LinearEquiv.piCongrRight e).symm (gradedCochainComplexXEquiv n c : ∀ x, W x) := by
   rw [LinearEquiv.eq_symm_apply,
-    ← gradedCochainComplexXEquiv_twistedCochainComplexIsoOfPiCongrRight_hom_f e hV he n]
+    ← gradedCochainComplexXEquiv_twistedCochainComplexIsoOfPiCongrRight_hom_f e hV he hG n]
   -- The component of the isomorphism undoes that of its inverse.
   rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f, Iso.inv_hom_id,
     HomologicalComplex.id_f, ModuleCat.id_apply]

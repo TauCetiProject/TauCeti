@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Coefficients
 public import TauCeti.Geometry.Manifold.Morse.DG.DegreeZero
 public import TauCeti.Geometry.Manifold.Morse.DG.TwistedComplex
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Slice
+import TauCeti.Algebra.Homology.DG.Twisted.DegreeZero
+import TauCeti.AlgebraicTopology.LocalCoefficient.PullbackFiber
 
 /-!
 # The DG Morse complex with coefficients in a classical local system
@@ -101,8 +103,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 In the namespace `TauCeti`:
 
-* `criticalPointsFiberTransportEquiv`: the transport of the fibres at the critical points, natural
-  in the local system (`criticalPointsFiberTransportEquiv_naturality`).
+* `criticalPointsFiberTransportEquiv`: the transport of the fibres at the critical points, the
+  identifications `TauCeti.LocalCoefficientSystem.pullbackFiberEquiv` at each critical point,
+  natural in the local system (`criticalPointsFiberTransportEquiv_naturality`).
 
 ## References
 
@@ -137,9 +140,9 @@ variable {Y : TopCat.{u}} {θ : C(M, Y)} {y₀ : Y} {R : Type u} [CommRing R]
 /-- **Transport of the fibres at the critical points.** For a map `θ : M → Y` sending every
 critical point of `f` to `y₀` and a local system `L` on `Y`, the families of elements of `L(y₀)`
 indexed by the critical points are identified with the families `c` with `c x` in the fibre of
-the pullback `θ^* L` at each critical point `x`, by the transport along `θ x = y₀`. This
-identifies the chains of the twisted complex of the fibre `L(y₀)` with the chains of the Morse
-complex with coefficients in `θ^* L`. -/
+the pullback `θ^* L` at each critical point `x`, by the transport along `θ x = y₀`
+(`TauCeti.LocalCoefficientSystem.pullbackFiberEquiv`). This identifies the chains of the twisted
+complex of the fibre `L(y₀)` with the chains of the Morse complex with coefficients in `θ^* L`. -/
 noncomputable def criticalPointsFiberTransportEquiv
     (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀) (L : LocalCoefficientSystem.{u, u, w} R Y) :
     (criticalPoints 𝓘(ℝ, E) f → L.obj (FundamentalGroupoid.mk y₀)) ≃ₗ[R]
@@ -147,7 +150,7 @@ noncomputable def criticalPointsFiberTransportEquiv
         ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L).obj
           (FundamentalGroupoid.mk (x : M))) :=
   LinearEquiv.piCongrRight fun x ↦
-    LocalCoefficientSystem.transport L ((Path.Homotopic.Quotient.refl y₀).cast rfl (hθ x))
+    LocalCoefficientSystem.pullbackFiberEquiv (X := TopCat.of M) θ (hθ x) L
 
 variable (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀) (L : LocalCoefficientSystem.{u, u, w} R Y)
 
@@ -158,7 +161,7 @@ theorem criticalPointsFiberTransportEquiv_apply
     criticalPointsFiberTransportEquiv hθ L g x =
       LocalCoefficientSystem.transport L ((Path.Homotopic.Quotient.refl y₀).cast rfl (hθ x))
         (g x) :=
-  (rfl)
+  LocalCoefficientSystem.pullbackFiberEquiv_apply (X := TopCat.of M) θ (hθ x) L (g x)
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 theorem criticalPointsFiberTransportEquiv_symm_apply
@@ -169,7 +172,7 @@ theorem criticalPointsFiberTransportEquiv_symm_apply
     (criticalPointsFiberTransportEquiv hθ L).symm c x =
       (LocalCoefficientSystem.transport L
         ((Path.Homotopic.Quotient.refl y₀).cast rfl (hθ x))).symm (c x) :=
-  (rfl)
+  LocalCoefficientSystem.pullbackFiberEquiv_symm_apply (X := TopCat.of M) θ (hθ x) L (c x)
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- **Transport matches the gradings.** The transport of the fibres at the critical points
@@ -182,18 +185,9 @@ theorem map_twistedTotalGrading_criticalPointsFiberTransportEquiv_eq_twistedMors
         (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) n).map
         (criticalPointsFiberTransportEquiv hθ L : _ →ₗ[R] _) =
       twistedMorseGrading (E := E) f ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L)
-        n := by
-  ext c
-  rw [Submodule.mem_map_equiv, mem_twistedTotalGrading_iff, mem_twistedMorseGrading_iff]
-  refine forall_congr' fun x ↦ ?_
-  -- The inverse transport vanishes exactly where `c` does.
-  have hx : (criticalPointsFiberTransportEquiv hθ L).symm c x = 0 ↔ c x = 0 :=
-    LinearEquiv.map_eq_zero_iff (LocalCoefficientSystem.transport L
-      ((Path.Homotopic.Quotient.refl y₀).cast rfl (hθ x))).symm
-  rw [mem_trivialGrading_iff, hx,
-    show n + (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) = 0 ↔
-      ¬(manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) ≠ -n by omega]
-  exact imp_iff_not_or.symm
+        n :=
+  (map_piCongrRight_twistedTotalGrading_trivialGrading _ n).trans
+    (congrFun (twistedMorseGrading_eq_piDegreePiece f _) n).symm
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- **Transport of the fibres is natural in the local system**: for a morphism `η : L ⟶ L'`,
@@ -205,10 +199,8 @@ theorem criticalPointsFiberTransportEquiv_naturality {L' : LocalCoefficientSyste
     ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).map η).app
         (FundamentalGroupoid.mk (x : M)) (criticalPointsFiberTransportEquiv hθ L g x) =
       criticalPointsFiberTransportEquiv hθ L' (fun x ↦ η.app (FundamentalGroupoid.mk y₀) (g x))
-        x := by
-  rw [criticalPointsFiberTransportEquiv_apply, criticalPointsFiberTransportEquiv_apply,
-    LocalCoefficientSystem.pullback_map_app]
-  exact LocalCoefficientSystem.transport_naturality η _ (g x)
+        x :=
+  LocalCoefficientSystem.pullbackFiberEquiv_naturality (X := TopCat.of M) θ (hθ x) η (g x)
 
 end FiberTransport
 
@@ -487,39 +479,10 @@ theorem criticalPointsFiberTransportEquiv_twistedDifferential_eq_twistedMorseBou
   -- Each entry of the cocycle acts as the conjugate of the component of the twisted boundary.
   rw [op_smul_eq_classicalAction,
     h.classicalAction_barraudCorneaCocycle_m_eq_twistedMorseBoundaryMap hf hdense hθ hc
-      (fun _ ↦ rfl) S 𝔬 hS L x y]
+      (fun _ ↦ rfl) S 𝔬 hS L x y, criticalPointsFiberTransportEquiv_apply]
   -- The fibres of `θ^* L` are those of `L` only up to unfolding the pullback, so the remaining
   -- cancellation of a transport against its inverse is applied in term mode.
   exact LinearEquiv.apply_symm_apply _ _
-
-/-- The degreewise identification of the DG Morse complex with coefficients in a classical local
-system with the Morse complex with local coefficients: the transport of the fibres at the critical
-points, restricted to the chains of each degree. -/
-private noncomputable def dgMorseComplexClassicalXEquiv (n : ℤ) :
-    (hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L)).X n ≃ₗ[R]
-      (h.twistedMorseComplex hf 𝔬
-        ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L)).X n :=
-  (twistedCochainComplexXEquiv (hX.barraudCorneaCocycle hf hdense hθ hc S).mem_graded
-      (hX.barraudCorneaCocycle hf hdense hθ hc S).twisting (isDGRightModule_fiber L) n).trans
-    (((criticalPointsFiberTransportEquiv hθ L).ofSubmodules _ _
-      (map_twistedTotalGrading_criticalPointsFiberTransportEquiv_eq_twistedMorseGrading hθ L
-        n)).trans
-        (h.twistedMorseComplexXEquiv hf 𝔬 _ n).symm)
-
-omit hS in
-private theorem twistedMorseComplexXEquiv_dgMorseComplexClassicalXEquiv (n : ℤ)
-    (g : (hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L)).X n) :
-    (h.twistedMorseComplexXEquiv hf 𝔬 _ n
-        (dgMorseComplexClassicalXEquiv h hf hdense hθ hc S 𝔬 L n g) :
-          (x : criticalPoints 𝓘(ℝ, E) f) →
-            ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L).obj
-              (FundamentalGroupoid.mk (x : M))) =
-      criticalPointsFiberTransportEquiv hθ L
-        (twistedCochainComplexXEquiv (hX.barraudCorneaCocycle hf hdense hθ hc S).mem_graded
-          (hX.barraudCorneaCocycle hf hdense hθ hc S).twisting (isDGRightModule_fiber L) n g) :=
-  -- The composite of linear equivalences unfolds to the transport of `g`, read back through the
-  -- inverse of `twistedMorseComplexXEquiv`.
-  congrArg Subtype.val (LinearEquiv.apply_symm_apply (h.twistedMorseComplexXEquiv hf 𝔬 _ n) _)
 
 /-- **The DG Morse complex with coefficients in a classical local system is the Morse complex with
 local coefficients.** Under the Morse–Smale condition, let `S` be a twisting chain system graded
@@ -534,22 +497,12 @@ homology with local coefficients. -/
 noncomputable def dgMorseComplexClassicalIso :
     hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L) ≅
       h.twistedMorseComplex hf 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun n ↦ (dgMorseComplexClassicalXEquiv h hf hdense hθ hc S 𝔬 L n).toModuleIso)
-    fun i j hij ↦ by
-      obtain rfl : i + 1 = j := hij
-      refine ModuleCat.hom_ext (LinearMap.ext fun g ↦
-        (h.twistedMorseComplexXEquiv hf 𝔬 _ (i + 1)).injective (Subtype.ext ?_))
-      simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
-      -- Both composites send `g` to the transport of its twisted differential.
-      rw [h.twistedMorseComplexXEquiv_d_of_add_one_eq hf rfl,
-        twistedMorseComplexXEquiv_dgMorseComplexClassicalXEquiv,
-        twistedMorseComplexXEquiv_dgMorseComplexClassicalXEquiv,
-        ← h.criticalPointsFiberTransportEquiv_twistedDifferential_eq_twistedMorseBoundary
-          hf hdense hθ hc S 𝔬 hS L]
-      -- The differential of the DG Morse complex is, by definition, that of the twisted complex.
-      exact congrArg _ (twistedCochainComplexXEquiv_d _ _ _ i g).symm
+  TwistingCocycle.twistedCochainComplexIsoOfPiCongrRight
+    (fun x ↦ LocalCoefficientSystem.pullbackFiberEquiv (X := TopCat.of M) θ (hθ x) L)
+    (isDGRightModule_fiber L)
+    (h.criticalPointsFiberTransportEquiv_twistedDifferential_eq_twistedMorseBoundary hf hdense hθ hc
+      S 𝔬 hS L)
+    (map_twistedTotalGrading_criticalPointsFiberTransportEquiv_eq_twistedMorseGrading hθ L)
 
 /-- On the chains of degree `n`, the isomorphism of the DG Morse complex with coefficients in a
 classical local system with the Morse complex with local coefficients is the transport of the
@@ -564,9 +517,11 @@ theorem twistedMorseComplexXEquiv_dgMorseComplexClassicalIso_hom_f (n : ℤ)
       criticalPointsFiberTransportEquiv hθ L
         (twistedCochainComplexXEquiv (hX.barraudCorneaCocycle hf hdense hθ hc S).mem_graded
           (hX.barraudCorneaCocycle hf hdense hθ hc S).twisting (isDGRightModule_fiber L) n g) :=
-  -- The component of the isomorphism is `dgMorseComplexClassicalXEquiv` read as a morphism of
-  -- modules.
-  twistedMorseComplexXEquiv_dgMorseComplexClassicalXEquiv h hf hdense hθ hc S 𝔬 L n g
+  TwistingCocycle.gradedCochainComplexXEquiv_twistedCochainComplexIsoOfPiCongrRight_hom_f _
+    (isDGRightModule_fiber L)
+    (h.criticalPointsFiberTransportEquiv_twistedDifferential_eq_twistedMorseBoundary hf hdense hθ hc
+      S 𝔬 hS L)
+    (map_twistedTotalGrading_criticalPointsFiberTransportEquiv_eq_twistedMorseGrading hθ L) n g
 
 /-- On the chains of degree `n`, the inverse of the isomorphism of the DG Morse complex with
 coefficients in a classical local system with the Morse complex with local coefficients is the
@@ -582,12 +537,12 @@ theorem twistedCochainComplexXEquiv_dgMorseComplexClassicalIso_inv_f (n : ℤ)
         (h.twistedMorseComplexXEquiv hf 𝔬 _ n b :
           (x : criticalPoints 𝓘(ℝ, E) f) →
             ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L).obj
-              (FundamentalGroupoid.mk (x : M))) := by
-  rw [LinearEquiv.eq_symm_apply,
-    ← h.twistedMorseComplexXEquiv_dgMorseComplexClassicalIso_hom_f hf hdense hθ hc S 𝔬 hS L n]
-  -- The component of the isomorphism undoes that of its inverse.
-  rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f, CategoryTheory.Iso.inv_hom_id,
-    HomologicalComplex.id_f, ModuleCat.id_apply]
+              (FundamentalGroupoid.mk (x : M))) :=
+  TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfPiCongrRight_inv_f _
+    (isDGRightModule_fiber L)
+    (h.criticalPointsFiberTransportEquiv_twistedDifferential_eq_twistedMorseBoundary hf hdense hθ hc
+      S 𝔬 hS L)
+    (map_twistedTotalGrading_criticalPointsFiberTransportEquiv_eq_twistedMorseGrading hθ L) n b
 
 open CategoryTheory in
 /-- **Classical recovery is natural in the local system.** For a morphism `η : L ⟶ L'` of local

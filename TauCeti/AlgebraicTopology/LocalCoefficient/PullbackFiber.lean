@@ -46,10 +46,27 @@ theorem pullbackFiberEquiv_apply (hx : f x = y) (L : LocalCoefficientSystem.{u, 
       transport L ((Path.Homotopic.Quotient.refl y).cast rfl hx) a :=
   (rfl)
 
+/-- The inverse identification of the fibres is the inverse transport of `L` along the constant
+path `f x = y`. -/
+theorem pullbackFiberEquiv_symm_apply (hx : f x = y) (L : LocalCoefficientSystem.{u, v₂, w} R Y)
+    (b : ((pullback f).obj L).obj (FundamentalGroupoid.mk x)) :
+    (pullbackFiberEquiv f hx L).symm b =
+      (transport L ((Path.Homotopic.Quotient.refl y).cast rfl hx)).symm b :=
+  (rfl)
+
 /-- When `f x = y` holds by definition, the identification of the fibres is the identity. -/
+@[simp]
 theorem pullbackFiberEquiv_rfl (L : LocalCoefficientSystem.{u, v₂, w} R Y)
     (a : L.obj (FundamentalGroupoid.mk (f x))) : pullbackFiberEquiv f rfl L a = a :=
   congrArg (fun e : _ ≃ₗ[R] _ ↦ e a) (transport_refl L (f x))
+
+/-- When `f x = y` holds by definition, the inverse identification of the fibres is the
+identity. -/
+@[simp]
+theorem pullbackFiberEquiv_symm_rfl (L : LocalCoefficientSystem.{u, v₂, w} R Y)
+    (b : ((pullback f).obj L).obj (FundamentalGroupoid.mk x)) :
+    (pullbackFiberEquiv f rfl L).symm b = b :=
+  (LinearEquiv.symm_apply_eq _).2 (pullbackFiberEquiv_rfl f L b).symm
 
 /-- The identification of the fibres is natural in the local system. -/
 theorem pullbackFiberEquiv_naturality (hx : f x = y) {L K : LocalCoefficientSystem.{u, v₂, w} R Y}
@@ -69,7 +86,9 @@ theorem pullbackFiberEquiv_transport_cast (hx : f x = y) (hx' : f x' = y)
     (a : L.obj (FundamentalGroupoid.mk y)) :
     pullbackFiberEquiv f hx' L (transport L ((p.map f).cast hx.symm hx'.symm) a) =
       transport ((pullback f).obj L) p (pullbackFiberEquiv f hx L a) := by
-  rw [pullback_transport, transport_cast]
+  rw [pullback_transport, transport_cast, pullbackFiberEquiv_apply, pullbackFiberEquiv_apply]
+  -- The transport of `f^* L` along `p` is, by definition of the pullback, the transport of `L`
+  -- along `f ∘ p`, whose fibres at `x` and `x'` are those of `L` at `f x` and `f x'`.
   exact LinearEquiv.apply_symm_apply _ _
 
 end TauCeti.LocalCoefficientSystem
