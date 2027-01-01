@@ -42,8 +42,7 @@ variable [ConnectedSpace (PrimeSpectrum k)]
 -- Pulling back along the map of lattices also pulls back coefficients by the inverse of σ.
 private noncomputable def transportCoordinates :
     MonoidAlgebra k (CoordinateLattice.{u} r) →+* MonoidAlgebra k (CoordinateLattice.{u} r) :=
-  let d := M.characterEquiv.toLinearMap ∘ₗ e ∘ₗ M.characterEquiv.symm.toLinearMap
-  (MonoidAlgebra.mapDomainRingHom k d.toAddMonoidHom.toMultiplicative).comp
+  (M.torusHom M e).hom.toAlgHom.toRingHom.comp
     (MonoidAlgebra.mapRingHom (CoordinateLattice.{u} r) σ.symm.toRingHom)
 
 private theorem eval_transportCoordinates
@@ -58,17 +57,18 @@ private theorem eval_transportCoordinates
     DFunLike.congr_fun h z
   apply MonoidAlgebra.ringHom_ext <;> intro v <;>
     simp only [transportCoordinates, RingHom.comp_apply, MonoidAlgebra.mapRingHom_single,
-      MonoidAlgebra.mapDomainRingHom_apply, MonoidAlgebra.mapDomain_single, map_one,
-      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, RingEquiv.coe_toRingHom]
+      map_one, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, RingEquiv.coe_toRingHom]
   · have scalar (x : k) :
         algebraMap k (MonoidAlgebra k (CoordinateLattice.{u} r)) x =
           MonoidAlgebra.single 1 x := by
       rw [MonoidAlgebra.coe_algebraMap, Function.comp_apply, Algebra.algebraMap_self_apply]
     simp only [← scalar, AlgHom.commutes, hf, RingEquiv.apply_symm_apply]
   · obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective v
-    simp only [AddMonoidHom.toMultiplicative_apply_apply, LinearMap.toAddMonoidHom_coe,
-      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, toAdd_ofAdd,
-      torusPointsMulEquiv_apply_single, LinearEquiv.symm_apply_apply, ht]
+    refine (congrArg (fun z ↦ f ((M.torusPointsMulEquiv t).ofConv z))
+      (M.hom_torusHom_single M e x 1)).trans ?_
+    refine (congrArg f (M.torusPointsMulEquiv_apply_single t
+      (M.characterEquiv (e (M.characterEquiv.symm x))))).trans ?_
+    rw [LinearEquiv.symm_apply_apply, M.torusPointsMulEquiv_apply_single, ht]
 
 end
 

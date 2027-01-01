@@ -30,7 +30,7 @@ theorem MonoidAlgebra.eq_of_forall_algHom_apply_eq_of_projective
     (h : ∀ φ : MonoidAlgebra R (Multiplicative X) →ₐ[R] A, φ a = φ b) : a = b := by
   refine MonoidAlgebra.eq_of_forall_algHom_apply_eq (A := A) (fun x y hxy ↦ ?_) h
   have : Module.Projective ℤ (Additive (Multiplicative X)) :=
-    inferInstanceAs (Module.Projective ℤ X)
+    .of_equiv' (AddEquiv.additiveMultiplicative X).symm.toIntLinearEquiv
   refine div_eq_one.mp
     (TauCeti.DiagonalizableGroup.eq_one_of_forall_monoidHom_units_apply_eq_one (K := A)
       fun χ ↦ ?_)
