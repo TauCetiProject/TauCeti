@@ -40,6 +40,9 @@ Splitting off the last column, `Uₙ₊₁(𝔸) = 𝔸ⁿ ⋊ Uₙ(𝔸)`, turn
 ## Main results
 
 * `TauCeti.GlobalNumberFields.mem_principalUpperUnitriangularSubgroup`: membership in `Uₙ(K)`.
+* `TauCeti.GlobalNumberFields.mem_map_subtype_principalUpperUnitriangularSubgroup`,
+  `TauCeti.GlobalNumberFields.map_subtype_principalUpperUnitriangularSubgroup_le_range`: `Uₙ(K)` as
+  a subgroup of `GLₙ(𝔸)`, contained in the image of `GLₙ(K)`.
 * `TauCeti.GlobalNumberFields.isFundamentalDomain_upperUnitriangularFundamentalDomain`: the
   matrices with entries above the diagonal in `D` are a fundamental domain for left multiplication
   by `Uₙ(K)`.
@@ -89,6 +92,27 @@ theorem mem_principalUpperUnitriangularSubgroup {m : Type*} [Fintype m] [LinearO
     u ∈ principalUpperUnitriangularSubgroup K m ↔
       ∃ γ, UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ = u := by
   rw [principalUpperUnitriangularSubgroup_def, MonoidHom.mem_range]
+
+/-- `Uₙ(K)`, as a subgroup of `GLₙ(𝔸)`, consists of the images of the upper-unitriangular matrices
+over `K`. -/
+theorem mem_map_subtype_principalUpperUnitriangularSubgroup {m : Type*} [Fintype m] [LinearOrder m]
+    {g : GL m 𝔸[K]} :
+    g ∈ (principalUpperUnitriangularSubgroup K m).map (upperUnitriangularGroup m 𝔸[K]).subtype ↔
+      ∃ γ ∈ upperUnitriangularGroup m K, GeneralLinearGroup.map (algebraMap K 𝔸[K]) γ = g := by
+  simp only [Subgroup.mem_map, mem_principalUpperUnitriangularSubgroup, Subgroup.coe_subtype]
+  constructor
+  · rintro ⟨_, ⟨γ, rfl⟩, rfl⟩
+    exact ⟨γ, γ.property, (UpperUnitriangularGroup.coe_map _ _).symm⟩
+  · rintro ⟨γ, hγ, rfl⟩
+    exact ⟨_, ⟨⟨γ, hγ⟩, rfl⟩, UpperUnitriangularGroup.coe_map _ _⟩
+
+/-- `Uₙ(K)` is contained in the image of `GLₙ(K)` in `GLₙ(𝔸)`. -/
+theorem map_subtype_principalUpperUnitriangularSubgroup_le_range (m : Type*) [Fintype m]
+    [LinearOrder m] :
+    (principalUpperUnitriangularSubgroup K m).map (upperUnitriangularGroup m 𝔸[K]).subtype ≤
+      (GeneralLinearGroup.map (n := m) (algebraMap K 𝔸[K])).range := fun _ hg ↦
+  let ⟨γ, _, hγ⟩ := (mem_map_subtype_principalUpperUnitriangularSubgroup K).1 hg
+  ⟨γ, hγ⟩
 
 /-- The upper-unitriangular matrices over `K` act by left multiplication. This is the action of a
 subgroup, `Subgroup.instMulActionSubtypeMem`, stated as a shortcut: without it, instance search
