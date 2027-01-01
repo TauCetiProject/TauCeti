@@ -42,6 +42,8 @@ neighbours of the class of `L` in the tree of lattice classes.
 
 ## Main results
 
+* `LinearEquiv.iccOrderIsoResidueSubmodule_map`: a linear equivalence taking `L` to `L'` transports
+  the subspaces of the residue space by its induced equivalence on reductions.
 * `Submodule.maximalIdeal_smul_le_of_covBy`: if `N ⋖ L`, then `𝔪 L ≤ N`.
 * `Submodule.eq_sup_maximalIdeal_smul_of_covBy_of_covBy`: if `M ⋖ N ⋖ L` and `M` does not contain
   `𝔪 L`, then `N = M + 𝔪 L`.
@@ -49,6 +51,10 @@ neighbours of the class of `L` in the tree of lattice classes.
   covers `𝔪 L` exactly when its subspace is a line.
 * `Submodule.length_quotient_eq_length_residue_quotient`: for `𝔪 L ≤ N ≤ L`, the length of
   `L ⧸ N` is the colength of the corresponding residue subspace.
+* `Submodule.length_quotient_maximalIdeal_smul_eq_finrank`: for a finitely generated `L`, the
+  length of `N ⧸ 𝔪 L` is the dimension of the corresponding residue subspace.
+* `Submodule.range_baseChange_le_iccOrderIsoResidueSubmodule_iff`: a linear map to `L` has image in
+  `N` exactly when the residue subspace of `N` contains the range of its reduction.
 * `Submodule.maximalIdeal_smul_covBy_and_covBy_iff`: if `κ ⊗[R] L` is a plane, then
   `𝔪 L ⋖ N ⋖ L` means `𝔪 L < N < L`.
 -/
@@ -108,6 +114,20 @@ theorem mem_iccOrderIsoResidueSubmodule_symm_apply_iff {L : Submodule R V}
       (1 : ResidueField R) ⊗ₜ[R] x ∈ W := by
   rw [← one_tmul_mem_iccOrderIsoResidueSubmodule_iff, OrderIso.apply_symm_apply]
 
+/-- If a linear equivalence maps `L` to `L'` and `N` between `𝔪 L` and `L` to `N'`, its induced
+equivalence on reductions maps the subspace corresponding to `N` onto that of `N'`. -/
+theorem _root_.LinearEquiv.iccOrderIsoResidueSubmodule_map {V' : Type*}
+    [AddCommGroup V'] [Module R V']
+    {L : Submodule R V} {L' : Submodule R V'} (e : V ≃ₗ[R] V') (h : L.map e.toLinearMap = L')
+    (N : Set.Icc (maximalIdeal R • L) L) (N' : Set.Icc (maximalIdeal R • L') L')
+    (hN : N'.val = N.val.map e.toLinearMap) :
+    iccOrderIsoResidueSubmodule L' N' = (iccOrderIsoResidueSubmodule L N).map
+      ((e.ofSubmodules L L' h).baseChange R (ResidueField R) _ _).toLinearMap := by
+  ext z
+  obtain ⟨x, rfl⟩ := TensorProduct.mk_surjective R L' (ResidueField R) residue_surjective z
+  rw [mem_map_equiv]
+  simp [hN]
+
 /-- The submodule `𝔪 L` corresponds to the zero subspace. -/
 @[simp]
 theorem iccOrderIsoResidueSubmodule_left (L : Submodule R V)
@@ -139,6 +159,42 @@ theorem length_quotient_eq_length_residue_quotient {L : Submodule R V}
   rw [hcomap, π.length_quotient_comap_of_surjective hπ,
     (Submodule.Quotient.restrictScalarsEquiv R W).length_eq]
   exact Module.length_eq_of_surjective residue_surjective
+
+/-- For `𝔪 L ≤ N ≤ L`, a linear map to `L` has image in `N` exactly when its reduction has image
+in the residue subspace of `N`. -/
+theorem range_baseChange_le_iccOrderIsoResidueSubmodule_iff {M : Type*} [AddCommGroup M]
+    [Module R M] {L : Submodule R V} (f : M →ₗ[R] L)
+    (N : Set.Icc (maximalIdeal R • L) L) :
+    LinearMap.range (f.baseChange (ResidueField R)) ≤ iccOrderIsoResidueSubmodule L N ↔
+      LinearMap.range (L.subtype ∘ₗ f) ≤ N.val := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rintro _ ⟨m, rfl⟩
+    exact (one_tmul_mem_iccOrderIsoResidueSubmodule_iff N (f m)).1 (h ⟨1 ⊗ₜ m, by simp⟩)
+  · rintro _ ⟨z, rfl⟩
+    induction z with
+    | add y z hy hz => rw [map_add]; exact add_mem hy hz
+    | tmul a m =>
+      rw [LinearMap.baseChange_tmul, ← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul']
+      exact smul_mem _ a ((one_tmul_mem_iccOrderIsoResidueSubmodule_iff N (f m)).2 (h ⟨m, rfl⟩))
+
+/-- For a finitely generated `L` and `𝔪 L ≤ N ≤ L`, the length of `N ⧸ 𝔪 L` is the dimension of
+the residue subspace of `N`. -/
+theorem length_quotient_maximalIdeal_smul_eq_finrank {L : Submodule R V} (hL : L.FG)
+    (N : Set.Icc (maximalIdeal R • L) L) :
+    Module.length R (N.val ⧸ (maximalIdeal R • L).comap N.val.subtype) =
+      finrank (ResidueField R) (iccOrderIsoResidueSubmodule L N) := by
+  have := Module.Finite.of_fg hL
+  have h𝔪 : maximalIdeal R • L ∈ Set.Icc (maximalIdeal R • L) L :=
+    ⟨le_rfl, N.property.1.trans N.property.2⟩
+  have h := length_quotient_comap_subtype_eq_add N.property.1 N.property.2
+  rw [length_quotient_eq_length_residue_quotient N,
+    length_quotient_eq_length_residue_quotient ⟨_, h𝔪⟩, iccOrderIsoResidueSubmodule_left] at h
+  rw [Module.length_eq_finrank, Module.length_eq_finrank, (quotEquivOfEqBot ⊥ rfl).finrank_eq,
+    ← (iccOrderIsoResidueSubmodule L N).finrank_quotient_add_finrank] at h
+  generalize Module.length R (N.val ⧸ (maximalIdeal R • L).comap N.val.subtype) = a at h ⊢
+  cases a with
+  | top => simp at h
+  | coe a => norm_cast at h ⊢; omega
 
 /-- The submodules strictly between `𝔪 L` and `L` are the proper nonzero subspaces of the residue
 space `κ ⊗[R] L ≅ L ⧸ 𝔪 L`. -/

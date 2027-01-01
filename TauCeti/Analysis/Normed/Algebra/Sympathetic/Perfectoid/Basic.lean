@@ -143,6 +143,12 @@ theorem powerBoundedMap_comp_powerBoundedAlgebraMap [IsTateRing Λ] (f : Λ ⟶ 
 
 end AlgebraMap
 
+/-- The structure map `C° →+* C°` of the point is the identity. -/
+@[simp]
+theorem powerBoundedAlgebraMap_point [IsUltrametricDist C] [CompleteSpace C] [IsAlgClosed C]
+    [NeZero p] : powerBoundedAlgebraMap (point p C) = RingHom.id (powerBoundedSubring C) :=
+  (rfl)
+
 end NormedField
 
 section NontriviallyNormedField

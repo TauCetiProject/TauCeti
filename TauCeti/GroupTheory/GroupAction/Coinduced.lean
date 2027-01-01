@@ -42,6 +42,8 @@ For example, the dual group of a Weil restriction is a coinduced group.
 ## Main results
 
 * `MonoidHom.coindEval_coindAction`: evaluation at `1` is `H`-equivariant.
+* `MonoidHom.coindEval_iterate_coindAction`: if `w ^ m ∈ H`, evaluation at `1` intertwines the
+  `m`-th iterate of the action of `w` with the action of `w ^ m`.
 * `MonoidHom.coindEval_comp_coindLift`, `MonoidHom.eq_coindLift`: the homomorphism
   `MonoidHom.coindLift f hf` is the only `W`-equivariant one whose evaluation at `1` is `f`.
 * `MonoidHom.coindEval_comp_coindSection`: for a normalized choice of representatives,
@@ -121,6 +123,22 @@ theorem coindEval_apply (b : α.coindSubgroup) : α.coindEval b = (b : W → A) 
 theorem coindEval_coindAction (h : H) (b : α.coindSubgroup) :
     α.coindEval (α.coindAction h b) = α h (α.coindEval b) := by
   simp
+
+/-- The iterates of the action of `w` on the coinduced group are the actions of the powers
+of `w`. -/
+theorem iterate_coindAction_apply (w : W) (i : ℕ) (b : α.coindSubgroup) :
+    (⇑(α.coindAction w))^[i] b = α.coindAction (w ^ i) b := by
+  induction i with
+  | zero => simp
+  | succ i ih => rw [Function.iterate_succ_apply', ih, pow_succ', map_mul, MulAut.mul_apply]
+
+variable {α} in
+/-- Evaluation at `1` intertwines the action of `w ^ m` on the coinduced group with the action of
+`w ^ m` on `A`, if `w ^ m ∈ H`. -/
+theorem coindEval_iterate_coindAction {w : W} {m : ℕ} (hm : w ^ m ∈ H) (b : α.coindSubgroup) :
+    α.coindEval ((⇑(α.coindAction w : α.coindSubgroup →* α.coindSubgroup))^[m] b) =
+      (α ⟨w ^ m, hm⟩ : A →* A) (α.coindEval b) := by
+  simpa [-map_pow, iterate_coindAction_apply] using coindSubgroup_apply_coe b ⟨w ^ m, hm⟩
 
 section Lift
 

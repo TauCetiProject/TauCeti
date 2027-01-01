@@ -114,6 +114,23 @@ theorem mul (hf : IsWeakArithmeticForm k f) (hg : IsWeakArithmeticForm l g) :
   hasWeight A := (hf.hasWeight A).mul (hg.hasWeight A)
   apply_map φ X := by simp [hf.apply_map, hg.apply_map]
 
+/-- If a weak arithmetic modular form `f` of weight `k` has invertible values, a rule `g` is a weak
+arithmetic modular form of weight `l` if and only if `f * g` is one of weight `k + l`. -/
+theorem mul_iff_of_isUnit_left (hf : IsWeakArithmeticForm k f) (hu : IsUnit f) :
+    IsWeakArithmeticForm (k + l) (f * g) ↔ IsWeakArithmeticForm l g := by
+  have hu' (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) : IsUnit (f A X) :=
+    Pi.isUnit_iff.mp (Pi.isUnit_iff.mp hu A) X
+  refine ⟨fun h ↦ ⟨fun A ↦ hasWeight_iff.mpr fun C X ↦ ?_, fun {A B} φ X ↦ ?_⟩, hf.mul⟩
+  · refine (hu' A (C • X)).mul_left_cancel ?_
+    have h1 := (h.hasWeight A).apply_smul C X
+    rw [Pi.mul_apply, Pi.mul_apply, Pi.mul_apply, neg_add, zpow_add, Units.val_mul] at h1
+    rw [h1, (hf.hasWeight A).apply_smul C X]
+    ring
+  · refine (hu' B (X.map (φ : A →+* B))).mul_left_cancel ?_
+    have h1 := h.apply_map φ X
+    rw [Pi.mul_apply, Pi.mul_apply, Pi.mul_apply, Pi.mul_apply, map_mul] at h1
+    rw [h1, hf.apply_map]
+
 end IsWeakArithmeticForm
 
 variable (K N) in
@@ -248,5 +265,23 @@ theorem isWeakArithmeticForm_c₆ :
 theorem isWeakArithmeticForm_Δ :
     IsWeakArithmeticForm (K := K) (N := N) 12 fun _ X ↦ X.curve.Δ := by
   simpa using isIntegralModularForm_Δ.isWeakArithmeticForm (K := K) (N := N)
+
+variable (K N) in
+/-- The rule `Δ` is invertible, as `Δ` is invertible at every curve. -/
+theorem isUnit_fun_Δ :
+    IsUnit (fun _ X ↦ X.curve.Δ : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A) :=
+  Pi.isUnit_iff.mpr fun _ ↦ Pi.isUnit_iff.mpr fun X ↦ X.curve.isUnit_Δ
+
+/-- A rule is a weak arithmetic modular form of weight `k` if and only if its product with `Δ ^ n`
+is one of weight `k + 12n`. -/
+theorem isWeakArithmeticForm_Δ_pow_mul_iff {n : ℕ}
+    {f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A} :
+    IsWeakArithmeticForm (k + 12 * n) ((fun _ X ↦ X.curve.Δ) ^ n * f) ↔
+      IsWeakArithmeticForm k f := by
+  have h : IsWeakArithmeticForm (12 * n) ((fun _ X ↦ X.curve.Δ) ^ n :
+      ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A) := by
+    simpa [mul_comm] using SetLike.pow_mem_graded n
+      (mem_weakArithmeticForms.mpr (isWeakArithmeticForm_Δ (K := K) (N := N)))
+  rw [add_comm, h.mul_iff_of_isUnit_left ((isUnit_fun_Δ K N).pow n)]
 
 end TauCeti

@@ -8,8 +8,6 @@ module
 public import TauCeti.Combinatorics.CombinatorialMap.LocallyFinite
 public import TauCeti.Combinatorics.CombinatorialMap.Rooted.Finite
 import TauCeti.Combinatorics.CombinatorialMap.Connectivity
-import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
-import TauCeti.Combinatorics.SimpleGraph.InducedBall
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -17,9 +15,10 @@ import TauCeti.SetTheory.Cardinal.Finite
 
 Let `M` be a combinatorial map, `ρ` one of its darts and `r : ℕ`. The *ball* `[M]_r` of `M` rooted
 at `ρ` is the submap of `M` on the darts `M.ballDarts ρ r` of the edges with an endpoint at graph
-distance `< r` from the vertex of `ρ`, rooted at `ρ`. In a locally finite map it is finite and
-connected, so it is a finite rooted map `b : RootedMap`; the ball of radius `0` has no edge and is
-the vertex map. The predicate `TauCeti.CombinatorialMap.IsBall` says that `b` is this ball, and
+distance `< r` from the vertex of `ρ`, rooted at `ρ`. In a locally finite map the submap at positive
+radius is finite and connected, so it determines a finite rooted map `b : RootedMap`. The ball of
+radius `0` has no edge and is the vertex map. The predicate `TauCeti.CombinatorialMap.IsBall` says
+that `b` is this ball, and
 **every locally finite map has exactly one ball of each radius at each root**
 (`TauCeti.LocallyFiniteMap.existsUnique_isBall`). Two rooted maps are close in the local topology
 when their balls of a large radius agree.
@@ -32,6 +31,12 @@ The ball of radius `r` of a finite rooted map is again a finite rooted map: this
 `TauCeti.RootedMap.ball r`. It is computed on any representative of the class
 (`TauCeti.RootedMap.ball_ofClass_mk_eq_iff`).
 
+The balls of a map are **compatible**: for `r ≤ R`, the ball of radius `r` of the ball of radius `R`
+is the ball of radius `r` (`TauCeti.RootedMap.ball_ball`). A finite rooted map with a root dart is
+its own ball at every radius exceeding the eccentricity of its root vertex. The vertex map is its
+own ball at every radius. Thus the balls of any finite rooted map are eventually the map itself
+(`TauCeti.RootedMap.eventually_ball_eq_self`).
+
 ## Main definitions
 
 * `TauCeti.CombinatorialMap.IsRootedSubmap`: a finite rooted map is the submap on a set of darts,
@@ -41,6 +46,9 @@ The ball of radius `r` of a finite rooted map is again a finite rooted map: this
 
 ## Main statements
 
+* `TauCeti.CombinatorialMap.IsSubmapOn.isBall_apply_iff`: if a submap contains the ball darts of
+  radius `r` around one of its darts, the submap and the map have equivalent finite rooted ball
+  predicates at that dart and radius, using the image dart in the map.
 * `TauCeti.CombinatorialMap.IsRootedSubmap.unique`: a rooted submap is unique.
 * `TauCeti.CombinatorialMap.IsSubmapOn.exists_isRootedSubmap`: a finite connected submap is a finite
   rooted map at each of its darts.
@@ -53,14 +61,21 @@ The ball of radius `r` of a finite rooted map is again a finite rooted map: this
 * `TauCeti.RootedMap.ball_ofClass_eq_self_iff`: a rooted class is its own ball of radius `r` iff the
   ball darts of radius `r` are all the darts of its representative.
 * `TauCeti.RootedMap.ball_zero`: the ball of radius `0` is the vertex map.
+* `TauCeti.CombinatorialMap.IsRootedSubmap.ball_eq_iff`: the ball of a rooted submap that contains
+  the ball darts of radius `r` is the ball of radius `r` of the map.
+* `TauCeti.RootedMap.ball_ball`, `TauCeti.RootedMap.ball_ball_eq_ball_min`: compatibility of balls.
+* `TauCeti.RootedMap.ball_ofClass_eq_self_of_eccent_lt`,
+  `TauCeti.RootedMap.eventually_ball_eq_self`: a finite rooted map is its own ball of every large
+  radius.
 
 ## References
 
 * N. Curien, *Peeling random planar maps*, École d'Été de Probabilités de Saint-Flour XLIX (2019),
-  Lecture Notes in Math. 2335, Springer, 2023, §2.1.2, pp. 31–32 (the ball `[m]_r`).
+  Lecture Notes in Math. 2335, Springer, 2023, §2.1.2, pp. 31–32 (the ball `[m]_r` and the
+  compatibility `[[m]_R]_r = [m]_r`).
 -/
 
-open Equiv Function Set
+open Equiv Filter Function Set
 
 public section
 
@@ -147,6 +162,26 @@ theorem isRootedSubmap_transport_iff {D' : Type*} (g : D ≃ D') {S : Set D'} {�
   · simp only [isRootedSubmap_ofClass, isSubmapOn_transport_iff]
     exact ((Equiv.refl _).arrowCongr g.symm).exists_congr fun e ↦ by simp [arrowCongr]
 
+/-- The rooted submaps of a submap are the rooted submaps of the map on the image of the set of
+darts, rooted at the image of the root. -/
+theorem IsSubmapOn.isRootedSubmap_image_iff {E : Type*} {N : CombinatorialMap E} {e : E → D}
+    {T : Set E} {x : E} (h : M.IsSubmapOn S N e) :
+    M.IsRootedSubmap (e '' T) (e x) b ↔ N.IsRootedSubmap T x b := by
+  rcases b with _ | @⟨n, c⟩
+  · rw [isRootedSubmap_vertexMap, isRootedSubmap_vertexMap, image_eq_empty]
+  · rw [isRootedSubmap_ofClass, isRootedSubmap_ofClass]
+    constructor
+    · rintro ⟨g, hg, hgx⟩
+      have hgr : range g ⊆ range e := by
+        rw [hg.range_eq]
+        exact image_subset_range e T
+      obtain ⟨f, rfl⟩ := Set.range_subset_range_iff_exists_comp.1 hgr
+      refine ⟨f, (isSubmapOn_image_comp_iff h).1 hg, ?_⟩
+      exact h.injective hgx
+    · rintro ⟨f, hf, hfx⟩
+      refine ⟨e ∘ f, (isSubmapOn_image_comp_iff h).2 hf, ?_⟩
+      rw [comp_apply, hfx]
+
 /-! ### Balls -/
 
 /-- The finite rooted map `b` is the *ball* of radius `r` of `M` rooted at `ρ`: the submap on the
@@ -179,33 +214,33 @@ theorem isBall_transport_iff {D' : Type*} (g : D ≃ D') {ρ : D'} :
     (M.transport g).IsBall ρ r b ↔ M.IsBall (g.symm ρ) r b := by
   simp [isBall_iff, ← preimage_comp]
 
+/-- If the range of a submap presentation contains the ball darts of radius `r` around the image
+of `x`, then a finite rooted map is the ball around `x` in the submap iff it is the ball around
+its image in the ambient map. At radius `0`, the ball is the vertex map. -/
+theorem IsSubmapOn.isBall_apply_iff {E : Type*} {N : CombinatorialMap E} {e : E → D} {x : E}
+    (h : M.IsSubmapOn S N e) (hS : M.ballDarts (e x) r ⊆ S) :
+    M.IsBall (e x) r b ↔ N.IsBall x r b := by
+  rw [isBall_iff, isBall_iff, ← h.image_ballDarts hS]
+  exact IsSubmapOn.isRootedSubmap_image_iff h
+
 /-- **Balls of positive radius are connected**: a map that presents the submap on the ball darts of
 radius `r > 0` is connected. The map `M` need be neither connected nor locally finite. -/
 theorem IsSubmapOn.isConnected_of_ballDarts {E : Type*} {N : CombinatorialMap E} {e : E → D}
     (h : M.IsSubmapOn (M.ballDarts ρ r) N e) (hr : 0 < r) : N.IsConnected := by
-  have hmem (x : E) : e x ∈ M.ballDarts ρ r := h.range_eq ▸ mem_range_self x
   obtain ⟨x₀, hx₀⟩ : ρ ∈ range e := h.range_eq ▸ mem_ballDarts_self hr
-  -- The graph ball is connected, and an edge between two of its vertices is an edge of `N`.
-  have hball (x : E) (hx : M.vertexOf (e x) ∈ M.graph.ball (M.vertexOf ρ) r) :
-      N.graph.Reachable (N.vertexOf x) (N.vertexOf x₀) := by
-    have hr' : (0 : ℕ∞) < r := by exact_mod_cast hr
-    refine ((M.graph.connected_induce_ball (M.vertexOf ρ) hr').preconnected
-      ⟨_, SimpleGraph.mem_ball_self hr'⟩ ⟨_, hx⟩).imp_of_adj
-      (p := fun v ↦ ∀ y, M.vertexOf (e y) = v.val →
-        N.graph.Reachable (N.vertexOf y) (N.vertexOf x₀)) (fun a b hab ha y hy ↦ ?_)
-      (fun y hy ↦ by rw [h.vertexOf_eq_iff.2 (hy.trans (congrArg _ hx₀.symm))]) x rfl
-    obtain ⟨d, hd, hd'⟩ : ∃ d, M.vertexOf d = b.val ∧ M.vertexOf (M.α d) = a.val :=
-      (M.graph_adj_iff_exists_dart.1 hab.symm).2
-    obtain ⟨z, rfl⟩ : d ∈ range e := by
-      rw [h.range_eq, mem_ballDarts, hd]
-      exact Or.inl b.property
-    rw [h.vertexOf_eq_iff.2 (hy.trans hd.symm)]
-    exact (N.reachable_vertexOf_α z).trans (ha _ (by rw [h.apply_α, hd']))
+  subst ρ
   rw [isConnected_iff_graph_connected, SimpleGraph.connected_iff_exists_forall_reachable]
-  refine ⟨N.vertexOf x₀, N.vertexOf_surjective.forall.2 fun x ↦ SimpleGraph.Reachable.symm ?_⟩
-  rcases mem_ballDarts.1 (hmem x) with hx | hx
-  · exact hball x hx
-  · exact (N.reachable_vertexOf_α x).trans (hball _ (by rwa [h.apply_α]))
+  refine ⟨N.vertexOf x₀, N.vertexOf_surjective.forall.2 fun x ↦ ?_⟩
+  have hx : e x ∈ M.ballDarts (e x₀) r := h.range_eq ▸ mem_range_self x
+  have hd : M.rootDist (e x₀) (e x) ≤ r := by
+    rcases mem_ballDarts_iff_rootDist_lt.1 hx with hx | hx
+    · exact hx.le
+    · have hstep : M.rootDist (e x₀) (e x) ≤ M.rootDist (e x₀) (M.α (e x)) + 1 := by
+        simpa only [M.α_α] using M.rootDist_α_right_le (e x₀) (M.α (e x))
+      exact hstep.trans ((ENat.add_one_le_iff' (ENat.natCast_ne_top r)).2 hx)
+  apply N.rootDist_ne_top_iff.1
+  rw [← h.rootDist_apply_eq_of_le Subset.rfl hd]
+  exact ne_top_of_le_ne_top (ENat.natCast_ne_top r) hd
 
 end CombinatorialMap
 
@@ -302,6 +337,100 @@ theorem ball_eq_vertexMap_iff : ball r b = vertexMap ↔ r = 0 ∨ b = vertexMap
   rcases b with _ | c
   · exact iff_of_true (ball_vertexMap r) (Or.inr rfl)
   · rw [ball_ofClass_eq_iff, CombinatorialMap.isBall_vertexMap_iff, or_iff_left (by simp)]
+
+/-- A finite rooted map that is its own ball of radius `r` is its own ball of every larger
+radius. -/
+theorem ball_eq_self_of_le {s : ℕ} (h : ball r b = b) (hrs : r ≤ s) : ball s b = b := by
+  rcases b with _ | @⟨n, c⟩
+  · simp
+  · rw [ball_ofClass_eq_self_iff] at h ⊢
+    exact Set.eq_univ_of_subset (CombinatorialMap.ballDarts_mono (M := c.rep) (rootDart n) hrs) h
+
+/-- The class of a connected map is its own ball of every radius larger than the largest distance
+from the root, the eccentricity of the root vertex. -/
+theorem ball_ofClass_mk_eq_self_of_eccent_lt
+    {M : {M : CombinatorialMap (Fin (2 * (n + 1))) // M.IsConnected}}
+    (h : M.val.graph.eccent (M.val.vertexOf (rootDart n)) < r) :
+    ball r (.ofClass (CombinatorialMap.RootedClass.mk (rootDart n) M)) =
+      .ofClass (CombinatorialMap.RootedClass.mk (rootDart n) M) :=
+  ball_ofClass_mk_eq_self_iff.2
+    (CombinatorialMap.ballDarts_eq_univ_of_eccent_lt (M := M.val) (ρ := rootDart n) (r := r) h)
+
+/-- A rooted class is its own ball of every radius larger than the largest distance from the root in
+its representative, the eccentricity of the root vertex. -/
+theorem ball_ofClass_eq_self_of_eccent_lt {c : RootedClassOf n}
+    (h : c.rep.graph.eccent (c.rep.vertexOf (rootDart n)) < r) :
+    ball r (.ofClass c) = .ofClass c := by
+  simpa only [RootedClassOf.mk_rep] using
+    ball_ofClass_mk_eq_self_of_eccent_lt (M := ⟨c.rep, c.isConnected_rep⟩) h
+
+/-- **A finite rooted map is its own ball of every large enough radius.** -/
+theorem eventually_ball_eq_self (b : RootedMap) : ∀ᶠ r in atTop, ball r b = b := by
+  rcases b with _ | @⟨n, c⟩
+  · exact Filter.Eventually.of_forall fun r ↦ ball_vertexMap r
+  · have hne : c.rep.graph.eccent (c.rep.vertexOf (rootDart n)) ≠ ⊤ := by
+      obtain ⟨v, hv⟩ := c.rep.graph.exists_edist_eq_eccent_of_finite
+        (c.rep.vertexOf (rootDart n))
+      rw [← hv]
+      exact SimpleGraph.edist_ne_top_iff_reachable.2
+        (c.isConnected_rep.graph_connected.preconnected _ v)
+    obtain ⟨N, hN⟩ := ENat.ne_top_iff_exists.1 hne
+    filter_upwards [eventually_gt_atTop N] with r hr
+    refine ball_ofClass_eq_self_of_eccent_lt ?_
+    rw [← hN]
+    exact_mod_cast hr
+
+end RootedMap
+
+/-! ### Compatibility of balls -/
+
+namespace CombinatorialMap
+
+variable {D : Type*} {M : CombinatorialMap D} {S : Set D} {ρ : D} {r R : ℕ} {b b' : RootedMap}
+
+/-- If the finite rooted map `b` is the submap of `M` on a set that contains the ball darts of
+radius `r`, then the ball of radius `r` of `b` is the ball of radius `r` of `M`. -/
+theorem IsRootedSubmap.ball_eq_iff (h : M.IsRootedSubmap S ρ b) (hS : M.ballDarts ρ r ⊆ S) :
+    RootedMap.ball r b = b' ↔ M.IsBall ρ r b' := by
+  rcases b with _ | @⟨n, c⟩
+  · rw [isRootedSubmap_vertexMap] at h
+    rw [RootedMap.ball_vertexMap]
+    have hball : M.ballDarts ρ r = ∅ := Set.eq_empty_of_subset hS h
+    rw [ballDarts_eq_empty_iff.1 hball, isBall_zero_iff, eq_comm]
+  · obtain ⟨e, he, rfl⟩ := isRootedSubmap_ofClass.1 h
+    rw [RootedMap.ball_ofClass_eq_iff]
+    exact (he.isBall_apply_iff hS).symm
+
+/-- If `b` is the ball of radius `R` of a map and `r ≤ R`, then the ball of radius `r` of `b` is the
+ball of radius `r` of the map. The map need be neither connected nor locally finite. -/
+theorem IsBall.isBall_ball (h : M.IsBall ρ R b) (hr : r ≤ R) :
+    M.IsBall ρ r (RootedMap.ball r b) :=
+  (IsRootedSubmap.ball_eq_iff (isBall_iff.1 h) (ballDarts_mono ρ hr)).1 rfl
+
+end CombinatorialMap
+
+namespace RootedMap
+
+variable {r R : ℕ}
+
+/-- **Compatibility of balls**: for `r ≤ R`, the ball of radius `r` of the ball of radius `R` of a
+finite rooted map is its ball of radius `r`. -/
+theorem ball_ball (h : r ≤ R) (b : RootedMap) : ball r (ball R b) = ball r b := by
+  rcases b with _ | @⟨n, c⟩
+  · simp
+  · have hR : c.rep.IsBall (rootDart n) R (ball R (.ofClass c)) :=
+      (ball_ofClass_eq_iff (r := R)).1 rfl
+    exact ((ball_ofClass_eq_iff (r := r)).2 (hR.isBall_ball h)).symm
+
+/-- The ball of radius `r` of the ball of radius `R` is the ball of the smaller of the two radii. -/
+@[simp]
+theorem ball_ball_eq_ball_min (r R : ℕ) (b : RootedMap) :
+    ball r (ball R b) = ball (min r R) b := by
+  rcases le_total r R with hrR | hRr
+  · rw [min_eq_left hrR]
+    exact ball_ball hrR b
+  · rw [min_eq_right hRr]
+    exact ball_eq_self_of_le (ball_ball le_rfl b) hRr
 
 end RootedMap
 

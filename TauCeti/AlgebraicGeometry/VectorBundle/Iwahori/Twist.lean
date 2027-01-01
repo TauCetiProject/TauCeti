@@ -37,8 +37,7 @@ with `𝒪_X(Dᵢ)` for `n = 1`, and the square of the unit twist is tensoring w
 
 ## Main declarations
 
-* `IwahoriBundle.twist` and the instance `HasShift (IwahoriBundle D n) (σ →₀ ℤ)`: the fractional
-  twists;
+* the instance `HasShift (IwahoriBundle D n) (σ →₀ ℤ)`: the fractional twists;
 * the instance `MonoidalLeftAction (InvertibleSheaf X) (IwahoriBundle D n)`: tensoring with line
   bundles;
 * `IwahoriBundle.actionLeftIsoShiftNeg`: tensoring with `𝒪_X(-Dᵢ)` is the twist by `-n·i`;
@@ -107,132 +106,74 @@ end IsIwahoriChain
 
 namespace IwahoriBundle
 
-variable (D n) in
-/-- The fractional twist by `v`: the Iwahori bundle `d ↦ E(d + v)`. It is the shift functor of the
-instance `HasShift (IwahoriBundle D n) (σ →₀ ℤ)`, which should be used instead
-(`shiftFunctor_eq`). -/
--- The body is exposed because `shiftFunctor_obj_obj_map`, `shiftFunctor_map_hom_app` and the
--- lemmas on `shiftFunctorZero` and `shiftFunctorAdd` compare morphisms between members of `E⟦v⟧`
--- with morphisms between members of `E`; without it these statements are not type-correct.
-@[expose]
-def twist (v : σ →₀ ℤ) : IwahoriBundle D n ⥤ IwahoriBundle D n :=
-  ObjectProperty.lift _
-    (ObjectProperty.ι _ ⋙ (Functor.whiskeringLeft _ _ _).obj (Shift.translation v))
-    fun E ↦ E.property.translation_comp v
-
 /-- The fractional twists form an action of `σ →₀ ℤ` on the category of Iwahori bundles, restricted
 from the translation action on functors `(σ →₀ ℤ) ⥤ X.Modules`. -/
 instance : HasShift (IwahoriBundle D n) (σ →₀ ℤ) :=
-  letI := Shift.translationShift (σ →₀ ℤ) X.Modules
-  (ObjectProperty.fullyFaithfulι _).hasShift (twist D n) fun _ ↦ Iso.refl _
-
-/-- The shift by `v` is the fractional twist by `v`. -/
-theorem shiftFunctor_eq (v : σ →₀ ℤ) : shiftFunctor (IwahoriBundle D n) v = twist D n v :=
-  (rfl)
+  Shift.fullSubcategoryTranslationShift fun _ hF v ↦ IsIwahoriChain.translation_comp hF v
 
 /-- The members of a fractional twist: `E⟦v⟧(d) = E(d + v)`. -/
 @[simp]
 theorem shiftFunctor_obj_obj_obj (E : IwahoriBundle D n) (v d : σ →₀ ℤ) :
     (E⟦v⟧).obj.obj d = E.obj.obj (d + v) :=
-  Shift.translationShift_shiftFunctor_obj_obj E.obj v d
+  Shift.fullSubcategoryTranslationShift_shiftFunctor_obj_obj_obj _ E v d
 
 /-- The maps of the chain `E⟦v⟧` are maps of the chain `E`. -/
 theorem shiftFunctor_obj_obj_map (E : IwahoriBundle D n) (v : σ →₀ ℤ) {d d' : σ →₀ ℤ} (f : d ⟶ d')
     (g : d + v ⟶ d' + v) : (E⟦v⟧).obj.map f = E.obj.map g :=
-  Shift.translationShift_shiftFunctor_obj_map E.obj v f g
+  Shift.fullSubcategoryTranslationShift_shiftFunctor_obj_obj_map _ E v f g
 
 /-- The component at `d` of the fractional twist by `v` of a morphism is its component at
 `d + v`. -/
 @[simp]
 theorem shiftFunctor_map_hom_app {E F : IwahoriBundle D n} (φ : E ⟶ F) (v d : σ →₀ ℤ) :
     (φ⟦v⟧').hom.app d = φ.hom.app (d + v) :=
-  Shift.translationShift_shiftFunctor_map_app φ.hom v d
+  Shift.fullSubcategoryTranslationShift_shiftFunctor_map_hom_app _ φ v d
 
 /-- The comparison `E⟦0⟧ ≅ E` is given by the maps of the chain. -/
 theorem shiftFunctorZero_hom_app_hom_app (E : IwahoriBundle D n) {d : σ →₀ ℤ} (f : d + 0 ⟶ d) :
-    ((shiftFunctorZero (IwahoriBundle D n) (σ →₀ ℤ)).hom.app E).hom.app d = E.obj.map f := by
-  let := Shift.translationShift (σ →₀ ℤ) X.Modules
-  have h : ((shiftFunctorZero (IwahoriBundle D n) (σ →₀ ℤ)).hom.app E).hom =
-      (shiftFunctorZero _ (σ →₀ ℤ)).hom.app E.obj := by
-    refine (Functor.FullyFaithful.hasShift.map_zero_hom_app
-      (ObjectProperty.fullyFaithfulι (IsIwahoriChain D n)) (twist D n) (fun _ ↦ Iso.refl _)
-        E).trans ?_
-    -- `twist` lifts the translation shift, so the comparison between the two is an identity.
-    change 𝟙 (E.obj⟦(0 : σ →₀ ℤ)⟧) ≫ _ = _
-    exact Category.id_comp _
-  exact congr(NatTrans.app $h d).trans
-    (Shift.translationShift_shiftFunctorZero_hom_app_app E.obj f)
+    ((shiftFunctorZero (IwahoriBundle D n) (σ →₀ ℤ)).hom.app E).hom.app d = E.obj.map f :=
+  Shift.fullSubcategoryTranslationShift_shiftFunctorZero_hom_app_hom_app _ E f
 
 /-- The comparison `E⟦v + w⟧ ≅ E⟦v⟧⟦w⟧` is given by the maps of the chain. -/
 theorem shiftFunctorAdd_hom_app_hom_app (E : IwahoriBundle D n) {v w d : σ →₀ ℤ}
     (f : d + (v + w) ⟶ d + w + v) :
-    ((shiftFunctorAdd (IwahoriBundle D n) v w).hom.app E).hom.app d = E.obj.map f := by
-  let := Shift.translationShift (σ →₀ ℤ) X.Modules
-  have h : ((shiftFunctorAdd (IwahoriBundle D n) v w).hom.app E).hom =
-      (shiftFunctorAdd _ v w).hom.app E.obj := by
-    refine (Functor.FullyFaithful.hasShift.map_add_hom_app
-      (ObjectProperty.fullyFaithfulι (IsIwahoriChain D n)) (twist D n) (fun _ ↦ Iso.refl _) v w
-        E).trans ?_
-    -- `twist` lifts the translation shift, so the comparisons between the two are identities.
-    change 𝟙 (E.obj⟦v + w⟧) ≫ _ ≫ (𝟙 (E.obj⟦v⟧))⟦w⟧' ≫ 𝟙 (E.obj⟦v⟧⟦w⟧) = _
-    simp
-  exact congr(NatTrans.app $h d).trans
-    (Shift.translationShift_shiftFunctorAdd_hom_app_app E.obj f)
+    ((shiftFunctorAdd (IwahoriBundle D n) v w).hom.app E).hom.app d = E.obj.map f :=
+  Shift.fullSubcategoryTranslationShift_shiftFunctorAdd_hom_app_hom_app _ E f
 
 /-- The comparison `E ≅ E⟦0⟧` is given by the maps of the chain. -/
 theorem shiftFunctorZero_inv_app_hom_app (E : IwahoriBundle D n) {d : σ →₀ ℤ} (f : d ⟶ d + 0) :
-    ((shiftFunctorZero (IwahoriBundle D n) (σ →₀ ℤ)).inv.app E).hom.app d = E.obj.map f := by
-  let e := (ObjectProperty.ι _ ⋙ (evaluation _ _).obj d).mapIso
-    ((shiftFunctorZero (IwahoriBundle D n) (σ →₀ ℤ)).app E)
-  -- The source of `e` is `E⟦0⟧(d)`, which is `E(d + 0)` by definition (`shiftFunctor_obj_obj_obj`).
-  exact E.obj.inv_eq_map_of_hom_eq_map (X := d + 0) (Y := d) e
-    (shiftFunctorZero_hom_app_hom_app E (eqToHom (add_zero d))) f
+    ((shiftFunctorZero (IwahoriBundle D n) (σ →₀ ℤ)).inv.app E).hom.app d = E.obj.map f :=
+  Shift.fullSubcategoryTranslationShift_shiftFunctorZero_inv_app_hom_app _ E f
 
 /-- The comparison `E⟦v⟧⟦w⟧ ≅ E⟦v + w⟧` is given by the maps of the chain. -/
 theorem shiftFunctorAdd_inv_app_hom_app (E : IwahoriBundle D n) {v w d : σ →₀ ℤ}
     (f : d + w + v ⟶ d + (v + w)) :
-    ((shiftFunctorAdd (IwahoriBundle D n) v w).inv.app E).hom.app d = E.obj.map f := by
-  let e := (ObjectProperty.ι _ ⋙ (evaluation _ _).obj d).mapIso
-    ((shiftFunctorAdd (IwahoriBundle D n) v w).app E)
-  -- As above, `e` is an isomorphism `E(d + (v + w)) ≅ E(d + w + v)` by definition.
-  exact E.obj.inv_eq_map_of_hom_eq_map (X := d + (v + w)) (Y := d + w + v) e
-    (shiftFunctorAdd_hom_app_hom_app E (eqToHom (by rw [add_comm v w, add_assoc]))) f
+    ((shiftFunctorAdd (IwahoriBundle D n) v w).inv.app E).hom.app d = E.obj.map f :=
+  Shift.fullSubcategoryTranslationShift_shiftFunctorAdd_inv_app_hom_app _ E f
 
 /-- For `v + w = u`, the comparison `E⟦u⟧ ≅ E⟦v⟧⟦w⟧` is given by the maps of the chain. -/
 theorem shiftFunctorAdd'_hom_app_hom_app (E : IwahoriBundle D n) {v w u d : σ →₀ ℤ}
     (h : v + w = u) (f : d + u ⟶ d + w + v) :
-    ((shiftFunctorAdd' (IwahoriBundle D n) v w u h).hom.app E).hom.app d = E.obj.map f := by
-  subst h
-  rw [shiftFunctorAdd'_eq_shiftFunctorAdd]
-  exact shiftFunctorAdd_hom_app_hom_app E f
+    ((shiftFunctorAdd' (IwahoriBundle D n) v w u h).hom.app E).hom.app d = E.obj.map f :=
+  Shift.fullSubcategoryTranslationShift_shiftFunctorAdd'_hom_app_hom_app _ E h f
 
 /-- For `v + w = u`, the comparison `E⟦v⟧⟦w⟧ ≅ E⟦u⟧` is given by the maps of the chain. -/
 theorem shiftFunctorAdd'_inv_app_hom_app (E : IwahoriBundle D n) {v w u d : σ →₀ ℤ}
     (h : v + w = u) (f : d + w + v ⟶ d + u) :
-    ((shiftFunctorAdd' (IwahoriBundle D n) v w u h).inv.app E).hom.app d = E.obj.map f := by
-  subst h
-  rw [shiftFunctorAdd'_eq_shiftFunctorAdd]
-  exact shiftFunctorAdd_inv_app_hom_app E f
+    ((shiftFunctorAdd' (IwahoriBundle D n) v w u h).inv.app E).hom.app d = E.obj.map f :=
+  Shift.fullSubcategoryTranslationShift_shiftFunctorAdd'_inv_app_hom_app _ E h f
 
 /-- For `v + w = 0`, the comparison `E⟦v⟧⟦w⟧ ≅ E` is given by the maps of the chain. -/
 theorem shiftFunctorCompIsoId_hom_app_hom_app (E : IwahoriBundle D n) {v w d : σ →₀ ℤ}
     (h : v + w = 0) (f : d + w + v ⟶ d) :
-    ((shiftFunctorCompIsoId (IwahoriBundle D n) v w h).hom.app E).hom.app d = E.obj.map f := by
-  let g : d + 0 ⟶ d := eqToHom (add_zero d)
-  rw [← E.obj.map_comp_map_eq (f ≫ inv g) g f, ← shiftFunctorAdd'_inv_app_hom_app E h,
-    ← shiftFunctorZero_hom_app_hom_app E g]
-  -- `shiftFunctorCompIsoId` is defined as this composite.
-  rfl
+    ((shiftFunctorCompIsoId (IwahoriBundle D n) v w h).hom.app E).hom.app d = E.obj.map f :=
+  Shift.fullSubcategoryTranslationShift_shiftFunctorCompIsoId_hom_app_hom_app _ E h f
 
 /-- For `v + w = 0`, the comparison `E ≅ E⟦v⟧⟦w⟧` is given by the maps of the chain. -/
 theorem shiftFunctorCompIsoId_inv_app_hom_app (E : IwahoriBundle D n) {v w d : σ →₀ ℤ}
     (h : v + w = 0) (f : d ⟶ d + w + v) :
-    ((shiftFunctorCompIsoId (IwahoriBundle D n) v w h).inv.app E).hom.app d = E.obj.map f := by
-  let g : d ⟶ d + 0 := eqToHom (add_zero d).symm
-  rw [← E.obj.map_comp_map_eq g (inv g ≫ f) f, ← shiftFunctorAdd'_hom_app_hom_app E h,
-    ← shiftFunctorZero_inv_app_hom_app E g]
-  -- `shiftFunctorCompIsoId` is defined as the inverse of this composite.
-  rfl
+    ((shiftFunctorCompIsoId (IwahoriBundle D n) v w h).inv.app E).hom.app d = E.obj.map f :=
+  Shift.fullSubcategoryTranslationShift_shiftFunctorCompIsoId_inv_app_hom_app _ E h f
 
 /-- Line bundles act on Iwahori bundles by tensoring every member of the chain:
 `(L ⊙ₗ E)(d) = L ⊗ E(d)`. -/

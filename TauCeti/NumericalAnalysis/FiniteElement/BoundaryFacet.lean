@@ -303,9 +303,9 @@ private theorem mem_interior_union_of_shared {i i' : Fin M.numCells} {j : Fin (d
       · rwa [hl]
       · exact (hy l hl).1.le
     · refine Or.inr ?_
-      exact (M.bc i).mem_of_coord_nonpos (M.cell i').convex_closedInterior
-        ((M.cell i').point_mem_closedInterior m) (fun l hl => M.bc_apply i l ▸ hFi' l hl) hfv
-        (not_le.mp hfy).le fun l hl => (hy l hl).2.le
+      exact (M.bc i).mem_of_coord_div_nonneg (M.cell i').convex_closedInterior
+        ((M.cell i').point_mem_closedInterior m) (fun l hl => M.bc_apply i l ▸ hFi' l hl) hfv.ne
+        (div_nonneg_of_nonpos (not_le.mp hfy).le hfv.le) fun l hl => (hy l hl).2.le
   exact mem_interior.mpr ⟨O, hOsub, hO, hwO⟩
 
 /-- A point of the relative interior of a facet that the cell `i` shares with another cell is an

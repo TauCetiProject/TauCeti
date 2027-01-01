@@ -9,9 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.RingTheory.KrullDimension.PID
 public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass
-public import TauCeti.GroupTheory.BruhatTits.LatticeClass.NeighborType
 import Mathlib.RingTheory.OrderOfVanishing.Noetherian
-import TauCeti.Algebra.Module.Lattice.ValuationRing
 
 /-!
 # The type of a lattice class
@@ -53,8 +51,6 @@ preserves them and acts without inversion with two orbits on vertices, while the
 * `TauCeti.LatticeClass.type_smul_mk_self`: the class of `g L₀` has type `v(det g)`.
 * `TauCeti.LatticeClass.smul_mk_eq_self_iff`: an automorphism whose determinant has valuation zero
   fixes a lattice class exactly when it fixes its representatives.
-* `TauCeti.LatticeClass.type_neighbor`: relative to a full lattice over a discrete valuation
-  ring, the type of a neighbor is its residue codimension modulo the dimension.
 * `TauCeti.LatticeClass.type_ne_of_adj`: adjacent classes have different types.
 * `TauCeti.LatticeClass.not_adj_smul_of_det_eq_one`: an automorphism of determinant one moves no
   class to an adjacent class, so it acts without inversion.
@@ -73,7 +69,7 @@ public section
 
 open Module Submodule
 open scoped Pointwise
-open IsLocalRing (maximalIdeal ResidueField)
+open IsLocalRing (maximalIdeal)
 
 namespace TauCeti.LatticeClass
 
@@ -159,28 +155,22 @@ section Graph
 
 variable [IsDomain O] [IsFractionRing O K] [IsDiscreteValuationRing O]
 
-/-- Relative to a full lattice `L`, the type of a neighbor of its class is the
-codimension of the corresponding residue subspace modulo the dimension of `V`. -/
-theorem type_neighbor (L : fullLattices O K V) (y : (graph O K V).neighborSet (mk L)) :
-    type L y.val = ((finrank K V - finrank (ResidueField O) (neighborSubspaceEquiv L y).val :
-      ℕ) : ZMod (finrank K V)) := by
-  rw [← mk_neighborEquiv_apply L y, type_mk, lengthIndex_neighbor, Int.cast_natCast]
-
 /-- **Adjacent classes have different types.** If `𝔪 L ⊊ M ⊊ L`, then
 `0 < idx(L, M) < idx(L, 𝔪 L) = dim V`, so the types of `[L]` and `[M]` differ. -/
 theorem type_ne_of_adj (L₀ : fullLattices O K V) {x y : LatticeClass O K V}
     (h : (graph O K V).Adj x y) : type L₀ x ≠ type L₀ y := by
-  induction x using ind with | h L => ?_
-  let z : (graph O K V).neighborSet (mk L) := ⟨y, h⟩
-  have := Module.Finite.of_fg (IsLattice.fg K (L : Submodule O V))
-  have hz := (neighborSubspaceEquiv L z).property
-  have hpos := Submodule.finrank_eq_zero.not.2 hz.1
-  have hlt := Submodule.finrank_lt hz.2
-  rw [IsFullLattice.finrank_residueField_tensorProduct K] at hlt
-  -- Express the adjacent endpoint as the value of the neighbor `z`.
-  change type L₀ (mk L) ≠ type L₀ z.val
-  rw [← type_mk_add_type L₀ L z.val, left_ne_add, type_neighbor, ne_eq, ZMod.natCast_eq_zero_iff]
-  exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega)
+  obtain ⟨L, M, rfl, rfl, h₁, h₂⟩ := graph_adj_iff.1 h
+  obtain ⟨ϖ, π, hϖ, hπ, h𝔪⟩ := Submodule.exists_units_maximalIdeal_smul_eq O K V
+  rw [h𝔪] at h₁
+  -- `idx(L, M) + idx(M, ϖ L) = idx(L, ϖ L) = dim V`, with both summands positive.
+  have hsum := lengthIndex_add_lengthIndex K (L : Submodule O V) M (π • (L : Submodule O V))
+  rw [lengthIndex_smul_right_self K, hπ, Ring.ordFrac_irreducible hϖ, WithZero.log_exp,
+    one_mul] at hsum
+  have hLM := lengthIndex_pos_of_lt K (IsLattice.fg K (L : Submodule O V)) h₂
+  have hMπ := lengthIndex_pos_of_lt K (IsLattice.fg K (M : Submodule O V)) h₁
+  rw [← type_mk_add_type L₀ L (mk M), left_ne_add, type_mk, ne_eq,
+    ZMod.intCast_zmod_eq_zero_iff_dvd]
+  exact fun hdvd => (Int.le_of_dvd hLM hdvd).not_gt (by omega)
 
 /-- **The stabilizer of a lattice class.** A linear automorphism whose determinant has valuation
 zero, for instance one of determinant one, fixes the class of a full lattice exactly when it fixes

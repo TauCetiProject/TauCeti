@@ -16,9 +16,11 @@ import Mathlib.GroupTheory.FreeGroup.Reduce
 
 The existential theory of a group `G` with coefficients is the set of existential sentences of
 the group language with named coefficients that hold in `G`, and dually for the universal theory.
-This file computes the truth values of four such sentences in free groups: three in the free group
+This file computes the truth values of five such sentences in free groups: four in the free group
 `F(A)`, with the basis letters as coefficients, and one without coefficients in every free group.
 
+* The atomic coefficient sentence `TauCeti.Group.commSentence a b`, saying `a * b = b * a`, holds
+  in `F(A)` exactly when `a = b`.
 * The existential sentence `FirstOrder.Language.group.nontrivialCentralizerSentence a`, saying
   that some nontrivial element commutes with `a`, holds in `F(A)` for every basis letter `a`.
 * The universal sentence `FirstOrder.Language.group.commutativitySentence A`, saying that any two
@@ -50,6 +52,21 @@ open FirstOrder TauCeti TauCeti.Group
 variable {A G : Type*}
 
 attribute [local instance] structureOfGroup
+
+/-- In the free group on `A`, with the basis letters as coefficients, the commutation sentence
+`a * b = b * a` holds exactly when `a = b`. -/
+theorem realize_commSentence_freeGroup_iff (a b : A) :
+    letI := Language.constantsOn.structure (FreeGroup.of : A → FreeGroup A)
+    FreeGroup A ⊨ commSentence a b ↔ a = b := by
+  let := Language.constantsOn.structure (FreeGroup.of : A → FreeGroup A)
+  rw [realize_commSentence_iff, coe_con_constantsOn_structure, coe_con_constantsOn_structure]
+  exact ⟨FreeGroup.eq_of_commute_of_of, fun h => h ▸ Commute.refl _⟩
+
+/-- The coefficient commutation sentence distinguishes the two free generators. -/
+example :
+    letI := Language.constantsOn.structure (FreeGroup.of : Fin 2 → FreeGroup (Fin 2))
+    ¬ FreeGroup (Fin 2) ⊨ commSentence (0 : Fin 2) 1 :=
+  (realize_commSentence_freeGroup_iff (0 : Fin 2) 1).not.2 (by decide)
 
 /-- In the free group on `A`, with the basis letters as coefficients, some nontrivial element
 commutes with each basis letter `a`, namely `a` itself. -/

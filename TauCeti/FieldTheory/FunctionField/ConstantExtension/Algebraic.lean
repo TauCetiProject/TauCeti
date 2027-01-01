@@ -18,8 +18,8 @@ import TauCeti.FieldTheory.Minpoly.IsIntegrallyClosedIn
 Adjoining an arbitrary algebraic extension of constants to a function field produces an
 algebraic extension of it, and a function field over the enlarged constants, even when the
 extension is infinite.  An element of `F` transcendental over `k` stays transcendental over `k'`
-in `F'`.  If the extension of constants is Galois, so is the extension of `F`.  Conversely, a finite
-Galois extension of `F` induces every automorphism of a normal extension of the exact constants.
+in `F'`.  If the extension of constants is Galois, so is the extension of `F`.  Conversely, a normal
+extension of `F` induces every automorphism of a normal extension of the exact constants.
 
 ## Reference
 
@@ -83,16 +83,12 @@ theorem isSeparable_base_of_isIntegrallyClosedIn [Algebra.IsAlgebraic k k']
       Polynomial.separable_map, minpoly.algebraMap_eq (algebraMap k' F').injective] at h⟩
 
 /-- **Every automorphism of the constants extends**: if `k` is integrally closed in `F` and `F' / F`
-is a finite Galois extension, then restriction to a normal extension `k' / k` inside `F'` maps
-`Gal(F'/F)` onto `Gal(k'/k)`. -/
+is a normal extension, possibly infinite or inseparable, then restriction to a normal extension
+`k' / k` inside `F'` maps `Gal(F'/F)` onto `Gal(k'/k)`. -/
 theorem restrictRestrictAlgEquivMapHom_surjective_of_isIntegrallyClosedIn [Normal k k']
-    [FiniteDimensional F F'] [IsGalois F F'] (hex : IsIntegrallyClosedIn k F) :
+    [Normal F F'] (hex : IsIntegrallyClosedIn k F) :
     Function.Surjective (IntermediateField.restrictRestrictAlgEquivMapHom k k' F F') := by
-  have := isSeparable_base_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
-  have := finiteDimensional_base_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
-  rw [← MonoidHom.range_eq_top, ← IntermediateField.fixingSubgroup_fixedField
-    (IntermediateField.restrictRestrictAlgEquivMapHom k k' F F').range,
-    IntermediateField.fixedField_range_restrictRestrictAlgEquivMapHom,
+  rw [← MonoidHom.range_eq_top, IntermediateField.range_restrictRestrictAlgEquivMapHom,
     ← IntermediateField.fixingSubgroup_bot]
   congr 1
   refine eq_bot_iff.2 fun c hc ↦ ?_

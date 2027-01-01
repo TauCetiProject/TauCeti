@@ -78,6 +78,16 @@ def semisimpleCommHopfAlgProperty (k : Type u) [Field k] :
         (forget₂ (FiniteTypeCommHopfAlgCat.{u, u} (AlgebraicClosure k))
           (CommHopfAlgCat.{u} (AlgebraicClosure k)))
 
+/-- Semisimplicity is the geometric normal-subgroup-freeness property for smooth subgroups with
+solvable geometric points. -/
+theorem semisimpleCommHopfAlgProperty_def (k : Type u) [Field k] :
+    semisimpleCommHopfAlgProperty k = geometricNormalSubgroupFreeCommHopfAlgProperty k
+      ((smoothCommHopfAlgProperty (AlgebraicClosure k) ⊓
+        geometricallySolvablePointsCommHopfAlgProperty (AlgebraicClosure k)).inverseImage
+          (forget₂ (FiniteTypeCommHopfAlgCat.{u, u} (AlgebraicClosure k))
+            (CommHopfAlgCat.{u} (AlgebraicClosure k)))) :=
+  (rfl)
+
 /-- Semisimplicity means smoothness, geometric connectedness, and absence of nontrivial connected
 normal smooth solvable closed subgroups after extension to an algebraic closure. -/
 @[simp]
