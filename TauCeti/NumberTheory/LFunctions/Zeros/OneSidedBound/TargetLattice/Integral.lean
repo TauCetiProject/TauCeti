@@ -38,18 +38,19 @@ covolume and injectivity are treated elsewhere.
 
 ## Main results
 
-* `TauCeti.OneSidedBound.AdmissibleData.mem_integralVectors_chainIntegralTargetLattice_iff`: a
-  source vector is integral at a pair exactly when, for every twist allowed at its prime, its lift
-  is a form of gauge at most `1` at every finite adelic point.
 * `TauCeti.OneSidedBound.AdmissibleData.chainIntegralTargetLattice_normSqAt_eq_weylLevelFormNormSqAt`:
   the conjugate squared norm in the gauge lattice equals `weylLevelFormNormSqAt` of the
   distinguished lift, the class sum of the Gram norms of its conjugated Weyl coordinates, since the
   class stabilisers are trivial.
 
+Because `chainIntegralTargetLattice` is an abbreviation for
+`TauCeti.CMType.twistedLatticeOfIntegralForms`, membership in its `integralVectors` is characterised
+directly by `TauCeti.CMType.mem_integralVectors_twistedLatticeOfIntegralForms_iff`.
+
 ## Provenance
 
-This follows `New.Data.targetLattice`, `New.Data.mem_integralVectors_targetLattice` and
-`New.Data.normSqAt_targetLattice` of `New/Reduction/IntegralTargetForms.lean`, in
+This follows `New.Data.targetLattice` and `New.Data.normSqAt_targetLattice` of
+`New/Reduction/IntegralTargetForms.lean`, in
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic, PBC)
 at revision `72fead102f663d5c7a407964a13dc0cf9d977207`. The lifts are a parameter here; the chains
 of lifts of the target forms, the covolume and the injectivity are not built in this file.
@@ -115,27 +116,6 @@ abbrev chainIntegralTargetLattice :
         ∀ τ, BoundedSSYT n (μ τ)) U :=
   Φ.twistedLatticeOfIntegralForms μ e (D.chainLevel blocks) (D.chainLevelChar blocks) Θ
     fun ξ ℓ ↦ ξ.AllowedAt ℓ
-
-/-- A source vector is integral at a pair `ι` exactly when, for every twist whose modulus has norm
-prime to the prime of `ι`, its lift is a form of gauge at most `1` at every finite adelic point,
-`TauCeti.CMType.integralFormsOfLevel`. -/
-theorem mem_integralVectors_chainIntegralTargetLattice_iff (ι : PrimePadicIso) {u : U} :
-    letI : ∀ ξ : Twists, NormedAddCommGroup
-        ((FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsOfLevel
-          (Φ.schurWeightRep n μ e) (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)) := fun ξ ↦
-      (FramedHermitianSpace.standard E (Fin n)).levelClassNormedAddCommGroup
-        (Φ.schurWeightRep n μ e) (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
-    letI : ∀ ξ : Twists, InnerProductSpace ℂ
-        ((FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsOfLevel
-          (Φ.schurWeightRep n μ e) (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)) := fun ξ ↦
-      (FramedHermitianSpace.standard E (Fin n)).levelClassInnerProductSpace (Φ.schurWeightRep n μ e)
-        (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
-    u ∈ (D.chainIntegralTargetLattice Φ μ e blocks Θ).integralVectors ι ↔
-      ∀ ξ : Twists, ξ.AllowedAt ι.primeIndex → Θ ξ u ∈
-        Φ.integralFormsOfLevel μ e ι.prime ι.iso.toRingHom (D.chainLevel blocks ξ)
-          (D.chainLevelChar blocks ξ) :=
-  Φ.mem_integralVectors_twistedLatticeOfIntegralForms_iff μ e (D.chainLevel blocks)
-    (D.chainLevelChar blocks) Θ (fun ξ ℓ ↦ ξ.AllowedAt ℓ) ι
 
 /-- The class stabilisers of a chain level on the definite space are trivial, so the conjugate
 squared norm of the gauge lattice is the conjugate squared norm of the distinguished lift: the class
