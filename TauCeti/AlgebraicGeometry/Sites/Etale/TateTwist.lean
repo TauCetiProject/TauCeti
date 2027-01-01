@@ -71,7 +71,7 @@ and `μ_n`, this is `Λ ⊗_{ℤ/n} μ_n`. -/
   (Sheaf.composeAndSheafify _ (AddCommGrpCat.extendScalars Λ)).obj (muEtale S (ringChar Λ))
 
 /-- `Λ(1)` is the sheafified extension of scalars of `μ_n` along `ℤ → Λ`. -/
-lemma etaleTateTwistOne_eq : etaleTateTwistOne S Λ =
+lemma etaleTateTwistOne_def : etaleTateTwistOne S Λ =
     (Sheaf.composeAndSheafify _ (AddCommGrpCat.extendScalars Λ)).obj (muEtale S (ringChar Λ)) :=
   (rfl)
 
@@ -187,12 +187,8 @@ theorem isIso_adjunction_unit_app_muEtale (hΛ : Function.Surjective (Int.cast :
   obtain ⟨m, rfl⟩ := (CharP.intCast_eq_zero_iff Λ (ringChar Λ) k).mp hk
   rw [mul_comm, mul_zsmul, natCast_zsmul]
   refine (congrArg (m • ·) (?_ : ringChar Λ • x = 0)).trans (zsmul_zero m)
-  have hn (y : rootsOfUnity (ringChar Λ) Γ(U.unop.left, ⊤)) :
-      ringChar Λ • Additive.ofMul y = 0 := by
-    rw [← ofMul_pow]
-    exact congrArg Additive.ofMul (Subtype.ext ((mem_rootsOfUnity _ _).mp y.property))
   -- By `muEtale_obj`, the sections of `μ_n` over `U` are `Additive (rootsOfUnity n Γ(U, 𝒪_U))`.
-  exact hn (Additive.toMul x)
+  exact TauCeti.nsmul_additive_rootsOfUnity_eq_zero (M := Γ(U.unop.left, ⊤)) (ringChar Λ) x
 
 /-- **For `Λ = ℤ/n`, the sheaf of abelian groups underlying `Λ(1)` is `μ_n`.** If `ℤ → Λ` is
 surjective, so that `Λ` is `ℤ/n` for `n = ringChar Λ`, then forgetting the `Λ`-module structure
@@ -217,7 +213,7 @@ which the prime `p` vanishes, `μ_{p^j}` is zero, and so is `Λ(1)` for `ringCha
 theorems above, which need `n` invertible, do not apply. -/
 theorem isZero_etaleTateTwistOne_of_natCast_eq_zero [IsReduced S] (p j : ℕ) [Fact p.Prime]
     (hp : (p : Γ(S, ⊤)) = 0) (hΛ : ringChar Λ = p ^ j) : IsZero (etaleTateTwistOne S Λ) := by
-  rw [etaleTateTwistOne_eq, hΛ]
+  rw [etaleTateTwistOne_def, hΛ]
   exact Functor.map_isZero _ (isZero_muEtale_prime_pow_of_natCast_eq_zero S p j hp)
 
 end Degenerate
