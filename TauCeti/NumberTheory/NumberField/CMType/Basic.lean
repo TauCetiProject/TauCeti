@@ -386,13 +386,8 @@ exchanges those containing `φ` with those omitting it. If there are infinitely 
 sides are `0`. -/
 theorem two_mul_ncard_mem (φ : E →+* ℂ) :
     2 * {Ψ : CMType E | φ ∈ Ψ}.ncard = Nat.card (CMType E) := by
-  by_cases hfin : Finite (CMType E)
-  · rw [← Set.ncard_add_ncard_compl {Ψ : CMType E | φ ∈ Ψ}, two_mul]
-    congr 1
-    exact Set.ncard_congr (fun Ψ _ ↦ star Ψ) (fun Ψ hΨ ↦ by simpa using hΨ)
-      (fun _ _ _ _ h ↦ star_injective h) fun Ψ hΨ ↦ ⟨star Ψ, by simpa using hΨ, star_star Ψ⟩
-  · have := not_finite_iff_infinite.1 hfin
-    rw [Nat.card_eq_zero_of_infinite, (infinite_setOf_mem φ).ncard, mul_zero]
+  rw [← Nat.card_coe_set_eq]
+  exact ((star_involutive (R := CMType E)).natCard_eq_two_mul_natCard fun _ ↦ mem_star).symm
 
 /-- The CM type obtained from `Φ` by exchanging its choice in the conjugate pair `{φ, star φ}`. -/
 private def flipPair (Φ : CMType E) (φ : E →+* ℂ) : CMType E where

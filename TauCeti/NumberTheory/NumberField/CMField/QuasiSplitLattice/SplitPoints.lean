@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TensorProduct
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Similitude.Split
 public import TauCeti.NumberTheory.NumberField.CMField.QuasiSplitLattice.MatrixPoints
 public import TauCeti.NumberTheory.NumberField.CMType.IsCMType
@@ -18,7 +19,7 @@ Let `F` be a CM field and `Ω` a field of characteristic zero over which `F` spl
 `Ω ⊗[ℚ] F` is the product of copies of `Ω` indexed by the embeddings `φ : F → Ω`. The conjugation of
 `Ω ⊗[ℚ] F` exchanges the factors of `φ` and `φ ∘ conj`. A point of the quasi-split unitary
 similitude group over `Ω`, a solution `(g, c)` of `gᵀ J σ(g) = c J` with `g ∈ GL_(2n)(Ω ⊗[ℚ] F)`,
-has components `g_φ ∈ GL_(2n)(Ω)`, which satisfy
+has components `g_φ ∈ GL_(2n)(Ω)` (`AlgHom.embeddingComponent`), which satisfy
 
 `g_(φ ∘ conj)ᵀ J g_φ = c J`.
 
@@ -35,8 +36,6 @@ This applies to `Ω = ℂ`, and to `Ω = ℚ_[q]` for a prime `q` which splits c
 
 ## Main definitions
 
-* `AlgHom.embeddingComponent φ`: the component at `φ : A →ₐ[R] Ω` of an invertible matrix over
-  `Ω ⊗[R] A`.
 * `TauCeti.quasiSplitUnitarySimilitudeMatricesEquivPi`: the isomorphism
   `G(Ω) ≃ ∏_(φ ∈ Φ) GL_(2n)(Ω) × Ωˣ`.
 * `TauCeti.quasiSplitUnitaryMatricesEquivPi`: the isomorphism `G⁰(Ω) ≃ ∏_(φ ∈ Φ) GL_(2n)(Ω)`.
@@ -62,37 +61,6 @@ open scoped TensorProduct
 
 namespace AlgHom
 
-/-! ### Components at embeddings -/
-
-section Component
-
-variable {m : Type*} [Fintype m] [DecidableEq m] {R A Ω : Type*} [CommRing R] [CommRing A]
-  [Algebra R A] [CommRing Ω] [Algebra R Ω]
-
-/-- **The component at a homomorphism** `φ : A → Ω` of `R`-algebras of an invertible matrix over
-`Ω ⊗[R] A`: the matrix over `Ω` obtained by applying `x ⊗ a ↦ x φ(a)` to the entries. -/
-def embeddingComponent (φ : A →ₐ[R] Ω) : GL m (Ω ⊗[R] A) →* GL m Ω :=
-  GeneralLinearGroup.map (liftEquivRight R Ω A Ω φ : Ω ⊗[R] A →+* Ω)
-
-/-- The entries of the component at `φ`. -/
-@[simp]
-theorem coe_embeddingComponent (φ : A →ₐ[R] Ω) (g : GL m (Ω ⊗[R] A)) :
-    (φ.embeddingComponent g : Matrix m m Ω) =
-      (g : Matrix m m (Ω ⊗[R] A)).map (liftEquivRight R Ω A Ω φ) :=
-  (rfl)
-
-/-- The component at `φ` of a scalar matrix with entry in `Ω` is the same scalar matrix. -/
-@[simp]
-theorem embeddingComponent_scalar (φ : A →ₐ[R] Ω) (r : Ωˣ) :
-    φ.embeddingComponent (GeneralLinearGroup.scalar m (Units.map (algebraMap Ω (Ω ⊗[R] A)) r)) =
-      GeneralLinearGroup.scalar m r := by
-  ext i j
-  rcases eq_or_ne i j with rfl | hij
-  · simp [scalar_apply, Algebra.TensorProduct.liftEquivRight_apply]
-  · simp [scalar_apply, hij]
-
-end Component
-
 /-! ### Conjugate embeddings -/
 
 section Conjugate
@@ -108,6 +76,7 @@ theorem transpose_embeddingComponent_conjEmbedding_mul_mul (φ : F →ₐ[ℚ] �
     (φ.conjEmbedding.embeddingComponent p.val.1 : Matrix _ _ Ω)ᵀ * JAntidiag n Ω *
         (φ.embeddingComponent p.val.1 : Matrix _ _ Ω) = (p.val.2 : Ω) • JAntidiag n Ω := by
   have h := similitudeGroupOf.transpose_map_mul_mul_map (liftEquivRight ℚ Ω F Ω φ) p
+  rw [coe_embeddingComponent, coe_embeddingComponent]
   rwa [JAntidiag_map, ← liftEquivRight_conjEmbedding] at h
 
 end Conjugate
