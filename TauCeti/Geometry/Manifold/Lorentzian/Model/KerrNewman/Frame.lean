@@ -401,15 +401,13 @@ private theorem hasDerivAt_knadsFrameSq_angle {r θ : ℝ} (hΔ : knadsDeltaThet
             knadsRhoSq a r θ * knadsDeltaTheta a Λ θ * (2 * sin θ * cos θ)] j) θ := by
   have hY := (hasDerivAt_knadsDeltaTheta a Λ θ).differentiableAt.hasDerivAt
   have hQ := hasDerivAt_knadsRhoSq_angle a r θ
-  have hS : HasDerivAt (fun θ ↦ sin θ ^ 2) (2 * sin θ * cos θ) θ := by
-    exact ((hasDerivAt_sin θ).pow 2).congr_deriv (by simp)
   rw [funext (knadsFrameSq_def M a e Λ j r)]
   fin_cases j
   all_goals simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, Matrix.cons_val]
   · exact ((hQ.mul_const _).neg).congr_deriv (by simp)
   · exact hQ.div_const _
   · exact hQ.div hY hΔ
-  · exact (hQ.mul hY).mul hS
+  · exact ((hQ.mul hY).mul ((hasDerivAt_sin θ).pow 2)).congr_deriv (by simp)
 
 /-- The coefficients `knadsConnectionCoeff` satisfy the equations of a metric connection. -/
 private theorem knadsConnectionCoeff_mul_add {r θ : ℝ} (hρ : knadsRhoSq a r θ ≠ 0)

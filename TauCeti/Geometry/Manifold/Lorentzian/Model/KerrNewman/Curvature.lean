@@ -164,8 +164,6 @@ private theorem hasDerivAt_knadsConnectionCoeff_angle (hρ : knadsRhoSq a r θ �
   have hY' := (hasDerivAt_deriv_knadsDeltaTheta a Λ θ).differentiableAt.hasDerivAt
   have hu := hasDerivAt_div_knadsRhoSq_angle hρ
   have hw := hasDerivAt_sin_mul_cos_div_knadsRhoSq hρ
-  have hS : HasDerivAt (fun θ ↦ sin θ ^ 2) (2 * sin θ * cos θ) θ := by
-    exact ((hasDerivAt_sin θ).pow 2).congr_deriv (by simp)
   have hv := (hY.mul hw).const_mul (a * knadsDeltaR M a e Λ r)
   rw [funext (knadsConnectionCoeff_def M a e Λ j k 2 r)]
   fin_cases j <;> fin_cases k
@@ -188,8 +186,8 @@ private theorem hasDerivAt_knadsConnectionCoeff_angle (hρ : knadsRhoSq a r θ �
   · exact hasDerivAt_const θ (0 : ℝ)
   · exact hasDerivAt_const θ (0 : ℝ)
   · refine (((((hasDerivAt_sin θ).mul (hasDerivAt_cos θ)).mul (hY.pow 2)).add
-      ((hS.mul (hY.mul hY')).div_const 2)).add
-        (((hS.mul (hY.pow 2)).mul hw).const_mul (a ^ 2))).neg.congr_deriv ?_
+      ((((hasDerivAt_sin θ).pow 2).mul (hY.mul hY')).div_const 2)).add
+        (((((hasDerivAt_sin θ).pow 2).mul (hY.pow 2)).mul hw).const_mul (a ^ 2))).neg.congr_deriv ?_
     simp [-mul_eq_mul_left_iff, -mul_eq_mul_right_iff]
     ring
 
