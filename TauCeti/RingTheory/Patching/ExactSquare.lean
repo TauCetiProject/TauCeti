@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.LocalRing.Pullback
 public import TauCeti.RingTheory.Pullback
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 
 /-!
 # Exact squares of commutative rings
@@ -173,8 +174,8 @@ theorem exactSquare_of_bijective_pullbackLift
       simpa using congr($hc r)
   surjective := hs
 
-/-- The pullback `R₁ ×_L R₂` of two ring homomorphisms, with its two projections, is the corner of an
-exact square if every element of `L` is a difference of images of elements of `R₁` and `R₂`. -/
+/-- The pullback `R₁ ×_L R₂` of two ring homomorphisms, with its two projections, is the corner of
+an exact square if every element of `L` is a difference of images of elements of `R₁` and `R₂`. -/
 theorem exactSquare_pullback {R₁ R₂ L : Type*} [CommRing R₁] [CommRing R₂] [CommRing L]
     {f : R₁ →+* L} {g : R₂ →+* L} (hs : Function.Surjective fun x : R₁ × R₂ ↦ f x.1 - g x.2) :
     letI := (f.pullbackFst g).toAlgebra
@@ -248,26 +249,6 @@ end Lift
 
 section Quotient
 
-/-- The canonical map `R ⧸ (s) → R₁ ⧸ (s')`, where `s'` is the image of `s`, is bijective if and
-only if every element of `R₁` is congruent modulo `s'` to the image of an element of `R` and an
-element of `R` whose image is divisible by `s'` is divisible by `s`. -/
-theorem bijective_quotientMap_iff {s : R} :
-    Function.Bijective (Ideal.quotientMap ((Ideal.span {s}).map (algebraMap R R₁))
-      (algebraMap R R₁) Ideal.le_comap_map) ↔
-      (∀ y : R₁, ∃ x : R, y - algebraMap R R₁ x ∈ Ideal.span {algebraMap R R₁ s}) ∧
-        (Ideal.span {algebraMap R R₁ s}).comap (algebraMap R R₁) = Ideal.span {s} := by
-  have hJ : (Ideal.span {s}).map (algebraMap R R₁) = Ideal.span {algebraMap R R₁ s} := by
-    simp [Ideal.map_span]
-  rw [← hJ, Function.Bijective, and_comm]
-  refine and_congr ⟨fun h y ↦ ?_, fun h y ↦ ?_⟩ ?_
-  · obtain ⟨x, hx⟩ := h (Ideal.Quotient.mk _ y)
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    exact ⟨x, Ideal.Quotient.eq.mp (hx.symm.trans Ideal.quotientMap_mk)⟩
-  · obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-    obtain ⟨x, hx⟩ := h y
-    exact ⟨Ideal.Quotient.mk _ x, (Ideal.Quotient.eq.mpr hx).symm⟩
-  · rw [Ideal.quotientMap, Ideal.injective_lift_iff, ← RingHom.comap_ker, Ideal.mk_ker]
-
 /-- In an exact square `R → R₁`, `R₂ → L`, if `s ∈ R` becomes invertible in `R₂`, then every element
 of `R₁` is congruent modulo the image of `s` to the image of an element of `R`. -/
 theorem ExactSquare.exists_sub_algebraMap_mem_span (h : ExactSquare R R₁ R₂ L) {s : R}
@@ -309,8 +290,9 @@ theorem ExactSquare.bijective_quotientMap (h : ExactSquare R R₁ R₂ L) {s : R
     (hs : IsUnit (algebraMap R R₂ s)) :
     Function.Bijective (Ideal.quotientMap ((Ideal.span {s}).map (algebraMap R R₁))
       (algebraMap R R₁) Ideal.le_comap_map) :=
-  bijective_quotientMap_iff.mpr
-    ⟨h.exists_sub_algebraMap_mem_span hs, h.comap_span_singleton_algebraMap hs⟩
+  Ideal.quotientMap_bijective_iff.mpr (by
+    simpa [Ideal.map_span] using
+      ⟨h.exists_sub_algebraMap_mem_span hs, h.comap_span_singleton_algebraMap hs⟩)
 
 end Quotient
 

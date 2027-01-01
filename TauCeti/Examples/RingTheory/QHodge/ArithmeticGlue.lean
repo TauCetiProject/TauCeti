@@ -16,8 +16,8 @@ import TauCeti.RingTheory.Patching.ArithmeticSquare
 
 The case `D = ℤ` of the gluing in `TauCeti.RingTheory.QHodge.Glue`, for the filtration `F¹ = 0`. The
 arithmetic square of `ℤ` is exact by `TauCeti.RingTheory.Patching.ArithmeticSquare`. Gluing the
-trivial deformation `(∏ ℤ_p)⟦X⟧` of `∏ ℤ_p` with `ℚ⟦X⟧` along this square gives `ℤ⟦X⟧`, and the naive
-filtration of the glued ring is the `X`-adic one. Without the rational corner one only has a
+trivial deformation `(∏ ℤ_p)⟦X⟧` of `∏ ℤ_p` with `ℚ⟦X⟧` along this square gives `ℤ⟦X⟧`, and the
+naive filtration of the glued ring is the `X`-adic one. Without the rational corner one only has a
 deformation of `∏ ℤ_p`, which is not `ℤ`.
 
 The product `∏ ℤ_p` is treated as one ring here. The construction of comparison data on a product
@@ -60,17 +60,10 @@ theorem exactSquare_int : ExactSquare ℤ (∀ p : Nat.Primes, ℤ_[p]) ℚ L :=
 
 /-- The product of the `ℤ_p` alone is not `ℤ`: the rational corner is needed. -/
 theorem not_surjective_algebraMap_pi_padicInt :
-    ¬ Function.Surjective (algebraMap ℤ (∀ p : Nat.Primes, ℤ_[p])) := by
-  intro h
+    ¬ Function.Surjective (algebraMap ℤ (∀ p : Nat.Primes, ℤ_[p])) := fun h ↦
   let p : Nat.Primes := ⟨2, Nat.prime_two⟩
-  let q : Nat.Primes := ⟨3, Nat.prime_three⟩
-  have hqp : q ≠ p := fun h ↦ absurd congr(($h : ℕ)) (by decide)
-  obtain ⟨n, hn⟩ := h (Pi.single p 1)
-  have hp := congr_fun hn p
-  have hq := congr_fun hn q
-  rw [Pi.algebraMap_apply, eq_intCast, Pi.single_eq_same, Int.cast_eq_one] at hp
-  rw [Pi.algebraMap_apply, eq_intCast, Pi.single_eq_of_ne hqp, Int.cast_eq_zero] at hq
-  exact one_ne_zero (hp.symm.trans hq)
+  PadicInt.intCast_not_surjective (p := p) fun y ↦
+    (((Function.surjective_eval p).comp h) y).imp fun n hn ↦ by simpa using hn
 
 /-- **The glued filtration over the integers is the `X`-adic one.** The ring glued from
 `(∏ ℤ_p)⟦X⟧` and `ℚ⟦X⟧` is `ℤ⟦X⟧` by `glueMapEquiv`, and for the filtration of `ℤ` with `F¹ = 0`

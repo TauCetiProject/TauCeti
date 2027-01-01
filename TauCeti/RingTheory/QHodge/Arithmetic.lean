@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.QHodge.Glue
 public import TauCeti.RingTheory.Patching.ArithmeticSquare
-import TauCeti.Algebra.Algebra.Hom.Pi
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.FilteredAlgebra.Localization
 import TauCeti.RingTheory.PowerSeries.Basic
@@ -27,22 +26,17 @@ By `TauCeti.RingTheory.QHodge.Glue` it is enough to treat the product of the `D_
 rationalization `K' = (∏ D_p) ⊗ ℚ` is smaller than the product of the `K_p = D_p ⊗ ℚ`, so the
 product of the maps `c_p` need not take values in `K'⟦X⟧`. It does if for each `k` the coefficients
 of `X ^ k` in all the `c_p x` have a common denominator, independent of `p`
-(`TauCeti.QHodge.HasCoeffwiseUniformDenominators`). Then `∏ Q_p` is a comparison datum for `∏ D_p`
-and, if the `F_p` are saturated, its naive filtration is the product of the naive filtrations of the
-`Q_p`. These two statements hold for any index set.
+(`TauCeti.HasCoeffwiseUniformDenominators`): see
+`TauCeti.HasCoeffwiseUniformDenominators.existsUnique_map_comp_eq`. Then `∏ Q_p` is a comparison
+datum for `∏ D_p` and, if the `F_p` are saturated, its naive filtration is the product of the naive
+filtrations of the `Q_p`. These two statements hold for any index set.
 
 The rational corner cannot be omitted: for `D = ℤ` and `F¹ = 0`, gluing gives `ℤ⟦X⟧` with the
 `X`-adic filtration, but the product of the local rings `ℤ_p⟦X⟧` reduces to `∏ ℤ_p`. See
 `TauCeti.Examples.RingTheory.QHodge.ArithmeticGlue`.
 
-## Main definitions
-
-* `TauCeti.QHodge.HasCoeffwiseUniformDenominators`: in each degree, one common denominator for
-  the coefficients of a family of comparison maps.
-
 ## Main results
 
-* `TauCeti.QHodge.existsUnique_map_comp_eq_comp_evalRingHom`: the comparison map of a product.
 * `TauCeti.QHodge.isRationalComparison_pi`: products of comparison data.
 * `TauCeti.QHodge.naiveFiltration_pi`: the naive filtration of a product.
 * `TauCeti.QHodge.map_naiveFiltration_glue_primes`: the glued filtration is a `q`-deformation if
@@ -64,49 +58,6 @@ variable {ι : Type*} {Q D K : ι → Type*} [∀ i, CommRing (Q i)] [∀ i, Com
   [∀ i, CommRing (K i)] [∀ i, Algebra (D i) (K i)] {K' : Type*} [CommRing K']
   [Algebra (∀ i, D i) K'] {h : ∀ i, Q i} {π : ∀ i, Q i →+* D i} {c : ∀ i, Q i →+* (K i)⟦X⟧}
   {F : ∀ i, AlgFiltration (D i)} {φ : ∀ i, K' →+* K i}
-
-/-- A family of comparison maps `c i : Q i → (K i)⟦X⟧` has *coefficientwise uniform denominators* in
-a `∏ D i`-algebra `K'` if for every `k` there is an `s ∈ ∏ D i` which is invertible in `K'`, such
-that the products of `s i` with the coefficients of `X ^ k` in all series `c i x` come from `D i`.
-The denominator `s` is uniform in `i` and `x` but may depend on `k`. For one map and for powers of
-one element this is `TauCeti.HasCoeffwiseBoundedDenominators`. -/
-def HasCoeffwiseUniformDenominators (D : ι → Type*) [∀ i, CommRing (D i)]
-    [∀ i, Algebra (D i) (K i)] (K' : Type*) [CommRing K'] [Algebra (∀ i, D i) K']
-    (c : ∀ i, Q i →+* (K i)⟦X⟧) : Prop :=
-  ∀ k, ∃ s : ∀ i, D i, IsUnit (algebraMap (∀ i, D i) K' s) ∧
-    ∀ i x, algebraMap (D i) (K i) (s i) * coeff k (c i x) ∈ (algebraMap (D i) (K i)).range
-
-theorem hasCoeffwiseUniformDenominators_iff : HasCoeffwiseUniformDenominators D K' c ↔
-    ∀ k, ∃ s : ∀ i, D i, IsUnit (algebraMap (∀ i, D i) K' s) ∧
-      ∀ i x, algebraMap (D i) (K i) (s i) * coeff k (c i x) ∈ (algebraMap (D i) (K i)).range :=
-  (Iff.rfl)
-
-/-- **The comparison map of a product.** Suppose that `K'` embeds into `∏ K i`, compatibly with
-`∏ D i`. If the `c i` have coefficientwise uniform denominators in `K'`, then there is a unique
-homomorphism `∏ Q i → K'⟦X⟧` which induces all of them. -/
-theorem existsUnique_map_comp_eq_comp_evalRingHom (hφ : Function.Injective (RingHom.pi φ))
-    (hφD : ∀ i d, φ i (algebraMap (∀ i, D i) K' d) = algebraMap (D i) (K i) (d i))
-    (hc : HasCoeffwiseUniformDenominators D K' c) :
-    ∃! c' : (∀ i, Q i) →+* K'⟦X⟧,
-      ∀ i, (PowerSeries.map (φ i)).comp c' = (c i).comp (Pi.evalRingHom Q i) := by
-  have hlift (x : ∀ i, Q i) : ∃ f, ∀ i, PowerSeries.map (φ i) f = c i (x i) := by
-    choose s hs hsc using hc
-    choose d hd using fun k i ↦ hsc k i (x i)
-    refine ⟨.mk fun k ↦ ↑(hs k).unit⁻¹ * algebraMap _ K' (d k), fun i ↦ ?_⟩
-    ext k
-    refine (((hs k).map (φ i)).mul_right_inj).1 ?_
-    have := congr(φ i $((hs k).mul_val_inv))
-    simp only [map_mul, map_one] at this
-    simp only [coeff_map, coeff_mk, map_mul, ← mul_assoc, this]
-    simp [hφD, hd]
-  -- as functions, `f i` is `PowerSeries.map (φ i)` and `g i x` is `c i (x i)`
-  let f (i : ι) : K'⟦X⟧ →ₐ[ℤ] (K i)⟦X⟧ := PowerSeries.mapAlgHom (φ i).toIntAlgHom
-  let g (i : ι) : (∀ i, Q i) →ₐ[ℤ] (K i)⟦X⟧ :=
-    { (c i).comp (Pi.evalRingHom Q i) with commutes' := by simp }
-  obtain ⟨e, he⟩ := AlgHom.exists_forall_comp_eq_of_injective_pi (π := f) (φ := g)
-    (injective_pi_map hφ) hlift
-  refine ⟨e, fun i ↦ RingHom.ext fun x ↦ congr($(he i) x), fun e' he' ↦ RingHom.ext fun x ↦ ?_⟩
-  exact injective_pi_map hφ (funext fun i ↦ congr($(he' i) x).trans congr($(he i) x).symm)
 
 variable {c' : (∀ i, Q i) →+* K'⟦X⟧}
 
@@ -157,7 +108,7 @@ theorem naiveFiltration_pi (M : Submonoid (∀ i, D i)) [IsLocalization M K']
 /-- If the naive filtration of each `Q i` maps onto `F i`, then, in the situation of
 `naiveFiltration_pi`, the naive filtration of `∏ Q i` maps onto the product of the `F i`. -/
 theorem map_naiveFiltration_pi (M : Submonoid (∀ i, D i)) [IsLocalization M K']
-    (H : ∀ i, IsRationalComparison (h i) (π i) (c i))
+    (hsurj : ∀ i, Function.Surjective (π i))
     (hF : ∀ i, ((F i).map (algebraMap (D i) (K i))).comap (algebraMap (D i) (K i)) = F i)
     (hφD : ∀ i d, φ i (algebraMap (∀ i, D i) K' d) = algebraMap (D i) (K i) (d i))
     (hc' : ∀ i, (PowerSeries.map (φ i)).comp c' = (c i).comp (Pi.evalRingHom Q i))
@@ -165,13 +116,13 @@ theorem map_naiveFiltration_pi (M : Submonoid (∀ i, D i)) [IsLocalization M K'
     (naiveFiltration (.pi F) c').map (RingHom.pi fun i ↦ (π i).comp (Pi.evalRingHom Q i)) =
       .pi F := by
   ext n d
-  have hsurj : Function.Surjective (RingHom.pi fun i ↦ (π i).comp (Pi.evalRingHom Q i)) :=
-    .piMap fun i ↦ (H i).surjective
+  have hpi : Function.Surjective (RingHom.pi fun i ↦ (π i).comp (Pi.evalRingHom Q i)) :=
+    .piMap hsurj
   rw [naiveFiltration_pi M hF hφD hc', AlgFiltration.map_ideal,
-    Ideal.mem_map_iff_of_surjective _ hsurj]
+    Ideal.mem_map_iff_of_surjective _ hpi]
   have key (i : ι) (y : D i) : y ∈ (F i).ideal n ↔
       ∃ x ∈ (naiveFiltration (F i) (c i)).ideal n, π i x = y := by
-    rw [← Ideal.mem_map_iff_of_surjective _ (H i).surjective, ← AlgFiltration.map_ideal, hπ]
+    rw [← Ideal.mem_map_iff_of_surjective _ (hsurj i), ← AlgFiltration.map_ideal, hπ]
   simp only [AlgFiltration.pi_ideal, Ideal.mem_pi, key, Classical.skolem, funext_iff]
   exact exists_congr fun x ↦ forall_and.symm
 
@@ -190,10 +141,10 @@ variable {D K K' : Type*} {Q E Kₚ : Nat.Primes → Type*} [CommRing D] [CommRi
 and `K'` form the arithmetic square of `D`, let `F` and `F' p` be saturated filtrations of `D` and
 `E p` such that `F` maps into `F' p` and `(F' p)ⁿ ⊆ Fⁿ + p (F' p)ⁿ`, and let `Q p → E p` be
 comparison data inducing a comparison map `c'` of `∏ Q p`, as they do if they have coefficientwise
-uniform denominators (`existsUnique_map_comp_eq_comp_evalRingHom`). Let `K'` embed into `∏ Kₚ p`,
-compatibly with `∏ E p`, let all primes `ℓ ≠ p` be invertible in `E p`, and let `Q p` be
-`h p`-adically precomplete. If the naive filtration of each `Q p` maps onto `F' p`, then the naive
-filtration of the ring glued from `∏ Q p` and `K⟦X⟧` maps onto `F`. -/
+uniform denominators (`HasCoeffwiseUniformDenominators.existsUnique_map_comp_eq`). Let `K'` embed
+into `∏ Kₚ p`, compatibly with `∏ E p`, let all primes `ℓ ≠ p` be invertible in `E p`, and let `Q p`
+be `h p`-adically precomplete. If the naive filtration of each `Q p` maps onto `F' p`, then the
+naive filtration of the ring glued from `∏ Q p` and `K⟦X⟧` maps onto `F`. -/
 theorem map_naiveFiltration_glue_primes [∀ p, IsPrecomplete (Ideal.span {h p}) (Q p)]
     (S : ExactSquare D (∀ p, E p) K K')
     (H : ∀ p, IsRationalComparison (h p) (π p) (c p))
@@ -212,7 +163,8 @@ theorem map_naiveFiltration_glue_primes [∀ p, IsPrecomplete (Ideal.span {h p})
   have := IsPrecomplete.pi_span_singleton h
   refine (isRationalComparison_pi H hφ hφE hc').map_naiveFiltration_glue S hF
     (F' := .pi F') (fun n d hd ↦ ?_) (fun n z hz ↦ ?_)
-    (map_naiveFiltration_pi (Algebra.algebraMapSubmonoid _ (nonZeroDivisors ℤ)) H hF' hφE hc' hπ)
+    (map_naiveFiltration_pi (Algebra.algebraMapSubmonoid _ (nonZeroDivisors ℤ))
+      (fun p ↦ (H p).surjective) hF' hφE hc' hπ)
   · simpa [Ideal.mem_pi] using fun p ↦ hFF' p n hd
   · rw [AlgFiltration.pi_ideal] at hz ⊢
     exact exists_algebraMap_add_algebraMap_eq_of_primes hu (hFF' · n) (hsum · n) hz

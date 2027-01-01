@@ -25,6 +25,9 @@ For example, if `p` is a unit of `R`, then `R → R[t] ⧸ (tp - 1)` is bijectiv
 functions at a point where `p` does not vanish, identifies the stalks of the affine analytic models
 of a basic open subset.
 
+The criterion `Ideal.quotientMap_bijective_iff` expresses bijectivity of `R ⧸ I → S ⧸ J` through
+elements of `S` and the contraction of `J`.
+
 We also record `Ideal.quotientMap_pow_bijective`: for a principal ideal `I = (ξ)` of `R`, if
 `f : R →+* S` is surjective modulo `f ξ` and divisibility by `ξ ^ n` descends along `f`, then
 `R ⧸ I ^ n →+* S ⧸ (f ξ) ^ n` is bijective, and `Ideal.quotientMap_bijective_of_eq`, which
@@ -74,6 +77,20 @@ theorem quotientMap_bijective_of_eq {I : Ideal R} {K' : Ideal S} (e : K = K')
     Function.Bijective (quotientMap K' f h₂) := by
   subst e
   exact h
+
+/-- The map `R ⧸ I → S ⧸ K` induced by `f : R →+* S` is bijective if and only if every element of
+`S` is congruent modulo `K` to an element of the image of `f` and `I` is the contraction of `K`. -/
+theorem quotientMap_bijective_iff {I : Ideal R} {h : I ≤ K.comap f} :
+    Function.Bijective (quotientMap K f h) ↔ (∀ y, ∃ x, y - f x ∈ K) ∧ K.comap f = I := by
+  rw [Function.Bijective, and_comm]
+  refine and_congr ⟨fun h y ↦ ?_, fun h y ↦ ?_⟩ ?_
+  · obtain ⟨x, hx⟩ := h (Quotient.mk _ y)
+    obtain ⟨x, rfl⟩ := Quotient.mk_surjective x
+    exact ⟨x, Quotient.eq.mp (hx.symm.trans quotientMap_mk)⟩
+  · obtain ⟨y, rfl⟩ := Quotient.mk_surjective y
+    obtain ⟨x, hx⟩ := h y
+    exact ⟨Quotient.mk _ x, (Quotient.eq.mpr hx).symm⟩
+  · rw [quotientMap, injective_lift_iff, ← RingHom.comap_ker, mk_ker]
 
 /-- Bijectivity of a ring homomorphism modulo an ideal `I` only depends on the homomorphism: this
 transports it along an equality of homomorphisms, which also changes the extension of `I`. -/

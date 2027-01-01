@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.RingTheory.Localization.Away.Quotient
 public import TauCeti.RingTheory.Patching.ExactSquare
+import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 
 /-!
 # Glueing pairs
@@ -108,10 +109,11 @@ theorem glueingPair_iff {f : R} : GlueingPair R' f ↔
       (algebraMap R R') Ideal.le_comap_map)) ∧
       Set.BijOn (algebraMap R R') (Submodule.torsion' R R (Submonoid.powers f))
         (Submodule.torsion' R' R' (Submonoid.powers (algebraMap R R' f))) :=
-  ⟨fun h ↦ ⟨fun n ↦ bijective_quotientMap_iff.mpr ⟨by simpa using h.quotient_surjective n,
-      by simpa using h.quotient_injective n⟩, h.torsion_bijOn⟩,
-    fun h ↦ ⟨fun n ↦ by simpa using (bijective_quotientMap_iff.mp (h.1 n)).1,
-      fun n ↦ by simpa using (bijective_quotientMap_iff.mp (h.1 n)).2, h.2⟩⟩
+  ⟨fun h ↦ ⟨fun n ↦ Ideal.quotientMap_bijective_iff.mpr
+      (by simpa [Ideal.map_span] using ⟨h.quotient_surjective n, h.quotient_injective n⟩),
+      h.torsion_bijOn⟩,
+    fun h ↦ ⟨fun n ↦ by simpa [Ideal.map_span] using (Ideal.quotientMap_bijective_iff.mp (h.1 n)).1,
+      fun n ↦ by simpa [Ideal.map_span] using (Ideal.quotientMap_bijective_iff.mp (h.1 n)).2, h.2⟩⟩
 
 /-- A glueing pair induces isomorphisms `R ⧸ (fⁿ) ≃ R' ⧸ (f'ⁿ)` for every `n`. -/
 theorem GlueingPair.quotientMap_bijective {f : R} (h : GlueingPair R' f) (n : ℕ) :
