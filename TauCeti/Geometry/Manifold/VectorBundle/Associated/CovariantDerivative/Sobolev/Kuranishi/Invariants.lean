@@ -164,7 +164,7 @@ def invariantsEquivSobolevInvariantHarmonicOneForms :
 
 /-- The identification sends a class to its harmonic representative. -/
 @[simp]
-theorem coe_invariantsEquivSobolevInvariantHarmonicOneForms
+theorem coe_invariantsEquivSobolevInvariantHarmonicOneForms_apply
     (c : (adCohomologyOne.stabilizerRep hβ hΘ).invariants) :
     (invariantsEquivSobolevInvariantHarmonicOneForms hΘ B s hβ hF c : B.sobolevSpace s) =
       B.ofContMDiffSection s (adTensorialOneFormsEquivSection

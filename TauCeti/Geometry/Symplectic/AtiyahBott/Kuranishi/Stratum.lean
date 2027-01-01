@@ -145,8 +145,9 @@ theorem sobolevAtiyahBottForm_invariantsEquivSobolevInvariantHarmonicOneForms
         (invariantsEquivSobolevInvariantHarmonicOneForms hΘ B s hβ hF c)
         (invariantsEquivSobolevInvariantHarmonicOneForms hΘ B s hβ hF c') =
       adCohomologyOne.atiyahBottForm hκ o hβ hκs hΘ c.val c'.val := by
-  rw [coe_invariantsEquivSobolevInvariantHarmonicOneForms,
-    coe_invariantsEquivSobolevInvariantHarmonicOneForms, sobolevAtiyahBottForm_ofContMDiffSection,
+  rw [coe_invariantsEquivSobolevInvariantHarmonicOneForms_apply,
+    coe_invariantsEquivSobolevInvariantHarmonicOneForms_apply,
+    sobolevAtiyahBottForm_ofContMDiffSection,
     ← atiyahBottForm_adHarmonicOneFormsEquiv o hΘ hκ hκs hβ hF, LinearEquiv.apply_symm_apply,
     LinearEquiv.apply_symm_apply]
 
