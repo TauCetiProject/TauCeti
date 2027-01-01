@@ -26,9 +26,6 @@ of the simple random walk on the plane `ℤ²`. For fixed `k`, the binomial coef
 `C(2m - k - 1, m - k)` is asymptotic to `(1 / 2) ^ (k + 1)` times `C(2m, m)`
 (`TauCeti.tendsto_choose_div_centralBinom`).
 
-The normalized central binomial coefficients are antitone
-(`TauCeti.antitone_centralBinom_div_four_pow`).
-
 For real `q`, the series with terms `Nat.centralBinom n * q ^ n` is summable
 exactly when `|q| < 1 / 4`. At the boundary, the elementary lower bound on central
 binomial coefficients compares this series with the harmonic series; no asymptotic
@@ -68,16 +65,6 @@ theorem tendsto_centralBinom_div_four_pow :
       (by simpa using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
   simpa only [Real.sqrt_sq_eq_abs, abs_div, Nat.abs_cast, abs_pow, show |(4 : ℝ)| = 4 by norm_num,
     Real.sqrt_zero] using hsq.sqrt
-
-/-- The normalized central binomial coefficients `C(2n, n) / 4 ^ n` are antitone. -/
-theorem antitone_centralBinom_div_four_pow :
-    Antitone fun n : ℕ => (n.centralBinom : ℝ) / 4 ^ n := by
-  refine antitone_nat_of_succ_le fun n => ?_
-  have h := Nat.two_mul_succ_mul_centralBinom_succ_div_four_pow_succ (K := ℝ) n
-  have hb : (0 : ℝ) ≤ n.centralBinom / 4 ^ n := by positivity
-  refine le_of_mul_le_mul_left ?_ (show (0 : ℝ) < 2 * ((n : ℝ) + 1) by positivity)
-  rw [h]
-  exact mul_le_mul_of_nonneg_right (by linarith) hb
 
 /-- For fixed `k`, the binomial coefficient `C(2m - k - 1, m - k)` is asymptotic to
 `(1 / 2) ^ (k + 1)` times the central binomial coefficient `C(2m, m)` as `m → ∞`. -/

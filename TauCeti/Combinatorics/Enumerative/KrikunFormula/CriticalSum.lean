@@ -40,10 +40,12 @@ Moreover `∑ₙ n · krikunNumber n p / (12√3)ⁿ` converges
 (`Nat.summable_natCast_mul_krikunNumber_mul_pow`): the mean number of inner vertices of a
 critical Boltzmann triangulation of the `p`-gon is finite.
 
-The closed-form series is bundled as `TauCeti.criticalKrikunSum p ∈ ℝ≥0∞`, with the term
-`(n, p) = (0, 1)` set to zero. It gives the closed-form weights of the step law of the critical
-peeling process. Its series `∑_p Z(p + 1) 12⁻ᵖ = (3 - √3) / 6` and
-`∑_p p Z(p + 1) 12⁻ᵖ = √3 / 6` (Bertoin–Curien–Kortchemski, (8)–(9)) are
+Write `Z(p)` for `TauCeti.criticalKrikunSum p`, the closed-form series in `ℝ≥0∞` with
+the exceptional coefficient `krikunNumber 0 1` set to zero. The step law assigns mass
+`2 Z(k + 1) 12⁻ᵏ` to `-k` for `k ∈ ℕ`. For `k ≥ 1`, expressing `Z(k + 1) 12⁻ᵏ` as a second
+difference of the normalized central binomial coefficients makes both perimeter series telescope.
+The identities `∑_p Z(p + 1) 12⁻ᵖ = (3 - √3) / 6` and `∑_p p Z(p + 1) 12⁻ᵖ = √3 / 6`
+(Bertoin–Curien–Kortchemski, (8)–(9)) are
 `TauCeti.tsum_criticalKrikunSum_succ_mul_inv_twelve_pow` and
 `TauCeti.tsum_natCast_mul_criticalKrikunSum_succ_mul_inv_twelve_pow`.
 
@@ -545,7 +547,7 @@ theorem hasSum_natCast_mul_toReal_criticalKrikunSum_succ_mul_inv_twelve_pow :
   have hlim : Tendsto (fun N : ℕ => (N : ℝ) * (nb N - nb (N + 1))) atTop (nhds 0) := by
     refine squeeze_zero (fun N => mul_nonneg (by positivity)
       (sub_nonneg.mpr (by
-        simpa only [nb_def] using antitone_centralBinom_div_four_pow N.le_succ)))
+        simpa only [nb_def] using Nat.antitone_centralBinom_div_four_pow N.le_succ)))
       (fun N => ?_) hb
     have h : 2 * ((N : ℝ) + 1) * nb (N + 1) = (2 * N + 1) * nb N := by
       simpa only [nb_def] using Nat.two_mul_succ_mul_centralBinom_succ_div_four_pow_succ (K := ℝ) N

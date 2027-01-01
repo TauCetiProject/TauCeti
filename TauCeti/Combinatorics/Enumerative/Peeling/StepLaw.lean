@@ -239,22 +239,21 @@ private lemma T_succ_sub (p : ℕ) :
   rw [e, harmonicFunction_eq_b]
   ring
 
-private lemma sum_range_b_mul_b (n : ℕ) : ∑ j ∈ range (n + 1), b j * b (n - j) = 1 := by
-  simpa only [b] using
-    Nat.sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow (K := ℝ) n
-
 private lemma sum_second_difference_mul_b (m : ℕ) :
     ∑ j ∈ range (m + 1), (b j - 2 * b (j + 1) + b (j + 2)) * b (m - j) =
       3 / 2 * b (m + 1) - b (m + 2) := by
-  have h0 := sum_range_b_mul_b m
+  have hconv (n : ℕ) : ∑ j ∈ range (n + 1), b j * b (n - j) = 1 := by
+    simpa only [b] using
+      Nat.sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow (K := ℝ) n
+  have h0 := hconv m
   have h1 : ∑ j ∈ range (m + 1), b (j + 1) * b (m - j) = 1 - b (m + 1) := by
-    have h := sum_range_b_mul_b (m + 1)
+    have h := hconv (m + 1)
     rw [sum_range_succ'] at h
     simp only [b_zero, one_mul, Nat.sub_zero, Nat.succ_sub_succ_eq_sub] at h
     linarith
   have h2 : ∑ j ∈ range (m + 1), b (j + 2) * b (m - j) =
       1 - b (m + 2) - 1 / 2 * b (m + 1) := by
-    have h := sum_range_b_mul_b (m + 2)
+    have h := hconv (m + 2)
     rw [sum_range_succ', sum_range_succ'] at h
     have he : m + 2 - 1 = m + 1 := by omega
     simp only [b_zero, one_mul, Nat.sub_zero, he] at h
