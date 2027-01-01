@@ -76,7 +76,7 @@ private theorem exists_hasSum_lowPass_smul_block_and_norm_le_of_toDistr_eq (β :
         HasSum (fun j ↦ ((u.lowPass (j - N) • v.block j : Lp F r (volume : Measure E)) :
           𝓢'(E, F))) w.toDistr ∧ ‖w‖ ≤ C * ‖f‖ * ‖v‖ := by
   simpa only [dyadicLowPass_inhomogeneousLittlewoodPaley, dyadicBlock_inhomogeneousLittlewoodPaley]
-    using exists_hasSum_dyadicLowPass_smul_dyadicBlock_of_toDistr_eq (F := F)
+    using exists_hasSum_dyadicLowPass_smul_dyadicBlock_and_norm_le_of_toDistr_eq (F := F)
       φ.isDyadicPartition_inhomogeneousLittlewoodPaley
       (φ.isDyadicGap_inhomogeneousLittlewoodPaley hN) φ β
 
@@ -97,7 +97,7 @@ private theorem exists_hasSum_block_smul_lowPass_and_norm_le_of_toDistr_eq (α :
         HasSum (fun j ↦ ((u.block j • v.lowPass (j - N) : Lp F r (volume : Measure E)) :
           𝓢'(E, F))) w.toDistr ∧ ‖w‖ ≤ C * ‖u‖ * ‖g‖ := by
   simpa only [dyadicLowPass_inhomogeneousLittlewoodPaley, dyadicBlock_inhomogeneousLittlewoodPaley]
-    using exists_hasSum_dyadicBlock_smul_dyadicLowPass_of_toDistr_eq (F := F)
+    using exists_hasSum_dyadicBlock_smul_dyadicLowPass_and_norm_le_of_toDistr_eq (F := F)
       φ.isDyadicPartition_inhomogeneousLittlewoodPaley
       (φ.isDyadicGap_inhomogeneousLittlewoodPaley hN) φ α
 
@@ -287,7 +287,7 @@ private theorem exists_paraproductNeg (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hα : �
           Lp F r (volume : Measure E)) : 𝓢'(E, F))) y.toDistr ∧
         ‖y‖ ≤ C * ‖u‖ * ‖v‖ := by
   simpa only [dyadicLowPass_inhomogeneousLittlewoodPaley, dyadicBlock_inhomogeneousLittlewoodPaley]
-    using exists_hasSum_dyadicLowPass_smul_dyadicBlock_of_neg (F := F)
+    using exists_hasSum_dyadicLowPass_smul_dyadicBlock_and_norm_le_of_neg (F := F)
       φ.isDyadicPartition_inhomogeneousLittlewoodPaley
       (φ.isDyadicGap_inhomogeneousLittlewoodPaley hN) φ hα β
 
@@ -358,7 +358,7 @@ private theorem exists_paraproductRightNeg (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (α
           Lp F r (volume : Measure E)) : 𝓢'(E, F))) y.toDistr ∧
         ‖y‖ ≤ C * ‖u‖ * ‖v‖ := by
   simpa only [dyadicLowPass_inhomogeneousLittlewoodPaley, dyadicBlock_inhomogeneousLittlewoodPaley]
-    using exists_hasSum_dyadicBlock_smul_dyadicLowPass_of_neg (F := F)
+    using exists_hasSum_dyadicBlock_smul_dyadicLowPass_and_norm_le_of_neg (F := F)
       φ.isDyadicPartition_inhomogeneousLittlewoodPaley
       (φ.isDyadicGap_inhomogeneousLittlewoodPaley hN) φ α hβ
 

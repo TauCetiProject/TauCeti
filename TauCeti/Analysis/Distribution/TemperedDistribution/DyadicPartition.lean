@@ -8,14 +8,13 @@ module
 public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Distribution.Support
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.DyadicPartition
-import TauCeti.Analysis.Distribution.SchwartzSpace.BandLimited
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicPartition
 import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
+import TauCeti.Analysis.Distribution.TemperedDistribution.DilatedSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 
@@ -94,9 +93,8 @@ private theorem exists_sup_seminorm_dilate_le (hψ : IsDyadicFamily ψ) (s : Fin
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (j : ℕ) (σ : 𝓢(E, ℂ)), (⇑σ = fun ξ ↦ (ψ j ξ : ℂ)) →
       s.sup (schwartzSeminormFamily ℝ E ℂ)
         (σ.dilate (pow_ne_zero j (two_ne_zero (α := ℝ)))) ≤ C := by
-  obtain ⟨_, b, _, hab⟩ := hψ.exists_norm_le_and_le_one_add_norm
+  obtain ⟨b', hb', hts⟩ := hψ.exists_nonneg_and_tsupport_subset_closedBall
   choose B hB0 hB using hψ.exists_nonneg_and_norm_iteratedFDeriv_le
-  set b' := max b 0
   have hnn (i : ℕ × ℕ) : 0 ≤ b' ^ i.1 * B i.2 := mul_nonneg (by positivity) (hB0 _)
   have hsum : 0 ≤ ∑ i ∈ s, b' ^ i.1 * B i.2 := Finset.sum_nonneg fun i _ ↦ hnn i
   refine ⟨∑ i ∈ s, b' ^ i.1 * B i.2, hsum, fun j σ hσ ↦
@@ -114,10 +112,7 @@ private theorem exists_sup_seminorm_dilate_le (hψ : IsDyadicFamily ψ) (s : Fin
   · rw [h0, norm_zero, mul_zero, mul_zero]
     exact hnn i
   have hx : ‖x‖ ≤ b' := by
-    have hts : tsupport (ψ j) ⊆ closedBall 0 (2 ^ j * b') :=
-      closure_minimal (fun ξ hξ ↦ mem_closedBall_zero_iff.2
-        ((hab j ξ hξ).1.trans (by gcongr; exact le_max_left _ _))) isClosed_closedBall
-    have := mem_closedBall_zero_iff.1 (hts (support_iteratedFDeriv_subset _ h0))
+    have := mem_closedBall_zero_iff.1 (hts j j le_rfl (support_iteratedFDeriv_subset _ h0))
     rw [norm_smul, Real.norm_of_nonneg h2.le] at this
     exact le_of_mul_le_mul_left this h2
   calc ‖x‖ ^ i.1 * ((2 ^ j) ^ i.2 * ‖iteratedFDeriv ℝ i.2 (ψ j) ((2 : ℝ) ^ j • x)‖)
@@ -245,43 +240,26 @@ theorem exists_fourierMultiplierCLM_eq_add_and_norm_le [CompleteSpace F] (hψ : 
         ‖g‖ ≤ C * t ^ M * ‖f‖ ∧
         IsVanishingOn (𝓕 (h : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (R / (1 + t)))ᶜ := by
   obtain ⟨C, s, hC, hsplit⟩ :=
-    SchwartzMap.exists_eq_add_integral_norm_fourierInv_le_of_support_subset (V := E) (H := ℂ) M
+    TemperedDistribution.exists_fourierMultiplierCLM_dilate_eq_add_and_norm_le (E := E) (F := F) M
   obtain ⟨B, hB, hBs⟩ := hψ.exists_sup_seminorm_dilate_le s
   refine ⟨C * B, by positivity, fun {p} _ j {R} hR f t ht ht' ↦ ?_⟩
   obtain ⟨σ, hσ⟩ := hψ.exists_schwartzMap_coe_eq j
   have h2 : (2 : ℝ) ^ j ≠ 0 := pow_ne_zero j two_ne_zero
   have h2p : (0 : ℝ) < 2 ^ j := by positivity
-  have hm : ((2 : ℝ) ^ j)⁻¹ ≠ 0 := inv_ne_zero h2
   -- Split the rescaled piece `ψⱼ (2^j ·)`, whose Schwartz seminorms are bounded in `j`.
-  obtain ⟨τ, ρ, hτρ, hτ, hρ⟩ := hsplit (σ.dilate h2) (R := R / 2 ^ j) (fun ξ hξ ↦ by
+  obtain ⟨g, h, hgh, hg, hh⟩ := hsplit (σ.dilate h2) (R := R / 2 ^ j) (fun ξ hξ ↦ by
     rw [Function.mem_support, SchwartzMap.dilate_apply, hσ, Complex.ofReal_ne_zero] at hξ
     have := hR _ hξ
     rw [norm_smul, Real.norm_of_nonneg h2p.le] at this
-    exact mem_closedBall_zero_iff.2 ((le_div_iff₀' h2p).2 this)) t ht ht'
-  obtain ⟨g, hg, hgn⟩ := TemperedDistribution.exists_fourierMultiplierCLM_eq_and_norm_le
-    (τ.dilate hm) f
-  obtain ⟨h, hh, -⟩ := TemperedDistribution.exists_fourierMultiplierCLM_eq_and_norm_le
-    (ρ.dilate hm) f
-  refine ⟨g, h, ?_, ?_, ?_⟩
-  · have hsym : (fun ξ ↦ (ψ j ξ : ℂ)) = ⇑(τ.dilate hm) + ⇑(ρ.dilate hm) := by
-      rw [← hσ]
+    exact mem_closedBall_zero_iff.2 ((le_div_iff₀' h2p).2 this)) h2p f t ht ht'
+  refine ⟨g, h, ?_, hg.trans ?_, ?_⟩
+  · have hsym : (fun ξ ↦ (ψ j ξ : ℂ)) = ⇑((σ.dilate h2).dilate (inv_ne_zero h2p.ne')) := by
       ext ξ
-      have := DFunLike.congr_fun hτρ (((2 : ℝ) ^ j)⁻¹ • ξ)
-      simpa [smul_smul, h2] using this
-    rw [hsym, fourierMultiplierCLM_add (τ.dilate hm).hasTemperateGrowth
-      (ρ.dilate hm).hasTemperateGrowth, _root_.add_apply, hg, hh, Lp.toTemperedDistribution_add]
-  · rw [SchwartzMap.coe_dilate, integral_norm_fourierInv_comp_smul _ hm] at hgn
-    refine hgn.trans ?_
-    gcongr
-    exact hτ.trans (by gcongr; exact hBs j σ hσ)
-  · rw [← hh]
-    refine isVanishingOn_fourier_fourierMultiplierCLM (fun ξ hξ ↦ ?_) _
-    by_contra h0
-    rw [SchwartzMap.dilate_apply] at h0
-    have := mem_closedBall_zero_iff.1 (hρ h0)
-    rw [norm_smul, norm_inv, Real.norm_of_nonneg h2p.le, div_right_comm,
-      le_div_iff₀' h2p, mul_inv_cancel_left₀ h2] at this
-    exact hξ (mem_closedBall_zero_iff.2 this)
+      simp [h2, hσ]
+    rw [hsym, hgh]
+  · gcongr
+    exact hBs j σ hσ
+  · rwa [show (2 : ℝ) ^ j * (R / 2 ^ j / (1 + t)) = R / (1 + t) by field_simp] at hh
 
 end IsDyadicFamily
 

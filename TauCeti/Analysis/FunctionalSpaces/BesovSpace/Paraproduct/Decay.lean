@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Gap
-public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LowPass
+public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicPartition
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
@@ -210,25 +210,20 @@ private theorem exists_norm_apply_le_and_isVanishingOn (hψ : IsDyadicPartition 
         IsVanishingOn (𝓕 (g : 𝓢'(E, H)) : 𝓢'(E, H)) (tsupport (ψ j))ᶜ →
         ‖B S g‖ ≤ C * (‖f‖ * ‖g‖) ∧
           IsVanishingOn (𝓕 (B S g : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (2 ^ j * b))ᶜ := by
-  obtain ⟨_, b, _, hab⟩ := hψ.exists_norm_le_and_le_one_add_norm
+  obtain ⟨b, hb, hts⟩ := hψ.exists_nonneg_and_tsupport_subset_closedBall
   obtain ⟨C, hC, h⟩ := hψ.exists_sum_range_fourierMultiplierCLM_eq_and_norm_le (F := G)
-  refine ⟨C, 2 * max b 0, hC, fun {_ _ _} _ _ _ {B} hB f S g j hS hg ↦ ⟨?_, ?_⟩⟩
+  refine ⟨C, 2 * b, hC, fun {_ _ _} _ _ _ {B} hB f S g j hS hg ↦ ⟨?_, ?_⟩⟩
   · obtain ⟨S', hS', hSn⟩ := h (j - N) f
     rw [Lp.toTemperedDistribution_injective (hS.trans hS'), ← mul_assoc]
     exact (hB.norm_le _ _).trans (mul_le_mul_of_nonneg_right hSn (norm_nonneg g))
-  have hsupp (i : ℕ) (hij : i ≤ j) (ξ : E) (hξ : ψ i ξ ≠ 0) :
-      ξ ∈ closedBall (0 : E) (2 ^ j * max b 0) := mem_closedBall_zero_iff.2 <|
-    calc ‖ξ‖ ≤ 2 ^ i * max b 0 := (hab i ξ hξ).1.trans (by gcongr; exact le_max_left _ _)
-      _ ≤ 2 ^ j * max b 0 := by gcongr; exact one_le_two
-  have hSv : IsVanishingOn (𝓕 (S : 𝓢'(E, G)) : 𝓢'(E, G)) (closedBall 0 (2 ^ j * max b 0))ᶜ := by
+  have hSv : IsVanishingOn (𝓕 (S : 𝓢'(E, G)) : 𝓢'(E, G)) (closedBall 0 (2 ^ j * b))ᶜ := by
     rw [hS]
     refine hψ.isVanishingOn_fourier_sum_fourierMultiplierCLM (fun i hi ξ hξ ↦ ?_) _
     by_contra h0
-    exact hξ (hsupp i (by rw [Finset.mem_range] at hi; omega) ξ h0)
+    exact hξ (hts i j (by rw [Finset.mem_range] at hi; omega) (subset_tsupport _ h0))
   refine (hB.isVanishingOn _ _ _ _ (isCompact_closedBall _ _) (hψ.hasCompactSupport j) hSv
     hg).mono (Set.compl_subset_compl.2 ?_)
-  refine (Set.add_subset_add subset_rfl
-    (closure_minimal (fun ξ hξ ↦ hsupp j le_rfl ξ hξ) isClosed_closedBall)).trans ?_
+  refine (Set.add_subset_add subset_rfl (hts j j le_rfl)).trans ?_
   rw [closedBall_add_closedBall (by positivity) (by positivity), zero_add]
   exact closedBall_subset_closedBall (by linarith)
 

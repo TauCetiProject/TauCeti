@@ -22,7 +22,8 @@ unit ball and to `0` outside the ball of radius `2`.
 
 ## Main declarations
 
-* `TauCeti.IsDyadicGap`: the gap condition.
+* `TauCeti.IsDyadicGap`: the gap condition, with `TauCeti.isDyadicGap_iff` and
+  `TauCeti.IsDyadicGap.norm_le`.
 * `TauCeti.IsDyadicFamily.exists_isDyadicGap`: every smooth dyadic family has a dyadic gap.
 * `TauCeti.isDyadicGap_telescope`: the partition of a cutoff function equal to `1` on the ball of
   radius `r` and to `0` outside the ball of radius `R` has dyadic gap `N` if `R ≤ 2^N r`.
@@ -49,6 +50,17 @@ vanish. The two supports may touch a common sphere. -/
 def IsDyadicGap (ψ : ℕ → E → ℝ) (N : ℕ) : Prop :=
   ∀ ⦃j k : ℕ⦄, k + N < j → ∀ ⦃ξ η : E⦄, ψ k ξ ≠ 0 → ψ j η ≠ 0 → ‖ξ‖ ≤ ‖η‖
 
+/-- Unfolding `TauCeti.IsDyadicGap`. -/
+theorem isDyadicGap_iff : IsDyadicGap ψ N ↔
+    ∀ ⦃j k : ℕ⦄, k + N < j → ∀ ⦃ξ η : E⦄, ψ k ξ ≠ 0 → ψ j η ≠ 0 → ‖ξ‖ ≤ ‖η‖ :=
+  Iff.rfl
+
+/-- If `ψ` has dyadic gap `N` and `k + N < j`, every point where `ψₖ` does not vanish has norm at
+most that of every point where `ψⱼ` does not vanish. -/
+theorem IsDyadicGap.norm_le (h : IsDyadicGap ψ N) {j k : ℕ} (hjk : k + N < j) {ξ η : E}
+    (hξ : ψ k ξ ≠ 0) (hη : ψ j η ≠ 0) : ‖ξ‖ ≤ ‖η‖ :=
+  h hjk hξ hη
+
 /-- A dyadic gap can be enlarged. -/
 theorem IsDyadicGap.mono (h : IsDyadicGap ψ N) (hN : N ≤ N') : IsDyadicGap ψ N' :=
   fun _ _ hjk ↦ h (by omega)
@@ -57,19 +69,21 @@ variable [NormedSpace ℝ E]
 
 /-- Every smooth dyadic family has a dyadic gap. -/
 theorem IsDyadicFamily.exists_isDyadicGap (hψ : IsDyadicFamily ψ) : ∃ N, IsDyadicGap ψ N := by
-  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_one_add_norm
-  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt ((max b 0 + 1) / a) (one_lt_two (α := ℝ))
+  obtain ⟨a, _, ha, hab⟩ := hψ.exists_norm_le_and_le_one_add_norm
+  obtain ⟨b, -, hb⟩ := hψ.exists_nonneg_and_tsupport_subset_closedBall
+  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt ((b + 1) / a) (one_lt_two (α := ℝ))
   refine ⟨N, fun j k hjk ξ η hξ hη ↦ ?_⟩
   have h1 : (1 : ℝ) ≤ 2 ^ k := one_le_pow₀ one_le_two
   have h2 : (2 : ℝ) ^ k * 2 ^ N ≤ 2 ^ j := by
     rw [← pow_add]
     exact pow_le_pow_right₀ one_le_two hjk.le
-  have h3 : 2 ^ k * (max b 0 + 1) ≤ 2 ^ j * a := by
-    calc 2 ^ k * (max b 0 + 1) ≤ 2 ^ k * (2 ^ N * a) := by
+  have h3 : 2 ^ k * (b + 1) ≤ 2 ^ j * a := by
+    calc 2 ^ k * (b + 1) ≤ 2 ^ k * (2 ^ N * a) := by
           gcongr
           exact ((div_lt_iff₀ ha).1 hN).le
       _ ≤ 2 ^ j * a := by rw [← mul_assoc]; gcongr
-  have h4 : ‖ξ‖ ≤ 2 ^ k * max b 0 := (hab k ξ hξ).1.trans (by gcongr; exact le_max_left _ _)
+  have h4 : ‖ξ‖ ≤ 2 ^ k * b :=
+    mem_closedBall_zero_iff.1 (hb k k le_rfl (subset_tsupport _ hξ))
   linarith [(hab j η hη).2]
 
 /-- If the `ψₖ` with `k + N < j` and `ψⱼ` are separated by a dyadic gap, some sphere about `0`

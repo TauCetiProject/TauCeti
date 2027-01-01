@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LowPass
 import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicPartition
+import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Annulus
 import TauCeti.Analysis.Normed.Lp.Basic
@@ -43,13 +45,19 @@ these sum to `u`. So `B^s_{p,q}` is a retract of `ℓ^q(ℕ, Lᵖ)` through any 
 * `TauCeti.BesovSpace.dyadicBlock`: a single unweighted block `ψⱼ(D) u` as a continuous linear map
   `B^s_{p,q} → Lᵖ`, and `TauCeti.BesovSpace.dyadicLowPass`: the low-frequency cut-offs
   `∑_{k < m} ψₖ(D) u`.
-* `TauCeti.BesovSpace.exists_norm_weightedDyadicBlocks_le_and_norm_le`: the equivalence of norms.
+* `TauCeti.BesovSpace.exists_norm_weightedDyadicBlocks_le`: the weighted blocks of a dyadic family
+  are bounded, and `TauCeti.BesovSpace.exists_norm_weightedDyadicBlocks_le_and_norm_le`: the
+  equivalence of norms for a dyadic partition.
 * `TauCeti.BesovSpace.exists_norm_weightedDyadicBlocks_apply_le`,
   `TauCeti.BesovSpace.tendsto_norm_weightedDyadicBlocks_of_tendsto` and
   `TauCeti.BesovSpace.tendsto_norm_weightedDyadicBlocks_iff`: the comparison of single blocks, and
   the independence of their decay from the partition, with
   `TauCeti.BesovSpace.tendsto_norm_weightedDyadicBlocks_iff_tendsto_norm_block` for the comparison
   with the blocks that define the Besov space.
+* `TauCeti.BesovSpace.exists_toDistr_eq_dyadicLowPass_and_norm_sub_le` and
+  `TauCeti.BesovSpace.exists_toDistr_eq_dyadicLowPass_and_tendsto`: the low-frequency cut-offs
+  `∑_{k < m} ψₖ(D) u` of a dyadic partition converge to `u` in every space `B^{s'}_{p,∞}` below the
+  regularity of `u`.
 * `TauCeti.BesovSpace.ofWeightedDyadicBlocks`: the synthesis map `ℓ^q(ℕ, Lᵖ) → B^s_{p,q}` of a
   dyadic family, given by the series `TauCeti.BesovSpace.hasSum_ofWeightedDyadicBlocks` and bounded
   uniformly in `p` and `q` (`TauCeti.BesovSpace.exists_norm_ofWeightedDyadicBlocks_le`).
@@ -67,7 +75,7 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory TemperedDistribution Topology
+open Distribution Filter FourierTransform MeasureTheory TemperedDistribution Topology
 open scoped ENNReal SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -214,6 +222,16 @@ def weightedDyadicBlocks (hψ : IsDyadicFamily ψ) :
     obtain ⟨C, -, hC⟩ := exists_norm_weightedDyadicBlocksₗ_le (F := F) hψ φ s
     exact ⟨C, fun u ↦ hC u⟩
 
+/-- **The weighted blocks of a dyadic family are bounded on a Besov space.** There is a constant
+`C ≥ 0`, depending on the dyadic family `ψ`, on `φ` and on `s` but not on `1 ≤ p, q ≤ ∞`, such that
+`‖(2^{js} ψⱼ(D) u)ⱼ‖ ≤ C ‖u‖` for all `u ∈ B^s_{p,q}`, where the blocks are measured in
+`ℓ^q(ℕ, Lᵖ)`. -/
+theorem exists_norm_weightedDyadicBlocks_le (hψ : IsDyadicFamily ψ) (φ : ContDiffBump (0 : E))
+    (s : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (u : BesovSpace F φ s p q),
+      ‖weightedDyadicBlocks hψ u‖ ≤ C * ‖u‖ :=
+  exists_norm_weightedDyadicBlocksₗ_le hψ φ s
+
 /-- The `j`-th entry of `TauCeti.BesovSpace.weightedDyadicBlocks` is the `Lᵖ` function
 `2^{js} ψⱼ(D) u`. -/
 @[simp]
@@ -259,6 +277,14 @@ theorem coe_dyadicBlock (hψ : IsDyadicFamily ψ) (j : ℕ) (u : BesovSpace F φ
       (((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹ • weightedDyadicBlocks hψ u j := by simp [dyadicBlock]
   rw [h, Lp.toTemperedDistribution_smul, coe_weightedDyadicBlocks_apply,
     inv_smul_smul₀ (Complex.ofReal_ne_zero.2 (by positivity))]
+
+/-- The Fourier transform of `ψⱼ(D) u` vanishes outside the closed support of `ψⱼ`. -/
+theorem isVanishingOn_fourier_dyadicBlock (hψ : IsDyadicFamily ψ) (u : BesovSpace F φ s p q)
+    (j : ℕ) :
+    IsVanishingOn (𝓕 (dyadicBlock hψ j u : 𝓢'(E, F)) : 𝓢'(E, F)) (tsupport (ψ j))ᶜ := by
+  rw [coe_dyadicBlock]
+  exact isVanishingOn_fourier_fourierMultiplierCLM (fun ξ hξ ↦ by
+    rw [image_eq_zero_of_notMem_tsupport hξ, Complex.ofReal_zero]) _
 
 /-- The entries of `TauCeti.BesovSpace.weightedDyadicBlocks` have norm `2^{js} ‖ψⱼ(D) u‖_p`. -/
 theorem norm_weightedDyadicBlocks_apply (hψ : IsDyadicFamily ψ) (u : BesovSpace F φ s p q)
@@ -306,6 +332,26 @@ theorem dyadicLowPass_eq_of_toDistr_eq (hψ : IsDyadicFamily ψ) {φ' : ContDiff
     (h : u.toDistr = v.toDistr) (m : ℕ) : dyadicLowPass hψ m u = dyadicLowPass hψ m v := by
   simp only [dyadicLowPass_apply, dyadicBlock_eq_of_toDistr_eq hψ h]
 
+/-- The low-frequency cut-off with no blocks is zero. -/
+@[simp]
+theorem dyadicLowPass_zero_right (hψ : IsDyadicFamily ψ) :
+    dyadicLowPass hψ 0 = (0 : BesovSpace F φ s p q →L[ℂ] Lp F p (volume : Measure E)) := by
+  simp [dyadicLowPass]
+
+/-- The low-frequency cut-off `∑_{k < m + 1} ψₖ(D)` adds the block `ψₘ(D)` to `∑_{k < m} ψₖ(D)`. -/
+theorem dyadicLowPass_succ (hψ : IsDyadicFamily ψ) (m : ℕ) :
+    dyadicLowPass hψ (m + 1) =
+      (dyadicLowPass hψ m + dyadicBlock hψ m : BesovSpace F φ s p q →L[ℂ] Lp F p volume) := by
+  simp [dyadicLowPass, Finset.sum_range_succ]
+
+/-- For the Littlewood–Paley partition of the bump function that defines the Besov space, the
+low-frequency cut-offs are `TauCeti.BesovSpace.lowPass`. -/
+@[simp]
+theorem dyadicLowPass_inhomogeneousLittlewoodPaley (m : ℕ) (u : BesovSpace F φ s p q) :
+    dyadicLowPass φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily m u =
+      u.lowPass m := by
+  simp [dyadicLowPass_apply, lowPass_eq_sum]
+
 /-- For the Littlewood–Paley partition of the bump function that defines the Besov space, the blocks
 are `TauCeti.BesovSpace.weightedBlocks`. -/
 @[simp]
@@ -323,7 +369,7 @@ theorem exists_norm_weightedDyadicBlocks_le_and_norm_le (hψ : IsDyadicPartition
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (u : BesovSpace F φ s p q),
       ‖weightedDyadicBlocks hψ.toIsDyadicFamily u‖ ≤ C * ‖u‖ ∧
         ‖u‖ ≤ C * ‖weightedDyadicBlocks hψ.toIsDyadicFamily u‖ := by
-  obtain ⟨C₁, h₁, hC₁⟩ := exists_norm_weightedDyadicBlocksₗ_le (F := F) hψ.toIsDyadicFamily φ s
+  obtain ⟨C₁, h₁, hC₁⟩ := exists_norm_weightedDyadicBlocks_le (F := F) hψ.toIsDyadicFamily φ s
   obtain ⟨C₂, -, hC₂⟩ := hψ.exists_lp_eq_smul_and_norm_le (F := F)
     φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily s
   refine ⟨max C₁ C₂, le_max_of_le_left h₁, fun {p q} _ _ u ↦
@@ -379,6 +425,81 @@ theorem tendsto_norm_weightedDyadicBlocks_iff_tendsto_norm_block (hψ : IsDyadic
       Tendsto (fun j : ℕ ↦ 2 ^ (s * j) * ‖u.block j‖) atTop (𝓝 0) := by
   rw [tendsto_norm_weightedDyadicBlocks_iff hψ φ.isDyadicPartition_inhomogeneousLittlewoodPaley]
   simp only [weightedDyadicBlocks_inhomogeneousLittlewoodPaley, norm_weightedBlocks_apply]
+
+/-- **The low-frequency cut-offs of a dyadic partition converge in the Besov scale.** Let `ψ` be a
+smooth dyadic partition and `s' < s`. There is `C ≥ 0`, depending only on `ψ`, `φ`, `s` and `s'`,
+such that, for `u ∈ B^s_{p,q}`, the cut-off `∑_{k < m} ψₖ(D) u` is an element of `B^{s'}_{p,∞}` at
+distance at most `C 2^{-(s - s') m} ‖u‖` from `u`. -/
+theorem exists_toDistr_eq_dyadicLowPass_and_norm_sub_le (hψ : IsDyadicPartition ψ)
+    (φ : ContDiffBump (0 : E)) {s s' : ℝ} (hs : s' < s) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (u : BesovSpace F φ s p q)
+      (m : ℕ), ∃ y : BesovSpace F φ s' p ∞,
+        y.toDistr = (dyadicLowPass hψ.toIsDyadicFamily m u : 𝓢'(E, F)) ∧
+        ‖y - inclusionOfLT F φ p q ∞ hs u‖ ≤ C * (2 ^ (s' - s)) ^ m * ‖u‖ := by
+  obtain ⟨L, hL⟩ := hψ.toIsDyadicFamily.exists_fourierMultiplierCLM_fourierMultiplierCLM_eq_zero
+    (F := F) φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily
+  obtain ⟨C, hC, hsum⟩ :=
+    exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_eq_zero (F := F) φ s' L
+  obtain ⟨K, _, hKu⟩ := exists_norm_weightedDyadicBlocks_le (F := F) hψ.toIsDyadicFamily φ s
+  refine ⟨C * K, by positivity, fun {p q} _ _ u m ↦ ?_⟩
+  set ρ : ℝ := 2 ^ (s' - s)
+  have _ : 0 ≤ ρ := by positivity
+  have hρ1 : ρ ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos one_le_two (by linarith)
+  -- The blocks of index at least `m` add up to `u - ∑_{k < m} ψₖ(D) u`, and are small in `B^{s'}`.
+  let c : lp (fun _ : ℕ ↦ ℝ) ∞ := ⟨fun _ ↦ ρ ^ m * (K * ‖u‖), memℓp_infty
+    ⟨‖ρ ^ m * (K * ‖u‖)‖, by rintro _ ⟨_, rfl⟩; exact le_rfl⟩⟩
+  -- The entries of `c`, a constant sequence built with the anonymous constructor of `lp`.
+  have hc_apply (j : ℕ) : c j = ρ ^ m * (K * ‖u‖) := rfl
+  have hc : ‖c‖ ≤ ρ ^ m * (K * ‖u‖) := lp.norm_le_of_forall_le (by positivity) fun _ ↦
+    (Real.norm_of_nonneg (by positivity : 0 ≤ ρ ^ m * (K * ‖u‖))).le
+  obtain ⟨v, hv, hvn⟩ := hsum (q := ∞)
+    (fun j ↦ if j < m then 0 else dyadicBlock hψ.toIsDyadicFamily j u) c (fun j k hjk ↦ by
+      split_ifs with hj
+      · simp
+      · rw [coe_dyadicBlock, littlewoodPaleyBlock_apply]
+        exact hL j k hjk _) fun j ↦ by
+      rw [hc_apply]
+      split_ifs with hj
+      · rw [norm_zero, mul_zero]
+        positivity
+      · have h1 : 2 ^ (s * j) * ‖dyadicBlock hψ.toIsDyadicFamily j u‖ ≤ K * ‖u‖ := by
+          rw [← norm_weightedDyadicBlocks_apply]
+          exact (lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' _ j).trans (hKu u)
+        calc 2 ^ (s' * j) * ‖dyadicBlock hψ.toIsDyadicFamily j u‖
+            = ρ ^ j * (2 ^ (s * j) * ‖dyadicBlock hψ.toIsDyadicFamily j u‖) := by
+              rw [← mul_assoc, ← Real.rpow_natCast ρ, ← Real.rpow_mul zero_le_two,
+                ← Real.rpow_add two_pos]
+              ring_nf
+          _ ≤ ρ ^ m * (K * ‖u‖) := mul_le_mul
+              (pow_le_pow_of_le_one (by positivity) hρ1 (not_lt.1 hj)) h1 (by positivity)
+              (by positivity)
+  refine ⟨inclusionOfLT F φ p q ∞ hs u - v, ?_, ?_⟩
+  · have h1 := (hψ.hasSum_fourierMultiplierCLM u.toDistr).sub hv
+    rw [toDistr_sub, toDistr_inclusionOfLT, coe_dyadicLowPass]
+    rw [h1.unique (hasSum_sum_of_ne_finset_zero (s := Finset.range m) fun j hj ↦ ?_)]
+    · refine Finset.sum_congr rfl fun j hj ↦ ?_
+      rw [ite_eq_left (Finset.mem_range.1 hj), Lp.toTemperedDistribution_zero, sub_zero]
+    · rw [ite_eq_right (fun h ↦ hj (Finset.mem_range.2 h)), coe_dyadicBlock, sub_self]
+  · rw [sub_sub_cancel_left, norm_neg]
+    calc ‖v‖ ≤ C * ‖c‖ := hvn
+      _ ≤ C * (ρ ^ m * (K * ‖u‖)) := by gcongr
+      _ = C * K * ρ ^ m * ‖u‖ := by ring
+
+/-- **Convergence of the low-frequency cut-offs of a dyadic partition.** For `s' < s` and
+`u ∈ B^s_{p,q}`, the cut-offs `∑_{k < m} ψₖ(D) u` of a smooth dyadic partition `ψ` are elements of
+`B^{s'}_{p,∞}` that converge to `u` in norm. -/
+theorem exists_toDistr_eq_dyadicLowPass_and_tendsto (hψ : IsDyadicPartition ψ)
+    {s s' : ℝ} (hs : s' < s) (u : BesovSpace F φ s p q) :
+    ∃ y : ℕ → BesovSpace F φ s' p ∞,
+      (∀ m, (y m).toDistr = (dyadicLowPass hψ.toIsDyadicFamily m u : 𝓢'(E, F))) ∧
+      Tendsto y atTop (𝓝 (inclusionOfLT F φ p q ∞ hs u)) := by
+  obtain ⟨C, -, hC⟩ := exists_toDistr_eq_dyadicLowPass_and_norm_sub_le (F := F) hψ φ hs
+  choose y hy hyn using hC u
+  refine ⟨y, hy, tendsto_iff_norm_sub_tendsto_zero.2 <|
+    squeeze_zero (fun _ ↦ norm_nonneg _) hyn ?_⟩
+  simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity)
+    (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith : s' - s < 0))).const_mul
+      C).mul_const ‖u‖
 
 /-! ### Synthesis from the blocks -/
 

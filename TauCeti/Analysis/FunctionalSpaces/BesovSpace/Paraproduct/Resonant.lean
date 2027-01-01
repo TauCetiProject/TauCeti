@@ -22,8 +22,8 @@ For a bump function `φ` and gap `N : ℕ`, Bony's decomposition
 truncated resonant remainder. Each piece
 `Δⱼ u · ∑_{|k - j| ≤ N} Δₖ v` (`TauCeti.BesovSpace.resonantTerm`) is spectrally supported in the
 ball `‖ξ‖ ≤ 2 ^ j (1 + 2 ^ N) φ.rOut` (`TauCeti.BesovSpace.isVanishingOn_fourier_resonantTerm`).
-The resonant estimate for an arbitrary smooth dyadic partition
-(`TauCeti.BesovSpace.exists_hasSum_dyadicBlock_smul_sum_dyadicBlock`) specialises to
+The resonant estimate for an arbitrary smooth dyadic family
+(`TauCeti.BesovSpace.exists_hasSum_dyadicBlock_smul_sum_dyadicBlock_and_norm_le`) specialises to
 Bahouri–Chemin–Danchin, Theorem 2.85:
 
 * `TauCeti.BesovSpace.resonantCLM`: `B^α_{p₁,q₁} × B^β_{p₂,q₂} →L[ℂ] B^{α + β}_{r,q}` for
@@ -177,8 +177,8 @@ private theorem exists_resonant (N : ℕ) (α β : ℝ) (hαβ : 0 < α + β) :
           y.toDistr ∧
         ‖y‖ ≤ C * ‖u‖ * ‖v‖ := by
   simpa only [resonantTerm_eq_smul_sum, dyadicBlock_inhomogeneousLittlewoodPaley] using
-    exists_hasSum_dyadicBlock_smul_sum_dyadicBlock (F := F)
-      φ.isDyadicPartition_inhomogeneousLittlewoodPaley N φ hαβ
+    exists_hasSum_dyadicBlock_smul_sum_dyadicBlock_and_norm_le (F := F)
+      φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily N φ hαβ
 
 variable (r q) in
 /-- **Bony's resonant remainder** (Bahouri–Chemin–Danchin, Theorem 2.85). For any gap `N : ℕ`,

@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
-import TauCeti.Analysis.Distribution.SchwartzSpace.BandLimited
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
+import TauCeti.Analysis.Distribution.TemperedDistribution.DilatedSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Fourier.ChangeOfVariables
 
 /-!
 # The low-frequency truncations of the Littlewood–Paley decomposition
@@ -44,9 +43,8 @@ For an arbitrary smooth dyadic partition `ψ` (`TauCeti.IsDyadicPartition`), the
 blocks, so they too are bounded on `Lᵖ` uniformly in `m` and `p`
 (`TauCeti.IsDyadicPartition.exists_sum_range_fourierMultiplierCLM_eq_and_norm_le`).
 
-The corresponding decomposition of the symbol is
-`SchwartzMap.exists_eq_add_integral_norm_fourierInv_le_of_support_subset`; the `L¹` norm of the
-kernel of a symbol does not change under dilation.
+This is the case of the symbol `φ` dilated by `2^m` of
+`TemperedDistribution.exists_fourierMultiplierCLM_dilate_eq_add_and_norm_le`.
 -/
 
 public section
@@ -96,31 +94,18 @@ theorem exists_littlewoodPaleyLowPass_succ_eq_add_and_norm_le (φ : ContDiffBump
   have hφ : Function.support (φ.lowPassSchwartz one_ne_zero) ⊆ closedBall 0 φ.rOut := by
     simpa using φ.support_lowPassSchwartz_subset one_ne_zero
   obtain ⟨C, s, hC, hsplit⟩ :=
-    SchwartzMap.exists_eq_add_integral_norm_fourierInv_le_of_support_subset (V := E) (H := ℂ) M
+    exists_fourierMultiplierCLM_dilate_eq_add_and_norm_le (E := E) (F := F) M
   refine ⟨C * s.sup (schwartzSeminormFamily ℝ E ℂ) (φ.lowPassSchwartz one_ne_zero),
     by positivity, fun {p} _ m f t ht ht' ↦ ?_⟩
-  obtain ⟨σ, τ, hστ, hσ, hτ⟩ := hsplit _ hφ t ht ht'
-  have hm : ((2 : ℝ) ^ m)⁻¹ ≠ 0 := by positivity
+  have hm : (0 : ℝ) < 2 ^ m := by positivity
   -- Rescale the decomposition of the symbol `φ` to the frequency `2^m`.
-  obtain ⟨g, hg, hgn⟩ := exists_fourierMultiplierCLM_eq_and_norm_le (σ.dilate hm) f
-  obtain ⟨h, hh, -⟩ := exists_fourierMultiplierCLM_eq_and_norm_le (τ.dilate hm) f
-  refine ⟨g, h, ?_, ?_, ?_⟩
-  · have hsym : (fun ξ ↦ (φ (((2 : ℝ) ^ m)⁻¹ • ξ) : ℂ)) = ⇑(σ.dilate hm) + ⇑(τ.dilate hm) := by
-      ext ξ
-      have := DFunLike.congr_fun hστ (((2 : ℝ) ^ m)⁻¹ • ξ)
-      simpa using this
-    rw [littlewoodPaleyLowPass_succ_eq_fourierMultiplierCLM, hsym,
-      fourierMultiplierCLM_add (σ.dilate hm).hasTemperateGrowth (τ.dilate hm).hasTemperateGrowth,
-      add_apply, hg, hh, Lp.toTemperedDistribution_add]
-  · rw [SchwartzMap.coe_dilate, TauCeti.integral_norm_fourierInv_comp_smul _ hm] at hgn
-    exact hgn.trans (by gcongr)
-  · have hτm : Function.support (τ.dilate hm) ⊆ closedBall 0 (2 ^ m * (φ.rOut / (1 + t))) := by
-      rw [SchwartzMap.support_dilate, inv_inv]
-      refine (Set.smul_set_mono hτ).trans_eq ?_
-      rw [smul_closedBall' (by positivity), smul_zero, norm_pow, Real.norm_ofNat]
-    rw [← hh]
-    refine isVanishingOn_fourier_fourierMultiplierCLM (fun ξ hξ ↦ ?_) _
-    exact Function.notMem_support.1 fun h ↦ hξ (hτm h)
+  obtain ⟨g, h, hgh, hg, hh⟩ := hsplit _ hφ hm f t ht ht'
+  refine ⟨g, h, ?_, hg, hh⟩
+  have hsym : (fun ξ ↦ (φ (((2 : ℝ) ^ m)⁻¹ • ξ) : ℂ)) =
+      ⇑((φ.lowPassSchwartz one_ne_zero).dilate (inv_ne_zero hm.ne')) := by
+    ext ξ
+    simp
+  rw [littlewoodPaleyLowPass_succ_eq_fourierMultiplierCLM, hsym, hgh]
 
 /-- **The partial sums of a dyadic partition are bounded on `Lᵖ`**, uniformly in the number of
 terms and in `1 ≤ p ≤ ∞`: for `f ∈ Lᵖ`, the low-frequency cut-off `∑_{k < m} ψₖ(D) f` is an `Lᵖ`
