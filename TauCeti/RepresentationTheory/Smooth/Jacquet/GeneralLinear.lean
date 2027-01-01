@@ -16,7 +16,6 @@ import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.RepresentationTheory.Smooth.Admissible.IntertwiningMap
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
-import TauCeti.RepresentationTheory.Smooth.Jacquet.FinitelyGenerated
 import TauCeti.RepresentationTheory.Smooth.Jacquet.StableRange
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeviProjection
@@ -134,20 +133,21 @@ theorem finite_asModule_toCoinvariants_unitriangularSubgroup [IsSmooth ρ]
   rw [MonoidHom.mem_ker, map_mul, map_inv, leviProjection_inclusion, inv_mul_cancel]
 
 /-- **Central elements of the Levi subgroup are algebraic modulo `V(N)`.** Let `V` be a finitely
-generated admissible representation of `GL_m(F)` and `P = M N` a standard parabolic subgroup. For a
-central element `z` of `M` there is a monic polynomial `P` such that `P(ρ z)` maps `V` into `V(N)`,
+generated admissible representation of `GL_m(F)` over an artinian ring `A` in which the pro-orders
+of small compact open subgroups are invertible, and `P = M N` a standard parabolic subgroup. For a
+central element `z` of `M` there is a monic polynomial `Q` such that `Q(ρ z)` maps `V` into `V(N)`,
 since `V_N` is a finitely generated admissible representation of `M`. -/
 theorem IsAdmissible.exists_monic_aeval_mem_coinvariantsKer [IsAdmissible ρ]
     [Module.Finite A[GL I F] ρ.asModule] (hA : HasCofinalUnitProOrder A (GL I F)) (b : I → β)
     {z : leviSubgroup b F} (hz : z ∈ Subgroup.center (leviSubgroup b F)) :
-    ∃ P : Polynomial A, P.Monic ∧ ∀ v, Polynomial.aeval (ρ z) P v ∈
+    ∃ Q : Polynomial A, Q.Monic ∧ ∀ v, Polynomial.aeval (ρ z) Q v ∈
       Coinvariants.ker (ρ.comp (unitriangularSubgroup b F).subtype) := by
   have := IsAdmissible.toCoinvariants_unitriangularSubgroup (ρ := ρ) hA b
   have := finite_asModule_toCoinvariants_unitriangularSubgroup (ρ := ρ) b
   let J := (toCoinvariants (ρ.comp (blockTriangularGroup F b).subtype)
       ((unitriangularSubgroup b F).subgroupOf (blockTriangularGroup F b))).comp
         (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup)
-  obtain ⟨P, hP, h⟩ : ∃ P : Polynomial A, P.Monic ∧ Polynomial.aeval (J z) P = 0 := by
+  obtain ⟨Q, hQ, h⟩ : ∃ Q : Polynomial A, Q.Monic ∧ Polynomial.aeval (J z) Q = 0 := by
     refine IsAdmissible.exists_monic_aeval_eq_zero_of_mem_center ?_ hz
     exact ⟨(⟨integralGL 𝒪[F] F I, isOpen_integralGL_integer F I⟩ : OpenSubgroup (GL I F)).comap
       (leviSubgroup b F).subtype continuous_subtypeVal,
@@ -156,11 +156,11 @@ theorem IsAdmissible.exists_monic_aeval_mem_coinvariantsKer [IsAdmissible ρ]
   let pr := ρ.jacquetMk ((unitriangularSubgroup b F).subgroupOf (blockTriangularGroup F b))
     (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup)
   have hpr : pr.toLinearMap ∘ₗ ρ z = J z ∘ₗ pr.toLinearMap := pr.isIntertwining' z
-  have key := Module.End.aeval_comp_of_comp_eq hpr.symm P
+  have key := Module.End.aeval_comp_of_comp_eq hpr.symm Q
   rw [h, LinearMap.zero_comp] at key
-  refine ⟨P, hP, fun v ↦ ?_⟩
-  have : Polynomial.aeval (ρ z) P v ∈ LinearMap.ker pr.toLinearMap :=
-    (LinearMap.congr_fun key v).symm
+  refine ⟨Q, hQ, fun v ↦ ?_⟩
+  have : Polynomial.aeval (ρ z) Q v ∈ LinearMap.ker pr.toLinearMap := LinearMap.mem_ker.2 <| by
+    simpa only [LinearMap.comp_apply, LinearMap.zero_apply] using (LinearMap.congr_fun key v).symm
   rwa [ker_jacquetMk, Subgroup.subgroupOf_map_subtype,
     inf_of_le_left (unitriangularSubgroup_le_blockTriangularGroup b)] at this
 

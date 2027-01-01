@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Equiv.Basic
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.LinearAlgebra.End.FunLeft
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Group.Arithmetic
@@ -66,6 +69,8 @@ invariance of a measure `ρ` on `H \ G` is
   scaling.
 * `Subgroup.exists_forall_integral_mul_out_eq_smul_of_mem_normalizer`: left translation by an
   element of the normalizer of `H` multiplies integrals over `H \ G` by a nonzero constant.
+* `Subgroup.exists_forall_integral_aeval_funLeft_mul_eq_of_mem_normalizer`: hence a polynomial in
+  this translation multiplies integrals against a character of `G` by one of its values.
 * `Subgroup.exists_setLIntegral_comp_mk_le`, `Subgroup.exists_map_mk_restrict_le_smul`,
   `Subgroup.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure`,
   `Subgroup.locallyIntegrable_comp_mk`: for a nonzero right invariant measure on `H \ G` and a Haar
@@ -344,6 +349,7 @@ theorem exists_forall_integral_mul_out_eq_smul_of_mem_normalizer
   refine ⟨c, hc0, fun {E} _ _ {f} hf ↦ ?_⟩
   have h (q : orbitRel.Quotient H G) : f (a * q.out) = f (e q).out := by
     rw [← Quotient.out_eq' q, he, Quotient.out_eq' q]
+    -- `rightRel H` is by definition the orbit relation of `H` on `G`.
     exact (QuotientGroup.apply_out_mk_rightRel (fun u hu ↦ hf ⟨u, hu⟩) _).symm
   have h' := integrable_map_equiv (μ := ρ) e.toMeasurableEquiv fun q ↦ f q.out
   have h'' := e.measurableEmbedding.integral_map (μ := ρ) (fun q ↦ f q.out)
@@ -352,6 +358,47 @@ theorem exists_forall_integral_mul_out_eq_smul_of_mem_normalizer
   simp only [h]
   exact ⟨h'.symm.trans (integrable_smul_measure (ENNReal.coe_ne_zero.2 hc0) ENNReal.coe_ne_top),
     h''.symm.trans (integral_smul_nnreal_measure _ c)⟩
+
+open Polynomial in
+omit [LocallyCompactSpace H] in
+/-- **Polynomials in a left translation under the integral.** Let `a` normalize `H`. Left
+translation by `a` acts on the integrals over `H \ G` of `f χ`, for a character `χ` of `G` that is
+trivial on `H` and left `H`-invariant functions `f`, as the scalar `c χ(a)⁻¹`, for a constant
+`c ≠ 0` that does not depend on `χ` and `f`. So a polynomial `Q` in this translation acts as
+`Q(c χ(a)⁻¹)`. -/
+theorem exists_forall_integral_aeval_funLeft_mul_eq_of_mem_normalizer
+    [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ]
+    {a : G} (ha : a ∈ normalizer (H : Set G)) :
+    ∃ c : ℝ≥0, c ≠ 0 ∧ ∀ χ : G →* ℂ, (∀ h : H, χ h = 1) → ∀ (Q : ℂ[X]) {f : G → ℂ},
+      (∀ (h : H) (g : G), f (h * g) = f g) → Integrable (fun q ↦ f q.out * χ q.out) ρ →
+        Integrable (fun q ↦ aeval (LinearMap.funLeft ℂ ℂ (a * ·)) Q f q.out * χ q.out) ρ ∧
+          ∫ q, aeval (LinearMap.funLeft ℂ ℂ (a * ·)) Q f q.out * χ q.out ∂ρ =
+            Q.eval (c * (χ a)⁻¹) * ∫ q, f q.out * χ q.out ∂ρ := by
+  obtain ⟨c, hc, h⟩ := H.exists_forall_integral_mul_out_eq_smul_of_mem_normalizer (ρ := ρ) ha
+  refine ⟨c, hc, fun χ hχ Q f hf hint ↦ ?_⟩
+  have hχa (g : G) : χ g = (χ a)⁻¹ * χ (a * g) := by
+    rw [map_mul, inv_mul_cancel_left₀ ((Group.isUnit a).map χ).ne_zero]
+  induction Q using Polynomial.induction_on with
+  | C b =>
+    simp only [aeval_C, Module.algebraMap_end_apply, Pi.smul_apply, smul_eq_mul, mul_assoc, eval_C]
+    exact ⟨hint.const_mul b, integral_const_mul _ _⟩
+  | add p q hp hq =>
+    simp only [map_add, LinearMap.add_apply, Pi.add_apply, add_mul, eval_add]
+    exact ⟨hp.1.add hq.1, by rw [integral_add hp.1 hq.1, hp.2, hq.2]⟩
+  | monomial n b ih =>
+    obtain ⟨ih₁, ih₂⟩ := ih
+    have hinv := aeval_funLeft_mul_left_apply_mul_of_mem_normalizer ha (C b * X ^ n) hf
+    set w := aeval (LinearMap.funLeft ℂ ℂ (a * ·)) (C b * X ^ n) f with hw
+    obtain ⟨h₁, h₂⟩ := h (f := fun g ↦ w g * χ g) fun u g ↦ by rw [hinv, map_mul, hχ, one_mul]
+    have hstep (q : orbitRel.Quotient H G) :
+        aeval (LinearMap.funLeft ℂ ℂ (a * ·)) (C b * X ^ (n + 1)) f q.out * χ q.out =
+          (χ a)⁻¹ * (w (a * q.out) * χ (a * q.out)) := by
+      rw [pow_succ, ← mul_assoc (C b), aeval_funLeft_mul_X_apply, ← hw, hχa q.out, mul_left_comm]
+    simp only [hstep]
+    refine ⟨(h₁.2 ih₁).const_mul _, ?_⟩
+    rw [integral_const_mul, h₂, ih₂, NNReal.smul_def, Complex.real_smul]
+    simp only [eval_mul, eval_C, eval_pow, eval_X]
+    ring
 
 end Invariant
 

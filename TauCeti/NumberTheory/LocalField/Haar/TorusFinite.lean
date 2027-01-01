@@ -33,10 +33,11 @@ Let `F` be a nonarchimedean local field with uniformizer `π` and residue field 
 the group of upper unitriangular matrices in `GLₘ₊₁(F)`. By the Iwasawa decomposition every matrix
 is a product of an element of `N`, a matrix `diag(π ^ e)` with `e ∈ ℤ ^ (m + 1)`, and an element of
 `GLₘ₊₁(𝒪[F])`. This file proves that the integral `∫ f(g) |det g| ^ s dg` over `N \ GLₘ₊₁(F)` is a
-rational function of `q ^ (-s)` if `f` vanishes when some difference `eₖ - eₖ₊₁` is small, and is
-finite under the torus when it is large. The second condition is a monic polynomial equation
-`Q_k(S_k) f = 0`, for large `eₖ - eₖ₊₁`, where `S_k f(g) = f(a_k g)` is the left translation by
-`a_k = diag(π, …, π, 1, …, 1)`, with `k + 1` entries `π`.
+rational function of `q ^ (-s)`, for those `s` for which it converges absolutely, if `f` vanishes
+when some difference `eₖ - eₖ₊₁` is small, and is finite under the torus when it is large. The
+second condition is a monic polynomial equation `Q_k(S_k) f = 0`, for large `eₖ - eₖ₊₁`, where
+`S_k f(g) = f(a_k g)` is the left translation by `a_k = diag(π, …, π, 1, …, 1)`, with `k + 1`
+entries `π`.
 
 Left multiplication by `a_k` acts on `N \ GLₘ₊₁(F)` and multiplies the invariant measure by a
 constant. So `Q_k(S_k)` multiplies the integral by `Q_k(c q ^ ((k + 1) s))`. After applying all the
@@ -194,49 +195,17 @@ theorem exists_forall_integral_aeval_funLeft_minusculeDiag [MeasurableSpace (GL 
       Subgroup.normalizer (upperUnitriangularGroup (Fin (m + 1)) F : Set (GL (Fin (m + 1)) F)) := by
     rw [minusculeDiag_def]
     exact UpperUnitriangularGroup.diagGL_mem_normalizer _
-  obtain ⟨c, hc, h⟩ := Subgroup.exists_forall_integral_mul_out_eq_smul_of_mem_normalizer (ρ := ν) _ hN
+  obtain ⟨c, hc, h⟩ :=
+    Subgroup.exists_forall_integral_aeval_funLeft_mul_eq_of_mem_normalizer (ρ := ν) _ hN
   refine ⟨c, by exact_mod_cast hc, fun Q f hf s hint ↦ ?_⟩
-  set S := LinearMap.funLeft ℂ ℂ (minusculeDiag π (m + 1) (k + 1) * · : GL (Fin (m + 1)) F → _)
-  set lam : ℂ := c * (((Nat.card 𝓀[F] : ℂ) ^ (-s)) ^ ((k : ℕ) + 1))⁻¹ with hlam
-  have hinv (Q : ℂ[X]) := aeval_funLeft_mul_left_apply_mul_of_mem_normalizer hN Q hf
-  have hdet (g : GL (Fin (m + 1)) F) : ((absDet g : ℝ) : ℂ) ^ s =
-      (((Nat.card 𝓀[F] : ℂ) ^ (-s)) ^ ((k : ℕ) + 1))⁻¹ *
-        ((absDet (minusculeDiag π (m + 1) (k + 1) * g) : ℝ) : ℂ) ^ s := by
-    have hX : (Nat.card 𝓀[F] : ℂ) ^ (-s) ≠ 0 := natCard_residueField_cpow_ne_zero F _
-    have := absDet_mul_cpow (minusculeDiag π (m + 1) (k + 1)) g s
-    rw [absDet_minusculeDiag_cpow hπ k.isLt] at this
-    exact (eq_inv_mul_iff_mul_eq₀ (pow_ne_zero _ hX)).2 this.symm
-  induction Q using Polynomial.induction_on with
-  | C a =>
-    simp only [aeval_C, Module.algebraMap_end_apply, Pi.smul_apply, smul_eq_mul, mul_assoc, eval_C]
-    exact ⟨hint.const_mul a, integral_const_mul _ _⟩
-  | add p q hp hq =>
-    simp only [map_add, LinearMap.add_apply, Pi.add_apply, add_mul, eval_add]
-    exact ⟨hp.1.add hq.1, by rw [integral_add hp.1 hq.1, hp.2, hq.2]⟩
-  | monomial n a ih =>
-    obtain ⟨ih₁, ih₂⟩ := ih
-    have hSa (g) : aeval S (C a * X ^ (n + 1)) f g =
-        aeval S (C a * X ^ n) f (minusculeDiag π (m + 1) (k + 1) * g) := by
-      rw [pow_succ, ← mul_assoc, aeval_funLeft_mul_X_apply]
-    have hQ := hinv (C a * X ^ n)
-    set w := aeval S (C a * X ^ n) f
-    obtain ⟨h₁, h₂⟩ := h (f := fun g ↦ w g * ((absDet g : ℝ) : ℂ) ^ s) fun u g ↦ by
-      rw [hQ, map_mul, absDet_coe_upperUnitriangularGroup, one_mul]
-    have hw (q : UpperUnitriangularQuotient (Fin (m + 1)) F) :
-        aeval S (C a * X ^ (n + 1)) f q.out * ((absDet q.out : ℝ) : ℂ) ^ s =
-        (((Nat.card 𝓀[F] : ℂ) ^ (-s)) ^ ((k : ℕ) + 1))⁻¹ *
-          (w (minusculeDiag π (m + 1) (k + 1) * q.out) *
-            ((absDet (minusculeDiag π (m + 1) (k + 1) * q.out) : ℝ) : ℂ) ^ s) := by
-      rw [hSa, hdet q.out]
-      ring
-    simp only [hw]
-    refine ⟨(h₁.2 ih₁).const_mul _, ?_⟩
-    rw [integral_const_mul]
-    refine (congrArg _ h₂).trans ?_
-    rw [ih₂, NNReal.smul_def, Complex.real_smul]
-    simp only [eval_mul, eval_C, eval_pow, eval_X, pow_succ lam]
-    rw [hlam]
-    ring
+  let χ : GL (Fin (m + 1)) F →* ℂ :=
+    { toFun g := ((absDet g : ℝ) : ℂ) ^ s
+      map_one' := by simp
+      map_mul' g k := absDet_mul_cpow g k s }
+  have hχ (g) : χ g = ((absDet g : ℝ) : ℂ) ^ s := by simp [χ]
+  have := h χ (fun u ↦ by simp [hχ, absDet_coe_upperUnitriangularGroup]) Q hf
+  simp only [hχ, absDet_minusculeDiag_cpow hπ k.isLt] at this
+  exact this hint
 
 /-! ### Rationality -/
 
@@ -323,6 +292,7 @@ private theorem exists_finset_forall_notMem_iwasawaCell_eq_zero {π : Fˣ} (hπ 
   obtain ⟨κ, hκ, rfl⟩ := mem_iwasawaCell.1 he
   have hmk : h (Quotient.mk _ (GeneralLinearGroup.diagonal (fun i ↦ π ^ e i) * κ) :
       UpperUnitriangularQuotient (Fin (m + 1)) F).out = _ :=
+    -- `rightRel` is by definition the orbit relation of the subgroup.
     QuotientGroup.apply_out_mk_rightRel (fun u hu ↦ hh ⟨u, hu⟩) _
   rw [hmk]
   by_contra hne
@@ -351,6 +321,7 @@ private theorem exists_forall_integral_mul_absDet_cpow_mul_eq [MeasurableSpace (
   have hdet (s : ℂ) (g : GL (Fin (m + 1)) F) :
       ((absDet (Quotient.mk _ g : UpperUnitriangularQuotient (Fin (m + 1)) F).out : ℝ) : ℂ) ^ s =
         ((absDet g : ℝ) : ℂ) ^ s :=
+    -- `rightRel` is by definition the orbit relation of the subgroup.
     QuotientGroup.apply_out_mk_rightRel (f := fun g ↦ ((absDet g : ℝ) : ℂ) ^ s) (fun u hu g ↦ by
       rw [map_mul, absDet_coe_upperUnitriangularGroup ⟨u, hu⟩, one_mul]) g
   let M : ℕ := ∑ e ∈ E, (∑ i, e i).natAbs

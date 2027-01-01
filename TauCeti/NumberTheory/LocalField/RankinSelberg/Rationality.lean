@@ -10,7 +10,9 @@ public import TauCeti.NumberTheory.LocalField.RankinSelberg.Convergence
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.End.FunLeft
 import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
+import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Haar.AbsDet
+import TauCeti.NumberTheory.LocalField.CoordinateBox
 import TauCeti.NumberTheory.LocalField.RankinSelberg.Support
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Whittaker.Jacquet
@@ -29,10 +31,11 @@ file proves that the local Rankin–Selberg integrals `Ψ_j(s, W, W')` for `m < 
 `Ψ(s, W, W', Φ)` for `m = n`, of Whittaker functions of `ρ` and `ρ'` for a unitary character `ψ ≠ 1`
 of `F` and for `ψ⁻¹` are rational functions of `q ^ (-s)` with a common denominator: there is a
 polynomial `P` with `P(0) = 1`, depending only on `ρ`, `ρ'` and the invariant measure, such that the
-product of every integral with `P(q ^ (-s))` is a Laurent polynomial in `q ^ (-s)`. In particular the integrals continue meromorphically to the
-complex plane. In the theorem of Jacquet, Piatetski-Shapiro and Shalika that the integrals span a
-fractional ideal of `ℂ[q ^ s, q ^ (-s)]`, whose generator defines `L(s, ρ × ρ')`, this is the
-boundedness of the denominators.
+product of every integral with `P(q ^ (-s))` is a Laurent polynomial in `q ^ (-s)`, on a half-plane
+on which the integral converges absolutely. These rational functions are the meromorphic
+continuations of the integrals. In the theorem of Jacquet, Piatetski-Shapiro and Shalika that the
+integrals span a fractional ideal of `ℂ[q ^ s, q ^ (-s)]`, whose generator defines `L(s, ρ × ρ')`,
+this is the boundedness of the denominators.
 
 By the theory of Jacquet modules, a monic polynomial in `diag(π, …, π, 1, …, 1)` maps a Whittaker
 function to one that vanishes far out in the corresponding direction of the torus
@@ -71,30 +74,34 @@ namespace TauCeti.RankinSelberg
 open UpperUnitriangularQuotient
 
 variable {F V V' : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
-  [IsNonarchimedeanLocalField F] [AddCommGroup V] [Module ℂ V] [AddCommGroup V'] [Module ℂ V']
-  {m n : ℕ}
+  [IsNonarchimedeanLocalField F] [AddCommGroup V] [AddCommGroup V'] {m n : ℕ}
 
 /-! ### Whittaker functions on `GLₘ₊₁ ⊆ GLₙ₊₁` -/
 
 section Whittaker
 
-/-- The orders of the diagonal entries of `diag(π ^ e, I)`. -/
-private theorem toAdd_normalizedValuation_dite {π : Fˣ} (hπ : IsUniformizer F π)
-    (e : Fin (m + 1) → ℤ) (i : Fin (n + 1)) :
-    (normalizedValuation F (if hi : (i : ℕ) < m + 1 then π ^ e ⟨i, hi⟩ else 1)).toAdd =
-      if hi : (i : ℕ) < m + 1 then e ⟨i, hi⟩ else 0 := by
+/-- The orders of consecutive diagonal entries of `diag(π ^ e, I)` differ by `gap e k`. -/
+private theorem toAdd_normalizedValuation_dite_eq_gap_add {π : Fˣ} (hπ : IsUniformizer F π)
+    (e : Fin (m + 1) → ℤ) (i : Fin n) (k : Fin (m + 1)) (hk : (i : ℕ) = k) :
+    (normalizedValuation F
+      (if h : (i.castSucc : ℕ) < m + 1 then π ^ e ⟨i.castSucc, h⟩ else 1)).toAdd =
+      gap e k + (normalizedValuation F
+        (if h : (i.succ : ℕ) < m + 1 then π ^ e ⟨i.succ, h⟩ else 1)).toAdd := by
+  have hord (x : ℤ) : (normalizedValuation F (π ^ x)).toAdd = x := by
+    rw [normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ), toAdd_ofAdd]
+  simp only [Fin.val_castSucc, Fin.val_succ, hk, k.isLt, dite_true, Fin.eta, gap_def, hord]
   split_ifs
-  · rw [normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ), toAdd_ofAdd]
+  · rw [hord, sub_add_cancel]
   · simp
 
-variable {ρ : Representation ℂ (GL (Fin (n + 1)) F) V}
+variable {K : Type*} [CommRing K] [Module K V] {ρ : Representation K (GL (Fin (n + 1)) F) V}
 
-/-- **Support.** On `GLₘ₊₁(F) ⊆ GLₙ₊₁(F)`, a Whittaker function for `ψ ≠ 1` vanishes at `diag(π ^ e) κ`, for
-`κ ∈ GLₘ₊₁(𝒪[F])`, if `eₖ - eₖ₊₁` is small. For `k = m`, where the difference is `eₘ`, this needs
-`m < n`. -/
-theorem eventually_gapFilter_atBot_whittakerMap_stabilizeGL_eq_zero [IsSmooth ρ] (h : m + 1 ≤ n + 1)
-    {ψ : AddChar F ℂˣ} (hψ : ψ ≠ 1) {π : Fˣ} (hπ : IsUniformizer F π) {k : Fin (m + 1)}
-    (hk : (k : ℕ) < n) (ℓ : ρ.whittakerFunctionals ψ) (v : V) :
+/-- **Support.** On `GLₘ₊₁(F) ⊆ GLₙ₊₁(F)`, a Whittaker function for `ψ ≠ 1` vanishes at
+`diag(π ^ e) κ`, for `κ ∈ GLₘ₊₁(𝒪[F])`, if `eₖ - eₖ₊₁` is small. For `k = m`, where the difference
+is `eₘ`, this needs `m < n`. -/
+theorem eventually_gapFilter_atBot_whittakerMap_stabilizeGL_eq_zero [NoZeroDivisors K] [IsSmooth ρ]
+    (h : m + 1 ≤ n + 1) {ψ : AddChar F Kˣ} (hψ : ψ ≠ 1) {π : Fˣ} (hπ : IsUniformizer F π)
+    {k : Fin (m + 1)} (hk : (k : ℕ) < n) (ℓ : ρ.whittakerFunctionals ψ) (v : V) :
     ∀ᶠ g in gapFilter π k atBot,
       (whittakerMap ℓ v).val (stabilizeGL F h g) = 0 := by
   obtain ⟨c, hc⟩ :=
@@ -105,25 +112,25 @@ theorem eventually_gapFilter_atBot_whittakerMap_stabilizeGL_eq_zero [IsSmooth ρ
   by_contra hne
   rw [map_mul, stabilizeGL_diagonal] at hne
   have := hc ℓ _ _ ⟨κ, hκ, rfl⟩ hne ⟨k, hk⟩
-  rw [toAdd_normalizedValuation_dite hπ, toAdd_normalizedValuation_dite hπ] at this
-  simp only [Fin.val_succ, Fin.val_castSucc, k.isLt, dite_true, Fin.eta] at this
-  rw [gap_def] at he
+  rw [toAdd_normalizedValuation_dite_eq_gap_add hπ e ⟨k, hk⟩ k rfl] at this
   lia
 
 /-- **Finiteness under the torus.** For a finitely generated admissible representation of `GLₙ₊₁(F)`
-and `k ≤ m` there is a monic polynomial `P` with the following property. In the left translation by
-`diag(π, …, π, 1, …, 1) ∈ GLₘ₊₁(F)`, with `k + 1` entries `π`, it maps the restriction to `GLₘ₊₁(F)`
-of every Whittaker function to a function that vanishes at `diag(π ^ e) κ`, for `κ ∈ GLₘ₊₁(𝒪[F])`,
-if `eₖ - eₖ₊₁` is large. -/
-theorem exists_monic_forall_eventually_aeval_whittakerMap_stabilizeGL_eq_zero [IsAdmissible ρ]
-    [Module.Finite ℂ[GL (Fin (n + 1)) F] ρ.asModule] (h : m + 1 ≤ n + 1) {π : Fˣ}
-    (hπ : IsUniformizer F π) (k : Fin (m + 1)) :
-    ∃ P : ℂ[X], P.Monic ∧ ∀ {ψ : AddChar F ℂˣ} (ℓ : ρ.whittakerFunctionals ψ) (v : V),
+over a field in which the order of the residue field is not zero, and for `k ≤ m`, there is a monic
+polynomial `P` with the following property. In the left translation by
+`diag(π, …, π, 1, …, 1) ∈ GLₘ₊₁(F)`, with `k + 1` entries `π`, it maps the restriction to
+`GLₘ₊₁(F)` of every Whittaker function to a function that vanishes at `diag(π ^ e) κ`, for
+`κ ∈ GLₘ₊₁(𝒪[F])`, if `eₖ - eₖ₊₁` is large. -/
+theorem exists_monic_forall_eventually_aeval_whittakerMap_stabilizeGL_eq_zero {K : Type*}
+    [Field K] [Module K V] {ρ : Representation K (GL (Fin (n + 1)) F) V} [IsAdmissible ρ]
+    [Module.Finite K[GL (Fin (n + 1)) F] ρ.asModule] (hK : (Nat.card 𝓀[F] : K) ≠ 0)
+    (h : m + 1 ≤ n + 1) {π : Fˣ} (hπ : IsUniformizer F π) (k : Fin (m + 1)) :
+    ∃ P : K[X], P.Monic ∧ ∀ {ψ : AddChar F Kˣ} (ℓ : ρ.whittakerFunctionals ψ) (v : V),
       ∀ᶠ g in gapFilter π k atTop,
-        aeval (LinearMap.funLeft ℂ ℂ (minusculeDiag π (m + 1) (k + 1) * ·)) P
+        aeval (LinearMap.funLeft K K (minusculeDiag π (m + 1) (k + 1) * ·)) P
           (fun g ↦ (whittakerMap ℓ v).val (stabilizeGL F h g)) g = 0 := by
   obtain ⟨P, hP, H⟩ := exists_monic_forall_exists_whittakerMap_aeval_minusculeDiag_eq_zero ρ
-    (Nat.cast_ne_zero.2 Nat.card_pos.ne') π (k.castLE h)
+    hK π (k.castLE h)
   refine ⟨P, hP, fun {ψ} ℓ v ↦ ?_⟩
   choose c hc using fun v ↦ H v ψ
   -- The vectors `ρ κ v`, for `κ ∈ GLₘ₊₁(𝒪[F])`, are finite in number.
@@ -139,9 +146,9 @@ theorem exists_monic_forall_eventually_aeval_whittakerMap_stabilizeGL_eq_zero [I
       rw [hA, minusculeDiag_def]
       exact (((Commute.all _ _).map _).map _).map ρ)
   simp only [LinearMap.comp_apply] at hcomm
-  have key := aeval_funLeft_comp_apply (k := ℂ) (A := A)
+  have key := aeval_funLeft_comp_apply (k := K) (A := A)
     (T := (minusculeDiag π (m + 1) (k + 1) * ·)) (u := fun g ↦ ρ (stabilizeGL F h g) v)
-    (fun g ↦ by simp [hA]) (ℓ : Module.Dual ℂ V) P
+    (fun g ↦ by simp [hA]) (ℓ : Module.Dual K V) P
       (GeneralLinearGroup.diagonal (fun i ↦ π ^ e i) * κ)
   simp only [whittakerMap_apply_apply]
   rw [key, map_mul, map_mul, mul_apply_eq_comp, hcomm]
@@ -149,10 +156,7 @@ theorem exists_monic_forall_eventually_aeval_whittakerMap_stabilizeGL_eq_zero [I
     (fun i ↦ if hi : (i : ℕ) < m + 1 then π ^ e ⟨i, hi⟩ else 1) fun i hi ↦ ?_
   · rwa [whittakerMap_apply_apply, ← ha, ← hA, ← stabilizeGL_diagonal h fun i ↦ π ^ e i] at this
   · have h₀ : c (ρ (stabilizeGL F h κ) v) ≤ c₀ := hc₀ ⟨κ, hκ, rfl⟩
-    have hi' : (i : ℕ) = k := congrArg Fin.val hi
-    rw [toAdd_normalizedValuation_dite hπ, toAdd_normalizedValuation_dite hπ]
-    rw [gap_def] at he
-    simp only [Fin.val_succ, Fin.val_castSucc, hi', k.isLt, dite_true, Fin.eta]
+    rw [toAdd_normalizedValuation_dite_eq_gap_add hπ e i k (congrArg Fin.val hi)]
     lia
 
 end Whittaker
@@ -161,57 +165,51 @@ end Whittaker
 
 section Test
 
-omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- The last row of `diag(t) g`. -/
-private theorem row_last_diagonal_mul (t : Fin (n + 1) → Fˣ) (g : GL (Fin (n + 1)) F) (j) :
-    ((GeneralLinearGroup.diagonal t * g : GL (Fin (n + 1)) F) :
-      Matrix (Fin (n + 1)) (Fin (n + 1)) F).row (Fin.last n) j =
-        t (Fin.last n) * g (Fin.last n) j := by
-  rw [row_apply, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, diagonal_mul]
-
 /-- **The function `Φ(eₙ g)`.** If `Φ` is constant near `0`, for instance locally constant,
 left translation by `diag(π, …, π, 1, …, 1)` does not change `g ↦ Φ(eₙ g)` at `diag(π ^ e) κ`, for
 `κ ∈ GLₙ₊₁(𝒪[F])`, if `eₖ - eₖ₊₁` is large. For `k < n` it does not change the last row of `g`, and
 for `k = n` both values are `Φ(0)`. -/
-theorem eventually_gapFilter_atTop_aeval_row_last_eq_zero {π : Fˣ} (hπ : IsUniformizer F π)
-    {Φ : (Fin (n + 1) → F) → ℂ} (hΦ : ∀ᶠ x in 𝓝 0, Φ x = Φ 0) (k : Fin (n + 1)) :
-    ∀ᶠ g in gapFilter π k atTop, aeval (LinearMap.funLeft ℂ ℂ (minusculeDiag π (n + 1) (k + 1) * ·))
-      (X - 1 : ℂ[X]) (fun g ↦ Φ ((g : Matrix (Fin (n + 1)) (Fin (n + 1)) F).row (Fin.last n))) g =
+theorem eventually_gapFilter_atTop_aeval_row_last_eq_zero (K : Type*) {M : Type*} [CommRing K]
+    [AddCommGroup M] [Module K M] {π : Fˣ} (hπ : IsUniformizer F π) {Φ : (Fin (n + 1) → F) → M}
+    (hΦ : ∀ᶠ x in 𝓝 0, Φ x = Φ 0) (k : Fin (n + 1)) :
+    ∀ᶠ g in gapFilter π k atTop, aeval (LinearMap.funLeft K M (minusculeDiag π (n + 1) (k + 1) * ·))
+      (X - 1 : K[X]) (fun g ↦ Φ ((g : Matrix (Fin (n + 1)) (Fin (n + 1)) F).row (Fin.last n))) g =
         0 := by
+  have hrow (t : Fin (n + 1) → Fˣ) (g : GL (Fin (n + 1)) F) :
+      ((GeneralLinearGroup.diagonal t * g : GL (Fin (n + 1)) F) :
+        Matrix (Fin (n + 1)) (Fin (n + 1)) F).row (Fin.last n) =
+          fun j ↦ (t (Fin.last n) : F) * g (Fin.last n) j := by
+    ext j
+    rw [row_apply, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, diagonal_mul]
   simp only [map_sub, aeval_X, map_one, LinearMap.sub_apply, Pi.sub_apply, LinearMap.funLeft_apply,
     one_apply_eq_self, sub_eq_zero, minusculeDiag_def]
   rcases Fin.eq_castSucc_or_eq_last k with ⟨k, rfl⟩ | rfl
-  · refine .of_forall fun g ↦ congrArg Φ (funext fun j ↦ ?_)
-    rw [row_last_diagonal_mul, ite_eq_right (by simp), Units.val_one, one_mul, row_apply]
-  · obtain ⟨U, hU, hUΦ⟩ : ∃ U ∈ 𝓝 (0 : F), ∀ x : Fin (n + 1) → F, (∀ j, x j ∈ U) → Φ x = Φ 0 := by
-      rw [Filter.Eventually, nhds_pi, Filter.mem_pi'] at hΦ
-      obtain ⟨I, U, hU, hIU⟩ := hΦ
-      exact ⟨⋂ i, U i, Filter.iInter_mem.2 hU, fun x hx ↦ hIU fun i _ ↦ Set.mem_iInter.1 (hx i) i⟩
-    obtain ⟨d, -, hd⟩ := (hasBasis_nhds_zero_valuation_le_uniformizer_zpow F).mem_iff.1 hU
+  · refine .of_forall fun g ↦ congrArg Φ ?_
+    rw [hrow, ite_eq_right (by simp)]
+    ext j
+    simp only [Units.val_one, one_mul, row_apply]
+  · obtain ⟨d, -, hd⟩ := (hasBasis_nhds_zero_valuationBox F (Fin (n + 1))).mem_iff.1 hΦ
     refine eventually_gapFilter_atTop_iff.2 ⟨d, fun e he κ hκ ↦ ?_⟩
     rw [gap_last] at he
-    have hκ' (j) : valuation F (κ (Fin.last n) j) ≤ 1 := by
-      obtain ⟨κ, rfl⟩ := hκ
-      exact (κ (Fin.last n) j).property
-    have hmem (x : Fˣ) (hx : d ≤ (normalizedValuation F x).toAdd) (j) :
-        (x : F) * κ (Fin.last n) j ∈ U := hd <| by
-      rw [Set.mem_ofPred_eq, map_mul]
-      exact (mul_le_of_le_one_right' (hκ' j)).trans ((valuation_le_uniformizer_zpow_iff x d).2 hx)
-    have hord (e : ℤ) : (normalizedValuation F (π ^ e)).toAdd = e := by
+    have hmem (x : Fˣ) (hx : d ≤ (normalizedValuation F x).toAdd) :
+        Φ (fun j ↦ x * κ (Fin.last n) j) = Φ 0 := hd <| mem_valuationBox.2 fun j ↦ by
+      rw [map_mul]
+      exact (mul_le_of_le_one_right' ((Valuation.mem_integer_iff _ _).1
+        ((mem_integralGL_integer_iff.1 hκ).1 (Fin.last n) j))).trans
+          ((valuation_le_uniformizer_zpow_iff x d).2 hx)
+    have hord (x : ℤ) : (normalizedValuation F (π ^ x)).toAdd = x := by
       rw [normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ), toAdd_ofAdd]
-    refine (hUΦ _ fun j ↦ ?_).trans (hUΦ _ fun j ↦ ?_).symm
-    · rw [row_last_diagonal_mul, ite_eq_left (by simp)]
-      have := hmem (π ^ (1 + e (Fin.last n))) (by rw [hord]; lia) j
-      rwa [_root_.zpow_one_add, Units.val_mul, mul_assoc,
-        ← row_last_diagonal_mul (fun i ↦ π ^ e i)] at this
-    · rw [row_last_diagonal_mul]
-      exact hmem _ (by rwa [hord]) j
+    rw [← mul_assoc, ← map_mul, hrow, hrow, hmem _ ?_, hmem _ (by rwa [hord])]
+    rw [Pi.mul_apply, ite_eq_left (by simp), ← _root_.zpow_one_add, hord]
+    lia
 
 end Test
 
 /-! ### Rationality -/
 
 section Rationality
+
+variable [Module ℂ V] [Module ℂ V']
 
 variable {ρ : Representation ℂ (GL (Fin (n + 1)) F) V} [IsAdmissible ρ]
   [Module.Finite ℂ[GL (Fin (n + 1)) F] ρ.asModule]
@@ -229,10 +227,11 @@ private theorem exists_monic_forall_eventually_aeval_mul_eq_zero (h : m + 1 ≤ 
         aeval (LinearMap.funLeft ℂ ℂ (minusculeDiag π (m + 1) (k + 1) * ·)) Q
           ((fun g ↦ (whittakerMap ℓ v).val (stabilizeGL F h g)) * (whittakerMap ℓ' v').val) g =
             0 := by
+  have hq : (Nat.card 𝓀[F] : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
   obtain ⟨P, hP, H⟩ :=
-    exists_monic_forall_eventually_aeval_whittakerMap_stabilizeGL_eq_zero (ρ := ρ) h hπ k
+    exists_monic_forall_eventually_aeval_whittakerMap_stabilizeGL_eq_zero (ρ := ρ) hq h hπ k
   obtain ⟨P', hP', H'⟩ :=
-    exists_monic_forall_eventually_aeval_whittakerMap_stabilizeGL_eq_zero (ρ := ρ') le_rfl hπ k
+    exists_monic_forall_eventually_aeval_whittakerMap_stabilizeGL_eq_zero (ρ := ρ') hq le_rfl hπ k
   obtain ⟨Q, hQ, hmul⟩ := exists_monic_forall_eventually_aeval_funLeft_mul_eq_zero hP hP'
   refine ⟨Q, hQ, fun ℓ ℓ' v v' ↦ hmul (tendsto_minusculeDiag_mul_gapFilter π k k
     (tendsto_atTop_add_const_right _ _ tendsto_id)) (H ℓ v) ?_⟩
@@ -297,7 +296,7 @@ theorem exists_forall_equalRankIntegral_mul_eval_eq
       lia
   · have h₁ := H₀ k ℓ ℓ' v v'
     simp only [stabilizeGL_refl, MonoidHom.id_apply] at h₁
-    have h₂ := eventually_gapFilter_atTop_aeval_row_last_eq_zero hπ (hΦ.eventually_eq 0) k
+    have h₂ := eventually_gapFilter_atTop_aeval_row_last_eq_zero ℂ hπ (hΦ.eventually_eq 0) k
     exact hmul k (tendsto_minusculeDiag_mul_gapFilter π k k
       (tendsto_atTop_add_const_right _ _ tendsto_id)) h₁ (by simpa only [map_one] using h₂)
   · have := hR s (by simpa only [equalRankIntegrand_def] using hα v v' hΦ.continuous hΦc hs)
@@ -310,8 +309,8 @@ section UnequalRank
 variable (ρ) in
 omit [IsAdmissible ρ] [Module.Finite ℂ[GL (Fin (n + 1)) F] ρ.asModule] in
 /-- **The inner integral of `Ψ_j`.** Let `ψ ≠ 1`, `v` a vector of a smooth representation of
-`GLₙ₊₁(F)` and `μ` a measure on the `j × (m + 1)` matrices that is finite on compact sets. There is a vector
-`w` such that integrating `W_v([[g, 0, 0], [x, I_j, 0], [0, 0, I]])` over `x` gives
+`GLₙ₊₁(F)` and `μ` a measure on the `j × (m + 1)` matrices that is finite on compact sets. There is
+a vector `w` such that integrating `W_v([[g, 0, 0], [x, I_j, 0], [0, 0, I]])` over `x` gives
 `W_w(diag(g, I))`, for every `g` and every Whittaker functional for `ψ`. So the integrals `Ψ_j` are
 integrals `Ψ_0`. -/
 theorem exists_forall_integral_whittakerMap_blockEmbedding_eq [IsSmooth ρ] {j : ℕ}
@@ -323,8 +322,9 @@ theorem exists_forall_integral_whittakerMap_blockEmbedding_eq [IsSmooth ρ] {j :
       ∫ x, (whittakerMap ℓ v).val (blockEmbedding h.le g x) ∂μ =
         (whittakerMap ℓ w).val (stabilizeGL F ((Nat.le_add_right _ j).trans h.le) g) := by
   obtain ⟨γ, hγ⟩ := exists_forall_valuation_le_of_whittakerMap_blockEmbedding_ne_zero ρ h hψ v
-  have hD : IsCompact {x : Matrix (Fin j) (Fin (m + 1)) F | ∀ i a, valuation F (x i a) ≤ γ} :=
-    (isCompact_leAddSubgroup F γ).matrix
+  have hD : IsCompact {x : Matrix (Fin j) (Fin (m + 1)) F | ∀ i a, valuation F (x i a) ≤ γ} := by
+    simpa only [Set.matrix, SetLike.mem_coe, Valuation.mem_leAddSubgroup_iff] using
+      (isCompact_leAddSubgroup F γ).matrix (m := Fin j) (n := Fin (m + 1))
   have hφ := (ρ.isLocallyConstant_orbit v).comp_continuous
     ((continuous_blockEmbedding h.le).comp (Continuous.prodMk_right 1))
   obtain ⟨w, hw⟩ := hφ.exists_forall_setIntegral_apply_eq hD μ

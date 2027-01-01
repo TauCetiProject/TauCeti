@@ -25,11 +25,12 @@ the unipotent radical of the maximal parabolic subgroup with the blocks `{0, …
 `diag(t₀, …, tₙ)` if `tᵣ / tᵣ₊₁` is small: for `u ∈ N` the Whittaker functions of `ρ(u) v` and `v`
 differ at `t` by the factor `ψ(tᵣ uᵣ,ᵣ₊₁ / tᵣ₊₁)`.
 
-If `ρ` is admissible and finitely generated, then `diag(π, …, π, 1, …, 1)`, with `r + 1` entries
-`π`, acts on the Jacquet module `V_N` with a monic polynomial equation `P`. So `P` of this matrix
-maps every vector to one whose Whittaker functions vanish for small `tᵣ / tᵣ₊₁`. This is how the
-asymptotic behaviour of Whittaker functions on the torus is determined by the Jacquet modules, and
-it is the reason for the rationality of the local Rankin–Selberg integrals.
+If `ρ` is admissible and finitely generated, over a field in which the order `q` of the residue
+field of `F` is not zero, then `diag(π, …, π, 1, …, 1)`, with `r + 1` entries `π`, acts on the
+Jacquet module `V_N` with a monic polynomial equation `P`. So `P` of this matrix maps every vector
+to one whose Whittaker functions vanish for small `tᵣ / tᵣ₊₁`. This is how the asymptotic behaviour
+of Whittaker functions on the torus is determined by the Jacquet modules, and it is the reason for
+the rationality of the local Rankin–Selberg integrals.
 
 ## Main results
 
@@ -150,10 +151,11 @@ theorem exists_forall_whittakerMap_diagonal_eq_zero_of_mem_coinvariantsKer {k : 
     simp [h]
 
 /-- **Finiteness of Whittaker functions on the torus.** Let `ρ` be a finitely generated admissible
-representation of `GLₙ₊₁(F)` and `a = diag(π, …, π, 1, …, 1)`, with the last `π` in position `r`.
-There is a monic polynomial `P`, depending only on `ρ`, `π` and `r`, such that for every vector `v`
-the Whittaker functions of `P(ρ a) v` vanish at `diag(t₀, …, tₙ)` if `ord tᵣ - ord tᵣ₊₁` is large,
-uniformly in the Whittaker functional. -/
+representation of `GLₙ₊₁(F)` over a field in which the order `q` of the residue field is not zero,
+and `a = diag(π, …, π, 1, …, 1)`, with the last `π` in position `r`. There is a monic polynomial
+`P`, depending only on `ρ`, `π` and `r`, such that for every vector `v` the Whittaker functions of
+`P(ρ a) v` vanish at `diag(t₀, …, tₙ)` if `ord tᵣ - ord tᵣ₊₁` is large, uniformly in the Whittaker
+functional. -/
 theorem exists_monic_forall_exists_whittakerMap_aeval_minusculeDiag_eq_zero
     {k : Type*} [Field k] [Module k V]
     (ρ : Representation k (GL (Fin (n + 1)) F) V) [IsAdmissible ρ]

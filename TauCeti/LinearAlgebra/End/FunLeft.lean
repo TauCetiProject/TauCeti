@@ -113,6 +113,7 @@ theorem exists_monic_forall_aeval_mul_mem {P P' : k[X]} (hP : P.Monic) (hP' : P'
     ∃ Q : k[X], Q.Monic ∧ ∀ {R : Type w} [CommRing R] [Algebra k R] (σ : R →ₐ[k] R) {I : Ideal R},
       I ≤ I.comap σ → ∀ {x y : R}, aeval σ.toLinearMap P x ∈ I → aeval σ.toLinearMap P' y ∈ I →
         aeval σ.toLinearMap Q (x * y) ∈ I := by
+  -- Modulo `J = (P ⊗ 1, 1 ⊗ P')` the elements `a` and `b` are integral, hence so is `a * b`.
   let a : k[X] ⊗[k] k[X] := X ⊗ₜ 1
   let b : k[X] ⊗[k] k[X] := 1 ⊗ₜ X
   have ha (p : k[X]) : aeval a p = p ⊗ₜ 1 := by
@@ -132,6 +133,8 @@ theorem exists_monic_forall_aeval_mul_mem {P P' : k[X]} (hP : P.Monic) (hP' : P'
   rw [← aeval_def, ← map_mul, aeval_algHom_apply] at hQJ
   replace hQJ : aeval (a * b) Q ∈ J := Ideal.Quotient.eq_zero_iff_mem.1 hQJ
   refine ⟨Q, hQ, fun {R} _ _ σ {I} hI {x y} hx hy ↦ ?_⟩
+  -- The linear map `Θ`, `p ⊗ q ↦ p(σ) x * q(σ) y`, carries multiplication by `a * b` to `σ` and `J`
+  -- into `I`, and it maps `Q(a * b) ∈ J` to `Q(σ) (x * y)`.
   let ev (z : R) : k[X] →ₗ[k] R := LinearMap.applyₗ z ∘ₗ (aeval σ.toLinearMap).toLinearMap
   let Θ : k[X] ⊗[k] k[X] →ₗ[k] R := TensorProduct.lift ((LinearMap.mul k R).compl₁₂ (ev x) (ev y))
   have hΘ (p q : k[X]) : Θ (p ⊗ₜ q) = aeval σ.toLinearMap p x * aeval σ.toLinearMap q y := by
@@ -140,24 +143,20 @@ theorem exists_monic_forall_aeval_mul_mem {P P' : k[X]} (hP : P.Monic) (hP' : P'
     refine TensorProduct.ext' fun p q ↦ ?_
     simp [a, b, hΘ]
   have hJ : ∀ t ∈ J, Θ t ∈ I := by
+    have hgen (u : k[X] ⊗[k] k[X]) (hu : ∀ p q, Θ (p ⊗ₜ q * u) ∈ I) (c) : Θ (c * u) ∈ I := by
+      induction c with
+      | add c₁ c₂ h₁ h₂ => rw [add_mul, map_add]; exact I.add_mem h₁ h₂
+      | tmul p q => exact hu p q
     intro t ht
     obtain ⟨c, d, rfl⟩ := Ideal.mem_span_pair.1 ht
     rw [map_add]
-    refine I.add_mem ?_ ?_
-    · clear ht
-      induction c with
-      | add c₁ c₂ h₁ h₂ => rw [add_mul, map_add]; exact I.add_mem h₁ h₂
-      | tmul p q =>
-        rw [Algebra.TensorProduct.tmul_mul_tmul, hΘ, map_mul, mul_apply_eq_comp]
-        exact I.mul_mem_right _
-          (aeval_apply_smul_mem_of_le_comap (q := I.restrictScalars k) hx p _ hI)
-    · clear ht
-      induction d with
-      | add c₁ c₂ h₁ h₂ => rw [add_mul, map_add]; exact I.add_mem h₁ h₂
-      | tmul p q =>
-        rw [Algebra.TensorProduct.tmul_mul_tmul, hΘ, map_mul (aeval _) q, mul_apply_eq_comp]
-        exact I.mul_mem_left _
-          (aeval_apply_smul_mem_of_le_comap (q := I.restrictScalars k) hy q _ hI)
+    refine I.add_mem (hgen _ (fun p q ↦ ?_) c) (hgen _ (fun p q ↦ ?_) d) <;>
+      rw [Algebra.TensorProduct.tmul_mul_tmul, hΘ, map_mul, map_mul, mul_apply_eq_comp,
+        mul_apply_eq_comp]
+    · exact I.mul_mem_right _
+        (aeval_apply_smul_mem_of_le_comap (q := I.restrictScalars k) hx p _ hI)
+    · exact I.mul_mem_left _
+        (aeval_apply_smul_mem_of_le_comap (q := I.restrictScalars k) hy q _ hI)
   have := LinearMap.congr_fun (Module.End.aeval_comp_of_comp_eq hmul.symm Q) 1
   rw [LinearMap.comp_apply, LinearMap.comp_apply, aeval_algHom_apply] at this
   simp only [Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', mul_one] at this
@@ -180,8 +179,12 @@ theorem exists_monic_forall_eventually_aeval_funLeft_mul_eq_zero {P P' : k[X]} (
   have hI (f : α → k) : f ∈ RingHom.ker (Germ.coeRingHom (R := k) l) ↔ ∀ᶠ x in l, f x = 0 := by
     rw [RingHom.mem_ker, Germ.coe_coeRingHom, ← Germ.coe_zero, Germ.coe_eq, EventuallyEq]
     simp only [Pi.zero_apply]
-  simp only [← hI] at hf hf' ⊢
-  exact h (AlgHom.ofLinearMap (LinearMap.funLeft k k T) (by ext; simp) fun _ _ ↦ by ext; simp)
-    (fun f hf ↦ (hI _).2 (hT.eventually ((hI f).1 hf))) hf hf'
+  let σ : (α → k) →ₐ[k] (α → k) :=
+    .ofLinearMap (LinearMap.funLeft k k T) (by ext; simp) fun _ _ ↦ by ext; simp
+  have hσ : σ.toLinearMap = LinearMap.funLeft k k T := AlgHom.toLinearMap_ofLinearMap _ _ _
+  rw [← hσ] at hf hf' ⊢
+  refine (hI _).1 (h σ (fun f hf ↦ ?_) ((hI _).2 hf) ((hI _).2 hf'))
+  rw [Ideal.mem_comap, hI, RingHom.coe_coe, ← AlgHom.toLinearMap_apply, hσ]
+  simpa only [LinearMap.funLeft_apply] using hT.eventually ((hI f).1 hf)
 
 end Polynomial

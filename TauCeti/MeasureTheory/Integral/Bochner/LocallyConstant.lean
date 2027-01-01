@@ -188,9 +188,11 @@ theorem exists_forall_setIntegral_apply_eq {V : Type*} [AddCommGroup V] [Module 
       split_ifs with h
       · exact mem_insert_of_mem _ h
       · exact mem_insert _ _
-  have hS : ∀ᵐ x ∂μ.restrict D, S x = φ x :=
-    (ae_restrict_iff (hφ {w | c w = w}).measurableSet).2
-      (.of_forall fun x hx ↦ ite_eq_left (mem_image_of_mem φ hx))
+  have hSφ (x : X) : S x = c (φ x) := congrFun (SimpleFunc.coe_mk (c ∘ φ) _ _) x
+  have hS : ∀ᵐ x ∂μ.restrict D, S x = φ x := by
+    simp only [hSφ]
+    exact (ae_restrict_iff (hφ {w | c w = w}).measurableSet).2
+      (.of_forall fun x hx ↦ mem_ofPred_eq ▸ ite_eq_left (mem_image_of_mem φ hx))
   refine ⟨∑ b ∈ S.range, (μ.restrict D).real (S ⁻¹' {b}) • b, fun {E} _ _ _ L ↦ ?_⟩
   rw [integral_congr_ae (hS.mono fun x hx ↦ congrArg L hx.symm), S.integral_comp_eq_sum L, map_sum]
   simp only [map_smul]
