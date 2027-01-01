@@ -8,6 +8,7 @@ module
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.SimpleRoots
 import TauCeti.LinearAlgebra.Matrix.Cartan.Classical
+import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classification
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
 
@@ -147,13 +148,10 @@ rank. -/
 theorem finrank_eq_rank_of_rootSpan_le {t : DynkinType} {ht : t.Valid}
     {Λ : Submodule ℤ (Fin t.rank → ℤ)} (h : (t.simplyConnectedRootDatum ht).rootSpan ℤ ≤ Λ) :
     Module.finrank ℤ Λ = t.rank := by
-  have h1 : Module.finrank ℤ ((t.simplyConnectedRootDatum ht).rootSpan ℤ) = t.rank := by
-    rw [Module.finrank_eq_card_basis ((t.simplyConnectedBase ht).toWeightBasisInt.reindex
-      (t.simpleSupportEquivSimplyConnectedBase ht).symm), Fintype.card_fin]
-  have h2 := Submodule.finrank_mono h
-  have h3 := Submodule.finrank_le Λ
-  rw [Module.finrank_fin_fun] at h3
-  omega
+  have : Subsingleton ((Fin t.rank → ℤ) ⧸ (t.simplyConnectedRootDatum ht).corootSpan ℤ) :=
+    Submodule.Quotient.subsingleton_iff.mpr (t.span_coroot_simplyConnectedRootDatum ht)
+  rw [(t.simplyConnectedRootDatum ht).finrank_eq_of_rootSpan_le inferInstance h,
+    Module.finrank_fin_fun]
 
 end TauCeti.DynkinType
 

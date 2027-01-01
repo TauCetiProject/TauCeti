@@ -105,11 +105,8 @@ omit [Finite ι] in
 private theorem rootSpan_le_span_weightMap (hμ : P.rootSpan ℤ ≤ Submodule.span ℤ (range μ)) :
     (t.simplyConnectedRootDatum ht).rootSpan ℤ ≤
       Submodule.span ℤ (range fun j ↦ f.weightMap (μ j)) := by
-  rw [range_comp' f.weightMap μ, ← Submodule.map_span]
-  refine Submodule.span_le.mpr ?_
-  rintro _ ⟨i, rfl⟩
-  exact ⟨P.root (f.indexEquiv.symm i), hμ (Submodule.subset_span (mem_range_self _)),
-    by simp [root_weightMap_apply]⟩
+  rw [range_comp' f.weightMap μ, ← Submodule.map_span, ← f.map_rootSpan]
+  exact Submodule.map_mono hμ
 
 /-- **The Chevalley datum of an admissible lattice.** Let `V` be a representation of the rational
 Chevalley Lie algebra of `P`, with a lattice `M` stable under the Kostant form and a basis of `M` by
@@ -171,6 +168,8 @@ weights. -/
 theorem chevalleyDatum_weightLattice : (f.chevalleyDatum hM hspan hB hμ).weightLattice =
     (Submodule.span ℤ (range μ)).map f.weightMap := by
   rw [Submodule.map_span, ← range_comp]
+  -- The weights of the datum are `f.weightMap ∘ μ` by `chevalleyDatum_weight`. This is used up to
+  -- unfolding because it changes the index type `Fin dim` to `Fin n`.
   exact ChevalleyDatum.weightLattice_def _
 
 end ChevalleyDatum
@@ -206,6 +205,7 @@ noncomputable def toralExtension :
     have h : Submodule.span ℤ (range fun j ↦ bX.equivFun (μ j)) = ⊤ := by
       rw [range_comp' bX.equivFun μ, ← LinearEquiv.coe_toLinearMap, ← Submodule.map_span, hμ,
         Submodule.map_top, LinearEquiv.range]
+    -- The index type of the goal is `Fin dim`, which unfolds to `Fin n`.
     exact h
 
 /-- The weights of the extension are the given weights, in the coordinates of `bX`. -/
@@ -309,13 +309,16 @@ theorem Base.exists_toralExtension_of_connected {ι X Y : Type*} [Finite ι] [Ad
   let _ : Unique P.Component := uniqueOfSubsingleton (P.componentOf h.nonempty.some)
   let f := b.simplyConnectedCoverUniqueHom
   obtain ⟨D, E, h1, h2⟩ := f.exists_toralExtension bX
-  refine ⟨_, _, (b.componentSupportEquiv default).symm.trans
-    (Equiv.subtypeUnivEquiv fun _ ↦ Subsingleton.elim _ _), f.indexEquiv, D, E, fun k l ↦ ?_,
-    fun k ↦ ?_, h1, fun x ↦ (h2 x).trans ?_⟩
-  · simpa using (b.cartanMatrix_componentSupportEquiv default
+  let e := (b.componentSupportEquiv default).symm.trans
+    (Equiv.subtypeUnivEquiv fun _ ↦ Subsingleton.elim _ _)
+  have he (k) : (e k : ι) = (b.componentSupportEquiv default).symm k := by
+    rw [Equiv.trans_apply, Equiv.subtypeUnivEquiv_apply]
+  refine ⟨_, _, e, f.indexEquiv, D, E, fun k l ↦ ?_, fun k ↦ ?_, h1, fun x ↦ (h2 x).trans ?_⟩
+  · simpa [e] using (b.cartanMatrix_componentSupportEquiv default
       ((b.componentSupportEquiv default).symm k) ((b.componentSupportEquiv default).symm l)).symm
-  · exact b.simplyConnectedCoverUniqueHom_indexEquiv_componentSupportEquiv_symm k
-  · exact funext fun k ↦ b.simplyConnectedCoverUniqueHom_weightMap_apply x k
+  · rw [he, b.simplyConnectedCoverUniqueHom_indexEquiv_componentSupportEquiv_symm]
+  · ext k
+    rw [he, b.simplyConnectedCoverUniqueHom_weightMap_apply]
 
 end RootPairing
 
