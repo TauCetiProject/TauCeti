@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ExtensionByZero
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback.SheafCompose
-import TauCeti.AlgebraicGeometry.Sites.Etale.GeometricPoint
 import TauCeti.AlgebraicGeometry.Sites.Small
 import TauCeti.CategoryTheory.Sites.PreservesTerminal
 
@@ -130,35 +129,26 @@ instance isIso_smallEtaleExtensionByZeroCoefficientMap [Mono j]
     [PreservesFilteredColimitsOfSize.{u, u} (CategoryTheory.forget B)]
     [(smallEtaleTopology Y).HasSheafCompose (CategoryTheory.forget B)] :
     IsIso (j.smallEtaleExtensionByZeroCoefficientMap R) := by
-  have : IsOpenImmersion j := .of_etale_of_universallyInjective j
   refine (NatTrans.isIso_iff_isIso_app _).2 fun F ↦ ?_
-  have hp : ⋃ y : Y, Set.range (GeometricPoint.ofPoint y).hom = .univ :=
-    Set.eq_univ_of_forall fun y ↦
-      Set.mem_iUnion.mpr ⟨y, default, GeometricPoint.ofPoint_hom_apply y _⟩
-  suffices h : ∀ y : Y, IsIso ((pointSmallEtale (GeometricPoint.ofPoint y).hom).sheafFiber.map
-      ((j.smallEtaleExtensionByZeroCoefficientMap R).app F)) by
-    rw [((isConservative_pointSmallEtale _ hp).jointlyReflectIsomorphisms B).isIso_iff]
+  suffices h : ∀ (Ω : Type u) [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ Y),
+      IsIso ((pointSmallEtale s).sheafFiber.map
+        ((j.smallEtaleExtensionByZeroCoefficientMap R).app F)) by
+    rw [((isConservativeFamilyOfPoints_pointSmallEtale' Y).jointlyReflectIsomorphisms B).isIso_iff]
     rintro ⟨_, ⟨y⟩⟩
-    exact h y
-  intro y
-  by_cases hy : y ∈ Set.range j
-  · have hl : Set.range (GeometricPoint.ofPoint y).hom ⊆ Set.range j := by
-      rintro _ ⟨z, rfl⟩
-      rwa [GeometricPoint.ofPoint_hom_apply]
-    have hs := IsOpenImmersion.lift_fac j _ hl
-    generalize IsOpenImmersion.lift j _ hl = t at hs
-    rw [← hs]
+    exact h _ _
+  intro Ω _ _ s
+  by_cases hs : s default ∈ Set.range j
+  · obtain ⟨x, hx⟩ := hs
+    obtain ⟨t, rfl, -⟩ := exists_fac_of_etale_of_isSepClosed j s x hx
     exact (NatIso.isIso_map_iff (j.smallEtalePullbackCompSheafFiberIso B t) _).1
       (by rw [Functor.comp_map]; infer_instance)
-  · have hy' : (GeometricPoint.ofPoint y).hom default ∉ Set.range j := by
-      rwa [GeometricPoint.ofPoint_hom_apply]
-    let E : Y.Etale := Etale.mk (Scheme.emptyTo Y)
+  · let E : Y.Etale := Etale.mk (Scheme.emptyTo Y)
     -- The underlying scheme of `Etale.mk f` is by definition the source of `f`, here `∅`.
     have : IsEmpty E.left := inferInstanceAs (IsEmpty (∅ : Scheme.{u}))
     have hE : ⊥ ∈ smallEtaleTopology Y E := bot_mem_smallGrothendieckTopology E
     have := GrothendieckTopology.preservesTerminal_of_hasSheafCompose hE R
-    exact (j.isZero_sheafFiber_smallEtaleExtensionByZero_obj_of_notMem_range B hy' _).isIso
-      (((j.isZero_sheafFiber_smallEtaleExtensionByZero_obj_of_notMem_range A hy'
+    exact (j.isZero_sheafFiber_smallEtaleExtensionByZero_obj_of_notMem_range B hs _).isIso
+      (((j.isZero_sheafFiber_smallEtaleExtensionByZero_obj_of_notMem_range A hs
         F).isTerminal.isTerminalObj R _).isZero.of_iso
           (((pointSmallEtale _).sheafFiberCompIso R).app _)) _
 
