@@ -171,7 +171,8 @@ private theorem exists_eventually_roughCutoffAverage_eq_sum
   filter_upwards [hev, hsec] with y hy hsec
   refine ((Quiver.Total.finsum_mem_preimage_left_singleton f y).symm.trans hy).trans
     (Finset.sum_congr rfl fun a ha ↦ congrArg (c ((hs a).localInverse y).right • ·) ?_)
-  rw [Orbibundle.tangent_act_eq_mfderiv_right_comp hs (hsec a ha).2 (hsec a ha).1]
+  rw [Orbibundle.tangent_act_eq_mfderiv_right_comp hs ((hsec a ha).2.mdifferentiableAt (by simp))
+    (hsec a ha).1]
   ext v
   exact (TauCeti.mpullback_apply (I := I) (I' := I) (F := V)
     (Quiver.Total.right ∘ (hs a).localInverse) φ.val y v).symm
