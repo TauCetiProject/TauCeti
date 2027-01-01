@@ -116,11 +116,6 @@ theorem oppositeParabolicInduced_ne_bot_iff_exists_map_comul_eq_tmul_one :
       (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap
       (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap
       (Coalgebra.comul F) = χ.val ⊗ₜ[k] 1 := by
-  let q := (Bialgebra.Quotient.mkBialgHom (R := k)
-    (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toCoalgHom
-  have hfq := injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ
-  rw [← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap,
-    ← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap] at hfq ⊢
   constructor
   · -- A highest weight vector, divided by its value at the identity, is such a function.
     intro h
@@ -128,17 +123,15 @@ theorem oppositeParabolicInduced_ne_bot_iff_exists_map_comul_eq_tmul_one :
       Submodule.nontrivial_iff_ne_bot.mpr (Subcomodule.toSubmodule_eq_bot.not.mpr h)
     obtain ⟨x, hx⟩ := exists_isHighestWeight π ψ (π.oppositeParabolicInduced ψ χ)
     obtain ⟨v, hv⟩ := isHighestWeight_iff.mp hx
-    have hvq : (q : H →ₗ[k] _).lTensor H (Coalgebra.comul (v : H)) = (v : H) ⊗ₜ[k]
-        (1 : GroupLike k (H ⧸ (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal)).val := by
-      rw [Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap, GroupLike.val_one]
-      exact (isHighestWeightVector_coe_iff.mpr hv).lTensor_coact_eq_tmul_one
-    have hε : Coalgebra.counit (R := k) (v : H) ≠ 0 := fun h ↦ hv.ne_zero <| Subtype.ext <|
-      GroupLike.eq_zero_of_mem_leftWeightSubcomodule_of_counit_eq_zero hfq v.property hvq h
+    have hε := counit_ne_zero_oppositeParabolicInduced hv.lTensor_coact_eq_tmul_one hv.ne_zero
     refine ⟨(Coalgebra.counit (R := k) (v : H))⁻¹ • (v : H), ?_⟩
-    rw [map_smul, map_smul, GroupLike.map_comul_eq_counit_smul_tmul_of_mem_leftWeightSubcomodule
-      v.property hvq, inv_smul_smul₀ hε, GroupLike.val_one]
+    rw [map_smul, map_smul, map_comul_oppositeParabolicInduced hv.lTensor_coact_eq_tmul_one,
+      inv_smul_smul₀ hε]
   · -- The function `F` lies in the induced representation, and its value at the identity is `1`.
     rintro ⟨F, hF⟩ h
+    have hfq := injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ
+    rw [← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap,
+      ← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap] at hfq hF
     have hF₀ : F ∈ π.oppositeParabolicInduced ψ χ :=
       GroupLike.mem_leftWeightSubcomodule_of_map_comul_eq_tmul hfq hF
     rw [h, Subcomodule.mem_bot] at hF₀

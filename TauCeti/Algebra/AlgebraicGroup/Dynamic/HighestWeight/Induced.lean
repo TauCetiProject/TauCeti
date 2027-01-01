@@ -74,6 +74,9 @@ scheme-theoretic image of `D(X)` contains `Z(l)` and `χ` restricts to `x` on `D
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), Propositions 22.22 and 22.27.
+
+The socle argument adapts `GroupLike.mem_of_le_leftWeightSubcomodule_of_ne_bot` to dynamic
+parabolics, using existence of highest weights to find fixed vectors in subrepresentations.
 -/
 
 public section
@@ -177,6 +180,74 @@ and `χ` restricts to a dominant weight `x`, this is the dual Weyl module `∇(x
 noncomputable abbrev oppositeParabolicInduced : Subcomodule k H H :=
   χ.leftWeightSubcomodule (Bialgebra.Quotient.mkBialgHom (R := k)
     (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toCoalgHom
+
+section Fixed
+
+variable {F : π.oppositeParabolicInduced ψ χ}
+  (hF :
+    (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap.lTensor
+      _ (Comodule.coact F) = F ⊗ₜ[k] 1)
+
+include hF
+
+private theorem lTensor_comul_oppositeParabolicInduced :
+    ((Bialgebra.Quotient.mkBialgHom (R := k)
+      (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toCoalgHom : H →ₗ[k] _).lTensor H
+        (Coalgebra.comul (F : H)) = (F : H) ⊗ₜ[k]
+          (1 : GroupLike k (H ⧸ (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal)).val := by
+  rw [Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap, GroupLike.val_one]
+  simpa only [Subcomodule.subtype_apply, Comodule.instSelf_coact] using
+    (π.oppositeParabolicInduced ψ χ).subtype.lTensor_coact_apply_eq_tmul hF
+
+/-- On the big cell, a function in the induced representation fixed by the dynamic
+unipotent subgroup is `(p, u) ↦ F(1) χ(p)`. -/
+theorem map_comul_oppositeParabolicInduced :
+    TensorProduct.map
+      (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap
+      (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap
+      (Coalgebra.comul (F : H)) = Coalgebra.counit (R := k) (F : H) • (χ.val ⊗ₜ[k] 1) := by
+  rw [← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap,
+    ← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap]
+  exact GroupLike.map_comul_eq_counit_smul_tmul_of_mem_leftWeightSubcomodule
+    (ψ := 1) F.property (lTensor_comul_oppositeParabolicInduced hF)
+
+variable [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
+
+/-- Evaluation at the identity is nonzero on nonzero functions in the induced representation
+fixed by the dynamic unipotent subgroup. -/
+theorem counit_ne_zero_oppositeParabolicInduced (hF₀ : F ≠ 0) :
+    Coalgebra.counit (R := k) (F : H) ≠ 0 := by
+  have h := injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ
+  rw [← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap,
+    ← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap] at h
+  exact fun he ↦ hF₀ <| Subtype.ext <|
+    GroupLike.eq_zero_of_mem_leftWeightSubcomodule_of_counit_eq_zero h F.property
+      (lTensor_comul_oppositeParabolicInduced hF) he
+
+/-- A nonzero function fixed by the dynamic unipotent subgroup generates the simple
+socle of the induced representation. -/
+theorem isLeast_cyclic_oppositeParabolicInduced (hF₀ : F ≠ 0) :
+    IsLeast {W : Subcomodule k H (π.oppositeParabolicInduced ψ χ) | W ≠ ⊥}
+      (Subcomodule.cyclic k H F) := by
+  refine ⟨Subcomodule.ne_bot_iff.mpr ⟨_, Subcomodule.self_mem_cyclic _, hF₀⟩,
+    fun W hW ↦ Subcomodule.cyclic_le_iff.mpr ?_⟩
+  have : Nontrivial W :=
+    Submodule.nontrivial_iff_ne_bot.mpr (Subcomodule.toSubmodule_eq_bot.not.mpr hW)
+  obtain ⟨y, hy⟩ := exists_isHighestWeight π ψ W
+  obtain ⟨w, hw⟩ := isHighestWeight_iff.mp hy
+  have hw' := isHighestWeightVector_coe_iff.mpr hw
+  have heq : Coalgebra.counit (R := k) (w.val : H) • F =
+      Coalgebra.counit (R := k) (F : H) • w.val := by
+    have h := injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ
+    rw [← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap,
+      ← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap] at h
+    exact Subtype.ext (GroupLike.counit_smul_eq_counit_smul_of_mem_leftWeightSubcomodule
+      h F.property (lTensor_comul_oppositeParabolicInduced hF) w.val.property
+      (lTensor_comul_oppositeParabolicInduced hw'.lTensor_coact_eq_tmul_one))
+  have hn := counit_ne_zero_oppositeParabolicInduced hw'.lTensor_coact_eq_tmul_one hw'.ne_zero
+  exact (W.toSubmodule.smul_mem_iff hn).mp (heq.symm ▸ W.toSubmodule.smul_mem _ w.property)
+
+end Fixed
 
 /-- **The highest weight of a representation induced from `P(-l)`.** Let `G` be smooth and connected
 over a field, and let `χ` be a character of `P(-l)` with restriction `x` to `D(X)`, for the

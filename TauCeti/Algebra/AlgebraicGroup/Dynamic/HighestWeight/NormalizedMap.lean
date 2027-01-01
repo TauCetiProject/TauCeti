@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Induced
-import TauCeti.Algebra.Coalgebra.Comodule.Induced.BigCell
 
 /-!
 # Normalized morphisms from highest weight modules to induced representations
@@ -22,6 +21,10 @@ Its inverse at one gives the normalized morphism. Every nonzero morphism identif
 simple head of the source with the simple socle of the induced representation. This applies
 in particular to the map from a Weyl module to the dual Weyl module of the same weight,
 without requiring the source itself to be simple.
+
+This adapts `TauCeti.GeneralLinear.WeylModule.homLowerInducedEquiv` to dynamic parabolics.
+The restriction, injectivity and image results only require a generator fixed by the
+dynamic unipotent subgroup.
 -/
 
 public section
@@ -29,7 +32,7 @@ public section
 open TauCeti TauCeti.Cocharacter TauCeti.DiagonalizableGroup
 open scoped TensorProduct
 
-namespace BialgHom.IsHighestWeightVector
+namespace BialgHom
 
 universe u
 
@@ -39,90 +42,43 @@ variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
   {χ : GroupLike k (H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal)}
   {V : Type*} [AddCommGroup V] [Module k V] [Comodule k H V] {v : V}
 
-/-- On the big cell, a highest weight function in the induced representation is
-`(p, u) ↦ F(1) χ(p)`. -/
-theorem map_comul_oppositeParabolicInduced {F : π.oppositeParabolicInduced ψ χ}
-    (hF : π.IsHighestWeightVector ψ x F) :
-    TensorProduct.map
-      (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap
-      (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap
-      (Coalgebra.comul (F : H)) = Coalgebra.counit (R := k) (F : H) • (χ.val ⊗ₜ[k] 1) := by
-  rw [← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap,
-    ← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap]
-  refine GroupLike.map_comul_eq_counit_smul_tmul_of_mem_leftWeightSubcomodule
-    (ψ := 1) F.property ?_
-  rw [Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap, GroupLike.val_one]
-  exact (isHighestWeightVector_coe_iff.mpr hF).lTensor_coact_eq_tmul_one
+section Fixed
 
-/-- The restriction of the image of a highest weight vector to the big cell, including
+variable (hv :
+    (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap.lTensor
+      V (Comodule.coact v) = v ⊗ₜ[k] 1)
+
+include hv in
+/-- The restriction of the image of a unipotent-fixed vector to the big cell, including
 the case where the morphism kills the vector. -/
-theorem map_comul_hom_apply_oppositeParabolicInduced (hv : π.IsHighestWeightVector ψ x v)
+theorem map_comul_hom_apply_oppositeParabolicInduced
     (f : Comodule.Hom k H V (π.oppositeParabolicInduced ψ χ)) :
     TensorProduct.map
       (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal
         (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap
       (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap
       (Coalgebra.comul (f v : H)) = Coalgebra.counit (R := k) (f v : H) • (χ.val ⊗ₜ[k] 1) := by
-  by_cases h : f v = 0
-  · simp [h]
-  · exact (hv.map f h).map_comul_oppositeParabolicInduced
+  exact map_comul_oppositeParabolicInduced (f.lTensor_coact_apply_eq_tmul hv)
 
 variable [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
+  (hgen : Subcomodule.cyclic k H v = ⊤)
 
-/-- Evaluation at the identity is nonzero on every highest weight vector of the induced
-representation. -/
-theorem counit_ne_zero_oppositeParabolicInduced {F : π.oppositeParabolicInduced ψ χ}
-    (hF : π.IsHighestWeightVector ψ x F) : Coalgebra.counit (R := k) (F : H) ≠ 0 := by
-  intro h
-  apply hF.ne_zero
-  apply Subtype.ext
-  apply injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ
-  rw [LinearMap.comp_apply, hF.map_comul_oppositeParabolicInduced, h, zero_smul]
-  simp
-
-/-- A highest weight vector generates the least nonzero subrepresentation of the induced
-representation. In particular its cyclic span is the simple socle. -/
-theorem isLeast_cyclic_oppositeParabolicInduced {F : π.oppositeParabolicInduced ψ χ}
-    (hF : π.IsHighestWeightVector ψ x F) :
-    IsLeast {W : Subcomodule k H (π.oppositeParabolicInduced ψ χ) | W ≠ ⊥}
-      (Subcomodule.cyclic k H F) := by
-  refine ⟨Subcomodule.ne_bot_iff.mpr ⟨_, Subcomodule.self_mem_cyclic _, hF.ne_zero⟩,
-    fun W hW ↦ Subcomodule.cyclic_le_iff.mpr ?_⟩
-  have : Nontrivial W :=
-    Submodule.nontrivial_iff_ne_bot.mpr (Subcomodule.toSubmodule_eq_bot.not.mpr hW)
-  obtain ⟨y, hy⟩ := exists_isHighestWeight π ψ W
-  obtain ⟨w, hw⟩ := isHighestWeight_iff.mp hy
-  have hw' := isHighestWeightVector_coe_iff.mpr hw
-  have heq : Coalgebra.counit (R := k) (w.val : H) • F =
-      Coalgebra.counit (R := k) (F : H) • w.val := by
-    apply Subtype.ext
-    apply injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ
-    simp only [SetLike.val_smul, map_smul, LinearMap.comp_apply,
-      hF.map_comul_oppositeParabolicInduced, hw'.map_comul_oppositeParabolicInduced]
-    exact smul_comm _ _ _
-  exact (W.toSubmodule.smul_mem_iff hw'.counit_ne_zero_oppositeParabolicInduced).mp
-    (heq.symm ▸ W.toSubmodule.smul_mem _ w.property)
-
-/-- Every nonzero morphism out of a module generated by a highest weight vector into
+include hv in
+/-- Every nonzero morphism out of a module generated by a unipotent-fixed vector into
 the induced representation has image its simple socle. -/
-theorem isLeast_range_oppositeParabolicInduced (hv : π.IsHighestWeightVector ψ x v)
+theorem isLeast_range_oppositeParabolicInduced
     (hgen : Subcomodule.cyclic k H v = ⊤)
     {f : Comodule.Hom k H V (π.oppositeParabolicInduced ψ χ)} (hf : f ≠ 0) :
     IsLeast {W : Subcomodule k H (π.oppositeParabolicInduced ψ χ) | W ≠ ⊥} f.range := by
   rw [Subcomodule.range_eq_cyclic_of_cyclic_eq_top f hgen]
-  refine (hv.map f ?_).isLeast_cyclic_oppositeParabolicInduced
+  refine isLeast_cyclic_oppositeParabolicInduced (f.lTensor_coact_apply_eq_tmul hv) ?_
   intro h
   have hker := Subcomodule.cyclic_eq_top_iff.mp hgen f.ker (Comodule.Hom.mem_ker.mpr h)
   exact hf (Comodule.Hom.ext fun m ↦ Comodule.Hom.mem_ker.mp (hker ▸ Subcomodule.mem_top m))
 
-variable (hv : π.IsHighestWeightVector ψ x v) (hgen : Subcomodule.cyclic k H v = ⊤)
-  (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ))
-  (hχ : Bialgebra.Quotient.liftBialgHom _ π (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹)
-    χ.val = MonoidAlgebra.single x 1)
-
 include hv hgen in
 /-- A morphism to the induced representation is determined by evaluating the image of a
-highest weight generator at the identity. -/
+unipotent-fixed generator at the identity. -/
 theorem injective_counit_apply_oppositeParabolicInduced :
     Function.Injective (fun f : Comodule.Hom k H V (π.oppositeParabolicInduced ψ χ) ↦
       Coalgebra.counit (R := k) (f v : H)) := by
@@ -132,20 +88,21 @@ theorem injective_counit_apply_oppositeParabolicInduced :
     apply Subtype.ext
     apply injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ
     rw [LinearMap.comp_apply, LinearMap.comp_apply,
-      hv.map_comul_hom_apply_oppositeParabolicInduced f,
-      hv.map_comul_hom_apply_oppositeParabolicInduced g, h]
+      map_comul_hom_apply_oppositeParabolicInduced hv f,
+      map_comul_hom_apply_oppositeParabolicInduced hv g, h]
   refine Comodule.Hom.ext fun m ↦ ?_
   obtain ⟨φ, rfl⟩ := Subcomodule.mem_cyclic.mp
     (hgen.symm ▸ Subcomodule.mem_top m : m ∈ Subcomodule.cyclic k H v)
   rw [Comodule.Hom.map_coactComponent, Comodule.Hom.map_coactComponent, heq]
 
-include hv hgen hψ in
-/-- The kernel of a nonzero morphism from a module generated by a highest weight vector
-to the induced representation is the largest subrepresentation missing the highest weight. -/
+include hv hgen in
+/-- If the unipotent-fixed generator spans the weight space of `x`, the kernel of a nonzero
+morphism to the induced representation is the largest subrepresentation missing `x`. -/
 theorem ker_eq_maxWeightFreeSubcomodule_of_oppositeParabolicInduced
+    (hx : weightSpace V π.toCoalgHom x = k ∙ v)
     {f : Comodule.Hom k H V (π.oppositeParabolicInduced ψ χ)} (hf : f ≠ 0) :
     f.ker = maxWeightFreeSubcomodule V π.toCoalgHom x := by
-  have hr := hv.isLeast_range_oppositeParabolicInduced hgen hf
+  have hr := isLeast_range_oppositeParabolicInduced hv hgen hf
   have := Subcomodule.isSimpleOrder_of_isAtom
     (isAtom_iff_le_of_ge.mpr ⟨hr.1, fun _ h _ ↦ hr.2 h⟩ : IsAtom f.range)
   let g := f.codRestrict f.range f.mem_range_self
@@ -154,12 +111,28 @@ theorem ker_eq_maxWeightFreeSubcomodule_of_oppositeParabolicInduced
     have he : f.range.subtype.comp g = f := f.subtype_comp_codRestrict _ _
     rw [h] at he
     exact hf (by simpa using he.symm)
+  have hv₀ : v ≠ 0 := by
+    intro h
+    apply hf
+    apply injective_counit_apply_oppositeParabolicInduced hv hgen
+    simp [h]
   have hK := Subcomodule.ker_eq_of_isGreatest (L := ↥f.range) (f := g)
-    (hv.isGreatest_maxWeightFreeSubcomodule hψ hgen) hg
+    (isGreatest_maxWeightFreeSubcomodule (Subcomodule.cyclic_eq_top_iff.mp hgen) hx hv₀) hg
   rw [← hK]
   ext m
   rw [Comodule.Hom.mem_ker, Comodule.Hom.mem_ker, ← ZeroMemClass.coe_eq_zero (x := g m),
     Comodule.Hom.codRestrict_apply]
+
+end Fixed
+
+namespace IsHighestWeightVector
+
+variable [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
+
+variable (hv : π.IsHighestWeightVector ψ x v) (hgen : Subcomodule.cyclic k H v = ⊤)
+  (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ))
+  (hχ : Bialgebra.Quotient.liftBialgHom _ π (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹)
+    χ.val = MonoidAlgebra.single x 1)
 
 include hv hgen hψ hχ in
 private theorem surjective_counit_apply_oppositeParabolicInduced :
@@ -173,7 +146,7 @@ private theorem surjective_counit_apply_oppositeParabolicInduced :
   obtain ⟨i, hi⟩ :=
     (isHighestWeight_iff_exists_injective_hom_oppositeParabolicInduced hψ hχ).mp hq.isHighestWeight
   have hiq := hq.map i ((map_ne_zero_iff i hi).mpr hq.ne_zero)
-  have hn := hiq.counit_ne_zero_oppositeParabolicInduced
+  have hn := counit_ne_zero_oppositeParabolicInduced hiq.lTensor_coact_eq_tmul_one hiq.ne_zero
   intro c
   refine ⟨(c / Coalgebra.counit (R := k) (i (K.mkQ v) : H)) • i.comp K.mkQ, ?_⟩
   simp only [Comodule.Hom.smul_apply, Comodule.Hom.comp_apply, SetLike.val_smul,
@@ -192,15 +165,24 @@ noncomputable def homOppositeParabolicInducedEquiv (hv : π.IsHighestWeightVecto
     { toFun := fun f ↦ Coalgebra.counit (R := k) (f v : H)
       map_add' := by intros; simp
       map_smul' := by intros; simp }
-    ⟨hv.injective_counit_apply_oppositeParabolicInduced hgen,
+    ⟨injective_counit_apply_oppositeParabolicInduced hv.lTensor_coact_eq_tmul_one hgen,
       hv.surjective_counit_apply_oppositeParabolicInduced hgen hψ hχ⟩
 
 /-- The forward map is evaluation at the identity after evaluation at the generator. -/
 @[simp]
 theorem homOppositeParabolicInducedEquiv_apply
     (f : Comodule.Hom k H V (π.oppositeParabolicInduced ψ χ)) :
-    hv.homOppositeParabolicInducedEquiv hgen hψ hχ f = Coalgebra.counit (R := k) (f v : H) :=
-  (rfl)
+    hv.homOppositeParabolicInducedEquiv hgen hψ hχ f = Coalgebra.counit (R := k) (f v : H) := by
+  unfold homOppositeParabolicInducedEquiv
+  exact LinearEquiv.ofBijective_apply _ f
+
+/-- Reconstructing a morphism from its value at the identity on the generator recovers it. -/
+@[simp]
+theorem homOppositeParabolicInducedEquiv_symm_counit_apply
+    (f : Comodule.Hom k H V (π.oppositeParabolicInduced ψ χ)) :
+    (hv.homOppositeParabolicInducedEquiv hgen hψ hχ).symm (Coalgebra.counit (R := k) (f v : H)) =
+      f := by
+  rw [← hv.homOppositeParabolicInducedEquiv_apply hgen hψ hχ, LinearEquiv.symm_apply_apply]
 
 /-- The scalar prescribing a morphism is recovered at the identity. -/
 @[simp]
@@ -211,6 +193,7 @@ theorem counit_homOppositeParabolicInducedEquiv_symm_apply (c : k) :
 
 /-- The morphism corresponding to a scalar sends the generator to the function whose
 restriction to the big cell is that scalar times the inducing character. -/
+@[simp]
 theorem map_comul_homOppositeParabolicInducedEquiv_symm_apply (c : k) :
     TensorProduct.map
       (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal
@@ -218,7 +201,7 @@ theorem map_comul_homOppositeParabolicInducedEquiv_symm_apply (c : k) :
       (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap
       (Coalgebra.comul ((hv.homOppositeParabolicInducedEquiv hgen hψ hχ).symm c v : H)) =
         c • (χ.val ⊗ₜ[k] 1) := by
-  rw [hv.map_comul_hom_apply_oppositeParabolicInduced,
+  rw [map_comul_hom_apply_oppositeParabolicInduced hv.lTensor_coact_eq_tmul_one,
     hv.counit_homOppositeParabolicInducedEquiv_symm_apply]
 
 /-- The normalized morphism takes the chosen generator to the unique function extending
@@ -234,4 +217,6 @@ theorem homOppositeParabolicInducedEquiv_symm_one_apply {F : H}
   rw [LinearMap.comp_apply, LinearMap.comp_apply,
     hv.map_comul_homOppositeParabolicInducedEquiv_symm_apply, one_smul, hF]
 
-end BialgHom.IsHighestWeightVector
+end IsHighestWeightVector
+
+end BialgHom
