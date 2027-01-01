@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.PatchPresentation
 public import TauCeti.RingTheory.Henselization.Separable
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.FieldTheory.IntermediateField.Basis
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 
 /-!
@@ -46,23 +47,6 @@ variable {F : Type u} [Field F]
 
 variable {E : Type v} [Field E] [Algebra F E]
 
-/-- An algebra homomorphism out of a finite-dimensional algebra lands in an intermediate field
-as soon as the images of a basis do. -/
-private def codRestrictOfBasis {L : Type u} [Field L] [Algebra F L] {ι : Type*} [Fintype ι]
-    (e : E →ₐ[F] L) (K : IntermediateField F L) (b : Module.Basis ι F E)
-    (hb : ∀ i, e (b i) ∈ K) : E →ₐ[F] K :=
-  let hK : ∀ a : E, e a ∈ K := fun a ↦ by
-    rw [← b.sum_repr a, map_sum]
-    refine K.sum_mem fun i _ ↦ ?_
-    rw [map_smul, Algebra.smul_def]
-    exact K.mul_mem (K.algebraMap_mem _) (hb i)
-  { toFun := fun a ↦ ⟨e a, hK a⟩
-    map_one' := by ext; simp
-    map_mul' := by intros; ext; simp
-    map_zero' := by ext; simp
-    map_add' := by intros; ext; simp
-    commutes' := by intro a; exact Subtype.ext (e.commutes a) }
-
 /-- If an irreducible minimal polynomial of a generator has an approximate simple root at
 another valuation, then every extension embedded in the simple extension embeds into the
 henselization at that valuation. -/
@@ -70,7 +54,7 @@ private theorem nonempty_algHom_of_approx {L : Type u} [Field L] [Algebra F L]
     {η : L} (W : ValuationSubring F) (p : F[X]) (hmon : p.Monic) (hp : p = minpoly F η)
     (eK : E →ₐ[F] F⟮η⟯) (hcoeff : ∀ n, p.coeff n ∈ W) {x : F} (hx : x ∈ W)
     (hpx : p.eval x ∈ W.nonunits)
-    (hdx : (derivative p).eval x ≠ 0 ∧ ((derivative p).eval x)⁻¹ ∈ W) :
+    (hdx : W.valuation ((derivative p).eval x) = 1) :
     Nonempty (E →ₐ[F] W.HenselizationField) := by
   obtain ⟨y, hy⟩ := ValuationSubring.exists_root_henselizationField_of_eval_mem_nonunits W p
     hmon hcoeff hx hpx hdx
@@ -79,6 +63,65 @@ private theorem nonempty_algHom_of_approx {L : Type u} [Field L] [Algebra F L]
     (algHomAdjoinIntegralEquiv F hη).symm
       ⟨y, Polynomial.mem_aroots.mpr ⟨minpoly.ne_zero hη, by rwa [← hp]⟩⟩
   exact ⟨g.comp eK⟩
+
+/-- A polynomial over a valuation subring, viewed over the fraction field, has integral
+coefficients there. If its value at an integral point lies in the maximal ideal and the value of
+its derivative is a unit, then over the fraction field its value lies in the maximal ideal and
+the value of its derivative has valuation one. -/
+private theorem map_eval_mem_nonunits_and_valuation_derivative_eq_one
+    (V : ValuationSubring F) (pV : V[X]) {x : V} (hx : pV.eval x ∈ maximalIdeal V)
+    (hxd : IsUnit ((derivative pV).eval x)) :
+    (∀ n, (pV.map (algebraMap V F)).coeff n ∈ V) ∧
+      (pV.map (algebraMap V F)).eval (x : F) ∈ V.nonunits ∧
+      V.valuation ((derivative (pV.map (algebraMap V F))).eval (x : F)) = 1 := by
+  -- Both evaluations commute with the map from V to F.
+  have heval (r : V[X]) :
+      (r.map (algebraMap V F)).eval (x : F) = algebraMap V F (r.eval x) := by
+    rw [← ValuationSubring.algebraMap_apply V x]
+    exact Polynomial.eval_map_apply (f := algebraMap V F) (p := r) (x := x)
+  refine ⟨fun n ↦ ?_, ?_, ?_⟩
+  · rw [coeff_map, ValuationSubring.algebraMap_apply]
+    exact (pV.coeff n).property
+  · rw [heval, ValuationSubring.algebraMap_apply, ValuationSubring.coe_mem_nonunits_iff]
+    exact hx
+  · rw [derivative_map, heval, ValuationSubring.algebraMap_apply]
+    exact (ValuationSubring.valuation_eq_one_iff V _).mp hxd
+
+/-- The valuation loci preserving the integral coefficients of a polynomial and an approximate
+simple root form a patch open set. -/
+private theorem isOpen_patchTopology_setOf_eval_mem_nonunits (p : F[X]) (x : F) :
+    @IsOpen (Spv F) (patchTopology F)
+      {w : Spv F | (∀ n, p.coeff n ∈ w.valuation.valuationSubring) ∧
+        x ∈ w.valuation.valuationSubring ∧
+        p.eval x ∈ w.valuation.valuationSubring.nonunits ∧
+        w.valuation.valuationSubring.valuation ((derivative p).eval x) = 1} := by
+  let _ := patchTopology F
+  have hset : {w : Spv F | (∀ n, p.coeff n ∈ w.valuation.valuationSubring) ∧
+        x ∈ w.valuation.valuationSubring ∧
+        p.eval x ∈ w.valuation.valuationSubring.nonunits ∧
+        w.valuation.valuationSubring.valuation ((derivative p).eval x) = 1} =
+      (⋂ n ∈ p.support, {w : Spv F | p.coeff n ∈ w.valuation.valuationSubring}) ∩
+        {w : Spv F | x ∈ w.valuation.valuationSubring} ∩
+        {w : Spv F | p.eval x ∈ w.valuation.valuationSubring.nonunits} ∩
+        {w : Spv F | w.valuation.valuationSubring.valuation ((derivative p).eval x) = 1} := by
+    ext w
+    simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter]
+    constructor
+    · rintro ⟨h₁, h₂, h₃, h₄⟩
+      exact ⟨⟨⟨fun n _ ↦ h₁ n, h₂⟩, h₃⟩, h₄⟩
+    · rintro ⟨⟨⟨h₁, h₂⟩, h₃⟩, h₄⟩
+      refine ⟨fun n ↦ ?_, h₂, h₃, h₄⟩
+      by_cases hn : n ∈ p.support
+      · exact h₁ n hn
+      · rw [Polynomial.notMem_support_iff.mp hn]
+        exact Subring.zero_mem _
+  rw [hset]
+  refine ((IsOpen.inter ?_ ?_).inter ?_).inter ?_
+  · exact isOpen_biInter_finset fun n _ ↦
+      (isClopen_patchTopology_setOf_mem_valuationSubring _).isOpen
+  · exact (isClopen_patchTopology_setOf_mem_valuationSubring _).isOpen
+  · exact (isClopen_patchTopology_setOf_mem_nonunits _).isOpen
+  · exact (isClopen_patchTopology_setOf_valuation_eq_one _).isOpen
 
 /-- **The embedding locus is patch open** (Dittmann–Pop, Lemma 3.9(1)). For a finite extension
 `E/F`, the valuations `w` of `F` such that `E` embeds into the henselization of `F` at `w` form an
@@ -96,66 +139,28 @@ theorem isOpen_patchTopology_setOf_nonempty_algHom_henselizationField [FiniteDim
     V.exists_simpleRoot_forall_mem_adjoin (fun i ↦ e (b i))
   let η' := algebraMap _ V.HenselizationField η
   let K : IntermediateField F V.HenselizationField := F⟮η'⟯
-  let eK : E →ₐ[F] K := codRestrictOfBasis e K b hb
+  let eK : E →ₐ[F] K :=
+    e.codRestrict K.toSubalgebra (e.apply_mem_intermediateField_of_basis b hb)
   have hint : IsIntegral V η := ⟨f, hf, h0⟩
   let pV := minpoly V η
   let p := pV.map (algebraMap V F)
   have hp : minpoly F η' = p := minpoly.isIntegrallyClosed_eq_field_fractions F _ hint
-  obtain ⟨x, hx, hxd⟩ := ValuationSubring.exists_approx_minpoly V hf h0 hd
-  have hpx : p.eval (x : F) = algebraMap V F (pV.eval x) := by
-    exact Polynomial.eval_map_apply (f := algebraMap V F) (p := pV) (x := x)
-  have hpdx : (derivative p).eval (x : F) = algebraMap V F ((derivative pV).eval x) := by
-    rw [show derivative p = (derivative pV).map (algebraMap V F) from derivative_map _ _]
-    exact Polynomial.eval_map_apply (f := algebraMap V F) (p := derivative pV) (x := x)
+  obtain ⟨x, hx, hxd⟩ :=
+    ValuationSubring.exists_eval_minpoly_mem_maximalIdeal_and_isUnit_eval_derivative V hf h0 hd
+  obtain ⟨hc, hv, hu⟩ := map_eval_mem_nonunits_and_valuation_derivative_eq_one V pV hx hxd
   -- The patch neighbourhood preserves the integral coefficients and the approximate simple root.
-  let N₁ : Set (Spv F) := ⋂ n ∈ p.support,
-    {w' : Spv F | p.coeff n ∈ w'.valuation.valuationSubring}
-  let N₂ : Set (Spv F) := {w' : Spv F | (x : F) ∈ w'.valuation.valuationSubring}
-  let N₃ : Set (Spv F) :=
-    {w' : Spv F | p.eval (x : F) ∈ w'.valuation.valuationSubring.nonunits}
-  let N₄ : Set (Spv F) :=
-    {w' : Spv F | (derivative p).eval (x : F) ∈ w'.valuation.valuationSubring ∧
-    (derivative p).eval (x : F) ≠ 0 ∧
-      ((derivative p).eval (x : F))⁻¹ ∈ w'.valuation.valuationSubring}
-  have hopen : IsOpen (N₁ ∩ N₂ ∩ N₃ ∩ N₄) := by
-    refine ((IsOpen.inter ?_ ?_).inter ?_).inter ?_
-    · exact isOpen_biInter_finset fun n _ ↦
-        (isClopen_patchTopology_setOf_mem_valuationSubring _).isOpen
-    · exact (isClopen_patchTopology_setOf_mem_valuationSubring _).isOpen
-    · exact (isClopen_patchTopology_setOf_mem_nonunits _).isOpen
-    · exact (isClopen_patchTopology_setOf_unit _).isOpen
-  refine Filter.mem_of_superset (hopen.mem_nhds ?_) ?_
-  · have hunit := (ValuationSubring.valuation_eq_one_iff V _).mp hxd
-    refine ⟨⟨⟨?_, x.property⟩, ?_⟩, ?_⟩
-    · simp only [N₁, Set.mem_iInter, Set.mem_ofPred_eq]
-      intro n _
-      simp only [p, coeff_map]
-      exact (pV.coeff n).property
-    · -- Unfold the locally defined neighbourhood and set membership.
-      change p.eval (x : F) ∈ V.nonunits
-      rw [hpx]
-      exact (ValuationSubring.coe_mem_nonunits_iff (A := V)).mpr hx
-    · -- Unfold the locally defined neighbourhood and set membership.
-      change (derivative p).eval (x : F) ∈ V ∧ _ ∧ _
-      rw [hpdx]
-      have hne : (((derivative pV).eval x : V) : F) ≠ 0 := by
-        intro h
-        have : (derivative pV).eval x = 0 := Subtype.ext h
-        exact hxd.ne_zero this
-      refine ⟨((derivative pV).eval x).property, hne, ?_⟩
-      have hv : V.valuation (algebraMap V F ((derivative pV).eval x)) = 1 := hunit
-      rw [← ValuationSubring.valuation_le_one_iff, map_inv₀, hv, inv_one]
-  · -- Hensel's lemma gives a root at every valuation in the neighbourhood.
-    rintro w' ⟨⟨⟨h₁, h₂⟩, h₃⟩, h₄⟩
-    let W := w'.valuation.valuationSubring
-    have hcoeff (n : ℕ) : p.coeff n ∈ W := by
-      by_cases hn : n ∈ p.support
-      · simp only [N₁, Set.mem_iInter, Set.mem_ofPred_eq] at h₁
-        exact h₁ n hn
-      · rw [Polynomial.notMem_support_iff.mp hn]
-        exact W.zero_mem
-    exact nonempty_algHom_of_approx W p ((minpoly.monic hint).map _) hp.symm
-      eK hcoeff h₂ h₃ h₄.2
+  let N : Set (Spv F) :=
+    {w' : Spv F | (∀ n, p.coeff n ∈ w'.valuation.valuationSubring) ∧
+      (x : F) ∈ w'.valuation.valuationSubring ∧
+      p.eval (x : F) ∈ w'.valuation.valuationSubring.nonunits ∧
+      w'.valuation.valuationSubring.valuation ((derivative p).eval (x : F)) = 1}
+  have hopen : IsOpen N := isOpen_patchTopology_setOf_eval_mem_nonunits p (x : F)
+  have hw : w ∈ N := ⟨hc, x.property, hv, hu⟩
+  refine Filter.mem_of_superset (hopen.mem_nhds hw) ?_
+  -- Hensel's lemma gives a root at every valuation in the neighbourhood.
+  rintro w' ⟨h₁, h₂, h₃, h₄⟩
+  exact nonempty_algHom_of_approx w'.valuation.valuationSubring p ((minpoly.monic hint).map _)
+    hp.symm eK h₁ h₂ h₃ h₄
 
 
 /-- If a field extension is not separable, its embedding locus is empty. -/
@@ -164,9 +169,8 @@ theorem setOf_nonempty_algHom_henselizationField_eq_empty_of_not_isSeparable
     {w : Spv F | Nonempty (E →ₐ[F] w.valuation.valuationSubring.HenselizationField)} = ∅ := by
   ext w
   simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_nonempty_iff]
-  refine ⟨fun e ↦ hE ⟨fun a ↦ ?_⟩⟩
-  have h := Algebra.IsSeparable.isSeparable F (e a)
-  rwa [IsSeparable, minpoly.algHom_eq e e.injective a] at h
+  exact ⟨fun e ↦ hE (Algebra.IsSeparable.of_algHom F
+    (E' := w.valuation.valuationSubring.HenselizationField) e)⟩
 
 /-- **Independence of the henselization.** A field extension `E` embeds into the henselization of
 `F` at `w` if and only if it embeds into every henselian valued extension of (F, w). -/

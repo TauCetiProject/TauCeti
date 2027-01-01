@@ -59,6 +59,9 @@ exactly when `K → Kʰ` is an isomorphism.
 * `ValuationSubring.henselianLocalRing_iff_bijective_algebraMap`: `V` is henselian exactly when
   `K → Kʰ` is bijective.
 
+* `ValuationSubring.exists_root_henselizationField_of_eval_mem_nonunits`: Hensel's lemma in
+  `Kʰ`, stated with the valuation subring of the base field.
+
 ## References
 
 * [Stacks Project, Lemma 15.127.6](https://stacks.math.columbia.edu/tag/0ASK)
@@ -66,6 +69,8 @@ exactly when `K → Kʰ` is an isomorphism.
   property of the henselization of a local ring.
 * A. J. Engler and A. Prestel, *Valued Fields*, Springer Monographs in Mathematics, 2005, §5.2,
   the henselization of a valued field and its universal property.
+* P. Dittmann and F. Pop, *Characterizing finitely generated fields by a single field axiom*,
+  Lemma 3.9.
 * M. Temkin, *Tame distillation and desingularization by p-alterations*, Annals of Mathematics
   186 (2017), 97–126, §2.2.2.
 -/
@@ -169,6 +174,50 @@ theorem natCard_quotient_span_natCast_henselization (n : ℕ) :
 /-- The henselization `Vʰ`, as a valuation subring of `Kʰ`, is a henselian local ring. -/
 instance henselianLocalRing_henselization : HenselianLocalRing V.henselization :=
   V.henselizationEquiv.henselianLocalRing
+
+open Polynomial in
+/-- **Hensel's lemma in the henselization.** If a monic polynomial with coefficients in W has a
+point x ∈ W at which its value lies in the maximal ideal of W and the value of its derivative has
+valuation one, then it has a root in the henselization of (K, W). -/
+theorem exists_root_henselizationField_of_eval_mem_nonunits (W : ValuationSubring K) (p : K[X])
+    (hp : p.Monic) (hcoeff : ∀ n, p.coeff n ∈ W) {x : K} (hx : x ∈ W)
+    (hpx : p.eval x ∈ W.nonunits) (hdx : W.valuation ((derivative p).eval x) = 1) :
+    ∃ y : W.HenselizationField, aeval y p = 0 := by
+  let H := TauCeti.Henselization.algebra (maximalIdeal W)
+  have hlift : p ∈ Polynomial.lifts (algebraMap W K) := by
+    rw [Polynomial.lifts_iff_coeff_lifts]
+    exact fun n ↦ ⟨⟨p.coeff n, hcoeff n⟩, algebraMap_apply W _⟩
+  obtain ⟨pW, hpW, -, hpWm⟩ := Polynomial.lifts_and_degree_eq_and_monic hlift hp
+  let q := pW.map (algebraMap W H)
+  let xW : W := ⟨x, hx⟩
+  -- Evaluating a polynomial over W and then passing to K is evaluating the mapped polynomial.
+  have heval (r : W[X]) :
+      algebraMap W K (r.eval xW) = (r.map (algebraMap W K)).eval x := by
+    rw [← Polynomial.eval_map_apply, algebraMap_apply]
+  have hroot : q.eval (algebraMap W H xW) ∈ maximalIdeal H := by
+    rw [show q.eval (algebraMap W H xW) = algebraMap W H (pW.eval xW) from
+      eval_map_apply (f := algebraMap W H) (p := pW) (x := xW),
+      TauCeti.Henselization.maximalIdeal_eq_extended]
+    apply Ideal.mem_map_of_mem
+    rw [← coe_mem_nonunits_iff, ← algebraMap_apply W, heval, hpW]
+    exact hpx
+  have hunit : IsUnit ((derivative q).eval (algebraMap W H xW)) := by
+    rw [show (derivative q).eval (algebraMap W H xW) =
+        algebraMap W H ((derivative pW).eval xW) by
+      simp only [q, derivative_map, eval_map_apply]]
+    apply IsUnit.map
+    rw [valuation_eq_one_iff, ← algebraMap_apply W, heval, ← derivative_map, hpW]
+    exact hdx
+  obtain ⟨y, hy, -⟩ :=
+    HenselianLocalRing.is_henselian q (hpWm.map _) (algebraMap W H xW) hroot hunit
+  refine ⟨algebraMap H W.HenselizationField y, ?_⟩
+  have hy' : algebraMap H W.HenselizationField (q.eval y) = 0 := by
+    rw [show q.eval y = 0 from hy, map_zero]
+  rw [← hpW, aeval_map_algebraMap]
+  have hcomp : (algebraMap H W.HenselizationField).comp (algebraMap W H) =
+      algebraMap W W.HenselizationField := (IsScalarTower.algebraMap_eq W H _).symm
+  simp only [q, eval_map, Polynomial.hom_eval₂] at hy'
+  rwa [hcomp] at hy'
 
 /-- The henselization `Kʰ` of `(K, V)` is algebraic over `K`. -/
 instance isAlgebraic_henselizationField : Algebra.IsAlgebraic K V.HenselizationField :=
