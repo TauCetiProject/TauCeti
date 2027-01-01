@@ -57,7 +57,7 @@ private theorem herglotz_summand (n i : ℕ) (θ φ : ℝ) (μ : ℂ) (hμ : μ 
     rw [show I * (((i : ℂ) - n) * φ) = (((i : ℤ) - n : ℤ) : ℂ) * (φ * I) by
       push_cast
       ring, Complex.exp_intCast_mul]
-    -- Name the common phase before splitting the integer powers.
+    -- Fold the exponential into `e` to apply the subtraction rule for powers using `he`.
     change μ ^ ((i : ℤ) - n) * (-1 : ℂ) ^ (i + n) * e ^ ((i : ℤ) - n) = w ^ i / w ^ n
     rw [show w = (-1 : ℂ) * μ * e by simp [w], zpow_sub₀ hμ, zpow_sub₀ he]
     simp only [zpow_natCast, mul_pow]

@@ -32,12 +32,14 @@ These degree formulas allow the family to be used in polynomial completeness arg
 We also prove the derivative formula `d/dX C_{n+1}^{(λ)} = 2λ C_n^{(λ+1)}`
 (`Polynomial.derivative_gegenbauer`) and its iterates, the value `C_n^{(λ)}(1) = (2λ)_n / n!`
 (`Polynomial.eval_one_gegenbauer`), from the identity `X C_{n+1}' = (n + 1) C_{n+1} + C_n'`
-(`Polynomial.X_mul_derivative_gegenbauer`), and
+(`Polynomial.X_mul_derivative_gegenbauer_succ`), and
 the expansion about `1`,
 `C_n^{(λ)}(1 + u) = ∑_{k ≤ n} 2^k (λ)_k (2λ + 2k)_{n-k} uᵏ / (k! (n - k)!)`
 (`Polynomial.eval_one_add_gegenbauer`), the Taylor expansion of `C_n^{(λ)}` at `1`, which is the
-hypergeometric form `C_n^{(λ)}(x) = (2λ)_n / n! ₂F₁(-n, n + 2λ; λ + 1/2; (1 - x)/2)` with the
-Pochhammer symbols multiplied out.
+hypergeometric form `C_n^{(λ)}(x) = (2λ)_n / n! ₂F₁(-n, n + 2λ; λ + 1/2; (1 - x)/2)`
+with the Pochhammer symbols multiplied out. The hypergeometric expression requires
+`(λ + 1/2)_k ≠ 0` for `0 ≤ k ≤ n`; the polynomial expansion holds at the exceptional
+parameters as well.
 
 `Polynomial.derivative_gegenbauer_succ_eq` is the identity
 `C_{n+1}' = X C_n' + (n + 2λ) C_n`.
@@ -260,7 +262,7 @@ theorem derivative_gegenbauer (lam : R) (n : ℕ) :
       coeff_gegenbauer_eq_zero_of_forall (lam + 1) h, zero_mul, mul_zero]
 
 /-- The Euler-type identity `X C_{n+1}' = (n + 1) C_{n+1} + C_n'`. -/
-theorem X_mul_derivative_gegenbauer (lam : R) (n : ℕ) :
+theorem X_mul_derivative_gegenbauer_succ (lam : R) (n : ℕ) :
     X * derivative (gegenbauer lam (n + 1)) =
       C ((n : R) + 1) * gegenbauer lam (n + 1) + derivative (gegenbauer lam n) := by
   ext m
@@ -318,7 +320,7 @@ theorem one_sub_X_sq_mul_derivative_gegenbauer (lam : R) (n : ℕ) :
       C ((n : R) + 2 * lam) * X * gegenbauer lam n -
         C ((n : R) + 1) * gegenbauer lam (n + 1) := by
   linear_combination X * derivative_gegenbauer_succ_eq lam n -
-    X_mul_derivative_gegenbauer lam n
+    X_mul_derivative_gegenbauer_succ lam n
 
 /-- A recurrence for the higher derivatives of two consecutive Gegenbauer polynomials. -/
 theorem two_mul_iterate_derivative_gegenbauer_succ (lam : R) (n k : ℕ) :
@@ -351,8 +353,8 @@ theorem gegenbauer_add_two (lam : R) (n : ℕ) :
     C ((n : R) + 2) * gegenbauer lam (n + 2) =
       C (2 * ((n : R) + 1 + lam)) * X * gegenbauer lam (n + 1) -
         C ((n : R) + 2 * lam) * gegenbauer lam n := by
-  have h₁ := X_mul_derivative_gegenbauer lam (n + 1)
-  have h₂ := X_mul_derivative_gegenbauer lam n
+  have h₁ := X_mul_derivative_gegenbauer_succ lam (n + 1)
+  have h₂ := X_mul_derivative_gegenbauer_succ lam n
   have h₃ := derivative_gegenbauer_succ_eq lam (n + 1)
   have h₄ := derivative_gegenbauer_succ_eq lam n
   push_cast at h₁ h₃
@@ -389,7 +391,7 @@ theorem eval_one_gegenbauer (lam : R) (n : ℕ) :
     have h : (1 / ((m : ℚ) + 1)) * ((m : ℚ) + 1) = 1 := div_mul_cancel₀ _ (by positivity)
     simpa using congrArg (algebraMap ℚ R) h
   -- `(n + 2) C_{n+2}(1) = C_{n+2}'(1) - C_{n+1}'(1) = 2λ (C_{n+1}^{(λ+1)}(1) - C_n^{(λ+1)}(1))`
-  have hE := congrArg (eval 1) (X_mul_derivative_gegenbauer lam (n + 1))
+  have hE := congrArg (eval 1) (X_mul_derivative_gegenbauer_succ lam (n + 1))
   simp only [eval_mul, eval_X, one_mul, eval_add, eval_C, derivative_gegenbauer] at hE
   rw [ih (n + 1) (by omega), ih n (by omega)] at hE
   simp only [← eval_eq_smeval, Algebra.smul_def] at hE ⊢

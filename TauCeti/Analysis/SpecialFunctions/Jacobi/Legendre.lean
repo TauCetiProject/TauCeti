@@ -44,8 +44,7 @@ identity descends to `ℚ` and from there maps to every `ℚ`-algebra (`Polynomi
 * `Polynomial.aeval_one_sub_div_two_shiftedLegendre`: `P*ₙ((1 - y)/2) = Pₙ^{(0,0)}(y)`,
   at a point `y` of a field of characteristic zero.
 * `Polynomial.shiftedLegendre_succ_succ`: Bonnet's recurrence for the shifted Legendre
-  polynomials, `(n + 2) P*ₙ₊₂ = (2n + 3) (1 - 2X) P*ₙ₊₁ - (n + 1) P*ₙ`, from the three-term
-  recurrence of the Jacobi polynomials.
+  polynomials, `(n + 2) P*ₙ₊₂ = (2n + 3) (1 - 2X) P*ₙ₊₁ - (n + 1) P*ₙ`.
 * `TauCeti.legP_succ_succ`: Bonnet's recurrence for the Legendre polynomials
   `Pₙ(z) = P*ₙ((1 - z)/2)` at `z` in a field in which `2 ≠ 0`.
 * `TauCeti.eval_gegenbauer_one_div_two`: `Cₙ^{(1/2)}(z) = Pₙ(z)`, the Legendre polynomials as
