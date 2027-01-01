@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 public import TauCeti.Probability.RandomSums.MomentBound.Rademacher
-import TauCeti.Analysis.Normed.Operator.RBounded.SquareFunction
+import TauCeti.Analysis.Normed.Operator.RBounded.TupleBound
 
 /-!
 # Changing the coefficient law and the moments in a family bound

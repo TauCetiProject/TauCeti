@@ -197,7 +197,6 @@ theorem LatticePower.le_of_forall_abs_le (h : LatticePower p x y) (h' : LatticeP
 /-- The lattice `ℓᵖ` sum of a family with one member is the absolute value of this member. -/
 theorem latticePower_of_subsingleton [Subsingleton ι] (i : ι) (x : ι → E) :
     LatticePower p x |x i| := by
-  have : Fact (1 ≤ p.conjExponent) := ⟨le_self_add⟩
   refine latticePower_abs_iff.1 (latticePower_iff.2 ⟨fun b hb ↦ ?_, fun u hu ↦ ?_⟩)
   · rw [Fintype.sum_subsingleton _ i]
     exact smul_le_of_le_one_left (abs_nonneg _)

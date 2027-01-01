@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Lattice.RandomSum
-public import TauCeti.Analysis.Normed.Operator.RBounded.SquareFunction
+public import TauCeti.Analysis.Normed.Operator.RBounded.TupleBound
 
 /-!
 # Square bounds between Banach lattices
