@@ -61,7 +61,9 @@ comparison.
   spanned by its normal, which is its primitive generator
   (`TauCeti.Toric.IsDelzant.facetRayEquiv`, `TauCeti.Toric.IsDelzant.primitiveGenerator_facetRay`),
   and it lies in the normal cone at a point exactly when the facet passes through the point
-  (`TauCeti.Toric.IsDelzant.toCone_facetRay_le_normalCone_iff`).
+  (`TauCeti.Toric.IsDelzant.toCone_facetRay_le_normalCone_iff`). Equivalently, the normal of a
+  facet lies in the normal cone at a point exactly when the facet passes through the point
+  (`TauCeti.Toric.IsDelzant.apply_mem_normalCone_iff`).
 * **Translations.** Translating the polytope, which shifts the moment map by a constant, does not
   change its normal fan (`TauCeti.Toric.IsDelzant.normalFan_add`).
 
@@ -329,6 +331,21 @@ theorem normalCone_eq_normalCone_iff (hi : IsIntegralLattice i)
   rw [le_antisymm_iff, hΔ.normalCone_le_normalCone_iff hi hx hy,
     hΔ.normalCone_le_normalCone_iff hi hy hx, subset_antisymm_iff]
 
+/-- **Facet normals in normal cones.** The normal `u j` of a facet lies in the normal cone at a
+point of a Delzant polytope exactly when the facet passes through the point. -/
+theorem apply_mem_normalCone_iff (hi : IsIntegralLattice i) (hx : x ∈ facetPolyhedron i u c)
+    {j : ι} :
+    i (u j) ∈ normalCone i u c x ↔ j ∈ activeSet (facetPairing i u) c x := by
+  -- The normal cone at a point lying on the facet `j` alone is spanned by `u j`.
+  obtain ⟨y, hy, hyj⟩ := hΔ.irredundant j
+  have h : normalCone i u c y = PointedCone.hull ℝ {i (u j)} := by
+    rw [normalCone_def, hyj, image_singleton]
+  calc i (u j) ∈ normalCone i u c x ↔ normalCone i u c y ≤ normalCone i u c x := by
+        rw [h]
+        exact (Submodule.span_singleton_le_iff_mem _ _).symm
+    _ ↔ j ∈ activeSet (facetPairing i u) c x := by
+        rw [hΔ.normalCone_le_normalCone_iff hi hy hx, hyj, singleton_subset_iff]
+
 /-- **The rays of a normal cone.** The rays of the normal cone at a point of a Delzant polytope are
 indexed by the facets through the point: the ray of a facet `j` contains its normal `u j`
 (`TauCeti.Toric.IsDelzant.apply_mem_iff_toricRayEquivActiveSet`). -/
@@ -513,9 +530,7 @@ passes through the point. -/
 theorem toCone_facetRay_le_normalCone_iff (hi : IsIntegralLattice i)
     (hx : x ∈ facetPolyhedron i u c) {j : ι} :
     (hΔ.facetRay hi j).toCone.val ≤ normalCone i u c x ↔ j ∈ activeSet (facetPairing i u) c x := by
-  obtain ⟨y, hy, hyj⟩ := hΔ.irredundant j
-  rw [toCone_facetRay, ← image_singleton (f := fun j ↦ i (u j)), ← hyj, ← normalCone_def,
-    hΔ.normalCone_le_normalCone_iff hi hy hx, hyj, singleton_subset_iff]
+  rw [toCone_facetRay, Submodule.span_singleton_le_iff_mem, hΔ.apply_mem_normalCone_iff hi hx]
 
 /-! ### Translations -/
 
