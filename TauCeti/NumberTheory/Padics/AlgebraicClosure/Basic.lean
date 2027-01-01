@@ -37,6 +37,8 @@ The algebraic closure `PadicAlgCl p` of `ℚ_p` carries the spectral norm, which
   `ℚ_p` and `PadicAlgCl p`.
 * `PadicAlgCl.instIsIsometricSMul`: for every field `K` between `ℚ_p` and `PadicAlgCl p`, the
   `K`-automorphisms of `PadicAlgCl p` act by isometries.
+* `Subfield.algebraMap_mem_topologicalClosure_padicAlgCl`: the closure of a subfield of `ℚ_pᵃˡᵍ`
+  contains `ℚ_p`.
 * `TauCeti.exists_mem_norm_sub_lt_of_mem_adjoin`
 * `TauCeti.exists_algEquiv_apply_eq_of_norm_apply_eq`
 * `TauCeti.algebraMap_norm_eq_prod_embeddings_of_le_adjoin`: the norm down to `ℚ_p` of an element
@@ -60,6 +62,16 @@ theorem norm_apply {p : ℕ} [Fact p.Prime]
   exact (spectralNorm_eq_of_equiv σ x).symm
 
 end AlgEquiv
+
+/-- The closure of every subfield of `ℚ_pᵃˡᵍ` contains `ℚ_p`, since `ℚ` is dense in `ℚ_p`. -/
+theorem Subfield.algebraMap_mem_topologicalClosure_padicAlgCl {p : ℕ} [Fact p.Prime]
+    (s : Subfield (PadicAlgCl p)) (y : ℚ_[p]) :
+    algebraMap ℚ_[p] (PadicAlgCl p) y ∈ s.topologicalClosure := by
+  rw [← SetLike.mem_coe, Subfield.coe_topologicalClosure]
+  refine map_mem_closure (by fun_prop) (Padic.denseRange_ratCast p y) ?_
+  rintro _ ⟨q, rfl⟩
+  rw [SetLike.mem_coe, map_ratCast]
+  exact SubfieldClass.ratCast_mem s q
 
 namespace PadicAlgCl
 
@@ -279,10 +291,7 @@ theorem exists_mem_norm_sub_lt_of_mem_adjoin (p : ℕ) [Fact p.Prime]
       K.toSubfield.toSubring.topologicalClosure := by
     refine Subring.closure_le.2 ?_
     rintro x (⟨c, rfl⟩ | hx)
-    · refine map_mem_closure (continuous_algebraMap ℚ_[p] _)
-        ((Padic.denseRange_ratCast (p := p)).closure_range ▸ Set.mem_univ c) ?_
-      rintro _ ⟨q, rfl⟩
-      simp
+    · exact K.toSubfield.algebraMap_mem_topologicalClosure_padicAlgCl c
     · exact subset_closure hx
   obtain ⟨y₀, hy₀, h⟩ := Metric.mem_closure_iff.1 (hle hy') ε hε
   exact ⟨y₀, hy₀, by rwa [← dist_eq_norm]⟩

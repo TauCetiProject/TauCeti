@@ -8,12 +8,13 @@ module
 public import TauCeti.Analysis.AbsoluteValue.Place
 public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 public import Mathlib.FieldTheory.Galois.Basic
-public import Mathlib.NumberTheory.Padics.Complex
 public import TauCeti.RingTheory.Valuation.Center
 
+import Mathlib.NumberTheory.Padics.Complex
 import TauCeti.NumberTheory.NumberField.PlacesOver.Galois
 import TauCeti.NumberTheory.NumberField.PlacesOver.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.PlacesOver.Place
+import TauCeti.NumberTheory.Padics.AbsoluteValue
 import TauCeti.RingTheory.Valuation.CharZero
 import TauCeti.RingTheory.Valuation.InfiniteGalois
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -66,8 +67,6 @@ conjugacy of the places above a given place.
 * `AbsoluteValue.Place.exists_under_eq`, `AbsoluteValue.Place.exists_smul_eq_of_under_eq`,
   `AbsoluteValue.Place.exists_smul_eq_of_under_eq_of_surjective`: existence and conjugacy of
   places above a place.
-* `AbsoluteValue.Place.map_stabilizer_restrictNormalHom`: the decomposition group of a place of a
-  Galois extension `L / k` restricts onto that of the place below in a normal subextension `M / k`.
 
 ## Acknowledgments
 
@@ -87,15 +86,6 @@ and
 public section
 
 open scoped Pointwise
-
-/-- The norm of `PadicAlgCl p` restricts to the `p`-adic absolute value on `ℚ`. -/
-theorem PadicAlgCl.under_rat_toAbsoluteValue (p : ℕ) [Fact p.Prime] :
-    (NormedField.toAbsoluteValue (PadicAlgCl p)).under ℚ = Rat.AbsoluteValue.padic p := by
-  ext q
-  rw [AbsoluteValue.under_apply, eq_ratCast (algebraMap ℚ _),
-    ← map_ratCast (algebraMap ℚ_[p] (PadicAlgCl p)), Rat.AbsoluteValue.padic_eq_padicNorm,
-    ← Padic.eq_padicNorm q]
-  exact PadicAlgCl.norm_extends p q
 
 namespace AbsoluteValue.Place
 
@@ -126,11 +116,8 @@ private theorem valuationSubring_smul_eq {G : Type*} [Group G] [MulSemiringActio
 theorem exists_under_eq_padic [Algebra.IsAlgebraic ℚ L] (p : ℕ) [Fact p.Prime] :
     ∃ w : Place L, w.val.under ℚ = Rat.AbsoluteValue.padic p := by
   let φ : L →ₐ[ℚ] PadicAlgCl p := IsAlgClosed.lift
-  have hu := PadicAlgCl.under_rat_toAbsoluteValue p
-  let w₁ : Place (PadicAlgCl p) := ⟨NormedField.toAbsoluteValue _, hu ▸ .padic p⟩
-  refine ⟨w₁.comap (φ : L →+* PadicAlgCl p), ?_⟩
-  rw [← val_under, under_comap, val_under]
-  exact hu
+  have h := LiesOver.under_eq (NumberField.place φ.toRingHom) (Rat.AbsoluteValue.padic p)
+  exact ⟨⟨NumberField.place φ.toRingHom, h ▸ .padic p⟩, h⟩
 
 /-- **Every proper valuation subring is that of a finite place.** For `L` algebraic over `ℚ`, a
 valuation subring of `L` other than `L` is the valuation subring of a finite place of `L`. -/
@@ -258,42 +245,6 @@ theorem exists_smul_eq_of_under_eq_of_surjective [IsGalois K L] {G : Type*} [Gro
   refine ⟨g, ext fun x ↦ ?_⟩
   rw [smul_apply, smul_apply, ← map_inv, AlgEquiv.smul_def, MulSemiringAction.toAlgAut_apply,
     MulSemiringAction.toAlgEquiv_apply]
-
-variable (M : Type*) [Field M] [CharZero M] [Algebra M L] {k : Type*} [Field k] [Algebra k L]
-  [Algebra k M] [IsScalarTower k M L] [Normal k M]
-
-/-- The restriction of `σ` to a normal subextension `M / k` of `L / k` moves the restriction of a
-place `w` of `L` to the restriction of `σ • w`. -/
-@[simp]
-theorem restrictNormalHom_smul_under (σ : L ≃ₐ[k] L) (w : Place L) :
-    AlgEquiv.restrictNormalHom M σ • w.under M = (σ • w).under M :=
-  ext fun x ↦ by
-    rw [smul_apply, under_apply, under_apply, smul_apply, ← map_inv, AlgEquiv.smul_def,
-      AlgEquiv.smul_def]
-    exact congrArg w (AlgEquiv.restrictNormal_commutes σ⁻¹ M x)
-
-/-- **Decomposition groups restrict onto decomposition groups.** For a Galois extension `L / k`,
-possibly infinite, and a normal subextension `M / k`, restriction to `M` maps the decomposition
-group of a place `w` of `L` onto the decomposition group of the place of `M` below `w`. -/
-@[simp]
-theorem map_stabilizer_restrictNormalHom [IsGalois k L] (w : Place L) :
-    (MulAction.stabilizer (L ≃ₐ[k] L) w).map (AlgEquiv.restrictNormalHom M) =
-      MulAction.stabilizer (M ≃ₐ[k] M) (w.under M) := by
-  refine le_antisymm ?_ fun σ hσ ↦ ?_
-  · rintro _ ⟨σ, hσ, rfl⟩
-    rw [MulAction.mem_stabilizer_iff, restrictNormalHom_smul_under,
-      MulAction.mem_stabilizer_iff.mp hσ]
-  -- a lift `τ` of `σ` moves `w` to a place over `w.under M`, which `Gal(L/M)` moves back to `w`
-  obtain ⟨τ, rfl⟩ := AlgEquiv.restrictNormalHom_surjective (F := k) (K₁ := M) L σ
-  have : IsGalois M L := .tower_top_of_isGalois k M L
-  obtain ⟨ρ, hρ⟩ := exists_smul_eq_of_under_eq (K := M) (w := τ • w) (w' := w) <| by
-    rw [← restrictNormalHom_smul_under, MulAction.mem_stabilizer_iff.mp hσ]
-  refine ⟨ρ.restrictScalars k * τ, ?_, ?_⟩
-  · rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff, mul_smul]
-    exact hρ
-  · rw [map_mul, mul_eq_right]
-    exact AlgEquiv.ext fun x ↦ (algebraMap M L).injective <|
-      (AlgEquiv.restrictNormal_commutes (ρ.restrictScalars k) M x).trans (ρ.commutes x)
 
 end Extension
 

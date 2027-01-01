@@ -9,12 +9,10 @@ public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import TauCeti.FieldTheory.SolvablyClosed
 public import TauCeti.NumberTheory.NumberField.PlacesOver.Place
 import TauCeti.Analysis.AbsoluteValue.RamificationComparison
-import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap
+import TauCeti.NumberTheory.NumberField.PlacesOver.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.PlacesOver.PadicEmbedding
-import TauCeti.NumberTheory.NumberField.PlacesOver.ValuationSubring
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Topology
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Topology
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
@@ -82,31 +80,19 @@ theorem exists_apply_sub_algebraMap_lt {w : Place L} (hw : IsNonarchimedean w.va
     (e.comp (algebraMap Ω L)).denseRange_padicAlgCl.exists_dist_lt (e x) hε
   exact ⟨a, by rwa [he, map_sub, ← dist_eq_norm]⟩
 
-variable {K : Type*} [Field K] [Algebra K L]
-
-/-- An automorphism in the decomposition group of a finite place that fixes a solvably closed
-subfield pointwise is trivial. -/
-private theorem eq_one_of_mem_stabilizer {w : Place L} (hw : IsNonarchimedean w.val)
-    {σ : L ≃ₐ[K] L} (hσ : σ ∈ stabilizer (L ≃ₐ[K] L) w)
-    (h : ∀ a : Ω, σ (algebraMap Ω L a) = algebraMap Ω L a) : σ = 1 := by
-  have hσw (y : L) : w (σ y) = w y := by
-    conv_rhs => rw [← mem_stabilizer_iff.mp (inv_mem hσ), smul_apply, inv_inv, AlgEquiv.smul_def]
-  refine AlgEquiv.ext fun x ↦ sub_eq_zero.mp <| (map_eq_zero w).mp ?_
-  refine le_antisymm (le_of_forall_pos_lt_add fun ε hε ↦ ?_) (apply_nonneg w _)
-  obtain ⟨a, ha⟩ := exists_apply_sub_algebraMap_lt (Ω := Ω) hw x hε
-  -- `σ x - x = σ (x - a) - (x - a)`, and both terms are small
-  have hsub : σ x - x = σ (x - algebraMap Ω L a) - (x - algebraMap Ω L a) := by
-    rw [map_sub, h, sub_sub_sub_cancel_right]
-  rw [AlgEquiv.one_apply, zero_add, hsub, sub_eq_add_neg, coe_apply]
-  refine (hw _ _).trans_lt (max_lt ((hσw _).trans_lt ha) ?_)
-  rwa [AbsoluteValue.map_neg, ← coe_apply]
-
 /-- **Over a solvably closed field, decomposition groups are trivial.** If `Ω` is solvably closed
 and `L` is an extension of `Ω` algebraic over `ℚ`, then the only automorphism of `L` over `Ω` fixing
 a given finite place of `L` is the identity. -/
 theorem stabilizer_eq_bot_of_isSolvablyClosed {w : Place L} (hw : IsNonarchimedean w.val) :
-    stabilizer (L ≃ₐ[Ω] L) w = ⊥ :=
-  (Subgroup.eq_bot_iff_forall _).mpr fun σ hσ ↦ eq_one_of_mem_stabilizer (Ω := Ω) hw hσ σ.commutes
+    stabilizer (L ≃ₐ[Ω] L) w = ⊥ := by
+  obtain ⟨p, _, hp⟩ := w.isNonarchimedean_iff.mp hw
+  obtain ⟨e, he⟩ := exists_forall_apply_eq_norm_padicAlgCl hp
+  refine (Subgroup.eq_bot_iff_forall _).mpr fun σ hσ ↦ AlgEquiv.ext fun x ↦ ?_
+  rw [stabilizer_eq_decompositionSubgroup w hw,
+    valuationSubring_eq_comap_integerValuationSubring hw he] at hσ
+  -- the image of `Ω` is dense, and the decomposition group fixes its closure
+  rw [AlgEquiv.one_apply, e.apply_eq_self_of_mem_decompositionSubgroup_of_mem_closure hσ
+    ((e.comp (algebraMap Ω L)).denseRange_padicAlgCl (e x))]
 
 end Dense
 
@@ -116,37 +102,20 @@ variable (K Ω : Type*) {L : Type*} [Field K] [Field Ω] [CharZero Ω] [IsSolvab
   [CharZero L] [Algebra.IsAlgebraic ℚ L] [Algebra K Ω] [Algebra K L] [Algebra Ω L]
   [IsScalarTower K Ω L] [IsGalois K L] [Normal K Ω]
 
-omit [Algebra.IsAlgebraic ℚ L] in
-/-- The decomposition group of a finite place of a Galois extension is compact. -/
-private theorem compactSpace_stabilizer {w : Place L} (hw : IsNonarchimedean w.val) :
-    CompactSpace (stabilizer (L ≃ₐ[K] L) w) := by
-  rw [stabilizer_eq_decompositionSubgroup w hw]
-  infer_instance
-
-omit [IsSolvablyClosed Ω] [Algebra.IsAlgebraic ℚ L] in
-/-- Restriction to `Ω`, as a homomorphism from the decomposition group of `w` to that of the place
-of `Ω` below `w`. -/
-private noncomputable def stabilizerRestrictHom (w : Place L) :
-    stabilizer (L ≃ₐ[K] L) w →* stabilizer (Ω ≃ₐ[K] Ω) (w.under Ω) :=
-  ((AlgEquiv.restrictNormalHom Ω).comp (stabilizer (L ≃ₐ[K] L) w).subtype).codRestrict _ fun σ ↦
-    map_stabilizer_restrictNormalHom (k := K) Ω w ▸ Subgroup.mem_map_of_mem _ σ.property
-
-omit [IsSolvablyClosed Ω] [Algebra.IsAlgebraic ℚ L] in
-private theorem continuous_stabilizerRestrictHom (w : Place L) :
-    Continuous (stabilizerRestrictHom K Ω w) := by
-  have hcont : Continuous (AlgEquiv.restrictNormalHom Ω : (L ≃ₐ[K] L) →* (Ω ≃ₐ[K] Ω)) :=
-    AlgHom.restrictNormalHom_toAlgHom (F := K) (M := Ω) (K := L) ▸
-      (IsScalarTower.toAlgHom K Ω L).continuous_restrictNormalHom
-  exact (hcont.comp continuous_subtypeVal).subtype_mk _
-
 private theorem bijective_stabilizerRestrictHom {w : Place L} (hw : IsNonarchimedean w.val) :
-    Function.Bijective (stabilizerRestrictHom K Ω w) := by
-  refine ⟨(injective_iff_map_eq_one _).mpr fun σ hσ ↦ Subtype.ext <|
-    eq_one_of_mem_stabilizer (Ω := Ω) hw σ.property fun a ↦ ?_, fun σ ↦ ?_⟩
-  · rw [← AlgEquiv.restrictNormal_commutes]
-    exact congrArg (algebraMap Ω L) (DFunLike.congr_fun (congrArg Subtype.val hσ) a)
-  · obtain ⟨τ, hτ, h⟩ := (map_stabilizer_restrictNormalHom (k := K) Ω w).ge σ.property
-    exact ⟨⟨τ, hτ⟩, Subtype.ext h⟩
+    Function.Bijective (stabilizerRestrictHom (k := K) Ω w) := by
+  refine ⟨(injective_iff_map_eq_one _).mpr fun σ hσ ↦ Subtype.ext ?_,
+    surjective_stabilizerRestrictHom Ω w⟩
+  -- an automorphism with trivial restriction to `Ω` is an automorphism `τ` over `Ω`
+  have hker : (σ : L ≃ₐ[K] L) ∈ (AlgEquiv.restrictNormalHom (F := K) (K₁ := L) Ω).ker := by
+    rw [MonoidHom.mem_ker, ← coe_stabilizerRestrictHom_apply, hσ, OneMemClass.coe_one]
+  rw [← AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom] at hker
+  obtain ⟨τ, hτ⟩ := hker
+  have hτw : τ ∈ stabilizer (L ≃ₐ[Ω] L) w := by
+    rw [mem_stabilizer_iff, ← restrictScalars_smul (k := K), ← AlgEquiv.restrictScalarsHom_apply,
+      hτ, mem_stabilizer_iff.mp σ.property]
+  rw [stabilizer_eq_bot_of_isSolvablyClosed hw, Subgroup.mem_bot] at hτw
+  rw [← hτ, hτw, map_one, OneMemClass.coe_one]
 
 /-- **Restriction to a solvably closed subextension is an isomorphism on decomposition groups.** Let
 `L / K` be a Galois extension algebraic over `ℚ`, for instance an algebraic closure of `K`, and `Ω`
@@ -155,9 +124,8 @@ to `Ω` is an isomorphism of topological groups from the decomposition group of 
 onto the decomposition group of `w.under Ω` in `Gal(Ω/K)`. -/
 noncomputable def stabilizerRestrictEquiv (w : Place L) (hw : IsNonarchimedean w.val) :
     stabilizer (L ≃ₐ[K] L) w ≃ₜ* stabilizer (Ω ≃ₐ[K] Ω) (w.under Ω) :=
-  have := compactSpace_stabilizer K hw
   have : T2Space (Ω ≃ₐ[K] Ω) := krullTopology_t2
-  .ofBijectiveOfCompact (stabilizerRestrictHom K Ω w) (continuous_stabilizerRestrictHom K Ω w)
+  .ofBijectiveOfCompact (stabilizerRestrictHom Ω w) (continuous_stabilizerRestrictHom Ω w)
     (bijective_stabilizerRestrictHom K Ω hw)
 
 /-- `stabilizerRestrictEquiv` is restriction of automorphisms. -/
@@ -165,10 +133,18 @@ noncomputable def stabilizerRestrictEquiv (w : Place L) (hw : IsNonarchimedean w
 theorem coe_stabilizerRestrictEquiv_apply (w : Place L) (hw : IsNonarchimedean w.val)
     (σ : stabilizer (L ≃ₐ[K] L) w) :
     (stabilizerRestrictEquiv K Ω w hw σ : Ω ≃ₐ[K] Ω) =
-      AlgEquiv.restrictNormalHom Ω (σ : L ≃ₐ[K] L) :=
-  -- the bijection of `ContinuousMulEquiv.ofBijectiveOfCompact` is the given homomorphism
-  have := compactSpace_stabilizer K hw
-  congrArg Subtype.val (congrFun (ContinuousMulEquiv.coe_ofBijectiveOfCompact _ _ _) σ)
+      AlgEquiv.restrictNormalHom Ω (σ : L ≃ₐ[K] L) := by
+  rw [stabilizerRestrictEquiv, ContinuousMulEquiv.coe_ofBijectiveOfCompact,
+    coe_stabilizerRestrictHom_apply]
+
+/-- The inverse of `stabilizerRestrictEquiv` lifts automorphisms: the restriction to `Ω` of the lift
+of `τ` is `τ`. -/
+@[simp]
+theorem restrictNormalHom_stabilizerRestrictEquiv_symm_apply (w : Place L)
+    (hw : IsNonarchimedean w.val) (τ : stabilizer (Ω ≃ₐ[K] Ω) (w.under Ω)) :
+    AlgEquiv.restrictNormalHom Ω ((stabilizerRestrictEquiv K Ω w hw).symm τ : L ≃ₐ[K] L) =
+      (τ : Ω ≃ₐ[K] Ω) := by
+  rw [← coe_stabilizerRestrictEquiv_apply K Ω w hw, ContinuousMulEquiv.apply_symm_apply]
 
 end Restrict
 
@@ -200,16 +176,12 @@ theorem exists_absoluteGaloisGroup_continuousMulEquiv_stabilizer {w : Place Ω}
     refine FinitePlace.mk_eq_iff.mp (FinitePlace.toPlace_injective (Eq.trans ?_ hv))
     refine Place.ext fun x ↦ ?_
     rw [under_apply, he, coe_apply, FinitePlace.val_toPlace,
-      ← RingHom.place_eq_relativeAbsValue_padicPrime]
-    rfl
+      ← RingHom.place_eq_relativeAbsValue_padicPrime, place_apply, RingHom.comp_apply]
   -- the decomposition group of `w` is that of the valuation subring induced by `e`
   have hstab : ((PadicAlgCl.integerValuationSubring p).comap e).decompositionSubgroup K =
       stabilizer (Ω ≃ₐ[K] Ω) w := by
-    rw [stabilizer_eq_decompositionSubgroup w hw]
-    congr 1
-    ext x
-    rw [ValuationSubring.mem_comap, PadicAlgCl.mem_integerValuationSubring,
-      mem_valuationSubring_iff, ← coe_apply, he]
+    rw [stabilizer_eq_decompositionSubgroup w hw,
+      valuationSubring_eq_comap_integerValuationSubring hw he]
   rw [← hstab]
   exact ⟨toAlgebraicClosureAdicCompletion K e, absoluteGaloisGroupEquivDecompositionSubgroup K e,
     toAlgebraicClosureAdicCompletion_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e⟩

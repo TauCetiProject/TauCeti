@@ -25,8 +25,6 @@ field containing `ℚ_p`, and the Galois groups of the finite extensions of `ℚ
 
 * `PadicAlgCl.denselyNormedField`: the algebraic closure is densely normed.
 * `AlgEquiv.continuous_padicAlgCl`: an automorphism of `ℚ_pᵃˡᵍ` over `ℚ_p` is continuous.
-* `Subfield.algebraMap_mem_topologicalClosure_padicAlgCl`: the closure of a subfield of `ℚ_pᵃˡᵍ`
-  contains `ℚ_p`.
 * `RingHom.denseRange_padicAlgCl`: an embedding of a solvably closed field in `ℚ_pᵃˡᵍ` has dense
   image.
 
@@ -51,14 +49,6 @@ variable {p : ℕ} [Fact p.Prime]
 theorem AlgEquiv.continuous_padicAlgCl (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
     Continuous g :=
   (AddMonoidHomClass.isometry_of_norm g (AlgEquiv.norm_apply g)).continuous
-
-/-- The closure of every subfield of `ℚ_pᵃˡᵍ` contains `ℚ_p`, since `ℚ` is dense in `ℚ_p`. -/
-theorem Subfield.algebraMap_mem_topologicalClosure_padicAlgCl (s : Subfield (PadicAlgCl p))
-    (y : ℚ_[p]) : algebraMap ℚ_[p] (PadicAlgCl p) y ∈ s.topologicalClosure :=
-  map_mem_closure (by fun_prop) (Padic.denseRange_ratCast p y) <| by
-    rintro _ ⟨q, rfl⟩
-    rw [SetLike.mem_coe, map_ratCast]
-    exact SubfieldClass.ratCast_mem s q
 
 /-- **An embedding of a solvably closed field in `ℚ_pᵃˡᵍ` has dense image.** In particular this
 holds for an algebraically closed field. -/

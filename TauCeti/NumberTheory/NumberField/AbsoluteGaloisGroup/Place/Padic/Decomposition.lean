@@ -56,8 +56,9 @@ completion, compatibly with `e`.
   decomposition group fixes every point whose image lies in the closure of `e(K)`.
 * `TauCeti.PadicAlgCl.range_restrictFixingSubgroup`: restriction is onto the decomposition group.
 * `TauCeti.PadicAlgCl.decompositionSubgroupEquiv_apply_apply`: `j(g)(e x) = e(g x)`.
-* `TauCeti.PadicAlgCl.isOpenEmbedding_decompositionSubgroupEquiv`: for a number field `K`, `j` is
-  an open embedding into `Gal(ℚ_pᵃˡᵍ/ℚ_p)`.
+* `TauCeti.PadicAlgCl.isOpenEmbedding_decompositionSubgroupEquiv`: if `ℚ_p(e(K))` is finite over
+  `ℚ_p`, for instance for a number field `K`, then `j` is an open embedding into
+  `Gal(ℚ_pᵃˡᵍ/ℚ_p)`.
 * `TauCeti.PadicAlgCl.mem_fixingSubgroup_adjoin_range_iff` and
   `TauCeti.PadicAlgCl.mem_fixingSubgroup_adjoin_range_iff_of_denseRange`: the image of `j` consists
   of the automorphisms fixing `e(K)` pointwise, equivalently the image of any continuous map from a
@@ -287,9 +288,10 @@ instance finiteDimensional_adjoin_range [NumberField K] (e : Ω →+* PadicAlgCl
     FiniteDimensional ℚ_[p] (adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω))) :=
   (e.comp (algebraMap K Ω)).finiteDimensional_intermediateFieldAdjoin_range
 
-/-- For a number field `K`, the decomposition group of the place induced by `e` embeds in
-`Gal(ℚ_pᵃˡᵍ/ℚ_p)` as an open subgroup. -/
-theorem isOpenEmbedding_decompositionSubgroupEquiv [NumberField K] (e : Ω →+* PadicAlgCl p) :
+/-- If `ℚ_p(e(K))` is finite over `ℚ_p`, for instance if `K` is a number field, then the
+decomposition group of the place induced by `e` embeds in `Gal(ℚ_pᵃˡᵍ/ℚ_p)` as an open subgroup. -/
+theorem isOpenEmbedding_decompositionSubgroupEquiv (e : Ω →+* PadicAlgCl p)
+    [FiniteDimensional ℚ_[p] (adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω)))] :
     IsOpenEmbedding fun g ↦
       (decompositionSubgroupEquiv K e g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :=
   (fixingSubgroup_isOpen _).isOpenEmbedding_subtypeVal.comp

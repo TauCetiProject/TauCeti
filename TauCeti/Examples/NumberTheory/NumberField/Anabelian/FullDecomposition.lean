@@ -7,16 +7,15 @@ module
 
 public import TauCeti.FieldTheory.SolvableClosure
 public import TauCeti.NumberTheory.NumberField.Anabelian.FullDecomposition
-import TauCeti.Examples.FieldTheory.SolvableClosure
-import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # Decomposition groups in the maximal solvable extension of `ℚ`
 
 Let `ℚ^sol` be the maximal solvable extension of `ℚ` in `ℚ^alg`. Its Galois group over `ℚ` is a
-proper quotient of the absolute Galois group of `ℚ`, because the roots of `X⁵ - X - 1` are not in
-`ℚ^sol`. Nevertheless the decomposition group of each finite place of `ℚ^sol` is the full absolute
-Galois group of the completion of `ℚ`.
+proper quotient of the absolute Galois group of `ℚ`
+(`TauCeti.not_injective_restrictNormalHom_solvableClosure_rat`), because the roots of `X⁵ - X - 1`
+are not in `ℚ^sol`. Nevertheless the decomposition group of each finite place of `ℚ^sol` is the full
+absolute Galois group of the completion of `ℚ`.
 -/
 
 public section
@@ -24,14 +23,6 @@ public section
 open AbsoluteValue MulAction NumberField
 
 namespace TauCeti
-
-/-- The absolute Galois group of `ℚ` has a nontrivial element that acts trivially on the maximal
-solvable extension of `ℚ`. -/
-theorem not_injective_restrictNormalHom_solvableClosure_rat :
-    ¬ Function.Injective (AlgEquiv.restrictNormalHom (solvableClosure ℚ (AlgebraicClosure ℚ)) :
-      (AlgebraicClosure ℚ ≃ₐ[ℚ] AlgebraicClosure ℚ) →* _) := fun h ↦ by
-  rw [← MonoidHom.ker_eq_bot_iff, IntermediateField.restrictNormalHom_ker] at h
-  exact solvableClosure_rat_ne_top (IntermediateField.fixingSubgroup_eq_bot_iff.mp h)
 
 /-- The decomposition group of a finite place `w` of the maximal solvable extension of `ℚ` is the
 absolute Galois group of the completion of `ℚ` at the place below `w`. -/

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.FixingSubgroupModel
-public import TauCeti.FieldTheory.SolvablyClosed
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.GeometricArtinMap
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Decomposition
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
@@ -17,6 +16,7 @@ import TauCeti.NumberTheory.LocalField.PowerSubgroup.Continuous
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Frobenius
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Topology
 
 /-!
 # The local Artin map at a place of a solvably closed extension
@@ -425,16 +425,14 @@ theorem denseRange_geometricArtinMapAt : DenseRange (geometricArtinMapAt K e) :=
   let j := (absoluteGaloisGroupEquivDecompositionSubgroup K e).topologicalAbelianizationCongr
   j.surjective.denseRange.comp (ClassFieldTheory.denseRange_geometricArtinMap Kᵥ) j.continuous
 
-/-- **Automatic continuity at a place.** Every group homomorphism `K_vˣ →* D_A^ab` is continuous.
--/
+omit [IsSolvablyClosed Ω] in
+/-- **Automatic continuity at a place.** Every group homomorphism `K_vˣ →* D_A^ab` is continuous,
+for any normal extension `Ω` of `K`, solvably closed or not. -/
 theorem _root_.MonoidHom.continuous_topologicalAbelianization_decompositionSubgroup
     (f : (Kᵥ)ˣ →* TopologicalAbelianization
       (((integerValuationSubring p).comap e).decompositionSubgroup K)) :
-    Continuous f := by
-  -- transport to `G_{K_v}^ab`, the abelianization of a profinite group
-  let j := (absoluteGaloisGroupEquivDecompositionSubgroup K e).topologicalAbelianizationCongr
-  exact j.symm.toHomeomorph.comp_continuous_iff.mp
-    (j.symm.toMulEquiv.toMonoidHom.comp f).continuous_of_isNonarchimedeanLocalField
+    Continuous f :=
+  f.continuous_of_isNonarchimedeanLocalField
 
 open _root_.ValuativeRel in
 /-- **Uniformizers go to inverse Frobenius elements.** For a uniformizer `π` of `K_v`, `Art_A(π)`

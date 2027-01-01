@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Padics.Complex
 public import TauCeti.Analysis.AbsoluteValue.Place
+public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
+public import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
 import TauCeti.NumberTheory.NumberField.PlacesOver.ValuationSubring
 
 /-!
@@ -20,6 +22,8 @@ about a subfield of `ℚ_pᵃˡᵍ`.
 
 ## Main results
 
+* `AbsoluteValue.valuationSubring_eq_comap_integerValuationSubring`: the valuation subring of
+  `x ↦ ‖e x‖` is the preimage of the ring of integers of `ℚ_pᵃˡᵍ`.
 * `AbsoluteValue.Place.exists_forall_apply_eq_norm_padicAlgCl`: every finite place of `L` over `p`
   is given by an embedding in `ℚ_pᵃˡᵍ`.
 
@@ -30,7 +34,19 @@ about a subfield of `ℚ_pᵃˡᵍ`.
 
 public section
 
-namespace AbsoluteValue.Place
+namespace AbsoluteValue
+
+/-- The valuation subring of a nonarchimedean absolute value `x ↦ ‖e x‖`, for an embedding `e` in
+`ℚ_pᵃˡᵍ`, is the preimage under `e` of the ring of integers of `ℚ_pᵃˡᵍ`. -/
+theorem valuationSubring_eq_comap_integerValuationSubring {L : Type*} [Field L] {p : ℕ}
+    [Fact p.Prime] {w : AbsoluteValue L ℝ} (hw : IsNonarchimedean w) {e : L →+* PadicAlgCl p}
+    (he : ∀ x, w x = ‖e x‖) :
+    w.valuationSubring hw = (PadicAlgCl.integerValuationSubring p).comap e := by
+  ext x
+  rw [ValuationSubring.mem_comap, PadicAlgCl.mem_integerValuationSubring,
+    mem_valuationSubring_iff, he]
+
+namespace Place
 
 variable {L : Type*} [Field L] [CharZero L] [Algebra.IsAlgebraic ℚ L] {p : ℕ} [Fact p.Prime]
 
@@ -40,27 +56,22 @@ of `ℚ` that restricts to the `p`-adic absolute value on `ℚ` is `x ↦ ‖e x
 theorem exists_forall_apply_eq_norm_padicAlgCl {w : Place L}
     (hw : w.val.under ℚ = Rat.AbsoluteValue.padic p) :
     ∃ e : L →+* PadicAlgCl p, ∀ x, w x = ‖e x‖ := by
-  -- extend `w` to an algebraic closure `M` of `L`, which is Galois over `ℚ`
-  let M := AlgebraicClosure L
-  have : Algebra.IsAlgebraic ℚ M := .trans ℚ L M
-  have : IsAlgClosure ℚ M := ⟨inferInstance, inferInstance⟩
-  have : IsGalois ℚ M := IsAlgClosure.isGalois ℚ M
-  obtain ⟨u, rfl⟩ := w.exists_under_eq (L := M)
-  -- compare it with the place of `M` given by some embedding in `PadicAlgCl p`
-  let φ : M →ₐ[ℚ] PadicAlgCl p := IsAlgClosed.lift
-  have hφ : ((NormedField.toAbsoluteValue (PadicAlgCl p)).comp φ.toRingHom.injective).under ℚ =
-      Rat.AbsoluteValue.padic p :=
-    (AbsoluteValue.under_rat_comp _ _).trans (PadicAlgCl.under_rat_toAbsoluteValue p)
-  let u₀ : Place M := ⟨(NormedField.toAbsoluteValue (PadicAlgCl p)).comp φ.toRingHom.injective,
-    hφ ▸ Rat.AbsoluteValue.IsStandard.padic p⟩
-  obtain ⟨σ, hσ⟩ := exists_smul_eq_of_under_eq (K := ℚ) (w := u₀) (w' := u) <| by
-    rw [val_under, AbsoluteValue.under_under] at hw
-    refine val_injective ?_
-    rw [val_under, val_under, hw]
-    exact hφ
-  refine ⟨(φ : M →+* PadicAlgCl p).comp ((σ⁻¹ : M ≃ₐ[ℚ] M) : M →+* M) |>.comp (algebraMap L M),
-    fun x ↦ ?_⟩
-  rw [under_apply, ← hσ]
-  rfl
+  have hwn : IsNonarchimedean w.val := w.isNonarchimedean_iff.mpr ⟨p, inferInstance, hw⟩
+  -- the valuation subring of `w` is induced by an embedding `e`
+  have hp : (w.val.valuationSubring hwn).valuation (p : L) < 1 := by
+    rw [← ValuationSubring.mem_nonunits_iff, mem_nonunits_valuationSubring_iff]
+    exact apply_natCast_lt_one_of_under_eq_padic hw
+  obtain ⟨v, hv, hpv⟩ := ValuationSubring.exists_liesOver_of_valuation_natCast_lt_one (K := ℚ) _
+    (Fact.out : p.Prime).ne_zero hp
+  obtain ⟨e, he⟩ := hv.exists_comap_integerValuationSubring_eq p hpv
+  -- so `w` is the place given by `e`, since both are normalised on `ℚ`
+  have hu := LiesOver.under_eq (NumberField.place e) (Rat.AbsoluteValue.padic p)
+  let u : Place L := ⟨NumberField.place e, hu ▸ .padic p⟩
+  have hun : IsNonarchimedean u.val := u.isNonarchimedean_iff.mpr ⟨p, inferInstance, hu⟩
+  obtain rfl : w = u := eq_of_valuationSubring_eq hwn hun <| by
+    rw [← he, valuationSubring_eq_comap_integerValuationSubring hun (NumberField.place_apply e)]
+  exact ⟨e, NumberField.place_apply e⟩
 
-end AbsoluteValue.Place
+end Place
+
+end AbsoluteValue
