@@ -38,10 +38,9 @@ vectors of all weights congruent to `n` modulo `p`.
 * `BialgHom.cocharacterTangent_injective`: in characteristic zero, `y` is determined by the
   derivative of `λ_y`, if `D(X)` is a closed subgroup.
 * `BialgHom.lie_cocharacterTangent_cocharacterTangent`: these derivatives commute.
-* `BialgHom.span_range_cocharacterTangent`: these derivatives span the image of the differential of
-  `π`, if `X` is finitely generated and free. `BialgHom.range_tangentVector_eq_span` is the same
-  statement in the dual of the cotangent space.
-* `BialgHom.iSup_eigenspace_cocharacterTangent`: on a representation, the eigenspaces of the
+* `BialgHom.range_derivationComp_eq_span`: these derivatives span the image of the differential of
+  `π`, if `X` is finitely generated and free.
+* `BialgHom.iSup_eigenspace_cocharacterTangent_eq_top`: on a representation, the eigenspaces of the
   derivative of `λ_y` at the integers span.
 * `BialgHom.cocharacterWeightSpace_eq_eigenspace_cocharacterTangent`: over a domain of
   characteristic zero, these eigenspaces are the weight spaces of `λ_y`.
@@ -88,18 +87,17 @@ theorem cocharacterTangent_eq_derivationComp (y : Dual ℤ X) :
   ext x
   rw [DiagonalizableGroup.tangentLinearEquiv_apply, algEquivSelf_derivationComp_apply,
     coe_toAlgHom, cocharacter_id_single, ← LaurentPolynomial.T,
-    MultiplicativeGroup.tangentLinearEquiv_symm_apply_T, zsmul_one,
-    AddMonoidHom.coe_toMultiplicative, Function.comp_apply, Function.comp_apply, toAdd_ofAdd,
-    toAdd_ofAdd, LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply, Algebra.linearMap_apply,
-    eq_intCast]
+    MultiplicativeGroup.tangentLinearEquiv_symm_apply_T]
+  simp
 
 /-- In characteristic zero, a cocharacter through a closed subgroup `D(X)` is determined by its
 derivative. -/
 theorem cocharacterTangent_injective [CharZero R] (hπ : Function.Surjective π) :
     Function.Injective (cocharacterTangent π) := fun y y' h ↦ by
   rw [cocharacterTangent_apply, cocharacterTangent_apply, EmbeddingLike.apply_eq_iff_eq] at h
-  exact LinearMap.ext fun x ↦ Int.cast_injective (α := R)
-    (LinearMap.congr_fun (tangentVector_injective π hπ h) x)
+  refine LinearMap.ext fun x ↦ Int.cast_injective (α := R) ?_
+  simpa only [LinearMap.comp_apply, Algebra.linearMap_apply, eq_intCast] using
+    LinearMap.congr_fun (tangentVector_injective π hπ h) x
 
 /-- The derivatives of cocharacters through `D(X)` commute, since `D(X)` is commutative. -/
 @[simp]
@@ -108,32 +106,16 @@ theorem lie_cocharacterTangent_cocharacterTangent (y y' : Dual ℤ X) :
   rw [cocharacterTangent_apply, cocharacterTangent_apply, ← Derivation.cotangentLinearEquiv_bracket,
     lie_tangentVector_tangentVector, map_zero]
 
-/-- The image of the differential of `π : D(X) → G`, in the dual of the cotangent space, is spanned
-by the derivatives of the cocharacters, if `X` is a finitely generated free group. This holds in
-every characteristic. -/
-theorem range_tangentVector_eq_span [Module.Free ℤ X] [Module.Finite ℤ X] :
-    LinearMap.range (tangentVector π) = Submodule.span R
-      (Set.range fun y : Dual ℤ X ↦ tangentVector π (Algebra.linearMap ℤ R ∘ₗ y)) := by
-  refine le_antisymm ?_ (Submodule.span_le.mpr (by rintro _ ⟨y, rfl⟩; exact ⟨_, rfl⟩))
-  rintro _ ⟨c, rfl⟩
-  let b := Free.chooseBasis ℤ X
-  have hc : c = ∑ i, c (b i) • (Algebra.linearMap ℤ R ∘ₗ b.coord i) := b.ext fun j ↦ by
-    simp [Finsupp.single_apply, apply_ite]
-  rw [hc, map_sum]
-  exact Submodule.sum_mem _ fun i _ ↦ by
-    rw [map_smul]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨b.coord i, rfl⟩)
-
 /-- The derivatives of the cocharacters through `D(X)` span the image of the differential of
 `π : D(X) → G`, if `X` is a finitely generated free group. This holds in every characteristic. -/
-theorem span_range_cocharacterTangent [Module.Free ℤ X] [Module.Finite ℤ X] :
-    Submodule.span R (Set.range (cocharacterTangent π)) =
-      LinearMap.range (derivationComp (B := R) π) := by
+theorem range_derivationComp_eq_span [Module.Free ℤ X] [Module.Finite ℤ X] :
+    LinearMap.range (derivationComp (B := R) π) =
+      Submodule.span R (Set.range (cocharacterTangent π)) := by
   have h := congrArg (Submodule.map (Derivation.cotangentLinearEquiv (R := R) (A := H)
     (B := R)).toLinearMap) (range_tangentVector_eq_span π)
   rw [Submodule.map_span, ← Set.range_comp] at h
-  refine (congrArg (fun f ↦ Submodule.span R (Set.range f))
-    (funext (cocharacterTangent_apply π))).trans (h.symm.trans (Submodule.ext fun d ↦ ?_))
+  refine (h.symm.trans (Submodule.ext fun d ↦ ?_)).symm.trans
+    (congrArg (fun f ↦ Submodule.span R (Set.range f)) (funext (cocharacterTangent_apply π)).symm)
   simp only [Submodule.mem_map, LinearMap.mem_range, exists_exists_eq_and,
     LinearEquiv.coe_toLinearMap, cotangentLinearEquiv_tangentVector]
   rw [← (DiagonalizableGroup.tangentLinearEquiv R X R).symm.surjective.exists
@@ -153,7 +135,7 @@ theorem cocharacterWeightSpace_eq_eigenspace_cocharacterTangent [IsDomain R] [Ch
 
 /-- On every representation, the eigenspaces of the derivative of a cocharacter at the integers
 span. -/
-theorem iSup_eigenspace_cocharacterTangent (y : Dual ℤ X) :
+theorem iSup_eigenspace_cocharacterTangent_eq_top (y : Dual ℤ X) :
     ⨆ n : ℤ, (Comodule.differential (R := R) (H := H) (M := V)
       (cocharacterTangent π y)).eigenspace (n : R) = ⊤ := by
   classical

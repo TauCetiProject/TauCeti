@@ -56,27 +56,32 @@ theorem isCocharacterLattice_cocharacterTangent
   let d : Dual ℤ X →+ Dual k (Bialgebra.CotangentSpace k H) :=
     (BialgHom.tangentVector π).toAddMonoidHom.comp
       (LinearMap.compRight ℤ (Algebra.linearMap ℤ k)).toAddMonoidHom
+  have hd_apply (y) : d y = BialgHom.tangentVector π (Algebra.linearMap ℤ k ∘ₗ y) := rfl
   let W (x : X) := Derivation.adjointWeightSpace π (Multiplicative.ofAdd x)
   -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
   let _ : DecidableEq (Multiplicative X) := Classical.decEq _
   have htop : ⨆ x, W x = ⊤ := (Derivation.isInternal_adjointWeightSpace π).submodule_iSup_eq_top
   have hW (x : X) : W x ≤ ⨅ y, (ad k _ (d y)).eigenspace ((y x : ℤ) : k) :=
-    le_iInf fun y v hv ↦ End.mem_eigenspace_iff.mpr (BialgHom.lie_tangentVector π _ hv)
+    le_iInf fun y v hv ↦ End.mem_eigenspace_iff.mpr <| by
+      rw [ad_apply, hd_apply, BialgHom.lie_tangentVector π _ hv, LinearMap.comp_apply,
+        Algebra.linearMap_apply, eq_intCast]
   have hinj : Function.Injective fun (x : X) (y : Dual ℤ X) ↦ ((y x : ℤ) : k) := fun x x' h ↦
     (Module.forall_dual_apply_eq_zero_iff ℤ (x - x')).mp (fun y ↦ by
       simpa [sub_eq_zero] using congrFun h y) |> sub_eq_zero.mp
-  have hspan : LinearMap.range (BialgHom.tangentVector π) ≤ Submodule.span k (Set.range d) :=
-    π.range_tangentVector_eq_span.le
+  have hspan : LinearMap.range (BialgHom.tangentVector π) ≤ Submodule.span k (Set.range d) := by
+    simpa only [← hd_apply] using π.range_tangentVector_eq_span.le
   suffices hd : IsCocharacterLattice k d by
     convert hd.map Derivation.cotangentDualLieEquiv
-    exact AddMonoidHom.ext fun y ↦ (BialgHom.cocharacterTangent_apply π y).trans
-      (Derivation.cotangentDualLieEquiv_apply _).symm
+    refine AddMonoidHom.ext fun y ↦ (BialgHom.cocharacterTangent_apply π y).trans ?_
+    rw [← hd_apply]
+    exact (Derivation.cotangentDualLieEquiv_apply _).symm
   exact {
     injective := fun y y' h ↦ BialgHom.cocharacterTangent_injective π T.surjective <| by
-      rw [BialgHom.cocharacterTangent_apply, BialgHom.cocharacterTangent_apply]
-      exact congrArg _ h
-    lie_eq_zero := fun y y' ↦ BialgHom.lie_tangentVector_tangentVector π _ _
-    iSup_eigenspace_ad := fun y ↦ top_le_iff.mp <| htop ▸ iSup_le fun x ↦
+      rw [BialgHom.cocharacterTangent_apply, BialgHom.cocharacterTangent_apply, ← hd_apply, h,
+        hd_apply]
+    lie_eq_zero := fun y y' ↦ by
+      rw [hd_apply, hd_apply, BialgHom.lie_tangentVector_tangentVector]
+    iSup_eigenspace_ad_eq_top := fun y ↦ top_le_iff.mp <| htop ▸ iSup_le fun x ↦
       (hW x).trans ((iInf_le _ y).trans (le_iSup (fun n : ℤ ↦ (ad k _ (d y)).eigenspace (n : k)) _))
     mem_span_range := fun {x} hx ↦ by
       have h0 := iInf_eigenspace_eq_of_iSup_eq_top (fun y ↦ ad k _ (d y)) hW htop hinj 0

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Subalgebra
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import TauCeti.LinearAlgebra.FiniteDimensional.Stabilizer
 
 /-!
 # Lie subalgebras under equivalences and automorphisms
@@ -17,10 +19,10 @@ corresponding restriction of the inverse equivalence.
 
 An automorphism `σ` of a Lie algebra `L` *normalises* a Lie subalgebra `H` when `H.map σ = H`.
 The file gives criteria for this: an involutive automorphism mapping `H` into itself, or one acting
-by `-1` on `H`, normalises it.
+by `-1` on `H`, normalises it. Over a field, any automorphism mapping a finite-dimensional `H` into
+itself does.
 
-Nothing here involves weights, nilpotence, or any hypothesis on the base ring beyond
-commutativity. What a normalising automorphism does to the root spaces of `H` is in
+Nothing here involves weights or nilpotence. What a normalising automorphism does to the root spaces of `H` is in
 `TauCeti/Algebra/Lie/Weights/Automorphism.lean`.
 
 ## Main results
@@ -35,6 +37,8 @@ commutativity. What a normalising automorphism does to the root spaces of `H` is
   itself normalises it.
 * `LieSubalgebra.map_eq_self_of_forall_mem_apply_eq_neg`: an automorphism acting by `-1` on a
   subalgebra normalises it.
+* `LieSubalgebra.map_eq_self_of_forall_mem`: an automorphism mapping a finite-dimensional subalgebra
+  over a field into itself normalises it.
 -/
 
 public section
@@ -94,6 +98,14 @@ theorem map_eq_self_of_forall_mem_apply_eq_neg (hneg : ∀ y ∈ H, σ y = -y) :
   map_eq_of_mem σ (fun y hy ↦ hneg y hy ▸ neg_mem hy) fun y hy ↦ by
     rw [σ.symm_apply_eq.mpr (by rw [hneg (-y) (neg_mem hy), neg_neg])]
     exact neg_mem hy
+
+/-- An automorphism that maps a finite-dimensional Lie subalgebra over a field into itself
+normalises it. -/
+theorem map_eq_self_of_forall_mem {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+    (σ : L ≃ₗ⁅K⁆ L) {H : LieSubalgebra K L} [FiniteDimensional K H] (h_mem : ∀ x ∈ H, σ x ∈ H) :
+    H.map (σ : L →ₗ⁅K⁆ L) = H :=
+  toSubmodule_injective
+    (σ.toLinearEquiv.map_eq_self_of_map_le (Submodule.map_le_iff_le_comap.mpr h_mem))
 
 end LieSubalgebra
 

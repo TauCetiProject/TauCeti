@@ -561,12 +561,13 @@ theorem lie_eq_zero_of_forall_ker_toEnd_e_inf_eigenspace (t : IsSl2TripleOrZero 
 
 /-! ### Traces of the neutral element on subspaces -/
 
-/-- Let `W` be a subspace stable under `e`. The injective map `eⁿ : M_(-n) → M_n` embeds the part of
-`W` of weight `-n` in that of weight `n`. -/
+/-- Let `W` be a subspace stable under `e`. Then the part of `W` of weight `-n` has dimension at most
+that of the part of weight `n`. -/
 theorem finrank_inf_eigenspace_neg_le (t : IsSl2TripleOrZero h e f) {W : Submodule K M}
     (he : ∀ w ∈ W, toEnd K L M e w ∈ W) (n : ℕ) :
     finrank K (W ⊓ (toEnd K L M h).eigenspace (-(n : K)) : Submodule K M) ≤
       finrank K (W ⊓ (toEnd K L M h).eigenspace (n : K) : Submodule K M) := by
+  -- The injective map `eⁿ : M_(-n) → M_n` embeds the first part in the second.
   have hbij := t.bijOn_toEnd_e_pow_eigenspace_neg (K := K) (M := M) n
   refine LinearMap.finrank_le_finrank_of_injective
     (f := (toEnd K L M e ^ n).restrict fun x hx ↦
@@ -601,8 +602,6 @@ theorem exists_natCast_eq_trace_toEnd_h_restrict (t : IsSl2TripleOrZero h e f) {
     {v : M} (hv : v ∈ (toEnd K L M h).eigenspace (-(j : K))) (hvW : v ∉ W)
     (hev : (toEnd K L M e ^ j) v ∈ W) :
     ∃ m : ℕ, (m : K) ≠ 0 ∧ (m : K) = LinearMap.trace K W ((toEnd K L M h).restrict hh) := by
-  -- The injective map `eⁿ : M_(-n) → M_n` embeds the part of `W` of weight `-n` in that of weight
-  -- `n`, so the trace is a sum of nonnegative integers, and that for `n = j` is positive.
   have hj : j ≠ 0 := fun h ↦ hvW (by simpa [h] using hev)
   have hh₀ : h ≠ 0 := by
     rintro rfl

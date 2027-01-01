@@ -51,8 +51,8 @@ Since `U(λ) = U(pλp⁻¹)` meets `Z(pλp⁻¹)` trivially, `R_u(K)` is trivial
 
 ## Main results
 
-* `Subgroup.IsGCompletelyReducible.unipotentRadical_vanishingIdeal`: the closure of a completely
-  reducible subgroup has trivial unipotent radical.
+* `Subgroup.IsGCompletelyReducible.unipotentRadical_vanishingIdeal_eq_augmentation`: the closure of
+  a completely reducible subgroup has trivial unipotent radical.
 * `Subgroup.isGCompletelyReducible_iff_reductive_identityComponent` and
   `Subgroup.isGCompletelyReducible_iff_linearlyReductive`: the criteria for a subgroup of `G(k)`.
 * `TauCeti.HopfIdeal.isGCompletelyReducible_baseChange_iff_linearlyReductive` and
@@ -81,7 +81,7 @@ variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H : FiniteTypeComm
 
 /-- **The closure of a completely reducible subgroup has trivial unipotent radical**, in
 characteristic zero, if the identity component of the ambient group is reductive. -/
-theorem IsGCompletelyReducible.unipotentRadical_vanishingIdeal
+theorem IsGCompletelyReducible.unipotentRadical_vanishingIdeal_eq_augmentation
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.identityComponent H))
     {Γ : Subgroup (WithConv (H →ₐ[k] k))} (hΓ : IsGCompletelyReducible Γ) :
     (HopfIdeal.vanishingIdeal Γ).unipotentRadical = HopfIdeal.augmentation k H := by
@@ -120,7 +120,7 @@ theorem isGCompletelyReducible_iff_reductive_identityComponent
   constructor
   · intro hΓ
     refine Q.reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmentation ?_
-    have h := hΓ.unipotentRadical_vanishingIdeal hH
+    have h := hΓ.unipotentRadical_vanishingIdeal_eq_augmentation hH
     rw [HopfIdeal.unipotentRadical_def, ← HopfIdeal.comapOfSurjective_augmentation
       (CommHopfAlgCat.mkQuotient H.obj (HopfIdeal.vanishingIdeal Γ)).hom
       (CommHopfAlgCat.mkQuotient_surjective _ _)] at h

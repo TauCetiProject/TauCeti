@@ -46,6 +46,8 @@ character `χ` gives `c χ = β χ`.
 
 * `BialgHom.mem_range_tangentVector_iff`: these vectors form the image of the
   differential of `D(X) → G`.
+* `BialgHom.range_tangentVector_eq_span`: this image is spanned by the vectors given by additive
+  maps to `ℤ`, if `X` is finitely generated and free.
 * `BialgHom.tangentVector_injective`: for a closed subgroup, the vector
   determines the additive map.
 * `BialgHom.dualCotangentMap_tangentVector` and
@@ -102,6 +104,22 @@ theorem mem_range_tangentVector_iff {x : Dual R (Bialgebra.CotangentSpace R H)} 
       ∃ d, derivationComp (B := R) π d = Derivation.cotangentLinearEquiv (B := R) x := by
   simp only [LinearMap.mem_range, (tangentLinearEquiv R X R).symm.surjective.exists,
     ← cotangentLinearEquiv_tangentVector, EmbeddingLike.apply_eq_iff_eq]
+
+/-- The image of the differential of `π : D(X) → G`, in the dual of the cotangent space, is spanned
+by the vectors `tangentVector π y` for additive maps `y : X → ℤ`, if `X` is a finitely generated
+free group. -/
+theorem range_tangentVector_eq_span [Module.Free ℤ X] [Module.Finite ℤ X] :
+    LinearMap.range (tangentVector π) = Submodule.span R
+      (Set.range fun y : Dual ℤ X ↦ tangentVector π (Algebra.linearMap ℤ R ∘ₗ y)) := by
+  refine le_antisymm ?_ (Submodule.span_le.mpr (by rintro _ ⟨y, rfl⟩; exact ⟨_, rfl⟩))
+  rintro _ ⟨c, rfl⟩
+  let b := Free.chooseBasis ℤ X
+  have hc : c = ∑ i, c (b i) • (Algebra.linearMap ℤ R ∘ₗ b.coord i) := b.ext fun j ↦ by
+    simp [Finsupp.single_apply, apply_ite]
+  rw [hc, map_sum]
+  exact Submodule.sum_mem _ fun i _ ↦ by
+    rw [map_smul]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨b.coord i, rfl⟩)
 
 /-- For a closed subgroup `D(X)` of `G`, the vector `tangentVector π c` of `Lie G` determines the
 additive map `c` of derivatives of the characters. -/

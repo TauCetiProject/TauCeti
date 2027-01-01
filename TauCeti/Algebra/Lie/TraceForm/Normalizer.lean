@@ -11,7 +11,6 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.Algebra.Lie.Engel
 import TauCeti.Algebra.Lie.Faithful
-import TauCeti.Algebra.Lie.Subalgebra.Cartan.Basic
 import TauCeti.Algebra.Lie.Subalgebra.Normalizer
 import TauCeti.Algebra.Lie.TraceForm
 import TauCeti.LinearAlgebra.Trace.Basic

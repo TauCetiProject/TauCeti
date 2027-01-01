@@ -97,6 +97,20 @@ theorem derivedSeries_le_nilradical_of_isSolvable [IsSolvable L] [FiniteDimensio
   exact LieIdeal.le_nilradical K L _
     ((LieIdeal.isNilpotent_iff_isNilpotent_ambient _).mpr this)
 
+/-- A derived algebra is spanned by brackets, so it maps `W` into `W'` if these brackets do. -/
+private theorem lie_mem_of_mem_derivedSeries_succ {R M V : Type*} [CommRing R] [LieRing M]
+    [LieAlgebra R M] [AddCommGroup V] [Module R V] [LieRingModule M V] [LieModule R M V] {j : ℕ}
+    {W W' : Submodule R V} (h : ∀ a ∈ derivedSeries R M j, ∀ b ∈ derivedSeries R M j,
+      ∀ w ∈ W, ⁅⁅a, b⁆, w⁆ ∈ W') : ∀ x ∈ derivedSeries R M (j + 1), ∀ w ∈ W, ⁅x, w⁆ ∈ W' := by
+  intro x hx w hw
+  rw [derivedSeries_def, derivedSeriesOfIdeal_succ, ← LieSubmodule.mem_toSubmodule,
+    LieSubmodule.lieIdeal_oper_eq_linear_span'] at hx
+  induction hx using Submodule.span_induction with
+  | mem x hx => obtain ⟨a, ha, b, hb, rfl⟩ := hx; exact h a ha b hb w hw
+  | zero => simp
+  | add x y _ _ hx hy => rw [add_lie]; exact add_mem hx hy
+  | smul r x _ hx => rw [smul_lie]; exact Submodule.smul_mem _ r hx
+
 /-- Let `L` act faithfully on `V`, let `U` be a Lie subalgebra of `L` such that `V` is a nilpotent
 `U`-module, and let `M` be a Lie subalgebra which stabilizes every submodule of `V` that `U`
 stabilizes. Then `M` is solvable. -/
@@ -123,22 +137,10 @@ theorem isSolvable_of_forall_lie_mem_of_isNilpotent {R L V : Type*} [CommRing R]
         m m.property w (Submodule.mem_sup_left (Submodule.mem_span_singleton_self w))
     obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp ha
     exact ⟨a, w', hw', heq.symm⟩
-  -- A derived algebra is spanned by brackets, so it suffices to look at these.
-  have hspan (j i i' : ℕ) (hj : ∀ a ∈ derivedSeries R M j, ∀ b ∈ derivedSeries R M j,
-      ∀ w ∈ W i, ⁅⁅a, b⁆, w⁆ ∈ W i') :
-      ∀ x ∈ derivedSeries R M (j + 1), ∀ w ∈ W i, ⁅x, w⁆ ∈ W i' := by
-    intro x hx w hw
-    rw [derivedSeries_def, derivedSeriesOfIdeal_succ, ← LieSubmodule.mem_toSubmodule,
-      LieSubmodule.lieIdeal_oper_eq_linear_span'] at hx
-    induction hx using Submodule.span_induction with
-    | mem x hx => obtain ⟨a, ha, b, hb, rfl⟩ := hx; exact hj a ha b hb w hw
-    | zero => simp
-    | add x y _ _ hx hy => rw [add_lie]; exact add_mem hx hy
-    | smul r x _ hx => rw [smul_lie]; exact Submodule.smul_mem _ r hx
   have key (j : ℕ) : ∀ i, ∀ x ∈ derivedSeries R M (j + 1), ∀ w ∈ W i, ⁅x, w⁆ ∈ W (i + j + 1) := by
     induction j with
     | zero =>
-      refine fun i ↦ hspan 0 i _ fun a _ b _ w hw ↦ ?_
+      refine fun i ↦ lie_mem_of_mem_derivedSeries_succ fun a _ b _ w hw ↦ ?_
       obtain ⟨α, w₁, hw₁, ha⟩ := hsc i a hw
       obtain ⟨β, w₂, hw₂, hb⟩ := hsc i b hw
       have : ⁅⁅a, b⁆, w⁆ = (β • w₁ + ⁅a, w₂⁆) - (α • w₂ + ⁅b, w₁⁆) := by
@@ -148,7 +150,7 @@ theorem isSolvable_of_forall_lie_mem_of_isNilpotent {R L V : Type*} [CommRing R]
       exact sub_mem (add_mem (Submodule.smul_mem _ _ hw₁) (hWM _ a hw₂))
         (add_mem (Submodule.smul_mem _ _ hw₂) (hWM _ b hw₁))
     | succ j ih =>
-      refine fun i ↦ hspan (j + 1) i _ fun a ha b hb w hw ↦ ?_
+      refine fun i ↦ lie_mem_of_mem_derivedSeries_succ fun a ha b hb w hw ↦ ?_
       rw [lie_lie]
       exact hW (by omega : i + (j + 1) + 1 ≤ i + j + 1 + j + 1)
         (sub_mem (ih _ a ha _ (ih i b hb w hw)) (ih _ b hb _ (ih i a ha w hw)))

@@ -137,7 +137,7 @@ private theorem exists_cocharacter_le_lieSubalgebra_unipotentDefiningHopfIdeal
       (BialgHom.cocharacterTangent (X := ULift.{u} (Fin r) →₀ ℤ)
         T.coordinateMap.hom y)).eigenspace (n : k) = ⊤ := by
     rw [toEnd_eq]
-    exact BialgHom.iSup_eigenspace_cocharacterTangent _ V y
+    exact BialgHom.iSup_eigenspace_cocharacterTangent_eq_top _ V y
   have hB : (traceForm k 𝔤 V).Nondegenerate := by
     obtain ⟨r, ⟨T⟩⟩ := SplitMaximalTorus.exists_nonempty_of_isAlgClosed (k := k) (H := H.obj)
     exact (T.isCocharacterLattice_cocharacterTangent hH).nondegenerate_traceForm (hsup T)
@@ -167,6 +167,53 @@ private theorem exists_cocharacter_le_lieSubalgebra_unipotentDefiningHopfIdeal
   · rw [hl] at hv ⊢
     exact hg φ g hφg (hAU' φ hφ) n v hv
 
+section IdentityComponent
+
+/-- The restriction of the representation `V` of `G` to the identity component. -/
+@[instance_reducible]
+private noncomputable def identityComponentComodule :
+    Comodule k (FiniteTypeCommHopfAlgCat.identityComponent H) V :=
+  Comodule.Corestrict (CommHopfAlgCat.mkQuotient H.obj
+    HopfAlgebra.identityComponentHopfIdeal).hom.toCoalgHom
+
+attribute [local instance] identityComponentComodule
+
+omit [IsAlgClosed k] [CharZero k] in
+/-- The differential of the restriction of `V` to the identity component, in terms of the
+isomorphism of its Lie algebra with that of `G`. -/
+private theorem differential_identityComponentLieEquiv (x) :
+    Comodule.differential (R := k) (H := H) (M := V) (H.identityComponentLieEquiv x) =
+      Comodule.differential (R := k) (H := FiniteTypeCommHopfAlgCat.identityComponent H)
+        (M := V) x := by
+  rw [H.identityComponentLieEquiv_apply]
+  exact (LinearMap.ext fun v ↦ Comodule.differential_corestrict V (CommHopfAlgCat.mkQuotient H.obj
+    HopfAlgebra.identityComponentHopfIdeal).hom x v).symm
+
+/-- The automorphism of the Lie algebra of the identity component induced by the adjoint action of a
+rational point of `G`. -/
+private noncomputable def adIdentityComponent (g : WithConv (H →ₐ[k] k)) :=
+  (H.identityComponentLieEquiv.trans (Derivation.adDerivationLieEquiv k
+    ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k).symm g))).trans
+      H.identityComponentLieEquiv.symm
+
+omit [IsAlgClosed k] [CharZero k] in
+private theorem identityComponentLieEquiv_adIdentityComponent (g : WithConv (H →ₐ[k] k)) (x) :
+    H.identityComponentLieEquiv (adIdentityComponent g x) = Derivation.adDerivationLieEquiv k
+      ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k).symm g) (H.identityComponentLieEquiv x) := by
+  rw [adIdentityComponent, LieEquiv.trans_apply, LieEquiv.apply_symm_apply, LieEquiv.trans_apply]
+
+omit [IsAlgClosed k] [CharZero k] in
+/-- The automorphism `adIdentityComponent g` is implemented on `V` by the action of `g`. -/
+private theorem differential_adIdentityComponent (g : WithConv (H →ₐ[k] k)) (x) (v : V) :
+    Comodule.differential (R := k) (H := FiniteTypeCommHopfAlgCat.identityComponent H) (M := V)
+        (adIdentityComponent g x) (Comodule.basePointsAction V g v) =
+      Comodule.basePointsAction V g (Comodule.differential (R := k)
+        (H := FiniteTypeCommHopfAlgCat.identityComponent H) (M := V) x v) := by
+  rw [← differential_identityComponentLieEquiv, ← differential_identityComponentLieEquiv,
+    identityComponentLieEquiv_adIdentityComponent, Comodule.basePointsAction_apply,
+    Comodule.basePointsAction_apply, Derivation.adDerivationLieEquiv_apply]
+  exact (LinearMap.congr_fun (Comodule.basePointsRepresentation_mul_differential g _) v).symm
+
 /-- **The Borel–Tits theorem in characteristic zero.** Let `G` be an affine group of finite type
 over an algebraically closed field of characteristic zero, with reductive identity component. For
 every unipotent closed subgroup `U` of `G`, cut out by the Hopf ideal `I`, there is a cocharacter
@@ -180,41 +227,26 @@ theorem exists_unipotentDefiningHopfIdeal_le_forall_mem_parabolic
       ∀ g : WithConv (H →ₐ[k] k), I.conjugate g = I → g ∈ Cocharacter.parabolic k l := by
   obtain ⟨V, hV⟩ := Comodule.exists_isFaithful (k := k) (H := H)
   have := hV.finite
-  let E := FiniteTypeCommHopfAlgCat.identityComponent H
-  let q : H →ₐc[k] E :=
+  -- Restrict `V` to the identity component, whose Lie algebra is that of `G`.
+  let q : H →ₐc[k] FiniteTypeCommHopfAlgCat.identityComponent H :=
     (CommHopfAlgCat.mkQuotient H.obj HopfAlgebra.identityComponentHopfIdeal).hom
   have hq : Function.Surjective q := CommHopfAlgCat.mkQuotient_surjective _ _
   let e := H.identityComponentLieEquiv
   have he (x) : e x = derivationComp (B := k) q x := H.identityComponentLieEquiv_apply x
-  let _ : Comodule k E V := Comodule.Corestrict q.toCoalgHom
-  have hVE : Comodule.IsFaithful (k := k) (H := E) (V := V) :=
-    Comodule.isFaithful_corestrict_of_surjective q hq hV
-  have hdiff (x) : Comodule.differential (R := k) (H := E) (M := V) x =
-      Comodule.differential (R := k) (H := H) (M := V) (e x) :=
-    LinearMap.ext fun v ↦ (Comodule.differential_corestrict V q x v).trans (by rw [he])
-  let Ad (g : WithConv (H →ₐ[k] k)) := Derivation.adDerivationLieEquiv k
-    ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k).symm g)
-  let ρ (g : WithConv (H →ₐ[k] k)) : V ≃ₗ[k] V := Comodule.basePointsAction V g
-  have hρ (g) (v : V) : ρ g v = _ := Comodule.basePointsAction_apply g v
-  have hAd (g x) (v : V) : Comodule.differential (R := k) (H := E) (M := V)
-      (((e.trans (Ad g)).trans e.symm) x) (ρ g v) =
-        ρ g (Comodule.differential (R := k) (H := E) (M := V) x v) := by
-    simp only [hdiff, hρ, LieEquiv.trans_apply, LieEquiv.apply_symm_apply, Ad,
-      Derivation.adDerivationLieEquiv_apply]
-    exact (LinearMap.congr_fun (Comodule.basePointsRepresentation_mul_differential g (e x)) v).symm
   let U := (I.lieSubalgebra (B := k)).comap e.toLieHom
   have hU (x) : x ∈ U ↔ e x ∈ I.lieSubalgebra (B := k) := by
     rw [LieSubalgebra.mem_comap, LieEquiv.coe_toLieHom]
-  obtain ⟨l, hl, hlg⟩ := exists_cocharacter_le_lieSubalgebra_unipotentDefiningHopfIdeal hH hVE
-    (A := {φ | ∃ g, I.conjugate g = I ∧ φ = (e.trans (Ad g)).trans e.symm}) (U := U)
-    (by rintro _ ⟨g, -, rfl⟩; exact ⟨ρ g, hAd g⟩)
+  -- Apply the connected case to `Lie U` and the adjoint action of the normalizer of `U`.
+  obtain ⟨l, hl, hlg⟩ := exists_cocharacter_le_lieSubalgebra_unipotentDefiningHopfIdeal hH
+    (Comodule.isFaithful_corestrict_of_surjective q hq hV)
+    (A := {φ | ∃ g, I.conjugate g = I ∧ φ = adIdentityComponent g}) (U := U)
+    (by rintro _ ⟨g, -, rfl⟩; exact ⟨_, differential_adIdentityComponent g⟩)
     (fun x hx ↦ by
-      rw [hdiff]
-      exact unipotentCommHopfAlgProperty.isNilpotent_differential_of_mem_lieSubalgebra
-        hunip V ((hU x).mp hx))
+      rw [← differential_identityComponentLieEquiv]
+      exact hunip.isNilpotent_differential_of_mem_lieSubalgebra V ((hU x).mp hx))
     (by
       rintro _ ⟨g, hg, rfl⟩ x hx
-      rw [hU, LieEquiv.trans_apply, LieEquiv.trans_apply, LieEquiv.apply_symm_apply]
+      rw [hU, identityComponentLieEquiv_adIdentityComponent]
       exact HopfIdeal.adDerivationLieEquiv_mem_lieSubalgebra hg.ge ((hU x).mp hx))
   -- Groups of finite type in characteristic zero are smooth, and smooth unipotent ones connected.
   have hconn := ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mpr
@@ -222,15 +254,19 @@ theorem exists_unipotentDefiningHopfIdeal_le_forall_mem_parabolic
       hunip⟩).geometricallyConnected
   refine ⟨l.comp q, HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected hconn
     fun x hx ↦ ?_, fun g hg ↦ ?_⟩
-  · have hx' := hl ((hU (e.symm x)).mpr (by rwa [e.apply_symm_apply]))
+  · -- As `U` is connected, it suffices to compare Lie algebras.
+    have hx' := hl ((hU (e.symm x)).mpr (by rwa [e.apply_symm_apply]))
     rw [← e.apply_symm_apply x, he]
     refine (BialgHom.derivationComp_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff
       (fun a b hab ↦ e.injective ?_) l).mpr hx'
     rw [LieEquiv.coe_toLieHom, he, he, hab]
-  · refine (hV.mem_parabolic_iff_mapsTo_basePointsRepresentation_weightFiltration _).mpr
+  · -- The parabolic subgroup is the stabilizer of the weight filtration of `V`.
+    refine (hV.mem_parabolic_iff_mapsTo_basePointsRepresentation_weightFiltration _).mpr
       fun n v hv ↦ ?_
     rw [SetLike.mem_coe, ← BialgHom.weightFiltration_corestrict] at hv ⊢
-    rw [← hρ]
-    exact hlg _ ⟨g, hg, rfl⟩ (ρ g) (hAd g) n v hv
+    rw [← Comodule.basePointsAction_apply]
+    exact hlg _ ⟨g, hg, rfl⟩ _ (differential_adIdentityComponent g) n v hv
+
+end IdentityComponent
 
 end TauCeti

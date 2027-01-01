@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Weights.Killing
 public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.Module.Torsion.Hom
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
@@ -69,8 +70,10 @@ action. This is how a weight is read off a coordinate of a vector in an explicit
 * `TauCeti.lie_mem_iSup_iInf_eigenspace_toEnd`: the same for all integral eigenvalues.
 * `TauCeti.lie_mem_iSup_eigenspace_toEnd_add`: the bracket adds the degrees of the filtrations of
   `L` and of a module by the integer eigenvalues of `h`.
-* `TauCeti.mem_iSup_eigenspace_of_lie_add_eq_smul`: over a field, perturbing `h`, diagonalizable
-  with integer eigenvalues, by such a sum moves its eigenvectors up in this filtration.
+* `TauCeti.mem_iSup_eigenspace_of_lie_add_eq_smul`: over a field, if `h` is diagonalizable with
+  integer eigenvalues and `u` is a sum of `ad h`-eigenvectors with positive integer eigenvalues,
+  then an eigenvector of `h + u` with eigenvalue `n` lies in the sum of the eigenspaces of `h` at
+  the integers `m ≥ n`.
 * `LieEquiv.apply_mem_iInf_eigenspace_of_symm_apply`: an automorphism whose inverse acts on the
   family by a coreflection carries simultaneous eigenspaces to those of the reflected eigenvalues.
 * `TauCeti.mem_genWeightSpace_of_forall_lie_eq_smul`: a simultaneous eigenvector of `H` lies in the
@@ -207,17 +210,10 @@ theorem lie_mem_iSup_eigenspace_toEnd_add {h x : L} {m : M} {a n : ℤ}
     (hm : m ∈ ⨆ (i : ℤ) (_ : n ≤ i), (toEnd R L M h).eigenspace (i : R)) :
     ⁅x, m⁆ ∈ ⨆ (i : ℤ) (_ : a + n ≤ i), (toEnd R L M h).eigenspace (i : R) := by
   rw [iSup_subtype'] at hx hm
-  induction hx using Submodule.iSup_induction' with
-  | mem j x hx =>
-    induction hm using Submodule.iSup_induction' with
-    | mem i m hm =>
-      refine Submodule.mem_iSup_of_mem (j + i : ℤ) (Submodule.mem_iSup_of_mem ?_ ?_)
-      · exact add_le_add j.property i.property
-      · simpa only [Int.cast_add] using lie_mem_eigenspace_toEnd_add hx hm
-    | zero => simp
-    | add m₁ m₂ _ _ h₁ h₂ => rw [lie_add]; exact add_mem h₁ h₂
-  | zero => simp
-  | add x₁ x₂ _ _ h₁ h₂ => rw [add_lie]; exact add_mem h₁ h₂
+  refine lie_mem_of_mem_iSup _ _ _ (fun j i x hx m hm ↦ ?_) hx hm
+  refine Submodule.mem_iSup_of_mem (j + i : ℤ) (Submodule.mem_iSup_of_mem
+    (add_le_add j.property i.property) ?_)
+  simpa only [Int.cast_add] using lie_mem_eigenspace_toEnd_add hx hm
 
 /-- **Perturbation by an element of positive degree.** Suppose that the eigenspaces of `h` on `V` at
 the integers span `V`, and that `u` is a sum of eigenvectors of `ad h` with positive integer
