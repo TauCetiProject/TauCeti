@@ -26,8 +26,8 @@ diagonal matrix to twice its top entry, so `α(h) = 2`. The single root `α` is 
 system. This pins down a concrete instance of the data `(H, b)` that the general highest-weight
 theory is stated over, so that it can be evaluated in rank one.
 
-Triangularizability is proved over every field, by exhibiting the eigenvectors `e`, `f` and `h`; no
-algebraic closure is assumed.
+Triangularizability is proved over every commutative ring, by exhibiting the eigenvectors `e`, `f`
+and `h`; no algebraic closure is assumed.
 
 ## Main definitions
 
@@ -203,49 +203,44 @@ theorem slTwoWeight_add_nsmul (t : R) (j : ℕ) :
     slTwoWeight t + j • slTwoWeight 2 = slTwoWeight (t + 2 * j) := by
   rw [nsmul_slTwoWeight, slTwoWeight_add, mul_comm]
 
-end CommRing
+variable (R)
 
-section Field
-
-variable {K : Type*} [Field K]
-
-variable (K) in
 /-- **The diagonal matrices are a Cartan subalgebra of `sl₂`**: they are abelian, and they are
 self-normalizing because `ad h` scales the off-diagonal entries by `±2`. -/
-instance slTwoDiagonalCartan_isCartan [NeZero (2 : K)] :
-    (slTwoDiagonalCartan K).IsCartanSubalgebra where
+instance slTwoDiagonalCartan_isCartan [NoZeroDivisors R] [NeZero (2 : R)] :
+    (slTwoDiagonalCartan R).IsCartanSubalgebra where
   nilpotent := inferInstance
   self_normalizing := by
     refine le_antisymm (fun x hx ↦ ?_) (LieSubalgebra.le_normalizer _)
-    have hh := singleSubSingle_mem_slTwoDiagonalCartan (1 : K)
+    have hh := singleSubSingle_mem_slTwoDiagonalCartan (1 : R)
     have hlie := mem_slTwoDiagonalCartan_iff_isDiag.mp
       ((LieSubalgebra.mem_normalizer_iff' _ x).mp hx _ hh)
     have hentry {i j : Fin 2} (hij : i ≠ j) :
-        (⁅SpecialLinear.singleSubSingle (0 : Fin 2) 1 (1 : K), x⁆ :
-          SpecialLinear.sl (Fin 2) K).val i j = 0 := hlie hij
+        (⁅SpecialLinear.singleSubSingle (0 : Fin 2) 1 (1 : R), x⁆ :
+          SpecialLinear.sl (Fin 2) R).val i j = 0 := hlie hij
     have h01 := hentry (zero_ne_one' (Fin 2))
     have h10 := hentry (one_ne_zero' (Fin 2))
     rw [val_lie_of_mem_slTwoDiagonalCartan hh, val_one_one_eq_neg_val_zero_zero,
       val_singleSubSingle_zero_zero] at h01 h10
     have h01' : x.val 0 1 = 0 :=
-      (mul_eq_zero.mp (by linear_combination h01 : (2 : K) * x.val 0 1 = 0)).resolve_left
+      (mul_eq_zero.mp (by linear_combination h01 : (2 : R) * x.val 0 1 = 0)).resolve_left
         two_ne_zero
     have h10' : x.val 1 0 = 0 :=
-      (mul_eq_zero.mp (by linear_combination -h10 : (2 : K) * x.val 1 0 = 0)).resolve_left
+      (mul_eq_zero.mp (by linear_combination -h10 : (2 : R) * x.val 1 0 = 0)).resolve_left
         two_ne_zero
     exact mem_slTwoDiagonalCartan_iff_isDiag.mpr (Matrix.isDiag_fin_two_iff.mpr ⟨h01', h10'⟩)
 
-variable (K) in
-/-- **The diagonal Cartan of `sl₂` is split over every field**: `e`, `f` and `h` are simultaneous
-eigenvectors spanning `sl₂`, so no algebraic closure is needed for the root decomposition. -/
+/-- **The diagonal Cartan of `sl₂` is split over every commutative ring**: `e`, `f` and `h` are
+simultaneous eigenvectors spanning `sl₂`, so no algebraic closure is needed for the root
+decomposition. -/
 instance slTwoDiagonalCartan_isTriangularizable :
-    LieModule.IsTriangularizable K (slTwoDiagonalCartan K) (SpecialLinear.sl (Fin 2) K) where
+    LieModule.IsTriangularizable R (slTwoDiagonalCartan R) (SpecialLinear.sl (Fin 2) R) where
   maxGenEigenspace_eq_top x := by
     refine eq_top_iff.mpr fun y _ ↦ ?_
     rw [eq_smul_single_add_smul_single_add_smul_singleSubSingle y (zero_ne_one' (Fin 2))]
-    have hmem {v : SpecialLinear.sl (Fin 2) K} {c : K} (hv : ⁅x, v⁆ = c • v) :
-        v ∈ ⨆ φ, (LieModule.toEnd K (slTwoDiagonalCartan K)
-          (SpecialLinear.sl (Fin 2) K) x).maxGenEigenspace φ :=
+    have hmem {v : SpecialLinear.sl (Fin 2) R} {c : R} (hv : ⁅x, v⁆ = c • v) :
+        v ∈ ⨆ φ, (LieModule.toEnd R (slTwoDiagonalCartan R)
+          (SpecialLinear.sl (Fin 2) R) x).maxGenEigenspace φ :=
       Submodule.mem_iSup_of_mem c <| (Module.End.mem_maxGenEigenspace _ _ _).mpr
         ⟨1, by simp [hv]⟩
     refine add_mem (add_mem ?_ ?_) ?_
@@ -254,33 +249,56 @@ instance slTwoDiagonalCartan_isTriangularizable :
     · exact Submodule.smul_mem _ _
         (hmem (c := 0) (by simpa using lie_singleSubSingle_of_mem x 1))
 
-variable (K) in
+variable [Nontrivial R]
+
 /-- **The positive root of `sl₂`**, the weight of `e = E₀₁` for the diagonal Cartan: it sends a
 diagonal matrix to twice its top entry, so that it takes `h = E₀₀ - E₁₁` to `2`. -/
-noncomputable def slTwoRoot : Weight K (slTwoDiagonalCartan K) (SpecialLinear.sl (Fin 2) K) where
+noncomputable def slTwoRoot : Weight R (slTwoDiagonalCartan R) (SpecialLinear.sl (Fin 2) R) where
   toFun x := 2 * x.val.val 0 0
-  genWeightSpace_ne_bot' hbot := one_ne_zero (α := K) <| by
-    have hmem : SpecialLinear.single (0 : Fin 2) 1 zero_ne_one (1 : K) ∈
-        genWeightSpace (SpecialLinear.sl (Fin 2) K)
-          (fun x : slTwoDiagonalCartan K ↦ 2 * x.val.val 0 0) :=
+  genWeightSpace_ne_bot' hbot := one_ne_zero (α := R) <| by
+    have hmem : SpecialLinear.single (0 : Fin 2) 1 zero_ne_one (1 : R) ∈
+        genWeightSpace (SpecialLinear.sl (Fin 2) R)
+          (fun x : slTwoDiagonalCartan R ↦ 2 * x.val.val 0 0) :=
       weightSpace_le_genWeightSpace _ _ ((mem_weightSpace _ _).mpr fun x ↦
         lie_single_zero_one_of_mem x 1)
     rw [hbot, LieSubmodule.mem_bot] at hmem
-    simpa using congrArg (fun v : SpecialLinear.sl (Fin 2) K ↦ v.val 0 1) hmem
+    simpa using congrArg (fun v : SpecialLinear.sl (Fin 2) R ↦ v.val 0 1) hmem
+
+variable {R}
 
 /-- The value of `α` is twice the top diagonal entry. -/
 @[simp]
-theorem slTwoRoot_apply (x : slTwoDiagonalCartan K) : slTwoRoot K x = 2 * x.val.val 0 0 := (rfl)
+theorem slTwoRoot_apply (x : slTwoDiagonalCartan R) : slTwoRoot R x = 2 * x.val.val 0 0 := (rfl)
 
 /-- `α(h) = 2`. -/
-theorem slTwoRoot_slTwoCartanGenerator : slTwoRoot K (slTwoCartanGenerator K) = 2 := by
+theorem slTwoRoot_slTwoCartanGenerator : slTwoRoot R (slTwoCartanGenerator R) = 2 := by
   rw [slTwoRoot_apply, coe_slTwoCartanGenerator, val_singleSubSingle_zero_zero, mul_one]
 
 /-- `α` is a nonzero weight, that is, a root. -/
-theorem slTwoRoot_isNonZero [NeZero (2 : K)] : (slTwoRoot K).IsNonZero := fun h ↦
-  two_ne_zero (α := K) <| by
+theorem slTwoRoot_isNonZero [NeZero (2 : R)] : (slTwoRoot R).IsNonZero := fun h ↦
+  two_ne_zero (α := R) <| by
     rw [← slTwoRoot_slTwoCartanGenerator]
-    exact congrFun h (slTwoCartanGenerator K)
+    exact congrFun h (slTwoCartanGenerator R)
+
+/-- `e = E₀₁` is a root vector for the simple root. -/
+theorem single_zero_one_mem_rootSpace_slTwoRoot (c : R) :
+    SpecialLinear.single (0 : Fin 2) 1 zero_ne_one c ∈
+      rootSpace (slTwoDiagonalCartan R) (slTwoRoot R) :=
+  weightSpace_le_genWeightSpace _ _ ((mem_weightSpace _ _).mpr fun x ↦
+    lie_single_zero_one_of_mem x c)
+
+/-- `f = E₁₀` is a root vector for the negative of the simple root. -/
+theorem single_one_zero_mem_rootSpace_neg_slTwoRoot (c : R) :
+    SpecialLinear.single (1 : Fin 2) 0 one_ne_zero c ∈
+      rootSpace (slTwoDiagonalCartan R) (-slTwoRoot R) :=
+  weightSpace_le_genWeightSpace _ _ ((mem_weightSpace _ _).mpr fun x ↦
+    lie_single_one_zero_of_mem x c)
+
+end CommRing
+
+section Field
+
+variable {K : Type*} [Field K]
 
 /-- A weight of the adjoint action is linear: its value at `x` is the top entry of `x` times its
 value at `h`. -/
@@ -296,20 +314,6 @@ theorem weight_ext_slTwoCartanGenerator {χ ψ : Weight K (slTwoDiagonalCartan K
     (SpecialLinear.sl (Fin 2) K)} (h : χ (slTwoCartanGenerator K) = ψ (slTwoCartanGenerator K)) :
     χ = ψ :=
   Weight.ext fun x ↦ by rw [weight_apply_eq_mul χ, weight_apply_eq_mul ψ, h]
-
-/-- `e = E₀₁` is a root vector for the simple root. -/
-theorem single_zero_one_mem_rootSpace_slTwoRoot (c : K) :
-    SpecialLinear.single (0 : Fin 2) 1 zero_ne_one c ∈
-      rootSpace (slTwoDiagonalCartan K) (slTwoRoot K) :=
-  weightSpace_le_genWeightSpace _ _ ((mem_weightSpace _ _).mpr fun x ↦
-    lie_single_zero_one_of_mem x c)
-
-/-- `f = E₁₀` is a root vector for the negative of the simple root. -/
-theorem single_one_zero_mem_rootSpace_neg_slTwoRoot (c : K) :
-    SpecialLinear.single (1 : Fin 2) 0 one_ne_zero c ∈
-      rootSpace (slTwoDiagonalCartan K) (-slTwoRoot K) :=
-  weightSpace_le_genWeightSpace _ _ ((mem_weightSpace _ _).mpr fun x ↦
-    lie_single_one_zero_of_mem x c)
 
 /-- The simple root `α`, as a linear form on the diagonal Cartan, is the weight `2`. -/
 theorem toLinear_slTwoRoot : (slTwoRoot K).toLinear = slTwoWeight (2 : K) :=
