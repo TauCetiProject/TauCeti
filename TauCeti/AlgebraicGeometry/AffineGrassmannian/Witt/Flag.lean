@@ -274,8 +274,7 @@ theorem wittChainPositionLocus_le_preimage_right :
 theorem eq_of_mem_wittChainPositionLocus [Nontrivial S.obj] {x : F.obj S}
     (h : x ∈ (wittChainPositionLocus w α β).obj S)
     (h' : x ∈ (wittChainPositionLocus w' α β).obj S) : w = w' := by
-  obtain ⟨m, hm⟩ := Ideal.exists_maximal S.obj
-  obtain ⟨K, _, _, _, φ, -⟩ := m.exists_ringHom_perfectField_ker_eq S.property.natCast_eq_zero
+  obtain ⟨K, _, _, _, ⟨φ⟩⟩ := exists_ringHom_perfectField S.property.natCast_eq_zero
   exact (mem_wittChainPositionLocus.1 h φ).unique (mem_wittChainPositionLocus.1 h' φ)
     (WittVector.irreducible p)
 

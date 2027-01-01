@@ -30,6 +30,8 @@ radical with the upper-unitriangular subgroup.
   the unipotent radical of the weight parabolic is its weight-unipotent kernel.
 * `TauCeti.GeneralLinear.unipotentRadical_weightParabolicDefiningHopfIdeal`: the same statement
   for closed subgroups of `GL_N`.
+* `TauCeti.GeneralLinear.map_unipotentRadicalPoints_weightParabolicDefiningHopfIdeal`: its rational
+  points are the block upper unitriangular matrices.
 
 ## References
 
@@ -109,6 +111,21 @@ weight-unipotent subgroup. -/
   ext x
   rw [HopfIdeal.mem_unipotentRadical, HopfIdeal.mem_comapOfSurjective,
     weightParabolicCoordinateMap_def]
+
+/-- **The rational points of the unipotent radical of a weight parabolic** are, as matrices, the
+block upper unitriangular matrices for the ranking of the coordinates by decreasing weight. -/
+theorem map_unipotentRadicalPoints_weightParabolicDefiningHopfIdeal
+    (k : Type u) [Field k] (w : Fin N → ℤ) :
+    (HopfIdeal.unipotentRadicalPoints (G := FiniteTypeCommHopfAlgCat.of k
+        (coordinateHopfAlgebra k N)) (weightParabolicDefiningHopfIdeal k w)).map
+          (pointsMulEquiv (R := k) (A := k) N).toMonoidHom =
+      unitriangularSubgroup (OrderDual.toDual ∘ w) k := by
+  ext g
+  rw [Subgroup.mem_map_equiv, HopfIdeal.unipotentRadicalPoints,
+    unipotentRadical_weightParabolicDefiningHopfIdeal, mem_unitriangularSubgroup,
+    Matrix.blockUnitriangular_iff_forall_le]
+  refine (mem_weightUnipotentDefiningPointsSubgroup_iff k w _).trans ?_
+  simp only [MulEquiv.apply_symm_apply, Function.comp_apply, OrderDual.toDual_le_toDual]
 
 end
 

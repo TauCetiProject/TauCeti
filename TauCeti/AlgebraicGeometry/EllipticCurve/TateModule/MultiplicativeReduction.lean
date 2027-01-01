@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Reduction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Galois
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
-public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Prolongation
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Restriction
 public import TauCeti.NumberTheory.GaloisRepresentation.ResidualHypotheses
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 public import TauCeti.NumberTheory.LocalField.Padic
@@ -56,8 +56,8 @@ modulo `ℓ` has coinvariants isomorphic to `ℤ_ℓ ⊕ ℤ/ℓ`.
 
 * `WeierstrassCurve.tateModuleGaloisRepresentation_sub_one_sq_eq_zero_of_hasMultiplicativeReduction`
   says that inertia acts unipotently on `T_ℓ E` at multiplicative reduction.
-* `WeierstrassCurve.tateModuleGaloisRepresentation_mapOfProlongation_sub_one_sq_eq_zero`: the same
-  for the action of the local inertia group on the Tate module of a curve over a subfield.
+* `WeierstrassCurve.tateModuleGaloisRepresentation_restrictAbsoluteGaloisGroup_sub_one_sq_eq_zero`:
+  the same for the action of the local inertia group on the Tate module of a curve over a subfield.
 * `WeierstrassCurve.hasRankOneImage_map_inertiaSubgroup_of_hasMultiplicativeReduction`: if moreover
   `E[ℓ]` is ramified over `K`, the image of inertia contains an element with free rank-one
   coinvariants.
@@ -82,7 +82,7 @@ public section
 
 noncomputable section
 
-open TauCeti ValuativeRel Module Field.absoluteGaloisGroup
+open TauCeti ValuativeRel Module
 open scoped WeierstrassCurve
 
 namespace WeierstrassCurve
@@ -166,11 +166,11 @@ multiplicative reduction over `K`, and let `ℓ` be a prime different from the r
 characteristic of `K`. Then the restriction to `Fᵃˡᵍ`, along any `F`-embedding
 `e : Fᵃˡᵍ → Kᵃˡᵍ`, of an element `σ` of the inertia group of `K` satisfies `(σ - 1) ^ 2 = 0` on
 `T_ℓ E`. -/
-theorem tateModuleGaloisRepresentation_mapOfProlongation_sub_one_sq_eq_zero
+theorem tateModuleGaloisRepresentation_restrictAbsoluteGaloisGroup_sub_one_sq_eq_zero
     (hE : ((E⁄K).minimal 𝒪[K]).HasMultiplicativeReduction 𝒪[K])
     (hℓ : ℓ.Coprime (ringChar 𝓀[K])) {σ : Field.absoluteGaloisGroup K}
     (hσ : σ ∈ inertiaSubgroup K) :
-    (E.tateModuleGaloisRepresentation ℓ (toAlgEquiv (mapOfProlongation e σ)) - 1) ^ 2 = 0 := by
+    (E.tateModuleGaloisRepresentation ℓ (e.restrictAbsoluteGaloisGroup σ) - 1) ^ 2 = 0 := by
   classical
   have hℓF : (ℓ : AlgebraicClosure F) ≠ 0 :=
     (natCast_ne_zero_of_algebra_of_coprime_ringChar F hℓ).isUnit.natCast_ne_zero_of_algebra
@@ -179,10 +179,10 @@ theorem tateModuleGaloisRepresentation_mapOfProlongation_sub_one_sq_eq_zero
   refine (e'.sub_one_sq_eq_zero_congr_iff (LinearMap.ext fun x ↦ ?_)).mpr
     ((E⁄K).tateModuleGaloisRepresentation_sub_one_sq_eq_zero_of_hasMultiplicativeReduction hE hℓ hσ)
   rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he', he']
-  -- `Field.absoluteGaloisGroup K` is by definition `Gal(AlgebraicClosure K/K)` and `toAlgEquiv` is
-  -- the identity between them, so `σ` and `mapOfProlongation e σ` stand for the automorphisms that
-  -- `mapOfProlongation_commutes` compares.
-  exact E.tateModuleBaseChange_tateModuleGaloisRepresentation K ℓ (mapOfProlongation_commutes e σ) x
+  -- `Field.absoluteGaloisGroup K` is by definition `Gal(AlgebraicClosure K/K)`, so `σ` is also an
+  -- automorphism of `AlgebraicClosure K`.
+  exact E.tateModuleBaseChange_tateModuleGaloisRepresentation K ℓ
+    (e.restrictAbsoluteGaloisGroup_commutes σ) x
 
 /-- **Ramified multiplicative inertia has an element with rank-one coinvariants.** Let `E` be an
 elliptic curve over a subfield `F` of a nonarchimedean local field `K`, with multiplicative
@@ -193,19 +193,16 @@ theorem hasRankOneImage_map_inertiaSubgroup_of_hasMultiplicativeReduction
     (hE : ((E⁄K).minimal 𝒪[K]).HasMultiplicativeReduction 𝒪[K])
     (hℓ : ℓ.Coprime (ringChar 𝓀[K]))
     (hram : ∃ σ ∈ inertiaSubgroup K, ∃ P : (E⁄(AlgebraicClosure F)).toAffine.Point, ℓ • P = 0 ∧
-      Affine.Point.map (toAlgEquiv (mapOfProlongation e σ)).toAlgHom P ≠ P) :
+      Affine.Point.map (e.restrictAbsoluteGaloisGroup σ).toAlgHom P ≠ P) :
     (E.tateModuleGaloisRepresentation ℓ).HasRankOneImage
-      ((inertiaSubgroup K).map (mapOfProlongation e).toMonoidHom) := by
+      ((inertiaSubgroup K).map e.restrictAbsoluteGaloisGroup.toMonoidHom) := by
   have hℓF : (ℓ : AlgebraicClosure F) ≠ 0 :=
     (natCast_ne_zero_of_algebra_of_coprime_ringChar F hℓ).isUnit.natCast_ne_zero_of_algebra
   obtain ⟨σ, hσ, P, hP, hne⟩ := hram
-  -- The element of the image is `(mapOfProlongation e).toMonoidHom σ`, that is
-  -- `mapOfProlongation e σ`, in `Field.absoluteGaloisGroup F`. This group is by definition
-  -- `Gal(AlgebraicClosure F/F)` and `toAlgEquiv` is the identity between them, so the square-zero
-  -- statement and `hne`, both about `toAlgEquiv (mapOfProlongation e σ)`, are about this element.
+  have hsq :=
+    E.tateModuleGaloisRepresentation_restrictAbsoluteGaloisGroup_sub_one_sq_eq_zero e hE hℓ hσ
   exact Representation.hasRankOneImage_iff.mpr ⟨_, Subgroup.mem_map_of_mem _ hσ,
-    (hasRankOneCoinvariants_tateModuleGaloisRepresentation_iff hℓF
-      (E.tateModuleGaloisRepresentation_mapOfProlongation_sub_one_sq_eq_zero e hE hℓ hσ)).mpr
+    (hasRankOneCoinvariants_tateModuleGaloisRepresentation_iff hℓF hsq).mpr
       fun h ↦ hne (torsionGaloisRepresentation_eq_one_iff.mp h P hP)⟩
 
 /-- **Ramified multiplicative inertia gives the image condition (Im).** Let `E` be an elliptic
@@ -217,12 +214,13 @@ theorem hasRankOneImage_ker_localCyclotomicCharacter_of_hasMultiplicativeReducti
     (hE : ((E⁄K).minimal 𝒪[K]).HasMultiplicativeReduction 𝒪[K])
     (hℓ : ℓ.Coprime (ringChar 𝓀[K]))
     (hram : ∃ σ ∈ inertiaSubgroup K, ∃ P : (E⁄(AlgebraicClosure F)).toAffine.Point, ℓ • P = 0 ∧
-      Affine.Point.map (toAlgEquiv (mapOfProlongation e σ)).toAlgHom P ≠ P) :
+      Affine.Point.map (e.restrictAbsoluteGaloisGroup σ).toAlgHom P ≠ P) :
     (E.tateModuleGaloisRepresentation ℓ).HasRankOneImage (localCyclotomicCharacter ℓ F).ker := by
   refine (E.hasRankOneImage_map_inertiaSubgroup_of_hasMultiplicativeReduction e hE hℓ hram).mono ?_
   rintro _ ⟨σ, hσ, rfl⟩
-  exact MonoidHom.mem_ker.mpr <| (localCyclotomicCharacter_mapOfProlongation ℓ F e σ).trans
-    (localCyclotomicCharacter_eq_one_of_mem_inertiaSubgroup ℓ hℓ hσ)
+  exact MonoidHom.mem_ker.mpr <|
+    (localCyclotomicCharacter_restrictAbsoluteGaloisGroup ℓ F e σ).trans
+      (localCyclotomicCharacter_eq_one_of_mem_inertiaSubgroup ℓ hℓ hσ)
 
 end Global
 
@@ -237,7 +235,7 @@ theorem hasRankOneImage_rat_of_hasMultiplicativeReduction
     (hE : ((E⁄ℚ_[q]).minimal ℤ_[q]).HasMultiplicativeReduction ℤ_[q])
     (e : AlgebraicClosure ℚ →ₐ[ℚ] AlgebraicClosure ℚ_[q])
     (hram : ∃ σ ∈ inertiaSubgroup ℚ_[q], ∃ P : (E⁄(AlgebraicClosure ℚ)).toAffine.Point,
-      p • P = 0 ∧ Affine.Point.map (toAlgEquiv (mapOfProlongation e σ)).toAlgHom P ≠ P) :
+      p • P = 0 ∧ Affine.Point.map (e.restrictAbsoluteGaloisGroup σ).toAlgHom P ≠ P) :
     (E.tateModuleGaloisRepresentation p).HasRankOneImage (localCyclotomicCharacter p ℚ).ker := by
   refine E.hasRankOneImage_ker_localCyclotomicCharacter_of_hasMultiplicativeReduction e ?_ ?_ hram
   · exact (hasMultiplicativeReduction_minimal_congr (Padic.integerRingEquiv q).symm

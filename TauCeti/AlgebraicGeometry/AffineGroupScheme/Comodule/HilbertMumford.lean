@@ -74,9 +74,9 @@ theorem _root_.BialgHom.IsCocharacterLimit.exists_pointAct_eq_of_isClosed_orbit
     ∃ g : WithConv (H →ₐ[k] k), q.pointAct g = r := by
   have : LocallyOfFiniteType 𝐆[k, H].hom :=
     (algebraFiniteType_iff_locallyOfFiniteType_hopfSpec k (.of k H)).mp ‹_›
-  obtain ⟨y, hy, -⟩ := existsUnique_toUnit_comp_eq_algSpec_map k (CommAlgCat.ofHom r)
+  have hy := r.toUnit_comp_toSection
   rw [← exists_smul_eq_iff_exists_pointAct_eq hq hy, ← SchemeAction.left_apply_mem_orbit_iff
-    𝐆[k, H] x y ((toUnit 𝐗[k, k]).left (IsLocalRing.closedPoint k)), ← hx.closure_eq,
+    𝐆[k, H] x r.toSection ((toUnit 𝐗[k, k]).left (IsLocalRing.closedPoint k)), ← hx.closure_eq,
     ← SchemeAction.orbitClosure_def, left_apply_mem_orbitClosure_iff_ker_le hq hy]
   exact hr.ker_orbitAlgHom_le
 
@@ -99,24 +99,28 @@ theorem isClosed_orbit_iff_forall_isCocharacterLimit (hπ : π.HasCartanDecompos
   have : LocallyOfFiniteType 𝐆[k, H].hom :=
     (algebraFiniteType_iff_locallyOfFiniteType_hopfSpec k (.of k H)).mp ‹_›
   obtain ⟨y, hy, hyx⟩ := SchemeAction.exists_isClosed_orbit_subset_orbitClosure 𝐆[k, H] x
-  obtain ⟨r, hr⟩ := exists_toUnit_comp_eq_algSpec_map k y
+  obtain ⟨r, rfl⟩ := AlgHom.toSection_bijective.2 y
+  have hr := r.toUnit_comp_toSection
   have hker := (left_apply_mem_orbitClosure_iff_ker_le hq hr a).mp
-    (hyx (SchemeAction.left_apply_mem_orbit 𝐆[k, H] y a))
+    (hyx (SchemeAction.left_apply_mem_orbit 𝐆[k, H] r.toSection a))
   have hr' : RingHom.ker (orbitAlgHom H r : A →+* H) ≤ RingHom.ker (r : A →+* k) :=
     (left_apply_mem_orbitClosure_iff_ker_le hr hr a).mp
-      (SchemeAction.orbit_subset_orbitClosure 𝐆[k, H] y (SchemeAction.left_apply_mem_orbit _ y a))
-  -- The criterion gives a limit `z` of `x` in the closed orbit of `y`.
+      (SchemeAction.orbit_subset_orbitClosure 𝐆[k, H] r.toSection
+        (SchemeAction.left_apply_mem_orbit _ r.toSection a))
+  -- The criterion gives a limit `z` of `x` in the closed orbit of the section of `r`.
   obtain ⟨ψ, g, s, hs, hsJ⟩ := (exists_isCocharacterLimit_iff_sup_ker_ne_top hπ
     (fun _ ↦ (orbitAlgHom H r).coact_mem_map_includeLeft_ker (coact_orbitAlgHom r)) q).mpr
       fun htop ↦ RingHom.ker_ne_top (r : A →+* k) (top_le_iff.mp (htop ▸ sup_le hr' hker))
-  obtain ⟨z, hz, -⟩ := existsUnique_toUnit_comp_eq_algSpec_map k (CommAlgCat.ofHom s)
+  let z := s.toSection
+  have hz : toUnit 𝐗[k, k] ≫ z = (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom s).op :=
+    s.toUnit_comp_toSection
   have hzx : z.left a ∈ SchemeAction.orbit 𝐆[k, H] x := by
     rw [SchemeAction.left_apply_mem_orbit_iff, exists_smul_eq_iff_exists_pointAct_eq hq hz]
     exact h _ s hs
-  have hzy : z.left a ∈ SchemeAction.orbit 𝐆[k, H] y := by
+  have hzy : z.left a ∈ SchemeAction.orbit 𝐆[k, H] r.toSection := by
     rw [← hy.closure_eq, ← SchemeAction.orbitClosure_def,
       left_apply_mem_orbitClosure_iff_ker_le hr hz]
     exact hsJ
-  rwa [SchemeAction.orbit_eq_orbit_of_nonempty_inter 𝐆[k, H] x y ⟨_, hzx, hzy⟩]
+  rwa [SchemeAction.orbit_eq_orbit_of_nonempty_inter 𝐆[k, H] x r.toSection ⟨_, hzx, hzy⟩]
 
 end TauCeti.ComoduleAlgebra
