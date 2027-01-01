@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Frobenius
 
 import TauCeti.GroupTheory.GroupAction.Period
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.PrimesOver.Transport
 import TauCeti.RingTheory.Invariant.Basic
 
 /-!
@@ -46,6 +47,8 @@ each of them, which again carries hypotheses of its own, such as those of
   by the `q ^ n`-th power map.
 * `AlgHom.IsArithFrobAt.mk_pow_apply` — the same for the `n`-th iterate of an arithmetic
   Frobenius `φ : S →ₐ[R] S`.
+* `AlgHom.IsArithFrobAt.map_ringEquiv` — an arithmetic Frobenius travels along a commuting square
+  of ring isomorphisms `R ≃+* R'` and `S ≃+* S'`.
 * `IsArithFrobAt.sub_smul_mem` — an element congruent modulo `Q` to an element of the base is
   congruent to its image under a Frobenius element.
 * `IsArithFrobAt.mul_of_mem_inertia` — a Frobenius element times an element of the inertia
@@ -110,6 +113,24 @@ public section
 open nonZeroDivisors
 
 open scoped Pointwise
+
+/-- **A Frobenius travels along a commuting square of ring isomorphisms.** Let `i : R ≃+* R'` and
+`j : S ≃+* S'` commute with the structure maps, and let `j` intertwine `φ : S →ₐ[R] S` with
+`φ' : S' →ₐ[R'] S'`. If `φ` is an arithmetic Frobenius at an ideal `Q` of `S`, then `φ'` is one at
+the image of `Q`. The residue rings of the two contractions are identified by `i`, so the two
+Frobenius exponents agree. -/
+theorem AlgHom.IsArithFrobAt.map_ringEquiv {R S R' S' : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [CommRing R'] [CommRing S'] [Algebra R' S'] {φ : S →ₐ[R] S} {φ' : S' →ₐ[R'] S'}
+    {Q : Ideal S} (H : φ.IsArithFrobAt Q) (i : R ≃+* R') (j : S ≃+* S')
+    (h : (algebraMap R' S').comp (i : R →+* R') = (j : S →+* S').comp (algebraMap R S))
+    (hj : Function.Semiconj j φ φ') : φ'.IsArithFrobAt (Q.map (j : S →+* S')) := by
+  have hcard : Nat.card (R' ⧸ (Q.map (j : S →+* S')).under R') = Nat.card (R ⧸ Q.under R) := by
+    rw [← ((Q.liesOver_map_ringEquiv_iff _ i j h).mpr (Ideal.over_under Q)).over]
+    exact (Nat.card_congr (Ideal.quotientEquiv _ _ i rfl).toEquiv).symm
+  intro y
+  obtain ⟨x, rfl⟩ := j.surjective y
+  rw [hcard, ← hj x, ← map_pow, ← map_sub]
+  exact Ideal.mem_map_of_mem (j : S →+* S') (H x)
 
 namespace IsArithFrobAt
 

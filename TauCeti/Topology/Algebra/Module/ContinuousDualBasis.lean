@@ -34,10 +34,8 @@ open Filter Topology
 
 namespace TauCeti
 
-variable {R M P : Type*}
-
-variable [CommSemiring R] [TopologicalSpace R] [DiscreteTopology R] [AddCommMonoid M] [Module R M]
-  [TopologicalSpace M]
+variable {R M P : Type*} [CommSemiring R] [TopologicalSpace R] [DiscreteTopology R]
+  [AddCommMonoid M] [Module R M] [TopologicalSpace M]
 
 /-- **The basis of the continuous dual given by a topological basis.** Let `e p` be a family of
 elements of a topological module over a discrete semiring which tends to zero, and `f p` a

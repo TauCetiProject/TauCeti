@@ -45,6 +45,8 @@ arrows in `R` is reflective, and the lifts are the units.
 * `CategoryTheory.Functor.Cocleavage.costructuredArrowPushforward K S`: the left adjoint of
   `Fiber.toCostructuredArrow p S` given by a cocleavage `K`, with the adjunction
   `CategoryTheory.Functor.Cocleavage.costructuredArrowAdjunction K S`.
+* `CategoryTheory.Functor.Cocleavage.pushforwardToCostructuredArrow K f`: under the fibre
+  inclusions, pushforward of fibres along `f` is compared with composition with `f`.
 * `CategoryTheory.Functor.costructuredArrowMarking p W S`: the marked morphisms of
   `CostructuredArrow p S`.
 
@@ -465,6 +467,22 @@ lemma costructuredArrowPushforward_map_fac {X Y : CostructuredArrow p S} (w : X 
   -- The two sides are morphisms out of `X.left`, which is `fiberInclusion.obj (Fiber.mk rfl)` by
   -- `rfl`.
   exact h
+
+/-- **Pushforward of fibres is base change of comma categories.** For `f : R ⟶ S`, the pushforward
+functor from the fibre over `R` to the fibre over `S` corresponds to the functor `p ↓ R ⥤ p ↓ S`
+given by composition with `f`, up to the transformation whose components are the chosen cocartesian
+morphisms. -/
+noncomputable def pushforwardToCostructuredArrow {R S : 𝒮} (f : R ⟶ S) :
+    Fiber.toCostructuredArrow p R ⋙ CostructuredArrow.map f ⟶
+      K.pushforward f ⋙ Fiber.toCostructuredArrow p S where
+  app a := CostructuredArrow.homMk (K.hom f a) (by simp [IsHomLift.fac' p f (K.hom f a)])
+
+/-- The underlying morphisms of `K.pushforwardToCostructuredArrow f` are the chosen cocartesian
+morphisms. -/
+@[simp]
+lemma pushforwardToCostructuredArrow_app_left {R S : 𝒮} (f : R ⟶ S) (a : Fiber p R) :
+    ((K.pushforwardToCostructuredArrow f).app a).left = K.hom f a :=
+  (rfl)
 
 end Cocleavage
 
