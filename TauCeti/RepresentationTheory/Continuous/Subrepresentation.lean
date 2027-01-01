@@ -36,6 +36,9 @@ by its range, the representations underlying `TopRep.ker` and `TopRep.coker`.
 
 * `Subrepresentation.contRepresentation_apply_mem_toSubmodule`: a subrepresentation of the
   underlying representation is stable under the continuous operators.
+* `ContRepresentation.finite_contIntertwiningMap_subrepresentation`: over a Noetherian ring, if the
+  intertwining maps `σ → π` form a finitely generated module, so do those from `σ` to a
+  subrepresentation of `π`.
 * `ContRepresentation.mem_invariants_subrepresentation`: a vector of the submodule is
   invariant for the restricted representation exactly when it is invariant for the ambient one.
 * `ContRepresentation.toRepresentation_subrepresentation`: the underlying representation of
@@ -136,6 +139,26 @@ theorem _root_.Subrepresentation.toRepresentation_subrepresentation_toSubmodule
     (subrepresentation π σ.toSubmodule
       (fun g _ hv ↦ σ.apply_mem_toSubmodule g hv)).toRepresentation = σ.toRepresentation := by
   exact toRepresentation_subrepresentation.trans (by ext g v; rfl)
+
+/-- Over a commutative Noetherian ring, if the continuous intertwining maps from `σ` to `π` form a
+finitely generated module, then so do those from `σ` to any subrepresentation of `π`. -/
+theorem finite_contIntertwiningMap_subrepresentation {R G V U : Type*} [CommRing R]
+    [IsNoetherianRing R] [Monoid G] [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [Module R V] [ContinuousConstSMul R V] [AddCommGroup U] [TopologicalSpace U]
+    [IsTopologicalAddGroup U] [Module R U] {π : ContRepresentation R G V}
+    {σ : ContRepresentation R G U} [Module.Finite R (ContIntertwiningMap σ π)] {W : Submodule R V}
+    (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) :
+    Module.Finite R (ContIntertwiningMap σ (π.subrepresentation W hW)) := by
+  let ι : ContIntertwiningMap (π.subrepresentation W hW) π :=
+    π.subrepresentationInclusion ⟨W, fun g v ↦ hW g v⟩
+  have hι (w : W) : ι w = w := π.subrepresentationInclusion_apply ⟨W, fun g v ↦ hW g v⟩ w
+  let F : ContIntertwiningMap σ (π.subrepresentation W hW) →ₗ[R] ContIntertwiningMap σ π :=
+    { toFun A := ι.comp A
+      map_add' A B := ContIntertwiningMap.comp_add ι A B
+      map_smul' c A := by ext; simp [ι] }
+  refine Module.Finite.of_injective F fun A B h ↦ DFunLike.ext _ _ fun u ↦ Subtype.ext ?_
+  have hu : ι (A u) = ι (B u) := DFunLike.congr_fun h u
+  rwa [hι, hι] at hu
 
 end Restriction
 

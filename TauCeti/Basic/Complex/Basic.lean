@@ -25,8 +25,8 @@ For real `t`, the complex number `1 + t ^ 2` is nonzero (`Complex.one_add_ofReal
 needed to clear the denominator of kernels such as `t / (1 + t ^ 2)`.
 
 Multiplying a complex number by a natural number scales its imaginary part by that natural
-number (`Complex.im_natCast_mul`), preserving positivity (`Complex.im_natCast_mul_pos`). Dividing
-by a positive natural number also preserves positivity (`Complex.im_div_natCast_pos`).
+number (`Complex.im_natCast_mul`). Multiplying or dividing by a positive natural number preserves
+positivity of the imaginary part (`Complex.im_natCast_mul_pos`, `Complex.im_div_natCast_pos`).
 
 The points `n + 1 + iy` lie in the open right half-plane
 (`Complex.re_natCast_add_one_add_mul_I_pos`).

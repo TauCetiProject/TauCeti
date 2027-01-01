@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Scheme
+public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 
 /-!
 # Linear maps of split-torus character lattices
@@ -27,6 +29,8 @@ monomial map prescribed by the images of the standard basis characters.
   injective map of character groups.
 * `TauCeti.SplitTorus.schemePointsMulEquiv_ofLinearMap`: the induced map on points is the Laurent
   monomial specified by the image of a basis character.
+* `TauCeti.SplitTorus.pointsMulEquiv_mapDomain_characterGroupMapOfLinearMap`: on points over an
+  algebra, the coordinate map is `TauCeti.torusPointMap`.
 * `TauCeti.SplitTorus.schemePointsMulEquiv_powEnd`: `powEnd n` raises every coordinate to `n`.
 -/
 
@@ -182,6 +186,29 @@ theorem schemePointsMulEquiv_ofLinearMap
   have h := freeAbelianCharEquiv_symm_apply_ofAdd (freeAbelianCharEquiv chi) m
   rw [freeAbelianCharEquiv.symm_apply_apply] at h
   simpa only [schemePointsMulEquiv_eq_freeAbelianCharEquiv] using h
+
+/-- On points over an `R`-algebra, the coordinate map of an integral linear map `f` of character
+lattices is `TauCeti.torusPointMap f`. -/
+-- With plain `simp` this never applies, because `mapDomain_apply` rewrites the left side first.
+@[simp↓]
+theorem pointsMulEquiv_mapDomain_characterGroupMapOfLinearMap {R : Type*} {A : Type*} [CommRing R]
+    [CommRing A] [Algebra R A] {σ τ : Type u} [Finite σ] [DecidableEq σ] [Fintype τ]
+    (f : (σ → ℤ) →ₗ[ℤ] (τ → ℤ))
+    (q : WithConv (MonoidAlgebra R (Multiplicative (τ →₀ ℤ)) →ₐ[R] A)) :
+    pointsMulEquiv ((DiagonalizableGroup.coordinateMap R
+        (characterGroupMapOfLinearMap f)).hom.hom.mapDomain q) =
+      torusPointMap f (pointsMulEquiv q) := by
+  have hq (m : τ →₀ ℤ) : q.ofConv (MonoidAlgebra.single (Multiplicative.ofAdd m) 1) =
+      (torusCharacter (pointsMulEquiv q) m : A) := by
+    rw [← charOfPoint_weightCharacter, weightCharacter_coe,
+      DiagonalizableGroup.charOfPoint_apply_coe]
+  ext i
+  rw [pointsMulEquiv_apply_coe, BialgHom.mapDomain_apply_apply]
+  -- `coordinateMap_single` is about the carrier of the coordinate ring, which is the group algebra
+  -- by definition but not syntactically, so it cannot be used by `rw`.
+  refine (congrArg q.ofConv (DiagonalizableGroup.coordinateMap_single R _ _ _)).trans ?_
+  rw [hom_hom_characterGroupMapOfLinearMap, characterMapOfLinearMap_ofAdd, hq, torusPointMap_apply]
+  simp
 
 /-- The coordinatewise `n`-th power endomorphism of a split torus. -/
 noncomputable def powEnd (R : Type u) [CommRing R] (sigma : Type u) [Finite sigma] (n : ℤ) :

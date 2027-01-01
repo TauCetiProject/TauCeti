@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.Basic
 public import TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.Trace
 public import TauCeti.Algebra.Lie.GeneralLinear.Basic
+public import TauCeti.Algebra.Lie.SpecialLinear.GenericMatrix
 import TauCeti.Algebra.Lie.GeneralLinear.Killing
 import TauCeti.Algebra.Lie.SpecialLinear.Killing
 
@@ -27,7 +28,9 @@ this level
 
 For `sl n` the state `S₁` vanishes, and `S₂` is `2 n` times the quadratic Segal--Sugawara state
 (`TauCeti.CurrentAlgebra.traceSugawaraVacuum_slProjection_two`). The states `S₂, …, Sₙ` have the
-weights `dᵢ + 1`, where `dᵢ = 1, …, n - 1` are the exponents of `sl n`.
+weights `dᵢ + 1`, where `dᵢ = 1, …, n - 1` are the exponents of `sl n`. Over a field, the symbol of
+`Sₖ` is the trace of the `k`-th power of the generic trace-zero matrix
+(`TauCeti.CurrentAlgebra.hasVacuumSymbol_traceSugawaraVacuum_slProjection`).
 
 ## Main results
 
@@ -37,6 +40,9 @@ weights `dᵢ + 1`, where `dᵢ = 1, …, n - 1` are the exponents of `sl n`.
   are central at the critical level, if the ring and the vacuum module are torsion-free.
 * `TauCeti.CurrentAlgebra.traceSugawaraVacuum_slProjection_two`: for `sl n`, the state `S₂` is `2 n`
   times the quadratic Segal--Sugawara state, at every level.
+* `TauCeti.CurrentAlgebra.hasVacuumSymbol_traceSugawaraVacuum_slProjection`: over a field, the
+  symbol of the state `Sₖ` of `sl n` in degree `k` is the trace of the `k`-th power of the generic
+  trace-zero matrix, at every level.
 
 ## References
 
@@ -145,5 +151,27 @@ theorem traceSugawaraVacuum_slProjection_two :
   exact sum_apply_slProjection_single (E.compl₂ (LinearMap.applyₗ (vacuum Φ hΦ hΦs a) ∘ₗ E)) b
 
 end Quadratic
+
+section Symbol
+
+open HasseSchmidtAlgebra
+
+variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] [Invertible (Fintype.card n : K)]
+  {Φ : LinearMap.BilinForm K (sl n K)} {hΦ : Φ.lieInvariant (sl n K)} {hΦs : Φ.IsSymm} {a : K}
+
+/-- **The symbols of the higher Segal--Sugawara states of `sl n`**: the state `Sₖ` has as symbol in
+degree `k` the trace of the `k`-th power of the generic trace-zero matrix, evaluated at the origin
+of the arcs of the dual of `sl n`, at every level. -/
+theorem hasVacuumSymbol_traceSugawaraVacuum_slProjection (k : ℕ) :
+    HasVacuumSymbol Φ hΦ hΦs a k (traceSugawaraVacuum Φ hΦ hΦs a (slProjection K n) k)
+      (jetCoord K ⊤ (genericSlMatrix K n ^ k).trace 0) := by
+  convert hasVacuumSymbol_traceSugawaraVacuum (slProjection K n) k using 2
+  -- The two matrices are transposes of each other.
+  rw [← trace_transpose, transpose_pow]
+  congr 2
+  ext i j : 1
+  rw [transpose_apply, genericSlMatrix_apply, of_apply]
+
+end Symbol
 
 end TauCeti.CurrentAlgebra

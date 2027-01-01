@@ -14,8 +14,8 @@ import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.Truncation
 /-!
 # The Euler characteristic of line bundles on a surface is a numerical polynomial
 
-Let `X` be an integral proper scheme of dimension at most two over a field `k`, with factorial
-local rings, and write `χ(a) = Σ_{i<3} (-1)ⁱ dim_k Hⁱ(X, a)` for a line-bundle class `a`. The
+Let `X` be a proper scheme of dimension at most two over a field `k`, and write
+`χ(a) = Σ_{i<3} (-1)ⁱ dim_k Hⁱ(X, a)` for a line-bundle class `a`. The
 surface intersection number is defined as the second mixed difference
 `a · b = χ(1) - χ(a⁻¹) - χ(b⁻¹) + χ(a⁻¹b⁻¹)`; since it is bilinear, `χ` is a quadratic function on
 the Picard group whose quadratic part is half the intersection form:
@@ -29,10 +29,11 @@ the Picard group whose quadratic part is half the intersection form:
 
 On a smooth projective surface, surface Riemann–Roch identifies the linear part with
 `λ(a) = -(a · K)` for the canonical class `K` (Hartshorne, *Algebraic Geometry*, V.1.6); the
-statements here are the part of Riemann–Roch that does not involve `K`, and they hold without
-smoothness. In particular, if `a · a > 0` then `χ(aⁿ)` grows quadratically, so
-`dim H⁰(X, aⁿ) + dim H²(X, aⁿ) → ∞`; with Serre duality `H²(X, aⁿ) ≅ H⁰(X, K a⁻ⁿ)^∨` this is the
-first step of the proof of the Hodge index theorem (Hartshorne, *Algebraic Geometry*, V.1.8).
+statements here are the part of Riemann–Roch that does not involve `K`, and they hold on every
+proper scheme of dimension at most two. In particular, if `a · a > 0` then `χ(aⁿ)` grows
+quadratically, so `dim H⁰(X, aⁿ) + dim H²(X, aⁿ) → ∞`; with Serre duality
+`H²(X, aⁿ) ≅ H⁰(X, K a⁻ⁿ)^∨` this is the first step of the proof of the Hodge index theorem
+(Hartshorne, *Algebraic Geometry*, V.1.8).
 
 The definition truncates the Euler characteristic below degree `3`. Cohomology vanishes above the
 dimension, so on every quasi-compact quasi-separated scheme of dimension at most two all truncations
@@ -73,8 +74,7 @@ variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 
 section QuadraticFunction
 
-variable [IsProper (X ↘ Spec (.of k))] [IsIntegral X]
-  [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
+variable [IsProper (X ↘ Spec (.of k))]
 
 /-- **The intersection number is the second mixed difference of the Euler characteristic.**
 `χ(ab) = χ(a) + χ(b) - χ(1) + a · b` for line-bundle classes `a`, `b` on a surface. -/

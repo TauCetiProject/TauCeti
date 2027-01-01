@@ -138,6 +138,9 @@ normed spaces:
   `NormedAddCommGroup.completeSpace_ofCore`: constructing a `NormedAddCommGroup` via `ofCore`
   on a type already carrying a `SeminormedAddCommGroup` recovers the same pseudometric,
   topological, and completeness structures.
+* `NormedSpace.exists_embedding_lt_norm`: in a family of normed spaces over a common nontrivially
+  normed field with infinitely many nontrivial fibres, there is an embedding `f : ℕ ↪ ι` and vectors
+  `w n : E (f n)` with `r n < ‖w n‖` for any prescribed `r : ℕ → ℝ`.
 
 The coordinate bound is adapted from [KLS](https://github.com/human-ai-mathematics/kls-lean),
 commit `65810c73f9dd7945fc646ab484cb19d673f5291d`,
@@ -846,5 +849,19 @@ theorem NormedAddCommGroup.completeSpace_ofCore {𝕜 E : Type*} [NormedField �
     @CompleteSpace E (NormedAddCommGroup.ofCore core).toUniformSpace := by
   have := NormedAddCommGroup.ofCore_toPseudoMetricSpace core
   convert hc using 2
+
+/-- Given a family of normed spaces over a common nontrivially normed field `𝕜` with infinitely
+many nontrivial fibres, there is an embedding `f : ℕ ↪ ι` and vectors `w n : E (f n)` whose
+norms strictly exceed any prescribed sequence `r : ℕ → ℝ`. -/
+theorem NormedSpace.exists_embedding_lt_norm (𝕜 : Type*) {ι : Type*} {E : ι → Type*}
+    [NontriviallyNormedField 𝕜] [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)]
+    (hinf : {i | Nontrivial (E i)}.Infinite) (r : ℕ → ℝ) :
+    ∃ (f : ℕ ↪ ι) (w : ∀ n, E (f n)), ∀ n, r n < ‖w n‖ := by
+  let f : ℕ ↪ ι := (Set.Infinite.natEmbedding _ hinf).trans (Function.Embedding.subtype _)
+  have hw (n : ℕ) : ∃ w : E (f n), r n < ‖w‖ := by
+    have : Nontrivial (E (f n)) := (Set.Infinite.natEmbedding _ hinf n).property
+    exact NormedSpace.exists_lt_norm 𝕜 (E (f n)) (r n)
+  choose w hw using hw
+  exact ⟨f, w, hw⟩
 
 end

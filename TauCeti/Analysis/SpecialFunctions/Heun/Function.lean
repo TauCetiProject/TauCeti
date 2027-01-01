@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Heun.LocalSolution
+import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.Complex.Taylor.Basic
 
 /-!
 # Heun functions relative to `0` and `1`
@@ -23,6 +25,8 @@ is such a function exactly when it continues analytically from the unit disc to 
 ## Main results
 
 * `TauCeti.isHeunEigenvalue01_of_norm_le_one`: for `‖a‖ ≤ 1` the condition always holds.
+* `TauCeti.isHeunEigenvalue01_iff_le_radius`: `q` is an eigenvalue exactly when the Maclaurin
+  series of the local solution has radius of convergence at least `‖a‖`.
 * `TauCeti.IsHeunEigenvalue01.exists_isHeunSolutionOn`: the continuation of the local solution
   solves Heun's equation.
 
@@ -36,7 +40,8 @@ The definition `IsHeunEigenvalue01` is adapted from `DLMF/Heun/HeunFunctions.lea
 
 public section
 
-open Complex Metric Set
+open Complex FormalMultilinearSeries Metric Set
+open scoped Topology
 
 namespace TauCeti
 
@@ -60,6 +65,26 @@ theorem isHeunEigenvalue01_iff : IsHeunEigenvalue01 a α β γ δ q ↔ ∃ f : 
 theorem isHeunEigenvalue01_of_norm_le_one (ha : ‖a‖ ≤ 1) : IsHeunEigenvalue01 a α β γ δ q :=
   isHeunEigenvalue01_iff.mpr
     ⟨heunLocal a q α β γ δ, min_eq_right ha ▸ analyticOnNhd_heunLocal, fun _ _ ↦ rfl⟩
+
+/-- `q` is an eigenvalue relative to `{0, 1}` if and only if the radius of convergence of the series
+with coefficients `heunLocalCoeff a q α β γ δ` is at least `‖a‖`. -/
+theorem isHeunEigenvalue01_iff_le_radius : IsHeunEigenvalue01 a α β γ δ q ↔
+    (‖a‖₊ : ENNReal) ≤ (ofScalars ℂ (heunLocalCoeff a q α β γ δ)).radius := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp [isHeunEigenvalue01_of_norm_le_one]
+  constructor
+  · intro h
+    obtain ⟨f, hfa, hfe⟩ := isHeunEigenvalue01_iff.mp h
+    have heq : f =ᶠ[𝓝 0] heunLocal a q α β γ δ :=
+      Filter.eventually_of_mem (ball_mem_nhds 0 one_pos) hfe
+    have hp := (hasFPowerSeriesOnBall_heunLocal ha).hasFPowerSeriesAt.congr heq.symm
+    exact (hp.hasFPowerSeriesOnBall_of_differentiableOn (r := ‖a‖₊)
+      (by rw [Metric.eball_coe]; exact hfa.differentiableOn) (by simpa using ha)).r_le
+  · intro h
+    have hHl := hasFPowerSeriesOnBall_tsum_mul_pow _ (by simpa using ha) h
+    refine isHeunEigenvalue01_iff.mpr ⟨heunLocal a q α β γ δ, fun z hz ↦ ?_, fun _ _ ↦ rfl⟩
+    simp only [← heunLocal_def] at hHl
+    exact hHl.analyticAt_of_mem (by simpa using hz)
 
 /-- **Heun functions.** For `γ ∉ {0, -1, -2, …}`, if `q` is an eigenvalue relative to `{0, 1}` then
 the local solution at `0` has an analytic continuation `f` to the disc `‖z‖ < ‖a‖`, which solves

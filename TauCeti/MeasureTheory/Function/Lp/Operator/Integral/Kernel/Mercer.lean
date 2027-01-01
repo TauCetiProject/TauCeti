@@ -258,10 +258,14 @@ theorem _root_.Matrix.PosSemidef.mercer_expansion {k : D → D → 𝕜} (hk : M
     Φ.isKernelOperatorL2_featureToLp_comp_adjoint 𝕜 μ,
     fun n _ ↦ integral_inner_mul_mercerFunction μ Φ (huEig n),
     fun n m hn hm ↦ integral_conj_mercerFunction_mul μ Φ (huEig m) (huOrth n m hn hm) hm,
-    hasSumUniformlyOn_of_forall_exists_tail_sum_norm_lt (fun p hp ↦ ?_) htail, htail, ?_,
+    hasSumUniformlyOn_of_forall_exists_tail_norm_sum_lt (fun p hp ↦ ?_) ?_, htail, ?_,
     Φ.trace_featureToLp_comp_adjoint 𝕜 μ⟩
   · simp only [hTerm, inner_conj_symm]
     exact hPars p.1 hp.1 p.2
+  · intro ε hε
+    obtain ⟨N, hN⟩ := htail ε hε
+    refine ⟨Finset.range N, fun s hs p hp ↦ (norm_sum_le _ _).trans_lt (hN s ?_ p hp)⟩
+    exact fun n hn ↦ Nat.le_of_not_gt fun h ↦ Finset.disjoint_left.1 hs hn (Finset.mem_range.2 h)
   · rw [hsum.tsum_eq]
     exact integral_congr_ae (.of_forall fun x ↦ (inner_self_eq_norm_sq (𝕜 := 𝕜) (Φ x)).symm)
 

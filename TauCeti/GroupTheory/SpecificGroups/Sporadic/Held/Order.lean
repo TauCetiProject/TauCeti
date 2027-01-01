@@ -909,7 +909,7 @@ private theorem entry_lt (t i : ℕ) : entry t i < 2058 :=
   Nat.mod_lt _ (by norm_num)
 
 private theorem entry_eq (t i : ℕ) : entry t i = Nat.bitField 12 t i % 2058 := by
-  rw [entry, Nat.land_eq, Nat.shiftRight_eq', Nat.mul_eq, Nat.shiftRight_eq_div_pow,
+  rw [entry, Nat.land_eq, Nat.shiftRight_eq', Nat.mul_eq,
     Nat.and_two_pow_sub_one_eq_mod _ 12, Nat.bitField]
   -- the two sides differ only in that `entry` calls `Nat.mod`, the function behind `%` on `ℕ`
   with_reducible_and_instances rfl

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.AlgebraicGeometry.Gluing.AffinePushout.Basic
 public import TauCeti.RingTheory.Pullback
 
 /-!
@@ -182,6 +183,37 @@ theorem SpecMap_pullbackSnd_comp_affineBranchContraction :
       Spec.map (CommRingCat.ofHom (algebraMap R B)) ≫
         Spec.map (CommRingCat.ofHom (εA : A →+* R)) :=
   (isPullback_affineBranchContraction εA εB).w
+
+/-- Away from the augmentation locus the affine branch contraction is an isomorphism.
+The retained branch gives the inverse there. -/
+theorem isIso_affineBranchContraction_morphismRestrict_compl_zeroLocus_ker :
+    IsIso (affineBranchContraction εA εB ∣_
+      (⟨(PrimeSpectrum.zeroLocus (RingHom.ker (εA : A →+* R))).compl,
+        (PrimeSpectrum.isClosed_zeroLocus _).isOpen_compl⟩ : (Spec (.of A)).Opens)) := by
+  let p := (εA : A →+* R)
+  let q := (εB : B →+* R)
+  let U : (Spec (.of A)).Opens := ⟨(PrimeSpectrum.zeroLocus (RingHom.ker p)).compl,
+    (PrimeSpectrum.isClosed_zeroLocus _).isOpen_compl⟩
+  let V : (Spec (.of (εA.pullback εB))).Opens :=
+    ⟨(PrimeSpectrum.zeroLocus (RingHom.ker (εA.pullbackSnd εB : εA.pullback εB →+* B))).compl,
+      (PrimeSpectrum.isClosed_zeroLocus _).isOpen_compl⟩
+  let i := Spec.map (CommRingCat.ofHom (εA.pullbackFst εB : εA.pullback εB →+* A))
+  have hrest : IsIso (i ∣_ V) :=
+    p.isIso_SpecMap_morphismRestrict_pullbackFst_compl_zeroLocus_ker_pullbackSnd q
+  have hV : V = affineBranchContraction εA εB ⁻¹ᵁ U := by
+    rw [affineBranchContraction_def]
+    apply TopologicalSpace.Opens.ext
+    rw [Scheme.Hom.coe_preimage, funext (Spec.map_apply _)]
+    rw [CommRingCat.hom_ofHom]
+    exact (Set.preimage_compl.trans
+      (congrArg Set.compl (preimage_comap_branchContractionAlgHom_zeroLocus_ker εA εB))).symm
+  rw [hV] at hrest
+  have hcomp : IsIso ((i ≫ affineBranchContraction εA εB) ∣_ U) := by
+    rw [SpecMap_pullbackFst_comp_affineBranchContraction]
+    infer_instance
+  rw [morphismRestrict_comp] at hcomp
+  exact (isIso_comp_left_iff (i ∣_ affineBranchContraction εA εB ⁻¹ᵁ U)
+    (affineBranchContraction εA εB ∣_ U)).mp hcomp
 
 end Schemes
 

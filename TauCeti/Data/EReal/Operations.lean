@@ -108,6 +108,7 @@ from `x ≤ y + δ` for every positive real `δ`.
   `A` and `B` may be infinite;
 * `EReal.coe_mul_le_coe_mul_iff` — multiplication by a positive real preserves and reflects `≤`;
 * `EReal.coe_inv_mul_cancel_left` — a nonzero real factor cancels against its inverse;
+* `EReal.coe_mul_eq_coe_mul_iff` — multiplication by a nonzero real is injective;
 * `EReal.coe_mul_le_iff_le_coe_inv_mul` and `EReal.le_coe_mul_iff_coe_inv_mul_le` — a positive
   real factor moves across `≤` as its inverse, from either side;
 * `EReal.add_le_iff_le_ite` — `a + b ≤ c` is equivalent to `b ≤ c - a` with no finiteness
@@ -503,6 +504,12 @@ theorem coe_mul_le_coe_mul_iff {c : ℝ} (hc : 0 < c) (a b : EReal) :
 theorem coe_inv_mul_cancel_left {c : ℝ} (hc : c ≠ 0) (a : EReal) :
     ((c⁻¹ : ℝ) : EReal) * ((c : EReal) * a) = a := by
   rw [← mul_assoc, ← coe_mul, inv_mul_cancel₀ hc, coe_one, one_mul]
+
+/-- Multiplication by a nonzero real number cancels from the left in `EReal`. -/
+@[simp]
+theorem coe_mul_eq_coe_mul_iff {c : ℝ} (hc : c ≠ 0) {a b : EReal} :
+    (c : EReal) * a = (c : EReal) * b ↔ a = b :=
+  ⟨fun h ↦ by rw [← coe_inv_mul_cancel_left hc a, h, coe_inv_mul_cancel_left hc b], congrArg _⟩
 
 /-- A positive real factor `c` moves across `≤` as its inverse: `c * a ≤ b ↔ a ≤ c⁻¹ * b`. -/
 theorem coe_mul_le_iff_le_coe_inv_mul {c : ℝ} (hc : 0 < c) {a b : EReal} :
