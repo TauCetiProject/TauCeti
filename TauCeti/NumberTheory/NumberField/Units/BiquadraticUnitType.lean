@@ -181,15 +181,12 @@ private theorem nonempty_galoisData (hK : Module.finrank ℚ K = 4)
     · exact (hσ b h.symm).elim
     · exact (hσ a h).elim
     · exact congrArg some (hinjσ h)
-  -- The identity and the three distinct automorphisms exhaust the possible automorphisms.
+  have hne : k 0 ≠ k 1 := hinj.ne (by decide)
+  have hgal := (k 0).isGalois_of_finrank_eq_four (k 1) hK (hk 0) (hk 1) hne
+  -- The identity and the three distinct automorphisms exhaust the Galois group.
   have hcard : Nat.card (Option (Fin 3)) = Nat.card (K ≃ₐ[ℚ] K) := by
-    apply le_antisymm (Nat.card_le_card_of_injective s hs)
-    calc Nat.card (K ≃ₐ[ℚ] K) ≤ Module.finrank ℚ K := by
-          rw [Nat.card_eq_fintype_card]
-          exact AlgEquiv.card_le (F := ℚ) (K := K)
-      _ = Nat.card (Option (Fin 3)) := by simp [hK]
-  have hgal : IsGalois ℚ K :=
-    IsGalois.of_card_aut_eq_finrank ℚ K (by rw [← hcard, hK]; simp)
+    rw [IsGalois.card_aut_eq_finrank, hK]
+    simp
   have hsurj : Function.Surjective s :=
     ((Nat.bijective_iff_injective_and_card s).2 ⟨hs, hcard⟩).2
   have hcover : ∀ g : K ≃ₐ[ℚ] K, g = 1 ∨ ∃ i, g = σ i := by
@@ -198,34 +195,12 @@ private theorem nonempty_galoisData (hK : Module.finrank ℚ K = 4)
     rcases o with _ | i
     · exact Or.inl ho.symm
     · exact Or.inr ⟨i, ho.symm⟩
-  have hself : ∀ i, σ i * σ i = 1 := by
-    intro i
-    have : Algebra.IsQuadraticExtension (k i) K := ⟨hdeg i⟩
-    let τ : K ≃ₐ[k i] K :=
-      { toFun := σ i
-        invFun := (σ i).symm
-        left_inv := (σ i).symm_apply_apply
-        right_inv := (σ i).apply_symm_apply
-        map_mul' := map_mul (σ i)
-        map_add' := map_add (σ i)
-        map_smul' := fun c x ↦ by
-          simp only [Algebra.smul_def, map_mul]
-          congr 1
-          exact (hmem i c).1 c.property }
-    ext x
-    exact DFunLike.congr_fun (Algebra.IsQuadraticExtension.algEquiv_mul_self (k i) K τ) x
-  have hexp : ∀ g : K ≃ₐ[ℚ] K, g * g = 1 := by
-    intro g
-    rcases hcover g with rfl | ⟨i, rfl⟩
-    · exact one_mul 1
-    · exact hself i
+  have hself (i : Fin 3) : σ i * σ i = 1 := by
+    let : Algebra.IsQuadraticExtension (k i) K := ⟨hdeg i⟩
+    exact (k i).algEquiv_mul_self_of_mem_fixingSubgroup
+      (((k i).mem_fixingSubgroup_iff (σ i)).mpr fun x hx ↦ (hmem i x).1 hx)
+  have := (k 0).isKleinFour_algEquiv_of_finrank_eq_four (k 1) hK (hk 0) (hk 1) hne
   refine ⟨⟨σ, hσ, hinjσ, hmem, hcover, ?_, hself, hgal⟩⟩
-  have : IsKleinFour (K ≃ₐ[ℚ] K) := by
-    have : Nontrivial (K ≃ₐ[ℚ] K) := ⟨⟨σ 0, 1, hσ 0⟩⟩
-    refine ⟨?_, (Monoid.exponent_eq_prime_iff Nat.prime_two).2 ?_⟩
-    · rw [IsGalois.card_aut_eq_finrank, hK]
-    · intro g hg
-      exact orderOf_eq_prime (by rw [pow_two, hexp]) hg
   intro i j l hij hli hlj
   exact (IsKleinFour.eq_mul_of_ne_all (hσ i) (hσ j) (hinjσ.ne hij) (hσ l)
     (hinjσ.ne hli) (hinjσ.ne hlj)).symm
@@ -339,9 +314,10 @@ theorem eq_one_or_eq_neg_one_of_prod_units_subfields_eq_one [IsTotallyReal K]
   have hsum : lg φ 1 (∏ i, inc (k i) (η i)) + lg φ (D.σ j) (∏ i, inc (k i) (η i)) =
       2 * lg φ 1 (inc (k j) (η j)) := by
     have hlg (g : K ≃ₐ[ℚ] K) :
-        lg φ g (∏ i, inc (k i) (η i)) = ∑ i, lg φ g (inc (k i) (η i)) :=
-      TauCeti.NumberField.Units.log_norm_prod (φ.comp (g : K →+* K)) Finset.univ
-        (fun i ↦ inc (k i) (η i))
+        lg φ g (∏ i, inc (k i) (η i)) = ∑ i, lg φ g (inc (k i) (η i)) := by
+      simpa [lg] using
+        TauCeti.NumberField.Units.log_norm_prod (φ.comp (g : K →+* K)) Finset.univ
+          (fun i ↦ inc (k i) (η i))
     rw [hlg 1, hlg (D.σ j), ← Finset.sum_add_distrib, Finset.sum_eq_single j]
     · have := D.lg_fixed φ j (η j) 1
       rw [one_mul] at this
@@ -364,6 +340,7 @@ theorem eq_one_or_eq_neg_one_of_prod_units_subfields_eq_one [IsTotallyReal K]
       · have := D.lg_add φ (Ne.symm hl) (η j)
         linarith
   have := D.isGalois
+  simp only [lg] at hall
   rcases TauCeti.NumberField.Units.eq_one_or_neg_one_of_forall_log_norm_algEquiv_eq_zero φ _ hall
       with h1 | h1
   · left
