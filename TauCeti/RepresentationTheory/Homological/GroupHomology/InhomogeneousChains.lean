@@ -33,9 +33,8 @@ image of a chain of `A`, then the image of `u` in the chains of `C` is a cycle
 (`groupHomology.d_chainsMap_eq_zero`). This is one step of a zigzag through the chains of a complex
 of representations.
 
-The chains are exact in the coefficients: a surjection `A ⟶ B` and an exact sequence `A ⟶ B ⟶ C`
-of representations give a surjection and an exact sequence of chains in every degree
-(`groupHomology.chainsMap_id_f_surjective`, `groupHomology.chainsMap_id_f_exact`).
+The chains are exact in the coefficients: an exact sequence `A ⟶ B ⟶ C` of representations gives an
+exact sequence of chains in every degree (`groupHomology.chainsMap_id_f_exact`).
 
 The projectivity is over `k`. For representations that are projective over the group algebra `k[G]`,
 see `TauCeti.RepresentationTheory.Homological.GroupHomology.Flat`.
@@ -72,13 +71,6 @@ theorem d_chainsMap_eq_zero {A B C : Rep.{u} k G} {f : A ⟶ B} {g : B ⟶ C} (h
   have h₁ := ConcreteCategory.congr_hom ((chainsMap (MonoidHom.id G) g).comm m n) u
   rwa [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, h,
     chainsMap_chainsMap_eq_zero hfg] at h₁
-
-/-- A surjective map of representations induces surjections on chains. -/
-theorem chainsMap_id_f_surjective {A B : Rep.{u} k G} {f : A ⟶ B}
-    (hf : Function.Surjective f.hom) (n : ℕ) :
-    Function.Surjective ((chainsMap (MonoidHom.id G) f).f n).hom := by
-  rw [chainsMap_id_f_hom_eq_mapRange]
-  exact Finsupp.mapRange_surjective _ (map_zero _) hf
 
 /-- An exact sequence `A ⟶ B ⟶ C` of representations induces exact sequences of chains. -/
 theorem chainsMap_id_f_exact {A B C : Rep.{u} k G} {f : A ⟶ B} {g : B ⟶ C}

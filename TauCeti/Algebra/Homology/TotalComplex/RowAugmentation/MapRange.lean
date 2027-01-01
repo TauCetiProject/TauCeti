@@ -324,18 +324,24 @@ private lemma d_twoColumns {n : ℕ} {a : (K.X 1).X n} {b : (K.X 0).X (n + 1)}
     rw [component_one_d_twoColumns, ha, neg_zero]
   · exact component_d_twoColumns_of_lt a b h hp
 
-/-- A class represented in the columns `0` and `1` comes from `L`, when `φ` is onto on the homology
-of the column `1` in degree `n`, injective on the homology of the column `0` in degree `n` and onto
-on it in degree `n + 1`. -/
-private lemma IsRepresentedIn.mem_range {n : ℕ} {y : (K.total (down ℕ)).homology (n + 1)}
-    (hy : IsRepresentedIn n y 1)
-    (h₁ : Function.Surjective (HomologicalComplex.homologyMap (φ.f 1) n).hom)
-    (h₀ : Function.Injective (HomologicalComplex.homologyMap (φ.f 0) n).hom)
-    (h₀' : Function.Surjective (HomologicalComplex.homologyMap (φ.f 0) (n + 1)).hom) :
-    y ∈ LinearMap.range (HomologicalComplex.homologyMap (total.map φ (down ℕ)) (n + 1)).hom := by
-  obtain ⟨z, rfl, hz⟩ := hy
-  obtain ⟨a, b, v, w, ha, hab, hc₁, hc₀⟩ := exists_components_of_isRepresentedIn_one φ h₁ h₀ h₀'
-    (LinearMap.mem_ker.1 z.property) hz
+/-- The class of a cycle `z` in the columns `0` and `1` comes from `L`, if `z` is the image of the
+cycle with components `a` and `b` of `L` up to the boundary of an element with components `v` and
+`-w`. -/
+private lemma moduleCatKerHomologyClass_mem_range_of_components {n : ℕ}
+    (z : LinearMap.ker ((K.total (down ℕ)).d (n + 1) n).hom)
+    (hz : ∀ p q (h : p + q = n + 1), 1 < p → (K.πTotalProduct (down ℕ) p q _ h).hom
+        ((K.totalToTotalProduct.f _).hom z) = 0)
+    {a : (L.X 1).X n} {b : (L.X 0).X (n + 1)} {v : (K.X 1).X (n + 1)} {w : (K.X 0).X (n + 2)}
+    (ha : ∀ q, ((L.X 1).d n q).hom a = 0)
+    (hab : ((L.d 1 0).f n).hom a + ((L.X 0).d (n + 1) n).hom b = 0)
+    (hc₁ : (K.πTotalProduct (down ℕ) 1 n _ (add_comm 1 n)).hom
+      ((K.totalToTotalProduct.f _).hom z) =
+        ((φ.f 1).f n).hom a + ((K.X 1).d (n + 1) n).hom v)
+    (hc₀ : (K.πTotalProduct (down ℕ) 0 (n + 1) _ (zero_add _)).hom
+      ((K.totalToTotalProduct.f _).hom z) = ((φ.f 0).f (n + 1)).hom b -
+        ((K.d 1 0).f (n + 1)).hom v + ((K.X 0).d (n + 2) (n + 1)).hom w) :
+    HomologicalComplex.moduleCatKerHomologyClass _ (ChainComplex.next_nat_succ n) z ∈
+      LinearMap.range (HomologicalComplex.homologyMap (total.map φ (down ℕ)) (n + 1)).hom := by
   have hzx : ((K.total (down ℕ)).d (n + 2) (n + 1)).hom (twoColumns v (-w)) =
       ((total.map φ (down ℕ)).f (n + 1)).hom (twoColumns a b) - z := by
     refine total_ext_components fun p q h ↦ ?_
@@ -355,6 +361,20 @@ private lemma IsRepresentedIn.mem_range {n : ℕ} {y : (K.total (down ℕ)).homo
     (((K.total (down ℕ)).moduleCatKerHomologyClass_eq_iff _ (ChainComplex.prev ℕ (n + 1)) _ _).2
       ⟨_, hzx⟩)
 
+/-- A class represented in the columns `0` and `1` comes from `L`, when `φ` is onto on the homology
+of the column `1` in degree `n`, injective on the homology of the column `0` in degree `n` and onto
+on it in degree `n + 1`. -/
+private lemma IsRepresentedIn.mem_range {n : ℕ} {y : (K.total (down ℕ)).homology (n + 1)}
+    (hy : IsRepresentedIn n y 1)
+    (h₁ : Function.Surjective (HomologicalComplex.homologyMap (φ.f 1) n).hom)
+    (h₀ : Function.Injective (HomologicalComplex.homologyMap (φ.f 0) n).hom)
+    (h₀' : Function.Surjective (HomologicalComplex.homologyMap (φ.f 0) (n + 1)).hom) :
+    y ∈ LinearMap.range (HomologicalComplex.homologyMap (total.map φ (down ℕ)) (n + 1)).hom := by
+  obtain ⟨z, rfl, hz⟩ := hy
+  obtain ⟨a, b, v, w, ha, hab, hc₁, hc₀⟩ := exists_components_of_isRepresentedIn_one φ h₁ h₀ h₀'
+    (LinearMap.mem_ker.1 z.property) hz
+  exact moduleCatKerHomologyClass_mem_range_of_components φ z hz ha hab hc₁ hc₀
+
 /-- A class represented in the column `0` comes from `L`, when `φ` is onto on the homology of that
 column. -/
 private lemma IsRepresentedIn.mem_range_of_surjective {n : ℕ}
@@ -373,24 +393,13 @@ private lemma IsRepresentedIn.mem_range_of_surjective {n : ℕ}
   obtain ⟨w, hw⟩ := ((K.X 0).moduleCatKerHomologyClass_eq_iff (p := n + 2) _
     (ChainComplex.prev ℕ (n + 1)) _ _).1 hc
   dsimp only at hw
-  have hzb : ((K.total (down ℕ)).d (n + 2) (n + 1)).hom (twoColumns 0 w) =
-      ((total.map φ (down ℕ)).f (n + 1)).hom (twoColumns 0 b) - z := by
-    refine total_ext_components fun p q h ↦ ?_
-    rw [map_sub, map_sub, total_map_totalToTotalProduct_f_πTotalProduct_apply]
-    obtain rfl | rfl | hp : p = 0 ∨ p = 1 ∨ 1 < p := by omega
-    · obtain rfl : q = n + 1 := by omega
-      rw [component_zero_d_twoColumns, component_zero_twoColumns, map_zero, zero_add, hw]
-    · obtain rfl : q = n := by omega
-      rw [component_one_d_twoColumns, component_one_twoColumns, hz _ _ _ one_pos, map_zero,
-        map_zero, neg_zero, sub_zero]
-    · rw [component_d_twoColumns_of_lt _ _ _ hp, component_twoColumns_of_lt _ _ _ hp,
-        hz _ _ _ (by omega), map_zero, sub_zero]
-  refine ⟨HomologicalComplex.moduleCatKerHomologyClass _ (ChainComplex.next_nat_succ n)
-    ⟨twoColumns 0 b, d_twoColumns (fun _ ↦ map_zero _)
-      (by rw [map_zero, zero_add]; exact b.property)⟩, ?_⟩
-  exact (HomologicalComplex.homologyMap_moduleCatKerHomologyClass _ _ _).trans
-    (((K.total (down ℕ)).moduleCatKerHomologyClass_eq_iff _ (ChainComplex.prev ℕ (n + 1)) _ _).2
-      ⟨_, hzb⟩)
+  refine moduleCatKerHomologyClass_mem_range_of_components φ z
+    (fun p q h hp ↦ hz p q h (by omega)) (a := 0) (b := b) (v := 0) (w := -w)
+    (fun _ ↦ map_zero _) ?_ ?_ ?_
+  · rw [map_zero, zero_add]
+    exact b.property
+  · rw [hz _ _ _ one_pos, map_zero, map_zero, add_zero]
+  · rw [map_zero, sub_zero, map_neg, hw, neg_sub, add_sub_cancel]
 
 /-- **Classes of a total complex which come from a map of bicomplexes.** Let `φ : L ⟶ K` be a map
 of first-quadrant bicomplexes of modules, and `ε` an augmentation of the row `0` of `K` by `E` such

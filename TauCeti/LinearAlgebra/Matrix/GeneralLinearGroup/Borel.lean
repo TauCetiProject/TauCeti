@@ -68,7 +68,7 @@ map onto the units under the determinant.
   upper-right entry; it lies in `TauCeti.GL2Borel R`.
 * `TauCeti.GL2Borel.diag`: the two diagonal entries of an element of the Borel subgroup, as a
   homomorphism to `Rˣ × Rˣ`, and `TauCeti.GL2Borel.torusHom`, the split torus, its homomorphic
-  section.
+  section. `TauCeti.GL2Borel.torusToGL` is the split torus as a homomorphism to `GL (Fin 2) R`.
 * `TauCeti.GL2Borel.unipotentHom`: the unipotent radical, `Matrix.GeneralLinearGroup.upperRightHom`
   seen as an additive character valued in the Borel subgroup.
 * `TauCeti.GL2Borel.toGroupExtension`: the Borel subgroup as an extension of `Rˣ × Rˣ` by the
@@ -295,6 +295,23 @@ theorem coe_torusHom_eq_diagonal (p : Rˣ × Rˣ) :
       Matrix.GeneralLinearGroup.diagonal ![p.1, p.2] := by
   rw [torusHom, MonoidHom.comp_apply, MonoidHom.mk'_apply]
   exact UpperTriangularGroup.coe_diagonalHom _
+
+variable (R) in
+/-- The split torus as a homomorphism to `GL₂(R)`: `TauCeti.GL2Borel.torusHom` followed by the
+inclusion of the Borel subgroup. -/
+def torusToGL : Rˣ × Rˣ →* GL (Fin 2) R :=
+  (GL2Borel R).subtype.comp torusHom
+
+/-- The split torus sends `(a, d)` to the diagonal matrix with entries `a`, `d`. -/
+@[simp]
+theorem torusToGL_apply (p : Rˣ × Rˣ) :
+    torusToGL R p = Matrix.GeneralLinearGroup.diagonal ![p.1, p.2] :=
+  coe_torusHom_eq_diagonal p
+
+/-- The image of the split torus lies in the Borel subgroup. -/
+theorem range_torusToGL_le : (torusToGL R).range ≤ GL2Borel R := by
+  rw [torusToGL, MonoidHom.range_comp]
+  exact Subgroup.map_subtype_le _
 
 @[simp]
 theorem diag_torusHom (p : Rˣ × Rˣ) : diag (torusHom p) = p := by

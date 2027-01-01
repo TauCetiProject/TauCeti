@@ -59,6 +59,9 @@ nontrivial elements is
 
 * `Matrix.GeneralLinearGroup.commutator_eq_ker_det`: over a field with an element other than `0`
   and `1`, the commutator subgroup of `GLₙ` is the determinant kernel.
+* `Matrix.GeneralLinearGroup.isAbelianization_det`,
+  `Matrix.GeneralLinearGroup.isAbelianization_det_of_nontrivial`: so the determinant is an
+  abelianization of `GLₙ`, for `n > 0`.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_three`: an element of `SL₂(R)` with a unit
   upper-left entry and off-diagonal entries divisible by `u - 1` is a product of three commutators.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_four`: over a local ring with units `u` and
@@ -120,6 +123,13 @@ theorem _root_.Matrix.GeneralLinearGroup.isAbelianization_det [Nonempty ι] {a :
     (ha₀ : a ≠ 0) (ha₁ : a ≠ 1) :
     Group.IsAbelianization (GeneralLinearGroup.det (n := ι) (R := K)) :=
   ⟨GeneralLinearGroup.det_surjective, (GeneralLinearGroup.commutator_eq_ker_det ha₀ ha₁).symm⟩
+
+/-- `Matrix.GeneralLinearGroup.isAbelianization_det` for a field with a nontrivial group of units,
+that is, with more than two elements. -/
+theorem _root_.Matrix.GeneralLinearGroup.isAbelianization_det_of_nontrivial [Nonempty ι]
+    [Nontrivial Kˣ] : Group.IsAbelianization (GeneralLinearGroup.det (n := ι) (R := K)) :=
+  have ⟨a, ha⟩ := exists_ne (1 : Kˣ)
+  GeneralLinearGroup.isAbelianization_det a.ne_zero (Units.val_eq_one.not.2 ha)
 
 /-- Over every field, a character of `GL ι K` with values in `Kˣ` is trivial on `SL ι K`: its
 restriction is a homomorphism `SL ι K →* Kˣ`, and every such homomorphism is trivial

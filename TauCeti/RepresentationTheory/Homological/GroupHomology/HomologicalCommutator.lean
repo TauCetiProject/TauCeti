@@ -137,6 +137,7 @@ theorem map_homologicalCommutator {H : Type u} [Group H] (f : G →* H)
   simp [chainsMap₂, mapDomain_sub, mapRange_sub, smul_sub]
 
 /-- For the identity of trivial coefficients, `f_*⟨x, y⟩ = ⟨f x, f y⟩`. -/
+@[simp]
 theorem map_trivial_homologicalCommutator {H : Type u} [Group H] (f : G →* H) {x y : G}
     (h : Commute x y) :
     map f (Rep.isIntertwiningMap_trivial (R := k) k f).toRes 2 (homologicalCommutator k h) =

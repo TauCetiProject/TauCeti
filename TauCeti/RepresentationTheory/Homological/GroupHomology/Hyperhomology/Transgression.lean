@@ -249,7 +249,7 @@ theorem mem_range_groupHyperhomologyToCoinvariants_three_iff_of_mem_transgressio
 class of `H₂(G, M 0)` vanishes in `H₂(G, A)` if and only if a zigzag joins a class of `H₃(C_G)` to
 it. -/
 theorem exists_mk_mem_groupHyperhomologyTransgressionThree_iff {A : Rep.{u} k G} {η : M 0 ⟶ A}
-    (hη : Function.Surjective η.hom) (h₀ : Function.Exact (δ 0).hom η.hom)
+    [Epi η] (h₀ : Function.Exact (δ 0).hom η.hom)
     (h₁ : Function.Exact (δ 1).hom (δ 0).hom) (h₂ : Function.Exact (δ 2).hom (δ 1).hom)
     {θ : groupHomology (M 0) 2} :
     (∃ x, (x, θ) ∈ C.groupHyperhomologyTransgressionThree e δ) ↔
@@ -266,7 +266,7 @@ theorem exists_mk_mem_groupHyperhomologyTransgressionThree_iff {A : Rep.{u} k G}
       ((homologyMap_moduleCatKerHomologyClass _ _ w).symm.trans hθ)
     -- `η w = d v` with `v = η v₀`, so `w - d v₀` comes from a chain `c₂`, and so on down the
     -- zigzag.
-    obtain ⟨v₀, rfl⟩ := chainsMap_id_f_surjective hη 3 v
+    obtain ⟨v₀, rfl⟩ := (ModuleCat.epi_iff_surjective _).1 (chainsMap_id_f_map_epi η 3) v
     obtain ⟨c₂, hc₂⟩ := (chainsMap_id_f_exact h₀ 2
       (w - ((inhomogeneousChains (M 0)).d 3 2).hom v₀)).1 (by
         rw [map_sub, sub_eq_zero]

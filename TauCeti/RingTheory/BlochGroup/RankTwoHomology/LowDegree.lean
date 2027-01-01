@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
 public import TauCeti.RingTheory.BlochGroup.Matsumoto
 public import TauCeti.RingTheory.BlochGroup.RankTwoHomology.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
@@ -16,24 +15,25 @@ import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.MapR
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.ProjectiveLine.Basic
 
 /-!
-# The homology of `GL₂` of an infinite field in degrees one and two
+# The second homology of `GL₂` of an infinite field
 
 Let `F` be an infinite field, and write `K₂(F)` for the group of symbols `TauCeti.SymbolGroup F` of
 Matsumoto's presentation. This file proves
 
-`H₁(GL₂(F), ℤ) ≃ Fˣ` and `H₂(GL₂(F), ℤ) ≃ ⋀²Fˣ × K₂(F)`.
+`H₂(GL₂(F), ℤ) ≃ ⋀²Fˣ × K₂(F)`.
 
-The first isomorphism is the determinant, and holds for `GLₙ(F)` with `n > 0` as soon as `F` has
-more than two elements. The first component of the second one is the map `H₂(GL₂(F), ℤ) → H₂(Fˣ, ℤ)`
-induced by the determinant, and the kernel of the second component is the image of `H₂(Fˣ, ℤ)` under
-`a ↦ diag(a, 1)`. So `K₂(F)` is the quotient of `H₂(GL₂(F), ℤ)` by the image of `H₂(GL₁(F), ℤ)`. The
-symbol `{a, b}` is the class of the cycle
-`[diag(a, 1) | diag(1, b)] - [diag(1, b) | diag(a, 1)]`.
+The first component is the map `H₂(GL₂(F), ℤ) → H₂(Fˣ, ℤ)` induced by the determinant, and the
+kernel of the second component is the image of `H₂(Fˣ, ℤ)` under `a ↦ diag(a, 1)`. So `K₂(F)` is the
+quotient of `H₂(GL₂(F), ℤ)` by the image of `H₂(GL₁(F), ℤ)`. The symbol `{a, b}` is the class of the
+cycle `[diag(a, 1) | diag(1, b)] - [diag(1, b) | diag(a, 1)]`.
+
+For the first homology, see `TauCeti.generalLinearGroupH1Equiv`.
 
 ## The proof
 
 The group `GL₂(F)` acts on the complex `C_*` of ordered configurations of points of the projective
-line, which resolves `ℤ`. Let `T = Fˣ × Fˣ` be the diagonal torus, which fixes the point `0`.
+line, which resolves `ℤ`. Let `T = Fˣ × Fˣ` be the diagonal torus (`TauCeti.GL2Borel.torusToGL`),
+which fixes the point `0`.
 
 * *The torus generates.* The homology of the coinvariants of `C_*` vanishes in degree two, and
   `H₁(GL₂(F), C_2) → H₁(GL₂(F), C_1) → H₁(GL₂(F), C_0)` is exact. So every class of
@@ -49,14 +49,12 @@ line, which resolves `ℤ`. Let `T = Fˣ × Fˣ` be the diagonal torus, which fi
 
 ## Main definitions
 
-* `TauCeti.rankTwoTorusHom`: the diagonal torus, as a homomorphism `Fˣ × Fˣ →* GL₂(F)`.
-* `TauCeti.generalLinearGroupH1Equiv`: `H₁(GLₙ(F), ℤ) ≃ Fˣ`.
 * `TauCeti.rankTwoH2Equiv`: `H₂(GL₂(F), ℤ) ≃ ⋀²Fˣ × K₂(F)`.
 
 ## Main results
 
-* `TauCeti.epi_map_rankTwoTorusHom_two`: the homology of the torus maps onto `H₂(GL₂(F), k)`.
-* `TauCeti.map_rankTwoTorusHom_two_eq_zero_iff`: the kernel of this map for `k = ℤ`.
+* `TauCeti.epi_map_torusToGL_two`: the homology of the torus maps onto `H₂(GL₂(F), k)`.
+* `TauCeti.map_torusToGL_two_eq_zero_iff`: the kernel of this map for `k = ℤ`.
 * `TauCeti.addMonoidHom_ext_rankTwoH2`: the classes of pairs of diagonal matrices generate
   `H₂(GL₂(F), ℤ)`.
 * `TauCeti.rankTwoH2Equiv_homologicalCommutator`: the value of the isomorphism on the class of two
@@ -87,95 +85,55 @@ universe u
 
 namespace TauCeti
 
-/-! ### Degree one -/
-
-section DegreeOne
-
-variable (n F : Type) [Fintype n] [DecidableEq n] [Nonempty n] [Field F] [Nontrivial Fˣ]
-
-/-- Over a field with more than two elements, the determinant is an abelianization of the general
-linear group of positive degree. -/
-private theorem isAbelianization_det_of_nontrivial :
-    Group.IsAbelianization (Matrix.GeneralLinearGroup.det (n := n) (R := F)) :=
-  have ⟨a, ha⟩ := exists_ne (1 : Fˣ)
-  Matrix.GeneralLinearGroup.isAbelianization_det a.ne_zero (Units.val_eq_one.not.2 ha)
-
-/-- **The first homology of the general linear group**: for a field `F` with more than two elements
-and `n` nonempty, the determinant identifies `H₁(GLₙ(F), ℤ)` with `Fˣ`. -/
-def generalLinearGroupH1Equiv : H1 (Rep.trivial ℤ (GL n F) ℤ) ≃+ Additive Fˣ :=
-  (isAbelianization_det_of_nontrivial n F).h1AddEquiv
-
-variable {n F}
-
-/-- The identification `H₁(GLₙ(F), ℤ) ≃ Fˣ` sends the class of `g`, with coefficient `m`, to
-`det g ^ m`. -/
-@[simp]
-theorem generalLinearGroupH1Equiv_mkH1OfIsTrivial (g : GL n F) (m : ℤ) :
-    generalLinearGroupH1Equiv n F (mkH1OfIsTrivial (Rep.trivial ℤ (GL n F) ℤ)
-      (Additive.ofMul (Group.Abelianization.of g)) m) =
-        Additive.ofMul (Matrix.GeneralLinearGroup.det g ^ m) :=
-  (isAbelianization_det_of_nontrivial n F).h1AddEquiv_mkH1OfIsTrivial g m
-
-end DegreeOne
-
 /-! ### The torus -/
 
 section Torus
 
 variable (F : Type u) [Field F]
 
-/-- The diagonal torus of `GL₂(F)`, as the homomorphism `(a, b) ↦ diag(a, b)`. -/
-def rankTwoTorusHom : Fˣ × Fˣ →* GL (Fin 2) F :=
-  (GL2Borel F).subtype.comp GL2Borel.torusHom
-
-variable {F} in
-/-- The diagonal torus sends `(a, b)` to the diagonal matrix with entries `a`, `b`. -/
-@[simp]
-theorem rankTwoTorusHom_apply (t : Fˣ × Fˣ) :
-    rankTwoTorusHom F t = Matrix.GeneralLinearGroup.diagonal ![t.1, t.2] :=
-  GL2Borel.coe_torusHom_eq_diagonal t
-
 /-- The torus fixes the point `0`. -/
-private theorem range_rankTwoTorusHom_le :
-    (rankTwoTorusHom F).range ≤ stabilizer (GL (Fin 2) F) (zeroEmbedding F) := by
-  rintro _ ⟨t, rfl⟩
+private theorem range_torusToGL_le :
+    (GL2Borel.torusToGL F).range ≤ stabilizer (GL (Fin 2) F) (zeroEmbedding F) := by
   rw [stabilizer_zeroEmbedding]
-  exact (GL2Borel.torusHom t).property
+  exact GL2Borel.range_torusToGL_le
 
 variable (k : Type u) [CommRing k]
 
 /-- The map of the point `0`, from the homology of the torus to that of `GL₂(F)` with coefficients
 in the points of the projective line, is a section of `TauCeti.rankTwoPointsToTorus`. -/
 private theorem fixedPointMap_comp_rankTwoPointsToTorus (q : ℕ) :
-    fixedPointMap k (rankTwoTorusHom F) (zeroEmbedding F) (range_rankTwoTorusHom_le F) q ≫
+    fixedPointMap k (GL2Borel.torusToGL F) (zeroEmbedding F) (range_torusToGL_le F) q ≫
       rankTwoPointsToTorus F k q = 𝟙 _ := by
   rw [← map_torusHom_comp_inv_comp_rankTwoPointsToTorus, ofMulActionStabilizerEquivIso_inv,
     Category.assoc, map_trivial_comp_map_assoc, fixedPointMap_def, Category.assoc]
-  exact congrArg (· ≫ _) (map_trivial_congr k (MonoidHom.ext fun t ↦ Subtype.ext rfl) q)
+  refine congrArg (· ≫ _) (map_trivial_congr k (MonoidHom.ext fun t ↦ Subtype.ext ?_) q)
+  rw [MonoidHom.codRestrict_apply, MonoidHom.comp_apply]
+  exact (GL2Borel.torusToGL_apply t).trans ((GL2Borel.coe_torusHom_eq_diagonal t).symm.trans
+    (MulEquiv.subgroupCongr_symm_apply (stabilizer_zeroEmbedding F) _).symm)
 
 /-- For infinite `F`, the map of the point `0` is an isomorphism. -/
-private theorem isIso_fixedPointMap_rankTwoTorusHom [Infinite F] (q : ℕ) :
-    IsIso (fixedPointMap k (rankTwoTorusHom F) (zeroEmbedding F)
-      (range_rankTwoTorusHom_le F) q) :=
+private theorem isIso_fixedPointMap_torusToGL [Infinite F] (q : ℕ) :
+    IsIso (fixedPointMap k (GL2Borel.torusToGL F) (zeroEmbedding F)
+      (range_torusToGL_le F) q) :=
   IsIso.of_isIso_fac_right (fixedPointMap_comp_rankTwoPointsToTorus F k q)
 
 /-- The point `0`, as an equivariant map along the inclusion of the torus. -/
-private def zeroHom : PUnit.{u + 1} →ₑ[rankTwoTorusHom F] ℙ F (Fin 2 → F) where
+private def zeroHom : PUnit.{u + 1} →ₑ[GL2Borel.torusToGL F] ℙ F (Fin 2 → F) where
   toFun _ := zeroEmbedding F 0
   map_smul' t _ :=
-    (DFunLike.congr_fun (mem_stabilizer_iff.1 (range_rankTwoTorusHom_le F ⟨t, rfl⟩)) 0).symm
+    (DFunLike.congr_fun (mem_stabilizer_iff.1 (range_torusToGL_le F ⟨t, rfl⟩)) 0).symm
 
 /-- **The torus generates the second homology of `GL₂`.** For an infinite field `F`, the homology
 `H₂(Fˣ × Fˣ, k)` of the diagonal torus maps onto `H₂(GL₂(F), k)`. -/
-instance epi_map_rankTwoTorusHom_two [Infinite F] :
-    Epi (map (rankTwoTorusHom F) (Rep.isIntertwiningMap_trivial (R := k) k _).toRes 2) := by
+instance epi_map_torusToGL_two [Infinite F] :
+    Epi (map (GL2Borel.torusToGL F) (Rep.isIntertwiningMap_trivial (R := k) k _).toRes 2) := by
   have hi : Function.Injective (zeroHom F) := Function.injective_of_subsingleton _
-  have h₀ : Epi (map (rankTwoTorusHom F) (configurationMap k 1 (zeroHom F) hi) 2) := by
-    have := isIso_fixedPointMap_rankTwoTorusHom F k 2
-    refine epi_of_epi_fac (fixedPointMap_comp_map_res (rankTwoTorusHom F)
-      (configurationMap k 1 (zeroHom F) hi) (MonoidHom.id _) (rankTwoTorusHom F)
+  have h₀ : Epi (map (GL2Borel.torusToGL F) (configurationMap k 1 (zeroHom F) hi) 2) := by
+    have := isIso_fixedPointMap_torusToGL F k 2
+    refine epi_of_epi_fac (fixedPointMap_comp_map_res (GL2Borel.torusToGL F)
+      (configurationMap k 1 (zeroHom F) hi) (MonoidHom.id _) (GL2Borel.torusToGL F)
       (x := ⟨fun _ ↦ PUnit.unit, Function.injective_of_subsingleton _⟩) (fun _ _ ↦ rfl)
-      (range_rankTwoTorusHom_le F) 1 ?_ (by simp) 2)
+      (range_torusToGL_le F) 1 ?_ (by simp) 2)
     rw [configurationMap_single, one_smul]
     congr 1
     exact Function.Embedding.ext fun c ↦ congrArg (zeroEmbedding F) (Subsingleton.elim 0 c)
@@ -189,8 +147,24 @@ instance epi_map_rankTwoTorusHom_two [Infinite F] :
       obtain ⟨rfl, rfl⟩ : p = 0 ∧ q = 0 := by omega
       exact exact_homologyDifferential_two_one_projectiveLine k F) h₀ hy
   -- both maps of coefficients are the identity of `k`
+  have hid : (Rep.Hom.hom (Rep.isIntertwiningMap_trivial (R := k) k
+      (GL2Borel.torusToGL F)).toRes).toLinearMap =
+        (Rep.Hom.hom (𝟙 (Rep.trivial k (Fˣ × Fˣ) k))).toLinearMap := by
+    rw [Representation.IsIntertwiningMap.toRes_hom_toLinearMap, Rep.hom_id]
+    ext
+    simp
   exact ⟨z, (ConcreteCategory.congr_hom
-    (_root_.groupHomology.map_congr rfl (by ext; simp; rfl) 2) z).trans hz⟩
+    (_root_.groupHomology.map_congr rfl hid 2) z).trans hz⟩
+
+variable {F k} in
+/-- The torus sends the class of a pair of elements to the class of the two diagonal matrices. -/
+private theorem map_torusToGL_homologicalCommutator (s t : Fˣ × Fˣ)
+    (h : Commute (Matrix.GeneralLinearGroup.diagonal ![s.1, s.2] : GL (Fin 2) F)
+      (Matrix.GeneralLinearGroup.diagonal ![t.1, t.2])) :
+    map (GL2Borel.torusToGL F) (Rep.isIntertwiningMap_trivial (R := k) k _).toRes 2
+      (homologicalCommutator k (Commute.all s t)) = homologicalCommutator k h :=
+  (map_trivial_homologicalCommutator _ _).trans
+    (homologicalCommutator_congr _ h (GL2Borel.torusToGL_apply s) (GL2Borel.torusToGL_apply t))
 
 end Torus
 
@@ -215,17 +189,17 @@ private theorem sub_mem_range_homologyDifferential_one_two_iff
 `H₂(Fˣ × Fˣ, ℤ)` vanishes in `H₂(GL₂(F), ℤ)` if and only if its image in
 `⋀²Fˣ × antisymSquare ℤ Fˣ`, the homology of the torus modulo the exchange of the two factors, is
 `(∂x, -∂x)` for a class `x` of the pre-Bloch group with Bloch boundary `∂x`. -/
-theorem map_rankTwoTorusHom_two_eq_zero_iff {z : H2 (Rep.trivial ℤ (Fˣ × Fˣ) ℤ)} :
-    map (rankTwoTorusHom F) (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ _).toRes 2 z = 0 ↔
+theorem map_torusToGL_two_eq_zero_iff {z : H2 (Rep.trivial ℤ (Fˣ × Fˣ) ℤ)} :
+    map (GL2Borel.torusToGL F) (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ _).toRes 2 z = 0 ↔
       ∃ x : preBloch F, h2ProdSelfToExteriorSquareProdAntisymSquare Fˣ z =
         (antisymSquare.toExterior ℤ _ (preBloch.boundary F x), -preBloch.boundary F x) := by
-  obtain ⟨θ, hθ⟩ : ∃ θ, θ = fixedPointMap ℤ (rankTwoTorusHom F) (zeroEmbedding F)
-    (range_rankTwoTorusHom_le F) 2 z := ⟨_, rfl⟩
+  obtain ⟨θ, hθ⟩ : ∃ θ, θ = fixedPointMap ℤ (GL2Borel.torusToGL F) (zeroEmbedding F)
+    (range_torusToGL_le F) 2 z := ⟨_, rfl⟩
   have hθz : rankTwoPointsToTorus F ℤ 2 θ = z := by
     rw [hθ]
     exact ConcreteCategory.congr_hom (fixedPointMap_comp_rankTwoPointsToTorus F ℤ 2) z
   have hz := ConcreteCategory.congr_hom (fixedPointMap_comp_map_permutationAugmentation (k := ℤ)
-    (rankTwoTorusHom F) (zeroEmbedding F) (range_rankTwoTorusHom_le F) 2) z
+    (GL2Borel.torusToGL F) (zeroEmbedding F) (range_torusToGL_le F) 2) z
   rw [ModuleCat.comp_apply, ← hθ] at hz
   rw [← hz, ← hθz]
   have hX : 3 < ENat.card (ℙ F (Fin 2 → F)) := by
@@ -285,8 +259,8 @@ private theorem torusInvariant_surjective : Function.Surjective (torusInvariant 
 `H₂(GL₂(F), ℤ)`. -/
 private theorem torusInvariant_eq_zero_iff [Infinite F] {z : H2 (Rep.trivial ℤ (Fˣ × Fˣ) ℤ)} :
     torusInvariant F z = 0 ↔
-      map (rankTwoTorusHom F) (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ _).toRes 2 z = 0 := by
-  rw [map_rankTwoTorusHom_two_eq_zero_iff, torusInvariant_apply, Prod.mk_eq_zero]
+      map (GL2Borel.torusToGL F) (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ _).toRes 2 z = 0 := by
+  rw [map_torusToGL_two_eq_zero_iff, torusInvariant_apply, Prod.mk_eq_zero]
   constructor
   · rintro ⟨h₁, h₂⟩
     obtain ⟨x, hx⟩ := (preBloch.exact_boundary_toSymbolGroup _).1 h₂
@@ -310,15 +284,15 @@ def rankTwoH2Equiv :
     H2 (Rep.trivial ℤ (GL (Fin 2) F) ℤ) ≃+ ⋀[ℤ]^2 (Additive Fˣ) × SymbolGroup F :=
   -- The two maps are compared over `ℕ`: over `ℤ`, the module structure of `groupHomology` as an
   -- object of `ModuleCat ℤ` is not definitionally the one of its underlying additive group.
-  let g := map (rankTwoTorusHom F) (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ _).toRes 2
+  let g := map (GL2Borel.torusToGL F) (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ _).toRes 2
   (g.hom.toAddMonoidHom.toNatLinearMap.equivOfSurjectiveOfKerEq (torusInvariant F).toNatLinearMap
     ((ModuleCat.epi_iff_surjective g).1 inferInstance) torusInvariant_surjective
     (SetLike.ext fun _ ↦ torusInvariant_eq_zero_iff.symm)).toAddEquiv
 
 /-- The isomorphism on classes coming from the torus. -/
-private theorem rankTwoH2Equiv_map_rankTwoTorusHom (z : H2 (Rep.trivial ℤ (Fˣ × Fˣ) ℤ)) :
-    rankTwoH2Equiv F (map (rankTwoTorusHom F) (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ _).toRes
-      2 z) = torusInvariant F z := by
+private theorem rankTwoH2Equiv_map_torusToGL (z : H2 (Rep.trivial ℤ (Fˣ × Fˣ) ℤ)) :
+    rankTwoH2Equiv F (map (GL2Borel.torusToGL F)
+      (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ _).toRes 2 z) = torusInvariant F z := by
   rw [rankTwoH2Equiv]
   -- `toNatLinearMap` and `toAddEquiv` do not change the underlying functions
   exact LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ z
@@ -333,10 +307,8 @@ theorem rankTwoH2Equiv_homologicalCommutator {a b c d : Fˣ}
     rankTwoH2Equiv F (homologicalCommutator ℤ h) =
       (exteriorPower.ιMulti ℤ 2 ![Additive.ofMul (a * b), Additive.ofMul (c * d)],
         SymbolGroup.symbol a d + SymbolGroup.symbol b c) := by
-  rw [homologicalCommutator_congr h ((Commute.all (a, b) (c, d)).map (rankTwoTorusHom F))
-      (rankTwoTorusHom_apply (a, b)).symm (rankTwoTorusHom_apply (c, d)).symm,
-    ← map_trivial_homologicalCommutator _ (Commute.all (a, b) (c, d)),
-    rankTwoH2Equiv_map_rankTwoTorusHom, torusInvariant_apply,
+  rw [← map_torusToGL_homologicalCommutator (a, b) (c, d) h, rankTwoH2Equiv_map_torusToGL,
+    torusInvariant_apply,
     h2ProdSelfToExteriorSquareProdAntisymSquare_homologicalCommutator]
   simp only [map_add, antisymSquare.toExterior_mk, antisymSquare.toSymbolGroup_mk, ofMul_mul,
     exteriorPower.ιMulti_two_add_left, exteriorPower.ιMulti_two_add_right]
@@ -361,16 +333,16 @@ theorem addMonoidHom_ext_rankTwoH2 {M : Type*} [AddMonoid M]
     (hfg : ∀ (a b c d : Fˣ) (h : Commute (Matrix.GeneralLinearGroup.diagonal ![a, b] : GL (Fin 2) F)
       (Matrix.GeneralLinearGroup.diagonal ![c, d])),
         f (homologicalCommutator ℤ h) = g (homologicalCommutator ℤ h)) : f = g := by
-  let i := (map (rankTwoTorusHom F)
+  let i := (map (GL2Borel.torusToGL F)
     (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ _).toRes 2).hom.toAddMonoidHom
   have h : f.comp i = g.comp i := addMonoidHom_ext_homologicalCommutator fun x y ↦ by
-    have hi : i (homologicalCommutator ℤ (Commute.all x y)) = homologicalCommutator ℤ
-        (by simpa only [rankTwoTorusHom_apply] using (Commute.all x y).map (rankTwoTorusHom F)) :=
-      (map_trivial_homologicalCommutator _ _).trans
-        (homologicalCommutator_congr _ _ (rankTwoTorusHom_apply x) (rankTwoTorusHom_apply y))
+    have hxy := (Commute.all x y).map (GL2Borel.torusToGL F)
+    rw [GL2Borel.torusToGL_apply, GL2Borel.torusToGL_apply] at hxy
+    have hi : i (homologicalCommutator ℤ (Commute.all x y)) = homologicalCommutator ℤ hxy :=
+      map_torusToGL_homologicalCommutator x y hxy
     rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, hi]
     exact hfg _ _ _ _ _
-  exact (AddMonoidHom.cancel_right ((ModuleCat.epi_iff_surjective (map (rankTwoTorusHom F)
+  exact (AddMonoidHom.cancel_right ((ModuleCat.epi_iff_surjective (map (GL2Borel.torusToGL F)
     (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ _).toRes 2)).1 inferInstance)).1 h
 
 /-- **The first component is the determinant**: it is the map `H₂(GL₂(F), ℤ) → H₂(Fˣ, ℤ)` induced by
@@ -392,20 +364,21 @@ theorem rankTwoH2Equiv_fst (y : H2 (Rep.trivial ℤ (GL (Fin 2) F) ℤ)) :
 /-- **Stabilization from `GL₁`**: on the classes coming from `H₂(Fˣ, ℤ) ≃ ⋀²Fˣ` along
 `a ↦ diag(a, 1)`, the isomorphism is the inclusion of the first component. -/
 theorem rankTwoH2Equiv_map_inl (z : H2 (Rep.trivial ℤ Fˣ ℤ)) :
-    rankTwoH2Equiv F (map ((rankTwoTorusHom F).comp (MonoidHom.inl Fˣ Fˣ))
+    rankTwoH2Equiv F (map ((GL2Borel.torusToGL F).comp (MonoidHom.inl Fˣ Fˣ))
       (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ _).toRes 2 z) =
         ((exteriorSquareEquivH2 Fˣ).symm z, 0) := by
   refine DFunLike.congr_fun (f := (rankTwoH2Equiv F).toAddMonoidHom.comp
-      (map ((rankTwoTorusHom F).comp (MonoidHom.inl Fˣ Fˣ))
+      (map ((GL2Borel.torusToGL F).comp (MonoidHom.inl Fˣ Fˣ))
         (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ _).toRes 2).hom.toAddMonoidHom)
     (g := (AddMonoidHom.inl _ _).comp (exteriorSquareEquivH2 Fˣ).symm.toAddMonoidHom)
     (addMonoidHom_ext_homologicalCommutator fun a b ↦ ?_) z
-  have h := (Commute.all (a, (1 : Fˣ)) (b, 1)).map (rankTwoTorusHom F)
-  rw [rankTwoTorusHom_apply, rankTwoTorusHom_apply] at h
-  refine (congrArg (rankTwoH2Equiv F) ((map_trivial_homologicalCommutator
-    ((rankTwoTorusHom F).comp (MonoidHom.inl Fˣ Fˣ)) (Commute.all a b)).trans
-    (homologicalCommutator_congr _ h (rankTwoTorusHom_apply (a, 1))
-      (rankTwoTorusHom_apply (b, 1))))).trans ((rankTwoH2Equiv_homologicalCommutator h).trans ?_)
+  have h := (Commute.all (a, (1 : Fˣ)) (b, 1)).map (GL2Borel.torusToGL F)
+  rw [GL2Borel.torusToGL_apply, GL2Borel.torusToGL_apply] at h
+  refine (congrArg (rankTwoH2Equiv F) (Eq.trans ?_
+    (map_torusToGL_homologicalCommutator (a, 1) (b, 1) h))).trans
+      ((rankTwoH2Equiv_homologicalCommutator h).trans ?_)
+  · exact (map_trivial_homologicalCommutator _ _).trans
+      (map_trivial_homologicalCommutator (GL2Borel.torusToGL F) (Commute.all (a, 1) (b, 1))).symm
   simp
 
 /-- **`K₂(F)` is the cokernel of stabilization from `GL₁` to `GL₂`.** The kernel of the second
@@ -413,7 +386,7 @@ component `H₂(GL₂(F), ℤ) → K₂(F)`, which is onto, is the image of `H�
 `a ↦ diag(a, 1)`. -/
 theorem rankTwoH2Equiv_snd_eq_zero_iff {y : H2 (Rep.trivial ℤ (GL (Fin 2) F) ℤ)} :
     (rankTwoH2Equiv F y).2 = 0 ↔
-      y ∈ LinearMap.range (map ((rankTwoTorusHom F).comp (MonoidHom.inl Fˣ Fˣ))
+      y ∈ LinearMap.range (map ((GL2Borel.torusToGL F).comp (MonoidHom.inl Fˣ Fˣ))
         (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ _).toRes 2).hom := by
   constructor
   · intro h
@@ -444,9 +417,8 @@ theorem rankTwoH2Equiv_map {K : Type} [Field K] [Infinite K] (f : F →+* K)
   have hd (a b : Fˣ) : Matrix.GeneralLinearGroup.map f
       (Matrix.GeneralLinearGroup.diagonal ![a, b] : GL (Fin 2) F) =
         Matrix.GeneralLinearGroup.diagonal
-          ![Units.map (f : F →* K) a, Units.map (f : F →* K) b] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
+          ![Units.map (f : F →* K) a, Units.map (f : F →* K) b] :=
+    (map_diagGL f _).trans (congrArg _ (by ext i; fin_cases i <;> simp))
   have h' := h.map (Matrix.GeneralLinearGroup.map f)
   rw [hd, hd] at h'
   refine (congrArg (rankTwoH2Equiv K) ((map_trivial_homologicalCommutator _ h).trans
