@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Cliffor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ScalarOneForm
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
@@ -51,6 +52,10 @@ multiplication on an irreducible module. The construction has the following prop
   (`CovariantDerivative.phaseForm_addOneForm_smulRightOneForm_unitSectionConnection`).
 * **Rescaling.** Multiplying `u` by a function `g` multiplies its phase form by `g²`, where `J` is
   skew-adjoint (`CovariantDerivative.phaseForm_smul`), since `∇ (g u) - g ∇u` is a multiple of `u`.
+  In particular the phase form of the normalization `u / |u|` is that of `u` divided by `|u|²`
+  (`CovariantDerivative.phaseForm_inv_norm_smul`), so the connection adapted to `u / |u|` differs
+  from `∇` by at most `|∇u| / |u|`
+  (`CovariantDerivative.norm_sub_unitSectionConnection_inv_norm_smul_apply_le`).
 * **Independence of `∇`.** Twisting `∇` by any scalar one-form `φ ⊗ J` before adapting it to `u`
   does not change the result
   (`CovariantDerivative.unitSectionConnection_addOneForm_smulRightOneForm`). So all connections
@@ -149,6 +154,22 @@ theorem phaseForm_smul {g : M → ℝ} {x : M}
   rw [Pi.smul_apply', map_smul, real_inner_smul_left, real_inner_smul_left, hJu, phaseForm_apply]
   ring
 
+/-- **The phase form of a normalized section.** If `J` is skew-adjoint at `x` and `u` is
+differentiable at `x` with `u x ≠ 0`, the phase form of the unit section `u / |u|` at `x` is that
+of `u` divided by `|u x|²`. -/
+theorem phaseForm_inv_norm_smul [VectorBundle ℝ F V] [IsContMDiffRiemannianBundle I 1 F V] {x : M}
+    (hJ : ∀ a b : V x, inner ℝ (J x a) b = -inner ℝ a (J x b)) (hu : MDiffAt (T% u) x)
+    (hx : u x ≠ 0) :
+    cov.phaseForm J (fun y ↦ ‖u y‖⁻¹ • u y) x = ‖u x‖⁻¹ ^ 2 • cov.phaseForm J u x := by
+  have hsq : MDiffAt (fun y ↦ inner ℝ (u y) (u y)) x := hu.inner_bundle hu
+  have hne : inner ℝ (u x) (u x) ≠ (0 : ℝ) := inner_self_ne_zero.2 hx
+  have hd : DifferentiableAt ℝ (fun t : ℝ ↦ (√t)⁻¹) (inner ℝ (u x) (u x)) :=
+    (Real.hasDerivAt_sqrt hne).differentiableAt.inv
+      (Real.sqrt_ne_zero'.2 (real_inner_self_pos.2 hx))
+  refine phaseForm_smul cov J u hJ (g := fun y ↦ ‖u y‖⁻¹) ?_ hu
+  simpa only [Function.comp_def, ← norm_eq_sqrt_real_inner] using
+    hd.mdifferentiableAt.comp x hsq
+
 /-- The **connection adapted to a section** `u`: the twist `∇'_v σ = ∇_v σ - θ(v) J σ` of `∇` by
 the phase form `θ` of `u` (`CovariantDerivative.phaseForm`). Wherever `‖J u‖ = 1`,
 `∇'_v u` is orthogonal to `J u`
@@ -166,6 +187,27 @@ theorem unitSectionConnection_apply (σ : Π x : M, V x) (x : M) (v : TangentSpa
     cov.unitSectionConnection J u σ x v =
       cov σ x v - inner ℝ (J x (u x)) (cov u x v) • J x (σ x) := by
   simp [unitSectionConnection, addOneForm_apply, sub_eq_add_neg]
+
+/-- **The distance to the connection adapted to a normalized section.** Let `J` be skew-adjoint
+and isometric at `x`, let `u` be differentiable at `x` with `u x ≠ 0`, and let `∇'` be the
+connection adapted to `u / |u|`. Then `|∇_v σ - ∇'_v σ| ≤ (|∇_v u| / |u|) |σ|` at `x` for every
+section `σ`. -/
+theorem norm_sub_unitSectionConnection_inv_norm_smul_apply_le [VectorBundle ℝ F V]
+    [IsContMDiffRiemannianBundle I 1 F V] {x : M}
+    (hJ : ∀ a b : V x, inner ℝ (J x a) b = -inner ℝ a (J x b)) (hJn : ∀ a : V x, ‖J x a‖ = ‖a‖)
+    (hu : MDiffAt (T% u) x) (hx : u x ≠ 0) (σ : Π x : M, V x) (v : TangentSpace I x) :
+    ‖cov σ x v - cov.unitSectionConnection J (fun y ↦ ‖u y‖⁻¹ • u y) σ x v‖ ≤
+      ‖cov u x v‖ / ‖u x‖ * ‖σ x‖ := by
+  have hph := DFunLike.congr_fun (cov.phaseForm_inv_norm_smul J u hJ hu hx) v
+  rw [smul_apply, phaseForm_apply, phaseForm_apply] at hph
+  rw [unitSectionConnection_apply, sub_sub_cancel, norm_smul, hJn, hph, norm_smul,
+    Real.norm_of_nonneg (by positivity)]
+  gcongr
+  calc ‖u x‖⁻¹ ^ 2 * ‖inner ℝ (J x (u x)) (cov u x v)‖
+      ≤ ‖u x‖⁻¹ ^ 2 * (‖u x‖ * ‖cov u x v‖) := by
+        gcongr
+        exact (norm_inner_le_norm _ _).trans_eq (by rw [hJn])
+    _ = ‖cov u x v‖ / ‖u x‖ := by field_simp
 
 /-! ### The phase form of the adapted connection -/
 

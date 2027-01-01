@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.DifferentiatedWeitzenbock
+public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Coercivity
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.RemainderDerivative
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Derivative.Projected
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.DifferentialOperator
 
@@ -63,6 +64,16 @@ at most `c r (|∇ᴾφ| + |∇ᴾβ| + 1)`. The gradient bound then holds with 
 `C' = 150 (1 + c' + 4 n² (1 + c') (1 + (1 + C)²) + C)⁵`, `c' = 100 (n + 1) (1 + C) (1 + 6 c)³`,
 `n = dim M`, independent of `r` and of the solution.
 
+**Near the vacuum** the terms of size `r |∇ᴾφ|²` in the differentiated equations have a sign. The
+derivative of the potential contributes `-(r / 2) ⟪φ, ∇ᴾ_v φ⟫²`. If the divergence of the curvature
+of `∇` is the current `-(r / 2) ⟪J χ, ∇χ⟫ J` of the curvature equation up to a bounded error, it
+contributes `-(r / 2) ⟪J φ, ∇ᴾ_v φ⟫²`. On a complex line the two add up to
+`-(r / 2) |φ|² |∇ᴾ_v φ|²`. So where `q ≥ 1` bounds `r |1 - |φ|²|`, `r |β|` and the curvature of `∇`,
+the function `S = |∇ᴾφ|² + |∇ᴾβ|²` satisfies `S ≤ (4 / r) Δ S + K (q / r)²`
+(`TauCeti.SeibergWitten.`
+`innerCovariantDerivative_add_le_mul_laplaceBeltrami_add_of_roughLaplacian_add_eq_zero`), from the
+inequality of `TauCeti.SeibergWitten.innerCovariantDerivative_add_le_mul_laplaceBeltrami_add`.
+
 On a symplectic four-manifold the connection `∇` is the spin connection of `A = A₀ + 2a`, whose
 curvature is that of the canonical connection plus the curvature of `a` acting by `i`
 (`CovariantDerivative.curvatureTensor_addOneForm_smulRightOneForm_of_hom_eq_zero`). The bounds on
@@ -78,6 +89,9 @@ derives them for the solutions of the Dirac and curvature equations.
 * `TauCeti.SeibergWitten.innerCovariantDerivative_add_mul_le_of_roughLaplacian_add_eq_zero`:
   Taubes's gradient bound `|∇ᴾφ|² + r |∇ᴾβ|² ≤ C' r w₊ + C'` for the components of a solution of
   the vector equation.
+* `TauCeti.SeibergWitten.`
+  `innerCovariantDerivative_add_le_mul_laplaceBeltrami_add_of_roughLaplacian_add_eq_zero`: the
+  coercive inequality `S ≤ (4 / r) Δ S + K (q / r)²` for `S = |∇ᴾφ|² + |∇ᴾβ|²` near the vacuum.
 
 ## References
 
@@ -89,7 +103,7 @@ derives them for the solutions of the Dirac and curvature equations.
 
 public section
 
-open Bundle CovariantDerivative Module
+open Bundle CovariantDerivative Module TauCeti.Manifold
 open scoped ContDiff Manifold RealInnerProductSpace
 
 noncomputable section
@@ -428,5 +442,353 @@ theorem innerCovariantDerivative_add_mul_le_of_roughLaplacian_add_eq_zero
       (divergence_mul_le hn hc (norm_nonneg _) (hB y).1) (by positivity)).trans_eq (by ring))
   · exact (hdiv y j (β y) (Or.inr (hPβ y))).trans ((mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right hdiv_const (norm_nonneg _)) (by positivity)).trans_eq (by ring))
+
+/-! ### Coercivity near the vacuum -/
+
+omit [FiniteDimensional ℝ E] [T2Space M] [IsContMDiffRiemannianBundle I ∞ F V]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [ContMDiffCovariantDerivative cov ∞] in
+/-- **The current of a spinor near the vacuum is that of its canonical component.** Let `J` be
+skew-adjoint and commute with `P`, and let `P φ = φ`, `P β = 0`. Then the currents `⟪J χ, ∇χ⟫` of
+`χ = φ + β` and `⟪J φ, ∇ᴾφ⟫` of `φ` differ by at most `|β| (|∇χ| + |∇P| |φ|)`. -/
+private theorem abs_inner_sub_inner_projected_le {J : Π x : M, V x →L[ℝ] V x} {x : M}
+    (hP : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
+    (hPadj : ∀ u w : V x, ⟪P x u, w⟫ = ⟪u, P x w⟫) (hJn : ∀ s, ‖J x s‖ = ‖s‖)
+    (hPJ : ∀ s, P x (J x s) = J x (P x s)) (hφ : MDiffAt (T% φ) x) (hβ : MDiffAt (T% β) x)
+    (hPφ : ∀ y, P y (φ y) = φ y) (hPβ : ∀ y, P y (β y) = 0) (hP₁ : ‖cov.hom cov P x‖ ≤ c)
+    (u : TangentSpace I x) :
+    |⟪J x ((φ + β) x), cov (φ + β) x u⟫ - ⟪J x (φ x), cov.projected P φ x u⟫| ≤
+      ‖β x‖ * (‖cov (φ + β) x u‖ + c * ‖u‖ * ‖φ x‖) := by
+  -- On the kernel of `P`, `P ∇β = -(∇P) β`.
+  have h₀ : P x (cov β x u) = -cov.hom cov P x u (β x) := by
+    have h := covariantDerivative_clm_apply cov cov hP hβ u
+    rw [show (fun y ↦ P y (β y)) = 0 from funext hPβ, cov.isCovariantDerivativeOnUniv.zero] at h
+    exact (neg_eq_of_add_eq_zero_right (by simpa using h.symm)).symm
+  have hφJ (s : V x) : ⟪J x (φ x), s⟫ = ⟪J x (φ x), P x s⟫ := by
+    rw [← hPadj, hPJ, hPφ]
+  have h₁ : ⟪J x ((φ + β) x), cov (φ + β) x u⟫ - ⟪J x (φ x), cov.projected P φ x u⟫ =
+      ⟪J x (β x), cov (φ + β) x u⟫ - ⟪J x (φ x), cov.hom cov P x u (β x)⟫ := by
+    rw [cov.projected_apply_of_apply_eq_self hPφ hP hφ, Pi.add_apply, map_add, inner_add_left,
+      hφJ (cov (φ + β) x u), cov.isCovariantDerivativeOnUniv.add hφ hβ, add_apply, map_add, h₀,
+      inner_add_right, inner_neg_right]
+    ring
+  rw [h₁]
+  have h₂ : ‖cov.hom cov P x u (β x)‖ ≤ c * ‖u‖ * ‖β x‖ :=
+    (cov.hom cov P x).le_of_opNorm₂_le_of_le hP₁ le_rfl le_rfl
+  calc _ ≤ ‖J x (β x)‖ * ‖cov (φ + β) x u‖ + ‖J x (φ x)‖ * ‖cov.hom cov P x u (β x)‖ :=
+        (abs_sub _ _).trans (add_le_add (abs_real_inner_le_norm _ _) (abs_real_inner_le_norm _ _))
+    _ ≤ ‖β x‖ * ‖cov (φ + β) x u‖ + ‖φ x‖ * (c * ‖u‖ * ‖β x‖) := by
+        rw [hJn, hJn]; gcongr
+    _ = _ := by ring
+
+/-- The arithmetic of the divergence bounds near the vacuum. With `d = |∇ᴾφ| + |∇ᴾβ|` and the
+components of norms `a ≤ 2` and `e ≤ q / r`, all the terms are at most `b q (d + 1)` once
+`b ≥ 300 (n + 1) (1 + 6 c)³`. -/
+private theorem divergence_le_of_near_vacuum {n c q r a e d g b : ℝ} (hn : 0 ≤ n) (hc : 0 ≤ c)
+    (hq : 1 ≤ q) (hr : 0 ≤ r) (he : 0 ≤ e) (ha₂ : a ≤ 2) (hd : 0 ≤ d)
+    (hg : g ≤ (1 + 3 * c) * (d + 4)) (hre : r * e ≤ q) (hb : 300 * (n + 1) * (1 + 6 * c) ^ 3 ≤ b) :
+    2 * c + n * (2 * q * c + 4 * c * c) * 2 + r / 2 * (e * (g + c * a)) * 4 ≤
+      b * q * (d + 1) := by
+  have h₁ : r / 2 * (e * (g + c * a)) * 4 ≤ 2 * q * ((1 + 3 * c) * (d + 4) + c * 2) := by
+    calc r / 2 * (e * (g + c * a)) * 4 ≤ r / 2 * (e * ((1 + 3 * c) * (d + 4) + c * 2)) * 4 := by
+          gcongr
+      _ = 2 * (r * e) * ((1 + 3 * c) * (d + 4) + c * 2) := by ring
+      _ ≤ _ := by gcongr
+  have h₂ : 2 * c + n * (2 * q * c + 4 * c * c) * 2 + 2 * q * ((1 + 3 * c) * (d + 4) + c * 2) ≤
+      (2 * c + n * (4 * c + 8 * c ^ 2) + 8 * (1 + 3 * c) + 4 * c) * (q * (d + 1)) := by
+    have h₃ : 1 ≤ q * (d + 1) := by nlinarith
+    have h₄ : q ≤ q * (d + 1) := by nlinarith
+    have h₅ : c * 1 ≤ c * (q * (d + 1)) := by gcongr
+    have h₆ : n * c * q ≤ n * c * (q * (d + 1)) := by gcongr
+    have h₇ : n * c ^ 2 * 1 ≤ n * c ^ 2 * (q * (d + 1)) := by gcongr
+    have h₈ : c * q ≤ c * (q * (d + 1)) := by gcongr
+    linarith
+  have h₃ : 2 * c + n * (4 * c + 8 * c ^ 2) + 8 * (1 + 3 * c) + 4 * c ≤ b := by
+    refine le_trans ?_ hb
+    rw [← sub_nonneg]
+    ring_nf
+    positivity
+  calc _ ≤ (2 * c + n * (4 * c + 8 * c ^ 2) + 8 * (1 + 3 * c) + 4 * c) * (q * (d + 1)) := by
+        linarith
+    _ ≤ b * (q * (d + 1)) := by gcongr
+    _ = _ := by ring
+
+section NearVacuum
+
+variable {J : Π x : M, V x →L[ℝ] V x} {q b : ℝ} {x : M}
+  (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+    (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)))
+  (hPP : ∀ x u, P x (P x u) = P x u) (hPadj : ∀ u w : V x, ⟪P x u, w⟫ = ⟪u, P x w⟫)
+  (hJn : ∀ s : V x, ‖J x s‖ = ‖s‖) (hφ : MDiffAt (T% φ) x) (hβ : MDiffAt (T% β) x)
+  (hPβ : ∀ x, P x (β x) = 0) (hr : 0 ≤ r)
+  (hP₁ : ‖cov.hom cov P x‖ ≤ c)
+  (hq : 1 ≤ q) (hφ₂ : ‖φ x‖ ≤ 2) (hβ₂ : ‖β x‖ ≤ 2) (hβ₁ : r * ‖β x‖ ≤ q)
+  (hb : 300 * (finrank ℝ E + 1) * (1 + 6 * c) ^ 3 ≤ b)
+
+include hPP hPadj hφ hβ hr hP₁ hq hφ₂ hβ₂ hβ₁ hb in
+omit [IsContMDiffRiemannianBundle I ∞ F V]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [T2Space M]
+  [ContMDiffCovariantDerivative cov ∞] in
+/-- The error terms of the two divergence bounds near the vacuum are at most
+`b q (|∇ᴾφ| + |∇ᴾβ| + 1)`. -/
+private theorem divergence_error_le (j : Fin (finrank ℝ (TangentSpace I x))) :
+    2 * c + finrank ℝ E * (2 * q * c + 4 * c * c) * 2 + r / 2 * (‖β x‖ *
+        (‖cov (φ + β) x (stdOrthonormalBasis ℝ (TangentSpace I x) j)‖ + c * ‖φ x‖)) * 4 ≤
+      b * q * (√((cov.projected P).innerCovariantDerivative φ φ x) +
+        √((cov.projected P).innerCovariantDerivative β β x) + 1) := by
+  have hc : 0 ≤ c := (ContinuousLinearMap.opNorm_nonneg _).trans hP₁
+  refine divergence_le_of_near_vacuum (Nat.cast_nonneg _) hc hq hr
+    (norm_nonneg (β x)) hφ₂ (by positivity) ?_ hβ₁ hb
+  have h := cov.norm_apply_add_le_sqrt_innerCovariantDerivative_projected_add (hPP x) hPadj hP₁
+    hφ hβ (stdOrthonormalBasis ℝ (TangentSpace I x) j)
+  rw [(stdOrthonormalBasis ℝ (TangentSpace I x)).orthonormal.1 j, mul_one] at h
+  exact h.trans (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
+
+include hPP hPadj hJn hφ hβ hPβ hr hP₁ hq hφ₂ hβ₂ hβ₁ hb
+
+omit [IsContMDiffRiemannianBundle I ∞ F V] in
+/-- **The divergence of the curvature on the canonical component near the vacuum.** If the
+divergence of the curvature of `∇`, applied to `s`, is the current `-(r / 2) ⟪J χ, ∇χ⟫ J s` of
+`χ = φ + β` up to `c |s|`, and `r |β| ≤ q`, then the divergence of the curvature of `∇ᴾ`, applied to
+`φ`, is the current `-(r / 2) ⟪J φ, ∇ᴾφ⟫ J φ` of `φ` up to `b q (|∇ᴾφ| + |∇ᴾβ| + 1)`. -/
+private theorem norm_sum_derivCurvatureTensor_projected_canonical_le
+    (hP₂ : ∀ u w, ‖(∇ᵀ).hom (cov.hom cov) (cov.hom cov P) x u w‖ ≤ c * ‖u‖ * ‖w‖)
+    (hR : ∀ u v s, ‖cov.curvatureTensor x u v s‖ ≤ q * ‖u‖ * ‖v‖ * ‖s‖)
+    (hD : ∀ u s, ‖∑ i, cov.derivCurvatureTensor (∇ᵀ) x
+        (stdOrthonormalBasis ℝ (TangentSpace I x) i) u
+        (stdOrthonormalBasis ℝ (TangentSpace I x) i) s +
+          (r / 2 * ⟪J x ((φ + β) x), cov (φ + β) x u⟫) • J x s‖ ≤ c * ‖u‖ * ‖s‖)
+    (hPJ : ∀ s, P x (J x s) = J x (P x s)) (hPφ : ∀ x, P x (φ x) = φ x)
+    (j : Fin (finrank ℝ (TangentSpace I x))) :
+    haveI := ContMDiffCovariantDerivative.projected cov hP
+    ‖∑ i, (cov.projected P).derivCurvatureTensor (∇ᵀ) x
+        (stdOrthonormalBasis ℝ (TangentSpace I x) i) (stdOrthonormalBasis ℝ (TangentSpace I x) j)
+        (stdOrthonormalBasis ℝ (TangentSpace I x) i) (φ x) +
+          (r / 2 * ⟪J x (φ x), cov.projected P φ x (stdOrthonormalBasis ℝ (TangentSpace I x) j)⟫) •
+            J x (φ x)‖ ≤
+      b * q * (√((cov.projected P).innerCovariantDerivative φ φ x) +
+        √((cov.projected P).innerCovariantDerivative β β x) + 1) := by
+  have := ContMDiffCovariantDerivative.projected cov hP
+  have hc : 0 ≤ c := (ContinuousLinearMap.opNorm_nonneg _).trans hP₁
+  refine le_trans ?_ (divergence_error_le hPP hPadj hφ hβ hr hP₁ hq hφ₂ hβ₂ hβ₁ hb j)
+  set B := stdOrthonormalBasis ℝ (TangentSpace I x)
+  have hBj : ‖B j‖ = 1 := B.orthonormal.1 j
+  set t := r / 2 * ⟪J x ((φ + β) x), cov (φ + β) x (B j)⟫
+  have hDφ := hD (B j) (φ x)
+  -- Compare with the image under `P` of the divergence of the curvature of `∇`.
+  have h₁ := cov.norm_sum_derivCurvatureTensor_projected_sub_le_of_apply_eq_self (∇ᵀ) hP hPP
+    hPadj hR hP₁ (fun p w e ↦ (ContinuousLinearMap.le_opNorm _ _).trans
+      (mul_le_mul_of_nonneg_right (hP₂ p w) (norm_nonneg e))) B (B j) (hPφ x)
+  have h₂ := (ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x) hPadj).norm_apply_le
+    (∑ i, cov.derivCurvatureTensor (∇ᵀ) x (B i) (B j) (B i) (φ x) + t • J x (φ x))
+  have h₃ := abs_inner_sub_inner_projected_le (hP.mdifferentiableAt (by simp)) hPadj hJn hPJ hφ hβ
+    hPφ hPβ hP₁ (B j)
+  have hcard : (Fintype.card (Fin (finrank ℝ (TangentSpace I x))) : ℝ) = finrank ℝ E := by
+    rw [Fintype.card_fin, finrank_tangentSpace]
+  rw [hcard, hBj] at h₁
+  rw [hBj, mul_one] at hDφ h₃
+  set τ := r / 2 * ⟪J x (φ x), cov.projected P φ x (B j)⟫
+  have h₄ : ‖(τ - t) • J x (φ x)‖ ≤
+      r / 2 * (‖β x‖ * (‖cov (φ + β) x (B j)‖ + c * ‖φ x‖)) * 2 := by
+    rw [norm_smul, hJn, ← mul_sub, norm_mul, Real.norm_of_nonneg (by positivity), norm_sub_rev,
+      Real.norm_eq_abs]
+    gcongr
+  calc _ = ‖(∑ i, (cov.projected P).derivCurvatureTensor (∇ᵀ) x (B i) (B j) (B i) (φ x) -
+          P x (∑ i, cov.derivCurvatureTensor (∇ᵀ) x (B i) (B j) (B i) (φ x))) +
+        P x (∑ i, cov.derivCurvatureTensor (∇ᵀ) x (B i) (B j) (B i) (φ x) + t • J x (φ x)) +
+        (τ - t) • J x (φ x)‖ := by
+        congr 1
+        rw [map_add, map_smul, hPJ, hPφ]
+        module
+    _ ≤ finrank ℝ E * (2 * q * c + 4 * c * c) * 1 * ‖φ x‖ + c * ‖φ x‖ +
+        r / 2 * (‖β x‖ * (‖cov (φ + β) x (B j)‖ + c * ‖φ x‖)) * 2 :=
+      norm_add₃_le.trans (add_le_add_three h₁ (h₂.trans hDφ) h₄)
+    _ ≤ finrank ℝ E * (2 * q * c + 4 * c * c) * 1 * 2 + c * 2 +
+        r / 2 * (‖β x‖ * (‖cov (φ + β) x (B j)‖ + c * ‖φ x‖)) * 4 := by gcongr; norm_num
+    _ = _ := by ring
+
+omit [IsContMDiffRiemannianBundle I ∞ F V] in
+/-- **The divergence of the curvature on the complementary component near the vacuum.** Under the
+hypotheses of the bound for the canonical component, the divergence of the curvature of `∇ᴾ`,
+applied to `β`, is at most `b q (|∇ᴾφ| + |∇ᴾβ| + 1)`. -/
+private theorem norm_sum_derivCurvatureTensor_projected_complement_le
+    (hP₂ : ∀ u w, ‖(∇ᵀ).hom (cov.hom cov) (cov.hom cov P) x u w‖ ≤ c * ‖u‖ * ‖w‖)
+    (hR : ∀ u v s, ‖cov.curvatureTensor x u v s‖ ≤ q * ‖u‖ * ‖v‖ * ‖s‖)
+    (hD : ∀ u s, ‖∑ i, cov.derivCurvatureTensor (∇ᵀ) x
+        (stdOrthonormalBasis ℝ (TangentSpace I x) i) u
+        (stdOrthonormalBasis ℝ (TangentSpace I x) i) s +
+          (r / 2 * ⟪J x ((φ + β) x), cov (φ + β) x u⟫) • J x s‖ ≤ c * ‖u‖ * ‖s‖)
+    (j : Fin (finrank ℝ (TangentSpace I x))) :
+    haveI := ContMDiffCovariantDerivative.projected cov hP
+    ‖∑ i, (cov.projected P).derivCurvatureTensor (∇ᵀ) x
+        (stdOrthonormalBasis ℝ (TangentSpace I x) i) (stdOrthonormalBasis ℝ (TangentSpace I x) j)
+        (stdOrthonormalBasis ℝ (TangentSpace I x) i) (β x)‖ ≤
+      b * q * (√((cov.projected P).innerCovariantDerivative φ φ x) +
+        √((cov.projected P).innerCovariantDerivative β β x) + 1) := by
+  have := ContMDiffCovariantDerivative.projected cov hP
+  have hc : 0 ≤ c := (ContinuousLinearMap.opNorm_nonneg _).trans hP₁
+  refine le_trans ?_ (divergence_error_le hPP hPadj hφ hβ hr hP₁ hq hφ₂ hβ₂ hβ₁ hb j)
+  set B := stdOrthonormalBasis ℝ (TangentSpace I x)
+  have hBj : ‖B j‖ = 1 := B.orthonormal.1 j
+  set t := r / 2 * ⟪J x ((φ + β) x), cov (φ + β) x (B j)⟫
+  have hDβ := hD (B j) (β x)
+  have h₁ := cov.norm_sum_derivCurvatureTensor_projected_le_of_apply_eq_zero (∇ᵀ) hP hPP
+    hPadj hR hP₁ (fun p w e ↦ (ContinuousLinearMap.le_opNorm _ _).trans
+      (mul_le_mul_of_nonneg_right (hP₂ p w) (norm_nonneg e))) B (B j) (hPβ x)
+  have hcard : (Fintype.card (Fin (finrank ℝ (TangentSpace I x))) : ℝ) = finrank ℝ E := by
+    rw [Fintype.card_fin, finrank_tangentSpace]
+  rw [hcard, hBj] at h₁
+  rw [hBj, mul_one] at hDβ
+  have h₂ : ‖t • J x (β x)‖ ≤ r / 2 * (‖β x‖ * ‖cov (φ + β) x (B j)‖) * 4 := by
+    rw [norm_smul, hJn, norm_mul, Real.norm_of_nonneg (by positivity)]
+    calc _ ≤ r / 2 * (4 * ‖cov (φ + β) x (B j)‖) * ‖β x‖ := by
+          gcongr
+          refine (norm_inner_le_norm _ _).trans ?_
+          rw [hJn]
+          gcongr
+          exact (norm_add_le _ _).trans (by linarith)
+      _ = _ := by ring
+  have h₃ := norm_sub_le (∑ i, cov.derivCurvatureTensor (∇ᵀ) x (B i) (B j) (B i) (β x) +
+    t • J x (β x)) (t • J x (β x))
+  rw [add_sub_cancel_right] at h₃
+  calc _ ≤ (c * ‖β x‖ + r / 2 * (‖β x‖ * ‖cov (φ + β) x (B j)‖) * 4) +
+        finrank ℝ E * (2 * q * c + 4 * c * c) * 1 * ‖β x‖ :=
+        h₁.trans (by gcongr; exact h₃.trans (add_le_add hDβ h₂))
+    _ ≤ (c * 2 + r / 2 * (‖β x‖ * (‖cov (φ + β) x (B j)‖ + c * ‖φ x‖)) * 4) +
+        finrank ℝ E * (2 * q * c + 4 * c * c) * 1 * 2 := by
+        gcongr
+        exact le_add_of_nonneg_right (by positivity)
+    _ = _ := by ring
+
+end NearVacuum
+
+/-- The constants of the coercive inequality: for `K ≥ 128 (1 + n)⁴ (1 + b)⁴ b²` and `k ≤ b`, the
+bound `K q ≤ r` gives the smallness which the inequality needs, and its error term is at most
+`K (q / r)²`. -/
+private theorem coercivity_const_le {n b k q r K : ℝ} (hn : 0 ≤ n) (hb : 1 ≤ b) (hk : 0 ≤ k)
+    (hkb : k ≤ b) (hq : 1 ≤ q) (hK : 128 * ((1 + n) ^ 2 * (1 + b) ^ 2) ^ 2 * b ^ 2 ≤ K)
+    (hKq : K * q ≤ r) :
+    32 * ((1 + n) ^ 2 * (1 + b) ^ 2) * (k * q) ≤ r ∧
+      128 * ((1 + n) ^ 2 * (1 + b) ^ 2) ^ 2 * (k * q / r) ^ 2 ≤ K * (q / r) ^ 2 := by
+  set S := (1 + n) ^ 2 * (1 + b) ^ 2
+  have hS : 1 ≤ S := one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by linarith))
+    (one_le_pow₀ (by linarith))
+  constructor
+  · refine le_trans ?_ ((mul_le_mul_of_nonneg_right hK (by linarith)).trans hKq)
+    have h₁ : S * k ≤ S ^ 2 * b ^ 2 := by
+      calc S * k ≤ S * b := by gcongr
+        _ ≤ S * b * (S * b) := le_mul_of_one_le_right (by positivity)
+          (one_le_mul_of_one_le_of_one_le hS hb)
+        _ = _ := by ring
+    nlinarith [mul_le_mul_of_nonneg_right h₁ (by linarith : 0 ≤ q),
+      (by positivity : 0 ≤ S ^ 2 * b ^ 2 * q)]
+  · calc 128 * S ^ 2 * (k * q / r) ^ 2 = 128 * S ^ 2 * k ^ 2 * (q / r) ^ 2 := by ring
+      _ ≤ 128 * S ^ 2 * b ^ 2 * (q / r) ^ 2 := by gcongr
+      _ ≤ K * (q / r) ^ 2 := by gcongr
+
+/-- **Coercivity of the projected system near the vacuum.** Let `∇` be a smooth metric connection on
+a Riemannian vector bundle over a Riemannian manifold of dimension `n`, `P` a smooth field of
+orthogonal projections and `χ = φ + β` with `P φ = φ`, `P β = 0` a smooth solution of
+
+`∇*∇χ + (r / 4) (|χ|² - 1) χ + (r / 2) β + ρ = 0`,
+
+and suppose that the background bounds of
+`TauCeti.SeibergWitten.innerCovariantDerivative_add_mul_le_of_roughLaplacian_add_eq_zero` on `P`,
+`ρ` and the Riemann curvature hold with a constant `c`, and that `|φ|, |β| ≤ 2`. Let `J` be an
+isometry of the fibre at `x` which commutes with `P`, such that `∇ᴾ_v φ` is in the span of `φ` and
+`J φ` if `φ ≠ 0`, as on a complex line: `⟪φ, ∇ᴾ_v φ⟫² + ⟪J φ, ∇ᴾ_v φ⟫² = |φ|² |∇ᴾ_v φ|²`. Suppose
+that at `x`, for some `q ≥ 1`,
+
+* `r |1 - |φ|²| ≤ q`, `r |β| ≤ q`, and the curvature `R` of `∇` is at most `q`;
+* the divergence of the curvature is the current of the spinor up to a bounded term:
+  `|∑ᵢ (∇_{eᵢ} R)(u, eᵢ) s + (r / 2) ⟪J χ, ∇_u χ⟫ J s| ≤ c |u| |s|`.
+
+If `b ≥ 300 (n + 1) (1 + 6 c)³` and `K ≥ 128 (1 + n)⁴ (1 + b)⁴ b²` and `K q ≤ r`, then the function
+`S = |∇ᴾφ|² + |∇ᴾβ|²` satisfies at `x`
+
+`S ≤ (4 / r) Δ S + K (q / r)²`. -/
+theorem innerCovariantDerivative_add_le_mul_laplaceBeltrami_add_of_roughLaplacian_add_eq_zero
+    (hcov : cov.IsMetricCompatible)
+    (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)))
+    (hPP : ∀ x u, P x (P x u) = P x u) (hPadj : ∀ x (u w : V x), ⟪P x u, w⟫ = ⟪u, P x w⟫)
+    (hφ : CMDiff ∞ (T% φ)) (hβ : CMDiff ∞ (T% β)) (hρ : ∀ x, MDiffAt (T% ρ) x)
+    (hPφ : ∀ x, P x (φ x) = φ x) (hPβ : ∀ x, P x (β x) = 0)
+    (heq : ∀ x, cov.roughLaplacian (∇ᵀ) (φ + β) x +
+      (r / 4 * (‖φ x + β x‖ ^ 2 - 1)) • (φ x + β x) + (r / 2) • β x + ρ x = 0)
+    (hP₁ : ∀ x, ‖cov.hom cov P x‖ ≤ c)
+    (hP₂ : ∀ x u w, ‖(∇ᵀ).hom (cov.hom cov) (cov.hom cov P) x u w‖ ≤ c * ‖u‖ * ‖w‖)
+    (hP₃ : ∀ x, ‖(cov.hom cov).roughLaplacian (∇ᵀ) P x‖ ≤ c)
+    (hP₄ : ∀ x, ‖cov.hom cov ((cov.hom cov).roughLaplacian (∇ᵀ) P) x‖ ≤ c)
+    (hρ₀ : ∀ x, ‖ρ x‖ ≤ c * ‖φ x + β x‖)
+    (hρ₁ : ∀ x, haveI := ContMDiffCovariantDerivative.projected cov hP
+      ‖cov ρ x‖ ≤ c * (√((cov.projected P).innerCovariantDerivative φ φ x) +
+        √((cov.projected P).innerCovariantDerivative β β x) + ‖φ x‖ + ‖β x‖))
+    (hB : ∀ x, ‖φ x‖ ≤ 2 ∧ ‖β x‖ ≤ 2) {x : M}
+    (hRT : ∀ u v w, ‖(∇ᵀ).curvatureTensor x u v w‖ ≤ c * ‖u‖ * ‖v‖ * ‖w‖)
+    {J : Π x : M, V x →L[ℝ] V x} (hJn : ∀ s, ‖J x s‖ = ‖s‖)
+    (hPJ : ∀ s, P x (J x s) = J x (P x s))
+    (hline : ∀ v, ⟪φ x, cov.projected P φ x v⟫ ^ 2 + ⟪J x (φ x), cov.projected P φ x v⟫ ^ 2 =
+      ‖φ x‖ ^ 2 * ‖cov.projected P φ x v‖ ^ 2)
+    {q b K : ℝ} (hq : 1 ≤ q) (hφ₁ : r * |1 - ‖φ x‖ ^ 2| ≤ q) (hβ₁ : r * ‖β x‖ ≤ q)
+    (hR : ∀ u v s, ‖cov.curvatureTensor x u v s‖ ≤ q * ‖u‖ * ‖v‖ * ‖s‖)
+    (hD : ∀ u s, ‖∑ i, cov.derivCurvatureTensor (∇ᵀ) x
+        (stdOrthonormalBasis ℝ (TangentSpace I x) i) u
+        (stdOrthonormalBasis ℝ (TangentSpace I x) i) s +
+          (r / 2 * ⟪J x ((φ + β) x), cov (φ + β) x u⟫) • J x s‖ ≤ c * ‖u‖ * ‖s‖)
+    (hb : 300 * (finrank ℝ E + 1) * (1 + 6 * c) ^ 3 ≤ b)
+    (hK : 128 * ((1 + finrank ℝ E) ^ 2 * (1 + b) ^ 2) ^ 2 * b ^ 2 ≤ K) (hKq : K * q ≤ r) :
+    (cov.projected P).innerCovariantDerivative φ φ x +
+        (cov.projected P).innerCovariantDerivative β β x ≤
+      4 / r * laplaceBeltrami I ((cov.projected P).innerCovariantDerivative φ φ +
+        (cov.projected P).innerCovariantDerivative β β) x + K * (q / r) ^ 2 := by
+  have := ContMDiffCovariantDerivative.projected cov hP
+  have hn : (0 : ℝ) ≤ finrank ℝ E := Nat.cast_nonneg _
+  have hc : 0 ≤ c := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₁ x)
+  have hc₃ : 1 + 6 * c ≤ (1 + 6 * c) ^ 3 := le_self_pow₀ (by linarith) (by norm_num)
+  have hc₂ : 1 + 2 * c ^ 2 ≤ (1 + 6 * c) ^ 3 := by nlinarith [pow_nonneg hc 3]
+  have hcb (t : ℝ) (ht : t ≤ (1 + 6 * c) ^ 3) : t ≤ b := by
+    refine (ht.trans ?_).trans hb
+    exact le_mul_of_one_le_left (by positivity) (by linarith)
+  have hb₁ : 1 ≤ b := hcb 1 (by linarith)
+  have hr : 0 ≤ r := le_trans (mul_nonneg (le_trans (by positivity) hK) (by linarith)) hKq
+  obtain ⟨hsmall, herr⟩ := coercivity_const_le (n := finrank ℝ E) (k := 1 + 2 * c ^ 2) hn hb₁
+    (by positivity) (hcb _ hc₂) hq hK hKq
+  have hq' : q ≤ (1 + 2 * c ^ 2) * q := le_mul_of_one_le_left (by linarith) (by nlinarith)
+  have hcovP : (cov.projected P).IsMetricCompatible :=
+    hcov.projected (fun y ↦ (hP y).mdifferentiableAt (by simp)) hPadj hPP
+  have hφ₂ : ContMDiff I 𝓘(ℝ) ∞ fun y ↦ ‖φ y‖ ^ 2 := by
+    simpa only [real_inner_self_eq_norm_sq] using hφ.inner_bundle hφ
+  have hβ₂ : ContMDiff I 𝓘(ℝ) ∞ fun y ↦ ‖β y‖ ^ 2 := by
+    simpa only [real_inner_self_eq_norm_sq] using hβ.inner_bundle hβ
+  have hφd := (hφ x).mdifferentiableAt (by simp)
+  have hβd := (hβ x).mdifferentiableAt (by simp)
+  have hconst : 100 * (finrank ℝ E + 1) * (1 + 1) * (1 + 6 * c) ^ 3 ≤ b := by
+    refine le_trans ?_ hb
+    nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ finrank ℝ E + 1) (by positivity :
+      0 ≤ (1 + 6 * c) ^ 3)]
+  have hB' (y : M) : ‖φ y‖ ≤ 1 + 1 ∧ ‖β y‖ ≤ 1 + 1 := by simpa only [one_add_one_eq_two] using hB y
+  have hcan := (remainder_canonical_le hP hPP hPadj hφ hβ hPφ hPβ heq hP₁ hP₂ hP₃ hP₄ hρ₀
+    hρ₁ hB' zero_le_one x (hρ x)).2
+  have hcom := (remainder_complement_le hP hPP hPadj hφ hβ hPφ hPβ heq hP₁ hP₂ hP₃ hP₄ hρ₀
+    hρ₁ hB' zero_le_one x (hρ x)).2
+  have hcurv (u v : TangentSpace I x) (s : V x) : ‖(cov.projected P).curvatureTensor x u v s‖ ≤
+      (1 + 2 * c ^ 2) * q * ‖u‖ * ‖v‖ * ‖s‖ := by
+    refine (cov.norm_curvatureTensor_projected_le hP hPP (hPadj x) hR (hP₁ x) u v s).trans ?_
+    gcongr
+    nlinarith [sq_nonneg c]
+  refine (innerCovariantDerivative_add_le_mul_laplaceBeltrami_add hcovP hcovP hφ hβ
+    ((contMDiff_roughLaplacian (cov.projected P) (∇ᵀ) φ).sub_section
+      ((contMDiff_const.mul ((contMDiff_const.sub hφ₂).sub hβ₂)).smul_section hφ))
+    ((contMDiff_roughLaplacian (cov.projected P) (∇ᵀ) β).add_section
+      ((contMDiff_const.mul ((contMDiff_const.add hφ₂).add hβ₂)).smul_section hβ))
+    (fun y ↦ (add_sub_cancel _ _).symm) (fun y ↦ rfl) (by linarith) (hq.trans hq') hsmall
+    (hφ₁.trans hq') (hβ₁.trans hq') (hcan.trans (by gcongr)) (hcom.trans (by gcongr)) hcurv hcurv
+    (fun u v w ↦ (hRT u v w).trans (by gcongr; exact hcb c (by linarith))) hline
+    (fun j ↦ ?_) (fun j ↦ ?_)).trans (add_le_add_right herr _)
+  · exact (norm_sum_derivCurvatureTensor_projected_canonical_le hP hPP (hPadj x) hJn hφd hβd hPβ
+      hr (hP₁ x) hq (hB x).1 (hB x).2 hβ₁ hb (hP₂ x) hR hD hPJ hPφ j).trans (by gcongr)
+  · exact (norm_sum_derivCurvatureTensor_projected_complement_le hP hPP (hPadj x) hJn hφd hβd hPβ
+      hr (hP₁ x) hq (hB x).1 (hB x).2 hβ₁ hb (hP₂ x) hR hD j).trans (by gcongr)
 
 end TauCeti.SeibergWitten
