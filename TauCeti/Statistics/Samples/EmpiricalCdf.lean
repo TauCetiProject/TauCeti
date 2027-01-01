@@ -528,6 +528,47 @@ theorem measurable_uncurry_sampleQuantile :
 theorem measurable_sampleQuantile (p : ℝ) : Measurable fun x : κ → ℝ ↦ sampleQuantile x p :=
   measurable_uncurry_sampleQuantile.comp (measurable_id.prodMk measurable_const)
 
+/-- Changing one observation changes the empirical distribution function at any point by at most
+the reciprocal of the number of observations. -/
+theorem abs_empiricalCdf_update_sub_empiricalCdf_le {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (x : κ → ℝ) (i : κ) (b t : ℝ) :
+    |empiricalCdf (Function.update x i b) t - empiricalCdf x t| ≤ 1 / Fintype.card κ := by
+  classical
+  let A : Finset κ := Finset.univ.filter fun j ↦ x j ≤ t
+  let B : Finset κ := Finset.univ.filter fun j ↦ Function.update x i b j ≤ t
+  have herase : B.erase i = A.erase i := by
+    ext j
+    simp only [A, B, Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and]
+    constructor
+    · rintro ⟨hj, h⟩
+      exact ⟨hj, by simpa only [Function.update_of_ne hj] using h⟩
+    · rintro ⟨hj, h⟩
+      exact ⟨hj, by simpa only [Function.update_of_ne hj] using h⟩
+  have hsplit : ∀ C : Finset κ, C.card ≤ (C.erase i).card + 1 := by
+    intro C
+    by_cases h : i ∈ C
+    · exact (Finset.card_erase_add_one h).symm.le
+    · rw [Finset.erase_eq_of_notMem h]
+      omega
+  have hA : A.card ≤ B.card + 1 := by
+    have h1 := hsplit A
+    have h2 : (B.erase i).card ≤ B.card := Finset.card_erase_le
+    rw [herase] at h2
+    omega
+  have hB : B.card ≤ A.card + 1 := by
+    have h1 := hsplit B
+    have h2 : (A.erase i).card ≤ A.card := Finset.card_erase_le
+    rw [herase] at h1
+    omega
+  have hA' : (A.card : ℝ) ≤ B.card + 1 := by exact_mod_cast hA
+  have hB' : (B.card : ℝ) ≤ A.card + 1 := by exact_mod_cast hB
+  have hcard : (0 : ℝ) ≤ Fintype.card κ := by positivity
+  rw [empiricalCdf_eq_card_filter_div, empiricalCdf_eq_card_filter_div]
+  rw [← sub_div, abs_div, abs_of_nonneg hcard]
+  apply div_le_div_of_nonneg_right _ hcard
+  rw [abs_le]
+  constructor <;> linarith
+
 end TauCeti
 
 namespace MeasureTheory.Measure

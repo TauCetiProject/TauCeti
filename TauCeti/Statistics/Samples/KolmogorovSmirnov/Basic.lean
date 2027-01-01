@@ -153,4 +153,38 @@ theorem measurable_ksStatistic_comp (P : Measure ℝ) {Ω : Type*} [MeasurableSp
     Measurable fun ω ↦ ksStatistic P fun i ↦ X i ω :=
   (measurable_ksStatistic P).comp (measurable_pi_iff.2 hX)
 
+private theorem ksStatistic_update_le {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (P : Measure ℝ) (x : κ → ℝ) (i : κ) (b : ℝ) :
+    ksStatistic P (Function.update x i b) ≤ ksStatistic P x + 1 / Fintype.card κ := by
+  rw [ksStatistic_le_iff]
+  intro s
+  calc |empiricalCdf (Function.update x i b) s - cdf P s|
+      ≤ |empiricalCdf (Function.update x i b) s - empiricalCdf x s| +
+          |empiricalCdf x s - cdf P s| := abs_sub_le _ _ _
+    _ ≤ 1 / Fintype.card κ + ksStatistic P x :=
+        add_le_add (abs_empiricalCdf_update_sub_empiricalCdf_le x i b s)
+          (abs_empiricalCdf_sub_cdf_le_ksStatistic P x s)
+    _ = ksStatistic P x + 1 / Fintype.card κ := add_comm _ _
+
+/-- Changing one observation changes the Kolmogorov–Smirnov statistic by at most the reciprocal of
+the number of observations. -/
+theorem abs_ksStatistic_update_sub_ksStatistic_le {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (P : Measure ℝ) (x : κ → ℝ) (i : κ) (b : ℝ) :
+    |ksStatistic P (Function.update x i b) - ksStatistic P x| ≤ 1 / Fintype.card κ := by
+  have h1 := ksStatistic_update_le P x i b
+  have h2 := ksStatistic_update_le P (Function.update x i b) i (x i)
+  rw [Function.update_idem, Function.update_eq_self] at h2
+  rw [abs_le]
+  constructor <;> linarith
+
+/-- The Kolmogorov–Smirnov statistic is integrable with respect to every finite measure on
+samples. -/
+theorem integrable_ksStatistic (P : Measure ℝ) {κ : Type*} [Fintype κ]
+    (μ : Measure (κ → ℝ)) [IsFiniteMeasure μ] :
+    Integrable (ksStatistic P : (κ → ℝ) → ℝ) μ := by
+  refine Integrable.of_bound (measurable_ksStatistic P).aestronglyMeasurable 1
+    (ae_of_all _ fun x ↦ ?_)
+  rw [Real.norm_eq_abs, abs_of_nonneg (ksStatistic_nonneg P x)]
+  exact ksStatistic_le_one P x
+
 end MeasureTheory.Measure
