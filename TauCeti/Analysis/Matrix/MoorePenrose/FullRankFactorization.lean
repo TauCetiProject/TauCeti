@@ -7,7 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Analysis.Matrix.MoorePenrose
-import TauCeti.LinearAlgebra.Matrix.PosDef.Rank
+import TauCeti.LinearAlgebra.Matrix.MoorePenrose
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # The Moore–Penrose inverse of a full-rank factorization
@@ -22,9 +23,9 @@ and MacDuffee's formula gives the Moore–Penrose inverse
 
 ## Main results
 
-* `Matrix.moorePenroseInverse_mul_of_rank_eq`: MacDuffee's formula.
-* `Matrix.moorePenroseInverse_mul_eq_mul_moorePenroseInverse_of_rank_eq`:
+* `Matrix.moorePenroseInverse_mul_eq_mul_moorePenroseInverse_of_rank_eq_card`:
   `(F * G)⁺ = G⁺ * F⁺` for a full-rank factorization.
+* `Matrix.moorePenroseInverse_mul_of_rank_eq_card`: MacDuffee's formula.
 
 ## References
 
@@ -41,49 +42,41 @@ variable {𝕜 : Type*} [RCLike 𝕜] {m n k : Type*} [Fintype m] [DecidableEq m
 
 open scoped ComplexOrder
 
-/-- **MacDuffee's formula.** For a full-rank factorization `F * G`, with `F` of full column rank
-and `G` of full row rank, `(F * G)⁺ = Gᴴ * (G * Gᴴ)⁻¹ * (Fᴴ * F)⁻¹ * Fᴴ`. -/
-theorem moorePenroseInverse_mul_of_rank_eq {F : Matrix m k 𝕜} {G : Matrix k n 𝕜}
-    (hF : F.rank = Fintype.card k) (hG : G.rank = Fintype.card k) :
-    (F * G).moorePenroseInverse = Gᴴ * (G * Gᴴ)⁻¹ * (Fᴴ * F)⁻¹ * Fᴴ := by
-  have hP1 : G * Gᴴ * (G * Gᴴ)⁻¹ = 1 := mul_nonsing_inv _
-    ((isUnit_iff_isUnit_det _).mp ((isUnit_mul_conjTranspose_self_iff_rank_eq_card G).mpr hG))
-  have hQ1 : (Fᴴ * F)⁻¹ * (Fᴴ * F) = 1 := nonsing_inv_mul _
-    ((isUnit_iff_isUnit_det _).mp ((isUnit_conjTranspose_mul_self_iff_rank_eq_card F).mpr hF))
-  have hPh := (isHermitian_mul_conjTranspose_self G).inv
-  have hQh := (isHermitian_conjTranspose_mul_self F).inv
-  generalize (G * Gᴴ)⁻¹ = P at hP1 hPh ⊢
-  generalize (Fᴴ * F)⁻¹ = Q at hQ1 hQh ⊢
-  have hAD : F * G * (Gᴴ * P * Q * Fᴴ) = F * Q * Fᴴ :=
-    calc _ = F * (G * Gᴴ * P) * Q * Fᴴ := by simp only [Matrix.mul_assoc]
-      _ = _ := by rw [hP1, Matrix.mul_one]
-  have hDA : Gᴴ * P * Q * Fᴴ * (F * G) = Gᴴ * P * G :=
-    calc _ = Gᴴ * P * (Q * (Fᴴ * F)) * G := by simp only [Matrix.mul_assoc]
-      _ = _ := by rw [hQ1, Matrix.mul_one]
-  refine (eq_moorePenroseInverse_of_penrose ?_ ?_ ?_ ?_).symm
-  · rw [hAD]
-    calc F * Q * Fᴴ * (F * G) = F * (Q * (Fᴴ * F)) * G := by simp only [Matrix.mul_assoc]
-      _ = F * G := by rw [hQ1, Matrix.mul_one]
-  · rw [hDA]
-    calc Gᴴ * P * G * (Gᴴ * P * Q * Fᴴ) = Gᴴ * P * (G * Gᴴ * P) * Q * Fᴴ := by
-          simp only [Matrix.mul_assoc]
-      _ = Gᴴ * P * Q * Fᴴ := by rw [hP1, Matrix.mul_one]
-  · rw [hAD]
-    exact isHermitian_mul_mul_conjTranspose F hQh
-  · rw [hDA]
-    exact isHermitian_conjTranspose_mul_mul G hPh
-
 /-- For a full-rank factorization `F * G` the Moore–Penrose inverse reverses the product:
 `(F * G)⁺ = G⁺ * F⁺`. -/
-theorem moorePenroseInverse_mul_eq_mul_moorePenroseInverse_of_rank_eq {F : Matrix m k 𝕜}
+theorem moorePenroseInverse_mul_eq_mul_moorePenroseInverse_of_rank_eq_card {F : Matrix m k 𝕜}
     {G : Matrix k n 𝕜}
     (hF : F.rank = Fintype.card k) (hG : G.rank = Fintype.card k) :
     (F * G).moorePenroseInverse = G.moorePenroseInverse * F.moorePenroseInverse := by
-  rw [moorePenroseInverse_mul_of_rank_eq hF hG,
-    moorePenroseInverse_eq_conjTranspose_mul_inv
-      ((isUnit_mul_conjTranspose_self_iff_rank_eq_card G).mpr hG),
-    moorePenroseInverse_eq_inv_mul_conjTranspose
-      ((isUnit_conjTranspose_mul_self_iff_rank_eq_card F).mpr hF)]
-  simp only [Matrix.mul_assoc]
+  have hFF : F.moorePenroseInverse * F = 1 :=
+    moorePenroseInverse_mul_eq_one ((isUnit_conjTranspose_mul_self_iff_rank_eq_card F).mpr hF)
+  have hGG : G * G.moorePenroseInverse = 1 :=
+    mul_moorePenroseInverse_eq_one ((isUnit_mul_conjTranspose_self_iff_rank_eq_card G).mpr hG)
+  have h₁ : F * G * (G.moorePenroseInverse * F.moorePenroseInverse) =
+      F * F.moorePenroseInverse := by
+    calc _ = F * (G * G.moorePenroseInverse) * F.moorePenroseInverse := by
+          simp only [Matrix.mul_assoc]
+      _ = _ := by rw [hGG, Matrix.mul_one]
+  have h₂ : G.moorePenroseInverse * F.moorePenroseInverse * (F * G) =
+      G.moorePenroseInverse * G := by
+    calc _ = G.moorePenroseInverse * (F.moorePenroseInverse * F) * G := by
+          simp only [Matrix.mul_assoc]
+      _ = _ := by rw [hFF, Matrix.mul_one]
+  refine (eq_moorePenroseInverse_of_penrose ?_ ?_ ?_ ?_).symm
+  · rw [h₁, ← Matrix.mul_assoc, mul_moorePenroseInverse_mul_self]
+  · rw [h₂, ← Matrix.mul_assoc, moorePenroseInverse_mul_self_mul]
+  · rw [h₁]
+    exact isHermitian_mul_moorePenroseInverse F
+  · rw [h₂]
+    exact isHermitian_moorePenroseInverse_mul G
+
+/-- **MacDuffee's formula.** For a full-rank factorization `F * G`, with `F` of full column rank
+and `G` of full row rank, `(F * G)⁺ = Gᴴ * (G * Gᴴ)⁻¹ * (Fᴴ * F)⁻¹ * Fᴴ`. -/
+theorem moorePenroseInverse_mul_of_rank_eq_card {F : Matrix m k 𝕜} {G : Matrix k n 𝕜}
+    (hF : F.rank = Fintype.card k) (hG : G.rank = Fintype.card k) :
+    (F * G).moorePenroseInverse = Gᴴ * (G * Gᴴ)⁻¹ * (Fᴴ * F)⁻¹ * Fᴴ := by
+  have h := isMoorePenroseInverse_of_eq_mul (A := F * G) rfl hF hG
+  exact (eq_moorePenroseInverse_of_penrose h.mul_mul_self h.mul_mul_self' h.isHermitian_mul
+    h.isHermitian_mul').symm
 
 end Matrix

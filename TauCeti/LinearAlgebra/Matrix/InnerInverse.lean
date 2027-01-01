@@ -28,6 +28,8 @@ for the inner inverse built from a nonzero maximal minor.
 
 * `Matrix.isIdempotentElem_mul_of_mul_mul_eq_self` and
   `Matrix.isIdempotentElem_mul_of_mul_mul_eq_self'`: `D * A` and `A * D` are idempotent.
+* `Matrix.mul_mul_mul_eq_self_and_mul_mul_eq_self`: if `Y` and `Z` are inner inverses of `A`, then
+  `Y * A * Z` is a reflexive generalized inverse of `A`.
 * `Matrix.range_mulVecLin_one_sub_mul_of_mul_mul_eq_self`: `1 - D * A` has range `ker A`.
 * `Matrix.ker_mulVecLin_one_sub_mul_of_mul_mul_eq_self`: `1 - A * D` has kernel `range A`.
 * `Matrix.mul_eq_one_of_mul_mul_eq_self_of_surjective` and
@@ -71,6 +73,20 @@ theorem mul_eq_one_of_mul_mul_eq_self_of_injective [DecidableEq n] (h : A * D * 
     (hA : Function.Injective A.mulVec) : D * A = 1 := by
   refine ext_iff_mulVec.2 fun x ↦ hA ?_
   rw [mulVec_mulVec, ← Matrix.mul_assoc, h, one_mulVec]
+
+/-- If `Y` and `Z` are inner inverses of `A`, then `Y * A * Z` is a reflexive generalized inverse
+of `A`. In particular, taking `Y = Z = D`, the matrix `D * A * D` is a reflexive generalized
+inverse of `A` for any inner inverse `D`. -/
+theorem mul_mul_mul_eq_self_and_mul_mul_eq_self {Y Z : Matrix n m R}
+    (hY : A * Y * A = A) (hZ : A * Z * A = A) :
+    A * (Y * A * Z) * A = A ∧ (Y * A * Z) * A * (Y * A * Z) = Y * A * Z := by
+  constructor
+  · calc A * (Y * A * Z) * A = A * Y * A * Z * A := by simp only [Matrix.mul_assoc]
+      _ = A := by rw [hY, hZ]
+  · calc (Y * A * Z) * A * (Y * A * Z) = Y * (A * Z * A) * (Y * A * Z) := by
+          simp only [Matrix.mul_assoc]
+      _ = Y * (A * Y * A) * Z := by rw [hZ]; simp only [Matrix.mul_assoc]
+      _ = Y * A * Z := by rw [hY]
 
 end Semiring
 

@@ -72,6 +72,10 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   exactly when its determinant is nonzero.
 * `Matrix.rank_mul_eq_left_of_mul_mul_eq_self`: for an inner inverse `D` of `A` (`A D A = A`),
   the product `A D` has the rank of `A`.
+* `Matrix.isUnit_conjTranspose_mul_self_iff_rank_eq_card`,
+  `Matrix.isUnit_mul_conjTranspose_self_iff_rank_eq_card`: over a star-ordered field, `Fᴴ * F` is
+  invertible exactly when `F` has full column rank, and `G * Gᴴ` exactly when `G` has full row
+  rank.
 * `Matrix.le_rank_map_intCast_of_isUnit_submatrix`: an integer matrix with a square submatrix of
   size `t` invertible over some field, such as `ZMod p`, has rank at least `t` over every field of
   characteristic zero.
@@ -1186,6 +1190,18 @@ theorem isCompl_iInf_ker_mulVecLin_iSup_range_mulVecLin_conjTranspose {ι : Type
       simp
   rw [← hker, ← hrange]
   exact B.isCompl_ker_mulVecLin_range_mulVecLin_conjTranspose
+
+/-- The Gram matrix `Fᴴ * F` is invertible exactly when `F` has full column rank. -/
+theorem isUnit_conjTranspose_mul_self_iff_rank_eq_card [DecidableEq n] (F : Matrix m n R) :
+    IsUnit (Fᴴ * F) ↔ F.rank = Fintype.card n := by
+  rw [← mulVec_injective_iff_isUnit, ← rank_eq_card_iff_mulVec_injective,
+    rank_conjTranspose_mul_self]
+
+/-- The Gram matrix `G * Gᴴ` is invertible exactly when `G` has full row rank. -/
+theorem isUnit_mul_conjTranspose_self_iff_rank_eq_card [DecidableEq m] (G : Matrix m n R) :
+    IsUnit (G * Gᴴ) ↔ G.rank = Fintype.card m := by
+  rw [← mulVec_injective_iff_isUnit, ← rank_eq_card_iff_mulVec_injective,
+    rank_self_mul_conjTranspose]
 
 end StarOrderedField
 

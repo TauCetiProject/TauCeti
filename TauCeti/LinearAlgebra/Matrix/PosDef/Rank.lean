@@ -24,9 +24,6 @@ surjective linear maps.
 
 ## Main results
 
-* `Matrix.isUnit_conjTranspose_mul_self_iff_rank_eq_card`,
-  `Matrix.isUnit_mul_conjTranspose_self_iff_rank_eq_card`: a Gram matrix is invertible exactly
-  when the matrix has full rank.
 * `Matrix.PosDef.mul_mul_conjTranspose_same_iff_vecMul_injective` characterizes when a rectangular
   congruence of a positive-definite matrix stays positive definite.
 * `Matrix.PosDef.mul_mul_conjTranspose_same_iff_rank_eq_card` states the same criterion as full
@@ -83,24 +80,6 @@ theorem conjTranspose_map_mul_mul_map {R F : Type*} [Ring R] [PartialOrder R] [S
   exact hA.conjTranspose_mul_mul_same (mulVec_injective_of_mul_eq_one (map_mul_map_eq_one l f hl))
 
 end PosDef
-
-section Gram
-
-variable [PartialOrder K] [StarRing K] [StarOrderedRing K]
-
-/-- The Gram matrix `Fᴴ * F` is invertible exactly when `F` has full column rank. -/
-theorem isUnit_conjTranspose_mul_self_iff_rank_eq_card [DecidableEq n] (F : Matrix m n K) :
-    IsUnit (Fᴴ * F) ↔ F.rank = Fintype.card n := by
-  rw [← mulVec_injective_iff_isUnit, ← rank_eq_card_iff_mulVec_injective,
-    rank_conjTranspose_mul_self]
-
-/-- The Gram matrix `G * Gᴴ` is invertible exactly when `G` has full row rank. -/
-theorem isUnit_mul_conjTranspose_self_iff_rank_eq_card [DecidableEq m] (G : Matrix m n K) :
-    IsUnit (G * Gᴴ) ↔ G.rank = Fintype.card m := by
-  rw [← mulVec_injective_iff_isUnit, ← rank_eq_card_iff_mulVec_injective,
-    rank_self_mul_conjTranspose]
-
-end Gram
 
 end Matrix
 

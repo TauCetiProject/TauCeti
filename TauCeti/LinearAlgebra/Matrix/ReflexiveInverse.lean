@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.InnerInverse
+import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Reflexive generalized inverses of matrices
@@ -18,9 +20,10 @@ generalized inverse is reflexive exactly when it has the same rank as `A`.
 
 ## Main results
 
-* `Matrix.exists_mul_mul_eq_and_mul_mul_eq`: every matrix over a field has a reflexive
-  generalized inverse, namely `D * A * D` for any generalized inverse `D`.
-* `Matrix.mul_mul_eq_iff_rank_eq`: a generalized inverse `X` of `A` is reflexive if and only if
+* `Matrix.exists_mul_mul_eq_self_and_mul_mul_eq_self`: every matrix over a field has a reflexive
+  generalized inverse, obtained from an inner inverse `D` as `D * A * D`
+  (`Matrix.mul_mul_mul_eq_self_and_mul_mul_eq_self`).
+* `Matrix.mul_mul_eq_self_iff_rank_eq`: a generalized inverse `X` of `A` is reflexive if and only if
   `X.rank = A.rank` (Bjerhammar).
 
 ## References
@@ -37,52 +40,36 @@ variable {K m n : Type*} [Field K] [Fintype m] [Fintype n]
 
 /-- Every matrix over a field has a reflexive generalized inverse: a matrix `X` with
 `A * X * A = A` and `X * A * X = X`. -/
-theorem exists_mul_mul_eq_and_mul_mul_eq (A : Matrix m n K) :
+theorem exists_mul_mul_eq_self_and_mul_mul_eq_self (A : Matrix m n K) :
     ∃ X : Matrix n m K, A * X * A = A ∧ X * A * X = X := by
   obtain ⟨D, hD⟩ := exists_mul_mul_eq_self A
-  refine ⟨D * A * D, ?_, ?_⟩
-  · calc A * (D * A * D) * A = A * D * A * D * A := by simp only [Matrix.mul_assoc]
-      _ = A := by rw [hD, hD]
-  · calc D * A * D * A * (D * A * D) = D * (A * D * A) * (D * A * D) := by
-          simp only [Matrix.mul_assoc]
-      _ = D * A * (D * A * D) := by rw [hD]
-      _ = D * (A * D * A) * D := by simp only [Matrix.mul_assoc]
-      _ = D * A * D := by rw [hD]
+  exact ⟨D * A * D, mul_mul_mul_eq_self_and_mul_mul_eq_self hD hD⟩
 
 /-- **Bjerhammar's rank test.** A generalized inverse `X` of `A` (so `A * X * A = A`) is
 reflexive, `X * A * X = X`, if and only if it has the same rank as `A`. -/
-theorem mul_mul_eq_iff_rank_eq {A : Matrix m n K} {X : Matrix n m K} (h : A * X * A = A) :
+theorem mul_mul_eq_self_iff_rank_eq {A : Matrix m n K} {X : Matrix n m K} (h : A * X * A = A) :
     X * A * X = X ↔ X.rank = A.rank := by
-  classical
-  have hXA : A.rank ≤ (X * A).rank :=
-    calc A.rank = (A * (X * A)).rank := by rw [← Matrix.mul_assoc, h]
-      _ ≤ (X * A).rank := rank_mul_le_right _ _
-  have hAX : A.rank ≤ X.rank :=
-    calc A.rank = (A * X * A).rank := by rw [h]
-      _ ≤ (A * X).rank := rank_mul_le_left _ _
-      _ ≤ X.rank := rank_mul_le_right _ _
   constructor
   · intro hX
-    refine le_antisymm ?_ hAX
-    calc X.rank = (X * A * X).rank := by rw [hX]
-      _ ≤ (X * A).rank := rank_mul_le_left _ _
-      _ ≤ A.rank := rank_mul_le_right _ _
+    refine le_antisymm ?_ ?_
+    · rw [← rank_mul_eq_left_of_mul_mul_eq_self hX]
+      exact rank_mul_le_right _ _
+    · rw [← rank_mul_eq_left_of_mul_mul_eq_self h]
+      exact rank_mul_le_right _ _
   · intro hr
+    have hXA : A.rank ≤ (X * A).rank :=
+      calc A.rank = (A * (X * A)).rank := by rw [← Matrix.mul_assoc, h]
+        _ ≤ (X * A).rank := rank_mul_le_right _ _
     have hle : LinearMap.range (X * A).mulVecLin ≤ LinearMap.range X.mulVecLin := by
       rw [mulVecLin_mul]
       exact LinearMap.range_comp_le_range _ _
     have heq := Submodule.eq_of_le_of_finrank_eq hle (by
       rw [finrank_range_mulVecLin, finrank_range_mulVecLin]
       exact le_antisymm (rank_mul_le_left _ _) (by rw [hr]; exact hXA))
-    have hXAXA : X * A * (X * A) = X * A := by
-      simp only [Matrix.mul_assoc]
-      rw [← Matrix.mul_assoc A X A, h]
-    have key : ∀ v, (X * A * X) *ᵥ v = X *ᵥ v := fun v => by
-      have hv : X *ᵥ v ∈ LinearMap.range X.mulVecLin := ⟨v, by simp⟩
-      rw [← heq] at hv
-      obtain ⟨w, hw⟩ := hv
-      simp only [mulVecLin_apply] at hw
-      rw [← mulVec_mulVec, ← hw, mulVec_mulVec, hXAXA]
-    exact ext_of_mulVec_single fun i => key _
+    obtain ⟨G, hG⟩ : ∃ G, X * A * G = X :=
+      exists_mul_eq_of_range_le fun j ↦ heq ▸ X.col_mem_range_mulVecLin j
+    calc X * A * X = X * A * (X * A * G) := by rw [hG]
+      _ = X * A * G := by rw [← Matrix.mul_assoc, (isIdempotentElem_mul_of_mul_mul_eq_self h).eq]
+      _ = X := hG
 
 end Matrix
