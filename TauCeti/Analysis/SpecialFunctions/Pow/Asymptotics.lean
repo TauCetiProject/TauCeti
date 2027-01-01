@@ -1211,6 +1211,18 @@ theorem tendsto_const_rpow_one_div_natCast_atTop {B : ℝ} (hB : B ≠ 0) :
   simpa only [Function.comp_def, one_div] using
     (tendsto_const_rpow_inv_atTop hB).comp tendsto_natCast_atTop_atTop
 
+/-- `(1 + n c)^{1/n}` tends to `1` for every `c ≥ 0`. -/
+theorem tendsto_one_add_natCast_mul_rpow_inv {c : ℝ} (hc : 0 ≤ c) :
+    Tendsto (fun n : ℕ ↦ (1 + n * c) ^ (n : ℝ)⁻¹) atTop (𝓝 1) := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simp
+  have hf : Tendsto (fun n : ℕ ↦ 1 + (n : ℝ) * c) atTop atTop := by
+    exact tendsto_atTop_add_const_left _ 1 (tendsto_natCast_atTop_atTop.atTop_mul_const hc)
+  refine ((tendsto_rpow_div_mul_add c 1 (-1) zero_ne_one).comp hf).congr fun n ↦ ?_
+  have hexp : c / (1 * (1 + n * c) + -1) = (n : ℝ)⁻¹ := by
+    rw [show (1 : ℝ) * (1 + n * c) + -1 = n * c by ring, div_mul_cancel_right₀ hc.ne']
+  simp only [Function.comp_apply, hexp]
+
 /-- For `c ≥ 0` and `B ≠ 0`, the powers `(c ^ n * B) ^ (1 / n)` tend to `c` as the natural number
 `n` tends to `∞`. -/
 theorem tendsto_pow_mul_const_rpow_one_div_natCast_atTop {c B : ℝ} (hc : 0 ≤ c) (hB : B ≠ 0) :
