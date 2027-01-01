@@ -55,6 +55,8 @@ In the namespace `TauCeti.Manifold.FreeLoopDGMorseSystem`:
 
 * `homologyFunctorIsoCellSystem_hom_app_fibrationHomologyMap`: the comparison is that of the cell
   system.
+* `homologyFunctorIsoCellSystem_hom_app_fibrationHomologyIso_hom`: the isomorphism is that of the
+  cell system.
 * `toHomology_app_fibrationHomologyMap`: the comparison on the finite approximations.
 * `homologyFunctor_map_fibrationHomologyMap`: the comparison is natural in maps over `𝓛M`.
 * `isIso_fibrationHomologyMap`: the comparison is an isomorphism when `p` maps to the path component
@@ -171,6 +173,14 @@ def fibrationHomologyIso :
       ((normalizedCubicalChainComplex k).obj
         (TopCat.of (p ⁻¹' pathComponent γ₀))).homology m :=
   (S.homologyFunctorIsoCellSystem m).app _ ≪≫ S.toCellSystem.fibrationHomologyIso p m
+
+/-- The isomorphism `fibrationHomologyIso` of a DG Morse system is that of its cell system, under
+the isomorphism of their DG Morse homologies. -/
+@[reassoc (attr := simp)]
+theorem homologyFunctorIsoCellSystem_hom_app_fibrationHomologyIso_hom :
+    (S.homologyFunctorIsoCellSystem m).hom.app (fibrationLocalSystem k p γ₀) ≫
+      (S.toCellSystem.fibrationHomologyIso p m).hom = (S.fibrationHomologyIso p m).hom :=
+  (rfl)
 
 /-- The isomorphism `fibrationHomologyIso`, after the map induced by the inclusion of the part of
 `Z` over the path component of `γ₀`, is the fibration comparison of the restriction of `p` to this

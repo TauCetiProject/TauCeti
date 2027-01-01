@@ -37,14 +37,14 @@ the approximations, so this is the fibration theorem at each of its stages whose
 the carrier as a strict sublevel.
 
 The passage to the colimit uses the homotopy pullbacks of `p` to the whole energy carriers, whose
-homologies have the homology of `Z` as colimit
+homologies have, for a cut-off `c > 0`, the homology of `Z` as colimit
 (`TauCeti.Manifold.isColimitMapCoconeCubicalHomologyPullbackCyclicDiscreteEnergyCocone`). If `p`
 maps to `S`, the homotopy pullback of `p` to the part of a carrier over `S` is the homotopy pullback
 to the whole carrier (`TauCeti.Manifold.freeLoopRegionPullbackIso`), compatibly with the maps
 repeating the base vertex and with the projections to the replacement of `p`. This does not involve
-a DG Morse datum, and holds for every Riemannian manifold with the given normal domains. Hence the
-homology of `Z` is the colimit of the homologies of the homotopy pullbacks of `p` to the regions
-over `S`
+a DG Morse datum, and holds for every Riemannian manifold with the given normal domains. Hence,
+for `c > 0`, the homology of `Z` is the colimit of the homologies of the homotopy pullbacks of `p`
+to the regions over `S`
 (`TauCeti.Manifold.nonempty_isColimit_mapCocone_replacementPullbackCocone_freeLoopRegion`).
 
 ## Main definitions
@@ -57,8 +57,9 @@ over `S`
 * `TauCeti.Manifold.freeLoopRegionPullbackIso_hom_comp_map`,
   `TauCeti.Manifold.freeLoopRegionPullbackIso_hom_comp_ι`: its compatibility with the maps repeating
   the base vertex and with the projections.
-* `TauCeti.Manifold.nonempty_isColimit_mapCocone_replacementPullbackCocone_freeLoopRegion`: the
-  homology of the source of a map to `S` is the colimit over the regions.
+* `TauCeti.Manifold.nonempty_isColimit_mapCocone_replacementPullbackCocone_freeLoopRegion`: for
+  a cut-off `c > 0` with `√(2c) < r`, the homology of the source of a map to `S` is the colimit over
+  the regions.
 * `TauCeti.Manifold.isIso_fibrationHomologyMap_freeLoopRegion`: for a cut-off `c` with `√(2c) < r`,
   the fibration comparison (`TauCeti.DGMorseRegionDatum.CellChains.fibrationHomologyMap`), for any
   cell chains, of a DG Morse datum on a finite approximation of `𝓛M`, whose Morse function has the

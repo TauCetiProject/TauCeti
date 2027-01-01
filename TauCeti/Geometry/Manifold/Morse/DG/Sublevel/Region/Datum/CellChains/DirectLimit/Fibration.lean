@@ -57,6 +57,8 @@ In the namespace `TauCeti.DGMorseRegionDatum.CellChains`:
 * `directLimitHomology_map_directLimitFibrationHomologyMap`: naturality in maps over `Y`.
 * `directLimitHomologyMap_app_directLimitFibrationHomologyMap`: compatibility with maps between two
   sequences of regions.
+* `directLimitHomologyIso_hom_app_directLimitFibrationHomologyMap`: independence of the DG Morse
+  data and the cell chains.
 * `isIso_directLimitFibrationHomologyMap_iff`: when the comparison is an isomorphism.
 
 ## References
@@ -139,10 +141,8 @@ variable {E' : ℕ → Type*} [∀ n, NormedAddCommGroup (E' n)] [∀ n, NormedS
 
 variable {j} in
 /-- **The fibration comparisons are compatible with maps between two sequences of regions**: the map
-of direct limits induced by maps `i n` over `Y` lies over the homology of `Z`. For the identities
-of the regions, this says that the comparison does not depend on the DG Morse data and the cell
-chains, by `TauCeti.DGMorseRegionDatum.CellChains.directLimitHomologyIso_hom`. -/
-@[reassoc]
+of direct limits induced by maps `i n` over `Y` lies over the homology of `Z`. -/
+@[reassoc (attr := simp)]
 theorem directLimitHomologyMap_app_directLimitFibrationHomologyMap
     (i : ∀ n, MooreOverMap (φ n) (φ' n))
     (hi : ∀ n, ((i (n + 1)).comp (j n)).Homotopic ((j' n).comp (i n))) :
@@ -156,6 +156,18 @@ theorem directLimitHomologyMap_app_directLimitFibrationHomologyMap
     directHomologyMap_app_totalSpaceHomologyMap]
 
 end Map
+
+/-- **The fibration comparison does not depend on the DG Morse data and the cell chains**: the
+isomorphism between the direct limits for two choices of data on the same sequence of regions
+carries the comparison of one to that of the other. -/
+@[reassoc (attr := simp)]
+theorem directLimitHomologyIso_hom_app_directLimitFibrationHomologyMap
+    {D' : ∀ n, DGMorseRegionDatum (E n) (φ n) y₀ k} (Γ' : ∀ n, (D' n).CellChains)
+    (h' : ∀ n, (D' n).IsSublevelRegion) :
+    (directLimitHomologyIso Γ Γ' h h' j (-m)).hom.app (fibrationLocalSystem k p y₀) ≫
+        directLimitFibrationHomologyMap Γ' h' j p m =
+      directLimitFibrationHomologyMap Γ h j p m := by
+  rw [directLimitHomologyIso_hom, directLimitHomologyMap_app_directLimitFibrationHomologyMap]
 
 /-! ### When the comparison is an isomorphism -/
 

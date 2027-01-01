@@ -31,8 +31,8 @@ does the left-hand side, up to isomorphism.
 The isomorphism is induced by a comparison map to the homology of `Z`, defined for every `p`
 (`TauCeti.Manifold.FreeLoopDGMorseCellSystem.fibrationHomologyMap`). It is the comparison
 `TauCeti.DGMorseRegionDatum.CellChains.directLimitFibrationHomologyMap` for the sequence of regions
-`Wₙ`, so the description on the regions, the naturality in `Z` and the compatibility with maps
-between sequences of regions are proved for it there and apply here. By the fibration theorem for a
+`Wₙ`, so the description on the regions, the naturality in `Z` and the independence of the DG Morse
+data and the cell chains are proved for it there and apply here. By the fibration theorem for a
 sequence of regions
 (`TauCeti.DGMorseRegionDatum.CellChains.isIso_directLimitFibrationHomologyMap_iff`), the comparison
 is an isomorphism when the homology of `Z` is the colimit of the homologies of the homotopy
@@ -56,14 +56,14 @@ In the namespace `TauCeti.Manifold.FreeLoopDGMorseCellSystem`:
 
 * `isIso_fibrationHomologyMap`: the comparison is an isomorphism when `p` maps to the path component
   of `γ₀`.
-* `homologyFunctorIso_hom_app_fibrationHomologyMap`: the comparison does not depend on the DG Morse
-  data and the cell chains.
 * `isIso_homologyFunctor_map_subtypeVal`: the DG Morse homology only depends on the part of `Z` over
   the path component of `γ₀`.
 * `homologyFunctor_map_subtypeVal_comp_fibrationHomologyIso_hom`,
   `fibrationHomologyIso_hom_comp_homologyMap_subtypeVal` and
   `homologyFunctor_map_fibrationHomologyIso_hom`: the characterization of the isomorphism by the
   comparison map, and its naturality in maps over `𝓛M`.
+* `homologyFunctorIso_hom_app_fibrationHomologyIso_hom`: the isomorphism does not depend on the DG
+  Morse data and the cell chains.
 
 ## References
 
@@ -100,25 +100,15 @@ open scoped Classical in
 `p : Z → 𝓛M`, this is the map from the DG Morse homology of the free loop space, with coefficients
 in the DG local system of `p` at `γ₀`, to the homology of `Z`. On a finite approximation it is the
 map `TauCeti.DGMorseRegionDatum.CellChains.totalSpaceHomologyMap` of the DG Morse datum to the
-homology of `Z`. This and the naturality in `Z` are the lemmas
-`toDirectLimitHomology_app_directLimitFibrationHomologyMap` and
-`directLimitHomology_map_directLimitFibrationHomologyMap` in the namespace
+homology of `Z`. This, the naturality in `Z` and the independence of the DG Morse data and the cell
+chains are the lemmas `toDirectLimitHomology_app_directLimitFibrationHomologyMap`,
+`directLimitHomology_map_directLimitFibrationHomologyMap` and
+`directLimitHomologyIso_hom_app_directLimitFibrationHomologyMap` in the namespace
 `TauCeti.DGMorseRegionDatum.CellChains`. -/
 abbrev fibrationHomologyMap :
     (S.homologyFunctor m).obj (fibrationLocalSystem k p γ₀) ⟶
       ((normalizedCubicalChainComplex k).obj (TopCat.of Z)).homology m :=
   directLimitFibrationHomologyMap S.cellChains S.isSublevelRegion _ p m
-
-/-- **The fibration comparison does not depend on the choices**: the isomorphism between the DG
-Morse homologies of two DG Morse cell systems with the same cut-off carries the comparison of one to
-that of the other. -/
-@[reassoc]
-theorem homologyFunctorIso_hom_app_fibrationHomologyMap :
-    (S.homologyFunctorIso S' m).hom.app (fibrationLocalSystem k p γ₀) ≫
-      S'.fibrationHomologyMap p m = S.fibrationHomologyMap p m := by
-  classical
-  rw [directLimitHomologyIso_hom]
-  exact directLimitHomologyMap_app_directLimitFibrationHomologyMap ..
 
 /-! ### The fibration theorem -/
 
@@ -213,5 +203,19 @@ theorem homologyFunctor_map_fibrationHomologyIso_hom {Z' : Type} [TopologicalSpa
     Functor.map_comp_assoc, homologyFunctor_map_subtypeVal_comp_fibrationHomologyIso_hom,
     homologyFunctor_map_subtypeVal_comp_fibrationHomologyIso_hom_assoc,
     directLimitHomology_map_directLimitFibrationHomologyMap]
+
+/-- **The isomorphism `fibrationHomologyIso` does not depend on the choices**: the isomorphism
+between the DG Morse homologies of two DG Morse cell systems with the same cut-off carries the
+isomorphism of one to that of the other. -/
+@[reassoc (attr := simp)]
+theorem homologyFunctorIso_hom_app_fibrationHomologyIso_hom :
+    (S.homologyFunctorIso S' m).hom.app (fibrationLocalSystem k p γ₀) ≫
+      (S'.fibrationHomologyIso p m).hom = (S.fibrationHomologyIso p m).hom := by
+  classical
+  rw [← cancel_epi ((S.homologyFunctor m).map (fibrationLocalSystemMap k
+      (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)) rfl)), NatTrans.naturality_assoc,
+    homologyFunctor_map_subtypeVal_comp_fibrationHomologyIso_hom,
+    homologyFunctor_map_subtypeVal_comp_fibrationHomologyIso_hom,
+    directLimitHomologyIso_hom_app_directLimitFibrationHomologyMap]
 
 end TauCeti.Manifold.FreeLoopDGMorseCellSystem
