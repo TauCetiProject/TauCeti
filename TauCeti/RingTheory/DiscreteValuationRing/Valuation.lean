@@ -35,7 +35,9 @@ its image preserves it; an endomorphism which lifts Frobenius and fixes a unifor
 * `TauCeti.IsDiscreteValuationRing.isUniformizer_algebraMap_of_irreducible`: an irreducible element
   is a uniformizer.
 * `TauCeti.IsDiscreteValuationRing.integers_valuation_maximalIdeal`: `R` is the ring of integers of
-  the valuation of `K`.
+  the valuation of `K`, and
+  `TauCeti.IsDiscreteValuationRing.mem_range_algebraMap_iff_valuation_le_one` says that the
+  elements of `K` of valuation at most `1` are those of `R`.
 * `TauCeti.IsDiscreteValuationRing.valuationOfNeZero_eq_one_iff_exists_units_map`: the elements of
   `Kˣ` of valuation one are the units of `R`.
 * `TauCeti.IsDiscreteValuationRing.quotientUnitsAddEquivInt`: the isomorphism `Kˣ / Rˣ ≃ ℤ` given by
@@ -108,6 +110,12 @@ theorem integers_valuation_maximalIdeal : ((maximalIdeal R).valuation K).Integer
   hom_inj := IsFractionRing.injective R K
   map_le_one := (maximalIdeal R).valuation_le_one
   exists_of_le_one _ := exists_lift_of_le_one
+
+/-- An element of the fraction field of a discrete valuation ring lies in the ring exactly when its
+normalized valuation is at most `1`. -/
+theorem mem_range_algebraMap_iff_valuation_le_one {x : K} :
+    x ∈ (algebraMap R K).range ↔ (maximalIdeal R).valuation K x ≤ 1 :=
+  ⟨fun ⟨r, hr⟩ ↦ hr ▸ (maximalIdeal R).valuation_le_one r, exists_lift_of_le_one⟩
 
 variable {K} in
 /-- An element of `Kˣ` has normalized valuation one exactly when it is the image of a unit of the
