@@ -93,17 +93,10 @@ private abbrev CharactersModTorsion : Type _ :=
 
 variable {k H} {ι : Type*}
 
-/-- The case `N = ℝ` of `TauCeti.bijective_lcomp_mkQ_torsion`, for precomposition as a real linear
-map. -/
-private theorem bijective_lcomp_mkQ : Function.Bijective
-    ((Submodule.torsion ℤ (Additive (GroupLike k H))).mkQ.lcomp ℝ ℝ) :=
-  -- `LinearMap.lcomp` has the same underlying map for the scalars `ℤ` and `ℝ`.
-  bijective_lcomp_mkQ_torsion (R := ℤ) (N := ℝ)
-
 /-- The elements of `a_G` are the homomorphisms to `ℝ` from the characters modulo torsion. -/
 private def modTorsionEquiv : (CharactersModTorsion k H →ₗ[ℤ] ℝ) ≃ₗ[ℝ] RealCharacterSpace k H :=
   (LinearEquiv.ofBijective ((Submodule.torsion ℤ (Additive (GroupLike k H))).mkQ.lcomp ℝ ℝ)
-    bijective_lcomp_mkQ).trans
+    bijective_lcomp_mkQ_torsion).trans
       ((addMonoidHomLequivInt ℝ).symm.trans (linearEquiv k H).symm)
 
 private theorem modTorsionEquiv_apply (f : CharactersModTorsion k H →ₗ[ℤ] ℝ) (χ : GroupLike k H) :

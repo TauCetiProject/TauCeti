@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RationalQuoti
 import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Count.Basic
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Modulus.ModularCharacter
 import TauCeti.NumberTheory.NumberField.Countable
 
@@ -28,8 +29,8 @@ The Harish-Chandra map identifies `G(𝔸_K)` with `G(𝔸_K)^1 × a_G`. The spa
 measure `λ` that gives the fundamental domains of the lattice `Hom_ℤ(X*_K(G), ℤ)` measure one
 (`TauCeti.RealCharacterSpace.integralLatticeHaar`). So there is exactly one measure on `G(𝔸_K)^1`
 whose product with `λ` is `μ`. Its quotient by the discrete subgroup `G(K)`, with counting measure,
-is the measure on `G(K) \ G(𝔸_K)^1`. The homeomorphism with `G(K) A_G(ℝ)^0 \ G(𝔸_K)` transports it to the
-other form of the automorphic quotient, where it is invariant under all of `G(𝔸_K)`.
+is the measure on `G(K) \ G(𝔸_K)^1`. The homeomorphism with `G(K) A_G(ℝ)^0 \ G(𝔸_K)` transports it
+to the other form of the automorphic quotient, where it is invariant under all of `G(𝔸_K)`.
 
 The constructions are defined for every left invariant measure `μ` that is finite on compact sets,
 not only for Haar measures. Scaling `μ` by `c : ℝ≥0` scales the measures attached to it by `c`.
@@ -110,20 +111,24 @@ private theorem coe_mulMeasurableEquiv :
       (p.1 * splitComponentSection hH (.ofAdd p.2) : AdelicPoints (𝓞 K) K H) :=
   funext fun p ↦ by simp [mulMeasurableEquiv]
 
-/-! The next two lemmas are the properties of `haarFstFactor`, with the type tag on `a_G` removed.
-They hold by definition: `integralLatticeHaarMul` is `integralLatticeHaar` on the tagged type, and
-`mulMeasurableEquiv` has the same underlying map as `normOneProdRealCharacterSpaceEquiv`. -/
-
+/-- The defining property of `normOneMeasure`, with the type tag on `a_G` removed. -/
 private theorem normOneMeasure_prod : (normOneMeasure hH μ).prod (integralLatticeHaar K H) =
-    μ.map (mulMeasurableEquiv hH).symm :=
-  haarFstFactor_prod (μ.map (normOneProdRealCharacterSpaceEquiv hH).symm)
-    (integralLatticeHaarMul K H)
-
-variable {μ} in
-private theorem eq_normOneMeasure_of_prod {ρ : Measure (normOne K H)}
-    (h : ρ.prod (integralLatticeHaar K H) = μ.map (mulMeasurableEquiv hH).symm) :
-    ρ = normOneMeasure hH μ :=
-  eq_haarFstFactor h
+    μ.map (mulMeasurableEquiv hH).symm := by
+  have h_meas : Measurable (Multiplicative.toAdd : Multiplicative (RealCharacterSpace K H) → _) :=
+    continuous_toAdd.measurable
+  have h_symm : Measurable (normOneProdRealCharacterSpaceEquiv hH).symm :=
+    (normOneProdRealCharacterSpaceEquiv hH).symm.continuous.measurable
+  -- `Multiplicative.toAdd` is the identity map, and the tagged measure is the same measure.
+  have h_tag : (integralLatticeHaarMul K H).map Multiplicative.toAdd = integralLatticeHaar K H :=
+    Measure.map_id
+  have h := congrArg (Measure.map (Prod.map id Multiplicative.toAdd)) <| haarFstFactor_prod
+    (μ.map (normOneProdRealCharacterSpaceEquiv hH).symm) (integralLatticeHaarMul K H)
+  rw [← map_prod_map _ _ measurable_id h_meas, Measure.map_id, h_tag,
+    Measure.map_map (measurable_id.prodMap h_meas) h_symm] at h
+  refine h.trans (congrArg μ.map (funext fun x ↦ (mulMeasurableEquiv hH).injective ?_))
+  rw [MeasurableEquiv.apply_symm_apply, coe_mulMeasurableEquiv]
+  exact (normOneProdRealCharacterSpaceEquiv_apply hH _).symm.trans
+    ((normOneProdRealCharacterSpaceEquiv hH).apply_symm_apply x)
 
 /-- **The normalization of the measure on `G(𝔸_K)^1`**: multiplication `G(𝔸_K)^1 × a_G → G(𝔸_K)`,
 with `a_G` identified with `A_G(ℝ)^0`, carries the product of `normOneMeasure hH μ` and the Haar
@@ -145,8 +150,11 @@ theorem eq_normOneMeasure {ρ : Measure (normOne K H)}
       (ρ.prod (integralLatticeHaar K H)) μ) :
     ρ = normOneMeasure hH μ := by
   rw [← coe_mulMeasurableEquiv] at hρ
-  exact eq_normOneMeasure_of_prod hH
-    ((mulMeasurableEquiv hH).map_apply_eq_iff_map_symm_apply_eq.1 hρ.map_eq)
+  obtain ⟨C, hC, hC0⟩ :=
+    (integralLatticeHaar K H).exists_isCompact_measure_ne_zero (NeZero.ne _)
+  exact eq_of_prod_eq_right ⟨C, hC0, hC.measure_ne_top⟩ <|
+    ((mulMeasurableEquiv hH).map_apply_eq_iff_map_symm_apply_eq.1 hρ.map_eq).trans
+      (normOneMeasure_prod hH μ).symm
 
 instance isFiniteMeasureOnCompacts_normOneMeasure :
     IsFiniteMeasureOnCompacts (normOneMeasure hH μ) :=

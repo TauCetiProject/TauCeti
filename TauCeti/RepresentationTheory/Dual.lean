@@ -599,7 +599,7 @@ theorem coinvariantsQuotTorsionEquiv_mk
       coinvariantsPairing σ ρ B hB c := by
   refine LinearMap.ext fun y ↦ ?_
   have h := LinearMap.congr_fun ((LinearEquiv.ofBijective _
-    (TauCeti.bijective_lcomp_mkQ_torsion (M := ρ.Coinvariants) (N := k))).apply_symm_apply
+    (TauCeti.bijective_lcomp_mkQ_torsion (M := ρ.Coinvariants) (N := k) (S := k))).apply_symm_apply
       ((coinvariantsPairing σ ρ B hB).flip y)) c
   rw [LinearEquiv.ofBijective_apply, LinearMap.lcomp_apply, Submodule.mkQ_apply] at h
   simpa [coinvariantsQuotTorsionEquiv] using h

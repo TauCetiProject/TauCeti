@@ -127,13 +127,13 @@ theorem integral_quotientMeasure_count_tsum [SFinite μ]
     (integral_count_eq_tsum hq).symm)
 
 /-- **The quotient measure of a set with disjoint translates**: for a countable group `H` with
-counting measure and an `H`-invariant measure `μ` on `X`, a measurable set `A` no point of which is
-moved to a point of `A` by a nontrivial element of `H` has the same measure as its image in
-`H \ X`. -/
+counting measure whose action on `X` has an orbit cutoff, and an `H`-invariant measure `μ` on `X`, a
+measurable set `A` no point of which is moved to a point of `A` by a nontrivial element of `H` has
+the same measure as its image in `H \ X`. -/
 @[to_additive /-- **The quotient measure of a set with disjoint translates**: for a countable
-additive group `H` with counting measure and an `H`-invariant measure `μ` on `X`, a measurable set
-`A` no point of which is moved to a point of `A` by a nonzero element of `H` has the same measure as
-its image in `H \ X`. -/]
+additive group `H` with counting measure whose additive action on `X` has an additive orbit cutoff,
+and an `H`-invariant measure `μ` on `X`, a measurable set `A` no point of which is moved to a point
+of `A` by a nonzero element of `H` has the same measure as its image in `H \ X`. -/]
 theorem quotientMeasure_count_image_mk {A : Set X} (hA : MeasurableSet A)
     (h : ∀ x ∈ A, ∀ g : H, g • x ∈ A → g = 1) :
     (count : Measure H).quotientMeasure μ (Quotient.mk (orbitRel H X) '' A) = μ A := by
