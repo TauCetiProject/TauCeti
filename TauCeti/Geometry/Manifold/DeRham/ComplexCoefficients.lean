@@ -38,7 +38,8 @@ sending `c ⊗ [α]` to `c • [α]`, whose inverse sends the class of `ω` to
 * `TauCeti.complexDeRhamCohomology.complexificationEquiv`:
   `ℂ ⊗[ℝ] H^k_dR(M; ℝ) ≃ₗ[ℂ] H^k_dR(M; ℂ)`.
 * `TauCeti.complexDeRhamCohomology.map`: the complex-linear map induced by a smooth map, compatible
-  with the real one (`TauCeti.complexDeRhamCohomology.map_ofReal`).
+  with the real one (`TauCeti.complexDeRhamCohomology.map_ofReal`,
+  `TauCeti.complexDeRhamCohomology.map_complexificationEquiv`).
 
 ## References
 
@@ -537,6 +538,18 @@ theorem map_ofReal (f : M → M') (hf : ContMDiff I I' ∞ f) (k : ℕ) (c : deR
     map f hf k (ofReal I' k c) = ofReal I k (deRhamCohomology.map f hf k c) := by
   obtain ⟨α, rfl⟩ := deRhamCohomology.mk_surjective I' k c
   simp
+
+/-- **Complexification of de Rham cohomology is natural in smooth maps**: under
+`TauCeti.complexDeRhamCohomology.complexificationEquiv`, the map induced by `f` on complex de Rham
+cohomology is the scalar extension of the map induced on real de Rham cohomology. -/
+@[simp]
+theorem map_complexificationEquiv (f : M → M') (hf : ContMDiff I I' ∞ f) (k : ℕ)
+    (x : ℂ ⊗[ℝ] deRhamCohomology I' M' k) :
+    map f hf k (complexificationEquiv I' k x) =
+      complexificationEquiv I k ((deRhamCohomology.map f hf k).baseChange ℂ x) := by
+  induction x with
+  | tmul c a => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 end complexDeRhamCohomology
 

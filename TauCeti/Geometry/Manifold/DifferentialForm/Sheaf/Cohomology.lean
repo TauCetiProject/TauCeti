@@ -115,6 +115,7 @@ theorem sheafClass_apply (n : ℕ)
 
 /-- The class in `H⁰(M, F)` of the constant `0`-form `c` corresponds to the constant section `c` of
 the constant sheaf. -/
+@[simp]
 theorem equiv₀_sheafClass_ofFunction_const (c : F) :
     Sheaf.H.equiv₀ _ isTerminalTop (sheafClass I M F 0
         ⟨ofFunction (ContMDiffMap.const c), mextDerivₗ_ofFunction_const I c⟩) =
@@ -133,6 +134,7 @@ theorem equiv₀_sheafClass_ofFunction_const (c : F) :
   exact h.symm
 
 /-- A closed `0`-form has zero class in `H⁰(M, F)` exactly when it is zero. -/
+@[simp]
 theorem sheafClass_zero_eq_zero_iff
     (φ : LinearMap.ker (mextDerivₗ I 0 : SmoothForm I M F 0 →ₗ[ℝ] SmoothForm I M F (0 + 1))) :
     sheafClass I M F 0 φ = 0 ↔ φ.val = 0 := by
@@ -267,6 +269,7 @@ theorem sheafClass_surjective (n : ℕ) : Function.Surjective (sheafClass I M F 
 
 /-- **A closed form of positive degree has zero class in `Hⁿ⁺¹(M, F)` exactly when it is exact**, on
 a finite-dimensional, Hausdorff and `σ`-compact smooth manifold `M`. -/
+@[simp]
 theorem sheafClass_succ_eq_zero_iff {n : ℕ} (φ : LinearMap.ker
       (mextDerivₗ I (n + 1) : SmoothForm I M F (n + 1) →ₗ[ℝ] SmoothForm I M F (n + 1 + 1))) :
     sheafClass I M F (n + 1) φ = 0 ↔ ∃ ψ : SmoothForm I M F n, mextDerivₗ I n ψ = φ.val := by

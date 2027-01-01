@@ -75,22 +75,27 @@ private def kerClass (n : ℕ) :
       deRhamCohomology I M n :=
   AddMonoidHom.mk'
     (fun φ ↦ mk I n ⟨φ.val, (mem_closedForms_iff_mextDerivₗ_eq_zero I _).2 φ.property⟩)
-    fun _ _ ↦ by rw [← map_add]; rfl
+    fun _ _ ↦ by simp only [Submodule.coe_add, ← map_add, AddMemClass.mk_add_mk]
+
+private theorem kerClass_apply (n : ℕ)
+    (φ : LinearMap.ker (mextDerivₗ I n : SmoothForm I M ℝ n →ₗ[ℝ] SmoothForm I M ℝ (n + 1))) :
+    kerClass I n φ = mk I n ⟨φ.val, (mem_closedForms_iff_mextDerivₗ_eq_zero I _).2 φ.property⟩ :=
+  rfl
 
 private theorem kerClass_surjective (n : ℕ) : Function.Surjective (kerClass I (M := M) n) :=
   fun x ↦ by
     obtain ⟨φ, rfl⟩ := mk_surjective I n x
-    exact ⟨⟨φ.val, (mem_closedForms_iff_mextDerivₗ_eq_zero I _).1 φ.property⟩, rfl⟩
+    exact ⟨⟨φ.val, (mem_closedForms_iff_mextDerivₗ_eq_zero I _).1 φ.property⟩, kerClass_apply I n _⟩
 
 private theorem kerClass_zero_eq_zero_iff
     (φ : LinearMap.ker (mextDerivₗ I 0 : SmoothForm I M ℝ 0 →ₗ[ℝ] SmoothForm I M ℝ (0 + 1))) :
-    kerClass I 0 φ = 0 ↔ φ.val = 0 :=
-  (mk_eq_zero_iff I 0 _).trans <| by rw [exactForms_zero, Submodule.mem_bot]
+    kerClass I 0 φ = 0 ↔ φ.val = 0 := by
+  rw [kerClass_apply, mk_eq_zero_iff, exactForms_zero, Submodule.mem_bot]
 
 private theorem kerClass_succ_eq_zero_iff (n : ℕ) (φ : LinearMap.ker
       (mextDerivₗ I (n + 1) : SmoothForm I M ℝ (n + 1) →ₗ[ℝ] SmoothForm I M ℝ (n + 1 + 1))) :
-    kerClass I (n + 1) φ = 0 ↔ ∃ ψ : SmoothForm I M ℝ n, mextDerivₗ I n ψ = φ.val :=
-  (mk_eq_zero_iff I (n + 1) _).trans <| by rw [exactForms_succ, LinearMap.mem_range]
+    kerClass I (n + 1) φ = 0 ↔ ∃ ψ : SmoothForm I M ℝ n, mextDerivₗ I n ψ = φ.val := by
+  rw [kerClass_apply, mk_eq_zero_iff, exactForms_succ, LinearMap.mem_range]
 
 end deRhamCohomology
 
@@ -101,23 +106,28 @@ private def kerClass (n : ℕ) :
     LinearMap.ker (mextDerivₗ I n : SmoothForm I M ℂ n →ₗ[ℝ] SmoothForm I M ℂ (n + 1)) →+
       complexDeRhamCohomology I M n :=
   AddMonoidHom.mk' (fun φ ↦ mk I n ⟨φ.val, (mem_complexClosedForms I _).2 φ.property⟩)
-    fun _ _ ↦ by rw [← map_add]; rfl
+    fun _ _ ↦ by simp only [Submodule.coe_add, ← map_add, AddMemClass.mk_add_mk]
+
+private theorem kerClass_apply (n : ℕ)
+    (φ : LinearMap.ker (mextDerivₗ I n : SmoothForm I M ℂ n →ₗ[ℝ] SmoothForm I M ℂ (n + 1))) :
+    kerClass I n φ = mk I n ⟨φ.val, (mem_complexClosedForms I _).2 φ.property⟩ :=
+  rfl
 
 private theorem kerClass_surjective (n : ℕ) : Function.Surjective (kerClass I (M := M) n) :=
   fun x ↦ by
     obtain ⟨φ, rfl⟩ := mk_surjective I n x
-    exact ⟨⟨φ.val, (mem_complexClosedForms I _).1 φ.property⟩, rfl⟩
+    exact ⟨⟨φ.val, (mem_complexClosedForms I _).1 φ.property⟩, kerClass_apply I n _⟩
 
 private theorem kerClass_zero_eq_zero_iff
     (φ : LinearMap.ker (mextDerivₗ I 0 : SmoothForm I M ℂ 0 →ₗ[ℝ] SmoothForm I M ℂ (0 + 1))) :
-    kerClass I 0 φ = 0 ↔ φ.val = 0 :=
-  (mk_eq_zero_iff I 0 _).trans <| by rw [complexExactForms_zero, Submodule.mem_bot]
+    kerClass I 0 φ = 0 ↔ φ.val = 0 := by
+  rw [kerClass_apply, mk_eq_zero_iff, complexExactForms_zero, Submodule.mem_bot]
 
 private theorem kerClass_succ_eq_zero_iff (n : ℕ) (φ : LinearMap.ker
       (mextDerivₗ I (n + 1) : SmoothForm I M ℂ (n + 1) →ₗ[ℝ] SmoothForm I M ℂ (n + 1 + 1))) :
-    kerClass I (n + 1) φ = 0 ↔ ∃ ψ : SmoothForm I M ℂ n, mextDerivₗ I n ψ = φ.val :=
-  (mk_eq_zero_iff I (n + 1) _).trans <| by
-    simp only [complexExactForms_succ, LinearMap.mem_range, complexMextDerivₗ_apply]
+    kerClass I (n + 1) φ = 0 ↔ ∃ ψ : SmoothForm I M ℂ n, mextDerivₗ I n ψ = φ.val := by
+  rw [kerClass_apply, mk_eq_zero_iff, complexExactForms_succ, LinearMap.mem_range]
+  simp only [complexMextDerivₗ_apply]
 
 end complexDeRhamCohomology
 
@@ -153,8 +163,10 @@ class in sheaf cohomology. -/
 @[simp]
 theorem sheafCohomologyEquiv_mk (n : ℕ) (φ : closedForms I M n) :
     sheafCohomologyEquiv I n (mk I n φ) = SmoothForm.sheafClass I M ℝ n
-      ⟨φ.val, (mem_closedForms_iff_mextDerivₗ_eq_zero I _).1 φ.property⟩ :=
-  SmoothForm.sheafClassEquiv_apply I M ℝ (kerClass I) _ _ _ n ⟨φ.val, _⟩
+      ⟨φ.val, (mem_closedForms_iff_mextDerivₗ_eq_zero I _).1 φ.property⟩ := by
+  rw [sheafCohomologyEquiv, ← SmoothForm.sheafClassEquiv_apply I M ℝ (kerClass I)
+    (kerClass_surjective I) (kerClass_zero_eq_zero_iff I) (kerClass_succ_eq_zero_iff I),
+    kerClass_apply]
 
 /-- The inverse of `TauCeti.deRhamCohomology.sheafCohomologyEquiv` sends the class of a closed form
 in sheaf cohomology to its de Rham class. -/
@@ -195,8 +207,10 @@ complex-valued form to its class in sheaf cohomology. -/
 @[simp]
 theorem sheafCohomologyEquiv_mk (n : ℕ) (φ : complexClosedForms I M n) :
     sheafCohomologyEquiv I n (mk I n φ) =
-      SmoothForm.sheafClass I M ℂ n ⟨φ.val, (mem_complexClosedForms I _).1 φ.property⟩ :=
-  SmoothForm.sheafClassEquiv_apply I M ℂ (kerClass I) _ _ _ n ⟨φ.val, _⟩
+      SmoothForm.sheafClass I M ℂ n ⟨φ.val, (mem_complexClosedForms I _).1 φ.property⟩ := by
+  rw [sheafCohomologyEquiv, ← SmoothForm.sheafClassEquiv_apply I M ℂ (kerClass I)
+    (kerClass_surjective I) (kerClass_zero_eq_zero_iff I) (kerClass_succ_eq_zero_iff I),
+    kerClass_apply]
 
 /-- The inverse of `TauCeti.complexDeRhamCohomology.sheafCohomologyEquiv` sends the class of a
 closed complex-valued form in sheaf cohomology to its de Rham class. -/

@@ -18,6 +18,8 @@ constant sheaf on `Y` to the direct image of the constant sheaf on `X`
 ## Main declarations
 
 * `TopCat.Hom.constantSheafComap`: the morphism `A_Y ⟶ f_* A_X`.
+* `TopCat.Hom.homEquiv_sheafPullbackConstantSheafIso_hom`,
+  `TopCat.Hom.homEquiv_symm_constantSheafComap`: it is adjoint to `f⁻¹ A_Y ≅ A_X`.
 * `TopCat.Hom.toSheafify_comp_constantSheafComap_hom`,
   `TopCat.Hom.constantSheafComap_hom_app_toSheafify_app`: it sends the constant `a` on `U` to the
   constant `a` on `f⁻¹ U`.
@@ -51,8 +53,26 @@ def constantSheafComap (A : C) :
     ((Opens.map f).sheafPullbackConstantSheafIso C
       (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X) A).hom
 
+/-- The adjoint of the isomorphism `f⁻¹ A_Y ≅ A_X` is `TopCat.Hom.constantSheafComap`. Not
+`@[simp]`: `CategoryTheory.Functor.sheafPullbackConstantSheafIso_hom` rewrites the left-hand side
+first. -/
+theorem homEquiv_sheafPullbackConstantSheafIso_hom (A : C) :
+    (Sheaf.pullbackPushforwardAdjunction C f).homEquiv _ _
+      ((Opens.map f).sheafPullbackConstantSheafIso C
+        (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X) A).hom =
+      f.constantSheafComap A :=
+  (rfl)
+
+/-- The adjoint of `TopCat.Hom.constantSheafComap` is the isomorphism `f⁻¹ A_Y ≅ A_X`. -/
+@[simp]
+theorem homEquiv_symm_constantSheafComap (A : C) :
+    ((Sheaf.pullbackPushforwardAdjunction C f).homEquiv _ _).symm (f.constantSheafComap A) =
+      ((Opens.map f).sheafPullbackConstantSheafIso C
+        (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X) A).hom :=
+  (Equiv.symm_apply_eq _).2 (f.homEquiv_sheafPullbackConstantSheafIso_hom A).symm
+
 /-- On the constant presheaves, `TopCat.Hom.constantSheafComap` is the identity of `A`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem toSheafify_comp_constantSheafComap_hom (A : C) :
     toSheafify (Opens.grothendieckTopology Y) ((Functor.const _).obj A) ≫
         (f.constantSheafComap A).hom =
@@ -68,7 +88,9 @@ theorem toSheafify_comp_constantSheafComap_hom (A : C) :
   -- definition.
   exact h
 
-/-- `TopCat.Hom.constantSheafComap` sends the constant `a` on `U` to the constant `a` on `f⁻¹ U`. -/
+/-- `TopCat.Hom.constantSheafComap` sends the constant `a` on `U` to the constant `a` on `f⁻¹ U`.
+Not `@[simp]`: `simp` rewrites the sections of the direct image in the type of the left-hand side
+first. -/
 theorem constantSheafComap_hom_app_toSheafify_app (A : C) (U : Opens Y) (a : ToType A) :
     (f.constantSheafComap A).hom.app (op U)
         ((toSheafify (Opens.grothendieckTopology Y) ((Functor.const _).obj A)).app (op U) a) =
