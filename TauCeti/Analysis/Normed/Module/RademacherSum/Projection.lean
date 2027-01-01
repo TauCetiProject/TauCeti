@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
+import TauCeti.Probability.Distributions.Rademacher.Observation
 
 /-!
 # Change of exponent for bounded Rademacher projections
@@ -51,13 +52,10 @@ theorem eLpNorm_sum_walsh_singleton_smul_eq_lawNorm
     {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] (p : ℝ≥0∞) (v : ι → E) :
     eLpNorm (fun x ↦ ∑ i, walsh {i} x • v i) p (uniformOn Set.univ) =
       Probability.rademacherMeasure.lawNorm p v := by
-  have h := eLpNorm_comp_measurePreserving
-    (.of_discrete : AEStronglyMeasurable (fun x ↦ ∑ i, walsh {i} x • v i) (uniformOn Set.univ))
-    ((signCubeEquiv ι).measurePreserving_uniformOn_univ .of_discrete) (p := p)
-  rw [← h, ← eLpNorm_sum_units_smul_eq_lawNorm_rademacherMeasure]
-  congr 1
-  funext ε
-  exact sum_walsh_singleton_signCubeEquiv_smul ε v
+  rw [Measure.lawNorm_def]
+  exact eLpNorm_comp_measurePreserving
+    (by fun_prop : Continuous fun z : ι → ℝ ↦ ∑ i, z i • v i).aestronglyMeasurable
+    measurePreserving_walsh_singleton
 
 /-- The uniform cube seminorm of the first-order projection is the random norm of its singleton
 Walsh coefficients with independent real Rademacher coefficients, at every exponent. -/
