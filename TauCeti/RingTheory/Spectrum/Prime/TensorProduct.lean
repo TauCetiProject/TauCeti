@@ -25,6 +25,9 @@ For an `R`-algebra `A` with an augmentation `ε : A →ₐ[R] R` and a field `L`
 `Spec (A ⊗[R] L) → Spec A` over the kernel of `ε` has at most one point, the kernel of the induced
 augmentation `A ⊗[R] L → L` (`PrimeSpectrum.asIdeal_eq_ker_tensorProduct_of_comap_eq_ker`).
 
+For an `R`-algebra `S`, the spectrum of a base change `A ⊗[S] (S ⊗[R] B)` is connected exactly when
+that of `A ⊗[R] B` is (`PrimeSpectrum.connectedSpace_tensorProduct_tensorProduct_iff`).
+
 If `Spec (P ⊗[R] A) → Spec P` is a topological quotient map, then so is its base change to a closed
 subscheme `Spec B` of `Spec P`
 (`AlgHom.isQuotientMap_comap_algebraMap_tensorProduct_of_surjective`).
@@ -101,6 +104,16 @@ theorem asIdeal_eq_ker_tensorProduct_of_comap_eq_ker
   intro a ha
   -- Both `algebraMap A (A ⊗[R] L)` and `includeLeftRingHom` send `a` to `a ⊗ₜ 1`.
   simpa [Ideal.mem_comap] using ha
+
+/-- **Connectedness does not depend on the base ring of a fibre**: for an `R`-algebra `S` and an
+`S`-algebra `A`, the spectrum of `A ⊗[S] (S ⊗[R] B)` is connected exactly when that of `A ⊗[R] B`
+is. -/
+theorem connectedSpace_tensorProduct_tensorProduct_iff {R S A B : Type*} [CommSemiring R]
+    [CommSemiring S] [CommSemiring A] [CommSemiring B] [Algebra R S] [Algebra R A] [Algebra R B]
+    [Algebra S A] [IsScalarTower R S A] :
+    ConnectedSpace (PrimeSpectrum (A ⊗[S] (S ⊗[R] B))) ↔
+      ConnectedSpace (PrimeSpectrum (A ⊗[R] B)) :=
+  (homeomorphOfRingEquiv (cancelBaseChange R S A A B).toRingEquiv).connectedSpace_iff
 
 end PrimeSpectrum
 
