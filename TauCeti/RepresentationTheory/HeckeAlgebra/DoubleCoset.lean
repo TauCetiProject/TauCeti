@@ -58,6 +58,9 @@ reflection once the finite index and square inclusion are known.
 * `Subgroup.HeckeFunctionAlgebra.support_pow_indicatorDoubleCoset_of_isCosetSystem`,
   `Subgroup.HeckeFunctionAlgebra.support_pow_indicatorDoubleCoset_eq_doubleCoset_pow`: exact support
   of `(1_{K g K}) ^ m` over a characteristic-zero commutative semiring.
+* `Representation.isUnit_invariantsDoubleCosetOperator_of_isUnit_indicatorDoubleCoset`: if
+  `1_{K g K}` is invertible in the Hecke algebra, then `[K g K]` is invertible on the
+  `K`-invariants of every representation.
 
 ## References
 
@@ -327,3 +330,26 @@ theorem Representation.heckeOp_indicatorDoubleCoset {G A V : Type*} [Group G] [C
   rw [← π.heckeOperator_apply_eq_heckeOp
     (indicatorDoubleCoset K A g).isHeckeFunction.finite_support, coe_indicatorDoubleCoset,
     Representation.doubleCosetOperator_def]
+
+open Subgroup.HeckeFunctionAlgebra in
+/-- If the indicator of `K g K` is invertible in the Hecke algebra of `(G, K)`, then the double
+coset operator `[K g K]` is invertible on the `K`-invariants of every representation. -/
+theorem Representation.isUnit_invariantsDoubleCosetOperator_of_isUnit_indicatorDoubleCoset
+    {G A V : Type*} [Group G] [CommRing A] [AddCommGroup V] [Module A V]
+    (π : Representation A G V) {K : Subgroup G} {g : G}
+    [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] (hg : IsUnit (indicatorDoubleCoset K A g)) :
+    IsUnit (π.invariantsDoubleCosetOperator K g) := by
+  obtain ⟨f, hf, hf'⟩ := isUnit_iff_exists.1 hg
+  have hfix (v : invariants (π.comp K.subtype)) (k : G) (hk : k ∈ K) : π k v = v :=
+    v.property ⟨k, hk⟩
+  have hone (v : invariants (π.comp K.subtype)) :
+      π.heckeOp K (1 : K.HeckeFunctionAlgebra A) v = v := by
+    rw [coe_one, π.heckeOp_indicator_one (hfix v)]
+  refine (Module.End.isUnit_iff _).2 ⟨fun v w h ↦ Subtype.ext ?_, fun v ↦ ?_⟩
+  · have h := congrArg (π.heckeOp K f ∘ Subtype.val) h
+    simpa only [Function.comp_apply, coe_invariantsDoubleCosetOperator_apply,
+      ← heckeOp_indicatorDoubleCoset, ← heckeOp_mul _ _ _ (hfix _), hf', hone] using h
+  · refine ⟨⟨π.heckeOp K f v, fun k ↦
+      π.heckeOp_mem_fixed f.isHeckeFunction (hfix v) (SetLike.coe_mem k)⟩, Subtype.ext ?_⟩
+    rw [coe_invariantsDoubleCosetOperator_apply, ← heckeOp_indicatorDoubleCoset,
+      ← heckeOp_mul _ _ _ (hfix v), hf, hone]

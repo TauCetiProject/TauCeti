@@ -35,6 +35,7 @@ of conjugation on `N`, are in `TauCeti.Topology.Algebra.Group.IwahoriFactorizati
 ## Main results
 
 * `Subgroup.hasIwahoriFactorization_iff_of_disjoint`: a criterion for the factors to be unique.
+* `Subgroup.HasIwahoriFactorization.comap`: preimages of subgroups with Iwahori factorizations.
 * `Subgroup.inv_mem_positiveSubmonoid_iff`: passing to inverses exchanges `N` and `N'`.
 * `Subgroup.HasIwahoriFactorization.subset_mul_conjAct_smul`: `K ⊆ (K ∩ N) (a K a⁻¹)` for positive
   `a` with `a⁻¹ K_M a ⊆ K_M`.
@@ -134,6 +135,35 @@ theorem HasIwahoriFactorization.symm (h : K.HasIwahoriFactorization N N' φ) :
     obtain ⟨hn, hm, hn'⟩ := (h.mul_mul_inj (inv_mem hn₁) (inv_mem hm₁) (inv_mem hn₁')
       (inv_mem hn₂) (inv_mem hm₂) (inv_mem hn₂')).1 (by simpa [mul_assoc] using congrArg (·⁻¹) hx)
     exact Prod.ext (inv_injective hn') (Prod.ext (inv_injective hm) (inv_injective hn))
+
+/-- **Pulling back an Iwahori factorization.** Let `ψ : G' → G` and `φ' : M' → G'` be injective
+with `ψ (φ' (M')) ⊆ φ(M)`, and let products `n * φ m * n'` with `n ∈ N` and `n' ∈ N'` have unique
+factors in `G`. If `K` has an Iwahori factorization and every element of `ψ⁻¹(K)` is a product
+`n * φ' m * n'` with `n ∈ ψ⁻¹(N)` and `n' ∈ ψ⁻¹(N')`, then `ψ⁻¹(K)` has an Iwahori factorization:
+by uniqueness in `G` the factors lie in `ψ⁻¹(K)`. -/
+theorem HasIwahoriFactorization.comap (h : K.HasIwahoriFactorization N N' φ)
+    (hinj : Set.InjOn (fun x : G × M × G ↦ x.1 * φ x.2.1 * x.2.2) (N ×ˢ Set.univ ×ˢ N'))
+    {G' M' : Type*} [Group G'] [Group M'] {ψ : G' →* G} (hψ : Function.Injective ψ) {φ' : M' →* G'}
+    (hφ' : Function.Injective φ') (hφψ : ∀ m, ψ (φ' m) ∈ φ.range)
+    (hdec : ∀ c ∈ K.comap ψ, ∃ n ∈ N.comap ψ, ∃ m, ∃ n' ∈ N'.comap ψ, c = n * φ' m * n') :
+    (K.comap ψ).HasIwahoriFactorization (N.comap ψ) (N'.comap ψ) φ' := by
+  choose θ hθ using hφψ
+  have hmap (n : G') (m : M') (n' : G') : ψ (n * φ' m * n') = ψ n * φ (θ m) * ψ n' := by
+    rw [map_mul, map_mul, hθ]
+  refine hasIwahoriFactorization_iff.2 ⟨fun c hc ↦ ?_, ?_⟩
+  · obtain ⟨n, hn, m, n', hn', rfl⟩ := hdec c hc
+    -- The image of the factorization in `G` is the Iwahori factorization of `ψ c`.
+    obtain ⟨u, hu, d, hd, u', hu', hc'⟩ := h.exists_eq_mul _ hc
+    have hx := hinj (x₁ := (ψ n, θ m, ψ n')) (x₂ := (u, d, u')) ⟨hn, trivial, hn'⟩
+      ⟨hu.2, trivial, hu'.2⟩ ((hmap n m n').symm.trans hc')
+    simp only [Prod.mk.injEq] at hx
+    obtain ⟨rfl, rfl, rfl⟩ := hx
+    exact ⟨n, ⟨hu.1, hn⟩, m, by simpa only [mem_comap, hθ] using hd, n', ⟨hu'.1, hn'⟩, rfl⟩
+  · rintro ⟨n₁, m₁, n₁'⟩ ⟨hn₁, -, hn₁'⟩ ⟨n₂, m₂, n₂'⟩ ⟨hn₂, -, hn₂'⟩ hx
+    have hx := hinj (x₁ := (ψ n₁, θ m₁, ψ n₁')) (x₂ := (ψ n₂, θ m₂, ψ n₂')) ⟨hn₁.2, trivial, hn₁'.2⟩
+      ⟨hn₂.2, trivial, hn₂'.2⟩ (by simpa only [hmap] using congrArg ψ hx)
+    simp only [Prod.mk.injEq] at hx
+    exact Prod.ext (hψ hx.1) (Prod.ext (hφ' (hψ (by rw [← hθ, ← hθ, hx.2.1]))) (hψ hx.2.2))
 
 variable (K N N' φ) in
 /-- The submonoid of **positive** elements of `M`: those `a` for which conjugation by `φ a` maps
