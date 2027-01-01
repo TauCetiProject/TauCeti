@@ -22,8 +22,8 @@ class of this fraction in `U ⧸ U₁` is the *residue section* `γ c`. It is a 
 map `U ⧸ U₁ → k(v)ˣ`.
 
 * If `2 ^ n * (d_K * √q * t) < q ^ 2`, then `γ c` is the class of every small fraction with residue
-  `c` and bound `t`, for all stretches of norm one. If `2 ^ n * d_K ^ 2 < q`, this applies to the
-  bound `t = d_K * √q`. Hence `γ 1 = 1` and `γ c⁻¹ = (γ c)⁻¹`.
+  `c` and bound `t`, for all stretches of norm one. For `t = 1` this gives `γ 1 = 1`. If
+  `2 ^ n * d_K ^ 2 < q`, it applies to the bound `t = d_K * √q`, and hence `γ c⁻¹ = (γ c)⁻¹`.
 * If `d_K ^ 3 < q` and `(2 ^ n * d_K ^ 2) ^ 6 < q ^ 5`, then `γ` is a homomorphism. The second
   condition is `2 ^ (6 n / 5) * d_K ^ (12 / 5) < q`. Here `c` and `c * c'` are represented by
   fractions with a common denominator.
@@ -164,19 +164,15 @@ theorem residueSection_unitResidue_of_mem_smallFractions (hπ : π ∈ (insert v
   rw [h', QuotientGroup.eq_iff_div_mem]
   exact div_mem_tateUnitSubgroup_of_mem_smallFractions hv hS hπ hπv hu' hu h ht
 
-/-- Let `π` be a unit away from `S ∪ {v}` of order one at `v`. If `2 ^ n * d_K ^ 2 < q`, then the
-residue section sends one to one. -/
+/-- Let `π` be a unit away from `S ∪ {v}` of order one at `v`. If `2 ^ n * (d_K * √q) < q ^ 2`, then
+the residue section sends one to one, because `1 = 1 / 1` is a small fraction with bound `1`. -/
 theorem residueSection_one (hπ : π ∈ (insert v S).unit K) (hπv : (v.valuation K).ord (π : K) = 1)
-    (h : 2 ^ finrank ℚ K * convexBodySumSqConst K ^ 2 < Ideal.absNorm v.asIdeal) :
-    residueSection π hv hS (sq_convexBodySumSqConst_lt_of_two_pow_mul_lt h) 1 = 1 := by
-  have hq := sq_convexBodySumSqConst_lt_of_two_pow_mul_lt h
-  have hq0 : (0 : ℝ) < Ideal.absNorm v.asIdeal := (sq_nonneg _).trans_lt hq
-  have h1 : (1 : ℝ) ≤ Ideal.absNorm v.asIdeal := by
-    exact_mod_cast Nat.one_le_iff_ne_zero.2 (by exact_mod_cast hq0.ne')
-  have h := residueSection_unitResidue_of_mem_smallFractions hv hS hq hπ hπv
-    (one_mem_smallFractions (one_le_mul_of_one_le_of_one_le (one_le_convexBodySumSqConst K)
-      (Real.one_le_sqrt.2 h1))) (two_pow_mul_sq_lt_sq hq0 h)
-  rwa [map_one] at h
+    (h : 2 ^ finrank ℚ K * (convexBodySumSqConst K * √(Ideal.absNorm v.asIdeal)) <
+      (Ideal.absNorm v.asIdeal : ℝ) ^ 2) :
+    residueSection π hv hS hq 1 = 1 := by
+  have h₁ := residueSection_unitResidue_of_mem_smallFractions hv hS hq hπ hπv
+    (one_mem_smallFractions le_rfl) (by rwa [mul_one])
+  rwa [map_one, QuotientGroup.mk_one] at h₁
 
 /-- Let `π` be a unit away from `S ∪ {v}` of order one at `v`. If `2 ^ n * d_K ^ 2 < q`, then the
 residue section commutes with inversion: if `a / b` has residue `c`, then `b / a` has residue
@@ -269,8 +265,7 @@ theorem tateQuotientResidue_bijective_of_closure_eq_top {W : Set (S.unit K)}
     (QuotientGroup.mk_surjective.forall.2 fun u ↦ ?_),
     Function.RightInverse.surjective
       (tateQuotientResidue_residueSection hv hS (sq_convexBodySumSqConst_lt_of_pow_lt h) _)⟩
-  rw [tateQuotientResidue_mk]
-  exact DFunLike.congr_fun hcomp u
+  rw [tateQuotientResidue_mk, ← MonoidHom.comp_apply, hcomp, QuotientGroup.mk'_apply]
 
 include hπ hπv h₃ h in
 /-- **The graded residue, from generators.** Let `π` be a unit away from `S ∪ {v}` of order one at

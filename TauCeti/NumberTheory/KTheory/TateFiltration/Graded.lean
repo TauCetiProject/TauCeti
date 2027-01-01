@@ -258,17 +258,18 @@ theorem tateQuotientResidue_mk (hv : v ∉ S) (hπv : 0 < (v.valuation F).ord (�
 one lies in `U₁`. -/
 theorem tateQuotientResidue_injective_iff (hv : v ∉ S) (hπv : 0 < (v.valuation F).ord (π : F)) :
     Function.Injective (tateQuotientResidue hv hπv) ↔
-      (Set.unitResidue hv : S.unit F →* _).ker ≤ tateUnitSubgroup S π :=
-  (QuotientGroup.injective_lift_iff _ _ _).trans
-    (tateUnitSubgroup_le_ker_unitResidue hv hπv).ge_iff_eq.symm
+      (Set.unitResidue hv : S.unit F →* _).ker ≤ tateUnitSubgroup S π := by
+  rw [tateQuotientResidue, QuotientGroup.injective_lift_iff,
+    (tateUnitSubgroup_le_ker_unitResidue hv hπv).ge_iff_eq]
 
 /-- The residue on the `S`-units modulo `U₁` is onto exactly when every unit of the residue field is
 the residue of an `S`-unit. -/
 theorem tateQuotientResidue_surjective_iff (hv : v ∉ S) (hπv : 0 < (v.valuation F).ord (π : F)) :
     Function.Surjective (tateQuotientResidue hv hπv) ↔
-      Function.Surjective (Set.unitResidue hv : S.unit F →* _) :=
-  (QuotientGroup.mk_surjective (s := tateUnitSubgroup S π)).of_comp_iff
-    (tateQuotientResidue hv hπv) |>.symm
+      Function.Surjective (Set.unitResidue hv : S.unit F →* _) := by
+  have h : tateQuotientResidue hv hπv ∘ QuotientGroup.mk = Set.unitResidue hv :=
+    funext (tateQuotientResidue_mk hv hπv)
+  rw [← h, QuotientGroup.mk_surjective.of_comp_iff]
 
 /-- **The graded residue and the units modulo `U₁`.** Let `π` be a unit away from `S ∪ {v}` of order
 one at `v`. If the residue is an isomorphism on the `S`-units modulo `U₁`, then the graded residue
