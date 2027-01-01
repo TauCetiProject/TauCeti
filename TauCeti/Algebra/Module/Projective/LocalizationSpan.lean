@@ -12,6 +12,7 @@ import Mathlib.Algebra.Module.LocalizedModule.Int
 import Mathlib.RingTheory.Finiteness.Cardinality
 import Mathlib.RingTheory.LocalProperties.Submodule
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
+import TauCeti.Algebra.Module.LinearMap.Descend
 
 /-!
 # Projectivity over an algebra is local on the base
@@ -163,18 +164,13 @@ theorem projective_of_isLocalized_span [Module.Finite B P] (s : Set A) (hs : Ide
   choose m hm using exists_forall_pow_smul_eq s hs hE hK
   -- So `a ^ m a • E a` descends to a map `h : P → Bⁿ`.
   have key (a : s) : ∃ h : P →ₗ[B] (Fin n → B), π ∘ₗ h = a.val ^ (m a + N a) • LinearMap.id := by
-    have hr := Function.rightInverse_surjInv hπ
-    let F : (Fin n → B) →ₗ[B] (Fin n → B) := a.val ^ m a • E a
-    have hF {x y} (h : π x = π y) : F x = F y := hm a x y h
-    refine ⟨{ toFun p := F (Function.surjInv hπ p)
-              map_add' p q := by rw [← map_add]; exact hF (by rw [map_add, hr, hr, hr])
-              map_smul' b p := by
-                rw [RingHom.id_apply, ← map_smul]; exact hF (by rw [map_smul, hr, hr]) },
-      LinearMap.ext fun p ↦ ?_⟩
-    have := LinearMap.congr_fun (hE a) (Function.surjInv hπ p)
-    simp only [LinearMap.comp_apply, LinearMap.smul_apply, hr p] at this
-    simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, F, LinearMap.smul_apply]
-    rw [LinearMap.map_smul_of_tower, this, smul_smul, ← pow_add, LinearMap.id_apply]
+    refine ⟨π.descend hπ (a.val ^ m a • E a) (hm a), LinearMap.ext fun p ↦ ?_⟩
+    obtain ⟨x, rfl⟩ := hπ p
+    have := LinearMap.congr_fun (hE a) x
+    simp only [LinearMap.comp_apply, LinearMap.smul_apply] at this
+    rw [LinearMap.comp_apply, LinearMap.descend_apply, LinearMap.smul_apply,
+      LinearMap.map_smul_of_tower, this, smul_smul, ← pow_add, LinearMap.smul_apply,
+      LinearMap.id_apply]
   have hid : LinearMap.id ∈ LinearMap.range (LinearMap.compRight A π : (P →ₗ[B] _) →ₗ[A] _) :=
     Submodule.mem_of_span_eq_top_of_smul_pow_mem _ s hs _ fun a ↦
       let ⟨h, hh⟩ := key a
