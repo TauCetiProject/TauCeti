@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction
+import TauCeti.RepresentationTheory.Compact.Semisimple
 
 /-!
 # The joint module of compact-finite smooth functions of finite level
@@ -30,6 +31,11 @@ submodules of it. No invariance, growth or finiteness under the centre is impose
 * `TauCeti.adelicSmoothFunctions.realization U`: a `(𝔤, K)`-submodule `U` as a space of functions.
 * `TauCeti.adelicSmoothFunctions.kFiniteGKSubmodule S`: the `(𝔤, K)`-submodule of the
   compact-finite members of a stable space `S` of functions.
+
+## Main results
+
+* `TauCeti.adelicSmoothFunctions.isSemisimpleRepresentation_kFiniteModule`: `K` acts semisimply if
+  its image in `G` is compact.
 
 ## References
 
@@ -121,6 +127,33 @@ def kFiniteModule (κ : K →* G) :
 theorem coe_kFiniteModule_ρ_apply (k : K) (f : kFiniteFunctions I D κ) :
     ((kFiniteModule I D κ).ρ k f).val = rightTranslate I G D (κ k, 1) f.val :=
   (rfl)
+
+/-- **Complete reducibility for the compact-finite functions**: `K` acts semisimply on them if its
+image in `G` is compact. -/
+theorem isSemisimpleRepresentation_kFiniteModule {K : Type*} [Group K] {κ : K →* G}
+    (hκ : IsCompact (κ.range : Set G)) :
+    (kFiniteModule I D κ).ρ.IsSemisimpleRepresentation := by
+  have := topologicalGroup_of_lieGroup I (G := G) ∞
+  -- For the topology induced from `G`, the group `K` is compact and `κ` is continuous.
+  let : TopologicalSpace K := .induced κ inferInstance
+  have hind : Topology.IsInducing κ := ⟨rfl⟩
+  have : IsTopologicalGroup K := isTopologicalGroup_induced κ
+  have : CompactSpace K := by
+    rwa [← isCompact_univ_iff, hind.isCompact_iff, Set.image_univ, ← MonoidHom.coe_range]
+  -- Evaluation at the points of `G × D` separates the functions.
+  let ev (x : G × D) : Module.Dual ℂ (kFiniteFunctions I D κ) :=
+    LinearMap.proj x ∘ₗ (adelicSmoothFunctions I G D).val.toLinearMap ∘ₗ
+      (kFiniteFunctions I D κ).incl.toLinearMap
+  have hev (x) (f : kFiniteFunctions I D κ) : ev x f = f.val.val x := by
+    simp only [ev, LinearMap.comp_apply, LieModuleHom.coe_toLinearMap, LieSubmodule.incl_apply,
+      AlgHom.toLinearMap_apply, Subalgebra.val_apply, LinearMap.proj_apply]
+  refine (Representation.IsContinuousGFinite.of_separating (kFiniteModule I D κ).isGFinite
+    (S := Set.range ev) (fun f hf ↦ ?_) ?_).isSemisimpleRepresentation
+  · by_contra! h
+    exact hf (Subtype.ext (Subtype.ext (funext fun x ↦ (hev x f).symm.trans (h _ ⟨x, rfl⟩))))
+  · rintro _ ⟨x, rfl⟩ f
+    simp only [hev, coe_kFiniteModule_ρ_apply, rightTranslate_apply, mul_one]
+    exact (contMDiff_slice f.val x.2).continuous.comp (continuous_const.mul hind.continuous)
 
 variable (I D) in
 /-- The finite adelic points act on the compact-finite functions by right translation, commuting

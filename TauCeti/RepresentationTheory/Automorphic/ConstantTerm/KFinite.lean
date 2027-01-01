@@ -28,6 +28,8 @@ condition is used here, so nothing has to be known about the growth of derivativ
 
 ## Main results
 
+* `TauCeti.adelicSmoothFunctions.constantTermHom_apply_eq_zero_iff`: its zeros are the functions
+  whose constant term vanishes.
 * `TauCeti.adelicSmoothFunctions.isIntertwiningMap_constantTermHom`: it commutes with `D`.
 
 ## References
@@ -80,6 +82,13 @@ theorem coe_constantTermHom_apply (hV : ∀ f ∈ V, f.val ∈ leftInvariant I �
     (f : V.toLieSubmodule) :
     (constantTermHom N hV f).val = constantTerm I Γ N ⟨f.val.val, hV f.val f.property⟩ :=
   (rfl)
+
+/-- The morphism vanishes at `f` exactly when the constant term of the function `f` vanishes. -/
+theorem constantTermHom_apply_eq_zero_iff (hV : ∀ f ∈ V, f.val ∈ leftInvariant I Γ)
+    {f : V.toLieSubmodule} :
+    constantTermHom N hV f = 0 ↔ Γ.constantTerm N f.val.val.val = 0 := by
+  rw [Subtype.ext_iff, coe_constantTermHom_apply, Subtype.ext_iff, coe_constantTerm,
+    ZeroMemClass.coe_zero, ZeroMemClass.coe_zero]
 
 /-- The constant term commutes with right translation by `D`. -/
 theorem isIntertwiningMap_constantTermHom (hV : ∀ f ∈ V, f.val ∈ leftInvariant I Γ)

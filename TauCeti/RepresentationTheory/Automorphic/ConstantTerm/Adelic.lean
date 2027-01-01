@@ -42,7 +42,6 @@ whole group is `⊥`.
 * `TauCeti.AdelicPoints.constantTerm_comp_mul_right`: it commutes with right translation.
 * `TauCeti.AdelicPoints.constantTerm_bot`: `f_G = f` if the unipotent radical of `G` is trivial.
 * `TauCeti.AdelicPoints.constantTerm_conjugate`: `f_{γPγ⁻¹}(γ g) = f_P(g)` for `γ ∈ G(K)`.
-* `TauCeti.AdelicPoints.constantTerm_conjugate_eq_zero_iff`: `f_{γPγ⁻¹} = 0` exactly when `f_P = 0`.
 * `TauCeti.AdelicPoints.constantTerm_diagonal_mul`: `f_P` is left invariant under `P(K)`.
 * `TauCeti.AdelicPoints.constantTerm_mul_left_of_mem_unipotentRadicalPoints`: `f_P` is left
   invariant under `N(𝔸_K)`.
@@ -160,17 +159,6 @@ theorem constantTerm_conjugate (P : HopfIdeal K G)
   Subgroup.constantTerm_mul_left_of_map_conj_eq _ _ (MonoidHom.mem_range.mpr ⟨γ, rfl⟩)
     (map_conj_unipotentRadicalPoints P γ) hf hγf
     (apply_mul_of_mem_range_diagonal_inf hinv) g
-
-/-- The constant terms along `P` and along its conjugate by `γ ∈ G(K)` vanish together, if `f` is
-left invariant under `γ` and under the rational points of the unipotent radical of `γ P γ⁻¹`. -/
-theorem constantTerm_conjugate_eq_zero_iff (P : HopfIdeal K G)
-    (hf : Measurable[borel (AdelicPoints (𝓞 K) K G), borel V] f)
-    (γ : WithConv (G →ₐ[K] K)) (hγf : ∀ x, f (diagonal (𝓞 K) K G γ * x) = f x)
-    (hinv : ∀ δ ∈ quotientPointsSubgroup G.obj (P.conjugate γ).unipotentRadical (CommAlgCat.of K K),
-      ∀ x, f (diagonal (𝓞 K) K G δ * x) = f x) :
-    constantTerm (P.conjugate γ) f = 0 ↔ constantTerm P f = 0 := by
-  rw [funext_iff, (Group.mulLeft_bijective (diagonal (𝓞 K) K G γ)).surjective.forall, funext_iff]
-  simp only [constantTerm_conjugate P hf γ hγf hinv, Pi.zero_apply]
 
 /-- The constant term along `P` is left invariant under each `p ∈ P(K)` under which `f` is, if `f`
 is left invariant under `N(K)`. In particular it is left invariant under `P(K)` if `f` is. -/

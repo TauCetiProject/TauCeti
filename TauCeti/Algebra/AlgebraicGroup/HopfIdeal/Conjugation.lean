@@ -13,7 +13,6 @@ public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Comap
 
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.Group.Subgroup.Pointwise
-import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Noetherian
 
 /-!
 # Conjugation of closed subgroup schemes
@@ -43,8 +42,6 @@ ambient group.
 * `TauCeti.HopfIdeal.conjugate`: the Hopf ideal of the conjugated closed subgroup.
 * `TauCeti.HopfIdeal.instMulAction`: rational points act on Hopf ideals by conjugation;
   `TauCeti.HopfIdeal.mem_stabilizer_iff_conjugate_eq_self` describes the stabilizers.
-* `TauCeti.HopfIdeal.le_conjugate_self_iff`: for a Noetherian coordinate ring, a rational point
-  that conjugates the subgroup into itself fixes it.
 * `TauCeti.HopfIdeal.IsNormal.le_conjugate`: rational points normalize a normal closed subgroup.
 * `TauCeti.HopfIdeal.quotientConjugationEquiv`: the coordinate isomorphism between
   conjugate closed subgroups, with formulas in both directions.
@@ -250,17 +247,6 @@ theorem conjugate_le_iff_le_conjugate_inv (I J : HopfIdeal R H)
     (g : WithConv (H →ₐ[R] R)) : I.conjugate g ≤ J ↔ I ≤ J.conjugate g⁻¹ := by
   simpa only [conjugate_conjugate_inv] using
     conjugate_le_conjugate_iff I (J.conjugate g⁻¹) g
-
-/-- **A rational point that conjugates a closed subgroup into itself normalizes it**, if the
-coordinate ring is Noetherian. In terms of defining Hopf ideals, `I ≤ I.conjugate g` says that `g`
-conjugates the subgroup cut out by `I` into itself. -/
-theorem le_conjugate_self_iff [IsNoetherianRing H] {I : HopfIdeal R H}
-    {g : WithConv (H →ₐ[R] R)} : I ≤ I.conjugate g ↔ I.conjugate g = I := by
-  refine ⟨fun h ↦ (h.eq_of_not_lt fun hlt ↦ ?_).symm, fun h ↦ h.ge⟩
-  -- If `I < I.conjugate g`, the iterated conjugates of `I` form a strictly ascending chain.
-  have hmono : StrictMono fun J : HopfIdeal R H ↦ J.conjugate g :=
-    strictMono_of_le_iff_le fun J J' ↦ (conjugate_le_conjugate_iff J J' g).symm
-  exact not_strictMono_of_wellFoundedGT _ (hmono.strictMono_iterate_of_lt_map hlt)
 
 /-- If `I` lies below a rational conjugate of `N`, so does each rational conjugate of `I`. -/
 theorem exists_le_conjugate_conjugate {I N : HopfIdeal R H}

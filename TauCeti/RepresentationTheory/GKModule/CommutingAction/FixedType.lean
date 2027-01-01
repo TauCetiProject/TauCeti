@@ -7,9 +7,13 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.CenterFinite
+public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Constituent
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Multiplicity
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 import TauCeti.RepresentationTheory.Admissible.Quotient
+import TauCeti.RepresentationTheory.GKModule.Subquotient
+import TauCeti.RepresentationTheory.Smooth.Averaging
 
 /-!
 # Finite multiplicities from fixed-type finiteness
@@ -66,6 +70,13 @@ used.
   but without admissibility of the irreducible action or commutation of `K` with `Z`.
 * `TauCeti.GKModule.CommutingAction.IsAdmissible.multiplicity_lt_top`: an irreducible action has
   finite multiplicity in an admissible one, when `G` is nonarchimedean and locally compact.
+* `TauCeti.GKModule.CommutingAction.invariantsMap_surjective`: taking the vectors fixed by a compact
+  subgroup of invertible pro-order preserves surjections out of smooth actions.
+* `TauCeti.GKModule.CommutingAction.exists_mem_fixedTypeHom_comp_eq_of_surjective`: maps of a fixed
+  type and such a level lift through these surjections, when `K` acts semisimply.
+* `TauCeti.GKModule.CommutingAction.IsAdmissible.exists_minimal_isSubquotientOf`: an irreducible
+  subquotient of an admissible action occurs in a minimal stable submodule, when `K` acts
+  semisimply and `G` has arbitrarily small compact open subgroups of invertible pro-order.
 
 ## References
 
@@ -489,6 +500,112 @@ theorem HasFiniteFixedTypes.multiplicity_lt_top_of_forall_isCenterFinite [Nonarc
     .of_injective (f := q.toLieModuleHom) (hZ _) (by rwa [Hom.coe_toLieModuleHom])
   obtain ⟨J, hJ, I, hI, hwI⟩ := B.exists_isCompact_mem_killedInvariants hwZ
   exact hA.multiplicity_lt_top_of_mem_killedInvariants hB J hJ I hw hwI
+
+/-! ### Lifting fixed types, and minimal stable submodules -/
+
+/-- **Taking the vectors fixed by `J` is exact on the right** if `J` is a compact subgroup whose
+pro-order is invertible in `k`, for instance any compact subgroup in characteristic zero: a
+surjective joint intertwiner out of a smooth action is surjective on these vectors. -/
+theorem invariantsMap_surjective [SeparatelyContinuousMul G] [A.ρ.IsSmooth] {p : M.Hom N}
+    (hp : A.ρ.IsIntertwiningMap B.ρ p.toLieModuleHom.toLinearMap) (hs : Function.Surjective p)
+    {J : Subgroup G} (hJ : IsCompact (J : Set G)) (hJk : HasUnitProOrder k J) :
+    Function.Surjective (invariantsMap p hp J) := by
+  have : CompactSpace J := isCompact_iff_compactSpace.1 hJ
+  have : Representation.IsSmooth (A.ρ.comp J.subtype) := .comp continuous_subtypeVal
+  -- The restriction of `p` to an intertwining map for the actions of `J`.
+  let pJ : IntertwiningMap (A.ρ.comp J.subtype) (B.ρ.comp J.subtype) :=
+    ⟨p.toLieModuleHom.toLinearMap, fun g ↦ LinearMap.ext (hp.isIntertwining g.val)⟩
+  have hpJ (v : V) : pJ v = p v := rfl
+  rintro ⟨w, hw⟩
+  obtain ⟨⟨v, hv⟩, h⟩ := pJ.invariantsMap_surjective hJk hs
+    ⟨w, (Representation.mem_invariants _ _).2 (B.mem_invariants.1 hw)⟩
+  refine ⟨⟨v, A.mem_invariants.2 ((Representation.mem_invariants _ _).1 hv)⟩, Subtype.ext ?_⟩
+  rw [invariantsMap_apply_coe, ← hpJ, ← IntertwiningMap.coe_invariantsMap_apply pJ ⟨v, hv⟩, h]
+
+/-- **Lifting maps of a fixed type.** Let `p : A → B` be a surjective joint intertwiner out of a
+smooth action, let `K` act semisimply on `A`, and let `J` be a compact subgroup of `G` whose
+pro-order is invertible in `k`. Then every `K`-map from `σ` to the vectors of `B` fixed by `J` lifts
+to a `K`-map from `σ` to the vectors of `A` fixed by `J`. -/
+theorem exists_mem_fixedTypeHom_comp_eq_of_surjective [SeparatelyContinuousMul G]
+    [M.ρ.IsSemisimpleRepresentation] [A.ρ.IsSmooth] {p : M.Hom N}
+    (hp : A.ρ.IsIntertwiningMap B.ρ p.toLieModuleHom.toLinearMap) (hs : Function.Surjective p)
+    {σ : Representation k K S} {J : Subgroup G} (hJ : IsCompact (J : Set G))
+    (hJk : HasUnitProOrder k J) {j : IntertwiningMap σ N.ρ} (hj : j ∈ B.fixedTypeHom σ J ⊥) :
+    ∃ f ∈ A.fixedTypeHom σ J ⊥, p.toIntertwiningMap.comp f = j := by
+  -- Compose `j` with a `K`-equivariant section on the fixed vectors.
+  obtain ⟨s, hs⟩ := (invariantsMap p hp J).toIntertwiningMap.exists_comp_eq_id_of_surjective
+    (by simpa only [Hom.coe_toIntertwiningMap] using invariantsMap_surjective hp hs hJ hJk)
+  let j' : IntertwiningMap σ (N.submodule (B.invariants J)).ρ :=
+    ⟨j.toLinearMap.codRestrict (B.invariants J).toLieSubmodule.toSubmodule fun x ↦ (hj x).1,
+      fun a ↦ LinearMap.ext fun x ↦ Subtype.ext <|
+        (IntertwiningMap.isIntertwining _ _ j a x).trans
+          (N.submodule_ρ_apply_coe (B.invariants J) a ⟨j x, (hj x).1⟩).symm⟩
+  refine ⟨(A.invariants J).incl.toIntertwiningMap.comp (s.comp j'), mem_fixedTypeHom.2 fun x ↦ ?_,
+    DFunLike.ext _ _ fun x ↦ ?_⟩
+  · simp only [IntertwiningMap.comp_apply, Hom.coe_toIntertwiningMap, GKSubmodule.coe_incl]
+    exact ⟨(s (j' x)).property, fun z hz ↦ by
+      rw [Ideal.mem_bot.1 hz, map_zero, LinearMap.zero_apply]⟩
+  · have h := congrArg Subtype.val (DFunLike.congr_fun hs (j' x))
+    simp only [IntertwiningMap.comp_apply, Hom.coe_toIntertwiningMap, invariantsMap_apply_coe,
+      IntertwiningMap.id_apply] at h
+    simp only [IntertwiningMap.comp_apply, Hom.coe_toIntertwiningMap, GKSubmodule.coe_incl, h]
+    rfl
+
+/-- **In an admissible action every irreducible subquotient occurs in a minimal stable submodule.**
+Let `K` act semisimply on the admissible `A`, and let `G` have arbitrarily small compact open
+subgroups whose pro-order is invertible in `k`. In characteristic zero this holds for every
+nonarchimedean locally compact `G`. An irreducible subquotient `B` of `A` is a subquotient of a
+stable submodule `X` of `A`, but of no stable submodule properly contained in `X`. No finite length
+is assumed. -/
+theorem IsAdmissible.exists_minimal_isSubquotientOf [SeparatelyContinuousMul G]
+    [M.ρ.IsSemisimpleRepresentation] (hA : A.IsAdmissible)
+    (hG : HasCofinalUnitProOrder k G) (hB : B.IsIrreducible) (h : B.IsSubquotientOf A) :
+    ∃ X : GKSubmodule M,
+      Minimal (fun X ↦ ∃ hX : A.IsStable X, B.IsSubquotientOf (A.submodule X hX)) X := by
+  have := hA.isSmooth
+  have := h.isSmooth
+  have := hB.nontrivial
+  have := hG.isTopologicalGroup
+  have := hG.nonarchimedeanGroup
+  have := hG.locallyCompactSpace
+  obtain ⟨J', -, U, hUirr, hU0, hj'⟩ := B.exists_isIrreducible_subtype_mem_fixedTypeHom
+  obtain ⟨J, hJ, hJk, hJJ'⟩ := hG.exists_le J'
+  have hj := fixedTypeHom_anti hJJ' le_rfl hj'
+  obtain ⟨u, hu⟩ : ∃ u, U.subtype u ≠ 0 := by
+    by_contra! h0
+    exact hU0 (DFunLike.ext _ _ h0)
+  let σ := U.toRepresentation
+  have := hA.finiteDimensional_fixedTypeHom σ J hJ ⊥
+  -- `F X` consists of the maps of type `σ` and level `J` with values in `X`.
+  let F (X : GKSubmodule M) : Submodule k (A.fixedTypeHom σ J.toSubgroup ⊥) :=
+    { carrier := {f | ∀ s, f.val s ∈ X}
+      add_mem' {f f'} hf hf' s := X.toLieSubmodule.add_mem (hf s) (hf' s)
+      zero_mem' _ := X.toLieSubmodule.zero_mem
+      smul_mem' c f hf s := X.toLieSubmodule.smul_mem c (hf s) }
+  let Q (X : GKSubmodule M) : Prop := ∃ hX : A.IsStable X, B.IsSubquotientOf (A.submodule X hX)
+  -- If `B` occurs in `X`, it occurs in every stable submodule containing the values of `F X`.
+  have hF {X Y : GKSubmodule M} (hX : Q X) (hY : A.IsStable Y) (hXY : ∀ f ∈ F X, ∀ s, f.val s ∈ Y) :
+      Q Y := by
+    obtain ⟨hXs, hBX⟩ := hX
+    obtain ⟨T, hT, p, hTX, hp, hs⟩ := (isSubquotientOf_submodule_iff hXs).1 hBX
+    have := (isSubquotientOf_submodule A T hT).isSmooth
+    obtain ⟨f, hf, hpf⟩ := exists_mem_fixedTypeHom_comp_eq_of_surjective hp hs hJ hJk hj
+    have hf' := comp_mem_fixedTypeHom (A.isIntertwiningMap_incl T hT) hf
+    refine ⟨hY, hB.isSubquotientOf_submodule_of_apply_ne_zero hT hp (v := f u)
+      (by rwa [← hpf, IntertwiningMap.comp_apply, Hom.coe_toIntertwiningMap] at hu) hY ?_⟩
+    have := hXY ⟨_, hf'⟩ (fun s ↦ ?_) u
+    · simpa using this
+    · simpa using hTX (f s).property
+  -- Choose `X` with `F X` of least dimension. The stable submodule generated by `F X` is minimal.
+  obtain ⟨X, hX, hmin⟩ := exists_minimalFor_of_wellFoundedLT Q (fun X ↦ Module.finrank k (F X))
+    ⟨⊤, A.isStable_top, h.submodule_top⟩
+  let X' : GKSubmodule M := sInf {Y | A.IsStable Y ∧ ∀ f ∈ F X, ∀ s, f.val s ∈ Y}
+  have hX' : A.IsStable X' := isStable_sInf fun Y hY ↦ hY.1
+  refine ⟨X', hF hX hX' fun f hf s ↦ GKSubmodule.mem_sInf.2 fun _ hY ↦ hY.2 f hf s,
+    fun Y hY hYX' ↦ sInf_le ⟨hY.1, ?_⟩⟩
+  have hle : F Y ≤ F X := fun _ hf s ↦ (sInf_le ⟨hX.1, fun _ hf ↦ hf⟩ : X' ≤ X) (hYX' (hf s))
+  rw [← Submodule.eq_of_le_of_finrank_le hle (hmin hY (Submodule.finrank_mono hle))]
+  exact fun f hf ↦ hf
 
 end Group
 
