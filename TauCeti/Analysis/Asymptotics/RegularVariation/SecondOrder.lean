@@ -216,8 +216,9 @@ theorem slowlyVaryingFactor_def (α : ℝ) (F : ℝ → ℝ) (t : ℝ) :
 
 /-- The slowly varying factor of a measurable function is measurable. -/
 theorem measurable_slowlyVaryingFactor (α : ℝ) {F : ℝ → ℝ} (hF : Measurable F) :
-    Measurable (slowlyVaryingFactor α F) :=
-  show Measurable fun t ↦ F t * t ^ (-α) from hF.mul (measurable_id.pow_const _)
+    Measurable (slowlyVaryingFactor α F) := by
+  unfold slowlyVaryingFactor
+  exact hF.mul (measurable_id.pow_const _)
 
 /-- If `F` is regularly varying with index `α`, then its slowly varying factor `F(t) t^{-α}` is
 regularly varying with index `0`. -/
@@ -255,8 +256,7 @@ multiplier. -/
 theorem measurable_secondOrderRemainder (α : ℝ) {F : ℝ → ℝ} (hF : Measurable F) (A : ℝ → ℝ)
     (t : ℝ) : Measurable (secondOrderRemainder α F A t) := by
   have hL := measurable_slowlyVaryingFactor α hF
-  change Measurable fun x ↦
-    (slowlyVaryingFactor α F (t * x) / slowlyVaryingFactor α F t - 1) / A t
+  unfold secondOrderRemainder
   fun_prop
 
 /-- For `t > 0` and `x > 0`, the normalized second-order remainder is
