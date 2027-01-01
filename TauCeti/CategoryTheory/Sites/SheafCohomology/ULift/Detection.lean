@@ -190,7 +190,7 @@ lemma extEquiv_restrict (F : Sheaf J AddCommGrpCat.{max w v}) {X Y : C} (f : X �
 /-- Under `extEquiv` and `Sheaf.H'AddEquivExt`, restriction of cohomology classes on `ULiftHom C`
 along `ULiftHom.up.map f` is restriction of `Ext` classes along
 `ℤ[ULift (yoneda.obj X)] ⟶ ℤ[ULift (yoneda.obj Y)]`. -/
-private lemma cohomologyPresheaf_map_extEquiv (F : Sheaf J AddCommGrpCat.{max w v}) {X Y : C}
+lemma cohomologyPresheaf_map_extEquiv (F : Sheaf J AddCommGrpCat.{max w v}) {X Y : C}
     (f : X ⟶ Y) {n : ℕ} (x : Ext.{max w v} ((uliftFreeYonedaSheafFunctor.{w} J).obj Y) F n) :
     (((sheafEquiv J).functor.obj F).cohomologyPresheaf n).map
         (ULiftHom.up.map f : ULiftHom.objUp X ⟶ ULiftHom.objUp Y).op
