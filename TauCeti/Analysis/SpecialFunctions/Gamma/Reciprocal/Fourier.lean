@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import TauCeti.Analysis.SpecialFunctions.Beta.Cosine
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
@@ -20,14 +19,16 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Horizontal
 # An integral representation of a product of two reciprocal Gamma functions
 
 For complex parameters `u` and `v` with `Re (u + v) > 1`, the product
-`1 / (Γ(u) Γ(v))` is the integral over `(-π, π)` of a power of `2 cos (x / 2)` against an
-exponential. Equivalently, this gives the inverse Fourier transform of that compactly supported
-function. This is the representation underlying Ramanujan's integral of four reciprocal Gamma
-functions. The evaluation uses the cosine Beta integral after the substitution `x = 2t`.
+`1 / (Γ(u) Γ(v))` is `(2π)⁻¹` times the integral of `reciprocalGammaKernel u v` over
+`(-π, π)`. Translating the parameters by `-2πw` and `2πw`
+gives the Fourier transform of the kernel at frequency `w`, after multiplication by `2π`.
+The evaluation uses `Complex.integral_cos_cpow_mul_exp` after the substitution `x = 2t`
+and underlies Ramanujan's integral of four reciprocal Gamma functions.
 
 ## Main results
 
 * `Complex.inv_Gamma_mul_inv_Gamma_eq_integral_reciprocalGammaKernel`: the integral representation.
+* `Complex.integral_reciprocalGammaKernel`: the value of the kernel integral.
 * `Complex.inv_Gamma_add_mul_inv_Gamma_sub_eq_integral`: the translated integral representation.
 * `Complex.support_reciprocalGammaKernel_subset`, `Complex.hasCompactSupport_reciprocalGammaKernel`
   and `Complex.reciprocalGammaKernel_neg`: support and reflection of the kernel.
@@ -94,19 +95,21 @@ theorem hasCompactSupport_reciprocalGammaKernel (u v : ℂ) :
 @[simp]
 theorem reciprocalGammaKernel_neg (u v : ℂ) (x : ℝ) :
     reciprocalGammaKernel u v (-x) = reciprocalGammaKernel v u x := by
+  have hmem : -x ∈ Ioo (-π) π ↔ x ∈ Ioo (-π) π := by
+    simp only [mem_Ioo]
+    constructor <;> intro hx <;> exact ⟨by linarith [hx.2], by linarith [hx.1]⟩
   by_cases hx : x ∈ Ioo (-π) π
-  · have hx' : -x ∈ Ioo (-π) π := ⟨by linarith [hx.2], by linarith [hx.1]⟩
+  · have hx' : -x ∈ Ioo (-π) π := hmem.mpr hx
     rw [reciprocalGammaKernel_of_mem _ _ hx', reciprocalGammaKernel_of_mem _ _ hx,
       show v + u = u + v by ring, neg_div, Real.cos_neg]
     congr 3
     push_cast
     ring
-  · have hx' : -x ∉ Ioo (-π) π := fun h ↦
-      hx ⟨by linarith [h.2], by linarith [h.1]⟩
+  · have hx' : -x ∉ Ioo (-π) π := fun h ↦ hx (hmem.mp h)
     simp [hx, hx']
 
 /-- The integral of the reciprocal Gamma kernel is its integral over the support interval. -/
-theorem integral_reciprocalGammaKernel (u v : ℂ) :
+theorem integral_reciprocalGammaKernel_eq_setIntegral_Ioo (u v : ℂ) :
     (∫ x : ℝ, reciprocalGammaKernel u v x) = ∫ x in Ioo (-π) π,
       reciprocalGammaKernel u v x := by
   rw [← integral_indicator measurableSet_Ioo,
@@ -147,7 +150,7 @@ theorem inv_Gamma_mul_inv_Gamma_eq_integral_reciprocalGammaKernel {u v : ℂ} (h
   have htwo : (2 : ℂ) ^ α * 2 ^ (-(α + 1)) = (2 : ℂ)⁻¹ := by
     rw [← cpow_add _ _ (by norm_num : (2 : ℂ) ≠ 0),
       show α + -(α + 1) = -1 by ring, cpow_neg, cpow_one]
-  rw [integral_reciprocalGammaKernel]
+  rw [integral_reciprocalGammaKernel_eq_setIntegral_Ioo]
   have hk : (∫ x in Ioo (-π) π, reciprocalGammaKernel u v x) =
       ∫ x in Ioo (-π) π, (2 : ℂ) ^ α *
         ((Real.cos (x / 2) : ℂ) ^ α * cexp (I * (2 * w) * (x / 2 : ℝ))) /
@@ -174,7 +177,18 @@ theorem inv_Gamma_mul_inv_Gamma_eq_integral_reciprocalGammaKernel {u v : ℂ} (h
   rw [hnorm, inv_mul_cancel₀ (mul_ne_zero (by norm_num) hπ), inv_mul_cancel₀ hΓ, htwo]
   norm_num
 
-/-- Translating the parameters multiplies the kernel by an exponential. -/
+/-- If the sum of the parameters has real part greater than one, the integral of the
+reciprocal Gamma kernel is `2π` times the product of the reciprocal Gamma values. -/
+theorem integral_reciprocalGammaKernel {u v : ℂ} (h : 1 < (u + v).re) :
+    (∫ x : ℝ, reciprocalGammaKernel u v x) =
+      2 * (π : ℂ) * ((Gamma u)⁻¹ * (Gamma v)⁻¹) := by
+  have hπ : (2 * (π : ℂ)) ≠ 0 :=
+    mul_ne_zero two_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero)
+  rw [inv_Gamma_mul_inv_Gamma_eq_integral_reciprocalGammaKernel h, ← mul_assoc,
+    mul_inv_cancel₀ hπ, one_mul]
+
+/-- Shifting the parameters to `u + t` and `v - t` multiplies the kernel at `x` by
+`exp (i x t)`. -/
 theorem reciprocalGammaKernel_add_sub (u v : ℂ) (t : ℂ) (x : ℝ) :
     reciprocalGammaKernel (u + t) (v - t) x =
       reciprocalGammaKernel u v x * cexp (I * x * t) := by
@@ -220,13 +234,11 @@ theorem continuous_reciprocalGammaKernel {u v : ℂ} (h : 2 < (u + v).re) :
       have hq0 : cosCutoff x = 0 := by
         dsimp [cosCutoff]
         split_ifs with hx'
-        · have : x = -π ∨ x = π := by
-            simp only [mem_Ioo, not_and_or, not_lt] at hx
-            simp only [mem_Icc] at hx'
-            rcases hx with hx | hx
-            · left; linarith
-            · right; linarith
-          rcases this with rfl | rfl <;> simp [neg_div]
+        · have hends : x ∈ ({-π, π} : Set ℝ) := by
+            rw [← Icc_sdiff_Ioo_same (by linarith [Real.pi_pos])]
+            exact ⟨hx', hx⟩
+          simp only [mem_insert_iff, mem_singleton_iff] at hends
+          rcases hends with rfl | rfl <;> simp [neg_div]
         · rfl
       simp [hq0, zero_cpow hne]
   rw [heq]
@@ -289,16 +301,18 @@ theorem integrable_inv_Gamma_add_mul_inv_Gamma_sub {a c : ℂ} (h : 2 < (a + c).
     have hc : ‖c‖ ≤ R := by dsimp [R]; linarith [norm_nonneg a]
     exact hb a c ha hc t ht
 
-/-- If `Re (a + c) > 1`, `1 / (Γ(a + t) Γ(c - t))` is `(2π)⁻¹` times the integral of
+/-- If `Re (a + c) > 1`, for a complex shift `t`,
+`1 / (Γ(a + t) Γ(c - t))` is `(2π)⁻¹` times the integral of
 `reciprocalGammaKernel a c` against `exp (i x t)`. -/
-theorem inv_Gamma_add_mul_inv_Gamma_sub_eq_integral {a c : ℂ} (h : 1 < (a + c).re) (t : ℝ) :
+theorem inv_Gamma_add_mul_inv_Gamma_sub_eq_integral {a c : ℂ} (h : 1 < (a + c).re) (t : ℂ) :
     (Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹ = (2 * (π : ℂ))⁻¹ *
       ∫ x : ℝ, reciprocalGammaKernel a c x * cexp (I * x * t) := by
   have h' : 1 < (a + t + (c - t)).re := by convert h using 2; ring
   rw [inv_Gamma_mul_inv_Gamma_eq_integral_reciprocalGammaKernel h']
   simp_rw [reciprocalGammaKernel_add_sub]
 
-/-- For `Re (a + c) > 1`, the Fourier transform of the reciprocal Gamma kernel. -/
+/-- For `Re (a + c) > 1`, the Fourier transform of the reciprocal Gamma kernel at `w`
+is `2π` times the reciprocal Gamma product with parameter shifts `-2πw` and `2πw`. -/
 theorem fourier_reciprocalGammaKernel {a c : ℂ} (h : 1 < (a + c).re) (w : ℝ) :
     𝓕 (reciprocalGammaKernel a c) w =
       (2 * (π : ℂ)) * ((Gamma (a + ((-(2 * π) * w : ℝ) : ℂ)))⁻¹ *
@@ -315,8 +329,8 @@ theorem fourier_reciprocalGammaKernel {a c : ℂ} (h : 1 < (a + c).re) (w : ℝ)
   push_cast
   ring
 
-/-- For `Re (a + c) > 2`,
-the integral of two reciprocal Gamma functions against an exponential recovers the kernel. -/
+/-- For `Re (a + c) > 2`, integrating the shifted reciprocal Gamma product against
+`exp (i y t)` gives the kernel at `-y`. -/
 theorem integral_inv_Gamma_add_mul_inv_Gamma_sub_mul_cexp {a c : ℂ}
     (h : 2 < (a + c).re) (y : ℝ) :
     (∫ t : ℝ, ((Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹) * cexp (I * y * t)) =

@@ -188,6 +188,7 @@ private lemma abs_re_stirling_sub_le {R : ℝ} {a : ℂ} {t : ℝ}
     (abs_re_le_norm _).trans <|
       (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hre.le (norm_pos_iff.mp hzpos)).le.trans
         ((div_le_one (by positivity)).mpr (by linarith))
+  -- Express the difference in terms of the local expressions used in hdiff.
   change |W.re - L| ≤ 2 * R + 2 * R * (R + 1 / 2) + R * π + R + 1
   rw [hdiff]
   have := abs_add_le
@@ -280,8 +281,7 @@ theorem exists_norm_inv_Gamma_sub_ofReal_le (R : ℝ) :
         gcongr
     _ = C * E * Real.exp (t * Real.log t - t + (1 / 2 - a.re) * Real.log t) := by ring
 
-/-- Stirling's upper bound for the Gamma function, uniformly for bounded shifts far to the
-right. -/
+/-- Stirling's upper bound for `Γ(a + t)`, uniformly when `‖a‖ ≤ R` and `2R + 2 ≤ t`. -/
 theorem exists_norm_Gamma_add_ofReal_le (R : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ a : ℂ, ‖a‖ ≤ R → ∀ t : ℝ, 2 * R + 2 ≤ t →
       ‖Gamma (a + t)‖ ≤
@@ -289,7 +289,8 @@ theorem exists_norm_Gamma_add_ofReal_le (R : ℝ) :
   obtain ⟨C, hC, h⟩ := exists_uniform_stirling R
   exact ⟨C, hC, fun a ha t ht ↦ (h a ha t ht).1⟩
 
-/-- Stirling's upper bound for reciprocal Gamma far to the right, uniformly for bounded shifts. -/
+/-- Stirling's upper bound for `1 / Γ(a + t)`, uniformly when `‖a‖ ≤ R` and
+`2R + 2 ≤ t`. -/
 theorem exists_norm_inv_Gamma_add_ofReal_le (R : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ a : ℂ, ‖a‖ ≤ R → ∀ t : ℝ, 2 * R + 2 ≤ t →
       ‖(Gamma (a + t))⁻¹‖ ≤
