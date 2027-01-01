@@ -44,6 +44,8 @@ complex scalars to be central; the results that need it assume `IsScalarTower �
   `(0, 0)` is fixed by the conjugation.
 * `TauCeti.Hodge.DolbeaultAlgebra.d_eq_zero_of_mul_eq`: a left multiplicative identity of type
   `(0, 0)` is closed.
+* `TauCeti.Hodge.DolbeaultAlgebra.conj_one` and `TauCeti.Hodge.DolbeaultAlgebra.del_one`: the unit
+  of a unital algebra is real and killed by `∂`.
 * `TauCeti.Hodge.DolbeaultComplex.mul_mem_totalPiece` and
   `TauCeti.Hodge.DolbeaultComplex.mul_mem_hodgeFiltrationPiece`: under `SetLike.GradedMul 𝒜`, the
   terms `Aⁿ` and the Hodge filtration are multiplicative.
@@ -226,6 +228,22 @@ theorem mul_mem_twistPiece {p q n m : ℤ} {x y : A} (hx : x ∈ X.twistPiece p 
       (DolbeaultComplex.mem_twistPiece.1 hy).2⟩
 
 end GradedMul
+
+section Unital
+
+variable {B : Type u} [Ring B] [Module ℂ B] {ℬ : ℤ × ℤ → Submodule ℂ B} (Y : DolbeaultAlgebra ℬ)
+
+/-- The conjugation of a real Dolbeault algebra on a unital algebra fixes the unit. -/
+@[simp]
+theorem conj_one : Y.conj.toEquiv 1 = 1 := by
+  simpa using (Y.conj_mul 1 (Y.conj.toEquiv 1)).symm
+
+/-- The operator `∂` of a real Dolbeault algebra kills the unit, if the unit has type `(0, 0)`. -/
+@[simp]
+theorem del_one [SetLike.GradedOne ℬ] : Y.del 1 = 0 := by
+  simpa using Y.del_mul (r := 0) (s := 0) SetLike.GradedOne.one_mem 1
+
+end Unital
 
 end DolbeaultAlgebra
 
