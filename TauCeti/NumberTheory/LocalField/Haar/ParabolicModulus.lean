@@ -11,8 +11,10 @@ public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 public import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Topology.Instances.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Block
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.UnipotentRadical
 import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
 import TauCeti.NumberTheory.LocalField.Haar.Module
@@ -44,6 +46,8 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
 * `TauCeti.conjModulus_unitriangularSubgroup`: `mod_N(p) = |det(Ad(p) | 𝔫)|`.
 * `TauCeti.conjModulus_unitriangularSubgroup_id`: for the upper triangular subgroup,
   `mod_N(p) = |∏_{i < j} p_i / p_j|`.
+* `TauCeti.conjModulus_upperUnitriangularGroup`: the same for
+  `TauCeti.upperUnitriangularGroup`.
 * `TauCeti.normalizedAbsoluteValue_borelModulusChar`: for `n × n` matrices this is
   `∏ᵢ |p_i| ^ (n - 1 - 2 i)`.
 * `TauCeti.conjModulus_unitriangularSubgroup_fin_two`: for `GL₂` this is `|p₀| / |p₁|`.
@@ -124,6 +128,25 @@ theorem conjModulus_unitriangularSubgroup_id (p : upperTriangularGroup m F) :
       normalizedAbsoluteValue F
         (borelModulusChar (MonoidHom.id Fˣ) (UpperTriangularGroup.diag p) : Fˣ) := by
   rw [conjModulus_unitriangularSubgroup, blockRadicalAdDet_id]
+
+/-- Conjugation by an upper triangular matrix with diagonal entries `pᵢ` scales the Haar measures of
+the group of upper unitriangular matrices by `|∏_{i < j} pᵢ / pⱼ|`. This is
+`TauCeti.conjModulus_unitriangularSubgroup_id` for the group `TauCeti.upperUnitriangularGroup`. -/
+theorem conjModulus_upperUnitriangularGroup (p : upperTriangularGroup m F) :
+    (upperUnitriangularGroup m F).conjModulus
+        (Subgroup.inclusion (UpperTriangularGroup.le_normalizer_upperUnitriangularGroup m F) p) =
+      normalizedAbsoluteValue F
+        (borelModulusChar (MonoidHom.id Fˣ) (UpperTriangularGroup.diag p) : Fˣ) := by
+  -- Replace the group by the equal group `unitriangularSubgroup id F`.
+  have key (H : Subgroup (GL m F)) [LocallyCompactSpace H]
+      (hH : H = unitriangularSubgroup (id : m → m) F)
+      (h : upperTriangularGroup m F ≤ Subgroup.normalizer (H : Set (GL m F))) :
+      H.conjModulus (Subgroup.inclusion h p) = normalizedAbsoluteValue F
+        (borelModulusChar (MonoidHom.id Fˣ) (UpperTriangularGroup.diag p) : Fˣ) := by
+    subst hH
+    rw [← conjModulus_unitriangularSubgroup_id]
+    exact congrArg _ (Subtype.ext (by simp only [Subgroup.coe_inclusion]))
+  exact key _ (upperUnitriangularGroup_eq_unitriangularSubgroup_id m F) _
 
 /-- For the upper triangular subgroup of `GL₂(F)`, the conjugation modulus is `|a| / |d|` at a
 matrix with diagonal entries `a` and `d`. In particular it is `q⁻¹` at `diag(ϖ, 1)` for a

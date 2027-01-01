@@ -15,7 +15,8 @@ import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
 This file records the uniformizer predicate for a nonarchimedean local field.  It is formulated
 on `Kˣ`, where the normalized valuation is defined.  The characterization below connects it with
 the irreducible elements of the ring of integers, the convention used by the local-fields
-infrastructure.
+infrastructure (`TauCeti.isUniformizer_iff_exists_irreducible`, and
+`TauCeti.IsUniformizer.exists_irreducible_algebraMap_eq` in terms of `algebraMap`).
 
 The uniformizers generate `Kˣ`: two monoid homomorphisms out of `Kˣ` that agree at every
 uniformizer are equal (`TauCeti.monoidHom_ext_of_isUniformizer`).
@@ -46,8 +47,9 @@ additive subgroups (`Valuation.leAddSubgroup`) these balls are compact
 of them (`IsCompact.exists_subset_setOf_valuation_le_uniformizer_zpow`).
 
 For a uniformizer `ϖ` and `m : ℤ`, the normalized absolute value of `ϖ ^ m` is `q ^ (-m)`
-(`TauCeti.IsUniformizer.coe_normalizedAbsoluteValue_zpow`), and `ϖ ^ m x` is a unit of `𝒪[K]`
-exactly when `x` has valuation `uniformizer K ^ (-m)`
+(`TauCeti.IsUniformizer.coe_normalizedAbsoluteValue_zpow`), `ϖ ^ m` lies in `𝒪[K]` exactly when
+`0 ≤ m` (`TauCeti.IsUniformizer.zpow_mem_integer_iff`), and `ϖ ^ m x` is a unit of `𝒪[K]` exactly
+when `x` has valuation `uniformizer K ^ (-m)`
 (`TauCeti.IsUniformizer.valuation_zpow_mul_eq_one_iff`).
 -/
 
@@ -143,6 +145,13 @@ theorem isUniformizer_iff_exists_irreducible (π : Kˣ) :
       exact hϖπ.symm
     rw [isUniformizer_def, hπϖ, normalizedValuation_irreducible hϖ]
 
+/-- A uniformizer is the image of an irreducible element of the ring of integers, stated with
+`algebraMap` as in results on a discrete valuation ring and its fraction field. -/
+theorem IsUniformizer.exists_irreducible_algebraMap_eq {π : Kˣ} (hπ : IsUniformizer K π) :
+    ∃ ϖ : 𝒪[K], Irreducible ϖ ∧ algebraMap 𝒪[K] K ϖ = π := by
+  simpa only [Algebra.algebraMap_ofSubring, Subring.subtype_apply] using
+    (isUniformizer_iff_exists_irreducible K π).1 hπ
+
 variable (K) in
 /-- Uniformizers exist in every nonarchimedean local field. -/
 theorem exists_isUniformizer : ∃ π : Kˣ, IsUniformizer (K := K) π := by
@@ -224,6 +233,12 @@ theorem IsUniformizer.coe_normalizedAbsoluteValue_zpow {ϖ : Kˣ} (hϖ : IsUnifo
     ((normalizedAbsoluteValue K ((ϖ ^ m : Kˣ) : K) : ℚ≥0) : ℝ) = (Nat.card 𝓀[K] : ℝ) ^ (-m) := by
   rw [coe_normalizedAbsoluteValue_eq_zpow,
     normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def ϖ).1 hϖ), toAdd_ofAdd]
+
+/-- For a uniformizer `ϖ`, `ϖ ^ m` lies in `𝒪[K]` exactly when `m` is nonnegative. -/
+theorem IsUniformizer.zpow_mem_integer_iff {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) {m : ℤ} :
+    ((ϖ ^ m : Kˣ) : K) ∈ 𝒪[K] ↔ 0 ≤ m := by
+  rw [Valuation.mem_integer_iff, Units.val_zpow_eq_zpow_val, map_zpow₀, hϖ.valuation_eq,
+    zpow_le_one_iff_right_of_lt_one₀ uniformizer_pos uniformizer_lt_one]
 
 /-- For a uniformizer `ϖ`, `ϖ ^ m x` is a unit of `𝒪[K]` exactly when `x` has valuation
 `uniformizer K ^ (-m)`. -/
