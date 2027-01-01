@@ -31,13 +31,16 @@ The comparison applies to every additive code, without self-orthogonality. When 
 self-orthogonal it also identifies the carrier and form of the bundled integral lattice.
 The embedding `realEmbedding` and the carrier `realLattice` are defined for every modulus
 `m : ℕ`; at `m = 0` the embedding is zero (`(√0)⁻¹ = 0`), so `realLattice 0 C` is the zero
-submodule. Injectivity, the full-lattice instance, the scalar-extension isometry, and the
-comparison with the integral lattice assume `[NeZero m]`. The coordinate type is arbitrary,
-and finite for the full-lattice instance, scalar extension, and bilinear forms.
+submodule. Injectivity, the full-lattice and `ℤ`-lattice instances, the inclusion criterion for
+`realLattice`, the expression of the unscaled carrier as `√m` times `realLattice`, the
+scalar-extension isometry, and the comparison with the integral lattice assume `[NeZero m]`. The
+coordinate type is arbitrary except where it is assumed finite: for discreteness, the full-lattice
+and `ℤ`-lattice instances, the carriers of the zero and full codes, scalar extension, and bilinear
+forms.
 
 The unscaled real carrier `unscaledRealLattice m C` consists of the integer vectors of `ι → ℝ`
-reducing to codewords, and `realLattice m C` is its multiple by `(√m)⁻¹`. Both carriers are
-discrete, and both are `ℤ`-lattices when `m ≠ 0` and the coordinate type is finite.
+reducing to codewords, and `realLattice m C` is its multiple by `(√m)⁻¹`. When the coordinate
+type is finite, both carriers are discrete, and if moreover `m ≠ 0` both are `ℤ`-lattices.
 
 The normalization follows Harada–Munemasa–Venkov, *Classification of ternary extremal
 self-dual codes of length 28*, §2, and Munemasa–Tamura, *The codes and the lattices of
@@ -246,7 +249,7 @@ theorem unscaledRealLattice_eq_sqrt_smul [NeZero m] (C : AddSubgroup (ι → ZMo
   rw [realLattice_eq_inv_sqrt_smul, smul_smul, mul_inv_cancel₀
     (Real.sqrt_ne_zero'.mpr (by exact_mod_cast NeZero.pos m)), one_smul]
 
-/-- The unscaled Construction A carrier is discrete, since it consists of integer vectors. -/
+/-- For finite coordinates, the unscaled Construction A carrier is discrete. -/
 instance discreteTopology_unscaledRealLattice [Finite ι] (C : AddSubgroup (ι → ZMod m)) :
     DiscreteTopology (unscaledRealLattice m C) := by
   cases nonempty_fintype ι
@@ -256,7 +259,7 @@ instance discreteTopology_unscaledRealLattice [Finite ι] (C : AddSubgroup (ι �
   rw [← unscaledRealLattice_top m]
   exact (unscaledRealLattice_le_unscaledRealLattice_iff m).mpr le_top
 
-/-- The normalized Construction A carrier is discrete. -/
+/-- For finite coordinates, the normalized Construction A carrier is discrete. -/
 instance discreteTopology_realLattice [Finite ι] (C : AddSubgroup (ι → ZMod m)) :
     DiscreteTopology (realLattice m C) := by
   cases nonempty_fintype ι
@@ -265,12 +268,14 @@ instance discreteTopology_realLattice [Finite ι] (C : AddSubgroup (ι → ZMod 
 
 variable [Fintype ι]
 
-/-- For a nonzero modulus, the normalized Construction A carrier is a `ℤ`-lattice. -/
+/-- For a nonzero modulus and finite coordinates, the normalized Construction A carrier is a
+`ℤ`-lattice. -/
 instance isZLattice_realLattice [NeZero m] (C : AddSubgroup (ι → ZMod m)) :
     IsZLattice ℝ (realLattice m C) :=
   ⟨(isFullLattice_realLattice m C).span_eq_top⟩
 
-/-- For a nonzero modulus, the unscaled Construction A carrier is a `ℤ`-lattice. -/
+/-- For a nonzero modulus and finite coordinates, the unscaled Construction A carrier is a
+`ℤ`-lattice. -/
 instance isZLattice_unscaledRealLattice [NeZero m] (C : AddSubgroup (ι → ZMod m)) :
     IsZLattice ℝ (unscaledRealLattice m C) := by
   simp only [unscaledRealLattice_eq_sqrt_smul]
