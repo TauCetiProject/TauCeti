@@ -9,8 +9,10 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
 public import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Divergence
+import TauCeti.Analysis.InnerProductSpace.Trace.Inverse
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
 
 /-!
@@ -165,7 +167,7 @@ theorem meanCurvature_eq_sum {ι : Type*} [Fintype ι]
     fun v w ↦ (D.metric.toNondegenerateMetric_apply x v w).trans
       (D.metric.inner_riemannianBundle x v w).symm,
     LinearMap.BilinMap.metricTrace_eq_sum _ e]
-  rfl
+  simp only [ContinuousLinearMap.toBilinForm_apply]
 
 /-- The mean curvature of an initial data set is smooth. -/
 theorem contMDiff_meanCurvature : ContMDiff I 𝓘(ℝ) ∞ D.meanCurvature :=
@@ -210,20 +212,11 @@ theorem normSqSecondFundamentalForm_eq_trace (x : M) :
       (((D.metric.toNondegenerateMetric x).inverse ∘L D.secondFundamentalForm x) ∘L
         ((D.metric.toNondegenerateMetric x).inverse ∘L D.secondFundamentalForm x)) := by
   let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨D.metric.toRiemannianMetric⟩
-  set A := (D.metric.toNondegenerateMetric x).inverse ∘L D.secondFundamentalForm x with hA
-  have hAk (v w : TangentSpace I x) : inner ℝ (A v) w = D.secondFundamentalForm x v w := by
-    rw [D.metric.inner_riemannianBundle, ← D.metric.toNondegenerateMetric_apply, hA,
-      ContinuousLinearMap.comp_apply]
-    exact D.metric.toNondegenerateMetric.isStrong.apply_inverse_apply x _ w
   let e := stdOrthonormalBasis ℝ (TangentSpace I x)
-  rw [D.normSqSecondFundamentalForm_eq_sum e, traceCLM_apply, LinearMap.trace_eq_sum_inner _ e]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h : inner ℝ (e i) (A (A (e i))) = inner ℝ (A (e i)) (A (e i)) := by
-    rw [real_inner_comm, hAk, D.secondFundamentalForm_comm, ← hAk]
-  simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply]
-  rw [h, ← e.sum_inner_mul_inner (A (e i)) (A (e i))]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [real_inner_comm (A (e i)) (e j), hAk, sq]
+  rw [D.normSqSecondFundamentalForm_eq_sum e,
+    ContinuousLinearMap.traceCLM_inverse_comp_self_eq_sum_sq _
+      (fun v w ↦ (D.metric.toNondegenerateMetric_apply x v w).trans
+        (D.metric.inner_riemannianBundle x v w).symm) _ (D.secondFundamentalForm_comm x) e]
 
 /-- The squared norm `|k|²` is smooth. -/
 theorem contMDiff_normSqSecondFundamentalForm :
@@ -231,8 +224,7 @@ theorem contMDiff_normSqSecondFundamentalForm :
   have hA := D.metric.toNondegenerateMetric.isStrong.contMDiff_inverse.clm_bundle_comp
     D.contMDiff_secondFundamentalForm
   refine ((hA.clm_bundle_comp hA).trace_clm_bundle (b := id)).congr fun x ↦ ?_
-  rw [D.normSqSecondFundamentalForm_eq_trace, traceCLM_apply]
-  rfl
+  simp only [D.normSqSecondFundamentalForm_eq_trace, traceCLM_apply, id_eq]
 
 /-! ### Maximal and constant mean curvature data -/
 
@@ -317,13 +309,6 @@ theorem momentumDensity_eq_divergence_sub_smul (x : M) :
 theorem contMDiff_energyDensity : ContMDiff I 𝓘(ℝ) ∞ D.energyDensity :=
   ((D.metric.contMDiff_scalarCurvature.add (D.contMDiff_meanCurvature.pow 2)).sub
     D.contMDiff_normSqSecondFundamentalForm).div_const 2
-
-/-- The Levi-Civita connection of the metric of an initial data set is smooth. -/
-instance instContMDiffCovariantDerivativeLeviCivitaConnection :
-    CovariantDerivative.ContMDiffCovariantDerivative D.metric.leviCivitaConnection ∞ := by
-  let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨D.metric.toRiemannianMetric⟩
-  rw [D.metric.leviCivitaConnection_def]
-  infer_instance
 
 /-- The momentum density of an initial data set is a smooth covector field. -/
 theorem contMDiff_momentumDensity :

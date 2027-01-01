@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.InitialData.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Scaling
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Divergence.Conformal
 import TauCeti.LinearAlgebra.BilinearForm.Trace.Scaling
 
 /-!
@@ -56,8 +57,7 @@ theorem metric_rescale : (D.rescale c hc).metric =
 @[simp]
 theorem secondFundamentalForm_rescale (x : M) :
     (D.rescale c hc).secondFundamentalForm x = c • D.secondFundamentalForm x := by
-  simp only [secondFundamentalForm_def]
-  rfl
+  simp [secondFundamentalForm_def, rescale]
 
 /-- Time reversal is an involution, and more generally rescalings by `c` and `d` compose to the
 rescaling by `d c`. -/
@@ -117,13 +117,12 @@ theorem normSqSecondFundamentalForm_rescale (x : M) :
         c ^ 2 • D.metric.toNondegenerateMetric x := by
       rw [metric_rescale, ContMDiffRiemannianMetric.toNondegenerateMetric_rescale,
         ContMDiffNondegenerateMetric.rescale_apply_eq_smul]
-    rw [h, ContinuousLinearMap.inverse_smul, secondFundamentalForm_rescale,
-      ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, smul_smul]
-    congr 1
-    field_simp
-  rw [normSqSecondFundamentalForm_eq_trace, normSqSecondFundamentalForm_eq_trace, hinv,
-    ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, smul_smul, map_smul, smul_eq_mul,
-    sq, mul_inv]
+    rw [h, ContinuousLinearMap.inverse_smul, secondFundamentalForm_rescale]
+    ext v
+    simp [smul_smul, sq, hc]
+  rw [normSqSecondFundamentalForm_eq_trace, normSqSecondFundamentalForm_eq_trace, hinv]
+  simp only [ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, map_smul, smul_eq_mul]
+  ring
 
 @[simp]
 theorem isMaximal_rescale_iff : (D.rescale c hc).IsMaximal ↔ D.IsMaximal := by
@@ -167,10 +166,9 @@ theorem momentumDensity_rescale (x : M) :
     ContMDiffNondegenerateMetric.divergenceBilinearTensor_rescale,
     ContMDiffNondegenerateMetric.divergenceBilinearTensor_const_smul,
     mvfderiv_fun_mul mdifferentiableAt_const
-      (D.contMDiff_meanCurvature.mdifferentiableAt (by simp)), mvfderiv_const, smul_zero, add_zero,
-    smul_smul, smul_sub]
-  congr 2
-  field_simp
+      (D.contMDiff_meanCurvature.mdifferentiableAt (by simp)), mvfderiv_const]
+  have hcoef : (c ^ 2)⁻¹ * c = c⁻¹ := by field_simp
+  simp [smul_smul, smul_sub, hcoef]
 
 /-- The norm of the momentum density of `(c² g, c k)`, with respect to `c² g`, is `c⁻²` times that
 of `(g, k)`. -/

@@ -67,7 +67,9 @@ merely to be written down, are carried for the same reason.
   a `C^n` vector field gives a `C^n` vector field.
 * `CovariantDerivative.contMDiffCovariantDerivativeOn_leviCivitaConnection` and the instance
   `CovariantDerivative.instContMDiffCovariantDerivativeLeviCivitaConnection`: **the Levi-Civita
-  connection is of class `C^n`**, and in particular `C^∞` for a `C^∞` metric.
+  connection is of class `C^n`**, and in particular `C^∞` for a `C^∞` metric. The instance
+  `Bundle.ContMDiffRiemannianMetric.instContMDiffCovariantDerivativeLeviCivitaConnection` is the
+  `C^∞` case for the connection of a bundled metric.
 * `CovariantDerivative.contMDiffOn_christoffelSymbol_leviCivitaConnection` and
   `CovariantDerivative.contMDiffOn_christoffelMap_leviCivitaConnection`: its Christoffel symbols and
   its model-space Christoffel map are `C^n` on a trivialization base set.
@@ -529,6 +531,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
+/-- The bundled Levi-Civita connection of a `C^∞` metric on a `C^∞` manifold is `C^∞`. -/
+instance instContMDiffCovariantDerivativeLeviCivitaConnection [IsManifold I ∞ M]
+    (g : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)) :
+    CovariantDerivative.ContMDiffCovariantDerivative g.leviCivitaConnection ∞ := by
+  let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  rw [g.leviCivitaConnection_def]
+  infer_instance
 
 variable {n m k : ℕ∞ω} [IsManifold I 2 M] [IsManifold I m M]
   (g : ContMDiffRiemannianMetric I k E (TangentSpace I : M → Type _))

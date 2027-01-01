@@ -91,6 +91,21 @@ theorem isTimeSymmetric (hf : D.IsLocalIsometry D' f) (h : D'.IsTimeSymmetric) :
   ext v w
   simp [← hf.secondFundamentalForm_mfderiv, h]
 
+/-- With the metrics of the data sets installed as the fibre inner products, the differential of a
+local isometry of initial data sets is a linear isometry equivalence. -/
+private theorem exists_linearIsometryEquiv_eq_mfderiv (hf : D.IsLocalIsometry D' f) (x : M) :
+    letI : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨D.metric.toRiemannianMetric⟩
+    letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨D'.metric.toRiemannianMetric⟩
+    ∃ e : TangentSpace I x ≃ₗᵢ[ℝ] TangentSpace J (f x), ∀ v, e v = mfderiv I J f x v := by
+  let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨D.metric.toRiemannianMetric⟩
+  let _ : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨D'.metric.toRiemannianMetric⟩
+  have hiso : IsLocalRiemannianIsometry I J f :=
+    ⟨hf.contMDiff, hf.isInvertible_mfderiv, fun x v w ↦ by
+      rw [D.metric.inner_riemannianBundle, D'.metric.inner_riemannianBundle,
+        ← D.metric.toNondegenerateMetric_apply, ← D'.metric.toNondegenerateMetric_apply,
+        hf.apply_mfderiv]⟩
+  exact hiso.exists_linearIsometryEquiv_eq_mfderiv x
+
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
 
 /-- A local isometry of initial data sets preserves the mean curvature. -/
@@ -104,12 +119,7 @@ theorem normSqSecondFundamentalForm_map (hf : D.IsLocalIsometry D' f) (x : M) :
     D'.normSqSecondFundamentalForm (f x) = D.normSqSecondFundamentalForm x := by
   let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨D.metric.toRiemannianMetric⟩
   let _ : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨D'.metric.toRiemannianMetric⟩
-  have hiso : IsLocalRiemannianIsometry I J f :=
-    ⟨hf.contMDiff, hf.isInvertible_mfderiv, fun x v w ↦ by
-      rw [D.metric.inner_riemannianBundle, D'.metric.inner_riemannianBundle,
-        ← D.metric.toNondegenerateMetric_apply, ← D'.metric.toNondegenerateMetric_apply,
-        hf.apply_mfderiv]⟩
-  obtain ⟨e, he⟩ := hiso.exists_linearIsometryEquiv_eq_mfderiv x
+  obtain ⟨e, he⟩ := hf.exists_linearIsometryEquiv_eq_mfderiv x
   rw [normSqSecondFundamentalForm_def, normSqSecondFundamentalForm_def]
   refine (ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_of_linearIsometryEquiv_of_norm_eq
     _ _ e e fun v w ↦ ?_).symm
@@ -162,16 +172,15 @@ theorem momentumDensity_eq_zero_iff (hf : D.IsLocalIsometry D' f) (x : M) :
 /-- A local isometry of initial data sets preserves the norm of the momentum density. -/
 theorem momentumDensityNorm_map (hf : D.IsLocalIsometry D' f) (x : M) :
     D'.momentumDensityNorm (f x) = D.momentumDensityNorm x := by
-  -- Both sides have the same upper bounds `r ≥ 0`.
-  have key {r : ℝ} (hr : 0 ≤ r) :
-      D'.momentumDensityNorm (f x) ≤ r ↔ D.momentumDensityNorm x ≤ r := by
-    rw [momentumDensityNorm_le_iff _ hr, momentumDensityNorm_le_iff _ hr,
-      (hf.isInvertible_mfderiv x).surjective.forall]
-    refine forall_congr' fun v ↦ ?_
-    rw [hf.momentumDensity_mfderiv, ← D'.metric.toNondegenerateMetric_apply, hf.apply_mfderiv,
-      D.metric.toNondegenerateMetric_apply]
-  exact le_antisymm ((key (D.momentumDensityNorm_nonneg x)).2 le_rfl)
-    ((key (D'.momentumDensityNorm_nonneg (f x))).1 le_rfl)
+  let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨D.metric.toRiemannianMetric⟩
+  let _ : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨D'.metric.toRiemannianMetric⟩
+  obtain ⟨e, he⟩ := hf.exists_linearIsometryEquiv_eq_mfderiv x
+  have h : D.momentumDensity x =
+      (D'.momentumDensity (f x)).comp (e : TangentSpace I x →L[ℝ] TangentSpace J (f x)) := by
+    ext v
+    simp [he, hf.momentumDensity_mfderiv]
+  rw [momentumDensityNorm_def, momentumDensityNorm_def, h,
+    ContinuousLinearMap.opNorm_comp_linearIsometryEquiv]
 
 /-- The source of a local isometry into a solution of the vacuum constraint equations is a
 solution. -/

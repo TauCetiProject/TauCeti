@@ -59,8 +59,7 @@ theorem metric_umbilic : (umbilic g c).metric = g := (rfl)
 @[simp]
 theorem secondFundamentalForm_umbilic (x : M) :
     (umbilic g c).secondFundamentalForm x = c • g.inner x := by
-  rw [secondFundamentalForm_def]
-  rfl
+  simp [secondFundamentalForm_def, umbilic]
 
 /-- The data `(g, 0)` are time-symmetric. -/
 theorem isTimeSymmetric_umbilic_zero : (umbilic g 0).IsTimeSymmetric := by
@@ -83,8 +82,8 @@ private theorem secondFundamentalForm_umbilic_apply_eq_inner (x : M) (v w : Tang
     letI : RiemannianBundle (fun y : M ↦ TangentSpace I y) :=
       ⟨(umbilic g c).metric.toRiemannianMetric⟩
     (umbilic g c).secondFundamentalForm x v w = c * inner ℝ v w := by
-  rw [(umbilic g c).metric.inner_riemannianBundle, secondFundamentalForm_umbilic, metric_umbilic]
-  rfl
+  rw [(umbilic g c).metric.inner_riemannianBundle, secondFundamentalForm_umbilic, metric_umbilic,
+    smul_apply, smul_apply, smul_eq_mul]
 
 variable [FiniteDimensional ℝ E]
 
