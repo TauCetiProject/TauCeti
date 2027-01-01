@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradient
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Cogeodesic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Hyperregular
-import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
 
 /-!
 # The Legendre transform of the mechanical Lagrangian of a metric
@@ -19,19 +18,32 @@ signature (`TauCeti.Manifold.ContMDiffNondegenerateMetric`), and let
 `L(v) = ½ g(v, v) - V(x)` be its mechanical Lagrangian (`TauCeti.mechanicalLagrangian g V`).
 This file records the basic mechanics of `L` that need neither a connection nor geodesics: `L` is
 as smooth as the potential, and it is hyperregular, since its Legendre map `v ↦ g(v, ·)` is
-fibrewise the invertible flat map of `g`.
+fibrewise the invertible flat map of `g`. Its Hamiltonian `E_L ∘ FL⁻¹` is the **kinetic Hamiltonian**
+`H(x, ξ) = ½ g⁻¹_x(ξ, ξ)` of `g` plus the potential, where `g⁻¹` is the inverse metric on covectors.
 
 For a Riemannian metric, given by the ambient Riemannian bundle instance, the Legendre map is the
 inverse of the Riesz isomorphism and is isometric on fibres, so the Hamiltonian `E_L ∘ FL⁻¹` is the
 covector kinetic energy `‖p‖² / 2` of `Cogeodesic.lean` plus the potential.
 
+## Main definitions
+
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.kineticHamiltonian`: the kinetic Hamiltonian
+  `½ g⁻¹_x(ξ, ξ)` of a nondegenerate metric, a function on the cotangent bundle.
+
 ## Main results
 
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiff_kineticHamiltonian`: the kinetic
+  Hamiltonian is as smooth as the metric.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiff_mechanicalLagrangian` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiff_mechanicalLagrangian_zero`: smoothness
   of mechanical and kinetic Lagrangians.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.isHyperregularLagrangian_mechanicalLagrangian`:
   the mechanical Lagrangian of a nondegenerate metric is hyperregular.
+* `TauCeti.IsHyperregularLagrangian.hamiltonian_mechanicalLagrangian_eq_add` and
+  `TauCeti.IsHyperregularLagrangian.hamiltonian_eq_kineticHamiltonian`: its Hamiltonian is the
+  kinetic Hamiltonian plus the potential.
+* `TauCeti.kineticHamiltonian_ofRiemannianBundle`: for a Riemannian metric the kinetic Hamiltonian
+  is the kinetic energy `‖p‖² / 2` of covectors.
 * `TauCeti.legendreMap_mechanicalLagrangian_ofRiemannianBundle_rieszDual` and
   `TauCeti.norm_legendreMap_mechanicalLagrangian_ofRiemannianBundle_snd`: the Riemannian Legendre
   map inverts the Riesz isomorphism and is isometric on fibres.
@@ -60,6 +72,61 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 namespace Manifold.ContMDiffNondegenerateMetric
 
+/-! ### The kinetic Hamiltonian -/
+
+section KineticHamiltonian
+
+variable [FiniteDimensional ℝ E] {k : ℕ∞ω}
+  (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+
+/-- The **kinetic Hamiltonian** `H(x, ξ) = ½ g⁻¹_x(ξ, ξ)` of a nondegenerate metric `g` of any
+signature, a function on the cotangent bundle. Here `g⁻¹` is the inverse metric on covectors. -/
+def kineticHamiltonian (p : CotangentBundle I M) : ℝ :=
+  2⁻¹ * (g p.proj).toBilinForm.dualForm (g.nondegenerate p.proj) p.snd p.snd
+
+/-- The kinetic Hamiltonian is half the inverse metric evaluated twice on the covector. -/
+theorem kineticHamiltonian_apply (p : CotangentBundle I M) :
+    g.kineticHamiltonian p =
+      2⁻¹ * (g p.proj).toBilinForm.dualForm (g.nondegenerate p.proj) p.snd p.snd :=
+  (rfl)
+
+/-- The kinetic Hamiltonian is half the pairing of a covector with its sharp. -/
+theorem kineticHamiltonian_eq_apply_sharp (p : CotangentBundle I M) :
+    g.kineticHamiltonian p = 2⁻¹ * p.snd (g.sharp p.proj p.snd) := by
+  rw [kineticHamiltonian_apply, dualForm_eq_apply_sharp_sharp, apply_sharp_apply,
+    ContinuousLinearMap.coe_coe]
+
+/-- The kinetic Hamiltonian of the covector `g(v, ·)` is `½ g(v, v)`. -/
+@[simp]
+theorem kineticHamiltonian_mk_apply (x : M) (v : TangentSpace I x) :
+    g.kineticHamiltonian (TotalSpace.mk' (E →L[ℝ] ℝ) x (g x v)) = 2⁻¹ * g x v v := by
+  have hv : g.sharp x (g x v) = v := ((g.eq_sharp_iff x v _).2 fun _ ↦ rfl).symm
+  rw [kineticHamiltonian_eq_apply_sharp]
+  dsimp only
+  rw [hv]
+
+/-- **The kinetic Hamiltonian is as smooth as the metric.** -/
+theorem contMDiff_kineticHamiltonian :
+    ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) k g.kineticHamiltonian := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  -- The sharp map `T*M → TM`, and its pairing with the tautological covector.
+  have hsharp : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I.tangent k (fun p : CotangentBundle I M ↦
+      TotalSpace.mk' E (E := TangentSpace I) p.proj ((g p.proj).inverse p.snd)) :=
+    ContMDiff.clm_bundle_apply (g.isStrong.contMDiff_inverse.comp (contMDiff_proj _)) contMDiff_id
+  have h := ContMDiff.clm_bundle_apply (F₁ := E) (F₂ := ℝ) (E₂ := Trivial M ℝ)
+    (ϕ := fun p : CotangentBundle I M ↦ p.snd) contMDiff_id hsharp
+  have h' : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) k
+      (fun p : CotangentBundle I M ↦ p.snd ((g p.proj).inverse p.snd)) :=
+    fun p ↦ (contMDiffAt_totalSpace_iff.1 (h p)).2
+  refine ((contDiff_const.mul contDiff_id).contMDiff.comp h' :
+    ContMDiff _ _ k (fun p : CotangentBundle I M ↦ 2⁻¹ * p.snd ((g p.proj).inverse p.snd))).congr
+      fun p ↦ ?_
+  simp only [kineticHamiltonian_eq_apply_sharp, inverse_apply, Function.comp_apply, id_eq]
+
+end KineticHamiltonian
+
+/-! ### Mechanical Lagrangians -/
+
 variable (g : ContMDiffNondegenerateMetric (I := I) (M := M))
 
 /-- A mechanical Lagrangian has the regularity of its potential, since the metric is smooth. -/
@@ -78,6 +145,25 @@ theorem contMDiff_mechanicalLagrangian_zero :
 theorem isHyperregularLagrangian_mechanicalLagrangian [FiniteDimensional ℝ E] (V : M → ℝ) :
     IsHyperregularLagrangian (mechanicalLagrangian g V) :=
   (isHyperregularLagrangian_mechanicalLagrangian_iff g.apply_comm V).2 g.isStrong.isInvertible
+
+/-- **The Hamiltonian of the mechanical Lagrangian** `½ g(v, v) - V(x)` of a nondegenerate metric
+is the kinetic Hamiltonian plus the potential. -/
+theorem _root_.TauCeti.IsHyperregularLagrangian.hamiltonian_mechanicalLagrangian_eq_add
+    [FiniteDimensional ℝ E]
+    {V : M → ℝ} (h : IsHyperregularLagrangian (mechanicalLagrangian g V))
+    (p : CotangentBundle I M) :
+    h.hamiltonian p = g.kineticHamiltonian p + V p.proj := by
+  rw [h.hamiltonian_mechanicalLagrangian g.apply_comm, inverse_apply,
+    kineticHamiltonian_eq_apply_sharp]
+
+/-- The Hamiltonian of the kinetic Lagrangian `½ g(v, v)` of a nondegenerate metric is the kinetic
+Hamiltonian. -/
+@[simp]
+theorem _root_.TauCeti.IsHyperregularLagrangian.hamiltonian_eq_kineticHamiltonian
+    [FiniteDimensional ℝ E] (h : IsHyperregularLagrangian (mechanicalLagrangian g 0)) :
+    h.hamiltonian = g.kineticHamiltonian := by
+  funext p
+  simpa using h.hamiltonian_mechanicalLagrangian_eq_add g p
 
 end Manifold.ContMDiffNondegenerateMetric
 
@@ -122,6 +208,22 @@ theorem norm_legendreMap_mechanicalLagrangian_ofRiemannianBundle_snd (V : M → 
   conv_rhs => rw [hv]
   exact ((Riemannian.Tensor.rieszDual (I := I) v.proj).norm_map _).symm
 
+/-- The kinetic Hamiltonian of a Riemannian metric is the kinetic energy `‖p‖² / 2` of
+covectors. -/
+@[simp]
+theorem kineticHamiltonian_ofRiemannianBundle :
+    (ContMDiffNondegenerateMetric.ofRiemannianBundle I M).kineticHamiltonian =
+      CotangentBundle.kineticEnergy I M := by
+  funext p
+  have hp : Riemannian.Tensor.rieszDual (I := I) p.proj p.snd =
+      (ContMDiffNondegenerateMetric.ofRiemannianBundle I M).sharp p.proj p.snd :=
+    (ContMDiffNondegenerateMetric.eq_sharp_iff _ _ _ _).2 fun w ↦ by
+      rw [ContMDiffNondegenerateMetric.ofRiemannianBundle_apply, Riemannian.Tensor.inner_rieszDual,
+        ContinuousLinearMap.coe_coe]
+  rw [ContMDiffNondegenerateMetric.kineticHamiltonian_eq_apply_sharp, ← hp,
+    CotangentBundle.kineticEnergy_apply, Riemannian.Tensor.norm_sq_eq_apply_rieszDual]
+  ring
+
 /-- The Hamiltonian of a Riemannian mechanical Lagrangian is covector kinetic energy plus
 its potential. -/
 theorem IsHyperregularLagrangian.hamiltonian_mechanicalLagrangian_ofRiemannianBundle
@@ -129,12 +231,7 @@ theorem IsHyperregularLagrangian.hamiltonian_mechanicalLagrangian_ofRiemannianBu
       (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) V))
     (p : CotangentBundle I M) :
     h.hamiltonian p = CotangentBundle.kineticEnergy I M p + V p.proj := by
-  have hp := legendreMap_mechanicalLagrangian_ofRiemannianBundle_rieszDual V p
-  conv_lhs => rw [← hp]
-  rw [h.hamiltonian_legendreMap, lagrangianEnergy_mechanicalLagrangian,
-    ContMDiffNondegenerateMetric.ofRiemannianBundle_apply, CotangentBundle.kineticEnergy_apply,
-    Riemannian.Tensor.norm_sq_eq_apply_rieszDual, Riemannian.Tensor.inner_rieszDual]
-  ring
+  rw [h.hamiltonian_mechanicalLagrangian_eq_add, kineticHamiltonian_ofRiemannianBundle]
 
 /-- **The Hamiltonian of the kinetic Lagrangian is the kinetic energy of covectors.** For the
 Lagrangian `½ ‖v‖²` of a Riemannian metric, the Hamiltonian `E_L ∘ FL⁻¹` is `‖p‖² / 2`, for the
@@ -145,7 +242,7 @@ theorem IsHyperregularLagrangian.hamiltonian_eq_kineticEnergy
       (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0)) :
     h.hamiltonian = CotangentBundle.kineticEnergy I M := by
   funext p
-  simpa using h.hamiltonian_mechanicalLagrangian_ofRiemannianBundle p
+  simp
 
 end Riemannian
 
