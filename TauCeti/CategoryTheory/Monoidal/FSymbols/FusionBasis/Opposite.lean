@@ -28,7 +28,9 @@ F-matrices are `((F^{abc}_d)⁻¹)ᵀ`.
 
 * `TauCeti.FusionBasis.op_left` and `TauCeti.FusionBasis.op_right`: its left and right families are
   the left and right splitting families.
-* `TauCeti.FusionBasis.op_splittingBasis`: its splitting bases are the original fusion bases.
+* `TauCeti.FusionBasis.op_splittingBasis`, `TauCeti.FusionBasis.op_splittingLeft` and
+  `TauCeti.FusionBasis.op_splittingRight`: its splitting bases and splitting families are the
+  original fusion bases and families.
 * `TauCeti.FusionBasis.op_fSymbols`: its F-symbols are the contragredient F-symbols.
 
 ## References
@@ -41,7 +43,8 @@ public section
 
 noncomputable section
 
-open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory Opposite
+open CategoryTheory CategoryTheory.Limits CategoryTheory.Linear CategoryTheory.MonoidalCategory
+  Opposite
 
 universe w v u u'
 
@@ -80,14 +83,10 @@ vectors. -/
 @[simp]
 theorem op_splittingBasis (a b c : ι) (i : Fin (N.N a b c)) :
     (φ.op hS).splittingBasis hS.op a b c i = (φ.basis a b c i).op := by
-  have h : (fun i ↦ (φ.basis a b c i).op) = (φ.op hS).splittingBasis hS.op a b c := by
-    refine (φ.op hS).eq_splittingBasis hS.op fun i j ↦ ?_
-    rw [op_basis]
-    refine (congrArg Quiver.Hom.op (φ.splittingBasis_comp_basis hS a b c j i)).trans ?_
-    obtain rfl | hij := eq_or_ne i j
-    · simp
-    · simp [hij, hij.symm]
-  exact (congrFun h i).symm
+  rw [splittingBasis_eq_homToDual, FusionBasis.op]
+  simp only [splittingBasis_eq_homToDual]
+  exact (DFunLike.congr_fun (hS.homToDual_op (φ.basis a b c)) i).trans
+    ((Module.Basis.map_apply _ _ _).trans (opLinearEquiv_apply R _))
 
 /-- The left family of the opposite fusion basis is the left splitting family. -/
 @[simp]
@@ -100,6 +99,20 @@ theorem op_left (a b c d : ι) (x : N.Left a b c d) :
 @[simp]
 theorem op_right (a b c d : ι) (y : N.Right a b c d) :
     (φ.op hS).right a b c d y = (φ.splittingRight hS a b c d y).op := by
+  obtain ⟨f, k, l⟩ := y
+  simp
+
+/-- The left splitting family of the opposite fusion basis is the left family. -/
+@[simp]
+theorem op_splittingLeft (a b c d : ι) (x : N.Left a b c d) :
+    (φ.op hS).splittingLeft hS.op a b c d x = (φ.left a b c d x).op := by
+  obtain ⟨e, i, j⟩ := x
+  simp
+
+/-- The right splitting family of the opposite fusion basis is the right family. -/
+@[simp]
+theorem op_splittingRight (a b c d : ι) (y : N.Right a b c d) :
+    (φ.op hS).splittingRight hS.op a b c d y = (φ.right a b c d y).op := by
   obtain ⟨f, k, l⟩ := y
   simp
 

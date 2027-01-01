@@ -40,7 +40,7 @@ splitting bases gives the F-symbols through the inverse transpose.
 
 * `TauCeti.FusionBasis.splittingBasis_unitLeft` and
   `TauCeti.FusionBasis.splittingBasis_unitRight`: the splitting basis vectors of the unit laws are
-  the inverse unitors.
+  the inverse unitors, transported through `φ.unitIso : 𝟙_ C ≅ S u`.
 * `TauCeti.FusionBasis.splittingLeft_comp_left` and
   `TauCeti.FusionBasis.splittingRight_comp_right`: the splitting families are dual to the left and
   right families.
@@ -83,6 +83,10 @@ of `S a ⊗ S b ⟶ S c` under composition. -/
 def splittingBasis (a b c : ι) : Module.Basis (Fin (N.N a b c)) R (S c ⟶ S a ⊗ S b) :=
   hS.homToDual (φ.basis a b c)
 
+/-- The splitting basis is the dual basis `IsSplitSimpleFamily.homToDual` of the fusion basis. -/
+theorem splittingBasis_eq_homToDual (a b c : ι) :
+    φ.splittingBasis hS a b c = hS.homToDual (φ.basis a b c) := (rfl)
+
 /-- The splitting basis is dual to the fusion basis. -/
 @[reassoc (attr := simp)]
 theorem splittingBasis_comp_basis (a b c : ι) (i j : Fin (N.N a b c)) :
@@ -95,25 +99,23 @@ theorem eq_splittingBasis {a b c : ι} {ψ : Fin (N.N a b c) → (S c ⟶ S a �
     ψ = φ.splittingBasis hS a b c := by
   rw [splittingBasis, ← hS.eq_homToDual h]
 
-/-- The splitting basis vector of `S a ⟶ S u ⊗ S a` is the inverse left unitor. -/
+/-- The splitting basis vector of `S a ⟶ S u ⊗ S a` is the inverse left unitor, transported through
+the identification `φ.unitIso` of the tensor unit with `S u`. -/
 @[simp]
 theorem splittingBasis_unitLeft (a : ι) :
     φ.splittingBasis hS N.unit a a (N.unitLeft a) =
-      (λ_ (S a)).inv ≫ (φ.unitIso.hom ▷ S a) := by
-  refine hS.hom_ext_of_basis (φ.basis N.unit a a) fun k ↦ ?_
-  obtain rfl := Subsingleton.elim (N.unitLeft a) k
-  rw [splittingBasis_comp_basis, ite_eq_left rfl]
-  simp [φ.basis_unitLeft]
+      (λ_ (S a)).inv ≫ (φ.unitIso.hom ▷ S a) :=
+  (hS.homToDual_eq_inv _ (whiskerRightIso φ.unitIso.symm (S a) ≪≫ λ_ (S a))
+    (by simp [φ.basis_unitLeft])).trans (by simp)
 
-/-- The splitting basis vector of `S a ⟶ S a ⊗ S u` is the inverse right unitor. -/
+/-- The splitting basis vector of `S a ⟶ S a ⊗ S u` is the inverse right unitor, transported through
+the identification `φ.unitIso` of the tensor unit with `S u`. -/
 @[simp]
 theorem splittingBasis_unitRight (a : ι) :
     φ.splittingBasis hS a N.unit a (N.unitRight a) =
-      (ρ_ (S a)).inv ≫ (S a ◁ φ.unitIso.hom) := by
-  refine hS.hom_ext_of_basis (φ.basis a N.unit a) fun k ↦ ?_
-  obtain rfl := Subsingleton.elim (N.unitRight a) k
-  rw [splittingBasis_comp_basis, ite_eq_left rfl]
-  simp [φ.basis_unitRight]
+      (ρ_ (S a)).inv ≫ (S a ◁ φ.unitIso.hom) :=
+  (hS.homToDual_eq_inv _ (whiskerLeftIso (S a) φ.unitIso.symm ≪≫ ρ_ (S a))
+    (by simp [φ.basis_unitRight])).trans (by simp)
 
 section Families
 

@@ -24,6 +24,8 @@ dual to the given basis. Dual bases transform by transposed matrices.
 
 * `TauCeti.IsSplitSimpleFamily.homToDual_comp`: the duality.
 * `TauCeti.IsSplitSimpleFamily.eq_homToDual`: a dual family is the dual basis.
+* `TauCeti.IsSplitSimpleFamily.homToDual_eq_inv`: the dual of a basis vector that is an isomorphism
+  is its inverse.
 * `TauCeti.IsSplitSimpleFamily.homToDual_comp_of_comp_eq_sum`: if a morphism `X ⟶ Y` has a matrix on
   bases of `Y ⟶ S i` and `X ⟶ S i`, it has the transposed matrix on the dual bases.
 -/
@@ -61,6 +63,13 @@ theorem homToDual_comp [DecidableEq κ] (c : Module.Basis κ R (X ⟶ S i)) (j k
 theorem eq_homToDual [DecidableEq κ] {c : Module.Basis κ R (X ⟶ S i)} {b : κ → (S i ⟶ X)}
     (h : ∀ j k, b j ≫ c k = if j = k then 𝟙 (S i) else 0) : b = hS.homToDual c :=
   funext fun j ↦ hS.hom_ext_of_basis c fun k ↦ by rw [h, homToDual_comp]
+
+/-- **Dual of an isomorphism.** If a member of a basis of `X ⟶ S i` is an isomorphism, then the
+corresponding member of the dual basis is its inverse. -/
+theorem homToDual_eq_inv (c : Module.Basis κ R (X ⟶ S i)) (e : X ≅ S i) {j : κ} (h : c j = e.hom) :
+    hS.homToDual c j = e.inv := by
+  classical
+  rw [← Iso.comp_hom_eq_id, ← h, homToDual_comp, ite_eq_left rfl]
 
 /-- **Transposition.** If `f : X ⟶ Y` carries a basis of `Y ⟶ S i` to combinations of a basis of
 `X ⟶ S i`, then it carries the dual basis of the second to combinations of the dual basis of the
