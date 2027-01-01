@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
+public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
-public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Measure.Haar.ZeroLocus
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
@@ -25,7 +25,7 @@ nonzero value `c` at one parameter. Some `K`-linear functional `f` does not vani
 (`Matrix.exists_eval_eq_linearMap_discr`). So the polynomial is nonzero and its zero locus is
 null for additive Haar measure (`MvPolynomial.measure_setOf_eval_eq_zero`). Hence the discriminant
 is nonzero almost everywhere for every law absolutely continuous with respect to an additive Haar
-measure on the parameters. In particular almost every complex square matrix has nonzero
+measure on the parameters. In particular almost every square matrix over `K` has nonzero
 discriminant (`MeasureTheory.Measure.ae_discr_ne_zero`).
 
 The discriminant argument is the one used in Anderson, Guionnet and Zeitouni,
@@ -77,27 +77,18 @@ theorem ae_discr_affineMap_apply_ne_zero {K S E : Type*} [Field K] [TopologicalS
   refine hx ?_
   rw [Set.mem_preimage, Set.mem_ofPred_eq, hL, hqL, h, map_zero]
 
-/-- Almost every complex square matrix has nonzero discriminant, for every law absolutely
-continuous with respect to an additive Haar measure on the matrices. -/
-theorem ae_discr_ne_zero {ν : Measure (Matrix ι ι ℂ)} [ν.IsAddHaarMeasure]
-    (μ : Measure (Matrix ι ι ℂ)) (hμ : μ ≪ ν) : ∀ᵐ A ∂μ, A.discr ≠ 0 := by
-  -- Apply `ae_discr_affineMap_apply_ne_zero` to the entry arrays, which carry a norm, then pass to
-  -- matrices.
-  let F : (ι → ι → ℂ) →ᵃ[ℝ] Matrix ι ι ℂ := (Matrix.ofLinearEquiv ℝ).toLinearMap.toAffineMap
-  have hF (x : ι → ι → ℂ) : F x = Matrix.of x := by
-    simp only [F, LinearMap.coe_toAffineMap, LinearEquiv.coe_toLinearMap, Matrix.coe_ofLinearEquiv]
-  have h₀ : (F (Matrix.of.symm (Matrix.diagonal fun i ↦ ((Fintype.equivFin ι i : ℕ) : ℂ)))).discr ≠
-      0 := by
-    rw [hF, Equiv.apply_symm_apply, Matrix.discr_diagonal_ne_zero_iff]
-    exact Nat.cast_injective.comp (Fin.val_injective.comp (Fintype.equivFin ι).injective)
-  have : (volume : Measure (ι → ℂ)).IsAddHaarMeasure := pi.isAddHaarMeasure _
-  have : (volume : Measure (ι → ι → ℂ)).IsAddHaarMeasure := pi.isAddHaarMeasure _
-  have : IsModuleTopology ℝ (ι → ι → ℂ) := isModuleTopologyOfFiniteDimensional
-  have hof := Matrix.volume_preserving_ofMeasurableEquiv ι ι ℂ
-  have hvol : ∀ᵐ A : Matrix ι ι ℂ, A.discr ≠ 0 := by
-    filter_upwards [(hof.symm _).quasiMeasurePreserving.ae
-      (ae_discr_affineMap_apply_ne_zero volume .rfl F h₀)] with A hA
-    rwa [hF, Matrix.coe_ofMeasurableEquiv_symm, Equiv.apply_symm_apply] at hA
-  exact (hμ.trans (absolutelyContinuous_isAddHaarMeasure ν volume)).ae_le hvol
+/-- Let `K` be a nondiscrete, locally compact, second countable field. Almost every square matrix
+over `K` has nonzero discriminant, for every law absolutely continuous with respect to an additive
+Haar measure on the matrices. -/
+theorem ae_discr_ne_zero {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K]
+    [LocallyCompactSpace K] [SecondCountableTopology K] [T1Space K] [(𝓝[≠] (0 : K)).NeBot]
+    [MeasurableSpace (Matrix ι ι K)] [BorelSpace (Matrix ι ι K)] {ν : Measure (Matrix ι ι K)}
+    [ν.IsAddHaarMeasure] (μ : Measure (Matrix ι ι K)) (hμ : μ ≪ ν) : ∀ᵐ A ∂μ, A.discr ≠ 0 := by
+  have : Infinite K := Set.infinite_univ_iff.1 (infinite_of_mem_nhds (0 : K) Filter.univ_mem)
+  -- A diagonal matrix with distinct entries has nonzero discriminant.
+  let d : ι ↪ K := (Fintype.equivFin ι).toEmbedding.trans
+    (Fin.valEmbedding.trans (Infinite.natEmbedding K))
+  exact ae_discr_affineMap_apply_ne_zero μ hμ (.id K (Matrix ι ι K)) (x₀ := .diagonal d)
+    (Matrix.discr_diagonal_ne_zero_iff.2 d.injective)
 
 end MeasureTheory.Measure

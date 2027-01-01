@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.CentralSimple.Degree
 public import Mathlib.RingTheory.Nilpotent.Defs
 import TauCeti.Algebra.CentralSimple.Splitting
+import TauCeti.LinearAlgebra.End.CyclicVector
 import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.Semisimple.BaseChange
@@ -119,16 +120,11 @@ private theorem mem_range_of_splitting (hE : finrank K E = n) {f : E →ₐ[K] A
     | tmul c x => simp [Commute, SemiconjBy, (ha x).eq]
   -- An endomorphism commuting with the action is determined by the image of `ef 1`.
   obtain ⟨r, hr⟩ := ef.surjective (Φ (1 ⊗ₜ a) (ef 1))
-  have hΦ : Φ (1 ⊗ₜ a) = splitHom e f r := by
-    refine LinearMap.ext fun v ↦ ?_
-    obtain ⟨s, rfl⟩ := ef.surjective v
-    calc Φ (1 ⊗ₜ a) (ef s)
-        = Φ (1 ⊗ₜ a) (splitHom e f s (ef 1)) := by rw [← hef, mul_one]
-      _ = splitHom e f s (Φ (1 ⊗ₜ a) (ef 1)) := by
-        rw [← mul_apply_eq_comp, (hcomm s).eq, mul_apply_eq_comp]
-      _ = ef (s * r) := by rw [← hr, hef]
-      _ = ef (r * s) := by rw [mul_comm s r]
-      _ = splitHom e f r (ef s) := hef r s
+  have hev (s : L ⊗[K] E) : splitHom e f s (ef 1) = ef s := by rw [← hef, mul_one]
+  have hΦ : Φ (1 ⊗ₜ a) = splitHom e f r :=
+    Module.End.eq_of_commute_of_span_eq_top (f := splitHom e f) (v := ef 1)
+      (by simp [hev, ef.surjective.range_eq]) (fun s ↦ (hcomm s).symm)
+      (fun s ↦ (Commute.all s r).map (splitHom e f)) (by rw [hev, hr])
   rw [splitHom_apply] at hΦ
   have hbc : f.toLinearMap.baseChange L =
       (Algebra.TensorProduct.map (.id L L) f).toLinearMap := by

@@ -12,6 +12,7 @@ public import TauCeti.Algebra.CentralSimple.ReducedCharpoly
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.Algebra.CentralSimple.MaximalEtale.Embedding
 import TauCeti.Algebra.CentralSimple.ReducedCharpoly.Separable
+import TauCeti.FieldTheory.Minpoly.Squarefree
 import TauCeti.FieldTheory.Separable.Adjoin
 import TauCeti.RingTheory.Etale.Field
 
@@ -108,14 +109,10 @@ theorem IsMaximalEtale.etale [FiniteDimensional K A] {E : Subalgebra K A} (h : E
   have := h.isSeparable
   .of_isSeparable K E
 
-/-- A maximal étale subalgebra is reduced: the minimal polynomial of each of its elements is
-squarefree. -/
-theorem IsMaximalEtale.isReduced {E : Subalgebra K A} (h : E.IsMaximalEtale) : IsReduced E where
-  eq_zero x := fun ⟨n, hn⟩ ↦ by
-    have := h.isSeparable
-    have hX : minpoly K x ∣ .X :=
-      (Algebra.IsSeparable.isSeparable K x).squarefree.isRadical n _ (minpoly.dvd K x (by simpa))
-    simpa using Polynomial.aeval_eq_zero_of_dvd_aeval_eq_zero hX (minpoly.aeval K x)
+/-- A maximal étale subalgebra is reduced. -/
+theorem IsMaximalEtale.isReduced {E : Subalgebra K A} (h : E.IsMaximalEtale) : IsReduced E :=
+  have := h.isSeparable
+  Algebra.IsSeparable.isReduced K
 
 end Def
 
