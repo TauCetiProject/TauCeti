@@ -243,9 +243,8 @@ and its section `[π : π : 1]` passes through its singular point `x = y = π = 
 theorem fiberι_specializePoint_mem_smoothLocus [LocallyOfFinitePresentation f]
     [∀ x : X, IsRegularLocalRing (X.presheaf.stalk x)] (s : S) (p : Spec (S.residueField s)) :
     f.fiberι s (f.specializePoint hS x hx s p) ∈ f.smoothLocus := by
-  have := hS s
   rw [fiberι_specializePoint_apply]
-  exact f.mem_smoothLocus_of_valuationRing
+  exact f.mem_smoothLocus_of_isRegularLocalRing
     ((f.sectionEquivOfValuationRing hS).symm ⟨x, hx⟩).property s
 
 end Specialization
