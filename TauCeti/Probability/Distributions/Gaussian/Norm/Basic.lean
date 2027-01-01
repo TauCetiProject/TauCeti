@@ -59,8 +59,9 @@ finite-dimensionality of the target space.
   polynomial growth of such a seminorm, provided that the composition is almost everywhere strongly
   measurable.
 * `ProbabilityTheory.IsGaussian.integrable_prod_one_add_seminorm_pow`: a polynomial in the sum of
-  the seminorms of two independent Gaussian samples is integrable, and so is a function that it
-  dominates (`ProbabilityTheory.IsGaussian.integrable_prod_of_norm_le_mul_one_add_seminorm_pow`).
+  the seminorms of two independent Gaussian samples is integrable, and so is any almost everywhere
+  strongly measurable function whose norm it dominates almost everywhere
+  (`ProbabilityTheory.IsGaussian.integrable_prod_of_norm_le_mul_one_add_seminorm_pow`).
 * `ProbabilityTheory.IsGaussian.integrable_seminorm_smul_comp_seminorm_of_hasDerivWithinAt`: if a
   function on `[0, ∞)` has a derivative `G'` of polynomial growth, then `p • G' ∘ p` is integrable,
   without a measurability assumption.

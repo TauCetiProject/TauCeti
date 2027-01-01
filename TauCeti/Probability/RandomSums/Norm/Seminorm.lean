@@ -30,7 +30,6 @@ therefore apply to random sums.
   with the second moment of the seminorm as a real integral.
 * `MeasureTheory.Measure.eLpNorm_synthesisSeminorm`: its `Lᵖ` norm under the product law is the
   random norm of the tuple.
-* `MeasureTheory.Measure.integral_synthesisSeminorm_sq`: its second moment as a real integral.
 -/
 
 public section
@@ -77,12 +76,5 @@ theorem eLpNorm_synthesisSeminorm (ν : Measure 𝕜) (p : ℝ≥0∞) (x : ι �
     eLpNorm (synthesisSeminorm 𝕜 x) p (Measure.pi fun _ ↦ ν) = ν.lawNorm p x := by
   rw [lawNorm_def]
   exact (HasLaw.id.eLpNorm_sum_smul_eq_eLpNorm_synthesisSeminorm p x).symm
-
-/-- The second moment of the synthesis seminorm of `x` under the product of copies of `ν` is the
-square of the random `L²` norm of `x`. Both sides are `0` when that norm is infinite. -/
-theorem integral_synthesisSeminorm_sq (ν : Measure 𝕜) (x : ι → E) :
-    ∫ z, synthesisSeminorm 𝕜 x z ^ 2 ∂Measure.pi (fun _ : ι ↦ ν) = (ν.lawNorm 2 x).toReal ^ 2 := by
-  rw [lawNorm_def]
-  exact HasLaw.id.integral_synthesisSeminorm_sq x
 
 end MeasureTheory.Measure
