@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalen
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 import TauCeti.Analysis.Normed.Operator.RangeClosure
 import TauCeti.RepresentationTheory.Continuous.Basic
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Continuous.SmoothVectors
 import TauCeti.RepresentationTheory.Continuous.Unitary.HilbertSum
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
@@ -61,14 +62,8 @@ theorem UnitarilyEquivalent.nonempty_equiv_smoothVectors {𝕜 G V W : Type*} [R
     [NormedAddCommGroup W] [InnerProductSpace 𝕜 W] {π : ContRepresentation 𝕜 G V}
     {ρ : ContRepresentation 𝕜 G W} (h : π.UnitarilyEquivalent ρ) :
     Nonempty (π.toRepresentation.smoothVectors.toRepresentation.Equiv
-      ρ.toRepresentation.smoothVectors.toRepresentation) := by
-  obtain ⟨e⟩ := h.nonempty_equiv
-  let F := e.toContIntertwiningMap.toIntertwiningMap
-  refine ⟨F.restrictSmoothVectors.ofBijective ⟨fun x y hxy ↦ Subtype.ext (e.injective ?_),
-    fun w ↦ ⟨⟨e.symm w, ?_⟩, Subtype.ext ?_⟩⟩⟩
-  · simpa [F] using congrArg Subtype.val hxy
-  · exact e.symm.toContIntertwiningMap.toIntertwiningMap.apply_mem_smoothVectors w.property
-  · exact (F.coe_restrictSmoothVectors_apply _).trans (e.apply_symm_apply _)
+      ρ.toRepresentation.smoothVectors.toRepresentation) :=
+  h.nonempty_equiv.map fun e ↦ e.toRepresentationEquiv.restrictSmoothVectors
 
 variable {G V W : Type*} [Group G] [TopologicalSpace G]
   [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]

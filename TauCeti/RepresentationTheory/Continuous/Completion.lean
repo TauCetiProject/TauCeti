@@ -10,6 +10,8 @@ public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
+import TauCeti.Topology.Algebra.LinearMapCompletion
+import TauCeti.Topology.UniformSpace.Completion.Basic
 
 /-!
 # The completion of a continuous representation
@@ -18,8 +20,9 @@ Let `π` be a representation of a monoid `G` by continuous operators on a topolo
 with a uniform structure, for instance a normed space that need not be complete. Every `π g`
 extends to the completion of `V`, and these extensions form a representation of `G`, the
 *completion* of `π`. If `V` is an inner product space and `π` is unitary, then the completion is a
-unitary representation on a Hilbert space. It is strongly continuous if `π` is, and it is the only
-unitary representation on a Hilbert space that contains `π` as a dense subrepresentation.
+unitary representation on a Hilbert space. It is strongly continuous if `π` is, and up to unitary
+equivalence it is the only representation on a Hilbert space that contains `π` isometrically as a
+dense subrepresentation.
 
 ## Main definitions
 
@@ -68,15 +71,8 @@ of `V` by the continuous extension of `π g`. -/
 def completion (π : ContRepresentation R G V) : ContRepresentation R G (Completion V) :=
   .ofMonoidHom
     { toFun g := (π g).completion
-      map_one' := ContinuousLinearMap.ext fun x ↦ by
-        induction x using Completion.induction_on with
-        | hp => exact isClosed_eq (ContinuousLinearMap.continuous _) continuous_id
-        | ih v => simp
-      map_mul' g h := ContinuousLinearMap.ext fun x ↦ by
-        induction x using Completion.induction_on with
-        | hp =>
-          exact isClosed_eq (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _)
-        | ih v => simp }
+      map_one' := ContinuousLinearMap.ext_completion fun v ↦ by simp
+      map_mul' g h := ContinuousLinearMap.ext_completion fun v ↦ by simp }
 
 /-- Every `g` acts on the completion by the continuous extension of `π g`. -/
 theorem completion_apply (π : ContRepresentation R G V) (g : G) :
@@ -94,10 +90,7 @@ extends `π`. -/
 theorem eq_completion_of_apply_coe {π : ContRepresentation R G V}
     {σ : ContRepresentation R G (Completion V)} (h : ∀ g (v : V), σ g v = (π g v : V)) :
     σ = π.completion :=
-  DFunLike.ext _ _ fun g ↦ ContinuousLinearMap.coe_injective <| LinearMap.ext fun x ↦ by
-    induction x using Completion.induction_on with
-    | hp => exact isClosed_eq (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _)
-    | ih v => simp [h]
+  DFunLike.ext _ _ fun g ↦ ContinuousLinearMap.ext_completion fun v ↦ by simp [h]
 
 /-- The embedding of a continuous representation into its completion. -/
 def toCompletion (π : ContRepresentation R G V) : π →ⁱL π.completion where
@@ -126,9 +119,7 @@ theorem isTopologicallyIrreducible_of_completion [T0Space V] {π : ContRepresent
   refine ⟨?_, fun S hS hSπ ↦ ?_⟩
   · by_contra hV
     rw [not_nontrivial_iff_subsingleton] at hV
-    obtain ⟨x, hx⟩ := exists_ne (0 : Completion V)
-    refine hx (Completion.induction_on x (isClosed_eq continuous_id continuous_const) fun v ↦ ?_)
-    rw [Subsingleton.elim v 0, Completion.coe_zero]
+    exact not_subsingleton (Completion V) inferInstance
   -- The closure in the completion of a closed invariant subspace `S` of `V` meets `V` in `S`.
   let S' := (S.map Completion.toComplL.toLinearMap).topologicalClosure
   have hS' (v : V) : (v : Completion V) ∈ S' ↔ v ∈ S := by
@@ -152,10 +143,7 @@ variable {π : ContRepresentation R G V} {ρ : ContRepresentation R G W}
 complete space. -/
 def _root_.ContIntertwiningMap.fromCompletion (f : π →ⁱL ρ) : π.completion →ⁱL ρ where
   toContinuousLinearMap := f.toContinuousLinearMap.fromCompletion
-  isIntertwining' g := ContinuousLinearMap.ext fun x ↦ by
-    induction x using Completion.induction_on with
-    | hp => exact isClosed_eq (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _)
-    | ih v => simp [f.isIntertwining]
+  isIntertwining' g := ContinuousLinearMap.ext_completion fun v ↦ by simp [f.isIntertwining]
 
 /-- The extension of `f` to the completion agrees with `f` on the image of `π`. -/
 @[simp]
@@ -169,8 +157,7 @@ they agree on the image of `π`. -/
 theorem _root_.ContIntertwiningMap.completion_ext {U : Type*} [AddCommGroup U] [TopologicalSpace U]
     [IsTopologicalAddGroup U] [T2Space U] [Module R U] {σ : ContRepresentation R G U}
     {f f' : π.completion →ⁱL σ} (h : ∀ v : V, f v = f' v) : f = f' :=
-  DFunLike.coe_injective <| Completion.ext f.toContinuousLinearMap.continuous
-    f'.toContinuousLinearMap.continuous h
+  ContIntertwiningMap.ext <| ContinuousLinearMap.ext_completion h
 
 end Uniform
 
@@ -182,7 +169,7 @@ variable {𝕜 G V W : Type*} [NormedField 𝕜] [Monoid G] [NormedAddCommGroup 
 
 /-- **The universal property of the completion for isometries.** An equivariant isometric embedding
 `J` of `π` with dense image in a representation `ρ` on a Banach space extends uniquely to an
-isometric isomorphism of the completion of `V` with that space, and the extension is equivariant. -/
+equivariant isometric isomorphism of the completion of `V` with that space. -/
 theorem _root_.LinearIsometry.existsUnique_completion_equiv [CompleteSpace W] (J : V →ₗᵢ[𝕜] W)
     (hJ : DenseRange J) (hJρ : ∀ g v, J (π g v) = ρ g (J v)) :
     ∃! e : Completion V ≃ₗᵢ[𝕜] W, (∀ v : V, e v = J v) ∧
@@ -193,13 +180,11 @@ theorem _root_.LinearIsometry.existsUnique_completion_equiv [CompleteSpace W] (J
   have he (v : V) : e v = J v :=
     (LinearEquiv.refl 𝕜 V).extendOfIsometry_eq Completion.toComplₗᵢ.toLinearMap J.toLinearMap
       Completion.denseRange_coe hJ _ v
-  refine ⟨e, ⟨he, fun g x ↦ ?_⟩, fun e' ⟨he', _⟩ ↦ LinearIsometryEquiv.coe_injective <|
-    Completion.ext e'.continuous e.continuous fun v ↦ (he' v).trans (he v).symm⟩
-  induction x using Completion.induction_on with
-  | hp =>
-    exact isClosed_eq (e.continuous.comp (ContinuousLinearMap.continuous _))
-      ((ContinuousLinearMap.continuous _).comp e.continuous)
-  | ih v => rw [completion_apply_coe, he, he, hJρ]
+  have heρ (g : G) : (e : Completion V →L[𝕜] W) ∘L π.completion g = ρ g ∘L e :=
+    ContinuousLinearMap.ext_completion fun v ↦ by simp [he, hJρ]
+  exact ⟨e, ⟨he, fun g ↦ DFunLike.congr_fun (heρ g)⟩, fun e' ⟨he', _⟩ ↦
+    LinearIsometryEquiv.coe_injective <|
+      Completion.ext e'.continuous e.continuous fun v ↦ (he' v).trans (he v).symm⟩
 
 end NormedSpace
 

@@ -35,6 +35,10 @@ Hilbert completions are unitarily equivalent.
 
 * `Representation.IsInvariantSesqForm.continuous_hilbertCompletion_apply`: the Hilbert completion of
   a smooth representation is strongly continuous.
+* `Representation.IsInvariantSesqForm.invariants_restrict_hilbertCompletion`,
+  `Representation.IsInvariantSesqForm.mem_smoothVectors_hilbertCompletion_iff`: for an admissible
+  representation of a locally profinite group, the Hilbert completion has the same invariants under
+  each compact open subgroup, and the same smooth vectors.
 * `Representation.IsInvariantSesqForm.isTopologicallyIrreducible_hilbertCompletion_iff`: the Hilbert
   completion of an admissible representation of a locally profinite group is topologically
   irreducible exactly when the representation is irreducible.
@@ -75,10 +79,29 @@ theorem continuous_hilbertCompletion_apply [SeparatelyContinuousMul G] [IsSmooth
   simpa only [contRepresentation_apply_equiv, Function.comp_def] using
     ((ρ.isLocallyConstant_orbit v).comp (PairingSpace.equiv B)).continuous
 
+/-- **The invariants of the Hilbert completion.** Let `ρ` be smooth and `K` a compact subgroup. If
+the `K`-invariants of `ρ` form a finite-dimensional space, for instance if `ρ` is admissible and `K`
+is open, then they are all the `K`-invariants of the Hilbert completion. -/
+theorem invariants_restrict_hilbertCompletion [IsTopologicalGroup G] [IsSmooth ρ]
+    (hB : IsInvariantSesqForm ρ B) {K : Subgroup G} (hK : IsCompact (K : Set G))
+    [Module.Finite 𝕜 (invariants (ρ.comp K.subtype))] :
+    (hB.hilbertCompletion.restrict K.subtype).invariants =
+      (invariants (ρ.comp K.subtype)).map hB.toHilbertCompletion.toLinearMap :=
+  (hB.toHilbertCompletion.map_invariants_eq_of_denseRange hB.denseRange_toHilbertCompletion hK).symm
+
 variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] [IsAdmissible ρ]
 
 /-- **The smooth vectors of the Hilbert completion** of an admissible representation `ρ` of a
 locally profinite group are the vectors of `ρ`. -/
+theorem mem_smoothVectors_hilbertCompletion_iff (hB : IsInvariantSesqForm ρ B)
+    {x : Completion (PairingSpace B)} :
+    x ∈ hB.hilbertCompletion.toRepresentation.smoothVectors ↔
+      ∃ v, hB.toHilbertCompletion v = x := by
+  rw [← hB.toHilbertCompletion.range_eq_smoothVectors hB.denseRange_toHilbertCompletion,
+    IntertwiningMap.mem_range]
+
+/-- The equivalence of an admissible representation `ρ` of a locally profinite group with the smooth
+vectors of its Hilbert completion. -/
 noncomputable def equivHilbertCompletionSmoothVectors (hB : IsInvariantSesqForm ρ B) :
     ρ.Equiv hB.hilbertCompletion.toRepresentation.smoothVectors.toRepresentation :=
   hB.toHilbertCompletion.equivSmoothVectors hB.toHilbertCompletion_injective

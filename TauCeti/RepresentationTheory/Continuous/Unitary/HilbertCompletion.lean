@@ -71,28 +71,27 @@ theorem hilbertCompletion_apply_coe (hB : IsInvariantSesqForm ρ B) (g : G) (v :
 
 /-- **The embedding into the Hilbert completion**, as an intertwining map from `ρ`. -/
 noncomputable def toHilbertCompletion (hB : IsInvariantSesqForm ρ B) :
-    ρ.IntertwiningMap hB.hilbertCompletion.toRepresentation where
-  toLinearMap := Completion.toComplL.toLinearMap ∘ₗ (PairingSpace.equiv B).toLinearMap
-  isIntertwining' g := LinearMap.ext fun v ↦ by
-    simp only [LinearMap.comp_apply, toRepresentation_apply]
-    simp
+    ρ.IntertwiningMap hB.hilbertCompletion.toRepresentation :=
+  hB.contRepresentation.toCompletion.toIntertwiningMap.comp
+    hB.equivContRepresentation.toIntertwiningMap
 
 /-- The embedding into the Hilbert completion sends `v` to its image in the completion. -/
 @[simp]
 theorem toHilbertCompletion_apply (hB : IsInvariantSesqForm ρ B) (v : V) :
     hB.toHilbertCompletion v = (PairingSpace.equiv B v : Completion (PairingSpace B)) :=
-  (rfl)
+  (hB.contRepresentation.toCompletion_apply _).trans <|
+    congrArg _ (hB.equivContRepresentation_apply v)
 
 /-- The embedding into the Hilbert completion is injective. -/
 theorem toHilbertCompletion_injective (hB : IsInvariantSesqForm ρ B) :
     Function.Injective hB.toHilbertCompletion :=
-  (Completion.coe_injective _).comp (PairingSpace.equiv B).injective
+  hB.contRepresentation.toCompletion_injective.comp hB.equivContRepresentation.injective
 
 /-- The image of `ρ` in its Hilbert completion is dense. -/
 theorem denseRange_toHilbertCompletion (hB : IsInvariantSesqForm ρ B) :
     DenseRange hB.toHilbertCompletion :=
-  Completion.denseRange_coe.comp (PairingSpace.equiv B).surjective.denseRange
-    (Completion.continuous_coe _)
+  hB.contRepresentation.denseRange_toCompletion.comp
+    hB.equivContRepresentation.surjective.denseRange hB.contRepresentation.toCompletion.continuous
 
 /-- The Hilbert completion is unitary. -/
 theorem isUnitary_hilbertCompletion (hB : IsInvariantSesqForm ρ B) :
@@ -101,8 +100,8 @@ theorem isUnitary_hilbertCompletion (hB : IsInvariantSesqForm ρ B) :
 
 /-- **The universal property of the Hilbert completion.** An equivariant linear map `J` with dense
 image from `V` to a representation `σ` on a Hilbert space that carries the form `B` to the inner
-product extends uniquely to an isometric isomorphism of the Hilbert completion with that space, and
-the extension is equivariant. -/
+product extends uniquely to an equivariant isometric isomorphism of the Hilbert completion with that
+space. -/
 theorem existsUnique_hilbertCompletion_equiv {W : Type*} [NormedAddCommGroup W]
     [InnerProductSpace 𝕜 W] [CompleteSpace W] {σ : ContRepresentation 𝕜 G W}
     (hB : IsInvariantSesqForm ρ B) (J : V →ₗ[𝕜] W) (hJ : DenseRange J)
