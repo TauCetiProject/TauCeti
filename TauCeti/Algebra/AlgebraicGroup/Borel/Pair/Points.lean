@@ -46,14 +46,6 @@ abbrev borelSubgroupContinuousMulEquiv :
     P.borelSubgroup A ≃ₜ* WithConv (CommHopfAlgCat.quotient H.obj P.borel →ₐ[k] A) :=
   (PointTopology.quotientPointsSubgroupContinuousMulEquiv A H.obj P.borel).symm
 
-/-- The intrinsic Borel point has the given ambient point as its image. -/
-@[simp]
-theorem quotientPointsHom_borelSubgroupContinuousMulEquiv (b : P.borelSubgroup A) :
-    quotientPointsHom H.obj P.borel (CommAlgCat.of k A)
-      (P.borelSubgroupContinuousMulEquiv A b) = b.val := by
-  rw [← PointTopology.coe_quotientPointsSubgroupContinuousMulEquiv_apply]
-  exact congrArg Subtype.val ((P.borelSubgroupContinuousMulEquiv A).symm_apply_apply b)
-
 end BorelPair
 
 end TauCeti

@@ -90,7 +90,8 @@ theorem mem_borelLevel {b : WithConv (H.obj.quotient D.pair.borel →ₐ[k] k)} 
 @[simp↓]
 theorem borelSubgroupContinuousMulEquiv_mem_borelLevel_iff (b : D.pair.borelSubgroup k) :
     D.pair.borelSubgroupContinuousMulEquiv k b ∈ D.borelLevel ↔ b.val ∈ D.model.integralPoints := by
-  rw [mem_borelLevel, BorelPair.quotientPointsHom_borelSubgroupContinuousMulEquiv]
+  rw [mem_borelLevel, BorelPair.borelSubgroupContinuousMulEquiv,
+    PointTopology.quotientPointsHom_quotientPointsSubgroupContinuousMulEquiv_symm]
 
 /-- The intersection of the Borel with the level is compact in the Borel's own topology. -/
 theorem isCompact_borelLevel :

@@ -79,6 +79,16 @@ theorem coe_quotientPointsSubgroupContinuousMulEquiv_apply
       quotientPointsHom H I (CommAlgCat.of R A) x :=
   congrArg Subtype.val (ContinuousMonoidHom.equivRangeOfIsEmbedding_apply _ _ x)
 
+/-- A point of the subgroup, viewed as a quotient point and then included in the
+ambient group, recovers its underlying point. -/
+@[simp]
+theorem quotientPointsHom_quotientPointsSubgroupContinuousMulEquiv_symm
+    (g : quotientPointsSubgroup H I (CommAlgCat.of R A)) :
+    quotientPointsHom H I (CommAlgCat.of R A)
+      ((quotientPointsSubgroupContinuousMulEquiv A H I).symm g) = g.val := by
+  rw [← coe_quotientPointsSubgroupContinuousMulEquiv_apply]
+  exact congrArg Subtype.val ((quotientPointsSubgroupContinuousMulEquiv A H I).apply_symm_apply g)
+
 -- Index the coercion by the continuous equivalence, as for the evaluation rule above.
 /-- Forgetting the topology recovers the component of the algebraic isomorphism. -/
 @[simp]
