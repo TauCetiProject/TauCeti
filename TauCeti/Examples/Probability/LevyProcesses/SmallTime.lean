@@ -26,8 +26,9 @@ Lévy–Khintchine theory.
   `E f(X t) = ∑ e^{-t r} (t r)^k / k! f(k)`
   (`TauCeti.IsLevyProcessInLaw.integral_eval_eq_tsum_of_poisson`). The term `k = 1` is
   `e^{-t r} t r f(1)`, and the terms `k ≥ 2` together are at most `‖f‖ (t r)² / 2`, so dividing
-  by `t` and letting `t ↓ 0` gives `r f(1)` again (`TauCeti.Probability.tendsto_tsum_poisson_div`).
-  For `f(k) = k / (1 + k)`, the limit is `r / 2`.
+  by `t` and letting `t ↓ 0` gives `r f(1)` again
+  (`TauCeti.Probability.tendsto_inv_smul_tsum_poisson`). For `f(k) = k / (1 + k)`, the limit
+  is `r / 2`.
 * **The hypothesis that `f` vanishes near `0` cannot be dropped.** For `f ≡ 1`,
   `t⁻¹ E f(X t) = t⁻¹ → ∞`. For the Poisson process, `∫ 1 d(r δ₁) = r` would be a finite value,
   yet the limit is infinite.
@@ -122,7 +123,7 @@ example (hX : IsLevyProcessInLaw X P) {r : ℝ≥0}
       rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
       exact div_one_add_le_one (Nat.cast_nonneg k)
     simpa [one_add_one_eq_two, div_eq_mul_inv, mul_comm] using
-      Probability.tendsto_tsum_poisson_div hg (by simp) r
+      Probability.tendsto_inv_smul_tsum_poisson hg (by simp) r
   · simp [integral_smul_nnreal_measure, NNReal.smul_def, hf1, div_eq_mul_inv]
 
 /-! ### The hypothesis that `f` vanishes near `0` -/

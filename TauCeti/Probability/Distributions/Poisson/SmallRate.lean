@@ -120,7 +120,7 @@ theorem norm_tsum_poisson_sub_le {E : Type*} [NormedAddCommGroup E] [NormedSpace
 
 /-- **Small-mean Poisson averages, the limit.** For a bounded `g : ℕ → E` with `g 0 = 0`,
 `t⁻¹ ∑ e^{-t r} (t r)^k / k! g(k) → r g(1)` as `t ↓ 0`. -/
-theorem tendsto_tsum_poisson_div {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem tendsto_inv_smul_tsum_poisson {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {g : ℕ → E} {M : ℝ} (hg : ∀ k, ‖g k‖ ≤ M) (hg0 : g 0 = 0) (r : ℝ≥0) :
     Tendsto (fun t : ℝ≥0 ↦
         (t : ℝ)⁻¹ • ∑' k : ℕ, (Real.exp (-(t * r)) * (t * r) ^ k / k !) • g k)
