@@ -18,7 +18,7 @@ import Mathlib.Topology.Separation.Connected
 Let `(H x)_{x ∈ X}` be a family of subgroups of a topological group `G`, indexed by a topological
 space `X`. The subspace `{(g, x) | g ∈ H x}` of `G × X`, projected to `X`, is a bundle of groups
 whose fibre over `x` is `H x` (`TauCeti.GroupBundle.ofSubgroups`,
-`TauCeti.GroupBundle.ofSubgroupsFibreEquiv`).
+`TauCeti.GroupBundle.ofSubgroupsFiberEquiv`).
 
 Following Neukirch–Schmidt–Wingberg, the family is **continuous** when its members are closed
 and, for every open subgroup `U` of `G`, the set of `x` with `H x ≤ U` is open
@@ -36,7 +36,7 @@ Constant families of closed subgroups are continuous, and so is the family of pr
 
 * `TauCeti.IsContinuousSubgroupFamily`: a continuous family of closed subgroups.
 * `TauCeti.GroupBundle.ofSubgroups`: the bundle of groups of a family of subgroups.
-* `TauCeti.GroupBundle.ofSubgroupsFibreEquiv`: its fibre over `x` is `H x`, as topological
+* `TauCeti.GroupBundle.ofSubgroupsFiberEquiv`: its fibre over `x` is `H x`, as topological
   groups.
 
 ## Main results
@@ -95,12 +95,12 @@ theorem isContinuousSubgroupFamily_topologicalClosure_zpowers [IsTopologicalGrou
 
 /-- **A continuous family of closed subgroups has a closed total space** (Neukirch–Schmidt–Wingberg,
 Lemma (4.3.3)). If `(H x)` is a continuous family of subgroups of a profinite group `G`, then
-`{(g, x) | g ∈ H x}` is closed in `G × X`: a point `(g, x)` with `g ∉ H x` has the neighbourhood
-`Uᶜ × {y | H y ≤ U}` outside the total space, for an open subgroup `U` containing `H x` but not
-`g`. -/
+`{(g, x) | g ∈ H x}` is closed in `G × X`. -/
 theorem IsContinuousSubgroupFamily.isClosed_setOf_mem [IsTopologicalGroup G] [CompactSpace G]
     [TotallyDisconnectedSpace G] {H : X → Subgroup G} (hH : IsContinuousSubgroupFamily H) :
     IsClosed {p : G × X | p.fst ∈ H p.snd} := by
+  -- A point `(g, x)` with `g ∉ H x` has the neighbourhood `Uᶜ × {y | H y ≤ U}` outside the
+  -- total space, for an open subgroup `U` containing `H x` but not `g`.
   refine isOpen_compl_iff.mp (isOpen_iff_forall_mem_open.mpr fun p hp ↦ ?_)
   -- An open subgroup `U` containing `H p.snd` but not `p.fst`.
   obtain ⟨U, hHU, hUg⟩ := (H p.snd).exists_openSubgroup_le_subset_of_isClosed
@@ -110,13 +110,14 @@ theorem IsContinuousSubgroupFamily.isClosed_setOf_mem [IsTopologicalGroup G] [Co
   refine ⟨(U : Set G)ᶜ ×ˢ {y | H y ≤ U}, fun q ⟨hqU, hqH⟩ hq ↦ hqU (hqH hq),
     U.isClosed.isOpen_compl.prod (hH.isOpen_setOf_le U), fun hpU ↦ hUg hpU rfl, hHU⟩
 
-/-- **A family of subgroups with closed total space is continuous**, in a compact group `G`. The
-set of `x` with `H x ⊈ U` is the projection to `X` of the closed set of points `(g, x)` of the
-total space with `g ∉ U`, which is closed because `G` is compact. -/
+/-- **A family of subgroups with closed total space is continuous**, in a compact group `G`: if
+`{(g, x) | g ∈ H x}` is closed in `G × X`, then `(H x)` is a continuous family. -/
 theorem IsContinuousSubgroupFamily.of_isClosed [CompactSpace G] {H : X → Subgroup G}
     (hH : IsClosed {p : G × X | p.fst ∈ H p.snd}) : IsContinuousSubgroupFamily H where
   isClosed x := hH.preimage (continuous_id.prodMk continuous_const)
   isOpen_setOf_le U := by
+    -- The set of `x` with `H x ⊈ U` is the projection to `X` of the closed set of points
+    -- `(g, x)` of the total space with `g ∉ U`, which is closed because `G` is compact.
     have h : {x | H x ≤ U.toSubgroup}ᶜ =
         Prod.snd '' ({p : G × X | p.fst ∈ H p.snd} ∩ Prod.fst ⁻¹' (U : Set G)ᶜ) := by
       ext x
@@ -149,7 +150,7 @@ namespace GroupBundle
 variable (H : X → Subgroup G)
 
 /-- The points of `{(g, x) | g ∈ H x}` over `x` correspond to the elements of `H x`. -/
-private def ofSubgroupsFibreEquivAux (x : X) :
+private def ofSubgroupsFiberEquivAux (x : X) :
     {p : {p : G × X // p.fst ∈ H p.snd} // p.val.snd = x} ≃ H x where
   toFun a := ⟨a.val.val.fst,
     a.property.subst (motive := fun y ↦ a.val.val.fst ∈ H y) a.val.property⟩
@@ -163,7 +164,7 @@ variable [IsTopologicalGroup G]
 
 /-- **The bundle of groups of a family of subgroups.** For a family `(H x)_{x ∈ X}` of subgroups of
 a topological group `G`, the subspace `{(g, x) | g ∈ H x}` of `G × X`, projected to `X`, with the
-group structure of `H x` on the fibre over `x` (`TauCeti.GroupBundle.ofSubgroupsFibreEquiv`).
+group structure of `H x` on the fibre over `x` (`TauCeti.GroupBundle.ofSubgroupsFiberEquiv`).
 
 For a continuous family of subgroups of a profinite group over a profinite base, the total space
 is profinite (`TauCeti.IsContinuousSubgroupFamily.compactSpace`), so this is a bundle of profinite
@@ -171,9 +172,9 @@ groups (Neukirch–Schmidt–Wingberg, Lemma (4.3.3)). -/
 def ofSubgroups : GroupBundle X {p : G × X // p.fst ∈ H p.snd} where
   proj p := p.val.snd
   continuous_proj := continuous_snd.comp continuous_subtypeVal
-  group x := (ofSubgroupsFibreEquivAux H x).group
+  group x := (ofSubgroupsFiberEquivAux H x).group
   -- The group structure of each fibre is transported from `H x` along
-  -- `ofSubgroupsFibreEquivAux`, so the unit, products and inverses of points of a fibre are
+  -- `ofSubgroupsFiberEquivAux`, so the unit, products and inverses of points of a fibre are
   -- computed in `G` by definition.
   continuous_one := (continuous_const.prodMk continuous_id).subtype_mk fun x ↦ (H x).one_mem
   continuous_mul := by
@@ -191,23 +192,49 @@ theorem ofSubgroups_proj (p : {p : G × X // p.fst ∈ H p.snd}) :
     (ofSubgroups H).proj p = p.val.snd :=
   (rfl)
 
+/-- A point of the fibre of `ofSubgroups H` over `x` has second coordinate `x`. -/
+@[simp]
+theorem coe_snd_ofSubgroups {x : X} (a : (ofSubgroups H).Fiber x) :
+    (a : {p : G × X // p.fst ∈ H p.snd}).val.snd = x :=
+  a.property
+
+/-- The unit of the fibre of `ofSubgroups H` over `x` is the point `(1, x)`. -/
+@[simp]
+theorem coe_one_ofSubgroups (x : X) :
+    ((1 : (ofSubgroups H).Fiber x) : {p : G × X // p.fst ∈ H p.snd}) = ⟨(1, x), (H x).one_mem⟩ :=
+  (rfl)
+
+/-- Products in the fibres of `ofSubgroups H` are computed in `G`. -/
+@[simp]
+theorem coe_mul_ofSubgroups {x : X} (a b : (ofSubgroups H).Fiber x) :
+    ((a * b : (ofSubgroups H).Fiber x) : {p : G × X // p.fst ∈ H p.snd}).val.fst =
+      a.val.val.fst * b.val.val.fst :=
+  (rfl)
+
+/-- Inverses in the fibres of `ofSubgroups H` are computed in `G`. -/
+@[simp]
+theorem coe_inv_ofSubgroups {x : X} (a : (ofSubgroups H).Fiber x) :
+    ((a⁻¹ : (ofSubgroups H).Fiber x) : {p : G × X // p.fst ∈ H p.snd}).val.fst =
+      a.val.val.fst⁻¹ :=
+  (rfl)
+
 /-- **The fibre of the bundle of a family of subgroups over `x` is `H x`**, as topological groups:
 a point `(g, x)` of the fibre corresponds to `g`. -/
-def ofSubgroupsFibreEquiv (x : X) : (ofSubgroups H).Fibre x ≃ₜ* H x where
-  toMulEquiv := (ofSubgroupsFibreEquivAux H x).mulEquiv
+def ofSubgroupsFiberEquiv (x : X) : (ofSubgroups H).Fiber x ≃ₜ* H x where
+  toMulEquiv := (ofSubgroupsFiberEquivAux H x).mulEquiv
   continuous_toFun := (continuous_fst.comp (continuous_subtypeVal.comp
     continuous_subtypeVal)).subtype_mk _
   continuous_invFun := (((continuous_subtypeVal.prodMk continuous_const).subtype_mk
     fun h ↦ h.property).subtype_mk) fun _ ↦ rfl
 
 @[simp]
-theorem coe_ofSubgroupsFibreEquiv_apply {x : X} (a : (ofSubgroups H).Fibre x) :
-    (ofSubgroupsFibreEquiv H x a : G) = (a : {p : G × X // p.fst ∈ H p.snd}).val.fst :=
+theorem coe_ofSubgroupsFiberEquiv_apply {x : X} (a : (ofSubgroups H).Fiber x) :
+    (ofSubgroupsFiberEquiv H x a : G) = (a : {p : G × X // p.fst ∈ H p.snd}).val.fst :=
   (rfl)
 
 @[simp]
-theorem coe_ofSubgroupsFibreEquiv_symm_apply {x : X} (h : H x) :
-    ((ofSubgroupsFibreEquiv H x).symm h : {p : G × X // p.fst ∈ H p.snd}) =
+theorem coe_ofSubgroupsFiberEquiv_symm_apply {x : X} (h : H x) :
+    ((ofSubgroupsFiberEquiv H x).symm h : {p : G × X // p.fst ∈ H p.snd}) =
       ⟨(h, x), h.property⟩ :=
   (rfl)
 

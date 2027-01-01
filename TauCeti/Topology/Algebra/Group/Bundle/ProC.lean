@@ -51,9 +51,9 @@ variable (C : FiniteGroupClass.{w}) {X : Type u} {E : Type v} [TopologicalSpace 
 /-- A bundle of groups is a **bundle of pro-`C` groups** when each of its fibres is a pro-`C`
 group (Neukirch–Schmidt–Wingberg, Definition (4.3.1)). -/
 protected def IsProC (B : GroupBundle X E) : Prop :=
-  ∀ x, TauCeti.IsProC C (B.Fibre x)
+  ∀ x, TauCeti.IsProC C (B.Fiber x)
 
-theorem isProC_iff {B : GroupBundle X E} : B.IsProC C ↔ ∀ x, TauCeti.IsProC C (B.Fibre x) :=
+theorem isProC_iff {B : GroupBundle X E} : B.IsProC C ↔ ∀ x, TauCeti.IsProC C (B.Fiber x) :=
   Iff.rfl
 
 variable {G : Type x} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] (H : X → Subgroup G)
@@ -61,7 +61,7 @@ variable {G : Type x} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] (H :
 /-- The bundle of a family of subgroups is a bundle of pro-`C` groups exactly when each member of
 the family is pro-`C`. -/
 theorem isProC_ofSubgroups_iff : (ofSubgroups H).IsProC C ↔ ∀ x, TauCeti.IsProC C (H x) :=
-  forall_congr' fun x ↦ isProC_congr (ofSubgroupsFibreEquiv H x)
+  forall_congr' fun x ↦ isProC_congr (ofSubgroupsFiberEquiv H x)
 
 /-- **The bundle of a family of subgroups of a profinite pro-`C` group is a bundle of pro-`C`
 groups.** Combined with `TauCeti.IsContinuousSubgroupFamily.compactSpace`, a continuous family of

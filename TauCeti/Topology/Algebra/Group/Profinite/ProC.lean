@@ -457,11 +457,11 @@ section Subgroup
 
 variable [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
 
-/-- **A subgroup of a profinite pro-`C` group is pro-`C`**, in the subspace topology. An open
-normal subgroup `V` of `K` contains the trace on `K` of an open normal subgroup `N` of `G`, and
-`K ⧸ V` is a quotient of `K ⧸ (N ∩ K)`, which embeds in `G ⧸ N`. No closedness of `K` is
-needed. -/
+/-- **A subgroup of a profinite pro-`C` group is pro-`C`**, in the subspace topology; `K` need
+not be closed. -/
 theorem IsProC.subgroup (hG : IsProC C G) (K : Subgroup G) : IsProC C K := fun V ↦ by
+  -- An open normal subgroup `V` of `K` contains the trace on `K` of an open normal subgroup `N`
+  -- of `G`, and `K ⧸ V` is a quotient of `K ⧸ (N ∩ K)`, which embeds in `G ⧸ N`.
   obtain ⟨N, hN⟩ := K.exists_openNormalSubgroup_comap_le V.toOpenSubgroup
   exact ((isProC_iff.mp hG N).quotient_comap K.subtype).of_surjective
     (QuotientGroup.map _ _ (MonoidHom.id K) hN)
