@@ -259,17 +259,13 @@ private theorem notMem_coinvariantsKer [CharZero k] [ρ.IsSmooth]
     (AddSubgroup.toSubgroup L₂).subgroupOf (AddSubgroup.toSubgroup L))
   -- `w` is fixed by `τ(L^⊥)` and lies in the span of the `τ(y) ξ - ξ` with `y ∈ L₂^⊥`, so its
   -- relative norm over `L₂^⊥ / L^⊥` vanishes.
+  have hC := AddSubgroup.isCompact_toSubgroup_iff.2 hL₂.isCompact_characterAnnihilator
   have : CompactSpace (AddSubgroup.toSubgroup (L₂.characterAnnihilator ψ B)) :=
-    isCompact_iff_compactSpace.1 <|
-      AddSubgroup.isCompact_toSubgroup_iff.2 hL₂.isCompact_characterAnnihilator
-  have hrel := relNorm_apply_eq_zero_of_mem_coinvariantsKer
-    ((ρ.comp B.heisenbergModulationHom).comp
-      (AddSubgroup.toSubgroup (L₂.characterAnnihilator ψ B)).subtype)
-    (hasUnitProOrder_of_algebra k)
-    ((AddSubgroup.isOpen_toSubgroup_iff.2 hL.isOpen_characterAnnihilator).preimage
-      continuous_subtypeVal)
-    (fun _ hh ↦ mem_stabilizer.2 <|
-      hwM _ ((Multiplicative.mem_toSubgroup _ _).1 (Subgroup.mem_subgroupOf.1 hh))) hw₂
+    isCompact_iff_compactSpace.1 hC
+  have hrel := relNorm_comp_subtype_apply_eq_zero_of_mem_coinvariantsKer
+    (ρ.comp B.heisenbergModulationHom)
+    (U := AddSubgroup.toSubgroup (L.characterAnnihilator ψ B)) hC (hasUnitProOrder_of_algebra k)
+    (fun _ hy ↦ mem_stabilizer.2 <| hwM _ ((Multiplicative.mem_toSubgroup _ _).1 hy)) hw₂
   have key := sum_inv_relNorm_apply (σ := ρ.comp B.heisenbergModulationHom)
     (τ := ρ.comp B.heisenbergPositionHom) (c := fun y ↦ (-B).pairingChar ψ y.toAdd)
     (KP := AddSubgroup.toSubgroup (L₂.characterAnnihilator ψ B))

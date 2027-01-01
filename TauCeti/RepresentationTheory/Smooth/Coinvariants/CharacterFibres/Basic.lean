@@ -272,26 +272,20 @@ omit [IsTopologicalAddGroup Y] in
 /-- If a vector `v` fixed by `U` dies in the twisted coinvariants of `C` at a point `y` of `U^⊥`,
 then its average over `C / U` against the character of `y` vanishes. -/
 private theorem sum_inv_smul_apply_out_eq_zero (hL : L.HasCharacterReflexiveSubgroups ψ)
-    {C U : AddSubgroup X} (hC : C.IsCharacterReflexive ψ L) (hU : U.IsCharacterReflexive ψ L)
+    {C U : AddSubgroup X} (hC : C.IsCharacterReflexive ψ L)
     (hCA : HasUnitProOrder A C.toSubgroup)
     [Fintype (C.toSubgroup ⧸ U.toSubgroup.subgroupOf C.toSubgroup)] {v : V}
     (hUv : ∀ x ∈ U, τ (ofAdd x) v = v) {y : Y} (hy : y ∈ U.characterAnnihilator ψ L)
     (hv : v ∈ Coinvariants.ker ((charTwist (L.pairingChar ψ y)⁻¹ τ).comp C.toSubgroup.subtype)) :
     ∑ a : C.toSubgroup ⧸ U.toSubgroup.subgroupOf C.toSubgroup,
       (((ψ (L (a.out : Multiplicative X).toAdd y))⁻¹ : Aˣ) : A) • τ a.out v = 0 := by
-  have : CompactSpace C.toSubgroup := isCompact_iff_compactSpace.1 <|
-    AddSubgroup.isCompact_toSubgroup_iff.2 hC.isCompact
   have := (hL.isSmoothCharacter_pairingChar y).inv.isSmooth_charTwist τ
-  have : IsSmooth ((charTwist (L.pairingChar ψ y)⁻¹ τ).comp C.toSubgroup.subtype) :=
-    IsSmooth.comp continuous_subtypeVal
-  have h := relNorm_apply_eq_zero_of_mem_coinvariantsKer
-    ((charTwist (L.pairingChar ψ y)⁻¹ τ).comp C.toSubgroup.subtype)
-    hCA (H := U.toSubgroup.subgroupOf C.toSubgroup)
-    ((AddSubgroup.isOpen_toSubgroup_iff.2 hU.isOpen).preimage continuous_subtypeVal)
+  have h := relNorm_comp_subtype_apply_eq_zero_of_mem_coinvariantsKer
+    (charTwist (L.pairingChar ψ y)⁻¹ τ) (U := U.toSubgroup)
+    (AddSubgroup.isCompact_toSubgroup_iff.2 hC.isCompact) hCA
     (fun x hx ↦ mem_stabilizer.2 ?_) hv
   · simpa [relNorm_apply] using h
-  · have hx' : (x : Multiplicative X).toAdd ∈ U := by
-      rwa [Subgroup.mem_subgroupOf, Multiplicative.mem_toSubgroup] at hx
+  · have hx' := (Multiplicative.mem_toSubgroup _ _).1 hx
     have h1 := AddSubgroup.mem_characterAnnihilator.1 hy _ hx'
     have h2 := hUv _ hx'
     rw [ofAdd_toAdd] at h2
@@ -339,7 +333,7 @@ theorem eq_zero_of_forall_mem_coinvariantsKer_charTwist_inv {v : V}
     obtain ⟨x, hx, hxy⟩ := hy
     exact ⟨x, hxy, fun _ h ↦ AddSubgroup.mem_characterAnnihilator.1 h x hx⟩
   · have hb := (Multiplicative.mem_toSubgroup _ _).1 b.out.property
-    simpa using sum_inv_smul_apply_out_eq_zero hL hC hU (hL.hasUnitProOrder hψ hC.isCompact) hUv hb
+    simpa using sum_inv_smul_apply_out_eq_zero hL hC (hL.hasUnitProOrder hψ hC.isCompact) hUv hb
       (hCv _ hb)
 
 include hL hψ in

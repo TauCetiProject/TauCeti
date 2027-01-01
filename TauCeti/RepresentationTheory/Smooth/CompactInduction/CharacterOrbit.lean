@@ -380,8 +380,9 @@ theorem compactInductionInclusion_injective :
 of `Y`, then the image of `c-Ind_H^G V_{N,θ}` in `V` is the kernel of `V → V_N`. -/
 theorem exact_compactInductionInclusion_toCoinvariantsMkQ :
     Exact (h.compactInductionInclusion ρ hL hq) (ρ.toCoinvariantsMkQ N) := by
-  have hcomp : ⇑(h.compactInductionInclusion ρ hL hq) = (Coinvariants.ker (ρ.comp N.subtype)).subtype
-      ∘ₗ (h.coinvariantsKerEquivCompactInduction ρ hL hq).symm.toLinearEquiv.toLinearMap :=
+  have hcomp : ⇑(h.compactInductionInclusion ρ hL hq) =
+      (Coinvariants.ker (ρ.comp N.subtype)).subtype ∘ₗ
+        (h.coinvariantsKerEquivCompactInduction ρ hL hq).symm.toLinearEquiv.toLinearMap :=
     funext fun f ↦ by simp [compactInductionInclusion]
   rw [hcomp]
   -- The quotient map to the coinvariants is `Submodule.mkQ` of its kernel by definition.
