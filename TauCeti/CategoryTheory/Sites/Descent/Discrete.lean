@@ -215,6 +215,15 @@ lemma ofPresheaf.objEquiv_ofPresheafMap_app_toFunctor_obj {Q : Cᵒᵖ ⥤ Type 
     objEquiv X (((ofPresheafMap α).app (.mk X)).toFunctor.obj M) = α.app X (objEquiv X M) :=
   (rfl)
 
+/-- The strong transformation induced by `α` sends the object of the section `x` to that of
+`α.app X x`. -/
+@[simp]
+lemma ofPresheafMap_app_toFunctor_obj_objEquiv_symm {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q) {X : Cᵒᵖ}
+    (x : P.obj X) :
+    ((ofPresheafMap.{w'} α).app (.mk X)).toFunctor.obj ((objEquiv X).symm x) =
+      (objEquiv X).symm (α.app X x) :=
+  (rfl)
+
 /-- The components of the strong transformation induced by a morphism of presheaves are
 faithful, since the fibres are discrete. -/
 instance faithful_ofPresheafMap_app {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q) (X : LocallyDiscrete Cᵒᵖ) :

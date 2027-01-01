@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.Topology.Algebra.Group.TopologicalAbelianization
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
@@ -39,10 +40,6 @@ with an abelian profinite group given by its universal property.
 
 ## Main results
 
-* `TopologicalAbelianization.topologicalClosure_commutator_le_ker_of_isClosed`,
-  `TopologicalAbelianization.topologicalClosure_commutator_le_ker`: the closure of the
-  commutator subgroup lies in the kernel of every homomorphism to a commutative group with closed
-  kernel (in particular, every continuous homomorphism to a commutative `T1` group).
 * `TopologicalAbelianization.liftOfIsClosedKer_mk`,
   `TopologicalAbelianization.isOpen_ker_liftOfIsClosedKer`: evaluation and openness
   of the kernel of `liftOfIsClosedKer`.
@@ -69,19 +66,12 @@ section LiftOfIsClosedKer
 
 variable {A : Type*} [CommGroup A]
 
-/-- The closure of the commutator subgroup lies in the kernel of every homomorphism to a
-commutative group whose kernel is closed. -/
-theorem topologicalClosure_commutator_le_ker_of_isClosed (χ : G →* A)
-    (hχ : IsClosed (χ.ker : Set G)) :
-    (commutator G).topologicalClosure ≤ χ.ker :=
-  (commutator G).topologicalClosure_minimal (Group.Abelianization.commutator_le_ker χ) hχ
-
 /-- A homomorphism `χ : G →* A` into a commutative group with closed kernel factors through
 `TopologicalAbelianization G`. -/
 def liftOfIsClosedKer (χ : G →* A) (hχ : IsClosed (χ.ker : Set G)) :
     TopologicalAbelianization G →* A :=
   QuotientGroup.lift (commutator G).topologicalClosure χ
-    (topologicalClosure_commutator_le_ker_of_isClosed χ hχ)
+    (χ.topologicalClosure_commutator_le_ker_of_isClosed hχ)
 
 /-- On the class of `g : G`, `liftOfIsClosedKer χ hχ` evaluates to `χ g`. -/
 @[simp]
@@ -120,20 +110,13 @@ section Lift
 
 variable {A : Type*} [CommGroup A] [TopologicalSpace A] [T1Space A]
 
-/-- The closure of the commutator subgroup lies in the kernel of every continuous homomorphism to
-a commutative `T1` group: the kernel is closed and contains all commutators. -/
-theorem topologicalClosure_commutator_le_ker (f : G →ₜ* A) :
-    (commutator G).topologicalClosure ≤ (f : G →* A).ker :=
-  topologicalClosure_commutator_le_ker_of_isClosed f.toMonoidHom
-    (isClosed_singleton.preimage f.continuous)
-
 /-- **The universal property of the topological abelianization.** Continuous homomorphisms from
 `G` to a commutative `T1` group correspond to continuous homomorphisms out of
 `TopologicalAbelianization G`: `lift f` factors `f` through the quotient, and the inverse
 composes with the quotient projection. -/
 noncomputable def lift : (G →ₜ* A) ≃ (TopologicalAbelianization G →ₜ* A) :=
   ((Subgroup.quotientContinuousMonoidHomEquiv (commutator G).topologicalClosure).trans
-    (Equiv.subtypeUnivEquiv topologicalClosure_commutator_le_ker)).symm
+    (Equiv.subtypeUnivEquiv ContinuousMonoidHom.topologicalClosure_commutator_le_ker)).symm
 
 /-- The lift of `f` evaluates as `f` on the class of an element. -/
 @[simp]
@@ -192,7 +175,7 @@ noncomputable def equivOfIsQuotientMap (f : G →ₜ* A) (hf : Topology.IsQuotie
     (hker : (f : G →* A).ker ≤ (commutator G).topologicalClosure) :
     TopologicalAbelianization G ≃ₜ* A :=
   (Subgroup.quotientContinuousMulEquivOfEq
-      ((topologicalClosure_commutator_le_ker f).antisymm hker)).trans
+      (f.topologicalClosure_commutator_le_ker.antisymm hker)).trans
     (ContinuousMulEquiv.quotientKerEquivOfSurjective (f : G →* A) hf.isStrictMap hf.surjective)
 
 /-- The isomorphism `equivOfIsQuotientMap f` sends the class of `x` to `f x`. -/
