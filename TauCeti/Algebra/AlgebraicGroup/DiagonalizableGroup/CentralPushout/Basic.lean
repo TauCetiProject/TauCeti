@@ -223,11 +223,8 @@ instance : Module.Flat R (centralPushout hε hp) :=
 @[simp]
 theorem antidiagonal_comp_ι : (antidiagonal ε p).comp (ι hε hp) =
     (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp
-      (Bialgebra.counitBialgHom R (centralPushout hε hp)) := by
-  ext1 q
-  have hq := map_eq_counit_smul_single_of_mem_weightSpace (antidiagonal ε p).toCoalgHom
-    ((mem_range_ι_iff hε hp).mp ⟨q, rfl⟩)
-  simpa [Algebra.algebraMap_eq_smul_one, MonoidAlgebra.one_def] using hq
+      (Bialgebra.counitBialgHom R (centralPushout hε hp)) :=
+  comp_eq_unitBialgHom_comp_counitBialgHom_iff.mpr fun q ↦ (mem_range_ι_iff hε hp).mp ⟨q, rfl⟩
 
 variable {B : Type*} [Semiring B] [Bialgebra R B]
 
@@ -237,11 +234,8 @@ noncomputable def lift (f : B →ₐc[R] H ⊗[R] MonoidAlgebra R Y)
     (hf : (antidiagonal ε p).comp f =
       (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R B)) :
     B →ₐc[R] centralPushout hε hp :=
-  f.codRestrictOfInjective (ι hε hp) (ι_injective hε hp) fun b ↦ (mem_range_ι_iff hε hp).mpr <|
-    coalgHom_apply_mem_weightSpace f.toCoalgHom (by rw [← BialgHom.comp_toCoalgHom, hf]) <| by
-      classical
-      rw [weightSpace_unitBialgHom_comp_counitBialgHom, ite_eq_left rfl]
-      exact Submodule.mem_top
+  f.codRestrictOfInjective (ι hε hp) (ι_injective hε hp) fun b ↦
+    (mem_range_ι_iff hε hp).mpr (comp_eq_unitBialgHom_comp_counitBialgHom_iff.mp hf b)
 
 @[simp]
 theorem ι_lift (f : B →ₐc[R] H ⊗[R] MonoidAlgebra R Y)

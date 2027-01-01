@@ -165,8 +165,15 @@ theorem weightFunctorπ_app_weightFunctorι_app (V : FGComoduleCat.{u, v, w} R C
       (centralWeightProj π hπ x).app V :=
   CatCenter.imageπ_imageι _ V
 
+/-- The composite `V_x → V → V_x` is the identity, on elements. -/
+@[simp]
+theorem weightFunctorι_app_weightFunctorπ_app_apply (v : (weightFunctor π hπ x).obj V) :
+    (weightFunctorπ π hπ x).app V ((weightFunctorι π hπ x).app V v) = v :=
+  ConcreteCategory.congr_hom (weightFunctorι_app_weightFunctorπ_app V) v
+
 /-- The composite `V → V_x → V` is the action of the coefficient at `x`. -/
-theorem weightFunctorι_app_weightFunctorπ_app_apply (v : V) :
+@[simp]
+theorem weightFunctorπ_app_weightFunctorι_app_apply (v : V) :
     (weightFunctorι π hπ x).app V ((weightFunctorπ π hπ x).app V v) =
       Comodule.convolutionAction (π.convPrecomp (.toConv (Comodule.monoidCoeff R X x))) v :=
   (ConcreteCategory.congr_hom (weightFunctorπ_app_weightFunctorι_app V) v).trans
@@ -174,20 +181,18 @@ theorem weightFunctorι_app_weightFunctorπ_app_apply (v : V) :
 
 /-- The inclusion `V_x → V` is injective. -/
 theorem weightFunctorι_app_injective : Function.Injective ((weightFunctorι π hπ x).app V) :=
-  Function.LeftInverse.injective (g := (weightFunctorπ π hπ x).app V) fun v ↦
-    ConcreteCategory.congr_hom (weightFunctorι_app_weightFunctorπ_app V) v
+  Function.LeftInverse.injective weightFunctorι_app_weightFunctorπ_app_apply
 
 /-- The image of `V_x → V` is the weight space of `x`. -/
 @[simp]
 theorem range_weightFunctorι_app :
-    (Set.range ((weightFunctorι π hπ x).app V) : Set V) = weightSpace V π x := by
+    @Set.range V ((weightFunctor π hπ x).obj V) ((weightFunctorι π hπ x).app V) =
+      weightSpace V π x := by
   refine Set.Subset.antisymm ?_ fun v hv ↦
-    ⟨_, (weightFunctorι_app_weightFunctorπ_app_apply v).trans
+    ⟨_, (weightFunctorπ_app_weightFunctorι_app_apply v).trans
       (convolutionAction_convPrecomp_monoidCoeff_of_mem hv)⟩
   rintro _ ⟨v, rfl⟩
-  have hv : (weightFunctorπ π hπ x).app V ((weightFunctorι π hπ x).app V v) = v :=
-    ConcreteCategory.congr_hom (weightFunctorι_app_weightFunctorπ_app V) v
-  rw [← hv, weightFunctorι_app_weightFunctorπ_app_apply]
+  rw [← weightFunctorι_app_weightFunctorπ_app_apply v, weightFunctorπ_app_weightFunctorι_app_apply]
   exact convolutionAction_convPrecomp_monoidCoeff_mem_weightSpace π x _
 
 /-- The values of the functor of weight `x` are homogeneous of weight `x`. -/
@@ -222,48 +227,23 @@ theorem matrixCoefficientSubmodule_weightFunctor_obj_le (V : FGComoduleCat.{u, v
     .mk' ⟨_, weightFunctorι_app_weightFunctorπ_app V⟩
   matrixCoefficientSubmodule_le_of_epi ((weightFunctorπ π hπ x).app V)
 
+/-- The functor `V ↦ V_x` is a retract of the identity functor. -/
+private noncomputable def weightFunctorRetract :
+    Retract (weightFunctor.{u, v, w} π hπ x) (𝟭 _) where
+  i := weightFunctorι π hπ x
+  r := weightFunctorπ π hπ x
+  retract := NatTrans.ext (funext weightFunctorι_app_weightFunctorπ_app)
+
 /-- The functor `V ↦ V_x` preserves exact sequences. -/
 theorem exact_weightFunctor_map {f : V ⟶ W} {g : W ⟶ Z} (h : Function.Exact f g) :
-    Function.Exact ((weightFunctor π hπ x).map f) ((weightFunctor π hπ x).map g) := by
-  have hι {V W : FGComoduleCat.{u, v, w} R C} (f : V ⟶ W) (v : (weightFunctor π hπ x).obj V) :
-      (weightFunctorι π hπ x).app W ((weightFunctor π hπ x).map f v) =
-        f ((weightFunctorι π hπ x).app V v) :=
-    ConcreteCategory.congr_hom ((weightFunctorι π hπ x).naturality f) v
-  refine fun w ↦ ⟨fun hw ↦ ?_, ?_⟩
-  · obtain ⟨v, hv⟩ := (h _).mp ((hι g w).symm.trans ((congrArg _ hw).trans (map_zero _)))
-    refine ⟨(weightFunctorπ π hπ x).app V v, ?_⟩
-    refine (ConcreteCategory.congr_hom ((weightFunctorπ π hπ x).naturality f) v).symm.trans ?_
-    exact (congrArg ((weightFunctorπ π hπ x).app W) hv).trans
-      (ConcreteCategory.congr_hom (weightFunctorι_app_weightFunctorπ_app W) w)
-  · rintro ⟨v, rfl⟩
-    refine weightFunctorι_app_injective ?_
-    rw [hι, hι]
-    exact (h.apply_apply_eq_zero _).trans (map_zero _).symm
+    Function.Exact ((weightFunctor π hπ x).map f) ((weightFunctor π hπ x).map g) :=
+  exact_map_of_retract weightFunctorRetract h
 
 /-- The functor `V ↦ V_x` preserves linearly split exact sequences. -/
 theorem _root_.TauCeti.FGComoduleCat.IsLinearlySplitExact.weightFunctor {f : V ⟶ W} {g : W ⟶ Z}
     (h : IsLinearlySplitExact f g) :
-    IsLinearlySplitExact ((weightFunctor π hπ x).map f) ((weightFunctor π hπ x).map g) := by
-  obtain ⟨r, hr⟩ := h.exists_retraction
-  obtain ⟨s, hs⟩ := h.exists_section
-  -- The inclusions and projections, and their naturality, as linear maps.
-  let F := DiagonalizableGroup.weightFunctor.{u, v, w} π hπ x
-  let ι (V : FGComoduleCat.{u, v, w} R C) : F.obj V →ₗ[R] V :=
-    ((weightFunctorι π hπ x).app V).hom.toLinearMap
-  let p (V : FGComoduleCat.{u, v, w} R C) : V →ₗ[R] F.obj V :=
-    ((weightFunctorπ π hπ x).app V).hom.toLinearMap
-  have hp (V) : p V ∘ₗ ι V = .id := by
-    rw [← toLinearMap_comp, weightFunctorι_app_weightFunctorπ_app, toLinearMap_id]
-  have hι : ι W ∘ₗ (F.map f).hom.toLinearMap = f.hom.toLinearMap ∘ₗ ι V := by
-    rw [← toLinearMap_comp, ← toLinearMap_comp, (weightFunctorι π hπ x).naturality, Functor.id_map]
-  have hg : (F.map g).hom.toLinearMap ∘ₗ p W = p Z ∘ₗ g.hom.toLinearMap := by
-    rw [← toLinearMap_comp, ← toLinearMap_comp, ← (weightFunctorπ π hπ x).naturality,
-      Functor.id_map]
-  refine ⟨exact_weightFunctor_map h.exact, ⟨p V ∘ₗ r ∘ₗ ι W, ?_⟩, ⟨p W ∘ₗ s ∘ₗ ι Z, ?_⟩⟩
-  · rw [LinearMap.comp_assoc, LinearMap.comp_assoc, hι, ← LinearMap.comp_assoc (ι V) _ r, hr,
-      LinearMap.id_comp, hp]
-  · rw [← LinearMap.comp_assoc, hg, LinearMap.comp_assoc, ← LinearMap.comp_assoc (ι Z) s, hs,
-      LinearMap.id_comp, hp]
+    IsLinearlySplitExact ((weightFunctor π hπ x).map f) ((weightFunctor π hπ x).map g) :=
+  .map_of_retract weightFunctorRetract h
 
 variable (π hπ) in
 /-- **A finitely generated comodule is the direct sum of finitely many of the comodules `V_x`**. -/
@@ -284,7 +264,7 @@ theorem exists_iso_biproduct_weightFunctor (V : FGComoduleCat.{u, v, w} R C) :
       (Function.Embedding.subtype (· ∈ T))) V
   have hb : ∑ x : T, b.π x ≫ b.ι x = 𝟙 b.pt := by
     refine ConcreteCategory.hom_ext _ _ fun v ↦ (sum_apply _ _ v).trans (.trans ?_ (hv v))
-    exact Finset.sum_congr rfl fun x _ ↦ weightFunctorι_app_weightFunctorπ_app_apply v
+    exact Finset.sum_congr rfl fun x _ ↦ weightFunctorπ_app_weightFunctorι_app_apply v
   exact ⟨T, ⟨biproduct.uniqueUpToIso _ (isBilimitOfTotal b hb)⟩⟩
 
 end TauCeti.DiagonalizableGroup

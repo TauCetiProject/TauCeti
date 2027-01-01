@@ -50,7 +50,7 @@ variable (n : ℕ) (R : Type u) [CommRing R]
 theorem mapDomain_conjugationMap_eq_one_iff {A : Type*} [CommRing A] [Algebra R A]
     (g : WithConv (GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] A)) :
     BialgHom.mapDomain (conjugationMap n R).hom g = 1 ↔
-      ∃ t, BialgHom.mapDomain (GeneralLinear.scalarCoordinateMap R n) t = g := by
+      ∃ t, BialgHom.mapDomain (GeneralLinear.scalarTorusCoordinateMap R n) t = g := by
   rw [← pointOfMatrix_pointsMulEquiv, pointOfMatrix_eq_one_iff,
     Matrix.GeneralLinearGroup.center_eq_range_scalar]
   let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
@@ -60,17 +60,17 @@ theorem mapDomain_conjugationMap_eq_one_iff {A : Type*} [CommRing A] [Algebra R 
       (MultiplicativeGroup.pointsMulEquiv.symm a)
     rw [BialgEquiv.mapDomainMulEquiv_apply] at ht
     refine ⟨t, (GeneralLinear.pointsMulEquiv n).injective ?_⟩
-    rw [GeneralLinear.mapDomain_scalarCoordinateMap, ht,
+    rw [GeneralLinear.mapDomain_scalarTorusCoordinateMap, ht,
       GeneralLinear.pointsMulEquiv_scalarTorusPoints, MulEquiv.apply_symm_apply, ha]
-  · rw [← ht, GeneralLinear.mapDomain_scalarCoordinateMap,
+  · rw [← ht, GeneralLinear.mapDomain_scalarTorusCoordinateMap,
       GeneralLinear.pointsMulEquiv_scalarTorusPoints]
 
 /-- **`PGLₙ` is the quotient of `GLₙ` by the central subgroup of scalar matrices**, over every
 commutative ring: the coordinate map of `GLₙ → PGLₙ` identifies the functions on `PGLₙ` with the
 functions on `GLₙ` which are invariant under scalar matrices. -/
 theorem isCentralQuotient_conjugationMap :
-    IsCentralQuotient (GeneralLinear.scalarCoordinateMap R n) (conjugationMap n R).hom :=
-  .of_isEffective (GeneralLinear.isCentralPoint_scalarCoordinateMap R n)
+    IsCentralQuotient (GeneralLinear.scalarTorusCoordinateMap R n) (conjugationMap n R).hom :=
+  .of_isEffective (GeneralLinear.isCentralPoint_scalarTorusCoordinateMap R n)
     (conjugationMap_injective n R) (isEffective_conjugationMap n R)
     (fun _ _ _ g hg ↦ (mapDomain_conjugationMap_eq_one_iff n R g).mp hg) <| by
     -- The composite is trivial because the kernel contains the universal scalar matrix.

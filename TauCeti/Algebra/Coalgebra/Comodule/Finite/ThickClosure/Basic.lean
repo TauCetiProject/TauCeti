@@ -55,8 +55,8 @@ symmetric and exterior powers of a comodule in the Koszul complex.
 * `TauCeti.FGComoduleCat.tensorThickHull_le_iff`: the universal property of the thick tensor hull.
 * `TauCeti.FGComoduleCat.tensorThickHull_le_linearlySplitThickClosure_listTensor`: the thick tensor
   hull of a direct sum in terms of ordered tensor products of the summands.
-* `TauCeti.FGComoduleCat.IsLinearlySplitExact.map_of_natIso`: isomorphic functors preserve the same
-  linearly split exact sequences.
+* `TauCeti.FGComoduleCat.IsLinearlySplitExact.map_of_retract`: a retract of a functor preserves the
+  linearly split exact sequences that the functor preserves.
 * `TauCeti.FGComoduleCat.tensorThickHull_map`: thick tensor hulls and strong monoidal functors.
 * `TauCeti.FGComoduleCat.tensorThickHull_baseChange`: change of the coefficient ring carries the
   thick tensor hull of `U` into the thick tensor hull of `A ⊗ U`.
@@ -355,23 +355,27 @@ theorem IsLinearlySplitExact.map {A : Type x} [CommRing A] {D : Type v'} [AddCom
   rwa [← exact_toLinearMap_iff, hF, hF]
 
 /-- If a functor `F` to finitely generated comodules sends a sequence to a linearly split exact one,
-then so does an isomorphic functor. -/
-theorem IsLinearlySplitExact.map_of_natIso {𝒜 : Type*} [Category* 𝒜]
-    {F G : 𝒜 ⥤ FGComoduleCat.{u, v, w} R C} (e : F ≅ G) {X Y Z : 𝒜} {f : X ⟶ Y} {g : Y ⟶ Z}
+then so does every retract of `F`, for instance every isomorphic functor. -/
+theorem IsLinearlySplitExact.map_of_retract {𝒜 : Type*} [Category* 𝒜]
+    {F G : 𝒜 ⥤ FGComoduleCat.{u, v, w} R C} (ρ : Retract G F) {X Y Z : 𝒜} {f : X ⟶ Y} {g : Y ⟶ Z}
     (h : IsLinearlySplitExact (F.map f) (F.map g)) :
     IsLinearlySplitExact (G.map f) (G.map g) := by
-  let ε (X : 𝒜) : F.obj X ≃ₗ[R] G.obj X := ComoduleCat.isoToLinearEquiv R C (incl.mapIso (e.app X))
-  have hG {X Y : 𝒜} (f : X ⟶ Y) (x : F.obj X) : G.map f (ε X x) = ε Y (F.map f x) :=
-    (ConcreteCategory.congr_hom (e.hom.naturality f) x).symm
   obtain ⟨r, hr⟩ := h.exists_retraction
   obtain ⟨s, hs⟩ := h.exists_section
-  refine ⟨exact_map_of_natIso e h.exact, ⟨ε X ∘ₗ r ∘ₗ (ε Y).symm, LinearMap.ext fun x ↦ ?_⟩,
-    ⟨ε Y ∘ₗ s ∘ₗ (ε Z).symm, LinearMap.ext fun z ↦ ?_⟩⟩
-  · obtain ⟨x, rfl⟩ := (ε X).surjective x
-    exact congrArg (ε X) ((congrArg r (((ε Y).symm_apply_eq).mpr (hG f x))).trans
-      (LinearMap.congr_fun hr x))
-  · exact (hG g _).trans ((congrArg (ε Z) (LinearMap.congr_fun hs _)).trans
-      ((ε Z).apply_symm_apply z))
+  -- The inclusions and projections of the retract, as linear maps.
+  let i (X : 𝒜) : G.obj X →ₗ[R] F.obj X := (ρ.i.app X).hom.toLinearMap
+  let p (X : 𝒜) : F.obj X →ₗ[R] G.obj X := (ρ.r.app X).hom.toLinearMap
+  have hp (X) : p X ∘ₗ i X = .id := by
+    rw [← toLinearMap_comp, ρ.retract_app, toLinearMap_id]
+  have hi : i Y ∘ₗ (G.map f).hom.toLinearMap = (F.map f).hom.toLinearMap ∘ₗ i X := by
+    rw [← toLinearMap_comp, ← toLinearMap_comp, ρ.i.naturality]
+  have hg : (G.map g).hom.toLinearMap ∘ₗ p Y = p Z ∘ₗ (F.map g).hom.toLinearMap := by
+    rw [← toLinearMap_comp, ← toLinearMap_comp, ρ.r.naturality]
+  refine ⟨exact_map_of_retract ρ h.exact, ⟨p X ∘ₗ r ∘ₗ i Y, ?_⟩, ⟨p Y ∘ₗ s ∘ₗ i Z, ?_⟩⟩
+  · rw [LinearMap.comp_assoc, LinearMap.comp_assoc, hi, ← LinearMap.comp_assoc (i X) _ r, hr,
+      LinearMap.id_comp, hp]
+  · rw [← LinearMap.comp_assoc, hg, LinearMap.comp_assoc, ← LinearMap.comp_assoc (i Z) s, hs,
+      LinearMap.id_comp, hp]
 
 /-- Corestriction along a morphism of coalgebras preserves linearly split exact sequences. -/
 theorem IsLinearlySplitExact.corestrict {D : Type x} [AddCommMonoid D] [Module R D] [Coalgebra R D]

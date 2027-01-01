@@ -280,8 +280,8 @@ theorem corestrict_map_corestrictCompInvariantsIso_hom_app (E : FGComoduleCat.{u
 theorem exact_invariants_map {U V W : FGComoduleCat.{u, v, w} R C} {f : U ⟶ V} {g : V ⟶ W}
     (hfg : Function.Exact f g) : Function.Exact (h.invariants.map f) (h.invariants.map g) :=
   -- Restriction to the group changes neither the underlying modules nor the underlying maps.
-  exact_map_of_natIso (G := h.invariants ⋙ corestrict i.toCoalgHom)
-    h.invariantsCompCorestrictIso.symm (exact_weightFunctor_map hfg)
+  exact_map_of_retract (G := h.invariants ⋙ corestrict i.toCoalgHom)
+    (.ofIso h.invariantsCompCorestrictIso) (exact_weightFunctor_map hfg)
 
 /-- The functor of invariants is additive. -/
 instance : h.invariants.{u, v, w, x, y}.Additive :=
@@ -293,7 +293,7 @@ theorem isLinearlySplitExact_invariants_map {U V W : FGComoduleCat.{u, v, w} R C
     {g : V ⟶ W} (hfg : IsLinearlySplitExact f g) :
     IsLinearlySplitExact (h.invariants.map f) (h.invariants.map g) :=
   i.toCoalgHom.isLinearlySplitExact_corestrict_iff.mp
-    (hfg.weightFunctor.map_of_natIso h.invariantsCompCorestrictIso.symm)
+    (hfg.weightFunctor.map_of_retract (.ofIso h.invariantsCompCorestrictIso))
 
 /-- A representation with only one weight, which is not trivial, has no invariants. -/
 theorem isZero_invariants_obj {V : FGComoduleCat.{u, v, w} R C} {x : X}
@@ -306,6 +306,7 @@ theorem isZero_invariants_obj {V : FGComoduleCat.{u, v, w} R C} {x : X}
       (incl.obj ((weightFunctor π.toCoalgHom h.map_comul_eq_comm_map_comul 1).obj V)) :=
     subsingleton_of_forall_eq 0 h₀
   have e := ComoduleCat.isoToLinearEquiv R C (incl.mapIso (h.invariantsCompCorestrictIso.app V))
+  -- By definition, corestriction does not change the underlying module.
   have : Subsingleton (h.invariants.obj V) := e.toEquiv.subsingleton
   exact isZero_of_subsingleton _
 

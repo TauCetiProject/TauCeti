@@ -170,7 +170,11 @@ theorem ofConv_mul_mapDomain_apply_of_mem_weightSpace [Monoid X] {A : Type*} [Co
       g.ofConv c * t.ofConv (MonoidAlgebra.single x 1) := by
   have hc' : (π : C →ₐ[R] MonoidAlgebra R X).toLinearMap.lTensor C (Coalgebra.comul (R := R) c) =
       c ⊗ₜ[R] MonoidAlgebra.single x 1 := by
-    rwa [mem_weightSpace, Comodule.instSelf_coact] at hc
+    rw [mem_weightSpace, Comodule.instSelf_coact] at hc
+    -- The linear maps that underlie `π` as a morphism of algebras and of coalgebras agree by
+    -- definition.
+    rw [LinearMap.lTensor_def]
+    exact hc
   rw [BialgHom.mapDomain_apply, ← toConv_ofConv g, AlgHom.convMul_toConv_comp_apply, hc',
     Algebra.TensorProduct.lift_tmul]
 
