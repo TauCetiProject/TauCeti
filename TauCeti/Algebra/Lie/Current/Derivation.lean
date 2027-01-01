@@ -90,7 +90,8 @@ the dual numbers, as in `TauCeti.UniversalEnvelopingAlgebra.envelopingDerivation
   on the current generators.
 * `TauCeti.CurrentAlgebra.vectorFieldEnvelopingDerivation_mk`: the lift is induced by a derivation
   of `U(ĝ)`.
-* `TauCeti.CurrentAlgebra.lie_vectorFieldDerivation` and
+* `TauCeti.CurrentAlgebra.lie_vectorFieldDerivation`,
+  `TauCeti.CurrentAlgebra.lie_vectorFieldExtensionDerivation` and
   `TauCeti.CurrentAlgebra.lie_vectorFieldEnvelopingDerivation`: the commutator of the vector fields
   of `h₁` and `h₂` is the vector field of `h₁ h₂' - h₂ h₁'`.
 * `TauCeti.CurrentAlgebra.vectorFieldEnvelopingDerivation_mem_orderLeftIdeal`: vector fields of
@@ -435,6 +436,18 @@ theorem proj_vectorFieldExtensionDerivation (h : R⸨X⸩) (v : E) :
 theorem vectorFieldExtensionDerivation_centralElement (h : R⸨X⸩) :
     vectorFieldExtensionDerivation Φ hΦ hΦs h (centralElement c) = 0 :=
   (ofProd c).symm.injective (by simp)
+
+/-- **The commutator of vector fields on the residue central extension**: the lifts satisfy
+`[h₁ d/dt, h₂ d/dt] = (h₁ h₂' - h₂ h₁') d/dt`. -/
+theorem lie_vectorFieldExtensionDerivation (h₁ h₂ : R⸨X⸩) :
+    ⁅vectorFieldExtensionDerivation Φ hΦ hΦs h₁, vectorFieldExtensionDerivation Φ hΦ hΦs h₂⁆ =
+      vectorFieldExtensionDerivation Φ hΦ hΦs
+        (h₁ * LaurentSeries.derivative R h₂ - h₂ * LaurentSeries.derivative R h₁) := by
+  refine LieDerivation.ext fun x ↦ ?_
+  obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd c).surjective x
+  simp only [LieDerivation.commutator_apply, vectorFieldExtensionDerivation_ofProd]
+  rw [← lie_vectorFieldDerivation, LieDerivation.commutator_apply, ← coe_ofProdLinearEquiv,
+    ← map_sub, Prod.mk_sub_mk, sub_zero]
 
 end Extension
 

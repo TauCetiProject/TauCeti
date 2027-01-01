@@ -50,6 +50,8 @@ is needed: for instance, if `Φ = 0` and `R` is nontrivial, the currents do not 
 * `TauCeti.CurrentAlgebra.isSmooth_universalLevelCurrentAction`: the currents act smoothly.
 * `TauCeti.CurrentAlgebra.lie_universalLevelVacuumVectorField_universalLevelCurrentAction`:
   `[h d/dt, u] = h u'` for every current `u`.
+* `TauCeti.CurrentAlgebra.lie_universalLevelVacuumVectorField`: the commutator of the vector fields
+  of `h₁` and `h₂` is the vector field of `h₁ h₂' - h₂ h₁'`.
 * `universalLevelVacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum` and
   `universalLevelVacuumFormalVertexAxioms_field_universalLevelCentralAction_vacuum`, in the
   namespace `TauCeti.CurrentAlgebra`: the fields of the states `x₋₁|0⟩` and `K|0⟩`.
@@ -299,6 +301,25 @@ theorem lie_universalLevelVacuumVectorField_universalLevelCurrentAction {h : R�
   simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
     universalLevelCurrentAction_apply, universalLevelVacuumVectorField_smul,
     envelopingDerivation_ι, vectorFieldExtensionDerivation_ofProd, add_sub_cancel_right]
+
+/-- **The commutator relations of vector fields**: `[D_{h₁}, D_{h₂}] = D_{h₁ h₂' - h₂ h₁'}`, the
+bracket of `h₁ d/dt` and `h₂ d/dt`. -/
+theorem lie_universalLevelVacuumVectorField {h₁ h₂ : R⸨X⸩} (hh₁ : 0 ≤ h₁.orderTop)
+    (hh₂ : 0 ≤ h₂.orderTop) :
+    ⁅universalLevelVacuumVectorField Φ hΦ hΦs h₁ hh₁,
+        universalLevelVacuumVectorField Φ hΦ hΦs h₂ hh₂⁆ =
+      universalLevelVacuumVectorField Φ hΦ hΦs
+        (h₁ * LaurentSeries.derivative R h₂ - h₂ * LaurentSeries.derivative R h₁)
+        (HahnSeries.min_orderTop_le_orderTop_sub.trans'
+          (le_min (LaurentSeries.zero_le_orderTop_mul_derivative hh₁ hh₂)
+            (LaurentSeries.zero_le_orderTop_mul_derivative hh₂ hh₁))) := by
+  refine LinearMap.coe_injective (eq_universalLevelVacuumVectorField _ (fun x v ↦ ?_) ?_)
+  · rw [← lie_vectorFieldExtensionDerivation, ← envelopingDerivationHom_apply, LieHom.map_lie]
+    simp only [envelopingDerivationHom_apply, LieSubalgebra.coe_bracket, Ring.lie_def,
+      LinearMap.sub_apply, mul_apply_eq_comp, universalLevelVacuumVectorField_smul, map_add,
+      sub_smul, smul_sub]
+    abel
+  · simp [Ring.lie_def]
 
 variable (Φ hΦ hΦs) in
 /-- The **translation operator** `T = -d/dt` on the vacuum module of universal level, the action of

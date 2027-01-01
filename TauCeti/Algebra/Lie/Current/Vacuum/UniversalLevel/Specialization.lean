@@ -174,15 +174,32 @@ theorem universalLevelVacuumToVacuum_universalLevelCentralAction
   rw [universalLevelCentralAction_apply, universalLevelVacuumToVacuum_smul,
     ← CentralQuotient.ι_apply, CentralQuotient.ι_self, algebraMap_smul]
 
+/-- The specialization intertwines the actions of the vector fields regular at the origin. -/
+@[simp]
+theorem universalLevelVacuumToVacuum_universalLevelVacuumVectorField {h : R⸨X⸩}
+    (hh : 0 ≤ h.orderTop) (v : UniversalLevelVacuumModule Φ hΦ hΦs) :
+    universalLevelVacuumToVacuum Φ hΦ hΦs a (universalLevelVacuumVectorField Φ hΦ hΦs h hh v) =
+      vacuumVectorField Φ hΦ hΦs a h hh (universalLevelVacuumToVacuum Φ hΦ hΦs a v) := by
+  obtain ⟨x, rfl⟩ := cyclicMk_surjective _ v
+  rw [universalLevelVacuumVectorField_cyclicMk, universalLevelVacuumToVacuum_cyclicMk,
+    universalLevelVacuumToVacuum_cyclicMk, vacuumVectorField_smul_vacuum,
+    vectorFieldEnvelopingDerivation_mk]
+
 variable (Φ hΦ hΦs) in
 /-- The **level parameter** `ℏ = κ - a` on the vacuum module of universal level. -/
 def universalLevelParameter : Module.End R (UniversalLevelVacuumModule Φ hΦ hΦs) :=
   universalLevelCentralAction Φ hΦ hΦs - algebraMap R _ a
 
+/-- The level parameter is the action of `K` minus the scalar `a`. -/
+theorem universalLevelParameter_def :
+    universalLevelParameter Φ hΦ hΦs a =
+      universalLevelCentralAction Φ hΦ hΦs - algebraMap R _ a :=
+  (rfl)
+
 /-- The level parameter acts by `ι K - a`. -/
 theorem universalLevelParameter_apply (v : UniversalLevelVacuumModule Φ hΦ hΦs) :
     universalLevelParameter Φ hΦ hΦs a v = (ιE (centralElement c) - algebraMap R UE a) • v := by
-  rw [universalLevelParameter, LinearMap.sub_apply, universalLevelCentralAction_apply, sub_smul,
+  rw [universalLevelParameter_def, LinearMap.sub_apply, universalLevelCentralAction_apply, sub_smul,
     algebraMap_smul, Module.algebraMap_end_apply]
 
 /-- **The kernel of the specialization is `ℏ W`.** -/
@@ -241,11 +258,12 @@ theorem isSpecialization_of_injective_universalLevelParameter
     (hinj : Function.Injective (universalLevelParameter Φ hΦ hΦs a)) :
     (universalLevelVacuumSpecialization Φ hΦ hΦs a).IsSpecialization
       (universalLevelParameter Φ hΦ hΦs a) where
-  commute_ncoeff_field u n :=
-    (commute_universalLevelCentralAction_ncoeff_field u n).sub_left
+  commute_ncoeff_field u n := by
+    rw [universalLevelParameter_def]
+    exact (commute_universalLevelCentralAction_ncoeff_field u n).sub_left
       (Algebra.commute_algebraMap_left a _)
   commute_translation := by
-    rw [universalLevelVacuumFormalVertexAxioms_translation]
+    rw [universalLevelVacuumFormalVertexAxioms_translation, universalLevelParameter_def]
     exact commute_universalLevelCentralAction_universalLevelVacuumTranslation.sub_left
       (Algebra.commute_algebraMap_left a _)
   injective := hinj
@@ -335,7 +353,7 @@ theorem vacuumPolarProduct_eq_ite_of_coe_eq {x y : L}
       ncoeff_currentField_universalLevelVacuum_eq_zero x n.cast_nonneg, map_zero, sub_zero,
       hxy] at h
     rw [universalLevelVacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum, h,
-      universalLevelParameter]
+      universalLevelParameter_def]
     rcases eq_or_ne n 1 with rfl | hn
     · simp [smul_smul, hΦxy]
     · simp [hn, show (n : ℤ) + -1 ≠ 0 by omega]
