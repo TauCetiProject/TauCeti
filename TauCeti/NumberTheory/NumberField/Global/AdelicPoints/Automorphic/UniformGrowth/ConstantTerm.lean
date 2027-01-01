@@ -14,11 +14,14 @@ import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.ConstantTerm
 
 Let `G` be a smooth affine group over a number field `K`, let `P` be a closed subgroup of `G`, for
 instance a parabolic subgroup, and let `M → G` be a homomorphism whose image lies in `P`, for
-instance the inclusion of a Levi subgroup of `P`. If a function `f` on `[G] = G(K) \ G(𝔸_K)` is
-smooth, `K_∞`-finite and of uniform moderate growth, so is the restriction of its constant term
-`f_P` to `M(𝔸_K)` (`TauCeti.AdelicPoints.restrictedConstantTerm`), as a function on
-`[M] = M(K) \ M(𝔸_K)`. This gives the map `𝒯([G]) → 𝒯([M])` by which questions on `[G]` are reduced
-to Levi subgroups, by induction on the semisimple rank.
+instance the inclusion of a Levi subgroup of `P`. Suppose that `M → G` maps the chosen maximal
+compact subgroup of `M(K_w)` into that of `G(K_w)` for every infinite place `w`. The latter can be
+chosen so (`TauCeti.AdelicPoints.AutomorphicData.exists_forall_le_compactSubgroup`). If a function
+`f` on `[G] = G(K) \ G(𝔸_K)` is smooth, finite under the maximal compact subgroup at infinity and of
+uniform moderate growth, so is the restriction of its constant term `f_P` to `M(𝔸_K)`
+(`TauCeti.AdelicPoints.restrictedConstantTerm`), as a function on `[M] = M(K) \ M(𝔸_K)`. This gives
+the map `𝒯([G]) → 𝒯([M])` by which questions on `[G]` are reduced to Levi subgroups, by induction on
+the semisimple rank.
 
 No finiteness under the centre of the enveloping algebra is involved. That the restriction of the
 constant term of an automorphic form is again finite under the centre of the enveloping algebra for

@@ -51,9 +51,10 @@ the real Lie group `∏_w G(K_w)` with maximal compact subgroup `K_∞`, in the 
   `TauCeti.AdelicPoints.AutomorphicData.uniformModerateGrowth_eq`: the space depends only on the
   maximal compact subgroups, and conjugating them translates it.
 * `TauCeti.AdelicPoints.AutomorphicData.comapSmoothFunctions_mem_uniformModerateGrowth`: pullback
-  along a homomorphism `G' → G`, such as restriction to a closed subgroup.
-* `TauCeti.AdelicPoints.AutomorphicData.automorphicForms_le_uniformModerateGrowth`,
-  `TauCeti.AdelicPoints.AutomorphicData.mem_automorphicForms_iff_mem_uniformModerateGrowth_and_isCenterFinite`:
+  along a homomorphism `G' → G`, such as the inclusion of a closed subgroup, which maps the maximal
+  compact subgroups `K'_w` of `G'` into the subgroups `K_w`.
+* `AutomorphicData.automorphicForms_le_uniformModerateGrowth`,
+  `AutomorphicData.mem_automorphicForms_iff_mem_uniformModerateGrowth_and_isCenterFinite`:
   automorphic forms are the functions in `𝒯([G])` finite under the centre.
 
 ## References
@@ -155,16 +156,12 @@ theorem hasModerateGrowth_representation_of_mem_uniformModerateGrowth
 theorem representation_mem_uniformModerateGrowth (hf : f ∈ d.uniformModerateGrowth)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I (∀ w, InfiniteLocalPoints K H w))) :
     representation ℂ _ (smoothFunctions K H) u f ∈ d.uniformModerateGrowth := by
-  let _ := asModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I (∀ w, InfiniteLocalPoints K H w))
-    (smoothFunctions K H)
-  -- the `K_∞`-finite functions are a Lie submodule, hence stable under the enveloping algebra
   obtain ⟨hK, hf⟩ := mem_uniformModerateGrowth.1 hf
-  have h := (lieSubmoduleOrderIsoAsModule ℂ _ (smoothFunctions K H) _).smul_mem u
-    ((mem_lieSubmoduleOrderIsoAsModule ..).2 (adelicSmoothFunctions.mem_kFiniteFunctions.2 hK))
-  rw [asModule_smul_def, mem_lieSubmoduleOrderIsoAsModule,
-    adelicSmoothFunctions.mem_kFiniteFunctions] at h
+  -- the `K_∞`-finite functions are a Lie submodule, hence stable under the enveloping algebra
   exact mem_uniformModerateGrowth.2
-    ⟨h, adelicSmoothFunctions.representation_mem_uniformModerateGrowth hf u⟩
+    ⟨adelicSmoothFunctions.mem_kFiniteFunctions.1 <| representation_apply_mem_lieSubmodule _ _ _
+        (adelicSmoothFunctions.mem_kFiniteFunctions.2 hK) u,
+      adelicSmoothFunctions.representation_mem_uniformModerateGrowth hf u⟩
 
 /-- The space `𝒯([G])` is stable under right differentiation. -/
 theorem lie_mem_uniformModerateGrowth (hf : f ∈ d.uniformModerateGrowth)
@@ -339,8 +336,8 @@ theorem comapSmoothFunctions_mem_uniformModerateGrowth_of_forall_diagonal_mem
     have hι (k) : ((ι k : ∀ w, InfiniteLocalPoints K H w), (1 : FiniteAdelicPoints (𝓞 K) K H)) =
         (mapInfinitePlaces φ k.val, BialgHom.mapDomain φ 1) :=
       Prod.ext (by simp [ι]) (map_one _).symm
-    refine (hK.comp ι).map ((comapSmoothFunctions φ).toLinearMap.intertwiningMap_of_isIntertwiningMap
-      _ _ fun k g ↦ ?_)
+    refine (hK.comp ι).map <|
+      (comapSmoothFunctions φ).toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ fun k g ↦ ?_
     simp only [MonoidHom.comp_apply, MonoidHom.inl_apply, Subgroup.subtype_apply, hι,
       AlgHom.toLinearMap_apply]
     exact comapSmoothFunctions_rightTranslate φ (k.val, 1) g
@@ -356,7 +353,7 @@ theorem comapSmoothFunctions_mem_uniformModerateGrowth_of_forall_diagonal_mem
 /-- **Pullback preserves uniform moderate growth.** Let `G' → G` be a homomorphism of smooth affine
 groups over `K` which maps the maximal compact subgroup `K'_w` of `G'(K_w)` into `K_w` for every
 infinite place `w`. Then the pullback to `G'(𝔸_K)` of a function in `𝒯([G])` lies in `𝒯([G'])`. By
-`exists_forall_map_compactSubgroup_le` there are such subgroups `K_w` for all given `K'_w`. -/
+`exists_forall_le_compactSubgroup` there are such subgroups `K_w` for all given `K'_w`. -/
 theorem comapSmoothFunctions_mem_uniformModerateGrowth
     (hφ : ∀ w, (d₁.compactSubgroup w).map (BialgHom.mapDomain φ) ≤ d.compactSubgroup w)
     (hf : f ∈ d.uniformModerateGrowth) : comapSmoothFunctions φ f ∈ d₁.uniformModerateGrowth :=

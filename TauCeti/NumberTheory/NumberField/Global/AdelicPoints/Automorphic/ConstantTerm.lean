@@ -62,7 +62,7 @@ namespace TauCeti.AdelicPoints
 open PointTopology TauCeti.UniversalEnvelopingAlgebra
 
 variable {K : Type u} [Field K] [NumberField K] {G : FiniteTypeCommHopfAlgCat.{u, u} K}
-  [Algebra.Smooth K G] {L : Type u} [CommRing L] [HopfAlgebra K L] [Algebra.Smooth K L]
+  [Algebra.Smooth K G] {L : Type*} [CommRing L] [HopfAlgebra K L] [Algebra.Smooth K L]
 
 local notation "I" => infinitePointsModel K G
 local notation "Γ" => rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K G
