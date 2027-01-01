@@ -59,20 +59,19 @@ theorem continuousOn_preciseRepresentative_of_ae_norm_le (hs : 0 < s)
     ContinuousOn (preciseRepresentative volume u) Ω := by
   obtain ⟨U, rfl⟩ := restrict_surjective a
   have hU : ∀ᵐ x ∂volume.restrict (Ω : Set E),
-      ‖Du x‖ₑ ≤ ‖(C.toNNReal : ℝ≥0∞) • ‖BesovSpace.toLpCLM F φ p 1 hs U x‖ₑ‖ₑ := by
+      ‖Du x‖ₑ ≤ ‖((C : ℂ) • ⇑(BesovSpace.toLpCLM F φ p 1 hs U)) x‖ₑ := by
     filter_upwards [hC, toLpCLM_restrict_ae_eq hs U] with x hx hxU
     rw [hxU] at hx
-    rw [eNorm_eq_self, smul_eq_mul, ← ENNReal.ofReal, ← ofReal_norm, ← ofReal_norm,
-      ← ENNReal.ofReal_mul' (norm_nonneg _)]
-    exact ENNReal.ofReal_le_ofReal hx
+    rw [eNorm_le_iff_norm_le, Pi.smul_apply, norm_smul, Complex.norm_real]
+    exact hx.trans (by gcongr; exact Real.le_norm_self C)
   refine h.continuousOn_preciseRepresentative_of_rieszPotential fun x hx ↦ ?_
   have h2 : Tendsto (fun r : ℝ ↦ 2 * r) (𝓝[>] 0) (𝓝[>] 0) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_mem_nhdsWithin.mono fun r hr ↦ by
       simpa using hr⟩
     simpa using ((continuous_const_mul (2 : ℝ)).tendsto 0).mono_left nhdsWithin_le_nhds
-  have hlim := ENNReal.Tendsto.const_mul (a := (C.toNNReal : ℝ≥0∞))
+  have hlim := ENNReal.Tendsto.const_mul (a := ‖(C : ℂ)‖ₑ)
     ((BesovSpace.tendsto_iSup_rieszPotential_restrict_ball one_pos hp hsp hs U).comp h2)
-    (.inr ENNReal.coe_ne_top)
+    (.inr eNorm_ne_top)
   rw [mul_zero] at hlim
   obtain ⟨δ, hδ, hsub⟩ := Metric.isOpen_iff.1 Ω.isOpen x hx
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
@@ -83,15 +82,12 @@ theorem continuousOn_preciseRepresentative_of_ae_norm_le (hs : 0 < s)
     rw [mem_ball'] at hw; linarith)
   calc rieszPotential (volume.restrict (ball x r)) 1 Du w
       ≤ rieszPotential (volume.restrict (ball x r)) 1
-          (fun y ↦ (C.toNNReal : ℝ≥0∞) • ‖BesovSpace.toLpCLM F φ p 1 hs U y‖ₑ) w :=
+          ((C : ℂ) • ⇑(BesovSpace.toLpCLM F φ p 1 hs U)) w :=
         rieszPotential_mono_ae (ae_restrict_of_ae_restrict_of_subset
           ((ball_subset_ball hr.2.le).trans hsub) hU)
-    _ = C.toNNReal * rieszPotential (volume.restrict (ball x r)) 1
-          (BesovSpace.toLpCLM F φ p 1 hs U) w := by
-        simp only [rieszPotential_def, eNorm_eq_self, smul_eq_mul]
-        rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-        exact lintegral_congr fun y ↦ mul_left_comm _ _ _
-    _ ≤ C.toNNReal * rieszPotential (volume.restrict (ball w (2 * r))) 1
+    _ = ‖(C : ℂ)‖ₑ * rieszPotential (volume.restrict (ball x r)) 1
+          (BesovSpace.toLpCLM F φ p 1 hs U) w := rieszPotential_const_smul _ _ _ _ _
+    _ ≤ ‖(C : ℂ)‖ₑ * rieszPotential (volume.restrict (ball w (2 * r))) 1
           (BesovSpace.toLpCLM F φ p 1 hs U) w := by
         simp only [rieszPotential_def]
         gcongr

@@ -28,6 +28,8 @@ is nonempty.
 * `TauCeti.BesovSpaceOn.toLpCLM`: the continuous inclusion `B^s_{p,q}(Ω) → Lᵖ(Ω)` for `s > 0`.
 * `TauCeti.BesovSpaceOn.toDistribution_eq_ofFun_toLpCLM`: the distribution on `Ω` of an element is
   the distribution of its `Lᵖ` function.
+* `TauCeti.BesovSpaceOn.toLpCLM_restrictOfLE_ae_eq` and `TauCeti.BesovSpaceOn.toLpCLM_bumpEquiv`:
+  the `Lᵖ` function under restriction to a smaller open set and under a change of bump function.
 * `TauCeti.BesovSpaceOn.toLpCLM_injective`, `TauCeti.BesovSpaceOn.norm_toLpCLM_apply_le`: the
   inclusion is injective, with norm at most `(1 - 2^{-s})⁻¹`.
 * `TauCeti.BesovSpaceOn.exists_toLpCLM_ae_eq_of_contDiff` and
@@ -67,24 +69,60 @@ private theorem toLpCLM_ae_eq_zero_of_mem_vanishingOn (hs : 0 < s) {u : BesovSpa
   filter_upwards [h] with x hx hxΩ
   exact hx hxΩ (by rw [h0]; simp)
 
+/-- An element that vanishes on `Ω` has the `Lᵖ(Ω)` function zero. -/
+private theorem vanishingOn_le_ker_restrict_toLpCLM (hs : 0 < s) :
+    BesovSpace.vanishingOn F φ s p q Ω ≤
+      (LpToLpRestrictCLM E F ℂ volume p Ω ∘L BesovSpace.toLpCLM F φ p q hs).ker := by
+  intro u hu
+  refine LinearMap.mem_ker.2 (Lp.ext ?_)
+  filter_upwards [LpToLpRestrictCLM_coeFn ℂ (Ω : Set E) (BesovSpace.toLpCLM F φ p q hs u),
+    toLpCLM_ae_eq_zero_of_mem_vanishingOn hs hu,
+    Lp.coeFn_zero F p (volume.restrict (Ω : Set E))] with x h1 h2 h3
+  exact h1.trans (h2.trans h3.symm)
+
 variable (F φ p q Ω) in
 /-- **The inclusion `B^s_{p,q}(Ω) ⊆ Lᵖ(Ω)` for `s > 0`.** It sends the restriction of `u` to the
 restriction of the `Lᵖ` function of `u`. -/
 def toLpCLM (hs : 0 < s) : BesovSpaceOn F φ s p q Ω →L[ℂ] Lp F p (volume.restrict (Ω : Set E)) :=
   (BesovSpace.vanishingOn F φ s p q Ω).liftQL
-    (LpToLpRestrictCLM E F ℂ volume p Ω ∘L BesovSpace.toLpCLM F φ p q hs) fun u hu ↦ by
-      refine Lp.ext ?_
-      filter_upwards [LpToLpRestrictCLM_coeFn ℂ (Ω : Set E) (BesovSpace.toLpCLM F φ p q hs u),
-        toLpCLM_ae_eq_zero_of_mem_vanishingOn hs hu,
-        Lp.coeFn_zero F p (volume.restrict (Ω : Set E))] with x h1 h2 h3
-      exact h1.trans (h2.trans h3.symm)
+    (LpToLpRestrictCLM E F ℂ volume p Ω ∘L BesovSpace.toLpCLM F φ p q hs)
+    (vanishingOn_le_ker_restrict_toLpCLM hs)
+
+/-- The `Lᵖ(Ω)` function of a restriction, as an element of `Lᵖ(Ω)`. -/
+private theorem toLpCLM_restrict (hs : 0 < s) (u : BesovSpace F φ s p q) :
+    toLpCLM F φ p q Ω hs (restrict F φ s p q Ω u) =
+      LpToLpRestrictCLM E F ℂ volume p Ω (BesovSpace.toLpCLM F φ p q hs u) := by
+  rw [toLpCLM, restrict_apply, Submodule.liftQL_apply, Submodule.liftQ_apply,
+    ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply]
 
 /-- The `Lᵖ(Ω)` function of a restriction is the restriction of the `Lᵖ` function. -/
 theorem toLpCLM_restrict_ae_eq (hs : 0 < s) (u : BesovSpace F φ s p q) :
     toLpCLM F φ p q Ω hs (restrict F φ s p q Ω u) =ᵐ[volume.restrict Ω]
       BesovSpace.toLpCLM F φ p q hs u := by
-  rw [restrict_apply]
+  rw [toLpCLM_restrict]
   exact LpToLpRestrictCLM_coeFn ℂ (Ω : Set E) (BesovSpace.toLpCLM F φ p q hs u)
+
+/-- Restriction to a smaller open set restricts the `Lᵖ` function. -/
+theorem toLpCLM_restrictOfLE_ae_eq (hs : 0 < s) {Ω' : Opens E} (h : Ω' ≤ Ω)
+    (x : BesovSpaceOn F φ s p q Ω) :
+    toLpCLM F φ p q Ω' hs (restrictOfLE F φ s p q h x) =ᵐ[volume.restrict Ω']
+      toLpCLM F φ p q Ω hs x := by
+  obtain ⟨u, rfl⟩ := restrict_surjective x
+  rw [restrictOfLE_restrict]
+  have hΩ : toLpCLM F φ p q Ω hs (restrict F φ s p q Ω u) =ᵐ[volume.restrict Ω']
+      BesovSpace.toLpCLM F φ p q hs u :=
+    ae_restrict_of_ae_restrict_of_subset h (toLpCLM_restrict_ae_eq hs u)
+  exact (toLpCLM_restrict_ae_eq hs u).trans hΩ.symm
+
+/-- The `Lᵖ` function does not depend on the bump function used to define the space. -/
+@[simp]
+theorem toLpCLM_bumpEquiv (hs : 0 < s) (φ' : ContDiffBump (0 : E))
+    (x : BesovSpaceOn F φ s p q Ω) :
+    toLpCLM F φ' p q Ω hs (bumpEquiv F φ φ' s p q Ω x) = toLpCLM F φ p q Ω hs x := by
+  obtain ⟨u, rfl⟩ := restrict_surjective x
+  have h : BesovSpace.toLpCLM F φ' p q hs (BesovSpace.bumpEquiv F φ φ' s p q u) =
+      BesovSpace.toLpCLM F φ p q hs u := Lp.toTemperedDistribution_injective (by simp)
+  rw [bumpEquiv_restrict, toLpCLM_restrict, toLpCLM_restrict, h]
 
 /-- The distribution on `Ω` of an element of `B^s_{p,q}(Ω)`, `s > 0`, is that of its `Lᵖ`
 function. -/
@@ -109,7 +147,8 @@ theorem norm_toLpCLM_apply_le (hs : 0 < s) (x : BesovSpaceOn F φ s p q Ω) :
     Real.rpow_le_one_of_one_le_of_nonpos one_le_two (neg_nonpos_of_nonneg hs.le)
   refine le_mul_norm_of_forall_restrict_eq hC fun u hu ↦ ?_
   refine le_trans ?_ (BesovSpace.norm_toLpCLM_apply_le hs u)
-  rw [← hu, restrict_apply]
+  rw [← hu, toLpCLM_restrict]
+  -- By definition `LpToLpRestrictCLM` sends `f` to `((Lp.memLp f).restrict Ω).toLp f`.
   exact norm_Lp_toLp_restrict_le _ _
 
 /-- **Smooth functions on bounded sets.** If `Ω` is bounded and `f` is smooth on `E`, then `f`

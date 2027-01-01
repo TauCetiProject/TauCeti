@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
-import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
-import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Integral.MaximalFunction
 import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
@@ -48,30 +46,14 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory Metric Module TemperedDistribution
-open scoped ENNReal NNReal SchwartzMap Topology
+open Filter MeasureTheory Metric Module
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti.BesovSpace
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
   {φ : ContDiffBump (0 : E)} {s α : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-
-omit [Fact (1 ≤ q)] in
-variable (F φ p) in
-/-- Bernstein's inequality for the blocks, with the supremum norm of the `Lᵖ` function. -/
-private theorem exists_eLpNorm_top_block_le :
-    ∃ C : ℝ≥0, ∀ {s : ℝ} {q : ℝ≥0∞} (u : BesovSpace F φ s p q) (j : ℕ),
-      eLpNorm (u.block j) ∞ volume ≤
-        ENNReal.ofReal (C * 2 ^ (finrank ℝ E * p.toReal⁻¹ * j) * ‖u.block j‖) := by
-  obtain ⟨C, hC, h⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le_of_le φ (le_top : p ≤ ∞)
-  lift C to ℝ≥0 using hC
-  refine ⟨C, fun {s q} u j ↦ ?_⟩
-  obtain ⟨g, hg, hgn⟩ := h j u.toDistr (u.block j) (coe_block u j).symm
-  have hae : u.block j =ᵐ[volume] g :=
-    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 ((coe_block u j).trans hg)
-  rw [eLpNorm_congr_ae hae, ← Lp.eNorm_def, ← ofReal_norm]
-  exact ENNReal.ofReal_le_ofReal (by simpa using hgn)
 
 /-- The powers in the interpolation between the bound `C 2ᵃ N` for the supremum norm of a block and
 its `Lᵖ` norm `N`. -/
@@ -103,7 +85,8 @@ theorem exists_rieszPotential_block_le (hα : 0 < α) (hαp : α < finrank ℝ E
     by_contra h
     exact (hα.trans hαp).not_ge (mul_nonpos_of_nonpos_of_nonneg (not_lt.1 h) (by positivity))
   have hαP : α * P < finrank ℝ E := by rwa [← div_eq_mul_inv, lt_div_iff₀ hP0] at hαp
-  obtain ⟨C, hC⟩ := exists_eLpNorm_top_block_le (E := E) F φ (P : ℝ≥0∞)
+  obtain ⟨C, hC⟩ := exists_eLpNorm_block_le (E := E) F φ (le_top (a := (P : ℝ≥0∞)))
+  simp only [ENNReal.toReal_top, inv_zero, sub_zero] at hC
   obtain ⟨K, hK⟩ := exists_rieszPotential_le_mul_maximalFunction_rpow_mul_eLpNorm_rpow
     (F := F) (volume : Measure E) hα hP hαP
   set θ : ℝ := α * P / finrank ℝ E with hθ
@@ -191,7 +174,8 @@ theorem tendsto_iSup_rieszPotential_restrict_ball (hα : 0 < α)
     Tendsto (fun r : ℝ ↦ ⨆ x : E,
       rieszPotential (volume.restrict (ball x r)) α (toLpCLM F φ p 1 hs u) x) (𝓝[>] 0) (𝓝 0) := by
   obtain ⟨C, hC⟩ := exists_rieszPotential_block_le (q := 1) F φ s p hα hαp
-  obtain ⟨B, hB⟩ := exists_eLpNorm_top_block_le (E := E) F φ p
+  obtain ⟨B, hB⟩ := exists_eLpNorm_block_le (E := E) F φ (le_top (a := p))
+  simp only [ENNReal.toReal_top, inv_zero, sub_zero] at hB
   let f (r : ℝ) (j : ℕ) : ℝ≥0∞ :=
     ⨆ x : E, rieszPotential (volume.restrict (ball x r)) α (u.block j) x
   have hsup (r : ℝ) : ⨆ x : E,

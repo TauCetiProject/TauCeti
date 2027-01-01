@@ -121,12 +121,13 @@ def restrict : BesovSpace F φ s p q →L[ℂ] BesovSpaceOn F φ s p q Ω :=
 
 /-- The restriction of `u` is its class in the quotient. -/
 theorem restrict_apply (u : BesovSpace F φ s p q) :
-    restrict F φ s p q Ω u = Submodule.Quotient.mk u :=
-  (rfl)
+    restrict F φ s p q Ω u = Submodule.Quotient.mk u := by
+  rw [restrict, Submodule.mkQL_apply, Submodule.mkQ_apply]
 
 /-- Every element of `B^s_{p,q}(Ω)` has an extension in `B^s_{p,q}(E)`. -/
-theorem restrict_surjective : Function.Surjective (restrict F φ s p q Ω) :=
-  (BesovSpace.vanishingOn F φ s p q Ω).mkQ_surjective
+theorem restrict_surjective : Function.Surjective (restrict F φ s p q Ω) := by
+  rw [restrict, Submodule.coe_mkQL]
+  exact (BesovSpace.vanishingOn F φ s p q Ω).mkQ_surjective
 
 /-- Two elements of `B^s_{p,q}(E)` have the same restriction to `Ω` exactly when they agree there
 as distributions. -/
@@ -135,23 +136,25 @@ theorem restrict_eq_restrict_iff {u v : BesovSpace F φ s p q} :
       TemperedDistribution.toDistribution Ω u.toDistr =
         TemperedDistribution.toDistribution Ω v.toDistr := by
   rw [← sub_eq_zero (a := TemperedDistribution.toDistribution Ω u.toDistr), ← map_sub,
-    ← BesovSpace.toDistr_sub, ← BesovSpace.mem_vanishingOn_iff]
+    ← BesovSpace.toDistr_sub, ← BesovSpace.mem_vanishingOn_iff, restrict_apply, restrict_apply]
   exact Submodule.Quotient.eq _
 
 /-- Restriction does not increase the norm. -/
-theorem norm_restrict_apply_le (u : BesovSpace F φ s p q) : ‖restrict F φ s p q Ω u‖ ≤ ‖u‖ :=
-  Submodule.Quotient.norm_mk_le _ u
+theorem norm_restrict_apply_le (u : BesovSpace F φ s p q) : ‖restrict F φ s p q Ω u‖ ≤ ‖u‖ := by
+  rw [restrict_apply]
+  exact Submodule.Quotient.norm_mk_le _ u
 
 /-- Every element of `B^s_{p,q}(Ω)` has an extension whose norm is as close as desired to its
 own. -/
 theorem exists_restrict_eq_and_norm_lt (x : BesovSpaceOn F φ s p q Ω) {ε : ℝ} (hε : 0 < ε) :
-    ∃ u : BesovSpace F φ s p q, restrict F φ s p q Ω u = x ∧ ‖u‖ < ‖x‖ + ε :=
-  Submodule.Quotient.norm_mk_lt x hε
+    ∃ u : BesovSpace F φ s p q, restrict F φ s p q Ω u = x ∧ ‖u‖ < ‖x‖ + ε := by
+  simpa only [restrict_apply] using Submodule.Quotient.norm_mk_lt x hε
 
 /-- The norm on `B^s_{p,q}(Ω)` is the infimum of the norms of the extensions to `E`. -/
 theorem norm_eq_iInf (x : BesovSpaceOn F φ s p q Ω) :
     ‖x‖ = ⨅ u : {u : BesovSpace F φ s p q // restrict F φ s p q Ω u = x}, ‖u.val‖ := by
   have h := (BesovSpace.vanishingOn F φ s p q Ω).isQuotient_toNormedAddGroupHom_mkQL.norm_eq_iInf x
+  rw [restrict]
   rwa [ContinuousLinearMap.coe_toNormedAddGroupHom] at h
 
 /-- A bound `‖f u‖ ≤ C ‖u‖` on `B^s_{p,q}(E)` passes to `B^s_{p,q}(Ω)` when the left side depends
@@ -200,20 +203,27 @@ theorem mem_range_toDistribution_iff {T : 𝓓'(Ω, F)} :
 
 /-! ### Smaller open sets -/
 
+/-- An element that vanishes on `Ω` restricts to zero on a smaller open set. -/
+private theorem vanishingOn_le_ker_restrict (h : Ω' ≤ Ω) :
+    BesovSpace.vanishingOn F φ s p q Ω ≤ (restrict F φ s p q Ω').ker := by
+  intro u hu
+  rw [BesovSpace.mem_vanishingOn_iff] at hu
+  have h0 := restrict_eq_restrict_iff (Ω := Ω') (u := u) (v := 0)
+  rw [map_zero] at h0
+  exact h0.2 <| by
+    rw [← TemperedDistribution.restrictCLM_toDistribution h, hu]; simp
+
 variable (F φ s p q) in
 /-- Restriction from `B^s_{p,q}(Ω)` to `B^s_{p,q}(Ω')` for open sets `Ω' ⊆ Ω`. -/
 def restrictOfLE (h : Ω' ≤ Ω) : BesovSpaceOn F φ s p q Ω →L[ℂ] BesovSpaceOn F φ s p q Ω' :=
-  (BesovSpace.vanishingOn F φ s p q Ω).liftQL (restrict F φ s p q Ω') fun u hu ↦ by
-    rw [BesovSpace.mem_vanishingOn_iff] at hu
-    have h0 := restrict_eq_restrict_iff (Ω := Ω') (u := u) (v := 0)
-    rw [map_zero] at h0
-    exact h0.2 <| by
-      rw [← TemperedDistribution.restrictCLM_toDistribution h, hu]; simp
+  (BesovSpace.vanishingOn F φ s p q Ω).liftQL (restrict F φ s p q Ω')
+    (vanishingOn_le_ker_restrict h)
 
 @[simp]
 theorem restrictOfLE_restrict (h : Ω' ≤ Ω) (u : BesovSpace F φ s p q) :
-    restrictOfLE F φ s p q h (restrict F φ s p q Ω u) = restrict F φ s p q Ω' u :=
-  (rfl)
+    restrictOfLE F φ s p q h (restrict F φ s p q Ω u) = restrict F φ s p q Ω' u := by
+  rw [restrictOfLE, restrict_apply (Ω := Ω), Submodule.liftQL_apply, Submodule.liftQ_apply,
+    ContinuousLinearMap.coe_coe]
 
 /-- The distribution of the restriction to a smaller open set is the restriction of the
 distribution. -/
