@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+public import TauCeti.Analysis.MellinTransform.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.LaplaceTransform.Elementary
-import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
@@ -270,3 +270,20 @@ theorem norm_intervalIntegral_cpow_mul_log_pow_sub_le {p : ℂ} (hp : p ≠ -1) 
       _ ≤ _ := pow_succ_mul_add_le (by positivity) (abs_nonneg _) (le_max_left _ _) k
 
 end Complex
+
+namespace TauCeti
+
+open Complex
+
+/-- **The Mellin pair of `(log x) ^ k` on `(0, 1]`.** For `Re s > 0` the integral converges
+absolutely and `∫₀¹ x ^ (s - 1) (log x) ^ k dx = (-1) ^ k * k! / s ^ (k + 1)`. -/
+theorem hasMellin_log_pow_Ioc {s : ℂ} (hs : 0 < s.re) (k : ℕ) :
+    HasMellin ((Ioc 0 1).indicator fun x : ℝ => (Real.log x : ℂ) ^ k) s
+      ((-1) ^ k * k.factorial / s ^ (k + 1)) := by
+  have hs' : -1 < (s - 1).re := by simpa using hs
+  refine ⟨(mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ioc
+    Ioc_subset_Ioi_self).2 (integrableOn_cpow_mul_log_pow_Ioc_zero_one hs' k), ?_⟩
+  rw [mellin_indicator_of_subset_Ioi _ measurableSet_Ioc Ioc_subset_Ioi_self]
+  simpa only [smul_eq_mul, sub_add_cancel] using integral_cpow_mul_log_pow_Ioc_zero_one hs' k
+
+end TauCeti

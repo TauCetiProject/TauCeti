@@ -10,6 +10,7 @@ import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.Deriv
 import TauCeti.Analysis.MellinTransform.PowerLog
 import TauCeti.Analysis.MellinTransform.Series
+import TauCeti.Analysis.Normed.Lp.L2Norm
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Integral
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
@@ -29,11 +30,10 @@ two sides of `x = 1`, which the reflection formula `ψ(1 - s) - ψ(s) = π cot(�
 
 ## Main results
 
+* `TauCeti.mellinConvergent_inv_one_sub_truncated`: absolute convergence for every positive cutoff.
 * `TauCeti.tendsto_mellin_inv_one_sub_pv`: the principal-value pair of `1 / (1 - x)`.
 * `TauCeti.hasMellin_log_one_add`: the pair of `log (1 + x)`.
-* `TauCeti.hasMellin_indicator_Ioc_log_pow`: the pair of `(log x) ^ k` restricted to `(0, 1]`,
-  `(-1) ^ k * k! / s ^ (k + 1)` for `Re s > 0`.
-* `TauCeti.hasMellin_indicator_Ioc_log_one_sub`: the pair of `log (1 - x)` restricted to `(0, 1]`,
+* `TauCeti.hasMellin_log_one_sub_Ioc`: the pair of `log (1 - x)` restricted to `(0, 1]`,
   `-(ψ(s + 1) + γ) / s` for `Re s > -1` and `s ≠ 0`.
 * `TauCeti.hasMellin_log_abs_one_sub`: the pair of `log |1 - x|`.
 
@@ -119,6 +119,7 @@ private theorem setIntegral_Ioi_cpow_div_one_sub {s : ℂ} (hs : s.re < 1) {ε :
 `log (1 + ε)`: the terms `log ε` cancel. -/
 private theorem setIntegral_sdiff_Icc_cpow_div_one_sub {s : ℂ} (hs₀ : 0 < s.re) (hs₁ : s.re < 1)
     {ε : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1) :
+    IntegrableOn (fun x : ℝ => (x : ℂ) ^ (s - 1) / (1 - x)) (Ioi 0 \ Icc (1 - ε) (1 + ε)) ∧
     ∫ x in Ioi 0 \ Icc (1 - ε) (1 + ε), (x : ℂ) ^ (s - 1) / (1 - x) =
       (∫ x in Ioi (1 + ε), ((x : ℂ)⁻¹ - (x : ℂ) ^ (-(1 - s))) / ((x : ℂ) - 1)) -
         (∫ x in (0 : ℝ)..(1 - ε), (1 - (x : ℂ) ^ (s - 1)) / (1 - x)) - Real.log (1 + ε) := by
@@ -130,8 +131,23 @@ private theorem setIntegral_sdiff_Icc_cpow_div_one_sub {s : ℂ} (hs₀ : 0 < s.
     disjoint_left.2 fun x hx hx' => by linarith [hx.2, mem_Ioi.1 hx']
   obtain ⟨hi₁, h₁⟩ := setIntegral_Ioo_cpow_div_one_sub hs₀ hε hε₁
   obtain ⟨hi₂, h₂⟩ := setIntegral_Ioi_cpow_div_one_sub hs₁ hε
-  rw [hset, setIntegral_union hdisj measurableSet_Ioi hi₁ hi₂, h₁, h₂]
+  rw [hset]
+  refine ⟨hi₁.union hi₂, ?_⟩
+  rw [setIntegral_union hdisj measurableSet_Ioi hi₁ hi₂, h₁, h₂]
   ring
+
+/-- Cutting out `[1 - ε, 1 + ε]` makes the Mellin integral of `1 / (1 - x)` absolutely
+convergent in the strip `0 < Re s < 1` for every positive cutoff. -/
+theorem mellinConvergent_inv_one_sub_truncated {s : ℂ} (hs₀ : 0 < s.re) (hs₁ : s.re < 1)
+    {ε : ℝ} (hε : 0 < ε) :
+    MellinConvergent ((Icc (1 - ε) (1 + ε))ᶜ.indicator fun x : ℝ => (1 - (x : ℂ))⁻¹) s := by
+  simp_rw [MellinConvergent, ← indicator_smul,
+    integrableOn_indicator_iff measurableSet_Icc.compl.nullMeasurableSet,
+    smul_eq_mul, ← div_eq_mul_inv]
+  rw [inter_comm, ← sdiff_eq]
+  exact (setIntegral_sdiff_Icc_cpow_div_one_sub hs₀ hs₁ (lt_min hε one_pos)
+    (min_le_right ε 1)).1.mono_set (sdiff_subset_sdiff_right (Icc_subset_Icc
+      (sub_le_sub_left (min_le_left ε 1) _) (add_le_add_right (min_le_left ε 1) _)))
 
 /-- **The principal-value pair of `1 / (1 - x)`.** For `0 < Re s < 1`, the integral of
 `x ^ (s - 1) / (1 - x)` over the half-line without `[1 - ε, 1 + ε]` tends to `π cot(π s)` as
@@ -177,7 +193,7 @@ theorem tendsto_mellin_inv_one_sub_pv {s : ℂ} (hs₀ : 0 < s.re) (hs₁ : s.re
   rw [← hval]
   refine ((hr.sub hl).sub hlog).congr' ?_
   filter_upwards [Ioo_mem_nhdsGT one_pos] with ε hε
-  exact (setIntegral_sdiff_Icc_cpow_div_one_sub hs₀ hs₁ hε.1 hε.2.le).symm
+  exact (setIntegral_sdiff_Icc_cpow_div_one_sub hs₀ hs₁ hε.1 hε.2.le).2.symm
 
 /-! ### The logarithm of `1 + x` -/
 
@@ -198,21 +214,9 @@ theorem hasMellin_log_one_add {s : ℂ} (hs₀ : -1 < s.re) (hs₁ : s.re < 0) :
       intervalIntegral.integral_comp_add_left (fun t : ℝ => t⁻¹), add_zero,
       integral_inv_of_pos one_pos hx₀, div_one]
   convert (hasMellin_congr hx).1 (hasMellin_integral_zero_left hs₁ h.1) using 1
-  rw [h.2, Gamma_one, div_one, Gamma_mul_Gamma_one_sub, mul_add, mul_one, sin_add_pi, div_neg,
-    neg_neg, div_div, mul_comm s]
-
-/-! ### Powers of the logarithm on `(0, 1]` -/
-
-/-- **The Mellin pair of `(log x) ^ k` on `(0, 1]`.** For `Re s > 0` the integral converges
-absolutely and `∫₀¹ x ^ (s - 1) (log x) ^ k dx = (-1) ^ k * k! / s ^ (k + 1)`. -/
-theorem hasMellin_indicator_Ioc_log_pow {s : ℂ} (hs : 0 < s.re) (k : ℕ) :
-    HasMellin ((Ioc 0 1).indicator fun x : ℝ => (Real.log x : ℂ) ^ k) s
-      ((-1) ^ k * k.factorial / s ^ (k + 1)) := by
-  have hs' : -1 < (s - 1).re := by simpa using hs
-  refine ⟨(mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ioc
-    Ioc_subset_Ioi_self).2 (integrableOn_cpow_mul_log_pow_Ioc_zero_one hs' k), ?_⟩
-  rw [mellin_indicator_of_subset_Ioi _ measurableSet_Ioc Ioc_subset_Ioi_self]
-  simpa only [smul_eq_mul, sub_add_cancel] using integral_cpow_mul_log_pow_Ioc_zero_one hs' k
+  rw [h.2, Gamma_one, div_one, Gamma_mul_Gamma_one_sub]
+  simp only [mul_add, mul_one, sin_add_pi, div_neg, neg_neg, div_div]
+  ring
 
 /-! ### The logarithm of `|1 - x|` -/
 
@@ -243,8 +247,7 @@ private theorem integral_norm_cpow_smul_logTerm {s : ℂ} (hs : -1 < s.re) (n : 
     refine setIntegral_congr_fun measurableSet_Ioi fun x hx => ?_
     have hx₀ : 0 < x := hx
     by_cases hx₁ : x ∈ Ioc 0 1
-    · simp only [logTerm, indicator_of_mem hx₁]
-      rw [norm_smul, norm_smul, norm_neg, norm_inv, hc, norm_cpow_eq_rpow_re_of_pos hx₀,
+    · simp only [logTerm, indicator_of_mem hx₁, norm_smul, norm_neg, norm_inv, hc,
         norm_cpow_eq_rpow_re_of_pos hx₀]
       push_cast [ofReal_cpow hx₀.le, sub_re, add_re, one_re, natCast_re, smul_eq_mul]
       ring
@@ -270,7 +273,7 @@ private theorem hasSum_logTerm {x : ℝ} (hx : x ≠ 1) :
 
 /-- **The Mellin pair of `log (1 - x)` on `(0, 1]`.** For `Re s > -1` and `s ≠ 0` the integral
 converges absolutely and `∫₀¹ x ^ (s - 1) log (1 - x) dx = -(ψ(s + 1) + γ) / s`. -/
-theorem hasMellin_indicator_Ioc_log_one_sub {s : ℂ} (hs : -1 < s.re) (hs₀ : s ≠ 0) :
+theorem hasMellin_log_one_sub_Ioc {s : ℂ} (hs : -1 < s.re) (hs₀ : s ≠ 0) :
     HasMellin ((Ioc 0 1).indicator fun x : ℝ => (Real.log (1 - x) : ℂ)) s
       (-(digamma (s + 1) + Real.eulerMascheroniConstant) / s) := by
   have hsum : Summable fun n => ∫ x : ℝ in Ioi 0, ‖(x : ℂ) ^ (s - 1) • logTerm n x‖ := by
@@ -278,12 +281,9 @@ theorem hasMellin_indicator_Ioc_log_one_sub {s : ℂ} (hs : -1 < s.re) (hs₀ : 
     have hs' : 0 < s.re + 1 := by linarith
     have h (x : ℝ) (hx : 0 < x) : Summable fun n : ℕ => 1 / (x + n) ^ 2 :=
       (Real.hasSum_deriv_digamma fun m => by linarith [m.cast_nonneg (α := ℝ)]).summable
-    refine Summable.of_nonneg_of_le (fun n => by positivity) (fun n => ?_)
-      ((h 1 one_pos).add (h _ hs'))
-    have h₁ := two_mul_le_add_sq (n + 1 : ℝ)⁻¹ (s.re + 1 + n)⁻¹
-    have h₂ : 0 ≤ (n + 1 : ℝ)⁻¹ * (s.re + 1 + n)⁻¹ := by positivity
-    rw [one_div, one_div, ← inv_pow, ← inv_pow, add_comm (1 : ℝ)]
-    linarith
+    apply summable_mul_of_summable_sq
+    · simpa only [one_div, inv_pow, add_comm (1 : ℝ)] using h 1 one_pos
+    · simpa only [one_div, inv_pow] using h _ hs'
   have hae : (fun x => ∑' n, logTerm n x) =ᵐ[volume.restrict (Ioi 0)]
       (Ioc 0 1).indicator fun x : ℝ => (Real.log (1 - x) : ℂ) := by
     filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with x hx
@@ -312,9 +312,9 @@ theorem hasMellin_log_abs_one_sub {s : ℂ} (hs₀ : -1 < s.re) (hs₁ : s.re < 
     norm_cast at hs₀ hs₁
     omega
   -- For `x > 1`, `log |1 - x| = log (1 - x⁻¹) - log x⁻¹`.
-  have h₁ := hasMellin_indicator_Ioc_log_one_sub hs₀ hs
-  have h₂ := hasMellin_indicator_Ioc_log_one_sub (s := -s) (by linarith) (neg_ne_zero.2 hs)
-  have h₃ := hasMellin_indicator_Ioc_log_pow hn 1
+  have h₁ := hasMellin_log_one_sub_Ioc hs₀ hs
+  have h₂ := hasMellin_log_one_sub_Ioc (s := -s) (by linarith) (neg_ne_zero.2 hs)
+  have h₃ := hasMellin_log_pow_Ioc hn 1
   simp only [pow_one] at h₃
   have h₄ := hasMellin_sub h₂.1 h₃.1
   have h₅ := (mellin_comp_inv _ s).trans h₄.2
@@ -334,9 +334,9 @@ theorem hasMellin_log_abs_one_sub {s : ℂ} (hs₀ : -1 < s.re) (hs₁ : s.re < 
     · have hi : x⁻¹ ∈ Ioc 0 1 := ⟨inv_pos.2 hx₀, inv_le_one_of_one_le₀ hx₁.le⟩
       have hne : 1 - x⁻¹ ≠ 0 := (sub_pos.2 (inv_lt_one_of_one_lt₀ hx₁)).ne'
       have hlog : Real.log |1 - x| = Real.log (1 - x⁻¹) - Real.log x⁻¹ := by
-        rw [← Real.log_div hne (inv_pos.2 hx₀).ne', abs_sub_comm, abs_of_pos (sub_pos.2 hx₁),
-          sub_div, div_self (inv_pos.2 hx₀).ne', one_div, inv_inv]
-      rw [indicator_of_notMem fun h : x ∈ Ioc 0 1 => hx₁.not_ge h.2, indicator_of_mem hi,
-        indicator_of_mem hi, zero_add, hlog, ofReal_sub]
+        rw [← Real.log_div hne (inv_pos.2 hx₀).ne', abs_sub_comm, abs_of_pos (sub_pos.2 hx₁)]
+        simp [sub_mul, hx₀.ne']
+      simp only [indicator_of_notMem fun h : x ∈ Ioc 0 1 => hx₁.not_ge h.2, indicator_of_mem hi,
+        zero_add, hlog, ofReal_sub]
 
 end TauCeti
