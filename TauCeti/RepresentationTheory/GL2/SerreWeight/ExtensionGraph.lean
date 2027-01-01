@@ -91,8 +91,7 @@ theorem extensionGraph_adj {ω ω' : ZMod f → ℤ} :
     refine exists_congr fun i ↦ or_congr ?_ ?_
     · rw [eq_sub_iff_add_eq', eq_comm]
     · rw [eq_sub_iff_add_eq, ← eq_sub_iff_add_eq']
-  simp only [extensionGraph, SimpleGraph.circulantGraph, SimpleGraph.fromRel_adj, Set.mem_range,
-    hiff]
+  simp only [extensionGraph, SimpleGraph.circulantGraph_adj, Set.mem_range, hiff]
   exact and_iff_right_of_imp hne
 
 /-- Adjacent points of the extension graph differ by one in exactly one coordinate. -/
