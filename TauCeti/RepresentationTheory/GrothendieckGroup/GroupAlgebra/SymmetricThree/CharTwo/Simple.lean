@@ -67,7 +67,7 @@ theorem symmetricThreeCharTwoSimpleModule_true :
   (rfl)
 
 /-- The trivial and the standard module of S₃ are not isomorphic, over any field. -/
-theorem pairwise_isEmpty_symmetricThreeCharTwoSimpleModule :
+theorem pairwise_isEmpty_linearEquiv_symmetricThreeCharTwoSimpleModule :
     Pairwise fun b c ↦ IsEmpty ((symmetricThreeCharTwoSimpleModule k b : Type u)
       ≃ₗ[k[Equiv.Perm (Fin 3)]] symmetricThreeCharTwoSimpleModule k c) := by
   intro b c hbc
@@ -113,7 +113,7 @@ standard class; the coordinates are their Jordan–Hölder multiplicities. -/
 noncomputable def symmetricThreeCharTwoSimpleClassBasis :
     Module.Basis Bool ℤ (ExactK0 (finiteModulesExactStructure k[Equiv.Perm (Fin 3)])) :=
   simpleClassBasis (symmetricThreeCharTwoSimpleModule k)
-    (pairwise_isEmpty_symmetricThreeCharTwoSimpleModule k)
+    (pairwise_isEmpty_linearEquiv_symmetricThreeCharTwoSimpleModule k)
     (isExhaustiveSimpleFamily_symmetricThreeCharTwoSimpleModule k)
 
 /-- Each basis vector is the class of the corresponding simple module. -/

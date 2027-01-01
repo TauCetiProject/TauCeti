@@ -241,9 +241,10 @@ theorem finrank_end_simpleTwo (i : Fin 2) :
   exacts [finrank_end_eq_one_of_eq_lattice k (simpleTwo_zero k),
     finrank_end_eq_one_of_eq_lattice k (simpleTwo_one k)]
 
-theorem pairwise_isEmpty_simpleTwo :
+theorem pairwise_isEmpty_linearEquiv_simpleTwo :
     Pairwise fun i j ↦ IsEmpty ((simpleTwo k i : Type) ≃ₗ[k[S₃]] simpleTwo k j) :=
-  (pairwise_isEmpty_symmetricThreeCharTwoSimpleModule k).comp_of_injective finTwoEquiv.injective
+  (pairwise_isEmpty_linearEquiv_symmetricThreeCharTwoSimpleModule k).comp_of_injective
+    finTwoEquiv.injective
 
 variable {k} in
 /-- The composition multiplicities of a member `S i`, given as one of the three modules, in a family
@@ -268,9 +269,10 @@ section CharThree
 
 variable (k : Type) [Field k] [CharP k 3]
 
-theorem pairwise_isEmpty_simpleThree :
+theorem pairwise_isEmpty_linearEquiv_simpleThree :
     Pairwise fun i j ↦ IsEmpty ((simpleThree k i : Type) ≃ₗ[k[S₃]] simpleThree k j) :=
-  (pairwise_isEmpty_symmetricThreeCharThreeSimpleModule k).comp_of_injective finTwoEquiv.injective
+  (pairwise_isEmpty_linearEquiv_symmetricThreeCharThreeSimpleModule k).comp_of_injective
+    finTwoEquiv.injective
 
 theorem isExhaustiveSimpleFamily_simpleThree : IsExhaustiveSimpleFamily (simpleThree k) := by
   refine (isExhaustiveSimpleFamily_iff _).mpr fun M hM ↦ ?_
@@ -283,13 +285,15 @@ theorem isExhaustiveSimpleFamily_simpleThree : IsExhaustiveSimpleFamily (simpleT
 theorem jordanHolderMultiplicity_lattice_zero_simpleThree (i : Fin 2) :
     jordanHolderMultiplicity k[S₃] (lattice k 0).ρ.asModule (simpleThree k i) =
       if 0 = i then 1 else 0 :=
-  jordanHolderMultiplicity_lattice_eq_ite (pairwise_isEmpty_simpleThree k) (simpleThree_zero k) i
+  jordanHolderMultiplicity_lattice_eq_ite (pairwise_isEmpty_linearEquiv_simpleThree k)
+    (simpleThree_zero k) i
 
 /-- The composition multiplicities of the sign module in characteristic `3`. -/
 theorem jordanHolderMultiplicity_lattice_one_simpleThree (i : Fin 2) :
     jordanHolderMultiplicity k[S₃] (lattice k 1).ρ.asModule (simpleThree k i) =
       if 1 = i then 1 else 0 :=
-  jordanHolderMultiplicity_lattice_eq_ite (pairwise_isEmpty_simpleThree k) (simpleThree_one k) i
+  jordanHolderMultiplicity_lattice_eq_ite (pairwise_isEmpty_linearEquiv_simpleThree k)
+    (simpleThree_one k) i
 
 /-- The composition factors of the standard module in characteristic `3` are the trivial and the
 sign module, each once. -/
@@ -339,7 +343,8 @@ theorem nonempty_lattice_one_equiv_zero :
 theorem jordanHolderMultiplicity_lattice_zero_simpleTwo (i : Fin 2) :
     jordanHolderMultiplicity k[S₃] (lattice k 0).ρ.asModule (simpleTwo k i) =
       if 0 = i then 1 else 0 :=
-  jordanHolderMultiplicity_lattice_eq_ite (pairwise_isEmpty_simpleTwo k) (simpleTwo_zero k) i
+  jordanHolderMultiplicity_lattice_eq_ite (pairwise_isEmpty_linearEquiv_simpleTwo k)
+    (simpleTwo_zero k) i
 
 /-- The composition multiplicities of the sign module in characteristic `2`, where it is trivial. -/
 theorem jordanHolderMultiplicity_lattice_one_simpleTwo (i : Fin 2) :
@@ -353,7 +358,8 @@ theorem jordanHolderMultiplicity_lattice_one_simpleTwo (i : Fin 2) :
 theorem jordanHolderMultiplicity_lattice_two_simpleTwo (i : Fin 2) :
     jordanHolderMultiplicity k[S₃] (lattice k 2).ρ.asModule (simpleTwo k i) =
       if 1 = i then 1 else 0 :=
-  jordanHolderMultiplicity_lattice_eq_ite (pairwise_isEmpty_simpleTwo k) (simpleTwo_one k) i
+  jordanHolderMultiplicity_lattice_eq_ite (pairwise_isEmpty_linearEquiv_simpleTwo k)
+    (simpleTwo_one k) i
 
 end CharTwo
 
@@ -446,8 +452,8 @@ private theorem cartanMatrix_eq_transpose_mul_decompositionMatrix_lattice
     (hend : ∀ i, Module.finrank (ResidueField O) (Module.End (ResidueField O)[S₃] (S i)) = 1)
     {f : ∀ i, (P i).obj →ₗ[(ResidueField O)[S₃]] (S i : Type)} (hf : ∀ i, IsProjectiveCover (f i)) :
     cartanMatrix P S (fun i ↦ (hf i).isIndecomposableModule)
-      (pairwise_isEmpty_linearEquiv_of_isProjectiveCover hS hS' hf)
-      (isExhaustiveIndecomposableProjectiveFamily_of_isProjectiveCover hS hS' hf) hS hS' =
+      (pairwise_isEmpty_linearEquiv_of_isProjectiveCover hS hf)
+      (isExhaustiveIndecomposableProjectiveFamily_of_isProjectiveCover hS' hf) hS hS' =
       (decompositionMatrix (fun c ↦ (lattice O c).ρ) fun i ↦ S i)ᵀ *
         decompositionMatrix (fun c ↦ (lattice O c).ρ) fun i ↦ S i :=
   cartanMatrix_eq_transpose_mul_decompositionMatrix K (fun c ↦ (lattice O c).ρ)
@@ -495,11 +501,11 @@ include K in
 trivial and the sign module. -/
 theorem cartanMatrix_three :
     cartanMatrix P (simpleThree (ResidueField O)) (fun i ↦ (hf i).isIndecomposableModule)
-      (pairwise_isEmpty_linearEquiv_of_isProjectiveCover (pairwise_isEmpty_simpleThree _)
-        (isExhaustiveSimpleFamily_simpleThree _) hf)
+      (pairwise_isEmpty_linearEquiv_of_isProjectiveCover
+        (pairwise_isEmpty_linearEquiv_simpleThree _) hf)
       (isExhaustiveIndecomposableProjectiveFamily_of_isProjectiveCover
-        (pairwise_isEmpty_simpleThree _) (isExhaustiveSimpleFamily_simpleThree _) hf)
-      (pairwise_isEmpty_simpleThree _) (isExhaustiveSimpleFamily_simpleThree _) =
+        (isExhaustiveSimpleFamily_simpleThree _) hf)
+      (pairwise_isEmpty_linearEquiv_simpleThree _) (isExhaustiveSimpleFamily_simpleThree _) =
       !![2, 1; 1, 2] := by
   rw [cartanMatrix_eq_transpose_mul_decompositionMatrix_lattice O K P _ _ _
     (finrank_end_simpleThree (ResidueField O)) hf, decompositionMatrix_three]
@@ -509,11 +515,12 @@ include K in
 /-- The Cartan determinant of `S₃` at `p = 3` is `3`. -/
 theorem det_cartanMatrix_three :
     (cartanMatrix P (simpleThree (ResidueField O)) (fun i ↦ (hf i).isIndecomposableModule)
-      (pairwise_isEmpty_linearEquiv_of_isProjectiveCover (pairwise_isEmpty_simpleThree _)
-        (isExhaustiveSimpleFamily_simpleThree _) hf)
+      (pairwise_isEmpty_linearEquiv_of_isProjectiveCover
+        (pairwise_isEmpty_linearEquiv_simpleThree _) hf)
       (isExhaustiveIndecomposableProjectiveFamily_of_isProjectiveCover
-        (pairwise_isEmpty_simpleThree _) (isExhaustiveSimpleFamily_simpleThree _) hf)
-      (pairwise_isEmpty_simpleThree _) (isExhaustiveSimpleFamily_simpleThree _)).det = 3 := by
+        (isExhaustiveSimpleFamily_simpleThree _) hf)
+      (pairwise_isEmpty_linearEquiv_simpleThree _) (isExhaustiveSimpleFamily_simpleThree _)).det =
+      3 := by
   rw [cartanMatrix_three O K P hf]
   decide
 
@@ -551,11 +558,11 @@ include K in
 trivial and the standard module. -/
 theorem cartanMatrix_two :
     cartanMatrix P (simpleTwo (ResidueField O)) (fun i ↦ (hf i).isIndecomposableModule)
-      (pairwise_isEmpty_linearEquiv_of_isProjectiveCover (pairwise_isEmpty_simpleTwo _)
-        (isExhaustiveSimpleFamily_simpleTwo _) hf)
+      (pairwise_isEmpty_linearEquiv_of_isProjectiveCover
+        (pairwise_isEmpty_linearEquiv_simpleTwo _) hf)
       (isExhaustiveIndecomposableProjectiveFamily_of_isProjectiveCover
-        (pairwise_isEmpty_simpleTwo _) (isExhaustiveSimpleFamily_simpleTwo _) hf)
-      (pairwise_isEmpty_simpleTwo _) (isExhaustiveSimpleFamily_simpleTwo _) =
+        (isExhaustiveSimpleFamily_simpleTwo _) hf)
+      (pairwise_isEmpty_linearEquiv_simpleTwo _) (isExhaustiveSimpleFamily_simpleTwo _) =
       !![2, 0; 0, 1] := by
   rw [cartanMatrix_eq_transpose_mul_decompositionMatrix_lattice O K P _ _ _
     (finrank_end_simpleTwo (ResidueField O)) hf, decompositionMatrix_two]
@@ -565,11 +572,12 @@ include K in
 /-- The Cartan determinant of `S₃` at `p = 2` is `2`. -/
 theorem det_cartanMatrix_two :
     (cartanMatrix P (simpleTwo (ResidueField O)) (fun i ↦ (hf i).isIndecomposableModule)
-      (pairwise_isEmpty_linearEquiv_of_isProjectiveCover (pairwise_isEmpty_simpleTwo _)
-        (isExhaustiveSimpleFamily_simpleTwo _) hf)
+      (pairwise_isEmpty_linearEquiv_of_isProjectiveCover
+        (pairwise_isEmpty_linearEquiv_simpleTwo _) hf)
       (isExhaustiveIndecomposableProjectiveFamily_of_isProjectiveCover
-        (pairwise_isEmpty_simpleTwo _) (isExhaustiveSimpleFamily_simpleTwo _) hf)
-      (pairwise_isEmpty_simpleTwo _) (isExhaustiveSimpleFamily_simpleTwo _)).det = 2 := by
+        (isExhaustiveSimpleFamily_simpleTwo _) hf)
+      (pairwise_isEmpty_linearEquiv_simpleTwo _) (isExhaustiveSimpleFamily_simpleTwo _)).det =
+      2 := by
   rw [cartanMatrix_two O K P hf]
   decide
 
@@ -607,11 +615,11 @@ example (P : Fin 2 → (finiteProjectiveModules (ResidueField ℤ_[3])[S₃]).Fu
     {f : ∀ i, (P i).obj →ₗ[(ResidueField ℤ_[3])[S₃]] (simpleThree (ResidueField ℤ_[3]) i : Type)}
     (hf : ∀ i, IsProjectiveCover (f i)) :
     cartanMatrix P (simpleThree (ResidueField ℤ_[3])) (fun i ↦ (hf i).isIndecomposableModule)
-      (pairwise_isEmpty_linearEquiv_of_isProjectiveCover (pairwise_isEmpty_simpleThree _)
-        (isExhaustiveSimpleFamily_simpleThree _) hf)
+      (pairwise_isEmpty_linearEquiv_of_isProjectiveCover
+        (pairwise_isEmpty_linearEquiv_simpleThree _) hf)
       (isExhaustiveIndecomposableProjectiveFamily_of_isProjectiveCover
-        (pairwise_isEmpty_simpleThree _) (isExhaustiveSimpleFamily_simpleThree _) hf)
-      (pairwise_isEmpty_simpleThree _) (isExhaustiveSimpleFamily_simpleThree _) =
+        (isExhaustiveSimpleFamily_simpleThree _) hf)
+      (pairwise_isEmpty_linearEquiv_simpleThree _) (isExhaustiveSimpleFamily_simpleThree _) =
       !![2, 1; 1, 2] :=
   cartanMatrix_three ℤ_[3] ℚ_[3] P hf
 
@@ -620,11 +628,11 @@ example (P : Fin 2 → (finiteProjectiveModules (ResidueField ℤ_[2])[S₃]).Fu
     {f : ∀ i, (P i).obj →ₗ[(ResidueField ℤ_[2])[S₃]] (simpleTwo (ResidueField ℤ_[2]) i : Type)}
     (hf : ∀ i, IsProjectiveCover (f i)) :
     cartanMatrix P (simpleTwo (ResidueField ℤ_[2])) (fun i ↦ (hf i).isIndecomposableModule)
-      (pairwise_isEmpty_linearEquiv_of_isProjectiveCover (pairwise_isEmpty_simpleTwo _)
-        (isExhaustiveSimpleFamily_simpleTwo _) hf)
+      (pairwise_isEmpty_linearEquiv_of_isProjectiveCover
+        (pairwise_isEmpty_linearEquiv_simpleTwo _) hf)
       (isExhaustiveIndecomposableProjectiveFamily_of_isProjectiveCover
-        (pairwise_isEmpty_simpleTwo _) (isExhaustiveSimpleFamily_simpleTwo _) hf)
-      (pairwise_isEmpty_simpleTwo _) (isExhaustiveSimpleFamily_simpleTwo _) =
+        (isExhaustiveSimpleFamily_simpleTwo _) hf)
+      (pairwise_isEmpty_linearEquiv_simpleTwo _) (isExhaustiveSimpleFamily_simpleTwo _) =
       !![2, 0; 0, 1] :=
   cartanMatrix_two ℤ_[2] ℚ_[2] P hf
 

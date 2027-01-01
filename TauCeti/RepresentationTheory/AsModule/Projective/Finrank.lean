@@ -84,17 +84,6 @@ variable {k G P Q : Type*} [Field k] [Group G] [Fintype G]
   [AddCommGroup P] [Module k P] [Module k[G] P] [IsScalarTower k k[G] P]
   [AddCommGroup Q] [Module k Q] [Module k[G] Q] [IsScalarTower k k[G] Q]
 
-/-- The sum of conjugates is self-adjoint for the trace form on endomorphisms. -/
-private theorem trace_comp_sumOfConjugates (φ ψ : P →ₗ[k] P) :
-    LinearMap.trace k P (φ ∘ₗ ψ.sumOfConjugates G) =
-      LinearMap.trace k P (φ.sumOfConjugates G ∘ₗ ψ) := by
-  simp only [LinearMap.sumOfConjugates, ← Module.End.mul_eq_comp, Finset.mul_sum, Finset.sum_mul,
-    map_sum]
-  refine Fintype.sum_equiv (Equiv.inv G) _ _ fun g ↦ ?_
-  simp only [LinearMap.conjugate, Equiv.inv_apply, inv_inv]
-  exact LinearMap.trace_mul_cycle' k (φ ∘ₗ MonoidAlgebra.GroupSMul.linearMap k P g⁻¹) ψ
-    (MonoidAlgebra.GroupSMul.linearMap k P g)
-
 /-- The pairing `(f, h) ↦ tr (φ ∘ h ∘ f)` between `Hom(P, Q)` and `Hom(Q, P)`. -/
 private noncomputable def tracePairing (φ : P →ₗ[k] P) :
     (P →ₗ[k[G]] Q) →ₗ[k] (Q →ₗ[k[G]] P) →ₗ[k] k :=
@@ -119,11 +108,13 @@ private theorem tracePairing_injective (hφ : φ.sumOfConjugates G = LinearMap.i
   refine (injective_iff_map_eq_zero _).2 fun f hf ↦ LinearMap.ext fun x ↦ ?_
   refine (Module.forall_dual_apply_eq_zero_iff k (f x)).1 fun ξ ↦ ?_
   have h := LinearMap.congr_fun hf ((ξ.smulRight x).sumOfConjugatesEquivariant G)
-  have hu : ((ξ.smulRight x).sumOfConjugatesEquivariant G).restrictScalars k =
-      (ξ.smulRight x).sumOfConjugates G := rfl
-  rw [tracePairing_apply, hu, ← LinearMap.sumOfConjugates_comp_restrictScalars,
-    trace_comp_sumOfConjugates, hφ, LinearMap.id_comp] at h
-  exact (LinearMap.trace_smulRight (ξ ∘ₗ f.restrictScalars k) x).symm.trans h
+  rw [tracePairing_apply, LinearMap.restrictScalars_sumOfConjugatesEquivariant,
+    ← LinearMap.sumOfConjugates_comp_restrictScalars,
+    LinearMap.trace_comp_sumOfConjugates, hφ, LinearMap.id_comp] at h
+  have hx : ξ.smulRight x ∘ₗ f.restrictScalars k = (ξ ∘ₗ f.restrictScalars k).smulRight x :=
+    LinearMap.ext fun y ↦ by simp
+  rw [hx, LinearMap.trace_smulRight] at h
+  simpa using h
 
 /-- If the sum of conjugates of `φ` is the identity, a map `Q → P` is determined by its pairings
 with the sums of conjugates of the `k`-linear maps `P → Q` of rank one. -/
@@ -132,10 +123,9 @@ private theorem tracePairing_flip_injective (hφ : φ.sumOfConjugates G = Linear
   refine (injective_iff_map_eq_zero _).2 fun h hh ↦ LinearMap.ext fun x ↦ ?_
   refine (Module.forall_dual_apply_eq_zero_iff k (h x)).1 fun ξ ↦ ?_
   have H := LinearMap.congr_fun hh ((ξ.smulRight x).sumOfConjugatesEquivariant G)
-  have hu : ((ξ.smulRight x).sumOfConjugatesEquivariant G).restrictScalars k =
-      (ξ.smulRight x).sumOfConjugates G := rfl
-  rw [LinearMap.flip_apply, tracePairing_apply, hu,
-    ← LinearMap.sumOfConjugates_restrictScalars_comp, trace_comp_sumOfConjugates, hφ,
+  rw [LinearMap.flip_apply, tracePairing_apply,
+    LinearMap.restrictScalars_sumOfConjugatesEquivariant,
+    ← LinearMap.sumOfConjugates_restrictScalars_comp, LinearMap.trace_comp_sumOfConjugates, hφ,
     LinearMap.id_comp] at H
   have hx : h.restrictScalars k ∘ₗ ξ.smulRight x = ξ.smulRight (h x) :=
     LinearMap.ext fun y ↦ by simp

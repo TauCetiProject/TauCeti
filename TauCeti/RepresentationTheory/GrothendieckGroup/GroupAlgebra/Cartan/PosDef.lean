@@ -89,9 +89,9 @@ theorem posDef_finrank_linearMap_of_isProjectiveCover :
   let _ := Fintype.ofFinite (ConjClasses G)
   have : IsArtinianRing k[G] := .of_finite k _
   have hind (i : I) : IsIndecomposableModule k[G] (P i).obj := (hf i).isIndecomposableModule
-  have hPnoniso := pairwise_isEmpty_linearEquiv_of_isProjectiveCover hSnoniso hSexhaustive hf
+  have hPnoniso := pairwise_isEmpty_linearEquiv_of_isProjectiveCover hSnoniso hf
   have hPexhaustive :=
-    isExhaustiveIndecomposableProjectiveFamily_of_isProjectiveCover hSnoniso hSexhaustive hf
+    isExhaustiveIndecomposableProjectiveFamily_of_isProjectiveCover hSexhaustive hf
   have hP (i : I) := finiteProjectiveModules_iff.mp (P i).property
   have (i : I) : Module.Finite k[G] (P i).obj := (hP i).1
   have (i : I) : Module.Projective k[G] (P i).obj := (hP i).2

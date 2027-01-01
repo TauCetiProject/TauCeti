@@ -70,11 +70,9 @@ theorem cartanMap_injective : Function.Injective (cartanMap k[G]) := by
   have hf (i : Fin n) : IsProjectiveCover (P := (P i).obj) (M := S i) (D.projection i).hom :=
     D.cover i
   have hind (i : Fin n) : IsIndecomposableModule k[G] (P i).obj := (hf i).isIndecomposableModule
-  have hPnoniso :=
-    pairwise_isEmpty_linearEquiv_of_isProjectiveCover (P := P) hSnoniso hSexhaustive hf
+  have hPnoniso := pairwise_isEmpty_linearEquiv_of_isProjectiveCover (P := P) hSnoniso hf
   have hPexhaustive :=
-    isExhaustiveIndecomposableProjectiveFamily_of_isProjectiveCover (P := P) hSnoniso hSexhaustive
-      hf
+    isExhaustiveIndecomposableProjectiveFamily_of_isProjectiveCover (P := P) hSexhaustive hf
   have hdet := det_cartanMatrix_ne_zero P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive
   rw [cartanMatrix_eq_toMatrix] at hdet
   refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_

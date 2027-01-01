@@ -83,7 +83,7 @@ private theorem trivial_sign_not_equiv :
   exact ⟨Representation.equivOfAsModuleLinearEquiv e⟩
 
 /-- The trivial and the sign module of S₃ are not isomorphic in characteristic three. -/
-theorem pairwise_isEmpty_symmetricThreeCharThreeSimpleModule :
+theorem pairwise_isEmpty_linearEquiv_symmetricThreeCharThreeSimpleModule :
     Pairwise fun b c ↦ IsEmpty ((symmetricThreeCharThreeSimpleModule k b : Type u)
       ≃ₗ[k[Equiv.Perm (Fin 3)]] symmetricThreeCharThreeSimpleModule k c) := by
   intro b c hbc
@@ -113,7 +113,7 @@ the sign class. Coordinates are the corresponding Jordan–Hölder multiplicitie
 noncomputable def symmetricThreeCharThreeSimpleClassBasis :
     Module.Basis Bool ℤ (ExactK0 (finiteModulesExactStructure k[Equiv.Perm (Fin 3)])) :=
   simpleClassBasis (symmetricThreeCharThreeSimpleModule k)
-    (pairwise_isEmpty_symmetricThreeCharThreeSimpleModule k)
+    (pairwise_isEmpty_linearEquiv_symmetricThreeCharThreeSimpleModule k)
     (isExhaustiveSimpleFamily_symmetricThreeCharThreeSimpleModule k)
 
 /-- Each basis vector is the class of the corresponding simple module. -/
