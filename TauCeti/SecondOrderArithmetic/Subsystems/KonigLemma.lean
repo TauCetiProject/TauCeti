@@ -22,7 +22,9 @@ path—derives weak König's lemma from it, proves the reversal to `ACA₀` over
 The reversal follows the witness-code tree construction [S, III.7.2; DM, Proposition 3.6.10]:
 given a coded set `f`, a canonical sequence code `σ` of length `l` belongs to the coded tree `T`
 when each entry `σ(i)` either equals `0` (while no `s < l` satisfies `(s, i) ∈ f`) or equals
-`s + 1` for the least `s` with `(s, i) ∈ f`. The tree `T` is `Σ⁰₀`-definable, infinite (each
+`s + 1` for the least `s` with `(s, i) ∈ f`. This is the internal `L₂`-model counterpart of the
+external witness-code tree `TauCeti.ReverseMathematics.witnessCodeTree` in
+`TauCeti.Computability.Problem.KonigLemma`. The tree `T` is `Σ⁰₀`-definable, infinite (each
 length `k` admits the unique sequence assigning `s + 1` to the least `s < k` with `(s, i) ∈ f`, or
 `0` if none exists), and finitely branching (each position `l` allows at most `0` and `s₀ + 1` for
 the least `s₀` with `(s₀, l) ∈ f`). Along any coded infinite path `g` through `T`, a coordinate
@@ -125,21 +127,6 @@ private def WitnessEntryBounded (f : CodedSet M) (k i v : N) : Prop :=
     ∃ s : N, L2.lt s k ∧ v = L2.add s L2.one ∧ L2.pair s i ∈ f ∧
       ∀ t : N, L2.lt t s → L2.pair t i ∉ f
 
-private theorem exists_least_pair_mem (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
-    (f : CodedSet M) {i : N} (h : ∃ s : N, L2.pair s i ∈ f) :
-    ∃ s : N, L2.pair s i ∈ f ∧ ∀ t : N, L2.lt t s → L2.pair t i ∉ f :=
-  exists_least_of_models_sigma0kInd hB hI0 (.bdMem (L2.pairTerm (&1) (&0)) 0)
-    (.of_isSigma00 (by simp)) ![i] ![f] (fun _ => by simp [BareFormula.Realize]) h
-
-private theorem eq_of_least_pair_mem (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
-    {f : CodedSet M} {i s₁ s₂ : N} (h₁ : L2.pair s₁ i ∈ f)
-    (hm₁ : ∀ t : N, L2.lt t s₁ → L2.pair t i ∉ f) (h₂ : L2.pair s₂ i ∈ f)
-    (hm₂ : ∀ t : N, L2.lt t s₂ → L2.pair t i ∉ f) : s₁ = s₂ := by
-  rcases L2.lt_trichotomy hB hI0 s₁ s₂ with hlt | rfl | hgt
-  · exact absurd h₁ (hm₂ s₁ hlt)
-  · rfl
-  · exact absurd h₂ (hm₁ s₂ hgt)
-
 private theorem exists_witnessTreeSet (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
     (hCA0 : M ⊨ sigma0kCA 0) (f : CodedSet M) :
     ∃ T : CodedSet M, ∀ σ : N, σ ∈ T ↔
@@ -192,13 +179,13 @@ private theorem existsUnique_witnessEntryBounded (hB : M ⊨ basicAxioms) (hI0 :
     (f : CodedSet M) (k i : N) : ∃! v : N, WitnessEntryBounded f k i v := by
   by_cases h : ∃ s : N, L2.lt s k ∧ L2.pair s i ∈ f
   · obtain ⟨s, hsk, hs⟩ := h
-    obtain ⟨s₀, hs₀, hmin⟩ := exists_least_pair_mem hB hI0 f ⟨s, hs⟩
+    obtain ⟨s₀, ⟨hs₀, hmin⟩, huniq⟩ := existsUnique_least_pair_mem hB hI0 ⟨s, hs⟩
     have hs₀k : L2.lt s₀ k := L2.lt_of_le_of_lt hB hI0
       ((L2.not_lt hB hI0).mp fun hlt => hmin s hlt hs) hsk
     refine ⟨L2.add s₀ L2.one, .inr ⟨s₀, hs₀k, rfl, hs₀, hmin⟩, fun v hv => ?_⟩
     rcases hv with ⟨_, hnone⟩ | ⟨s₁, _, rfl, hs₁, hmin₁⟩
     · exact absurd hs₀ (hnone s₀ hs₀k)
-    · rw [eq_of_least_pair_mem hB hI0 hs₁ hmin₁ hs₀ hmin]
+    · rw [huniq s₁ ⟨hs₁, hmin₁⟩]
   · refine ⟨L2.zero, .inl ⟨rfl, fun s hsk hs => h ⟨s, hsk, hs⟩⟩, fun v hv => ?_⟩
     rcases hv with ⟨rfl, _⟩ | ⟨s, hsk, _, hs, _⟩
     · rfl
@@ -239,11 +226,11 @@ private theorem isFinitelyBranchingTree_witnessTree (hB : M ⊨ basicAxioms)
     obtain rfl := hl'.unique_length hB hI0 hext'.2.1
     exact hσ'e l j (L2.lt_add_one hB l) hext'.2.2.2
   by_cases h : ∃ s : N, L2.pair s l ∈ f
-  · obtain ⟨s₀, hs₀, hmin⟩ := exists_least_pair_mem hB hI0 f h
+  · obtain ⟨s₀, -, huniq⟩ := existsUnique_least_pair_mem hB hI0 h
     refine ⟨L2.add (L2.add s₀ L2.one) L2.one, fun j σ' hσ' hext => ?_⟩
     rcases hentry hσ' hext with ⟨rfl, _⟩ | ⟨s', rfl, hs', hmin'⟩
     · exact L2.zero_lt_of_ne_zero hB hI0 (L2.add_one_ne_zero hB _)
-    · rw [eq_of_least_pair_mem hB hI0 hs' hmin' hs₀ hmin]
+    · rw [huniq s' ⟨hs', hmin'⟩]
       exact L2.lt_add_one hB _
   · refine ⟨L2.one, fun j σ' hσ' hext => ?_⟩
     rcases hentry hσ' hext with ⟨rfl, _⟩ | ⟨s', _, hs', _⟩

@@ -38,7 +38,8 @@ schemes, and bounded-quantifier closure properties for arithmetical formulas in 
   equivalence of `Π⁰ₖ` and `Σ⁰ₖ` induction over `basicAxioms`, and in particular `M ⊨ pi0kInd 1`
   for every `M ⊨ RCA0`.
 * `TauCeti.SecondOrderArithmetic.exists_least_of_models_sigma0kInd`, `exists_least_sigma01`,
-  `exists_least_pi0_of_models_sigma0kInd`, and `exists_least_pi01`: `Σ⁰ₖ` and `Π⁰ₖ` minimization.
+  `existsUnique_least_pair_mem`, `exists_least_pi0_of_models_sigma0kInd`, and `exists_least_pi01`:
+  `Σ⁰ₖ` and `Π⁰ₖ` minimization (and unique least witnesses for coded binary relations).
 * `TauCeti.SecondOrderArithmetic.models_sigma0kBound_of_models_sigma0kInd` and
   `models_sigma01Bound`: derivation of the bounding scheme `BΣ⁰ₖ₊₁` from `basicAxioms` and `Σ⁰ₖ₊₁`
   induction, and hence `M ⊨ sigma0kBound 1` for every `M ⊨ RCA0`.
@@ -559,6 +560,20 @@ theorem exists_least_sigma01 (hM : M ⊨ RCA0) {n s : ℕ} (φ : BareFormula L2 
       ∀ y : N, L2.lt y x → ¬ φ.Realize M (Fin.snoc ρ y) σ :=
   let ⟨hB, hI, _⟩ := models_RCA0_iff.mp hM
   exists_least_of_models_sigma0kInd hB hI φ hφ ρ σ (fun _ => Iff.rfl) hx
+
+/-- Every nonempty vertical section `{s | L2.pair s i ∈ f}` of a coded binary relation `f` has a
+unique least witness in any model of `basicAxioms` and `Σ⁰₀` induction. -/
+theorem existsUnique_least_pair_mem (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
+    {f : CodedSet M} {i : N} (h : ∃ s : N, L2.pair s i ∈ f) :
+    ∃! s : N, L2.pair s i ∈ f ∧ ∀ t : N, L2.lt t s → L2.pair t i ∉ f := by
+  obtain ⟨s, hs, hmin⟩ := exists_least_of_models_sigma0kInd hB hI0
+    (.bdMem (L2.pairTerm (&1) (&0)) 0) (.of_isSigma00 (by simp)) ![i] ![f]
+    (fun _ => by simp [BareFormula.Realize]) h
+  refine ⟨s, ⟨hs, hmin⟩, fun s' ⟨hs', hmin'⟩ => ?_⟩
+  rcases L2.lt_trichotomy hB hI0 s' s with hlt | rfl | hgt
+  · exact absurd hs' (hmin s' hlt)
+  · rfl
+  · exact absurd hs (hmin' s hgt)
 
 /-- Bounding for `Π⁰ₖ` formulas implies `Σ⁰_{k+1}` bounding via quantifier-block contraction
 [DM, Thm. 6.1.3]. -/
