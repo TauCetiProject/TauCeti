@@ -275,6 +275,43 @@ lemma ext_derivedClass {b' : κ} {hb : b' + a = b}
 
 /-! ### Massey's equivalence -/
 
+private lemma derivedDι_derived_k_mul_derivedClass (hφ : φ.IsLeibniz ℓ)
+    (b' : κ) (hb : b' + a = b) {p q t : κ} (hpq : p + q = t)
+    (x : LinearMap.ker (X₁.shortComplex p).g.hom)
+    (y : LinearMap.ker (X₂.shortComplex q).g.hom) :
+    (X.derivedDι (t + c)).hom (((X.derived b' hb).k (rfl : t + c = t + c)).hom
+      ((derived hφ b' hb).mul hpq (X₁.derivedClass p x) (X₂.derivedClass q y))) =
+        (X.k (rfl : t + c = t + c)).hom (φ.mul hpq x y) := by
+  -- Rewrite up to the identifications of the derived terms with `derivedD` and `derivedE`.
+  erw [derived_mul_derivedClass, derived_k, X.derivedDι_derivedK_derivedClass]
+
+private lemma derived_j_eq_mul_derivedClass_iff (hφ : φ.IsLeibniz ℓ)
+    (b' : κ) (hb : b' + a = b) {p q p₀ q₀ t₀ p₁ q₁ t₁ p₂ q₂ t₂ : κ}
+    (ap : p₀ + a = p₁) (aq : q₀ + a = q₁) (at' : t₀ + a = t₁)
+    (hp₂ : p₁ + b' = p₂) (hq₂ : q₁ + b' = q₂) (ht₂ : t₁ + b' = t₂)
+    (fp : p₀ + b = p₂) (fq : q₀ + b = q₂) (ft : t₀ + b = t₂)
+    (h₁ : p₂ + q = t₂) (h₂ : p + q₂ = t₂)
+    (x : LinearMap.ker (X₁.shortComplex p).g.hom)
+    (y : LinearMap.ker (X₂.shortComplex q).g.hom) (u : X₁.D p₀) (v : X₂.D q₀) (w : X.D t₀) :
+    ((X.derived b' hb).j ht₂).hom ((X.toDerivedD at').hom w) =
+        (derived hφ b' hb).mul h₁ (((X₁.derived b' hb).j hp₂).hom ((X₁.toDerivedD ap).hom u))
+          (X₂.derivedClass q y) +
+        (Int.negOnePow (ℓ p) : ℤ) • (derived hφ b' hb).mul h₂ (X₁.derivedClass p x)
+          (((X₂.derived b' hb).j hq₂).hom ((X₂.toDerivedD aq).hom v)) ↔
+      X.derivedClass t₂ ⟨(X.j ft).hom w, X.j_apply_mem_ker ft w⟩ =
+        X.derivedClass t₂
+          (⟨φ.mul h₁ ((X₁.j fp).hom u) y,
+              mul_mem_ker_d hφ h₁ (X₁.j_apply_mem_ker fp u) y.property⟩ +
+            (Int.negOnePow (ℓ p) : ℤ) •
+              ⟨φ.mul h₂ x ((X₂.j fq).hom v),
+                mul_mem_ker_d hφ h₂ x.property (X₂.j_apply_mem_ker fq v)⟩) := by
+  -- Rewrite up to the identifications of the derived terms with `derivedD` and `derivedE`.
+  erw [ExactCouple.derived_j, ExactCouple.derived_j, ExactCouple.derived_j,
+    X.derivedJ_toDerivedD hb at' ht₂ ft, X₁.derivedJ_toDerivedD hb ap hp₂ fp,
+    X₂.derivedJ_toDerivedD hb aq hq₂ fq, derived_mul_derivedClass, derived_mul_derivedClass,
+    map_add, map_zsmul]
+  rfl
+
 private lemma isMassey_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a = b) (m : ℕ)
     (H : φ.IsMassey ℓ (m + 1)) : (derived hφ b' hb).IsMassey ℓ m := by
   intro p q t p₁ q₁ t₁ p₂ q₂ t₂ hpq hp₁ hq₁ ht₁ hp₂ hq₂ ht₂ h₁ h₂ x y u v hx hy
@@ -291,26 +328,19 @@ private lemma isMassey_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a =
   have f₁ : p₁ - a + b = p₂ := by rw [← hb, ← hp₂]; abel
   have f₂ : q₁ - a + b = q₂ := by rw [← hb, ← hq₂]; abel
   have f₃ : t₁ - a + b = t₂ := by rw [← hb, ← ht₂]; abel
-  have hx' : (X₁.k (rfl : p + c = p + c)).hom x = (X₁.iPow (m + 1) e₁).hom u := by
-    rw [← X₁.derivedDι_derivedK_derivedClass, ← derived_pow_toDerivedD X₁ b' hb m ap hp₁ e₁]
-    exact congrArg _ hx
-  have hy' : (X₂.k (rfl : q + c = q + c)).hom y = (X₂.iPow (m + 1) e₂).hom v := by
-    rw [← X₂.derivedDι_derivedK_derivedClass, ← derived_pow_toDerivedD X₂ b' hb m aq hq₁ e₂]
-    exact congrArg _ hy
+  have hx' := (X₁.derived_k_derivedClass_eq_iPow_toDerivedD_iff b' hb m ap hp₁ e₁ x u).1 hx
+  have hy' := (X₂.derived_k_derivedClass_eq_iPow_toDerivedD_iff b' hb m aq hq₁ e₂ y v).1 hy
   obtain ⟨w, hw, hj⟩ := H hpq e₁ e₂ e₃ f₁ f₂ f₃ h₁ h₂ x y u v hx' hy'
   refine ⟨(X.toDerivedD at').hom w, ?_, ?_⟩
   · apply X.derivedDι_injective (t + c)
-    -- Rewrite up to `(X.derived b' hb).D = X.derivedD` and
-    -- `(X.derived b' hb).E = X.derivedE`.
-    erw [derived_mul_derivedClass, derived_k, X.derivedDι_derivedK_derivedClass,
-      derived_pow_toDerivedD X b' hb m at' ht₁ e₃]
+    -- Apply the elementwise identities across the derived-couple wrapper.
+    erw [derivedDι_derived_k_mul_derivedClass hφ b' hb hpq x y,
+      X.derivedDι_derived_iPow_toDerivedD b' hb m at' ht₁ e₃]
     exact hw
-  · -- Rewrite up to `(X.derived b' hb).E = X.derivedE`.
-    erw [ExactCouple.derived_j, ExactCouple.derived_j, ExactCouple.derived_j,
-      X.derivedJ_toDerivedD hb at' ht₂ f₃, X₁.derivedJ_toDerivedD hb ap hp₂ f₁,
-      X₂.derivedJ_toDerivedD hb aq hq₂ f₂, derived_mul_derivedClass,
-      derived_mul_derivedClass]
-    exact derivedClass_add_zsmul X t₂ _ _ _ _ hj
+  · apply (derived_j_eq_mul_derivedClass_iff hφ b' hb ap aq at' hp₂ hq₂ ht₂
+      f₁ f₂ f₃ h₁ h₂ x y u v w).2
+    exact congrArg (X.derivedClass t₂) (Subtype.ext hj)
+
 private lemma isMassey_succ_of_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a = b) (m : ℕ)
     (H : (derived hφ b' hb).IsMassey ℓ m) : φ.IsMassey ℓ (m + 1) := by
   intro p q t p₁ q₁ t₁ p₂ q₂ t₂ hpq hp₁ hq₁ ht₁ hp₂ hq₂ ht₂ h₁ h₂ x y u v hx hy
@@ -324,8 +354,8 @@ private lemma isMassey_succ_of_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : 
   have f₁ : p₁ + a + b' = p₂ := by rw [← hp₂, ← hb]; abel
   have f₂ : q₁ + a + b' = q₂ := by rw [← hq₂, ← hb]; abel
   have f₃ : t₁ + a + b' = t₂ := by rw [← ht₂, ← hb]; abel
-  have hx' := derived_k_eq_of_k_eq X₁ b' hb m hp₁ e₁ x' u hx
-  have hy' := derived_k_eq_of_k_eq X₂ b' hb m hq₁ e₂ y' v hy
+  have hx' := (X₁.derived_k_derivedClass_eq_iPow_toDerivedD_iff b' hb m rfl e₁ hp₁ x' u).2 hx
+  have hy' := (X₂.derived_k_derivedClass_eq_iPow_toDerivedD_iff b' hb m rfl e₂ hq₁ y' v).2 hy
   obtain ⟨w', hw', hj'⟩ := H hpq e₁ e₂ e₃ f₁ f₂ f₃ h₁ h₂
     (X₁.derivedClass p x') (X₂.derivedClass q y')
     ((X₁.toDerivedD (rfl : p₁ + a = p₁ + a)).hom u)
@@ -334,25 +364,13 @@ private lemma isMassey_succ_of_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : 
   have hw : (X.k (rfl : t + c = t + c)).hom (φ.mul hpq x y) =
       (X.iPow (m + 1) ht₁).hom w := by
     have e := congrArg (X.derivedDι (t + c)).hom hw'
-    -- Rewrite up to `(X.derived b' hb).D = X.derivedD` and
-    -- `(X.derived b' hb).E = X.derivedE`.
-    erw [derived_mul_derivedClass, derived_k, X.derivedDι_derivedK_derivedClass,
-      derived_pow_toDerivedD X b' hb m rfl e₃ ht₁] at e
+    -- Apply the elementwise identities across the derived-couple wrapper.
+    erw [derivedDι_derived_k_mul_derivedClass hφ b' hb hpq x' y',
+      X.derivedDι_derived_iPow_toDerivedD b' hb m rfl e₃ ht₁] at e
     exact e
-  -- Rewrite up to `(X.derived b' hb).D = X.derivedD` and
-  -- `(X.derived b' hb).E = X.derivedE`.
-  erw [ExactCouple.derived_j, ExactCouple.derived_j, ExactCouple.derived_j,
-    X.derivedJ_toDerivedD hb rfl f₃ ht₂, X₁.derivedJ_toDerivedD hb rfl f₁ hp₂,
-    X₂.derivedJ_toDerivedD hb rfl f₂ hq₂, derived_mul_derivedClass,
-    derived_mul_derivedClass] at hj'
-  let z₀ : LinearMap.ker (X.shortComplex t₂).g.hom :=
-    ⟨_, mul_mem_ker_d hφ h₁ (X₁.j_apply_mem_ker hp₂ u) (mem_ker_of_k_eq X₂ m hq₁ y v hy)⟩ +
-    (Int.negOnePow (ℓ p) : ℤ) •
-      ⟨_, mul_mem_ker_d hφ h₂ (mem_ker_of_k_eq X₁ m hp₁ x u hx) (X₂.j_apply_mem_ker hq₂ v)⟩
-  have hj'' :
-      X.derivedClass t₂ ⟨(X.j ht₂).hom w, X.j_apply_mem_ker ht₂ w⟩ = X.derivedClass t₂ z₀ :=
-    hj'.trans (derivedClass_add_zsmul X t₂ _ z₀ _ _ rfl).symm
-  obtain ⟨w'', h₁'', h₂''⟩ := exists_sub_k_of_derivedClass_eq X m ht₁ ht₂ w z₀ hj''
+  have hj'' := (derived_j_eq_mul_derivedClass_iff hφ b' hb rfl rfl rfl f₁ f₂ f₃
+    hp₂ hq₂ ht₂ h₁ h₂ x' y' u v w).1 hj'
+  obtain ⟨w'', h₁'', h₂''⟩ := X.exists_iPow_eq_and_j_eq_of_derivedClass_eq m ht₁ ht₂ w _ hj''
   exact ⟨w'', hw.trans h₁''.symm, h₂''⟩
 
 /-- **Massey's theorem**: if a pairing satisfies the graded Leibniz rule, then it satisfies

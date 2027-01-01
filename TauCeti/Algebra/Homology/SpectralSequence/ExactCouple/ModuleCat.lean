@@ -33,7 +33,7 @@ open CategoryTheory Category Limits
 
 universe u v
 
-variable {R : Type u} [CommRing R] {κ : Type*} [AddCommGroup κ] {a b c : κ}
+variable {R : Type u} [Ring R] {κ : Type*} [AddCommGroup κ] {a b c : κ}
 
 namespace ExactCouple
 
@@ -68,25 +68,17 @@ lemma derivedClass_eq_homologyπ (p : κ) (z : LinearMap.ker (X.shortComplex p).
       (X.shortComplex p).homologyπ.hom ((X.shortComplex p).moduleCatCyclesIso.inv.hom z) := by
   rw [derivedClass_apply, ShortComplex.moduleCatHomologyClass_eq_homologyπ]
 
+/-- Two cycles have the same class in the derived couple exactly when they differ by a boundary. -/
 lemma derivedClass_eq_iff (p : κ) (z z' : LinearMap.ker (X.shortComplex p).g.hom) :
     X.derivedClass p z = X.derivedClass p z' ↔
       ∃ w : X.E (p - (c + b)),
         (X.d (show p - (c + b) + c + b = p by abel)).hom w = (z : X.E p) - z' := by
-  rw [derivedClass_apply, derivedClass_apply, ShortComplex.moduleCatHomologyClass_apply,
-    ShortComplex.moduleCatHomologyClass_apply]
-  have hinj : Function.Injective (X.shortComplex p).moduleCatHomologyIso.inv.hom :=
-    (ModuleCat.mono_iff_injective _).1 inferInstance
-  exact hinj.eq_iff.trans
-    ((X.shortComplex p).moduleCatLeftHomologyData_π_hom_eq_iff z z')
+  rw [derivedClass_apply, derivedClass_apply, ShortComplex.moduleCatHomologyClass_eq_iff]
+  exact ⟨fun ⟨w, hw⟩ ↦ ⟨w, congrArg Subtype.val hw⟩, fun ⟨w, hw⟩ ↦ ⟨w, Subtype.ext hw⟩⟩
 
 /-- Every element of the `E` term of the derived couple is the class of a cycle. -/
-lemma derivedClass_surjective (p : κ) : Function.Surjective (X.derivedClass p) := by
-  intro y
-  obtain ⟨z, hz⟩ := (X.shortComplex p).moduleCatLeftHomologyData_π_hom_surjective
-    ((X.shortComplex p).moduleCatHomologyIso.hom.hom y)
-  refine ⟨z, ?_⟩
-  rw [derivedClass_apply, ShortComplex.moduleCatHomologyClass_apply, hz]
-  exact (X.shortComplex p).moduleCatHomologyIso.hom_inv_id_apply y
+lemma derivedClass_surjective (p : κ) : Function.Surjective (X.derivedClass p) :=
+  (X.shortComplex p).moduleCatHomologyClass_surjective
 
 /-- The map `k` of the derived couple sends the class of a cycle `z` to `k z`. -/
 @[simp]
@@ -138,7 +130,7 @@ lemma derivedClass_eq_zero_of_d (Y : ExactCouple (ModuleCat.{v} R) a b c)
 
 /-- A power of `i` on the derived couple, applied to the image of `v` under `i`,
 is the next power of `i` applied to `v`. -/
-lemma derived_pow_toDerivedD (Y : ExactCouple (ModuleCat.{v} R) a b c)
+lemma derivedDι_derived_iPow_toDerivedD (Y : ExactCouple (ModuleCat.{v} R) a b c)
     (b' : κ) (hb : b' + a = b) (m : ℕ) {w x y : κ}
     (hwx : w + a = x) (hxy : x + m • a = y) (hwy : w + (m + 1) • a = y) (v : Y.D w) :
     (Y.derivedDι y).hom
@@ -163,33 +155,23 @@ lemma mem_ker_of_k_eq (Y : ExactCouple (ModuleCat.{v} R) a b c)
   rw [LinearMap.mem_ker, d_apply_eq, hx]
   exact Y.iPow_succ_comp_j_apply m hp₁ _ u
 
-/-- The class of a cycle `z₁ + s • z₂` is the corresponding linear combination of classes. -/
-lemma derivedClass_add_zsmul (Y : ExactCouple (ModuleCat.{v} R) a b c) (p : κ)
-    (s : ℤ) (z z₁ z₂ : LinearMap.ker (Y.shortComplex p).g.hom)
-    (h : (z : Y.E p) = (z₁ : Y.E p) + s • (z₂ : Y.E p)) :
-    Y.derivedClass p z = Y.derivedClass p z₁ + s • Y.derivedClass p z₂ := by
-  have e : z = z₁ + s • z₂ := Subtype.ext h
-  rw [e, map_add, map_zsmul]
-
-/-- If `k x = i ^ (m + 1) u`, then `k` of the derived couple sends the class of `x`
-to `i ^ m` applied to the image of `u`. -/
-lemma derived_k_eq_of_k_eq (Y : ExactCouple (ModuleCat.{v} R) a b c)
-    (b' : κ) (hb : b' + a = b) (m : ℕ) {p p₁ : κ}
-    (hp₁ : p₁ + (m + 1) • a = p + c) (e : p₁ + a + m • a = p + c)
-    (x : LinearMap.ker (Y.shortComplex p).g.hom) (u : Y.D p₁)
-    (hx : (Y.k (rfl : p + c = p + c)).hom x = (Y.iPow (m + 1) hp₁).hom u) :
-    ((Y.derived b' hb).k (rfl : p + c = p + c)).hom (Y.derivedClass p x) =
-      ((Y.derived b' hb).iPow m e).hom ((Y.toDerivedD (rfl : p₁ + a = p₁ + a)).hom u) := by
-  apply Y.derivedDι_injective (p + c)
+/-- The equality between derived `k` of a class and derived `i ^ m` of the image of
+`u` is equivalent to the corresponding equality with `k` and `i ^ (m + 1)`. -/
+lemma derived_k_derivedClass_eq_iPow_toDerivedD_iff (Y : ExactCouple (ModuleCat.{v} R) a b c)
+    (b' : κ) (hb : b' + a = b) (m : ℕ) {p w x : κ}
+    (hwx : w + a = x) (hxy : x + m • a = p + c) (hwy : w + (m + 1) • a = p + c)
+    (z : LinearMap.ker (Y.shortComplex p).g.hom) (u : Y.D w) :
+    ((Y.derived b' hb).k (rfl : p + c = p + c)).hom (Y.derivedClass p z) =
+      ((Y.derived b' hb).iPow m hxy).hom ((Y.toDerivedD hwx).hom u) ↔
+        (Y.k (rfl : p + c = p + c)).hom z = (Y.iPow (m + 1) hwy).hom u := by
   -- The rewriting uses `(Y.derived b' hb).D = Y.derivedD` and
   -- `(Y.derived b' hb).E = Y.derivedE`.
-  erw [derived_k, Y.derivedDι_derivedK_derivedClass,
-    derived_pow_toDerivedD Y b' hb m rfl e hp₁]
-  exact hx
+  erw [← (Y.derivedDι_injective (p + c)).eq_iff, derived_k, Y.derivedDι_derivedK_derivedClass,
+    Y.derivedDι_derived_iPow_toDerivedD b' hb m hwx hxy hwy]
 
 /-- If `j w` differs from a cycle by a boundary, correcting `w` by the image under `k` gives the
 desired value of `j` without changing a positive power of `i` applied to `w`. -/
-lemma exists_sub_k_of_derivedClass_eq (Y : ExactCouple (ModuleCat.{v} R) a b c)
+lemma exists_iPow_eq_and_j_eq_of_derivedClass_eq (Y : ExactCouple (ModuleCat.{v} R) a b c)
     (m : ℕ) {t t₁ t₂ : κ} (ht₁ : t₁ + (m + 1) • a = t + c) (ht₂ : t₁ + b = t₂)
     (w : Y.D t₁) (z₀ : LinearMap.ker (Y.shortComplex t₂).g.hom)
     (h : Y.derivedClass t₂ ⟨(Y.j ht₂).hom w, Y.j_apply_mem_ker ht₂ w⟩ = Y.derivedClass t₂ z₀) :
