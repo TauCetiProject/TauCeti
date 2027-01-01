@@ -47,27 +47,31 @@ variable {R : Type u} [CommRing R] {ι : Type*} [Finite ι] {H : ι → CommHopf
 /-- **The action on a finite product of affine groups**, on coordinate rings: `W` acts on the factor
 `i` through `σ i`. -/
 noncomputable def piAction (σ : ∀ i, W →* Aut (H i)) : W →* Aut (iteratedTensorProduct R H) where
-  toFun w := .of
-    { hom := iteratedTensorProductMap R fun i ↦ (σ i w).asIso.hom
-      inv := iteratedTensorProductMap R fun i ↦ (σ i w).asIso.inv }
+  toFun w := .of (iteratedTensorProductMapIso R fun i ↦ (σ i w).asIso)
   map_one' := Aut.ext <| Iso.ext <| by simp
   map_mul' w w' := Aut.ext <| Iso.ext <| by simp
 
 variable (σ : ∀ i, W →* Aut (H i))
 
+/-- An element acts on the coordinate ring of the product by the isomorphism given by the family of
+its actions on the factors. -/
+theorem piAction_asIso (w : W) :
+    (piAction σ w).asIso = iteratedTensorProductMapIso R fun i ↦ (σ i w).asIso :=
+  (rfl)
+
 /-- An element acts on the coordinate ring of the product by the map of the family of its actions on
 the factors. -/
 @[simp]
 theorem piAction_asIso_hom (w : W) :
-    (piAction σ w).asIso.hom = iteratedTensorProductMap R fun i ↦ (σ i w).asIso.hom :=
-  (rfl)
+    (piAction σ w).asIso.hom = iteratedTensorProductMap R fun i ↦ (σ i w).asIso.hom := by
+  rw [piAction_asIso, iteratedTensorProductMapIso_hom]
 
 /-- The inverse of the action of an element on the coordinate ring of the product is the map of the
 family of the inverses of its actions on the factors. -/
 @[simp]
 theorem piAction_asIso_inv (w : W) :
-    (piAction σ w).asIso.inv = iteratedTensorProductMap R fun i ↦ (σ i w).asIso.inv :=
-  (rfl)
+    (piAction σ w).asIso.inv = iteratedTensorProductMap R fun i ↦ (σ i w).asIso.inv := by
+  rw [piAction_asIso, iteratedTensorProductMapIso_inv]
 
 /-- Restricting the actions on the factors along a homomorphism `f` restricts the action on the
 product along `f`. -/

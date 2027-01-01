@@ -131,6 +131,16 @@ theorem mapValue_torusPoints (f : R →ₐ[k] S) (t : Multiplicative X →* Rˣ)
   exact congrArg WithConv.toConv (DiagonalizableGroup.comp_point f
     (t.comp (AddEquiv.toMultiplicative M.characterEquiv.toAddEquiv).symm.toMonoidHom))
 
+/-- The same realization for a torus and a subgroup which are equal to the given ones has the same
+torus embedding. -/
+@[simp]
+theorem copy_torusPoints {T' : SplitMaximalTorus k H r} {B' : HopfIdeal k H} (hT : T' = T)
+    (hB : B' = B) (t : Multiplicative X →* Rˣ) :
+    (M.copy hT hB).torusPoints t = M.torusPoints t := by
+  subst hT hB
+  exact congrArg (fun N : T'.RootModel B' b ↦ N.torusPoints t)
+    (RootModel.ext (M.copy_characterEquiv rfl rfl))
+
 /-- The torus embedding of the model transported along `e : P ≃ Q` sends a homomorphism on the
 weights of `Q` to the point of its composite with the map of weights of `e`. -/
 @[simp]

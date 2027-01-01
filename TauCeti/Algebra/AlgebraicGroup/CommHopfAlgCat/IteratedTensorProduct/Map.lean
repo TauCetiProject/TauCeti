@@ -20,6 +20,7 @@ with the laws for identities, composites and reindexing.
 
 * `CommHopfAlgCat.iteratedTensorProductMap`: the map `⨂ i, H i ⟶ ⨂ i, H' i` of a family of maps
   `H i ⟶ H' i`.
+* `CommHopfAlgCat.iteratedTensorProductMapIso`: the isomorphism given by a family of isomorphisms.
 
 ## Main results
 
@@ -81,6 +82,27 @@ theorem iteratedTensorProductMap_comp {H H' H'' : ι → CommHopfAlgCat.{max u w
   iteratedTensorProduct_hom_ext R H fun i ↦ by
     rw [includeFactor_iteratedTensorProductMap_assoc, includeFactor_iteratedTensorProductMap,
       includeFactor_iteratedTensorProductMap, Category.assoc]
+
+/-- **The isomorphism given by a family of isomorphisms** of commutative Hopf algebras. -/
+noncomputable def iteratedTensorProductMapIso {H H' : ι → CommHopfAlgCat.{max u w} R}
+    (e : ∀ i, H i ≅ H' i) : iteratedTensorProduct R H ≅ iteratedTensorProduct R H' where
+  hom := iteratedTensorProductMap R fun i ↦ (e i).hom
+  inv := iteratedTensorProductMap R fun i ↦ (e i).inv
+
+/-- The isomorphism given by a family of isomorphisms is the map of the family. -/
+@[simp]
+theorem iteratedTensorProductMapIso_hom {H H' : ι → CommHopfAlgCat.{max u w} R}
+    (e : ∀ i, H i ≅ H' i) :
+    (iteratedTensorProductMapIso R e).hom = iteratedTensorProductMap R fun i ↦ (e i).hom :=
+  (rfl)
+
+/-- The inverse of the isomorphism given by a family of isomorphisms is the map of the family of
+inverses. -/
+@[simp]
+theorem iteratedTensorProductMapIso_inv {H H' : ι → CommHopfAlgCat.{max u w} R}
+    (e : ∀ i, H i ≅ H' i) :
+    (iteratedTensorProductMapIso R e).inv = iteratedTensorProductMap R fun i ↦ (e i).inv :=
+  (rfl)
 
 /-- **The map of a family on points.** The homomorphism `∏ i, G' i ⟶ ∏ i, G i` sends a tuple `(g i)`
 of points to the tuple of the images of `g i`. The rule fires before the evaluation of the tuple
