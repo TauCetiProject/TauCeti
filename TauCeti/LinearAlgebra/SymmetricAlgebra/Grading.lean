@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Nilpotent.Lemmas
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
 import Mathlib.RingTheory.Finiteness.Ideal
 import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # The grading of a symmetric algebra
@@ -128,12 +129,9 @@ theorem exists_forall_mem_of_forall_ι_mem_radical [Module.Finite R M]
   rw [homogeneousSubmodule_eq_span_of_span R M b hb] at hp
   refine (Submodule.span_le (p := (J ^ j).restrictScalars R)).2 ?_ hp
   rintro _ ⟨l, rfl, rfl⟩
-  clear hj hp
-  induction l with
-  | nil => simp
-  | cons i l ih =>
-    rw [List.map_cons, List.prod_cons, List.length_cons, pow_succ']
-    exact Ideal.mul_mem_mul (Ideal.subset_span ⟨i, rfl⟩) ih
+  simpa using Ideal.list_prod_mem_pow (I := J)
+    (l := l.map fun i ↦ _root_.SymmetricAlgebra.ι R M (b i))
+    (List.forall_mem_map.2 fun i _ ↦ Ideal.subset_span ⟨i, rfl⟩)
 
 variable {R M} in
 /-- An element is in the irrelevant ideal exactly when its augmentation is zero. -/

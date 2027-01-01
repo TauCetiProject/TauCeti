@@ -25,7 +25,7 @@ the complexified Lie algebra of `𝔫`. This applies to every compatible Harish-
 `K` commutes with `Z(𝔤)`.
 
 Consequently the quotients `V ⧸ 𝔫ᵏ V` are finite-dimensional; the one for `k = 1` is the space of
-`𝔫`-coinvariants, the Jacquet quotient of `V` along the minimal parabolic subgroup.
+`𝔫`-coinvariants.
 
 The generators of `V` lie in a finite-dimensional `K`-stable subspace `W`, which compatibility makes
 stable under `𝔨`, so the theorem reduces to
