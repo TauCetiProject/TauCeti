@@ -195,6 +195,13 @@ theorem integratedAction_smul_measure (c : A) (f : compactlySupported A G A) (v 
   rw [integratedAction_apply, integratedAction_apply, toCompactOpensAddContent_smul,
     CompactOpensAddContent.integral_smul_measure]
 
+/-- The integrated action for the zero Haar measure is zero. -/
+@[simp]
+theorem integratedAction_zero_measure :
+    integratedAction (0 : HaarMeasureWithValues A G) ρ = 0 := by
+  ext f v
+  simpa using integratedAction_smul_measure (0 : HaarMeasureWithValues A G) ρ 0 f v
+
 /-- Intertwining maps commute with the integrated action. -/
 theorem map_integratedAction {W : Type*} [AddCommMonoid W] [Module A W]
     {σ : Representation A G W} [σ.IsSmooth] (φ : ρ.IntertwiningMap σ)
@@ -285,6 +292,19 @@ theorem integratedAction_compactOpenIndicator (K : CompactOpens G) (a : A) {v : 
 
 end Action
 
+/-- **Right translation of a test function.** With `(r_g f)(x) = f(x g)`, the vector `r_g f · v`
+is `f · ρ(g⁻¹) v` for the right translate `(g⁻¹ • μ)(K) = μ(K g⁻¹)` of the Haar measure. -/
+theorem integratedAction_compactlySupportedRightRep [SeparatelyContinuousMul G] [T2Space G]
+    (μ : HaarMeasureWithValues A G) (ρ : Representation A G V) [ρ.IsSmooth] (g : G)
+    (f : compactlySupported A G A) (v : V) :
+    integratedAction μ ρ (compactlySupportedRightRep A G A g f) v =
+      integratedAction (rightTranslation A A G g⁻¹ μ) ρ f (ρ g⁻¹ v) := by
+  rw [integratedAction_apply, integratedAction_apply, integral_rightTranslation]
+  congr 1
+  ext x
+  simp [compactlySupportedRep_apply_coe, MulOpposite.smul_eq_mul_unop, ← mul_apply_eq_comp,
+    ← map_mul]
+
 open MeasureTheory in
 /-- **The integrated action as a Bochner integral.** For a linear map `φ` from a smooth
 representation to a Banach space, `φ (f · v) = ∫ f(g) • φ (ρ(g) v) dm(g)`. -/
@@ -333,17 +353,6 @@ theorem integratedAction_regular (f h : compactlySupported A G A) :
       congr 1
       ext y
       simp [ev, orbitIntegrand_apply, convolutionKernel_apply, smul_eq_mul]
-
-/-- **Right translation of a test function.** With `(r_g f)(x) = f(x g)`, the vector `r_g f · v`
-is `f · ρ(g⁻¹) v` for the right translate `(g⁻¹ • μ)(K) = μ(K g⁻¹)` of the Haar measure. -/
-theorem integratedAction_compactlySupportedRightRep (g : G) (f : compactlySupported A G A) (v : V) :
-    integratedAction μ ρ (compactlySupportedRightRep A G A g f) v =
-      integratedAction (rightTranslation A A G g⁻¹ μ) ρ f (ρ g⁻¹ v) := by
-  rw [integratedAction_apply, integratedAction_apply, integral_rightTranslation]
-  congr 1
-  ext x
-  simp [compactlySupportedRep_apply_coe, MulOpposite.smul_eq_mul_unop, ← mul_apply_eq_comp,
-    ← map_mul]
 
 /-- **Conjugation and right translation.** For the conjugate test function
 `(g • f)(x) = f(g⁻¹ x g)` and the right translate `(g • μ)(E) = μ(E g)` of the Haar measure,

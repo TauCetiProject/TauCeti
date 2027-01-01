@@ -17,10 +17,12 @@ import TauCeti.RepresentationTheory.Smooth.Admissible.IntertwiningMap
   operators of a line on which `G` acts by a character `χ` the pair `(b, a)` acts by `χ(a) / χ(b)`.
 * *Smooth operators.* `End(V)^∞` is zero for `V = 0` and is all of `End(V)` for a trivial
   representation, of any dimension.
-* *Formal degree.* For a compact group the trivial line has formal degree `μ(G)⁻¹`.
-* *Complex coefficients.* For an irreducible admissible complex representation, `C_c^∞(G)` maps onto
-  `End(V)^∞`; if the matrix coefficients are compactly supported, the formal degree gives an
-  equivariant section.
+* *Formal degree.* For a compact group and a Haar measure with `μ(G) ≠ 0`, the trivial line has
+  formal degree `μ(G)⁻¹`.
+* *Complex coefficients.* Let `G` have a compact open subgroup and let `μ` be a nonzero bi-invariant
+  Haar measure. For an irreducible admissible complex representation, `C_c^∞(G)` maps onto
+  `End(V)^∞`. If `G` is locally profinite and the matrix coefficients of an irreducible complex
+  representation are compactly supported, the formal degree gives an equivariant section.
 -/
 
 public section
@@ -78,7 +80,8 @@ example (ρ : Representation k G V) [ρ.IsSmooth] (l : ρ.dual.smoothVectors.toS
 
 end Action
 
-/-- For a compact group the trivial line has formal degree `μ(G)⁻¹`. -/
+/-- For a compact group and a Haar measure with `μ(G) ≠ 0`, the trivial line has formal degree
+`μ(G)⁻¹`. -/
 example {k G : Type*} [Field k] [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G]
     [CompactSpace G] (μ : HaarMeasureWithValues k G) (hμ : μ ⊤ ≠ 0) :
     haveI := (hasCompactMatrixCoefficients_iff_compactSpace_of_isTrivial
@@ -103,25 +106,27 @@ variable {G V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2
   [AddCommGroup V] [Module ℂ V] {ρ : Representation ℂ G V} [ρ.IsIrreducible]
   {μ : HaarMeasureWithValues ℂ G}
 
-/-- For an irreducible admissible complex representation, `C_c^∞(G) → End(V)^∞` is surjective. -/
-example [ρ.IsAdmissible] (hG : HasCofinalUnitProOrder ℂ G) (hμ : μ ≠ 0)
+/-- For an irreducible admissible complex representation of a group with a compact open subgroup and
+a nonzero bi-invariant Haar measure, `C_c^∞(G) → End(V)^∞` is surjective. -/
+example [ρ.IsAdmissible] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) (hμ : μ ≠ 0)
     (hμr : ∀ g, rightTranslation ℂ ℂ G g μ = μ) :
-    Function.Surjective (integratedActionTwoSided ρ hμr) :=
-  have ⟨U, hU, _⟩ := hG.exists_le ⊤
+    Function.Surjective (integratedActionTwoSided μ ρ hμr) :=
   integratedActionTwoSided_surjective
-    (IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible ⟨U, hU⟩).surjective hG hμ
-    hμr
+    (IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible hG).surjective hμ hμr
 
-/-- For an irreducible compact complex representation, the formal degree splits
-`C_c^∞(G) → End(V)^∞`. -/
-example [ρ.HasCompactMatrixCoefficients] [ρ.IsAdmissible] (hG : HasCofinalUnitProOrder ℂ G)
-    (hμ : μ ≠ 0) (hμr : ∀ g, rightTranslation ℂ ℂ G g μ = μ) :
-    (integratedActionTwoSided ρ hμr).comp (ρ.formalDegreeSection μ hG) = IntertwiningMap.id _ :=
-  have ⟨U, hU, _⟩ := hG.exists_le ⊤
+/-- For an irreducible compact complex representation of a locally profinite group and a nonzero
+bi-invariant Haar measure, the formal degree splits `C_c^∞(G) → End(V)^∞`. -/
+example [ρ.HasCompactMatrixCoefficients] (hG : HasCofinalUnitProOrder ℂ G) {U : OpenSubgroup G}
+    (hU : IsCompact (U : Set G)) (hA : HasUnitProOrder ℂ U) (hμ : μ ≠ 0)
+    (hμr : ∀ g, rightTranslation ℂ ℂ G g μ = μ) :
+    haveI := HasCompactMatrixCoefficients.isAdmissible (ρ := ρ) hG
+    (integratedActionTwoSided μ ρ hμr).comp (ρ.formalDegreeSection μ hU hA) =
+      IntertwiningMap.id _ :=
+  have := HasCompactMatrixCoefficients.isAdmissible (ρ := ρ) hG
   open scoped ComplexOrder in
   (hasFormalDegree_formalDegree
     (IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible ⟨U, hU⟩).surjective
-    hG hμ hμr).integratedActionTwoSided_comp_formalDegreeSection hG hμr
+    hμ hμr).integratedActionTwoSided_comp_formalDegreeSection hU hA hμr
 
 end Complex
 

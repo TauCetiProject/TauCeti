@@ -32,15 +32,16 @@ variable (R G M : Type*) [Semiring R] [AddCommMonoid M] [Module R M] [Group G]
 noncomputable def compactlySupportedTwoSidedRep :
     Representation R (G × G) (compactlySupported R G M) :=
   MonoidHom.noncommCoprod (compactlySupportedRightRep R G M) (compactlySupportedRep R G G M)
-    fun g h ↦ LinearMap.ext fun f ↦ compactlySupportedRightRep_compactlySupportedRep g h f
+    fun g h ↦ (commute_iff_eq _ _).2 <| LinearMap.ext fun f ↦ by
+      rw [mul_apply_eq_comp, mul_apply_eq_comp, compactlySupportedRightRep_compactlySupportedRep]
 
 variable {R G M}
 
 /-- The pair `(b, a)` acts by left translation by `a` followed by right translation by `b`. -/
 theorem compactlySupportedTwoSidedRep_apply (p : G × G) (f : compactlySupported R G M) :
     compactlySupportedTwoSidedRep R G M p f =
-      compactlySupportedRightRep R G M p.1 (compactlySupportedRep R G G M p.2 f) :=
-  (rfl)
+      compactlySupportedRightRep R G M p.1 (compactlySupportedRep R G G M p.2 f) := by
+  rw [compactlySupportedTwoSidedRep, MonoidHom.noncommCoprod_apply, mul_apply_eq_comp]
 
 @[simp]
 theorem compactlySupportedTwoSidedRep_apply_coe (p : G × G) (f : compactlySupported R G M)

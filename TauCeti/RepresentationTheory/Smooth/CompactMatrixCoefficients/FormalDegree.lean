@@ -5,30 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
+public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.TwoSided
 public import TauCeti.RepresentationTheory.Smooth.ExternalLinHom.IntegratedAction
+import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Projective
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
 
 /-!
 # Schur orthogonality and the formal degree of a compact representation
 
-Let `ρ` be a smooth representation of a locally profinite group `G` on `V` whose matrix coefficients
+Let `ρ` be a smooth representation of a topological group `G` on `V` whose matrix coefficients
 have compact support (`Representation.HasCompactMatrixCoefficients`), and let `μ` be a Haar measure
 on `G` with values in the coefficients. For a smooth linear form `l` and a vector `v`, the function
-`c_{l,v}(g) = l(ρ(g⁻¹) v)` is a test function, and `l ⊗ v ↦ c_{l,v}` is an equivariant map
-`V^∨ ⊗ V → C_c^∞(G)` for `G × G` (`Representation.compactMatrixCoefficient`).
+`c_{l,v}(g) = l(ρ(g⁻¹) v)` is a test function (`Representation.compactMatrixCoefficient`).
 
-The *formal degree* of `ρ` for `μ` is the scalar `d` for which **Schur orthogonality** holds:
+A *formal degree* of `ρ` for `μ` is a scalar `d` for which **Schur orthogonality** holds:
 `d • ∫ l(ρ(g⁻¹) v) ρ(g) w dμ(g) = l(w) • v` for all `l`, `v` and `w`
 (`Representation.HasFormalDegree`). It exists and is nonzero when `ρ` is irreducible with scalar
 endomorphisms only, `μ ≠ 0` is invariant under left and right translation, and the coefficients are
-a star-ordered field such as `ℂ`.
+a star-ordered field such as `ℂ`. Over a field it is unique if `ρ` has a nonzero smooth linear form.
 
-Hence `T ↦ d • c_T`, with `c_T` the test function attached to a smooth endomorphism
-`T ∈ End(V)^∞ ≅ V^∨ ⊗ V`, is an equivariant section of the map `f ↦ ρ(f)` from `C_c^∞(G)` to
-`End(V)^∞` (`Representation.formalDegreeSection`), and the matrix coefficients of `ρ` span a
-complement in `C_c^∞(G)` of the test functions that act by zero on `V`.
+Suppose that `ρ` has a formal degree `d` over a field `k`. Then the matrix coefficients of `ρ` span a
+complement in `C_c^∞(G)` of the test functions that act by zero on `V`. If moreover `μ` is
+bi-invariant and `G` has a compact open subgroup of pro-order invertible in `k`, then `T ↦ d • c_T`,
+with `c_T` the test function attached to a smooth endomorphism `T ∈ End(V)^∞ ≅ V^∨ ⊗ V`, is an
+equivariant section of the map `f ↦ ρ(f)` from `C_c^∞(G)` to `End(V)^∞`
+(`Representation.formalDegreeSection`).
 
 The formal degree here is defined algebraically and takes values in the coefficient field.
 `ContRepresentation.formalDegree` is the formal degree, a real number, of a unitary representation
@@ -36,21 +38,24 @@ on an inner product space.
 
 ## Main definitions
 
-* `Representation.compactMatrixCoefficient ρ`: the map `V^∨ ⊗ V → C_c^∞(G)`.
 * `Representation.HasFormalDegree ρ μ d`: Schur orthogonality with the scalar `d`.
 * `Representation.formalDegree ρ μ`: the formal degree, with value `0` if there is none.
-* `Representation.formalDegreeSection ρ μ hG`: the map `End(V)^∞ → C_c^∞(G)`.
+* `Representation.formalDegreeSection ρ μ hU₀ hA`: the map `End(V)^∞ → C_c^∞(G)`.
 
 ## Main results
 
 * `Representation.hasFormalDegree_formalDegree`, `Representation.formalDegree_ne_zero`: existence
-  and nonvanishing of the formal degree.
-* `Representation.HasFormalDegree.unique`, `Representation.HasFormalDegree.smul_measure`,
-  `Representation.HasFormalDegree.congr`: uniqueness, and the dependence on `μ` and on `ρ`.
-* `Representation.HasFormalDegree.isIrreducible`, `Representation.HasFormalDegree.isAdmissible`: a
-  nonzero representation with a formal degree is irreducible, and admissible.
-* `Representation.HasFormalDegree.mul_apply_top_eq_finrank`: if `G` is compact and `V` is
-  finite-dimensional, then `d * μ(G) = dim V`.
+  and nonvanishing of the formal degree over a star-ordered field.
+* `Representation.HasFormalDegree.unique`: uniqueness, over a domain and for a representation with a
+  nonzero smooth linear form.
+* `Representation.HasFormalDegree.smul_measure`, `Representation.HasFormalDegree.congr`: the
+  dependence on `μ` and on `ρ`.
+* `Representation.HasFormalDegree.isIrreducible`: over a field, a representation with a formal
+  degree and a nonzero smooth linear form is irreducible.
+* `Representation.HasFormalDegree.isAdmissible`: over a field, a representation with a formal degree
+  is admissible if `G` has a compact open subgroup of invertible pro-order.
+* `Representation.HasFormalDegree.mul_apply_top_eq_finrank`: if `G` is compact and `V ≠ 0` is free
+  of finite rank, then `d * μ(G)` is the rank of `V`.
 * `Representation.HasFormalDegree.integratedActionTwoSided_comp_formalDegreeSection`: the section
   property.
 * `Representation.HasFormalDegree.isCompl`: the splitting of `C_c^∞(G)`.
@@ -75,30 +80,6 @@ section Coefficient
 variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [AddCommMonoid V] [Module A V] (ρ : Representation A G V) [ρ.HasCompactMatrixCoefficients]
 
-/-- **The matrix coefficients of a compact representation as test functions**: the
-`G × G`-equivariant map `V^∨ ⊗ V → C_c^∞(G)` sending `l ⊗ v` to `g ↦ l(ρ(g⁻¹) v)`. -/
-noncomputable def compactMatrixCoefficient :
-    IntertwiningMap (ρ.smoothDual.externalTensor ρ) (compactlySupportedTwoSidedRep A G A) where
-  toLinearMap := TensorProduct.lift <| LinearMap.mk₂ A
-    (fun l v ↦ ⟨⟨fun g ↦ (l : Dual A V) (ρ g⁻¹ v),
-        ((ρ.isLocallyConstant_orbit v).comp_continuous continuous_inv).comp _⟩,
-      mem_compactlySupported.2 <| by
-        simpa [Function.comp_def, matrixCoefficient_apply] using
-          (HasCompactMatrixCoefficients.hasCompactSupport_matrixCoefficient l.property
-            v).comp_homeomorph (Homeomorph.inv G)⟩)
-    (fun _ _ _ ↦ by ext; simp) (fun _ _ _ ↦ by ext; simp)
-    (fun _ _ _ ↦ by ext; simp) (fun _ _ _ ↦ by ext; simp)
-  isIntertwining' p := TensorProduct.ext' fun l v ↦ by
-    ext g
-    simp [dual_apply, Dual.transpose_apply, ← mul_apply_eq_comp, ← map_mul, mul_assoc]
-
-/-- The test function attached to `l ⊗ v` is `g ↦ l(ρ(g⁻¹) v)`. -/
-@[simp]
-theorem compactMatrixCoefficient_tmul_apply (l : ρ.dual.smoothVectors.toSubmodule) (v : V)
-    (g : G) :
-    (ρ.compactMatrixCoefficient (l ⊗ₜ v) : LocallyConstant G A) g = (l : Dual A V) (ρ g⁻¹ v) := by
-  simp [compactMatrixCoefficient]
-
 variable {ρ} in
 /-- `∫ l(ρ(x⁻¹) v) ρ(x) w dμ(x)` is equivariant in `v`. -/
 theorem integratedAction_compactMatrixCoefficient_apply_left (μ : HaarMeasureWithValues A G)
@@ -109,22 +90,6 @@ theorem integratedAction_compactMatrixCoefficient_apply_left (μ : HaarMeasureWi
   congr 2
   ext x
   simp [← mul_apply_eq_comp, ← map_mul]
-
-variable {ρ} in
-/-- For a right-invariant Haar measure, `∫ l(ρ(x⁻¹) v) ρ(x) w dμ(x)` is invariant under the
-simultaneous action of `G` on `l` and `w`. -/
-theorem integratedAction_compactMatrixCoefficient_smoothDual {μ : HaarMeasureWithValues A G}
-    [T2Space G] (hμ : ∀ g, rightTranslation A A G g μ = μ)
-    (l : ρ.dual.smoothVectors.toSubmodule) (v w : V) (g : G) :
-    integratedAction μ ρ (ρ.compactMatrixCoefficient (ρ.smoothDual g l ⊗ₜ v)) w =
-      integratedAction μ ρ (ρ.compactMatrixCoefficient (l ⊗ₜ v)) (ρ g⁻¹ w) := by
-  have h := integratedAction_compactlySupportedRightRep μ ρ g
-    (ρ.compactMatrixCoefficient (l ⊗ₜ v)) w
-  rw [hμ] at h
-  rw [← h]
-  congr 2
-  ext x
-  simp [dual_apply, Dual.transpose_apply, ← mul_apply_eq_comp, ← map_mul]
 
 /-- **Schur orthogonality** for a representation `ρ` with compactly supported matrix coefficients:
 `ρ` has formal degree `d` for the Haar measure `μ` if
@@ -149,10 +114,21 @@ Haar measure `μ`: a scalar `d` with `ρ.HasFormalDegree μ d`, or `0` if there 
 noncomputable def formalDegree : A :=
   if h : ∃ d, ρ.HasFormalDegree μ d then h.choose else 0
 
+open Classical in
+variable (ρ μ) in
+/-- The definition of `Representation.formalDegree`. -/
+theorem formalDegree_def :
+    ρ.formalDegree μ = if h : ∃ d, ρ.HasFormalDegree μ d then h.choose else 0 :=
+  (rfl)
+
+/-- If Schur orthogonality holds for no scalar, the formal degree is `0` by convention. -/
+theorem formalDegree_eq_zero (h : ¬ ∃ d, ρ.HasFormalDegree μ d) : ρ.formalDegree μ = 0 := by
+  rw [formalDegree_def, dite_eq_right h]
+
 /-- If `ρ` has a formal degree, then `ρ.formalDegree μ` is one. -/
 theorem HasFormalDegree.hasFormalDegree_formalDegree {d : A} (h : ρ.HasFormalDegree μ d) :
     ρ.HasFormalDegree μ (ρ.formalDegree μ) := by
-  rw [formalDegree, dite_eq_left ⟨d, h⟩]
+  rw [formalDegree_def, dite_eq_left ⟨d, h⟩]
   exact Exists.choose_spec ⟨d, h⟩
 
 /-- Schur orthogonality as an identity of operators: `d • ρ(c_t)` is the smooth endomorphism
@@ -181,7 +157,89 @@ theorem HasFormalDegree.congr {W : Type*} [AddCommMonoid W] [Module A W]
   rw [hc, ← hw, ← map_smul, h]
   simp [l']
 
+/-- Scaling the Haar measure by a unit `c` divides the formal degree by `c`. -/
+theorem HasFormalDegree.smul_measure {d : A} (h : ρ.HasFormalDegree μ d) (c : Aˣ) :
+    ρ.HasFormalDegree ((c : A) • μ) ((c⁻¹ : Aˣ) * d) := fun l v w ↦ by
+  rw [integratedAction_smul_measure, smul_smul, mul_right_comm, Units.inv_mul, one_mul, h]
+
+section Uniqueness
+
+variable [Nontrivial ρ.dual.smoothVectors.toSubmodule] {d d' : A}
+
+/-- Over a reduced semiring, a formal degree of a representation with a nonzero smooth linear form
+is nonzero. -/
+theorem HasFormalDegree.ne_zero [IsReduced A] (h : ρ.HasFormalDegree μ d) : d ≠ 0 := by
+  rintro rfl
+  obtain ⟨l, hl⟩ := exists_ne (0 : ρ.dual.smoothVectors.toSubmodule)
+  refine hl (Subtype.ext (LinearMap.ext fun w ↦ IsReduced.eq_zero _ ⟨2, ?_⟩))
+  have hw := congrArg (l : Dual A V) (h l w w)
+  rwa [zero_smul, map_zero, map_smul, smul_eq_mul, ← sq, eq_comm] at hw
+
+/-- Over a reduced semiring, a representation with a nonzero smooth linear form has no formal degree
+for the zero Haar measure. -/
+theorem HasFormalDegree.measure_ne_zero [IsReduced A] (h : ρ.HasFormalDegree μ d) : μ ≠ 0 := by
+  rintro rfl
+  have h0 : ρ.HasFormalDegree 0 0 := fun l v w ↦ by simp [← h l v w]
+  exact h0.ne_zero rfl
+
+/-- Over a semiring with cancellation, for instance a domain, a representation with a nonzero smooth
+linear form has at most one formal degree. -/
+theorem HasFormalDegree.unique [IsCancelMulZero A] (h : ρ.HasFormalDegree μ d)
+    (h' : ρ.HasFormalDegree μ d') : d = d' := by
+  obtain ⟨l, hl⟩ := exists_ne (0 : ρ.dual.smoothVectors.toSubmodule)
+  obtain ⟨w, hw⟩ : ∃ w, (l : Dual A V) w ≠ 0 := by
+    by_contra! h0
+    exact hl (Subtype.ext (LinearMap.ext h0))
+  have key {d : A} (h : ρ.HasFormalDegree μ d) :
+      d * (l : Dual A V) (integratedAction μ ρ (ρ.compactMatrixCoefficient (l ⊗ₜ w)) w) =
+        (l : Dual A V) w * (l : Dual A V) w := by
+    rw [← smul_eq_mul, ← map_smul, h l w w, map_smul, smul_eq_mul]
+  refine mul_right_cancel₀ (fun h0 ↦ mul_ne_zero hw hw ?_) ((key h).trans (key h').symm)
+  rw [← key h, h0, mul_zero]
+
+/-- If `d` is a formal degree of a representation with a nonzero smooth linear form, over a semiring
+with cancellation, then `ρ.formalDegree μ = d`. -/
+theorem HasFormalDegree.formalDegree_eq [IsCancelMulZero A] (h : ρ.HasFormalDegree μ d) :
+    ρ.formalDegree μ = d :=
+  h.hasFormalDegree_formalDegree.unique h
+
+end Uniqueness
+
 end Coefficient
+
+section Compact
+
+variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [CompactSpace G] [T2Space G] [AddCommGroup V] [Module A V] {ρ : Representation A G V}
+  [ρ.HasCompactMatrixCoefficients] {μ : HaarMeasureWithValues A G} {d : A}
+
+/-- **Compact groups.** If `G` is compact and `V ≠ 0` is free of finite rank, for instance a nonzero
+finite-dimensional vector space, a formal degree times the volume of `G` is the rank of `V`. -/
+theorem HasFormalDegree.mul_apply_top_eq_finrank [Module.Free A V] [Module.Finite A V]
+    [Nontrivial V] (h : ρ.HasFormalDegree μ d) : d * μ ⊤ = finrank A V := by
+  have := Module.nontrivial A V
+  let b := Free.chooseBasis A V
+  obtain ⟨i₀⟩ := b.index_nonempty
+  let l (i) : ρ.dual.smoothVectors.toSubmodule :=
+    ⟨b.coord i, by rw [smoothVectors_dual_eq_top]; trivial⟩
+  -- `∑ᵢ bᵢ^*(ρ(g⁻¹) v) ρ(g) bᵢ = v` for every `g`; take `v` to be a basis vector.
+  have hsum : ∑ i, integratedAction μ ρ (ρ.compactMatrixCoefficient (l i ⊗ₜ b i₀)) (b i) =
+      μ ⊤ • b i₀ := by
+    rw [← μ.integral_compactOpenIndicator]
+    simp_rw [integratedAction_apply]
+    rw [← map_sum]
+    congr 1
+    ext g
+    have hg : ∑ i, b.repr (ρ g⁻¹ (b i₀)) i • ρ g (b i) = b i₀ := by
+      simp_rw [← map_smul, ← map_sum, b.sum_repr]
+      rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
+    simp [l, hg]
+  have key : (d * μ ⊤) • b i₀ = (finrank A V : A) • b i₀ := by
+    rw [mul_smul, ← hsum, Finset.smul_sum, Finset.sum_congr rfl fun i _ ↦ h (l i) (b i₀) (b i)]
+    simp [l, Nat.cast_smul_eq_nsmul, finrank_eq_card_basis b]
+  simpa using congrArg (b.coord i₀) key
+
+end Compact
 
 section Field
 
@@ -189,45 +247,78 @@ variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G] [IsTopological
   [AddCommGroup V] [Module k V] {ρ : Representation k G V} [ρ.HasCompactMatrixCoefficients]
   {μ : HaarMeasureWithValues k G}
 
-/-- **Schur orthogonality up to a scalar**: if the only endomorphisms of an admissible compact
-representation are the scalars and `μ` is invariant under left and right translation, then
-`∫ l(ρ(g⁻¹) v) ρ(g) w dμ(g) = c l(w) • v` for one scalar `c`, which could a priori be zero. -/
-theorem exists_integratedAction_compactMatrixCoefficient_eq_smul [ρ.IsAdmissible]
+/-- The pairing `(l, w) ↦ ξ(∫ l(ρ(g⁻¹) v₀) ρ(g) w dμ(g))` is a multiple of `l(w)`, if the only
+endomorphisms of `ρ` are the scalars and `μ` is invariant under left and right translation. -/
+private theorem exists_apply_integratedAction_compactMatrixCoefficient_eq_mul
     (hEnd : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ)))
-    (hG : HasCofinalUnitProOrder k G) (hμ : ∀ g, rightTranslation k k G g μ = μ) :
+    (hμ : ∀ g, rightTranslation k k G g μ = μ) (ξ : ρ.dual.smoothVectors.toSubmodule) (v₀ : V) :
+    ∃ c : k, ∀ (l : ρ.dual.smoothVectors.toSubmodule) (w : V),
+      (ξ : Dual k V) (integratedAction μ ρ (ρ.compactMatrixCoefficient (l ⊗ₜ v₀)) w) =
+        c * (l : Dual k V) w := by
+  -- `w ↦ ∫ ξ(ρ(g) w) ρ(g⁻¹) v₀ dμ(g)` commutes with `G` by right invariance, so it is a scalar `c`.
+  let F (w : V) : compactlySupported k G V := compactlySupported.congrLeftₗ k V (Homeomorph.inv G)
+    (ρ.orbitIntegrand (ρ.compactMatrixCoefficient (ξ ⊗ₜ w)) v₀)
+  have hF (w : V) (g : G) : (F w).val g = (ξ : Dual k V) (ρ g w) • ρ g⁻¹ v₀ := by simp [F]
+  let T : IntertwiningMap ρ ρ :=
+    { toFun w := μ.integral (F w)
+      map_add' w w' := by
+        rw [← map_add]
+        exact congrArg _ (compactlySupported.ext fun g ↦ by simp [hF, add_smul])
+      map_smul' a w := by
+        rw [RingHom.id_apply, ← map_smul]
+        exact congrArg _ (compactlySupported.ext fun g ↦ by simp [hF, mul_smul])
+      isIntertwining' h := LinearMap.ext fun w ↦ by
+        calc μ.integral (F (ρ h w)) = (rightTranslation k k G h μ).integral (F (ρ h w)) := by
+              rw [hμ]
+          _ = μ.integral (compactlySupported.map (ρ h) (F w)) := by
+              rw [integral_rightTranslation]
+              congr 1
+              ext x
+              simp [hF, compactlySupportedRep_apply_coe, MulOpposite.smul_eq_mul_unop,
+                ← mul_apply_eq_comp, ← map_mul]
+          _ = ρ h (μ.integral (F w)) := CompactOpensAddContent.integral_comp_comm .. }
+  obtain ⟨c, hc⟩ := hEnd T
+  have hT (w : V) : μ.integral (F w) = c • w := by
+    have hw := DFunLike.congr_fun hc w
+    simpa [T, IntertwiningMap.algebraMap_apply, eq_comm] using hw
+  refine ⟨c, fun l w ↦ ?_⟩
+  -- The left side is `∫ l(ρ(g⁻¹) v₀) ξ(ρ(g) w) dμ(g) = l(T w)`.
+  rw [← smul_eq_mul, ← map_smul, ← hT, integratedAction_apply,
+    ← CompactOpensAddContent.integral_comp_comm, ← CompactOpensAddContent.integral_comp_comm]
+  congr 1
+  ext g
+  simp [hF, mul_comm]
+
+/-- **Schur orthogonality up to a scalar**: if the only endomorphisms of a compact representation
+over a field are the scalars and `μ` is invariant under left and right translation, then
+`∫ l(ρ(g⁻¹) v) ρ(g) w dμ(g) = c l(w) • v` for one scalar `c`, which could a priori be zero. -/
+theorem exists_integratedAction_compactMatrixCoefficient_eq_smul
+    (hEnd : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ)))
+    (hμ : ∀ g, rightTranslation k k G g μ = μ) :
     ∃ c : k, ∀ (l : ρ.dual.smoothVectors.toSubmodule) (v w : V),
       integratedAction μ ρ (ρ.compactMatrixCoefficient (l ⊗ₜ v)) w =
         (c * (l : Dual k V) w) • v := by
-  rcases subsingleton_or_nontrivial V with _ | _
-  · exact ⟨0, fun _ _ _ ↦ Subsingleton.elim _ _⟩
-  obtain ⟨v₀, hv₀⟩ := exists_ne (0 : V)
-  obtain ⟨ξ, hξ⟩ := Projective.exists_dual_eq_one k hv₀
-  -- `v ↦ ρ(c_{l,v}) w` commutes with `G`, so it is a scalar, read off at `v₀`.
+  rcases subsingleton_or_nontrivial ρ.dual.smoothVectors.toSubmodule with _ | _
+  · exact ⟨0, fun l v w ↦ by simp [Subsingleton.elim l 0]⟩
+  obtain ⟨ξ, hξ0⟩ := exists_ne (0 : ρ.dual.smoothVectors.toSubmodule)
+  obtain ⟨v₀, hξ⟩ : ∃ v₀, (ξ : Dual k V) v₀ = 1 :=
+    LinearMap.surjective_of_ne_zero (fun h ↦ hξ0 (Subtype.ext h)) 1
+  -- `v ↦ ρ(c_{l,v}) w` commutes with `G`, so it is a scalar, read off by `ξ` at `v₀`.
   have hB (l : ρ.dual.smoothVectors.toSubmodule) (v w : V) :
       integratedAction μ ρ (ρ.compactMatrixCoefficient (l ⊗ₜ v)) w =
-        ξ (integratedAction μ ρ (ρ.compactMatrixCoefficient (l ⊗ₜ v₀)) w) • v := by
+        (ξ : Dual k V) (integratedAction μ ρ (ρ.compactMatrixCoefficient (l ⊗ₜ v₀)) w) • v := by
     let ψ : IntertwiningMap ρ ρ :=
       { toLinearMap := (integratedAction μ ρ).flip w ∘ₗ ρ.compactMatrixCoefficient.toLinearMap ∘ₗ
           TensorProduct.mk k _ V l
-        isIntertwining' g := LinearMap.ext fun v ↦
-          integratedAction_compactMatrixCoefficient_apply_left μ l v w g }
+        isIntertwining' g := LinearMap.ext fun v ↦ by
+          simpa using integratedAction_compactMatrixCoefficient_apply_left μ l v w g }
     obtain ⟨b, hb⟩ := hEnd ψ
-    have hψ (v : V) : integratedAction μ ρ (ρ.compactMatrixCoefficient (l ⊗ₜ v)) w = b • v :=
-      (DFunLike.congr_fun hb v).symm
+    have hψ (v : V) : integratedAction μ ρ (ρ.compactMatrixCoefficient (l ⊗ₜ v)) w = b • v := by
+      have hv := DFunLike.congr_fun hb v
+      simpa [ψ, IntertwiningMap.algebraMap_apply, eq_comm] using hv
     simp [hψ, hξ]
-  -- The scalar is a `G`-invariant pairing of `l` and `w`, so it is a multiple of `l(w)`.
-  let B : IntertwiningMap ρ.smoothDual ρ.dual :=
-    { toLinearMap := LinearMap.compRight k ξ ∘ₗ integratedAction μ ρ ∘ₗ
-        ρ.compactMatrixCoefficient.toLinearMap ∘ₗ (TensorProduct.mk k _ V).flip v₀
-      isIntertwining' g := LinearMap.ext fun l ↦ LinearMap.ext fun w ↦
-        congrArg ξ (integratedAction_compactMatrixCoefficient_smoothDual hμ l v₀ w g) }
-  obtain ⟨c, hc⟩ := ρ.algebraMap_intertwiningMap_smoothDual_surjective hG hEnd
-    (intertwiningMapSmoothDualEquiv.symm B)
-  refine ⟨c, fun l v w ↦ ?_⟩
-  have h := LinearMap.congr_fun (congrArg Subtype.val (DFunLike.congr_fun hc l)) w
-  rw [intertwiningMapSmoothDualEquiv_symm_apply_coe] at h
-  rw [hB]
-  exact congrArg (· • v) h.symm
+  obtain ⟨c, hc⟩ := exists_apply_integratedAction_compactMatrixCoefficient_eq_mul hEnd hμ ξ v₀
+  exact ⟨c, fun l v w ↦ by rw [hB, hc]⟩
 
 end Field
 
@@ -235,143 +326,106 @@ section Degree
 
 variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [AddCommGroup V] [Module k V] {ρ : Representation k G V} [ρ.HasCompactMatrixCoefficients]
-  {μ : HaarMeasureWithValues k G} {d d' : k}
+  {μ : HaarMeasureWithValues k G} {d : k} {U₀ : OpenSubgroup G}
 
-/-- Some smooth linear form is nonzero at some vector. -/
-private theorem exists_smooth_apply_ne_zero [Nontrivial V] (hG : HasCofinalUnitProOrder k G) :
-    ∃ (l : ρ.dual.smoothVectors.toSubmodule) (v : V), (l : Dual k V) v ≠ 0 := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  by_contra! h
-  refine hv (ρ.smoothDualEval_injective hG (Subtype.ext (LinearMap.ext fun l ↦ ?_)))
-  simp [h l v]
-
-/-- A formal degree of a nonzero representation is nonzero. -/
-theorem HasFormalDegree.ne_zero [Nontrivial V] (hG : HasCofinalUnitProOrder k G)
-    (h : ρ.HasFormalDegree μ d) : d ≠ 0 := by
-  rintro rfl
-  obtain ⟨l, v, hv⟩ := exists_smooth_apply_ne_zero (ρ := ρ) hG
-  have hv0 : v ≠ 0 := by rintro rfl; simp at hv
-  exact smul_ne_zero hv hv0 ((h l v v).symm.trans (zero_smul k _))
-
-/-- The formal degree of a nonzero representation is unique. -/
-theorem HasFormalDegree.unique [Nontrivial V] (hG : HasCofinalUnitProOrder k G)
-    (h : ρ.HasFormalDegree μ d) (h' : ρ.HasFormalDegree μ d') : d = d' := by
-  obtain ⟨l, v, hv⟩ := exists_smooth_apply_ne_zero (ρ := ρ) hG
-  have hv0 : v ≠ 0 := by rintro rfl; simp at hv
-  have h1 := (h l v v).trans (h' l v v).symm
-  refine smul_left_injective k (fun h0 ↦ smul_ne_zero hv hv0 ?_) h1
-  rw [← h l v v, h0, smul_zero]
-
-/-- `ρ.formalDegree μ` is the scalar for which Schur orthogonality holds. -/
-theorem HasFormalDegree.formalDegree_eq [Nontrivial V] (hG : HasCofinalUnitProOrder k G)
-    (h : ρ.HasFormalDegree μ d) : ρ.formalDegree μ = d :=
-  h.hasFormalDegree_formalDegree.unique hG h
-
-/-- **Compact groups.** If `G` is compact and `V` is finite-dimensional and nonzero, the formal
-degree times the volume of `G` is the dimension of `V`. -/
-theorem HasFormalDegree.mul_apply_top_eq_finrank [CompactSpace G] [FiniteDimensional k V]
-    [Nontrivial V] [T2Space G] (h : ρ.HasFormalDegree μ d) : d * μ ⊤ = finrank k V := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  let b := finBasis k V
-  let l (i) : ρ.dual.smoothVectors.toSubmodule :=
-    ⟨b.coord i, by rw [smoothVectors_dual_eq_top]; trivial⟩
-  -- `∑ᵢ bᵢ^*(ρ(g⁻¹) v) ρ(g) bᵢ = v` for every `g`.
-  have hsum : ∑ i, integratedAction μ ρ (ρ.compactMatrixCoefficient (l i ⊗ₜ v)) (b i) =
-      μ ⊤ • v := by
-    rw [← μ.integral_compactOpenIndicator]
-    simp_rw [integratedAction_apply]
-    rw [← map_sum]
-    congr 1
-    ext g
-    have hg : ∑ i, b.repr (ρ g⁻¹ v) i • ρ g (b i) = v := by
-      simp_rw [← map_smul, ← map_sum, b.sum_repr]
-      rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
-    simp [l, hg]
-  refine smul_left_injective k hv ?_
-  simp only
-  rw [mul_smul, ← hsum, Finset.smul_sum, Finset.sum_congr rfl fun i _ ↦ h (l i) v (b i)]
-  simp [l, ← Nat.cast_smul_eq_nsmul k]
-
-/-- Scaling the Haar measure by `c ≠ 0` divides the formal degree by `c`. -/
-theorem HasFormalDegree.smul_measure (h : ρ.HasFormalDegree μ d) {c : k} (hc : c ≠ 0) :
-    ρ.HasFormalDegree (c • μ) (c⁻¹ * d) := fun l v w ↦ by
-  rw [integratedAction_smul_measure, smul_smul, mul_right_comm, inv_mul_cancel₀ hc, one_mul, h]
-
-/-- **A representation with a formal degree is irreducible**: for `w ≠ 0` and `l(w) ≠ 0`, Schur
-orthogonality writes every vector `v` as the action of a test function on `w`. -/
-theorem HasFormalDegree.isIrreducible [Nontrivial V] (hG : HasCofinalUnitProOrder k G)
+/-- **A representation with a formal degree and a nonzero smooth linear form is irreducible**, over a
+field: for `w ≠ 0` there is a smooth `l` with `l(w) ≠ 0`, and Schur orthogonality writes every
+vector `v` as the action of a test function on `w`. -/
+theorem HasFormalDegree.isIrreducible [Nontrivial ρ.dual.smoothVectors.toSubmodule]
     (h : ρ.HasFormalDegree μ d) : ρ.IsIrreducible := by
+  have : Nontrivial V := not_subsingleton_iff_nontrivial.1 fun _ ↦
+    not_subsingleton ρ.dual.smoothVectors.toSubmodule inferInstance
+  obtain ⟨U₀, hU₀, -, hμ₀⟩ := exists_openSubgroup_apply_ne_zero h.measure_ne_zero ⊤
+  have hA := μ.hasUnitProOrder_of_isUnit U₀ hU₀ hμ₀.isUnit
   refine ⟨fun N ↦ or_iff_not_imp_left.2 fun hN ↦ eq_top_iff.2 fun v _ ↦ ?_⟩
   obtain ⟨w, hwN, hw⟩ : ∃ w ∈ N, w ≠ 0 := by
     by_contra! h0
     exact hN (eq_bot_iff.2 fun w hw ↦ by simpa using h0 w hw)
-  obtain ⟨l, hl⟩ : ∃ l : ρ.dual.smoothVectors.toSubmodule, (l : Dual k V) w ≠ 0 := by
-    by_contra! h0
-    exact hw (ρ.smoothDualEval_injective hG <| Subtype.ext <| LinearMap.ext fun l ↦ by simp [h0 l])
+  obtain ⟨l, hl⟩ := ρ.exists_smoothDual_apply_ne_zero hU₀ hA hw
   have hv := N.toSubmodule.smul_mem d <| integratedAction_mem μ ρ
     (fun g _ hx ↦ N.apply_mem_toSubmodule g hx) (ρ.compactMatrixCoefficient (l ⊗ₜ v)) hwN
   rw [h l v w] at hv
   exact (N.toSubmodule.smul_mem_iff hl).1 hv
 
-/-- A representation with a formal degree is admissible. -/
-theorem HasFormalDegree.isAdmissible (hG : HasCofinalUnitProOrder k G)
+/-- A representation with a formal degree is admissible, over a field if `G` has a compact open
+subgroup of invertible pro-order. -/
+theorem HasFormalDegree.isAdmissible (hU₀ : IsCompact (U₀ : Set G)) (hA : HasUnitProOrder k U₀)
     (h : ρ.HasFormalDegree μ d) : ρ.IsAdmissible := by
   rcases subsingleton_or_nontrivial V with _ | _
   · infer_instance
-  · have := h.isIrreducible hG
-    exact HasCompactMatrixCoefficients.isAdmissible hG
+  have := ρ.nontrivial_smoothDual hU₀ hA
+  have := h.isIrreducible
+  refine .of_forall_le (p := fun K : OpenSubgroup G ↦ K ≤ U₀) (U := fun K ↦ K)
+    (fun K _ ↦ ⟨K ⊓ U₀, inf_le_right, inf_le_left⟩) fun K hK ↦ ?_
+  have : CompactSpace K := isCompact_iff_compactSpace.1 (hU₀.of_isClosed_subset K.isClosed hK)
+  have := HasCompactMatrixCoefficients.finiteDimensional_invariants (ρ := ρ) K
+    (hA.mono_openSubgroup hU₀ hK)
+  infer_instance
 
 /-- **The matrix coefficients of a compact representation split off the test functions.** If `ρ` has
-a formal degree, then `C_c^∞(G)` is the direct sum of the span of the functions
+a formal degree over a field, then `C_c^∞(G)` is the direct sum of the span of the functions
 `g ↦ l(ρ(g⁻¹) v)`, with `l` smooth, and the space of test functions acting by zero on `V`. -/
-theorem HasFormalDegree.isCompl (hG : HasCofinalUnitProOrder k G) [T2Space G]
-    (h : ρ.HasFormalDegree μ d) :
+theorem HasFormalDegree.isCompl [T2Space G] (h : ρ.HasFormalDegree μ d) :
     IsCompl (LinearMap.range ρ.compactMatrixCoefficient.toLinearMap)
       (LinearMap.ker (integratedAction μ ρ)) := by
-  have := h.isAdmissible hG
-  refine ⟨Submodule.disjoint_def.2 ?_, codisjoint_iff_le_sup.2 fun f _ ↦ ?_⟩
-  · rintro _ ⟨t, rfl⟩ ht
-    have h0 : smoothDualTensorHom ρ ρ t = 0 := Subtype.ext <| by
-      rw [← h.smul_integratedAction_compactMatrixCoefficient t]
-      exact (congrArg (d • ·) (LinearMap.mem_ker.1 ht)).trans (smul_zero d)
-    have ht0 : t = 0 := smoothDualTensorHom_injective ρ ρ (h0.trans (map_zero _).symm)
-    rw [ht0, map_zero]
-  · obtain ⟨t, ht⟩ := smoothDualTensorHom_surjective (σ := ρ) hG
-      ⟨_, integratedAction_mem_smoothVectors_externalLinHom μ ρ hG f⟩
-    have ht' := (h.smul_integratedAction_compactMatrixCoefficient t).trans (congrArg Subtype.val ht)
-    refine Submodule.mem_sup.2 ⟨ρ.compactMatrixCoefficient (d • t), ⟨d • t, rfl⟩,
-      f - ρ.compactMatrixCoefficient (d • t), ?_, add_sub_cancel _ _⟩
-    rw [LinearMap.mem_ker, map_sub, map_smul, map_smul, ht', sub_self]
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · -- For `μ = 0` there is no nonzero smooth linear form, and every test function acts by zero.
+    have : Subsingleton ρ.dual.smoothVectors.toSubmodule :=
+      not_nontrivial_iff_subsingleton.1 fun _ ↦ h.measure_ne_zero rfl
+    have hc : ρ.compactMatrixCoefficient.toLinearMap = 0 := TensorProduct.ext' fun l v ↦ by
+      simp [Subsingleton.elim l 0]
+    rw [hc, LinearMap.range_zero, integratedAction_zero_measure, LinearMap.ker_zero]
+    exact isCompl_bot_top
+  obtain ⟨U₀, hU₀, -, hμ₀⟩ := exists_openSubgroup_apply_ne_zero hμ ⊤
+  have hA := μ.hasUnitProOrder_of_isUnit U₀ hU₀ hμ₀.isUnit
+  have := h.isAdmissible hU₀ hA
+  -- On smooth endomorphisms, `T ↦ ρ(c_T)` is bijective with inverse `d • -`.
+  let e := (smoothDualTensorHomEquiv (ρ := ρ) ρ hU₀ hA).symm.toLinearEquiv
+  let P := (integratedAction μ ρ).codRestrict (externalLinHom ρ ρ).smoothVectors.toSubmodule
+    (integratedAction_mem_smoothVectors_externalLinHom μ ρ)
+  let L := ρ.compactMatrixCoefficient.toLinearMap ∘ₗ e.toLinearMap
+  have hP (T) : d • P (L T) = T := Subtype.ext <| by
+    simpa [P, L, e] using h.smul_integratedAction_compactMatrixCoefficient (e T)
+  have hbij : Function.Bijective (P ∘ₗ L) :=
+    Function.bijective_iff_has_inverse.2 ⟨(d • ·), hP, fun T ↦ by
+      rw [map_smul, LinearMap.comp_apply, hP]⟩
+  simpa only [P, L, LinearMap.ker_codRestrict, LinearEquiv.range_comp] using
+    (LinearMap.bijective_comp_iff.1 hbij).2.1
 
-variable [ρ.IsAdmissible]
+section Section
+
+variable [ρ.IsAdmissible] (hU₀ : IsCompact (U₀ : Set G)) (hA : HasUnitProOrder k U₀)
 
 variable (ρ) in
 /-- The equivariant map `End(V)^∞ → C_c^∞(G)` sending the rank-one operator `w ↦ l(w) • v` to the
 test function `g ↦ d l(ρ(g⁻¹) v)`, where `d` is the formal degree of `ρ` for `μ`. -/
 noncomputable def formalDegreeSection (μ : HaarMeasureWithValues k G)
-    (hG : HasCofinalUnitProOrder k G) :
+    (hU₀ : IsCompact (U₀ : Set G)) (hA : HasUnitProOrder k U₀) :
     IntertwiningMap (externalLinHom ρ ρ).smoothVectors.toRepresentation
       (compactlySupportedTwoSidedRep k G k) :=
   ρ.formalDegree μ • ρ.compactMatrixCoefficient.comp
-    (smoothDualTensorHomEquiv ρ hG).symm.toIntertwiningMap
+    (smoothDualTensorHomEquiv ρ hU₀ hA).symm.toIntertwiningMap
 
 @[simp]
-theorem formalDegreeSection_smoothDualTensorHom (hG : HasCofinalUnitProOrder k G)
-    (t : ρ.dual.smoothVectors.toSubmodule ⊗[k] V) :
-    ρ.formalDegreeSection μ hG (smoothDualTensorHom ρ ρ t) =
+theorem formalDegreeSection_smoothDualTensorHom (t : ρ.dual.smoothVectors.toSubmodule ⊗[k] V) :
+    ρ.formalDegreeSection μ hU₀ hA (smoothDualTensorHom ρ ρ t) =
       ρ.formalDegree μ • ρ.compactMatrixCoefficient t := by
-  have h := (smoothDualTensorHomEquiv ρ hG).symm_apply_apply t
-  rw [smoothDualTensorHomEquiv_apply] at h
-  simp [formalDegreeSection, h]
+  simp [formalDegreeSection]
 
-/-- **The splitting given by the formal degree**: for a Haar measure invariant under left and right
-translation, `ρ.formalDegreeSection μ hG` is a section of `C_c^∞(G) → End(V)^∞`, `f ↦ ρ(f)`. -/
+end Section
+
+/-- **The splitting given by the formal degree**: for a representation with a formal degree and a
+Haar measure invariant under left and right translation, `ρ.formalDegreeSection μ hU₀ hA` is a
+section of `C_c^∞(G) → End(V)^∞`, `f ↦ ρ(f)`. -/
 theorem HasFormalDegree.integratedActionTwoSided_comp_formalDegreeSection [T2Space G]
-    (h : ρ.HasFormalDegree μ d) (hG : HasCofinalUnitProOrder k G)
+    (h : ρ.HasFormalDegree μ d) (hU₀ : IsCompact (U₀ : Set G)) (hA : HasUnitProOrder k U₀)
     (hμr : ∀ g, rightTranslation k k G g μ = μ) :
-    (integratedActionTwoSided ρ hμr).comp (ρ.formalDegreeSection μ hG) = IntertwiningMap.id _ := by
+    haveI := h.isAdmissible hU₀ hA
+    (integratedActionTwoSided μ ρ hμr).comp (ρ.formalDegreeSection μ hU₀ hA) =
+      IntertwiningMap.id _ := by
+  have := h.isAdmissible hU₀ hA
   refine IntertwiningMap.ext <| LinearMap.ext fun T ↦ Subtype.ext ?_
-  obtain ⟨t, rfl⟩ := smoothDualTensorHom_surjective (σ := ρ) hG T
+  obtain ⟨t, rfl⟩ := smoothDualTensorHom_surjective (σ := ρ) hU₀ hA T
   have ht := h.hasFormalDegree_formalDegree.smul_integratedAction_compactMatrixCoefficient t
   simpa using ht
 
@@ -385,16 +439,18 @@ variable {𝕜 G V : Type*} [Field 𝕜] [StarRing 𝕜] [PartialOrder 𝕜] [St
   [ρ.IsIrreducible] {μ : HaarMeasureWithValues 𝕜 G}
 
 /-- For an irreducible compact representation over a star-ordered field and a smooth linear form
-`l ≠ 0` fixed by the compact open subgroup `K`, some vector `w` satisfies
+`l ≠ 0` fixed by the open subgroup `K`, the subgroup `K` is compact and some vector `w` satisfies
 `∫ l(ρ(g⁻¹) v) ρ(g) w dμ(g) = μ(K) • v` for every `v`. -/
 theorem exists_integratedAction_compactMatrixCoefficient_eq (K : OpenSubgroup G)
-    (hK : IsCompact (K : Set G)) {l : ρ.dual.smoothVectors.toSubmodule}
+    {l : ρ.dual.smoothVectors.toSubmodule}
     (hl : (K : Subgroup G) ≤ ρ.dual.stabilizer (l : Dual 𝕜 V)) (hl0 : l ≠ 0) :
-    ∃ w, ∀ v, integratedAction μ ρ (ρ.compactMatrixCoefficient (l ⊗ₜ v)) w =
-      μ (K.toCompactOpens hK) • v := by
-  obtain ⟨w, hw, h⟩ := exists_cosetLift_comp_cosetMatrixCoefficient_eq_id K hl
-    fun h ↦ hl0 (Subtype.ext h)
-  refine ⟨w, fun v ↦ ?_⟩
+    ∃ (hK : IsCompact (K : Set G)) (w : V), ∀ v,
+      integratedAction μ ρ (ρ.compactMatrixCoefficient (l ⊗ₜ v)) w =
+        μ (K.toCompactOpens hK) • v := by
+  have hl0' : (l : Dual 𝕜 V) ≠ 0 := fun h ↦ hl0 (Subtype.ext h)
+  have hK := HasCompactMatrixCoefficients.isCompact_of_le_stabilizer_dual hl hl0'
+  obtain ⟨w, hw, h⟩ := exists_cosetLift_comp_cosetMatrixCoefficient_eq_id K hl hl0'
+  refine ⟨hK, w, fun v ↦ ?_⟩
   rw [integratedAction_apply, integral_eq_smul_finsum_of_mul_right_invariant μ K hK]
   · congr 1
     have hv := DFunLike.congr_fun h v
@@ -415,36 +471,40 @@ theorem exists_integratedAction_compactMatrixCoefficient_eq (K : OpenSubgroup G)
     simp_all [dual_apply, Dual.transpose_apply]
 
 variable [T2Space G] (hEnd : Function.Surjective (algebraMap 𝕜 (IntertwiningMap ρ ρ)))
-  (hG : HasCofinalUnitProOrder 𝕜 G) (hμ : μ ≠ 0) (hμr : ∀ g, rightTranslation 𝕜 𝕜 G g μ = μ)
+  (hμ : μ ≠ 0) (hμr : ∀ g, rightTranslation 𝕜 𝕜 G g μ = μ)
 
-include hEnd hG hμ hμr
+include hEnd hμ hμr
 
 /-- **Existence of the formal degree.** An irreducible representation with compactly supported
 matrix coefficients over a star-ordered field, whose only endomorphisms are the scalars, satisfies
 Schur orthogonality with the scalar `ρ.formalDegree μ`, for every nonzero Haar measure `μ`
 invariant under left and right translation. -/
 theorem hasFormalDegree_formalDegree : ρ.HasFormalDegree μ (ρ.formalDegree μ) := by
-  have := HasCompactMatrixCoefficients.isAdmissible (ρ := ρ) hG
   have := IsIrreducible.nontrivial (ρ := ρ) ‹_›
-  obtain ⟨c, hc⟩ := exists_integratedAction_compactMatrixCoefficient_eq_smul hEnd hG hμr
-  obtain ⟨l, v₁, hl⟩ := exists_smooth_apply_ne_zero (ρ := ρ) hG
-  have hl0 : l ≠ 0 := by rintro rfl; simp at hl
-  obtain ⟨U, hU⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 l.property
-  obtain ⟨K, hK, hKu, hKU⟩ := hG.exists_le U
-  obtain ⟨w, hw⟩ := exists_integratedAction_compactMatrixCoefficient_eq (μ := μ) K hK
-    (fun _ hx ↦ hU (hKU hx)) hl0
+  obtain ⟨c, hc⟩ := exists_integratedAction_compactMatrixCoefficient_eq_smul hEnd hμr
+  obtain ⟨U₀, hU₀, -, hμ₀⟩ := exists_openSubgroup_apply_ne_zero hμ ⊤
+  have hA := μ.hasUnitProOrder_of_isUnit U₀ hU₀ hμ₀.isUnit
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  obtain ⟨l, hl⟩ := ρ.exists_smoothDual_apply_ne_zero hU₀ hA hv
+  obtain ⟨U, hU⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 l.property
+  obtain ⟨hK, w, hw⟩ := exists_integratedAction_compactMatrixCoefficient_eq (μ := μ) (U₀ ⊓ U)
+    (fun _ hx ↦ hU hx.2) (by rintro rfl; simp at hl)
   have hc0 : c ≠ 0 := by
     rintro rfl
-    exact smul_ne_zero (apply_toCompactOpens_ne_zero hK hKu hμ) hv
+    exact smul_ne_zero
+      (apply_toCompactOpens_ne_zero hK (hA.mono_openSubgroup hU₀ inf_le_left) hμ) hv
       ((hw v).symm.trans (by rw [hc, zero_mul, zero_smul]))
   exact HasFormalDegree.hasFormalDegree_formalDegree (d := c⁻¹) fun l v w ↦ by
     rw [hc, smul_smul, inv_mul_cancel_left₀ hc0]
 
-/-- The formal degree of an irreducible compact representation is nonzero. -/
-theorem formalDegree_ne_zero : ρ.formalDegree μ ≠ 0 :=
+/-- The formal degree is nonzero for an irreducible representation with compactly supported matrix
+coefficients over a star-ordered field, whose only endomorphisms are the scalars, and a nonzero Haar
+measure invariant under left and right translation. -/
+theorem formalDegree_ne_zero : ρ.formalDegree μ ≠ 0 := by
   have := IsIrreducible.nontrivial (ρ := ρ) ‹_›
-  HasFormalDegree.ne_zero hG (hasFormalDegree_formalDegree hEnd hG hμ hμr)
+  obtain ⟨U₀, hU₀, -, hμ₀⟩ := exists_openSubgroup_apply_ne_zero hμ ⊤
+  have := ρ.nontrivial_smoothDual hU₀ (μ.hasUnitProOrder_of_isUnit U₀ hU₀ hμ₀.isUnit)
+  exact (hasFormalDegree_formalDegree hEnd hμ hμr).ne_zero
 
 end StarOrdered
 

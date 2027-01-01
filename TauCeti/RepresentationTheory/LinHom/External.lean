@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Stabilizer
 public import TauCeti.RepresentationTheory.Tensor.External
 import TauCeti.RepresentationTheory.Character.Basic
 import all TauCeti.RepresentationTheory.LinHom.Basic
@@ -57,6 +58,17 @@ codomain action. -/
 theorem externalLinHom_apply (p : G × H) (f : V →ₗ[k] W) :
     externalLinHom ρ σ p f = (σ p.2).comp (f.comp (ρ p.1⁻¹)) :=
   (rfl)
+
+/-- A pair `(g, h)` fixes the operator `T` exactly when `σ(h) ∘ T = T ∘ ρ(g)`. -/
+theorem mem_stabilizer_externalLinHom_iff {ρ : Representation k G V} {σ : Representation k H W}
+    {T : V →ₗ[k] W} {p : G × H} :
+    p ∈ (externalLinHom ρ σ).stabilizer T ↔ σ p.2 ∘ₗ T = T ∘ₗ ρ p.1 := by
+  simp only [mem_stabilizer, externalLinHom_apply]
+  refine ⟨fun h ↦ ?_, fun h ↦ LinearMap.ext fun v ↦ ?_⟩
+  · nth_rw 2 [← h]
+    ext
+    simp
+  · simpa using LinearMap.congr_fun h (ρ p.1⁻¹ v)
 
 /-- Restriction along the diagonal recovers the internal Hom representation. -/
 @[simp]
