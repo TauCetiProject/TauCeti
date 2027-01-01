@@ -390,9 +390,9 @@ theorem eq_one_of_apply_mem_openChamber [Finite G]
 
 /-! ### Stabilizers -/
 
-/-- If a group element `g` moves a point `x` of the closed chamber of a regular `x₀` into that closed
-chamber, it fixes `x` and lies in every subgroup `H` containing the `B`-orthogonal reflections in
-the hyperplanes through `ρ g x`. -/
+/-- If a group element `g` moves a point `x` of the closed chamber of a regular `x₀` into that
+closed chamber, it fixes `x` and lies in every subgroup `H` containing the `B`-orthogonal
+reflections in the hyperplanes through `ρ g x`. -/
 private theorem mem_and_apply_eq_self_of_apply_mem_closedChamber [Finite G] [Finite ι]
     (hB : ∀ v, v ≠ 0 → 0 < B v v)
     (hrefl : ∀ i, ∃ (c : V) (hc : α i c = 2), ∃ g, ρ g = (Module.reflection hc).toLinearMap)

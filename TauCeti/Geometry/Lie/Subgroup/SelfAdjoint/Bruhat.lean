@@ -219,8 +219,8 @@ theorem exists_mem_doubleCoset_minimalParabolic (hG : IsClosed (G : Set (GL m �
     h𝔞.exists_dynamicUnipotent_mul_mul_eq hG hstar hexp hH₀ hg
   exact ⟨k, hk, (h𝔞.mem_doubleCoset_minimalParabolic_iff hH₀.mem hk).2 ⟨u, hu, p, hp, rfl⟩⟩
 
-/-- **The subgroups containing `P`**: a subgroup `Q` of `G` containing `P` is the union of the double
-cosets `P * k * P` over the `k ∈ N_K(𝔞)` lying in `Q`. -/
+/-- **The subgroups containing `P`**: a subgroup `Q` of `G` containing `P` is the union of the
+double cosets `P * k * P` over the `k ∈ N_K(𝔞)` lying in `Q`. -/
 theorem mem_iff_exists_mem_doubleCoset_of_minimalParabolic_le (hG : IsClosed (G : Set (GL m ℝ)))
     (hstar : ∀ g ∈ G, star g ∈ G)
     (hexp : ∀ x : Matrix m m ℝ, IsSelfAdjoint x → TauCeti.expUnit x ∈ G →

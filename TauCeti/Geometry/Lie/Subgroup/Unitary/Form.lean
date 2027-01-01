@@ -18,8 +18,9 @@ Let `J` be a complex `n × n` matrix and `U(J) = Matrix.unitaryGroupOf J` the gr
 `Subgroup.linearLieSubalgebra`, is the set of the matrices `X` with `exp (t • X) ∈ U(J)` for all
 real `t`. This file shows that it is the unitary Lie algebra `𝔲(J) = Matrix.unitaryLieAlgebraOf J`
 of the matrices with `Xᴴ * J = -(J * X)`: this equation says that `J` intertwines `exp (t • Xᴴ)` and
-`exp (-t • X)` for all `t`. The membership criterion `Matrix.mem_linearLieAlgebra_unitaryGroupOf_iff`
-holds for real `J` too, where `U(J)` is the orthogonal group of the form.
+`exp (-t • X)` for all `t`. The membership criterion
+`Matrix.mem_linearLieAlgebra_unitaryGroupOf_iff` holds for real `J` too, where `U(J)` is the
+orthogonal group of the form.
 
 For every Lie group structure on `U(J)` with its subspace topology, for instance the closed-subgroup
 structure `TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed` of `Matrix.isClosed_unitaryGroupOf`,

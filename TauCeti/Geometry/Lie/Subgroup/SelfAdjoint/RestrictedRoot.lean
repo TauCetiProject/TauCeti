@@ -211,8 +211,8 @@ theorem iSup_restrictedRootSpace (hs : ∀ H ∈ 𝔞, H.IsSymm)
 
 /-- **The `ad 𝔞`-stable subspaces of the Lie algebra**: let `𝔞` be a space of commuting symmetric
 matrices and `V` a subspace of the Lie algebra of `G` stable under the commutators with `𝔞`. If a
-nonzero element of `𝔤_μ` lies in `V` exactly when `μ` satisfies `p`, then `V` is the sum of the `𝔤_μ`
-over the `μ` satisfying `p`. -/
+nonzero element of `𝔤_μ` lies in `V` exactly when `μ` satisfies `p`, then `V` is the sum of the
+`𝔤_μ` over the `μ` satisfying `p`. -/
 theorem eq_iSup_restrictedRootSpace_of_forall_mem_iff (hs : ∀ H ∈ 𝔞, H.IsSymm)
     (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') {V : Submodule ℝ (Matrix m m ℝ)}
     (hV : V ≤ G.linearLieSubalgebra.toSubmodule) (had : ∀ H ∈ 𝔞, ∀ Z ∈ V, H * Z - Z * H ∈ V)

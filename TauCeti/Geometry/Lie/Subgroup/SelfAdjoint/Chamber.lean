@@ -79,8 +79,8 @@ variable {m : Type*} [Fintype m] [DecidableEq m] {G : Subgroup (GL m ℝ)}
 
 /-! ### The unipotent subgroup -/
 
-/-- A nonzero `Z ∈ 𝔤_μ` lies in the Lie algebra of the dynamic unipotent subgroup of `H₀` if and only
-if `μ H₀ > 0`. -/
+/-- A nonzero `Z ∈ 𝔤_μ` lies in the Lie algebra of the dynamic unipotent subgroup of `H₀` if and
+only if `μ H₀ > 0`. -/
 private theorem mem_linearLieSubalgebra_dynamicUnipotent_iff {μ : Dual ℝ 𝔞} {Z : Matrix m m ℝ}
     (hZ : Z ∈ G.restrictedRootSpace 𝔞 μ) (hZ0 : Z ≠ 0) (H₀ : 𝔞) :
     Z ∈ (G.dynamicUnipotent (H₀ : Matrix m m ℝ)).linearLieSubalgebra.toSubmodule ↔ 0 < μ H₀ := by
@@ -153,8 +153,8 @@ theorem linearLieSubalgebra_dynamicParabolic (hs : ∀ H ∈ 𝔞, H.IsSymm)
       expUnit_smul_mem_dynamicLevi_of_commute (hle H hH) (hc H hH X X.property) t) hZ
 
 /-- **The subgroups containing `N`**: for closed `G` and a space `𝔞` of commuting symmetric matrices
-in its Lie algebra, a subgroup `Q` contains the dynamic unipotent subgroup of `H₀ ∈ 𝔞` if and only if
-its Lie algebra contains `𝔤_μ` for every restricted root `μ` that is positive at `H₀`. -/
+in its Lie algebra, a subgroup `Q` contains the dynamic unipotent subgroup of `H₀ ∈ 𝔞` if and only
+if its Lie algebra contains `𝔤_μ` for every restricted root `μ` that is positive at `H₀`. -/
 theorem dynamicUnipotent_le_iff_forall_restrictedRootSpace_le (hs : ∀ H ∈ 𝔞, H.IsSymm)
     (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') (hle : ∀ H ∈ 𝔞, H ∈ G.linearLieAlgebra)
     (hG : IsClosed (G : Set (GL m ℝ))) (H₀ : 𝔞) {Q : Subgroup (GL m ℝ)} :
