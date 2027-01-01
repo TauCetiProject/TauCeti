@@ -125,15 +125,10 @@ theorem HasCompactMatrixCoefficientsModCenter.isStronglyCuspidal_matrixCoefficie
     (hN : Coinvariants.ker (ρ.comp N.subtype) = ⊤) {l : Dual 𝕜 V} (hl : l ∈ ρ.dual.smoothVectors)
     (v : V) : lam.IsStronglyCuspidal (ρ.matrixCoefficient l v) := by
   refine Representation.isStronglyCuspidal_matrixCoefficient hN (fun x v ↦ ?_) v
-  refine Continuous.integrable_of_hasCompactSupport
-    ((ρ.isLocallyConstant_matrixCoefficient l v).continuous.comp
-      (continuous_const.mul continuous_subtypeVal)) ?_
-  have hS := HasCompactMatrixCoefficientsModCenter.isCompact_closure_image_support_matrixCoefficient
-    (ρ := ρ) hl v
-  refine .of_support_subset_isCompact
-    (hNZ.isCompact_preimage (hS.smul (x⁻¹ : G ⧸ Subgroup.center G))) fun n hn ↦ ?_
-  refine mem_smul_set_iff_inv_smul_mem.2 (subset_closure ⟨x * n, hn, ?_⟩)
-  simp
+  simpa using integrable_comp_mul_mul_of_isProperMap hNZ
+    (ρ.isLocallyConstant_matrixCoefficient l v).continuous
+    (HasCompactMatrixCoefficientsModCenter.isCompact_closure_image_support_matrixCoefficient hl v)
+    (fun g hg ↦ subset_closure (mem_image_of_mem _ hg)) x 1
 
 end MatrixCoefficient
 
@@ -158,8 +153,8 @@ private theorem extend_matrixCoefficient_apply (l : Dual 𝕜 V) (h : H) (w : V)
     rw [← Subgroup.coe_mul, Subtype.val_injective.extend_apply, Subtype.val_injective.extend_apply]
     simp [matrixCoefficient_apply]
   · rw [extend_apply' _ _ _ (by simpa using hg),
-      extend_apply' _ _ _ (by simpa [H.mul_mem_cancel_right h.property] using hg)]
-    rfl
+      extend_apply' _ _ _ (by simpa [H.mul_mem_cancel_right h.property] using hg),
+      Pi.zero_apply, Pi.zero_apply]
 
 /-- **Strongly cuspidal functions from an open subgroup.** Let `H` be an open subgroup of `G` that
 is compact modulo the centre, and `σ` a smooth representation of `H`. Let `N` be a subgroup that
@@ -194,21 +189,14 @@ theorem isStronglyCuspidal_extend_matrixCoefficient (hH : IsOpen (H : Set G))
         (by simpa using H.isClosed_of_isOpen hH)
         (σ.isLocallyConstant_matrixCoefficient l w).continuous continuous_zero
     have hK : IsCompact ((QuotientGroup.mk : G → G ⧸ Subgroup.center G) '' H) := by
-      convert Subgroup.isCompact_image_mk_preimage_mk (Subgroup.center G)
-        (isCompact_singleton (x := ((1 : G) : G ⧸ H)))
-      ext g
-      rw [mem_preimage, mem_singleton_iff, eq_comm, QuotientGroup.eq, inv_one, one_mul,
-        SetLike.mem_coe]
+      rw [← QuotientGroup.preimage_mk_one]
+      exact Subgroup.isCompact_image_mk_preimage_mk _ isCompact_singleton
     rw [funext (hΦ w)]
-    refine (hc.comp ((continuous_const.mul continuous_subtypeVal).mul
-      continuous_const)).integrable_of_hasCompactSupport <| .of_support_subset_isCompact
-        (hNZ.isCompact_preimage ((hK.smul (x⁻¹ : G ⧸ Subgroup.center G)).mul
-          (isCompact_singleton (x := (y⁻¹ : G ⧸ Subgroup.center G))))) fun n hn ↦ ?_
-    obtain ⟨h, hh⟩ : ∃ h : H, (h : G) = x * n * y := by
+    refine integrable_comp_mul_mul_of_isProperMap hNZ hc hK (fun g hg ↦ ?_) x y
+    obtain ⟨h, rfl⟩ : ∃ h : H, (h : G) = g := by
       by_contra hne
-      exact hn (extend_apply' _ _ _ hne)
-    refine ⟨_, smul_mem_smul_set ⟨_, h.property, rfl⟩, _, rfl, ?_⟩
-    simp [hh, mul_assoc]
+      exact hg (extend_apply' _ _ _ hne)
+    exact mem_image_of_mem _ h.property
 
 /-- **Strongly cuspidal functions from an open subgroup, with an Iwasawa decomposition.** Let `H` be
 an open subgroup of `G` that is compact modulo the centre, such that `G` is the product of `H` and
@@ -225,8 +213,8 @@ theorem isStronglyCuspidal_extend_matrixCoefficient_of_forall_exists_mul (hH : I
       MulAut.conj (⟨h, hh⟩ : H) • N.subgroupOf H := by
     have hpN : MulAut.conj p • N = N := by
       ext n
-      rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, MulAut.smul_def,
-        MulAut.conj_apply, ← Subgroup.mem_normalizer_iff.1 (inv_mem hp)]
+      simpa [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv] using
+        (Subgroup.mem_normalizer_iff.1 (inv_mem hp) n).symm
     rw [map_mul, mul_smul, hpN]
     ext k
     simp [Subgroup.mem_subgroupOf, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv]

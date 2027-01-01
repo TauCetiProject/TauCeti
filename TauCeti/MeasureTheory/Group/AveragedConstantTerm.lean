@@ -39,6 +39,8 @@ implies `F = 0`.
   in Iwasawa coordinates.
 * `MeasureTheory.Measure.integral_orbitalMeasure_eq_smul_averagedConstantTerm`: the orbital integral
   as a multiple of the averaged constant term.
+* `MeasureTheory.Measure.integrable_comp_mul_mul_of_isProperMap`: convergence of the integrals
+  `∫_N f(x n y) dn` for a continuous function `f` that is compactly supported modulo `Z`.
 * `MeasureTheory.Measure.IsStronglyCuspidal.averagedConstantTerm_eq_zero`: the averaged constant
   term of a strongly cuspidal function is zero.
 * `MeasureTheory.Measure.IsStronglyCuspidal.integral_quotient_eq_zero`: a strongly cuspidal function
@@ -205,6 +207,21 @@ variable {lam : Measure N} {f g : G → E}
 theorem isStronglyCuspidal_iff :
     lam.IsStronglyCuspidal f ↔ ∀ x y : G, ∫ n : N, f (x * n * y) ∂lam = 0 :=
   Iff.rfl
+
+omit [NormedSpace ℝ E] in
+/-- **Convergence of the integrals over `N`.** Let `Z` be a normal subgroup of `G`, for instance the
+centre, such that `N` maps properly to `G ⧸ Z`. If a continuous function `f` on `G` is supported
+over a compact subset of `G ⧸ Z`, then `n ↦ f(x n y)` is integrable on `N` for all `x, y ∈ G`. -/
+theorem integrable_comp_mul_mul_of_isProperMap [TopologicalSpace G] [IsTopologicalGroup G]
+    [BorelSpace G] [IsFiniteMeasureOnCompacts lam] {Z : Subgroup G} [Z.Normal]
+    (hN : IsProperMap fun n : N ↦ ((n : G) : G ⧸ Z)) (hf : Continuous f) {S : Set (G ⧸ Z)}
+    (hS : IsCompact S) (hfS : ∀ g ∈ support f, (g : G ⧸ Z) ∈ S) (x y : G) :
+    Integrable (fun n : N ↦ f (x * n * y)) lam := by
+  refine (hf.comp (by fun_prop : Continuous fun n : N ↦ x * n * y)).integrable_of_hasCompactSupport
+    (.of_support_subset_isCompact (hN.isCompact_preimage
+      (((Homeomorph.mulLeft (x : G ⧸ Z)).trans (.mulRight (y : G ⧸ Z))).isCompact_preimage.2 hS))
+      fun n hn ↦ ?_)
+  simpa using hfS _ hn
 
 namespace IsStronglyCuspidal
 

@@ -25,19 +25,17 @@ involve only the averaged constant term of `f`. They all vanish:
 * the orbital integrals of `f` at `diag(t₀, t₁)` with `t₀ ≠ t₁` are zero;
 * the unipotent integral `θ(0, f)` is zero.
 
-Finally a strongly cuspidal function is orthogonal modulo the centre to every function of the
-determinant. For the convolution operator of `f` this says that its trace on a one-dimensional
-representation `χ ∘ det` is zero.
+Since `f` is strongly cuspidal, it is also orthogonal modulo the centre to every function of the
+determinant, by `TauCeti.GL2.integral_quotient_center_eq_zero_of_det`. For the convolution operator
+of `f` this says that its trace on a one-dimensional representation `χ ∘ det` is zero.
 
 ## Main results
 
 * `TauCeti.GL2.isStronglyCuspidal_matrixCoefficient`: the matrix coefficients are strongly cuspidal.
 * `TauCeti.GL2.integral_orbitalMeasure_diagonal_matrixCoefficient_eq_zero`: their orbital integrals
   at regular diagonal elements vanish.
-* `TauCeti.GL2.unipotentIntegral_matrixCoefficient_apply_zero`: their unipotent integral vanishes at
-  `s = 0`.
-* `TauCeti.GL2.integral_quotient_center_eq_zero_of_det`: orthogonality to functions of the
-  determinant.
+* `TauCeti.GL2.unipotentIntegral_matrixCoefficient_apply_zero_eq_zero`: their unipotent integral
+  vanishes at `s = 0`.
 
 ## References
 
@@ -56,19 +54,8 @@ namespace GL2
 open UpperUnitriangularGroup
 
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
-
-/-- The group `N` maps properly to `GL₂(F)` modulo the centre. -/
-private theorem isProperMap_mk_upperUnitriangularGroup :
-    IsProperMap fun n : upperUnitriangularGroup (Fin 2) F ↦
-      ((n : GL (Fin 2) F) : GL (Fin 2) F ⧸ Subgroup.center (GL (Fin 2) F)) := by
-  have h : unitriangularSubgroup id F = upperUnitriangularGroup (Fin 2) F := by
-    ext g
-    simp [blockUnitriangular_iff_forall_le, UpperUnitriangularGroup.mem_iff,
-      isUpperUnitriangular_iff, Fin.forall_fin_two, and_comm, and_left_comm]
-  exact h ▸ (isClosedEmbedding_mk_unitriangularSubgroup (R := F) (id : Fin 2 → Fin 2)).isProperMap
-
-variable [MeasurableSpace F] [BorelSpace F] [MeasurableSpace (GL (Fin 2) F)]
-  [BorelSpace (GL (Fin 2) F)] (μ : Measure F) [μ.IsAddHaarMeasure]
+  [MeasurableSpace F] [BorelSpace F] [MeasurableSpace (GL (Fin 2) F)] [BorelSpace (GL (Fin 2) F)]
+  (μ : Measure F) [μ.IsAddHaarMeasure]
 
 section MatrixCoefficient
 
@@ -86,7 +73,7 @@ theorem isStronglyCuspidal_matrixCoefficient
   have := (modularCharacter_eq_one_iff_isMulRightInvariant (finTwoMeasure μ)).1
     UpperUnitriangularGroup.modularCharacter_eq_one
   exact HasCompactMatrixCoefficientsModCenter.isStronglyCuspidal_matrixCoefficient
-    isProperMap_mk_upperUnitriangularGroup hρ hl v
+    (isClosedEmbedding_mk_upperUnitriangularGroup (Fin 2)).isProperMap hρ hl v
 
 /-- **The split orbital integrals of a supercuspidal matrix coefficient vanish**: for
 `γ = diag(t₀, t₁)` with `t₀ ≠ t₁`, the integral of `l(ρ(g⁻¹ γ g) v)` over `T \ GL₂(F)` is zero. -/
@@ -108,7 +95,7 @@ theorem integral_orbitalMeasure_diagonal_matrixCoefficient_eq_zero
 end MatrixCoefficient
 
 /-- **The unipotent integral of a supercuspidal matrix coefficient vanishes** at `s = 0`. -/
-theorem unipotentIntegral_matrixCoefficient_apply_zero
+theorem unipotentIntegral_matrixCoefficient_apply_zero_eq_zero
     (κ : Measure (integralGL 𝒪[F] F (Fin 2))) [IsFiniteMeasure κ] {V : Type*} [AddCommGroup V]
     [Module ℂ V] {ρ : Representation ℂ (GL (Fin 2) F) V} [HasCompactMatrixCoefficientsModCenter ρ]
     (hρ : Coinvariants.ker (ρ.comp (upperUnitriangularGroup (Fin 2) F).subtype) = ⊤)
@@ -119,22 +106,6 @@ theorem unipotentIntegral_matrixCoefficient_apply_zero
   exact unipotentIntegral_apply_zero_eq_zero κ (addHaar : Measure F)
     (ρ.isLocallyConstant_matrixCoefficient l v).continuous hC h
     (congrFun ((isStronglyCuspidal_matrixCoefficient _ hρ hl v).averagedConstantTerm_eq_zero _) _)
-
-/-- **Strongly cuspidal functions are orthogonal to functions of the determinant.** Let `f` be
-strongly cuspidal on `GL₂(F)` and let `χ` be a function on `Fˣ` such that `g ↦ f(g) χ(det g)` is the
-pullback of a function `Φ` on `GL₂(F) ⧸ Z`. Then `∫ Φ = 0`. If `f` and the quasicharacter `χ`
-satisfy `f(z g) χ(z)² = f(g)` for scalar `z`, this integral is the trace on `χ ∘ det` of the
-convolution operator of `f` modulo the centre. -/
-theorem integral_quotient_center_eq_zero_of_det {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedSpace 𝕜 E] {f : GL (Fin 2) F → 𝕜}
-    (hf : (finTwoMeasure μ).IsStronglyCuspidal f)
-    [MeasurableSpace (GL (Fin 2) F ⧸ Subgroup.center (GL (Fin 2) F))]
-    [BorelSpace (GL (Fin 2) F ⧸ Subgroup.center (GL (Fin 2) F))]
-    (η : Measure (GL (Fin 2) F ⧸ Subgroup.center (GL (Fin 2) F))) [η.IsHaarMeasure]
-    (χ : Fˣ → E) {Φ : GL (Fin 2) F ⧸ Subgroup.center (GL (Fin 2) F) → E}
-    (hΦ : ∀ g : GL (Fin 2) F, Φ g = f g • χ (GeneralLinearGroup.det g)) :
-    ∫ x, Φ x ∂η = 0 :=
-  hf.integral_quotient_eq_zero isProperMap_mk_upperUnitriangularGroup η (by simp) hΦ
 
 end GL2
 

@@ -66,8 +66,7 @@ theorem Topology.IsOpenEmbedding.continuous_extend {X Y Z : Type*} [TopologicalS
   refine continuous_iff_continuousAt.2 fun y ↦ ?_
   by_cases hy : y ∈ range e
   · obtain ⟨x, rfl⟩ := hy
-    rw [← he.continuousAt_iff, funext fun x ↦ show (extend e f g ∘ e) x = f x from
-      he.injective.extend_apply f g x]
+    rw [← he.continuousAt_iff, extend_comp he.injective]
     exact hf.continuousAt
   · refine hg.continuousAt.congr ?_
     filter_upwards [hr.isOpen_compl.mem_nhds hy] with x hx

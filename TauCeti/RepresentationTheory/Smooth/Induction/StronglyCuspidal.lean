@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Group.AveragedConstantTerm
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
 public import TauCeti.RepresentationTheory.Smooth.Induction
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
-import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 
 /-!
 # Strongly cuspidal test functions act by zero on induced representations

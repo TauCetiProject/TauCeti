@@ -45,7 +45,10 @@ isomorphism of topological groups from the additive group of the rectangular mat
 * `TauCeti.locallyCompactSpace_strictBlockTriangularSubmodule`,
   `TauCeti.locallyCompactSpace_unitriangularSubgroup`: `𝔫` and `N` are locally compact if `R` is.
 * `TauCeti.isClosedEmbedding_mk_unitriangularSubgroup`: `N` embeds as a closed subgroup in the
-  quotient of `GL m` by its centre.
+  quotient of `GL m` by its centre; `TauCeti.isClosedEmbedding_mk_upperUnitriangularGroup` is the
+  case of the upper unitriangular matrices.
+* `TauCeti.isClosed_strictBlockTriangularSubmodule`: the instance that `𝔫` is closed in the space of
+  matrices.
 -/
 
 public section
@@ -76,8 +79,8 @@ instance locallyCompactSpace_strictBlockTriangularSubmodule [LocallyCompactSpace
 end ModuleTopology
 
 /-- The module of strictly block upper triangular matrices is closed in the space of matrices. -/
-theorem isClosed_strictBlockTriangularSubmodule {m α : Type*} [LinearOrder α] {R : Type*}
-    [Semiring R] [TopologicalSpace R] [T1Space R] (b : m → α) :
+instance isClosed_strictBlockTriangularSubmodule {m α : Type*} [LinearOrder α] {R : Type*}
+    [Semiring R] [TopologicalSpace R] [T1Space R] {b : m → α} :
     IsClosed (strictBlockTriangularSubmodule R b : Set (Matrix m m R)) := by
   have h : (strictBlockTriangularSubmodule R b : Set (Matrix m m R)) =
       ⋂ (i) (j) (_ : b j ≤ b i), {M | M i j = 0} := by
@@ -173,19 +176,31 @@ theorem isClosedEmbedding_mk_unitriangularSubgroup [T2Space R] (b : m → α) :
   let t : GL m R ⧸ Subgroup.center (GL m R) → Matrix m m R := Quotient.lift s fun g h hgh ↦ by
     rw [← hsZ g _ (QuotientGroup.leftRel_apply.1 hgh), mul_inv_cancel_left]
   have ht : Continuous t := hs.quotient_lift _
+  have ht_mk (g : GL m R) : t g = s g := Quotient.lift_mk _ _ _
   have hN : Topology.IsClosedEmbedding
       (t ∘ fun u : unitriangularSubgroup b R ↦ ((u : GL m R) : GL m R ⧸ Subgroup.center _)) := by
     convert (Homeomorph.addRight (1 : Matrix m m R)).isClosedEmbedding.comp
-      ((isClosed_strictBlockTriangularSubmodule b).isClosedEmbedding_subtypeVal.comp
+      (isClosed_strictBlockTriangularSubmodule.isClosedEmbedding_subtypeVal.comp
         (unitriangularHomeomorph R b).isClosedEmbedding) using 1
     ext u : 1
     have hu := blockUnitriangular_iff_forall_le.1
       ((mem_unitriangularSubgroup b).1 (u⁻¹).property) default default le_rfl
     rw [Matrix.one_apply_eq, Subgroup.coe_inv] at hu
-    change (u : GL m R)⁻¹.val default default • (u : GL m R).val = _
-    simp [hu, coe_unitriangularHomeomorph_apply]
+    simp [ht_mk, s, hu, -coe_units_inv]
   exact ⟨.of_comp hcont ht hN.isEmbedding,
     (isProperMap_of_comp_of_t2 hcont ht hN.isProperMap).isClosedMap.isClosed_range⟩
+
+/-- **The upper unitriangular matrices embed as a closed subgroup in the quotient of `GL ι` by its
+centre.** This is the case of blocks of size one of
+`TauCeti.isClosedEmbedding_mk_unitriangularSubgroup`. -/
+theorem isClosedEmbedding_mk_upperUnitriangularGroup [T2Space R] (ι : Type*) [Fintype ι]
+    [LinearOrder ι] : Topology.IsClosedEmbedding fun u : upperUnitriangularGroup ι R ↦
+      ((u : GL ι R) : GL ι R ⧸ Subgroup.center (GL ι R)) := by
+  have h : unitriangularSubgroup id R = upperUnitriangularGroup ι R := by
+    ext g
+    simp [blockUnitriangular_iff, UpperUnitriangularGroup.mem_iff, isUpperUnitriangular_iff,
+      BlockTriangular]
+  exact h ▸ isClosedEmbedding_mk_unitriangularSubgroup (R := R) (id : ι → ι)
 
 section TwoBlocks
 
