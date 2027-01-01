@@ -25,10 +25,10 @@ with that one element has `εᵢ = -⟨λ, hᵢ⟩`.
 
 * `TauCeti.KashiwaraCrystal.list`: the crystal of lists.
 * `TauCeti.KashiwaraCrystal.Hom.listCons`: the strict embedding `x ⊗ l ↦ x :: l`.
-* `TauCeti.KashiwaraCrystal.dualListOfNonneg`: if the `εᵢ` and `φᵢ` have no negative values,
-  reversing lists is a strict isomorphism from the dual of the crystal of lists to the crystal of
-  lists in the dual. `TauCeti.KashiwaraCrystal.IsSeminormal.dualList` is the case of a seminormal
-  crystal.
+* `TauCeti.KashiwaraCrystal.StrictIso.dualListOfNonneg`: if the `εᵢ` and `φᵢ` have no negative
+  values, reversing lists is a strict isomorphism from the dual of the crystal of lists to the
+  crystal of lists in the dual. `TauCeti.KashiwaraCrystal.IsSeminormal.dualList` is the case of a
+  seminormal crystal.
 
 ## Main results
 
@@ -653,7 +653,7 @@ theorem dual_list_f_reverse (hε : ∀ x ∈ l, 0 ≤ c.ε i x) (hφ : ∀ x ∈
 /-- **Duality reverses lists**: if the `εᵢ` and `φᵢ` have no negative values on a crystal `B`, then
 the map `[x₁, …, xₙ] ↦ [xₙ, …, x₁]` is a strict isomorphism from the dual of the crystal of lists in
 `B` to the crystal of lists in `B^∨`. -/
-def dualListOfNonneg (hε : ∀ i x, 0 ≤ c.ε i x) (hφ : ∀ i x, 0 ≤ c.φ i x) :
+def StrictIso.dualListOfNonneg (hε : ∀ i x, 0 ≤ c.ε i x) (hφ : ∀ i x, 0 ≤ c.φ i x) :
     StrictIso c.list.dual c.dual.list where
   toEquiv := List.reverse_involutive.toPerm
   wt_toFun l := by simp
@@ -666,11 +666,11 @@ def dualListOfNonneg (hε : ∀ i x, 0 ≤ c.ε i x) (hφ : ∀ i x, 0 ≤ c.φ 
           (by simpa using hx)
 
 @[simp]
-theorem dualListOfNonneg_apply (hε : ∀ i x, 0 ≤ c.ε i x) (hφ : ∀ i x, 0 ≤ c.φ i x) (l : List B) :
-    dualListOfNonneg hε hφ l = l.reverse := (rfl)
+theorem StrictIso.dualListOfNonneg_apply (hε : ∀ i x, 0 ≤ c.ε i x) (hφ : ∀ i x, 0 ≤ c.φ i x)
+    (l : List B) : dualListOfNonneg hε hφ l = l.reverse := (rfl)
 
 @[simp]
-theorem dualListOfNonneg_symm_apply (hε : ∀ i x, 0 ≤ c.ε i x) (hφ : ∀ i x, 0 ≤ c.φ i x)
+theorem StrictIso.dualListOfNonneg_symm_apply (hε : ∀ i x, 0 ≤ c.ε i x) (hφ : ∀ i x, 0 ≤ c.φ i x)
     (l : List B) : (dualListOfNonneg hε hφ).symm l = l.reverse :=
   (dualListOfNonneg hε hφ).injective (by simp)
 
@@ -679,7 +679,7 @@ variable (hc : c.IsSeminormal)
 /-- For a seminormal crystal `B`, reversing lists is a strict isomorphism from the dual of the
 crystal of lists in `B` to the crystal of lists in `B^∨`. -/
 def IsSeminormal.dualList : StrictIso c.list.dual c.dual.list :=
-  dualListOfNonneg hc.zero_le_ε hc.zero_le_φ
+  StrictIso.dualListOfNonneg hc.zero_le_ε hc.zero_le_φ
 
 @[simp]
 theorem IsSeminormal.dualList_apply (l : List B) : (hc.dualList) l = l.reverse := (rfl)
