@@ -129,10 +129,9 @@ theorem isSelfAdjoint_closure_initialNegLaplacian :
 the Laplacian on the smooth compactly supported functions. -/
 theorem eq_friedrichsNegLaplacian_of_isSelfAdjoint_of_le
     {B : Lp ℂ 2 (riemannianVolume I M) →ₗ.[ℂ] Lp ℂ 2 (riemannianVolume I M)}
-    (hB : IsSelfAdjoint B) (h : initialNegLaplacian I M ≤ B) : B = friedrichsNegLaplacian I M := by
-  refine LinearPMap.eq_of_le_of_isSelfAdjoint hB isSelfAdjoint_friedrichsNegLaplacian ?_
-  rw [← adjoint_initialNegLaplacian_eq_friedrichsNegLaplacian, ← LinearPMap.isSelfAdjoint_def.1 hB]
-  exact LinearPMap.adjoint_anti h dense_domain_initialNegLaplacian
+    (hB : IsSelfAdjoint B) (h : initialNegLaplacian I M ≤ B) : B = friedrichsNegLaplacian I M :=
+  isSelfAdjoint_friedrichsNegLaplacian.eq_of_le_of_adjoint_eq hB h
+    dense_domain_initialNegLaplacian adjoint_initialNegLaplacian_eq_friedrichsNegLaplacian
 
 /-- On a complete Riemannian manifold, `(u, w)` belongs to the graph of the closure of the Laplacian
 on the smooth compactly supported functions exactly when `w` is the weak Laplacian of `u`:

@@ -102,6 +102,16 @@ theorem Subgroup.IsHeckeFunction.apply_out_inv_mul {K : Subgroup G} {f : G → A
   obtain ⟨⟨k, hk⟩, hout⟩ := QuotientGroup.mk_out_eq_mul K x
   rw [hout, mul_inv_rev, mul_assoc, hf.mul_left _ (K.inv_mem hk)]
 
+/-- The kernel `(x K, y K) ↦ f (x⁻¹ * y)` of a Hecke function `f`, computed at the chosen
+representatives, is invariant under the diagonal action of `G`. -/
+theorem Subgroup.IsHeckeFunction.apply_smul_out_inv_mul_smul_out {K : Subgroup G} {f : G → A}
+    (hf : K.IsHeckeFunction f) (g : G) (x y : G ⧸ K) :
+    f ((g • x).out⁻¹ * (g • y).out) = f (x.out⁻¹ * y.out) := by
+  induction x using QuotientGroup.induction_on
+  induction y using QuotientGroup.induction_on
+  simp only [MulAction.Quotient.smul_mk, hf.apply_out_inv_mul, hf.apply_mul_out, smul_eq_mul]
+  simp [mul_assoc]
+
 /-- The zero function is a Hecke function. -/
 theorem Subgroup.isHeckeFunction_zero (K : Subgroup G) : K.IsHeckeFunction (0 : G → A) :=
   ⟨by simp, fun _ _ _ ↦ ⟨rfl, rfl⟩⟩

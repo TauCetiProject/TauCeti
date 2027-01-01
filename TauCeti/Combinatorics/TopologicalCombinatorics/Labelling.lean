@@ -11,7 +11,8 @@ public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
 # Labellings of the Kuhn subdivision
 
 `IsSpernerLabelling` expresses the boundary condition on the simplex grid. For any labelling,
-`fullyLabelledCells` collects the cells whose labels in staircase order form a permutation.
+`fullyLabelledCells` collects the cells whose labels in staircase order form a permutation. There
+are none when the labelling misses a label (`fullyLabelledCells_eq_empty_of_forall_ne`).
 -/
 
 public section
@@ -45,5 +46,13 @@ def fullyLabelledCells (n N : ℕ) (lab : (Fin (n + 1) → ℤ) → Fin (n + 1))
     c ∈ fullyLabelledCells n N lab ↔
       c ∈ kuhnCells n N ∧ Function.Injective fun t => lab (kuhnVertex c.1 c.2 t) :=
   mem_filter
+
+/-- A labelling of the grid that misses a label has no fully labelled cell. -/
+theorem fullyLabelledCells_eq_empty_of_forall_ne {lab : (Fin (n + 1) → ℤ) → Fin (n + 1)}
+    {i : Fin (n + 1)} (h : ∀ x ∈ simplexGrid n N, lab x ≠ i) : fullyLabelledCells n N lab = ∅ := by
+  refine eq_empty_of_forall_notMem fun c hc => ?_
+  obtain ⟨hcell, hinj⟩ := mem_fullyLabelledCells.1 hc
+  obtain ⟨t, ht⟩ := Finite.surjective_of_injective hinj i
+  exact h _ (mem_kuhnCells_iff_forall_mem.1 hcell t) ht
 
 end TauCeti.TopologicalCombinatorics

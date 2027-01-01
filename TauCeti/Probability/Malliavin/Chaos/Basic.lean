@@ -183,6 +183,21 @@ theorem norm_sq_chaosProj_zero [Nonempty H] [IsProbabilityMeasure P] (W : H → 
   rw [chaosProj_zero, toL2_const, Lp.norm_const_of_isProbabilityMeasure two_ne_zero,
     Real.norm_eq_abs, sq_abs]
 
+/-- The chaos components of `F` are those of its conditional expectation given `W`. -/
+@[simp]
+theorem chaosProj_toL2_condExp [IsFiniteMeasure P] (hW : isonormalSigma W ≤ mΩ)
+    (n : ℕ) (F : Lp ℝ 2 P) :
+    chaosProj W P n (toL2 P (P[F | isonormalSigma W])) = chaosProj W P n F := by
+  have : Fact (isonormalSigma W ≤ mΩ) := ⟨hW⟩
+  have he := (Lp.memLp F).condExpL2_ae_eq_condExp (𝕜 := ℝ) hW
+  rw [Lp.toLp_coeFn] at he
+  rw [← toL2_congr_ae he, Lp.toL2_coeFn]
+  -- The inclusion of the range of condExpL2 into L² gives the star projection onto lpMeas.
+  have hle : wienerChaos W P n ≤ lpMeas ℝ ℝ (isonormalSigma W) 2 P :=
+    fun _ h ↦ mem_lpMeas_iff_aestronglyMeasurable.mpr
+      (mem_gaussianL2_iff.mp (wienerChaos_le_gaussianL2 hW n h))
+  exact DFunLike.congr_fun (Submodule.starProjection_comp_starProjection_of_le hle) F
+
 end Norm
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
@@ -227,6 +242,14 @@ theorem orthogonalFamily_wienerChaos (hW : IsIsonormal W P) :
 theorem chaosProj_apply_eq_zero_of_ne_of_mem_wienerChaos (hW : IsIsonormal W P) {n m : ℕ}
     (hnm : n ≠ m) {F : Lp ℝ 2 P} (hF : F ∈ wienerChaos W P m) : chaosProj W P n F = 0 :=
   chaosProj_apply_eq_zero_iff.mpr ((hW.isOrtho_wienerChaos hnm).symm hF)
+
+/-- In a convergent series of homogeneous chaos terms, projection recovers each term. -/
+theorem chaosProj_of_hasSum (hW : IsIsonormal W P) {f : ℕ → Lp ℝ 2 P}
+    {F : Lp ℝ 2 P} (hs : HasSum f F) (hm : ∀ m, f m ∈ wienerChaos W P m) (n : ℕ) :
+    chaosProj W P n F = f n := by
+  rw [← chaosProj_eq_self_iff.2 (hm n)]
+  exact (hs.mapL (chaosProj W P n)).unique (hasSum_single n fun m hmn ↦
+    hW.chaosProj_apply_eq_zero_of_ne_of_mem_wienerChaos hmn.symm (hm m))
 
 end IsIsonormal
 

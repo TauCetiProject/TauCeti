@@ -115,7 +115,7 @@ theorem adjacent_mul (D : DefiningSystem Γ R n χ) (hn : 2 ≤ n) (i : Fin n) (
     rw [Finset.mem_Ioo, Fin.lt_def, Fin.lt_def, Fin.val_castSucc, Fin.val_succ] at hm
     omega
   have := D.entry_mul _ _ (Fin.castSucc_lt_succ (i := i))
-    (Fin.not_castSucc_eq_zero_and_succ_eq_last hn i) g h
+    (Fin.not_castSucc_eq_zero_and_succ_eq_last (by omega) i) g h
   rwa [hIoo, Finset.sum_empty, add_zero, D.entry_castSucc_succ] at this
 
 /-- At length one the sole input fills the corner and need only be continuous. -/

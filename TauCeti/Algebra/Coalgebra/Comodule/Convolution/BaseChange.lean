@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
+public import TauCeti.Algebra.HopfAlgebra.FiniteDual.BaseChange.Algebra
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.PointsAction
@@ -32,6 +33,8 @@ actions is then stable under the whole convolution algebra of `K ⊗[k] C`.
 * `TauCeti.Comodule.baseChangeDual`: the base change of a functional on `C`, in the convolution
   algebra of `K ⊗[k] C`; its underlying functional is `Module.Dual.baseChange`
   (`TauCeti.Comodule.ofConv_baseChangeDual`).
+* `TauCeti.ConvolutionDual.baseChangeLinearEquiv_tmul`: for a finite projective module, the base
+  change of the convolution dual sends `a ⊗ f` to `a • baseChangeDual K f`.
 * `TauCeti.Comodule.convolutionAction_baseChangeDual`: the base change of a functional acts on
   `K ⊗[k] M` as the base change of its action on `M`.
 * `TauCeti.Comodule.convolutionAction_mem_of_forall_baseChangeDual`: a subspace of `K ⊗[k] M`
@@ -71,6 +74,23 @@ theorem ofConv_baseChangeDual (f : WithConv (C →ₗ[k] k)) :
 theorem baseChangeDual_tmul (f : WithConv (C →ₗ[k] k)) (a : K) (c : C) :
     (baseChangeDual K f).ofConv (a ⊗ₜ[k] c) = f.ofConv c • a := by
   simp
+
+-- This is not a simp lemma: it would rewrite the left side of the simp lemma
+-- `ConvolutionDual.baseChangeLinearEquiv_tmul_apply_tmul`.
+/-- For a finite projective module, the comparison between the base change of the convolution dual
+and the convolution dual of the base change sends `a ⊗ f` to `a • baseChangeDual K f`. -/
+theorem _root_.TauCeti.ConvolutionDual.baseChangeLinearEquiv_tmul [Module.Finite k C]
+    [Module.Projective k C] (a : K) (f : WithConv (C →ₗ[k] k)) :
+    ConvolutionDual.baseChangeLinearEquiv k K C (a ⊗ₜ f) = a • baseChangeDual K f := by
+  ext
+  simp [Algebra.smul_def, mul_comm]
+
+/-- The inverse of the comparison sends the base change of a functional `f` to `1 ⊗ f`. -/
+@[simp]
+theorem _root_.TauCeti.ConvolutionDual.baseChangeLinearEquiv_symm_baseChangeDual
+    [Module.Finite k C] [Module.Projective k C] (f : WithConv (C →ₗ[k] k)) :
+    (ConvolutionDual.baseChangeLinearEquiv k K C).symm (baseChangeDual K f) = 1 ⊗ₜ f := by
+  rw [LinearEquiv.symm_apply_eq, ConvolutionDual.baseChangeLinearEquiv_tmul, one_smul]
 
 variable [Coalgebra k C] [AddCommMonoid M] [Module k M] [Comodule k C M]
 
