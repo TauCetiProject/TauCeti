@@ -89,13 +89,25 @@ theorem coe_coeffCharacter {n : Γ} (hn : n ∈ d.monoid) (m : restrictedCharact
     coe_mapCharacter]
 
 /-- The transported characters carry brackets of characters of positive degrees to brackets. -/
-private theorem coeffCharacter_bracketCharacter {n j : Γ} (hn : n ∈ d.monoid) (hj : j ∈ d.monoid)
+private theorem coeffCharacter_bracketCharacter {n j : Γ}
     (m : restrictedCharacters d ρ U n) (a : restrictedCharacters d ρ U j) :
     (P.coeffCharacter φ χ (n + j) ⟨⟨bracketCharacter ρ n j m.val.val a.val.val,
         bracketCharacter_mem d ρ m.val.property a.val.property⟩,
         bracketCharacter_mem_restrictedCharacters d ρ U m.property a.property⟩).val =
       bracketCharacter ρ' (P.degreeMap n) (P.degreeMap j) (P.coeffCharacter φ χ n m).val
         (P.coeffCharacter φ χ j a).val := by
+  by_cases hn : n ∈ d.monoid
+  swap
+  · obtain rfl := restrictedCharacter_eq_zero_of_notMem_or_degree_eq_zero d ρ U (Or.inl hn) m
+    simp only [bracketCharacter_def, ZeroMemClass.coe_zero, map_zero, smul_zero,
+      IsZeroApply.zero_apply, zero_smul, sub_zero]
+    exact congrArg Subtype.val (map_zero (P.coeffCharacter φ χ (n + j)))
+  by_cases hj : j ∈ d.monoid
+  swap
+  · obtain rfl := restrictedCharacter_eq_zero_of_notMem_or_degree_eq_zero d ρ U (Or.inl hj) a
+    simp only [bracketCharacter_def, ZeroMemClass.coe_zero, map_zero, smul_zero,
+      IsZeroApply.zero_apply, zero_smul, sub_zero]
+    exact congrArg Subtype.val (map_zero (P.coeffCharacter φ χ (n + j)))
   rw [coe_coeffCharacter P φ χ (d.monoid.add_mem hn hj), coe_coeffCharacter P φ χ hn,
     coe_coeffCharacter P φ χ hj]
   rw [P.characterMap_bracketCharacter hn hj ((mem_restrictedCharacters d ρ U).mp m.property)
@@ -140,7 +152,7 @@ def coeffMap :
     { (P.liftAddHom (P.coeffCharacter φ χ)).toRatLinearMap with
       map_lie' := fun {x y} ↦ by
         simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, AddMonoidHom.coe_toRatLinearMap]
-        exact P.liftAddHom_lie _ (fun hn hj ↦ P.coeffCharacter_bracketCharacter φ χ hn hj) x y }
+        exact P.liftAddHom_lie _ (fun _ _ ↦ P.coeffCharacter_bracketCharacter φ χ) x y }
   map_mem {n x} hx := by
     obtain ⟨m, rfl⟩ :=
       (mem_restrictedGrading_iff d ρ U).mp ((Submodule.restrictScalars_mem ℚ _ _).mp hx)
