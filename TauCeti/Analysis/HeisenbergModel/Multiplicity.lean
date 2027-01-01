@@ -104,8 +104,9 @@ theorem exists_isHilbertSum_vacuumIsometry {I : Type*}
     refine (ϱ.inner_apply_eq_iff (μ := μ)).2 ⟨b.orthonormal.1 i, ?_⟩
     exact sub_eq_zero.mp (LinearMap.mem_ker.mp (b i).property)
   refine ⟨hb, ?_⟩
-  refine IsHilbertSum.mk (fun i j hij f g ↦
-    ϱ.inner_vacuumIsometry_eq_zero (hb i) (hb j) (b.orthonormal.2 hij) (U f) (U g)) ?_
+  refine IsHilbertSum.mk (fun i j hij f g ↦ ?_) ?_
+  · exact (ϱ.inner_vacuumIsometry (hb i) (hb j) (U f) (U g)).trans
+      (mul_eq_zero_of_left (b.orthonormal.2 hij) _)
   rw [top_le_iff, Submodule.topologicalClosure_eq_top_iff]
   refine eq_bot_iff.mpr fun v hv ↦ (Submodule.mem_bot ℂ).mpr ?_
   refine ϱ.eq_zero_of_forall_integrated_vacuum_apply_eq_zero p hp hβ (μ := μ) (e := e)

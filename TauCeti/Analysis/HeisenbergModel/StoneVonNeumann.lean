@@ -116,27 +116,6 @@ section Invariant
 
 variable [μ.IsAddLeftInvariant]
 
-/-- Orthogonal vacuum vectors give mutually orthogonal copies of the entire model. -/
-theorem inner_vacuumIsometry_eq_zero {a b : H}
-    (ha : ∀ y, ⟪a, ϱ y a⟫_ℂ = e y) (hb : ∀ y, ⟪b, ϱ y b⟫_ℂ = e y)
-    (hab : ⟪a, b⟫_ℂ = 0) (v w : HilbertCompletion β μ e) :
-    ⟪ϱ.vacuumIsometry μ ha v, ϱ.vacuumIsometry μ hb w⟫_ℂ = 0 := by
-  have h (x y : W) : ⟪ϱ x a, ϱ y b⟫_ℂ = 0 := by
-    rw [← ϱ.inner_apply_apply (-x)]
-    simp [apply_apply, inner_smul_right, ϱ.inner_apply_eq_mul_inner
-      (ϱ.integrated_vacuum_apply_of_inner_apply (μ := μ) ha)
-      (ϱ.integrated_vacuum_apply_of_inner_apply (μ := μ) hb), hab]
-  refine denseRange_toHilbertCompletion.induction_on v
-    (isClosed_eq (by fun_prop) continuous_const) fun v ↦ ?_
-  refine denseRange_toHilbertCompletion.induction_on w
-    (isClosed_eq (by fun_prop) continuous_const) fun w ↦ ?_
-  rw [vacuumIsometry_toHilbertCompletion, vacuumIsometry_toHilbertCompletion,
-    inner_integrated_left]
-  have h' (x : W) : ⟪ϱ x a, ϱ.integrated μ e w b⟫_ℂ = 0 := by
-    rw [← innerSL_apply_apply ℂ, map_integrated]
-    simp [h]
-  simp [h']
-
 /-- For translation invariant `μ`, the vacuum isometry intertwines the Heisenberg representation
 of the completion with `ϱ`: `V (ϱ_ℋ(y) f) = ϱ(y) (V f)`. -/
 @[simp]
@@ -145,6 +124,28 @@ theorem vacuumIsometry_hilbertHeisenbergRep (y : W) (f : HilbertCompletion β μ
   refine denseRange_toHilbertCompletion.induction_on f
     (isClosed_eq (by fun_prop) (by fun_prop)) fun v ↦ ?_
   simp
+
+/-- The inner product between two copies of the model factors through the inner product
+of their vacuum vectors. In particular, orthogonal vacuum vectors give orthogonal copies. -/
+theorem inner_vacuumIsometry {a b : H}
+    (ha : ∀ y, ⟪a, ϱ y a⟫_ℂ = e y) (hb : ∀ y, ⟪b, ϱ y b⟫_ℂ = e y)
+    (v w : HilbertCompletion β μ e) :
+    ⟪ϱ.vacuumIsometry μ ha v, ϱ.vacuumIsometry μ hb w⟫_ℂ = ⟪a, b⟫_ℂ * ⟪v, w⟫_ℂ := by
+  let A := (ϱ.vacuumIsometry μ ha).toContinuousLinearMap
+  let B := (ϱ.vacuumIsometry μ hb).toContinuousLinearMap
+  let σ := hilbertHeisenbergRep β μ e
+  have hcomm (y : W) : Commute (A.adjoint ∘L B) (σ y) := by
+    refine ContinuousLinearMap.ext fun f ↦ ext_inner_left ℂ fun g ↦ ?_
+    simp only [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
+    rw [← ContinuousLinearMap.adjoint_inner_left (σ y), adjoint_apply,
+      ContinuousLinearMap.adjoint_inner_right, ContinuousLinearMap.adjoint_inner_right]
+    simp only [A, B, σ, LinearIsometry.coe_toContinuousLinearMap,
+      vacuumIsometry_hilbertHeisenbergRep]
+    rw [← ϱ.adjoint_apply y, ContinuousLinearMap.adjoint_inner_left]
+  have h := eq_smul_one_of_commute_hilbertHeisenbergRep _ hcomm
+  simpa [A, B, ContinuousLinearMap.adjoint_inner_right, vacuumIsometry_vacuum,
+    -vacuumIsometry_toHilbertCompletion, inner_smul_right] using
+    congrArg (inner ℂ v) (DFunLike.congr_fun h w)
 
 /-- A bounded operator `T` from the completion that intertwines its Heisenberg representation with
 `ϱ`, composed with `j`, is `v ↦ ∫ v y • ϱ y (T (j e)) dμ(y)`. -/

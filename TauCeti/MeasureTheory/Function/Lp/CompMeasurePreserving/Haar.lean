@@ -12,7 +12,7 @@ import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
 /-!
 # Pullback of Haar Lᵖ spaces
 
-A topological additive isomorphism transports Haar measure up to scale. Combining
+A topological group isomorphism transports Haar measure up to scale. Combining
 `MeasureTheory.Lp.compMeasurePreservingₗᵢEquiv` with `MeasureTheory.Lp.smulMeasureₗᵢ`
 gives the normalization needed to compare unitary models in different coordinates.
 -/
@@ -24,23 +24,26 @@ open scoped ENNReal
 
 /-- If `ν.map d.symm = c • μ`, pullback along `d` multiplied by `c ^ p.toReal⁻¹`
 is an isometric isomorphism of the corresponding Haar Lᵖ spaces. -/
-theorem ContinuousAddEquiv.exists_lpEquiv_of_isAddHaarMeasure
-    {X Y : Type*} [AddGroup X] [AddGroup Y] [TopologicalSpace X] [TopologicalSpace Y]
-    [IsTopologicalAddGroup X] [IsTopologicalAddGroup Y]
+@[to_additive
+/-- If `ν.map d.symm = c • μ`, pullback along `d` multiplied by `c ^ p.toReal⁻¹`
+is an isometric isomorphism of the corresponding additive Haar Lᵖ spaces. -/]
+theorem ContinuousMulEquiv.exists_lpEquiv_of_isHaarMeasure
+    {X Y : Type*} [Group X] [Group Y] [TopologicalSpace X] [TopologicalSpace Y]
+    [IsTopologicalGroup X] [IsTopologicalGroup Y]
     [MeasurableSpace X] [MeasurableSpace Y] [BorelSpace X] [BorelSpace Y]
     [LocallyCompactSpace X]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (d : X ≃ₜ+ Y) (μ : Measure X) (ν : Measure Y) [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure]
+    (d : X ≃ₜ* Y) (μ : Measure X) (ν : Measure Y) [μ.IsHaarMeasure] [ν.IsHaarMeasure]
     [μ.Regular] [ν.Regular] (p : ℝ≥0∞) [Fact (1 ≤ p)] (𝕜 : Type*) [NormedRing 𝕜]
     [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [SMulCommClass ℝ 𝕜 E] :
     ∃ A : Lp E p ν ≃ₗᵢ[𝕜] Lp E p μ, ∀ f, A f =ᵐ[μ] fun x ↦
-      (Measure.addHaarScalarFactor (ν.map d.symm) μ : ℝ) ^ p.toReal⁻¹ • f (d x) := by
-  have : (ν.map d.symm).IsAddHaarMeasure := d.symm.isAddHaarMeasure_map ν
+      (Measure.haarScalarFactor (ν.map d.symm) μ : ℝ) ^ p.toReal⁻¹ • f (d x) := by
+  have : (ν.map d.symm).IsHaarMeasure := d.symm.isHaarMeasure_map ν
   have : (ν.map d.symm).Regular := Measure.Regular.map d.symm.toHomeomorph
-  let c := Measure.addHaarScalarFactor (ν.map d.symm) μ
-  have hc : c ≠ 0 := (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure _ _).ne'
+  let c := Measure.haarScalarFactor (ν.map d.symm) μ
+  have hc : c ≠ 0 := (Measure.haarScalarFactor_pos_of_isHaarMeasure _ _).ne'
   have hg : MeasurePreserving d.symm ν (c • μ) :=
-    ⟨d.symm.continuous.measurable, Measure.isAddLeftInvariant_eq_smul_of_regular _ _⟩
+    ⟨d.symm.continuous.measurable, Measure.isMulLeftInvariant_eq_smul_of_regular _ _⟩
   have hf : MeasurePreserving d (c • μ) ν :=
     MeasurePreserving.symm d.symm.toHomeomorph.toMeasurableEquiv hg
   let T : Lp E p ν ≃ₗᵢ[𝕜] Lp E p (c • μ) :=
