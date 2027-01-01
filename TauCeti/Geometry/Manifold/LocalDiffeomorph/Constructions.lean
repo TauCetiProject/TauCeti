@@ -419,14 +419,12 @@ theorem isLocalDiffeomorphAt_symm_of_contMDiffOn (hΘ : ContMDiffOn I J n Θ Θ.
 
 end OpenPartialHomeomorph
 
-/-- An open embedding between manifolds is a `C⁰` local diffeomorphism. -/
-theorem Topology.IsOpenEmbedding.isLocalDiffeomorph_zero {f : M → N} (hf : IsOpenEmbedding f) :
+/-- A local homeomorphism between manifolds is a `C⁰` local diffeomorphism. -/
+theorem IsLocalHomeomorph.isLocalDiffeomorph_zero {f : M → N} (hf : IsLocalHomeomorph f) :
     IsLocalDiffeomorph I J 0 f := fun x ↦ by
-  have : Nonempty M := ⟨x⟩
-  exact ⟨(hf.toOpenPartialHomeomorph f).toPartialDiffeomorphOfContMDiffOn
-    (contMDiffOn_zero_iff.2 (hf.toOpenPartialHomeomorph f).continuousOn)
-    (contMDiffOn_zero_iff.2 (hf.toOpenPartialHomeomorph f).continuousOn_symm),
-    by simp, fun _ _ ↦ by simp⟩
+  obtain ⟨e, hx, rfl⟩ := hf x
+  exact e.isLocalDiffeomorphAt_of_contMDiffOn (contMDiffOn_zero_iff.2 e.continuousOn)
+    (contMDiffOn_zero_iff.2 e.continuousOn_symm) hx
 
 /-- Postcomposing a partial diffeomorphism with a continuous linear equivalence keeps its
 source. -/

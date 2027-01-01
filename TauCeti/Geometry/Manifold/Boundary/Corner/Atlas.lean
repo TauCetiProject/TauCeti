@@ -782,7 +782,7 @@ theorem isLocalDiffeomorph_roundedBoundaryInl :
   let _ := roundedChartedSpace c d
   have := isManifold_roundedChartedSpace c d
   rcases eq_or_ne k 0 with rfl | hk0
-  · exact (isOpenEmbedding_roundedBoundaryInl c d).isLocalDiffeomorph_zero
+  · exact (isOpenEmbedding_roundedBoundaryInl c d).isLocalHomeomorph.isLocalDiffeomorph_zero
   have hk : 1 ≤ k := ENat.one_le_iff_ne_zero_withTop.mpr hk0
   have : IsManifold (𝓡∂ (q + 1)) 1 N := .of_le hk
   rintro ⟨x, y⟩
@@ -807,7 +807,7 @@ theorem isLocalDiffeomorph_roundedBoundaryInr :
   let _ := roundedChartedSpace c d
   have := isManifold_roundedChartedSpace c d
   rcases eq_or_ne k 0 with rfl | hk0
-  · exact (isOpenEmbedding_roundedBoundaryInr c d).isLocalDiffeomorph_zero
+  · exact (isOpenEmbedding_roundedBoundaryInr c d).isLocalHomeomorph.isLocalDiffeomorph_zero
   have hk : 1 ≤ k := ENat.one_le_iff_ne_zero_withTop.mpr hk0
   have : IsManifold (𝓡∂ (p + 1)) 1 M := .of_le hk
   rintro ⟨x, y⟩
