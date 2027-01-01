@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.End.CyclicDifference
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 
-import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Algebra.Group.TwistedPeriodic
 import TauCeti.Analysis.Convex.Sequence.LogConvex
 import TauCeti.Analysis.Normed.Group.TwistedDifference
@@ -188,26 +187,6 @@ private theorem exists_pow_eq_zpow {m : ℕ} (hm : m ≠ 0) (hc : c ∈ Set.Ioo 
     Real.rpow_lt_one hcd.le (zpow_lt_one₀ hc.1 hc.2 hd) (by positivity),
     Real.rpow_inv_natCast_pow hcd.le hm⟩
 
-/-- The choice of the threshold `δ` for the splitting of functions on the boundary circle. -/
-private theorem exists_rpow_le {p w : ℝ} (hp : 1 < p) (hr : 0 < r) (hw : 0 < w) (hw1 : w < 1) :
-    ∃ δ θ : ℝ, 0 < δ ∧ 0 < θ ∧ θ < 1 ∧ w * δ ^ (r / p - r) ≤ θ ∧ δ ^ (p * r - r) ≤ θ * w := by
-  have : 0 < p := one_pos.trans hp
-  have : 0 < p - 1 := sub_pos.2 hp
-  refine ⟨w ^ ((p + 1) / (2 * (p - 1)) / r), w ^ ((p - 1) / (2 * p)), by positivity, by positivity,
-    Real.rpow_lt_one hw.le hw1 (by positivity), le_of_eq ?_, ?_⟩
-  · have h1 : (p + 1) / (2 * (p - 1)) / r * (r / p - r) = (p - 1) / (2 * p) - 1 := by
-      field_simp
-      ring
-    rw [← Real.rpow_mul hw.le, h1, Real.rpow_sub_one hw.ne', mul_div_cancel₀ _ hw.ne']
-  · rw [← Real.rpow_mul hw.le, ← Real.rpow_add_one hw.ne']
-    refine Real.rpow_le_rpow_of_exponent_ge hw hw1.le ?_
-    have h1 : (p + 1) / (2 * (p - 1)) / r * (p * r - r) = (p - 1) / 2 + 1 := by
-      field_simp
-      ring
-    rw [h1]
-    gcongr
-    linarith
-
 /-- For `d > 0`, every vector on the boundary circle has a preimage under `F - 1` of norm at most a
 fixed multiple of its norm. -/
 theorem exists_forall_standardDifference_eq_norm_le_of_pos (n : ℕ) (hd : 0 < d) :
@@ -215,11 +194,12 @@ theorem exists_forall_standardDifference_eq_norm_le_of_pos (n : ℕ) (hd : 0 < d
       standardDifference hpow hπ hc hr n d x = y ∧ ‖x‖ ≤ C * ‖y‖ := by
   have hcd : 0 < c ^ d := zpow_pos hc.1 d
   obtain ⟨w, hw, hw1, hwn⟩ := exists_pow_eq_zpow n.succ_ne_zero hc hd
-  obtain ⟨δ, θ, hδ, hθ0, hθ, h₁, h₂⟩ := exists_rpow_le
-    (Nat.one_lt_cast.2 (Finite.one_lt_card (α := ResidueField O))) hr hw hw1
+  obtain ⟨θ, hθ0, hθ, h⟩ :=
+    exists_forall_boundaryFrobenius_add_boundaryRestrict_eq_norm_le hpow hπ hc hr hw hw1
+  obtain ⟨D, hD, h⟩ := h 1
   lift w to NNReal using hw.le
   lift θ to NNReal using hθ0.le
-  lift δ to NNReal using hδ.le
+  lift D to NNReal using hD
   let π₁ := intervalRingUniformizer hpow hπ hc hr (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr :
     0 < q * r)
   refine AddMonoidHom.exists_forall_apply_eq_norm_le_of_cyclic
@@ -227,8 +207,7 @@ theorem exists_forall_standardDifference_eq_norm_le_of_pos (n : ℕ) (hd : 0 < d
     (ρ := (boundaryRestrict hpow hπ hc hr : B₁ →+ B₀)) (μ := fun x ↦ ((π₁ ^ d : B₁ˣ) : B₁) * x)
     (ν := .mulLeft ((intervalRingUniformizer hpow hπ hc hr hr ^ (-d) : B₀ˣ) : B₀))
     (T := (standardDifference hpow hπ hc hr n d).toAddMonoidHom)
-    (w := w) (θ := θ) (D := max (δ ^ (r / q - r)) 1 ⊔ max 1 (δ ^ (q * r - r)))
-    (K := ⟨c ^ d, hcd.le⟩) continuous_standardDifference
+    (w := w) (θ := θ) (D := D) (K := ⟨c ^ d, hcd.le⟩) continuous_standardDifference
     (fun x ↦ by simp) (fun x i ↦ by simp)
     (by exact_mod_cast hθ) (fun x ↦ ?_) (fun y ↦ ?_) (fun x ↦ ?_)
     (fun x ↦ ?_) fun y ↦ ?_
@@ -237,19 +216,10 @@ theorem exists_forall_standardDifference_eq_norm_le_of_pos (n : ℕ) (hd : 0 < d
     simp
   · simp [hwn, π₁]
   · exact (norm_intervalRingUniformizer_zpow_mul ..).le
-  · obtain ⟨a, b, h, ha, hb, ha', hb'⟩ :=
-      exists_boundaryFrobenius_add_boundaryRestrict_eq_norm_le hδ y
-    refine ⟨a, b, by simpa [← h] using by positivity, ?_, hb.trans (by gcongr), ha'.trans ?_,
-      hb'.trans ?_⟩
-    · refine ha.trans ?_
-      gcongr
-      rwa [NNReal.coe_inv, ← div_eq_mul_inv, le_div_iff₀' hw]
-    · gcongr
-      push_cast
-      exact le_max_left _ _
-    · gcongr
-      push_cast
-      exact le_max_right _ _
+  · obtain ⟨a, b, h, ha, hb, hab⟩ := h y
+    simp only [pow_one] at ha hb
+    refine ⟨a, b, by simpa [← h] using by positivity, ?_, hb, hab⟩
+    rwa [mul_right_comm, NNReal.coe_inv, ← div_eq_mul_inv, le_div_iff₀' hw]
 
 /-- **Vanishing of `H¹` in positive slope.** For `d > 0`, the map `F - 1` of the cyclic Frobenius
 module of rank `n + 1` and degree `d` is surjective. -/

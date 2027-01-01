@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.Algebra.CharP.Subring
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Polynomial.Expand
@@ -84,12 +85,13 @@ instance Ideal.perfectRing_residueField {R : Type*} [CommRing R] (𝔭 : Ideal R
 /-- **The fixed subfield of an action by ring endomorphisms on a perfect field is perfect.** -/
 instance TauCeti.FixedPoints.perfectField_subfield {G F : Type*} [Monoid G] [Field F]
     [MulSemiringAction G F] [PerfectField F] : PerfectField (FixedPoints.subfield G F) := by
-  obtain ⟨p, _⟩ := ExpChar.exists (FixedPoints.subfield G F)
-  have : ExpChar F p :=
-    expChar_of_injective_algebraMap (algebraMap (FixedPoints.subfield G F) F).injective p
+  obtain ⟨p, _⟩ := ExpChar.exists F
   have : PerfectRing F p := PerfectField.toPerfectRing p
-  have : PerfectRing (FixedPoints.subfield G F) p :=
-    MulSemiringAction.perfectRing_fixedPoints (G := G) (S := F) p
+  have h : (FixedPoints.subfield G F).toSubring = FixedPoints.subring F G :=
+    SetLike.ext fun _ ↦ Iff.rfl
+  have : PerfectRing (FixedPoints.subfield G F) p := .ofSurjective _ p fun x ↦ by
+    obtain ⟨y, hy⟩ := surjective_frobenius (FixedPoints.subring F G) p ⟨x, h.le x.property⟩
+    exact ⟨⟨y, h.ge y.property⟩, Subtype.ext (congrArg Subtype.val hy)⟩
   exact PerfectRing.toPerfectField _ p
 
 /-- An irreducible polynomial over a perfect field has no repeated roots in any domain over that
