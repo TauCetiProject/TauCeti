@@ -46,6 +46,8 @@ hypothesis on the closed circle is needed, unlike for the diagram category
   is monoidally isomorphic to `lift R δ V hδ`.
 * `TauCeti.TLCat.coevaluation_comp_evaluation_of_sendsSelfDuality`: the closed circle of a
   self-duality reached by an `R`-linear strong monoidal functor out of `TLCat R δ` is `δ`.
+* `TauCeti.TLCat.exists_iso_of_sendsSelfDuality`: two additive `R`-linear strong monoidal functors
+  that send the self-duality of a single boundary point to that of `V` are monoidally isomorphic.
 
 ## Implementation notes
 
@@ -184,6 +186,27 @@ theorem coevaluation_comp_evaluation_of_sendsSelfDuality (G : TLCat R δ ⥤ C) 
   rw [← he.coevaluation_comp_evaluation, coevaluation_comp_evaluation_one, Functor.map_smul,
     CategoryTheory.Functor.map_id, Linear.smul_comp, Linear.comp_smul, Category.id_comp,
     Functor.Monoidal.ε_η]
+
+/-! ### Comparison of two interpretations -/
+
+variable {R δ V} in
+/-- **Two interpretations with the same self-duality are isomorphic**: if two additive `R`-linear
+strong monoidal functors out of `TLCat R δ` send the self-duality of a single boundary point to that
+of `V`, then they are monoidally naturally isomorphic, compatibly with the identifications of the
+images of the boundary point with `V`. -/
+theorem exists_iso_of_sendsSelfDuality {G G' : TLCat R δ ⥤ C} [G.Monoidal] [G.Additive]
+    [G.Linear R] [G'.Monoidal] [G'.Additive] [G'.Linear R] {e : G.obj (of 1) ≅ V}
+    {e' : G'.obj (of 1) ≅ V} (he : SendsSelfDuality G V e) (he' : SendsSelfDuality G' V e') :
+    ∃ i : G ≅ G', NatTrans.IsMonoidal i.hom ∧ i.hom.app (of 1) = e.hom ≫ e'.inv := by
+  have hδ := coevaluation_comp_evaluation_of_sendsSelfDuality G he
+  obtain ⟨i, hi, hi'⟩ := lift_unique R δ V hδ G e he
+  obtain ⟨j, hj, hj'⟩ := lift_unique R δ V hδ G' e' he'
+  refine ⟨i ≪≫ j.symm, by dsimp only [Iso.trans_hom, Iso.symm_hom]; infer_instance, ?_⟩
+  have hinv : j.inv.app (of 1) = (liftObjIso R δ V hδ).hom ≫ e'.inv := by
+    rw [← cancel_epi (j.hom.app (of 1)), Iso.hom_inv_id_app, hj']
+    simp
+  simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, hi', hinv, Category.assoc,
+    Iso.inv_hom_id_assoc]
 
 end TLCat
 

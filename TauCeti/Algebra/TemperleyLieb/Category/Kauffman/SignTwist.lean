@@ -86,15 +86,7 @@ noncomputable def signTwistFunctorBraided :
   letI := A.kauffmanBraiding hA
   letI := parityTwistBraidedCategory δ' hs
   braidedOfOne <| by
-    -- The tensor comparison on `of 1 ⊗ of 1` is the identity, since `Nat.choose 1 2 = 0`.
-    have hμ : (parityTwist R δ').ofTwisted.map
-        (Functor.LaxMonoidal.μ (signTwistFunctorOfAddEqZero h) (of 1) (of 1)) =
-          𝟙 ((of 1 : TLCat R δ') ⊗ of 1) := by
-      rw [signTwistFunctorOfAddEqZero_μ,
-        show TLDiagram.tensorSign (of 1 : TLCat R δ).as (of 1 : TLCat R δ).as = 1 by
-        simp [TLDiagram.tensorSign_def], one_smul]
-      -- The sign functor sends `of 1` to `of 1` (`signFunctorOfAddEqZero_obj_of`).
-      rfl
+    have hμ := signTwistFunctorOfAddEqZero_μ_one_one h
     have hβ := (signFunctorOfAddEqZero_map_kauffmanBraiding_one_one h hs hA).trans
       (parityTwistBraidedCategory_braiding_hom_of_odd hs (X := of 1) (Y := of 1) (by simp)
         (by simp)).symm

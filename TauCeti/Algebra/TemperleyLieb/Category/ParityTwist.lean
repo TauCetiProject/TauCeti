@@ -245,6 +245,18 @@ theorem signTwistFunctorOfAddEqZero_μ (X Y : TLCat R δ) :
       TLDiagram.tensorSign X.as Y.as •
         𝟙 ((signFunctorOfAddEqZero h).obj X ⊗ (signFunctorOfAddEqZero h).obj Y) := (rfl)
 
+/-- The tensor comparison of the sign functor is the identity for one strand with itself, since
+`Nat.choose 1 2 = 0`. -/
+theorem signTwistFunctorOfAddEqZero_μ_one_one :
+    (parityTwist R δ').ofTwisted.map
+        (Functor.LaxMonoidal.μ (signTwistFunctorOfAddEqZero h) (of 1) (of 1)) =
+      𝟙 ((of 1 : TLCat R δ') ⊗ of 1) := by
+  rw [signTwistFunctorOfAddEqZero_μ,
+    show TLDiagram.tensorSign (of 1 : TLCat R δ).as (of 1 : TLCat R δ).as = 1 by
+      simp [TLDiagram.tensorSign_def], one_smul]
+  -- The sign functor sends `of 1` to `of 1` (`signFunctorOfAddEqZero_obj_of`).
+  rfl
+
 @[simp]
 theorem signTwistFunctorOfAddEqZero_δ (X Y : TLCat R δ) :
     (parityTwist R δ').ofTwisted.map (Functor.OplaxMonoidal.δ (signTwistFunctorOfAddEqZero h) X Y) =
