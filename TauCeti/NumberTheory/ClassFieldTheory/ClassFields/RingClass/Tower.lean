@@ -159,7 +159,6 @@ variable [Normal ℚ (ringClassField O')]
 (which holds for quadratic `K` by `isGalois_ringClassField_of_finrank_eq_two`). This is
 `restrictNormalHom_inclusion_ringClassArtinEquiv` after restricting scalars from `K` to `ℚ`
 (`AlgHom.restrictNormalHom_restrictScalars`). -/
-@[simp]
 theorem restrictNormalHom_restrictScalars_ringClassArtinEquiv
     (h : O.toSubalgebra ≤ O'.toSubalgebra) (x : Pic O) :
     ((IntermediateField.inclusion (ringClassField_le_ringClassField h)).restrictScalars

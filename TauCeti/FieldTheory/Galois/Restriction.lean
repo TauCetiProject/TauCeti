@@ -299,6 +299,7 @@ theorem AlgHom.restrictNormalHom_restrictNormalHom {N : Type*} [Field N] [Algebr
 /-- **Restriction commutes with restriction of scalars**: for a tower `k ⊆ F`, restricting
 `σ ∈ Gal(K/F)` along `f : M →ₐ[F] K` and then restricting scalars to `k` is restricting
 `σ.restrictScalars k` along `f.restrictScalars k`. -/
+@[simp]
 theorem AlgHom.restrictNormalHom_restrictScalars {k : Type*} [Field k] [Algebra k F]
     [Algebra k K] [Algebra k M] [IsScalarTower k F K] [IsScalarTower k F M] [Normal F M]
     [Normal k M] (f : M →ₐ[F] K) (σ : Gal(K/F)) :

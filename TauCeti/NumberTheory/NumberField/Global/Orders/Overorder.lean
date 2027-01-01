@@ -150,8 +150,7 @@ class from `O` to `O'` and then to `O''` is extending it from `O` to `O''` direc
 theorem mapPic_ofLE_mapPic_ofLE {O'' : NumberFieldOrder K} (h : O.toSubalgebra ≤ O'.toSubalgebra)
     (h' : O'.toSubalgebra ≤ O''.toSubalgebra) (x : Pic O) :
     (Hom.ofLE h').mapPic ((Hom.ofLE h).mapPic x) = (Hom.ofLE (h.trans h')).mapPic x := by
-  have : (Hom.ofLE h').comp (Hom.ofLE h) = Hom.ofLE (h.trans h') := Hom.ext fun _ ↦ by simp
-  rw [← MonoidHom.comp_apply, ← Hom.mapPic_comp, this]
+  rw [← MonoidHom.comp_apply, ← Hom.mapPic_comp, Hom.ofLE_comp_ofLE]
 
 /-- **Extension of Picard classes to an overorder is surjective.** For orders `O ⊆ O'` of a number
 field, every invertible ideal class of `O'` is the extension of one of `O`. -/
