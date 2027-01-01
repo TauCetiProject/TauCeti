@@ -23,7 +23,7 @@ The proof uses no stochastic calculus. At a time `t ≥ a > 0` the law of `H t` 
 times the law of `√(2 t)` times the GUE, so by the repulsion of the GUE eigenvalues the probability
 that two of them are within `ε` is `O(ε ^ 3)`, uniformly in `t ≥ a`. The ordered eigenvalues are
 Lipschitz functions of the matrix, so their differences have Hölder paths of every exponent below
-`1 / 2`, and `TauCeti.Probability.ae_forall_edist_pos_of_measure_edist_le` applies, since
+`1 / 2`, and `Filter.Eventually.ae_forall_edist_pos_of_measure_edist_le` applies, since
 `3 > 2`. For real symmetric matrix Brownian motion (`β = 1`) the exponent is `2`, and this argument
 does not apply.
 
@@ -64,7 +64,7 @@ theorem exists_measure_abs_eigenvalues₀_matrixBrownian_sub_le {β : ℕ} (hβ 
       P {ω | |(isHermitian_matrixBrownian (β := β) (B := B) hH₀ t ω).eigenvalues₀ i -
         (isHermitian_matrixBrownian (β := β) (B := B) hH₀ t ω).eigenvalues₀ j| ≤ ε} ≤
           C * (ε : ℝ≥0∞) ^ (β + 1) := by
-  obtain ⟨h, rfl⟩ := exists_gaussianEnsemble_eq hH₀ hreal
+  obtain ⟨h, rfl⟩ := hH₀.exists_gaussianEnsemble_eq hreal
   obtain ⟨C, hC⟩ := exists_pi_gaussianReal_abs_eigenvalues₀_sub_le hβ h ha hij
   refine ⟨C, fun t ht ε ↦ ?_⟩
   have hlaw : HasLaw (fun ω ij ↦ h ij + B ij t ω)
@@ -120,19 +120,17 @@ theorem ae_forall_strictAnti_eigenvalues₀_matrixBrownian_two
     obtain ⟨C, hC⟩ := exists_measure_abs_eigenvalues₀_matrixBrownian_sub_le (.inr rfl)
       (fun ij ↦ (hB ij).toIsPreBrownianReal) hindep hH₀ (by simp)
       (a := ((k : ℝ≥0) + 1)⁻¹) (by positivity) hij
-    refine ae_forall_edist_pos_of_measure_edist_le (γ := 5 / 12) (C := C) (p := 3) ?_ ?_
+    refine Filter.Eventually.ae_forall_edist_pos_of_measure_edist_le
+      (γ := 5 / 12) (C := C) (p := 3) ?_ ?_
       (by norm_num)
     · filter_upwards [ae_all_iff.2 fun ij ↦ (hB ij).ae_exists_holderOnWith] with ω hω
-      obtain ⟨g, rfl⟩ := exists_gaussianEnsemble_eq (β := 2) hH₀ (by simp)
+      obtain ⟨g, rfl⟩ := hH₀.exists_gaussianEnsemble_eq (β := 2) (by simp)
       obtain ⟨K, hK⟩ := exists_holderOnWith_eigenvalues₀_sub 2 g
         (fun ij ↦ hω ij (5 / 12) (by norm_num) (k + 1)) i j
       exact ⟨K, hK.mono Icc_subset_Iic_self⟩
     · intro t ht ε
-      convert hC t ht.1 ε using 2
-      · ext ω
-        rw [mem_ofPred_eq, edist_zero_right, Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_le_coe,
-          mem_ofPred_eq]
-      · norm_num
+      simpa only [edist_zero_right, Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_le_coe,
+        ENNReal.rpow_ofNat] using hC t ht.1 ε
   filter_upwards [ae_all_iff.2 fun k ↦ ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦
     ae_all_iff.2 (hpair k i j)] with ω hω t ht
   obtain ⟨k, hk⟩ := exists_nat_ge (max t t⁻¹)

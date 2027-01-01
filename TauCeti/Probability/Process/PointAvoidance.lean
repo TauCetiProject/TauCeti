@@ -22,7 +22,7 @@ For paths of Brownian regularity, `γ` may be any exponent below `1 / 2`, so the
 
 ## Main results
 
-* `TauCeti.Probability.ae_forall_edist_pos_of_measure_edist_le`: almost surely the path stays at a
+* `Filter.Eventually.ae_forall_edist_pos_of_measure_edist_le`: almost surely the path stays at a
   positive distance from `x` at every time of the interval.
 -/
 
@@ -79,7 +79,7 @@ private theorem measure_holderOnWith_and_exists_edist_eq_zero_le
 exponent `γ` and a random constant, and suppose `P (edist (Y t) x ≤ ε) ≤ C ε ^ p` for all `t` in
 `[a, b]` and all finite `ε`. If `γ p > 1`, then almost surely `Y t` is at a positive distance from
 `x` for every `t` in `[a, b]`. No measurability of `Y` is needed. -/
-theorem ae_forall_edist_pos_of_measure_edist_le
+theorem _root_.Filter.Eventually.ae_forall_edist_pos_of_measure_edist_le
     (hY : ∀ᵐ ω ∂P, ∃ K : ℝ≥0, HolderOnWith K γ (Y · ω) (Icc a b))
     (hC : ∀ t ∈ Icc a b, ∀ ε : ℝ≥0, P {ω | edist (Y t ω) x ≤ ε} ≤ C * (ε : ℝ≥0∞) ^ p)
     (hp : 1 < γ * p) : ∀ᵐ ω ∂P, ∀ t ∈ Icc a b, 0 < edist (Y t ω) x := by

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Eigenvalues
 import TauCeti.Analysis.Matrix.Eigenvalues.FunctionalCalculus
-import TauCeti.Probability.Distributions.BetaGas.Normalizability
+import TauCeti.Probability.Distributions.BetaGas.Gaussian
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Pi
 import TauCeti.Probability.Distributions.Gaussian.SmallBall
@@ -43,36 +43,6 @@ open scoped ENNReal NNReal Nat
 
 namespace TauCeti.Probability
 
-/-- Where `|x i - x j| ≤ ε`, the eigenvalue density is at most a constant times `ε ^ β` times the
-density of the centred product Gaussian law of variance `1 / c`. -/
-private theorem exists_density_le {M β : ℕ} {c : ℝ≥0} (hc : c ≠ 0) {i j : Fin M} (hij : i < j)
-    (Z : ℝ) : ∃ D : ℝ≥0, ∀ (ε : ℝ≥0) (x : Fin M → ℝ), |x i - x j| ≤ ε →
-      ENNReal.ofReal (Z * Real.exp (-c * ∑ k, x k ^ 2) *
-        ∏ k, ∏ l ∈ Finset.Ioi k, |x k - x l| ^ (β : ℝ)) ≤
-          D * (ε : ℝ≥0∞) ^ β * ∏ k, gaussianPDF 0 c⁻¹ (x k) := by
-  have hL := exp_mul_exp_le_mul_prod_gaussianPDFReal (ι := Fin M) hc (β * (M * M))
-  generalize hD : (Real.exp ((β * (M * M) : ℝ) ^ 2 / (2 * c)) *
-    √(2 * Real.pi * (c⁻¹ : ℝ≥0))) ^ Fintype.card (Fin M) = D at hL
-  have hD0 : 0 ≤ D := hD ▸ by positivity
-  refine ⟨(|Z| * D).toNNReal, fun ε x hx ↦ ?_⟩
-  have hprod : ∏ k, gaussianPDF 0 c⁻¹ (x k) = ENNReal.ofReal (∏ k, gaussianPDFReal 0 c⁻¹ (x k)) :=
-    (ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ gaussianPDFReal_nonneg _ _ _).symm
-  rw [hprod, ← ENNReal.ofReal, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_pow ε.coe_nonneg,
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  calc _ ≤ |Z| * Real.exp (-c * ∑ k, x k ^ 2) *
-        ((ε : ℝ) ^ β * Real.exp (β * (M * M) * ∑ k, |x k|)) := by
-        gcongr
-        · exact le_abs_self Z
-        · refine (prod_prod_abs_sub_rpow_le_mul_exp (Nat.cast_nonneg β) hij x).trans ?_
-          rw [Real.rpow_natCast]
-          gcongr
-    _ = |Z| * (ε : ℝ) ^ β *
-        (Real.exp (-c * ∑ k, x k ^ 2) * Real.exp (β * (M * M) * ∑ k, |x k|)) := by ring
-    _ ≤ |Z| * (ε : ℝ) ^ β * (D * ∏ k, gaussianPDFReal 0 c⁻¹ (x k)) :=
-        mul_le_mul_of_nonneg_left (hL x) (by positivity)
-    _ = _ := by ring
-
 /-- **Level repulsion.** Let the coordinates be independent standard Gaussians. For the GOE
 (`β = 1`) and the GUE (`β = 2`), and two distinct indices `i` and `j`, there is a constant `C` such
 that, for every `ε`, the ordered eigenvalues at `i` and `j` are within `ε` of each other with
@@ -82,9 +52,6 @@ theorem exists_measure_abs_eigenvalues₀_gaussianEnsemble_sub_le {β : ℕ} (h�
     ∃ C : ℝ≥0, ∀ ε : ℝ≥0, Measure.pi (fun _ : Fin n × Fin n ↦ gaussianReal 0 1)
       {g | |(isHermitian_gaussianEnsemble β n g).eigenvalues₀ i -
         (isHermitian_gaussianEnsemble β n g).eigenvalues₀ j| ≤ ε} ≤ C * (ε : ℝ≥0∞) ^ (β + 1) := by
-  wlog h : i < j generalizing i j
-  · obtain ⟨C, hC⟩ := this hij.symm (lt_of_le_of_ne (not_lt.1 h) hij.symm)
-    exact ⟨C, fun ε ↦ by simpa only [abs_sub_comm] using hC ε⟩
   have hn : n ≠ 0 := by
     rintro rfl
     exact absurd i.pos (by simp)
@@ -94,7 +61,7 @@ theorem exists_measure_abs_eigenvalues₀_gaussianEnsemble_sub_le {β : ℕ} (h�
     rw [← NNReal.coe_ne_zero, hc]
     positivity
   have hv : c⁻¹ + c⁻¹ ≠ 0 := by positivity
-  obtain ⟨D, hD⟩ := exists_density_le (β := β) hc0 h
+  obtain ⟨D, hD⟩ := exists_gaussianBetaGas_density_le_mul_prod_gaussianPDF (β := β) hc0 hij
     (n ! / hermiteBetaSelbergConst β (β * n / 2) n)
   refine ⟨D * (√(2 / (Real.pi * (c⁻¹ + c⁻¹ : ℝ≥0)))).toNNReal, fun ε ↦ ?_⟩
   have hS : MeasurableSet {x : Fin (Fintype.card (Fin n)) → ℝ | |x i - x j| ≤ ε} :=
@@ -137,7 +104,7 @@ theorem exists_pi_gaussianReal_abs_eigenvalues₀_sub_le {β n : ℕ} (hβ : β 
     fun v hv ε ↦ ?_⟩
   have hv0 : 0 < v := ha.trans_le hv
   refine ((pi_gaussianReal_le_smul_pi_gaussianReal_zero h (v := fun _ ↦ v)
-    (fun _ ↦ hv0.ne')) _).trans ?_
+    (fun _ he ↦ (hv0.ne' he).elim)) _).trans ?_
   rw [_root_.smul_apply, smul_eq_mul, pi_gaussianReal_zero_eq_map_smul, ENNReal.coe_mul, mul_assoc]
   have hmeas : MeasurableSet {g : Fin n × Fin n → ℝ |
       |(isHermitian_gaussianEnsemble β n g).eigenvalues₀ i -
@@ -146,8 +113,10 @@ theorem exists_pi_gaussianReal_abs_eigenvalues₀_sub_le {β n : ℕ} (hβ : β 
   rw [Measure.map_apply (by fun_prop) hmeas]
   gcongr
   · rw [ENNReal.ofNNReal_finsetProd]
-    refine Finset.prod_le_prod fun ij _ ↦ ENNReal.ofReal_le_ofReal ?_
-    have : (0 : ℝ) < a := ha
+    refine Finset.prod_le_prod fun ij _ ↦ ?_
+    rw [ENNReal.ofNNReal_toNNReal]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have : (0 : ℝ) < a := NNReal.coe_pos.mpr ha
     gcongr
   · calc _ ≤ Measure.pi (fun _ : Fin n × Fin n ↦ gaussianReal 0 1)
           {g | |(isHermitian_gaussianEnsemble β n g).eigenvalues₀ i -

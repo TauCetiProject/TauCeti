@@ -38,38 +38,6 @@ open MeasureTheory Real Set
 
 namespace TauCeti.Probability
 
-/-- The Vandermonde factor `∏_{k<l} |x k - x l| ^ b` is at most its factor at one pair `i < j` times
-the exponential of a multiple of `∑ k, |x k|`. -/
-theorem prod_prod_abs_sub_rpow_le_mul_exp {M : ℕ} {b : ℝ} (hb : 0 ≤ b) {i j : Fin M} (hij : i < j)
-    (x : Fin M → ℝ) :
-    ∏ k, ∏ l ∈ Finset.Ioi k, |x k - x l| ^ b ≤
-      |x i - x j| ^ b * Real.exp (b * (M * M) * ∑ k, |x k|) := by
-  have hle (k l : Fin M) (hkl : k ≠ l) : |x k - x l| ^ b ≤ Real.exp (b * ∑ k, |x k|) := by
-    rw [mul_comm, Real.exp_mul]
-    gcongr
-    calc |x k - x l| ≤ |x k| + |x l| := abs_sub _ _
-      _ = ∑ a ∈ {k, l}, |x a| := by rw [Finset.sum_pair hkl]
-      _ ≤ ∑ a, |x a| := Finset.sum_le_univ_sum_of_nonneg fun _ ↦ abs_nonneg _
-      _ ≤ _ := (le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp _)
-  have hmem : (⟨i, j⟩ : Σ _ : Fin M, Fin M) ∈ Finset.univ.sigma fun k ↦ Finset.Ioi k := by
-    simp [hij]
-  rw [Finset.prod_sigma' _ _ fun k l ↦ |x k - x l| ^ b, ← Finset.mul_prod_erase _ _ hmem]
-  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  calc _ ≤ ∏ _a ∈ (Finset.univ.sigma fun k : Fin M ↦ Finset.Ioi k).erase ⟨i, j⟩,
-        Real.exp (b * ∑ k, |x k|) :=
-        Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) fun a ha ↦ hle _ _
-          (Finset.mem_Ioi.1 (Finset.mem_sigma.1 (Finset.mem_of_mem_erase ha)).2).ne
-    _ ≤ Real.exp (b * ∑ k, |x k|) ^ (M * M) := by
-        rw [Finset.prod_const]
-        have hs := Finset.sum_nonneg (s := Finset.univ) (fun k _ ↦ abs_nonneg (x k))
-        refine pow_le_pow_right₀ (Real.one_le_exp (mul_nonneg hb hs)) ?_
-        simpa using Finset.card_le_univ
-          ((Finset.univ.sigma fun k : Fin M ↦ Finset.Ioi k).erase ⟨i, j⟩)
-    _ = _ := by
-        rw [← Real.exp_natCast_mul]
-        push_cast
-        ring_nf
-
 /-- Bound the Vandermonde interaction by a product of one-coordinate powers. -/
 theorem prod_abs_sub_rpow_le_coord_prod (n : ℕ) {β : ℝ} (hβ : 0 ≤ β)
     (x : Fin n → ℝ) :

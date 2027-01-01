@@ -38,7 +38,7 @@ mutually independent Gaussian entries—and their ambient pushforward `gaussianE
 * `ProbabilityTheory.HasLaw.goeMatrix_goeMeasure`, `ProbabilityTheory.HasLaw.gueMatrix_gueMeasure`:
   the matrices of an array with independent standard Gaussian coordinates.
 
-* `TauCeti.Probability.exists_gaussianEnsemble_eq` describes the range of the ensemble.
+* `Matrix.IsHermitian.exists_gaussianEnsemble_eq` describes the range of the ensemble.
 
 ## References
 
@@ -147,7 +147,8 @@ theorem hermitianCoordinates_gueMatrix (n : ℕ) (g : Fin n × Fin n → ℝ) (i
       im_gaussianEnsemble_of_lt_of_ne_one g (by decide) h]; simp only [h.ne', ↓reduceIte]
 
 /-- Every Hermitian matrix arises from an array, provided its entries are real in the GOE case. -/
-theorem exists_gaussianEnsemble_eq {β n : ℕ} {H : Matrix (Fin n) (Fin n) ℂ}
+theorem _root_.Matrix.IsHermitian.exists_gaussianEnsemble_eq
+    {β n : ℕ} {H : Matrix (Fin n) (Fin n) ℂ}
     (hH : H.IsHermitian) (hreal : β = 1 → ∀ i j, (H i j).im = 0) :
     ∃ g, gaussianEnsemble β n g = H := by
   by_cases hβ : β = 1
