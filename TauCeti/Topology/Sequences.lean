@@ -19,11 +19,12 @@ convergent subsequence, whose limit need not lie in the subset
 
 ## Compactness from subsequences that converge or escape
 
-Let `N i` be filters on a pseudometrizable space. If every sequence has a subsequence that converges
-or tends to one of the `N i`, then removing an open member of every `N i` leaves a compact set
-(`TauCeti.isCompact_compl_of_forall_exists_subseq`). If moreover each `N i` contains the interiors
-of its members and is disjoint from the neighbourhood filters, the `N i` together are the filter
-`cocompact` (`TauCeti.iSup_eq_cocompact_of_forall_exists_subseq`).
+Let `N i` be filters on a space. If every sequence has a subsequence that converges or tends to one
+of the `N i`, then removing an open member of every `N i` leaves a sequentially compact set
+(`TauCeti.isSeqCompact_compl_of_forall_exists_subseq`), which is compact if the space is
+pseudometrizable (`TauCeti.isCompact_compl_of_forall_exists_subseq`). If in that case each `N i`
+contains the interiors of its members and is disjoint from the neighbourhood filters, the `N i`
+together are the filter `cocompact` (`TauCeti.iSup_eq_cocompact_of_forall_exists_subseq`).
 
 ## Blow-up of a sequence of functions on a compact set
 
@@ -45,9 +46,10 @@ This is how blow-up points are located in compactness arguments for sequences of
 
 * `TauCeti.isCompact_closure_of_forall_exists_tendsto_subseq`: a sequential criterion for relative
   compactness.
-* `TauCeti.isCompact_compl_of_forall_exists_subseq`,
-  `TauCeti.iSup_eq_cocompact_of_forall_exists_subseq`: compactness, and the filter `cocompact`,
-  from subsequences that converge or tend to one of the given filters.
+* `TauCeti.isSeqCompact_compl_of_forall_exists_subseq`,
+  `TauCeti.isCompact_compl_of_forall_exists_subseq`,
+  `TauCeti.iSup_eq_cocompact_of_forall_exists_subseq`: sequential compactness, compactness, and the
+  filter `cocompact`, from subsequences that converge or tend to one of the given filters.
 * `IsSeqCompact.exists_strictMono_tendsto_atTop`: sequentially compact blow-up extraction.
 * `IsCompact.exists_strictMono_tendsto_atTop`: on a compact set in a first-countable space,
   functions with values in a directed preorder, each bounded above and with strictly cofinal
@@ -87,20 +89,28 @@ theorem TauCeti.isCompact_closure_of_forall_exists_tendsto_subseq
 
 section Escape
 
-variable {ι : Type*} {N : ι → Filter X} [TopologicalSpace.PseudoMetrizableSpace X]
+variable {ι : Type*} {N : ι → Filter X}
   (hseq : ∀ w : ℕ → X, ∃ φ : ℕ → ℕ, StrictMono φ ∧
     ((∃ x, Tendsto (w ∘ φ) atTop (𝓝 x)) ∨ ∃ i, Tendsto (w ∘ φ) atTop (N i)))
 include hseq
 
-/-- If every sequence in a pseudometrizable space has a subsequence that converges or tends to one
-of the filters `N i`, the complement of an open set that belongs to every `N i` is compact. -/
-theorem TauCeti.isCompact_compl_of_forall_exists_subseq {U : Set X} (hU : IsOpen U)
-    (hUN : ∀ i, U ∈ N i) : IsCompact Uᶜ := by
-  refine IsSeqCompact.isCompact fun w hw ↦ ?_
+/-- If every sequence has a subsequence that converges or tends to one of the filters `N i`, the
+complement of an open set that belongs to every `N i` is sequentially compact. -/
+theorem TauCeti.isSeqCompact_compl_of_forall_exists_subseq {U : Set X} (hU : IsOpen U)
+    (hUN : ∀ i, U ∈ N i) : IsSeqCompact Uᶜ := by
+  intro w hw
   obtain ⟨φ, hφ, ⟨x, hx⟩ | ⟨i, hi⟩⟩ := hseq w
   · exact ⟨x, hU.isClosed_compl.mem_of_tendsto hx (.of_forall fun n ↦ hw (φ n)), φ, hφ, hx⟩
   · obtain ⟨n, hn⟩ := (hi.eventually (hUN i)).exists
     exact absurd hn (hw (φ n))
+
+variable [TopologicalSpace.PseudoMetrizableSpace X]
+
+/-- If every sequence in a pseudometrizable space has a subsequence that converges or tends to one
+of the filters `N i`, the complement of an open set that belongs to every `N i` is compact. -/
+theorem TauCeti.isCompact_compl_of_forall_exists_subseq {U : Set X} (hU : IsOpen U)
+    (hUN : ∀ i, U ∈ N i) : IsCompact Uᶜ :=
+  (isSeqCompact_compl_of_forall_exists_subseq hseq hU hUN).isCompact
 
 /-- **The filters `N i` are the ends of the space.** Let `X` be pseudometrizable, let each `N i`
 contain the interiors of its members and be disjoint from the neighbourhood filters of `X`, and
