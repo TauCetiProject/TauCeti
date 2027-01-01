@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.LastColumn
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
@@ -36,7 +37,8 @@ union of its compact open subgroups.
 
 Over a topological ring, splitting off the last column of an upper-unitriangular matrix of size
 `n + 1` is a homeomorphism with the product of the upper-unitriangular matrices of size `n` and the
-columns of length `n`.
+columns of length `n`, and the upper-unitriangular subgroup of `GL₂` is isomorphic, as a topological
+group, to the additive group of the ring.
 
 ## Main results
 
@@ -45,6 +47,8 @@ columns of length `n`.
   matrix depends continuously on its entries above the diagonal.
 * `TauCeti.UpperUnitriangularGroup.continuous_adjacentChar`: continuity of adjacent characters.
 * `TauCeti.UpperUnitriangularGroup.lastColumnHomeomorph`: splitting off the last column.
+* `TauCeti.UpperUnitriangularGroup.finTwoContinuousMulEquiv`: the isomorphism
+  `b ↦ !![1, b; 0, 1]` of topological groups from the additive group of the ring.
 * `OrderIso.continuous_reindexUpperUnitriangularGroup`: order-preserving reindexing is continuous.
 * `TauCeti.tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup`: contraction by a
   diagonal matrix.
@@ -223,6 +227,45 @@ theorem coe_lastColumnHomeomorph_symm :
 end UpperUnitriangularGroup
 
 end LastColumn
+
+section FinTwo
+
+variable {R : Type*} [Ring R] [TopologicalSpace R] [IsTopologicalRing R]
+
+namespace UpperUnitriangularGroup
+
+/-- **The upper-unitriangular subgroup of `GL₂` is the additive group of the ring**, as a
+topological group, by the isomorphism `b ↦ !![1, b; 0, 1]`. Its inverse is the coordinate
+`TauCeti.UpperUnitriangularGroup.finTwoCoord`. -/
+noncomputable def finTwoContinuousMulEquiv :
+    Multiplicative R ≃ₜ* upperUnitriangularGroup (Fin 2) R where
+  toFun b := ⟨GeneralLinearGroup.upperRightHom b.toAdd,
+    upperRightHom_mem_upperUnitriangularGroup b.toAdd⟩
+  invFun := finTwoCoord
+  left_inv b := finTwoCoord_upperRightHom b.toAdd
+  right_inv u := Subtype.ext (upperRightHom_toAdd_finTwoCoord u)
+  map_mul' b c := Subtype.ext (AddChar.map_add_eq_mul _ b.toAdd c.toAdd)
+  continuous_toFun :=
+    (GeneralLinearGroup.continuous_upperRightHom.comp continuous_toAdd).subtype_mk _
+  continuous_invFun := (continuous_ofAdd.comp
+    ((Units.continuous_val.comp continuous_subtypeVal).matrix_elem 0 1)).congr
+      fun u ↦ (finTwoCoord_apply u).symm
+
+/-- The value of `finTwoContinuousMulEquiv` at `b` is `!![1, b; 0, 1]`. -/
+@[simp]
+theorem coe_finTwoContinuousMulEquiv_apply (b : Multiplicative R) :
+    (finTwoContinuousMulEquiv b : GL (Fin 2) R) = GeneralLinearGroup.upperRightHom b.toAdd :=
+  (rfl)
+
+/-- The inverse of `finTwoContinuousMulEquiv` is the upper right coordinate. -/
+@[simp]
+theorem finTwoContinuousMulEquiv_symm_apply (u : upperUnitriangularGroup (Fin 2) R) :
+    finTwoContinuousMulEquiv.symm u = finTwoCoord u :=
+  (rfl)
+
+end UpperUnitriangularGroup
+
+end FinTwo
 
 end TauCeti
 

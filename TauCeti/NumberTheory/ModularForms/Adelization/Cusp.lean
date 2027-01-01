@@ -12,24 +12,25 @@ public import TauCeti.NumberTheory.ModularForms.Adelization.Smooth
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Congruence
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.Rat.Slash
+import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
 import TauCeti.NumberTheory.ModularForms.QExpansion.Mean
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 
 /-!
 # Cuspidality of the adelization
 
-Let `J` be an open subgroup of `GL₂(𝔸_f)` over `ℚ` whose determinants contain `Ô^×`, let
-`η : J → ℂ^×` be a character with open kernel, and let `φ` be an adelic lift, in weight `k`, of a
-function `f` on the upper half-plane. This file computes the constant term
-`φ_N(x) = ∫_{N(ℚ) \ N(𝔸)} φ(n x) dn` of `φ` along the upper triangular Borel subgroup, and deduces
-that `f` vanishes at all cusps exactly when `φ_N = 0`.
+Let `J` be an open subgroup of `GL₂(𝔸_f)` over `ℚ`, let `η : J → ℂ^×` be a character with open
+kernel, and let `φ` be an adelic lift, in weight `k`, of a function `f` on the upper half-plane.
+This file computes the constant term `φ_N(x) = ∫_{N(ℚ) \ N(𝔸)} φ(n x) dn` of `φ` along the upper
+triangular Borel subgroup, and deduces that `f` vanishes at all cusps exactly when `φ_N = 0`, if the
+determinants of `J` contain `Ô^×`.
 
-**The constant term.** Every `u ∈ GL₂(𝔸_f)` has a rational matrix `γ` with `det γ > 0` and
-`γ_f u ∈ J`. Put `F = f |ᵤ γ`. For `g ∈ GL₂⁺(ℝ)`, the value `φ_N(g u)` is
-`η(γ_f u) (det g)^{k/2} j(g, i)^{-k}` times the mean of `F` over a period, along the horizontal line
-through `g • i`. If `f` is holomorphic and `F` is bounded at `i∞`, this mean is the constant term
-`F(i∞)` of the `q`-expansion of `F`. For `u = 1` and `g = diag(y^{1/2}, y^{-1/2})` the constant term
-is `a₀ y^{k/2}`, where `f = ∑ aₙ qⁿ`.
+**The constant term.** Let `u ∈ GL₂(𝔸_f)` and let `γ` be a rational matrix with `det γ > 0` and
+`γ_f u ∈ J`; if `det J ⊇ Ô^×`, there is one for every `u`. Put `F = f |ᵤ γ`. For
+`g ∈ GL₂⁺(ℝ)`, the value `φ_N(g u)` is `η(γ_f u) (det g)^{k/2} j(g, i)^{-k}` times the mean of `F`
+over a period, along the horizontal line through `g • i`. If `f` is holomorphic and `F` is bounded
+at `i∞`, this mean is the constant term `F(i∞)` of the `q`-expansion of `F`. For `u = 1` and
+`g = diag(y^{1/2}, y^{-1/2})` the constant term is `a₀ y^{k/2}`, where `f = ∑ aₙ qⁿ`.
 
 **Cuspidality.** As `u` varies, `F` runs through the slash transforms of `f` which represent its
 behaviour at the cusps. So `φ_N = 0` exactly when `f` vanishes at every cusp of
@@ -52,8 +53,8 @@ single parabolic subgroup sees all cusps because its argument runs through all o
 * `TauCeti.AdelicGL2.IsAdelicLift.cusp_level0_iff`,
   `TauCeti.AdelicGL2.IsAdelicLift.cusp_level1_iff`: the criterion at the levels `K₀(N)`, with
   nebentypus, and `K₁(N)`.
-* `TauCeti.AdelicGL2.constantTerm_adelize_eq_zero_iff_isCuspForm`: a modular form for `Γ₁(N)` is a
-  cusp form exactly when its adelization has zero constant term.
+* `TauCeti.AdelicGL2.constantTerm_adelize_eq_zero_iff_isCuspForm_Gamma1`: a modular form for `Γ₁(N)`
+  is a cusp form exactly when its adelization has zero constant term.
 
 ## References
 
@@ -79,14 +80,14 @@ variable {J : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} {η : J →* ℂ�
 
 /-! ### The constant term of an adelic lift -/
 
-/-- **The constant term of an adelic lift as a mean over a period.** Let `φ` be a Borel
-measurable adelic lift of `f`, let `u ∈ GL₂(𝔸_f)`, and let `γ ∈ GL₂(ℚ)⁺` with `γ_f u ∈ J`. Then
-`F = f |ᵤ γ` has an integral period `m > 0` such that, for all `g ∈ GL₂⁺(ℝ)`,
+/-- **The constant term of an adelic lift as a mean over a period.** Let `J` be open and let `η`
+have open kernel. Let `φ` be an adelic lift of a Borel measurable function `f`, let `u ∈ GL₂(𝔸_f)`,
+and let `γ ∈ GL₂(ℚ)⁺` with `γ_f u ∈ J`. Then `F = f |ᵤ γ` has an integral period `m > 0` such that,
+for all `g ∈ GL₂⁺(ℝ)`,
 `φ_N(g u) = η(γ_f u) (det g)^{k/2} j(g, i)^{-k} m⁻¹ ∫₀ᵐ F(t + g • i) dt`. -/
 theorem IsAdelicLift.exists_constantTerm_eq (h : IsAdelicLift J η k f φ)
-    (hφ : Measurable[borel (GL (Fin 2) (AdeleRing ℤ ℚ)), borel ℂ] φ)
     (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) (hη : IsOpen (η.ker : Set J))
-    {γ : GL (Fin 2) ℚ} (hγ : 0 < γ.det.val)
+    (hf : Measurable f) {γ : GL (Fin 2) ℚ} (hγ : 0 < γ.det.val)
     {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
     (hu : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ * u ∈ J) :
     ∃ m : ℤ, 0 < m ∧
@@ -98,9 +99,6 @@ theorem IsAdelicLift.exists_constantTerm_eq (h : IsAdelicLift J η k f φ)
             ⨍ t in (0 : ℝ)..m, unitarySlash k (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ) f
               (t +ᵥ g • UpperHalfPlane.I)) := by
   set F := unitarySlash k (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ) f
-  have hK : IsOpen (η.ker.map J.subtype : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) := by
-    rw [Subgroup.coe_map]
-    exact hJ.isOpenMap_subtypeVal _ hη
   have hφK : ∀ x, ∀ v ∈ η.ker.map J.subtype, φ (x * ofFinite v) = φ x := by
     rintro x _ ⟨v, hv, rfl⟩
     rw [Subgroup.subtype_apply, h.mul_ofFinite, MonoidHom.mem_ker.mp hv, Units.val_one, one_mul]
@@ -111,7 +109,8 @@ theorem IsAdelicLift.exists_constantTerm_eq (h : IsAdelicLift J η k f φ)
           F (t +ᵥ g • UpperHalfPlane.I)) := by
     rw [h.apply_ofReal_mul_ofFinite hγ (by simpa using hg) hu, unitarySlash_mul,
       unitarySlash_upperRightHom, unitarySlash_apply_of_det_pos k hg]
-  obtain ⟨m, hm, H⟩ := exists_constantTerm_eq_intervalAverage hφ (fun q ↦ h.ofRat_mul _) hK hφK u
+  obtain ⟨m, hm, H⟩ := exists_constantTerm_eq_intervalAverage (fun q ↦ h.ofRat_mul _)
+    (isOpen_map_subtype_ker hJ hη) hφK u
   refine ⟨m, hm, fun τ ↦ ?_, fun g hg ↦ ?_⟩
   · have hτ : 0 < (mapGL ℝ τ.toSL2R).det.val := by simp
     have hper := (H (mapGL ℝ τ.toSL2R)).1 0
@@ -119,16 +118,25 @@ theorem IsAdelicLift.exists_constantTerm_eq (h : IsAdelicLift J η k f φ)
     refine mul_left_cancel₀ (mul_ne_zero ?_ ?_) (mul_left_cancel₀ (Units.ne_zero _) hper)
     · exact Complex.ofReal_ne_zero.mpr (Real.rpow_pos_of_pos hτ _).ne'
     · exact zpow_ne_zero _ (denom_ne_zero _ _)
-  · rw [(H g).2]
+  · have hline : Continuous fun t : ℝ ↦ t +ᵥ g • UpperHalfPlane.I :=
+      UpperHalfPlane.isEmbedding_coe.continuous_iff.mpr <| by
+        simp only [Function.comp_def, coe_vadd]
+        fun_prop
+    have hF : Measurable fun t : ℝ ↦ F (t +ᵥ g • UpperHalfPlane.I) :=
+      (measurable_unitarySlash k _ hf).comp hline.measurable
+    rw [(H g).2 (by
+      simp only [hval g hg]
+      rw [← BorelSpace.measurable_eq (X := ℂ)]
+      exact (hF.const_mul _).const_mul _)]
     simp only [hval g hg, interval_average_eq, intervalIntegral.integral_const_mul, mul_smul_comm]
 
-/-- **The constant term of the adelization.** Let `φ` be an adelic lift of a holomorphic function
-`f`, let `u ∈ GL₂(𝔸_f)` and `γ ∈ GL₂(ℚ)⁺` with `γ_f u ∈ J`, and suppose that `F = f |ᵤ γ` is bounded
-at `i∞`. Then `φ_N(g u) = η(γ_f u) (det g)^{k/2} j(g, i)^{-k} F(i∞)` for `g ∈ GL₂⁺(ℝ)`, where
-`F(i∞)` is the constant term of the `q`-expansion of `F`. -/
+/-- **The constant term of the adelization.** Let `J` be open and let `η` have open kernel. Let `φ`
+be an adelic lift of a holomorphic function `f`, let `u ∈ GL₂(𝔸_f)` and `γ ∈ GL₂(ℚ)⁺`
+with `γ_f u ∈ J`, and suppose that `F = f |ᵤ γ` is bounded at `i∞`. Then
+`φ_N(g u) = η(γ_f u) (det g)^{k/2} j(g, i)^{-k} F(i∞)` for `g ∈ GL₂⁺(ℝ)`, where `F(i∞)` is the
+constant term of the `q`-expansion of `F`. -/
 theorem IsAdelicLift.constantTerm_ofReal_mul_ofFinite (h : IsAdelicLift J η k f φ)
-    (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
-    (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) (hη : IsOpen (η.ker : Set J))
+    (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) (hη : IsOpen (η.ker : Set J))
     (hf : MDiff f) {γ : GL (Fin 2) ℚ} (hγ : 0 < γ.det.val)
     (hb : IsBoundedAtImInfty (unitarySlash k (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ) f))
     {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
@@ -137,16 +145,16 @@ theorem IsAdelicLift.constantTerm_ofReal_mul_ofFinite (h : IsAdelicLift J η k f
     constantTerm φ (ofReal g * ofFinite u) = η ⟨_, hu⟩ *
       (((g.det.val ^ ((k : ℝ) / 2) : ℝ) : ℂ) * denom g UpperHalfPlane.I ^ (-k) *
         valueAtInfty (unitarySlash k (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ) f)) := by
-  obtain ⟨m, hm, hper, H⟩ := h.exists_constantTerm_eq
-    (h.continuous hJ hdet hη hf.isSmoothOnUpperHalfPlane).borel_measurable hJ hη hγ hu
+  obtain ⟨m, hm, hper, H⟩ := h.exists_constantTerm_eq hJ hη hf.continuous.measurable hγ hu
   rw [H g hg, intervalAverage_vadd_eq_valueAtInfty (by exact_mod_cast hm) hper
     (mdifferentiable_unitarySlash k _ hf) hb]
 
-/-- **The constant term of the adelization on `GL₂⁺(ℝ)`**: `φ_N(g) = (det g)^{k/2} j(g, i)^{-k} a₀`,
-where `a₀` is the constant term of the `q`-expansion of `f`. -/
+/-- **The constant term of the adelization on `GL₂⁺(ℝ)`.** Let `J` be open and let `η` have open
+kernel. Let `f` be holomorphic and bounded at `i∞`, and let `φ` be an adelic lift of `f`. Then
+`φ_N(g) = (det g)^{k/2} j(g, i)^{-k} a₀` for `g ∈ GL₂⁺(ℝ)`, where `a₀` is the constant term of the
+`q`-expansion of `f`. -/
 theorem IsAdelicLift.constantTerm_ofReal (h : IsAdelicLift J η k f φ)
-    (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
-    (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) (hη : IsOpen (η.ker : Set J))
+    (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) (hη : IsOpen (η.ker : Set J))
     (hf : MDiff f) (hb : IsBoundedAtImInfty f) {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val) :
     constantTerm φ (ofReal g) =
       ((g.det.val ^ ((k : ℝ) / 2) : ℝ) : ℂ) * denom g UpperHalfPlane.I ^ (-k) *
@@ -155,31 +163,31 @@ theorem IsAdelicLift.constantTerm_ofReal (h : IsAdelicLift J η k f φ)
   have hη1 : η ⟨_, hu⟩ = 1 := by
     rw [← map_one η]
     exact congrArg η (Subtype.ext (by simp))
-  have H := h.constantTerm_ofReal_mul_ofFinite hJ hdet hη hf (γ := 1) (by simp)
+  have H := h.constantTerm_ofReal_mul_ofFinite hJ hη hf (γ := 1) (by simp)
     (by simpa only [map_one, unitarySlash_one] using hb) hu hg
   rwa [hη1, map_one ofFinite, map_one (GeneralLinearGroup.map (algebraMap ℚ ℝ)),
     unitarySlash_one, mul_one, Units.val_one, one_mul] at H
 
-/-- The constant term of the adelization of `f = ∑ aₙ qⁿ` at the real matrix
+/-- Let `J` be open and let `η` have open kernel. Let `f = ∑ aₙ qⁿ` be holomorphic and bounded at
+`i∞`. The constant term of an adelic lift of `f` at the real matrix
 `toSL2R (x + iy) = (√y, x/√y; 0, 1/√y)` is `y^{k/2} a₀`, with `y^{k/2}` written as an integral power
 of `√y`. For `x = 0` this matrix is `diag(y^{1/2}, y^{-1/2})`. -/
 theorem IsAdelicLift.constantTerm_ofReal_toSL2R (h : IsAdelicLift J η k f φ)
-    (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
-    (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) (hη : IsOpen (η.ker : Set J))
+    (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) (hη : IsOpen (η.ker : Set J))
     (hf : MDiff f) (hb : IsBoundedAtImInfty f) (τ : ℍ) :
     constantTerm φ (ofReal (mapGL ℝ τ.toSL2R)) = ((√τ.im : ℝ) : ℂ) ^ k * valueAtInfty f := by
   have hτ : 0 < (mapGL ℝ τ.toSL2R).det.val := by simp
   -- The factor is the one in the unitary slash of the constant function `f(i∞)`.
-  rw [h.constantTerm_ofReal hJ hdet hη hf hb hτ,
+  rw [h.constantTerm_ofReal hJ hη hf hb hτ,
     ← unitarySlash_apply_of_det_pos k hτ (fun _ ↦ valueAtInfty f), unitarySlash_toSL2R_apply_I]
 
 /-! ### Cuspidality -/
 
-/-- If the constant term of an adelic lift `φ` of `f` is zero and `f ∣[k] δ` is bounded at `i∞`, for
-a matrix `δ ∈ SL₂(ℤ)`, then `f ∣[k] δ` vanishes at `i∞`. -/
+/-- Let `J` be open, let `η` have open kernel and let `f` be holomorphic. If the constant term of an
+adelic lift `φ` of `f` is zero and `f ∣[k] δ` is bounded at `i∞`, for a matrix `δ ∈ SL₂(ℤ)`, then
+`f ∣[k] δ` vanishes at `i∞`. -/
 theorem IsAdelicLift.isZeroAtImInfty_slash (h : IsAdelicLift J η k f φ)
-    (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
-    (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) (hη : IsOpen (η.ker : Set J))
+    (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) (hη : IsOpen (η.ker : Set J))
     (hf : MDiff f) (hφ : constantTerm φ = 0) {δ : SL(2, ℤ)}
     (hb : IsBoundedAtImInfty (f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ))) :
     IsZeroAtImInfty (f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ)) := by
@@ -192,17 +200,17 @@ theorem IsAdelicLift.isZeroAtImInfty_slash (h : IsAdelicLift J η k f φ)
       (GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) (mapGL ℚ δ))⁻¹ ∈ J := by
     rw [mul_inv_cancel]
     exact one_mem J
-  obtain ⟨m, hm, hper, -⟩ := h.exists_constantTerm_eq
-    (h.continuous hJ hdet hη hf.isSmoothOnUpperHalfPlane).borel_measurable hJ hη hδ hu
-  have H := h.constantTerm_ofReal_mul_ofFinite hJ hdet hη hf hδ (hslash ▸ hb) hu (g := 1) (by simp)
+  obtain ⟨m, hm, hper, -⟩ := h.exists_constantTerm_eq hJ hη hf.continuous.measurable hδ hu
+  have H := h.constantTerm_ofReal_mul_ofFinite hJ hη hf hδ (hslash ▸ hb) hu (g := 1) (by simp)
   rw [hφ, Pi.zero_apply, eq_comm, mul_eq_zero_iff_left (Units.ne_zero _)] at H
   rw [hslash] at H hper
   refine (isZeroAtImInfty_iff_valueAtInfty_eq_zero (by exact_mod_cast hm) hper (hf.slash k _)
     hb).mpr ?_
   simpa [denom] using H
 
-/-- If `f` is holomorphic and `f ∣[k] δ` vanishes at `i∞` for every `δ ∈ SL₂(ℤ)`, then the constant
-term of an adelic lift of `f` is zero. -/
+/-- Let `J` be open with `det J ⊇ Ô^×` and let `η` have open kernel. If `f` is holomorphic and
+`f ∣[k] δ` vanishes at `i∞` for every `δ ∈ SL₂(ℤ)`, then the constant term of an adelic lift of `f`
+is zero. -/
 theorem IsAdelicLift.constantTerm_eq_zero (h : IsAdelicLift J η k f φ)
     (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) (hη : IsOpen (η.ker : Set J))
@@ -210,7 +218,7 @@ theorem IsAdelicLift.constantTerm_eq_zero (h : IsAdelicLift J η k f φ)
     (H : ∀ δ : SL(2, ℤ), IsZeroAtImInfty (f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ))) :
     constantTerm φ = 0 := by
   refine constantTerm_eq_zero_of_forall_det_pos
-    (h.continuous hJ hdet hη hf.isSmoothOnUpperHalfPlane).borel_measurable
+    (h.continuous hJ hdet hη hf.continuous).borel_measurable
     (fun b _ ↦ h.ofRat_mul b) fun g u hg ↦ ?_
   obtain ⟨q, hq, j, hj, rfl⟩ := AdelicExamples.GL2.exists_glpos_mul_eq hJ hdet u
   have hq' : 0 < (q⁻¹).det.val := (mem_glpos _).mp (inv_mem hq)
@@ -221,7 +229,7 @@ theorem IsAdelicLift.constantTerm_eq_zero (h : IsAdelicLift J η k f φ)
       IsZeroAtImInfty (unitarySlash k (GeneralLinearGroup.map (algebraMap ℚ ℝ) q⁻¹) f) := by
     rw [unitarySlash_def, ← ModularForm.rat_slash]
     exact Filter.ZeroAtFilter.smul _ (isZeroAtImInfty_rat_slash_of_forall_SL2Z H q⁻¹)
-  rw [h.constantTerm_ofReal_mul_ofFinite hJ hdet hη hf hq' hzero.isBoundedAtImInfty hu hg,
+  rw [h.constantTerm_ofReal_mul_ofFinite hJ hη hf hq' hzero.isBoundedAtImInfty hu hg,
     hzero.valueAtInfty_eq_zero, mul_zero, mul_zero]
 
 /-- **Cuspidality**, with the cusps represented by `SL₂(ℤ)`. Let `J` be open with `det J ⊇ Ô^×` and
@@ -235,7 +243,7 @@ theorem IsAdelicLift.cusp_iff_forall_slash (h : IsAdelicLift J η k f φ)
     (hb : ∀ δ : SL(2, ℤ), IsBoundedAtImInfty (f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ))) :
     constantTerm φ = 0 ↔
       ∀ δ : SL(2, ℤ), IsZeroAtImInfty (f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ)) :=
-  ⟨fun hφ δ ↦ h.isZeroAtImInfty_slash hJ hdet hη hf hφ (hb δ),
+  ⟨fun hφ δ ↦ h.isZeroAtImInfty_slash hJ hη hf hφ (hb δ),
     h.constantTerm_eq_zero hJ hdet hη hf⟩
 
 /-- **Cuspidality of the adelization.** Let `J` be open with `det J ⊇ Ô^×` and let `η` have open
@@ -308,14 +316,14 @@ theorem IsAdelicLift.cusp_level1_iff
 
 /-- **Cusp forms for `Γ₁(N)`**: a modular form for `Γ₁(N)` is a cusp form exactly when its
 adelization has zero constant term. -/
-theorem constantTerm_adelize_eq_zero_iff_isCuspForm
+theorem constantTerm_adelize_eq_zero_iff_isCuspForm_Gamma1
     (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) :
     constantTerm (adelize (level1 ℚ (Ideal.span {(N : ℤ)})) 1 k f) = 0 ↔ f.IsCuspForm := by
   rw [(isAdelicLift_slashInvariantForm_Gamma1 f).cusp_level1_iff (ModularFormClass.holo f)
     fun _ hc ↦ ModularFormClass.bdd_at_cusps f hc, ModularForm.isCuspForm_iff]
 
 /-- The adelization of a cusp form of weight `k` for `Γ₁(N)` has zero constant term. -/
-theorem constantTerm_adelize_of_cuspForm_Gamma1 {F : Type*} [FunLike F ℍ ℂ]
+theorem constantTerm_adelize_eq_zero_of_cuspForm_Gamma1 {F : Type*} [FunLike F ℍ ℂ]
     [CuspFormClass F ((Gamma1 N).map (mapGL ℝ)) k] (f : F) :
     constantTerm (adelize (level1 ℚ (Ideal.span {(N : ℤ)})) 1 k f) = 0 :=
   ((isAdelicLift_slashInvariantForm_Gamma1 f).cusp_level1_iff (ModularFormClass.holo f)

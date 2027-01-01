@@ -9,20 +9,17 @@ public import Mathlib.MeasureTheory.Integral.IntervalAverage
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
-import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
 
 /-!
 # The mean of a periodic function along a horocycle
 
 Let `f` be a holomorphic function on the upper half-plane which has period `h > 0` and is bounded
 at `i∞`. Its mean over one period along any horizontal line is the constant term of its
-`q`-expansion, that is, its value at `i∞`. The function vanishes at `i∞` exactly when this value
-is zero.
+`q`-expansion, that is, its value at `i∞`.
 
 ## Main results
 
 * `TauCeti.UpperHalfPlane.intervalAverage_vadd_eq_valueAtInfty`: the mean over a period.
-* `TauCeti.UpperHalfPlane.isZeroAtImInfty_iff_valueAtInfty_eq_zero`: the vanishing criterion.
 -/
 
 public section
@@ -61,14 +58,5 @@ theorem intervalAverage_vadd_eq_valueAtInfty (hh : 0 < h) (hper : ∀ τ : ℍ, 
   refine congrArg _ (intervalIntegral.integral_congr fun t _ ↦ ?_)
   have ht : 0 < ((t : ℂ) + z.im * I).im := by simpa using z.im_pos
   simp only [g, pow_zero, div_one, one_mul, ofComplex_apply_of_im_pos ht]
-
-/-- A holomorphic function on the upper half-plane, of period `h > 0` and bounded at `i∞`, vanishes
-at `i∞` exactly when its value there is zero. -/
-theorem isZeroAtImInfty_iff_valueAtInfty_eq_zero (hh : 0 < h) (hper : ∀ τ : ℍ, f (h +ᵥ τ) = f τ)
-    (hf : MDiff f) (hb : IsBoundedAtImInfty f) : IsZeroAtImInfty f ↔ valueAtInfty f = 0 := by
-  refine ⟨IsZeroAtImInfty.valueAtInfty_eq_zero, fun h0 ↦ ?_⟩
-  have hper' := periodic_comp_ofComplex_iff.2 hper
-  have hlim := tendsto_valueAtInfty hh hper' (analyticAt_cuspFunction_zero hh hper' hf hb)
-  rwa [h0] at hlim
 
 end TauCeti.UpperHalfPlane

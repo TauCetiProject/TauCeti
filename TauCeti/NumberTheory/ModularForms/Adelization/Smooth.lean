@@ -40,7 +40,8 @@ of `g ↦ (f |ᵤ g)(i)` on `GL₂⁺(ℝ)`.
 
 * `TauCeti.AdelicGL2.IsAdelicLift.comp_glEquiv_symm_mem_smoothFunctions`: an adelic lift of a smooth
   function is smooth of finite level.
-* `TauCeti.AdelicGL2.IsAdelicLift.continuous`: an adelic lift of a smooth function is continuous.
+* `TauCeti.AdelicGL2.IsAdelicLift.continuous`: an adelic lift of a continuous function is
+  continuous.
 * `TauCeti.AdelicGL2.IsAdelicLift.isSmoothOnUpperHalfPlane`: conversely, a function with a smooth
   adelic lift is smooth.
 * `TauCeti.AdelicGL2.IsAdelicLift.mem_leftInvariant`: it is left `GL₂(ℚ)`-invariant.
@@ -89,12 +90,14 @@ theorem IsAdelicLift.apply_glEquiv_symm (h : IsAdelicLift J η k f φ) (γ : GL 
     rw [MulEquiv.symm_apply_eq, glEquiv_ofRat_mul_ofReal_mul_ofFinite, mul_inv_cancel_left]
   rw [hx, h.apply_mul γ hg]
 
-/-- **An adelic lift of a smooth function is smooth in the real variable.** -/
+/-- **An adelic lift of a `Cⁿ` function is `Cⁿ` in the real variable.** The cases `n = ∞` and
+`n = 0` are smoothness and continuity. -/
 theorem IsAdelicLift.contMDiff_glEquiv_symm (h : IsAdelicLift J η k f φ)
     (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
-    (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) (hf : IsSmoothOnUpperHalfPlane f)
+    (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) {n : WithTop ℕ∞}
+    (hf : ∀ z : ℍ, ContDiffAt ℝ n (f ∘ UpperHalfPlane.ofComplex) z)
     (t : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
-    ContMDiff 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) 𝓘(ℝ, ℂ) ∞
+    ContMDiff 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) 𝓘(ℝ, ℂ) n
       fun g : GL (Fin 2) ℝ ↦ φ (glEquiv.symm (g, t)) := by
   intro g₀
   obtain ⟨γ, g, u, hg, hx⟩ :=
@@ -103,13 +106,13 @@ theorem IsAdelicLift.contMDiff_glEquiv_symm (h : IsAdelicLift J η k f φ)
   rw [glEquiv_ofRat_mul_ofReal_mul_ofFinite, MulEquiv.apply_symm_apply, Prod.mk.injEq] at hx'
   obtain ⟨rfl, rfl⟩ := hx'
   set M : GL (Fin 2) ℝ := GeneralLinearGroup.map (algebraMap ℚ ℝ) γ
-  have h₁ : ContMDiffAt 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) 𝓘(ℝ, ℂ) ∞
+  have h₁ : ContMDiffAt 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) 𝓘(ℝ, ℂ) n
       (fun x : GL (Fin 2) ℝ ↦ unitarySlash k x f UpperHalfPlane.I) (M⁻¹ * (M * g)) := by
     rw [inv_mul_cancel_left]
-    exact contMDiffAt_unitarySlash_apply_I k (hf.contDiffAt ⊤ _) hg
-  have h₂ : ContMDiffAt 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) ∞
+    exact contMDiffAt_unitarySlash_apply_I k (hf _) hg
+  have h₂ : ContMDiffAt 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) n
       (fun x : GL (Fin 2) ℝ ↦ M⁻¹ * x) (M * g) := contMDiffAt_mul_left
-  have h₃ : ContMDiffAt 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) 𝓘(ℝ, ℂ) ∞
+  have h₃ : ContMDiffAt 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) 𝓘(ℝ, ℂ) n
       (fun x : GL (Fin 2) ℝ ↦ (η u : ℂ) * unitarySlash k (M⁻¹ * x) f UpperHalfPlane.I) (M * g) :=
     contMDiffAt_const.mul (ContMDiffAt.comp (M * g) h₁ h₂)
   refine h₃.congr_of_eventuallyEq ?_
@@ -120,6 +123,25 @@ theorem IsAdelicLift.contMDiff_glEquiv_symm (h : IsAdelicLift J η k f φ)
   filter_upwards [hpos] with x hx
   exact h.apply_glEquiv_symm γ ((mem_glpos _).mp hx) u
 
+/-- The subgroup `ker η` of `GL₂(𝔸_f)` fixes an adelic lift on the right. -/
+private theorem IsAdelicLift.apply_glEquiv_symm_mul (h : IsAdelicLift J η k f φ)
+    {v : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hv : v ∈ η.ker.map J.subtype) (x : GL (Fin 2) ℝ)
+    (t : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
+    φ (glEquiv.symm (x, t * v)) = φ (glEquiv.symm (x, t)) := by
+  obtain ⟨u, hu, hv⟩ := Subgroup.mem_map.mp hv
+  have hxu : glEquiv.symm (x, t * v) = glEquiv.symm (x, t) * ofFinite u := by
+    rw [MulEquiv.symm_apply_eq, map_mul, MulEquiv.apply_symm_apply, glEquiv_ofFinite,
+      Prod.mk_mul_mk, mul_one, ← hv, Subgroup.subtype_apply]
+  rw [hxu, h.mul_ofFinite, MonoidHom.mem_ker.mp hu, Units.val_one, one_mul]
+
+/-- If `J` is open in `GL₂(𝔸_f)` and the kernel of the character `η` of `J` is open in `J`, then the
+kernel of `η` is an open subgroup of `GL₂(𝔸_f)`. -/
+theorem isOpen_map_subtype_ker
+    (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) (hη : IsOpen (η.ker : Set J)) :
+    IsOpen (η.ker.map J.subtype : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) := by
+  rw [Subgroup.coe_map]
+  exact hJ.isOpenMap_subtypeVal _ hη
+
 /-- **An adelic lift of a smooth function is smooth of finite level**, if `J` is open, `det J`
 contains the everywhere-integral units and the kernel of `η` is open. The kernel of `η` fixes the
 lift on the right. -/
@@ -127,30 +149,33 @@ theorem IsAdelicLift.comp_glEquiv_symm_mem_smoothFunctions (h : IsAdelicLift J �
     (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) (hη : IsOpen (η.ker : Set J))
     (hf : IsSmoothOnUpperHalfPlane f) :
-    (fun p ↦ φ (glEquiv.symm p)) ∈ smoothFunctions := by
-  have hη' : IsOpen
-      (η.ker.map J.subtype : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) := by
-    rw [Subgroup.coe_map]
-    exact hJ.isOpenMap_subtypeVal _ hη
-  refine adelicSmoothFunctions.mem_iff.mpr ⟨⟨η.ker.map J.subtype, hη'⟩,
+    (fun p ↦ φ (glEquiv.symm p)) ∈ smoothFunctions :=
+  adelicSmoothFunctions.mem_iff.mpr ⟨⟨η.ker.map J.subtype, isOpen_map_subtype_ker hJ hη⟩,
     adelicSmoothFunctions.mem_level_iff.mpr
-      ⟨fun t ↦ h.contMDiff_glEquiv_symm hJ hdet hf t, fun x v hv ↦ ?_⟩⟩
-  obtain ⟨u, hu, hv⟩ := Subgroup.mem_map.mp hv
-  refine mem_rightTranslationStabilizer.mpr fun t ↦ ?_
-  have hxu : glEquiv.symm (x, t * v) = glEquiv.symm (x, t) * ofFinite u := by
-    rw [MulEquiv.symm_apply_eq, map_mul, MulEquiv.apply_symm_apply, glEquiv_ofFinite,
-      Prod.mk_mul_mk, mul_one, ← hv, Subgroup.subtype_apply]
-  rw [hxu, h.mul_ofFinite, MonoidHom.mem_ker.mp hu, Units.val_one, one_mul]
+      ⟨fun t ↦ h.contMDiff_glEquiv_symm hJ hdet (hf.contDiffAt ⊤) t, fun x _ hv ↦
+        mem_rightTranslationStabilizer.mpr fun t ↦ h.apply_glEquiv_symm_mul hv x t⟩⟩
 
-/-- An adelic lift of a smooth function is continuous on `GL₂(𝔸)`, if `J` is open, `det J` contains
-the everywhere-integral units and the kernel of `η` is open. -/
+/-- An adelic lift of a continuous function is continuous on `GL₂(𝔸)`, if `J` is open, `det J`
+contains the everywhere-integral units and the kernel of `η` is open. -/
 theorem IsAdelicLift.continuous (h : IsAdelicLift J η k f φ)
     (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) (hη : IsOpen (η.ker : Set J))
-    (hf : IsSmoothOnUpperHalfPlane f) : Continuous φ := by
-  simpa only [Function.comp_def, MulEquiv.symm_apply_apply] using
-    (adelicSmoothFunctions.continuous
-      ⟨_, h.comp_glEquiv_symm_mem_smoothFunctions hJ hdet hη hf⟩).comp continuous_glEquiv
+    (hf : Continuous f) : Continuous φ := by
+  have hf₀ (z : ℍ) : ContDiffAt ℝ 0 (f ∘ UpperHalfPlane.ofComplex) z :=
+    contDiffAt_zero.mpr ⟨_, UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds z.im_pos,
+      hf.comp_continuousOn fun _ hw ↦
+        (UpperHalfPlane.contMDiffAt_ofComplex (n := 0) hw).continuousAt.continuousWithinAt⟩
+  suffices H : Continuous fun p ↦ φ (glEquiv.symm p) by
+    simpa only [Function.comp_def, MulEquiv.symm_apply_apply] using H.comp continuous_glEquiv
+  -- The lift is continuous in the real variable and locally constant in the finite one.
+  have hloc : IsLocallyConstant fun t ↦ fun x ↦ φ (glEquiv.symm (x, t)) :=
+    isLocallyConstant_of_le_rightTranslationStabilizer (isOpen_map_subtype_ker hJ hη) fun _ hv ↦
+      mem_rightTranslationStabilizer.mpr fun t ↦ funext fun x ↦ h.apply_glEquiv_symm_mul hv x t
+  refine continuous_iff_continuousAt.mpr fun p ↦ ?_
+  refine ((h.contMDiff_glEquiv_symm hJ hdet hf₀ p.2).continuous.comp
+    continuous_fst).continuousAt.congr ?_
+  filter_upwards [(continuous_snd.tendsto p).eventually (hloc.eventually_eq p.2)] with q hq
+  exact congrFun hq.symm q.1
 
 /-- **A function with a smooth adelic lift is smooth**: if a smooth function of finite level is an
 adelic lift of `f`, then `f` is smooth on the upper half-plane. -/

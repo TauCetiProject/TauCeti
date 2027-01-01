@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Measure
 public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
@@ -48,8 +49,9 @@ there. The Hilbert modular analogue is `TauCeti.HilbertModularForm.unitarySlash`
 * `TauCeti.im_rpow_mul_norm_unitarySlash`: `y^{k/2} |f|` is equivariant under the unitary slash.
 * `TauCeti.norm_unitarySlash_apply_I`: the absolute value at `i` of the slash by `g` is
   `y^{k/2} |f(z)|`, for `z = g • i`.
-* `TauCeti.continuous_unitarySlash`, `TauCeti.mdifferentiable_unitarySlash`: the unitary slash
-  preserves continuity and holomorphy.
+* `TauCeti.continuous_unitarySlash`, `TauCeti.measurable_unitarySlash`,
+  `TauCeti.mdifferentiable_unitarySlash`: the unitary slash preserves continuity, Borel
+  measurability and holomorphy.
 -/
 
 public noncomputable section
@@ -227,6 +229,15 @@ theorem continuous_unitarySlash (k : ℤ) (g : GL (Fin 2) ℝ) {f : ℍ → ℂ}
   rw [unitarySlash_def, h]
   exact ((((σ g).continuous.comp (hf.comp (continuous_const_smul g))).mul continuous_const).mul
     (mdifferentiable_denom_zpow g (-k)).continuous).const_smul _
+
+/-- The unitary slash of a Borel measurable function is Borel measurable. -/
+theorem measurable_unitarySlash (k : ℤ) (g : GL (Fin 2) ℝ) {f : ℍ → ℂ} (hf : Measurable f) :
+    Measurable (unitarySlash k g f) := by
+  have h : f ∣[k] g = fun τ ↦ σ g (f (g • τ)) * |g.det.val| ^ (k - 1) * denom g τ ^ (-k) :=
+    funext fun τ ↦ ModularForm.slash_apply ..
+  rw [unitarySlash_def, h]
+  exact ((((σ g).continuous.measurable.comp (hf.comp (continuous_const_smul g).measurable)).mul
+    measurable_const).mul (mdifferentiable_denom_zpow g (-k)).continuous.measurable).const_smul _
 
 /-- The unitary slash of a holomorphic function is holomorphic. -/
 theorem mdifferentiable_unitarySlash (k : ℤ) (g : GL (Fin 2) ℝ) {f : ℍ → ℂ} (hf : MDiff f) :

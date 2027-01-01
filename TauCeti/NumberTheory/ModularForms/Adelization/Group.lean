@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Components
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Rat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Discrete
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
@@ -34,6 +35,7 @@ element of `GL₂(ℚ)^+` whose finite part lies in `J`.
 
 * `TauCeti.AdelicGL2.continuous_glEquiv`, `TauCeti.AdelicGL2.continuous_glEquiv_symm`: the
   isomorphism `glEquiv` is a homeomorphism.
+* `TauCeti.AdelicGL2.discreteTopology_range_ofRat`: `GL₂(ℚ)` is discrete in `GL₂(𝔸)`.
 * `TauCeti.AdelicGL2.glEquiv_ofRat_mul_ofReal_mul_ofFinite`: the components of a product `γ g u`.
 * `TauCeti.AdelicGL2.exists_ofRat_mul_ofReal_mul_ofFinite_eq`: the decomposition.
 * `TauCeti.AdelicGL2.ofRat_mul_ofReal_mul_ofFinite_eq_iff`: when two products agree.
@@ -95,6 +97,11 @@ def ofRat : GL (Fin 2) ℚ →* GL (Fin 2) (AdeleRing ℤ ℚ) :=
 /-- `ofRat` is the entrywise image under `ℚ → 𝔸`. -/
 theorem ofRat_def : ofRat = GeneralLinearGroup.map (algebraMap ℚ (AdeleRing ℤ ℚ)) :=
   (rfl)
+
+/-- `GL₂(ℚ)` is discrete in `GL₂(𝔸)`. -/
+instance discreteTopology_range_ofRat : DiscreteTopology ofRat.range := by
+  rw [ofRat_def]
+  exact (algebraMap ℚ (AdeleRing ℤ ℚ)).discreteTopology_range_generalLinearGroup_map inferInstance
 
 /-- The embedding `GL₂(ℝ) → GL₂(𝔸)` with trivial finite part. -/
 def ofReal : GL (Fin 2) ℝ →* GL (Fin 2) (AdeleRing ℤ ℚ) :=

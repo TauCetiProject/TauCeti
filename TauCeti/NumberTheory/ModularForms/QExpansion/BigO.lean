@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Analytic.ConvergenceRadius
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 
 /-!
 # `q`-coefficient vanishing and cusp-function growth
@@ -25,6 +26,8 @@ coefficient vanishing through the norm map to level one.
   dictionary, for any function on `ℍ` whose cusp function is analytic at `0`.
 * `TauCeti.UpperHalfPlane.tendsto_valueAtInfty`: an `h`-periodic function with cusp
   function analytic at `0` tends to `valueAtInfty` along `atImInfty`.
+* `TauCeti.UpperHalfPlane.isZeroAtImInfty_iff_valueAtInfty_eq_zero`: a bounded holomorphic periodic
+  function vanishes at `i∞` exactly when its value there is zero.
 * The `TauCeti.ModularFormClass` corollaries of both, for a modular form on a
   subgroup with `h` in its strict period set.
 
@@ -40,7 +43,7 @@ machinery instead of the source's circle-integral bounds.
 
 open UpperHalfPlane Filter
 
-open scoped Topology
+open scoped Manifold Topology
 
 namespace TauCeti.UpperHalfPlane
 
@@ -56,6 +59,16 @@ public lemma tendsto_valueAtInfty (hh : 0 < h) (hper : Function.Periodic (f ∘ 
   rw [← cuspFunction_apply_zero hh hfanalytic hper]
   exact (hfanalytic.continuousAt.tendsto.comp (qParam_tendsto_atImInfty hh)).congr fun τ ↦
     eq_cuspFunction τ hh.ne' hper
+
+/-- A holomorphic function on the upper half-plane, of period `h > 0` and bounded at `i∞`, vanishes
+at `i∞` exactly when its value there is zero. -/
+public theorem isZeroAtImInfty_iff_valueAtInfty_eq_zero (hh : 0 < h)
+    (hper : ∀ τ : ℍ, f (h +ᵥ τ) = f τ) (hf : MDiff f) (hb : IsBoundedAtImInfty f) :
+    IsZeroAtImInfty f ↔ valueAtInfty f = 0 := by
+  refine ⟨IsZeroAtImInfty.valueAtInfty_eq_zero, fun h0 ↦ ?_⟩
+  have hper' := periodic_comp_ofComplex_iff.2 hper
+  have hlim := tendsto_valueAtInfty hh hper' (analyticAt_cuspFunction_zero hh hper' hf hb)
+  rwa [h0] at hlim
 
 /-- The cusp function of `f` is `O(‖q‖^N)` near `0` if and only if the first `N`
 `q`-coefficients of `f` vanish, provided the cusp function is analytic at `0`. -/

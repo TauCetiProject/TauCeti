@@ -31,8 +31,8 @@ private theorem isOpen_ker_one (J : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ �
     IsOpen ((1 : J →* ℂˣ).ker : Set J) := by
   simp [MonoidHom.ker_one]
 
-/-- The constant term of an adelic lift of `E_k` is `y^{k/2}` at the real matrix taking `i` to
-`τ = x + iy`. -/
+/-- For even `k`, the constant term of an adelic lift of `E_k`, of level `GL₂(Ô)`, is `y^{k/2}` at
+the real matrix taking `i` to `τ = x + iy`. -/
 theorem constantTerm_E {k : ℕ} (hk : 3 ≤ k) (hk2 : Even k)
     {φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ}
     (h : IsAdelicLift (integralGL ℚ (Fin 2) (R := ℤ)).range 1 k (ModularForm.E hk) φ) (τ : ℍ) :
@@ -40,10 +40,11 @@ theorem constantTerm_E {k : ℕ} (hk : 3 ≤ k) (hk2 : Even k)
   have h1 : valueAtInfty (ModularForm.E hk) = 1 :=
     (EisensteinSeries.tendsto_E_atImInfty hk hk2).limUnder_eq
   rw [h.constantTerm_ofReal_toSL2R (isOpenEmbedding_integralGL ℚ (Fin 2)).isOpen_range
-    (map_det_range_integralGL ℚ (Fin 2)).ge (isOpen_ker_one _) (ModularForm.E hk).holo'
+    (isOpen_ker_one _) (ModularForm.E hk).holo'
     (ModularFormClass.bdd_at_infty _), h1, mul_one, zpow_natCast]
 
-/-- An adelic lift of `E_k` is not cuspidal: its constant term is not zero. -/
+/-- For even `k`, an adelic lift of `E_k`, of level `GL₂(Ô)`, is not cuspidal: its constant term is
+not zero. -/
 theorem constantTerm_E_ne_zero {k : ℕ} (hk : 3 ≤ k) (hk2 : Even k)
     {φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ}
     (h : IsAdelicLift (integralGL ℚ (Fin 2) (R := ℤ)).range 1 k (ModularForm.E hk) φ) :
@@ -52,7 +53,7 @@ theorem constantTerm_E_ne_zero {k : ℕ} (hk : 3 ≤ k) (hk2 : Even k)
   rw [h0, Pi.zero_apply, I_im, Real.sqrt_one, Complex.ofReal_one, one_pow] at H
   exact zero_ne_one H
 
-/-- An adelic lift of `Δ` is cuspidal: its constant term is zero. -/
+/-- An adelic lift of `Δ`, of level `GL₂(Ô)`, is cuspidal: its constant term is zero. -/
 theorem constantTerm_discriminant {φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ}
     (h : IsAdelicLift (integralGL ℚ (Fin 2) (R := ℤ)).range 1 12 CuspForm.discriminant φ) :
     constantTerm φ = 0 :=
