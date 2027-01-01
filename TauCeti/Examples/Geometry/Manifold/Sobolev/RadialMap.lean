@@ -1,0 +1,148 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Analysis.Normed.Module.Normalize
+public import TauCeti.Geometry.Manifold.Sobolev.Colocal.Energy.Homogeneous
+import TauCeti.Analysis.Normed.Module.Normalize.Measurable
+import TauCeti.Analysis.Sobolev.Local.FirstOrder.Examples
+import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
+import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
+import TauCeti.Geometry.Manifold.Measure.Atlas
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension.Basic
+
+/-!
+# The radial map to the sphere
+
+Let `E` be a Euclidean space of dimension `n + 1 ≥ 2`. The *radial map* `E → Sⁿ` sends `x ≠ 0` to
+`x / ‖x‖` and `0` to an arbitrary point `v₀` of the unit sphere (`TauCeti.sphereDirection`). For
+`p < n + 1` it is in the local homogeneous energy class, for the norms induced by `E`
+(`TauCeti.Examples.memHomogeneousW1pLocM_sphereDirection`), and it does not agree almost everywhere
+with any continuous map (`TauCeti.Examples.not_exists_continuous_ae_eq_sphereDirection`). So the
+intrinsic energy classes contain maps that are not in the class `W^{1,p}_loc(M, N)` of continuous
+Sobolev maps, even up to null sets.
+-/
+
+public section
+
+open MeasureTheory Set TopologicalSpace Filter Metric Module
+open scoped ContDiff ENNReal InnerProductSpace Manifold Topology
+
+namespace TauCeti.Examples
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- The classical derivative of `x ↦ x / ‖x‖` away from the origin. -/
+private noncomputable def radialDeriv (x : E) : E →L[ℝ] E :=
+  ‖x‖ ^ (-1 : ℝ) • ContinuousLinearMap.id ℝ E +
+    ((-1 * ‖x‖ ^ (-1 - 2 : ℝ)) • innerSL ℝ x).smulRight x
+
+variable [FiniteDimensional ℝ E] {n : ℕ} [Fact (finrank ℝ E = n + 1)]
+
+omit [Fact (finrank ℝ E = n + 1)] in
+/-- The radial map, read in `E`, is weakly differentiable in dimension at least two. -/
+private theorem hasWeakFDerivOn_coe_sphereDirection (hE : 1 < finrank ℝ E)
+    (v₀ : sphere (0 : E) 1) :
+    HasWeakFDerivOn volume (⊤ : Opens E) (fun x ↦ (sphereDirection v₀ x : E)) radialDeriv := by
+  have : Nontrivial E := nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  refine (hasWeakFDerivOn_norm_inv_smul hE ⊤).congr_ae ?_
+  have hne : ∀ᵐ x : E, x ≠ 0 := by simp [ae_iff]
+  filter_upwards [ae_restrict_of_ae hne] with x hx
+  rw [coe_sphereDirection_of_ne_zero v₀ hx, NormedSpace.normalize]
+
+/-- The radial map is colocally weakly differentiable in dimension at least two. -/
+theorem isColocallyWeaklyDifferentiable_sphereDirection (hn : n ≠ 0) (v₀ : sphere (0 : E) 1) :
+    IsColocallyWeaklyDifferentiable 𝓘(ℝ, E) (𝓡 n) (sphereDirection v₀) := by
+  refine isColocallyWeaklyDifferentiable_iff.2
+    ⟨isChartAEMeasurableMap_modelWithCornersSelf_iff.2 (measurable_sphereDirection v₀).aemeasurable,
+      fun φ hφ _ ↦ ?_⟩
+  -- Extend `φ` to a compactly supported `C¹` function `G` on `E`.
+  obtain ⟨G, hGφ, hGc, -⟩ := (SmoothEmbedding.ofIsSmoothEmbedding _
+    (isSmoothEmbedding_coe_sphere (k := ((1 : ℕ∞) : ℕ∞ω)))
+    ).exists_contMDiffMap_extension_hasCompactSupport ⟨φ, hφ⟩ isCompact_univ isOpen_univ
+      (subset_univ _)
+  have hG : ContDiff ℝ 1 G := G.contMDiff.contDiff
+  replace hGφ (y : sphere (0 : E) 1) : G y = φ y := by simpa using hGφ (mem_univ y)
+  obtain ⟨C, hC⟩ := hG.lipschitzWith_of_hasCompactSupport hGc one_ne_zero
+  have hE : 1 < finrank ℝ E := by
+    rw [Fact.out (p := finrank ℝ E = n + 1)]
+    omega
+  have h := (hasWeakFDerivOn_coe_sphereDirection hE v₀).contDiff_comp_of_lipschitzWith hG hC
+  simp only [hGφ] at h
+  exact memW1pLocM_modelWithCornersSelf_iff.2 h.memW1pLoc_one
+
+omit [Fact (finrank ℝ E = n + 1)] in
+/-- The derivative of `x ↦ x / ‖x‖` is locally `Lᵖ` for `p < dim E`. -/
+private theorem memLpLoc_radialDeriv (hE : 1 < finrank ℝ E) {p : ℝ≥0∞} (hp : p < finrank ℝ E) :
+    MemLpLoc p univ (radialDeriv : E → E →L[ℝ] E) :=
+  ((memW1pLoc_norm_inv_smul_iff (μ := volume) (Ω := ⊤) hE (Opens.mem_top 0)).2 hp
+    ).memLpLoc_of_hasWeakFDerivOn (hasWeakFDerivOn_norm_inv_smul hE ⊤)
+
+/-- **The radial map has locally finite energy.** In dimension `n + 1 ≥ 2` and for `p < n + 1`, the
+radial map `E → Sⁿ` is in the local homogeneous energy class, for the norm of `E` on the source and
+the norm that `E` induces on the tangent spaces of the sphere. -/
+theorem memHomogeneousW1pLocM_sphereDirection (hn : n ≠ 0) {p : ℝ≥0∞} (hp : p < n + 1)
+    (v₀ : sphere (0 : E) 1) :
+    MemHomogeneousW1pLocM 𝓘(ℝ, E) (𝓡 n) p (fun _ ↦ normSeminorm ℝ E)
+      (fun y ↦ (normSeminorm ℝ E).comp
+        (mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) y).toLinearMap)
+      (sphereDirection v₀) := by
+  have hfin : finrank ℝ E = n + 1 := Fact.out
+  have hE : 1 < finrank ℝ E := by omega
+  obtain ⟨Du, hDu⟩ :=
+    (isColocallyWeaklyDifferentiable_sphereDirection hn v₀).exists_hasColocalWeakMFDeriv
+  refine memHomogeneousW1pLocM_iff.2 ⟨Du, hDu, ?_⟩
+  -- The differential of the inclusion of the sphere takes `Du` to the derivative of `x / ‖x‖`.
+  have hae := (hDu.contMDiff_comp_of_isProperMap (contMDiff_coe_sphere (m := 1))
+    isClosed_sphere.isClosedEmbedding_subtypeVal.isProperMap).ae_eq
+      (hasWeakMFDerivFun_modelWithCornersSelf_iff.2
+        (hasWeakFDerivOn_coe_sphereDirection hE v₀)).hasColocalWeakMFDeriv
+  rw [Manifold.ae_modelWithCornersSelf volume] at hae
+  have hnorm : ∀ᵐ x : E, ‖radialDeriv x‖ = mfderivNorm (I := 𝓘(ℝ, E)) (J := 𝓡 n)
+      (fun _ ↦ normSeminorm ℝ E) (fun y ↦ (normSeminorm ℝ E).comp
+        (mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) y).toLinearMap)
+        (sphereDirection v₀) Du x := by
+    filter_upwards [hae] with x hx
+    refine Eq.trans ?_ (mfderivNorm_comp_of_forall_eq (K := 𝓘(ℝ, E))
+      (ν'' := fun _ : E ↦ normSeminorm ℝ E) (g := ((↑) : sphere (0 : E) 1 → E)) (Df := Du)
+      (L := fun x ↦ mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) (sphereDirection v₀ x))
+      fun _ ↦ rfl)
+    -- `TangentSpace 𝓘(ℝ, E) y` is `E` and `fromTangentSpace` is the identity, by definition. The
+    -- two sides are maps into `E` and into a tangent space, so the equalities are composed as
+    -- terms; `rw` does not see through `TangentSpace`.
+    refine Eq.trans ?_ (mfderivNorm_modelSpace _ _ x).symm
+    exact congrArg norm (ContinuousLinearMap.ext fun w ↦ ((congrArg (fun L ↦ L w) hx).trans
+      (NormedSpace.fromTangentSpace_symm_apply _ _)).symm)
+  have hd : MemLpLoc p univ (radialDeriv : E → E →L[ℝ] E) :=
+    memLpLoc_radialDeriv hE (by rw [hfin]; exact_mod_cast hp)
+  exact memLpLocM_modelWithCornersSelf_iff.2 ((hd.of_le
+    (hd.aestronglyMeasurable_restrict isOpen_univ.isLocallyClosed).norm
+    (.of_forall fun x ↦ (norm_norm _).le)).congr_ae (ae_restrict_of_ae hnorm))
+
+/-- **The radial map has no continuous representative.** -/
+theorem not_exists_continuous_ae_eq_sphereDirection (v₀ : sphere (0 : E) 1) :
+    ¬ ∃ g : E → sphere (0 : E) 1, Continuous g ∧ g =ᵐ[volume] sphereDirection v₀ := by
+  rintro ⟨g, hg, hgr⟩
+  have : Nontrivial E := ⟨v₀, 0, ne_zero_of_mem_unit_sphere v₀⟩
+  have heq : EqOn g (sphereDirection v₀) {0}ᶜ :=
+    Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae hgr) isOpen_compl_singleton hg.continuousOn
+      fun x hx ↦ (continuousAt_sphereDirection v₀ hx).continuousWithinAt
+  -- The limits at the origin along the rays through `v₀` and `-v₀` are `v₀` and `-v₀`.
+  have hray (w : sphere (0 : E) 1) : g 0 = w := by
+    have hlim : Tendsto (fun t : ℝ ↦ g (t • (w : E))) (𝓝[>] 0) (𝓝 (g 0)) := by
+      have : Continuous fun t : ℝ ↦ g (t • (w : E)) := by fun_prop
+      simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
+    refine tendsto_nhds_unique hlim (tendsto_const_nhds.congr' ?_)
+    filter_upwards [self_mem_nhdsWithin] with t ht
+    rw [heq (smul_ne_zero (ne_of_gt ht) (ne_zero_of_mem_unit_sphere w)),
+      sphereDirection_smul_of_pos v₀ ht w]
+  exact ne_neg_of_mem_unit_sphere ℝ v₀ ((hray v₀).symm.trans (hray (-v₀)))
+
+end TauCeti.Examples

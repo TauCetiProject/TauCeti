@@ -5,17 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExtensionByZero
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.OverMap.Adjunction
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Exact
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Restriction
 public import TauCeti.Algebra.Homology.DerivedCategory.Adjunction
 
 import TauCeti.CategoryTheory.ObjectProperty.Shift
 import TauCeti.CategoryTheory.Triangulated.Orthogonal.Adjunction
 
 /-!
-# Derived extension by zero along a monomorphism of site objects
+# Derived extension by zero along maps of site objects
+
+For any map of site objects, `CategoryTheory.Sheaf.overMapLeftAdjunction` induces a
+derived adjunction under the sheafification and smallness assumptions in the example below.
 
 Let `i : X ⟶ Y` be a monomorphism in a site with pullbacks. Suppose that the two
 slice sites admit sheafification of abelian groups with the locally bijective
@@ -38,6 +39,8 @@ as a pushforward. It preserves colimits as a left adjoint.
 
 ## References
 
+* P. Scholze, *Étale cohomology of diamonds*, Definition/Proposition 19.1 and the discussion
+  immediately following it, p. 107.
 * P. Scholze, *Étale cohomology of diamonds*, Remark 19.3, p. 108, and proof of
   Theorem 19.5(ii), p. 112.
 -/
@@ -49,6 +52,24 @@ open CategoryTheory Limits Pretriangulated SheafOfModules
 namespace CategoryTheory.Adjunction
 
 universe u v u₁ v₁ w₁ w₂
+
+section General
+
+variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
+  (R : Sheaf J RingCat.{u}) {X Y : C} (i : X ⟶ Y)
+  [∀ Z : Over Y, Small.{v} (Z ⟶ Over.mk i)]
+  [HasSheafify (J.over X) AddCommGrpCat.{v}]
+  [(J.over X).WEqualsLocallyBijective AddCommGrpCat.{v}]
+  [HasSheafify (J.over Y) AddCommGrpCat.{v}]
+  [(J.over Y).WEqualsLocallyBijective AddCommGrpCat.{v}]
+  [HasDerivedCategory.{w₁} (SheafOfModules.{v} (R.over X))]
+  [HasDerivedCategory.{w₂} (SheafOfModules.{v} (R.over Y))]
+
+noncomputable example :
+    (Sheaf.overMapLeftAdjoint.{v} R i).mapDerivedCategory ⊣ (overMap R i).mapDerivedCategory :=
+  (R.overMapLeftAdjunction i).mapDerivedCategory
+
+end General
 
 variable {C : Type u₁} [Category.{v₁} C] [HasPullbacks C] {J : GrothendieckTopology C}
   {R : Sheaf J RingCat.{u}} {X Y : C} {i : X ⟶ Y} [Mono i]

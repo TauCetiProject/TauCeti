@@ -42,7 +42,7 @@ section over every algebra that is finite over the base.
 
 public section
 
-open IsLocalRing TensorProduct
+open IsLocalRing
 
 namespace TauCeti.HenselianLocalRing
 
@@ -120,11 +120,10 @@ theorem TauCeti.IsStrictlyHenselianLocalRing.nonempty_algHom_of_smooth_of_faithf
       ∃ f : C →+* T, f.comp (algebraMap B C) = φ := by
     let := φ.toAlgebra
     have := IsStrictlyHenselianLocalRing.isSepClosed_residueField (S := T)
-    have : Nontrivial (ResidueField T ⊗[B] C) := Module.FaithfullyFlat.rTensor_nontrivial B C _
-    obtain ⟨y, -⟩ := Algebra.Smooth.exists_algHom_apply_ne_zero (k := ResidueField T)
-      (ResidueField T) (one_ne_zero (α := ResidueField T ⊗[B] C))
-    obtain ⟨f, -⟩ := HenselianLocalRing.comp_surjective_of_smooth_of_algebra (S := T)
-      ((y.restrictScalars B).comp Algebra.TensorProduct.includeRight)
+    obtain ⟨y, -⟩ := AlgHom.surjective_comp_right_of_smooth (Algebra.ofId B C)
+      (RingHom.faithfullyFlat_algebraMap_iff.2 inferInstance)
+      (RingHom.smooth_algebraMap.2 inferInstance) (Algebra.ofId B (ResidueField T))
+    obtain ⟨f, -⟩ := HenselianLocalRing.comp_surjective_of_smooth_of_algebra (S := T) y
     exact ⟨f, f.comp_algebraMap.trans φ.algebraMap_toAlgebra⟩
   choose f hf using fun i ↦ key (S ⧸ J i)
     ((Pi.evalRingHom _ i).comp (e.toRingHom.comp (algebraMap B S)))
