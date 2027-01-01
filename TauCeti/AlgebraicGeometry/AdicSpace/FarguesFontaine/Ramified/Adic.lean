@@ -148,7 +148,7 @@ private theorem isSheafy_ramifiedSpaYPreAdicSpace_restrict_window {r s : ℚ≥0
   have hj := isOpenEmbedding_ramifiedSpaYInclusion π ϖ
   refine ObjectProperty.prop_of_iso PreAdicSpace.isSheafy
     (PreAdicSpace.restrictRestrictIso (ramifiedSpaPreAdicSpace P hI) hj U).symm ?_
-  refine isSheafy_presentationLimitPreAdicSpace_restrict_of_isSheafyRing_ratLoc P _ le_top _
+  refine isSheafy_presentationLimitPreAdicSpace_restrict_of_isSheafyRing_completion P _ le_top _ _
     (P.isOpen_span_annulusNumerators hI.isOpen)
     (isSheafyRing_ratLoc_ramifiedSpaYWindow P hI hπ hR hr hrs) _ fun x ↦ ?_
   rw [rationalSubset_annulusNumerators_eq_image_ramifiedSpaYWindow hr]

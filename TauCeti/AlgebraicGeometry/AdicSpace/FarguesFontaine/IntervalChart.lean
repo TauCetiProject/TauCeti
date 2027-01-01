@@ -333,9 +333,8 @@ include hv hϖ hϖ' hρ₁ hρ₂ in
 /-- **`𝒪_𝒴` is a sheaf over every open contained in a window**: let `q = a / b` and `q' = a' / b'`
 in lowest terms, with radii `ρ₁ ^ a = v(ϖ) ^ b`, `ρ₂ ^ a' = v(ϖ) ^ b'` and `ρ₁ ≤ ρ₂`. Then the
 restriction of the pre-adic space `𝒴` along any open embedding whose image lies in the window
-`{q ≤ κ ≤ q'}` is sheafy. The window is an adic space
-(`isAdic_spaPreAdicSpace_restrict_windowNumerators`), and sheafiness passes to its open
-subspaces. -/
+`{q ≤ κ ≤ q'}` is sheafy. The window is a rational subset of `Spa(𝕎 O, 𝕎 O)`
+(`rationalSubset_windowNumerators`) whose coordinate ring is the sheafy ring `B^I`. -/
 theorem isSheafy_spaYPreAdicSpace_restrict {U : TopCat.{u}}
     {f : U ⟶ (spaYPreAdicSpace P hI).toTopCat} (hf : IsOpenEmbedding f)
     (h₁ : ρ₁ ^ q.num = v (algebraMap O K ϖ) ^ q.den)
@@ -351,30 +350,28 @@ theorem isSheafy_spaYPreAdicSpace_restrict {U : TopCat.{u}}
     (IntervalLocalization p hv hϖ hϖ' hρ₁ hρ₂) hq
   have hden := hasDenominatorPower_windowNumerators (q := q) (q' := q')
     (B := IntervalLocalization p hv hϖ hϖ' hρ₁ hρ₂) hI P
+  -- the image of `f`, as an open of `𝒴`, lies in the window
+  let W : Opens (spaYPreAdicSpace P hI) := ⟨Set.range f, hf.isOpenMap.isOpen_range⟩
+  refine PreAdicSpace.isSheafy_restrict_of_range_subset hf W.isOpenEmbedding
+    (Opens.set_range_inclusion' W).ge (ObjectProperty.prop_of_iso PreAdicSpace.isSheafy
+      (PreAdicSpace.restrictRestrictIso _ (isOpenEmbedding_spaYInclusion p ϖ) W).symm ?_)
+  -- the coordinate ring `𝕎 O⟨T/s⟩` of the window is the interval ring `B^I`, which is sheafy
   let _ := P.locUniformSpace (windowNumerators p ϖ q q') (windowDenominator p ϖ q q') _ hden
   have _ := P.isUniformAddGroup_locUniformSpace (windowNumerators p ϖ q q')
     (windowDenominator p ϖ q q') _ hden
   have _ := P.isTopologicalRing_locUniformSpace (windowNumerators p ϖ q q')
     (windowDenominator p ϖ q q') _ hden
-  have hj := isOpenEmbedding_spaComapLocHom P ⊤ le_top (windowNumerators p ϖ q q')
+  have _ := P.isHuberRing_completion_locTopology (windowNumerators p ϖ q q')
     (windowDenominator p ϖ q q') _ hden
-  have hW := (isAdic_spaPreAdicSpace_restrict_windowNumerators hv hϖ hϖ' hρ₁ hρ₂ hI P hden h₁ h₂
-    h₁₂).isSheafy
-  -- the window, as an open of `𝒴`, is the preimage of the image of `j`
-  let W : Opens (spaYPreAdicSpace P hI) :=
-    ⟨spaYInclusion p ϖ ⁻¹' Set.range (spaComapLocHom P ⊤ (windowNumerators p ϖ q q')
-      (windowDenominator p ϖ q q') _ hden), hj.isOpenMap.isOpen_range.preimage
-        (spaYInclusion p ϖ).hom.continuous_toFun⟩
-  refine PreAdicSpace.isSheafy_restrict_of_range_subset hf W.isOpenEmbedding ?_
-    (ObjectProperty.prop_of_iso PreAdicSpace.isSheafy
-      (PreAdicSpace.restrictRestrictIso _ (isOpenEmbedding_spaYInclusion p ϖ) W).symm
-      (PreAdicSpace.isSheafy_restrict_of_range_subset _ hj ?_ hW))
-  · rintro _ ⟨x, rfl⟩
-    rw [Opens.set_range_inclusion']
-    exact spaYInclusion_mem_range_spaComapLocHom P _ hden hq (hfW x)
-  · rw [Opens.set_range_inclusion']
-    rintro _ ⟨y, hy, rfl⟩
-    exact hy
+  refine isSheafy_presentationLimitPreAdicSpace_restrict_of_isSheafyRing_completion P _ le_top _
+    hden (isOpen_span_windowNumerators hI) ((isSheafyRing_iff_of_ringEquiv
+      (completionLocRingEquivIntervalRing hv hϖ hϖ' hρ₁ hρ₂ hI P hden h₁ h₂ h₁₂)
+      (continuous_completionLocRingEquivIntervalRing ..)
+      (continuous_completionLocRingEquivIntervalRing_symm ..)).2
+        (isStablySheafyRing_intervalRing p hv hϖ hϖ' hρ₁ hρ₂ h₁₂).isSheafyRing) _ ?_
+  rintro ⟨_, _, ⟨x, rfl⟩, rfl⟩
+  rw [rationalSubset_windowNumerators hq]
+  exact Set.mem_of_eq_of_mem (spaYInclusion_apply_val ϖ (f x)) ⟨(f x).property, hfW x⟩
 
 end Sheafy
 
