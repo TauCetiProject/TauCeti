@@ -181,11 +181,7 @@ theorem intervalIntegral_deriv_smul_eq_analyticRemainder_add_sum
   have hne : ∀ s : S, ∀ t ∈ uIcc a b, γ t ≠ (s : ℂ) := fun s t ht h_eq =>
     hoff t ht (h_eq ▸ Finset.mem_coe.mpr s.property)
   have hpol_cont : ∀ s : S, ContinuousOn (fun t => decomp.polarPart s (γ t)) (uIcc a b) :=
-    fun s => ContinuousOn.congr
-      (continuousOn_finsetSum Finset.univ fun k _ => continuousOn_const.div
-        ((hcont.sub continuousOn_const).pow (k.val + 1))
-        fun t ht => pow_ne_zero _ (sub_ne_zero.mpr (hne s t ht)))
-      fun t _ => decomp.polarPart_eq s (γ t)
+    fun s => (decomp.continuousOn_polarPart s).comp hcont (hne s)
   have hrem_int : IntervalIntegrable
       (fun t => deriv γ t • decomp.analyticRemainder (γ t)) volume a b :=
     hderiv.smul_continuousOn

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Laurent.Series
-import Mathlib.Analysis.Normed.Algebra.Spectrum
+import Mathlib.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Contour.Cauchy.Circle
 import TauCeti.Topology.MetricSpace.EBall
 
@@ -276,28 +276,16 @@ theorem circleLaurentCoeff_inv_sub_pow_of_lt_norm {a c : ℂ} {ρ : ℝ} (hρ : 
     circleLaurentCoeff (fun z ↦ ((a - z) ^ (k + 1))⁻¹) c ρ n =
       if 0 ≤ n then ((n.toNat + k).choose k : ℂ) * (a - c) ^ (-n - k - 1) else 0 := by
   have hd : a - c ≠ 0 := norm_pos_iff.1 (hρ.trans hρa)
-  have hsum : ∀ z ∈ eball c ‖a - c‖ₑ, HasSum
-      (fun n : ℕ ↦ (z - c) ^ n • (((n + k).choose k : ℂ) * (a - c) ^ (-(n : ℤ) - k - 1)))
-      ((a - z) ^ (k + 1))⁻¹ := by
-    intro z hz
-    have hz' : ‖(z - c) / (a - c)‖ < 1 := by
-      rw [← ofReal_norm, eball_ofReal, mem_ball_iff_norm] at hz
-      rwa [norm_div, div_lt_one (norm_pos_iff.2 hd)]
-    have h := (hasSum_choose_mul_geometric_of_norm_lt_one k hz').mul_left ((a - c) ^ (k + 1))⁻¹
-    have hval : ((a - c) ^ (k + 1))⁻¹ * (1 / (1 - (z - c) / (a - c)) ^ (k + 1)) =
-        ((a - z) ^ (k + 1))⁻¹ := by
-      rw [one_div, ← mul_inv, ← mul_pow, mul_sub, mul_one, mul_div_cancel₀ _ hd,
-        sub_sub_sub_cancel_right]
-    rw [hval] at h
-    refine h.congr_fun fun n ↦ ?_
-    have hexp : -(n : ℤ) - k - 1 = -((n + (k + 1) : ℕ) : ℤ) := by push_cast; ring
-    rw [hexp, zpow_neg, zpow_natCast, pow_add, mul_inv, div_pow, smul_eq_mul]
-    ring
   have hρa' : ENNReal.ofReal ρ < ‖a - c‖ₑ := by
     rwa [← ofReal_norm, ENNReal.ofReal_lt_ofReal_iff (norm_pos_iff.2 hd)]
-  rw [circleLaurentCoeff_eq_of_hasSum hsum hρ hρa' n]
+  have h :=
+    ((Complex.one_div_sub_pow_hasFPowerSeriesOnBall_zero k hd).comp_sub c).hasLaurentSeriesOnAnnulus
+  simp only [zero_add, sub_sub_sub_cancel_right, one_div] at h
+  rw [h.circleLaurentCoeff_eq hρ hρa' n]
   split_ifs with hn
-  · rw [Int.toNat_of_nonneg hn]
+  · have hexp : -n - k - 1 = -((n.toNat + k + 1 : ℕ) : ℤ) := by omega
+    rw [hexp, zpow_neg, zpow_natCast, FormalMultilinearSeries.coeff_ofScalars,
+      Nat.add_comm k n.toNat, mul_comm]
   · rfl
 
 /-- The Laurent coefficients of the simple pole `z ↦ (a - z)⁻¹` on a circle about `c` of radius
