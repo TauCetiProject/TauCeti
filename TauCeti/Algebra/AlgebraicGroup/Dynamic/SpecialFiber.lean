@@ -17,7 +17,6 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.LocalRing
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Parabolic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.FieldExtension
-import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
 # Dynamic subgroups that are parabolic on the special fibre
@@ -91,7 +90,8 @@ theorem isParabolicOver_parabolicDefiningHopfIdeal_iff_residueField
     have hker : RingHom.ker (algebraMap R k) = maximalIdeal R :=
       eq_maximalIdeal (IsPrime.to_maximal_ideal
         ((RingHom.injective_iff_ker_eq_bot _).not.mp hk))
-    have : IsLocalHom (algebraMap R k) := isLocalHom_of_maximalIdeal_le_ker _ hker.ge
+    have : IsLocalHom (algebraMap R k) :=
+      ((local_hom_tfae _).out 5 1).mp (by rwa [maximalIdeal_eq_bot])
     exact hκ k
 
 /-- **The generic fibre of `P(λ)` is parabolic if the special fibre is.** Let `R` be a local
