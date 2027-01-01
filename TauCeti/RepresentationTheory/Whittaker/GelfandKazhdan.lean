@@ -294,8 +294,8 @@ private theorem continuousOn_orbitInvariant (m : ℕ) :
   intro g hg
   have hloc : ∀ᶠ h in nhdsWithin g (rankSum ⁻¹' {m}),
       (orbitInvariant h).1 = (orbitInvariant g).1 := by
-    filter_upwards [nhdsWithin_le_nhds (LowerSemicontinuous.eventually_forall_eq_of_sum_eq
-      lowerSemicontinuous_orbitInvariant_fst g), self_mem_nhdsWithin] with h hloc hh
+    filter_upwards [nhdsWithin_le_nhds (LowerSemicontinuousAt.eventually_forall_eq_of_sum_eq
+      fun i ↦ lowerSemicontinuous_orbitInvariant_fst i g), self_mem_nhdsWithin] with h hloc hh
     exact funext (hloc (by rw [← rankSum_def, ← rankSum_def]; exact hh.trans hg.symm))
   refine continuousWithinAt_prod_iff.2 ⟨?_, continuousWithinAt_pi.2 fun j ↦ ?_⟩
   · exact continuousWithinAt_const.congr_of_eventuallyEq hloc rfl

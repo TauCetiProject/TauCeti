@@ -46,13 +46,14 @@ have the same rank, for every monic irreducible factor `p` of it and every `i �
 theorem isConj_iff_charpoly_eq_and_rank_eq {A B : Matrix n n K} :
     IsConj A B ↔ A.charpoly = B.charpoly ∧ ∀ p : MonicIrreducible K, p.val ∣ A.charpoly →
       ∀ i ≤ Fintype.card n, (aeval A p.val ^ i).rank = (aeval B p.val ^ i).rank := by
+  have hlin (M : Matrix n n K) : toLinAlgEquiv' M = M.mulVecLin :=
+    LinearMap.ext fun v ↦ by rw [toLinAlgEquiv'_apply, mulVecLin_apply]
   -- the ranks determine the dimensions of the kernels
   have hker (M : Matrix n n K) (p : K[X]) (i : ℕ) :
       (aeval M p ^ i).rank + finrank K (LinearMap.ker (aeval M.mulVecLin p ^ i)) =
         Fintype.card n := by
-    have : aeval M.mulVecLin p ^ i = (aeval M p ^ i).mulVecLin :=
-      ((congrArg (· ^ i) (aeval_algHom_apply (toLinAlgEquiv' (R := K) (n := n)) M p)).trans
-        (map_pow toLinAlgEquiv' _ i).symm :)
+    have : aeval M.mulVecLin p ^ i = (aeval M p ^ i).mulVecLin := by
+      rw [mulVecLin_pow, ← hlin, ← hlin, aeval_algHom_apply]
     rw [this, ← finrank_range_mulVecLin, LinearMap.finrank_range_add_finrank_ker,
       finrank_fintype_fun_eq_card]
   rw [TauCeti.isConj_matrix_iff_nonempty_linearEquiv, AEval'.nonempty_linearEquiv_iff,

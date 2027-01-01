@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Unimodular
 import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
 import TauCeti.RepresentationTheory.Smooth.Dual.Annihilator
 import TauCeti.RepresentationTheory.Smooth.EquivariantDistribution.Transpose
+import TauCeti.RepresentationTheory.Smooth.TraceDistribution.Comp
 import TauCeti.RepresentationTheory.Smooth.TraceDistribution.Dual
 import TauCeti.RepresentationTheory.Smooth.TraceDistribution.LinearIndependent
 
@@ -84,7 +85,7 @@ theorem IsIrreducible.nonempty_smoothDual_equiv_comp_inverseTranspose [ρ.IsAdmi
   have hμ (g : GL n F) : rightTranslation k k (GL n F) g μ = μ :=
     rightTranslation_apply_eq_self_of_modularCharacter_eq_one hKc hKu modularCharacter_eq_one g μ
   have hθμ : μ.pushforward θ = μ :=
-    pushforward_eq_self_of_involutive hKc hKu (fun g ↦ by simp [θ]) μ
+    pushforward_eq_self_of_involutive (fun g ↦ by simp [θ]) μ
   refine nonempty_equiv_of_traceDistribution_eq (V := ρ.dual.smoothVectors.toSubmodule) hG hμ₀
     (σ := ρ.comp ((θ : GL n F ≃* GL n F) : GL n F →* GL n F)) fun f ↦ ?_
   rw [traceDistribution_smoothDual ρ hG hμ, traceDistribution_comp_continuousMulEquiv θ hG hG, hθμ]

@@ -16,7 +16,8 @@ on `G` pushes forward to the Haar measure `K ↦ μ(e⁻¹(K))` on `H`
 (`TauCeti.HaarMeasureWithValues.pushforward`), integrals and convolutions are compatible with the
 pullback `f ↦ f ∘ e` of test functions, and `f ↦ f ∘ e⁻¹` is an isomorphism between the Hecke
 algebras of `μ` and of its pushforward (`TauCeti.HeckeAlgebra.congr`), which matches the idempotents
-of corresponding compact open subgroups.
+of corresponding compact open subgroups. Every Haar measure is invariant under the involutive
+automorphisms of `G`.
 
 This transports statements between two descriptions of the same group, for instance the points of an
 affine group over the finite adeles and the restricted product of its local points.
@@ -28,6 +29,8 @@ affine group over the finite adeles and the restricted product of its local poin
 
 ## Main results
 
+* `TauCeti.HaarMeasureWithValues.pushforward_eq_self_of_involutive`: `e_* μ = μ` for an involutive
+  automorphism `e` of `G`.
 * `TauCeti.HaarMeasureWithValues.integral_pushforward`: `∫ f d(e_* μ) = ∫ (f ∘ e) dμ`.
 * `TauCeti.HaarMeasureWithValues.comapₗ_convolution_pushforward`: pullback along `e` is
   multiplicative for convolution.
@@ -86,6 +89,25 @@ theorem pushforward_apply_toCompactOpens (μ : HaarMeasureWithValues A G) {V : O
   exact h x
 
 end AddCommMonoid
+
+/-- Every Haar measure on `G` is invariant under the involutive automorphisms of `G`: a compact open
+set is a finite disjoint union of left cosets of a compact open subgroup which the automorphism
+preserves. -/
+theorem pushforward_eq_self_of_involutive [IsTopologicalGroup G] [T2Space G] [AddCommMonoid A]
+    {e : G ≃ₜ* G} (he : Function.Involutive e) (μ : HaarMeasureWithValues A G) :
+    μ.pushforward e = μ := by
+  ext K
+  rcases (K : Set G).eq_empty_or_nonempty with hK | ⟨k, hk⟩
+  · simp [show K = ⊥ from CompactOpens.ext hK]
+  obtain ⟨W, -, hKW⟩ := K.exists_openSubgroup_le_forall_mul_mem ⊤
+  have hW : IsCompact (W : Set G) := (k⁻¹ • K).isCompact.of_isClosed_subset W.isClosed fun w hw ↦
+    CompactOpens.mem_smul_iff_inv_smul_mem.2 (by simpa using hKW k hk w hw)
+  let U : OpenSubgroup G := W ⊓ W.comap (e : G →* G) e.continuous
+  have hU : IsCompact (U : Set G) := hW.inter_right (OpenSubgroup.isClosed _)
+  have hKU : ∀ k ∈ K, ∀ u ∈ U, k * u ∈ K := fun k hk u hu ↦ hKW k hk u hu.1
+  rw [apply_eq_ncard_smul _ K U hU hKU, apply_eq_ncard_smul _ K U hU hKU,
+    pushforward_apply_toCompactOpens e μ hU hU fun x ↦ ?_]
+  simp [U, he x, and_comm]
 
 variable [CommSemiring A]
 

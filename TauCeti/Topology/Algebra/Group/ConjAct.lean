@@ -12,13 +12,15 @@ public import Mathlib.Topology.Algebra.Group.Basic
 # The topology of the conjugation-action copy of a group
 
 The type synonym `ConjAct G`, through which a group `G` acts by conjugation, carries the topology of
-`G`. It is a topological group when `G` is, and compact when `G` is.
+`G`. It is a topological group when `G` is, and compact when `G` is. A topological group acts
+continuously on itself by conjugation.
 
 ## Main results
 
 * `TauCeti.instTopologicalSpaceConjAct`: the topology of `ConjAct G`.
 * `TauCeti.instIsTopologicalGroupConjAct`: `ConjAct G` is a topological group when `G` is.
 * `TauCeti.instCompactSpaceConjAct`: `ConjAct G` is compact when `G` is.
+* `TauCeti.instContinuousSMulConjAct`: the action of `ConjAct G` on `G` is continuous.
 -/
 
 public section
@@ -39,5 +41,14 @@ instance instIsTopologicalGroupConjAct [Group G] [IsTopologicalGroup G] :
 /-- The conjugation-action copy of a compact space is compact. -/
 instance instCompactSpaceConjAct [CompactSpace G] : CompactSpace (ConjAct G) :=
   inferInstanceAs (CompactSpace G)
+
+/-- A topological group acts continuously on itself by conjugation. -/
+instance instContinuousSMulConjAct [Group G] [IsTopologicalGroup G] :
+    ContinuousSMul (ConjAct G) G where
+  continuous_smul := by
+    -- the topology of `ConjAct G` is by definition that of `G`
+    have h : Continuous (ConjAct.ofConjAct : ConjAct G → G) := continuous_id
+    simp only [ConjAct.smul_def]
+    exact ((h.comp continuous_fst).mul continuous_snd).mul (h.comp continuous_fst).inv
 
 end TauCeti

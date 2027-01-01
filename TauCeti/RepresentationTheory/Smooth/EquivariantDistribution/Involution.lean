@@ -59,20 +59,6 @@ section Restrict
 variable {k H X : Type*} [CommRing k] [Group H] [TopologicalSpace X] [MulAction H X]
   [ContinuousConstSMul H X]
 
-/-- Restriction to a closed `H`-stable subset `F` commutes with a homeomorphism `τ` of `X` which
-restricts to the homeomorphism `τF` of `F`. -/
-private theorem compactlySupportedRestrict_congrLeftₗ {F : SubMulAction H X}
-    (hF : IsClosed (F : Set X)) {τ : X ≃ₜ X} {τF : F ≃ₜ F} (hτF : ∀ z, (τF z : X) = τ z)
-    (f : compactlySupported k X k) :
-    compactlySupportedRestrict F hF (compactlySupported.congrLeftₗ k k τ f) =
-      compactlySupported.congrLeftₗ k k τF (compactlySupportedRestrict F hF f) := by
-  refine compactlySupported.ext fun a ↦ ?_
-  have ha : ((τF.symm a : F) : X) = τ.symm a := by
-    rw [τ.eq_symm_apply, ← hτF, τF.apply_symm_apply]
-  rw [coe_compactlySupportedRestrict, compactlySupported.restrict_apply hF,
-    compactlySupported.congrLeftₗ_apply, compactlySupported.congrLeftₗ_apply,
-    compactlySupported.restrict_apply hF, ha]
-
 /-- **Localization for an involution.** Let `q : X → Y` be a continuous map from an l-space to a
 zero-dimensional Hausdorff space, invariant under `H` and under a homeomorphism `τ` of `X`. If
 `f - f ∘ τ` lies in the eigendistribution kernel of each fibre of `q`, for every test function `f`
@@ -89,7 +75,8 @@ theorem sub_congrLeftₗ_mem_eigendistributionKer_of_forall_fiber [T2Space X]
     f - compactlySupported.congrLeftₗ k k τ f ∈ eigendistributionKer X χ := by
   refine mem_eigendistributionKer_of_forall_restrict hq hqH fun y F hF hFm ↦ ?_
   let τF : F ≃ₜ F := τ.subtype fun x ↦ by rw [hFm, hFm, hqτ]
-  rw [map_sub, compactlySupportedRestrict_congrLeftₗ hF (τF := τF) fun _ ↦ rfl]
+  rw [map_sub, coe_compactlySupportedRestrict,
+    compactlySupported.restrict_congrLeftₗ hF hF (τZ := τF) fun _ ↦ rfl]
   exact h y F τF hF hFm (fun _ ↦ rfl) _
 
 end Restrict
@@ -199,7 +186,8 @@ private theorem sub_congrLeftₗ_mem_of_forall_orbit {τ : X ≃ₜ X} {θ : H �
       obtain ⟨b, rfl⟩ := horbF ha
       exact (hτ b x).trans (congrArg _ hsx.symm) ▸ F.smul_mem (θ b) (F.smul_mem s hx)
     let τF : F ≃ₜ F := τ.subtype fun a ↦ ⟨hτF a, fun ha ↦ hττ a ▸ hτF _ ha⟩
-    rw [map_sub, compactlySupportedRestrict_congrLeftₗ hF (τF := τF) fun _ ↦ rfl]
+    rw [map_sub, coe_compactlySupportedRestrict,
+      compactlySupported.restrict_congrLeftₗ hF hF (τZ := τF) fun _ ↦ rfl]
     exact sub_congrLeftₗ_mem_eigendistributionKer_of_isPretransitive (k := k) (τ := τF)
       (fun a ↦ Subtype.ext (hττ a)) (fun h a ↦ Subtype.ext (hτ h a)) hθ hs (x := ⟨x, hx⟩)
       (Subtype.ext hsx) _

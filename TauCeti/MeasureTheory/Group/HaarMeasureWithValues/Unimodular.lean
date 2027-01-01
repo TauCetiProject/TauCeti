@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Module
-public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Pushforward
+public import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Pushforward
 import TauCeti.MeasureTheory.Group.Conjugation
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.ModularCharacter
@@ -19,12 +19,12 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 Let `G` be a topological group with a compact open subgroup whose pro-order is invertible in a
 semiring `A`. If `G` is unimodular, in the sense that the modular character of its real Haar measure
 is trivial, then every `A`-valued left Haar measure on `G` is right invariant. The two notions are
-compared through indices of compact open subgroups: both the modular character and the character of
-right translation on `A`-valued Haar measures at `g` are the ratio of the indices of
-`g⁻¹ U g ∩ U` in `U` and in `g⁻¹ U g`.
+compared through indices of compact open subgroups. For `V = g⁻¹ U g`, the modular character at `g`
+is `[U : U ∩ V] / [V : U ∩ V]`, while the character of right translation on `A`-valued Haar measures
+at `g` is the inverse ratio `[V : U ∩ V] * [U : U ∩ V]⁻¹`, computed in `A`. So the second character
+is trivial if the first one is.
 
-A right invariant Haar measure is invariant under inversion, and every Haar measure is invariant
-under the involutive automorphisms of `G`.
+A right invariant Haar measure is invariant under inversion.
 
 ## Main results
 
@@ -34,8 +34,6 @@ under the involutive automorphisms of `G`.
   Haar measure is right invariant.
 * `TauCeti.HaarMeasureWithValues.integral_congrLeftₗ_inv`: `∫ f(x⁻¹) dμ = ∫ f(x) dμ` for a right
   invariant `μ`.
-* `TauCeti.HaarMeasureWithValues.pushforward_eq_self_of_involutive`: `e_* μ = μ` for an involutive
-  automorphism `e` of `G`.
 
 ## References
 
@@ -104,24 +102,14 @@ theorem integral_congrLeftₗ_inv [CommSemiring A] {M : Type*} [AddCommMonoid M]
           SetLike.ext fun x ↦ by
             simp [i, CompactOpens.mem_comap, CompactOpens.mem_smul_iff_inv_smul_mem]
         simpa [hK] using congr($(hμ g⁻¹) (CompactOpens.comap i K)) }
+  have hνi : ν.toCompactOpensAddContent = μ.toCompactOpensAddContent.pushforward i := rfl
   have hν : ν = μ := ext_of_apply_toCompactOpens_eq hU₀ h <| by
-    refine (CompactOpensAddContent.pushforward_apply _ _ _).trans <|
-      congrArg μ (SetLike.ext fun x ↦ ?_)
+    rw [hνi, CompactOpensAddContent.pushforward_apply]
+    refine congrArg μ (SetLike.ext fun x ↦ ?_)
     simp [i, CompactOpens.mem_comap]
-  conv_rhs => rw [← hν]
-  rw [show ν.integral f = _ from CompactOpensAddContent.integral_pushforward _ _ _]
+  conv_rhs => rw [← hν, hνi, CompactOpensAddContent.integral_pushforward]
   congr 1
   ext x
   simp [i]
-
-/-- Every Haar measure on `G` is invariant under the involutive automorphisms of `G`: such an
-automorphism preserves a compact open subgroup. -/
-theorem pushforward_eq_self_of_involutive [Semiring A] (h : HasUnitProOrder A U₀) {e : G ≃ₜ* G}
-    (he : Function.Involutive e) (μ : HaarMeasureWithValues A G) : μ.pushforward e = μ := by
-  let U : OpenSubgroup G := U₀ ⊓ U₀.comap (e : G →* G) e.continuous
-  have hU : IsCompact (U : Set G) := hU₀.inter_right (OpenSubgroup.isClosed _)
-  refine ext_of_apply_toCompactOpens_eq hU (h.mono_openSubgroup hU₀ inf_le_left) <|
-    pushforward_apply_toCompactOpens e μ hU hU fun x ↦ ?_
-  simp [U, he x, and_comm]
 
 end TauCeti.HaarMeasureWithValues

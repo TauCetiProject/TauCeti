@@ -98,9 +98,6 @@ end Rank
 
 section Conj
 
-private theorem isConj_conjAct_smul (h : ConjAct (GL n F)) (g : GL n F) : IsConj g (h • g) :=
-  (ConjAct.mem_orbit_conjAct.1 (mem_orbit g h)).symm
-
 variable [TopologicalSpace F]
 
 /-- Transpose intertwines conjugation by `h` with conjugation by the inverse transpose of `h`. -/
@@ -113,15 +110,6 @@ private theorem transposeHomeomorph_smul (h : ConjAct (GL n F)) (g : GL n F) :
 private theorem isConj_transposeHomeomorph (g : GL n F) : IsConj g (transposeHomeomorph F n g) := by
   simpa [unop_transposeMulEquiv_eq_inverseTranspose_inv] using
     GeneralLinearGroup.isConj_transpose g
-
-/-- The action of a topological group on itself by conjugation is continuous. -/
-private theorem continuousSMul_conjAct {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] : ContinuousSMul (ConjAct G) G where
-  continuous_smul := by
-    -- the topology of `ConjAct G` is by definition that of `G`
-    have h : Continuous (ConjAct.ofConjAct : ConjAct G → G) := continuous_id
-    simp only [ConjAct.smul_def]
-    exact ((h.comp continuous_fst).mul continuous_snd).mul (h.comp continuous_fst).inv
 
 end Conj
 
@@ -146,7 +134,6 @@ private theorem sub_transpose_mem_of_charpoly_eq {P : F[X]} (hP : P ≠ 0)
   have : NonarchimedeanGroup (GL n F) :=
     IsTopologicalGroup.nonarchimedeanGroup_of_weaklyLocallyCompactSpace
   have : NonarchimedeanGroup (ConjAct (GL n F)) := inferInstanceAs (NonarchimedeanGroup (GL n F))
-  have : ContinuousSMul (ConjAct (GL n F)) (GL n F) := continuousSMul_conjAct
   have : LocallyCompactSpace Y := hY.isClosedEmbedding_subtypeVal.locallyCompactSpace
   have : Finite {p : MonicIrreducible F // p.val ∣ P} :=
     (((finite_setOf_monic_dvd hP).preimage Subtype.val_injective.injOn).subset
@@ -155,6 +142,9 @@ private theorem sub_transpose_mem_of_charpoly_eq {P : F[X]} (hP : P ≠ 0)
   have hrank {g h : Y} (hgh : IsConj g.val h.val) (j) :
       factorRank P j h.val = factorRank P j g.val :=
     ((isConj_iff_factorRank_eq (hYP g) (hYP h)).1 hgh j).symm
+  have hrankH (h : ConjAct (GL n F)) (g : Y) (j) :
+      factorRank P j (h • g).val = factorRank P j g.val :=
+    hrank (ConjAct.mem_orbit_conjAct.1 (mem_orbit g.val h)).symm j
   have hlsc (j) : LowerSemicontinuous fun g : Y ↦ factorRank P j g.val :=
     (lowerSemicontinuous_factorRank P j).comp continuous_subtypeVal
   refine sub_congrLeftₗ_mem_eigendistributionKer
@@ -164,13 +154,13 @@ private theorem sub_transpose_mem_of_charpoly_eq {P : F[X]} (hP : P ≠ 0)
     (fun h g ↦ Subtype.ext <| by simp only [hτ, SubMulAction.val_smul, transposeHomeomorph_smul])
     (fun _ ↦ rfl) (lowerSemicontinuous_sum fun j _ ↦ hlsc j)
     (fun g ↦ Finset.sum_le_sum fun j _ ↦ factorRank_le P j _)
-    (fun h g ↦ Finset.sum_congr rfl fun j _ ↦ hrank (isConj_conjAct_smul h g.val) j)
+    (fun h g ↦ Finset.sum_congr rfl fun j _ ↦ hrankH h g j)
     (fun g ↦ Finset.sum_congr rfl fun j _ ↦ hrank (hτ g ▸ isConj_transposeHomeomorph g.val) j)
-    (fun m g hg ↦ ?_) (fun h g ↦ funext fun j ↦ hrank (isConj_conjAct_smul h g.val) j)
+    (fun m g hg ↦ ?_) (fun h g ↦ funext (hrankH h g))
     (fun g h _ hgh ↦ ?_) (fun g ↦ .inl ?_) f
   · refine continuousWithinAt_const.congr_of_eventuallyEq ?_ rfl
-    filter_upwards [nhdsWithin_le_nhds
-      (LowerSemicontinuous.eventually_forall_eq_of_sum_eq hlsc g), self_mem_nhdsWithin] with h hh hm
+    filter_upwards [nhdsWithin_le_nhds (LowerSemicontinuousAt.eventually_forall_eq_of_sum_eq
+      fun j ↦ hlsc j g), self_mem_nhdsWithin] with h hh hm
     exact funext (hh (hm.trans hg.symm))
   · obtain ⟨c, hc⟩ := ConjAct.mem_orbit_conjAct.2
       ((isConj_iff_factorRank_eq (hYP g) (hYP h)).2 (congrFun hgh)).symm
@@ -183,11 +173,11 @@ transpose is a linear combination of functions `h • f' - f'`, for the action b
 private theorem sub_transpose_mem (f : LocallyConstant.compactlySupported k (GL n F) k) :
     f - LocallyConstant.compactlySupported.congrLeftₗ k k (transposeHomeomorph F n) f ∈
       eigendistributionKer (GL n F) (1 : ConjAct (GL n F) →* kˣ) := by
-  have : ContinuousSMul (ConjAct (GL n F)) (GL n F) := continuousSMul_conjAct
   refine sub_congrLeftₗ_mem_eigendistributionKer_of_forall_fiber
     (q := fun (g : GL n F) (i : Fin (Fintype.card n + 1)) ↦ (g : Matrix n n F).charpoly.coeff i)
     (continuous_pi fun i ↦ (continuous_charpoly_coeff i).comp Units.continuous_val)
-    (fun h g ↦ by rw [charpoly_eq_of_isConj (IsConj.units_val_iff.2 (isConj_conjAct_smul h g))])
+    (fun h g ↦ by rw [charpoly_eq_of_isConj
+      (IsConj.units_val_iff.2 (ConjAct.mem_orbit_conjAct.1 (mem_orbit g h)))])
     (fun g ↦ by
       rw [← charpoly_eq_of_isConj (IsConj.units_val_iff.2 (isConj_transposeHomeomorph g))])
     (fun y Y τ hY hYm hτ f ↦ ?_) f
