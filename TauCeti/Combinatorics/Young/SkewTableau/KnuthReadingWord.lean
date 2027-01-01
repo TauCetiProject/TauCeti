@@ -165,11 +165,12 @@ theorem getElem_rowKnuthReadingWord (T : SkewSemistandardYoungTableau inner oute
 
 /-- The letters of the word of a row are the entries of the row, in order, and both are `0` beyond
 the end of the row. -/
-theorem getD_rowKnuthReadingWord (T : SkewSemistandardYoungTableau inner outer) (i k : ℕ) :
-    (T.rowKnuthReadingWord i).getD k 0 = T i (inner.rowLen i + k) := by
+@[simp]
+theorem getD_getElem?_rowKnuthReadingWord (T : SkewSemistandardYoungTableau inner outer)
+    (i k : ℕ) : (T.rowKnuthReadingWord i)[k]?.getD 0 = T i (inner.rowLen i + k) := by
   obtain hk | hk := lt_or_ge k (T.rowKnuthReadingWord i).length
-  · rw [getD_eq_getElem _ _ hk, getElem_rowKnuthReadingWord]
-  · rw [getD_eq_default _ _ hk, T.zeros]
+  · rw [getElem?_eq_getElem hk, Option.getD_some, getElem_rowKnuthReadingWord]
+  · rw [getElem?_eq_none hk, Option.getD_none, T.zeros]
     rw [length_rowKnuthReadingWord] at hk
     rw [YoungDiagram.mem_iff_lt_rowLen]
     omega

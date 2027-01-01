@@ -86,7 +86,7 @@ theorem rectify_apply_zero_of_sortedLE {T : SkewSemistandardYoungTableau inner o
     (hT : T.knuthReadingWord.SortedLE) (j : ℕ) :
     T.rectify.2 0 j = T.knuthReadingWord.getD j 0 := by
   rw [← knuthReadingWord_rectify_of_sortedLE hT, knuthReadingWord_eq_rowKnuthReadingWord_zero _
-    (T.colLen_zero_rectify_fst_le_one_iff.mpr hT), getD_rowKnuthReadingWord,
-    YoungDiagram.rowLen_bot, zero_add]
+    (T.colLen_zero_rectify_fst_le_one_iff.mpr hT)]
+  simp
 
 end TauCeti.SkewSemistandardYoungTableau
