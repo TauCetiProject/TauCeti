@@ -6,21 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LeastSquares.Basic
-public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Range
 public import TauCeti.Analysis.Matrix.ConditionNumber
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Normed.Operator.LowerBound
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Perturbation of least-squares problems
 
 Let `T : E →ₗ[𝕜] F` be bounded below, `σ ‖v‖ ≤ ‖T v‖` with `σ > 0`, and let `S` be a
-perturbation of `T` with `‖S v - T v‖ ≤ δ ‖v‖` and `δ ≥ 0`. The directed gap from the range of
-`T` to that of `S` is at most `δ / σ`, because a vector `T w` of the first range differs from the
-vector `S w` of the second by at most `δ ‖w‖ ≤ δ / σ ‖T w‖`. When `E` is finite-dimensional and
-`δ < σ`, both maps are injective, so their ranges have the same dimension, the two directed gaps
-coincide, and the gap `‖P_{range T} - P_{range S}‖` is at most `δ / σ` as well. For `δ ≥ σ` this
-holds because the gap is at most `1`.
+perturbation of `T` with `‖S v - T v‖ ≤ δ ‖v‖` and `δ ≥ 0`. When `E` is finite-dimensional, the
+gap `‖P_{range T} - P_{range S}‖` is at most `δ / σ` (`LinearMap.projectionGap_range_le`).
 
 From this bound we obtain the perturbation theory of least-squares solutions. If `x` solves the
 problem for `(T, b)` and `y` solves it for `(S, b')`, the residual `r = b - T x` is orthogonal to
@@ -35,10 +32,6 @@ in terms of the condition number `κ₂(A) = ‖A‖₂ / σ` (`Matrix.condTwo`)
 
 ## Main results
 
-* `LinearMap.directedProjectionGap_range_le`: the directed gap from the range of `T` to the
-  range of its perturbation `S` is at most `δ / σ`.
-* `LinearMap.projectionGap_range_le`: the gap between the ranges of `T` and of its perturbation
-  `S` is at most `δ / σ`.
 * `LinearMap.IsLeastSquares.sub_mul_norm_sub_le`: the perturbation bound for least-squares
   solutions, `(σ - δ) ‖x - y‖ ≤ δ / σ ‖b - T x‖ + ‖b' - b‖ + δ ‖x‖`.
 * `LinearMap.IsLeastSquares.norm_residual_sub_residual_le`: the perturbation bound for the
@@ -67,59 +60,7 @@ namespace LinearMap
 
 variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [Module 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] {T S : E →ₗ[𝕜] F} {σ δ : ℝ}
-
-/-- A perturbation `S` of a map `T` bounded below by `σ`, of size `δ`, is bounded below by
-`σ - δ`. -/
-private theorem sub_mul_norm_le_norm_apply (hT : ∀ v, σ * ‖v‖ ≤ ‖T v‖)
-    (hST : ∀ v, ‖S v - T v‖ ≤ δ * ‖v‖) (v : E) : (σ - δ) * ‖v‖ ≤ ‖S v‖ := by
-  have h := norm_sub_le (S v) (S v - T v)
-  rw [sub_sub_cancel] at h
-  linarith [hT v, hST v, sub_mul σ δ ‖v‖]
-
-/-- A map bounded below by a positive constant is injective. -/
-private theorem injective_of_mul_norm_le {c : ℝ} (hc : 0 < c) {X : E →ₗ[𝕜] F}
-    (hX : ∀ v, c * ‖v‖ ≤ ‖X v‖) : Function.Injective X := by
-  refine (injective_iff_map_eq_zero X).2 fun v hv ↦ norm_le_zero_iff.1 ?_
-  have := hX v
-  rw [hv, norm_zero] at this
-  exact nonpos_of_mul_nonpos_right this hc
-
-/-- **The directed gap between the ranges of a map and of its perturbation.** If
-`σ ‖v‖ ≤ ‖T v‖` with `σ > 0` and `‖S v - T v‖ ≤ δ ‖v‖` with `δ ≥ 0`, then every vector of the
-range of `T` has its component orthogonal to the range of `S` bounded by `δ / σ` times its
-norm. -/
-theorem directedProjectionGap_range_le [(range T).HasOrthogonalProjection]
-    [(range S).HasOrthogonalProjection] (hσ : 0 < σ) (hδ : 0 ≤ δ)
-    (hT : ∀ v, σ * ‖v‖ ≤ ‖T v‖) (hST : ∀ v, ‖S v - T v‖ ≤ δ * ‖v‖) :
-    directedProjectionGap (range T) (range S) ≤ δ / σ := by
-  refine (directedProjectionGap_le_iff _ _ (div_nonneg hδ hσ.le)).2 ?_
-  rintro _ ⟨w, rfl⟩
-  -- `T w = S w - (S w - T w)`, and `S w` lies in the range of `S`.
-  have hw : (range S)ᗮ.starProjection (T w) = -(range S)ᗮ.starProjection (S w - T w) := by
-    rw [map_sub, starProjection_orthogonal_apply_eq_zero (mem_range_self S w), zero_sub, neg_neg]
-  rw [hw, norm_neg]
-  calc ‖(range S)ᗮ.starProjection (S w - T w)‖ ≤ ‖S w - T w‖ :=
-        (range S)ᗮ.norm_starProjection_apply_le _
-    _ ≤ δ * ‖w‖ := hST w
-    _ ≤ δ / σ * ‖T w‖ := by
-        rw [div_mul_eq_mul_div, le_div_iff₀ hσ, mul_assoc]
-        exact mul_le_mul_of_nonneg_left (by linarith [hT w]) hδ
-
-variable [FiniteDimensional 𝕜 E]
-
-/-- **The gap between the ranges of a map and of its perturbation.** If `σ ‖v‖ ≤ ‖T v‖` with
-`σ > 0` and `‖S v - T v‖ ≤ δ ‖v‖` with `δ ≥ 0`, then `‖P_{range T} - P_{range S}‖ ≤ δ / σ`. For
-`δ < σ` both ranges have the dimension of `E`, so the gap is the directed gap from the range of
-`T`; for `δ ≥ σ` the bound holds because the gap is at most `1`. -/
-theorem projectionGap_range_le (hσ : 0 < σ) (hδ : 0 ≤ δ) (hT : ∀ v, σ * ‖v‖ ≤ ‖T v‖)
-    (hST : ∀ v, ‖S v - T v‖ ≤ δ * ‖v‖) : projectionGap (range T) (range S) ≤ δ / σ := by
-  rcases lt_or_ge δ σ with hδσ | hσδ
-  · have hTi := injective_of_mul_norm_le hσ hT
-    have hSi := injective_of_mul_norm_le (sub_pos.2 hδσ) (sub_mul_norm_le_norm_apply hT hST)
-    rw [projectionGap_eq_directedProjectionGap_of_finrank_eq _ _
-      ((finrank_range_of_inj hTi).trans (finrank_range_of_inj hSi).symm)]
-    exact directedProjectionGap_range_le hσ hδ hT hST
-  · exact (projectionGap_le_one _ _).trans ((one_le_div₀ hσ).2 hσδ)
+  [FiniteDimensional 𝕜 E]
 
 /-- The projections onto the ranges of `T` and of its perturbation `S` differ at `v` by at most
 `δ / σ ‖v‖`. -/
@@ -230,14 +171,16 @@ theorem leastSquares_perturbation {A ΔA : Matrix m n 𝕜} {b Δb : EuclideanSp
   set T := toEuclideanLin A
   set σ := T.minimalStretch
   set κ := A.condTwo
-  have hM (M : Matrix m n 𝕜) (v : EuclideanSpace 𝕜 n) : ‖toEuclideanLin M v‖ ≤ ‖M‖ * ‖v‖ := by
-    rw [← norm_toContinuousLinearMap_toEuclideanLin]
-    exact (toEuclideanLin M).toContinuousLinearMap.le_opNorm v
-  have hσ : 0 < σ := T.minimalStretch_pos_iff.2 <|
+  have : Nonempty n := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    exact hx₀ (Subsingleton.elim _ _)
+  have hTi : Function.Injective T :=
     (injective_toEuclideanLin_iff A).2 ((rank_eq_card_iff_mulVec_injective A).1 hA)
+  have hσ : 0 < σ := T.minimalStretch_pos_iff.2 hTi
   have hT : ∀ v, σ * ‖v‖ ≤ ‖T v‖ := T.minimalStretch_mul_norm_le_norm_apply
   have hST (v) : ‖toEuclideanLin (A + ΔA) v - T v‖ ≤ ‖ΔA‖ * ‖v‖ := by
-    simpa [T] using hM ΔA v
+    simpa [T, toLpLin_apply] using ΔA.l2_opNorm_mulVec v.ofLp
   have hAκ : ‖A‖ = κ * σ := by
     rw [show κ = ‖A‖ / σ from condTwo_eq_l2_opNorm_div A, div_mul_cancel₀ _ hσ.ne']
   have hApos : 0 < ‖A‖ :=
@@ -248,15 +191,16 @@ theorem leastSquares_perturbation {A ΔA : Matrix m n 𝕜} {b Δb : EuclideanSp
   have hb : b + Δb - b = Δb := add_sub_cancel_left b Δb
   refine ⟨?_, ?_, ?_⟩
   · rw [rank_eq_card_iff_mulVec_injective, ← injective_toEuclideanLin_iff]
-    exact LinearMap.injective_of_mul_norm_le (by nlinarith)
+    exact LinearMap.injective_of_forall_mul_norm_le (by nlinarith)
       (LinearMap.sub_mul_norm_le_norm_apply hT hST)
   · have h := hx.sub_mul_norm_sub_le hy hσ (norm_nonneg _) hT hST
     rw [hb] at h
     -- `‖b‖ ≤ ‖A x‖ + ‖r‖ ≤ κ σ ‖x‖ + ‖r‖`.
+    have hAx : ‖T x‖ ≤ ‖A‖ * ‖x‖ := by simpa [T, toLpLin_apply] using A.l2_opNorm_mulVec x.ofLp
     have hbX : ‖b‖ ≤ κ * σ * ‖x‖ + ‖b - T x‖ := by
-      linarith [norm_le_insert' b (T x), hAκ ▸ hM A x]
+      linarith [norm_le_insert' b (T x), hAκ ▸ hAx]
     rw [hAκ]
-    exact le_wedin_bound hσ (pos_of_mul_pos_left (hAκ ▸ hApos) hσ.le) hε hκ (norm_nonneg _)
+    exact le_wedin_bound hσ (one_pos.trans_le (one_le_condTwo hTi)) hε hκ (norm_nonneg _)
       (norm_pos_iff.2 hx₀) (norm_nonneg _) hδ hΔb hbX h
   · have h := hx.norm_residual_sub_residual_le hy hσ (norm_nonneg _) hT hST
     rw [hb] at h

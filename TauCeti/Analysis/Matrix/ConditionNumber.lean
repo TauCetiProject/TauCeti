@@ -34,7 +34,8 @@ both sides are `0` as well.
 
 * `Matrix.condTwo`: the spectral condition number `σ₀ / σ_(n-1)` of a rectangular `m × n`
   matrix, the ratio of its largest and its least singular value. It equals
-  `‖A‖ / ℓ(A)` (`Matrix.condTwo_eq_l2_opNorm_div`) and agrees with `TauCeti.conditionNumber` on
+  `‖A‖ / ℓ(A)` (`Matrix.condTwo_eq_l2_opNorm_div`), is at least `1` at full column rank
+  (`Matrix.one_le_condTwo`), and agrees with `TauCeti.conditionNumber` on
   square matrices (`Matrix.conditionNumber_eq_condTwo`). It is the condition number in which
   perturbation bounds for least-squares problems are stated.
 
@@ -114,9 +115,9 @@ variable {m : Type*} [Fintype m]
 
 /-- The spectral condition number `κ₂(A) = σ₀ / σ_(n-1)` of an `m × n` matrix: the ratio of
 its largest singular value to its least one, the singular values of `Matrix.toEuclideanLin A`
-being indexed from zero in decreasing order. The least singular value `σ_(n-1)` is positive
-exactly when `A` has full column rank; otherwise it vanishes and `κ₂(A)` takes the junk value
-`0`. -/
+being indexed from zero in decreasing order. When `A` has at least one column, the least singular
+value `σ_(n-1)` is positive exactly when `A` has full column rank; otherwise, or when `A` has no
+columns, it vanishes and `κ₂(A)` takes the junk value `0`. -/
 noncomputable def condTwo (A : Matrix m n 𝕜) : ℝ :=
   A.toEuclideanLin.singularValues 0 / A.toEuclideanLin.singularValues (Fintype.card n - 1)
 
@@ -134,6 +135,19 @@ theorem condTwo_eq_l2_opNorm_div (A : Matrix m n 𝕜) :
 
 theorem condTwo_nonneg (A : Matrix m n 𝕜) : 0 ≤ A.condTwo :=
   div_nonneg (LinearMap.singularValues_nonneg _ _) (LinearMap.singularValues_nonneg _ _)
+
+/-- The condition number of a matrix without full column rank takes the junk value `0`. -/
+theorem condTwo_of_not_injective {A : Matrix m n 𝕜} (hA : ¬Function.Injective A.toEuclideanLin) :
+    A.condTwo = 0 := by
+  rw [condTwo_eq_l2_opNorm_div, A.toEuclideanLin.minimalStretch_eq_zero_of_not_injective hA,
+    div_zero]
+
+/-- A matrix with at least one column and full column rank has condition number at least `1`. -/
+theorem one_le_condTwo [Nonempty n] {A : Matrix m n 𝕜} (hA : Function.Injective A.toEuclideanLin) :
+    1 ≤ A.condTwo := by
+  have hσ : 0 < A.toEuclideanLin.minimalStretch := A.toEuclideanLin.minimalStretch_pos_iff.2 hA
+  rw [condTwo_eq_l2_opNorm_div, one_le_div₀ hσ, ← norm_toContinuousLinearMap_toEuclideanLin]
+  exact A.toEuclideanLin.minimalStretch_le_norm
 
 /-- On square matrices, the condition number `κ₂` of a rectangular matrix is the spectral
 condition number `‖A‖ ‖A⁻¹‖`. -/
