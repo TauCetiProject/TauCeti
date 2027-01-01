@@ -46,11 +46,11 @@ the affine exactness step used in Serre's affine acyclicity theorem; see Hartsho
 Geometry*, Chapter III, Theorem 3.5.
 
 Global sections also detect isomorphisms: on an affine scheme, a morphism of quasicoherent
-modules that is bijective on global sections is an isomorphism, a quasicoherent submodule
-containing every global section is the whole module, and a quasicoherent module with vanishing
-global sections is zero. Global sections are those on the affine chart `Spec Γ(X, ⊤) ⟶ X`, an
-isomorphism, and on a spectrum they are the inverse of the tilde equivalence (Stacks, Lemma
-26.7.5, Tag 01I7). Hence on `Spec R` an epimorphism between isomorphic quasicoherent
+modules that is bijective on global sections is an isomorphism, a quasicoherent submodule of a
+quasicoherent module containing every global section is the whole module, and a quasicoherent module
+with vanishing global sections is zero. Global sections are those on the affine chart
+`Spec Γ(X, ⊤) ⟶ X`, an isomorphism, and on a spectrum they are the inverse of the tilde equivalence
+(Stacks, Lemma 26.7.5, Tag 01IB). Hence on `Spec R` an epimorphism between isomorphic quasicoherent
 modules with finitely generated global sections is an isomorphism, by the Orzech property of
 commutative rings (`Scheme.Modules.isIso_of_epi_of_iso`).
 
@@ -236,6 +236,17 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.appₗ_surjective_of_epi_of_
     (U : X.Opens) (hU : IsAffineOpen U) : Function.Surjective (f.appₗ U) := by
   rw [Scheme.Modules.Hom.coe_appₗ]
   exact f.app_surjective_of_epi_of_isAffineOpen U hU
+
+/-- If the source and image are quasicoherent, the image inclusion on sections over an affine
+open has the same range as the original morphism. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.range_image_ι_app {M N : X.Modules}
+    [M.IsQuasicoherent] (f : M ⟶ N) [(image f).IsQuasicoherent]
+    {V : X.Opens} (hV : IsAffineOpen V) :
+    Set.range ((image.ι f).app V) = Set.range (f.app V) := by
+  have hs := (factorThruImage f).app_surjective_of_epi_of_isAffineOpen V hV
+  have hfac (s : Γ(M, V)) : (image.ι f).app V ((factorThruImage f).app V s) = f.app V s := by
+    rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, image.fac]
+  exact (hs.range_comp ((image.ι f).app V)).symm.trans (congrArg Set.range (funext hfac))
 
 noncomputable section
 

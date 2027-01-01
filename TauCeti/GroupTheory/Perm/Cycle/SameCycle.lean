@@ -11,7 +11,8 @@ public import Mathlib.GroupTheory.Perm.Cycle.Basic
 # Iterates of a permutation
 
 A permutation `f` has two points in the same cycle exactly when one is a natural iterate of the
-other or vice versa (`Equiv.Perm.sameCycle_iff_exists_iterate_or_exists_iterate`). Lying in
+other or vice versa (`Equiv.Perm.sameCycle_iff_exists_iterate_or_exists_iterate`); on a finite
+type the second alternative is not needed (`Equiv.Perm.sameCycle_iff_exists_iterate`). Lying in
 different cycles of `f` is an irreflexive relation (`Equiv.Perm.irrefl_not_sameCycle`).
 -/
 
@@ -49,6 +50,13 @@ theorem sameCycle_iff_exists_iterate_or_exists_iterate (f : Perm α) {a b : α} 
         rw [zpow_natCast, ← Equiv.Perm.iterate_eq_pow]
         exact hn
       exact hb.symm
+
+/-- For a permutation of a finite type, two points lie in the same cycle iff the second is a
+natural iterate of the first. -/
+theorem sameCycle_iff_exists_iterate [Finite α] (f : Perm α) {a b : α} :
+    f.SameCycle a b ↔ ∃ n : ℕ, f^[n] a = b :=
+  ⟨fun h ↦ by simpa only [iterate_eq_pow] using h.exists_nat_pow_eq,
+    fun h ↦ (sameCycle_iff_exists_iterate_or_exists_iterate f).2 (.inl h)⟩
 
 /-- Lying in different cycles of a permutation is an irreflexive relation. With
 `List.Pairwise.nodup`, a list whose entries lie in pairwise different cycles has no repeated

@@ -11,7 +11,7 @@ import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.Calculus.MeanValue.SecondDerivative
 import TauCeti.Analysis.Convex.Sequence.LogConvex
 import TauCeti.Analysis.Sobolev.Wkp.InfinityMultiplication
-import TauCeti.Analysis.Sobolev.Wkp.Mollification
+import TauCeti.Analysis.Sobolev.Wkp.Mollification.Seminorm
 
 /-!
 # Interpolation and product estimates in `W^{k,∞}(E)`
@@ -34,7 +34,8 @@ estimates which the Gagliardo–Nirenberg inequality gives for finite exponents.
 
 For a smooth function the first inequality is Landau's inequality `‖DU‖² ≤ 4 ‖U‖ ‖D²U‖` for
 `U = D^j u` (`ContDiff.norm_fderiv_le_sqrt_four_mul`). Elements of `W^{k,∞}(E)` are not limits of
-smooth functions in the norm. Mollification does not increase the seminorms, however, and the
+smooth functions in the norm. Mollification does not increase the seminorms, however
+(`TauCeti.Wkp.norm_iteratedFDeriv_smoothField_value_top_le`), and the
 mollifications of a bounded field converge to it almost everywhere, so a bound which holds for all
 mollifications passes to the limit (`TauCeti.Wkp.norm_le_of_forall_norm_smoothField_le`).
 
@@ -60,19 +61,6 @@ open scoped ENNReal
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
-
-/-- Mollifying `u ∈ W^{k,∞}(E)` does not increase its seminorms. -/
-private theorem norm_iteratedFDeriv_smoothField_value_le {j k : ℕ} (h : j ≤ k)
-    (u : Wkp mu ⊤ ∞ k) (phi : ContDiffBump (0 : E)) (x : E) :
-    ‖iteratedFDeriv ℝ j (smoothField phi (value k u)) x‖ ≤ seminorm k j h u := by
-  cases j with
-  | zero =>
-    rw [norm_iteratedFDeriv_zero, seminorm_zero_apply]
-    exact norm_smoothField_top_le phi _ x
-  | succ j =>
-    rw [← norm_iteratedGradientChain, seminorm_succ_apply, ← value_toOrderL h]
-    exact norm_iteratedGradientChain_smoothField_value_top_le j _ phi x
-      (by simp only [Opens.coe_top, Set.subset_univ])
 
 /-- The derivatives of the mollifications of `u ∈ W^{k,∞}(E)` control its seminorms. -/
 private theorem seminorm_le_of_forall_norm_iteratedFDeriv_smoothField_value_le {j k : ℕ}
@@ -111,9 +99,11 @@ theorem seminorm_succ_sq_le_four_mul {j k : ℕ} (h : j + 2 ≤ k) (u : Wkp mu �
   rw [← norm_fderiv_iteratedFDeriv]
   refine (hf.iteratedFDeriv_right (m := 2) (i := j)
     (by simp)).norm_fderiv_le_sqrt_four_mul
-    (norm_iteratedFDeriv_smoothField_value_le _ u phi) (fun y ↦ ?_) x
+    (fun y ↦ norm_iteratedFDeriv_smoothField_value_top_le _ u phi (x := y)
+      (by simp only [Opens.coe_top, Set.subset_univ])) (fun y ↦ ?_) x
   rw [norm_iteratedFDeriv_iteratedFDeriv, add_comm 2 j]
-  exact norm_iteratedFDeriv_smoothField_value_le h u phi y
+  exact norm_iteratedFDeriv_smoothField_value_top_le h u phi
+    (by simp only [Opens.coe_top, Set.subset_univ])
 
 /-- **The Gagliardo–Nirenberg inequality in `W^{k,∞}(E)`**, without roots: for `i ≤ j ≤ k` and
 `u ∈ W^{k,∞}(E)`,
