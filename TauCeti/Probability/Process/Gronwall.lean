@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.TimeMeasure
+import TauCeti.Analysis.Normed.Group.ENorm
 import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
@@ -24,6 +25,8 @@ are for a single path of a process with an absolutely continuous part, and do no
   `‖β‖ ≤ a + L ‖z‖`, then `‖z t‖` is bounded in terms of `a` and `‖j‖`.
 * `TauCeti.Probability.eNorm_le_mul_iSup_eNorm_timeMeasure`: under the same assumptions on `[0, T]`,
   `‖z t‖ ≤ (1 + exp (L T) L T) sup_(s ≤ T) ‖j s‖ + exp (L T) a T` for all `t ≤ T`.
+* `TauCeti.Probability.integrable_comp_timeMeasure_of_eq_integral_add`: a measurable drift
+  of linear growth is integrable along a solution path with continuous forcing.
 
 ## References
 
@@ -117,8 +120,7 @@ theorem eNorm_le_add_mul_lintegral_timeMeasure {E : Type*} [NormedAddCommGroup E
           filter_upwards [ae_mono (timeMeasure_mono hs) hβ, ae_mem_Ioc_timeMeasure s] with r hr hrs
           refine le_trans ?_ (add_le_add_right (mul_le_mul_right (eNorm_add_le _ _) _) _)
           rw [← hzB (hrs.2.trans hs)]
-          simp only [eNorm_eq_nnNorm]
-          exact_mod_cast hr
+          exact eNorm_le_add_mul_eNorm hr
       _ = a * s + L * (∫⁻ r, ‖j r‖ₑ ∂timeMeasure s + ∫⁻ r, ‖B r‖ₑ ∂timeMeasure s) := by
           rw [lintegral_add_left measurable_const, lintegral_const, timeMeasure_univ,
             lintegral_const_mul' _ _ ENNReal.coe_ne_top,
@@ -164,5 +166,40 @@ theorem eNorm_le_mul_iSup_eNorm_timeMeasure {E : Type*} [NormedAddCommGroup E] [
         gcongr
         exact hM ht
     _ = _ := by ring
+
+/-- A solution path `x t = x₀ + ∫₀ᵗ f (x s) ds + j t` with continuous `j` and a measurable drift
+coefficient of linear growth has an integrable drift. -/
+theorem integrable_comp_timeMeasure_of_eq_integral_add {f : ℝ → ℝ} {x j : ℝ≥0 → ℝ}
+    {x₀ c : ℝ} {a L T : ℝ≥0} (hf : Measurable f)
+    (hgrow : ∀ y, ‖f y‖ ≤ a + L * ‖y - c‖) (hj : Continuous j)
+    (hx : ∀ t ≤ T, x t = x₀ + (∫ s, f (x s) ∂timeMeasure t) + j t) :
+    Integrable (fun s ↦ f (x s)) (timeMeasure T) := by
+  -- The path is measurable, because every cumulative integral is.
+  have hF := measurable_integral_timeMeasure fun s ↦ f (x s)
+  have hxm : AEMeasurable x (timeMeasure T) :=
+    ((hF.const_add x₀).add hj.measurable).aemeasurable.congr
+      ((ae_mem_Ioc_timeMeasure T).mono fun t ht ↦ (hx t ht.2).symm)
+  -- By Grönwall's inequality it is bounded.
+  let k := fun t ↦ x₀ - c + j t
+  have hk : Continuous k := continuous_const.add hj
+  obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := T)).exists_bound_of_continuousOn
+    hk.continuousOn
+  have hsup : ⨆ s ≤ T, ‖k s‖ₑ ≤ ENNReal.ofReal M := iSup₂_le fun s hs ↦ by
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal (hM s ⟨zero_le, hs⟩)
+  have hb (t : ℝ≥0) (ht : t ≤ T) := eNorm_le_mul_iSup_eNorm_timeMeasure (j := k)
+    (z := fun s ↦ x s - c) (β := fun s ↦ f (x s)) (fun s hs ↦ by dsimp [k]; rw [hx s hs]; ring)
+    (.of_forall fun s ↦ hgrow (x s)) ht
+  set B := (1 + ENNReal.ofReal (Real.exp (L * T)) * (L * T)) * (⨆ s ≤ T, ‖k s‖ₑ) +
+    ENNReal.ofReal (Real.exp (L * T)) * (a * T)
+  have hB : B ≠ ∞ := by
+    have := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hsup
+    finiteness
+  refine .of_bound (hf.comp_aemeasurable hxm).aestronglyMeasurable (a + L * B.toReal) ?_
+  filter_upwards [ae_mem_Ioc_timeMeasure T] with t ht
+  refine (hgrow (x t)).trans ?_
+  gcongr
+  rw [← toReal_eNorm]
+  exact ENNReal.toReal_mono hB (hb t ht.2)
 
 end TauCeti.Probability

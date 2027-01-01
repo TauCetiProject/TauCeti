@@ -503,6 +503,25 @@ section SmallMeasure
 
 variable {ι Ω : Type*} [TopologicalSpace ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
+/-- A lower integral is the supremum of its restrictions to the events that the stopping
+times of a pre-localizing sequence reach at least `T`. No measurability of `f` is needed. -/
+theorem IsPreLocalizingSequence.lintegral_eq_iSup_setLIntegral [Preorder ι] [OrderTopology ι]
+    {ℱ : Filtration ι mΩ} {τ : ℕ → Ω → WithTop ι}
+    (hτ : IsPreLocalizingSequence ℱ τ P) (T : ι) (f : Ω → ℝ≥0∞) :
+    ∫⁻ ω, f ω ∂P = ⨆ n, ∫⁻ ω in {ω | (T : WithTop ι) ≤ τ n ω}, f ω ∂P := by
+  -- The stopping times need not be monotone, so take intersections over tails.
+  let A (n : ℕ) := {ω | ∀ m ≥ n, (T : WithTop ι) ≤ τ m ω}
+  have hA : Monotone A := fun _ _ h _ hω m hm ↦ hω m (h.trans hm)
+  have hU : ∀ᵐ ω ∂P, ω ∈ ⋃ n, A n := by
+    filter_upwards [hτ.tendsto_top] with ω hω
+    obtain ⟨n, hn⟩ := eventually_atTop.1 (hω.eventually (lt_mem_nhds (WithTop.coe_lt_top T)))
+    exact Set.mem_iUnion.2 ⟨n, fun m hm ↦ (hn m hm).le⟩
+  refine le_antisymm ?_ (iSup_le fun _ ↦ setLIntegral_le_lintegral _ _)
+  calc
+    _ = ∫⁻ ω in ⋃ n, A n, f ω ∂P := by rw [Measure.restrict_eq_self_of_ae_mem hU]
+    _ = _ := setLIntegral_iUnion_of_directed f hA.directed_le
+    _ ≤ _ := iSup_mono fun n ↦ lintegral_mono_set (fun _ hω ↦ hω n le_rfl)
+
 /-- Along a pre-localizing sequence `τ` for a finite measure, the measure of the event that `τ n`
 is at most a fixed time tends to `0`. -/
 theorem IsPreLocalizingSequence.tendsto_measure_le [Preorder ι] [OrderTopology ι]

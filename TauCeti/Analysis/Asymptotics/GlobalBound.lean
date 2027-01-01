@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Asymptotics.Lemmas
+public import Mathlib.Analysis.Normed.Operator.Basic
 
 /-!
 # From local to global bounds by powers of the distance to a point
@@ -20,6 +21,7 @@ a multiple of `(x - x₀) ^ 2` everywhere as soon as it is near `x₀`.
 
 * `Asymptotics.IsBigO.top_norm_sub_pow_of_nhds`: the statement above, with bounds on the whole space
   expressed as `O` along the filter `⊤`.
+* `Asymptotics.IsBigO.top_sub_sub_of_nhds`: the quadratic remainder bound above.
 -/
 
 public section
@@ -53,5 +55,18 @@ theorem IsBigO.top_norm_sub_pow_of_nhds {E F : Type*} [SeminormedAddCommGroup E]
       _ ≤ K / r ^ (n - m) * (‖x - x₀‖ ^ (n - m) * ‖x - x₀‖ ^ m) := by gcongr
       _ = K / r ^ (n - m) * ‖x - x₀‖ ^ n := by rw [← pow_add, Nat.sub_add_cancel hmn]
       _ ≤ _ := by gcongr; exact le_max_right _ _
+
+/-- A locally quadratic remainder after subtracting a continuous linear map is globally
+quadratic if the difference quotients at the base point are bounded. -/
+theorem IsBigO.top_sub_sub_of_nhds {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F]
+    {g : E → F} {x₀ : E} {φ : E →L[𝕜] F} {L : ℝ}
+    (h : (fun x ↦ g x - g x₀ - φ (x - x₀)) =O[𝓝 x₀] fun x ↦ ‖x - x₀‖ ^ 2)
+    (hg : ∀ x, ‖g x - g x₀‖ ≤ L * ‖x - x₀‖) :
+    (fun x ↦ g x - g x₀ - φ (x - x₀)) =O[⊤] fun x ↦ ‖x - x₀‖ ^ 2 := by
+  refine IsBigO.top_norm_sub_pow_of_nhds one_le_two h (isBigO_top.2 ⟨L + ‖φ‖, fun x ↦ ?_⟩)
+  rw [pow_one, _root_.norm_norm, add_mul]
+  exact (norm_sub_le _ _).trans (add_le_add (hg x) (φ.le_opNorm _))
 
 end Asymptotics

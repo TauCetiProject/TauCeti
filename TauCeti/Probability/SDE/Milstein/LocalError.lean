@@ -10,6 +10,7 @@ public import TauCeti.Probability.SDE.Milstein.Basic
 import TauCeti.Analysis.Asymptotics.GlobalBound
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Analysis.MeanInequalities.Pow
+import TauCeti.Analysis.Normed.Group.ENorm
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Moments
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Square
@@ -74,56 +75,6 @@ private theorem abs_le_add_mul_abs_sub {u : ℝ → ℝ} (hu : ∀ x, |u x - u x
   rw [add_sub_cancel] at h
   exact h.trans (add_le_add hc (hu x))
 
-/-- A solution path `x t = x₀ + ∫₀ᵗ f (x s) ds + j t` with continuous `j` and a measurable drift
-coefficient of linear growth has an integrable drift. -/
-private theorem integrable_drift {x j : ℝ≥0 → ℝ} (hf : Measurable f)
-    (hfL : ∀ y, |f y - f x₀| ≤ L * |y - x₀|) (hj : Continuous j)
-    (hx : ∀ t ≤ T, x t = x₀ + (∫ s, f (x s) ∂timeMeasure t) + j t) :
-    Integrable (fun s ↦ f (x s)) (timeMeasure T) := by
-  have hgrow (y : ℝ) : ‖f y‖ ≤ (‖f x₀‖₊ : ℝ) + L * ‖y - x₀‖ :=
-    abs_le_add_mul_abs_sub hfL le_rfl y
-  -- The path is measurable, because every cumulative integral is.
-  have hF := measurable_integral_timeMeasure fun s ↦ f (x s)
-  have hxm : AEMeasurable x (timeMeasure T) :=
-    ((hF.const_add x₀).add hj.measurable).aemeasurable.congr
-      ((ae_mem_Ioc_timeMeasure T).mono fun t ht ↦ (hx t ht.2).symm)
-  -- By Grönwall's inequality it is bounded.
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := T)).exists_bound_of_continuousOn
-    hj.continuousOn
-  have hsup : ⨆ s ≤ T, ‖j s‖ₑ ≤ ENNReal.ofReal M := iSup₂_le fun s hs ↦ by
-    rw [← ofReal_norm]
-    exact ENNReal.ofReal_le_ofReal (hM s ⟨zero_le, hs⟩)
-  have hb (t : ℝ≥0) (ht : t ≤ T) := eNorm_le_mul_iSup_eNorm_timeMeasure (j := j)
-    (z := fun s ↦ x s - x₀) (β := fun s ↦ f (x s)) (fun s hs ↦ by rw [hx s hs]; ring)
-    (.of_forall fun s ↦ hgrow (x s)) ht
-  set B := (1 + ENNReal.ofReal (Real.exp (L * T)) * (L * T)) * (⨆ s ≤ T, ‖j s‖ₑ) +
-    ENNReal.ofReal (Real.exp (L * T)) * (‖f x₀‖₊ * T)
-  have hB : B ≠ ∞ := by
-    have := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hsup
-    finiteness
-  refine .of_bound (hf.comp_aemeasurable hxm).aestronglyMeasurable (‖f x₀‖₊ + L * B.toReal) ?_
-  filter_upwards [ae_mem_Ioc_timeMeasure T] with t ht
-  refine (hgrow (x t)).trans ?_
-  gcongr
-  rw [← toReal_eNorm]
-  exact ENNReal.toReal_mono hB (hb t ht.2)
-
-/-- The first-order Taylor remainder at `x₀` of a function which is Lipschitz at `x₀` is bounded
-everywhere by a multiple of the square if it is so near `x₀`. -/
-private theorem exists_forall_abs_taylor_le (hgL : ∀ x, |g x - g x₀| ≤ L * |x - x₀|)
-    (hgd : (fun x ↦ g x - g x₀ - d * (x - x₀)) =O[𝓝 x₀] fun x ↦ (x - x₀) ^ 2) :
-    ∃ M : ℝ≥0, ∀ x, |g x - g x₀ - d * (x - x₀)| ≤ M * |x - x₀| ^ 2 := by
-  have h₁ : (fun x ↦ g x - g x₀ - d * (x - x₀)) =O[⊤] fun x ↦ ‖x - x₀‖ ^ 1 := by
-    refine isBigO_top.2 ⟨L + |d|, fun x ↦ ?_⟩
-    rw [pow_one, norm_norm, add_mul, Real.norm_eq_abs, Real.norm_eq_abs, ← abs_mul]
-    exact (abs_sub _ _).trans (add_le_add_left (hgL x) _)
-  obtain ⟨M, hM⟩ := isBigO_top.1 (IsBigO.top_norm_sub_pow_of_nhds one_le_two
-    (by simpa only [Real.norm_eq_abs, sq_abs] using hgd) h₁)
-  refine ⟨M.toNNReal, fun x ↦ ?_⟩
-  have h := hM x
-  rw [norm_pow, norm_norm, Real.norm_eq_abs, Real.norm_eq_abs] at h
-  exact h.trans (by gcongr; exact Real.le_coe_toNNReal M)
-
 /-- The second and fourth moments of the running maximum of `|X - x₀|`. -/
 private theorem exists_lintegral_iSup_sub_pow_le (hW : IsFilteredPreBrownianReal ℱ W P)
     (hI : IsItoIntegral ℱ P W H I) (hfL : ∀ x, |f x - f x₀| ≤ L * |x - x₀|)
@@ -167,8 +118,9 @@ private theorem lintegral_sub_mul_sq_le (hW : IsFilteredPreBrownianReal ℱ W P)
         rw [← hω, ← mul_pow]
         gcongr
         calc ‖g (X s ω) - g x₀‖ₑ ≤ L * ‖X s ω - x₀‖ₑ := by
-              simp only [eNorm_eq_nnNorm]
-              exact_mod_cast hgL (X s ω)
+              rw [← zero_add ((L : ℝ≥0∞) * _), ← ENNReal.coe_zero]
+              apply eNorm_le_add_mul_eNorm
+              simpa only [NNReal.coe_zero, zero_add, Real.norm_eq_abs] using hgL (X s ω)
           _ ≤ _ := by
               gcongr
               exact le_iSup₂ (f := fun r (_ : r ≤ s) ↦ ‖X r ω - x₀‖ₑ) s le_rfl
@@ -193,8 +145,10 @@ private theorem eNorm_sq_le_of_eq {G z D n : ℝ} {S : ℝ≥0∞} {M a s : ℝ�
     · exact (pow_le_pow_right₀ h (by norm_num)).trans le_add_self
   have h₁ : ‖G - d * (D + n)‖ₑ ≤ M * S ^ 2 := by
     refine le_trans ?_ (mul_le_mul_right (pow_le_pow_left₀ zero_le hz 2) _)
-    simp only [eNorm_eq_nnNorm]
-    exact_mod_cast hG
+    rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_pow, ← ENNReal.coe_mul,
+      ENNReal.coe_le_coe, ← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_pow, coe_nnNorm,
+      coe_nnNorm, Real.norm_eq_abs, Real.norm_eq_abs]
+    exact hG
   have h₂ : ‖d * D‖ₑ ^ 2 ≤ ‖d‖ₑ ^ 2 * (s ^ 2 * (2 * (a ^ 2 + L ^ 2 * (1 + S ^ 4)))) := by
     rw [eNorm_mul, mul_pow]
     gcongr
@@ -261,8 +215,9 @@ private theorem exists_lintegral_integrand_sq_le (hW : IsFilteredPreBrownianReal
             _ ≤ ∫⁻ _, (‖f x₀‖₊ + L * ⨆ r ≤ s, ‖X r ω - x₀‖ₑ) ∂timeMeasure s := by
                 refine lintegral_mono_ae ((ae_mem_Ioc_timeMeasure s).mono fun r hr ↦ ?_)
                 refine le_trans ?_ (add_le_add_right (mul_le_mul_right (hle hr.2) _) _)
-                simp only [eNorm_eq_nnNorm]
-                exact_mod_cast abs_le_add_mul_abs_sub hfL (le_refl |f x₀|) (X r ω)
+                apply eNorm_le_add_mul_eNorm
+                simpa only [coe_nnNorm, Real.norm_eq_abs] using
+                  abs_le_add_mul_abs_sub hfL (le_refl |f x₀|) (X r ω)
             _ = _ := by rw [lintegral_const, timeMeasure_univ, mul_comm]
     _ = K₁ * ∫⁻ ω, (⨆ r ≤ s, ‖X r ω - x₀‖ₑ) ^ 4 ∂P + K₂ * (s : ℝ≥0∞) ^ 2 +
           K₃ * ∫⁻ ω, ‖I s ω - g x₀ * W s ω‖ₑ ^ 2 ∂P := by
@@ -295,8 +250,9 @@ private theorem lintegral_drift_sub_sq_le (hfL : ∀ x, |f x - f x₀| ≤ L * |
               refine lintegral_mono_ae ((ae_mem_Ioc_timeMeasure t).mono fun s hs ↦ ?_)
               refine le_trans ?_ (mul_le_mul_right
                 (le_iSup₂ (f := fun r (_ : r ≤ t) ↦ ‖X r ω - x₀‖ₑ) s hs.2) _)
-              simp only [eNorm_eq_nnNorm]
-              exact_mod_cast hfL (X s ω)
+              rw [← zero_add ((L : ℝ≥0∞) * _), ← ENNReal.coe_zero]
+              apply eNorm_le_add_mul_eNorm
+              simpa only [NNReal.coe_zero, zero_add, Real.norm_eq_abs] using hfL (X s ω)
           _ = _ := by rw [lintegral_const, timeMeasure_univ]; ring
     _ ≤ ((t : ℝ≥0∞) * L) ^ 2 * (C * t) := by
         rw [lintegral_const_mul' _ _ (by finiteness)]
@@ -315,9 +271,16 @@ private theorem exists_lintegral_sq_le_of_isStronglyPredictable {V : ℝ≥0 →
     (hX : ∀ᵐ ω ∂P, ∀ t ≤ T, X t ω = x₀ + (∫ s, f (X s ω) ∂timeMeasure t) + I t ω) :
     ∃ C : ℝ≥0, ∀ h ≤ T, ∫⁻ ω, ‖X h ω - x₀ - f x₀ * h - g x₀ * V h ω -
       d * g x₀ / 2 * (V h ω ^ 2 - h)‖ₑ ^ 2 ∂P ≤ C * (h : ℝ≥0∞) ^ 3 := by
-  obtain ⟨M, hM⟩ := exists_forall_abs_taylor_le hgL hgd
+  have htop := IsBigO.top_sub_sub_of_nhds (g := g) (x₀ := x₀) (L := L)
+    (φ := d • ContinuousLinearMap.id ℝ ℝ)
+    (by simpa only [_root_.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
+      Real.norm_eq_abs, sq_abs] using hgd) (by simpa only [Real.norm_eq_abs] using hgL)
+  obtain ⟨M, hM0, hM⟩ := htop.exists_nonneg
+  have hbound (x : ℝ) : |g x - g x₀ - d * (x - x₀)| ≤ (⟨M, hM0⟩ : ℝ≥0) * |x - x₀| ^ 2 := by
+    simpa only [_root_.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
+      norm_pow, Real.norm_eq_abs, abs_abs] using isBigOWith_top.1 hM x
   obtain ⟨C, hC⟩ := exists_lintegral_iSup_sub_pow_le hV hI hfL hgL hH hX
-  obtain ⟨C', hC'⟩ := exists_lintegral_integrand_sq_le hV hI hVc hfL hgL hM hH hX hC
+  obtain ⟨C', hC'⟩ := exists_lintegral_integrand_sq_le hV hI hVc hfL hgL hbound hH hX hC
   -- The stochastic part of the error is the Itô integral of `H - g x₀ - d g x₀ V`.
   have hR : IsItoIntegral ℱ P V (fun t ω ↦ H t ω - g x₀ - d * g x₀ * V t ω)
       fun t ω ↦ I t ω - g x₀ * V t ω - d * g x₀ * ((V t ω ^ 2 - t) / 2) := by
@@ -333,7 +296,10 @@ private theorem exists_lintegral_sq_le_of_isStronglyPredictable {V : ℝ≥0 →
         refine lintegral_mono_ae ?_
         filter_upwards [hX, hI.ae_continuous] with ω hω hIω
         refine le_trans ?_ (ENNReal.add_sq_le _ _)
-        have hint := integrable_drift hf hfL hIω fun t ht ↦ hω t (ht.trans hh)
+        have hint := integrable_comp_timeMeasure_of_eq_integral_add (a := ‖f x₀‖₊)
+          (L := L) (c := x₀) hf (fun y ↦ by
+            simpa only [coe_nnNorm, Real.norm_eq_abs] using
+              abs_le_add_mul_abs_sub hfL (le_refl |f x₀|) y) hIω fun t ht ↦ hω t (ht.trans hh)
         rw [integral_sub hint (integrable_const _), hω h hh, integral_const, Measure.real,
           timeMeasure_univ, ENNReal.coe_toReal, smul_eq_mul]
         gcongr

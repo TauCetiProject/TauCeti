@@ -12,6 +12,7 @@ import TauCeti.Probability.BrownianMotion.Integral.Energy.Localization
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Stopping
 import TauCeti.Probability.Process.Gronwall
+import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.StochasticInterval
 
 /-!
@@ -219,7 +220,9 @@ theorem IsItoIntegral.lintegral_iSup_eNorm_sq_le_of_abs_le
     ∫⁻ ω, (⨆ t ≤ T, ‖Z t ω‖ₑ) ^ 2 ∂P ≤ 3 * (∫⁻ ω, ‖ζ ω‖ₑ ^ 2 ∂P) *
       ENNReal.ofReal (Real.exp ((3 * T * L₁ ^ 2 + 12 * L₂ ^ 2) * T)) := by
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  rw [hJ.locallyBrownianIntegrable.lintegral_eq_iSup_setLIntegral_energyLocalizer T]
+  rw [hJ.locallyBrownianIntegrable.isLocalizingSequence_energyLocalizer
+    |>.toIsPreLocalizingSequence
+    |>.lintegral_eq_iSup_setLIntegral T]
   exact iSup_le fun n ↦ setLIntegral_iSup_eNorm_sq_le hW hJ heq hβm hβ hK _
 
 end TauCeti.Probability

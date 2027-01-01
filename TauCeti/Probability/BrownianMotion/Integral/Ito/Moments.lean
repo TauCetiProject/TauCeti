@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
+import TauCeti.Analysis.Normed.Group.ENorm
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 import TauCeti.Probability.Martingale.Local.BurkholderDavisGundy
 import TauCeti.Probability.Process.Gronwall
+import TauCeti.Probability.Process.LocalProperty
 
 /-!
 # Moments of the running maximum of an Itô integral
@@ -30,8 +32,9 @@ order `T ^ (p / 2)`:
 
 `E sup_(s ≤ T) |I s| ^ p ≤ C 2 ^ (p - 1) a ^ p T ^ (p / 2) exp (C 2 ^ (p - 1) L ^ p T ^ (p / 2))`.
 
-The same order holds on a fixed interval for an Itô process `Z t = ∫₀ᵗ β s ds + I t` with `|β|` and
-`|H|` at most `a + L |Z|`: `E sup_(s ≤ t) |Z s| ^ p ≤ C t ^ (p / 2)` for all `t ≤ T`. This is the
+For an Itô process `Z t = ∫₀ᵗ β s ds + I t` with `|β|` and
+`|H|` at most `a + L |Z|`, for each `p ≥ 0` there is a constant `K` depending only on `a`, `L`,
+`T` and `p` such that `E sup_(s ≤ t) |Z s| ^ p ≤ K t ^ (p / 2)` for all `t ≤ T`. This is the
 moment estimate for the displacement of a solution of a stochastic differential equation from a
 deterministic starting point.
 
@@ -247,7 +250,9 @@ theorem lintegral_iSup_eNorm_rpow_le_of_le_add_mul_iSup (hI : IsItoIntegral ℱ 
         ENNReal.ofReal (Real.exp
           (2 ^ ((p + 1) * (p + 2) / 2) * 2 ^ (p - 1) * L ^ p * T ^ (p / 2))) := by
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  rw [hI.locallyBrownianIntegrable.lintegral_eq_iSup_setLIntegral_energyLocalizer T]
+  rw [hI.locallyBrownianIntegrable.isLocalizingSequence_energyLocalizer
+    |>.toIsPreLocalizingSequence
+    |>.lintegral_eq_iSup_setLIntegral T]
   exact iSup_le fun n ↦ hI.setLIntegral_iSup_eNorm_rpow_le hW hp hH _
 
 /-- The bound for integrands of linear growth with one constant for all times up to `T`. -/
@@ -310,8 +315,8 @@ private theorem exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul_of_two_le {Z �
     filter_upwards [hH, ae_mem_Ioc_timeMeasure_prod P T,
       Measure.quasiMeasurePreserving_snd.ae hZ] with q hq hqT hqZ
     calc ‖H q.1 q.2‖ₑ ≤ a + L * ‖Z q.1 q.2‖ₑ := by
-          simp only [eNorm_eq_nnNorm]
-          exact_mod_cast hq
+          apply eNorm_le_add_mul_eNorm
+          simpa only [Real.norm_eq_abs] using hq
       _ ≤ a + L * (κ * ((⨆ r ≤ q.1, ‖I r q.2‖ₑ) + T)) := by
           gcongr
           refine (hqZ q.1 hqT.2 q.1 le_rfl).trans ?_
@@ -364,47 +369,19 @@ theorem exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul {Z β : ℝ≥0 → Ω
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
   rcases le_total 2 p with hp2 | hp2
   · exact hI.exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul_of_two_le hW hp2 heq hβ hH
-  -- For `p ≤ 2`, use `S ^ p ≤ t ^ (p / 2) (1 + S ^ 2 / t)`.
+  rcases hp.eq_or_lt with rfl | hp0
+  · exact ⟨1, fun t _ ↦ by simp⟩
   obtain ⟨C, hC⟩ :=
     hI.exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul_of_two_le hW le_rfl heq hβ hH
-  refine ⟨1 + C, fun t ht ↦ ?_⟩
-  have hp' : 0 ≤ p / 2 := by linarith
-  rcases eq_or_ne t 0 with rfl | ht0
-  · have h0 : ∀ᵐ ω ∂P, (⨆ s ≤ (0 : ℝ≥0), ‖Z s ω‖ₑ) ^ p = 0 ^ (p / 2) := by
-      filter_upwards [heq, hI.eval_zero_ae_eq_zero] with ω hω hIω
-      have hZ0 : Z 0 ω = 0 := by simpa [hIω] using hω 0 zero_le
-      rcases hp.eq_or_lt with rfl | hp0
-      · simp
-      · simp [hZ0, hp0, half_pos hp0]
-    rw [lintegral_congr_ae h0, lintegral_const, measure_univ, mul_one, ENNReal.coe_zero]
-    exact le_mul_of_one_le_left zero_le (by simp)
-  have ht0' : (t : ℝ≥0∞) ≠ 0 := by simpa using ht0
-  have hpow (S : ℝ≥0∞) : S ^ p ≤ (t : ℝ≥0∞) ^ (p / 2) * (1 + (t : ℝ≥0∞)⁻¹ * S ^ (2 : ℝ)) := by
-    calc S ^ p = (t * ((t : ℝ≥0∞)⁻¹ * S ^ (2 : ℝ))) ^ (p / 2) := by
-          rw [← mul_assoc, ENNReal.mul_inv_cancel ht0' ENNReal.coe_ne_top, one_mul,
-            ← ENNReal.rpow_mul, mul_div_cancel₀ _ two_ne_zero]
-      _ ≤ _ := by
-          rw [ENNReal.mul_rpow_of_nonneg _ _ hp']
-          gcongr
-          rcases le_total ((t : ℝ≥0∞)⁻¹ * S ^ (2 : ℝ)) 1 with h | h
-          · exact (ENNReal.rpow_le_one h hp').trans le_self_add
-          · refine le_add_left ?_
-            simpa using ENNReal.rpow_le_rpow_of_exponent_le h (show p / 2 ≤ 1 by linarith)
-  calc ∫⁻ ω, (⨆ s ≤ t, ‖Z s ω‖ₑ) ^ p ∂P
-      ≤ ∫⁻ ω, (t : ℝ≥0∞) ^ (p / 2) *
-          (1 + (t : ℝ≥0∞)⁻¹ * (⨆ s ≤ t, ‖Z s ω‖ₑ) ^ (2 : ℝ)) ∂P := lintegral_mono fun ω ↦ hpow _
-    _ = (t : ℝ≥0∞) ^ (p / 2) *
-          (1 + (t : ℝ≥0∞)⁻¹ * ∫⁻ ω, (⨆ s ≤ t, ‖Z s ω‖ₑ) ^ (2 : ℝ) ∂P) := by
-        rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hp' ENNReal.coe_ne_top),
-          lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
-          lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 ht0')]
-    _ ≤ (t : ℝ≥0∞) ^ (p / 2) * (1 + (t : ℝ≥0∞)⁻¹ * (C * t)) := by
-        gcongr
-        simpa using hC t ht
-    _ = _ := by
-        rw [mul_left_comm (t : ℝ≥0∞)⁻¹, ENNReal.inv_mul_cancel ht0' ENNReal.coe_ne_top, mul_one,
-          mul_comm]
-        push_cast
-        rfl
+  refine ⟨C ^ (p / 2), fun t ht ↦ ?_⟩
+  have h := rpow_lintegral_le_measure_univ_rpow_mul (μ := P)
+    (u := fun ω ↦ (⨆ s ≤ t, ‖Z s ω‖ₑ) ^ p) (r := 2 / p) ((one_le_div hp0).2 hp2)
+  simp only [measure_univ, ENNReal.one_rpow, one_mul, ← ENNReal.rpow_mul,
+    mul_div_cancel₀ _ hp0.ne'] at h
+  have hp' : 0 ≤ p / 2 := by positivity
+  have bound := ENNReal.rpow_le_rpow (h.trans (hC t ht)) hp'
+  rw [← ENNReal.rpow_mul, show 2 / p * (p / 2) = 1 by field_simp, ENNReal.rpow_one,
+    ENNReal.mul_rpow_of_nonneg _ _ hp', div_self (two_ne_zero' ℝ), ENNReal.rpow_one] at bound
+  rwa [ENNReal.coe_rpow_of_nonneg _ hp']
 
 end TauCeti.Probability.IsItoIntegral

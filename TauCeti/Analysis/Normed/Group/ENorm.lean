@@ -52,6 +52,15 @@ theorem edist_eq_eNorm_iff_dist_eq_norm {X G : Type*} [PseudoMetricSpace X] [Sem
     {x y : X} {z : G} : edist x y = ‖z‖ₑ ↔ dist x y = ‖z‖ := by
   rw [edist_dist, ← ofReal_norm, ENNReal.ofReal_eq_ofReal_iff dist_nonneg (norm_nonneg z)]
 
+/-- Transfer a linear growth bound on norms to extended norms. -/
+theorem eNorm_le_add_mul_eNorm {E F : Type*} [SeminormedAddGroup E] [SeminormedAddGroup F]
+    {x : E} {y : F} {a L : ℝ≥0} (h : ‖x‖ ≤ a + L * ‖y‖) :
+    ‖x‖ₑ ≤ a + L * ‖y‖ₑ := by
+  rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul, ← ENNReal.coe_add,
+    ENNReal.coe_le_coe, ← NNReal.coe_le_coe, NNReal.coe_add, NNReal.coe_mul, coe_nnNorm,
+    coe_nnNorm]
+  exact h
+
 /-- An inequality between squared extended norms, with a finite constant `C`, gives the inequality
 between the norms with the constant `√C`. -/
 theorem norm_le_sqrt_mul_of_eNorm_sq_le {E F : Type*} [SeminormedAddGroup E] [SeminormedAddGroup F]
