@@ -28,7 +28,8 @@ far as it concerns almost all places.
 
 * `TauCeti.Langlands.LHom.isPiWeakLift_blockDiagonal_detRepresentation_iff`: weak lifts of Hecke
   characters along the direct sum.
-* `TauCeti.Langlands.LHom.isPiWeakLift_blockDiagonal_detRepresentation`: the case of `μ ∘ det`.
+* `TauCeti.Langlands.LHom.isPiWeakLift_blockDiagonal_mul_normPow_detRepresentation`: the case of
+  `μ ∘ det`.
 * `TauCeti.Langlands.LHom.isPiWeakLift_kroneckerPi_detRepresentation`: products of Hecke characters.
 
 ## References
@@ -68,7 +69,7 @@ theorem isPiWeakLift_blockDiagonal_detRepresentation_iff {χ : Fin m → HeckeCh
 
 /-- **The representation `μ ∘ det` of `GL_{n + 1}` as a weak lift of characters.** It is a weak
 lift, along the direct sum, of the Hecke characters `μ ‖·‖ ^ (j - n / 2)` for `0 ≤ j ≤ n`. -/
-theorem isPiWeakLift_blockDiagonal_detRepresentation (μ : HeckeCharacter K) (n : ℕ) :
+theorem isPiWeakLift_blockDiagonal_mul_normPow_detRepresentation (μ : HeckeCharacter K) (n : ℕ) :
     (blockDiagonal ℂ W (Equiv.sigmaUnique (Fin (n + 1)) fun _ ↦ Fin 1)).IsPiWeakLift Φ
       (fun j ↦ (μ * HeckeCharacter.normPow K (j - n / 2)).detRepresentation (Fin 1))
       (μ.detRepresentation (Fin (n + 1))) := by

@@ -28,8 +28,7 @@ the projections. Over a field of characteristic zero the product is admissible e
 
 ## Main results
 
-* `TauCeti.Langlands.LHom.piProj_comp_pi`, `TauCeti.Langlands.LHom.hom_ext_piProj`: the universal
-  property.
+* `TauCeti.Langlands.LHom.piProj_comp_pi`, `TauCeti.Langlands.LHom.pi_ext`: the universal property.
 * `TauCeti.Langlands.LHom.piProj_pointHom_pi`: the product on points.
 * `TauCeti.Langlands.LHom.isAdmissible_pi_iff`: the product is admissible exactly when all factors
   are.
@@ -130,7 +129,7 @@ theorem piProj_pointHom_pi (φ : ∀ i, LHom σ (τ i)) (x : LGroup σ E) (i : �
 
 /-- An L-homomorphism to the L-group of a product is determined by its composites with the
 projections. -/
-theorem hom_ext_piProj {φ ψ : LHom σ (piAction.{u, u} τ)}
+theorem pi_ext {φ ψ : LHom σ (piAction.{u, u} τ)}
     (h : ∀ i, (piProj τ i).comp φ = (piProj τ i).comp ψ) : φ = ψ := by
   refine ext_of_pointHom (iteratedTensorProduct_hom_ext.{u, u} E B fun i ↦ ?_) ?_
   · simpa using congrArg hom (h i)
@@ -146,13 +145,13 @@ theorem piProj_comp_pi (φ : ∀ i, LHom σ (τ i)) (i : ι) : (piProj τ i).com
 projections. -/
 @[simp]
 theorem pi_piProj_comp (φ : LHom σ (piAction.{u, u} τ)) : pi (fun i ↦ (piProj τ i).comp φ) = φ :=
-  hom_ext_piProj fun i ↦ piProj_comp_pi _ i
+  pi_ext fun i ↦ piProj_comp_pi _ i
 
 /-- Composition of a product with an L-homomorphism to the source is componentwise. -/
 @[simp]
 theorem pi_comp (φ : ∀ i, LHom σ (τ i)) (χ : LHom ρ σ) :
     (pi φ).comp χ = pi fun i ↦ (φ i).comp χ :=
-  hom_ext_piProj fun i ↦ by rw [← comp_assoc, piProj_comp_pi, piProj_comp_pi]
+  pi_ext fun i ↦ by rw [← comp_assoc, piProj_comp_pi, piProj_comp_pi]
 
 /-- **Pull-back of a composite with a product.** Let `β` be an L-homomorphism from the L-group of
 `∏ i, G i`, and let `β'` be given by the same homomorphism of affine groups and the restricted
@@ -182,7 +181,7 @@ theorem smul_pi [SeparatelyContinuousMul (LGroup (piAction.{u, u} τ) E)]
     [∀ i, SeparatelyContinuousMul (LGroup (τ i) E)]
     (g : WithConv (iteratedTensorProduct.{u, u} E B →ₐ[E] E)) (φ : ∀ i, LHom σ (τ i)) :
     g • pi φ = pi fun i ↦ BialgHom.mapDomain (includeFactor.{u, u} E B i).hom g • φ i :=
-  hom_ext_piProj fun i ↦ by
+  pi_ext fun i ↦ by
     rw [comp_smul, piProj_comp_pi, piProj_comp_pi, piProj_hom]
 
 end CommRing
