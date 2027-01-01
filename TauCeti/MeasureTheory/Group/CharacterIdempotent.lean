@@ -21,13 +21,17 @@ Let `Z` be a normal subgroup of a group `G`, for instance its centre, let `μ` b
 
 on `G`. The character `ψ` need not extend to `G`.
 
-If `Z ≤ H` and `Z` acts by the scalars `ψ` in a representation `π` of `G`, then `e_H^ψ(g) π(g)`
-depends only on the class of `g` modulo `Z`, and its integral over `G ⧸ Z` is the projector onto
-the vectors on which `H` acts by `ψ`. This file treats the one-dimensional case: `e_H^ψ` acts on a
-character `η` of `G` by `1` if `η = ψ` on `H`, and by `0` otherwise. The statements take the
-integrand as a function `F` on `G ⧸ Z` whose value at the class of `g` is `e_H^ψ(g) η(g)`. Such a
-function exists if `Z ≤ H` and `η = ψ` on `Z`
-(`Subgroup.exists_forall_eq_characterIdempotent_mul`).
+It is zero if the volume of `H Z / Z` is zero or infinite. Its convolution square modulo `Z` is
+`e_H^ψ` itself (`Subgroup.integral_characterIdempotent_mul_characterIdempotent`).
+
+Let `μ` be left-invariant, and suppose that the image of `H` in `G ⧸ Z` is measurable of finite
+nonzero volume, for instance that `μ` is a Haar measure and `H` is open and compact modulo `Z`. If
+`Z ≤ H` and `Z` acts by the scalars `ψ` in a representation `π` of `G`, then `e_H^ψ(g) π(g)` depends
+only on the class of `g` modulo `Z`, and its integral over `G ⧸ Z` is the projector onto the vectors
+on which `H` acts by `ψ`. This file treats the one-dimensional case: `e_H^ψ` acts on a character `η`
+of `G` by `1` if `η = ψ` on `H`, and by `0` otherwise. The statements take the integrand as a
+function `F` on `G ⧸ Z` whose value at the class of `g` is `e_H^ψ(g) η(g)`. Such a function exists
+if `Z ≤ H` and `η = ψ` on `Z` (`Subgroup.exists_forall_eq_characterIdempotent_mul`).
 
 ## Main definitions
 
@@ -39,6 +43,9 @@ function exists if `Z ≤ H` and `η = ψ` on `Z`
   transforms by `ψ⁻¹` under translation by `H`.
 * `Subgroup.characterIdempotent_mul_character`: twisting `ψ` by the restriction of a character `η`
   of `G` multiplies `e_H^ψ` by `η⁻¹`.
+* `Subgroup.integral_characterIdempotent_mul_characterIdempotent`: `e_H^ψ` is idempotent for the
+  convolution modulo `Z`. The integrand descends to `G ⧸ Z` if `Z ≤ H`
+  (`Subgroup.exists_forall_eq_characterIdempotent_mul_characterIdempotent`).
 * `Subgroup.exists_forall_eq_characterIdempotent_mul`: `e_H^ψ η` descends to `G ⧸ Z` if `Z ≤ H` and
   `η = ψ` on `Z`.
 * `Subgroup.integral_characterIdempotent_mul_eq_one`,
@@ -57,7 +64,8 @@ variable {G : Type*} [Group G] {Z : Subgroup G} [MeasurableSpace (G ⧸ Z)]
   {𝕜 : Type*} [RCLike 𝕜]
 
 /-- The idempotent function `e_H^ψ` attached to a character `ψ` of a subgroup `H` of `G`: it is
-`ψ(g)⁻¹ / vol(H Z / Z)` for `g ∈ H`, and zero outside `H`. The volume is taken in `G ⧸ Z`. -/
+`ψ(g)⁻¹ / vol(H Z / Z)` for `g ∈ H`, and zero outside `H`. The volume is taken in `G ⧸ Z`; if it is
+zero or infinite, the function is zero. -/
 noncomputable def characterIdempotent (H : Subgroup G) (μ : Measure (G ⧸ Z)) (ψ : H →* 𝕜ˣ) :
     G → 𝕜 :=
   Function.extend (↑) (fun h : H ↦ ((μ.real ((↑) '' (H : Set G)) : ℝ) : 𝕜)⁻¹ * ((ψ h)⁻¹ : 𝕜ˣ)) 0
@@ -125,9 +133,59 @@ theorem continuous_characterIdempotent [TopologicalSpace G] [ContinuousMul G]
     filter_upwards [(H.isClosed_of_isOpen hH).isOpen_compl.mem_nhds hg] with x hx
     exact (characterIdempotent_apply_of_notMem hx).symm
 
+variable {F : G ⧸ Z → 𝕜}
+
+/-- The integral of a function on `G ⧸ Z` that is equal to `c` at the classes of the elements of `H`
+and vanishes at those of the other elements of `G`. -/
+private theorem integral_eq_measureReal_mul {c : 𝕜}
+    (hm : MeasurableSet ((↑) '' (H : Set G) : Set (G ⧸ Z))) (hF : ∀ h : H, F (h : G) = c)
+    (hF' : ∀ g ∉ H, F (g : G) = 0) :
+    ∫ q, F q ∂μ = ((μ.real ((↑) '' (H : Set G)) : ℝ) : 𝕜) * c := by
+  have hFi : F = ((↑) '' (H : Set G) : Set (G ⧸ Z)).indicator fun _ ↦ c := by
+    ext q
+    by_cases hq : q ∈ ((↑) '' (H : Set G) : Set (G ⧸ Z))
+    · rw [Set.indicator_of_mem hq]
+      obtain ⟨g, hg, rfl⟩ := hq
+      exact hF ⟨g, hg⟩
+    · rw [Set.indicator_of_notMem hq]
+      induction q using QuotientGroup.induction_on with
+      | H g => exact hF' g fun hg ↦ hq ⟨g, hg, rfl⟩
+  rw [hFi, integral_indicator_const _ hm, RCLike.real_smul_eq_coe_mul]
+
+/-- If `Z ≤ H`, the integrand `x ↦ e_H^ψ(x) e_H^ψ(x⁻¹ g)` of the convolution square of `e_H^ψ`
+descends to a function on `G ⧸ Z`. -/
+theorem exists_forall_eq_characterIdempotent_mul_characterIdempotent (hZ : Z ≤ H) (g : G) :
+    ∃ F : G ⧸ Z → 𝕜, ∀ x : G,
+      F x = characterIdempotent H μ ψ x * characterIdempotent H μ ψ (x⁻¹ * g) := by
+  refine ⟨fun q ↦ characterIdempotent H μ ψ q.out * characterIdempotent H μ ψ (q.out⁻¹ * g),
+    fun x ↦ ?_⟩
+  obtain ⟨⟨z, hz⟩, hzx⟩ := QuotientGroup.mk_out_eq_mul Z x
+  have h := characterIdempotent_mul_right (μ := μ) (ψ := ψ) ⟨z, hZ hz⟩ x
+  have h' := characterIdempotent_mul_left (μ := μ) (ψ := ψ) ⟨z, hZ hz⟩⁻¹ (x⁻¹ * g)
+  dsimp only [coe_inv] at hzx h h' ⊢
+  rw [hzx, h, mul_inv_rev, mul_assoc z⁻¹, h', map_inv, inv_inv, mul_mul_mul_comm, Units.inv_mul,
+    one_mul]
+
+/-- **`e_H^ψ` is idempotent** for the convolution modulo `Z`: the integral of
+`e_H^ψ(x) e_H^ψ(x⁻¹ g)` over `x ∈ G ⧸ Z` is `e_H^ψ(g)`. -/
+theorem integral_characterIdempotent_mul_characterIdempotent
+    (hm : MeasurableSet ((↑) '' (H : Set G) : Set (G ⧸ Z))) {g : G}
+    (hF : ∀ x : G, F x = characterIdempotent H μ ψ x * characterIdempotent H μ ψ (x⁻¹ * g)) :
+    ∫ q, F q ∂μ = characterIdempotent H μ ψ g := by
+  rw [integral_eq_measureReal_mul hm (c := ((μ.real ((↑) '' (H : Set G)) : ℝ) : 𝕜)⁻¹ *
+    characterIdempotent H μ ψ g) (fun h ↦ ?_) fun x hx ↦ by simp [hF, hx]]
+  · by_cases h₀ : ((μ.real ((↑) '' (H : Set G)) : ℝ) : 𝕜) = 0
+    · by_cases hg : g ∈ H
+      · lift g to H using hg
+        rw [characterIdempotent_apply_coe, h₀, inv_zero, zero_mul, zero_mul]
+      · simp [hg]
+    · rw [mul_inv_cancel_left₀ h₀]
+  · rw [hF, ← coe_inv, characterIdempotent_mul_left, characterIdempotent_apply_coe, map_inv, inv_inv,
+      mul_assoc, Units.inv_mul_cancel_left]
+
 section Character
 
-variable {η : G →* 𝕜ˣ} {F : G ⧸ Z → 𝕜}
+variable {η : G →* 𝕜ˣ}
 
 /-- If `Z ≤ H` and the character `η` of `G` agrees with `ψ` on `Z`, then `e_H^ψ η` descends to a
 function on `G ⧸ Z`. -/
@@ -142,25 +200,17 @@ theorem exists_forall_eq_characterIdempotent_mul (hZ : Z ≤ H)
   rw [hzg, h, map_mul, h', Units.val_mul]
   linear_combination (characterIdempotent H μ ψ g * η g) * Units.inv_mul (ψ ⟨z, hZ hz⟩)
 
-/-- `e_H^ψ` acts by `1` on a character `η` of `G` that agrees with `ψ` on `H`. -/
+/-- If the image of `H` in `G ⧸ Z` has finite nonzero volume, `e_H^ψ` acts by `1` on a character `η`
+of `G` that agrees with `ψ` on `H`. -/
 theorem integral_characterIdempotent_mul_eq_one
     (hm : MeasurableSet ((↑) '' (H : Set G) : Set (G ⧸ Z)))
     (h₀ : μ ((↑) '' (H : Set G)) ≠ 0) (h₁ : μ ((↑) '' (H : Set G)) ≠ ⊤)
     (hF : ∀ g : G, F g = characterIdempotent H μ ψ g * η g) (hη : ∀ h : H, η h = ψ h) :
     ∫ q, F q ∂μ = 1 := by
-  have hFi : F = ((↑) '' (H : Set G) : Set (G ⧸ Z)).indicator fun _ ↦
-      ((μ.real ((↑) '' (H : Set G)) : ℝ) : 𝕜)⁻¹ := by
-    ext q
-    by_cases hq : q ∈ ((↑) '' (H : Set G) : Set (G ⧸ Z))
-    · rw [Set.indicator_of_mem hq]
-      obtain ⟨g, hg, rfl⟩ := hq
-      lift g to H using hg
-      rw [hF, hη, characterIdempotent_apply_coe, mul_assoc, Units.inv_mul, mul_one]
-    · rw [Set.indicator_of_notMem hq]
-      induction q using QuotientGroup.induction_on with
-      | H g => rw [hF, characterIdempotent_apply_of_notMem fun hg ↦ hq ⟨g, hg, rfl⟩, zero_mul]
-  rw [hFi, integral_indicator_const _ hm, RCLike.real_smul_eq_coe_mul, mul_inv_cancel₀]
-  exact RCLike.ofReal_ne_zero.2 (ENNReal.toReal_ne_zero.2 ⟨h₀, h₁⟩)
+  rw [integral_eq_measureReal_mul hm (c := ((μ.real ((↑) '' (H : Set G)) : ℝ) : 𝕜)⁻¹) (fun h ↦ ?_)
+    fun g hg ↦ by simp [hF, hg], mul_inv_cancel₀]
+  · exact RCLike.ofReal_ne_zero.2 (ENNReal.toReal_ne_zero.2 ⟨h₀, h₁⟩)
+  · rw [hF, hη, characterIdempotent_apply_coe, mul_assoc, Units.inv_mul, mul_one]
 
 /-- For `H` open and compact modulo `Z`, `e_H^ψ` acts by `1` on a character `η` of `G` that agrees
 with `ψ` on `H`. -/
@@ -173,7 +223,8 @@ theorem integral_characterIdempotent_mul_eq_one_of_isOpen [TopologicalSpace G] [
   integral_characterIdempotent_mul_eq_one ho.measurableSet
     (ho.measure_pos μ ⟨_, 1, one_mem _, rfl⟩).ne' hHc.measure_ne_top hF hη
 
-/-- `e_H^ψ` acts by `0` on a character `η` of `G` that differs from `ψ` on `H`. -/
+/-- For a left-invariant measure, `e_H^ψ` acts by `0` on a character `η` of `G` that differs from `ψ`
+on `H`. -/
 theorem integral_characterIdempotent_mul_eq_zero [Z.Normal] [MeasurableMul (G ⧸ Z)]
     [μ.IsMulLeftInvariant] (hF : ∀ g : G, F g = characterIdempotent H μ ψ g * η g) {h : H}
     (hη : η h ≠ ψ h) : ∫ q, F q ∂μ = 0 := by

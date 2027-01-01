@@ -47,7 +47,7 @@ reduction to `GL_m(k)` is surjective, and this file computes in terms of the res
   `GL_m(k)`.
 * `TauCeti.index_iwahori_eq_qFactorial`: `[GL_m(R) : Iw]` is the q-factorial of `#m`.
 * `TauCeti.index_iwahori_fin_two`: `[GL₂(R) : Iw] = q + 1`.
-* `TauCeti.relIndex_map_iwahori`: the images of `Iw` and `GL_m(R)` in `GL_m(K)`, for a ring
+* `RingHom.relIndex_map_iwahori`: the images of `Iw` and `GL_m(R)` in `GL_m(K)`, for a ring
   homomorphism `R → K` with `K` nontrivial, have the same relative index.
 * `TauCeti.iwahoriDiag`: the diagonal modulo `𝔪`, as a homomorphism `Iw →* (m → kˣ)`, surjective
   (`TauCeti.iwahoriDiag_surjective`) with kernel `Iw₁` (`TauCeti.ker_iwahoriDiag`); a homomorphism
@@ -223,7 +223,7 @@ theorem index_iwahori_fin_two [Finite (ResidueField R)] :
 
 /-- For a ring homomorphism `f : R → K` to a nontrivial ring, the image in `GL_m(K)` of the Iwahori
 subgroup has the same index in that of `GL_m(R)` as the Iwahori subgroup has in `GL_m(R)`. -/
-theorem relIndex_map_iwahori {K : Type*} [CommRing K] [Nontrivial K] (f : R →+* K) :
+theorem _root_.RingHom.relIndex_map_iwahori {K : Type*} [CommRing K] [Nontrivial K] (f : R →+* K) :
     ((iwahori m R).map (GeneralLinearGroup.map f)).relIndex
       (GeneralLinearGroup.map (n := m) f).range = (iwahori m R).index := by
   rw [MonoidHom.range_eq_map, Subgroup.relIndex_map_map, sup_eq_left.2 (f.ker_map_le_iwahori),

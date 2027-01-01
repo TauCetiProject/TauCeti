@@ -329,7 +329,7 @@ theorem measure_image_center_sup_integralGL :
     exact ⟨fun h ↦ (mem_center_sup_map_iwahori_integer_iff_of_mem_integralGL h.2).1
       (sup_comm 𝓩 𝓘 ▸ h.1), fun h ↦ ⟨Subgroup.mem_sup_left h, hle h⟩⟩
   have hind : (𝓘 ⊔ 𝓩).relIndex (integralGL 𝒪[F] F (Fin 2)) = Nat.card 𝓀[F] + 1 := by
-    rw [← Subgroup.inf_relIndex_right, hinf, relIndex_map_iwahori, index_iwahori_fin_two]
+    rw [← Subgroup.inf_relIndex_right, hinf, RingHom.relIndex_map_iwahori, index_iwahori_fin_two]
   have : (𝓘 ⊔ 𝓩).IsFiniteRelIndex (integralGL 𝒪[F] F (Fin 2)) := ⟨hind ▸ Nat.succ_ne_zero _⟩
   -- `Z GL₂(𝒪)` and `GL₂(𝒪)` have the same image modulo `Z`.
   have himage : (↑) '' ((𝓩 ⊔ integralGL 𝒪[F] F (Fin 2) : Subgroup (GL (Fin 2) F)) :

@@ -24,7 +24,8 @@ unramified character with value `-1` at the uniformizers. This file studies the 
 
 `ζ_χ = e_H^{ξ ∘ det} - e_{Z GL₂(𝒪)}^{χ ∘ det}`
 
-on `GL₂(F)`, the difference of two idempotents (`Subgroup.characterIdempotent`). They act by the
+on `GL₂(F)`, the difference of two idempotents (`Subgroup.characterIdempotent`) for a measure on
+`GL₂(F) ⧸ Z`. For a Haar measure, which is assumed in the rest of this introduction, they act by the
 projectors onto the vectors on which `H` acts by `ξ ∘ det` and onto those on which `Z GL₂(𝒪)` acts
 by `χ ∘ det`. The function `ζ_χ` transforms under `Z` by the inverse of `χ²`, and it is continuous
 with compact support modulo `Z`.
@@ -474,7 +475,7 @@ private theorem integral_ite_valuation_lt_one [MeasurableSpace (integralGL 𝒪[
     exact (hmem k).symm
   have hindex : I'.index = Nat.card 𝓀[F] + 1 := by
     -- `Subgroup.relIndex` is by definition the index of `Subgroup.subgroupOf`.
-    rw [← index_iwahori_fin_two, ← relIndex_map_iwahori (algebraMap 𝒪[F] F), Subgroup.relIndex]
+    rw [← index_iwahori_fin_two, ← (algebraMap 𝒪[F] F).relIndex_map_iwahori, Subgroup.relIndex]
   have : I'.FiniteIndex := ⟨hindex ▸ Nat.succ_ne_zero _⟩
   have : CompactSpace (integralGL 𝒪[F] F (Fin 2)) :=
     isCompact_iff_compactSpace.1 (isCompact_integralGL_integer F (Fin 2))
