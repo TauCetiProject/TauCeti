@@ -58,6 +58,7 @@ and `m` is the multiplicity.
   the labels of its summands.**
 * `TauCeti.LieModule.finrank_lieModuleHom_eq_sum_of_isInternal`: the finrank of a morphism space
   is additive over an internal decomposition of its target.
+* `DirectSum.IsInternal.lieIdealProjection`: the Lie algebra projection onto an ideal summand.
 * `DirectSum.IsInternal.lieSubmodule_disjoint`: distinct summands meet trivially.
 * `DirectSum.sum_support_lieModuleEquivOfIsInternal_symm`: an element is the sum of its components
   in the summands.
@@ -313,6 +314,48 @@ theorem sum_support_lieModuleEquivOfIsInternal_symm [∀ i (x : N i), Decidable 
   simp only [lieModuleEquivOfIsInternal_apply, coeLieModuleHom_of]
 
 end Summands
+
+namespace IsInternal
+
+variable [LieAlgebra R L] {I : ι → LieIdeal R L}
+  (h : DirectSum.IsInternal fun i ↦ (I i).toSubmodule)
+
+/-- The Lie algebra projection onto an ideal in an internal direct sum. -/
+noncomputable def lieIdealProjection (i : ι) : L →ₗ⁅R⁆ I i :=
+  { ((h.lieModuleProjection i : L →ₗ[R] L).codRestrict (I i).toSubmodule
+      (h.lieModuleProjection_apply_mem i)) with
+    map_lie' := by
+      intro x y
+      apply Subtype.ext
+      -- Forget the codomain restriction and compute the bracket in the ambient algebra.
+      change h.lieModuleProjection i ⁅x, y⁆ =
+        ⁅h.lieModuleProjection i x, h.lieModuleProjection i y⁆
+      rw [LieModuleHom.map_lie, ← h.lieModuleProjection_apply_of_mem i
+        (lie_mem_right R L (I i) x _ (h.lieModuleProjection_apply_mem i y)),
+        ← lie_skew, map_neg, LieModuleHom.map_lie, lie_skew] }
+
+/-- Including a projected component recovers the equivariant endomorphism of the sum. -/
+@[simp]
+theorem coe_lieIdealProjection_apply (i : ι) (x : L) :
+    (h.lieIdealProjection i x : L) = h.lieModuleProjection i x := (rfl)
+
+/-- The projection splits the inclusion of its own ideal. -/
+@[simp]
+theorem lieIdealProjection_apply_coe (i : ι) (x : I i) :
+    h.lieIdealProjection i x = x :=
+  Subtype.ext (h.lieModuleProjection_apply_of_mem i x.property)
+
+/-- The projection kills every other summand. -/
+@[simp]
+theorem lieIdealProjection_apply_of_ne {i j : ι} (hji : j ≠ i) (x : I j) :
+    h.lieIdealProjection i x = 0 :=
+  Subtype.ext (h.lieModuleProjection_apply_of_ne hji x)
+
+/-- Every element of the ideal occurs as a component. -/
+theorem lieIdealProjection_surjective (i : ι) : Function.Surjective (h.lieIdealProjection i) :=
+  fun x ↦ ⟨x, h.lieIdealProjection_apply_coe i x⟩
+
+end IsInternal
 
 end DirectSum
 
