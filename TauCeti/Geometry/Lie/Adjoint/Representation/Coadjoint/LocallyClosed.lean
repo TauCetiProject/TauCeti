@@ -26,7 +26,10 @@ for the orbit read through any homeomorphism out of `𝔤*`, such as coordinates
 identification with the continuous dual
 (`Module.Dual.isEmbedding_homeomorph_comp_orbitMap_coadjointRepresentation_iff`). In the
 coordinates dual to a finite basis `b` of `𝔤`, the orbit map is `[g] ↦ (Ad*_g ν (b i))ᵢ`
-(`Module.Dual.equivFunHomeomorph_dualBasis_comp_orbitMap_coadjointRepresentation`).
+(`Module.Dual.equivFunHomeomorph_dualBasis_comp_orbitMap_coadjointRepresentation`), and it is an
+embedding exactly when `ι_ν` is
+(`Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_apply_basis_iff`). Whether `ι_ν` is an
+embedding depends only on the orbit of `ν` (`Representation.isEmbedding_orbitMap_of_mem_range`).
 
 The coadjoint action is jointly continuous (`TauCeti.Lie.continuous_coadjointRepresentation_apply`)
 and `𝔤*` is locally compact, so this is the open mapping theorem for orbits of σ-compact groups
@@ -52,6 +55,36 @@ noncomputable section
 
 open Function Module Topology TauCeti TauCeti.Lie
 open scoped Manifold ContDiff
+
+/-- **Embeddedness of an orbit map depends only on the orbit.** Let a group `G` with continuous
+multiplication act linearly on a topological module through `ρ`. If the orbit map `[g] ↦ ρ g v` of
+`G ⧸ G_v` is a topological embedding, then so is the orbit map of every point `w` of the orbit of
+`v`: for `w = ρ g v` the two differ by the homeomorphism `[x] ↦ [x g]` from `G ⧸ G_w` to
+`G ⧸ G_v`. -/
+theorem Representation.isEmbedding_orbitMap_of_mem_range {k G V : Type*} [Semiring k] [Group G]
+    [TopologicalSpace G] [ContinuousMul G] [AddCommMonoid V] [Module k V] [TopologicalSpace V]
+    {ρ : Representation k G V} {v w : V} (hw : w ∈ Set.range (ρ.orbitMap v))
+    (hv : IsEmbedding (ρ.orbitMap v)) : IsEmbedding (ρ.orbitMap w) := by
+  obtain ⟨x, rfl⟩ := hw
+  induction x using QuotientGroup.induction_on with | H g =>
+  rw [orbitMap_mk]
+  let φ : G ⧸ ρ.stabilizer (ρ g v) ≃ₜ G ⧸ ρ.stabilizer v :=
+    { toFun := Quotient.map' (· * g) fun a b hab ↦ by
+        rw [QuotientGroup.leftRel_apply, mem_stabilizer] at hab ⊢
+        simpa [mul_assoc] using congrArg (ρ g⁻¹) hab
+      invFun := Quotient.map' (· * g⁻¹) fun a b hab ↦ by
+        rw [QuotientGroup.leftRel_apply, mem_stabilizer] at hab ⊢
+        simpa [mul_assoc] using congrArg (ρ g) hab
+      left_inv := fun q ↦ by
+        induction q using QuotientGroup.induction_on with | H a => simp [Quotient.map'_mk'']
+      right_inv := fun q ↦ by
+        induction q using QuotientGroup.induction_on with | H a => simp [Quotient.map'_mk'']
+      continuous_toFun := (continuous_mul_const g).quotient_map' _
+      continuous_invFun := (continuous_mul_const g⁻¹).quotient_map' _ }
+  convert hv.comp φ.isEmbedding using 1
+  ext q
+  induction q using QuotientGroup.induction_on with | H a =>
+  simp [φ, Quotient.map'_mk'']
 
 namespace Module.Dual
 
@@ -113,6 +146,18 @@ theorem equivFunHomeomorph_dualBasis_comp_orbitMap_coadjointRepresentation {κ :
     ModuleTopology.equivFunHomeomorph b.dualBasis ∘ (coadjointRepresentation ℝ I G).orbitMap ν =
       fun o i ↦ (coadjointRepresentation ℝ I G).orbitMap ν o (b i) :=
   funext fun o ↦ funext fun i ↦ by simp
+
+omit [FiniteDimensional ℝ E] in
+/-- **Embedded coadjoint orbits in coordinates.** For a finite basis `b` of `𝔤` and the module
+topology on `𝔤*`, the orbit map `[g] ↦ Ad*_g ν` is a topological embedding if and only if it is
+one in the coordinates dual to `b`, that is, `[g] ↦ (Ad*_g ν (b i))ᵢ` is one. -/
+theorem isEmbedding_orbitMap_coadjointRepresentation_apply_basis_iff {κ : Type*} [Finite κ]
+    (b : Basis κ ℝ (GroupLieAlgebra I G)) (ν : Module.Dual ℝ (GroupLieAlgebra I G)) :
+    IsEmbedding (fun o i ↦ (coadjointRepresentation ℝ I G).orbitMap ν o (b i)) ↔
+      IsEmbedding ((coadjointRepresentation ℝ I G).orbitMap ν) := by
+  classical
+  rw [← equivFunHomeomorph_dualBasis_comp_orbitMap_coadjointRepresentation b ν,
+    Homeomorph.comp_isEmbedding_iff]
 
 /-- **The coadjoint orbits of a compact group are closed.** For a compact real Lie group `G` and
 the module topology on `𝔤*`, the coadjoint orbit of `ν`, the image of the orbit map

@@ -157,8 +157,7 @@ theorem exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj_of_isEmbed
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
   have hOb : IsEmbedding fun o : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer (μ p) ↦
       fun i ↦ (Lie.coadjointRepresentation ℝ I G).orbitMap (μ p) o (b i) :=
-    Module.Dual.equivFunHomeomorph_dualBasis_comp_orbitMap_coadjointRepresentation b (μ p) ▸
-      (ModuleTopology.equivFunHomeomorph b.dualBasis).isEmbedding.comp hO
+    (Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_apply_basis_iff b (μ p)).2 hO
   -- The normal form is taken at the value `ν = μ(p)`, read as a continuous linear form on `𝔤`;
   -- its underlying linear form is `μ(p)` by definition, which `rfl` and `exact` use.
   exact CotangentBundle.exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj_of_isEmbedding

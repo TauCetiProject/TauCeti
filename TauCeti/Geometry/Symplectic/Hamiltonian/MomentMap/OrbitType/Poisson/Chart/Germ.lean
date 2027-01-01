@@ -16,11 +16,12 @@ import TauCeti.Topology.Algebra.ProperAction.Orbit
 # The local charts of a singular reduced space are isomorphisms of Poisson algebras
 
 Let a Lie group `G` act smoothly and properly on a symplectic manifold `(M, σ)` by
-symplectomorphisms, with coadjoint-equivariant momentum map `μ`, let `p` be a point whose momentum
-value `ν = μ(p)` is fixed by the coadjoint action, and let `K` be the stabilizer of `p`, with
-symplectic slice `(V, ω_V)` and quadratic momentum map `μ_V` of the linear action of `K` on `V`.
-Near the orbit of `p`, the singular reduced space `X = μ⁻¹(ν) / G` has a chart `χ` with values in
-the reduced space `X_V = μ_V⁻¹(0) / K` of the slice.
+symplectomorphisms, with coadjoint-equivariant momentum map `μ`, and let `O` be a coadjoint orbit
+which is embedded in `𝔤*`: a value fixed by the coadjoint action, or a locally closed orbit of a
+σ-compact group. Let `p ∈ μ⁻¹(O)` have stabilizer `K`, with symplectic slice `(V, ω_V)` and
+quadratic momentum map `μ_V` of the linear action of `K` on `V`. Near the orbit of `p`, the singular
+reduced space `X = μ⁻¹(O) / G` has a chart `χ` with values in the reduced space `X_V = μ_V⁻¹(0) / K`
+of the slice.
 
 This file proves that `χ` is an isomorphism of Poisson algebras: at every orbit `q` in its source,
 composition with `χ` is an isomorphism from the algebra of germs at `χ(q)` of smooth functions on
@@ -29,6 +30,11 @@ composition with `χ` is an isomorphism from the algebra of germs at `χ(q)` of 
 homomorphism from the bracket of `ω_V` to the bracket of `σ`
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.reducedSmoothGermsPoissonBracket`).
 This is the local isomorphism of Poisson algebras in the proof of Bates–Lerman, Theorem 15.
+
+The theorem takes the data of the Marle–Guillemin–Sternberg local model at `p` as hypotheses. They
+always exist, and
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Poisson.Chart.Global` gives the charts
+in terms of the action alone.
 
 ## Main results
 
@@ -337,10 +343,12 @@ include hf hfK hμ in
 /-- **The local charts of a singular reduced space are isomorphisms of Poisson algebras**
 (Bates–Lerman, Theorem 15). Under the hypotheses of the Marle–Guillemin–Sternberg normal form at `p`
 (`TauCeti.CotangentBundle.exists_partialDiffeomorph_balancedProductInducedMomentMap_eq`), let `σ`
-be symplectic and let the momentum value `ν = μ(p)` be fixed by the coadjoint action of `G`. Then
-there is a homeomorphism `χ` from an open neighbourhood of the orbit of `p` in the reduced space
-`X = μ⁻¹(ν) / G` onto an open subset of the reduced space `X_V = μ_V⁻¹(0) / K` of the symplectic
-slice, sending `G · p` to `K · 0`, such that:
+be symplectic, let `p ∈ μ⁻¹(O)` for the coadjoint orbit `O` of `c`, and let the orbit map
+`[g] ↦ Ad*_g ν` of the momentum value `ν = μ(p)`, read in a basis `b` of `𝔤`, be a topological
+embedding: for instance `ν` is fixed by the coadjoint action, or `O` is locally closed and `G` is
+σ-compact. Then there is a homeomorphism `χ` from an open neighbourhood of the orbit of `p` in the
+reduced space `X = μ⁻¹(O) / G` onto an open subset of the reduced space `X_V = μ_V⁻¹(0) / K` of
+the symplectic slice, sending `G · p` to `K · 0`, such that:
 * for every orbit `q` in the source of `χ`, composition with `χ` is an isomorphism of algebras from
   the germs at `χ q` of smooth functions on `X_V` onto the germs at `q` of smooth functions on `X`,
   which is a Poisson homomorphism from the bracket for `ω_V` to the bracket for `σ`;
@@ -350,7 +358,7 @@ theorem exists_openPartialHomeomorph_forall_exists_algEquiv_reducedSmoothGerms
     (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     (hμM : σ.IsEquivariantMomentMap μ) (hνp : μ p = (ν : E →ₗ[ℝ] ℝ))
-    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (ν : E →ₗ[ℝ] ℝ) = (ν : E →ₗ[ℝ] ℝ))
+    {c : Module.Dual ℝ (GroupLieAlgebra I G)} (hpc : p ∈ hμM.orbitPreimageSubMulAction c)
     (hK : (K : Set G) = stabilizer G p)
     (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0)
     (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
@@ -363,25 +371,29 @@ theorem exists_openPartialHomeomorph_forall_exists_algEquiv_reducedSmoothGerms
     (he𝔮 : ∀ q : 𝔮, e ((0, 0), (q, 0)) = InfinitesimalAction.fundamental I G IM M q p)
     (heK : ∀ (k : K) (a : StrongDual ℝ 𝔪) (v : V),
       e ((0, ((k • a : StrongDual ℝ 𝔪) : 𝔪 →ₗ[ℝ] ℝ)), (0, k • v)) =
-        mfderiv IM IM (fun x : M ↦ (k : G) • x) p (e ((0, (a : 𝔪 →ₗ[ℝ] ℝ)), (0, v)))) :
+        mfderiv IM IM (fun x : M ↦ (k : G) • x) p (e ((0, (a : 𝔪 →ₗ[ℝ] ℝ)), (0, v))))
+    {κ : Type*} (b : Module.Basis κ ℝ (GroupLieAlgebra I G))
+    (hO : IsEmbedding fun o : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer
+        (ν : E →ₗ[ℝ] ℝ) ↦
+      fun i ↦ (Lie.coadjointRepresentation ℝ I G).orbitMap (ν : E →ₗ[ℝ] ℝ) o (b i)) :
     have hωK := fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
     let hμV := ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F)) hωK
     ∃ χ : OpenPartialHomeomorph
-        (orbitRel.Quotient G (hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)))
+        (orbitRel.Quotient G (hμM.orbitPreimageSubMulAction c))
         (orbitRel.Quotient K (hμV.orbitPreimageSubMulAction 0)),
-      (∀ (hp : p ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ))
+      (∀ (hp : p ∈ hμM.orbitPreimageSubMulAction c)
         (h0 : (0 : V) ∈ hμV.orbitPreimageSubMulAction 0),
         Quotient.mk _ ⟨p, hp⟩ ∈ χ.source ∧ χ (Quotient.mk _ ⟨p, hp⟩) = Quotient.mk _ ⟨0, h0⟩) ∧
-      (∀ (q : orbitRel.Quotient G (hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)))
+      (∀ (q : orbitRel.Quotient G (hμM.orbitPreimageSubMulAction c))
         (hq : q ∈ χ.source),
-        ∃ ε : hμV.reducedSmoothGerms 0 (χ q) ≃ₐ[ℝ] hμM.reducedSmoothGerms (ν : E →ₗ[ℝ] ℝ) q,
+        ∃ ε : hμV.reducedSmoothGerms 0 (χ q) ≃ₐ[ℝ] hμM.reducedSmoothGerms c q,
           (∀ φ, (ε φ : Germ (𝓝 q) ℝ) =
             (φ : Germ (𝓝 (χ q)) ℝ).compTendsto χ (χ.continuousAt hq).tendsto) ∧
           PoissonBracket.IsPoissonHom
             (hμV.reducedSmoothGermsPoissonBracket 0 (χ q) ωV.isSymplectic_constSmooth
               fun k ↦ ωV.mpullback_smul_constSmooth 𝓘(ℝ, F) (hωK k))
-            (hμM.reducedSmoothGermsPoissonBracket (ν : E →ₗ[ℝ] ℝ) q hσs hσ) (ε : _ →ₐ[ℝ] _)) ∧
-      ∀ (x : hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)) (v : hμV.orbitPreimageSubMulAction 0),
+            (hμM.reducedSmoothGermsPoissonBracket c q hσs hσ) (ε : _ →ₐ[ℝ] _)) ∧
+      ∀ (x : hμM.orbitPreimageSubMulAction c) (v : hμV.orbitPreimageSubMulAction 0),
         Quotient.mk _ x ∈ χ.source → χ (Quotient.mk _ x) = Quotient.mk _ v →
           ∃ g : G, stabilizer G (x : M) =
             ((stabilizer K (v : V)).map K.subtype).map (MulAut.conj g).toMonoidHom := by
@@ -389,17 +401,15 @@ theorem exists_openPartialHomeomorph_forall_exists_algEquiv_reducedSmoothGerms
   obtain ⟨χ, U, S, ψ, hU, hpU, hUG, -, hS, h0S, hψ0, hψ, hψU, hψK, hχU, hχψ, hvan, hext, hbr,
       hstab⟩ :=
     exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_poissonBracket hf hfK
-      hσK hμ hσs.isClosed hσ hμM (hσs.isNondegenerate.nondegenerate_bilinFormAt p) hνp hν hK hj
-      hP𝔮 hC hjν e he he𝔪 he𝔮 heK
-  have hZ {x : M} : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ) ↔ μ x = (ν : E →ₗ[ℝ] ℝ) :=
-    hμM.mem_orbitPreimageSubMulAction_iff_of_forall_eq hν
-  -- The slice map takes the zero level of `μ_V` to the level of `μ`, and meets every orbit of the
-  -- latter in `U`.
+      hσK hμ hσs.isClosed hσ hμM (hσs.isNondegenerate.nondegenerate_bilinFormAt p) hνp hpc hK hj
+      hP𝔮 hC hjν e he he𝔪 he𝔮 heK b hO
+  -- The slice map takes the zero level of `μ_V` to `μ⁻¹(O)`, and meets every orbit of the latter
+  -- in `U`.
   have hψZ (v : hμV.orbitPreimageSubMulAction 0) (hv : (v : V) ∈ S) :
-      ψ v ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ) :=
+      ψ v ∈ hμM.orbitPreimageSubMulAction c :=
     mapsTo_of_forall_eqOn_comp ℝ (fun f₁ f₂ h₁ h₂ ↦ (hvan f₁ f₂ h₁ h₂).1)
-      (T := hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)) (fun g _ ↦ SubMulAction.smul_mem _ g)
-      (fun _ hx ↦ hZ.2 hx.2) ⟨hv, hμV.mem_orbitPreimageSubMulAction_zero.1 v.property⟩
+      (T := hμM.orbitPreimageSubMulAction c) (fun g _ ↦ SubMulAction.smul_mem _ g)
+      (fun _ hx ↦ hx.2) ⟨hv, hμV.mem_orbitPreimageSubMulAction_zero.1 v.property⟩
   have hψs := fun x ↦
     exists_mem_orbit_of_forall_eqOn ℝ (fun f₁ f₂ h₁ h₂ ↦ (hvan f₁ f₂ h₁ h₂).2) (x := x)
   have hchart : IsInducedBySliceMap χ U S ψ :=
@@ -414,7 +424,7 @@ theorem exists_openPartialHomeomorph_forall_exists_algEquiv_reducedSmoothGerms
       exists_apply_mk_eq := fun v hv ↦ ⟨hψZ v hv, hχψ v v.property hv (hψZ v hv)⟩
       exists_mk_eq := fun q hq ↦ by
         induction q using Quotient.inductionOn with | h x =>
-        obtain ⟨v, ⟨hv, hv0⟩, g, hg⟩ := hψs x ⟨(hχU x x.property).1 hq, hZ.1 x.property⟩
+        obtain ⟨v, ⟨hv, hv0⟩, g, hg⟩ := hψs x ⟨(hχU x x.property).1 hq, x.property⟩
         let w : hμV.orbitPreimageSubMulAction 0 :=
           ⟨v, hμV.mem_orbitPreimageSubMulAction_zero.2 hv0⟩
         exact ⟨w, hv, hψZ w hv, Quotient.sound ⟨g, Subtype.ext hg⟩⟩
