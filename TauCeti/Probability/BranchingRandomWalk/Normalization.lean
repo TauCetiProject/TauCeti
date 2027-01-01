@@ -24,8 +24,8 @@ For an affine map `φ z = t z + c`, a particle at position `x` in generation `n`
 law is the image of `ν_{st}` under `φ`, and the weights correspond:
 `w'ₙ(t x + n c) = w_{st, n}(x)`. Hence the additive martingale at the parameter `s` of the image
 field is the additive martingale at `st` of the original one, realisation by realisation. When
-`st` is admissible and `ν_{st}` has a first moment, the derivative martingale at `s` of the image
-field is likewise `t` times the derivative martingale at `st` of the original one.
+`ν_{st}` has a first moment, the derivative martingale at `s` of the image field is likewise `t`
+times the derivative martingale at `st` of the original one.
 
 The *boundary case* (`TauCeti.BranchingRandomWalk.BoundaryCase`) of a branching random walk is
 the normalization in which the mean number of children exceeds one, `m(1) = 1`, and the tilted
@@ -40,9 +40,11 @@ square integrable, and the critical relation `t ψ'(t) = ψ(t)`, that is
 (`TauCeti.BranchingRandomWalk.boundaryCase_normalizedLaw`): the new expected weight is
 `e^{-ψ(t)} m(t) = 1`, the new step is `t X + ψ(t)` for `X` of law `νₜ` and is centred by the
 critical relation, and a zero variance would put every normalized displacement at zero, so that the
-unit expected weight would be the mean number of children. Moreover the critical relation forces
-`t ≠ 0` (`TauCeti.BranchingRandomWalk.ne_zero_of_mul_integral_stepLaw_add_logLaplace_eq_zero`):
-at `t = 0` it would say that the mean number of children is one.
+unit expected weight would be the mean number of children
+(`TauCeti.BranchingRandomWalk.integral_sq_stepLaw_pos`). Moreover, unless the mean number of
+children is one, the critical relation forces `t ≠ 0`
+(`TauCeti.BranchingRandomWalk.ne_zero_of_mul_integral_stepLaw_add_logLaplace_eq_zero`): at `t = 0`
+it would say that the mean number of children is one.
 
 ## Main definitions
 
@@ -278,27 +280,34 @@ theorem integral_stepLaw_map_mapFamily_affine (t c s : ℝ) (ht : Admissible L (
 
 /-- After the affine change `x ↦ t x + c`, the derivative weight at the parameter `s` of a particle
 of generation `n` at `t x + n c` is `t` times the original derivative weight at `st` of a particle
-at `x`, provided `st` is admissible and `ν_{st}` has a first moment. -/
-theorem derivativeWeight_map_mapFamily_affine (t c s : ℝ) (ht : Admissible L (s * t))
+at `x`, provided `ν_{st}` has a first moment. Outside the admissible range both sides vanish from
+generation one on. -/
+theorem derivativeWeight_map_mapFamily_affine (t c s : ℝ)
     (hm : Integrable (fun y ↦ y) (stepLaw L (s * t))) (n : ℕ) (x : ℝ) :
     derivativeWeight (L.map (mapFamily fun z ↦ t * z + c)) s n (t * x + n * c) =
       t * derivativeWeight L (s * t) n x := by
-  rw [derivativeWeight_def, derivativeWeight_def, integral_stepLaw_map_mapFamily_affine t c s ht hm,
-    weight_map_mapFamily_affine]
-  ring
+  rw [derivativeWeight_def, derivativeWeight_def, weight_map_mapFamily_affine]
+  by_cases ht : Admissible L (s * t)
+  · rw [integral_stepLaw_map_mapFamily_affine t c s ht hm]
+    ring
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp only [CharP.cast_eq_zero, zero_mul, add_zero, sub_zero, mul_assoc]
+  have hw : (weight L (s * t) n x).toReal = 0 := by
+    rw [admissible_def, not_and_or, not_not, not_not] at ht
+    rcases ht with h | h <;> simp [weight_def, h, hn.ne']
+  rw [hw, mul_zero, mul_zero, mul_zero]
 
 /-- **The derivative martingale after an affine change.** After replacing every displacement `x`
 by `t x + c`, in the law and in the field alike, the derivative martingale at the parameter `s` is
-`t` times the original derivative martingale at `st`, provided `st` is admissible and `ν_{st}` has a
-first moment. -/
-theorem derivativeMartingale_mapField_affine (t c s : ℝ) (ht : Admissible L (s * t))
+`t` times the original derivative martingale at `st`, provided `ν_{st}` has a first moment. -/
+theorem derivativeMartingale_mapField_affine (t c s : ℝ)
     (hm : Integrable (fun y ↦ y) (stepLaw L (s * t))) (n : ℕ) (ω : Environment) :
     derivativeMartingale (L.map (mapFamily fun z ↦ t * z + c)) s n
         (mapField (fun z ↦ t * z + c) ω) =
       t * derivativeMartingale L (s * t) n ω := by
   rw [derivativeMartingale_def, population_mapField_affine,
     integral_map (by fun_prop) (by fun_prop)]
-  simp_rw [derivativeWeight_map_mapFamily_affine t c s ht hm]
+  simp_rw [derivativeWeight_map_mapFamily_affine t c s hm]
   rw [integral_const_mul, derivativeMartingale_def]
 
 /-! ### The boundary case -/
@@ -318,6 +327,25 @@ structure BoundaryCase (L : Measure Family) : Prop where
 /-- In the boundary case the parameter one is admissible. -/
 theorem BoundaryCase.admissible_one (hL : BoundaryCase L) : Admissible L 1 := by
   simp [admissible_def, hL.laplace_one]
+
+/-- **Nondegeneracy of the tilted step law.** If `m(s)` is finite and is not the mean number of
+children, a square integrable tilted step law `νₛ` has a positive second moment: a vanishing second
+moment would put `νₛ`, hence the offspring intensity, at zero, and then `m(s)` would be the mean
+number of children. -/
+theorem integral_sq_stepLaw_pos {s : ℝ} (hs : laplace L s ≠ ∞) (hv : MemLp id 2 (stepLaw L s))
+    (hN : laplace L s ≠ ∫⁻ f, (numChildren f : ℝ≥0∞) ∂L) : 0 < ∫ y, y ^ 2 ∂stepLaw L s := by
+  refine lt_of_le_of_ne (integral_nonneg fun _ ↦ sq_nonneg _) fun h0 ↦ hN ?_
+  have hzero : ∀ᵐ y ∂stepLaw L s, y = 0 := by
+    have := (integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
+      (hv.integrable_sq.congr (ae_of_all _ fun _ ↦ rfl))).1 h0.symm
+    filter_upwards [this] with y hy
+    simpa using hy
+  rw [stepLaw_eq_withDensity, ae_withDensity_iff (measurable_weight s 1)] at hzero
+  have hzero' : ∀ᵐ y ∂intensity L, y = 0 := by
+    filter_upwards [hzero] with y hy
+    exact hy (weight_pos hs 1 y).ne'
+  rw [laplace_def, lintegral_congr_ae (g := fun _ ↦ 1) (hzero'.mono fun y hy ↦ by simp [hy]),
+    lintegral_const, one_mul, intensity_univ]
 
 variable (L) in
 /-- The family law normalized at the parameter `t`: every displacement `x` of a family is replaced
@@ -350,35 +378,44 @@ theorem additiveMartingale_normalizedLaw (t : ℝ) (n : ℕ) (ω : Environment) 
       additiveMartingale L t n ω := by
   rw [normalizedLaw_def, additiveMartingale_mapField_affine, one_mul]
 
-/-- At an admissible parameter where `νₜ` has a first moment `μₜ`, the tilted step law at one of
-the normalized law has mean `t μₜ + ψ(t)`. -/
-theorem integral_stepLaw_normalizedLaw {t : ℝ} (ht : Admissible L t)
-    (hm : Integrable (fun y ↦ y) (stepLaw L t)) :
+/-- If `νₜ` has a first moment `μₜ`, the tilted step law at one of the normalized law has mean
+`t μₜ + ψ(t)`. Outside the admissible range both tilted step laws vanish and `ψ(t) = 0`. -/
+theorem integral_stepLaw_normalizedLaw {t : ℝ} (hm : Integrable (fun y ↦ y) (stepLaw L t)) :
     ∫ y, y ∂stepLaw (normalizedLaw L t) 1 =
       t * ∫ y, y ∂stepLaw L t + logLaplace (intensity L) t := by
-  rw [← one_mul t] at ht hm
-  rw [normalizedLaw_def, integral_stepLaw_map_mapFamily_affine _ _ _ ht hm, one_mul]
+  by_cases ht : Admissible L t
+  · rw [← one_mul t] at ht hm
+    rw [normalizedLaw_def, integral_stepLaw_map_mapFamily_affine _ _ _ ht hm, one_mul]
+  rw [admissible_def, not_and_or, not_not, not_not] at ht
+  have h0 : stepLaw L t = 0 := by
+    rcases ht with h | h
+    · simp [stepLaw_def, laplace_eq_zero_iff.1 h]
+    · rw [stepLaw_def]
+      exact tilted_of_not_integrable (mt integrable_exp_neg_mul_iff.1 (not_not.2 h))
+  have hc : logLaplace (intensity L) t = 0 := by
+    rcases ht with h | h <;> simp [logLaplace_intensity, h]
+  simp [stepLaw_normalizedLaw, h0, hc]
 
 /-- The derivative weights correspond under the normalization: a particle of generation `n` at
 `t x + n ψ(t)` in the normalized field has `t` times the derivative weight at `t` of a particle at
 `x` in the original field. -/
-theorem derivativeWeight_normalizedLaw {t : ℝ} (ht : Admissible L t)
-    (hm : Integrable (fun y ↦ y) (stepLaw L t)) (n : ℕ) (x : ℝ) :
+theorem derivativeWeight_normalizedLaw {t : ℝ} (hm : Integrable (fun y ↦ y) (stepLaw L t))
+    (n : ℕ) (x : ℝ) :
     derivativeWeight (normalizedLaw L t) 1 n (t * x + n * logLaplace (intensity L) t) =
       t * derivativeWeight L t n x := by
-  rw [← one_mul t] at ht hm
-  rw [normalizedLaw_def, derivativeWeight_map_mapFamily_affine _ _ _ ht hm, one_mul]
+  rw [← one_mul t] at hm
+  rw [normalizedLaw_def, derivativeWeight_map_mapFamily_affine _ _ _ hm, one_mul]
 
-/-- **The derivative martingale under the normalization.** At an admissible parameter where `νₜ`
-has a first moment, the derivative martingale at one of the normalized field is `t` times the
-derivative martingale at `t` of the original field. -/
-theorem derivativeMartingale_normalizedLaw {t : ℝ} (ht : Admissible L t)
-    (hm : Integrable (fun y ↦ y) (stepLaw L t)) (n : ℕ) (ω : Environment) :
+/-- **The derivative martingale under the normalization.** If `νₜ` has a first moment, the
+derivative martingale at one of the normalized field is `t` times the derivative martingale at `t`
+of the original field. -/
+theorem derivativeMartingale_normalizedLaw {t : ℝ} (hm : Integrable (fun y ↦ y) (stepLaw L t))
+    (n : ℕ) (ω : Environment) :
     derivativeMartingale (normalizedLaw L t) 1 n
         (mapField (fun z ↦ t * z + logLaplace (intensity L) t) ω) =
       t * derivativeMartingale L t n ω := by
-  rw [← one_mul t] at ht hm
-  rw [normalizedLaw_def, derivativeMartingale_mapField_affine _ _ _ ht hm, one_mul]
+  rw [← one_mul t] at hm
+  rw [normalizedLaw_def, derivativeMartingale_mapField_affine _ _ _ hm, one_mul]
 
 /-- At an admissible parameter, the normalized law has `m(1) = e^{-ψ(t)} m(t) = 1`. -/
 theorem laplace_normalizedLaw_one {t : ℝ} (ht : Admissible L t) :
@@ -392,17 +429,17 @@ theorem lintegral_numChildren_normalizedLaw (t : ℝ) :
     ∫⁻ f, (numChildren f : ℝ≥0∞) ∂normalizedLaw L t = ∫⁻ f, (numChildren f : ℝ≥0∞) ∂L :=
   lintegral_numChildren_map_mapFamily (by fun_prop)
 
-/-- **A critical tilt is not zero.** If the mean number of children exceeds one and `t` is an
+/-- **A critical tilt is not zero.** If the mean number of children is not one and `t` is an
 admissible parameter with `t ψ'(t) = ψ(t)`, written `t ∫ x νₜ(dx) + ψ(t) = 0`, then `t ≠ 0`: at
 `t = 0` the relation would say `ψ(0) = 0`, that is, that the mean number of children is one. -/
 theorem ne_zero_of_mul_integral_stepLaw_add_logLaplace_eq_zero
-    (hN : 1 < ∫⁻ f, (numChildren f : ℝ≥0∞) ∂L) {t : ℝ} (ht : Admissible L t)
+    (hN : ∫⁻ f, (numChildren f : ℝ≥0∞) ∂L ≠ 1) {t : ℝ} (ht : Admissible L t)
     (hd : t * ∫ y, y ∂stepLaw L t + logLaplace (intensity L) t = 0) : t ≠ 0 := by
   rintro rfl
   rw [zero_mul, zero_add] at hd
   have h := exp_logLaplace ht
   rw [hd, Real.exp_zero, eq_comm, ENNReal.toReal_eq_one_iff, laplace_zero] at h
-  exact hN.ne' h
+  exact hN h
 
 /-- **Normalization to the boundary case.** Let the mean number of children exceed one, and let
 `t` be an admissible parameter at which the tilted step law `νₜ` is square integrable and
@@ -421,23 +458,10 @@ theorem boundaryCase_normalizedLaw (hN : 1 < ∫⁻ f, (numChildren f : ℝ≥0�
     exact (hv.const_mul t).add (memLp_const c)
   have hint : Integrable (fun y : ℝ ↦ y) (stepLaw L t) := hv.integrable one_le_two
   refine ⟨(lintegral_numChildren_normalizedLaw t).symm ▸ hN, h1, hmem, ?_, ?_⟩
-  · rw [integral_stepLaw_normalizedLaw ht hint]
+  · rw [integral_stepLaw_normalizedLaw hint]
     exact hd
-  · -- A vanishing second moment puts the normalized step law, hence the normalized intensity,
-    -- at zero; the unit expected weight would then be the mean number of children.
-    refine lt_of_le_of_ne (integral_nonneg fun _ ↦ sq_nonneg _) fun h0 ↦ ?_
-    have hzero : ∀ᵐ y ∂stepLaw (normalizedLaw L t) 1, y = 0 := by
-      have := (integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
-        (hmem.integrable_sq.congr (ae_of_all _ fun _ ↦ rfl))).1 h0.symm
-      filter_upwards [this] with y hy
-      simpa using hy
-    rw [stepLaw_eq_withDensity, ae_withDensity_iff (measurable_weight 1 1)] at hzero
-    have hzero' : ∀ᵐ y ∂intensity (normalizedLaw L t), y = 0 := by
-      filter_upwards [hzero] with y hy
-      exact hy (weight_pos (h1 ▸ ENNReal.one_ne_top) 1 y).ne'
-    have hmass : laplace (normalizedLaw L t) 1 = ∫⁻ f, (numChildren f : ℝ≥0∞) ∂L := by
-      rw [laplace_def, lintegral_congr_ae (g := fun _ ↦ 1) (hzero'.mono fun y hy ↦ by simp [hy]),
-        lintegral_const, one_mul, intensity_univ, lintegral_numChildren_normalizedLaw]
-    exact hN.ne' (hmass.symm.trans h1)
+  · refine integral_sq_stepLaw_pos (h1 ▸ ENNReal.one_ne_top) hmem ?_
+    rw [h1, lintegral_numChildren_normalizedLaw]
+    exact hN.ne
 
 end TauCeti.BranchingRandomWalk
