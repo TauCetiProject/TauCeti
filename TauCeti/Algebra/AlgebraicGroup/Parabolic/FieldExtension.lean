@@ -86,9 +86,9 @@ theorem IsParabolic.isParabolicOver (hI : IsParabolic k H I) : IsParabolicOver k
   let : Algebra (AlgebraicClosure k) K := φ.toAlgebra
   have : IsScalarTower k (AlgebraicClosure k) K :=
     IsScalarTower.of_algebraMap_eq fun x ↦ (φ.commutes x).symm
-  exact (isParabolicOver_iff_isParabolicOverAlgClosed.mpr
-    ((isParabolic_iff_isParabolicOverAlgClosed_baseChange k H I).mp hI)).geometricFiber_of_baseChange
-      K
+  exact IsParabolicOver.geometricFiber_of_baseChange
+    (isParabolicOver_iff_isParabolicOverAlgClosed.mpr
+      ((isParabolic_iff_isParabolicOverAlgClosed_baseChange k H I).mp hI)) K
 
 /-- Over a field, a closed subgroup is a parabolic subgroup over the base exactly when it is a
 parabolic subgroup, that is, exactly when its base change to an algebraic closure is a parabolic
