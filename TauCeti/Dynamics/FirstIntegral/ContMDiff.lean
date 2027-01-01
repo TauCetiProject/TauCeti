@@ -19,9 +19,10 @@ Let `R` be a relation on a manifold `M` and let `U ⊆ M`. A first integral of `
 real valued function this says that its differential vanishes at no point of `S`
 (`TauCeti.isRegularFirstIntegral_iff_mvfderiv_ne_zero`).
 
-In the applications `U` is open. The set `S` need not be open: at a point of `S` which is not
-interior to `S`, regularity is about the differential of the function on `U`, not about a derivative
-within `S`.
+Regularity of `F` at a point is surjectivity of `mfderiv I J F`, the differential of `F` as a map on
+all of `M`. If `U` is open, as in the applications, this is the differential of the restriction of
+`F` to `U`; otherwise it depends on `F` outside `U` too. The set `S` need not be open: at a point of
+`S` which is not interior to `S`, regularity is not about a derivative within `S`.
 
 ## Main results
 

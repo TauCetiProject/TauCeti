@@ -9,7 +9,6 @@ public import TauCeti.Dynamics.Billiard.ConvexTable.BilliardMap
 public import TauCeti.Dynamics.FirstIntegral.ContMDiff
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import TauCeti.Dynamics.Annulus.Sides
 import TauCeti.Dynamics.Billiard.ConvexTable.FirstIntegral
 import TauCeti.Dynamics.Billiard.ConvexTable.InvariantRegion
 import TauCeti.Examples.Dynamics.Billiard.ConvexTable.RotationalInvariantCurve
@@ -59,12 +58,6 @@ theorem isRegularFirstIntegral_snd :
   subset := Subset.rfl
   isRegularPoint x _ := isRegularPoint_snd x
 
-/-- A point of the real line is a regular point of `f` exactly when the derivative is not zero. -/
-theorem isRegularPoint_iff_deriv_ne_zero {f : ℝ → ℝ} {t : ℝ} :
-    IsRegularPoint 𝓘(ℝ) 𝓘(ℝ) f t ↔ deriv f t ≠ 0 := by
-  rw [isRegularPoint_iff_surjective_fderiv, ContinuousLinearMap.surjective_iff_ne_zero, ne_eq,
-    ne_eq, ContinuousLinearMap.ext_ring_iff, fderiv_apply_one_eq_deriv, zero_apply]
-
 /-- **Smooth functions of `δ`.** For a `C¹` function `f` and a subset `S` of the phase cylinder,
 `f(δ)` is a first integral which is regular on `S` exactly when `f'(δ) ≠ 0` on `S`. -/
 theorem isRegularFirstIntegral_comp_snd_iff {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f)
@@ -110,7 +103,7 @@ example :
 example : (circle R).billiardMap '' {x | 0 < x.2 ∧ x.2 ≤ Real.pi / 4} =
     {x | 0 < x.2 ∧ x.2 ≤ Real.pi / 4} := by
   have hc : Real.pi / 4 ∈ Ioo 0 Real.pi := ⟨by positivity, by linarith [Real.pi_pos]⟩
-  exact (circle R).image_billiardMap_setOf_le_graph (ψ := fun _ ↦ ⟨_, hc⟩) continuous_const
+  exact (circle R).image_billiardMap_setOf_le_graph (ψ := fun _ ↦ ⟨_, hc⟩)
     (ConvexTableRotationalInvariantCurve.isRotationalInvariantCurve_circle hc)
 
 /-- Regularity on `{0 < δ ≤ π/4}` is asked on the boundary curve `δ = π/4` too: `cos δ` is regular
@@ -140,7 +133,7 @@ example : IsFirstIntegral (mapRel (circle R).billiardMap)
     fun x ↦ Real.pi - x.2 := by
   have hU : {x : AddCircle (2 * Real.pi * R) × ℝ | 0 < x.2 ∧ x.2 < Real.pi / 2} ⊆
       univ ×ˢ Ioo 0 Real.pi := fun x hx ↦ ⟨mem_univ _, hx.1, hx.2.trans (half_lt_self Real.pi_pos)⟩
-  refine ((circle R).isFirstIntegral_comp_reversal hU
+  refine ((circle R).isFirstIntegral_comp_pi_sub hU
     (isRegularFirstIntegral_snd.isFirstIntegral.mono hU)).mono fun x hx ↦ ?_
   exact ⟨(x.1, Real.pi - x.2), ⟨sub_pos.2 hx.2, by linarith [hx.1]⟩, by simp⟩
 

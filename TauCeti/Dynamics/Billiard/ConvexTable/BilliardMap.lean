@@ -70,7 +70,10 @@ Since the oriented line `Λ` of a state is a homeomorphism from `A` onto the ori
 the interior of the table (`TauCeti.ConvexTable.orientedLineHomeomorph`), and reversing the
 orientation preserves those lines, `T = I ∘ Λ⁻¹ ∘ R ∘ Λ` is a homeomorphism of `A` for every table
 of class `C¹`, with inverse `I ∘ T ∘ I` (`TauCeti.ConvexTable.billiardHomeomorph_symm`); no
-derivative of the map enters.
+derivative of the map enters. In the coordinates `AddCircle ℓ × ℝ`, the map `T` is injective on `A`
+(`TauCeti.ConvexTable.injOn_billiardMap`), maps `A` onto itself
+(`TauCeti.ConvexTable.image_billiardMap_univ_prod_Ioo`), and satisfies `T (I (T x)) = I x` on `A`
+(`TauCeti.ConvexTable.billiardMap_billiardMap_fst_pi_sub`).
 
 On the circle of radius `R`, `F(s, δ) = (s + 2Rδ, δ)` (`TauCeti.ConvexTable.billiardLift_circle`),
 so `T(s, δ) = (s + 2Rδ, δ)` (`TauCeti.ConvexTable.billiardHomeomorph_circle_mk`).
@@ -700,6 +703,38 @@ theorem continuousOn_billiardMap : ContinuousOn T.billiardMap (univ ×ˢ Ioo 0 R
     domRestrict_eq_iff.2 fun x hx => (T.coe_billiardHomeomorph_apply (x.1, ⟨x.2, hx.2⟩)).symm
   rw [h]
   fun_prop
+
+/-- The billiard ball map is injective on the phase cylinder. -/
+theorem injOn_billiardMap : InjOn T.billiardMap (univ ×ˢ Ioo 0 Real.pi) := by
+  rintro ⟨a, δ⟩ ⟨-, hδ⟩ ⟨b, δ'⟩ ⟨-, hδ'⟩ h
+  rw [← T.coe_billiardHomeomorph_apply (a, ⟨δ, hδ⟩),
+    ← T.coe_billiardHomeomorph_apply (b, ⟨δ', hδ'⟩)] at h
+  obtain ⟨h1, h2⟩ := Prod.ext_iff.1 h
+  have h' := T.billiardHomeomorph.injective (Prod.ext h1 (Subtype.ext h2))
+  simpa using h'
+
+/-- The billiard ball map maps the phase cylinder onto itself. -/
+theorem image_billiardMap_univ_prod_Ioo :
+    T.billiardMap '' (univ ×ˢ Ioo 0 Real.pi) = univ ×ˢ Ioo 0 Real.pi := by
+  refine Subset.antisymm T.mapsTo_billiardMap.image_subset fun ⟨a, δ⟩ ⟨_, hδ⟩ ↦ ?_
+  obtain ⟨x, hx⟩ := T.billiardHomeomorph.surjective (a, ⟨δ, hδ⟩)
+  exact ⟨(x.1, x.2), ⟨mem_univ _, x.2.property⟩, by rw [← T.coe_billiardHomeomorph_apply, hx]⟩
+
+/-- **Time reversal** for the billiard ball map in the coordinates `AddCircle ℓ × ℝ`: on the phase
+cylinder, `T (I (T x)) = I x` with `I(s, δ) = (s, π - δ)`. -/
+theorem billiardMap_billiardMap_fst_pi_sub {x : AddCircle ℓ × ℝ} (hx : x.2 ∈ Ioo 0 Real.pi) :
+    T.billiardMap ((T.billiardMap x).1, Real.pi - (T.billiardMap x).2) = (x.1, Real.pi - x.2) := by
+  obtain ⟨θ, δ⟩ := x
+  obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective θ
+  have h := T.billiardMap_mk (T.billiardLift (s, δ)).1
+    (T.pi_sub_billiardLift_snd_mem_Ioo (s := s) hx)
+  rw [T.billiardLift_billiardLift_fst_pi_sub hx, AddCircle.coe_add_period] at h
+  have h1 := T.billiardMap_mk s hx
+  -- `QuotientAddGroup.mk s` is the coercion of `s` to `AddCircle ℓ` by definition.
+  change T.billiardMap ((T.billiardMap ((s : AddCircle ℓ), δ)).1,
+    Real.pi - (T.billiardMap ((s : AddCircle ℓ), δ)).2) = _
+  rw [h1]
+  exact h
 
 /-! ### The circle -/
 

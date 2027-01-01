@@ -54,7 +54,7 @@ theorem affinePoint_mem_puncturedPlane (x y : ℝ) : affinePoint x y ∈ punctur
   exact fun a h ↦ by simpa using congrFun h 2
 
 theorem affinePoint_mem_nonvanishing_X (x y : ℝ) :
-    affinePoint x y ∈ projectiveNonvanishing (X 2 : MvPolynomial (Fin 3) ℝ) :=
+    affinePoint x y ∈ (X 2 : MvPolynomial (Fin 3) ℝ).projectiveNonvanishing :=
   (mk_mem_projectiveNonvanishing_iff (isHomogeneous_X ℝ 2) _).2 (by simp)
 
 /-- The lines of the pencil cover the punctured plane. -/
@@ -100,7 +100,7 @@ example : IsRationalFirstIntegral pencil puncturedPlane (X 1) (X 2) where
         (isHomogeneous_X ℝ (2 : Fin 3))])
     · rintro _ ⟨-, x, rfl⟩ _ ⟨-, y, rfl⟩
       simp [projectiveRatio_X_affinePoint]
-  not_forall_eq := by
+  not_exists_forall_eq := by
     rintro ⟨c, hc⟩
     have h (y : ℝ) : y = c := by
       simpa [projectiveRatio_X_affinePoint] using
@@ -109,8 +109,10 @@ example : IsRationalFirstIntegral pencil puncturedPlane (X 1) (X 2) where
 
 /-- `x / z` is not a first integral of the pencil: it takes the values `0` and `1` on the leaf
 `{[x : 0 : 1]}`. -/
-example : ¬ IsRationalFirstIntegral pencil puncturedPlane (X 0) (X 2) := fun h ↦ by
-  have h1 := isFirstIntegral_leafRel_iff.1 h.isFirstIntegral (range fun x ↦ affinePoint x 0)
+example : ¬ IsFirstIntegral (leafRel pencil)
+    (puncturedPlane ∩ (X 2 : MvPolynomial (Fin 3) ℝ).projectiveNonvanishing)
+    (projectiveRatio (X 0) (X 2)) := fun h ↦ by
+  have h1 := isFirstIntegral_leafRel_iff.1 h (range fun x ↦ affinePoint x 0)
     (.inr ⟨0, rfl⟩)
     _ ⟨⟨affinePoint_mem_puncturedPlane 0 0, affinePoint_mem_nonvanishing_X 0 0⟩, 0, rfl⟩
     _ ⟨⟨affinePoint_mem_puncturedPlane 1 0, affinePoint_mem_nonvanishing_X 1 0⟩, 1, rfl⟩
@@ -118,8 +120,9 @@ example : ¬ IsRationalFirstIntegral pencil puncturedPlane (X 0) (X 2) := fun h 
 
 /-- The constant `z / z` is not a rational first integral. -/
 example : ¬ IsRationalFirstIntegral pencil puncturedPlane (X 2) (X 2) := fun h ↦
-  h.not_forall_eq ⟨1, fun x hx ↦ by
-    rw [projectiveRatio_def, div_self (mem_projectiveNonvanishing_iff.1 hx.2)]⟩
+  h.not_exists_forall_eq ⟨1, fun x hx ↦ by
+    rw [projectiveRatio_def,
+      div_self ((mem_projectiveNonvanishing_iff (isHomogeneous_X ℝ 2)).1 hx.2)]⟩
 
 /-- The circle `x² + y² = c` in the affine plane `z = 1`. -/
 def circleLeaf (c : ℝ) : Set (ℙ ℝ (Fin 3 → ℝ)) :=

@@ -37,12 +37,13 @@ relates, also when the trajectory or the leaf that joins them leaves `U` in betw
   `TauCeti.isFirstIntegral_mapRel_iff_mapsTo_level`: on a set `U` with `T(U) ⊆ U`, the first
   integrals of `T` are the functions with `F ∘ T = F` on `U`, the functions constant on the forward
   orbit of every point of `U`, and the functions whose level sets in `U` are mapped into themselves.
-* `TauCeti.isFirstIntegral_mapRel_iff_of_invOn`: a map that is a bijection of `U` has the same first
-  integrals on `U` as its inverse.
+* `TauCeti.isFirstIntegral_mapRel_iff_of_invOn`: two maps that are inverse to each other on `U` have
+  the same first integrals on `U`.
 * `TauCeti.isFirstIntegral_flowRel_iff_eqOn`: on an invariant set, the first integrals of a family
   are the common first integrals of its maps.
-* `TauCeti.isFirstIntegral_flowRel_vadd_iff_orbit`: for an action of an additive group, the first
-  integrals on an invariant set are the functions constant on the orbit of each of its points.
+* `TauCeti.isFirstIntegral_flowRel_smul_iff_orbit`,
+  `TauCeti.isFirstIntegral_flowRel_vadd_iff_orbit`: for an action, the first integrals on an
+  invariant set are the functions constant on the orbit of each of its points.
 * `TauCeti.isFirstIntegral_leafRel_iff`: the first integrals of a partition into leaves are the
   functions constant on the trace of every leaf on `U`.
 -/
@@ -189,23 +190,22 @@ theorem isFirstIntegral_mapRel_iff_mapsTo_level (hU : MapsTo T U U) :
   rw [isFirstIntegral_mapRel_iff_eqOn hU]
   exact ⟨fun h c x hx ↦ ⟨hU hx.1, (h hx.1).trans hx.2⟩, fun h x hx ↦ (h (F x) ⟨hx, rfl⟩).2⟩
 
-/-- **A bijection of `U` and its inverse have the same first integrals** on `U`. -/
-theorem isFirstIntegral_mapRel_iff_of_invOn (hT : MapsTo T U U) (hT' : MapsTo T' U U)
-    (h : InvOn T' T U U) : IsFirstIntegral (mapRel T') U F ↔ IsFirstIntegral (mapRel T) U F := by
-  rw [isFirstIntegral_mapRel_iff_eqOn hT, isFirstIntegral_mapRel_iff_eqOn hT']
-  refine ⟨fun hF x hx ↦ ?_, fun hF x hx ↦ ?_⟩
-  · simpa [h.1 hx] using (hF (hT hx)).symm
-  · simpa [h.2 hx] using (hF (hT' hx)).symm
+/-- **Two maps that are inverse to each other on `U` have the same first integrals** on `U`. The set
+`U` need not be invariant. -/
+theorem isFirstIntegral_mapRel_iff_of_invOn (h : InvOn T' T U U) :
+    IsFirstIntegral (mapRel T') U F ↔ IsFirstIntegral (mapRel T) U F := by
+  simp only [isFirstIntegral_mapRel_iff]
+  refine ⟨fun hF x hx hTx ↦ ?_, fun hF x hx hTx ↦ ?_⟩
+  · simpa only [h.1 hx] using (hF (T x) hTx (by rwa [h.1 hx])).symm
+  · simpa only [h.2 hx] using (hF (T' x) hTx (by rwa [h.2 hx])).symm
 
 /-- A bijection of `X` and its inverse have the same first integrals on every set, invariant or
 not. -/
 @[simp]
 theorem isFirstIntegral_mapRel_symm_iff (e : X ≃ X) :
-    IsFirstIntegral (mapRel e.symm) U F ↔ IsFirstIntegral (mapRel e) U F := by
-  have h (x y : X) : flip (mapRel e.symm) x y ↔ mapRel e x y := by
-    simp [flip, e.symm_apply_eq, eq_comm]
-  rw [← isFirstIntegral_flip_iff]
-  exact ⟨fun hF ↦ hF.mono_rel fun x _ y _ ↦ (h x y).2, fun hF ↦ hF.mono_rel fun x _ y _ ↦ (h x y).1⟩
+    IsFirstIntegral (mapRel e.symm) U F ↔ IsFirstIntegral (mapRel e) U F :=
+  isFirstIntegral_mapRel_iff_of_invOn
+    ⟨fun x _ ↦ e.symm_apply_apply x, fun x _ ↦ e.apply_symm_apply x⟩
 
 end Map
 
@@ -258,14 +258,17 @@ theorem flowRel_vadd_iff_orbitRel {G : Type*} [AddGroup G] [AddAction G X] {x y 
   simp [AddAction.orbitRel_apply, AddAction.mem_orbit_iff]
 
 /-- **First integrals of an action are constant on trajectories**: on an invariant set `U`, the
-first integrals of an action of an additive group are the functions which are constant on the orbit
-of every point of `U`. -/
-theorem isFirstIntegral_flowRel_vadd_iff_orbit {G : Type*} [AddGroup G] [AddAction G X]
-    (hU : IsInvariant (fun (g : G) (x : X) ↦ g +ᵥ x) U) :
-    IsFirstIntegral (flowRel (fun _ ↦ univ) fun (g : G) (x : X) ↦ g +ᵥ x) U F ↔
-      ∀ x ∈ U, ∀ y ∈ AddAction.orbit G x, F y = F x := by
+first integrals of an action, for instance of a group or of a monoid, are the functions which are
+constant on the orbit of every point of `U`. -/
+@[to_additive /-- **First integrals of an additive action are constant on trajectories**: on an
+invariant set `U`, the first integrals of an additive action, for instance of a group of times or of
+`ℕ` by iterates, are the functions which are constant on the orbit of every point of `U`. -/]
+theorem isFirstIntegral_flowRel_smul_iff_orbit {G : Type*} [SMul G X]
+    (hU : IsInvariant (fun (g : G) (x : X) ↦ g • x) U) :
+    IsFirstIntegral (flowRel (fun _ ↦ univ) fun (g : G) (x : X) ↦ g • x) U F ↔
+      ∀ x ∈ U, ∀ y ∈ MulAction.orbit G x, F y = F x := by
   rw [isFirstIntegral_flowRel_iff]
-  refine ⟨?_, fun h g x hx _ ↦ h x hx.1 _ (AddAction.mem_orbit x g)⟩
+  refine ⟨?_, fun h g x hx _ ↦ h x hx.1 _ (MulAction.mem_orbit x g)⟩
   rintro h x hx _ ⟨g, rfl⟩
   exact h g x ⟨hx, mem_univ x⟩ (hU g hx)
 

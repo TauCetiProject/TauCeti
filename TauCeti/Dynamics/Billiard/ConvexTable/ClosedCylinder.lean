@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Billiard.ConvexTable.BilliardMap
 public import TauCeti.Topology.Order.CylinderInclusion
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
+import TauCeti.Topology.Instances.AddCircle.Annulus
 
 /-!
 # The billiard ball map of a convex table on the closed cylinder
@@ -31,7 +32,8 @@ Hence the billiard ball map `T` extends to a homeomorphism `T'` of the closed cy
 circles pointwise (`TauCeti.ConvexTable.closedBilliardHomeomorph_zero`,
 `TauCeti.ConvexTable.closedBilliardHomeomorph_pi`) and restricting to `T` on the phase cylinder
 `AddCircle ℓ × (0, π)`, which is dense in it
-(`TauCeti.ConvexTable.closedBilliardHomeomorph_cylinderInclusion`,
+(`TauCeti.ConvexTable.closedBilliardHomeomorph_cylinderInclusion`, in the coordinates
+`AddCircle ℓ × ℝ` `TauCeti.ConvexTable.billiardMap_coe_eq`, and
 `TauCeti.denseRange_cylinderInclusion`).
 
 Both extensions are read off the underlying strictly convex billiard table through
@@ -247,6 +249,29 @@ theorem closedBilliardHomeomorph_cylinderInclusion (x : AddCircle ℓ × Ioo 0 R
 theorem semiconj_cylinderInclusion :
     Semiconj cylinderInclusion T.billiardHomeomorph T.closedBilliardHomeomorph :=
   fun x => (T.closedBilliardHomeomorph_cylinderInclusion x).symm
+
+/-- The extension of the billiard ball map to the closed cylinder preserves the circle `δ = 0` and
+its complement. -/
+theorem coe_closedBilliardHomeomorph_snd_eq_zero_iff (z : AddCircle ℓ × Icc 0 Real.pi) :
+    ((T.closedBilliardHomeomorph z).2 : ℝ) = 0 ↔ (z.2 : ℝ) = 0 := by
+  constructor <;> intro hz
+  · have h1 : T.closedBilliardHomeomorph z = T.closedBilliardHomeomorph
+        ((T.closedBilliardHomeomorph z).1, ⟨0, le_rfl, Real.pi_pos.le⟩) := by
+      rw [T.closedBilliardHomeomorph_zero]
+      exact Prod.ext rfl (Subtype.ext hz)
+    exact congrArg (fun x ↦ (x.2 : ℝ)) (T.closedBilliardHomeomorph.injective h1)
+  · have h1 : z = (z.1, ⟨0, le_rfl, Real.pi_pos.le⟩) := Prod.ext rfl (Subtype.ext hz)
+    rw [h1, T.closedBilliardHomeomorph_zero]
+
+/-- On the phase cylinder the billiard ball map agrees with its extension to the closed
+cylinder. -/
+theorem billiardMap_coe_eq {z : AddCircle ℓ × Icc 0 Real.pi}
+    (hz : (z.2 : ℝ) ∈ Ioo 0 Real.pi) : T.billiardMap (z.1, z.2) =
+      ((T.closedBilliardHomeomorph z).1, ((T.closedBilliardHomeomorph z).2 : ℝ)) := by
+  obtain ⟨θ, δ⟩ := z
+  obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective θ
+  exact (prodMap_apply_coe_eq_of_lift (T.closedBilliardHomeomorph_coe s δ) (T.billiardMap_mk s hz)
+    (T.closedBilliardLift_of_mem_Ioo s hz)).symm
 
 end ConvexTable
 
