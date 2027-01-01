@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # Naturality of base-changed points
@@ -34,6 +35,8 @@ same base-change argument.
 * `BialgHom.mapDomain_pointsBaseChange`: the same for base change of base-valued points.
 * `AlgHom.pointsLTensor_mapValue` and `BialgHom.mapDomain_pointsLTensor`: both properties for the
   base change `f ↦ K ⊗[k] f` of points.
+* `BialgHom.ofConv_mapDomain_pointsLTensor`: the value of the image of `K ⊗[k] f` under a morphism
+  to `K ⊗[k] A`.
 * `BialgHom.mapDomain_comp_pointsBaseChange_comp`: base change of base-valued points
   preserves a commuting square of monoid homomorphisms into points.
 
@@ -183,6 +186,15 @@ lemma _root_.BialgHom.mapDomain_pointsLTensor {T : Type*} [CommSemiring T] [Alge
         (pointsLTensor K f) = pointsLTensor K (BialgHom.mapDomain φ f) := by
   ext a
   simp
+
+/-- Pre-composing the base change of a point `f` of `A` by a morphism `φ` to `K ⊗[k] A`, which need
+not be a scalar extension, gives the point `c ↦ (K ⊗[k] f) (φ c)`. -/
+lemma _root_.BialgHom.ofConv_mapDomain_pointsLTensor {C T : Type*} [Semiring C]
+    [_root_.Bialgebra K C] [CommSemiring T] [Algebra k T] (φ : C →ₐc[K] K ⊗[k] A)
+    (f : WithConv (A →ₐ[k] T)) (c : C) :
+    (BialgHom.mapDomain φ (pointsLTensor K f)).ofConv c = f.ofConv.toLinearMap.lTensor K (φ c) := by
+  rw [BialgHom.mapDomain_apply_apply, ofConv_pointsLTensor, AlgHom.coe_tensorProduct_map_id,
+    LinearMap.baseChange_eq_lTensor]
 
 variable (K) in
 /-- Base change of base-valued points preserves a commuting square: if families of points
