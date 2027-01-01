@@ -157,7 +157,7 @@ def Hom.dual {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) : t.dual.Hom s.dual
   toFun := fun a => toDual (f (ofDual a))
   monotone_face' := fun {a b} h => by
     have hle : ofDual b ≤ ofDual a := ofDual_le_ofDual.2 h
-    exact ofDual_le_ofDual.1 (f.monotone_face hle)
+    exact ofDual_le_ofDual.1 (OrderHomClass.mono f hle)
   toFrame_mono' := fun {a b} h => by
     have h' : t.toFrame (ofDual a) ≤ t.toFrame (ofDual b) := (t.dual_toFrame_le_iff).1 h
     exact (s.dual_toFrame_le_iff).2 (by simpa using f.toFrame_mono h')

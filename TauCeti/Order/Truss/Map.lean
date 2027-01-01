@@ -19,7 +19,7 @@ singular is balanced when the source is finite and nontrivial.
 The constant maps `𝕋(3, 1) → 𝕋(1, 1)` and `𝕋(3, 0) → 𝕋(1, 0)` show that injectivity cannot be
 dropped. An isomorphism of 1-trusses is a balanced map (`OneTruss.Iso.isBalanced_toHom`).
 
-* `OneTruss.Hom`: maps of 1-trusses, with identity and composition.
+* `OneTruss.Hom`: maps of 1-trusses, with identity, composition, and coercion to face-order maps.
 * `OneTruss.Hom.IsSingular`, `OneTruss.Hom.IsRegular`, `OneTruss.Hom.IsBalanced`.
 * `OneTruss.Hom.IsRegular.isBalanced_of_injective` and
   `OneTruss.Hom.IsSingular.isBalanced_of_injective`.
@@ -66,6 +66,12 @@ instance : FunLike (t.Hom s) T S where
     cases g
     congr
 
+instance : OrderHomClass (t.Hom s) T S where
+  map_rel f _ _ h := f.monotone_face' h
+
+instance : CoeTC (t.Hom s) (T →o S) where
+  coe := OrderHom.ofClass
+
 /-- The underlying function of a map of 1-trusses `f` between the 1-trusses `t` and `s` is its
 coercion to a function. The partial orders on the carriers are the face orders of $t$ and $s$. -/
 @[simp]
@@ -81,10 +87,6 @@ lemma coe_mk (f : T → S) (hf hs) : ⇑(mk f hf hs : t.Hom s) = f :=
 lemma ext {f g : t.Hom s} (h : ∀ a, f a = g a) : f = g :=
   DFunLike.ext _ _ h
 
-/-- A map of 1-trusses is monotone for the face orders. -/
-lemma monotone_face (f : t.Hom s) : Monotone f :=
-  f.monotone_face'
-
 /-- A map of 1-trusses is monotone for the frame orders. -/
 lemma toFrame_mono (f : t.Hom s) {a b : T} (h : t.toFrame a ≤ t.toFrame b) :
     s.toFrame (f a) ≤ s.toFrame (f b) :=
@@ -99,7 +101,7 @@ def id (t : OneTruss T) : t.Hom t where
 /-- The composite of two maps of 1-trusses. -/
 def comp (g : s.Hom r) (f : t.Hom s) : t.Hom r where
   toFun := g ∘ f
-  monotone_face' := g.monotone_face.comp f.monotone_face
+  monotone_face' := (OrderHomClass.mono g).comp (OrderHomClass.mono f)
   toFrame_mono' := fun {_ _} h => g.toFrame_mono (f.toFrame_mono h)
 
 @[simp]
@@ -247,7 +249,7 @@ end Hom
 /-- The map of 1-trusses underlying an isomorphism. -/
 def Iso.toHom {t : OneTruss T} {s : OneTruss S} (f : t.Iso s) : t.Hom s where
   toFun := f
-  monotone_face' := fun _ _ h => (OrderIsoClass.map_le_map_iff f).2 h
+  monotone_face' := OrderHomClass.mono f
   toFrame_mono' := fun {_ _} h => (Iso.toFrame_apply_le_toFrame_apply_iff f).2 h
 
 @[simp]
@@ -273,6 +275,11 @@ lemma Iso.toHom_symm_comp_toHom {t : OneTruss T} {s : OneTruss S} (f : t.Iso s) 
     f.symm.toHom.comp f.toHom = Hom.id t :=
   Hom.ext fun _ => by simp
 
+@[simp]
+lemma Iso.toHom_comp_toHom_symm {t : OneTruss T} {s : OneTruss S} (f : t.Iso s) :
+    f.toHom.comp f.symm.toHom = Hom.id s :=
+  Hom.ext fun _ => by simp
+
 /-! ### Injective regular and singular maps -/
 
 section Nontrivial
@@ -292,7 +299,7 @@ theorem Hom.IsRegular.isBalanced_of_injective {f : t.Hom s} (hf : f.IsRegular)
     obtain ⟨_, hne⟩ := exists_ne a
     obtain ⟨b, hba⟩ := t.exists_lt_of_mem_sing ha' hne.symm
     have hfa : f a ∈ s.sing :=
-      s.mem_sing_of_lt (f.monotone_face.strictMono_of_injective hinj hba)
+      s.mem_sing_of_lt ((OrderHomClass.mono f).strictMono_of_injective hinj hba)
     rw [mem_sing_iff] at hfa ha'
     simp [hfa, ha']
 
@@ -308,7 +315,7 @@ theorem Hom.IsSingular.isBalanced_of_injective {f : t.Hom s} (hf : f.IsSingular)
     obtain ⟨_, hne⟩ := exists_ne a
     obtain ⟨b, hab⟩ := t.exists_gt_of_mem_reg ha' hne.symm
     have hfa : f a ∈ s.reg :=
-      s.mem_reg_of_lt (f.monotone_face.strictMono_of_injective hinj hab)
+      s.mem_reg_of_lt ((OrderHomClass.mono f).strictMono_of_injective hinj hab)
     rw [mem_reg_iff] at hfa ha'
     simp [hfa, ha']
 
