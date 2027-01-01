@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Sites.Canonical
 public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
-public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Precomp
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Equivalence
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Gerbe

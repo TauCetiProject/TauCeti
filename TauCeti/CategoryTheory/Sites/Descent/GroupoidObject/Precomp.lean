@@ -23,7 +23,7 @@ file assembles these functors into a strong transformation from the pseudofuncto
 ## Main declarations
 
 * `TauCeti.CategoryTheory.GroupoidObject.toPseudofunctorPrecomp G P`: the identification of the
-  prestack of `G.precomp P` with the restriction of the prestack of `G`.
+  groupoid-valued pseudofunctor of `G.precomp P` with the restriction of that of `G`.
 * `TauCeti.CategoryTheory.GroupoidObject.isPrestack_toPseudofunctor_precomp`: the restriction
   along a continuous functor of a groupoid object whose presheaf of arrows is a sheaf is a prestack.
 
@@ -66,8 +66,8 @@ lemma comp_toPseudofunctor_mapComp_hom_app_arr {a b c : LocallyDiscrete Dᵒᵖ}
   rw [comp_mapComp_eq_mapComp']
   exact toPseudofunctor_mapComp'_hom_app_arr _ _ _ _ x
 
-/-- The two composites of `precompFiberFunctor` with restriction along `f` are equal: both keep the
-underlying sections of objects and arrows. -/
+/-- The two composites of `precompFiberFunctor` with restriction along `f` are equal: both induce
+the same restriction maps on the underlying sections of objects and arrows. -/
 lemma precompFiberFunctor_comp_map_eq {a b : LocallyDiscrete Dᵒᵖ} (f : a ⟶ b) :
     ((toPseudofunctor.{w'} (G.precomp P)).map f).toFunctor ⋙ precompFiberFunctor G P b.as =
       precompFiberFunctor G P a.as ⋙
@@ -79,16 +79,16 @@ lemma precompFiberFunctor_comp_map_eq {a b : LocallyDiscrete Dᵒᵖ} (f : a ⟶
       (toPseudofunctor_map_map_arr (G := G) (P.op.toPseudofunctor.map f)
         ((precompFiberFunctor G P a.as).map φ)).symm)
 
-/-- The naturality isomorphisms of `toPseudofunctorPrecomp`: both composites keep the underlying
-sections, so these are identities between equal functors. -/
-def toPseudofunctorPrecompNatIso {a b : LocallyDiscrete Dᵒᵖ} (f : a ⟶ b) :
+/-- The naturality isomorphisms of `toPseudofunctorPrecomp`: both composites induce the same
+restriction maps on the underlying sections, so these are identities between equal functors. -/
+private def toPseudofunctorPrecompNatIso {a b : LocallyDiscrete Dᵒᵖ} (f : a ⟶ b) :
     ((toPseudofunctor.{w'} (G.precomp P)).map f).toFunctor ⋙ precompFiberFunctor G P b.as ≅
       precompFiberFunctor G P a.as ⋙
         ((P.op.toPseudofunctor.comp (toPseudofunctor.{w'} G)).map f).toFunctor :=
   eqToIso (precompFiberFunctor_comp_map_eq G P f)
 
 /-- The naturality isomorphisms of `toPseudofunctorPrecomp` are identity arrows. -/
-lemma toPseudofunctorPrecompNatIso_hom_app_arr {a b : LocallyDiscrete Dᵒᵖ} (f : a ⟶ b)
+private lemma toPseudofunctorPrecompNatIso_hom_app_arr {a b : LocallyDiscrete Dᵒᵖ} (f : a ⟶ b)
     (x : (toPseudofunctor.{w'} (G.precomp P)).obj a) :
     ((toPseudofunctorPrecompNatIso G P f).hom.app x).arr =
       G.e.app (P.op.obj b.as) ((precompFiberFunctor G P b.as).obj
@@ -96,9 +96,9 @@ lemma toPseudofunctorPrecompNatIso_hom_app_arr {a b : LocallyDiscrete Dᵒᵖ} (
   (congrArg Fiber.Hom.arr (eqToHom_app (precompFiberFunctor_comp_map_eq G P f) x)).trans
     (Fiber.eqToHom_arr _)
 
-/-- **The prestack of the restriction of `G` along `P` is the restriction of the prestack of `G`.**
-The components are the functors `precompFiberFunctor`, which keep the underlying sections, and the
-naturality isomorphisms are identities. -/
+/-- **The pseudofunctor of the restriction of `G` along `P` is the restriction of the pseudofunctor
+of `G`.** The components are the functors `precompFiberFunctor`, which keep the underlying
+sections, and the naturality isomorphisms are identities. -/
 -- As in `TauCeti.CategoryTheory.GroupoidObject.strongTransMk`, on which this construction is
 -- modelled, both sides of each coherence condition are identity arrows of `G`: the comparison
 -- isomorphisms of the two pseudofunctors and the naturality isomorphisms are identity arrows.

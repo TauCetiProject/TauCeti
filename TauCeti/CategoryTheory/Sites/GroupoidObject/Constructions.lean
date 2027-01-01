@@ -134,6 +134,12 @@ def fullyFaithfulPrecompFiberFunctor (U : Dᵒᵖ) :
 instance essSurj_precompFiberFunctor (U : Dᵒᵖ) : (precompFiberFunctor.{w'} G P U).EssSurj :=
   ⟨fun x ↦ ⟨⟨x.as⟩, ⟨Iso.refl _⟩⟩⟩
 
+/-- The functor `precompFiberFunctor` is an equivalence of groupoids. -/
+instance isEquivalence_precompFiberFunctor (U : Dᵒᵖ) :
+    (precompFiberFunctor.{w'} G P U).IsEquivalence where
+  faithful := (fullyFaithfulPrecompFiberFunctor G P U).faithful
+  full := (fullyFaithfulPrecompFiberFunctor G P U).full
+
 end Precomp
 
 section BaseChange
