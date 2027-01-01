@@ -30,7 +30,7 @@ an open subscheme `U`. This file applies the bounds on poles of
   extends to an isomorphism over `X`;
 * `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.restrictOpenHom`,
   `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.pullbackOpenHom`: restriction and
-  pullback;
+  pullback, with the versions for `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedByDiv`;
 * `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.toModuleHom_comp`,
   `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.tensorOpenHom`: bounds multiply under
   composition, and are kept by tensoring with a vector bundle on `X`;
@@ -68,6 +68,26 @@ theorem HasPolesBoundedBy.pullbackOpenHom (h : (toModuleHom φ).HasPolesBoundedB
     {X' : Scheme.{u}} (g : X' ⟶ X) {W : X'.Opens} (hW : W ≤ g ⁻¹ᵁ U)
     [IsIso (I.pullbackSheafHom g)] :
     (toModuleHom (Scheme.Hom.pullbackOpenHom g hW φ)).HasPolesBoundedBy (I.comap g) := by
+  rw [Scheme.Hom.toModuleHom_pullbackOpenHom]
+  simpa only [Category.assoc] using
+    ((h.pullback ⟨Scheme.Hom.resLE_comp_ι g hW⟩).comp_map _).map_comp _
+
+/-- Restriction to a smaller open keeps a bound by a difference of divisors. -/
+theorem HasPolesBoundedByDiv.restrictOpenHom {J : X.IdealSheafData}
+    (h : (toModuleHom φ).HasPolesBoundedByDiv I J) (hV : V ≤ U) :
+    (toModuleHom (FiniteLocallyFreeSheaf.restrictOpenHom hV φ)).HasPolesBoundedByDiv I J := by
+  rw [toModuleHom_restrictOpenHom]
+  exact h.restrict (X.homOfLE_ι hV)
+
+/-- Pullback along `g : X' ⟶ X` to an open `W` of `X'` over `U` keeps a bound by a difference of
+divisors, with the ideals replaced by their inverse images. This requires `g^* I` to be the inverse
+image ideal, which holds when `I` and the inverse image are ideals of effective Cartier
+divisors. -/
+theorem HasPolesBoundedByDiv.pullbackOpenHom {J : X.IdealSheafData}
+    (h : (toModuleHom φ).HasPolesBoundedByDiv I J) {X' : Scheme.{u}} (g : X' ⟶ X) {W : X'.Opens}
+    (hW : W ≤ g ⁻¹ᵁ U) [IsIso (I.pullbackSheafHom g)] :
+    (toModuleHom (Scheme.Hom.pullbackOpenHom g hW φ)).HasPolesBoundedByDiv
+      (I.comap g) (J.comap g) := by
   rw [Scheme.Hom.toModuleHom_pullbackOpenHom]
   simpa only [Category.assoc] using
     ((h.pullback ⟨Scheme.Hom.resLE_comp_ι g hW⟩).comp_map _).map_comp _
@@ -118,6 +138,26 @@ theorem hasPolesBoundedBy_toModuleHom_map (I : X.IdealSheafData) (g : E ⟶ F) :
   rw [toModuleHom_map]
   exact hasPolesBoundedBy_map I g.hom
 
+/-- The restriction to `U` of a morphism of vector bundles on `X` has poles bounded by `I` divided
+by `J` if `I ≤ J`. -/
+theorem hasPolesBoundedByDiv_toModuleHom_map {J : X.IdealSheafData} (hIJ : I ≤ J) (g : E ⟶ F) :
+    (toModuleHom ((pullback U.ι).map g)).HasPolesBoundedByDiv I J := by
+  rw [toModuleHom_map]
+  exact hasPolesBoundedByDiv_map hIJ g.hom
+
+/-- Bounds by differences of divisors are invariant under isomorphisms of the two vector bundles: if
+the isomorphisms `a : E ≅ E'` and `b : F ≅ F'` on `X` identify `φ : E|_U ⟶ F|_U` with
+`ψ : E'|_U ⟶ F'|_U`, then `φ` and `ψ` have the same bounds. -/
+theorem hasPolesBoundedByDiv_toModuleHom_iff_of_iso {J : X.IdealSheafData}
+    {E' F' : FiniteLocallyFreeSheaf X} {ψ : (pullback U.ι).obj E' ⟶ (pullback U.ι).obj F'}
+    (a : E ≅ E') (b : F ≅ F')
+    (w : φ ≫ (pullback U.ι).map b.hom = (pullback U.ι).map a.hom ≫ ψ) :
+    (toModuleHom φ).HasPolesBoundedByDiv I J ↔ (toModuleHom ψ).HasPolesBoundedByDiv I J := by
+  have : IsIso a.hom.hom := inferInstanceAs (IsIso ((isFiniteLocallyFree X).ι.map a.hom))
+  have : IsIso b.hom.hom := inferInstanceAs (IsIso ((isFiniteLocallyFree X).ι.map b.hom))
+  rw [← hasPolesBoundedByDiv_comp_map_iff b.hom.hom, ← hasPolesBoundedByDiv_map_comp_iff a.hom.hom,
+    ← toModuleHom_map, ← toModuleHom_map, ← toModuleHom_comp, ← toModuleHom_comp, w]
+
 /-- Bounds on poles are invariant under isomorphisms of the two vector bundles: if the isomorphisms
 `a : E ≅ E'` and `b : F ≅ F'` on `X` identify `φ : E|_U ⟶ F|_U` with `ψ : E'|_U ⟶ F'|_U`, then `φ`
 and `ψ` have the same bounds. -/
@@ -125,13 +165,8 @@ theorem hasPolesBoundedBy_toModuleHom_iff_of_iso {E' F' : FiniteLocallyFreeSheaf
     {ψ : (pullback U.ι).obj E' ⟶ (pullback U.ι).obj F'} (a : E ≅ E') (b : F ≅ F')
     (w : φ ≫ (pullback U.ι).map b.hom = (pullback U.ι).map a.hom ≫ ψ) :
     (toModuleHom φ).HasPolesBoundedBy I ↔ (toModuleHom ψ).HasPolesBoundedBy I := by
-  have h₁ : φ = (pullback U.ι).map a.hom ≫ ψ ≫ (pullback U.ι).map b.inv := by simp [← reassoc_of% w]
-  have h₂ : ψ = (pullback U.ι).map a.inv ≫ φ ≫ (pullback U.ι).map b.hom := by simp [w]
-  constructor <;> intro h
-  · rw [h₂, toModuleHom_comp, toModuleHom_comp, toModuleHom_map, toModuleHom_map]
-    exact (h.comp_map _).map_comp _
-  · rw [h₁, toModuleHom_comp, toModuleHom_comp, toModuleHom_map, toModuleHom_map]
-    exact (h.comp_map _).map_comp _
+  simpa only [hasPolesBoundedByDiv_top_right_iff] using
+    hasPolesBoundedByDiv_toModuleHom_iff_of_iso (J := ⊤) a b w
 
 /-- `hasPolesBoundedBy_toModuleHom_iff_of_iso` for an isomorphism `φ : E|_U ≅ F|_U` and its inverse:
 if isomorphisms `a : E ≅ E'` and `b : F ≅ F'` on `X` identify `φ` with `ψ : E'|_U ≅ F'|_U`, then `φ`

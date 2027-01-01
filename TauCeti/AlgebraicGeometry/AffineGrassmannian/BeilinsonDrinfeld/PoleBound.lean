@@ -31,6 +31,8 @@ common block collide, their multiplicities add up.
 * `TauCeti.AlgebraicGeometry.legsIdeal`: the ideal sheaf of the divisor `∑ a_i Γ_{x_i}` over the
   legs in a block;
 * `TauCeti.AlgebraicGeometry.legsIdeal_eq_prod_of_mem_block`: merging blocks multiplies the ideals;
+* `TauCeti.AlgebraicGeometry.eventually_hasPolesBoundedBy_legsIdeal`: every morphism of vector
+  bundles defined away from the legs has bounded poles at them;
 * `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded.baseChange_legsIdeal`,
   `TauCeti.AlgebraicGeometry.ModificationChain.eventually_isPoleBounded_legsIdeal`: base change of
   bounds at the legs, and their existence for every chain;
@@ -217,6 +219,22 @@ theorem ModificationChain.isPoleBounded.baseChange_legsIdeal
   rw [funext (legsIdeal_comp p φ x a), funext (legsIdeal_comp p φ x b)]
   exact hC.pullback (baseChangeMap f φ) hW
 
+/-- **Poles at the legs are bounded** if `T ×_B X` is quasi-compact: those of a morphism of vector
+bundles defined away from the graphs of the legs in a block are bounded by `m ∑ Γ_{x_i}` for all
+sufficiently large `m`. -/
+theorem eventually_hasPolesBoundedBy_legsIdeal [CompactSpace ↥(Limits.pullback T.hom f)]
+    {j : Fin k} {E F : FiniteLocallyFreeSheaf (Limits.pullback T.hom f)}
+    (φ : (FiniteLocallyFreeSheaf.pullback (legsCompl p x j).ι).obj E ⟶
+      (FiniteLocallyFreeSheaf.pullback (legsCompl p x j).ι).obj F) :
+    ∀ᶠ m : ℕ in Filter.atTop,
+      (FiniteLocallyFreeSheaf.toModuleHom φ).HasPolesBoundedBy (legsIdeal p x (fun _ ↦ m) j) := by
+  have h := FiniteLocallyFreeSheaf.eventually_hasPolesBoundedBy_pow
+    (isRelativeEffectiveCartier_legsIdeal p x 1 j).isEffectiveCartier.fg_ideal
+    (compl_support_legsIdeal_one p x j).le φ
+  refine h.mono fun m hm ↦ ?_
+  have hm' : (fun _ ↦ m) = m • (1 : I → ℕ) := by ext; simp
+  rwa [hm', legsIdeal_nsmul p x m 1]
+
 variable (C) in
 /-- **The poles at the legs are bounded** if `T ×_B X` is quasi-compact: those of a chain of
 modifications and of the inverse modifications are bounded by `m ∑ Γ_{x_i}` for all sufficiently
@@ -224,13 +242,11 @@ large `m`. -/
 theorem ModificationChain.eventually_isPoleBounded_legsIdeal
     [CompactSpace ↥(Limits.pullback T.hom f)] :
     ∀ᶠ m : ℕ in Filter.atTop,
-      isPoleBounded (legsIdeal p x fun _ ↦ m) (legsIdeal p x fun _ ↦ m) C := by
-  have h := C.eventually_isPoleBounded_pow (I := legsIdeal p x 1)
-    (fun j ↦ (isRelativeEffectiveCartier_legsIdeal p x 1 j).isEffectiveCartier.fg_ideal)
-    fun j ↦ (compl_support_legsIdeal_one p x j).le
-  refine h.mono fun m hm ↦ ?_
-  have hm' : (fun _ ↦ m) = m • (1 : I → ℕ) := by ext; simp
-  rwa [hm', funext (legsIdeal_nsmul p x m 1)]
+      isPoleBounded (legsIdeal p x fun _ ↦ m) (legsIdeal p x fun _ ↦ m) C :=
+  (Filter.eventually_all.mpr fun j ↦
+    (eventually_hasPolesBoundedBy_legsIdeal (C.modification j).hom).and
+      (eventually_hasPolesBoundedBy_legsIdeal (C.modification j).inv)).mono
+        fun _ ↦ isPoleBounded_iff.mpr
 
 end Chain
 

@@ -33,6 +33,11 @@ finite locally free. Bounds by `I` are preserved by base change if the pullback 
 inverse image ideal, for instance if `I` and its inverse image are ideal sheaves of effective
 Cartier divisors.
 
+More generally, a pair of ideal sheaves `I` and `J` bounds a morphism by a difference of divisors:
+if `I` and `J` are the ideal sheaves of effective Cartier divisors `D` and `D'`, the morphism is
+required to come from a morphism `M ⟶ N(D - D')`. So for disjoint `D` and `D'` it may have poles
+along `D` and must have zeros along `D'`. The case `J = ⊤` is the bound by `I`.
+
 Let `X` be quasi-compact, `I` locally finitely generated and `U` a quasi-compactly embedded open
 containing the complement of `V(I)`. If `M` is of finite type and `N` is quasi-coherent with
 sections determined by their restrictions to `U`, then every morphism has poles bounded by a power
@@ -58,6 +63,13 @@ of `I`.
   are bounded by `I * J`, they are bounded by `I` exactly when a morphism vanishes on `V(J)`. This
   requires that `j` is flat, that `V(J)` is an effective Cartier divisor, and that `N ⊗ J ⟶ N` and
   `N ⟶ j_* j^* N` are monomorphisms;
+* `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedByDiv`: bounds by a difference of divisors;
+* `AlgebraicGeometry.Scheme.Modules.Hom.hasPolesBoundedByDiv_iff_pullback_map_eq_zero`: if the poles
+  are bounded by `I`, they are bounded by `I` divided by `J` exactly when a morphism vanishes on
+  `V(J)`;
+* `AlgebraicGeometry.Scheme.Modules.Hom.hasPolesBoundedByDiv_mul_right_iff`,
+  `AlgebraicGeometry.Scheme.Modules.Hom.hasPolesBoundedByDiv_iff_of_mul_eq`: common divisors cancel,
+  so that the bound only depends on the difference;
 * `AlgebraicGeometry.Scheme.Modules.Hom.eventually_hasPolesBoundedBy_pow`: if `X`, `I`, `U`, `M` and
   `N` satisfy the conditions of the last paragraph before this list, the poles are
   bounded by `I ^ n` for all large `n`.
@@ -203,21 +215,6 @@ protected theorem pullback (h : φ.HasPolesBoundedBy I) {X' U' : Scheme.{u}} {j'
     ← Functor.map_comp_assoc, he]
   exact pullback_map_pullback_map_eq sq ha
 
-/-- Restriction along `k : V ⟶ U` keeps a bound on the poles. -/
-theorem restrict (h : φ.HasPolesBoundedBy I) {V : Scheme.{u}} {k : V ⟶ U} {j' : V ⟶ X}
-    (hk : k ≫ j = j') :
-    (eqToHom (congrArg (fun i ↦ (pullback i).obj M) hk.symm) ≫
-      (pullbackComp k j).inv.app M ≫ (pullback k).map φ ≫ (pullbackComp k j).hom.app N ≫
-        eqToHom (congrArg (fun i ↦ (pullback i).obj N) hk)).HasPolesBoundedBy I := by
-  subst hk
-  refine h.imp fun g hg ↦ ?_
-  have h₁ := (pullbackComp k j).inv.naturality g
-  have h₂ := (pullbackComp k j).inv.naturality (I.tensorSheafι M)
-  dsimp only [Functor.comp_map, Functor.comp_obj] at h₁ h₂
-  rw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id, reassoc_of% h₂,
-    ← Functor.map_comp_assoc, ← hg, ← reassoc_of% h₁]
-  simp
-
 end HasPolesBoundedBy
 
 /-- The pullback of a morphism on `X` has poles bounded by every ideal. -/
@@ -285,6 +282,203 @@ theorem exists_epi_comp_eq_pullback_map {a : M ⊗ I.sheaf ⟶ N}
   rw [← cancel_epi ((pullback j').map q), ← Functor.map_comp, ha', h, ← hq, Functor.map_comp,
     Category.assoc]
 
+/-! ### Bounds by a difference of divisors -/
+
+/-- For `j : U ⟶ X`, the morphism `φ : j^* M ⟶ j^* N` **has poles bounded by `I` divided by `J`**,
+for ideal sheaves `I` and `J`, if its product with functions in `I` extends to a morphism on `X`
+with values in `N ⊗ J`: there is a morphism `M ⊗ I ⟶ N ⊗ J` whose composite with the multiplication
+`N ⊗ J ⟶ N` restricts on `U` to the multiplication `M ⊗ I ⟶ M` followed by `φ`. If `I` and `J` are
+the ideal sheaves of effective Cartier divisors `D` and `D'` and `N` is locally free, this says that
+`φ` comes from a morphism `M ⟶ N(D - D')`. -/
+def HasPolesBoundedByDiv (φ : (pullback j).obj M ⟶ (pullback j).obj N) (I J : X.IdealSheafData) :
+    Prop :=
+  ∃ g : M ⊗ I.sheaf ⟶ N ⊗ J.sheaf,
+    (pullback j).map (g ≫ J.tensorSheafι N) = (pullback j).map (I.tensorSheafι M) ≫ φ
+
+/-- The defining property of `HasPolesBoundedByDiv`. -/
+theorem hasPolesBoundedByDiv_iff : φ.HasPolesBoundedByDiv I J ↔
+    ∃ g : M ⊗ I.sheaf ⟶ N ⊗ J.sheaf,
+      (pullback j).map (g ≫ J.tensorSheafι N) = (pullback j).map (I.tensorSheafι M) ≫ φ := Iff.rfl
+
+/-- Poles bounded by `I` divided by the unit ideal are poles bounded by `I`. -/
+@[simp]
+theorem hasPolesBoundedByDiv_top_right_iff :
+    φ.HasPolesBoundedByDiv I ⊤ ↔ φ.HasPolesBoundedBy I := by
+  have : IsIso ((⊤ : X.IdealSheafData).tensorSheafι N) :=
+    (hasZeroIdeal_top_iff _).mp (IdealSheafData.hasZeroIdeal_tensorSheafι _ _)
+  exact ⟨fun ⟨g, hg⟩ ↦ ⟨_, hg⟩,
+    fun ⟨g, hg⟩ ↦ ⟨g ≫ inv ((⊤ : X.IdealSheafData).tensorSheafι N), by simpa using hg⟩⟩
+
+/-- The pullback of a morphism on `X` has poles bounded by `I` divided by `J` if `I ≤ J`. -/
+theorem hasPolesBoundedByDiv_map (hIJ : I ≤ J) (g : M ⟶ N) :
+    ((pullback j).map g).HasPolesBoundedByDiv I J := by
+  refine ⟨M ◁ I.sheafHomOfLE hIJ ≫ g ▷ J.sheaf, ?_⟩
+  rw [Category.assoc, IdealSheafData.tensorSheafι_naturality, ← Functor.map_comp]
+  congr 1
+  simp [IdealSheafData.tensorSheafι_eq_whiskerLeft_sheafιUnit, ← whiskerLeft_comp_assoc]
+
+namespace HasPolesBoundedByDiv
+
+/-- A bound by `I` divided by `J` gives a bound by `I`. -/
+theorem hasPolesBoundedBy (h : φ.HasPolesBoundedByDiv I J) : φ.HasPolesBoundedBy I :=
+  h.imp' (· ≫ J.tensorSheafι N) fun _ ↦ id
+
+/-- A bound by `I` divided by `J` is weaker for smaller `I` and for larger `J`. -/
+theorem mono (h : φ.HasPolesBoundedByDiv I J) {I' J' : X.IdealSheafData} (hI : I' ≤ I)
+    (hJ : J ≤ J') : φ.HasPolesBoundedByDiv I' J' := by
+  obtain ⟨g, hg⟩ := h
+  refine ⟨M ◁ I'.sheafHomOfLE hI ≫ g ≫ N ◁ J.sheafHomOfLE hJ, ?_⟩
+  have h₁ : N ◁ J.sheafHomOfLE hJ ≫ J'.tensorSheafι N = J.tensorSheafι N := by
+    simp [IdealSheafData.tensorSheafι_eq_whiskerLeft_sheafιUnit, ← whiskerLeft_comp_assoc]
+  have h₂ : M ◁ I'.sheafHomOfLE hI ≫ I.tensorSheafι M = I'.tensorSheafι M := by
+    simp [IdealSheafData.tensorSheafι_eq_whiskerLeft_sheafιUnit, ← whiskerLeft_comp_assoc]
+  rw [Category.assoc, Category.assoc, h₁, Functor.map_comp, hg, ← Functor.map_comp_assoc, h₂]
+
+/-- Composition with the pullback of a morphism `M' ⟶ M` on `X` keeps a bound. -/
+theorem map_comp {M' : X.Modules} (h : φ.HasPolesBoundedByDiv I J) (a : M' ⟶ M) :
+    ((pullback j).map a ≫ φ).HasPolesBoundedByDiv I J := by
+  obtain ⟨g, hg⟩ := h
+  refine ⟨a ▷ I.sheaf ≫ g, ?_⟩
+  rw [Category.assoc, Functor.map_comp, hg, ← Functor.map_comp_assoc,
+    IdealSheafData.tensorSheafι_naturality, Functor.map_comp_assoc]
+
+/-- Composition with the pullback of a morphism `N ⟶ N'` on `X` keeps a bound. -/
+theorem comp_map {N' : X.Modules} (h : φ.HasPolesBoundedByDiv I J) (b : N ⟶ N') :
+    (φ ≫ (pullback j).map b).HasPolesBoundedByDiv I J := by
+  obtain ⟨g, hg⟩ := h
+  refine ⟨g ≫ b ▷ J.sheaf, ?_⟩
+  rw [Category.assoc, IdealSheafData.tensorSheafι_naturality, ← Category.assoc, Functor.map_comp,
+    hg, Category.assoc]
+
+/-- **Base change of bounds.** In a commutative square with bottom side `g : X' ⟶ X`, if
+`φ : j^* M ⟶ j^* N` has poles bounded by `I` divided by `J`, then the pullback of `φ` has poles
+bounded by the inverse image of `I` divided by that of `J`. This requires `g^* I` to be the inverse
+image ideal, which holds when `I` and the inverse image are ideals of effective Cartier divisors. -/
+protected theorem pullback (h : φ.HasPolesBoundedByDiv I J) {X' U' : Scheme.{u}} {j' : U' ⟶ X'}
+    {g : X' ⟶ X} {g' : U' ⟶ U} (sq : CommSq g' j' j g) [IsIso (I.pullbackSheafHom g)] :
+    ((pullbackCompIsoOfCommSq sq).inv.app M ≫
+      (pullback g').map φ ≫ (pullbackCompIsoOfCommSq sq).hom.app N).HasPolesBoundedByDiv
+        (I.comap g) (J.comap g) := by
+  obtain ⟨a, ha⟩ := h
+  -- Identify `g^* (M ⊗ I)` with `g^* M ⊗ I.comap g` over `g^* M`.
+  obtain ⟨e, he⟩ := hasZeroIdeal_iff.mp ((I.hasZeroIdeal_tensorSheafι M).pullback_map g)
+  refine ⟨e.inv ≫ (pullback g).map a ≫ δ (pullback g) N J.sheaf ≫
+    (pullback g).obj N ◁ J.pullbackSheafHom g, ?_⟩
+  rw [← cancel_epi ((pullback j').map e.hom), ← Functor.map_comp, Category.assoc,
+    Iso.hom_inv_id_assoc, ← Functor.map_comp_assoc, he, Category.assoc, Category.assoc,
+    ← IdealSheafData.μ_pullback_map_tensorSheafι, Functor.Monoidal.δ_μ_assoc, ← Functor.map_comp]
+  exact pullback_map_pullback_map_eq sq ha
+
+/-- Restriction along `k : V ⟶ U` keeps a bound. -/
+theorem restrict (h : φ.HasPolesBoundedByDiv I J) {V : Scheme.{u}} {k : V ⟶ U} {j' : V ⟶ X}
+    (hk : k ≫ j = j') :
+    (eqToHom (congrArg (fun i ↦ (Scheme.Modules.pullback i).obj M) hk.symm) ≫
+      (pullbackComp k j).inv.app M ≫ (Scheme.Modules.pullback k).map φ ≫
+        (pullbackComp k j).hom.app N ≫
+        eqToHom (congrArg (fun i ↦ (Scheme.Modules.pullback i).obj N) hk)).HasPolesBoundedByDiv
+          I J := by
+  subst hk
+  refine h.imp fun g hg ↦ ?_
+  have h₁ := (pullbackComp k j).inv.naturality (g ≫ J.tensorSheafι N)
+  have h₂ := (pullbackComp k j).inv.naturality (I.tensorSheafι M)
+  dsimp only [Functor.comp_map, Functor.comp_obj] at h₁ h₂
+  rw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id, reassoc_of% h₂,
+    ← Functor.map_comp_assoc, ← hg, ← reassoc_of% h₁]
+  simp
+
+end HasPolesBoundedByDiv
+
+/-- Restriction along `k : V ⟶ U` keeps a bound on the poles. -/
+theorem HasPolesBoundedBy.restrict (h : φ.HasPolesBoundedBy I) {V : Scheme.{u}} {k : V ⟶ U}
+    {j' : V ⟶ X} (hk : k ≫ j = j') :
+    (eqToHom (congrArg (fun i ↦ (pullback i).obj M) hk.symm) ≫
+      (pullbackComp k j).inv.app M ≫ (pullback k).map φ ≫ (pullbackComp k j).hom.app N ≫
+        eqToHom (congrArg (fun i ↦ (pullback i).obj N) hk)).HasPolesBoundedBy I := by
+  rw [← hasPolesBoundedByDiv_top_right_iff] at h ⊢
+  exact h.restrict hk
+
+/-- Composition with the pullback of an isomorphism `M' ⟶ M` on `X` does not change the bounds. -/
+@[simp]
+theorem hasPolesBoundedByDiv_map_comp_iff {M' : X.Modules} (a : M' ⟶ M) [IsIso a] :
+    ((pullback j).map a ≫ φ).HasPolesBoundedByDiv I J ↔ φ.HasPolesBoundedByDiv I J :=
+  ⟨fun h ↦ by simpa using h.map_comp (inv a), fun h ↦ h.map_comp a⟩
+
+/-- Composition with the pullback of an isomorphism `N ⟶ N'` on `X` does not change the bounds. -/
+@[simp]
+theorem hasPolesBoundedByDiv_comp_map_iff {N' : X.Modules} (b : N ⟶ N') [IsIso b] :
+    (φ ≫ (pullback j).map b).HasPolesBoundedByDiv I J ↔ φ.HasPolesBoundedByDiv I J :=
+  ⟨fun h ↦ by simpa using h.comp_map (inv b), fun h ↦ h.comp_map b⟩
+
+/-- **Zeros along a closed subscheme.** Let the poles of `φ : j^* M ⟶ j^* N` be bounded by `I`, and
+let `g : M ⊗ I ⟶ N` be the extension of the product of `φ` with functions in `I`. Suppose that
+`N ⊗ J ⟶ N` and `N ⟶ j_* j^* N` are monomorphisms, for instance because `N` is a vector bundle and
+`j` is quasi-compact and scheme-theoretically dominant. Then the poles of `φ` are bounded by `I`
+divided by `J` if and only if `g` vanishes on `V(J)`. -/
+theorem hasPolesBoundedByDiv_iff_pullback_map_eq_zero [Mono (J.tensorSheafι N)]
+    [Mono ((pullbackPushforwardAdjunction j).unit.app N)] {g : M ⊗ I.sheaf ⟶ N}
+    (hg : (pullback j).map g = (pullback j).map (I.tensorSheafι M) ≫ φ) :
+    φ.HasPolesBoundedByDiv I J ↔ (pullback J.subschemeι).map g = 0 := by
+  rw [← J.exists_comp_tensorSheafι_eq_iff, hasPolesBoundedByDiv_iff, ← hg]
+  exact exists_congr fun v ↦
+    ((pullbackPushforwardAdjunction j).map_injective_of_mono_unit_app).eq_iff
+
+/-- Functions in the ideal sheaf `K` of an effective Cartier divisor can be cancelled: if `j` is
+flat and `N ⊗ K ⟶ N` is a monomorphism, two morphisms `j^* M ⟶ j^* N` agree if their products with
+functions in `K` do. -/
+private theorem pullback_map_tensorSheafι_cancel [Flat j] {K : X.IdealSheafData}
+    (hK : K.IsEffectiveCartier) [Mono (K.tensorSheafι N)]
+    {φ ψ : (pullback j).obj M ⟶ (pullback j).obj N}
+    (h : (pullback j).map (K.tensorSheafι M) ≫ φ = (pullback j).map (K.tensorSheafι M) ≫ ψ) :
+    φ = ψ := by
+  obtain ⟨i, hi⟩ := hasZeroIdeal_iff.mp ((K.hasZeroIdeal_tensorSheafι M).pullback_map j)
+  have := (hK.comap j).isEquivalence_tensorRight
+  have := K.mono_tensorSheafι_pullback_of_flat j N
+  rw [← hi, Category.assoc, Category.assoc, cancel_epi, ← IdealSheafData.tensorSheafι_naturality,
+    ← IdealSheafData.tensorSheafι_naturality, cancel_mono] at h
+  exact (tensorRight (K.comap j).sheaf).map_injective h
+
+/-- **Cancelling a common divisor.** If `j` is flat, `K` is the ideal sheaf of an effective Cartier
+divisor and `N ⊗ K ⟶ N` is a monomorphism, then a bound by `I * K` divided by `J * K` is the same as
+a bound by `I` divided by `J`. -/
+theorem hasPolesBoundedByDiv_mul_right_iff [Flat j] {K : X.IdealSheafData}
+    (hK : K.IsEffectiveCartier) [Mono (K.tensorSheafι N)] :
+    φ.HasPolesBoundedByDiv (I * K) (J * K) ↔ φ.HasPolesBoundedByDiv I J := by
+  have := IdealSheafData.isIso_sheafMul (I := I) hK
+  have := IdealSheafData.isIso_sheafMul (I := J) hK
+  have := hK.isEquivalence_tensorRight
+  -- Identify `M ⊗ (I * K)` with `(M ⊗ I) ⊗ K` over `M`, and similarly for `N` and `J`.
+  obtain ⟨e, he⟩ := hasZeroIdeal_iff.mp ((K.hasZeroIdeal_tensorSheafι (M ⊗ I.sheaf)
+    ).comp_of_isIso_sheafMul (I.hasZeroIdeal_tensorSheafι M))
+  obtain ⟨e', he'⟩ := hasZeroIdeal_iff.mp ((K.hasZeroIdeal_tensorSheafι (N ⊗ J.sheaf)
+    ).comp_of_isIso_sheafMul (J.hasZeroIdeal_tensorSheafι N))
+  -- So morphisms `M ⊗ (I * K) ⟶ N ⊗ (J * K)` are the same as morphisms `M ⊗ I ⟶ N ⊗ J`.
+  have key (g : M ⊗ I.sheaf ⟶ N ⊗ J.sheaf) :
+      (pullback j).map ((e.inv ≫ g ▷ K.sheaf ≫ e'.hom) ≫ (J * K).tensorSheafι N) =
+          (pullback j).map ((I * K).tensorSheafι M) ≫ φ ↔
+        (pullback j).map (g ≫ J.tensorSheafι N) = (pullback j).map (I.tensorSheafι M) ≫ φ := by
+    rw [← cancel_epi ((pullback j).map e.hom), ← Functor.map_comp, ← Functor.map_comp_assoc, he,
+      Category.assoc, Category.assoc, Iso.hom_inv_id_assoc, he',
+      IdealSheafData.tensorSheafι_naturality_assoc, Functor.map_comp, Functor.map_comp,
+      Functor.map_comp, Category.assoc]
+    exact ⟨pullback_map_tensorSheafι_cancel hK, fun h ↦ congrArg _ h⟩
+  constructor
+  · rintro ⟨g, hg⟩
+    obtain ⟨h, hh⟩ := (tensorRight K.sheaf).map_surjective (e.hom ≫ g ≫ e'.inv)
+    -- `(tensorRight K.sheaf).map h` is `h ▷ K.sheaf`, by definition.
+    have hh' : h ▷ K.sheaf = e.hom ≫ g ≫ e'.inv := hh
+    exact ⟨h, (key h).mp (by simpa [hh'] using hg)⟩
+  · rintro ⟨g, hg⟩
+    exact ⟨_, (key g).mpr hg⟩
+
+/-- **The bound only depends on the difference of the divisors.** Let `K` and `K'` be ideal sheaves
+of effective Cartier divisors. If `I * K = I' * K'` and `J * K = J' * K'`, then a bound by `I`
+divided by `J` is the same as a bound by `I'` divided by `J'`. -/
+theorem hasPolesBoundedByDiv_iff_of_mul_eq [Flat j] {I' J' K K' : X.IdealSheafData}
+    (hK : K.IsEffectiveCartier) (hK' : K'.IsEffectiveCartier) [Mono (K.tensorSheafι N)]
+    [Mono (K'.tensorSheafι N)] (hI : I * K = I' * K') (hJ : J * K = J' * K') :
+    φ.HasPolesBoundedByDiv I J ↔ φ.HasPolesBoundedByDiv I' J' := by
+  rw [← hasPolesBoundedByDiv_mul_right_iff hK, hI, hJ, hasPolesBoundedByDiv_mul_right_iff hK']
+
 /-- **Improving a bound on the poles.** Let the poles of `φ : j^* M ⟶ j^* N` be bounded by `I * J`,
 where `j` is flat and `J` is the ideal sheaf of an effective Cartier divisor, and let
 `g : M ⊗ (I * J) ⟶ N` be the extension of the product of `φ` with functions in `I * J`. Suppose that
@@ -296,41 +490,8 @@ theorem hasPolesBoundedBy_iff_pullback_map_eq_zero [Flat j] (hJ : J.IsEffectiveC
     {g : M ⊗ (I * J).sheaf ⟶ N}
     (hg : (pullback j).map g = (pullback j).map ((I * J).tensorSheafι M) ≫ φ) :
     φ.HasPolesBoundedBy I ↔ (pullback J.subschemeι).map g = 0 := by
-  have := IdealSheafData.isIso_sheafMul (I := I) hJ
-  -- Identify `M ⊗ (I * J)` with `(M ⊗ I) ⊗ J` over `M`.
-  obtain ⟨e, he⟩ := hasZeroIdeal_iff.mp ((J.hasZeroIdeal_tensorSheafι (M ⊗ I.sheaf)
-    ).comp_of_isIso_sheafMul (I.hasZeroIdeal_tensorSheafι M))
-  have hge : (pullback j).map (e.hom ≫ g) = (pullback j).map (J.tensorSheafι (M ⊗ I.sheaf)) ≫
-      (pullback j).map (I.tensorSheafι M) ≫ φ := by
-    rw [Functor.map_comp, hg, ← Functor.map_comp_assoc, he, Functor.map_comp_assoc]
-  rw [← J.exists_comp_tensorSheafι_eq_iff, hasPolesBoundedBy_iff]
-  constructor
-  · -- An extension `h : M ⊗ I ⟶ N` gives the factorization `h ⊗ J` of `g` through `N ⊗ J`.
-    rintro ⟨h, hh⟩
-    refine ⟨e.inv ≫ h ▷ J.sheaf, ?_⟩
-    rw [Category.assoc, IdealSheafData.tensorSheafι_naturality, Iso.inv_comp_eq]
-    refine (pullbackPushforwardAdjunction j).map_injective_of_mono_unit_app ?_
-    rw [hge, Functor.map_comp, hh]
-  · -- Conversely a factorization of `g` through `N ⊗ J` comes from a morphism `h : M ⊗ I ⟶ N`.
-    rintro ⟨v, hv⟩
-    have := hJ.isEquivalence_tensorRight
-    obtain ⟨h, hh⟩ := (tensorRight J.sheaf).map_surjective (e.hom ≫ v)
-    refine ⟨h, ?_⟩
-    -- On `U`, both sides agree after multiplication by functions in `J`.
-    have hU : (pullback j).map (J.tensorSheafι (M ⊗ I.sheaf)) ≫ (pullback j).map h =
-        (pullback j).map (J.tensorSheafι (M ⊗ I.sheaf)) ≫
-          (pullback j).map (I.tensorSheafι M) ≫ φ := by
-      rw [← hge, ← hv, ← Functor.map_comp, ← J.tensorSheafι_naturality, ← Category.assoc]
-      -- `(tensorRight J.sheaf).map h` is `h ▷ J.sheaf`, by definition.
-      exact congrArg (fun k ↦ (pullback j).map (k ≫ J.tensorSheafι N)) hh
-    -- Functions in `J` are cancellable on `U`, since `j` is flat.
-    obtain ⟨i, hi⟩ := hasZeroIdeal_iff.mp
-      ((J.hasZeroIdeal_tensorSheafι (M ⊗ I.sheaf)).pullback_map j)
-    have := (hJ.comap j).isEquivalence_tensorRight
-    have := J.mono_tensorSheafι_pullback_of_flat j N
-    rw [← hi, Category.assoc, Category.assoc, cancel_epi, ← IdealSheafData.tensorSheafι_naturality,
-      ← IdealSheafData.tensorSheafι_naturality, cancel_mono] at hU
-    exact (tensorRight (J.comap j).sheaf).map_injective hU
+  rw [← hasPolesBoundedByDiv_iff_pullback_map_eq_zero hg, ← hasPolesBoundedByDiv_top_right_iff,
+    ← hasPolesBoundedByDiv_mul_right_iff hJ, ← Scheme.IdealSheafData.one_eq_top, one_mul]
 
 /-- **Poles are bounded by powers.** Let `X` be quasi-compact, `I` a locally finitely generated
 ideal sheaf, `U` an open containing the complement of `V(I)` with quasi-compact inclusion, `M` a
