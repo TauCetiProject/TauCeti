@@ -49,6 +49,9 @@ time-`t` map.
   `Flow.mem_twoSidedBowenBall_iff_forall_int`: two-sided Bowen balls by dynamical distances.
 * `Flow.coverEntropy_twoSidedBowenBall_eq_zero`: a two-sided Bowen ball inside a compact orbit
   segment carries no entropy.
+* `Flow.exists_forall_mem_of_twoSidedBowenBall_subset`: on a compact space, closeness during a long
+  enough time interval `[-m, m]` to a point of a compact set `K` puts a point into any open set
+  containing the two-sided Bowen balls about the points of `K`.
 
 ## References
 
@@ -347,6 +350,29 @@ theorem coverEntropy_twoSidedBowenBall_eq_zero [CompactSpace X] {K : Set ℝ} (h
   refine le_antisymm ?_ (Dynamics.coverEntropy_nonneg _ ⟨x, hx⟩)
   exact (Dynamics.coverEntropy_monotone _ hsub).trans
     (g.coverEntropy_image_eq_zero hK (image_nonempty.1 ⟨x, hsub hx⟩) x t).le
+
+/-- **Two-sided Bowen balls are uniform limits of finite-time ones.** On a compact space, let `K` be
+a compact set and `U` an open set containing the two-sided Bowen ball of radius `ε` about every
+point of `K`. Then some `m` has the property that every point whose orbit stays within `ε` of that
+of a point `x ∈ K` during the times `[-m, m]` lies in `U`. -/
+theorem exists_forall_mem_of_twoSidedBowenBall_subset [CompactSpace X] {K U : Set X}
+    (hK : IsCompact K) (hU : IsOpen U) (hKU : ∀ x ∈ K, g.twoSidedBowenBall x ε ⊆ U) :
+    ∃ m : ℕ, ∀ x ∈ K, ∀ y, (∀ s ∈ Icc (-(m : ℝ)) m, dist (g s x) (g s y) ≤ ε) → y ∈ U := by
+  -- The pairs that stay `ε`-close during `[-m, m]` form closed sets decreasing in `m`, and no pair
+  -- of the compact set `K ×ˢ Uᶜ` lies in all of them.
+  obtain ⟨m, hm⟩ := (hK.prod hU.isClosed_compl.isCompact).elim_directed_family_closed
+    (fun m : ℕ ↦ {p : X × X | ∀ s ∈ Icc (-(m : ℝ)) m, dist (g s p.1) (g s p.2) ≤ ε})
+    (fun m ↦ by
+      simp only [ofPred_forall]
+      exact isClosed_iInter fun s ↦ isClosed_iInter fun _ ↦ isClosed_le
+        (((g.continuous_toFun s).comp continuous_fst).dist
+          ((g.continuous_toFun s).comp continuous_snd)) continuous_const)
+    (disjoint_left.2 fun ⟨x, y⟩ ⟨hx, hy⟩ hxy ↦ hy <| hKU x hx fun t ↦ by
+      obtain ⟨m, hm⟩ := exists_nat_ge |t|
+      exact mem_iInter.1 hxy m t ⟨by linarith [neg_abs_le t], (le_abs_self t).trans hm⟩)
+    (Antitone.directed_ge fun m n hmn p hp s hs ↦ hp s
+      ⟨le_trans (by gcongr) hs.1, hs.2.trans (by gcongr)⟩)
+  exact ⟨m, fun x hx y hxy ↦ by_contra fun hy ↦ disjoint_left.1 hm (mk_mem_prod hx hy) hxy⟩
 
 /-- The flow permutes the two-sided Bowen balls of a given radius. -/
 theorem apply_mem_twoSidedBowenBall_iff (s : ℝ) :
