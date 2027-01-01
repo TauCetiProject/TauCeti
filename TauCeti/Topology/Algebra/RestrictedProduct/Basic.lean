@@ -158,6 +158,17 @@ theorem mulSingle_mem_integralSubgroupOf_iff [DecidableEq ι] {U V : ∀ i, Subg
   · simpa using hg
   · simp [RestrictedProduct.mulSingle_eq_of_ne _ _ hj]
 
+/-- The projection to the factor `G i` of the subgroup cut out by a family `V` is `V i`. -/
+@[to_additive (attr := simp) /-- The projection to the factor `G i` of the additive subgroup cut out
+by a family `V` is `V i`. -/]
+theorem map_evalMonoidHom_integralSubgroupOf (U V : ∀ i, Subgroup (G i)) (i : ι) :
+    (integralSubgroupOf U V).map (RestrictedProduct.evalMonoidHom G i) = V i := by
+  classical
+  refine le_antisymm ?_ fun g hg ↦ ⟨RestrictedProduct.mulSingle U i g,
+    mulSingle_mem_integralSubgroupOf_iff.2 hg, by simp⟩
+  rintro _ ⟨x, hx, rfl⟩
+  exact (mem_integralSubgroupOf U V x).1 hx i
+
 /-- An element which is `1` at `i` lies in the subgroup cut out by a family `V` if its components
 at the other indices do. -/
 @[to_additive /-- An element which is `0` at `i` lies in the additive subgroup cut out by a family

@@ -325,7 +325,8 @@ theorem IsGalerkinSolution.energyFormH1_coe_sub_eq_zero
     ∀ w ∈ Vh, energyFormH1 a 0 0 ((u - uh : W1p0 mu Omega 2) : W1p mu Omega 2)
       (w : W1p mu Omega 2) = 0 := fun _ hw ↦ by
   rw [Submodule.coe_sub]
-  exact huh.energyFormH1_sub_eq_zero (memLp_energyIntegrand_zero_zero_of_abs_le ha ha_bound) hu hw
+  exact huh.energyFormH1_sub_eq_zero (memLp_energyIntegrand_zero_zero_of_abs_le ha
+    (ae_restrict_of_forall_mem Omega.isOpen.measurableSet ha_bound)) hu hw
 
 /-- **The duality bound behind the Aubin–Nitsche estimate.** Let the principal coefficient `a` be
 measurable on `Ω` with `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` there, let `u ∈ H¹₀(Ω)` be a weak solution of
@@ -349,7 +350,8 @@ theorem IsGalerkinSolution.norm_value_sub_sq_le (hLam : 0 ≤ Lam)
         ‖W1p.gradient ((z : W1p mu Omega 2) - (w : W1p mu Omega 2))‖) := by
   rw [← Submodule.coe_sub _ u uh] at hz ⊢
   exact hz.norm_value_sq_le_of_energyFormH1_eq_zero hLam
-    (memLp_energyIntegrand_zero_zero_of_abs_le ha ha_bound) ha_bound
+    (memLp_energyIntegrand_zero_zero_of_abs_le ha
+      (ae_restrict_of_forall_mem Omega.isOpen.measurableSet ha_bound)) ha_bound
     (huh.energyFormH1_coe_sub_eq_zero ha ha_bound hu w hw)
 
 /-- **The Aubin–Nitsche estimate for an energy-orthogonal error.** Let the principal coefficient
@@ -414,7 +416,8 @@ theorem IsGalerkinSolution.norm_value_sub_le_of_dualApproximation (hLam : 0 ≤ 
       Lam * delta * ‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ := by
   rw [← Submodule.coe_sub _ u uh]
   exact norm_value_le_of_dualApproximation hLam
-    (memLp_energyIntegrand_zero_zero_of_abs_le ha ha_bound) ha_bound
+    (memLp_energyIntegrand_zero_zero_of_abs_le ha
+      (ae_restrict_of_forall_mem Omega.isOpen.measurableSet ha_bound)) ha_bound
     (huh.energyFormH1_coe_sub_eq_zero ha ha_bound hu) (hdual _)
 
 variable (mu Omega a) in
@@ -502,7 +505,8 @@ theorem IsGalerkinSolution.norm_value_sub_le_of_hasAdjointH2Regularity (hLam : 0
     ‖W1p.value ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ ≤
       Lam * (eps * Creg) * ‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ := by
   rw [← Submodule.coe_sub _ u uh]
-  exact hreg.norm_value_le hLam (memLp_energyIntegrand_zero_zero_of_abs_le ha ha_bound) ha_bound
+  exact hreg.norm_value_le hLam (memLp_energyIntegrand_zero_zero_of_abs_le ha
+    (ae_restrict_of_forall_mem Omega.isOpen.measurableSet ha_bound)) ha_bound
     (huh.energyFormH1_coe_sub_eq_zero ha ha_bound hu) heps happrox
 
 end Duality

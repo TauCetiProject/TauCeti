@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Dynamics.Entropy.Pressure.Flow.Equilibrium.Basic
+import TauCeti.Dynamics.Flow.OrbitIntegral
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -53,5 +55,22 @@ theorem isFlowEquilibriumState_add_coboundary_add_const_iff (F : C(X, ℝ)) {u G
     IsFlowEquilibriumState ϕ (F + G + ContinuousMap.const X c) ν ↔
       IsFlowEquilibriumState ϕ F ν :=
   (isFlowEquilibriumState_add_const_iff _ c).trans (isFlowEquilibriumState_add_coboundary_iff F h)
+
+/-- Adding to a potential a continuous function `G` that is the derivative of a continuous `u`
+along the flow does not change its equilibrium states. -/
+theorem isFlowEquilibriumState_add_of_hasDerivAt_iff (F : C(X, ℝ)) {u G : C(X, ℝ)}
+    (h : ∀ x, HasDerivAt (fun t ↦ u (ϕ t x)) (G x) 0) :
+    IsFlowEquilibriumState ϕ (F + G) ν ↔ IsFlowEquilibriumState ϕ F ν :=
+  isFlowEquilibriumState_add_coboundary_iff F
+    (ϕ.sub_eq_intervalIntegral_of_hasDerivAt G.continuous h)
+
+/-- Adding a continuous derivative `G` of a continuous `u` along the flow and a constant `c` to a
+potential does not change its equilibrium states. -/
+theorem isFlowEquilibriumState_add_of_hasDerivAt_add_const_iff (F : C(X, ℝ)) {u G : C(X, ℝ)}
+    (h : ∀ x, HasDerivAt (fun t ↦ u (ϕ t x)) (G x) 0) (c : ℝ) :
+    IsFlowEquilibriumState ϕ (F + G + ContinuousMap.const X c) ν ↔
+      IsFlowEquilibriumState ϕ F ν :=
+  isFlowEquilibriumState_add_coboundary_add_const_iff F
+    (ϕ.sub_eq_intervalIntegral_of_hasDerivAt G.continuous h) c
 
 end Flow

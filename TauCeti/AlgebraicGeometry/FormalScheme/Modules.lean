@@ -16,6 +16,7 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.Flat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Biprod
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Monoidal
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Stalk
+public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Modules
 public import TauCeti.Topology.Sheaves.Functors
 
 /-!
@@ -104,7 +105,7 @@ variable {X Y Z : FormalScheme.{u}}
 /-- The structure sheaf of a formal scheme, as a sheaf of (not necessarily commutative) rings, the
 coefficients of sheaves of modules. -/
 abbrev ringCatSheaf (X : FormalScheme.{u}) : TopCat.Sheaf RingCat.{u} X.carrier :=
-  TauCeti.SheafOfModules.ringCatSheaf X.sheaf
+  X.toLocallyRingedSpace.ringCatSheaf
 
 /-- The abelian category of `𝒪_X`-modules on a formal scheme `X`: sheaves of modules over its
 structure sheaf. The ideal sheaves of `X` are the submodules of the structure sheaf
@@ -185,8 +186,8 @@ theorem isFiniteLocallyFree_unit (X : FormalScheme.{u}) :
 on an open `U` of `Y` it is the ring homomorphism `𝒪_Y(U) → 𝒪_X(f⁻¹ U)` of `f`. -/
 @[expose] def toRingCatSheafHom (f : X ⟶ Y) :
     Y.ringCatSheaf ⟶ ((Opens.map f.hom.base).sheafPushforwardContinuous _ _ _).obj
-      X.ringCatSheaf where
-  hom := Functor.whiskerRight f.hom.c _
+      X.ringCatSheaf :=
+  LocallyRingedSpace.Hom.toRingCatSheafHom f.hom
 
 @[simp]
 theorem toRingCatSheafHom_hom_app (f : X ⟶ Y) (U : (Opens Y)ᵒᵖ) :
@@ -197,12 +198,8 @@ theorem toRingCatSheafHom_hom_app (f : X ⟶ Y) (U : (Opens Y)ᵒᵖ) :
 `toRingCatSheafHom`, are the stalk maps of the underlying morphism of locally ringed spaces. -/
 @[simp]
 theorem ringStalkMap_toRingCatSheafHom (f : X ⟶ Y) (x : X.carrier) :
-    TauCeti.SheafOfModules.ringStalkMap (toRingCatSheafHom f) x = f.hom.stalkMap x := by
-  refine TopCat.Presheaf.stalk_hom_ext _ fun U hx ↦ ?_
-  ext r
-  rw [CommRingCat.comp_apply, CommRingCat.comp_apply, TauCeti.SheafOfModules.ringStalkMap_germ,
-    toRingCatSheafHom_hom_app]
-  exact (LocallyRingedSpace.stalkMap_germ_apply f.hom U x hx r).symm
+    TauCeti.SheafOfModules.ringStalkMap (toRingCatSheafHom f) x = f.hom.stalkMap x :=
+  LocallyRingedSpace.Hom.ringStalkMap_toRingCatSheafHom f.hom x
 
 /-- The pushforward of presheaves of modules along `𝒪_Y → f_* 𝒪_X` has a left adjoint. This is
 Mathlib's instance for pushforwards along a morphism `S ⟶ F.op ⋙ R` of presheaves of rings, which

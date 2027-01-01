@@ -48,6 +48,10 @@ to `p` are positive at every time in its domain.
   `IsMIntegralCurve.strictAnti_comp_neg_mgradient` give strict decrease.
 * `IsMIntegralCurveOn.antitoneOn_comp_neg_mgradient` and
   `IsMIntegralCurve.antitone_comp_neg_mgradient` give weak monotonicity.
+* `IsMIntegralCurve.comap_nhds_le_nhds_neg_mgradient`: a trajectory passes near a noncritical
+  point only at nearby times.
+* `IsMIntegralCurve.apply_eq_of_tendsto_atTop_of_tendsto_atBot_neg_mgradient`: a trajectory with
+  the same limit at both ends is constant.
 * `MDifferentiable.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic` gives the initial
   sublevel bound at every nonnegative time.
 * `IsMIntegralCurveOn.comp_neg_mgradient_le_sub_mul` and
@@ -66,7 +70,7 @@ to `p` are positive at every time in its domain.
 public section
 
 open Bundle Filter Set TauCeti TauCeti.Manifold
-open scoped Manifold
+open scoped Manifold Topology
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -97,6 +101,32 @@ theorem IsMIntegralCurve.antitone_comp_neg_mgradient
     (hf : ∀ t, MDifferentiableAt I 𝓘(ℝ) f (γ t)) : Antitone (f ∘ γ) :=
   antitoneOn_univ.mp <| (hγ.isMIntegralCurveOn univ).antitoneOn_comp_neg_mgradient
     isPreconnected_univ fun t _ ↦ hf t
+
+/-- **A gradient trajectory passes near a regular point only at nearby times.** Let the potential
+be differentiable along a negative gradient trajectory `γ`. If `γ s` is not a critical point, then
+`γ t → γ s` forces `t → s`. A pointwise metric suffices. -/
+theorem IsMIntegralCurve.comap_nhds_le_nhds_neg_mgradient
+    (hγ : IsMIntegralCurve γ (-mgradient I f)) (hf : ∀ t, MDifferentiableAt I 𝓘(ℝ) f (γ t))
+    {s : ℝ} (hs : γ s ∉ criticalPoints I f) : comap γ (𝓝 (γ s)) ≤ 𝓝 s := by
+  refine hγ.comap_nhds_le_nhds_of_mvfderiv_apply_lt_zero hf (fun t ↦ ?_) ?_
+  · rw [Pi.neg_apply, mvfderiv_apply_neg_mgradient, neg_nonpos]
+    positivity
+  · rw [Pi.neg_apply, map_neg, neg_lt_zero, mvfderiv_apply_mgradient_pos_iff]
+    exact fun h0 ↦ hs (mem_criticalPoints.2 h0)
+
+/-- **A negative gradient trajectory has no homoclinic orbits.** If a negative gradient trajectory
+defined for all time converges forward and backward in time to the same point `p`, `f` is
+differentiable along it and continuous at `p`, then it is constant at `p`. A pointwise metric
+suffices, and `p` may be a degenerate critical point. -/
+theorem IsMIntegralCurve.apply_eq_of_tendsto_atTop_of_tendsto_atBot_neg_mgradient {p : M}
+    (hγ : IsMIntegralCurve γ (-mgradient I f)) (hf : ∀ t, MDifferentiableAt I 𝓘(ℝ) f (γ t))
+    (hfp : ContinuousAt f p) (htop : Tendsto γ atTop (𝓝 p)) (hbot : Tendsto γ atBot (𝓝 p))
+    (t : ℝ) : γ t = p := by
+  refine hγ.apply_eq_of_tendsto_atTop_of_tendsto_atBot (f := -f) (fun s ↦ (hf s).neg)
+    (fun s hs ↦ ?_) hfp.neg htop hbot t
+  rw [Pi.neg_apply, neg_ne_zero] at hs
+  rw [mvfderiv_neg, Pi.neg_apply, neg_apply, map_neg, neg_neg]
+  exact mvfderiv_apply_mgradient_pos_iff.2 (mgradient_eq_zero_iff.not.1 hs)
 
 /-- **The forward maximal curve stays in its initial sublevel.** For a differentiable potential
 and a pointwise metric, the value at each nonnegative time in the domain comes from a solution

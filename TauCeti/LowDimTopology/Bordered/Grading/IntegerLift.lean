@@ -39,7 +39,8 @@ vectors with `φ x * ι (idem x) = φ x`; it is all of `X → M` exactly when ev
 the identity on `M`. In general `M ⊠_R N` is larger and can have more cohomology. For example, when
 `m * ι (idem x) = 0`, the row vector with the single entry `m` at `x` stands for `m ⊗ x`, which is
 zero over the idempotents, but it is a nonzero element of `M ⊠_R N` if `m ≠ 0`. The complex over
-the idempotents is not constructed here.
+the idempotents, a direct summand of `M ⊠_R N` when they are idempotent cycles of degree zero, is
+constructed in `TauCeti.LowDimTopology.Bordered.Grading.Idempotent.CochainComplex`.
 
 * **Lifted degrees.** A matrix homogeneous of degree `c` from `gr` to `gr'` has its entry at
   `(x, y)` in the lifted degree `ψ(gr' y) - ψ(gr x) + φ(c)`

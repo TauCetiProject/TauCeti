@@ -7,23 +7,21 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Nakayama
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Basic
-import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Binomial.StringQuotient
+import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Branch.Basis
 
 /-!
 # String presentations of Nakayama algebras
 
-By `TauCeti.IsAdmissibleIdeal.isNakayama_iff`, at most one arrow enters and at most
-one arrow leaves each vertex. This gives a special biserial presentation. A binomial
-pair would require two distinct first arrows at the same vertex, so passing to
-`TauCeti.PathAlgebra.stringIdeal` kills no additional paths. Thus the original relations
-are monomial over any field.
+Left seriality gives at most one outgoing arrow at each vertex. Thus every relation
+splits by source into relations on single branches. By
+`TauCeti.PathAlgebra.ArrowTail.IsLongest.mem_span_zeroPaths_of_mem_span_ofArrow`,
+these are spanned by zero paths. For a Nakayama algebra the incoming arrows also
+satisfy the bound, giving a string presentation over any field.
 
 ## References
 
 * W. Crawley-Boevey, *Representations of Algebras* (2025), §1.11, Proposition (1),
   for the connected quiver criterion.
-* I. Assem, J. C. Bustamante and P. Le Meur, *Special biserial algebras with no outer
-  derivations*, §1, for the string quotient construction.
 -/
 
 public section
@@ -37,6 +35,34 @@ universe u v w
 variable {k : Type w} [Field k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
   {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
 
+/-- Every admissible presentation of a left serial bound quiver algebra has monomial
+relations. -/
+theorem isMonomialIdeal_of_isLeftSerial (hI : IsAdmissibleIdeal I)
+    (h : IsLeftSerial (pathAlgebra k Q ⧸ I)) : IsMonomialIdeal I := by
+  have hout := hI.isLeftSerial_iff.mp h
+  have hsucc : HasUniqueSuccessor I := by
+    intro i j a
+    have := hout j
+    infer_instance
+  have hspan : I.restrictScalars k ≤ Submodule.span k (zeroPaths I) := by
+    refine restrictScalars_le_of_mem_span_ofArrow (fun i ↦ ?_) hI.le_arrowIdeal ?_ ?_
+    · have := hout i
+      exact ENat.card_le_one.trans one_le_two
+    · intro i j a x hx hxi
+      obtain ⟨p, hp⟩ := ArrowTail.exists_isLongest (hI.ofArrow_notMem a) hI.exists_ofPath_mem
+      exact hp.mem_span_zeroPaths_of_mem_span_ofArrow hsucc hx hxi
+    · intro i j l a b hne
+      exact (hne (congrArg (Sigma.mk i) ((hout i).allEq ⟨j, a⟩ ⟨l, b⟩))).elim
+  have hpaths :
+      zeroPaths I ⊆ pathAlgebraBasis k Q '' {p | (ofPath p : pathAlgebra k Q) ∈ I} := by
+    intro x hx
+    obtain ⟨hxI, p, rfl⟩ := mem_zeroPaths_iff.mp hx
+    exact ⟨p, hxI, by rw [coe_pathAlgebraBasis]⟩
+  refine isMonomialIdeal_def.mpr ?_
+  intro x hx p hp
+  have hm := Submodule.span_mono hpaths (hspan ((Submodule.restrictScalars_mem k I x).mpr hx))
+  exact (pathAlgebraBasis k Q).mem_span_image.mp hm (Finsupp.mem_support_iff.mpr hp)
+
 /-- Every admissible presentation of a Nakayama algebra is a string presentation. -/
 theorem isStringPresentation_of_isNakayama (hI : IsAdmissibleIdeal I)
     (h : IsNakayama (pathAlgebra k Q ⧸ I)) : IsStringPresentation I := by
@@ -46,11 +72,6 @@ theorem isStringPresentation_of_isNakayama (hI : IsAdmissibleIdeal I)
     hasTwoBranches :=
       ⟨fun _ ↦ ENat.card_le_one.trans one_le_two, fun _ ↦ ENat.card_le_one.trans one_le_two⟩
     hasUniqueContinuation := ⟨fun _ ↦ inferInstance, fun _ ↦ inferInstance⟩ }
-  have he : stringIdeal I = I := by
-    refine le_antisymm (stringIdeal_le_iff.mpr ⟨zeroPaths_subset I, ?_⟩) hs.le_stringIdeal
-    intro x y hp
-    obtain ⟨i, j, l, a, b, _, _, hne, _⟩ := isBinomialPair_iff.mp hp
-    exact (hne (congrArg (Sigma.mk i) ((hout i).allEq ⟨j, a⟩ ⟨l, b⟩))).elim
-  exact ⟨hs, he ▸ isMonomialIdeal_stringIdeal I⟩
+  exact ⟨hs, hI.isMonomialIdeal_of_isLeftSerial h.isLeftSerial⟩
 
 end TauCeti.IsAdmissibleIdeal

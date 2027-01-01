@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
@@ -29,6 +30,8 @@ form: the dominant weight in the Weyl orbit of `x` lies below `μ`.
 ## Main results
 
 * `RootPairing.weylGroup_smul_mem_saturatedSet_iff`: the set is stable under the Weyl group.
+* `RootPairing.Equiv.image_saturatedSet`: an equivalence of root pairings carries saturated sets to
+  saturated sets.
 * `RootPairing.mem_saturatedSet_iff_rootLE`: a dominant integral weight is a member exactly when it
   lies below `μ`.
 * `RootPairing.mem_saturatedSet_iff_dominantRepresentative_rootLE`: an integral weight is a member
@@ -87,6 +90,18 @@ theorem reflection_mem_saturatedSet_iff :
 theorem saturatedSet_mono (h : P.rootLE b μ ν) : P.saturatedSet b μ ⊆ P.saturatedSet b ν :=
   fun _ hx w ↦ P.rootLE_trans b (hx w) h
 
+/-- **An equivalence of root pairings carries saturated sets to saturated sets** for the transported
+base. -/
+@[simp]
+theorem Equiv.image_saturatedSet {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} (e : P.Equiv Q) (μ : M) :
+    e.weightEquiv '' P.saturatedSet b μ = Q.saturatedSet (b.map e) (e.weightEquiv μ) := by
+  ext y
+  obtain ⟨x, rfl⟩ := e.weightEquiv.surjective y
+  rw [e.weightEquiv.injective.mem_set_image, mem_saturatedSet_iff, mem_saturatedSet_iff,
+    e.weylGroupEquiv.surjective.forall]
+  exact forall_congr' fun w ↦ by rw [e.weylGroupEquiv_smul, e.rootLE_weightEquiv_map_iff]
+
 /-- **The saturated set is convex along root strings**: if `x` and `x - n α` are members, so is
 `x - m α` for every natural number `m ≤ n`. -/
 theorem sub_nsmul_root_mem_saturatedSet_of_le {m n : ℕ} (hmn : m ≤ n)
@@ -109,19 +124,11 @@ theorem sub_nsmul_root_mem_saturatedSet_of_le {m n : ℕ} (hmn : m ≤ n)
 member. -/
 theorem exists_intCast_eq_coroot'_of_mem_saturatedSet
     (hx : x ∈ P.saturatedSet b μ) (i : ι) : ∃ z : ℤ, P.coroot' i x = z := by
-  classical
-  -- `⟨x, α^∨⟩ α = x - s_α x` is a difference of two members of the positive root cone
-  refine P.exists_intCast_eq_coroot'_of_forall_mem_support b (fun i hi ↦ ?_) i
-  obtain ⟨f, hf⟩ := (P.rootLE_iff_exists_nat b).mp (rootLE_of_mem_saturatedSet hx)
-  obtain ⟨g, hg⟩ := (P.rootLE_iff_exists_nat b).mp
-    (rootLE_of_mem_saturatedSet (reflection_mem_saturatedSet_iff (i := i).mpr hx))
-  have hsum : ∑ j ∈ b.support, ((g j : R) - f j) • P.root j =
-      ∑ j ∈ b.support, (if j = i then P.coroot' i x else 0) • P.root j := by
-    simp only [sub_smul, Nat.cast_smul_eq_nsmul, Finset.sum_sub_distrib, ite_smul, zero_smul,
-      Finset.sum_ite_eq', hi, ite_true, ← hf, ← hg, P.reflection_apply]
-    abel
-  have h := linearIndepOn_finset_iffₛ.mp b.linearIndepOn_root _ _ hsum i hi
-  exact ⟨g i - f i, by simpa using h.symm⟩
+  -- `x` and `sᵢ x` both lie below `μ`, so they differ by an element of the root lattice
+  exact P.exists_intCast_eq_coroot'_of_forall_mem_support b (fun i hi ↦
+    b.exists_intCast_eq_coroot'_of_sub_reflection_mem_rootSpan hi <|
+      (P.exists_rootLE_and_rootLE_iff b).mp ⟨μ, rootLE_of_mem_saturatedSet hx,
+        rootLE_of_mem_saturatedSet (reflection_mem_saturatedSet_iff.mpr hx)⟩) i
 
 /-- **Every member of a saturated set has a dominant Weyl conjugate.** The root system need not be
 finite: all conjugates of the member lie below `μ`, and one of minimal distance to `μ` is

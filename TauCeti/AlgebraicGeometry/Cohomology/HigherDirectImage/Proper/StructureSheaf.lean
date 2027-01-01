@@ -99,15 +99,14 @@ theorem isFiniteLocallyFree_higherDirectImage_one_trivial :
     (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property) (iSup_affineOpens_eq_top S)
     fun ⟨U, hU⟩ ↦ ?_
   let := f.preimageOverAffineOpen hU
+  have hM (x : X) (_ : f x ∈ U) := (InvertibleSheaf.trivial X).obj.flat_stalk_over_target f x
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU fun x _ ↦ (InvertibleSheaf.trivial X).obj.flat_stalk_over_target f x
+      M hU hM
   -- In degree one the base change map to a closed fibre is bijective, as `H²` vanishes there.
   refine ⟨hfin 1, (projective_cohomology_succ_iff_forall_surjective_cohomologyBaseChange _ hN hfin
-    fun I _ ↦ (bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber _ hN hfin
-      (fun I _ ↦
-        (f.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField
-          M hU 2 I).mp (hvan _)) (IsPullback.of_hasPullback _ _)).surjective).mpr fun I hI ↦ ?_⟩
+    fun _ _ ↦ (f.bijective_cohomologyBaseChange_preimageOverAffineOpen M hU 1 hM (fun _ _ ↦ hvan _)
+      (IsPullback.of_hasPullback _ _)).surjective).mpr fun I hI ↦ ?_⟩
   -- In degree zero its target is a line. In particular the fibre is nonempty, so the restriction
   -- of the unit section, which vanishes nowhere, pulls back to a nonzero section of it.
   have h₀ := (f.fiberCohomologyFinrank_eq_finrank_cohomology_pullback_preimageOverAffineOpen hU M 0

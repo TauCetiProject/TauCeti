@@ -30,12 +30,19 @@ of `M`: if `g` reaches every part `P y`, and `f` read modulo `P` reaches every p
 then first `f` solves the second part and then `g` the remaining first part
 (`LinearMap.surjective_coprod_of_forall_exists_eq`).
 
+In finite dimensions, an injective `g : M₂ → M` extends to a bijective coproduct for every `M₁` of
+the complementary dimension (`LinearMap.exists_bijective_coprod_of_injective`).
+
 Coproducts also produce slices adapted to a surjection. If `D : E → V` is onto, `O ≤ ker D` and
 `dim E = dim V + dim O + k`, then a right inverse `R` of `D` and a linear isomorphism `j` from
 `K^k` onto a complement of `O` in `ker D` give an injective `L = R.coprod j : V × K^k → E` with
 `D (L (a, b)) = a` whose range is a complement of `O`
 (`LinearMap.exists_prod_isCompl_of_surjective`). This is the linear algebra of a slice through a
 point of a manifold that is transverse to an orbit inside a level set of a submersion.
+
+If `D.coprod R` is onto and the range of `D` has finite codimension, then `R` maps a
+finite-dimensional subspace of its source isomorphically onto a complement of the range of `D`
+(`LinearMap.exists_isCompl_range_map_of_surjective_coprod`).
 -/
 
 public section
@@ -149,6 +156,24 @@ section DivisionRing
 variable {K V E : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [AddCommGroup E]
   [Module K E] [FiniteDimensional K E]
 
+/-- **Parametrizing a complement of the range of an injective map.** Let `L : V → E` be injective,
+with `E` finite-dimensional, and let `N` be a finite-dimensional space with
+`dim N + dim V = dim E`. Then `N` embeds as a complement of the range of `L`: the map
+`(w, v) ↦ ι w + L v` is bijective for some linear `ι : N → E`. -/
+theorem exists_bijective_coprod_of_injective {N : Type*} [AddCommGroup N] [Module K N]
+    [FiniteDimensional K N] (L : V →ₗ[K] E) (hL : Function.Injective L)
+    (hdim : Module.finrank K N + Module.finrank K V = Module.finrank K E) :
+    ∃ ι : N →ₗ[K] E, Function.Bijective (ι.coprod L) := by
+  obtain ⟨C, hC⟩ := (range L).exists_isCompl
+  have hrank : Module.finrank K N = Module.finrank K C := by
+    have h := Submodule.finrank_add_eq_of_isCompl hC
+    rw [finrank_range_of_inj hL] at h
+    omega
+  let f := LinearEquiv.ofFinrankEq N C hrank
+  refine ⟨C.subtype ∘ₗ f.toLinearMap,
+    bijective_coprod_iff.2 ⟨C.injective_subtype.comp f.injective, hL, ?_⟩⟩
+  simpa [LinearEquiv.range_comp] using hC.symm
+
 /-- **The linear algebra of a slice adapted to a surjection.** Let `D : E → V` be onto, and
 `O ≤ ker D` with `dim E = dim V + dim O + k`. Then some injective `L : V × K^k → E` has
 `D (L (a, b)) = a` and range a complement of `O`. -/
@@ -195,5 +220,36 @@ theorem exists_prod_isCompl_of_surjective (D : E →ₗ[K] V) (hD : Function.Sur
   simp [j, this]
 
 end DivisionRing
+
+/-- **Finitely many additional directions complement the range.** Let `D : X → Z` be a linear map
+whose range has finite codimension, and `R : Y → Z` a linear map such that every vector of `Z` is
+of the form `D x + R y`. Then there is a finite-dimensional subspace `N` of `Y`, of the dimension
+of the cokernel of `D`, on which `R` is injective and whose image is a complement of the range of
+`D`. -/
+theorem exists_isCompl_range_map_of_surjective_coprod {K X Y Z : Type*} [DivisionRing K]
+    [AddCommGroup X] [Module K X] [AddCommGroup Y] [Module K Y] [AddCommGroup Z] [Module K Z]
+    (D : X →ₗ[K] Z) (R : Y →ₗ[K] Z) [FiniteDimensional K (Z ⧸ range D)]
+    (hR : Function.Surjective (D.coprod R)) :
+    ∃ N : Submodule K Y, FiniteDimensional K N ∧
+      Module.finrank K N = Module.finrank K (Z ⧸ range D) ∧
+        Set.InjOn R N ∧ IsCompl (range D) (N.map R) := by
+  have hc : Codisjoint (range R) (range D) := by
+    rw [codisjoint_comm, codisjoint_iff, ← range_coprod, range_eq_top.2 hR]
+  obtain ⟨C, hCR, hC⟩ := hc.exists_isCompl
+  let e := Submodule.quotientEquivOfIsCompl _ _ hC.symm
+  have : FiniteDimensional K C := e.finiteDimensional
+  -- Lift `C` through `R`.
+  obtain ⟨σ, hσ⟩ := Module.projective_lifting_property R.rangeRestrict (Submodule.inclusion hCR)
+    R.surjective_rangeRestrict
+  have hRσ (y : C) : R (σ y) = y := congrArg Subtype.val (LinearMap.congr_fun hσ y)
+  have hσi : Function.Injective σ := fun y y' h ↦ Subtype.ext (by rw [← hRσ, h, hRσ])
+  refine ⟨range σ, inferInstance, (finrank_range_of_inj hσi).trans e.finrank_eq.symm, ?_, ?_⟩
+  · rintro _ ⟨y, rfl⟩ _ ⟨y', rfl⟩ h
+    rw [hRσ, hRσ] at h
+    rw [Subtype.ext h]
+  · have : (range σ).map R = C := by
+      rw [← range_comp, show R ∘ₗ σ = C.subtype from LinearMap.ext hRσ, C.range_subtype]
+    rw [this]
+    exact hC.symm
 
 end LinearMap

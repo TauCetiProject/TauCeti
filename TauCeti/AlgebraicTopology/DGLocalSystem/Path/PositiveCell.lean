@@ -219,16 +219,17 @@ private theorem differential_linearCombination_mem {y : cell C (m + 1) →₀ lo
 omit [T2Space B] in
 /-- Pushing forward to the based path space carries the action on the section cubes to the action
 on the chains of the cells. -/
-private theorem cubicalChainModuleLinearMap_linearCombination
+private theorem cubicalChainModuleLinearMap_linearCombination_cellSectionChain
     (y : cell C (m + 1) →₀ loopChainAlgebra B b R) :
     cubicalChainModuleLinearMap (G' := H) R MoorePathPullback.toMoorePathFrom
         (linearCombination (loopChainAlgebra B b R)
           (cellSectionChain (H := H) (R := R) γ) y) =
       linearCombination (loopChainAlgebra B b R) (cellSectionPathChain (H := H) (R := R) γ) y := by
-  simp only [linearCombination_apply, map_finsuppSum, cellSectionPathChain]
-  refine Finsupp.sum_congr fun j _ ↦ cubicalChainModuleLinearMap_smul _ (fun ω x ↦ ?_) _ _
-  rw [MoorePathPullback.smul_eq_leftAct]
-  exact MoorePathPullback.toMoorePathFrom_leftAct ω x
+  -- The chain of each cell is by definition the push-forward of its section cube
+  -- (`cellSectionPathChain_def`), so this is the push-forward of the linear combination.
+  exact cubicalChainModuleLinearMap_linearCombination _ (fun ω x ↦ by
+    rw [MoorePathPullback.smul_eq_leftAct]
+    exact MoorePathPullback.toMoorePathFrom_leftAct ω x) _ y
 
 omit [T2Space B] in
 /-- **The free module on the cells models the relative chains of the pullback to their disks.**
@@ -325,7 +326,7 @@ theorem exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_pathFr
               y' + cubicalChainModuleDifferential (MoorePathFrom B b) H R w' - w ∈
             pathFromChainSkeleton b C H R (((m + 1 : ℕ) : ℤ) - 1) := by
   -- Lift the relative cycle to the pullback, and correct it there.
-  rw [← cubicalChainModuleLinearMap_linearCombination] at hyw
+  rw [← cubicalChainModuleLinearMap_linearCombination_cellSectionChain] at hyw
   obtain ⟨u, v, hv, hu, huv⟩ := exists_add_differential_sub_mem_pathFromChainSkeleton (n := m + 1)
     (differential_linearCombination_mem γ hy) hw hyw
   obtain ⟨y', u', hy', hyu⟩ :=
@@ -334,7 +335,7 @@ theorem exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_pathFr
   refine ⟨y', v + cubicalChainModuleLinearMap (G' := H) R MoorePathPullback.toMoorePathFrom u',
     add_mem hv (cubicalChainModuleLinearMap_mem_pathFromChainSkeleton_succ u'), hy', ?_⟩
   convert add_mem huv (cubicalChainModuleLinearMap_mem_pathFromChainSkeleton_of_mem hyu) using 1
-  rw [map_sub, map_add, map_add, cubicalChainModuleLinearMap_linearCombination,
+  rw [map_sub, map_add, map_add, cubicalChainModuleLinearMap_linearCombination_cellSectionChain,
     cubicalChainModuleDifferential_linearMap]
   abel
 

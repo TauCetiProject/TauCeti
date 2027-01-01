@@ -61,6 +61,8 @@ according to the sign of `u α`, so the length is minimal exactly for `u = v`, b
   `RootPairing.Base.isMinimalInFiniteCoset_cocharacterTranslation_mul_weylGroupToExtendedAffine_iff`
   give the minimality of `w t_x` and of `t_λ y` in terms of inversions. In particular the minimality
   of `t_λ y` implies that `λ` is dominant.
+* `RootPairing.Base.IsMinimalInFiniteCoset.of_mul_ofIdx`: if `t_λ y s` is minimal for a simple
+  reflection `s` that lengthens `y`, then `t_λ y` is minimal.
 * `RootPairing.Base.iwahoriWeylLength_add_ncard_inversions_normalFormRight`: the length formula
   `ℓ(f) + ℓ(y) = ℓ(x) + ℓ(t_λ)`.
 * `iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_of_mem_dominantChamber`
@@ -433,6 +435,30 @@ theorem isMinimalInFiniteCoset_cocharacterTranslation_mul_weylGroupToExtendedAff
     isMinimalInFiniteCoset_weylGroupToExtendedAffine_mul_cocharacterTranslation_iff,
     inversions_eq_setOf_isPos_and_root'_neg_iff,
     forall_mem_inversions_inv_root'_coweightEquiv_symm_ne_zero_iff]
+
+variable {b} in
+/-- **Shortening the right factor**: if `t_λ y s` has minimal length in `W t_λ y s` for a simple
+reflection `s` with `ℓ(y s) > ℓ(y)`, then `t_λ y` has minimal length in `W t_λ y`. The condition on
+the lengths says that the simple root of `s` is not an inversion of `y`. -/
+theorem IsMinimalInFiniteCoset.of_mul_ofIdx {lam : N} {y : P.weylGroup} {i : ι}
+    (hi : i ∈ b.support) (hiy : i ∉ inversions P b y)
+    (h : b.IsMinimalInFiniteCoset (P.cocharacterTranslation (.ofAdd lam) *
+      P.weylGroupToExtendedAffine (y * weylGroup.ofIdx P i))) :
+    b.IsMinimalInFiniteCoset
+      (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y) := by
+  let cs := weylCoxeterSystem P b
+  rw [isMinimalInFiniteCoset_cocharacterTranslation_mul_weylGroupToExtendedAffine_iff] at h ⊢
+  obtain ⟨hlam, h⟩ := h
+  refine ⟨hlam, ?_⟩
+  rw [← isMinimalCosetRep_iff_forall_mem_inversions_root'_ne_zero hlam] at h ⊢
+  -- The simple reflection is a left descent of `(y s)⁻¹ = s y⁻¹`.
+  have hsy : cs.simple ⟨i, hi⟩ * (y * weylGroup.ofIdx P i)⁻¹ = y⁻¹ := by
+    rw [weylCoxeterSystem_simple, mul_inv_rev, mul_inv_cancel_left]
+  have hs : cs.IsLeftDescent (y * weylGroup.ofIdx P i)⁻¹ ⟨i, hi⟩ := by
+    rw [CoxeterSystem.IsLeftDescent, hsy, length_weylCoxeterSystem_eq, length_weylCoxeterSystem_eq,
+      ncard_inversions_inv, ncard_inversions_inv, ncard_inversions_mul_ofIdx_of_notMem P y b hi hiy]
+    exact Nat.lt_succ_self _
+  exact hsy ▸ h.simple_mul_of_isLeftDescent cs hs
 
 /-- The translation by a dominant cocharacter has minimal length in its coset. -/
 theorem isMinimalInFiniteCoset_cocharacterTranslation {lam : N}

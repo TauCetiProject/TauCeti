@@ -9,7 +9,7 @@ public import Mathlib.Algebra.FreeMonoid.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.Algebra.Group.Commute.Pairwise
-public import TauCeti.Algebra.Group.FreeAbelianCharacter
+public import TauCeti.Algebra.Group.FreeAbelianCharacter.Basic
 public import TauCeti.GroupTheory.GroupAction.DisjointTranslates
 public import TauCeti.GroupTheory.SemidirectProduct.RestrictedWreath
 import Mathlib.Tactic.Group

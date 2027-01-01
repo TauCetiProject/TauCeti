@@ -68,7 +68,7 @@ no loss of constant. The outer integral is over a probability measure, so the bo
 
 * L. Lovász, *Large Networks and Graph Limits*, AMS Colloquium Publications 60 (2012), Lemma 10.23.
 * S. Janson, *Graphons, cut norm and distance, couplings and rearrangements*, NYJM Monographs 4
-  (2013), Lemma 7.2.
+  (2013), Appendix C, (C.3) in the proof of Lemma C.2, for the cut-distance form.
 -/
 
 public section
