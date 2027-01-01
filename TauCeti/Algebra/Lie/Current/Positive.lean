@@ -144,14 +144,13 @@ theorem orderSection_inclusion {m n : ℕ} (h : n ≤ m) (u : orderLieSubalgebra
 
 /-- `a` times the central coordinate of the residue extension. -/
 def centralCoordinateForm (a : R) : E →ₗ[R] R :=
-  a • ((TrivialLieModule.equiv R C R).toLinearMap ∘ₗ LinearMap.snd R _ _ ∘ₗ
-    (ofProdLinearEquiv c).symm.toLinearMap)
+  ofTwoCocycle.extendLinearMap c 0 a
 
 /-- The scaled central-coordinate form is `a` times the coefficient coordinate. -/
 theorem centralCoordinateForm_apply (a : R) (v : E) :
     centralCoordinateForm Φ hΦ hΦs a v =
       a * TrivialLieModule.equiv R C R ((ofProd c).symm v).2 := by
-  simp [centralCoordinateForm, coe_ofProdLinearEquiv_symm]
+  simp [centralCoordinateForm, ofTwoCocycle.extendLinearMap_apply, mul_comm a]
 
 /-- The scaled central-coordinate form evaluates to `a z` in product coordinates. -/
 @[simp]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
+import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -41,6 +42,8 @@ neighbourhood of `1` in it contains the trace of such a level.
   integers already form such a basis.
 * `IsDedekindDomain.FiniteAdeleRing.hasBasis_nhds_one_principalLevel`: the principal levels `K(N)`
   of `GL₂(𝔸_f)` form a basis of neighbourhoods of `1`.
+* `IsDedekindDomain.FiniteAdeleRing.instNonarchimedeanGroupGL`: `GL_n(𝔸_f)` is a nonarchimedean
+  group.
 
 ## References
 
@@ -106,5 +109,14 @@ theorem hasBasis_nhds_one_principalLevel :
     (𝓝 (1 : GL ι 𝔸ᶠ[R, K])).HasBasis (fun N : Ideal R ↦ N ≠ ⊥) fun N ↦
       (principalLevel K ι N : Set (GL ι 𝔸ᶠ[R, K])) := by
   simpa only [principalLevel_eq_map_ker] using hasBasis_nhds_one_map_ker_integralGL (R := R) K ι
+
+/-- **`GL_n(𝔸_f)` is a nonarchimedean group**: the principal levels `K(N)` are open subgroups that
+form a basis of neighbourhoods of the identity. -/
+instance instNonarchimedeanGroupGL : NonarchimedeanGroup (GL ι 𝔸ᶠ[R, K]) where
+  toIsTopologicalGroup := inferInstance
+  is_nonarchimedean U hU := by
+    obtain ⟨N, hN, hNU⟩ := (hasBasis_nhds_one_principalLevel (R := R) K ι).mem_iff.1 hU
+    exact ⟨⟨principalLevel K ι N, Subgroup.isOpen_of_mem_nhds _
+      ((hasBasis_nhds_one_principalLevel K ι).mem_of_mem hN)⟩, hNU⟩
 
 end IsDedekindDomain.FiniteAdeleRing

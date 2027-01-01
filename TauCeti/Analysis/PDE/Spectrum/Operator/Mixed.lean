@@ -112,6 +112,8 @@ needed for `λ₁ > 0`.
   `TauCeti.PDE.mixedOperator_eq_formOperator`: the shifted energy form on `H¹_Γ(Ω)`, coercive
   under a Gårding inequality, whose form operator is the mixed realization; unshifted, it is the
   energy form (`TauCeti.PDE.mixedForm_zero_apply`, `TauCeti.PDE.mixedForm_zero`).
+* `TauCeti.PDE.neg_mul_norm_value_sq_le_energyFormH1`: if the form shifted by `ω` is coercive, the
+  energy form is bounded below by `-ω ‖v‖²_{L²}`.
 * `TauCeti.PDE.mixedSolutionOperator`, `TauCeti.PDE.mixedSolutionOperator_apply_eq` and
   `TauCeti.PDE.resolvent_mixedOperator_neg`: the solution operator of the shifted mixed problem,
   which returns the weak solution, and is the resolvent at `-ω` up to sign; its spectral
@@ -313,6 +315,17 @@ theorem isCoercive_mixedForm
   refine ⟨theta, htheta, fun v ↦ ?_⟩
   rw [mixedForm_apply, real_inner_self_eq_norm_sq, mul_assoc, ← sq]
   exact hgarding v
+
+/-- An energy form coercive on `H¹_Γ(Ω)` after the shift by `ω` is bounded below there:
+`-ω ‖v‖²_{L²} ≤ a(v, v)`. -/
+theorem neg_mul_norm_value_sq_le_energyFormH1 {omega : ℝ}
+    (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
+    (hB : IsCoercive (mixedForm hcoeff Γ omega)) (v : W1pVanishingOn mu Omega 2 Γ) :
+    -omega * ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2 ≤
+      energyFormH1 a b c (v : W1p mu Omega 2) (v : W1p mu Omega 2) := by
+  have h := hB.apply_self_nonneg v
+  rw [mixedForm_apply, real_inner_self_eq_norm_sq] at h
+  linarith
 
 /-! ### The realization -/
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Edge
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Highest.StaircaseMinor
 import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic.Definite
-import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic.Uniqueness
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.DefiniteBlockRule
 
 /-!
@@ -68,27 +67,22 @@ theorem exists_jointHarmonic_eq_smul_prodSchurCoeffPoly [DecidableEq (InfinitePl
       #{j : Fin ((ν w).rowLen 0) | (ν w).colLen j = p} = 0 :=
     card_eq_zero.2 <| filter_eq_empty_iff.2 fun j _ hj ↦
       (((ν w).colLen_anti 0 j (Nat.zero_le _)).trans (hν w)).not_gt (hj ▸ hp)
-  -- At each place the product of staircase minors is a joint harmonic, so it is the chosen one up
-  -- to a factor.
-  have key (w : InfinitePlace E) : ∃ c : ℂ, c ≠ 0 ∧ jointHarmonicAt ea eb l l' 1 1 w =
-      c • ∏ j : Fin ((ν w).rowLen 0),
-        staircaseMinor (fun _ ↦ true) (l' w) (l w) ℂ ((ν w).colLen j) := by
-    rw [prod_staircaseMinor_colLen_eq_staircaseProd ℂ _ _ ((hν w).trans_lt hn)]
-    have hP := IsDoubledHCParameter.isJointHarmonic_staircaseProd (eb := eb w) (l := l w) ℂ
-      (hl' w) (by simpa using hl w) (by simpa using hn) fun p hp _ ↦ hκ w p (by simpa using hp)
-    have hQ := isJointHarmonic_jointHarmonicAt ea eb l l' (s := 1) (t := 1) w
-      ⟨_, by simpa only [hone] using hP⟩
-    have hm := DiscreteSeries.isBlockRule_iff_isMatching.1
-      ((IsDoubledHCParameter.isBlockRule_one_one_iff (l := l w) (eb := eb w)
-        (by simpa using hl w) (by simpa using hn) (fun p hp _ ↦ hκ w p (by simpa using hp))
-        n').2 (hl' w))
-    obtain ⟨c, hc⟩ := hm.symm.exists_eq_smul_of_isPreJointHarmonic (K := ℂ) (by simp)
-      hQ.isPreJointHarmonic (by simpa only [hone] using hP.isPreJointHarmonic)
-    exact ⟨c, fun h0 ↦ hQ.ne_zero (by rw [hc, h0, zero_smul]), hc⟩
-  choose c hc0 hc using key
-  refine ⟨∏ w, c w, prod_ne_zero_iff.2 fun w _ ↦ hc0 w, ?_⟩
-  rw [jointHarmonic_def, prodSchurCoeffPoly_highestVector _ _ (fun w ↦ (hl' w).injective)
+  -- The parameters correspond, and at each place the product of staircase minors is a joint
+  -- harmonic, so their global product is a nonzero multiple of the chosen joint harmonic.
+  have hcorr : ParamsCorrespond ea eb l l' 1 1 := (paramsCorrespond_iff _ _ _ _).2 fun w ↦
+    (IsDoubledHCParameter.isBlockRule_one_one_iff (l := l w) (eb := eb w)
+      (by simpa using hl w) (by simpa using hn) (fun p hp _ ↦ hκ w p (by simpa using hp)) _).2
+      (hl' w)
+  obtain ⟨c, hc0, hc⟩ := hcorr.exists_prod_rename_eq_smul_jointHarmonic
+    (P := fun w ↦ ∏ j : Fin ((ν w).rowLen 0),
+      staircaseMinor (fun _ ↦ true) (l' w) (l w) ℂ ((ν w).colLen j)) fun w ↦ by
+      rw [prod_staircaseMinor_colLen_eq_staircaseProd ℂ _ _ ((hν w).trans_lt hn)]
+      simpa only [hone] using IsDoubledHCParameter.isJointHarmonic_staircaseProd
+        (eb := eb w) (l := l w) ℂ (hl' w) (by simpa using hl w) (by simpa using hn)
+        fun p hp _ ↦ hκ w p (by simpa using hp)
+  refine ⟨c⁻¹, inv_ne_zero hc0, ?_⟩
+  rw [prodSchurCoeffPoly_highestVector _ _ (fun w ↦ (hl' w).injective)
     fun w ↦ (hl w).injective]
-  simp only [hc, map_smul, map_prod, prod_smul]
+  simp only [← map_prod, hc, inv_smul_smul₀ hc0]
 
 end TauCeti

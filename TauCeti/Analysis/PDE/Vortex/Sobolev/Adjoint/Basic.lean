@@ -14,6 +14,7 @@ import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 
 /-!
 # The adjoint vortex operator on `H¹`: injective, closed range and index `-2m`
@@ -35,11 +36,12 @@ zeroth-order part (`TauCeti.Vortex.sobolevGaugeFixedAdjoint_sub_apply_ae`). This
 adjoint block of the gauge-fixed normal model of a plane vortex; the realization of `L_x` is the
 other block.
 
-* **Duality.** At a continuous field with `L∞` class `a`, the two realizations are formally
-  adjoint for the `L²` pairing of values: `⟪L_x y, η⟫ = ⟪y, L_x* η⟫` for all `y, η ∈ H¹(ℂ)⁴`
-  (`TauCeti.Vortex.inner_sobolevGaugeFixedOperator_sobolevFieldValues`). On test fields `η` this
-  is integration by parts (`TauCeti.Vortex.integral_inner_sobolevGaugeFixedOperator`), and test
-  fields are dense in `H¹(ℂ)`.
+* **Duality.** For every `L∞` coefficient `a`, the two realizations are formally adjoint for the
+  `L²` pairing of values: `⟪L_a y, η⟫ = ⟪y, L_a* η⟫` for all `y, η ∈ H¹(ℂ)⁴`
+  (`TauCeti.Vortex.inner_sobolevGaugeFixedOperator_sobolevFieldValues`). At zero coefficient
+  this follows from integration by parts on test fields
+  (`TauCeti.Vortex.integral_inner_sobolevGaugeFixedOperator`) and density in `H¹(ℂ)`.
+  The zeroth-order terms are adjoint multiplication operators.
 * **Coercivity.** At a `C¹` vortex with `|α| → 1`, `‖η‖_{H¹} ≤ C ‖L_x* η‖_{L²}` for every
   `η ∈ H¹(ℂ)⁴` (`TauCeti.Vortex.exists_norm_le_mul_norm_sobolevGaugeFixedAdjoint`). The `L²`
   norm is controlled by the spectral gap of `L_x L_x*`
@@ -157,26 +159,32 @@ variable {x : ℂ → EuclideanSpace ℝ (Fin 4)} {a : Lp (EuclideanSpace ℝ (F
 
 /-! ### Duality with the realization of `L_x` -/
 
-/-- **The realizations of `L_x` and `L_x*` on `H¹` are formally adjoint.** Let `x` be a continuous
-field with `L∞` class `a`. For all `y, η ∈ H¹(ℂ)⁴`, `⟪L_x y, η⟫ = ⟪y, L_x* η⟫`, the `L²` pairings
-being taken on the values of `y` and `η`. -/
-theorem inner_sobolevGaugeFixedOperator_sobolevFieldValues (hx : Continuous x)
-    (hax : a =ᵐ[μ⊤] x) (y η : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) :
+open ContinuousLinearMap in
+/-- For every `L∞` coefficient `a`, the realizations of `L_a` and `L_a*` on `H¹` are formally
+adjoint for the `L²` pairing of field values. -/
+theorem inner_sobolevGaugeFixedOperator_sobolevFieldValues
+    (a : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤) (y η : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) :
     ⟪sobolevGaugeFixedOperator a y, sobolevFieldValues η⟫ =
       ⟪sobolevFieldValues y, sobolevGaugeFixedAdjoint a η⟫ := by
+  rw [sobolevGaugeFixedOperator_eq_add a, sobolevGaugeFixedAdjoint_eq_add a,
+    add_apply, add_apply, comp_apply, comp_apply, inner_add_left, inner_add_right,
+    ← adjoint_inner_right (gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 a),
+    adjoint_holderL_apply, adjointRealCLM_comp_gaugeFixedZerothOrder]
+  refine congrArg (· + _) ?_
+  have hax := Lp.coeFn_zero (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤
   -- Both sides are continuous in `η`, and agree on the dense subspace of test fields.
   refine (DenseRange.piMap fun _ : Fin 4 ↦
     W1p.denseRange_ofTestFunctionₗ_top (mu := volume) (p := 2) (by norm_num)).induction_on
-      (p := fun η ↦ ⟪sobolevGaugeFixedOperator a y, sobolevFieldValues η⟫ =
-        ⟪sobolevFieldValues y, sobolevGaugeFixedAdjoint a η⟫) η ?_ fun φ ↦ ?_
+      (p := fun η ↦ ⟪sobolevGaugeFixedOperator 0 y, sobolevFieldValues η⟫ =
+        ⟪sobolevFieldValues y, sobolevGaugeFixedAdjoint 0 η⟫) η ?_ fun φ ↦ ?_
   · exact isClosed_eq (continuous_const.inner sobolevFieldValues.continuous)
-      (continuous_const.inner (sobolevGaugeFixedAdjoint a).continuous)
+      (continuous_const.inner (sobolevGaugeFixedAdjoint 0).continuous)
   · have hV := sobolevFieldValues_ofTestFunctionₗ_ae φ
     have hA := sobolevGaugeFixedAdjoint_ae_eq_gaugeFixedAdjoint hax
       (η := fun j ↦ W1p.ofTestFunctionₗ volume ⊤ 2 (φ j)) ((contDiff_testField φ).of_le (by simp))
       (value_ofTestFunctionₗ_ae_eq_testField φ)
     have hy := sobolevFieldValues_ae_eq y
-    have h := integral_inner_sobolevGaugeFixedOperator hx hax y
+    have h := integral_inner_sobolevGaugeFixedOperator continuous_zero hax y
       ((contDiff_testField φ).of_le (by simp)) (hasCompactSupport_testField φ)
     have hmap : Pi.map (fun _ ↦ ⇑(W1p.ofTestFunctionₗ volume ⊤ 2)) φ =
         fun j ↦ W1p.ofTestFunctionₗ volume ⊤ 2 (φ j) :=
@@ -354,18 +362,16 @@ private theorem integral_inner_gaugeFixedAdjoint_eq_zero_of_mem_orthogonal (hax 
   rw [← h0]
   exact integral_congr_ae (hA.mono fun z hz ↦ by simp only [hz])
 
-/-- **`L_x*` takes values orthogonal to the kernel of `L_x`.** For a continuous field `x` with
-`L∞` class `a`, the range of the realization of `L_x*` is `L²`-orthogonal to the values of the
-kernel of the realization of `L_x`. This is duality,
-`TauCeti.Vortex.inner_sobolevGaugeFixedOperator_sobolevFieldValues`. -/
-theorem range_sobolevGaugeFixedAdjoint_le_orthogonal (hx : Continuous x) (hax : a =ᵐ[μ⊤] x) :
+/-- For any `L∞` coefficient `a`, the range of `L_a*` is `L²`-orthogonal to the values of the
+kernel of `L_a`. -/
+theorem range_sobolevGaugeFixedAdjoint_le_orthogonal (a : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤) :
     (sobolevGaugeFixedAdjoint a).range ≤
       ((sobolevGaugeFixedOperator a).ker.map sobolevFieldValues.toLinearMap)ᗮ := by
   rintro _ ⟨η, rfl⟩
   refine (Submodule.mem_orthogonal _ _).2 ?_
   rintro _ ⟨y, hy, rfl⟩
   simp only [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hy ⊢
-  rw [← inner_sobolevGaugeFixedOperator_sobolevFieldValues hx hax, hy, inner_zero_left]
+  rw [← inner_sobolevGaugeFixedOperator_sobolevFieldValues a, hy, inner_zero_left]
 
 /-- **The range of `L_x*` on `H¹` is the orthogonal complement of the kernel of `L_x`.** At a
 `C¹` vortex `x` with `|α| → 1` at infinity and with `L∞` class `a`, the range of the realization
@@ -382,7 +388,7 @@ theorem range_sobolevGaugeFixedAdjoint (hx : ContDiff ℝ 1 x) (hsol : ∀ z, eq
     (isClosedEmbedding_sobolevGaugeFixedAdjoint hx hsol hlim hax).isClosed_range
   have : CompleteSpace R := hR.completeSpace_coe
   refine le_antisymm ?_ ?_
-  · exact range_sobolevGaugeFixedAdjoint_le_orthogonal hx.continuous hax
+  · exact range_sobolevGaugeFixedAdjoint_le_orthogonal a
   · -- A class orthogonal to the range solves `L_x u = 0` weakly, so it is in the kernel.
     rw [← Submodule.orthogonal_orthogonal R]
     refine Submodule.orthogonal_le fun u hu ↦ ?_
@@ -405,17 +411,16 @@ theorem range_sobolevGaugeFixedAdjoint (hx : ContDiff ℝ 1 x) (hsol : ∀ z, eq
     ext j
     simp [h₂ j]
 
-/-- **The projection onto the kernel of `L_x` vanishes on `L_x*`.** For a continuous field `x` with
-`L∞` class `a`, the `L²`-orthogonal projection onto the values of the kernel of the realization of
-`L_x` vanishes on the range of the realization of `L_x*`. -/
-theorem starProjection_sobolevGaugeFixedAdjoint_eq_zero (hx : Continuous x) (hax : a =ᵐ[μ⊤] x)
+/-- For any `L∞` coefficient `a`, the `L²`-orthogonal projection onto the values of the kernel
+of `L_a` vanishes on the range of `L_a*`. -/
+theorem starProjection_sobolevGaugeFixedAdjoint_eq_zero
     [((sobolevGaugeFixedOperator a).ker.map
       sobolevFieldValues.toLinearMap).HasOrthogonalProjection]
     (η : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) :
     ((sobolevGaugeFixedOperator a).ker.map sobolevFieldValues.toLinearMap).starProjection
       (sobolevGaugeFixedAdjoint a η) = 0 :=
   (Submodule.starProjection_apply_eq_zero_iff _).2
-    (range_sobolevGaugeFixedAdjoint_le_orthogonal hx hax ⟨η, rfl⟩)
+    (range_sobolevGaugeFixedAdjoint_le_orthogonal a ⟨η, rfl⟩)
 
 /-- **Coercivity of `L_x` on `H¹` modulo its kernel.** Let `x` be a `C¹` vortex with `|α| → 1` at
 infinity and with `L∞` class `a`, and suppose that `c ∫ |η|² ≤ ∫ |L_x* η|²` for every compactly
@@ -452,7 +457,7 @@ theorem mul_norm_sub_starProjection_sq_le_norm_sobolevGaugeFixedOperator_sq (hx 
     have h₀ : ⟪K.starProjection (sobolevFieldValues u), w⟫ = 0 :=
       Submodule.inner_right_of_mem_orthogonal (K.starProjection_apply_mem _)
         (K.sub_starProjection_mem_orthogonal _)
-    rw [inner_sobolevGaugeFixedOperator_sobolevFieldValues hx.continuous hax, hη,
+    rw [inner_sobolevGaugeFixedOperator_sobolevFieldValues a, hη,
       ← real_inner_self_eq_norm_sq]
     nth_rewrite 1 [hw_def]
     rw [inner_sub_left, h₀, sub_zero]

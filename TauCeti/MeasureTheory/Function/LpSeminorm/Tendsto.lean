@@ -28,6 +28,9 @@ Conversely, a family tending to `0` in `L^∞` is eventually small almost everyw
 In particular, uniform convergence on a measurable set `K` is convergence in `L^∞` of the
 restricted measure (`TauCeti.tendsto_eLpNorm_top_sub_of_tendstoUniformlyOn`).
 
+Convergence to zero of the `Lᵖ` seminorms passes to smaller measures, for instance to the
+restriction to a smaller set (`TauCeti.tendsto_eLpNorm_zero_of_measure_le`).
+
 The case `p = ∞` needs no finiteness of the measure. A family of fields `M ν`, depending on a
 parameter `ν` in a topological space `X`, which is jointly continuous at every point of `{ν₀} × K`
 for a compact set `K` and, for `ν` near `ν₀`, agrees with `M ν₀` off `K`, converges uniformly on
@@ -58,6 +61,9 @@ form that a Newton iteration in a Sobolev space consumes.
 For a fixed function `f ∈ Lᵖ(μ)` with `p < ∞` and any `ContinuousENorm` codomain, the `Lᵖ`
 seminorm of `f` restricted to sets whose measure tends to `0` tends to `0`
 (`MeasureTheory.MemLp.tendsto_eLpNorm_restrict_of_tendsto_measure`).
+
+If `ν ≤ c • μ` with `c` finite, then convergence to zero of the `Lᵖ(μ)` seminorms of a family
+implies that of its `Lᵖ(ν)` seminorms (`TauCeti.tendsto_eLpNorm_zero_of_measure_le_smul`).
 -/
 
 public section
@@ -71,6 +77,14 @@ variable {α ι ε ε' : Type*} [MeasurableSpace α] {μ : Measure α} [Topologi
   [ContinuousENorm ε] [TopologicalSpace ε'] [ContinuousENorm ε'] {p : ℝ≥0∞} {l : Filter ι}
   {f : ι → α → ε}
 
+/-- If the `Lᵖ` seminorms of `f i` tend to `0` for a measure `μ`, then they do so for every smaller
+measure, for instance for the restriction to a smaller set. -/
+theorem tendsto_eLpNorm_zero_of_measure_le {ν : Measure α} (hν : ν ≤ μ)
+    (h : Tendsto (fun i ↦ eLpNorm (f i) p μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (f i) p ν) l (𝓝 0) :=
+  tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
+    fun i ↦ eLpNorm_mono_measure (f i) hν
+
 /-- If `f i` is eventually bounded by `δ ‖b‖ₑ` for every `δ > 0`, and `b` has finite `Lᵖ` norm, then
 the `Lᵖ` norm of `f i` tends to `0`. -/
 theorem tendsto_eLpNorm_zero_of_eventually_le_mul {b : α → ε'} (hb : eLpNorm b p μ ≠ ∞)
@@ -81,6 +95,17 @@ theorem tendsto_eLpNorm_zero_of_eventually_le_mul {b : α → ε'} (hb : eLpNorm
   obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_nnreal_pos_mul_lt hb hε.ne'
   filter_upwards [hf, h δ hδ] with i hfi hi
   exact (eLpNorm_le_mul_eLpNorm_of_ae_le_mul' hfi hi p).trans hδε.le
+
+/-- If `ν ≤ c • μ` with `c` finite and the `Lᵖ(μ)` seminorm of `f i` tends to `0`, then so does its
+`Lᵖ(ν)` seminorm. -/
+theorem tendsto_eLpNorm_zero_of_measure_le_smul {ν : Measure α} {c : ℝ≥0∞} (hc : c ≠ ∞)
+    (hν : ν ≤ c • μ) (h : Tendsto (fun i ↦ eLpNorm (f i) p μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (f i) p ν) l (𝓝 0) := by
+  have h' := ENNReal.Tendsto.const_mul h
+    (.inr (ENNReal.rpow_ne_top_of_nonneg (y := (1 / p).toReal) ENNReal.toReal_nonneg hc))
+  rw [mul_zero] at h'
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h' (fun _ ↦ zero_le)
+    fun _ ↦ eLpNorm_le_of_measure_le_smul hν
 
 /-- On a finite measure space, if for every `δ > 0` eventually `‖f i‖ₑ ≤ δ` almost everywhere, then
 the `Lᵖ` norm of `f i` tends to `0`. -/

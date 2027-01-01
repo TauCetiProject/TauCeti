@@ -248,8 +248,7 @@ theorem isIntegrallyClosedIn_of_constantCompositum_eq_top {K : Type u} [Field K]
   have : GeometricallyIntegral (pullback (X ↘ Spec (.of k)) s ↘ Spec (.of K)) :=
     MorphismProperty.of_isPullback (P := @GeometricallyIntegral) H inferInstance
   obtain ⟨e⟩ := nonempty_functionField_algEquiv_of_isPullback H h
-  exact isIntegrallyClosedIn_functionField_of_geometricallyIntegral.of_ringEquiv
-    (RingEquiv.refl K) e.toRingEquiv e.commutes
+  exact e.isIntegrallyClosedIn.mp isIntegrallyClosedIn_functionField_of_geometricallyIntegral
 
 end AlgebraicGeometry
 

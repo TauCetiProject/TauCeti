@@ -26,6 +26,10 @@ Mathlib's `LocallyConvexSpace.toPolynormableSpace` presents a locally convex top
 space by the gauges of its absolutely convex open neighbourhoods of zero; it is stated for a space
 with a compatible real structure, which a `𝕜`-module always carries by restriction of scalars.
 
+The same restriction of scalars gives the Hahn–Banach theorem in the form of a `SeparatingDual`
+instance for every `T₀` polynormable space over `ℝ` or `ℂ`, with no real structure in the
+hypotheses (`TauCeti.instSeparatingDualOfPolynormableSpace`).
+
 A polynormable space over `ℂ`, say, has enough continuous complex seminorms to bound the norm of
 every continuous real-linear map into a seminormed space
 (`ContinuousLinearMap.exists_seminorm_forall_norm_le`).
@@ -66,6 +70,25 @@ theorem polynormableSpace_iff_locallyConvexSpace [IsTopologicalAddGroup E] [Cont
 end TauCeti
 
 end RCLike
+
+namespace TauCeti
+
+/-- **Hahn–Banach separation in a polynormable space.** In a `T₀` polynormable space over `ℝ` or
+`ℂ`, continuous `𝕜`-linear functionals separate points. Such a space is a topological vector space
+by Mathlib's `PolynormableSpace.isTopologicalAddGroup` and `PolynormableSpace.continuousSMul`, and
+no real structure on it is assumed: the instance `TauCeti.instSeparatingDualOfLocallyConvexSpace`
+applies to the real structure obtained by restriction of scalars. -/
+instance instSeparatingDualOfPolynormableSpace {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] [PolynormableSpace 𝕜 E] [T0Space E] :
+    SeparatingDual 𝕜 E := by
+  have := PolynormableSpace.isTopologicalAddGroup 𝕜 E
+  let : Module ℝ E := Module.restrictScalars ℝ 𝕜 E
+  have : IsScalarTower ℝ 𝕜 E := IsScalarTower.restrictScalars ℝ 𝕜 E
+  have : LocallyConvexSpace ℝ E :=
+    locallyConvexSpace_RCLike_iff.mp (PolynormableSpace.toLocallyConvexSpace 𝕜 E)
+  exact instSeparatingDualOfLocallyConvexSpace
+
+end TauCeti
 
 /-- **Real-linear maps into normed spaces are bounded by a continuous seminorm.** Let `E` be a
 polynormable space over `𝕜`, for instance over `ℂ`, and let `Λ` be a continuous real-linear map from
