@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.LpSeminorm.Moment.Transfer
 public import TauCeti.Probability.IndependentSeries.PartialSum
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.RandomSums.Realization
+import TauCeti.MeasureTheory.Function.LpSeminorm.BoundedFamily
 import TauCeti.Probability.Distributions.Rademacher.Realization
 
 /-!
@@ -24,6 +25,11 @@ are unnecessary. Real scalars can also act on a complex normed space.
 The finite Kahane comparisons control every interval sum. Passing to the limit in the
 terminal index gives convergence of the remaining tails in every moment. A general
 finite-subsum comparison criterion isolates this step for other coefficient laws.
+
+If the comparison goes from a smaller to a larger moment, convergence in measure suffices:
+it already implies convergence in the smaller moment. The four equivalent modes of convergence
+for unit and standard Gaussian coefficient laws are in
+`TauCeti.Probability.IndependentSeries.ChaosMoments.Equivalence`.
 
 ## References
 
@@ -72,6 +78,22 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
   exact ⟨memLp_of_tendsto_eLpNorm_sub hq
     (.of_forall fun n ↦ memLp_partialSum (fun i _ ↦ hZ i)) ht, ht⟩
 
+/-- On a finite measure space, suppose the `Lᵖ` norms of the finite subsums of a series in `Lᵖ`
+control their `Lᵠ` norms uniformly for some `q > p > 0`. If the partial sums converge in measure,
+then their limit belongs to `Lᵠ` and they converge to it in `Lᵠ`. Independence is not needed. -/
+theorem _root_.MeasureTheory.TendstoInMeasure.memLp_and_tendsto_eLpNorm_partialSum_sub
+    [IsFiniteMeasure μ] (h : TendstoInMeasure μ (partialSum Z) atTop S)
+    (hZ : ∀ i, MemLp (Z i) p μ) (hp : p ≠ 0) (hpq : p < q) (C : ℝ≥0)
+    (hcomp : ∀ s : Finset ℕ, eLpNorm (fun ω ↦ ∑ i ∈ s, Z i ω) q μ ≤
+      C * eLpNorm (fun ω ↦ ∑ i ∈ s, Z i ω) p μ) :
+    MemLp S q μ ∧ Tendsto (fun n ↦ eLpNorm (partialSum Z n - S) q μ) atTop (𝓝 0) := by
+  have hK (n : ℕ) : eLpNorm (partialSum Z n) q μ ≤ C * eLpNorm (partialSum Z n) p μ := by
+    simpa only [funext (partialSum_apply Z n)] using hcomp (Finset.range n)
+  obtain ⟨hS, ht⟩ := h.memLp_and_tendsto_eLpNorm_sub_of_eLpNorm_le_mul hpq
+    (fun n ↦ memLp_partialSum fun i _ ↦ hZ i) hK
+  exact ⟨hS, tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
+    (fun i ↦ (hZ i).aestronglyMeasurable) hp C hcomp ht⟩
+
 end TauCeti.Probability
 
 namespace ProbabilityTheory.iIndepFun
@@ -99,6 +121,23 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound
       (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).comp_memLp' ((ha i).memLp hm)
   exact TauCeti.Probability.memLp_and_tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
     hZ hp hq K (hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hb x) h
+
+/-- Suppose a coefficient law with a finite moment of order `p > 0` has a uniform multiplier to a
+larger moment `q`. If an independent series with these coefficients converges in probability, then
+its limit belongs to `Lᵠ` and the series converges to it in `Lᵠ`. No symmetry of the law and no
+completeness of the normed target are assumed. -/
+theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_tendstoInMeasure_of_momentBound
+    (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) ν μ)
+    (hm : MemLp (id : 𝕜 → 𝕜) p ν) (hb : TauCeti.MomentBound ν E q p K)
+    (hp : p ≠ 0) (hpq : p < q) {x : ℕ → E}
+    (h : TendstoInMeasure μ (partialSum fun i ω ↦ a i ω • x i) atTop S) :
+    MemLp S q μ ∧ Tendsto (fun n ↦ eLpNorm
+      (partialSum (fun i ω ↦ a i ω • x i) n - S) q μ) atTop (𝓝 0) := by
+  have := hi.isProbabilityMeasure
+  refine h.memLp_and_tendsto_eLpNorm_partialSum_sub (fun i ↦ ?_) hp hpq K
+    (hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hb x)
+  simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
+    (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).comp_memLp' ((ha i).memLp hm)
 
 end MomentBound
 

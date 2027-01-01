@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.MeasureTheory.Function.UniformIntegrable
@@ -15,7 +16,8 @@ import TauCeti.MeasureTheory.Function.UniformIntegrable
 On a finite measure space, a uniform comparison of two moments makes almost everywhere
 pointwise boundedness imply boundedness in the smaller moment. For a series of random
 vectors this gives moment bounds on the partial sums from almost sure convergence, even
-when the limit is not known to have finite moments.
+when the limit is not known to have finite moments. In the same way it upgrades convergence
+in measure to convergence in the smaller moment, and gives the limit the larger moment.
 -/
 
 public section
@@ -105,3 +107,43 @@ theorem MeasureTheory.iSup_eLpNorm_lt_top_of_eLpNorm_le_mul_of_ae_bounded
   have hl := tendsto_eLpNorm_zero_of_eLpNorm_le_of_ae_tendsto hpq ENNReal.coe_ne_top hq hz
   simp only [hone] at hl
   exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds hl)
+
+/-- **From convergence in measure to moment convergence.** On a finite measure space, suppose
+that the finite `Lᵖ` norms of a family control its `Lᵠ` norms uniformly for some `q > p`. If
+the family converges in measure to `g`, then `g` belongs to `Lᵠ` and the family converges to
+`g` in `Lᵖ`, including in the quasi-norm range `0 < p < 1`. Convergence in `Lᵠ` can fail. -/
+theorem MeasureTheory.TendstoInMeasure.memLp_and_tendsto_eLpNorm_sub_of_eLpNorm_le_mul
+    {α E ι : Type*} [MeasurableSpace α] [NormedAddCommGroup E] {μ : Measure α}
+    [IsFiniteMeasure μ] {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {f : ι → α → E}
+    {g : α → E} {p q : ℝ≥0∞} (h : TendstoInMeasure μ f l g) (hpq : p < q)
+    (hf : ∀ i, MemLp (f i) p μ) {K : ℝ≥0}
+    (hK : ∀ i, eLpNorm (f i) q μ ≤ K * eLpNorm (f i) p μ) :
+    MemLp g q μ ∧ Tendsto (fun i ↦ eLpNorm (f i - g) p μ) l (𝓝 0) := by
+  -- Every sequence of indices has a subsequence along which the conclusion holds.
+  have key (u : ℕ → ι) (hu : Tendsto u atTop l) : ∃ v : ℕ → ℕ,
+      MemLp g q μ ∧ Tendsto (fun n ↦ eLpNorm (f (u (v n)) - g) p μ) atTop (𝓝 0) := by
+    obtain ⟨v, -, hv⟩ := (h.comp hu).exists_seq_tendsto_ae
+    simp only [Function.comp_apply] at hv
+    let C := (K : ℝ≥0∞) * ⨆ n, eLpNorm (f (u (v n))) p μ
+    have hC : C ≠ ∞ := by
+      refine ENNReal.mul_ne_top ENNReal.coe_ne_top
+        (iSup_eLpNorm_lt_top_of_eLpNorm_le_mul_of_ae_bounded hpq (fun n ↦ hf (u (v n)))
+          (fun n ↦ hK (u (v n))) ?_).ne
+      filter_upwards [hv] with x hx
+      obtain ⟨M, hM⟩ := hx.norm.bddAbove_range
+      exact ⟨M, fun n ↦ hM (Set.mem_range_self n)⟩
+    have hq (n : ℕ) : eLpNorm (f (u (v n))) q μ ≤ C :=
+      (hK _).trans (mul_le_mul' le_rfl (le_iSup (fun n ↦ eLpNorm (f (u (v n))) p μ) n))
+    have hg : eLpNorm g q μ ≤ C := eLpNorm_le_of_tendstoInMeasure (.of_forall hq)
+      (tendstoInMeasure_of_tendsto_ae (fun n ↦ (hf (u (v n))).aestronglyMeasurable) hv)
+      fun n ↦ (hf (u (v n))).aestronglyMeasurable
+    refine ⟨v, (memLp_iff_eLpNorm_of_ne_zero (bot_le.trans_lt hpq).ne').2 (hg.trans_lt hC.lt_top),
+      tendsto_eLpNorm_zero_of_eLpNorm_le_of_ae_tendsto hpq
+        (C := q.LpAddConst * (C + C)) ?_ (fun n ↦ ?_) ?_⟩
+    · exact ENNReal.mul_ne_top q.LpAddConst_lt_top.ne (ENNReal.add_ne_top.2 ⟨hC, hC⟩)
+    · exact (eLpNorm_sub_le' q).trans (by gcongr; exact hq n)
+    · filter_upwards [hv] with x hx
+      simpa only [Pi.sub_apply, sub_self] using hx.sub_const (g x)
+  obtain ⟨u, hu⟩ := l.exists_seq_tendsto
+  exact ⟨(key u hu).choose_spec.1,
+    tendsto_of_subseq_tendsto fun u hu ↦ (key u hu).imp fun _ hv ↦ hv.2⟩
