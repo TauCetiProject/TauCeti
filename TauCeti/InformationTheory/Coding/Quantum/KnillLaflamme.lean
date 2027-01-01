@@ -12,6 +12,7 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.LinearAlgebra.HartreeFock.OrbitalDensity
 
 /-!
@@ -72,7 +73,8 @@ which undo `F i` and annihilate the other `F j Q`, together with `1 - Π`, where
 public section
 
 open Matrix Module
-open TauCeti.HartreeFock (orbitalDensity orbitalDensity_mulVec isHermitian_orbitalDensity)
+open TauCeti.HartreeFock (orbitalDensity orbitalDensity_mulVec isHermitian_orbitalDensity
+  orbitalDensity_mulVec_mem_span orbitalDensity_mul_self)
 
 open scoped ComplexOrder
 
@@ -198,21 +200,6 @@ private theorem orbitalDensity_mulVec_mulVec (hq : ∀ a, q a ∈ Q)
   rw [orbitalDensity_mulVec]
   simp_rw [hM _ (hq _) y hy, mul_smul, ← Finset.smul_sum, hqe y hy]
 
-private theorem orbitalDensity_mulVec_mem (hq : ∀ a, q a ∈ Q) (x : ι → ℂ) :
-    orbitalDensity q *ᵥ x ∈ Q := by
-  rw [orbitalDensity_mulVec]
-  exact Q.sum_mem fun a _ ↦ Q.smul_mem _ (hq a)
-
-private theorem orbitalDensity_mulVec_of_mem (hqe : ∀ x ∈ Q, ∑ a, (star (q a) ⬝ᵥ x) • q a = x)
-    {y : ι → ℂ} (hy : y ∈ Q) : orbitalDensity q *ᵥ y = y := by
-  rw [orbitalDensity_mulVec, hqe y hy]
-
-private theorem orbitalDensity_mul_orbitalDensity (hq : ∀ a, q a ∈ Q)
-    (hqe : ∀ x ∈ Q, ∑ a, (star (q a) ⬝ᵥ x) • q a = x) :
-    orbitalDensity q * orbitalDensity q = orbitalDensity q :=
-  ext_iff_mulVec.mpr fun x ↦ by
-    rw [← mulVec_mulVec, orbitalDensity_mulVec_of_mem hqe (orbitalDensity_mulVec_mem hq x)]
-
 /-- If every `(E k)ᴴ * E l` is detectable, so is `Fᴴ * G` for `F, G` in the span of the family:
 the condition is conjugate-linear in `F` and linear in `G`. -/
 private theorem isDetectable_conjTranspose_mul_of_mem_span {E : κ → Matrix ι ι ℂ}
@@ -291,6 +278,7 @@ mutually orthogonal subspaces, `⟨F i ψ, F j φ⟩ = δ i j ⟨ψ, φ⟩`. If 
 as `∑ i, c i k • F i`, with `⟨F i ψ, E k φ⟩ = c i k ⟨ψ, φ⟩`, then the Kraus operators
 `P (F i)ᴴ` and `1 - ∑ i, F i P (F i)ᴴ`, for `P = orbitalDensity q`, correct the family `E`. -/
 private theorem isCorrectable_of_orthonormal (hq : ∀ a, q a ∈ Q)
+    (hON : Orthonormal ℂ (fun i ↦ WithLp.toLp 2 (q i)))
     (hqe : ∀ x ∈ Q, ∑ a, (star (q a) ⬝ᵥ x) • q a = x) {m : ℕ} {F : Fin m → Matrix ι ι ℂ}
     (hFF : ∀ i j, ∀ ψ ∈ Q, ∀ φ ∈ Q,
       star ψ ⬝ᵥ (((F i)ᴴ * F j) *ᵥ φ) = (if i = j then 1 else 0) * (star ψ ⬝ᵥ φ))
@@ -312,7 +300,8 @@ private theorem isCorrectable_of_orthonormal (hq : ∀ a, q a ∈ Q)
         orbitalDensity q *ᵥ ((F i)ᴴ *ᵥ (F j *ᵥ (orbitalDensity q *ᵥ ((F j)ᴴ *ᵥ x)))) =
         if i = j then orbitalDensity q *ᵥ ((F j)ᴴ *ᵥ x) else 0 := by
       rw [mulVec_mulVec _ (F i)ᴴ (F j),
-        orbitalDensity_mulVec_mulVec hq hqe (hFF i j) (orbitalDensity_mulVec_mem hq _)]
+        orbitalDensity_mulVec_mulVec hq hqe (hFF i j)
+          ((span_le.mpr (Set.range_subset_iff.mpr hq)) (orbitalDensity_mulVec_mem_span q _))]
       split_ifs <;> simp only [one_smul, zero_smul]
     simp only [mulVec_sum, hij, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
   refine IsCorrectable.of_kraus (ρ := Option (Fin m))
@@ -323,7 +312,7 @@ private theorem isCorrectable_of_orthonormal (hq : ∀ a, q a ∈ Q)
       conjTranspose_mul, conjTranspose_conjTranspose, (isHermitian_orbitalDensity q).eq]
     have hsum : ∑ i, F i * orbitalDensity q * (orbitalDensity q * (F i)ᴴ) = S := by
       simp only [hS, ← Matrix.mul_assoc, Matrix.mul_assoc _ (orbitalDensity q) (orbitalDensity q),
-        orbitalDensity_mul_orbitalDensity hq hqe]
+        orbitalDensity_mul_self hON]
     rw [hsum]
     simp only [sub_mul, mul_sub, Matrix.one_mul, Matrix.mul_one, hSS]
     abel
@@ -364,7 +353,9 @@ private theorem isCorrectable_of_isDetectable_of_ne_bot (hQ : Q ≠ ⊥) {E : κ
   obtain ⟨m, u, hu, huo, hue⟩ := exists_orthonormal_expansion (V.map L)
   choose F hFV hFu using fun i ↦ mem_map.mp (hu i)
   simp only [hL] at hFu
-  refine isCorrectable_of_orthonormal hq hqe (F := F) (fun i j ψ hψ φ hφ ↦ ?_)
+  refine isCorrectable_of_orthonormal hq
+    (EuclideanSpace.orthonormal_toLp_iff_star_dotProduct.mpr hqo) hqe (F := F)
+    (fun i j ψ hψ φ hφ ↦ ?_)
     (fun i k ↦ star (u i) ⬝ᵥ (E k *ᵥ q a)) (fun i k ψ hψ φ hφ ↦ ?_) (fun k ψ hψ ↦ ?_)
   · rw [hB (hFV i) (hFV j) hψ hφ, hFu i, hFu j, huo i j]
   · rw [hB (hFV i) (hEV k) hψ hφ, hFu i]
