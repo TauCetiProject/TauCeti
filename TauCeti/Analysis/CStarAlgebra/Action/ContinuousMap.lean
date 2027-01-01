@@ -103,6 +103,12 @@ theorem ofMulActionBounded_apply_apply (g : G) (f : X →ᵇ ℂ) (x : X) :
     ofMulActionBounded G X g f x = f (g⁻¹ • x) :=
   (rfl)
 
+/-- For the action of `G` on itself by left multiplication, `ofMulActionBounded` is precomposition
+with `x ↦ g⁻¹ * x`. -/
+theorem ofMulActionBounded_self_apply (g : G) (f : G →ᵇ ℂ) :
+    ofMulActionBounded G G g f = f.compContinuous (ContinuousMap.mulLeft g⁻¹) :=
+  BoundedContinuousFunction.ext fun x ↦ by simp [smul_eq_mul]
+
 end TauCeti.CStarAction
 
 namespace TauCeti.CStarAction

@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.GelfandNaimarkSegal
+public import TauCeti.Analysis.CStarAlgebra.Action.ContinuousMap
+public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.GNS
 public import TauCeti.Analysis.CStarAlgebra.GNS.Basic
 public import TauCeti.GroupTheory.Amenable.Content
 public import TauCeti.RepresentationTheory.Continuous.Unitary.MeanValue
 public import TauCeti.Topology.ContinuousMap.Bounded.StarOrdered
-import TauCeti.Analysis.CStarAlgebra.Action.ContinuousMap
-import TauCeti.Analysis.CStarAlgebra.Action.Covariant.GNS
 
 /-!
 # The GNS space of a mean on a discrete group
@@ -40,6 +40,8 @@ coefficient of `[1_A]`, and the invariant vector `[1]` shows that its mean is at
 
 ## Main results
 
+* `TauCeti.ComplexMean.gnsRepresentation_def`: the left regular representation is the GNS
+  implementing group of the translation action of `G` on `G →ᵇ ℂ`.
 * `TauCeti.ComplexMean.isUnitary_gnsRepresentation`: the left regular representation is unitary.
 * `TauCeti.Mean.inner_gnsIndicator`, `TauCeti.Mean.gnsRepresentation_gnsIndicator`: inner products
   and translates of the classes of indicator functions.
@@ -83,22 +85,29 @@ theorem norm_gnsVector (M : ComplexMean G) : ‖M.toPositiveLinearMap.gnsVector�
 
 variable {M : ComplexMean G}
 
-/-- The translation action of `G` on `G →ᵇ ℂ` is precomposition with `x ↦ g⁻¹ * x`. -/
-private theorem ofMulActionBounded_self_apply (g : G) (f : G →ᵇ ℂ) :
-    CStarAction.ofMulActionBounded G G g f = f.compContinuous (ContinuousMap.mulLeft g⁻¹) :=
-  BoundedContinuousFunction.ext fun x ↦ by simp [smul_eq_mul]
-
-private theorem toPositiveLinearMap_action (hM : M.IsLeftInvariant) (g : G) (f : G →ᵇ ℂ) :
+/-- The positive functional of a left-invariant mean is invariant under the translation action of
+`G` on `G →ᵇ ℂ`. -/
+theorem IsLeftInvariant.toPositiveLinearMap_ofMulActionBounded (hM : M.IsLeftInvariant) (g : G)
+    (f : G →ᵇ ℂ) :
     M.toPositiveLinearMap (CStarAction.ofMulActionBounded G G g f) =
       M.toPositiveLinearMap f := by
-  rw [ofMulActionBounded_self_apply, toPositiveLinearMap_apply, toPositiveLinearMap_apply,
-    ComplexUCB.discreteAlgEquiv_symm_compContinuous_mulLeft, hM.apply_leftTranslation]
+  rw [CStarAction.ofMulActionBounded_self_apply, toPositiveLinearMap_apply,
+    toPositiveLinearMap_apply, ComplexUCB.discreteAlgEquiv_symm_compContinuous_mulLeft,
+    hM.apply_leftTranslation]
 
 /-- The left regular representation on the GNS space of a left-invariant mean: `g` sends the class
 of `f` to the class of the left translate `x ↦ f (g⁻¹ * x)`. -/
 def gnsRepresentation (hM : M.IsLeftInvariant) :
     ContRepresentation ℂ G M.toPositiveLinearMap.GNS :=
-  (CStarAction.ofMulActionBounded G G).gnsImplementingGroup (toPositiveLinearMap_action hM)
+  (CStarAction.ofMulActionBounded G G).gnsImplementingGroup
+    hM.toPositiveLinearMap_ofMulActionBounded
+
+/-- The left regular representation is the GNS implementing group of the translation action of `G`
+on `G →ᵇ ℂ`, so the results on `CStarAction.gnsImplementingGroup` apply to it. -/
+theorem gnsRepresentation_def (hM : M.IsLeftInvariant) :
+    gnsRepresentation hM = (CStarAction.ofMulActionBounded G G).gnsImplementingGroup
+      hM.toPositiveLinearMap_ofMulActionBounded :=
+  (rfl)
 
 /-- The left regular representation sends the class of `b` in the completion to the class of
 `x ↦ b (g⁻¹ * x)`. -/
@@ -108,9 +117,8 @@ theorem gnsRepresentation_apply_coe (hM : M.IsLeftInvariant) (g : G)
     gnsRepresentation hM g b =
       (M.toPositiveLinearMap.toPreGNS ((M.toPositiveLinearMap.ofPreGNS b).compContinuous
         (ContinuousMap.mulLeft g⁻¹)) : M.toPositiveLinearMap.GNS) := by
-  rw [← ofMulActionBounded_self_apply]
-  exact (CStarAction.ofMulActionBounded G G).gnsImplementingGroup_apply_coe
-    (toPositiveLinearMap_action hM) g b
+  rw [gnsRepresentation_def, CStarAction.gnsImplementingGroup_apply_coe,
+    CStarAction.ofMulActionBounded_self_apply]
 
 /-- The left regular representation sends the class of `f` to the class of `x ↦ f (g⁻¹ * x)`. -/
 -- Not a simp lemma: `toGNS_apply` already rewrites the class map to the completion embedding.
@@ -123,7 +131,7 @@ theorem gnsRepresentation_toGNS (hM : M.IsLeftInvariant) (g : G) (f : G →ᵇ �
 theorem isUnitary_gnsRepresentation (hM : M.IsLeftInvariant) :
     (gnsRepresentation hM).IsUnitary :=
   (CStarAction.ofMulActionBounded G G).isUnitary_gnsImplementingGroup
-    (toPositiveLinearMap_action hM)
+    hM.toPositiveLinearMap_ofMulActionBounded
 
 /-- The cyclic vector, the class of the constant function `1`, is invariant under the left regular
 representation. -/
