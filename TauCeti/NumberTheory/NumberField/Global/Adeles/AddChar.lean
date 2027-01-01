@@ -15,7 +15,6 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 
 import TauCeti.Algebra.Group.AddChar.Prod
-import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
@@ -54,7 +53,7 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
   infinite adeles.
 * `TauCeti.GlobalNumberFields.adeleAddChar`: the standard character `ψ` of the adeles.
 * `TauCeti.GlobalNumberFields.finiteComponentAddChar`: the finite component `a ↦ ψ (0, a)` of any
-  character `ψ` of the adeles, with values in `ℂˣ`.
+  character `ψ` of the adeles.
 
 ## Main results
 
@@ -457,31 +456,29 @@ theorem adeleAddChar_apply_of_isTotallyComplex [IsTotallyComplex K] (x : 𝔸[K]
 
 /-! ### The finite component of a character of the adeles -/
 
-/-- The finite component `ψ_f (a) = ψ (0, a)` of a character `ψ` of the adeles, with values in
-`ℂˣ`. -/
-def finiteComponentAddChar (ψ : AddChar 𝔸[K] Circle) : AddChar (FiniteAdeleRing (𝓞 K) K) ℂˣ :=
-  Circle.toUnits.compAddChar (ψ.compAddMonoidHom (AddMonoidHom.inr _ _))
+/-- The finite component `ψ_f (a) = ψ (0, a)` of a character `ψ` of the adeles. -/
+def finiteComponentAddChar {M : Type*} [Monoid M] (ψ : AddChar 𝔸[K] M) :
+    AddChar (FiniteAdeleRing (𝓞 K) K) M :=
+  ψ.compAddMonoidHom (AddMonoidHom.inr _ _)
 
 /-- `ψ_f (a) = ψ (0, a)`. -/
 @[simp]
-theorem finiteComponentAddChar_apply (ψ : AddChar 𝔸[K] Circle) (a : FiniteAdeleRing (𝓞 K) K) :
-    finiteComponentAddChar ψ a = Circle.toUnits (ψ (0, a)) :=
+theorem finiteComponentAddChar_apply {M : Type*} [Monoid M] (ψ : AddChar 𝔸[K] M)
+    (a : FiniteAdeleRing (𝓞 K) K) : finiteComponentAddChar ψ a = ψ (0, a) :=
   (rfl)
 
 /-- The finite component of the standard character `ψ` of the adeles is the standard character `ψ_f`
 of the finite adeles. -/
 @[simp]
 theorem finiteComponentAddChar_adeleAddChar :
-    finiteComponentAddChar (adeleAddChar K) =
-      Circle.toUnits.compAddChar (finiteAdeleAddChar K) := by
+    finiteComponentAddChar (adeleAddChar K) = finiteAdeleAddChar K := by
   ext a
   simp [adeleAddChar_apply]
 
 /-- The finite component of a continuous character is continuous. -/
 @[continuity, fun_prop]
-theorem continuous_finiteComponentAddChar {ψ : AddChar 𝔸[K] Circle} (hψ : Continuous ψ) :
-    Continuous (finiteComponentAddChar ψ) :=
-  (Circle.continuous_toUnits.comp (hψ.comp (Continuous.prodMk_right 0))).congr fun a ↦
-    (finiteComponentAddChar_apply ψ a).symm
+theorem continuous_finiteComponentAddChar {M : Type*} [Monoid M] [TopologicalSpace M]
+    {ψ : AddChar 𝔸[K] M} (hψ : Continuous ψ) : Continuous (finiteComponentAddChar ψ) :=
+  (hψ.comp (Continuous.prodMk_right 0)).congr fun a ↦ (finiteComponentAddChar_apply ψ a).symm
 
 end TauCeti.GlobalNumberFields

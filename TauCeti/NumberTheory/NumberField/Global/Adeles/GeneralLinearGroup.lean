@@ -54,11 +54,11 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 variable (R) in
 /-- The invertible matrix `(x, 1)` over `𝔸 = K_∞ × 𝔸_f`, for `x ∈ GL_ι(K_∞)`. -/
-def ofInfiniteGL : GL ι (InfiniteAdeleRing K) →* GL ι (AdeleRing R K) :=
+@[expose] def ofInfiniteGL : GL ι (InfiniteAdeleRing K) →* GL ι (AdeleRing R K) :=
   inlGL (FiniteAdeleRing R K)
 
 /-- The invertible matrix `(1, y)` over `𝔸 = K_∞ × 𝔸_f`, for `y ∈ GL_ι(𝔸_f)`. -/
-def ofFiniteGL : GL ι (FiniteAdeleRing R K) →* GL ι (AdeleRing R K) :=
+@[expose] def ofFiniteGL : GL ι (FiniteAdeleRing R K) →* GL ι (AdeleRing R K) :=
   inrGL (InfiniteAdeleRing K)
 
 /-- The entries of `(x, 1)`. -/
