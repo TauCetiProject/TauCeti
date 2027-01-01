@@ -44,6 +44,8 @@ every power with `0 < c ≤ 1` (`AbsoluteValue.rpow_add_le_of_le_one`).
 * `TauCeti.Field.Place.comap`: the restriction of a place along a field homomorphism on whose
   image it is nontrivial, and `TauCeti.Field.Place.under`, the restriction of a place of an
   algebraic extension, which is always defined.
+* `TauCeti.Field.Place.IsTrivialOn`: a place whose absolute values are `1` on the nonzero elements
+  of a subring, such as a field of constants.
 
 ## Main results
 
@@ -60,6 +62,9 @@ every power with `0 < c ≤ 1` (`AbsoluteValue.rpow_add_le_of_le_one`).
 * `TauCeti.Field.Place.eq_of_valuationSubring_eq`: a nonarchimedean place is determined by its
   valuation subring.
 * `TauCeti.Field.Place.isEmpty_of_finite`: a finite field has no places.
+* `TauCeti.Field.Place.isTrivialOn_of_finite`: every place is trivial on a finite subfield, and
+  `TauCeti.Field.Place.IsTrivialOn.not_isArchimedean`: a place trivial on a subring is
+  nonarchimedean.
 
 ## References
 
@@ -249,6 +254,71 @@ theorem isEmpty_of_forall_isOfFinOrder (h : ∀ x : K, x ≠ 0 → IsOfFinOrder 
 /-- A finite field has no places. -/
 theorem isEmpty_of_finite [Finite K] : IsEmpty (Place K) :=
   isEmpty_of_forall_isOfFinOrder fun _ hx ↦ hx.isUnit.isOfFinOrder
+
+/-! ### Places trivial on a subring -/
+
+section IsTrivialOn
+
+/-- A place of `K` is **trivial on** an algebra `A` over which `K` lies when its absolute values
+take the value `1` at the image of every nonzero element of `A`. This does not depend on the
+representative (`TauCeti.Field.Place.isTrivialOn_mk_iff`); it is the analogue for places of
+Mathlib's `Valuation.IsTrivialOn`. For a field `k`, the places of `K` trivial on `k` are those that
+do not restrict to a place of `k` (`TauCeti.Field.Place.isTrivialOn_iff_not_isNontrivial_comp`). -/
+def IsTrivialOn (A : Type*) [CommSemiring A] [Algebra A K] (v : Place K) : Prop :=
+  ∀ a : A, a ≠ 0 → v.rep (algebraMap A K a) = 1
+
+variable {A : Type*} [CommSemiring A] [Algebra A K]
+
+/-- A place is trivial on `A` when its representative takes the value `1` at the image of every
+nonzero element of `A`. -/
+theorem isTrivialOn_def {v : Place K} :
+    v.IsTrivialOn A ↔ ∀ a : A, a ≠ 0 → v.rep (algebraMap A K a) = 1 :=
+  Iff.rfl
+
+/-- The place of `w` is trivial on `A` exactly when `w` takes the value `1` at the image of every
+nonzero element of `A`. -/
+@[simp]
+theorem isTrivialOn_mk_iff {w : AbsoluteValue K ℝ} {hw : w.IsNontrivial} :
+    (mk w hw).IsTrivialOn A ↔ ∀ a : A, a ≠ 0 → w (algebraMap A K a) = 1 :=
+  forall₂_congr fun _ _ ↦ (isEquiv_rep_mk w hw).eq_one_iff
+
+/-- A place trivial on some algebra is nonarchimedean: its absolute values are at most `1` on the
+natural numbers, which are images of elements of the algebra. -/
+theorem IsTrivialOn.not_isArchimedean {v : Place K} (h : v.IsTrivialOn A) :
+    ¬ v.IsArchimedean :=
+  isArchimedean_iff_not_bddAbove.not.2 <| not_not.2 ⟨1, by
+    rintro _ ⟨n, rfl⟩
+    dsimp only
+    rw [← map_natCast (algebraMap A K) n]
+    rcases eq_or_ne (n : A) 0 with hn | hn
+    · simp [hn]
+    · exact (h _ hn).le⟩
+
+variable {k : Type*} [Field k] [Algebra k K]
+
+/-- A place is trivial on a field `k` exactly when its absolute values are at most `1` on `k`. -/
+theorem isTrivialOn_iff_forall_le_one {v : Place K} :
+    v.IsTrivialOn k ↔ ∀ c : k, v.rep (algebraMap k K c) ≤ 1 := by
+  refine ⟨fun h c ↦ ?_, fun h c hc ↦ le_antisymm (h c) ?_⟩
+  · rcases eq_or_ne c 0 with rfl | hc
+    · simp
+    · exact (h c hc).le
+  · have hpos : 0 < v.rep (algebraMap k K c) :=
+      v.rep.pos ((map_ne_zero (algebraMap k K)).2 hc)
+    simpa only [map_inv₀, inv_le_one₀ hpos] using h c⁻¹
+
+/-- A place is trivial on a field `k` exactly when its absolute values are not nontrivial on `k`,
+that is, when it has no restriction to `k` (`TauCeti.Field.Place.comap`). -/
+theorem isTrivialOn_iff_not_isNontrivial_comp {v : Place K} :
+    v.IsTrivialOn k ↔ ¬ (v.rep.comp (algebraMap k K).injective).IsNontrivial := by
+  simp [AbsoluteValue.IsNontrivial, isTrivialOn_def]
+
+/-- Every place is trivial on a finite field, whose nonzero elements have finite order. -/
+theorem isTrivialOn_of_finite [Finite k] (v : Place K) : v.IsTrivialOn k := fun _ hc ↦
+  v.rep.map_eq_one_of_isOfFinOrder
+    ((algebraMap k K : k →* K).isOfFinOrder hc.isUnit.isOfFinOrder)
+
+end IsTrivialOn
 
 /-! ### Restriction of places -/
 

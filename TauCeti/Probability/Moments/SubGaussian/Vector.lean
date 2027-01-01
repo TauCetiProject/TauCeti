@@ -34,10 +34,8 @@ whose variance is `2`.
   be at most `1`, so the measure is finite.
 * `TauCeti.isSubgaussianVector_zero_proxy_iff`: in a separable space, the proxy `0` means that
   the vector vanishes almost everywhere and the total mass is at most `1`.
-* `TauCeti.IsSubgaussianVector.integrable`: a sub-Gaussian vector in a finite-dimensional space
-  is integrable.
-* `TauCeti.IsSubgaussianVector.memLp`: a sub-Gaussian vector in a finite-dimensional space has
-  moments of every finite order.
+* `TauCeti.IsSubgaussianVector.memLp`, `TauCeti.IsSubgaussianVector.integrable`: a sub-Gaussian
+  vector in a finite-dimensional space has finite moments of every order, and so is integrable.
 * `ProbabilityTheory.HasLaw.isSubgaussianVector_id_iff`: being sub-Gaussian is a property of the
   law of the vector.
 * `TauCeti.IsSubgaussianVector.integral_eq_zero`: under a zero or probability measure, a
@@ -183,18 +181,17 @@ theorem hasSubgaussianMGF_eval {ι : Type*} [Fintype ι] {x : Ω → EuclideanSp
   classical
   simpa [EuclideanSpace.inner_single_left] using h (EuclideanSpace.single i 1)
 
-/-- A sub-Gaussian vector in a finite-dimensional space has moments of every finite order. -/
+/-- A sub-Gaussian vector in a finite-dimensional space has finite moments of every order. -/
 theorem memLp [FiniteDimensional ℝ E] (h : IsSubgaussianVector x c μ) (p : ℝ≥0) :
     MemLp x p μ := by
   let b := stdOrthonormalBasis ℝ E
   rw [funext fun ω ↦ (b.sum_repr' (x ω)).symm]
-  refine memLp_finsetSum _ fun i _ ↦ ?_
-  simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
+  exact memLp_finsetSum _ fun i _ ↦
     (ContinuousLinearMap.toSpanSingleton ℝ (b i)).comp_memLp' ((h (b i)).memLp p)
 
 /-- A sub-Gaussian vector in a finite-dimensional space is integrable. -/
 theorem integrable [FiniteDimensional ℝ E] (h : IsSubgaussianVector x c μ) : Integrable x μ :=
-  memLp_one_iff_integrable.1 (by simpa using h.memLp 1)
+  memLp_one_iff_integrable.1 (h.memLp 1)
 
 /-- Being sub-Gaussian with a given proxy is a property of the law of the vector. -/
 theorem _root_.ProbabilityTheory.HasLaw.isSubgaussianVector_id_iff [MeasurableSpace E]
