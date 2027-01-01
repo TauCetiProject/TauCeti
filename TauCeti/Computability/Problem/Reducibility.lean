@@ -56,9 +56,8 @@ jump upward (via `ComputableReducible.exists_instance_of_turingReducible`), and 
 
 * `IsPreorder` instances for all five reducibilities, and mixed `Trans` instances for every
   ordered pair of distinct reducibilities and for each equivalence with its reducibility.
-* `StrongWeihrauchReducible.of_subset`,
-  `Problem.of_strongWeihrauchReducible_of_subset`: identity-program strong Weihrauch reductions
-  from restricting instances and enlarging solution sets.
+* `StrongWeihrauchReducible.of_subset`: identity-program strong Weihrauch reductions from
+  restricting instances and enlarging solution sets.
 * `StrongWeihrauchReducible.weihrauchReducible`,
   `StrongWeihrauchReducible.strongComputableReducible`,
   `WeihrauchReducible.computableReducible`,
@@ -303,14 +302,6 @@ theorem StrongWeihrauchReducible.of_subset {P Q : Problem}
   ⟨.oracle, .oracle, fun X hX =>
     ⟨X, hI hX, computesCharFun_oracle X, fun Y hY =>
       ⟨Y, hS X hX hY, computesCharFun_oracle Y⟩⟩⟩
-
-/-- Restricting the instance set of `Problem.of` yields a strong Weihrauch reduction
-`Problem.of I s ≤_sW Problem.of J s`. -/
-theorem Problem.of_strongWeihrauchReducible_of_subset {I J : Set (Set ℕ)}
-    {s : Set ℕ → Set (Set ℕ)} (h : I ⊆ J) :
-    Problem.of I s ≤_sW Problem.of J s :=
-  StrongWeihrauchReducible.of_subset (by simpa using h) fun _ hX _ hY =>
-    Problem.mem_solutions_of.2 ⟨by simpa using hX, (Problem.mem_solutions_of.1 hY).2⟩
 
 @[refl, simp]
 protected theorem OmegaModelReducible.refl (P : Problem) : P ≤_ω P :=
