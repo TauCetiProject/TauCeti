@@ -132,7 +132,8 @@ theorem exists_mapValue_mul_eq_mapValue [IsNoetherianRing R] [Algebra.Smooth R H
       AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
   have h2 : p.ofConv f = algebraMap K L c * ι (x.ofConv F) := by
     have := h1 1
-    rwa [map_one, one_mul, one_mul, hf.apply_eq_one_of_mem_unipotent hu, one_mul] at this
+    rwa [map_one, one_mul, one_mul, hf.apply_eq_one_of_mem_unipotent_oppositeCocharacter hu,
+      one_mul] at this
   have h3 (y : WithConv (H →ₐ[R] V)) :
       (AlgHom.mapValue ι y * u).ofConv f * ι (x.ofConv F) = ι ((y * x).ofConv F) := by
     refine mul_left_cancel₀ (by simpa using hc : algebraMap K L c ≠ 0) ?_
