@@ -9,12 +9,12 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryGrowth
 import TauCeti.Analysis.SpecialFunctions.Integrals.ComplexPower
 import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Pow
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.Analytic.IsolatedZeros
@@ -81,18 +81,6 @@ private lemma cos_half_pos {x : ℝ} (hx : x ∈ Ioo (-π) π) : 0 < Real.cos (x
   apply Real.cos_pos_of_mem_Ioo
   constructor <;> linarith [hx.1, hx.2]
 
-private lemma norm_cexp_I_mul_le {μ : ℂ} {x : ℝ} (hx : x ∈ Ioo (-π) π) :
-    ‖cexp (I * μ * x)‖ ≤ Real.exp (π * |μ.im|) := by
-  rw [norm_exp]
-  apply Real.exp_le_exp.mpr
-  have : (I * μ * x).re = -(μ.im * x) := by simp [mul_re, mul_im]
-  rw [this]
-  have hx' : |x| ≤ π := abs_le.mpr ⟨hx.1.le, hx.2.le⟩
-  calc -(μ.im * x) ≤ |μ.im * x| := neg_le_abs _
-    _ = |μ.im| * |x| := abs_mul _ _
-    _ ≤ |μ.im| * π := by gcongr
-    _ = π * |μ.im| := mul_comm _ _
-
 private lemma hasSum_integral_circle (α lam : ℂ) {r : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) :
     HasSum
       (fun n : ℕ ↦ ∫ x in Ioo (-π) π,
@@ -109,7 +97,9 @@ private lemma hasSum_integral_circle (α lam : ℂ) {r : ℝ} (hr : 0 ≤ r) (hr
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
     rw [norm_mul]
     gcongr
-    simpa using norm_cexp_I_mul_le (μ := lam + n) hx
+    rw [mul_right_comm I (lam + n) (x : ℂ)]
+    simpa using
+      TauCeti.norm_cexp_I_mul_le (abs_le.mpr ⟨hx.1.le, hx.2.le⟩) (lam + n)
   · exact Eventually.of_forall fun _ ↦ hc.mul_right _
   · exact integrableOn_const (by simp)
   · refine Eventually.of_forall fun x ↦ ?_
@@ -192,7 +182,8 @@ private lemma integral_disc (α lam : ℂ) (hlam : 0 < lam.re) {r : ℝ} (hr : 0
     intro n
     rw [integral_const_mul, integral_const_mul, integral_Ioo_cpow _ (hln n),
       mul_left_comm, integral_Ioo_cexp_I_mul _ (hne n),
-      show (π : ℂ) * (lam + n) = π * lam + n * π by ring, sin_add_nat_mul_pi]
+      show (π : ℂ) * (lam + n) = π * lam + n * π by ring,
+      Complex.sin_antiperiodic.add_nat_mul_eq n]
     have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
     field_simp [hne n]
   exact (hA.mul_left _).unique (((hB.mul_left _).congr_fun fun n ↦ hterm n))
@@ -303,7 +294,7 @@ private lemma tendsto_integral_circle_boundary (α lam : ℂ) (hα : -1 < α.re)
   · intro k
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
     rw [norm_mul]
-    refine mul_le_mul ?_ (norm_cexp_I_mul_le hx) (norm_nonneg _) ?_
+    refine mul_le_mul ?_ ?_ (norm_nonneg _) ?_
     · refine (norm_cpow_le_mul_exp _ α).trans ?_
       gcongr
       apply rpow_le_boundary hx
@@ -312,6 +303,8 @@ private lemma tendsto_integral_circle_boundary (α lam : ℂ) (hα : -1 < α.re)
           ≤ ‖(1 : ℂ)‖ + ‖(approxSeq k : ℂ) * cexp (I * x)‖ := norm_add_le _ _
         _ = 1 + approxSeq k := by simp [norm_exp, abs_of_nonneg (approx_bounds k).1]
         _ ≤ 2 := by linarith [(approx_bounds k).2]
+    · rw [mul_right_comm I lam (x : ℂ)]
+      exact TauCeti.norm_cexp_I_mul_le (abs_le.mpr ⟨hx.1.le, hx.2.le⟩) lam
     · have h := (Real.rpow_nonneg (cos_half_pos hx).le α.re).trans
         (rpow_le_boundary hx le_rfl (by linarith [Real.cos_le_one (x / 2)]) α.re)
       exact mul_nonneg h (Real.exp_pos _).le
@@ -488,9 +481,7 @@ private lemma analyticOnNhd_integral_cos_cpow (α : ℂ) (hα : -1 < α.re) :
       apply rpow_le_boundary hx
       · linarith [cos_half_pos hx]
       · linarith [Real.cos_le_one (x / 2)]
-    · have he : cexp (I * ↑x * y) = cexp (I * y * ↑x) := by ring_nf
-      rw [he]
-      refine (norm_cexp_I_mul_le hx).trans ?_
+    · refine (TauCeti.norm_cexp_I_mul_le (abs_le.mpr ⟨hx.1.le, hx.2.le⟩) y).trans ?_
       gcongr
       have hd : ‖y - w‖ < 1 := by simpa [dist_eq_norm] using hy
       calc |y.im| ≤ ‖y‖ := abs_im_le_norm y
@@ -663,10 +654,11 @@ theorem integrable_reciprocalGammaKernel {u v : ℂ} (h : 1 < (u + v).re) :
       ‖Gamma (u + v - 1)‖) hm.aestronglyMeasurable ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
   rw [reciprocalGammaKernel_of_mem _ _ hx, norm_div, norm_mul]
-  have he : cexp (I * ↑x * ((u - v) / 2)) = cexp (I * ((u - v) / 2) * ↑x) := by ring_nf
-  rw [he, norm_cpow_eq_rpow_re_of_pos (by linarith [cos_half_pos hx])]
+  rw [norm_cpow_eq_rpow_re_of_pos (by linarith [cos_half_pos hx])]
   apply div_le_div_of_nonneg_right _ (norm_nonneg _)
-  refine mul_le_mul ?_ (norm_cexp_I_mul_le hx) (norm_nonneg _) ?_
+  refine mul_le_mul ?_
+    (TauCeti.norm_cexp_I_mul_le (abs_le.mpr ⟨hx.1.le, hx.2.le⟩) ((u - v) / 2))
+    (norm_nonneg _) ?_
   · apply rpow_le_boundary hx
     · linarith [cos_half_pos hx]
     · linarith [Real.cos_le_one (x / 2)]

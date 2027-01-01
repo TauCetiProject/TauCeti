@@ -146,25 +146,6 @@ private lemma abs_log_norm_sub_le {z a : ℂ} {t R : ℝ} (hz : z = a + t)
       linarith [(abs_le.mp hdiff).2]
     linarith
 
-/-- Stirling's remainder is uniformly bounded in the right half-plane away from the origin. -/
-private lemma norm_stirlingRemainder_le_one {z : ℂ} (hre : 0 < z.re) (h1 : 1 ≤ ‖z‖) :
-    ‖TauCeti.stirlingRemainder z‖ ≤ 1 := by
-  have hz0 : z ≠ 0 := by rintro rfl; simp at hre
-  have harg : |arg z| ≤ π - π / 2 := by
-    have := abs_arg_lt_pi_div_two_iff.mpr (Or.inl hre)
-    linarith
-  have h := TauCeti.norm_stirlingRemainder_lt_of_abs_arg_le
-    (show 0 < π / 2 by positivity) harg hz0
-  refine h.le.trans ?_
-  have hs : Real.sin (π / 2 / 2) = √2 / 2 := by
-    rw [show π / 2 / 2 = π / 4 by ring, Real.sin_pi_div_four]
-  rw [hs]
-  have h2 : (√2 / 2) ^ 2 = 1 / 2 := by
-    rw [div_pow, Real.sq_sqrt (by norm_num)]; norm_num
-  rw [h2]
-  apply (div_le_one (by positivity)).mpr
-  nlinarith
-
 private lemma abs_re_stirling_sub_le {R : ℝ} {a : ℂ} {t : ℝ}
     (ha : ‖a‖ ≤ R) (ht : 2 * R + 2 ≤ t) :
     |(((a + t) - 1 / 2) * log (a + t) - (a + t) +
@@ -172,17 +153,14 @@ private lemma abs_re_stirling_sub_le {R : ℝ} {a : ℂ} {t : ℝ}
       (t * Real.log t - t + (a.re - 1 / 2) * Real.log t)| ≤
       2 * R + 2 * R * (R + 1 / 2) + R * π + R + 1 := by
   have hR : 0 ≤ R := (norm_nonneg a).trans ha
-  let D := 2 * R + 2 * R * (R + 1 / 2) + R * π + R + 1
   let z : ℂ := a + t
-  obtain ⟨hlog, hlow, _⟩ := abs_log_norm_sub_le (z := z) rfl ha ht
+  obtain ⟨hlog, hlow, hzpos⟩ := abs_log_norm_sub_le (z := z) rfl ha ht
   have ht1 : 1 ≤ t := by linarith
   have hare : |a.re| ≤ R := (abs_re_le_norm a).trans ha
   have haim : |a.im| ≤ R := (abs_im_le_norm a).trans ha
   have hre : 0 < z.re := by
     simp only [z, add_re, ofReal_re]
     linarith [(abs_le.mp hare).1]
-  have hz1 : 1 ≤ ‖z‖ := by linarith
-  have hrem := norm_stirlingRemainder_le_one hre hz1
   let W := (z - 1 / 2) * log z - z + TauCeti.stirlingRemainder z
   let L := t * Real.log t - t + (a.re - 1 / 2) * Real.log t
   have hdiff : W.re - L =
@@ -206,17 +184,18 @@ private lemma abs_re_stirling_sub_le {R : ℝ} {a : ℂ} {t : ℝ}
     rw [abs_mul]
     gcongr
     exact abs_arg_le_pi z
-  have hb3 : |(TauCeti.stirlingRemainder z).re| ≤ 1 := (abs_re_le_norm _).trans hrem
-  have hW : |W.re - L| ≤ D := by
-    rw [hdiff]
-    dsimp [D]
-    have := abs_add_le
-      ((z.re - 1 / 2) * (Real.log ‖z‖ - Real.log t) - a.im * arg z - a.re)
-      (TauCeti.stirlingRemainder z).re
-    have := abs_sub ((z.re - 1 / 2) * (Real.log ‖z‖ - Real.log t) - a.im * arg z) a.re
-    have := abs_sub ((z.re - 1 / 2) * (Real.log ‖z‖ - Real.log t)) (a.im * arg z)
-    linarith
-  exact hW
+  have hb3 : |(TauCeti.stirlingRemainder z).re| ≤ 1 :=
+    (abs_re_le_norm _).trans <|
+      (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hre.le (norm_pos_iff.mp hzpos)).le.trans
+        ((div_le_one (by positivity)).mpr (by linarith))
+  change |W.re - L| ≤ 2 * R + 2 * R * (R + 1 / 2) + R * π + R + 1
+  rw [hdiff]
+  have := abs_add_le
+    ((z.re - 1 / 2) * (Real.log ‖z‖ - Real.log t) - a.im * arg z - a.re)
+    (TauCeti.stirlingRemainder z).re
+  have := abs_sub ((z.re - 1 / 2) * (Real.log ‖z‖ - Real.log t) - a.im * arg z) a.re
+  have := abs_sub ((z.re - 1 / 2) * (Real.log ‖z‖ - Real.log t)) (a.im * arg z)
+  linarith
 
 private lemma exists_uniform_stirling (R : ℝ) (hR : 0 ≤ R) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ a : ℂ, ‖a‖ ≤ R → ∀ t : ℝ, 2 * R + 2 ≤ t →
