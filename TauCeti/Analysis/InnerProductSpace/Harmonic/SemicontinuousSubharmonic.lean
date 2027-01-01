@@ -103,6 +103,9 @@ constant.
   suffices for subharmonicity, and
   `TauCeti.eSubharmonicOn_iff_frequently_mul_le_erealIntegral_toSphere` characterizes
   subharmonicity on open sets this way.
+* `TauCeti.subharmonicOn_of_frequently_forall_le`: a continuous function lying below its harmonic
+  majorants on arbitrarily small spheres about each point of an open set is a
+  `TauCeti.SubharmonicOn` function there.
 * `TauCeti.ESubharmonicOn.mul_le_erealIntegral_ball`: the sub-mean-value inequality on every ball
   whose closure lies in `U`, for the extended-real integral over the ball.
 * `TauCeti.ESubharmonicOn.tendsto_erealIntegral_toSphere`: the integrals of `u` over the spheres
@@ -494,6 +497,33 @@ theorem eSubharmonicOn_iff_frequently_mul_le_erealIntegral_toSphere (hU : IsOpen
       (hu.eventually_mul_le_erealIntegral_toSphere (hU.mem_nhds hx)).frequently⟩,
     fun ⟨hu, htop, hmean⟩ ↦ hu.eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere htop
       fun x hx ↦ hmean x (interior_subset hx)⟩
+
+/-- **Subharmonicity from the comparison principle on small balls.** A function continuous on an
+open set `U` that, at every `x ∈ U` and for arbitrarily small `r > 0`, lies at `x` below every
+function harmonic on `ball x r`, continuous on `closedBall x r` and dominating it on `sphere x r`,
+is subharmonic on `U`. This is the converse of `TauCeti.SubharmonicOn.le_of_le_sphere`. Unlike the
+sub-mean-value inequality, the hypothesis refers only to harmonic functions, so it is invariant
+under changes of variables that preserve harmonicity. -/
+theorem subharmonicOn_of_frequently_forall_le {u : E → ℝ} (hc : ContinuousOn u U) (hU : IsOpen U)
+    (h : ∀ x ∈ U, ∃ᶠ r in 𝓝[>] (0 : ℝ), ∀ k : E → ℝ, HarmonicOnNhd k (ball x r) →
+      ContinuousOn k (closedBall x r) → (∀ y ∈ sphere x r, u y ≤ k y) → u x ≤ k x) :
+    SubharmonicOn u U := by
+  have husc : UpperSemicontinuousOn (fun x ↦ (u x : EReal)) U :=
+    (continuous_coe_real_ereal.comp_continuousOn hc).upperSemicontinuousOn
+  refine ESubharmonicOn.subharmonicOn
+    (husc.eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere
+      (fun _ _ ↦ EReal.coe_ne_top _) fun x hx ↦ ?_) hc hU
+  obtain ⟨ε, hε, hεU⟩ := nhds_basis_closedBall.mem_iff.1 (hU.mem_nhds (interior_subset hx))
+  refine ((h x (interior_subset hx)).and_eventually (Ioo_mem_nhdsGT hε)).mono
+    fun r ⟨hr, hrε⟩ ↦ ?_
+  have hsU : sphere x r ⊆ U :=
+    sphere_subset_closedBall.trans ((closedBall_subset_closedBall hrε.2.le).trans hεU)
+  refine le_erealIntegral_toSphere_of_forall_harmonicOnNhd hrε.1 (husc.mono hsU)
+    (fun _ _ ↦ EReal.coe_ne_top _) fun k hk hkc hle ↦ ?_
+  rw [EReal.coe_mul]
+  exact mul_le_mul_of_nonneg_left
+    (EReal.coe_le_coe_iff.2 (hr k hk hkc fun y hy ↦ EReal.coe_le_coe_iff.1 (hle y hy)))
+    (EReal.coe_nonneg.2 measureReal_nonneg)
 
 section MeanValue
 
