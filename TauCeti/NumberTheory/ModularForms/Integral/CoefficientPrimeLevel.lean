@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.Integral.DepthReduction
 public import TauCeti.NumberTheory.ModularForms.Integral.TeichmullerRemoval
 public import TauCeti.NumberTheory.ModularForms.Integral.Trace.Congruence
-import TauCeti.NumberTheory.DirichletCharacter.Even
+import TauCeti.NumberTheory.MulChar.Cyclic
 
 /-!
 # Removing the coefficient prime from the level modulo `ℓ`
@@ -73,8 +73,11 @@ private theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_mul
       qExpansion 1 g = G.map (algebraMap _ ℂ) ∧ G.map red = F.map red := by
   have := Fact.mk hℓ
   by_cases hωi : ω ^ i = 1
-  · have hdvd : ℓ - 1 ∣ i :=
-      DirichletCharacter.sub_one_dvd_of_pow_eq_one_of_forall_map_apply_eq_val red hω hωi
+  · have : Nontrivial R := CharP.nontrivial_of_char_ne_one hℓ.ne_one
+    have hdvd : ℓ - 1 ∣ i := by
+      rw [← ZMod.card ℓ]
+      exact (MulChar.pow_eq_one_iff_of_map_apply_eq (φ := red) (f := ZMod.castHom dvd_rfl R)
+        fun u ↦ by rw [hω, ZMod.castHom_apply, ZMod.cast_eq_val]).1 hωi
     simp only [hωi, MulChar.ringHomComp_one, MulChar.toUnitHom_one, MonoidHom.one_comp] at hf
     refine ⟨k, Int.modEq_iff_dvd.mpr ?_, le_rfl, f, (mul_one χ) ▸ hf, F, hF, rfl⟩
     rw [add_sub_cancel_left, ← Nat.cast_one, ← Nat.cast_sub hℓ.one_le]

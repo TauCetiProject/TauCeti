@@ -29,9 +29,6 @@ the `n`-th cyclotomic field it is the subgroup attached to the maximal real subf
   preserves its parity.
 * `DirichletCharacter.odd_of_forall_map_apply_eq_val`: a character lifting reduction modulo an
   odd prime `ℓ` to a ring of characteristic `ℓ` is odd.
-* `DirichletCharacter.orderOf_eq_sub_one_of_forall_map_apply_eq_val`,
-  `DirichletCharacter.sub_one_dvd_of_pow_eq_one_of_forall_map_apply_eq_val`: such a character
-  modulo a prime `ℓ` has order `ℓ - 1`.
 * `DirichletCharacter.exists_odd`: above level two there is an odd character, when the values
   have enough roots of unity.
 * `DirichletCharacter.even_of_le_two`: at the levels `1` and `2` every character is even.
@@ -111,31 +108,6 @@ theorem odd_of_forall_map_apply_eq_val [NoZeroDivisors R] {F : Type*} [CommRing 
   refine ω.even_or_odd.resolve_left fun h ↦ CharP.neg_one_ne_one F ℓ ?_
   rw [DirichletCharacter.Even] at h
   simpa [h, ZMod.cast_neg_one] using (hω (-1)).symm
-
-/-- A character `ω` modulo a prime `ℓ` lifting reduction modulo `ℓ` along `red` to a ring of
-characteristic `ℓ` has order divisible by `ℓ - 1`: `ω ^ i = 1` forces `ℓ - 1 ∣ i`. -/
-theorem sub_one_dvd_of_pow_eq_one_of_forall_map_apply_eq_val {S F : Type*} [CommSemiring S]
-    [Ring F] {ℓ : ℕ} [Fact ℓ.Prime] [CharP F ℓ] {ω : DirichletCharacter S ℓ} (red : S →+* F)
-    (hω : ∀ a : ZMod ℓ, red (ω a) = a.val) {i : ℕ} (h : ω ^ i = 1) : ℓ - 1 ∣ i := by
-  have : Nontrivial F := CharP.nontrivial_of_char_ne_one (Fact.out : ℓ.Prime).ne_one
-  -- a generator `u` of `(ZMod ℓ)ˣ` has `u ^ i = 1`, since its image in `F` is `red (ω u) ^ i`
-  obtain ⟨u, hu⟩ := IsCyclic.exists_generator (α := (ZMod ℓ)ˣ)
-  have hui : u ^ i = 1 := Units.ext <| (ZMod.castHom (dvd_refl ℓ) F).injective <| by
-    simp [ZMod.cast_eq_val, ← hω, ← MulChar.pow_apply_coe, h]
-  rw [← Nat.totient_prime Fact.out, ← ZMod.card_units_eq_totient, ← Nat.card_eq_fintype_card,
-    ← orderOf_eq_card_of_forall_mem_zpowers hu]
-  exact orderOf_dvd_of_pow_eq_one hui
-
-/-- **A character lifting reduction modulo a prime `ℓ` has order `ℓ - 1`.** If `ω` is a character
-modulo `ℓ` and `red (ω a) = a` for a ring homomorphism `red` to a ring of characteristic `ℓ`,
-then `orderOf ω = ℓ - 1`. -/
-theorem orderOf_eq_sub_one_of_forall_map_apply_eq_val {S F : Type*} [CommSemiring S] [Ring F]
-    {ℓ : ℕ} [Fact ℓ.Prime] [CharP F ℓ] {ω : DirichletCharacter S ℓ} (red : S →+* F)
-    (hω : ∀ a : ZMod ℓ, red (ω a) = a.val) : orderOf ω = ℓ - 1 := by
-  refine Nat.dvd_antisymm ?_
-    (sub_one_dvd_of_pow_eq_one_of_forall_map_apply_eq_val red hω (pow_orderOf_eq_one ω))
-  rw [← Nat.totient_prime Fact.out, ← ZMod.card_units_eq_totient]
-  exact orderOf_dvd_of_pow_eq_one (MulChar.pow_card_eq_one ω)
 
 /-- Above level two there is an odd Dirichlet character: since `-1 ≠ 1` modulo `n`, some
 character separates them, and its value at `-1` is then `-1`. -/
