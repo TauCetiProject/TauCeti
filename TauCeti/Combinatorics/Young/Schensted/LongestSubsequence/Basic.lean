@@ -55,47 +55,6 @@ open List
 
 variable {α : Type*} [LinearOrder α]
 
-private theorem countP_le_rowBump_iff (x a : α) {row : List α} (hrow : row.SortedLE)
-    (n : ℕ) :
-    n ≤ ((rowBump x row).1.countP (fun y => y ≤ a)) ↔
-      n ≤ row.countP (fun y => y ≤ a) ∨
-        (x ≤ a ∧ n ≤ row.countP (fun y => y ≤ x) + 1) := by
-  induction row generalizing n with
-  | nil =>
-    by_cases hxa : x ≤ a
-    · simp [hxa]
-      omega
-    · simp [hxa]
-  | cons y row ih =>
-    obtain ⟨hhead, htail⟩ := sortedLE_cons.mp hrow
-    by_cases hxy : x < y
-    · have hxzero : row.countP (fun z => z ≤ x) = 0 := by
-        apply countP_eq_zero.mpr
-        intro z hz
-        simpa using not_le.mpr (hxy.trans_le (hhead z hz))
-      rw [rowBump_cons_of_lt row hxy]
-      by_cases hya : y ≤ a
-      · have hxa := hxy.le.trans hya
-        simp only [countP_cons]
-        simp [hya, hxa, hxzero, not_le.mpr hxy]
-        omega
-      · have hazero : row.countP (fun z => z ≤ a) = 0 := by
-          apply countP_eq_zero.mpr
-          intro z hz
-          simpa using not_le.mpr ((lt_of_not_ge hya).trans_le (hhead z hz))
-        by_cases hxa : x ≤ a
-        · simp [hxzero, hazero, hya, hxa, not_le.mpr hxy]
-          omega
-        · simp [hxzero, hazero, hya, hxa, not_le.mpr hxy]
-    · rw [rowBump_cons_of_le row (not_lt.mp hxy)]
-      have hi := ih htail
-      by_cases hya : y ≤ a
-      · cases n with
-        | zero => simp
-        | succ n => simpa [hya, not_lt.mp hxy, Nat.succ_le_succ_iff] using hi n
-      · have hxa : ¬ x ≤ a := fun h => hya ((not_lt.mp hxy).trans h)
-        simpa [hya, hxa] using hi n
-
 /-- There is a weakly increasing subsequence of length `n`, with all letters at most `a`,
 exactly when the first row of the insertion tableau has at least `n` entries at most `a`. -/
 theorem exists_sortedLE_sublist_length_bounded_iff_le_countP_headD_robinsonSchensted_fst

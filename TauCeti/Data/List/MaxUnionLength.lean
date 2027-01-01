@@ -311,4 +311,15 @@ theorem le_maxUnionLength_one_iff :
   · rintro ⟨s, hs, hsr, rfl⟩
     exact (hsr.maxUnionLength_eq_length one_ne_zero).ge.trans (hs.maxUnionLength_le r 1)
 
+/-- In a list without repeated entries over a partial order, the longest weakly increasing
+subsequence and the longest strictly increasing subsequence have the same length. -/
+theorem Nodup.maxUnionLength_le_eq_maxUnionLength_lt [PartialOrder α] (hw : w.Nodup) :
+    w.maxUnionLength (· ≤ ·) 1 = w.maxUnionLength (· < ·) 1 := by
+  refine eq_of_forall_le_iff fun l => ?_
+  simp only [le_maxUnionLength_one_iff]
+  refine exists_congr fun s => and_congr_right fun hs => and_congr_left' ⟨fun h => ?_, ?_⟩
+  · have hn : s.Pairwise (· ≠ ·) := hw.sublist hs
+    exact (h.and hn).imp fun ⟨hle, hne⟩ => lt_of_le_of_ne hle hne
+  · exact fun h => h.imp fun hlt => hlt.le
+
 end List

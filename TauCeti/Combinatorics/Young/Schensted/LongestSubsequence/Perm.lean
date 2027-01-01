@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Young.Schensted.Descent
 public import TauCeti.Combinatorics.Young.Schensted.GreeneTheorem
-import TauCeti.Data.List.Sort
 
 /-!
 # Longest increasing and decreasing subsequences of a permutation
@@ -89,13 +88,8 @@ theorem longestDecreasingLength_def (σ : Equiv.Perm (Fin n)) :
 /-- **Weakly and strictly increasing subsequences have the same length**: a permutation has no
 repeated values, so a weakly increasing subsequence is strictly increasing. -/
 theorem longestIncreasingLength_eq_maxUnionLength_lt (σ : Equiv.Perm (Fin n)) :
-    σ.longestIncreasingLength = (ofFn σ).maxUnionLength (· < ·) 1 := by
-  have hnodup : (ofFn σ).Nodup := nodup_ofFn.2 σ.injective
-  refine eq_of_forall_le_iff fun m => ?_
-  simp only [longestIncreasingLength_def, le_maxUnionLength_one_iff, ← sortedLE_iff_pairwise,
-    ← sortedLT_iff_pairwise]
-  exact exists_congr fun s =>
-    and_congr_right fun hs => and_congr_left' (hnodup.sublist hs).sortedLT_iff_sortedLE.symm
+    σ.longestIncreasingLength = (ofFn σ).maxUnionLength (· < ·) 1 :=
+  (nodup_ofFn.2 σ.injective).maxUnionLength_le_eq_maxUnionLength_lt
 
 /-- `m ≤ σ.longestIncreasingLength` exactly when the one-line notation of `σ` has a strictly
 increasing subsequence of length `m`. -/
@@ -115,13 +109,15 @@ theorem le_longestDecreasingLength_iff {m : ℕ} (σ : Equiv.Perm (Fin n)) :
 subsequence of `σ` is the first row of its Robinson–Schensted shape. -/
 theorem longestIncreasingLength_eq_rowLen_zero (σ : Equiv.Perm (Fin n)) :
     σ.longestIncreasingLength = (YoungDiagram.ofPartition (TauCeti.rsk n σ).1).rowLen 0 := by
-  rw [longestIncreasingLength, maxUnionLength_le_eq_sum_rowLen, sum_range_one, wordShape_ofFn]
+  rw [longestIncreasingLength, maxUnionLength_le_eq_sum_rowLen, sum_range_one,
+    ← ofPartition_rsk_apply]
 
 /-- **Schensted's theorem for decreasing subsequences**: the length of a longest decreasing
 subsequence of `σ` is the first column of its Robinson–Schensted shape. -/
 theorem longestDecreasingLength_eq_colLen_zero (σ : Equiv.Perm (Fin n)) :
     σ.longestDecreasingLength = (YoungDiagram.ofPartition (TauCeti.rsk n σ).1).colLen 0 := by
-  rw [longestDecreasingLength, maxUnionLength_gt_eq_sum_colLen, sum_range_one, wordShape_ofFn]
+  rw [longestDecreasingLength, maxUnionLength_gt_eq_sum_colLen, sum_range_one,
+    ← ofPartition_rsk_apply]
 
 end Equiv.Perm
 
@@ -160,22 +156,20 @@ theorem card_perm_descentSet_pair_longest (n p q : ℕ) (S T : Finset ℕ) :
   classical
   simp only [longestIncreasingLength_eq_rowLen_zero,
     longestDecreasingLength_eq_colLen_zero, ← card_perm_rsk_fst_eq_descentSet_pair]
-  refine (card_eq_sum_card_fiberwise
-    (f := fun σ : Equiv.Perm (Fin n) => (rsk n σ).1)
-    (t := {μ : n.Partition |
+  have h := Finset.sum_card_fiberwise_eq_card_filter
+    ({σ : Equiv.Perm (Fin n) | descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T})
+    ({μ : n.Partition |
       (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
-        (YoungDiagram.ofPartition μ).colLen 0 = q}) ?_).trans ?_
-  · intro σ hσ
-    exact Finset.mem_filter.mpr ⟨mem_univ _, (Finset.mem_filter.mp hσ).2.2.2⟩
-  · refine sum_congr rfl fun μ hμ => congrArg Finset.card (Finset.ext fun σ => ?_)
-    have hμ' : (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
-        (YoungDiagram.ofPartition μ).colLen 0 = q := (Finset.mem_filter.mp hμ).2
+        (YoungDiagram.ofPartition μ).colLen 0 = q})
+    (fun σ : Equiv.Perm (Fin n) => (rsk n σ).1)
+  simp only [Finset.filter_filter, Finset.mem_filter, Finset.mem_univ, true_and] at h
+  convert h.symm using 2
+  · ext σ
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    constructor
-    · rintro ⟨⟨hS, hT, _, _⟩, hσ⟩
-      exact ⟨hσ, hS, hT⟩
-    · rintro ⟨hσ, hS, hT⟩
-      subst hσ
-      exact ⟨⟨hS, hT, hμ'⟩, rfl⟩
+    tauto
+  · congr 1
+    ext σ
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    tauto
 
 end TauCeti

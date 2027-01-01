@@ -49,7 +49,7 @@ transposition.
   `(ι ⊗ ι)(C_n)` as a sum over permutations.
 * `TauCeti.SymmetricFunction.map_toQuasisymmetricFunction_map_lof_stableDualCauchy`:
   the corresponding expansion of `C'_n`.
-* `TauCeti.SymmetricFunction.toQuasisymmetricFunction_of_stableSchur_tmul_self`:
+* `Nat.Partition.toQuasisymmetricFunction_of_stableSchur_tmul_self`:
   `ι(s_μ) ⊗ ι(s_μ)` as a sum over the permutations of Robinson–Schensted shape `μ`.
 * `TauCeti.SymmetricFunction.sum_toQuasisymmetricFunction_of_stableSchur_tmul_self_longestLength`:
   the expansion of `C_n` refined by longest increasing and decreasing subsequences.
@@ -80,7 +80,8 @@ variable {R : Type*} [CommSemiring R]
 /-- **The quasisymmetric expansion for one shape**: for a partition `μ` of `n`,
 `ι(s_μ) ⊗ ι(s_μ)` is the sum of `F_(comp σ⁻¹) ⊗ F_(comp σ)` over the permutations `σ` whose
 Robinson–Schensted tableaux have shape `μ`. -/
-theorem toQuasisymmetricFunction_of_stableSchur_tmul_self {n : ℕ} (μ : n.Partition) :
+theorem _root_.Nat.Partition.toQuasisymmetricFunction_of_stableSchur_tmul_self
+    {n : ℕ} (μ : n.Partition) :
     toQuasisymmetricFunction R (of _ n (stableSchur R μ)) ⊗ₜ[R]
         toQuasisymmetricFunction R (of _ n (stableSchur R μ)) =
       ∑ σ : Equiv.Perm (Fin n) with (rsk n σ).1 = μ,
@@ -124,7 +125,7 @@ theorem map_toQuasisymmetricFunction_map_lof_stableCauchy_eq_sum_tableau (n : �
   classical
   rw [map_lof_stableCauchy, map_sum]
   simp_rw [Algebra.TensorProduct.map_tmul,
-    toQuasisymmetricFunction_of_stableSchur_tmul_self]
+    Nat.Partition.toQuasisymmetricFunction_of_stableSchur_tmul_self]
   rw [sum_fiberwise univ fun σ : Equiv.Perm (Fin n) => (rsk n σ).1]
   exact sum_perm_descentSet_inv_descentSet n fun _ A B =>
     of (fun i => stableQuasisymmetricSubmodule R i) n
@@ -146,7 +147,7 @@ theorem map_toQuasisymmetricFunction_map_lof_stableCauchy (n : ℕ) :
   classical
   rw [map_lof_stableCauchy, map_sum]
   simp_rw [Algebra.TensorProduct.map_tmul,
-    toQuasisymmetricFunction_of_stableSchur_tmul_self]
+    Nat.Partition.toQuasisymmetricFunction_of_stableSchur_tmul_self]
   exact sum_fiberwise univ (fun σ : Equiv.Perm (Fin n) => (rsk n σ).1) _
 
 /-- Applying `id ⊗ κ` to `(ι ⊗ ι)(C_n)` gives `(ι ⊗ ι)(C'_n)`, since `κ` restricts to `ω` and
@@ -213,23 +214,11 @@ theorem sum_toQuasisymmetricFunction_of_stableSchur_tmul_self_longestLength (n p
   classical
   simp only [Equiv.Perm.longestIncreasingLength_eq_rowLen_zero,
     Equiv.Perm.longestDecreasingLength_eq_colLen_zero]
-  simp_rw [toQuasisymmetricFunction_of_stableSchur_tmul_self]
-  refine Eq.trans ?_ (sum_fiberwise_of_maps_to
-    (g := fun σ : Equiv.Perm (Fin n) => (rsk n σ).1)
-    (t := univ.filter fun μ : n.Partition =>
-      (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
-        (YoungDiagram.ofPartition μ).colLen 0 = q) ?_ _)
-  · refine sum_congr rfl fun μ hμ => ?_
-    refine sum_congr ?_ fun _ _ => rfl
-    ext σ
-    simp only [mem_filter, mem_univ, true_and] at hμ ⊢
-    constructor
-    · intro hσ
-      subst hσ
-      exact ⟨hμ, rfl⟩
-    · exact And.right
-  · intro σ hσ
-    exact mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hσ).2⟩
+  simp_rw [Nat.Partition.toQuasisymmetricFunction_of_stableSchur_tmul_self]
+  rw [Finset.sum_fiberwise_eq_sum_filter]
+  congr 1
+  ext σ
+  simp only [mem_filter, mem_univ, true_and]
 
 end CommSemiring
 

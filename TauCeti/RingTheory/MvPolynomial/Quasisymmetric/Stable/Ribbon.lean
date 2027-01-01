@@ -113,7 +113,7 @@ open Finset _root_.DirectSum in
 open Classical in
 /-- **The fundamental expansion of a ribbon Schur function**: `ι(r_α)` is the sum of `F_(comp σ)`
 over the permutations `σ` with `comp(σ⁻¹) = α`. -/
-theorem toQuasisymmetricFunction_ribbonSchur {n : ℕ} (α : Composition n) :
+theorem _root_.Composition.toQuasisymmetricFunction_ribbonSchur {n : ℕ} (α : Composition n) :
     toQuasisymmetricFunction R (ribbonSchur R α) =
       ∑ σ ∈ univ.filter
           (fun σ : Equiv.Perm (Fin n) =>
@@ -141,7 +141,8 @@ open Classical in
 /-- **The Hall inner product `⟨s_λ, r_α⟩` counts standard tableaux by descent composition**: for a
 partition `λ` of `n` and a composition `α` of `n`, it is the number of standard Young tableaux of
 shape `λ` whose descent composition is `α`. -/
-theorem hallInner_of_stableSchur_ribbonSchur {n : ℕ} (μ : n.Partition) (α : Composition n) :
+theorem _root_.Nat.Partition.hallInner_of_stableSchur_ribbonSchur {n : ℕ} (μ : n.Partition)
+    (α : Composition n) :
     hallInner R (of _ n (stableSchur R μ)) (ribbonSchur R α) =
       (#{T : StandardYoungTableau (YoungDiagram.ofPartition μ) |
           Composition.ofDescentSet n T.descents = α} : R) := by
