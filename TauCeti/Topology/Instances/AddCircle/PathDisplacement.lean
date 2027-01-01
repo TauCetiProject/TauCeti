@@ -33,15 +33,26 @@ open AddCircle
 
 variable {p : ℝ} {x y : AddCircle p}
 
+private def displacementTranslate (x : AddCircle p) : C(AddCircle p, AddCircle p) :=
+  ⟨fun a ↦ a - x, by fun_prop⟩
+
 private noncomputable def displacementLift (γ : Path x y) : C(I, ℝ) :=
-  (isCoveringMap_coe p).liftPath ⟨fun t ↦ γ t - x, by fun_prop⟩ 0 (by simp)
+  (isCoveringMap_coe p).liftPath (γ.map (displacementTranslate x).continuous).toContinuousMap
+    0 (by simp [displacementTranslate])
 
 private theorem displacementLift_zero (γ : Path x y) : displacementLift γ 0 = 0 :=
   IsCoveringMap.liftPath_zero ..
 
 private theorem coe_displacementLift (γ : Path x y) (t : I) :
-    (displacementLift γ t : AddCircle p) = γ t - x :=
-  congrFun (IsCoveringMap.liftPath_lifts ..) t
+    (displacementLift γ t : AddCircle p) = γ t - x := by
+  calc
+    (displacementLift γ t : AddCircle p) =
+        (γ.map (displacementTranslate x).continuous).toContinuousMap t := by
+      rw [displacementLift]
+      exact congrFun (IsCoveringMap.liftPath_lifts ..) t
+    _ = γ t - x := by
+      rw [Path.coe_toContinuousMap, Path.map_coe, Function.comp_apply]
+      rfl
 
 /-- The signed endpoint displacement of a path in a real circle, measured in the covering line. -/
 noncomputable def addCircleDisplacement (γ : Path x y) : ℝ :=
@@ -54,7 +65,8 @@ theorem addCircleDisplacement_eq_sub (γ : Path x y) (u : C(I, ℝ))
   have heq : v = displacementLift γ := by
     refine ((isCoveringMap_coe p).eq_liftPath_iff' _).mpr ⟨?_, sub_self _⟩
     funext t
-    simp [v, hu]
+    rw [Path.coe_toContinuousMap, Path.map_coe, Function.comp_apply]
+    simp [v, hu, displacementTranslate]
   exact (DFunLike.congr_fun heq 1).symm
 
 /-- Displacement projects to the difference between the two endpoints. -/
@@ -78,32 +90,38 @@ theorem exists_addCircleDisplacement_eq {d : ℝ} (hd : (d : AddCircle p) = y - 
     dsimp only [γ]
     rw [Path.coe_toContinuousMap, Path.cast_coe, Path.map_coe, Function.comp_apply]
 
+private def displacementProject (x : AddCircle p) : C(ℝ, AddCircle p) :=
+  ⟨fun a ↦ (a : AddCircle p) + x, by fun_prop⟩
+
+private theorem exists_displacementLift_path (γ : Path x y) {d : ℝ}
+    (hd : addCircleDisplacement γ = d) :
+    ∃ (u : Path (0 : ℝ) d) (h₀ : x = displacementProject x 0)
+      (h₁ : y = displacementProject x d),
+      (u.map (displacementProject x).continuous).cast h₀ h₁ = γ := by
+  refine ⟨⟨displacementLift γ, displacementLift_zero γ, hd⟩, ?_, ?_, ?_⟩
+  · simp [displacementProject]
+  · simp [displacementProject, ← hd]
+  · ext t
+    rw [Path.cast_coe, Path.map_coe, Function.comp_apply]
+    exact add_eq_of_eq_sub (coe_displacementLift γ t)
+
 /-- At fixed endpoints, displacement is a complete invariant of path homotopy. -/
 theorem addCircleDisplacement_eq_iff_homotopic (γ δ : Path x y) :
     addCircleDisplacement γ = addCircleDisplacement δ ↔ γ.Homotopic δ := by
   constructor
   · intro h
-    let u : Path (0 : ℝ) (addCircleDisplacement γ) :=
-      ⟨displacementLift γ, displacementLift_zero γ, rfl⟩
-    let v : Path (0 : ℝ) (addCircleDisplacement γ) :=
-      ⟨displacementLift δ, displacementLift_zero δ, h.symm⟩
-    let project : C(ℝ, AddCircle p) := ⟨fun a ↦ (a : AddCircle p) + x, by fun_prop⟩
-    have hu : (u.map project.continuous).toContinuousMap = γ.toContinuousMap := by
-      ext t
-      simp only [Path.coe_toContinuousMap, Path.map_coe, Function.comp_apply,
-        project, ContinuousMap.coe_mk, u]
-      exact add_eq_of_eq_sub (coe_displacementLift γ t)
-    have hv : (v.map project.continuous).toContinuousMap = δ.toContinuousMap := by
-      ext t
-      simp only [Path.coe_toContinuousMap, Path.map_coe, Function.comp_apply,
-        project, ContinuousMap.coe_mk, v]
-      exact add_eq_of_eq_sub (coe_displacementLift δ t)
-    rw [Path.Homotopic, Path.Homotopy, ← hu, ← hv]
-    exact (SimplyConnectedSpace.paths_homotopic u v).map project
+    obtain ⟨u, h₀, h₁, hu⟩ := exists_displacementLift_path γ rfl
+    obtain ⟨v, _, _, hv⟩ := exists_displacementLift_path δ h.symm
+    rw [← hu, ← hv]
+    exact ((SimplyConnectedSpace.paths_homotopic u v).map (displacementProject x)).pathCast h₀ h₁
   · intro h
-    let translate : C(AddCircle p, AddCircle p) := ⟨fun a ↦ a - x, by fun_prop⟩
-    exact (isCoveringMap_coe p).liftPath_apply_one_eq_of_homotopicRel (h.map translate) 0
-      (by simp [translate]) (by simp [translate])
+    have hrel : (γ.map (displacementTranslate x).continuous).toContinuousMap.HomotopicRel
+        (δ.map (displacementTranslate x).continuous).toContinuousMap {0, 1} := by
+      simpa only [Path.Homotopic, Path.Homotopy, ContinuousMap.HomotopicRel] using
+        h.map (displacementTranslate x)
+    simp only [addCircleDisplacement, displacementLift]
+    exact (isCoveringMap_coe p).liftPath_apply_one_eq_of_homotopicRel hrel 0
+      (by simp [displacementTranslate]) (by simp [displacementTranslate])
 
 /-- The displacement of a constant path is zero. -/
 @[simp] theorem addCircleDisplacement_refl (x : AddCircle p) :
