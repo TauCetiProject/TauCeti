@@ -40,7 +40,9 @@ Hecke function `f` (`Subgroup.IsHeckeFunction.comp_inv`), which gives an `A`-lin
 (`Subgroup.HeckeFunctionAlgebra.compInv_indicatorDoubleCoset`), and every Hecke function is the
 finite sum of its values times the indicators of the double cosets
 (`Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset`). These indicators are linearly
-independent (`Subgroup.HeckeFunctionAlgebra.linearIndependent_indicatorDoubleCoset`).
+independent (`Subgroup.HeckeFunctionAlgebra.linearIndependent_indicatorDoubleCoset`), so there are
+only finitely many of them if `𝓗(G, K; A)` is a finitely generated module
+(`Subgroup.HeckeFunctionAlgebra.finite_doubleCoset_of_finite`).
 
 The map `f ↦ h_f`, `h_f (x K, y K) = f (x⁻¹ y)`, is an isomorphism of `A`-algebras
 `𝓗(G, K; A) ≃ₐ[A] H(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv`), with inverse
@@ -206,9 +208,27 @@ theorem Subgroup.HeckeFunctionAlgebra.linearIndependent_indicatorDoubleCoset :
     have hmem (e : DoubleCoset.Quotient (K : Set G) K) :
         d.out ∈ doubleCoset e.out (K : Set G) K ↔ d = e :=
       (DoubleCoset.mem_quotToDoubleCoset_iff e d.out).trans (by rw [DoubleCoset.out_eq'])
-    rw [← FunLike.evalLinearMap_apply (R := A), Finsupp.apply_linearCombination]
-    simpa [Finsupp.linearCombination_apply, Set.indicator_apply, hmem] using Eq.symm
-  exact fun a b h ↦ Finsupp.ext fun d ↦ by rw [← key a, h, key b]
+    have hval (e : DoubleCoset.Quotient (K : Set G) K) (r : A) :
+        r • indicatorDoubleCoset K A e.out d.out = if d = e then r else 0 := by
+      rw [coe_indicatorDoubleCoset, Set.indicator_apply, Pi.one_apply, smul_eq_mul, mul_ite,
+        mul_one, mul_zero]
+      exact if_congr (hmem e) rfl rfl
+    rw [← FunLike.evalLinearMap_apply (R := A), Finsupp.apply_linearCombination,
+      Finsupp.linearCombination_apply]
+    simp only [Function.comp_apply, FunLike.evalLinearMap_apply, hval]
+    exact Finsupp.sum_ite_self_eq c d
+  refine linearIndependent_iff_injective_finsuppLinearCombination.2 fun a b h ↦
+    Finsupp.ext fun d ↦ ?_
+  rw [← key a, h, key b]
+
+variable (K A) in
+/-- If the Hecke functions form a finitely generated module, then there are only finitely many
+double cosets of `K`. -/
+theorem Subgroup.HeckeFunctionAlgebra.finite_doubleCoset_of_finite [StrongRankCondition A]
+    [Module.Finite A (K.HeckeFunctionAlgebra A)] : Finite (DoubleCoset.Quotient (K : Set G) K) := by
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := K.HeckeFunctionAlgebra A)
+  exact (linearIndependent_indicatorDoubleCoset (K := K) (A := A)).finite_of_le_span_finite _
+    (s : Set (K.HeckeFunctionAlgebra A)) (by simp [hs])
 
 open Subgroup.HeckeFunctionAlgebra in
 /-- Linear maps on Hecke functions agree if they agree on double coset indicators. -/

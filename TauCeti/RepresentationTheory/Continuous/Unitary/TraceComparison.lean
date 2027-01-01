@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.Unitary.CharacterIndependence
 import Mathlib.RingTheory.Finiteness.Cofinite
-import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 import TauCeti.NumberTheory.HeckeRing.Commensurated
 import TauCeti.RepresentationTheory.HeckeAlgebra.Convolution
 import TauCeti.RepresentationTheory.HeckeAlgebra.Level
@@ -102,14 +101,10 @@ private theorem compactSpace_of_coFG
     (h0 : ∀ f ∈ S, f = 0) : CompactSpace G := by
   have := (Module.Finite.iff_cofg_bot 𝕜 _).1
     (hS.of_le fun f hf ↦ (Submodule.mem_bot 𝕜).2 (h0 f hf))
-  have := isNoetherian_of_isNoetherianRing_of_finite 𝕜
-    (LinearMap.range (toCompactlySupported (A := 𝕜) J hJ))
+  have : Module.Finite 𝕜 ((J : Subgroup G).HeckeFunctionAlgebra 𝕜) :=
+    .equiv (LinearEquiv.ofInjective _ (toCompactlySupported_injective J hJ)).symm
   have := IsHeckeTriple.top_of_isCompact_of_isOpen hJ J.isOpen
-  have := (linearIndependent_indicatorDoubleCoset (K := (J : Subgroup G)) (A := 𝕜)).map_injOn
-    (toCompactlySupported J hJ).rangeRestrict
-    ((toCompactlySupported J hJ).injective_rangeRestrict_iff.2
-      (toCompactlySupported_injective J hJ)).injOn
-  have := this.finite_of_isNoetherian
+  have := finite_doubleCoset_of_finite (J : Subgroup G) 𝕜
   exact (J : Subgroup G).compactSpace_of_finite_doubleCoset J hJ hJ
 
 /-- The `J`-bi-invariant functions that act by zero in a representation form a subspace of finite
@@ -285,28 +280,6 @@ section Irreducible
 variable {H : ι → Type*} [∀ i, NormedAddCommGroup (H i)] [∀ i, InnerProductSpace ℂ (H i)]
   [∀ i, CompleteSpace (H i)] {π : ∀ i, ContRepresentation ℂ G (H i)}
 
-omit [T2Space G] [WeaklyLocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] in
-/-- The locally constant functions in `C_c(G)` are stable under left translation. -/
-private theorem exists_mem_range_translate (g : G) {f : C_c(G, ℂ)}
-    (hf : f ∈ LinearMap.range (compactlySupported.toCompactlySupportedContinuousMap ℂ G ℂ)) :
-    ∃ f' ∈ LinearMap.range (compactlySupported.toCompactlySupportedContinuousMap ℂ G ℂ),
-      ∀ x, f' x = f (g⁻¹ * x) := by
-  obtain ⟨f, rfl⟩ := hf
-  exact ⟨_, ⟨compactlySupportedRep ℂ G G ℂ g f, rfl⟩, fun x ↦ by simp⟩
-
-omit [T2Space G] [m.IsInvInvariant] in
-/-- Some locally constant function acts by a nonzero operator in an irreducible representation. -/
-private theorem exists_mem_range_integratedOperatorCc_ne_zero {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℂ V] [CompleteSpace V] {σ : ContRepresentation ℂ G V}
-    (hσ : ∀ v, Continuous fun g ↦ σ g v) (hi : σ.IsTopologicallyIrreducible) :
-    ∃ f ∈ LinearMap.range (compactlySupported.toCompactlySupportedContinuousMap ℂ G ℂ),
-      integratedOperatorCc σ hσ m f ≠ 0 := by
-  have := hi.nontrivial
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  obtain ⟨f, hf⟩ := exists_locallyConstantIntegratedOperator_apply_ne_zero σ hσ m hv
-  exact ⟨_, ⟨f, rfl⟩, fun h ↦ hf (by
-    rw [locallyConstantIntegratedOperator_eq_integratedOperatorCc, h, zero_apply])⟩
-
 /-- **Independence of characters with a scalar term.** Let `(πᵢ)` be strongly continuous
 irreducible unitary representations of a noncompact locally profinite unimodular group `G`, possibly
 equivalent to each other, and let `(cᵢ)` be coefficients whose nonzero values are bounded away from
@@ -328,8 +301,11 @@ theorem hasSum_unitarilyEquivalent_zero_of_hasSum_mul_trace [NoncompactSpace G]
   have hz := eq_zero_of_hasSum_mul_trace_eq_mul_apply_one hπ m hJ hδ hc (fun i hi ↦
     (locallyConstantIntegratedOperator_normalizedIndicator_mem_hilbertSchmidt_iff m (hπ i)
       (HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply ℂ m J hJ)).1 (hHS i hi _)) h
-  refine hasSum_unitarilyEquivalent_zero m (fun g f hf ↦ exists_mem_range_translate g hf) hu hπ hirr
-    ?_ (fun i _ ↦ exists_mem_range_integratedOperatorCc_ne_zero m (hπ i) (hirr i)) ?_ i
+  refine hasSum_unitarilyEquivalent_zero m
+    (fun g f hf ↦ by
+      simpa using exists_mem_range_toCompactlySupportedContinuousMap_smul g hf) hu hπ hirr ?_
+    (fun i _ ↦ have := (hirr i).nontrivial
+      exists_mem_range_integratedOperatorCc_ne_zero (π i) (hπ i) m) ?_ i
   · rintro i hi _ ⟨f, rfl⟩
     rw [← locallyConstantIntegratedOperator_eq_integratedOperatorCc]
     exact hHS i hi f
@@ -370,9 +346,12 @@ theorem exists_equiv_unitarilyEquivalent_of_hasSum_trace [NoncompactSpace G] {κ
     (fun j ↦ (locallyConstantIntegratedOperator_normalizedIndicator_mem_hilbertSchmidt_iff m (hρc j)
       hJu).1 (hρHS j _)) h
   refine exists_equiv_unitarilyEquivalent_of_hasSum_sq_hilbertSchmidtNorm m
-    (fun g f hf ↦ exists_mem_range_translate g hf) hπ hπc hπi ?_
-    (fun i ↦ exists_mem_range_integratedOperatorCc_ne_zero m (hπc i) (hπi i)) hρ hρc hρi ?_
-    (fun j ↦ exists_mem_range_integratedOperatorCc_ne_zero m (hρc j) (hρi j)) ?_
+    (fun g f hf ↦ by
+      simpa using exists_mem_range_toCompactlySupportedContinuousMap_smul g hf) hπ hπc hπi ?_
+    (fun i ↦ have := (hπi i).nontrivial
+      exists_mem_range_integratedOperatorCc_ne_zero (π i) (hπc i) m) hρ hρc hρi ?_
+    (fun j ↦ have := (hρi j).nontrivial
+      exists_mem_range_integratedOperatorCc_ne_zero (ρ j) (hρc j) m) ?_
   · rintro i _ ⟨f, rfl⟩
     rw [← locallyConstantIntegratedOperator_eq_integratedOperatorCc]
     exact hπHS i f

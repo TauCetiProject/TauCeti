@@ -196,19 +196,13 @@ theorem locallyConstantIntegratedOperator_mem_hilbertSchmidt (m : Measure G) [m.
   by_cases hf0 : f = 0
   · rw [hf0, map_zero]
     exact zero_mem _
-  obtain ⟨x, hx⟩ : ∃ x, (f : LocallyConstant G 𝕜) x ≠ 0 := by
-    by_contra! h0
-    exact hf0 (by ext x; simpa using h0 x)
-  -- The stabilizer `J` of `f` is open, and compact because `J x` lies in the support of `f`.
-  let J : OpenSubgroup G := ⟨(compactlySupportedRep 𝕜 G G 𝕜).stabilizer f,
-    Representation.IsSmooth.isOpen_stabilizer f⟩
+  -- `f` is left invariant under a compact open subgroup `J`.
+  obtain ⟨U, hU⟩ := exists_isCompact_openSubgroup_of_ne_zero hf0
+  obtain ⟨U', hU'⟩ := exists_openSubgroup_forall_mul_eq (mem_compactlySupported.1 f.property)
+  let J := U ⊓ U'
+  have hJ : IsCompact (J : Set G) := hU.of_isClosed_subset J.isClosed Set.inter_subset_left
   have hf : ∀ u ∈ J, ∀ x, (f : LocallyConstant G 𝕜) (u * x) = (f : LocallyConstant G 𝕜) x :=
-    fun u hu x ↦ by
-      have h := Representation.mem_stabilizer.1 (inv_mem hu)
-      simpa using congr(($h : LocallyConstant G 𝕜) x)
-  have hJ : IsCompact (J : Set G) := .of_isClosed_subset
-    ((Homeomorph.mulRight x).isCompact_preimage.2 (mem_compactlySupported.1 f.property))
-    J.isClosed fun u hu ↦ subset_tsupport _ (by simpa [hf u hu x] using hx)
+    fun u hu x ↦ (hU' u hu.2 x).1
   have := h J hJ
   rw [← locallyConstantIntegratedOperator_normalizedIndicator_comp π hπ m
     (HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply 𝕜 m J hJ) hf]

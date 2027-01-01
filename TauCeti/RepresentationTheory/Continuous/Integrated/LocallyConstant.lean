@@ -54,7 +54,9 @@ open subgroup are dense.
   `π(e_J) ∘ π(f) = π(f)` if `f` is left invariant under `J`, and `π(f) ∘ π(e_J) = π(f)` if it is
   right invariant.
 * `ContRepresentation.exists_locallyConstantIntegratedOperator_apply_ne_zero`: for `G` locally
-  profinite and `m` a Haar measure, no nonzero vector is annihilated by every `π(f)`.
+  profinite and `m` a Haar measure, no nonzero vector is annihilated by every `π(f)`. So some
+  `π(f)` is nonzero if `V ≠ 0`
+  (`ContRepresentation.exists_mem_range_integratedOperatorCc_ne_zero`).
 * `ContRepresentation.dense_setOf_exists_isCompact_mem_invariants_restrict`: the vectors fixed by
   some compact open subgroup are dense if `G` is locally profinite.
 
@@ -234,6 +236,17 @@ theorem exists_locallyConstantIntegratedOperator_apply_ne_zero [MeasurableSpace 
     m v (norm_pos_iff.2 hv)
   by_contra! h0
   simp [h0] at h
+
+/-- For a Haar measure on a locally profinite group and `V ≠ 0`, some locally constant function in
+`C_c(G, 𝕜)` acts by a nonzero operator. -/
+theorem exists_mem_range_integratedOperatorCc_ne_zero [MeasurableSpace G] [BorelSpace G]
+    (m : Measure G) [m.IsHaarMeasure] [Nontrivial V] :
+    ∃ f ∈ LinearMap.range (compactlySupported.toCompactlySupportedContinuousMap 𝕜 G 𝕜),
+      integratedOperatorCc π hπ m f ≠ 0 := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  obtain ⟨f, hf⟩ := exists_locallyConstantIntegratedOperator_apply_ne_zero π hπ m hv
+  exact ⟨_, ⟨f, rfl⟩, fun h ↦ hf (by
+    rw [locallyConstantIntegratedOperator_eq_integratedOperatorCc, h, zero_apply])⟩
 
 include hπ in
 /-- **Vectors of finite level are dense**: in a strongly continuous representation of a locally
