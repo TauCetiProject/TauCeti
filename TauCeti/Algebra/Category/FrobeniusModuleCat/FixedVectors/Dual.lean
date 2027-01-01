@@ -21,8 +21,9 @@ This gives the `A`-bilinear **pairing of fixed vectors**
 
 If `M` has a basis of fixed vectors, the dual basis is a basis of fixed vectors of `M^∨`, and the
 pairing is perfect: `(M^∨)^{F = 1} → (M^{F = 1})^∨` is bijective. By Lang's theorem this holds over
-a complete local ring with algebraically closed residue field and a lift of a power of Frobenius,
-for instance for étale `φ`-modules over `W(k)` with `k` algebraically closed. Without a basis of
+a complete local ring with finitely generated maximal ideal and algebraically closed residue field
+of characteristic `p`, with a lift of the `p ^ f`-power Frobenius for some `f ≠ 0`, for instance for
+étale `φ`-modules over `W(k)` with `k` algebraically closed. Without a basis of
 fixed vectors the pairing need not be perfect: for `S = A = ℤ`, `σ = id` and `F` the swap of the
 coordinates of `ℤ²`, both modules of fixed vectors are spanned by the diagonal vectors, which pair
 to `2`.
@@ -38,8 +39,8 @@ to `2`.
 * `TauCeti.FrobeniusModuleCat.fixedVectorsDualPairing_bijective`: the pairing is perfect when `M`
   has a basis of fixed vectors.
 * `TauCeti.FrobeniusModuleCat.fixedVectorsDualPairing_bijective_of_residue_eq_pow`: the pairing is
-  perfect over a complete local ring with algebraically closed residue field and a lift of a power
-  of Frobenius.
+  perfect over a complete local ring with finitely generated maximal ideal and algebraically closed
+  residue field of characteristic `p`, with a lift of the `p ^ f`-power Frobenius, `f ≠ 0`.
 
 ## References
 
@@ -66,7 +67,7 @@ variable {A : Type v} {S : Type u} [CommRing A] [CommRing S] {σ : S →+* S} {c
 /-- The value `f x` of a fixed linear form `f` at a fixed vector `x` is fixed by `σ`. It is
 written `Module.Dual.eval S M x f`, because the carrier of `M.dual` is the module of linear forms
 only by unfolding `FrobeniusModuleCat.dual`. -/
-theorem frobenius_eval_fixedVectorsι (x : (fixedVectors c hc).obj M)
+theorem map_eval_fixedVectorsι (x : (fixedVectors c hc).obj M)
     (y : (fixedVectors c hc).obj M.dual) :
     σ (Module.Dual.eval S M.carrier (M.fixedVectorsι c hc x) (M.dual.fixedVectorsι c hc y)) =
       Module.Dual.eval S M.carrier (M.fixedVectorsι c hc x) (M.dual.fixedVectorsι c hc y) := by
@@ -76,18 +77,6 @@ theorem frobenius_eval_fixedVectorsι (x : (fixedVectors c hc).obj M)
   exact (M.dualFrobenius_apply_frobenius _ _).symm.trans
     (congrArg₂ (fun (f : Module.Dual S M.carrier) m ↦ f m) hy (M.frobenius_fixedVectorsι c hc x))
 
-variable {hc} in
-/-- The value in `A` of a fixed linear form at a fixed vector: `c⁻¹ (f x)`. -/
-private def fixedVectorsDualPairingAux (hfix : ∀ s, σ s = s → s ∈ c.range)
-    (y : (fixedVectors c hc).obj M.dual) (x : (fixedVectors c hc).obj M) : A :=
-  (hfix _ (M.frobenius_eval_fixedVectorsι hc x y)).choose
-
-private theorem map_fixedVectorsDualPairingAux (hfix : ∀ s, σ s = s → s ∈ c.range)
-    (y : (fixedVectors c hc).obj M.dual) (x : (fixedVectors c hc).obj M) :
-    c (M.fixedVectorsDualPairingAux hfix y x) =
-      Module.Dual.eval S M.carrier (M.fixedVectorsι c hc x) (M.dual.fixedVectorsι c hc y) :=
-  (hfix _ (M.frobenius_eval_fixedVectorsι hc x y)).choose_spec
-
 variable (hinj : Injective c) (hfix : ∀ s, σ s = s → s ∈ c.range)
 
 /-- The **pairing of fixed vectors** `(M^∨)^{F = 1} → (M^{F = 1})^∨`: a fixed linear form `f` on
@@ -95,25 +84,22 @@ variable (hinj : Injective c) (hfix : ∀ s, σ s = s → s ∈ c.range)
 image the fixed ring `S^{σ = 1}`. -/
 def fixedVectorsDualPairing :
     (fixedVectors c hc).obj M.dual →ₗ[A] Module.Dual A ((fixedVectors c hc).obj M) :=
-  -- The four linearity conditions hold after applying the injective map `c`. The carrier of
-  -- `M.dual` is the module of linear forms by definition, so they are closed with `exact`.
-  LinearMap.mk₂' A A (M.fixedVectorsDualPairingAux hfix)
-    (fun y y' x ↦ hinj <| by
-      rw [map_add, map_fixedVectorsDualPairingAux, map_fixedVectorsDualPairingAux,
-        map_fixedVectorsDualPairingAux, map_add]
-      exact map_add _ _ _)
-    (fun a y x ↦ hinj <| by
-      rw [smul_eq_mul, map_mul, map_fixedVectorsDualPairingAux, map_fixedVectorsDualPairingAux,
-        map_smulₛₗ]
-      exact map_smul _ _ _)
-    (fun y x x' ↦ hinj <| by
-      rw [map_add, map_fixedVectorsDualPairingAux, map_fixedVectorsDualPairingAux,
-        map_fixedVectorsDualPairingAux, map_add, map_add]
-      rfl)
-    (fun a y x ↦ hinj <| by
-      rw [smul_eq_mul, map_mul, map_fixedVectorsDualPairingAux, map_fixedVectorsDualPairingAux,
-        map_smulₛₗ, map_smul]
-      rfl)
+  -- This is the restriction of the evaluation pairing `M^∨ × M → S` to fixed vectors, over `A`
+  -- acting through `c`, with values in the image of `c`. The carrier of `M.dual` is the module of
+  -- linear forms only by unfolding `FrobeniusModuleCat.dual`, so the evaluation pairing is the
+  -- identity of `Module.Dual S M.carrier`.
+  let := c.toAlgebra
+  let : Module A M.carrier := Module.compHom _ c
+  have : IsScalarTower A S M.carrier := .of_compHom ..
+  let : Module A M.dual.carrier := Module.compHom _ c
+  have : IsScalarTower A S M.dual.carrier := .of_compHom ..
+  LinearMap.restrictScalarsRange₂
+    ((M.dual.fixedVectorsι c hc).toLinearMapOfCompHom fun _ _ ↦ rfl)
+    ((M.fixedVectorsι c hc).toLinearMapOfCompHom fun _ _ ↦ rfl) (Algebra.linearMap A S) hinj
+    (LinearMap.id : M.dual.carrier →ₗ[S] Module.Dual S M.carrier)
+    fun y x ↦ hfix _ <| by
+      rw [LinearMap.coe_toLinearMapOfCompHom, LinearMap.coe_toLinearMapOfCompHom]
+      exact M.map_eval_fixedVectorsι hc x y
 
 /-- The pairing of fixed vectors is the pairing of `M^∨` with `M`: `c ⟨f, x⟩ = f x`. -/
 @[simp]
@@ -121,11 +107,23 @@ theorem map_fixedVectorsDualPairing_apply (y : (fixedVectors c hc).obj M.dual)
     (x : (fixedVectors c hc).obj M) :
     c (M.fixedVectorsDualPairing hc hinj hfix y x) =
       Module.Dual.eval S M.carrier (M.fixedVectorsι c hc x) (M.dual.fixedVectorsι c hc y) :=
-  M.map_fixedVectorsDualPairingAux hc hfix y x
+  -- With the module structures of `fixedVectorsDualPairing`, `c` is `Algebra.linearMap A S`, the
+  -- maps `toLinearMapOfCompHom` are the inclusions of fixed vectors, and `Module.Dual.eval` is
+  -- evaluation, so this is `LinearMap.restrictScalarsRange₂_apply`.
+  let := c.toAlgebra
+  let : Module A M.carrier := Module.compHom _ c
+  have : IsScalarTower A S M.carrier := .of_compHom ..
+  let : Module A M.dual.carrier := Module.compHom _ c
+  have : IsScalarTower A S M.dual.carrier := .of_compHom ..
+  (LinearMap.restrictScalarsRange₂_apply
+    ((M.dual.fixedVectorsι c hc).toLinearMapOfCompHom fun _ _ ↦ rfl)
+    ((M.fixedVectorsι c hc).toLinearMapOfCompHom fun _ _ ↦ rfl) (Algebra.linearMap A S) hinj
+    (LinearMap.id : M.dual.carrier →ₗ[S] Module.Dual S M.carrier) _ y x).trans <| by
+    rw [LinearMap.coe_toLinearMapOfCompHom, LinearMap.coe_toLinearMapOfCompHom]
+    rfl
 
 /-- **Duality of fixed vectors.** If `M` has a basis of fixed vectors, the pairing of fixed vectors
-is perfect: `(M^∨)^{F = 1} → (M^{F = 1})^∨` is bijective. The dual basis of the basis of fixed
-vectors is a basis of fixed vectors of `M^∨`, and it is carried to the dual basis. -/
+is perfect: `(M^∨)^{F = 1} → (M^{F = 1})^∨` is bijective. -/
 theorem fixedVectorsDualPairing_bijective {ι : Type*} (b : Basis ι S M.carrier)
     (hb : ∀ i, M.frobenius (b i) = b i) : Bijective (M.fixedVectorsDualPairing hc hinj hfix) := by
   rcases subsingleton_or_nontrivial S with hS | hS
@@ -136,6 +134,8 @@ theorem fixedVectorsDualPairing_bijective {ι : Type*} (b : Basis ι S M.carrier
     exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
   have : Finite ι := Module.Finite.finite_basis b
   classical
+  -- The dual basis of the basis of fixed vectors is a basis of fixed vectors of `M^∨`, and the
+  -- pairing carries it to the dual basis.
   obtain ⟨t, ht⟩ := exists_basis_fixedVectors hc b hinj hfix hb
   obtain ⟨t', ht'⟩ := exists_basis_fixedVectors (M := M.dual) hc
     (b.dualBasis : Basis ι S M.dual.carrier) hinj hfix fun i ↦ by

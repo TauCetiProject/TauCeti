@@ -34,6 +34,7 @@ of `A`, the étale Frobenius module `B ⊗_A M^∨` of the dual is the dual of t
 ## Main definitions
 
 * `TauCeti.Prismatic.FCrystal.OverPrism.dual`: the dual of an F-crystal.
+* `TauCeti.Prismatic.FCrystal.OverPrism.dualMap`: the transpose `α^∨ : N^∨ → M^∨` of a morphism.
 * `TauCeti.Prismatic.FCrystal.OverPrism.etaleModuleDualIso`: the isomorphism between the étale
   Frobenius module of `M^∨` and the dual of that of `M`.
 
@@ -44,6 +45,8 @@ of `A`, the étale Frobenius module `B ⊗_A M^∨` of the dual is the dual of t
 * `TauCeti.Prismatic.FCrystal.OverPrism.extendScalarsDualIso_hom_dual_frobenius_frobenius` and
   `TauCeti.Prismatic.FCrystal.OverPrism.eq_dual_frobenius_iff`: `⟨F^∨ f, F m⟩ = φ (f m)`, and this
   characterizes the Frobenius of `M^∨`.
+* `TauCeti.Prismatic.FCrystal.OverPrism.dualMap_id` and
+  `TauCeti.Prismatic.FCrystal.OverPrism.dualMap_comp`: the transpose is contravariantly functorial.
 
 ## References
 
@@ -82,6 +85,7 @@ transpose of the linearized Frobenius of `M`. -/
 @[simp] theorem dual_carrier : M.dual.carrier = ModuleCat.of A (Module.Dual A M.carrier) := (rfl)
 
 /-- The linearized Frobenius of the dual is the inverse transpose of that of `M`. -/
+@[simp]
 theorem extendScalarsDualIso_hom_dual_linearization_hom
     (x : (ModuleCat.extendScalars ((algebraMap A L).comp φ)).obj
       (ModuleCat.of A (Module.Dual A M.carrier)))
@@ -93,6 +97,9 @@ theorem extendScalarsDualIso_hom_dual_linearization_hom
       M.linearization.toLinearEquiv.dualMap.symm.toModuleIso ≪≫
         (ModuleCat.extendScalarsDualIso _ M.carrier).symm :=
     of_linearization _ _
+  -- The carrier of `M.dual` is the module of linear forms only by unfolding `dual`, so `x` does
+  -- not have the type of the source of `hl` syntactically, and `rw [hl]` cannot find
+  -- `M.dual.linearization` in the goal. The motive is given explicitly instead.
   refine (congrArg (fun e : (ModuleCat.extendScalars ((algebraMap A L).comp φ)).obj
       (ModuleCat.of A (Module.Dual A M.carrier)) ≅ (ModuleCat.extendScalars (algebraMap A L)).obj
         (ModuleCat.of A (Module.Dual A M.carrier)) ↦
@@ -125,6 +132,41 @@ theorem eq_dual_frobenius_iff {f : Module.Dual A M.carrier}
   refine (ModuleCat.extendScalarsDualIso (algebraMap A L) M.carrier).toLinearEquiv.injective
     (LinearMap.ext_on_range M.span_range_frobenius fun m ↦ ?_)
   exact (h m).trans (M.extendScalarsDualIso_hom_dual_frobenius_frobenius f m).symm
+
+section DualMap
+
+variable {M} {N P : OverPrism φ L}
+
+/-- The **transpose** `α^∨ : N^∨ → M^∨`, `f ↦ f ∘ α`, of a morphism of F-crystals `α : M ⟶ N`. It
+commutes with the Frobenii because `⟨F^∨ f, F (α m)⟩ = φ (f (α m))`. -/
+def dualMap (α : M ⟶ N) : N.dual ⟶ M.dual :=
+  homMkOfFrobenius (ModuleCat.ofHom α.hom.hom.hom.dualMap) fun f ↦ by
+    refine (M.eq_dual_frobenius_iff).2 fun m ↦ ?_
+    -- `⟨(L ⊗ α^∨) (F^∨ f), F m⟩ = ⟨F^∨ f, (L ⊗ α) (F m)⟩ = ⟨F^∨ f, F (α m)⟩ = φ (f (α m))`.
+    refine (ModuleCat.extendScalarsDualIso_hom_map_dualMap _ α.hom.hom _ _).trans ?_
+    rw [map_frobenius]
+    exact N.extendScalarsDualIso_hom_dual_frobenius_frobenius f _
+
+/-- The underlying module map of the transpose is the transpose of linear maps. -/
+@[simp]
+theorem dualMap_hom_hom (α : M ⟶ N) :
+    (dualMap α).hom.hom = ModuleCat.ofHom α.hom.hom.hom.dualMap :=
+  homMkOfFrobenius_hom_hom _ _
+
+variable (M) in
+/-- The transpose of the identity is the identity. -/
+@[simp]
+theorem dualMap_id : dualMap (𝟙 M) = 𝟙 M.dual :=
+  hom_ext <| by rw [dualMap_hom_hom]; rfl
+
+/-- The transpose reverses composition. -/
+@[simp]
+theorem dualMap_comp (α : M ⟶ N) (β : N ⟶ P) : dualMap (α ≫ β) = dualMap β ≫ dualMap α :=
+  hom_ext <| by
+    simp only [ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom, dualMap_hom_hom]
+    rfl
+
+end DualMap
 
 end Dual
 
