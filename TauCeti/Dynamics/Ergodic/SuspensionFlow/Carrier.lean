@@ -136,7 +136,7 @@ theorem ae_mem_suspensionCarrier_of_conservative (hc : Conservative T μ)
   filter_upwards [ae_all_iff.2 fun n : ℤ ↦
       (hc.toQuasiMeasurePreserving.toEquiv_zpow hT' n).ae hpos,
     hc.ae_tendsto_birkhoffSum_atTop hr.aemeasurable hpos,
-    hT'.ae ((hc.symm hT').ae_tendsto_birkhoffSum_atTop hr.aemeasurable hpos)] with x h₁ h₂ h₃
+    hT'.ae (hc.symm.ae_tendsto_birkhoffSum_atTop hr.aemeasurable hpos)] with x h₁ h₂ h₃
   refine mem_suspensionCarrier_iff.2 ⟨h₁, ?_, ?_⟩
   · rw [← Nat.map_cast_int_atTop, tendsto_map'_iff]
     simpa [comp_def] using h₂
