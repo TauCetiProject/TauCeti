@@ -526,65 +526,69 @@ theorem betaStep_ne_opposite : H.betaStep σ c ≠ c.opposite := fun h => by
   have hp : H.betaEnd σ c.point c.left = c.point := congrArg Corner.point h
   simpa [betaStep, opposite, hp] using congrArg Corner.left h
 
+/-- If a permutation `T` is undone by itself across `f`, so are its powers. -/
+private theorem pow_apply_apply_pow_apply {α : Type*} {T : Equiv.Perm α}
+    {f : α → α} (h : ∀ a, T (f (T a)) = f a) (m : ℕ) (a : α) : (T ^ m) (f ((T ^ m) a)) = f a := by
+  have hs : Function.Semiconj f T T.symm := fun a => by rw [← h a, Equiv.symm_apply_apply]
+  rw [Equiv.Perm.coe_pow, (hs.iterate_right m) a]
+  exact Function.LeftInverse.iterate T.apply_symm_apply m (f a)
+
 /-- Steps along the `α`-curve, turning back across the `β`-curve. -/
 @[simp]
 theorem alphaStep_pow_crossBeta_alphaStep_pow (i : ℕ) :
-    (H.alphaStep ^ i) ((H.alphaStep ^ i) c).crossBeta = c.crossBeta := by
-  induction i with
-  | zero => simp
-  | succ i ih =>
-    nth_rw 1 [pow_succ]
-    rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, alphaStep_crossBeta_alphaStep, ih]
+    (H.alphaStep ^ i) ((H.alphaStep ^ i) c).crossBeta = c.crossBeta :=
+  pow_apply_apply_pow_apply (fun d => H.alphaStep_crossBeta_alphaStep d) i c
+
+/-- Steps along the `β`-curve, turning back across the `α`-curve. -/
+@[simp]
+theorem betaStep_pow_crossAlpha_betaStep_pow (j : ℕ) :
+    (H.betaStep σ ^ j) ((H.betaStep σ ^ j) c).crossAlpha = c.crossAlpha :=
+  pow_apply_apply_pow_apply (fun d => H.betaStep_crossAlpha_betaStep σ d) j c
 
 /-- Steps along the `α`-curve from the opposite of their end lead back. -/
 @[simp]
 theorem alphaStep_pow_opposite_alphaStep_pow (i : ℕ) :
-    (H.alphaStep ^ i) ((H.alphaStep ^ i) c).opposite = c.opposite := by
-  induction i with
-  | zero => simp
-  | succ i ih =>
-    nth_rw 1 [pow_succ]
-    rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, alphaStep_opposite_alphaStep, ih]
+    (H.alphaStep ^ i) ((H.alphaStep ^ i) c).opposite = c.opposite :=
+  pow_apply_apply_pow_apply (fun d => H.alphaStep_opposite_alphaStep d) i c
 
 /-- Steps along the `β`-curve from the opposite of their end lead back. -/
 @[simp]
 theorem betaStep_pow_opposite_betaStep_pow (j : ℕ) :
-    (H.betaStep σ ^ j) ((H.betaStep σ ^ j) c).opposite = c.opposite := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    nth_rw 1 [pow_succ]
-    rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, betaStep_opposite_betaStep, ih]
+    (H.betaStep σ ^ j) ((H.betaStep σ ^ j) c).opposite = c.opposite :=
+  pow_apply_apply_pow_apply (fun d => H.betaStep_opposite_betaStep σ d) j c
+
+/-- Steps along the `α`-curve commute with crossing it. -/
+@[simp]
+theorem alphaStep_pow_crossAlpha (i : ℕ) :
+    (H.alphaStep ^ i) c.crossAlpha = ((H.alphaStep ^ i) c).crossAlpha := by
+  rw [Equiv.Perm.coe_pow]
+  exact (Function.Commute.iterate_left (fun d => H.alphaStep_crossAlpha d) i) c
 
 /-- Steps along the `β`-curve commute with crossing it. -/
 @[simp]
 theorem betaStep_pow_crossBeta (j : ℕ) :
     (H.betaStep σ ^ j) c.crossBeta = ((H.betaStep σ ^ j) c).crossBeta := by
-  induction j with
-  | zero => simp
-  | succ j ih => rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, ih, betaStep_crossBeta]
+  rw [Equiv.Perm.coe_pow]
+  exact (Function.Commute.iterate_left (fun d => H.betaStep_crossBeta σ d) j) c
 
 /-- Steps along the `α`-curve never end in the opposite quadrant: they keep the side of the
 `α`-curve. -/
 theorem alphaStep_pow_ne_opposite (i : ℕ) : (H.alphaStep ^ i) c ≠ c.opposite := by
   have h : ((H.alphaStep ^ i) c).left = c.left := by
-    induction i with
-    | zero => rfl
-    | succ i ih => rw [pow_succ', Equiv.Perm.mul_apply, left_alphaStep, ih]
+    rw [Equiv.Perm.coe_pow]
+    exact congrFun (Function.iterate_invariant (funext fun d => H.left_alphaStep d) i) c
   intro e
   simp [e] at h
 
 /-- Steps along the `β`-curve never end in the opposite quadrant: they keep the side of the
 `β`-curve. -/
 theorem betaStep_pow_ne_opposite (j : ℕ) : (H.betaStep σ ^ j) c ≠ c.opposite := by
-  have h : (((H.betaStep σ ^ j) c).after ^^ σ ((H.betaStep σ ^ j) c).point) =
-      (c.after ^^ σ c.point) := by
-    induction j with
-    | zero => rfl
-    | succ j ih =>
-      rw [pow_succ', Equiv.Perm.mul_apply, after_betaStep, ← ih]
-      cases ((H.betaStep σ ^ j) c).after <;> cases σ ((H.betaStep σ ^ j) c).point <;>
-        cases σ (H.betaStep σ ((H.betaStep σ ^ j) c)).point <;> rfl
+  have hstep : (fun d : Corner Point => d.after ^^ σ d.point) ∘ H.betaStep σ =
+      fun d => d.after ^^ σ d.point := funext fun d => by
+    simp only [Function.comp_apply, after_betaStep]
+    cases d.after <;> cases σ d.point <;> cases σ (H.betaStep σ d).point <;> rfl
+  have h := congrFun (Function.iterate_invariant hstep j) c
+  rw [← Equiv.Perm.coe_pow] at h
   intro e
   simp [e] at h
 
@@ -656,46 +660,33 @@ theorem IsCrossingSign.sub_crossBeta_betaStep (hσ : H.IsCrossingSign σ) (D : R
   split_ifs <;> ring
 
 /-- A domain whose multiplicity does not change across the `β`-curves at the points of a generator
-has no `β`-boundary, if its boundary has no corners: each `β`-curve contains a point of the
-generator, and the change of the multiplicity across it is constant along it. -/
+has no `β`-boundary, if its boundary has no corners: the `β`-boundary is then constant along each
+`β`-curve, and each `β`-curve contains a point of the generator. -/
 theorem betaBoundary_eq_zero_of_forall {x : H.Generator} {D : Region → ℤ}
-    (hσ : H.IsCrossingSign σ) (hD : H.alphaArcBoundary (H.alphaBoundary D) = 0)
+    (hD : H.alphaArcBoundary (H.alphaBoundary D) = 0)
     (h : ∀ i, ∃ d : Corner Point,
       d.point = H.point x i ∧ D (H.regionAt d) = D (H.regionAt d.crossBeta)) :
     H.betaBoundary D = 0 := by
-  let := H.pointFintype
-  have hall (d : Corner Point) : D (H.regionAt d) = D (H.regionAt d.crossBeta) := by
-    obtain ⟨e, he, he'⟩ := h (x.1.symm (H.beta d.point))
-    obtain ⟨m, hm⟩ := H.exists_point_betaStep_pow_eq σ e (p := d.point) (by rw [he]; simp)
-    have hstep : D (H.regionAt ((H.betaStep σ ^ m) e)) =
-        D (H.regionAt ((H.betaStep σ ^ m) e).crossBeta) := by
-      clear hm
-      induction m with
-      | zero => simpa using he'
-      | succ m ih =>
-        have := hσ.sub_crossBeta_betaStep D ((H.betaStep σ ^ m) e)
-        rw [hD, Pi.zero_apply, mul_zero, sub_zero, ih, sub_self] at this
-        rw [pow_succ', Equiv.Perm.mul_apply]
-        exact sub_eq_zero.mp this
-    have hcorner := H.alphaArcBoundary_alphaBoundary_eq_corner D ((H.betaStep σ ^ m) e)
-    rw [hD, Pi.zero_apply, zero_eq_mul, or_iff_right (by split_ifs <;> norm_num)] at hcorner
-    rcases eq_or_eq_of_point_eq hm.symm with hd | hd | hd | hd <;> rw [hd]
-    · exact hstep
-    · rw [crossBeta_crossAlpha]
-      omega
-    · rw [crossBeta_crossBeta, hstep]
-    · rw [crossBeta_opposite]
-      omega
+  obtain ⟨σ, hσ⟩ := H.exists_isCrossingSign
+  have hβ := H.boundary_boundary_eq_zero D
+  rw [hD, zero_add, betaArcBoundary_eq_zero_iff] at hβ
+  obtain ⟨b, hb⟩ := hβ
+  -- The two quadrants across the `β`-curve at a corner lie on the two sides of one `β`-arc.
+  have h₀ (i : Fin n) : b (H.beta (H.point x i)) = 0 := by
+    obtain ⟨d, hd, hd'⟩ := h i
+    rw [hσ.regionAt_eq, hσ.regionAt_eq, after_crossBeta, point_crossBeta, left_crossBeta,
+      Bool.not_xor] at hd'
+    set q := bif d.left == σ d.point then d.point else H.betaNext.symm d.point
+    have hq : H.beta q = H.beta d.point := by
+      simp only [q]
+      cases d.left == σ d.point <;> simp [beta_betaNext_symm]
+    rw [← hd, ← hq, ← hb, betaBoundary_apply, sub_eq_zero]
+    generalize (d.after ^^ σ d.point) = a at hd'
+    cases a <;> simp only [Bool.cond_true, Bool.cond_false, Bool.not_true, Bool.not_false] at hd'
+    exacts [hd'.symm, hd']
   ext p
-  rw [betaBoundary_apply, Pi.zero_apply, sub_eq_zero]
-  have h₁ := hall ⟨p, true, true⟩
-  have h₂ := hall ⟨p, true, false⟩
-  have hβ (l : Bool) : crossBeta ⟨p, true, l⟩ = ⟨p, false, l⟩ := by ext <;> simp
-  rw [hβ, regionAt_mk_true_true, regionAt_mk_false_true] at h₁
-  rw [hβ, regionAt_mk_true_false, regionAt_mk_false_false] at h₂
-  rcases isCrossingCompatible_iff.mp (H.crossingCompatible p) with ⟨h₃, -, h₄, -⟩ | ⟨-, h₃, -, h₄⟩
-  · rw [← h₃, ← h₄, h₁]
-  · rw [← h₃, ← h₄, h₂]
+  rw [hb, Pi.zero_apply]
+  simpa using h₀ (x.1.symm (H.beta p))
 
 /-- The side of an arc along which the boundary walk leaves a corner. -/
 private def nextSide (H : HeegaardRegionSystem n Point Region Basepoint) (σ : Point → Bool)

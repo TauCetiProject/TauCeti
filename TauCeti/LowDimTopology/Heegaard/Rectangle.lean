@@ -185,6 +185,11 @@ theorem alpha_point_gridCorner (i j : ℕ) :
   | zero => rfl
   | succ i ih => rw [gridCorner_succ_left, alpha_point_alphaStep, ih]
 
+/-- The first row of a grid stays on the `α`-curve of its first corner. -/
+theorem alpha_point_gridCorner_zero (i : ℕ) :
+    H.alpha (H.gridCorner σ c i 0).point = H.alpha c.point := by
+  rw [alpha_point_gridCorner, gridCorner_zero_zero]
+
 @[simp]
 theorem beta_point_gridCorner_zero (j : ℕ) :
     H.beta (H.gridCorner σ c 0 j).point = H.beta c.point := by
@@ -323,12 +328,8 @@ theorem regionAt_opposite_gridCorner_succ (hσ : H.IsCrossingSign σ) (h : H.IsQ
   rw [gridCorner_succ_left, regionAt_opposite_alphaStep,
     h.regionAt_crossAlpha_gridCorner_succ hσ hi.le hj]
 
-end IsQuadGrid
-
-namespace IsSquareGrid
-
-/-- Equal corners of a grid of squares can be moved back along the `β`-curves. -/
-theorem gridCorner_eq_of_add_right (hσ : H.IsCrossingSign σ) (h : H.IsSquareGrid σ c k l)
+/-- Equal corners of a grid of squares and bigons can be moved back along the `β`-curves. -/
+theorem gridCorner_eq_of_add_right (hσ : H.IsCrossingSign σ) (h : H.IsQuadGrid σ c k l)
     {i i' j j' t : ℕ} (hi : i ≤ k) (hi' : i' ≤ k) (hj : j + t ≤ l) (hj' : j' + t ≤ l)
     (e : H.gridCorner σ c i (j + t) = H.gridCorner σ c i' (j' + t)) :
     H.gridCorner σ c i j = H.gridCorner σ c i' j' := by
@@ -336,8 +337,11 @@ theorem gridCorner_eq_of_add_right (hσ : H.IsCrossingSign σ) (h : H.IsSquareGr
   | zero => exact e
   | succ t ih =>
     refine ih (by omega) (by omega) ((H.betaStep σ).injective ?_)
-    rwa [← h.isQuadGrid.gridCorner_succ_right hσ hi (by omega),
-      ← h.isQuadGrid.gridCorner_succ_right hσ hi' (by omega)]
+    rwa [← h.gridCorner_succ_right hσ hi (by omega), ← h.gridCorner_succ_right hσ hi' (by omega)]
+
+end IsQuadGrid
+
+namespace IsSquareGrid
 
 /-- The case of `TauCeti.HeegaardRegionSystem.IsSquareGrid.gridCorner_ne_opposite` where the two
 corners are in the same column or in adjacent ones. -/
@@ -413,7 +417,7 @@ theorem eq_of_point_eq (hσ : H.IsCrossingSign σ) (h : H.IsSquareGrid σ c k l)
     rw [gridCorner_add_left, ← add_zero i, gridCorner_add_left, add_zero] at e
     exact (H.alphaStep ^ i).injective e
   -- Move back along the `β`-curves to the first row.
-  have back (t : ℕ) {b b' : ℕ} := h.gridCorner_eq_of_add_right hσ (i := 0) (i' := a)
+  have back (t : ℕ) {b b' : ℕ} := h.isQuadGrid.gridCorner_eq_of_add_right hσ (i := 0) (i' := a)
     (j := b) (j' := b') (t := t) k.zero_le (by omega)
   rcases le_total j j' with hjj | hjj
   · obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le' hjj
@@ -955,25 +959,35 @@ theorem gridDomain_le (hσ : H.IsCrossingSign σ) (h : H.IsEmptyRectangle σ x y
   · push Not at hr
     exact (gridDomain_eq_zero hr).trans_le (hD0 r)
 
+/-- The generators joined by a rectangle differ exactly on the `α`-curves of its first and last
+corners. -/
+theorem point_ne_iff (h : H.IsEmptyRectangle σ x y c k l) (i : Fin n) :
+    H.point x i ≠ H.point y i ↔ i = H.alpha c.point ∨ i = H.alpha (H.gridCorner σ c k l).point := by
+  obtain ⟨a, b, -, hxa, hxb, hya, hyb, hxy⟩ := h.exists_corners
+  obtain rfl : H.alpha c.point = a := by rw [← hxa]; simp
+  obtain rfl : H.alpha (H.gridCorner σ c k l).point = b := by rw [← hxb]; simp
+  have hk := h.width_pos
+  refine ⟨fun hi => ?_, ?_⟩
+  · by_contra! hi'
+    exact hi (hxy i hi'.1 hi'.2)
+  · rintro (rfl | rfl) e
+    · rw [hxa, hya, ← H.gridCorner_zero_zero σ c] at e
+      have := h.eq_of_point_eq 0 k.zero_le 0 l.zero_le k le_rfl 0 l.zero_le e
+      omega
+    · rw [hxb, hyb] at e
+      have := h.eq_of_point_eq k le_rfl l le_rfl 0 k.zero_le l le_rfl e
+      omega
+
 /-- The generators joined by a rectangle differ on exactly two `α`-curves. -/
 theorem hammingDist_eq_two [DecidableEq Point] (h : H.IsEmptyRectangle σ x y c k l) :
     hammingDist (H.point x) (H.point y) = 2 := by
-  obtain ⟨a, b, hab, hxa, hxb, hya, hyb, hxy⟩ := h.exists_corners
-  have hk := h.width_pos
-  have ha : H.point x a ≠ H.point y a := fun e => by
-    rw [hxa, hya, ← H.gridCorner_zero_zero σ c] at e
-    have := h.eq_of_point_eq 0 k.zero_le 0 l.zero_le k le_rfl 0 l.zero_le e
-    omega
-  have hb : H.point x b ≠ H.point y b := fun e => by
-    rw [hxb, hyb] at e
-    have := h.eq_of_point_eq k le_rfl l le_rfl 0 k.zero_le l le_rfl e
-    omega
-  rw [hammingDist, show ({i | H.point x i ≠ H.point y i} : Finset (Fin n)) = {a, b} by
+  obtain ⟨a, b, hab, hxa, hxb, -⟩ := h.exists_corners
+  obtain rfl : H.alpha c.point = a := by rw [← hxa]; simp
+  obtain rfl : H.alpha (H.gridCorner σ c k l).point = b := by rw [← hxb]; simp
+  rw [hammingDist, show ({i | H.point x i ≠ H.point y i} : Finset (Fin n)) =
+      {H.alpha c.point, H.alpha (H.gridCorner σ c k l).point} by
     ext i
-    simp only [mem_filter_univ, mem_insert, mem_singleton]
-    refine ⟨fun hi => ?_, by rintro (rfl | rfl) <;> assumption⟩
-    by_contra! hi'
-    exact hi (hxy i hi'.1 hi'.2), card_pair hab]
+    simp only [mem_filter_univ, mem_insert, mem_singleton, h.point_ne_iff], card_pair hab]
 
 /-- The domain of a rectangle from `x` to `y` is a domain from `x` to `y`. -/
 theorem isDomainBetween (hσ : H.IsCrossingSign σ) (h : H.IsEmptyRectangle σ x y c k l) :

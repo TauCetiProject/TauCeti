@@ -11,16 +11,20 @@ public import TauCeti.LowDimTopology.Heegaard.HatDifferential
 public import TauCeti.LowDimTopology.Heegaard.RegionBoundary
 public import TauCeti.LowDimTopology.Heegaard.Nice.SweptDomain
 import TauCeti.LowDimTopology.Heegaard.Swap.Differential
-import Mathlib.Tactic.Linarith
 
 /-!
 # The two decompositions of a composite domain in a nice Heegaard diagram
 
 In a nice Heegaard diagram let `A` be a domain counted by the hat differential from `x` to `y`, and
 `B` one counted from `y` to `z`. By additivity of the Maslov index, `A + B` is a domain of index two
-from `x` to `z`, and any intermediate domain which starts at `x` cuts it into two counted domains
-(`TauCeti.HeegaardRegionSystem.IsNice.mem_hatDomains_of_le`). When `A` and `B` move the point of `y`
-on the same `α`-curve, `A + B` has exactly two such decompositions
+from `x` to `z` which avoids the basepoints. Any nonnegative domain below it which goes from `x` to
+some generator, other than zero and `A + B` itself, cuts it into two counted domains
+(`TauCeti.HeegaardRegionSystem.IsNice.mem_hatDomains_of_le`).
+
+Suppose moreover that the regions without basepoints have connected boundary
+(`TauCeti.HeegaardRegionSystem.IsConnectedCrossingSign`), and that every component of the
+complement of the `α`-curves, and of that of the `β`-curves, contains a basepoint. When `A` and `B`
+move the point of `y` on the same `α`-curve, `A + B` then has exactly two such decompositions
 (`TauCeti.HeegaardRegionSystem.IsNice.exists_setOf_eq_pair`). This is the combinatorial counterpart
 of the two ends of a one-dimensional moduli space of holomorphic disks.
 
@@ -33,17 +37,23 @@ in the diagram with the two families of curves exchanged.
   it leaves the two domains cuts `A + B` in a second way. The regions along it form a grid of
   squares and bigons (`TauCeti.LowDimTopology.Heegaard.Nice.QuadGrid`), so the new piece is a
   counted domain again. The two sides cannot have equal length: `A + B` would then be a union of
-  components of the complement of the `α`-curves, and would contain a basepoint.
+  components of the complement of the `α`-curves, and would contain a basepoint, by the hypothesis
+  on these components.
 * **Uniqueness.** Each first factor of `A + B` covers one of two opposite quadrants at the end of
   the shorter side, and the multiplicities of `A + B` near this point determine the lengths of the
   sides of the factor.
 
 ## Main results
 
-* `TauCeti.HeegaardRegionSystem.IsNice.mem_hatDomains_of_le`: a nonnegative domain below a domain of
-  index two cuts it into two counted domains.
+* `TauCeti.HeegaardRegionSystem.IsNice.mem_hatDomains_of_le`: a nonnegative domain from `x` below a
+  domain of index two from `x` which avoids the basepoints, other than zero and the whole domain,
+  cuts it into two counted domains.
+* `TauCeti.HeegaardRegionSystem.IsNice.mem_hatDomains_of_le_add`: the same for the sum of two
+  successive counted domains.
 * `TauCeti.HeegaardRegionSystem.IsNice.exists_setOf_eq_pair`: the sum of two successive counted
-  domains which share a moved curve has exactly two decompositions.
+  domains which share a moved curve has exactly two decompositions, when the regions without
+  basepoints have connected boundary and every component of the complement of the `α`-curves, and
+  of that of the `β`-curves, contains a basepoint.
 
 ## References
 
@@ -95,8 +105,20 @@ theorem IsNice.mem_hatDomains_of_le (hN : H.IsNice χ) (hD : H.IsDomainBetween x
   rw [ha] at h₁
   rw [hb] at h₂
   norm_cast at hadd h₁ h₂
-  exact ⟨mem_hatDomains_iff.mpr ⟨hE, hEz, hE0, by rw [ha]; norm_cast; omega⟩,
-    mem_hatDomains_iff.mpr ⟨hF, hFz, hF0, by rw [hb]; norm_cast; omega⟩⟩
+  exact ⟨HeegaardRegionSystem.mem_hatDomains_iff.mpr ⟨hE, hEz, hE0, by rw [ha]; norm_cast; omega⟩,
+    HeegaardRegionSystem.mem_hatDomains_iff.mpr ⟨hF, hFz, hF0, by rw [hb]; norm_cast; omega⟩⟩
+
+/-- In a nice diagram, the sum of a domain counted from `x` to `y` and one counted from `y` to `z`
+is cut by any nonnegative domain below it which goes from `x` to some generator `w`, other than
+zero and the sum itself, into two counted domains. -/
+theorem IsNice.mem_hatDomains_of_le_add (hN : H.IsNice χ) {A B : Region → ℤ}
+    (hA : A ∈ H.hatDomains χ x y) (hB : B ∈ H.hatDomains χ y z) {w : H.Generator}
+    (hE : H.IsDomainBetween x w E) (hE0 : 0 ≤ E) (hle : E ≤ A + B) (hne : E ≠ 0)
+    (hne' : E ≠ A + B) : E ∈ H.hatDomains χ x w ∧ A + B - E ∈ H.hatDomains χ w z := by
+  obtain ⟨hA', hAz, -, hAμ⟩ := HeegaardRegionSystem.mem_hatDomains_iff.mp hA
+  obtain ⟨hB', hBz, -, hBμ⟩ := HeegaardRegionSystem.mem_hatDomains_iff.mp hB
+  exact hN.mem_hatDomains_of_le (hA'.add hB') (fun b => by simp [hAz b, hBz b])
+    (by rw [hA'.maslovIndex_add χ hB', hAμ, hBμ]; norm_num) hE hE0 hle hne hne'
 
 variable (H χ) in
 /-- The domain `E` is the first factor of `D` in a decomposition of `D` into two domains counted
@@ -125,16 +147,12 @@ private theorem IsFactor.le (h : H.IsFactor χ c x z D E) : E ≤ D :=
 private theorem exists_setOf_eq_pair_of_sub {G : Type*} [AddCommGroup G] {P Q : G → Prop}
     {a b e : G} (he : e ≠ b) (h : {g | Q g} = {b, e}) (hPQ : ∀ g, Q (a + b - g) ↔ P g) :
     ∃ e, e ≠ a ∧ {g | P g} = {a, e} := by
-  refine ⟨a + b - e, fun h' => he (add_left_cancel (sub_eq_iff_eq_add.mp h')).symm,
-    Set.ext fun g => ?_⟩
-  have h' := Set.ext_iff.mp h (a + b - g)
-  rw [Set.mem_ofPred_eq, hPQ] at h'
-  rw [Set.mem_ofPred_eq, h']
-  refine or_congr ?_ ?_
-  · rw [sub_eq_iff_eq_add, add_comm a b]
-    exact ⟨fun h => (add_left_cancel h).symm, fun h => by rw [h]⟩
-  · rw [Set.mem_singleton_iff, Set.mem_singleton_iff, sub_eq_iff_eq_add, eq_sub_iff_add_eq',
-      eq_comm]
+  -- The factors in one direction are the image of those in the other one under `g ↦ a + b - g`.
+  have hs : {g | P g} = (fun g => a + b - g) '' {g | Q g} := by
+    rw [Set.image_eq_preimage_of_inverse (fun g => sub_sub_cancel _ g) fun g => sub_sub_cancel _ g]
+    exact Set.ext fun g => (hPQ g).symm
+  refine ⟨a + b - e, fun h' => he (add_left_cancel (sub_eq_iff_eq_add.mp h')).symm, ?_⟩
+  rw [hs, h, Set.image_pair, add_sub_cancel_right]
 
 /-- The corners of a domain which has a factor. -/
 private theorem IsFactor.alphaArcBoundary_alphaBoundary (h : H.IsFactor χ c x z D E) :
@@ -163,26 +181,19 @@ private theorem IsFactor.of_le (hN : H.IsNice χ) (h : H.IsFactor χ c x z D E) 
   by_cases hc : c.IsPositive
   · simp only [cornerDomains_of_isPositive hc] at h₁ h₂ ⊢
     rw [ite_eq_left hc, one_smul] at hE'
-    obtain ⟨h₁, hz₁, -, hμ₁⟩ := mem_hatDomains_iff.mp h₁
-    obtain ⟨h₂, hz₂, -, hμ₂⟩ := mem_hatDomains_iff.mp h₂
-    have hadd := h₁.maslovIndex_add χ h₂
-    have hD := h₁.add h₂
-    rw [add_sub_cancel] at hadd hD
-    exact hN.mem_hatDomains_of_le hD (fun w => by simpa [hz₁ w] using hz₂ w)
-      (by rw [hadd, hμ₁, hμ₂]; norm_num) (hdom hE') h0 hle hne hne'
+    have := hN.mem_hatDomains_of_le_add h₁ h₂ (hdom hE') h0 (by rwa [add_sub_cancel]) hne
+      (by rwa [add_sub_cancel])
+    rwa [add_sub_cancel] at this
   · simp only [cornerDomains_of_not_isPositive hc] at h₁ h₂ ⊢
     rw [ite_eq_right hc, neg_one_zsmul, neg_sub] at hE'
-    obtain ⟨h₁, hz₁, -, hμ₁⟩ := mem_hatDomains_iff.mp h₁
-    obtain ⟨h₂, hz₂, -, hμ₂⟩ := mem_hatDomains_iff.mp h₂
-    have hadd := h₂.maslovIndex_add χ h₁
-    have hD := h₂.add h₁
-    rw [sub_add_cancel] at hadd hD
-    have := hN.mem_hatDomains_of_le (E := D - E') hD (fun w => by simpa [hz₁ w] using hz₂ w)
-      (by rw [hadd, hμ₁, hμ₂]; norm_num) (by
+    have hD := (mem_hatDomains_iff.mp h₂).1.add (mem_hatDomains_iff.mp h₁).1
+    rw [sub_add_cancel] at hD
+    have := hN.mem_hatDomains_of_le_add (E := D - E') h₂ h₁ (by
         rw [sub_eq_add_neg]
-        exact hD.add (hdom hE').neg) (sub_nonneg.mpr hle) (sub_le_self _ h0)
+        exact hD.add (hdom hE').neg) (sub_nonneg.mpr hle)
+      (by rw [sub_add_cancel]; exact sub_le_self _ h0)
       (sub_ne_zero.mpr hne'.symm) (by simpa using hne)
-    rw [sub_sub_cancel] at this
+    rw [sub_add_cancel, sub_sub_cancel] at this
     exact this.symm
 
 /-! ### Uniqueness -/
@@ -193,34 +204,13 @@ variable (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign σ)
 
 include hN hσ
 
-/-- Two domains counted from `x` which are swept out from the same corner, one by a part of the grid
-of the other, are equal. -/
-private theorem IsSweptDomain.eq_of_le {E₁ E₂ : Region → ℤ} {y₁ y₂ : H.Generator} {k₁ k₂ l₁ l₂ : ℕ}
-    (h₁ : H.IsSweptDomain σ χ x y₁ E₁ c k₁ l₁) (h₂ : H.IsSweptDomain σ χ x y₂ E₂ c k₂ l₂)
-    (hk : k₁ ≤ k₂) (hl : l₁ ≤ l₂) : E₁ = E₂ := by
-  have hle : E₁ ≤ E₂ := fun r => by
-    by_cases hr : E₁ r = 0
-    · exact hr.trans_le (nonneg_of_mem_cornerDomains h₂.mem r)
-    · obtain ⟨i, hi, j, hj, rfl⟩ := h₁.exists_regionAt_eq hr
-      exact (hN.le_one_of_mem_cornerDomains hσ h₁.mem _).trans
-        (h₂.one_le (hi.trans_le hk) (hj.trans_le hl))
-  have m₁ := h₁.mem
-  have m₂ := h₂.mem
-  by_cases hc : c.IsPositive
-  · simp only [cornerDomains_of_isPositive hc] at m₁ m₂
-    obtain rfl := hN.right_eq_of_mem_hatDomains_of_le m₂ m₁ hle
-    exact ((hN.weaklyAdmissibleAt _).eq_of_mem_hatDomains_of_le m₂ m₁ hle).symm
-  · simp only [cornerDomains_of_not_isPositive hc] at m₁ m₂
-    obtain rfl := hN.left_eq_of_mem_hatDomains_of_le m₂ m₁ hle
-    exact ((hN.weaklyAdmissibleAt _).eq_of_mem_hatDomains_of_le m₂ m₁ hle).symm
-
 /-- Let `T` be the step along one of the curves and `t` the crossing of that curve. Suppose that the
 multiplicity of `D` does not drop across the curve at the corner `c`, at a point of `x`. Then it
 does not drop along the curve either, until the curve returns to `c`: only the point of `x` could
 raise the drop. So the side of a factor `E₁` of `D` from `c` cannot end, at `p`, in the interior of
 the side of another factor `E₂`. -/
-private theorem IsFactor.false_of_side {E₁ E₂ : Region → ℤ} (h₁ : H.IsFactor χ c x z D E₁)
-    (h₂ : H.IsFactor χ c x z D E₂) (T : Equiv.Perm (Corner Point)) (t : Corner Point → Corner Point)
+private theorem IsFactor.false_of_side {E₁ E₂ : Region → ℤ} (h₂ : H.IsFactor χ c x z D E₂)
+    (T : Equiv.Perm (Corner Point)) (t : Corner Point → Corner Point)
     (hT : ∀ d, (T d).IsPositive ↔ d.IsPositive) (ht : ∀ d, (t d).point = d.point)
     (htne : ∀ d, t d ≠ d)
     (hstep : ∀ d, D (H.regionAt (T d)) - D (H.regionAt (t (T d))) =
@@ -245,7 +235,7 @@ private theorem IsFactor.false_of_side {E₁ E₂ : Region → ℤ} (h₁ : H.Is
         refine ⟨?_, (hT _).trans ih.2⟩
         have h := hstep ((T ^ i) c)
         have h₀ := H.generatorChain_eq_zero_or_eq_one z (T ((T ^ i) c)).point
-        rw [h₁.alphaArcBoundary_alphaBoundary, Pi.smul_apply, Pi.sub_apply,
+        rw [IsFactor.alphaArcBoundary_alphaBoundary ⟨y, hy, hy'⟩, Pi.smul_apply, Pi.sub_apply,
           H.generatorChain_apply x, ite_eq_right hxi, sub_zero, smul_eq_mul, ← mul_assoc] at h
         simp only [ih.2] at h
         rcases ih with ⟨ih, -⟩
@@ -263,8 +253,7 @@ private theorem IsFactor.false_of_side {E₁ E₂ : Region → ℤ} (h₁ : H.Is
 
 /-- If the multiplicity of `D` does not drop from `c` across the `α`-curve, then the grid of a
 factor of `D` is at least as wide as that of any other one. -/
-private theorem IsFactor.width_le {E₁ E₂ : Region → ℤ} (h₁ : H.IsFactor χ c x z D E₁)
-    (h₂ : H.IsFactor χ c x z D E₂) (hc : H.point x (H.alpha c.point) = c.point)
+private theorem IsFactor.width_le {E₁ E₂ : Region → ℤ} (h₂ : H.IsFactor χ c x z D E₂)
     {y₁ y₂ : H.Generator} {k₁ k₂ l₁ l₂ : ℕ} (s₁ : H.IsSweptDomain σ χ x y₁ E₁ c k₁ l₁)
     (s₂ : H.IsSweptDomain σ χ x y₂ E₂ c k₂ l₂) (hE : D - E₁ ∈ H.cornerDomains χ c y₁ z)
     (hD : D (H.regionAt c) ≤ D (H.regionAt c.crossAlpha)) : k₂ ≤ k₁ := by
@@ -272,19 +261,18 @@ private theorem IsFactor.width_le {E₁ E₂ : Region → ℤ} (h₁ : H.IsFacto
   have e := H.gridCorner_zero_right σ c k₁
   have hq := s₁.one_le (i := k₁ - 1) (Nat.sub_one_lt s₁.width_pos.ne') s₁.height_pos
   rw [← regionAt_crossBeta_gridCorner_succ, Nat.sub_add_cancel s₁.width_pos, e] at hq
-  refine h₁.false_of_side hN hσ h₂ H.alphaStep crossAlpha (fun _ => by simp) point_crossAlpha
+  refine h₂.false_of_side hN hσ H.alphaStep crossAlpha (fun _ => by simp) point_crossAlpha
     crossAlpha_ne (H.sub_crossAlpha_alphaStep D) (m := k₁) (fun i hi => ?_) hD s₁.mem hE
     (by rw [← e, s₁.point_right]) (by rw [← e]; exact s₂.one_le hk s₂.height_pos)
     (point_crossBeta _) hq (crossBeta_ne _) (crossAlpha_ne_crossBeta _).symm
-  rw [← H.gridCorner_zero_right σ, alpha_point_gridCorner, gridCorner_zero_zero, hc] at hi
+  rw [← H.gridCorner_zero_right σ, alpha_point_gridCorner_zero, s₁.point_start] at hi
   exact (eq_or_eq_opposite_of_point_eq (by rw [← H.gridCorner_zero_right σ, hi])
     (by rw [← H.gridCorner_zero_right σ, isPositive_gridCorner])).resolve_right
       (H.alphaStep_pow_ne_opposite c i)
 
 /-- If the multiplicity of `D` does not drop from `c` across the `β`-curve, then the grid of a
 factor of `D` is at least as high as that of any other one. -/
-private theorem IsFactor.height_le {E₁ E₂ : Region → ℤ} (h₁ : H.IsFactor χ c x z D E₁)
-    (h₂ : H.IsFactor χ c x z D E₂) (hc : H.point x (H.alpha c.point) = c.point)
+private theorem IsFactor.height_le {E₁ E₂ : Region → ℤ} (h₂ : H.IsFactor χ c x z D E₂)
     {y₁ y₂ : H.Generator} {k₁ k₂ l₁ l₂ : ℕ} (s₁ : H.IsSweptDomain σ χ x y₁ E₁ c k₁ l₁)
     (s₂ : H.IsSweptDomain σ χ x y₂ E₂ c k₂ l₂) (hE : D - E₁ ∈ H.cornerDomains χ c y₁ z)
     (hD : D (H.regionAt c) ≤ D (H.regionAt c.crossBeta)) : l₂ ≤ l₁ := by
@@ -293,12 +281,13 @@ private theorem IsFactor.height_le {E₁ E₂ : Region → ℤ} (h₁ : H.IsFact
   have hq := s₁.one_le s₁.width_pos (j := l₁ - 1) (Nat.sub_one_lt s₁.height_pos.ne')
   rw [← (s₁.isQuadGrid hN hσ).regionAt_crossAlpha_gridCorner_succ hσ.isCrossingSign
     (Nat.zero_le _) (Nat.sub_one_lt s₁.height_pos.ne'), Nat.sub_add_cancel s₁.height_pos, e] at hq
-  refine h₁.false_of_side hN hσ h₂ (H.betaStep σ) crossBeta (fun _ => by simp) point_crossBeta
+  refine h₂.false_of_side hN hσ (H.betaStep σ) crossBeta (fun _ => by simp) point_crossBeta
     crossBeta_ne (hσ.isCrossingSign.sub_crossBeta_betaStep D) (m := l₁) (fun i hi => ?_) hD s₁.mem
     hE (by rw [← e, s₁.point_top]) (by rw [← e]; exact s₂.one_le s₂.width_pos hl)
     (point_crossAlpha _) hq (crossAlpha_ne _) (crossAlpha_ne_crossBeta _)
   rw [H.point_alpha_eq_iff_betaPoint_beta_eq, ← gridCorner_zero_left,
-    beta_point_gridCorner_zero, (H.point_alpha_eq_iff_betaPoint_beta_eq x _).mp hc] at hi
+    beta_point_gridCorner_zero, (H.point_alpha_eq_iff_betaPoint_beta_eq x _).mp s₁.point_start]
+    at hi
   exact (eq_or_eq_opposite_of_point_eq (by rw [← gridCorner_zero_left, hi])
     (by rw [← gridCorner_zero_left, isPositive_gridCorner])).resolve_right
       (H.betaStep_pow_ne_opposite σ c i)
@@ -317,13 +306,11 @@ private theorem IsFactor.eq_of_one_le {E₁ E₂ : Region → ℤ} (h₁ : H.IsF
   obtain ⟨k₂, l₂, s₂⟩ := hN.exists_isSweptDomain hσ m₂ hc hc₂
   -- On the side along which the multiplicity does not drop the two grids have the same length.
   rcases hD with hD | hD
-  · have hk := le_antisymm (h₂.width_le hN hσ h₁ hc s₂ s₁ n₂ hD)
-      (h₁.width_le hN hσ h₂ hc s₁ s₂ n₁ hD)
+  · have hk := le_antisymm (h₁.width_le hN hσ s₂ s₁ n₂ hD) (h₂.width_le hN hσ s₁ s₂ n₁ hD)
     rcases le_total l₁ l₂ with hl | hl
     · exact s₁.eq_of_le hN hσ s₂ hk.le hl
     · exact (s₂.eq_of_le hN hσ s₁ hk.ge hl).symm
-  · have hl := le_antisymm (h₂.height_le hN hσ h₁ hc s₂ s₁ n₂ hD)
-      (h₁.height_le hN hσ h₂ hc s₁ s₂ n₁ hD)
+  · have hl := le_antisymm (h₁.height_le hN hσ s₂ s₁ n₂ hD) (h₂.height_le hN hσ s₁ s₂ n₁ hD)
     rcases le_total k₁ k₂ with hk | hk
     · exact s₁.eq_of_le hN hσ s₂ hk hl.le
     · exact (s₂.eq_of_le hN hσ s₁ hk hl.ge).symm
@@ -331,34 +318,6 @@ private theorem IsFactor.eq_of_one_le {E₁ E₂ : Region → ℤ} (h₁ : H.IsF
 end Unique
 
 /-! ### Factors from grids -/
-
-omit [Fintype Region] in
-/-- A grid with a half turn, explored from a corner at a point of `x`, covers twice a domain which
-moves this point of `x` along its two curves. -/
-private theorem exists_quadDomain_eq_two_smul (hσ : H.IsCrossingSign σ) (hg : H.IsQuadGrid σ c k l)
-    (hs : H.point x (H.alpha c.point) = c.point) (hopp : H.gridCorner σ c k l = c.opposite) :
-    ∃ (E : Region → ℤ) (y : H.Generator), H.quadDomain σ c k l = (2 : ℤ) • E ∧
-      H.alphaArcBoundary (H.alphaBoundary E) =
-        (if c.IsPositive then 1 else -1 : ℤ) • (H.generatorChain y - H.generatorChain x) := by
-  classical
-  have hbd := hg.alphaArcBoundary_alphaBoundary_quadDomain hσ
-  have hα : H.alpha (H.gridCorner σ c k 0).point = H.alpha c.point := by
-    rw [alpha_point_gridCorner, gridCorner_zero_zero]
-  have hβ := hg.beta_point_gridCorner hσ le_rfl le_rfl
-  choose E hE' using hg.two_dvd_quadDomain hσ hopp
-  have hE : H.quadDomain σ c k l = (2 : ℤ) • E := funext hE'
-  have htop : (H.gridCorner σ c 0 l).point = (H.gridCorner σ c k 0).point := by
-    have := hg.gridCorner_opposite hσ (Nat.zero_le k) le_rfl
-    rw [hopp, opposite_opposite, Nat.sub_zero, Nat.sub_self] at this
-    rw [this, point_opposite]
-  rw [hopp, point_opposite] at hβ
-  obtain ⟨y, hy⟩ := H.exists_point_eq_update x (q := (H.gridCorner σ c k 0).point) (by
-    rw [hα, ← hβ, ← H.beta_coe x, ← HeegaardIntersectionSystem.point_apply, hs])
-  have hy := H.generatorChain_sub_generatorChain_of_point_eq_update hy
-  rw [hα, hs] at hy
-  rw [hopp, htop, point_opposite, hE, map_zsmul, map_zsmul, ← two_zsmul, ← two_zsmul,
-    ← smul_sub, ← hy, smul_comm] at hbd
-  exact ⟨E, y, hE, smul_right_injective _ (two_ne_zero (α := ℤ)) hbd⟩
 
 /-- **Factors from grids.** Suppose that a grid is explored from a corner at a point of `x`, that
 its last corner is at a point of `x` too, and that the grid, with one further cell, is contained in
@@ -399,7 +358,7 @@ private theorem IsFactor.exists_of_grid (hN : H.IsNice χ) (hσ : H.IsCrossingSi
     · have := hle (H.regionAt e)
       simp only [hD, Pi.add_apply] at this
       omega
-  · obtain ⟨E', y, hE, hbd⟩ := exists_quadDomain_eq_two_smul hσ hg hs hopp
+  · obtain ⟨E', y, hE, hbd⟩ := hg.exists_quadDomain_eq_two_smul hσ hs hopp
     have hE' := congrFun hE
     simp only [hc'] at hbd
     simp only [hE', hE, Pi.le_def, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at h₁ h₀ hle
@@ -426,18 +385,27 @@ section Partner
 variable (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign σ) {A B : Region → ℤ} {a : Corner Point}
   {k₁ l₁ k₂ l₂ : ℕ}
 
+omit hN hσ in
+/-- The first of two counted domains which are juxtaposed along a `β`-curve, at the end of the first
+row of the first one, is a factor of their sum. -/
+private theorem IsSweptDomain.isFactor_add (hA : H.IsSweptDomain σ χ x y A a k₁ l₁)
+    (hB : H.IsSweptDomain σ χ y z B (H.gridCorner σ a k₁ 0) k₂ l₂) :
+    H.IsFactor χ a x z (A + B) A := by
+  refine isFactor_iff.mpr ⟨y, hA.mem, ?_⟩
+  rw [add_sub_cancel_left, ← cornerDomains_congr (H.isPositive_gridCorner σ a k₁ 0)]
+  exact hB.mem
+
 include hN hσ
 
 /-- The second factor when the second domain is a rectangle whose other corner is not moved by the
 first domain: the part of this rectangle above the first domain. -/
 private theorem exists_factor_of_point_eq (hA : H.IsSweptDomain σ χ x y A a k₁ l₁)
     (hB : H.IsSweptDomain σ χ y z B (H.gridCorner σ a k₁ 0) k₂ l₂)
-    (hAB : H.IsFactor χ a x z (A + B) A) (hl : l₁ < l₂)
-    (hr : H.gridCorner σ (H.gridCorner σ a k₁ 0) 0 l₁ = H.gridCorner σ a k₁ l₁)
-    (hne : H.quadDomain σ (H.gridCorner σ a k₁ 0) k₂ l₂ = B)
+    (hl : l₁ < l₂) (hne : H.quadDomain σ (H.gridCorner σ a k₁ 0) k₂ l₂ = B)
     (hq : H.point x (H.alpha (H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ l₂).point) =
       (H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ l₂).point) :
     ∃ E, H.IsFactor χ a x z (A + B) E ∧ 1 ≤ E (H.regionAt (H.gridCorner σ a k₁ l₁)) := by
+  have hr := (hA.isQuadGrid hN hσ).gridCorner_gridCorner_zero hσ.isCrossingSign
   set b := H.gridCorner σ a k₁ 0
   have hgB := hB.isQuadGrid hN hσ
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt hl
@@ -460,7 +428,8 @@ private theorem exists_factor_of_point_eq (hA : H.IsSweptDomain σ χ x y A a k�
       H.alpha (H.gridCorner σ (H.gridCorner σ b 0 l₁) k₂ (d + 1)).point := fun e => by
     rw [hfar, hr] at e
     exact (hA.point_ne_iff _).mpr (.inr rfl) (by rw [e, hq, hB.point_far])
-  obtain ⟨E, hE, hE₁⟩ := hAB.exists_of_grid (k := k₂) (l := d + 1) (c' := H.gridCorner σ b 0 l₁) hN
+  obtain ⟨E, hE, hE₁⟩ := (hA.isFactor_add hB).exists_of_grid (k := k₂) (l := d + 1)
+    (c' := H.gridCorner σ b 0 l₁) hN
     hσ.isCrossingSign (by simp [b]) hB.width_pos d.succ_pos
     (hgB.gridCorner_zero le_rfl) (by rw [hr, hA.point_far]) (by rw [hfar, hq])
     (H.gridCorner σ b 0 0) (.inl ⟨hαne, hle⟩)
@@ -471,13 +440,13 @@ private theorem exists_factor_of_point_eq (hA : H.IsSweptDomain σ χ x y A a k�
 end of the side of the first domain leaves it above this side: the bigon cut off by this curve. -/
 private theorem exists_factor_of_bigon_of_lt (hA : H.IsSweptDomain σ χ x y A a k₁ l₁)
     (hB : H.IsSweptDomain σ χ y z B (H.gridCorner σ a k₁ 0) k₂ l₂)
-    (hAB : H.IsFactor χ a x z (A + B) A) {d : ℕ} (hd : 0 < d) (hl : l₂ = l₁ + d + l₁)
-    (hr : H.gridCorner σ (H.gridCorner σ a k₁ 0) 0 l₁ = H.gridCorner σ a k₁ l₁)
+    {d : ℕ} (hd : 0 < d) (hl : l₂ = l₁ + d + l₁)
     (hopp : H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ (l₁ + d) =
       (H.gridCorner σ a k₁ l₁).opposite)
     (hB₂ : H.quadDomain σ (H.gridCorner σ a k₁ 0) k₂ l₂ = (2 : ℤ) • B) :
     ∃ E, H.IsFactor χ a x z (A + B) E ∧ 1 ≤ E (H.regionAt (H.gridCorner σ a k₁ l₁)) := by
   subst hl
+  have hr := (hA.isQuadGrid hN hσ).gridCorner_gridCorner_zero hσ.isCrossingSign
   set b := H.gridCorner σ a k₁ 0
   have hgB := hB.isQuadGrid hN hσ
   have hfar : H.gridCorner σ (H.gridCorner σ b 0 l₁) k₂ d = (H.gridCorner σ b 0 l₁).opposite := by
@@ -496,7 +465,8 @@ private theorem exists_factor_of_bigon_of_lt (hA : H.IsSweptDomain σ χ x y A a
     rw [hB₂] at h₄
     simp only [Pi.add_apply, Pi.zero_apply, Pi.smul_apply, smul_eq_mul] at *
     omega
-  obtain ⟨E, hE, hE₁⟩ := hAB.exists_of_grid (k := k₂) (l := d) (c' := H.gridCorner σ b 0 l₁) hN
+  obtain ⟨E, hE, hE₁⟩ := (hA.isFactor_add hB).exists_of_grid (k := k₂) (l := d)
+    (c' := H.gridCorner σ b 0 l₁) hN
     hσ.isCrossingSign (by simp [b]) hB.width_pos hd
     (hgB.gridCorner_zero (by omega)) (by rw [hr, hA.point_far])
     (by rw [hfar, point_opposite, hr, hA.point_far]) (H.gridCorner σ b 0 0)
@@ -509,7 +479,7 @@ private theorem exists_factor_of_bigon_of_lt (hA : H.IsSweptDomain σ χ x y A a
 the part of the two domains below this curve. -/
 private theorem exists_factor_of_bigon_of_gt (hA : H.IsSweptDomain σ χ x y A a k₁ l₁)
     (hB : H.IsSweptDomain σ χ y z B (H.gridCorner σ a k₁ 0) k₂ l₂)
-    (hAB : H.IsFactor χ a x z (A + B) A) {d : ℕ} (hd : 0 < d) (hdl : d < l₁) (hl : l₂ = d + l₁)
+    {d : ℕ} (hd : 0 < d) (hdl : d < l₁) (hl : l₂ = d + l₁)
     (hopp : H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ d = (H.gridCorner σ a k₁ l₁).opposite)
     (hne : H.alpha a.point ≠ H.alpha (H.gridCorner σ a k₁ l₁).point)
     (hA₁ : H.quadDomain σ a k₁ l₁ = A) (hc : H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ l₂ =
@@ -551,7 +521,7 @@ private theorem exists_factor_of_bigon_of_gt (hA : H.IsSweptDomain σ χ x y A a
     rw [hA₁] at h₃
     simp only [Pi.add_apply, Pi.zero_apply, Pi.smul_apply, smul_eq_mul] at *
     omega
-  obtain ⟨E, hE, hE₁⟩ := hAB.exists_of_grid (k := k₁ + k₂) (l := d) (c' := a) hN
+  obtain ⟨E, hE, hE₁⟩ := (hA.isFactor_add hB).exists_of_grid (k := k₁ + k₂) (l := d) (c' := a) hN
     hσ.isCrossingSign Iff.rfl (by have := hA.width_pos; omega) hd hg hA.point_start
     (by rw [hfar, point_opposite, hA.point_far]) (H.gridCorner σ (H.gridCorner σ a 0 d) 0 0)
     (.inl ⟨by rwa [hfar, point_opposite], hle⟩)
@@ -568,10 +538,10 @@ private theorem exists_factor_of_bigon_of_gt (hA : H.IsSweptDomain σ χ x y A a
 first rectangle after a half turn. -/
 private theorem gridCorner_eq_opposite_of_opposite (hA : H.IsSweptDomain σ χ x y A a k₁ l₁)
     (hB : H.IsSweptDomain σ χ y z B (H.gridCorner σ a k₁ 0) k₂ l₂) (hl : l₁ < l₂)
-    (hr : H.gridCorner σ (H.gridCorner σ a k₁ 0) 0 l₁ = H.gridCorner σ a k₁ l₁)
     (hq : H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ l₂ = (H.gridCorner σ a 0 l₁).opposite) :
     k₂ < k₁ ∧
       H.gridCorner σ (H.gridCorner σ a k₁ 0) 0 l₂ = (H.gridCorner σ a k₂ l₁).opposite := by
+  have hr := (hA.isQuadGrid hN hσ).gridCorner_gridCorner_zero hσ.isCrossingSign
   have hrow (i : ℕ) : H.gridCorner σ a i l₁ = (H.alphaStep ^ i) (H.gridCorner σ a 0 l₁) := by
     rw [← gridCorner_add_left, add_zero]
   constructor
@@ -595,8 +565,7 @@ one of their common corners and along an `α`-curve at the other one: the part o
 rectangle above the first one, and the part of the first one below the second one. -/
 private theorem exists_factor_of_opposite (hA : H.IsSweptDomain σ χ x y A a k₁ l₁)
     (hB : H.IsSweptDomain σ χ y z B (H.gridCorner σ a k₁ 0) k₂ l₂)
-    (hAB : H.IsFactor χ a x z (A + B) A) (hl : l₁ < l₂)
-    (hr : H.gridCorner σ (H.gridCorner σ a k₁ 0) 0 l₁ = H.gridCorner σ a k₁ l₁)
+    (hl : l₁ < l₂)
     (hq : H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ l₂ = (H.gridCorner σ a 0 l₁).opposite)
     (hne : H.alpha a.point ≠ H.alpha (H.gridCorner σ a k₁ l₁).point)
     (hA₁ : H.quadDomain σ a k₁ l₁ = A)
@@ -604,7 +573,8 @@ private theorem exists_factor_of_opposite (hA : H.IsSweptDomain σ χ x y A a k�
     ∃ E, H.IsFactor χ a x z (A + B) E ∧ 1 ≤ E (H.regionAt (H.gridCorner σ a k₁ l₁)) := by
   have hgA := hA.isQuadGrid hN hσ
   have hgB := hB.isQuadGrid hN hσ
-  obtain ⟨hk, hturn⟩ := gridCorner_eq_opposite_of_opposite hN hσ hA hB hl hr hq
+  have hr := hgA.gridCorner_gridCorner_zero hσ.isCrossingSign
+  obtain ⟨hk, hturn⟩ := gridCorner_eq_opposite_of_opposite hN hσ hA hB hl hq
   set b := H.gridCorner σ a k₁ 0
   have hgA' := hgA.mono hk.le le_rfl
   have hcol := hgA'.quadDomain_add_left hσ.isCrossingSign (k₁ - k₂)
@@ -643,7 +613,7 @@ private theorem exists_factor_of_opposite (hA : H.IsSweptDomain σ χ x y A a k�
     rw [hB₁] at h₁
     simp only [Pi.add_apply, Pi.zero_apply] at *
     omega
-  obtain ⟨E, hE, hE₁⟩ := hAB.exists_of_grid (k := k₂) (l := d + 1 + l₁)
+  obtain ⟨E, hE, hE₁⟩ := (hA.isFactor_add hB).exists_of_grid (k := k₂) (l := d + 1 + l₁)
     (c' := H.gridCorner σ b 0 l₁) hN hσ.isCrossingSign (by simp [b]) hB.width_pos (by omega) hg
     (by rw [hr, hA.point_far]) (by rw [hfar, point_opposite, hA.point_start])
     (H.gridCorner σ b 0 0) (.inl ⟨by rw [hfar, point_opposite, hr]; exact hne.symm, hle⟩)
@@ -654,8 +624,7 @@ private theorem exists_factor_of_opposite (hA : H.IsSweptDomain σ χ x y A a k�
 sides and the `α`-curve which enters the second domain at the end of the side of the first one. -/
 private theorem exists_factor_of_strip (hA : H.IsSweptDomain σ χ x y A a k₁ l₁)
     (hB : H.IsSweptDomain σ χ y z B (H.gridCorner σ a k₁ 0) k₂ l₂)
-    (hAB : H.IsFactor χ a x z (A + B) A) (hl : l₁ < l₂)
-    (hr : H.gridCorner σ (H.gridCorner σ a k₁ 0) 0 l₁ = H.gridCorner σ a k₁ l₁)
+    (hl : l₁ < l₂)
     (hba : H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ l₂ = H.gridCorner σ a 0 l₁)
     (hne : ∀ m, (H.alphaStep ^ m) (H.gridCorner σ a k₁ l₁) ≠ a)
     (hQ : H.alpha a.point ≠ H.alpha (H.gridCorner σ a k₁ l₁).point ∧
@@ -664,6 +633,7 @@ private theorem exists_factor_of_strip (hA : H.IsSweptDomain σ χ x y A a k₁ 
         H.quadDomain σ a k₁ l₁ + H.quadDomain σ (H.gridCorner σ a k₁ 0) k₂ l₂ =
           (2 : ℤ) • (A + B)) :
     ∃ E, H.IsFactor χ a x z (A + B) E ∧ 1 ≤ E (H.regionAt (H.gridCorner σ a k₁ l₁)) := by
+  have hr := (hA.isQuadGrid hN hσ).gridCorner_gridCorner_zero hσ.isCrossingSign
   obtain ⟨K, h, hK, hh, hg, hend, hsum⟩ := exists_strip hσ.isCrossingSign hl hA.height_pos
     (hA.isQuadGrid hN hσ) (hB.isQuadGrid hN hσ) rfl hba (by rwa [hr])
   have hcell := quadCell_le_quadDomain (H := H) (σ := σ) (c := H.gridCorner σ a k₁ 0) hB.width_pos
@@ -671,27 +641,11 @@ private theorem exists_factor_of_strip (hA : H.IsSweptDomain σ χ x y A a k₁ 
   have hle := (add_le_add_right hcell _).trans hsum
   rw [hr] at hg hend hle
   have hK₀ := hB.width_pos.trans_le hK
-  obtain ⟨E, hE, hE₁⟩ := hAB.exists_of_grid hN hσ.isCrossingSign (by simp) hK₀ hh hg hA.point_far
+  obtain ⟨E, hE, hE₁⟩ := (hA.isFactor_add hB).exists_of_grid hN hσ.isCrossingSign (by simp) hK₀ hh
+    hg hA.point_far
     (by rw [hend, hA.point_start]) _ (hQ.imp (fun h => ⟨by rw [hend]; exact h.1.symm, h.2 ▸ hle⟩)
       fun h => ⟨by rw [hend, h.1, opposite_opposite], h.2 ▸ hle⟩)
   exact ⟨E, hE, by simpa using hE₁ 0 hK₀ 0 hh⟩
-
-omit [Fintype Region] hN in
-/-- The last corner of a grid is the end of its last column. -/
-private theorem gridCorner_gridCorner_zero (hg : H.IsQuadGrid σ a k₁ l₁) :
-    H.gridCorner σ (H.gridCorner σ a k₁ 0) 0 l₁ = H.gridCorner σ a k₁ l₁ := by
-  rw [hg.gridCorner_gridCorner hσ.isCrossingSign 0 le_rfl le_rfl, zero_add, add_zero]
-
-omit [Fintype Region] hN in
-/-- The `α`-curves of the first and of the last corner of a grid, and of the last corner of the grid
-juxtaposed to it along the end of its first row. -/
-private theorem alpha_point_gridCorner_eq (hg : H.IsQuadGrid σ a k₁ l₁) (k₂ : ℕ) :
-    H.alpha (H.gridCorner σ a k₁ 0).point = H.alpha a.point ∧
-      H.alpha (H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ l₁).point =
-        H.alpha (H.gridCorner σ a k₁ l₁).point := by
-  constructor
-  · rw [alpha_point_gridCorner, gridCorner_zero_zero]
-  · rw [alpha_point_gridCorner, gridCorner_gridCorner_zero hσ hg]
 
 /-- **The second factor.** Let `A` and `B` be counted domains which are juxtaposed along a `β`-curve
 at a common corner `b`, and suppose that the side of `A` is the shorter one. Its end `r`, at a point
@@ -699,16 +653,16 @@ of `x`, lies on the side of `B`. Then `A + B` has a factor which covers the quad
 the two curves from `A`. -/
 private theorem exists_factor (hA : H.IsSweptDomain σ χ x y A a k₁ l₁)
     (hB : H.IsSweptDomain σ χ y z B (H.gridCorner σ a k₁ 0) k₂ l₂)
-    (hAB : H.IsFactor χ a x z (A + B) A) (hl : l₁ < l₂) :
+    (hl : l₁ < l₂) :
     ∃ E, H.IsFactor χ a x z (A + B) E ∧ 1 ≤ E (H.regionAt (H.gridCorner σ a k₁ l₁)) := by
   have hgA := hA.isQuadGrid hN hσ
   have hgB := hB.isQuadGrid hN hσ
-  have hr := gridCorner_gridCorner_zero hσ hgA
-  have hαb := (alpha_point_gridCorner_eq hσ hgA k₂).1
+  have hr := hgA.gridCorner_gridCorner_zero hσ.isCrossingSign
+  have hαb := H.alpha_point_gridCorner_zero σ a k₁
   rcases hB.quadDomain_eq with ⟨hne, hB₁⟩ | ⟨hc, hB₂⟩
   · by_cases hq : H.point x (H.alpha (H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ l₂).point) =
         (H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ l₂).point
-    · exact exists_factor_of_point_eq hN hσ hA hB hAB hl hr hB₁ hq
+    · exact exists_factor_of_point_eq hN hσ hA hB hl hB₁ hq
     -- The two domains are rectangles which share both of their corners at points of `y`.
     have hαq := ((hA.point_ne_iff _).mp (by rw [hB.point_far]; exact hq)).resolve_left
       fun e => hne (hαb.trans e.symm)
@@ -717,29 +671,28 @@ private theorem exists_factor (hA : H.IsSweptDomain σ χ x y A a k₁ l₁)
     have hp := hB.point_far
     rw [hαq, hA.point_top] at hp
     rcases eq_or_eq_opposite_of_point_eq hp.symm (by simp) with hba | hba
-    · refine exists_factor_of_strip hN hσ hA hB hAB hl hr hba (fun m e => hneA ?_)
+    · refine exists_factor_of_strip hN hσ hA hB hl hba (fun m e => hneA ?_)
         (.inl ⟨hneA, by rw [hA₁, hB₁]⟩)
       have : H.alpha (H.gridCorner σ a (m + k₁) l₁).point = H.alpha a.point := by
         rw [gridCorner_add_left, e]
       rw [← this, alpha_point_gridCorner, ← H.alpha_point_gridCorner σ a k₁]
-    · exact exists_factor_of_opposite hN hσ hA hB hAB hl hr hba hneA hA₁ hB₁
+    · exact exists_factor_of_opposite hN hσ hA hB hl hba hneA hA₁ hB₁
   · have hopp : H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ (l₂ - l₁) =
         (H.gridCorner σ a k₁ l₁).opposite := by
       have := hgB.gridCorner_opposite hσ.isCrossingSign le_rfl (Nat.sub_le l₂ l₁)
       rwa [hc, opposite_opposite, Nat.sub_self, Nat.sub_sub_self hl.le, hr] at this
     rcases hA.quadDomain_eq with ⟨hneA, hA₁⟩ | ⟨hcA, hA₂⟩
     · rcases Nat.lt_trichotomy l₁ (l₂ - l₁) with h | h | h
-      · refine exists_factor_of_bigon_of_lt hN hσ hA hB hAB (d := l₂ - l₁ - l₁) (by omega)
-          (by omega) hr ?_ hB₂
+      · refine exists_factor_of_bigon_of_lt hN hσ hA hB (d := l₂ - l₁ - l₁) (by omega)
+          (by omega) ?_ hB₂
         rw [← hopp]
         congr 1
         omega
       · -- The `α`-curve cannot return to `r` from the other side.
         refine absurd ?_ (H.alphaStep_pow_ne_opposite (H.gridCorner σ a k₁ l₁) k₂)
         rw [← hopp, ← h, ← hr, ← gridCorner_add_left, add_zero]
-      · exact exists_factor_of_bigon_of_gt hN hσ hA hB hAB (by omega) h (by omega) hopp hneA hA₁ hc
-          hB₂
-    · refine exists_factor_of_strip hN hσ hA hB hAB hl hr ?_ (fun m e => ?_)
+      · exact exists_factor_of_bigon_of_gt hN hσ hA hB (by omega) h (by omega) hopp hneA hA₁ hc hB₂
+    · refine exists_factor_of_strip hN hσ hA hB hl ?_ (fun m e => ?_)
         (.inr ⟨hcA, by rw [hA₂, hB₂, smul_add]⟩)
       · have := hgA.gridCorner_opposite hσ.isCrossingSign (Nat.zero_le k₁) le_rfl
         rw [hcA, opposite_opposite, Nat.sub_zero, Nat.sub_self] at this
@@ -748,51 +701,6 @@ private theorem exists_factor (hA : H.IsSweptDomain σ χ x y A a k₁ l₁)
         exact H.alphaStep_pow_ne_opposite a.opposite m (by rw [e, opposite_opposite])
 
 /-! ### The two factors -/
-
-/-- The quadrant of a counted domain at a point of its first generator has the sign for which the
-domain is counted. -/
-private theorem isPositive_iff_of_mem_cornerDomains (hA : A ∈ H.cornerDomains χ c x y)
-    {d : Corner Point} (hd : H.point x (H.alpha d.point) = d.point)
-    (hd₁ : 1 ≤ A (H.regionAt d)) : d.IsPositive ↔ c.IsPositive := by
-  have hi : H.point x (H.alpha d.point) ≠ H.point y (H.alpha d.point) := fun e => by
-    have := hN.regionAt_eq_zero_of_mem_cornerDomains hσ hA e hd.symm
-    omega
-  have hA0 := nonneg_of_mem_cornerDomains hA
-  have huniq {e : Corner Point} (he : e.point = d.point) (he₁ : 1 ≤ A (H.regionAt e)) : e = d :=
-    hN.eq_of_mem_cornerDomains hσ hA (.inl hd.symm) he hd₁ he₁
-  by_cases hc : c.IsPositive
-  · rw [cornerDomains_of_isPositive hc] at hA
-    obtain ⟨e, he, he', he₁⟩ := (mem_hatDomains_iff.mp hA).1.exists_isPositive_one_le hA0 hi
-    rw [← huniq (he.trans hd) he₁]
-    exact iff_of_true he' hc
-  · rw [cornerDomains_of_not_isPositive hc] at hA
-    obtain ⟨e, he, he', he₁⟩ :=
-      (mem_hatDomains_iff.mp hA).1.exists_not_isPositive_one_le hA0 hi.symm
-    rw [← huniq (he.trans hd) he₁]
-    exact iff_of_false he' hc
-
-/-- A swept domain covers the first corner of its grid, and no other quadrant there. -/
-private theorem regionAt_start (hA : H.IsSweptDomain σ χ x y A a k₁ l₁) :
-    A (H.regionAt a) = 1 ∧
-      ∀ d : Corner Point, d.point = a.point → d ≠ a → A (H.regionAt d) = 0 := by
-  have h : 1 ≤ A (H.regionAt a) := by simpa using hA.one_le hA.width_pos hA.height_pos
-  exact ⟨le_antisymm (hN.le_one_of_mem_cornerDomains hσ hA.mem _) h, fun d hd hne =>
-    hN.regionAt_eq_zero_of_ne hσ hA.mem (.inl hA.point_start.symm) h hd hne⟩
-
-/-- The multiplicities of the second domain `B` near a point `r` inside its side: it covers the two
-quadrants on one side of the `β`-curve. -/
-private theorem regionAt_side (hB : H.IsSweptDomain σ χ y z B c k₂ l₂) (hl₁ : 0 < l₁)
-    (hl : l₁ < l₂) : B (H.regionAt (H.gridCorner σ c 0 l₁)) = 1 ∧
-      B (H.regionAt (H.gridCorner σ c 0 l₁).crossAlpha) = 1 ∧
-        B (H.regionAt (H.gridCorner σ c 0 l₁).opposite) = 0 := by
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt hl₁
-  rw [zero_add] at *
-  have h {j : ℕ} (hj : j < l₂) : B (H.regionAt (H.gridCorner σ c 0 j)) = 1 :=
-    le_antisymm (hN.le_one_of_mem_cornerDomains hσ hB.mem _) (hB.one_le hB.width_pos hj)
-  refine ⟨h hl, ?_, ?_⟩
-  · rw [gridCorner_zero_succ, hσ.isCrossingSign.regionAt_crossAlpha_betaStep, h (by omega)]
-  · rw [gridCorner_zero_succ, hσ.isCrossingSign.regionAt_opposite_betaStep,
-      hB.regionAt_crossBeta_eq_zero hN hσ (by omega)]
 
 /-- Suppose that the domain `D` covers once two opposite quadrants at a point of `x`. Then each
 factor of `D` covers one of them, if they have the sign of the factors. -/
@@ -826,15 +734,12 @@ two quadrants at the end of this side which have the sign of the first domain. -
 private theorem exists_setOf_isFactor_eq_pair_of_lt (hA : H.IsSweptDomain σ χ x y A a k₁ l₁)
     (hB : H.IsSweptDomain σ χ y z B (H.gridCorner σ a k₁ 0) k₂ l₂) (hl : l₁ < l₂) :
     ∃ E, E ≠ A ∧ {E' | H.IsFactor χ a x z (A + B) E'} = {A, E} := by
-  have hAB : H.IsFactor χ a x z (A + B) A := by
-    refine isFactor_iff.mpr ⟨y, hA.mem, ?_⟩
-    rw [add_sub_cancel_left, ← cornerDomains_congr (H.isPositive_gridCorner σ a k₁ 0)]
-    exact hB.mem
-  obtain ⟨E, hE, hE₁⟩ := exists_factor hN hσ hA hB hAB hl
+  have hAB := hA.isFactor_add hB
+  obtain ⟨E, hE, hE₁⟩ := exists_factor hN hσ hA hB hl
   -- The multiplicities of the two domains on the quadrants at the end `r` of the side.
-  obtain ⟨hA₁, hA₀⟩ := regionAt_start hN hσ (hA.opposite hN hσ)
-  obtain ⟨hB₁, hB₂, hB₀⟩ := regionAt_side hN hσ hB hA.height_pos hl
-  rw [gridCorner_gridCorner_zero hσ (hA.isQuadGrid hN hσ)] at hB₁ hB₂ hB₀
+  obtain ⟨hA₁, hA₀⟩ := (hA.opposite hσ.isCrossingSign (hA.isQuadGrid hN hσ)).regionAt_start hN hσ
+  obtain ⟨hB₁, hB₂, hB₀⟩ := hB.regionAt_side hN hσ hA.height_pos hl
+  rw [(hA.isQuadGrid hN hσ).gridCorner_gridCorner_zero hσ.isCrossingSign] at hB₁ hB₂ hB₀
   have hxr := hA.point_far
   have hsign := H.isPositive_gridCorner σ a k₁ l₁
   set r := H.gridCorner σ a k₁ l₁
@@ -869,8 +774,9 @@ one starts. -/
 private theorem gridCorner_eq_and_eq (hA : H.IsSweptDomain σ χ x y A a k₁ l)
     (hB : H.IsSweptDomain σ χ y z B (H.gridCorner σ a k₁ 0) k₂ l) :
     H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ 0 = a ∧ x = z := by
-  have hr := gridCorner_gridCorner_zero hσ (hA.isQuadGrid hN hσ)
-  obtain ⟨hα₀, hα₁⟩ := alpha_point_gridCorner_eq hσ (hA.isQuadGrid hN hσ) k₂
+  have hr := (hA.isQuadGrid hN hσ).gridCorner_gridCorner_zero hσ.isCrossingSign
+  have hα₀ := H.alpha_point_gridCorner_zero σ a k₁
+  have hα₁ := (hA.isQuadGrid hN hσ).alpha_point_gridCorner_gridCorner hσ.isCrossingSign k₂
   have hq : H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ l = H.gridCorner σ a 0 l := by
     have hp := hB.point_far
     rw [hα₁, hA.point_top] at hp
@@ -894,11 +800,12 @@ the complement of the `α`-curves: it has no `β`-boundary. -/
 private theorem betaBoundary_add_eq_zero (hA : H.IsSweptDomain σ χ x y A a k₁ l)
     (hB : H.IsSweptDomain σ χ y z B (H.gridCorner σ a k₁ 0) k₂ l) :
     H.betaBoundary (A + B) = 0 := by
-  have hr := gridCorner_gridCorner_zero hσ (hA.isQuadGrid hN hσ)
-  obtain ⟨hα₀, hα₁⟩ := alpha_point_gridCorner_eq hσ (hA.isQuadGrid hN hσ) k₂
+  have hr := (hA.isQuadGrid hN hσ).gridCorner_gridCorner_zero hσ.isCrossingSign
+  have hα₀ := H.alpha_point_gridCorner_zero σ a k₁
+  have hα₁ := (hA.isQuadGrid hN hσ).alpha_point_gridCorner_gridCorner hσ.isCrossingSign k₂
   obtain ⟨hs, rfl⟩ := gridCorner_eq_and_eq hN hσ hA hB
   -- At every point of `x` the multiplicity does not change across the `β`-curve.
-  refine betaBoundary_eq_zero_of_forall hσ.isCrossingSign (x := x) ?_ fun i => ?_
+  refine betaBoundary_eq_zero_of_forall (x := x) ?_ fun i => ?_
   · have h₂ := alphaArcBoundary_alphaBoundary_of_mem_cornerDomains hB.mem
     simp only [isPositive_gridCorner] at h₂
     rw [map_add, map_add, alphaArcBoundary_alphaBoundary_of_mem_cornerDomains hA.mem, h₂,
@@ -906,15 +813,17 @@ private theorem betaBoundary_add_eq_zero (hA : H.IsSweptDomain σ χ x y A a k�
     simp
   by_cases h₁ : i = H.alpha a.point
   · refine ⟨a, by rw [h₁, hA.point_start], ?_⟩
-    obtain ⟨hA₁, hA₀⟩ := regionAt_start hN hσ hA
-    obtain ⟨hB₁, hB₀⟩ := regionAt_start hN hσ (hB.crossBeta hN hσ)
+    have sB := hB.crossBeta hσ.isCrossingSign (hB.isQuadGrid hN hσ)
+    obtain ⟨hA₁, hA₀⟩ := hA.regionAt_start hN hσ
+    obtain ⟨hB₁, hB₀⟩ := sB.regionAt_start hN hσ
     rw [hs] at hB₁ hB₀
     rw [Pi.add_apply, Pi.add_apply, hA₁, hB₁, hA₀ _ (point_crossBeta a) (crossBeta_ne a),
       hB₀ a (point_crossBeta a).symm (crossBeta_ne a).symm, add_zero, zero_add]
   by_cases h₂ : i = H.alpha (H.gridCorner σ a k₁ l).point
   · refine ⟨H.gridCorner σ a k₁ l, by rw [h₂, hA.point_far], ?_⟩
-    obtain ⟨-, hA₀⟩ := regionAt_start hN hσ (hA.opposite hN hσ)
-    obtain ⟨-, hB₀⟩ := regionAt_start hN hσ ((hB.crossBeta hN hσ).opposite hN hσ)
+    have sB := hB.crossBeta hσ.isCrossingSign (hB.isQuadGrid hN hσ)
+    obtain ⟨-, hA₀⟩ := (hA.opposite hσ.isCrossingSign (hA.isQuadGrid hN hσ)).regionAt_start hN hσ
+    obtain ⟨-, hB₀⟩ := (sB.opposite hσ.isCrossingSign (sB.isQuadGrid hN hσ)).regionAt_start hN hσ
     rw [(hB.isQuadGrid hN hσ).gridCorner_crossBeta hσ.isCrossingSign le_rfl le_rfl, Nat.sub_self,
       hr, ← crossAlpha_crossBeta, crossBeta_crossBeta] at hB₀
     rw [point_opposite] at hA₀
@@ -942,7 +851,7 @@ private theorem exists_setOf_isFactor_eq_pair
     ∃ E, E ≠ A ∧ {E' | H.IsFactor χ c x z (A + B) E'} = {A, E} := by
   -- Sweep out the two domains from their common corner.
   have hb : e.crossBeta.IsPositive ↔ c.IsPositive :=
-    isPositive_iff_of_mem_cornerDomains hN hσ hB (by simpa using he) hBe
+    hN.isPositive_iff_of_mem_cornerDomains hσ hB (by simpa using he) hBe
   have he' : e.IsPositive ↔ ¬c.IsPositive := by rw [← hb, isPositive_crossBeta, not_not]
   obtain ⟨k₁, l₁, sA⟩ := hN.exists_isSweptDomain (x := y) (y := x) (c := e) hσ
     (by rwa [cornerDomains_comm he']) he hAe
@@ -956,12 +865,14 @@ private theorem exists_setOf_isFactor_eq_pair
       Nat.sub_self, gridCorner_zero_zero, crossBeta_crossBeta]
   rcases Nat.lt_trichotomy l₁ l₂ with hl | rfl | hl
   · have hs : (H.gridCorner σ e k₁ 0).crossBeta.IsPositive ↔ c.IsPositive := by simp [he']
-    obtain ⟨E, hE, h⟩ := exists_setOf_isFactor_eq_pair_of_lt hN hσ (sA.crossBeta hN hσ)
+    obtain ⟨E, hE, h⟩ := exists_setOf_isFactor_eq_pair_of_lt hN hσ
+      (sA.crossBeta hσ.isCrossingSign (sA.isQuadGrid hN hσ))
       (by rwa [hA']) hl
     exact ⟨E, hE, by simpa only [isFactor_iff, cornerDomains_congr hs] using h⟩
   · -- Otherwise the sum of the two domains would be zero.
     have hβ : H.betaBoundary (A + B) = 0 :=
-      betaBoundary_add_eq_zero hN hσ (k₂ := k₂) (z := z) (sA.crossBeta hN hσ) (by rwa [hA'])
+      betaBoundary_add_eq_zero hN hσ (k₂ := k₂) (z := z)
+        (sA.crossBeta hσ.isCrossingSign (sA.isQuadGrid hN hσ)) (by rwa [hA'])
     have h₀ := eq_zero_of_betaBoundary_eq_zero hcover (fun w => by
       rw [Pi.add_apply, basepoint_eq_zero_of_mem_cornerDomains hA,
         basepoint_eq_zero_of_mem_cornerDomains hB, add_zero]) hβ
@@ -971,7 +882,8 @@ private theorem exists_setOf_isFactor_eq_pair
     omega
   · have hs : (H.gridCorner σ e.crossBeta k₂ 0).crossBeta.IsPositive ↔ ¬c.IsPositive := by
       simp [he']
-    obtain ⟨E, hE, h⟩ := exists_setOf_isFactor_eq_pair_of_lt hN hσ (sB.crossBeta hN hσ)
+    obtain ⟨E, hE, h⟩ := exists_setOf_isFactor_eq_pair_of_lt hN hσ
+      (sB.crossBeta hσ.isCrossingSign (sB.isQuadGrid hN hσ))
       (by rwa [hB']) hl
     rw [add_comm B A] at h
     exact exists_setOf_eq_pair_of_sub hE h fun E' => by rw [← isFactor_sub_iff hs, sub_sub_cancel]
@@ -980,8 +892,9 @@ end Partner
 
 /-! ### Domains sharing a curve -/
 
-/-- **Two decompositions.** Consider a nice diagram in which every component of the complement of
-the `α`-curves, and of that of the `β`-curves, contains a basepoint. Let `A` be a domain counted
+/-- **Two decompositions.** Consider a nice diagram whose regions without basepoints have connected
+boundary (`hσ`), and in which every component of the complement of the `α`-curves, and of that of
+the `β`-curves, contains a basepoint. Let `A` be a domain counted
 from `x` to `y` and `B` one counted from `y` to `z`, such that both move the point of `y` on the
 same `α`-curve. Then `A + B` has exactly two decompositions into a domain counted from `x` and a
 domain counted to `z`. -/
@@ -992,8 +905,8 @@ theorem IsNice.exists_setOf_eq_pair (hN : H.IsNice χ) (hσ : H.IsConnectedCross
     (hxy : H.point x i ≠ H.point y i) (hyz : H.point y i ≠ H.point z i) :
     ∃ E, E ≠ A ∧
       {E' | ∃ w, E' ∈ H.hatDomains χ x w ∧ A + B - E' ∈ H.hatDomains χ w z} = {A, E} := by
-  obtain ⟨hAd, -, hA0, -⟩ := mem_hatDomains_iff.mp hA
-  obtain ⟨hBd, -, hB0, -⟩ := mem_hatDomains_iff.mp hB
+  obtain ⟨hAd, -, hA0, -⟩ := HeegaardRegionSystem.mem_hatDomains_iff.mp hA
+  obtain ⟨hBd, -, hB0, -⟩ := HeegaardRegionSystem.mem_hatDomains_iff.mp hB
   obtain ⟨e, he, he', hAe⟩ := hAd.exists_not_isPositive_one_le hA0 hxy
   obtain ⟨b, hb, hb', hBb⟩ := hBd.exists_isPositive_one_le hB0 hyz
   have hey : H.point y (H.alpha e.point) = e.point := by rw [he]; simp

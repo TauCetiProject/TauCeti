@@ -41,6 +41,10 @@ to itself.
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.IsNice.exists_mem_hatDomains_of_forall`: two successive counted
+  domains which move the points on disjoint sets of `α`-curves can be exchanged.
+* `TauCeti.HeegaardRegionSystem.IsNice.even_card_of_forall_mem_iff`: the decompositions of a domain
+  into two successive counted domains are even in number.
 * `TauCeti.HeegaardRegionSystem.IsNice.hatDifferential_comp_self`: the hat differential of such a
   nice diagram squares to zero.
 
@@ -68,22 +72,21 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 
 /-! ### Domains moving disjoint sets of curves -/
 
-/-- If on every `α`-curve at most one of two successive counted domains moves the point, then the
-second domain can be made first. The two decompositions of the sum obtained in this way are
-different. -/
-private theorem exists_mem_hatDomains_of_forall (hN : H.IsNice χ)
+/-- **Exchanging two domains which move disjoint sets of curves.** If on every `α`-curve at most
+one of two successive counted domains moves the point, then the second domain can be made first.
+The two decompositions of the sum obtained in this way are different. -/
+theorem IsNice.exists_mem_hatDomains_of_forall (hN : H.IsNice χ)
     (hσ : H.IsConnectedCrossingSign σ) {A B : Region → ℤ} (hA : A ∈ H.hatDomains χ x y)
     (hB : B ∈ H.hatDomains χ y z) (h : ∀ i, H.point x i = H.point y i ∨ H.point y i = H.point z i) :
     (∃ w, B ∈ H.hatDomains χ x w ∧ A ∈ H.hatDomains χ w z) ∧ B ≠ A := by
-  obtain ⟨hA', hAz, hA0, hAμ⟩ := mem_hatDomains_iff.mp hA
-  obtain ⟨hB', hBz, hB0, hBμ⟩ := mem_hatDomains_iff.mp hB
+  obtain ⟨-, -, hA0, -⟩ := HeegaardRegionSystem.mem_hatDomains_iff.mp hA
+  obtain ⟨hB', -, hB0, -⟩ := HeegaardRegionSystem.mem_hatDomains_iff.mp hB
   obtain ⟨w, hw, hw'⟩ := H.exists_generatorChain_sub_generatorChain_eq_sub_generatorChain h
   have hBw : H.IsDomainBetween x w B := by
     obtain ⟨h₁, h₂⟩ := isDomainBetween_iff.mp hB'
     exact isDomainBetween_iff.mpr ⟨h₁.trans hw.symm, by rw [h₂, ← neg_sub, ← hw, neg_sub]⟩
-  have hmem := hN.mem_hatDomains_of_le (hA'.add hB') (fun b => by simp [hAz b, hBz b])
-    (by rw [hA'.maslovIndex_add χ hB', hAμ, hBμ]; norm_num) hBw hB0
-    (le_add_of_nonneg_left hA0) (ne_zero_of_mem_hatDomains hB)
+  have hmem := hN.mem_hatDomains_of_le_add hA hB hBw hB0 (le_add_of_nonneg_left hA0)
+    (ne_zero_of_mem_hatDomains hB)
     fun h => ne_zero_of_mem_hatDomains hA (left_eq_add.mp (h.trans (add_comm A B)))
   rw [add_sub_cancel_right] at hmem
   refine ⟨⟨w, hmem⟩, ?_⟩
@@ -96,13 +99,16 @@ private theorem exists_mem_hatDomains_of_forall (hN : H.IsNice χ)
 
 /-! ### The count -/
 
-/-- The decompositions of a given domain into two successive counted domains are even in number. -/
-private theorem card_eq_zero (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign σ)
+/-- **The decompositions of a domain into two successive counted domains are even in number**, in a
+nice diagram whose regions without basepoints have connected boundary and in which every component
+of the complement of the `α`-curves, and of that of the `β`-curves, contains a basepoint. -/
+theorem IsNice.even_card_of_forall_mem_iff (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign σ)
     (hα : ∀ r, ∃ w, H.SameAlphaComponent r (H.basepoint w))
     (hβ : ∀ r, ∃ w, H.SameBetaComponent r (H.basepoint w)) (D : Region → ℤ)
     {s : Finset (Region → ℤ)}
     (hs : ∀ E, E ∈ s ↔ ∃ y, E ∈ H.hatDomains χ x y ∧ D - E ∈ H.hatDomains χ y z) :
-    (s.card : ZMod 2) = 0 := by
+    Even s.card := by
+  rw [← ZMod.natCast_eq_zero_iff_even]
   by_cases h : ∃ y E, ∃ i, E ∈ H.hatDomains χ x y ∧ D - E ∈ H.hatDomains χ y z ∧
       H.point x i ≠ H.point y i ∧ H.point y i ≠ H.point z i
   · obtain ⟨y, A, i, hA, hB, hxy, hyz⟩ := h
@@ -119,7 +125,7 @@ private theorem card_eq_zero (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign
     have key {E : Region → ℤ} (hE : E ∈ s) :
         (∃ w, D - E ∈ H.hatDomains χ x w ∧ E ∈ H.hatDomains χ w z) ∧ D - E ≠ E := by
       obtain ⟨y, hA, hB⟩ := (hs E).mp hE
-      exact exists_mem_hatDomains_of_forall hN hσ hA hB fun i =>
+      exact hN.exists_mem_hatDomains_of_forall hσ hA hB fun i =>
         or_iff_not_imp_left.mpr (h y E i hA hB)
     refine Finset.sum_involution (fun E _ => D - E) (fun _ _ => CharTwo.add_self_eq_zero 1)
       (fun E hE _ => (key hE).2) (fun E hE => (hs _).mpr ?_) fun E _ => sub_sub_cancel D E
@@ -155,7 +161,8 @@ theorem IsNice.hatDifferential_comp_self (hN : H.IsNice χ) (hσ : H.IsConnected
   -- Group the pairs by their sums, and read off a decomposition from its first domain.
   refine Finset.sum_eq_zero fun D _ => ?_
   rw [← Finset.card_image_of_injOn (f := fun t => t.2.1)]
-  · refine card_eq_zero (x := x) (z := z) hN hσ hα hβ D fun E => ?_
+  · refine ZMod.natCast_eq_zero_iff_even.mpr <|
+      hN.even_card_of_forall_mem_iff (x := x) (z := z) hσ hα hβ D fun E => ?_
     simp only [S, Finset.mem_image, Finset.mem_filter, Finset.mem_sigma, Finset.mem_univ, true_and,
       Finset.mem_product, hT]
     constructor

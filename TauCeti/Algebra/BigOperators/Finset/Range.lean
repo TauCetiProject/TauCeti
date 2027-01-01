@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Algebra.Defs
 import Mathlib.Algebra.Algebra.Basic
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 
@@ -48,6 +49,8 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
   `range (n * q)` supported on the multiples of `n` is the one over the quotients `j < q`.
 * `sum_Ioo_eq_sum_range`: a sum over `Ioo 0 n` equals the sum over `range n` when the summand at
   `0` vanishes.
+* `Finset.sum_Ico_add_le_sum_range`: a sum of nonnegative terms over `Ico a b` with `0 < a`,
+  together with the term at `0`, is at most the sum over a `range l` containing both.
 * `Finset.sum_range_weighted_diag_flip` and `Finset.sum_range_weighted_diag_flip_of_eq_zero`:
   reindex two ranges by the weights of a common inner index.
 * `Finset.sum_smul_mul_sum_smul_of_mul_eq_sum`: turn coefficient-one normal ordering into a
@@ -1022,5 +1025,14 @@ theorem sum_range_succ_sum_range {M : Type*} [AddCommMonoid M] (c : ℕ → ℕ 
     sum_range_succ']
   simp only [add_zero, add_assoc, add_comm 1]
   abel
+
+/-- A sum of nonnegative terms over an interval of positive indices, together with the term at `0`,
+is at most the sum over a range containing the interval and `0`. -/
+theorem sum_Ico_add_le_sum_range {M : Type*} [AddCommMonoid M] [PartialOrder M]
+    [IsOrderedAddMonoid M] {g : ℕ → M} (hg : ∀ j, 0 ≤ g j) {a b l : ℕ} (ha : 0 < a) (hb : b ≤ l)
+    (hl : 0 < l) : ∑ j ∈ Ico a b, g j + g 0 ≤ ∑ j ∈ range l, g j := by
+  rw [add_comm, ← sum_insert (by simp; omega)]
+  exact sum_le_sum_of_subset_of_nonneg
+    (fun j hj => by simp only [mem_insert, mem_Ico, mem_range] at hj ⊢; omega) fun j _ _ => hg j
 
 end Finset

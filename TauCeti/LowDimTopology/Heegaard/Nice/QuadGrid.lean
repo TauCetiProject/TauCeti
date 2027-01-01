@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.Rectangle
+import TauCeti.Algebra.BigOperators.Finset.Range
 import Mathlib.Algebra.CharP.Two
 
 /-!
@@ -24,14 +25,16 @@ covered by such grids. A rectangle is covered once. An embedded bigon is covered
 with `F(k, l)` opposite `F(0, 0)`: the grid then has a half turn, and its middle cell is the bigon
 region. To treat the two cases alike, the domain of a grid
 (`TauCeti.HeegaardRegionSystem.quadDomain`, also defined there) counts the bigon regions twice. With
-this convention its boundary is always that of a rectangle
+this convention the boundary of the `α`-part of its boundary is always given by the four corners of
+the grid, with alternating signs, as for a rectangle
 (`TauCeti.HeegaardRegionSystem.IsQuadGrid.alphaArcBoundary_alphaBoundary_quadDomain`), and a grid
 with a half turn covers every region an even number of times.
 
 **Strips.** Let two grids be juxtaposed along a `β`-curve, the second one being higher, so that the
 `α`-curve along the top of the first one enters the second one. If the two grids share their other
-`β`-side too, this `α`-curve may run through both of them several times. The regions between it and
-the sides of the two grids still form a grid, in which no place of the two grids is used twice
+`β`-side too, this `α`-curve may run through both of them several times. If it does not return to
+the first corner of the first grid, the regions between it and the sides of the two grids still form
+a grid, in which no place of the two grids is used twice
 (`TauCeti.HeegaardRegionSystem.exists_strip`).
 
 ## Main results
@@ -43,6 +46,8 @@ the sides of the two grids still form a grid, in which no place of the two grids
   of a grid.
 * `TauCeti.HeegaardRegionSystem.IsQuadGrid.two_dvd_quadDomain`: a grid with a half turn covers every
   region an even number of times.
+* `TauCeti.HeegaardRegionSystem.IsQuadGrid.exists_quadDomain_eq_two_smul`: a grid with a half turn,
+  from a point of a generator, covers twice a domain which moves this point.
 * `TauCeti.HeegaardRegionSystem.exists_strip`: the strip along an `α`-curve through two grids.
 
 ## References
@@ -117,6 +122,18 @@ theorem gridCorner_crossBeta (hσ : H.IsCrossingSign σ) (h : H.IsQuadGrid σ c 
     rw [← gridCorner_add_left, Nat.add_sub_cancel' hi]
   rw [← add_zero i, gridCorner_add_left, gridCorner_zero_left, betaStep_pow_crossBeta, h₁, ← h₂,
     alphaStep_pow_crossBeta_alphaStep_pow, add_zero]
+
+/-- The last corner of a grid is the end of its last column. -/
+theorem gridCorner_gridCorner_zero (hσ : H.IsCrossingSign σ) (h : H.IsQuadGrid σ c k l) :
+    H.gridCorner σ (H.gridCorner σ c k 0) 0 l = H.gridCorner σ c k l := by
+  rw [h.gridCorner_gridCorner hσ 0 le_rfl le_rfl, zero_add, add_zero]
+
+/-- The last corner of a grid juxtaposed to a grid at the end of its first row is on the `α`-curve
+of the last corner of the grid. -/
+theorem alpha_point_gridCorner_gridCorner (hσ : H.IsCrossingSign σ) (h : H.IsQuadGrid σ c k l)
+    (k' : ℕ) : H.alpha (H.gridCorner σ (H.gridCorner σ c k 0) k' l).point =
+      H.alpha (H.gridCorner σ c k l).point := by
+  rw [alpha_point_gridCorner, h.gridCorner_gridCorner_zero hσ]
 
 end IsQuadGrid
 
@@ -234,6 +251,37 @@ theorem two_dvd_quadDomain (hσ : H.IsCrossingSign σ) (h : H.IsQuadGrid σ c k 
     rw [Prod.mk.injEq]
     omega
 
+/-- A grid with a half turn, explored from a corner at a point of `x`, covers twice a domain which
+moves this point of `x` along its two curves. -/
+theorem exists_quadDomain_eq_two_smul (hσ : H.IsCrossingSign σ) (h : H.IsQuadGrid σ c k l)
+    {x : H.Generator} (hs : H.point x (H.alpha c.point) = c.point)
+    (hc : H.gridCorner σ c k l = c.opposite) :
+    ∃ (E : Region → ℤ) (y : H.Generator), H.quadDomain σ c k l = (2 : ℤ) • E ∧
+      H.alphaArcBoundary (H.alphaBoundary E) =
+        (if c.IsPositive then 1 else -1 : ℤ) • (H.generatorChain y - H.generatorChain x) := by
+  classical
+  choose E hE' using h.two_dvd_quadDomain hσ hc
+  have hE : H.quadDomain σ c k l = (2 : ℤ) • E :=
+    funext fun r => by rw [hE' r, Pi.smul_apply, smul_eq_mul]
+  -- The point of `x` moves to the end of the first row, which is also the end of the first column.
+  have htop : (H.gridCorner σ c 0 l).point = (H.gridCorner σ c k 0).point := by
+    have := h.gridCorner_opposite hσ (Nat.zero_le k) le_rfl
+    rw [hc, opposite_opposite, Nat.sub_zero, Nat.sub_self] at this
+    rw [this, point_opposite]
+  have hβ := h.beta_point_gridCorner hσ le_rfl le_rfl
+  rw [hc, point_opposite] at hβ
+  obtain ⟨y, hy⟩ := H.exists_point_eq_update x (q := (H.gridCorner σ c k 0).point) (by
+    rw [alpha_point_gridCorner_zero, ← hβ, ← H.beta_coe x, ← HeegaardIntersectionSystem.point_apply,
+      hs])
+  have hxy : H.generatorChain y - H.generatorChain x =
+      Pi.single (H.gridCorner σ c k 0).point 1 - Pi.single c.point 1 := by
+    rw [H.generatorChain_sub_generatorChain_of_point_eq_update hy, alpha_point_gridCorner_zero, hs]
+  -- The four corners of the grid are the two moved points, each counted twice.
+  have hbd := h.alphaArcBoundary_alphaBoundary_quadDomain hσ
+  rw [hc, htop, point_opposite, ← two_zsmul, ← two_zsmul, ← smul_sub, ← hxy] at hbd
+  rw [hE, map_zsmul, map_zsmul, smul_comm] at hbd
+  exact ⟨E, y, hE, smul_right_injective _ (two_ne_zero (α := ℤ)) hbd⟩
+
 end IsQuadGrid
 
 end Quad
@@ -248,11 +296,16 @@ private theorem sum_rows_add_le {g : ℕ → ℤ} (hg : ∀ j, 0 ≤ g j) {d m l
   have e (a b : ℕ) : ∑ j ∈ range a, g (j + b) = ∑ j ∈ Ico b (b + a), g j := by
     rw [sum_Ico_eq_sum_range, Nat.add_sub_cancel_left]
     exact sum_congr rfl fun j _ => by rw [add_comm]
-  rw [e, e, e, Nat.sub_add_cancel hhd.le, Nat.add_sub_cancel' hdm,
-    sum_Ico_consecutive _ (Nat.sub_le d h) hdm, add_comm (∑ j ∈ Ico m _, _),
-    sum_Ico_consecutive _ (by omega) (by omega), add_comm, ← sum_insert (by simp; omega)]
-  exact sum_le_sum_of_subset_of_nonneg
-    (fun j hj => by simp only [mem_insert, mem_Ico, mem_range] at hj ⊢; omega) fun j _ _ => hg j
+  -- The rows of the second grid met by the strip form one interval, not containing the first row.
+  have h₁ : ∑ j ∈ range h, g (j + (d - h)) + ∑ j ∈ range (m - d), g (j + d) =
+      ∑ j ∈ Ico (d - h) m, g j := by
+    rw [e, e, Nat.sub_add_cancel hhd.le, Nat.add_sub_cancel' hdm,
+      sum_Ico_consecutive _ (Nat.sub_le d h) hdm]
+  have h₂ : ∑ j ∈ range h, g (j + m) + ∑ j ∈ Ico (d - h) m, g j =
+      ∑ j ∈ Ico (d - h) (m + h), g j := by
+    rw [e, add_comm, sum_Ico_consecutive _ (by omega) (by omega)]
+  rw [h₁, h₂]
+  exact sum_Ico_add_le_sum_range hg (by omega) hml (by omega)
 
 variable (H σ) in
 /-- The `K × h` grid from the corner at height `l₁` of the first column of the `k₂ × l₂` grid from
@@ -276,21 +329,14 @@ private theorem isStrip_of_lt [Fintype Point] [DecidableEq Region] {k₁ k₂ l�
     {a b : Corner Point} (hl₁ : 0 < l₁) (h₁ : l₁ < d)
     (hb : H.IsQuadGrid σ b k₂ (l₁ + d)) (hbd : H.gridCorner σ b k₂ d = a) :
     H.IsStrip σ a b k₁ l₁ k₂ (l₁ + d) k₂ (d - l₁) := by
-  refine ⟨le_rfl, by omega, by omega, isQuadGrid_iff.mpr fun i hi j hj => ?_, ?_, fun g hg => ?_⟩
-  · rw [gridCorner_gridCorner_zero_left]
-    exact isQuadGrid_iff.mp hb i hi _ (by omega)
+  refine ⟨le_rfl, by omega, by omega, hb.gridCorner_zero (by omega), ?_, fun g hg => ?_⟩
   · rw [gridCorner_gridCorner_zero_left, Nat.sub_add_cancel h₁.le, hbd]
   · refine le_add_of_nonneg_of_le (sum_nonneg fun _ _ => sum_nonneg fun _ _ => hg _) ?_
     rw [← sum_add_distrib]
     refine sum_le_sum fun i _ => ?_
-    simp only [gridCorner_gridCorner_zero_left]
-    rw [show ∑ j ∈ range (d - l₁), g (H.gridCorner σ b i (j + l₁)) =
-        ∑ j ∈ Ico l₁ d, g (H.gridCorner σ b i j) by
-      rw [sum_Ico_eq_sum_range]
-      exact sum_congr rfl fun j _ => by rw [add_comm], add_comm,
-      ← sum_insert (f := fun j => g (H.gridCorner σ b i j)) (a := 0) (by simp; omega)]
-    exact sum_le_sum_of_subset_of_nonneg
-      (fun j hj => by simp only [mem_insert, mem_Ico, mem_range] at hj ⊢; omega) fun _ _ _ => hg _
+    simpa [gridCorner_gridCorner_zero_left] using
+      sum_rows_add_le (fun j => hg (H.gridCorner σ b i j)) (h := 0) (d := l₁) (m := d)
+        (l := l₁ + d) hl₁ h₁.le (by omega)
 
 /-- The strip when the `α`-curve enters the first grid: it crosses the second grid, then follows the
 strip with the two grids exchanged, and crosses the second grid once more. Before the exchange the
@@ -370,8 +416,7 @@ private theorem exists_isStrip [Fintype Point] [DecidableEq Region] (hσ : H.IsC
       rw [← gridCorner_add_left, add_zero]
     obtain ⟨K, h, hS⟩ := ih (l₁ - d) (by omega) (k₁ := k₂) (k₂ := k₁)
       (l₂ := l₁) (a := H.gridCorner σ b 0 d) (b := a) (by omega) (by omega)
-      (isQuadGrid_iff.mpr fun i hi j hj => by
-        rw [gridCorner_gridCorner_zero_left]; exact isQuadGrid_iff.mp hb i hi _ (by omega)) ha
+      (hb.gridCorner_zero (by omega)) ha
       (by rw [gridCorner_gridCorner_zero_left, zero_add, hbd])
       (by
         rw [gridCorner_gridCorner_zero_left, Nat.sub_add_cancel h₁.le, gridCorner_zero_left, ← hab,

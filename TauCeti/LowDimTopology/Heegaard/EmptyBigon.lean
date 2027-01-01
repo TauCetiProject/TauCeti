@@ -137,10 +137,18 @@ theorem bigonDomain_eq_zero {r : Region}
   rw [gridCorner_gridCorner_zero_left, zero_add]
   exact h i (by omega) l le_rfl
 
+/-- The domain of a bigon: a grid, the squares of the folded row, and the region where it is
+folded. -/
+theorem bigonDomain_eq_add_single : H.bigonDomain σ c k l = H.gridDomain σ c (2 * k + 1) l +
+    (H.gridDomain σ (H.gridCorner σ c 0 l) k 1 +
+      Pi.single (H.regionAt (H.gridCorner σ c k l)) 1) := by
+  rw [bigonDomain_def, gridDomain_def (k := k + 1), sum_range_succ, sum_range_one,
+    gridCorner_gridCorner_zero_left, zero_add, ← gridDomain_def]
+
 variable [Fintype Point]
 
 /-- The row folded at a bigon: the corners at the two ends of a `β`-arc across it. -/
-private theorem gridCorner_eq_opposite_betaStep (hσ : H.IsCrossingSign σ)
+theorem gridCorner_eq_opposite_betaStep (hσ : H.IsCrossingSign σ)
     (hsq : ∀ i < k, H.IsSquareAt σ (H.gridCorner σ c i l))
     (h2 : H.cornerCount (H.regionAt (H.gridCorner σ c k l)) = 2) {i j : ℕ}
     (hij : i + j = 2 * k + 1) :
@@ -323,32 +331,31 @@ theorem bigonDomain_le (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBigon σ x y c 
   · push Not at hr
     exact (bigonDomain_eq_zero hr).trans_le (hD0 r)
 
+/-- The generators joined by a bigon differ exactly on the `α`-curve of its corner. -/
+theorem point_ne_iff (h : H.IsEmptyBigon σ x y c k l) (i : Fin n) :
+    H.point x i ≠ H.point y i ↔ i = H.alpha c.point := by
+  obtain ⟨a, hxa, hya, hxy⟩ := h.exists_corners
+  obtain rfl : H.alpha c.point = a := by rw [← hxa]; simp
+  refine ⟨fun hi => by_contra fun hia => hi (hxy i hia), ?_⟩
+  rintro rfl e
+  rw [hxa, hya] at e
+  have := h.eq_of_point_eq 0 (Nat.zero_le _) 0 l.zero_le _ le_rfl 0 l.zero_le
+    (by rwa [gridCorner_zero_zero])
+  omega
+
 /-- The generators joined by a bigon differ on exactly one `α`-curve. -/
 theorem hammingDist_eq_one [DecidableEq Point] (h : H.IsEmptyBigon σ x y c k l) :
-    hammingDist (H.point x) (H.point y) = 1 := by
-  obtain ⟨a, hxa, hya, hxy⟩ := h.exists_corners
-  refine hammingDist_eq_one_iff_existsUnique.mpr ⟨a, fun e => ?_, fun i hi => ?_⟩
-  · rw [hxa, hya] at e
-    have := h.eq_of_point_eq 0 (Nat.zero_le _) 0 l.zero_le _ le_rfl 0 l.zero_le
-      (by rwa [gridCorner_zero_zero])
-    omega
-  · by_contra hia
-    exact hi (hxy i hia)
+    hammingDist (H.point x) (H.point y) = 1 :=
+  hammingDist_eq_one_iff_existsUnique.mpr
+    ⟨H.alpha c.point, (h.point_ne_iff _).mpr rfl, fun i hi => (h.point_ne_iff i).mp hi⟩
 
 /-- The last row of a bigon up to its fold is a grid of squares. -/
-private theorem isSquareGrid_row (h : H.IsEmptyBigon σ x y c k l) :
+theorem isSquareGrid_row (h : H.IsEmptyBigon σ x y c k l) :
     H.IsSquareGrid σ (H.gridCorner σ c 0 l) k 1 :=
   isSquareGrid_iff.mpr fun i hi j hj => by
     obtain rfl : j = 0 := by omega
     rw [gridCorner_gridCorner_zero_left, zero_add]
     exact h.isSquareAt i hi
-
-omit [Fintype Point] in
-private theorem bigonDomain_eq_add_single : H.bigonDomain σ c k l = H.gridDomain σ c (2 * k + 1) l +
-    (H.gridDomain σ (H.gridCorner σ c 0 l) k 1 +
-      Pi.single (H.regionAt (H.gridCorner σ c k l)) 1) := by
-  rw [bigonDomain_def, gridDomain_def (k := k + 1), sum_range_succ, sum_range_one,
-    gridCorner_gridCorner_zero_left, zero_add, ← gridDomain_def]
 
 /-- The domain of a bigon from `x` to `y` is a domain from `x` to `y`. -/
 theorem isDomainBetween (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBigon σ x y c k l) :

@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.Nice.QuadGrid
+public import TauCeti.LowDimTopology.Heegaard.EmptyBigon
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.LowDimTopology.Heegaard.Bigon
-import TauCeti.LowDimTopology.Heegaard.EmptyBigon
-import Mathlib.Tactic.Linarith
 
 /-!
 # Sweeping out the counted domains of a nice Heegaard diagram
 
-In a nice Heegaard diagram the domains counted by the hat differential are the empty embedded bigons
-and rectangles (`TauCeti.HeegaardRegionSystem.IsNice.mem_hatDomains_iff`). This file describes both
+In a nice Heegaard diagram whose regions without basepoints have connected boundary
+(`TauCeti.HeegaardRegionSystem.IsConnectedCrossingSign`), the domains counted by the hat
+differential are the empty embedded bigons and rectangles
+(`TauCeti.HeegaardRegionSystem.IsNice.mem_hatDomains_iff`). This file describes both
 by the grids of squares and bigons of `TauCeti.LowDimTopology.Heegaard.Nice.QuadGrid`, explored from
 any of their corners. The domain of a rectangle is covered once by such a grid, and that of a bigon
 twice, by a grid with a half turn (`TauCeti.HeegaardRegionSystem.IsSweptDomain`).
@@ -39,8 +40,12 @@ of `y`.
 
 * `TauCeti.HeegaardRegionSystem.IsNice.eq_of_mem_cornerDomains`: a counted domain covers at most one
   quadrant at a point of one of its two generators.
+* `TauCeti.HeegaardRegionSystem.IsEmptyRectangle.isSweptDomain`,
+  `TauCeti.HeegaardRegionSystem.IsEmptyBigon.isSweptDomain`: rectangles and bigons are swept out.
 * `TauCeti.HeegaardRegionSystem.IsNice.exists_isSweptDomain`: a counted domain is swept out from
   each of its corners.
+* `TauCeti.HeegaardRegionSystem.IsSweptDomain.eq_of_le`: two counted domains swept out from the same
+  corner, one by a part of the grid of the other, are equal.
 * `TauCeti.HeegaardRegionSystem.IsSweptDomain.opposite`,
   `TauCeti.HeegaardRegionSystem.IsSweptDomain.crossBeta`: the grids from the other corners.
 
@@ -76,12 +81,23 @@ is positive, and from `y` to `x` otherwise. -/
 def cornerDomains (χ : Region → ℤ) (c : Corner Point) (x y : H.Generator) : Set (Region → ℤ) :=
   if c.IsPositive then H.hatDomains χ x y else H.hatDomains χ y x
 
+theorem cornerDomains_def :
+    H.cornerDomains χ c x y = if c.IsPositive then H.hatDomains χ x y else H.hatDomains χ y x :=
+  (rfl)
+
+/-- A domain is counted in the direction of the quadrant `c`. -/
+theorem mem_cornerDomains_iff : D ∈ H.cornerDomains χ c x y ↔
+    c.IsPositive ∧ D ∈ H.hatDomains χ x y ∨ ¬c.IsPositive ∧ D ∈ H.hatDomains χ y x := by
+  by_cases hc : c.IsPositive <;> simp [cornerDomains_def, hc]
+
 /-- For a positive quadrant the domains are counted from `x` to `y`. -/
+@[simp]
 theorem cornerDomains_of_isPositive (hc : c.IsPositive) :
     H.cornerDomains χ c x y = H.hatDomains χ x y :=
   ite_eq_left hc
 
 /-- For a quadrant which is not positive the domains are counted from `y` to `x`. -/
+@[simp]
 theorem cornerDomains_of_not_isPositive (hc : ¬c.IsPositive) :
     H.cornerDomains χ c x y = H.hatDomains χ y x :=
   ite_eq_right hc
@@ -177,6 +193,29 @@ theorem regionAt_eq_zero_of_ne (hD : D ∈ H.cornerDomains χ c x y) {d e : Corn
   exact hne (hN.eq_of_mem_cornerDomains hσ hD hd he hd₁
     (Int.add_one_le_of_lt ((nonneg_of_mem_cornerDomains hD _).lt_of_ne' h)))
 
+/-- The quadrant of a counted domain at a point of its first generator has the sign for which the
+domain is counted. -/
+theorem isPositive_iff_of_mem_cornerDomains (hD : D ∈ H.cornerDomains χ c x y) {d : Corner Point}
+    (hd : H.point x (H.alpha d.point) = d.point) (hd₁ : 1 ≤ D (H.regionAt d)) :
+    d.IsPositive ↔ c.IsPositive := by
+  have hi : H.point x (H.alpha d.point) ≠ H.point y (H.alpha d.point) := fun e => by
+    have := hN.regionAt_eq_zero_of_mem_cornerDomains hσ hD e hd.symm
+    omega
+  have hD0 := nonneg_of_mem_cornerDomains hD
+  have huniq {e : Corner Point} (he : e.point = d.point) (he₁ : 1 ≤ D (H.regionAt e)) : e = d :=
+    hN.eq_of_mem_cornerDomains hσ hD (.inl hd.symm) he hd₁ he₁
+  by_cases hc : c.IsPositive
+  · rw [cornerDomains_of_isPositive hc] at hD
+    obtain ⟨e, he, he', he₁⟩ :=
+      (HeegaardRegionSystem.mem_hatDomains_iff.mp hD).1.exists_isPositive_one_le hD0 hi
+    rw [← huniq (he.trans hd) he₁]
+    exact iff_of_true he' hc
+  · rw [cornerDomains_of_not_isPositive hc] at hD
+    obtain ⟨e, he, he', he₁⟩ :=
+      (HeegaardRegionSystem.mem_hatDomains_iff.mp hD).1.exists_not_isPositive_one_le hD0 hi.symm
+    rw [← huniq (he.trans hd) he₁]
+    exact iff_of_false he' hc
+
 end IsNice
 
 /-! ### Sweeping out a counted domain from one of its corners -/
@@ -230,26 +269,19 @@ theorem exists_regionAt_eq (h : H.IsSweptDomain σ χ x y D c k l) {r : Region} 
   · exact hr
   · simpa using hr
 
-/-- A swept domain does not move the points of `x` off the two `α`-curves of its grid. -/
+/-- A swept domain does not move the points of `x` off the `α`-curves of the first and last
+corners of its grid. For a bigon these are the same curve. -/
 theorem point_eq_of_ne (h : H.IsSweptDomain σ χ x y D c k l) {i : Fin n}
     (h₁ : i ≠ H.alpha c.point) (h₂ : i ≠ H.alpha (H.gridCorner σ c k l).point) :
     H.point x i = H.point y i :=
   not_not.mp (mt (h.point_ne_iff i).mp (not_or.mpr ⟨h₁, h₂⟩))
 
-include hN hσ
-
-/-- The grid of a swept domain consists of squares and bigons. -/
-theorem isQuadGrid (h : H.IsSweptDomain σ χ x y D c k l) : H.IsQuadGrid σ c k l :=
-  isQuadGrid_iff.mpr fun i hi j hj => hN.isQuadAt hσ fun z e => by
-    have := h.one_le hi hj
-    rw [← e, basepoint_eq_zero_of_mem_cornerDomains h.mem] at this
-    omega
-
-/-- The grid explored from the corner at the other point of `x`. -/
-theorem opposite (h : H.IsSweptDomain σ χ x y D c k l) :
+/-- The grid explored from the opposite of the last corner of the grid, the corner `(k, l)`, which
+is at a point of `x` too. For a bigon this is the opposite of the first corner. -/
+theorem opposite (h : H.IsSweptDomain σ χ x y D c k l) (hσ : H.IsCrossingSign σ)
+    (hg : H.IsQuadGrid σ c k l) :
     H.IsSweptDomain σ χ x y D (H.gridCorner σ c k l).opposite k l := by
-  have e {i j : ℕ} (hi : i ≤ k) (hj : j ≤ l) :=
-    (h.isQuadGrid hN hσ).gridCorner_opposite hσ.isCrossingSign hi hj
+  have e {i j : ℕ} (hi : i ≤ k) (hj : j ≤ l) := hg.gridCorner_opposite hσ hi hj
   have e₀ : H.gridCorner σ (H.gridCorner σ c k l).opposite k l = c.opposite := by
     rw [e le_rfl le_rfl, Nat.sub_self, Nat.sub_self, gridCorner_zero_zero]
   refine ⟨?_, h.width_pos, h.height_pos, ?_, ?_, ?_, ?_, fun i => ?_, ?_⟩
@@ -263,9 +295,46 @@ theorem opposite (h : H.IsSweptDomain σ χ x y D c k l) :
     simpa using h.point_right
   · rw [e₀, h.point_ne_iff, or_comm]
     simp
-  · rw [e₀, (h.isQuadGrid hN hσ).quadDomain_opposite hσ.isCrossingSign]
+  · rw [e₀, hg.quadDomain_opposite hσ]
     refine h.quadDomain_eq.imp (And.imp_left fun h => by simpa using h.symm)
       (And.imp_left fun h => by simp [h])
+
+/-- The grid explored from the corner at the point of `y` on the `α`-curve of the first corner. -/
+theorem crossBeta (h : H.IsSweptDomain σ χ x y D c k l) (hσ : H.IsCrossingSign σ)
+    (hg : H.IsQuadGrid σ c k l) :
+    H.IsSweptDomain σ χ y x D (H.gridCorner σ c k 0).crossBeta k l := by
+  have e {i j : ℕ} (hi : i ≤ k) (hj : j ≤ l) := hg.gridCorner_crossBeta hσ hi hj
+  have e₀ : H.gridCorner σ (H.gridCorner σ c k 0).crossBeta k l =
+      (H.gridCorner σ c 0 l).crossBeta := by rw [e le_rfl le_rfl, Nat.sub_self]
+  have hα₀ : H.alpha (H.gridCorner σ c k 0).point = H.alpha c.point :=
+    H.alpha_point_gridCorner_zero σ c k
+  have hα : H.alpha (H.gridCorner σ c 0 l).point = H.alpha (H.gridCorner σ c k l).point :=
+    (H.alpha_point_gridCorner σ c k l).symm
+  refine ⟨?_, h.width_pos, h.height_pos, ?_, ?_, ?_, ?_, fun i => ?_, ?_⟩
+  · rw [cornerDomains_comm (c := c) (by simp)]
+    exact h.mem
+  · rw [point_crossBeta, hα₀, h.point_right]
+  · rw [e₀, point_crossBeta, hα, h.point_top]
+  · rw [point_crossBeta, hα₀, e le_rfl (Nat.zero_le _), Nat.sub_self, gridCorner_zero_zero,
+      point_crossBeta, h.point_start]
+  · rw [e₀, point_crossBeta, hα, e (Nat.zero_le _) le_rfl, point_crossBeta, h.point_far,
+      Nat.sub_zero]
+  · rw [e₀, point_crossBeta, point_crossBeta, hα₀, hα, ← h.point_ne_iff, ne_comm]
+  · rw [e₀, hg.quadDomain_crossBeta hσ, point_crossBeta, point_crossBeta, hα₀, hα]
+    refine h.quadDomain_eq.imp id (And.imp_left fun h' => ?_)
+    have h₁ := hg.gridCorner_opposite hσ (Nat.zero_le k) le_rfl
+    rw [h', opposite_opposite, Nat.sub_zero, Nat.sub_self] at h₁
+    rw [h₁, crossBeta_opposite, ← crossAlpha_crossBeta, crossBeta_crossBeta]
+
+include hN hσ
+
+/-- The grid of a swept domain consists of squares and bigons. -/
+theorem isQuadGrid (h : H.IsSweptDomain σ χ x y D c k l) : H.IsQuadGrid σ c k l :=
+  isQuadGrid_iff.mpr fun i hi j hj => hN.isQuadAt hσ fun z e => by
+    have := h.one_le hi hj
+    rw [← e, basepoint_eq_zero_of_mem_cornerDomains h.mem] at this
+    omega
+
 
 /-- A swept domain vanishes across the `β`-side of its grid. -/
 theorem regionAt_crossBeta_eq_zero (h : H.IsSweptDomain σ χ x y D c k l) {j : ℕ} (hj : j < l) :
@@ -292,56 +361,61 @@ theorem regionAt_crossBeta_eq_zero (h : H.IsSweptDomain σ χ x y D c k l) {j : 
     have h₆ : 0 ≤ D (H.regionAt (H.gridCorner σ c 0 (j + 1)).crossBeta) := h₀ _
     omega
 
-/-- The grid explored from the corner at the point of `y` on the `α`-curve of the first corner. -/
-theorem crossBeta (h : H.IsSweptDomain σ χ x y D c k l) :
-    H.IsSweptDomain σ χ y x D (H.gridCorner σ c k 0).crossBeta k l := by
-  have hg := h.isQuadGrid hN hσ
-  have e {i j : ℕ} (hi : i ≤ k) (hj : j ≤ l) := hg.gridCorner_crossBeta hσ.isCrossingSign hi hj
-  have e₀ : H.gridCorner σ (H.gridCorner σ c k 0).crossBeta k l =
-      (H.gridCorner σ c 0 l).crossBeta := by rw [e le_rfl le_rfl, Nat.sub_self]
-  have hα₀ : H.alpha (H.gridCorner σ c k 0).point = H.alpha c.point := by
-    rw [alpha_point_gridCorner, gridCorner_zero_zero]
-  have hα : H.alpha (H.gridCorner σ c 0 l).point = H.alpha (H.gridCorner σ c k l).point :=
-    (H.alpha_point_gridCorner σ c k l).symm
-  refine ⟨?_, h.width_pos, h.height_pos, ?_, ?_, ?_, ?_, fun i => ?_, ?_⟩
-  · rw [cornerDomains_comm (c := c) (by simp)]
-    exact h.mem
-  · rw [point_crossBeta, hα₀, h.point_right]
-  · rw [e₀, point_crossBeta, hα, h.point_top]
-  · rw [point_crossBeta, hα₀, e le_rfl (Nat.zero_le _), Nat.sub_self, gridCorner_zero_zero,
-      point_crossBeta, h.point_start]
-  · rw [e₀, point_crossBeta, hα, e (Nat.zero_le _) le_rfl, point_crossBeta, h.point_far,
-      Nat.sub_zero]
-  · rw [e₀, point_crossBeta, point_crossBeta, hα₀, hα, ← h.point_ne_iff, ne_comm]
-  · rw [e₀, hg.quadDomain_crossBeta hσ.isCrossingSign, point_crossBeta, point_crossBeta, hα₀, hα]
-    refine h.quadDomain_eq.imp id (And.imp_left fun h' => ?_)
-    have h₁ := hg.gridCorner_opposite hσ.isCrossingSign (Nat.zero_le k) le_rfl
-    rw [h', opposite_opposite, Nat.sub_zero, Nat.sub_self] at h₁
-    rw [h₁, crossBeta_opposite, ← crossAlpha_crossBeta, crossBeta_crossBeta]
+/-- A swept domain covers the first corner of its grid, and no other quadrant there. -/
+theorem regionAt_start (h : H.IsSweptDomain σ χ x y D c k l) :
+    D (H.regionAt c) = 1 ∧
+      ∀ d : Corner Point, d.point = c.point → d ≠ c → D (H.regionAt d) = 0 := by
+  have h₁ : 1 ≤ D (H.regionAt c) := by simpa using h.one_le h.width_pos h.height_pos
+  exact ⟨le_antisymm (hN.le_one_of_mem_cornerDomains hσ h.mem _) h₁, fun d hd hne =>
+    hN.regionAt_eq_zero_of_ne hσ h.mem (.inl h.point_start.symm) h₁ hd hne⟩
+
+/-- A swept domain near a point inside the `β`-side of its grid from the first corner: it covers
+the two quadrants on one side of the `β`-curve. -/
+theorem regionAt_side (h : H.IsSweptDomain σ χ x y D c k l) {j : ℕ} (hj₀ : 0 < j) (hj : j < l) :
+    D (H.regionAt (H.gridCorner σ c 0 j)) = 1 ∧
+      D (H.regionAt (H.gridCorner σ c 0 j).crossAlpha) = 1 ∧
+        D (H.regionAt (H.gridCorner σ c 0 j).opposite) = 0 := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt hj₀
+  rw [zero_add] at *
+  have h₁ {j : ℕ} (hj : j < l) : D (H.regionAt (H.gridCorner σ c 0 j)) = 1 :=
+    le_antisymm (hN.le_one_of_mem_cornerDomains hσ h.mem _) (h.one_le h.width_pos hj)
+  refine ⟨h₁ hj, ?_, ?_⟩
+  · rw [gridCorner_zero_succ, hσ.isCrossingSign.regionAt_crossAlpha_betaStep, h₁ (by omega)]
+  · rw [gridCorner_zero_succ, hσ.isCrossingSign.regionAt_opposite_betaStep,
+      h.regionAt_crossBeta_eq_zero hN hσ (by omega)]
+
+/-- Two domains counted from `x` which are swept out from the same corner, one by a part of the grid
+of the other, are equal. -/
+theorem eq_of_le {E₁ E₂ : Region → ℤ} {y₁ y₂ : H.Generator} {k₁ k₂ l₁ l₂ : ℕ}
+    (h₁ : H.IsSweptDomain σ χ x y₁ E₁ c k₁ l₁) (h₂ : H.IsSweptDomain σ χ x y₂ E₂ c k₂ l₂)
+    (hk : k₁ ≤ k₂) (hl : l₁ ≤ l₂) : E₁ = E₂ := by
+  have hle : E₁ ≤ E₂ := fun r => by
+    by_cases hr : E₁ r = 0
+    · exact hr.trans_le (nonneg_of_mem_cornerDomains h₂.mem r)
+    · obtain ⟨i, hi, j, hj, rfl⟩ := h₁.exists_regionAt_eq hr
+      exact (hN.le_one_of_mem_cornerDomains hσ h₁.mem _).trans
+        (h₂.one_le (hi.trans_le hk) (hj.trans_le hl))
+  have m₁ := h₁.mem
+  have m₂ := h₂.mem
+  by_cases hc : c.IsPositive
+  · simp only [cornerDomains_of_isPositive hc] at m₁ m₂
+    obtain rfl := hN.right_eq_of_mem_hatDomains_of_le m₂ m₁ hle
+    exact ((hN.weaklyAdmissibleAt _).eq_of_mem_hatDomains_of_le m₂ m₁ hle).symm
+  · simp only [cornerDomains_of_not_isPositive hc] at m₁ m₂
+    obtain rfl := hN.left_eq_of_mem_hatDomains_of_le m₂ m₁ hle
+    exact ((hN.weaklyAdmissibleAt _).eq_of_mem_hatDomains_of_le m₂ m₁ hle).symm
 
 end IsSweptDomain
 
 /-- An empty rectangle is swept out by its own grid. -/
-private theorem IsEmptyRectangle.isSweptDomain (hR : H.IsEmptyRectangle σ x y c k l)
+theorem IsEmptyRectangle.isSweptDomain (hR : H.IsEmptyRectangle σ x y c k l)
     (hD : H.gridDomain σ c k l ∈ H.hatDomains χ x y) :
     H.IsSweptDomain σ χ x y (H.gridDomain σ c k l) c k l := by
-  obtain ⟨a, b, hab, hxa, hxb, hya, hyb, hxy⟩ := hR.exists_corners
+  obtain ⟨a, b, hab, hxa, hxb, hya, hyb, -⟩ := hR.exists_corners
   obtain rfl : H.alpha c.point = a := by rw [← hxa]; simp
   obtain rfl : H.alpha (H.gridCorner σ c k l).point = b := by rw [← hxb]; simp
-  have hk := hR.width_pos
-  refine ⟨by rwa [cornerDomains_of_isPositive hR.isPositive], hk, hR.height_pos, hxa, hxb, hya, hyb,
-    fun i => ⟨fun h => ?_, ?_⟩, .inl ⟨hab, ?_⟩⟩
-  · contrapose! h
-    exact hxy i h.1 h.2
-  · rintro (rfl | rfl) e
-    · rw [hxa, hya] at e
-      have := hR.eq_of_point_eq 0 k.zero_le 0 l.zero_le k le_rfl 0 l.zero_le
-        (by rwa [gridCorner_zero_zero])
-      omega
-    · rw [hxb, hyb] at e
-      have := hR.eq_of_point_eq k le_rfl l le_rfl 0 k.zero_le l le_rfl e
-      omega
-  · exact hR.isSquareGrid.quadDomain_eq_gridDomain
+  exact ⟨by rwa [cornerDomains_of_isPositive hR.isPositive], hR.width_pos, hR.height_pos, hxa, hxb,
+    hya, hyb, hR.point_ne_iff, .inl ⟨hab, hR.isSquareGrid.quadDomain_eq_gridDomain⟩⟩
 
 namespace IsEmptyBigon
 
@@ -351,12 +425,9 @@ private theorem gridCorner_eq_opposite (hσ : H.IsCrossingSign σ) (hB : H.IsEmp
     {i m : ℕ} (hi : i ≤ 2 * k + 1) (hm : m ≤ l) :
     H.gridCorner σ c i (l + 1 + m) = (H.gridCorner σ c (2 * k + 1 - i) (l - m)).opposite := by
   have hg : H.IsQuadGrid σ c (2 * k + 1) l := hB.isSquareGrid.isQuadGrid
-  have e (i : ℕ) : H.gridCorner σ c i l = (H.alphaStep ^ i) (H.gridCorner σ c 0 l) := by
-    rw [← gridCorner_add_left, add_zero]
   have h₀ : H.gridCorner σ c 0 (l + 1) = (H.gridCorner σ c (2 * k + 1) l).opposite := by
-    rw [e (2 * k + 1), hσ.alphaStep_pow_eq_opposite_betaStep (k := k) (i := 0)
-      (fun i hi => e i ▸ hB.isSquareAt i hi) (e k ▸ hB.cornerCount_eq_two) (by omega),
-      opposite_opposite, gridCorner_zero_succ, pow_zero, Equiv.Perm.one_apply]
+    rw [gridCorner_eq_opposite_betaStep hσ hB.isSquareAt hB.cornerCount_eq_two (i := 0)
+      (j := 2 * k + 1) (by omega), opposite_opposite, gridCorner_zero_succ]
   rw [add_comm (l + 1) m, ← gridCorner_gridCorner_zero_left, h₀, hg.gridCorner_opposite hσ hi hm]
 
 omit [Fintype Region] in
@@ -369,14 +440,14 @@ private theorem gridCorner_two_mul_add_one (hσ : H.IsCrossingSign σ)
 omit [Fintype Region] in
 /-- **The half turn of the grid covering a bigon twice**: its last corner is opposite its first
 one. -/
-private theorem gridCorner_two_mul_add_one_two_mul_add_one (hσ : H.IsCrossingSign σ)
+theorem gridCorner_two_mul_add_one_two_mul_add_one (hσ : H.IsCrossingSign σ)
     (hB : H.IsEmptyBigon σ x y c k l) :
     H.gridCorner σ c (2 * k + 1) (2 * l + 1) = c.opposite := by
   simpa using hB.gridCorner_two_mul_add_one hσ le_rfl
 
 omit [Fintype Region] in
 /-- The grid covering a bigon twice consists of squares and bigons. -/
-private theorem isQuadGrid (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign σ)
+theorem isQuadGrid (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign σ)
     (hB : H.IsEmptyBigon σ x y c k l) : H.IsQuadGrid σ c (2 * k + 1) (2 * l + 1) := by
   refine isQuadGrid_iff.mpr fun i hi j hj => hN.isQuadAt hσ ?_
   rcases le_or_gt j l with hj' | hj'
@@ -391,7 +462,7 @@ private theorem isQuadGrid (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign �
 
 omit [Fintype Region] in
 /-- The grid with a half turn covers the bigon twice. -/
-private theorem quadDomain_eq (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign σ)
+theorem quadDomain_eq (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign σ)
     (hB : H.IsEmptyBigon σ x y c k l) :
     H.quadDomain σ c (2 * k + 1) (2 * l + 1) = (2 : ℤ) • H.bigonDomain σ c k l := by
   have hg := hB.isQuadGrid hN hσ
@@ -403,54 +474,54 @@ private theorem quadDomain_eq (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSig
       (by omega) (by omega))
     rw [hc, opposite_opposite] at this
     exact this.symm
-  rw [quadDomain_def, sum_comm, sum_range_two_mul_add_one_eq_two_nsmul_add _ l fun j hj => ?_,
-    sum_range_two_mul_add_one_eq_two_nsmul_add _ k fun i hi => ?_, bigonDomain_def, gridDomain_def,
-    gridDomain_def, sum_range_succ (n := k), sum_comm (s := range (2 * k + 1))]
-  · have h₁ : ∑ j ∈ range l, ∑ i ∈ range (2 * k + 1), H.quadCell (H.gridCorner σ c i j) =
-        ∑ j ∈ range l, ∑ i ∈ range (2 * k + 1),
-          Pi.single (H.regionAt (H.gridCorner σ c i j)) 1 :=
-      sum_congr rfl fun j hj => sum_congr rfl fun i hi =>
-        (isSquareGrid_iff.mp hB.isSquareGrid i (mem_range.mp hi) j (mem_range.mp hj)).quadCell_eq
-    have h₂ : ∑ i ∈ range k, H.quadCell (H.gridCorner σ c i l) =
-        ∑ i ∈ range k, Pi.single (H.regionAt (H.gridCorner σ c i l)) 1 :=
-      sum_congr rfl fun i hi => (hB.isSquareAt i (mem_range.mp hi)).quadCell_eq
-    have h₃ : H.quadCell (H.gridCorner σ c k l) =
-        (2 : ℤ) • Pi.single (H.regionAt (H.gridCorner σ c k l)) 1 := by
-      rw [quadCell_of_cornerCount_eq_two hB.cornerCount_eq_two, ← Pi.single_smul, smul_eq_mul,
-        mul_one]
-    simp only [sum_range_one, gridCorner_gridCorner_zero_left, zero_add]
-    rw [h₁, h₂, h₃]
-    simp only [two_smul]
-    abel
-  · rw [← hcell (by omega) (by omega)]
-    congr 2 <;> omega
-  · rw [← sum_range_reflect]
+  -- The rows after the middle one are those before it, turned by the half turn.
+  have hrows : ∑ j ∈ range (2 * l + 1), ∑ i ∈ range (2 * k + 1),
+      H.quadCell (H.gridCorner σ c i j) =
+        2 • ∑ j ∈ range l, ∑ i ∈ range (2 * k + 1), H.quadCell (H.gridCorner σ c i j) +
+          ∑ i ∈ range (2 * k + 1), H.quadCell (H.gridCorner σ c i l) := by
+    refine sum_range_two_mul_add_one_eq_two_nsmul_add _ l fun j hj => ?_
+    rw [← sum_range_reflect]
     refine sum_congr rfl fun i hi => ?_
     rw [mem_range] at hi
     rw [← hcell (i := i) (by omega) (by omega)]
     congr 2
+  -- The middle row is folded at the bigon.
+  have hmid : ∑ i ∈ range (2 * k + 1), H.quadCell (H.gridCorner σ c i l) =
+      2 • ∑ i ∈ range k, H.quadCell (H.gridCorner σ c i l) + H.quadCell (H.gridCorner σ c k l) := by
+    refine sum_range_two_mul_add_one_eq_two_nsmul_add _ k fun i hi => ?_
+    rw [← hcell (by omega) (by omega)]
+    congr 2 <;> omega
+  -- The squares of the grid, and of the folded row.
+  have hsq : ∑ j ∈ range l, ∑ i ∈ range (2 * k + 1), H.quadCell (H.gridCorner σ c i j) =
+      H.gridDomain σ c (2 * k + 1) l := by
+    rw [sum_comm, ← quadDomain_def, hB.isSquareGrid.quadDomain_eq_gridDomain]
+  have hrow : ∑ i ∈ range k, H.quadCell (H.gridCorner σ c i l) =
+      H.gridDomain σ (H.gridCorner σ c 0 l) k 1 := by
+    rw [← hB.isSquareGrid_row.quadDomain_eq_gridDomain, quadDomain_def]
+    simp only [sum_range_one, gridCorner_gridCorner_zero_left, zero_add]
+  have hfold : H.quadCell (H.gridCorner σ c k l) =
+      (2 : ℤ) • Pi.single (H.regionAt (H.gridCorner σ c k l)) 1 := by
+    rw [quadCell_of_cornerCount_eq_two hB.cornerCount_eq_two, ← Pi.single_smul, smul_eq_mul,
+      mul_one]
+  rw [quadDomain_def, sum_comm, hrows, hmid, hsq, hrow, hfold, bigonDomain_eq_add_single]
+  simp only [two_smul]
+  abel
 
 /-- An empty bigon is swept out by a grid with a half turn. -/
-private theorem isSweptDomain (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign σ)
+theorem isSweptDomain (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign σ)
     (hB : H.IsEmptyBigon σ x y c k l) (hD : H.bigonDomain σ c k l ∈ H.hatDomains χ x y) :
     H.IsSweptDomain σ χ x y (H.bigonDomain σ c k l) c (2 * k + 1) (2 * l + 1) := by
-  obtain ⟨a, hxa, hya, hxy⟩ := hB.exists_corners
+  obtain ⟨a, hxa, hya, -⟩ := hB.exists_corners
   obtain rfl : H.alpha c.point = a := by rw [← hxa]; simp
   have hc := hB.gridCorner_two_mul_add_one_two_mul_add_one hσ.isCrossingSign
   have hc' := hB.gridCorner_two_mul_add_one hσ.isCrossingSign (Nat.zero_le _)
   rw [Nat.sub_zero] at hc'
   refine ⟨by rwa [cornerDomains_of_isPositive hB.isPositive], by omega, by omega, hxa, ?_, hya, ?_,
-    fun i => ⟨fun h => ?_, ?_⟩, .inr ⟨hc, hB.quadDomain_eq hN hσ⟩⟩
+    fun i => ?_, .inr ⟨hc, hB.quadDomain_eq hN hσ⟩⟩
   · rwa [hc, point_opposite]
   · rwa [hc, hc', point_opposite, point_opposite]
-  · contrapose! h
-    exact hxy i h.1
   · rw [hc, point_opposite, or_self]
-    rintro rfl e
-    rw [hxa, hya] at e
-    have := hB.eq_of_point_eq 0 (Nat.zero_le _) 0 l.zero_le _ le_rfl 0 l.zero_le
-      (by rwa [gridCorner_zero_zero])
-    omega
+    exact hB.point_ne_iff i
 
 end IsEmptyBigon
 
@@ -468,7 +539,7 @@ theorem IsNice.exists_isSweptDomain (hN : H.IsNice χ) (hσ : H.IsConnectedCross
     rcases mem_hatDomains_or_of_mem_cornerDomains hD with h | h
     · exact base h
     · obtain ⟨d, k, l, h⟩ := base h
-      exact ⟨_, k, l, h.crossBeta hN hσ⟩
+      exact ⟨_, k, l, h.crossBeta hσ.isCrossingSign (h.isQuadGrid hN hσ)⟩
   have hi : H.point x (H.alpha c.point) ≠ H.point y (H.alpha c.point) := fun e => by
     have := hN.regionAt_eq_zero_of_mem_cornerDomains hσ hD e hc.symm
     omega
@@ -479,7 +550,7 @@ theorem IsNice.exists_isSweptDomain (hN : H.IsNice χ) (hσ : H.IsConnectedCross
   · rw [hN.eq_of_mem_cornerDomains hσ hD (.inl h.point_start.symm)
       (by rw [← hc, e, h.point_start]) (hd₁ h) hc₁]
     exact h
-  · have h' := h.opposite hN hσ
+  · have h' := h.opposite hσ.isCrossingSign (h.isQuadGrid hN hσ)
     rw [hN.eq_of_mem_cornerDomains hσ hD (.inl h'.point_start.symm)
       (by rw [point_opposite, ← hc, e, h.point_far]) (hd₁ h') hc₁]
     exact h'
