@@ -54,7 +54,7 @@ at `1`.
 * `TauCeti.TitsSystem.heckeT_simple_mul_of_lt`, `TauCeti.TitsSystem.heckeT_simple_mul_of_gt`: the
   products `T_s * T_w`, with the mirror statements `TauCeti.TitsSystem.heckeT_mul_simple_of_lt` and
   `TauCeti.TitsSystem.heckeT_mul_simple_of_gt`.
-* `TauCeti.TitsSystem.deg_heckeT`: over a commutative ring, the degree of `T_w` is `q_w`.
+* `TauCeti.TitsSystem.deg_heckeT`: the degree of `T_w` is `q_w`.
 * `TauCeti.TitsSystem.isUnit_heckeT_iff`: over a commutative ring, `T_w` is invertible if and only
   if `q_w` is invertible.
 
@@ -129,9 +129,7 @@ theorem heckeT_eq_indicatorDoubleCoset {w : T.WeylGroup} {g : G} (hg : g ∈ T.b
     T.heckeT A w = indicatorDoubleCoset T.subgroupB A g := by
   have h := T.coe_mem_bruhatCell_mk w.out
   rw [QuotientGroup.out_eq'] at h
-  ext x
-  rw [heckeT, coe_indicatorDoubleCoset, coe_indicatorDoubleCoset, ← T.bruhatCell_eq_doubleCoset h,
-    ← T.bruhatCell_eq_doubleCoset hg]
+  exact (indicatorDoubleCoset_eq_of_mem (T.bruhatCell_eq_doubleCoset h ▸ hg)).symm
 
 /-- `T_w` is the indicator function of the Bruhat cell of `w`. -/
 @[simp]
@@ -162,30 +160,29 @@ private theorem linearCombination_heckeT_apply (c : T.WeylGroup →₀ A) {v : T
   | add c d hc hd => simp [hc, hd]
   | single w a => simp [-coe_heckeT, heckeT_apply_of_mem A hg, Finsupp.single_apply, eq_comm]
 
-private theorem linearCombination_heckeT_bijective :
-    Function.Bijective (Finsupp.linearCombination A (T.heckeT A)) := by
-  refine ⟨fun c d h ↦ Finsupp.ext fun w ↦ ?_, fun f ↦ ?_⟩
-  · obtain ⟨n, -, hn⟩ := T.exists_mem_bruhatCell w
-    rw [← T.linearCombination_heckeT_apply A c hn, h, T.linearCombination_heckeT_apply A d hn]
-  · have hmem : f ∈ Submodule.span A (Set.range (T.heckeT A)) := by
-      rw [eq_finsum_smul_indicatorDoubleCoset f]
-      refine finsum_induction (· ∈ Submodule.span A (Set.range (T.heckeT A)))
-        (zero_mem _) (fun _ _ ↦ add_mem) fun d ↦ Submodule.smul_mem _ _ ?_
-      obtain ⟨w, hw, -⟩ := T.existsUnique_mem_bruhatCell d.out
-      exact Submodule.subset_span ⟨w, T.heckeT_eq_indicatorDoubleCoset hw⟩
-    exact Finsupp.mem_span_range_iff_exists_finsupp.mp hmem
+private theorem linearIndependent_heckeT : LinearIndependent A (T.heckeT A) := by
+  refine linearIndependent_iffₛ.mpr fun c d h ↦ Finsupp.ext fun w ↦ ?_
+  obtain ⟨n, -, hn⟩ := T.exists_mem_bruhatCell w
+  rw [← T.linearCombination_heckeT_apply A c hn, h, T.linearCombination_heckeT_apply A d hn]
+
+private theorem top_le_span_range_heckeT : ⊤ ≤ Submodule.span A (Set.range (T.heckeT A)) := by
+  intro f _
+  rw [eq_finsum_smul_indicatorDoubleCoset f]
+  refine finsum_induction (· ∈ Submodule.span A (Set.range (T.heckeT A)))
+    (zero_mem _) (fun _ _ ↦ add_mem) fun d ↦ Submodule.smul_mem _ _ ?_
+  obtain ⟨w, hw, -⟩ := T.existsUnique_mem_bruhatCell d.out
+  exact Submodule.subset_span ⟨w, T.heckeT_eq_indicatorDoubleCoset hw⟩
 
 /-- **The basis of the Hecke algebra of a Tits system.** The indicator functions `T_w` of the Bruhat
 cells are a basis of the Hecke algebra of `(G, B)` over every commutative semiring. The coordinate
 of a Hecke function at `w` is its value on `B w B`. -/
 def heckeBasis : Module.Basis T.WeylGroup A (T.subgroupB.HeckeFunctionAlgebra A) :=
-  .ofRepr (LinearEquiv.ofBijective _ (T.linearCombination_heckeT_bijective A)).symm
+  .mk (T.linearIndependent_heckeT A) (T.top_le_span_range_heckeT A)
 
 /-- The basis vector at `w` is the indicator function `T_w`. -/
 @[simp]
-theorem heckeBasis_apply (w : T.WeylGroup) : T.heckeBasis A w = T.heckeT A w := by
-  rw [heckeBasis, Module.Basis.coe_ofRepr, LinearEquiv.symm_symm]
-  exact (Finsupp.linearCombination_single A 1 w).trans (one_smul A _)
+theorem heckeBasis_apply (w : T.WeylGroup) : T.heckeBasis A w = T.heckeT A w :=
+  Module.Basis.mk_apply _ _ w
 
 /-- The coordinate of a Hecke function at `w` is its value on the Bruhat cell of `w`. -/
 theorem heckeBasis_repr_apply (f : T.subgroupB.HeckeFunctionAlgebra A) {w : T.WeylGroup} {g : G}
@@ -204,6 +201,12 @@ theorem heckeBasis_repr_heckeT (w : T.WeylGroup) :
 @[simp]
 theorem heckeBasis_repr_one : (T.heckeBasis A).repr 1 = Finsupp.single 1 1 := by
   rw [← heckeT_one, heckeBasis_repr_heckeT]
+
+/-- The degree of `T_w` is the number `q_w` of left cosets in the cell of `w`. -/
+@[simp]
+theorem deg_heckeT (w : T.WeylGroup) : deg T.subgroupB A (T.heckeT A w) = T.cellIndex w := by
+  obtain ⟨n, -, hn⟩ := T.exists_mem_bruhatCell w
+  simp [T.heckeT_eq_indicatorDoubleCoset hn, T.cellIndex_eq_relIndex hn]
 
 /-! ### Products of Bruhat cells -/
 
@@ -299,7 +302,7 @@ theorem heckeT_mul_simple_of_gt {s : T.WeylGroup} (hs : s ∈ T.simple) {w : T.W
 
 end Semiring
 
-/-! ### The factored quadratic relation, the degree and invertibility -/
+/-! ### The factored quadratic relation and invertibility -/
 
 section Ring
 
@@ -312,12 +315,6 @@ theorem heckeT_simple_sub_mul_add_one {s : T.WeylGroup} (hs : s ∈ T.simple) :
   rw [sub_mul, mul_add, T.heckeT_simple_mul_self A hs, Nat.cast_pred (T.cellIndex_pos s)]
   simp only [sub_smul, one_smul, mul_add, mul_one, ← Algebra.smul_def]
   abel
-
-/-- The degree of `T_w` is the number `q_w` of left cosets in the cell of `w`. -/
-@[simp]
-theorem deg_heckeT (w : T.WeylGroup) : deg T.subgroupB A (T.heckeT A w) = T.cellIndex w := by
-  obtain ⟨n, -, hn⟩ := T.exists_mem_bruhatCell w
-  simp [T.heckeT_eq_indicatorDoubleCoset hn, T.cellIndex_eq_relIndex hn]
 
 /-- **Invertibility.** The element `T_w` is invertible if and only if the number `q_w` of cosets in
 the cell of `w` is invertible in the coefficient ring. -/

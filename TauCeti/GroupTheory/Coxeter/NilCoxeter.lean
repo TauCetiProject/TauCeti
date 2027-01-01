@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.Matsumoto
+import TauCeti.GroupTheory.Coxeter.Length
 
 /-!
 # Square-zero braid generators
@@ -95,17 +96,7 @@ theorem existsUnique_nilCoxeterLift :
   rintro F' ⟨hF'one, hF'simple, hF'mul⟩
   apply huniq F'
   intro ω hω
-  induction ω with
-  | nil => simpa using hF'one
-  | cons i ω ih =>
-    have htail : cs.IsReduced ω := by simpa using hω.drop 1
-    have hadd : cs.length (cs.simple i * cs.wordProd ω) =
-        cs.length (cs.simple i) + cs.length (cs.wordProd ω) := by
-      rw [← cs.wordProd_cons, hω.eq, htail.eq, cs.length_simple, List.length_cons,
-        Nat.add_comm]
-    have hm := hF'mul (cs.simple i) (cs.wordProd ω)
-    simp only [hadd, ↓reduceIte] at hm
-    rw [cs.wordProd_cons, ← hm, hF'simple, ih htail]
-    simp
+  simpa only [hF'simple] using
+    hω.map_wordProd_eq_prod_map hF'one fun u w h ↦ by rw [hF'mul, ite_eq_left h]
 
 end CoxeterSystem

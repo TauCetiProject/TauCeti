@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.TitsSystem.WeylDistance
 public import TauCeti.GroupTheory.TitsSystem.Coxeter
 import Mathlib.Algebra.Group.Pointwise.Set.Card
 import TauCeti.GroupTheory.Coxeter.Length
+import TauCeti.GroupTheory.DoubleCoset.Index
 import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 
 /-!
@@ -20,8 +21,8 @@ function `ℓ`. The Bruhat cell `B w B` of `w ∈ W` is a union of left cosets o
 studies their number `q_w = [B w B : B]`. It is the index of `B ∩ g B g⁻¹` in `B` for every `g` in
 the cell, and the number of points of `G ⧸ B` at Weyl distance `w` from any given point.
 
-If `ℓ (u v) = ℓ u + ℓ v`, then `q_(u v) = q_u q_v`: a point at distance `u v` from `p` has exactly
-one predecessor at distance `u` from `p`. So `q_w` is the product of the numbers `q_s` along every
+If `ℓ (u v) = ℓ u + ℓ v`, then `q_(u v) = q_u q_v`, because the product of the two cells is exact
+(`DoubleCoset.IsExactMul.relIndex_toConjAct_mul_smul`). So `q_w` is the product of the numbers `q_s` along every
 reduced expression of `w`, and it is `q ^ ℓ w` if all the `q_s` are equal to `q`. No finiteness is
 assumed; an infinite number of cosets is counted as `0`.
 
@@ -89,30 +90,12 @@ variable {T} in
 `q_(u v) = q_u q_v`. -/
 theorem cellIndex_mul {u v : T.WeylGroup} (h : ℓ (u * v) = ℓ u + ℓ v) :
     T.cellIndex (u * v) = T.cellIndex u * T.cellIndex v := by
-  let p : G ⧸ T.subgroupB := (1 : G)
-  -- A point at distance `u v` from `p` has a unique predecessor at distance `u` from `p`.
-  let f : (Σ r : {r // T.weylDist p r = u}, {q // T.weylDist r.val q = v}) →
-      {q // T.weylDist p q = u * v} :=
-    fun x ↦ ⟨x.2, T.weylDist_eq_mul_of_wordLength_mul h x.1.property x.2.property⟩
-  have hf : Function.Bijective f := by
-    refine ⟨?_, fun ⟨q, hq⟩ ↦ ?_⟩
-    · rintro ⟨⟨r, hr⟩, q, hq⟩ ⟨⟨r', hr'⟩, q', hq'⟩ hqq'
-      obtain rfl : q = q' := congrArg Subtype.val hqq'
-      obtain rfl := (T.existsUnique_weylDist_eq_of_wordLength_mul h
-        (T.weylDist_eq_mul_of_wordLength_mul h hr hq)).unique ⟨hr, hq⟩ ⟨hr', hq'⟩
-      rfl
-    · obtain ⟨r, ⟨hr, hrq⟩, -⟩ := T.existsUnique_weylDist_eq_of_wordLength_mul h hq
-      exact ⟨⟨⟨r, hr⟩, q, hrq⟩, rfl⟩
-  have e (r : G ⧸ T.subgroupB) :
-      Nonempty ({q // T.weylDist r q = v} ≃ {q // T.weylDist p q = v}) := by
-    obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq G p r
-    exact ⟨((MulAction.toPerm g).subtypeEquiv fun q ↦ by simp).symm⟩
-  let e' : (Σ r : {r // T.weylDist p r = u}, {q // T.weylDist r.val q = v}) ≃
-      {r // T.weylDist p r = u} × {q // T.weylDist p q = v} :=
-    (Equiv.sigmaCongrRight fun r : {r // T.weylDist p r = u} ↦ (e r.val).some).trans
-      (Equiv.sigmaEquivProd _ _)
-  rw [← T.natCard_weylDist_eq p (u * v), ← Nat.card_congr (Equiv.ofBijective f hf),
-    Nat.card_congr e', Nat.card_prod, natCard_weylDist_eq, natCard_weylDist_eq]
+  obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective u
+  obtain ⟨m, rfl⟩ := QuotientGroup.mk_surjective v
+  rw [← QuotientGroup.mk_mul, T.cellIndex_eq_relIndex (T.coe_mem_bruhatCell_mk (n * m)),
+    T.cellIndex_eq_relIndex (T.coe_mem_bruhatCell_mk n),
+    T.cellIndex_eq_relIndex (T.coe_mem_bruhatCell_mk m), Subgroup.coe_mul]
+  exact (T.isExactMul_of_wordLength_mul h).relIndex_toConjAct_mul_smul
 
 /-- The number of cosets in the cell of `w` is the product of the `q_s` along every reduced
 expression of `w`. -/
