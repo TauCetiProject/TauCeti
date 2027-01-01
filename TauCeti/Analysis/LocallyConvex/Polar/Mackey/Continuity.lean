@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.LocallyConvex.Polar.Mackey
+public import TauCeti.Analysis.LocallyConvex.Polar.Mackey.Basic
 public import TauCeti.Analysis.LocallyConvex.WeakContinuity
 
 /-!
