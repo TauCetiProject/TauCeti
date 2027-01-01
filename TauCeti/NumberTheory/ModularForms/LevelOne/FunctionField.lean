@@ -308,6 +308,59 @@ abbrev _root_.Subgroup.compactifiedModularJMap (H : _root_.Subgroup SL(2, ℤ)) 
   jFiniteHolomorphicMap.comp
     (Fuchsian.compactifiedQuotientFiniteHolomorphicMap H.map_sl2zToPSL2R_le_range_psl2zToPSL2R)
 
+end TauCeti.ModularGroup
+
+namespace Subgroup
+
+open TauCeti TauCeti.ModularGroup TauCeti.ModularForm
+
+variable (H : Subgroup SL(2, ℤ)) [H.FiniteIndex]
+
+/-- Passing from X(1) to the j-line preserves every ramification index. -/
+theorem localMultiplicity_compactifiedModularJMap
+    (x : (H.map sl2zToPSL2R).CompactifiedQuotient) :
+    localMultiplicity H.compactifiedModularJMap x =
+      localMultiplicity (compactifiedQuotientMap H.map_sl2zToPSL2R_le_range_psl2zToPSL2R) x := by
+  rw [compactifiedModularJMap, localMultiplicity_comp, coe_jFiniteHolomorphicMap,
+    ← coe_jBiholomorph, jBiholomorph.localMultiplicity_eq_one (by simp), one_mul,
+    Fuchsian.coe_compactifiedQuotientFiniteHolomorphicMap]
+
+/-- The stabilizer order on the source times the multiplicity of the j-map is
+the elliptic order on X(1), expressed in terms of the j-value. -/
+theorem card_stabilizer_mul_localMultiplicity_compactifiedModularJMap (z : ℍ) :
+    Nat.card (stabilizer (H.map sl2zToPSL2R) z) *
+      localMultiplicity H.compactifiedModularJMap (ofQuotient (Quotient.mk _ z)) =
+        if j z = 0 then 3 else if j z = 1728 then 2 else 1 := by
+  rw [localMultiplicity_compactifiedModularJMap,
+    localMultiplicity_compactifiedQuotientMap_ofQuotient_eq_ellipticRamificationIndex,
+    card_stabilizer_mul_ellipticRamificationIndex, ← localMultiplicity_j]
+  split_ifs with h₀ h₁
+  · exact (localMultiplicity_j_eq_of_j_eq (h₀.trans j_ρ.symm)).trans localMultiplicity_j_ρ
+  · exact (localMultiplicity_j_eq_of_j_eq (h₁.trans j_I.symm)).trans localMultiplicity_j_I
+  · exact localMultiplicity_j_eq_one h₀ h₁
+
+/-- Points of a finite j-fibre are precisely the orbits of upper half-plane points
+with the prescribed modular invariant. -/
+theorem compactifiedModularJMap_eq_coe_iff
+    {x : (H.map sl2zToPSL2R).CompactifiedQuotient} {a : ℂ} :
+    H.compactifiedModularJMap x = (a : OnePoint ℂ) ↔
+      ∃ z : ℍ, x = ofQuotient (Quotient.mk _ z) ∧ j z = a := by
+  constructor
+  · cases x with
+    | ofCusp C => simp
+    | ofQuotient p =>
+      induction p using Quotient.inductionOn with | h z => ?_
+      intro hx
+      exact ⟨z, rfl, by simpa [Fuchsian.coe_compactifiedQuotientFiniteHolomorphicMap] using hx⟩
+  · rintro ⟨z, rfl, rfl⟩
+    simp [Fuchsian.coe_compactifiedQuotientFiniteHolomorphicMap]
+
+end Subgroup
+
+namespace TauCeti.ModularGroup
+
+open MeromorphicFunction
+
 /-- **The functions pulled back from `X(1)`.** For a finite-index subgroup `H` of `SL(2, ℤ)`, a
 meromorphic function `F` on the compactified quotient `X_H` is the pullback along `X_H → X(1)` of
 a meromorphic function on `X(1)` exactly when its value at the orbit of `τ` depends only on the
@@ -333,21 +386,10 @@ theorem _root_.Subgroup.exists_compactifiedQuotientComap_eq_iff (H : _root_.Subg
     refine (Set.finite_singleton (∞ : OnePoint ℂ)).eventually_cofinite_notMem.mono ?_
     rintro y hy _ ⟨x, hx, rfl⟩ _ ⟨x', hx', rfl⟩
     simp only [Set.mem_preimage, Set.mem_singleton_iff] at hx hx' hy
-    cases x with
-    | ofCusp C => simp [β, ← hx] at hy
-    | ofQuotient p =>
-    cases x' with
-    | ofCusp C => simp [β, ← hx'] at hy
-    | ofQuotient p' =>
-    induction p using Quotient.inductionOn with | h τ =>
-    induction p' using Quotient.inductionOn with | h τ' =>
-    have he := hx.trans hx'.symm
-    simp only [β, FiniteHolomorphicMap.coe_comp, Function.comp_apply,
-      Fuchsian.coe_compactifiedQuotientFiniteHolomorphicMap, coe_jFiniteHolomorphicMap,
-      _root_.Subgroup.compactifiedQuotientMap_ofQuotient, jSphere_ofQuotient,
-      OnePoint.coe_eq_coe] at he
-    obtain ⟨γ, hγ⟩ := (j_eq_j_iff (z := τ') (w := τ)).1
-      (by rw [← jQuotient_mk, ← jQuotient_mk]; exact he.symm)
+    obtain ⟨a, rfl⟩ := OnePoint.ne_infty_iff_exists.mp hy
+    obtain ⟨τ, rfl, hτ⟩ := H.compactifiedModularJMap_eq_coe_iff.mp hx
+    obtain ⟨τ', rfl, hτ'⟩ := H.compactifiedModularJMap_eq_coe_iff.mp hx'
+    obtain ⟨γ, hγ⟩ := j_eq_j_iff.mp (hτ'.trans hτ.symm)
     rw [← hγ, hF]
   obtain ⟨g, hg⟩ := MeromorphicFunction.exists_comap_eq_of_eventually_subsingleton_image β F hfib
   refine ⟨comap _ jFiniteHolomorphicMap.holomorphic jFiniteHolomorphicMap.nonconstant g,

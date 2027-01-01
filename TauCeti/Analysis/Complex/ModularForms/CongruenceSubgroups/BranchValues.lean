@@ -8,10 +8,9 @@ module
 public import TauCeti.Analysis.Complex.RiemannSurface.Branch.Values
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 public import TauCeti.NumberTheory.ModularForms.LevelOne.FunctionField
-import TauCeti.Analysis.Complex.Fuchsian.Compactification.Cusp.LocalMultiplicity
-import TauCeti.Analysis.Complex.Fuchsian.Compactification.Elliptic.LocalMultiplicity
 import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Finite
 import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Degree
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Gamma.NormalClosure
 
 /-!
 # Branch values of the modular invariant
@@ -24,8 +23,8 @@ the degree of the function field over ℂ(j).
 
 The finite fibres use the stabilizer formula for the quotient map and the
 level-one identification `TauCeti.ModularGroup.jBiholomorph`. At infinity, if all
-cusps were unramified then the translations fixing infinity and zero would generate
-the full modular group inside the projective image.
+cusps were unramified then the projective image would contain every conjugate of the
+translation T, whose normal closure is the full modular group.
 
 See Diamond and Shurman, *A First Course in Modular Forms*, §§2.4 and 3.1.
 -/
@@ -40,15 +39,6 @@ open scoped MatrixGroups
 namespace Subgroup
 
 variable (H : Subgroup SL(2, ℤ)) [H.FiniteIndex]
-
-/-- Passing from X(1) to the j-line preserves every ramification index. -/
-theorem localMultiplicity_compactifiedModularJMap
-    (x : (H.map sl2zToPSL2R).CompactifiedQuotient) :
-    localMultiplicity H.compactifiedModularJMap x =
-      localMultiplicity (compactifiedQuotientMap H.map_sl2zToPSL2R_le_range_psl2zToPSL2R) x := by
-  rw [compactifiedModularJMap, localMultiplicity_comp, coe_jFiniteHolomorphicMap,
-    ← coe_jBiholomorph, jBiholomorph.localMultiplicity_eq_one (by simp), one_mul,
-    Fuchsian.coe_compactifiedQuotientFiniteHolomorphicMap]
 
 /-- Infinity is a branch value of the modular invariant precisely for a proper
 projective subgroup. -/
@@ -73,48 +63,17 @@ theorem infty_mem_branchValues_compactifiedModularJMap_iff :
       localMultiplicity_compactifiedQuotientMap_ofCusp_cuspOrbitMk, relIndex_eq_one] at he
     rw [withCenter_def, ← sl2zToPSL2R_ker, ← comap_map_eq, mem_comap]
     let g : psl2zToPSL2R.range := ⟨sl2zToPSL2R (γ * T * γ⁻¹), _, psl2zToPSL2R_mk _⟩
-    suffices g ∈ stabilizer psl2zToPSL2R.range (c : OnePoint ℝ) from he this
+    suffices g ∈ stabilizer psl2zToPSL2R.range (c : OnePoint ℝ)
+      from mem_subgroupOf.mp (he this)
     rw [mem_stabilizer_iff, subgroup_smul_def]
     dsimp only [g, c]
     rw [map_mul, map_mul, map_inv, mul_smul, inv_smul_smul, mul_smul,
       (sl2zToPSL2R_smul_infty_eq_infty_iff T).mpr (by decide)]
-  have ht : T ∈ H.withCenter := by simpa using hT 1
-  have hs : S⁻¹ = T * (S * T * S⁻¹) * T := by decide
-  rw [eq_top_iff, ← SpecialLinearGroup.SL2Z_generators, closure_le,
-    Set.insert_subset_iff, Set.singleton_subset_iff]
-  refine ⟨inv_mem_iff.mp ?_, ht⟩
-  rw [hs]
-  exact mul_mem (mul_mem ht (hT S)) ht
-
-/-- The stabilizer order on the source times the multiplicity of the j-map is
-the elliptic order on X(1), expressed in terms of the j-value. -/
-theorem card_stabilizer_mul_localMultiplicity_compactifiedModularJMap (z : ℍ) :
-    Nat.card (stabilizer (H.map sl2zToPSL2R) z) *
-      localMultiplicity H.compactifiedModularJMap (ofQuotient (Quotient.mk _ z)) =
-        if j z = 0 then 3 else if j z = 1728 then 2 else 1 := by
-  rw [localMultiplicity_compactifiedModularJMap,
-    localMultiplicity_compactifiedQuotientMap_ofQuotient_eq_ellipticRamificationIndex,
-    card_stabilizer_mul_ellipticRamificationIndex, ← localMultiplicity_j]
-  split_ifs with h₀ h₁
-  · exact (localMultiplicity_j_eq_of_j_eq (h₀.trans j_ρ.symm)).trans localMultiplicity_j_ρ
-  · exact (localMultiplicity_j_eq_of_j_eq (h₁.trans j_I.symm)).trans localMultiplicity_j_I
-  · exact localMultiplicity_j_eq_one h₀ h₁
-
-/-- Points of a finite j-fibre are precisely the orbits of upper half-plane points
-with the prescribed modular invariant. -/
-theorem compactifiedModularJMap_eq_coe_iff
-    {x : (H.map sl2zToPSL2R).CompactifiedQuotient} {a : ℂ} :
-    H.compactifiedModularJMap x = (a : OnePoint ℂ) ↔
-      ∃ z : ℍ, x = ofQuotient (Quotient.mk _ z) ∧ j z = a := by
-  constructor
-  · cases x with
-    | ofCusp C => simp
-    | ofQuotient p =>
-      induction p using Quotient.inductionOn with | h z => ?_
-      intro hx
-      exact ⟨z, rfl, by simpa [Fuchsian.coe_compactifiedQuotientFiniteHolomorphicMap] using hx⟩
-  · rintro ⟨z, rfl, rfl⟩
-    simp [Fuchsian.coe_compactifiedQuotientFiniteHolomorphicMap]
+  rw [eq_top_iff, ← normalClosure_T_eq_top, normalClosure, closure_le]
+  intro x hx
+  obtain ⟨_, rfl, hconj⟩ := Group.mem_conjugatesOfSet_iff.mp hx
+  obtain ⟨γ, rfl⟩ := isConj_iff.mp hconj
+  exact hT γ
 
 /-- A finite value branches exactly when it is an elliptic value with at least
 one lift having trivial effective stabilizer. -/
