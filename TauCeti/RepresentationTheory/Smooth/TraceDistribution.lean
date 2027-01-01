@@ -63,6 +63,8 @@ projective module `V`, the trace distribution is `∫ f dμ` times the rank func
   invariants can be checked on arbitrarily small open subgroups.
 * `Representation.HasFiniteProjectiveInvariants.isAdmissible`: over a `ℚ`-algebra, a smooth
   representation with finite projective invariants is admissible.
+* `Representation.HasFiniteProjectiveInvariants.of_isAdmissible`: over a field, an admissible
+  representation has finite projective invariants.
 * `Representation.HasFiniteProjectiveInvariants.charTwist`: twists by smooth characters keep finite
   projective invariants.
 * `Representation.projectiveTrace_integratedActionInvariants_of_le`: the trace of `I_{f,μ}` on
@@ -171,6 +173,13 @@ instance isAdmissible [Algebra ℚ A] [ρ.IsSmooth] [ρ.HasFiniteProjectiveInvar
   ⟨fun K hK ↦
     have : CompactSpace K := isCompact_iff_compactSpace.1 hK
     finite_invariants K hK (hasUnitProOrder_of_algebra ℚ)⟩
+
+omit [SeparatelyContinuousMul G] in
+/-- An admissible representation over a field has finite projective invariants, since every vector
+space is projective. -/
+instance of_isAdmissible {𝕜 : Type*} [Field 𝕜] [Module 𝕜 V] {ρ : Representation 𝕜 G V}
+    [IsAdmissible ρ] : ρ.HasFiniteProjectiveInvariants :=
+  ⟨fun K hK _ ↦ IsAdmissible.finite_invariants K hK, fun _ _ _ ↦ inferInstance⟩
 
 /-- The twist by a smooth character has finite projective invariants: it has the same invariants
 under every subgroup of the kernel of the character. -/

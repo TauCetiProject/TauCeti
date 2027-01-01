@@ -85,14 +85,8 @@ theorem exists_cosetLift_comp_cosetMatrixCoefficient_eq_id [HasCompactMatrixCoef
   have hvK : (K : Subgroup G) ≤ ρ.stabilizer v := fun h hh ↦ by
     simpa using hv h hh 1 (hlK h hh)
   refine ⟨v, hvK, IntertwiningMap.ext (LinearMap.ext fun w ↦ ?_)⟩
-  have hlift (f : 𝕜[G ⧸ (K : Subgroup G)]) :
-      ρ.cosetLift K v hvK f = f.coeff.sum fun x c ↦ c • ρ x.out v := by
-    induction f using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add f₁ f₂ h₁ h₂ => simp [h₁, h₂, Finsupp.sum_add_index', add_smul]
-    | single x r => simpa using ρ.cosetLift_single K v hvK x.out r
   simp only [IntertwiningMap.toLinearMap_apply, IntertwiningMap.comp_apply,
-    IntertwiningMap.id_apply, hlift, Finsupp.sum]
+    IntertwiningMap.id_apply, cosetLift_apply, Finsupp.sum]
   refine Eq.trans ?_ (hsum w)
   rw [finsum_eq_sum_of_support_subset (s := (i w).coeff.support) _ fun x hx ↦ by
     simpa [hi] using left_ne_zero_of_smul hx]

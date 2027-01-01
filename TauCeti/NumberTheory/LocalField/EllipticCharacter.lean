@@ -48,6 +48,10 @@ character of `π` has the value
 
 at all `g` with irreducible characteristic polynomial, where `φ(y) = l(π(y) v)`.
 
+The sums over `x ∈ GL n K ⧸ H` are over the chosen representatives `x.out` of the cosets. For the
+pairs `l`, `v` of the first theorem the summands only depend on the cosets, because every `h ∈ H`
+has a scalar `a` with `l ∘ π(h) = a l` and `π(h) v = a v`.
+
 This combines the general theorems for representations that are compact modulo the centre with two
 facts about `GL n K`. A power of `|det|` twists a complex irreducible `π` into a representation with
 unitary central character, so that Schur orthogonality applies. And the conjugates `x⁻¹ h x` of
@@ -86,8 +90,8 @@ admissible complex representation that is compact modulo the centre, and let `l 
 linear form. There are an open subgroup `H`, which contains the centre and is compact modulo the
 centre, and a vector `v` such that `∑_x l(π(x⁻¹) w) π(x) v = w` for all `w`, where `x` runs over
 `GL n K ⧸ H`. Moreover, every `h ∈ H` has a scalar `a` with `l ∘ π(h) = a l` and `π(h) v = a v`. So
-the matrix coefficient `y ↦ l(π(y) v)` is invariant under conjugation by `H`
-(`Representation.matrixCoefficient_conj_of_eq_smul`). -/
+the summands only depend on the cosets, and the matrix coefficient `y ↦ l(π(y) v)` is invariant
+under conjugation by `H` (`Representation.matrixCoefficient_conj_of_eq_smul`). -/
 theorem exists_openSubgroup_forall_finsum_smul_eq [Module ℂ V]
     {π : Representation ℂ (GL n K) V} [π.HasCompactMatrixCoefficientsModCenter] [π.IsAdmissible]
     [π.IsIrreducible] {l : Dual ℂ V} (hl : l ∈ π.dual.smoothVectors) (hl0 : l ≠ 0) :
@@ -149,10 +153,13 @@ projective invariants. Suppose that the compact open subgroups of `GL n K` of pr
 in `A` form a neighbourhood basis of `1`; this is so if the order of the residue field is a unit in
 `A` (`TauCeti.GeneralLinear.hasCofinalUnitProOrder`). Let `H` be an open subgroup that contains the
 centre, and let the smooth linear form `l` and the vector `v` satisfy the normalized orthogonality
-relation `∑_x l(π(x⁻¹) w) π(x) v = w`, where `x` runs over `GL n K ⧸ H`. If `π` is complex,
-irreducible and admissible, then every `l ≠ 0` belongs to such a triple, by
-`exists_openSubgroup_forall_finsum_smul_eq`. Then the character of `π` has the value
-`∑_x l(π(x⁻¹ g x) v)` at every `g` with irreducible characteristic polynomial. -/
+relation `∑_x l(π(x⁻¹) w) π(x) v = w`, where `x` runs over the chosen representatives `x.out` of the
+cosets in `GL n K ⧸ H`. Then the character of `π` has the value `∑_x l(π(x⁻¹ g x) v)`, for the same
+representatives `x`, at every `g` with irreducible characteristic polynomial.
+
+If `π` is complex, irreducible and admissible, then it has finite projective invariants
+(`Representation.HasFiniteProjectiveInvariants.of_isAdmissible`), and every smooth `l ≠ 0` belongs
+to such a triple, by `exists_openSubgroup_forall_finsum_smul_eq`. -/
 theorem hasCharacterValueAt_finsum_matrixCoefficient_of_irreducible_charpoly
     {A : Type*} [CommRing A] [Module A V] {π : Representation A (GL n K) V}
     [π.HasCompactMatrixCoefficientsModCenter] [π.HasFiniteProjectiveInvariants]

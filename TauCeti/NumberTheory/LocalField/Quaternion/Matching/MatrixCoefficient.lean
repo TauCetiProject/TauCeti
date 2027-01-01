@@ -22,12 +22,14 @@ Suppose that `π` is compact modulo the centre, with finite projective invariant
 ring `A` such that the compact open subgroups of `GL₂(K)` of pro-order invertible in `A` form a
 neighbourhood basis of `1` (`TauCeti.HasCofinalUnitProOrder`), for instance `ℂ`. Then the character
 of `π` at the elliptic elements is a finite sum `∑_x φ(x⁻¹ g x)` of values of a matrix coefficient
-`φ(y) = l(π(y) v)`, whenever the pair `l`, `v` satisfies a normalized orthogonality relation. So the
+`φ(y) = l(π(y) v)`, whenever the pair `l`, `v` satisfies a normalized orthogonality relation. Here
+`x` runs over the chosen representatives `x.out` of the cosets of an open subgroup `H`. So the
 identity can be stated without distributions, for every `D`: it holds for `ρ` and `π` if and only if
 `∑_x φ(x⁻¹ g x) = -tr ρ(u)` at all matching regular elliptic `u` and `g`. If `π` is complex,
 irreducible and admissible, then there are such pairs, by
-`Representation.HasCompactMatrixCoefficientsModCenter.exists_openSubgroup_forall_finsum_smul_eq`.
-This file does not show that a given `π` has such a `ρ`.
+`Representation.HasCompactMatrixCoefficientsModCenter.exists_openSubgroup_forall_finsum_smul_eq`,
+and for these the summands only depend on the cosets. This file does not show that a given `π` has
+such a `ρ`.
 
 ## Main results
 
@@ -54,10 +56,11 @@ compact modulo the centre, with finite projective invariants, and suppose that t
 subgroups of `GL₂(K)` of pro-order invertible in this ring form a neighbourhood basis of `1`. Let
 `H` be an open subgroup that contains the centre, and let the smooth linear form `l` and the vector
 `v` satisfy the normalized orthogonality relation `∑_x l(π(x⁻¹) w) π(x) v = w`, where `x` runs over
-`GL₂(K) ⧸ H`. Then a representation `ρ` of the unit group of a quaternion algebra `ℍ[K,c₁,c₂,c₃]` on
-a finite projective module satisfies the character identity with `π` if and only if
-`∑_x φ(x⁻¹ g x) = -tr ρ(u)` at all matching regular elliptic elements `u` and `g`, for the matrix
-coefficient `φ(y) = l(π(y) v)`. -/
+the chosen representatives `x.out` of the cosets in `GL₂(K) ⧸ H`. Then a representation `ρ` of the
+unit group of a quaternion algebra `ℍ[K,c₁,c₂,c₃]` on a finite projective module satisfies the
+character identity with `π` if and only if
+`∑_x φ(x⁻¹ g x) = -tr ρ(u)`, for the same representatives `x`, at all matching regular elliptic
+elements `u` and `g`, for the matrix coefficient `φ(y) = l(π(y) v)`. -/
 theorem hasMatchingCharacter_iff_finsum_matrixCoefficient {A K V W : Type*} [CommRing A] [Field K]
     [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [AddCommGroup V]
     [Module A V] [AddCommGroup W] [Module A W] [Module.Finite A W] [Module.Projective A W]
