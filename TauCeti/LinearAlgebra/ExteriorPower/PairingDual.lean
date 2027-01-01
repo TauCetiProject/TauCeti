@@ -107,6 +107,7 @@ theorem evalDet_eq_pairingDual (δ : Fin n → Dual R M) :
   LinearMap.ext_on_range (v := ιMulti R n) (ιMulti_span R n M) fun v ↦ by simp
 
 /-- Evaluation is compatible with linear maps `f : M → N`. -/
+@[simp]
 theorem evalDet_map (δ : Fin n → N →ₗ[R] S) (f : M →ₗ[R] N) (x : ⋀[R]^n M) :
     evalDet δ (map n f x) = evalDet (fun j ↦ δ j ∘ₗ f) x := by
   refine congr($(LinearMap.ext_on_range (v := ιMulti R n) (ιMulti_span R n M)

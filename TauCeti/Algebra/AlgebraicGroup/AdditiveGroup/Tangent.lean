@@ -232,6 +232,7 @@ private theorem exists_apply_cotangentMap_ι_one_eq_one :
       ← gaTangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]⟩
 
 /-- The cotangent space of `𝔾ₐ` at the identity has rank one. -/
+@[simp]
 theorem finrank_cotangentSpace [Nontrivial R] :
     Module.finrank R (CotangentSpace R (SymmetricAlgebra R R)) = 1 := by
   obtain ⟨φ, hφ⟩ := exists_apply_cotangentMap_ι_one_eq_one R

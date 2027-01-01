@@ -292,6 +292,7 @@ private theorem exists_apply_cotangentMap_T_one_eq_one :
       ← tangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]⟩
 
 /-- The cotangent space of `𝔾ₘ` at the identity has rank one. -/
+@[simp]
 theorem finrank_cotangentSpace [Nontrivial R] :
     Module.finrank R (CotangentSpace R R[T;T⁻¹]) = 1 := by
   obtain ⟨φ, hφ⟩ := exists_apply_cotangentMap_T_one_eq_one R

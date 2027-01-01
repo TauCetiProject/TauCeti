@@ -64,6 +64,10 @@ The characteristic of `K` is arbitrary.
 ## Main results
 
 * `TauCeti.GaugeMeasure.isHaarMeasure_gaugeMeasure`: if `η ≠ 0` then `|η|` is a left Haar measure.
+* `TauCeti.GaugeMeasure.gaugeMeasure_eq_zero_iff`: `|η| = 0` only for `η = 0`.
+* `TauCeti.GaugeMeasure.exists_mem_nhds_gaugeMeasure_apply_of_ne_zero`,
+  `TauCeti.GaugeMeasure.eq_gaugeMeasure_of_exists_mem_nhds`: for a gauge form the formula near the
+  identity holds and determines `|η|`.
 * `TauCeti.GaugeMeasure.gaugeMeasure_smul`: `|c η| = |c|_K |η|`.
 * `TauCeti.GaugeMeasure.map_mul_right_gaugeMeasure`: the image of `|η|` under right translation by
   `g` is `|det Ad(g)|_K |η|`.
@@ -285,6 +289,13 @@ theorem isHaarMeasure_gaugeMeasure {η : TopFormLine k H} (hη : η ≠ 0) :
   rw [gaugeMeasure, dite_eq_right hη]
   exact (exists_isHaarMeasure_hasDensityNearOne η hη).choose_spec.1
 
+/-- The measure of a form is zero only for the zero form. -/
+@[simp]
+theorem gaugeMeasure_eq_zero_iff {η : TopFormLine k H} : gaugeMeasure K η = 0 ↔ η = 0 := by
+  refine ⟨fun h ↦ by_contra fun hη ↦ ?_, fun h ↦ h ▸ gaugeMeasure_zero⟩
+  have := isHaarMeasure_gaugeMeasure (K := K) hη
+  exact NeZero.ne (gaugeMeasure K η) h
+
 /-- The measure of a left-invariant form is left-invariant. -/
 instance isMulLeftInvariant_gaugeMeasure (η : TopFormLine k H) :
     (gaugeMeasure K η).IsMulLeftInvariant := by
@@ -326,6 +337,21 @@ theorem exists_mem_nhds_gaugeMeasure_apply {η : TopFormLine k H} {n : ℕ} {t :
     exact (exists_isHaarMeasure_hasDensityNearOne η h0).choose_spec.2 t c ht
       (exteriorPower.coe_eq_smul_ιMulti_iff.1 hη)
 
+/-- For a gauge form `η = c • dt₁ ∧ ⋯ ∧ dtₙ` the classes `dtᵢ` are linearly independent, so that
+`TauCeti.GaugeMeasure.exists_mem_nhds_gaugeMeasure_apply` applies: `|η|` is `|c|_K dt₁ ⋯ dtₙ` near
+the identity. -/
+theorem exists_mem_nhds_gaugeMeasure_apply_of_ne_zero {η : TopFormLine k H} (h0 : η ≠ 0) {n : ℕ}
+    {t : Fin n → H} {c : k}
+    (hη : (η : ExteriorAlgebra k (CotangentSpace k H)) =
+      c • ExteriorAlgebra.ιMulti k n (cotangentMap k H ∘ t)) :
+    ∃ U ∈ 𝓝 (1 : WithConv (H →ₐ[k] K)), ∀ s ⊆ U, MeasurableSet s →
+      gaugeMeasure K η s = ((normalizedAbsoluteValue K (algebraMap k K c) : ℝ≥0) : ℝ≥0∞) *
+        (Measure.pi fun _ ↦ localAddHaar K) ((fun x i ↦ x.ofConv (t i)) '' s) := by
+  refine exists_mem_nhds_gaugeMeasure_apply
+    ((exteriorPower.ιMulti_ne_zero_iff _).1 fun h ↦ h0 (Subtype.ext ?_)) hη
+  rw [hη, ← exteriorPower.ιMulti_apply_coe, h]
+  simp
+
 /-- **The measure of a gauge form is determined near the identity.** Let `η = c • dt₁ ∧ ⋯ ∧ dtₙ` be
 a gauge form. A left-invariant measure, finite on compact sets, that is `|c|_K dt₁ ⋯ dtₙ` near `1`
 is equal to `|η|`. -/
@@ -339,12 +365,8 @@ theorem eq_gaugeMeasure_of_exists_mem_nhds {η : TopFormLine k H} (h0 : η ≠ 0
         (Measure.pi fun _ ↦ localAddHaar K) ((fun x i ↦ x.ofConv (t i)) '' s)) :
     μ = gaugeMeasure K η := by
   have := isHaarMeasure_gaugeMeasure (K := K) h0
-  have ht : LinearIndependent k (cotangentMap k H ∘ t) := by
-    refine (exteriorPower.ιMulti_ne_zero_iff _).1 fun h ↦ h0 (Subtype.ext ?_)
-    rw [hη, ← exteriorPower.ιMulti_apply_coe, h]
-    simp
   obtain ⟨U, hU, hμU⟩ := hμ
-  obtain ⟨V, hV, hηV⟩ := exists_mem_nhds_gaugeMeasure_apply (K := K) ht hη
+  obtain ⟨V, hV, hηV⟩ := exists_mem_nhds_gaugeMeasure_apply_of_ne_zero (K := K) h0 hη
   obtain ⟨C, hC, hC1⟩ := exists_compact_mem_nhds (1 : WithConv (H →ₐ[k] K))
   have hW : interior (U ∩ V ∩ C) ∈ 𝓝 (1 : WithConv (H →ₐ[k] K)) :=
     interior_mem_nhds.2 (inter_mem (inter_mem hU hV) hC1)
@@ -356,6 +378,7 @@ theorem eq_gaugeMeasure_of_exists_mem_nhds {η : TopFormLine k H} (h0 : η ≠ 0
     hηV _ (hsub.trans (inter_subset_left.trans inter_subset_right)) isOpen_interior.measurableSet]
 
 /-- **Scaling a gauge form**: `|c η| = |c|_K |η|` for `c ∈ k`. -/
+@[simp]
 theorem gaugeMeasure_smul (c : k) (η : TopFormLine k H) :
     gaugeMeasure K (c • η) =
       ((normalizedAbsoluteValue K (algebraMap k K c) : ℝ≥0) : ℝ≥0∞) • gaugeMeasure K η := by
@@ -363,13 +386,13 @@ theorem gaugeMeasure_smul (c : k) (η : TopFormLine k H) :
   · simp
   rcases eq_or_ne η 0 with rfl | h0
   · simp
-  obtain ⟨t, a, ht, -, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
+  obtain ⟨t, a, -, -, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
   have hη' := exteriorPower.coe_eq_smul_ιMulti_iff.2 hη
   have := isHaarMeasure_gaugeMeasure (K := K) h0
   have : IsFiniteMeasureOnCompacts
       (((normalizedAbsoluteValue K (algebraMap k K c) : ℝ≥0) : ℝ≥0∞) • gaugeMeasure K η) :=
     .smul _ ENNReal.coe_ne_top
-  obtain ⟨U, hU, h⟩ := exists_mem_nhds_gaugeMeasure_apply (K := K) ht hη'
+  obtain ⟨U, hU, h⟩ := exists_mem_nhds_gaugeMeasure_apply_of_ne_zero (K := K) h0 hη'
   refine (eq_gaugeMeasure_of_exists_mem_nhds (smul_ne_zero hc h0) (c := c * a) (t := t) ?_
     ⟨U, hU, fun s hs hsm ↦ ?_⟩).symm
   · rw [exteriorPower.coe_eq_smul_ιMulti_iff, hη, smul_smul]
@@ -394,7 +417,6 @@ private theorem map_gaugeMeasure_of_ofConv_eq {k' H' : Type*} [Field k'] [CommRi
     {η : TopFormLine k H} {η' : TopFormLine k' H'} (h0 : η ≠ 0) (h0' : η' ≠ 0)
     (Φ : WithConv (H →ₐ[k] K) ≃ₜ* WithConv (H' →ₐ[k'] K))
     {n : ℕ} {t : Fin n → H} {t' : Fin n → H'} {c : k} {c' : k'}
-    (ht : LinearIndependent k (cotangentMap k H ∘ t))
     (hη : (η : ExteriorAlgebra k (CotangentSpace k H)) =
       c • ExteriorAlgebra.ιMulti k n (cotangentMap k H ∘ t))
     (hη' : (η' : ExteriorAlgebra k' (CotangentSpace k' H')) =
@@ -405,7 +427,7 @@ private theorem map_gaugeMeasure_of_ofConv_eq {k' H' : Type*} [Field k'] [CommRi
   have := isHaarMeasure_gaugeMeasure (K := K) h0
   have : ((gaugeMeasure K η).map Φ).IsHaarMeasure := Φ.isHaarMeasure_map _
   have hΦm : Measurable Φ := (map_continuous Φ).measurable
-  obtain ⟨U, hU, h⟩ := exists_mem_nhds_gaugeMeasure_apply (K := K) ht hη
+  obtain ⟨U, hU, h⟩ := exists_mem_nhds_gaugeMeasure_apply_of_ne_zero (K := K) h0 hη
   refine eq_gaugeMeasure_of_exists_mem_nhds h0' hη' ⟨Φ.symm ⁻¹' U,
     (map_continuous Φ.symm).continuousAt.preimage_mem_nhds (by rwa [map_one]), fun s hs hsm ↦ ?_⟩
   have hs' : Φ ⁻¹' s ⊆ U := fun x hx ↦ by simpa using hs hx
@@ -427,11 +449,11 @@ theorem map_baseChangePointsContinuousMulEquiv_gaugeMeasure {k' : Type*} [Field 
       gaugeMeasure K (Bialgebra.topFormLineBaseChangeEquiv k H k' (1 ⊗ₜ η)) := by
   rcases eq_or_ne η 0 with rfl | h0
   · simp
-  obtain ⟨t, c, ht, -, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
+  obtain ⟨t, c, -, -, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
   have hη' : (1 : k') ⊗ₜ[k] η =
       algebraMap k k' c ⊗ₜ exteriorPower.ιMulti k _ (cotangentMap k H ∘ t) := by
     rw [hη, ← TensorProduct.smul_tmul, Algebra.algebraMap_eq_smul_one]
-  refine map_gaugeMeasure_of_ofConv_eq h0 ?_ _ (t' := fun i ↦ 1 ⊗ₜ t i) ht
+  refine map_gaugeMeasure_of_ofConv_eq h0 ?_ _ (t' := fun i ↦ 1 ⊗ₜ t i)
     (exteriorPower.coe_eq_smul_ιMulti_iff.2 hη) (c' := algebraMap k k' c) ?_
     (IsScalarTower.algebraMap_apply k k' K c).symm fun x i ↦ ?_
   · rw [Ne, LinearEquiv.map_eq_zero_iff]
@@ -453,12 +475,8 @@ theorem map_mapDomainContinuousMulEquiv_gaugeMeasure {H' : Type*} [CommRing H']
       (φ.mapDomainContinuousMulEquiv (R := K)) = gaugeMeasure K η := by
   rcases eq_or_ne η 0 with rfl | h0
   · simp
-  obtain ⟨t, c, ht, -, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
-  have ht' : LinearIndependent k (cotangentMap k H' ∘ φ ∘ t) := by
-    convert ht.map' (φ.cotangentSpaceEquiv : _ →ₗ[k] _) φ.cotangentSpaceEquiv.ker using 1
-    ext i
-    exact (φ.cotangentSpaceEquiv_cotangentMap (t i)).symm
-  refine map_gaugeMeasure_of_ofConv_eq (by simpa using h0) h0 _ (t := φ ∘ t) ht' (c := c) ?_
+  obtain ⟨t, c, -, -, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
+  refine map_gaugeMeasure_of_ofConv_eq (by simpa using h0) h0 _ (t := φ ∘ t) (c := c) ?_
     (exteriorPower.coe_eq_smul_ιMulti_iff.2 hη) rfl fun x i ↦ ?_
   · rw [hη, map_smul, Submodule.coe_smul,
       LinearEquiv.coe_detLineCongr_of_coe_eq_ιMulti _ (exteriorPower.ιMulti_apply_coe _ _ _)]
