@@ -7,8 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Probability.HasLaw
-import Mathlib.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Ext
+import TauCeti.MeasureTheory.Measure.Restrict.MeasurableSuperset
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity.Tendsto
 import TauCeti.Probability.Independence.Basic
@@ -103,25 +103,22 @@ theorem hasLaw_and_indep_withDensity_of_tendsto {ν : ι → ProbabilityMeasure 
   set Q₀ := P.withDensity Z₀
   have : IsProbabilityMeasure Q₀ := isProbabilityMeasure_withDensity h1
   have (n : ℕ) : IsProbabilityMeasure (Q n) := (h n).2.1.isProbabilityMeasure_iff.2 inferInstance
-  have hle {B : Set Ω} (hB : MeasurableSet B) : Q₀ B ≤ liminf (fun n ↦ Q n B) atTop := by
-    simpa [Q, Q₀, ← restrict_withDensity hB] using
-      lintegral_withDensity_le_liminf (μ := P.restrict B) (l := atTop) (g := fun _ _ ↦ 1)
-        (g₀ := fun _ ↦ 1) (.of_forall fun n ↦ (h n).1.restrict) (ae_restrict_of_ae hlim)
-        (.of_forall fun _ _ ↦ tendsto_const_nhds) (.of_forall fun _ ↦ aemeasurable_const)
+  have hQ (n : ℕ) : ∫⁻ ω, Z (u n) ω ∂P = 1 := by
+    rw [← setLIntegral_univ, ← withDensity_apply _ .univ]
+    exact measure_univ (μ := Q n)
   have key (A : Set Ω) (hA : MeasurableSet[m] A) : HasLaw Y₀ (Q₀ A • ν₀) (Q₀.restrict A) := by
-    -- a measurable set which contains `A` and has the same mass under all the measures
-    obtain ⟨B, hAB, hB, hBA⟩ :=
-      exists_measurable_superset_forall_eq (fun i : Option ℕ ↦ i.elim Q₀ Q) A
-    have hr (κ : Measure Ω) [IsFiniteMeasure κ] (h : κ B = κ A) :
-        κ.restrict B = κ.restrict A := by
-      ext C hC
-      rw [Measure.restrict_apply hC, Measure.restrict_apply hC, inter_comm C, inter_comm C]
-      exact (Measure.measure_inter_eq_of_measure_eq hC h.symm hAB (measure_ne_top _ _)).symm
+    -- a measurable set which contains `A` and is the same as `A` for all the measures
+    have (i : Option ℕ) : SFinite (i.elim Q₀ Q) := by
+      cases i <;> exact inferInstanceAs (SFinite (P.withDensity _))
+    obtain ⟨B, -, hB, hBA⟩ :=
+      exists_measurable_superset_forall_restrict_eq (fun i : Option ℕ ↦ i.elim Q₀ Q) A
+    have hr (i : Option ℕ) : i.elim Q₀ Q B = i.elim Q₀ Q A := by
+      simpa using congr($(hBA i) univ)
     have hB_lim : Tendsto (fun n ↦ Q n B) atTop (𝓝 (Q₀ B)) :=
-      tendsto_of_le_liminf_of_limsup_le (hle hB)
-        (limsup_measure_le_of_le_liminf_measure_compl hB (hle hB.compl))
-    have hB₀ : Q₀ B = Q₀ A := hBA none
-    rw [← hB₀, ← hr Q₀ hB₀, restrict_withDensity hB]
+      tendsto_withDensity_apply (.of_forall fun n ↦ (h n).1) hlim (by simp [h1])
+        (by simp only [hQ, h1, tendsto_const_nhds]) hB
+    rw [← show Q₀ B = Q₀ A from hr none, ← show Q₀.restrict B = Q₀.restrict A from hBA none,
+      restrict_withDensity hB]
     have hsmul (κ : Measure Ω) [IsFiniteMeasure κ] (η : ProbabilityMeasure E) :
         (((κ B).toNNReal • η.toFiniteMeasure : FiniteMeasure E) : Measure E) = κ B • η := by
       rw [FiniteMeasure.toMeasure_smul, ENNReal.smul_def,
@@ -136,8 +133,8 @@ theorem hasLaw_and_indep_withDensity_of_tendsto {ν : ι → ProbabilityMeasure 
       ?_ (.of_forall fun n ↦ ?_)
     · rw [hsmul]
       simp [Q₀, withDensity_apply _ hB]
-    · have hBn : Q n B = Q n A := hBA (some n)
-      rw [hsmul, ← restrict_withDensity hB, hr (Q n) hBn, hBn]
+    · rw [hsmul, ← restrict_withDensity hB, show Q n B = Q n A from hr (some n),
+        show (Q n).restrict B = (Q n).restrict A from hBA (some n)]
       exact (h n).2.2.hasLaw_restrict (h n).2.1 hA
   exact ⟨by simpa using key univ .univ, indep_comap_of_forall_hasLaw_restrict key⟩
 

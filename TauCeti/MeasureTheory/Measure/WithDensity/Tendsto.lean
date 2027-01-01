@@ -27,6 +27,8 @@ integrals of `g i` against `μ.withDensity (f i)`. This is Fatou's lemma for the
 
 * `MeasureTheory.aemeasurable_withDensity_of_tendsto`: measurability of the limit.
 * `MeasureTheory.lintegral_withDensity_le_liminf`: Fatou's lemma with converging densities.
+* `MeasureTheory.tendsto_withDensity_apply`: if the integrals of the densities converge to a finite
+  one, then the measures of every measurable set converge.
 -/
 
 public section
@@ -99,5 +101,38 @@ theorem lintegral_withDensity_le_liminf {g : ι → α → ℝ≥0∞} {g₀ : �
   rw [mul_eq_zero, not_or] at h0
   exact ((ENNReal.Tendsto.mul h1 (.inl h0.1) (h2 h0.1) (.inl h0.2)).congr'
     (hF.mono fun i h ↦ h a)).liminf_eq.ge
+
+/-- **Convergence of the measures of sets.** Let the densities `f i` converge to `f₀` almost
+everywhere along a countably generated filter, where `f₀` has a finite integral, and let the
+integrals of the `f i` converge to the one of `f₀`. Then the measure with density `f i` of every
+measurable set converges to the measure with density `f₀` of this set. -/
+theorem tendsto_withDensity_apply (hf : ∀ᶠ i in l, AEMeasurable (f i) μ)
+    (hlim : ∀ᵐ a ∂μ, Tendsto (f · a) l (𝓝 (f₀ a))) (hfin : ∫⁻ a, f₀ a ∂μ ≠ ∞)
+    (hmass : Tendsto (fun i ↦ ∫⁻ a, f i a ∂μ) l (𝓝 (∫⁻ a, f₀ a ∂μ))) {s : Set α}
+    (hs : MeasurableSet s) :
+    Tendsto (fun i ↦ μ.withDensity (f i) s) l (𝓝 (μ.withDensity f₀ s)) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  have hle {t : Set α} (ht : MeasurableSet t) :
+      μ.withDensity f₀ t ≤ liminf (fun i ↦ μ.withDensity (f i) t) l := by
+    simpa [← restrict_withDensity ht] using
+      lintegral_withDensity_le_liminf (μ := μ.restrict t) (g := fun _ _ ↦ 1) (g₀ := fun _ ↦ 1)
+        (hf.mono fun i h ↦ h.restrict) (ae_restrict_of_ae hlim)
+        (.of_forall fun _ _ ↦ tendsto_const_nhds) (.of_forall fun _ ↦ aemeasurable_const)
+  have hm (h : α → ℝ≥0∞) : ∫⁻ a, h a ∂μ = μ.withDensity h s + μ.withDensity h sᶜ := by
+    rw [measure_add_measure_compl hs, withDensity_apply _ .univ, setLIntegral_univ]
+  simp only [hm] at hmass hfin
+  have hfin' := ENNReal.add_ne_top.1 hfin
+  -- the measures of the complement, cut off at their lower bound in the limit, converge
+  have hc : Tendsto (fun i ↦ min (μ.withDensity (f i) sᶜ) (μ.withDensity f₀ sᶜ)) l
+      (𝓝 (μ.withDensity f₀ sᶜ)) :=
+    tendsto_order.2 ⟨fun a ha ↦ (eventually_lt_of_lt_liminf (ha.trans_le (hle hs.compl))).mono
+      fun i h ↦ lt_min h ha, fun a ha ↦ .of_forall fun i ↦ (min_le_right _ _).trans_lt ha⟩
+  have h := ENNReal.Tendsto.sub hmass hc (.inl hfin)
+  rw [ENNReal.add_sub_cancel_right hfin'.2] at h
+  refine tendsto_of_le_liminf_of_limsup_le (hle hs)
+    ((limsup_le_limsup (.of_forall fun i ↦ ?_)).trans_eq h.limsup_eq)
+  exact ENNReal.le_sub_of_add_le_right (ne_top_of_le_ne_top hfin'.2 (min_le_right _ _))
+    (add_le_add_right (min_le_left _ _) _)
 
 end MeasureTheory

@@ -64,7 +64,8 @@ theorem ProbabilityTheory.IsPreBrownianReal.integral_eval_tilted_mul_eval {Ω : 
   have h : HasGaussianLaw (fun ω ↦ (W t ω, θ * W T ω)) P :=
     (hW.isGaussianProcess.hasGaussianLaw_prodMk (s := t) (t := T)).map_fun
       ((ContinuousLinearMap.id ℝ ℝ).prodMap (θ • ContinuousLinearMap.id ℝ ℝ))
-  rw [h.integral_tilted, hW.integral_eval, covariance_const_mul_right, hW.covariance_eval, zero_add]
+  rw [h.integral_tilted, covariance_const_mul_right, hW.covariance_eval]
+  simp [hW.integral_eval]
 
 namespace TauCeti.Probability.IsFilteredPreBrownianReal
 

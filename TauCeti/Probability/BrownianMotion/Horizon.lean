@@ -112,10 +112,12 @@ theorem covariance_eval (hX : IsBrownianOn ℱ X T P) {s t : ℝ≥0} (hs : s �
   have hd := (hX.hasLaw_sub hst ht).hasGaussianLaw.memLp_two
   have hind : IndepFun (X s) (X t - X s) P := (indep_of_indep_of_le_right (hX.indep_sub hst ht)
     (hX.stronglyAdapted s).measurable.comap_le).symm
-  have h := covariance_add_right hXs hXs hd
-  rwa [add_sub_cancel, hind.covariance_eq_zero hXs hd, add_zero, covariance_self hXs.aemeasurable,
-    (hX.hasLaw_eval hs).variance_eq, variance_id_gaussianReal, ← NNReal.coe_inj.2 (min_eq_left hst)]
-    at h
+  calc cov[X s, X t; P] = cov[X s, X s + (X t - X s); P] := by rw [add_sub_cancel]
+    _ = Var[X s; P] := by
+      rw [covariance_add_right hXs hXs hd, hind.covariance_eq_zero hXs hd, add_zero,
+        covariance_self hXs.aemeasurable]
+    _ = s := by rw [(hX.hasLaw_eval hs).variance_eq, variance_id_gaussianReal]
+    _ = min s t := by rw [min_eq_left hst]
 
 /-- If almost every path of the adapted process `Y` agrees on `[0, T]` with the path of a Brownian
 motion on `[0, T]`, then `Y` is a Brownian motion on `[0, T]`. -/
