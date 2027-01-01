@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Constant
 import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.RingTheory.Polynomial.GaussLemma
 import Mathlib.Tactic.ComputeDegree
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.FieldTheory.GaloisGroups.Cubic
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.Etale.StandardEtale.Irreducible
@@ -90,7 +91,8 @@ unfold `Cubic`. -/
 def cubicEquiv : cubicPresentation.Ring ≃+* Cubic :=
   RingEquiv.refl cubicPresentation.Ring
 
-instance : Algebra.Etale ℤ Cubic := .of_equiv cubicEquiv.toIntAlgEquiv
+instance : Algebra.Etale ℤ Cubic :=
+  .of_equiv (AlgEquiv.ofCommutes cubicEquiv fun n ↦ by simp only [eq_intCast, map_intCast])
 
 /-- The cube root `∛2` of `2`. -/
 def cbrtTwo : Cubic := cubicEquiv cubicPresentation.X
@@ -119,8 +121,9 @@ theorem lift_cbrtTwo {S : Type*} [CommRing S] (x : S) (hx : x ^ 3 = 2) (h6 : IsU
 @[ext]
 theorem ringHom_ext {S : Type*} [CommRing S] {f g : Cubic →+* S} (h : f cbrtTwo = g cbrtTwo) :
     f = g := by
-  have key : (f.comp cubicEquiv.toRingHom).toIntAlgHom =
-      (g.comp cubicEquiv.toRingHom).toIntAlgHom := StandardEtalePair.hom_ext h
+  have key : (f.comp cubicEquiv.toRingHom).toIntAlgHom' =
+      (g.comp cubicEquiv.toRingHom).toIntAlgHom' :=
+    StandardEtalePair.hom_ext (by simpa [cbrtTwo] using h)
   ext r
   simpa using DFunLike.congr_fun key (cubicEquiv.symm r)
 
