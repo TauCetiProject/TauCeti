@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
-public import Mathlib.LinearAlgebra.PiTensorProduct.DFinsupp
 public import Mathlib.RingTheory.Finiteness.Projective
 import Mathlib.LinearAlgebra.PiTensorProduct.Generators
+import TauCeti.LinearAlgebra.PiTensorProduct.Pi
 
 /-!
 # The tensor product of hom modules is the hom module of the tensor products
@@ -26,8 +26,8 @@ defined for arbitrary families of modules over a commutative semiring. This file
 For finite free `Mᵢ` the proof is a basis computation: a basis `bᵢ` of `Mᵢ` indexed by a finite
 `κᵢ` identifies `Mᵢ →ₗ Nᵢ` with the functions `κᵢ → Nᵢ`, the tensored basis identifies
 `⨂ᵢ Mᵢ →ₗ ⨂ᵢ Nᵢ` with the functions `(∀ i, κᵢ) → ⨂ᵢ Nᵢ`, and under these identifications the
-comparison map is the distributivity of the tensor product over finite direct sums,
-`PiTensorProduct.ofDFinsuppEquiv`. A finite projective module is a retract of a finite free one,
+comparison map is the distributivity of the tensor product over finite products,
+`PiTensorProduct.piLinearEquiv`. A finite projective module is a retract of a finite free one,
 and precomposition with the retraction data transports bijectivity. This step adapts the retract
 argument in the proof of Mathlib's `dualTensorHom_bijective`
 (`Mathlib/LinearAlgebra/Contraction.lean`).
@@ -84,14 +84,11 @@ theorem piTensorHomMap_bijective_of_basis {κ : ι → Type uκ} [∀ i, Finite 
     (b : ∀ i, Basis (κ i) R (M i)) :
     Function.Bijective (piTensorHomMap (σ₁₂ := RingHom.id R) (s := M) (t := N)) := by
   classical
-  have : Fintype ι := Fintype.ofFinite ι
-  have : ∀ i, Fintype (κ i) := fun i => Fintype.ofFinite (κ i)
-  -- `Mᵢ →ₗ Nᵢ ≃ (κᵢ → Nᵢ)` through `bᵢ`, distribute the tensor product over the finite direct
-  -- sums, and `((∀ i, κᵢ) → ⨂ᵢ Nᵢ) ≃ (⨂ᵢ Mᵢ →ₗ ⨂ᵢ Nᵢ)` through the tensored basis.
+  -- `Mᵢ →ₗ Nᵢ ≃ (κᵢ → Nᵢ)` through `bᵢ`, distribute the tensor product over the finite
+  -- products, and `((∀ i, κᵢ) → ⨂ᵢ Nᵢ) ≃ (⨂ᵢ Mᵢ →ₗ ⨂ᵢ Nᵢ)` through the tensored basis.
   let e : (⨂[R] i, M i →ₗ[R] N i) ≃ₗ[R] ((⨂[R] i, M i) →ₗ[R] ⨂[R] i, N i) :=
-    PiTensorProduct.congr (fun i => ((b i).constr R).symm ≪≫ₗ
-      DFinsupp.linearEquivFunOnFintype.symm) ≪≫ₗ ofDFinsuppEquiv ≪≫ₗ
-      DFinsupp.linearEquivFunOnFintype ≪≫ₗ (Basis.piTensorProduct b).constr R
+    PiTensorProduct.congr (fun i => ((b i).constr R).symm) ≪≫ₗ
+      piLinearEquiv R (fun i _ => N i) ≪≫ₗ (Basis.piTensorProduct b).constr R
   have he : piTensorHomMap (σ₁₂ := RingHom.id R) (s := M) (t := N) = e.toLinearMap :=
     PiTensorProduct.ext <| MultilinearMap.ext fun f =>
       (Basis.piTensorProduct b).ext fun p => by
@@ -99,11 +96,7 @@ theorem piTensorHomMap_bijective_of_basis {κ : ι → Type uκ} [∀ i, Finite 
         simp only [LinearMap.compMultilinearMap_apply, LinearEquiv.coe_toLinearMap, e,
           LinearEquiv.trans_apply, Basis.constr_basis]
         simp only [Basis.piTensorProduct_apply, piTensorHomMap_tprod_tprod, congr_tprod,
-          LinearEquiv.trans_apply, DFinsupp.linearEquivFunOnFintype_apply,
-          ofDFinsuppEquiv_tprod_apply]
-        -- Evaluating a `DFinsupp` built from a function is evaluating the function.
-        simp only [← DFinsupp.linearEquivFunOnFintype_apply (R := R), LinearEquiv.apply_symm_apply,
-          Basis.constr_symm_apply]
+          piLinearEquiv_tprod, Basis.constr_symm_apply]
   rw [he]
   exact e.bijective
 

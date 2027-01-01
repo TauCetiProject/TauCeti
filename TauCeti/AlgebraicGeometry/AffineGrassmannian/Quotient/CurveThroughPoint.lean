@@ -86,6 +86,15 @@ theorem affineRootCurve_app_mem_schubertSubfunctor (hy : y ∈ P.flip.saturatedS
   exact exists_affineRootCurve_app_mem_positiveLoopOrbit hy hj
     ((eq_or_ne (f.hom a) 0).imp_right (·.isUnit))
 
+variable (D) in
+/-- The affine root curves with exponent at most the string length are curves in `Gr_{≤μ}`. This is
+`affineRootCurve_app_mem_schubertSubfunctor` for the whole curve. -/
+theorem range_affineRootCurve_le_schubertSubfunctor (hy : y ∈ P.flip.saturatedSet b.flip μ)
+    (hj : j ≤ P.flip.saturatedStringLength b.flip μ y i) :
+    Subfunctor.range (D.affineRootCurve y i j) ≤ T.schubertSubfunctor b μ := by
+  rintro A _ ⟨⟨a⟩, rfl⟩
+  exact affineRootCurve_app_mem_schubertSubfunctor hy hj a
+
 /-- If `a` is not a unit, then the image of `a` in some field over `A` is zero. So a subfunctor
 which contains the point of the affine root curve with parameter `a` contains `t^y` over this
 field. -/

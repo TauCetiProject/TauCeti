@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Radical.Basic
 public import TauCeti.RingTheory.Idempotents.Corner.Jacobson
 import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Augmentation
+import TauCeti.RingTheory.Idempotents.Corner.Local
 
 /-!
 # Local vertex corners in a bound quiver algebra
@@ -18,6 +19,7 @@ vertex defines a retraction from its corner to the base ring. The kernel consist
 supported in positive path lengths and lies in the Jacobson radical. Thus the corner is local
 exactly when the base ring is local. In particular the vertex idempotents give a complete
 orthogonal family with local corners over any field, even if there are infinitely many arrows.
+Over a local coefficient ring, the endomorphism ring of each left vertex projective is local.
 
 The argument combines `TauCeti.PathAlgebra.quotientTrivialCoeff` with
 `IsIdempotentElem.mem_jacobson_corner_iff`.
@@ -65,5 +67,14 @@ theorem isLocalRing_corner_mk_vertexIdempotent_iff (h : IsAdmissibleIdeal I) (i 
       rw [← ker_quotientTrivialCoeff h.le_arrowIdeal, RingHom.mem_ker, RingHom.coe_coe]
       exact hxπ
     exact f.toRingHom.domain_isLocalRing
+
+/-- Over a commutative local ring, the left projective at each vertex of a bound quiver
+algebra has a local endomorphism ring. -/
+theorem isLocalRing_end_span_vertexIdempotent [IsLocalRing k] (hI : IsAdmissibleIdeal I)
+    (i : Q) : IsLocalRing (Module.End (pathAlgebra k Q ⧸ I)
+      (Ideal.span {Ideal.Quotient.mk I (vertexIdempotent k i)})) := by
+  have he := IsIdempotentElem.map (vertexIdempotent_mul_self (k := k) i) (Ideal.Quotient.mk I)
+  have := (hI.isLocalRing_corner_mk_vertexIdempotent_iff i).mpr inferInstance
+  exact he.isLocalRing_end_of_isLocalRing_corner
 
 end TauCeti.IsAdmissibleIdeal

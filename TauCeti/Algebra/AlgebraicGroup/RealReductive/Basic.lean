@@ -44,7 +44,7 @@ phrased in terms of the Lie group `G` alone.
 The open subgroup of a datum `D` contains the identity component of the real points
 (`OpenSubgroup.connectedComponentOfOne_le D.points`) and has finite index in them
 (`OpenSubgroup.finiteIndex_of_finite_connectedComponents`), since the real points have finitely
-many connected components (`TauCeti.PointTopology.instFiniteConnectedComponentsRealPoints`).
+many connected components (`TauCeti.PointTopology.instFiniteConnectedComponentsPoints`).
 
 ## References
 

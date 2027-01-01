@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
+import Mathlib.Algebra.Module.ZLattice.Summable
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
@@ -54,6 +55,9 @@ is finitely generated, and it spans over `ℝ` exactly when `Λ` spans over `K`.
   exactly when the module spans `ι → K` over `K`.
 * `Submodule.isZLattice_mixedImage`, `Submodule.isZLattice_mixedImage_iff`: a discrete mixed
   image is a full lattice exactly when the module spans `ι → K` over `K`.
+* `Submodule.finrank_mixedImage_le`, `Submodule.summable_norm_mixedEmbedding_rpow`: the mixed image
+  has rank at most `[K : ℚ] * #ι`, so for a finitely generated module the norms of its vectors are
+  summable to every real power below `-[K : ℚ] * #ι`.
 
 ## Implementation notes
 
@@ -390,5 +394,27 @@ open scoped Classical in
 theorem isZLattice_mixedImage_iff {Λ : Submodule (𝓞 K) (ι → K)} [DiscreteTopology Λ.mixedImage] :
     IsZLattice ℝ Λ.mixedImage ↔ span K (Λ : Set (ι → K)) = ⊤ :=
   ⟨fun h ↦ span_real_mixedImage_eq_top_iff.mp h.span_top, isZLattice_mixedImage⟩
+
+/-- The mixed image of an `𝓞 K`-submodule of `ι → K` has rank at most `[K : ℚ] * #ι`. -/
+theorem finrank_mixedImage_le (Λ : Submodule (𝓞 K) (ι → K)) :
+    finrank ℤ Λ.mixedImage ≤ finrank ℚ K * Fintype.card ι := by
+  refine Λ.mixedImageEquiv.finrank_eq.symm.trans_le (Module.finrank_le_of_rank_le ?_)
+  calc Module.rank ℤ (Λ.restrictScalars ℤ) ≤ Module.rank ℤ (ι → K) := Submodule.rank_le _
+    _ = Module.rank ℚ (ι → K) := (IsFractionRing.rank_right_eq ℤ ℚ (ι → K)).symm
+    _ = finrank ℚ (ι → K) := (Module.finrank_eq_rank ℚ (ι → K)).symm
+    _ = (finrank ℚ K * Fintype.card ι : ℕ) := by
+      rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm]
+
+open scoped Classical in
+/-- **Power sums over a finitely generated `𝓞 K`-module of vectors converge.** For a finitely
+generated `𝓞 K`-submodule `Λ` of `ι → K` and `r < -[K : ℚ] * #ι`, the series `∑_{x ∈ Λ} ‖σ x‖ ^ r`
+converges, where `σ x ∈ (ℝ^{r₁} × ℂ^{r₂})^ι` is the coordinatewise mixed embedding of `x`. -/
+theorem summable_norm_mixedEmbedding_rpow (Λ : Submodule (𝓞 K) (ι → K)) [Module.Finite (𝓞 K) Λ]
+    {r : ℝ} (hr : r < -(finrank ℚ K * Fintype.card ι : ℕ)) :
+    Summable fun x : Λ ↦ ‖fun i ↦ mixedEmbedding K ((x : ι → K) i)‖ ^ r := by
+  have h := ZLattice.summable_norm_rpow Λ.mixedImage r
+    (hr.trans_le (neg_le_neg_iff.2 (by exact_mod_cast finrank_mixedImage_le Λ)))
+  refine (Λ.mixedImageEquiv.toEquiv.summable_iff.2 h).congr fun x ↦ ?_
+  rw [Function.comp_apply, LinearEquiv.coe_toEquiv, ← Submodule.norm_coe, coe_mixedImageEquiv_apply]
 
 end Submodule

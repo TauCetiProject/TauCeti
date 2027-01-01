@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootGroups
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Groups
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Pinning.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Root.Borel
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Reductive
@@ -76,9 +76,8 @@ private theorem rootVector_mem_lieSubalgebra_iff (root : GLSymplecticFin.RootSub
 /-- **The standard pinning of `GSp₂ₘ`**: the diagonal torus, the Borel subgroup of the similitudes
 which preserve the standard complete isotropic flag, and the differentials of the root subgroups. -/
 noncomputable def standardPinning : Pinning R (coordinateHopfAlgebra R m) (m + 1) :=
-  (rootGroups R m).pinning (b := splitBase.{u} m) (reductive_of R m)
-    (isBorelOver_borelHopfIdeal R m) (borelHopfIdeal_le_splitMaximalTorus_definingIdeal R m)
-    (rootVector_mem_lieSubalgebra_iff R m)
+  (rootGroups R m).pinning (reductive_of R m) (isBorelOver_borelHopfIdeal R m)
+    (borelHopfIdeal_le_splitMaximalTorus_definingIdeal R m)
 
 /-- The torus of the standard pinning is the diagonal torus. -/
 @[simp]
@@ -152,9 +151,9 @@ theorem standardPinning_rootSpaceEquiv_apply_coe
       c • Derivation.cotangentLinearEquiv.symm ((rootGroups R m).rootVector
         (Symplectic.diagonalSimpleRootIndex m ((standardPinningSimpleRootEquiv R m).symm α))) := by
   obtain ⟨i, rfl⟩ := (standardPinningSimpleRootEquiv R m).surjective α
-  rw [Equiv.symm_apply_apply, standardPinningSimpleRootEquiv_apply_eq]
-  refine ((rootGroups R m).coe_pinning_rootSpaceEquiv_apply ..).trans ?_
-  rw [Equiv.symm_apply_apply, coe_splitBaseSupportEquiv_apply]
+  rw [Equiv.symm_apply_apply, Pinning.coe_rootSpaceEquiv_apply,
+    standardPinningSimpleRootEquiv_apply_eq, ← coe_splitBaseSupportEquiv_apply]
+  exact congrArg (c • ·) ((rootGroups R m).pinning_rootVector ..)
 
 /-- **The root vectors of the standard pinning** are the differentials of the root subgroups of the
 simple roots. -/

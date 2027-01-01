@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Basic
-import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
 # Uniqueness from positive Fourier coefficients
@@ -36,6 +36,17 @@ open scoped MatrixGroups
 namespace TauCeti.ModularForm
 
 variable {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ}
+
+/-- The sequence of positive Fourier coefficients at a positive strict period. -/
+def _root_.ModularForm.positiveQExpansionLinearMap [Γ.HasDetOne] {h : ℝ} (hh : 0 < h)
+    (hΓ : h ∈ Γ.strictPeriods) (k : ℤ) : ModularForm Γ k →ₗ[ℂ] (ℕ+ → ℂ) :=
+  LinearMap.pi fun n ↦ (PowerSeries.coeff (n : ℕ)).comp (qExpansionLinearMap hh hΓ k)
+
+@[simp]
+lemma _root_.ModularForm.positiveQExpansionLinearMap_apply [Γ.HasDetOne] {h : ℝ} (hh : 0 < h)
+    (hΓ : h ∈ Γ.strictPeriods) (f : ModularForm Γ k) (n : ℕ+) :
+    _root_.ModularForm.positiveQExpansionLinearMap hh hΓ k f n = (qExpansion h f).coeff n := by
+  simp [_root_.ModularForm.positiveQExpansionLinearMap]
 
 /-- At nonzero weight, vanishing of all positive Fourier coefficients forces a modular form
 whose group has finite-index intersection with the modular group to vanish. -/

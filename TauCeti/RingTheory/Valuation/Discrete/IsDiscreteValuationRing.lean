@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
-public import Mathlib.RingTheory.Valuation.ValuativeRel.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 public import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 import TauCeti.Algebra.GroupWithZero.Range
@@ -21,10 +20,6 @@ attached to the maximal ideal of `R` (`IsDiscreteValuationRing.maximalIdeal`). M
 membership in the ideal underlying that height-one prime. This file restates it with the local
 ring's maximal ideal, and with divisibility by a uniformiser. On `R` itself, the `𝔪`-adic
 valuation `intValuation` compares elements by divisibility and vanishes only at `0`.
-
-It also compares the valuation of a discrete valuation ring `S` with that of a valued field `K`
-whose valuation ring maps to `S` through a local homomorphism: the valuation of `S`, restricted
-along `K → Frac(S)`, is equivalent to the valuation of `K`.
 
 Finally, the valuation ring of a surjective valuation from a field into a linearly ordered
 commutative group with zero is a discrete valuation ring once the units of the target form a
@@ -43,8 +38,6 @@ nontrivial cyclic group, as for a normalized `ℤᵐ⁰`-valuation.
   when `ϖ ∣ r`, and `v r = 1` exactly when `ϖ ∤ r`.
 * `TauCeti.IsDiscreteValuationRing.maximalIdeal_valuation_isEquiv_of_eq_integer`: the valuation of
   a discrete valuation ring that is the valuation ring of `v` is equivalent to `v`.
-* `TauCeti.isEquiv_comap_valuation_maximalIdeal_of_isLocalHom`: a discrete valuation ring
-  dominating the valuation ring of `K` restricts to the valuation class of `K`.
 * `Valuation.valuationSubring_isDiscreteValuationRing_of_surjective`: for a surjective valuation
   from a field into a linearly ordered commutative group with zero `Γ₀` with `Γ₀ˣ` nontrivial and
   cyclic, the valuation ring is a discrete valuation ring.
@@ -140,37 +133,6 @@ theorem valuation_algebraMap_eq_one_iff_not_dvd (hϖ : Irreducible ϖ) (r : R) :
     (valuation_le_one (K := K) _ r).lt_iff_ne, not_not]
 
 end Irreducible
-
-namespace TauCeti
-
-variable {K : Type*} [Field K] [ValuativeRel K] {M : Type*} [Field M] [Algebra K M]
-  {S : Type*} [CommRing S] [IsDomain S] [_root_.IsDiscreteValuationRing S] [Algebra S M]
-  [IsFractionRing S M] [Algebra (ValuativeRel.valuation K).integer S]
-  [IsLocalHom (algebraMap (ValuativeRel.valuation K).integer S)]
-
-/-- The valuation of a discrete valuation ring `S` with fraction field `M`, dominating the
-valuation ring of `K`, restricts to the valuation class of `K`: an element of `K` is integral at
-`S` exactly when it lies in the valuation ring of `K`. -/
-theorem isEquiv_comap_valuation_maximalIdeal_of_isLocalHom
-    (h : (algebraMap S M).comp (algebraMap (ValuativeRel.valuation K).integer S) =
-      (algebraMap K M).comp (algebraMap (ValuativeRel.valuation K).integer K)) :
-    ((valuation M (_root_.IsDiscreteValuationRing.maximalIdeal S)).comap
-      (algebraMap K M)).IsEquiv (ValuativeRel.valuation K) := by
-  set w := valuation M (_root_.IsDiscreteValuationRing.maximalIdeal S)
-  -- An element `y` of the valuation ring of `K` has the `S`-valuation of its image in `S`.
-  have hw {y : K} (hy : y ∈ (ValuativeRel.valuation K).integer) :
-      w (algebraMap K M y) =
-        w (algebraMap S M (algebraMap (ValuativeRel.valuation K).integer S ⟨y, hy⟩)) := by
-    rw [← RingHom.comp_apply, h, RingHom.comp_apply, Algebra.algebraMap_ofSubsemiring_apply]
-  refine Valuation.isEquiv_iff_val_le_one.2 fun {x} ↦ ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-  · -- The valuation ring of `K` is integrally closed against `S`, which dominates it.
-    obtain ⟨⟨y, hy⟩, rfl⟩ := ValuationRing.isInteger_of_isInteger_algebraMap
-      (IsFractionRing.injective S M) h (IsDiscreteValuationRing.exists_lift_of_le_one hx)
-    exact hy
-  · rw [Valuation.comap_apply, hw hx]
-    exact valuation_le_one _ _
-
-end TauCeti
 
 namespace Valuation
 

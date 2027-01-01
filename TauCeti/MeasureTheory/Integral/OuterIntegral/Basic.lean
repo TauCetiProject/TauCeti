@@ -46,11 +46,23 @@ real-valued function `f : α → ℝ`, the outer integral `TauCeti.outerIntegral
 * `TauCeti.outerIntegral_add_le`, `TauCeti.outerIntegral_const_mul`,
   `TauCeti.innerIntegral_le_outerIntegral`, and `TauCeti.abs_outerIntegral_sub_le`: subadditivity,
   positive homogeneity, inner-outer comparison, and the triangle inequality.
-* `TauCeti.outerIntegral_le_of_le_add_sum_indicator`: a step function `c + ∑ aⱼ 1_{Sⱼ}` above `f`
-  bounds its outer integral by `c μ(univ) + ∑ aⱼ μ(Sⱼ)`, with outer measures.
+* `TauCeti.abs_outerIntegral_sub_le_integral_of_abs_sub_le`: a pointwise bound `|f - g| ≤ φ` by a
+  measurable integrable `φ` bounds the difference of the outer integrals by `∫ φ ∂μ`, for
+  arbitrary `f` and `g`.
+* `TauCeti.outerIntegral_le_of_le_add_sum_indicator` and
+  `TauCeti.abs_outerIntegral_sub_le_of_abs_sub_le_add_indicator`: a step function
+  `c + ∑ aⱼ 1_{Sⱼ}` above `f` bounds its outer integral by `c μ(univ) + ∑ aⱼ μ(Sⱼ)`, with outer
+  measures, and a pointwise `a + b 1_S` difference bound transfers to outer integrals.
+* `BoundedContinuousFunction.abs_outerIntegral_comp_le_mul_norm` and
+  `BoundedContinuousFunction.abs_outerIntegral_comp_le_norm`: norm bounds on
+  `|outerIntegral μ (f ∘ Z)|` for bounded continuous `f`.
 * `TauCeti.abs_outerIntegral_sub_outerIntegral_le_of_lipschitzWith`: for a bounded `K`-Lipschitz
   `f`, the outer integrals of `f ∘ Y` and `f ∘ X` differ by at most
   `K η + 2 ‖f‖ μ(η ≤ dist Y X)`.
+* `IsCompact.exists_pos_abs_outerIntegral_sub_le`: if bounded continuous functions `f` and `g`
+  differ by `< η` on a nonempty compact set `K`, then there is `δ > 0` bounding
+  `|outerIntegral ν (f ∘ Y) - outerIntegral ν (g ∘ Y)|` uniformly over all finite measure spaces
+  and arbitrary maps `Y`.
 
 ## References
 
@@ -728,6 +740,73 @@ theorem outerIntegral_le_of_le_add_sum_indicator {ι : Type*} {μ : Measure α} 
         rw [integral_const_add_sum_mul_indicator μ c s a hS]
         simp only [measureReal_def, measure_toMeasurable]
 
+/-- One-sided form of `abs_outerIntegral_sub_le_integral_of_abs_sub_le`. -/
+private theorem outerIntegral_le_add_integral_of_abs_sub_le {μ : Measure α} {f g φ : α → ℝ}
+    (hφ_meas : Measurable φ) (hφ_int : Integrable φ μ) (h : ∀ ω, |f ω - g ω| ≤ φ ω) :
+    outerIntegral μ f ≤ outerIntegral μ g + ∫ ω, φ ω ∂μ := by
+  have hφ_nonneg : 0 ≤ ∫ ω, φ ω ∂μ := integral_nonneg fun ω ↦ (abs_nonneg _).trans (h ω)
+  -- Adding `φ` turns a majorant of either function into a majorant of the other.
+  have hfg {w : α → ℝ} (hw : g ≤ w) : f ≤ w + φ := fun ω ↦ by
+    simp only [Pi.add_apply]
+    linarith [(abs_le.1 (h ω)).2, hw ω]
+  have hgf {w : α → ℝ} (hw : f ≤ w) : g ≤ w + φ := fun ω ↦ by
+    simp only [Pi.add_apply]
+    linarith [(abs_le.1 (h ω)).1, hw ω]
+  by_cases hbdd : BddBelow (Set.range fun w :
+      {w : α → ℝ // Measurable w ∧ Integrable w μ ∧ f ≤ w} ↦ ∫ ω, w.val ω ∂μ)
+  · by_cases hgu : ∃ u, Measurable u ∧ Integrable u μ ∧ g ≤ u
+    · rw [← sub_le_iff_le_add]
+      refine le_outerIntegral hgu fun w hw_meas hw_int hgw ↦ ?_
+      rw [sub_le_iff_le_add, ← integral_add hw_int hφ_int]
+      exact ciInf_le hbdd ⟨w + φ, hw_meas.add hφ_meas, hw_int.add hφ_int, hfg hgw⟩
+    · have hfu : ¬ ∃ u, Measurable u ∧ Integrable u μ ∧ f ≤ u := fun ⟨u, hu_meas, hu_int, hfu⟩ ↦
+        hgu ⟨u + φ, hu_meas.add hφ_meas, hu_int.add hφ_int, hgf hfu⟩
+      rwa [outerIntegral_eq_zero_of_not_exists hfu, outerIntegral_eq_zero_of_not_exists hgu,
+        zero_add]
+  · have hbdd' : ¬ BddBelow (Set.range fun w :
+        {w : α → ℝ // Measurable w ∧ Integrable w μ ∧ g ≤ w} ↦ ∫ ω, w.val ω ∂μ) := by
+      rintro ⟨M, hM⟩
+      refine hbdd ⟨M - ∫ ω, φ ω ∂μ, ?_⟩
+      rintro _ ⟨⟨w, hw_meas, hw_int, hfw⟩, rfl⟩
+      rw [sub_le_iff_le_add, ← integral_add hw_int hφ_int]
+      exact hM ⟨⟨w + φ, hw_meas.add hφ_meas, hw_int.add hφ_int, hgf hfw⟩, rfl⟩
+    rwa [outerIntegral_eq_zero_of_not_bddBelow hbdd, outerIntegral_eq_zero_of_not_bddBelow hbdd',
+      zero_add]
+
+/-- **Measurable difference bound for outer integrals.** If `|f - g| ≤ φ` pointwise for a
+measurable integrable `φ`, then `|outerIntegral μ f - outerIntegral μ g| ≤ ∫ φ ∂μ`. No envelope of
+`f` or `g` is needed: adding `φ` translates the majorants of each function into majorants of the
+other, so the degenerate cases, where `outerIntegral` is `0`, occur for both at once. -/
+theorem abs_outerIntegral_sub_le_integral_of_abs_sub_le {μ : Measure α} {f g φ : α → ℝ}
+    (hφ_meas : Measurable φ) (hφ_int : Integrable φ μ) (h : ∀ ω, |f ω - g ω| ≤ φ ω) :
+    |outerIntegral μ f - outerIntegral μ g| ≤ ∫ ω, φ ω ∂μ :=
+  abs_sub_le_iff.2
+    ⟨sub_le_iff_le_add'.2 (outerIntegral_le_add_integral_of_abs_sub_le hφ_meas hφ_int h),
+      sub_le_iff_le_add'.2 (outerIntegral_le_add_integral_of_abs_sub_le hφ_meas hφ_int
+        fun ω ↦ (abs_sub_comm _ _).trans_le (h ω))⟩
+
+/-- **Single-indicator difference bound for outer integrals.** If
+`|f ω - g ω| ≤ a + b * S.indicator 1 ω` pointwise with `0 ≤ b` and an arbitrary (not necessarily
+measurable) set `S`, then under a finite measure
+`|outerIntegral μ f - outerIntegral μ g| ≤ a * μ.real univ + b * μ.real S`. -/
+theorem abs_outerIntegral_sub_le_of_abs_sub_le_add_indicator {μ : Measure α} [IsFiniteMeasure μ]
+    {f g : α → ℝ} {a b : ℝ} (hb : 0 ≤ b) {S : Set α}
+    (h : ∀ ω, |f ω - g ω| ≤ a + b * S.indicator 1 ω) :
+    |outerIntegral μ f - outerIntegral μ g| ≤ a * μ.real univ + b * μ.real S := by
+  -- Replace `S` by a measurable cover, which has the same outer measure.
+  have hS : ∀ j ∈ ({()} : Finset Unit), MeasurableSet (toMeasurable μ S) := fun _ _ ↦
+    measurableSet_toMeasurable μ S
+  have hbound := abs_outerIntegral_sub_le_integral_of_abs_sub_le (f := f) (g := g)
+    (measurable_const_add_sum_mul_indicator a {()} (fun _ ↦ b) hS)
+    (integrable_const_add_sum_mul_indicator μ a {()} (fun _ ↦ b) hS) fun ω ↦ by
+      rw [Finset.sum_singleton]
+      refine (h ω).trans ?_
+      gcongr
+      · exact zero_le_one
+      · exact subset_toMeasurable μ S
+  rw [integral_const_add_sum_mul_indicator μ a {()} (fun _ ↦ b) hS] at hbound
+  simpa only [Finset.sum_singleton, measureReal_def, measure_toMeasurable] using hbound
+
 /-- Under a finite measure, the constant `‖f‖` is a measurable integrable upper envelope of
 `f ∘ Z` for a bounded continuous `f` and an arbitrary (not necessarily measurable) map `Z`. -/
 theorem _root_.BoundedContinuousFunction.exists_comp_le {E : Type*} [TopologicalSpace E]
@@ -742,6 +821,24 @@ theorem _root_.BoundedContinuousFunction.exists_le_comp {E : Type*} [Topological
     ∃ l, Measurable l ∧ Integrable l μ ∧ l ≤ (fun ω ↦ f (Z ω)) :=
   ⟨fun _ ↦ -‖f‖, measurable_const, integrable_const _, fun _ ↦ f.neg_norm_le_apply _⟩
 
+/-- Under a finite measure, the outer integral of `f ∘ Z` for a bounded continuous `f` has
+absolute value at most `μ.real univ * ‖f‖`. -/
+theorem _root_.BoundedContinuousFunction.abs_outerIntegral_comp_le_mul_norm {E : Type*}
+    [TopologicalSpace E] {μ : Measure α} [IsFiniteMeasure μ] (f : E →ᵇ ℝ) (Z : α → E) :
+    |outerIntegral μ (fun ω ↦ f (Z ω))| ≤ μ.real univ * ‖f‖ := by
+  refine (abs_outerIntegral_le_outerIntegral_abs (f.exists_le_comp μ Z)).trans ?_
+  have hle := outerIntegral_le_integral (μ := μ) (f := fun ω ↦ |f (Z ω)|) (g := fun _ ↦ ‖f‖)
+    measurable_const (integrable_const _) (fun ω ↦ f.norm_coe_le_norm (Z ω))
+    ⟨0, integrable_zero _ _ _, ae_of_all _ fun _ ↦ abs_nonneg _⟩
+  simpa using hle
+
+/-- Under a probability measure, the outer integral of `f ∘ Z` for a bounded continuous `f` has
+absolute value at most `‖f‖`. -/
+theorem _root_.BoundedContinuousFunction.abs_outerIntegral_comp_le_norm {E : Type*}
+    [TopologicalSpace E] {μ : Measure α} [IsProbabilityMeasure μ] (f : E →ᵇ ℝ) (Z : α → E) :
+    |outerIntegral μ (fun ω ↦ f (Z ω))| ≤ ‖f‖ := by
+  simpa using f.abs_outerIntegral_comp_le_mul_norm (μ := μ) Z
+
 /-- **Lipschitz coupling estimate for outer integrals.** For a bounded `K`-Lipschitz `f` and
 arbitrary (not necessarily measurable) maps `X Y` under a probability measure, the outer integrals
 of `f ∘ Y` and `f ∘ X` differ by at most `K η + 2 ‖f‖ μ(η ≤ dist Y X)` for every `η ≥ 0`, where
@@ -751,23 +848,50 @@ theorem abs_outerIntegral_sub_outerIntegral_le_of_lipschitzWith {E : Type*} [Pse
     (X Y : α → E) {η : ℝ} (hη : 0 ≤ η) :
     |outerIntegral μ (fun ω ↦ f (Y ω)) - outerIntegral μ (fun ω ↦ f (X ω))| ≤
       K * η + 2 * ‖f‖ * μ.real {ω | η ≤ dist (Y ω) (X ω)} := by
-  refine (abs_outerIntegral_sub_le (f.exists_comp_le μ Y) (f.exists_le_comp μ Y)
-    (f.exists_comp_le μ X) (f.exists_le_comp μ X)).trans ?_
   -- Off the set where `Y` and `X` are `η`-apart the integrand is at most `K η`, and on it at most
   -- the oscillation `2 ‖f‖` of `f`.
-  have := outerIntegral_le_of_le_add_sum_indicator (μ := μ)
-    (f := fun ω ↦ |f (Y ω) - f (X ω)|)
-    ⟨0, integrable_zero _ _ _, ae_of_all _ fun _ ↦ abs_nonneg _⟩ (K * η) {()}
-    (a := fun _ ↦ 2 * ‖f‖) (fun _ _ ↦ by positivity) (fun _ ↦ {ω | η ≤ dist (Y ω) (X ω)})
-    fun ω ↦ ?_
-  · simpa using this
-  simp only [Finset.sum_singleton]
-  by_cases hω : η ≤ dist (Y ω) (X ω)
-  · rw [indicator_of_mem hω, Pi.one_apply, mul_one, ← Real.dist_eq]
-    have : 0 ≤ (K : ℝ) * η := by positivity
-    linarith [f.dist_le_two_norm (Y ω) (X ω)]
-  · rw [indicator_of_notMem hω, mul_zero, add_zero, ← Real.dist_eq]
-    exact (hf.dist_le_mul _ _).trans (mul_le_mul_of_nonneg_left (not_le.1 hω).le K.coe_nonneg)
+  simpa only [probReal_univ, mul_one] using abs_outerIntegral_sub_le_of_abs_sub_le_add_indicator
+    (μ := μ) (f := fun ω ↦ f (Y ω)) (g := fun ω ↦ f (X ω)) (a := K * η) (b := 2 * ‖f‖)
+    (by positivity) (S := {ω | η ≤ dist (Y ω) (X ω)}) fun ω ↦ by
+      by_cases hω : η ≤ dist (Y ω) (X ω)
+      · rw [indicator_of_mem hω, Pi.one_apply, mul_one, ← Real.dist_eq]
+        have : 0 ≤ (K : ℝ) * η := by positivity
+        linarith [f.dist_le_two_norm (Y ω) (X ω)]
+      · rw [indicator_of_notMem hω, mul_zero, add_zero, ← Real.dist_eq]
+        exact (hf.dist_le_mul _ _).trans (mul_le_mul_of_nonneg_left (not_le.1 hω).le K.coe_nonneg)
+
+omit [MeasurableSpace α] in
+/-- **Compact approximation bound for outer integrals.** If bounded continuous functions
+`f g : E →ᵇ ℝ` satisfy `|f x - g x| < η` on a nonempty compact subset `K` of a pseudometric space
+`E`, then there exists `δ > 0` such that for every finite measure space `(Ω₀, ν)` and every
+(not necessarily measurable) map `Y : Ω₀ → E`,
+`|outerIntegral ν (f ∘ Y) - outerIntegral ν (g ∘ Y)|` is at most
+`η * ν.real univ + ‖f - g‖ * ν.real {ω | δ ≤ infDist (Y ω) K}`. -/
+theorem _root_.IsCompact.exists_pos_abs_outerIntegral_sub_le {E : Type*} [PseudoMetricSpace E]
+    {K : Set E} (hK : IsCompact K) (hKne : K.Nonempty) (f g : E →ᵇ ℝ) {η : ℝ}
+    (hfg : ∀ x ∈ K, |f x - g x| < η) :
+    ∃ δ > 0, ∀ {Ω₀ : Type*} [MeasurableSpace Ω₀] (ν : Measure Ω₀) [IsFiniteMeasure ν]
+      (Y : Ω₀ → E), |outerIntegral ν (fun ω ↦ f (Y ω)) - outerIntegral ν (fun ω ↦ g (Y ω))| ≤
+        η * ν.real univ + ‖f - g‖ * ν.real {ω | δ ≤ Metric.infDist (Y ω) K} := by
+  have ⟨x₀, hx₀⟩ := hKne
+  have hη : 0 < η := (abs_nonneg _).trans_lt (hfg x₀ hx₀)
+  have hU_open : IsOpen {x : E | |f x - g x| < η} :=
+    isOpen_lt (f.continuous.sub g.continuous).abs continuous_const
+  obtain ⟨δ, hδ, hthick⟩ := hK.exists_thickening_subset_open hU_open hfg
+  refine ⟨δ, hδ, fun {Ω₀} _ ν _ Y ↦ ?_⟩
+  exact abs_outerIntegral_sub_le_of_abs_sub_le_add_indicator
+    (f := fun ω ↦ f (Y ω)) (g := fun ω ↦ g (Y ω)) (b := ‖f - g‖) (norm_nonneg _)
+    (S := {ω | δ ≤ Metric.infDist (Y ω) K}) fun ω ↦ by
+      by_cases hω : δ ≤ Metric.infDist (Y ω) K
+      · rw [indicator_of_mem hω, Pi.one_apply, mul_one]
+        have hle : |f (Y ω) - g (Y ω)| ≤ ‖f - g‖ := by
+          simpa only [Real.norm_eq_abs, FunLike.coe_sub, Pi.sub_apply] using
+            (f - g).norm_coe_le_norm (Y ω)
+        linarith
+      · rw [indicator_of_notMem hω, mul_zero, add_zero]
+        have hmem : Y ω ∈ Metric.thickening δ K :=
+          (Metric.mem_thickening_iff_infDist_lt hKne).2 (not_le.1 hω)
+        exact (hthick hmem).le
 
 end OuterIntegral
 

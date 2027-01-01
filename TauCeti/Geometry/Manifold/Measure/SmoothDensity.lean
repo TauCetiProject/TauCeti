@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Integral.CompactlySupported
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.MeasureTheory.Integral.ComapSubtype
+import TauCeti.MeasureTheory.Measure.WithDensity.Compact
 import TauCeti.Topology.OpenPartialHomeomorph.Basic
 import TauCeti.Topology.OpenPartialHomeomorph.Support
 
@@ -380,42 +381,15 @@ theorem HasSmoothPositiveDensity.exists_measure_le_smul
       ((μ.restrict e.source).map e).restrict K ≤ D • volume := by
   obtain ⟨ρ, hρ, hρ0, hmap⟩ := hμ.exists_map_restrict_source_eq_withDensity he
   have hKm : MeasurableSet K := hK.isClosed.measurableSet
-  have hρK : ContinuousOn ρ K := hρ.continuousOn.mono hKt
-  -- `ρ` lies between two positive constants on the compact set `K`.
-  obtain ⟨c, hc0, hc⟩ : ∃ c > 0, ∀ y ∈ K, c ≤ ρ y := by
-    rcases K.eq_empty_or_nonempty with hK' | hK'
-    · exact ⟨1, one_pos, by simp [hK']⟩
-    obtain ⟨y₀, hy₀, hmin⟩ := hK.exists_isMinOn hK' hρK
-    exact ⟨ρ y₀, hρ0 y₀ (hKt hy₀), fun y hy ↦ hmin hy⟩
-  obtain ⟨D, hD⟩ := hK.exists_bound_of_continuousOn hρK
-  have hres : ((volume.restrict e.target).withDensity fun y ↦ ENNReal.ofReal (ρ y)).restrict K =
+  obtain ⟨C, hle, hge⟩ :=
+    (volume : Measure E).exists_withDensity_ofReal_le_smul_restrict_and_restrict_le_smul hK
+      (hρ.continuousOn.mono hKt) fun y hy ↦ hρ0 y (hKt hy)
+  have hres : ((μ.restrict e.source).map e).restrict K =
       (volume.restrict K).withDensity fun y ↦ ENNReal.ofReal (ρ y) := by
-    rw [restrict_withDensity hKm, Measure.restrict_restrict hKm, inter_eq_left.2 hKt]
-  refine ⟨(ENNReal.ofReal c)⁻¹, ENNReal.ofReal D, by simpa using hc0, ENNReal.ofReal_ne_top,
-    ?_, ?_⟩ <;> rw [hmap]
-  · have hc' : ENNReal.ofReal c ≠ 0 := by simpa using hc0
-    calc volume.restrict K
-        = (ENNReal.ofReal c)⁻¹ • (ENNReal.ofReal c • volume.restrict K) := by
-          rw [smul_smul, ENNReal.inv_mul_cancel hc' ENNReal.ofReal_ne_top, one_smul]
-      _ ≤ (ENNReal.ofReal c)⁻¹ •
-            ((volume.restrict K).withDensity fun y ↦ ENNReal.ofReal (ρ y)) := by
-          gcongr
-          rw [← withDensity_const]
-          exact withDensity_mono (ae_restrict_of_forall_mem hKm fun y hy ↦
-            ENNReal.ofReal_le_ofReal (hc y hy))
-      _ ≤ _ := by
-          rw [← hres]
-          gcongr
-          exact Measure.restrict_le_self
-  · rw [hres]
-    calc (volume.restrict K).withDensity (fun y ↦ ENNReal.ofReal (ρ y))
-        ≤ (volume.restrict K).withDensity fun _ ↦ ENNReal.ofReal D :=
-          withDensity_mono (ae_restrict_of_forall_mem hKm fun y hy ↦
-            ENNReal.ofReal_le_ofReal ((Real.le_norm_self _).trans (hD y hy)))
-      _ = ENNReal.ofReal D • volume.restrict K := withDensity_const _
-      _ ≤ ENNReal.ofReal D • volume := by
-          gcongr
-          exact Measure.restrict_le_self
+    rw [hmap, restrict_withDensity hKm, Measure.restrict_restrict hKm, inter_eq_left.2 hKt]
+  rw [← hres] at hle hge
+  refine ⟨C, C, ENNReal.coe_ne_top, ENNReal.coe_ne_top, hge.trans ?_, hle.trans ?_⟩ <;>
+    rw [ENNReal.smul_def] <;> gcongr <;> exact Measure.restrict_le_self
 
 /-- On a smooth Hausdorff manifold, with `E` finite-dimensional and `volume` an additive Haar
 measure, a measure with a smooth positive density (`TauCeti.HasSmoothPositiveDensity`) that is

@@ -16,8 +16,10 @@ A subfunctor equal to the range of a monomorphism is isomorphic to its source
 (`CategoryTheory.Subfunctor.isoOfRangeEq`); in particular pulling a subfunctor `U` back to a
 subfunctor `G` gives `G ⊓ U` (`CategoryTheory.Subfunctor.preimageιIso`), and the preimage of a
 subfunctor along an isomorphism is isomorphic to it. The range of the inclusion of two subfunctors
-is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`). Image and preimage form a Galois
-connection (`CategoryTheory.Subfunctor.gc_image_preimage`), so preimages are monotone
+is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`), and so is the range of a map corestricted
+to a subfunctor (`CategoryTheory.Subfunctor.range_lift`). Along a monomorphism the preimage of an
+image is the subfunctor itself (`CategoryTheory.Subfunctor.preimage_image_eq`). Image and preimage
+form a Galois connection (`CategoryTheory.Subfunctor.gc_image_preimage`), so preimages are monotone
 (`CategoryTheory.Subfunctor.preimage_mono`). Preimages commute with intersections and unions
 (`CategoryTheory.Subfunctor.preimage_inf`, `CategoryTheory.Subfunctor.preimage_sup`), the
 preimage of a subfunctor under its own inclusion is everything
@@ -70,6 +72,13 @@ theorem isoOfRangeEq_hom_ι (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : rang
     (isoOfRangeEq p h).hom ≫ G.ι = p := by
   simp [isoOfRangeEq, homOfLe_ι, toRange_ι]
 
+/-- The inverse of `isoOfRangeEq` followed by the monomorphism is the inclusion of the
+subfunctor. -/
+@[reassoc (attr := simp)]
+theorem isoOfRangeEq_inv_comp (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : range p = G) :
+    (isoOfRangeEq p h).inv ≫ p = G.ι := by
+  rw [Iso.inv_comp_eq, isoOfRangeEq_hom_ι]
+
 /-- The image of the preimage of `G` along `p` is the part of `G` inside the range of `p`. -/
 theorem image_preimage_eq_range_inf (G : Subfunctor F) (p : F' ⟶ F) :
     (G.preimage p).image p = range p ⊓ G := by
@@ -77,6 +86,23 @@ theorem image_preimage_eq_range_inf (G : Subfunctor F) (p : F' ⟶ F) :
   simp only [image_obj, preimage_obj, min_obj, range_obj, Set.mem_image, Set.mem_preimage,
     Set.mem_inter_iff, Set.mem_range]
   exact ⟨fun ⟨y, hy, hyx⟩ ↦ ⟨⟨y, hyx⟩, hyx ▸ hy⟩, fun ⟨⟨y, hyx⟩, hx⟩ ↦ ⟨y, hyx ▸ hx, hyx⟩⟩
+
+/-- Along a monomorphism `p`, the preimage of the image of `G` is `G`. -/
+@[simp]
+theorem preimage_image_eq (G : Subfunctor F') (p : F' ⟶ F) [Mono p] :
+    (G.image p).preimage p = G :=
+  Subfunctor.ext (funext fun X ↦ Set.preimage_image_eq _
+    ((mono_iff_injective (p.app X)).1 inferInstance))
+
+/-- A monomorphism `p : F' ⟶ F` identifies `F'` with the subfunctor `range p` of `F`. If a
+subfunctor `G` of `F'` is regarded in this way as a subfunctor of `range p`, its image in `F` is the
+image of `G` along `p`. -/
+theorem image_ι_preimage_inv_toRange (G : Subfunctor F') (p : F' ⟶ F) [Mono p] :
+    (G.preimage (inv (toRange p))).image (range p).ι = G.image p := by
+  have h : G.preimage (inv (toRange p)) = G.image (toRange p) := by
+    conv_lhs => rw [← preimage_image_eq G (toRange p), ← preimage_comp, IsIso.inv_hom_id,
+      preimage_id]
+  rw [h, ← image_comp, toRange_ι]
 
 /-- Pulling a subfunctor `U` back to a subfunctor `G` gives the subfunctor `G ⊓ U`, up to
 isomorphism. -/
@@ -107,6 +133,12 @@ instance isIso_fromPreimage (G : Subfunctor F) (p : F' ⟶ F) [IsIso p] :
     exact Set.restrictPreimage_bijective (G.obj X) (asIso (p.app X)).toEquiv.bijective
   exact NatIso.isIso_of_isIso_app _
 
+/-- A point of `B` lies in the preimage of `A` in `B` if and only if its underlying point of `F`
+lies in `A`. -/
+theorem mem_preimage_ι_obj_iff {A B : Subfunctor F} {X : C} (x : B.toFunctor.obj X) :
+    x ∈ (A.preimage B.ι).obj X ↔ x.val ∈ A.obj X := by
+  rw [preimage_obj, Set.mem_preimage, ι_app, TypeCat.ofHom_apply]
+
 /-- The range of the inclusion `A ⟶ B` of two subfunctors of `F` is the preimage of `A` in `B`. -/
 @[simp]
 theorem range_homOfLe {A B : Subfunctor F} (h : A ≤ B) : range (homOfLe h) = A.preimage B.ι := by
@@ -114,6 +146,14 @@ theorem range_homOfLe {A B : Subfunctor F} (h : A ≤ B) : range (homOfLe h) = A
   refine ⟨fun ⟨a, ha⟩ ↦ ?_, fun hx ↦ ⟨⟨x.val, hx⟩, rfl⟩⟩
   subst ha
   exact a.prop
+
+/-- The range of the map `F' ⟶ B` corresponding to a map `p : F' ⟶ F` with range in `B` is the
+preimage in `B` of the range of `p`. -/
+@[simp]
+theorem range_lift {B : Subfunctor F} (p : F' ⟶ F) (h : range p ≤ B) :
+    range (lift p h) = (range p).preimage B.ι := by
+  ext d x
+  exact ⟨fun ⟨y, hy⟩ ↦ ⟨y, congrArg Subtype.val hy⟩, fun ⟨y, hy⟩ ↦ ⟨y, Subtype.ext hy⟩⟩
 
 /-- The preimage of an intersection is the intersection of the preimages. -/
 @[simp]

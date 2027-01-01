@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.DenseOrbit
-public import TauCeti.MeasureTheory.Group.TranslationStabilizer
+public import TauCeti.MeasureTheory.Group.Translation.Stabilizer
 import TauCeti.MeasureTheory.Group.Action
 import Mathlib.Topology.Connected.TotallyDisconnected
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
