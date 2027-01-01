@@ -123,7 +123,8 @@ private def zeroOneToDualValued (x : M) (η : ZeroOne x) :
     (η.val.comp (complexToRealEquiv x).toContinuousLinearMap)).complexOfMapISmul fun v ↦ by
     have hη := isZeroOneForm_iff.mp (((J).mem_zeroOneFormSubmodule_iff x η.val).mp η.property)
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-      TangentSpace.complexToRealEquiv_I_smul, hη, map_neg, hermitianRieszReal_smul_I, _root_.neg_neg]
+      TangentSpace.complexToRealEquiv_I_smul, hη, map_neg, hermitianRieszReal_smul_I,
+      _root_.neg_neg]
 
 private theorem zeroOneToDualValued_apply (x : M) (η : ZeroOne x)
     (v : TangentSpace 𝓘(ℂ) x) :

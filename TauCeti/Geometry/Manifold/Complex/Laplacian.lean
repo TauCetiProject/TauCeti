@@ -56,8 +56,10 @@ theorem four_mul_re_manifoldLeviForm_eq_hessian_add_of_leviCivita_hom_eq_zero
       Manifold.hessian 𝓘(ℝ, E) f x v v + Manifold.hessian 𝓘(ℝ, E) f x (J x v) (J x v) := by
   have hc : cov (chartExtend x (J x v)) x (J x v) =
       -cov (chartExtend x v) x v := by
-    rw [CovariantDerivative.apply_extend_ofComplexManifold hJ, CovariantDerivative.leviCivita_extend_swap x (J x v) v,
-      CovariantDerivative.apply_extend_ofComplexManifold hJ, SmoothAlmostComplexStructure.apply_apply]
+    rw [CovariantDerivative.apply_extend_ofComplexManifold hJ,
+      CovariantDerivative.leviCivita_extend_swap x (J x v) v,
+      CovariantDerivative.apply_extend_ofComplexManifold hJ,
+      SmoothAlmostComplexStructure.apply_apply]
   have hlev : (manifoldLeviForm E f x (v : E) (v : E)).re =
       (criticalHessian 𝓘(ℝ, E) f x v v + criticalHessian 𝓘(ℝ, E) f x (J x v) (J x v)) / 4 := by
     refine (re_manifoldLeviForm_apply (E := E) (v : E) (v : E)).trans ?_
