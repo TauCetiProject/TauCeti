@@ -541,7 +541,7 @@ end Ring
 
 section Fourier
 
-variable {k E P Q : Type*} [Field k] [AddCommGroup E] [Module k E] [CommGroup P] [CommGroup Q]
+variable {k E P Q : Type*} [CommRing k] [AddCommGroup E] [Module k E] [CommGroup P] [CommGroup Q]
   {σ : Representation k P E} {τ : Representation k Q E} {c : P → Q →* k}
   {KP NP : Subgroup P} {KQ NQ : Subgroup Q}
   [Fintype (KP ⧸ NP.subgroupOf KP)] [Fintype (KQ ⧸ NQ.subgroupOf KQ)]
@@ -549,12 +549,15 @@ variable {k E P Q : Type*} [Field k] [AddCommGroup E] [Module k E] [CommGroup P]
 /-- **Finite Fourier inversion.** Let `σ` and `τ` be representations of commutative groups `P` and
 `Q` on the same space with `σ(p) τ(q) = c (p, q) τ(q) σ(p)`. Let `N_P ≤ K_P` and `N_Q ≤ K_Q` be
 pairs of subgroups of finite index for which `c` is trivial on `N_P × K_Q` and on `K_P × N_Q`, and
-such that `N_P` is the subgroup of `K_P` orthogonal to `K_Q`. For `v` fixed by `σ(N_P)`,
+such that `N_P` is the subgroup of `K_P` orthogonal to `K_Q`. If the values `c (p, q) ≠ 1` differ
+from `1` by non-zero-divisors, as they do over a field, then for `v` fixed by `σ(N_P)`,
 `∑_{b ∈ K_Q / N_Q} τ(b)⁻¹ ∑_{a ∈ K_P / N_P} σ(a) τ(b) v = [K_Q : N_Q] v`. -/
 theorem sum_inv_relNorm_apply
     (hc : ∀ p q (ξ : E), σ p (τ q ξ) = c p q • τ q (σ p ξ))
     (h₁ : ∀ p ∈ NP, ∀ q ∈ KQ, c p q = 1) (h₂ : ∀ p ∈ KP, ∀ q ∈ NQ, c p q = 1)
-    (h₃ : ∀ p ∈ KP, (∀ q ∈ KQ, c p q = 1) → p ∈ NP) {v : E} (hv : ∀ p ∈ NP, σ p v = v) :
+    (h₃ : ∀ p ∈ KP, (∀ q ∈ KQ, c p q = 1) → p ∈ NP)
+    (h₄ : ∀ p ∈ KP, ∀ q ∈ KQ, c p q ≠ 1 → c p q - 1 ∈ nonZeroDivisors k)
+    {v : E} (hv : ∀ p ∈ NP, σ p v = v) :
     ∑ b : KQ ⧸ NQ.subgroupOf KQ,
         τ (b.out : Q)⁻¹ (relNorm (σ.comp KP.subtype) (NP.subgroupOf KP) (τ (b.out : Q) v)) =
       Fintype.card (KQ ⧸ NQ.subgroupOf KQ) • v := by
@@ -562,8 +565,7 @@ theorem sum_inv_relNorm_apply
     rw [hc, map_smul, inv_self_apply]
   simp_rw [relNorm_apply, map_sum, MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
     hconj]
-  exact TauCeti.sum_sum_smul_quotient_subgroupOf_out h₁ h₂ h₃
-    (fun _ _ _ _ h ↦ mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.2 h)) hv
+  exact TauCeti.sum_sum_smul_quotient_subgroupOf_out h₁ h₂ h₃ h₄ hv
 
 end Fourier
 

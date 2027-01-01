@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.Algebra.Group.AddSubgroup.CharacterAnnihilator
+public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Circle.Arc
 
@@ -62,6 +64,8 @@ smooth Stone–von Neumann theorem.
   `LinearMap.HasCharacterReflexiveSubgroups.exists_mem`: with enough character-reflexive subgroups,
   they form a nonempty directed family, which covers the `v` with `ψ (L v w) = 1` for all `w` near
   `0`.
+* `LinearMap.HasCharacterReflexiveSubgroups.isSmoothCharacter_pairingChar`: with enough
+  character-reflexive subgroups, the characters `v ↦ ψ (L v w)` are smooth.
 * `LinearMap.HasCharacterReflexiveSubgroups.eq_zero_of_forall_apply_eq_one`: with enough
   character-reflexive subgroups, the characters `v ↦ ψ (L v w)` separate the points of a T1
   space `V`.
@@ -185,10 +189,12 @@ theorem finite_quotient [SeparatelyContinuousAdd V] [SeparatelyContinuousAdd W]
         (U.characterAnnihilator ψ L).toSubgroup.subgroupOf
           (U'.characterAnnihilator ψ L).toSubgroup) := by
   have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact (U := U.toSubgroup)
-    (U' := U'.toSubgroup) hU'.isOpen hU.isCompact
+    (U' := U'.toSubgroup) (isOpen_toSubgroup_iff.2 hU'.isOpen)
+    (isCompact_toSubgroup_iff.2 hU.isCompact)
   have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact
     (U := (U'.characterAnnihilator ψ L).toSubgroup) (U' := (U.characterAnnihilator ψ L).toSubgroup)
-    hU.isOpen_characterAnnihilator hU'.isCompact_characterAnnihilator
+    (isOpen_toSubgroup_iff.2 hU.isOpen_characterAnnihilator)
+    (isCompact_toSubgroup_iff.2 hU'.isCompact_characterAnnihilator)
   exact ⟨inferInstance, inferInstance⟩
 
 end IsCharacterReflexive
@@ -245,5 +251,16 @@ theorem HasCharacterReflexiveSubgroups.exists_mem {L : V →ₗ[R] W →ₗ[R] R
     ∃ U : AddSubgroup V, U.IsCharacterReflexive ψ L ∧ v ∈ U :=
   have ⟨U, hU, hUs⟩ := hL.exists_characterAnnihilator_subset_of_mem_nhds hv
   ⟨U, hU, hU.mem_iff.2 fun _ hw ↦ hUs hw⟩
+
+/-- The characters attached to a pairing with enough character-reflexive subgroups are smooth. -/
+theorem HasCharacterReflexiveSubgroups.isSmoothCharacter_pairingChar [SeparatelyContinuousAdd V]
+    {L : V →ₗ[R] W →ₗ[R] R} {ψ : AddChar R Mˣ} (hL : L.HasCharacterReflexiveSubgroups ψ) (w : W) :
+    TauCeti.IsSmoothCharacter (L.pairingChar ψ w) := by
+  obtain ⟨U, hU, hw⟩ := hL.exists_subset_characterAnnihilator_of_isCompact
+    (isCompact_singleton (x := w))
+  refine TauCeti.isSmoothCharacter_iff.2 <| Subgroup.isOpen_mono (H₁ := U.toSubgroup)
+    (fun v hv ↦ MonoidHom.mem_ker.2 ?_) (AddSubgroup.isOpen_toSubgroup_iff.2 hU.isOpen)
+  rw [pairingChar_apply]
+  exact AddSubgroup.mem_characterAnnihilator.1 (hw rfl) _ ((Multiplicative.mem_toSubgroup _ _).1 hv)
 
 end LinearMap

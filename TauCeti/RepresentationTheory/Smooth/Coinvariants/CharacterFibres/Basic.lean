@@ -13,6 +13,7 @@ import TauCeti.RepresentationTheory.Coinvariants.CharTwist
 import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Smooth.Averaging
 import TauCeti.RepresentationTheory.Smooth.Character
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
 import TauCeti.Topology.Algebra.Group.CharacterAnnihilator.UnitProOrder
 import TauCeti.Topology.Algebra.Group.Neighborhood
 
@@ -217,7 +218,8 @@ private theorem exists_forall_apply_eq_smul (hL : L.HasCharacterReflexiveSubgrou
     ∃ m : V, (∀ x ∈ C, τ (ofAdd x) m = (ψ (L x t) : A) • m) ∧
       m - u ∈ Coinvariants.ker
         ((charTwist (L.pairingChar ψ t)⁻¹ τ).comp C.toSubgroup.subtype) := by
-  have : CompactSpace C.toSubgroup := isCompact_iff_compactSpace.1 hC.isCompact
+  have : CompactSpace C.toSubgroup := isCompact_iff_compactSpace.1 <|
+    AddSubgroup.isCompact_toSubgroup_iff.2 hC.isCompact
   have := (hL.isSmoothCharacter_pairingChar t).inv.isSmooth_charTwist τ
   have : IsSmooth ((charTwist (L.pairingChar ψ t)⁻¹ τ).comp C.toSubgroup.subtype) :=
     IsSmooth.comp continuous_subtypeVal
@@ -269,14 +271,15 @@ private theorem sum_inv_smul_apply_out_eq_zero (hL : L.HasCharacterReflexiveSubg
     (hv : v ∈ Coinvariants.ker ((charTwist (L.pairingChar ψ y)⁻¹ τ).comp C.toSubgroup.subtype)) :
     ∑ a : C.toSubgroup ⧸ U.toSubgroup.subgroupOf C.toSubgroup,
       (((ψ (L (a.out : Multiplicative X).toAdd y))⁻¹ : Aˣ) : A) • τ a.out v = 0 := by
-  have : CompactSpace C.toSubgroup := isCompact_iff_compactSpace.1 hC.isCompact
+  have : CompactSpace C.toSubgroup := isCompact_iff_compactSpace.1 <|
+    AddSubgroup.isCompact_toSubgroup_iff.2 hC.isCompact
   have := (hL.isSmoothCharacter_pairingChar y).inv.isSmooth_charTwist τ
   have : IsSmooth ((charTwist (L.pairingChar ψ y)⁻¹ τ).comp C.toSubgroup.subtype) :=
     IsSmooth.comp continuous_subtypeVal
   have h := relNorm_apply_eq_zero_of_mem_coinvariantsKer
     ((charTwist (L.pairingChar ψ y)⁻¹ τ).comp C.toSubgroup.subtype)
     hCA (H := U.toSubgroup.subgroupOf C.toSubgroup)
-    (hU.isOpen.preimage continuous_subtypeVal) (fun x hx ↦ mem_stabilizer.2 ?_) hv
+    ((AddSubgroup.isOpen_toSubgroup_iff.2 hU.isOpen).preimage continuous_subtypeVal) (fun x hx ↦ mem_stabilizer.2 ?_) hv
   · simpa [relNorm_apply] using h
   · have hx' : (x : Multiplicative X).toAdd ∈ U := by
       rwa [Subgroup.mem_subgroupOf, Multiplicative.mem_toSubgroup] at hx

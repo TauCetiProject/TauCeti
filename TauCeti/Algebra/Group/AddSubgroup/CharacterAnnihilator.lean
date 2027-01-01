@@ -10,9 +10,7 @@ public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Algebra.Module.LinearMap.Basic
 public import Mathlib.LinearAlgebra.BilinearMap
 public import TauCeti.Algebra.Group.AddChar.Basic
-import Mathlib.GroupTheory.Perm.Cycle.Type
-import TauCeti.Algebra.Ring.SubOnePow
-import TauCeti.Data.Nat.Cast.Prime
+import TauCeti.GroupTheory.OrderOfElement.Cauchy
 
 /-!
 # The annihilator of an additive subgroup or submodule under a character pairing
@@ -114,27 +112,14 @@ theorem TauCeti.isUnit_card_quotient_of_forall_notMem {A : Type*} [Ring A]
     [Finite (P.toSubgroup ⧸ P'.toSubgroup.subgroupOf P.toSubgroup)]
     (h : ∀ x ∈ P, x ∉ P' → ∃ w, ψ (L x w) ≠ 1 ∧ ∀ x' ∈ P', ψ (L x' w) = 1) :
     IsUnit (Nat.card (P.toSubgroup ⧸ P'.toSubgroup.subgroupOf P.toSubgroup) : A) := by
-  -- An element of prime order `p` is sent by one of the characters to `ζ ≠ 1` with `ζ ^ p = 1`.
-  refine TauCeti.isUnit_natCast_of_forall_prime_dvd Nat.card_pos.ne' fun p hp hd ↦ ?_
-  have := Fact.mk hp
-  obtain ⟨c, hc⟩ := exists_prime_orderOf_dvd_card' p hd
+  refine TauCeti.isUnit_natCard_of_forall_exists_isUnit_sub_one fun c hc ↦ ?_
   obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective c
-  have hx : (x : Multiplicative V).toAdd ∉ P' := fun h ↦ hp.ne_one <| by
-    rw [← hc, orderOf_eq_one_iff, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf,
-      Multiplicative.mem_toSubgroup]
-    exact h
-  have hxp : ((x : Multiplicative V) ^ p).toAdd ∈ P' := by
-    have h1 := pow_orderOf_eq_one (x : P.toSubgroup ⧸ P'.toSubgroup.subgroupOf P.toSubgroup)
-    rwa [hc, ← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf,
-      Multiplicative.mem_toSubgroup] at h1
-  obtain ⟨y, hy, hy'⟩ := h _ ((Multiplicative.mem_toSubgroup _ _).1 x.property) hx
-  have h1 := hy' _ hxp
-  rw [← L.pairingChar_apply, map_pow, LinearMap.pairingChar_apply] at h1
-  -- So `p` divides the unit `(ζ - 1) ^ p`.
-  obtain ⟨c, hc⟩ := hp.dvd_sub_one_pow_of_pow_eq_one (k := 1)
-    (x := (ψ (L (x : Multiplicative V).toAdd y) : A)) (by
-      rw [pow_one, ← Units.val_pow_eq_pow_val, h1, Units.val_one])
-  exact ((Nat.cast_commute p c).isUnit_mul_iff.1 (hc ▸ (hψ _ hy).pow _)).1
+  rw [Ne, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf, Multiplicative.mem_toSubgroup] at hc
+  obtain ⟨w, hw, hw'⟩ := h _ ((Multiplicative.mem_toSubgroup _ _).1 x.property) hc
+  -- The character of `w` is trivial on `P'`, so it descends to `P / P'`.
+  refine ⟨(Units.coeHom A).comp <| QuotientGroup.lift _ ((L.pairingChar ψ w).comp
+    P.toSubgroup.subtype) fun y hy ↦ ?_, by simpa using hψ _ hw⟩
+  simpa using hw' _ ((Multiplicative.mem_toSubgroup _ _).1 (Subgroup.mem_subgroupOf.1 hy))
 
 namespace AddSubgroup
 

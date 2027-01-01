@@ -44,15 +44,15 @@ with values in the second field.
 
 ## Main definitions
 
-* `TauCeti.mirabolicGL.compactInductionToRep`: the embedding `c-Ind_H^P V_{U,ψ} → V`.
+* `TauCeti.mirabolicGL.compactInductionInclusion`: the embedding `c-Ind_H^P V_{U,ψ} → V`.
 
 ## Main results
 
 * `TauCeti.mirabolicGL.isOpenCharacterOrbit`: the conjugates of the character of a nonzero row form
   an open orbit. By `TauCeti.mirabolicGL.range_vecMul_block` it consists of the characters of all
   nonzero rows.
-* `TauCeti.mirabolicGL.compactInductionToRep_injective`,
-  `TauCeti.mirabolicGL.exact_compactInductionToRep_toCoinvariantsMkQ`: the exact sequence.
+* `TauCeti.mirabolicGL.compactInductionInclusion_injective`,
+  `TauCeti.mirabolicGL.exact_compactInductionInclusion_toCoinvariantsMkQ`: the exact sequence.
 
 ## References
 
@@ -110,36 +110,36 @@ variable (h0 : {x | ψ x = 1} ∈ 𝓝 (0 : F)) (h1 : ψ ≠ 1)
 embedding into `V` of the compact induction of the twisted coinvariants `V_{U,ψ}` from the
 stabilizer of the character of a nonzero row `y₀`. It sends a function `f` to the vector `v` with
 zero class in `V_U` and `[ρ g v] = f g` for all `g`. -/
-noncomputable def compactInductionToRep :
+noncomputable def compactInductionInclusion :
     (ρ.toTwistedCoinvariants
         (isOpenCharacterOrbit ψ hy₀).apply_conjNormal_of_mem).compactInduction.toRepresentation
       |>.IntertwiningMap ρ :=
-  (isOpenCharacterOrbit ψ hy₀).compactInductionToRep ρ
+  (isOpenCharacterOrbit ψ hy₀).compactInductionInclusion ρ
     (isAveragingPairing_dotProductBilin h0 h1 hψ) (range_vecMul_block hy₀)
 
 /-- The function `f` in the compact induction is `g ↦ [ρ g v]` for its image `v` in `V`. -/
 @[simp]
-theorem mk_apply_compactInductionToRep
+theorem mk_apply_compactInductionInclusion
     (f : (ρ.toTwistedCoinvariants
       (isOpenCharacterOrbit ψ hy₀).apply_conjNormal_of_mem).compactInduction.toSubmodule)
     (g : mirabolicGL F n) :
     Representation.Coinvariants.mk
       (Representation.charTwist (unipotentChar ψ y₀)⁻¹ (ρ.comp (block F n).ker.subtype))
-      (ρ g (compactInductionToRep h0 h1 hψ hy₀ ρ f)) = f.val.val g :=
-  (isOpenCharacterOrbit ψ hy₀).mk_apply_compactInductionToRep ρ _ _ f g
+      (ρ g (compactInductionInclusion h0 h1 hψ hy₀ ρ f)) = f.val.val g :=
+  (isOpenCharacterOrbit ψ hy₀).mk_apply_compactInductionInclusion ρ _ _ f g
 
 /-- The embedding of the compact induction `c-Ind_H^P V_{U,ψ}` into `V` is injective. -/
-theorem compactInductionToRep_injective :
-    Function.Injective (compactInductionToRep h0 h1 hψ hy₀ ρ) :=
-  (isOpenCharacterOrbit ψ hy₀).compactInductionToRep_injective ρ _ _
+theorem compactInductionInclusion_injective :
+    Function.Injective (compactInductionInclusion h0 h1 hψ hy₀ ρ) :=
+  (isOpenCharacterOrbit ψ hy₀).compactInductionInclusion_injective ρ _ _
 
 /-- **The Bernstein–Zelevinsky exact sequence of the mirabolic subgroup** over a nonarchimedean
 local field: for a smooth representation `V`, the image of `c-Ind_H^P V_{U,ψ}` in `V` is the kernel
 of `V → V_U`. -/
-theorem exact_compactInductionToRep_toCoinvariantsMkQ :
-    Function.Exact (compactInductionToRep h0 h1 hψ hy₀ ρ)
+theorem exact_compactInductionInclusion_toCoinvariantsMkQ :
+    Function.Exact (compactInductionInclusion h0 h1 hψ hy₀ ρ)
       (ρ.toCoinvariantsMkQ (block F n).ker) :=
-  (isOpenCharacterOrbit ψ hy₀).exact_compactInductionToRep_toCoinvariantsMkQ ρ _ _
+  (isOpenCharacterOrbit ψ hy₀).exact_compactInductionInclusion_toCoinvariantsMkQ ρ _ _
 
 end LocalField
 

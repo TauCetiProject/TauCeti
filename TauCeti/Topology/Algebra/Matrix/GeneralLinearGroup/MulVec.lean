@@ -31,5 +31,6 @@ theorem Matrix.GeneralLinearGroup.isOpenMap_vecMul {n F : Type*} [Fintype n] [De
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hy
   have hsurj : Function.Surjective (vecMulBilin F F y : Matrix n n F →ₗ[F] n → F) := fun z ↦
     ⟨vecMulVec (Pi.single i (y i)⁻¹) z, by simp [vecMul_vecMulVec, mul_inv_cancel₀ hi]⟩
-  exact (IsModuleTopology.isOpenMap_of_surjective hsurj).comp
-    IsOpenUnits.isOpenEmbedding_unitsVal.isOpenMap
+  simpa only [Function.comp_def, vecMulBilin_apply] using
+    (IsModuleTopology.isOpenMap_of_surjective hsurj).comp
+      IsOpenUnits.isOpenEmbedding_unitsVal.isOpenMap

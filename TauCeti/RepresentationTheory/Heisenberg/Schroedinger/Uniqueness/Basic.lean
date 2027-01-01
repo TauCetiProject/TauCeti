@@ -164,6 +164,7 @@ private theorem exists_relNorm_apply_ne_zero [CharZero k]
       exact AddSubgroup.mem_characterAnnihilator.2 fun y hy ↦
         (LinearMap.pairingChar_apply _ _ _ _).symm.trans <|
           hx (ofAdd y) ((Multiplicative.mem_toSubgroup _ _).2 hy))
+    (fun _ _ _ _ h ↦ mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.2 h))
     (fun x hx ↦ hv₁ _ ((Multiplicative.mem_toSubgroup _ _).1 hx))
   have hcard : Fintype.card (AddSubgroup.toSubgroup (L₁.characterAnnihilator ψ B) ⧸
       (AddSubgroup.toSubgroup (L.characterAnnihilator ψ B)).subgroupOf
@@ -285,6 +286,7 @@ private theorem notMem_coinvariantsKer [CharZero k] [ρ.IsSmooth]
       AddSubgroup.mem_characterAnnihilator.2 fun u hu ↦ by
         simpa using
           hy (ofAdd (-u)) ((Multiplicative.mem_toSubgroup _ _).2 (L.neg_mem hu)))
+    (fun _ _ _ _ h ↦ mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.2 h))
     (fun y hy ↦ hwM _ ((Multiplicative.mem_toSubgroup _ _).1 hy))
   -- Every `σ(a)` with `a ∈ L` fixes `w`, so the left side is `0`.
   rw [Finset.sum_eq_zero fun a _ ↦ by

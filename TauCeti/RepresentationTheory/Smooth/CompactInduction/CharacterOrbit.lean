@@ -46,7 +46,7 @@ The mirabolic subgroup of `GL (n + 1)` over a nonarchimedean local field is trea
 * `LinearMap.IsOpenCharacterOrbit.toCoind`: the map `v ↦ (g ↦ [ρ g v])`.
 * `LinearMap.IsOpenCharacterOrbit.coinvariantsKerEquivCompactInduction`: if the orbit is
   `Y \ {0}`, the isomorphism of the kernel of `V → V_N` with `c-Ind_H^G V_{N,θ}`.
-* `LinearMap.IsOpenCharacterOrbit.compactInductionToRep`: the resulting embedding
+* `LinearMap.IsOpenCharacterOrbit.compactInductionInclusion`: the resulting embedding
   `c-Ind_H^G V_{N,θ} → V`.
 
 ## Main results
@@ -55,8 +55,8 @@ The mirabolic subgroup of `GL (n + 1)` over a nonarchimedean local field is trea
   `LinearMap.IsOpenCharacterOrbit.eq_zero_of_toCoind_apply_eq_zero`,
   `LinearMap.IsOpenCharacterOrbit.exists_toCoind_apply_eq`: the vectors supported on the orbit
   map injectively into the compact induction, and onto it.
-* `LinearMap.IsOpenCharacterOrbit.compactInductionToRep_injective`,
-  `LinearMap.IsOpenCharacterOrbit.exact_compactInductionToRep_toCoinvariantsMkQ`: the exact
+* `LinearMap.IsOpenCharacterOrbit.compactInductionInclusion_injective`,
+  `LinearMap.IsOpenCharacterOrbit.exact_compactInductionInclusion_toCoinvariantsMkQ`: the exact
   sequence.
 
 ## References
@@ -344,7 +344,7 @@ theorem coinvariantsKerEquivCompactInduction_apply_apply
 /-- If the orbit of `θ` consists of the nonzero points of `Y`, the embedding of the compact
 induction `c-Ind_H^G V_{N,θ}` into `V`. It sends a function `f` to the vector `v` of the kernel of
 `V → V_N` with `[ρ g v] = f g` for all `g`. -/
-noncomputable def compactInductionToRep :
+noncomputable def compactInductionInclusion :
     IntertwiningMap
       (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).compactInduction.toRepresentation ρ :=
   (ρ.toCoinvariantsKerSubtype N).comp
@@ -352,34 +352,34 @@ noncomputable def compactInductionToRep :
 
 /-- The embedding of the compact induction sends the function `g ↦ [ρ g v]` back to `v`. -/
 @[simp]
-theorem compactInductionToRep_coinvariantsKerEquivCompactInduction
+theorem compactInductionInclusion_coinvariantsKerEquivCompactInduction
     (v : Coinvariants.ker (ρ.comp N.subtype)) :
-    h.compactInductionToRep ρ hL hq
+    h.compactInductionInclusion ρ hL hq
       (h.coinvariantsKerEquivCompactInduction ρ hL hq v) = v := by
-  rw [compactInductionToRep, IntertwiningMap.comp_apply, Equiv.coe_toIntertwiningMap,
+  rw [compactInductionInclusion, IntertwiningMap.comp_apply, Equiv.coe_toIntertwiningMap,
     (h.coinvariantsKerEquivCompactInduction ρ hL hq).symm_apply_apply,
     toCoinvariantsKerSubtype_apply]
 
 /-- The function `f` in the compact induction is `g ↦ [ρ g v]` for its image `v` in `V`. -/
 @[simp]
-theorem mk_apply_compactInductionToRep
+theorem mk_apply_compactInductionInclusion
     (f : (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).compactInduction.toSubmodule) (g : G) :
     Coinvariants.mk (charTwist θ⁻¹ (ρ.comp N.subtype))
-      (ρ g (h.compactInductionToRep ρ hL hq f)) = f.val.val g := by
+      (ρ g (h.compactInductionInclusion ρ hL hq f)) = f.val.val g := by
   obtain ⟨v, rfl⟩ := EquivLike.surjective (h.coinvariantsKerEquivCompactInduction ρ hL hq) f
-  rw [compactInductionToRep_coinvariantsKerEquivCompactInduction,
+  rw [compactInductionInclusion_coinvariantsKerEquivCompactInduction,
     coinvariantsKerEquivCompactInduction_apply_apply]
 
 /-- The map from the compact induction `c-Ind_H^G V_{N,θ}` to `V` is injective. -/
-theorem compactInductionToRep_injective :
-    Injective (h.compactInductionToRep ρ hL hq) := fun f f' hf ↦
+theorem compactInductionInclusion_injective :
+    Injective (h.compactInductionInclusion ρ hL hq) := fun f f' hf ↦
   Subtype.ext <| Subtype.ext <| funext fun g ↦ by
-    rw [← h.mk_apply_compactInductionToRep ρ hL hq, hf, mk_apply_compactInductionToRep]
+    rw [← h.mk_apply_compactInductionInclusion ρ hL hq, hf, mk_apply_compactInductionInclusion]
 
 /-- **The Bernstein–Zelevinsky exact sequence**: if the orbit of `θ` consists of the nonzero points
 of `Y`, then the image of `c-Ind_H^G V_{N,θ}` in `V` is the kernel of `V → V_N`. -/
-theorem exact_compactInductionToRep_toCoinvariantsMkQ :
-    Exact (h.compactInductionToRep ρ hL hq) (ρ.toCoinvariantsMkQ N) := by
+theorem exact_compactInductionInclusion_toCoinvariantsMkQ :
+    Exact (h.compactInductionInclusion ρ hL hq) (ρ.toCoinvariantsMkQ N) := by
   have hsub : (ρ.toCoinvariantsKerSubtype N).toLinearMap =
       (Coinvariants.ker (ρ.comp N.subtype)).subtype :=
     LinearMap.ext (ρ.toCoinvariantsKerSubtype_apply N)
@@ -387,7 +387,7 @@ theorem exact_compactInductionToRep_toCoinvariantsMkQ :
     (e := (h.coinvariantsKerEquivCompactInduction ρ hL hq).symm.toLinearEquiv)).2
       (exact_subtype_mkQ (Coinvariants.ker (ρ.comp N.subtype)))
   rw [← hsub, Equiv.toLinearEquiv_toLinearMap, ← IntertwiningMap.comp_toLinearMap,
-    ← compactInductionToRep, IntertwiningMap.coe_toLinearMap] at hex
+    ← compactInductionInclusion, IntertwiningMap.coe_toLinearMap] at hex
   -- The quotient map to the coinvariants is `Submodule.mkQ` of its kernel by definition.
   exact hex
 

@@ -11,7 +11,7 @@ public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
 public import Mathlib.Algebra.Module.Defs
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 import Mathlib.RingTheory.IntegralDomain
-import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
+import TauCeti.Algebra.Group.AddChar.Basic
 
 /-!
 # Character sums averaged over subgroup translates
@@ -102,9 +102,10 @@ theorem sum_quotient_subgroupOf_out {G 𝕜 : Type*} [CommGroup G] [CommRing �
   · push Not at hK
     obtain ⟨g, hg, hg1⟩ := hK
     -- Written additively, `χ` is an additive character of `K / N`, and its sum vanishes.
-    have h := AddChar.sum_eq_zero_of_sub_one_mem_nonZeroDivisors
-      (φ := AddChar.toAddMonoidHomEquiv.symm (QuotientGroup.lift _ _ hN').toAdditive)
-      (b := Additive.ofMul ((⟨g, hg⟩ : K) : K ⧸ N.subgroupOf K)) (by simpa using hχ g hg hg1)
+    have h := AddChar.sum_eq_zero_of_isLeftRegular_sub_one
+      (ψ := AddChar.toAddMonoidHomEquiv.symm (QuotientGroup.lift _ _ hN').toAdditive)
+      (b := Additive.ofMul ((⟨g, hg⟩ : K) : K ⧸ N.subgroupOf K)) (by
+        simpa using isLeftRegular_iff_mem_nonZeroDivisorsLeft.2 (hχ g hg hg1).1)
     simp_rw [← hχ']
     rw [← Additive.toMul.sum_comp]
     simpa using h
