@@ -23,11 +23,13 @@ approximation over a fixed coefficient pair, even when `U.plus` is unbounded.
   of an element of the indexing set evaluates to that element.
 * `Pair.Hom.finiteStageMap` gives the transition for an inclusion. The maps preserve coefficients,
   coordinates, evaluation, identities and composition.
-* `Pair.Hom.finiteStageMap_insert_eq_pow_mul_finiteStageVar_of_finiteStageEval_eq`
-  lifts a factorization of an evaluated element by a coefficient power and an element of a
-  subring of `U.plus`.
-  With decidable equality on `U.plus`, adjoining the latter element gives a coordinate in the
-  image of the polydisc plus ring whose evaluation lies in that subring.
+* `Pair.Hom.finiteStageVar_mem_image_polydiscPlus` places each coordinate in the image of the
+  polydisc plus ring.
+* `Pair.Hom.finiteStageMap_eq_finiteStageHom_mul_finiteStageVar_of_finiteStageEval_eq` lifts a
+  factorization `z(c) a` of an evaluated element to each stage that contains `a`.
+* `Pair.Hom.finiteStageMap_insert_eq_pow_mul_finiteStageVar_of_finiteStageEval_eq` is the case of
+  a power `c = π ^ n` and an element `a` of a subring of `U.plus` that is adjoined to the stage,
+  with decidable equality on `U.plus`.
 * `Pair.Hom.iUnion_image_finiteStageEval_plus` identifies the union of the images of the stage
   plus rings with `U.plus`.
 * Over a strongly noetherian coefficient ring, the quotient by the kernel of evaluation at
@@ -127,6 +129,14 @@ theorem finiteStageVar_mem_plus (F : Finset U.plus) (a : F) :
   rw [finiteStageVar_def, ← toRingHom_quotientHom (S.polydisc F.card)]
   exact map_mem_plus _ _ (polydiscVar_mem_polydiscPlus S _ _)
 
+/-- Each stage coordinate is the class of an element of the plus ring of the polydisc. -/
+theorem finiteStageVar_mem_image_polydiscPlus (F : Finset U.plus) (a : F) :
+    z.finiteStageVar F a ∈ Ideal.Quotient.mk
+      (RingHom.ker (polydisc.evalHom z fun i ↦ (F.equivFin.symm i).val).toRingHom) ''
+        S.polydiscPlus F.card :=
+  ⟨polydiscVar F.card A (F.equivFin a), polydiscVar_mem_polydiscPlus S _ _,
+    (z.finiteStageVar_def F a).symm⟩
+
 /-- The coordinate labelled by `a` evaluates to its label in the target ring. -/
 @[simp]
 theorem finiteStageEval_finiteStageVar (F : Finset U.plus) (a : F) :
@@ -208,6 +218,22 @@ theorem finiteStageMap_injective (h : F ⊆ G) : Function.Injective (z.finiteSta
   rw [← coe_comp, finiteStageEval_comp_finiteStageMap]
   exact z.finiteStageEval_injective F
 
+/-- Let `F ⊆ G`, `a ∈ G` and `c : A`. If the evaluation of `x` in the stage for `F` equals
+`z(c) a`, the transition of `x` to the stage for `G` is the coefficient image of `c` times the
+coordinate of `a`. -/
+theorem finiteStageMap_eq_finiteStageHom_mul_finiteStageVar_of_finiteStageEval_eq
+    (h : F ⊆ G) (a : G) (c : A)
+    (x : restrictedMvPowerSeriesCompletion F.card A ⧸
+      RingHom.ker (polydisc.evalHom z fun i ↦ (F.equivFin.symm i).val).toRingHom)
+    (hx : (z.finiteStageEval F).toRingHom x = z.toRingHom c * (a.val : C)) :
+    (z.finiteStageMap h).toRingHom x =
+      (z.finiteStageHom G).toRingHom c * z.finiteStageVar G a := by
+  apply z.finiteStageEval_injective G
+  rw [← coe_toRingHom, map_mul, finiteStageEval_finiteStageVar]
+  simp only [← RingHom.comp_apply, ← toRingHom_comp, finiteStageEval_comp_finiteStageMap,
+    finiteStageEval_comp_finiteStageHom]
+  exact hx
+
 /-- If the evaluation of `x` equals `z(π)^n b` for `b` in a subring `A₀` contained in
 `U.plus`, adjoining `b` to `F` makes the transition of `x` equal to the nth power of the
 coefficient image of `π` times the coordinate of `b`. This coordinate belongs to the image
@@ -228,17 +254,12 @@ theorem finiteStageMap_insert_eq_pow_mul_finiteStageVar_of_finiteStageEval_eq
         S.polydiscPlus G.card ∧
     (z.finiteStageEval G).toRingHom y ∈ A₀ := by
   intro a G y
-  have hy : (z.finiteStageEval G).toRingHom y = (b : C) :=
-    z.finiteStageEval_finiteStageVar G ⟨a, Finset.mem_insert_self a F⟩
-  refine ⟨?_, ?_, hy.symm ▸ b.property⟩
-  · apply (z.finiteStageEval_injective G)
-    rw [← coe_toRingHom, map_mul, map_pow, hy]
-    rw [← RingHom.comp_apply, ← toRingHom_comp, finiteStageEval_comp_finiteStageMap]
-    rw [← RingHom.comp_apply, ← toRingHom_comp, finiteStageEval_comp_finiteStageHom]
-    exact hx
-  · let i := G.equivFin ⟨a, Finset.mem_insert_self a F⟩
-    exact ⟨polydiscVar G.card A i, polydiscVar_mem_polydiscPlus S _ _,
-      (z.finiteStageVar_def G _).symm⟩
+  refine ⟨?_, z.finiteStageVar_mem_image_polydiscPlus G _, ?_⟩
+  · rw [← map_pow]
+    exact z.finiteStageMap_eq_finiteStageHom_mul_finiteStageVar_of_finiteStageEval_eq _ _ _ x
+      (by rw [map_pow, hx])
+  · rw [finiteStageEval_finiteStageVar]
+    exact b.property
 
 /-- Every element of `F` is in the image of the plus ring of the stage for `F`. -/
 theorem mem_image_finiteStageEval_plus {a : U.plus} (ha : a ∈ F) :

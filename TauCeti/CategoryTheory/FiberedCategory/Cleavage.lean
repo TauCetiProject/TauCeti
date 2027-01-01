@@ -30,6 +30,8 @@ compatible with all of this structure.
 * `CategoryTheory.Functor.Cleavage.pullbackId`: pullback along `𝟙 S` is isomorphic to the identity.
 * `CategoryTheory.Functor.Cleavage.pullbackComp'`: pullback along a composite is the composite of
   the pullbacks, when `p` is fibred.
+* `CategoryTheory.Functor.Cleavage.isEquivalence_pullback`: pullback along an isomorphism is an
+  equivalence, when `p` is fibred.
 * `CategoryTheory.Functor.Cleavage.pullbackComp'_hom_app_pullbackId_hom_app`,
   `CategoryTheory.Functor.Cleavage.pullbackComp'_hom_app_map_pullbackId_hom_app` and
   `CategoryTheory.Functor.Cleavage.pullbackComp'_hom_app_map_pullbackComp'_hom_app`: the left
@@ -238,6 +240,13 @@ lemma pullbackComp'_inv_app_fac :
       L.hom f (L.obj g a) ≫ L.hom g a := by
   have := L.isCartesian_hom_comp_hom f g fg h a
   exact isoOfIsCartesian_inv_fac fg (L.hom fg a) (L.hom f (L.obj g a) ≫ L.hom g a)
+
+/-- For a fibred functor, pullback along an isomorphism of the base is an equivalence of fibres. -/
+instance isEquivalence_pullback [IsIso f] : (L.pullback f).IsEquivalence :=
+  (Equivalence.mk (L.pullback f) (L.pullback (CategoryTheory.inv f))
+    ((L.pullbackId S).symm ≪≫ L.pullbackComp' (CategoryTheory.inv f) f _ (IsIso.inv_hom_id f))
+    ((L.pullbackComp' f (CategoryTheory.inv f) _ (IsIso.hom_inv_id f)).symm ≪≫
+      L.pullbackId R)).isEquivalence_functor
 
 end pullbackComp
 

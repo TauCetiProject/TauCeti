@@ -70,6 +70,8 @@ convention puts `ker (ψ - 1)` in degree `1`, matching `H¹_Iw(K, T) ≅ D(T)^{�
 * `Module.End.isZero_subOneComplex_homology₀_iff` and
   `Module.End.isZero_subOneComplex_homology₁_iff`: `H^{i₀}` vanishes exactly when `T - 1` is
   injective, and `H^{i₁}` exactly when `T - 1` is surjective.
+* `Module.End.isZero_subOneComplex_homology_of_sub_one_surjective`: if `T - 1` is surjective, then
+  the cohomology vanishes outside degree `i₀`.
 * `Module.End.isIso_subOneComplexToOfMul_iff` and `Module.End.isIso_subOneComplexToPow_iff`:
   `subOneComplexToOfMul` is an isomorphism exactly when `Q` is invertible, and `subOneComplexToPow`
   exactly when `1 + T + ⋯ + T ^ (n - 1)` is.
@@ -227,14 +229,20 @@ theorem isZero_subOneComplex_homology₁_iff :
   rw [(T.subOneComplexHomologyIso₁ hi₀₁).isZero_iff, ModuleCat.isZero_of_iff_subsingleton,
     Submodule.Quotient.subsingleton_iff, LinearMap.range_eq_top]
 
+/-- If `T - 1` is surjective, the cohomology of its two-term complex vanishes outside degree
+`i₀`. -/
+theorem isZero_subOneComplex_homology_of_sub_one_surjective (n : ℤ) (hn : n ≠ i₀)
+    (h : Function.Surjective ⇑(T - 1)) : IsZero ((T.subOneComplex hi₀₁).homology n) := by
+  rcases eq_or_ne n i₁ with rfl | h₁
+  · exact (T.isZero_subOneComplex_homology₁_iff hi₀₁).mpr h
+  exact T.isZero_subOneComplex_homology hi₀₁ n hn h₁
+
 /-- If `T - 1` is bijective, the cohomology of its two-term complex vanishes in every degree. -/
 theorem isZero_subOneComplex_homology_of_sub_one_bijective (n : ℤ)
     (h : Function.Bijective ⇑(T - 1)) : IsZero ((T.subOneComplex hi₀₁).homology n) := by
   rcases eq_or_ne n i₀ with rfl | h₀
   · exact (T.isZero_subOneComplex_homology₀_iff hi₀₁).mpr h.injective
-  rcases eq_or_ne n i₁ with rfl | h₁
-  · exact (T.isZero_subOneComplex_homology₁_iff hi₀₁).mpr h.surjective
-  exact T.isZero_subOneComplex_homology hi₀₁ n h₀ h₁
+  exact T.isZero_subOneComplex_homology_of_sub_one_surjective hi₀₁ n h₀ h.surjective
 
 variable {T} {N : Type v} [AddCommGroup N] [Module C N] {T' : Module.End C N}
 

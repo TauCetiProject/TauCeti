@@ -44,6 +44,12 @@ the induced maps are homomorphisms.
 * `AlgHom.TwistedConjGroupoid.congrValue e he`: the equivalence of groupoids induced by an
   isomorphism `e` of value algebras.
 
+## Main results
+
+* `AlgHom.TwistedConjClasses.mapDomain_surjective`,
+  `AlgHom.TwistedConjClasses.mapDomain_mk_eq_mapDomain_mk_iff`: surjectivity and fibres of the map
+  on classes induced by a morphism that is surjective on `A`-valued points.
+
 ## References
 
 * R. Kottwitz, *Isocrystals with additional structure*, Compositio Math. 56 (1985).
@@ -108,6 +114,27 @@ theorem mapDomain_comp (ψ : H' →ₐc[R] H'') (φ : H →ₐc[R] H') :
     mapDomain σ (ψ.comp φ) = mapDomain σ φ ∘ mapDomain σ ψ := by
   refine (MonoidHom.TwistedConjClasses.mk_surjective _).injective_comp_right (funext fun b ↦ ?_)
   simp only [Function.comp_apply, mapDomain_mk, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
+section Surjective
+
+variable {σ} {φ : H →ₐc[R] H'} (hφ : Function.Surjective (BialgHom.mapDomain (A := A) φ))
+
+include hφ
+
+/-- A morphism of affine groups that is surjective on `A`-valued points is surjective on their
+`σ`-conjugacy classes. -/
+theorem mapDomain_surjective : Function.Surjective (mapDomain σ φ) :=
+  MonoidHom.TwistedConjClasses.map_surjective (BialgHom.mapValue_mapDomain φ σ) hφ
+
+/-- For a morphism of affine groups that is surjective on `A`-valued points, the `σ`-conjugacy
+classes of `b` and `c` have the same image exactly when `b` is `σ`-conjugate to `z * c` for a point
+`z` of the kernel. -/
+theorem mapDomain_mk_eq_mapDomain_mk_iff {b c : WithConv (H' →ₐ[R] A)} :
+    mapDomain σ φ (.mk _ b) = mapDomain σ φ (.mk _ c) ↔
+      ∃ z, BialgHom.mapDomain φ z = 1 ∧ (.mk _ b : σ.TwistedConjClasses H') = .mk _ (z * c) :=
+  MonoidHom.TwistedConjClasses.map_mk_eq_map_mk_iff (BialgHom.mapValue_mapDomain φ σ) hφ
+
+end Surjective
 
 section IsCocomm
 

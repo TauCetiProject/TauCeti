@@ -144,11 +144,9 @@ theorem one_lt_ringKrullDim_eventuallyOne [∀ i, CommRing (B i)] [∀ i, IsDoma
     intro h
     obtain ⟨i, hi, hu⟩ := (ha.and h).exists
     exact hi.2 hu
-  have hbm : f b ∈ IsLocalRing.maximalIdeal L := by
-    simpa [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, isUnit_iff_dvd_one] using hndvd 0
   by_contra! hdim
-  rw [← TauCeti.radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one hdim hbm hb] at ham
-  obtain ⟨n, hn⟩ := ham
-  exact hndvd n (Ideal.mem_span_singleton.mp hn)
+  obtain ⟨n, hn⟩ := TauCeti.IsLocalRing.exists_dvd_pow_of_ringKrullDim_le_one hdim
+    (mem_nonZeroDivisors_of_ne_zero hb) ham
+  exact hndvd n hn
 
 end Localization

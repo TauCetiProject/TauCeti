@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Basic
 public import TauCeti.Analysis.Sobolev.Local.Norm
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Sobolev.Local.Norm.ContDiff
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # `Cᵏ` sections are Sobolev sections
@@ -49,6 +50,8 @@ of the regularity theorems for Cauchy–Riemann operators.
   the underlying smooth section.
 * `TauCeti.SobolevSection.chartValueL_ofContMDiffSection_ae`: the chart data are the chart
   coordinates of the section.
+* `TauCeti.SobolevSection.represents_ofContMDiffSection_ofLE`: a `Cⁿ` section, `k ≤ n`, represents
+  the element of `W^{k,p}(V)` which it defines.
 * `TauCeti.SobolevSection.norm_ofContMDiffSection_le`: the Sobolev norm is bounded by the `Lᵖ`
   norms of the classical derivatives of the chart components.
 * `TauCeti.SobolevSection.ofContMDiffSection_injective`: distinct `Cᵏ` sections give distinct
@@ -127,6 +130,13 @@ theorem chartValueL_ofContMDiffSection_ae (s : Cₛ^k⟮𝓘(ℝ, E); F, V⟯) (
       =ᵐ[μ.restrict (A.image i)] A.coord i s :=
   (A.sectionChartData.chartValueL_ofComponents_ae μ p k _ _ s i).trans
     (A.sectionChartData_coord_ae_eq μ i s)
+
+variable {k} in
+/-- A `Cⁿ` section `s`, `k ≤ n`, represents the element of `W^{k,p}(V)` which it defines. -/
+theorem represents_ofContMDiffSection_ofLE {n : ℕ∞ω} (hn : k ≤ n) (s : Cₛ^n⟮𝓘(ℝ, E); F, V⟯) :
+    (ofContMDiffSection A μ p k (ContMDiffSection.ofLE hn s)).Represents s := fun i ↦ by
+  simpa only [ContMDiffSection.coe_ofLE] using
+    chartValueL_ofContMDiffSection_ae A μ p k (ContMDiffSection.ofLE hn s) i
 
 /-- **Norm bound.** The norm of the Sobolev section of a `Cᵏ` section `s` is at most the sum, over
 all charts `i` and basis vectors `j`, of the `Lᵖ` norms on `A.image i` of the classical derivatives

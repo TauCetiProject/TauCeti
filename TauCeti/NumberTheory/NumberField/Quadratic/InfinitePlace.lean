@@ -9,7 +9,10 @@ public import TauCeti.NumberTheory.NumberField.Quadratic.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
+import TauCeti.FieldTheory.IntermediateField.Quadratic
+import TauCeti.FieldTheory.Kummer.Dihedral
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
+import TauCeti.SetTheory.Cardinal.Finite
 import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 
 /-!
@@ -26,7 +29,9 @@ when `d < 0`, both for a presented field and for the model `QuadraticAlgebra ℚ
 rational `a`.
 
 A field of degree two with two distinct real embeddings `v₁ ≠ v₂` has no further real
-embeddings, so an element is totally positive exactly when it is positive at `v₁` and at `v₂`.
+embeddings, so an element is totally positive exactly when it is positive at `v₁` and at `v₂`. If
+a field of degree two contains a square root `α` of a nonsquare rational number `a = s²` with `s`
+real, it has two real places, at which `α` is `s` and `-s`.
 
 An imaginary quadratic field, a totally complex field of degree `2`, has a single infinite place,
 the place of either of its two complex embeddings `σ`. Hence its norm and trace are read off `σ`:
@@ -45,6 +50,9 @@ the place of either of its two complex embeddings `σ`. Hence its norm and trace
 * `NumberField.eq_or_eq_of_finrank_eq_two`, `NumberField.isTotallyPositive_iff_of_finrank_eq_two`:
   a field of degree two with distinct real embeddings `v₁ ≠ v₂` has no other real embeddings, and
   an element is totally positive exactly when it is positive at `v₁` and at `v₂`.
+* `TauCeti.NumberField.exists_realPlaces_of_sq_eq`,
+  `TauCeti.NumberField.prod_realPlace_eq_mul_of_finrank_eq_two`: the two real places of a real
+  quadratic field, and the product over them.
 * `TauCeti.NumberField.infinitePlace_eq_mk_of_finrank_eq_two`: an imaginary quadratic field has a
   single infinite place. Hence (`NumberField.ComplexEmbedding.eq_or_eq_star_of_finrank_eq_two`)
   its complex embeddings are any one of them and its conjugate, with values as in
@@ -139,6 +147,48 @@ end NumberField
 open NumberField.InfinitePlace
 
 namespace TauCeti.NumberField
+
+section RealPlaces
+
+variable {K : Type*} [Field K]
+
+open Classical in
+/-- In a number field of degree two with two distinct real places `w ≠ w'`, a product over the real
+places is the product of the factors at `w` and `w'`. -/
+theorem prod_realPlace_eq_mul_of_finrank_eq_two [NumberField K] (hK : Module.finrank ℚ K = 2)
+    {M : Type*} [CommMonoid M] {w w' : {w : InfinitePlace K // w.IsReal}} (h : w ≠ w')
+    (f : {w : InfinitePlace K // w.IsReal} → M) : ∏ v, f v = f w * f w' := by
+  refine Fintype.prod_eq_mul_of_natCard_le_two ?_ h f
+  have hrank := card_add_two_mul_card_eq_rank K
+  rw [Nat.card_eq_fintype_card]
+  -- `nrRealPlaces K` is defined as this cardinality.
+  change nrRealPlaces K ≤ 2
+  omega
+
+/-- **The real places of a real quadratic field.** Let `K` be a field of degree two over `ℚ` that
+contains a square root `α` of a nonsquare rational number `a`, and let `s` be a real square root of
+`a`. Then `K` has two distinct real places, at which `α` is `s` and `-s`. -/
+theorem exists_realPlaces_of_sq_eq [CharZero K] (hK : Module.finrank ℚ K = 2) {a : ℚ} {α : K}
+    (hα : α ^ 2 = algebraMap ℚ K a) (ha : ¬IsSquare a) {s : ℝ} (hs : s ^ 2 = a) :
+    ∃ w w' : {w : InfinitePlace K // w.IsReal}, w ≠ w' ∧
+      embedding_of_isReal w.property α = s ∧ embedding_of_isReal w'.property α = -s := by
+  have htop := TauCeti.IntermediateField.adjoin_simple_eq_top_of_finrank_eq_two_of_not_isSquare
+    hK hα ha
+  have hs0 : s ≠ 0 := by
+    rintro rfl
+    exact ha ⟨0, by simpa using hs.symm⟩
+  -- `K = ℚ(α)` has a real embedding with any prescribed square root of `a` as the image of `α`.
+  have hlift {t : ℝ} (ht : t ^ 2 = a) : ∃ φ : K →+* ℝ, φ α = t :=
+    ⟨kummerLift hα htop hK t (by simpa using ht), by simp⟩
+  obtain ⟨φ, hφ⟩ := hlift hs
+  obtain ⟨φ', hφ'⟩ := hlift ((neg_sq s).trans hs)
+  obtain ⟨w, hw, rfl⟩ := exists_embedding_of_isReal_eq φ
+  obtain ⟨w', hw', rfl⟩ := exists_embedding_of_isReal_eq φ'
+  refine ⟨⟨w, hw⟩, ⟨w', hw'⟩, fun h ↦ ?_, hφ, hφ'⟩
+  cases h
+  exact hs0 (self_eq_neg.mp (hφ.symm.trans hφ'))
+
+end RealPlaces
 
 variable {K : Type*} [Field K] [NumberField K] [IsTotallyComplex K]
 
