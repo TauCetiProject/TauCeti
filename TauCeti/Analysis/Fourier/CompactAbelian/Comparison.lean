@@ -33,7 +33,6 @@ particular groups:
 
 * `TauCeti.cft_toAddChar`: the formula over the Pontryagin dual.
 * `TauCeti.cft_eq_expect`: the formula on a finite group.
-* `TauCeti.cft_indicator_singleton`: the Fourier coefficients of the indicator function of a point.
 * `TauCeti.cft_zmod_eq_dft`: comparison with `ZMod.dft`.
 * `TauCeti.cft_haarAddCircle_eq_fourierCoeff`: comparison with
   `AddCircle.fourierCoeff`.
@@ -72,22 +71,6 @@ theorem cft_toAddChar (f : G → ℂ) (μ : Measure G) [μ.IsAddHaarMeasure] [Is
   simp only [PontryaginDual.toAddChar_apply, toAdd_ofAdd, mul_comm]
 
 end PontryaginDual
-
-section Singleton
-
-variable {G : Type*} [AddMonoid G] [MeasurableSpace G] [MeasurableSingletonClass G]
-
-/-- The Fourier coefficients of the indicator function of a point. -/
-theorem cft_indicator_singleton (a : G) (μ : Measure G) (ψ : AddChar G Circle) :
-    cft (({a} : Set G).indicator 1) μ ψ = μ.real {a} * conj (ψ a : ℂ) := by
-  have h : (fun x ↦ ({a} : Set G).indicator (1 : G → ℂ) x * conj (ψ x : ℂ)) =
-      ({a} : Set G).indicator fun x ↦ conj (ψ x : ℂ) := by
-    ext x
-    by_cases hx : x ∈ ({a} : Set G) <;> simp [hx]
-  rw [cft_def, h, integral_indicator (measurableSet_singleton a), integral_singleton,
-    Complex.real_smul]
-
-end Singleton
 
 section Finite
 

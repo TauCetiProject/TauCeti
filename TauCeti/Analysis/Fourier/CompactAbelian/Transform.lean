@@ -21,11 +21,12 @@ For a function `f : G → ℂ` on an additive commutative group with a measure `
 Haar probability measure, where the characters form an orthonormal family; on a finite group with
 the uniform measure this is the normalised discrete Fourier transform `𝔼 x, f x * conj (ψ x)`.
 
-This file contains the algebra of the transform: linearity, the bound `‖cft f μ ψ‖ ≤ ‖f‖₁`,
-orthogonality of characters, the effect of modulation, translation, reflection and conjugation, and
-the identity `cft (f ⋆ g) = cft f * cft g`. The convolution identity holds on every σ-compact
-locally compact abelian group, in particular on every compact one. Addition `G × G → G` is not
-assumed measurable for the product σ-algebra, which can fail when `G` is not second countable.
+This file contains the algebra of the transform: linearity, the coefficients of the indicator
+function of a point, the bound `‖cft f μ ψ‖ ≤ ‖f‖₁`, orthogonality of characters, the effect of
+modulation, translation, reflection and conjugation, and the identity
+`cft (f ⋆ g) = cft f * cft g`. The convolution identity holds on every σ-compact locally compact
+abelian group, in particular on every compact one. Addition `G × G → G` is not assumed measurable
+for the product σ-algebra, which can fail when `G` is not second countable.
 
 ## Main definitions
 
@@ -33,6 +34,7 @@ assumed measurable for the product σ-algebra, which can fail when `G` is not se
 
 ## Main results
 
+* `TauCeti.cft_indicator_singleton`: the Fourier coefficients of the indicator function of a point.
 * `TauCeti.norm_cft_le_integral_norm`: `‖cft f μ ψ‖ ≤ ∫ ‖f‖`.
 * `TauCeti.cft_addChar`: `cft χ μ ψ` is `1` if `χ = ψ` and `0` otherwise.
 * `TauCeti.cft_conj_comp_neg`: the transform of `x ↦ conj (f (-x))` is `conj (cft f μ ψ)`.
@@ -84,6 +86,17 @@ theorem cft_one_right (f : G → ℂ) (μ : Measure G) : cft f μ 1 = ∫ x, f x
 @[simp]
 theorem cft_zero (μ : Measure G) (ψ : AddChar G Circle) : cft 0 μ ψ = 0 := by
   simp [cft_def]
+
+/-- The Fourier coefficients of the indicator function of a point. -/
+theorem cft_indicator_singleton [MeasurableSingletonClass G] (a : G) (μ : Measure G)
+    (ψ : AddChar G Circle) :
+    cft (({a} : Set G).indicator 1) μ ψ = μ.real {a} * conj (ψ a : ℂ) := by
+  have h : (fun x ↦ ({a} : Set G).indicator (1 : G → ℂ) x * conj (ψ x : ℂ)) =
+      ({a} : Set G).indicator fun x ↦ conj (ψ x : ℂ) := by
+    ext x
+    by_cases hx : x ∈ ({a} : Set G) <;> simp [hx]
+  rw [cft_def, h, integral_indicator (measurableSet_singleton a), integral_singleton,
+    Complex.real_smul]
 
 /-- The compact Fourier transform commutes with scalar multiplication. -/
 @[simp]
