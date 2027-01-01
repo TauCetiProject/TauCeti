@@ -27,6 +27,9 @@ Laurent series.
 
 * `MvPowerSeries.coeff_adamsExpand_nsmul`, `MvPowerSeries.coeff_adamsExpand_eq_zero`: the
   coefficients of `ψ_r f` at the multiples of `r` and elsewhere.
+* `MvPowerSeries.coeff_adamsExpand_congr`: for `r > 1` and `n ≠ 0`, the coefficient of `ψ_r f` at
+  `t ^ n` depends only on coefficients of `f` at smaller exponents.
+* `MvPowerSeries.adamsExpand_one_left`: the trivial action on the coefficients.
 * `MvPowerSeries.adamsExpand_C`, `MvPowerSeries.adamsExpand_X`,
   `MvPowerSeries.adamsExpand_monomial`: the values on constants, variables and monomials.
 * `MvPowerSeries.map_adamsExpand`: compatibility with equivariant ring homomorphisms.
@@ -53,6 +56,12 @@ noncomputable def adamsExpand : ℕ+ →* (MvPowerSeries σ R →+* MvPowerSerie
 theorem adamsExpand_apply (r : ℕ+) (f : MvPowerSeries σ R) :
     adamsExpand ψ r f = expand (r : ℕ) r.ne_zero (map (ψ r) f) :=
   (rfl)
+
+/-- For the trivial action on the coefficients, `r` only replaces every variable by its `r`-th
+power. -/
+theorem adamsExpand_one_left (r : ℕ+) (f : MvPowerSeries σ R) :
+    adamsExpand 1 r f = expand (r : ℕ) r.ne_zero f := by
+  rw [adamsExpand_apply, one_apply, RingHom.one_def, map_id, RingHom.id_apply]
 
 @[simp]
 theorem coeff_adamsExpand_nsmul (r : ℕ+) (f : MvPowerSeries σ R) (n : σ →₀ ℕ) :
@@ -81,6 +90,15 @@ theorem exists_lt_nsmul_eq_or_coeff_adamsExpand_eq_zero {r : ℕ+} (hr : 1 < (r 
   refine (exists_nsmul_eq_or_coeff_adamsExpand_eq_zero ψ r n).imp_left ?_
   rintro ⟨k, rfl⟩
   exact ⟨k, lt_smul_of_one_lt_left (pos_iff_ne_zero.2 (right_ne_zero_of_smul hn)) hr, rfl⟩
+
+/-- For `r > 1` and `n ≠ 0`, the coefficient of `ψ_r f` at `t ^ n` depends only on the coefficients
+of `f` at the `t ^ k` with `0 < k < n`. -/
+theorem coeff_adamsExpand_congr {r : ℕ+} (hr : 1 < (r : ℕ)) {n : σ →₀ ℕ} {f g : MvPowerSeries σ R}
+    (h : ∀ k < n, k ≠ 0 → coeff k f = coeff k g) (hn : n ≠ 0) :
+    coeff n (adamsExpand ψ r f) = coeff n (adamsExpand ψ r g) := by
+  obtain ⟨k, hk, rfl⟩ | h0 := exists_lt_nsmul_eq_or_coeff_adamsExpand_eq_zero ψ hr hn
+  · rw [coeff_adamsExpand_nsmul, coeff_adamsExpand_nsmul, h k hk (right_ne_zero_of_smul hn)]
+  · rw [h0, h0]
 
 @[simp]
 theorem constantCoeff_adamsExpand (r : ℕ+) (f : MvPowerSeries σ R) :

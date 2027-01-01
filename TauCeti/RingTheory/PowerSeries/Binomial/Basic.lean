@@ -98,6 +98,7 @@ together with modulo-`X ^ m` congruence lifting and a differential reversion ide
   identity, and congruence modulo `X ^ m` for fractional-power formal reversion.
 * `PowerSeries.logOf_binomialSeries`, `PowerSeries.logOf_binomialPow`,
   `PowerSeries.subst_exp_smul_log`, `PowerSeries.subst_exp_smul_logOf`,
+  `MvPowerSeries.subst_exp_smul_logOf` (in several variables),
   `PowerSeries.subst_exp_sub_one_binomialSeries`, and `PowerSeries.binomialPow_exp`:
   compatibility with `PowerSeries.logOf` and `PowerSeries.exp` over `ℚ`-algebras.
 * `PowerSeries.rescale_neg_one_binomialPow_of_rescale_neg_one_eq_mul_exp`: if `F(-X) = F(X) e^X`,
@@ -1177,11 +1178,21 @@ theorem logOf_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (r : R) :
 theorem subst_exp_smul_log (r : R) : (exp A).subst (r • log A) = binomialSeries A r := by
   rw [← logOf_binomialSeries, subst_exp_logOf (binomialSeries_constantCoeff r)]
 
+/-- Over a `ℚ`-algebra, `exp (r • logOf f)` is the binomial power `f ^ r`, for a power series `f` in
+any set of variables with constant coefficient `1`. -/
+theorem _root_.MvPowerSeries.subst_exp_smul_logOf {σ : Type*} {f : MvPowerSeries σ A}
+    (hf : MvPowerSeries.constantCoeff f = 1) (r : R) :
+    (exp A).subst (r • MvPowerSeries.logOf f) = (binomialSeries A r).subst (f - 1) := by
+  have h : HasSubst (f - 1) := .of_constantCoeff_zero (by simp [hf])
+  rw [MvPowerSeries.logOf_def, ← subst_smul h, ← subst_comp_subst_apply (HasSubst.log.smul' r) h,
+    subst_exp_smul_log]
+
 /-- Over a `ℚ`-algebra, `exp (r • logOf f)` equals `f.binomialPow r`. -/
 @[simp]
 theorem subst_exp_smul_logOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (r : R) :
     (exp A).subst (r • logOf f) = f.binomialPow r := by
-  rw [← logOf_binomialPow hf r, subst_exp_logOf (constantCoeff_binomialPow hf r)]
+  rw [constantCoeff_eq] at hf
+  rw [logOf_eq_mvPowerSeries_logOf, MvPowerSeries.subst_exp_smul_logOf hf, binomialPow_def]
 
 /-- Over a `ℚ`-algebra, substituting `exp X - 1` into `(1 + X) ^ r` gives `exp (r X)`. -/
 theorem subst_exp_sub_one_binomialSeries (r : R) :

@@ -13,6 +13,7 @@ import Mathlib.Algebra.BigOperators.Field
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Data.PNat.Basic
 import TauCeti.NumberTheory.Divisors
+import TauCeti.RingTheory.MvPowerSeries.Basic
 
 /-!
 # The plethystic logarithm of a multivariate power series
@@ -48,6 +49,9 @@ only the ring endomorphisms `ψ_r` are given, and there can be infinitely many v
 ## Main results
 
 * `MvPowerSeries.adamsSum_adamsSum`: composition is Dirichlet convolution of the weights.
+* `MvPowerSeries.coeff_adamsSum_monomial`: the weighted sum for a monomial.
+* `MvPowerSeries.adamsSum_eq_adamsSum_iff`: a weighted sum determines `f` up to the constant
+  term, if the weight of `1` is not zero.
 * `MvPowerSeries.plethysticLog_eq_iff`: the characterization by
   `log F = ∑ (r ≥ 1), ψ_r (Log F) / r`.
 * `MvPowerSeries.plethysticLog_mul`, `MvPowerSeries.plethysticLog_one_sub_monomial`: products, and
@@ -114,6 +118,17 @@ theorem constantCoeff_adamsSum (w : ArithmeticFunction ℚ) (f : MvPowerSeries �
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_adamsSum]
   simp
 
+/-- The constant term does not contribute to a weighted sum. -/
+@[simp]
+theorem adamsSum_C (w : ArithmeticFunction ℚ) (c : R) :
+    adamsSum ψ w (C c : MvPowerSeries σ R) = 0 := by
+  classical
+  ext n
+  rw [coeff_adamsSum]
+  refine sum_eq_zero fun r hr ↦ ?_
+  have hn : n ≠ 0 := by rintro rfl; simp at hr
+  rw [adamsExpand_C, coeff_C, ite_eq_right hn, smul_zero]
+
 /-- The coefficients of the sum `∑ (r ≥ 1), ψ_r f / r`, whose weights are all `1`. -/
 theorem coeff_adamsSum_zeta (f : MvPowerSeries σ R) (n : σ →₀ ℕ) :
     coeff n (adamsSum ψ ((ζ : ArithmeticFunction ℕ) : ArithmeticFunction ℚ) f) =
@@ -121,8 +136,25 @@ theorem coeff_adamsSum_zeta (f : MvPowerSeries σ R) (n : σ →₀ ℕ) :
   (coeff_adamsSum ψ _ f n).trans <| sum_congr rfl fun r hr ↦ by
     rw [natCoe_apply, zeta_apply_ne (Nat.pos_of_mem_divisors hr).ne', Nat.cast_one, one_div]
 
+/-- The coefficients of the weighted sum for a monomial `c t ^ k`. The terms with `r > |n|` do not
+contribute to the coefficient of `t ^ n`. -/
+theorem coeff_adamsSum_monomial (w : ArithmeticFunction ℚ) (k : σ →₀ ℕ) (c : R) (n : σ →₀ ℕ) :
+    coeff n (adamsSum ψ w (monomial k c)) =
+      ∑ r ∈ range (n.degree + 1), (w r / r) • coeff n (monomial (r • k) (ψ r.toPNat' c)) := by
+  classical
+  rw [coeff_adamsSum]
+  refine (sum_congr rfl fun r hr ↦ ?_).trans (sum_subset (fun r hr ↦ mem_range.2
+    (Nat.lt_succ_of_le (Nat.divisor_le hr))) fun r hrn hr ↦ ?_)
+  · rw [adamsExpand_monomial, PNat.toPNat'_coe (Nat.pos_of_mem_divisors hr)]
+  · rcases eq_or_ne r 0 with rfl | h0
+    · simp
+    rw [coeff_monomial, ite_eq_right, smul_zero]
+    rintro rfl
+    have := mem_range.1 hrn
+    exact hr (Nat.mem_divisors.2 ⟨by simp, by omega⟩)
+
 /-- The coefficients of `ψ_r` of a weighted sum, at the exponents whose degree `r` divides. -/
-private theorem coeff_adamsExpand_adamsSum (w : ArithmeticFunction ℚ) (f : MvPowerSeries σ R)
+private theorem coeff_adamsExpand_adamsSum_of_mem (w : ArithmeticFunction ℚ) (f : MvPowerSeries σ R)
     {n : σ →₀ ℕ} {r : ℕ} (hr : r ∈ n.degree.divisors) :
     coeff n (adamsExpand ψ r.toPNat' (adamsSum ψ w f)) =
       ∑ s ∈ (n.degree / r).divisors, (w s / s) • coeff n (adamsExpand ψ (r * s).toPNat' f) := by
@@ -141,12 +173,32 @@ private theorem coeff_adamsExpand_adamsSum (w : ArithmeticFunction ℚ) (f : MvP
   · rw [h, sum_eq_zero fun s hs ↦ ?_]
     rw [hrs hs, map_mul, RingHom.mul_def, RingHom.comp_apply, h, smul_zero]
 
+/-- The coefficients of `ψ_m` of a weighted sum: only the terms `ψ_r f` with `m ∣ r` occur, with the
+weight of `r / m`. -/
+theorem coeff_adamsExpand_adamsSum (w : ArithmeticFunction ℚ) (m : ℕ+) (f : MvPowerSeries σ R)
+    (n : σ →₀ ℕ) : coeff n (adamsExpand ψ m (adamsSum ψ w f)) =
+      ∑ r ∈ n.degree.divisors with (m : ℕ) ∣ r,
+        (w (r / m) / (r / m : ℕ)) • coeff n (adamsExpand ψ r.toPNat' f) := by
+  by_cases hm : (m : ℕ) ∈ n.degree.divisors
+  · have h := coeff_adamsExpand_adamsSum_of_mem ψ w f hm
+    rw [PNat.coe_toPNat'] at h
+    rw [h, Nat.sum_divisors_filter_dvd (Nat.dvd_of_mem_divisors hm)]
+    exact sum_congr rfl fun s _ ↦ by rw [Nat.mul_div_cancel_left _ m.pos]
+  · rw [filter_eq_empty_iff.2 fun r hr hmr ↦ hm (Nat.mem_divisors.2
+      ⟨hmr.trans (Nat.dvd_of_mem_divisors hr), Nat.ne_zero_of_mem_divisors hr⟩), sum_empty]
+    obtain ⟨k, rfl⟩ | h := exists_nsmul_eq_or_coeff_adamsExpand_eq_zero ψ m n
+    · obtain rfl : k = 0 := by
+        by_contra hk
+        exact hm (Nat.mem_divisors.2 ⟨by simp, mt (Finsupp.degree_eq_zero_iff _).1 (by simpa)⟩)
+      simp
+    · exact h _
+
 /-- Weighted sums compose by Dirichlet convolution of the weights. -/
 theorem adamsSum_adamsSum (v w : ArithmeticFunction ℚ) (f : MvPowerSeries σ R) :
     adamsSum ψ v (adamsSum ψ w f) = adamsSum ψ (v * w) f := by
   ext n
   rw [coeff_adamsSum, coeff_adamsSum, sum_congr rfl fun r hr ↦ by
-    rw [coeff_adamsExpand_adamsSum ψ w f hr, smul_sum]]
+    rw [coeff_adamsExpand_adamsSum_of_mem ψ w f hr, smul_sum]]
   simp only [ArithmeticFunction.mul_apply, Finset.sum_div, sum_smul, sum_sigma']
   refine sum_nbij' (fun x ↦ ⟨x.1 * x.2, (x.1, x.2)⟩) (fun x ↦ ⟨x.2.1, x.2.2⟩) ?_ ?_ ?_ ?_ ?_
   · rintro ⟨r, s⟩ h
@@ -176,6 +228,26 @@ theorem adamsSum_one {f : MvPowerSeries σ R} (hf : constantCoeff f = 0) : adams
       (Nat.one_mem_divisors.2 (mt (Finsupp.degree_eq_zero_iff n).1 hn))
       fun r _ hr ↦ by rw [one_apply_ne hr, zero_div, zero_smul]]
     simp
+
+/-- **Weighted sums are injective up to the constant term**, if the weight of `1` is not zero. -/
+theorem adamsSum_eq_adamsSum_iff {w : ArithmeticFunction ℚ} (hw : w 1 ≠ 0)
+    {f g : MvPowerSeries σ R} :
+    adamsSum ψ w f = adamsSum ψ w g ↔ ∀ n ≠ 0, coeff n f = coeff n g := by
+  classical
+  have hsub (v : ArithmeticFunction ℚ) (f : MvPowerSeries σ R) :
+      adamsSum ψ v (f - C (constantCoeff f)) = adamsSum ψ v f := by 
+    rw [map_sub, adamsSum_C, sub_zero]
+  obtain ⟨v, hv⟩ := (isUnit_iff_isUnit_apply_one.2 hw.isUnit).exists_left_inv
+  have key (f : MvPowerSeries σ R) :
+      adamsSum ψ v (adamsSum ψ w f) = f - C (constantCoeff f) := by
+    rw [adamsSum_adamsSum, hv, ← hsub, adamsSum_one ψ (by simp)]
+  have hcoeff : (∀ n ≠ 0, coeff n f = coeff n g) ↔
+      f - C (constantCoeff f) = g - C (constantCoeff g) := by
+    rw [MvPowerSeries.ext_iff]
+    refine forall_congr' fun n ↦ ?_
+    rcases eq_or_ne n 0 with rfl | hn <;> simp_all [coeff_C]
+  rw [hcoeff]
+  exact ⟨fun h ↦ by rw [← key, h, key], fun h ↦ by rw [← hsub, h, hsub]⟩
 
 variable {ψ} in
 /-- Weighted sums commute with ring homomorphisms that commute with the actions. -/
@@ -310,27 +382,14 @@ theorem plethysticLog_adamsExpand (r : ℕ+) {F : MvPowerSeries σ R} (hF : cons
 theorem plethysticLog_one_sub_monomial {k : σ →₀ ℕ} (hk : k ≠ 0) {c : R}
     (hc : ∀ r : ℕ+, ψ r c = c ^ (r : ℕ)) :
     plethysticLog ψ (1 - monomial k c) = -monomial k c := by
-  classical
-  have h0 : constantCoeff (monomial k c) = 0 := by
-    simp [← coeff_zero_eq_constantCoeff_apply, -coeff_zero_eq_constantCoeff,
-      coeff_monomial_ne hk.symm]
-  refine (plethysticLog_eq_iff ψ (by simp [h0])).2 ⟨by simp [h0], ?_⟩
+  refine (plethysticLog_eq_iff ψ (by simp [hk])).2 ⟨by simp [hk], ?_⟩
   ext n
-  rw [coeff_logOf_one_sub_monomial hk, map_neg, map_neg, coeff_adamsSum_zeta]
-  refine congrArg Neg.neg ?_
-  have hr {r : ℕ} (hr : r ≠ 0) : adamsExpand ψ r.toPNat' (monomial k c) =
-      monomial (r • k) (c ^ r) := by
-    rw [adamsExpand_monomial, hc, PNat.toPNat'_coe (Nat.pos_of_ne_zero hr)]
-  rcases eq_or_ne n 0 with rfl | hn
+  rw [coeff_logOf_one_sub_monomial hk, map_neg, map_neg, coeff_adamsSum_monomial]
+  refine congrArg Neg.neg (sum_congr rfl fun r _ ↦ ?_)
+  rcases eq_or_ne r 0 with rfl | hr
   · simp
-  have hn' : n.degree ≠ 0 := mt (Finsupp.degree_eq_zero_iff n).1 hn
-  refine (sum_congr rfl fun r hrn ↦ ?_).trans (sum_subset (fun r hrn ↦ mem_range.2
-    (Nat.lt_succ_of_le (Nat.divisor_le hrn))) fun r _ hrn ↦ ?_)
-  · have h := (Nat.pos_of_mem_divisors hrn).ne'
-    rw [hr h]
-  · rw [coeff_monomial, ite_eq_right, smul_zero]
-    rintro rfl
-    exact hrn (Nat.mem_divisors.2 ⟨by simp, hn'⟩)
+  · rw [natCoe_apply, zeta_apply_ne hr, Nat.cast_one, one_div, hc,
+      PNat.toPNat'_coe (Nat.pos_of_ne_zero hr)]
 
 /-- **Lowest terms of the plethystic logarithm.** If the coefficients of `Log F` below `t ^ n`
 vanish, then `Log F` and `F` have the same coefficient at `t ^ n`. -/
@@ -368,24 +427,13 @@ theorem coeff_logOf_sub_adamsExpand_logOf {F : MvPowerSeries σ R} (hF : constan
       ∑ r ∈ n.degree.divisors with ¬ (m : ℕ) ∣ r,
         (r : ℚ)⁻¹ • coeff n (adamsExpand ψ r.toPNat' (plethysticLog ψ F)) := by
   rw [← adamsSum_zeta_plethysticLog ψ hF, coeff_adamsSum_zeta, ← sum_filter_not_add_sum_filter _
-    (fun r ↦ (m : ℕ) ∣ r), add_sub_assoc, add_eq_left, sub_eq_zero]
-  by_cases hm : (m : ℕ) ∈ n.degree.divisors
-  · have h := coeff_adamsExpand_adamsSum ψ ((ζ : ArithmeticFunction ℕ) : ArithmeticFunction ℚ)
-      (plethysticLog ψ F) hm
-    rw [PNat.coe_toPNat'] at h
-    rw [h, smul_sum]
-    rw [Nat.sum_divisors_filter_dvd (Nat.dvd_of_mem_divisors hm)]
-    refine sum_congr rfl fun s hs ↦ ?_
-    rw [natCoe_apply, zeta_apply_ne (Nat.pos_of_mem_divisors hs).ne', Nat.cast_one, one_div,
-      smul_smul, Nat.cast_mul, mul_inv]
-  · rw [filter_eq_empty_iff.2 fun r hr hmr ↦ hm (Nat.mem_divisors.2
-      ⟨hmr.trans (Nat.dvd_of_mem_divisors hr), Nat.ne_zero_of_mem_divisors hr⟩), sum_empty]
-    by_cases hn : n = 0
-    · subst hn
-      simp
-    · rw [coeff_adamsExpand_eq_zero ψ, smul_zero]
-      rintro k rfl
-      exact hm (Nat.mem_divisors.2 ⟨by simp, mt (Finsupp.degree_eq_zero_iff _).1 hn⟩)
+    (fun r ↦ (m : ℕ) ∣ r), add_sub_assoc, add_eq_left, sub_eq_zero, coeff_adamsExpand_adamsSum,
+    smul_sum]
+  refine sum_congr rfl fun r hr ↦ ?_
+  obtain ⟨hr, c, rfl⟩ := mem_filter.1 hr
+  rw [Nat.mul_div_cancel_left _ m.pos, natCoe_apply,
+    zeta_apply_ne (right_ne_zero_of_mul (Nat.pos_of_mem_divisors hr).ne')]
+  simp [smul_smul, mul_comm]
 
 /-! ### Integrality -/
 

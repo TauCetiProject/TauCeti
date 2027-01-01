@@ -40,6 +40,7 @@ records that every coordinate variable `X s` is nonzero over a nontrivial semiri
 support to the additive operations and scalar multiplication, for any additive coefficients and
 any scalar semiring;
 `MvPowerSeries.constantCoeff_eq_zero_of_degree_ne_zero` detects a vanishing constant coefficient,
+`MvPowerSeries.constantCoeff_monomial_of_ne_zero` is the case of a nonconstant monomial,
 and `MvPowerSeries.constantCoeffAlgHom A` is the constant coefficient as an `A`-algebra
 homomorphism.
 `MvPowerSeries.coeff_map_mul_mem` shows that left
@@ -209,6 +210,13 @@ theorem mem_support {σ : Type*} {f : MvPowerSeries σ R} {α : σ →₀ ℕ} :
     α ∈ f.support ↔ coeff α f ≠ 0 := by
   simp only [coeff_apply]
   exact Function.mem_support
+
+/-- A monomial `c t ^ k` with `k ≠ 0` has constant coefficient `0`. -/
+@[simp]
+theorem constantCoeff_monomial_of_ne_zero {σ : Type*} {k : σ →₀ ℕ} (hk : k ≠ 0) (c : R) :
+    constantCoeff (monomial k c) = 0 := by
+  classical
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_monomial_ne hk.symm]
 
 /-- A series supported in nonzero total degrees has zero constant coefficient. -/
 theorem constantCoeff_eq_zero_of_degree_ne_zero {σ : Type*} (f : MvPowerSeries σ R)

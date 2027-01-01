@@ -397,8 +397,7 @@ theorem map_logOf {B : Type*} [CommRing B] [Algebra ℚ B] (φ : A →+* B) {f :
 theorem map_subst_exp {B : Type*} [CommRing B] [Algebra ℚ B] (φ : A →+* B) {a : A⟦X⟧}
     (ha : HasSubst a) :
     map φ ((exp A).subst a) = (exp B).subst (map φ a) := by
-  have h : map φ ((exp A).subst a) = (map φ (exp A)).subst (map φ a) := map_subst ha _
-  rw [h, map_exp]
+  simpa only [map_eq_mvPowerSeries_map] using MvPowerSeries.map_subst_exp φ ha
 
 /-- **The formal logarithm respects congruences of coefficients.** If the coefficients of two
 power series with constant coefficient one are congruent modulo an ideal `I`, then so are the

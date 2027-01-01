@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Laurent
 public import Mathlib.FieldTheory.RatFunc.IntermediateField
 public import Mathlib.RingTheory.LaurentSeries
+public import TauCeti.FieldTheory.RatFunc.Map
 public import TauCeti.FieldTheory.RatFunc.Mobius
 public import TauCeti.FieldTheory.RatFunc.PowerTower
 public import TauCeti.RingTheory.HahnSeries.Map
@@ -15,7 +17,6 @@ public import TauCeti.RingTheory.LaurentSeries.Rescale
 public import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Algebra
-import TauCeti.FieldTheory.RatFunc.Map
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.LaurentSeries.Derivative
 
@@ -72,6 +73,9 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
   rational gauge equivalence of constant rank-one systems `c` and `c'` by `c' c⁻¹ ∈ q^ℤ`.
 * `TauCeti.LaurentSeries.isAlgebraic_powerSeriesPart`: `g.powerSeriesPart` is algebraic over `K(X)`
   whenever `g` is.
+* `RatFunc.laurentExpansionAt k c`: the Laurent expansion `f(X) ↦ f(c + X)` of rational functions
+  over `k` at a point `c` of an extension field, characterized by
+  `RatFunc.eq_laurentExpansionAt_iff`.
 -/
 
 public section
@@ -417,3 +421,67 @@ theorem exists_rescale_mul_eq_mul_iff_mem_zpowers (q c c' : Kˣ) :
     field_simp [(map_ne_zero (algebraMap K (RatFunc K))).mpr c.ne_zero]
 
 end TauCeti.RatFunc
+
+namespace RatFunc
+
+/-! ### Expansions at other points -/
+
+section ExpansionAt
+
+variable {k K : Type*} [Field k] [Field K] [Algebra k K]
+
+/-- **The Laurent expansion of rational functions at `c`.** For a field extension `K` of `k` and
+`c : K`, it sends `f(X) ∈ k(X)` to the Laurent series `f(c + X)` over `K`. Poles at `c` are allowed.
+Like every homomorphism out of a field, it is injective. -/
+noncomputable def laurentExpansionAt (k : Type*) {K : Type*} [Field k] [Field K] [Algebra k K]
+    (c : K) : RatFunc k →+* K⸨X⸩ :=
+  ((algebraMap (RatFunc K) K⸨X⸩).comp (laurent c : RatFunc K →+* RatFunc K)).comp
+    (TauCeti.ratFuncMapRingHom k K)
+
+/-- The expansion of a polynomial `p` at `c` is `p(c + X)`. -/
+@[simp]
+theorem laurentExpansionAt_algebraMap (c : K) (p : k[X]) :
+    laurentExpansionAt k c (algebraMap k[X] (RatFunc k) p) =
+      HahnSeries.ofPowerSeries ℤ K (Polynomial.aeval (PowerSeries.C c + PowerSeries.X) p) := by
+  have h : (laurentExpansionAt k c).comp (algebraMap k[X] (RatFunc k)) =
+      (HahnSeries.ofPowerSeries ℤ K).comp
+        (Polynomial.aeval (PowerSeries.C c + PowerSeries.X) : k[X] →ₐ[k] PowerSeries K) := by
+    refine Polynomial.ringHom_ext' ?_ ?_
+    · ext a : 1
+      simp [laurentExpansionAt, PowerSeries.algebraMap_apply]
+    · simp [laurentExpansionAt, add_comm]
+  exact RingHom.congr_fun h p
+
+@[simp]
+theorem laurentExpansionAt_X (c : K) :
+    laurentExpansionAt k c X =
+      HahnSeries.ofPowerSeries ℤ K (PowerSeries.C c + PowerSeries.X) := by
+  rw [← algebraMap_X, laurentExpansionAt_algebraMap, Polynomial.aeval_X]
+
+@[simp]
+theorem laurentExpansionAt_C (c : K) (a : k) :
+    laurentExpansionAt k c (C a) = HahnSeries.C (algebraMap k K a) := by
+  rw [← algebraMap_C, laurentExpansionAt_algebraMap, Polynomial.aeval_C,
+    PowerSeries.algebraMap_apply, HahnSeries.ofPowerSeries_C]
+
+/-- The expansion at `c` is the only ring homomorphism with the given values on the constants and
+on the variable. -/
+theorem eq_laurentExpansionAt_iff {c : K} {φ : RatFunc k →+* K⸨X⸩} :
+    φ = laurentExpansionAt k c ↔ (∀ a, φ (C a) = HahnSeries.C (algebraMap k K a)) ∧
+      φ X = HahnSeries.ofPowerSeries ℤ K (PowerSeries.C c + PowerSeries.X) := by
+  refine ⟨?_, fun ⟨hC, hX⟩ ↦ ?_⟩
+  · rintro rfl
+    exact ⟨laurentExpansionAt_C c, laurentExpansionAt_X c⟩
+  · refine IsLocalization.ringHom_ext k[X]⁰ (Polynomial.ringHom_ext' ?_ ?_)
+    · ext a : 1
+      simpa using hC a
+    · simpa using hX
+
+/-- The expansion at `0` is the embedding of rational functions into Laurent series. -/
+@[simp]
+theorem laurentExpansionAt_zero : laurentExpansionAt k (0 : k) = algebraMap (RatFunc k) k⸨X⸩ :=
+  (eq_laurentExpansionAt_iff.2 (by simp [TauCeti.RatFunc.coe_C])).symm
+
+end ExpansionAt
+
+end RatFunc

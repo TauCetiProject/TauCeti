@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Derivation
 public import Mathlib.Algebra.Polynomial.Laurent
+import TauCeti.RingTheory.Derivation.LogDeriv
 
 /-!
 # The derivative of Laurent polynomials
@@ -41,6 +42,7 @@ the derivatives (`LaurentPolynomial.toLaurentSeries_derivative`) and carries the
   derivative consists of the constants.
 * `LaurentPolynomial.coeff_neg_one_derivative`: a derivative has residue zero.
 * `LaurentPolynomial.coeff_neg_one_mul_derivative`: integration by parts for residues.
+* `Derivation.map_laurentPolynomial_eval₂`: the chain rule `D (p(u)) = p'(u) D u` for a unit `u`.
 -/
 
 public section
@@ -185,6 +187,23 @@ variable {R}
 /-- The derivation `LaurentPolynomial.derivative' R` evaluates as the formal derivative. -/
 @[simp]
 theorem derivative'_apply (f : R[T;T⁻¹]) : derivative' R f = derivative f := (rfl)
+
+/-- **The chain rule** for the value of a Laurent polynomial `p` at a unit `u`:
+`D (p(u)) = p'(u) D u` for every `R`-linear derivation `D`. -/
+theorem _root_.Derivation.map_laurentPolynomial_eval₂ {S M : Type*} [CommRing S] [Algebra R S]
+    [AddCommGroup M] [Module R M] [Module S M] (D : Derivation R S M) (u : Sˣ) (p : R[T;T⁻¹]) :
+    D (eval₂ (algebraMap R S) u p) = eval₂ (algebraMap R S) u (derivative p) • D (u : S) := by
+  induction p using LaurentPolynomial.induction_on' with
+  | add p q hp hq => simp only [map_add, hp, hq, add_smul]
+  | C_mul_T n a =>
+    have h : D ((u ^ n : Sˣ) : S) = ((n : S) * ((u ^ (n - 1) : Sˣ) : S)) • D (u : S) := by
+      have h := D.val_smul_logDeriv (u ^ n)
+      rw [ofMul_zpow, map_zsmul, D.logDeriv_apply, ← Int.cast_smul_eq_zsmul S] at h
+      rw [← h, zpow_sub_one, Units.val_mul]
+      module
+    simp only [eval₂_C_mul_T, derivative_C_mul_T, Derivation.leibniz, Derivation.map_algebraMap, h,
+      map_mul (algebraMap R S), map_intCast]
+    module
 
 end CommRing
 

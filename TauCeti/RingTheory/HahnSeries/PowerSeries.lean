@@ -20,6 +20,7 @@ coefficientwise algebra structure of `A⟦Γ⟧`, is the ring map `HahnSeries.of
 
 * `HahnSeries.ofPowerSeries_comp_algebraMap`: composing `HahnSeries.ofPowerSeries` with
   `algebraMap S A⟦X⟧` recovers `algebraMap S A⟦Γ⟧`.
+* `HahnSeries.ofPowerSeries_comp_C`: the image of a constant power series is a constant Hahn series.
 * `TauCeti.hahnSeries_isScalarTower_powerSeries`: the algebra actions of `S` on `A⟦X⟧` and on
   Hahn series `A⟦Γ⟧` form a scalar tower.
 * `TauCeti.hahnSeries_isScalarTower_algebra`: for a scalar tower `R → S → A⟦X⟧`, the inherited
@@ -42,6 +43,13 @@ theorem ofPowerSeries_comp_algebraMap {Γ A S : Type*} [Semiring Γ] [PartialOrd
     [IsStrictOrderedRing Γ] [CommSemiring A] [CommSemiring S] [Algebra S A⟦X⟧] :
     (ofPowerSeries Γ A).comp (algebraMap S A⟦X⟧) = algebraMap S (HahnSeries Γ A) :=
   RingHom.ext fun s ↦ (algebraMap_apply' Γ s).symm
+
+/-- Composing `HahnSeries.ofPowerSeries` with the constant power series gives the constant Hahn
+series. -/
+@[simp]
+theorem ofPowerSeries_comp_C {Γ A : Type*} [Semiring Γ] [PartialOrder Γ] [IsStrictOrderedRing Γ]
+    [Semiring A] : (ofPowerSeries Γ A).comp PowerSeries.C = C :=
+  RingHom.ext ofPowerSeries_C
 
 /-- The `R`-algebra map `HahnSeries.ofPowerSeriesAlg` is the inclusion
 `HahnSeries.ofPowerSeries` of power series into Hahn series. -/

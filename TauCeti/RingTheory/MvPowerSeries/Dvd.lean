@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.MvPowerSeries.Basic
+public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.CharP.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -34,6 +35,8 @@ so `C r` is a prime element exactly when `r` is, as in one variable (`PowerSerie
 ## Main results
 
 * `MvPowerSeries.C_dvd_iff_dvd_coeff`: `C r ∣ f ↔ ∀ d, r ∣ coeff d f`.
+* `MvPowerSeries.C_X_dvd_iff`: for coefficients in `R⟦X⟧`, `C X ∣ f` exactly when `f` vanishes at
+  `X = 0`.
 * `MvPowerSeries.C_dvd_of_map_mk_eq_zero_of_prime`: when `π ∣ p` for a prime `p`, prove
   `C π ∣ f` by showing that `f` vanishes modulo `π` in characteristic `p`.
 * `MvPowerSeries.prime_C_iff`: `C r` is prime in `MvPowerSeries σ R` if and only if `r` is prime
@@ -61,6 +64,12 @@ theorem C_dvd_iff_dvd_coeff (r : R) (f : MvPowerSeries σ R) :
     -- a power series is its coefficient function
     let g : MvPowerSeries σ R := c
     exact ⟨g, ext fun d ↦ by rw [coeff_C_mul, hc, coeff_apply]⟩
+
+/-- A power series `f` with coefficients in `R⟦X⟧` is divisible by the constant `X` if and only if
+it vanishes at `X = 0`. -/
+theorem C_X_dvd_iff {f : MvPowerSeries σ (PowerSeries R)} :
+    C PowerSeries.X ∣ f ↔ map (PowerSeries.constantCoeff (R := R)) f = 0 := by
+  simp [C_dvd_iff_dvd_coeff, PowerSeries.X_dvd_iff, MvPowerSeries.ext_iff]
 
 /-- For `π ∣ p` with `p` prime, a series is divisible by `C π` if it vanishes modulo `π`
 under the assumption that the quotient has characteristic `p`. If `π` is a unit, divisibility
