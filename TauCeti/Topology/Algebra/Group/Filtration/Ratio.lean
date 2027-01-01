@@ -19,8 +19,8 @@ index bounds the loss in the other direction.
 
 For fixing subgroups `A = G_N ≤ B = G_M` these are the comparisons for a tower `K ⊆ M ⊆ N`.
 Restriction to `B` changes the depth by `ψ_B` and multiplies the ratio by `I_B(u) / I_B(0)`.
-This gives the finite change of base result for the restricted filtration. A subgroup of finite
-index is strictly APF, because its indices are bounded while `ψ_H(u) ≥ u`.
+This gives the finite change of base result for the restricted filtration. Since the whole group
+is strictly APF, with Herbrand ratio `u`, so is every subgroup of finite index.
 
 ## References
 
@@ -94,26 +94,28 @@ theorem herbrandRatio_nonneg (hu : 0 ≤ u) : 0 ≤ F.herbrandRatio H u := by
   rw [herbrandRatio_of_nonneg hu]
   exact div_nonneg (integral_nonneg hu fun _ _ ↦ by positivity) (by positivity)
 
-variable (F H) in
-/-- **A subgroup of finite index is strictly APF**: the index `[G : G(u)·H]` is at most `[G : H]`,
-while `ψ_H(u) ≥ u`, so the Herbrand ratio is at least `1` from depth `[G : H]` on. For the upper
-filtration of `G_K` this says that every finite separable extension is strictly APF. -/
-theorem isStrictlyArithmeticallyProfinite_of_finiteIndex [H.FiniteIndex] :
-    F.IsStrictlyArithmeticallyProfinite H := by
-  have (t : ℝ) : (F t ⊔ H).FiniteIndex := Subgroup.finiteIndex_of_le le_sup_right
-  have hH : (0 : ℝ) < H.index := by exact_mod_cast Subgroup.index_pos
-  refine isStrictlyArithmeticallyProfinite_iff.2 ⟨1, one_pos, ?_⟩
-  filter_upwards [eventually_ge_atTop (H.index : ℝ)] with u hu
-  have hu0 : 0 ≤ u := hH.le.trans hu
+/-- **The depth divided by the index bounds the Herbrand ratio**: at a nonnegative depth `u`,
+`u / [G : G(u)·H] ≤ ψ_H(u) · [G : G(0)·H] / [G : G(u)·H]`. -/
+theorem div_index_le_herbrandRatio (hu : 0 ≤ u) : u / (F u ⊔ H).index ≤ F.herbrandRatio H u := by
+  by_cases hz : (F u ⊔ H).index = 0
+  · rw [hz, Nat.cast_zero, div_zero]
+    exact herbrandRatio_nonneg hu
+  -- Up to `u`, `ψ_H` is the Herbrand function of `G(u)·H`, all of whose steps have finite index.
+  have : (F u ⊔ H).FiniteIndex := ⟨hz⟩
+  have (t : ℝ) : (F t ⊔ (F u ⊔ H)).FiniteIndex := Subgroup.finiteIndex_of_le le_sup_right
+  have : (F 0 ⊔ H).FiniteIndex := Subgroup.finiteIndex_of_le (sup_le_sup_right (F.antitone hu) H)
   have h0 : (1 : ℝ) ≤ (F 0 ⊔ H).index := by exact_mod_cast Subgroup.index_pos
-  have huH : ((F u ⊔ H).index : ℝ) ≤ H.index := by
-    exact_mod_cast Subgroup.index_antitone le_sup_right
-  have hu' : (0 : ℝ) < (F u ⊔ H).index := by exact_mod_cast Subgroup.index_pos
-  rw [herbrandRatio_def, one_le_div hu']
-  calc ((F u ⊔ H).index : ℝ) ≤ u := huH.trans hu
-    _ ≤ F.herbrandPsi H u * (F 0 ⊔ H).index :=
-        (le_herbrandPsi hu0).trans
-          (le_mul_of_one_le_right (hu0.trans (le_herbrandPsi hu0)) h0)
+  have hψ : u ≤ F.herbrandPsi H u := by
+    rw [← eqOn_herbrandPsi_of_le_of_le_sup le_sup_right le_rfl (Set.self_mem_Iic (a := u))]
+    exact le_herbrandPsi hu
+  rw [herbrandRatio_def]
+  gcongr
+  exact hψ.trans (le_mul_of_one_le_right (hu.trans hψ) h0)
+
+/-- The Herbrand ratio of the whole group is the depth. -/
+@[simp]
+theorem herbrandRatio_top : F.herbrandRatio ⊤ u = u := by
+  simp [herbrandRatio_def]
 
 private theorem intervalIntegrable_index_sup_of_nonneg [(F u ⊔ H).FiniteIndex] (hu : 0 ≤ u) :
     IntervalIntegrable (fun t ↦ ((F t ⊔ H).index : ℝ)) MeasureTheory.volume 0 u := by
@@ -216,6 +218,18 @@ theorem isStrictlyArithmeticallyProfinite_iff_of_isFiniteRelIndex
   filter_upwards [hc', eventually_ge_atTop 0] with u hcu hu
   rw [div_le_iff₀ hd, mul_comm]
   exact hcu.trans (herbrandRatio_le_relIndex_mul hu)
+
+variable (F H) in
+/-- **A subgroup of finite index is strictly APF.** For the upper filtration of `G_K` this says
+that every finite separable extension is strictly APF. -/
+theorem isStrictlyArithmeticallyProfinite_of_finiteIndex [H.FiniteIndex] :
+    F.IsStrictlyArithmeticallyProfinite H := by
+  have := Subgroup.isFiniteRelIndex_top_iff.2 ‹H.FiniteIndex›
+  -- The whole group is strictly APF, with Herbrand ratio `u`.
+  refine (isStrictlyArithmeticallyProfinite_iff_of_isFiniteRelIndex le_top).2
+    (isStrictlyArithmeticallyProfinite_iff.2 ⟨1, one_pos, ?_⟩)
+  filter_upwards [eventually_ge_atTop 1] with u hu
+  simpa using hu
 
 /-- Restricting to `B` multiplies the ratio at corresponding depths by the normalized
 index for `B`. No finiteness assumption on the steps for `A` is needed. -/
