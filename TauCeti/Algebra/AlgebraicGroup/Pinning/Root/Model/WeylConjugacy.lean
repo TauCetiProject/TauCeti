@@ -93,9 +93,9 @@ theorem exists_cocharacter_weightMap_eq_conjCocharacter (N : T.RootModel B b.fli
   have evalPair (x : X) (y : Y) :
       (N.cocharacterEquiv x).toAddMonoidHom.toMultiplicative (.ofAdd (N.characterEquiv y)) =
         .ofAdd (P.toLinearMap x y) := by
-    rw [AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
-      LinearMap.toAddMonoidHom_coe, N.cocharacterEquiv_apply, LinearEquiv.symm_apply_apply,
-      RootPairing.flip_toLinearMap, LinearMap.flip_apply]
+    simpa only [DiagonalizableGroup.pairing_def, ofAdd_toAdd, RootPairing.flip_toLinearMap,
+      LinearMap.flip_apply] using
+      congrArg Multiplicative.ofAdd (N.pairing_characterEquiv_cocharacterEquiv y x)
   rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
   refine Eq.trans ?_ (congrArg (N.cocharacterEquiv x).toAddMonoidHom.toMultiplicative
     (N.weylGroupEquiv_symm_apply (P.weylGroupFlipEquiv w⁻¹) y)).symm
