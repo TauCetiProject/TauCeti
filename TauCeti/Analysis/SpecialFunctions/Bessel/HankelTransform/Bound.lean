@@ -9,6 +9,8 @@ public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Bessel.LargeArgument.Hankel
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 
 /-!
 # The kernel bound and absolute convergence of the Hankel transform
@@ -54,6 +56,17 @@ namespace TauCeti
 
 /-! ### The kernel bound -/
 
+private theorem exists_norm_besselJ_le_rpow_mul (ν : ℂ) (X : ℝ) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ x : ℝ, 0 < x → x < X → ‖besselJ ν (x : ℂ)‖ ≤ x ^ ν.re * M := by
+  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) (X ^ 2)).exists_bound_of_continuousOn
+    (differentiable_besselJEntire ν).continuous.continuousOn
+  refine ⟨|M|, abs_nonneg _, fun x hx hxX ↦ ?_⟩
+  rw [besselJ_eq_cpow_mul_besselJEntire, norm_mul, norm_cpow_eq_rpow_re_of_pos hx]
+  refine mul_le_mul_of_nonneg_left ((hM _ (mem_closedBall_zero_iff.2 ?_)).trans
+    (le_abs_self M)) (Real.rpow_nonneg hx.le _)
+  rw [norm_pow, norm_real, Real.norm_of_nonneg hx.le]
+  exact pow_le_pow_left₀ hx.le hxX.le 2
+
 /-- **The kernel bound** of the Hankel transform: for complex `ν` with `Re ν ≥ −1/2`, the function
 `x ↦ x^{1/2} |J_ν(x)|` is bounded on `(0, ∞)` (Sneddon (5-2-8), p. 301, for real `ν`). -/
 theorem exists_sqrt_mul_norm_besselJ_le {ν : ℂ} (hν : -1 / 2 ≤ ν.re) :
@@ -62,8 +75,7 @@ theorem exists_sqrt_mul_norm_besselJ_le {ν : ℂ} (hν : -1 / 2 ≤ ν.re) :
   obtain ⟨C, hC⟩ := (isBigO_besselJ_ofReal ν).bound
   obtain ⟨X, hX⟩ := eventually_atTop.1 hC
   -- On `(0, X)`, `J_ν(x) = x^ν E_ν(x²)` with the entire function `E_ν` bounded by `M`.
-  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) (X ^ 2)).exists_bound_of_continuousOn
-    (differentiable_besselJEntire ν).continuous.continuousOn
+  obtain ⟨M, hM, hsmall⟩ := exists_norm_besselJ_le_rpow_mul ν X
   refine ⟨max C (X ^ (ν.re + 1 / 2) * M), fun x hx ↦ ?_⟩
   rcases le_or_gt X x with hxX | hxX
   · refine le_max_of_le_left ?_
@@ -75,15 +87,9 @@ theorem exists_sqrt_mul_norm_besselJ_le {ν : ℂ} (hν : -1 / 2 ≤ ν.re) :
           rw [Real.sqrt_eq_rpow, mul_left_comm, ← Real.rpow_add hx]
           norm_num
   · refine le_max_of_le_right ?_
-    have hE : ‖besselJEntire ν ((x : ℂ) ^ 2)‖ ≤ M := by
-      refine hM _ (mem_closedBall_zero_iff.2 ?_)
-      rw [norm_pow, norm_real, Real.norm_of_nonneg hx.le]
-      exact pow_le_pow_left₀ hx.le hxX.le 2
-    rw [besselJ_eq_cpow_mul_besselJEntire, norm_mul, norm_cpow_eq_rpow_re_of_pos hx,
-      ← mul_assoc, Real.sqrt_eq_rpow, ← Real.rpow_add hx, add_comm (1 / 2 : ℝ)]
-    have hp : 0 ≤ ν.re + 1 / 2 := by linarith
-    exact mul_le_mul (Real.rpow_le_rpow hx.le hxX.le hp) hE (norm_nonneg _)
-      (Real.rpow_nonneg (hx.le.trans hxX.le) _)
+    refine (mul_le_mul_of_nonneg_left (hsmall x hx hxX) (Real.sqrt_nonneg x)).trans ?_
+    rw [← mul_assoc, Real.sqrt_eq_rpow, ← Real.rpow_add hx, add_comm (1 / 2 : ℝ)]
+    exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow hx.le hxX.le (by linarith)) hM
 
 /-- The kernel bound with a nonnegative constant: any bound for `x^{1/2} |J_ν(x)|` on `(0, ∞)` is
 already nonnegative, being at least `1^{1/2} |J_ν(1)|`. -/
@@ -92,15 +98,14 @@ theorem exists_nonneg_sqrt_mul_norm_besselJ_le {ν : ℂ} (hν : -1 / 2 ≤ ν.r
   obtain ⟨A, hA⟩ := exists_sqrt_mul_norm_besselJ_le hν
   exact ⟨A, (mul_nonneg (Real.sqrt_nonneg 1) (norm_nonneg _)).trans (hA 1 one_pos), hA⟩
 
-/-- **A bound for every order.** For every complex `ν` there is `A` with
-`|J_ν(x)| ≤ A (x^{Re ν} + 1)` for `x > 0`; for `Re ν < 0` the first term is needed near `0`. -/
+/-- **A bound for every order.** For every complex `ν` there is `A ≥ 0` with
+`|J_ν(x)| ≤ A (x^{Re ν} + 1)` for `x > 0`. -/
 theorem exists_norm_besselJ_le (ν : ℂ) :
     ∃ A : ℝ, 0 ≤ A ∧ ∀ x : ℝ, 0 < x → ‖besselJ ν (x : ℂ)‖ ≤ A * (x ^ ν.re + 1) := by
   obtain ⟨C, hC⟩ := (isBigO_besselJ_ofReal ν).bound
   obtain ⟨X, hX⟩ := eventually_atTop.1 (hC.and (eventually_ge_atTop 1))
-  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) (X ^ 2)).exists_bound_of_continuousOn
-    (differentiable_besselJEntire ν).continuous.continuousOn
-  refine ⟨max |C| |M|, le_max_of_le_left (abs_nonneg C), fun x hx ↦ ?_⟩
+  obtain ⟨M, -, hsmall⟩ := exists_norm_besselJ_le_rpow_mul ν X
+  refine ⟨max |C| M, le_max_of_le_left (abs_nonneg C), fun x hx ↦ ?_⟩
   have hxν : 0 ≤ x ^ ν.re := Real.rpow_nonneg hx.le _
   rcases le_or_gt X x with hxX | hxX
   · obtain ⟨h, h1⟩ := hX x hxX
@@ -108,16 +113,13 @@ theorem exists_norm_besselJ_le (ν : ℂ) :
     calc ‖besselJ ν (x : ℂ)‖ ≤ |C| * 1 := h.trans (mul_le_mul (le_abs_self C)
           (Real.rpow_le_one_of_one_le_of_nonpos h1 (by norm_num)) (Real.rpow_nonneg hx.le _)
           (abs_nonneg C))
-      _ ≤ max |C| |M| * (x ^ ν.re + 1) := by
+      _ ≤ max |C| M * (x ^ ν.re + 1) := by
           gcongr
           · exact le_max_left _ _
           · linarith
-  · have hE : ‖besselJEntire ν ((x : ℂ) ^ 2)‖ ≤ M := by
-      refine hM _ (mem_closedBall_zero_iff.2 ?_)
-      rw [norm_pow, norm_real, Real.norm_of_nonneg hx.le]
-      exact pow_le_pow_left₀ hx.le hxX.le 2
-    rw [besselJ_eq_cpow_mul_besselJEntire, norm_mul, norm_cpow_eq_rpow_re_of_pos hx, mul_comm]
-    exact mul_le_mul (hE.trans ((le_abs_self M).trans (le_max_right _ _))) (by linarith) hxν
+  · refine (hsmall x hx hxX).trans ?_
+    rw [mul_comm]
+    exact mul_le_mul (le_max_right _ _) (by linarith) hxν
       (le_max_of_le_left (abs_nonneg C))
 
 /-! ### The hypothesis `r^{1/2} f ∈ L¹(0, ∞)` -/
@@ -219,5 +221,102 @@ theorem continuousOn_hankelTransform {ν : ℂ} (hν : -1 / 2 ≤ ν.re) {f : �
     have hz := ofReal_mul_ofReal_mem_slitPlane (mul_pos hk₀ hr)
     exact (continuousAt_const.mul ((analyticAt_besselJ ν hz).continuousAt.comp
       (f := fun k : ℝ ↦ (k : ℂ) * r) (by fun_prop))).mul continuousAt_const
+
+/-! ### Absolute convergence at every order -/
+
+/-- The Hankel integrand is dominated by the weighted function, with a constant that grows at most
+like `k ^ ν.re + 1`. -/
+theorem exists_norm_hankelIntegrand_le (ν : ℂ) :
+    ∃ A : ℝ, ∀ (φ : ℝ → ℂ) (k r : ℝ), 0 < k → 0 < r →
+      ‖φ r * besselJ ν (k * r) * r‖ ≤
+        A * (k ^ ν.re + 1) * ‖(((r ^ ν.re + 1) * r : ℝ) : ℂ) * φ r‖ := by
+  obtain ⟨A, hA0, hA⟩ := exists_norm_besselJ_le ν
+  refine ⟨A, fun φ k r hk hr ↦ ?_⟩
+  have h := hA (k * r) (mul_pos hk hr)
+  rw [ofReal_mul, Real.mul_rpow hk.le hr.le] at h
+  have hkν := Real.rpow_nonneg hk.le ν.re
+  have hrν := Real.rpow_nonneg hr.le ν.re
+  rw [norm_mul, norm_mul, norm_mul, norm_real, norm_real, Real.norm_of_nonneg hr.le,
+    Real.norm_of_nonneg (by positivity)]
+  calc ‖φ r‖ * ‖besselJ ν (k * r)‖ * r
+      ≤ ‖φ r‖ * (A * ((k ^ ν.re + 1) * (r ^ ν.re + 1))) * r := by
+        gcongr
+        exact h.trans (mul_le_mul_of_nonneg_left (by nlinarith) hA0)
+    _ = A * (k ^ ν.re + 1) * ((r ^ ν.re + 1) * r * ‖φ r‖) := by ring
+
+variable {ν : ℂ} {φ : ℝ → ℂ}
+
+/-- The Hankel transform of a function of the weighted space grows at most like `k ^ ν.re + 1`. -/
+theorem exists_norm_hankelTransform_le
+    (hφ : IntegrableOn (fun r ↦ (((r ^ ν.re + 1) * r : ℝ) : ℂ) * φ r) (Ioi 0)) :
+    ∃ D : ℝ, ∀ k : ℝ, 0 < k → ‖hankelTransform ν φ k‖ ≤ D * (k ^ ν.re + 1) := by
+  obtain ⟨A, hA⟩ := exists_norm_hankelIntegrand_le ν
+  refine ⟨A * ∫ r in Ioi (0 : ℝ), ‖(((r ^ ν.re + 1) * r : ℝ) : ℂ) * φ r‖, fun k hk ↦ ?_⟩
+  rw [hankelTransform_def, mul_right_comm, ← integral_const_mul]
+  exact norm_integral_le_of_norm_le (hφ.norm.const_mul _)
+    ((ae_restrict_mem measurableSet_Ioi).mono fun r hr ↦ hA φ k r hk hr)
+
+/-- A function of the weighted space is measurable, since the weight does not vanish. -/
+theorem aestronglyMeasurable_of_weight {s : ℝ}
+    (hφ : IntegrableOn (fun r ↦ (((r ^ s + 1) * r : ℝ) : ℂ) * φ r) (Ioi 0)) :
+    AEStronglyMeasurable φ (volume.restrict (Ioi 0)) := by
+  have hm : Measurable fun r : ℝ ↦ (((r ^ s + 1) * r : ℝ) : ℂ)⁻¹ := by fun_prop
+  refine (hm.aestronglyMeasurable.mul hφ.aestronglyMeasurable).congr
+    ((ae_restrict_mem measurableSet_Ioi).mono fun r (hr : 0 < r) ↦ ?_)
+  exact inv_mul_cancel_left₀ (ofReal_ne_zero.2 (by positivity)) _
+
+/-- The Hankel transform of a function of the weighted space converges absolutely on `(0, ∞)`. -/
+theorem integrableOn_hankelIntegrand_of_weight
+    (hφ : IntegrableOn (fun r ↦ (((r ^ ν.re + 1) * r : ℝ) : ℂ) * φ r) (Ioi 0))
+    {k : ℝ} (hk : 0 < k) :
+    IntegrableOn (fun r : ℝ ↦ φ r * besselJ ν (k * r) * r) (Ioi 0) := by
+  obtain ⟨A, hA⟩ := exists_norm_hankelIntegrand_le ν
+  exact (hφ.norm.const_mul (A * (k ^ ν.re + 1))).mono'
+    (aestronglyMeasurable_hankelIntegrand ν (aestronglyMeasurable_of_weight hφ) k)
+    ((ae_restrict_mem measurableSet_Ioi).mono fun r hr ↦ hA φ k r hk hr)
+
+/-- Continuous data compactly supported in the positive half-line are integrable with
+weight `(r ^ s + 1) r` for every real exponent. -/
+theorem integrableOn_weight_mul_of_hasCompactSupport (s : ℝ)
+    (hφ : ContinuousOn φ (tsupport φ)) (hc : HasCompactSupport φ) (hs : tsupport φ ⊆ Ioi 0) :
+    IntegrableOn (fun r ↦ (((r ^ s + 1) * r : ℝ) : ℂ) * φ r) (Ioi 0) := by
+  have hw : ContinuousOn (fun r : ℝ ↦ (((r ^ s + 1) * r : ℝ) : ℂ)) (Ioi 0) := by
+    intro r hr
+    have hr0 : 0 < r := hr
+    exact (continuous_ofReal.continuousAt.comp (((Real.continuousAt_rpow_const r s
+      (.inl hr0.ne')).add continuousAt_const).mul continuousAt_id)).continuousWithinAt
+  simpa only [smul_eq_mul, mul_comm (φ _)] using
+    ((hw.locallyIntegrableOn measurableSet_Ioi).integrable_smul_left_of_hasCompactSupport
+      hφ hc hs).integrableOn (s := Ioi 0)
+
+/-- The weight `(k ^ ν + 1) ^ 2 k` is integrable at `0` for `ν > -1`. -/
+private theorem integrableOn_sq_weight {ν : ℝ} (hν : -1 < ν) (K : ℝ) :
+    IntegrableOn (fun k : ℝ ↦ (k ^ ν + 1) ^ 2 * k) (Ioc 0 K) := by
+  rcases le_or_gt K 0 with hK | hK
+  · simp [Ioc_eq_empty_of_le hK]
+  have h (s : ℝ) (hs : -1 < s) : IntegrableOn (fun k : ℝ ↦ k ^ s) (Ioc 0 K) :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le hK.le).1
+      (intervalIntegral.intervalIntegrable_rpow' hs)
+  refine IntegrableOn.congr_fun (((h (2 * ν + 1) (by linarith)).add
+    ((h (ν + 1) (by linarith)).const_mul 2)).add (h 1 (by norm_num))) (fun k hk ↦ ?_)
+    measurableSet_Ioc
+  simp only [Pi.add_apply]
+  rw [Real.rpow_add hk.1, Real.rpow_add hk.1, Real.rpow_one, two_mul ν, Real.rpow_add hk.1]
+  ring
+
+
+/-- Growth bounded by `D (k ^ ν + 1)` suffices for weighted integrability on `(0, K]`. -/
+theorem integrableOn_Ioc_weight_mul_of_norm_le {ν K D : ℝ} (hν : -1 < ν) {F : ℝ → ℂ}
+    (hF : AEStronglyMeasurable F (volume.restrict (Ioc 0 K)))
+    (hD : ∀ k ∈ Ioc 0 K, ‖F k‖ ≤ D * (k ^ ν + 1)) :
+    IntegrableOn (fun k ↦ (((k ^ ν + 1) * k : ℝ) : ℂ) * F k) (Ioc 0 K) := by
+  refine ((integrableOn_sq_weight hν K).const_mul D).mono'
+    ((by fun_prop : Measurable fun k : ℝ ↦ (((k ^ ν + 1) * k : ℝ) : ℂ)).aestronglyMeasurable.mul hF)
+    ((ae_restrict_mem measurableSet_Ioc).mono fun k hk ↦ ?_)
+  have hk0 := hk.1
+  rw [norm_mul, norm_real, Real.norm_of_nonneg (by positivity)]
+  calc (k ^ ν + 1) * k * ‖F k‖
+      ≤ (k ^ ν + 1) * k * (D * (k ^ ν + 1)) := by gcongr; exact hD k hk
+    _ = D * ((k ^ ν + 1) ^ 2 * k) := by ring
 
 end TauCeti

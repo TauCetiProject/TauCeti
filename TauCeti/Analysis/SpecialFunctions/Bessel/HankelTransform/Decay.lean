@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
+import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Bound
 import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Operational
 import TauCeti.Analysis.SpecialFunctions.Bessel.LargeArgument.Hankel
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
@@ -130,3 +131,55 @@ theorem isBigO_hankelTransform_atTop (ν : ℂ) (j : ℕ)
       ring
 
 end Complex
+
+open Complex
+open scoped ContDiff
+
+namespace TauCeti
+
+/-- The Hankel transform of a smooth function with compact support in `(0, ∞)` belongs to the
+weighted space with weight `(k ^ ν.re + 1) k`. -/
+theorem integrableOn_weight_mul_hankelTransform {ν : ℂ} (hν : -1 < ν.re) {φ : ℝ → ℂ}
+    (hφ : ContDiff ℝ ∞ φ)
+    (hc : HasCompactSupport φ) (hs : tsupport φ ⊆ Ioi 0) :
+    IntegrableOn (fun k ↦ (((k ^ ν.re + 1) * k : ℝ) : ℂ) * hankelTransform ν φ k) (Ioi 0) := by
+  have hH : StronglyMeasurable (hankelTransform ν φ) := by
+    have h : Measurable fun p : ℝ × ℝ ↦ φ p.2 * besselJ ν (p.1 * p.2) * p.2 := by
+      have := hφ.continuous.measurable
+      fun_prop
+    simpa only [funext (hankelTransform_def ν φ)] using
+      h.stronglyMeasurable.integral_prod_right' (ν := volume.restrict (Ioi 0))
+  have hmeas (s : Set ℝ) : AEStronglyMeasurable
+      (fun k ↦ (((k ^ ν.re + 1) * k : ℝ) : ℂ) * hankelTransform ν φ k) (volume.restrict s) :=
+    (by fun_prop : Measurable fun k : ℝ ↦ (((k ^ ν.re + 1) * k : ℝ) : ℂ)).aestronglyMeasurable.mul
+      hH.aestronglyMeasurable
+  obtain ⟨D, hD⟩ := exists_norm_hankelTransform_le (ν := ν)
+    (integrableOn_weight_mul_of_hasCompactSupport ν.re hφ.continuous.continuousOn hc hs)
+  obtain ⟨j, hj⟩ := exists_nat_ge (|ν.re| + 1)
+  obtain ⟨C, hC⟩ := (isBigO_hankelTransform_atTop ν j
+    (contDiff_infty.1 hφ (2 * j)).contDiffOn hc hs).bound
+  obtain ⟨X, hX⟩ := eventually_atTop.1 (hC.and (eventually_ge_atTop 1))
+  have hX1 : 1 ≤ X := (hX X le_rfl).2
+  have hX0 : 0 < X := by linarith
+  rw [← Ioc_union_Ioi_eq_Ioi hX0.le]
+  refine IntegrableOn.union (integrableOn_Ioc_weight_mul_of_norm_le hν
+    hH.aestronglyMeasurable (fun k hk ↦ hD k hk.1))
+    (((integrableOn_Ioi_rpow_of_lt (a := |ν.re| + 1 / 2 - 2 * j) (by linarith [abs_nonneg ν.re])
+      hX0).const_mul (2 * C)).mono' (hmeas _)
+      ((ae_restrict_mem measurableSet_Ioi).mono fun k (hk : X < k) ↦ ?_))
+  · obtain ⟨h, h1⟩ := hX k hk.le
+    have hk0 : 0 < k := by linarith
+    have hkν := Real.rpow_nonneg hk0.le ν.re
+    rw [Real.norm_of_nonneg (Real.rpow_nonneg hk0.le _)] at h
+    have h2 : k ^ ν.re + 1 ≤ 2 * k ^ |ν.re| := by
+      linarith [Real.rpow_le_rpow_of_exponent_le h1 (le_abs_self ν.re),
+        Real.one_le_rpow h1 (abs_nonneg ν.re)]
+    rw [norm_mul, norm_real, Real.norm_of_nonneg (by positivity)]
+    calc (k ^ ν.re + 1) * k * ‖hankelTransform ν φ k‖
+        ≤ 2 * k ^ |ν.re| * k * (C * k ^ (-(1 / 2) - 2 * j : ℝ)) := by gcongr
+      _ = 2 * C * k ^ (|ν.re| + 1 / 2 - 2 * j) := by
+          rw [show |ν.re| + 1 / 2 - 2 * j = |ν.re| + 1 + (-(1 / 2) - 2 * j) by ring,
+            Real.rpow_add hk0, Real.rpow_add hk0, Real.rpow_one]
+          ring
+
+end TauCeti

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
+import TauCeti.Analysis.SpecialFunctions.Bessel.Rotation
 import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Kernel
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
@@ -63,9 +64,19 @@ public section
 noncomputable section
 
 open Complex MeasureTheory Set Filter
-open scoped Real Topology
+open scoped Real Topology ComplexConjugate
 
 namespace TauCeti
+
+/-- At nonnegative frequencies, conjugating a Hankel transform conjugates its order and data. -/
+theorem conj_hankelTransform (ν : ℂ) (φ : ℝ → ℂ) {k : ℝ} (hk : 0 ≤ k) :
+    conj (hankelTransform ν φ k) = hankelTransform (conj ν) (fun r ↦ conj (φ r)) k := by
+  rw [hankelTransform_def, hankelTransform_def, ← integral_conj]
+  refine setIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
+  have h := besselJ_conj ν (z := ((k * r : ℝ) : ℂ))
+    (by rw [arg_ofReal_of_nonneg (mul_nonneg hk hr.le)]; exact Real.pi_pos.ne)
+  rw [conj_ofReal, ofReal_mul] at h
+  simp only [map_mul, conj_ofReal, ← h]
 
 /-- **Scaling rule** for the Hankel transform (Sneddon (5-2-1)): for `c > 0`,
 `H_ν (f(c ·))(k) = c⁻² H_ν f(k / c)`. Both sides are junk values together. -/
