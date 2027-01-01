@@ -16,7 +16,6 @@ import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.AddChar.Conductor
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Langlands.SatakeParameter.Unitary
-import TauCeti.RepresentationTheory.Smooth.Irreducible
 import TauCeti.RepresentationTheory.Whittaker.LocalField
 import TauCeti.RepresentationTheory.Whittaker.Spherical
 import TauCeti.RepresentationTheory.Whittaker.StableForm
@@ -103,7 +102,8 @@ private theorem norm_eval_hsymm_div_sq_le
     have h := whittakerMap_apply_diagonal_mulSingle_pow_eq_hsymm hϖ hπ hψ hψ' ⟨H v, hH⟩ hv hs z hT m
     rw [whittakerMap_apply_apply, mul_assoc, Units.eq_inv_mul_iff_mul_eq,
       Units.val_pow_eq_pow_val] at h
-    simpa [s, abs_of_pos hr] using congrArg (‖·‖) h
+    simpa only [s, norm_mul, norm_pow, Units.val_mk0, Complex.norm_real,
+      Real.norm_of_nonneg hr.le] using congrArg (‖·‖) h
   have hCS : ‖H v (ρ d v)‖ ^ 2 ≤ (H v v).re * (H (ρ d v) (ρ d v)).re :=
     H.norm_apply_sq_le_re_apply_self_mul (fun u w ↦ (hHs.isSymm.eq w u).symm)
       (fun u ↦ (Complex.nonneg_iff.1 (hHs.nonneg u)).1) v (ρ d v)
@@ -174,7 +174,7 @@ private theorem norm_lt_sqrt_of_isWhittakerGeneric
     (Subgroup.isOpen_mono (mem_weightSpace_comp_subgroup_subtype_one_iff.1 hv)
       (isOpen_integralGL_integer F _))
   have hψ := hρ.continuous_addChar
-  obtain ⟨b, hb, x, hx⟩ := AddChar.exists_mulShift_eq_one_and_ne_one
+  obtain ⟨b, hb, x, hx⟩ := AddChar.exists_mulShift_integer_eq_one_and_inv_uniformizer_mul_ne_one
     (AddChar.setOf_eq_one_mem_nhds_zero hψ) hψ1
     ((isUniformizer_iff_exists_irreducible F π).2 ⟨ϖ, hϖ, hπ⟩)
   set ψ₀ := ψ.mulShift (b : F)

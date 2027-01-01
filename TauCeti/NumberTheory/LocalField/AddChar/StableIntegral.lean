@@ -61,18 +61,24 @@ theorem setIntegral_valuationBox_addChar_dotProduct {ψ : AddChar F Circle} (hψ
     ∫ y in (valuationBox F ι r : Set (ι → F)), (ψ (y ⬝ᵥ x) : ℂ) ∂μ =
       (valuationBox F ι (-ψ.conductorExponent - r) : Set (ι → F)).indicator
         (fun _ ↦ (μ.real (valuationBox F ι r) : ℂ)) x := by
-  have hU : ((valuationBox F ι r).characterAnnihilator ψ (dotProductBilin F F) : Set (ι → F)) =
+  set U := valuationBox F ι r
+  have hUm : MeasurableSet (U : Set (ι → F)) := (isOpen_valuationBox r).measurableSet
+  have hU : (U.characterAnnihilator ψ⁻¹ (dotProductBilin F F) : Set (ι → F)) =
       valuationBox F ι (-ψ.conductorExponent - r) := by
     ext y
-    simpa [AddSubgroup.mem_characterAnnihilator] using
+    simpa [U, AddSubgroup.mem_characterAnnihilator, AddChar.map_neg_eq_inv] using
       AddChar.forall_dotProduct_eq_one_iff_forall_valuation_le
         (AddChar.setOf_eq_one_mem_nhds_zero hψ) hψ1 r y
-  -- the integral is the Fourier transform of the indicator of the box at `-x`
-  have h := congrFun (VectorFourier.fourierIntegral_indicator_addSubgroup ψ μ (dotProductBilin F F)
-    (isOpen_valuationBox r).measurableSet (1 : ℂ)) (-x)
-  rw [hU, VectorFourier.fourierIntegral] at h
-  rw [← integral_indicator (isOpen_valuationBox r).measurableSet]
-  simpa [Set.indicator, Circle.smul_def] using h
+  -- the integral is the Fourier transform of the indicator of the box, for the character `ψ⁻¹`
+  have h := congrFun (VectorFourier.fourierIntegral_indicator_addSubgroup ψ⁻¹ μ
+    (dotProductBilin F F) hUm (1 : ℂ)) x
+  have hpt (y : ι → F) : (U : Set (ι → F)).indicator (fun y ↦ (ψ (y ⬝ᵥ x) : ℂ)) y =
+      ψ (x ⬝ᵥ y) • (U : Set (ι → F)).indicator (fun _ ↦ (1 : ℂ)) y := by
+    rw [dotProduct_comm x, ← Set.indicator_const_smul_apply]
+    exact Set.indicator_eq_indicator Iff.rfl (by rw [Circle.smul_def, smul_eq_mul, mul_one])
+  rw [hU, VectorFourier.fourierIntegral_inv_dotProductBilin] at h
+  rw [← integral_indicator hUm, integral_congr_ae (.of_forall hpt), h]
+  simp only [Complex.real_smul, mul_one]
 
 /-- **Stability of oscillatory integrals.** Let `f` be integrable on the subgroup `L`. Suppose that
 for all `c ∈ (P ^ r)^ι` the linear map `x ↦ x + (c ⬝ᵥ x) eᵢ` is given by a matrix `g` with

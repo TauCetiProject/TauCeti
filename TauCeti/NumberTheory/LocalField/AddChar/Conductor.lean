@@ -46,8 +46,8 @@ self-dual Haar measures and Fourier inversion on these spaces.
   nontrivial on `P ^ (-n - 1)`.
 * `AddChar.conductorExponent_mulShift`: `ν(ψ_b) = ν(ψ) + v_K(b)`, and
   `AddChar.exists_conductorExponent_mulShift_eq_zero`: some `ψ_b` has conductor exponent `0`.
-* `AddChar.exists_mulShift_eq_one_and_ne_one`: some `ψ_b` is trivial on `O` and nontrivial on
-  `π⁻¹ O`, for a uniformizer `π`.
+* `AddChar.exists_mulShift_integer_eq_one_and_inv_uniformizer_mul_ne_one`: some `ψ_b` is
+  trivial on `O` and nontrivial on `π⁻¹ O`, for a uniformizer `π`.
 * `AddChar.forall_mul_eq_one_iff_valuation_le`: the annihilator of `P ^ m` under `ψ (x * y)` is
   `P ^ (-ν(ψ) - m)`.
 * `AddChar.forall_dotProduct_eq_one_iff_forall_valuation_le` and
@@ -205,8 +205,8 @@ theorem exists_conductorExponent_mulShift_eq_zero (ψ : AddChar K M) :
 
 /-- Some shift `x ↦ ψ (b * x)` of a nontrivial additive character which is trivial on a
 neighbourhood of `0` is trivial on `𝒪[K]` and nontrivial on `π⁻¹ 𝒪[K]`, for a uniformizer `π`. -/
-theorem exists_mulShift_eq_one_and_ne_one (h0 : {x | ψ x = 1} ∈ 𝓝 (0 : K)) (h1 : ψ ≠ 1) {π : Kˣ}
-    (hπ : IsUniformizer K π) :
+theorem exists_mulShift_integer_eq_one_and_inv_uniformizer_mul_ne_one
+    (h0 : {x | ψ x = 1} ∈ 𝓝 (0 : K)) (h1 : ψ ≠ 1) {π : Kˣ} (hπ : IsUniformizer K π) :
     ∃ b : Kˣ, (∀ x : 𝒪[K], ψ.mulShift (b : K) (algebraMap 𝒪[K] K x) = 1) ∧
       ∃ x : 𝒪[K], ψ.mulShift (b : K) ((π : K)⁻¹ * algebraMap 𝒪[K] K x) ≠ 1 := by
   obtain ⟨b, hb⟩ := ψ.exists_conductorExponent_mulShift_eq_zero

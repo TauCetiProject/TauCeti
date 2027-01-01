@@ -457,8 +457,10 @@ private theorem IsStableForm.isCornerScaled {S : V →ₗ⋆[ℂ] V →ₗ[ℂ] 
     (columnRep ρ ψ 1 (.ofAdd x) (ρ (leftCornerGL A 0) w))) (valuationBox F (Fin (n + 1)) (-m))
   simp only [one_smul, Set.preimage_id'] at h1
   simp only [hpt] at hsub
-  rw [h1, integral_const_mul, h2, ← absDet_apply, NNReal.smul_def, Complex.real_smul,
-    NNReal.coe_inv, Complex.ofReal_inv, eq_inv_mul_iff_mul_eq₀ hdet] at hsub
+  rw [h1, integral_const_mul, h2, ← absDet_apply] at hsub
+  simp only [NNReal.smul_def, Complex.real_smul] at hsub
+  push_cast at hsub
+  rw [eq_inv_mul_iff_mul_eq₀ hdet] at hsub
   have hdetA : absDet A = absDet a := by rw [absDet_apply, det_leftCornerGL, absDet_apply]
   rw [MonoidHom.comp_apply, ← leftCornerGL_zero, ← hsub, hdetA]
   ring
@@ -478,7 +480,7 @@ omit [MeasurableSpace F] [BorelSpace F] [ValuativeRel F] [TopologicalSpace F]
 private theorem powGL_smul_apply (ϖ : Fˣ) (m : ℕ) (x : Fin 1 → F) (i : Fin 1) :
     (powGL ϖ m • x) i = ϖ ^ m * x i := by
   obtain rfl := Subsingleton.elim i 0
-  simp [powGL, Units.smul_def, GeneralLinearGroup.diagonal, mulVec_diagonal]
+  simp [powGL, Units.smul_def, GeneralLinearGroup.coe_diagonal_apply, mulVec_diagonal]
 
 omit [MeasurableSpace F] [BorelSpace F] [σ.IsSmooth] in
 /-- The averages of `v` under the last column, rescaled by different powers of `ϖ`, are

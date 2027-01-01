@@ -55,8 +55,9 @@ private theorem apply_apply_eq_zero_of_integrableOn [SeparatelyContinuousMul G] 
     φ (ρ k v) = 0 := by
   by_contra hne
   let S : Set G := {g | ‖φ (ρ k v)‖ ≤ ‖φ (ρ g v)‖}
-  have hS : IsOpen S := (ρ.isLocallyConstant_orbit v).comp φ
-    {c | ‖φ (ρ k v)‖ ≤ ‖c‖}
+  have hS : IsOpen S := by
+    have hlc := ((ρ.isLocallyConstant_orbit v).comp φ).comp fun c ↦ ‖φ (ρ k v)‖ ≤ ‖c‖
+    simpa [S] using hlc.isOpen_fiber True
   have hSK : μ (S ∩ K) < ⊤ := by
     rw [← Measure.restrict_apply hS.measurableSet]
     exact Integrable.measure_norm_ge_lt_top hint (norm_pos_iff.2 hne)

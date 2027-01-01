@@ -87,8 +87,7 @@ theorem HasSatakeParameter.roots_charpoly_map_inv_conj (h : ρ.HasSatakeParamete
   set s : Multiset ℂ := Finset.univ.val.map fun i ↦ (z i : ℂ)
   have hs : s.card = n := by simp [s]
   have hP : t.val.charpoly = (s.map fun a ↦ Polynomial.X - Polynomial.C a).prod := by
-    rw [ht, Multiset.map_map]
-    rfl
+    simp only [ht, s, Finset.prod_eq_multiset_prod, Multiset.map_map, Function.comp_def]
   have hdeg : t.val.charpoly.natDegree = n := by simp
   refine Polynomial.roots_map_inv_conj_of_reflect_map_conj_eq_C_mul (N := n)
     (c := (-1) ^ n * conj (s.esymm n)) hdeg.le ?_

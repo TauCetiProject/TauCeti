@@ -155,59 +155,74 @@ theorem smul_mem_valuationBox_iff {k : GL n F} (hk : k ∈ integralGL 𝒪[F] F 
     exact (mul_le_mul' (k i j).property (mem_valuationBox.1 hx j)).trans_eq (one_mul _)
   exact ⟨fun h ↦ by simpa using key (inv_mem hk) h, key hk⟩
 
+omit [Fintype n] [DecidableEq n] in
+private theorem valuation_apply_lt_one {c : n → F} (hc : c ∈ valuationBox F n 1) (j : n) :
+    valuation F (c j) < 1 :=
+  ((mem_valuationBox.1 hc j).trans_eq (zpow_one _)).trans_lt uniformizer_lt_one
+
+omit [Fintype n] [DecidableEq n] in
+private theorem one_add_apply_ne_zero {c : n → F} (hc : c ∈ valuationBox F n 1) (j : n) :
+    1 + c j ≠ 0 := fun h ↦ by
+  have hlt := valuation_apply_lt_one hc j
+  rw [eq_neg_of_add_eq_zero_right h] at hlt
+  simp at hlt
+
+/-- The matrix `1 + eᵢ ᵗc` of the map `x ↦ x + (c ⬝ᵥ x) eᵢ`, for `c ∈ P^n`. -/
+private noncomputable def oneAddSingleGL (i : n) (c : valuationBox F n 1) : GL n F :=
+  oneSubVecMulVecGL (-Units.mk0 _ (one_add_apply_ne_zero c.property i)) (Pi.single i 1) (-c.val)
+    (by simp)
+
+private theorem oneAddSingleGL_smul (i : n) (c : valuationBox F n 1) (x : n → F) :
+    oneAddSingleGL i c • x = x + Pi.single (M := fun _ ↦ F) i (c.val ⬝ᵥ x) := by
+  rw [Units.smul_def, oneAddSingleGL, coe_oneSubVecMulVecGL, smul_eq_mulVec,
+    one_sub_vecMulVec_mulVec]
+  simp [← Pi.single_smul]
+
+private theorem oneAddSingleGL_mem_integralGL (i : n) (c : valuationBox F n 1) :
+    oneAddSingleGL i c ∈ integralGL 𝒪[F] F n := by
+  have hc (j : n) : valuation F (c.val j) < 1 := valuation_apply_lt_one c.property j
+  let c₀ (j : n) : 𝒪[F] := ⟨c.val j, (Valuation.mem_integer_iff _ _).2 (hc j).le⟩
+  refine mem_integralGL_iff.2 ⟨1 - vecMulVec (Pi.single i 1) (-c₀), ?_, ?_⟩
+  · have hm : -c₀ i ∈ 𝓂[F] := neg_mem ((valuation F).mem_maximalIdeal_iff.2 (hc i))
+    rw [det_one_sub_vecMulVec]
+    simpa using IsLocalRing.isUnit_one_sub_self_of_mem_nonunits _
+      ((IsLocalRing.mem_maximalIdeal _).1 hm)
+  · ext j k
+    rw [oneAddSingleGL, coe_oneSubVecMulVecGL]
+    rcases eq_or_ne j i with rfl | hj <;> rcases eq_or_ne j k with rfl | hk <;>
+      simp [vecMulVec_apply, Algebra.algebraMap_ofSubring, c₀, *]
+
+private theorem continuous_oneAddSingleGL (i : n) :
+    Continuous (oneAddSingleGL i : valuationBox F n 1 → GL n F) := by
+  have hi : Continuous fun c : valuationBox F n 1 ↦ c.val i :=
+    (continuous_apply i).comp continuous_subtypeVal
+  have hneg : Continuous fun c : valuationBox F n 1 ↦ -c.val := continuous_subtypeVal.neg
+  refine Units.continuous_iff.2 ⟨?_, ?_⟩
+  · simp only [Function.comp_def, oneAddSingleGL, coe_oneSubVecMulVecGL]
+    exact continuous_const.sub (continuous_const.matrix_vecMulVec hneg)
+  · simp only [oneAddSingleGL, coe_oneSubVecMulVecGL_inv, inv_neg, Units.val_neg,
+      Units.val_inv_eq_inv_val, Units.val_mk0]
+    exact continuous_const.sub (continuous_const.matrix_vecMulVec
+      (((continuous_const.add hi).inv₀ fun c ↦ one_add_apply_ne_zero c.property i).neg.smul hneg))
+
 /-- For `c ∈ P^n` the map `x ↦ x + (c ⬝ᵥ x) eᵢ` is given by a matrix in `GL_n(𝒪[F])`. -/
 theorem exists_mem_integralGL_smul_eq_add_single_dotProduct (i : n) {c : n → F}
     (hc : c ∈ valuationBox F n 1) :
-    ∃ g ∈ integralGL 𝒪[F] F n, ∀ x, g • x = x + Pi.single (M := fun _ ↦ F) i (c ⬝ᵥ x) := by
-  have hc' (j : n) : valuation F (c j) < 1 :=
-    ((mem_valuationBox.1 hc j).trans_eq (zpow_one _)).trans_lt uniformizer_lt_one
-  let c₀ (j : n) : 𝒪[F] := ⟨c j, (Valuation.mem_integer_iff _ _).2 (hc' j).le⟩
-  have hu : IsUnit (1 + c₀ i) := by
-    have hm : -c₀ i ∈ 𝓂[F] := neg_mem ((valuation F).mem_maximalIdeal_iff.2 (hc' i))
-    simpa using IsLocalRing.isUnit_one_sub_self_of_mem_nonunits _
-      ((IsLocalRing.mem_maximalIdeal _).1 hm)
-  let g := oneSubVecMulVecGL (-hu.unit) (Pi.single i 1) (-c₀) (by simp)
-  have hg : (GeneralLinearGroup.map (algebraMap 𝒪[F] F) g : Matrix n n F) =
-      1 - vecMulVec (Pi.single i 1) (-c) := by
-    ext j k
-    rw [GeneralLinearGroup.map_apply]
-    rcases eq_or_ne j i with rfl | hj <;> rcases eq_or_ne j k with rfl | hk <;>
-      simp [g, vecMulVec_apply, Algebra.algebraMap_ofSubring, c₀, *]
-  refine ⟨_, ⟨g, rfl⟩, fun x ↦ ?_⟩
-  rw [Units.smul_def, hg, smul_eq_mulVec, one_sub_vecMulVec_mulVec]
-  simp [← Pi.single_smul]
+    ∃ g ∈ integralGL 𝒪[F] F n, ∀ x, g • x = x + Pi.single (M := fun _ ↦ F) i (c ⬝ᵥ x) :=
+  ⟨_, oneAddSingleGL_mem_integralGL i ⟨c, hc⟩, oneAddSingleGL_smul i ⟨c, hc⟩⟩
 
 /-- The matrices of the maps `x ↦ x + (c ⬝ᵥ x) eᵢ` lie in a given neighbourhood of `1` in `GL_n(F)`
 when `c` is small. -/
 theorem exists_valuationBox_forall_exists_mem_smul_eq_add_single_dotProduct (i : n)
     {U : Set (GL n F)} (hU : U ∈ 𝓝 1) : ∃ r : ℤ, ∀ c ∈ valuationBox F n r, ∃ g ∈ U,
       ∀ x, g • x = x + Pi.single (M := fun _ ↦ F) i (c ⬝ᵥ x) := by
-  let X := valuationBox F n 1
-  have h1 (c : X) : 1 + c.val i ≠ 0 := fun h ↦ by
-    have hlt := ((mem_valuationBox.1 c.property i).trans_eq (zpow_one _)).trans_lt
-      uniformizer_lt_one
-    rw [eq_neg_of_add_eq_zero_right h] at hlt
-    simp at hlt
-  let f (c : X) : GL n F :=
-    oneSubVecMulVecGL (-Units.mk0 _ (h1 c)) (Pi.single i 1) (-c.val) (by simp)
-  have hi : Continuous fun c : X ↦ c.val i := (continuous_apply i).comp continuous_subtypeVal
-  have hneg : Continuous fun c : X ↦ -c.val := continuous_subtypeVal.neg
-  have hcont : Continuous f := by
-    refine Units.continuous_iff.2 ⟨?_, ?_⟩
-    · simp only [Function.comp_def, f, coe_oneSubVecMulVecGL]
-      exact continuous_const.sub (continuous_const.matrix_vecMulVec hneg)
-    · simp only [f, coe_oneSubVecMulVecGL_inv, inv_neg, Units.val_neg, Units.val_inv_eq_inv_val,
-        Units.val_mk0]
-      exact continuous_const.sub (continuous_const.matrix_vecMulVec
-        (((continuous_const.add hi).inv₀ h1).neg.smul hneg))
-  have h0 : f 0 = 1 := Units.ext (by simp [f])
-  have : f ⁻¹' U ∈ 𝓝 0 := hcont.continuousAt.preimage_mem_nhds (by rwa [h0])
-  obtain ⟨s, hs, hsU⟩ := (mem_nhds_subtype _ _ _).1 this
+  have h0 : oneAddSingleGL i (0 : valuationBox F n 1) = 1 := Units.ext (by simp [oneAddSingleGL])
+  have hU' : oneAddSingleGL i ⁻¹' U ∈ 𝓝 (0 : valuationBox F n 1) :=
+    (continuous_oneAddSingleGL i).continuousAt.preimage_mem_nhds (by rwa [h0])
+  obtain ⟨s, hs, hsU⟩ := (mem_nhds_subtype _ _ _).1 hU'
   obtain ⟨r, -, hr⟩ := (hasBasis_nhds_zero_valuationBox F n).mem_iff.1 hs
-  refine ⟨max r 1, fun c hc ↦ ⟨f ⟨c, valuationBox_anti (le_max_right r 1) hc⟩,
-    hsU (hr (valuationBox_anti (le_max_left r 1) hc)), fun x ↦ ?_⟩⟩
-  rw [Units.smul_def, coe_oneSubVecMulVecGL, smul_eq_mulVec, one_sub_vecMulVec_mulVec]
-  simp [← Pi.single_smul]
+  exact ⟨max r 1, fun c hc ↦ ⟨_, hsU (a := ⟨c, valuationBox_anti (le_max_right r 1) hc⟩)
+    (hr (valuationBox_anti (le_max_left r 1) hc)), oneAddSingleGL_smul i _⟩⟩
 
 end CoordinateBox
 
