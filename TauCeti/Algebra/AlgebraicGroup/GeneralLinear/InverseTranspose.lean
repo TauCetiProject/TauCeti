@@ -43,8 +43,8 @@ orthogonal group, and its twisted real form is the unitary group.
   Example 1.17(b), p. 15.
 
 The passage from a natural automorphism of the functor of points to a coordinate automorphism
-follows `TauCeti.GeneralLinear.typeAGraphCoordinateIso` and
-`TauCeti.HopfAlgebra.innerConjugationPointNatIso`, through `TauCeti.CommHopfAlgCat.homOfPointsMap`.
+follows `TauCeti.HopfAlgebra.innerConjugationPointNatIso`, through
+`TauCeti.CommHopfAlgCat.homOfPointsMap`.
 -/
 
 public section

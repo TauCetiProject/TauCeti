@@ -121,6 +121,13 @@ theorem sub_one_dvd_qInteger_sub_natCast [Ring R] (q : R) (n : ℕ) : q - 1 ∣ 
     simp [qInteger_eq_sum, sum_sub_distrib]
   exact h ▸ dvd_sum fun i _ ↦ sub_one_dvd_pow_sub_one q i
 
+/-- `n` and `[n]_q` generate the same ideal together with `q - 1`, since they are congruent
+modulo `q - 1`. -/
+theorem span_sub_one_natCast_eq_span_sub_one_qInteger [CommRing R] (q : R) (n : ℕ) :
+    Ideal.span {q - 1, (n : R)} = Ideal.span {q - 1, qInteger q n} := by
+  obtain ⟨c, hc⟩ := sub_one_dvd_qInteger_sub_natCast q n
+  rw [sub_eq_iff_eq_add'.1 hc, mul_comm, Ideal.span_pair_add_mul_left]
+
 /-- The difference of two powers of `q` factors through a `q`-integer: for `m ≤ k`,
 `q ^ m - q ^ k = (1 - q) · q ^ m · [k - m]_q`, in every ring. -/
 theorem pow_sub_pow_eq_one_sub_mul_pow_mul_qInteger [Ring R] (q : R) {m k : ℕ} (h : m ≤ k) :

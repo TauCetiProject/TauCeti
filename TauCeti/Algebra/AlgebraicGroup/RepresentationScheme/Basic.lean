@@ -48,6 +48,8 @@ suffice to generate the ideal (`relationIdeal_eq_span_of_ker_eq_normalClosure`).
 
 ## Main results
 
+* `TauCeti.RepresentationScheme.eq_top_of_forall_universalHom_mem`: the values of the universal
+  homomorphism generate the representing algebra.
 * `TauCeti.RepresentationScheme.homEquiv_comp`: naturality of the points.
 * `TauCeti.RepresentationScheme.instNontrivial`: the representing algebra over a nontrivial ring is
   nontrivial.
@@ -274,6 +276,21 @@ theorem algHom_ext_universalHom [Finite S] {B : Type*} [Semiring B] [Algebra k B
   algHom_ext <| PiTensorProduct.algHom_ext fun i ↦ AlgHom.ext fun a ↦ by
     simpa only [AlgHom.comp_apply, universalHom_apply_generator] using h (s i) a
 
+omit [Fintype S] in
+/-- The values of the universal homomorphism generate the representing algebra: a subalgebra that
+contains all of them is the whole algebra. -/
+theorem eq_top_of_forall_universalHom_mem [Finite S]
+    {U : Subalgebra k (RepresentationAlgebra k A s)}
+    (h : ∀ γ a, (universalHom k A hs γ).ofConv a ∈ U) : U = ⊤ := by
+  have hU : U.comap (mk k A s) = ⊤ := eq_top_of_forall_range_singleAlgHom_le fun i x hx ↦ by
+    obtain ⟨a, rfl⟩ := AlgHom.mem_range _ |>.mp hx
+    rw [Subalgebra.mem_comap, ← universalHom_apply_generator hs]
+    exact h (s i) a
+  refine Algebra.eq_top_iff.mpr fun x ↦ ?_
+  obtain ⟨y, rfl⟩ := mk_surjective k A s x
+  rw [← Subalgebra.mem_comap, hU]
+  exact Algebra.mem_top
+
 /-- **The points of the representation scheme.** Algebra homomorphisms from the representing algebra
 to a commutative `k`-algebra `R` are the homomorphisms from `Γ` to the group `G(R)`. -/
 noncomputable def homEquiv :
@@ -389,17 +406,10 @@ include hs' in
 `Hom(Γ, G) → Hom(Γ', G')`. -/
 theorem map_surjective [Finite S] {α : Γ' →* Γ} (hα : Function.Surjective α) {φ : A' →ₐc[k] A}
     (hφ : Function.Surjective φ) : Function.Surjective (map hs s' α φ) := by
-  have hU : (map hs s' α φ).range.comap (mk k A s) = ⊤ :=
-    eq_top_of_forall_range_singleAlgHom_le fun i ↦ by
-      rintro _ ⟨a, rfl⟩
-      obtain ⟨γ, hγ⟩ := hα (s i)
-      obtain ⟨a', rfl⟩ := hφ a
-      rw [Subalgebra.mem_comap, AlgHom.mem_range]
-      exact ⟨(universalHom k A' hs' γ).ofConv a', by simp [hγ]⟩
-  intro x
-  obtain ⟨y, rfl⟩ := mk_surjective k A s x
-  rw [← AlgHom.mem_range, ← Subalgebra.mem_comap, hU]
-  exact Algebra.mem_top
+  refine (AlgHom.range_eq_top _).mp (eq_top_of_forall_universalHom_mem hs fun γ a ↦ ?_)
+  obtain ⟨γ', rfl⟩ := hα γ
+  obtain ⟨a', rfl⟩ := hφ a
+  exact ⟨(universalHom k A' hs' γ').ofConv a', map_universalHom hs hs' α φ γ' a'⟩
 
 /-- **Independence of the generating family.** The representing algebras of two finite generating
 families of `Γ` are isomorphic, compatibly with the universal homomorphisms. -/

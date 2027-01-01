@@ -46,6 +46,11 @@ namespace ExteriorAlgebra
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
+/-- The wedge product of `v_1, …, v_n`, as the product of a mapped list. -/
+theorem ιMulti_eq_prod_map_ι {n : ℕ} (v : Fin n → M) :
+    ιMulti R n v = ((List.ofFn v).map (ι R)).prod := by
+  rw [ιMulti_apply, List.map_ofFn, Function.comp_def]
+
 /-- Wedging the omitted factor `v p` back in front of `v ∘ p.succAbove` gives `(-1)^p` times the
 full wedge product of `v`. -/
 theorem ι_mul_ιMulti_comp_succAbove {n : ℕ} (v : Fin (n + 1) → M) (p : Fin (n + 1)) :

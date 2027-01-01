@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.GaltonWatson.JointLimit
 import TauCeti.Examples.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.GaltonWatson.PoissonExtinction
-import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Examples: heights and Łukasiewicz paths of large conditioned trees
@@ -62,30 +61,13 @@ example {a ε : ℝ} (ha : a < 1) (hε : 0 < ε) :
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {b : Ω → C(I, ℝ)}
 
-/-- The uniform plane tree with `n` vertices: the Łukasiewicz path divided by `√(2 n)`, the height
-function divided by `√n` and the contour function divided by `√n` converge jointly in distribution
-to `(V b, √2 V b, √2 V b)`. -/
-theorem tendsto_integral_lukasiewiczPath_heightFunction_contourFunction_uniformOn
-    (hb : IsBrownianBridge b P) (F : C(I, ℝ) × C(I, ℝ) × C(I, ℝ) →ᵇ ℝ) :
-    Tendsto (fun n : ℕ ↦ ∫ t, F (interpolate n fun k ↦
-          (t.degrees.lukasiewiczPath k : ℝ) / √(2 * n),
-        (√n)⁻¹ • t.heightFunction, (√n)⁻¹ • t.contourFunction)
-          ∂uniformOn {t : PlaneTree Unit | t.size = n}) atTop
-      (𝓝 (∫ ω, F (vervaat (b ω), √2 • vervaat (b ω), √2 • vervaat (b ω)) ∂P)) := by
-  simpa [GaltonWatsonLocalLimit.variance_geometricMeasure_half,
-    Probability.sizeConditionedLaw_geometric_eq_uniformOn] using
-    tendsto_integral_lukasiewiczPath_heightFunction_contourFunction_sizeConditionedLaw_vervaat
-      GaltonWatsonLocalLimit.offspringMean_geometricMeasure_half
-      (by simp [GaltonWatsonLocalLimit.variance_geometricMeasure_half])
-      GaltonWatsonLocalLimit.offspringSpan_geometricMeasure_half hb F
-
 /-- The contour function of the uniform plane tree with `n` vertices, divided by `√(2 n)`, converges
 in distribution to `V b`. -/
 example (hb : IsBrownianBridge b P) (F : C(I, ℝ) →ᵇ ℝ) :
     Tendsto (fun n : ℕ ↦ ∫ t, F ((√(2 * n))⁻¹ • t.contourFunction)
         ∂uniformOn {t : PlaneTree Unit | t.size = n}) atTop
       (𝓝 (∫ ω, F (vervaat (b ω)) ∂P)) := by
-  have h := tendsto_integral_lukasiewiczPath_heightFunction_contourFunction_uniformOn hb
+  have h := hb.tendsto_integral_lukasiewiczPath_heightFunction_contourFunction_uniformOn
     (F.compContinuous ⟨fun p ↦ (√2)⁻¹ • p.2.2, by fun_prop⟩)
   simpa [smul_smul, mul_comm] using h
 

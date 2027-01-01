@@ -627,6 +627,13 @@ theorem _root_.Finset.isItoIntegral_sum {ι : Type*} (s : Finset ι) {H I : ι �
   rw [← Finset.sum_attach s H, ← Finset.sum_attach s I]
   exact Finset.sum_hom_rel (r := IsItoIntegral ℱ P W) zero fun a _ _ ih ↦ (h _ a.property).add ih
 
+/-- A finite linear combination of Itô integrals is an Itô integral of the linear combination of the
+integrands. -/
+theorem finsetSum_smul {κ : Type*} (s : Finset κ) (w : κ → ℝ) {H I : κ → ℝ≥0 → Ω → ℝ}
+    (hI : ∀ v ∈ s, IsItoIntegral ℱ P W (H v) (I v)) :
+    IsItoIntegral ℱ P W (∑ v ∈ s, w v • H v) (∑ v ∈ s, w v • I v) :=
+  s.isItoIntegral_sum fun v hv ↦ (hI v hv).smul (w v)
+
 /-! ### Uniqueness, congruence, and post-`u` multipliers -/
 
 end IsItoIntegral

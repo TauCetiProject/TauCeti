@@ -22,11 +22,13 @@ Its morphisms are Mathlib continuous linear maps, with their existing Banach-spa
 structures. Composition and addition give the native linear category structure, and
 Mathlib's `ContinuousLinearMap.adjoint` supplies the conjugate-linear dagger.
 
-Unitary arrows are precisely the maps underlying linear isometric equivalences, endomorphism
-algebras `End X` identify as `⋆`-algebras with `X →L[𝕜] X`, and categorical zero objects are
-characterized by `Subsingleton`. The operator norm satisfies the C*-identity in categorical
-composition order, and complex Hilbert spaces form a `TauCeti.CStarCategory` whose spectral
-order on `End X` matches the Loewner inner-product order on `X →L[ℂ] X`.
+Unitary arrows are precisely the maps underlying linear isometric equivalences, an isomorphism is
+unitary exactly when it preserves inner products
+(`CategoryTheory.Iso.isUnitary_hom_iff_forall_inner`), endomorphism algebras `End X` identify as
+`⋆`-algebras with `X →L[𝕜] X`, and categorical zero objects are characterized by `Subsingleton`. The
+operator norm satisfies the C*-identity in categorical composition order, and complex Hilbert spaces
+form a `TauCeti.CStarCategory` whose spectral order on `End X` matches the Loewner inner-product
+order on `X →L[ℂ] X`.
 
 The full subcategory `TauCeti.FDHilbertCat 𝕜` of finite-dimensional spaces inherits the linear
 dagger structure with finite-dimensional Banach Hom spaces, and over `ℂ` automatically inherits its
@@ -256,6 +258,14 @@ theorem isUnitary_linearIsometryEquiv (e : X ≃ₗᵢ[𝕜] Y) :
   constructor <;> ext x <;>
     simp [comp_eq_comp, id_eq_id, dagger_eq_adjoint, hom_eq,
       LinearIsometryEquiv.adjoint_eq_symm]
+
+/-- An isomorphism of Hilbert spaces is unitary exactly when it preserves inner products. -/
+theorem _root_.CategoryTheory.Iso.isUnitary_hom_iff_forall_inner (e : X ≅ Y) :
+    IsUnitary e.hom ↔ ∀ x x' : X,
+      inner 𝕜 ((e.hom : X →L[𝕜] Y) x) ((e.hom : X →L[𝕜] Y) x') = inner 𝕜 x x' := by
+  rw [Iso.isUnitary_hom_iff, ← Iso.hom_comp_eq_id, comp_eq_comp, dagger_eq_adjoint, id_eq_id,
+    ← ContinuousLinearMap.one_def]
+  exact (ContinuousLinearMap.inner_map_map_iff_adjoint_comp_self (e.hom : X →L[𝕜] Y)).symm
 
 /-- Bundling a linear isometric equivalence gives a unitary Hilbert-space arrow. -/
 @[simp] theorem isUnitary_ofHom_linearIsometryEquiv {E F : Type v}

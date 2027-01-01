@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.TaylorSeries
-import TauCeti.Geometry.Lie.Exponential.OneParameter
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 
 /-!
 # Holomorphic functions on a disc that are homogeneous under rotations
@@ -56,10 +56,9 @@ theorem iteratedDeriv_eq_zero_of_forall_exp_mul [CompleteSpace E] (hr : 0 < r)
       iteratedDerivWithin_of_isOpen isOpen_ball h0, eq_comm] at h1
   -- otherwise the characters `e^{ijθ}` and `e^{ilθ}` agree, so their generators `ij` and `il` do
   by_contra h0
-  have hgen : (j : ℂ) * I = l * I := eq_of_forall_exp_smul_eq fun θ ↦ by
+  have hgen : (j : ℂ) * I = l * I := eq_of_forall_exp_mul_ofReal_eq fun θ ↦ by
     have hθ := smul_left_injective ℂ h0 (hcoeff θ)
     rw [← exp_natCast_mul] at hθ
-    rw [← exp_eq_exp_ℂ, real_smul, real_smul]
     convert hθ using 2 <;> ring
   exact hj (by exact_mod_cast mul_right_cancel₀ I_ne_zero hgen)
 

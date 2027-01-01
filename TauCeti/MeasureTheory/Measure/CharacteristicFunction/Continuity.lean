@@ -21,6 +21,10 @@ under weak convergence and for concentration of arrays of laws.
 the laws of the increments of a process over short times, it is of the order of the truncated first
 moment.
 
+`MeasureTheory.Measure.norm_charFun_sub_charFun_le_integral_norm_mul` shows that if the first
+absolute moment is finite, the characteristic function is Lipschitz with that moment as a
+Lipschitz constant.
+
 ## References
 
 * V. V. Petrov, *Sums of Independent Random Variables*, Springer, 1975, Theorem I.9, p. 15.
@@ -90,3 +94,18 @@ theorem MeasureTheory.Measure.eNorm_charFun_sub_charFun_le (μ : Measure E) (s t
       _ ≤ (2 + ‖s - t‖ₑ) * ‖x‖ₑ := by rw [mul_comm]; gcongr; exact le_add_self
   · refine le_add_right (eNorm_sub_le.trans_eq ?_)
     rw [eNorm_exp_ofReal_mul_I, eNorm_exp_ofReal_mul_I, one_add_one_eq_two]
+
+/-- A characteristic function is Lipschitz with constant the first absolute moment. -/
+theorem MeasureTheory.Measure.norm_charFun_sub_charFun_le_integral_norm_mul (μ : Measure E)
+    (hμ : Integrable (fun x ↦ ‖x‖) μ) (s t : E) :
+    ‖charFun μ s - charFun μ t‖ ≤ (∫ x, ‖x‖ ∂μ) * ‖s - t‖ := by
+  by_cases h : ¬ IsFiniteMeasure μ
+  · rw [charFun_of_not_isFiniteMeasure h]
+    simp only [Pi.zero_apply, sub_self, norm_zero]
+    positivity
+  rw [not_not] at h
+  rw [charFun_apply, charFun_apply, ← integral_sub (integrable_exp_inner_mul_I s)
+    (integrable_exp_inner_mul_I t), ← integral_mul_const]
+  refine (norm_integral_le_integral_norm _).trans (integral_mono_of_nonneg
+    (ae_of_all _ fun _ ↦ norm_nonneg _) (hμ.mul_const _) (ae_of_all _ fun x ↦ ?_))
+  exact (lipschitzWith_cexp_inner_mul_I x).norm_sub_le s t

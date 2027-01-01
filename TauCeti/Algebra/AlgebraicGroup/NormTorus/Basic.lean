@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Norm.Units
 public import TauCeti.RingTheory.NormTrace.BaseChange
 public import TauCeti.RingTheory.TensorProduct.BaseChange.Algebra
 public import TauCeti.RingTheory.TotallySplit
+import TauCeti.RingTheory.Norm.Equiv
 
 /-!
 # Norm maps and norm-one tori
@@ -154,8 +155,8 @@ theorem norm_self (u : (k ⊗[k] R)ˣ) :
     norm k k R u = Units.map (Algebra.TensorProduct.lid k R : k ⊗[k] R →* R) u := by
   ext
   -- read `R ⊗[k] k` as `R` through `rid`, along which `comm` becomes `lid`
-  rw [coe_norm, ← Algebra.norm_eq_of_algEquiv (Algebra.TensorProduct.rid k R R),
-    Algebra.norm_self, MonoidHom.id_apply, Units.coe_map, MonoidHom.coe_ofClass]
+  rw [coe_norm, (Algebra.TensorProduct.rid k R R).norm_eq_apply, Units.coe_map,
+    MonoidHom.coe_ofClass]
   exact TensorProduct.rid_comm (R := k) (M := R) _
 
 /-- **The norm over a splitting field.** If `R` is an algebra over a field `L` that splits `k'`, the

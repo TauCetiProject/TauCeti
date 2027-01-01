@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Combinatorics.WeightedGraph.Laplacian.Basic
+import TauCeti.Analysis.Matrix.DiagonalScaling
 import TauCeti.Analysis.Matrix.Eigenvalues.Variational
 
 /-!
@@ -39,7 +40,7 @@ eigenmap can be taken constant.
   the constraint and total energy of the family obtained from orthonormal eigenvectors.
 
 The substitution `u = D^{1/2} Y` carries the degree-weighted inner product to the dot product
-(`TauCeti.WeightedGraph.sqrt_mul_dotProduct_sqrt_mul`).
+(`Real.sqrt_mul_dotProduct_sqrt_mul`).
 
 ## References
 
@@ -76,7 +77,7 @@ theorem isLeast_laplacianEigenmap (hW : W.IsSymm) (hdeg : ∀ i, 0 < degree W i)
   constructor
   · rintro ⟨Y, hY, rfl⟩
     refine ⟨fun a i ↦ √(degree W i) * Y a i, fun a b ↦ ?_, ?_⟩
-    · rw [sqrt_mul_dotProduct_sqrt_mul hd]
+    · rw [Real.sqrt_mul_dotProduct_sqrt_mul (degree W) hd]
       exact hY a b
     · simp only [dotProduct_normalizedLaplacian_mulVec_sqrt_mul hdeg]
   · rintro ⟨u, hu, rfl⟩

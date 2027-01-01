@@ -25,7 +25,7 @@ Let `φ` be a closed two-form on a compact smooth manifold `M` that represents a
 `⟨[φ ∧ σ], z⟩ = ⟨[σ], z ⌢ u⟩` for every `z ∈ H₄(M; ℤ)`
 
 (`TauCeti.closedFormHomologyPeriod_wedge_eq_closedFormHomologyPeriod_singularCapLinearMap`). On a
-closed connected oriented four-manifold `X` and `z = [X]`, where `[X] ⌢ u` is the Poincaré dual
+closed oriented four-manifold `X` and `z = [X]`, where `[X] ⌢ u` is the Poincaré dual
 `PD(u) ∈ H₂(X; ℤ)`, this is the formula
 
 `∫_X φ ∧ σ = ∫_{PD(u)} σ`
@@ -128,11 +128,11 @@ theorem closedFormHomologyPeriod_wedge_eq_closedFormHomologyPeriod_singularCapLi
       rw [hsmul, closedFormHomologyPeriod_smul, closedFormHomologyPeriod_smul,
         AddMonoidHom.smul_apply, AddMonoidHom.smul_apply, h]⟩
 
-/-- **Integration over a Poincaré dual.** Let `X` be a closed connected four-manifold oriented by
+/-- **Integration over a Poincaré dual.** Let `X` be a closed four-manifold oriented by
 `o`, and `φ` a closed two-form representing `u ∈ H²(X; ℤ)`: its period on every `y ∈ H₂(X; ℤ)` is
 `⟨u, y⟩`. Then `∫_X φ ∧ σ = ∫_{PD(u)} σ` for every closed two-form `σ`, with arbitrary real
 periods. -/
-theorem integralTopForm_wedge_eq_areaHom_secondPoincareDualEquiv [ConnectedSpace M]
+theorem integralTopForm_wedge_eq_areaHom_secondPoincareDualEquiv
     [ChartedSpace E M] (hE : finrank ℝ E = 3 + 1) (o : Manifold.Orientation I M (Fin 4))
     (φ σ : closedForms I M 2)
     (u : (TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 2)

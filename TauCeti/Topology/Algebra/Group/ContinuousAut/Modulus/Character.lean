@@ -8,6 +8,7 @@ module
 import Mathlib.Algebra.Order.Ring.NNRat
 public import Mathlib.Data.Int.Cast.Lemmas
 public import Mathlib.Data.Rat.Cast.Lemmas
+public import TauCeti.Data.NNRat.UnitsZPow
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 
@@ -41,6 +42,8 @@ is a character `P →* Aˣ`, written `Subgroup.modulusChar` here. There are two 
   of `δ_P`.
 * `Subgroup.val_modulusChar_eq_conjModulus`: over a division semiring, the character for `u = q`
   is the conjugation modulus.
+* `Subgroup.modulusChar_mul_natCast_eq_one`: in a semiring, the character for `u = q` takes the
+  value `n⁻¹` where the conjugation modulus is the inverse of a natural number `n`.
 * `Subgroup.modulusChar_inv`: the character for `u⁻¹` is the inverse of the character for `u`.
 * `Subgroup.unitsMap_comp_modulusChar`: compatibility with changes of coefficients.
 * `Subgroup.modulusChar_apply_eq_one_of_mem`: the character is trivial on the elements of `N` that
@@ -181,6 +184,22 @@ theorem val_modulusChar_eq_conjModulus {K : Type*} [DivisionSemiring K] {u : Kˣ
   have hq₀ : ((q : ℚ≥0).num : K) ≠ 0 := by simp [← hu]
   rw [modulusChar_apply, conjModulus_eq_zpow_modulusExponent hP hq h, Units.val_zpow_eq_zpow_val,
     hu, NNRat.cast_zpow_of_ne_zero _ _ hq₀, NNRat.cast_natCast]
+
+variable (N) in
+/-- If the conjugation modulus of `p` is the inverse of a natural number `n`, then so is the value
+at `p` of the modulus character for `u = q`, in every semiring in which `q` is invertible. -/
+theorem modulusChar_mul_natCast_eq_one {A : Type*} [Semiring A] {u : Aˣ} (hu : (u : A) = q) {p : P}
+    {n : ℕ} (hn : N.conjModulus (inclusion hP p) * n = 1) :
+    (N.modulusChar hP hq h u p : A) * n = 1 := by
+  obtain ⟨k, hk⟩ := h p
+  have hn₀ : n ≠ 0 := by
+    rintro rfl
+    simp at hn
+  have hdiv : ((1 : ℕ) : ℚ≥0) / n = (q : ℚ≥0) ^ k := by
+    rw [Nat.cast_one, one_div, ← hk]
+    exact (eq_inv_of_mul_eq_one_left hn).symm
+  rw [modulusChar_apply_of_conjModulus_eq hP hq h u hk]
+  exact_mod_cast (natCast_eq_val_zpow_mul_of_div_eq_zpow hn₀ hu hdiv).symm
 
 end SeparatelyContinuousMul
 

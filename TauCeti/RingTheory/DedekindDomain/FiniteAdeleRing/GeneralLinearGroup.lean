@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
@@ -46,10 +47,14 @@ trivial at complementary sets of places
 
 ## Main definitions
 
+* `IsDedekindDomain.FiniteAdeleRing.adelicFrameChange x`: the group homomorphism
+  `GL_n(K) → GL_n(𝔸ᶠ)`, `y ↦ x⁻¹ y x`, expressing a rational matrix in the adelic frame `x`.
 * `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionMatrix K v`: the multiplicative map
   `M_n(K_v) → M_n(𝔸ᶠ)` placing a matrix at `v`, with the identity matrix at the other places.
 * `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL K v`: the induced group homomorphism
   `GL_n(K_v) → GL_n(𝔸ᶠ)`.
+* `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionUpperTriangular K v`: its restriction to the
+  upper triangular subgroups.
 * `IsDedekindDomain.FiniteAdeleRing.extendByOneGL hS`: the group homomorphism
   `GL_n(K_S) → GL_n(𝔸ᶠ)` extending by `1` away from a finite set `S` of places.
 
@@ -74,6 +79,10 @@ trivial at complementary sets of places
   `v` is the determinant placed at `v`.
 * `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL_scalar`: a scalar matrix placed at `v` is
   the scalar matrix of the finite idele placed at `v`.
+* `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL_mem_upperTriangularGroup_iff`: the matrix
+  placed at `v` is upper triangular exactly if the given matrix is.
+* `IsDedekindDomain.FiniteAdeleRing.diag_ofAdicCompletionUpperTriangular`: the diagonal of an upper
+  triangular matrix placed at `v`.
 * `IsDedekindDomain.FiniteAdeleRing.range_ofAdicCompletionGL`: its range is the set of elements
   of `GL_n(𝔸ᶠ)` whose components away from `v` are `1`.
 * `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL_injective`,
@@ -100,6 +109,8 @@ trivial at complementary sets of places
   the indicator of `S` has the components of `x` at `S` and `1` away from `S`.
 * `IsDedekindDomain.FiniteAdeleRing.cutGL_indicatorOne_eq_extendByOneGL`: the cut of `x` along the
   indicator of a finite set `S` is `extendByOneGL` of the restriction of `x` to `S`.
+* `IsDedekindDomain.FiniteAdeleRing.det_cutGL_indicatorOne`: its determinant is `extendByOneUnits`
+  of the determinant of that restriction.
 * `IsDedekindDomain.FiniteAdeleRing.map_restrictAt_eq_one`: an element with component `1` at every
   place of `S` restricts to `1` at `S`.
 
@@ -163,6 +174,19 @@ theorem map_proj_map_algebraMap (γ : GL ι K) (v : HeightOneSpectrum R) :
         (Matrix.GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) γ) =
       Matrix.GeneralLinearGroup.map (algebraMap K (v.adicCompletion K)) γ :=
   Matrix.GeneralLinearGroup.map_algHom_map_algebraMap (proj K v).toAlgHom γ
+
+/-- The homomorphism expressing a rational matrix in the adelic frame `x`. -/
+def adelicFrameChange (x : GL ι (FiniteAdeleRing R K)) : GL ι K →* GL ι (FiniteAdeleRing R K) :=
+  (MulAut.conj x⁻¹).toMonoidHom.comp
+    (Matrix.GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)))
+
+/-- Expressing a rational matrix in the adelic frame `x` conjugates its image by `x⁻¹`. -/
+@[simp]
+theorem adelicFrameChange_apply (x : GL ι (FiniteAdeleRing R K)) (y : GL ι K) :
+    adelicFrameChange x y =
+      x⁻¹ * Matrix.GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) y * x := by
+  simp only [adelicFrameChange, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply,
+    inv_inv]
 
 /-- Two elements of `GL_n(𝔸ᶠ)` **commute when their components commute at every place**. -/
 theorem commute_of_forall_commute_map_proj {x y : GL ι (FiniteAdeleRing R K)}
@@ -355,6 +379,83 @@ theorem ofAdicCompletionGL_scalar (v : HeightOneSpectrum R) (u : (v.adicCompleti
   · rw [map_proj_ofAdicCompletionMatrix_of_ne hw, ← diagonal_one]
     simp [ofAdicCompletion_apply_of_ne K hw]
 
+section UpperTriangular
+
+open TauCeti
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] (v : HeightOneSpectrum R)
+
+/-- A matrix over the completion at `v`, extended by the identity matrix at the other places, is
+upper triangular exactly if the matrix is. -/
+-- Not a simp lemma: `UpperTriangularGroup.mem_iff` already rewrites the left-hand side.
+theorem ofAdicCompletionGL_mem_upperTriangularGroup_iff {g : GL ι (v.adicCompletion K)} :
+    ofAdicCompletionGL K v g ∈ upperTriangularGroup ι (FiniteAdeleRing R K) ↔
+      g ∈ upperTriangularGroup ι (v.adicCompletion K) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ UpperTriangularGroup.mem_iff.2 fun i j hij ↦ ext K fun u ↦ ?_⟩
+  · simpa using
+      (UpperTriangularGroup.map (proj K v : _ →+* v.adicCompletion K) ⟨_, h⟩).property
+  · rw [apply_eq_map_proj_apply]
+    obtain rfl | hu := eq_or_ne u v
+    · simpa using UpperTriangularGroup.mem_iff.1 h hij
+    · rw [map_proj_ofAdicCompletionGL_of_ne hu]
+      simp [(show j < i from hij).ne']
+
+variable (K) in
+/-- The homomorphism from the upper triangular matrices over the completion at `v` to those over the
+finite adeles that places a matrix at `v`, with the identity matrix at the other places. It is the
+restriction of `ofAdicCompletionGL K v`. -/
+def ofAdicCompletionUpperTriangular :
+    upperTriangularGroup ι (v.adicCompletion K) →* upperTriangularGroup ι (FiniteAdeleRing R K) :=
+  ((ofAdicCompletionGL K v).comp (Subgroup.subtype _)).codRestrict _
+    fun b ↦ (ofAdicCompletionGL_mem_upperTriangularGroup_iff v).2 b.property
+
+/-- The matrix underlying `ofAdicCompletionUpperTriangular K v b` is `ofAdicCompletionGL K v b`. -/
+@[simp]
+theorem coe_ofAdicCompletionUpperTriangular (b : upperTriangularGroup ι (v.adicCompletion K)) :
+    (ofAdicCompletionUpperTriangular K v b : GL ι (FiniteAdeleRing R K)) =
+      ofAdicCompletionGL K v b := by
+  simp only [ofAdicCompletionUpperTriangular, MonoidHom.codRestrict_apply, MonoidHom.comp_apply,
+    Subgroup.subtype_apply]
+
+/-- The component of `ofAdicCompletionUpperTriangular K v b` at `v` is `b`. -/
+@[simp]
+theorem map_proj_ofAdicCompletionUpperTriangular_self
+    (b : upperTriangularGroup ι (v.adicCompletion K)) :
+    UpperTriangularGroup.map (proj K v : _ →+* v.adicCompletion K)
+      (ofAdicCompletionUpperTriangular K v b) = b :=
+  Subtype.ext <| by
+    rw [UpperTriangularGroup.coe_map, coe_ofAdicCompletionUpperTriangular,
+      map_proj_ofAdicCompletionGL_self]
+
+variable {v} in
+/-- The component of `ofAdicCompletionUpperTriangular K v b` at a place `u ≠ v` is `1`. -/
+@[simp]
+theorem map_proj_ofAdicCompletionUpperTriangular_of_ne {u : HeightOneSpectrum R} (h : u ≠ v)
+    (b : upperTriangularGroup ι (v.adicCompletion K)) :
+    UpperTriangularGroup.map (proj K u : _ →+* u.adicCompletion K)
+      (ofAdicCompletionUpperTriangular K v b) = 1 :=
+  Subtype.ext <| by
+    rw [UpperTriangularGroup.coe_map, coe_ofAdicCompletionUpperTriangular,
+      map_proj_ofAdicCompletionGL_of_ne h, Subgroup.coe_one]
+
+/-- The diagonal entries of an upper triangular matrix placed at `v` are its diagonal entries
+placed at `v`. -/
+@[simp]
+theorem diag_ofAdicCompletionUpperTriangular (b : upperTriangularGroup ι (v.adicCompletion K))
+    (i : ι) :
+    UpperTriangularGroup.diag (ofAdicCompletionUpperTriangular K v b) i =
+      unitsOfAdicCompletion K v (UpperTriangularGroup.diag b i) := by
+  ext : 1
+  rw [UpperTriangularGroup.diag_apply_val, coe_ofAdicCompletionUpperTriangular]
+  refine ext K fun u ↦ ?_
+  rw [apply_eq_map_proj_apply]
+  obtain rfl | hu := eq_or_ne u v
+  · simp
+  · rw [map_proj_ofAdicCompletionGL_of_ne hu]
+    simp [ofAdicCompletion_apply_of_ne K hu]
+
+end UpperTriangular
+
 /-- The projection to the component at `v` is a left inverse of `ofAdicCompletionGL K v`. -/
 theorem leftInverse_map_proj_ofAdicCompletionGL (v : HeightOneSpectrum R) :
     Function.LeftInverse (GeneralLinearGroup.map (n := ι) (proj K v : _ →+* v.adicCompletion K))
@@ -542,6 +643,14 @@ theorem cutGL_indicatorOne_eq_extendByOneGL (hS : S.Finite) (x : GL ι (FiniteAd
   · rw [map_proj_cutGL_indicatorOne_of_mem _ hv, map_proj_extendByOneGL_of_mem hS _ hv]
     exact GeneralLinearGroup.ext fun i j ↦ by simp [GeneralLinearGroup.map_apply, restrictAt_apply]
   · rw [map_proj_cutGL_indicatorOne_of_notMem _ hv, map_proj_extendByOneGL_of_notMem hS _ hv]
+
+/-- The determinant of the cut of `x ∈ GL_n(𝔸_f)` along the indicator of a finite set `S` is the
+finite idele with the components of `det x` at `S` and `1` elsewhere. -/
+theorem det_cutGL_indicatorOne (hS : S.Finite) (x : GL ι (FiniteAdeleRing R K)) :
+    GeneralLinearGroup.det ((isIdempotentElem_indicatorOne S).cutGL x) =
+      extendByOneUnits hS
+        (GeneralLinearGroup.det (GeneralLinearGroup.map (restrictAt K S) x)) := by
+  rw [cutGL_indicatorOne_eq_extendByOneGL hS, det_extendByOneGL]
 
 end Cut
 

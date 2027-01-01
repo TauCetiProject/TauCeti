@@ -16,7 +16,8 @@ import TauCeti.Analysis.Meromorphic.Conj
 For a Hermite–Biehler function `H` with reflection `H#(z) = conj (H (conj z))`, the quotient
 `H# / H` is meromorphic inner (`TauCeti.IsHermiteBiehler.isMeromorphicInner`). Its zeros in the
 upper half-plane are the conjugates of the zeros of `H` in the lower half-plane, with the same
-multiplicities (`TauCeti.IsHermiteBiehler.meromorphicOrderAt_conj_div`). No hypothesis on the real
+multiplicities (`TauCeti.IsHermiteBiehler.meromorphicOrderAt_conj_div`,
+`TauCeti.IsHermiteBiehler.analyticOrderAt_conj_div`). No hypothesis on the real
 zeros of `H` is needed, since they are isolated.
 
 ## References
@@ -65,6 +66,15 @@ theorem meromorphicOrderAt_conj_div (hH : IsHermiteBiehler H) {z : ℂ} (hz : 0 
   congr 1
   ext w
   simp [div_eq_inv_mul]
+
+/-- The analytic order of `H# / H` at a point `z` of the upper half-plane is that of `H` at
+`conj z`. This is `TauCeti.IsHermiteBiehler.meromorphicOrderAt_conj_div` for analytic orders. -/
+theorem analyticOrderAt_conj_div (hH : IsHermiteBiehler H) {z : ℂ} (hz : 0 < z.im) :
+    analyticOrderAt (fun w ↦ conj (H (conj w)) / H w) z = analyticOrderAt H (conj z) := by
+  have h := hH.meromorphicOrderAt_conj_div hz
+  rw [(hH.isMeromorphicInner.isUpperHalfPlaneInner.analyticAt hz).meromorphicOrderAt_eq,
+    (hH.differentiable.analyticAt _).meromorphicOrderAt_eq] at h
+  exact ENat.map_natCast_injective h
 
 end IsHermiteBiehler
 

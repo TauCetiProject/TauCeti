@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.OptionalSampling
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Optional sampling for submartingales at countable-range stopping times
@@ -75,6 +75,8 @@ Real values:
   the stopped process is a submartingale, also with the indicator of `{⊥ < τ}`
   (`MeasureTheory.stopIndicator`) that appears in `ProbabilityTheory.IsStable` and
   `ProbabilityTheory.Locally`.
+* `MeasureTheory.Supermartingale.lintegral_ofReal_stoppedValue_le_of_countable_range`: on an index
+  with a least element, `E[X_τ] ≤ E[X_⊥]` for a nonnegative supermartingale `X`.
 
 ## Implementation notes
 
@@ -583,6 +585,25 @@ theorem Supermartingale.stoppedProcess_of_countable_range (hX : Supermartingale 
     Supermartingale (stoppedProcess X τ) ℱ μ := by
   simpa only [stoppedProcess_neg, neg_neg] using
     (hX.neg.stoppedProcess_of_countable_range hτ hc).neg
+
+/-- The expectation of a nonnegative supermartingale at a countable-range stopping time which is
+almost surely bounded by `T` is at most its initial expectation. -/
+theorem Supermartingale.lintegral_ofReal_stoppedValue_le_of_countable_range
+    (hX : Supermartingale X ℱ μ) (hpos : ∀ t, 0 ≤ᵐ[μ] X t) (hτ : IsStoppingTime ℱ τ)
+    (hc : (range τ).Countable) {T : ι} (hb : ∀ᵐ ω ∂μ, τ ω ≤ T) :
+    ∫⁻ ω, ENNReal.ofReal (stoppedValue X τ ω) ∂μ ≤ ENNReal.ofReal (∫ ω, X ⊥ ω ∂μ) := by
+  have hstop := hX.stoppedProcess_of_countable_range hτ hc
+  have hT : stoppedProcess X τ T =ᵐ[μ] stoppedValue X τ := by
+    filter_upwards [hb] with ω h
+    rw [stoppedProcess_eq_of_ge h, stoppedValue]
+  have hnn : 0 ≤ᵐ[μ] stoppedValue X τ := by
+    filter_upwards [(ae_ball_iff hc).2 fun i _ ↦ hpos i.untopA] with ω hω
+    exact hω (τ ω) (mem_range_self ω)
+  rw [← ofReal_integral_eq_lintegral_ofReal ((hstop.integrable T).congr hT) hnn,
+    ← integral_congr_ae hT]
+  refine ENNReal.ofReal_le_ofReal ?_
+  simpa only [setIntegral_univ, stoppedProcess_bot] using
+    hstop.setIntegral_le (bot_le : ⊥ ≤ T) MeasurableSet.univ
 
 /-- On an index with a least element, a real submartingale stopped at a countable-range stopping
 time `τ` and multiplied by the indicator of `{⊥ < τ}` (`MeasureTheory.stopIndicator`, the form used

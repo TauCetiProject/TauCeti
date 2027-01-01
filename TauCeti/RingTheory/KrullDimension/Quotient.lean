@@ -13,6 +13,7 @@ public import TauCeti.Topology.KrullDimension.Local
 public import TauCeti.Topology.PureDimension
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
+import Mathlib.RingTheory.KrullDimension.Regular
 import TauCeti.RingTheory.Catenary
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Ideal.LiesOver
@@ -40,7 +41,9 @@ to a chain ending at `p` whose first prime contains `q`, hence is not minimal an
 minimal prime below it. For `q = (r)` with `r` a non-zero-divisor, this is the height form of
 Mathlib's `ringKrullDim_quotient_succ_le_of_nonZeroDivisor`, and the lower-bound step of height
 counts by induction on the number of variables. In a noetherian ring Krull's principal ideal
-theorem gives the reverse inequality, so the height drops by exactly one.
+theorem gives the reverse inequality, so the height drops by exactly one. In the same way, in a
+noetherian ring, adding an element of the Jacobson radical of an ideal to it lowers the dimension of
+the quotient by at most one.
 
 In a noetherian Jacobson ring the drop characterizes such ideals: if `I` lies in a minimal prime
 `q`, a maximal ideal over `q` containing no other minimal prime has the same height before and
@@ -87,6 +90,10 @@ many.
 * `TauCeti.ringKrullDim_quotient_nilradical`: reduction preserves Krull dimension.
 * `TauCeti.ringKrullDim_quotient_radical`: the quotients by an ideal and by its radical have the
   same Krull dimension.
+* `TauCeti.ringKrullDim_quotient_inf`: the dimension of `R ⧸ (I ⊓ J)` is the maximum of the
+  dimensions of `R ⧸ I` and `R ⧸ J`.
+* `TauCeti.height_map_quotientMk_maximalIdeal_eq_ringKrullDim`: for a proper ideal `J` of a local
+  ring `R`, the height of the maximal ideal of `R ⧸ J` is the dimension of `R ⧸ J`.
 * `TauCeti.ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le`: if every quotient by a
   nonzero principal ideal has Krull dimension at most `n`, the ring has Krull dimension at most
   `n + 1`.
@@ -96,6 +103,8 @@ many.
   `q`, `ringKrullDim (R ⧸ q) + 1 ≤ ringKrullDim (R ⧸ p)`.
 * `TauCeti.ringKrullDim_quotient_add_one_le_of_ne_bot`: in a domain, quotienting by a nonzero
   ideal lowers the dimension by at least one.
+* `Ideal.ringKrullDim_quotient_le_ringKrullDim_quotient_sup_add_one`: in a noetherian ring, adding
+  an element of the Jacobson radical of an ideal `q` to `q` lowers `dim (R ⧸ q)` by at most one.
 * `Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le`: a prime `p ⊇ I` of finite
   dimension at least that of every prime between `I` and `p` is a minimal prime of `I`.
 * `Ideal.height_comap_map_quotientMk_of_surjective`: contracting both ideals along a
@@ -236,6 +245,27 @@ theorem ringKrullDim_quotient_radical {I : Ideal R} :
   le_antisymm (ringKrullDim_quotient_le_of_le_radical (Ideal.le_radical.trans Ideal.le_radical))
     (ringKrullDim_quotient_le_of_le_radical le_rfl)
 
+/-- The Krull dimension of `R ⧸ (I ⊓ J)` is the maximum of those of `R ⧸ I` and `R ⧸ J`, since
+`V(I ⊓ J)` is the union of `V(I)` and `V(J)`. -/
+theorem ringKrullDim_quotient_inf (I J : Ideal R) :
+    ringKrullDim (R ⧸ I ⊓ J) = max (ringKrullDim (R ⧸ I)) (ringKrullDim (R ⧸ J)) := by
+  have hup (K : Ideal R) : IsUpperSet (PrimeSpectrum.zeroLocus (K : Set R)) :=
+    fun _ _ hpq hp ↦ Set.Subset.trans hp hpq
+  rw [ringKrullDim_quotient, ringKrullDim_quotient, ringKrullDim_quotient,
+    PrimeSpectrum.zeroLocus_inf]
+  exact Order.krullDim_union_of_isUpperSet (hup I) (hup J)
+
+/-- For a proper ideal `J` of a local ring `R`, the height of the maximal ideal of `R ⧸ J`, written
+as the image of the maximal ideal of `R`, is the Krull dimension of `R ⧸ J`. -/
+theorem height_map_quotientMk_maximalIdeal_eq_ringKrullDim [IsLocalRing R] {J : Ideal R}
+    (hJ : J ≠ ⊤) :
+    (((IsLocalRing.maximalIdeal R).map (Ideal.Quotient.mk J)).height : WithBot ℕ∞) =
+      ringKrullDim (R ⧸ J) := by
+  have : Nontrivial (R ⧸ J) := Ideal.Quotient.nontrivial_iff.mpr hJ
+  have := IsLocalRing.of_surjective' (Ideal.Quotient.mk J) Ideal.Quotient.mk_surjective
+  rw [IsLocalRing.map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective,
+    IsLocalRing.maximalIdeal_height_eq_ringKrullDim]
+
 /-- If the quotient of `R` by every nonzero principal ideal has Krull dimension at most `n`, then
 `R` has Krull dimension at most `n + 1`. -/
 theorem ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le {n : ℕ∞}
@@ -302,6 +332,21 @@ end TauCeti
 namespace Ideal
 
 variable {R : Type*} [CommRing R]
+
+/-- **Krull's principal ideal theorem modulo an ideal.** In a Noetherian ring, adding an element
+`x` of the Jacobson radical of an ideal `q` to `q` lowers the dimension of the quotient by at most
+one: `dim (R ⧸ q) ≤ dim (R ⧸ (q ⊔ (x))) + 1`. -/
+theorem ringKrullDim_quotient_le_ringKrullDim_quotient_sup_add_one [IsNoetherianRing R]
+    (q : Ideal R) {x : R} (hx : x ∈ q.jacobson) :
+    ringKrullDim (R ⧸ q) ≤ ringKrullDim (R ⧸ q ⊔ span {x}) + 1 := by
+  have hx' : Quotient.mk q x ∈ (⊥ : Ideal (R ⧸ q)).jacobson := by
+    rw [← map_quotient_self q, ← map_jacobson_of_surjective Quotient.mk_surjective (by simp)]
+    exact mem_map_of_mem _ hx
+  have h := Module.supportDim_le_supportDim_quotSMulTop_succ_of_mem_jacobson (M := R ⧸ q)
+    ((Module.annihilator _ _).ringJacobson_le_jacobson (by simpa using hx'))
+  rwa [Module.supportDim_self_eq_ringKrullDim, Module.supportDim_quotient_eq_ringKrullDim,
+    ← Submodule.ideal_span_singleton_smul, smul_eq_mul, mul_top, ← Set.image_singleton, ← map_span,
+    ringKrullDim_eq_of_ringEquiv (DoubleQuot.quotQuotEquivQuotSup q (span {x}))] at h
 
 /-- A prime ideal `p ⊇ I` whose finite dimension is at least that of every prime `q` with
 `I ≤ q ≤ p` is a minimal prime of `I`: a prime `q ⊊ p` would have larger dimension. -/
@@ -714,10 +759,7 @@ theorem height_add_ringKrullDim_quotient_le (p : Ideal R) :
       ≤ ((Order.height P + Order.coheight P : ℕ∞) : WithBot ℕ∞) := by
         rw [← PrimeSpectrum.height_eq_orderHeight]
         exact_mod_cast add_le_add (height_mono hpP) h1
-    _ ≤ ringKrullDim R := by
-        have : Nonempty (PrimeSpectrum R) := ⟨P⟩
-        rw [ringKrullDim, Order.krullDim_eq_iSup_height_add_coheight_of_nonempty]
-        exact_mod_cast le_iSup (fun a : PrimeSpectrum R ↦ Order.height a + Order.coheight a) P
+    _ ≤ ringKrullDim R := Order.height_add_coheight_le_krullDim P
 
 /-- If `R` has Krull dimension at most `n + 1`, the quotient by an ideal of positive height has
 Krull dimension at most `n`. -/

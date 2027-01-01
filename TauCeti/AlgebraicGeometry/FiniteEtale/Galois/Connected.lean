@@ -100,10 +100,8 @@ theorem isConnected_iff_connectedSpace (X : FiniteEtaleScheme S) :
         have hne : Nonempty Y.obj.left :=
           not_isEmpty_iff.mp fun he ↦ hY ((isInitial_iff_isEmpty Y).mpr he).some
         obtain ⟨y⟩ := hne
-        have hclopen : IsClopen (Set.range i.hom.left) :=
-          ⟨i.hom.left.isClosedMap.isClosed_range, i.hom.left.isOpenMap.isOpen_range⟩
         have huniv : Set.range i.hom.left = Set.univ :=
-          hclopen.eq_univ ⟨i.hom.left y, y, rfl⟩
+          (isClopen_range_hom_left i).eq_univ ⟨i.hom.left y, y, rfl⟩
         have : Surjective i.hom.left := ⟨Set.range_eq_univ.mp huniv⟩
         have : Epi i := epi_of_surjective i
         exact isIso_of_mono_of_epi i }

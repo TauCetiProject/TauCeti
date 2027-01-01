@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Analysis.Polynomial.SymmetricPower.Cons
 import Mathlib.Analysis.Calculus.ContDiff.Defs
+import TauCeti.Analysis.Polynomial.SymmetricPower
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Topology.Sym.Cons
 

@@ -37,9 +37,9 @@ lemma nonempty_iso_piMap {f g : ∀ i, (⟨X i, inferInstance⟩ : QCat) ⟶ ⟨
   obtain ⟨α, hα⟩ := exists_isEquivalence_of_forall_comp_π
     (f := Limits.Pi.map fun i ↦ (f i).hom) (g := Limits.Pi.map fun i ↦ (g i).hom) (fun i ↦ by
       rw [Limits.Pi.map_π, Limits.Pi.map_π]
-      exact exists_isEquivalence_of_iso (Bicategory.whiskerLeftIso
+      exact (exists_isEquivalence_of_iso (Bicategory.whiskerLeftIso
         (ObjectProperty.homMk (Pi.π X i) : (⟨∏ᶜ X, inferInstance⟩ : QCat) ⟶ ⟨X i, inferInstance⟩)
-        (h i).some))
+        (h i).some)).imp fun _ ↦ And.left)
   exact nonempty_iso_of_isEquivalence hα
 
 /-- A product of categorical equivalences is a categorical equivalence. -/

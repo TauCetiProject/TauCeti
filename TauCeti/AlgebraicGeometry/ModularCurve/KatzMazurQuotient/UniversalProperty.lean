@@ -38,6 +38,8 @@ fppf-locally; the argument does not use this.
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.desc`: the morphism `𝒫/H ⟶ F`
   induced by an invariant morphism `𝒫 ⟶ F`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.isoOfIso`: the isomorphism
+  `𝒫/H ≅ 𝒬/H` induced by an equivariant isomorphism `𝒫 ≅ 𝒬`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.iso`: the isomorphism between two
   quotients of `𝒫` by the same action.
 
@@ -174,26 +176,52 @@ theorem q_comp_desc (D'' : F.RelRepData) (g : P ⟶ F)
 
 section Uniqueness
 
+section IsoOfIso
+
+variable {Q Q' : ModuliProblem B} (K' : KatzMazurQuotientData Q Q' H) (e : P ≅ Q)
+  (h : ∀ x : H, (K.act x).asIso.hom ≫ e.hom = e.hom ≫ (K'.act x).asIso.hom)
+
+/-- An equivariant isomorphism `𝒫 ≅ 𝒬` induces an isomorphism `𝒫/H ≅ 𝒬/H` of Katz–Mazur quotients,
+the unique one compatible with the quotient morphisms (`q_comp_isoOfIso_hom`). -/
+noncomputable def isoOfIso : P' ≅ Q' where
+  hom := K.desc K'.relRep' (e.hom ≫ K'.q) fun x ↦ by
+    rw [reassoc_of% h, K'.act_asIso_hom_comp_q]
+  inv := K'.desc K.relRep' (e.inv ≫ K.q) fun x ↦ by
+    rw [← cancel_epi e.hom, ← reassoc_of% h, e.hom_inv_id_assoc,
+      K.act_asIso_hom_comp_q]
+  hom_inv_id := K.hom_ext K.relRep' (by simp)
+  inv_hom_id := K'.hom_ext K'.relRep' (by simp)
+
+/-- The first quotient morphism followed by `isoOfIso` is `e` followed by the second. -/
+@[reassoc (attr := simp)]
+theorem q_comp_isoOfIso_hom : K.q ≫ (K.isoOfIso K' e h).hom = e.hom ≫ K'.q := by
+  simp [isoOfIso]
+
+/-- The second quotient morphism followed by the inverse of `isoOfIso` is the inverse of `e`
+followed by the first. -/
+@[reassoc (attr := simp)]
+theorem q_comp_isoOfIso_inv : K'.q ≫ (K.isoOfIso K' e h).inv = e.inv ≫ K.q := by
+  simp [isoOfIso]
+
+end IsoOfIso
+
 variable {P'' : ModuliProblem B} (K' : KatzMazurQuotientData P P'' H) (h : K.act = K'.act)
 
 /-- **Uniqueness of `𝒫/H`**: two Katz–Mazur quotients of `𝒫` by the same action of `H` are
 isomorphic, by the unique isomorphism compatible with the quotient morphisms (`q_comp_iso_hom`). -/
-noncomputable def iso : P' ≅ P'' where
-  hom := K.desc K'.relRep' K'.q fun x ↦ by rw [h, K'.act_asIso_hom_comp_q]
-  inv := K'.desc K.relRep' K.q fun x ↦ by rw [← h, K.act_asIso_hom_comp_q]
-  hom_inv_id := K.hom_ext K.relRep' (by simp)
-  inv_hom_id := K'.hom_ext K'.relRep' (by simp)
+noncomputable def iso : P' ≅ P'' :=
+  K.isoOfIso K' (Iso.refl P) (by simp [h])
 
 /-- The first quotient morphism followed by the comparison isomorphism is the second. -/
 @[reassoc (attr := simp)]
-theorem q_comp_iso_hom : K.q ≫ (K.iso K' h).hom = K'.q :=
-  K.q_comp_desc K'.relRep' K'.q fun x ↦ by rw [h, K'.act_asIso_hom_comp_q]
+theorem q_comp_iso_hom : K.q ≫ (K.iso K' h).hom = K'.q := by
+  simp [iso]
 
 /-- The second quotient morphism followed by the inverse of the comparison isomorphism is the
 first. -/
 @[reassoc (attr := simp)]
-theorem q_comp_iso_inv : K'.q ≫ (K.iso K' h).inv = K.q :=
-  K'.q_comp_desc K.relRep' K.q fun x ↦ by rw [← h, K.act_asIso_hom_comp_q]
+theorem q_comp_iso_inv : K'.q ≫ (K.iso K' h).inv = K.q := by
+  simp [iso]
 
 end Uniqueness
 

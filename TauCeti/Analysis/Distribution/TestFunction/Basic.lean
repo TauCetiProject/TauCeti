@@ -41,6 +41,8 @@ function on `M` vanishing off the source of `e` and wherever `φ ∘ e` vanishes
 * `TestFunction.monoCLM_eq_id`: extension by zero from `Ω` to itself is the identity.
 * `TestFunction.coe_monoCLM_of_le`: the inclusion `monoCLM` to a lower regularity and a larger
   open set does not change the underlying function.
+* `TestFunction.monoCLM_comp_monoCLM`: two successive inclusions `monoCLM` compose to the direct
+  one.
 * `TestFunction.congrCLE`: test functions on equal open sets, identified by `monoCLM` in both
   directions.
 * `TestFunction.exists_monoCLM_eq_of_tsupport_subset`: a test function supported in a smaller
@@ -55,7 +57,9 @@ function on `M` vanishing off the source of `e` and wherever `φ ∘ e` vanishes
   function vanishes on the nonempty set `Ω ∖ tsupport φ`.
 * `TestFunction.eq_zero_of_not_finiteDimensional`: on an infinite-dimensional space every test
   function is zero; equivalently, a test function that does not vanish at some point forces finite
-  dimension (`TestFunction.finiteDimensional_of_apply_ne_zero`).
+  dimension (`TestFunction.finiteDimensional_of_apply_ne_zero`), and either `E` is
+  finite-dimensional or the space of test functions is trivial
+  (`TestFunction.finiteDimensional_or_subsingleton`).
 * `TestFunction.postcompCLM_postcompCLM`: postcomposing with `L₁` and then with `L₂` is
   postcomposing with `L₂ ∘L L₁`.
 * `TestFunction.postcompCLM_conj_postcompCLM_conj`: conjugating a complex test function twice
@@ -131,6 +135,18 @@ theorem coe_monoCLM_of_le {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedS
     [Algebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 F] {n₁ n₂ : ℕ∞} {Ω₁ Ω₂ : Opens E} (hn : n₂ ≤ n₁)
     (hΩ : Ω₁ ≤ Ω₂) (f : 𝓓^{n₁}(Ω₁, F)) : ⇑(monoCLM 𝕜 f : 𝓓^{n₂}(Ω₂, F)) = f := by
   simp [monoCLM_apply, hn, hΩ]
+
+/-- For `n₃ ≤ n₂ ≤ n₁` and `Ω₁ ≤ Ω₂ ≤ Ω₃`, the inclusion `monoCLM` of test functions of class
+`C^{n₁}` on `Ω₁` into those of class `C^{n₂}` on `Ω₂`, followed by the inclusion into those of class
+`C^{n₃}` on `Ω₃`, is the direct inclusion. -/
+theorem monoCLM_comp_monoCLM {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F]
+    [Algebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 F] {n₁ n₂ n₃ : ℕ∞} {Ω₁ Ω₂ Ω₃ : Opens E} (hn₁₂ : n₂ ≤ n₁)
+    (hn₂₃ : n₃ ≤ n₂) (hΩ₁₂ : Ω₁ ≤ Ω₂) (hΩ₂₃ : Ω₂ ≤ Ω₃) :
+    (monoCLM 𝕜 : 𝓓^{n₂}(Ω₂, F) →L[𝕜] 𝓓^{n₃}(Ω₃, F)) ∘L
+      (monoCLM 𝕜 : 𝓓^{n₁}(Ω₁, F) →L[𝕜] 𝓓^{n₂}(Ω₂, F)) = monoCLM 𝕜 :=
+  ContinuousLinearMap.ext fun φ ↦ DFunLike.coe_injective <| by
+    rw [ContinuousLinearMap.comp_apply, coe_monoCLM_of_le hn₂₃ hΩ₂₃, coe_monoCLM_of_le hn₁₂ hΩ₁₂,
+      coe_monoCLM_of_le (hn₂₃.trans hn₁₂) (hΩ₁₂.trans hΩ₂₃)]
 
 /-- Test functions on equal open sets are the same: for `Ω₁ = Ω₂`, the inclusions `monoCLM` in
 both directions form an isomorphism of topological vector spaces over any nontrivially normed
@@ -221,6 +237,14 @@ theorem finiteDimensional_of_apply_ne_zero {φ : 𝓓^{n}(Ω, F)} {x : E} (hx : 
     FiniteDimensional ℝ E := by
   by_contra hE
   exact hx (by simp [eq_zero_of_not_finiteDimensional φ hE])
+
+/-- Either `E` is finite-dimensional, or there is only the zero test function. -/
+theorem finiteDimensional_or_subsingleton (Ω : Opens E) (F : Type*) [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (n : ℕ∞) : FiniteDimensional ℝ E ∨ Subsingleton 𝓓^{n}(Ω, F) := by
+  by_cases hE : FiniteDimensional ℝ E
+  · exact .inl hE
+  · exact .inr ⟨fun φ ψ ↦
+      (eq_zero_of_not_finiteDimensional φ hE).trans (eq_zero_of_not_finiteDimensional ψ hE).symm⟩
 
 /-- Postcomposing a test function with `L₁` and then with `L₂` is postcomposing it with
 `L₂ ∘L L₁`. Unlike `SchwartzMap.postcompCLM_postcompCLM`, this is not a simp lemma: it would merge

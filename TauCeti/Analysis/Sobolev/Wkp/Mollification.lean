@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import TauCeti.Analysis.Sobolev.Mollification.Interior
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Convolution.Basic
 
 /-!
@@ -31,11 +32,16 @@ mollified weak gradient and weak Hessian (`TauCeti.Wkp.gradient_smoothField`,
 `TauCeti.Wkp.fderiv_gradient_smoothField_value`). At arbitrary order, the same identification is
 `TauCeti.Wkp.iteratedGradientChain_smoothField_value`. The mollification of a function agreeing
 with a continuous `v` stays close to `v` where `v` varies little
-(`TauCeti.Wkp.dist_smoothField_le`), so on a bounded `Ω` the mollifications of a function with a
-representative continuous on `closure Ω` converge to it uniformly away from the boundary
-(`TauCeti.Wkp.eventually_dist_smoothField_le`).
+(`TauCeti.Wkp.dist_smoothField_le`), so at points tending to a point of continuity of `v` in `Ω`
+the mollifications converge to the value of `v` there
+(`TauCeti.Wkp.tendsto_smoothField_of_continuousAt`), and on a bounded `Ω` the mollifications of a
+function with a representative continuous on `closure Ω` converge to it uniformly away from the
+boundary (`TauCeti.Wkp.eventually_dist_smoothField_le`).
 `TauCeti.Wkp.smoothField_eq_zero_of_notMem_add_closedBall` locates its support near the set off
 which the field vanishes.
+Mollification does not increase the norm of a field in `L^∞(Ω)`
+(`TauCeti.Wkp.norm_smoothField_top_le`), and a bound for all mollifications bounds that norm
+(`TauCeti.Wkp.norm_le_of_forall_norm_smoothField_le`).
 These are the inputs for passing estimates from smooth functions to strong `W^{2,p}` solutions.
 
 The classical argument is in L. C. Evans, *Partial Differential Equations*, §5.3.1.
@@ -233,6 +239,23 @@ theorem norm_smoothField_top_le {F : Type*} [NormedAddCommGroup F] [NormedSpace 
     one_mul, Lp.norm_toLp, eLpNorm_indicator_eq_eLpNorm_restrict
       Omega.isOpen.measurableSet.nullMeasurableSet, ← Lp.norm_def] using h
 
+/-- **A bound for all mollifications of a field in `L^∞(Ω)` bounds its norm**, since along shrinking
+bumps the mollifications converge to the field almost everywhere. This is the converse of
+`TauCeti.Wkp.norm_smoothField_top_le`. -/
+theorem norm_le_of_forall_norm_smoothField_le {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [CompleteSpace F] (f : Lp F ∞ (mu.restrict Omega)) {C : ℝ} (hC : 0 ≤ C)
+    (h : ∀ (phi : ContDiffBump (0 : E)), ∀ x ∈ Omega, ‖smoothField phi f x‖ ≤ C) : ‖f‖ ≤ C := by
+  have hO := Omega.isOpen.measurableSet
+  have hf : LocallyIntegrable ((Omega : Set E).indicator (f : E → F)) mu :=
+    ((memLp_indicator_iff_restrict hO.nullMeasurableSet).2 (Lp.memLp f)).locallyIntegrable le_top
+  refine Lp.norm_le_of_ae_bound_top hC ((ae_restrict_iff' hO).2 ?_)
+  filter_upwards [ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable
+    (ContDiffBump.tendsto_rOut_shrinking one_pos)
+    (.of_forall fun n ↦ (ContDiffBump.rOut_shrinking_eq_two_mul_rIn one_pos n).le) hf] with x hx hxO
+  rw [indicator_of_mem hxO] at hx
+  refine le_of_tendsto' hx.norm fun n ↦ ?_
+  simpa only [smoothField_def] using h (ContDiffBump.shrinking one_pos n) x hxO
+
 /-- The smooth convolution representative of a field in `Lᵖ(Ω)` is smooth on the whole space. -/
 theorem contDiff_smoothField {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (phi : ContDiffBump (0 : E)) (f : Lp F p (mu.restrict Omega)) :
@@ -389,6 +412,28 @@ theorem dist_smoothField_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ 
   · exact (Set.indicator_of_mem hxO v).symm
   · rw [Set.indicator_of_mem (hx hy), Set.indicator_of_mem hxO]
     exact hv y hy
+
+omit [Fact (1 ≤ p)] in
+/-- **Convergence of mollifications at a point of continuity.** If `f ∈ Lᵖ(Ω)` agrees almost
+everywhere on `Ω` with `v`, and `v` is continuous at `x ∈ Ω`, then the mollifications
+`smoothField (phi i) f`, with bump radii tending to zero, evaluated at points `y i → x`, converge to
+`v x`. -/
+theorem tendsto_smoothField_of_continuousAt {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [CompleteSpace F] {f : Lp F p (mu.restrict Omega)} {v : E → F}
+    (hfv : f =ᵐ[mu.restrict Omega] v) {x : E} (hx : x ∈ Omega) (hv : ContinuousAt v x)
+    {I : Type*} {l : Filter I} {phi : I → ContDiffBump (0 : E)}
+    (hphi : Tendsto (fun i => (phi i).rOut) l (𝓝 0)) {y : I → E} (hy : Tendsto y l (𝓝 x)) :
+    Tendsto (fun i => smoothField (phi i) f (y i)) l (𝓝 (v x)) := by
+  -- On `Ω`, a neighbourhood of `x`, the zero extension of `v` is `v`.
+  have hO := Omega.isOpen.measurableSet
+  have hind := (ae_eq_restrict_iff_indicator_ae_eq hO).1 hfv
+  have hmeas := ((aestronglyMeasurable_indicator_iff hO).2 (Lp.aestronglyMeasurable f)).congr hind
+  have hlim : Tendsto ((Omega : Set E).indicator v) (𝓝 x) (𝓝 (v x)) :=
+    hv.tendsto.congr' (eventually_of_mem (Omega.isOpen.mem_nhds hx) fun z hz =>
+      (Set.indicator_of_mem hz v).symm)
+  simp only [smoothField_def, convolution_congr _ (EventuallyEq.refl _ _) hind]
+  exact ContDiffBump.convolution_tendsto_right hphi (.of_forall fun _ => hmeas)
+    (hlim.comp tendsto_snd) hy
 
 omit [Fact (1 ≤ p)] in
 /-- **Uniform convergence of mollifications.** If `Ω` is bounded and `f ∈ Lᵖ(Ω)` agrees almost

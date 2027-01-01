@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Uniqueness
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Congruence
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.OrderedProduct
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Subsystem
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
@@ -32,10 +33,9 @@ ordered root coordinates are unique over `A ⧸ I`
 
 Consequently `Ω(A) ∩ G(A, I) ⊆ E(A, I) T(A, I)`, and `Ω(A) ∩ G(A, I) ⊆ E(A, I)` when the weights of
 `D` span the full weight lattice, as for the simply connected datum, since then
-`T(A, I) ⊆ E(A, I)`. So `G(A, I) = E(A, I)` for such `D` as soon as `G(A, I) ⊆ Ω(A)`. This is the
-form in which Jacobson-radical descent compares the principal congruence subgroup with the
-relative elementary subgroup. Its remaining input, not proved in this file, is that every point
-congruent to the identity modulo an ideal inside the Jacobson radical lies in the big cell.
+`T(A, I) ⊆ E(A, I)`. So `G(A, I) = E(A, I)` for such `D` as soon as `G(A, I) ⊆ Ω(A)`. This holds
+for every ideal `I` inside the Jacobson radical, because the big cell is defined by units
+(`ChevalleyDatum.congruenceSubgroup_subset_range_bigCellMul`).
 
 ## Main results
 
@@ -50,6 +50,8 @@ congruent to the identity modulo an ideal inside the Jacobson radical lies in th
   `Ω(A) ∩ G(A, I) ⊆ E(A, I) T(A, I)`.
 * `ChevalleyDatum.congruenceSubgroup_eq_relativeElementarySubgroup_of_subset_range_bigCellMul`:
   for a full weight lattice, `G(A, I) = E(A, I)` whenever `G(A, I) ⊆ Ω(A)`.
+* `ChevalleyDatum.congruenceSubgroup_eq_relativeElementarySubgroup_of_le_jacobson`: for a full
+  weight lattice, `G(A, I) = E(A, I)` whenever `I` lies in the Jacobson radical.
 
 ## References
 
@@ -238,8 +240,8 @@ theorem range_bigCellMul_inter_congruenceSubgroup_subset_relativeElementarySubgr
 /-- **`G(A, I) = E(A, I)` once `G(A, I)` lies in the big cell.** If the weights of `D` span the
 full weight lattice and every point congruent to the identity modulo `I` lies in the big cell,
 then the principal congruence subgroup `G(A, I)` equals the relative elementary subgroup
-`E(A, I)`. By Abe and Suzuki, the containment in the big cell holds whenever `I` lies in the
-Jacobson radical of `A`. -/
+`E(A, I)`. The containment in the big cell holds whenever `I` lies in the Jacobson radical of `A`
+(`ChevalleyDatum.congruenceSubgroup_subset_range_bigCellMul`). -/
 theorem congruenceSubgroup_eq_relativeElementarySubgroup_of_subset_range_bigCellMul
     (hD : D.weightLattice = ⊤) {I : Ideal A}
     (hI : (D.congruenceSubgroup I : Set (D.points A)) ⊆ Set.range (D.bigCellMul A)) :
@@ -248,5 +250,24 @@ theorem congruenceSubgroup_eq_relativeElementarySubgroup_of_subset_range_bigCell
     (fun _ hg => D.range_bigCellMul_inter_congruenceSubgroup_subset_relativeElementarySubgroup hD I
       ⟨hI hg, hg⟩)
     (D.relativeElementarySubgroup_le_congruenceSubgroup I)
+
+/-- **`G(A, I) ⊆ Ω(A)` for `I` in the Jacobson radical.** A point congruent to the identity modulo
+an ideal inside the Jacobson radical lies in the big cell, because reduction modulo such an ideal
+detects units. -/
+theorem congruenceSubgroup_subset_range_bigCellMul {I : Ideal A} (hI : I ≤ Ring.jacobson A) :
+    (D.congruenceSubgroup I : Set (D.points A)) ⊆ Set.range (D.bigCellMul A) := by
+  intro g hg
+  have := isLocalHom_of_le_jacobson hI
+  rw [SetLike.mem_coe, congruenceSubgroup_def, MonoidHom.mem_ker] at hg
+  rw [← D.map_mem_range_bigCellMul_iff_of_isLocalHom (Ideal.Quotient.mk I), hg]
+  exact ⟨1, D.bigCellMul_one _⟩
+
+/-- **`G(A, I) = E(A, I)` for `I` in the Jacobson radical**, if the weights of `D` span the full
+weight lattice, as for the simply connected datum. -/
+theorem congruenceSubgroup_eq_relativeElementarySubgroup_of_le_jacobson
+    (hD : D.weightLattice = ⊤) {I : Ideal A} (hI : I ≤ Ring.jacobson A) :
+    D.congruenceSubgroup I = D.relativeElementarySubgroup I :=
+  D.congruenceSubgroup_eq_relativeElementarySubgroup_of_subset_range_bigCellMul hD
+    (D.congruenceSubgroup_subset_range_bigCellMul hI)
 
 end TauCeti.DynkinType.ChevalleyDatum

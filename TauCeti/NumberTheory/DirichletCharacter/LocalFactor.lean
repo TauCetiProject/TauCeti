@@ -42,6 +42,8 @@ reduces questions about conductors of (quadratic) characters to prime-power leve
   coefficient ring.
 * `DirichletCharacter.prod_changeLevel_localFactor`: for `N ≠ 0`, `χ` is the product over the
   primes `p ∣ N` of the lifts of its local factors.
+* `DirichletCharacter.apply_eq_prod_localFactor`: for `N ≠ 0`, `χ(x)` is the product over the
+  primes `p ∣ N` of the values of its local factors at the reductions of `x` modulo `p ^ v_p(N)`.
 * `DirichletCharacter.localFactor_prod_changeLevel`: the local factors of such a product are its
   factors.
 * `DirichletCharacter.prod_changeLevel_eq_iff_eq_localFactor`: for `N ≠ 0`, the local factors are
@@ -134,13 +136,34 @@ product over the primes `p ∣ N` of its local factors lifted back to level `N`.
 theorem prod_changeLevel_localFactor [NeZero N] (χ : DirichletCharacter R N) :
     ∏ p ∈ N.primeFactors, changeLevel (Nat.ordProj_dvd N p) (localFactor p χ) = χ := by
   refine MulChar.ext fun u ↦ ?_
-  -- evaluate the product of characters at a unit through `MulChar.mulEquivToUnitHom`
-  have h (ψ : DirichletCharacter R N) (v : (ZMod N)ˣ) :
-      ψ v = (MulChar.mulEquivToUnitHom ψ v : R) := by simp
   conv_rhs => rw [← prod_unitsEquivProd_symm_primePow (NeZero.ne N) u, Units.coe_prod, map_prod]
-  rw [h, map_prod, prod_apply, Units.coe_prod]
+  rw [MulChar.prod_apply_coe]
   refine Finset.prod_congr rfl fun p _ ↦ ?_
-  rw [← h, changeLevel_apply_unitsMap, localFactor_apply_unit]
+  rw [changeLevel_apply_unitsMap, localFactor_apply_unit]
+
+/-- **A Dirichlet character is the product of its local factors, pointwise**: for `N ≠ 0`, the
+value of `χ` at `x` is the product over the primes `p ∣ N` of the values of the local factors at
+the reductions of `x` modulo `p ^ v_p(N)`. At a non-unit `x` both sides vanish, since some
+reduction of `x` is a non-unit. -/
+theorem apply_eq_prod_localFactor [NeZero N] (χ : DirichletCharacter R N) (x : ZMod N) :
+    χ x = ∏ p ∈ N.primeFactors,
+      localFactor p χ (ZMod.castHom (Nat.ordProj_dvd N p) (ZMod (ordProj[p] N)) x) := by
+  by_cases hx : IsUnit x
+  · obtain ⟨u, rfl⟩ := hx
+    conv_lhs => rw [← prod_changeLevel_localFactor χ, MulChar.prod_apply_coe]
+    refine Finset.prod_congr rfl fun p _ ↦ ?_
+    rw [changeLevel_apply_unitsMap, ZMod.unitsMap_val, ZMod.castHom_apply]
+  · -- `x` is a unit exactly when all of its reductions are, by the Chinese remainder theorem
+    have hu : IsUnit x ↔ ∀ p ∈ N.primeFactors,
+        IsUnit (ZMod.castHom (Nat.ordProj_dvd N p) (ZMod (ordProj[p] N)) x) := by
+      rw [← isUnit_map_iff (ZMod.equivPi N (NeZero.ne N)), Pi.isUnit_iff, Subtype.forall]
+      simp only [ZMod.equivPi_apply]
+    obtain ⟨p, hp, hpx⟩ : ∃ p ∈ N.primeFactors,
+        ¬IsUnit (ZMod.castHom (Nat.ordProj_dvd N p) (ZMod (ordProj[p] N)) x) := by
+      simpa only [hu, not_forall, exists_prop] using hx
+    rw [MulChar.map_nonunit _ hx]
+    refine (Finset.prod_eq_zero hp ?_).symm
+    exact MulChar.map_nonunit _ hpx
 
 /-- **The local factors of a product of lifts**: if `ψ p` is a character of level `p ^ v_p(N)` for
 each `p`, then the local factor at `q` of the product over the primes `p ∣ N` of their lifts to

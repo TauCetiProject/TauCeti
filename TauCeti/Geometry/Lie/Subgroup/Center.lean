@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Representation.Basic
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Commutative
 public import TauCeti.Topology.Algebra.Group.Connected
+import Mathlib.GroupTheory.Commutator.Basic
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 import TauCeti.Geometry.Lie.Exponential.Generation
@@ -38,6 +39,10 @@ space. For compact connected `G`, finiteness of the centre is equivalent to `�
 Connectedness is needed for the converses: the orthogonal group `O(2)` has centre `{±1}`, while
 its Lie algebra `𝔰𝔬(2)` is abelian.
 
+A normal subgroup of a connected Lie group that is finite modulo the centre is central
+(`TauCeti.Lie.le_center_of_finite_quotient_center_subgroupOf`). This generalizes the fact that a
+finite normal subgroup of a connected Lie group is central.
+
 For a possibly disconnected Lie group the centre is replaced by the centralizer `C_G(G⁰)` of the
 identity component `G⁰`. This centralizer is the **kernel of the adjoint representation**,
 `ker (Ad : G → Aut 𝔤) = C_G(G⁰)`, and its Lie algebra is `𝔷(𝔤)`; both statements reduce to the
@@ -53,6 +58,8 @@ nontrivial monodromy.
 
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_center_le`: `Lie(Z(G)) ≤ 𝔷(𝔤)`.
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_center`: `Lie(Z(G)) = 𝔷(𝔤)` for connected `G`.
+* `TauCeti.Lie.finrank_center_conjAct`: the centre of the Lie algebra of the conjugation copy
+  `ConjAct G` has the dimension of `𝔷(𝔤)`.
 * `TauCeti.Lie.Ad_apply_eq_self_of_mem_center` and
   `TauCeti.Lie.mem_center_iff_forall_Ad_apply_eq_self`: the adjoint action of a central element
   is trivial, and for connected `G` the centre is the kernel of the adjoint representation.
@@ -64,6 +71,8 @@ nontrivial monodromy.
 * `TauCeti.Lie.finite_center_of_center_eq_bot` and `TauCeti.Lie.finite_center_iff`: a compact Lie
   group with `𝔷(𝔤) = 0` has finite centre, and for compact connected `G` this characterizes
   `𝔷(𝔤) = 0`.
+* `TauCeti.Lie.le_center_of_finite_quotient_center_subgroupOf`: a normal subgroup of a connected Lie
+  group that is finite modulo the centre is central.
 * `TauCeti.Lie.eq_zero_of_forall_adjointContinuousLinearMap_apply_eq_self`: when the centre is
   discrete, the adjoint action fixes no nonzero vector.
 * `TauCeti.Lie.adjointContinuousLinearMap_eq_neg_id_of_index_eq_two`: when moreover the kernel
@@ -110,7 +119,7 @@ noncomputable section
 namespace TauCeti.Lie
 
 open LieAlgebra
-open scoped ContDiff Manifold
+open scoped commutatorElement ContDiff Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -361,6 +370,55 @@ theorem finite_center_iff [CompactSpace G] [PreconnectedSpace G] :
     Finite (Subgroup.center G) ↔ center ℝ (LeftInvariantDerivation I G) = ⊥ := by
   exact ⟨fun _ => discreteTopology_center_iff.mp inferInstance, finite_center_of_center_eq_bot⟩
 
+omit [T2Space G] in
+variable (I) in
+include I in
+/-- **A normal subgroup of a connected Lie group that is finite modulo the centre is central.** Here
+`K` is any normal subgroup of `G`, not assumed closed, such that the quotient `K / (Z(G) ∩ K)` is
+finite. In particular a finite normal subgroup of a connected Lie group is central. -/
+theorem le_center_of_finite_quotient_center_subgroupOf [PreconnectedSpace G] {K : Subgroup G}
+    [K.Normal] [Finite (K ⧸ (Subgroup.center G).subgroupOf K)] : K ≤ Subgroup.center G := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  set Z := (Subgroup.center G).subgroupOf K
+  have _ : Z.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have hZ : IsClopen (Z : Set K) := by
+    have hcl : IsClosed (Z : Set K) := Subgroup.isClosed_center.preimage continuous_subtypeVal
+    exact ⟨hcl, Subgroup.isOpen_of_isClosed_of_finiteIndex _ hcl⟩
+  intro c hc
+  -- The commutators `⁅g, c⁆` are in `K` and depend continuously on `g`, so they stay in the clopen
+  -- subgroup `Z(G) ∩ K` of `K`, since `G` is connected.
+  have hcomm (g : G) : ⁅g, c⁆ ∈ Subgroup.center G := by
+    let φ : G → K := fun g ↦ ⟨⁅g, c⁆, K.mul_mem (‹K.Normal›.conj_mem c hc g) (K.inv_mem hc)⟩
+    have hφ : Continuous φ := by
+      refine Continuous.subtype_mk ?_ _
+      simp only [commutatorElement_def]
+      fun_prop
+    have huniv := (hZ.preimage hφ).eq_univ ⟨1, by simp [φ, Z, Subgroup.mem_subgroupOf]⟩
+    have hg : φ g ∈ Z := Set.eq_univ_iff_forall.1 huniv g
+    exact Subgroup.mem_subgroupOf.1 hg
+  have hn : c ^ Z.index ∈ Subgroup.center G :=
+    Subgroup.mem_subgroupOf.1 (Z.pow_index_mem (⟨c, hc⟩ : K))
+  -- With `n` the index of `Z(G) ∩ K` in `K`, the power `c ^ n` is central, so `c` commutes with
+  -- every exponential: `⁅exp X, c⁆ = ⁅exp (X / n), c⁆ ^ n = ⁅exp (X / n), c ^ n⁆ = 1`.
+  have hle : Subgroup.closure (Set.range (lieExp (I := I) (G := G))) ≤
+      Subgroup.centralizer {c} := by
+    refine (Subgroup.closure_le _).2 (Set.range_subset_iff.2 fun X ↦ ?_)
+    have hX : lieExp X = lieExp ((Z.index : ℝ)⁻¹ • X) ^ Z.index := by
+      rw [← lieExp_nsmul, ← Nat.cast_smul_eq_nsmul ℝ,
+        smul_inv_smul₀ (Nat.cast_ne_zero.2 Subgroup.FiniteIndex.index_ne_zero)]
+    have hY := hcomm (lieExp ((Z.index : ℝ)⁻¹ • X))
+    rw [SetLike.mem_coe, Subgroup.mem_centralizer_singleton_iff, hX,
+      ← commutatorElement_eq_one_iff_commute,
+      ← Commute.commutatorElement_pow_left (Subgroup.mem_center_iff.1 hY _),
+      Commute.commutatorElement_pow_right (Subgroup.mem_center_iff.1 hY _),
+      commutatorElement_eq_one_iff_commute]
+    exact Subgroup.mem_center_iff.1 hn _
+  -- The exponentials generate `G`.
+  rw [closure_range_lieExp_eq_top] at hle
+  exact Subgroup.mem_center_iff.2 fun g ↦
+    Subgroup.mem_centralizer_singleton_iff.1 (hle (Subgroup.mem_top g))
+
 /-! ### The adjoint action on the centre of the Lie algebra -/
 
 omit [T2Space G] in
@@ -528,5 +586,16 @@ theorem invariants_adjointRepresentation_le_center :
       rw [e.apply_symm_apply, tangentAd_apply, hY]
       exact (e.apply_symm_apply Y).symm
   simpa only [LieEquiv.map_lie, LieEquiv.apply_symm_apply, map_zero] using congrArg e h
+
+omit [T2Space G] in
+/-- **The centre of the Lie algebra of `ConjAct G` has the dimension of `𝔷(𝔤)`.** The conjugation
+copy `ConjAct G` has the group law and the charts of `G`, so the two Lie algebras agree. -/
+theorem finrank_center_conjAct :
+    Module.finrank ℝ (center ℝ (LeftInvariantDerivation I (ConjAct G)) :
+      LieSubalgebra ℝ (LeftInvariantDerivation I (ConjAct G))).toSubmodule =
+      Module.finrank ℝ (LieSubmodule.toSubmodule (center ℝ (GroupLieAlgebra I G))) :=
+  (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := ConjAct G)
+    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : ConjAct G))
+    ).centerCongr.toLinearEquiv.finrank_eq
 
 end TauCeti.Lie

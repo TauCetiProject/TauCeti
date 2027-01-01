@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Cylinder
 public import TauCeti.Analysis.Sobolev.JetOperator
 import TauCeti.Analysis.Sobolev.Cylinder.Morrey
+import TauCeti.Analysis.Sobolev.Strip.SlowWeight
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.Complex.Wirtinger.Regularity
@@ -93,7 +94,9 @@ namespace TauCeti.CylinderSobolev
 
 open StripSobolev (jet stripMeasure jet_apply jet_smul_fst jetLp coeFn_jetLp norm_jetLp
   eLpNorm_le_eLpNorm_jet
-  eLpNorm_fderiv_le_two_mul_eLpNorm_jet continuous_jet lintegral_comp_fst_stripMeasure)
+  eLpNorm_fderiv_le_two_mul_eLpNorm_jet continuous_jet lintegral_comp_fst_stripMeasure
+  slowWeight slowWeight_def slowWeight_pos contDiff_slowWeight continuous_slowWeight
+  hasDerivAt_slowWeight abs_deriv_slowWeight_le integrable_slowWeight_sq)
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
@@ -253,57 +256,10 @@ private theorem exists_enorm_rpow_le_setLIntegral_jet {p : ℝ≥0} (hp : 2 < p)
 
 /-! ### A weighted `W^{1,2}` estimate -/
 
-/-- The weight `(1 + (δ u)²)⁻¹`, whose logarithmic derivative is at most `δ` and whose square is
-integrable. -/
-private noncomputable def weight (δ u : ℝ) : ℝ := (1 + (δ * u) ^ 2)⁻¹
-
-private theorem weight_pos (δ u : ℝ) : 0 < weight δ u := by
-  unfold weight; positivity
-
-private theorem weight_le_one (δ u : ℝ) : weight δ u ≤ 1 :=
-  inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _))
-
-private theorem contDiff_weight (δ : ℝ) : ContDiff ℝ ⊤ (weight δ) := by
-  unfold weight
-  exact (contDiff_const.add ((contDiff_const.mul contDiff_id).pow 2)).inv fun u ↦ by positivity
-
-private theorem continuous_weight (δ : ℝ) : Continuous (weight δ) :=
-  (contDiff_weight δ).continuous
-
 /-- The weight about the centre `c`, `z ↦ w(z.1 - c)`, is continuous. -/
 private theorem continuous_weight_fst_sub (δ c : ℝ) :
-    Continuous fun z : ℝ × ℝ ↦ weight δ (z.1 - c) :=
-  (continuous_weight δ).comp (continuous_fst.sub continuous_const)
-
-private theorem hasDerivAt_weight (δ u : ℝ) :
-    HasDerivAt (weight δ) (-(2 * δ * (δ * u)) * weight δ u ^ 2) u := by
-  have h : HasDerivAt (fun y ↦ 1 + (δ * y) ^ 2) (2 * δ * (δ * u)) u := by
-    convert (((hasDerivAt_id' u).const_mul δ).pow 2).const_add 1 using 1
-    simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, mul_one]
-    ring
-  exact (h.inv (by positivity)).congr_deriv (by simp [weight, div_eq_mul_inv, inv_pow])
-
-/-- The derivative of the weight is at most `|δ|` times the weight. -/
-private theorem abs_deriv_weight_le (δ u : ℝ) :
-    |-(2 * δ * (δ * u)) * weight δ u ^ 2| ≤ |δ| * weight δ u := by
-  have hw := weight_pos δ u
-  have hx : |δ * u| / (1 + (δ * u) ^ 2) ≤ 1 / 2 := by
-    rw [div_le_iff₀ (by positivity)]
-    nlinarith [sq_abs (δ * u), sq_nonneg (|δ * u| - 1)]
-  have h₁ : |2 * δ * (δ * u)| * weight δ u ≤ |δ| := by
-    rw [abs_mul, abs_mul, abs_two, mul_assoc, weight, ← div_eq_mul_inv]
-    calc 2 * |δ| * (|δ * u| / (1 + (δ * u) ^ 2)) ≤ 2 * |δ| * (1 / 2) := by gcongr
-      _ = |δ| := by ring
-  rw [abs_mul, abs_neg, abs_of_pos (pow_pos hw 2), sq, ← mul_assoc]
-  exact mul_le_mul_of_nonneg_right h₁ hw.le
-
-private theorem integrable_weight_sq {δ : ℝ} (hδ : δ ≠ 0) :
-    Integrable fun u ↦ weight δ u ^ 2 := by
-  refine (integrable_inv_one_add_sq.comp_mul_left' hδ).mono'
-    ((continuous_weight δ).pow 2).aestronglyMeasurable (Filter.Eventually.of_forall
-      fun u ↦ ?_)
-  rw [Real.norm_of_nonneg (sq_nonneg _), sq]
-  exact mul_le_of_le_one_left (weight_pos δ u).le (weight_le_one δ u)
+    Continuous fun z : ℝ × ℝ ↦ slowWeight δ (z.1 - c) :=
+  (continuous_slowWeight δ).comp (continuous_fst.sub continuous_const)
 
 /-- The slope `δ = (2 C₀ + 1)⁻¹` of the weight satisfies `δ ≤ 1` and `C₀ δ ≤ 1 / 2`. -/
 private theorem coe_inv_two_mul_add_one_le (C₀ : ℝ≥0) :
@@ -321,20 +277,20 @@ omit [FiniteDimensional ℂ F] in
 `(0, w'(s - c) ξ, 0)`, whose norm is at most `δ ‖jet η‖`. -/
 private theorem jet_weight_smul {δ : ℝ≥0} (c : ℝ) {ξ : ℝ × ℝ → F} (hξ : ContDiff ℝ 1 ξ)
     (z : ℝ × ℝ) :
-    jet (fun z ↦ weight δ (z.1 - c) • ξ z) z = weight δ (z.1 - c) • jet ξ z +
-        (0, (-(2 * δ * (δ * (z.1 - c))) * weight δ (z.1 - c) ^ 2) • ξ z, 0) ∧
-      ‖(-(2 * δ * (δ * (z.1 - c))) * weight δ (z.1 - c) ^ 2) • ξ z‖ ≤
-        δ * ‖jet (fun z ↦ weight δ (z.1 - c) • ξ z) z‖ := by
-  refine ⟨jet_smul_fst ((hasDerivAt_weight δ (z.1 - c)).comp_sub_const z.1 c)
-    ((hξ.differentiable one_ne_zero) z), ?_⟩
-  have hd := abs_deriv_weight_le δ (z.1 - c)
+    jet (fun z ↦ slowWeight δ (z.1 - c) • ξ z) z = slowWeight δ (z.1 - c) • jet ξ z +
+        (0, deriv (slowWeight δ) (z.1 - c) • ξ z, 0) ∧
+      ‖deriv (slowWeight δ) (z.1 - c) • ξ z‖ ≤
+        δ * ‖jet (fun z ↦ slowWeight δ (z.1 - c) • ξ z) z‖ := by
+  have hw := (hasDerivAt_slowWeight δ (z.1 - c)).differentiableAt.hasDerivAt
+  refine ⟨jet_smul_fst (hw.comp_sub_const z.1 c) ((hξ.differentiable one_ne_zero) z), ?_⟩
+  have hd := abs_deriv_slowWeight_le δ (z.1 - c)
   rw [abs_of_nonneg δ.coe_nonneg] at hd
-  calc ‖(-(2 * δ * (δ * (z.1 - c))) * weight δ (z.1 - c) ^ 2) • ξ z‖
-      ≤ δ * weight δ (z.1 - c) * ‖ξ z‖ := by rw [norm_smul, Real.norm_eq_abs]; gcongr
-    _ = δ * ‖weight δ (z.1 - c) • ξ z‖ := by
-        rw [mul_assoc, norm_smul, Real.norm_of_nonneg (weight_pos δ (z.1 - c)).le]
-    _ ≤ δ * ‖jet (fun z ↦ weight δ (z.1 - c) • ξ z) z‖ := by
-        gcongr; exact StripSobolev.norm_le_norm_jet (fun z ↦ weight δ (z.1 - c) • ξ z) z
+  calc ‖deriv (slowWeight δ) (z.1 - c) • ξ z‖
+      ≤ δ * slowWeight δ (z.1 - c) * ‖ξ z‖ := by rw [norm_smul, Real.norm_eq_abs]; gcongr
+    _ = δ * ‖slowWeight δ (z.1 - c) • ξ z‖ := by
+        rw [mul_assoc, norm_smul, Real.norm_of_nonneg (slowWeight_pos δ (z.1 - c)).le]
+    _ ≤ δ * ‖jet (fun z ↦ slowWeight δ (z.1 - c) • ξ z) z‖ := by
+        gcongr; exact StripSobolev.norm_le_norm_jet (fun z ↦ slowWeight δ (z.1 - c) • ξ z) z
 
 /-- The `W^{1,2}` estimate applied to the weighted section `η = w(s - c) ξ`, with the commutator
 of `D` and the weight absorbed: `‖jet η‖₂ ≤ 2 C₀ ‖w(s - c) D ξ‖₂` for `δ = (2 C₀ + 1)⁻¹`. -/
@@ -343,20 +299,20 @@ private theorem eLpNorm_jet_weight_smul_le {M : ℝ × ℝ → F × F × F →L[
     (h2 : ∀ ξ ∈ testSection F, eLpNorm (jet ξ) 2 stripMeasure ≤
       C₀ * eLpNorm (fun z ↦ M z (jet ξ z)) 2 stripMeasure)
     {ξ : ℝ × ℝ → F} (hξ : ξ ∈ testSection F) (c : ℝ) :
-    eLpNorm (jet fun z ↦ weight ((2 * C₀ + 1)⁻¹ : ℝ≥0) (z.1 - c) • ξ z) 2 stripMeasure ≤
-      2 * (C₀ * eLpNorm (fun z ↦ weight ((2 * C₀ + 1)⁻¹ : ℝ≥0) (z.1 - c) • M z (jet ξ z)) 2
+    eLpNorm (jet fun z ↦ slowWeight ((2 * C₀ + 1)⁻¹ : ℝ≥0) (z.1 - c) • ξ z) 2 stripMeasure ≤
+      2 * (C₀ * eLpNorm (fun z ↦ slowWeight ((2 * C₀ + 1)⁻¹ : ℝ≥0) (z.1 - c) • M z (jet ξ z)) 2
         stripMeasure) := by
   set δ : ℝ≥0 := (2 * C₀ + 1)⁻¹
   have hξ1 : ContDiff ℝ 1 ξ := (mem_testSection_iff.1 hξ).1.of_le (by norm_num)
-  set η : ℝ × ℝ → F := fun z ↦ weight δ (z.1 - c) • ξ z
+  set η : ℝ × ℝ → F := fun z ↦ slowWeight δ (z.1 - c) • ξ z
   have hη : η ∈ testSection F := smul_fst_mem_testSection hξ
-    (((contDiff_weight δ).comp (contDiff_id.sub contDiff_const)).of_le le_top)
-  set d : ℝ × ℝ → F := fun z ↦ (-(2 * δ * (δ * (z.1 - c))) * weight δ (z.1 - c) ^ 2) • ξ z
+    ((contDiff_slowWeight δ).comp (contDiff_id.sub contDiff_const))
+  set d : ℝ × ℝ → F := fun z ↦ deriv (slowWeight δ) (z.1 - c) • ξ z
   have hdc : Continuous d := by
-    have := continuous_weight δ
+    have := (contDiff_slowWeight δ (n := 1)).continuous_deriv le_rfl
     have := hξ1.continuous
     fun_prop
-  have hDη : (fun z ↦ M z (jet η z)) = fun z ↦ weight δ (z.1 - c) • M z (jet ξ z) + d z := by
+  have hDη : (fun z ↦ M z (jet η z)) = fun z ↦ slowWeight δ (z.1 - c) • M z (jet ξ z) + d z := by
     funext z
     rw [(jet_weight_smul c hξ1 z).1, map_add, map_smul, hM0]
   have hd : eLpNorm d 2 stripMeasure ≤ δ * eLpNorm (jet η) 2 stripMeasure := by
@@ -368,15 +324,15 @@ private theorem eLpNorm_jet_weight_smul_le {M : ℝ × ℝ → F × F × F →L[
   rw [ENNReal.div_eq_inv_mul]
   calc eLpNorm (jet η) 2 stripMeasure ≤ C₀ * eLpNorm (fun z ↦ M z (jet η z)) 2 stripMeasure :=
         h2 η hη
-    _ ≤ C₀ * (eLpNorm (fun z ↦ weight δ (z.1 - c) • M z (jet ξ z)) 2 stripMeasure +
+    _ ≤ C₀ * (eLpNorm (fun z ↦ slowWeight δ (z.1 - c) • M z (jet ξ z)) 2 stripMeasure +
           δ * eLpNorm (jet η) 2 stripMeasure) := by
         rw [hDη]
         gcongr
-        exact (eLpNorm_add_le (f := fun z ↦ weight δ (z.1 - c) • M z (jet ξ z)) (g := d)
+        exact (eLpNorm_add_le (f := fun z ↦ slowWeight δ (z.1 - c) • M z (jet ξ z)) (g := d)
           (by norm_num)).trans (add_le_add le_rfl hd)
-    _ = C₀ * eLpNorm (fun z ↦ weight δ (z.1 - c) • M z (jet ξ z)) 2 stripMeasure +
+    _ = C₀ * eLpNorm (fun z ↦ slowWeight δ (z.1 - c) • M z (jet ξ z)) 2 stripMeasure +
           C₀ * δ * eLpNorm (jet η) 2 stripMeasure := by ring
-    _ ≤ C₀ * eLpNorm (fun z ↦ weight δ (z.1 - c) • M z (jet ξ z)) 2 stripMeasure +
+    _ ≤ C₀ * eLpNorm (fun z ↦ slowWeight δ (z.1 - c) • M z (jet ξ z)) 2 stripMeasure +
           2⁻¹ * eLpNorm (jet η) 2 stripMeasure := by
         gcongr; exact (coe_inv_two_mul_add_one_le C₀).2
 
@@ -391,29 +347,30 @@ private theorem eLpNorm_weight_smul_jet_le {M : ℝ × ℝ → F × F × F →L[
     (h2 : ∀ ξ ∈ testSection F, eLpNorm (jet ξ) 2 stripMeasure ≤
       C₀ * eLpNorm (fun z ↦ M z (jet ξ z)) 2 stripMeasure)
     {ξ : ℝ × ℝ → F} (hξ : ξ ∈ testSection F) (c : ℝ) :
-    eLpNorm (fun z ↦ weight ((2 * C₀ + 1)⁻¹ : ℝ≥0) (z.1 - c) • jet ξ z) 2 stripMeasure ≤
-      4 * C₀ * eLpNorm (fun z ↦ weight ((2 * C₀ + 1)⁻¹ : ℝ≥0) (z.1 - c) • M z (jet ξ z)) 2
+    eLpNorm (fun z ↦ slowWeight ((2 * C₀ + 1)⁻¹ : ℝ≥0) (z.1 - c) • jet ξ z) 2 stripMeasure ≤
+      4 * C₀ * eLpNorm (fun z ↦ slowWeight ((2 * C₀ + 1)⁻¹ : ℝ≥0) (z.1 - c) • M z (jet ξ z)) 2
         stripMeasure := by
   set δ : ℝ≥0 := (2 * C₀ + 1)⁻¹
   have hξ1 : ContDiff ℝ 1 ξ := (mem_testSection_iff.1 hξ).1.of_le (by norm_num)
   have hwc := continuous_weight_fst_sub δ c
   -- The weighted jet of `ξ` is the jet of `w ξ` up to the commutator term.
-  have hpt (z : ℝ × ℝ) : ‖weight δ (z.1 - c) • jet ξ z‖ ≤
-      2 * ‖jet (fun z ↦ weight δ (z.1 - c) • ξ z) z‖ := by
+  have hpt (z : ℝ × ℝ) : ‖slowWeight δ (z.1 - c) • jet ξ z‖ ≤
+      2 * ‖jet (fun z ↦ slowWeight δ (z.1 - c) • ξ z) z‖ := by
     obtain ⟨hj, hd⟩ := jet_weight_smul c hξ1 z
     rw [eq_sub_of_add_eq hj.symm]
     refine (norm_sub_le _ _).trans ?_
-    have h0 : ‖((0 : F), (-(2 * δ * (δ * (z.1 - c))) * weight δ (z.1 - c) ^ 2) • ξ z, (0 : F))‖ =
-        ‖(-(2 * δ * (δ * (z.1 - c))) * weight δ (z.1 - c) ^ 2) • ξ z‖ := by
+    have h0 : ‖((0 : F), deriv (slowWeight δ) (z.1 - c) • ξ z, (0 : F))‖ =
+        ‖deriv (slowWeight δ) (z.1 - c) • ξ z‖ := by
       simp [Prod.norm_def]
     rw [h0]
     nlinarith [(coe_inv_two_mul_add_one_le C₀).1, norm_nonneg (jet (fun z ↦
-      weight δ (z.1 - c) • ξ z) z)]
-  calc eLpNorm (fun z ↦ weight δ (z.1 - c) • jet ξ z) 2 stripMeasure
-      ≤ ENNReal.ofReal 2 * eLpNorm (jet fun z ↦ weight δ (z.1 - c) • ξ z) 2 stripMeasure :=
+      slowWeight δ (z.1 - c) • ξ z) z)]
+  calc eLpNorm (fun z ↦ slowWeight δ (z.1 - c) • jet ξ z) 2 stripMeasure
+      ≤ ENNReal.ofReal 2 * eLpNorm (jet fun z ↦ slowWeight δ (z.1 - c) • ξ z) 2 stripMeasure :=
         eLpNorm_le_mul_eLpNorm_of_ae_le_mul (hwc.smul (continuous_jet hξ1)).aestronglyMeasurable
           (Filter.Eventually.of_forall hpt) 2
-    _ ≤ 2 * (2 * (C₀ * eLpNorm (fun z ↦ weight δ (z.1 - c) • M z (jet ξ z)) 2 stripMeasure)) := by
+    _ ≤ 2 * (2 * (C₀ *
+          eLpNorm (fun z ↦ slowWeight δ (z.1 - c) • M z (jet ξ z)) 2 stripMeasure)) := by
         rw [ENNReal.ofReal_ofNat]; gcongr; exact eLpNorm_jet_weight_smul_le hM0 h2 hξ c
     _ = _ := by ring
 
@@ -468,52 +425,52 @@ private theorem setLIntegral_window_rpow_le {p : ℝ≥0} (hp : 2 < p) {ξ : ℝ
 
 /-- On the window `(c - 2, c + 2)`, the weight `w(s - c)` is at least `(1 + (2 δ)²)⁻¹`. -/
 private theorem one_le_mul_weight {δ s c : ℝ} (hs : s ∈ Ioo (c - 2) (c + 2)) :
-    1 ≤ (1 + (2 * δ) ^ 2) * weight δ (s - c) := by
+    1 ≤ (1 + (2 * δ) ^ 2) * slowWeight δ (s - c) := by
   have h : (δ * (s - c)) ^ 2 ≤ (2 * δ) ^ 2 := by
     rw [mul_pow, mul_pow, mul_comm]
     exact mul_le_mul_of_nonneg_right (by nlinarith [hs.1, hs.2]) (sq_nonneg δ)
-  rw [weight, ← div_eq_mul_inv, one_le_div (by positivity)]
+  rw [slowWeight_def, ← div_eq_mul_inv, one_le_div (by positivity)]
   linarith
 
 /-- The `L²` norm of `ξ` on the window of radius `2` about `c` is controlled by the weighted
 `L²` norm of `jet ξ`, since the weight `w(s - c)` is at least `(1 + (2 δ)²)⁻¹` there. -/
 private theorem setLIntegral_window_sq_le {ξ f : ℝ × ℝ → F} (hξ : ContDiff ℝ 1 ξ) {δ : ℝ}
     {C : ℝ≥0∞} (c : ℝ)
-    (hw : eLpNorm (fun z ↦ weight δ (z.1 - c) • jet ξ z) 2 stripMeasure ≤
-      C * eLpNorm (fun z ↦ weight δ (z.1 - c) • f z) 2 stripMeasure) :
+    (hw : eLpNorm (fun z ↦ slowWeight δ (z.1 - c) • jet ξ z) 2 stripMeasure ≤
+      C * eLpNorm (fun z ↦ slowWeight δ (z.1 - c) • f z) 2 stripMeasure) :
     ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (2 : ℝ) ≤
       (ENNReal.ofReal (1 + (2 * δ) ^ 2) * C) ^ (2 : ℝ) *
-        eLpNorm (fun z ↦ weight δ (z.1 - c) • f z) 2 stripMeasure ^ (2 : ℝ) := by
+        eLpNorm (fun z ↦ slowWeight δ (z.1 - c) • f z) 2 stripMeasure ^ (2 : ℝ) := by
   set a : ℝ≥0∞ := ENNReal.ofReal (1 + (2 * δ) ^ 2) with ha
   have hwc := continuous_weight_fst_sub δ c
   have hpt : ∀ z ∈ Ioo (c - 2) (c + 2) ×ˢ Icc (0 : ℝ) 1,
-      ‖ξ z‖ₑ ^ (2 : ℝ) ≤ a ^ (2 : ℝ) * ‖weight δ (z.1 - c) • jet ξ z‖ₑ ^ (2 : ℝ) := by
+      ‖ξ z‖ₑ ^ (2 : ℝ) ≤ a ^ (2 : ℝ) * ‖slowWeight δ (z.1 - c) • jet ξ z‖ₑ ^ (2 : ℝ) := by
     intro z hz
     rw [← ENNReal.mul_rpow_of_nonneg _ _ zero_le_two]
     gcongr
-    have hle : ‖ξ z‖ ≤ (1 + (2 * δ) ^ 2) * ‖weight δ (z.1 - c) • jet ξ z‖ := by
-      rw [norm_smul, Real.norm_of_nonneg (weight_pos δ _).le, ← mul_assoc]
+    have hle : ‖ξ z‖ ≤ (1 + (2 * δ) ^ 2) * ‖slowWeight δ (z.1 - c) • jet ξ z‖ := by
+      rw [norm_smul, Real.norm_of_nonneg (slowWeight_pos δ _).le, ← mul_assoc]
       exact (StripSobolev.norm_le_norm_jet ξ z).trans
         (le_mul_of_one_le_left (norm_nonneg _) (one_le_mul_weight hz.1))
     rw [ha, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (by positivity)]
     exact ENNReal.ofReal_le_ofReal hle
-  have hsq : ∫⁻ z, ‖weight δ (z.1 - c) • jet ξ z‖ₑ ^ (2 : ℝ) ∂stripMeasure =
-      eLpNorm (fun z ↦ weight δ (z.1 - c) • jet ξ z) 2 stripMeasure ^ (2 : ℝ) := by
+  have hsq : ∫⁻ z, ‖slowWeight δ (z.1 - c) • jet ξ z‖ₑ ^ (2 : ℝ) ∂stripMeasure =
+      eLpNorm (fun z ↦ slowWeight δ (z.1 - c) • jet ξ z) 2 stripMeasure ^ (2 : ℝ) := by
     simpa only [NNReal.coe_ofNat, ENNReal.coe_ofNat] using
-      (eLpNorm_nnreal_pow_eq_lintegral (p := 2) (f := fun z ↦ weight δ (z.1 - c) • jet ξ z)
+      (eLpNorm_nnreal_pow_eq_lintegral (p := 2) (f := fun z ↦ slowWeight δ (z.1 - c) • jet ξ z)
         two_ne_zero (hwc.smul (continuous_jet hξ)).aestronglyMeasurable).symm
   calc ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (2 : ℝ)
       ≤ ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1,
-          a ^ (2 : ℝ) * ‖weight δ (z.1 - c) • jet ξ z‖ₑ ^ (2 : ℝ) :=
+          a ^ (2 : ℝ) * ‖slowWeight δ (z.1 - c) • jet ξ z‖ₑ ^ (2 : ℝ) :=
         setLIntegral_mono' (measurableSet_Ioo.prod measurableSet_Icc) hpt
-    _ ≤ ∫⁻ z, a ^ (2 : ℝ) * ‖weight δ (z.1 - c) • jet ξ z‖ₑ ^ (2 : ℝ) ∂stripMeasure :=
+    _ ≤ ∫⁻ z, a ^ (2 : ℝ) * ‖slowWeight δ (z.1 - c) • jet ξ z‖ₑ ^ (2 : ℝ) ∂stripMeasure :=
         lintegral_mono_set (prod_mono (subset_univ _) le_rfl)
     _ = a ^ (2 : ℝ) *
-          eLpNorm (fun z ↦ weight δ (z.1 - c) • jet ξ z) 2 stripMeasure ^ (2 : ℝ) := by
+          eLpNorm (fun z ↦ slowWeight δ (z.1 - c) • jet ξ z) 2 stripMeasure ^ (2 : ℝ) := by
         rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg zero_le_two
           ENNReal.ofReal_ne_top), hsq]
     _ ≤ a ^ (2 : ℝ) *
-          (C * eLpNorm (fun z ↦ weight δ (z.1 - c) • f z) 2 stripMeasure) ^ (2 : ℝ) := by gcongr
+          (C * eLpNorm (fun z ↦ slowWeight δ (z.1 - c) • f z) 2 stripMeasure) ^ (2 : ℝ) := by gcongr
     _ = _ := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ zero_le_two, ENNReal.mul_rpow_of_nonneg _ _
           zero_le_two, mul_assoc]
@@ -523,17 +480,17 @@ total mass `∫ w²`, the `L²` norm of `f` is at most `(∫ w²)^(1/2 - 1/p)` t
 `‖w(s - c) f‖₂ᵖ ≤ (∫ w²)^(p/2 - 1) ∫ w(s - c)² ‖f‖ᵖ`. -/
 private theorem eLpNorm_weight_smul_rpow_le {p : ℝ≥0} (hp : 2 < p) {f : ℝ × ℝ → F}
     (hf : Continuous f) (δ c : ℝ) :
-    eLpNorm (fun z ↦ weight δ (z.1 - c) • f z) 2 stripMeasure ^ (p : ℝ) ≤
-      (∫⁻ u, ENNReal.ofReal (weight δ u ^ 2)) ^ ((p : ℝ) / 2 - 1) *
-        ∫⁻ z, ENNReal.ofReal (weight δ (z.1 - c) ^ 2) * ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure := by
-  set ρ : ℝ × ℝ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (weight δ (z.1 - c) ^ 2)
+    eLpNorm (fun z ↦ slowWeight δ (z.1 - c) • f z) 2 stripMeasure ^ (p : ℝ) ≤
+      (∫⁻ u, ENNReal.ofReal (slowWeight δ u ^ 2)) ^ ((p : ℝ) / 2 - 1) *
+        ∫⁻ z, ENNReal.ofReal (slowWeight δ (z.1 - c) ^ 2) * ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure := by
+  set ρ : ℝ × ℝ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (slowWeight δ (z.1 - c) ^ 2)
   have hwc := continuous_weight_fst_sub δ c
   have hρ : Measurable ρ := (hwc.pow 2).measurable.ennreal_ofReal
   set ν := stripMeasure.withDensity ρ
   -- The weighted norm of `f` is the norm of `f` for the measure `ν`.
-  have hν2 : eLpNorm (fun z ↦ weight δ (z.1 - c) • f z) 2 stripMeasure = eLpNorm f 2 ν := by
+  have hν2 : eLpNorm (fun z ↦ slowWeight δ (z.1 - c) • f z) 2 stripMeasure = eLpNorm f 2 ν := by
     have h := eLpNorm_nnreal_pow_eq_lintegral (p := 2) (μ := stripMeasure)
-      (f := fun z ↦ weight δ (z.1 - c) • f z) two_ne_zero (hwc.smul hf).aestronglyMeasurable
+      (f := fun z ↦ slowWeight δ (z.1 - c) • f z) two_ne_zero (hwc.smul hf).aestronglyMeasurable
     have h' := eLpNorm_nnreal_pow_eq_lintegral (p := 2) (μ := ν) two_ne_zero
       hf.aestronglyMeasurable
     simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat] at h h'
@@ -541,16 +498,16 @@ private theorem eLpNorm_weight_smul_rpow_le {p : ℝ≥0} (hp : 2 < p) {f : ℝ 
     simp only
     rw [h, h', lintegral_withDensity_eq_lintegral_mul _ hρ (hf.eNorm.measurable.pow_const _)]
     refine lintegral_congr fun z ↦ ?_
-    have hw0 := (weight_pos δ (z.1 - c)).le
+    have hw0 := (slowWeight_pos δ (z.1 - c)).le
     simp only [Pi.mul_apply, ρ, ← ofReal_norm, norm_smul, Real.norm_of_nonneg hw0,
       ENNReal.ofReal_mul hw0, ENNReal.mul_rpow_of_nonneg _ _ zero_le_two,
       ENNReal.ofReal_rpow_of_nonneg hw0 zero_le_two, Real.rpow_two]
-  have hνuniv : ν univ = ∫⁻ u, ENNReal.ofReal (weight δ u ^ 2) := by
+  have hνuniv : ν univ = ∫⁻ u, ENNReal.ofReal (slowWeight δ u ^ 2) := by
     rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-      lintegral_comp_fst_stripMeasure (h := fun s ↦ ENNReal.ofReal (weight δ (s - c) ^ 2))
-        (((continuous_weight δ).comp (continuous_id.sub continuous_const)).pow 2
+      lintegral_comp_fst_stripMeasure (h := fun s ↦ ENNReal.ofReal (slowWeight δ (s - c) ^ 2))
+        (((continuous_slowWeight δ).comp (continuous_id.sub continuous_const)).pow 2
           |>.measurable.ennreal_ofReal),
-      lintegral_sub_right_eq_self (fun u ↦ ENNReal.ofReal (weight δ u ^ 2)) c]
+      lintegral_sub_right_eq_self (fun u ↦ ENNReal.ofReal (slowWeight δ u ^ 2)) c]
   have hνp : eLpNorm f p ν ^ (p : ℝ) = ∫⁻ z, ρ z * ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure := by
     rw [eLpNorm_nnreal_pow_eq_lintegral (zero_lt_two.trans hp).ne' hf.aestronglyMeasurable,
       lintegral_withDensity_eq_lintegral_mul _ hρ (hf.eNorm.measurable.pow_const _)]
@@ -572,20 +529,20 @@ the window of radius `2` about `c`, raised to the power `p / 2`, is at most a co
 `∫ w²`. -/
 private theorem rpow_setLIntegral_window_sq_le {p : ℝ≥0} (hp : 2 < p) {ξ f : ℝ × ℝ → F}
     (hξ : ContDiff ℝ 1 ξ) (hf : Continuous f) {δ : ℝ} {C : ℝ≥0∞} (c : ℝ)
-    (hw : eLpNorm (fun z ↦ weight δ (z.1 - c) • jet ξ z) 2 stripMeasure ≤
-      C * eLpNorm (fun z ↦ weight δ (z.1 - c) • f z) 2 stripMeasure) :
+    (hw : eLpNorm (fun z ↦ slowWeight δ (z.1 - c) • jet ξ z) 2 stripMeasure ≤
+      C * eLpNorm (fun z ↦ slowWeight δ (z.1 - c) • f z) 2 stripMeasure) :
     (∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (2 : ℝ)) ^ ((p : ℝ) / 2) ≤
       (ENNReal.ofReal (1 + (2 * δ) ^ 2) * C) ^ (p : ℝ) *
-        (∫⁻ u, ENNReal.ofReal (weight δ u ^ 2)) ^ ((p : ℝ) / 2 - 1) *
-          ∫⁻ z, ENNReal.ofReal (weight δ (z.1 - c) ^ 2) * ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure := by
+        (∫⁻ u, ENNReal.ofReal (slowWeight δ u ^ 2)) ^ ((p : ℝ) / 2 - 1) *
+          ∫⁻ z, ENNReal.ofReal (slowWeight δ (z.1 - c) ^ 2) * ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure := by
   calc (∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (2 : ℝ)) ^ ((p : ℝ) / 2)
       ≤ ((ENNReal.ofReal (1 + (2 * δ) ^ 2) * C) ^ (2 : ℝ) *
-          eLpNorm (fun z ↦ weight δ (z.1 - c) • f z) 2 stripMeasure ^ (2 : ℝ)) ^
+          eLpNorm (fun z ↦ slowWeight δ (z.1 - c) • f z) 2 stripMeasure ^ (2 : ℝ)) ^
             ((p : ℝ) / 2) := by
         gcongr
         exact setLIntegral_window_sq_le hξ c hw
     _ = (ENNReal.ofReal (1 + (2 * δ) ^ 2) * C) ^ (p : ℝ) *
-          eLpNorm (fun z ↦ weight δ (z.1 - c) • f z) 2 stripMeasure ^ (p : ℝ) := by
+          eLpNorm (fun z ↦ slowWeight δ (z.1 - c) • f z) 2 stripMeasure ^ (p : ℝ) := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
           ENNReal.rpow_rpow_div_cancel _ _ two_ne_zero,
           ENNReal.rpow_rpow_div_cancel _ _ two_ne_zero]
@@ -657,20 +614,21 @@ private theorem setLIntegral_window_jet_le {p : ℝ≥0} (hp : 1 < p)
 /-- **Averaging the weight over the centre.** For a measurable `g`, integrating
 `∫ w(s - c)² g` over the centre `c` gives `(∫ w²) ∫ g`. -/
 private theorem lintegral_lintegral_weight_mul {δ : ℝ} {g : ℝ × ℝ → ℝ≥0∞} (hg : Measurable g) :
-    ∫⁻ c, ∫⁻ z, ENNReal.ofReal (weight δ (z.1 - c) ^ 2) * g z ∂stripMeasure =
-      (∫⁻ u, ENNReal.ofReal (weight δ u ^ 2)) * ∫⁻ z, g z ∂stripMeasure := by
-  have hwm : Measurable fun x : ℝ × (ℝ × ℝ) ↦ ENNReal.ofReal (weight δ (x.2.1 - x.1) ^ 2) * g x.2 :=
-    ((((continuous_weight δ).comp (continuous_fst.comp continuous_snd |>.sub
+    ∫⁻ c, ∫⁻ z, ENNReal.ofReal (slowWeight δ (z.1 - c) ^ 2) * g z ∂stripMeasure =
+      (∫⁻ u, ENNReal.ofReal (slowWeight δ u ^ 2)) * ∫⁻ z, g z ∂stripMeasure := by
+  have hwm : Measurable fun x : ℝ × (ℝ × ℝ) ↦
+      ENNReal.ofReal (slowWeight δ (x.2.1 - x.1) ^ 2) * g x.2 :=
+    ((((continuous_slowWeight δ).comp (continuous_fst.comp continuous_snd |>.sub
       continuous_fst)).pow 2).measurable.ennreal_ofReal).mul (hg.comp measurable_snd)
   rw [lintegral_lintegral_swap (μ := volume) (ν := stripMeasure)
-    (f := fun c z ↦ ENNReal.ofReal (weight δ (z.1 - c) ^ 2) * g z) hwm.aemeasurable,
+    (f := fun c z ↦ ENNReal.ofReal (slowWeight δ (z.1 - c) ^ 2) * g z) hwm.aemeasurable,
     ← lintegral_const_mul _ hg]
   refine lintegral_congr fun z ↦ ?_
-  rw [lintegral_mul_const (g z) (f := fun c ↦ ENNReal.ofReal (weight δ (z.1 - c) ^ 2))
-    (((continuous_weight δ).comp (continuous_const.sub continuous_id)).pow 2
+  rw [lintegral_mul_const (g z) (f := fun c ↦ ENNReal.ofReal (slowWeight δ (z.1 - c) ^ 2))
+    (((continuous_slowWeight δ).comp (continuous_const.sub continuous_id)).pow 2
       |>.measurable.ennreal_ofReal)]
   congr 1
-  exact lintegral_sub_left_eq_self (μ := volume) (fun u ↦ ENNReal.ofReal (weight δ u ^ 2)) z.1
+  exact lintegral_sub_left_eq_self (μ := volume) (fun u ↦ ENNReal.ofReal (slowWeight δ u ^ 2)) z.1
 
 /-! ### The estimate on the cylinder -/
 
@@ -685,14 +643,15 @@ whole strip and `∫ w_c²` into `∫ w²`, and if `6 A ε A' ≤ 1` the jet ter
 private theorem lintegral_jet_rpow_le_of_window {p : ℝ≥0} {ξ f : ℝ × ℝ → F}
     (hξ : ContDiff ℝ 1 ξ) (hf : Continuous f) {δ : ℝ} {A A' ε E K I : ℝ≥0∞}
     (hA : A ≠ ∞) (hE : E ≠ ∞) (hK : K ≠ ∞) (hεA : A * (ε * A') * 6 ≤ 1)
-    (hI : ∫⁻ u, ENNReal.ofReal (weight δ u ^ 2) = I)
+    (hI : ∫⁻ u, ENNReal.ofReal (slowWeight δ u ^ 2) = I)
     (hJ : ∫⁻ z, ‖jet ξ z‖ₑ ^ (p : ℝ) ∂stripMeasure ≠ ∞)
     (h₁ : ∀ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ) ≤
       A * ((∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖f z‖ₑ ^ (p : ℝ)) +
         ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (p : ℝ)))
     (h₂ : ∀ c, ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (p : ℝ) ≤
       ε * A' * (∫⁻ z in Ioo (c - 3) (c + 3) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ)) +
-        E * K * ∫⁻ z, ENNReal.ofReal (weight δ (z.1 - c) ^ 2) * ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure) :
+        E * K *
+          ∫⁻ z, ENNReal.ofReal (slowWeight δ (z.1 - c) ^ 2) * ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure) :
     ∫⁻ z, ‖jet ξ z‖ₑ ^ (p : ℝ) ∂stripMeasure ≤
       (A * 4 + A * E * K * I) * ∫⁻ z, ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure := by
   set J := ∫⁻ z, ‖jet ξ z‖ₑ ^ (p : ℝ) ∂stripMeasure
@@ -714,7 +673,7 @@ private theorem lintegral_jet_rpow_le_of_window {p : ℝ≥0} {ξ f : ℝ × ℝ
     calc 2 * J = ∫⁻ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ) := hJ₁.symm
       _ ≤ ∫⁻ c, A * ((∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖f z‖ₑ ^ (p : ℝ)) +
             (ε * A' * (∫⁻ z in Ioo (c - 3) (c + 3) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ)) +
-              E * K * ∫⁻ z, ENNReal.ofReal (weight δ (z.1 - c) ^ 2) * ‖f z‖ₑ ^ (p : ℝ)
+              E * K * ∫⁻ z, ENNReal.ofReal (slowWeight δ (z.1 - c) ^ 2) * ‖f z‖ₑ ^ (p : ℝ)
                 ∂stripMeasure)) :=
           lintegral_mono fun c ↦ (h₁ c).trans (by gcongr; exact h₂ c)
       _ = A * (4 * N + (ε * A' * (6 * J) + E * K * (I * N))) := by
@@ -755,8 +714,8 @@ theorem exists_eLpNorm_jet_le_mul_eLpNorm_of_two_lt {M : ℝ × ℝ → F × F �
   obtain ⟨A₃, hA₃, hMor⟩ := exists_enorm_rpow_le_setLIntegral_jet (F := F) hp
   set δ : ℝ≥0 := (2 * C₀ + 1)⁻¹
   have hδ : (δ : ℝ) ≠ 0 := by simp only [δ, ne_eq, NNReal.coe_eq_zero, inv_eq_zero]; positivity
-  set I := ∫⁻ u, ENNReal.ofReal (weight δ u ^ 2)
-  have hI : I ≠ ∞ := (integrable_weight_sq hδ).lintegral_lt_top.ne
+  set I := ∫⁻ u, ENNReal.ofReal (slowWeight δ u ^ 2)
+  have hI : I ≠ ∞ := (integrable_slowWeight_sq hδ).lintegral_lt_top.ne
   set A₂ := A₁ * (2 ^ ((p : ℝ) - 1) + (2 ^ ((p : ℝ) - 1) * (K : ℝ≥0∞) ^ (p : ℝ) + 1))
   have hq1 : 0 ≤ (p : ℝ) - 1 := by linarith [show (1 : ℝ) < p by exact_mod_cast hp1]
   have hq2 : 0 ≤ (p : ℝ) / 2 - 1 := by linarith [show (2 : ℝ) < p by exact_mod_cast hp]

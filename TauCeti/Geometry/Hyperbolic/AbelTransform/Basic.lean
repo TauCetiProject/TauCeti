@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import TauCeti.Geometry.Euclidean.Volume.Polar
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.Analysis.Real.Sum.Squares
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
@@ -132,15 +133,10 @@ theorem abelTransform_zero_fun (m : ℕ) : abelTransform m (0 : ℝ → E) = 0 :
 theorem abelTransform_neg (m : ℕ) (F : ℝ → E) (s : ℝ) :
     abelTransform m F (-s) = abelTransform m F s := by
   set g : (Fin m → ℝ) → E := fun v ↦ F (arcosh (cosh s + (∑ i, v i ^ 2) * exp s / 2))
-  have hsq : exp (-s) ^ 2 * exp s = exp (-s) := by
-    rw [sq, mul_assoc, ← exp_add]
-    simp
   have hscale : (∫ v : Fin m → ℝ, F (arcosh (cosh s + (∑ i, v i ^ 2) * exp (-s) / 2))) =
       ∫ v : Fin m → ℝ, g (exp (-s) • v) := by
     refine integral_congr_ae (Filter.Eventually.of_forall fun v ↦ ?_)
-    simp only [g, Pi.smul_apply, smul_eq_mul, mul_pow, ← Finset.mul_sum]
-    rw [show (exp (-s) ^ 2 * ∑ i, v i ^ 2) * exp s = (∑ i, v i ^ 2) * exp (-s) by
-      linear_combination (∑ i, v i ^ 2) * hsq]
+    simp only [g, sum_exp_smul_sq_mul_exp]
   have hexp : |((exp (-s)) ^ m)⁻¹| = exp (m * s) := by
     rw [← exp_natCast_mul, ← exp_neg, abs_of_pos (exp_pos _)]
     ring_nf

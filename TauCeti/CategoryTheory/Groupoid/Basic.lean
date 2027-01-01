@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Groupoid
+public import Mathlib.CategoryTheory.Widesubcategory
 public import Mathlib.SetTheory.Cardinal.NatCard
 
 import Mathlib.CategoryTheory.HomCongr
@@ -21,6 +22,9 @@ an automorphism group of its target.
 Two parallel arrows `a` and `b` give the loop `a ≫ b⁻¹` in the endomorphism group of their source,
 and exchanging the arrows inverts the loop.
 
+A class of arrows of a groupoid which contains the identities and is closed under composition and
+inverses is a groupoid with the same objects.
+
 ## Main results
 
 * `CategoryTheory.Groupoid.natCard_hom_eq_natCard_aut`: if there is an arrow `a ⟶ b`, there are
@@ -28,6 +32,9 @@ and exchanging the arrows inverts the loop.
 * `CategoryTheory.Groupoid.finite_hom`: in a groupoid whose automorphism groups are finite, every
   hom-set is finite.
 * `CategoryTheory.Groupoid.inv_endOf_comp_inv`: the inverse of the loop `a ≫ b⁻¹` is `b ≫ a⁻¹`.
+* `CategoryTheory.Groupoid.autMulEquivEnd`: in a groupoid, automorphisms and endomorphisms agree.
+* `CategoryTheory.MorphismProperty.StableUnderInverse.isGroupoid_wideSubcategory`: a wide
+  subcategory of a groupoid which is closed under inverses is a groupoid.
 -/
 
 public section
@@ -55,4 +62,31 @@ theorem inv_endOf_comp_inv {x y : D} (a b : x ⟶ y) :
     (End.of (a ≫ Groupoid.inv b))⁻¹ = End.of (b ≫ Groupoid.inv a) :=
   inv_eq_of_mul_eq_one_left (End.ext (by simp))
 
+section IsGroupoid
+
+variable {C : Type*} [Category* C] [IsGroupoid C]
+
+/-- In a groupoid every endomorphism is an automorphism. -/
+noncomputable def autMulEquivEnd (x : C) : Aut x ≃* End x :=
+  .ofBijective Aut.toEnd
+    ⟨fun _ _ h ↦ Aut.ext (Iso.ext (congrArg End.asHom h)), fun f ↦ ⟨.of (asIso f.asHom), rfl⟩⟩
+
+@[simp]
+theorem autMulEquivEnd_apply {x : C} (e : Aut x) : autMulEquivEnd x e = .of e.asIso.hom :=
+  (rfl)
+
+@[simp]
+theorem autMulEquivEnd_symm_apply_hom {x : C} (f : End x) :
+    ((autMulEquivEnd x).symm f).asIso.hom = f.asHom :=
+  congrArg End.asHom ((autMulEquivEnd x).apply_symm_apply f)
+
+end IsGroupoid
+
 end CategoryTheory.Groupoid
+
+/-- A wide subcategory of a groupoid whose arrows are closed under inverses is a groupoid. -/
+theorem CategoryTheory.MorphismProperty.StableUnderInverse.isGroupoid_wideSubcategory
+    {C : Type*} [Category* C] [IsGroupoid C] {P : MorphismProperty C} [P.IsMultiplicative]
+    (hP : P.StableUnderInverse) : IsGroupoid (WideSubcategory P) where
+  all_isIso f := (WideSubcategory.isoMk (asIso f.hom) f.property
+    (hP (asIso f.hom) f.property)).isIso_hom

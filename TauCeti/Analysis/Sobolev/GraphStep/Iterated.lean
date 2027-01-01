@@ -259,6 +259,22 @@ theorem MemWkp.clm_comp (h : MemWkp k p Ω u μ) (L : X →L[ℝ] Y) :
   obtain ⟨u', hu', hd⟩ := h.exists_hasWeakIteratedLineDerivOn hn v
   exact ⟨fun x => L (u' x), L.comp_memLp' hu', hd.clm_comp L⟩
 
+omit [CompleteSpace Y] in
+/-- `W^{k,p}(Ω; X)` is closed under addition. -/
+theorem MemWkp.add {w : E → X} (hu : MemWkp k p Ω u μ) (hw : MemWkp k p Ω w μ) :
+    MemWkp k p Ω (u + w) μ := by
+  refine ⟨hu.memLp.add hw.memLp, fun n hn v => ?_⟩
+  obtain ⟨u', hu', hd⟩ := hu.exists_hasWeakIteratedLineDerivOn hn v
+  obtain ⟨w', hw', hd'⟩ := hw.exists_hasWeakIteratedLineDerivOn hn v
+  exact ⟨u' + w', hu'.add hw', hd.add hd'⟩
+
+omit [CompleteSpace Y] in
+/-- `W^{k,p}(Ω; X)` is closed under finite sums, provided the fibre is complete. -/
+theorem memWkp_finsetSum [CompleteSpace X] {κ : Type*} (s : Finset κ) {w : κ → E → X}
+    (h : ∀ j ∈ s, MemWkp k p Ω (w j) μ) : MemWkp k p Ω (∑ j ∈ s, w j) μ :=
+  Finset.sum_induction w (MemWkp k p Ω · μ) (fun _ _ => MemWkp.add)
+    ⟨.zero, fun _ _ _ => ⟨0, .zero, hasWeakIteratedLineDerivOn_zero⟩⟩ h
+
 /-- An isomorphism of fibres identifies `W^{k,p}(Ω; X)` with `W^{k,p}(Ω; Y)`. -/
 theorem _root_.ContinuousLinearEquiv.comp_memWkp_iff [CompleteSpace X] (e : X ≃L[ℝ] Y) :
     MemWkp k p Ω (fun x => e (u x)) μ ↔ MemWkp k p Ω u μ := by

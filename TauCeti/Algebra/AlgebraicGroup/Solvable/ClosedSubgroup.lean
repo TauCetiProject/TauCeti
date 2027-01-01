@@ -5,14 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
+import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Restriction
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
+import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.Lie.Basic
 
 /-!
-# Connected solvable closed subgroups containing a maximal torus
+# Connected solvable closed subgroups and their diagonalizable subgroups
 
 Let `B` be a closed subgroup of an affine group `G` over an algebraically closed field, and let `T`
 be a maximal torus of `G` contained in `B`. Then `T` is a maximal torus of `B`. When `B` is
@@ -21,12 +26,18 @@ unipotent radical `N` and `T`. This file records what this says about the Lie al
 and `B` inside `Lie G`: `Lie B` is spanned by `Lie N` and `Lie T`. These two meet trivially by
 `TauCeti.HopfIdeal.disjoint_lieSubalgebra_unipotentRadical`, so the sum is direct.
 
+Let now `D` be a diagonalizable closed subgroup of `B`. A rational point of `B` that
+normalizes `D` centralizes it: every function on `D` extends to a class function on `B`, because `B`
+modulo its unipotent radical is commutative.
+
 ## Main declarations
 
 * `TauCeti.HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadicalDefiningIdeal_sup_eq_top`:
   `Lie N + Lie T = Lie G` when `G` itself is smooth, connected and solvable.
 * `TauCeti.HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra`:
   `Lie N + Lie T = Lie B`.
+* `BialgHom.mem_centralizerPointsSubgroup_of_conjugate_eq_self_of_mem_quotientPointsSubgroup`:
+  `N_B(D) = Z_B(D)` on rational points.
 
 ## References
 
@@ -38,9 +49,9 @@ public section
 
 open CategoryTheory
 
-namespace TauCeti
-
 universe u
+
+namespace TauCeti
 
 namespace HopfIdeal
 
@@ -89,3 +100,70 @@ theorem IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra
 end HopfIdeal
 
 end TauCeti
+
+namespace BialgHom
+
+open TauCeti
+
+variable {k : Type u} [Field k] [IsAlgClosed k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  {X : Type*} [CommGroup X]
+
+/-- **A rational point of a connected solvable subgroup that normalizes a diagonalizable subgroup
+centralizes it.** Here `B` is a smooth connected solvable subgroup, for instance a Borel subgroup,
+of an affine group of finite type over an algebraically closed field, and `B` contains the closed
+subgroup `D(X)`, for instance a maximal torus. So `N_B(D(X)) = Z_B(D(X))` on rational points. -/
+theorem mem_centralizerPointsSubgroup_of_conjugate_eq_self_of_mem_quotientPointsSubgroup
+    {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π) {B : HopfIdeal k H}
+    (hB : HopfIdeal.IsBorelCandidate k (FiniteTypeCommHopfAlgCat.of k H) B)
+    (hBπ : B ≤ HopfIdeal.kerOfSurjective π hπ) {n : WithConv (H →ₐ[k] k)}
+    (hnπ : (HopfIdeal.kerOfSurjective π hπ).conjugate n = HopfIdeal.kerOfSurjective π hπ)
+    (hnB : n ∈ CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k)) :
+    n ∈ π.centralizerPointsSubgroup (CommAlgCat.of k k) := by
+  let Q := FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B
+  have : IsReduced Q := isReduced_of_smoothCommHopfAlgProperty hB.smooth
+  have : ConnectedSpace (PrimeSpectrum Q) := hB.geometricallyConnected.connectedSpace
+  have : Group.IsSolvable (WithConv (Q →ₐ[k] k)) := hB.geometricallySolvable.isSolvable
+  let q : H →ₐc[k] Q := Bialgebra.Quotient.mkBialgHom B.toIdeal
+  have hq : Function.Surjective q := Bialgebra.Quotient.mkBialgHom_surjective (R := k) B.toIdeal
+  let πB : Q →ₐc[k] MonoidAlgebra k X := Bialgebra.Quotient.liftBialgHom B.toIdeal π
+    fun x hx ↦ (HopfIdeal.mem_kerOfSurjective π hπ).mp (hBπ hx)
+  have hπq : πB.comp q = π := BialgHom.ext fun y ↦ by
+    rw [BialgHom.comp_apply, Bialgebra.Quotient.mkBialgHom_apply]
+    exact Bialgebra.Quotient.liftBialgHom_mk B.toIdeal π _ y
+  have hπB : Function.Surjective πB := by
+    rw [← hπq, BialgHom.coe_comp] at hπ
+    exact hπ.of_comp
+  obtain ⟨m, hmn⟩ := hnB
+  obtain rfl : BialgHom.mapDomain q m = n := by
+    rw [← hmn, CommHopfAlgCat.coe_quotientPointsHom, CommHopfAlgCat.hom_mkQuotient]
+  -- As a point of `B`, the point `m` normalizes `D(X)`.
+  have hm : m ∈ πB.normalizerPoints hπB := by
+    have hker : HopfIdeal.kerOfSurjective π hπ =
+        (HopfIdeal.kerOfSurjective πB hπB).comapOfSurjective q hq := by
+      ext y
+      rw [HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_kerOfSurjective,
+        HopfIdeal.mem_kerOfSurjective, ← BialgHom.comp_apply, hπq]
+    rw [hker, BialgHom.mapDomain_apply, HopfIdeal.conjugate_comapOfSurjective] at hnπ
+    exact (mem_normalizerPoints ..).mpr
+      ((HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff ..).mp hnπ)
+  -- Every function on `D(X)` is the restriction of a class function on `B`, so `m` acts trivially.
+  have hspan : DiagonalizableGroup.groupLikeSpannedProperty k
+      (FiniteTypeCommHopfAlgCat.quotient Q (HopfIdeal.kerOfSurjective πB hπB)) :=
+    (DiagonalizableGroup.groupLikeSpannedProperty_iff k _).mpr <|
+      (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv
+        (HopfIdeal.kerLiftBialgEquiv πB hπB).toCoalgEquiv).mpr
+          (MonoidAlgebra.groupLikeSetSpan_eq_top k X)
+  have hw : normalizerCharacterHom πB hπB ⟨m, hm⟩ = 1 := by
+    ext x
+    obtain ⟨y, hy⟩ := hπB (MonoidAlgebra.single x 1)
+    obtain ⟨c, hc, hcy⟩ := HopfIdeal.exists_mem_classFunctions_sub_mem_of_groupLikeSpanned hspan y
+    rw [HopfIdeal.mem_kerOfSurjective, map_sub, sub_eq_zero, hy] at hcy
+    have h := mem_weylInvariants_iff.mp (map_mem_weylInvariants πB hπB hc) _
+      ((mem_weylGroup_iff_exists_normalizerCharacterHom_eq ..).mpr ⟨⟨m, hm⟩, rfl⟩)
+    rw [hcy, MonoidAlgebra.domCongr_single] at h
+    exact MonoidAlgebra.of_injective h
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, ← hπq]
+  exact centralizerHopfIdeal_comp_le_ker πB q
+    ((normalizerCharacterHom_eq_one_iff_centralizerHopfIdeal_le_ker πB hπB _).mp hw)
+
+end BialgHom

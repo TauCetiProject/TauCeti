@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.FreeMonoid.Basic
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.Subadditive
 public import Mathlib.Geometry.Group.WordMetric
 import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Fintype.Order
+import TauCeti.Algebra.Group.Pointwise.Set.Pow
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
-import TauCeti.Data.Int.Interval
 import TauCeti.Analysis.SpecificLimits.Basic
+import TauCeti.Data.Int.Interval
 import TauCeti.Geometry.Group.WordMetric.Basic
 
 /-!
@@ -38,6 +42,8 @@ the entropy of a measure on `G` by its mean word length
 * `Group.Generators.growthExponent`: the volume growth exponent `inf_{n ≥ 1} log |B(n)| / n`.
 * `Group.Generators.growth_zero` and `Group.Generators.growth_mono`: `|B(0)| = 1`, and over a
   finite family `n ↦ |B(n)|` is monotone.
+* `Group.Generators.setOf_wordLength_le_eq_pow`: `B(n)` is the `n`-th power of the set consisting
+  of `1`, the generators and their inverses.
 * `Group.Generators.growth_add_le_mul`: `|B(m + n)| ≤ |B(m)| |B(n)|`.
 * `Group.Generators.tendsto_log_growth_div`: `log |B(n)| / n` tends to the growth exponent.
 * `Group.Generators.exists_log_growth_le_mul_add`: for every `ε > 0` there is `C` with
@@ -45,6 +51,12 @@ the entropy of a measure on `G` by its mean word length
 * `Group.Generators.growthExponent_le_log_of_growth_le`: if `|B(n)| ≤ C (n + 1)ᵈ rⁿ` for every `n`,
   then `v ≤ log r`; in particular `v = 0` for polynomial growth
   (`Group.Generators.growthExponent_eq_zero_of_growth_le`).
+* `Group.Generators.exp_growthExponent_pow_le_growth`: over a finite family, `(eᵛ)ⁿ ≤ |B(n)|` for
+  every `n`. So a positive growth exponent means exponential growth.
+* `Group.Generators.card_pow_le_growth_mul_of_freeMonoid_lift_injective` and
+  `Group.Generators.growthExponent_pos_of_freeMonoid_lift_injective`: `d` elements of length at
+  most `ℓ` that freely generate a submonoid give `dⁿ ≤ |B(ℓ n)|`. So a group with a free submonoid
+  of rank at least two has positive growth exponent for every finite generating family.
 * `Group.Generators.growth_le_two_mul_add_one_pow_card` and
   `Group.Generators.growthExponent_eq_zero`: a commutative group with a generating family of `d`
   elements has `|B(n)| ≤ (2n + 1)ᵈ`, so its growth exponent is `0`.
@@ -58,6 +70,7 @@ the entropy of a measure on `G` by its mean word length
 public section
 
 open Filter Topology
+open scoped Pointwise
 
 namespace Group.Generators
 
@@ -123,6 +136,34 @@ theorem growth_add_le_mul (m n : ℕ) : P.growth (m + n) ≤ P.growth m * P.grow
       (hm.image2 _ hn)).trans (Set.ncard_image2_le hm hn)
   · rw [growth_def, Set.Infinite.ncard hfin]
     exact Nat.zero_le _
+
+/-- The ball of radius `n` is the `n`-th power of the set consisting of `1`, the generators and
+their inverses. -/
+@[to_additive /-- The ball of radius `n` is the `n`-fold sum of the set consisting of `0`, the
+generators and their negatives. -/]
+theorem setOf_wordLength_le_eq_pow (n : ℕ) :
+    {g : G | P.wordLength g ≤ n} = insert 1 (Set.range P.val ∪ (Set.range P.val)⁻¹) ^ n := by
+  refine Set.Subset.antisymm ?_ fun g hg ↦ ?_
+  · induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ, ← Set.image2_mul]
+      refine (P.setOf_wordLength_le_add_subset_image2_mul n 1).trans
+        (Set.image2_subset ih fun g hg ↦ ?_)
+      obtain ⟨l, hl, rfl⟩ := (P.wordLength_le_iff g).1 hg
+      match l with
+      | [] => simp
+      | [(i, true)] => simp [wordProd_singleton]
+      | [(i, false)] => simp [wordProd_singleton]
+      | _ :: _ :: _ => simp at hl
+  · refine (Set.le_nsmul_of_mem_pow P.wordLength_one P.wordLength_mul_le (δ := 1) ?_ n
+      hg).trans_eq (by simp)
+    rintro _ (rfl | ⟨i, rfl⟩ | hg)
+    · simp
+    · exact P.wordLength_val_le_one i
+    · obtain ⟨i, hi⟩ := Set.mem_inv.1 hg
+      rw [← P.wordLength_inv, ← hi]
+      exact P.wordLength_val_le_one i
 
 /-- The logarithm of the growth function is subadditive. -/
 @[to_additive /-- The logarithm of the growth function is subadditive. -/]
@@ -195,6 +236,81 @@ theorem tendsto_log_growth_div :
   · filter_upwards [eventually_ne_atTop 0] with n hn
     exact P.growthExponent_le_div hn
   · simpa only [Nat.cast_succ] using hu.lim_le_div hbdd n.succ_ne_zero
+
+/-- Over a finite family the ball of radius `n` has at least `(eᵛ)ⁿ` elements, where `v` is the
+growth exponent. -/
+@[to_additive exp_growthExponent_pow_le_growth /-- Over a finite family the ball of radius `n` has
+at least `(eᵛ)ⁿ` elements, where `v` is the growth exponent. -/]
+theorem exp_growthExponent_pow_le_growth [Finite ι] (n : ℕ) :
+    Real.exp P.growthExponent ^ n ≤ P.growth n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rw [← Real.exp_natCast_mul, ← Real.le_log_iff_exp_le (Nat.cast_pos.2 (P.one_le_growth n)),
+    ← le_div_iff₀' (by positivity)]
+  exact P.growthExponent_le_div hn
+
+section FreeSubmonoid
+
+variable {κ : Type*} {f : κ → G}
+
+/-- If `d` elements of word length at most `ℓ` freely generate a submonoid, then the ball of radius
+`ℓ n` has at least `dⁿ` elements, the products of `n` of them. -/
+@[to_additive card_pow_le_growth_mul_of_freeAddMonoid_lift_injective
+/-- If `d` elements of word length at most `ℓ` freely generate an additive submonoid, then the ball
+of radius `ℓ n` has at least `dⁿ` elements, the sums of `n` of them. -/]
+theorem card_pow_le_growth_mul_of_freeMonoid_lift_injective [Finite ι]
+    (hf : Function.Injective (FreeMonoid.lift f)) {ℓ : ℕ} (hℓ : ∀ k, P.wordLength (f k) ≤ ℓ)
+    (n : ℕ) : Nat.card κ ^ n ≤ P.growth (ℓ * n) := by
+  rcases finite_or_infinite κ with _ | _
+  swap
+  · rw [Nat.card_eq_zero_of_infinite]
+    exact (zero_pow_le_one n).trans (P.one_le_growth _)
+  let w (v : Fin n → κ) : G := FreeMonoid.lift f (FreeMonoid.ofList (List.ofFn v))
+  have hw : Function.Injective w :=
+    hf.comp ((Function.LeftInverse.injective FreeMonoid.toList_ofList).comp List.ofFn_injective)
+  have hcard : Nat.card κ ^ n = (Set.range w).ncard := by
+    rw [Set.ncard_range_of_injective hw, Nat.card_fun, Nat.card_fin]
+  rw [growth_def, hcard]
+  refine Set.ncard_le_ncard (Set.range_subset_iff.2 fun v ↦ ?_) (P.finite_setOf_wordLength_le _)
+  simpa [w, FreeMonoid.lift_ofList] using
+    P.wordLength_prod_le (M := ℓ) (l := (List.ofFn v).map f) (by simp [hℓ])
+
+/-- **A free submonoid forces exponential growth**: if at least two elements of the group freely
+generate a submonoid, then the growth exponent of every finite generating family is positive. -/
+@[to_additive
+/-- **A free additive submonoid forces exponential growth**: if at least two elements of the
+additive group freely generate an additive submonoid, then the growth exponent of every finite
+generating family is positive. -/]
+theorem growthExponent_pos_of_freeMonoid_lift_injective [Finite ι] [Nontrivial κ]
+    (hf : Function.Injective (FreeMonoid.lift f)) : 0 < P.growthExponent := by
+  -- Two of the generators suffice.
+  obtain ⟨i, j, hij⟩ := exists_pair_ne κ
+  let s : Set κ := {i, j}
+  have hcard : Nat.card s = 2 := (Nat.card_coe_set_eq s).trans (Set.ncard_pair hij)
+  let e : s → κ := Subtype.val
+  have hfe : Function.Injective (FreeMonoid.lift (f ∘ e)) := by
+    have : FreeMonoid.lift (f ∘ e) = (FreeMonoid.lift f).comp (FreeMonoid.map e) :=
+      FreeMonoid.hom_eq fun _ ↦ by simp
+    rw [this]
+    refine hf.comp fun v w h ↦ FreeMonoid.ext (Subtype.val_injective.list_map ?_)
+    rw [← FreeMonoid.toList_map, ← FreeMonoid.toList_map, h]
+  obtain ⟨ℓ, hℓ0, hℓ⟩ : ∃ ℓ : ℕ, 0 < ℓ ∧ ∀ k, P.wordLength ((f ∘ e) k) ≤ ℓ :=
+    ⟨_, Nat.succ_pos _, fun k ↦ (Finite.le_ciSup (fun k ↦ P.wordLength ((f ∘ e) k)) k).trans
+      (Nat.le_succ _)⟩
+  -- Along the multiples of `ℓ`, `log |B(ℓ n)| / (ℓ n)` is at least `log 2 / ℓ`.
+  refine (div_pos (Real.log_pos one_lt_two) (Nat.cast_pos.2 hℓ0)).trans_le <|
+    ge_of_tendsto (P.tendsto_log_growth_div.comp (tendsto_id.const_mul_atTop' hℓ0)) ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  have hle := P.card_pow_le_growth_mul_of_freeMonoid_lift_injective hfe hℓ n
+  rw [hcard] at hle
+  have hlog : n * Real.log 2 ≤ Real.log (P.growth (ℓ * n)) := by
+    rw [← Real.log_pow]
+    exact Real.log_le_log (by positivity) (by exact_mod_cast hle)
+  simp only [Function.comp_apply, id_eq, Nat.cast_mul]
+  rw [div_le_div_iff₀ (by positivity) (by positivity)]
+  nlinarith [mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg' (α := ℝ) ℓ)]
+
+end FreeSubmonoid
 
 /-- For every `ε > 0` the logarithm of the growth function is at most `(v + ε) n` up to an
 additive constant, where `v` is the growth exponent. -/

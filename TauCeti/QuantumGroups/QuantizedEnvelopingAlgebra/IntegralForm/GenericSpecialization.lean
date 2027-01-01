@@ -87,18 +87,12 @@ private theorem serreSum_toSpecialized_eq_zero
     (hx : ∀ i n, quantumDividedPower (laurentParameter Qv ^ D.symmetrizer i) (x i) n ∈
       integralForm D Qv) {i j : ι} (h : serreSum D (laurentParameter Qv) x i j = 0) :
     serreSum D (laurentParameter K) (fun l => toSpecialized D K ⟨_, hx l 1⟩) i j = 0 := by
-  have hj :=
-    (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D Qv j).sub_inv_ne_zero
-  have key : ∑ r ∈ range (D.serreLength i j + 1), (-1 : integralForm D Qv) ^ r *
-      (⟨_, hx i r⟩ * ⟨_, hx j 1⟩ * ⟨_, hx i (D.serreLength i j - r)⟩) = 0 := by
-    refine Subtype.ext ?_
-    rw [serreSum_def] at h
-    simpa [quantumDividedPower_one hj, Algebra.smul_def] using h
-  have := congrArg (toSpecialized D K) key
+  have := congrArg (toSpecialized D K) (sum_quantumDividedPower_mul_eq_zero hx h)
   rw [serreSum_def]
   simp only [← toSpecialized_quantumDividedPower (D.symmetrizer_pos i) (hx i)
     (quantumFactorial_ne_zero (hq.pow (D.symmetrizer_pos i)) _)]
-  simpa only [map_sum, map_mul, map_pow, map_neg, map_one, map_zero, Algebra.smul_def] using this
+  simpa only [map_sum, map_zsmul, map_mul, map_zero, ← Int.cast_smul_eq_zsmul K, Int.cast_pow,
+    Int.cast_neg, Int.cast_one] using this
 
 private theorem serreSum_specializedDividedE_eq_zero {i j : ι} (hij : i ≠ j) :
     serreSum D (laurentParameter K) (fun l => specializedDividedE D K l 1) i j = 0 := by

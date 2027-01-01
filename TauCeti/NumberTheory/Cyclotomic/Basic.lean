@@ -21,7 +21,9 @@ over any intermediate algebra `B`: `IsCyclotomicExtension.tower_top`. This is ho
 field `ℚ(μ_n)` becomes a cyclotomic extension of each of its cyclotomic subfields `ℚ(μ_m)`,
 `m ∣ n`, so that Mathlib's power basis `IsPrimitiveRoot.powerBasis` applies to the relative
 extension `ℚ(μ_n) / ℚ(μ_m)`. Mathlib's degree formula `IsCyclotomicExtension.finrank` does not
-apply there, since `Φ_n` need not be irreducible over `ℚ(μ_m)`.
+apply there, since `Φ_n` need not be irreducible over `ℚ(μ_m)`. Conversely, an `m`-th cyclotomic
+extension of a `k`-th cyclotomic extension of `A` is an `m`-th cyclotomic extension of `A` when
+`k ∣ m`: `IsCyclotomicExtension.trans_of_dvd`.
 
 An intermediate field that is a `{1}`-cyclotomic extension of the base is `⊥`:
 `IntermediateField.eq_bot_of_isCyclotomicExtension_one`. The compositum of an `m`-th and an `n`-th
@@ -62,26 +64,18 @@ divides every polynomial over `R` vanishing at `ζ`. -/
 noncomputable def IsPrimitiveRoot.adjoinRootCyclotomicEquiv (hζ : IsPrimitiveRoot ζ n)
     (hirr : Irreducible (cyclotomic n F)) : AdjoinRoot (cyclotomic n R) ≃ₐ[R] L :=
   have : NeZero n := ⟨ne_zero_of_irreducible_cyclotomic hirr⟩
-  AlgEquiv.ofBijective ((AdjoinRoot.algHomEquiv L (cyclotomic n R)).symm
-      ⟨ζ, hζ.aeval_cyclotomic⟩) <| by
-    refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
-    · obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective x
-      rw [AdjoinRoot.algHomEquiv_symm_apply_mk] at hx
-      exact AdjoinRoot.mk_eq_zero.2 <| (cyclotomic.monic n R).dvd_of_aeval_eq_zero (F := F)
-        (by rwa [map_cyclotomic]) hζ.aeval_cyclotomic hx
-    · have hy : y ∈ Algebra.adjoin R {ζ} := by
-        rw [IsCyclotomicExtension.adjoin_primitive_root_eq_top hζ]
-        exact Algebra.mem_top
-      rw [Algebra.adjoin_singleton_eq_range_aeval] at hy
-      obtain ⟨p, rfl⟩ := hy
-      exact ⟨AdjoinRoot.mk _ p, AdjoinRoot.algHomEquiv_symm_apply_mk _ p⟩
+  (AdjoinRoot.algEquivAdjoinSingleton hζ.aeval_cyclotomic fun _ ↦
+    (cyclotomic.monic n R).dvd_of_aeval_eq_zero (F := F) (by rwa [map_cyclotomic])
+      hζ.aeval_cyclotomic).trans <|
+    (Subalgebra.equivOfEq _ _ (IsCyclotomicExtension.adjoin_primitive_root_eq_top hζ)).trans
+      Subalgebra.topEquiv
 
 /-- The isomorphism `R[X] ⧸ (Φ_n) ≃ₐ[R] L` sends the adjoined root to `ζ`. -/
 @[simp]
 theorem IsPrimitiveRoot.adjoinRootCyclotomicEquiv_root (hζ : IsPrimitiveRoot ζ n)
     (hirr : Irreducible (cyclotomic n F)) :
-    hζ.adjoinRootCyclotomicEquiv R hirr (AdjoinRoot.root (cyclotomic n R)) = ζ :=
-  (AlgEquiv.ofBijective_apply _ _ _).trans (AdjoinRoot.algHomEquiv_symm_apply_root _)
+    hζ.adjoinRootCyclotomicEquiv R hirr (AdjoinRoot.root (cyclotomic n R)) = ζ := by
+  simp [adjoinRootCyclotomicEquiv]
 
 /-- The inverse isomorphism `L ≃ₐ[R] R[X] ⧸ (Φ_n)` sends `ζ` to the adjoined root. -/
 @[simp]
@@ -105,6 +99,31 @@ theorem tower_top {S : Set ℕ} (A B C : Type*) [CommRing A] [CommRing B] [CommR
       (Algebra.adjoin B {b : C | ∃ n ∈ S, n ≠ 0 ∧ b ^ n = 1}).restrictScalars A :=
     Algebra.adjoin_le Algebra.subset_adjoin
   exact hle (h.2 x)
+
+/-- **Cyclotomic towers of increasing level.** If `B` is a `k`-th cyclotomic extension of `A` and
+`C` an `m`-th cyclotomic extension of `B` with `k ∣ m` and `m ≠ 0`, then `C` is an `m`-th
+cyclotomic extension of `A`. For instance `F(μ_k)(μ_m) = F(μ_m)`. -/
+theorem trans_of_dvd {k m : ℕ} (hkm : k ∣ m) (hm : m ≠ 0) (A B C : Type*) [CommRing A]
+    [CommRing B] [CommRing C] [Algebra A B] [Algebra A C] [Algebra B C] [IsScalarTower A B C]
+    [hB : IsCyclotomicExtension {k} A B] [hC : IsCyclotomicExtension {m} B C] :
+    IsCyclotomicExtension {m} A C := by
+  have : NeZero k := ⟨fun hk ↦ hm (zero_dvd_iff.1 (hk ▸ hkm))⟩
+  have : NeZero m := ⟨hm⟩
+  rw [iff_singleton] at hB hC ⊢
+  refine ⟨hC.1, fun x ↦ Algebra.adjoin_induction (hx := hC.2 x)
+    (fun c hc ↦ Algebra.subset_adjoin hc) (fun b ↦ ?_)
+    (fun _ _ _ _ hx hy ↦ Subalgebra.add_mem _ hx hy)
+    (fun _ _ _ _ hx hy ↦ Subalgebra.mul_mem _ hx hy)⟩
+  -- The image of `B` is generated over `A` by `k`-th roots of unity, which are `m`-th roots.
+  have hb : IsScalarTower.toAlgHom A B C b ∈
+      (Algebra.adjoin A {b : B | b ^ k = 1}).map (IsScalarTower.toAlgHom A B C) :=
+    ⟨b, hB.2 b, rfl⟩
+  rw [IsScalarTower.toAlgHom_apply, ← Algebra.adjoin_image] at hb
+  refine Algebra.adjoin_mono ?_ hb
+  rintro _ ⟨b₁, h₁, rfl⟩
+  obtain ⟨d, rfl⟩ := hkm
+  rw [Set.mem_ofPred_eq] at h₁ ⊢
+  rw [pow_mul, ← map_pow, h₁, map_one, one_pow]
 
 /-- **Roots of unity generate a cyclotomic extension of any base.** If `F / K` is
 `S`-cyclotomic, then for any field `k` with an algebra map to `F`, the roots of unity of orders

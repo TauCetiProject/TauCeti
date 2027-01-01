@@ -161,7 +161,7 @@ theorem _root_.OrthonormalBasis.isVectorItoIntegral_iff {ι : Type*} [Fintype ι
     IsVectorItoIntegral ℱ P W H I ↔
       ∀ k, IsItoIntegral ℱ P W (fun t ω ↦ ⟪b k, H t ω⟫_ℝ) (fun t ω ↦ ⟪b k, I t ω⟫_ℝ) := by
   refine ⟨fun h k ↦ h (b k), fun h v ↦ ?_⟩
-  have hs := Finset.univ.isItoIntegral_sum fun k _ ↦ (h k).smul ⟪v, b k⟫_ℝ
+  have hs := IsItoIntegral.finsetSum_smul Finset.univ (fun k ↦ ⟪v, b k⟫_ℝ) fun k _ ↦ h k
   have hexp (x : E) : ∑ k, ⟪v, b k⟫_ℝ * ⟪b k, x⟫_ℝ = ⟪v, x⟫_ℝ := b.sum_inner_mul_inner v x
   convert hs using 1 <;> funext t ω <;>
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hexp]

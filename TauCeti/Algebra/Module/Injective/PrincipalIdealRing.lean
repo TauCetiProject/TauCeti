@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.PrincipalIdealDomain
 public import Mathlib.RingTheory.Ideal.Span
 public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
+import TauCeti.Algebra.GroupWithZero.Basic
 
 /-!
 # Injective modules over principal ideal rings
@@ -158,10 +159,8 @@ theorem moduleBaer_self (hϖ : maximalIdeal R = Ideal.span {ϖ}) (hn : IsNilpote
   obtain ⟨j, hjk, hj⟩ : ∃ j ≤ k, I = Ideal.span {ϖ ^ j} := by
     obtain ⟨j, hj⟩ := exists_eq_maximalIdeal_pow hϖ hn I
     rw [hϖ, Ideal.span_singleton_pow] at hj
-    rcases le_total j k with h | h
-    · exact ⟨j, h, hj⟩
-    · exact ⟨k, le_rfl, by rw [hj, pow_eq_zero_of_le h (pow_nilpotencyClass hn),
-        pow_nilpotencyClass hn]⟩
+    exact ⟨min j k, min_le_right _ _,
+      by rw [pow_min_eq_pow_of_pow_eq_zero (pow_nilpotencyClass hn), hj]⟩
   have hmem : ϖ ^ j ∈ I := hj ▸ Ideal.mem_span_singleton_self _
   -- the image of `ϖ ^ j` is killed by `ϖ ^ (k - j)`, so it is divisible by `ϖ ^ j`
   obtain ⟨w, hw⟩ : ϖ ^ j ∣ g ⟨ϖ ^ j, hmem⟩ := by

@@ -87,8 +87,9 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_iff`: `Γ_{V,f}` consists of the
-  `x_f⁻¹ γ x_f`, and `TauCeti.FramedHermitianSpace.finiteRationalPoints_eq_map`: it is the image of
-  `Γ_V` in `G_f`, and `TauCeti.FramedHermitianSpace.rationalPointsEquivFinite`: the bijection
+  `x_f⁻¹ γ x_f`, `TauCeti.FramedHermitianSpace.finiteRationalPoints_eq_map`: it is the image of
+  `Γ_V` in `G_f`, `TauCeti.FramedHermitianSpace.rationalPointsEquiv`: the group isomorphism
+  `U(J)(E⁺) ≃* Γ_V`, and `TauCeti.FramedHermitianSpace.rationalPointsEquivFinite`: the bijection
   `Γ_V ≃ Γ_{V,f}`, `γ ↦ γ_f`.
 * `TauCeti.FramedHermitianSpace.proj_finiteRationalEmbedding`: the component at a finite place `w`
   of `x_f⁻¹ γ x_f` is `x_w⁻¹ γ x_w`.
@@ -654,6 +655,25 @@ theorem rationalEmbedding_mem_rationalPoints (γ : unitaryGroupOf V.gram) :
     V.rationalEmbedding γ ∈ V.rationalPoints :=
   ⟨γ, rfl⟩
 
+/-- The group isomorphism `U(J)(E⁺) ≃* Γ_V` induced by the injective rational embedding
+`γ ↦ x⁻¹ γ x`. -/
+def rationalPointsEquiv : unitaryGroupOf V.gram ≃* V.rationalPoints :=
+  (MonoidHom.ofInjective V.rationalEmbedding_injective).trans
+    (MulEquiv.subgroupCongr V.rationalPoints_def.symm)
+
+/-- `rationalPointsEquiv` acts by the rational embedding. -/
+@[simp]
+theorem coe_rationalPointsEquiv (γ : unitaryGroupOf V.gram) :
+    (V.rationalPointsEquiv γ : adelicUnitaryGroup E s) = V.rationalEmbedding γ :=
+  MonoidHom.ofInjective_apply V.rationalEmbedding_injective
+
+/-- `rationalPointsEquiv.symm` is a right inverse to `rationalEmbedding` on `Γ_V`: re-embedding
+the preimage recovers the rational point. -/
+@[simp]
+theorem rationalEmbedding_rationalPointsEquiv_symm (γ : V.rationalPoints) :
+    V.rationalEmbedding (V.rationalPointsEquiv.symm γ) = ↑γ := by
+  rw [← V.coe_rationalPointsEquiv, MulEquiv.apply_symm_apply]
+
 /-- The **finite rational points** `Γ_{V,f}` of a space with an adelic frame: the image in the
 finite adelic unitary group `G_f` of `U(J)(E⁺)` under the finite rational embedding
 `γ ↦ x_f⁻¹ γ x_f`, that is the image of the rational points `Γ_V` in `G_f`
@@ -674,20 +694,17 @@ theorem finiteRationalPoints_eq_map :
 /-- The bijection `Γ_V ≃ Γ_{V,f}`, `γ ↦ γ_f`: both are images of `U(J)(E⁺)` under injective
 embeddings. -/
 def rationalPointsEquivFinite : V.rationalPoints ≃* V.finiteRationalPoints :=
-  (MulEquiv.subgroupCongr V.rationalPoints_def).trans <|
-    (MonoidHom.ofInjective V.rationalEmbedding_injective).symm.trans <|
-      (MonoidHom.ofInjective V.finiteRationalEmbedding_injective).trans
-        (MulEquiv.subgroupCongr V.finiteRationalPoints_def).symm
+  V.rationalPointsEquiv.symm.trans <|
+    (MonoidHom.ofInjective V.finiteRationalEmbedding_injective).trans
+      (MulEquiv.subgroupCongr V.finiteRationalPoints_def).symm
 
 /-- `rationalPointsEquivFinite` is the finite component. -/
 @[simp]
 theorem coe_rationalPointsEquivFinite (γ : V.rationalPoints) :
     (V.rationalPointsEquivFinite γ : finiteAdelicUnitaryGroup E ι) =
       adelicUnitaryGroup.finitePart E s γ := by
-  rw [rationalPointsEquivFinite, MulEquiv.trans_apply, MulEquiv.trans_apply,
-    MulEquiv.trans_apply, MulEquiv.subgroupCongr_symm_apply, MonoidHom.ofInjective_apply,
-    ← finitePart_rationalEmbedding, MonoidHom.apply_ofInjective_symm,
-    MulEquiv.subgroupCongr_apply]
+  obtain ⟨δ, rfl⟩ := V.rationalPointsEquiv.surjective γ
+  simp [rationalPointsEquivFinite, MonoidHom.ofInjective_apply]
 
 /-- `Γ_{V,f}` consists of the conjugates `x_f⁻¹ γ x_f` of the elements `γ ∈ U(J)(E⁺)` by the
 finite component `x_f` of the frame. -/
