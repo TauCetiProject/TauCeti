@@ -229,7 +229,7 @@ theorem IsIsonormal.isDivergence_smul [CompleteSpace H] (hW : IsIsonormal W P)
   obtain ⟨C, χ, hχ, _, hχ1, hχd, hχlim⟩ := exists_expanding_cutoff_abs_deriv_le
   obtain ⟨CG, hCG⟩ := exists_ae_bound_of_ae_eq_comp_wVec hf.continuous hfc hG
   have hχ' (m : ℕ) : ContDiff ℝ 1 (χ m) := (hχ m).of_le (by simp)
-  have herr (m : ℕ) := abs_mul_deriv_le_of_abs_deriv_le (hχd m)
+  have herr (m : ℕ) (t : ℝ) := abs_mul_le_of_abs_le_mul_inv (hχd m t)
   have heq := tendsto_nhds_unique (tendsto_integral_cutoff_sub hR hCG hχ' hχ1 herr hχlim)
     ((tendsto_integral_mul_cutoff_inner hFu (fun m ↦ (hχ m).continuous) hχ1
       fun t ↦ (hχlim t).mono fun _ h ↦ h.1).congr fun m ↦

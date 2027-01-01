@@ -1301,13 +1301,12 @@ theorem exists_expanding_cutoff_abs_deriv_le :
       linarith
     exact ⟨(hloc n s hs).self_of_nhds, by rw [(hloc n s hs).deriv_eq, deriv_const]⟩
 
-/-- A bound `|ρ'(s)| ≤ C (1 + |s|)⁻¹` on the derivative bounds `s ρ'(s)` by `C`. -/
-theorem abs_mul_deriv_le_of_abs_deriv_le {ρ : ℝ → ℝ} {C : ℝ}
-    (h : ∀ s, |deriv ρ s| ≤ C * (1 + |s|)⁻¹) (s : ℝ) : |s * deriv ρ s| ≤ C := by
+/-- A bound `|a| ≤ C (1 + |s|)⁻¹` bounds `s a` by `C`. -/
+theorem abs_mul_le_of_abs_le_mul_inv {a s C : ℝ} (h : |a| ≤ C * (1 + |s|)⁻¹) : |s * a| ≤ C := by
   have hp : 0 < 1 + |s| := by positivity
-  calc |s * deriv ρ s| = |s| * |deriv ρ s| := abs_mul _ _
-    _ ≤ (1 + |s|) * |deriv ρ s| := mul_le_mul_of_nonneg_right (by linarith) (abs_nonneg _)
-    _ ≤ (1 + |s|) * (C * (1 + |s|)⁻¹) := mul_le_mul_of_nonneg_left (h s) hp.le
+  calc |s * a| = |s| * |a| := abs_mul _ _
+    _ ≤ (1 + |s|) * |a| := mul_le_mul_of_nonneg_right (by linarith) (abs_nonneg _)
+    _ ≤ (1 + |s|) * (C * (1 + |s|)⁻¹) := mul_le_mul_of_nonneg_left h hp.le
     _ = C := by field_simp
 
 end ScaledCutoff
