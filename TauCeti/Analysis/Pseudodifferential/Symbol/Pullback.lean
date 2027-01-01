@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearMap
 import TauCeti.Analysis.Normed.Operator.CompactFamily
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 import TauCeti.Geometry.Manifold.Diffeomorph.InnerProductSpace

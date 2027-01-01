@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Submodule
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Kernel
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # The ideal sheaf as a sheaf of modules
@@ -43,6 +44,8 @@ kernel is the ideal `I(U)` (Mathlib's `Scheme.IdealSheafData.ker_subschemeι_app
   through `I`;
 * `Scheme.Hom.app_eq_zero_of_mem_sections`: the sections of an ideal sheaf contained in the kernel
   of a morphism pull back to zero along it;
+* `Scheme.Hom.sub_mem_ker_sections_of_comp_eq`: two maps agreeing after precomposition with a
+  quasi-compact morphism pull back functions to sections equal modulo its kernel ideal;
 * `Scheme.IdealSheafData.isIso_sheafι_top`: the unit ideal sheaf, which cuts out the empty closed
   subscheme, is the whole structure sheaf;
 * `Scheme.IdealSheafData.isZero_sheaf_bot`: the zero ideal sheaf, which cuts out all of `X`, is the
@@ -409,5 +412,18 @@ lemma mem_ker_sections_iff (f : X ⟶ Y) [QuasiCompact f]
     IdealSheafData.mem_sections_of_forall_affineOpens fun V i ↦ ?_⟩
   rw [f.ker_apply, RingHom.mem_ker, ← CommRingCat.comp_apply, f.naturality,
     CommRingCat.comp_apply, hs, map_zero]
+
+/-- If two maps agree after precomposition with a quasi-compact morphism, the difference
+of their pullbacks of a regular function belongs to the kernel ideal of that morphism. -/
+lemma sub_mem_ker_sections_of_comp_eq
+    {Z P X : Scheme.{u}} (δ : Z ⟶ P) [QuasiCompact δ] {g f : P ⟶ X}
+    (h : δ ≫ g = δ ≫ f) {U : X.Opens} {V : P.Opens}
+    (hg : V ≤ g ⁻¹ᵁ U) (hf : V ≤ f ⁻¹ᵁ U) (a : Γ(X, U)) :
+    g.appLE U V hg a - f.appLE U V hf a ∈ δ.ker.sections V := by
+  rw [δ.mem_ker_sections_iff, map_sub, sub_eq_zero]
+  have sq : CommSq δ δ g f := ⟨h⟩
+  simpa only [ConcreteCategory.comp_apply, Scheme.Hom.appLE_eq_app] using
+    ConcreteCategory.congr_hom
+      (sq.appLE_comp_appLE_eq U V V (δ ⁻¹ᵁ V) le_rfl hg le_rfl hf) a
 
 end AlgebraicGeometry.Scheme.Hom

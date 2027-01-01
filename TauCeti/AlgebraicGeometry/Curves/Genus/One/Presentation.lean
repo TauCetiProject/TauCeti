@@ -29,9 +29,9 @@ section `[0 : 1 : 0]`: `π` has a pointed Weierstrass atlas with origin `s`
 with the origin `s` is an elliptic curve over `S` in the sense of
 `TauCeti.AlgebraicGeometry.EllipticCurveGeom`. Nothing is assumed about `S`.
 
-This is the Weierstrass-presentation theorem of Katz–Mazur 2.2.5–2.2.6 and
-Deligne–Rapoport II.1.1. The genus is the dimension of the first cohomology of the structure sheaf
-of the fibre, `fiberCohomologyFinrank (InvertibleSheaf.trivial X).obj π 1`.
+This is the Weierstrass-presentation theorem of Katz–Mazur 2.2.5–2.2.6. The genus is the dimension
+of the first cohomology of the structure sheaf of the fibre,
+`fiberCohomologyFinrank (InvertibleSheaf.trivial X).obj π 1`.
 
 ## Implementation notes
 
@@ -68,8 +68,6 @@ atlas follows an unpublished draft by SmwYin and uses the spreading-out theorem 
 
 * N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, Annals of Mathematics Studies
   108, Princeton University Press, 1985, 2.2.5–2.2.6.
-* P. Deligne and M. Rapoport, *Les schémas de modules de courbes elliptiques*, Modular functions
-  of one variable II, Lecture Notes in Mathematics 349, Springer, 1973, II.1.1.
 * The Stacks Project, Proposition 32.5.4 ([Tag 01ZA](https://stacks.math.columbia.edu/tag/01ZA))
   and Lemma 32.10.1 ([Tag 01ZM](https://stacks.math.columbia.edu/tag/01ZM)).
 -/

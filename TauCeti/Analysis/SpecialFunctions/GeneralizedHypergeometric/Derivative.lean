@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Eulerian
+public import TauCeti.Analysis.Calculus.EulerDeriv.ThetaShift.Basic
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerIntegral
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Weighted
+import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
@@ -36,34 +37,25 @@ lowers a lower one (Duverney (3.40)–(3.41)):
 ```
 
 The second relation gives the derivatives of `z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)` on the slit plane
-(DLMF 16.3.4 in regularized form):
+(DLMF 16.3.4 in regularized form), which hold for all `p` and `q`:
 
 ```text
 dⁿ/dzⁿ (z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)) = z^{γ-n-1} 𝐅(𝐚; γ - n, 𝐛; z).
 ```
 
-Each identity is a relation between the coefficients of Mathlib's series on the unit disk (from
+For `p ≤ q + 1`, the coefficient identities on the unit disk follow from
 Mathlib's `Complex.mul_regularizedHGFunCoeff` and `Complex.mul_regularizedHGFunCoeff_of_mem_right`,
-and `Complex.mul_regularizedHGFunCoeff_cons_left`),
-and extends to the domain by the identity theorem, since both sides are holomorphic there. No
-parameter needs to avoid the poles of `Γ`, because the functions are regularized.
-
-## Main definitions
-
-* `Complex.thetaShift c g`: the function `z ↦ z g′(z) + c g(z)`, that is `(ϑ + c) g`.
+and `Complex.mul_regularizedHGFunCoeff_cons_left`. The identity theorem extends the relations
+to the domain. In 16.3.4 the extra lower parameter `γ` brings the total to `q + 1`.
+For `p > q + 2`, the proof differentiates a finite sum when the series
+terminates. Otherwise the radius is zero and both functions vanish locally away from zero.
+On the excluded ray for `p = q + 2`, all derivatives vanish because the function vanishes there.
 
 ## Main results
 
-* `HasFPowerSeriesOnBall.thetaShift`, `HasFPowerSeriesOnBall.foldr_thetaShift`: on a power series
-  `ϑ + c` multiplies the `n`-th coefficient by `c + n`, and `(ϑ + c₁) ⋯ (ϑ + c_k)` by
-  `(c₁ + n) ⋯ (c_k + n)`.
-* `TauCeti.shiftedEulerOp_eq_thetaShift`: the shifted Euler operator `TauCeti.shiftedEulerOp c`
-  is `ϑ + c`.
-* `Filter.EventuallyEq.foldr_thetaShift`: products of shifts depend only on the germ.
-* `Complex.thetaShift_const_mul`, `AnalyticOnNhd.thetaShift` and their `foldr` forms: these
-  operators commute with constants and preserve analyticity.
-* `Complex.analyticOnNhd_regularizedGeneralizedHypergeometric`: `𝐅(𝐚; 𝐛; ·)` is holomorphic on
-  its domain.
+* `Complex.analyticOnNhd_regularizedGeneralizedHypergeometric`,
+  `Complex.analyticOnNhd_generalizedHypergeometric`: `𝐅(𝐚; 𝐛; ·)` and `F(𝐚; 𝐛; ·)` are holomorphic
+  on their domain.
 * `Complex.hasDerivAt_regularizedGeneralizedHypergeometric`: its derivative,
   `𝐅′(𝐚; 𝐛; z) = a₁ ⋯ a_p 𝐅(𝐚 + 1; 𝐛 + 1; z)`.
 * `Complex.iteratedDeriv_regularizedGeneralizedHypergeometric`: DLMF 16.3.1 in regularized form.
@@ -91,93 +83,9 @@ public section
 noncomputable section
 
 open Set Filter
-open FormalMultilinearSeries (ofScalars)
-open scoped ENNReal Topology
+open scoped Topology
 
 namespace Complex
-
-/-- The operator `ϑ + c`, `ϑ = z d/dz`: the function `z ↦ z g′(z) + c g(z)`. -/
-def thetaShift (c : ℂ) (g : ℂ → ℂ) : ℂ → ℂ := fun z => z * deriv g z + c * g z
-
-/-- The defining formula of `Complex.thetaShift`. -/
-theorem thetaShift_def (c : ℂ) (g : ℂ → ℂ) :
-    thetaShift c g = fun z => z * deriv g z + c * g z :=
-  (rfl)
-
-/-- The value of `(ϑ + c) g` at `z`: `z g′(z) + c g(z)`. -/
-@[simp]
-theorem thetaShift_apply (c : ℂ) (g : ℂ → ℂ) (z : ℂ) :
-    thetaShift c g z = z * deriv g z + c * g z :=
-  (rfl)
-
-/-- The shifted Euler operator `TauCeti.shiftedEulerOp c` is the operator `ϑ + c`. -/
-theorem _root_.TauCeti.shiftedEulerOp_eq_thetaShift (c : ℂ) :
-    TauCeti.shiftedEulerOp c = thetaShift c := by
-  funext g z
-  rw [TauCeti.shiftedEulerOp_apply, thetaShift_apply]
-
-/-! ### The operators `ϑ + c` on power series and analytic functions -/
-
-/-- The operator `ϑ + s` on a power series: if `f(z) = ∑ cₙ zⁿ` on the ball of radius `r` about
-`0`, then `(ϑ + s) f(z) = ∑ (s + n) cₙ zⁿ` there. -/
-theorem _root_.HasFPowerSeriesOnBall.thetaShift {f : ℂ → ℂ} {c : ℕ → ℂ} {r : ℝ≥0∞}
-    (hf : HasFPowerSeriesOnBall f (ofScalars ℂ c) 0 r) (s : ℂ) :
-    HasFPowerSeriesOnBall (Complex.thetaShift s f) (ofScalars ℂ fun n => (s + n) * c n) 0 r := by
-  have hs {y : ℂ} (hy : ‖y‖ₑ < r) :
-      HasSum (fun n : ℕ => (s + n) * c n * y ^ n) (Complex.thetaShift s f y) := by
-    rw [thetaShift_apply]
-    refine ((hf.hasSum_mul_deriv_ofScalars hy).add
-      ((hf.hasSum_ofScalars hy).mul_left s)).congr_fun fun n => ?_
-    ring
-  exact TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow hf.r_pos fun _ hy =>
-    hs (mem_eball_zero_iff.mp hy)
-
-/-- The operator `(ϑ + s₁) ⋯ (ϑ + s_k)` on a power series: it multiplies the `n`-th coefficient by
-`(s₁ + n) ⋯ (s_k + n)`. -/
-theorem _root_.HasFPowerSeriesOnBall.foldr_thetaShift {f : ℂ → ℂ} {c : ℕ → ℂ} {r : ℝ≥0∞}
-    (hf : HasFPowerSeriesOnBall f (ofScalars ℂ c) 0 r) (l : List ℂ) :
-    HasFPowerSeriesOnBall (l.foldr Complex.thetaShift f)
-      (ofScalars ℂ fun n => (l.map (· + (n : ℂ))).prod * c n) 0 r := by
-  induction l with
-  | nil => simpa using hf
-  | cons s l ih => simpa only [List.foldr_cons, List.map_cons, List.prod_cons, mul_assoc] using
-      ih.thetaShift s
-
-/-- The operator `(ϑ + s₁) ⋯ (ϑ + s_k)` depends only on the germ of the function. -/
-theorem _root_.Filter.EventuallyEq.foldr_thetaShift {f g : ℂ → ℂ} {z : ℂ}
-    (h : f =ᶠ[𝓝 z] g) (l : List ℂ) :
-    l.foldr Complex.thetaShift f =ᶠ[𝓝 z] l.foldr Complex.thetaShift g := by
-  induction l with
-  | nil => exact h
-  | cons s l ih =>
-    simpa only [List.foldr_cons, Function.iterate_one, TauCeti.shiftedEulerOp_eq_thetaShift] using
-      ih.iterate_shiftedEulerOp s 1
-
-/-- The operator `ϑ + s` commutes with multiplication by constants. -/
-theorem thetaShift_const_mul (s k : ℂ) (f : ℂ → ℂ) :
-    thetaShift s (fun z => k * f z) = fun z => k * thetaShift s f z := by
-  funext z
-  simp only [thetaShift_apply, deriv_const_mul_field]
-  ring
-
-/-- The operator `(ϑ + s₁) ⋯ (ϑ + s_k)` commutes with multiplication by constants. -/
-theorem foldr_thetaShift_const_mul (k : ℂ) (f : ℂ → ℂ) (l : List ℂ) :
-    l.foldr thetaShift (fun z => k * f z) = fun z => k * l.foldr thetaShift f z := by
-  exact List.foldr_hom (fun g : ℂ → ℂ => fun z => k * g z)
-    (g₁ := thetaShift) (g₂ := thetaShift) (fun s => thetaShift_const_mul s k)
-
-/-- The operator `ϑ + s` preserves analyticity on a set. -/
-theorem _root_.AnalyticOnNhd.thetaShift {f : ℂ → ℂ} {U : Set ℂ} (hf : AnalyticOnNhd ℂ f U)
-    (s : ℂ) : AnalyticOnNhd ℂ (Complex.thetaShift s f) U := by
-  rw [thetaShift_def]
-  exact (analyticOnNhd_id.mul hf.deriv).add (analyticOnNhd_const.mul hf)
-
-/-- The operator `(ϑ + s₁) ⋯ (ϑ + s_k)` preserves analyticity on a set. -/
-theorem _root_.AnalyticOnNhd.foldr_thetaShift {f : ℂ → ℂ} {U : Set ℂ} (hf : AnalyticOnNhd ℂ f U)
-    (l : List ℂ) : AnalyticOnNhd ℂ (l.foldr Complex.thetaShift f) U := by
-  induction l with
-  | nil => exact hf
-  | cons s l ih => exact ih.thetaShift s
 
 /-! ### The hypergeometric function -/
 
@@ -192,6 +100,13 @@ theorem analyticOnNhd_regularizedGeneralizedHypergeometric {a b : Multiset ℂ}
   · rw [hgDomain_of_card_eq h]
     exact (isPrincipalContinuation_regularizedGeneralizedHypergeometric h.le).differentiableOn
       |>.analyticOnNhd isOpen_setOf_one_sub_mem_slitPlane
+
+/-- When there is at most one more upper than lower parameter, `F(𝐚; 𝐛; ·)` is holomorphic on
+its domain. -/
+theorem analyticOnNhd_generalizedHypergeometric {a b : Multiset ℂ} (h : a.card ≤ b.card + 1) :
+    AnalyticOnNhd ℂ (generalizedHypergeometric a b) (hgDomain a b) := by
+  rw [funext (generalizedHypergeometric_def a b)]
+  exact analyticOnNhd_const.mul (analyticOnNhd_regularizedGeneralizedHypergeometric h)
 
 /-- **The derivative of `𝐅(𝐚; 𝐛; ·)`** on its domain, for all parameters with at most one more
 upper than lower parameter: `𝐅′(𝐚; 𝐛; z) = a₁ ⋯ a_p 𝐅(𝐚 + 1; 𝐛 + 1; z)`. -/
@@ -330,12 +245,27 @@ theorem iterate_cpow_mul_16_3_3 {γ : ℂ} {a b : Multiset ℂ} (h : a.card ≤ 
   simpa [mul_assoc] using ht
 
 /-- The derivative of `z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)` on the slit plane and the domain:
-`d/dz (z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)) = z^{γ-2} 𝐅(𝐚; γ - 1, 𝐛; z)`, for all parameters with at most one
-more upper than lower parameter. -/
+`d/dz (z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)) = z^{γ-2} 𝐅(𝐚; γ - 1, 𝐛; z)`, for all parameters. -/
 theorem hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric {γ : ℂ} {a b : Multiset ℂ}
-    (h : a.card ≤ b.card + 2) {z : ℂ} (hz : z ∈ slitPlane) (hz' : z ∈ hgDomain a (γ ::ₘ b)) :
+    {z : ℂ} (hz : z ∈ slitPlane) (hz' : z ∈ hgDomain a (γ ::ₘ b)) :
     HasDerivAt (fun w => w ^ (γ - 1) * regularizedGeneralizedHypergeometric a (γ ::ₘ b) w)
       (z ^ (γ - 1 - 1) * regularizedGeneralizedHypergeometric a ((γ - 1) ::ₘ b) z) z := by
+  rcases le_or_gt a.card (b.card + 2) with h | h
+  swap
+  · have h' (c : ℂ) : a.card ≠ (c ::ₘ b).card + 1 := by simpa using h.ne'
+    simp only [regularizedGeneralizedHypergeometric_of_card_ne (h' _)]
+    by_cases! ha : ∀ j ∈ a, ∀ k : ℕ, j ≠ -k
+    · -- the series diverge off `0`, so both sides are `0`
+      have h₀ (c : ℂ) {w : ℂ} (hw : w ≠ 0) : regularizedHGFun a (c ::ₘ b) w = 0 :=
+        regularizedHGFun_of_card_add_one_lt (by simpa using h) ha hw
+      have hev : (fun w => w ^ (γ - 1) * regularizedHGFun a (γ ::ₘ b) w) =ᶠ[𝓝 z] fun _ => 0 := by
+        filter_upwards [isOpen_ne.mem_nhds (slitPlane_ne_zero hz)] with w hw
+        rw [h₀ γ hw, mul_zero]
+      rw [h₀ _ (slitPlane_ne_zero hz), mul_zero]
+      exact (hasDerivAt_const z (0 : ℂ)).congr_of_eventuallyEq hev
+    · obtain ⟨_, hk, k, rfl⟩ := ha
+      exact hasDerivAt_cpow_mul_regularizedHGFun hz
+        (by simp [radius_regularizedHGFunSeries_eq_top_of_finite hk rfl])
   have hF := hasDerivAt_regularizedGeneralizedHypergeometric (by simpa using h) hz'
   have hθ := thetaShift_regularizedGeneralizedHypergeometric_bottom h hz'
   rw [thetaShift_apply] at hθ
@@ -348,18 +278,27 @@ theorem hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric {γ : ℂ} {a b
   rw [id, hq, ← hθ]
   ring
 
-/-- **DLMF 16.3.4** in regularized form: on the slit plane and the domain, for all parameters with
-at most one more upper than lower parameter,
-`dⁿ/dzⁿ (z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)) = z^{γ-n-1} 𝐅(𝐚; γ - n, 𝐛; z)`. -/
-theorem iteratedDeriv_cpow_mul_16_3_4 {γ : ℂ} {a b : Multiset ℂ} (h : a.card ≤ b.card + 2)
-    (n : ℕ) {z : ℂ} (hz : z ∈ slitPlane) (hz' : z ∈ hgDomain a (γ ::ₘ b)) :
+/-- **DLMF 16.3.4** in regularized form: on the slit plane, for all parameters,
+`dⁿ/dzⁿ (z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)) = z^{γ-n-1} 𝐅(𝐚; γ - n, 𝐛; z)`. (Both sides take the junk value `0`
+at real `z ≥ 1` when there is one more upper than lower parameter, and at every `z` when there are
+at least two more and the series does not terminate.) -/
+theorem iteratedDeriv_cpow_mul_16_3_4 {γ : ℂ} {a b : Multiset ℂ} (n : ℕ) {z : ℂ}
+    (hz : z ∈ slitPlane) :
     iteratedDeriv n (fun w => w ^ (γ - 1) * regularizedGeneralizedHypergeometric a (γ ::ₘ b) w) z =
       z ^ (γ - n - 1) * regularizedGeneralizedHypergeometric a ((γ - n) ::ₘ b) z := by
+  by_cases hz' : z ∈ hgDomain a (γ ::ₘ b)
+  swap
+  · obtain ⟨hc, hz₁⟩ := by simpa [mem_hgDomain] using hz'
+    rw [iteratedDeriv_eq_zero_of_one_sub_notMem_slitPlane (fun w hw => ?_) n z hz₁,
+      regularizedGeneralizedHypergeometric_of_one_sub_notMem_slitPlane (by simpa using hc) hz₁,
+      mul_zero]
+    rw [regularizedGeneralizedHypergeometric_of_one_sub_notMem_slitPlane (by simpa using hc) hw,
+      mul_zero]
   have htower := TauCeti.iteratedDeriv_eqOn_of_derivative_tower (n := n)
     (isOpen_slitPlane.inter (isOpen_hgDomain a (γ ::ₘ b)))
     (F := fun k w => w ^ (γ - k - 1) * regularizedGeneralizedHypergeometric a ((γ - k) ::ₘ b) w)
     fun k _ w hw => by
-      refine (hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric h hw.1 ?_).congr_deriv ?_
+      refine (hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric hw.1 ?_).congr_deriv ?_
       · rw [hgDomain_congr_card (b' := (γ - k) ::ₘ b) (a := a) (b := γ ::ₘ b) rfl (by simp)]
         exact hw.2
       -- The derivative of the `k`-th member has exponent `γ - k - 1`; the tower states it with

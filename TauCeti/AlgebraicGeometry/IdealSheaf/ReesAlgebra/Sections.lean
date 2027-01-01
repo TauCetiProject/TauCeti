@@ -15,7 +15,8 @@ public import TauCeti.RingTheory.ReesAlgebra.Map
 
 Over an affine open, the sections of the direct sum of the powers of an ideal sheaf form the
 ordinary Rees algebra of the ideal of sections. The inclusions of the homogeneous summands
-correspond to monomials. Over `Spec R`, the global sections identify with the Rees algebra over
+correspond to monomials, and the identifications are compatible with restriction to a smaller affine
+open. Over `Spec R`, the global sections identify with the Rees algebra over
 `R` via the global functions isomorphism.
 -/
 
@@ -39,6 +40,35 @@ def reesAlgebraTotalSectionsEquiv :
   (GradedQuasicoherentAlgebra.gradedSectionsEquiv I.reesAlgebra U hU).symm.trans
     (I.reesAlgebraSectionsEquiv hU)
 
+/-- The affine section comparisons are compatible with restriction to a smaller affine open. -/
+theorem reesAlgebraTotalSectionsEquiv_restrictSections {V : X.Opens} (hV : IsAffineOpen V)
+    (h : U ≤ V)
+    (x : Γ((GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.obj I.reesAlgebra).obj.X, V)) :
+    I.reesAlgebraTotalSectionsEquiv hU
+        ((GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.obj I.reesAlgebra).obj.restrictSections
+          (homOfLE h) x) =
+      reesAlgebra.map (X.presheaf.map (homOfLE h).op).hom
+        (I.ideal_le_comap_ideal (U := ⟨U, hU⟩) (V := ⟨V, hV⟩) h)
+        (I.reesAlgebraTotalSectionsEquiv hV x) := by
+  let e {W : X.Opens} (hW : IsAffineOpen W) :=
+    GradedQuasicoherentAlgebra.gradedSectionsEquiv I.reesAlgebra W hW
+  obtain ⟨y, rfl⟩ := (e hV).surjective x
+  have h₁ : (e hU).symm
+      ((GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.obj I.reesAlgebra).obj.restrictSections
+        (homOfLE h) (e hV y)) = I.reesAlgebra.obj.restrictGradedSections (homOfLE h) y :=
+    (e hU).symm_apply_eq.mpr <|
+      (congrArg _ (GradedQuasicoherentAlgebra.gradedSectionsEquiv_apply _ _ hV y)).trans <|
+        (GradedQuasicoherentAlgebra.restrictSections_gradedSectionsHom I.reesAlgebra V
+          (homOfLE h) y).trans
+            (GradedQuasicoherentAlgebra.gradedSectionsEquiv_apply _ _ hU _).symm
+  have h₂ : (e hV).symm (e hV y) = y := (e hV).symm_apply_apply y
+  rw [reesAlgebraTotalSectionsEquiv, reesAlgebraTotalSectionsEquiv, AlgEquiv.trans_apply,
+    AlgEquiv.trans_apply]
+  exact (congrArg (I.reesAlgebraSectionsEquiv hU) h₁).trans
+    ((I.reesAlgebraSectionsEquiv_restrictGradedSections hU hV h y).trans (congrArg
+      (fun z ↦ reesAlgebra.map _ (I.ideal_le_comap_ideal (U := ⟨U, hU⟩) (V := ⟨V, hV⟩) h)
+        (I.reesAlgebraSectionsEquiv hV z)) h₂.symm))
+
 /-- The affine section comparison sends the degree-`n` summand to the monomials of degree `n`. -/
 @[simp]
 theorem coe_reesAlgebraTotalSectionsEquiv_ιTotal_app (n : ℕ) (x : Γ(I.reesAlgebra.obj.X n, U)) :
@@ -49,6 +79,42 @@ theorem coe_reesAlgebraTotalSectionsEquiv_ιTotal_app (n : ℕ) (x : Γ(I.reesAl
   simp only [reesAlgebraTotalSectionsEquiv, AlgEquiv.trans_apply,
     GradedQuasicoherentAlgebra.gradedSectionsEquiv_symm_ιTotal_app]
   exact I.coe_reesAlgebraSectionsEquiv_of hU n x
+
+section Comparison
+
+variable {I} {J : X.IdealSheafData} (h : I ≤ J)
+
+local notation "total" => GradedQuasicoherentAlgebra.toQuasicoherentAlgebra
+
+/-- In affine polynomial coordinates the comparison keeps the underlying polynomial. -/
+@[simp]
+theorem coe_reesAlgebraTotalSectionsEquiv_homOfLE {U : X.Opens} (hU : IsAffineOpen U)
+    (x : Γ(((total).obj I.reesAlgebra).obj.X, U)) :
+    (J.reesAlgebraTotalSectionsEquiv hU
+      (((total).map (reesAlgebraHomOfLE h)).hom.hom.hom.app U x) :
+        Polynomial Γ(X, U)) =
+      (I.reesAlgebraTotalSectionsEquiv hU x : Polynomial Γ(X, U)) := by
+  erw [← CommMon.sectionsAlgHom_apply]
+  let e := GradedQuasicoherentAlgebra.gradedSectionsEquiv I.reesAlgebra U hU
+  obtain ⟨y, rfl⟩ := e.surjective x
+  induction y using DirectSum.induction_on with
+  | zero => simp only [map_zero, ZeroMemClass.coe_zero]
+  | of n s =>
+    simp only [e, GradedQuasicoherentAlgebra.gradedSectionsEquiv_apply,
+      GradedQuasicoherentAlgebra.gradedSectionsHom_of, CommMon.sectionsAlgHom_apply]
+    have hmap := Scheme.Modules.Hom.app_app_eq_of_comp_eq (U := U)
+      (GradedQuasicoherentAlgebra.ιTotal_toQuasicoherentAlgebra_map (reesAlgebraHomOfLE h) n) s
+    refine (congrArg (fun t ↦ (J.reesAlgebraTotalSectionsEquiv hU t : Polynomial Γ(X, U)))
+      hmap).trans ?_
+    erw [coe_reesAlgebraTotalSectionsEquiv_ιTotal_app, coe_reesAlgebraTotalSectionsEquiv_ιTotal_app]
+    congr 1
+    erw [reesAlgebraHomOfLE_hom_hom_hom, Scheme.Modules.Hom.comp_app_apply,
+      Scheme.Modules.Hom.comp_app_apply, Scheme.Modules.eqToHom_app_eqToHom_symm_app,
+      sheafι_app_sheafHomOfLE_app]
+    rfl
+  | add y z hy hz => simp only [map_add, Subalgebra.coe_add, hy, hz]
+
+end Comparison
 
 end
 

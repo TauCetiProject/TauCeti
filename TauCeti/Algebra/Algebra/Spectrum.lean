@@ -25,16 +25,20 @@ inverse-closed subalgebra, and for the complexification of real operators.
 
 More generally, if units in the image of `Φ` lift to source units, an algebra homomorphism `χ`
 killing the kernel of `Φ` satisfies `spectrum R (χ a) ⊆ spectrum R (Φ a)`
-(`AlgHom.spectrum_apply_subset_of_ker_le`); in particular a scalar-valued such `χ` takes values
-in the image spectrum (`AlgHom.apply_mem_spectrum_of_ker_le`). This is the algebraic input to
-extending characters from dense homomorphic images of Banach algebras.
+(`AlgHom.spectrum_apply_subset_of_ker_le`); in particular, over a nontrivial commutative ring `R`,
+an `R`-valued such `χ` takes values in the image spectrum (`AlgHom.apply_mem_spectrum_of_ker_le`).
+This is the algebraic input to extending characters from dense homomorphic images of Banach
+algebras.
+
+Over an algebraically closed field, a nonzero polynomial evaluated at `a` is a unit exactly
+when it has no zero in the spectrum of `a` (`Polynomial.isUnit_aeval_iff_forall_mem_spectrum`).
 
 Over a field, `1 + k a` is invertible exactly when `1 + k x` does not vanish on the spectrum of
 `a` (`spectrum.isUnit_one_add_smul_iff`): for `k ≠ 0` the spectrum of `1 + k a` is the image of
-that of `a` under `x ↦ 1 + k x`. In particular `1 + t b` is invertible for a nonnegative `b` and
-`t ≥ 0` over `ℝ` (`spectrum.isUnit_one_add_smul_of_nonneg`). If `a` has countable spectrum, then
-`1 + k a` is invertible for all but countably many `k`
-(`spectrum.countable_setOf_not_isUnit_one_add_smul`).
+that of `a` under `x ↦ 1 + k x`. In particular, in a real algebra whose nonnegative elements have
+nonnegative spectrum, `1 + t b` is invertible for a nonnegative `b` and `t ≥ 0`
+(`spectrum.isUnit_one_add_smul_of_nonneg`). If `a` has countable spectrum, then `1 + k a` is
+invertible for all but countably many `k` (`spectrum.countable_setOf_not_isUnit_one_add_smul`).
 
 Over a linearly ordered field, if nonnegative elements have nonnegative spectrum,
 `0 ≤ c` and `0 ≤ a (c - a)`, then the spectrum of `a` lies in `[0, c]`
@@ -97,8 +101,8 @@ theorem spectrum_apply_subset_of_ker_le {G C : Type*} [Ring C] [Algebra R C] [Fu
   rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, sub_eq_zero] at hk
   exact hr (by simpa [hk, AlgHomClass.commutes] using hb.map χ)
 
-/-- A scalar-valued homomorphism killing the kernel takes its value in the image spectrum
-whenever units in the image lift to units. -/
+/-- Over a nontrivial commutative ring, a scalar-valued homomorphism `χ` killing the kernel of `Φ`
+satisfies `χ a ∈ spectrum R (Φ a)`, provided that units in the image of `Φ` lift to units. -/
 theorem apply_mem_spectrum_of_ker_le {R A B F G : Type*} [CommRing R] [Nontrivial R] [Ring A]
     [Algebra R A] [Ring B] [Algebra R B] [FunLike F A B] [AlgHomClass F R A B] [FunLike G A R]
     [AlgHomClass G R A R] (Φ : F)
@@ -108,6 +112,20 @@ theorem apply_mem_spectrum_of_ker_le {R A B F G : Type*} [CommRing R] [Nontrivia
   spectrum_apply_subset_of_ker_le Φ hUnits χ hχ a (by simp [spectrum.mem_iff])
 
 end AlgHom
+
+open Polynomial in
+/-- A nonzero polynomial evaluated at an algebra element is a unit precisely when it
+does not vanish on the spectrum. The nonzero hypothesis matters for an empty spectrum. -/
+theorem Polynomial.isUnit_aeval_iff_forall_mem_spectrum {𝕜 A : Type*} [Field 𝕜]
+    [IsAlgClosed 𝕜] [Ring A] [Algebra 𝕜 A] {p : 𝕜[X]} (hp : p ≠ 0) {a : A} :
+    IsUnit (aeval a p) ↔ ∀ z ∈ spectrum 𝕜 a, p.eval z ≠ 0 := by
+  rcases le_or_gt p.degree 0 with hd | hd
+  · rw [eq_C_of_degree_le_zero hd] at hp ⊢
+    have hc := C_ne_zero.mp hp
+    simp only [aeval_C, eval_C]
+    exact iff_of_true ((isUnit_iff_ne_zero.mpr hc).map (algebraMap 𝕜 A)) (fun _ _ ↦ hc)
+  rw [← spectrum.zero_notMem_iff 𝕜, spectrum.map_polynomial_aeval_of_degree_pos a p hd]
+  exact ⟨fun h z hz he ↦ h ⟨z, hz, he⟩, fun h ⟨z, hz, he⟩ ↦ h z hz he⟩
 
 open Polynomial in
 /-- An integral element of an algebra over a field has finite spectrum. -/
@@ -180,8 +198,10 @@ theorem countable_setOf_not_isUnit_one_add_smul {R A : Type*} [Field R] [Ring A]
   exact ⟨x, hx, neg_eq_iff_eq_neg.mpr
     (eq_inv_of_mul_eq_one_left (by linear_combination -hkx)).symm⟩
 
-/-- For a nonnegative `b` and `t ≥ 0`, the element `1 + t b` is invertible: `1 + t x` does not
-vanish on the spectrum of `b`. -/
+/-- In a real algebra whose nonnegative elements have nonnegative spectrum, `1 + t b` is invertible
+for a nonnegative `b` and `t ≥ 0`: `1 + t x` does not vanish on the spectrum of `b`. The hypothesis
+on spectra is needed: for the entrywise order on real `2 × 2` matrices, the nonnegative matrix `b`
+that swaps the coordinates has eigenvalue `-1`, and `1 + b` is singular. -/
 theorem isUnit_one_add_smul_of_nonneg {A : Type*} [Ring A] [PartialOrder A] [Algebra ℝ A]
     [NonnegSpectrumClass ℝ A] {b : A} (hb : 0 ≤ b) {t : ℝ} (ht : 0 ≤ t) : IsUnit (1 + t • b) :=
   isUnit_one_add_smul_iff.2 fun x hx ↦

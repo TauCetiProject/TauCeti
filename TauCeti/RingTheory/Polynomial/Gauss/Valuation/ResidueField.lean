@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
+public import Mathlib.RingTheory.Valuation.ValuationRing
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.RingTheory.Polynomial.Gauss.Valuation.Basic
 import TauCeti.Algebra.Polynomial.Degree.Operations
@@ -37,6 +38,9 @@ Gauss valuations at a single point of prescribed valuation `v c`.
 * `Polynomial.exists_forall_valuation_eval_eq_gaussValuation_of_sum_natDegree_lt`: simultaneous
   attainment under a cardinality bound on the original degrees.
 * `Polynomial.exists_forall_valuation_eval_eq_gaussValuation`: the infinite-residue-field corollary.
+* `ValuationRing.exists_unit_mem_lifts_of_eval_mem_range`: over a valuation ring with infinite
+  residue field, a polynomial over the fraction field is integral as soon as its value at a suitable
+  unit, depending on the polynomial, is.
 * `Valuation.exists_map_eq_one_and_map_le_map_sum_mul_zpow`: with infinite residue field, a Laurent
   polynomial `∑_{n ∈ F} bₙ uⁿ` has, at a single `u` of valuation `1`, a value of valuation at least
   that of every one of its coefficients.
@@ -193,6 +197,36 @@ theorem exists_forall_valuation_eval_eq_gaussValuation
 end GenericEvaluation
 
 end Polynomial
+
+namespace ValuationRing
+
+open IsLocalRing Polynomial
+
+/-- **Testing integrality of a polynomial at a unit.** Let `V` be a valuation ring with infinite
+residue field and fraction field `L`. For every `p ∈ L[X]` there is a unit `s` of `V` such that `p`
+has coefficients in `V` as soon as `p(s) ∈ V`. -/
+theorem exists_unit_mem_lifts_of_eval_mem_range {V L : Type*} [CommRing V] [IsDomain V]
+    [ValuationRing V] [Field L] [Algebra V L] [IsFractionRing V L] [Infinite (ResidueField V)]
+    (p : L[X]) :
+    ∃ s : Vˣ, p.eval (algebraMap V L s) ∈ Set.range (algebraMap V L) →
+      p ∈ lifts (algebraMap V L) := by
+  let v := valuation V L
+  have hv : v.Integers V := integers V L
+  -- The rings `v.valuationSubring` and `v.integer` have by definition the same elements.
+  let e : V ≃+* v.valuationSubring := equivInteger V L
+  have : Infinite (ResidueField v.valuationSubring) :=
+    .of_injective _ (ResidueField.mapEquiv e).injective
+  obtain ⟨x, hx, hp⟩ := exists_forall_valuation_eval_eq_gaussValuation v {()} (fun _ ↦ p) 1
+  rw [map_one] at hx hp
+  obtain ⟨s, rfl⟩ := hv.exists_of_le_one hx.le
+  obtain ⟨s, rfl⟩ := hv.isUnit_iff_valuation_eq_one.mpr hx
+  refine ⟨s, fun ⟨y, hy⟩ ↦ (lifts_iff_coeff_lifts p).mpr fun n ↦ hv.exists_of_le_one ?_⟩
+  have hle : p.gaussValuation v 1 ≤ 1 := by
+    rw [← hp () (Finset.mem_singleton_self _), ← hy]
+    exact hv.map_le_one y
+  simpa using (gaussValuation_le_iff v 1).mp hle n
+
+end ValuationRing
 
 namespace Valuation
 

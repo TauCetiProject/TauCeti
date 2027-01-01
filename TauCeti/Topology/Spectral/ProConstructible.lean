@@ -53,7 +53,8 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
 * `IsCompact.isProConstructible` — a quasi-compact open subset is pro-constructible. It is
   in fact clopen for the constructible topology, which is what makes the two previous families
   interact.
-* `TauCeti.isProConstructible_iff_eq_sInter` — intersection of all constructible supersets.
+* `TauCeti.isProConstructible_iff_eq_sInter` — on a compact quasi-separated space a subset is
+  pro-constructible if and only if it is the intersection of all its constructible supersets.
 * `Topology.IsConstructible.isProConstructible` — on a compact quasi-separated space a
   constructible subset is pro-constructible.
 * `TauCeti.IsProConstructible.inter`, `.iInter`, `.sInter`, `.union`, `.iUnion` — the calculus of
@@ -83,6 +84,10 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
   a spectral map from a quasi-sober, quasi-separated prespectral space to a T₀ prespectral
   space carries pro-constructible subsets to pro-constructible subsets. In particular,
   its range is pro-constructible.
+* `Continuous.isProConstructible_range_prodMk_of_isCompact_inter_preimage` — for two continuous
+  maps between the same spaces as in the range theorem, assume that each pulls compact opens
+  back to retrocompact sets. Their joint range is pro-constructible if the preimage of every
+  compact open square is compact.
 * `TauCeti.IsProConstructible.closure_image_eq_setOfPred_specializes` — for a spectral map
   from a quasi-sober, quasi-separated prespectral space to a prespectral space, the closure
   of the image of a pro-constructible set consists of specializations of its image points.
@@ -109,6 +114,7 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
 
 ## References
 
+* P. Scholze, *Étale cohomology of diamonds*, Proposition 9.6, for the descent relation.
 * P. Scholze, *Étale cohomology of diamonds*, proof of Lemma 11.31, for localization at a point.
 * T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, §3.
 * The Stacks Project, tag 08YF.
@@ -448,6 +454,17 @@ theorem _root_.IsSpectralMap.isProConstructible_range [PrespectralSpace Y] [T0Sp
     {f : X → Y} (hf : IsSpectralMap f) : IsProConstructible (range f) := by
   rw [← image_univ]
   exact isProConstructible_univ.image hf
+
+/-- Let two continuous maps from a quasi-sober, quasi-separated prespectral space to a T₀
+prespectral space pull compact opens back to retrocompact sets. If the common preimage of
+each compact open under the two maps is compact, the range of the pair is pro-constructible. -/
+theorem _root_.Continuous.isProConstructible_range_prodMk_of_isCompact_inter_preimage
+    [PrespectralSpace Y] [T0Space Y] {p q : X → Y} (hp : Continuous p) (hq : Continuous q)
+    (hp' : ∀ ⦃U⦄, IsOpen U → IsCompact U → IsRetrocompact (p ⁻¹' U))
+    (hq' : ∀ ⦃V⦄, IsOpen V → IsCompact V → IsRetrocompact (q ⁻¹' V))
+    (h : ∀ ⦃W⦄, IsOpen W → IsCompact W → IsCompact (p ⁻¹' W ∩ q ⁻¹' W)) :
+    IsProConstructible (range fun x ↦ (p x, q x)) :=
+  (hp.isSpectralMap_prodMk_of_isCompact_inter_preimage hq hp' hq' h).isProConstructible_range
 
 /-- For a spectral map from a quasi-sober, quasi-separated prespectral space to a
 prespectral space, the closure of the image of a pro-constructible set consists of

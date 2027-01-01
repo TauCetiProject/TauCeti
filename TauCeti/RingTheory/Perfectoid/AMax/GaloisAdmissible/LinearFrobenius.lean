@@ -60,7 +60,7 @@ noncomputable section
 namespace TauCeti.GaloisRep
 
 open Perfectoid TensorProduct Topology Filter
-open scoped TauCeti.Perfectoid.ACris
+open scoped TauCeti.Perfectoid.ACris TauCeti.GaloisRep.PeriodBase
 
 variable {ℓ : ℕ} [Fact ℓ.Prime] {Γ V : Type*} [Monoid Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
 
@@ -121,10 +121,8 @@ theorem baseChange_mem_potentialPeriods
   let := bMaxAction j
   have := smulCommClass_bMaxAction j
   -- Potential periods are the period invariants along `(𝓝 1).comap j` for `bMaxAction j`.
-  have hd' := (Perfectoid.mem_dPcris_iff _ (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
-    (isPrimitiveRootSystem_periodRootSystem ℓ)) j).1 hd
-  exact (Perfectoid.mem_dPcris_iff _ (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
-    (isPrimitiveRootSystem_periodRootSystem ℓ)) j).2 <|
+  have hd' := (Perfectoid.mem_dPcris_iff (PeriodBase ℓ) j).1 hd
+  exact (Perfectoid.mem_dPcris_iff (PeriodBase ℓ) j).2 <|
     (ρ'.mem_periodInvariantsFilter_iff (E := ℤ_[ℓ]) _).1 <|
       Representation.baseChange_mem_periodInvariantsFilter hf
         ((ρ.mem_periodInvariantsFilter_iff _).2 hd')

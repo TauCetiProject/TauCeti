@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Spectrum.Box
+public import Mathlib.Analysis.Normed.Operator.Compact.Basic
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Box
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 import TauCeti.Analysis.Complex.Euclidean.Plane
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Examples.Planar

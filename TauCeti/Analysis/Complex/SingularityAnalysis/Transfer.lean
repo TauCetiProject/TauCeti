@@ -16,7 +16,7 @@ import TauCeti.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Analysis.Complex.SingularityAnalysis.Differentiation
 import TauCeti.Analysis.Complex.SingularityAnalysis.DiscTransfer
-import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose
+import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose.Basic
 
 /-!
 # Transfer theorems of singularity analysis

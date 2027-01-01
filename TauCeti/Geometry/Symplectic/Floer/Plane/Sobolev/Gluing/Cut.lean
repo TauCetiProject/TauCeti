@@ -136,12 +136,11 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le
           (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).coprod ι₁).ker +
           Module.finrank ℝ (((jetOperator 2 stripMeasure N).comp
             (CylinderSobolev.H1 V).subtypeL).coprod ι₂).ker := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V)
   simpa only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply] using
     endLiftBandChart.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le
       continuous_cylindricalWeight.measurable contDiff_endLiftBandChart_chart
       (fun K _ hK ↦ exists_forall_le_fst_endLiftBandChart_chart_notMem K hK)
-      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1) (hτ 1)
+      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
       (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (by linarith)) hM hN
       (by simpa only [endLiftBandChart_chart] using hMG) hNG
