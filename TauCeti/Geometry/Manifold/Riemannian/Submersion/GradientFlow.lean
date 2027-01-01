@@ -29,7 +29,8 @@ nondegenerate critical point `x` of `g` to another one `y` converges
 exponentially fast to a point of the fibre over `y` as `t → ∞`, and to a point of the fibre over
 `x` as `t → -∞`, when it stays in a compact set.
 
-* **Projection.** `f` maps integral curves of `V` to integral curves of `W`
+* **Projection.** `f` maps integral curves of `V` to integral curves of `W`, for which it
+  suffices that `g` is differentiable along the projected curve
   (`TauCeti.IsRiemannianSubmersion.isMIntegralCurveOn_comp`), so the maximal flow of `V` covers
   that of `W` (`TauCeti.IsRiemannianSubmersion.apply_maximalIntegralCurve`). Since `df` is an
   isometry on horizontal vectors, a trajectory of `V` and its projection have the same speed, so
@@ -97,31 +98,38 @@ section Projection
 variable [IsManifold I 1 M] [IsManifold J 1 N] (h : IsRiemannianSubmersion I J f)
 include h
 
-/-- **Trajectories project to trajectories.** A Riemannian submersion `f` maps every integral
-curve of `-grad (g ∘ f)` to an integral curve of `-grad g`. -/
-theorem isMIntegralCurveOn_comp (hg : MDifferentiable J 𝓘(ℝ) g) {γ : ℝ → M} {s : Set ℝ}
+/-- **Trajectories project to trajectories.** A Riemannian submersion `f` maps an integral curve
+of `-grad (g ∘ f)` to an integral curve of `-grad g` if `g` is differentiable at the points of the
+projected curve. -/
+theorem isMIntegralCurveOn_comp {γ : ℝ → M} {s : Set ℝ}
+    (hg : ∀ t ∈ s, MDifferentiableAt J 𝓘(ℝ) g (f (γ t)))
     (hγ : IsMIntegralCurveOn γ (-mgradient I (g ∘ f)) s) :
     IsMIntegralCurveOn (f ∘ γ) (-mgradient J g) s :=
   hγ.map_of_mfderiv_eq (W := -mgradient J g)
     (fun _ _ ↦ h.isSubmersion.contMDiff.mdifferentiableAt (by simp))
-    fun _ _ ↦ h.mfderiv_neg_mgradient_comp (hg _)
+    fun t ht ↦ h.mfderiv_neg_mgradient_comp (hg t ht)
 
-/-- A Riemannian submersion `f` maps every global integral curve of `-grad (g ∘ f)` to a global
-integral curve of `-grad g`. -/
-theorem isMIntegralCurve_comp (hg : MDifferentiable J 𝓘(ℝ) g) {γ : ℝ → M}
+/-- A Riemannian submersion `f` maps a global integral curve of `-grad (g ∘ f)` to a global
+integral curve of `-grad g` if `g` is differentiable at the points of the projected curve. -/
+theorem isMIntegralCurve_comp {γ : ℝ → M}
+    (hg : ∀ t, MDifferentiableAt J 𝓘(ℝ) g (f (γ t)))
     (hγ : IsMIntegralCurve γ (-mgradient I (g ∘ f))) :
     IsMIntegralCurve (f ∘ γ) (-mgradient J g) :=
   isMIntegralCurve_iff_isMIntegralCurveOn.2
-    (h.isMIntegralCurveOn_comp hg (isMIntegralCurve_iff_isMIntegralCurveOn.1 hγ))
+    (h.isMIntegralCurveOn_comp (fun t _ ↦ hg t) (isMIntegralCurve_iff_isMIntegralCurveOn.1 hγ))
 
 /-- The maximal trajectory of `-grad (g ∘ f)` through `z` exists at most as long as the maximal
-trajectory of `-grad g` through `f z`. -/
-theorem maximalIntegralCurveInterval_subset (hg : MDifferentiable J 𝓘(ℝ) g) (z : M) :
+trajectory of `-grad g` through `f z`. It suffices that `g` is differentiable at the points of
+`f ∘ γ` for each solution `γ` through `z` on an open interval around time `0`. -/
+theorem maximalIntegralCurveInterval_subset {z : M}
+    (hg : ∀ (γ : ℝ → M) (a b : ℝ), IsMIntegralCurveOn γ (-mgradient I (g ∘ f)) (Ioo a b) →
+      γ 0 = z → 0 ∈ Ioo a b → ∀ t ∈ Ioo a b, MDifferentiableAt J 𝓘(ℝ) g (f (γ t))) :
     maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z ⊆
-      maximalIntegralCurveInterval (-mgradient J g) (f z) :=
-  (h.isSubmersion.contMDiff.mdifferentiable (by simp)).maximalIntegralCurveInterval_subset
-    (X := -mgradient I (g ∘ f)) (Y := -mgradient J g)
-    (fun _ ↦ h.mfderiv_neg_mgradient_comp (hg _)) z
+      maximalIntegralCurveInterval (-mgradient J g) (f z) := by
+  intro t ht
+  obtain ⟨γ, a, b, hγ, hz, h0, ht', -⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
+  exact (h.isMIntegralCurveOn_comp (hg γ a b hγ hz h0) hγ).subset_maximalIntegralCurveInterval
+    h0 (congrArg f hz) ht'
 
 end Projection
 
@@ -218,7 +226,7 @@ theorem pathELength_maximalIntegralCurve
   refine MeasureTheory.setLIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
   have htV : t ∈ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z :=
     hab (Ioo_subset_Icc_self ht)
-  have htW := h.maximalIntegralCurveInterval_subset hg1 z htV
+  have htW := h.maximalIntegralCurveInterval_subset (fun _ _ _ _ _ _ _ _ ↦ hg1 _) htV
   simp only [curveVelocity_maximalIntegralCurve_neg_mgradient (h.contMDiff_comp hg) htV,
     curveVelocity_maximalIntegralCurve_neg_mgradient hg htW, ← ofReal_norm, norm_neg,
     h.norm_mgradient_comp (hg1 _)]
@@ -237,7 +245,7 @@ def liftIntegralCurveEquiv (hg : ContMDiff J 𝓘(ℝ) 2 g)
   toFun γ := ⟨⟨f ∘ γ.val, by
     have : IsManifold J 1 N := IsManifold.of_le one_le_two
     have : IsManifold I 1 M := IsManifold.of_le one_le_two
-    exact h.isMIntegralCurve_comp (hg.mdifferentiable (by norm_num)) γ.property⟩,
+    exact h.isMIntegralCurve_comp (fun _ ↦ hg.mdifferentiable (by norm_num) _) γ.property⟩,
     ⟨γ.val 0, rfl⟩⟩
   invFun p := ⟨maximalIntegralCurve (-mgradient I (g ∘ f)) p.2,
     have : IsManifold I 1 M := IsManifold.of_le one_le_two
