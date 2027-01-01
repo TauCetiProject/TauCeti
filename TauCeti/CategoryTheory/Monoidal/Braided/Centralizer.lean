@@ -11,12 +11,13 @@ public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
-public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 public import TauCeti.CategoryTheory.Monoidal.Epi
 public import TauCeti.CategoryTheory.Monoidal.Mono
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
 import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
+import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts.IdentityDecomposition
+import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
 
 /-!
 # Centralizers in braided monoidal categories
@@ -25,8 +26,8 @@ An object `X` of a braided monoidal category *centralizes* `A` if the double bra
 `(β_ X A).hom ≫ (β_ A X).hom` is the identity of `X ⊗ A`. We define the property
 `TauCeti.braidedCentralizer A` of objects centralizing `A`. The relation it expresses is
 symmetric. It contains the tensor unit and is closed under tensor products, retracts, duals,
-finite products in the preadditive case, and subobjects and quotients when tensoring with `A`
-preserves monomorphisms and epimorphisms (for instance in a rigid category).
+finite products when tensoring with `A` is additive, and subobjects and quotients when tensoring
+with `A` preserves monomorphisms and epimorphisms (for instance in a rigid category).
 
 The centralizer `P.braidedCentralizer` of a property of objects `P`, written `D'` for a
 subcategory `D` in [EGNO], consists of the objects centralizing every object satisfying `P`. It
@@ -151,34 +152,24 @@ theorem _root_.CategoryTheory.Functor.braidedCentralizer_obj_iff {D : Type*} [Ca
 
 section Preadditive
 
-variable [Preadditive C] [MonoidalPreadditive C]
+variable [Preadditive C]
 
-/-- If the identity of `X` is a finite sum `∑ j, p j ≫ i j` of morphisms factoring through
-objects `Y j` centralizing `A`, then `X` centralizes `A`. -/
-theorem braidedCentralizer_of_sum_comp_eq_id {A X : C} {ι : Type*} [Fintype ι] {Y : ι → C}
+/-- Let `tensorRight A` be additive. If the identity of `X` is a finite sum `∑ j, p j ≫ i j` of
+morphisms factoring through objects `Y j` centralizing `A`, then `X` centralizes `A`. -/
+theorem braidedCentralizer_of_sum_comp_eq_id {A X : C} [(tensorRight A).Additive] {ι : Type*}
+    [Fintype ι] {Y : ι → C}
     (p : ∀ j, X ⟶ Y j) (i : ∀ j, Y j ⟶ X) (hpi : ∑ j, p j ≫ i j = 𝟙 X)
-    (h : ∀ j, braidedCentralizer A (Y j)) : braidedCentralizer A X := by
-  rw [braidedCentralizer_iff]
-  calc (β_ X A).hom ≫ (β_ A X).hom
-        = (∑ j, p j ≫ i j) ▷ A ≫ (β_ X A).hom ≫ (β_ A X).hom := by
-        rw [hpi, id_whiskerRight, Category.id_comp]
-    _ = (∑ j, p j ≫ i j) ▷ A := by
-        rw [sum_whiskerRight, Preadditive.sum_comp]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [comp_whiskerRight, Category.assoc, braiding_comp_braiding_naturality_left,
-          reassoc_of% (braidedCentralizer_iff.1 (h j))]
-    _ = 𝟙 (X ⊗ A) := by rw [hpi, id_whiskerRight]
+    (h : ∀ j, braidedCentralizer A (Y j)) : braidedCentralizer A X :=
+  braidedCentralizer_iff.mpr <| (tensorRight A).hom_ext_of_sum_comp_eq_id hpi fun j ↦ by
+    rw [Functor.flip_obj_map, curriedTensor_map_app, braiding_comp_braiding_naturality_left,
+      reassoc_of% (braidedCentralizer_iff.1 (h j))]
+    exact (Category.comp_id _).symm
 
-/-- In a preadditive category, a finite product of objects centralizing `A` centralizes `A`. -/
-instance (A : C) : (braidedCentralizer A).IsClosedUnderFiniteProducts where
-  isClosedUnderLimitsOfShape J _ := ⟨by
-    rintro X ⟨p⟩
-    have := Fintype.ofFinite J
-    -- a finite limit cone in a preadditive category is a biproduct bicone
-    let hc := (IsLimit.postcomposeHomEquiv Discrete.natIsoFunctor _).symm p.isLimit
-    exact braidedCentralizer_of_sum_comp_eq_id _ _
-      (IsBilimit.total (biconeIsBilimitOfLimitConeOfIsLimit hc))
-      fun j ↦ p.prop_diag_obj ⟨j⟩⟩
+/-- In a preadditive category, a finite product of objects centralizing `A` centralizes `A`,
+provided tensoring with `A` is additive. -/
+instance (A : C) [(tensorRight A).Additive] : (braidedCentralizer A).IsClosedUnderFiniteProducts :=
+  ObjectProperty.isClosedUnderFiniteProducts_of_sum_comp_eq_id _ fun _ _ _ _ p i ↦
+    braidedCentralizer_of_sum_comp_eq_id p i
 
 end Preadditive
 
@@ -235,7 +226,7 @@ instance [∀ A : C, (tensorRight A).PreservesEpimorphisms] :
   prop_of_epi f _ hX := braidedCentralizer_iff.2 fun A hA ↦
     (TauCeti.braidedCentralizer A).prop_of_epi f (braidedCentralizer_le_of_prop hA _ hX)
 
-instance [Preadditive C] [MonoidalPreadditive C] :
+instance [Preadditive C] [∀ A : P.FullSubcategory, (tensorRight A.obj).Additive] :
     P.braidedCentralizer.IsClosedUnderFiniteProducts where
   isClosedUnderLimitsOfShape J _ := by unfold braidedCentralizer; infer_instance
 

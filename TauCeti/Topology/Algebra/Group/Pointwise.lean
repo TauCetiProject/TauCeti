@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Pointwise
+import TauCeti.Topology.Algebra.ProperAction.CompactSet
 
 /-!
 # Closures, closed images, and pointwise quotients
@@ -22,6 +23,12 @@ and the step from there to a neighbourhood of the identity runs through `D / D` 
 Multiplication and addition carry a closed relation to a closed set if its second coordinate
 lies in a compact set. This applies to bounded displacements in proper normed spaces, even when
 the first coordinate ranges over a noncompact set.
+
+In a topological group, multiplication `s × t → G` is proper when `s` is closed and `t` is compact.
+So a group that is the product of a closed, weakly locally compact set and a compact set is locally
+compact. Both are the case of a group acting on itself by left translation of results on proper
+actions, `IsClosed.isProperMap_smul_of_isCompact` and
+`IsClosed.weaklyLocallyCompactSpace_of_smul_eq_univ`.
 
 In a weakly locally compact topological group, intersecting a compact identity neighbourhood with
 Mathlib's `exists_closed_nhds_one_inv_eq_mul_subset` yields a closed, compact, symmetric identity
@@ -53,6 +60,12 @@ neighbourhood inside any given identity neighbourhood.
   `Filter.Tendsto.eventually_add_mem_add_of_isCompact` control small right translations
   of a compact subset.
 * `IsClosed.div_right_of_isCompact`, with its additive form `IsClosed.sub_right_of_isCompact`.
+* `IsClosed.isProperMap_mul_of_isCompact`, with its additive form
+  `IsClosed.isProperMap_add_of_isCompact`: multiplication `s × t → G` is proper for `s` closed and
+  `t` compact.
+* `IsClosed.locallyCompactSpace_of_mul_eq_univ`, with its additive form
+  `IsClosed.locallyCompactSpace_of_add_eq_univ`: a topological group `G = s * t` with `s` closed and
+  weakly locally compact and `t` compact is locally compact.
 * `IsCompact.closure_range_mul` and `IsCompact.closure_range_inv`, with their additive forms:
   families with relatively compact range are closed under pointwise products and inverses.
 -/
@@ -196,6 +209,25 @@ theorem IsClosed.div_right_of_isCompact {G : Type*} [TopologicalSpace G] [Group 
     IsClosed (t / s) := by
   rw [div_eq_mul_inv]
   exact ht.mul_right_of_isCompact hs.inv
+
+/-- **Multiplication `s × t → G` is proper** for a closed set `s` and a compact set `t` in a
+topological group. -/
+@[to_additive /-- **Addition `s × t → G` is proper** for a closed set `s` and a compact set `t` in
+an additive topological group. -/]
+theorem IsClosed.isProperMap_mul_of_isCompact {G : Type*} [TopologicalSpace G] [Group G]
+    [IsTopologicalGroup G] {s t : Set G} (hs : IsClosed s) (ht : IsCompact t) :
+    IsProperMap fun x : s × t ↦ (x.1 : G) * x.2 :=
+  hs.isProperMap_smul_of_isCompact ht
+
+/-- A topological group which is the product of a closed, weakly locally compact set and a compact
+set is locally compact. -/
+@[to_additive /-- An additive topological group which is the sum of a closed, weakly locally compact
+set and a compact set is locally compact. -/]
+theorem IsClosed.locallyCompactSpace_of_mul_eq_univ {G : Type*} [TopologicalSpace G] [Group G]
+    [IsTopologicalGroup G] {s t : Set G} [WeaklyLocallyCompactSpace s] (hs : IsClosed s)
+    (ht : IsCompact t) (hst : s * t = univ) : LocallyCompactSpace G := by
+  have : WeaklyLocallyCompactSpace G := hs.weaklyLocallyCompactSpace_of_smul_eq_univ ht hst
+  infer_instance
 
 /-- The pointwise product of two families with relatively compact range has relatively compact
 range. -/

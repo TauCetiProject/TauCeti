@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.Basic
+import TauCeti.CategoryTheory.Functor.OfSequence
 
 /-!
 # Adic diagrams of thickenings
@@ -71,25 +72,11 @@ theorem ker_map (hX : IsAdicThickeningSystem X) {m n : ℕ} (h : m ≤ n) :
   exact hX.ker_app h U
 
 /-- The ideal of level zero in level `n` of an adic diagram has vanishing `(n + 1)`-st power. -/
+@[simp]
 theorem ker_map_zero_pow_succ_eq_bot (hX : IsAdicThickeningSystem X) (n : ℕ) :
     (X.map (homOfLE (Nat.zero_le n))).ker ^ (n + 1) = ⊥ := by
   rw [← hX.ker_map (le_refl n), Subsingleton.elim (homOfLE (le_refl n)) (𝟙 n), X.map_id,
     Scheme.Hom.ker_eq_bot_of_isIso]
-
-private theorem eq_map_of_step (D : ℕ ⥤ Scheme.{u}) {m : ℕ}
-    (f : ∀ k, m ≤ k → (D.obj m ⟶ D.obj k)) (h₀ : f m le_rfl = 𝟙 (D.obj m))
-    (hs : ∀ k (h : m ≤ k), f (k + 1) (Nat.le_succ_of_le h) =
-      f k h ≫ D.map (homOfLE (Nat.le_succ k))) {n : ℕ} (h : m ≤ n) :
-    f n h = D.map (homOfLE h) := by
-  induction n, h using Nat.le_induction with
-  | base => exact h₀.trans (D.map_id m).symm
-  | succ k h ih => rw [hs k h, ih, ← D.map_comp, homOfLE_comp]
-
-private theorem levelMap_eq_map (D : ℕ ⥤ Scheme.{u}) (k : ℕ) :
-    levelMap D.obj (fun i => D.map (homOfLE (Nat.le_succ i))) k =
-      D.map (homOfLE (Nat.zero_le k)) :=
-  eq_map_of_step D (fun k _ => levelMap D.obj (fun i => D.map (homOfLE (Nat.le_succ i))) k)
-    (levelMap_zero _ _) (fun k _ => levelMap_succ _ _ k) (Nat.zero_le k)
 
 /-- Restrict an adic diagram to consecutive transitions, forgetting finite generation. -/
 -- The dependent transition projection needs the levels to reduce to the diagram objects.
@@ -106,7 +93,7 @@ def toAdicThickeningSystem (hX : IsAdicThickeningSystem X) : AdicThickeningSyste
 @[simp]
 theorem toAdicThickeningSystem_levelMap (hX : IsAdicThickeningSystem X) (n : ℕ) :
     hX.toAdicThickeningSystem.levelMap n = X.map (homOfLE (Nat.zero_le n)) :=
-  eq_map_of_step X (fun k _ => hX.toAdicThickeningSystem.levelMap k)
+  X.eq_map_homOfLE_of_succ (fun k _ => hX.toAdicThickeningSystem.levelMap k)
     hX.toAdicThickeningSystem.levelMap_zero
     (fun k _ => hX.toAdicThickeningSystem.levelMap_succ k) (Nat.zero_le n)
 
@@ -115,7 +102,7 @@ theorem toAdicThickeningSystem_levelMap (hX : IsAdicThickeningSystem X) (n : ℕ
 theorem toAdicThickeningSystem_transition (hX : IsAdicThickeningSystem X)
     {m n : ℕ} (h : m ≤ n) :
     hX.toAdicThickeningSystem.transition h = X.map (homOfLE h) :=
-  eq_map_of_step X (fun _ h => hX.toAdicThickeningSystem.transition h)
+  X.eq_map_homOfLE_of_succ (fun _ h => hX.toAdicThickeningSystem.transition h)
     (hX.toAdicThickeningSystem.transition_refl m)
     (fun _ h => hX.toAdicThickeningSystem.transition_succ_of_le h) h
 
