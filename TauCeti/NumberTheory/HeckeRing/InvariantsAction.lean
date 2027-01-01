@@ -46,6 +46,8 @@ opposite ring `(𝕋 Δ H R)ᵐᵒᵖ` (`HeckeCosetModule.invariantsActionOpposi
   double cosets, from the `Γ₂`-invariants to the `Γ₁`-invariants of `ρ`.
 * `HeckeCosetModule.invariantsAction`: the case `Γ₁ = Γ₂ = H` as an `R`-algebra homomorphism.
 * `HeckeCosetModule.instModuleInvariants`: the `H`-invariants as a module over `𝕋 Δ H R`.
+* `HeckeCosetModule.invariantsSubmodule`: the invariant vectors in a stable subspace of a
+  representation, as a submodule for the Hecke ring.
 * `HeckeCosetModule.invariantsActionOpposite`: the action of the opposite Hecke ring
   `(𝕋 Δ H R)ᵐᵒᵖ` on the `H`-invariants.
 
@@ -53,6 +55,8 @@ opposite ring `(𝕋 Δ H R)ᵐᵒᵖ` (`HeckeCosetModule.invariantsActionOpposi
 
 * `HeckeCosetModule.invariantsActionLinearMap_mul`: at mixed levels, the convolution product acts
   as the composition of the actions.
+* `HeckeCosetModule.coe_invariantsActionLinearMap_mem`: at mixed levels, the action preserves
+  stable submodules.
 * `HeckeCosetModule.invariantsAction_single`: a multiple `c [D]` of a double coset acts as `c`
   times the action of `D`.
 * `HeckeCosetModule.coe_invariantsAction_apply`: `f` acts by `v ↦ ∑_{gH} f(g) ρ(g) v`, the Hecke
@@ -117,6 +121,22 @@ theorem coe_invariantsActionLinearMap_apply [IsHeckeTriple Δ Γ₁ Γ₂]
     invariantsActionLinearMap_apply, sum_def, LinearMap.sum_apply, LinearMap.sum_apply,
     Submodule.coe_sum]
   simp only [LinearMap.smul_apply, Submodule.coe_smul, HeckeCoset.coe_invariantsHecke]
+
+variable {ρ} in
+/-- **The Hecke coset module preserves stable submodules**: if `Γ₁ ≤ Δ` and `W` is stable under
+`ρ(g)` for `g ∈ Δ`, then every element of `HeckeCosetModule Δ Γ₁ Γ₂ R` maps the `Γ₂`-invariant
+vectors in `W` into `W`. -/
+theorem coe_invariantsActionLinearMap_mem (h₁ : Γ₁.toSubmonoid ≤ Δ) {W : Submodule R V}
+    (hW : ∀ g ∈ Δ, ∀ w ∈ W, ρ g w ∈ W) (f : HeckeCosetModule Δ Γ₁ Γ₂ R)
+    {v : invariants (ρ.comp Γ₂.subtype)} (hv : (v : V) ∈ W) :
+    (invariantsActionLinearMap ρ f v : V) ∈ W := by
+  rw [invariantsActionLinearMap_apply, sum_def, LinearMap.sum_apply, Submodule.coe_sum]
+  refine W.sum_mem fun D _ ↦ W.smul_mem _ ?_
+  rcases finite_or_infinite (DecompQuotient Γ₁ Γ₂ (D.rep : G)) with h | h
+  · have := Fintype.ofFinite (DecompQuotient Γ₁ Γ₂ (D.rep : G))
+    rw [HeckeCoset.invariantsHecke_apply]
+    exact W.sum_mem fun i _ ↦ hW _ (Δ.mul_mem (h₁ i.out.property) D.rep.property) _ hv
+  · simp [HeckeCoset.invariantsHecke_eq_zero_of_infinite]
 
 /-- **The convolution product acts by composition**, at mixed levels: for
 `f ∈ HeckeCosetModule Δ Γ₁ Γ₂ R` and `g ∈ HeckeCosetModule Δ Γ₂ Γ₃ R`, the product `f * g` acts on
@@ -204,6 +224,23 @@ theorem smul_invariants_def (f : 𝕋 Δ H R) (v : invariants (ρ.comp H.subtype
 instance instIsScalarTowerInvariants :
     IsScalarTower R (𝕋 Δ H R) (invariants (ρ.comp H.subtype)) :=
   (invariantsAction ρ).isScalarTower_compHom
+
+/-- **The Hecke module of a stable subspace.** Let `W` be a subspace of a representation `ρ` of `G`
+which is stable under `ρ(g)` for `g ∈ Δ`. The `H`-invariant vectors in `W` form a submodule for the
+Hecke ring `𝕋 Δ H R`. -/
+noncomputable def invariantsSubmodule (H : Subgroup G) [IsHeckeTriple Δ H H]
+    (W : Submodule R V) (hW : ∀ g ∈ Δ, ∀ w ∈ W, ρ g w ∈ W) :
+    Submodule (𝕋 Δ H R) (invariants (ρ.comp H.subtype)) where
+  toAddSubmonoid := (W.comap (invariants (ρ.comp H.subtype)).subtype).toAddSubmonoid
+  smul_mem' f _ hv := by
+    rw [smul_invariants_def, ← AlgHom.toLinearMap_apply, toLinearMap_invariantsAction]
+    exact coe_invariantsActionLinearMap_mem (IsHeckeTriple.left_le H) hW f hv
+
+variable {ρ} in
+@[simp]
+theorem mem_invariantsSubmodule {W : Submodule R V} {hW : ∀ g ∈ Δ, ∀ w ∈ W, ρ g w ∈ W}
+    {v : invariants (ρ.comp H.subtype)} : v ∈ invariantsSubmodule ρ H W hW ↔ (v : V) ∈ W :=
+  Iff.rfl
 
 end HeckeCosetModule
 
