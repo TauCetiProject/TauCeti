@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Extension.Basic
+public import Mathlib.RingTheory.RingHom.StandardSmooth
 public import Mathlib.RingTheory.Smooth.StandardSmoothOfFree
 public import TauCeti.RingTheory.Smooth.Jacobian
+import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
 # Lifting standard smooth and étale algebras along surjections
@@ -31,6 +34,8 @@ clopen summand over a Henselian pair.
   lift along surjective algebra maps.
 * `Algebra.Etale.exists_tensorProduct_algEquiv_of_surjective`: étale algebras lift along
   surjective algebra maps.
+* `Algebra.Extension.exists_hom_isStandardSmooth`: standard smooth algebras lift along
+  presentations, with kernel extended from that of the given presentation.
 
 ## References
 
@@ -42,7 +47,7 @@ public section
 
 open MvPolynomial TensorProduct
 
-universe u
+universe u w
 
 namespace Algebra
 
@@ -237,5 +242,36 @@ theorem Etale.exists_tensorProduct_algEquiv_of_surjective
     IsStandardSmoothOfRelativeDimension.exists_tensorProduct_algEquiv_of_surjective 0 R R₀ B₀ hsurj
   exact ⟨A, inferInstance, inferInstance,
     Etale.iff_isStandardSmoothOfRelativeDimension_zero.mpr hA, he⟩
+
+/-- **Lifting standard smooth algebras along presentations.** Let `P → S` be a presentation of an
+`R`-algebra with kernel `I`, and let `T` be a standard smooth `S`-algebra. Then `T` has a
+presentation `E → T` by a standard smooth `P`-algebra `E`, with kernel `I E`. -/
+theorem Extension.exists_hom_isStandardSmooth {R S T : Type*} [CommRing R] [CommRing S]
+    [CommRing T] [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
+    (P : Extension.{w} R S) [IsStandardSmooth S T] :
+    ∃ (E : Extension.{w} R T) (f : P.Hom E),
+      f.toRingHom.IsStandardSmooth ∧ E.ker = P.ker.map f.toRingHom := by
+  obtain ⟨A, _, _, hA, ⟨e⟩⟩ := IsStandardSmooth.exists_tensorProduct_algEquiv_of_surjective
+    P.Ring S T P.algebraMap_surjective
+  let : Algebra R A := ((algebraMap P.Ring A).comp (algebraMap R P.Ring)).toAlgebra
+  have : IsScalarTower R P.Ring A := .of_algebraMap_eq' rfl
+  let g : A →ₐ[P.Ring] S ⊗[P.Ring] A := Algebra.TensorProduct.includeRight
+  have hg : Function.Surjective g :=
+    Algebra.TensorProduct.includeRight_surjective A P.algebraMap_surjective
+  have hcomm (p : P.Ring) :
+      e (g (algebraMap P.Ring A p)) = algebraMap S T (algebraMap P.Ring S p) := by
+    rw [g.commutes, IsScalarTower.algebraMap_apply P.Ring S, e.commutes]
+  let φ : A →ₐ[R] T := (e.toAlgHom.restrictScalars R).comp (g.restrictScalars R)
+  let E : Extension.{w} R T := .ofSurjective φ (e.surjective.comp hg)
+  let f : P.Hom E := .ofAlgHom (IsScalarTower.toAlgHom R P.Ring A) (AlgHom.ext hcomm)
+  -- By definition, `E.Ring` is `A`, and the map of rings underlying `f` is `algebraMap P.Ring A`.
+  let : Algebra P.Ring E.Ring := ‹Algebra P.Ring A›
+  have hf : f.toRingHom = algebraMap P.Ring E.Ring := rfl
+  refine ⟨E, f, hf ▸ RingHom.isStandardSmooth_algebraMap.mpr hA, ?_⟩
+  -- By definition of `E`, its map to `T` is `e ∘ g`.
+  have hE : algebraMap E.Ring T = (e : S ⊗[P.Ring] A →+* T).comp (g : A →+* S ⊗[P.Ring] A) := rfl
+  have hker : E.ker = RingHom.ker (g : A →+* S ⊗[P.Ring] A) :=
+    (congrArg RingHom.ker hE).trans (RingHom.ker_comp_of_injective _ e.injective)
+  exact hker.trans (Algebra.TensorProduct.ker_includeRight_of_surjective P.algebraMap_surjective)
 
 end Algebra

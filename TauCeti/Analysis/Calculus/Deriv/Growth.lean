@@ -15,8 +15,10 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.Basic
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Topology.Algebra.Order.Field
 import Mathlib.Topology.Order.Compact
+import TauCeti.Analysis.Calculus.Deriv.ChordGraph
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 
 /-!
@@ -30,12 +32,16 @@ bound on the derivative, is Mathlib's `Convex.isLittleO_pow_succ_real`.
 
 In particular a real function whose derivative tends to a positive limit at `+∞` tends to `+∞`
 (`TauCeti.tendsto_atTop_atTop_of_tendsto_deriv`); if its derivative also tends to a negative limit
-at `-∞`, it is bounded below (`TauCeti.bddBelow_range_of_tendsto_deriv`). A function which
-converges at `+∞` and whose derivative converges there has derivative tending to `0`
-(`TauCeti.eq_zero_of_tendsto_of_tendsto_deriv`). For a solution of an autonomous equation
-`x' = F x` with continuous `F`, this says that a limit of the solution at `+∞` or at `-∞` is a zero
-of `F` (`TauCeti.apply_eq_zero_of_tendsto_atTop_of_hasDerivAt`,
+at `-∞`, it is bounded below (`TauCeti.bddBelow_range_of_tendsto_deriv`). A function which is
+bounded near `+∞` and whose derivative converges there has derivative tending to `0`
+(`TauCeti.eq_zero_of_isBoundedUnder_of_tendsto_deriv`, with the convergent case
+`TauCeti.eq_zero_of_tendsto_of_tendsto_deriv`). For a solution of an autonomous equation `x' = F x`
+with continuous `F`, the convergent case implies that a limit of the solution at `+∞` or at `-∞`
+is a zero of `F` (`TauCeti.apply_eq_zero_of_tendsto_atTop_of_hasDerivAt`,
 `TauCeti.apply_eq_zero_of_tendsto_atBot_of_hasDerivAt`).
+
+If `f` is bounded near `0⁺` and `x • f' x` converges there, the limit is `0`
+(`TauCeti.eq_zero_of_isBoundedUnder_of_tendsto_smul_deriv_nhdsGT_zero`).
 
 A function whose derivative tends to `b` at `+∞` outgrows every line of smaller slope:
 `c x - f x → -∞` for `c < b` (`TauCeti.tendsto_mul_sub_atTop_atBot_of_tendsto_deriv`). So a
@@ -52,6 +58,9 @@ explicit primitive of a dominant integrand, as in the asymptotics of `∫ˣ e^{2
 where only the derivatives are known in closed form. The proof is the mean value inequality with
 variable bound (`image_norm_le_of_norm_deriv_right_le_deriv_boundary'`). The linear-growth
 statement above is derived from it with `g x = x`, applied to `f x - x • c`.
+
+At a finite left endpoint, if `f → 0`, `g' ≥ 0` eventually and `f' = o(g')` as `x ↓ a`, then
+`f = o(g)` (`TauCeti.isLittleO_nhdsGT_of_hasDerivAt`). Here `g` need not tend to zero.
 
 Two real functions can also be compared through their derivatives alone: if `g → +∞` and
 eventually `g' ≤ f'`, then `f → +∞` (`TauCeti.tendsto_atTop_atTop_of_hasDerivAt_le`). A real
@@ -70,6 +79,49 @@ open Filter Topology Set Asymptotics
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f f' : ℝ → E}
 
 namespace TauCeti
+
+/-- **L'Hôpital's rule for little-o from the right at `a`.** Let `f` take values in a real normed
+space and let `g` be real, with derivatives `f'` and `g'` near `a` on the right. If `f → 0`,
+`g' ≥ 0` near `a` and `f' = o(g')`, then `f = o(g)` as `x ↓ a`. -/
+theorem isLittleO_nhdsGT_of_hasDerivAt {a : ℝ} {g g' : ℝ → ℝ}
+    (hf : ∀ᶠ x in 𝓝[>] a, HasDerivAt f (f' x) x) (hg : ∀ᶠ x in 𝓝[>] a, HasDerivAt g (g' x) x)
+    (hg₀ : ∀ᶠ x in 𝓝[>] a, 0 ≤ g' x) (hf₀ : Tendsto f (𝓝[>] a) (𝓝 0))
+    (hfg : f' =o[𝓝[>] a] g') : f =o[𝓝[>] a] g := by
+  refine IsLittleO.of_bound fun ε hε ↦ ?_
+  obtain ⟨b, hab, hb⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
+    ((hf.and hg).and (hg₀.and (hfg.bound hε)))
+  rw [mem_Ioi] at hab
+  have hIoo : ∀ᶠ x in 𝓝[>] a, x ∈ Ioo a b := Ioo_mem_nhdsGT hab
+  by_cases hneg : ∃ x₀ ∈ Ioo a b, g x₀ < 0
+  · -- `g ≤ g x₀ < 0` on `(a, x₀)`, so `g` is bounded away from `0`, while `f → 0`
+    obtain ⟨x₀, hx₀, hgx₀⟩ := hneg
+    have hmono := monotoneOn_of_hasDerivAt_nonneg (convex_Ioo a b) (fun x hx ↦ (hb hx).1.2)
+      fun x hx ↦ (hb (interior_subset hx)).2.1
+    filter_upwards [Ioo_mem_nhdsGT hx₀.1,
+      hf₀.norm.eventually_le_const (u := ε * -g x₀) (by simpa using mul_pos hε (neg_pos.2 hgx₀))]
+      with x hx hfx
+    have hle := hmono ⟨hx.1, hx.2.trans hx₀.2⟩ hx₀ hx.2.le
+    refine hfx.trans (mul_le_mul_of_nonneg_left ?_ hε.le)
+    rw [Real.norm_of_nonpos (hle.trans hgx₀.le)]
+    exact neg_le_neg hle
+  · push Not at hneg
+    filter_upwards [hIoo] with x hx
+    rw [Real.norm_of_nonneg (hneg x hx)]
+    have hlim : Tendsto (fun s ↦ ‖f x - f s‖) (𝓝[>] a) (𝓝 ‖f x‖) := by
+      simpa using (hf₀.const_sub (f x)).norm
+    refine le_of_tendsto hlim ?_
+    filter_upwards [Ioo_mem_nhdsGT hx.1] with s hs
+    -- the mean value inequality on `[s, x]`
+    have hd (y : ℝ) (hy : y ∈ Icc s x) := hb ⟨hs.1.trans_le hy.1, hy.2.trans_lt hx.2⟩
+    have hmv := norm_sub_le_mul_sub_of_norm_deriv_le_mul_deriv
+      (x := g) (x' := g') (w := f) (w' := f') (ε := ε)
+      (fun y hy ↦ (hd y hy).1.2.hasDerivWithinAt)
+      (fun y hy ↦ (hd y hy).1.1.hasDerivWithinAt)
+      (fun y hy ↦ by
+        obtain ⟨h0, h⟩ := (hd y (Ico_subset_Icc_self hy)).2
+        rwa [Real.norm_of_nonneg h0] at h) (left_mem_Icc.2 hs.2.le) (right_mem_Icc.2 hs.2.le)
+    exact hmv.trans (mul_le_mul_of_nonneg_left
+      (sub_le_self _ (hneg s ⟨hs.1, hs.2.trans hx.2⟩)) hε.le)
 
 /-- **L'Hôpital's rule for little-o at the right end of an interval.** Let `s` be an
 order-connected set of reals and let `l` be the filter `x → sup s` within `s`, the image of
@@ -229,15 +281,36 @@ theorem bddBelow_range_of_tendsto_deriv {g g' : ℝ → ℝ} {a b : ℝ} (ha : a
     (continuous_iff_continuousAt.2 fun x ↦ (hg x).continuousAt).exists_forall_le hcocompact
   exact ⟨g x, by rintro _ ⟨y, rfl⟩; exact hx y⟩
 
+/-- **The limit of the derivative of a bounded function is `0`.** If `f` is bounded near `+∞` and
+its derivative tends to `c`, then `c = 0`: otherwise `f` would grow like `x • c`. -/
+theorem eq_zero_of_isBoundedUnder_of_tendsto_deriv {c : E}
+    (hf : ∀ᶠ x in atTop, HasDerivAt f (f' x) x) (hf' : Tendsto f' atTop (𝓝 c))
+    (hb : IsBoundedUnder (· ≤ ·) atTop (norm ∘ f)) : c = 0 :=
+  tendsto_nhds_unique (tendsto_inv_smul_atTop_of_tendsto_deriv hf hf')
+    (tendsto_inv_atTop_zero.zero_smul_isBoundedUnder_le hb)
+
 /-- **A convergent function has derivative tending to `0`, if the derivative converges.** If `f`
 converges at `+∞` and its derivative tends to `c`, then `c = 0`: otherwise `f` would grow like
 `x • c`. -/
 theorem eq_zero_of_tendsto_of_tendsto_deriv {c L : E}
     (hf : ∀ᶠ x in atTop, HasDerivAt f (f' x) x) (hf' : Tendsto f' atTop (𝓝 c))
-    (hL : Tendsto f atTop (𝓝 L)) : c = 0 := by
-  have h0 : Tendsto (fun x ↦ x⁻¹ • f x) atTop (𝓝 0) := by
-    simpa using tendsto_inv_atTop_zero.smul hL
-  exact tendsto_nhds_unique (tendsto_inv_smul_atTop_of_tendsto_deriv hf hf') h0
+    (hL : Tendsto f atTop (𝓝 L)) : c = 0 :=
+  eq_zero_of_isBoundedUnder_of_tendsto_deriv hf hf' hL.norm.isBoundedUnder_le
+
+/-- **A bounded function has no logarithmic growth at `0`.** If `f` is bounded near `0` from the
+right and `x • f' x` tends to `c` there, then `c = 0`: otherwise `f` would grow like `log x • c`. -/
+theorem eq_zero_of_isBoundedUnder_of_tendsto_smul_deriv_nhdsGT_zero {c : E}
+    (hf : ∀ᶠ x in 𝓝[>] 0, HasDerivAt f (f' x) x)
+    (hf' : Tendsto (fun x ↦ x • f' x) (𝓝[>] 0) (𝓝 c))
+    (hb : IsBoundedUnder (· ≤ ·) (𝓝[>] 0) (norm ∘ f)) : c = 0 := by
+  -- Substitute `x = exp (-t)`: the derivative in `t` is `-(x • f' x)`.
+  have hexp : Tendsto (fun t : ℝ ↦ Real.exp (-t)) atTop (𝓝[>] 0) :=
+    Real.tendsto_exp_atBot_nhdsGT.comp tendsto_neg_atTop_atBot
+  refine neg_eq_zero.1 (eq_zero_of_isBoundedUnder_of_tendsto_deriv
+    (f := fun t ↦ f (Real.exp (-t))) (f' := fun t ↦ -(Real.exp (-t) • f' (Real.exp (-t))))
+    ?_ (hf'.comp hexp).neg (hexp.isBoundedUnder_comp hb))
+  filter_upwards [hexp.eventually hf] with t ht
+  simpa [Function.comp_def] using ht.scomp t (hasDerivAt_neg t).exp
 
 /-- **A limit at `+∞` of a solution of an autonomous equation is an equilibrium.** If `x' = F x`
 near `+∞` and `x` tends to `L` at `+∞`, where `F` is continuous at `L`, then `F L = 0`. -/

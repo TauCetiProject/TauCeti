@@ -62,7 +62,8 @@ For two half-lines, the image of the square `[0, 1)²` of collar depths under th
 rounded square `TauCeti.roundedSquare`, an open subset of the half-plane, and
 `TauCeti.roundedSquareHomeomorph : [0, 1)² ≃ₜ TauCeti.roundedSquare` is the rounding; a point of
 the plane is in the rounded square exactly when both of its square roots are less than one
-(`TauCeti.mem_roundedSquare_iff`).
+(`TauCeti.mem_roundedSquare_iff`). Near the corner point, both collar depths read from the rounded
+square are small (`TauCeti.eventually_normalCoord_lt_roundedSquareHomeomorph_symm`).
 
 Smoothness of these maps away from the corner is proved in
 `TauCeti.Geometry.Manifold.Boundary.Corner.Smooth`.
@@ -566,6 +567,21 @@ theorem mem_roundedSquare_iff {w : EuclideanHalfSpace (1 + 1)} :
 /-- The square of collar depths is homeomorphic to its rounded image. -/
 noncomputable def roundedSquareHomeomorph : normalIioOpens 1 × normalIioOpens 1 ≃ₜ roundedSquare :=
   (Homeomorph.Set.prod _ _).symm.trans ((ρ₀).image _)
+
+/-- Near `(x, 0)`, the two collar depths read from a point of the rounded square are less than
+`δ > 0`. -/
+theorem eventually_normalCoord_lt_roundedSquareHomeomorph_symm {X : Type*} [TopologicalSpace X]
+    {δ : ℝ} (hδ : 0 < δ) (x : X) :
+    ∀ᶠ v in nhds (x, roundedSquareHomeomorph (normalIioOpensZero one_pos,
+        normalIioOpensZero one_pos)),
+      ((roundedSquareHomeomorph.symm v.2).1 : EuclideanHalfSpace 1).val 0 < δ ∧
+        ((roundedSquareHomeomorph.symm v.2).2 : EuclideanHalfSpace 1).val 0 < δ := by
+  have h : IsOpen (Subtype.val ⁻¹' normalIio δ : Set (normalIioOpens 1)) :=
+    (isOpen_normalIio δ).preimage continuous_subtypeVal
+  have hopen := h.prod h
+  filter_upwards [(hopen.preimage (roundedSquareHomeomorph.symm.continuous.comp
+    (continuous_snd (X := X)))).mem_nhds (by simpa [coe_normalIioOpensZero] using hδ)] with v hv
+  exact ⟨mem_normalIio.1 hv.1, mem_normalIio.1 hv.2⟩
 
 /-- The rounding of the square of collar depths is complex squaring. -/
 @[simp]

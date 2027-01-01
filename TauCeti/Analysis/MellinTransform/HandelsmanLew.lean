@@ -25,8 +25,10 @@ converging on a half-plane (DLMF Table 2.5.1, `TauCeti.mellinConvergent_indicato
 and `TauCeti.mellinConvergent_indicator_Ioi_of_isBigO`), so the pair `𝓜f_j(1 - z)`, `𝓜h_k(z)`
 converges absolutely on a strip or half-plane `D_{jk}` (DLMF Table 2.5.2). The transforms of the
 truncations are continued by the continued transforms `TauCeti.mellinContAtZero` and
-`TauCeti.mellinContAtTop` with the complementary Mellin integral removed (DLMF 2.5.25, 2.5.27;
-`TauCeti.mellinContAtZero_indicator_Ioc` and `TauCeti.mellinContAtTop_indicator_Ioi`).
+`TauCeti.mellinContAtTop` with the complementary Mellin integral removed
+(`TauCeti.mellinContAtZero_indicator_Ioc` and `TauCeti.mellinContAtTop_indicator_Ioi`). In DLMF
+the sums `𝓜f = 𝓜f₁ + 𝓜f₂` and `𝓜h = 𝓜h₁ + 𝓜h₂` are 2.5.26 and 2.5.28, and the principal parts of
+the continued `𝓜f₁` and `𝓜h₂` at their poles are 2.5.25 and 2.5.27.
 
 When `I_{jk}` is the Mellin inversion integral of a function `G` along a line `Re z = p`
 (DLMF 2.5.33), for instance by the Parseval formula `TauCeti.integral_mul_comp_mul_eq_mellinInv`
@@ -63,8 +65,8 @@ The statements and proofs are adapted from B. Braams, `lean-DLMF`
 
 ## References
 
-* [DLMF] *NIST Digital Library of Mathematical Functions*, §2.5(iii),
-  <https://dlmf.nist.gov/2.5.iii>.
+* [DLMF] *NIST Digital Library of Mathematical Functions*, §2.5(ii),
+  <https://dlmf.nist.gov/2.5.ii>.
 * R. A. Handelsman and J. S. Lew, Asymptotic expansion of Laplace transforms near the origin,
   *SIAM J. Math. Anal.* 1 (1970), 118–130.
 * R. Wong, *Asymptotic Approximations of Integrals*, Academic Press, 1989, Chapter III.

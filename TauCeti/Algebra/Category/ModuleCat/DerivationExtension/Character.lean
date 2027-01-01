@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DualNumber
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Basic
 public import TauCeti.Algebra.Lie.Derivation.OuterCenter
+public import TauCeti.RingTheory.Derivation.Character
 public import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 
 /-!
@@ -68,6 +69,15 @@ theorem snd_characterDeformation (δ : derivationLieAlgebra R A)
     TrivSqZeroExt.snd (characterDeformation δ χ z) = χ (restrictCenter R A δ z) := by
   simp only [characterDeformation, derivationToTrivSqZeroExtEquivLift_apply_snd]
   simp [Algebra.linearMap_apply, RingHom.algebraMap_toAlgebra]
+
+/-- The deformed character is the first-order motion of the constant lift of `χ` to the dual
+numbers, with parameter `ε`. -/
+theorem characterDeformation_eq_firstOrderCharacter (δ : derivationLieAlgebra R A)
+    (χ : Subalgebra.center R A →ₐ[R] R) :
+    characterDeformation δ χ =
+      (restrictCenter R A δ).firstOrderCharacter DualNumber.eps DualNumber.eps_mul_eps
+        ((TrivSqZeroExt.inlAlgHom R R R).comp χ) := by
+  ext z <;> simp
 
 /-- The deformed character is constant precisely when its infinitesimal component vanishes. -/
 theorem characterDeformation_eq_inl_comp_iff (δ : derivationLieAlgebra R A)

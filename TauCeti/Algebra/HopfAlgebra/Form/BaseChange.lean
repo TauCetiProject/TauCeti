@@ -20,20 +20,21 @@ import TauCeti.RingTheory.Flat.TorsionFree
 Let `H` be a Hopf algebra over `K`, let `K` be an `R`-algebra, and let `A` be an `R`-subalgebra of
 `H` stable under the Hopf operations (`Subalgebra.IsStableUnderHopfOps`). The comultiplication of
 `H` maps `A` into the image of `A ⊗[R] A` in `H ⊗[K] H`. When `K` is a localization of the domain
-`R` and `A` is flat over `R`, this image is `A ⊗[R] A`, and `A` is a Hopf algebra over `R`. This
-file constructs the Hopf algebra `S ⊗[R] A` over a commutative `R`-algebra `S` without assuming that
-`A` is flat or that `K` is a localization of `R`. It suffices that
-the kernel of `A ⊗[R] A ⊗[R] A → H ⊗[K] H ⊗[K] H` vanishes after base change to `S`
-(`Subalgebra.IsTensorSeparated`). Then the comultiplication of `1 ⊗ a` is the image of any lift of
-the comultiplication of `a` to `A ⊗[R] A` (`baseChangeComul_one_tmul`), so the structure involves
-no choice.
+`R` at nonzero elements and `A` is flat over `R`, this image is `A ⊗[R] A`, and `A` is a Hopf
+algebra over `R`. This file constructs the Hopf algebra `S ⊗[R] A` over a commutative `R`-algebra
+`S` without assuming that `A` is flat or that `K` is a localization of `R`. It suffices that
+`R → K` is injective and that the kernel of `A ⊗[R] A ⊗[R] A → H ⊗[K] H ⊗[K] H` vanishes after base
+change to `S` (`Subalgebra.IsTensorSeparated`). Then the comultiplication of `1 ⊗ a` is the image of
+any lift of the comultiplication of `a` to `A ⊗[R] A` (`baseChangeComul_one_tmul`), so the structure
+involves no choice.
 
-The condition passes to every `S`-algebra. When `K` is a localization of `R` and `A` spans `H` over
-`K`, that kernel is torsion, so the condition holds as soon as `S ⊗[R] A` is flat over `S` and the
-denominators of `K` are nonzerodivisors in `S`. If `S` is a localization of the domain `R` which is
-a Dedekind domain, flatness is automatic for torsion-free `H`
-(`Subalgebra.IsTensorSeparated.of_isDedekindDomain`). So `S' ⊗[R] A` is a Hopf algebra for
-every algebra `S'` over a Dedekind localization of `R`, although `A` need not be flat over `R`.
+The vanishing condition passes to every `S`-algebra. When `K` is a localization of `R` and `A` spans
+`H` over `K`, that kernel is killed by denominators of `K`, so the condition holds as soon as
+`S ⊗[R] A` is flat over `S` and the denominators of `K` are nonzerodivisors in `S`. Suppose moreover
+that `R` is a domain, that the denominators of `K` are nonzero, and that `H` is torsion-free over
+`R`. If `S` is a localization of `R` which is a Dedekind domain, flatness is automatic
+(`Subalgebra.IsTensorSeparated.of_isDedekindDomain`). So in this case `S' ⊗[R] A` is a Hopf algebra
+for every algebra `S'` over a Dedekind localization of `R`, although `A` need not be flat over `R`.
 
 ## Main definitions
 
@@ -294,8 +295,8 @@ private theorem rid_counit_square (t : A ⊗[R] A) :
     simp
 
 /-- The bialgebra structure on `S ⊗[R] A`, for a subalgebra `A` of `H` stable under the Hopf
-operations, under the condition `IsTensorSeparated K A S`. This is not an instance because it
-depends on the proof `hA`. -/
+operations, when `R → K` is injective and `IsTensorSeparated K A S` holds. This is not an instance
+because it depends on the proof `hA`. -/
 @[expose, instance_reducible]
 noncomputable def baseChangeBialgebra : Bialgebra S (S ⊗[R] A) :=
   Bialgebra.ofAlgHom (hA.baseChangeComul S) (hA.baseChangeCounit S)
@@ -364,8 +365,9 @@ private theorem mul_antipode_lTensor_square (t : A ⊗[R] A) :
   | tmul x y => simp
 
 /-- **Base change of a form of a Hopf algebra.** The Hopf algebra structure over `S` on
-`S ⊗[R] A`, for a subalgebra `A` of `H` stable under the Hopf operations, under the condition
-`IsTensorSeparated K A S`. This is not an instance because it depends on the proof `hA`. -/
+`S ⊗[R] A`, for a subalgebra `A` of `H` stable under the Hopf operations, when `R → K` is injective
+and `IsTensorSeparated K A S` holds. This is not an instance because it depends on the proof
+`hA`. -/
 @[expose, instance_reducible]
 noncomputable def baseChangeHopfAlgebra : HopfAlgebra S (S ⊗[R] A) :=
   letI := hA.baseChangeBialgebra S
@@ -453,7 +455,7 @@ private theorem baseChangeComul_cancel (z : S' ⊗[S] (S ⊗[R] A)) :
       exact Algebra.TensorProduct.baseChangeSquare_baseChangeTowerAlgEquiv R S S' t
 
 /-- The isomorphism `S' ⊗[S] (S ⊗[R] A) ≃ S' ⊗[R] A` for an `S`-algebra `S'` respects the
-bialgebra structures: the Hopf algebras `S ⊗[R] A` are functorial in `S`. -/
+bialgebra structures: the Hopf algebras `S ⊗[R] A` are compatible with base change in `S`. -/
 noncomputable def baseChangeCancelBialgEquiv :
     letI := hA.baseChangeHopfAlgebra S
     letI := hA.baseChangeHopfAlgebra S'

@@ -54,6 +54,13 @@ theorem complexLeftInvariantDerivation_apply (X : ℂ ⊗[ℝ] GroupLieAlgebra I
       Derivation.complexifyEquiv ((tangentToDerivationLieHom I G).baseChange ℂ X) := by
   rfl
 
+/-- A real tangent vector acts by the complexification of its left-invariant derivation. -/
+theorem complexLeftInvariantDerivation_one_tmul (X : GroupLieAlgebra I G) :
+    complexLeftInvariantDerivation I G (1 ⊗ₜ[ℝ] X) =
+      Derivation.complexify (tangentToLeftInvariantDerivation X).toDerivation := by
+  rw [complexLeftInvariantDerivation_apply, LieHom.baseChange_tmul,
+    Derivation.complexifyEquiv_tmul, one_smul, tangentToDerivationLieHom_apply]
+
 /-- A real tangent vector acts by directional differentiation along its
 left-invariant vector field. -/
 @[simp]
@@ -61,8 +68,7 @@ theorem complexLeftInvariantDerivation_one_tmul_apply (X : GroupLieAlgebra I G)
     (a : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (x : G) :
     complexLeftInvariantDerivation I G (1 ⊗ₜ[ℝ] X) a x =
       mvfderiv I a x (mulInvariantVectorField X x) := by
-  rw [complexLeftInvariantDerivation_apply, LieHom.baseChange_tmul,
-    Derivation.complexifyEquiv_tmul, one_smul, tangentToDerivationLieHom_apply]
+  rw [complexLeftInvariantDerivation_one_tmul]
   let Y : Cₛ^∞⟮I; E, (TangentSpace I : G → Type _)⟯ :=
     ⟨mulInvariantVectorField X, contMDiff_mulInvariantVectorField_infty X⟩
   have h : (tangentToLeftInvariantDerivation X).toDerivation =

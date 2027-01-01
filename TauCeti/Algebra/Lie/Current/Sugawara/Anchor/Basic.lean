@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.LieRinehart
 public import TauCeti.Algebra.Lie.Current.LevelDeformation.CompletedDifferential
-public import TauCeti.Algebra.Lie.Current.Sugawara.Poisson
+public import TauCeti.Algebra.Lie.Current.Sugawara.CompletedDifferential
+public import TauCeti.Algebra.Lie.Current.Sugawara.OperCharacter
 import TauCeti.Algebra.Module.Basic
 
 /-!
@@ -26,7 +27,10 @@ the Witt vector field `t^{-j-1} d/dt`.
 which is a Laurent series. For a continuous character `χ` of `Z`, let `q_χ` be the coordinate of its
 oper. If the derivation `D` represents `θ ξ`, then the first-order motion of `χ` along `D` replaces
 `q_χ` by `q_χ + ε P_(q_χ)(v)` with `v = -(6 / (a dim L)) ξ(q_χ)`, where
-`P_q(v) = v q' + 2 v' q - (1/2) v'''`. These vectors are tangent to the gauge classes of opers.
+`P_q(v) = v q' + 2 v' q - (1/2) v'''`. These vectors are tangent to the gauge classes of opers. If
+`K` has characteristic zero and the Segal--Sugawara modes topologically generate `Z`, the same
+formula describes the motion of the character `χ_q` of an oper over any commutative `K`-algebra `S`
+along `e D`, for a scalar `e ∈ S` of square zero.
 
 **Self-extensions.** For a discrete `Û`-module `M`, the differential `ξ` has a class in
 `Ext¹(M, M)`, the class of the self-extension `E_D(M)`. If `Z` acts on `M ≠ 0` by `χ` and
@@ -39,6 +43,10 @@ oper. If the derivation `D` represents `θ ξ`, then the first-order motion of `
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.sugawaraOuterDerivationHom_ofCompletedDifferential`: a derivation which
+  represents `θ ξ`.
+* `TauCeti.CurrentAlgebra.mkQ_lie_eq_sugawaraOuterDerivationHom`: a derivation which represents
+  `θ [ξ, η]`.
 * `TauCeti.CurrentAlgebra.sugawaraOuterDerivationHom_completedD_coord`: the value at `dq_j`.
 * `TauCeti.CurrentAlgebra.characterDeformation_comp_sugawaraOperHom_of_mkQ_eq`: the first-order
   motion of a central character along `θ ξ`.
@@ -46,6 +54,8 @@ oper. If the derivation `D` represents `θ ξ`, then the first-order motion of `
   `P_(q_χ)(v)` is the motion of `χ` along some `θ ξ`.
 * `TauCeti.CurrentAlgebra.exists_pointGauge_operTangent_eq_of_mkQ_eq`: this motion is a gauge
   transformation of the oper.
+* `TauCeti.CurrentAlgebra.firstOrderCharacter_operCentralCharacter_of_mkQ_eq`: the motion of the
+  character of an oper over a commutative `K`-algebra.
 * `TauCeti.CurrentAlgebra.operLieDeriv_eq_zero_of_centralCharacterModules_derivationExtension`: a
   necessary condition for the self-extension `E_D(M)` to have the central character `χ`.
 * `TauCeti.CurrentAlgebra.operLieDeriv_eq_zero_of_selfExtClass_eq_zero`: a necessary condition for
@@ -110,6 +120,29 @@ theorem sugawaraOuterDerivationHom_completedD (f : LaurentCoordinateAlgebra Unit
       centerCotangentToOuterDerivation Φ hΦ hΦs a
         ((completedCenterPoissonBracket Φ hΦ hΦs a).d (sugawaraOperHom hΦ hΦs h f)) :=
   completedCotangentToOuterDerivation_completedD ..
+
+/-- **A representative of `θ ξ`** for a continuous differential `ξ` on the space of opers: the
+derivation attached to `ξ` by the lifts of the normalized Sugawara modes to the level
+deformation. -/
+theorem sugawaraOuterDerivationHom_ofCompletedDifferential (ξ : CompletedDifferential Unit K) :
+    sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.ofCompletedDifferential ρ hρ ξ) =
+      LieIdeal.mkQ _ (completedLevelDividedDerivation (continuous_sugawaraOperHom hΦ hΦs h)
+        (tendsto_sugawaraOperLift hΦ hΦs h) ξ) := by
+  rw [sugawaraOuterDerivationHom, completedCotangentToOuterDerivation_eq_mkQ _ _ _ _
+    (levelSpecialization_sugawaraOperLift hΦ hΦs h), ContinuousLinearEquiv.symm_apply_apply]
+
+/-- If `D` and `E` represent `θ ξ` and `θ η`, their commutator represents `θ [ξ, η]`. -/
+theorem mkQ_lie_eq_sugawaraOuterDerivationHom {ξ η : CompletedDifferential Unit K}
+    {D E : continuousDerivationLieAlgebra K Û}
+    (hD : (LieIdeal.mkQ _ D : ContinuousOuterDerivation K Û) =
+      sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.ofCompletedDifferential ρ hρ ξ))
+    (hE : (LieIdeal.mkQ _ E : ContinuousOuterDerivation K Û) =
+      sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.ofCompletedDifferential ρ hρ η)) :
+    (LieIdeal.mkQ _ ⁅D, E⁆ : ContinuousOuterDerivation K Û) =
+      sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.ofCompletedDifferential ρ hρ
+        ((ρ).completedKoszulBracket hρ ξ η)) := by
+  rw [LieHom.map_lie, hD, hE, ← LieHom.map_lie,
+    PoissonBracket.ofCompletedDifferential_lie_ofCompletedDifferential]
 
 /-- **The value of `θ` at `dq_j`** is the class of the completed Witt vector field
 `t^{-j-1} d/dt`, up to the scalar `(6 / dim L) a⁻¹`. -/
@@ -223,6 +256,34 @@ theorem exists_pointGauge_operTangent_eq_of_mkQ_eq
     (characterDeformation_comp_sugawaraOperHom_of_mkQ_eq hΦ hΦs h χ hχ hD)
 
 end Anchor
+
+section OperCharacter
+
+variable {hΦ hΦs} [CharZero K] [Nontrivial L]
+  (hs : Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h))
+  {S : Type*} [CommRing S] [Algebra K S] (e : S) (he : e * e = 0)
+
+/-- **The motion of the character of an oper.** Let `D` represent `θ ξ`, and let `e` be a scalar of
+square zero. The motion `χ_q + e (χ_q ∘ D)` of the central character of the oper `q` is the
+character of the oper `q + e P_q(v)`, where `v = -(6 / (a dim L)) ξ(q)`. -/
+theorem firstOrderCharacter_operCentralCharacter_of_mkQ_eq [Invertible (2 : S)] (q : S⸨X⸩)
+    {ξ : CompletedDifferential Unit K} {D : continuousDerivationLieAlgebra K Û}
+    (hD : (LieIdeal.mkQ _ D : ContinuousOuterDerivation K Û) =
+      sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.ofCompletedDifferential ρ hρ ξ)) :
+    (derivationLieAlgebra.restrictCenter K Û D).firstOrderCharacter e he
+        (operCentralCharacter h hs q) =
+      operCentralCharacter h hs (q + HahnSeries.C e *
+        operLieDeriv (algebraMap K S (-(6 / (a * Module.finrank K L))) •
+          ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q) := by
+  ext z
+  obtain ⟨x, rfl⟩ := (sugawaraOperEquiv h hs).surjective z
+  rw [Derivation.firstOrderCharacter_apply, sugawaraOperEquiv_apply,
+    LieRinehartAlgebra.Hom.restrictCenter_of_mkQ_eq hD, operCentralCharacter_sugawaraOperHom,
+    operCentralCharacter_sugawaraOperHom, operCentralCharacter_sugawaraOperHom,
+    PoissonBracket.ofCompletedDifferential_lie, eval_completedSharp_smul_completedOperPoisson,
+    eval_add_C_mul (exists_isPoleBound _) (exists_isPoleBound _) he]
+
+end OperCharacter
 
 /-! ### The extension classes -/
 

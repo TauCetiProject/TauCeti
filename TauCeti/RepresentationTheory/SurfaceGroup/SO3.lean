@@ -35,7 +35,7 @@ sets `TauCeti.relationSet 2 1 g` and `TauCeti.relationSet 2 (-1) g`:
 * both classes are invariant under simultaneous conjugation
   (`TauCeti.conjAct_smul_mem_relationSetSO3`), which therefore acts on them
   (`TauCeti.instMulActionConjActRelationSetSO3`); their quotients are studied in
-  `TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3`.
+  `TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.Basic`.
 
 **Stabilizers in the class `w₂ ≠ 0`.** Let `x ∈ relationSet 2 (-1) g` and let `R ∈ SO(3)` fix the
 image of `x` under simultaneous conjugation. A lift `u ∈ SU(2)` of `R` conjugates each entry `A`
@@ -160,6 +160,12 @@ product of its image. -/
 theorem commutatorProduct_toSO3Tuple (x : Fin g → SU2 × SU2) :
     commutatorProduct g (toSO3Tuple g x) = SU2.toSO3 (commutatorProduct g x) := by
   rw [map_commutatorProduct, ← funext (toSO3Tuple_apply x)]
+
+/-- The twisted relation set `relationSet 2 (-1) g` is the fibre of the commutator product of
+`SU(2)` over the central element `-1` (`TauCeti.SU2.negOne`). -/
+theorem mem_relationSet_two_neg_one_iff {x : Fin g → SU2 × SU2} :
+    x ∈ relationSet 2 (-1) g ↔ commutatorProduct g x = SU2.negOne := by
+  rw [mem_relationSet, ← Subtype.coe_inj, SU2.coe_torusHom_neg_one, neg_one_smul]
 
 /-- **The `SO(3)` relation set of class `ζ`.** The images under the double cover of the tuples of
 the twisted relation set `relationSet 2 ζ g`. For `ζ = 1` these are the holonomies of the flat

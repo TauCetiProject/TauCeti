@@ -12,10 +12,10 @@ public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.Defect.Basi
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.LocalField
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Semilinear
 import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Diagonalizable
-import TauCeti.Algebra.Group.FreeAbelianCharacter
+import TauCeti.Algebra.Group.FreeAbelianCharacter.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
-import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
+import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Slopes
 
 /-!
 # The defect of a `σ`-conjugacy class in `GL_n`

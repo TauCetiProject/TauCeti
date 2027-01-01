@@ -44,6 +44,8 @@ divided-difference operators `(1 - s) / ℓ` preserve polynomials.
 
 * `AffineMap.toMvPolynomial`: the polynomial of an affine functional on `σ → R`.
 * `AffineMap.compMvPolynomial`: precomposition of polynomials with an affine map.
+* `AffineMap.optionCompMvPolynomial`: precomposition with an affine map on all variables but an
+  extra one `X none`, which is kept.
 * `MvPolynomial.instMulSemiringActionAffineEquiv`: the affine group of `σ → R` acts on
   `MvPolynomial σ R` by `e • p = p ∘ e⁻¹`.
 
@@ -56,7 +58,10 @@ divided-difference operators `(1 - s) / ℓ` preserve polynomials.
 * `MvPolynomial.totalDegree_le_one_iff_fin_two`: in two variables these are the `p x + q y + r`.
 * `AffineMap.exists_mvPolynomial_eval_eq`: every affine map out of a finite-dimensional
   coordinate space `σ → R` is given coordinatewise by evaluation of polynomials.
-* `AffineMap.compMvPolynomial_comp`: contravariant functoriality.
+* `AffineMap.compMvPolynomial_comp`, `AffineMap.optionCompMvPolynomial_comp`: contravariant
+  functoriality.
+* `AffineMap.eval_optionCompMvPolynomial`: the evaluation characterization of
+  `AffineMap.optionCompMvPolynomial`.
 * `AffineMap.totalDegree_compMvPolynomial_le`: precomposition with an affine map does not raise the
   total degree.
 * `AffineMap.toMvPolynomial_dvd_sub_compMvPolynomial`: divisibility of `p - p ∘ g` by `ℓ` when
@@ -269,6 +274,84 @@ theorem toMvPolynomial_dvd_sub_compMvPolynomial (ℓ : (σ → R) →ᵃ[R] R) (
     (t := fun i ↦ X i - C (v i) * ℓ.toMvPolynomial) fun i ↦ by
       simpa using Ideal.mul_mem_left _ (C (v i)) (Ideal.mem_span_singleton_self _)
   rwa [aeval_X_left_apply] at h
+
+/-- **Restriction along an affine map, fixing an extra variable.** The algebra map
+`MvPolynomial (Option τ) R → MvPolynomial (Option σ) R` substituting `X none` for `X none` and the
+polynomial of the `j`-th coordinate of `g` for `X (some j)`. It pulls polynomials on `R^τ × R` back
+to `R^σ × R` along `g × id` (`AffineMap.eval_optionCompMvPolynomial`). -/
+noncomputable def optionCompMvPolynomial (g : (σ → R) →ᵃ[R] (τ → R)) :
+    MvPolynomial (Option τ) R →ₐ[R] MvPolynomial (Option σ) R :=
+  aeval fun i ↦ i.elim (X none) fun j ↦ rename some (g.compMvPolynomial (X j))
+
+/-- The restriction along `g` as an evaluation of polynomials. -/
+theorem optionCompMvPolynomial_apply (g : (σ → R) →ᵃ[R] (τ → R))
+    (p : MvPolynomial (Option τ) R) :
+    g.optionCompMvPolynomial p =
+      aeval (fun i ↦ i.elim (X none) fun j ↦ rename some (g.compMvPolynomial (X j))) p :=
+  (rfl)
+
+/-- The restriction keeps the extra variable. -/
+@[simp]
+theorem optionCompMvPolynomial_X_none (g : (σ → R) →ᵃ[R] (τ → R)) :
+    g.optionCompMvPolynomial (X none) = X none := by
+  simp [optionCompMvPolynomial]
+
+/-- The restriction sends `X (some j)` to the polynomial of the `j`-th coordinate of `g`. -/
+@[simp]
+theorem optionCompMvPolynomial_X_some (g : (σ → R) →ᵃ[R] (τ → R)) (j : τ) :
+    g.optionCompMvPolynomial (X (some j)) =
+      rename some ((AffineMap.proj j : (τ → R) →ᵃ[R] R).comp g).toMvPolynomial := by
+  simp [optionCompMvPolynomial]
+
+/-- On polynomials in the variables of `τ`, the restriction is precomposition with `g`. -/
+@[simp]
+theorem optionCompMvPolynomial_rename_some (g : (σ → R) →ᵃ[R] (τ → R))
+    (p : MvPolynomial τ R) :
+    g.optionCompMvPolynomial (rename some p) = rename some (g.compMvPolynomial p) := by
+  have : g.optionCompMvPolynomial.comp (rename some) = (rename some).comp g.compMvPolynomial := by
+    ext j
+    simp
+  exact congr($this p)
+
+/-- Restriction along the identity is the identity. -/
+@[simp]
+theorem optionCompMvPolynomial_id :
+    (AffineMap.id R (σ → R)).optionCompMvPolynomial = AlgHom.id R (MvPolynomial (Option σ) R) := by
+  ext (_ | j) <;> simp
+
+/-- Restriction is contravariantly functorial. -/
+theorem optionCompMvPolynomial_comp [Fintype τ] [DecidableEq τ] (g : (τ → R) →ᵃ[R] (υ → R))
+    (h : (σ → R) →ᵃ[R] (τ → R)) :
+    (g.comp h).optionCompMvPolynomial = h.optionCompMvPolynomial.comp g.optionCompMvPolynomial := by
+  ext (_ | j)
+  · simp
+  · rw [AlgHom.comp_apply, ← rename_X, optionCompMvPolynomial_rename_some,
+      optionCompMvPolynomial_rename_some, optionCompMvPolynomial_rename_some,
+      compMvPolynomial_comp_apply]
+
+/-- Restriction along `g.comp h` is restriction along `g` followed by restriction along `h`. -/
+theorem optionCompMvPolynomial_comp_apply [Fintype τ] [DecidableEq τ]
+    (g : (τ → R) →ᵃ[R] (υ → R)) (h : (σ → R) →ᵃ[R] (τ → R)) (p : MvPolynomial (Option υ) R) :
+    (g.comp h).optionCompMvPolynomial p =
+      h.optionCompMvPolynomial (g.optionCompMvPolynomial p) := by
+  rw [optionCompMvPolynomial_comp, AlgHom.comp_apply]
+
+/-- The value of the restriction at `x` is the value of the polynomial at the point with extra
+coordinate `x none` and other coordinates `g (x ∘ some)`. -/
+@[simp]
+theorem eval_optionCompMvPolynomial (g : (σ → R) →ᵃ[R] (τ → R)) (x : Option σ → R)
+    (p : MvPolynomial (Option τ) R) :
+    eval x (g.optionCompMvPolynomial p) =
+      eval (fun i ↦ i.elim (x none) (g fun k ↦ x (some k))) p := by
+  have h := comp_aeval_apply (f := fun i ↦ i.elim (X none) fun j ↦
+    rename some (g.compMvPolynomial (X j))) (aeval x) p
+  rw [aeval_eq_eval, aeval_eq_eval] at h
+  rw [optionCompMvPolynomial_apply, h]
+  refine congrArg (eval · p) (funext fun i ↦ ?_)
+  cases i with
+  | none => simp
+  | some j =>
+    simp only [Option.elim_some, eval_rename, eval_compMvPolynomial, eval_X, Function.comp_def]
 
 end AffineMap
 

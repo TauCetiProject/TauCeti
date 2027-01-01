@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Gamma
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
@@ -51,7 +51,7 @@ private theorem integrableOn_rpow_of_exp_lower_bound {p q b c : ℝ} {s : Set �
 `x ↦ |x| ^ q * exp (-b * |x| ^ p)` is integrable on `ℝ` exactly when `-1 < q` and `0 < b`. -/
 theorem integrable_abs_rpow_mul_exp_neg_mul_abs_rpow_iff {p q b : ℝ} (hp : 0 < p) :
     Integrable (fun x : ℝ => |x| ^ q * Real.exp (-b * |x| ^ p)) ↔ -1 < q ∧ 0 < b := by
-  refine ⟨fun hint => ?_, fun ⟨hq, hb⟩ => MeasureTheory.integrable_comp_abs
+  refine ⟨fun hint => ?_, fun ⟨hq, hb⟩ => MeasureTheory.IntegrableOn.integrable_comp_abs
     (f := fun x : ℝ => x ^ q * Real.exp (-b * x ^ p))
     (integrableOn_rpow_mul_exp_neg_mul_rpow hq hp hb)⟩
   have hnear : IntegrableOn (fun x : ℝ => x ^ q) (Ioo 0 1) := by
