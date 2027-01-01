@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.Drinfeld.Eisenstein
+public import TauCeti.LinearAlgebra.Eigenspace.Action
 public import TauCeti.RingTheory.AdjoinRoot.Pi
 public import TauCeti.RingTheory.TensorProduct.Generators
 public import TauCeti.RingTheory.TensorProduct.Maps
@@ -236,7 +237,7 @@ theorem range_le_and_exteriorPower_map_eq_zero_iff_actionEigenspace
   let ρ' := ρ.comp E.symm.toAlgHom
   have hρ' (y : O) : ρ y = ρ' (E y) := (congrArg ρ (E.symm_apply_apply y)).symm
   have hW (w : W) : ((N'.quotientLmul hN' : D →+* Module.End A _).comp
-      ((algebraMap B D).comp (algebraMap W B))) w = ρ' fun i ↦ .of _ (ψ i w) := by
+      ((algebraMap B D).comp (algebraMap W B))) w = ρ' fun i ↦ algebraMap R _ (ψ i w) := by
     rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, ← hρ, hρ', halg]
     congr 1
     ext i
@@ -249,8 +250,9 @@ theorem range_le_and_exteriorPower_map_eq_zero_iff_actionEigenspace
     simp
   rw [← hroot, hρ₁, hρ₂, hρ', hρ', map_mul,
     ρ'.apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single _ hv]
-  simp only [hu, hv₀, ← map_mul, ρ'.apply_single_mk_eq_zero_iff hW hψ,
-    ρ'.exteriorPower_map_apply_single_mk_eq_zero_iff hW hψ]
+  simp only [hu, hv₀, ← map_mul, ← AdjoinRoot.aeval_eq,
+    ρ'.apply_single_aeval_eq_zero_iff hW hψ fun _ ↦ .root _,
+    ρ'.exteriorPower_map_apply_single_aeval_eq_zero_iff hW hψ fun _ ↦ .root _]
 
 /-- **Comparison with the Eisenstein points.** Let `O` be the pushout of `R` and
 `B = W[X] ⧸ (Q)` over `Z`, identified by `E` with the product of the rings `R[X] ⧸ (ψ i Q)`, and let
@@ -408,7 +410,8 @@ theorem IsRapoportZinkDetPoint.map {P : MvPolynomial κ R} {d : ℕ} {A A' : Typ
   exact congrArg (MvPolynomial.map · P) f.comp_algebraMap
 
 include hi₀ ha hdvd hdvd₀ in
-/-- **The Eisenstein pair of a rank function.** Let the monic polynomials `a i` be such that `a i`
+/-- **The Eisenstein pair of a rank function.** Let the maps `ψ i` split `W` over `R`, let
+`φ₀ : B → R` restrict to `ψ i₀` on `W`, and let the monic polynomials `a i` be such that `a i`
 divides `ψ i (Q)` for `i ≠ i₀`, and `a i₀ * (X - φ₀(ϖ))` divides `ψ i₀ (Q)`. Under the isomorphism
 of `B ⊗[Z] R` with the product of the rings `R[X] ⧸ (ψ i Q)`, the class of the family `a` and the
 element with component `X - φ₀(ϖ)` at `i₀` and `1` elsewhere form an Eisenstein pair. -/
@@ -441,7 +444,8 @@ theorem isEisensteinPair_rapoportZink :
 omit [Algebra Z D] [IsScalarTower Z B D] [Algebra B R] [IsScalarTower Z B R] [DecidableEq ι] in
 include h ha in
 /-- If `B'` has rank `n` over `B`, and the `a i` are monic divisors of `ψ i (Q)`, then the quotient
-of `(B ⊗[Z] R) ⊗[B] D` by the class of the family `a` has rank `n ^ 2 * ∑ᶠ i, deg (a i)` over `R`. -/
+of `(B ⊗[Z] R) ⊗[B] D` by the class of the family `a` has rank `n ^ 2 * ∑ᶠ i, deg (a i)` over
+`R`. -/
 theorem rankAtStalk_rapoportZink_quotient_range_lsmul (hdvd' : ∀ i, a i ∣ Q.map (ψ i : W →+* R))
     (hn : ∀ q, Module.rankAtStalk (R := B) B' q = n) (p : PrimeSpectrum R) :
     Module.rankAtStalk (R := R) (((B ⊗[Z] R) ⊗[B] D) ⧸ range (Algebra.lsmul R R
@@ -510,7 +514,7 @@ variable (hn : ∀ q, Module.rankAtStalk (R := B) B' q = n) (hb : Algebra.adjoin
 /-- The bijection `TauCeti.AlgebraicGeometry.eisensteinHomEquiv` for the Eisenstein pair in
 `B ⊗[Z] R` which the family `a` defines: the points over `A` of the Eisenstein model of
 `(B ⊗[Z] R) ⊗[B] D` are the Eisenstein points of this pair. -/
-noncomputable abbrev rapoportZinkEisensteinHomEquiv {A : Type u} [CommRing A] [Algebra R A] :
+noncomputable def rapoportZinkEisensteinHomEquiv {A : Type u} [CommRing A] [Algebra R A] :
     (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
         eisensteinModel R (h.baseChange (B ⊗[Z] R)) fun k ↦ 1 ⊗ₜ b k) ≃
       {N : G(n + n ^ 2 * ∑ᶠ i, (a i).natDegree, A ⊗[R] ((B ⊗[Z] R) ⊗[B] D); A) //
@@ -523,6 +527,21 @@ noncomputable abbrev rapoportZinkEisensteinHomEquiv {A : Type u} [CommRing A] [A
     (Algebra.TensorProduct.adjoin_range_map_one_tmul_eq_top (f := AlgHom.id _ _)
       Function.surjective_id hb)
     (h.one_mem_span_range_baseChange_ι _ hb₁)
+
+/-- `TauCeti.AlgebraicGeometry.rapoportZinkEisensteinHomEquiv` is the bijection
+`TauCeti.AlgebraicGeometry.eisensteinHomEquiv` of the Eisenstein pair, for any proofs of the
+hypotheses of the latter. -/
+theorem rapoportZinkEisensteinHomEquiv_eq {A : Type u} [CommRing A] [Algebra R A]
+    (hr : ∀ p, Module.rankAtStalk (R := R) (((B ⊗[Z] R) ⊗[B] D) ⧸ range (Algebra.lsmul R R
+      ((B ⊗[Z] R) ⊗[B] D) ((rapoportZinkSplitting hB hψ).symm fun i ↦ AdjoinRoot.mk _ (a i)))) p =
+        n ^ 2 * ∑ᶠ i, (a i).natDegree)
+    (hb' : Algebra.adjoin (B ⊗[Z] R) (Set.range fun k ↦ (1 : B ⊗[Z] R) ⊗ₜ[B] b k) = ⊤)
+    (hb₁' : 1 ∈ Submodule.span R
+      (Set.range fun k ↦ (h.baseChange (B ⊗[Z] R)).ι (1 ⊗ₜ b k))) :
+    rapoportZinkEisensteinHomEquiv (A := A) h b hB hψ hi₀ ha hdvd hdvd₀ hn hb hb₁ =
+      eisensteinHomEquiv (isEisensteinPair_rapoportZink hB hψ hi₀ ha hdvd hdvd₀)
+        (h.baseChange (B ⊗[Z] R)) (fun k ↦ 1 ⊗ₜ b k) hr hb' hb₁' :=
+  (rfl)
 
 /-- **The Rapoport–Zink moduli problem with a determinant condition is representable.** The points
 over an `R`-algebra `A` of the base change along `φ₀ : B → R` of the Drinfeld local model of `D` are
@@ -572,6 +591,7 @@ theorem rapoportZinkDetHomEquiv_apply_of_comp {A A' : Type u} [CommRing A] [Alge
   rw [rapoportZinkDetHomEquiv_apply_val, rapoportZinkDetHomEquiv_apply_val,
     ← IsBaseChange.grassmannianEquiv_map]
   congr 1
+  rw [rapoportZinkEisensteinHomEquiv, rapoportZinkEisensteinHomEquiv]
   refine eisensteinHomEquiv_apply_of_comp _ _ _ _ _ _ f _ _ ?_
   rw [Over.comp_left, Over.comp_left, reassoc_of% hg]
 

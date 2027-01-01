@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basic
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.LinearAlgebra.Pi
+public import TauCeti.LinearAlgebra.Eigenspace.Action
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
 
 /-!
@@ -31,6 +32,8 @@ power of another one can be tested on their components.
 * `AlgHom.apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single`: for the action of any finite
   product of rings, the conditions `u v = 0` and `⋀ ^ k u = 0` in terms of the components of `u` and
   `v`, if `v` is `1` outside one index.
+* `AlgHom.exteriorPower_map_apply_single_aeval_eq_zero_iff`: the exterior power of the action of a
+  polynomial in an element of one factor, in terms of an eigenspace.
 -/
 
 public section
@@ -104,3 +107,41 @@ theorem AlgHom.apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single
   rw [hsum u, Finset.sum_eq_single i₀ (fun i _ hi ↦ H i hi) (by simp)]
 
 end Product
+
+section Split
+
+open Polynomial LinearMap
+
+variable {W R A L Z ι : Type*} [CommRing A] [AddCommGroup L] [Module A L] [CommSemiring R]
+  [Algebra R A] [Module R L] [IsScalarTower R A L] [CommSemiring Z] [Semiring W] [Algebra Z W]
+  [Algebra Z R] [DecidableEq ι] {ψ : ι → W →ₐ[Z] R} {S : ι → Type*} [∀ i, Semiring (S i)]
+  [∀ i, Algebra R (S i)]
+
+/-- Let `W` act on `L` by `θ`, through its images `(ψ j w)ⱼ` in a product of `R`-algebras `S j`, and
+let `x` be a family of elements of the `S j`. If the `ψ i` split `W` over `R`, then `⋀ ^ k` of the
+action of the element `f (x i)` of the factor `i` vanishes if and only if `⋀ ^ k` of the polynomial
+`f` in the operator `ρ x`, restricted to the eigenspace at `ψ i`, vanishes. -/
+theorem AlgHom.exteriorPower_map_apply_single_aeval_eq_zero_iff
+    (ρ : (∀ i, S i) →ₐ[R] Module.End A L) {θ : W →+* Module.End A L}
+    (hθ : ∀ w, θ w = ρ fun j ↦ algebraMap R (S j) (ψ j w))
+    (hψ : Function.Surjective (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId R (ι → R))
+      (AlgHom.pi ψ))) {i : ι} (x : ∀ i, S i) (f : R[X]) (k : ℕ) :
+    exteriorPower.map k (ρ (Pi.single i (aeval (x i) f))) = 0 ↔
+      exteriorPower.map k (aeval (ρ x) f ∘ₗ
+        (θ.actionEigenspace ((algebraMap R A).comp (ψ i : W →+* R))).subtype) = 0 := by
+  have hmem := ρ.apply_single_one_mem_actionEigenspace hθ i
+  have h₁ : aeval (ρ x) f ∘ₗ
+      (θ.actionEigenspace ((algebraMap R A).comp (ψ i : W →+* R))).subtype =
+        ρ (Pi.single i (aeval (x i) f)) ∘ₗ Submodule.subtype _ :=
+    LinearMap.ext fun l ↦
+      (ρ.apply_single_aeval_eq_aeval_of_mem_actionEigenspace hθ hψ x l.property f).symm
+  have h₂ : ρ (Pi.single i (aeval (x i) f)) = (aeval (ρ x) f ∘ₗ
+      Submodule.subtype _) ∘ₗ (ρ (Pi.single i 1)).codRestrict _ hmem := by
+    ext l
+    rw [h₁, LinearMap.comp_assoc, LinearMap.subtype_comp_codRestrict, ← Module.End.mul_eq_comp,
+      ← map_mul, ← Pi.single_mul, mul_one]
+  constructor <;> intro H
+  · rw [h₁, exteriorPower.map_comp, H, LinearMap.zero_comp]
+  · rw [h₂, exteriorPower.map_comp, H, LinearMap.zero_comp]
+
+end Split

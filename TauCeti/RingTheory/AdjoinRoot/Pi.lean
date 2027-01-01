@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.RingTheory.IsAdjoinRoot
-public import TauCeti.LinearAlgebra.Eigenspace.Action
 import TauCeti.Algebra.Polynomial.Eval.Pi
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Pi
@@ -25,25 +23,12 @@ with ring of integers `Z`: there `W` is the ring of integers of the maximal unra
 `Q` is the minimal polynomial over `W` of a uniformizer of `F`, and the `ψ i` are the embeddings of
 `W` in a ring of integers `R` which is large enough.
 
-Let the product of the rings `R[X] ⧸ (p i)`, for polynomials `p i`, act on a module `L`. If the maps
-`ψ i` split `W`, then `L` is the direct sum of its components, on which `W` acts through the `ψ i`:
-these are the eigenspaces `RingHom.actionEigenspace` of the action of `W` at the maps `ψ i`. The
-action of the factor `R[X] ⧸ (p i)` is described on the component of `ψ i` by polynomials in the
-operator which the family of roots gives.
-
 ## Main definitions
 
 * `AdjoinRoot.piAlgEquiv`: `AdjoinRoot p` for a polynomial `p` over a finite product of rings.
 * `IsAdjoinRoot.toPiAdjoinRoot`: the map from `B` to the product of the rings `R[X] ⧸ (ψ i Q)`.
 * `IsAdjoinRoot.tensorAlgEquivPi`: the isomorphism of `R ⊗[Z] B` with this product which it induces,
   if `W` splits over `R`.
-
-## Main results
-
-* `AlgHom.apply_single_mk_eq_zero_iff` and
-  `AlgHom.exteriorPower_map_apply_single_mk_eq_zero_iff`: the action of the class of a polynomial in
-  one factor `R[X] ⧸ (p i)`, or its exterior power, is zero if and only if this holds for the
-  polynomial in the operator given by the family of roots, on the component of `ψ i`.
 -/
 
 public section
@@ -209,118 +194,3 @@ theorem tensorAlgEquivPi_tmul
   simp [tensorAlgEquivPi, Algebra.smul_def, Algebra.ofId_apply]
 
 end IsAdjoinRoot
-
-namespace AlgHom
-
-open LinearMap
-
-variable {W R A L : Type*} [CommRing A] [AddCommGroup L] [Module A L]
-  [CommRing R] [Algebra R A] {Z ι : Type*} [CommSemiring Z] [CommSemiring W] [Algebra Z W]
-  [Algebra Z R] [DecidableEq ι] [Module R L] [IsScalarTower R A L] {ψ : ι → W →ₐ[Z] R}
-  {p : ι → R[X]}
-  (ρ : (∀ i, AdjoinRoot (p i)) →ₐ[R] Module.End A L) {θ : W →+* Module.End A L}
-  (hθ : ∀ w, θ w = ρ fun j ↦ .of (p j) (ψ j w))
-
-include hθ
-
-/-- Let `W` act on `L` by `θ`, through its images `(ψ j w)ⱼ` in the product of the rings
-`R[X] ⧸ (p j)`. The idempotent of the factor `i` maps `L` to the component of `ψ i`. -/
-theorem apply_single_one_mem_actionEigenspace (i : ι) (l : L) :
-    ρ (Pi.single i 1) l ∈ θ.actionEigenspace ((algebraMap R A).comp (ψ i : W →+* R)) := by
-  rw [RingHom.mem_actionEigenspace]
-  intro w
-  rw [hθ, RingHom.comp_apply, RingHom.coe_coe, ← mul_apply_eq_comp, ← map_mul, algebraMap_smul,
-    ← LinearMap.smul_apply, ← map_smul]
-  congr 2
-  ext j
-  obtain rfl | hj := eq_or_ne j i <;> simp [Algebra.smul_def, *]
-
-section Split
-
-variable (hψ : Function.Surjective (Algebra.TensorProduct.productLeftAlgHom
-  (Algebra.ofId R (ι → R)) (AlgHom.pi ψ))) {i : ι}
-
-include hψ
-
-/-- If the `ψ i` split `W`, then the idempotent of the factor `i` is the identity on the component
-of `ψ i`. -/
-theorem apply_single_one_eq_self_of_mem_actionEigenspace {l : L}
-    (hl : l ∈ θ.actionEigenspace ((algebraMap R A).comp (ψ i : W →+* R))) :
-    ρ (Pi.single i 1) l = l := by
-  rw [RingHom.mem_actionEigenspace] at hl
-  set φ := Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId R (ι → R)) (AlgHom.pi ψ)
-  -- a tensor acts on the component through the coordinate `i` of its image in `ι → R`
-  have key (t : R ⊗[Z] W) : ρ (fun j ↦ .of (p j) (φ t j)) l = φ t i • l := by
-    induction t with
-    | add x y hx hy =>
-      rw [map_add, Pi.add_apply, add_smul, ← hx, ← hy, ← LinearMap.add_apply, ← map_add ρ]
-      congr 2
-      ext j
-      simp
-    | tmul r w =>
-      have h : (fun j ↦ .of (p j) (φ (r ⊗ₜ w) j)) = r • fun j ↦ AdjoinRoot.of (p j) (ψ j w) := by
-        ext j
-        simp [φ, Algebra.smul_def, Algebra.ofId_apply]
-      rw [h, map_smul, LinearMap.smul_apply, ← hθ, hl, RingHom.comp_apply, RingHom.coe_coe,
-        algebraMap_smul, smul_smul]
-      simp [φ, Algebra.ofId_apply]
-  obtain ⟨t, ht⟩ := hψ (Pi.single i 1)
-  have := key t
-  rw [ht, Pi.single_eq_same, one_smul] at this
-  refine (congrArg (ρ · l) (funext fun j ↦ ?_)).trans this
-  obtain rfl | hj := eq_or_ne j i <;> simp [*]
-
-/-- On the component of `ψ i`, the class of `f` in the factor `R[X] ⧸ (p i)` acts as the polynomial
-`f` in the operator given by the family of roots. -/
-theorem apply_single_mk_eq_aeval_of_mem_actionEigenspace {l : L}
-    (hl : l ∈ θ.actionEigenspace ((algebraMap R A).comp (ψ i : W →+* R))) (f : R[X]) :
-    ρ (Pi.single i (.mk (p i) f)) l = aeval (ρ fun j ↦ .root (p j)) f l := by
-  rw [aeval_algHom_apply]
-  conv_rhs => rw [← apply_single_one_eq_self_of_mem_actionEigenspace ρ hθ hψ hl]
-  rw [← mul_apply_eq_comp, ← map_mul]
-  congr 2
-  ext j
-  obtain rfl | hj := eq_or_ne j i
-  · have := aeval_algHom_apply (Pi.evalAlgHom R (fun j ↦ AdjoinRoot (p j)) j)
-      (fun j ↦ .root (p j)) f
-    simpa [AdjoinRoot.aeval_eq] using this
-  · simp [hj]
-
-/-- The class of `f` in the factor `R[X] ⧸ (p i)` acts as zero on `L` if and only if the polynomial
-`f` in the operator given by the family of roots is zero on the component of `ψ i`. -/
-theorem apply_single_mk_eq_zero_iff (f : R[X]) :
-    ρ (Pi.single i (.mk (p i) f)) = 0 ↔
-      ∀ l ∈ θ.actionEigenspace ((algebraMap R A).comp (ψ i : W →+* R)),
-        aeval (ρ fun j ↦ .root (p j)) f l = 0 := by
-  refine ⟨fun H l hl ↦ ?_, fun H ↦ LinearMap.ext fun l ↦ ?_⟩
-  · rw [← apply_single_mk_eq_aeval_of_mem_actionEigenspace ρ hθ hψ hl, H, LinearMap.zero_apply]
-  · rw [← mul_one (AdjoinRoot.mk (p i) f), Pi.single_mul, map_mul, mul_apply_eq_comp,
-      apply_single_mk_eq_aeval_of_mem_actionEigenspace ρ hθ hψ
-        (apply_single_one_mem_actionEigenspace ρ hθ i l),
-      H _ (apply_single_one_mem_actionEigenspace ρ hθ i l), LinearMap.zero_apply]
-
-/-- The exterior power `⋀ ^ k` of the action of the class of `f` in the factor `R[X] ⧸ (p i)`
-vanishes on `L` if and only if `⋀ ^ k` of the polynomial `f` in the operator given by the family of
-roots, restricted to the component of `ψ i`, vanishes. -/
-theorem exteriorPower_map_apply_single_mk_eq_zero_iff (f : R[X]) (k : ℕ) :
-    exteriorPower.map k (ρ (Pi.single i (.mk (p i) f))) = 0 ↔
-      exteriorPower.map k (aeval (ρ fun j ↦ .root (p j)) f ∘ₗ
-        (θ.actionEigenspace ((algebraMap R A).comp (ψ i : W →+* R))).subtype) = 0 := by
-  have hmem := apply_single_one_mem_actionEigenspace ρ hθ i
-  have h₁ : aeval (ρ fun j ↦ .root (p j)) f ∘ₗ
-      (θ.actionEigenspace ((algebraMap R A).comp (ψ i : W →+* R))).subtype =
-        ρ (Pi.single i (.mk (p i) f)) ∘ₗ Submodule.subtype _ :=
-    LinearMap.ext fun l ↦
-      (apply_single_mk_eq_aeval_of_mem_actionEigenspace ρ hθ hψ l.property f).symm
-  have h₂ : ρ (Pi.single i (.mk (p i) f)) = (aeval (ρ fun j ↦ .root (p j)) f ∘ₗ
-      Submodule.subtype _) ∘ₗ (ρ (Pi.single i 1)).codRestrict _ hmem := by
-    ext l
-    rw [h₁, LinearMap.comp_assoc, LinearMap.subtype_comp_codRestrict, ← Module.End.mul_eq_comp,
-      ← map_mul, ← Pi.single_mul, mul_one]
-  constructor <;> intro H
-  · rw [h₁, exteriorPower.map_comp, H, LinearMap.zero_comp]
-  · rw [h₂, exteriorPower.map_comp, H, LinearMap.zero_comp]
-
-end Split
-
-end AlgHom
