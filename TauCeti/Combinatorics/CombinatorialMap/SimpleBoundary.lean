@@ -77,6 +77,9 @@ and the three edges on its boundary are the *outer* vertices and edges, and the 
   `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation.edgeCount_add_three`,
   `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation.faceCount_add_one`: the numbers of cells,
   with Euler characteristic `2` required for the edge and face counts.
+* `TauCeti.LocallyFiniteMap.isTriangulationOfPolygon_iff_isSimpleBoundaryTriangulation`: a
+  triangulation of the `p`-gon is a triangulation with simple boundary whose perimeter `p` is
+  positive.
 * `TauCeti.CombinatorialMap.hasSimpleBoundary_mirror_faceOf_iff`,
   `TauCeti.CombinatorialMap.isSimpleBoundaryTriangulation_mirror_iff`: the face of `r` in the mirror
   image has a simple boundary, or is the hole of such a triangulation, if and only if this holds for
@@ -611,10 +614,38 @@ theorem isTriangulationOfPolygon_iff :
       M.IsSimpleFace ρ p ∧ ∀ d, M.faceOf d ≠ M.faceOf ρ → M.faceDegree d = 3 :=
   Iff.rfl
 
+/-- A triangulation of the `p`-gon is a triangulation with simple boundary whose perimeter `p` is
+positive. Without `0 < p`, the hole of a triangulation with simple boundary can be infinite. -/
+theorem isTriangulationOfPolygon_iff_isSimpleBoundaryTriangulation :
+    M.IsTriangulationOfPolygon ρ p ↔ 0 < p ∧ M.IsSimpleBoundaryTriangulation ρ p := by
+  rw [isTriangulationOfPolygon_iff]
+  exact ⟨fun h ↦ ⟨h.1.pos,
+      (CombinatorialMap.isSimpleBoundaryTriangulation_iff_isSimpleFace_of_pos h.1.pos).2 h⟩,
+    fun h ↦ (CombinatorialMap.isSimpleBoundaryTriangulation_iff_isSimpleFace_of_pos h.1).1 h.2⟩
+
+namespace IsTriangulationOfPolygon
+
+/-- The root face of a triangulation of the `p`-gon is simple of degree `p`. -/
+theorem isSimpleFace (h : M.IsTriangulationOfPolygon ρ p) : M.IsSimpleFace ρ p :=
+  (isTriangulationOfPolygon_iff.1 h).1
+
+/-- A triangulation of the `p`-gon is a triangulation with simple boundary. -/
+theorem isSimpleBoundaryTriangulation (h : M.IsTriangulationOfPolygon ρ p) :
+    M.IsSimpleBoundaryTriangulation ρ p :=
+  (isTriangulationOfPolygon_iff_isSimpleBoundaryTriangulation.1 h).2
+
+end IsTriangulationOfPolygon
+
+/-- A triangulation of the `p`-gon can be rooted at any dart of its root face. -/
+theorem isTriangulationOfPolygon_congr {ρ' : D} (h : M.faceOf ρ = M.faceOf ρ') :
+    M.IsTriangulationOfPolygon ρ p ↔ M.IsTriangulationOfPolygon ρ' p := by
+  simp only [isTriangulationOfPolygon_iff_isSimpleBoundaryTriangulation,
+    CombinatorialMap.isSimpleBoundaryTriangulation_congr h]
+
 /-- A locally finite triangulation of a polygon has positive perimeter. -/
 @[simp]
 theorem not_isTriangulationOfPolygon_zero : ¬ M.IsTriangulationOfPolygon ρ 0 :=
-  fun h ↦ M.not_isSimpleFace_zero (isTriangulationOfPolygon_iff.1 h).1
+  fun h ↦ h.isSimpleFace.pos.false
 
 end LocallyFiniteMap
 

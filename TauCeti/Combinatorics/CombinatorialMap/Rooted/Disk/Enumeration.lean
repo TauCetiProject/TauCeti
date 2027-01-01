@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.Rooted.Disk
+public import TauCeti.Combinatorics.CombinatorialMap.Rooted.Disk.Basic
 import TauCeti.Combinatorics.CombinatorialMap.Enumeration
 
 /-!
@@ -31,12 +31,12 @@ namespace TauCeti
 
 open CombinatorialMap
 
-/-- The number of rooted triangulations of the `p`-gon on `Fin N`, times `(N - 1)!`, is the
-cardinality of a decidable finset of permutation triples: those of the labelled planar
-triangulations. -/
-private theorem natCard_rootedDisk_mul_factorial {N : ℕ} (r : Fin N) (p : ℕ) :
-    Nat.card (RootedClass (fun M ↦ M.IsPlanar ∧ M.IsSimpleBoundaryTriangulation r p) r) *
-        (N - 1).factorial =
+/-- The number of rooted triangulations of the `p`-gon with `n` inner vertices, times `(N - 1)!`
+where `N` is their number of darts, is the cardinality of a decidable finset of permutation triples:
+those of the labelled planar triangulations on `Fin N` rooted at a given dart `r`. -/
+private theorem triangulationCount_mul_factorial {n p N : ℕ} {r : Fin N}
+    (hN : N = 2 * (2 * p + 3 * n - 3)) :
+    triangulationCount n p * (N - 1).factorial =
       #{t : PermutationTriple N | ((t.σ0 * t.σ1).cycleLenOf r = p ∧
         (∀ d, ¬ (t.σ0 * t.σ1).SameCycle d r → (t.σ0 * t.σ1).cycleLenOf d = 3) ∧
         ∀ d d', (t.σ0 * t.σ1).SameCycle d r → (t.σ0 * t.σ1).SameCycle d' r →
@@ -49,7 +49,7 @@ private theorem natCard_rootedDisk_mul_factorial {N : ℕ} (r : Fin N) (p : ℕ)
         τ.symm_apply_eq.2 hτ.symm]
       exact hM
   rw [Nat.card_fin] at h
-  rw [h]
+  rw [triangulationCount_eq_natCard hN, h]
   refine natCard_isPlanar_and fun M _ ↦ ?_
   rw [isSimpleBoundaryTriangulation_iff_sameCycle, facePerm_def, toPermutationTriple_refl,
     PermutationTriple.ofTwo_σ0, PermutationTriple.ofTwo_σ1]
@@ -57,18 +57,16 @@ private theorem natCard_rootedDisk_mul_factorial {N : ℕ} (r : Fin N) (p : ℕ)
 /-- The only triangulation of the digon without inner vertices is the single edge. -/
 @[simp]
 theorem triangulationCount_zero_two : triangulationCount 0 2 = 1 := by
-  rw [triangulationCount_eq_natCard (n := 0) (p := 2) (by decide)]
   refine Nat.eq_of_mul_eq_mul_right (Nat.factorial_pos (2 - 1))
-    ((natCard_rootedDisk_mul_factorial (N := 2) 0 2).trans ?_)
+    ((triangulationCount_mul_factorial (N := 2) (r := 0) (by decide)).trans ?_)
   decide +kernel
 
 /-- The only triangulation of the monogon with one inner vertex is the loop enclosing a pendant
 edge. -/
 @[simp]
 theorem triangulationCount_one_one : triangulationCount 1 1 = 1 := by
-  rw [triangulationCount_eq_natCard (n := 1) (p := 1) (by decide)]
   refine Nat.eq_of_mul_eq_mul_right (Nat.factorial_pos (4 - 1))
-    ((natCard_rootedDisk_mul_factorial (N := 4) 0 1).trans ?_)
+    ((triangulationCount_mul_factorial (N := 4) (r := 0) (by decide)).trans ?_)
   decide +kernel
 
 end TauCeti

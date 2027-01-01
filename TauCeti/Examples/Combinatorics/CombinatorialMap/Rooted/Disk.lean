@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Combinatorics.CombinatorialMap.SimpleBoundary
-import TauCeti.Combinatorics.CombinatorialMap.Rooted.Disk
+import TauCeti.Combinatorics.CombinatorialMap.Rooted.Disk.Basic
 
 /-!
 # Small rooted triangulations of a polygon
@@ -32,14 +32,9 @@ private theorem exists_transport_triangle_labels {M : CombinatorialMap (Fin 6)}
     ∃ τ : Perm (Fin 6), τ 0 = 0 ∧ (M.transport τ).α = triangle.α ∧
       (M.transport τ).facePerm 0 = 2 ∧ (M.transport τ).facePerm 2 = 4 := by
   let u (i : Fin 3) := M.facePerm^[i.val] 0
-  have hp : minimalPeriod M.facePerm 0 = 3 := (M.faceDegree_def 0).symm.trans hT.faceDegree_eq
-  have hu : Injective u := by
-    intro i j hij
-    apply Fin.ext
-    apply iterate_injOn_Iio_minimalPeriod (f := (M.facePerm : Fin 6 → Fin 6)) (x := 0)
-    · simpa only [Set.mem_Iio, hp] using i.isLt
-    · simpa only [Set.mem_Iio, hp] using j.isLt
-    · exact hij
+  have hu : Injective u := fun i j hij ↦ Fin.ext <|
+    (M.iterate_facePerm_eq_iterate_iff (by rw [hT.faceDegree_eq]; exact i.isLt)
+      (by rw [hT.faceDegree_eq]; exact j.isLt)).1 hij
   have hb (i : Fin 3) : M.faceOf (u i) = M.faceOf 0 := M.faceOf_iterate_facePerm _ _
   have hx (i j : Fin 3) : u i ≠ M.α (u j) := by
     intro hij
@@ -47,18 +42,28 @@ private theorem exists_transport_triangle_labels {M : CombinatorialMap (Fin 6)}
     have hd := M.faceDegree_eq_of_faceOf_eq (hb j)
     exact hs.faceOf_α_ne (by rw [hd, hT.faceDegree_eq]; decide) (by rw [← hij, hb i, hb j])
   let f (x : Fin 3 × Fin 2) : Fin 6 := if x.2 = 0 then u x.1 else M.α (u x.1)
+  have hf0 (i : Fin 3) : f (i, 0) = u i := by simp [f]
+  have hf1 (i : Fin 3) : f (i, 1) = M.α (u i) := by simp [f]
   have hf : Injective f := by
     rintro ⟨i, a⟩ ⟨j, b⟩ h
-    fin_cases a <;> fin_cases b
-    · exact congrArg (·, 0) (hu h)
+    obtain rfl | rfl : a = 0 ∨ a = 1 := by omega
+    all_goals obtain rfl | rfl : b = 0 ∨ b = 1 := by omega
+    all_goals simp only [hf0, hf1] at h
+    · rw [hu h]
     · exact (hx i j h).elim
     · exact (hx j i h.symm).elim
-    · exact congrArg (·, 1) (hu (M.α.injective h))
+    · rw [hu (M.α.injective h)]
   have hfBij : Bijective f := (Fintype.bijective_iff_injective_and_card f).2 ⟨hf, by simp⟩
   let e : Perm (Fin 6) := finProdFinEquiv.symm.trans (Equiv.ofBijective f hfBij)
   have he (i : Fin 3) (j : Fin 2) : e (finProdFinEquiv (i, j)) = f (i, j) := by
     simp [e]
-  have he0 : e 0 = 0 := he 0 0
+  -- The labels `0`, `2`, `4` are the darts of the face, in the order of the walk.
+  have he0 : e 0 = 0 := by
+    simpa [u, hf0, show finProdFinEquiv ((0 : Fin 3), (0 : Fin 2)) = 0 by decide] using he 0 0
+  have he2 : e 2 = M.facePerm 0 := by
+    simpa [u, hf0, show finProdFinEquiv ((1 : Fin 3), (0 : Fin 2)) = 2 by decide] using he 1 0
+  have he4 : e 4 = M.facePerm (M.facePerm 0) := by
+    simpa [u, hf0, show finProdFinEquiv ((2 : Fin 3), (0 : Fin 2)) = 4 by decide] using he 2 0
   refine ⟨e.symm, e.symm_apply_eq.2 he0.symm, ?_, ?_, ?_⟩
   · -- Each pair of consecutive labels is one edge.
     have hPair : ∀ i : Fin 3, ∀ j : Fin 2,
@@ -69,15 +74,11 @@ private theorem exists_transport_triangle_labels {M : CombinatorialMap (Fin 6)}
     obtain ⟨⟨i, j⟩, rfl⟩ := (finProdFinEquiv (m := 3) (n := 2)).surjective d
     apply e.injective
     simp only [transport_α, permCongr_apply, symm_symm, apply_symm_apply, triangle_α, hPair, he]
-    fin_cases j <;> simp [f]
-  · apply e.injective
-    simp only [facePerm_transport, permCongr_apply, symm_symm, apply_symm_apply, he0]
-    exact (he 1 0).symm
-  · apply e.injective
-    simp only [facePerm_transport, permCongr_apply, symm_symm, apply_symm_apply]
-    have h2 : e 2 = M.facePerm 0 := he 1 0
-    rw [h2]
-    exact (he 2 0).symm
+    obtain rfl | rfl : j = 0 ∨ j = 1 := by omega
+    · rw [sub_zero, hf0, hf1]
+    · rw [sub_self, hf0, hf1, M.α_α]
+  · rw [facePerm_transport, permCongr_apply, symm_symm, he0, symm_apply_eq, he2]
+  · rw [facePerm_transport, permCongr_apply, symm_symm, he2, symm_apply_eq, he4]
 
 /-- A rotation that sends the darts `1`, `3`, `5` to `2`, `4`, `0`, the dart `0` neither to `1` nor
 to `3`, and the dart `2` not to `3`, is the rotation of the triangle. -/
@@ -120,9 +121,8 @@ public theorem exists_transport_eq_triangle {M : CombinatorialMap (Fin 6)}
     rw [← hN, isSimpleFace_transport_iff, τ.symm_apply_eq.2 hτ.symm]
     exact hT
   have hF4 : N.facePerm 4 = 0 := by
-    have hp : minimalPeriod N.facePerm 0 = 3 := (N.faceDegree_def 0).symm.trans hTN.faceDegree_eq
-    simpa only [hp, iterate_succ_apply', iterate_zero, id_eq, hF0, hF2] using
-      iterate_minimalPeriod (f := (N.facePerm : Fin 6 → Fin 6)) (x := 0)
+    simpa only [hTN.faceDegree_eq, iterate_succ_apply', iterate_zero, id_eq, hF0, hF2] using
+      N.iterate_facePerm_faceDegree 0
   have h2 : N.faceOf 2 = N.faceOf 0 := by rw [← hF0, faceOf_facePerm]
   have h4 : N.faceOf 4 = N.faceOf 0 := by rw [← hF2, faceOf_facePerm, h2]
   have hσ1 : N.σ 1 = 2 := by
@@ -141,7 +141,8 @@ public theorem exists_transport_eq_triangle {M : CombinatorialMap (Fin 6)}
     (hne h2 h4 hσ3 (by decide))
 
 example : triangulationCount 0 3 = 1 := by
-  rw [triangulationCount_eq_natCard (n := 0) (p := 3) (by decide), Nat.card_eq_one_iff_exists]
+  rw [triangulationCount_eq_natCard (N := 6) (r := 0) (by decide),
+    Nat.card_eq_one_iff_exists]
   refine ⟨RootedClass.mk _ ⟨triangle, isPlanar_triangle, isSimpleBoundaryTriangulation_triangle⟩,
     fun c ↦ ?_⟩
   obtain ⟨τ, hτ, hMap⟩ := exists_transport_eq_triangle

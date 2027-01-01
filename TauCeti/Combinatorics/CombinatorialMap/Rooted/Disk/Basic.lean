@@ -25,6 +25,8 @@ type up to relabellings fixing the root. When `2 * p + 3 * n < 4`, the set is em
 
 * `TauCeti.mem_diskSet_iff`: the members of `diskSet n p` are the classes of the planar
   triangulations of the `p`-gon on the dart type with `2 * p + 3 * n - 3` edges.
+* `TauCeti.isPlanar_of_mem_diskSet`, `TauCeti.vertexCount_of_mem_diskSet`: the members of
+  `diskSet n p` are planar with `n + p` vertices.
 * `TauCeti.ncard_diskSet`: `diskSet n p` is finite with `triangulationCount n p` elements.
 
 ## References
@@ -75,6 +77,20 @@ theorem ofClass_mk_mem_diskSet_iff {n p k : ℕ}
   simp only [isPlanar_transport_iff, isSimpleBoundaryTriangulation_transport_iff,
     vertexCount_transport, hr]
 
+/-- The members of the disk sets are planar. -/
+theorem isPlanar_of_mem_diskSet {n p : ℕ} {b : RootedMap} (hb : b ∈ diskSet n p) :
+    b.IsPlanar := by
+  cases b with
+  | vertexMap => exact RootedMap.isPlanar_vertexMap
+  | ofClass c => exact RootedMap.isPlanar_ofClass_iff.2 ((ofClass_mem_diskSet_iff c).1 hb).1
+
+/-- The members of `diskSet n p` have `n + p` vertices: `n` inner ones and `p` on the root face. -/
+theorem vertexCount_of_mem_diskSet {n p : ℕ} {b : RootedMap} (hb : b ∈ diskSet n p) :
+    b.vertexCount = n + p := by
+  cases b with
+  | vertexMap => exact (vertexMap_notMem_diskSet n p hb).elim
+  | ofClass c => rw [RootedMap.vertexCount_ofClass, ((ofClass_mem_diskSet_iff c).1 hb).2.2]
+
 /-- The number of rooted planar triangulations of the `p`-gon with `n` inner vertices, using
 `2 * p + 3 * n - 3` edges and fixing dart `0` as the root. It is zero when
 `2 * p + 3 * n < 4`. -/
@@ -84,13 +100,27 @@ noncomputable def triangulationCount (n p : ℕ) : ℕ :=
     Nat.card (RootedClass (fun M ↦ M.IsPlanar ∧ M.IsSimpleBoundaryTriangulation r p) r)
   else 0
 
-/-- When the edge count is positive, the count is the cardinality of the rooted classes on
-the corresponding dart type, with dart zero as the root. -/
-theorem triangulationCount_eq_natCard {n p : ℕ} (h : 4 ≤ 2 * p + 3 * n) :
-    let r : Fin (2 * (2 * p + 3 * n - 3)) := ⟨0, by omega⟩
+/-- The count is the cardinality of the rooted classes on `Fin N`, where `N` is the number of darts
+of these triangulations, for any root `r`. The equation for `N` is a hypothesis, so that `N` can be
+a numeral or `2 * (k + 1)`. The existence of `r` makes `N` positive. -/
+theorem triangulationCount_eq_natCard {n p N : ℕ} {r : Fin N} (hN : N = 2 * (2 * p + 3 * n - 3)) :
     triangulationCount n p = Nat.card (RootedClass (fun M ↦ M.IsPlanar ∧
       M.IsSimpleBoundaryTriangulation r p) r) := by
-  simp [triangulationCount, h]
+  subst hN
+  have h : 4 ≤ 2 * p + 3 * n := by have := r.pos; omega
+  let r₀ : Fin (2 * (2 * p + 3 * n - 3)) := ⟨0, r.pos⟩
+  let e : Equiv.Perm (Fin (2 * (2 * p + 3 * n - 3))) := Equiv.swap r₀ r
+  have he : e r₀ = r := Equiv.swap_apply_left r₀ r
+  -- Exchanging the darts `r₀` and `r` carries the triangulations rooted at `r₀` to those at `r`.
+  have hP (M : CombinatorialMap (Fin (2 * (2 * p + 3 * n - 3)))) :
+      M.IsPlanar ∧ M.IsSimpleBoundaryTriangulation r₀ p ↔
+        (M.transport e).IsPlanar ∧ (M.transport e).IsSimpleBoundaryTriangulation r p := by
+    rw [isPlanar_transport_iff, isSimpleBoundaryTriangulation_transport_iff,
+      e.symm_apply_eq.2 he.symm]
+  have hCard := Nat.card_congr (RootedClass.transportEquiv
+    (P' := fun M ↦ M.IsPlanar ∧ M.IsSimpleBoundaryTriangulation r p) e hP r₀)
+  rw [he] at hCard
+  rw [← hCard, triangulationCount, dite_eq_left h]
 
 /-- The triangulation count is zero when the required edge count is below one. -/
 theorem triangulationCount_eq_zero_of_lt {n p : ℕ} (h : 2 * p + 3 * n < 4) :
@@ -148,30 +178,6 @@ theorem diskSet_zero_right (n : ℕ) : diskSet n 0 = ∅ := by
   obtain ⟨k, -, M, -, hT, -⟩ := mem_diskSet_iff.1 hb
   exact not_isSimpleBoundaryTriangulation_zero hT
 
-/-- The rooted-map index is one less than the edge count. Relabelling between the two dart types
-preserves the root and the boundary condition. -/
-private theorem natCard_rootedDisk_eq_natCard {n p : ℕ} (h : 4 ≤ 2 * p + 3 * n) :
-    let r : Fin (2 * (2 * p + 3 * n - 3)) := ⟨0, by omega⟩
-    Nat.card (RootedClass (fun M ↦ M.IsPlanar ∧
-      M.IsSimpleBoundaryTriangulation (rootDart (2 * p + 3 * n - 4)) p)
-      (rootDart (2 * p + 3 * n - 4))) =
-        Nat.card (RootedClass (fun M ↦ M.IsPlanar ∧ M.IsSimpleBoundaryTriangulation r p) r) := by
-  let k := 2 * p + 3 * n - 4
-  let r : Fin (2 * (2 * p + 3 * n - 3)) := ⟨0, by omega⟩
-  let e : Fin (2 * (k + 1)) ≃ Fin (2 * (2 * p + 3 * n - 3)) :=
-    finCongr (by dsimp [k]; omega)
-  have he : e (rootDart k) = r := by
-    apply Fin.ext
-    simp [e, r]
-  have hP (M : CombinatorialMap (Fin (2 * (k + 1)))) :
-      M.IsPlanar ∧ M.IsSimpleBoundaryTriangulation (rootDart k) p ↔
-        (M.transport e).IsPlanar ∧ (M.transport e).IsSimpleBoundaryTriangulation r p := by
-    have hr : e.symm r = rootDart k := e.symm_apply_eq.2 he.symm
-    simp only [isPlanar_transport_iff, isSimpleBoundaryTriangulation_transport_iff, hr]
-  have hCard := Nat.card_congr (RootedClass.transportEquiv
-    (P' := fun M ↦ M.IsPlanar ∧ M.IsSimpleBoundaryTriangulation r p) e hP (rootDart k))
-  simpa only [he] using hCard
-
 /-- Every disk set is finite and its cardinality is the number of rooted triangulations with
 the specified inner vertex count and perimeter. -/
 theorem ncard_diskSet (n p : ℕ) :
@@ -204,8 +210,9 @@ theorem ncard_diskSet (n p : ℕ) :
     rw [hImage]
     refine ⟨(Set.toFinite S).image _, ?_⟩
     rw [ncard_image_of_injective S (fun _ _ hEq ↦ by cases hEq; rfl)]
-    rw [triangulationCount_eq_natCard h, ← Nat.card_coe_set_eq S]
-    exact hCard.trans (natCard_rootedDisk_eq_natCard h)
+    rw [triangulationCount_eq_natCard (r := rootDart k) (by dsimp [k]; omega),
+      ← Nat.card_coe_set_eq S]
+    exact hCard
   · have hlt : 2 * p + 3 * n < 4 := Nat.lt_of_not_ge h
     rw [diskSet_eq_empty_of_lt hlt, triangulationCount_eq_zero_of_lt hlt]
     simp
