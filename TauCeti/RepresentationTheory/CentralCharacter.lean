@@ -231,13 +231,11 @@ theorem IsIrreducible.exists_pow_eq_one_forall_character_mul_eq [IsAlgClosed k]
   obtain ⟨c, hc⟩ := hρ.exists_forall_apply_eq_smul_of_mem_center
     (Submonoid.mem_center_iff.2 (Subgroup.mem_center_iff.1 hz))
   have hzc : ρ z = c • 1 := LinearMap.ext hc
-  refine ⟨c, ?_, fun g ↦ ?_⟩
-  · have := hρ.nontrivial
-    refine smul_left_injective k (one_ne_zero (α := Module.End k V)) ?_
-    dsimp only
-    rw [one_smul, ← one_pow (M := Module.End k V) (orderOf z), ← smul_pow, ← hzc, ← map_pow,
-      pow_orderOf_eq_one, map_one, one_pow]
-  · rw [character, map_mul, hzc, smul_mul_assoc, one_mul, map_smul, smul_eq_mul, character]
+  have := hρ.nontrivial
+  have hpow : c ^ orderOf z • (1 : Module.End k V) = 1 := by
+    simpa [smul_pow, pow_orderOf_eq_one, ← map_pow] using congrArg (· ^ orderOf z) hzc.symm
+  refine ⟨c, smul_left_injective k (one_ne_zero (α := Module.End k V)) (by simpa using hpow),
+    fun g ↦ by simp [character, hzc]⟩
 
 end Field
 

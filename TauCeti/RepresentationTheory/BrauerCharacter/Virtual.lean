@@ -197,7 +197,7 @@ theorem exists_brauerCharacter_ofLinearCharacter_eq
       orderOf_dvd_iff_pow_eq_one.1 (hdvd _ hg)
     rw [MonoidHom.comp_apply, powMonoidHom_apply, mem_rootsOfUnity, ← map_pow, ← map_pow]
     obtain ⟨t, ht⟩ := pow_dvd_pow p hle
-    rw [ht, pow_mul, ← pow_mul, mul_comm t m, pow_mul, h1, one_pow, map_one]
+    rw [ht, pow_mul, pow_right_comm, h1, one_pow, map_one]
   let χ' : G →* rootsOfUnity m L := ((powMonoidHom (p ^ N)).comp χ).codRestrict _ hmem
   refine ⟨(rootsOfUnity m k).subtype.comp (τ.symm.toMonoidHom.comp χ'), fun g hg ↦ ?_⟩
   rw [Representation.brauerCharacter_ofLinearCharacter p τ _ hg]
