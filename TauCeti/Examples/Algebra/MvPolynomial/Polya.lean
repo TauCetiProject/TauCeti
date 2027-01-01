@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
-public import TauCeti.Algebra.MvPolynomial.Polya
+public import TauCeti.Algebra.MvPolynomial.Polya.Basic
 import Mathlib.Data.Nat.Factorial.Cast
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
