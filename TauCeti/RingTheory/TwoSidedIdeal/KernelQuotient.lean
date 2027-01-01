@@ -20,7 +20,8 @@ span and its equality with the kernel is a theorem.
 
 * `TwoSidedIdeal.quotientAlgEquivOfKerEq`: the isomorphism `I.ringCon.Quotient ≃ₐ[R] B` induced by
   a surjective algebra homomorphism `f` with kernel `I`. It sends the class of `a` to `f a`
-  (`TwoSidedIdeal.quotientAlgEquivOfKerEq_mk`).
+  (`TwoSidedIdeal.quotientAlgEquivOfKerEq_mk`), and its inverse sends `f a` to the class of `a`
+  (`TwoSidedIdeal.quotientAlgEquivOfKerEq_symm_apply`).
 -/
 
 public section
@@ -45,5 +46,11 @@ noncomputable def quotientAlgEquivOfKerEq (hker : ker f = I) (hf : Function.Surj
 theorem quotientAlgEquivOfKerEq_mk (hker : ker f = I) (hf : Function.Surjective f) (a : A) :
     quotientAlgEquivOfKerEq hker hf (a : I.ringCon.Quotient) = f a := by
   simp [quotientAlgEquivOfKerEq]
+
+/-- The inverse of `quotientAlgEquivOfKerEq` sends `f a` to the class of `a`. -/
+@[simp]
+theorem quotientAlgEquivOfKerEq_symm_apply (hker : ker f = I) (hf : Function.Surjective f)
+    (a : A) : (quotientAlgEquivOfKerEq hker hf).symm (f a) = (a : I.ringCon.Quotient) :=
+  (AlgEquiv.symm_apply_eq _).2 (quotientAlgEquivOfKerEq_mk hker hf a).symm
 
 end TwoSidedIdeal
