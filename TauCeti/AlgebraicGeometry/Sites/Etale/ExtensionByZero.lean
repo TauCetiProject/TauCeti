@@ -53,7 +53,7 @@ pullback of `j_! F` along a morphism whose image avoids the image of `j` is zero
 ## References
 
 * M. Artin, A. Grothendieck, J.-L. Verdier, *SGA 4*, Exposé IV, §11.3.
-* The Stacks Project, Section 59.70, Extension by zero (tag 03S3).
+* The Stacks Project, Section 59.70, Extension by zero (tag 03S2).
 -/
 
 public section
@@ -85,6 +85,19 @@ noncomputable def smallEtaleExtensionByZeroAdjunction :
     (smallEtaleTopology Y)).ofNatIsoRight (j.smallEtalePullbackIsoMapPushforward A).symm
 
 end Definition
+
+/-- The unit of `j_! ⊣ j^*` is the unit of the adjunction between `j_!` and restriction along
+`j.smallEtaleMap`, followed by the identification of this restriction with `j^*`. -/
+theorem smallEtaleExtensionByZeroAdjunction_unit_app {A : Type*} [Category* A]
+    [(j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
+      (smallEtaleTopology Y)).IsRightAdjoint]
+    (F : Sheaf (smallEtaleTopology X) A) :
+    (j.smallEtaleExtensionByZeroAdjunction A).unit.app F =
+      (j.smallEtaleMap.sheafAdjunctionContinuous A (smallEtaleTopology X)
+          (smallEtaleTopology Y)).unit.app F ≫
+        (j.smallEtalePullbackIsoMapPushforward A).inv.app
+          ((j.smallEtaleExtensionByZero A).obj F) := by
+  simp [smallEtaleExtensionByZeroAdjunction]
 
 section Mono
 
