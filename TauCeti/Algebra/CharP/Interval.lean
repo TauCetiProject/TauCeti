@@ -16,6 +16,8 @@ public import Mathlib.Order.SuccPred.Int
 Integer casting is injective on a half-open interval exactly when its length is at most
 the positive characteristic. The closed-interval version retains the strict length bound;
 in particular, adding both endpoints of a full period destroys injectivity.
+For natural numbers, `CharP.natCast_window_injective` gives injectivity on the window
+`N - p < d ≤ N`, also in characteristic `p = 0`, where the window is `d ≤ N`.
 
 For natural numbers below the characteristic `p`, built on Mathlib's
 `CharP.natCast_injOn_Iio`:
@@ -63,7 +65,11 @@ theorem card_filter_natCast_eq_zero [DecidableEq R] {ι : Type*} [Fintype ι] {w
 
 end NatCastLT
 
-variable (R : Type*) [AddGroupWithOne R] (p : ℕ) [CharP R p] [NeZero p]
+variable (R : Type*) [AddGroupWithOne R] (p : ℕ) [CharP R p]
+
+section NeZero
+
+variable [NeZero p]
 
 /-- A half-open integer interval casts injectively exactly when its length is at most
 the positive characteristic. This also includes empty intervals. -/
@@ -100,5 +106,21 @@ theorem intCast_injOn_Ioc_iff (s t : ℤ) :
     Set.InjOn (Int.cast : ℤ → R) (Set.Ioc s t) ↔ t - s ≤ p := by
   rw [← Set.Ico_add_one_add_one_eq_Ioc s t, intCast_injOn_Ico_iff R p]
   omega
+
+end NeZero
+
+/-- In characteristic `p`, the casts of the natural numbers `d` in a window `N - p < d ≤ N` of
+length `p` are pairwise distinct. For `p = 0` the window is `d ≤ N`. -/
+theorem natCast_window_injective (N : ℕ) :
+    Function.Injective fun d : {d : Fin (N + 1) // p = 0 ∨ N < d + p} ↦ ((d : ℕ) : R) := by
+  refine fun d e h ↦ Subtype.ext (Fin.ext ?_)
+  rcases eq_or_ne p 0 with rfl | hp
+  · have := charP_to_charZero R
+    exact Nat.cast_injective h
+  · have : NeZero p := ⟨hp⟩
+    have hd := d.property.resolve_left hp
+    have he := e.property.resolve_left hp
+    exact Nat.cast_injective <| (intCast_injOn_Ioc_iff R p (N - p) N).mpr (by omega)
+      (x₁ := (d : ℕ)) ⟨by omega, by omega⟩ (x₂ := (e : ℕ)) ⟨by omega, by omega⟩ (by simpa using h)
 
 end CharP

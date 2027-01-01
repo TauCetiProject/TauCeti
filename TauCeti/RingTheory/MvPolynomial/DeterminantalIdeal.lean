@@ -33,9 +33,11 @@ over every commutative ring (`Matrix.mvPolynomialMinor_mem_nonZeroDivisors`), it
 the variables of its rows and columns (`Matrix.mvPolynomialMinor_mem_supported`), and transposing
 the variables transposes it (`Matrix.rename_swap_mvPolynomialMinor`).
 
-Since the generic determinant is monic for a monomial order, the coordinate ring of the matrices of
-determinant zero is a free module over the base ring
-(`Matrix.free_quotient_span_det_mvPolynomialX`).
+Since the generic determinant is monic for a monomial order, with a nonconstant leading monomial for
+a nonempty index type, the quotient by `det X - r` for a constant `r` is a free module over the base
+ring (`Matrix.free_quotient_span_det_mvPolynomialX_sub_C`). In particular, so are the coordinate
+rings of the matrices of determinant zero (`Matrix.free_quotient_span_det_mvPolynomialX`) and of
+determinant one (`Matrix.free_quotient_span_det_mvPolynomialX_sub_one`).
 -/
 
 public section
@@ -217,21 +219,64 @@ theorem leadingTerm_rename_toLex_mvPolynomialMinor {r : t → m} {c : t → n} (
 
 end RenameToLex
 
+/-- For a nonempty index type and every constant `r`, the quotient of the ring of polynomials in
+the entries of a square matrix by `det X - r` is a free module over the coefficient ring. A basis is
+given by the monomials which are not divisible by the product of the diagonal entries. -/
+theorem free_quotient_span_det_mvPolynomialX_sub_C (R : Type*) [CommRing R] (n : Type*)
+    [Fintype n] [hn : DecidableEq n] [Nonempty n] (r : R) :
+    Module.Free R (MvPolynomial (n × n) R ⧸ Ideal.span {(mvPolynomialX n n R).det - C r}) := by
+  cases subsingleton_or_nontrivial R
+  · exact .of_subsingleton' R _
+  obtain ⟨i⟩ := ‹Nonempty n›
+  -- Order `n`. The determinant is then monic for the lexicographic order of the variables, with a
+  -- nonconstant leading monomial, so subtracting a constant keeps it monic.
+  let : LinearOrder n := .lift' _ (Fintype.equivFin n).injective
+  obtain rfl : hn = this.toDecidableEq := Subsingleton.elim _ _
+  have hf := monic_rename_toLex_det_submatrix_mvPolynomialX (R := R) (strictMono_id (α := n))
+    (strictMono_id (α := n))
+  have hlt : MonomialOrder.lex.toSyn (MonomialOrder.lex.degree (C r : MvPolynomial (n ×ₗ n) R)) <
+      MonomialOrder.lex.toSyn
+        (MonomialOrder.lex.degree (rename toLex ((mvPolynomialX n n R).submatrix id id).det)) := by
+    rw [MonomialOrder.degree_C, map_zero, MonomialOrder.toSyn_lt_iff_ne_zero, Ne,
+      MonomialOrder.toSyn_eq_zero_iff, degree_rename_toLex_det_submatrix_mvPolynomialX
+        (strictMono_id (α := n)) (strictMono_id (α := n)), Finset.sum_eq_zero_iff]
+    exact fun h ↦ Finsupp.single_ne_zero.mpr one_ne_zero (h i (Finset.mem_univ i))
+  have hg : MonomialOrder.lex.Monic
+      (rename toLex ((mvPolynomialX n n R).submatrix id id).det - C r) := by
+    rw [MonomialOrder.Monic, MonomialOrder.leadingCoeff_sub_of_lt hlt, hf.leadingCoeff_eq_one]
+  have := hg.free_quotient_span_singleton
+  refine .of_equiv (Ideal.quotientEquivAlg (Ideal.span {(mvPolynomialX n n R).det - C r})
+    (Ideal.span {rename toLex ((mvPolynomialX n n R).submatrix id id).det - C r})
+    (renameEquiv R (toLex : n × n ≃ n ×ₗ n)) ?_).symm.toLinearEquiv
+  simp [Ideal.map_span]
+
 /-- The quotient of the ring of polynomials in the entries of a square matrix by the determinant is
 a free module over the coefficient ring. A basis is given by the monomials which are not divisible
 by the product of the diagonal entries. -/
 instance free_quotient_span_det_mvPolynomialX (R : Type*) [CommRing R] (n : Type*) [Fintype n]
-    [hn : DecidableEq n] :
+    [DecidableEq n] :
     Module.Free R (MvPolynomial (n × n) R ⧸ Ideal.span {(mvPolynomialX n n R).det}) := by
-  -- Order `n`. The determinant is then monic for the lexicographic order of the variables.
-  let : LinearOrder n := .lift' _ (Fintype.equivFin n).injective
-  obtain rfl : hn = this.toDecidableEq := Subsingleton.elim _ _
-  have := (monic_rename_toLex_det_submatrix_mvPolynomialX (R := R) (strictMono_id (α := n))
-    (strictMono_id (α := n))).free_quotient_span_singleton
-  refine .of_equiv (Ideal.quotientEquivAlg (Ideal.span {(mvPolynomialX n n R).det})
-    (Ideal.span {rename toLex ((mvPolynomialX n n R).submatrix id id).det})
-    (renameEquiv R (toLex : n × n ≃ n ×ₗ n)) ?_).symm.toLinearEquiv
-  simp [Ideal.map_span]
+  rcases isEmpty_or_nonempty n with hn | hn
+  · -- The determinant of the empty matrix is `1`, so the quotient is zero.
+    rw [det_isEmpty, Ideal.span_singleton_one]
+    have := Ideal.Quotient.subsingleton_iff.mpr (rfl : (⊤ : Ideal (MvPolynomial (n × n) R)) = ⊤)
+    exact .of_subsingleton R _
+  · have := free_quotient_span_det_mvPolynomialX_sub_C R n 0
+    rwa [map_zero, sub_zero] at this
+
+/-- The quotient of the ring of polynomials in the entries of a square matrix by `det X - 1`, the
+coordinate ring of the matrices of determinant one, is a free module over the coefficient ring. If
+`n` is nonempty, a basis is given by the monomials which are not divisible by the product of the
+diagonal entries; if `n` is empty, the ideal is zero and the quotient is the coefficient ring. -/
+instance free_quotient_span_det_mvPolynomialX_sub_one (R : Type*) [CommRing R] (n : Type*)
+    [Fintype n] [DecidableEq n] :
+    Module.Free R (MvPolynomial (n × n) R ⧸ Ideal.span {(mvPolynomialX n n R).det - 1}) := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · -- The determinant of the empty matrix is `1`.
+    rw [det_isEmpty, sub_self, Ideal.span_singleton_eq_bot.mpr rfl]
+    exact .of_equiv (AlgEquiv.quotientBot R _).symm.toLinearEquiv
+  · have := free_quotient_span_det_mvPolynomialX_sub_C R n 1
+    rwa [map_one] at this
 
 section PluckerRelations
 

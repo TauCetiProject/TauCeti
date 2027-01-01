@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.HomogeneousPolynomial.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Representation.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # Extension of scalars for the representations of `SLₙ` on homogeneous polynomials
@@ -24,6 +25,12 @@ entries to the representation of the same kind over `A`. This follows from the s
 * `TauCeti.SpecialLinear.homogeneousComoduleBaseChangeIso`: the value of `extendScalars` on
   `TauCeti.SpecialLinear.homogeneousComodule R n d`.
 
+## Main results
+
+* `TauCeti.SpecialLinear.lTensor_coalgHomDesc_homogeneousCoalgHom_injective`: the restrictions to
+  `SLₙ` of homogeneous polynomials with degrees pairwise distinct modulo `n` jointly inject into the
+  coordinate ring of `SLₙ` over `R` also after the tensor product with `A`.
+
 ## References
 
 * J. A. Green, *Polynomial Representations of GLₙ*, §§1–2.
@@ -37,7 +44,44 @@ open scoped TensorProduct
 
 namespace TauCeti.SpecialLinear
 
-universe u
+universe u v
+
+section Coordinate
+
+variable (R : Type u) (A : Type max u v) [CommRing R] [CommRing A] [Algebra R A] (n : ℕ)
+
+/-- The identification of `A ⊗ O` with the coordinate ring of `SLₙ` over `A` carries the restriction
+`a ⊗ p` of a homogeneous polynomial `p` over `R` to the restriction of `a • p`. -/
+theorem coordinateHopfAlgebraBaseChangeIso_hom_tmul_homogeneousCoalgHom (d : ℕ) (a : A)
+    (p : (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) :
+    (coordinateHopfAlgebraBaseChangeIso R A n).hom.hom (a ⊗ₜ[R] homogeneousCoalgHom R n d p) =
+      homogeneousCoalgHom A n d
+        (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) d (a ⊗ₜ[R] p)) := by
+  rw [← coordinateMap_comp_twistedPolynomialCoalgHom R n d 0,
+    ← coordinateMap_comp_twistedPolynomialCoalgHom A n d 0, CoalgHom.comp_apply,
+    CoalgHom.comp_apply, BialgHom.toCoalgHom_apply, BialgHom.toCoalgHom_apply,
+    coordinateHopfAlgebraBaseChangeIso_hom_tmul_coordinateMap,
+    GeneralLinear.coordinateHopfAlgebraBaseChangeIso_hom_eq_bialgEquiv,
+    GeneralLinear.coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_twistedPolynomialCoalgHom]
+
+variable {n} in
+/-- For degrees `d i` which are pairwise distinct modulo `n`, the joint restriction to `SLₙ` of the
+homogeneous polynomials over `R` of degrees `d i` stays injective after the tensor product with
+every `R`-algebra `A`, because it becomes the same map over `A`. -/
+theorem lTensor_coalgHomDesc_homogeneousCoalgHom_injective {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {d : ι → ℕ} (hd : Function.Injective fun i ↦ (d i : ZMod n)) :
+    Function.Injective
+      ((Pi.coalgHomDesc fun i ↦ homogeneousCoalgHom R n (d i)).toLinearMap.lTensor A) := by
+  have h := coalgHomDesc_homogeneousCoalgHom_injective A hd
+  rw [← CoalgHom.coe_toLinearMap, Pi.coalgHomDesc_toLinearMap] at h
+  rw [Pi.coalgHomDesc_toLinearMap]
+  exact LinearMap.lTensor_lsum_injective _ _
+    (fun i ↦ (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) (d i) : _ →+ _))
+    (fun i ↦ (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) (d i)).injective)
+    ((coordinateHopfAlgebraBaseChangeIso R A n).hom.hom : _ →+ _)
+    (fun i ↦ coordinateHopfAlgebraBaseChangeIso_hom_tmul_homogeneousCoalgHom R A n (d i)) h
+
+end Coordinate
 
 variable (R A : Type u) [CommRing R] [CommRing A] [Algebra R A] (n : ℕ)
 

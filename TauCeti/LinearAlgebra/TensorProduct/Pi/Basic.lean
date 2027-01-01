@@ -69,6 +69,8 @@ equivalence and is compatible with identities, composition and inverses.
   injective for every index type `ι`;
   `LinearMap.liftBaseChange_compLeft_algebraLinearMap_injective` is the form for the `A`-linear
   extension of the coordinatewise map `(ι → R) → (ι → A)`.
+* `LinearMap.lTensor_lsum_injective`: a linear map out of a finite product stays injective after
+  tensoring with a module, if the tensored map is identified with an injective map of the same kind.
 * `LinearEquiv.extendScalarsPi_apply_algebraMap_comp`: the scalar extension of `e` carries
   `algebraMap R A ∘ v` to `algebraMap R A ∘ e v`.
 * `LinearEquiv.extendScalarsPi_refl`, `LinearEquiv.extendScalarsPi_trans`,
@@ -504,6 +506,30 @@ theorem liftBaseChange_compLeft_algebraLinearMap_injective (R A ι : Type*) [Com
     Function.Injective (((Algebra.linearMap R A).compLeft ι).liftBaseChange A) := by
   rw [liftBaseChange_compLeft_algebraLinearMap]
   exact TensorProduct.piScalarRightHom_injective A
+
+/-- Let `f i : M i → P` be finitely many `R`-linear maps and let `N` be an `R`-module. Suppose that,
+after tensoring with `N`, the maps `f i` are identified with linear maps `g i : E i → P'` over some
+semiring `S`: there are injective additive maps `φ i : N ⊗ M i → E i` and an additive map
+`e : N ⊗ P → P'` with `e (n ⊗ f i x) = g i (φ i (n ⊗ x))`. If the map `∏ i, E i → P'` given by the
+`g i` is injective, then the map `∏ i, M i → P` given by the `f i` stays injective after tensoring
+with `N`. -/
+theorem lTensor_lsum_injective {R S ι N P P' : Type*} [CommSemiring R] [CommSemiring S]
+    [Fintype ι] [DecidableEq ι] [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
+    [AddCommMonoid P'] [Module S P'] {M E : ι → Type*} [∀ i, AddCommMonoid (M i)]
+    [∀ i, Module R (M i)] [∀ i, AddCommMonoid (E i)] [∀ i, Module S (E i)]
+    (f : ∀ i, M i →ₗ[R] P) (g : ∀ i, E i →ₗ[S] P') (φ : ∀ i, N ⊗[R] M i →+ E i)
+    (hφ : ∀ i, Function.Injective (φ i)) (e : N ⊗[R] P →+ P')
+    (he : ∀ i (n : N) (x : M i), e (n ⊗ₜ f i x) = g i (φ i (n ⊗ₜ x)))
+    (hg : Function.Injective (lsum S E S g)) :
+    Function.Injective ((lsum R M R f).lTensor N) := by
+  refine .of_comp (f := e) ?_
+  convert hg.comp ((Function.Injective.piMap hφ).comp (TensorProduct.piRight R R N M).injective)
+    using 1
+  ext z
+  dsimp only [Function.comp_apply]
+  induction z with
+  | add x y hx hy => simp_all [Pi.map_apply, Finset.sum_add_distrib]
+  | tmul n x => simp [TensorProduct.tmul_sum, he]
 
 end LinearMap
 

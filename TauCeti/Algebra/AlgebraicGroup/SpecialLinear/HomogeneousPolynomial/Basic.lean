@@ -116,15 +116,8 @@ theorem coalgHomDesc_homogeneousCoalgHom_injective {ι : Type*} [Fintype ι] [De
 `d ≤ N`. -/
 theorem coalgHomDesc_homogeneousCoalgHom_window_injective (N : ℕ) :
     Function.Injective (Pi.coalgHomDesc
-      fun d : {d : Fin (N + 1) // n = 0 ∨ N < d + n} ↦ homogeneousCoalgHom R n d) := by
-  refine coalgHomDesc_homogeneousCoalgHom_injective R fun d e h ↦ Subtype.ext (Fin.ext ?_)
-  rcases eq_or_ne n 0 with rfl | hn
-  · exact Nat.cast_injective (R := ZMod 0) h
-  · have : NeZero n := ⟨hn⟩
-    have hd := d.property.resolve_left hn
-    have he := e.property.resolve_left hn
-    exact Nat.cast_injective <| (CharP.intCast_injOn_Ioc_iff (ZMod n) n (N - n) N).mpr (by omega)
-      (x₁ := (d : ℕ)) ⟨by omega, by omega⟩ (x₂ := (e : ℕ)) ⟨by omega, by omega⟩ (by simpa using h)
+      fun d : {d : Fin (N + 1) // n = 0 ∨ N < d + n} ↦ homogeneousCoalgHom R n d) :=
+  coalgHomDesc_homogeneousCoalgHom_injective R (CharP.natCast_window_injective (ZMod n) n N)
 
 /-- As functions on `SLₙ`, the homogeneous polynomials of degree `d` are among those of degree
 `d + n * k`, because `p` and `p · det ^ k` have the same restriction. -/

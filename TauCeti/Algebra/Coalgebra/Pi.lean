@@ -156,6 +156,11 @@ noncomputable def coalgHomDesc (f : ∀ i, A i →ₗc[R] D) : (Π i, A i) →�
 @[simp]
 theorem singleCoalgHom_apply (i : n) (a : A i) : singleCoalgHom R A i a = Pi.single i a := (rfl)
 
+/-- The linear map underlying `Pi.coalgHomDesc f` is the linear map `LinearMap.lsum` out of the
+product given by the linear maps underlying the `f i`. -/
+theorem coalgHomDesc_toLinearMap (f : ∀ i, A i →ₗc[R] D) :
+    (coalgHomDesc f).toLinearMap = LinearMap.lsum R A R fun i ↦ (f i).toLinearMap := (rfl)
+
 /-- The map `Pi.coalgHomDesc f` sums the values of the maps `f i` on the components. -/
 @[simp]
 theorem coalgHomDesc_apply (f : ∀ i, A i →ₗc[R] D) (a : Π i, A i) :
