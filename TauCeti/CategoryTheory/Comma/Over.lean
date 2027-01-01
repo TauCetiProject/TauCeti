@@ -36,6 +36,8 @@ for instance when it is a strong epimorphism and `i` is a monomorphism (Mathlib'
 
 * `CategoryTheory.Over.isIso_left`: the underlying morphism of an isomorphism over a base is
   an isomorphism.
+* `CategoryTheory.Over.hom_commSq`: a morphism in a slice category commutes with the structure
+  morphisms and the identity of the base.
 * `CategoryTheory.Over.isIso_of_isIso_left`: a morphism over a base whose underlying morphism is
   an isomorphism is an isomorphism.
 * `CategoryTheory.Over.yoneda_map_app_left`: the underlying morphism of a point after applying
@@ -48,6 +50,8 @@ for instance when it is a strong epimorphism and `i` is a monomorphism (Mathlib'
   `Over.map Z'.hom` with `Over.map p.left ⋙ Over.map Z.hom`.
 * `CategoryTheory.Over.map_obj_hom_of_comp`: a lift of a structure map remains a lift
   after composing to the base.
+* `CategoryTheory.Over.Hom.exists_comp_eq_iff`: a morphism over `S` factors through another one
+  exactly when the underlying morphisms do.
 * `CategoryTheory.Over.isPullback_pullback_map_left`: base change of a morphism over `S` is a
   pullback of it.
 * `CategoryTheory.Over.exists_comp_pullback_map_eq_iff`: factorization through a morphism `i`
@@ -107,6 +111,21 @@ theorem Hom.comp_hom_eq_of_comp_left_eq {C : Type u} [Category.{v} C] {S A : C}
     (w : x ≫ f.left = y) : x ≫ X.hom = y ≫ Y.hom := by
   exact (f.comp_hom_eq_of_comm (i := 𝟙 A) (w.trans (Category.id_comp y).symm)).trans
     (Category.id_comp _)
+
+/-- **Factorization over a base.** A morphism `y : Z ⟶ Y` over `S` factors through `f : X ⟶ Y` over
+`S` exactly when its underlying morphism factors through that of `f`. -/
+theorem Hom.exists_comp_eq_iff {C : Type u} [Category.{v} C] {S : C} {X Y Z : Over S}
+    (f : X ⟶ Y) (y : Z ⟶ Y) :
+    (∃ g : Z ⟶ X, g ≫ f = y) ↔ ∃ g : Z.left ⟶ X.left, g ≫ f.left = y.left :=
+  ⟨fun ⟨g, hg⟩ ↦ ⟨g.left, (Over.comp_left ..).symm.trans (congrArg _ hg)⟩,
+    fun ⟨g, hg⟩ ↦ ⟨Over.homMk g ((f.comp_hom_eq_of_comp_left_eq hg).trans (Over.w y)),
+      Over.OverMorphism.ext hg⟩⟩
+
+/-- A morphism in a slice category forms a commutative square with the structure morphisms and the
+identity of the base. -/
+theorem hom_commSq {C : Type u} [Category.{v} C] {S : C} (G H : Over S) (f : G ⟶ H) :
+    CommSq f.left G.hom H.hom (𝟙 S) :=
+  CommSq.mk (by rw [Over.w f, Category.comp_id])
 
 /-- The underlying morphism of an isomorphism in `Over X` is an isomorphism. -/
 instance isIso_left {T : Type u} [Category.{v} T] {X : T} {f g : Over X} (φ : f ⟶ g)

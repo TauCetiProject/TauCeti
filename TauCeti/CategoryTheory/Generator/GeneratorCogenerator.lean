@@ -24,8 +24,8 @@ In any category, a separator passes to the source of every epimorphism onto it, 
 to the target of every monomorphism out of it. So separators, coseparators and
 generator-cogenerators are invariant under isomorphism and pass to every object having them as a
 retract, and an equivalence of categories carries generator-cogenerators to generator-cogenerators.
-A fully faithful functor reflects separators, coseparators and generator-cogenerators: it reaches
-every morphism out of or into the image of an object.
+A fully faithful functor `F` reflects separators, coseparators and generator-cogenerators: it
+reaches every morphism `F.obj X ⟶ F.obj Y` between images of objects.
 Since separators of `Cᵒᵖ` are the coseparators of `C`, the notion is self-dual: `op M` is a
 generator-cogenerator of `Cᵒᵖ` exactly when `M` is one of `C`.
 
@@ -105,7 +105,8 @@ theorem IsCoseparator.of_retract {M N : C} (hM : IsCoseparator M) (h : Retract M
   hM.of_mono h.i
 
 /-- **Fully faithful functors reflect separators**: if `F` is fully faithful and `F.obj G` is a
-separator, then so is `G`. Every morphism out of `F.obj G` is the image of a morphism out of `G`. -/
+separator, then so is `G`. Every morphism `F.obj G ⟶ F.obj X` is the image of a morphism
+`G ⟶ X`. -/
 theorem IsSeparator.of_fullyFaithful {D : Type u'} [Category.{v'} D] {F : C ⥤ D}
     (hF : F.FullyFaithful) {G : C} (h : IsSeparator (F.obj G)) : IsSeparator G := by
   rw [isSeparator_def] at h ⊢
@@ -113,7 +114,8 @@ theorem IsSeparator.of_fullyFaithful {D : Type u'} [Category.{v'} D] {F : C ⥤ 
     simpa using congr(F.map $(hfg (hF.preimage a)))
 
 /-- **Fully faithful functors reflect coseparators**: if `F` is fully faithful and `F.obj G` is a
-coseparator, then so is `G`. Every morphism into `F.obj G` is the image of a morphism into `G`. -/
+coseparator, then so is `G`. Every morphism `F.obj Y ⟶ F.obj G` is the image of a morphism
+`Y ⟶ G`. -/
 theorem IsCoseparator.of_fullyFaithful {D : Type u'} [Category.{v'} D] {F : C ⥤ D}
     (hF : F.FullyFaithful) {G : C} (h : IsCoseparator (F.obj G)) : IsCoseparator G := by
   rw [isCoseparator_def] at h ⊢

@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import TauCeti.Probability.Martingale.MaximalInequality.Family
 import TauCeti.MeasureTheory.OuterMeasure.UniformCauchy
+import TauCeti.Probability.Martingale.MaximalInequality.Lp
 import TauCeti.Topology.Order.LeftRight
 
 /-!
@@ -90,7 +91,7 @@ theorem _root_.MeasureTheory.Martingale.eLpNorm_biSup_iSup_eNorm_sub_le {m N : �
         eLpNorm_congr_ae hae
     _ ≤ p / (p - 1) * eLpNorm (fun ω ↦ ⨆ t ∈ S, ‖M N t ω - M m t ω‖ₑ) p μ :=
         eLpNorm_biSup_biSup_eNorm_sub_le hSc (finite_Icc m N).countable subset_rfl
-          (fun t ht ↦ hMn t (hST ht)) hp hp_top
+          (fun t ht ↦ (hMn t (hST ht)).martingaleOnCover) hp hp_top
     _ ≤ p / (p - 1) * (p / (p - 1) * eLpNorm ((M N - M m) T) p μ) := by
         gcongr
         exact hMt.eLpNorm_biSup_eNorm_le hSc (fun t ht ↦ hST ht) hp hp_top

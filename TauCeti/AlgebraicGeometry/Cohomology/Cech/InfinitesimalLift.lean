@@ -94,12 +94,7 @@ theorem exists_forall_exists_d_eq_zero_and_sub_oneTmul_mem [IsNoetherianRing R] 
   let F := ModuleCat.extendScalars.{u, u, u} (Ideal.Quotient.mk (I ^ n))
   let Fₗ := F.mapHomologicalComplex (.up ℤ)
   have : QuasiIso (Fₗ.map ψ) := hψ' _ (Ideal.Quotient.mk (I ^ n))
-  have : QuasiIso (Fₗ.map θ) := homotopyEquivalences_le_quasiIso _ _ _
-    (F.homotopyEquivalences_mapHomologicalComplex_map θ
-      (homotopyEquivalences_orderedCechComplexToExtend R U M))
-  have : QuasiIso (Fₗ.map φ) := by
-    rw [Functor.map_comp]
-    infer_instance
+  have : QuasiIso (Fₗ.map φ) := quasiIso_extendScalars_map_comp_orderedCechComplexToExtend _ ψ
   have hz' : F.map (C'.d 0 1) (F.map e₀.inv z) = 0 := by
     rw [← ConcreteCategory.comp_apply, ← F.map_comp, he', F.map_comp, ConcreteCategory.comp_apply,
       hz, map_zero]

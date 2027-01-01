@@ -77,7 +77,7 @@ On the frozen region the entire germ of the convex combination is unchanged.
 
 public section
 
-open Function Set
+open Filter Function Set
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti
@@ -156,14 +156,30 @@ theorem notMem_criticalPoints (hx : x ∈ I.boundary M) : x ∉ criticalPoints I
 theorem criticalPoints_subset_interior : criticalPoints I f ⊆ I.interior M :=
   I.compl_boundary (M := M) ▸ hf.disjoint_criticalPoints_boundary.subset_compl_right
 
+/-- A value of a triad function lies strictly between `0` and `1` exactly away from its two
+ends. -/
+theorem mem_Ioo_iff : f x ∈ Ioo 0 1 ↔ x ∉ V₀ ∪ V₁ := by
+  constructor
+  · intro h hx
+    exact hx.elim (fun hx₀ ↦ h.1.ne' (hf.apply_eq_zero_iff.2 hx₀))
+      (fun hx₁ ↦ h.2.ne (hf.apply_eq_one_iff.2 hx₁))
+  · intro hx
+    have hx₀ : x ∉ V₀ := fun hx₀ ↦ hx (Or.inl hx₀)
+    have hx₁ : x ∉ V₁ := fun hx₁ ↦ hx (Or.inr hx₁)
+    exact ⟨lt_of_le_of_ne (hf.nonneg _) fun h ↦ hx₀ (hf.apply_eq_zero_iff.1 h.symm),
+      lt_of_le_of_ne (hf.le_one _) fun h ↦ hx₁ (hf.apply_eq_one_iff.1 h)⟩
+
+/-- When both ends lie in the boundary, every value of a triad function at an interior point
+lies strictly between `0` and `1`. -/
+theorem mem_Ioo_of_mem_interior (hV : V₀ ∪ V₁ ⊆ I.boundary M) {x : M}
+    (hx : x ∈ I.interior M) : f x ∈ Ioo 0 1 :=
+  hf.mem_Ioo_iff.2 fun hxV ↦ I.disjoint_interior_boundary.notMem_of_mem_left hx (hV hxV)
+
 /-- If both ends lie in the boundary, every critical value of a triad function is strictly
 between `0` and `1`. -/
 theorem mapsTo_criticalPoints_Ioo (hV : V₀ ∪ V₁ ⊆ I.boundary M) :
-    MapsTo f (criticalPoints I f) (Ioo 0 1) := by
-  intro x hx
-  have h : x ∉ V₀ ∪ V₁ := fun h ↦ hf.notMem_criticalPoints (hV h) hx
-  exact ⟨(hf.nonneg x).lt_of_ne fun e ↦ h (.inl (hf.apply_eq_zero_iff.mp e.symm)),
-    (hf.le_one x).lt_of_ne fun e ↦ h (.inr (hf.apply_eq_one_iff.mp e))⟩
+    MapsTo f (criticalPoints I f) (Ioo 0 1) :=
+  fun _ hx ↦ hf.mem_Ioo_of_mem_interior hV (hf.criticalPoints_subset_interior hx)
 
 variable [IsManifold I 1 M]
 
@@ -224,6 +240,38 @@ theorem isTriadFunction_iff_mapsTo_criticalPoints_Ioo [CompactSpace M]
     rw [mem_preimage, mem_singleton_iff]
     exact ⟨fun e ↦ (hend (.inr e)).resolve_left fun hx ↦ one_ne_zero (e.symm.trans (h₀ x hx)),
       h₁ x⟩
+
+/-- If `f₀` is a triad function whose ends lie in the boundary, any smooth function agreeing
+with `f₀` on a neighbourhood of the boundary and taking values in `(0, 1)` on the interior is also
+a triad function. -/
+theorem IsTriadFunction.of_eventuallyEq_nhdsSet_boundary_of_mapsTo_interior_Ioo
+    {f₀ : M → ℝ} (hf₀ : IsTriadFunction I V₀ V₁ f₀) (hV : V₀ ∪ V₁ ⊆ I.boundary M)
+    {f : M → ℝ} (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
+    (heq : f =ᶠ[𝓝ˢ (I.boundary M)] f₀) (hgval : MapsTo f (I.interior M) (Ioo 0 1)) :
+    IsTriadFunction I V₀ V₁ f := by
+  have key {x : M} {c : ℝ} (hc : c ∉ Ioo 0 1) : f x = c ↔ f₀ x = c := by
+    by_cases hx : x ∈ I.boundary M
+    · rw [heq.self_of_nhdsSet hx]
+    · have hxi : x ∈ I.interior M := by rwa [← I.compl_boundary]
+      exact iff_of_false (fun h ↦ hc (h ▸ hgval hxi))
+        (fun h ↦ hc (h ▸ hf₀.mem_Ioo_of_mem_interior hV hxi))
+  have hnc : Disjoint (criticalPoints I f) (I.boundary M) := by
+    rw [disjoint_left]
+    intro x hxc hxb
+    have heq' : f =ᶠ[𝓝 x] f₀ := heq.filter_mono (nhds_le_nhdsSet hxb)
+    exact hf₀.notMem_criticalPoints hxb (heq'.mem_criticalPoints_iff.1 hxc)
+  refine ⟨hfs, ?_, ?_, ?_, hnc⟩
+  · intro x
+    by_cases hx : x ∈ I.boundary M
+    · rw [heq.self_of_nhdsSet hx]
+      exact hf₀.mem_Icc x
+    · exact Ioo_subset_Icc_self (hgval (x := x) (by rw [← I.compl_boundary]; exact hx))
+  · ext x
+    simp only [mem_preimage, mem_singleton_iff]
+    exact (key (by simp)).trans hf₀.apply_eq_zero_iff
+  · ext x
+    simp only [mem_preimage, mem_singleton_iff]
+    exact (key (by simp)).trans hf₀.apply_eq_one_iff
 
 /-- A convex combination of triad functions is a triad function if the two germs agree
 at each boundary point outside the prescribed end levels. -/

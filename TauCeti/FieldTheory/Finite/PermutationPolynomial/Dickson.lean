@@ -88,21 +88,13 @@ private theorem eq_or_mul_eq_of_pow_eq
   subst hbc
   exact (TauCeti.add_div_eq_add_div_iff hv hu).1 (hb.symm.trans hc)
 
-/-- Over a finite field `K`, every `b ∈ K` is `β + a / β` for a nonzero `β` in a quadratic
-extension `L`: a root of `X ^ 2 - b X + a`. -/
-private theorem exists_add_div_eq [Finite K] (hL : finrank K L = 2) (ha : a ≠ 0)
-    (b : K) : ∃ β : L, β ≠ 0 ∧ algebraMap K L b = β + algebraMap K L a / β := by
-  have : Algebra.IsQuadraticExtension K L := ⟨hL⟩
-  obtain ⟨β, hβ⟩ := TauCeti.exists_mul_self_eq_of_finite L b a
-  have ha' : algebraMap K L a ≠ 0 := by simpa using ha
-  exact ⟨β, (TauCeti.sq_sub_mul_add_eq_zero_iff ha').1 (by linear_combination hβ)⟩
-
 /-- If `k` is coprime to `|L| - 1` for a quadratic extension `L` of the finite field `K`, then
 `D_k(X, a)` is injective on `K`. -/
 private theorem injective_dickson_eval_of_coprime [Finite K] (hL : finrank K L = 2)
     (ha : a ≠ 0) (hk : (Nat.card L - 1).Coprime k) :
     Function.Injective fun c : K ↦ (dickson 1 a k).eval c := by
   have : Module.Finite K L := Module.finite_of_finrank_pos (by omega)
+  have : Finite L := Module.finite_of_finite K
   have hk0 : k ≠ 0 := by
     rintro rfl
     have hcard : Nat.card L = Nat.card K ^ 2 := hL ▸ Module.natCard_eq_pow_finrank (K := K)
@@ -112,15 +104,15 @@ private theorem injective_dickson_eval_of_coprime [Finite K] (hL : finrank K L =
     omega
   have hpow := (TauCeti.pow_left_bijective_of_coprime hk0 hk).1
   intro b c hbc
-  obtain ⟨β, hβ, hb⟩ := exists_add_div_eq hL ha b
-  obtain ⟨γ, hγ, hc⟩ := exists_add_div_eq hL ha c
+  obtain ⟨β, hβ, hb⟩ := TauCeti.FiniteField.exists_add_div_eq (E := L) (hL ▸ dvd_rfl) ha b
+  obtain ⟨γ, hγ, hc⟩ := TauCeti.FiniteField.exists_add_div_eq (E := L) (hL ▸ dvd_rfl) ha c
   have hbc' := congrArg (algebraMap K L) hbc
-  simp only [algebraMap_dickson_eval hβ hb, algebraMap_dickson_eval hγ hc] at hbc'
+  simp only [algebraMap_dickson_eval hβ hb.symm, algebraMap_dickson_eval hγ hc.symm] at hbc'
   set a' := algebraMap K L a
   have ha' : a' ≠ 0 := by simpa [a'] using ha
   rw [div_pow, div_pow] at hbc'
   apply (algebraMap K L).injective
-  rw [hb, hc]
+  rw [← hb, ← hc]
   rcases (TauCeti.add_div_eq_add_div_iff (pow_ne_zero k hγ) (pow_ne_zero k hβ)).1 hbc' with h | h
   · rw [hpow h]
   · rw [hpow (show β ^ k = (a' / γ) ^ k by rw [div_pow, eq_div_iff (pow_ne_zero k hγ), h]),

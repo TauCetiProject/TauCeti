@@ -42,6 +42,8 @@ such a choice. In particular the compact open levels suffice.
 
 * `TauCeti.AdelicTestFunction.mem_range_ofStage_iff`: the adelic test functions in a stage.
 * `TauCeti.AdelicTestFunction.exists_ofStage_eq`: every adelic test function lies in a stage.
+* `TauCeti.AdelicTestFunction.exists_finset_forall_ofStage_eq_sum`: the elements of a stage as sums
+  of pure tensors, with the finite factors independent of the element.
 * `TauCeti.AdelicTestFunction.continuous_ofStage`: the inclusion of a stage is continuous.
 * `TauCeti.AdelicTestFunction.topology_eq_of_cofinal`: the topology of the adelic test functions is
   the inductive limit topology of every cofinal family of stages.
@@ -111,6 +113,20 @@ theorem ofStage_injective : Injective (ofStage (I := I) C Ω J) := fun φ ψ h �
   Subtype.ext <| funext fun y ↦ LieTestFunction.FixedSupport.ext <| by
     rw [← archimedeanSlice_ofStage, h, archimedeanSlice_ofStage]
 
+/-- **Expansion in pure tensors.** An element `φ` of a stage gives the adelic test function
+`∑ s ∈ t, φ s ⊗ e s`, with finitely many points `s ∈ t` and functions `e s` in `C_c^∞(Gf)` that do
+not depend on `φ`. -/
+theorem exists_finset_forall_ofStage_eq_sum (C : Compacts G) (Ω : Compacts Gf)
+    (J : OpenSubgroup Gf) :
+    ∃ (t : Finset Gf) (e : Gf → compactlySupported ℂ Gf ℂ),
+      ∀ φ : stage I (C : Set G) (Ω : Set Gf) (J : Subgroup Gf), ofStage C Ω J φ =
+        ∑ s ∈ t, LieTestFunction.FixedSupport.inclusion I G (C : Set G) (φ.val s) ⊗ₜ[ℂ] e s := by
+  obtain ⟨t, e, hte⟩ := biInvariantSupportedIn.exists_finset_forall_apply_eq_sum ℂ
+    (LieTestFunction.FixedSupport I G (C : Set G)) Ω.isCompact J.isOpen
+  refine ⟨t, e, fun φ ↦ ext fun p ↦ ?_⟩
+  rw [toFunction_ofStage, hte φ.val φ.property]
+  simp [mul_comm]
+
 variable (I G Gf) in
 /-- The inclusions of the stages, as real linear maps: the family that generates the topology of the
 adelic test functions as an inductive limit. -/
@@ -157,14 +173,7 @@ theorem mem_range_ofStage_iff {F : AdelicTestFunction I G Gf} :
 @[fun_prop]
 theorem continuous_ofStage (C : Compacts G) (Ω : Compacts Gf) (J : OpenSubgroup Gf) :
     Continuous (ofStage (I := I) C Ω J) := by
-  -- An element `φ` of the stage gives `∑ s ∈ t, φ s ⊗ e s`, with `t` and `e` independent of `φ`.
-  obtain ⟨t, e, hte⟩ := biInvariantSupportedIn.exists_finset_forall_apply_eq_sum ℂ
-    (LieTestFunction.FixedSupport I G (C : Set G)) Ω.isCompact J.isOpen
-  have h (φ : stage I (C : Set G) (Ω : Set Gf) (J : Subgroup Gf)) : ofStage C Ω J φ =
-      ∑ s ∈ t, LieTestFunction.FixedSupport.inclusion I G (C : Set G) (φ.val s) ⊗ₜ[ℂ] e s := by
-    ext p
-    rw [toFunction_ofStage, hte φ.val φ.property]
-    simp [mul_comm]
+  obtain ⟨t, e, h⟩ := exists_finset_forall_ofStage_eq_sum (I := I) C Ω J
   rw [funext h]
   exact continuous_finsetSum _ fun s _ ↦ (continuous_tmul_const (e s)).comp <|
     (LieTestFunction.FixedSupport.continuous_inclusion C).comp <|
