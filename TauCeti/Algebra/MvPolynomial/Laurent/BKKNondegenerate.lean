@@ -40,6 +40,13 @@ is degenerate, its initial form for the weight `(0, 1)` being `1 + x` itself, wh
 of its Newton polytope `[0, e₁]` of dimension `0` are its two vertices, with monomial initial forms,
 so that it is properly non-degenerate.
 
+Non-degeneracy of a system of finitely many equations, and proper non-degeneracy of any system,
+pass to its initial systems (`TauCeti.LaurentRing.IsBKKNondegenerate.initialForm`,
+`TauCeti.LaurentRing.IsProperlyNondegenerate.initialForm`), because an initial system of an initial
+system of finitely many equations is an initial system for a nonzero weight. Proper
+non-degeneracy of the face systems is what the induction on the number of variables in the proof
+of Bernstein's theorem needs.
+
 Adding equations to a non-degenerate system keeps it non-degenerate
 (`TauCeti.LaurentRing.IsBKKNondegenerate.of_comp`). Over a semiring without zero divisors, a system
 with a product `g * g'` as one of its equations is non-degenerate exactly when the two systems with
@@ -74,6 +81,10 @@ vanishing on `J` is the whole cube, of dimension `#J`.
   of equations, proper non-degeneracy implies non-degeneracy.
 * `TauCeti.LaurentRing.isBKKNondegenerate_update_mul`: non-degeneracy of a system with a product as
   one of its equations.
+* `TauCeti.LaurentRing.IsBKKNondegenerate.initialForm`,
+  `TauCeti.LaurentRing.IsProperlyNondegenerate.initialForm`: the initial systems of a
+  non-degenerate system of finitely many equations are non-degenerate; those of a properly
+  non-degenerate system are properly non-degenerate.
 * `TauCeti.LaurentRing.isBKKNondegenerate_X_sub_single`,
   `TauCeti.LaurentRing.isProperlyNondegenerate_X_sub_single`: the system `x_i - c_i` is
   non-degenerate and properly non-degenerate.
@@ -84,7 +95,9 @@ vanishing on `J` is the whole cube, of dimension `#J`.
   §3, for the non-degeneracy condition on the initial systems.
 * P. Mondal, *How many zeroes? Counting the number of solutions of systems of polynomials via
   geometry at infinity*, CMS/CAIMS Books in Mathematics 2, Springer, 2021 (arXiv:1806.05346),
-  Definition 3.6 (non-degeneracy), Claim 3.22 (products) and §3.4.3 (proper non-degeneracy).
+  Definition 3.6 (non-degeneracy), Claim 3.22 (products), §3.4.3 (proper non-degeneracy) and
+  Claim 3.21.1 (arXiv version 5, Claim VII.27.1), for the face systems of a properly non-degenerate
+  system.
 -/
 
 public section
@@ -142,6 +155,16 @@ theorem isBKKNondegenerate_update_mul [NoZeroDivisors R] [DecidableEq ι] {j : �
   simp only [IsBKKNondegenerate, key, initialForm_mul, map_mul, mul_eq_zero, or_and_right,
     exists_or, not_or, imp_and, forall_and]
 
+/-- **The initial systems of a non-degenerate system are non-degenerate.** For finitely many
+equations and any weight `ν`, an initial system of the initial system `initialForm ν (f j)` is an
+initial system of `f` for a nonzero weight. -/
+theorem IsBKKNondegenerate.initialForm [Finite ι] (hf : IsBKKNondegenerate f) (ν : K → ℤ) :
+    IsBKKNondegenerate fun j ↦ initialForm ν (f j) := by
+  have := Fintype.ofFinite ι
+  rintro μ hμ ⟨x, hx⟩
+  obtain ⟨ω, hω, h⟩ := exists_ne_zero_forall_initialForm_eq Finset.univ f ν hμ
+  exact hf ω hω ⟨x, fun j ↦ h j (Finset.mem_univ j) ▸ hx j⟩
+
 /-- In no variables there is no nonzero weight, so every system is non-degenerate. -/
 theorem isBKKNondegenerate_of_isEmpty [IsEmpty K] (f : ι → LaurentRing R K) :
     IsBKKNondegenerate f :=
@@ -187,6 +210,17 @@ theorem isProperlyNondegenerate_iff :
         ¬∃ x : K → Rˣ, ∀ j ∈ J, aeval x (initialForm ν (f j)) = 0 := by
   refine forall_congr' fun J ↦ forall_congr' fun ν ↦ ?_
   rw [lowerFace_finsetSum_newtonPolytope]
+
+/-- **The initial systems of a properly non-degenerate system are properly non-degenerate**: an
+initial system of a finite subsystem of the initial system `initialForm ν (f j)` is an initial
+system of the same subsystem of `f` for a nonzero weight. -/
+theorem IsProperlyNondegenerate.initialForm (hf : IsProperlyNondegenerate f) (ν : K → ℤ) :
+    IsProperlyNondegenerate fun j ↦ initialForm ν (f j) := by
+  rw [isProperlyNondegenerate_iff] at hf ⊢
+  rintro J μ hμ hdim ⟨x, hx⟩
+  obtain ⟨ω, hω, h⟩ := exists_ne_zero_forall_initialForm_eq J f ν hμ
+  refine hf J ω hω ?_ ⟨x, fun j hj ↦ h j hj ▸ hx j hj⟩
+  rwa [Finset.sum_congr rfl fun j hj ↦ by rw [h j hj]]
 
 /-- Proper non-degeneracy passes to subsystems: if `f` is properly non-degenerate, so is `f ∘ e` for
 an injective reindexing `e`. -/

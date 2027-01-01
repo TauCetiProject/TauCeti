@@ -11,6 +11,7 @@ public import TauCeti.Algebra.MonoidAlgebra.Grading
 public import TauCeti.Algebra.MvPolynomial.Laurent.Basic
 public import TauCeti.Data.Finsupp.Weight.Min
 import Mathlib.Order.Filter.Finite
+import Mathlib.Tactic.Linarith
 import TauCeti.Data.Finsupp.Weight
 
 /-!
@@ -31,6 +32,13 @@ for no nonzero weight the initial forms have a common zero on the torus. Over a 
 without zero divisors the initial form of a product is the product of the initial forms
 (`TauCeti.LaurentRing.initialForm_mul`), which is how non-degeneracy passes to products.
 
+An initial form of an initial form is an initial form: for every large `N`, the terms of least
+`μ`-weight among the terms of least `ν`-weight of `f` are the terms of least weight for
+`N • ν + μ` (`TauCeti.LaurentRing.eventually_initialForm_nsmul_add_eq`). For finitely many Laurent
+polynomials and `μ ≠ 0` one weight serves for all of them, and it can be taken nonzero
+(`TauCeti.LaurentRing.exists_ne_zero_forall_initialForm_eq`). This is how conditions on all
+initial systems of a system pass to its initial systems.
+
 ## Main definitions
 
 * `TauCeti.LaurentRing.initialForm ν f`: the terms of `f` of least `ν`-weight.
@@ -48,7 +56,9 @@ without zero divisors the initial form of a product is the product of the initia
 * `TauCeti.LaurentRing.initialForm_zsmul_left`: a positive multiple of a weight has the same initial
   forms.
 * `TauCeti.LaurentRing.eventually_initialForm_nsmul_add_eq`: the initial form for `μ` of the
-  initial form for `ν` is the initial form for `N ν + μ`, for all large `N`.
+  initial form for `ν` is the initial form for `N • ν + μ`, for all large `N`.
+* `TauCeti.LaurentRing.exists_ne_zero_forall_initialForm_eq`: for finitely many Laurent polynomials
+  and `μ ≠ 0`, one nonzero weight gives the initial forms for `μ` of their initial forms for `ν`.
 * `TauCeti.LaurentRing.initialForm_mul`: over a semiring without zero divisors, the initial form of
   a product is the product of the initial forms.
 
@@ -58,7 +68,8 @@ without zero divisors the initial form of a product is the product of the initia
   §3, for the initial (face) systems of a system of Laurent polynomials.
 * P. Mondal, *How many zeroes? Counting the number of solutions of systems of polynomials via
   geometry at infinity*, CMS/CAIMS Books in Mathematics 2, Springer, 2021 (arXiv:1806.05346),
-  §2.4, for initial forms for weighted orders.
+  §2.4, for initial forms for weighted orders, and Claim 3.21.1 (arXiv version 5, Claim VII.27.1),
+  for initial forms of initial forms.
 -/
 
 public section
@@ -220,52 +231,38 @@ theorem initialForm_zsmul_left {d : ℤ} (hd : 0 < d) (ν : K → ℤ) (f : Laur
   ext α
   simp only [coeff_initialForm, Finsupp.weight_smul_left, smul_eq_mul, mul_le_mul_iff_right₀ hd]
 
-/-- **Initial forms of initial forms.** The initial form for `μ` of the initial form of `f` for `ν`
-is the initial form of `f` for the weight `N ν + μ`, for all large `N`. -/
+/-- **An initial form of an initial form is an initial form.** For every large `N`, the initial
+form of `f` for the weight `N • ν + μ` is the initial form for `μ` of the initial form of `f` for
+`ν`: the terms of least `μ`-weight among the terms of least `ν`-weight. -/
 theorem eventually_initialForm_nsmul_add_eq (ν μ : K → ℤ) (f : LaurentRing R K) :
     ∀ᶠ N : ℕ in Filter.atTop, initialForm (N • ν + μ) f = initialForm μ (initialForm ν f) := by
   classical
-  have hw (N : ℕ) (α : K →₀ ℤ) :
-      Finsupp.weight (N • ν + μ) α = N * Finsupp.weight ν α + Finsupp.weight μ α := by
-    rw [← nsmul_eq_mul, ← Finsupp.weight_smul_left]
-    simp only [Finsupp.weight_apply, Pi.add_apply, smul_add, Finsupp.sum_add]
-  -- For large `N`, a strict inequality between two weights for `ν` is one for `N ν + μ`.
-  have hlt : ∀ᶠ N : ℕ in Filter.atTop, ∀ α ∈ f.coeff.support, ∀ β ∈ f.coeff.support,
-      Finsupp.weight ν β < Finsupp.weight ν α →
-        Finsupp.weight (N • ν + μ) β < Finsupp.weight (N • ν + μ) α := by
-    simp only [Filter.eventually_all_finset, Filter.eventually_imp_distrib_left]
-    intro α _ β _ h
-    filter_upwards [Filter.eventually_gt_atTop
-      (Finsupp.weight μ β - Finsupp.weight μ α).toNat] with N hN
-    rw [hw, hw]
-    have := Int.lt_of_toNat_lt (b := N) (by simpa using hN)
-    nlinarith [Int.add_one_le_of_lt h]
-  filter_upwards [hlt] with N hN
+  filter_upwards [eventually_weight_nsmul_add_le_iff ν μ f.coeff.support] with N hN
   ext α
   by_cases hα : α ∈ f.coeff.support
   swap
-  · rw [Finsupp.notMem_support_iff.1 (mt (support_initialForm_subset ·) hα),
-      Finsupp.notMem_support_iff.1 (mt (support_initialForm_subset <| support_initialForm_subset ·)
-        hα)]
-  have hiff : (∀ β ∈ f.coeff.support, Finsupp.weight (N • ν + μ) α ≤
-      Finsupp.weight (N • ν + μ) β) ↔ (∀ β ∈ f.coeff.support, Finsupp.weight ν α ≤
-        Finsupp.weight ν β) ∧ ∀ β ∈ (initialForm ν f).coeff.support,
-          Finsupp.weight μ α ≤ Finsupp.weight μ β := by
-    refine ⟨fun h ↦ ?_, fun ⟨h, h'⟩ β hβ ↦ ?_⟩
-    · have hν : ∀ β ∈ f.coeff.support, Finsupp.weight ν α ≤ Finsupp.weight ν β :=
-        fun β hβ ↦ not_lt.1 fun hlt ↦ (h β hβ).not_gt (hN α hα β hβ hlt)
-      refine ⟨hν, fun β hβ ↦ ?_⟩
-      have hβ' := mem_support_initialForm_iff.1 hβ
-      have := h β hβ'.1
-      rw [hw, hw, le_antisymm (hν β hβ'.1) (hβ'.2 α hα)] at this
-      linarith
-    · rcases (h β hβ).lt_or_eq with hlt | heq
-      · exact (hN β hβ α hα hlt).le
-      · rw [hw, hw, heq]
-        have := h' β (mem_support_initialForm_iff.2 ⟨hβ, heq ▸ h⟩)
-        linarith
-  rw [coeff_initialForm, coeff_initialForm, coeff_initialForm, if_congr hiff rfl rfl, ite_and]
-  split_ifs <;> rfl
+  · rw [Finsupp.notMem_support_iff.1 fun h ↦ hα (support_initialForm_subset h),
+      Finsupp.notMem_support_iff.1 fun h ↦ hα (support_initialForm_subset
+        (support_initialForm_subset h))]
+  -- The exponents of least `(N • ν + μ)`-weight are those of least `ν`-weight and, among these,
+  -- of least `μ`-weight.
+  have key : (∀ β ∈ f.coeff.support,
+      Finsupp.weight (N • ν + μ) α ≤ Finsupp.weight (N • ν + μ) β) ↔
+      (∀ β ∈ (initialForm ν f).coeff.support, Finsupp.weight μ α ≤ Finsupp.weight μ β) ∧
+        ∀ β ∈ f.coeff.support, Finsupp.weight ν α ≤ Finsupp.weight ν β := by
+    rw [forall₂_congr fun β hβ ↦ hN α hα β hβ]
+    simp only [mem_support_initialForm_iff, and_imp]
+    have hν : (∀ β ∈ f.coeff.support, Finsupp.weight ν α < Finsupp.weight ν β ∨
+        Finsupp.weight ν α = Finsupp.weight ν β ∧ Finsupp.weight μ α ≤ Finsupp.weight μ β) →
+        ∀ β ∈ f.coeff.support, Finsupp.weight ν α ≤ Finsupp.weight ν β :=
+      fun h β hβ ↦ (h β hβ).elim le_of_lt fun h' ↦ h'.1.le
+    refine ⟨fun h ↦ ⟨fun β hβ hβmin ↦ ?_, hν h⟩, fun ⟨hμ, hν'⟩ β hβ ↦ ?_⟩
+    · exact ((h β hβ).resolve_left (hβmin α hα).not_gt).2
+    · rcases (hν' β hβ).lt_or_eq with hlt | heq
+      · exact Or.inl hlt
+      · exact Or.inr ⟨heq, hμ β hβ fun γ hγ ↦ heq ▸ hν' γ hγ⟩
+  rw [coeff_initialForm, coeff_initialForm, coeff_initialForm]
+  simp only [key, ite_and]
 
 /-- Over a semiring without zero divisors, the initial form of a product is the product of the
 initial forms. -/
@@ -289,5 +286,27 @@ theorem initialForm_pow [NoZeroDivisors R] (f : LaurentRing R K) (n : ℕ) :
 theorem initialForm_neg {S : Type*} [CommRing S] (f : LaurentRing S K) :
     initialForm ν (-f) = -initialForm ν f :=
   minHomogPart_neg _ f
+
+/-- **An initial system of an initial system is an initial system.** For finitely many Laurent
+polynomials `f j`, `j ∈ s`, and a nonzero weight `μ`, there is a nonzero weight `ω` such that
+the initial form of each `f j` for `ω` is the initial form for `μ` of its initial form for `ν`.
+-/
+theorem exists_ne_zero_forall_initialForm_eq {ι : Type*} (s : Finset ι) (f : ι → LaurentRing R K)
+    (ν : K → ℤ) {μ : K → ℤ} (hμ : μ ≠ 0) :
+    ∃ ω : K → ℤ, ω ≠ 0 ∧ ∀ j ∈ s, initialForm ω (f j) = initialForm μ (initialForm ν (f j)) := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hμ
+  -- For `N > |μ i|` the coordinate `i` of `N • ν + μ` does not vanish.
+  have hne : ∀ᶠ N : ℕ in Filter.atTop, N • ν + μ ≠ 0 := by
+    filter_upwards [Filter.eventually_gt_atTop (μ i).natAbs] with N hN h
+    have h0 : (N : ℤ) * ν i + μ i = 0 := by simpa using congrFun h i
+    rcases lt_trichotomy (ν i) 0 with h' | h' | h'
+    · have : (N : ℤ) ≤ -(N * ν i) := by nlinarith
+      omega
+    · simp_all
+    · have : (N : ℤ) ≤ N * ν i := by nlinarith
+      omega
+  obtain ⟨N, hN, hfN⟩ := (hne.and ((Filter.eventually_all_finset s).2
+    fun j _ ↦ eventually_initialForm_nsmul_add_eq ν μ (f j))).exists
+  exact ⟨N • ν + μ, hN, hfN⟩
 
 end TauCeti.LaurentRing
