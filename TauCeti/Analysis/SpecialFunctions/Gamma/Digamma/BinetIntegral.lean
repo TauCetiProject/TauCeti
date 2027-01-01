@@ -34,6 +34,8 @@ In the first integral `ψ(z) = log z + ∫₀^∞ (1/t - 1/(1 - e^{-t})) e^{-tz}
 
 ## References
 
+* T. J. I’A. Bromwich, *An Introduction to the Theory of Infinite Series*, Macmillan, 1908,
+  §§177 and 180 (the interchange of integrals in the proof of Binet’s second formula).
 * NIST *Digital Library of Mathematical Functions*, §5.9(i), <https://dlmf.nist.gov/5.9>.
 * E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*, 4th ed., Cambridge University
   Press, 1927, §12.32.

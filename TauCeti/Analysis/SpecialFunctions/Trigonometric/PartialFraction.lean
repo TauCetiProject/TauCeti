@@ -13,6 +13,7 @@ import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.PSeries
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TanhSeries
@@ -331,28 +332,20 @@ theorem hasSum_two_mul_div_sq_add_two_pi_mul_sq {z : ℂ} (hz : exp z ≠ 1) :
       (1 / (exp z - 1) - 1 / z + 1 / 2) := by
   have hπ : (2 * π * I : ℂ) ≠ 0 := two_pi_I_ne_zero
   have hz0 : z ≠ 0 := by rintro rfl; simp at hz
-  have hx : z / (2 * π * I) ∈ integerComplement := by
-    rintro ⟨n, hn⟩
-    exact hz (exp_eq_one_iff.2 ⟨n, by rw [hn, div_mul_cancel₀ _ hπ]⟩)
   have hexp : exp (2 * π * I * (z / (2 * π * I))) = exp z := by rw [mul_div_cancel₀ _ hπ]
+  have hx : z / (2 * π * I) ∈ integerComplement := by
+    refine mem_integerComplement_iff.mpr fun ⟨n, hn⟩ ↦ hz ?_
+    exact hexp.symm.trans (exp_two_pi_mul_I_mul_eq_one_iff.mpr ⟨n, hn.symm⟩)
   have hz1 : exp z - 1 ≠ 0 := sub_ne_zero.2 hz
   have hz1' : 1 - exp z ≠ 0 := sub_ne_zero.2 hz.symm
   convert (hasSumLocallyUniformlyOn_cotTerm.hasSum hx).mul_left (2 * π * I)⁻¹ using 1
   · funext n
-    have hsq : z ^ 2 + (2 * π * (n + 1)) ^ 2 =
-        (z - 2 * π * I * (n + 1)) * (z + 2 * π * I * (n + 1)) := by
-      linear_combination (2 * π * (n + 1) : ℂ) ^ 2 * I_sq
-    have hsub : z - 2 * π * I * (n + 1) ≠ 0 := fun h ↦ hz (exp_eq_one_iff.2
-      ⟨n + 1, by push_cast; linear_combination h⟩)
-    have hadd : z + 2 * π * I * (n + 1) ≠ 0 := fun h ↦ hz (exp_eq_one_iff.2
-      ⟨-(n + 1), by push_cast; linear_combination h⟩)
-    have h₁ : z / (2 * π * I) - (n + 1) = (z - 2 * π * I * (n + 1)) / (2 * π * I) := by
-      field_simp
-    have h₂ : z / (2 * π * I) + (n + 1) = (z + 2 * π * I * (n + 1)) / (2 * π * I) := by
-      field_simp
-    rw [cotTerm, h₁, h₂, hsq, one_div_div, one_div_div]
+    rw [cotTerm_identity hx n, ← sq_sub_sq, div_pow,
+      div_sub' (pow_ne_zero 2 hπ), one_div_div]
+    have hsq : (2 * π * I : ℂ) ^ 2 = -(2 * π : ℂ) ^ 2 := by rw [mul_pow, I_sq]; ring
+    rw [show z ^ 2 - (2 * π * I) ^ 2 * (n + 1 : ℂ) ^ 2 =
+      z ^ 2 + (2 * π * (n + 1)) ^ 2 by rw [hsq]; ring]
     field_simp
-    ring
   · rw [cot_pi_eq_exp_ratio, hexp]
     field_simp
     ring_nf

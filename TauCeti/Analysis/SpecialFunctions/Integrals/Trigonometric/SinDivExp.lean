@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.InvSubOne
 import TauCeti.Analysis.SpecialFunctions.Integrals.BoseEinstein
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.PartialFraction
-import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.Exp.Sin
 
 /-!
@@ -34,6 +33,8 @@ in particular `∫₀^∞ sin (t s) / (e^{2πs} - 1) ds = (1 / (e^t - 1) - 1/t +
 
 ## References
 
+* T. J. I’A. Bromwich, *An Introduction to the Theory of Infinite Series*, Macmillan, 1908,
+  §176, Example 1 (termwise integration for Legendre’s sine integral).
 * E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*, 4th ed., Cambridge University
   Press, 1927, §7.2.
 -/
@@ -66,42 +67,34 @@ theorem hasSum_integral_sin_mul_div_exp_mul_sub_one {c : ℝ} (hc₀ : 0 < c) (t
   have hFc (n : ℕ) (s : ℝ) : ((F n s : ℝ) : ℂ) =
       Complex.exp (-((c * (n + 1) : ℝ) * s)) * Complex.sin ((t : ℂ) * s) := by
     simp [F]
-  have hint (n : ℕ) : IntegrableOn (F n) (Ioi 0) := by
-    have h := Complex.integrableOn_cexp_neg_mul_mul_sin (p := (c * (n + 1) : ℝ)) (a := t)
-      (by simpa only [Complex.ofReal_im, Complex.ofReal_re, abs_zero] using hc n)
-    simp only [← hFc] at h
-    exact h.re
   have hval (n : ℕ) : ∫ s in Ioi (0 : ℝ), F n s = t / (t ^ 2 + (c * (n + 1)) ^ 2) := by
     have h := Complex.integral_Ioi_cexp_neg_mul_mul_sin (p := (c * (n + 1) : ℝ)) (a := t)
       (by simpa only [Complex.ofReal_im, Complex.ofReal_re, abs_zero] using hc n)
     simp only [← hFc, integral_complex_ofReal] at h
     rw [add_comm (t ^ 2)]
     exact_mod_cast h
-  have hbound (n : ℕ) : ∫ s in Ioi (0 : ℝ), ‖F n s‖ ≤ |t| * (1 / (c * (n + 1)) ^ 2) := by
-    have hval1 := TauCeti.integral_pow_mul_exp_neg_mul_Ioi 1 (hc n)
-    simp only [pow_one, Nat.factorial_one, Nat.cast_one, one_add_one_eq_two] at hval1
-    rw [← hval1, ← integral_const_mul]
-    refine setIntegral_mono_on (hint n).norm ?_ measurableSet_Ioi fun s (hs : 0 < s) ↦ ?_
-    · have h := (TauCeti.integrableOn_pow_mul_exp_neg_mul_Ioi 1 (hc n)).const_mul |t|
-      simp only [pow_one] at h
-      exact h
-    · rw [norm_mul, norm_of_nonneg (exp_pos _).le, norm_eq_abs, mul_comm, ← mul_assoc]
-      gcongr
-      simpa [abs_mul, abs_of_pos hs] using abs_sin_le_abs (x := t * s)
-  have hsummable : Summable fun n : ℕ ↦ |t| * (1 / (c * ((n : ℝ) + 1)) ^ 2) := by
-    refine ((((summable_nat_add_iff 1).2 (summable_one_div_nat_pow.2 one_lt_two)).mul_left
-      (c ^ 2)⁻¹).mul_left |t|).congr fun n ↦ ?_
-    push_cast
-    field_simp
+  have hgeom (s : ℝ) (hs : 0 < s) (a : ℝ) :
+      HasSum (fun n : ℕ ↦ a * exp (-(c * (n + 1) * s))) (a / (exp (c * s) - 1)) := by
+    refine (hasSum_mul_exp_neg_nat_succ_mul a (by positivity : 0 < c * s)).congr_fun fun n ↦ ?_
+    ring_nf
   have hsum : HasSum (fun n ↦ ∫ s in Ioi (0 : ℝ), F n s)
       (∫ s in Ioi (0 : ℝ), sin (t * s) / (exp (c * s) - 1)) := by
-    have h := hasSum_integral_of_summable_integral_norm hint
-      (hsummable.of_nonneg_of_le (fun n ↦ integral_nonneg fun s ↦ norm_nonneg _) hbound)
-    rwa [setIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) ↦ ?_] at h
-    refine Eq.trans (tsum_congr fun n ↦ ?_) (hasSum_mul_exp_neg_nat_succ_mul
-      (sin (t * s)) (by positivity : 0 < c * s)).tsum_eq
-    simp only [F]
-    ring_nf
+    refine hasSum_integral_of_dominated_convergence (F := F)
+      (fun n s ↦ |t| * s * exp (-(c * (n + 1) * s)))
+      (fun n ↦ by unfold F; fun_prop) ?_ ?_ ?_ ?_
+    · intro n
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with s (hs : 0 < s)
+      unfold F
+      rw [norm_mul, norm_of_nonneg (exp_pos _).le, norm_eq_abs, mul_comm]
+      gcongr
+      simpa [abs_mul, abs_of_pos hs] using abs_sin_le_abs (x := t * s)
+    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
+      exact (hgeom s hs _).summable
+    · refine ((TauCeti.integrableOn_pow_div_exp_mul_sub_one le_rfl hc₀).const_mul |t|).congr ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
+      rw [pow_one, ← mul_div_assoc, (hgeom s hs _).tsum_eq]
+    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
+      exact (hgeom s hs (sin (t * s))).congr_fun fun n ↦ mul_comm _ _
   simpa only [hval] using hsum
 
 /-- **Legendre's sine integral**: for `c > 0` and real `t ≠ 0`,
