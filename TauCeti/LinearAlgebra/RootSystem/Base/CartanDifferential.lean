@@ -27,6 +27,8 @@ algebra of the torus, and the differential of a character `χ` takes the value
   the pairing with the coweight `H`.
 * `RootPairing.Base.cartanDifferential_root`: the differentials of the simple roots are given by the
   rows of the Cartan matrix.
+* `RootPairing.Base.exists_cartanDifferential_eq_iff`: if there are fundamental weights, then the
+  differentials are the linear maps that vanish on the characters orthogonal to the simple coroots.
 * `RootPairing.Base.cartanDifferential_smul`: the differential commutes with every action on the
   coefficients that commutes with the scalars.
 * `RootPairing.Base.cartanDifferential_smul_right`: the differential of the family `cᵢ f` is
@@ -63,6 +65,30 @@ theorem cartanDifferential_eq_toLinearMap (x : b.support → R) (χ : M) :
 theorem cartanDifferential_root [P.IsCrystallographic] (c : b.support → A) (i : b.support) :
     b.cartanDifferential c (P.root i) = ∑ j, b.cartanMatrix i j • c j := by
   simp only [cartanDifferential_apply, root_coroot'_eq_cartanMatrix, Int.cast_smul_eq_zsmul]
+
+/-- **The additive maps that are differentials.** Suppose that the pairings with the simple coroots
+take all values in `R`, that is, every simple root has a fundamental weight. Then a linear map `h`
+on the characters is the differential `χ ↦ dχ(H)` at an element `H` of the span of the simple
+coroots exactly when it vanishes on the characters that are orthogonal to all simple coroots. -/
+theorem exists_cartanDifferential_eq_iff
+    (hb : Function.Surjective (LinearMap.pi fun i : b.support ↦ P.coroot' i)) {h : M →ₗ[R] A} :
+    (∃ c, b.cartanDifferential c = h) ↔
+      ∀ χ, (∀ i ∈ b.support, P.coroot' i χ = 0) → h χ = 0 := by
+  classical
+  refine ⟨?_, fun h0 ↦ ?_⟩
+  · rintro ⟨c, rfl⟩ χ hχ
+    simp [cartanDifferential_apply, hχ]
+  · -- The coefficient of `αᵢ^∨` is the value of `h` at a fundamental weight `v i`.
+    choose v hv using fun i : b.support ↦ hb (Pi.single i 1)
+    have hv' (i j : b.support) : P.coroot' j (v i) = Pi.single (M := fun _ ↦ R) i 1 j :=
+      congrFun (hv i) j
+    refine ⟨h ∘ v, LinearMap.ext fun χ ↦ ?_⟩
+    rw [cartanDifferential_apply, eq_comm, ← sub_eq_zero]
+    simp only [Function.comp_apply, ← map_smul, ← map_sum, ← map_sub]
+    refine h0 _ fun j hj ↦ ?_
+    rw [map_sub, map_sum, sub_eq_zero, Finset.sum_eq_single ⟨j, hj⟩ (fun i _ hi ↦ ?_) (by simp)]
+    · simp [-LinearMap.flip_apply, hv' _ ⟨j, hj⟩]
+    · simp [-LinearMap.flip_apply, hv' _ ⟨j, hj⟩, hi.symm]
 
 /-- The differential commutes with every action on the coefficients that commutes with the scalars,
 `dχ(u H) = u dχ(H)`. -/

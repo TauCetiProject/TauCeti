@@ -37,8 +37,9 @@ Together, these statements make the valuewise representations in
   group over `ℚ` into rational ones.
 * `Derivation.mapValue`: postcomposition of counit-valued derivations with an algebra
   homomorphism.
-* `Derivation.mapValue_derivationComp`: change of coefficient algebra commutes with the
-  differential of a homomorphism of affine groups.
+* `Derivation.mapValueLinear_derivationComp`, `Derivation.mapValue_derivationComp`: change of
+  coefficients along a linear map or an algebra homomorphism commutes with the differential of a
+  homomorphism of affine groups.
 * `Derivation.mapValue_smul`: postcomposition with `φ` is semilinear over `φ`.
 * `Derivation.mapValueLinear_smul_mapValue_ofId`: postcomposition of a `B`-multiple of an
   `R`-valued tangent vector with a linear form on `B`.
@@ -221,16 +222,25 @@ theorem mapValue_toAlgHom_one (d : Derivation R A (Bialgebra.CounitAlgebra R A B
   rw [show ((1 : B ≃ₐ[R] B) : B →ₐ[R] B) = AlgHom.id R B from AlgHom.ext fun b ↦ by simp,
     mapValue_id, LinearMap.id_apply]
 
+/-- Postcomposition with a linear map of coefficients commutes with precomposition along a bialgebra
+morphism: the differential of a group homomorphism is natural in the coefficient module. -/
+@[simp]
+theorem mapValueLinear_derivationComp {A' : Type*} [CommSemiring A'] [Bialgebra R A']
+    (f : B →ₗ[R] C) (φ : A' →ₐc[R] A) (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    mapValueLinear f (derivationComp (B := B) φ d) =
+      derivationComp (B := C) φ (mapValueLinear f d) := by
+  ext x
+  apply (Bialgebra.CounitAlgebra.algEquivSelf R A' C).injective
+  rw [algEquivSelf_derivationComp_apply, algEquivSelf_mapValueLinear_apply,
+    algEquivSelf_mapValueLinear_apply, algEquivSelf_derivationComp_apply]
+
 /-- Postcomposition with a homomorphism of coefficient algebras commutes with precomposition along a
 bialgebra morphism: the differential of a group homomorphism is natural in the coefficients. -/
 @[simp]
 theorem mapValue_derivationComp {A' : Type*} [CommSemiring A'] [Bialgebra R A'] (ψ : B →ₐ[R] C)
     (φ : A' →ₐc[R] A) (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
     mapValue ψ (derivationComp (B := B) φ d) = derivationComp (B := C) φ (mapValue ψ d) := by
-  ext x
-  apply (Bialgebra.CounitAlgebra.algEquivSelf R A' C).injective
-  rw [algEquivSelf_derivationComp_apply, mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map,
-    mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map, algEquivSelf_derivationComp_apply]
+  simpa only [mapValueLinear_toLinearMap] using mapValueLinear_derivationComp ψ.toLinearMap φ d
 
 /-- Counit-valued derivations are determined by their changes of coefficients along a jointly
 injective family of algebra homomorphisms. -/

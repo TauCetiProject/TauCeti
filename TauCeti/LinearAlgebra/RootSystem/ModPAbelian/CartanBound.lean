@@ -55,6 +55,14 @@ that `dχ(H) = 0` for all weights `χ` of gap at most `g`. We have to show that 
   `H ≠ 0` some weight attains `l_H`.
 * `RootPairing.Base.ModPAbelianLabelling.IsMinusculeTestFamily.isLeast_image_rootTangentBound`:
   `l_H = min {j_(-αᵢ) : cᵢ ≠ 0}`.
+* `RootPairing.Base.ModPAbelianLabelling.IsMinusculeTestFamily.pi_coroot'_surjective`: the existence
+  of the test weights implies that of all fundamental weights.
+* `exists_cartanDifferential_eq_and_le_saturatedStringLength`, in the same namespace: let an
+  additive map on the characters vanish on the characters orthogonal to the simple coroots, and let
+  the weights of the test modules on which it does not vanish have gap at least `n`. Then it is the
+  differential at a combination of the simple coroots `αᵢ^∨` with `n ≤ k_(-αᵢ)`. Here `μ` is a
+  mod-`p` abelian coweight, `lam ≤ μ` is dominant, and the coefficients and `lam` satisfy the
+  conditions of `isLeast_image_rootTangentBound` in the blocks of type `D^ℍ`.
 
 ## References
 
@@ -710,6 +718,33 @@ theorem testGaps_cartanDifferential_ne_zero_nonempty (hω : L.IsMinusculeTestFam
       (fun i hi χ hχ _ ↦ by simpa using h i hi χ hχ) hi hv le_rfl
       (by simpa [coroot'_reflectionPerm] using hva)
 
+/-- **All fundamental weights exist.** If there is a family of minuscule test weights, then the
+pairings with the simple coroots take all integral values on the characters, also at the nodes that
+are not test nodes. For the root datum of a reductive group this means that its derived group is
+simply connected. -/
+theorem pi_coroot'_surjective (hω : L.IsMinusculeTestFamily ω) :
+    Function.Surjective (LinearMap.pi fun i : b.support ↦ P.coroot' i) := by
+  classical
+  -- Otherwise the unit vectors `c` in the cokernel are not all zero, but all differentials vanish.
+  let f : X →ₗ[ℤ] b.support → ℤ := LinearMap.pi fun i ↦ P.coroot' i
+  let c (i : b.support) : (b.support → ℤ) ⧸ LinearMap.range f :=
+    Submodule.Quotient.mk (Pi.single i 1)
+  have hf (χ : X) : b.cartanDifferential c χ = 0 := by
+    rw [cartanDifferential_apply]
+    simp only [c, ← Submodule.mkQ_apply, ← map_zsmul, ← map_sum]
+    rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
+      ← pi_eq_sum_univ' fun i : b.support ↦ P.coroot' i χ]
+    exact ⟨χ, rfl⟩
+  have hc : c = 0 := by
+    by_contra hc
+    obtain ⟨_, -, χ, -, hχ⟩ :=
+      testGaps_nonempty_iff.mp (hω.testGaps_cartanDifferential_ne_zero_nonempty 0 0 hc)
+    exact hχ (hf χ)
+  refine LinearMap.range_eq_top.mp (Submodule.eq_top_iff'.mpr fun a ↦ ?_)
+  rw [pi_eq_sum_univ' a]
+  exact sum_mem fun i _ ↦ Submodule.smul_mem _ _
+    ((Submodule.Quotient.mk_eq_zero _).mp (congrFun hc i))
+
 /-- **The Cartan bound is attained**: for `H ≠ 0`, it is the least gap of a weight `χ` with
 `dχ(H) ≠ 0`. -/
 theorem isLeast_cartanTangentBound (hω : L.IsMinusculeTestFamily ω) (μ lam : Y) (hc : c ≠ 0) :
@@ -792,6 +827,29 @@ theorem isLeast_image_rootTangentBound (hω : L.IsMinusculeTestFamily ω)
     exact (hlt.trans_le (hleast.2 (mem_testGaps.mpr ⟨i, hi, χ, hχ, hd, rfl⟩))).not_ge h
   obtain ⟨i, hi, hil⟩ := hω.exists_rootTangentBound_le_of_mem_testGaps hlam hleast.1
   exact ⟨⟨i, hi, le_antisymm hil (hlower ⟨i, hi, rfl⟩)⟩, hlower⟩
+
+/-- **Additive maps with large gaps are differentials at coroots with long strings.** Let
+`h : X → A` be an additive map that vanishes on the characters orthogonal to all simple coroots, and
+let all weights `χ` in the Weyl orbits of the test weights with `h χ ≠ 0` have gap at least `n`.
+Then `h` is the differential `χ ↦ dχ(H)` at an element `H = ∑ᵢ cᵢ ⊗ αᵢ^∨`, and `n ≤ k_(-αᵢ)` for all
+`i` with `cᵢ ≠ 0`, where `k_(-αᵢ)` is the largest `m` for which `lam + m αᵢ^∨` lies in the saturated
+set of `μ`. For a block of type `D^ℍ` it is required that `2` is injective on `A` and that `lam`
+vanishes on one of the two simple roots at the fork, as in `isLeast_image_rootTangentBound`. -/
+theorem exists_cartanDifferential_eq_and_le_saturatedStringLength (hω : L.IsMinusculeTestFamily ω)
+    (hμ : μ ∈ L.modPAbelianCoweights) (hlam : lam ∈ dominantChamber P.flip b.flip)
+    (hle : P.flip.rootLE b.flip lam μ)
+    (hD : ∀ k n, L.type k = .DH n → (∀ x : A, 2 • x = 0 → x = 0) ∧
+      ∃ i : Fin (L.type k).dynkinType.rank, (i : ℕ) < 2 ∧ P.root' (L.node.symm ⟨k, i⟩) lam = 0)
+    {h : X →ₗ[ℤ] A} (h₀ : ∀ χ, (∀ i ∈ b.support, P.coroot' i χ = 0) → h χ = 0) {n : ℤ}
+    (hn : ∀ z ∈ L.testGaps ω μ lam {χ | h χ ≠ 0}, n ≤ z) :
+    ∃ c, b.cartanDifferential c = h ∧ ∀ i, c i ≠ 0 →
+      n ≤ P.flip.saturatedStringLength b.flip μ lam (P.reflectionPerm i i) := by
+  obtain ⟨c, rfl⟩ := (exists_cartanDifferential_eq_iff hω.pi_coroot'_surjective).mpr h₀
+  refine ⟨c, rfl, fun i hi ↦ ?_⟩
+  have hc : c ≠ 0 := fun h ↦ hi (congrFun h i)
+  rw [← hω.rootTangentBound_eq_saturatedStringLength hμ hlam hle]
+  exact (hn _ (hω.isLeast_cartanTangentBound μ lam hc).1).trans
+    ((hω.isLeast_image_rootTangentBound hμ hlam hle (fun k m hk _ ↦ hD k m hk) hc).2 ⟨i, hi, rfl⟩)
 
 end IsMinusculeTestFamily
 

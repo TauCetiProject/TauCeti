@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.CoweightCocharacter
 public import TauCeti.LinearAlgebra.RootSystem.Base.CartanDifferential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
@@ -33,6 +34,8 @@ A family `c` of elements of `B`, indexed by the simple roots, gives the element
   with coefficients in a ring acting on `B`.
 * `RootPairing.Base.derivationComp_corootTangent`: the image of `H` under a homomorphism `D(M) → G`,
   as a sum of images of tangent vectors of `𝔾ₘ` under the coroots.
+* `TauCeti.SplitMaximalTorus.derivationComp_corootTangent`: for a split maximal torus `T` of `G`
+  this image is the combination `∑ᵢ cᵢ Hᵢ` of the coroot vectors `Hᵢ`.
 -/
 
 public section
@@ -98,3 +101,18 @@ theorem derivationComp_corootTangent {A : Type*} [CommRing A] [Bialgebra R A]
   rw [← LinearMap.comp_apply, ← derivationComp_comp, BialgHom.cocharacter_id_comp]
 
 end RootPairing.Base
+
+/-- **The image of `H` in the Lie algebra of a group with split maximal torus `T`** is the
+combination `∑ᵢ cᵢ Hᵢ` of the coroot vectors `Hᵢ` of the simple roots. -/
+theorem TauCeti.SplitMaximalTorus.derivationComp_corootTangent {R : Type*} [CommRing R]
+    {H : CommHopfAlgCat R} [Algebra.FiniteType R H] {r : ℕ} (T : SplitMaximalTorus R H r)
+    {ι Y : Type*} [AddCommGroup Y] {P : RootDatum ι (ULift (Fin r) →₀ ℤ) Y} (b : P.Base)
+    {B : Type*} [CommRing B] [Algebra R B] (c : b.support → B) :
+    derivationComp T.coordinateMap.hom (b.corootTangent R c) = ∑ i : b.support,
+      c i • Derivation.mapValue (Algebra.ofId R B) (T.corootVector P i) := by
+  rw [RootPairing.Base.derivationComp_corootTangent]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [T.corootVector_def, T.cocharacter_def, P.coweightCocharacter_eq_toLinearMap,
+    MultiplicativeGroup.mapValue_derivationComp_tangentLinearEquiv_symm_one,
+    ← derivationCompLieHom_apply, ← derivationCompLieHom_apply, ← map_smul, ← map_smul,
+    smul_eq_mul, mul_one]
