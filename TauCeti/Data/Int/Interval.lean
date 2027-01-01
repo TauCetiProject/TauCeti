@@ -84,6 +84,13 @@ open scoped symmDiff
 
 namespace Int
 
+/-- An unordered pair of consecutive integers determines its lower endpoint. -/
+theorem finset_pair_add_one_injective :
+    Function.Injective fun i : ℤ ↦ ({i, i + 1} : Finset ℤ) := by
+  intro i j h
+  have h' := Set.pair_eq_pair_iff.1 (by simpa using congrArg (SetLike.coe (B := ℤ)) h)
+  omega
+
 /-- Translating a finite integer interval by `k` changes at most `2 * |k|` elements. -/
 theorem card_image_add_left_Icc_symmDiff_le (k a b : ℤ) :
     #(((Icc a b).image (k + ·)) ∆ Icc a b) ≤ 2 * k.natAbs := by
