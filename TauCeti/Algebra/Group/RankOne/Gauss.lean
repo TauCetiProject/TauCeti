@@ -24,8 +24,8 @@ and `x` takes addition to multiplication. Suppose `x(b) y(c) x(d)` inverts `l` a
 For units `v` and `p = 1 + auv` with `p⁻¹` and `cp/v` squares, `TauCeti.gauss_of_inverts_of_sq`
 gives `x(u) y(v) = y(v/p) l(p) x(-cad u/p)`. No additive law for `y` is required.
 
-Conversely, the relation restricts the weights. For parameters in an infinite field, let both `x` and
-`y` take addition to multiplication, let `x` be injective, and suppose that
+Conversely, the relation restricts the weights. For parameters in an infinite field, let both `x`
+and `y` take addition to multiplication, let `x` be injective, and suppose that
 `x(u) y(v) = y(v/p) l(p) x(u/p)` for all nonzero `p = 1 + auv`, where `a ≠ 0`. If an element `t` of
 the group acts on `x` and `y` by conjugation with weights `k` and `m`, then `k m = 1`
 (`TauCeti.mul_eq_one_of_gauss`).

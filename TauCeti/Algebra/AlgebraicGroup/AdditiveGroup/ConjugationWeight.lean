@@ -299,7 +299,8 @@ theorem HasConjugationWeight.eq_of_surjective {R H X : Type*} [CommSemiring R] [
   have h' := Multiplicative.ofAdd.injective
     (gaPointsMulEquiv.symm.injective (mapDomain_injective_of_surjective x hx h))
   -- The coefficient of `s` on the right factor of `R[X] ⊗ R[s]` recovers the character.
-  have h'' := congrArg (TensorProduct.rid R _ ∘ LinearMap.lTensor (MonoidAlgebra R X) (coeff R 1)) h'
+  have h'' := congrArg
+    (TensorProduct.rid R _ ∘ LinearMap.lTensor (MonoidAlgebra R X) (coeff R 1)) h'
   simp only [Function.comp_apply, LinearMap.lTensor_tmul, coeff_ι, ite_true,
     TensorProduct.rid_tmul, one_smul] at h''
   exact MonoidAlgebra.of_injective h''
