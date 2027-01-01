@@ -33,8 +33,10 @@ order on `X →L[ℂ] X`.
 A self-adjoint idempotent `p` of a Hilbert space is the orthogonal projection onto its range, which
 is closed. The inclusion `v` of the range is an isometry whose adjoint is the corestriction of `p`,
 so `v† v = 1` and `v v† = p`. Hence Hilbert spaces have unitary splittings
-(`TauCeti.HilbertCat.instHasUnitarySplittings`), and likewise finite-dimensional Hilbert spaces
-(`TauCeti.FDHilbertCat.instHasUnitarySplittings`).
+(`TauCeti.HilbertCat.instHasUnitarySplittings`). Finite-dimensionality is stable under retracts
+(`TauCeti.HilbertCat.isStableUnderRetracts_isFiniteDimensional`), so finite-dimensional Hilbert
+spaces have unitary splittings too, by
+`CategoryTheory.ObjectProperty.hasUnitarySplittings_fullSubcategory`.
 
 The full subcategory `TauCeti.FDHilbertCat 𝕜` of finite-dimensional spaces inherits the linear
 dagger structure with finite-dimensional Banach Hom spaces, and over `ℂ` automatically inherits its
@@ -465,6 +467,15 @@ abbrev isFiniteDimensional (𝕜 : Type u) [RCLike 𝕜] : ObjectProperty (Hilbe
 @[simp] theorem isFiniteDimensional_iff (H : HilbertCat.{u, v} 𝕜) :
     isFiniteDimensional 𝕜 H ↔ FiniteDimensional 𝕜 H := Iff.rfl
 
+/-- A retract of a finite-dimensional Hilbert space is finite-dimensional. -/
+instance isStableUnderRetracts_isFiniteDimensional :
+    (isFiniteDimensional.{u, v} 𝕜).IsStableUnderRetracts where
+  of_retract {X Y} h hY :=
+    have : FiniteDimensional 𝕜 Y := hY
+    .of_injective (h.i : X →L[𝕜] Y).toLinearMap <|
+      Function.LeftInverse.injective (g := (h.r : Y →L[𝕜] X)) fun x ↦
+        congrArg (fun f : X ⟶ X ↦ (f : X →L[𝕜] X) x) h.retract
+
 end HilbertCat
 
 /-- The full subcategory of finite-dimensional Hilbert spaces over `𝕜`. It inherits linear and
@@ -596,18 +607,6 @@ example : ‖(𝟙 (FDHilbertCat.of ℂ PUnit.{v + 1}))‖ = 0 :=
 
 example : ‖(𝟙 (FDHilbertCat.of ℂ ℂ))‖ = 1 :=
   CStarCategory.norm_id (not_isZero_of_nontrivial (FDHilbertCat.of ℂ ℂ))
-
-/-- Finite-dimensional Hilbert spaces have unitary splittings. -/
-instance instHasUnitarySplittings : HasUnitarySplittings (FDHilbertCat.{u, v} 𝕜) where
-  exists_isometry X p hp hpp := by
-    obtain ⟨Y, v, hv, hvp⟩ := HasUnitarySplittings.exists_isometry X.obj p.hom
-      (congrArg (·.hom) hp) (congrArg (·.hom) hpp)
-    have hinj : Function.Injective v :=
-      Function.LeftInverse.injective (g := dagger v) fun y =>
-        congrArg (fun f : Y ⟶ Y => f y) hv
-    have : FiniteDimensional 𝕜 Y := .of_injective v.toLinearMap hinj
-    exact ⟨⟨Y, this⟩, ObjectProperty.homMk v, ObjectProperty.hom_ext _ hv,
-      ObjectProperty.hom_ext _ hvp⟩
 
 /-! ### The forgetful functor to modules -/
 
