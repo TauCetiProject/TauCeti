@@ -16,6 +16,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
@@ -101,6 +102,8 @@ Public formalization references:
   a radial function along a unit ray.
 * `LinearIsometryEquiv.map_toSphere`: a linear isometric equivalence carries the surface
   measure of `μ` to the surface measure of the image of `μ`.
+* `LinearIsometryEquiv.measurePreserving_toSphere`: a linear isometric self-equivalence preserves
+  the surface measure of every additive Haar measure.
 * `MeasureTheory.Measure.isNegInvariant_toSphere`, `MeasureTheory.Measure.integral_coe_toSphere`,
   `MeasureTheory.Measure.integral_inner_coe_toSphere`: the sphere measure is antipodally
   invariant and has barycentre zero.
@@ -755,6 +758,21 @@ theorem map_toSphere (f : E ≃ₗᵢ[ℝ] F) (μ : Measure E) :
     simpa using f.toHomeomorph.toMeasurableEquiv.map_apply (μ := μ) t
   rw [Measure.map_apply hg hs, Measure.toSphere_apply' _ (hg hs), Measure.toSphere_apply' _ hs,
     hmap, hcone, f.toLinearEquiv.finrank_eq]
+
+/-- A linear isometric self-equivalence of a real normed space preserves the surface measure
+`μ.toSphere` of every additive Haar measure `μ`. In infinite dimension the surface measure is zero
+by convention. -/
+theorem measurePreserving_toSphere (f : E ≃ₗᵢ[ℝ] E) (μ : Measure E) [μ.IsAddHaarMeasure] :
+    MeasurePreserving (Subtype.map f fun x hx ↦ by simpa using hx :
+      sphere (0 : E) 1 → sphere (0 : E) 1) μ.toSphere μ.toSphere := by
+  refine ⟨f.continuous.measurable.subtype_map _, ?_⟩
+  rw [f.map_toSphere]
+  by_cases hE : FiniteDimensional ℝ E
+  · rw [f.map_addHaar]
+  · have h0 (ν : Measure E) : ν.toSphere = 0 := by
+      rw [← Measure.measure_univ_eq_zero, ν.toSphere_apply_univ', Module.finrank_of_not_finite hE,
+        Nat.cast_zero, zero_mul]
+    rw [h0, h0]
 
 end Isometry
 

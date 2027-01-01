@@ -47,12 +47,14 @@ Hecke character along that homomorphism.
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.exists_hasSphericalCharacter_detRepresentation_iff`:
   `μ ∘ det` has a spherical character at `v` exactly when `μ` is unramified at `v`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.hasSatakeParameterAt_detRepresentation_fin_one_iff`:
+  the Satake parameters of `μ` as a representation of `GL_1`.
 * `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_eq_prod_map_heckeSatake`: its Satake
   parameters, and `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_eq_prod_iff`: it has no
   others.
 * `TauCeti.Langlands.hasSatakeParameterAt_detRepresentation_diagonal_iff`: the same statement for
-  Satake parameters as conjugacy classes: `diag(z₀, …, zₙ)` is a Satake parameter of `μ ∘ det`
-  exactly when `μ` is unramified at `v` and the `zⱼ` are the parameters of the block.
+  Satake parameters as conjugacy classes: `diag(z₀, …, zₙ₋₁)` is a Satake parameter of `μ ∘ det`
+  exactly when `μ` is unramified at `v` and the `zⱼ` are the parameters of the block `(μ, n - 1)`.
 * `TauCeti.Langlands.hasSatakeParameterAt_detRepresentation_fin_one_iff`: for `n = 1`, the Satake
   parameter of `μ` at an unramified place is its value at the prime idele class.
 * `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_ne_prod_nsmul`: for `n ≥ 2` it has the
@@ -124,6 +126,20 @@ theorem exists_hasSphericalCharacter_detRepresentation_iff [Nonempty ι] (μ : H
   rw [detRepresentation_comp_ofAdicCompletionGL,
     Representation.exists_hasSphericalCharacter_ofLinearCharacter_iff,
     integralGL_le_ker_finiteComponent_comp_det_iff]
+
+/-- **The Satake parameters of a Hecke character.** As a representation of `GL₁(𝔸ᶠ)`, the Hecke
+character `χ` has the Satake parameter `t` at the finite place `v` exactly if it is unramified at
+`v` and `t = χ_v(ϖ)`, for any uniformizer `ϖ` at `v`. -/
+theorem hasSatakeParameterAt_detRepresentation_fin_one_iff {χ : HeckeCharacter K}
+    {v : HeightOneSpectrum (𝓞 K)} {t : GL (Fin 1) ℂ} {ϖ : v.adicCompletionIntegers K}
+    {π : (v.adicCompletion K)ˣ} (hϖ : Irreducible ϖ)
+    (hπ : algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) ϖ = π) :
+    (χ.detRepresentation (Fin 1)).HasSatakeParameterAt v t ↔
+      χ.conductorExponent v = 0 ∧ GeneralLinearGroup.det t = χ.finiteComponent v π := by
+  rw [detRepresentation_def,
+    Representation.hasSatakeParameterAt_ofLinearCharacter_det_iff hϖ hπ,
+    conductorExponent_eq_zero_iff, ← v.range_unitsMap_adicCompletionIntegers_eq_unitFiltration_zero]
+  simp [finitePart_unitsOfAdicCompletion, -finitePart_apply, -finiteComponent_apply]
 
 end TauCeti.GlobalNumberFields.HeckeCharacter
 

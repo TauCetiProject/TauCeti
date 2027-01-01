@@ -8,21 +8,22 @@ module
 public import TauCeti.Analysis.Normed.Module.GaussianSum.Basic
 import TauCeti.Analysis.Normed.Module.GaussianSum.WeakTwo
 import TauCeti.Probability.Distributions.Gaussian.Contraction
-import TauCeti.MeasureTheory.Function.LpSeminorm.TailComparison
 
 /-!
 # Gaussian covariance comparison for symmetric convex sets
 
 Domination of the scalar covariance forms of two finite real Gaussian sums orders their
-probabilities of symmetric convex Borel sets, their strict norm tails, and every moment.
-The ambient real normed space need not be complete or separable. Singular covariance forms
-and empty coefficient families are allowed.
+probabilities of symmetric convex Borel sets. The ambient real normed space need not be
+complete or separable. Singular covariance forms and empty coefficient families are allowed.
 
 The proof factors the smaller synthesis map through a Euclidean contraction using
 `exists_contraction_of_weakTwo_le`, then applies
-`ContinuousLinearMap.stdGaussian_le_preimage_of_norm_le_one`. Layer-cake integration, packaged
-as `TauCeti.eLpNorm_le_rpow_inv_mul_of_measure_lt_le`, turns the tail estimate into the moment
-estimate, even below exponent one.
+`ContinuousLinearMap.stdGaussian_le_preimage_of_norm_le_one`.
+
+The comparisons over both scalar fields are in the namespace
+`MeasureTheory.Measure.IsStandardGaussianLaw`: `measure_preimage_sum_smul_le_of_forall_dual` for
+symmetric convex sets, `measure_lt_norm_sum_smul_le_of_forall_dual` for strict norm tails and
+`mul_lawNorm_le_mul_lawNorm_of_forall_dual` for moments.
 
 ## References
 
@@ -36,8 +37,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory
-open scoped ENNReal
+open ProbabilityTheory
 
 namespace TauCeti
 
@@ -62,34 +62,5 @@ theorem gaussianSum_measure_ge_of_weakTwo_le (x : ι → Y) (y : κ → Y)
     (ContinuousLinearMap.adjoint.norm_map D ▸ hD) hC
     (hCc.linear_preimage (gaussianSumCLM y).toLinearMap)
     (fun z hz ↦ by simpa only [Set.mem_preimage, map_neg] using hneg _ hz)
-
-/-- Scalar covariance domination orders the strict norm tails of finite real Gaussian sums,
-including at threshold zero. -/
-theorem gaussianSum_measure_lt_norm_le_of_weakTwo_le (x : ι → Y) (y : κ → Y)
-    (h : ∀ f : StrongDual ℝ Y, ∑ i, |f (x i)| ^ 2 ≤ ∑ j, |f (y j)| ^ 2) (t : ℝ) :
-    stdGaussian (EuclideanSpace ℝ ι) {g | t < ‖gaussianSumCLM x g‖} ≤
-      stdGaussian (EuclideanSpace ℝ κ) {g | t < ‖gaussianSumCLM y g‖} := by
-  have hx : MeasurableSet (gaussianSumCLM x ⁻¹' Metric.closedBall 0 t) :=
-    (Metric.isClosed_closedBall.preimage (gaussianSumCLM x).continuous).measurableSet
-  have hy : MeasurableSet (gaussianSumCLM y ⁻¹' Metric.closedBall 0 t) :=
-    (Metric.isClosed_closedBall.preimage (gaussianSumCLM y).continuous).measurableSet
-  have hc := gaussianSum_measure_ge_of_weakTwo_le x y h hy (convex_closedBall (0 : Y) t)
-    (fun z hz ↦ by simpa only [Metric.mem_closedBall, dist_zero_right, norm_neg] using hz)
-  have hcomp := tsub_le_tsub_left hc (1 : ℝ≥0∞)
-  rw [← prob_compl_eq_one_sub hx, ← prob_compl_eq_one_sub hy] at hcomp
-  simpa only [Set.preimage, Set.compl_ofPred, Metric.mem_closedBall,
-    dist_zero_right, not_le] using hcomp
-
-/-- Domination of all scalar covariance forms decreases every moment of a real Gaussian sum,
-including moments below one and the essential supremum. At exponent zero both sides vanish by
-convention. -/
-theorem eLpNorm_gaussianSum_le_of_weakTwo_le (x : ι → Y) (y : κ → Y)
-    (h : ∀ f : StrongDual ℝ Y, ∑ i, |f (x i)| ^ 2 ≤ ∑ j, |f (y j)| ^ 2) (p : ℝ≥0∞) :
-    eLpNorm (gaussianSumCLM x) p (stdGaussian (EuclideanSpace ℝ ι)) ≤
-      eLpNorm (gaussianSumCLM y) p (stdGaussian (EuclideanSpace ℝ κ)) := by
-  simpa using eLpNorm_le_rpow_inv_mul_of_measure_lt_le (C := 1)
-    (gaussianSumCLM x).continuous.aestronglyMeasurable
-    (gaussianSumCLM y).continuous.aestronglyMeasurable
-    (fun t _ ↦ by simpa using gaussianSum_measure_lt_norm_le_of_weakTwo_le x y h t) p
 
 end TauCeti

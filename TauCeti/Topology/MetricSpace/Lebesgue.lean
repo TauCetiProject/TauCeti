@@ -35,6 +35,9 @@ Heine–Cantor modulus of a map continuous at its points admit a common positive
 * `TauCeti.exists_pos_forall_dist_lt_mem_of_subset`: for such a map, a closed set `S` and an open
   set `O ⊇ S`, a positive `m` such that the points whose images are at distance less than `m` from
   the image of a point of `S` lie in `O`.
+* `TauCeti.exists_pos_forall_dist_lt_prodMk_mem`: for such a map and a neighbourhood `D` of the
+  diagonal, a positive `m` such that any two points whose images are at distance less than `m` form
+  a pair in `D`.
 * `TauCeti.exists_pos_forall_dist_lt_dist_lt_of_subset`: for such a map, a closed set `S`, an
   open set `O ⊇ S` and a map `g` continuous on `O`, a positive `m` such that two points of `S`
   whose images are at distance less than `m` have images under `g` less than `ε` apart.
@@ -108,6 +111,21 @@ theorem exists_pos_forall_dist_lt_mem_of_subset {X Y : Type*} [TopologicalSpace 
   cases b
   · exact absurd hz hzb
   · exact hyb
+
+/-- **Points with close images are near the diagonal.** For an injective continuous map `f` from a
+compact space to a metric space and a neighbourhood `D` of the diagonal, there is `m > 0` such that
+any two points whose images are at distance less than `m` form a pair in `D`. -/
+theorem exists_pos_forall_dist_lt_prodMk_mem {X Y : Type*} [TopologicalSpace X] [CompactSpace X]
+    [MetricSpace Y] {f : X → Y} (hf : Continuous f) (hinj : Injective f) {D : Set (X × X)}
+    (hD : IsOpen D) (hdiag : ∀ x, (x, x) ∈ D) :
+    ∃ m > 0, ∀ x y, dist (f x) (f y) < m → (x, y) ∈ D := by
+  have : T2Space X := .of_injective_continuous hinj hf
+  obtain ⟨m, hm, h⟩ := exists_pos_forall_dist_lt_mem_of_subset (hf.prodMap hf) (hinj.prodMap hinj)
+    isClosed_diagonal hD fun p (hp : p.1 = p.2) ↦ by
+      rw [← Prod.mk.eta (p := p), ← hp]
+      exact hdiag _
+  refine ⟨m, hm, fun x y hxy ↦ h (x, y) (x, x) rfl ?_⟩
+  rwa [Prod.map_apply, Prod.map_apply, Prod.dist_eq, dist_self, max_eq_right dist_nonneg, dist_comm]
 
 /-- **Uniform continuity through an injective map.** For an injective continuous map `f` from a
 compact space to a metric space, a closed set `S`, an open set `O ⊇ S` and a map `g` into a

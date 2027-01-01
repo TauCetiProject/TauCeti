@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Product.DirectSum
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Product.StandardRepresentation
 public import TauCeti.RepresentationTheory.Langlands.LHom.GeneralLinear
 public import TauCeti.RepresentationTheory.Langlands.LHom.Product.Basic
 

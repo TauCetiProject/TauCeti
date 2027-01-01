@@ -1,0 +1,80 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Parry.OneSided
+public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Gibbs
+import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Gibbs.EquilibriumState
+import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.PerronFrobenius
+import TauCeti.Topology.UniformSpace.DiscreteUniformity
+
+/-!
+# The Gibbs measure of the zero potential is the Parry measure
+
+Let the transition matrix of `A` be primitive, with Perron eigenvalue `ρ`, left Perron vector `u`
+and right Perron vector `v` (`TauCeti.ParryData A`), and let `(r, h, ν)` be the eigentriple of the
+Ruelle operator of the potential `0` on `sftOneSided A`. Then `r = ρ`
+(`TauCeti.IsRuelleEigentriple.eigenvalue_eq_root`), which is the spectral radius of the matrix
+(`TauCeti.IsRuelleEigentriple.ofReal_eigenvalue_eq_spectralRadius`), and the Gibbs measure `h ν` is
+the Parry measure (`TauCeti.IsRuelleEigentriple.ruelleGibbsMeasure_eq_comap_oneSidedLaw`): the
+cylinder `[x 0, …, x n]` has mass `u (x 0) v (x n) / (ρ ^ n (u ⬝ᵥ v))`
+(`TauCeti.IsRuelleEigentriple.ruelleGibbsMeasure_real_sftCylinder_succ`).
+
+Both measures are measures of maximal entropy, that is, equilibrium states of the potential `0`, and
+there is only one.
+
+## References
+
+* W. Parry and M. Pollicott, *Zeta functions and the periodic orbit structure of hyperbolic
+  dynamics*, Astérisque 187–188 (1990), Theorem 3.5.
+-/
+
+public section
+
+open MeasureTheory Set
+open scoped Matrix
+
+namespace TauCeti.IsRuelleEigentriple
+
+variable {α : Type*} [Fintype α] [TopologicalSpace α] [DiscreteTopology α] [MeasurableSpace α]
+  [MeasurableSingletonClass α] {A : α → α → Bool} {h : C(sftOneSided A, ℝ)} {r : ℝ}
+  {ν : Measure (sftOneSided A)}
+
+omit [MeasurableSingletonClass α] in
+/-- The eigenvalue of the Ruelle operator of the zero potential is the Perron eigenvalue of the
+transition matrix. -/
+theorem eigenvalue_eq_root (H : IsRuelleEigentriple 0 r h ν) (P : ParryData A) : r = P.root := by
+  have : Nonempty α := H.nonempty.map fun x ↦ x.val 0
+  exact (ENNReal.ofReal_eq_ofReal_iff H.eigenvalue_pos.le P.root_pos.le).1
+    (H.ofReal_eigenvalue_eq_spectralRadius.trans P.ofReal_root_eq_spectralRadius.symm)
+
+variable [DecidableEq α]
+
+/-- **The Gibbs measure of the zero potential is the Parry measure.** If the transition matrix is
+primitive, the Gibbs measure of the eigentriple of the zero potential is the one-sided stationary
+Parry process, restricted to the subshift of finite type on which it is concentrated. -/
+theorem ruelleGibbsMeasure_eq_comap_oneSidedLaw [Nonempty α] (H : IsRuelleEigentriple 0 r h ν)
+    (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (P : ParryData A) :
+    ruelleGibbsMeasure h ν = P.oneSidedLaw.comap Subtype.val := by
+  -- The pressure needs a uniformity on the alphabet, the discrete one.
+  obtain ⟨_, rfl, _⟩ := DiscreteTopology.exists_discreteUniformity α
+  exact ((H.isEquilibriumState_iff_eq_ruelleGibbsMeasure hA (θ := 0) one_pos (zero_mem _)).1
+    (isMeasureOfMaximalEntropy_iff_isEquilibriumState_zero.1
+      P.isMeasureOfMaximalEntropy_oneSidedProbabilityMeasure)).symm.trans
+        P.coe_oneSidedProbabilityMeasure
+
+/-- **Cylinder masses of the Gibbs measure of the zero potential.** If the transition matrix is
+primitive with Perron eigenvalue `ρ`, left Perron vector `u` and right Perron vector `v`, the
+cylinder `[x 0, …, x n]` has mass `u (x 0) v (x n) / (ρ ^ n (u ⬝ᵥ v))`. -/
+theorem ruelleGibbsMeasure_real_sftCylinder_succ (H : IsRuelleEigentriple 0 r h ν)
+    (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (P : ParryData A) (x : sftOneSided A) (n : ℕ) :
+    (ruelleGibbsMeasure h ν).real (sftCylinder x (n + 1)) =
+      P.left (x.val 0) * P.right (x.val n) / (P.root ^ n * (P.left ⬝ᵥ P.right)) := by
+  have : Nonempty α := ⟨x.val 0⟩
+  rw [H.ruelleGibbsMeasure_eq_comap_oneSidedLaw hA P, ← P.coe_oneSidedProbabilityMeasure,
+    P.oneSidedProbabilityMeasure_real_sftCylinder_succ, ParryData.normalization_def, dotProduct]
+
+end TauCeti.IsRuelleEigentriple

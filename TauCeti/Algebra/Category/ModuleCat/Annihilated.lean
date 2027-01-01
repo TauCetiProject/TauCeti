@@ -12,14 +12,23 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.CategoryTheory.ObjectProperty.KilledBy
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Ideal.IdempotentFG
+import TauCeti.Algebra.Category.ModuleCat.Colimits
+import TauCeti.Algebra.Category.ModuleCat.Limits
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 
 /-!
-# Modules annihilated by an ideal
+# Modules annihilated by a set of scalars
 
-The modules annihilated by any ideal are closed under submodules and quotients. If `I` is the
-kernel of a surjective ring homomorphism `f : R →+* S`, they are the modules isomorphic to an
-`S`-module with scalars restricted along `f` (`RingHom.essImage_restrictScalars`).
+For a ring `R` and any set `s : Set R`, modules annihilated by every scalar in `s` are closed
+under limits and colimits of any shape (`Set.isClosedUnderLimitsOfShape_isTorsionBySet` and
+`Set.isClosedUnderColimitsOfShape_isTorsionBySet`). Both these proofs and the
+closure proofs for `TauCeti.centralCharacterModules` compare two scalar actions. For modules
+annihilated by `s`, the second scalar is zero.
+
+Modules annihilated by an ideal are also closed under submodules and quotients.
+
+If `I` is the kernel of a surjective ring homomorphism `f : R →+* S`, these are the modules
+isomorphic to an `S`-module with scalars restricted along `f` (`RingHom.essImage_restrictScalars`).
 
 For an idempotent ideal `I` of a ring `R`, modules annihilated by `I` form a
 Serre class. This supplies the Serre class of almost zero modules used to construct the
@@ -51,6 +60,32 @@ public section
 universe u v
 
 open CategoryTheory
+
+namespace Set
+
+/-- A limit of modules annihilated by a set of scalars is annihilated by that set. -/
+theorem isClosedUnderLimitsOfShape_isTorsionBySet {R : Type u} [Ring R] (s : Set R)
+    (J : Type*) [Category* J] :
+    ObjectProperty.IsClosedUnderLimitsOfShape
+      (fun M : ModuleCat.{v} R ↦ Module.IsTorsionBySet R M s) J where
+  limitsOfShape_le := by
+    rintro M ⟨h⟩ y r
+    simpa only [zero_smul] using TauCeti.ModuleCat.smul_eq_smul_of_isLimit h.isLimit
+      (a := (r : R)) (b := 0) (fun j x ↦ by
+        simpa only [zero_smul] using h.prop_diag_obj j (x := x) (a := r)) y
+
+/-- A colimit of modules annihilated by a set of scalars is annihilated by that set. -/
+theorem isClosedUnderColimitsOfShape_isTorsionBySet {R : Type u} [Ring R] (s : Set R)
+    (J : Type*) [Category* J] :
+    ObjectProperty.IsClosedUnderColimitsOfShape
+      (fun M : ModuleCat.{v} R ↦ Module.IsTorsionBySet R M s) J where
+  colimitsOfShape_le := by
+    rintro M ⟨h⟩ y r
+    simpa only [zero_smul] using TauCeti.ModuleCat.smul_eq_smul_of_isColimit h.isColimit
+      (a := (r : R)) (b := 0) (fun j x ↦ by
+        simpa only [zero_smul] using h.prop_diag_obj j (x := x) (a := r)) y
+
+end Set
 
 namespace Ideal
 
