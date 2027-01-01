@@ -265,6 +265,45 @@ theorem heights_compress [AddCommMonoid Γ] (d : FiniteSlopeData Γ) :
 
 end FiniteSlopeData
 
+section Translate
+
+variable {Γ : Type*}
+
+namespace FiniteCompressedSlopeData
+
+variable (d : FiniteCompressedSlopeData Γ) (k : ℕ)
+
+/-- Move the anchor without changing the length at any slope. -/
+def translate : FiniteCompressedSlopeData Γ := { d with start := d.start + k }
+
+@[simp] theorem translate_start : (d.translate k).start = d.start + k := (rfl)
+
+@[simp] theorem translate_initialHeight :
+    (d.translate k).initialHeight = d.initialHeight := (rfl)
+
+@[simp] theorem translate_lengths : (d.translate k).lengths = d.lengths := (rfl)
+
+variable [LinearOrder Γ]
+
+/-- Expanding a translated polygon gives the translated unit-slope presentation. -/
+@[simp] theorem expand_translate : (d.translate k).expand = d.expand.translate k := by
+  apply FiniteSlopeData.eq_of_slopeMultiset_eq <;> simp
+
+/-- Translation shifts the compressed polygon with infinite padding on the left. -/
+@[simp] theorem heights_translate [AddCommMonoid Γ] (n : ℕ) :
+    (d.translate k).heights n = if k ≤ n then d.heights (n - k) else ⊤ := by
+  rw [heights_def, expand_translate, FiniteSlopeData.heights_translate, heights_def]
+
+end FiniteCompressedSlopeData
+
+/-- Compression preserves the horizontal shift of the anchor. -/
+@[simp] theorem FiniteSlopeData.compress_translate [Preorder Γ] [DecidableEq Γ]
+    (d : FiniteSlopeData Γ) (k : ℕ) :
+    (d.translate k).compress = d.compress.translate k := by
+  apply FiniteCompressedSlopeData.ext <;> simp [FiniteSlopeData.compress_lengths_eq_toFinsupp]
+
+end Translate
+
 section Map
 
 variable {Γ Γ' Γ'' : Type*}

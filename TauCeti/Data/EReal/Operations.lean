@@ -41,8 +41,11 @@ from `x ≤ y + δ` for every positive real `δ`.
 * `EReal.sub_sub_coe_eq_add_coe_sub` and `EReal.sub_coe_add_eq_add_sub` — a real subtrahend
   moves freely through sums and differences, as in `sub_sub_eq_add_sub` and `sub_add_eq_add_sub`
   for groups;
-* `EReal.sub_coe_eq_sub_coe_add` and `EReal.coe_ennreal_add_ofReal_sub_add` — changing a real
-  subtrahend or summand from `a` to `b` adds `b - a`;
+* `EReal.sub_coe_eq_sub_coe_add` — changing a real subtrahend from `b` to `a` adds `b - a`:
+  `x - a = (x - b) + (b - a)`;
+* `EReal.coe_ennreal_add_ofReal_sub_add` — changing a real summand from `a` to `b`, where `a ≤ b`,
+  amounts to adding `ENNReal.ofReal (b - a)` to the other summand `L : ℝ≥0∞`:
+  `(L + ofReal (b - a)) + a = L + b`;
 * `EReal.sub_le_self` — subtracting a nonnegative extended real does not increase an extended
   real;
 * `EReal.sub_coe_eq_iff_eq_add_coe` — a real subtrahend can be moved across an equation, as in
@@ -55,6 +58,8 @@ from `x ≤ y + δ` for every positive real `δ`.
   finite extended nonnegative real is the corresponding inequality between reals;
 * `EReal.coe_add_coe_ennreal_le_coe_add_coe_ennreal_iff` — likewise for an inequality
   `x + I ≤ y + J` with `I`, `J` finite extended nonnegative reals;
+* `EReal.coe_ennreal_sub_le_coe_ennreal_sub_iff` — an inequality `p - q ≤ r - s` between
+  differences of extended nonnegative reals, with `s` or `r` finite, is `p + s ≤ r + q`;
 * `EReal.coe_add_le_coe_add_add_coe_of_toReal` — a bound `a + b ≤ a' + b' + c` with `a`, `a'`,
   `c` real follows from the bound on real parts when `b ≠ ⊤` and `b' ≠ ⊥`;
 * `EReal.toENNReal_le_iff` and `EReal.gc_toENNReal_coe` — an extended real is at most
@@ -64,8 +69,8 @@ from `x ≤ y + δ` for every positive real `δ`.
   its positive excess `(e - c).toENNReal`;
 * `EReal.toENNReal_sub_coe_lt_top`, `EReal.coe_add_le_of_le_toENNReal_sub` and
   `EReal.toReal_eq_add_toReal_toENNReal_sub` — the excess `(e - c).toENNReal` of `e ≠ ⊤` over a
-  real level `c` is finite, `c + g ≤ e` when `g` is at most that excess, and for `c ≤ e ≠ ⊤` the
-  real part of `e` is `c` plus the real part of the excess;
+  real level `c` is finite, `c + g ≤ e` when `c ≤ e` and the finite `g : ℝ≥0` is at most the excess
+  of `e`, and for `c ≤ e ≠ ⊤` the real part of `e` is `c` plus the real part of the excess;
 * `EReal.coe_ennreal_iInf` — the coercion from `ℝ≥0∞` to `EReal` commutes with infima;
 * `TauCeti.EReal.neg_coe_ennreal_biInf_le_iff` — a bound `-(⨅ x ∈ s, f x) ≤ b` holds exactly
   when `-(f x) ≤ b` for every `x ∈ s`, the form of a large deviation lower bound over an open set;
@@ -106,6 +111,7 @@ from `x ≤ y + δ` for every positive real `δ`.
   `A` and `B` may be infinite;
 * `EReal.coe_mul_le_coe_mul_iff` — multiplication by a positive real preserves and reflects `≤`;
 * `EReal.coe_inv_mul_cancel_left` — a nonzero real factor cancels against its inverse;
+* `EReal.coe_mul_eq_coe_mul_iff` — multiplication by a nonzero real is injective;
 * `EReal.coe_mul_le_iff_le_coe_inv_mul` and `EReal.le_coe_mul_iff_coe_inv_mul_le` — a positive
   real factor moves across `≤` as its inverse, from either side;
 * `EReal.add_le_iff_le_ite` — `a + b ≤ c` is equivalent to `b ≤ c - a` with no finiteness
@@ -301,6 +307,17 @@ theorem coe_add_coe_ennreal_le_coe_add_coe_ennreal_iff {x y : ℝ} {I J : ℝ≥
   rw [← coe_ennreal_toReal hI, ← coe_ennreal_toReal hJ, ← coe_add,
     ← coe_add, EReal.coe_le_coe_iff]
 
+/-- For `s` or `r` finite, the inequality `p - q ≤ r - s` between differences of extended
+nonnegative reals, computed in `EReal`, is the inequality `p + s ≤ r + q` in `ℝ≥0∞`. For
+`r = s = ∞` the right side is true, and the left side is false unless `q = ∞`. -/
+theorem coe_ennreal_sub_le_coe_ennreal_sub_iff {p q r s : ℝ≥0∞} (h : s ≠ ∞ ∨ r ≠ ∞) :
+    (p : EReal) - q ≤ (r : EReal) - s ↔ p + s ≤ r + q := by
+  have h' : (s : EReal) ≠ ⊤ ∨ (r : EReal) ≠ ⊤ := by simpa
+  rw [le_sub_iff_add_le (.inl (coe_ennreal_ne_bot _)) h', sub_eq_add_neg,
+    add_right_comm, ← sub_eq_add_neg,
+    sub_le_iff_le_add (.inl (coe_ennreal_ne_bot _)) (.inr (coe_ennreal_ne_bot _))]
+  norm_cast
+
 /-- A bound on real parts lifts to sums of a real and an extended real: if `b ≠ ⊤`, `b' ≠ ⊥` and
 `a + b.toReal - (a' + b'.toReal) ≤ c` whenever `b' ≠ ⊤`, then `a + b ≤ a' + b' + c` in `EReal`.
 When `b' = ⊤` the right side is `⊤`, and when `b = ⊥` the left side is `⊥`. -/
@@ -490,6 +507,12 @@ theorem coe_mul_le_coe_mul_iff {c : ℝ} (hc : 0 < c) (a b : EReal) :
 theorem coe_inv_mul_cancel_left {c : ℝ} (hc : c ≠ 0) (a : EReal) :
     ((c⁻¹ : ℝ) : EReal) * ((c : EReal) * a) = a := by
   rw [← mul_assoc, ← coe_mul, inv_mul_cancel₀ hc, coe_one, one_mul]
+
+/-- Multiplication by a nonzero real number cancels from the left in `EReal`. -/
+@[simp]
+theorem coe_mul_eq_coe_mul_iff {c : ℝ} (hc : c ≠ 0) {a b : EReal} :
+    (c : EReal) * a = (c : EReal) * b ↔ a = b :=
+  ⟨fun h ↦ by rw [← coe_inv_mul_cancel_left hc a, h, coe_inv_mul_cancel_left hc b], congrArg _⟩
 
 /-- A positive real factor `c` moves across `≤` as its inverse: `c * a ≤ b ↔ a ≤ c⁻¹ * b`. -/
 theorem coe_mul_le_iff_le_coe_inv_mul {c : ℝ} (hc : 0 < c) {a b : EReal} :

@@ -87,9 +87,6 @@ theorem exists_contMDiff_norm_sub_le_norm_mvfderiv_le_of_local {f : M → F} {C 
     ∃ g : M → F, ContMDiff I 𝓘(ℝ, F) ∞ g ∧ (∀ x, ‖g x - f x‖ ≤ η x) ∧
       ∀ x, ‖mvfderiv I g x‖ ≤ C x + ε x := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  -- The Riemannian metric of the model space `ℝ` is smooth, hence continuous.
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := 𝓘(ℝ)) (n := ω) (F := ℝ) (V := fun x : ℝ ↦ TangentSpace 𝓘(ℝ) x)
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
   choose U hU hloc using h
   choose L hL hLU hLc using fun x ↦ local_compact_nhds (hU x)

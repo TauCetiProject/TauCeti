@@ -68,16 +68,26 @@ theorem iterate_eq_zpow_smul (h : IsDecentPoint σ π b r l) {n : ℤ} {x : L �
     Comodule.endOfPoint_eq_zpow_smul_of_mem_cocharacterWeightSpace h.twistedNorm_eq hx,
     Units.val_zpow_eq_zpow_val]
 
+/-- For a decent point `b` of period `r` with cocharacter `l`, the weight components for `l` of a
+vector `1 ⊗ x` are fixed by `σ ^ r`, because `σ ^ r` fixes `l`. -/
+theorem pow_smul_cocharacterWeightProj_one_tmul (h : IsDecentPoint σ π b r l) (n : ℤ) (x : V) :
+    letI := Comodule.baseChange (R := E) (H := H) (M := V) L
+    (σ ^ r) • l.cocharacterWeightProj (L ⊗[E] V) n ((1 : L) ⊗ₜ[E] x) =
+      l.cocharacterWeightProj (L ⊗[E] V) n ((1 : L) ⊗ₜ[E] x) := by
+  rw [BialgHom.smul_cocharacterWeightProj, h.scalarConjCocharacter_pow_eq, ScalarAut.smul_tmul,
+    map_one]
+
 /-- **A decent basis.** Let `b` be a decent point of period `r` with cocharacter `l`, and let `V` be
 a representation with a basis of `L ⊗ V` indexed by `ι`. Then `L ⊗ V` has a basis indexed by `ι`
-that consists of vectors of some weights `a i` for `l` and on which `(b σ) ^ r` is diagonal with
-entries `π ^ a i`. -/
+that consists of vectors of some weights `a i` for `l`, fixed by `σ ^ r`, on which `(b σ) ^ r` is
+diagonal with entries `π ^ a i`. -/
 theorem exists_basis_iterate_eq {ι : Type*} (e : Module.Basis ι L (L ⊗[E] V))
     (h : IsDecentPoint σ π b r l) :
     letI := Comodule.baseChange (R := E) (H := H) (M := V) L
     ∃ (f : Module.Basis ι L (L ⊗[E] V)) (a : ι → ℤ), ∀ i,
       f i ∈ l.cocharacterWeightSpace (L ⊗[E] V) (a i) ∧
-      (fun y ↦ Comodule.endOfPoint V b.ofConv (σ • y))^[r] (f i) = ((π : L) ^ a i) • f i := by
+      (fun y ↦ Comodule.endOfPoint V b.ofConv (σ • y))^[r] (f i) = ((π : L) ^ a i) • f i ∧
+      (σ ^ r) • f i = f i := by
   let _ := Comodule.baseChange (R := E) (H := H) (M := V) L
   let S : Set (L ⊗[E] V) := {x | ∃ n : ℤ, x ∈ l.cocharacterWeightSpace (L ⊗[E] V) n ∧
     (σ ^ r) • x = x}
@@ -88,13 +98,11 @@ theorem exists_basis_iterate_eq {ι : Type*} (e : Module.Basis ι L (L ⊗[E] V)
     | tmul s v =>
       obtain ⟨t, ht⟩ := (l.eventually_sum_cocharacterWeightProj ((1 : L) ⊗ₜ[E] v)).exists
       rw [TensorProduct.tmul_eq_smul_one_tmul, ← ht]
-      refine Submodule.smul_mem _ _ (sum_mem fun n _ ↦ Submodule.subset_span
-        ⟨n, l.cocharacterWeightProj_mem n _, ?_⟩)
-      rw [BialgHom.smul_cocharacterWeightProj, h.scalarConjCocharacter_pow_eq,
-        ScalarAut.smul_tmul, map_one]
+      exact Submodule.smul_mem _ _ (sum_mem fun n _ ↦ Submodule.subset_span
+        ⟨n, l.cocharacterWeightProj_mem n _, h.pow_smul_cocharacterWeightProj_one_tmul n v⟩)
   obtain ⟨f, hf⟩ := e.exists_forall_mem_of_span_eq_top hS
   choose a ha using hf
-  exact ⟨f, a, fun i ↦ ⟨(ha i).1, h.iterate_eq_zpow_smul (ha i).1 (ha i).2⟩⟩
+  exact ⟨f, a, fun i ↦ ⟨(ha i).1, h.iterate_eq_zpow_smul (ha i).1 (ha i).2, (ha i).2⟩⟩
 
 /-- **Newton slopes of a decent point.** For a decent point `b` of period `r` with cocharacter `l`,
 the weights of `l` on a basis of weight vectors of `L ⊗ V`, divided by `r`, form a tuple of Newton
@@ -112,7 +120,7 @@ theorem exists_hasNewtonSlopes {ι : Type*} (e : Module.Basis ι L (L ⊗[E] V))
   refine ⟨f, a, fun i ↦ (hf i).1, LinearMap.hasNewtonSlopes_iff.2 ⟨f, r, a, h.pos, fun i ↦ ?_,
     fun i ↦ ?_⟩⟩
   · rw [mul_div_cancel₀ _ (Nat.cast_ne_zero.2 h.pos.ne')]
-  · rw [← (hf i).2]
+  · rw [← (hf i).2.1]
     refine congrFun (congrArg (fun F ↦ F^[r]) (funext fun y ↦ ?_)) (f i)
     rw [LinearMap.comp_apply, ScalarAut.semilinearMap_apply]
 

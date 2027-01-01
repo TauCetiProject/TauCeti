@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
+import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Birationality
 import TauCeti.AlgebraicGeometry.ResidueDegree
 
 /-!
@@ -28,6 +29,9 @@ a rational function `r` along a dominant composite `Z ⟶ Y ⟶ S`, it is the pu
   of the restriction to `Z` of a function on `Y`;
 * `AlgebraicGeometry.Scheme.Hom.functionFieldMap_imageι_comp_toImage`: the pullback to `X` of a
   rational function pulled back to `Z`.
+* `AlgebraicGeometry.Scheme.Hom.finrank_fieldRange_functionFieldMap_toImage`: a morphism from an
+  integral scheme whose map of local rings at the generic point is surjective has degree one over
+  its scheme-theoretic image.
 -/
 
 public section
@@ -76,5 +80,17 @@ lemma functionFieldMap_imageι_comp_toImage [IrreducibleSpace S] (p : Y ⟶ S) {
     (f.imageι ≫ p).functionFieldMap ≫ f.toImage.functionFieldMap = q.functionFieldMap := by
   obtain rfl : f.toImage ≫ f.imageι ≫ p = q := by rw [f.toImage_imageι_assoc, hq]
   exact (functionFieldMap_comp _ _).symm
+
+/-- Let `f : X ⟶ Y` be a morphism from an integral scheme whose map of local rings at the generic
+point of `X` is surjective. Then `f` has degree one over its scheme-theoretic image: the function
+field of `X` has degree one over the function field of the image. -/
+@[simp]
+theorem finrank_fieldRange_functionFieldMap_toImage {X Y : Scheme.{u}} [IsIntegral X]
+    (f : X ⟶ Y) (hf : Function.Surjective (f.stalkMap (genericPoint X))) :
+    Module.finrank f.toImage.functionFieldMap.hom.fieldRange X.functionField = 1 := by
+  have := f.isIso_stalkMap_toImage_of_surjective hf
+  rw [← Hom.topologicalDegree_toRationalMap, RationalMap.topologicalDegree_eq_one_iff_isIso,
+    Hom.functionFieldMap_toRationalMap]
+  infer_instance
 
 end AlgebraicGeometry.Scheme.Hom

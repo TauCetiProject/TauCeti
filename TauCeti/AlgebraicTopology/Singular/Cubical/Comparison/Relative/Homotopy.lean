@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Basic
+import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.HomotopyInvariance
 
 /-!

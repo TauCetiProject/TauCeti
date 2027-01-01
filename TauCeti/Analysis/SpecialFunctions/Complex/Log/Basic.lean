@@ -56,6 +56,8 @@ carries horizontal strips to sectors as `Re ζ → +∞`, so a limit in `z` pull
 * `Complex.tendsto_log_nhdsWithin_inter_compl`: continuity within a set gives convergence of
   `log` from punctured neighbourhoods to punctured neighbourhoods.
 * `Complex.tendsto_log_cobounded`: `Re (log z) → +∞` as `z → ∞`.
+* `Complex.tendsto_log_cobounded_strip`: as `z → ∞`, `log z` also stays in every strip
+  `|Im ζ| ≤ β` with `π ≤ β`.
 * `Real.tendsto_ofReal_add_ofReal_mul_log_cobounded_sector`: for `r > 0`, as `z → ∞` in the
   sector `|r arg z + θ| ≤ β`, `c + r log z` stays in the strip `|Im ζ + θ| ≤ β` and its real part
   tends to `+∞`.
@@ -71,6 +73,31 @@ open Bornology Filter Topology
 open scoped Real
 
 namespace Complex
+
+/-- The principal logarithm of `iz` is `log z + πi/2` for `z ≠ 0` with `arg z ≤ π/2`. -/
+theorem log_I_mul {z : ℂ} (hz : z ≠ 0) (harg : arg z ≤ π / 2) :
+    log (I * z) = log z + π / 2 * I := by
+  rw [log_mul I_ne_zero hz ⟨by rw [arg_I]; linarith [neg_pi_lt_arg z], by rw [arg_I]; linarith⟩,
+    log_I, add_comm]
+
+/-- The principal logarithm of `−iz` is `log z − πi/2` for `z ≠ 0` with `−π/2 < arg z`. -/
+theorem log_neg_I_mul {z : ℂ} (hz : z ≠ 0) (harg : -(π / 2) < arg z) :
+    log (-I * z) = log z - π / 2 * I := by
+  rw [log_mul (neg_ne_zero.2 I_ne_zero) hz
+    ⟨by rw [arg_neg_I]; linarith, by rw [arg_neg_I]; linarith [arg_le_pi z, Real.pi_pos]⟩,
+    log_neg_I]
+  ring
+
+/-- `e^{log z + πi/2} = iz` for `z ≠ 0`. -/
+theorem exp_log_add_pi_div_two_mul_I {z : ℂ} (hz : z ≠ 0) :
+    exp (log z + π / 2 * I) = I * z := by
+  rw [exp_add, exp_log hz, exp_pi_div_two_mul_I, mul_comm]
+
+/-- `e^{log z − πi/2} = −iz` for `z ≠ 0`. -/
+theorem exp_log_sub_pi_div_two_mul_I {z : ℂ} (hz : z ≠ 0) :
+    exp (log z - π / 2 * I) = -I * z := by
+  rw [exp_sub, exp_log hz, exp_pi_div_two_mul_I, div_I]
+  ring
 
 /-- The principal logarithm is continuous exactly off the nonpositive real axis. -/
 theorem continuousAt_log_iff {z : ℂ} : ContinuousAt log z ↔ z ∈ slitPlane := by
@@ -217,6 +244,14 @@ theorem tendsto_log_nhdsWithin_inter_compl {z₀ : ℂ} {S : Set ℂ}
 theorem tendsto_log_cobounded : Tendsto log (cobounded ℂ) (comap re atTop) := by
   rw [← comap_exp_cobounded, tendsto_comap_iff]
   exact tendsto_id.congr' ((eventually_ne_cobounded 0).mono fun z hz => (exp_log hz).symm)
+
+/-- As `z → ∞` without restriction, `log z` tends to `∞` in every strip `|Im ζ| ≤ β` with
+`π ≤ β`. -/
+theorem tendsto_log_cobounded_strip {β : ℝ} (hβ : π ≤ β) :
+    Tendsto log (cobounded ℂ) (comap re atTop ⊓ 𝓟 {ζ | |ζ.im| ≤ β}) :=
+  tendsto_inf.2 ⟨tendsto_log_cobounded, tendsto_principal.2 <| .of_forall fun z => by
+    rw [Set.mem_ofPred_eq, log_im]
+    exact (abs_arg_le_pi z).trans hβ⟩
 
 /-- For real `c` and `r > 0`, the map `z ↦ c + r log z`, a logarithm of `e^c z^r`, carries the
 sector `|r arg z + θ| ≤ β` at infinity to the strip `|Im ζ + θ| ≤ β` as `Re ζ → ∞`. -/

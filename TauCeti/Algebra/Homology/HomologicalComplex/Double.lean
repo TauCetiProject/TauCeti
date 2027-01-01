@@ -58,6 +58,8 @@ isomorphism, need a preadditive category with a zero object.
   (`HomologicalComplex.doubleHomotopyToZero_hom_eq_zero`).
 * `HomologicalComplex.double_zero_d`: the two-term complex of the zero morphism has zero
   differential.
+* `HomologicalComplex.double_d_eq_zero_iff`: the differential of the two-term complex of `g`
+  between the degrees `i₀ ≠ i₁` vanishes exactly when `g` does.
 * `HomologicalComplex.double_smul_d`: in a linear category, the differential of `X₀ --f • g--> X₁`
   is `f` times that of `X₀ --g--> X₁`, the two complexes having the same terms.
 -/
@@ -131,6 +133,16 @@ theorem double_zero_d (i j : ι) : (double (0 : X₀ ⟶ X₁) hi₀₁).d i j =
     simp [double_d _ hi₀₁ h]
   · -- The differential of `double` vanishes by definition outside this case.
     exact dite_eq_right h
+
+include h in
+/-- The differential of the two-term complex of `g` between the degrees `i₀ ≠ i₁` vanishes exactly
+when `g` does. -/
+@[simp]
+theorem double_d_eq_zero_iff : (double g hi₀₁).d i₀ i₁ = 0 ↔ g = 0 := by
+  rw [double_d _ hi₀₁ h]
+  refine ⟨fun hg ↦ ?_, fun hg ↦ by rw [hg, zero_comp, comp_zero]⟩
+  rwa [← cancel_epi (doubleXIso₀ g hi₀₁).hom, ← cancel_mono (doubleXIso₁ g hi₀₁ h).inv,
+    Category.assoc, comp_zero, zero_comp]
 
 variable (g) [DecidableEq ι]
 

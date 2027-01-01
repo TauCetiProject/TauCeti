@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Principal
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
+import TauCeti.Analysis.Fourier.Pontryagin.Torus
 
 /-!
 # The lines of the characters of a torus on its finite models
@@ -63,6 +64,8 @@ model is the pullback of the class on the next one
 
 ## Main results
 
+* `TauCeti.ComplexProjectiveSpace.exists_eq_prod_torusCoordinate_zpow`: every continuous character
+  of the torus is a product of integer powers of the coordinate characters.
 * `TauCeti.ComplexProjectiveSpace.characterFirstChernClass_torusModel_torusCoordinate`: the line of
   `χᵢ` on `ETₙ` has class `pᵢ^* c`.
 * `TauCeti.ComplexProjectiveSpace.characterFirstChernClass_torusModel_inv_torusCoordinate`: the
@@ -100,6 +103,19 @@ def torusCoordinate (i : ι) : (ι → sphere (0 : ℂ) 1) →ₜ* Circle where
 @[simp]
 theorem torusCoordinate_apply (i : ι) (t : ι → sphere (0 : ℂ) 1) : torusCoordinate i t = t i :=
   (rfl)
+
+/-- Every continuous character of the torus is `t ↦ ∏ᵢ tᵢ ^ aᵢ` for some integers `aᵢ`. -/
+theorem exists_eq_prod_torusCoordinate_zpow [Fintype ι]
+    (χ : (ι → sphere (0 : ℂ) 1) →ₜ* Circle) :
+    ∃ a : ι → ℤ, χ = ∏ i, torusCoordinate i ^ a i := by
+  -- Characters of `(S¹)^ι` are read as characters of `ι → Circle` through the definitional equality
+  -- of `Circle` with `sphere (0 : ℂ) 1`.
+  obtain ⟨a, ha⟩ := circleProductCharacter_surjective χ
+  refine ⟨a, ContinuousMonoidHom.ext fun t ↦ ?_⟩
+  have h : (∏ i, torusCoordinate i ^ a i : (ι → sphere (0 : ℂ) 1) →ₜ* Circle) t =
+      ∏ i, torusCoordinate i t ^ a i := by simp
+  simp only [h, torusCoordinate_apply]
+  exact (DFunLike.congr_fun ha t).symm.trans (circleProductCharacter_apply a t)
 
 variable (n) in
 /-- The **first Chern class of the Hopf line**: the class `c₁(S²ⁿ⁺¹ ×_{U(1)} ℂ) ∈ H²(CPⁿ; ℤ)` of

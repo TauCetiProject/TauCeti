@@ -215,7 +215,8 @@ theorem prod_cutSeq_insert_of_forall_lt {M : Type*} [CommMonoid M] {m : ℕ} (hm
     (Icc 1 k).cutSeq (k + 1) i = i := by
   have hc : #(Icc 1 k) = k := by simp
   have he : (fun i : Fin k ↦ (i : ℕ) + 1) = (Icc 1 k).orderEmbOfFin hc :=
-    orderEmbOfFin_unique hc (by simp [Nat.succ_le_iff]) fun i j hij ↦ by simpa using hij
+    orderEmbOfFin_unique hc (fun i ↦ mem_Icc.2 ⟨Nat.succ_pos i, i.isLt⟩) fun i j hij ↦ by
+      simpa using hij
   rw [cutSeq_apply_of_card_eq hc, ← he, ← Fin.val_cast (by rw [hc]) i]
   cases i.cast (by rw [hc]) using Fin.cases with
   | zero => simp

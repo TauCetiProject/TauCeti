@@ -60,6 +60,10 @@ with discrete stabilizer, at which the form is nondegenerate, a regular point of
   when the closed one-parameter subgroup `T_ξ`, the closure of `{exp (t ξ) | t ∈ ℝ}`, fixes `x`.
 * `TauCeti.Lie.isEmbeddedLieSubgroup_stabilizer`: the stabilizer of a point of a `T₁` space under a
   continuous action of a finite-dimensional real Lie group is an embedded Lie subgroup.
+* `ModelWithCorners.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot`: for a continuous
+  action of a compact Lie group on a `T₁` space, each point with nontrivial stabilizer is fixed by
+  a nonidentity element of finite order. The additive version is
+  `ModelWithCorners.exists_isOfFinAddOrder_ne_zero_vadd_eq_of_stabilizer_ne_bot`.
 * `TauCeti.Lie.isotropy_fundamental_eq_of_stabilizer_eq`: the isotropy algebra depends only on the
   stabilizer.
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_stabilizer`: **the Lie algebra of `G_x` is the isotropy
@@ -72,6 +76,9 @@ with discrete stabilizer, at which the form is nondegenerate, a regular point of
   inclusion `G_x → G` maps the Lie algebra of `G_x` onto `𝔤_x`.
 * `TauCeti.Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot`: the stabilizer is discrete
   exactly when the isotropy algebra is trivial.
+* `TauCeti.Lie.exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot`: for a smooth action of a
+  compact Lie group, a point with nontrivial isotropy algebra is fixed by an element `g ≠ 1` with
+  `g ^ 2 = 1`.
 * `ProperSMul.finite_stabilizer_of_isotropy_eq_bot`: at a locally free point of a proper action,
   the stabilizer is finite.
 * `ProperSMul.finite_ker_of_isotropy_eq_bot`: a proper action through a homomorphism that is
@@ -190,12 +197,15 @@ theorem mem_isotropy_fundamental_iff [T2Space G] {ξ : GroupLieAlgebra I G} {x :
     MulAction.mem_stabilizer_iff]
   exact mulInvariantExp_smul_smul_eq_iff.symm
 
-/-- **The isotropy algebra depends only on the stabilizer.** Two points with the same stabilizer
-have the same isotropy algebra. -/
-theorem isotropy_fundamental_eq_of_stabilizer_eq {x y : M}
+/-- **The isotropy algebra depends only on the stabilizer.** Two points, possibly of different
+manifolds, with the same stabilizer have the same isotropy algebra. -/
+theorem isotropy_fundamental_eq_of_stabilizer_eq {E₂ H₂ : Type*} [NormedAddCommGroup E₂]
+    [NormedSpace ℝ E₂] [CompleteSpace E₂] [TopologicalSpace H₂] {I₂ : ModelWithCorners ℝ E₂ H₂}
+    {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂] [MulAction G M₂]
+    [ContMDiffSMul I I₂ ∞ G M₂] {x : M} {y : M₂}
     (hxy : MulAction.stabilizer G x = MulAction.stabilizer G y) :
     (InfinitesimalAction.fundamental I G I' M).isotropy x =
-      (InfinitesimalAction.fundamental I G I' M).isotropy y := by
+      (InfinitesimalAction.fundamental I G I₂ M₂).isotropy y := by
   have : T2Space G := I.t2Space_of_lieGroup (minSmoothness ℝ 3)
   ext ξ
   rw [mem_isotropy_fundamental_iff, mem_isotropy_fundamental_iff, hxy]
@@ -241,6 +251,23 @@ theorem discreteTopology_stabilizer_iff_isotropy_eq_bot {x : M} :
     nhds_ne_subtype_eq_bot_iff, Filter.inf_principal_eq_bot]
   have h := eventually_ne_of_mfderiv_injective ((injective_mfderiv_smul_const_iff x 1).2 hx)
   exact h.mono fun g hg hmem ↦ hg ((MulAction.mem_stabilizer_iff.1 hmem).trans (one_smul G x).symm)
+
+variable [LieGroup I ∞ G] [CompleteSpace E] [CompleteSpace E'] in
+/-- **A point with nontrivial isotropy is fixed by an involution.** For a smooth action of a
+compact Lie group, a point with nonzero isotropy algebra has a nondiscrete compact stabilizer.
+Such a subgroup contains an element `g ≠ 1` with `g ^ 2 = 1`. -/
+theorem exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot [CompactSpace G] {x : M}
+    (hx : (InfinitesimalAction.fundamental I G I' M).isotropy x ≠ ⊥) :
+    ∃ g : G, g ^ 2 = 1 ∧ g ≠ 1 ∧ g • x = x := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have := FiniteDimensional.of_locallyCompact_manifold G I
+  have : T1Space M := I'.t1Space M
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
+  obtain ⟨g, hg, hg2, hg1⟩ :=
+    (MulAction.stabilizer G x).exists_mem_sq_eq_one_ne_one_of_not_discreteTopology I
+      (isClosed_stabilizer (continuous_id.smul continuous_const)).isCompact
+      (mt discreteTopology_stabilizer_iff_isotropy_eq_bot.1 hx)
+  exact ⟨g, hg2, hg1, MulAction.mem_stabilizer_iff.1 hg⟩
 
 section Proper
 
@@ -348,6 +375,49 @@ end TauCeti.Lie
 namespace ModelWithCorners
 
 open TauCeti TauCeti.Lie
+
+section Continuous
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+  {M : Type*} [TopologicalSpace M] [T1Space M]
+
+include I
+
+variable {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  [MulAction G M] [ContinuousSMul G M]
+
+/-- For a continuous action of a compact Lie group on a `T₁` space, any point with nontrivial
+stabilizer is fixed by a nonidentity element of finite order. -/
+theorem exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot [CompactSpace G]
+    {x : M} (hx : MulAction.stabilizer G x ≠ ⊥) :
+    ∃ g : G, IsOfFinOrder g ∧ g ≠ 1 ∧ g • x = x := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have := FiniteDimensional.of_locallyCompact_manifold G I
+  obtain ⟨g, hg, hfin, hne⟩ :=
+    (MulAction.stabilizer G x).exists_mem_isOfFinOrder_ne_one_of_isCompact I
+      (isClosed_stabilizer (continuous_id.smul continuous_const)).isCompact hx
+  exact ⟨g, hfin, hne, MulAction.mem_stabilizer_iff.1 hg⟩
+
+variable {A : Type*} [TopologicalSpace A] [ChartedSpace H A] [AddGroup A] [LieAddGroup I ∞ A]
+  [AddAction A M] [ContinuousVAdd A M]
+
+/-- For a continuous action of a compact additive Lie group on a `T₁` space, any point with
+nontrivial stabilizer is fixed by a nonzero element of finite additive order. -/
+theorem exists_isOfFinAddOrder_ne_zero_vadd_eq_of_stabilizer_ne_bot [CompactSpace A]
+    {x : M} (hx : AddAction.stabilizer A x ≠ ⊥) :
+    ∃ a : A, IsOfFinAddOrder a ∧ a ≠ 0 ∧ a +ᵥ x = x := by
+  have : ContinuousSMul (Multiplicative A) M := by
+    constructor
+    simp only [← toAdd_vadd]
+    exact (continuous_toAdd.comp continuous_fst).vadd continuous_snd
+  have h : MulAction.stabilizer (Multiplicative A) x ≠ ⊥ := by
+    rwa [Ne, stabilizer_multiplicative, map_eq_bot_iff AddSubgroup.toSubgroup]
+  obtain ⟨g, hg, hg1, hgx⟩ := I.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot h
+  refine ⟨g.toAdd, ?_, toAdd_eq_zero.not.2 hg1, (toAdd_vadd g x).trans hgx⟩
+  rwa [← isOfFinOrder_ofAdd_iff, ofAdd_toAdd]
+
+end Continuous
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}

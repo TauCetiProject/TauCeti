@@ -490,12 +490,8 @@ theorem Fan.isSubdivision_of_support_eq_of_ray_subset (hrank : Module.finrank �
     exact ⟨⊥, Ψ.bot_mem hτ, (PointedCone.finrank_span_coe_eq_zero_iff.1 h0).le⟩
   · let ρ : Φ.Ray := ⟨⟨σ, hσ⟩, h1⟩
     obtain ⟨τ, hτ, hpgτ⟩ := Ψ.mem_support.1 (hsupp ▸ Φ.subset_support hσ ρ.primitiveGenerator_mem)
-    refine ⟨τ, hτ, ?_⟩
     -- The ray was constructed from the cone σ.
-    have hρ : ρ.toCone.val = σ := rfl
-    rw [← hρ, ρ.toCone_eq_hull_primitiveGenerator,
-      Submodule.span_singleton_le_iff_mem]
-    exact hpgτ
+    exact ⟨τ, hτ, (ρ.primitiveGenerator_mem_iff τ).1 hpgτ⟩
   · obtain ⟨c, hσ_eq⟩ := (Fan.isRegular_iff.1 hΦ σ hσ).exists_basis_eq_hull_pair_of_finrank_eq_two
       Φ.lattice hrank h2
     obtain ⟨τ, hτ, b, hτ_eq, x, hxσ, hx0, hx1⟩ :=

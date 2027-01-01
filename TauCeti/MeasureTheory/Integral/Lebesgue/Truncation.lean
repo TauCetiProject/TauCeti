@@ -38,6 +38,9 @@ power of them integrable, so a bound on `∫⁻ φ ^ q` proved for all `φ ≤ G
 finite passes to `∫⁻ G ^ q`. This is the usual way to divide an inequality by a power of the
 quantity being estimated.
 
+An infinite integral is not lost by discarding a set of finite measure on which the function is
+bounded: the integral over the rest is still infinite.
+
 A bound on `∫⁻ V_n² u` for the bounded truncations `V_n = W / (1 + W / (n + 1))` of a real weight
 `W` passes to `W` itself by Fatou's lemma, since `V_n → W` pointwise.
 
@@ -46,6 +49,8 @@ A bound on `∫⁻ V_n² u` for the bounded truncations `V_n = W / (1 + W / (n +
 * `TauCeti.tendsto_lintegral_min_atTop`: `∫⁻ x, min (f x) M ∂μ → ∫⁻ x, f x ∂μ` as `M → ∞`.
 * `TauCeti.tendsto_lintegral_tsub_atTop`: the integral of the excess of `f` over the constant `M`
   tends to `0` as `M → ∞`.
+* `TauCeti.setLIntegral_eq_top_of_forall_notMem_le`: an infinite integral is infinite over every
+  set whose complement has finite measure and on whose complement the function is bounded.
 * `TauCeti.lintegral_enorm_rpow_eq_setLIntegral`: the `q`-th power integral of a truncation to a
   measurable set is the truncated integral.
 * `TauCeti.lintegral_rpow_le_of_forall_le`: a bound on `∫⁻ φ ^ q` for the measurable `φ ≤ G` with
@@ -103,6 +108,16 @@ theorem tendsto_lintegral_tsub_atTop {f : α → ℝ≥0∞} (hfi : ∫⁻ x, f 
     (tendsto_lintegral_min_atTop (f := f) (μ := μ)) (.inl hfi)
   rw [tsub_self] at h
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le) hle
+
+/-- **An infinite integral lives where the function is large.** If `∫⁻ x, f x ∂μ = ∞` and `f` is
+bounded outside a set `S` whose complement has finite measure, then the integral of `f` over `S` is
+infinite. Neither `f` nor `S` needs to be measurable. -/
+theorem setLIntegral_eq_top_of_forall_notMem_le {f : α → ℝ≥0∞} {S : Set α} {C : ℝ≥0}
+    (hS : μ Sᶜ ≠ ∞) (hfS : ∀ x ∉ S, f x ≤ C) (hf : ∫⁻ x, f x ∂μ = ∞) :
+    ∫⁻ x in S, f x ∂μ = ∞ := by
+  have h := lintegral_union_le (μ := μ) f S Sᶜ
+  rw [union_compl_self, setLIntegral_univ, hf, top_le_iff, ENNReal.add_eq_top] at h
+  exact h.resolve_right (setLIntegral_lt_top_of_le_nnreal hS ⟨C, hfS⟩).ne
 
 /-- The `q`-th power integral of a truncation of `f` is a truncated integral of `‖f‖ ^ q`. -/
 theorem lintegral_enorm_rpow_eq_setLIntegral {E : Type*} [TopologicalSpace E]

@@ -45,6 +45,11 @@ namespace TauCeti.CoronaAlgebra
 
 variable {B : Type*} [NonUnitalCStarAlgebra B]
 
+/-- `K₁(𝓜(ℂ, B) ⧸ B)` is commutative. This is the general instance for submonoids, stated here
+because instance search does not find it within the default limit for the corona algebra. -/
+instance : CommMonoid (UnitizationKOne ℂ (CoronaAlgebra B)) :=
+  SubmonoidClass.toCommMonoid _
+
 variable (B) in
 /-- The **index map of the corona extension** `0 → B → 𝓜(ℂ, B) → 𝓜(ℂ, B) ⧸ B → 0`, a homomorphism
 `K₁(𝓜(ℂ, B) ⧸ B) → K₀(B)`. -/

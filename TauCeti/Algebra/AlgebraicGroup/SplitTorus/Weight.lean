@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
+import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
@@ -44,6 +45,8 @@ faithful, so it is what turns a spanning set of weights into a closed immersion 
   algebra of the character lattice.
 * `TauCeti.SplitTorus.closure_range_weightCharacter_eq_top_iff`: weights generate the character
   group exactly when they span the lattice of exponent vectors.
+* `TauCeti.SplitTorus.finite_quotient_of_weightCharacter_mem`: a group of characters containing
+  linearly independent weights, as many as the rank of the torus, has finite index.
 
 ## References
 
@@ -178,6 +181,36 @@ theorem closure_range_weightCharacter_eq_top {η : Type*} (wt : η → σ → �
     (hwt : Submodule.span ℤ (Set.range wt) = ⊤) :
     Subgroup.closure (Set.range fun x => weightCharacter (wt x)) = ⊤ :=
   (closure_range_weightCharacter_eq_top_iff wt).2 hwt
+
+/-- A group of characters of the rank-`σ` split torus has finite index in the character group if it
+contains the characters of linearly independent weights `v i`, for `i` in `σ`. -/
+theorem finite_quotient_of_weightCharacter_mem {v : σ → σ → ℤ} (hv : LinearIndependent ℤ v)
+    {S : Subgroup (Multiplicative (σ →₀ ℤ))} (hS : ∀ i, weightCharacter (v i) ∈ S) :
+    Finite (Multiplicative (σ →₀ ℤ) ⧸ S) := by
+  let A : AddSubgroup (σ →₀ ℤ) := Subgroup.toAddSubgroup' S
+  let N : Submodule ℤ (σ →₀ ℤ) := A.toIntSubmodule
+  have hN {m : σ →₀ ℤ} : m ∈ N ↔ Multiplicative.ofAdd m ∈ S := by
+    rw [← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule, SetLike.mem_coe,
+      Subgroup.mem_toAddSubgroup']
+  let w (i : σ) : N := ⟨Finsupp.equivFunOnFinite.symm (v i), by
+    simpa [hN, weightCharacter_def] using hS i⟩
+  have hw : LinearIndependent ℤ w := by
+    refine LinearIndependent.of_comp
+      ((Finsupp.linearEquivFunOnFinite ℤ ℤ σ).toLinearMap ∘ₗ N.subtype) ?_
+    convert hv with i
+    ext j
+    simp [w]
+  have : Finite ((σ →₀ ℤ) ⧸ N) :=
+    Submodule.finiteQuotientOfFreeOfRankEq N <| le_antisymm N.finrank_le <| by
+      simpa using hw.fintype_card_le_finrank
+  have hA : A.FiniteIndex := by
+    -- The quotient by a submodule is defined as the quotient by its additive subgroup.
+    have : Finite ((σ →₀ ℤ) ⧸ N.toAddSubgroup) := ‹_›
+    rw [← AddSubgroup.toIntSubmodule_toAddSubgroup A]
+    exact AddSubgroup.finiteIndex_of_finite_quotient
+  have : S.FiniteIndex := by
+    rwa [← AddSubgroup.finiteIndex_toSubgroup_iff, AddSubgroup.toSubgroup.apply_symm_apply] at hA
+  infer_instance
 
 end SplitTorus
 

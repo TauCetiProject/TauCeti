@@ -16,7 +16,9 @@ the cast of `Finsupp.single a n b` is `Finsupp.single a (n : R) b` in any additi
 
 A finite sum `∑ i ∈ s, Finsupp.single (a i) (m i)` collects the coefficients `m i` of equal
 points `a i`. Its support lies in the image `s.image a`
-(`Finsupp.support_finsetSum_single_subset`); when `a` is injective on `s` its coefficient at
+(`Finsupp.support_finsetSum_single_subset`), and for coefficients in a canonically ordered monoid,
+such as `ℕ`, it consists of the `a i` with `0 < m i`
+(`Finsupp.mem_support_finsetSum_single_iff`); when `a` is injective on `s` its coefficient at
 `a i` is `m i` (`Finsupp.finsetSum_single_apply_of_injOn`), and its coefficient at a point which
 no `a i` hits is `0` (`Finsupp.finsetSum_single_apply_of_forall_ne`). Summing or multiplying an
 additive function of the coefficients over it is summing or multiplying over the family
@@ -31,6 +33,12 @@ subtracting `Finsupp.single i (e j)` on `{e | e j ≤ e i}` provides its inverse
 which the monomial chart substitution coefficient formula uses. Marking a positive coordinate
 and removing one copy of it gives the reindexing equivalence `Finsupp.sigmaSupportEquiv`
 used to sum recurrences on multi-indices.
+
+Adding a positive value at one coordinate makes a function strictly larger
+(`Finsupp.lt_add_single`), and removing one copy of a positive coordinate makes a multi-index
+strictly smaller (`Finsupp.sub_single_one_lt`). If `f + single i a = g + single j b` for two
+different indices `i` and `j`, then both sides are `h + single i a + single j b` for one function
+`h` (`Finsupp.exists_eq_add_single_of_add_single_eq`).
 -/
 
 public section
@@ -51,6 +59,14 @@ theorem support_finsetSum_single_subset {ι α M : Type*} [DecidableEq α] [AddC
     obtain ⟨i, hi, hr⟩ := Finset.mem_biUnion.mp hr
     rw [Finset.mem_singleton.mp (support_single_subset hr)]
     exact Finset.mem_image_of_mem a hi
+
+/-- For coefficients in a canonically ordered monoid, such as `ℕ`, the support of
+`∑ i ∈ s, Finsupp.single (a i) (m i)` consists of the points `a i` with `i ∈ s` and `0 < m i`. -/
+theorem mem_support_finsetSum_single_iff {ι α M : Type*} [AddCommMonoid M] [PartialOrder M]
+    [CanonicallyOrderedAdd M] {s : Finset ι} {a : ι → α} {m : ι → M} {b : α} :
+    b ∈ (∑ i ∈ s, single (a i) (m i)).support ↔ ∃ i ∈ s, 0 < m i ∧ a i = b := by
+  classical
+  simp [single_apply, pos_iff_ne_zero, and_comm, eq_comm (a := b)]
 
 /-- If `a` is injective on `s`, the coefficient of `∑ j ∈ s, Finsupp.single (a j) (m j)` at the
 point `a i` of an index `i ∈ s` is `m i`. -/
@@ -106,12 +122,40 @@ theorem eq_tsub_single_apply_add_single_apply {σ : Type*} {i j : σ} (hij : i �
   rw [tsub_apply, single_eq_of_ne hij.symm, tsub_zero,
     tsub_add_cancel_of_le (single_le_iff.mpr hji)]
 
+/-- Adding a positive value at one coordinate strictly increases a finitely supported function. -/
+theorem lt_add_single {ι M : Type*} [AddZeroClass M] [Preorder M] [AddLeftStrictMono M]
+    (f : ι →₀ M) (i : ι) {a : M} (ha : 0 < a) : f < f + single i a := by
+  have hi : f i < (f + single i a) i := by
+    rw [add_apply, single_eq_same]
+    exact lt_add_of_pos_right (f i) ha
+  refine Finsupp.lt_def.2 ⟨fun j => ?_, i, hi⟩
+  rcases eq_or_ne j i with rfl | hj
+  · exact hi.le
+  · rw [add_apply, single_eq_of_ne hj, add_zero]
+
 /-- Decreasing a positive exponent by one strictly decreases the multi-index. -/
 theorem sub_single_one_lt {ι : Type*} {ν : ι →₀ ℕ} {i : ι} (hi : i ∈ ν.support) :
     ν - single i 1 < ν := by
   calc
     _ < ν - single i 1 + single i 1 := lt_add_of_pos_right _ (pos_iff_ne_zero.mpr (by simp))
     _ = ν := sub_add_single_one_cancel (mem_support_iff.mp hi)
+
+/-- If `f + single i a = g + single j b` with `i ≠ j`, then `f` is `h + single j b` and `g` is
+`h + single i a` for one function `h`. -/
+theorem exists_eq_add_single_of_add_single_eq {ι M : Type*} [AddZeroClass M] {f g : ι →₀ M}
+    {i j : ι} {a b : M} (hij : i ≠ j) (h : f + single i a = g + single j b) :
+    ∃ k, f = k + single j b ∧ g = k + single i a := by
+  classical
+  have h' (l : ι) : f l + single i a l = g l + single j b l := by
+    rw [← add_apply, h, add_apply]
+  refine ⟨f.update j (g j), Finsupp.ext fun l => ?_, Finsupp.ext fun l => ?_⟩ <;>
+    rw [add_apply, update_apply] <;> have hl := h' l <;> split_ifs with hlj
+  · subst hlj
+    simpa [single_eq_of_ne hij.symm] using hl
+  · simp [single_eq_of_ne hlj]
+  · subst hlj
+    simp [single_eq_of_ne hij.symm]
+  · simpa [single_eq_of_ne hlj] using hl.symm
 
 /-- A multi-index with a marked positive coordinate corresponds to that coordinate and
 the predecessor obtained by lowering its exponent by one. -/
