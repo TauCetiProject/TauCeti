@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
-import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
+import Mathlib.NumberTheory.ModularForms.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Rotation
 import TauCeti.NumberTheory.ModularForms.Basic
 
@@ -39,6 +40,7 @@ there. The Hilbert modular analogue is `TauCeti.HilbertModularForm.unitarySlash`
 * `TauCeti.slash_eq_smul_unitarySlash`: the comparison with Mathlib's slash.
 * `TauCeti.unitarySlash_mapGL`: on matrices of determinant one the two slashes agree.
 * `TauCeti.unitarySlash_scalar`: positive real scalars act trivially.
+* `TauCeti.unitarySlash_upperRightHom`: the matrices `(1, t; 0, 1)` act by translation.
 * `TauCeti.unitarySlash_mul_rotation_apply_I`: right translation by the rotation of angle `θ`
   multiplies the value at `i` by `e^{ikθ}`.
 * `TauCeti.unitarySlash_toSL2R_apply_I`: the value at `i` of the slash by the standard section
@@ -46,13 +48,14 @@ there. The Hilbert modular analogue is `TauCeti.HilbertModularForm.unitarySlash`
 * `TauCeti.im_rpow_mul_norm_unitarySlash`: `y^{k/2} |f|` is equivariant under the unitary slash.
 * `TauCeti.norm_unitarySlash_apply_I`: the absolute value at `i` of the slash by `g` is
   `y^{k/2} |f(z)|`, for `z = g • i`.
-* `TauCeti.continuous_unitarySlash`: the unitary slash preserves continuity.
+* `TauCeti.continuous_unitarySlash`, `TauCeti.mdifferentiable_unitarySlash`: the unitary slash
+  preserves continuity and holomorphy.
 -/
 
 public noncomputable section
 
 open Matrix Matrix.SpecialLinearGroup UpperHalfPlane
-open scoped MatrixGroups ModularForm
+open scoped Manifold MatrixGroups ModularForm
 
 namespace TauCeti
 
@@ -152,6 +155,13 @@ theorem unitarySlash_scalar (k : ℤ) {t : ℝˣ} (ht : 0 < (t : ℝ)) (f : ℍ 
   rw [unitarySlash_def, ModularForm.slash_scalar, smul_smul, hdet]
   simp [hpow']
 
+/-- The unitary slash by `(1, t; 0, 1)` is translation by `t`. -/
+theorem unitarySlash_upperRightHom (k : ℤ) (t : ℝ) (f : ℍ → ℂ) :
+    unitarySlash k (GeneralLinearGroup.upperRightHom t) f = fun z ↦ f (t +ᵥ z) := by
+  funext z
+  rw [unitarySlash_apply_of_det_pos k (by simp), UpperHalfPlane.upperRightHom_smul]
+  simp [denom]
+
 /-- Right translation by the rotation `(cos θ, sin θ; -sin θ, cos θ)` multiplies the value at `i`
 of the unitary slash by `e^{ikθ}`. -/
 theorem unitarySlash_mul_rotation_apply_I (k : ℤ) (g : GL (Fin 2) ℝ) (θ : ℝ) (f : ℍ → ℂ) :
@@ -217,5 +227,11 @@ theorem continuous_unitarySlash (k : ℤ) (g : GL (Fin 2) ℝ) {f : ℍ → ℂ}
   rw [unitarySlash_def, h]
   exact ((((σ g).continuous.comp (hf.comp (continuous_const_smul g))).mul continuous_const).mul
     (mdifferentiable_denom_zpow g (-k)).continuous).const_smul _
+
+/-- The unitary slash of a holomorphic function is holomorphic. -/
+theorem mdifferentiable_unitarySlash (k : ℤ) (g : GL (Fin 2) ℝ) {f : ℍ → ℂ} (hf : MDiff f) :
+    MDiff (unitarySlash k g f) := by
+  rw [unitarySlash_def]
+  exact (hf.slash k g).const_smul _
 
 end TauCeti

@@ -40,6 +40,7 @@ of `g ↦ (f |ᵤ g)(i)` on `GL₂⁺(ℝ)`.
 
 * `TauCeti.AdelicGL2.IsAdelicLift.comp_glEquiv_symm_mem_smoothFunctions`: an adelic lift of a smooth
   function is smooth of finite level.
+* `TauCeti.AdelicGL2.IsAdelicLift.continuous`: an adelic lift of a smooth function is continuous.
 * `TauCeti.AdelicGL2.IsAdelicLift.isSmoothOnUpperHalfPlane`: conversely, a function with a smooth
   adelic lift is smooth.
 * `TauCeti.AdelicGL2.IsAdelicLift.mem_leftInvariant`: it is left `GL₂(ℚ)`-invariant.
@@ -140,6 +141,16 @@ theorem IsAdelicLift.comp_glEquiv_symm_mem_smoothFunctions (h : IsAdelicLift J �
     rw [MulEquiv.symm_apply_eq, map_mul, MulEquiv.apply_symm_apply, glEquiv_ofFinite,
       Prod.mk_mul_mk, mul_one, ← hv, Subgroup.subtype_apply]
   rw [hxu, h.mul_ofFinite, MonoidHom.mem_ker.mp hu, Units.val_one, one_mul]
+
+/-- An adelic lift of a smooth function is continuous on `GL₂(𝔸)`, if `J` is open, `det J` contains
+the everywhere-integral units and the kernel of `η` is open. -/
+theorem IsAdelicLift.continuous (h : IsAdelicLift J η k f φ)
+    (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
+    (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) (hη : IsOpen (η.ker : Set J))
+    (hf : IsSmoothOnUpperHalfPlane f) : Continuous φ := by
+  simpa only [Function.comp_def, MulEquiv.symm_apply_apply] using
+    (adelicSmoothFunctions.continuous
+      ⟨_, h.comp_glEquiv_symm_mem_smoothFunctions hJ hdet hη hf⟩).comp continuous_glEquiv
 
 /-- **A function with a smooth adelic lift is smooth**: if a smooth function of finite level is an
 adelic lift of `f`, then `f` is smooth on the upper half-plane. -/
