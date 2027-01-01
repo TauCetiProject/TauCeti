@@ -45,7 +45,8 @@ case.
 * `Representation.IsSmooth ρ`: every vector of `V` has an open stabilizer.
 * `Representation.smoothVectors ρ`: the subrepresentation of vectors with open stabilizer.
 * `Representation.orbitLocallyConstant ρ v`: the orbit map `g ↦ ρ g v` of a vector of a smooth
-  representation, as a locally constant function (`Representation.isLocallyConstant_orbit`).
+  representation, as a locally constant function (`Representation.isLocallyConstant_orbit`); the map
+  `g ↦ ρ g⁻¹ v` is locally constant too (`Representation.isLocallyConstant_orbit_inv`).
 * `Representation.IntertwiningMap.liftSmoothVectors`: unique lift of an intertwining map from a
   smooth representation into `smoothVectors`.
 * `Representation.IntertwiningMap.liftSmoothVectorsEquiv`: this lift as a linear equivalence
@@ -411,6 +412,18 @@ theorem isLocallyConstant_orbit (v : V) : IsLocallyConstant fun g : G => ρ g v 
     fun y hy => ?_⟩
   rw [Set.mem_preimage, SetLike.mem_coe, smul_eq_mul, mem_stabilizer] at hy
   rw [← mul_inv_cancel_left x y, map_mul, mul_apply_eq_comp, hy]
+
+/-- The inverted orbit map `g ↦ ρ g⁻¹ v` of a vector of a smooth representation is locally constant.
+Inversion on `G` is not assumed to be continuous. -/
+theorem isLocallyConstant_orbit_inv (v : V) : IsLocallyConstant fun g : G => ρ g⁻¹ v := by
+  -- The fibre at `w` is the fibre at `v` of the orbit map of `w`.
+  refine IsLocallyConstant.iff_isOpen_fiber.2 fun w ↦ ?_
+  have hw : (fun g : G => ρ g⁻¹ v) ⁻¹' {w} = {g | ρ g w = v} := by
+    ext g
+    rw [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred]
+    exact ⟨fun h ↦ by simp [← h], fun h ↦ by simp [← h]⟩
+  rw [hw]
+  exact (ρ.isLocallyConstant_orbit w).isOpen_fiber v
 
 /-- The orbit map `g ↦ ρ g v` of a vector of a smooth representation, as a locally constant
 function. -/

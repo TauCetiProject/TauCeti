@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Measure.FiniteAlgebra
 public import TauCeti.NumberTheory.Padics.Measure.ExtendCoefficients.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
-public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Basic
+public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.LocallyConstant
 import Mathlib.Analysis.Normed.Operator.ContinuousLinearMap
 import Mathlib.Analysis.Normed.Group.Ultra
 import Mathlib.NumberTheory.Padics.ProperSpace
@@ -55,6 +55,8 @@ profinite group are weakly compact because `ℤ_p[[Γ]]` is compact.
 * `AbstractMeasure.toCompletedGroupAlgebra_dirac`: the Dirac measure at `γ` goes to `γ`.
 * `AbstractMeasure.apply_eq_sum_coeff_proj_toCompletedGroupAlgebra`: integration of a function
   factoring through `Γ ⧸ U` is the finite sum of its values against the coefficients at level `U`.
+* `AbstractMeasure.integral_toCompletedGroupAlgebra`: on locally constant functions, integration
+  against a measure is the pairing `completedGroupAlgebra.integral` with its image.
 * `AbstractMeasure.toCompletedGroupAlgebra_injective`: for profinite `Γ` and Hausdorff `R`, a
   measure is determined by its image in the completed group algebra.
 * `AbstractMeasure.toCompletedGroupAlgebra_surjective`: every element of `ℤ_p[[Γ]]` is the image
@@ -154,6 +156,18 @@ theorem apply_eq_sum_coeff_proj_toCompletedGroupAlgebra {U : OpenNormalSubgroup 
   rw [hF', apply_comp_eq_sum_finiteProjection]
   simp
 
+/-- **Measures integrate through the completed group algebra.** The integral of a locally constant
+function against the image of a measure `μ` in `R[[Γ]]` is its integral against `μ`. -/
+@[simp]
+theorem integral_toCompletedGroupAlgebra (μ : D(Γ, R)) (f : LocallyConstant Γ R) :
+    completedGroupAlgebra.integral R Γ R (toCompletedGroupAlgebra μ) f = μ f := by
+  obtain ⟨U, g, hg⟩ := f.isLocallyConstant.exists_comp_quotientMk_eq
+  let _ := Fintype.ofFinite (Γ ⧸ U.toSubgroup)
+  rw [completedGroupAlgebra.integral_eq_linearCombination _ fun γ ↦ (congrFun hg γ).symm,
+    apply_eq_sum_coeff_proj_toCompletedGroupAlgebra μ hg, Finsupp.linearCombination_apply,
+    Finsupp.sum_fintype _ _ fun q ↦ zero_smul R (g q)]
+  exact Finset.sum_congr rfl fun q _ ↦ mul_comm _ _
+
 end TopologicalRing
 
 section Normed
@@ -212,115 +226,23 @@ section PadicInt
 
 variable {p : ℕ} [Fact p.Prime] [TotallyDisconnectedSpace Γ]
 
-private def completedCylinderSum (x : completedGroupAlgebra ℤ_[p] Γ)
-    (U : OpenNormalSubgroup Γ) (g : Γ ⧸ U.toSubgroup → ℤ_[p]) : ℤ_[p] :=
-  (completedGroupAlgebra.proj ℤ_[p] Γ U x).coeff.sum fun a c ↦ g a * c
-
-omit [IsTopologicalGroup Γ] [CompactSpace Γ] [TotallyDisconnectedSpace Γ] in
-private theorem completedCylinderSum_mapOfLE (x : completedGroupAlgebra ℤ_[p] Γ)
-    {U V : OpenNormalSubgroup Γ} (hUV : U ≤ V) (g : Γ ⧸ V.toSubgroup → ℤ_[p]) :
-    completedCylinderSum x V g =
-      completedCylinderSum x U (g ∘ QuotientGroup.mapOfLE hUV) := by
-  classical
-  rw [completedCylinderSum, completedCylinderSum,
-    ← completedGroupAlgebra.mapDomain_mapOfLE_proj hUV x]
-  exact Finsupp.sum_mapDomain_index (fun _ ↦ by simp) (fun _ _ _ ↦ by rw [mul_add])
-
-omit [IsTopologicalGroup Γ] [CompactSpace Γ] [TotallyDisconnectedSpace Γ] in
-private theorem completedCylinderSum_eq_of_comp_eq (x : completedGroupAlgebra ℤ_[p] Γ)
-    (U V : OpenNormalSubgroup Γ) (g : Γ ⧸ U.toSubgroup → ℤ_[p])
-    (h : Γ ⧸ V.toSubgroup → ℤ_[p])
-    (hgh : ∀ y : Γ, g y = h y) :
-    completedCylinderSum x U g = completedCylinderSum x V h := by
-  rw [completedCylinderSum_mapOfLE x inf_le_left g,
-    completedCylinderSum_mapOfLE x inf_le_right h]
-  congr 1
-  funext a
-  obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective a
-  simpa using hgh y
-
-private noncomputable def completedLocallyConstantValue
-    (x : completedGroupAlgebra ℤ_[p] Γ) (φ : LocallyConstant Γ ℤ_[p]) : ℤ_[p] :=
-  let hφ := φ.isLocallyConstant.exists_comp_quotientMk_eq
-  completedCylinderSum x hφ.choose hφ.choose_spec.choose
-
 omit [TotallyDisconnectedSpace Γ] in
-private theorem completedLocallyConstantValue_eq
-    (x : completedGroupAlgebra ℤ_[p] Γ) (φ : LocallyConstant Γ ℤ_[p])
-    (U : OpenNormalSubgroup Γ) (g : Γ ⧸ U.toSubgroup → ℤ_[p])
-    (hφ : ∀ y : Γ, g y = φ y) :
-    completedLocallyConstantValue x φ = completedCylinderSum x U g := by
-  apply completedCylinderSum_eq_of_comp_eq
-  intro y
-  exact (congrFun
-    (φ.isLocallyConstant.exists_comp_quotientMk_eq.choose_spec.choose_spec) y).trans (hφ y).symm
-
-private noncomputable def completedLocallyConstantIntegral
-    (x : completedGroupAlgebra ℤ_[p] Γ) : LocallyConstant Γ ℤ_[p] →ₗ[ℤ_[p]] ℤ_[p] where
-  toFun := completedLocallyConstantValue x
-  map_add' φ ψ := by
-    let hφ := φ.isLocallyConstant.exists_comp_quotientMk_eq
-    let hψ := ψ.isLocallyConstant.exists_comp_quotientMk_eq
-    let U := hφ.choose ⊓ hψ.choose
-    let gφ := hφ.choose_spec.choose ∘ QuotientGroup.mapOfLE (inf_le_left : U ≤ hφ.choose)
-    let gψ := hψ.choose_spec.choose ∘ QuotientGroup.mapOfLE (inf_le_right : U ≤ hψ.choose)
-    have hφU : ∀ y : Γ, gφ y = φ y := fun y ↦ by
-      simpa [gφ, U] using congrFun hφ.choose_spec.choose_spec y
-    have hψU : ∀ y : Γ, gψ y = ψ y := fun y ↦ by
-      simpa [gψ, U] using congrFun hψ.choose_spec.choose_spec y
-    have h_add_value : completedLocallyConstantValue x (φ + ψ) =
-        completedCylinderSum x U (gφ + gψ) :=
-      completedLocallyConstantValue_eq x _ U _ fun y ↦ by
-        rw [Pi.add_apply, hφU, hψU]
-        exact congrArg (fun f : C(Γ, ℤ_[p]) ↦ f y)
-          (map_add (LocallyConstant.toContinuousMapLinearMap ℤ_[p]) φ ψ) |>.symm
-    rw [h_add_value,
-      completedLocallyConstantValue_eq x φ U gφ hφU,
-      completedLocallyConstantValue_eq x ψ U gψ hψU]
-    simp [completedCylinderSum, add_mul]
-  map_smul' c φ := by
-    let hφ := φ.isLocallyConstant.exists_comp_quotientMk_eq
-    let U := hφ.choose
-    let g := hφ.choose_spec.choose
-    have hφU : ∀ y : Γ, g y = φ y := fun y ↦ congrFun hφ.choose_spec.choose_spec y
-    have h_smul_value : completedLocallyConstantValue x (c • φ) =
-        completedCylinderSum x U (c • g) :=
-      completedLocallyConstantValue_eq x _ U _ fun y ↦ by
-        rw [Pi.smul_apply, hφU]
-        exact congrArg (fun f : C(Γ, ℤ_[p]) ↦ f y)
-          (map_smul (LocallyConstant.toContinuousMapLinearMap ℤ_[p]) c φ) |>.symm
-    rw [h_smul_value,
-      completedLocallyConstantValue_eq x φ U g hφU]
-    simp only [completedCylinderSum, Pi.smul_apply, smul_eq_mul]
-    rw [Finsupp.mul_sum]
-    congr 1
-    funext a c'
-    simp only [RingHom.id_apply, mul_assoc]
-
-omit [TotallyDisconnectedSpace Γ] in
-private theorem completedLocallyConstantIntegral_eq
-    (x : completedGroupAlgebra ℤ_[p] Γ) (φ : LocallyConstant Γ ℤ_[p])
-    (U : OpenNormalSubgroup Γ) (g : Γ ⧸ U.toSubgroup → ℤ_[p])
-    (hφ : ∀ y : Γ, g y = φ y) :
-    completedLocallyConstantIntegral x φ = completedCylinderSum x U g :=
-  completedLocallyConstantValue_eq x φ U g hφ
-
-omit [TotallyDisconnectedSpace Γ] in
-private theorem norm_completedLocallyConstantIntegral_le
+private theorem norm_integral_le
     (x : completedGroupAlgebra ℤ_[p] Γ) (φ : LocallyConstant Γ ℤ_[p]) :
-    ‖completedLocallyConstantIntegral x φ‖ ≤
+    ‖completedGroupAlgebra.integral ℤ_[p] Γ ℤ_[p] x φ‖ ≤
       1 * ‖LocallyConstant.toContinuousMapLinearMap ℤ_[p] φ‖ := by
   let hφ := φ.isLocallyConstant.exists_comp_quotientMk_eq
   let U := hφ.choose
   let g := hφ.choose_spec.choose
   have hφU : ∀ y : Γ, g y = φ y := fun y ↦ congrFun hφ.choose_spec.choose_spec y
-  rw [one_mul, completedLocallyConstantIntegral_eq x φ U g hφU]
+  rw [one_mul, completedGroupAlgebra.integral_eq_linearCombination x fun y ↦ (hφU y).symm,
+    Finsupp.linearCombination_apply]
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun a ha ↦ ?_
   obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective a
   calc
-    ‖g y * (completedGroupAlgebra.proj ℤ_[p] Γ U x).coeff y‖
+    ‖(completedGroupAlgebra.proj ℤ_[p] Γ U x).coeff y • g y‖
         ≤ ‖g y‖ * 1 := by
-          rw [norm_mul]
+          rw [smul_eq_mul, mul_comm, norm_mul]
           exact mul_le_mul_of_nonneg_left (PadicInt.norm_le_one _) (norm_nonneg _)
     _ ≤ ‖LocallyConstant.toContinuousMapLinearMap ℤ_[p] φ‖ := by
       rw [mul_one, hφU]
@@ -337,64 +259,15 @@ private theorem dense_completedLocallyConstantTests :
 
 private noncomputable def ofCompletedGroupAlgebra
     (x : completedGroupAlgebra ℤ_[p] Γ) : D(Γ, ℤ_[p]) :=
-  toCLMEquiv.symm <| (completedLocallyConstantIntegral x).extendOfBound
-    (LocallyConstant.toContinuousMapLinearMap ℤ_[p]) 1 (norm_completedLocallyConstantIntegral_le x)
+  toCLMEquiv.symm <| (completedGroupAlgebra.integral ℤ_[p] Γ ℤ_[p] x).extendOfBound
+    (LocallyConstant.toContinuousMapLinearMap ℤ_[p]) 1 (norm_integral_le x)
 
 private theorem ofCompletedGroupAlgebra_apply_locallyConstant
     (x : completedGroupAlgebra ℤ_[p] Γ) (φ : LocallyConstant Γ ℤ_[p]) :
-    ofCompletedGroupAlgebra x φ.toContinuousMap = completedLocallyConstantIntegral x φ := by
+    ofCompletedGroupAlgebra x φ.toContinuousMap =
+      completedGroupAlgebra.integral ℤ_[p] Γ ℤ_[p] x φ := by
   rw [ofCompletedGroupAlgebra, coe_symm_toCLMEquiv]
   exact LinearMap.extendOfBound_apply _ _ _ _ dense_completedLocallyConstantTests φ
-
-private theorem ofCompletedGroupAlgebra_apply_comp
-    (x : completedGroupAlgebra ℤ_[p] Γ) (U : OpenNormalSubgroup Γ)
-    (g : Γ ⧸ U.toSubgroup → ℤ_[p]) :
-    ofCompletedGroupAlgebra x
-        ((ContinuousMap.equivFnOfDiscrete.symm g).comp
-          (QuotientTopGroup.mk U.toSubgroup).toContinuousMap) =
-      completedCylinderSum x U g := by
-  let φ : LocallyConstant Γ ℤ_[p] :=
-    ⟨g ∘ (↑), (IsLocallyConstant.of_discrete g).comp_continuous
-      QuotientGroup.continuous_mk⟩
-  have hφ : (ContinuousMap.equivFnOfDiscrete.symm g).comp
-      (QuotientTopGroup.mk U.toSubgroup).toContinuousMap =
-      LocallyConstant.toContinuousMapLinearMap ℤ_[p] φ := by
-    ext
-    simp [φ]
-  rw [hφ, LocallyConstant.toContinuousMapLinearMap_apply,
-    ofCompletedGroupAlgebra_apply_locallyConstant]
-  exact completedLocallyConstantIntegral_eq x φ U g fun _ ↦ rfl
-
-private theorem proj_toCompletedGroupAlgebra_ofCompletedGroupAlgebra
-    (x : completedGroupAlgebra ℤ_[p] Γ) (U : OpenNormalSubgroup Γ) :
-    completedGroupAlgebra.proj ℤ_[p] Γ U
-        (toCompletedGroupAlgebra (ofCompletedGroupAlgebra x)) =
-      completedGroupAlgebra.proj ℤ_[p] Γ U x := by
-  classical
-  apply MonoidAlgebra.coeff_injective
-  apply Finsupp.ext
-  intro a
-  rw [proj_toCompletedGroupAlgebra, ContinuousMonoidHom.finiteProjectionAlgHom_coeff,
-    finiteProjection_apply]
-  have hfib : (QuotientTopGroup.mk U.toSubgroup).toContinuousMap.fiberIndicator
-      (R := ℤ_[p]) a =
-      (ContinuousMap.equivFnOfDiscrete.symm fun b ↦ if b = a then 1 else 0).comp
-        (QuotientTopGroup.mk U.toSubgroup).toContinuousMap := by
-    ext x : 1
-    rw [fiberIndicator_apply, ContinuousMap.comp_apply,
-      ContinuousMap.equivFnOfDiscrete_symm_apply]
-  rw [hfib, ofCompletedGroupAlgebra_apply_comp]
-  rw [completedCylinderSum]
-  calc
-    (completedGroupAlgebra.proj ℤ_[p] Γ U x).coeff.sum
-        (fun b c ↦ (if b = a then 1 else 0) * c) =
-        (if a = a then 1 else 0) *
-          (completedGroupAlgebra.proj ℤ_[p] Γ U x).coeff a := by
-      apply Finsupp.sum_eq_single a
-      · intro b _ hba
-        simp [hba]
-      · simp
-    _ = (completedGroupAlgebra.proj ℤ_[p] Γ U x).coeff a := by simp
 
 /-- **Surjectivity of the measure comparison.** Every element of the completed group algebra
 `ℤ_p[[Γ]]` of a profinite group is represented by an integral measure. -/
@@ -402,10 +275,11 @@ theorem toCompletedGroupAlgebra_surjective :
     Function.Surjective
       (toCompletedGroupAlgebra : D(Γ, ℤ_[p]) →ₐ[ℤ_[p]] completedGroupAlgebra ℤ_[p] Γ) := by
   intro x
-  refine ⟨ofCompletedGroupAlgebra x, ?_⟩
-  apply completedGroupAlgebra.ext
-  intro U
-  exact proj_toCompletedGroupAlgebra_ofCompletedGroupAlgebra x U
+  -- Both sides integrate locally constant functions in the same way.
+  refine ⟨ofCompletedGroupAlgebra x, completedGroupAlgebra.integral_injective (M := ℤ_[p])
+    (LinearMap.ext fun φ ↦ ?_)⟩
+  rw [integral_toCompletedGroupAlgebra]
+  exact ofCompletedGroupAlgebra_apply_locallyConstant x φ
 
 /-- **Integral measures are the completed group algebra.** The canonical algebra equivalence
 between integral measures on a profinite group and its completed group algebra. -/
