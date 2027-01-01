@@ -50,8 +50,7 @@ theorem bijective_inverseCartier_of_mem_fieldRange (p : ℕ) [Fact p.Prime] {k :
     [CharP k p] [Algebra R k] (hR : ∀ r : R, algebraMap R k r ∈ (frobenius k p).fieldRange) :
     Function.Bijective (inverseCartier p R k) := by
   obtain ⟨t, B, b, hB⟩ := KaehlerDifferential.exists_basis_D R k
-  refine bijective_inverseCartier_of_basis p hB (fun i ↦ isUnit_iff_ne_zero.mpr fun h ↦ ?_)
+  exact bijective_inverseCartier_of_basis p hB
     fun x hx ↦ (D_eq_zero_iff_mem_fieldRange_frobenius hR x).mp hx
-  exact B.ne_zero i (by rw [← hB, h, map_zero])
 
 end TauCeti.KaehlerDeRham

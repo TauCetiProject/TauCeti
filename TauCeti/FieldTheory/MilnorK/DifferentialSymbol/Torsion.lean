@@ -100,18 +100,20 @@ private theorem dlog_eq_zero_of_deltaRing [hp : Fact p.Prime] {F A : Type*} [Fie
       exact (hkf _).mpr hη
     obtain ⟨ζ, hζ⟩ := hbij.2 (Ideal.Quotient.mk _ ⟨_, hz'⟩)
     obtain ⟨ζ, rfl⟩ := KaehlerDeRham.map_surjective hf ζ
-    rw [inverseCartier_map, eq_comm, IsDGAlgebra.quotientMk_eq_quotientMk_iff] at hζ
+    rw [inverseCartier_map_eq_mk_dividedFrobenius, eq_comm,
+      IsDGAlgebra.quotientMk_eq_quotientMk_iff] at hζ
     obtain ⟨ξ, η', h⟩ := hex ((map_sub (KaehlerDeRham.map f) _ _).symm ▸ hζ)
     exact ⟨ζ, ξ, η', by rw [add_assoc]; exact sub_eq_iff_eq_add'.mp h⟩
   · obtain ⟨a, b, hab⟩ := hy
     refine (hkf y).mp ((injective_iff_map_eq_zero _).mp hbij.1 _ ?_)
-    rw [inverseCartier_map, IsDGAlgebra.quotientMk_eq_zero_iff, IsDGAlgebra.mem_boundaries]
+    rw [inverseCartier_map_eq_mk_dividedFrobenius, IsDGAlgebra.quotientMk_eq_zero_iff,
+      IsDGAlgebra.mem_boundaries]
     refine ⟨KaehlerDeRham.map f a, ?_⟩
     dsimp only
     rw [(KaehlerDeRham.map f).map_d, hab, map_add, (hkf (p • b)).mpr ⟨b, rfl⟩, add_zero]
   · have h := inverseCartier_dlog p ℤ x
     simp only [← hω] at h
-    rw [inverseCartier_map, IsDGAlgebra.quotientMk_eq_quotientMk_iff] at h
+    rw [inverseCartier_map_eq_mk_dividedFrobenius, IsDGAlgebra.quotientMk_eq_quotientMk_iff] at h
     exact hex ((map_sub (KaehlerDeRham.map f) _ _).symm ▸ h)
 
 end Core

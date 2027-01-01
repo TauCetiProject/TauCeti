@@ -37,8 +37,8 @@ of `f ω` under the inverse Cartier operator: `Φ` lifts `C⁻¹`. Within charac
 * `TauCeti.KaehlerDeRham.nsmul_dividedFrobeniusOne`: `p Φ ω = φ ω` for a one-form `ω`.
 * `TauCeti.KaehlerDeRham.pow_nsmul_dividedFrobenius`: `p ^ n Φ ω = φ ω` for an `n`-form `ω`.
 * `TauCeti.KaehlerDeRham.extDeriv_dividedFrobenius`: `d (Φ ω) = p Φ (dω)`.
-* `TauCeti.KaehlerDeRham.inverseCartier_map`: the divided Frobenius lifts the inverse Cartier
-  operator.
+* `TauCeti.KaehlerDeRham.inverseCartier_map_eq_mk_dividedFrobenius`: the divided Frobenius
+  lifts the inverse Cartier operator.
 
 ## References
 
@@ -235,7 +235,7 @@ theorem map_dividedFrobenius_mem_cycles (ω : ExteriorAlgebra A Ω[A⁄ℤ]) :
 /-- **The divided Frobenius lifts the inverse Cartier operator.** For a ring homomorphism `f` from
 the `δ`-ring `A` to a ring of characteristic `p`, the form `f (Φ ω)` represents the image of `f ω`
 under the inverse Cartier operator. -/
-theorem inverseCartier_map (ω : ExteriorAlgebra A Ω[A⁄ℤ]) :
+theorem inverseCartier_map_eq_mk_dividedFrobenius (ω : ExteriorAlgebra A Ω[A⁄ℤ]) :
     inverseCartier p ℤ B (map f ω) =
       Ideal.Quotient.mk _ ⟨_, map_dividedFrobenius_mem_cycles p f ω⟩ := by
   induction ω using TauCeti.KaehlerDeRham.inductionOn with
