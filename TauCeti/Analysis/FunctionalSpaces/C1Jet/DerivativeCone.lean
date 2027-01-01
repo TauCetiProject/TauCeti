@@ -215,6 +215,14 @@ theorem value_le_exp_diam_mul_value (hK : Convex ℝ K) (hf : f ∈ derivativeCo
   rw [hy]
   exact mul_nonneg (exp_pos _).le (hf' x).1
 
+/-- The value of the constant jet `c • 1`. -/
+private theorem value_smul_one_apply (c : ℝ) (x : K) : (c • 1 : C1Jet ℝ K ℝ).value x = c := by
+  simp
+
+/-- The derivative of the constant jet `c • 1`. -/
+private theorem deriv_smul_one_apply (c : ℝ) (x : K) : (c • 1 : C1Jet ℝ K ℝ).deriv x = 0 := by
+  simp
+
 /-- For `a > 0`, adding to a real jet `f` a constant `c ≥ ‖f‖_∞ + ‖D f‖_∞ / a` gives an element of
 the derivative cone `C_a`. -/
 theorem add_smul_one_mem_derivativeCone (ha : 0 < a) (f : C1Jet ℝ K ℝ) {c : ℝ}
@@ -224,9 +232,7 @@ theorem add_smul_one_mem_derivativeCone (ha : 0 < a) (f : C1Jet ℝ K ℝ) {c : 
   have hv : -‖f.value‖ ≤ f.value x := neg_le_of_abs_le (f.value.norm_coe_le_norm x)
   have hd := f.deriv.norm_coe_le_norm x
   have hda : ‖f.deriv‖ = a * (‖f.deriv‖ / a) := by field_simp
-  simp only [value_add, value_smul, value_one, deriv_add, deriv_smul, deriv_one, smul_zero,
-    add_zero, add_apply, zero_apply, smul_apply, one_apply,
-    smul_eq_mul, mul_one]
+  simp only [value_add, deriv_add, add_apply, value_smul_one_apply, deriv_smul_one_apply, add_zero]
   have : ‖f.deriv‖ / a ≤ f.value x + c := by linarith
   exact ⟨(div_nonneg (norm_nonneg f.deriv) ha.le).trans this,
     hd.trans (hda.le.trans (mul_le_mul_of_nonneg_left this ha.le))⟩
@@ -260,17 +266,15 @@ private theorem hilbertProjectiveDist_one_le_of_nonneg (hK : Convex ℝ K) (ha :
   · -- `f - (1 - κ) min f • 1 ∈ C_a`
     have := hm x
     have hd := (hf' x).2
-    simp only [value_sub, value_smul, value_one, deriv_sub, deriv_smul, deriv_one, smul_zero,
-      sub_zero, zero_apply, sub_apply, smul_apply, one_apply,
-      smul_eq_mul, mul_one]
+    simp only [value_sub, deriv_sub, sub_apply, value_smul_one_apply, deriv_smul_one_apply,
+      sub_zero]
     refine ⟨by nlinarith [hpos x], hd.trans ?_⟩
     nlinarith [mul_nonneg (mul_nonneg ha h₁.le) (sub_nonneg.2 this)]
   · -- `(1 + κ) max f • 1 - f ∈ C_a`
     have := hM x
     have hd := (hf' x).2
-    simp only [value_sub, value_smul, value_one, deriv_sub, deriv_smul, deriv_one, smul_zero,
-      zero_sub, zero_apply, norm_neg, sub_apply, smul_apply,
-      one_apply, smul_eq_mul, mul_one]
+    simp only [value_sub, deriv_sub, sub_apply, value_smul_one_apply, deriv_smul_one_apply,
+      zero_sub, norm_neg]
     refine ⟨by nlinarith [hpos x], hd.trans ?_⟩
     nlinarith [mul_nonneg (mul_nonneg ha (by linarith : (0 : ℝ) ≤ 1 + κ)) (sub_nonneg.2 this)]
   · -- `log (β / α) = log ((1 + κ) / (1 - κ)) + log (max f / min f)`
