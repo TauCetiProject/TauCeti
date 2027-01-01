@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Musical
-import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -46,8 +44,6 @@ it is `ContinuousLinearMap.adjoint` on each fibre.
 * `Bundle.ContMDiffRiemannianMetric.adjointSection_apply`,
   `Bundle.ContMDiffRiemannianMetric.inner_adjointSection_apply`: the value and the
   characterization of the adjoint of a bilinear map.
-* `ContMDiff.exists_contMDiff_forall_inner_eq`: a `C^n` bundle map between Riemannian bundles has a
-  `C^n` adjoint.
 -/
 
 public section
@@ -186,40 +182,3 @@ theorem inner_adjointSection_apply
 end Bilinear
 
 end Bundle.ContMDiffRiemannianMetric
-
-section RiemannianBundle
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
-  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁]
-  {V₁ : M → Type*} [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, NormedAddCommGroup (V₁ x)]
-  [∀ x, InnerProductSpace ℝ (V₁ x)] [FiberBundle F₁ V₁] [VectorBundle ℝ F₁ V₁]
-  [IsContMDiffRiemannianBundle I n F₁ V₁]
-  {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
-  {V₂ : M → Type*} [TopologicalSpace (TotalSpace F₂ V₂)] [∀ x, NormedAddCommGroup (V₂ x)]
-  [∀ x, InnerProductSpace ℝ (V₂ x)] [FiberBundle F₂ V₂] [VectorBundle ℝ F₂ V₂]
-  [IsContMDiffRiemannianBundle I n F₂ V₂]
-
-/-- **The adjoint of a bundle map between Riemannian bundles.** A `C^n` bundle map `A : V₁ → V₂`
-between bundles with `C^n` fibre metrics, with `V₁` of finite rank, has a `C^n` adjoint
-`B : V₂ → V₁`, with `⟪A v, w⟫ = ⟪v, B w⟫`. -/
-theorem ContMDiff.exists_contMDiff_forall_inner_eq {A : Π x, V₁ x →L[ℝ] V₂ x}
-    (hA : ContMDiff I (I.prod 𝓘(ℝ, F₁ →L[ℝ] F₂)) n
-      (fun x ↦ TotalSpace.mk' (F₁ →L[ℝ] F₂) (E := fun y ↦ V₁ y →L[ℝ] V₂ y) x (A x))) :
-    ∃ B : Π x, V₂ x →L[ℝ] V₁ x,
-      ContMDiff I (I.prod 𝓘(ℝ, F₂ →L[ℝ] F₁)) n
-        (fun x ↦ TotalSpace.mk' (F₂ →L[ℝ] F₁) (E := fun y ↦ V₂ y →L[ℝ] V₁ y) x (B x)) ∧
-      ∀ x v w, inner ℝ (A x v) w = inner ℝ v (B x w) := by
-  have h := (ContMDiff.clm_bundle_comp (V₁ := V₁) (V₂ := V₂) (V₃ := fun x ↦ V₂ x →L[ℝ] ℝ)
-    IsContMDiffRiemannianBundle.contMDiff_innerSL hA).clm_bundle_flip (V₃ := Bundle.Trivial M ℝ)
-  refine ⟨fun x ↦ (innerSL ℝ).inverse ∘L ((innerSL ℝ) ∘L A x).flip,
-    ContMDiff.clm_bundle_comp (V₁ := V₂) (V₂ := fun x ↦ V₁ x →L[ℝ] ℝ) (V₃ := V₁)
-      IsContMDiffRiemannianBundle.contMDiff_innerSL_inverse h, fun x v w ↦ ?_⟩
-  have := VectorBundle.finiteDimensional ℝ F₁ V₁ x
-  have h := DFunLike.congr_fun ((InnerProductSpace.isInvertible_innerSL (E := V₁ x))
-    |>.self_apply_inverse (((innerSL ℝ) ∘L A x).flip w)) v
-  rw [innerSL_apply_apply] at h
-  rw [ContinuousLinearMap.comp_apply, real_inner_comm _ v, h, ContinuousLinearMap.flip_apply,
-    ContinuousLinearMap.comp_apply, innerSL_apply_apply]
-
-end RiemannianBundle

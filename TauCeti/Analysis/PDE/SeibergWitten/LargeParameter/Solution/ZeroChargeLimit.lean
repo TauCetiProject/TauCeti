@@ -172,7 +172,17 @@ theorem exists_forall_eventually_lt_norm_of_tendsto_of_isLargeParameterSolution 
       (∀ᶠ n in l, ∀ y, ν y (α n y) = P y (χ n y)) →
       (∀ᶠ n in l, {y | α n y = 0} ⊆ Z n) → Tendsto Z l (𝓝 Z₀) →
       ∀ K, IsCompact K → Disjoint K (Z₀ : Set M) → ∀ᶠ n in l, ∀ y ∈ K, δ < ‖α n y‖ := by
-  obtain ⟨q, hq, hadj⟩ := hν.contMDiff.exists_contMDiff_forall_inner_eq
+  let gL := ContMDiffRiemannianMetric.ofInnerProductSpace I ∞ F' L
+  let gV := ContMDiffRiemannianMetric.ofInnerProductSpace I ∞ F V
+  let q (x : M) : V x →L[ℝ] L x := gL.adjoint gV x (ν x)
+  have hq : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F')) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F') (E := fun y ↦ V y →L[ℝ] L y) x (q x)) :=
+    (gL.contMDiff_adjoint gV).clm_bundle_apply hν.contMDiff
+  have hadj (x : M) (a : L x) (s : V x) : ⟪ν x a, s⟫_ℝ = ⟪a, q x s⟫_ℝ := by
+    have h := gL.inner_adjoint_apply gV x (ν x) s a
+    rw [ContMDiffRiemannianMetric.ofInnerProductSpace_inner,
+      ContMDiffRiemannianMetric.ofInnerProductSpace_inner] at h
+    rw [real_inner_comm, ← h, real_inner_comm]
   have hqν (x : M) (a : L x) : q x (ν x a) = a := ext_inner_left ℝ fun b ↦ by
     rw [← hadj, hν.inner_apply_apply]
   have hqP (x : M) (s : V x) : q x (P x s) = q x s := ext_inner_left ℝ fun b ↦ by
