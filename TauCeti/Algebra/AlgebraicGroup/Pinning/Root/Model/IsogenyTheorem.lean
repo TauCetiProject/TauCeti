@@ -172,8 +172,8 @@ theorem hom_mem_borel
     (hφ : φ ≫ p'.torus.coordinateMap = p.torus.coordinateMap ≫ M.torusHom M' u)
     (hφ' : ∀ j, Derivation.dualCotangentMap φ.hom (M'.simpleRootVector j) =
       M.simpleRootVector (σ j)) {x : H} (hx : x ∈ p.borel) : φ.hom x ∈ p'.borel := by
-  refine p'.torus.hom_mem_of_isSimpleRoot p'.reductive.reductiveCommHopfAlgProperty p'.isBorel
-    p'.borel_le_torus (fun x hx ↦ ?_) (fun α hα y hy ↦ ?_) hx
+  refine p'.torus.hom_mem_of_isSimpleRoot p'.reductive p'.isBorel p'.borel_le_torus
+    (fun x hx ↦ ?_) (fun α hα y hy ↦ ?_) hx
   · rw [mem_definingIdeal, ← BialgHom.comp_apply, ← _root_.CommHopfAlgCat.hom_comp, hφ,
       _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
       (p.torus.mem_definingIdeal x).mp (p.borel_le_torus hx), map_zero]
@@ -223,7 +223,7 @@ theorem exists_isCentralIsogeny (u : X →ₗ[ℤ] X') (σ : b'.support ≃ b.su
 
 section RootDatum
 
-variable (f : P.Hom P') (hf : ∀ i, f.indexEquiv i ∈ b'.support ↔ i ∈ b.support)
+variable (f : P.Hom P') (hf : ∀ i ∈ b.support, f.indexEquiv i ∈ b'.support)
 
 omit [CharZero k] in
 /-- The condition on simple root vectors in terms of the bijection of all roots. -/
@@ -238,10 +238,10 @@ private theorem forall_supportEquiv_iff {φ : H ⟶ H'} :
 include hf in
 /-- **Every morphism of based root data is induced by a unique homomorphism of pinned groups.** Let
 `G` and `G'` be reductive groups over a field of characteristic zero with pinnings, and let `f` be a
-morphism from the root datum of `G` to that of `G'` which matches the simple roots. Then exactly one
-homomorphism `G' → G` induces `f` on the characters of the tori, maps the Borel subgroup into the
-Borel subgroup, and matches the simple root vectors along `f`. The condition on the Borel subgroups
-follows from the other two (`TauCeti.SplitMaximalTorus.RootModel.hom_mem_borel`). -/
+morphism from the root datum of `G` to that of `G'` which maps simple roots to simple roots. Then
+exactly one homomorphism `G' → G` induces `f` on the characters of the tori, maps the Borel subgroup
+into the Borel subgroup, and matches the simple root vectors along `f`. The condition on the Borel
+subgroups follows from the other two (`TauCeti.SplitMaximalTorus.RootModel.hom_mem_borel`). -/
 theorem existsUnique_hom_of_rootPairingHom :
     ∃! φ : H ⟶ H', φ ≫ p'.torus.coordinateMap =
         p.torus.coordinateMap ≫ M.torusHom M' f.weightMap ∧
@@ -256,9 +256,9 @@ theorem existsUnique_hom_of_rootPairingHom :
 include hf in
 /-- **The isogeny theorem for pinned reductive groups.** Let `G` and `G'` be reductive groups over a
 field of characteristic zero with pinnings, and let `f` be a morphism from the root datum of `G` to
-that of `G'` which matches the simple roots and is injective on weights and on coweights. Then the
-homomorphism `G' → G` of pinned groups which induces `f` is a central isogeny. It is unique by
-`TauCeti.SplitMaximalTorus.RootModel.existsUnique_hom_of_rootPairingHom`. -/
+that of `G'` which maps simple roots to simple roots and is injective on weights and on coweights.
+Then the homomorphism `G' → G` of pinned groups which induces `f` is a central isogeny. It is unique
+by `TauCeti.SplitMaximalTorus.RootModel.existsUnique_hom_of_rootPairingHom`. -/
 theorem exists_isCentralIsogeny_of_rootPairingHom (hw : Function.Injective f.weightMap)
     (hc : Function.Injective f.coweightMap) :
     ∃ φ : H ⟶ H', CommHopfAlgCat.IsCentralIsogeny φ ∧

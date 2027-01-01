@@ -22,7 +22,7 @@ automorphisms of root pairings.
 * `RootPairing.Base.supportPerm` is the permutation of `b.support` induced by an automorphism
   stabilizing `b.support`.
 * `RootPairing.Hom.supportEquiv` is the bijection of simple roots induced by a homomorphism of root
-  pairings which matches the simple roots of two bases.
+  pairings which maps the simple roots of one base to simple roots of another.
 
 ## Main results
 
@@ -42,6 +42,8 @@ automorphisms of root pairings.
   it preserves simple-root membership in both directions.
 * `RootPairing.Base.map_eq_of_indexEquiv_apply`: an equivalence of root pairings that matches the
   simple roots of two bases carries one base to the other.
+* `RootPairing.Hom.mem_support_indexEquiv_iff`: a homomorphism of root pairings that maps simple
+  roots to simple roots maps no other root to a simple root.
 -/
 
 public section
@@ -183,14 +185,30 @@ end Base
 
 namespace Hom
 
-variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
-  {P : RootPairing ι R M N} {P₂ : RootPairing ι₂ R M₂ N₂} (f : P.Hom P₂) {b : P.Base} {b₂ : P₂.Base}
-  (hf : ∀ i, f.indexEquiv i ∈ b₂.support ↔ i ∈ b.support)
+variable [Nontrivial R] {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂]
+  [Module R N₂] {P : RootPairing ι R M N} {P₂ : RootPairing ι₂ R M₂ N₂} (f : P.Hom P₂) {b : P.Base}
+  {b₂ : P₂.Base} (hf : ∀ i ∈ b.support, f.indexEquiv i ∈ b₂.support)
 
-/-- The bijection of simple roots given by a homomorphism of root pairings which matches the simple
-roots of two bases. -/
+include hf in
+/-- A homomorphism of root pairings that maps the simple roots of `b` to simple roots of `b₂` maps a
+root to a simple root only if the root is simple: the image of every root is a combination of the
+images of the simple roots, and the simple roots of `b₂` are linearly independent. -/
+theorem mem_support_indexEquiv_iff (i : ι) : f.indexEquiv i ∈ b₂.support ↔ i ∈ b.support := by
+  refine ⟨fun hi ↦ by_contra fun hi' ↦ ?_, hf i⟩
+  have hspan : P.root i ∈ Submodule.span R (P.root '' b.support) := by
+    rw [b.span_root_support]
+    exact Submodule.subset_span (Set.mem_range_self i)
+  refine (b₂.linearIndepOn_root.mono (t := insert (f.indexEquiv i) (f.indexEquiv '' b.support))
+    ?_).notMem_span_of_insert (by simpa using hi') ?_
+  · exact Set.insert_subset hi (Set.image_subset_iff.mpr hf)
+  · have h := Submodule.mem_map_of_mem (f := f.weightMap) hspan
+    rw [Submodule.map_span, ← Set.image_comp, f.root_weightMap, Set.image_comp] at h
+    rwa [← f.root_weightMap_apply]
+
+/-- The bijection of simple roots given by a homomorphism of root pairings which maps the simple
+roots of one base to simple roots of another. -/
 def supportEquiv : b.support ≃ b₂.support :=
-  f.indexEquiv.subtypeEquiv fun i ↦ (hf i).symm
+  f.indexEquiv.subtypeEquiv fun i ↦ (f.mem_support_indexEquiv_iff hf i).symm
 
 /-- The bijection of simple roots acts on indices as the index bijection. -/
 @[simp]

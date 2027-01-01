@@ -28,7 +28,8 @@ adjoint weights, the simple roots selected by a subgroup and the normalizer acti
 with the given roots, base and Weyl action. The automorphisms of the root datum then act on the
 characters of the torus (`TauCeti.SplitMaximalTorus.RootModel.characterAut`), and a homomorphism of
 weight lattices gives a homomorphism of the tori of two models
-(`TauCeti.SplitMaximalTorus.RootModel.torusHom`).
+(`TauCeti.SplitMaximalTorus.RootModel.torusHom`). Every homomorphism of the tori comes from exactly
+one homomorphism of weight lattices.
 
 For a Borel pair this supplies the geometric lattices for the absolute based root datum
 and its integral dual. A pinning supplies such a pair. Existence of a model for a given
@@ -273,6 +274,35 @@ theorem torusHom_linearEquiv (e : X ≃ₗ[ℤ] X') : M.torusHom M' e.toLinearMa
     ext
     simp
   rw [torusHom, h, SplitTorus.characterCoordinateRingIso_hom]
+
+/-- The homomorphism of tori determines the homomorphism of weight lattices. -/
+theorem torusHom_injective : Function.Injective (M.torusHom M') := by
+  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  intro p q h
+  ext x
+  have h' := congrArg (·.hom (MonoidAlgebra.single (.ofAdd (M.characterEquiv x)) 1)) h
+  rw [hom_torusHom_single, hom_torusHom_single, LinearEquiv.symm_apply_apply] at h'
+  exact M'.characterEquiv.injective <| Multiplicative.ofAdd.injective <|
+    MonoidAlgebra.single_left_injective one_ne_zero h'
+
+/-- Two homomorphisms of weight lattices are equal if they give the same homomorphism of tori. -/
+@[simp]
+theorem torusHom_inj {p q : X →ₗ[ℤ] X'} : M.torusHom M' p = M.torusHom M' q ↔ p = q :=
+  (M.torusHom_injective M').eq_iff
+
+/-- Every homomorphism of the tori of two root models comes from a homomorphism of weight
+lattices. -/
+theorem torusHom_surjective : Function.Surjective (M.torusHom M') := by
+  intro F
+  let g : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative (ULift.{u} (Fin r') →₀ ℤ) :=
+    MonoidAlgebra.mapDomainBialgHomPreimage R F.hom
+  refine ⟨M'.characterEquiv.symm.toLinearMap ∘ₗ
+    (AddMonoidHom.toMultiplicative.symm g).toIntLinearMap ∘ₗ M.characterEquiv.toLinearMap,
+      _root_.CommHopfAlgCat.hom_ext ?_⟩
+  rw [hom_torusHom, ← MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHomPreimage R F.hom]
+  congr 1
+  ext
+  simp [g]
 
 end TorusHom
 
