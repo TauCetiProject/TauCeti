@@ -51,12 +51,13 @@ group law, injectivity and surjectivity follow from the finite ones.
   `TauCeti.BigWitt.map_truncatedPowerSeriesEquiv`: the finite comparison commutes with reduction
   modulo `X ^ (M + 1)`, `M ≤ N`, and with coefficient maps.
 * `TauCeti.BigWitt.powerSeriesEquiv`: the group isomorphism
-  `(W_{{1, 2, …}}(R), +) ≃ (1 + X R⟦X⟧)ˣ`, with the product formula
-  `TauCeti.BigWitt.coe_powerSeriesEquiv_inv`, its coefficients
-  `TauCeti.BigWitt.coeff_powerSeriesEquiv_inv` and `TauCeti.BigWitt.jet_powerSeriesEquiv_inv`,
-  its reductions
-  `TauCeti.BigWitt.jet_powerSeriesEquiv`, its naturality `TauCeti.BigWitt.map_powerSeriesEquiv`
-  and the Teichmüller value `TauCeti.BigWitt.powerSeriesEquiv_teichmuller_inv`.
+  `(W_{{1, 2, …}}(R), +) ≃ (1 + X R⟦X⟧)ˣ`, with its reductions
+  `TauCeti.BigWitt.jet_powerSeriesEquiv` and its naturality `TauCeti.BigWitt.map_powerSeriesEquiv`.
+* `TauCeti.BigWittVector.charSeries`: the characteristic series of a big Witt vector, the
+  reciprocal of its image under `TauCeti.BigWitt.powerSeriesEquiv`, with the product formula
+  `TauCeti.BigWittVector.charSeries_eq_tprodOneSubCMulXPow`, its coefficients
+  `TauCeti.BigWittVector.coeff_charSeries` and `TauCeti.BigWittVector.jet_charSeries`, and the
+  Teichmüller value `TauCeti.BigWittVector.charSeries_teichmuller`.
 * `TauCeti.BigWitt.jetExpand_truncatedPowerSeriesEquiv` and
   `TauCeti.BigWitt.expand_powerSeriesEquiv`: Verschiebung corresponds to substitution of `X ^ n`
   on truncated and formal power series.
@@ -443,36 +444,41 @@ private theorem eulerSeriesHom_bijective : Function.Bijective (eulerSeriesHom (R
 /-- **The infinite big Witt power-series comparison.** The group isomorphism from the additive
 group of big Witt vectors indexed by all positive integers to the multiplicative group of power
 series with constant coefficient one, sending `(a_d)` to `∏_{d ≥ 1} (1 - a_d X ^ d)⁻¹`
-(Hesselholt, Proposition 1.14): the reciprocal of the image is the infinite Euler product
-`PowerSeries.tprodOneSubCMulXPow` of the coordinates (`coe_powerSeriesEquiv_inv`), so its
-coefficient of degree `N` is that of the finite product up to `N` (`coeff_powerSeriesEquiv_inv`),
-and the reduction modulo `X ^ (N + 1)` is the finite comparison `truncatedPowerSeriesEquiv` of the
-restriction to `{1, …, N}` (`jet_powerSeriesEquiv`). -/
+(Hesselholt, Proposition 1.14). The reciprocal of the image is the characteristic series
+`TauCeti.BigWittVector.charSeries` (`coe_powerSeriesEquiv_inv`), and the reduction modulo
+`X ^ (N + 1)` is the finite comparison `truncatedPowerSeriesEquiv` of the restriction to
+`{1, …, N}` (`jet_powerSeriesEquiv`). -/
 noncomputable def powerSeriesEquiv (R : Type*) [CommRing R] :
     BigWittVector ⊤ R ≃+ Additive (Units.map (constantCoeff (R := R) : R⟦X⟧ →* R)).ker :=
   AddEquiv.ofBijective eulerSeriesHom eulerSeriesHom_bijective
 
--- Not `@[simp]`, so that the simp lemmas below keep the equivalence in their statements.
-/-- **The product formula of the infinite comparison.** The reciprocal of the image of `x` is the
-infinite Euler product `∏_{d ≥ 1} (1 - x_d X ^ d)`. -/
-theorem coe_powerSeriesEquiv_inv (x : BigWittVector ⊤ R) :
-    (↑((powerSeriesEquiv R x).toMul.val⁻¹) : R⟦X⟧) = tprodOneSubCMulXPow x.coeff := by
-  rw [powerSeriesEquiv, AddEquiv.ofBijective_apply, eulerSeriesHom, AddMonoidHom.mk'_apply,
-    toMul_ofMul, Subgroup.coe_inv, inv_inv, coe_eulerSeriesUnit]
+/-- The **characteristic series** `χ(x) = ∏_{d ≥ 1} (1 - x_d X ^ d)` of a full big Witt vector, the
+reciprocal of the series attached to `x` by `TauCeti.BigWitt.powerSeriesEquiv`. -/
+noncomputable def _root_.TauCeti.BigWittVector.charSeries (x : BigWittVector ⊤ R) : R⟦X⟧ :=
+  ↑((powerSeriesEquiv R x).toMul.val⁻¹)
 
-/-- The coefficient of degree `n` of the reciprocal of the image of `x` is that of the finite
-Euler product `∏_{d = 1}^n (1 - x_d X ^ d)`. -/
-@[simp] theorem coeff_powerSeriesEquiv_inv (n : ℕ) (x : BigWittVector ⊤ R) :
-    coeff n (↑((powerSeriesEquiv R x).toMul.val⁻¹) : R⟦X⟧) =
-      coeff n (prodOneSubCMulXPow n x.coeff) := by
-  rw [coe_powerSeriesEquiv_inv, coeff_tprodOneSubCMulXPow]
+/-- The reciprocal of the image of `x` under `powerSeriesEquiv` is its characteristic series. -/
+@[simp] theorem coe_powerSeriesEquiv_inv (x : BigWittVector ⊤ R) :
+    (↑((powerSeriesEquiv R x).toMul.val⁻¹) : R⟦X⟧) = x.charSeries :=
+  (rfl)
 
-/-- Modulo `X ^ (N + 1)`, the reciprocal of the image of `x` is the finite Euler product
+/-- The characteristic series is the infinite Euler product `∏_{d ≥ 1} (1 - x_d X ^ d)`. -/
+theorem _root_.TauCeti.BigWittVector.charSeries_eq_tprodOneSubCMulXPow (x : BigWittVector ⊤ R) :
+    x.charSeries = tprodOneSubCMulXPow x.coeff := by
+  rw [← coe_powerSeriesEquiv_inv, powerSeriesEquiv, AddEquiv.ofBijective_apply, eulerSeriesHom,
+    AddMonoidHom.mk'_apply, toMul_ofMul, Subgroup.coe_inv, inv_inv, coe_eulerSeriesUnit]
+
+/-- The coefficient of degree `n` of the characteristic series of `x` is that of the finite Euler
+product `∏_{d = 1}^n (1 - x_d X ^ d)`. -/
+@[simp] theorem _root_.TauCeti.BigWittVector.coeff_charSeries (n : ℕ) (x : BigWittVector ⊤ R) :
+    coeff n x.charSeries = coeff n (prodOneSubCMulXPow n x.coeff) := by
+  rw [x.charSeries_eq_tprodOneSubCMulXPow, coeff_tprodOneSubCMulXPow]
+
+/-- Modulo `X ^ (N + 1)`, the characteristic series of `x` is the finite Euler product
 `∏_{d = 1}^N (1 - x_d X ^ d)`. -/
-@[simp] theorem jet_powerSeriesEquiv_inv (N : ℕ) (x : BigWittVector ⊤ R) :
-    jet R (N + 1) (↑((powerSeriesEquiv R x).toMul.val⁻¹) : R⟦X⟧) =
-      jet R (N + 1) (prodOneSubCMulXPow N x.coeff) := by
-  rw [coe_powerSeriesEquiv_inv, jet_tprodOneSubCMulXPow]
+@[simp] theorem _root_.TauCeti.BigWittVector.jet_charSeries (N : ℕ) (x : BigWittVector ⊤ R) :
+    jet R (N + 1) x.charSeries = jet R (N + 1) (prodOneSubCMulXPow N x.coeff) := by
+  rw [x.charSeries_eq_tprodOneSubCMulXPow, jet_tprodOneSubCMulXPow]
 
 /-- **The infinite comparison reduces to the finite ones.** The reduction modulo `X ^ (N + 1)` of
 the image of `x` under `powerSeriesEquiv` is the image under `truncatedPowerSeriesEquiv` of the
@@ -483,8 +489,8 @@ characterize `powerSeriesEquiv`. -/
       ((truncatedPowerSeriesEquiv R N (BigWittVector.restrict le_top x)).toMul.val :
         AdjoinRoot (Polynomial.X ^ (N + 1) : R[X])) := by
   refine Units.mul_inv_eq_one.mp ?_
-  rw [← jet_tprodOneSubCMulXPow_coeff_eq_inv, ← coe_powerSeriesEquiv_inv, ← map_mul, Units.mul_inv,
-    map_one]
+  rw [← jet_tprodOneSubCMulXPow_coeff_eq_inv, ← x.charSeries_eq_tprodOneSubCMulXPow,
+    ← coe_powerSeriesEquiv_inv, ← map_mul, Units.mul_inv, map_one]
 
 /-- The inverse of `powerSeriesEquiv` recovers exactly the coordinates whose finite Euler
 products agree with the reciprocal of the given series modulo every power of `X`. -/
@@ -493,9 +499,9 @@ theorem powerSeriesEquiv_symm_apply_eq_iff
     (powerSeriesEquiv R).symm u = x ↔ ∀ N, jet R (N + 1) (↑(u.toMul.val⁻¹) : R⟦X⟧) =
       jet R (N + 1) (prodOneSubCMulXPow N x.coeff) := by
   rw [AddEquiv.symm_apply_eq]
-  refine ⟨fun h N ↦ by rw [h, jet_powerSeriesEquiv_inv], fun h ↦
+  refine ⟨fun h N ↦ by rw [h, coe_powerSeriesEquiv_inv, x.jet_charSeries], fun h ↦
     Additive.toMul.injective (Subtype.ext (inv_injective (Units.ext
-      (eq_of_forall_jet_succ_eq fun N ↦ by rw [h, jet_powerSeriesEquiv_inv]))))⟩
+      (eq_of_forall_jet_succ_eq fun N ↦ by rw [h, coe_powerSeriesEquiv_inv, x.jet_charSeries]))))⟩
 
 /-- **Naturality of the infinite power-series comparison.** Applying a ring homomorphism `f` to the
 coefficients of the image of `x` gives the image of `W(f)(x)`. -/
@@ -507,13 +513,11 @@ coefficients of the image of `x` gives the image of `W(f)(x)`. -/
   rw [← map_jet, jet_powerSeriesEquiv, jet_powerSeriesEquiv, map_truncatedPowerSeriesEquiv,
     BigWittVector.map_restrict]
 
-/-- **The power series of a Teichmüller representative.** The Teichmüller representative of `r`
-corresponds to `(1 - r X)⁻¹`. -/
-@[simp] theorem powerSeriesEquiv_teichmuller_inv (r : R) :
-    (↑((powerSeriesEquiv R (BigWittVector.teichmuller _ r)).toMul.val⁻¹) : R⟦X⟧) =
-      1 - C r * X := by
+/-- The characteristic series of the Teichmüller representative of `r` is `1 - r X`. -/
+@[simp] theorem _root_.TauCeti.BigWittVector.charSeries_teichmuller (r : R) :
+    (BigWittVector.teichmuller ⊤ r).charSeries = 1 - C r * X := by
   refine eq_of_forall_jet_succ_eq fun n ↦ ?_
-  rw [coe_powerSeriesEquiv_inv, jet_tprodOneSubCMulXPow_coeff_eq_inv,
+  rw [BigWittVector.charSeries_eq_tprodOneSubCMulXPow, jet_tprodOneSubCMulXPow_coeff_eq_inv,
     BigWittVector.restrict_teichmuller, truncatedPowerSeriesEquiv_teichmuller_inv, map_sub, map_one,
     map_mul, jet_C, jet_X]
 

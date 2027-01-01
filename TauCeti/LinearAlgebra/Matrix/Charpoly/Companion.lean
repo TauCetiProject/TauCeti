@@ -17,6 +17,8 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.AdjoinRoot
 -- `Matrix.companion`: the companion matrix with a given last column.
 public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
+-- `Polynomial.reverse_reverse_of_coeff_zero_ne_zero`: reversal is involutive away from a zero root.
+import TauCeti.Algebra.Polynomial.Reverse.Involution
 -- `Matrix.rank_sub_le_one_of_col_eq`: the companion matrices agree outside the last column.
 import TauCeti.LinearAlgebra.Matrix.Rank
 -- `AdjoinRoot.minpoly_root_of_monic`: a monic `p` is the minimal polynomial of its root.
@@ -69,6 +71,8 @@ monodromies `h_∞` and `h_0⁻¹` of a hypergeometric differential equation are
   root of `AdjoinRoot p` in the power basis `1, root p, …` is the companion matrix.
 * `Polynomial.charpoly_companion`: for monic `p` over any commutative ring, the characteristic
   polynomial of the companion matrix is `p`.
+* `Polynomial.charpolyRev_companion_reverse`: every polynomial `p` with constant coefficient `1`
+  is `det (1 - X A)` for a square matrix `A`, the companion matrix of the reverse of `p`.
 * `Matrix.charpoly_companion_eq_sub_sum`: the characteristic polynomial of the companion matrix
   with last column `a` is `X ^ n - ∑ᵢ aᵢ X ^ i`.
 * `Polynomial.det_companion`: its determinant is `(-1) ^ d * p.coeff 0`.
@@ -231,6 +235,18 @@ theorem charpoly_companion (hp : p.Monic) : p.companion.charpoly = p := by
   rw [← leftMulMatrix_root_eq_companion hp]
   exact (charpoly_leftMulMatrix (AdjoinRoot.powerBasis' hp)).trans
     (AdjoinRoot.minpoly_root_of_monic hp)
+
+/-- **The reversed characteristic polynomial of a companion matrix.** A polynomial `p` with constant
+coefficient `1` is `det (1 - X A)` for the companion matrix `A` of its reverse, over any commutative
+ring. -/
+theorem charpolyRev_companion_reverse (hp : p.coeff 0 = 1) :
+    p.reverse.companion.charpolyRev = p := by
+  nontriviality R
+  have h0 : p.coeff 0 ≠ 0 := hp ▸ one_ne_zero
+  have hm : p.reverse.Monic := by
+    rw [Monic, reverse_leadingCoeff, trailingCoeff,
+      natTrailingDegree_eq_zero_of_constantCoeff_ne_zero h0, hp]
+  rw [← Matrix.reverse_charpoly, charpoly_companion hm, reverse_reverse_of_coeff_zero_ne_zero h0]
 
 /-- **The characteristic polynomial of the companion matrix** with last column `a` is
 `X ^ n - ∑ᵢ aᵢ X ^ i`. -/
