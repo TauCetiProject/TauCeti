@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Involution.Poincare.LGroup
-public import TauCeti.Algebra.Homology.Involution.QuadraticStructure
+public import TauCeti.Algebra.Homology.Involution.Quadratic.Structure
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import TauCeti.Algebra.Homology.DerivedCategory.KProjective
 import TauCeti.GroupTheory.Congruence.Quotient

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Involution.Poincare.DimensionZero
-public import TauCeti.Algebra.Homology.Involution.QuadraticStructure
+public import TauCeti.Algebra.Homology.Involution.Quadratic.Structure
 import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.Algebra.Homology.Single.Basic
 
@@ -330,18 +330,25 @@ theorem homologyMap_formDualComplexMap_orthogonalSum_form
           (J.formDualComplexMap (biprod.inr ≫ ψ))) n).hom Y.form := by
   rw [homologyMap_orthogonalSum_form, formDualComplexMap_comp, formDualComplexMap_comp]
 
-/-- Symmetrization preserves orthogonal sums. -/
-@[simp]
-theorem symmetrize_orthogonalSum :
-    (X.orthogonalSum Y).symmetrize = X.symmetrize.orthogonalSum Y.symmetrize := by
-  refine SymmetricPoincareComplex.ext rfl (heq_of_eq ?_)
-  rw [symmetrize_form, orthogonalSum_form, map_add,
+/-- The symmetrization of the quadratic structure of an orthogonal sum is the symmetric structure of
+the orthogonal sum of the symmetrizations. -/
+theorem homologyMap_symmetrization_orthogonalSum_form :
+    (homologyMap (J.symmetrization _) n).hom (X.orthogonalSum Y).form =
+      (X.symmetrize.orthogonalSum Y.symmetrize).form := by
+  rw [orthogonalSum_form, map_add,
     homologyMap_symmetrization_homologyMap_quadraticPairingComplexMap,
     homologyMap_symmetrization_homologyMap_quadraticPairingComplexMap,
     SymmetricPoincareComplex.orthogonalSum_form, symmetrize_form, symmetrize_form]
   -- The two sides differ only in writing the underlying complexes as `X.symmetrize.complex` or as
   -- `X.complex`, which agree by definition.
   rfl
+
+/-- Symmetrization preserves orthogonal sums. -/
+@[simp]
+theorem symmetrize_orthogonalSum :
+    (X.orthogonalSum Y).symmetrize = X.symmetrize.orthogonalSum Y.symmetrize :=
+  SymmetricPoincareComplex.ext rfl
+    (heq_of_eq (X.homologyMap_symmetrization_orthogonalSum_form Y))
 
 /-! ### The quadratic Poincaré complex of a nonsingular quadratic form -/
 
