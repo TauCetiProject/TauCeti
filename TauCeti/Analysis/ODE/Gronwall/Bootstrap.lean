@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # A bootstrap with an exponential weight
@@ -16,6 +19,9 @@ Estimates for differential equations often have the following form: from a bound
 `TauCeti.le_two_mul_exp_add_of_forall_le` gives the bound with `M = 2 P`. For `c > 0` this is a
 decay estimate; for `c < 0` it replaces Grönwall's inequality when `φ τ` is controlled by the
 supremum of `φ` over the past.
+
+`TauCeti.norm_le_of_norm_deriv_le_of_past_sup_le` applies this bootstrap to a differential
+inequality with a term controlled by the past supremum of the solution norm.
 
 ## Proof
 
@@ -68,5 +74,68 @@ theorem le_two_mul_exp_add_of_forall_le {φ : ℝ → ℝ} {c P Q s t : ℝ} (hs
         _ = P + w τ / 2 := by rw [mul_assoc, mul_comm (exp _), hcancel, mul_one]
   calc φ t ≤ w τ * exp (-c * (t - s)) + Q := hφM t ⟨hst, le_rfl⟩
     _ ≤ 2 * P * exp (-c * (t - s)) + Q := by gcongr; linarith
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **Grönwall inequality with a past supremum.** If `‖u'‖ ≤ L (‖u‖ + φ) + β`, where `φ` is
+controlled by the supremum of `‖u‖` over the past and `β` has a primitive `J` that grows by
+at most `D`, then `u` grows at most by a constant factor and a constant multiple of the data. -/
+theorem norm_le_of_norm_deriv_le_of_past_sup_le {u u' : ℝ → E} {φ β J : ℝ → ℝ}
+    {a b L K P D : ℝ} (hL : 0 ≤ L) (hP : 0 ≤ P)
+    (hu : ∀ t ∈ Icc a b, HasDerivWithinAt u (u' t) (Icc a b) t)
+    (hu' : ∀ t ∈ Icc a b, ‖u' t‖ ≤ L * (‖u t‖ + φ t) + β t)
+    (hJ : ∀ t, HasDerivAt J (β t) t) (hJD : ∀ t ∈ Icc a b, J t - J a ≤ D)
+    (hφ : ∀ t ∈ Icc a b, ∀ B : ℝ, (∀ σ ∈ Icc a t, ‖u σ‖ ≤ B) → φ t ≤ K * (B + P)) :
+    ∀ t ∈ Icc a b, ‖u t‖ ≤ 2 * (‖u a‖ + L * K * P * (b - a) + D) *
+      Real.exp ((2 * L * (1 + K) + 1) * (t - a)) := by
+  intro t ht
+  have huc : ContinuousOn u (Icc a b) := fun t ht ↦ (hu t ht).continuousWithinAt
+  have hD : 0 ≤ D := (sub_self (J a)).symm.trans_le (hJD a (left_mem_Icc.2 (ht.1.trans ht.2)))
+  have hba : 0 ≤ b - a := sub_nonneg.2 (ht.1.trans ht.2)
+  have hK : 0 ≤ K := by
+    by_contra! hK
+    obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn huc
+    have h1 := hφ t ht (max M ((φ t - 1) / K - P)) fun σ hσ ↦
+      (hM σ ⟨hσ.1, hσ.2.trans ht.2⟩).trans (le_max_left _ _)
+    have h2 := mul_le_mul_of_nonpos_left (le_max_right M ((φ t - 1) / K - P)) hK.le
+    rw [mul_sub, mul_div_cancel₀ _ hK.ne] at h2
+    linarith
+  obtain ⟨Λ, hΛ⟩ : ∃ Λ, Λ = 2 * L * (1 + K) + 1 := ⟨_, rfl⟩
+  have hΛ0 : 0 < Λ := by rw [hΛ]; positivity
+  rw [← hΛ]
+  have h := le_two_mul_exp_add_of_forall_le (φ := fun t ↦ ‖u t‖) (c := -Λ) (Q := 0)
+    (P := ‖u a‖ + L * K * P * (b - a) + D) ht.1 (huc.mono (Icc_subset_Icc_right ht.2)).norm
+    (by positivity) fun τ hτ M hM huM ↦ ?_
+  · simpa using h
+  simp only [neg_neg, add_zero] at huM ⊢
+  have hsub : Icc a τ ⊆ Icc a b := Icc_subset_Icc_right (hτ.2.trans ht.2)
+  have hB (σ : ℝ) : HasDerivAt (fun σ ↦ ‖u a‖ + M / 2 * Real.exp (Λ * (σ - a)) +
+      L * K * P * (σ - a) + (J σ - J a))
+      (M / 2 * (Real.exp (Λ * (σ - a)) * Λ) + L * K * P + β σ) σ := by
+    have h1 := (((hasDerivAt_id σ).sub_const a).const_mul Λ).exp.const_mul (M / 2)
+    have h2 := ((hasDerivAt_id σ).sub_const a).const_mul (L * K * P)
+    simpa using ((h1.const_add ‖u a‖).fun_add h2).fun_add ((hJ σ).sub_const (J a))
+  have hexp {σ : ℝ} (hσ : a ≤ σ) : 1 ≤ Real.exp (Λ * (σ - a)) :=
+    Real.one_le_exp (mul_nonneg hΛ0.le (sub_nonneg.2 hσ))
+  have hbound (σ : ℝ) (hσ : σ ∈ Ico a τ) :
+      ‖u' σ‖ ≤ M / 2 * (Real.exp (Λ * (σ - a)) * Λ) + L * K * P + β σ := by
+    have hσ' := Ico_subset_Icc_self hσ
+    have h1 := hφ σ (hsub hσ') (M * Real.exp (Λ * (σ - a))) fun σ' hσ'' ↦
+      (huM σ' ⟨hσ''.1, hσ''.2.trans hσ'.2⟩).trans (by gcongr; exact hσ''.2)
+    calc ‖u' σ‖ ≤ L * (‖u σ‖ + φ σ) + β σ := hu' σ (hsub hσ')
+      _ ≤ L * (M * Real.exp (Λ * (σ - a)) + K * (M * Real.exp (Λ * (σ - a)) + P)) + β σ := by
+          gcongr
+          exact huM σ hσ'
+      _ = M / 2 * (Real.exp (Λ * (σ - a)) * (2 * L * (1 + K))) + L * K * P + β σ := by ring
+      _ ≤ _ := by gcongr; linarith
+  have hmain := image_norm_le_of_norm_deriv_right_le_deriv_boundary (huc.mono hsub)
+    (fun σ hσ ↦ (hu σ (hsub (Ico_subset_Icc_self hσ))).mono_of_mem_nhdsWithin
+      (Icc_mem_nhdsGE_of_mem ⟨hσ.1, hσ.2.trans_le (hτ.2.trans ht.2)⟩))
+    (by simpa using div_nonneg hM zero_le_two) hB hbound (right_mem_Icc.2 hτ.1)
+  have h1 : L * K * P * (τ - a) ≤ L * K * P * (b - a) := by
+    gcongr; exact hτ.2.trans ht.2
+  calc ‖u τ‖ ≤ (‖u a‖ + L * K * P * (b - a) + D) * 1 + M / 2 * Real.exp (Λ * (τ - a)) := by
+        linarith [hJD τ (hsub (right_mem_Icc.2 hτ.1))]
+    _ ≤ _ := by rw [add_mul _ (M / 2)]; gcongr; exact hexp hτ.1
 
 end TauCeti

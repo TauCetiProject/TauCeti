@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.ODE.SingularPerturbation.CriticalManifold
 public import TauCeti.Analysis.ODE.SingularPerturbation.InvariantGraph
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Compact
 import TauCeti.Analysis.ODE.ContinuousDependence
 import TauCeti.Analysis.ODE.Gronwall.TwoSided
 import TauCeti.Analysis.ODE.Propagator.Perturbation
@@ -224,32 +223,6 @@ private theorem norm_sub_graph_le [CompleteSpace F] {A : ℝ → F →L[ℝ] F} 
       ε • fderiv ℝ h (γ t).1 (f ((γ t).1, (γ t).2, ε)) by abel, smul_sub,
       inv_smul_smul₀ hε.ne']
 
-/-- Comparison of the fast field with the fast Jacobian at a point where the derivative of `g`
-approximates `g`. -/
-private theorem norm_fast_sub_le_of_approximatesLinearOn {x u : E} {v : F} {ε : ℝ} {c : ℝ≥0}
-    {S : Set (E × F × ℝ)} (hg : DifferentiableAt ℝ g (x, h x, 0))
-    (happ : ApproximatesLinearOn g (fderiv ℝ g (x, h x, 0)) S c) (hε : 0 ≤ ε)
-    (h₁ : (u, v, ε) ∈ S) (h₂ : (u, h u, 0) ∈ S) (hroot : g (u, h u, 0) = 0) :
-    ‖g (u, v, ε) - fastJacobian g h x (v - h u)‖ ≤
-      c * (‖v - h u‖ + ε) + ‖fderiv ℝ g (x, h x, 0)‖ * ε := by
-  have hsplit : ((u, v, ε) - (u, h u, 0) : E × F × ℝ) = (0, v - h u, 0) + (0, 0, ε) := by
-    simp
-  have hJ : fastJacobian g h x (v - h u) = fderiv ℝ g (x, h x, 0) (0, v - h u, 0) := by
-    simp [fastJacobian_eq_fderiv_comp hg]
-  have h1 := happ _ h₁ _ h₂
-  have hn₁ : ‖((0, 0, ε) : E × F × ℝ)‖ = ε := by simp [Prod.norm_def, abs_of_nonneg hε, hε]
-  have hn₂ : ‖((0, v - h u, 0) : E × F × ℝ)‖ = ‖v - h u‖ := by simp [Prod.norm_def]
-  rw [hroot, sub_zero, hsplit, map_add, ← hJ] at h1
-  calc ‖g (u, v, ε) - fastJacobian g h x (v - h u)‖
-      ≤ ‖g (u, v, ε) - (fastJacobian g h x (v - h u) + fderiv ℝ g (x, h x, 0) (0, 0, ε))‖ +
-          ‖fderiv ℝ g (x, h x, 0) (0, 0, ε)‖ := by
-        rw [← sub_sub]; exact norm_le_norm_sub_add _ _
-    _ ≤ c * (‖v - h u‖ + ε) + ‖fderiv ℝ g (x, h x, 0)‖ * ε := by
-        refine add_le_add (h1.trans ?_) ?_
-        · gcongr
-          exact (norm_add_le _ _).trans_eq (by rw [hn₁, hn₂])
-        · exact (ContinuousLinearMap.le_opNorm _ _).trans_eq (by rw [hn₁])
-
 /-- Near the reduced solution, the fast field is the fast Jacobian applied to the displacement
 from the critical graph, up to a small multiple of the displacement and a multiple of `ε`. Also
 `g` is continuous there. -/
@@ -264,21 +237,12 @@ private theorem exists_norm_fast_sub_le
         ‖g (p.1, p.2, ε) - fastJacobian g h (x₀ t) (p.2 - h p.1)‖ ≤
           η * ‖p.2 - h p.1‖ + G * ε := by
   obtain ⟨hQ, L, δh, hδh, hL⟩ := isCompact_graph_and_exists_lipschitzOnWith_closedBall hh hx₀
-  have hg' : ContinuousOn (fderiv ℝ g) ((fun t ↦ (x₀ t, h (x₀ t), (0 : ℝ))) '' Icc a b) := by
-    rintro _ ⟨t, ht, rfl⟩
-    exact ((hg t ht).fderiv_right (m := 0) (by simp)).continuousAt.continuousWithinAt
-  obtain ⟨G, hG⟩ := hQ.exists_bound_of_continuousOn hg'
+  obtain ⟨G, hG, hlin⟩ := exists_norm_sub_fastJacobian_le hg hQ
   obtain ⟨δU, hδU, hsubU⟩ := (isCompact_Icc.image_of_continuousOn
     hx₀).exists_cthickening_subset_open hU (image_subset_iff.mpr hx₀U)
-  refine ⟨1 + |G|, by positivity, fun η hη ↦ ?_⟩
-  obtain ⟨δ, hδ, happ⟩ := hQ.exists_approximatesLinearOn_ball
-    (by
-      rintro _ ⟨t, ht, rfl⟩
-      exact (hg t ht).hasStrictFDerivAt ((hg t ht).differentiableAt one_ne_zero).hasFDerivAt
-        one_ne_zero)
-    (c := min 1 η.toNNReal) (lt_min one_pos (Real.toNNReal_pos.mpr hη))
+  refine ⟨G, hG, fun η hη ↦ ?_⟩
+  obtain ⟨δ, hδ, happ⟩ := hlin η hη
   refine ⟨min (min δU δh) (δ / (2 * (1 + L))), by positivity, fun t ht p hp ↦ ?_⟩
-  have hmem' := mem_image_of_mem (fun t ↦ (x₀ t, h (x₀ t), (0 : ℝ))) ht
   have hp₀ := closedBall_subset_closedBall (min_le_right _ _) hp
   rw [mem_closedBall, Prod.dist_eq, max_le_iff, le_min_iff, le_min_iff] at hp
   have hU' : p.1 ∈ U := hsubU (closedBall_subset_cthickening (mem_image_of_mem x₀ ht) _ hp.1.1.1)
@@ -295,19 +259,11 @@ private theorem exists_norm_fast_sub_le
   refine ⟨hU', fun ε hε ↦ ?_⟩
   have hmem := closedBall_subset_ball hδ'
     (prodMk_mem_closedBall_zero hp₀ ⟨hε.1, hε.2.trans (min_le_right _ _)⟩)
-  refine ⟨(happ _ hmem').continuousOn.continuousAt (isOpen_ball.mem_nhds hmem),
-    (norm_fast_sub_le_of_approximatesLinearOn ((hg t ht).differentiableAt one_ne_zero)
-      (happ _ hmem') hε.1 hmem ?_ (hroot _ hU')).trans ?_⟩
-  · rw [mem_ball, Prod.dist_eq, Prod.dist_eq, dist_self]
+  refine ⟨(happ t ht).1.continuousAt (isOpen_ball.mem_nhds hmem), ?_⟩
+  have hmem₂ : (p.1, h p.1, (0 : ℝ)) ∈ ball (x₀ t, h (x₀ t), 0) δ := by
+    rw [mem_ball, Prod.dist_eq, Prod.dist_eq, dist_self]
     exact max_lt (hp.1.2.trans_lt hδ') (max_lt hlip hδ)
-  · have hc1 : ((min 1 η.toNNReal : ℝ≥0) : ℝ) ≤ 1 := by exact_mod_cast min_le_left _ _
-    have hcη : ((min 1 η.toNNReal : ℝ≥0) : ℝ) ≤ η :=
-      (NNReal.coe_le_coe.mpr (min_le_right _ _)).trans_eq (Real.coe_toNNReal η hη.le)
-    have hG' := (hG _ hmem').trans (le_abs_self G)
-    have := mul_le_mul_of_nonneg_right hcη (norm_nonneg (p.2 - h p.1))
-    have := mul_le_mul_of_nonneg_right hc1 hε.1
-    have := mul_le_mul_of_nonneg_right hG' hε.1
-    linarith
+  simpa [hroot _ hU', Real.norm_of_nonneg hε.1] using (happ t ht).2 _ hmem _ hmem₂
 
 /-- Near the reduced solution, the graph moves at bounded speed along the slow field, and the
 distance to the graph in the fast variable is at most a multiple of the distance to the reduced

@@ -9,13 +9,14 @@ public import TauCeti.Analysis.ODE.SingularPerturbation.CriticalManifold
 public import TauCeti.Analysis.ODE.SingularPerturbation.InvariantGraph
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Compact
+import TauCeti.Analysis.Calculus.MeanValue.SecondDifference
 import TauCeti.Analysis.Normed.Algebra.Exponential.UniformDecay
 import TauCeti.Analysis.ODE.Gronwall.Bootstrap
 import TauCeti.Analysis.ODE.LyapunovStability.ExponentialConvergence
 import TauCeti.Analysis.ODE.SingularPerturbation.InitialLayer
 import TauCeti.Analysis.ODE.SingularPerturbation.SlowlyVarying
 import TauCeti.Analysis.ODE.SingularPerturbation.Tikhonov
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 
 /-!
@@ -113,13 +114,6 @@ private theorem exists_hasDerivWithinAt_criticalManifold_comp (hf : Continuous f
       norm_prod_le_iff.2 ⟨(hN₂ t ht).trans ((le_max_right _ _).trans (le_max_left _ _)),
         norm_zero.trans_le (le_max_right _ _)⟩⟩) hs ht
 
-omit [NormedSpace ℝ E] in
-/-- A curve with `‖p t - p s‖ ≤ N |t - s|` on a set is continuous there. -/
-private theorem continuousOn_of_forall_norm_sub_le {p : ℝ → E} {N : ℝ} {s : Set ℝ}
-    (hp : ∀ a ∈ s, ∀ t ∈ s, ‖p t - p a‖ ≤ N * |t - a|) : ContinuousOn p s :=
-  (LipschitzOnWith.of_dist_le' fun t ht a ha ↦ by
-    simpa only [dist_eq_norm, Real.norm_eq_abs] using hp a ha t ht).continuousOn
-
 omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
 /-- The slow field near the reduced curve: `u`, `v` are the errors and `ℓ` the layer term. -/
 private theorem exists_norm_slow_sub_le (hf : LocallyLipschitz f)
@@ -155,9 +149,12 @@ private theorem exists_norm_fast_composite_sub_le
       ‖((x₀ t, h (x₀ t), 0) : E × F × ℝ) - (x₀ s, h (x₀ s), 0)‖ ≤ N * |t - s|) :
     ∃ G ≥ (0 : ℝ), ∃ R > (0 : ℝ), ∀ t ∈ Icc 0 T, ∀ ℓ : F, ‖ℓ‖ ≤ R →
       ‖g (x₀ t, h (x₀ t) + ℓ, 0) - g (x₀ 0, h (x₀ 0) + ℓ, 0)‖ ≤ G * (t * ‖ℓ‖) := by
+  have hPc := (LipschitzOnWith.of_dist_le' (s := Icc 0 T) (K := N)
+      (f := fun t ↦ (x₀ t, h (x₀ t), (0 : ℝ)))
+      fun t ht a ha ↦ by
+        simpa only [dist_eq_norm, Real.norm_eq_abs] using hP a ha t ht).continuousOn
   obtain ⟨K, hK, δ, hδ, hsecond⟩ :=
-    (isCompact_Icc.image_of_continuousOn
-      (continuousOn_of_forall_norm_sub_le hP)).exists_norm_image_add_sub_sub_le (g := g)
+    (isCompact_Icc.image_of_continuousOn hPc).exists_norm_image_add_sub_sub_le (g := g)
       (forall_mem_image.2 hg)
   refine ⟨K * |N|, by positivity, δ, hδ, fun t ht ℓ hℓ ↦ ?_⟩
   have hT : (0 : ℝ) ∈ Icc 0 T := left_mem_Icc.2 (ht.1.trans ht.2)
@@ -181,26 +178,13 @@ private theorem exists_norm_fast_sub_composite_le
       ∀ ε ∈ Icc 0 R, ‖u‖ ≤ R → ‖v‖ ≤ R → ‖ℓ‖ ≤ R →
       ‖g (x₀ t + u, h (x₀ t) + ℓ + v, ε) - g (x₀ t, h (x₀ t) + ℓ, 0) -
         fastJacobian g h (x₀ t) v‖ ≤ η * ‖v‖ + G * (‖u‖ + ε) := by
-  have hQ := isCompact_Icc.image_of_continuousOn hPc
-  have hQg : ∀ x ∈ (fun t ↦ ((x₀ t, h (x₀ t), 0) : E × F × ℝ)) '' Icc 0 T, ContDiffAt ℝ 1 g x :=
-    forall_mem_image.2 hg
-  obtain ⟨G₁, hG₁⟩ := hQ.exists_bound_of_continuousOn (f := fderiv ℝ g) fun x hx ↦
-    ((hQg x hx).fderiv_right (m := 0) (by simp)).continuousAt.continuousWithinAt
-  refine ⟨1 + |G₁|, by positivity, fun η hη ↦ ?_⟩
-  obtain ⟨δ, hδ, happ⟩ := hQ.exists_approximatesLinearOn_ball
-    (fun x hx ↦ (hQg x hx).hasStrictFDerivAt_fderiv one_ne_zero)
-    (c := min 1 η.toNNReal) (lt_min one_pos (Real.toNNReal_pos.2 hη))
+  obtain ⟨G, hG, hlin⟩ := exists_norm_sub_fastJacobian_le hg
+    (isCompact_Icc.image_of_continuousOn hPc)
+  refine ⟨G, hG, fun η hη ↦ ?_⟩
+  obtain ⟨δ, hδ, happ⟩ := hlin η hη
   refine ⟨δ / 3, by positivity, fun t ht u v ℓ ε hε hu hv hℓ ↦ ?_⟩
-  have hmem := mem_image_of_mem (fun t ↦ ((x₀ t, h (x₀ t), 0) : E × F × ℝ)) ht
   have hε' : ‖ε‖ = ε := Real.norm_of_nonneg hε.1
-  have huε : ‖((u, 0, ε) : E × F × ℝ)‖ ≤ ‖u‖ + ε :=
-    norm_prod_le_iff.2 ⟨by simp [hε.1], norm_prod_le_iff.2 ⟨by simp [add_nonneg, hε.1], by
-      simp [hε']⟩⟩
-  have hJ : fastJacobian g h (x₀ t) v = fderiv ℝ g (x₀ t, h (x₀ t), 0) (0, v, 0) := by
-    simp [fastJacobian_eq_fderiv_comp ((hg t ht).differentiableAt one_ne_zero)]
-  have hdiff : ((x₀ t + u, h (x₀ t) + ℓ + v, ε) : E × F × ℝ) - (x₀ t, h (x₀ t) + ℓ, 0) =
-      (u, 0, ε) + (0, v, 0) := by simp
-  have h1 := happ _ hmem (x₀ t + u, h (x₀ t) + ℓ + v, ε) (by
+  have h1 := (happ t ht).2 (x₀ t + u, h (x₀ t) + ℓ + v, ε) (by
       have := norm_add_le ℓ v
       rw [mem_ball, dist_eq_norm, Prod.mk_sub_mk, Prod.mk_sub_mk, Prod.norm_def, Prod.norm_def,
         max_lt_iff, max_lt_iff]
@@ -210,20 +194,7 @@ private theorem exists_norm_fast_sub_composite_le
     (x₀ t, h (x₀ t) + ℓ, 0) (by
       rw [mem_ball, dist_eq_norm]
       simpa [Prod.norm_def, hδ] using hℓ.trans_lt (by linarith))
-  rw [hdiff, map_add, ← hJ] at h1
-  have h2 : ‖fderiv ℝ g (x₀ t, h (x₀ t), 0) (u, 0, ε)‖ ≤ |G₁| * (‖u‖ + ε) :=
-    ContinuousLinearMap.le_of_opNorm_le_of_le _ ((hG₁ _ hmem).trans (le_abs_self _)) huε
-  have h3 : ‖((u, 0, ε) : E × F × ℝ) + (0, v, 0)‖ ≤ ‖u‖ + ε + ‖v‖ :=
-    (norm_add_le _ _).trans (add_le_add huε (by simp [Prod.norm_def]))
-  have hc1 : ((min 1 η.toNNReal : NNReal) : ℝ) ≤ 1 := by exact_mod_cast min_le_left _ _
-  have hcη : ((min 1 η.toNNReal : NNReal) : ℝ) ≤ η :=
-    (NNReal.coe_le_coe.2 (min_le_right _ _)).trans_eq (Real.coe_toNNReal η hη.le)
-  have hu0 : 0 ≤ ‖u‖ + ε := add_nonneg (norm_nonneg u) hε.1
-  rw [← sub_sub, sub_right_comm] at h1
-  calc _ ≤ (min 1 η.toNNReal : NNReal) * (‖u‖ + ε + ‖v‖) + |G₁| * (‖u‖ + ε) :=
-        (norm_le_norm_sub_add _ _).trans (add_le_add (h1.trans (by gcongr)) h2)
-    _ ≤ (1 * (‖u‖ + ε) + η * ‖v‖) + |G₁| * (‖u‖ + ε) := by rw [mul_add]; gcongr
-    _ = _ := by ring
+  simpa only [add_sub_cancel_left, sub_zero, hε'] using h1
 
 /-- The fast field near the reduced curve: `u`, `v` are the errors and `ℓ` the layer term. The
 difference to the fast field of the layer equation is the fast Jacobian applied to `v`, up to a
@@ -237,9 +208,13 @@ private theorem exists_norm_fast_sub_le (hg : ∀ t ∈ Icc 0 T, ContDiffAt ℝ 
       ‖g (x₀ t + u, h (x₀ t) + ℓ + v, ε) - g (x₀ 0, h (x₀ 0) + ℓ, 0) -
         fastJacobian g h (x₀ t) v‖ ≤ η * ‖v‖ + G * (‖u‖ + ε + t * ‖ℓ‖) := by
   obtain ⟨G₁, hG₁, R₁, hR₁, h1⟩ := exists_norm_fast_composite_sub_le hg hroot hP
+  have hPc := (LipschitzOnWith.of_dist_le' (s := Icc 0 T) (K := N)
+      (f := fun t ↦ (x₀ t, h (x₀ t), (0 : ℝ)))
+      fun t ht a ha ↦ by
+        simpa only [dist_eq_norm, Real.norm_eq_abs] using hP a ha t ht).continuousOn
   obtain ⟨G₂, hG₂, h2⟩ :=
     exists_norm_fast_sub_composite_le (fun t ht ↦ (hg t ht).of_le one_le_two)
-      (continuousOn_of_forall_norm_sub_le hP)
+      hPc
   refine ⟨G₁ + G₂, by positivity, fun η hη ↦ ?_⟩
   obtain ⟨R₂, hR₂, h2⟩ := h2 η hη
   refine ⟨min R₁ R₂, lt_min hR₁ hR₂, fun t ht u v ℓ ε hε hu hv hℓ ↦ ?_⟩
@@ -261,8 +236,13 @@ private theorem exists_norm_fastJacobian_sub_le
       ‖((x₀ t, h (x₀ t), 0) : E × F × ℝ) - (x₀ s, h (x₀ s), 0)‖ ≤ N * |t - s|) :
     ∃ q : ℝ, ∀ t ∈ Icc 0 T, ∀ t' ∈ Icc 0 T,
       ‖fastJacobian g h (x₀ t) - fastJacobian g h (x₀ t')‖ ≤ q * |t - t'| := by
-  obtain ⟨K, δ, -, hK⟩ := (isCompact_Icc.image_of_continuousOn
-    (continuousOn_of_forall_norm_sub_le hP)).exists_lipschitzOnWith_cthickening (f := fderiv ℝ g)
+  have hPc := (LipschitzOnWith.of_dist_le' (s := Icc 0 T) (K := N)
+      (f := fun t ↦ (x₀ t, h (x₀ t), (0 : ℝ)))
+      fun t ht a ha ↦ by
+        simpa only [dist_eq_norm, Real.norm_eq_abs] using hP a ha t ht).continuousOn
+  obtain ⟨K, δ, -, hK⟩ :=
+    (isCompact_Icc.image_of_continuousOn hPc).exists_lipschitzOnWith_cthickening
+    (f := fderiv ℝ g)
     (forall_mem_image.2 fun t ht ↦
       ((hg t ht).fderiv_right (m := 1) (by norm_num)).exists_lipschitzOnWith)
   let J := ContinuousLinearMap.inr ℝ E (F × ℝ) ∘L ContinuousLinearMap.inl ℝ F ℝ
@@ -276,76 +256,6 @@ private theorem exists_norm_fastJacobian_sub_le
         gcongr
         exact (hK.norm_sub_le (hmem t ht) (hmem t' ht')).trans (by gcongr; exact hP t' ht' t ht))
     _ = _ := by ring
-
-/-- The bound for the slow error: if `‖u'‖ ≤ L (‖u‖ + φ) + β`, where `φ` is controlled by the
-supremum of `‖u‖` over the past and `β` has a primitive `J` that grows by at most `D`, then
-`u` grows at most by a constant factor and a constant multiple of the data. -/
-private theorem norm_le_of_norm_deriv_le_of_forall_le {u u' : ℝ → E} {φ β J : ℝ → ℝ}
-    {a b L K P D : ℝ} (hL : 0 ≤ L) (hP : 0 ≤ P)
-    (hu : ∀ t ∈ Icc a b, HasDerivWithinAt u (u' t) (Icc a b) t)
-    (hu' : ∀ t ∈ Icc a b, ‖u' t‖ ≤ L * (‖u t‖ + φ t) + β t)
-    (hJ : ∀ t, HasDerivAt J (β t) t) (hJD : ∀ t ∈ Icc a b, J t - J a ≤ D)
-    (hφ : ∀ t ∈ Icc a b, ∀ B : ℝ, (∀ σ ∈ Icc a t, ‖u σ‖ ≤ B) → φ t ≤ K * (B + P)) :
-    ∀ t ∈ Icc a b, ‖u t‖ ≤ 2 * (‖u a‖ + L * K * P * (b - a) + D) *
-      Real.exp ((2 * L * (1 + K) + 1) * (t - a)) := by
-  intro t ht
-  have huc : ContinuousOn u (Icc a b) := fun t ht ↦ (hu t ht).continuousWithinAt
-  have hD : 0 ≤ D := (sub_self (J a)).symm.trans_le (hJD a (left_mem_Icc.2 (ht.1.trans ht.2)))
-  have hba : 0 ≤ b - a := sub_nonneg.2 (ht.1.trans ht.2)
-  have hK : 0 ≤ K := by
-    by_contra! hK
-    obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn huc
-    have h1 := hφ t ht (max M ((φ t - 1) / K - P)) fun σ hσ ↦
-      (hM σ ⟨hσ.1, hσ.2.trans ht.2⟩).trans (le_max_left _ _)
-    have h2 := mul_le_mul_of_nonpos_left (le_max_right M ((φ t - 1) / K - P)) hK.le
-    rw [mul_sub, mul_div_cancel₀ _ hK.ne] at h2
-    linarith
-  obtain ⟨Λ, hΛ⟩ : ∃ Λ, Λ = 2 * L * (1 + K) + 1 := ⟨_, rfl⟩
-  have hΛ0 : 0 < Λ := by rw [hΛ]; positivity
-  rw [← hΛ]
-  have h := le_two_mul_exp_add_of_forall_le (φ := fun t ↦ ‖u t‖) (c := -Λ) (Q := 0)
-    (P := ‖u a‖ + L * K * P * (b - a) + D) ht.1 (huc.mono (Icc_subset_Icc_right ht.2)).norm
-    (by positivity) fun τ hτ M hM huM ↦ ?_
-  · simpa using h
-  simp only [neg_neg, add_zero] at huM ⊢
-  have hsub : Icc a τ ⊆ Icc a b := Icc_subset_Icc_right (hτ.2.trans ht.2)
-  have hB (σ : ℝ) : HasDerivAt (fun σ ↦ ‖u a‖ + M / 2 * Real.exp (Λ * (σ - a)) +
-      L * K * P * (σ - a) + (J σ - J a))
-      (M / 2 * (Real.exp (Λ * (σ - a)) * Λ) + L * K * P + β σ) σ := by
-    have h1 := (((hasDerivAt_id σ).sub_const a).const_mul Λ).exp.const_mul (M / 2)
-    have h2 := ((hasDerivAt_id σ).sub_const a).const_mul (L * K * P)
-    simpa using ((h1.const_add ‖u a‖).fun_add h2).fun_add ((hJ σ).sub_const (J a))
-  have hexp {σ : ℝ} (hσ : a ≤ σ) : 1 ≤ Real.exp (Λ * (σ - a)) :=
-    Real.one_le_exp (mul_nonneg hΛ0.le (sub_nonneg.2 hσ))
-  have hbound (σ : ℝ) (hσ : σ ∈ Ico a τ) :
-      ‖u' σ‖ ≤ M / 2 * (Real.exp (Λ * (σ - a)) * Λ) + L * K * P + β σ := by
-    have hσ' := Ico_subset_Icc_self hσ
-    have h1 := hφ σ (hsub hσ') (M * Real.exp (Λ * (σ - a))) fun σ' hσ'' ↦
-      (huM σ' ⟨hσ''.1, hσ''.2.trans hσ'.2⟩).trans (by gcongr; exact hσ''.2)
-    calc ‖u' σ‖ ≤ L * (‖u σ‖ + φ σ) + β σ := hu' σ (hsub hσ')
-      _ ≤ L * (M * Real.exp (Λ * (σ - a)) + K * (M * Real.exp (Λ * (σ - a)) + P)) + β σ := by
-          gcongr
-          exact huM σ hσ'
-      _ = M / 2 * (Real.exp (Λ * (σ - a)) * (2 * L * (1 + K))) + L * K * P + β σ := by ring
-      _ ≤ _ := by gcongr; linarith
-  have hmain := image_norm_le_of_norm_deriv_right_le_deriv_boundary (huc.mono hsub)
-    (fun σ hσ ↦ (hu σ (hsub (Ico_subset_Icc_self hσ))).mono_of_mem_nhdsWithin
-      (Icc_mem_nhdsGE_of_mem ⟨hσ.1, hσ.2.trans_le (hτ.2.trans ht.2)⟩))
-    (by simpa using div_nonneg hM zero_le_two) hB hbound (right_mem_Icc.2 hτ.1)
-  have h1 : L * K * P * (τ - a) ≤ L * K * P * (b - a) := by
-    gcongr; exact hτ.2.trans ht.2
-  calc ‖u τ‖ ≤ (‖u a‖ + L * K * P * (b - a) + D) * 1 + M / 2 * Real.exp (Λ * (τ - a)) := by
-        linarith [hJD τ (hsub (right_mem_Icc.2 hτ.1))]
-    _ ≤ _ := by rw [add_mul _ (M / 2)]; gcongr; exact hexp hτ.1
-
-/-- `t e^{-c t / ε}` is `O(ε)`, uniformly in `t`. -/
-private theorem mul_exp_neg_mul_div_le {c ε t : ℝ} (hc : 0 < c) (hε : 0 < ε) :
-    t * Real.exp (-c * (t / ε)) ≤ ε / c := by
-  have h : c * (t / ε) * Real.exp (-(c * (t / ε))) ≤ 1 :=
-    (Real.mul_exp_neg_le_exp_neg_one _).trans (Real.exp_le_one_iff.2 (by norm_num))
-  calc t * Real.exp (-c * (t / ε)) = ε / c * (c * (t / ε) * Real.exp (-(c * (t / ε)))) := by
-        rw [neg_mul]; field_simp
-    _ ≤ ε / c := mul_le_of_le_one_right (by positivity) h
 
 /-- The equation for the fast error `v = y - h (x₀) - (Y (· / ε) - h (x₀ 0))`: it is a linear
 equation with the coefficient `A`, any family of operators, and a remainder. -/
@@ -420,7 +330,12 @@ private theorem norm_fast_remainder_le {k' y z Av ℓ v : F} {η G N M c ε σ u
     · exact (mul_nonpos_of_nonpos_of_nonneg hσ (norm_nonneg _)).trans (by positivity)
     calc _ ≤ σ * (M * Real.exp (-c * (σ / ε))) := by gcongr
       _ = M * (σ * Real.exp (-c * (σ / ε))) := by ring
-      _ ≤ _ := by gcongr; exact mul_exp_neg_mul_div_le hc hε
+      _ ≤ _ := by
+        apply mul_le_mul_of_nonneg_left _ hM
+        have h := pow_mul_exp_neg_mul_le hc (div_nonneg hσ hε.le) 1
+        rw [pow_one, pow_one, Nat.factorial_one, Nat.cast_one] at h
+        simpa only [← mul_assoc, mul_div_cancel₀ _ hε.ne', mul_one_div] using
+          mul_le_mul_of_nonneg_left h hε.le
   have h3 : ‖ε • k'‖ ≤ N * ε := by
     rw [norm_smul, Real.norm_of_nonneg hε.le, mul_comm]
     gcongr
@@ -477,7 +392,11 @@ private theorem exists_eventually_norm_fast_error_le [CompleteSpace F] (hf : Con
   have hr (σ : ℝ) (hσ : σ ∈ Icc s t) := by
     obtain ⟨hu, hv, hℓ⟩ := hsmall σ ⟨hσ.1, hσ.2.trans ht.2⟩
     have h1 := hfast σ (hsub hσ) _ _ _ ε ⟨hε.le, hεR.le⟩ hu hv hℓ
-    rw [add_sub_cancel, add_sub_cancel, add_assoc, add_sub_cancel, add_sub_cancel] at h1
+    have hslow_eq : x₀ σ + ((γ σ).1 - x₀ σ) = (γ σ).1 := by abel
+    have hfast_eq : h (x₀ σ) + (Y (σ / ε) - h (x₀ 0)) +
+        ((γ σ).2 - h (x₀ σ) - (Y (σ / ε) - h (x₀ 0))) = (γ σ).2 := by abel
+    have hlayer_eq : h (x₀ 0) + (Y (σ / ε) - h (x₀ 0)) = Y (σ / ε) := by abel
+    rw [hslow_eq, hfast_eq, hlayer_eq] at h1
     exact norm_fast_remainder_le (by positivity) hG hc hε h1
       (hYM _ (div_nonneg (hs.1.trans hσ.1) hε.le)) (hk σ (hsub hσ)).2 (hmax hσ) (hB σ hσ)
   have hslow := norm_le_of_slowlyVarying hμ hε
@@ -564,7 +483,7 @@ private theorem exists_eventually_norm_error_le [CompleteSpace F] (hf : LocallyL
     ⟨(hsmall t ht).1.trans (min_le_left _ _), (hsmall t ht).2.1.trans (min_le_left _ _),
       (hsmall t ht).2.2.trans (min_le_left _ _)⟩
   obtain ⟨J, hJ, hJD⟩ := exists_primitive_layer_forcing (T := T) hM hc hε
-  have hu := norm_le_of_norm_deriv_le_of_forall_le (u := fun t ↦ (γ t).1 - x₀ t) hL
+  have hu := norm_le_of_norm_deriv_le_of_past_sup_le (u := fun t ↦ (γ t).1 - x₀ t) hL
     (add_nonneg hv₀ hε.le)
     (fun t ht ↦ (((hγ.hasDerivWithinAt_fst_slowFastField (hsub ht)).sub
       (hx₀ t (hsub ht))).mono hsub)) (fun t ht ↦ ?_) (fun t ↦ (hJ t).const_mul L)
@@ -579,10 +498,13 @@ private theorem exists_eventually_norm_error_le [CompleteSpace F] (hf : LocallyL
       have h1 : 0 ≤ K₂ * (u₀ + v₀ + ε) + K₁ * u₀ := by positivity
       linarith
   · obtain ⟨h1, h2, h3⟩ := hsmall t ht
-    have h := hslow t (hsub ht) ((γ t).1 - x₀ t) _ (Y (t / ε) - h (x₀ 0)) ε
+    have hbound := hslow t (hsub ht) ((γ t).1 - x₀ t) _ (Y (t / ε) - h (x₀ 0)) ε
       ⟨hε.le, hεR.trans (min_le_right _ _)⟩ (h1.trans (min_le_right _ _))
       (h2.trans (min_le_right _ _)) (h3.trans (min_le_right _ _))
-    rw [add_sub_cancel, add_assoc, add_sub_cancel, add_sub_cancel] at h
+    have hslow_eq : x₀ t + ((γ t).1 - x₀ t) = (γ t).1 := by abel
+    have hfast_eq : h (x₀ t) + (Y (t / ε) - h (x₀ 0)) +
+        ((γ t).2 - h (x₀ t) - (Y (t / ε) - h (x₀ 0))) = (γ t).2 := by abel
+    rw [hslow_eq, hfast_eq] at hbound
     have h4 := mul_le_mul_of_nonneg_left (hYM (t / ε) (div_nonneg (hs.1.trans ht.1) hε.le)) hL
     linarith
   · rw [← mul_sub]

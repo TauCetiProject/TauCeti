@@ -48,12 +48,17 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F
 
 /-- One step of the bootstrap: a bound `M e^{-c (σ - S)}` on `[S, t]` improves at time `t`. -/
 private theorem norm_le_of_forall_norm_sub_apply_le {B : F →L[ℝ] F} {z z' : ℝ → F}
-    {C c M S t : ℝ} (hC : 0 < C) (hc : 0 < c) (hSt : S ≤ t) (hM : 0 ≤ M)
+    {C c M S t : ℝ} (hc : 0 < c) (hSt : S ≤ t)
     (hB : ∀ s : ℝ, 0 ≤ s → ‖NormedSpace.exp (s • B)‖ ≤ C * Real.exp (-(2 * c) * s))
     (hz : ∀ σ ∈ Ici S, HasDerivWithinAt z (z' σ) (Ici σ) σ) (hzc : ContinuousOn z (Icc S t))
     (hrem : ∀ σ ∈ Ici S, ‖z' σ - B (z σ)‖ ≤ c / (2 * C) * ‖z σ‖)
     (hzM : ∀ σ ∈ Icc S t, ‖z σ‖ ≤ M * Real.exp (-c * (σ - S))) :
     ‖z t‖ ≤ (C * ‖z S‖ + M / 2) * Real.exp (-c * (t - S)) := by
+  have hM : 0 ≤ M := by simpa using (norm_nonneg _).trans (hzM S (left_mem_Icc.2 hSt))
+  rcases subsingleton_or_nontrivial F with hF | hF
+  · rw [Subsingleton.elim (z t) 0, Subsingleton.elim (z S) 0, norm_zero, mul_zero, zero_add]
+    positivity
+  have hC : 0 < C := lt_of_lt_of_le zero_lt_one (by simpa using hB 0 le_rfl)
   have hE (σ : ℝ) : HasDerivAt (fun σ : ℝ ↦ NormedSpace.exp ((t - σ) • B))
       (-(NormedSpace.exp ((t - σ) • B) * B)) σ :=
     (hasDerivAt_exp_smul_const (𝕂 := ℝ) B (t - σ)).comp_const_sub t σ
@@ -117,9 +122,9 @@ theorem _root_.HasFDerivAt.exists_norm_sub_le_mul_exp_of_tendsto {v : F → F} {
       ‖Y t - y₀‖ ≤ 2 * (C * ‖Y S - y₀‖) * Real.exp (-c * (t - S)) := by
     have hsub : Icc S t ⊆ Ici a := fun σ hσ ↦ haS.trans hσ.1
     refine (le_two_mul_exp_add_of_forall_le (Q := 0) ht (hzc.mono hsub).norm (by positivity)
-      fun τ hτ M hM hzM ↦ ?_).trans_eq (add_zero _)
+      fun τ hτ M _ hzM ↦ ?_).trans_eq (add_zero _)
     simp only [add_zero] at hzM ⊢
-    refine norm_le_of_forall_norm_sub_apply_le hC hc hτ.1 hM (fun s hs ↦ hdecay () rfl s hs)
+    refine norm_le_of_forall_norm_sub_apply_le hc hτ.1 (fun s hs ↦ hdecay () rfl s hs)
       (z' := fun σ ↦ v (Y σ)) (fun σ hσ ↦ ?_)
       (hzc.mono ((Icc_subset_Icc_right hτ.2).trans hsub)) (fun σ hσ ↦ ?_) hzM
     · exact ((hY σ (haS.trans hσ)).mono (Ici_subset_Ici.2 (haS.trans hσ))).sub_const y₀
