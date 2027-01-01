@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
-public import Mathlib.Analysis.Normed.Module.Ray
+public import Mathlib.LinearAlgebra.Ray
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
+import TauCeti.Analysis.InnerProductSpace.StrictCauchySchwarz
 
 /-!
 # Coefficients against a unit vector
@@ -39,8 +40,6 @@ equality, by Pythagoras, when `e` is a unit vector.
   closed unit ball.
 * `TauCeti.norm_sub_le_sqrt_two_mul_norm_sub_inner_smul`: for real unit vectors with
   `⟪ξ, x⟫ ≥ 0`, the chord `‖x - ξ‖` is at most `√2` times the sine `‖x - ⟪ξ, x⟫ ξ‖`.
-* `TauCeti.real_inner_eq_norm_mul_iff_sameRay`: `⟪x, y⟫ = ‖x‖ * ‖y‖` exactly when `x` and `y` lie
-  on the same ray.
 * `TauCeti.real_inner_eq_norm_iff_sameRay_of_norm_eq_one`: for a real unit vector `u`,
   `⟪u, x⟫ = ‖x‖` exactly when `u` and `x` lie on the same ray.
 * `TauCeti.real_inner_inv_norm_smul_self`: `⟪‖x‖⁻¹ • x, x⟫ = ‖x‖`.
@@ -123,12 +122,6 @@ theorem norm_sub_le_sqrt_two_mul_norm_sub_inner_smul {F : Type*} [NormedAddCommG
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).mp ?_
   rw [mul_pow, Real.sq_sqrt zero_le_two, h₁, h₂]
   nlinarith
-
-/-- **Equality in Cauchy–Schwarz.** Two real vectors lie on the same ray exactly when their inner
-product is the product of their norms. -/
-theorem real_inner_eq_norm_mul_iff_sameRay {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] {x y : F} : ⟪x, y⟫_ℝ = ‖x‖ * ‖y‖ ↔ SameRay ℝ x y := by
-  rw [sameRay_iff_norm_smul_eq, eq_comm (b := ‖y‖ • x), ← inner_eq_norm_mul_iff_real]
 
 /-- The coefficient of `x` against a real unit vector `u` is `‖x‖` exactly when `x` is a nonnegative
 multiple of `u`. -/
