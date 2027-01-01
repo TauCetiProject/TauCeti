@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential.Regular.Sequence
 public import TauCeti.Topology.Algebra.Module.ContinuousDualBasis
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.RestrictScalars
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Coordinates on the conormal and normal modules of the regular tuples
@@ -66,7 +68,6 @@ open HausdorffReduction (mk mk_surjective)
 variable {ι k : Type*} [CommRing k]
 
 local notation "𝒜" => LaurentCoordinateAlgebra ι k
-local notation "ℐ" => regularIdeal ι k
 local notation "𝒜₀" => LaurentCoordinateAlgebra ι k ⧸ regularIdeal ι k
 local notation "Ω" => CompletedDifferential ι k
 
@@ -77,25 +78,50 @@ variable (k) in
 def conormalCoord (p : {p : ι × ℤ // p.2 < 0}) : HausdorffConormal (regularIdeal ι k) :=
   mk _ ⟨coord p.val.1 p.val.2, coord_mem_regularIdeal _ p.property⟩
 
+/-- The definition of the classes of the negative coordinates. -/
+theorem conormalCoord_def (p : {p : ι × ℤ // p.2 < 0}) :
+    conormalCoord k p = mk _ ⟨coord p.val.1 p.val.2, coord_mem_regularIdeal _ p.property⟩ :=
+  (rfl)
+
+/-- The first map of the conormal sequence sends the class of `q_(i,j)` to the class of
+`dq_(i,j)`. -/
+@[simp]
+theorem toDifferential_conormalCoord (p : {p : ι × ℤ // p.2 < 0}) :
+    HausdorffConormal.toDifferential (regularIdeal ι k) (d ι k) continuous_d (conormalCoord k p) =
+      mk _ (d ι k (coord p.val.1 p.val.2)) := by
+  rw [conormalCoord_def, HausdorffConormal.toDifferential_mk]
+
 variable (k) in
 /-- The coefficient at `q_(i,j)` of an element of the conormal module of the regular tuples: the
 functional which sends the class of `f` to the restriction of `∂f/∂q_(i,j)` to the regular tuples.
-It is zero for `j ≥ 0`, since the derivative of a function in the ideal then lies in the ideal. -/
+It is zero for `j ≥ 0` (`TauCeti.LaurentCoordinateAlgebra.conormalCoeff_of_nonneg`). -/
 def conormalCoeff (p : ι × ℤ) : HausdorffConormal (regularIdeal ι k) →L[𝒜₀] 𝒜₀ :=
-  HausdorffConormal.ofDerivation ((Algebra.linearMap 𝒜 𝒜₀ ∘ₗ coeff p).compDer (d ι k)) <|
+  have h : Continuous fun f ↦ Ideal.Quotient.mk (regularIdeal ι k) (coeff p (d ι k f)) :=
     continuous_quot_mk.comp ((continuous_coeff p).comp continuous_d)
+  HausdorffConormal.ofDerivation ((Algebra.linearMap 𝒜 𝒜₀ ∘ₗ coeff p).compDer (d ι k)) <|
+    h.congr fun f ↦ by rw [LinearMap.compDer_apply, LinearMap.comp_apply,
+      Algebra.linearMap_apply, Ideal.Quotient.algebraMap_eq]
 
 /-- The coefficient at `q_(i,j)` of the class of `f` is the restriction of `∂f/∂q_(i,j)`. -/
 @[simp]
 theorem conormalCoeff_mk (p : ι × ℤ) (f : regularIdeal ι k) :
-    conormalCoeff k p (mk _ f) = Ideal.Quotient.mk _ (coeff p (d ι k (f : 𝒜))) :=
-  HausdorffConormal.ofDerivation_mk _ _ f
+    conormalCoeff k p (mk _ f) = Ideal.Quotient.mk _ (coeff p (d ι k (f : 𝒜))) := by
+  rw [conormalCoeff, HausdorffConormal.ofDerivation_mk, LinearMap.compDer_apply,
+    LinearMap.comp_apply, Algebra.linearMap_apply, Ideal.Quotient.algebraMap_eq]
+
+/-- The coefficient at `q_(i,j)` with `j ≥ 0` is zero, since the derivative in the direction of
+`q_(i,j)` of a function in the ideal of regular tuples then lies in the ideal. -/
+theorem conormalCoeff_of_nonneg {p : ι × ℤ} (hp : 0 ≤ p.2) : conormalCoeff k p = 0 := by
+  refine HausdorffReduction.hom_ext fun f ↦ ?_
+  rw [conormalCoeff_mk, zero_apply, Ideal.Quotient.eq_zero_iff_mem,
+    mem_regularIdeal_iff, proj_coeff_d (N := 0) ⟨p, by simpa using hp⟩,
+    mem_regularIdeal_iff.1 f.property, map_zero]
 
 /-- The coefficients of the classes of the coordinates. -/
 @[simp]
 theorem conormalCoeff_conormalCoord [DecidableEq ι] (p : ι × ℤ) (q : {p : ι × ℤ // p.2 < 0}) :
     conormalCoeff k p (conormalCoord k q) = if p = q then 1 else 0 := by
-  rw [conormalCoord, conormalCoeff_mk, coeff_d_coord]
+  rw [conormalCoord_def, conormalCoeff_mk, coeff_d_coord]
   split_ifs <;> simp
 
 /-- **The expansion of an element of the conormal module** in the classes of the negative
@@ -103,31 +129,18 @@ coordinates: `c = ∑_(j < 0) c_(i,j) [q_(i,j)]`. -/
 theorem hasSum_conormalCoeff_smul_conormalCoord (c : HausdorffConormal (regularIdeal ι k)) :
     HasSum (fun p : {p : ι × ℤ // p.2 < 0} ↦ conormalCoeff k p.val c • conormalCoord k p) c := by
   obtain ⟨f, rfl⟩ := mk_surjective _ c
-  let ρ : Ω →+ HausdorffConormal (regularIdeal ι k) :=
-    (regularRetraction ι k).toLinearMap.toAddMonoidHom.comp
-      (mk (regularIdeal ι k) (M := Ω)).toLinearMap.toAddMonoidHom
-  have hρ : Continuous ρ := (regularRetraction ι k).continuous.comp (mk _).continuous
-  have hd (g : 𝒜) : ρ (d ι k g) =
-      HausdorffConormal.sectionDerivation (regularSection ι k) mk_regularSection g :=
-    regularRetraction_mk_d g
-  have h := (hasSum_coeff_smul_d_coord (d ι k (f : 𝒜))).map ρ hρ
-  rw [hd, HausdorffConormal.sectionDerivation_coe] at h
-  have hterm (p : ι × ℤ) : ρ (coeff p (d ι k (f : 𝒜)) • d ι k (coord p.1 p.2)) =
-      conormalCoeff k p (mk _ f) •
-        HausdorffConormal.sectionDerivation (regularSection ι k) mk_regularSection
-          (coord p.1 p.2) := by
-    rw [conormalCoeff_mk, ← hd]
-    exact (congrArg (regularRetraction ι k) ((map_smul (mk (regularIdeal ι k)) _ _).trans
-      (quotient_mk_smul_of_isScalarTower _ _).symm)).trans (map_smul (regularRetraction ι k) _ _)
-  refine ((hasSum_subtype_iff_of_support_subset (s := {p : ι × ℤ | p.2 < 0}) ?_).2 h).congr_fun
-    fun p ↦ ?_
-  · refine fun p hp ↦ by_contra fun h0 ↦ hp ?_
-    rw [Function.comp_apply, hterm, ← regularSection_mk_coord p.1 (not_lt.1 h0),
-      HausdorffConormal.sectionDerivation_section]
-    exact smul_zero _
-  · rw [Function.comp_apply, Function.comp_apply, hterm]
-    exact congrArg _ (HausdorffConormal.sectionDerivation_coe (regularSection ι k)
-      mk_regularSection ⟨_, coord_mem_regularIdeal _ p.property⟩).symm
+  let ρ : Ω →L[𝒜] HausdorffConormal (regularIdeal ι k) :=
+    ((regularRetraction ι k).restrictScalars 𝒜).comp (mk _)
+  have hρ (ξ : Ω) : ρ ξ = regularRetraction ι k (mk _ ξ) := by simp [ρ]
+  have h : HasSum (fun p : ι × ℤ ↦ coeff p (d ι k (f : 𝒜)) •
+      regularRetraction ι k (mk _ (d ι k (coord p.1 p.2)))) (ρ (d ι k (f : 𝒜))) :=
+    ((hasSum_coeff_smul_d_coord _).mapL ρ).congr_fun fun p ↦ by rw [map_smul, hρ]
+  rw [hρ, regularRetraction_mk_d, HausdorffConormal.sectionDerivation_coe] at h
+  refine ((hasSum_subtype_iff_of_support_subset (s := {p : ι × ℤ | p.2 < 0}) fun p hp ↦
+    by_contra fun h0 ↦ hp ?_).2 h).congr_fun fun p ↦ ?_
+  · rw [regularRetraction_mk_d_coord_of_nonneg p.1 (not_lt.1 h0), smul_zero]
+  · rw [Function.comp_apply, conormalCoeff_mk, quotient_mk_smul_of_isScalarTower,
+      regularRetraction_mk_d_coord_of_neg p.val.1 p.property, conormalCoord_def]
 
 /-- An element of the conormal module is determined by its coefficients at the negative
 coordinates. -/

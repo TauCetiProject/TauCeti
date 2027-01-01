@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.Topology.Algebra.LinearTopology
-public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
+public import Mathlib.Topology.Algebra.Module.Basic
 import TauCeti.RingTheory.Jacobson.Polynomial
 
 /-!

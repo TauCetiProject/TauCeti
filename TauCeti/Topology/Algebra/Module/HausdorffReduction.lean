@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 public import TauCeti.Topology.Algebra.LinearTopology
 
@@ -133,6 +134,11 @@ instance : IsScalarTower A (A ⧸ I) (HausdorffReduction I M) :=
 instance : ContinuousConstSMul A (HausdorffReduction I M) where
   continuous_const_smul a := (isOpenQuotientMap_mk I).isQuotientMap.continuous_iff.2 <|
     ((mk I).continuous.comp (continuous_const_smul a)).congr fun x ↦ map_smul (mk I) a x
+
+instance : ContinuousConstSMul (A ⧸ I) (HausdorffReduction I M) where
+  continuous_const_smul c := by
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective c
+    simpa only [quotient_mk_smul_of_isScalarTower] using continuous_const_smul a
 
 instance [IsLinearTopology A M] : IsLinearTopology A (HausdorffReduction I M) :=
   inferInstanceAs (IsLinearTopology A (M ⧸ (I • (⊤ : Submodule A M)).topologicalClosure))
