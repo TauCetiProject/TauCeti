@@ -245,10 +245,10 @@ theorem Representation.heckeOp_mem_fixed {K : Subgroup G} (π : Representation A
   exact QuotientGroup.finsum_mulLeft_eq k (fun g ↦ f g • π g v) fun g k' hk' ↦ by
     rw [hf.mul_right _ hk', map_mul, mul_apply_eq_comp, hv k' hk']
 
-/-- If `τ : G ≃* G` sends every `g⁻¹` into `K * g * K`, then every Hecke function `f` satisfies
-`f (τ g⁻¹) = f g`. -/
+/-- If a map `τ : G → G` sends every `g⁻¹` into `K * g * K`, then every Hecke function `f` satisfies
+`f (τ g⁻¹) = f g`. No compatibility of `τ` with the group structure is needed. -/
 theorem Subgroup.IsHeckeFunction.apply_map_inv_of_inv_mem_doubleCoset {K : Subgroup G} {f : G → A}
-    (hf : K.IsHeckeFunction f) (τ : G ≃* G)
+    (hf : K.IsHeckeFunction f) (τ : G → G)
     (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (g : G) :
     f (τ g⁻¹) = f g := by
   obtain ⟨a, ha, b, hb, hg⟩ := hτg g

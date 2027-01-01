@@ -151,9 +151,9 @@ theorem hasSatakeParameter_smoothDual_comp_iff {G : Type*} [Group G] [Topologica
   have : CompactSpace U := isCompact_iff_compactSpace.1 hU
   hasSatakeParameter_iff_inverseTranspose_of_dualCharacter
     (W := ρ.dual.smoothVectors.toSubmodule) fun _ ↦
-      hasSphericalCharacter_smoothDual_comp_iff hι (hasUnitProOrder_of_algebra ℚ) hU
+      hasSphericalCharacter_smoothDual_comp_dualCharacter_iff hι (hasUnitProOrder_of_algebra ℚ) hU
         (hasUnitProOrder_of_algebra ℚ) <|
-          Subgroup.relIndex_conjAct_inv_of_inv_mem_doubleCoset GeneralLinearGroup.inverseTranspose
+          Subgroup.relIndex_conjAct_inv_eq_of_inv_mem_doubleCoset GeneralLinearGroup.inverseTranspose
             (ValuationRing.exists_inverseTranspose_inv_mem_doubleCoset R)
 
 end Representation
@@ -171,10 +171,11 @@ theorem hasSatakeParameter_smoothDual_iff {K : Type*} [Field K] [ValuativeRel K]
     [TopologicalSpace K] [IsNonarchimedeanLocalField K] {V : Type*} [AddCommGroup V] [Module ℂ V]
     {n : ℕ} {ρ : Representation ℂ (GL (Fin n) K) V} [ρ.IsSmooth] {t : GL (Fin n) ℂ} :
     HasSatakeParameter (V := ρ.dual.smoothVectors.toSubmodule) 𝒪[K] ρ.smoothDual t ↔
-      ρ.HasSatakeParameter 𝒪[K] (GeneralLinearGroup.inverseTranspose t) :=
-  hasSatakeParameter_smoothDual_comp_iff (ι := .id _)
-    (by simpa using isCompact_integralGL_integer K (Fin n))
-    (U := ⟨_, isOpen_integralGL_integer K (Fin n)⟩) (isCompact_integralGL_integer K (Fin n))
+      ρ.HasSatakeParameter 𝒪[K] (GeneralLinearGroup.inverseTranspose t) := by
+  simpa only [MonoidHom.comp_id] using
+    hasSatakeParameter_smoothDual_comp_iff (R := 𝒪[K]) (ρ := ρ) (t := t) (ι := .id _)
+      (by simpa using isCompact_integralGL_integer K (Fin n))
+      (U := ⟨_, isOpen_integralGL_integer K (Fin n)⟩) (isCompact_integralGL_integer K (Fin n))
 
 variable {O F : Type*} [CommRing O] [IsDedekindDomain O] [Ring.HasFiniteQuotients O] [Field F]
   [Algebra O F] [IsFractionRing O F] {V : Type*} [AddCommGroup V] [Module ℂ V] {n : ℕ}
@@ -209,8 +210,10 @@ theorem hasSatakeParameterAt_smoothDual_iff [π.IsSmooth] :
   rw [hasSatakeParameterAt_iff, hasSatakeParameterAt_iff]
   have : CompactSpace (integralGL (v.adicCompletionIntegers F) (v.adicCompletion F) (Fin n)) :=
     compactSpace_integralGL _ continuous_subtypeVal
-  exact hasSatakeParameter_smoothDual_comp_iff
-    ((isCompact_iff_compactSpace.2 this).image (FiniteAdeleRing.continuous_ofAdicCompletionGL v))
+  exact hasSatakeParameter_smoothDual_comp_iff (by
+      rw [Subgroup.coe_map]
+      exact (isCompact_iff_compactSpace.2 this).image
+        (FiniteAdeleRing.continuous_ofAdicCompletionGL v))
     (U := ⟨_, FiniteAdeleRing.isOpen_range_integralGL F (Fin n)⟩)
     (FiniteAdeleRing.isCompact_range_integralGL F (Fin n))
 

@@ -107,11 +107,7 @@ theorem determinantZPow_comp_inverseTranspose (k : ℤ) :
     (determinantZPow E W n k).comp (inverseTranspose E W n) = determinantZPow E W n (-k) := by
   refine LHom.ext (_root_.CommHopfAlgCat.hom_ext ?_) (CrossedCocycle.ext fun w ↦ by
     simp [-BialgHom.mapDomain_apply])
-  rw [comp_hom, determinantZPow_hom, determinantZPow_hom, inverseTranspose_hom,
-    _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
-    _root_.CommHopfAlgCat.hom_ofHom, GeneralLinear.comp_coordinateBialgHomOfGroupLike, map_zpow,
-    GeneralLinear.mapGroupLike_inverseTransposeCoordinateIso_determinantGroupLike,
-    _root_.inv_zpow']
+  simp [GeneralLinear.comp_coordinateBialgHomOfGroupLike]
 
 end Definition
 

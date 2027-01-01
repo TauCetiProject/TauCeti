@@ -28,7 +28,7 @@ the vectors fixed by `K` in `π` exactly if it acts through the dual character o
 
 Suppose moreover that `G` has an automorphism `τ` with `τ g⁻¹ ∈ K g K` for all `g`, as in Gelfand's
 trick. For `GL_n` over a nonarchimedean local field this holds for the inverse transpose. It implies
-the condition on left cosets (`Subgroup.relIndex_conjAct_inv_of_inv_mem_doubleCoset`), and the same
+the condition on left cosets (`Subgroup.relIndex_conjAct_inv_eq_of_inv_mem_doubleCoset`), and the same
 statement holds for `g ↦ π (τ g)` in place of `σ`.
 
 The first statement applies to the smooth dual of a smooth representation on a projective module,
@@ -45,7 +45,7 @@ not the smooth dual of the restriction.
   `g ↦ π (τ g)`.
 * `Representation.hasSphericalCharacter_dualCharacter_iff_of_pairing`: the characters of two
   representations in duality.
-* `Representation.hasSphericalCharacter_smoothDual_comp_iff`: the character of the smooth dual.
+* `Representation.hasSphericalCharacter_smoothDual_comp_dualCharacter_iff`: the character of the smooth dual.
 
 ## References
 
@@ -129,10 +129,13 @@ private theorem HasSphericalCharacter.of_pairing (h : π.HasSphericalCharacter K
     rw [mem_weightSpace_comp_subgroup_subtype_one_iff] at hw hT ⊢
     intro k hk
     rw [map_sub, map_smul, hw k hk, hT k hk]
-  · have hadj := pairing_doubleCosetOperator_left_eq_right_inv hB (hdeg g⁻¹) hv hw
-    rw [inv_inv] at hadj
-    rw [dualCharacter_apply, compInv_indicatorDoubleCoset, sub_eq_add_neg, map_add, ← hadj,
-      h.2 _ v hv, map_smul, LinearMap.smul_apply, ← map_smul, ← map_add, add_neg_cancel, map_zero]
+  · have hT : B v (σ.doubleCosetOperator K g w) =
+        B v (dualCharacter χ (indicatorDoubleCoset K A g) • w) := by
+      have hadj := pairing_doubleCosetOperator_left_eq_right_inv hB (hdeg g⁻¹) hv hw
+      rw [inv_inv, h.2 _ v hv] at hadj
+      simpa using hadj.symm
+    -- `Z` has no subtraction, so the cancellation takes place in `W`.
+    rw [sub_eq_add_neg, map_add, hT, ← map_add, add_neg_cancel, map_zero]
 
 /-- **The spherical characters of two representations in duality.** Let `B` be an invariant pairing
 of `π` and `σ` that is nondegenerate on the vectors fixed by `K`, and suppose that `K g K` and
@@ -165,7 +168,7 @@ image in `G`. If `K g K` and `K g⁻¹ K` contain equally many left cosets of `K
 the Hecke algebra of `(H, K)` acts on the restriction along `ι` of the smooth dual of `ρ` through
 the dual of the character through which it acts on the restriction of `ρ`. The pro-order of `ι(K)`,
 and that of one compact open subgroup of `G`, must be invertible in the coefficient ring. -/
-theorem hasSphericalCharacter_smoothDual_comp_iff (hK : IsCompact (K.map ι : Set G))
+theorem hasSphericalCharacter_smoothDual_comp_dualCharacter_iff (hK : IsCompact (K.map ι : Set G))
     (hKA : HasUnitProOrder A (K.map ι)) {U : OpenSubgroup G} (hU : IsCompact (U : Set G))
     (hUA : HasUnitProOrder A U)
     (hdeg : ∀ g : H, (ConjAct.toConjAct g⁻¹ • K).relIndex K =

@@ -139,7 +139,7 @@ theorem smoothDualEval_injective [Module.Projective A V] {U₀ : OpenSubgroup G}
   by_contra hv0
   obtain ⟨l, hl⟩ := ρ.exists_smoothDual_apply_ne_zero hU₀ hA hv0
   rw [← smoothDualEval_apply_coe, hv] at hl
-  exact hl rfl
+  exact hl (by simp)
 
 /-- A smooth representation over a commutative ring is isomorphic to its smooth bidual by
 evaluation exactly when its fixed module under each compact open subgroup of invertible pro-order
