@@ -624,17 +624,9 @@ theorem sectionPatchedSymbolQuantization_eq_sum_patchedSymbolQuantization {ι κ
     LinearMap.toSpanSingleton_apply, patchedSymbolQuantization_apply, Finset.univ_unique,
     Finset.sum_singleton]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [(t i).chartCutoffSection_eq_sum (he i) (hE i) (θ i) (w i) (ρ i) (hρ i)
-    (fun y hy ↦ hρ1 i y (Or.inr hy)) b, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← Finset.sum_smul, ← map_sum]
-  congr 2
-  ext z
-  simp only [SchwartzMap.coe_postcompCLM, hw i, ContMDiffMap.coe_ofContDiff, Function.comp_apply,
-    ContMDiffMap.coe_sum, Finset.sum_apply]
-  rw [Symbol.apply_quantizeSchwartzValue_eq_sum (A i) b]
-  simp_rw [(e i).postcompCLM_sectionCutoffPushforwardSchwartz (he i) (t i) (φ i) _ (hρ i)
-    fun y hy ↦ hρ1 i y (Or.inl hy)]
+  rw [(e i).chartCutoffSection_quantizeSchwartzValue_eq_sum (he i) (t i) (t i) (hE i) (θ i) (φ i) _
+    b b (hρ i) (fun y hy ↦ hρ1 i y (Or.inl hy)) (hρ i) (fun y hy ↦ hρ1 i y (Or.inr hy)) (A i) u
+    (hw i), Finset.sum_comm]
 
 /-! ### Operators on a compact manifold -/
 
