@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Moments.SubGaussian.Vector
 import TauCeti.Analysis.Normed.Group.Real
-import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Linear forms of independent sub-Gaussian coordinates
@@ -17,7 +16,8 @@ the dot product `X ⬝ᵥ w` has variance proxy `∑ᵢ ‖wᵢ‖₊² Kᵢ`. C
 `EuclideanSpace ℝ ι` with independent coordinates of proxy `c` is a sub-Gaussian vector with
 proxy `c`, and the dot products of independent real coordinates, or of the split real and
 imaginary parts of independent directionally sub-Gaussian complex coordinates, satisfy the
-exponential moment bound `exp (K r² ‖w‖² / 2)`.
+exponential moment bound `exp (K r² ‖w‖² / 2)`. For independent real or complex `Zᵢ` and
+coefficients `aᵢ`, the form `∑ᵢ star Zᵢ * aᵢ` has proxy `∑ᵢ ‖aᵢ‖₊² Kᵢ`.
 
 ## Main results
 
@@ -28,10 +28,12 @@ exponential moment bound `exp (K r² ‖w‖² / 2)`.
 * `ProbabilityTheory.iIndepFun.integral_exp_mul_dotProduct_le`,
   `ProbabilityTheory.iIndepFun.integral_exp_mul_sum_elim_re_im_dotProduct_le`: exponential moment
   bounds for the real and the split complex dot products.
-* `ProbabilityTheory.iIndepFun.hasSubgaussianMGF_matrix_dotProduct`,
-  `ProbabilityTheory.iIndepFun.integral_matrix_dotProduct_sq`: for a random matrix with
-  independent entries, the variance proxy of a unit linear form of a row and the second moment
-  of a linear form of a row.
+* `ProbabilityTheory.iIndepFun.isSubgaussianVector_sum_star_mul`: the variance proxy of a linear
+  form in the conjugates of independent real or complex variables.
+* `ProbabilityTheory.iIndepFun.hasSubgaussianMGF_matrix_dotProduct`: the variance proxy of a unit
+  linear form of a row of a random matrix with independent entries.
+
+The second moments of such linear forms are in `TauCeti.Probability.Moments.LinearForms`.
 
 ## References
 
@@ -47,16 +49,40 @@ namespace ProbabilityTheory.iIndepFun
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {P : Measure Ω}
 
+omit [Fintype ι] in
+/-- If the real or complex variables `Z i`, `i ∈ s`, are independent and sub-Gaussian with proxies
+`K i`, then the form `∑ i ∈ s, star (Z i) * a i` has proxy `∑ i ∈ s, ‖a i‖₊ ^ 2 * K i`. -/
+theorem isSubgaussianVector_sum_star_mul {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜]
+    [OpensMeasurableSpace 𝕜] {Z : ι → Ω → 𝕜} {K : ι → ℝ≥0} {s : Finset ι}
+    (hindep : iIndepFun (s.restrict Z) P)
+    (hZ : ∀ i ∈ s, TauCeti.IsSubgaussianVector (Z i) (K i) P) (a : ι → 𝕜) :
+    TauCeti.IsSubgaussianVector (fun ω ↦ ∑ i ∈ s, star (Z i ω) * a i)
+      (∑ i ∈ s, ‖a i‖₊ ^ 2 * K i) P := by
+  refine TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 fun u ↦ ?_
+  have hcomp := hindep.comp (fun i z ↦ RCLike.re (star (star u * a i) * z)) fun i ↦
+    Continuous.measurable (by fun_prop)
+  simp only [Finset.restrict_def, Function.comp_def] at hcomp
+  have h := HasSubgaussianMGF.sum_of_iIndepFun hcomp (s := Finset.univ) fun i _ ↦
+    TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1 (hZ i i.property) (star u * a i)
+  convert h using 1
+  · funext ω
+    rw [Finset.mul_sum, map_sum, ← Finset.sum_coe_sort]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← RCLike.conj_re]
+    congr 1
+    simp only [map_mul, star_mul, RCLike.star_def, RCLike.conj_conj]
+    ring
+  · rw [Finset.mul_sum, ← Finset.sum_coe_sort]
+    simp only [nnNorm_mul, nnNorm_star, mul_pow, mul_assoc]
+
 /-- The dot product of independent sub-Gaussian random variables with a deterministic vector `w`
 is sub-Gaussian with variance proxy `∑ i, ‖w i‖₊ ^ 2 * K i`. -/
 theorem hasSubgaussianMGF_dotProduct {X : ι → Ω → ℝ} (hindep : iIndepFun X P) {K : ι → ℝ≥0}
     (hX : ∀ i, HasSubgaussianMGF (X i) (K i) P) (w : ι → ℝ) :
     HasSubgaussianMGF (fun ω ↦ (fun i ↦ X i ω) ⬝ᵥ w) (∑ i, ‖w i‖₊ ^ 2 * K i) P := by
-  have hsum : HasSubgaussianMGF (fun ω ↦ ∑ i, w i * X i ω) (∑ i, ‖w i‖₊ ^ 2 * K i) P :=
-    HasSubgaussianMGF.sum_of_iIndepFun
-      (hindep.comp (fun i x ↦ w i * x) fun i ↦ measurable_const_mul (w i))
-      fun i _ ↦ Real.nnNorm_sq (w i) ▸ (hX i).const_mul (w i)
-  simpa only [dotProduct, mul_comm] using hsum
+  simpa only [dotProduct, star_trivial] using TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF.1
+    ((hindep.restrict Finset.univ).isSubgaussianVector_sum_star_mul
+      (fun i _ ↦ TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF.2 (hX i)) w)
 
 /-- A random vector of `EuclideanSpace ℝ ι` with independent coordinates, each with variance
 proxy `c`, is a sub-Gaussian vector (`TauCeti.IsSubgaussianVector`) with proxy `c`: the form
@@ -94,19 +120,14 @@ theorem integral_exp_mul_sum_elim_re_im_dotProduct_le {Z : ι → Ω → ℂ} (h
       ∫ ω, exp (r * (Sum.elim (fun i ↦ (Z i ω).re) (fun i ↦ (Z i ω).im) ⬝ᵥ w)) ∂P ≤
         exp ((K : ℝ) * r ^ 2 / 2 * ∑ q, w q ^ 2) := by
   let u : ι → ℂ := fun i ↦ ⟨w (.inl i), w (.inr i)⟩
-  have hsum : HasSubgaussianMGF (fun ω ↦ ∑ i, (star (u i) * Z i ω).re)
-      (∑ i, ‖u i‖₊ ^ 2 * K) P :=
-    HasSubgaussianMGF.sum_of_iIndepFun
-      (hindep.comp (fun i z ↦ (star (u i) * z).re) fun _ ↦ by fun_prop) fun i _ ↦ hZ i (u i)
   have hdot (ω : Ω) : Sum.elim (fun i ↦ (Z i ω).re) (fun i ↦ (Z i ω).im) ⬝ᵥ w =
-      ∑ i, (star (u i) * Z i ω).re := by
-    simp only [dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
-      ← Finset.sum_add_distrib, u, Complex.mul_re, Complex.star_def, Complex.conj_re,
-      Complex.conj_im]
-    exact Finset.sum_congr rfl fun _ _ ↦ by ring
-  have hsub : HasSubgaussianMGF
-      (fun ω ↦ Sum.elim (fun i ↦ (Z i ω).re) (fun i ↦ (Z i ω).im) ⬝ᵥ w)
-      (∑ i, ‖u i‖₊ ^ 2 * K) P := by simpa only [hdot] using hsum
+      RCLike.re (star (1 : ℂ) * ∑ i, star (Z i ω) * u i) := by
+    simp [dotProduct, u, Finset.sum_add_distrib]
+  have hsub := TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1
+    ((hindep.restrict Finset.univ).isSubgaussianVector_sum_star_mul
+      (fun i _ ↦ TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2
+        (by simpa only [RCLike.re_eq_complex_re] using hZ i)) u) 1
+  simp only [← hdot, nnNorm_one, one_pow, one_mul] at hsub
   refine ⟨hsub.integrable_exp_mul r, ?_⟩; rw [← mgf]; refine (hsub.mgf_le r).trans_eq ?_
   congr 1; push_cast
   simp only [Complex.sq_norm, Complex.normSq_apply, u, Fintype.sum_sum_type, ← sq,
@@ -127,20 +148,5 @@ theorem hasSubgaussianMGF_matrix_dotProduct
   simpa only [hproxy] using
     (hindep.precomp (g := fun j : n ↦ (i, j)) fun _ _ h ↦ congrArg Prod.snd h)
       |>.hasSubgaussianMGF_dotProduct hsub x
-
-/-- If the entries of a random matrix are independent and those of row `i` are centered and
-square-integrable, then the second moment of a linear form `A_i ⬝ᵥ x` of row `i` is
-`∑ j, x j ^ 2 * E[A_ij²]`. -/
-theorem integral_matrix_dotProduct_sq
-    {m n : Type*} [Fintype n] {A : Ω → Matrix m n ℝ}
-    (hindep : iIndepFun (fun ij : m × n ↦ fun ω ↦ A ω ij.1 ij.2) P) (i : m)
-    (hL2 : ∀ j, MemLp (fun ω ↦ A ω i j) 2 P) (hmean : ∀ j, ∫ ω, A ω i j ∂P = 0)
-    (x : n → ℝ) :
-    ∫ ω, (A ω i ⬝ᵥ x) ^ 2 ∂P = ∑ j, x j ^ 2 * ∫ ω, A ω i j ^ 2 ∂P := by
-  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  simp only [dotProduct, mul_comm (A _ _ _) (x _)]
-  exact TauCeti.integral_sq_sum_mul_of_pairwise_indepFun hL2 hmean
-    (fun _ _ hjk ↦ (hindep.precomp (g := fun j : n ↦ (i, j))
-      fun _ _ h ↦ congrArg Prod.snd h).indepFun hjk) x
 
 end ProbabilityTheory.iIndepFun
