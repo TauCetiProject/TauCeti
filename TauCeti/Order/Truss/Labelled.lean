@@ -39,7 +39,7 @@ There is a forgetful functor to `TBord`. Postcomposing the labels with a functor
 For a preorder of labels, `LBord.toAllBordisms_obj_bijective` and `LBord.exists_forget_map_eq_iff`,
 together with the `Faithful` instance for `LBord.toAllBordisms`, show that `LBord C` is a wide
 subcategory of all bordisms.
-Natural transformations between functors of label categories induce `LBord.mapLabelsMap`,
+Natural transformations between functors of label categories induce `LBord.mapLabelsNatTrans`,
 and natural isomorphisms between them induce `LBord.mapLabelsNatIso`.
 
 ## References
@@ -127,10 +127,10 @@ variable [LE T] [LE S]
 instance : LE (Collage R) := ⟨Collage.le⟩
 
 -- These three order equivalences reduce the defining cases of `Collage.le`.
-/-- The collage order restricts to the face order on the left summand. -/
+/-- The collage order restricts to the given comparison on the left summand. -/
 @[simp] lemma inl_le_inl {a a' : T} : inl (R := R) a ≤ inl a' ↔ a ≤ a' := Iff.rfl
 
-/-- The collage order restricts to the face order on the right summand. -/
+/-- The collage order restricts to the given comparison on the right summand. -/
 @[simp] lemma inr_le_inr {b b' : S} : inr (R := R) b ≤ inr b' ↔ b ≤ b' := Iff.rfl
 
 /-- A left element is below a right element exactly when the relation connects them. -/
@@ -209,7 +209,7 @@ namespace LabelledBordism
 
 variable {L : T ⥤ C} {L' : S ⥤ C}
 
-/-- The object assignment of the collage labelling. -/
+/-- The object assignment using the source and target labels of the bordism. -/
 @[expose] def collageObj (_F : LabelledBordism t s L L' R) (x : Collage R) : C :=
   match x.val with
   | .inl a => L.obj a
@@ -435,7 +435,7 @@ lemma ofCollageFunctor_collageFunctor_mapRel (F : LabelledBordism t s L L' R)
 
 end LabelledBordism
 
-/-- A natural transformation between two labellings of a 1-truss labels its face relation.
+/-- A natural transformation between two labellings of a nonempty 1-truss labels its face relation.
 A cross morphism follows the source labelling and then the transformation at the target face. -/
 def LabelledBordism.ofNatTrans [Nonempty T] (t : OneTruss T) {M M' : T ⥤ C} (α : M ⟶ M') :
     t.LabelledBordism t M M' (· ≤ ·) where
@@ -446,18 +446,20 @@ def LabelledBordism.ofNatTrans [Nonempty T] (t : OneTruss T) {M M' : T ⥤ C} (�
   map_right {_} {_ _} hR hb := by
     rw [Category.assoc, ← α.naturality, ← Category.assoc, ← M.map_comp, homOfLE_comp]
 
-/-- The cross label for a natural transformation is the source label followed by its component. -/
+/-- On a nonempty 1-truss, the cross label is the source labelling applied to `a ≤ b`,
+followed by `α.app b`. -/
 @[simp] lemma LabelledBordism.ofNatTrans_mapRel [Nonempty T] (t : OneTruss T) {M M' : T ⥤ C}
     (α : M ⟶ M') {a b : T} (h : a ≤ b) :
     (LabelledBordism.ofNatTrans t α).mapRel h = M.map (homOfLE h) ≫ α.app b :=
   (rfl)
 
-/-- The identity labelled bordism comes from the identity transformation of the labelling. -/
+/-- On a nonempty 1-truss, the identity labelled bordism comes from the identity transformation
+of the labelling. -/
 def LabelledBordism.id [Nonempty T] (t : OneTruss T) (L : T ⥤ C) :
     LabelledBordism t t L L (· ≤ ·) :=
   LabelledBordism.ofNatTrans t (𝟙 L)
 
-/-- The identity labelled bordism is labelled by the given functor. -/
+/-- On a nonempty 1-truss, the identity labelled bordism is labelled by the given functor. -/
 @[simp] lemma LabelledBordism.id_mapRel [Nonempty T] (t : OneTruss T) (L : T ⥤ C) {a b : T}
     (h : a ≤ b) : (LabelledBordism.id t L).mapRel h = L.map (homOfLE h) := by
   simp only [LabelledBordism.id, ofNatTrans_mapRel, NatTrans.id_app, Category.comp_id]
@@ -581,7 +583,8 @@ agree. -/
   funext a b hR
   exact h hR
 
-/-- Precomposition with the identity labelled bordism does not change the label morphisms. -/
+/-- Precomposition with the identity on the nonempty finite source does not change the label
+morphism, for witnesses in the composition and in the original relation. -/
 lemma LabelledBordism.id_comp_mapRel [Nonempty T] [Finite T]
     (F : t.LabelledBordism s L L' R) {a : T} {b : S}
     (h : Relation.Comp (· ≤ ·) R a b) (hR : R a b) :
@@ -590,7 +593,8 @@ lemma LabelledBordism.id_comp_mapRel [Nonempty T] [Finite T]
   refine (LabelledBordism.comp_mapRel (LabelledBordism.id t L) F h ha ha').trans ?_
   simpa only [id_mapRel] using F.map_left ha ha'
 
-/-- Postcomposition with the identity labelled bordism does not change the label morphisms. -/
+/-- Postcomposition with the identity on the nonempty finite target does not change the label
+morphism, for witnesses in the composition and in the original relation. -/
 lemma LabelledBordism.comp_id_mapRel [Nonempty S] [Finite S]
     (F : t.LabelledBordism s L L' R) {a : T} {b : S}
     (h : Relation.Comp R (· ≤ ·) a b) (hR : R a b) :
@@ -599,7 +603,8 @@ lemma LabelledBordism.comp_id_mapRel [Nonempty S] [Finite S]
   refine (LabelledBordism.comp_mapRel F (LabelledBordism.id s L') h hb hb').trans ?_
   simpa only [id_mapRel] using F.map_right hb hb'
 
-/-- Associativity of labelled composition, on label morphisms. -/
+/-- For three composable labelled bordisms with finite intermediate 1-trusses, the two
+associations of the composite give the same label morphism for the supplied witnesses. -/
 lemma LabelledBordism.comp_assoc_mapRel [Finite S] [Finite U] {V : Type*}
     [PartialOrder V] {v : OneTruss V} {L''' : V ⥤ C} {R'' : U → V → Prop}
     (F : t.LabelledBordism s L L' R) (F' : s.LabelledBordism u L' L'' R')
@@ -685,7 +690,7 @@ lemma hom_ext_of_isThin [Quiver.IsThin C] {X Y : LBord C} {f g : X ⟶ Y}
 
 variable {X Y Z : LBord C}
 
-/-- The identity of a labelled 1-truss is its face order, labelled by the given functor. -/
+/-- The underlying relation of the identity on a labelled 1-truss is its face order. -/
 @[simp] lemma id_rel (X : LBord C) : Hom.rel (𝟙 X) = (· ≤ ·) := (rfl)
 
 /-- The identity of a labelled 1-truss is labelled by the given functor. -/
@@ -839,32 +844,33 @@ lemma mapLabels_comp {E : Type*} [Category E] (G : C ⥤ D) (H : D ⥤ E) :
 
 /-- The labelled bordism on the face relation of `X` induced by whiskering a natural
 transformation between functors of label categories with the labelling of `X`. -/
-@[expose] noncomputable def mapLabelsMapApp {G G' : C ⥤ D} (α : G ⟶ G') (X : LBord C) :
+@[expose] noncomputable def mapLabelsNatTransApp {G G' : C ⥤ D} (α : G ⟶ G') (X : LBord C) :
     (mapLabels G).obj X ⟶ (mapLabels G').obj X where
   rel := (· ≤ ·)
   labelled := LabelledBordism.ofNatTrans X.truss (Functor.whiskerLeft X.label α)
 
 /-- The component induced by a transformation between functors of label categories is supported
 on the face order. -/
-@[simp] lemma mapLabelsMapApp_rel {G G' : C ⥤ D} (α : G ⟶ G') (X : LBord C) :
-    Hom.rel (mapLabelsMapApp α X) = (· ≤ ·) :=
+@[simp] lemma mapLabelsNatTransApp_rel {G G' : C ⥤ D} (α : G ⟶ G') (X : LBord C) :
+    Hom.rel (mapLabelsNatTransApp α X) = (· ≤ ·) :=
   (rfl)
 
-/-- The cross label is obtained by mapping the source face morphism along `G` and then
-composing with the component of `α` at the target label. -/
-@[simp] lemma mapLabelsMapApp_mapRel {G G' : C ⥤ D} (α : G ⟶ G') (X : LBord C)
+/-- For faces `a ≤ b` of `X`, the cross label maps the face morphism along the source labelling
+and `G`, then composes with the component of `α` at the label of `b`. -/
+@[simp] lemma mapLabelsNatTransApp_mapRel {G G' : C ⥤ D} (α : G ⟶ G') (X : LBord C)
     (a b : X.toTBord.Carrier) (h : a ≤ b) :
-    (Hom.labelled (mapLabelsMapApp α X)).mapRel (a := a) (b := b) h =
+    (Hom.labelled (mapLabelsNatTransApp α X)).mapRel (a := a) (b := b) h =
       G.map (X.label.map (homOfLE h)) ≫ α.app (X.label.obj b) :=
   (rfl)
 
 /-- A natural transformation between functors of label categories induces a natural
 transformation between the corresponding change-of-label functors. -/
-noncomputable def mapLabelsMap {G G' : C ⥤ D} (α : G ⟶ G') : mapLabels G ⟶ mapLabels G' where
-  app X := mapLabelsMapApp α X
+noncomputable def mapLabelsNatTrans {G G' : C ⥤ D} (α : G ⟶ G') :
+    mapLabels G ⟶ mapLabels G' where
+  app X := mapLabelsNatTransApp α X
   naturality {X Y} f := by
     refine hom_ext (C := D) ?_ fun a c h => ?_
-    · simp only [comp_rel, mapLabelsMapApp_rel, mapLabels_map_rel]
+    · simp only [comp_rel, mapLabelsNatTransApp_rel, mapLabels_map_rel]
       exact f.labelled.isBordism.comp_le.trans f.labelled.isBordism.le_comp.symm
     · obtain ⟨b, hb, hb'⟩ := id h
       have hfac : f.rel a c := f.labelled.isBordism.mono le_rfl hb hb'
@@ -872,13 +878,13 @@ noncomputable def mapLabelsMap {G G' : C ⥤ D} (α : G ⟶ G') : mapLabels G �
       exact LabelledBordism.comp_mapLabels_ofNatTrans_mapRel f.labelled α h hR
 
 /-- The components of the change-of-label transformation are the induced labelled bordisms. -/
-@[simp] lemma mapLabelsMap_app {G G' : C ⥤ D} (α : G ⟶ G') (X : LBord C) :
-    (mapLabelsMap α).app X = mapLabelsMapApp α X :=
+@[simp] lemma mapLabelsNatTrans_app {G G' : C ⥤ D} (α : G ⟶ G') (X : LBord C) :
+    (mapLabelsNatTrans α).app X = mapLabelsNatTransApp α X :=
   (rfl)
 
 /-- Sending transformations between functors of label categories to change-of-label
 transformations preserves identities. -/
-@[simp] lemma mapLabelsMap_id (G : C ⥤ D) : mapLabelsMap (𝟙 G) = 𝟙 (mapLabels G) :=
+@[simp] lemma mapLabelsNatTrans_id (G : C ⥤ D) : mapLabelsNatTrans (𝟙 G) = 𝟙 (mapLabels G) :=
   NatTrans.ext <| funext fun X =>
     hom_ext (C := D) rfl fun _ _ h => by
       -- Reduce the component projection so that the whiskered identity can be rewritten.
@@ -889,8 +895,8 @@ transformations preserves identities. -/
 
 /-- Sending transformations between functors of label categories to change-of-label
 transformations preserves composition. -/
-lemma mapLabelsMap_comp {G G' G'' : C ⥤ D} (α : G ⟶ G') (β : G' ⟶ G'') :
-    mapLabelsMap (α ≫ β) = mapLabelsMap α ≫ mapLabelsMap β := by
+lemma mapLabelsNatTrans_comp {G G' G'' : C ⥤ D} (α : G ⟶ G') (β : G' ⟶ G'') :
+    mapLabelsNatTrans (α ≫ β) = mapLabelsNatTrans α ≫ mapLabelsNatTrans β := by
   apply Eq.symm
   refine NatTrans.ext <| funext fun X => ?_
   refine hom_ext (C := D) (X.truss.isBordism_le.le_comp) fun a b h => ?_
@@ -908,19 +914,19 @@ lemma mapLabelsMap_comp {G G' G'' : C ⥤ D} (α : G ⟶ G') (β : G' ⟶ G'') :
 between the corresponding change-of-label functors. -/
 noncomputable def mapLabelsNatIso {G G' : C ⥤ D} (e : G ≅ G') :
     mapLabels G ≅ mapLabels G' where
-  hom := mapLabelsMap e.hom
-  inv := mapLabelsMap e.inv
-  hom_inv_id := by rw [← mapLabelsMap_comp, e.hom_inv_id, mapLabelsMap_id]
-  inv_hom_id := by rw [← mapLabelsMap_comp, e.inv_hom_id, mapLabelsMap_id]
+  hom := mapLabelsNatTrans e.hom
+  inv := mapLabelsNatTrans e.inv
+  hom_inv_id := by rw [← mapLabelsNatTrans_comp, e.hom_inv_id, mapLabelsNatTrans_id]
+  inv_hom_id := by rw [← mapLabelsNatTrans_comp, e.inv_hom_id, mapLabelsNatTrans_id]
 
 /-- The forward component of `mapLabelsNatIso` is induced by the forward natural transformation. -/
 @[simp] lemma mapLabelsNatIso_hom_app {G G' : C ⥤ D} (e : G ≅ G') (X : LBord C) :
-    (mapLabelsNatIso e).hom.app X = mapLabelsMapApp e.hom X :=
+    (mapLabelsNatIso e).hom.app X = mapLabelsNatTransApp e.hom X :=
   (rfl)
 
 /-- The inverse component of `mapLabelsNatIso` is induced by the inverse natural transformation. -/
 @[simp] lemma mapLabelsNatIso_inv_app {G G' : C ⥤ D} (e : G ≅ G') (X : LBord C) :
-    (mapLabelsNatIso e).inv.app X = mapLabelsMapApp e.inv X :=
+    (mapLabelsNatIso e).inv.app X = mapLabelsNatTransApp e.inv X :=
   (rfl)
 
 end LBord
@@ -1084,11 +1090,12 @@ theorem isEmpty_constLabelled_one_zero :
   have h : (1 : Fin 2) ≤ 0 := leOfHom (f.labelled.mapRel hab)
   exact (by decide : ¬ (1 : Fin 2) ≤ 0) h
 
-/-- There exist labelled bordisms from `𝕋(1, 1)` to `𝕋(3, 1)`, both labelled `c`, and from
-`𝕋(3, 1)` to the trivial closed 1-truss labelled `c' ≥ c`. Both are unique. Their composite
+/-- For labels in a preorder, there exist labelled bordisms from `𝕋(1, 1)` to `𝕋(3, 1)`, both
+labelled `c`, and from `𝕋(3, 1)` to the trivial closed 1-truss labelled `c' ≥ c`.
+Both are unique. Their composite
 relates the regular element to the point through every one of the three middle elements, and all
 the composite label morphisms agree. -/
-theorem constLabelled_comp_threeOpen {C : Type u} [Preorder C] {c c' : C} (hc : c ≤ c') :
+theorem exists_constLabelled_comp_threeOpen {C : Type u} [Preorder C] {c c' : C} (hc : c ≤ c') :
     ∃ (f : constLabelled TBord.trivialOpen c ⟶ constLabelled TBord.threeOpen c)
       (g : constLabelled TBord.threeOpen c ⟶ constLabelled TBord.trivialClosed c'),
       (∀ f', f' = f) ∧ (∀ g', g' = g) ∧
