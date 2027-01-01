@@ -8,8 +8,8 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
-import Mathlib.MeasureTheory.Function.ContinuousMapDense
-import TauCeti.Analysis.MvPolynomial.Approximation
+import TauCeti.Analysis.MvPolynomial.DenseOnCompacts
+import TauCeti.MeasureTheory.Function.Lp.UniformApproximation
 
 /-!
 # Density of polynomials in `Lᵖ` of a measure on a compact subset of Euclidean space
@@ -42,22 +42,13 @@ theorem MeasureTheory.MemLp.exists_mvPolynomial_eLpNorm_sub_lt {ι : Type*} [Fin
     (hf : MemLp f p (μ.restrict K)) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ q : MvPolynomial ι ℝ, eLpNorm (f - polynomialEvalₗ ι q) p (μ.restrict K) < ε := by
   have := Fintype.ofFinite ι
-  obtain ⟨η, hη, hadd⟩ := exists_Lp_half ℝ (μ.restrict K) p hε
-  obtain ⟨g, -, hfg, hg, -⟩ := hf.exists_hasCompactSupport_eLpNorm_sub_le hp hη.ne'
-  -- A uniform bound `δ` on `K` gives the `Lᵖ` bound `μ K ^ (1 / p) * δ ≤ η`.
-  have hC : (μ.restrict K) univ ^ p.toReal⁻¹ ≠ ∞ :=
-    ENNReal.rpow_ne_top_of_nonneg (by positivity) (measure_ne_top _ _)
-  obtain ⟨δ, hδ, hδη⟩ := ENNReal.exists_nnreal_pos_mul_lt hC hη.ne'
-  obtain ⟨-, ⟨q, rfl⟩, hq⟩ :=
-    denseOnCompacts_iff.1 denseOnCompacts_polynomialEvalₗ hK hg.continuousOn hδ
-  have hqc : Continuous (polynomialEvalₗ ι q) :=
-    (MvPolynomial.contDiff_polynomialEvalₗ (n := 0) q).continuous
-  refine ⟨q, ?_⟩
-  have hgq : eLpNorm (g - polynomialEvalₗ ι q) p (μ.restrict K) ≤ η := by
-    refine (eLpNorm_le_of_ae_bound (C := δ) (hg.sub hqc).aestronglyMeasurable ?_).trans ?_
-    · filter_upwards [ae_restrict_mem hK.measurableSet] with x hx
-      rw [Pi.sub_apply, ← dist_eq_norm]
-      exact (hq x hx).le
-    · rw [ENNReal.ofReal_coe_nnreal, mul_comm]
-      exact hδη.le
-  simpa using hadd (f - g) (g - polynomialEvalₗ ι q) hfg hgq
+  obtain ⟨-, ⟨q, rfl⟩, hq⟩ := hf.exists_mem_eLpNorm_sub_lt_of_forall_ae_dist_lt
+    (S := Set.range fun q : MvPolynomial ι ℝ ↦ (polynomialEvalₗ ι q : EuclideanSpace ℝ ι → ℝ))
+    (by
+      rintro - ⟨q, rfl⟩
+      exact (q.contDiff_polynomialEvalₗ (n := 0)).continuous.aestronglyMeasurable)
+    (fun g hg δ hδ ↦ by
+      obtain ⟨s, hs, hgs⟩ :=
+        denseOnCompacts_iff.1 denseOnCompacts_polynomialEvalₗ hK hg.continuousOn hδ
+      exact ⟨s, hs, ae_restrict_of_forall_mem hK.measurableSet hgs⟩) hp hε
+  exact ⟨q, hq⟩

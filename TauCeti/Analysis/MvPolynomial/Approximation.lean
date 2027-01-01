@@ -9,13 +9,11 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
-public import TauCeti.Topology.ContinuousMap.CompactConvergence.Dense
-import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
-import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.Taylor.Polynomial
-import TauCeti.Topology.ContinuousMap.CompactConvergence.StoneWeierstrass
+import TauCeti.Analysis.Convolution.Derivative
+import TauCeti.Analysis.MvPolynomial.DenseOnCompacts
 
 /-!
 # The Weierstrass approximation theorem with derivatives
@@ -25,16 +23,16 @@ by polynomials, uniformly together with all derivatives of order at most `N`
 (`ContDiffOn.exists_mvPolynomial_norm_iteratedFDeriv_sub_lt`).
 
 For the proof, cut the function off and mollify it, so that it is `η ⋆ g` with `η` continuous and
-`g` of class `C^N` with compact support. By the Stone–Weierstrass theorem there is a polynomial `q`
-uniformly close to `η` on the compact set `K - supp g`. Since `Dᵏ(η ⋆ g) = η ⋆ Dᵏg` and
-`Dᵏ(q ⋆ g) = q ⋆ Dᵏg`, the function `q ⋆ g` is close to `η ⋆ g` on `K` with its derivatives. And
-`q ⋆ g` is a polynomial: Taylor's formula at `-t` gives
-`q (x - t) = ∑_{k ≤ m} (k!)⁻¹ Dᵏq(-t)(x, …, x)`, which is then integrated against `g t`.
+`g` of class `C^N` with compact support. By the Stone–Weierstrass theorem
+(`TauCeti.denseOnCompacts_polynomialEvalₗ`) there is a polynomial `q` uniformly close to `η` on the
+compact set `K - supp g`. Since `Dᵏ(η ⋆ g) = η ⋆ Dᵏg` and `Dᵏ(q ⋆ g) = q ⋆ Dᵏg`, the function
+`q ⋆ g` is close to `η ⋆ g` on `K` with its derivatives
+(`HasCompactSupport.norm_iteratedFDeriv_convolution_sub_convolution_le`). And `q ⋆ g` is a
+polynomial: Taylor's formula at `-t` gives `q (x - t) = ∑_{k ≤ m} (k!)⁻¹ Dᵏq(-t)(x, …, x)`, which is
+then integrated against `g t`.
 
 ## Main results
 
-* `TauCeti.denseOnCompacts_polynomialEvalₗ`: polynomial functions on `EuclideanSpace ℝ ι` are dense
-  on compact sets.
 * `HasCompactSupport.convolution_mem_polynomialsDegLE`: the convolution of an integrable function of
   compact support with a polynomial function of degree at most `m` is a polynomial function of
   degree at most `m`.
@@ -54,32 +52,6 @@ open ContinuousLinearMap Filter MeasureTheory Metric Set TauCeti
 open scoped Convolution ContDiff Nat Pointwise Topology
 
 variable {ι : Type*}
-
-/-- **The Stone–Weierstrass theorem for polynomial functions of several variables**: the polynomial
-functions on `EuclideanSpace ℝ ι` are dense on compact sets. -/
-theorem TauCeti.denseOnCompacts_polynomialEvalₗ [Finite ι] :
-    DenseOnCompacts
-      (Set.range fun p : MvPolynomial ι ℝ ↦ (polynomialEvalₗ ι p : EuclideanSpace ℝ ι → ℝ)) := by
-  have := Fintype.ofFinite ι
-  let A : Subalgebra ℝ C(EuclideanSpace ℝ ι, ℝ) :=
-    (MvPolynomial.aeval fun i ↦ (⟨fun x ↦ x i, by fun_prop⟩ : C(EuclideanSpace ℝ ι, ℝ))).range
-  have hcoe (p : MvPolynomial ι ℝ) :
-      ⇑(MvPolynomial.aeval (fun i ↦ (⟨fun x ↦ x i, by fun_prop⟩ : C(EuclideanSpace ℝ ι, ℝ))) p) =
-        polynomialEvalₗ ι p := by
-    ext x
-    rw [← ContinuousMap.evalAlgHom_apply ℝ ℝ x, MvPolynomial.comp_aeval_apply,
-      polynomialEvalₗ_apply]
-    simp [MvPolynomial.aeval_eq_eval]
-  have hsep : A.SeparatesPoints := fun x y hxy ↦ by
-    obtain ⟨i, hi⟩ : ∃ i, x i ≠ y i := by
-      by_contra! h
-      exact hxy (PiLp.ext h)
-    exact ⟨_, ⟨_, ⟨MvPolynomial.X i, rfl⟩, rfl⟩, by simpa using hi⟩
-  have hA : ((⇑) '' (A : Set C(EuclideanSpace ℝ ι, ℝ))) =
-      Set.range fun p : MvPolynomial ι ℝ ↦ (polynomialEvalₗ ι p : EuclideanSpace ℝ ι → ℝ) := by
-    rw [AlgHom.coe_range, ← Set.range_comp]
-    exact congrArg Set.range (funext hcoe)
-  exact hA ▸ hsep.denseOnCompacts
 
 /-- **Convolution with a polynomial.** If `g` is integrable with compact support and `q` is a
 polynomial function of degree at most `m`, then `x ↦ ∫ g t * q (x - t)` is a polynomial function of
@@ -117,42 +89,6 @@ theorem HasCompactSupport.convolution_mem_polynomialsDegLE [Finite ι]
   · intro k _
     exact ((ContinuousMultilinearMap.apply ℝ (fun _ : Fin k ↦ EuclideanSpace ℝ ι) ℝ
       fun _ ↦ x).integrable_comp (hD k)).smul (k ! : ℝ)⁻¹
-
-/-- If `η` and `q` are continuous and `δ`-close on `K - supp g`, then `η ⋆ g` and `q ⋆ g` are close
-on `K` with all derivatives that `g` has: the error in the `k`-th derivative is at most
-`δ ∫ ‖Dᵏg‖`. -/
-private theorem norm_iteratedFDeriv_convolution_sub_le {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
-    [μ.IsAddHaarMeasure] {η q g : E → ℝ} {N k : ℕ} {K : Set E} {δ : ℝ}
-    (hη : Continuous η) (hq : Continuous q) (hg : ContDiff ℝ N g) (hgc : HasCompactSupport g)
-    (hk : k ≤ N) (hclose : ∀ t ∈ K - tsupport g, ‖q t - η t‖ ≤ δ) {x : E} (hx : x ∈ K) :
-    ‖iteratedFDeriv ℝ k (q ⋆[lsmul ℝ ℝ, μ] g) x - iteratedFDeriv ℝ k (η ⋆[lsmul ℝ ℝ, μ] g) x‖ ≤
-      δ * ∫ t, ‖iteratedFDeriv ℝ k g t‖ ∂μ := by
-  have hkN : (k : WithTop ℕ∞) ≤ N := by exact_mod_cast hk
-  have hDc : Continuous (iteratedFDeriv ℝ k g) := hg.continuous_iteratedFDeriv hkN
-  have hL : (compContinuousMultilinearMapL ℝ (fun _ : Fin k ↦ E) ℝ ℝ).comp (lsmul ℝ ℝ) =
-      lsmul ℝ ℝ := by
-    ext a m
-    simp
-  have hD {h : E → ℝ} (hh : Continuous h) : iteratedFDeriv ℝ k (h ⋆[lsmul ℝ ℝ, μ] g) x =
-      ∫ t, h (x - t) • iteratedFDeriv ℝ k g t ∂μ := by
-    rw [hgc.iteratedFDeriv_convolution_right (N := N) (lsmul ℝ ℝ) hh.locallyIntegrable
-      (by exact_mod_cast hg) (by exact_mod_cast hk), hL, convolution_lsmul_swap]
-  have hint {h : E → ℝ} (hh : Continuous h) :
-      Integrable (fun t ↦ h (x - t) • iteratedFDeriv ℝ k g t) μ :=
-    ((hh.comp (continuous_const.sub continuous_id)).smul hDc).integrable_of_hasCompactSupport
-      (hgc.iteratedFDeriv k).smul_left
-  rw [hD hq, hD hη, ← integral_sub (hint hq) (hint hη), ← integral_const_mul]
-  refine norm_integral_le_of_norm_le
-    ((hDc.norm.integrable_of_hasCompactSupport (hgc.iteratedFDeriv k).norm).const_mul δ)
-    (.of_forall fun t ↦ ?_)
-  rw [← sub_smul, norm_smul]
-  by_cases ht : t ∈ tsupport g
-  · gcongr
-    exact hclose _ (sub_mem_sub hx ht)
-  · have h0 : iteratedFDeriv ℝ k g t = 0 :=
-      Function.notMem_support.1 fun h ↦ ht (support_iteratedFDeriv_subset k h)
-    simp [h0]
 
 /-- A `C^N` function `g` with compact support is close to `η ⋆ g`, uniformly with all derivatives of
 order at most `N`, for some continuous kernel `η`, namely a normalized bump function of small
@@ -215,14 +151,15 @@ theorem ContDiffOn.exists_mvPolynomial_norm_iteratedFDeriv_sub_lt [Fintype ι]
   have h₁ : ‖iteratedFDeriv ℝ k (polynomialEvalₗ ι p) x -
       iteratedFDeriv ℝ k (η ⋆[lsmul ℝ ℝ, volume] g) x‖ < ε / 2 := by
     rw [hpq]
-    refine (norm_iteratedFDeriv_convolution_sub_le hη hqc hg hgc hk (fun t ht ↦ ?_) hx).trans_lt
-      (?_ : ε / (2 * (I + 1)) * _ < _)
+    refine (hgc.norm_iteratedFDeriv_convolution_sub_convolution_le (N := N) (lsmul ℝ ℝ)
+      hqc.locallyIntegrable hη.locallyIntegrable (by exact_mod_cast hg) (by exact_mod_cast hk)
+      (δ := ε / (2 * (I + 1))) fun t ht ↦ ?_).trans_lt ?_
     · rw [← dist_eq_norm, dist_comm]
-      exact (hq t ht).le
+      exact (hq _ (sub_mem_sub hx ht)).le
     · have hkI : ∫ t, ‖iteratedFDeriv ℝ k g t‖ ≤ I :=
         Finset.single_le_sum (f := fun k ↦ ∫ t, ‖iteratedFDeriv ℝ k g t‖) (fun k _ ↦ hI0 k)
           (Finset.mem_range_succ_iff.2 hk)
-      rw [div_mul_eq_mul_div, div_lt_div_iff₀ (by positivity) two_pos]
+      rw [opNorm_lsmul, one_mul, div_mul_eq_mul_div, div_lt_div_iff₀ (by positivity) two_pos]
       nlinarith
   have h₂ := hηg k hk x
   rw [norm_sub_rev] at h₂

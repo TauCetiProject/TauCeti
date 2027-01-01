@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import Mathlib.MeasureTheory.Function.ContinuousMapDense
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Universal
+import TauCeti.MeasureTheory.Function.Lp.UniformApproximation
 
 /-!
 # Approximation by the functions of a reproducing kernel Hilbert space
@@ -93,22 +94,14 @@ theorem IsUniversalKernel.exists_rkhs_eLpNorm_sub_le [CompactSpace X] [NormalSpa
     [μ.WeaklyRegular] [IsFiniteMeasure μ] (hk : IsUniversalKernel fun x y ↦ RKHS.kernel H y x 1)
     {p : ℝ≥0∞} (hp : p ≠ ∞) {g : X → 𝕜} (hg : MemLp g p μ) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ h : H, Continuous h ∧ eLpNorm (g - ⇑h) p μ ≤ ε := by
-  -- Split `g - h = (g - f) + (f - h)` through a bounded continuous `f` close to `g` in `Lᵖ(μ)`,
-  -- and choose `h` uniformly close to `f`.
-  obtain ⟨η, hη, hηε⟩ := exists_Lp_half 𝕜 μ p hε
-  obtain ⟨f, hf, -⟩ := hg.exists_boundedContinuous_eLpNorm_sub_le hp hη.ne'
-  have hμ : μ Set.univ ^ p.toReal⁻¹ ≠ ∞ :=
-    ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg) (measure_ne_top μ _)
-  obtain ⟨c, hc, hcη⟩ := ENNReal.exists_nnreal_pos_mul_lt hμ hη.ne'
-  obtain ⟨h, hhc, hh⟩ :=
-    hk.exists_rkhs_forall_norm_sub_lt isCompact_univ f.toContinuousMap (NNReal.coe_pos.2 hc)
-  refine ⟨h, hhc, ?_⟩
-  have hfh : eLpNorm (⇑f - ⇑h) p μ ≤ η := by
-    refine (eLpNorm_le_of_ae_bound (f.continuous.sub hhc).aestronglyMeasurable
-      (ae_of_all _ fun x ↦ (hh x trivial).le)).trans ?_
-    rw [ENNReal.ofReal_coe_nnreal, mul_comm]
-    exact hcη.le
-  simpa using (hηε _ _ hf hfh).le
+  obtain ⟨-, ⟨hhc, h, rfl⟩, hh⟩ := hg.exists_mem_eLpNorm_sub_lt_of_forall_ae_dist_lt
+    (S := {f | Continuous f ∧ ∃ h : H, ⇑h = f}) (fun f hf ↦ hf.1.aestronglyMeasurable)
+    (fun f hf δ hδ ↦ by
+      obtain ⟨h, hhc, hh⟩ := hk.exists_rkhs_forall_norm_sub_lt isCompact_univ ⟨f, hf⟩ hδ
+      refine ⟨h, ⟨hhc, h, rfl⟩, ae_of_all _ fun x ↦ ?_⟩
+      rw [dist_eq_norm]
+      exact hh x trivial) hp hε
+  exact ⟨h, hhc, hh.le⟩
 
 /-- **Approximation in `L¹`.** On a compact normal space with a finite weakly regular Borel
 measure `μ`, if the kernel is universal, every integrable function `g` satisfies
