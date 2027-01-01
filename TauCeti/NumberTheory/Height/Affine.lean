@@ -162,15 +162,32 @@ lemma logHeight_cons_one {n : ℕ} (x : Fin n → K) :
     logHeight (Fin.cons 1 x : Fin (n + 1) → K) = logHeightAff x := by
   rw [logHeight_eq_log_mulHeight, mulHeight_cons_one, logHeightAff_eq_log_mulHeightAff]
 
+/-- The affine height of a constant tuple on a nonempty index type is the height of its value.
+No finiteness is needed: the coordinates take only the values `1` and `x`. -/
+@[simp]
+lemma mulHeightAff_const [Nonempty ι] (x : K) :
+    mulHeightAff (fun _ : ι ↦ x) = mulHeight₁ x := by
+  have key (v : AbsoluteValue K ℝ) : ⨆ o : Option ι, v (o.elim 1 fun _ ↦ x) = max (v x) 1 := by
+    refine ciSup_eq_of_forall_le_of_forall_lt_exists_gt (fun o ↦ ?_) fun c hc ↦ ?_
+    · cases o <;> simp
+    rcases le_total 1 (v x) with h | h
+    · exact ⟨some (Classical.arbitrary ι), by simpa [max_eq_left h] using hc⟩
+    · exact ⟨none, by simpa [max_eq_right h] using hc⟩
+  have hx : (fun o : Option ι ↦ o.elim 1 fun _ ↦ x) ≠ 0 := fun h ↦ one_ne_zero (congrFun h none)
+  simp only [mulHeightAff_def, mulHeight_eq hx, key, mulHeight₁_eq]
+
+/-- The logarithmic form of `Height.mulHeightAff_const`. -/
+@[simp]
+lemma logHeightAff_const [Nonempty ι] (x : K) :
+    logHeightAff (fun _ : ι ↦ x) = logHeight₁ x := by
+  rw [logHeightAff_eq_log_mulHeightAff, mulHeightAff_const, logHeight₁_eq_log_mulHeight₁]
+
 /-- The zero tuple has affine height `1`, with no finiteness assumption on its index type. -/
 @[simp]
 lemma mulHeightAff_zero : mulHeightAff (0 : ι → K) = 1 := by
-  have key (v : AbsoluteValue K ℝ) : ⨆ o : Option ι, v (o.elim 1 (0 : ι → K)) = 1 := by
-    refine ciSup_eq_of_forall_le_of_forall_lt_exists_gt (fun o ↦ ?_) fun b hb ↦ ⟨none, by simpa⟩
-    cases o <;> simp
-  have hx : (fun o : Option ι ↦ o.elim 1 (0 : ι → K)) ≠ 0 :=
-    fun h ↦ one_ne_zero (congrFun h none)
-  simp [mulHeightAff_def, mulHeight_eq hx, key]
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · rw [Subsingleton.elim (0 : ι → K) 1, mulHeightAff_one]
+  · exact (mulHeightAff_const (0 : K)).trans mulHeight₁_zero
 
 /-- The zero tuple has affine logarithmic height `0`. -/
 @[simp]
@@ -310,7 +327,8 @@ lemma one_le_pow_mul_mulHeightAff_pow {z : K} (hz : z ≠ 0) (x : ι → K) {C :
 /-- A finite product of powers of affine heights, split place by place: the local factor at `v`
 is the product `∏ k, max (⨆ i, v (y k i)) 1 ^ d k` of the powers of the local factors of the
 tuples `y k`. -/
-lemma prod_mulHeightAff_pow_eq {κ : Type*} [Fintype κ] (y : κ → ι → K) (d : κ → ℕ) :
+lemma prod_mulHeightAff_pow_eq {κ : Type*} [Fintype κ] {ι : κ → Type*} [∀ k, Finite (ι k)]
+    (y : ∀ k, ι k → K) (d : κ → ℕ) :
     ∏ k, mulHeightAff (y k) ^ d k =
       (archAbsVal.map fun v ↦ ∏ k, max (⨆ i, v (y k i)) 1 ^ d k).prod *
         ∏ᶠ v : nonarchAbsVal, ∏ k, max (⨆ i, v.val (y k i)) 1 ^ d k := by
@@ -322,7 +340,8 @@ lemma prod_mulHeightAff_pow_eq {κ : Type*} [Fintype κ] (y : κ → ι → K) (
 
 /-- A finite product of affine heights, split place by place: the local factor at `v` is the
 product `∏ k, max (⨆ i, v (y k i)) 1` of the local factors of the tuples `y k`. -/
-lemma prod_mulHeightAff_eq {κ : Type*} [Fintype κ] (y : κ → ι → K) :
+lemma prod_mulHeightAff_eq {κ : Type*} [Fintype κ] {ι : κ → Type*} [∀ k, Finite (ι k)]
+    (y : ∀ k, ι k → K) :
     ∏ k, mulHeightAff (y k) = (archAbsVal.map fun v ↦ ∏ k, max (⨆ i, v (y k i)) 1).prod *
       ∏ᶠ v : nonarchAbsVal, ∏ k, max (⨆ i, v.val (y k i)) 1 := by
   simpa only [Pi.one_apply, pow_one] using prod_mulHeightAff_pow_eq y 1
@@ -396,26 +415,6 @@ lemma mulHeight₁_le_mulHeightAff [Finite ι] (x : ι → K) (i : ι) :
 lemma logHeight₁_le_logHeightAff [Finite ι] (x : ι → K) (i : ι) :
     logHeight₁ (x i) ≤ logHeightAff x :=
   log_le_log (mulHeight₁_pos _) (mulHeight₁_le_mulHeightAff x i)
-
-/-- The affine height of a constant tuple on a nonempty index type is the height of its value.
-No finiteness is needed: the coordinates take only the values `1` and `x`. -/
-@[simp]
-lemma mulHeightAff_const [Nonempty ι] (x : K) :
-    mulHeightAff (fun _ : ι ↦ x) = mulHeight₁ x := by
-  have key (v : AbsoluteValue K ℝ) : ⨆ o : Option ι, v (o.elim 1 fun _ ↦ x) = max (v x) 1 := by
-    refine ciSup_eq_of_forall_le_of_forall_lt_exists_gt (fun o ↦ ?_) fun c hc ↦ ?_
-    · cases o <;> simp
-    rcases le_total 1 (v x) with h | h
-    · exact ⟨some (Classical.arbitrary ι), by simpa [max_eq_left h] using hc⟩
-    · exact ⟨none, by simpa [max_eq_right h] using hc⟩
-  have hx : (fun o : Option ι ↦ o.elim 1 fun _ ↦ x) ≠ 0 := fun h ↦ one_ne_zero (congrFun h none)
-  simp only [mulHeightAff_def, mulHeight_eq hx, key, mulHeight₁_eq]
-
-/-- The logarithmic form of `Height.mulHeightAff_const`. -/
-@[simp]
-lemma logHeightAff_const [Nonempty ι] (x : K) :
-    logHeightAff (fun _ : ι ↦ x) = logHeight₁ x := by
-  rw [logHeightAff_eq_log_mulHeightAff, mulHeightAff_const, logHeight₁_eq_log_mulHeight₁]
 
 /-- The affine height is at most the product of the scalar heights of its coordinates. -/
 lemma mulHeightAff_le_prod_mulHeight₁ [Fintype ι] (x : ι → K) :

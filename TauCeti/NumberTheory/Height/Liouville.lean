@@ -14,18 +14,18 @@ import Mathlib.Algebra.FiniteSupport.Basic
 
 Let `z ≠ 0` be an element of a field with admissible absolute values, bounded at every place `v`
 by a product `∏ k, max (⨆ i, v (y k i)) 1 ^ d k` of powers of the affine local factors of
-finitely many tuples `y k`, with an extra factor `C` at the archimedean places. The product
-formula then bounds `z` from below at each archimedean place `v₀`:
+finitely many tuples `y k`, possibly of different lengths, with an extra factor `C` at the
+archimedean places. The product formula then bounds `z` from below at each archimedean place `v₀`:
 
 `1 ≤ C ^ (totalWeight K - 1) * (∏ k, mulHeightAff (y k) ^ d k) * v₀ z`
 
 (`Height.one_le_pow_mul_prod_mulHeightAff_pow_mul`). The factor `C` is paid at every archimedean
 place except one copy of `v₀`: the product formula is used directly, rather than through the
-height of `z`. Going through the height instead would give the weaker
+height of `z`. For `1 ≤ C`, going through the height instead would give the weaker
 `1 ≤ C ^ totalWeight K * (∏ k, mulHeightAff (y k) ^ d k) * v₀ z`, from the upper bound of
-`Height.mulHeight₁_le_pow_mul_prod_mulHeightAff` and the lower bound `(mulHeight₁ z)⁻¹ ≤ v₀ z`.
-The saving matters when `C` is the length of a polynomial: over `ℚ`, where `totalWeight ℚ = 1`,
-the length does not enter at all.
+`Height.mulHeight₁_le_pow_mul_prod_mulHeightAff` and the lower bound `(mulHeight₁ z)⁻¹ ≤ v₀ z`;
+for `C < 1` that upper bound is not available. The saving matters when `C` is the length of a
+polynomial: over `ℚ`, where `totalWeight ℚ = 1`, the length does not enter at all.
 
 For a number field `K` of degree `D` and an embedding `φ : K →+* ℂ` this reads
 `1 ≤ C ^ (D - 1) * (∏ k, mulHeightAff (y k) ^ d k) * ‖φ z‖`
@@ -55,14 +55,15 @@ namespace Height
 
 open AdmissibleAbsValues
 
-variable {K : Type*} [Field K] [AdmissibleAbsValues K] {ι κ : Type*} [Finite ι] [Fintype κ]
+variable {K : Type*} [Field K] [AdmissibleAbsValues K] {κ : Type*} [Fintype κ] {ι : κ → Type*}
+  [∀ k, Finite (ι k)]
 
 /-- **Liouville's inequality from local bounds.** Let `z ≠ 0` satisfy
 `v z ≤ C * ∏ k, max (⨆ i, v (y k i)) 1 ^ d k` at every archimedean absolute value `v` and
 `v z ≤ ∏ k, max (⨆ i, v (y k i)) 1 ^ d k` at every nonarchimedean one. Then at every archimedean
 absolute value `v₀`, `1 ≤ C ^ (totalWeight K - 1) * (∏ k, mulHeightAff (y k) ^ d k) * v₀ z`.
 The factor `C` is not paid at `v₀`, and it can be smaller than one. -/
-theorem one_le_pow_mul_prod_mulHeightAff_pow_mul {z : K} (hz : z ≠ 0) (y : κ → ι → K)
+theorem one_le_pow_mul_prod_mulHeightAff_pow_mul {z : K} (hz : z ≠ 0) (y : ∀ k, ι k → K)
     (d : κ → ℕ) {C : ℝ}
     (harch : ∀ v ∈ archAbsVal, v z ≤ C * ∏ k, max (⨆ i, v (y k i)) 1 ^ d k)
     (hnonarch : ∀ v ∈ nonarchAbsVal, v z ≤ ∏ k, max (⨆ i, v (y k i)) 1 ^ d k)
@@ -119,7 +120,8 @@ namespace NumberField
 
 open Height AdmissibleAbsValues
 
-variable {K : Type*} [Field K] [NumberField K] {ι κ : Type*} [Finite ι] [Fintype κ]
+variable {K : Type*} [Field K] [NumberField K] {κ : Type*} [Fintype κ] {ι : κ → Type*}
+  [∀ k, Finite (ι k)]
 
 /-- **Liouville's inequality from local bounds under a complex embedding.** Let `K` be a number
 field of degree `D`, let `z ≠ 0` satisfy `v z ≤ C * ∏ k, max (⨆ i, v (y k i)) 1 ^ d k` at every
@@ -127,7 +129,7 @@ archimedean absolute value `v` of `K` and `v z ≤ ∏ k, max (⨆ i, v (y k i))
 nonarchimedean one. Then `1 ≤ C ^ (D - 1) * (∏ k, mulHeightAff (y k) ^ d k) * ‖φ z‖` for every
 embedding `φ : K →+* ℂ`. -/
 theorem one_le_pow_mul_prod_mulHeightAff_pow_mul_norm (φ : K →+* ℂ) {z : K} (hz : z ≠ 0)
-    (y : κ → ι → K) (d : κ → ℕ) {C : ℝ}
+    (y : ∀ k, ι k → K) (d : κ → ℕ) {C : ℝ}
     (harch : ∀ v ∈ archAbsVal, v z ≤ C * ∏ k, max (⨆ i, v (y k i)) 1 ^ d k)
     (hnonarch : ∀ v ∈ nonarchAbsVal, v z ≤ ∏ k, max (⨆ i, v (y k i)) 1 ^ d k) :
     1 ≤ C ^ (Module.finrank ℚ K - 1) * (∏ k, mulHeightAff (y k) ^ d k) * ‖φ z‖ := by
