@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CartanInvolution
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
-import TauCeti.Topology.Algebra.PointTopology.Functoriality
 
 /-!
 # Cartan involutions of stable closed subgroups
@@ -43,7 +42,6 @@ namespace TauCeti
 
 universe v
 
-
 variable {H : _root_.CommHopfAlgCat.{v} ℝ} {θ : H ≅ H} {I : HopfIdeal ℝ H}
 
 /-- **Twisted real points of a stable closed subgroup.** A complex point `p` of the closed subgroup
@@ -59,7 +57,6 @@ theorem mem_twistedRealPoints_quotientIsoOfComapEq_iff
   simpa only [Ideal.Quotient.mkₐ_eq_mk] using
     CommHopfAlgCat.quotientIsoOfComapEq_hom_mk θ I hI x
 
-open scoped PointTopology in
 /-- **A Cartan involution restricts to a Cartan involution of every stable closed subgroup.** If
 `θ` is a Cartan involution of `H` and the closed subgroup `G` cut out by the Hopf ideal `I` is
 mapped onto itself by `θ`, then the automorphism of `G` induced by `θ` is a Cartan involution: its
@@ -67,16 +64,8 @@ twisted real points are the twisted real points of `θ` lying in `G`, a closed s
 set. -/
 theorem IsCartanInvolution.quotient (hθ : IsCartanInvolution θ)
     (hI : I.comapOfSurjective θ.hom.hom (ConcreteCategory.bijective_of_isIso θ.hom).2 = I) :
-    IsCartanInvolution (CommHopfAlgCat.quotientIsoOfComapEq θ I hI) := by
-  refine isCartanInvolution_iff_isCompact.mpr
-    ⟨CommHopfAlgCat.quotientIsoOfComapEq_hom_comp_self hθ.hom_comp_self I hI, ?_⟩
-  -- The complex points of `G` form a closed subspace of those of `H`.
-  have : twistedRealPoints (CommHopfAlgCat.quotientIsoOfComapEq θ I hI) =
-      (fun p ↦ p.comp (Ideal.Quotient.mkₐ ℝ I.toIdeal)) ⁻¹' twistedRealPoints θ :=
-    Set.ext (mem_twistedRealPoints_quotientIsoOfComapEq_iff hI)
-  rw [this]
-  exact (PointTopology.isClosedEmbedding_comap_of_surjective _
-    (Ideal.Quotient.mkₐ_surjective ℝ _)).isCompact_preimage
-      (isCartanInvolution_iff_isCompact.mp hθ).2
+    IsCartanInvolution (CommHopfAlgCat.quotientIsoOfComapEq θ I hI) :=
+  hθ.of_surjective (Ideal.Quotient.mkₐ_surjective ℝ I.toIdeal)
+    (CommHopfAlgCat.quotientIsoOfComapEq_hom_mk θ I hI)
 
 end TauCeti

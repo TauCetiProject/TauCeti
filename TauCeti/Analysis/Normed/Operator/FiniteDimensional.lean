@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -58,6 +59,8 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
   isometric isomorphism on the right.
 * `LinearMap.rank_le_of_tendsto`: a finite rank bound passes to pointwise limits of linear maps, on
   a domain of any dimension.
+* `Module.End.exists_forall_norm_dual_pow_apply_le`: the matrix coefficients of the powers of an
+  endomorphism of a finite-dimensional space grow at most geometrically.
 -/
 
 public section
@@ -421,3 +424,30 @@ theorem rank_le_of_tendsto {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜]
   exact absurd (Nat.cast_le.mp hle) (by omega)
 
 end LinearMap
+
+open scoped Matrix.Norms.Operator in
+/-- The matrix coefficients of the powers of an endomorphism of a finite-dimensional vector space
+grow at most geometrically. The space needs no norm, and the field need not be complete. -/
+theorem Module.End.exists_forall_norm_dual_pow_apply_le {𝕜 V : Type*} [NormedField 𝕜]
+    [AddCommGroup V] [Module 𝕜 V] [Module.Finite 𝕜 V] (f : Module.End 𝕜 V) (l : Module.Dual 𝕜 V)
+    (v : V) : ∃ C r : ℝ, 0 ≤ C ∧ 0 ≤ r ∧ ∀ n : ℕ, ‖l ((f ^ n) v)‖ ≤ C * r ^ n := by
+  let b := Module.finBasis 𝕜 V
+  let A := LinearMap.toMatrix b b f
+  have hA (n : ℕ) : ‖⇑(b.repr ((f ^ n) v))‖ ≤ ‖A‖ ^ n * ‖⇑(b.repr v)‖ := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ', mul_apply_eq_comp, ← LinearMap.toMatrix_mulVec_repr b b, pow_succ', mul_assoc]
+      exact (Matrix.linfty_opNorm_mulVec _ _).trans (by gcongr)
+  have hl (x : V) : ‖l x‖ ≤ (∑ i, ‖l (b i)‖) * ‖⇑(b.repr x)‖ := by
+    conv_lhs => rw [← b.sum_repr x, map_sum]
+    rw [Finset.sum_mul]
+    refine norm_sum_le_of_le _ fun i _ ↦ ?_
+    rw [map_smul, smul_eq_mul, norm_mul, mul_comm]
+    gcongr
+    exact norm_le_pi_norm _ i
+  have h₀ : 0 ≤ ∑ i, ‖l (b i)‖ := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+  refine ⟨(∑ i, ‖l (b i)‖) * ‖⇑(b.repr v)‖, ‖A‖, mul_nonneg h₀ (norm_nonneg _), norm_nonneg _,
+    fun n ↦ (hl _).trans ?_⟩
+  rw [mul_assoc, mul_comm ‖⇑(b.repr v)‖]
+  exact mul_le_mul_of_nonneg_left (hA n) h₀
