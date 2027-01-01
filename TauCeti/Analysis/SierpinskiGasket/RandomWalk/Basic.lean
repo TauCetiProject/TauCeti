@@ -175,9 +175,11 @@ theorem levelSet_def (m n : ℕ) : levelSet m n = {y : ↥(vertices n) | (y : Pl
   (rfl)
 
 /-- The inclusion of a vertex of level `n` into level `n + 1` lands in the points of `V_n`. -/
-theorem succInclusion_mem_levelSet (x : ↥(vertices n)) :
-    succInclusion n x ∈ levelSet n (n + 1) := by
-  rw [mem_levelSet, coe_succInclusion]
+theorem inclusion_mem_levelSet (x : ↥(vertices n)) :
+    Set.inclusion
+        (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x ∈ levelSet n (n + 1) := by
+  rw [mem_levelSet,
+    Set.coe_inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x]
   exact x.property
 
 /-- The sets `V_m`, read among the vertices of level `n`, increase with `m`. -/
@@ -203,15 +205,13 @@ theorem ae_walkLaw_disjointHits_levelSet_self (x : ↥(vertices n)) :
   filter_upwards [ae_walkLaw_forall_apply_succ_ne x] with ω hω
   exact disjointHits_eq_natCast (fun k ↦ by simp) hω
 
+open ElectricalNetwork in
 /-- **Every disjoint hit of `V_m` is finite.** For any levels `m` and `n` and every starting
 vertex `x` of the graph of level `n`, whether or not `x` lies in `V_m`, the simple random walk of
 level `n` almost surely makes all its successive disjoint hits of `V_m` in finite time. -/
 theorem ae_walkLaw_disjointHits_levelSet_ne_top (m : ℕ) (x : ↥(vertices n)) :
     ∀ᵐ ω ∂walkLaw n x, ∀ k, disjointHits (levelSet m n) ω k ≠ ⊤ := by
-  have htop : ∀ z, ∑' w, ENNReal.ofReal ((levelNetwork n).cond z w) ≠ ∞ := fun z ↦
-    ElectricalNetwork.IsLocallyFiniteNetwork.tsum_ofReal_cond_ne_top
-      (ElectricalNetwork.isLocallyFiniteNetwork_of_finite _) z
-  have := (levelNetwork n).isIrreducible_walk (connected_levelNetwork n).preconnected htop
+  have := (levelNetwork n).isIrreducible_walk (connected_levelNetwork n).preconnected
   have hinf : ∀ᵐ ω ∂walkLaw n x, ∀ y, {k | ω k = y}.Infinite := by
     rw [walkLaw_def]
     exact (Kernel.isRecurrent_of_finite (κ := (levelNetwork n).walk) x)

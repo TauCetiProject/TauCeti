@@ -59,39 +59,56 @@ variable {n : ℕ}
 at `y`: every excursion from a vertex of level `n` takes at least two steps. -/
 private theorem markovChainLaw_hittingAfter_add_two_and_apply_eq (x : ↥(vertices n))
     (y : ↥(vertices (n + 1))) (k : ℕ) :
-    markovChainLaw (Measure.dirac (succInclusion n x)) (levelNetwork (n + 1)).walk
-        {ω | hittingAfter ω (levelSet n (n + 1) \ {succInclusion n x}) 0 = (k + 2 : ℕ) ∧
+    markovChainLaw (Measure.dirac (Set.inclusion
+        (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x))
+        (levelNetwork (n + 1)).walk
+        {ω | hittingAfter ω
+            (levelSet n (n + 1) \ {(Set.inclusion
+                (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x)}) 0 =
+          (k + 2 : ℕ) ∧
           ω (k + 2) = y} =
-      ((levelNetwork n).walk x) (succInclusion n ⁻¹' {y}) * crossingLaw {k + 2} := by
-  let x' := succInclusion n x
-  have hx : (x' : Plane) ∈ vertices n := mem_levelSet.1 (succInclusion_mem_levelSet x)
+      ((levelNetwork n).walk x) (Set.inclusion
+          (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) ⁻¹' {y}) *
+        crossingLaw {k + 2} := by
+  let x' := Set.inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x
+  have hx : (x' : Plane) ∈ vertices n := mem_levelSet.1 (inclusion_mem_levelSet x)
   have hjoint :=
     markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two_and_mem
       (n := n) (x := x') hx k {(y : Plane)}
   rw [← levelSet_def] at hjoint
   simp only [mem_singleton_iff, Subtype.coe_inj] at hjoint
-  have hpre : succInclusion n ⁻¹' {y} =
-      {w : ↥(vertices n) | (w : Plane) ∈ ({(y : Plane)} : Set Plane)} := by
+  have hpre : Set.inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) ⁻¹' {y} =
+      {w : ↥(vertices n) | (w : Plane) = (y : Plane)} := by
     ext w
-    simp only [mem_preimage, mem_singleton_iff, mem_ofPred_eq]
-    rw [← coe_succInclusion w]
-    exact Subtype.coe_inj.symm
-  have hxeq : (⟨x', hx⟩ : ↥(vertices n)) = x := Subtype.ext (coe_succInclusion x)
-  rw [hjoint, hxeq, hpre, crossingLaw_singleton_add_two, mul_comm]
+    -- Unfold membership in the preimage and in the set of vertices with coordinate y.
+    change Set.inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) w = y ↔
+      (w : Plane) = (y : Plane)
+    rw [← Subtype.coe_inj, Set.coe_inclusion
+        (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) w]
+  have hxeq : (⟨x', hx⟩ : ↥(vertices n)) = x := by
+    apply Subtype.ext
+    exact Set.coe_inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x
+  refine hjoint.trans ?_
+  rw [hxeq, ← hpre, crossingLaw_singleton_add_two, mul_comm]
   congr 2
   ring
 
 /-- The probability that an excursion from a vertex `x` of level `n` ends at `y` at time `t`. -/
 private theorem walkLaw_hittingAfter_eq_and_stoppedValue (x : ↥(vertices n))
     (y : ↥(vertices (n + 1))) (t : WithTop ℕ) :
-    walkLaw (n + 1) (succInclusion n x)
-        {ω | hittingAfter ω (levelSet n (n + 1) \ {succInclusion n x}) 0 = t ∧
+    walkLaw (n + 1) (Set.inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x)
+        {ω | hittingAfter ω
+            (levelSet n (n + 1) \ {(Set.inclusion
+                (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x)}) 0 = t ∧
           stoppedValue (fun k (ω : ℕ → ↥(vertices (n + 1))) ↦ ω k)
-            (fun ω ↦ hittingAfter ω (levelSet n (n + 1) \ {succInclusion n x}) 0) ω = y} =
-      ((levelNetwork n).walk x) (succInclusion n ⁻¹' {y}) *
+            (fun ω ↦ hittingAfter ω
+              (levelSet n (n + 1) \ {(Set.inclusion
+                  (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x)}) 0) ω = y} =
+      ((levelNetwork n).walk x) (Set.inclusion
+          (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) ⁻¹' {y}) *
         (crossingLaw.map WithTop.some) {t} := by
-  let x' := succInclusion n x
-  have hx : (x' : Plane) ∈ vertices n := mem_levelSet.1 (succInclusion_mem_levelSet x)
+  let x' := Set.inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x
+  have hx : (x' : Plane) ∈ vertices n := mem_levelSet.1 (inclusion_mem_levelSet x)
   let τ : (ℕ → ↥(vertices (n + 1))) → WithTop ℕ :=
     fun ω ↦ hittingAfter ω (levelSet n (n + 1) \ {x'}) 0
   have hμ : walkLaw (n + 1) x' =
@@ -138,13 +155,15 @@ private theorem walkLaw_hittingAfter_eq_and_stoppedValue (x : ↥(vertices n))
 
 /-- The joint law of the exit point and the duration of an excursion, as a product measure. -/
 private theorem map_stoppedValue_disjointHits_one_eq_prod (x : ↥(vertices n)) :
-    (walkLaw (n + 1) (succInclusion n x)).map
+    (walkLaw (n + 1) (Set.inclusion
+        (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x)).map
         (fun ω ↦ (stoppedValue (fun k (ω : ℕ → ↥(vertices (n + 1))) ↦ ω k)
             (fun η ↦ disjointHits (levelSet n (n + 1)) η 1) ω,
           disjointHits (levelSet n (n + 1)) ω 1)) =
-      (((levelNetwork n).walk x).map (succInclusion n)).prod
+      (((levelNetwork n).walk x).map
+        (Set.inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)))).prod
         (crossingLaw.map WithTop.some) := by
-  let x' := succInclusion n x
+  let x' := Set.inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x
   let A : Set ↥(vertices (n + 1)) := levelSet n (n + 1) \ {x'}
   let τ : (ℕ → ↥(vertices (n + 1))) → WithTop ℕ := fun ω ↦ hittingAfter ω A 0
   let σ : (ℕ → ↥(vertices (n + 1))) → WithTop ℕ :=
@@ -156,7 +175,7 @@ private theorem map_stoppedValue_disjointHits_one_eq_prod (x : ↥(vertices n)) 
     measurable_stoppedValue_of_countable (fun k ↦ measurable_pi_apply k) hτ
   have haeτ : σ =ᵐ[μ] τ := by
     filter_upwards [ae_walkLaw_apply_zero x'] with ω hω
-    exact (disjointHits_one_of_mem (hω ▸ succInclusion_mem_levelSet x)).trans (by rw [hω])
+    exact (disjointHits_one_of_mem (hω ▸ inclusion_mem_levelSet x)).trans (by rw [hω])
   have haeY :
       stoppedValue (fun k (ω : ℕ → ↥(vertices (n + 1))) ↦ ω k) σ =ᵐ[μ]
         stoppedValue (fun k (ω : ℕ → ↥(vertices (n + 1))) ↦ ω k) τ := by
@@ -177,7 +196,9 @@ private theorem map_stoppedValue_disjointHits_one_eq_prod (x : ↥(vertices n)) 
       (stoppedValue (fun k (ω : ℕ → ↥(vertices (n + 1))) ↦ ω k) τ ω, τ ω) :=
     hY.prodMk hτ
   rw [Measure.map_apply hpair (measurableSet_singleton _), ← singleton_prod_singleton,
-    Measure.prod_prod, Measure.map_apply (measurable_of_countable (succInclusion n))
+    Measure.prod_prod, Measure.map_apply
+      (measurable_of_countable (Set.inclusion
+          (Finset.coe_subset.mpr (vertices_subset_vertices_succ n))))
       (measurableSet_singleton _)]
   have hpre : (fun ω ↦ (stoppedValue (fun k (ω : ℕ → ↥(vertices (n + 1))) ↦ ω k) τ ω, τ ω)) ⁻¹'
       ({y} ×ˢ {t}) =
@@ -193,14 +214,16 @@ private theorem map_stoppedValue_disjointHits_one_eq_prod (x : ↥(vertices n)) 
 the durations are the starting points and the second disjoint hits of the iterated restarts. -/
 private theorem ae_skeleton_durations_eq_iterate (x : ↥(vertices n)) :
     (fun ω ↦ (skeleton (levelSet n (n + 1)) ω, durations (levelSet n (n + 1)) ω)) =ᵐ[
-      walkLaw (n + 1) (succInclusion n x)]
+      walkLaw (n + 1) (Set.inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x)]
     (fun ω ↦ (fun k ↦ disjointRestart (levelSet n (n + 1)) ω k 0,
       fun k ↦ (disjointHits (levelSet n (n + 1))
         (disjointRestart (levelSet n (n + 1)) ω k) 1).untopD 0)) := by
-  filter_upwards [ae_walkLaw_apply_zero (succInclusion n x),
-    ae_walkLaw_disjointHits_levelSet_ne_top (n := n + 1) n (succInclusion n x)]
+  filter_upwards [ae_walkLaw_apply_zero (Set.inclusion
+      (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x),
+    ae_walkLaw_disjointHits_levelSet_ne_top (n := n + 1) n
+      (Set.inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x)]
     with ω hω hfin
-  have h0 : ω 0 ∈ levelSet n (n + 1) := hω ▸ succInclusion_mem_levelSet x
+  have h0 : ω 0 ∈ levelSet n (n + 1) := hω ▸ inclusion_mem_levelSet x
   apply Prod.ext <;> funext k
   · exact skeleton_eq_disjointRestart h0 (hfin k)
   · exact durations_eq_disjointRestart h0
@@ -219,7 +242,9 @@ theorem map_skeleton_durations_succ (n : ℕ) (x : ↥(vertices n)) (x' : ↥(ve
           durations (levelSet n (n + 1)) ω)) =
       ((walkLaw n x).map (fun ω k ↦ (ω k : Plane))).prod
         (Measure.infinitePi fun _ : ℕ ↦ crossingLaw) := by
-  have hx' : x' = succInclusion n x := Subtype.ext (hx.trans (coe_succInclusion x).symm)
+  have hx' : x' = Set.inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x := by
+    apply Subtype.ext
+    rwa [Set.coe_inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x]
   subst hx'
   let ψ : (ℕ → ↥(vertices (n + 1))) → ℕ → Plane := fun s k ↦ (s k : Plane)
   have hψ : Measurable ψ := by fun_prop
@@ -232,20 +257,24 @@ theorem map_skeleton_durations_succ (n : ℕ) (x : ↥(vertices n)) (x' : ↥(ve
   have hgen :=
     Measure.markovChainLaw_map_prodMk_iterate_stoppedValue_eq_prod
       (κ := (levelNetwork (n + 1)).walk) (η := (levelNetwork n).walk)
-      (τ := τ) (ι := succInclusion n) (ρ := crossingLaw)
+      (τ := τ) (ι := Set.inclusion
+          (Finset.coe_subset.mpr (vertices_subset_vertices_succ n))) (ρ := crossingLaw)
       (Measure.dirac x)
       (Filtration.adapted_piLE.isStoppingTime_disjointHits (toFinite _).measurableSet 1)
-      (measurable_of_countable (succInclusion n))
+      (measurable_of_countable (Set.inclusion
+          (Finset.coe_subset.mpr (vertices_subset_vertices_succ n))))
       fun b ↦ by
         simpa [walkLaw_def] using map_stoppedValue_disjointHits_one_eq_prod b
-  have hdirac : (Measure.dirac x).map (succInclusion n) = Measure.dirac (succInclusion n x) :=
-    Measure.map_dirac' (measurable_of_countable (succInclusion n)) x
+  have hdirac := Measure.map_dirac' (measurable_of_countable
+    (Set.inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)))) x
   have hleft :
-      (walkLaw (n + 1) (succInclusion n x)).map
+      (walkLaw (n + 1) (Set.inclusion
+          (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x)).map
           (fun ω ↦
             ((fun k ↦ ((skeleton (levelSet n (n + 1)) ω k : ↥(vertices (n + 1))) : Plane)),
               durations (levelSet n (n + 1)) ω)) =
-        ((walkLaw (n + 1) (succInclusion n x)).map
+        ((walkLaw (n + 1) (Set.inclusion
+            (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x)).map
           (fun ω ↦ (fun k ↦ (stoppedValue (fun m ↦ (shift (↥(vertices (n + 1))))^[m])
               τ)^[k] ω 0,
             fun k ↦ (τ
@@ -260,6 +289,6 @@ theorem map_skeleton_durations_succ (n : ℕ) (x : ↥(vertices n)) (x' : ↥(ve
   rw [← Measure.map_prod_map _ _ hψ measurable_id, Measure.map_id]
   congr 1
   rw [Measure.map_map hψ (by fun_prop)]
-  simp only [ψ, Function.comp_def, coe_succInclusion]
+  simp only [ψ, Function.comp_def]
 
 end TauCeti.SierpinskiGasket

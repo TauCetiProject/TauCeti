@@ -72,11 +72,18 @@ theorem disjointRestart_def (A : Set S) (ω : ℕ → S) (k : ℕ) :
 theorem disjointRestart_zero (A : Set S) (ω : ℕ → S) : disjointRestart A ω 0 = ω := by
   rw [disjointRestart_def, iterate_zero_apply]
 
+/-- Each successor restart stops and shifts the path from the previous restart. -/
+theorem disjointRestart_succ (A : Set S) (ω : ℕ → S) (k : ℕ) :
+    disjointRestart A ω (k + 1) =
+      stoppedValue (fun m ↦ (shift S)^[m]) (fun η ↦ disjointHits A η 1)
+        (disjointRestart A ω k) := by
+  rw [disjointRestart_def, iterate_succ_apply', ← disjointRestart_def A ω k]
+
 /-- If the second disjoint hit of the path after `k` restarts is at the finite time `t`, the next
 restart shifts that path by `t`. -/
 theorem disjointRestart_succ_of_eq (h : disjointHits A (disjointRestart A ω k) 1 = t) :
     disjointRestart A ω (k + 1) = (shift S)^[t] (disjointRestart A ω k) := by
-  rw [disjointRestart_def, iterate_succ_apply', ← disjointRestart_def A ω k]
+  rw [disjointRestart_succ]
   exact stoppedValue_of_eq_natCast (u := fun m ↦ (shift S)^[m])
     (τ := fun η ↦ disjointHits A η 1) h
 
@@ -159,7 +166,7 @@ theorem disjointHits_one_disjointRestart_eq_top :
   | succ k ih =>
     rcases eq_or_ne (disjointHits A ω (k + 1)) ⊤ with hk | hk
     · have hrestart : disjointHits A (disjointRestart A ω (k + 1)) 1 = ⊤ := by
-        rw [disjointRestart_def, iterate_succ_apply', ← disjointRestart_def A ω k]
+        rw [disjointRestart_succ]
         exact disjointHits_one_shift_iterate_eq_top (ih.mpr hk) _
       rw [hrestart, disjointHits_succ_of_eq_top hk]
     · obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast hk
