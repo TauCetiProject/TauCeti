@@ -143,9 +143,14 @@ theorem isOpenEmbedding_unitsHom {R A : Type*} [CommSemiring R] [Semiring A] [Al
 the group of units of the algebra, for the module topology. -/
 theorem isClosed_units {K A : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K]
     [T2Space K] [Ring A] [Algebra K A] [TopologicalSpace A] [IsModuleTopology K A]
-    (E : Subalgebra K A) : IsClosed (E.toSubmonoid.units : Set Aˣ) :=
-  Submonoid.isClosed_units <| by
-    rw [E.coe_toSubmonoid, E.coe_toSubsemiring, ← E.coe_toSubmodule]
+    (E : Subalgebra K A) : IsClosed (E.toSubmonoid.units : Set Aˣ) := by
+  have hE : IsClosed (E : Set A) := by
+    rw [← E.coe_toSubmodule]
     exact E.toSubmodule.isClosed_of_isModuleTopology
+  have h : (E.toSubmonoid.units : Set Aˣ) =
+      Units.val ⁻¹' (E : Set A) ∩ (fun x : Aˣ ↦ (x⁻¹ : Aˣ).val) ⁻¹' (E : Set A) :=
+    Set.ext fun x ↦ E.toSubmonoid.mem_units_iff x
+  rw [h]
+  exact (hE.preimage Units.continuous_val).inter (hE.preimage Units.continuous_coe_inv)
 
 end Subalgebra

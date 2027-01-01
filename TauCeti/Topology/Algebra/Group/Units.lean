@@ -53,8 +53,6 @@ file records consequences of that definition.
 * `Units.instSecondCountableTopology`: the units of a second-countable monoid are second
   countable.
 * `Units.instPolishSpace`: the units of a Polish monoid with continuous multiplication are Polish.
-* `Submonoid.isClosed_units`: the units of a closed submonoid are closed in the group of units, as
-  those of an open one are open (`Submonoid.isOpen_units`).
 * `Submonoid.isClosed_units_centralizer`: the units of the centralizer of a set in a Hausdorff
   monoid form a closed subgroup.
 * `IsPreconnected.preimage_units_val`: preconnected sets of nonzero elements pull back to
@@ -211,21 +209,16 @@ end Topology
 
 namespace Submonoid
 
-/-- The units that lie in a closed submonoid together with their inverse form a closed subgroup of
-the group of units. -/
-@[to_additive /-- The additive units that lie in a closed additive submonoid together with their
-negative form a closed subgroup of the group of additive units. -/]
-theorem isClosed_units {M : Type*} [Monoid M] [TopologicalSpace M] {S : Submonoid M}
-    (hS : IsClosed (S : Set M)) : IsClosed (S.units : Set Mˣ) :=
-  (hS.preimage Units.continuous_val).inter (hS.preimage Units.continuous_coe_inv)
-
 /-- In a Hausdorff monoid with separately continuous multiplication, the units of the centralizer
 of a set `S`, that is the units commuting with every element of `S`, form a closed subgroup of the
 group of units. -/
 theorem isClosed_units_centralizer {M : Type*} [Monoid M] [TopologicalSpace M]
     [SeparatelyContinuousMul M] [T2Space M] (S : Set M) :
-    IsClosed ((centralizer S).units : Set Mˣ) :=
-  isClosed_units (by simpa only [coe_centralizer] using Set.isClosed_centralizer S)
+    IsClosed ((centralizer S).units : Set Mˣ) := by
+  convert (Set.isClosed_centralizer S).preimage Units.continuous_val using 1
+  ext g
+  rw [SetLike.mem_coe, mem_units_centralizer_iff, Set.mem_preimage, ← coe_centralizer,
+    SetLike.mem_coe]
 
 end Submonoid
 
