@@ -131,19 +131,6 @@ end Map
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [CompleteSpace V] (φ : ContDiffBump (0 : E))
 
-omit [FiniteDimensional ℝ V] in
-/-- The distribution of a function in `L^q(E; V)`, read with values in `V_ℂ`, is real. -/
-private theorem conjPostcompCLM_compLp_complexificationOfRealₗᵢ (f : Lp V q (volume : Measure E)) :
-    conjPostcompCLM (complexificationConj V)
-        ((complexificationOfRealₗᵢ V).toContinuousLinearMap.compLp f :
-          𝓢'(E, WithLp 2 (Complexification V))) =
-      ((complexificationOfRealₗᵢ V).toContinuousLinearMap.compLp f :
-        𝓢'(E, WithLp 2 (Complexification V))) := by
-  rw [conjPostcompCLM_toTemperedDistribution_eq_self_iff]
-  filter_upwards [(complexificationOfRealₗᵢ V).toContinuousLinearMap.coeFn_compLp f] with x hx
-  rw [hx, LinearIsometry.coe_toContinuousLinearMap, complexificationOfRealₗᵢ_apply,
-    complexificationConj_toLp_ofReal]
-
 /-- **The energy space `\dot H^1(E; V)` in the real homogeneous Sobolev space**: the bounded map
 that sends `u ∈ L^q(E; V)` with `∇u ∈ L²` to itself, as a real element of `\dot W^{1,2}(E; V_ℂ)`. -/
 def toRealSubmodule (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
@@ -152,7 +139,8 @@ def toRealSubmodule (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0�
   (toHomogeneousSobolevSpace φ hq hexp
     (complexificationOfRealₗᵢ V).toContinuousLinearMap).codRestrict _ fun u ↦ by
       rw [HomogeneousSobolevSpace.mem_realSubmodule_iff_toDistr, toDistr_toHomogeneousSobolevSpace,
-        conjPostcompCLM_compLp_complexificationOfRealₗᵢ]
+        LinearIsometry.toContinuousLinearMap_compLp,
+        conjPostcompCLM_toTemperedDistribution_compLpₗᵢ_complexificationOfRealₗᵢ]
 
 /-- The distribution of `toRealSubmodule u` is the function `u ∈ L^q(E; V)`, with values in
 `V_ℂ`. -/
@@ -498,9 +486,9 @@ private theorem toRealSubmodule_surjective (hq : q ≠ ∞)
   obtain ⟨u, F', hF', h⟩ :=
     exists_toDistr_eq_laplacian_and_realSobolevDualL_eq hq hexp (realSobolevDualL V φ hq hexp F)
   obtain rfl := realSobolevDualL_injective hq hexp h
-  refine ⟨u, Subtype.ext (HomogeneousSobolevSpace.rieszDeriv_injective (neg_injective ?_))⟩
-  rw [← (HomogeneousSobolevSpace.laplacian_toDistr_eq_iff (by norm_num)).1 hF'.symm,
-    ← (HomogeneousSobolevSpace.laplacian_toDistr_eq_iff (by norm_num)).1 hF.symm]
+  exact ⟨u, Subtype.ext ((HomogeneousSobolevSpace.existsUnique_laplacian_toDistr_eq (by norm_num)
+    (one_lt_finrank_mul_inv_toReal_two (two_lt_of_inv_add_inv_eq_inv_two hq hexp)) _).unique
+      hF'.symm hF.symm)⟩
 
 variable (V φ) in
 /-- **`\dot H^1(E; V) = \dot W^{1,2}(E; V)`.** The energy space `{u ∈ L^q : ∇u ∈ L²}` is the space
@@ -655,7 +643,7 @@ theorem mem_range_valueTopL_iff_memHomogeneousBesov (φ : ContDiffBump (0 : E)) 
     obtain ⟨u, hu⟩ := (mem_range_toHomogeneousBesovSpace_iff hq hexp
       (w := hf.toHomogeneousBesovSpace)).2 <| by
         rw [MemHomogeneousBesov.toDistr_toHomogeneousBesovSpace]
-        refine ⟨?_, conjPostcompCLM_compLp_complexificationOfRealₗᵢ f⟩
+        refine ⟨?_, by simp [ι]⟩
         rw [← mem_vanishingAtLowFrequenciesLp, vanishingAtLowFrequenciesLp_eq_top φ hq]
         exact Submodule.mem_top
     have h := congrArg HomogeneousBesovSpace.toDistr hu
