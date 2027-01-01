@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.AbsDet
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
+import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
 
 /-!
 # The idele norm of the determinant of an adelic matrix
@@ -21,6 +25,8 @@ the second for complex powers `|det g| ^ s`.
 ## Main results
 
 * `Matrix.GeneralLinearGroup.ideleNorm_det_map`: `|det γ| = 1` for `γ ∈ GL_ι(K)`.
+* `Matrix.GeneralLinearGroup.absDet_eq_ideleNorm_det`: the function `absDet` on `GL_ι(𝔸)`, defined
+  by the scaling of Haar measures, is `g ↦ |det g|`.
 * `Matrix.GeneralLinearGroup.ideleNorm_det_mul_cpow`: `|det (g h)| ^ s = |det g| ^ s |det h| ^ s`
   for a complex exponent `s`.
 * `Matrix.GeneralLinearGroup.ideleNorm_det_scalar_cpow`: `|det z| ^ s = |z| ^ (n s)` for an idele
@@ -48,6 +54,22 @@ theorem ideleNorm_det_map (Y : GL ι K) :
     rw [GeneralLinearGroup.map_det, Units.coe_map, IdeleGroup.val_unitEmbedding_apply,
       MonoidHom.coe_ofClass]
   rw [h, ideleNorm_unitEmbedding]
+
+/-- On `GL_ι(𝔸)` the factor by which `det g` scales Haar measures of `𝔸` is its idele norm. -/
+theorem absDet_eq_ideleNorm_det (g : GL ι 𝔸[K]) : absDet g = ideleNorm (det g) := by
+  rw [absDet_apply, distribHaarChar_adeleRing]
+
+/-- **The product formula for `GL_ι(K)`**, for `absDet`: a rational matrix has `|det γ| = 1`. -/
+@[simp]
+theorem absDet_map_algebraMap (γ : GL ι K) : absDet (map (algebraMap K 𝔸[K]) γ) = 1 := by
+  rw [absDet_eq_ideleNorm_det, ideleNorm_det_map, Units.val_one]
+
+/-- The function `g ↦ |det g| ^ s` is continuous on `GL_ι(𝔸)`, for every complex `s`. -/
+theorem continuous_ideleNorm_det_cpow (s : ℂ) :
+    Continuous fun g : GL ι 𝔸[K] ↦ (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s :=
+  (Complex.continuous_ofReal.comp
+    (continuous_coe_ideleNorm.comp GeneralLinearGroup.continuous_det)).cpow continuous_const
+      fun _ ↦ Complex.ofReal_mem_slitPlane.2 (coe_ideleNorm_pos _)
 
 /-- The factor `|det (g h)| ^ s` is multiplicative. -/
 theorem ideleNorm_det_mul_cpow (g h : GL ι 𝔸[K]) (s : ℂ) :

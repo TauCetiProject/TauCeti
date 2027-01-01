@@ -29,6 +29,8 @@ smoothness or growth.
   are the elements of a coinduced representation.
 * `TauCeti.isWhittakerFunction_whittakerMap`: the functions `g ↦ ℓ (ρ g v)`, for a Whittaker
   functional `ℓ` of a representation `ρ`, are Whittaker functions.
+* `TauCeti.IsWhittakerFunction.comp_stabilizeGL`: the restriction `g ↦ W(diag(g, I))` of a Whittaker
+  function to a smaller general linear group is a Whittaker function.
 * `TauCeti.IsWhittakerFunction.mul_apply_mul`: if the characters of `W` and `W'` are opposite, then
   `W(diag(g', I) g) W'(g')` depends only on the coset of `g'` modulo upper-unitriangular matrices.
 * `TauCeti.IsWhittakerFunction.absDet_cpow_mul`: over a locally compact commutative ring, twists of
@@ -105,6 +107,23 @@ theorem IsWhittakerFunction.add {W' : GL (Fin (n + 1)) R → ℂ} (hW : IsWhitta
 theorem IsWhittakerFunction.const_smul (hW : IsWhittakerFunction ψ W) (c : ℂ) :
     IsWhittakerFunction ψ (c • W) := fun u g ↦ by
   rw [Pi.smul_apply, Pi.smul_apply, hW, mul_smul_comm]
+
+/-- The product of a Whittaker function and a function that is left invariant under the
+upper-unitriangular matrices is a Whittaker function for the same character. -/
+theorem IsWhittakerFunction.mul_of_invariant {F : GL (Fin (n + 1)) R → ℂ}
+    (hW : IsWhittakerFunction ψ W)
+    (hF : ∀ (u : upperUnitriangularGroup (Fin (n + 1)) R) g, F (u * g) = F g) :
+    IsWhittakerFunction ψ fun g ↦ W g * F g := fun u g ↦ by
+  dsimp only
+  rw [hW, hF, mul_assoc]
+
+/-- **Restriction to a smaller general linear group**: for a Whittaker function `W` on `GLₙ₊₁` and
+`m ≤ n`, the function `g ↦ W(diag(g, I))` on `GLₘ₊₁` is a Whittaker function for the same
+character. -/
+theorem IsWhittakerFunction.comp_stabilizeGL {m : ℕ} (hW : IsWhittakerFunction ψ W)
+    (h : m + 1 ≤ n + 1) : IsWhittakerFunction ψ fun g ↦ W (stabilizeGL R h g) := fun u g ↦ by
+  have hu := hW ⟨_, stabilizeGL_mem_upperUnitriangularGroup h u.property⟩ (stabilizeGL R h g)
+  rwa [UpperUnitriangularGroup.adjacentChar_stabilizeGL, Pi.one_comp, ← map_mul] at hu
 
 /-- **Opposite characters cancel**: for `W` on `GLₙ₊₁` with character `ψ` and `W'` on `GLₘ₊₁` with
 character `ψ⁻¹`, the product `W(diag(g', I) g) W'(g')` depends only on the coset `N g'`. -/
