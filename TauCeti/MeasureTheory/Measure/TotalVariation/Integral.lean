@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.Sub
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Algebra.Order.Group.Bounds
-import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
 /-!
 # Total variation controls integrals of bounded functions
@@ -44,8 +43,6 @@ mass is the excess of the larger one.
 * `MeasureTheory.FiniteMeasure.tendsto_of_tendsto_tvDist` and
   `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_tvDist`: convergence in total variation
   implies weak convergence of finite and probability measures.
-* `MeasureTheory.abs_integral_sub_le_of_forall_abs_measureReal_sub_le`: controls the difference of
-  integrals of an a.e. bounded function by the uniform discrepancy on measurable sets.
 
 ## References
 
@@ -172,33 +169,3 @@ theorem ProbabilityMeasure.tendsto_of_tendsto_tvDist {α ι : Type*} [Measurable
     FiniteMeasure.tendsto_of_tendsto_tvDist htv
 
 end MeasureTheory
-
-section
-open MeasureTheory Set Filter Topology
-open scoped ENNReal
-
-public section
-
-namespace MeasureTheory
-
-variable {E : Type*} [MeasurableSpace E]
-
-/-- If two finite measures of equal mass differ by at most `ε` on each measurable set,
-then the integrals of a function that is a.e. strongly measurable and takes values in
-`[a, b]` almost everywhere for both measures differ by at most `(b - a) * ε`, provided `a ≤ b`. -/
-theorem abs_integral_sub_le_of_forall_abs_measureReal_sub_le {μ ν : Measure E}
-    [IsFiniteMeasure μ] (hmass : μ univ = ν univ) {ε a b : ℝ} (hab : a ≤ b)
-    (h : ∀ A, MeasurableSet A → |μ.real A - ν.real A| ≤ ε) {f : E → ℝ}
-    (hfμ : AEStronglyMeasurable f μ) (hfν : AEStronglyMeasurable f ν)
-    (hfμb : ∀ᵐ x ∂μ, f x ∈ Icc a b) (hfνb : ∀ᵐ x ∂ν, f x ∈ Icc a b) :
-    |∫ x, f x ∂μ - ∫ x, f x ∂ν| ≤ (b - a) * ε := by
-  have htv : tvDist μ ν ≤ 2 * ε :=
-    (tvDist_le_two_mul_iff hmass).2 fun A hA ↦ by linarith [(abs_le.1 (h A hA)).2]
-  refine (abs_integral_sub_integral_le_mul_tvDist_div_two hmass hfμ hfν hfμb hfνb).trans ?_
-  exact mul_le_mul_of_nonneg_left (by linarith) (sub_nonneg.mpr hab)
-
-end MeasureTheory
-
-end
-
-end

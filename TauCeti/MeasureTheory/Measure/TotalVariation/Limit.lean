@@ -41,9 +41,6 @@ strong ergodicity).
 * `MeasureTheory.isProbabilityMeasure_of_tendsto_tvDist`,
   `MeasureTheory.eq_of_tendsto_tvDist`: a finite limit in total variation of probability measures
   is a probability measure, and limits in total variation are unique.
-* `MeasureTheory.exists_isProbabilityMeasure_forall_abs_measureReal_sub_le`: an indexed family
-  of probabilities with uniform measurable-set Cauchy bound `ε i → 0` has a probability limit with
-  the same bound at every index.
 
 ## References
 
@@ -151,33 +148,5 @@ theorem exists_isProbabilityMeasure_tendsto_tvDist_of_summable {μ : ℕ → Mea
     squeeze_zero (fun _ ↦ tvDist_nonneg) hle
       (tendsto_sum_nat_add fun i ↦ tvDist (μ i) (μ (i + 1)))
   exact ⟨ν, isProbabilityMeasure_of_tendsto_tvDist hlim, hlim⟩
-
-section
-variable {E : Type*} [MeasurableSpace E]
-
-/-- If probabilities indexed by a nonempty join-semilattice satisfy a uniform measurable-set
-Cauchy bound `ε i` tending to zero along `atTop`, there is a probability limit with the same bound
-`ε i` on measurable sets at every index `i`. -/
-theorem exists_isProbabilityMeasure_forall_abs_measureReal_sub_le {ι : Type*}
-    [Nonempty ι] [SemilatticeSup ι] {μ : ι → Measure E}
-    (hμ : ∀ n, IsProbabilityMeasure (μ n)) {ε : ι → ℝ} (hε : Tendsto ε atTop (𝓝 0))
-    (hc : ∀ n m, n ≤ m → ∀ A, MeasurableSet A → |(μ n).real A - (μ m).real A| ≤ ε n) :
-    ∃ π : Measure E, IsProbabilityMeasure π ∧
-      ∀ n, ∀ A, MeasurableSet A → |(μ n).real A - π.real A| ≤ ε n := by
-  have : ∀ n, IsProbabilityMeasure (μ n) := hμ
-  have hb : Tendsto (fun n ↦ 2 * ε n) atTop (𝓝 0) := by
-    simpa using hε.const_mul 2
-  obtain ⟨π, hπ, hle⟩ := exists_isFiniteMeasure_forall_tvDist_le (μ := μ)
-    (b := fun n ↦ 2 * ε n)
-    (fun n m hnm ↦ (tvDist_le_two_mul_iff (by simp)).2 fun A hA ↦ by
-      linarith [(abs_le.1 (hc n m hnm A hA)).2]) hb
-  have htend : Tendsto (fun n ↦ tvDist (μ n) π) atTop (𝓝 0) :=
-    squeeze_zero (fun _ ↦ tvDist_nonneg) hle hb
-  have := isProbabilityMeasure_of_tendsto_tvDist htend
-  refine ⟨π, this, fun n A _ ↦ ?_⟩
-  have := abs_measureReal_sub_le_tvDist_div_two (μ := μ n) (ν := π) (by simp) A
-  linarith [hle n]
-
-end
 
 end MeasureTheory

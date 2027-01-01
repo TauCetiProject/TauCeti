@@ -30,11 +30,9 @@ Adding to `μ` a measure for which `f` vanishes almost everywhere does not chang
 
 ## Further results
 
-* `MeasureTheory.integrable_of_smul_le`: if a nonzero multiple of `ν` is dominated by
-  `μ`, then integrability for `μ` implies integrability for `ν`.
 * `MeasureTheory.abs_integral_sub_mul_integral_le_of_minorization`: minorization bounds
   the difference of integrals using an integrable weight.
-* `MeasureTheory.abs_integral_sub_integral_le_of_smul_le_of_forall_abs_sub_le`:
+* `MeasureTheory.abs_integral_sub_integral_le_of_smul_le_of_ae_abs_sub_le`:
   a common minorant and bounds on the difference from a constant give a bound on the
   difference of integrals for two probability measures.
 
@@ -148,23 +146,6 @@ namespace MeasureTheory
 
 variable {E : Type*} [MeasurableSpace E]
 
-/-- If a nonzero multiple of `ν` is dominated by `μ`, then every function integrable
-for `μ` is integrable for `ν`. -/
-theorem integrable_of_smul_le {μ ν : Measure E} {c : ℝ≥0∞}
-    (hc0 : c ≠ 0) (hle : c • ν ≤ μ)
-    {F : Type*} [NormedAddCommGroup F] {g : E → F} (hgi : Integrable g μ) :
-    Integrable g ν := by
-  by_cases hc : c = ∞
-  · have hν : ν ≤ c • ν := by
-      intro A
-      rw [smul_apply, smul_eq_mul, hc]
-      calc ν A = 1 * ν A := (one_mul _).symm
-        _ ≤ ∞ * ν A := by
-          gcongr
-          exact le_top
-    exact hgi.mono_measure (hν.trans hle)
-  · exact (integrable_smul_measure hc0 hc).1 (hgi.mono_measure hle)
-
 /-- If `α ν ≤ μ` with `0 ≤ α`, `φ` is a.e. strongly measurable, `|φ| ≤ w` almost everywhere,
 and `w` is integrable for `μ`, then
 `|∫ φ ∂μ - α * ∫ φ ∂ν| ≤ ∫ w ∂μ - α * ∫ w ∂ν`. -/
@@ -191,7 +172,7 @@ theorem abs_integral_sub_mul_integral_le_of_minorization {μ ν : Measure E}
 For `φ` a.e. strongly measurable and `w` integrable for each measure, if `|φ - a| ≤ w` almost
 everywhere for each, then `|∫ φ ∂μ - ∫ φ ∂τ|` is at most
 `(∫ w ∂μ - α ∫ w ∂ν) + (∫ w ∂τ - α ∫ w ∂ν)`. -/
-theorem abs_integral_sub_integral_le_of_smul_le_of_forall_abs_sub_le {μ τ ν : Measure E}
+theorem abs_integral_sub_integral_le_of_smul_le_of_ae_abs_sub_le {μ τ ν : Measure E}
     [IsProbabilityMeasure μ] [IsProbabilityMeasure τ] {α : ℝ} (hα : 0 ≤ α)
     (hx : ENNReal.ofReal α • ν ≤ μ) (hy : ENNReal.ofReal α • ν ≤ τ)
     {φ w : E → ℝ} {a : ℝ} (hφμ : AEStronglyMeasurable φ μ) (hφτ : AEStronglyMeasurable φ τ)

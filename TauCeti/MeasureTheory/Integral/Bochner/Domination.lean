@@ -27,8 +27,6 @@ of the second variable as soon as it is almost everywhere strongly measurable.
   integral over a set of finite measure.
 * `MeasureTheory.norm_sub_integral_le_integral_of_ae_le`: a bound on the norm of the
   difference from a constant integrates to a bound on the difference of the integral.
-* `MeasureTheory.integrable_of_norm_le_linear`: on a finite measure space, domination by an
-  affine function of an integrable function implies integrability.
 -/
 
 public section
@@ -76,8 +74,10 @@ namespace MeasureTheory
 
 variable {E : Type*} [MeasurableSpace E]
 
-/-- If `μ` is a probability measure, `g` is a.e. strongly measurable, `w` is integrable, and
-`‖a - g‖ ≤ w` almost everywhere, then `‖a - ∫ g ∂μ‖ ≤ ∫ w ∂μ`. -/
+/-- On a probability space, take an a.e. strongly measurable function `g` with values in a
+complete real normed vector space. If an integrable function `w` bounds `‖a - g y‖` almost
+  everywhere,
+then `∫ y, w y ∂μ` bounds the distance from `a` to the integral of `g`. -/
 theorem norm_sub_integral_le_integral_of_ae_le {μ : Measure E} [IsProbabilityMeasure μ]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
     {g : E → F} {w : E → ℝ} {a : F} (hg : AEStronglyMeasurable g μ) (hw : Integrable w μ)
@@ -87,14 +87,6 @@ theorem norm_sub_integral_le_integral_of_ae_le {μ : Measure E} [IsProbabilityMe
         rw [integral_sub (integrable_const a) hgi]
         simp
     _ ≤ ∫ y, w y ∂μ := norm_integral_le_of_norm_le hw hgw
-
-/-- On a finite measure space, an a.e. strongly measurable function is integrable if its norm
-is bounded almost everywhere by an affine function of an integrable real-valued function. -/
-theorem integrable_of_norm_le_linear {μ : Measure E} [IsFiniteMeasure μ] {V : E → ℝ}
-    {F : Type*} [NormedAddCommGroup F] {f : E → F}
-    (hVi : Integrable V μ) (hf : AEStronglyMeasurable f μ) {a b : ℝ}
-    (hle : ∀ᵐ y ∂μ, ‖f y‖ ≤ a + b * V y) : Integrable f μ :=
-  ((integrable_const a).add (hVi.const_mul b)).mono' hf hle
 
 end MeasureTheory
 

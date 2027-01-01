@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Restrict
 public import Mathlib.MeasureTheory.Measure.CompleteLattice
-public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
 # Scalar multiples of measures
@@ -16,9 +16,6 @@ Bounds between scalar multiples of measures: moving a scalar to the other side, 
 smaller set, and comparing measures on a finite space.
 
 ## Main results
-
-* `MeasureTheory.le_one_of_smul_le`: a multiple of a probability measure dominated by
-  another probability measure has scalar at most one.
 
 * `MeasureTheory.Measure.smul_restrict_le_of_subset`: a scalar multiple of a restricted measure
   stays below the same upper bound when the restriction set shrinks.
@@ -43,13 +40,6 @@ open Set
 open scoped ENNReal NNReal
 
 namespace MeasureTheory
-
-/-- A multiple of a probability measure dominated by another probability measure has scalar
-at most one. -/
-theorem le_one_of_smul_le {E : Type*} [MeasurableSpace E] {μ ν : Measure E}
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {c : ℝ≥0∞} (hle : c • ν ≤ μ) :
-    c ≤ 1 := by
-  simpa only [smul_apply, smul_eq_mul, measure_univ, mul_one] using hle univ
 
 namespace Measure
 
