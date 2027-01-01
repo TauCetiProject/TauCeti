@@ -35,8 +35,6 @@ Conversely, every stack section arises in this way from some member and rank.
 * `TauCeti.Delineation.rootOrderEmb_def`: `D.rootOrderEmb k` is `Finset.orderEmbOfFin` on
   `D.rootIndices k`.
 * `TauCeti.Delineation.rootIndices_eq_empty`: a nullified member has no root positions.
-* `TauCeti.Delineation.card_filter_castSucc_lt_rootIndices`: the number of root positions below a
-  sector, counted in `ℕ`.
 * `TauCeti.Delineation.roots_toFinset_eq_image`: `(P k x).roots.toFinset` is the image of
   `D.rootIndices k` under `fun i ↦ D.root i x`.
 * `TauCeti.Delineation.exists_root_mem_roots_toFinset`: every stack value is a root of some
@@ -105,14 +103,6 @@ theorem range_rootOrderEmb (k : ι) :
 /-- A member that is the zero polynomial at some point of the base has no root positions. -/
 theorem rootIndices_eq_empty {k : ι} {x : X} (hk : P k x = 0) : D.rootIndices k = ∅ :=
   filter_eq_empty_iff.2 fun i _ ↦ by simp [D.multiplicity_eq_zero hk i]
-
-/-- The number of root positions of the `k`-th member below the sector `j` is the number of their
-values in `ℕ` below `j`. -/
-theorem card_filter_castSucc_lt_rootIndices (k : ι) (j : Fin (D.count + 1)) :
-    #{i ∈ D.rootIndices k | i.castSucc < j} =
-      #{n ∈ (D.rootIndices k).map Fin.valEmbedding | n < j.val} := by
-  rw [filter_map, card_map]
-  simp only [Function.comp_def, Fin.valEmbedding_apply, Fin.lt_def, Fin.val_castSucc]
 
 /-- The finset `(P k x).roots.toFinset` (the distinct real roots when `P k x ≠ 0`, and `∅` when
 `P k x = 0` by `Polynomial.roots` convention) consists of the stack values at the root positions

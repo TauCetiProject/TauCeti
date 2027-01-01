@@ -243,10 +243,13 @@ theorem mem_sectorSet_sqrtExampleDelineation_one_iff {z : Set.Ioi (0 : ℝ) × �
   have hroot (k : Fin 2) : z.2 ∉ (sqrtExampleFamily k z.1).roots.toFinset ↔
       (sqrtExampleFamily k z.1).eval z.2 ≠ 0 := by
     rw [Multiset.mem_toFinset, mem_roots (sqrtExampleFamily_ne_zero k z.1), IsRoot.def]
+  have hcard (s : Finset (Fin sqrtExampleDelineation.count))
+      (j : Fin (sqrtExampleDelineation.count + 1)) :
+      #{i ∈ s | i.castSucc < j} = #{n ∈ s.map Fin.valEmbedding | n < j.val} := by
+    rw [filter_map, card_map]
+    simp only [Function.comp_def, Fin.valEmbedding_apply, Fin.lt_def, Fin.val_castSucc]
   rw [sqrtExampleDelineation.mem_sectorSet_iff, Fin.forall_fin_two, Fin.forall_fin_two, hroot,
-    hroot, Delineation.card_filter_castSucc_lt_rootIndices,
-    Delineation.card_filter_castSucc_lt_rootIndices,
-    map_valEmbedding_rootIndices_sqrtExampleDelineation_zero,
+    hroot, hcard, hcard, map_valEmbedding_rootIndices_sqrtExampleDelineation_zero,
     map_valEmbedding_rootIndices_sqrtExampleDelineation_one, val_one_sqrtExampleDelineation]
   simp only [show #{n ∈ ({0, 2} : Finset ℕ) | n < 1} = 1 by decide,
     show #{n ∈ ({1} : Finset ℕ) | n < 1} = 0 by decide]
