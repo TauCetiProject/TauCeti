@@ -35,7 +35,9 @@ This converts hyperbolic cotangent comparison terms into reciprocal-plus-linear 
 for distance-support estimates, comparing the matched hyperbolic and linear profiles.
 
 At a nonnegative argument, `sinh x` is at least `x + x ^ 3 / 6`
-(`Real.add_pow_three_div_six_le_sinh`), the first two terms of its power series.
+(`Real.add_pow_three_div_six_le_sinh`), the first two terms of its power series. A partial sum of
+the power series of `cosh` plus twice the first omitted term bounds `cosh` from above
+(`Real.cosh_le_sum_range_add`).
 
 For the complex hyperbolic functions on the imaginary axis,
 `Complex.cosh_pi_mul_I_div_ne_zero` and `Complex.sinh_ofReal_mul_pi_mul_I_div_ne_zero` give
@@ -62,6 +64,7 @@ Adapted from Otis Chodosh's formalization in
 public noncomputable section
 
 open Set
+open scoped Nat
 
 namespace Real
 
@@ -71,6 +74,43 @@ theorem add_pow_three_div_six_le_sinh {x : ℝ} (hx : 0 ≤ x) : x + x ^ 3 / 6 �
   have h := sum_le_hasSum (Finset.range 2) (fun n _ ↦ by positivity) (hasSum_sinh x)
   norm_num [Finset.sum_range_succ, Nat.factorial] at h
   exact h
+
+/-- The even Taylor polynomials of `cosh` with twice the first omitted term added are upper bounds
+for `cosh x`, as long as `x ^ 2 ≤ (2 n + 1) (n + 1)`: from there on the terms of the power series at
+least halve. -/
+theorem cosh_le_sum_range_add {x : ℝ} {n : ℕ} (h : x ^ 2 ≤ (2 * n + 1) * (n + 1)) :
+    cosh x ≤ ∑ k ∈ Finset.range n, x ^ (2 * k) / (2 * k)! + 2 * (x ^ (2 * n) / (2 * n)!) := by
+  -- From the index `n` on, each term of the series is at most half the preceding one.
+  have hterm (j : ℕ) : x ^ (2 * (j + n)) / (2 * (j + n))! ≤
+      x ^ (2 * n) / (2 * n)! * (1 / 2) ^ j := by
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      have hfac : ((2 * (j + 1 + n))! : ℝ) =
+          (2 * (j + n) + 2) * (2 * (j + n) + 1) * (2 * (j + n))! := by
+        rw [show 2 * (j + 1 + n) = 2 * (j + n) + 1 + 1 by ring, Nat.factorial_succ,
+          Nat.factorial_succ]
+        push_cast
+        ring
+      have hratio : x ^ 2 / ((2 * (j + n) + 2) * (2 * (j + n) + 1)) ≤ 1 / 2 := by
+        rw [div_le_div_iff₀ (by positivity) two_pos]
+        nlinarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j), (Nat.cast_nonneg n : (0 : ℝ) ≤ n),
+          mul_nonneg (Nat.cast_nonneg (α := ℝ) j) (Nat.cast_nonneg (α := ℝ) n)]
+      have hnonneg : 0 ≤ x ^ (2 * (j + n)) / (2 * (j + n))! := by
+        have := (even_two_mul (j + n)).pow_nonneg x
+        positivity
+      calc x ^ (2 * (j + 1 + n)) / (2 * (j + 1 + n))!
+          = x ^ (2 * (j + n)) / (2 * (j + n))! *
+              (x ^ 2 / ((2 * (j + n) + 2) * (2 * (j + n) + 1))) := by
+            rw [hfac, show 2 * (j + 1 + n) = 2 * (j + n) + 2 by ring, pow_add]
+            field_simp
+        _ ≤ x ^ (2 * n) / (2 * n)! * (1 / 2) ^ j * (1 / 2) := by
+            gcongr
+            exact hnonneg.trans ih
+        _ = _ := by ring
+  have hgeom := hasSum_geometric_two.mul_left (x ^ (2 * n) / (2 * n)!)
+  have htail := hasSum_le hterm ((hasSum_nat_add_iff' n).2 (hasSum_cosh x)) hgeom
+  linarith
 
 /-- At a positive argument `x`, the hyperbolic sine is strictly less than `x * cosh x`. -/
 theorem sinh_lt_mul_cosh_of_pos {x : ℝ} (hx : 0 < x) : sinh x < x * cosh x := by
