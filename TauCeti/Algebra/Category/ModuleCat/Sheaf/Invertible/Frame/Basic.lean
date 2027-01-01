@@ -124,6 +124,7 @@ theorem isFrame_of_locally {s : M.val.obj U}
     ((M.over U.unop).unitHomEquiv.symm ((M.overSectionsEquiv U.unop).symm s))
   have hφ (V : Over U.unop) (r : R.obj.obj (op V.left)) :
       φ.hom.app (op V) r = r • M.val.map V.hom.op s :=
+    -- `toSheaf` does not change the maps on sections, by definition
     unitHomEquiv_symm_overSectionsEquiv_symm_val_app s V r
   have : Sheaf.IsLocallyInjective φ := ⟨fun {X} (a b : R.obj.obj (op X.unop.left)) hab ↦ by
     obtain ⟨S, hS, h⟩ := hinj X.unop.hom.op (a - b) <| by

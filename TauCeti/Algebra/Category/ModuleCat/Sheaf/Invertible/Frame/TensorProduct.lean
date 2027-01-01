@@ -129,6 +129,7 @@ lemma frameTorsorMul_hom_app_mulMk (m : (frameSheaf M).obj.obj U) (n : (frameShe
     (frameSheafObjEquiv U ((frameTorsorMul M N).hom.hom.app U
       (Torsor.mulMk (P := frameTorsor M) (Q := frameTorsor N) m n))).val =
         tensorProductTmul R U (frameSheafObjEquiv U m).val (frameSheafObjEquiv U n).val :=
+  -- the morphism which induces `frameTorsorMul` is `(m, n) ↦ frameTmul m n`, by definition
   (congrArg (fun x ↦ (frameSheafObjEquiv U x).val) (Torsor.mulLift_hom_app_mulMk
     (P := frameTorsor M) (Q := frameTorsor N) _ _ _ m n)).trans (val_frameTmul m n)
 

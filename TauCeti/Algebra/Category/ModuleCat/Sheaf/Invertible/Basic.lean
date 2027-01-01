@@ -22,6 +22,7 @@ arbitrary site.
   `free (q.generators i).I ⟶ M.over (q.X i)` is an isomorphism and that each indexing type is
   nonempty and a subsingleton;
 * `TauCeti.SheafOfModules.IsInvertible M` says that such data exists for the sheaf of modules `M`;
+* `SheafOfModules.isInvertible R` is the corresponding property of objects;
 * `SheafOfModules.LocalGeneratorsData.ofIso` transports local generator data along an
   isomorphism of sheaves of modules, and `TauCeti.SheafOfModules.IsInvertible.of_iso` transports
   invertibility along one.
@@ -72,6 +73,11 @@ class IsInvertible : Prop where
   exists_isInvertible :
     ∃ q : SheafOfModules.LocalGeneratorsData.{u₁} M,
       SheafOfModules.LocalGeneratorsData.IsInvertible q
+
+variable (R) in
+/-- The property of being an invertible sheaf of modules, as a property of objects. -/
+abbrev _root_.SheafOfModules.isInvertible : ObjectProperty (SheafOfModules.{u} R) :=
+  IsInvertible
 
 /-- An invertible sheaf is locally free. -/
 instance IsInvertible.isLocallyFree (M : SheafOfModules.{u} R) [h : IsInvertible M] :

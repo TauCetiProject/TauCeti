@@ -45,6 +45,21 @@ def unitsGrpSheafObjEquiv (U : Cᵒᵖ) : (R.obj.obj U)ˣ ≃* (unitsGrpSheaf R)
 
 variable {R}
 
+/-- A unit as a section of `unitsGrpSheaf R` is the section of the additive sheaf of units given by
+this unit, in multiplicative notation. -/
+lemma unitsGrpSheafObjEquiv_apply {U : Cᵒᵖ} (u : (R.obj.obj U)ˣ) :
+    unitsGrpSheafObjEquiv R U u =
+      abelianSheafToGrpSheafObjEquiv ((additiveUnitsFunctor J).obj R) U (.ofAdd (.ofMul u)) :=
+  (rfl)
+
+/-- The unit given by a section of the additive sheaf of units, in multiplicative notation. -/
+lemma unitsGrpSheafObjEquiv_symm_abelianSheafToGrpSheafObjEquiv {U : Cᵒᵖ}
+    (a : Multiplicative (((additiveUnitsFunctor J).obj R).obj.obj U)) :
+    (unitsGrpSheafObjEquiv R U).symm
+      (abelianSheafToGrpSheafObjEquiv ((additiveUnitsFunctor J).obj R) U a) =
+        Additive.toMul (α := (R.obj.obj U)ˣ) a.toAdd :=
+  (rfl)
+
 /-- The restriction maps of `unitsGrpSheaf R` apply those of `R` to units. -/
 @[simp]
 lemma unitsGrpSheaf_map_unitsGrpSheafObjEquiv {U V : Cᵒᵖ} (f : U ⟶ V) (u : (R.obj.obj U)ˣ) :

@@ -19,8 +19,7 @@ a monoidal property of objects, and the full subcategory of invertible modules i
 
 ## Main declarations
 
-* `SheafOfModules.isInvertible R`: the invertible modules, as a property of objects.
-* `SheafOfModules.isMonoidal_isInvertible`: this property is monoidal.
+* `SheafOfModules.isMonoidal_isInvertible`: being invertible is a monoidal property of objects.
 * `SheafOfModules.isInvertible_tensorObj`: `M ⊗ N` is invertible if `M` and `N` are.
 
 ## References
@@ -34,16 +33,9 @@ public section
 
 open CategoryTheory MonoidalCategory TauCeti.SheafOfModules
 
-universe u v₁ u₁
+universe u
 
 namespace SheafOfModules
-
-/-- The property of being an invertible module, locally isomorphic to the structure sheaf. -/
-abbrev isInvertible {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
-    (R : Sheaf J RingCat.{u}) [∀ Y : C, HasWeakSheafify (J.over Y) AddCommGrpCat.{u}]
-    [∀ Y : C, (J.over Y).WEqualsLocallyBijective AddCommGrpCat.{u}] :
-    ObjectProperty (SheafOfModules.{u} R) :=
-  IsInvertible
 
 variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C} (R : Sheaf J CommRingCat.{u})
 

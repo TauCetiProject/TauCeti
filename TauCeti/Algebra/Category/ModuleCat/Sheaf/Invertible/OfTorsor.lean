@@ -188,6 +188,8 @@ def toSheafOfModules : SheafOfModules.{u} (ringCatSheaf R) where
       inferInstanceAs (Module (R.obj.obj U) (P.coordSubmodule U))
     PresheafOfModules.ofPresheaf P.coordPresheaf fun U V f r c ↦ by
       refine coord_ext fun W g p ↦ ?_
+      -- by definition, a restriction is evaluated at `g` by evaluation at `f ≫ g`, and a scalar
+      -- acts on a value by multiplication, as in `coordFamily_smul_apply`
       exact congrArg (· * c.val W (f ≫ g) p) (Functor.map_comp_apply R.obj f g r)
   isSheaf := P.isSheaf_coordPresheaf
 
@@ -456,13 +458,17 @@ private def descPairing : P.sheaf ⊗ setSheaf P.toSheafOfModules ⟶ setSheaf M
         exact congrArg₂ (fun (a : R.obj.obj V) (b : M.val.obj V) ↦ a • b)
           (coordEquiv_map f x.1 x.2) (hmap f x.1).symm }
 
+private lemma descPairing_hom_app (p : P.sheaf.obj.obj U) (m : P.toSheafOfModules.val.obj U) :
+    (descPairing s hmap).hom.app U (p, m) = (coordEquiv p m • s U p : M.val.obj U) :=
+  -- by definition, a section of a product of sheaves of sets is a pair, and `descPairing` is given
+  -- by this formula on sections
+  rfl
+
 include hsmul in
 private lemma descPairing_smul (U : Cᵒᵖ) (g : (unitsGrpSheaf R).obj.obj U) (p : P.sheaf.obj.obj U)
     (m : P.toSheafOfModules.val.obj U) :
     (descPairing s hmap).hom.app U (g • p, m) = (descPairing s hmap).hom.app U (p, m) := by
-  have h : coordEquiv (g • p) m • s U (g • p) = coordEquiv p m • s U p := by
-    rw [hsmul, smul_smul, mul_comm, mul_coordEquiv_smul]
-  exact h
+  rw [descPairing_hom_app, descPairing_hom_app, hsmul, smul_smul, mul_comm, mul_coordEquiv_smul]
 
 /-- The map on sections underlying `toSheafOfModulesDesc`: the value at `m` is glued from the
 sections `r • s p`, where `p` is a local section of `P` and `r` the coordinate of `m` with respect
@@ -472,7 +478,8 @@ private def descApp (U : Cᵒᵖ) (m : P.toSheafOfModules.val.obj U) : M.val.obj
 
 private lemma descApp_eq (p : P.sheaf.obj.obj U) (m : P.toSheafOfModules.val.obj U) :
     descApp s hmap hsmul U m = coordEquiv p m • s U p :=
-  (P.descOfSMulInvariant_hom_app (descPairing s hmap) (descPairing_smul s hmap hsmul) p m).trans rfl
+  (P.descOfSMulInvariant_hom_app (descPairing s hmap) (descPairing_smul s hmap hsmul) p m).trans
+    (descPairing_hom_app s hmap p m)
 
 private lemma map_descApp (f : U ⟶ V) (m : P.toSheafOfModules.val.obj U) :
     M.val.map f (descApp s hmap hsmul U m) =
@@ -480,29 +487,38 @@ private lemma map_descApp (f : U ⟶ V) (m : P.toSheafOfModules.val.obj U) :
   (NatTrans.naturality_apply (P.descOfSMulInvariant (descPairing s hmap)
     (descPairing_smul s hmap hsmul)).hom f m).symm
 
+/-- The value of a restriction of `descApp` where `P` has a section. -/
+private lemma map_descApp_eq (f : U ⟶ V) (p : P.sheaf.obj.obj V)
+    (m : P.toSheafOfModules.val.obj U) :
+    M.val.map f (descApp s hmap hsmul U m) =
+      (coordEquiv p (P.toSheafOfModules.val.map f m) • s V p : M.val.obj V) :=
+  (map_descApp s hmap hsmul f m).trans (descApp_eq s hmap hsmul p _)
+
 private lemma descApp_add (m n : P.toSheafOfModules.val.obj U) :
     descApp s hmap hsmul U (m + n) = descApp s hmap hsmul U m + descApp s hmap hsmul U n := by
   refine P.eq_of_forall_map_eq (F := setSheaf M) fun V f p ↦ ?_
-  have h (m n : P.toSheafOfModules.val.obj V) :
-      descApp s hmap hsmul V (m + n) = descApp s hmap hsmul V m + descApp s hmap hsmul V n := by
-    simp only [descApp_eq s hmap hsmul p, map_add, add_smul]
-  refine (map_descApp s hmap hsmul f _).trans (Eq.trans ?_ (map_add (M.val.map f).hom _ _).symm)
-  refine (congrArg (descApp s hmap hsmul V) (map_add (P.toSheafOfModules.val.map f).hom m n)).trans
-    ((h _ _).trans ?_)
-  exact (congrArg₂ (· + ·) (map_descApp s hmap hsmul f m) (map_descApp s hmap hsmul f n)).symm
+  have h : coordEquiv p (P.toSheafOfModules.val.map f (m + n)) =
+      coordEquiv p (P.toSheafOfModules.val.map f m) +
+        coordEquiv p (P.toSheafOfModules.val.map f n) :=
+    (congrArg (coordEquiv p) (map_add (P.toSheafOfModules.val.map f).hom m n)).trans
+      (map_add (coordEquiv p) _ _)
+  refine (map_descApp_eq s hmap hsmul f p _).trans (Eq.trans ?_
+    (map_add (M.val.map f).hom _ _).symm)
+  rw [h, add_smul]
+  exact congrArg₂ (· + ·) (map_descApp_eq s hmap hsmul f p m).symm
+    (map_descApp_eq s hmap hsmul f p n).symm
 
 private lemma descApp_smul (r : R.obj.obj U) (m : P.toSheafOfModules.val.obj U) :
     descApp s hmap hsmul U (r • m) = r • descApp s hmap hsmul U m := by
   refine P.eq_of_forall_map_eq (F := setSheaf M) fun V f p ↦ ?_
-  have h (r : R.obj.obj V) (m : P.toSheafOfModules.val.obj V) :
-      descApp s hmap hsmul V (r • m) = r • descApp s hmap hsmul V m := by
-    rw [descApp_eq s hmap hsmul p, descApp_eq s hmap hsmul p, LinearEquiv.map_smul, smul_eq_mul,
-      mul_smul]
-  refine (map_descApp s hmap hsmul f _).trans
-    (Eq.trans ?_ (PresheafOfModules.map_smul M.val f r _).symm)
-  refine (congrArg (descApp s hmap hsmul V)
-    (PresheafOfModules.map_smul P.toSheafOfModules.val f r m)).trans ((h _ _).trans ?_)
-  exact (congrArg (R.obj.map f r • ·) (map_descApp s hmap hsmul f m)).symm
+  have h : coordEquiv p (P.toSheafOfModules.val.map f (r • m)) =
+      R.obj.map f r * coordEquiv p (P.toSheafOfModules.val.map f m) :=
+    (congrArg (coordEquiv p) (PresheafOfModules.map_smul P.toSheafOfModules.val f r m)).trans
+      ((coordEquiv p).map_smul _ _)
+  refine (map_descApp_eq s hmap hsmul f p _).trans (Eq.trans ?_
+    (PresheafOfModules.map_smul M.val f r _).symm)
+  rw [h, mul_smul]
+  exact congrArg (R.obj.map f r • ·) (map_descApp_eq s hmap hsmul f p m).symm
 
 /-- **The universal property of the module of a torsor.** A family of sections `s p` of a sheaf of
 modules `M`, for the sections `p` of `P`, which commutes with restriction and with the action of
@@ -523,6 +539,7 @@ def toSheafOfModulesDesc : P.toSheafOfModules ⟶ M where
 private lemma toSheafOfModulesDesc_val_app (p : P.sheaf.obj.obj U)
     (m : P.toSheafOfModules.val.obj U) :
     (toSheafOfModulesDesc s hmap hsmul).val.app U m = coordEquiv p m • s U p :=
+  -- the map on sections of `toSheafOfModulesDesc` is `descApp`, by definition
   descApp_eq s hmap hsmul p m
 
 /-- The morphism defined by the family `s` sends `frame p` to `s p`. -/
