@@ -62,9 +62,10 @@ time (`TauCeti.exists_continuous_feasible_family_dominating`).
 * B. Pass, *Multi-marginal optimal transport: theory and applications*, ESAIM Math. Model. Numer.
   Anal. 49 (2015), 1771--1790, Section 2, for the multi-marginal problem and its dual.
 * C. Villani, *Topics in Optimal Transportation*, Graduate Studies in Mathematics 58, 2003,
-  Theorem 1.3 and §1.1, for the finite approximation argument in the two-marginal case, which
-  `TauCeti.isLUB_kantorovichDualValue_continuous` formalizes and this file extends to finitely many
-  marginals.
+  Theorem 1.3 and §1.1, for the two-marginal duality theorem.
+
+The finite approximation argument extends to finitely many marginals the one used for
+`TauCeti.isLUB_kantorovichDualValue_continuous`.
 -/
 
 public section
