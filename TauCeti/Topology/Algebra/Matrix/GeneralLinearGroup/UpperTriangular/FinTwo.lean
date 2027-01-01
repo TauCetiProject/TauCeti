@@ -6,23 +6,30 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
+public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
+import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.FinTwo
 
 /-!
-# Upper triangular matrices in `GL₂` and compactness modulo the centre
+# The topology of the upper triangular matrices in `GL₂`
 
 The ratio of the entries `(0, 1)` and `(0, 0)` of an upper triangular matrix in `GL₂` over a field
 is invariant under the centre, and it is continuous on the closed subgroup of the upper triangular
 matrices. So it takes values in a compact set on the upper triangular matrices in a set that is
 compact modulo the centre. For the matrix `t * !![1, x; 0, 1]` with `t` diagonal the ratio is `x`.
 
+Two smooth characters of `Fˣ`, for a commutative topological ring `F`, give a smooth character of
+the upper triangular Borel subgroup.
+
 ## Main results
 
 * `TauCeti.exists_isCompact_forall_diagonal_mul_upperRightHom_mem`: the entries `x` of the matrices
   `t * !![1, x; 0, 1]`, for `t` diagonal, in a set that is compact modulo the centre lie in a
   compact set.
+* `TauCeti.IsSmoothCharacter.coprod_comp_diag`: the character `!![a, b; 0, d] ↦ χ₁(a) χ₂(d)` is
+  smooth if `χ₁` and `χ₂` are.
 -/
 
 public section
@@ -67,5 +74,18 @@ theorem exists_isCompact_forall_diagonal_mul_upperRightHom_mem {F : Type*} [Fiel
   rw [div_eq_iff (hB₀ hcB)]
   refine mul_right_cancel₀ hz₀ ?_
   rw [e01, mul_assoc, e00, mul_comm]
+
+/-- For smooth characters `χ₁` and `χ₂` of `Fˣ`, the character `!![a, b; 0, d] ↦ χ₁(a) χ₂(d)` of the
+Borel subgroup is smooth. -/
+theorem IsSmoothCharacter.coprod_comp_diag {A F : Type*} [CommMonoid A]
+    [CommRing F] [TopologicalSpace F] [IsTopologicalRing F] {χ₁ χ₂ : Fˣ →* Aˣ}
+    (h₁ : IsSmoothCharacter χ₁) (h₂ : IsSmoothCharacter χ₂) :
+    IsSmoothCharacter ((χ₁.coprod χ₂).comp (GL2Borel.diag (R := F))) := by
+  have h (i : Fin 2) : Continuous
+      ((Pi.evalMonoidHom _ i).comp (UpperTriangularGroup.diag (m := Fin 2) (R := F))) :=
+    (continuous_apply i).comp UpperTriangularGroup.continuous_diag
+  convert (h₁.comp (h 0)).mul (h₂.comp (h 1)) using 1
+  ext p
+  simp [GL2Borel.diag_eq]
 
 end TauCeti

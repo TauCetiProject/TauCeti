@@ -31,8 +31,8 @@ convention.
 
 On a vector `φ` fixed by `GL₂(𝒪[F])`, the operator multiplies the value at `1` by
 `μ(𝒪[F]) (1 - q⁻¹ z) / (1 - z)`, where `z = χ₁(ϖ) / χ₂(ϖ)` for a uniformizer `ϖ`. This is the
-rank-one formula of Gindikin and Karpelevich. For example, the factor is `3/4` for `q = 2` and
-`z = -1`.
+rank-one formula of Gindikin and Karpelevich. For example, the factor is `3/4` for
+`μ(𝒪[F]) = 1`, `q = 2` and `z = -1`.
 
 The Haar measure `μ` on `F` is arbitrary. The square root `r` of `q` in the normalization is either
 of the two complex ones. For the negative one, `I(χ₁, χ₂)` is the usual principal series of the
@@ -189,8 +189,8 @@ def gl2Intertwiner (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F]) (μ : Measure F) [μ.
         ext g
         exact (hasCharacterTail_gl2SmoothPrincipalSeries_weyl_mul φ hr g).regularizedIntegral_add
           (hasCharacterTail_gl2SmoothPrincipalSeries_weyl_mul φ' hr g)
-          (isLocallyConstant_gl2SmoothPrincipalSeries_weyl_mul φ g).continuous
-          (isLocallyConstant_gl2SmoothPrincipalSeries_weyl_mul φ' g).continuous
+          (isLocallyConstant_gl2SmoothPrincipalSeries_weyl_mul φ g).continuous.locallyIntegrable
+          (isLocallyConstant_gl2SmoothPrincipalSeries_weyl_mul φ' g).continuous.locallyIntegrable
       map_smul' z φ := by
         ext g
         exact regularizedIntegral_const_smul z
@@ -216,7 +216,7 @@ theorem integrable_gl2SmoothPrincipalSeries_weyl_mul (hr : (r : ℂ) ^ 2 = Nat.c
     (g : GL (Fin 2) F) :
     Integrable (fun x ↦ φ.val.val (GL2WeylElement F * upperRightHom x * g)) μ := by
   refine (hasCharacterTail_gl2SmoothPrincipalSeries_weyl_mul φ hr g).integrable
-    (isLocallyConstant_gl2SmoothPrincipalSeries_weyl_mul φ g).continuous ha ?_
+    (isLocallyConstant_gl2SmoothPrincipalSeries_weyl_mul φ g).continuous.locallyIntegrable ha ?_
   rwa [div_apply, Units.val_div_eq_div_val, norm_div, one_lt_div (norm_pos_iff.2 (χ₁ a).ne_zero)]
 
 /-- **The intertwining operator in the range of convergence.** If `|χ₁(a)| < |χ₂(a)|` for some `a`
@@ -336,7 +336,7 @@ theorem gl2Intertwiner_apply_val_val_one_of_spherical (hr : (r : ℂ) ^ 2 = Nat.
     rw [div_apply, Units.val_div_eq_div_val, inv_div]
   rw [gl2Intertwiner_apply_val_val,
     (hasCharacterTail_gl2SmoothPrincipalSeries_weyl_mul φ hr 1).regularizedIntegral_eq
-      (isLocallyConstant_gl2SmoothPrincipalSeries_weyl_mul φ 1).continuous hψ,
+      (isLocallyConstant_gl2SmoothPrincipalSeries_weyl_mul φ 1).continuous.locallyIntegrable hψ,
     dilationSub_spherical hr hϖ hφ, integral_indicator_const _
       Valuation.isOpen_integer.measurableSet, hψ', Complex.real_smul, smul_eq_mul]
   ring

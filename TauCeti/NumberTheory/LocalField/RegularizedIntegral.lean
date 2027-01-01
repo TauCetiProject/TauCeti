@@ -16,7 +16,7 @@ import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 # Regularized integrals over a local field
 
 Let `K` be a nonarchimedean local field with normalized absolute value `|·|`, let `ψ` be a character
-of `Kˣ`, and let `f` be a continuous function on `K` which for all large `x` is equal to
+of `Kˣ`, and let `f` be a locally integrable function on `K` which for all large `x` is equal to
 `ψ(x) |x|⁻¹ c`, with a constant vector `c`. If `c ≠ 0`, then the integral of `f` against a Haar
 measure converges only if `ψ` decays at infinity. For every `ψ ≠ 1` it has a **regularized value**:
 for `a ∈ Kˣ`, the function
@@ -28,9 +28,9 @@ regularized integral of `f` as `(1 - ψ(a)⁻¹)⁻¹ ∫ D_a f` for any `a` wit
 not depend on `a`, since `D_a` and `D_b` commute.
 
 The regularized integral agrees with the integral if `f` is integrable, and it obeys the change of
-variables rules of the integral for translations and dilations. It serves to define intertwining
-operators outside their range of convergence. For `ψ = 1` no factor `1 - ψ(a)⁻¹` is invertible, and
-the regularized integral is zero by convention.
+variables rules of the integral for dilations and, if `f` is continuous, for translations. It serves
+to define intertwining operators outside their range of convergence. For `ψ = 1` no factor
+`1 - ψ(a)⁻¹` is invertible, and the regularized integral is zero by convention.
 
 ## Main definitions
 
@@ -232,12 +232,6 @@ theorem dilationSub_comm (a b : Kˣ) :
   rw [mul_comm ((ψ a : ℂ)⁻¹ * _)]
   abel
 
-/-- The dilation difference of a continuous function is continuous. -/
-theorem _root_.Continuous.dilationSub [TopologicalSpace E] [ContinuousSub E]
-    [ContinuousConstSMul ℂ E] (hf : Continuous f) (a : Kˣ) :
-    Continuous (dilationSub ψ a f) :=
-  hf.sub ((hf.comp (continuous_const_mul (a : K))).const_smul _)
-
 /-- The dilation difference of a function with tail `ψ` has compact support. -/
 theorem HasCharacterTail.hasCompactSupport_dilationSub (hf : HasCharacterTail ψ c f) (a : Kˣ) :
     HasCompactSupport (dilationSub ψ a f) := by
@@ -267,10 +261,26 @@ end Algebra
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {ψ : Kˣ →* ℂˣ} {c : E} {f : K → E}
   [MeasurableSpace K] [BorelSpace K] {μ : Measure K} [μ.IsAddHaarMeasure]
 
-/-- The dilation difference of a continuous function with tail `ψ` is integrable. -/
-theorem HasCharacterTail.integrable_dilationSub (hf : HasCharacterTail ψ c f) (hfc : Continuous f)
-    (a : Kˣ) : Integrable (dilationSub ψ a f) μ :=
-  (hfc.dilationSub a).integrable_of_hasCompactSupport (hf.hasCompactSupport_dilationSub a)
+omit [NormedSpace ℂ E] in
+/-- Dilation by `a ≠ 0` preserves integrability. -/
+private theorem integrable_comp_units_mul_left (hf : Integrable f μ) (a : Kˣ) :
+    Integrable (fun x ↦ f (a * x)) μ := by
+  refine (integrable_map_equiv (MeasurableEquiv.mulLeft₀ (a : K) a.ne_zero) f).1 ?_
+  rw [MeasurableEquiv.coe_mulLeft₀, Measure.map_units_mul_left_addHaar]
+  exact hf.smul_measure_nnreal
+
+/-- The dilation difference of a locally integrable function with tail `ψ` is integrable. -/
+theorem HasCharacterTail.integrable_dilationSub (hf : HasCharacterTail ψ c f)
+    (hfi : LocallyIntegrable f μ) (a : Kˣ) : Integrable (dilationSub ψ a f) μ := by
+  have hS := hf.hasCompactSupport_dilationSub a
+  set S := tsupport (dilationSub ψ a f)
+  have hfa : IntegrableOn (fun x ↦ f (a * x)) S μ := by
+    have hT : IsCompact ((a * · : K → K) '' S) := hS.isCompact.image (continuous_const_mul (a : K))
+    have h := (hfi.integrableOn_isCompact hT).integrable_indicator hT.measurableSet
+    exact (integrable_comp_units_mul_left h a).integrableOn.congr_fun
+      (fun x hx ↦ Set.indicator_of_mem (Set.mem_image_of_mem _ hx) f) hS.isCompact.measurableSet
+  refine (integrableOn_iff_integrable_of_support_subset (subset_tsupport _)).1 ?_
+  exact (hfi.integrableOn_isCompact hS.isCompact).sub (hfa.smul _)
 
 /-- The change of variables `x ↦ a x` in an integral, with the complex scalar `|a|⁻¹`. -/
 private theorem integral_comp_units_mul_left (a : Kˣ) (f : K → E) :
@@ -283,23 +293,20 @@ theorem integral_dilationSub (hf : Integrable f μ) (a : Kˣ) :
     ∫ x, dilationSub ψ a f x ∂μ = (1 - (ψ a : ℂ)⁻¹) • ∫ x, f x ∂μ := by
   have ha : ((normalizedAbsoluteValue K a : ℚ≥0) : ℂ) ≠ 0 :=
     NNRat.cast_ne_zero.2 ((normalizedAbsoluteValue K).ne_zero a.ne_zero)
-  have hfa : Integrable (fun x ↦ f (a * x)) μ := by
-    refine (integrable_map_equiv (MeasurableEquiv.mulLeft₀ (a : K) a.ne_zero) f).1 ?_
-    rw [MeasurableEquiv.coe_mulLeft₀, Measure.map_units_mul_left_addHaar]
-    exact hf.smul_measure_nnreal
   simp only [dilationSub_apply]
-  rw [integral_sub hf (hfa.fun_smul _), integral_smul, integral_comp_units_mul_left]
+  rw [integral_sub hf ((integrable_comp_units_mul_left hf a).fun_smul _), integral_smul,
+    integral_comp_units_mul_left]
   match_scalars
   field_simp
 
 /-- The integrals of `D_a f` and `D_b f` are proportional:
 `(1 - ψ(b)⁻¹) ∫ D_a f = (1 - ψ(a)⁻¹) ∫ D_b f`. Both sides are the integral of `D_a D_b f`. -/
 theorem HasCharacterTail.smul_integral_dilationSub_comm (hf : HasCharacterTail ψ c f)
-    (hfc : Continuous f) (a b : Kˣ) :
+    (hfi : LocallyIntegrable f μ) (a b : Kˣ) :
     (1 - (ψ b : ℂ)⁻¹) • ∫ x, dilationSub ψ a f x ∂μ =
       (1 - (ψ a : ℂ)⁻¹) • ∫ x, dilationSub ψ b f x ∂μ := by
-  rw [← integral_dilationSub (hf.integrable_dilationSub hfc a),
-    ← integral_dilationSub (hf.integrable_dilationSub hfc b), dilationSub_comm]
+  rw [← integral_dilationSub (hf.integrable_dilationSub hfi a),
+    ← integral_dilationSub (hf.integrable_dilationSub hfi b), dilationSub_comm]
 
 end Dilation
 
@@ -310,9 +317,9 @@ section Regularized
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [MeasurableSpace K]
 
 /-- **The regularized integral** of a function `f` with tail `ψ ≠ 1`: the vector
-`(1 - ψ(a)⁻¹)⁻¹ ∫ (f(x) - ψ(a)⁻¹ |a| f(a x)) dμ(x)` for a chosen `a` with `ψ(a) ≠ 1`. For continuous
-`f` it does not depend on the choice (`TauCeti.HasCharacterTail.regularizedIntegral_eq`). For
-`ψ = 1` it is zero by convention. -/
+`(1 - ψ(a)⁻¹)⁻¹ ∫ (f(x) - ψ(a)⁻¹ |a| f(a x)) dμ(x)` for a chosen `a` with `ψ(a) ≠ 1`. For locally
+integrable `f` it does not depend on the choice
+(`TauCeti.HasCharacterTail.regularizedIntegral_eq`). For `ψ = 1` it is zero by convention. -/
 def regularizedIntegral (ψ : Kˣ →* ℂˣ) (μ : Measure K) (f : K → E) : E :=
   let a := Classical.epsilon fun a : Kˣ ↦ ψ a ≠ 1
   (1 - (ψ a : ℂ)⁻¹)⁻¹ • ∫ x, dilationSub ψ a f x ∂μ
@@ -337,14 +344,14 @@ theorem regularizedIntegral_const_smul (z : ℂ) :
 variable [BorelSpace K] [μ.IsAddHaarMeasure]
 
 /-- The regularized integral can be computed with any `a` such that `ψ(a) ≠ 1`. -/
-theorem HasCharacterTail.regularizedIntegral_eq (hf : HasCharacterTail ψ c f) (hfc : Continuous f)
-    {a : Kˣ} (ha : ψ a ≠ 1) :
+theorem HasCharacterTail.regularizedIntegral_eq (hf : HasCharacterTail ψ c f)
+    (hfi : LocallyIntegrable f μ) {a : Kˣ} (ha : ψ a ≠ 1) :
     regularizedIntegral ψ μ f = (1 - (ψ a : ℂ)⁻¹)⁻¹ • ∫ x, dilationSub ψ a f x ∂μ := by
   have hb : ψ (Classical.epsilon fun a : Kˣ ↦ ψ a ≠ 1) ≠ 1 :=
     Classical.epsilon_spec (p := fun a : Kˣ ↦ ψ a ≠ 1) ⟨a, ha⟩
   rw [regularizedIntegral, inv_smul_eq_iff₀ (one_sub_inv_ne_zero (mt Units.val_eq_one.1 hb)),
     smul_comm, eq_inv_smul_iff₀ (one_sub_inv_ne_zero (mt Units.val_eq_one.1 ha))]
-  exact hf.smul_integral_dilationSub_comm hfc _ a
+  exact hf.smul_integral_dilationSub_comm hfi _ a
 
 /-- The regularized integral of an integrable function is its integral, for every `ψ ≠ 1`. -/
 theorem regularizedIntegral_eq_integral (hψ : ψ ≠ 1) (hf : Integrable f μ) :
@@ -355,9 +362,9 @@ theorem regularizedIntegral_eq_integral (hψ : ψ ≠ 1) (hf : Integrable f μ) 
   simp only [regularizedIntegral]
   rw [integral_dilationSub hf, inv_smul_smul₀ (one_sub_inv_ne_zero (mt Units.val_eq_one.1 hb))]
 
-/-- The regularized integral is additive on continuous functions with tail `ψ`. -/
+/-- The regularized integral is additive on locally integrable functions with tail `ψ`. -/
 theorem HasCharacterTail.regularizedIntegral_add (hf : HasCharacterTail ψ c f)
-    (hg : HasCharacterTail ψ d g) (hfc : Continuous f) (hgc : Continuous g) :
+    (hg : HasCharacterTail ψ d g) (hfi : LocallyIntegrable f μ) (hgi : LocallyIntegrable g μ) :
     regularizedIntegral ψ μ (fun x ↦ f x + g x) =
       regularizedIntegral ψ μ f + regularizedIntegral ψ μ g := by
   have h (a : Kˣ) : dilationSub ψ a (fun x ↦ f x + g x) =
@@ -366,7 +373,7 @@ theorem HasCharacterTail.regularizedIntegral_add (hf : HasCharacterTail ψ c f)
     simp only [dilationSub_apply, smul_add]
     abel
   simp only [regularizedIntegral, h]
-  rw [integral_add (hf.integrable_dilationSub hfc _) (hg.integrable_dilationSub hgc _), smul_add]
+  rw [integral_add (hf.integrable_dilationSub hfi _) (hg.integrable_dilationSub hgi _), smul_add]
 
 /-- Dilation multiplies the regularized integral by `|b|⁻¹`, as for an integral. -/
 theorem regularizedIntegral_comp_mul_left (b : Kˣ) :
@@ -390,10 +397,10 @@ theorem HasCharacterTail.regularizedIntegral_comp_add_right (hf : HasCharacterTa
   rw [sub_self] at hh
   have hs := hasCharacterTail_zero_iff.1 hh
   have hhc : Continuous fun x ↦ f (x + t) - f x := hftc.sub hfc
-  have hadd := hf.regularizedIntegral_add (μ := μ) hh hfc hhc
+  have hadd := hf.regularizedIntegral_add (μ := μ) hh hfc.locallyIntegrable hhc.locallyIntegrable
   simp only [add_sub_cancel] at hadd
   rw [hadd, regularizedIntegral_eq_integral hψ (hhc.integrable_of_hasCompactSupport hs),
-    Measure.integral_comp_add_right_sub_eq_zero μ hfc t, add_zero]
+    Measure.integral_comp_add_right_sub_eq_zero μ hfc.locallyIntegrable t, add_zero]
 
 /-- The dilation by `a ^ i` with the factor `(p |a|) ^ i` multiplies a lower integral by `p ^ i`. -/
 private theorem lintegral_pow_mul_comp_pow_mul_left (a : Kˣ) {p : ℝ≥0∞} (hp : p ≠ ∞)
@@ -413,50 +420,64 @@ private theorem lintegral_pow_mul_comp_pow_mul_left (a : Kˣ) {p : ℝ≥0∞} (
           ((normalizedAbsoluteValue K ((a : K) ^ i) : ℝ≥0) : ℝ≥0∞)⁻¹) * ∫⁻ x, g x ∂μ := by ring
     _ = _ := by rw [hi, mul_one]
 
-/-- **Integrability from the tail.** A continuous function with tail `ψ` is integrable if
-`|ψ(a)| > 1` for some `a` with `|a| < 1`, that is, if `ψ` decays at infinity. -/
-theorem HasCharacterTail.integrable (hf : HasCharacterTail ψ c f) (hfc : Continuous f) {a : Kˣ}
+/-- A locally integrable function with tail `ψ` which vanishes near `0` is integrable if
+`|ψ(a)| > 1` for some `a` with `|a| < 1`. -/
+private theorem HasCharacterTail.integrable_of_eventually_eq_zero (hf : HasCharacterTail ψ c f)
+    (hfi : LocallyIntegrable f μ) (hf0 : ∀ᶠ x in 𝓝 0, f x = 0) {a : Kˣ}
     (ha : normalizedAbsoluteValue K (a : K) < 1) (hψ : 1 < ‖(ψ a : ℂ)‖) : Integrable f μ := by
   set r : ℂ := (ψ a : ℂ)⁻¹ * ((normalizedAbsoluteValue K a : ℚ≥0) : ℂ) with hr
-  have hψ1 : ‖(ψ a : ℂ)⁻¹‖ < 1 := by rw [norm_inv]; exact inv_lt_one_of_one_lt₀ hψ
-  have hnorm : ‖((normalizedAbsoluteValue K a : ℚ≥0) : ℂ)‖ = (normalizedAbsoluteValue K a : ℝ) := by
-    simp only [Complex.norm_nnratCast]
-  have hr1 : ‖r‖ < 1 := by
-    rw [hr, norm_mul, hnorm]
-    exact (mul_le_of_le_one_right (norm_nonneg _) (mod_cast ha.le)).trans_lt hψ1
   have hre : ‖r‖ₑ = ‖(ψ a : ℂ)⁻¹‖ₑ * ((normalizedAbsoluteValue K a : ℝ≥0) : ℝ≥0∞) := by
-    rw [hr, eNorm_mul, ← ofReal_norm, ← ofReal_norm (_ : ℂ), hnorm]
+    rw [hr, eNorm_mul, ← ofReal_norm, ← ofReal_norm (_ : ℂ), Complex.norm_nnratCast]
     congr 1
     exact ENNReal.ofReal_coe_nnreal (p := (normalizedAbsoluteValue K a : ℝ≥0))
-  -- Pointwise, `f` is the sum of the dilates of its dilation difference.
+  -- Pointwise, `f` is a finite sum of dilates of its dilation difference.
   have hle (x : K) : ‖f x‖ₑ ≤ ∑' i : ℕ, ‖r‖ₑ ^ i * ‖dilationSub ψ a f (a ^ i * x)‖ₑ := by
     have hpow : Tendsto (fun n : ℕ ↦ (a : K) ^ n * x) atTop (𝓝 0) := by
       simpa using (isTopologicallyNilpotent_of_valuation_lt_one
         ((normalizedAbsoluteValue_lt_one_iff _).1 ha)).mul_const x
-    have hlim : Tendsto (fun n : ℕ ↦ f x - r ^ n • f (a ^ n * x)) atTop (𝓝 (f x)) := by
-      simpa using tendsto_const_nhds.sub
-        ((tendsto_pow_atTop_nhds_zero_of_norm_lt_one hr1).smul ((hfc.tendsto 0).comp hpow))
-    refine le_of_tendsto hlim.eNorm (.of_forall fun n ↦ ?_)
-    rw [sub_eq_of_eq_add (eq_sum_dilationSub_add (ψ := ψ) (f := f) a x n)]
+    obtain ⟨n, hn⟩ := (hpow.eventually hf0).exists
+    have h := eq_sum_dilationSub_add (ψ := ψ) (f := f) a x n
+    rw [hn, smul_zero, add_zero] at h
+    rw [h]
     refine (eNorm_sum_le _ _).trans ((Finset.sum_le_sum fun i _ ↦ ?_).trans
       (_root_.sum_le_tsum (Finset.range n)))
     rw [eNorm_smul, eNorm_pow]
   -- The dilates have geometrically decreasing `L¹` norms.
-  have hD := hf.integrable_dilationSub (μ := μ) hfc a
-  refine ⟨hfc.aestronglyMeasurable, (lintegral_mono hle).trans_lt ?_⟩
+  have hD := hf.integrable_dilationSub hfi a
+  refine ⟨hfi.aestronglyMeasurable, (lintegral_mono hle).trans_lt ?_⟩
   have hterm (i : ℕ) : ∫⁻ x, ‖r‖ₑ ^ i * ‖dilationSub ψ a f (a ^ i * x)‖ₑ ∂μ =
       ‖(ψ a : ℂ)⁻¹‖ₑ ^ i * ∫⁻ x, ‖dilationSub ψ a f x‖ₑ ∂μ := by
     simp only [hre]
     exact lintegral_pow_mul_comp_pow_mul_left a eNorm_ne_top (fun x ↦ ‖dilationSub ψ a f x‖ₑ) i
   have hmeas (i : ℕ) :
-      AEMeasurable (fun x ↦ ‖r‖ₑ ^ i * ‖dilationSub ψ a f (a ^ i * x)‖ₑ) μ :=
-    (((hfc.dilationSub a).comp (continuous_const_mul _)).eNorm.measurable.const_mul _).aemeasurable
+      AEMeasurable (fun x ↦ ‖r‖ₑ ^ i * ‖dilationSub ψ a f (a ^ i * x)‖ₑ) μ := by
+    have h := integrable_comp_units_mul_left hD (a ^ i)
+    rw [Units.val_pow_eq_pow_val] at h
+    exact h.aestronglyMeasurable.eNorm.const_mul _
   rw [lintegral_tsum hmeas]
   simp only [hterm]
   rw [ENNReal.tsum_mul_right, ENNReal.tsum_geometric]
   refine ENNReal.mul_lt_top (ENNReal.inv_lt_top.2 (tsub_pos_of_lt ?_)) hD.hasFiniteIntegral
-  rw [← ofReal_norm, ← ENNReal.ofReal_one]
-  exact (ENNReal.ofReal_lt_ofReal_iff one_pos).2 hψ1
+  rw [← ofReal_norm, ← ENNReal.ofReal_one, norm_inv]
+  exact (ENNReal.ofReal_lt_ofReal_iff one_pos).2 (inv_lt_one_of_one_lt₀ hψ)
+
+/-- **Integrability from the tail.** A locally integrable function with tail `ψ` is integrable if
+`|ψ(a)| > 1` for some `a` with `|a| < 1`, that is, if `ψ` decays at infinity. -/
+theorem HasCharacterTail.integrable (hf : HasCharacterTail ψ c f) (hfi : LocallyIntegrable f μ)
+    {a : Kˣ} (ha : normalizedAbsoluteValue K (a : K) < 1) (hψ : 1 < ‖(ψ a : ℂ)‖) :
+    Integrable f μ := by
+  -- Split off the restriction of `f` to the compact neighbourhood `𝒪[K]` of `0`.
+  have hS : IsCompact (𝒪[K] : Set K) := coe_integerPositiveCompacts K ▸
+    (integerPositiveCompacts K).isCompact
+  have hSo : IsOpen (𝒪[K] : Set K) := Valuation.isOpen_integer
+  rw [← Set.indicator_self_add_compl (𝒪[K] : Set K) f]
+  refine ((hfi.integrableOn_isCompact hS).integrable_indicator hSo.measurableSet).add ?_
+  refine HasCharacterTail.integrable_of_eventually_eq_zero (ψ := ψ) (c := c) ?_
+    (hfi.indicator hSo.measurableSet.compl) ?_ ha hψ
+  · filter_upwards [hf, hS.compl_mem_cocompact] with x hx hxS u hu
+    rw [Set.indicator_of_mem hxS, hx u hu]
+  · filter_upwards [hSo.mem_nhds (zero_mem 𝒪[K])] with x hx
+    exact Set.indicator_of_notMem (Set.notMem_compl_iff.2 hx) f
 
 end Regularized
 

@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.Character
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.GeneralLinear
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.FinTwo
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 import TauCeti.RepresentationTheory.Smooth.CompactInduction
@@ -108,19 +108,6 @@ theorem gl2InducingChar_mk (a d : Fˣ) (b : F) :
     borelModulusChar_apply, h', Finset.prod_singleton]
   simp [zpow_sub, mul_comm]
 
-/-- For smooth characters `χ₁` and `χ₂` of `Fˣ`, the character `!![a, b; 0, d] ↦ χ₁(a) χ₂(d)` of the
-Borel subgroup is smooth. -/
-theorem IsSmoothCharacter.coprod_comp_diag {F : Type*} [CommRing F] [TopologicalSpace F]
-    [IsTopologicalRing F] {χ₁ χ₂ : Fˣ →* Aˣ} (h₁ : IsSmoothCharacter χ₁)
-    (h₂ : IsSmoothCharacter χ₂) :
-    IsSmoothCharacter ((χ₁.coprod χ₂).comp (GL2Borel.diag (R := F))) := by
-  have h (i : Fin 2) : Continuous
-      ((Pi.evalMonoidHom _ i).comp (UpperTriangularGroup.diag (m := Fin 2) (R := F))) :=
-    (continuous_apply i).comp UpperTriangularGroup.continuous_diag
-  convert (h₁.comp (h 0)).mul (h₂.comp (h 1)) using 1
-  ext p
-  simp [GL2Borel.diag_eq]
-
 /-- The inducing character is smooth if `χ₁` and `χ₂` are. -/
 theorem isSmoothCharacter_gl2InducingChar (h₁ : IsSmoothCharacter χ₁) (h₂ : IsSmoothCharacter χ₂) :
     IsSmoothCharacter (gl2InducingChar r χ₁ χ₂) :=
@@ -199,8 +186,7 @@ def gl2SmoothPrincipalSeriesMk (f : GL (Fin 2) F → A)
     obtain ⟨p, hp⟩ := p
     obtain ⟨a, d, b, rfl⟩ := GL2Borel.mem_iff_exists_mk.1 hp
     rw [ofLinearCharacter_apply, gl2InducingChar_mk]
-    exact hf a d b g⟩, by
-    rwa [Subrepresentation.mem_toSubmodule, mem_smoothVectors_iff, stabilizer_coind_eq]⟩
+    exact hf a d b g⟩, Subrepresentation.mem_toSubmodule.2 (mem_smoothVectors_coind_iff.2 hf')⟩
 
 /-- The function underlying `gl2SmoothPrincipalSeriesMk f hf hf'` is `f`. -/
 @[simp]
@@ -211,10 +197,17 @@ theorem gl2SmoothPrincipalSeriesMk_val_val (f : GL (Fin 2) F → A)
     (gl2SmoothPrincipalSeriesMk f hf hf').val.val = f :=
   (rfl)
 
+/-- A vector of the principal series is right invariant under an open subgroup. -/
+theorem isOpen_rightTranslationStabilizer_gl2SmoothPrincipalSeries
+    (φ : GL2SmoothPrincipalSeriesSpace r χ₁ χ₂) :
+    IsOpen (rightTranslationStabilizer φ.val.val : Set (GL (Fin 2) F)) :=
+  mem_smoothVectors_coind_iff.1 (Subrepresentation.mem_toSubmodule.1 φ.property)
+
 /-- The vectors of the principal series are locally constant functions. -/
 theorem isLocallyConstant_gl2SmoothPrincipalSeries
     (φ : GL2SmoothPrincipalSeriesSpace r χ₁ χ₂) : IsLocallyConstant φ.val.val :=
-  isLocallyConstant_coindV_of_mem_smoothVectors φ.property
+  isLocallyConstant_of_isOpen_rightTranslationStabilizer
+    (isOpen_rightTranslationStabilizer_gl2SmoothPrincipalSeries φ)
 
 /-! ### The spherical vector -/
 
@@ -364,17 +357,16 @@ def gl2SmoothPrincipalSeriesIso (h₁ : IsSmoothCharacter χ₁) (h₂ : IsSmoot
         (fun a d b g ↦ (SmoothRep.normalizedParabolicIndGL_obj_apply_mul.{u, u, 0, u} r _ φ
           ⟨GL2Borel.mk a d b, upperTriangularGroup_le_blockTriangularGroup monotone_id
             (GL2Borel.mk_mem a d b)⟩ g).trans
-          (blockModulusChar_smul_ofLinearCharacter (A := A) rfl (φ.val.val g))) (by
-        have h := φ.property
-        rwa [Subrepresentation.mem_toSubmodule, mem_smoothVectors_iff, stabilizer_coind_eq] at h)
+          (blockModulusChar_smul_ofLinearCharacter (A := A) rfl (φ.val.val g)))
+        (SmoothRep.isOpen_rightTranslationStabilizer_normalizedParabolicIndGL_obj.{u, u, 0, u}
+          r _ φ)
       invFun φ := SmoothRep.normalizedParabolicIndGLMk.{u, u, 0, u} r
         (isSmoothCharacter_gl2LeviChar h₁ h₂).smoothRep φ.val.val (fun p g ↦ by
         obtain ⟨a, d, b, hp⟩ := GL2Borel.mem_iff_exists_mk.1
           ((blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id).le p.property)
         rw [hp, gl2SmoothPrincipalSeries_val_val_mk_mul]
-        exact (blockModulusChar_smul_ofLinearCharacter hp (φ.val.val g)).symm) (by
-        have h := φ.property
-        rwa [Subrepresentation.mem_toSubmodule, mem_smoothVectors_iff, stabilizer_coind_eq] at h)
+        exact (blockModulusChar_smul_ofLinearCharacter hp (φ.val.val g)).symm)
+        (isOpen_rightTranslationStabilizer_gl2SmoothPrincipalSeries φ)
       map_add' _ _ := rfl
       map_smul' _ _ := rfl
       left_inv _ := Subtype.ext <| Subtype.ext <|

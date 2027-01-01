@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 import TauCeti.MeasureTheory.Group.LocalFieldScaling
+import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
@@ -83,7 +84,7 @@ The computation reduces to a uniformizer `ϖ`. The maximal ideal `ϖ • 𝒪[K]
   `MeasureTheory.Measure.integral_comp_mul_left_addHaar`: preimage, pushforward, and integral
   change of variables under multiplication on `K`.
 * `MeasureTheory.Measure.integral_comp_add_right_sub_eq_zero`: `∫ (f(x + t) - f(x)) dμ(x) = 0` for
-  every continuous `f` on `K`, integrable or not.
+  every locally integrable `f` on `K`, also when `f` is not integrable.
 * `MeasureTheory.Measure.addHaar_image_mulVec`: a square matrix over `𝒪[K]` whose determinant is
   associated to `ϖ ^ k` scales Haar measure on `ι → K` by `q ^ (-k)`.
 * `MeasureTheory.Measure.addHaar_setOf_valuation_le_uniformizer_zpow`: the fractional ideal
@@ -580,30 +581,26 @@ theorem integral_comp_mul_left_addHaar {F : Type*} [NormedAddCommGroup F] [Norme
     NNReal.smul_def, NNReal.coe_inv] at h
   exact h.symm
 
-/-- For continuous `f` the integral of `f(x + t) - f(x)` is zero, although `f` need not be
-integrable. The reason is that `t` lies in compact subgroups of `K`, which exhaust `K`. -/
+/-- For locally integrable `f` the integral of `f(x + t) - f(x)` is zero, also when `f` is not
+integrable. If the difference is not integrable either, this holds by the convention that its
+Bochner integral is zero. -/
 theorem integral_comp_add_right_sub_eq_zero {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {f : K → F} (hfc : Continuous f) (t : K) :
+    {f : K → F} (hf : LocallyIntegrable f μ) (t : K) :
     ∫ x, (f (x + t) - f x) ∂μ = 0 := by
   by_cases hi : Integrable (fun x ↦ f (x + t) - f x) μ
   swap
   · exact integral_undef hi
-  have hftc : Continuous fun x ↦ f (x + t) := hfc.comp (continuous_add_const t)
   -- The closed balls containing `t` are compact subgroups, and the integral over each is zero.
   let B (γ : ValueGroupWithZero K) : AddSubgroup K :=
     (valuation K).leAddSubgroup (γ ⊔ valuation K t)
   have hBc (γ : ValueGroupWithZero K) : IsCompact (B γ : Set K) := isCompact_leAddSubgroup K _
   have hzero (γ : ValueGroupWithZero K) : ∫ x in B γ, (f (x + t) - f x) ∂μ = 0 := by
     have htB : t ∈ B γ := Valuation.mem_leAddSubgroup_iff.2 le_sup_right
-    rw [integral_sub (hftc.continuousOn.integrableOn_compact (hBc γ))
-        (hfc.continuousOn.integrableOn_compact (hBc γ)), sub_eq_zero,
-      ← integral_indicator (hBc γ).measurableSet, ← integral_indicator (hBc γ).measurableSet]
-    refine Eq.trans ?_ (integral_add_right_eq_self _ t)
-    congr 1 with x
-    by_cases hx : x ∈ B γ
-    · rw [Set.indicator_of_mem hx, Set.indicator_of_mem ((B γ).add_mem hx htB)]
-    · rw [Set.indicator_of_notMem hx,
-        Set.indicator_of_notMem (mt ((B γ).add_mem_cancel_right htB).1 hx)]
+    have hfB := hf.integrableOn_isCompact (hBc γ)
+    have hftB : IntegrableOn (fun x ↦ f (x + t)) (B γ) μ :=
+      (hi.integrableOn.add hfB).congr (.of_forall fun x ↦ sub_add_cancel _ _)
+    rw [integral_sub hftB hfB, sub_eq_zero]
+    simpa only [add_comm t] using setIntegral_add_left_eq_self_of_mem (μ := μ) (H := B γ) f htB
   -- The balls exhaust `K`.
   have hU : ⋃ γ, (B γ : Set K) = Set.univ :=
     Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.2

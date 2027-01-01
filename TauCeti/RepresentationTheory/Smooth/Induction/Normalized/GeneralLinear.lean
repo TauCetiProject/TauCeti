@@ -95,6 +95,13 @@ theorem normalizedParabolicIndGL_obj_apply_mul (W : SmoothRep.{max v v' w} A (le
   rw [Units.blockModulusChar_def, ← continuousLeviProjection_apply]
   exact twistedParabolicInd_obj_apply_mul.{u, max v v', max v v', w} _ _ W f p g
 
+/-- A vector of a normalized parabolic induction is right invariant under an open subgroup. -/
+theorem isOpen_rightTranslationStabilizer_normalizedParabolicIndGL_obj
+    (W : SmoothRep.{max v v' w} A (leviSubgroup b F))
+    (f : ((normalizedParabolicIndGL.{u, v, v', w} A b r).obj W).obj) :
+    IsOpen (rightTranslationStabilizer f.val.val : Set (GL m F)) :=
+  isOpen_rightTranslationStabilizer_twistedParabolicInd_obj.{u, max v v', max v v', w} _ _ W f
+
 /-- **Construction of vectors of normalized parabolic induction.** A function `f : GL m F → σ` with
 `f (p * g) = δ_P^{1/2}(p) • σ (φ p) (f g)`, where `φ p` is the block diagonal part of `p`, which is
 right invariant under an open subgroup, is a vector of the normalized parabolic induction of `σ`. -/

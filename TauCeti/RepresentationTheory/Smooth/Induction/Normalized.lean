@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.Induction.Parabolic
 public import TauCeti.RepresentationTheory.Smooth.Twist
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
+import TauCeti.RepresentationTheory.Smooth.CompactInduction
 import TauCeti.RepresentationTheory.Smooth.Induction.Twist
 import TauCeti.RepresentationTheory.Smooth.Twist.Res
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Extension
@@ -108,6 +109,12 @@ theorem twistedParabolicInd_obj_apply_mul (W : SmoothRep.{max v w} A M)
   (mem_coindV.1 f.val.property p g).trans
     (twist_obj_obj_ρ_apply δ hδ ((resFunctor A φ).obj W) p (f.val.val g))
 
+/-- A vector of a twisted parabolic induction is right invariant under an open subgroup. -/
+theorem isOpen_rightTranslationStabilizer_twistedParabolicInd_obj (W : SmoothRep.{max v w} A M)
+    (f : ((twistedParabolicInd.{u, v, v', w} A P φ hδ).obj W).obj) :
+    IsOpen (rightTranslationStabilizer f.val.val : Set G) :=
+  mem_smoothVectors_coind_iff.1 (Subrepresentation.mem_toSubmodule.1 f.property)
+
 /-- **Construction of vectors of twisted parabolic induction.** A function `f : G → σ` with
 `f (p * g) = δ p • σ (φ p) (f g)` which is right invariant under an open subgroup is a vector of the
 twisted parabolic induction of `σ`. -/
@@ -116,8 +123,8 @@ noncomputable def twistedParabolicIndMk (W : SmoothRep.{max v w} A M) (f : G →
     (hf' : IsOpen (rightTranslationStabilizer f : Set G)) :
     ((twistedParabolicInd.{u, v, v', w} A P φ hδ).obj W).obj :=
   ⟨⟨f, mem_coindV.2 fun p g ↦ (hf p g).trans
-    (twist_obj_obj_ρ_apply δ hδ ((resFunctor A φ).obj W) p (f g)).symm⟩, by
-    rwa [Subrepresentation.mem_toSubmodule, mem_smoothVectors_iff, stabilizer_coind_eq]⟩
+    (twist_obj_obj_ρ_apply δ hδ ((resFunctor A φ).obj W) p (f g)).symm⟩,
+    Subrepresentation.mem_toSubmodule.2 (mem_smoothVectors_coind_iff.2 hf')⟩
 
 /-- The function underlying `twistedParabolicIndMk φ hδ W f hf hf'` is `f`. -/
 @[simp]
