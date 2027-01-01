@@ -419,10 +419,11 @@ def homEquiv (h : i + j = k) :
       · have h1 := congrArg (fun φ ↦ (φ (trivialization e j 1)).val e) hfg
         simpa only [hval, val_trivialization_apply_self, mul_one] using h1
       · refine LinearMap.ext fun g ↦ ext_of_apply_eq e ?_
-        have hg : g = g.val e • trivialization e j 1 := by
-          rw [← map_smul, smul_eq_mul, mul_one, trivialization_val]
-        rw [hval, val_trivialization_apply_self]
-        conv_rhs => rw [hg, map_smul, Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
+        obtain ⟨r, rfl⟩ := (trivialization e j).surjective g
+        have hr : trivialization e j r = r • trivialization e j 1 := by
+          rw [← map_smul, smul_eq_mul, mul_one]
+        rw [hval, hr]
+        simp [mul_comm]
 
 /-- The coordinate of the product of `f ∈ L^{⊗i}` and `g ∈ L^{⊗j}` in `L^{⊗k}`, for `i + j = k`, is
 the product of the coordinates. -/
@@ -568,8 +569,8 @@ if `f` has coordinate `r` with respect to `e`, the coordinate `r'` of `congr j �
 `e r' = (φ ^ j) (e r)`. -/
 theorem apply_val_congr_apply (e : R ≃ₗ[R] L) (φ : L ≃ₗ[R] L) (f : tensorZPow R L j) :
     e ((congr j φ f).val e) = (φ ^ j) (e (f.val e)) := by
-  rw [congr_eq_det_zpow_smul, e.apply_eq_det_smul_of_equiv (φ ^ j), map_zpow, Units.smul_def,
-    Units.smul_def, Submodule.coe_smul, Pi.smul_apply, map_smul]
+  rw [congr_eq_det_zpow_smul, e.apply_eq_det_smul_of_equiv (φ ^ j), map_zpow]
+  simp [Units.smul_def, -smul_eq_mul]
 
 variable (R L j) in
 /-- The action of the automorphisms of `L` on `L^{⊗j}`. -/
