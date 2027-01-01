@@ -90,7 +90,7 @@ theorem isCentralPoint_projectRight_of_injective {k H₁ H₂ Q : Type*} [CommRi
 
 section Lift
 
-variable {R H₁ H₂ Q : Type*} [CommRing R] [CommRing H₁] [CommRing H₂] [CommRing Q]
+variable {R H₁ H₂ Q : Type*} [CommRing R] [CommRing H₁] [CommRing H₂] [Ring Q]
 variable [_root_.Bialgebra R H₁] [_root_.Bialgebra R H₂] [_root_.Bialgebra R Q]
 
 /-- A homomorphism `G₁ → G` with central image commutes with each homomorphism `G₂ → G`, in the form
