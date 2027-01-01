@@ -67,14 +67,14 @@ variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
 noncomputable def rationalPointsEquiv : WithConv (P.form →ₐ[E] E) ≃*
     AlgHom.twistedCentralizer (MaxUnramifiedCompletion.frobenius E : Breve E →ₐ[E] Breve E)
       ((equiv E H (Breve E)).symm P.brevePoint) :=
-  rationalPointsEquivTwistedCentralizer (fixedPoints_frobenius E) P.scalarConj_breveIso
+  rationalPointsInnerTwistEquiv (fixedPoints_frobenius E) P.scalarConj_breveIso
 
 /-- The element of `J_b(E)` corresponding to a rational point `x` of `G'` is `ψ⁻¹(x)`. -/
 @[simp]
 theorem coe_rationalPointsEquiv_apply (x : WithConv (P.form →ₐ[E] E)) :
     (P.rationalPointsEquiv x : WithConv (H →ₐ[E] Breve E)) =
       (equiv E H (Breve E)).symm (mapOver P.breveIso.inv (ofRational E P.form (Breve E) x)) :=
-  coe_rationalPointsEquivTwistedCentralizer_apply _ _ x
+  coe_rationalPointsInnerTwistEquiv_apply _ _ x
 
 /-- The rational point of `G'` corresponding to an element `g` of `J_b(E)` is `ψ(g)`. -/
 @[simp]
@@ -83,7 +83,7 @@ theorem ofRational_rationalPointsEquiv_symm
       ((equiv E H (Breve E)).symm P.brevePoint)) :
     ofRational E P.form (Breve E) (P.rationalPointsEquiv.symm g) =
       mapOver P.breveIso.hom (equiv E H (Breve E) g) :=
-  ofRational_rationalPointsEquivTwistedCentralizer_symm _ _ g
+  ofRational_rationalPointsInnerTwistEquiv_symm _ _ g
 
 /-- **The automorphisms of an extended pure inner twist** `(G', ψ, b)` are the pairs `(f, g)` with
 `g` in the `σ`-centralizer `J_b(E)`: every such `g` occurs for exactly one automorphism. -/

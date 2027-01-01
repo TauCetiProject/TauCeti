@@ -26,9 +26,10 @@ universe u
 
 variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
 
-example (u : Eˣ) : Nonempty (ExtendedPureInnerTwist.ofIsCocomm (E := E) (H := .of E E[T;T⁻¹])
-      (GaloisPoints.ofRational E _ (Unramified E) (MultiplicativeGroup.pointsMulEquiv.symm u)) ≅
-        ExtendedPureInnerTwist.trivial) ↔ valuation E u = 1 := by
+example (u : Eˣ) : Nonempty (ExtendedPureInnerTwist.ofIsCentralPoint (E := E) (H := .of E E[T;T⁻¹])
+      (GaloisPoints.ofRational E _ (Unramified E) (MultiplicativeGroup.pointsMulEquiv.symm u))
+      (HopfAlgebra.isCentralPoint_of_isCocomm _) ≅ ExtendedPureInnerTwist.trivial) ↔
+        valuation E u = 1 := by
   -- The class of the twist is the class of `u` in `B(𝔾ₘ)`.
   have hmk : (GaloisPoints.equiv E E[T;T⁻¹] (Breve E)).symm
       (GaloisPoints.mapValue _ (IsScalarTower.toAlgHom E (Unramified E) (Breve E))
@@ -39,7 +40,7 @@ example (u : Eˣ) : Nonempty (ExtendedPureInnerTwist.ofIsCocomm (E := E) (H := .
       MulEquiv.symm_apply_apply, ← Algebra.toRingHom_ofId, AlgHom.toRingHom_toMonoidHom]
     exact MultiplicativeGroup.mapValue_pointsMulEquiv_symm_apply (Algebra.ofId E (Breve E)) u
   rw [ExtendedPureInnerTwist.nonempty_iso_trivial_iff,
-    ExtendedPureInnerTwist.kottwitzClass_ofIsCocomm, hmk,
+    ExtendedPureInnerTwist.kottwitzClass_ofIsCentralPoint, hmk,
     ← (MultiplicativeGroup.twistedConjClassesEquiv _).injective.eq_iff,
     MultiplicativeGroup.twistedConjClassesEquiv_mk,
     MultiplicativeGroup.twistedConjClassesEquiv_mk, MulEquiv.apply_symm_apply, map_one]

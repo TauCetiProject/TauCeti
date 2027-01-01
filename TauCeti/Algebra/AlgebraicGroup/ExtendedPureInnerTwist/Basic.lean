@@ -54,9 +54,9 @@ The groupoid structure and its interface are adapted from the formalization of p
 * `TauCeti.ExtendedPureInnerTwist.Hom`: isomorphisms of extended pure inner twists, with the
   groupoid structure on `TauCeti.ExtendedPureInnerTwist H`.
 * `TauCeti.ExtendedPureInnerTwist.homOfPoint`: the isomorphism with a given point `g ∈ G(Breve E)`.
+* `TauCeti.ExtendedPureInnerTwist.ofIsCentralPoint`: the extended pure inner twist `(G, id, b)` for
+  a central point `b`.
 * `TauCeti.ExtendedPureInnerTwist.trivial`: the trivial extended pure inner twist `(G, id, 1)`.
-* `TauCeti.ExtendedPureInnerTwist.ofIsCocomm`: the extended pure inner twist `(G, id, b)` of a
-  commutative `G`.
 
 ## Main results
 
@@ -279,54 +279,56 @@ theorem inv_iso (a : P ⟶ Q) : Hom.iso (inv a) = (Hom.iso a).symm := by
   rw [Iso.symm_hom, ← Iso.comp_hom_eq_id, ← Iso.trans_hom, ← comp_iso, IsIso.hom_inv_id, id_iso,
     Iso.refl_hom]
 
-/-- The trivial extended pure inner twist `(G, id, 1)`. -/
+/-- For a central point `b` of `G(E^{ur})`, the extended pure inner twist `(G, id, b)`, whose
+underlying group is `G` itself. If `G` is commutative, every `b` is central
+(`TauCeti.HopfAlgebra.isCentralPoint_of_isCocomm`). -/
 -- Exposed because the types of the other components depend on the component `form`.
 @[expose, simps]
-noncomputable def trivial : ExtendedPureInnerTwist H where
+noncomputable def ofIsCentralPoint (b : GaloisPoints E H (Unramified E))
+    (hb : HopfAlgebra.IsCentralPoint ((equiv E H (Unramified E)).symm b)) :
+    ExtendedPureInnerTwist H where
   form := H
   iso := Iso.refl _
-  point := 1
-  scalarConj_iso := by exact scalarConj_refl_hom_of_conjIso_eq_refl conjIso_one
+  point := b
+  scalarConj_iso := by
+    simpa only [MulEquiv.apply_symm_apply] using scalarConj_refl_hom_of_isCentralPoint hb
+
+section OfIsCentralPoint
+
+variable (b : GaloisPoints E H (Unramified E))
+  (hb : HopfAlgebra.IsCentralPoint ((equiv E H (Unramified E)).symm b))
+
+/-- The point of `G(Breve E)` of the extended pure inner twist `(G, id, b)` is the image of `b`. -/
+@[simp]
+theorem brevePoint_ofIsCentralPoint : (ofIsCentralPoint b hb).brevePoint =
+    mapValue H (IsScalarTower.toAlgHom E (Unramified E) (Breve E)) b := by
+  rw [brevePoint_def, ofIsCentralPoint_point]
+
+/-- The isomorphism over `Breve E` of the extended pure inner twist `(G, id, b)` is the identity. -/
+@[simp]
+theorem breveIso_ofIsCentralPoint : (ofIsCentralPoint b hb).breveIso = Iso.refl _ := by
+  rw [breveIso_def, ofIsCentralPoint_iso]
+  exact extendScalarsIso_refl _
+
+end OfIsCentralPoint
+
+/-- The trivial extended pure inner twist `(G, id, 1)`. -/
+-- Exposed because the types of the other components depend on the component `form`.
+@[expose, simps!]
+noncomputable def trivial : ExtendedPureInnerTwist H :=
+  ofIsCentralPoint 1 (by rw [map_one]; exact HopfAlgebra.isCentralPoint_one)
 
 noncomputable instance : Inhabited (ExtendedPureInnerTwist H) := ⟨trivial⟩
 
 /-- The point of `G(Breve E)` of the trivial extended pure inner twist is `1`. -/
 @[simp]
-theorem brevePoint_trivial : (trivial : ExtendedPureInnerTwist H).brevePoint = 1 := by
-  rw [brevePoint_def, trivial_point, map_one]
+theorem brevePoint_trivial : (trivial : ExtendedPureInnerTwist H).brevePoint = 1 :=
+  (brevePoint_ofIsCentralPoint _ _).trans (map_one _)
 
 /-- The isomorphism over `Breve E` of the trivial extended pure inner twist is the identity. -/
 @[simp]
-theorem breveIso_trivial : (trivial : ExtendedPureInnerTwist H).breveIso = Iso.refl _ := by
-  rw [breveIso_def, trivial_iso]
-  exact extendScalarsIso_refl _
-
-/-- For a commutative affine group `G`, every point `b` of `G(E^{ur})` gives an extended pure inner
-twist `(G, id, b)`, whose underlying group is `G` itself. -/
--- Exposed because the types of the other components depend on the component `form`.
-@[expose, simps]
-noncomputable def ofIsCocomm [Coalgebra.IsCocomm E H] (b : GaloisPoints E H (Unramified E)) :
-    ExtendedPureInnerTwist H where
-  form := H
-  iso := Iso.refl _
-  point := b
-  scalarConj_iso := by exact scalarConj_refl_hom_of_conjIso_eq_refl (conjIso_of_isCocomm _)
-
-/-- The point of `G(Breve E)` of the extended pure inner twist `(G, id, b)` of a commutative group
-is the image of `b`. -/
-@[simp]
-theorem brevePoint_ofIsCocomm [Coalgebra.IsCocomm E H] (b : GaloisPoints E H (Unramified E)) :
-    (ofIsCocomm b).brevePoint =
-      mapValue H (IsScalarTower.toAlgHom E (Unramified E) (Breve E)) b := by
-  rw [brevePoint_def, ofIsCocomm_point]
-
-/-- The isomorphism over `Breve E` of the extended pure inner twist `(G, id, b)` of a commutative
-group is the identity. -/
-@[simp]
-theorem breveIso_ofIsCocomm [Coalgebra.IsCocomm E H] (b : GaloisPoints E H (Unramified E)) :
-    (ofIsCocomm b).breveIso = Iso.refl _ := by
-  rw [breveIso_def, ofIsCocomm_iso]
-  exact extendScalarsIso_refl _
+theorem breveIso_trivial : (trivial : ExtendedPureInnerTwist H).breveIso = Iso.refl _ :=
+  breveIso_ofIsCentralPoint _ _
 
 end ExtendedPureInnerTwist
 

@@ -40,8 +40,10 @@ twists in `TauCeti.Algebra.AlgebraicGroup.PureInnerTwist.Cohomology`.
   exactly when their classes in `B(G)` are equal.
 * `TauCeti.ExtendedPureInnerTwist.isoClassToKottwitzSet_injective`: isomorphism classes embed in
   the basic elements of `B(G)`.
-* `TauCeti.ExtendedPureInnerTwist.nonempty_form_iso_of_isCocomm`: the group underlying an
-  extended pure inner twist of a commutative group `G` is isomorphic to `G`.
+* `TauCeti.ExtendedPureInnerTwist.nonempty_iso_ofIsCentralPoint`: `(G', ψ, b)` with `b` central is
+  isomorphic to `(G, id, b)`. In particular `G'` is isomorphic to `G`, which applies to every
+  extended pure inner twist of a commutative group `G`
+  (`TauCeti.ExtendedPureInnerTwist.nonempty_form_iso_of_isCocomm`).
 
 ## References
 
@@ -83,14 +85,15 @@ theorem isBasic_kottwitzClass (P : ExtendedPureInnerTwist H) : P.kottwitzClass.I
 theorem kottwitzClass_trivial : (trivial : ExtendedPureInnerTwist H).kottwitzClass = .mk _ 1 := by
   rw [kottwitzClass_def, brevePoint_trivial, map_one]
 
-/-- The class of the extended pure inner twist `(G, id, b)` of a commutative group is the class
+/-- The class of the extended pure inner twist `(G, id, b)` for a central point `b` is the class
 of `b`. -/
 @[simp]
-theorem kottwitzClass_ofIsCocomm [Coalgebra.IsCocomm E H] (b : GaloisPoints E H (Unramified E)) :
-    (ofIsCocomm b).kottwitzClass =
+theorem kottwitzClass_ofIsCentralPoint (b : GaloisPoints E H (Unramified E))
+    (hb : HopfAlgebra.IsCentralPoint ((equiv E H (Unramified E)).symm b)) :
+    (ofIsCentralPoint b hb).kottwitzClass =
       .mk _ ((equiv E H (Breve E)).symm
         (mapValue H (IsScalarTower.toAlgHom E (Unramified E) (Breve E)) b)) := by
-  rw [kottwitzClass_def, brevePoint_ofIsCocomm]
+  rw [kottwitzClass_def, brevePoint_ofIsCentralPoint]
 
 /-- The functor from the groupoid of extended pure inner twists of `G` to the groupoid of
 representatives of `B(G)`. It sends `(G', ψ, b)` to `b` and an isomorphism `(f, g)` to `g`. -/
@@ -165,21 +168,23 @@ theorem isoClassToKottwitzSet_injective :
   rintro ⟨P⟩ ⟨Q⟩ h
   exact Quotient.sound (nonempty_iso_iff.mpr (congrArg Subtype.val h))
 
-section Commutative
+/-- An extended pure inner twist `(G', ψ, b)` with `b` central is isomorphic to `(G, id, b)`. -/
+theorem nonempty_iso_ofIsCentralPoint (P : ExtendedPureInnerTwist H)
+    (hP : HopfAlgebra.IsCentralPoint ((equiv E H (Unramified E)).symm P.point)) :
+    Nonempty (P ≅ ofIsCentralPoint P.point hP) := by
+  rw [nonempty_iso_iff, kottwitzClass_ofIsCentralPoint, kottwitzClass_def, brevePoint_def]
 
-variable [Coalgebra.IsCocomm E H]
-
-/-- An extended pure inner twist `(G', ψ, b)` of a commutative group `G` is isomorphic to
-`(G, id, b)`. -/
-theorem nonempty_iso_ofIsCocomm (P : ExtendedPureInnerTwist H) :
-    Nonempty (P ≅ ofIsCocomm P.point) := by
-  rw [nonempty_iso_iff, kottwitzClass_ofIsCocomm, kottwitzClass_def, brevePoint_def]
+/-- The group underlying an extended pure inner twist `(G', ψ, b)` of `G` with `b` central is
+isomorphic to `G`. -/
+theorem nonempty_form_iso_of_isCentralPoint (P : ExtendedPureInnerTwist H)
+    (hP : HopfAlgebra.IsCentralPoint ((equiv E H (Unramified E)).symm P.point)) :
+    Nonempty (P.form ≅ H) :=
+  (P.nonempty_iso_ofIsCentralPoint hP).map fun e ↦ (Hom.iso e.hom).symm
 
 /-- The group underlying an extended pure inner twist of a commutative group `G` is isomorphic
 to `G`. -/
-theorem nonempty_form_iso_of_isCocomm (P : ExtendedPureInnerTwist H) : Nonempty (P.form ≅ H) :=
-  P.nonempty_iso_ofIsCocomm.map fun e ↦ (Hom.iso e.hom).symm
-
-end Commutative
+theorem nonempty_form_iso_of_isCocomm [Coalgebra.IsCocomm E H] (P : ExtendedPureInnerTwist H) :
+    Nonempty (P.form ≅ H) :=
+  P.nonempty_form_iso_of_isCentralPoint (HopfAlgebra.isCentralPoint_of_isCocomm _)
 
 end TauCeti.ExtendedPureInnerTwist

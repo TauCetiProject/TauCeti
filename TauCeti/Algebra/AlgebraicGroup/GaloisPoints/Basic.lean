@@ -373,17 +373,6 @@ theorem mem_range_ofRational_iff [Algebra.IsInvariant k L (L ≃ₐ[k] L)] {x : 
   -- `Algebra.ofId k L` is by definition the structure map of the tower `k → k → L`.
   rfl
 
-/-- If `k` is the subring of `L` fixed by one automorphism `σ`, a point is rational exactly when it
-is fixed by `σ`. -/
-theorem mem_range_ofRational_iff_smul_eq {σ : L ≃ₐ[k] L}
-    (hσ : {x | σ x = x} = Set.range (algebraMap k L)) {x : GaloisPoints k A L} :
-    x ∈ (ofRational k A L).range ↔ σ • x = x := by
-  rw [← (equiv k A L).symm.injective.eq_iff, equiv_symm_smul]
-  refine Iff.trans ?_ (AlgHom.mem_mrange_mapValue_iff_mapValue_eq (φ := Algebra.ofId k L)
-    (FaithfulSMul.algebraMap_injective k L) hσ)
-  rw [MonoidHom.mem_range, MonoidHom.mem_mrange]
-  exact exists_congr fun y ↦ by rw [ofRational_apply, MulEquiv.eq_symm_apply]
-
 variable (k A L) in
 /-- If `k` is the ring of invariants of `L`, for instance if `L/k` is a Galois extension of fields,
 the rational points `G(k)` are the Galois-fixed points of `G(L)`. -/
