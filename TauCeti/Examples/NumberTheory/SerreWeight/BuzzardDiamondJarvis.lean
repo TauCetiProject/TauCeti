@@ -37,6 +37,9 @@ example : reducibleBDJWeights 29 1 13 0 = {⟨0, ![12]⟩, ⟨13, ![14]⟩} := b
 
 example : reducibleBDJWeights 5 1 3 0 = {⟨0, ![2]⟩, ⟨3, ![0]⟩, ⟨3, ![4]⟩} := by decide
 
+-- Of these three weights, only `Sym ^ 2` and `det ^ 3` are regular.
+example : {σ ∈ reducibleBDJWeights 5 1 3 0 | σ.IsRegular} = {⟨0, ![2]⟩, ⟨3, ![0]⟩} := by decide
+
 example : irreducibleBDJWeights 5 1 2 = {⟨0, ![1]⟩, ⟨1, ![3]⟩} := by
   ext σ
   simp only [mem_irreducibleBDJWeights_iff, ZMod.mulCastHom_apply]

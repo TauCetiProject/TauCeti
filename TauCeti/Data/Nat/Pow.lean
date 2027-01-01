@@ -122,7 +122,7 @@ instance neZero_pow_sub_one {b n : ℕ} [Fact (1 < b)] [NeZero n] : NeZero (b ^ 
   ⟨by have := Nat.one_lt_pow (NeZero.ne n) (Fact.out : 1 < b); omega⟩
 
 /-- A base `b` with `b ^ n - 1 ≠ 0` is positive. -/
-theorem pos_of_neZero_pow_sub_one {b n : ℕ} [NeZero (b ^ n - 1)] : 0 < b := by
+theorem pos_of_neZero_pow_sub_one (n : ℕ) {b : ℕ} [NeZero (b ^ n - 1)] : 0 < b := by
   rcases Nat.eq_zero_or_pos b with rfl | hb
   · have := NeZero.ne (0 ^ n - 1)
     rcases n with _ | n <;> simp at this

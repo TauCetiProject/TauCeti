@@ -11,6 +11,7 @@ public import TauCeti.Data.ZMod.MulCastHom
 public import TauCeti.NumberTheory.GaloisRepresentation.Genericity.Inertial
 import TauCeti.Data.Nat.Digits.ModPowSubOne
 import TauCeti.Data.ZMod.OrderOf
+import TauCeti.Logic.Equiv.Fin.Rotate
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.LinearCombination
 
@@ -39,7 +40,8 @@ character), and `ω_{2f}` for that of niveau `2f`, so that `ω_f = ω_{2f} ^ (p 
   (`TauCeti.irreducibleBDJWeights`). Buzzard, Diamond and Jarvis phrase this with subsets `J'` of
   `ℤ / 2f` containing exactly one of `i` and `i + f` for each `i`: such a `J'` is
   `J ∪ (Jᶜ + f)` for `J = J' ∩ {0, …, f - 1}`, and the second character `ω_{2f} ^ (p ^ f c)` is
-  then automatically the one attached to the complement of `J'`.
+  then automatically the one attached to the complement of `J'`
+  (`TauCeti.mem_irreducibleBDJWeights_iff_antisymmetric`).
 
 These are finite sets of labels computed from the exponents alone; this file does not construct
 the representations `σ_{t,s}`, nor the fundamental characters.
@@ -71,8 +73,8 @@ of the generic range.
 ## References
 
 * K. Buzzard, F. Diamond and F. Jarvis, *On Serre's conjecture for mod ℓ Galois representations
-  over totally real fields*, Duke Math. J. 155 (2010), §3.1 (irreducible case, p. 18) and §3.2
-  (reducible case, pp. 21–22).
+  over totally real fields*, Duke Math. J. 155 (2010), §3.1 (irreducible case) and §3.2
+  (reducible case).
 * M. Emerton, T. Gee and D. Savitt, *Lattices in the cohomology of Shimura curves*, Invent. Math.
   200 (2015), Definition 2.1.1 and Lemma 2.1.6, where `W(ρ) = D(ρ^∨)` in their normalisation.
 * C. Breuil, F. Herzig, Y. Hu, S. Morra and B. Schraen, *Gelfand–Kirillov dimension and mod p
@@ -168,13 +170,19 @@ def IsRegular (σ : SerreWeightLabel p f) : Prop :=
 theorem isRegular_iff {σ : SerreWeightLabel p f} : σ.IsRegular ↔ ∀ j, (σ.sym j : ℕ) < p - 1 :=
   Iff.rfl
 
+instance : DecidablePred (IsRegular (p := p) (f := f)) :=
+  fun _ ↦ decidable_of_iff _ isRegular_iff.symm
+
 end SerreWeightLabel
 
 open SerreWeightLabel
 
-/-- The symmetric-power exponent at `j` of the weight attached to `J` when
-`ρ|I_K ≅ ω_f ^ b ⊗ (ω_f ^ e ⊕ 1)` with `e = ∑_j (r_j + 1) p ^ j`: with `δ = 0` if `j - 1 ∈ J` and
-`δ = 1` otherwise, it is `r_j + δ` for `j ∈ J` and `p - 2 - r_j - δ` for `j ∉ J`. -/
+/-- With `δ = 0` if `j - 1 ∈ J` and `δ = 1` otherwise, the number `r_j + δ` for `j ∈ J` and
+`p - 2 - r_j - δ` for `j ∉ J`. When `r` satisfies `Nat.EGSReducibleBounds p r`, this is the
+symmetric-power exponent at `j` of the unique weight attached to `J` for
+`ρ|I_K ≅ ω_f ^ b ⊗ (ω_f ^ e ⊕ 1)` with `e = ∑_j (r_j + 1) p ^ j`
+(`TauCeti.mem_reducibleBDJWeights_iff_of_egsReducibleBounds`). Outside these bounds it has no such
+meaning: the subtraction may truncate, and `J` may have two weights attached to it. -/
 def bdjGenericSym (p : ℕ) {f : ℕ} [NeZero f] (r : Fin f → ℕ) (J : Finset (Fin f)) (j : Fin f) :
     ℕ :=
   if j ∈ J then r j + (if j - 1 ∈ J then 0 else 1)
@@ -242,6 +250,61 @@ theorem mem_irreducibleBDJWeights_iff {c : ZMod (p ^ (2 * f) - 1)} {σ : SerreWe
         (p : ZMod (p ^ (2 * f) - 1)) ^ f * σ.exponent Jᶜ := by
   simp [irreducibleBDJWeights]
 
+omit [NeZero (p ^ f - 1)] in
+/-- The sum over an antisymmetric subset `J'` of `{0, …, 2f - 1}` is `S_J(s) + p ^ f S_{Jᶜ}(s)`, for
+`J` the part of `J'` in `{0, …, f - 1}`. -/
+private theorem sum_antisymmetric_eq_exponent_add (σ : SerreWeightLabel p f)
+    {J : Finset (Fin f)} {J' : Finset (Fin (2 * f))}
+    (h₀ : ∀ i, finProdFinEquiv (0, i) ∈ J' ↔ i ∈ J)
+    (h₁ : ∀ i, finProdFinEquiv (1, i) ∈ J' ↔ i ∉ J) :
+    ∑ j ∈ J', ((σ.sym j.modNat : ℕ) + 1) * p ^ (j : ℕ) =
+      σ.exponent J + p ^ f * σ.exponent Jᶜ := by
+  rw [← Finset.sum_ite_mem_eq J', ← finProdFinEquiv.sum_comp, Fintype.sum_prod_type,
+    Fin.sum_univ_two, exponent_def, exponent_def, ← Finset.sum_ite_mem_eq J,
+    ← Finset.sum_ite_mem_eq Jᶜ, Finset.mul_sum]
+  simp only [h₀, h₁, Fin.modNat_finProdFinEquiv, finProdFinEquiv_apply_val, Finset.mem_compl,
+    Fin.val_zero, Fin.val_one, mul_zero, mul_one, add_zero, mul_ite, pow_add]
+  congr 1
+  exact Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> ring
+
+/-- **The irreducible recipe in terms of antisymmetric subsets**, as Buzzard, Diamond and Jarvis
+state it: `(T, s)` is a weight of `ρ|I_K ≅ ω_{2f} ^ c ⊕ ω_{2f} ^ (p ^ f c)` if and only if
+`c = (p ^ f + 1) T + ∑_{j ∈ J'} (s_j + 1) p ^ j` for some `J' ⊆ {0, …, 2f - 1}` containing exactly
+one of `i` and `i + f` for each `i < f`. Here `s` is extended `f`-periodically, by `Fin.modNat`. -/
+theorem mem_irreducibleBDJWeights_iff_antisymmetric {c : ZMod (p ^ (2 * f) - 1)}
+    {σ : SerreWeightLabel p f} :
+    σ ∈ irreducibleBDJWeights p f c ↔ ∃ J' : Finset (Fin (2 * f)),
+      (∀ i j : Fin (2 * f), (j : ℕ) = i + f → (i ∈ J' ↔ j ∉ J')) ∧
+        c = ZMod.mulCastHom (p ^ f + 1) (Nat.pow_sub_one_mul_pow_add_one p f) σ.det +
+          (∑ j ∈ J', ((σ.sym j.modNat : ℕ) + 1) * p ^ (j : ℕ) : ℕ) := by
+  rw [mem_irreducibleBDJWeights_iff]
+  constructor
+  · rintro ⟨J, hc⟩
+    -- `J' = J ∪ (Jᶜ + f)`
+    let J' : Finset (Fin (2 * f)) :=
+      univ.filter fun j ↦ (finProdFinEquiv.symm j).1 = 0 ↔ (finProdFinEquiv.symm j).2 ∈ J
+    have h₀ (i : Fin f) : finProdFinEquiv (0, i) ∈ J' ↔ i ∈ J := by
+      simp [J', -finProdFinEquiv_symm_apply]
+    have h₁ (i : Fin f) : finProdFinEquiv (1, i) ∈ J' ↔ i ∉ J := by
+      simp [J', -finProdFinEquiv_symm_apply]
+    refine ⟨J', fun i j hij ↦ ?_, ?_⟩
+    · have hi : (i : ℕ) < f := by omega
+      have hi' : i = finProdFinEquiv (0, ⟨i, hi⟩) := Fin.ext (by simp)
+      have hj' : j = finProdFinEquiv (1, ⟨i, hi⟩) := Fin.ext (by simp [hij])
+      rw [hi', hj', h₀, h₁, not_not]
+    · rw [hc, sum_antisymmetric_eq_exponent_add σ h₀ h₁]
+      push_cast
+      ring
+  · rintro ⟨J', hJ', hc⟩
+    let J : Finset (Fin f) := univ.filter fun i ↦ finProdFinEquiv (0, i) ∈ J'
+    have h₀ (i : Fin f) : finProdFinEquiv (0, i) ∈ J' ↔ i ∈ J := by simp [J]
+    have h₁ (i : Fin f) : finProdFinEquiv (1, i) ∈ J' ↔ i ∉ J := by
+      rw [← h₀, hJ' (finProdFinEquiv (0, i)) (finProdFinEquiv (1, i)) (by simp), not_not]
+    refine ⟨J, ?_⟩
+    rw [hc, sum_antisymmetric_eq_exponent_add σ h₀ h₁]
+    push_cast
+    ring
+
 /-- The irreducible recipe does not depend on the choice of the character `ω_{2f} ^ c` among the
 two conjugate characters `ω_{2f} ^ c` and `ω_{2f} ^ (p ^ f c)`. -/
 theorem irreducibleBDJWeights_pow_mul (c : ZMod (p ^ (2 * f) - 1)) :
@@ -250,7 +313,7 @@ theorem irreducibleBDJWeights_pow_mul (c : ZMod (p ^ (2 * f) - 1)) :
   set u : ZMod (p ^ (2 * f) - 1) := (p : ZMod (p ^ (2 * f) - 1)) ^ f
   have hu : u * u = 1 := by
     rw [← pow_add, ← two_mul]
-    exact ZMod.natCast_pow_eq_one (Nat.pos_of_neZero_pow_sub_one (n := f)) _
+    exact ZMod.natCast_pow_eq_one (Nat.pos_of_neZero_pow_sub_one f) _
   have hM (t : ZMod (p ^ f - 1)) : u * ZMod.mulCastHom (p ^ f + 1)
       (Nat.pow_sub_one_mul_pow_add_one p f) t =
         ZMod.mulCastHom (p ^ f + 1) (Nat.pow_sub_one_mul_pow_add_one p f) t := by
@@ -361,9 +424,14 @@ private def genericLabel (hr : ∀ j, r j + 3 ≤ p) (a : ZMod (p ^ f - 1)) (J :
   ⟨a - (⟨0, genericSym hr J⟩ : SerreWeightLabel p f).exponent J, genericSym hr J⟩
 
 omit [NeZero (p ^ f - 1)] in
-private theorem genericLabel_det (hr : ∀ j, r j + 3 ≤ p) (a : ZMod (p ^ f - 1))
-    (J : Finset (Fin f)) : (genericLabel hr a J).det = a - (genericLabel hr a J).exponent J :=
+private theorem genericLabel_sym (hr : ∀ j, r j + 3 ≤ p) (a : ZMod (p ^ f - 1))
+    (J : Finset (Fin f)) : (genericLabel hr a J).sym = genericSym hr J :=
   (rfl)
+
+omit [NeZero (p ^ f - 1)] in
+private theorem genericLabel_det (hr : ∀ j, r j + 3 ≤ p) (a : ZMod (p ^ f - 1))
+    (J : Finset (Fin f)) : (genericLabel hr a J).det = a - (genericLabel hr a J).exponent J := by
+  rw [exponent_congr (τ := ⟨0, genericSym hr J⟩) (genericLabel_sym hr a J), genericLabel]
 
 omit [NeZero (p ^ f - 1)] in
 /-- The weight attached to `J` solves `S_J(s) - S_{Jᶜ}(s) = e`. -/
@@ -379,7 +447,8 @@ private theorem genericLabel_exponent_sub (hr : ∀ j, r j + 3 ≤ p) (a : ZMod 
         δ j * (p : ℤ) ^ ((j : ℕ) + 1)) := by
     rw [exponent_sub_exponent_compl_eq_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hσ : (σ.sym j : ℕ) = bdjGenericSym p r J j := val_genericSym hr J j
+    have hσ : (σ.sym j : ℕ) = bdjGenericSym p r J j := by
+      rw [genericLabel_sym, val_genericSym]
     have := hr j
     simp only [δ, pow_succ]
     by_cases hj : j ∈ J <;> by_cases hj' : j - 1 ∈ J <;>
@@ -454,6 +523,7 @@ private theorem mem_reducibleBDJWeights_iff_eq_genericLabel (hr : ∀ j, r j + 3
     refine ⟨J, ?_⟩
     set τ := genericLabel hr a J
     have hτ := genericLabel_exponent_sub hr a J
+    have hτs : τ.sym = genericSym hr J := genericLabel_sym hr a J
     -- the two signed words have the same value modulo `p ^ f - 1`
     have hY : ((finFunctionFinEquiv (signedWord J σ.sym) : ℕ) : ZMod (p ^ f - 1)) =
         (finFunctionFinEquiv (signedWord J τ.sym) : ℕ) := by
@@ -465,9 +535,9 @@ private theorem mem_reducibleBDJWeights_iff_eq_genericLabel (hr : ∀ j, r j + 3
       have := congrArg (Int.cast : ℤ → ZMod (p ^ f - 1)) hdiff
       push_cast at this
       linear_combination this - hτ - ha + hb + hab
-    rw [ZMod.natCast_eq_natCast_iff] at hY
+    rw [ZMod.natCast_eq_natCast_iff, hτs] at hY
     rcases finFunctionFinEquiv_eq_or_of_modEq hY with hw | hw | hw
-    · have hsym : σ.sym = τ.sym := signedWord_injective J hw
+    · have hsym : σ.sym = τ.sym := (signedWord_injective J hw).trans hτs.symm
       ext1
       · rw [genericLabel_det, ← exponent_congr hsym]
         linear_combination -ha
@@ -501,9 +571,7 @@ private theorem finFunctionFinEquiv_exponentWord (hr : ∀ j, r j + 3 ≤ p) (a 
   calc ∑ j ∈ J', ((((genericLabel hr a J).sym j : ℕ) + 1) * p ^ (j : ℕ))
       = ∑ j ∈ J', (exponentWord hr J J' j : ℕ) * p ^ (j : ℕ) :=
         Finset.sum_congr rfl fun j hj ↦ by
-          simp only [val_exponentWord, hj, ite_true]
-          rw [← val_genericSym hr J j]
-          rfl
+          simp only [val_exponentWord, hj, ite_true, genericLabel_sym, val_genericSym]
     _ = _ := Finset.sum_subset (Finset.subset_univ _) fun j _ hj ↦ by
         simp only [val_exponentWord, hj, ite_false, zero_mul]
 
@@ -523,17 +591,18 @@ omit [NeZero (p ^ f - 1)] in
 private theorem genericLabel_injective (hr : ∀ j, r j + 3 ≤ p) (a : ZMod (p ^ f - 1)) :
     Function.Injective (genericLabel hr a) := by
   intro J J' h
-  have hs : genericSym hr J = genericSym hr J' := congrArg SerreWeightLabel.sym h
+  have hs : genericSym hr J = genericSym hr J' := by
+    rw [← genericLabel_sym hr a J, h, genericLabel_sym]
   have hd : ((genericLabel hr a J).exponent J : ZMod (p ^ f - 1)) =
       (genericLabel hr a J).exponent J' := by
     have := congrArg SerreWeightLabel.det h
     rw [genericLabel_det, genericLabel_det,
-      exponent_congr (σ := genericLabel hr a J') (τ := genericLabel hr a J) hs.symm] at this
+      exponent_congr (congrArg SerreWeightLabel.sym h).symm] at this
     linear_combination -this
   rw [← finFunctionFinEquiv_exponentWord hr a, ← finFunctionFinEquiv_exponentWord hr a,
     ZMod.natCast_eq_natCast_iff] at hd
-  have hsJ (k : Fin f) : bdjGenericSym p r J k = bdjGenericSym p r J' k :=
-    congrArg Fin.val (congrFun hs k)
+  have hsJ (k : Fin f) : bdjGenericSym p r J k = bdjGenericSym p r J' k := by
+    rw [← val_genericSym hr J, hs, val_genericSym]
   rcases finFunctionFinEquiv_eq_or_of_modEq hd with hw | hw | hw
   · ext k
     have := congrArg Fin.val (congrFun hw k)
@@ -569,11 +638,12 @@ theorem mem_reducibleBDJWeights_iff_of_egsReducibleBounds {r : Fin f → ℕ}
   rw [mem_reducibleBDJWeights_iff_eq_genericLabel hr hr₀ hr₁ hab]
   refine exists_congr fun J ↦ ⟨?_, fun ⟨hs, hd⟩ ↦ ?_⟩
   · rintro rfl
-    exact ⟨val_genericSym hr J, genericLabel_det hr a J⟩
-  · have hsym : σ.sym = genericSym hr J :=
-      funext fun j ↦ Fin.ext ((hs j).trans (val_genericSym hr J j).symm)
+    exact ⟨fun j ↦ by rw [genericLabel_sym, val_genericSym], genericLabel_det hr a J⟩
+  · have hsym : σ.sym = (genericLabel hr a J).sym := by
+      ext j
+      rw [hs, genericLabel_sym, val_genericSym]
     ext1
-    · rw [hd, genericLabel_det, exponent_congr (τ := genericLabel hr a J) hsym]
+    · rw [hd, genericLabel_det, exponent_congr hsym]
     · exact hsym
 
 /-- **A generic reducible representation has `2 ^ f` weights.** -/
