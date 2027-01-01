@@ -188,8 +188,7 @@ theorem integrableOn_floerEnergyDensity_prod_Ico_neg_one_one_of_periodic
 /-- **Translation-invariant maps have zero energy.** Suppose that `u` has finite energy over the
 strip `ℝ × [0, 1]` for the cylindrical perturbation `K = H_t dt`, and is invariant on the open strip
 `ℝ × (0, 1)` under the translation `(s, t) ↦ (s + c, t)` for some `c ≠ 0`. Then the energy of `u`
-vanishes. No Floer equation, regularity of `u` or `H`, or nondegeneracy of `ω` is needed; for a
-Floer cylinder, a map of zero energy is stationary. -/
+vanishes. No Floer equation, regularity of `u` or `H`, or nondegeneracy of `ω` is needed. -/
 theorem lintegral_floerEnergyDensity_eq_zero_of_periodic (ω : SmoothTwoForm I M) {H : ℝ → M → ℝ}
     {u : ℝ × ℝ → M} (hfin : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≠ ⊤)
