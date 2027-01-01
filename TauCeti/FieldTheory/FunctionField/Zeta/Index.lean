@@ -47,6 +47,8 @@ rational place: in genus at least two a curve over a finite field can have none.
   `A_n = 0` and `N_n = 0` unless the index divides `n`.
 * `TauCeti.index_eq_one_of_finite`, `TauCeti.exists_divisor_degree_eq_one`,
   `TauCeti.Divisor.degree_surjective`: F. K. Schmidt's theorem.
+* `TauCeti.exists_zetaSeries_mul_eq_coe`: `Z_F(T) (1 - T) (1 - q T) = L(T)` for a polynomial
+  `L ∈ ℤ[T]` with `L(1) = h`.
 
 ## References
 
@@ -166,7 +168,7 @@ private theorem natCard_sub_one_mul_coeff_zetaSeries_mul_one_sub_C_mul_X_pow
 
 for a polynomial `R ∈ ℤ[T]` with `(q - 1) R(1) = h (q ^ δ - 1)`. In particular `R(1) ≠ 0`, so
 `Z_F` has a simple pole at `T = 1`. -/
-private theorem exists_zetaSeries_mul_eq_coe (hF : IsFunctionField k F)
+private theorem exists_zetaSeries_mul_eq_coe_index (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) [Finite k] :
     ∃ R : Polynomial ℤ, zetaSeries k F * ((1 - X ^ index k F) *
         (1 - C ((Nat.card k : ℤ) ^ index k F) * X ^ index k F)) = (R : ℤ⟦X⟧) ∧
@@ -322,8 +324,8 @@ theorem index_eq_one_of_finite (hF : IsFunctionField k F) (hex : IsIntegrallyClo
   have hex' : IsIntegrallyClosedIn k' F' :=
     IsIntegrallyClosedIn.of_constantCompositum_eq_top hex htop
   -- `Z_F (1 - T ^ δ) (1 - q ^ δ T ^ δ) = R` with `R(1) ≠ 0`, and similarly for `F'`.
-  obtain ⟨R, hR, hR1⟩ := exists_zetaSeries_mul_eq_coe hF hex
-  obtain ⟨R', hR', -⟩ := exists_zetaSeries_mul_eq_coe hF' hex'
+  obtain ⟨R, hR, hR1⟩ := exists_zetaSeries_mul_eq_coe_index hF hex
+  obtain ⟨R', hR', -⟩ := exists_zetaSeries_mul_eq_coe_index hF' hex'
   rw [← hδdef] at hR hR1
   have hq : 1 < (Nat.card k : ℤ) := by exact_mod_cast Finite.one_lt_card
   have hR10 : R.eval 1 ≠ 0 := by
@@ -363,5 +365,25 @@ theorem Divisor.degree_surjective (hF : IsFunctionField k F) (hex : IsIntegrally
     [Finite k] : Function.Surjective (Divisor.degree (k := k) (F := F)) := by
   obtain ⟨D, hD⟩ := exists_divisor_degree_eq_one hF hex
   exact fun n ↦ ⟨n • D, by rw [map_zsmul, hD, zsmul_one, Int.cast_id]⟩
+
+/-! ### Rationality of the zeta series -/
+
+/-- **The zeta series is rational, with value `h` at `1`**: over a finite exact constant field
+with `q` elements and class number `h`,
+
+`Z_F(T) (1 - T) (1 - q T) = L(T)`
+
+for a polynomial `L ∈ ℤ[T]` with `L(1) = h`. This is the index form of the rationality at index
+`δ = 1`, which F. K. Schmidt's theorem provides. -/
+theorem exists_zetaSeries_mul_eq_coe (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
+    [Finite k] :
+    ∃ L : Polynomial ℤ, zetaSeries k F * ((1 - X) * (1 - C (Nat.card k : ℤ) * X)) = (L : ℤ⟦X⟧) ∧
+      L.eval 1 = classNumber hF := by
+  obtain ⟨L, hL, hL1⟩ := exists_zetaSeries_mul_eq_coe_index hF hex
+  simp only [index_eq_one_of_finite hF hex, pow_one] at hL hL1
+  have hq0 : (Nat.card k : ℤ) - 1 ≠ 0 := by
+    have : 1 < Nat.card k := Finite.one_lt_card
+    omega
+  exact ⟨L, hL, mul_left_cancel₀ hq0 (hL1.trans (mul_comm _ _))⟩
 
 end TauCeti
