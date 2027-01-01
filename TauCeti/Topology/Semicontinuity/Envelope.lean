@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Semicontinuity.Regularization
+import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Data.Real.Supremum
 import TauCeti.Order.Filter.Basic
 
 /-!
@@ -33,11 +35,19 @@ cobounded.
 * `TauCeti.upperSemicontinuousOn_upperEnvelope`: `u*` is upper semicontinuous on `s`.
 * `UpperSemicontinuousOn.upperEnvelope_le`: `u* ≤ v` on `s` for every `v` upper semicontinuous on
   `s` with `u ≤ v` on `s`.
+* `TauCeti.frequently_lt_of_lt_upperEnvelope`: for `c < u*(x)` at `x ∈ s`, frequently near `x`
+  within `s`, `c < u`.
 * `TauCeti.eqOn_upperEnvelope_iff`: `u* = u` on `s` exactly when `u` is upper semicontinuous on
   `s`.
+* `Set.upperEnvelope_neg` and `Set.lowerEnvelope_neg`: for real functions, negation exchanges the
+  two envelopes.
+* `TauCeti.exists_seq_upperEnvelope_iSup_sub_lt` and its dual
+  `TauCeti.exists_seq_lt_lowerEnvelope_iInf_add`: approximate maximizers (minimizers) for the
+  envelope of a supremum (infimum) of real functions on a first-countable space.
 * `TauCeti.lowerEnvelope_univ`: on the whole space, in a complete linear order, `u_*` is the
   regularization `TauCeti.lscRegularization`.
 * The duals `TauCeti.lowerEnvelope_le`, `TauCeti.lowerSemicontinuousOn_lowerEnvelope`,
+  `TauCeti.frequently_lt_of_lowerEnvelope_lt`,
   `LowerSemicontinuousOn.le_lowerEnvelope` and `TauCeti.eqOn_lowerEnvelope_iff`.
 
 ## References
@@ -124,6 +134,13 @@ theorem UpperSemicontinuousOn.upperEnvelope_le (hv : UpperSemicontinuousOn v s)
 
 namespace TauCeti
 
+/-- At `x ∈ s`, for every `c < u*(x)`, frequently near `x` within `s`, `c < u y`. -/
+@[to_dual frequently_lt_of_lowerEnvelope_lt
+  /-- At `x ∈ s`, for every `c > u_*(x)`, frequently near `x` within `s`, `u y < c`. -/]
+theorem frequently_lt_of_lt_upperEnvelope {c : β} (hx : x ∈ s) (hc : c < s.upperEnvelope u x) :
+    ∃ᶠ y in 𝓝[s] x, c < u y :=
+  frequently_lt_of_lt_limsup (isCoboundedUnder_of_pure_le (pure_le_nhdsWithin hx)) hc
+
 /-- The upper semicontinuous envelope of a function locally bounded above on `s` is upper
 semicontinuous on `s`. -/
 @[to_dual
@@ -152,6 +169,64 @@ theorem eqOn_upperEnvelope_iff (hb : ∀ x ∈ s, IsBoundedUnder (· ≤ ·) (�
 end TauCeti
 
 end ConditionallyCompleteLinearOrder
+
+section Real
+
+variable {X : Type*} [TopologicalSpace X]
+
+/-- For real functions, the upper semicontinuous envelope of `-u` is minus the lower semicontinuous
+envelope of `u`, with no boundedness assumption. -/
+@[simp]
+theorem Set.upperEnvelope_neg (s : Set X) (u : X → ℝ) :
+    s.upperEnvelope (-u) = -s.lowerEnvelope u := by
+  ext x
+  rw [Pi.neg_apply, Set.upperEnvelope_def, Set.lowerEnvelope_def, Real.limsup_neg]
+
+/-- For real functions, the lower semicontinuous envelope of `-u` is minus the upper semicontinuous
+envelope of `u`, with no boundedness assumption. -/
+@[simp]
+theorem Set.lowerEnvelope_neg (s : Set X) (u : X → ℝ) :
+    s.lowerEnvelope (-u) = -s.upperEnvelope u := by
+  ext x
+  rw [Pi.neg_apply, Set.upperEnvelope_def, Set.lowerEnvelope_def, Real.liminf_neg]
+
+namespace TauCeti
+
+variable {Y : Type*} [TopologicalSpace Y] [FirstCountableTopology Y] {ι : Sort*} [Nonempty ι]
+  {s : Set Y} {v : ι → Y → ℝ} {x : Y}
+
+/-- **Approximate maximizers** for the upper semicontinuous envelope `u` on `s` of a supremum
+`y ↦ sup_i vᵢ(y)`: at `x ∈ s` there are points `zₙ → x` of `s` and indices `iₙ` such that, for
+every `ε > 0`, eventually `u(x) - ε < vᵢₙ(zₙ)`. -/
+theorem exists_seq_upperEnvelope_iSup_sub_lt (hx : x ∈ s) :
+    ∃ z : ℕ → Y, ∃ i : ℕ → ι, Tendsto z atTop (𝓝[s] x) ∧ ∀ ε > 0, ∀ᶠ n in atTop,
+      s.upperEnvelope (fun y ↦ ⨆ i, v i y) x - ε < v (i n) (z n) := by
+  obtain ⟨B, hB⟩ := (𝓝[s] x).exists_antitone_basis
+  have h (n : ℕ) : ∃ z i, z ∈ B n ∧
+      s.upperEnvelope (fun y ↦ ⨆ i, v i y) x - 1 / ((n : ℝ) + 1) < v i z := by
+    have hn : (0 : ℝ) < 1 / ((n : ℝ) + 1) := Nat.one_div_pos_of_nat
+    obtain ⟨z, hz, hzB⟩ := ((frequently_lt_of_lt_upperEnvelope hx (sub_lt_self _ hn)).and_eventually
+      (hB.mem n)).exists
+    obtain ⟨i, hi⟩ := exists_lt_of_lt_ciSup (f := fun i ↦ v i z) hz
+    exact ⟨z, i, hzB, hi⟩
+  choose z i hzB hzi using h
+  refine ⟨z, i, hB.tendsto hzB, fun ε hε ↦ ?_⟩
+  filter_upwards [tendsto_one_div_add_atTop_nhds_zero_nat.eventually (gt_mem_nhds hε)] with n hn
+  linarith [hzi n]
+
+/-- **Approximate minimizers** for the lower semicontinuous envelope `u` on `s` of an infimum
+`y ↦ inf_i vᵢ(y)`: at `x ∈ s` there are points `zₙ → x` of `s` and indices `iₙ` such that, for
+every `ε > 0`, eventually `vᵢₙ(zₙ) < u(x) + ε`. -/
+theorem exists_seq_lt_lowerEnvelope_iInf_add (hx : x ∈ s) :
+    ∃ z : ℕ → Y, ∃ i : ℕ → ι, Tendsto z atTop (𝓝[s] x) ∧ ∀ ε > 0, ∀ᶠ n in atTop,
+      v (i n) (z n) < s.lowerEnvelope (fun y ↦ ⨅ i, v i y) x + ε := by
+  obtain ⟨z, i, hz, h⟩ := exists_seq_upperEnvelope_iSup_sub_lt (v := fun i y ↦ -v i y) hx
+  simp only [Real.iSup_neg, ← Pi.neg_def, Set.upperEnvelope_neg, Pi.neg_apply] at h
+  exact ⟨z, i, hz, fun ε hε ↦ (h ε hε).mono fun n hn ↦ by linarith⟩
+
+end TauCeti
+
+end Real
 
 namespace TauCeti
 
