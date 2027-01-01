@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Expand
-public import Mathlib.Data.ZMod.QuotientGroup
+public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.RepresentationTheory.Coinduced
 
-import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Quotient
 import TauCeti.LinearAlgebra.Charpoly.Degree
 import TauCeti.LinearAlgebra.Charpoly.MonomialBlock
 import TauCeti.RepresentationTheory.Charpoly
@@ -129,15 +129,9 @@ theorem charpoly_coind_apply [Module.Free k V] [Module.Finite k V]
     exact congrArg _ (inv_smul_eq_iff.2 hfix.symm)
   rw [rightCosetFactor_eq_of_fixed S (g ^ n) _ hmk]
   -- `t⁻¹` and `q.out.out` both represent `q.out`, so the two elements are conjugate in `S`
-  obtain ⟨s, hs⟩ : ∃ s : S, (s : G) = q.out.out⁻¹ * t⁻¹ := ⟨⟨_, by
-    rw [← QuotientGroup.eq, QuotientGroup.out_eq',
-      mk_inv_out_quotientRightRelEquivQuotientLeftRel_symm]⟩, rfl⟩
-  have hst : (⟨t * g ^ n * t⁻¹, (S.out_mul_mul_out_inv_mem_iff (g ^ n) _).2 hmk⟩ : S) =
-      s⁻¹ * ⟨q.out.out⁻¹ * g ^ n * q.out.out, out_conj_pow_minimalPeriod_mem S g q.out⟩ *
-        s⁻¹⁻¹ := by
-    refine Subtype.ext ?_
-    simp only [Subgroup.coe_mul, Subgroup.coe_inv, inv_inv, hs]
-    group
-  rw [hst, charpoly_apply_conj]
+  simpa only [inv_inv] using apply_conj_pow_minimalPeriod_eq_of_orbitRel
+    (f := fun u : S ↦ (ρ u).charpoly) (fun u v ↦ ρ.charpoly_apply_conj v u) g
+    (mem_orbit_self q.out) (out_eq' q.out)
+    (mk_inv_out_quotientRightRelEquivQuotientLeftRel_symm q.out)
 
 end Representation

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Expand
-public import Mathlib.Data.ZMod.QuotientGroup
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.Basic
 

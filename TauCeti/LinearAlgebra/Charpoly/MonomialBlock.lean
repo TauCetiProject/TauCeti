@@ -14,6 +14,7 @@ import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Perm.OrbitCount.FinRotate
 import TauCeti.LinearAlgebra.Charpoly.CyclicBlock
 import TauCeti.LinearAlgebra.Charpoly.Pi
+import TauCeti.LinearAlgebra.Pi.Iterate
 import TauCeti.LinearAlgebra.Pi.Range
 
 /-!
@@ -51,7 +52,6 @@ This is the linear algebra behind the characteristic polynomial of an induced re
 
 ## Main results
 
-* `LinearMap.piMap_comp_funLeft_pow_apply`: the powers of `piMap B ∘ₗ funLeft R U π`.
 * `LinearMap.charpoly_piMap_comp_funLeft_of_forall_sameCycle`: the case of a single cycle.
 * `LinearMap.charpoly_piMap_comp_funLeft_inv_smul`: the product over the orbits of `zpowers g`.
 -/
@@ -63,25 +63,6 @@ open Function Module MulAction Polynomial Subgroup
 namespace LinearMap
 
 variable {R U α : Type*}
-
-section Semiring
-
-variable [Semiring R] [AddCommMonoid U] [Module R U]
-
-/-- The powers of the block monomial endomorphism `piMap B ∘ₗ funLeft R U π`: the `k`-th power
-sends `u` to the function whose value at `a` is `B a (B (π a) (⋯ B (π^[k-1] a) (u (π^[k] a))))`. -/
-theorem piMap_comp_funLeft_pow_apply (π : α → α) (B : α → Module.End R U) (k : ℕ) (u : α → U)
-    (a : α) :
-    ((piMap B ∘ₗ funLeft R U π) ^ k) u a =
-      ((List.range k).map fun i ↦ B (π^[i] a)).prod (u (π^[k] a)) := by
-  induction k generalizing a with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', List.prod_range_succ']
-    simp only [mul_apply_eq_comp, comp_apply, coe_piMap, Pi.map_apply, funLeft_apply, ih,
-      iterate_zero, id_eq, iterate_succ_apply]
-
-end Semiring
 
 variable [CommRing R] [AddCommGroup U] [Module R U]
 
