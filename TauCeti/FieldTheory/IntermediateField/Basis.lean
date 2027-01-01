@@ -25,17 +25,18 @@ public section
 
 namespace AlgHom
 
-/-- An algebra homomorphism takes all its values in an intermediate field `K` if it sends every
-element of a basis into K. -/
+/-- An `F`-algebra homomorphism `e : E →ₐ[F] L` takes all its values in an
+intermediate field `K` of `L/F` if it sends every element of an `F`-basis of `E` into `K`. -/
 theorem apply_mem_intermediateField_of_basis {F E L : Type*} [Field F] [Semiring E]
     [Algebra F E] [Field L] [Algebra F L] {ι : Type*} (e : E →ₐ[F] L)
     (b : Module.Basis ι F E) {K : IntermediateField F L} (hb : ∀ i, e (b i) ∈ K) (a : E) :
     e a ∈ K := by
-  have h : Submodule.span F (Set.range b) ≤ K.toSubalgebra.toSubmodule.comap e.toLinearMap := by
-    rw [Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    exact hb i
-  rw [b.span_eq] at h
-  exact h Submodule.mem_top
+  have h : K.toSubalgebra.toSubmodule.comap e.toLinearMap = ⊤ :=
+    (Submodule.eq_top_iff_forall_basis_mem b).mpr hb
+  have ha : a ∈ K.toSubalgebra.toSubmodule.comap e.toLinearMap := by
+    rw [h]
+    exact Submodule.mem_top
+  simpa only [Submodule.mem_comap, AlgHom.toLinearMap_apply, Subalgebra.mem_toSubmodule,
+    IntermediateField.mem_toSubalgebra] using ha
 
 end AlgHom

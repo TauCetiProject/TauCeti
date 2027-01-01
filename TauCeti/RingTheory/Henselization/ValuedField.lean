@@ -176,18 +176,18 @@ instance henselianLocalRing_henselization : HenselianLocalRing V.henselization :
   V.henselizationEquiv.henselianLocalRing
 
 open Polynomial in
-/-- **Hensel's lemma in the henselization.** If a monic polynomial with coefficients in W has a
+/-- **Hensel's lemma in the henselization.** If a polynomial with coefficients in `W` has a
 point x ∈ W at which its value lies in the maximal ideal of W and the value of its derivative has
 valuation one, then it has a root in the henselization of (K, W). -/
 theorem exists_root_henselizationField_of_eval_mem_nonunits (W : ValuationSubring K) (p : K[X])
-    (hp : p.Monic) (hcoeff : ∀ n, p.coeff n ∈ W) {x : K} (hx : x ∈ W)
+    (hcoeff : ∀ n, p.coeff n ∈ W) {x : K} (hx : x ∈ W)
     (hpx : p.eval x ∈ W.nonunits) (hdx : W.valuation ((derivative p).eval x) = 1) :
     ∃ y : W.HenselizationField, aeval y p = 0 := by
   let H := TauCeti.Henselization.algebra (maximalIdeal W)
   have hlift : p ∈ Polynomial.lifts (algebraMap W K) := by
     rw [Polynomial.lifts_iff_coeff_lifts]
     exact fun n ↦ ⟨⟨p.coeff n, hcoeff n⟩, algebraMap_apply W _⟩
-  obtain ⟨pW, hpW, -, hpWm⟩ := Polynomial.lifts_and_degree_eq_and_monic hlift hp
+  obtain ⟨pW, hpW⟩ := (Polynomial.mem_lifts p).mp hlift
   let q := pW.map (algebraMap W H)
   let xW : W := ⟨x, hx⟩
   -- Evaluating a polynomial over W and then passing to K is evaluating the mapped polynomial.
@@ -208,17 +208,11 @@ theorem exists_root_henselizationField_of_eval_mem_nonunits (W : ValuationSubrin
     apply IsUnit.map
     rw [valuation_eq_one_iff, ← algebraMap_apply W, heval, ← derivative_map, hpW]
     exact hdx
-  obtain ⟨y, hy, -⟩ :=
-    HenselianLocalRing.is_henselian q (hpWm.map _) (algebraMap W H xW) hroot hunit
+  obtain ⟨y, hy, -⟩ := HenselianLocalRing.exists_isRoot hroot hunit
   refine ⟨algebraMap H W.HenselizationField y, ?_⟩
-  have hy' : algebraMap H W.HenselizationField (q.eval y) = 0 := by
-    rw [hy.eq_zero, map_zero]
-  rw [← hpW, aeval_map_algebraMap]
-  have hcomp : (algebraMap H W.HenselizationField).comp (algebraMap W H) =
-      algebraMap W W.HenselizationField := (IsScalarTower.algebraMap_eq W H _).symm
-  simp only [q, eval_map, Polynomial.hom_eval₂] at hy'
-  rw [aeval_def]
-  rwa [hcomp] at hy'
+  have hy' : aeval y pW = 0 := by
+    simpa only [q, eval_map, aeval_def] using hy.eq_zero
+  rw [← hpW, aeval_map_algebraMap, aeval_algebraMap_apply, hy', map_zero]
 
 /-- The henselization `Kʰ` of `(K, V)` is algebraic over `K`. -/
 instance isAlgebraic_henselizationField : Algebra.IsAlgebraic K V.HenselizationField :=

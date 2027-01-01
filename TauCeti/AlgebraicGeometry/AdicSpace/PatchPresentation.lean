@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Mathlib.SetTheory.Cardinal.Arithmetic
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Basic
 public import TauCeti.Topology.Spectral.ProConstructible
@@ -325,7 +326,6 @@ section Field
 
 variable {F : Type*} [Field F]
 
-
 /-- The set of valuations of a field at which a given element is integral is patch clopen. -/
 theorem isClopen_patchTopology_setOf_mem_valuationSubring (a : F) :
     @IsClopen (Spv F) (patchTopology F) {w | a ∈ w.valuation.valuationSubring} := by
@@ -364,17 +364,7 @@ theorem isClopen_patchTopology_setOf_valuation_eq_one (a : F) :
           {w : Spv F | a⁻¹ ∈ w.valuation.valuationSubring} := by
       ext w
       simp only [Set.mem_ofPred_eq, Set.mem_inter_iff]
-      rw [← ValuationSubring.valuation_le_one_iff w.valuation.valuationSubring,
-        ← ValuationSubring.valuation_le_one_iff w.valuation.valuationSubring, map_inv₀]
-      constructor
-      · intro h
-        rw [h, inv_one]
-        exact ⟨le_rfl, le_rfl⟩
-      · rintro ⟨h₁, h₂⟩
-        refine le_antisymm h₁ ?_
-        have hpos : 0 < w.valuation.valuationSubring.valuation a :=
-          pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr ha)
-        exact (inv_le_one₀ hpos).mp h₂
+      exact w.valuation.valuationSubring.valuation_eq_one_iff_mem_and_inv_mem ha
     rw [this]
     exact @IsClopen.inter _ (patchTopology F) _ _
       (isClopen_patchTopology_setOf_mem_valuationSubring a)

@@ -81,14 +81,16 @@ theorem isIntegrallyClosed_dvd_iff_of_isTorsionFree [IsDomain R] [Module.IsTorsi
 root of a polynomial `f` and `f′(η)` is a unit, then the derivative of the minimal polynomial of
 `η` is a unit at `η`. -/
 theorem isUnit_aeval_derivative_of_aeval_eq_zero {R S : Type*} [CommRing R] [IsDomain R]
-    [IsIntegrallyClosed R] [CommRing S] [Algebra R S] [Module.IsTorsionFree R S]
+    [IsIntegrallyClosed R] [Ring S] [Algebra R S] [Module.IsTorsionFree R S]
     {η : S} (hη : IsIntegral R η) {f : R[X]} (h0 : Polynomial.aeval η f = 0)
     (hd : IsUnit (Polynomial.aeval η (derivative f))) :
     IsUnit (Polynomial.aeval η (derivative (minpoly R η))) := by
   obtain ⟨q, hq⟩ := (isIntegrallyClosed_dvd_iff_of_isTorsionFree hη).mpr h0
   rw [hq, derivative_mul] at hd
   simp only [map_add, map_mul, minpoly.aeval, zero_mul, add_zero] at hd
-  exact isUnit_of_mul_isUnit_left hd
+  have hcomm : Commute (aeval η (derivative (minpoly R η))) (aeval η q) :=
+    (Commute.all _ _).map (aeval η)
+  exact (hcomm.isUnit_mul_iff.mp hd).1
 
 /-- In a torsion-free algebra over an integrally closed domain, if the powers `s ^ j` for `j < m`
 of an element `s` are linearly dependent, then the minimal polynomial of `s` has degree less than
