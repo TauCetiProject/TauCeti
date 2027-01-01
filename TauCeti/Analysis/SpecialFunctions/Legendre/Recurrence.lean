@@ -80,19 +80,6 @@ private theorem regularizedGaussHypergeometric_legendre_degree (ν c w : ℂ) :
   ring_nf at E1 E2 E3 E4 B1 B2 ⊢
   linear_combination -E1 - E2 + 2 * E3 + 2 * E4 - (c - 1) * (B1 - B2)
 
-/-- The relation behind the derivative formula, before multiplying by the prefactor. -/
-private theorem regularizedGaussHypergeometric_legendre_derivative (ν c w : ℂ) :
-    (1 - c) * 𝐅 (-ν) (ν + 1) c w +
-      2 * w * (1 - w) * ν * (ν + 1) * 𝐅 (-ν + 1) (ν + 2) (c + 1) w -
-      (ν + 1 - c) * 𝐅 (-ν + 1) ν c w + ν * (1 - 2 * w) * 𝐅 (-ν) (ν + 1) c w = 0 := by
-  have S := regularizedGaussHypergeometric_shift_b (-ν) (ν + 1) c w
-  have E12 := regularizedGaussHypergeometric_contiguous_15_5_12 (-ν) (ν + 1) c w
-  have E2 := regularizedGaussHypergeometric_contiguous_15_5_12 (-ν) ν c w
-  have E4 := regularizedGaussHypergeometric_contiguous_15_5_13 (-ν) (ν + 1) c w
-  have B2 := regularizedGaussHypergeometric_contiguous_neg_self ν c w
-  ring_nf at S E12 E2 E4 B2 ⊢
-  linear_combination -2 * (1 - w) * ((ν + 1) * S - E12) + E2 - 2 * E4 - (c - 1) * B2
-
 /-- The relation of the hypergeometric factors of consecutive degree and order. -/
 private theorem regularizedGaussHypergeometric_legendre_order (ν c w : ℂ) :
     (2 - 2 * w) * 𝐅 (ν + 1) (-ν) (c - 1) w - (ν + c) * 𝐅 (ν + 2) (-ν - 1) c w +
@@ -193,12 +180,14 @@ private theorem hasDerivAt_legendre_product (ν μ : ℂ) {z : ℂ} (hz₂ : 1 +
     (((hasDerivAt_id z).const_sub 1).div_const 2)
   refine (hp.mul hF).congr_deriv ?_
   simp only [Function.comp_apply, id]
-  have he := regularizedGaussHypergeometric_legendre_derivative ν (1 - μ) ((1 - z) / 2)
+  have he := regularizedGaussHypergeometric_contiguous_a_add_one_b_sub_one
+    (-ν) (ν + 1) (1 - μ) ((1 - z) / 2)
+  rw [add_sub_cancel_right] at he
   rw [regularizedGaussHypergeometric_comm (ν + 1),
     regularizedGaussHypergeometric_comm (ν - 1 + 1),
-    regularizedGaussHypergeometric_comm (ν + 1 + 1), show ν + 1 + 1 = ν + 2 by ring,
+    regularizedGaussHypergeometric_comm (ν + 1 + 1),
     show -(ν - 1) = -ν + 1 by ring, show ν - 1 + 1 = ν by ring]
-  linear_combination (norm := (field_simp; ring)) p z * he / (1 - z ^ 2)
+  linear_combination (norm := (field_simp; ring)) -p z * he / (1 - z ^ 2)
 
 /-- **DLMF 14.10.5**: on the doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))`, for all complex `ν`, `μ`,
 `P^μ_ν` has derivative `((ν + μ) P^μ_{ν-1}(z) - ν z P^μ_ν(z)) / (1 - z²)` at `z`. -/
