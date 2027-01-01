@@ -169,7 +169,8 @@ theorem kottwitzHom_eq_one_iff (hsurj : Surjective o) {b : WithConv (H →ₐ[k]
   · obtain ⟨t, rfl⟩ := galoisNorm_surjective hsplit hN b
     rw [kottwitzHom_galoisNorm, ← ofAdd_zero, EmbeddingLike.apply_eq_iff_eq,
       Coinvariants.mk_eq_zero] at hb
-    obtain ⟨s, hs, hst⟩ := ofAdd_mem_map_ker_galoisNorm hsplit hN hsurj hb
+    obtain ⟨s, hs, hst⟩ :=
+      ofAdd_mem_map_ker_galoisNorm hsplit (norm_bot_surjective_iff.1 (hN ⊥)) hsurj hb
     refine ⟨t / s, ?_, ?_⟩
     · rw [map_div, hst, ofAdd_toAdd, div_self']
     · rw [map_div, MonoidHom.mem_ker.1 hs, div_one]

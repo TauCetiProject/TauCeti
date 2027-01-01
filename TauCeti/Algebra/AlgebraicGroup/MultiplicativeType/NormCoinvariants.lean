@@ -235,7 +235,7 @@ theorem toAdd_cocharacterOfPoint_normUnits_mapValue_gal_div (o : Kˣ →* Multip
 /-- A cocharacter whose class in the coinvariants of `Gal(L/K)` vanishes is the cocharacter of a
 point of `T(L)` with norm `1`. -/
 theorem ofAdd_mem_map_ker_galoisNorm [Coalgebra.IsCocomm k H] [FiniteDimensional K L]
-    [IsGalois K L] (hN : ∀ F : IntermediateField K L, Surjective (Algebra.norm F : L → F))
+    [IsGalois K L] (hN : Surjective (Algebra.norm K : L → K))
     {o : Kˣ →* Multiplicative ℤ} (hsurj : Surjective o) {l : CocharacterGroup k M H}
     (hl : l ∈ Coinvariants.ker ((cocharacterRepresentation k M H).comp
       (IntermediateField.restrictRestrictAlgEquivMapHom k M K L))) :
@@ -251,7 +251,7 @@ theorem ofAdd_mem_map_ker_galoisNorm [Coalgebra.IsCocomm k H] [FiniteDimensional
   rintro _ ⟨⟨γ, l⟩, rfl⟩
   obtain ⟨s, hs⟩ := cocharacterOfPoint_surjective hsplit
     (o := o.comp (Algebra.normUnits K : Lˣ →* Kˣ))
-    (hsurj.comp (norm_bot_surjective_iff.1 (hN ⊥)).normUnits) (.ofAdd l)
+    (hsurj.comp hN.normUnits) (.ofAdd l)
   rw [SetLike.mem_coe, AddSubgroup.mem_toIntSubmodule, Subgroup.mem_toAddSubgroup',
     Subgroup.mem_map]
   refine ⟨AlgHom.mapValue ((γ : L →ₐ[K] L).restrictScalars k) s / s, ?_,
@@ -370,7 +370,8 @@ private theorem ofAdd_mem_map_ker_normClass [FiniteDimensional k M] {l : Cochara
           rw [toAdd_cocharacterOfPoint_mapValue_gal_div hsplit
             (comp_normUnits_comp_unitsMap hφ ho), hs, toAdd_ofAdd, toAdd_ofAdd]⟩
     · -- A point of norm `1` has trivial class in `B(T)`.
-      refine Subgroup.map_mono (fun t ht ↦ ?_) (ofAdd_mem_map_ker_galoisNorm hsplit hN hsurj
+      refine Subgroup.map_mono (fun t ht ↦ ?_) (ofAdd_mem_map_ker_galoisNorm hsplit
+        (norm_bot_surjective_iff.1 (hN ⊥)) hsurj
         (Coinvariants.sub_mem_ker γ l))
       rw [MonoidHom.mem_ker, normClass_apply, MonoidHom.mem_ker.1 ht, map_one]
   simpa only [AddSubgroup.mem_toIntSubmodule, Subgroup.mem_toAddSubgroup'] using hle hl
