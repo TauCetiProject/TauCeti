@@ -29,7 +29,8 @@ There is a forgetful functor to `TBord`. Postcomposing the labels with a functor
 ## Main definitions
 
 * `OneTruss.Collage`: the collage of a relation.
-* `OneTruss.LabelledBordism`: a bordism labelled by a functor on its collage.
+* `OneTruss.LabelledBordism`: compatible cross-label morphisms on a bordism, inducing
+  a functor on its collage.
 * `OneTruss.LabelledBordism.ofNatTrans`: label the face relation by a natural transformation
   between labellings of the same 1-truss.
 * `TauCeti.LBord`: the category of labelled coordinate 1-trusses and labelled bordisms.
@@ -155,6 +156,7 @@ variable {t : OneTruss T} {s : OneTruss S}
       | inl _ => exact le_rfl
       | inr _ => exact le_rfl
   le_trans x y z hxy hyz := by
+    -- On each summand, `Collage.le` reduces to the face order, `R`, or `False`.
     rcases x with ⟨x | x⟩ <;> rcases y with ⟨y | y⟩ <;> rcases z with ⟨z | z⟩ <;>
       first
       | exact hyz.elim
@@ -163,6 +165,7 @@ variable {t : OneTruss T} {s : OneTruss S}
       | exact h.mono hxy hyz le_rfl
       | exact h.mono le_rfl hxy hyz
   le_antisymm x y hxy hyx := by
+    -- Mixed summands force a right-to-left comparison, which reduces to `False`.
     rcases x with ⟨x | x⟩ <;> rcases y with ⟨y | y⟩
     · exact congrArg (fun w => (⟨Sum.inl w⟩ : Collage R)) (le_antisymm hxy hyx)
     · exact hyx.elim
@@ -416,6 +419,8 @@ def ofCollageFunctor (h : t.IsBordism s R)
   { isBordism := h
     mapRel := fun {a b} hR =>
       F.map (homOfLE (x := (Collage.inl a : Collage R)) (y := Collage.inr b) hR)
+    -- Unfolding `Functor.comp` and the left and right inclusion functors reduces
+    -- each restriction map to `F.map` of the corresponding face morphism.
     map_left := fun {_} {_} {_} _ _ => (F.map_comp _ _).symm
     map_right := fun {_} {_} {_} _ _ => (F.map_comp _ _).symm }
 
@@ -442,6 +447,8 @@ the corresponding cross morphism. -/
     · simp only [collageFunctor_obj_inl, Functor.comp_obj, Collage.inlFunctor_obj]
     · simp only [collageFunctor_obj_inr, Functor.comp_obj, Collage.inrFunctor_obj]
   · intro x y f
+    -- On each summand, the collage object projections and inclusion functors
+    -- reduce the endpoints to those of `F.map f`, so heterogeneous equality becomes equality.
     obtain ⟨a, rfl⟩ | ⟨a, rfl⟩ := x.eq_inl_or_inr <;>
       obtain ⟨b, rfl⟩ | ⟨b, rfl⟩ := y.eq_inl_or_inr
     · apply heq_of_eq
@@ -742,9 +749,11 @@ lemma comp_rel (f : X ⟶ Y) (g : Y ⟶ Z) : Hom.rel (f ≫ g) = Relation.Comp (
   obj X := X.toTBord
   map f := ⟨Hom.rel f, Hom.labelled f |>.isBordism⟩
   map_id X := TBord.hom_ext (by
+    -- Reduce the relation projection of the `map` field before rewriting the identities.
     change Hom.rel (𝟙 X) = _
     rw [id_rel, TBord.id_rel])
   map_comp f g := TBord.hom_ext (by
+    -- Reduce the relation projection of the `map` field before rewriting composition.
     change Hom.rel (f ≫ g) = _
     rw [comp_rel, TBord.comp_rel])
 
@@ -832,6 +841,8 @@ variable {C : Type u} [Category.{v} C] {D : Type*} [Category D]
       simp only [LabelledBordism.mapLabels_mapRel, LabelledBordism.id_mapRel, Functor.comp_map]
   map_comp f g :=
     hom_ext (C := D) rfl fun a c h => by
+      -- The relation of the map being defined reduces to the original relation,
+      -- so the same composition witness applies to both labelled composites.
       obtain ⟨b, hb, hb'⟩ := id h
       rw [comp_labelled, LabelledBordism.mapLabels_mapRel,
         LabelledBordism.comp_mapRel f.labelled g.labelled h hb hb', G.map_comp]
@@ -924,7 +935,8 @@ noncomputable def mapLabelsNatTrans {G G' : C ⥤ D} (α : G ⟶ G') :
       have hfac : f.rel a c := f.labelled.isBordism.mono le_rfl hb hb'
       have hR : Relation.Comp (· ≤ ·) f.rel a c := ⟨a, le_rfl, hfac⟩
       -- Reduce the LBord composition, the functor maps and the components of
-      -- mapLabelsNatTransApp to expose the labelled composites for the cross-map formula.
+      -- mapLabelsNatTransApp to expose the labelled composites. The transported proof
+      -- indexes the second composite, where `hR` supplies the same relation.
       change ((f.labelled.mapLabels G).comp (LabelledBordism.ofNatTrans Y.truss
         (Functor.whiskerLeft Y.label α))).mapRel h =
         ((LabelledBordism.ofNatTrans X.truss (Functor.whiskerLeft X.label α)).comp
@@ -1057,7 +1069,9 @@ bordisms between labelled 1-trusses. -/
 
 /-- Every object of `LBord.AllBordisms C` comes from exactly one object of `LBord C`. -/
 theorem toAllBordisms_obj_bijective : Function.Bijective (toAllBordisms (C := C)).obj :=
-  ⟨fun _ _ h => h, fun X => ⟨X, rfl⟩⟩
+  -- `toAllBordisms.obj` is the identity on the underlying object type,
+  -- since `AllBordisms C` is an induced-category type synonym for `LBord C`.
+  Function.bijective_id
 
 /-- For labels in a thin category, a labelled bordism is determined by its underlying bordism. -/
 instance [Quiver.IsThin C] : (toAllBordisms (C := C)).Faithful where
@@ -1070,8 +1084,9 @@ instance [Quiver.IsThin C] : (toAllBordisms (C := C)).Faithful where
 
 /-- For a preorder `C`, a bordism `R` comes from a labelled bordism exactly when
 `L(a) ≤ L'(b)` whenever `R(a, b)`. Together with `LBord.toAllBordisms_obj_bijective` and the
-`Faithful` instance for `LBord.toAllBordisms`, this shows that `LBord C` is a wide subcategory
-of the category of labelled 1-trusses and all bordisms. -/
+`Faithful` instance for `LBord.toAllBordisms`, this identifies the essential data of a wide
+subcategory: the functor is bijective on objects and its morphism image is characterized
+by these inequalities. -/
 theorem exists_forget_map_eq_iff {C : Type u} [Preorder C] (X Y : LBord C)
     (g : X.toTBord ⟶ Y.toTBord) :
     (∃ f : X ⟶ Y, forget.map f = g) ↔ ∀ a b, g.rel a b → X.label.obj a ≤ Y.label.obj b := by

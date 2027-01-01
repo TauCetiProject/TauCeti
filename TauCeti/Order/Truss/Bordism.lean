@@ -615,7 +615,7 @@ end IsBordism
 
 variable {U : Type w} [PartialOrder U] {u : OneTruss U} {R' : S → U → Prop} [Finite S]
 
-/-- The elements of `S` through which a composite bordism relates `a` to `c`. -/
+/-- The elements of `S` witnessing that the relation `R' ∘ R` connects `a` to `c`. -/
 def compFiber (R : T → S → Prop) (R' : S → U → Prop) (a : T) (c : U) : Set S := {b | R a b ∧ R' b c}
 
 omit [PartialOrder T] [PartialOrder S] [PartialOrder U] [Finite S] in
