@@ -292,18 +292,16 @@ theorem sigmaComparisonAddHom_surjective_obj₂ (G : T) {J : Type*} (Δ : J → 
   classical
   intro f
   obtain ⟨c, hc⟩ := h₃ (f ≫ Limits.Sigma.map fun j ↦ (Δ j).mor₂)
-  -- The components of `f` in the support of `c` account for the image of `f` in the third vertices.
-  let d := ∑ j ∈ c.support, DirectSum.of (fun j ↦ G ⟶ (Δ j).obj₂) j
-    (f ≫ Sigma.π (fun j ↦ (Δ j).obj₂) j)
+  -- Each component of `c` is the image of the component of `f`, so `c` lifts to the
+  -- second vertices.
+  have hcj (j : J) : c j = (f ≫ Sigma.π (fun j ↦ (Δ j).obj₂) j) ≫ (Δ j).mor₂ := by
+    rw [← sigmaComparisonAddHom_comp_π G _ c j, hc, Category.assoc, Category.assoc,
+      Sigma.map_π]
+  obtain ⟨d, hd'⟩ : c ∈ (DirectSum.map fun j ↦ Preadditive.rightComp G (Δ j).mor₂).range := by
+    rw [DirectSum.range_map]
+    exact fun j _ ↦ ⟨f ≫ Sigma.π _ j, (hcj j).symm⟩
   have hd : (f - sigmaComparisonAddHom G _ d) ≫ Limits.Sigma.map (fun j ↦ (Δ j).mor₂) = 0 := by
-    rw [Preadditive.sub_comp, sub_eq_zero, ← hc]
-    conv_lhs => rw [← DirectSum.sum_support_of c]
-    simp only [d, map_sum, sigmaComparisonAddHom_of, Preadditive.sum_comp]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hcj : c j = (f ≫ Sigma.π (fun j ↦ (Δ j).obj₂) j) ≫ (Δ j).mor₂ := by
-      rw [← sigmaComparisonAddHom_comp_π G _ c j, hc, Category.assoc, Category.assoc, Sigma.map_π]
-    rw [hcj]
-    simp only [Category.assoc, Sigma.ι_map]
+    rw [Preadditive.sub_comp, sub_eq_zero, ← hc, ← hd', sigmaComparisonAddHom_postcomp]
   -- The remainder comes from the first vertices.
   obtain ⟨a, ha⟩ := Triangle.coyoneda_exact₂ _ (coproductTriangle_distinguished hΔ) _ hd
   obtain ⟨b, rfl⟩ := h₁ a
