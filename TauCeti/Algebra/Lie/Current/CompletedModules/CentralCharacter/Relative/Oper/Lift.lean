@@ -47,8 +47,8 @@ over `K[ε]/(ε²)` with the self-extensions given by outer derivations of `Û`,
 central automorphisms and their equivariance for loops, and comparisons of commutators over
 `K[ε, η]/(ε², η²)`. None of these are part of the types here, so the two conjectures assert less
 than the existence of such a refinement. One part of the first-order data for a given lift is
-defined in `TauCeti.CurrentAlgebra.InfinitesimalComparison`: an equivariant comparison of the
-transport along infinitesimal arrows with restriction of scalars along `1 + ε D_f`, for a fixed
+defined in `TauCeti.CurrentAlgebra.InfinitesimalOperSystem.Comparison`: an equivariant comparison of
+the transport along infinitesimal arrows with restriction of scalars along `1 + ε D_f`, for a fixed
 choice of derivations `D_f`. The lifts with such a comparison which is compatible with reduction
 modulo `ε` form the types `TauCeti.CurrentAlgebra.ArtinianOperFirstOrderRefinement` and
 `TauCeti.CurrentAlgebra.JetOperFirstOrderRefinement`, and for them transport along an infinitesimal

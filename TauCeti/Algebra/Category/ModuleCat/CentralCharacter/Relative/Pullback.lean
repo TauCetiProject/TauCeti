@@ -45,8 +45,10 @@ If `M` is the restriction of a lift `L` along the inclusion of a full subcategor
 * `TauCeti.prescribedCharacterFamilyPre_mapId`,
   `TauCeti.prescribedCharacterFamilyPre_mapComp`: the two restrictions
   have the same unit and composition isomorphisms.
-* `TauCeti.RelativeEquivariantLift.twistLiftPreHom_transportIso_hom_app`: the comparison induces
-  identities between the transport functors.
+* `TauCeti.RelativeEquivariantLift.twistLiftPreHom_fiberFunctorIso_hom_app`,
+  `TauCeti.RelativeEquivariantLift.twistLiftPreHom_inverseFiberIso_hom_app` and
+  `TauCeti.RelativeEquivariantLift.twistLiftPreHom_transportIso_hom_app`: the comparison induces
+  identities on the fibers and between the transport functors.
 
 ## References
 
@@ -220,24 +222,25 @@ noncomputable abbrev twistLiftPre (D : A') :
     (hχ := fun f ↦ hχ (K.map f))
     D M.toCharacterFamilyPre
 
+/-- If a lift of the restricted family is linear over the coefficient algebras, so is the
+corresponding lift of the character fibers of the restricted data. -/
+instance isLinear_toCharacterFamilyPre [hM : M.IsLinear fun R ↦ F.obj (K.obj R)] :
+    IsLinear (fun R ↦ F.obj (K.obj R)) M.toCharacterFamilyPre where
+  isLinear_lift R := ⟨fun g ↦ by
+    rw [toCharacterFamilyPre_lift_transport]
+    exact (hM.isLinear_lift R).linear_transport g⟩
+
 /-- If a lift of the restricted family is linear over the coefficient algebras, so are its values
 for the twisting action. -/
 instance isLinear_twistLiftPre [hM : M.IsLinear fun R ↦ F.obj (K.obj R)] (D : A') :
     (M.twistLiftPre D).IsLinear (F.obj (K.obj D)) :=
-  -- The linear structures of the fibers are given, because instance search does not find the
-  -- restricted data by unification.
-  letI := fun p ↦ preadditiveFiberPrescribedCharacterFamilyPre (χ := χ) (a := a) (hR := hR)
-    (ha := ha) (hc := hc) (hz := hz) (hχ := hχ) (K := K) D p
-  letI := fun p ↦ linearFiberPrescribedCharacterFamilyPre (χ := χ) (a := a) (hR := hR)
-    (ha := ha) (hc := hc) (hz := hz) (hχ := hχ) (K := K) D p
-  have h : (M.toCharacterFamilyPre.lift D).IsLinear (F.obj (K.obj D)) := ⟨fun g ↦ by
-    rw [toCharacterFamilyPre_lift_transport]
-    exact (hM.isLinear_lift D).linear_transport g⟩
+  -- The restricted data are given, because unification does not find them.
   (isLinear_twistLift_iff (Γ := K ⋙ Γ) (H := K ⋙ H) (F := K ⋙ F)
     (χ := fun R ↦ χ (K.obj R)) (a := fun R ↦ a (K.obj R)) (hR := fun R ↦ hR (K.obj R))
     (ha := fun f ↦ ha (K.map f)) (hc := fun R ↦ hc (K.obj R)) (hz := fun R ↦ hz (K.obj R))
     (hχ := fun f ↦ hχ (K.map f))
-    (R := D) M.toCharacterFamilyPre ((K ⋙ F).obj D)).2 h
+    (R := D) M.toCharacterFamilyPre ((K ⋙ F).obj D)).2
+      ((M.isLinear_toCharacterFamilyPre (hM := hM)).isLinear_lift D)
 
 end Lift
 
@@ -310,7 +313,9 @@ private theorem twistLiftPre_pullback_ι_comparison_naturality_hom_app
 /-- **The value of the restriction of `L` over `D` is that of `L`**: the morphism of equivariant
 lifts whose joint transformation compares the two iterated pullbacks of the joint pseudofunctor
 of `L`, and has identity components. -/
--- The body is exposed so that the components of its joint transformation unfold to identities.
+-- Exposed because the joint functors of the comparison are identities by unfolding only, which the
+-- statements of `twistLiftPreHom_fiberFunctorIso_hom_app` and
+-- `twistLiftPreHom_inverseFiberIso_hom_app` need in order to typecheck.
 @[expose] noncomputable def twistLiftPreHom :
     ((L.pullback P.ι).twistLiftPre D).Hom (L.twistLift D.obj) where
   joint := Pseudofunctor.pullbackCompInv
@@ -326,14 +331,25 @@ of `L`, and has identity components. -/
         L.joint (Prod.sectR p (SingleObj (H.obj D.obj))) ((L.twistLift D.obj).comparison p)
         g Y)).symm
 
-private theorem twistLiftPreHom_inverseFiberIso_hom_app
+/-- The comparison is the identity on the fibers, for the equivalences of the joint fibers with the
+prescribed ones.
+
+Not a simp lemma: `simp` first rewrites the left-hand side by `Hom.fiberFunctorIso_hom_app`. -/
+theorem twistLiftPreHom_fiberFunctorIso_hom_app
+    (Y : ((L.pullback P.ι).twistLiftPre D).jointFiber p) :
+    ((twistLiftPreHom P L D).fiberFunctorIso p).hom.app Y = 𝟙 _ :=
+  (twistLiftPreHom P L D).fiberFunctorIso_hom_app p Y
+
+/-- The comparison is the identity on the fibers, for the inverses of the equivalences of the joint
+fibers with the prescribed ones. -/
+@[simp]
+theorem twistLiftPreHom_inverseFiberIso_hom_app
     (M : (relativeDiscreteCentralCharacterModules.{u} (χ D.obj p)).FullSubcategory) :
     ((twistLiftPreHom P L D).inverseFiberIso p).hom.app M = 𝟙 _ := by
   let e := (L.twistLift D.obj).fiberEquivalence p
   have h := (twistLiftPreHom P L D).functor_map_inverseFiberIso_hom_app_comp_counit p M
-  have h' : ((twistLiftPreHom P L D).fiberFunctorIso p).hom.app
-      ((((L.pullback P.ι).twistLiftPre D).fiberEquivalence p).inverse.obj M) = 𝟙 _ :=
-    (twistLiftPreHom P L D).fiberFunctorIso_hom_app p _
+  have h' := twistLiftPreHom_fiberFunctorIso_hom_app P L D (p := p)
+    ((((L.pullback P.ι).twistLiftPre D).fiberEquivalence p).inverse.obj M)
   refine e.functor.map_injective ((cancel_mono (e.counitIso.app M).hom).1 (h.trans ?_))
   exact congrArg (· ≫ _) (h'.trans (CategoryTheory.Functor.map_id _ _).symm)
 

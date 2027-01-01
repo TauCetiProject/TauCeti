@@ -16,7 +16,9 @@ Let `M` be a relative equivariant lift of the restriction of the family of chara
 morphism of `A'`, and let `g : p ⟶ p'` be an arrow of parameters over `K R` whose image under `f` is
 an identity. Then a family over `p` and its transport along `g`, by `M`, have isomorphic reductions
 along `f`, as for lifts over `A`
-(`TauCeti.RelativeEquivariantLift.twistTransportReductionIsoPre`).
+(`TauCeti.RelativeEquivariantLift.twistTransportReductionIsoPre`). If `M` is linear, the transport
+of a first-order deformation has an extension class
+(`TauCeti.RelativeEquivariantLift.transportExtClassPre`).
 
 If `M` is the restriction of a lift `L` along the inclusion of a full subcategory, the canonical
 comparison `TauCeti.RelativeEquivariantLift.twistLiftPreHom` of its values with those of `L`
@@ -26,11 +28,15 @@ identifies the isomorphisms of the reductions.
 
 * `TauCeti.RelativeEquivariantLift.twistTransportReductionIsoPre`: transport along arrows with
   trivial image does not change the reduction.
+* `TauCeti.RelativeEquivariantLift.transportExtClassPre`: the extension class of the transport of a
+  first-order deformation.
 
 ## Main results
 
 * `TauCeti.RelativeEquivariantLift.twistTransportReductionIsoPre_comp_hom_app`: compatibility with
   composition.
+* `TauCeti.RelativeEquivariantLift.transportExtClassPre_eq_deformationClass_twistLiftPre`: the
+  extension class in terms of the twisting action.
 * `TauCeti.RelativeEquivariantLift.map_twistLiftPreHom_transportIso_comp_reductionIso`: the
   comparison with the isomorphisms of the reductions of `L`.
 
@@ -45,7 +51,7 @@ public section
 open CategoryTheory MonoidalCategory MonoidalLeftAction Bicategory CommAlgCat
 open scoped TensorProduct ModuleCat.Algebra
 
-universe w v u v₀ u₀ v₁ u₁ u₂ v₃ u₃
+universe w' w v u v₀ u₀ v₁ u₁ u₂ v₃ u₃
 
 namespace TauCeti.RelativeEquivariantLift
 
@@ -113,6 +119,53 @@ theorem twistTransportReductionIsoPre_comp_hom_app
     (ha := fun f ↦ ha (K.map f)) (hc := fun R ↦ hc (K.obj R)) (hz := fun R ↦ hz (K.obj R))
     (hχ := fun f ↦ hχ (K.map f))
     M.toCharacterFamilyPre (f := f) h h' g hg g' gg' hgg' h₁ h₁' hg' h₂ hgg N
+
+section ExtClass
+
+open Abelian
+
+variable [hL : M.IsLinear fun R ↦ F.obj (K.obj R)]
+  (h : (Γ.map (K.map f)).toFunctor.obj p = q) (h' : (Γ.map (K.map f)).toFunctor.obj p' = q)
+  (g : p ⟶ p') [hg' : IsIso g] (hg : (Γ.map (K.map f)).toFunctor.map g ≫ eqToHom h' = eqToHom h)
+  {e : F.obj (K.obj R)} (hf : IsFirstOrderThickening (F.map (K.map f)) e)
+  {N : (relativeDiscreteCentralCharacterModules.{u} (χ (K.obj R) p)).FullSubcategory}
+  {N₀ : (discreteModules.{u} Λ).FullSubcategory}
+  [HasExt.{w'} (discreteModules.{u} Λ).FullSubcategory]
+  (hN : IsFlatToFirstOrder hf.mul_self N.obj)
+  (θ : (relativeDiscreteCentralCharacterModulesInclusion (χ (K.obj R) p) ⋙
+    discreteReduction Λ (F.map (K.map f))).obj N ≅ N₀)
+
+/-- **The extension class of a transported deformation**, for a linear lift `M` of the restricted
+family. This is `TauCeti.RelativeEquivariantLift.transportExtClass` for the restricted data. -/
+-- An abbreviation, so that the lemmas on `transportExtClass` apply to it.
+noncomputable abbrev transportExtClassPre : Ext.{w'} N₀ N₀ 1 :=
+  transportExtClass (Γ := K ⋙ Γ) (H := K ⋙ H) (F := K ⋙ F)
+    (χ := fun R ↦ χ (K.obj R)) (a := fun R ↦ a (K.obj R)) (hR := fun R ↦ hR (K.obj R))
+    (ha := fun f ↦ ha (K.map f)) (hc := fun R ↦ hc (K.obj R)) (hz := fun R ↦ hz (K.obj R))
+    (hχ := fun f ↦ hχ (K.map f))
+    M.toCharacterFamilyPre (hL := M.isLinear_toCharacterFamilyPre (hM := hL)) (f := f) h h' g hg
+    hf hN θ
+
+/-- The class of a transported deformation is the class of its transport for the twisting action, as
+in `TauCeti.RelativeEquivariantLift.transportExtClass_eq_deformationClass_twistLift`. -/
+theorem transportExtClassPre_eq_deformationClass_twistLiftPre :
+    M.transportExtClassPre f h h' g hg hf hN θ = hf.deformationClass
+      (Y := (relativeDiscreteCentralCharacterModulesInclusion (χ (K.obj R) p')).obj
+        (((M.twistLiftPre R).transport g).obj N))
+      (isFlatToFirstOrder_twistLift_transport_obj_obj (Γ := K ⋙ Γ) (H := K ⋙ H) (F := K ⋙ F)
+        (χ := fun R ↦ χ (K.obj R)) (a := fun R ↦ a (K.obj R)) (hR := fun R ↦ hR (K.obj R))
+        (ha := fun f ↦ ha (K.map f)) (hc := fun R ↦ hc (K.obj R)) (hz := fun R ↦ hz (K.obj R))
+        (hχ := fun f ↦ hχ (K.map f))
+        M.toCharacterFamilyPre (hL := M.isLinear_toCharacterFamilyPre (hM := hL)) g hN)
+      ((M.twistTransportReductionIsoPre f h h' g hg).app N ≪≫ θ) :=
+  transportExtClass_eq_deformationClass_twistLift (Γ := K ⋙ Γ) (H := K ⋙ H) (F := K ⋙ F)
+    (χ := fun R ↦ χ (K.obj R)) (a := fun R ↦ a (K.obj R)) (hR := fun R ↦ hR (K.obj R))
+    (ha := fun f ↦ ha (K.map f)) (hc := fun R ↦ hc (K.obj R)) (hz := fun R ↦ hz (K.obj R))
+    (hχ := fun f ↦ hχ (K.map f))
+    M.toCharacterFamilyPre (hL := M.isLinear_toCharacterFamilyPre (hM := hL)) (f := f) h h' g hg
+    hf hN θ
+
+end ExtClass
 
 end Lift
 

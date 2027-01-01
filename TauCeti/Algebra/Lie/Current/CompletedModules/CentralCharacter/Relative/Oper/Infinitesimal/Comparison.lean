@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.FirstOrder.Pullback
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.Infinitesimal.Lift
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.Lift
-public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.TransportCocone
+public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Transport.Cocone
 
 /-!
 # First-order comparison data for lifts of the critical categories of opers
@@ -42,8 +42,9 @@ These are data on a given lift. It is not claimed that a lift exists, nor that a
 comparison. A comparison is also not required here to be compatible with reduction modulo `ε`: this
 condition, and its consequence for the self-extensions given by outer derivations of `Û`, are the
 subject of
-`TauCeti.CurrentAlgebra.InfinitesimalComparison.IsCompatibleWithReduction`. The inner and central
-automorphisms of the self-extensions, and commutators over `K[ε, η]/(ε², η²)`, are not treated.
+`TauCeti.CurrentAlgebra.InfinitesimalOperSystem.Comparison.IsCompatibleWithReduction`. The inner and
+central automorphisms of the self-extensions, and commutators over `K[ε, η]/(ε², η²)`, are not
+treated.
 
 ## Main definitions
 
@@ -54,17 +55,21 @@ automorphisms of the self-extensions, and commutators over `K[ε, η]/(ε², η�
   Artinian coefficients and over jets.
 * `TauCeti.CurrentAlgebra.ArtinianLift.toJetLiftInfinitesimalHom`: the identification of the
   infinitesimal systems of a lift and of its restriction to jets.
-* `TauCeti.CurrentAlgebra.InfinitesimalComparison`: the first-order comparisons.
-* `TauCeti.CurrentAlgebra.InfinitesimalComparison.firstOrderTransportIso`: the resulting
+* `TauCeti.CurrentAlgebra.InfinitesimalOperSystem.Comparison`: the first-order comparisons.
+* `TauCeti.CurrentAlgebra.InfinitesimalOperSystem.Comparison.firstOrderTransportIso`: the resulting
   equivariant isomorphisms of transport functors.
 
 ## Main results
 
 * `TauCeti.CurrentAlgebra.artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom`: infinitesimal
   arrows reduce to identities modulo `ε`.
-* `firstOrderTransportIso_transportComp_hom_app`, in the namespace of `InfinitesimalComparison`:
-  these isomorphisms are compatible with composition. Compatibility with identities is
-  `firstOrderTransportIso_hom_app_comp_transportId`, in the same namespace.
+* `TauCeti.CurrentAlgebra.ArtinianLift.toJetLiftInfinitesimalHom_hom_actionTransportIso_hom_app`:
+  the identification of the infinitesimal systems of a lift and of its restriction to jets is the
+  identity on the transport functors.
+* `firstOrderTransportIso_transportComp_hom_app`, in the namespace of
+  `InfinitesimalOperSystem.Comparison`: these isomorphisms are compatible with composition.
+  Compatibility with identities is `firstOrderTransportIso_hom_app_comp_transportId`, in the same
+  namespace.
 
 ## References
 
@@ -281,6 +286,31 @@ along infinitesimal arrows. -/
     EquivariantGroupoidLift.isLinear_pullback K[ε] M (infinitesimalOperInclusion K)
   reduction := .ofPullback M (infinitesimalOperInclusion K) ρ hρ
 
+/-- The isomorphisms of the reductions of `InfinitesimalOperSystem.ofLift` are the given ones. -/
+@[simp]
+theorem InfinitesimalOperSystem.ofLift_reduction_iso_hom_app
+    (M : EquivariantGroupoidLift ((artinianOperGroupoid K).obj (ArtinLocalAlg.dualNumbers K K))
+      fun p ↦ MonoidalLeftAction.pseudofunctor (Derivation.adjointFormStabilizer K[ε]⸨X⸩ Φ)
+        (relativeDiscreteCentralCharacterModules.{u}
+          (dualNumberOperCharacter hΦ hΦs h p)).FullSubcategory)
+    (hM : M.IsLinear K[ε])
+    (ρ : ∀ {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q),
+      M.transport f.hom ⋙ infinitesimalOperReduction hΦ hΦs h q ≅
+        infinitesimalOperReduction hΦ hΦs h p)
+    (hρ : ∀ {p q r : InfinitesimalOperGroupoid K K} (f : p ⟶ q) (g : q ⟶ r) (fg : p ⟶ r)
+      (hfg : f ≫ g = fg) (N : (relativeDiscreteCentralCharacterModules.{u}
+        (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory),
+      (infinitesimalOperReduction hΦ hΦs h r).map
+          ((M.transportComp f.hom g.hom fg.hom (congrArg (·.hom) hfg)).hom.app N) ≫
+            (ρ fg).hom.app N =
+        (ρ g).hom.app ((M.transport f.hom).obj N) ≫ (ρ f).hom.app N)
+    {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q)
+    (N : (relativeDiscreteCentralCharacterModules.{u}
+      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory) :
+    ((ofLift M hM ρ hρ).reduction.iso f).hom.app N = (ρ f).hom.app N :=
+  EquivariantGroupoidLift.TransportCocone.ofPullback_iso_hom_app M (infinitesimalOperInclusion K)
+    ρ hρ f N
+
 /-- **The infinitesimal system of a relative lift over all Artinian coefficients.** Its lift is the
 restriction of the value of the relative lift over `K[ε]` to the infinitesimal arrows. Its
 isomorphisms of the reductions are the compatibility with base change along `K[ε] → K`, where the
@@ -308,18 +338,17 @@ infinitesimal arrows become identities. -/
       (artinianOperGroupoid_map_toResidue_obj_eq_of_hom fg)
       (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom fg) M
 
-variable (K) in
-/-- The dual numbers, as coefficients of jets of order `n ≠ 0`. -/
-abbrev jetDualNumbers (n : ℕ) [NeZero n] :
-    (ArtinLocalAlg.maximalIdealPowEqBot K K (n + 1)).FullSubcategory :=
-  ⟨ArtinLocalAlg.dualNumbers K K, ArtinLocalAlg.maximalIdealPowEqBot_dualNumbers
-    (Nat.succ_le_succ NeZero.one_le)⟩
-
-variable (K) in
-/-- The reduction `K[ε] → K`, as a morphism of coefficients of jets of order `n ≠ 0`. -/
-abbrev jetDualNumbersToResidue (n : ℕ) [NeZero n] : jetDualNumbers K n ⟶
-    ⟨ArtinLocalAlg.residue K K, ArtinLocalAlg.maximalIdealPowEqBot_residue n.succ_ne_zero⟩ :=
-  ObjectProperty.homMk (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K))
+/-- The isomorphisms of the reductions of the infinitesimal system of `L` are those of the value of
+`L` over `K[ε]`. -/
+theorem ArtinianLift.infinitesimalSystem_reduction_iso_hom_app (L : ArtinianOperLift hΦ hΦs h)
+    {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q)
+    (M : (relativeDiscreteCentralCharacterModules.{u}
+      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory) :
+    (L.infinitesimalSystem.reduction.iso f).hom.app M =
+      (L.val.twistTransportReductionIso (R := ArtinLocalAlg.dualNumbers K K)
+        (p := p.obj) (p' := q.obj) rfl (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) f.hom
+          (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom f)).hom.app M :=
+  (rfl)
 
 /-- **The infinitesimal system of a lift over jets of order `n ≠ 0`**, as in
 `TauCeti.CurrentAlgebra.ArtinianLift.infinitesimalSystem`: the dual numbers and the residue field
@@ -328,13 +357,15 @@ are among the coefficients of these jets. -/
 @[expose] def JetLift.infinitesimalSystem {n : ℕ} [NeZero n] (L : JetOperLift hΦ hΦs h n) :
     InfinitesimalOperSystem hΦ hΦs h :=
   -- As for `ArtinianLift.infinitesimalSystem`.
-  .ofLift (L.val.twistLiftPre (jetDualNumbers K n))
-    (L.val.isLinear_twistLiftPre (hM := L.isLinear) (jetDualNumbers K n))
-    (fun {p q} f ↦ L.val.twistTransportReductionIsoPre (jetDualNumbersToResidue K n)
-      (p := p.obj) (p' := q.obj) rfl (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) f.hom
+  .ofLift (L.val.twistLiftPre (ArtinLocalAlg.dualNumbersPowEqBot K K n))
+    (L.val.isLinear_twistLiftPre (hM := L.isLinear)
+      (ArtinLocalAlg.dualNumbersPowEqBot K K n))
+    (fun {p q} f ↦ L.val.twistTransportReductionIsoPre
+      (ArtinLocalAlg.dualNumbersToResiduePowEqBot K K n) (p := p.obj) (p' := q.obj) rfl
+        (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) f.hom
         (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom f))
     fun {p q r} f g fg hfg M ↦ L.val.twistTransportReductionIsoPre_comp_hom_app
-      (jetDualNumbersToResidue K n) (p := p.obj) (p' := q.obj)
+      (ArtinLocalAlg.dualNumbersToResiduePowEqBot K K n) (p := p.obj) (p' := q.obj)
       (p'' := r.obj) rfl (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) f.hom
       (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom f) g.hom fg.hom
       (congrArg (·.hom) hfg) rfl (artinianOperGroupoid_map_toResidue_obj_eq_of_hom g)
@@ -342,8 +373,21 @@ are among the coefficients of these jets. -/
       (artinianOperGroupoid_map_toResidue_obj_eq_of_hom fg)
       (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom fg) M
 
+/-- The isomorphisms of the reductions of the infinitesimal system of a lift `L` over jets are those
+of the value of `L` over `K[ε]`. -/
+theorem JetLift.infinitesimalSystem_reduction_iso_hom_app {n : ℕ} [NeZero n]
+    (L : JetOperLift hΦ hΦs h n) {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q)
+    (M : (relativeDiscreteCentralCharacterModules.{u}
+      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory) :
+    (L.infinitesimalSystem.reduction.iso f).hom.app M =
+      (L.val.twistTransportReductionIsoPre (ArtinLocalAlg.dualNumbersToResiduePowEqBot K K n)
+        (p := p.obj) (p' := q.obj) rfl (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) f.hom
+          (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom f)).hom.app M :=
+  (rfl)
+
 /-- A morphism of infinitesimal systems is a morphism of equivariant lifts which respects the
 isomorphisms of the reductions modulo `ε`. -/
+@[ext]
 structure InfinitesimalOperSystem.Hom (S S' : InfinitesimalOperSystem hΦ hΦs h) where
   /-- The morphism of equivariant lifts. -/
   hom : S.lift.Hom S'.lift
@@ -354,26 +398,58 @@ structure InfinitesimalOperSystem.Hom (S S' : InfinitesimalOperSystem hΦ hΦs h
     (infinitesimalOperReduction hΦ hΦs h q).map ((hom.actionTransportIso f).hom.app M) ≫
       (S'.reduction.iso f).hom.app M = (S.reduction.iso f).hom.app M
 
+/-- The morphism between the values over `K[ε]` of the restriction of `L` to jets and of `L`, pulled
+back to the infinitesimal arrows. -/
+private def toJetLiftInfinitesimalLiftHom (L : ArtinianOperLift hΦ hΦs h) (n : ℕ) [NeZero n] :
+    (L.toJetLift n).infinitesimalSystem.lift.Hom L.infinitesimalSystem.lift :=
+  (RelativeEquivariantLift.twistLiftPreHom (ArtinLocalAlg.maximalIdealPowEqBot K K (n + 1)) L.val
+    (ArtinLocalAlg.dualNumbersPowEqBot K K n)).pullback (infinitesimalOperInclusion K)
+
+private theorem toJetLiftInfinitesimalLiftHom_actionTransportIso_hom_app
+    (L : ArtinianOperLift hΦ hΦs h) (n : ℕ) [NeZero n] {p q : InfinitesimalOperGroupoid K K}
+    (f : p ⟶ q) (M : (relativeDiscreteCentralCharacterModules.{u}
+      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory) :
+    ((toJetLiftInfinitesimalLiftHom L n).actionTransportIso f).hom.app M = 𝟙 _ := by
+  let φ := RelativeEquivariantLift.twistLiftPreHom
+    (ArtinLocalAlg.maximalIdealPowEqBot K K (n + 1)) L.val (ArtinLocalAlg.dualNumbersPowEqBot K K n)
+  let ψ : (L.toJetLift n).infinitesimalSystem.lift.Hom L.infinitesimalSystem.lift :=
+    φ.pullback (infinitesimalOperInclusion K)
+  -- The values over `dualNumbersPowEqBot K K n` and over `dualNumbers K K` are lifts of the same
+  -- actions by definition only, so the equations are composed as terms.
+  have h₁ : (ψ.actionTransportIso f).hom.app M = (φ.transportIso f.hom).hom.app M :=
+    (congrArg (·.hom.app M) (ψ.actionTransportIso_eq_transportIso f)).trans
+      (φ.pullback_transportIso_hom_app (infinitesimalOperInclusion K) f M)
+  exact h₁.trans (RelativeEquivariantLift.twistLiftPreHom_transportIso_hom_app
+    (ArtinLocalAlg.maximalIdealPowEqBot K K (n + 1)) L.val
+    (ArtinLocalAlg.dualNumbersPowEqBot K K n) f.hom M)
+
 /-- **The infinitesimal system of the restriction of `L` to jets is that of `L`**, by the canonical
 morphism `TauCeti.RelativeEquivariantLift.twistLiftPreHom` between the values over `K[ε]`. -/
 def ArtinianLift.toJetLiftInfinitesimalHom (L : ArtinianOperLift hΦ hΦs h) (n : ℕ) [NeZero n] :
-    (L.toJetLift n).infinitesimalSystem.Hom L.infinitesimalSystem :=
-  let φ := RelativeEquivariantLift.twistLiftPreHom
-    (ArtinLocalAlg.maximalIdealPowEqBot K K (n + 1)) L.val (jetDualNumbers K n)
-  let ψ : (L.toJetLift n).infinitesimalSystem.lift.Hom L.infinitesimalSystem.lift :=
-    φ.pullback (infinitesimalOperInclusion K)
-  { hom := ψ
-    map_hom_comp_iso := fun {p q} f M ↦ by
-      -- The values over `jetDualNumbers K n` and over `dualNumbers K K` are lifts of the same
-      -- actions by definition only, so the equations are composed as terms.
-      have h₁ : (ψ.actionTransportIso f).hom.app M = (φ.transportIso f.hom).hom.app M :=
-        (congrArg (·.hom.app M) (ψ.actionTransportIso_eq_transportIso f)).trans
-          (φ.pullback_transportIso_hom_app (infinitesimalOperInclusion K) f M)
-      exact (congrArg (fun t ↦ (infinitesimalOperReduction hΦ hΦs h q).map t ≫ _) h₁).trans
-        (RelativeEquivariantLift.map_twistLiftPreHom_transportIso_comp_reductionIso
-          (ArtinLocalAlg.maximalIdealPowEqBot K K (n + 1)) L.val (jetDualNumbersToResidue K n)
-          (p := p.obj) (p' := q.obj) rfl (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) f.hom
-          (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom f) M) }
+    (L.toJetLift n).infinitesimalSystem.Hom L.infinitesimalSystem where
+  hom := toJetLiftInfinitesimalLiftHom L n
+  map_hom_comp_iso {p q} f M := by
+    -- As above, the equations are composed as terms.
+    have h₁ := (toJetLiftInfinitesimalLiftHom_actionTransportIso_hom_app L n f M).trans
+      (RelativeEquivariantLift.twistLiftPreHom_transportIso_hom_app
+        (ArtinLocalAlg.maximalIdealPowEqBot K K (n + 1)) L.val
+        (ArtinLocalAlg.dualNumbersPowEqBot K K n) f.hom M).symm
+    exact (congrArg (fun t ↦ (infinitesimalOperReduction hΦ hΦs h q).map t ≫ _) h₁).trans
+      (RelativeEquivariantLift.map_twistLiftPreHom_transportIso_comp_reductionIso
+        (ArtinLocalAlg.maximalIdealPowEqBot K K (n + 1)) L.val
+        (ArtinLocalAlg.dualNumbersToResiduePowEqBot K K n)
+        (p := p.obj) (p' := q.obj) rfl (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) f.hom
+        (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom f) M)
+
+/-- **The identification of the infinitesimal systems of `L` and of its restriction to jets is the
+identity on the transport functors**, which agree by definition. -/
+@[simp]
+theorem ArtinianLift.toJetLiftInfinitesimalHom_hom_actionTransportIso_hom_app
+    (L : ArtinianOperLift hΦ hΦs h) (n : ℕ) [NeZero n] {p q : InfinitesimalOperGroupoid K K}
+    (f : p ⟶ q) (M : (relativeDiscreteCentralCharacterModules.{u}
+      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory) :
+    ((L.toJetLiftInfinitesimalHom n).hom.actionTransportIso f).hom.app M = 𝟙 _ :=
+  toJetLiftInfinitesimalLiftHom_actionTransportIso_hom_app L n f M
 
 variable [Invertible (2 : K)]
 
@@ -381,12 +457,12 @@ variable [Invertible (2 : K)]
 lifts from that of `S` to the coherent system `TauCeti.CurrentAlgebra.infinitesimalOperLift` of the
 restrictions of scalars along `1 + ε D_f`. Every morphism of equivariant lifts is an equivalence, so
 there is no further condition. -/
-abbrev InfinitesimalComparison (S : InfinitesimalOperSystem hΦ hΦs h) : Type _ :=
+abbrev InfinitesimalOperSystem.Comparison (S : InfinitesimalOperSystem hΦ hΦs h) : Type _ :=
   S.lift.Hom (infinitesimalOperLift.{u} hΦ hΦs h)
 
-namespace InfinitesimalComparison
+namespace InfinitesimalOperSystem.Comparison
 
-variable {S : InfinitesimalOperSystem hΦ hΦs h} (φ : InfinitesimalComparison S)
+variable {S : InfinitesimalOperSystem hΦ hΦs h} (φ : S.Comparison)
   {p q r : InfinitesimalOperGroupoid K K} (f : p ⟶ q)
 
 /-- **A first-order comparison identifies the transport of the system along an infinitesimal arrow
@@ -439,6 +515,18 @@ theorem firstOrderTransportIso_transportComp_hom_app (g : q ⟶ r) (fg : p ⟶ r
     infinitesimalOperLiftTransportIso_transportComp_hom_app]
   simp only [NatTrans.naturality_assoc]
 
-end InfinitesimalComparison
+/-- The identification of the transport functors given by the composite of a morphism `ψ` of
+infinitesimal systems and of a comparison `φ` is the composite of those of `ψ` and of `φ`. -/
+theorem firstOrderTransportIso_hom_comp_hom_app {S' : InfinitesimalOperSystem hΦ hΦs h}
+    (ψ : S'.Hom S) (M : (relativeDiscreteCentralCharacterModules.{u}
+      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory) :
+    (firstOrderTransportIso (S := S') (ψ.hom.comp φ) f).hom.app M =
+      (ψ.hom.actionTransportIso f).hom.app M ≫ (firstOrderTransportIso φ f).hom.app M := by
+  simp only [firstOrderTransportIso_eq,
+    EquivariantGroupoidLift.Hom.actionTransportIso_eq_transportIso]
+  rw [EquivariantGroupoidLift.Hom.comp_transportIso]
+  exact Category.assoc _ _ _
+
+end InfinitesimalOperSystem.Comparison
 
 end TauCeti.CurrentAlgebra

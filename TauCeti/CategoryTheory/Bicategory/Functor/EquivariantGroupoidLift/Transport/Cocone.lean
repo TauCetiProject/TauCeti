@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.LeftLinear
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.Basic
+public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.Cocone
 
 /-!
 # Functors which are invariant under transport
@@ -16,7 +17,9 @@ equivariant lift of these actions, with transport functors `L.actionTransport g 
 `P p : C p ⥤ D` be functors to a fixed category. A *transport cocone* on the functors `P p` consists
 of isomorphisms `L.actionTransport g ⋙ P q ≅ P p`, for the arrows `g : p ⟶ q`, which are compatible
 with composition. It expresses that transport does not change the values of the functors `P p`. The
-functors are not required to be equivariant.
+functors are not required to be equivariant. This is a pseudo-cocone on the pseudofunctor of the
+transport functors (`TauCeti.EquivariantGroupoidLift.TransportCocone.toCocone`) whose functors are
+given in advance.
 
 Compatibility with identities follows from compatibility with composition
 (`TauCeti.EquivariantGroupoidLift.TransportCocone.iso_id_hom_app`). If `L` is the pullback of a lift
@@ -35,7 +38,7 @@ universe v₃ u₃ v₂' u₂' w v u₂ v₁ u₁
 
 namespace TauCeti.EquivariantGroupoidLift
 
-open CategoryTheory MonoidalCategory MonoidalLeftAction
+open _root_.CategoryTheory MonoidalCategory MonoidalLeftAction
 
 variable {Γ : Type u₁} [Category.{v₁} Γ] {H : Type u₂} [Monoid H]
   {C : Γ → Type w} [∀ p, Category.{v} (C p)] [∀ p, MonoidalLeftAction (Discrete H) (C p)]
@@ -59,22 +62,37 @@ attribute [reassoc] iso_comp_hom_app
 
 variable {L : EquivariantGroupoidLift Γ fun p ↦ pseudofunctor H (C p)} {P : ∀ p, C p ⥤ D}
 
+/-- **The pseudo-cocone of a transport cocone**, on the pseudofunctor of the transport functors of
+`L`: a transport cocone is a pseudo-cocone whose functors are the given functors `P p`. -/
+@[expose, simps]
+noncomputable def toCocone (c : L.TransportCocone P) :
+    CategoryTheory.FilteredTwoColimit.Cocone L.transportPseudofunctor D where
+  -- The transport pseudofunctor has the values `C p` and the functors `L.actionTransport g`, by
+  -- definition.
+  app p := P p
+  iso g := c.iso g
+  iso_comp_hom_app g h gh hgh X := by
+    -- The comparison of `L.transportPseudofunctor` at `g ≫ h = gh` is the inverse of
+    -- `L.actionTransportComp g h gh hgh`.
+    have hX : (L.transportPseudofunctor.compIso g h gh hgh X).hom =
+        (L.actionTransportComp g h gh hgh).inv.app X := by
+      rw [Pseudofunctor.compIso_hom, L.transportPseudofunctor_mapComp' g h gh hgh,
+        L.actionTransportComp_eq_transportComp]
+      rfl
+    rw [hX]
+    exact ((((P _).mapIso ((L.actionTransportComp g h gh hgh).app X)).inv_comp_eq).2
+      (c.iso_comp_hom_app g h gh hgh X).symm).symm
+
 /-- At an identity, the isomorphism of a transport cocone is given by the unit isomorphism of
 transport. -/
 @[simp]
 theorem iso_id_hom_app (c : L.TransportCocone P) (p : Γ) (X : C p) :
     (c.iso (𝟙 p)).hom.app X = (P p).map ((L.actionTransportId p).hom.app X) := by
-  -- The normalized transport data of `L` are its transport functors and isomorphisms by definition.
-  have hl : (L.actionTransportComp (𝟙 p) (𝟙 p) (𝟙 p) (Category.comp_id _)).hom.app X =
-      (L.actionTransport (𝟙 p)).map ((L.actionTransportId p).hom.app X) := by
-    rw [L.actionTransportComp_eq_transportComp, L.actionTransportId_eq_transportId]
-    exact L.normalizedTransport.transportComp_left_unitality (𝟙 p) X
-  -- The composition law for two identities gives the isomorphism at the transport of `X`.
-  have h := (cancel_mono _).1 (c.iso_comp_hom_app (𝟙 p) (𝟙 p) (𝟙 p) (Category.comp_id _) X)
-  -- It determines the isomorphism at `X`, by naturality along the unit isomorphism of `X`.
-  have hn := (c.iso (𝟙 p)).hom.naturality ((L.actionTransportId p).hom.app X)
-  rw [Functor.comp_map, ← hl, h] at hn
-  exact (cancel_epi _).1 hn
+  rw [L.actionTransportId_eq_transportId]
+  -- The unit isomorphism of the transport pseudofunctor is that of `L`.
+  exact (c.toCocone.iso_id_hom_app X).trans (congrArg (P p).map
+    ((Pseudofunctor.idIso_hom L.transportPseudofunctor (A := p) X).trans
+      (L.transportPseudofunctor_mapId_hom_toNatTrans_app _ X)))
 
 section Pullback
 
