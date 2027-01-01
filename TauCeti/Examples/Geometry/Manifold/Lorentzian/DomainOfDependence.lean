@@ -18,10 +18,10 @@ the closed half-plane `{t ≥ 0}` of the Minkowski plane.
 * The future domain of dependence of the half-line `{t = 0, x ≥ 0}` is `{t ≥ 0, x ≥ t}`, and that of
   the segment `{t = 0, |x| ≤ 1}` is the triangle `{0 ≤ t ≤ 1 - |x|}`.
 * A one-point curve on the initial line is past-inextendible in the half-plane.
-* The curve `s ↦ (√s, 0)` on `(0, 1]` is a future causal curve in the half-plane. It is not
-  Lipschitz near `s = 0`, but it has the past endpoint `(0, 0)` in the half-plane, so it is not
-  past-inextendible. Past-inextendibility is therefore not the absence of an extension in the given
-  parameter.
+* The curve `s ↦ (√s, 0)` on `(0, 1]`, called `sqrtCurve` in the theorem names, is a future causal
+  curve in the half-plane. It is not Lipschitz near `s = 0`, but it has the past endpoint `(0, 0)`
+  in the half-plane, so it is not past-inextendible. Past-inextendibility is therefore not the
+  absence of an extension in the given parameter.
 -/
 
 public section
@@ -29,7 +29,7 @@ public section
 open Metric Set
 open scoped ContDiff Manifold NNReal Topology
 
-namespace TauCeti.Manifold
+namespace TauCeti.Manifold.HalfPlaneExample
 
 open LorentzianMetric LorentzianMetric.TimeOrientation TimeOrientedLorentzianFieldOn
 
@@ -70,7 +70,7 @@ example (hT : mk T = minkowskiTimeOrientation ℝ k) (x a : ℝ) :
     fun _ hq ↦ hq
 
 /-- The curve `s ↦ (√s, 0)` on `(0, 1]` is a future causal curve in the half-plane `{t ≥ 0}`. -/
-theorem isFutureCausalCurveIn_sqrt (hT : mk T = minkowskiTimeOrientation ℝ k) :
+theorem isFutureCausalCurveIn_sqrtCurve (hT : mk T = minkowskiTimeOrientation ℝ k) :
     (ofTimelikeVectorField T {p : ℝ × ℝ | 0 ≤ p.1}).IsFutureCausalCurveIn
       (fun s ↦ (√s, (0 : ℝ))) (Ioc 0 1) where
   ordConnected := ordConnected_Ioc
@@ -90,7 +90,7 @@ theorem isFutureCausalCurveIn_sqrt (hT : mk T = minkowskiTimeOrientation ℝ k) 
 
 /-- The curve `s ↦ (√s, 0)` on `(0, 1]` is not past-inextendible in the half-plane `{t ≥ 0}`: it has
 the limit `(0, 0)` there. -/
-theorem not_isPastInextendibleIn_sqrt :
+theorem not_isPastInextendibleIn_sqrtCurve :
     ¬(ofTimelikeVectorField T {p : ℝ × ℝ | 0 ≤ p.1}).IsPastInextendibleIn
       (fun s ↦ (√s, (0 : ℝ))) (Ioc 0 1) := by
   rw [isPastInextendibleIn_Ioc_iff one_pos, not_not]
@@ -99,7 +99,7 @@ theorem not_isPastInextendibleIn_sqrt :
     by simpa using (hcont.tendsto 0).mono_left nhdsWithin_le_nhds⟩
 
 /-- The curve `s ↦ (√s, 0)` is not Lipschitz on `(0, 1]`. -/
-theorem not_lipschitzOnWith_sqrt (K : ℝ≥0) :
+theorem not_lipschitzOnWith_sqrtCurve (K : ℝ≥0) :
     ¬LipschitzOnWith K (fun s : ℝ ↦ (√s, (0 : ℝ))) (Ioc 0 1) := by
   intro h
   -- Compare the values at `u²` and `4u²` for a small `u > 0`: the quotient is `1 / (3u)`.
@@ -118,4 +118,4 @@ theorem not_lipschitzOnWith_sqrt (K : ℝ≥0) :
   have hlt : 3 * (K * u) < 1 := by linarith
   exact (mul_lt_of_lt_one_left hu₀ hlt).not_ge hd'
 
-end TauCeti.Manifold
+end TauCeti.Manifold.HalfPlaneExample
