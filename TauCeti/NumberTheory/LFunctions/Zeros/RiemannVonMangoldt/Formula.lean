@@ -45,7 +45,7 @@ reached from the right: the ordinates of the zeros are isolated
 
 * `TauCeti.LFunctions.zeroCountingFunction_eq_riemannSiegelTheta_div_pi_add_one_add_riemannZetaS`:
   `N(T) = ϑ(T)/π + 1 + S(T)` at every height `T > 0` avoiding the ordinates of zeros of `ζ`.
-* `TauCeti.LFunctions.hasDerivAt_zeroCountMainTerm`: the derivative of the main term
+* `TauCeti.LFunctions.hasDerivAt_div_mul_log_div_add`: the derivative of the main term
   (t / 2π) log (t / 2πe) + 7/8.
 * `TauCeti.LFunctions.riemannVonMangoldt`: `N(T) = (T/2π) log (T/2πe) + O(log T)` for `T ≥ 2`.
 
@@ -184,7 +184,7 @@ private theorem abs_zeroCountingFunction_sub_le_of_avoid {C T : ℝ}
 
 /-- The main term (t / 2π) log (t / 2πe) + 7/8 of the Riemann–von Mangoldt formula has
 derivative (1 / 2π) log (x / 2π) at every x > 0. -/
-theorem hasDerivAt_zeroCountMainTerm {x : ℝ} (hx : 0 < x) :
+theorem hasDerivAt_div_mul_log_div_add {x : ℝ} (hx : 0 < x) :
     HasDerivAt (fun t : ℝ ↦ t / (2 * π) * Real.log (t / (2 * π * Real.exp 1)) + 7 / 8)
       (1 / (2 * π) * Real.log (x / (2 * π))) x := by
   have hden : 0 < 2 * π * Real.exp 1 := by positivity

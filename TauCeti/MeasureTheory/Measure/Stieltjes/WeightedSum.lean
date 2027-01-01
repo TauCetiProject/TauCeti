@@ -10,6 +10,7 @@ import Mathlib.Topology.Order.ProjIcc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.BoundedVariation.OneDimensional.IntegrationByParts
 import TauCeti.MeasureTheory.Measure.Continuity
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.VectorMeasure.Integral
 import Mathlib.MeasureTheory.VectorMeasure.Order
 
@@ -79,27 +80,6 @@ theorem exists_measure_eq_add_measureReal_Ioi_of_antitoneOn {a b : ℝ} (hab : a
     ENNReal.toReal_ofReal (by linarith [hanti hx ⟨hab, le_rfl⟩ hx.2])]
   simp
 
-private lemma integral_ite_lt (μ : Measure ℝ) (x c : ℝ) :
-    (∫ t, (if x < t then c else 0) ∂μ) = μ.real (Ioi x) * c := by
-  have he : (fun t : ℝ ↦ if x < t then c else 0) = (Ioi x).indicator (fun _ ↦ c) := by
-    ext t
-    simp [indicator]
-  rw [he, integral_indicator_const _ measurableSet_Ioi, smul_eq_mul]
-
-private lemma integrable_ite_lt {μ : Measure ℝ} [IsFiniteMeasure μ] (x : ℝ) :
-    Integrable (fun t ↦ if x < t then (1 : ℝ) else 0) μ := by
-  refine (integrable_const (1 : ℝ)).mono' ?_ (Eventually.of_forall fun t ↦ ?_)
-  · exact (Measurable.ite (measurableSet_lt measurable_const measurable_id)
-      measurable_const measurable_const).aestronglyMeasurable
-  · split_ifs <;> simp
-
-private lemma integrable_of_continuousOn_ae {a b : ℝ} {μ : Measure ℝ} [IsFiniteMeasure μ]
-    (hμ : ∀ᵐ t ∂μ, t ∈ Ioc a b) {f : ℝ → ℝ} (hf : ContinuousOn f (Icc a b)) :
-    Integrable f μ := by
-  have h := hf.integrableOn_of_subset_isCompact (μ := μ) isCompact_Icc measurableSet_Ioc
-    Ioc_subset_Icc_self (measure_ne_top μ _)
-  rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem hμ] at h
-
 private lemma eq_add_measureReal_univ_of_measure {a b : ℝ} (hab : a ≤ b) {φ : ℝ → ℝ}
     {μ : Measure ℝ} (hμ : ∀ᵐ t ∂μ, t ∈ Ioc a b)
     (hrep : ∀ x ∈ Icc a b, φ x = φ b + μ.real (Ioi x)) :
@@ -109,7 +89,7 @@ private lemma eq_add_measureReal_univ_of_measure {a b : ℝ} (hab : a ≤ b) {φ
   have he : (Ioi a : Set ℝ) =ᵐ[μ] (univ : Set ℝ) := by
     filter_upwards [hμ] with t ht
     exact iff_of_true ht.1 (mem_univ t)
-  exact congrArg ENNReal.toReal (measure_congr he)
+  exact measureReal_congr he
 
 /-- **Integration by parts for a tail measure.** If φ(x) = φ(b) + μ{t | x < t} on [a, b]
 for a finite measure μ concentrated on (a, b], and G has integrable derivative g on [a, b],
@@ -131,15 +111,19 @@ theorem integral_mul_deriv_eq_mul_sub_mul_add_integral {a b : ℝ} (hab : a ≤ 
     exact h.trans_ne ENNReal.ofReal_ne_top
   have hright : ∀ x ∈ Icc a b, ContinuousWithinAt (fun y ↦ -φ y) (Icc x b) x := by
     intro x hx
-    have ht : ContinuousWithinAt (fun y ↦ μ (Ioi y)) (Ici x) x :=
-      Measure.continuousWithinAt_Ici_measure_setOf_lt μ (f := id)
-    have hr : ContinuousWithinAt (fun y ↦ μ.real (Ioi y)) (Icc x b) x :=
-      (ENNReal.tendsto_toReal (measure_ne_top μ (Ioi x))).comp (ht.mono Icc_subset_Ici_self)
+    have ht : ContinuousWithinAt (fun y ↦ μ (Ioi y)) (Ici x) x := by
+      -- Express the open ray as the set in the measure continuity theorem.
+      change ContinuousWithinAt (fun y ↦ μ {t | y < t}) (Ici x) x
+      simpa only [id_eq] using Measure.continuousWithinAt_Ici_measure_setOf_lt μ (f := id)
+    have hr : ContinuousWithinAt (fun y ↦ μ.real (Ioi y)) (Icc x b) x := by
+      simp only [measureReal_def]
+      exact (ENNReal.tendsto_toReal (measure_ne_top μ (Ioi x))).comp
+        (ht.mono Icc_subset_Ici_self)
     exact ((continuousWithinAt_const.add hr).neg).congr
       (fun y hy ↦ congrArg Neg.neg (hrep y ⟨hx.1.trans hy.1, hy.2⟩))
       (congrArg Neg.neg (hrep x hx))
   have htail (x : ℝ) : μ.real (Ioi x) = μ.real (Ioc x b) := by
-    refine congrArg ENNReal.toReal (measure_congr (hμ.mono fun t ht ↦ ?_))
+    refine measureReal_congr (hμ.mono fun t ht ↦ ?_)
     exact (⟨fun h ↦ ⟨h, ht.2⟩, fun h ↦ h.1⟩ : t ∈ Ioi x ↔ t ∈ Ioc x b)
   have hν : μ.toSignedMeasure = hφbv.vectorMeasureIcc hab := by
     refine (hφbv.eq_vectorMeasureIcc_iff hab hright _).2 ⟨?_, fun x hx ↦ ?_⟩
@@ -158,7 +142,9 @@ theorem integral_mul_deriv_eq_mul_sub_mul_add_integral {a b : ℝ} (hab : a ≤ 
     rw [uIcc_of_le hx.1] at hy
     exact ⟨hy.1, hy.2.trans hx.2⟩
   have hibp := hφbv.intervalIntegral_smul_eq_sub (k := g) hab hg
-  have hGμ : Integrable G μ := integrable_of_continuousOn_ae hμ
+  have hGμ : Integrable G μ :=
+    integrable_of_continuousOn_of_measure_compl_eq_zero isCompact_Icc
+      (mem_ae_iff.1 (hμ.mono fun _ h ↦ Ioc_subset_Icc_self h))
     (fun x hx ↦ (hG x hx).continuousAt.continuousWithinAt)
   rw [← hν, hprim b ⟨hab, le_rfl⟩] at hibp
   simp only [smul_eq_mul, mul_neg, intervalIntegral.integral_neg] at hibp
@@ -262,14 +248,21 @@ private lemma sum_weighted_eq {ι : Type*} (s : Finset ι) (m γ : ι → ℝ) {
         m i * (if γ i = a ∨ γ i = b then 1 / 2 else 1) * φ (γ i) else 0) =
       m i * w i * φ b + ∫ t, m i * w i * (if γ i < t then (1 : ℝ) else 0) ∂μ := by
     by_cases h : γ i ∈ Icc a b
-    · rw [ite_eq_left h, integral_const_mul, integral_ite_lt, mul_one, hrep (γ i) h]
+    · have hkernel : (∫ t, (if γ i < t then (1 : ℝ) else 0) ∂μ) =
+          μ.real (Ioi (γ i)) := by
+        simpa [indicator, smul_eq_mul] using
+          (integral_indicator_const (μ := μ) (1 : ℝ) (s := Ioi (γ i)) measurableSet_Ioi)
+      rw [ite_eq_left h, integral_const_mul, hkernel, hrep (γ i) h]
       simp only [w, ite_eq_left h]
       ring
     · simp only [w, h, ↓reduceIte, mul_zero, zero_mul, integral_zero, add_zero]
   have hsumint : (∑ i ∈ s, ∫ t, m i * w i * (if γ i < t then (1 : ℝ) else 0) ∂μ) =
       ∫ t, cumulativeLeft s m γ t -
         (cumulative s m γ a + cumulativeLeft s m γ a) / 2 ∂μ := by
-    rw [← integral_finsetSum _ fun i _ ↦ (integrable_ite_lt (γ i)).const_mul _]
+    rw [← integral_finsetSum _ fun i _ ↦ by
+      have hi : Integrable ((Ioi (γ i)).indicator fun _ ↦ (1 : ℝ)) μ :=
+        (integrable_const _).indicator measurableSet_Ioi
+      simpa [indicator] using hi.const_mul (m i * w i)]
     apply integral_congr_ae
     filter_upwards [hμ] with t ht
     simp only [cumulativeLeft, cumulative, ← Finset.sum_add_distrib, Finset.sum_div,
@@ -355,7 +348,9 @@ theorem sum_weighted_sub_integral_eq {ι : Type*} (s : Finset ι) (m γ : ι →
       ∫ t, ((∑ i ∈ s, if γ i < t then m i else 0) - G t) ∂μ := by
   have hS := sum_weighted_eq s m γ hab hμ hrep
   have hI := integral_mul_deriv_eq_mul_sub_mul_add_integral hab.le hμ hrep hG hg
-  have hGμ : Integrable G μ := integrable_of_continuousOn_ae hμ
+  have hGμ : Integrable G μ :=
+    integrable_of_continuousOn_of_measure_compl_eq_zero isCompact_Icc
+      (mem_ae_iff.1 (hμ.mono fun _ h ↦ Ioc_subset_Icc_self h))
     (fun x hx ↦ (hG x hx).continuousAt.continuousWithinAt)
   rw [hS, hI]
   have hsub : (∫ t, ((∑ i ∈ s, if γ i < t then m i else 0) - G t) ∂μ) =
@@ -374,7 +369,9 @@ private lemma abs_integral_cumulativeLeft_sub_le {ι : Type*} (s : Finset ι) (m
     (hbound : ∀ t, T₀ ≤ t → t ≤ b → |cumulative s m γ t - G t| ≤ E t) :
     |∫ t, (cumulativeLeft s m γ t - G t) ∂μ| ≤
       (∫ x in a..b, φ x * e x) - φ b * E b + φ a * E a := by
-  have hEμ : Integrable E μ := integrable_of_continuousOn_ae hμ
+  have hEμ : Integrable E μ :=
+    integrable_of_continuousOn_of_measure_compl_eq_zero isCompact_Icc
+      (mem_ae_iff.1 (hμ.mono fun _ h ↦ Ioc_subset_Icc_self h))
     (fun x hx ↦ (hE x hx).continuousAt.continuousWithinAt)
   have hint : |∫ t, (cumulativeLeft s m γ t - G t) ∂μ| ≤ ∫ t, E t ∂μ := by
     rw [← Real.norm_eq_abs]

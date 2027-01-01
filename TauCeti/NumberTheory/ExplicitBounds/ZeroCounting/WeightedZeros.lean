@@ -108,7 +108,7 @@ theorem abs_sum_zetaZerosWithinHeight_sub_integral_le {A T₀ T₁ T₂ : ℝ}
   have h := abs_sum_weighted_sub_integral_le_of_antitoneOn s
     (fun ρ ↦ (zetaZeroMult ρ : ℝ)) Complex.im hT hT₀ hφc hφa hφ0
     (G := fun t : ℝ ↦ t / (2 * π) * Real.log (t / (2 * π * Real.exp 1)) + 7 / 8)
-    (fun x hx ↦ hasDerivAt_zeroCountMainTerm (hpos x hx))
+    (fun x hx ↦ hasDerivAt_div_mul_log_div_add (hpos x hx))
     ((by simpa [uIcc_of_le hT] using hg :
       ContinuousOn _ (uIcc T₁ T₂)).intervalIntegrable)
     (E := fun t : ℝ ↦ A * Real.log t) hE
