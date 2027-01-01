@@ -22,6 +22,7 @@ complements Mathlib's `BialgHom.toAlgHom_toLinearMap`, which concerns the algebr
 `BialgHom.id_toRingHom` and `BialgHom.comp_toRingHom` identify the direct ring-homomorphism
 coercions of the identity and composition. They complement Mathlib's `BialgHom.id_toAlgHom`
 and `BialgHom.comp_toAlgHom`, which concern the algebra-homomorphism coercions.
+`BialgHom.cancel_left` cancels an injective morphism on the left of a composite.
 
 The ordinary kernel of a bialgebra morphism is killed by the counit, and its comultiplication
 lies in the kernel of the tensor-square map. These facts require only the algebra and coalgebra
@@ -97,6 +98,12 @@ theorem comp_toRingHom {C : Type*} [Semiring C] [Algebra R C] [CoalgebraStruct R
     (g.comp f : A →+* C) = (g : B →+* C).comp (f : A →+* B) := by
   ext x
   simp only [RingHom.coe_coe, BialgHom.coe_comp, RingHom.coe_comp, Function.comp_apply]
+
+/-- Composition with an injective bialgebra morphism can be cancelled on the left. -/
+theorem cancel_left {C : Type*} [Semiring C] [Algebra R C] [CoalgebraStruct R C]
+    {g₁ g₂ : A →ₐc[R] B} {f : B →ₐc[R] C} (hf : Function.Injective f) :
+    f.comp g₁ = f.comp g₂ ↔ g₁ = g₂ := by
+  simp only [BialgHom.ext_iff, comp_apply, hf.eq_iff]
 
 /-- The tensor-square map sends the comultiplication of an element in the kernel of a
 bialgebra morphism to zero. -/

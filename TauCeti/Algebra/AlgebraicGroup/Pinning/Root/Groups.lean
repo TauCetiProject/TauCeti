@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
+import TauCeti.Algebra.Module.LinearMap.End
 import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
@@ -50,6 +51,8 @@ are the `X_i` for the members of `b`.
 * `TauCeti.SplitMaximalTorus.RootGroups.pinning_rootVector`: the root vectors of the pinning are
   those of the system of root groups.
 * `TauCeti.SplitMaximalTorus.RootGroups.baseChange_pinning`: the pinning commutes with base change.
+* `TauCeti.SplitMaximalTorus.RootGroups.exists_unit_baseChange_rootVector`: the root vectors of any
+  pinning with the torus `T` are unit multiples of the `X_i`, compatibly with base change.
 
 ## References
 
@@ -267,5 +270,27 @@ theorem pinning_rootVector (i : b.support) :
   rw [coe_rootSpaceEquiv_apply, one_smul]
 
 end Pinning
+
+/-- **The root vectors of a pinning are unit multiples of those of the root groups.** Let `p` be a
+pinning whose torus has a system of root groups `x_i`, and let `α_i` be a simple root of `p`. Then
+there is a unit `c` of `R` such that the root vector of `p` at `α_i` is `c X_i`, also after every
+base change to a ring with connected spectrum. -/
+theorem exists_unit_baseChange_rootVector [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum R)]
+    {p : Pinning R H r} (D : p.torus.RootGroups P) {i : ι}
+    (hi : p.torus.IsSimpleRoot p.borel (P.root i)) :
+    ∃ c : Rˣ, ∀ (S : Type u) [CommRing S] [Algebra R S] [ConnectedSpace (PrimeSpectrum S)]
+      (h : (p.baseChange S).torus.IsSimpleRoot (p.baseChange S).borel (P.root i)),
+      (p.baseChange S).rootVector ⟨P.root i, h⟩ = algebraMap R S c •
+        Derivation.cotangentLinearEquiv.symm ((D.baseChange S).rootVector i) := by
+  let a := (p.rootSpaceEquiv ⟨P.root i, hi⟩).trans (D.rootSpaceEquiv i).symm
+  refine ⟨a.isUnit_apply_one.unit, fun S _ _ _ h ↦ ?_⟩
+  have ha : p.rootVector ⟨P.root i, hi⟩ =
+      a 1 • Derivation.cotangentLinearEquiv.symm (D.rootVector i) := by
+    rw [← D.coe_rootSpaceEquiv_apply, Pinning.rootVector_def, LinearEquiv.trans_apply,
+      LinearEquiv.apply_symm_apply]
+  have hX := D.coe_baseChange_rootSpaceEquiv_apply S i 1
+  rw [coe_rootSpaceEquiv_apply, one_smul, coe_rootSpaceEquiv_apply, one_smul] at hX
+  rw [Pinning.baseChange_rootVector, ha, hX, TensorProduct.tmul_smul, ← algebraMap_smul S, map_smul,
+    IsUnit.unit_spec]
 
 end TauCeti.SplitMaximalTorus.RootGroups
