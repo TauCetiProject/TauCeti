@@ -14,11 +14,11 @@ import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 
 The surface intersection number is defined by Euler characteristics of line bundles, so it is
 preserved by pullback along an isomorphism of schemes over the ground field `k`. Consequently an
-isomorphism `e : X ≅ X'` of integral projective schemes of dimension at most two over `k` with
-factorial local rings, such as smooth projective surfaces, induces an isometry
+isomorphism `e : X ≅ X'` of proper schemes of dimension at most two over `k` induces an isometry
 `Pic(X') ≃ Pic(X)` of their intersection forms.
 
-This file shows that the isometry transports the lattices attached to a Weil divisor `Y'` on `X'`
+For integral proper schemes with factorial local rings, such as smooth projective surfaces,
+this file shows that the isometry transports the lattices attached to a Weil divisor `Y'` on `X'`
 (`TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Boundary`) to those of its pullback
 `Y = e^* Y'`, so that they are invariants of the pair `(X', Y')` up to isomorphism of pairs:
 
@@ -91,15 +91,13 @@ end Pairing
 section Isometry
 
 variable (k : Type u) [Field k] {X X' : Scheme.{u}} [X.Over (Spec (.of k))]
-  [X'.Over (Spec (.of k))] [X.IsProjectiveOver k] [IsIntegral X]
-  [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)] [X'.IsProjectiveOver k]
-  [IsIntegral X'] [∀ x : X', UniqueFactorizationMonoid (X'.presheaf.stalk x)]
+  [X'.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))] [IsProper (X' ↘ Spec (.of k))]
   (e : X ≅ X') [e.hom.IsOver (Spec (.of k))] (hX : topologicalKrullDim X ≤ 2)
   (hX' : topologicalKrullDim X' ≤ 2)
 
-/-- An isomorphism `e : X ≅ X'` over `k` of integral projective schemes of dimension at most two
-with factorial local rings induces, by pullback along `e.hom`, an isometry from the intersection
-form on `Pic(X')` to the intersection form on `Pic(X)`. -/
+/-- An isomorphism `e : X ≅ X'` over `k` of proper schemes of dimension at most two induces, by
+pullback along `e.hom`, an isometry from the intersection form on `Pic(X')` to the intersection
+form on `Pic(X)`. -/
 def pullbackIsometryEquiv :
     (classIntersectionForm k hX').IsometryEquiv (classIntersectionForm k hX) where
   toLinearEquiv := (LineBundleClass.pullbackEquiv e).toAdditive.toIntLinearEquiv
@@ -129,8 +127,8 @@ end Isometry
 section BoundaryIsometry
 
 variable (k : Type u) [Field k] {X X' : Scheme.{u}} [X.Over (Spec (.of k))]
-  [X'.Over (Spec (.of k))] [X.IsProjectiveOver k] [IsIntegral X] [IsNoetherian X]
-  [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)] [X'.IsProjectiveOver k]
+  [X'.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))] [IsProper (X' ↘ Spec (.of k))]
+  [IsIntegral X] [IsNoetherian X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
   [IsIntegral X'] [IsNoetherian X'] [∀ x : X', UniqueFactorizationMonoid (X'.presheaf.stalk x)]
   (e : X ≅ X') [e.hom.IsOver (Spec (.of k))] (hX : topologicalKrullDim X ≤ 2)
   (hX' : topologicalKrullDim X' ≤ 2)

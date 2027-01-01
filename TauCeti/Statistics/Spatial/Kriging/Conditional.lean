@@ -7,14 +7,18 @@ module
 
 public import Mathlib.Probability.CondVar
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+public import Mathlib.Probability.Kernel.CondDistrib
 public import TauCeti.Statistics.Spatial.Kriging.Simple
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.Conditional.Residual
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.Independence.CondExp
+import TauCeti.Probability.Independence.Conditional
 import TauCeti.Probability.Moments.CondVar
+import TauCeti.Probability.RandomField.GaussianField.Basic
 import TauCeti.Statistics.Spatial.Kriging.Projection
 
 /-!
@@ -42,10 +46,12 @@ simple kriging formulas `E[Z(x₀) | 𝐙] = m(x₀) + 𝐤ᵀ𝐊⁻¹(𝐙 −
 * `TauCeti.IsBestAffinePredictor.condExp_ae_eq`, `TauCeti.IsBestAffinePredictor.condVar_ae_eq`: for
   jointly Gaussian `(ψ, Y)`, a best affine predictor is the conditional mean of `ψ` given `Y`, and
   its mean squared error is the conditional variance.
+* `TauCeti.IsBestAffinePredictor.condDistrib_ae_eq`: the conditional law of `ψ` given `Y` is
+  Gaussian with this mean and variance.
 * `TauCeti.IsBestAffinePredictor.affineMSE_le_integral_sq_sub`: for jointly Gaussian `(ψ, Y)`, a
   best affine predictor is best among all square-integrable functions of the observations.
 * `TauCeti.condExp_eq_simpleKriging`: the simple kriging formulas for the conditional mean and
-  variance of a Gaussian field.
+  variance of a Gaussian field; `TauCeti.condDistrib_eq_simpleKriging` is the conditional law.
 
 The Gaussian hypothesis cannot be dropped: for `Y` standard normal and `ψ = Y² − 1` the best affine
 predictor is `0`, while `E[ψ | Y] = Y² − 1`.
@@ -78,12 +84,7 @@ theorem indepFun_sub (h : IsBestAffinePredictor P Y ψ c w)
     (hG : HasGaussianLaw (fun ω ↦ (ψ ω, fun i ↦ Y i ω)) P) :
     IndepFun (fun ω ↦ ψ ω - c - ∑ i, w i * Y i ω) (fun ω i ↦ Y i ω) P := by
   have := hG.isProbabilityMeasure
-  -- The error and the observations are jointly Gaussian.
-  let g : (ι → ℝ) →ᵃ[ℝ] ℝ :=
-    AffineMap.const ℝ _ c + (∑ i, w i • LinearMap.proj i : (ι → ℝ) →ₗ[ℝ] ℝ).toAffineMap
-  have hg (y : ι → ℝ) : g y = c + ∑ i, w i * y i := by simp [g]
-  have hE : HasGaussianLaw (fun ω ↦ (ψ ω - c - ∑ i, w i * Y i ω, fun i ↦ Y i ω)) P := by
-    simpa only [hg, sub_add_eq_sub_sub] using hG.hasGaussianLaw_sub_affineMap g
+  have hE := hG.hasGaussianLaw_sub_sum c w
   -- View the error as a family indexed by `Unit`, to use independence of uncorrelated families.
   have hE' := hE.map_fun
     ((ContinuousLinearMap.pi fun _ : Unit ↦ .fst ℝ ℝ (ι → ℝ)).prod (.snd ℝ ℝ (ι → ℝ)))
@@ -176,6 +177,28 @@ theorem affineMSE_le_integral_sq_sub (h : IsBestAffinePredictor P Y ψ c w)
     _ = Var[fun ω ↦ ψ ω - s ω; P] := (variance_congr hsum).symm
     _ ≤ ∫ ω, (ψ ω - s ω) ^ 2 ∂P := variance_le_expectation_sq (hψ.sub hs₂).aestronglyMeasurable
 
+/-- For jointly Gaussian `(ψ, Y)`, the conditional law of `ψ` given the observations is Gaussian,
+with mean the best affine predictor and variance its mean squared error. -/
+theorem condDistrib_ae_eq [IsFiniteMeasure P] (h : IsBestAffinePredictor P Y ψ c w)
+    (hG : HasGaussianLaw (fun ω ↦ (ψ ω, fun i ↦ Y i ω)) P) :
+    condDistrib ψ (fun ω i ↦ Y i ω) P =ᵐ[P.map fun ω i ↦ Y i ω]
+      fun y ↦ gaussianReal (c + ∑ i, w i * y i) (affineMSE P Y ψ c w).toNNReal := by
+  have := hG.isProbabilityMeasure
+  have hYL (i : ι) : MemLp (Y i) 2 P := (hG.snd.eval i).memLp_two
+  have hψ : MemLp ψ 2 P := hG.fst.memLp_two
+  -- The error is Gaussian with mean zero and variance the mean squared error.
+  set e : Ω → ℝ := fun ω ↦ ψ ω - c - ∑ i, w i * Y i ω with he
+  have he0 : P[e] = 0 := by simpa using h.integral_mul_eq_zero hYL hψ 1 0
+  have heG : HasGaussianLaw e P := (hG.hasGaussianLaw_sub_sum c w).fst
+  have heL := heG.hasLaw_gaussianReal
+  rw [he0, variance_of_integral_eq_zero heG.aemeasurable he0] at heL
+  have hsplit : ψ = fun ω ↦ (c + ∑ i, w i * Y i ω) + e ω := by ext ω; simp only [he]; ring
+  have key := condDistrib_comp_prodMk_ae_eq_of_indepFun hG.snd.aemeasurable heL
+    (h.indepFun_sub hG) (f := fun p : (ι → ℝ) × ℝ ↦ (c + ∑ i, w i * p.1 i) + p.2) (by fun_prop)
+  rw [← hsplit] at key
+  filter_upwards [key] with y hy
+  rw [hy, gaussianReal_map_const_add, zero_add, affineMSE_def]
+
 end IsBestAffinePredictor
 
 /-- **Simple kriging is Gaussian conditioning**: for a Gaussian field `Z`, measurable at the sites,
@@ -193,15 +216,36 @@ theorem condExp_eq_simpleKriging [DecidableEq ι] {Z : T → Ω → ℝ} (x : ι
         fun _ ↦ Var[Z x₀; P] - k ⬝ᵥ (K⁻¹ *ᵥ k) := by
   intro K k
   have := hZ.isProbabilityMeasure
-  have hG : HasGaussianLaw (fun ω ↦ (Z x₀ ω, fun i ↦ Z (x i) ω)) P :=
-    (hZ.comp_right (Sum.elim (fun _ : Unit ↦ x₀) x)).hasGaussianLaw_pi.map_fun
-      ((ContinuousLinearMap.proj (Sum.inl ())).prod
-        (ContinuousLinearMap.pi fun i ↦ .proj (Sum.inr i)))
+  have hG := hZ.hasGaussianLaw_eval_prodMk x x₀
   obtain ⟨hbest, hmse, -⟩ := isBestAffinePredictor_simpleKriging x x₀
-    (isSecondOrderField_iff.2 fun t ↦ (hZ.hasGaussianLaw_eval t).memLp_two) hK
+    hZ.isSecondOrderField hK
   refine ⟨(hbest.condExp_ae_eq hZm hG).trans (.of_forall fun ω ↦ ?_),
     (hbest.condVar_ae_eq hZm hG).trans (.of_forall fun _ ↦ hmse)⟩
   simp only [dotProduct, mul_sub, Finset.sum_sub_distrib]
+  ring
+
+/-- **Simple kriging as a conditional law**: for a Gaussian field `Z` with nonsingular observation
+covariance matrix `𝐊`, the conditional law of `Z(x₀)` given the observations `𝐳` is Gaussian with
+mean the simple kriging predictor `m(x₀) + 𝐤ᵀ𝐊⁻¹(𝐳 − 𝐦)` and variance `k₀ − 𝐤ᵀ𝐊⁻¹𝐤`. -/
+theorem condDistrib_eq_simpleKriging [IsFiniteMeasure P] [DecidableEq ι] {Z : T → Ω → ℝ}
+    (x : ι → T) (x₀ : T) (hZ : IsGaussianProcess Z P)
+    (hK : IsUnit (obsCov P Z x).det) :
+    let K := obsCov P Z x
+    let k := crossCov P Z x x₀
+    condDistrib (Z x₀) (fun ω i ↦ Z (x i) ω) P =ᵐ[P.map fun ω i ↦ Z (x i) ω]
+      fun z ↦ gaussianReal (P[Z x₀] + k ⬝ᵥ (K⁻¹ *ᵥ (z - fun i ↦ P[Z (x i)])))
+        (Var[Z x₀; P] - k ⬝ᵥ (K⁻¹ *ᵥ k)).toNNReal := by
+  intro K k
+  have hG := hZ.hasGaussianLaw_eval_prodMk x x₀
+  have := hZ.isProbabilityMeasure
+  have hs := hZ.isSecondOrderField
+  obtain ⟨hbest, hmse, -⟩ := isBestAffinePredictor_simpleKriging x x₀ hs hK
+  refine (hbest.condDistrib_ae_eq hG).trans (.of_forall fun z ↦ ?_)
+  have hKs : K⁻¹.IsSymm := (posDef_obsCov_of_isUnit_det hs x hK).inv.isHermitian.isSymm
+  simp only [hmse]
+  congr 1
+  rw [hKs.dotProduct_mulVec_comm (x := k), dotProduct_comm _ (K⁻¹ *ᵥ k), dotProduct_sub]
+  simp only [dotProduct]
   ring
 
 end TauCeti

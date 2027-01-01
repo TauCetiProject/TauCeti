@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Order.Monoid.WeightedTriangle
 
 /-!
 # Elementary square-root identities and inequalities
@@ -22,7 +23,7 @@ absolute value: `√(x ^ 2 * y) = |x| * √y`, so a nonnegative factor `y` comes
 quotient by it: `√(x * y) = y * √(x / y)`. Conjugating `t` by `√(u / t)` recovers `u`. For
 `0 ≤ a` and `0 ≤ x`, the square roots of `x / a` and `x / b` multiply to `x / √(a b)`.
 For `0 ≤ a` and `0 ≤ t`, a factor common to two square roots comes out:
-`√(a t) √(t b) = t √(a b)`.
+`√(a t) √(t b) = t √(a b)`. For `0 ≤ a` and `0 < b`, `√(a b) √(a / b) = a`.
 For `x > 0`, rescaling by `x` carries `(1 ± √(1 / x)) ^ 2` to `(1 ± √x) ^ 2`, which relates the
 spectral edges of Marchenko–Pastur laws of reciprocal ratios.
 Doubling the argument does not decrease the square root, with no sign hypothesis since `√x = 0`
@@ -107,6 +108,7 @@ original number; this builds unit parameters from positive reals.
 * `Real.sqrt_mul_eq_mul_sqrt_div`: `√(x * y) = y * √(x / y)` for `0 ≤ y`.
 * `Real.sqrt_div_mul_mul_sqrt_div`: `√(u / t) * t * √(u / t) = u` for `0 ≤ u / t` and `t ≠ 0`.
 * `Real.mul_sq_mul_sqrt_div`: `t * (c * √(u / t)) ^ 2 = c ^ 2 * u` for `0 ≤ u / t` and `t ≠ 0`.
+* `Real.sqrt_mul_mul_sqrt_div`: `√(a * b) * √(a / b) = a` for `0 ≤ a` and `0 < b`.
 * `Real.sqrt_mul_sqrt_of_mul_eq_one`: `√a * √a' = 1` for `0 ≤ a` and `a' * a = 1`.
 * `Real.mul_one_add_sqrt_inv_sq` and `Real.mul_one_sub_sqrt_inv_sq`:
   `x (1 ± √(1 / x)) ^ 2 = (1 ± √x) ^ 2` for `0 < x`.
@@ -175,6 +177,7 @@ original number; this builds unit parameters from positive reals.
 * `Real.abs_le_two_mul_sqrt_iff`: for `0 ≤ q`, `|t| ≤ 2 √q ↔ t² ≤ 4 q`.
 * `Real.setOf_le_sq_eq_union`: `{x | a ≤ x²} = (-∞, -√a] ∪ [√a, ∞)`.
 * `Real.tendsto_mul_sqrt_nhds_zero`: `c √u → 0` as `u → 0`.
+* `Real.tendsto_div_sqrt_atTop`: `c / √u → 0` as `u → ∞`.
 * `Real.tendsto_mul_sqrt_nhdsGT_zero`, `Real.tendsto_sqrt_nhdsGT_zero`: for `c > 0`,
   `c √u → 0⁺` as `u → 0⁺`.
 * `Real.tendsto_div_mul_add_sqrt_sq_add_atTop`: for `β ≠ -1`,
@@ -413,6 +416,13 @@ theorem sqrt_mul_mul_sqrt_mul {a t : ℝ} (ha : 0 ≤ a) (ht : 0 ≤ t) (b : ℝ
     √(a * t) * √(t * b) = t * √(a * b) := by
   rw [sqrt_mul ha, sqrt_mul ht, sqrt_mul ha]
   linear_combination √a * √b * mul_self_sqrt ht
+
+/-- For `0 ≤ a` and `0 < b`, the square roots of the product and of the quotient of `a` and `b`
+multiply to `a`: `√(a b) √(a / b) = a`. -/
+theorem sqrt_mul_mul_sqrt_div {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b) :
+    √(a * b) * √(a / b) = a := by
+  rw [sqrt_mul_eq_mul_sqrt_div a hb.le, mul_comm b,
+    sqrt_div_mul_mul_sqrt_div (div_nonneg ha hb.le) hb.ne']
 
 /-- Square roots of reciprocals multiply to `1`: if `0 ≤ a` and `a' * a = 1`, then
 `√a * √a' = 1`. -/
@@ -964,6 +974,10 @@ theorem tendsto_mul_sqrt_nhds_zero (c : ℝ) : Tendsto (fun u => c * √u) (𝓝
   have h : Continuous fun u => c * √u := by fun_prop
   simpa using h.tendsto 0
 
+/-- For every `c`, `c / √u` tends to `0` as `u → ∞`. -/
+theorem tendsto_div_sqrt_atTop (c : ℝ) : Tendsto (fun u => c / √u) atTop (𝓝 0) :=
+  tendsto_const_nhds.div_atTop tendsto_sqrt_atTop
+
 /-- For `c > 0`, `c √u` tends to `0` through positive values as `u → 0⁺`. -/
 theorem tendsto_mul_sqrt_nhdsGT_zero {c : ℝ} (hc : 0 < c) :
     Tendsto (fun u => c * √u) (𝓝[>] 0) (𝓝[>] 0) := by
@@ -1451,3 +1465,14 @@ theorem tendsto_sqrt_one_div_natCast :
   simpa only [Real.sqrt_zero] using (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)).sqrt
 
 end TauCeti
+
+/-- The strict action cutoff at three for weights one and the square root of two. -/
+theorem Nat.cast_add_mul_sqrt_two_lt_three_iff (m n : ℕ) :
+    (m : ℝ) + n * √2 < 3 ↔ m + n ≤ 2 := by
+  have h := Real.one_lt_sqrt_two.le
+  have ht : ∀ i j : ℕ, i • (1 : ℝ) + j • √2 < 3 ↔ i + j ≤ 2 := by
+    apply (TauCeti.nsmul_add_nsmul_lt_iff_triangle _ _ _ _).mpr
+    rw [max_eq_right h, min_eq_left h]
+    norm_num [nsmul_eq_mul]
+    exact (lt_div_iff₀' (by norm_num)).mp Real.sqrt_two_lt_three_halves
+  simpa [nsmul_eq_mul] using ht m n

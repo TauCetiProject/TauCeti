@@ -41,7 +41,8 @@ truncations are all equal to itself, does not lie in `𝓢'_h`.
 * `TemperedDistribution.mem_vanishingAtLowFrequencies_iff_tendsto_sum`: the elements of `𝓢'_h`
   are the sums of their homogeneous blocks.
 * `TemperedDistribution.fourierMultiplierCLM_mem_vanishingAtLowFrequencies`: Fourier multipliers
-  preserve `𝓢'_h`.
+  preserve `𝓢'_h`, and so does the Laplacian
+  (`TemperedDistribution.laplacian_mem_vanishingAtLowFrequencies`).
 * `TemperedDistribution.eq_zero_of_mem_vanishingAtLowFrequencies`: an element of `𝓢'_h` with
   spectrum at the origin is zero.
 * `TemperedDistribution.eq_of_forall_homogeneousLittlewoodPaleyBlock_eq`: two elements of `𝓢'_h`
@@ -80,7 +81,7 @@ public section
 
 open Filter Topology MeasureTheory
 open FourierTransform Distribution
-open scoped SchwartzMap ENNReal
+open scoped Laplacian SchwartzMap ENNReal
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
@@ -131,6 +132,12 @@ theorem fourierMultiplierCLM_mem_vanishingAtLowFrequencies (g : E → ℂ)
   rw [Function.comp_apply, map_sum]
   exact Finset.sum_congr rfl fun j _ ↦
     (homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm φ g j u).symm
+
+/-- The Laplacian preserves the distributions vanishing at low frequencies. -/
+theorem laplacian_mem_vanishingAtLowFrequencies {u : 𝓢'(E, F)}
+    (hu : u ∈ vanishingAtLowFrequencies F φ) : Δ u ∈ vanishingAtLowFrequencies F φ := by
+  rw [laplacian_eq_fourierMultiplierCLM]
+  exact Submodule.smul_of_tower_mem _ _ (fourierMultiplierCLM_mem_vanishingAtLowFrequencies φ _ hu)
 
 /-- **No spectrum at the origin in `𝓢'_h`.** An element of `𝓢'_h` whose Fourier transform
 vanishes on `E \ {0}`, such as a polynomial, is zero. -/

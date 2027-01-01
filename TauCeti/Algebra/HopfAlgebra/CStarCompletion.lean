@@ -16,7 +16,8 @@ Let `f : A → B` be a unital star homomorphism with dense range from a star alg
 coalgebra structure into a C*-algebra. A star homomorphism `Δ : B → B ⊗min B` which agrees with the
 coproduct of `A` along `f` is coassociative, and it satisfies the counit laws for every star
 homomorphism `ε : B → ℂ` which agrees with the counit of `A`. When `A` is a Hopf algebra, algebraic
-cancellation gives the norm-dense cancellation spans of `Δ`.
+cancellation gives the norm-dense cancellation spans of `Δ`. An extension of the antipode
+inherits involutivity from the core and preserves any extended counit.
 
 These statements apply to every C*-completion of a Hopf star algebra to which the coproduct
 extends, such as the universal and the reduced one.
@@ -125,3 +126,33 @@ theorem dense_span_comul_mul_includeLeft_of_denseRange (hf : DenseRange f)
 end Hopf
 
 end TauCeti.MinTensorProduct
+
+namespace DenseRange
+
+open MulOpposite
+open scoped _root_.CStarAlgebra
+
+variable {A B : Type*} [Semiring A] [Star A] [HopfAlgebra ℂ A] [CStarAlgebra B]
+  {f : A →⋆ₐ[ℂ] B} {S : B →⋆ₐ[ℂ] Bᵐᵒᵖ}
+
+/-- An extension of an involutive antipode from a dense core is involutive. -/
+theorem antipode_involutive (hf : DenseRange f)
+    (hS : ∀ a, S (f a) = op (f (HopfAlgebra.antipode ℂ a)))
+    (hi : Function.Involutive (HopfAlgebra.antipode ℂ : A → A)) :
+    Function.Involutive (unop ∘ S) := by
+  have hc := continuous_unop.comp (map_continuous S)
+  intro x
+  refine hf.induction_on x (isClosed_eq (hc.comp hc) continuous_id) fun a => ?_
+  simp only [Function.comp_apply, hS, unop_op, hi a]
+
+/-- Extensions of the antipode and counit from a dense core satisfy counit invariance. -/
+theorem counit_unop_antipode (hf : DenseRange f)
+    (hS : ∀ a, S (f a) = op (f (HopfAlgebra.antipode ℂ a))) {ε : B →⋆ₐ[ℂ] ℂ}
+    (hε : ∀ a, ε (f a) = Coalgebra.counit a) (x : B) :
+    ε (S x).unop = ε x := by
+  have hc := map_continuous ε
+  have hs := continuous_unop.comp (map_continuous S)
+  refine hf.induction_on x (isClosed_eq (hc.comp hs) hc) fun a => ?_
+  rw [hS, unop_op, hε, hε, HopfAlgebra.counit_antipode]
+
+end DenseRange

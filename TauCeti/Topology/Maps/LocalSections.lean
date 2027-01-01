@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.ContinuousOn
 public import Mathlib.Topology.Maps.Basic
 
 /-!
@@ -14,6 +15,9 @@ A map is open if it has a continuous local section through every point of its do
 The section identity is needed only near the image point; neither global sections nor
 continuity of the original map is required. This applies in particular to the source map
 of a groupoid with local bisections.
+
+A surjective map with a continuous local section near a point also has a global section which is
+continuous at that point: extend the local section by an arbitrary right inverse.
 -/
 
 public section
@@ -40,3 +44,22 @@ theorem of_local_sections {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y
   exact map_mono hσ
 
 end IsOpenMap
+
+namespace Function.Surjective
+
+/-- A surjective map with a continuous local section on an open neighbourhood of `y` has a
+global section which is continuous at `y`. -/
+theorem exists_rightInverse_continuousAt {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {f : X → Y} (hf : Surjective f) {y : Y}
+    (h : ∃ U : Set Y, IsOpen U ∧ y ∈ U ∧ ∃ s : Y → X, ContinuousOn s U ∧ ∀ z ∈ U, f (s z) = z) :
+    ∃ s : Y → X, (∀ z, f (s z) = z) ∧ ContinuousAt s y := by
+  classical
+  obtain ⟨U, hU, hyU, s, hs, hfs⟩ := h
+  refine ⟨U.piecewise s (surjInv hf), fun z ↦ ?_, ?_⟩
+  · by_cases hz : z ∈ U
+    · rw [Set.piecewise_eq_of_mem _ _ _ hz, hfs z hz]
+    · rw [Set.piecewise_eq_of_notMem _ _ _ hz, surjInv_eq hf]
+  · refine (hs.continuousAt (hU.mem_nhds hyU)).congr ?_
+    filter_upwards [hU.mem_nhds hyU] with z hz using (Set.piecewise_eq_of_mem _ _ _ hz).symm
+
+end Function.Surjective

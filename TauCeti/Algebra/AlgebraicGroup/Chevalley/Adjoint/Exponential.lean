@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Elementary
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Unipotent
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Points
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Dense
 
 /-!
 # Root elements of Chevalley groups act by exponentials in the adjoint action
@@ -23,15 +23,17 @@ let `𝔤` be the Lie algebra of `G_D` over `K`. For a commutative `K`-algebra `
 
 The root subgroups of `G_D` are homomorphisms `𝔾ₐ → G_D`. So, if `B ⊗[K] 𝔤` is a `ℚ`-module, the
 elementary subgroup of `D.points B` lies in `Derivation.adjointExpSubgroup`, the subgroup generated
-by the points acting on `B ⊗[K] 𝔤` by the exponential of some `ad x`. If the weights of `D` span the
-full weight lattice, for instance for the simply connected datum, then we deduce two results.
+by the points acting on `B ⊗[K] 𝔤` by the exponential of some `ad x`. We deduce two results.
 
-* If `B` is a field of characteristic zero, the root subgroups generate `D.points B`, so
-  `Derivation.adjointExpSubgroup` is the whole group.
-* If `B` is any commutative `K`-algebra containing `ℚ`, every point over `B` preserves every
-  invariant form on `𝔤`. It is enough to check this for the universal point, over the coordinate
-  algebra of `G_D` over `B`. That algebra embeds in the coordinate algebra of the big cell, where
-  the universal point becomes a product of root elements.
+* If the root subgroups generate `D.points B`, then `Derivation.adjointExpSubgroup` is the whole
+  group. The root subgroups generate `D.points B` if the weights of `D` span the full weight
+  lattice, for instance for the simply connected datum, and `B` has finitely many maximal ideals
+  (`TauCeti.DynkinType.ChevalleyDatum.elementarySubgroup_eq_top_of_finite_maximalSpectrum`).
+* If the weights of `D` span the full weight lattice and `B` is any commutative `K`-algebra
+  containing `ℚ`, every point over `B` preserves every invariant form on `𝔤`. It is enough to check
+  this for the universal point, over the coordinate algebra of `G_D` over `B`. That algebra embeds
+  in the coordinate algebra of the big cell, where the universal point becomes a product of root
+  elements.
 
 The corresponding results for `SLₙ` and `Sp₂ₘ` are in
 `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Adjoint.Exponential` and
@@ -41,8 +43,8 @@ The corresponding results for `SLₙ` and `Sp₂ₘ` are in
 
 * `TauCeti.DynkinType.ChevalleyDatum.elementarySubgroup_le_comap_adjointExpSubgroup`: the
   elementary subgroup lies in `Derivation.adjointExpSubgroup`.
-* `TauCeti.DynkinType.ChevalleyDatum.adjointExpSubgroup_eq_top`: over a field of characteristic
-  zero, the points acting by exponentials generate all points.
+* `TauCeti.DynkinType.ChevalleyDatum.adjointExpSubgroup_eq_top`: if the root subgroups generate all
+  points, then so do the points acting by exponentials.
 * `TauCeti.DynkinType.ChevalleyDatum.adjointFormStabilizer_eq_top`: over every commutative
   `K`-algebra containing `ℚ`, every point preserves every invariant form.
 
@@ -82,29 +84,20 @@ theorem elementarySubgroup_le_comap_adjointExpSubgroup [CommRing B] [Algebra K B
   exact fun γ b ↦ range_mapDomain_le_adjointExpSubgroup _
     ⟨_, (D.baseChangePointsMulEquiv_rootSubgroupPoints γ b.toAdd).symm⟩
 
-/-- **The points acting by exponentials generate all points** over a field `B` such that `B ⊗[K] 𝔤`
-is a `ℚ`-module, for instance a field of characteristic zero, if the weights of the datum span the
-full weight lattice. -/
-theorem adjointExpSubgroup_eq_top [Field B] [Algebra K B]
+/-- **The points acting by exponentials generate all points** over `B`, if the root subgroups do and
+`B ⊗[K] 𝔤` is a `ℚ`-module. If the weights of the datum span the full weight lattice, the root
+subgroups generate all points over every local ring
+(`TauCeti.DynkinType.ChevalleyDatum.elementarySubgroup_eq_top_of_weightLattice_eq_top`) and over
+every ring with finitely many maximal ideals
+(`TauCeti.DynkinType.ChevalleyDatum.elementarySubgroup_eq_top_of_finite_maximalSpectrum`). -/
+theorem adjointExpSubgroup_eq_top [CommRing B] [Algebra K B]
     [Module ℚ (B ⊗[K] Module.Dual K
       (Bialgebra.CotangentSpace K (K ⊗[ℤ] D.coordinateHopfAlgebra)))]
-    (hD : D.weightLattice = ⊤) :
+    (h : D.elementarySubgroup B = ⊤) :
     adjointExpSubgroup K (K ⊗[ℤ] D.coordinateHopfAlgebra) B = ⊤ := by
   refine (Subgroup.eq_top_iff' _).2 fun q ↦ ?_
-  -- Unless the Lie algebra over `B` vanishes, `B` has characteristic zero.
-  obtain _ | _ := subsingleton_or_nontrivial (B ⊗[K] Module.Dual K
-    (Bialgebra.CotangentSpace K (K ⊗[ℤ] D.coordinateHopfAlgebra)))
-  · exact mem_adjointExpSubgroup_of_eq_exp_ad (x := 0) fun _ ↦ Subsingleton.elim _ _
-  have : CharZero B := by
-    obtain ⟨x, hx⟩ := exists_ne (0 : B ⊗[K] Module.Dual K
-      (Bialgebra.CotangentSpace K (K ⊗[ℤ] D.coordinateHopfAlgebra)))
-    refine charZero_of_inj_zero fun n hn ↦ ?_
-    have h : (n : ℚ) • x = 0 := by
-      rw [Nat.cast_smul_eq_nsmul, ← Nat.cast_smul_eq_nsmul B, hn, zero_smul]
-    exact_mod_cast (smul_eq_zero.1 h).resolve_right hx
   obtain ⟨g, rfl⟩ := (D.baseChangePointsMulEquiv K B).surjective q
-  exact D.elementarySubgroup_le_comap_adjointExpSubgroup
-    (D.elementarySubgroup_eq_top_of_weightLattice_eq_top hD B ▸ Subgroup.mem_top g)
+  exact D.elementarySubgroup_le_comap_adjointExpSubgroup (h ▸ Subgroup.mem_top g)
 
 end Module
 

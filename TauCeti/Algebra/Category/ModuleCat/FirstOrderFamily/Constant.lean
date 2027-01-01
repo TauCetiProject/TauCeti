@@ -51,9 +51,11 @@ variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ] {R S :
   {f : R ⟶ S} {e : R} (h : IsFirstOrderThickening f e) {s : S ⟶ R} (hs : s ≫ f = 𝟙 S)
 
 include h hs in
+/-- If every element killed by `e` is a multiple of `e`, the map `n ↦ e ⊗ n` from `N` to its
+constant family `R ⊗[S] N` is injective. -/
 -- As `S`-modules, `S` is isomorphic to `ker f` by `a ↦ s a * e`, and `ker f` is a direct summand of
--- `R`. So `N → R ⊗[S] N`, `n ↦ e ⊗ n`, is injective.
-private theorem eq_zero_of_moduleCatBaseChangeTmul_eq_zero (he : ∀ r : R, e * r = 0 → e ∣ r)
+-- `R`.
+theorem eq_zero_of_moduleCatBaseChangeTmul_eq_zero (he : ∀ r : R, e * r = 0 → e ∣ r)
     {N : ModuleCat.{u} (S ⊗[k] Λ)} {n : N} (hn : moduleCatBaseChangeTmul Λ s e n = 0) :
     n = 0 := by
   let := s.hom.toRingHom.toAlgebra
@@ -67,11 +69,11 @@ private theorem eq_zero_of_moduleCatBaseChangeTmul_eq_zero (he : ∀ r : R, e * 
     · rw [← hfs a, h.map_eq_zero_iff]
       exact he _ ((hφ a).symm.trans (congrArg Subtype.val ha))
     · obtain ⟨r, hr⟩ := (h.map_eq_zero_iff x).1 x.property
-      obtain ⟨r', hr'⟩ := (h.map_eq_zero_iff (r - algebraMap S R (f.hom r))).1 (by
-        rw [map_sub, hfs, sub_self])
+      obtain ⟨b, hb⟩ : ∃ b : S, r = algebraMap S R (f.hom r) + e * algebraMap S R b :=
+        h.exists_eq_add_mul hs r
       refine ⟨f.hom r, Subtype.ext ?_⟩
       rw [hφ, hr]
-      linear_combination (-e) * hr' - r' * h.mul_self
+      linear_combination (-e) * hb - algebraMap S R b * h.mul_self
   let ι : RingHom.ker (ε : R →+* S) →ₗ[S] R := (RingHom.ker (ε : R →+* S)).subtype.restrictScalars S
   have hι : Function.Injective (ι.rTensor N ∘ (LinearEquiv.ofBijective φ hbij).rTensor N) :=
     (ε.rTensor_subtype_ker_injective N).comp (LinearEquiv.injective _)
@@ -126,6 +128,15 @@ theorem extClass_eq_zero_of_iso_moduleCatBaseChange (hY : IsFlatToFirstOrder h.m
     {N : ModuleCat.{u} (S ⊗[k] Λ)} (i : (moduleCatBaseChange Λ s).obj N ≅ Y.obj) :
     h.extClass hY = 0 :=
   (h.extClass_eq_zero_iff hY).2 (exists_comp_moduleCatBaseChangeUnit_app_eq_id_of_iso Λ hs i)
+
+include hs in
+/-- The class of a constant family, or of a family isomorphic to one, as a deformation of a
+module `M`, is zero. -/
+theorem deformationClass_eq_zero_of_iso_moduleCatBaseChange
+    (hY : IsFlatToFirstOrder h.mul_self Y.obj) {M : (discreteModules.{u} Λ).FullSubcategory}
+    (θ : (discreteReduction Λ f).obj Y ≅ M) {N : ModuleCat.{u} (S ⊗[k] Λ)}
+    (i : (moduleCatBaseChange Λ s).obj N ≅ Y.obj) : h.deformationClass hY θ = 0 := by
+  rw [deformationClass_def, h.extClass_eq_zero_of_iso_moduleCatBaseChange hs hY i, map_zero]
 
 end Discrete
 

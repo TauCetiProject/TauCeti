@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Process.SkorokhodSpace.PathInf
+public import TauCeti.Probability.Process.SkorokhodSpace.Path.Inf
 public import TauCeti.Probability.Process.SkorokhodSpace.Reversal
 public import TauCeti.Probability.Process.SkorokhodSpace.RunningSup
 

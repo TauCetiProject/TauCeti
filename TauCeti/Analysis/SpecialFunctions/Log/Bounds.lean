@@ -145,6 +145,32 @@ theorem one_le_log_exp_one_mul_div {s N : ℝ} (hs : 0 < s) (hsN : s ≤ N) :
   rw [le_log_iff_exp_le (by positivity), mul_div_assoc]
   exact le_mul_of_one_le_right (exp_pos 1).le ((one_le_div hs).2 hsN)
 
+/-- For natural numbers `s ≤ p`, `log (e p / s)` is nonnegative even when `s = 0`. -/
+theorem log_exp_one_mul_div_nonneg {p s : ℕ} (hsp : s ≤ p) :
+    0 ≤ log (exp 1 * p / s) := by
+  rcases Nat.eq_zero_or_pos s with rfl | hs
+  · simp
+  have hsp' : (s : ℝ) ≤ p := by exact_mod_cast hsp
+  exact zero_le_one.trans (one_le_log_exp_one_mul_div (by exact_mod_cast hs) hsp')
+
+/-- For `s ≤ p` and `r = min (a s) p`, `r log (e p / r) ≤ a s log (e p / s)`: the sample size
+condition at order `r` follows from the one at order `s`. -/
+theorem min_mul_log_exp_one_mul_div_le {a p s : ℕ} (hsp : s ≤ p) :
+    (min (a * s) p : ℕ) * log (exp 1 * p / (min (a * s) p : ℕ)) ≤
+      a * (s * log (exp 1 * p / s)) := by
+  rcases Nat.eq_zero_or_pos (a * s) with h0 | h0
+  · rcases Nat.mul_eq_zero.1 h0 with rfl | rfl <;> simp
+  obtain ⟨ha, hs⟩ := CanonicallyOrderedAdd.mul_pos.1 h0
+  set r := min (a * s) p
+  have hsr : s ≤ r := le_min (Nat.le_mul_of_pos_left s ha) hsp
+  have : (0 : ℝ) < s := by exact_mod_cast hs
+  have hr : (0 : ℝ) < r := by exact_mod_cast hs.trans_le hsr
+  have hp : (0 : ℝ) < p := by exact_mod_cast hs.trans_le hsp
+  have hlog := log_exp_one_mul_div_nonneg (min_le_right (a * s) p)
+  rw [← mul_assoc]
+  gcongr
+  exact_mod_cast min_le_left (a * s) p
+
 /-- The natural logarithm of `4` is at most `2`. -/
 theorem log_four_le_two : log 4 ≤ 2 := by
   have h4 : (4 : ℝ) = 2 ^ 2 := by norm_num

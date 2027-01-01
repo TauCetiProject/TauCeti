@@ -17,6 +17,7 @@ import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
+import TauCeti.Data.Nat.GCD
 
 /-!
 # Divisor equivalences, factor pairs, and shifted-index sums
@@ -138,6 +139,58 @@ complementary divisors `n / d` and `d` can be exchanged. For example, the two fo
 theorem prod_divisors_apply_div_left (n : ℕ) (f : ℕ → ℕ → M) :
     ∏ d ∈ n.divisors, f (n / d) d = ∏ d ∈ n.divisors, f d (n / d) := by
   rw [← prod_divisorsAntidiagonal' f, prod_divisorsAntidiagonal f]
+
+open Finset in
+/-- Remove prescribed factors from both coordinates of a factor pair in a product. -/
+@[to_additive /-- Remove prescribed factors from both coordinates of a factor pair in a sum. -/]
+theorem prod_divisorsAntidiagonal_filter_dvd {d e n : ℕ} (h : d * e ∣ n) (f : ℕ → ℕ → M) :
+    (∏ p ∈ n.divisorsAntidiagonal with d ∣ p.1 ∧ e ∣ p.2, f p.1 p.2) =
+      ∏ p ∈ (n / (d * e)).divisorsAntidiagonal, f (d * p.1) (e * p.2) := by
+  have hd := dvd_of_mul_right_dvd h
+  have he := (Nat.dvd_div_iff_mul_dvd hd).mpr h
+  rw [prod_filter, prod_divisorsAntidiagonal
+    (fun a b ↦ if d ∣ a ∧ e ∣ b then f a b else 1)]
+  simp_rw [ite_and]
+  rw [← prod_filter, prod_divisors_filter_dvd hd]
+  simp_rw [← Nat.div_div_eq_div_mul]
+  rw [← prod_divisors_apply_div_left _ (fun a b ↦ if e ∣ b then f (d * a) b else 1),
+    ← prod_filter, prod_divisors_filter_dvd he,
+    prod_divisorsAntidiagonal' (fun a b ↦ f (d * a) (e * b))]
+  simp only [Nat.div_div_eq_div_mul, mul_assoc]
+
+open Finset in
+/-- Group the factor pairs of N n by the gcd of the first factor with N. -/
+@[to_additive sum_divisorsAntidiagonal_mul_eq_sum_divisors
+  /-- Group the factor pairs of N n by the gcd of the first factor with N. -/]
+theorem prod_divisorsAntidiagonal_mul_eq_prod_divisors (N n : ℕ) (f : ℕ → ℕ → M) :
+    ∏ p ∈ (N * n).divisorsAntidiagonal, f p.1 p.2 =
+      ∏ g ∈ N.divisors, ∏ p ∈ n.divisorsAntidiagonal with p.1.Coprime (N / g),
+        f (g * p.1) (N / g * p.2) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  rw [← prod_fiberwise_of_maps_to (g := fun p : ℕ × ℕ ↦ N.gcd p.1)
+    (t := N.divisors) (fun p _ ↦ mem_divisors.mpr ⟨gcd_dvd_left _ _, hN⟩)]
+  refine prod_congr rfl fun g hg ↦ ?_
+  have hgN := dvd_of_mem_divisors hg
+  have hg0 := pos_of_mem_divisors hg
+  have hmul := Nat.mul_div_cancel' hgN
+  have hs : {p ∈ (N * n).divisorsAntidiagonal | N.gcd p.1 = g} =
+      {p ∈ (N * n).divisorsAntidiagonal | g ∣ p.1 ∧ N / g ∣ p.2}.filter
+        (fun p ↦ N.gcd p.1 = g) := by
+    ext p
+    simp only [mem_filter]
+    refine ⟨fun ⟨hp, he⟩ ↦ ⟨⟨hp, ?_⟩, he⟩, fun h ↦ ⟨h.1.1, h.2⟩⟩
+    rw [← he, ← dvd_mul_left_iff_div_gcd_dvd hN, (mem_divisorsAntidiagonal.mp hp).1]
+    exact ⟨gcd_dvd_right .., dvd_mul_right ..⟩
+  have hdiv : g * (N / g) ∣ N * n := hmul.dvd.trans (dvd_mul_right ..)
+  rw [hs, prod_filter, prod_divisorsAntidiagonal_filter_dvd hdiv
+    (fun x y ↦ if N.gcd x = g then f x y else 1), hmul, Nat.mul_div_cancel_left _ (by omega),
+    prod_filter]
+  refine prod_congr rfl fun p _ ↦ ?_
+  have he : N.gcd (g * p.1) = g ↔ p.1.Coprime (N / g) := by
+    conv_lhs => lhs; lhs; rw [← hmul]
+    rw [Nat.gcd_mul_left, Nat.mul_eq_left hg0.ne', Nat.gcd_comm, Nat.Coprime]
+  simp only [he]
 
 /-- The odd divisors of `2 m` are the odd divisors of `m`. -/
 theorem divisors_two_mul_filter_odd (m : ℕ) :
