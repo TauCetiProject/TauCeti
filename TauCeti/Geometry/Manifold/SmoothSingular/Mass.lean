@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.SmoothSingular.Chains
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.NormDet
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Data.Finsupp.Order
+import TauCeti.Geometry.Manifold.Riemannian.NormDet
 import TauCeti.MeasureTheory.Integral.FullSimplex
 
 /-!

@@ -21,7 +21,7 @@ import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 /-!
 # The wall coordinate of a `Spinᶜ` structure on a closed four-manifold
 
-Let `X` be a closed connected oriented Riemannian four-manifold, `s` a `Spinᶜ` structure over `X`,
+Let `X` be a closed oriented Riemannian four-manifold, `s` a `Spinᶜ` structure over `X`,
 and `γ` a closed self-dual two-form. The wall coordinate of a perturbation `i η` of the
 Seiberg–Witten curvature equation of `s` is
 
@@ -115,7 +115,7 @@ local notation "PD[" hE ", " o "](" u ")" =>
 
 namespace SpinCStructure
 
-variable [IB.Boundaryless] [ConnectedSpace B] [ChartedSpace EB B]
+variable [IB.Boundaryless] [ChartedSpace EB B]
 
 section Untwisted
 
@@ -130,7 +130,7 @@ variable {n : ℕ} [NeZero n] {F : Type*} {E : B → Type} [TopologicalSpace (To
 omit [RiemannianBundle (fun x : B ↦ TangentSpace IB x)]
   [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)] in
 /-- **Chern–Weil for a determinant connection against a closed two-form.** Let `s` be a `Spinᶜ`
-structure over a closed connected four-manifold `X` oriented by `o`, and `A` a connection form on
+structure over a closed four-manifold `X` oriented by `o`, and `A` a connection form on
 its determinant circle bundle with curvature `F_A = i F`. For every closed two-form `γ`, with
 arbitrary real periods, `∫_X F ∧ γ = -2π ∫_{PD(c₁(s))} γ`. -/
 theorem integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom (hE : finrank ℝ EB = 3 + 1)
@@ -141,7 +141,7 @@ theorem integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom (hE : finrank �
   exact hA.integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom hE o γ
 
 /-- **The wall coordinate is `-2πΔ`**, where `Δ = ∫_{PD(l)} γ + (1 / 2π) ∫_X ⟨η, γ⟩ vol`. Let `s`
-be a `Spinᶜ` structure over a closed connected Riemannian four-manifold `X` oriented by `o`, with
+be a `Spinᶜ` structure over a closed Riemannian four-manifold `X` oriented by `o`, with
 `l = c₁(s)`, let `A` be a connection form on its determinant circle bundle with curvature
 `F_A = i F`, and `γ` a closed self-dual two-form. For every real two-form `η`, the perturbation
 `i η` has the wall coordinate
@@ -154,11 +154,9 @@ theorem integralTopForm_inner_circleCurvature_sub_eq (hE : finrank ℝ EB = 3 + 
     {γ : closedForms IB B 2} (hγ : γ.val ∈ SmoothForm.selfDualForms o) (η : SmoothForm IB B ℝ 2) :
     ⟪hA.circleCurvature - η, γ.val⟫_[o] =
       -(2 * π * (areaHom γ PD[hE, o](s.firstChernClass) + (2 * π)⁻¹ * ⟪η, γ.val⟫_[o])) := by
-  have hc : γ.val ∈ compactlySupportedClosedForms IB B 2 :=
-    (mem_compactlySupportedClosedForms _).2 ⟨by simp [compactlySupportedForms_eq_top], γ.property⟩
-  rw [← neg_sub, ← neg_one_smul ℝ (η - _), SmoothForm.integralTopForm_inner_smul_left,
-    SeibergWitten.integralTopForm_inner_sub_eq_sub_poincarePairing o hc hγ
-      hA.isClosed_circleCurvature.mem_closedForms η, poincarePairing_mk,
+  rw [deRhamCohomology.integralTopForm_inner_sub_eq_intersectionForm_sub
+      (φ := ⟨_, hA.isClosed_circleCurvature.mem_closedForms⟩) hγ,
+    deRhamCohomology.intersectionForm_mk,
     s.integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom hE o hA γ, mul_add,
     mul_inv_cancel_left₀ (by positivity)]
   ring
@@ -211,7 +209,7 @@ private theorem poincarePairing_inv_two_smul_sub_eq (hE : finrank ℝ EB = 3 + 1
   push_cast
   ring
 
-omit [T2Space B] [CompactSpace B] [IB.Boundaryless] [ConnectedSpace B] [ChartedSpace EB B] in
+omit [T2Space B] [CompactSpace B] [IB.Boundaryless] [ChartedSpace EB B] in
 /-- The difference of `F` and Taubes's perturbation, in the form of
 `TauCeti.Analysis.PDE.SeibergWitten.WallCoordinate`, where the real form of a connection is the
 negative of its curvature form. -/
@@ -224,7 +222,7 @@ private theorem circleCurvature_sub_eq (o : Manifold.Orientation IB B (Fin (2 + 
   module
 
 /-- **The wall coordinate of Taubes's perturbation.** Let `s` be a `Spinᶜ` structure over a closed
-connected Riemannian four-manifold `X` oriented by `o`, `E` a Hermitian line with `e = c₁(E)`, and
+Riemannian four-manifold `X` oriented by `o`, `E` a Hermitian line with `e = c₁(E)`, and
 `γ` a closed self-dual two-form. Let `F₀` and `F` be the curvature forms of connections `A₀` and `A`
 on the determinant circle bundles of `s` and `s ⊗ E`. For every real `r` and two-form `ρ`,
 
@@ -276,7 +274,7 @@ theorem mul_div_le_integralTopForm_inner_circleCurvature_twist_sub (hE : finrank
 
 variable (s Q) in
 /-- **The large-parameter perturbations lie in the chamber `w > 0`.** Let `s` be a `Spinᶜ` structure
-over a closed connected Riemannian four-manifold `X` oriented by `o`, `E` a Hermitian line, `γ ≠ 0`
+over a closed Riemannian four-manifold `X` oriented by `o`, `E` a Hermitian line, `γ ≠ 0`
 a closed self-dual two-form and `c` a real number. There is `r₀ > 0` such that for all `r ≥ r₀`, all
 two-forms `ρ` with `‖ρ‖₂² ≤ c`, and all connections `A₀` and `A` on the determinant circle bundles
 of `s` and `s ⊗ E`, with curvature forms `F₀` and `F`, the wall coordinate of
@@ -310,7 +308,7 @@ end Twisted
 section Reducible
 
 variable {m : ℕ} {M : Type} [TopologicalSpace M] [ChartedSpace (CoordinateSpace m) M]
-  [IsManifold 𝓘(ℝ, CoordinateSpace m) ∞ M] [T2Space M] [CompactSpace M] [ConnectedSpace M]
+  [IsManifold 𝓘(ℝ, CoordinateSpace m) ∞ M] [T2Space M] [CompactSpace M]
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace m) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace m) ∞ (CoordinateSpace m)
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace m) x)]
@@ -331,7 +329,7 @@ variable {m : ℕ} {M : Type} [TopologicalSpace M] [ChartedSpace (CoordinateSpac
       (EuclideanSpace ℝ (Fin 1)) 1}
 
 /-- **Reducible solutions of Taubes's perturbed equations when `b₂⁺ = 1`.** Let `X` be a closed
-connected oriented Riemannian four-manifold whose closed self-dual two-forms are the multiples of
+oriented Riemannian four-manifold whose closed self-dual two-forms are the multiples of
 `γ ≠ 0`, `s` a `Spinᶜ` structure over `X`, `E` a Hermitian line with `e = c₁(E)`, and `F₀` the
 curvature form of a connection on the determinant circle bundle of `s`. For a real `r` and a
 self-dual two-form `ρ`, some connection on the determinant circle bundle of `s ⊗ E` has curvature

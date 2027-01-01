@@ -28,6 +28,22 @@ vanishing in degrees above `n` characterizes the aisle `t.le n`; the dual statem
 objects bounded below. In particular, cohomology detects zero objects among bounded objects.
 No nondegeneracy assumption on the t-structure is required.
 
+With the octahedral axiom, the long exact sequence of the truncation triangle
+`τ_{<n} X ⟶ X ⟶ τ_{≥n} X ⟶ …` shows that `X ⟶ τ_{≥n} X` induces an isomorphism on cohomology in
+degrees `m ≥ n` and `τ_{<n} X ⟶ X` one in degrees `m < n`.
+
+## Main results
+
+* `CategoryTheory.Triangulated.TStructure.isZero_homologyZero_shift_obj_of_isLE` and
+  `CategoryTheory.Triangulated.TStructure.isZero_homologyZero_shift_obj_of_isGE`: cohomology
+  vanishes outside the t-bounds of an object.
+* `CategoryTheory.Triangulated.TStructure.le_le_inverseImage_homologyZero_shift` and
+  `CategoryTheory.Triangulated.TStructure.ge_le_inverseImage_homologyZero_shift`: hence, in those
+  degrees, it is in every isomorphism-closed class of objects of the heart which contains a zero
+  object.
+* `CategoryTheory.Triangulated.TStructure.homologyZero_shift_map_bijective`: for `X ≤ n` and
+  `Y ≥ n`, the functor `Hⁿ` is a bijection from the morphisms `X ⟶ Y` to those of `Hⁿ X ⟶ Hⁿ Y`.
+
 ## References
 
 * [Beilinson, Bernstein, Deligne, Gabber, *Faisceaux pervers*][bbd-1982], 1.3.5–1.3.7.
@@ -54,6 +70,19 @@ lemma isZero_homologyZero_shift_obj_iff (X : C) (n : ℤ) :
     IsZero ((t.homologyZero.shift n).obj X) ↔ IsZero ((t.truncGELE 0 0).obj (X⟦n⟧)) :=
   ((t.homologyZero.isoShift n).app X).isZero_iff.symm.trans (t.isZero_homologyZero_obj_iff _)
 
+/-- For `X ≤ n` and `Y ≥ n`, the functor `Hⁿ` is a bijection from the morphisms `X ⟶ Y` to the
+morphisms `Hⁿ X ⟶ Hⁿ Y`. -/
+lemma homologyZero_shift_map_bijective (X Y : C) (n : ℤ) [t.IsLE X n] [t.IsGE Y n] :
+    Function.Bijective ((t.homologyZero.shift n).map : (X ⟶ Y) → _) := by
+  have : t.IsLE (X⟦n⟧) 0 := t.isLE_shift X n n 0
+  have : t.IsGE (Y⟦n⟧) 0 := t.isGE_shift Y n n 0
+  let e := t.homologyZero.isoShift n
+  convert ((e.app X).homCongr (e.app Y)).bijective.comp
+    ((t.homologyZero_map_bijective (X⟦n⟧) (Y⟦n⟧)).comp
+      ((Functor.FullyFaithful.ofFullyFaithful (shiftFunctor C n)).map_bijective X Y)) using 1
+  ext f
+  simp [e, Functor.isoShift_hom_naturality]
+
 /-- Above an upper t-bound, cohomology vanishes. -/
 lemma isZero_homologyZero_shift_obj_of_isLE (X : C) (a n : ℤ) [t.IsLE X a]
     (h : a < n) : IsZero ((t.homologyZero.shift n).obj X) := by
@@ -69,6 +98,22 @@ lemma isZero_homologyZero_shift_obj_of_isGE (X : C) (a n : ℤ) [t.IsGE X a]
     (t.isZero_homologyZero_obj_iff Y).mpr
       ((t.truncGE 0).map_isZero (t.isZero_truncLE_obj_of_isGE 0 1 (by omega) Y))) X (a := a)
     (by omega)
+
+/-- Let `P` be an isomorphism-closed class of objects of the heart of `t` which contains a zero
+object. The cohomology of an object `≤ n` in a degree `m > n` is in `P`. -/
+lemma le_le_inverseImage_homologyZero_shift (P : ObjectProperty t.heart.FullSubcategory)
+    [P.ContainsZero] [P.IsClosedUnderIsomorphisms] {n m : ℤ} (h : n < m) :
+    t.le n ≤ P.inverseImage (t.homologyZero.shift m) := fun X hX ↦
+  have : t.IsLE X n := ⟨hX⟩
+  P.prop_of_isZero (t.isZero_homologyZero_shift_obj_of_isLE X n m h)
+
+/-- Let `P` be an isomorphism-closed class of objects of the heart of `t` which contains a zero
+object. The cohomology of an object `≥ n` in a degree `m < n` is in `P`. -/
+lemma ge_le_inverseImage_homologyZero_shift (P : ObjectProperty t.heart.FullSubcategory)
+    [P.ContainsZero] [P.IsClosedUnderIsomorphisms] {n m : ℤ} (h : m < n) :
+    t.ge n ≤ P.inverseImage (t.homologyZero.shift m) := fun X hX ↦
+  have : t.IsGE X n := ⟨hX⟩
+  P.prop_of_isZero (t.isZero_homologyZero_shift_obj_of_isGE X n m h)
 
 /-- An object which is both `≤ a` and `≥ a` has cohomology only in degree `a`. -/
 lemma isZero_homologyZero_shift_obj_of_ne (X : C) (a n : ℤ) [t.IsLE X a] [t.IsGE X a]
@@ -151,5 +196,43 @@ lemma exists_finset_isZero_homologyZero_shift_obj (X : C) (hX : t.bounded X) :
   rcases hn with hn | hn
   · exact t.isZero_homologyZero_shift_obj_of_isGE X a n hn
   · exact t.isZero_homologyZero_shift_obj_of_isLE X b n hn
+
+section
+
+variable [IsTriangulated C]
+
+/-- For `n ≤ m`, the truncation morphism `X ⟶ τ_{≥n} X` induces an isomorphism on cohomology in
+degree `m`. -/
+lemma isIso_homologyZero_shift_map_truncGEπ_app (X : C) (n m : ℤ) (h : n ≤ m) :
+    IsIso ((t.homologyZero.shift m).map ((t.truncGEπ n).app X)) := by
+  -- In the long exact sequence of `τ_{<n} X ⟶ X ⟶ τ_{≥n} X ⟶ …`, the cohomology of `τ_{<n} X`
+  -- vanishes in the degrees `m` and `m + 1` adjacent to `X ⟶ τ_{≥n} X`.
+  let T := (t.triangleLTGE n).obj X
+  have hT : T ∈ distTriang C := t.triangleLTGE_distinguished n X
+  have : Mono ((t.homologyZero.shift m).map T.mor₂) :=
+    (t.homologyZero.homologySequence_mono_shift_map_mor₂_iff T hT m).2
+      ((t.isZero_homologyZero_shift_obj_of_isLE T.obj₁ (n - 1) m (by omega)).eq_of_src _ _)
+  have : Epi ((t.homologyZero.shift m).map T.mor₂) :=
+    (t.homologyZero.homologySequence_epi_shift_map_mor₂_iff T hT m (m + 1) rfl).2
+      ((t.isZero_homologyZero_shift_obj_of_isLE T.obj₁ (n - 1) (m + 1) (by omega)).eq_of_tgt _ _)
+  exact isIso_of_mono_of_epi ((t.homologyZero.shift m).map T.mor₂)
+
+/-- For `m < n`, the truncation morphism `τ_{<n} X ⟶ X` induces an isomorphism on cohomology in
+degree `m`. -/
+lemma isIso_homologyZero_shift_map_truncLTι_app (X : C) (n m : ℤ) (h : m < n) :
+    IsIso ((t.homologyZero.shift m).map ((t.truncLTι n).app X)) := by
+  -- In the long exact sequence of `τ_{<n} X ⟶ X ⟶ τ_{≥n} X ⟶ …`, the cohomology of `τ_{≥n} X`
+  -- vanishes in the degrees `m - 1` and `m` adjacent to `τ_{<n} X ⟶ X`.
+  let T := (t.triangleLTGE n).obj X
+  have hT : T ∈ distTriang C := t.triangleLTGE_distinguished n X
+  have : Mono ((t.homologyZero.shift m).map T.mor₁) :=
+    (t.homologyZero.homologySequence_mono_shift_map_mor₁_iff T hT (m - 1) m (by omega)).2
+      ((t.isZero_homologyZero_shift_obj_of_isGE T.obj₃ n (m - 1) (by omega)).eq_of_src _ _)
+  have : Epi ((t.homologyZero.shift m).map T.mor₁) :=
+    (t.homologyZero.homologySequence_epi_shift_map_mor₁_iff T hT m).2
+      ((t.isZero_homologyZero_shift_obj_of_isGE T.obj₃ n m h).eq_of_tgt _ _)
+  exact isIso_of_mono_of_epi ((t.homologyZero.shift m).map T.mor₁)
+
+end
 
 end CategoryTheory.Triangulated.TStructure

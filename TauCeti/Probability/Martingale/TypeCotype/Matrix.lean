@@ -9,7 +9,6 @@ public import TauCeti.Probability.Martingale.TypeCotype
 public import TauCeti.Probability.Martingale.Difference.Matrix
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
-import TauCeti.Probability.Martingale.TypeCotype.CotypeTop
 import TauCeti.Probability.Martingale.TypeCotype.Duality
 
 /-!

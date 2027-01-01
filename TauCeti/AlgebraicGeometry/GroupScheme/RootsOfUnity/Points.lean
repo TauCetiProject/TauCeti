@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Points
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity
 import TauCeti.Algebra.Group.ULift
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.Points
 
 /-!
 # Sections of the group scheme of roots of unity
@@ -68,6 +68,20 @@ theorem muSectionCharacterMulEquiv_apply
     _ = _ := by
       simp only [MonCat.hom_ofHom, IsMonHom.monoidHom_apply, Category.assoc, e, asIso_hom]
 
+/-- The morphism `μ_d ⟶ μ_N` induced by a homomorphism `φ : ℤ/Nℤ → ℤ/dℤ` acts on section characters
+by precomposition with `φ`. -/
+theorem muSectionCharacterMulEquiv_diagonalizableMap {d : ℕ} [NeZero d]
+    (φ : ULift.{u} (ZMod N) →+ ULift.{u} (ZMod d))
+    (x : 𝟙_ (Over (Spec (.of R))) ⟶ (mu (Spec (.of R)) d).X) :
+    muSectionCharacterMulEquiv R N (x ≫ (diagonalizableMap (Spec (.of R)) φ).hom.hom) =
+      (muSectionCharacterMulEquiv R d x).comp φ.toMultiplicative := by
+  have h := congrArg (fun f ↦ f.hom.hom) (diagonalizableSpecIso_hom_naturality R φ)
+  simp only [Grp.comp_hom_hom] at h
+  simp only [muSectionCharacterMulEquiv_apply, Category.assoc, h]
+  rw [← Category.assoc, ← Category.assoc,
+    DiagonalizableGroup.schemePointsMulEquiv_groupSchemeMap, Category.assoc,
+    FGCommGrpCat.hom_hom_ofHom]
+
 /-- The power map acts on section characters by precomposition with multiplication by `a`. -/
 @[simp]
 theorem muSectionCharacterMulEquiv_muPow (a : ZMod N)
@@ -75,13 +89,18 @@ theorem muSectionCharacterMulEquiv_muPow (a : ZMod N)
     muSectionCharacterMulEquiv R N (x ≫ (muPow (Spec (.of R)) N a).hom.hom) =
       (muSectionCharacterMulEquiv R N x).comp
         (AddMonoidHom.mulLeft (ULift.up a)).toMultiplicative := by
-  have h := congrArg (fun f ↦ f.hom.hom)
-    (diagonalizableSpecIso_hom_naturality R (AddMonoidHom.mulLeft (ULift.up.{u} a)))
-  simp only [Grp.comp_hom_hom] at h
-  simp only [muSectionCharacterMulEquiv_apply, muPow_def, Category.assoc, h]
-  rw [← Category.assoc, ← Category.assoc,
-    DiagonalizableGroup.schemePointsMulEquiv_groupSchemeMap, Category.assoc,
-    FGCommGrpCat.hom_hom_ofHom]
+  rw [muPow_def, muSectionCharacterMulEquiv_diagonalizableMap]
+
+/-- The inclusion `μ_d ⟶ μ_N` acts on section characters by precomposition with the reduction
+`ℤ/Nℤ → ℤ/dℤ`. -/
+@[simp]
+theorem muSectionCharacterMulEquiv_muInclusion {d : ℕ} [NeZero d] (h : d ∣ N)
+    (x : 𝟙_ (Over (Spec (.of R))) ⟶ (mu (Spec (.of R)) d).X) :
+    muSectionCharacterMulEquiv R N (x ≫ (muInclusion (Spec (.of R)) h).hom.hom) =
+      (muSectionCharacterMulEquiv R d x).comp (AddEquiv.ulift.symm.toAddMonoidHom.comp
+        ((ZMod.castHom h (ZMod d)).toAddMonoidHom.comp
+          AddEquiv.ulift.toAddMonoidHom)).toMultiplicative := by
+  rw [muInclusion_def, muSectionCharacterMulEquiv_diagonalizableMap]
 
 /-- Sections of `μ_N` over `Spec R` are the `N`-th roots of unity in `R`. -/
 noncomputable def muPointsMulEquiv :
@@ -108,6 +127,24 @@ theorem muPointsMulEquiv_symm_apply_generator (ζ : rootsOfUnity N R) :
     muSectionCharacterMulEquiv R N ((muPointsMulEquiv R N).symm ζ)
       (Multiplicative.ofAdd (ULift.up 1)) = (ζ : Rˣ) := by
   rw [← muPointsMulEquiv_apply, MulEquiv.apply_symm_apply]
+
+/-- The inclusion `μ_d ⟶ μ_N` does not change the corresponding root of unity. -/
+@[simp]
+theorem coe_muPointsMulEquiv_muInclusion {d : ℕ} [NeZero d] (h : d ∣ N)
+    (x : 𝟙_ (Over (Spec (.of R))) ⟶ (mu (Spec (.of R)) d).X) :
+    (muPointsMulEquiv R N (x ≫ (muInclusion (Spec (.of R)) h).hom.hom) : Rˣ) =
+      muPointsMulEquiv R d x := by
+  simp [muPointsMulEquiv_apply, ZMod.cast_one h]
+
+/-- If a `d`-th root of unity `ξ` is the power `ζ ^ m` of an `N`-th root of unity `ζ`, for `d ∣ N`,
+then the same holds for the corresponding sections of `μ_d` and `μ_N`. -/
+theorem muPointsMulEquiv_symm_comp_muInclusion_eq_pow {d : ℕ} [NeZero d] (h : d ∣ N) {m : ℕ}
+    {ξ : rootsOfUnity d R} {ζ : rootsOfUnity N R} (hξ : (ξ : Rˣ) = (ζ : Rˣ) ^ m) :
+    (muPointsMulEquiv R d).symm ξ ≫ (muInclusion (Spec (.of R)) h).hom.hom =
+      (muPointsMulEquiv R N).symm ζ ^ m := by
+  rw [← map_pow, MulEquiv.eq_symm_apply]
+  ext1
+  rw [coe_muPointsMulEquiv_muInclusion, MulEquiv.apply_symm_apply, hξ, SubgroupClass.coe_pow]
 
 /-- The power map on `μ_N` raises the corresponding root to the least residue. -/
 @[simp]
@@ -215,7 +252,7 @@ noncomputable def sectionsMulEquiv :
     (𝟙_ (Over (Spec (.of R))) ⟶
         (Spec (.of (MonoidAlgebra R (Multiplicative (ZMod n))))).asOver (Spec (.of R))) ≃*
       rootsOfUnity n R :=
-  (specSectionsMulEquiv R _).trans (Spec.mapMulEquiv.symm.trans (pointsMulEquiv (R := R) n))
+  WithConv.groupSectionMulEquiv.symm.trans (pointsMulEquiv (R := R) n)
 
 /-- The root of unity of a section is the value of the corresponding homomorphism `R[ℤ/n] → R` at
 the standard generator. -/
@@ -226,7 +263,10 @@ theorem sectionsMulEquiv_apply_coe
     ((sectionsMulEquiv R n x : Rˣ) : R) =
       (Spec.mapMulEquiv.symm (CartesianMonoidalCategory.toUnit _ ≫ x)).ofConv
         (MonoidAlgebra.single (generator n) 1) := by
-  rw [sectionsMulEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply, specSectionsMulEquiv_apply,
-    pointsMulEquiv_apply]
+  have h := WithConv.toUnit_comp_toGroupSection_eq_mapMulEquiv
+    (WithConv.groupSectionMulEquiv.symm x)
+  rw [x.toGroupSection_groupSectionMulEquiv_symm] at h
+  rw [sectionsMulEquiv, MulEquiv.trans_apply, pointsMulEquiv_apply, h,
+    MulEquiv.symm_apply_apply]
 
 end TauCeti.RootsOfUnityGroup

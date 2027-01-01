@@ -30,9 +30,9 @@ curves, then `μ(D) ≥ m / 2`. The point-measure half of this estimate,
 holds in every diagram; niceness supplies the sign of the Euler measure.
 
 In particular, in a nice diagram a positive domain of index at most one avoiding the basepoints
-moves at most two points. If the diagram is also weakly admissible, the only such domain of index
-at most zero is zero, so one of index one moves exactly one point, as a bigon does, or exactly
-two, as a rectangle does.
+moves at most two points, and the only such domain of index at most zero is zero. If the diagram is
+also weakly admissible, one of index one moves exactly one point, as a bigon does, or exactly two,
+as a rectangle does.
 
 The index budget then pins down such a domain near the points of `x` and `y`. The Euler measure
 of a domain avoiding the basepoints is half its total multiplicity on the bigons
@@ -44,9 +44,13 @@ moves one point, its total multiplicity on the bigons is at most one, and when i
 the estimate is again an equality, with the same consequences at the two moved points and at the
 other points of `x`, which are those of a bigon. The equality case itself is
 `TauCeti.HeegaardRegionSystem.IsDomainBetween.pointMeasure_point_left_eq_inv_four_of_maslovIndex_le`
-and its companions in `TauCeti.LowDimTopology.Heegaard.MaslovIndex`. That such a domain is an
-embedded rectangle or bigon, with multiplicities zero and one, is a statement about the surface
-and is not proved here; neither is the remaining bigon case of a domain made of squares only.
+and its companions in `TauCeti.LowDimTopology.Heegaard.MaslovIndex`. That a domain counted by
+the hat differential moving two points is an empty embedded rectangle, with multiplicities zero and
+one, is proved in `TauCeti.LowDimTopology.Heegaard.Rectangle`, assuming that the boundary of every
+region without basepoints is connected (`TauCeti.HeegaardRegionSystem.IsConnectedCrossingSign`).
+The corresponding statement for a domain moving one
+point, which is an empty embedded bigon, is proved under the same assumption in
+`TauCeti.LowDimTopology.Heegaard.EmptyBigon`.
 
 ## Main definitions
 
@@ -72,11 +76,10 @@ and is not proved here; neither is the remaining bigon case of a domain made of 
   moves at most two points.
 * `TauCeti.HeegaardRegionSystem.IsNice.hammingDist_eq_one_or_eq_two_of_maslovIndex_eq_one`: in
   a weakly admissible nice diagram, such a domain of index one moves exactly one or two points.
-* `TauCeti.HeegaardRegionSystem.IsNice.eq_zero_of_maslovIndex_nonpos`: in a weakly admissible
-  nice diagram, such a domain of index at most zero is zero.
-* `TauCeti.HeegaardRegionSystem.IsNice.setOf_maslovIndex_eq_zero_self` and
-  `TauCeti.HeegaardRegionSystem.IsNice.setOf_maslovIndex_eq_zero_of_ne`: so the only such domain
-  of index zero is the zero domain from a generator to itself.
+* `TauCeti.HeegaardRegionSystem.IsNice.eq_zero_of_maslovIndex_nonpos`: in a nice diagram, such a
+  domain of index at most zero is zero.
+* `TauCeti.HeegaardRegionSystem.IsNice.setOf_maslovIndex_eq_zero_of_ne`: so no such domain of
+  index zero joins distinct generators.
 * `TauCeti.HeegaardRegionSystem.IsNice.eulerMeasure_eq`: in a nice diagram, the Euler measure of
   a domain avoiding the basepoints is half its multiplicity on the bigons.
 * `TauCeti.HeegaardRegionSystem.IsNice.eulerMeasure_eq_zero_iff`: such a nonnegative domain has
@@ -230,24 +233,23 @@ theorem IsNice.eq_of_maslovIndex_nonpos (h : H.IsNice χ) (hD : H.IsDomainBetwee
     linarith [h.hammingDist_le_two_mul_maslovIndex hD hD0 hz]
   exact H.point_injective (hammingDist_eq_zero.mp (Nat.le_zero.mp (by exact_mod_cast hcard)))
 
-/-- In a weakly admissible nice diagram, a nonnegative domain avoiding the basepoints with
-Maslov index at most zero is the zero domain. -/
-theorem IsNice.eq_zero_of_maslovIndex_nonpos (h : H.IsNice χ) (hW : H.WeaklyAdmissible)
-    (hD : H.IsDomainBetween x y D) (hD0 : 0 ≤ D) (hz : ∀ z, D (H.basepoint z) = 0)
-    (hμ : H.maslovIndex χ x y D ≤ 0) : D = 0 := by
+/-- In a nice diagram, a nonnegative domain avoiding the basepoints with Maslov index at most zero
+is the zero domain. No admissibility is needed: such a domain has point measure zero at the
+generator from which it starts, and this is also where it ends. -/
+theorem IsNice.eq_zero_of_maslovIndex_nonpos (h : H.IsNice χ) (hD : H.IsDomainBetween x y D)
+    (hD0 : 0 ≤ D) (hz : ∀ z, D (H.basepoint z) = 0) (hμ : H.maslovIndex χ x y D ≤ 0) :
+    D = 0 := by
   obtain rfl := h.eq_of_maslovIndex_nonpos hD hD0 hz hμ
-  exact weaklyAdmissible_iff.mp hW D (isDomainBetween_self_iff.mp ⟨hD, hz⟩) hD0
-
-/-- In a weakly admissible nice diagram the only nonnegative domain of Maslov index zero from a
-generator to itself avoiding the basepoints is the zero domain. -/
-theorem IsNice.setOf_maslovIndex_eq_zero_self (h : H.IsNice χ) (hW : H.WeaklyAdmissible)
-    (x : H.Generator) :
-    {E | H.IsDomainBetween x x E ∧ (∀ z, E (H.basepoint z) = 0) ∧ 0 ≤ E ∧
-      H.maslovIndex χ x x E = 0} = {0} := by
-  ext E
-  refine ⟨fun ⟨hD, hz, hD0, hμ⟩ => h.eq_zero_of_maslovIndex_nonpos hW hD hD0 hz hμ.le, ?_⟩
-  rintro rfl
-  exact ⟨isDomainBetween_zero x, fun _ => rfl, le_rfl, map_zero _⟩
+  rw [maslovIndex_apply] at hμ
+  have hx := H.generatorPointMeasure_nonneg hD0 x
+  have he := h.eulerMeasure_nonneg hD0 hz
+  cases isEmpty_or_nonempty Point
+  · -- Without intersection points no region is a bigon or a square, so all contain basepoints.
+    ext r
+    by_contra hr
+    have := h r fun z hrz => hr (hrz ▸ hz z)
+    simp [cornerCount_eq_card] at this
+  · exact hD.eq_zero_of_generatorPointMeasure_eq_zero hD0 (by linarith)
 
 /-- In a nice diagram there is no nonnegative domain of Maslov index zero between distinct
 generators avoiding the basepoints. -/

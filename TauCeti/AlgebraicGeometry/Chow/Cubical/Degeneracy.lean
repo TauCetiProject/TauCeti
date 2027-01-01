@@ -10,7 +10,6 @@ import TauCeti.AlgebraicGeometry.AlgebraicCycle.BaseChange
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.PreimmersionBaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
@@ -284,8 +283,6 @@ theorem cubicalCyclesRestrict_cubicalCyclesDegen (k : Type u) [Field k] [X.Over 
     (f : Y ⟶ X) [IsOpenImmersion f] (i : Fin (n + 1)) (α : cubicalCycles X j n) :
     cubicalCyclesRestrict k f j (n + 1) (cubicalCyclesDegen j i α) =
       cubicalCyclesDegen j i (cubicalCyclesRestrict k f j n α) := by
-  have : IsOpenImmersion (AffineSpace.map (ULift.{u} (Fin n)) f) :=
-    MorphismProperty.of_isPullback (isPullback_map f).flip inferInstance
   ext y
   have hp := congr($(map_cubeForget i f) y)
   simp only [Scheme.Hom.comp_apply] at hp
@@ -306,15 +303,11 @@ theorem cubicalFace_comp_cubicalCyclesDegen_self (i : Fin (n + 1)) (ε : Bool) :
       AddMonoidHom.id (cubicalCycles X j n) := by
   have : IsLocallyNoetherian 𝔸(ULift.{u} (Fin (n + 1)); X) :=
     LocallyOfFiniteType.isLocallyNoetherian (𝔸(ULift.{u} (Fin (n + 1)); X) ↘ X)
-  ext α y
-  rw [AddMonoidHom.comp_apply, cubicalFace_apply, coe_cubicalCyclesDegen,
-    principalIntersection_pullback_eq_map_of_section (cubeFace_cubeForget i _) (ker_cubeFace i _)
-      fun x hx ↦ ?_,
-    AlgebraicCycle.map_height_apply_of_isClosedImmersion, AddMonoidHom.id_apply]
-  -- The generic points of the fibres do not lie on the face.
-  by_contra h
-  obtain ⟨z, rfl⟩ := mem_range_cubeFace_iff.mpr h
-  exact not_isFiberGenericPoint_cubeFace i _ z hx
+  ext1 α
+  apply Subtype.ext
+  rw [AddMonoidHom.comp_apply, coe_cubicalFace, coe_cubicalCyclesDegen, AddMonoidHom.id_apply]
+  exact principalRestriction_pullback_of_section (cubeFace_cubeForget i _) (ker_cubeFace i _)
+    (not_isFiberGenericPoint_cubeFace i _) _
 
 /-- Restricting a degenerate cycle to a face in its dummy coordinate recovers the cycle. -/
 @[simp]
@@ -343,17 +336,9 @@ theorem cubicalCyclesMap_cubicalCyclesDegen (f : Y ⟶ X) [UniversallyClosed f]
     [LocallyOfFiniteType f] (i : Fin (n + 1)) (α : cubicalCycles Y j n) :
     cubicalCyclesMap f j (n + 1) (cubicalCyclesDegen j i α) =
       cubicalCyclesDegen j i (cubicalCyclesMap f j n α) := by
-  have hN (S : Scheme.{u}) [IsLocallyNoetherian S] (m : ℕ) :
-      IsLocallyNoetherian 𝔸(ULift.{u} (Fin m); S) :=
-    LocallyOfFiniteType.isLocallyNoetherian (𝔸(ULift.{u} (Fin m); S) ↘ S)
-  have hF (S : Scheme.{u}) [S.Over (Spec (.of k))] [LocallyOfFiniteType (S ↘ Spec (.of k))]
-      (m : ℕ) : LocallyOfFiniteType (𝔸(ULift.{u} (Fin m); S) ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType ((𝔸(ULift.{u} (Fin m); S) ↘ S) ≫ S ↘ Spec (.of k)))
   apply Subtype.ext
   rw [coe_cubicalCyclesMap, coe_cubicalCyclesDegen, coe_cubicalCyclesDegen, coe_cubicalCyclesMap]
-  refine f.induced_over (Spec (.of k)) ?_
-  intro _ _ _
-  exact AlgebraicCycle.map_height_pullback_of_isPullback k (isPullback_map_cubeForget i f) 1 _
+  exact AlgebraicCycle.map_height_pullback_of_isPullback k (isPullback_map_cubeForget i f) _
 
 /-- **Faces of degenerate cycles in the other coordinates.** A face in a coordinate other than the
 dummy coordinate of a degeneracy commutes with the degeneracy, up to reindexing:

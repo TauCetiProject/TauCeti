@@ -53,6 +53,12 @@ sinusoid of frequency about `√q(xₖ)`, whose squared amplitude, rescaled by `
   across the bulk.
 * `TauCeti.tendsto_hermiteAmplitude`, `TauCeti.tendsto_mul_hermiteFunction_sq_add_deriv_sq_div`:
   the amplitude tends to `2 / π` in the bulk.
+* `TauCeti.eventually_forall_hermiteAmplitude_le`,
+  `TauCeti.exists_eventually_forall_sqrt_mul_hermiteFunction_sq_add_le`: uniform bounds for the
+  amplitude, for `ψₖ` and for `ψₖ'` on `|x| ≤ c √(2k + 1)`, `c < 1`, for all sufficiently large `k`.
+* `TauCeti.exists_eventually_forall_abs_sqrt_div_two_mul_le`: at the scale `√(n / 2)` of the Hermite
+  ensemble of size `n`, for all sufficiently large `n`, a window `[-b, b]` with `b < 2` lies in
+  these bulk intervals for every degree `k ≥ n - d`, with one constant `c < 1`.
 
 ## References
 
@@ -399,5 +405,80 @@ theorem tendsto_mul_hermiteFunction_sq_add_deriv_sq_div {x s : ℕ → ℝ} {c :
   · simp [hs0]
   · field_simp
 
+/-! ### Uniform bounds in the bulk -/
+
+/-- **A uniform bound for the amplitude in the bulk.** For `c < 1` and `M > 2 / π`, the
+Liouville–Green amplitude of `ψₖ` is at most `M` on the whole interval `|x| ≤ c √(2k + 1)`, for
+all large `k`. -/
+theorem eventually_forall_hermiteAmplitude_le {c M : ℝ} (hc : c < 1) (hM : 2 / π < M) :
+    ∀ᶠ k : ℕ in atTop, ∀ x, |x| ≤ c * √(2 * k + 1) → hermiteAmplitude k x ≤ M := by
+  classical
+  rcases lt_or_ge c 0 with hc0 | hc0
+  · refine .of_forall fun k x hx ↦ absurd ((abs_nonneg x).trans hx) (not_le.2 ?_)
+    exact mul_neg_of_neg_of_pos hc0 (sqrt_pos.2 (by positivity))
+  -- at a point where the bound fails, if there is one, the amplitude still tends to `2 / π`
+  let x (k : ℕ) : ℝ := if h : ∃ x, |x| ≤ c * √(2 * k + 1) ∧ M < hermiteAmplitude k x
+    then h.choose else 0
+  have hx (k : ℕ) : |x k| ≤ c * √(2 * k + 1) := by
+    by_cases h : ∃ x, |x| ≤ c * √(2 * k + 1) ∧ M < hermiteAmplitude k x
+    · simpa only [x, dite_eq_left h] using h.choose_spec.1
+    · simpa only [x, dite_eq_right h, abs_zero] using mul_nonneg hc0 (sqrt_nonneg _)
+  filter_upwards [(tendsto_hermiteAmplitude hc (.of_forall hx)).eventually (gt_mem_nhds hM)]
+    with k hk y hy
+  by_contra! hlt
+  have h : ∃ x, |x| ≤ c * √(2 * k + 1) ∧ M < hermiteAmplitude k x := ⟨y, hy, hlt⟩
+  simp only [x, dite_eq_left h] at hk
+  exact hk.not_gt h.choose_spec.2
+
+/-- **Uniform bounds for Hermite functions in the bulk.** For `c < 1` there is a constant `C`
+such that `√(2k + 1) ψₖ(x)² + ψₖ'(x)² / √(2k + 1) ≤ C` for all `|x| ≤ c √(2k + 1)`, for all large
+`k`. So `ψₖ = O(k^(-1/4))` and `ψₖ' = O(k^(1/4))` uniformly there. -/
+theorem exists_eventually_forall_sqrt_mul_hermiteFunction_sq_add_le {c : ℝ} (hc : c < 1) :
+    ∃ C, ∀ᶠ k : ℕ in atTop, ∀ x, |x| ≤ c * √(2 * k + 1) →
+      √(2 * k + 1) * hermiteFunction k x ^ 2 +
+        deriv (hermiteFunction k) x ^ 2 / √(2 * k + 1) ≤ C := by
+  refine ⟨(√(1 - c ^ 2))⁻¹ * (2 / π + 1), ?_⟩
+  filter_upwards [eventually_forall_hermiteAmplitude_le hc (lt_add_one (2 / π))] with k hk x hx
+  have hs : 0 < √(2 * (k : ℝ) + 1) := sqrt_pos.2 (by positivity)
+  have hc0 : 0 ≤ c := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans hx) hs
+  have hv : 0 < √(1 - c ^ 2) := sqrt_pos.2 (by nlinarith)
+  have hx2 : x ^ 2 ≤ c ^ 2 * (2 * k + 1) := by
+    have h := pow_le_pow_left₀ (abs_nonneg x) hx 2
+    rwa [sq_abs, mul_pow, sq_sqrt (by positivity)] at h
+  -- the frequency `√(2k + 1 - x²)` lies between `√(1 - c²) √(2k + 1)` and `√(2k + 1)`
+  have hlow : √(1 - c ^ 2) * √(2 * k + 1) ≤ √(2 * k + 1 - x ^ 2) := by
+    rw [← sqrt_mul (by nlinarith)]
+    exact sqrt_le_sqrt (by linarith)
+  have hup : √(2 * k + 1 - x ^ 2) ≤ √(2 * (k : ℝ) + 1) := sqrt_le_sqrt (by nlinarith [sq_nonneg x])
+  have hw : 0 < √(2 * (k : ℝ) + 1 - x ^ 2) := (mul_pos hv hs).trans_le hlow
+  have hv1 : 1 ≤ (√(1 - c ^ 2))⁻¹ :=
+    (one_le_inv₀ hv).2 (sqrt_le_one.2 (by nlinarith [sq_nonneg c]))
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left (hk x hx) (inv_nonneg.2 hv.le))
+  rw [hermiteAmplitude_def, mul_add, ← mul_assoc]
+  refine add_le_add (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)) ?_
+  · rwa [inv_mul_eq_div, le_div_iff₀' hv]
+  · exact (div_le_div_of_nonneg_left (sq_nonneg _) hw hup).trans
+      (le_mul_of_one_le_left (by positivity) hv1)
+
+/-- **Windows of the Hermite ensembles lie in the bulk.** For `b < 2` and `d`, there is `c < 1` such
+that for all large `n` the points `√(n / 2) y`, `|y| ≤ b`, satisfy `|√(n / 2) y| ≤ c √(2k + 1)` for
+every degree `k ≥ n - d`. Here `√(n / 2)` is the scale of the Hermite functions of the ensemble of
+size `n`, whose spectrum fills `[-2, 2]`. -/
+theorem exists_eventually_forall_abs_sqrt_div_two_mul_le {b : ℝ} (hb : b < 2) (d : ℕ) :
+    ∃ c < 1, ∀ᶠ n : ℕ in atTop, ∀ k : ℕ, n ≤ k + d → ∀ y, |y| ≤ b →
+      |√(n / 2) * y| ≤ c * √(2 * k + 1) := by
+  refine ⟨(b + 2) / 4, by linarith, ?_⟩
+  obtain ⟨M, hM⟩ := exists_nat_gt (d * ((b + 2) / 2) ^ 2 / (((b + 2) / 2) ^ 2 - b ^ 2))
+  filter_upwards [eventually_ge_atTop M] with n hn k hk y hy
+  have hb0 : 0 ≤ b := (abs_nonneg y).trans hy
+  have hpos : 0 < ((b + 2) / 2) ^ 2 - b ^ 2 := by nlinarith
+  have hnM : d * ((b + 2) / 2) ^ 2 ≤ n * (((b + 2) / 2) ^ 2 - b ^ 2) :=
+    ((div_lt_iff₀ hpos).1 hM).le.trans (mul_le_mul_of_nonneg_right (by exact_mod_cast hn) hpos.le)
+  have hk' : (n : ℝ) ≤ k + d := by exact_mod_cast hk
+  rw [abs_mul, abs_of_nonneg (sqrt_nonneg _)]
+  refine (mul_le_mul_of_nonneg_left hy (sqrt_nonneg _)).trans
+    ((sq_le_sq₀ (by positivity) (by positivity)).1 ?_)
+  rw [mul_pow, mul_pow, sq_sqrt (by positivity), sq_sqrt (by positivity)]
+  nlinarith [mul_le_mul_of_nonneg_left hk' (sq_nonneg ((b + 2) / 2)), sq_nonneg ((b + 2) / 2)]
 
 end TauCeti

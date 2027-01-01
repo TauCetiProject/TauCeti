@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Basic
 import TauCeti.Algebra.Polynomial.Module.AEval
+import TauCeti.Algebra.Polynomial.Module.Torsion
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.End.Nilpotent.Basic
 import TauCeti.LinearAlgebra.Lagrange
@@ -38,6 +39,8 @@ functions `τ_P` that follow from it are in
   `C_η(g) = C_η(g|_U)` for every `g`-invariant subspace `U` containing `ker f(g)`.
 * `TauCeti.HallAlgebra.greenCuspidal_ofEnd_of_isNilpotent_aeval`: Green's formula for `C_η(g)` when
   `f(g)` is nilpotent for an irreducible `f`.
+* `TauCeti.HallAlgebra.greenCuspidal_ofEnd_of_linearEquiv_quotient`: if the `k[X]`-module of `g` is
+  `k[X] ⧸ (f ^ e)` for an irreducible `f`, then `C_η(g) = -∑_α η(α)`.
 
 ## References
 
@@ -150,5 +153,32 @@ theorem greenCuspidal_ofEnd_of_isNilpotent_aeval [Nontrivial V] {g : End k V} {f
   rw [← greenCuspidal_ofEnd_invtRestrict_of_ker_le K η hg hU le_rfl,
     greenCuspidal_ofEnd_of_aeval_eq_zero K η hf
       (by rw [Module.End.invtRestrict_def]; exact Module.End.aeval_restrict_ker_aeval g f)]
+
+/-- **Green's formula at an indecomposable class.** If the `k[X]`-module defined by `g` is
+`k[X] ⧸ (f ^ e)` for an irreducible `f` and `e ≠ 0`, then `C_η(g) = -∑_α η(α)`, the sum over the
+roots `α` of `f` in `K`, with multiplicity. -/
+theorem greenCuspidal_ofEnd_of_linearEquiv_quotient {g : End k V} {f : k[X]} (hf : Irreducible f)
+    {e : ℕ} (he : e ≠ 0) (φ : AEval' g ≃ₗ[k[X]] k[X] ⧸ Ideal.span {f ^ e}) :
+    greenCuspidal K η (ofEnd g) = -((f.aroots K).map η).sum := by
+  classical
+  have hker : finrank k (LinearMap.ker (aeval g f)) = f.natDegree := by
+    rw [Module.End.finrank_ker_aeval_eq_finrank_torsionBy φ,
+      finrank_torsionBy_quotient_span_singleton (pow_ne_zero e hf.ne_zero)]
+    exact natDegree_eq_of_degree_eq (degree_eq_degree_of_associated (associated_of_dvd_dvd
+      (EuclideanDomain.gcd_dvd_right _ _) (EuclideanDomain.dvd_gcd (dvd_pow_self f he) dvd_rfl)))
+  have hnil : IsNilpotent (aeval g f) := by
+    refine ⟨e, LinearMap.ext fun v ↦ (AEval'.of g).injective (φ.injective ?_)⟩
+    rw [← map_pow, ← Module.End.smul_def, AEval.of_aeval_smul, map_smul, LinearMap.zero_apply,
+      map_zero, map_zero]
+    obtain ⟨q, hq⟩ := Ideal.Quotient.mk_surjective (φ (AEval'.of g v))
+    rw [← hq, ← Ideal.Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul,
+      Submodule.Quotient.mk_eq_zero, smul_eq_mul]
+    exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
+  have : Nontrivial V := by
+    have : Nontrivial (LinearMap.ker (aeval g f)) :=
+      nontrivial_of_finrank_pos (R := k) (hker ▸ hf.natDegree_pos)
+    exact (Submodule.subtype_injective (LinearMap.ker (aeval g f))).nontrivial
+  rw [greenCuspidal_ofEnd_of_isNilpotent_aeval K η hf hnil, hker, Nat.div_self hf.natDegree_pos]
+  simp
 
 end TauCeti.HallAlgebra

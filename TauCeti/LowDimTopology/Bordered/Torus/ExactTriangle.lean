@@ -65,7 +65,8 @@ two, let `M` be a strictly unital type `A` module over the torus algebra whose o
 vanish for `k ≥ K`. Then the map induced on homology by the surgery map from
 `N_∞ = torusRho₂₃TypeD` to `N_{-1} = torusChainTypeD 0` extends to an exact triangle
 `H(M ⊠ N_∞) → H(M ⊠ N_{-1}) → H(M ⊠ N_0) → H(M ⊠ N_∞)` with `N_0 = torusRho₁₂TypeD`, the box
-tensor products being taken over the idempotents. -/
+tensor products being taken over the idempotents. The other two maps are asserted to exist; the
+statement does not name them. -/
 theorem exists_exact_typeABoxTensor_torusRho₂₃TypeD_torusChainTypeD_zero
     (hMm : Mm.IsStrictlyUnital (oneStrandIdem R genusOne.pair)) {K : ℕ}
     (hK : ∀ n, K ≤ n → Mm.act n = 0) :
@@ -98,7 +99,7 @@ theorem exists_exact_typeABoxTensor_torusRho₂₃TypeD_torusChainTypeD_zero
             (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm _ hK)
             (typeABoxTensorMap_comp_typeABoxTensorDifferential
               hMm _ hK (morphismDifferential_torusSurgeryMap R 0))) := by
-  obtain ⟨F, hF, G, hG, hF', hG', hFG, H, hH, hH'⟩ :=
+  obtain ⟨F, hF, G, hG, hF', hG', hFG, -, -, -, H, hH, hH'⟩ :=
     exists_homotopyEquiv_torusRho₁₂TypeD_torusSurgeryCone_zero R
   -- `F G` is the identity, so the zero morphism is a homotopy from `F G` to the identity.
   have h₀ : (torusRho₁₂TypeD R).morphismDifferential (torusRho₁₂TypeD R) 0 =

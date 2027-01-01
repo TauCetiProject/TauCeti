@@ -8,13 +8,17 @@ module
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.VectorBundle.DenseOpen
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
+import TauCeti.CategoryTheory.Monoidal.Functor.TensorObjHom
 
 /-!
 # Morphisms of finite locally free sheaves on opens
 
 This file defines restriction of morphisms of finite locally free sheaves to smaller opens
-and pullback along scheme morphisms, with computation rules for their interaction and for
-equivariant squares.
+and pullback along scheme morphisms, with computation rules for their interaction, for
+equivariant squares, and for opens replaced by isomorphic schemes (`pullbackOpenHom_conj`). It also
+defines the tensor product of a morphism on an open with a finite locally free sheaf on the whole
+scheme (`FiniteLocallyFreeSheaf.tensorOpenHom`), which is functorial and associative and commutes
+with restriction and pullback.
 -/
 
 public noncomputable section
@@ -106,6 +110,18 @@ instance (h : V ≤ U)
     restrictOpenHom h ((pullback (ι U)).map f) = (pullback (ι V)).map f := by
   let c := restrictOpenIso h
   exact NatIso.naturality_2 c f
+
+/-- Restriction to a smaller open preserves the commutative squares whose vertical sides are
+restrictions of morphisms on `X`. -/
+lemma _root_.CategoryTheory.CommSq.restrictOpenHom (h : V ≤ U) {E' F' : FiniteLocallyFreeSheaf X}
+    {m : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F}
+    {m' : (pullback (ι U)).obj E' ⟶ (pullback (ι U)).obj F'} {u : E ⟶ E'} {v : F ⟶ F'}
+    (sq : CommSq m ((pullback (ι U)).map u) ((pullback (ι U)).map v) m') :
+    CommSq (restrictOpenHom h m) ((pullback (ι V)).map u) ((pullback (ι V)).map v)
+      (restrictOpenHom h m') :=
+  ⟨by simpa only [restrictOpenHom_comp, restrictOpenHom_map] using
+    congrArg (FiniteLocallyFreeSheaf.restrictOpenHom h) sq.w⟩
+
 /-- Restriction is injective when pullback along the inclusion is faithful. -/
 theorem restrictOpenHom_injective (h : V ≤ U) [(pullback (X.homOfLE h)).Faithful] :
     Function.Injective (restrictOpenHom (E := E) (F := F) h) := by
@@ -183,6 +199,30 @@ instance (hle : V ≤ g ⁻¹ᵁ U)
     (hle : V ≤ g ⁻¹ᵁ U) (f : E ⟶ F) :
     pullbackOpenHom g hle ((pullback (ι U)).map f) = (pullback (ι V)).map ((pullback g).map f) := by
   exact NatIso.naturality_2 (pullbackOpenIso g hle) f
+
+/-- Pulling back along equal morphisms gives the same morphism on `V`, up to the identification of
+the two pullback functors. -/
+@[reassoc]
+lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackOpenHom_congr {g g' : X' ⟶ X} (hg : g = g')
+    (hle : V ≤ g ⁻¹ᵁ U) (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
+    pullbackOpenHom g hle f ≫ (pullback (ι V)).map
+        ((eqToIso (congrArg (fun g ↦ pullback g) hg)).hom.app F) =
+      (pullback (ι V)).map ((eqToIso (congrArg (fun g ↦ pullback g) hg)).hom.app E) ≫
+        pullbackOpenHom g' (hle.trans (by rw [hg])) f := by
+  subst hg
+  simp
+
+/-- Pullback along `g` preserves the commutative squares whose vertical sides are restrictions of
+morphisms on `X`. -/
+lemma _root_.CategoryTheory.CommSq.pullbackOpenHom (hle : V ≤ g ⁻¹ᵁ U)
+    {E' F' : FiniteLocallyFreeSheaf X}
+    {m : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F}
+    {m' : (pullback (ι U)).obj E' ⟶ (pullback (ι U)).obj F'} {u : E ⟶ E'} {v : F ⟶ F'}
+    (sq : CommSq m ((pullback (ι U)).map u) ((pullback (ι U)).map v) m') :
+    CommSq (pullbackOpenHom g hle m) ((pullback (ι V)).map ((pullback g).map u))
+      ((pullback (ι V)).map ((pullback g).map v)) (pullbackOpenHom g hle m') :=
+  ⟨by simpa only [pullbackOpenHom_comp, pullbackOpenHom_map] using
+    congrArg (Scheme.Hom.pullbackOpenHom g hle) sq.w⟩
 
 /-- If the restriction of `f : E ⟶ F` to `U` is an isomorphism, then the inverse of the pullback of
 its inverse is the restriction to `V` of the pullback of `f`. -/
@@ -381,6 +421,170 @@ lemma _root_.CategoryTheory.CommSq.pullbackOpenHom_pullbackOpenHom {Y Z W : Sche
   simp only [eqToHom_map, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl, Category.id_comp]
 
 end OpenHom
+
+/-- **Pullback of a morphism on an open given on another model.** Let `π` and `π'` compare opens
+`O ⊆ P` and `O' ⊆ G⁻¹ O` with schemes `A ⟶ P` and `A' ⟶ P'`, compatibly with `G : P' ⟶ P` and
+`q : A' ⟶ A`. If a morphism on `O` corresponds to `φ` on `A`, its pullback along `G` to `O'`
+corresponds to the pullback of `φ` along `q`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackOpenHom_conj {P P' A A' : Scheme.{u}}
+    {G : P' ⟶ P}
+    {O : P.Opens} {O' : P'.Opens} (hle : O' ≤ G ⁻¹ᵁ O) {π : (O : Scheme.{u}) ⟶ A} {i : A ⟶ P}
+    {π' : (O' : Scheme.{u}) ⟶ A'} {i' : A' ⟶ P'} {q : A' ⟶ A} (hπ : π ≫ i = O.ι)
+    (hπ' : π' ≫ i' = O'.ι) (sq : CommSq (G.resLE O O' hle) π' π q) (sq' : CommSq q i' i G)
+    {E F : FiniteLocallyFreeSheaf P}
+    (φ : (FiniteLocallyFreeSheaf.pullback i).obj E ⟶ (FiniteLocallyFreeSheaf.pullback i).obj F) :
+    Scheme.Hom.pullbackOpenHom G hle ((pullbackCompIsoOfEq hπ).inv.app E ≫
+        (FiniteLocallyFreeSheaf.pullback π).map φ ≫ (pullbackCompIsoOfEq hπ).hom.app F) =
+      (pullbackCompIsoOfEq hπ').inv.app _ ≫
+        (FiniteLocallyFreeSheaf.pullback π').map ((pullbackCompIsoOfCommSq sq').inv.app E ≫
+          (FiniteLocallyFreeSheaf.pullback q).map φ ≫ (pullbackCompIsoOfCommSq sq').hom.app F) ≫
+        (pullbackCompIsoOfEq hπ').hom.app _ := by
+  rw [Scheme.Hom.pullbackOpenHom_def]
+  exact ((pullbackCompIsoOfCommSq _).app E).inv_comp_eq.mpr
+    (pullback_map_conj_comp_pullbackCompIsoOfCommSq_hom_app hπ' hπ sq sq'
+      ⟨Scheme.Hom.resLE_comp_ι G hle⟩ φ)
+
+section TensorOpenHom
+
+open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
+
+variable {X : Scheme.{u}} {U : X.Opens} {K L : FiniteLocallyFreeSheaf X}
+  {E F G : FiniteLocallyFreeSheaf X}
+
+/-- Tensor a morphism `E|_U ⟶ F|_U` of finite locally free sheaves on an open `U` with a finite
+locally free sheaf `K` on `X`: the morphism
+`(K ⊗ E)|_U ≅ K|_U ⊗ E|_U ⟶ K|_U ⊗ F|_U ≅ (K ⊗ F)|_U`. -/
+def tensorOpenHom (K : FiniteLocallyFreeSheaf X)
+    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
+    (pullback (ι U)).obj (K ⊗ E) ⟶ (pullback (ι U)).obj (K ⊗ F) :=
+  (pullback (ι U)).tensorObjHom (pullback (ι U)) (𝟙 ((pullback (ι U)).obj K)) f
+
+/-- Tensoring with `K` on `U` is conjugation of the tensor product with `K|_U` by the tensor
+comparisons of restriction to `U`. -/
+theorem tensorOpenHom_def (K : FiniteLocallyFreeSheaf X)
+    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
+    tensorOpenHom K f =
+      δ (pullback (ι U)) K E ≫ (pullback (ι U)).obj K ◁ f ≫ μ (pullback (ι U)) K F := by
+  rw [tensorOpenHom, Functor.tensorObjHom_def, id_tensorHom]
+
+/-- The morphism of modules underlying `tensorOpenHom K f` is the tensor product of `K|_U` with the
+one underlying `f`, conjugated by the tensor comparisons of restriction to `U`. -/
+theorem toModuleHom_tensorOpenHom (K : FiniteLocallyFreeSheaf X)
+    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
+    toModuleHom (tensorOpenHom K f) =
+      δ (Scheme.Modules.pullback (ι U)) K.obj E.obj ≫
+        (Scheme.Modules.pullback (ι U)).obj K.obj ◁ toModuleHom f ≫
+          μ (Scheme.Modules.pullback (ι U)) K.obj F.obj := by
+  rw [toModuleHom_def, toModuleHom_def, tensorOpenHom_def]
+  simp [← id_tensorHom]
+
+@[simp]
+lemma tensorOpenHom_id (K E : FiniteLocallyFreeSheaf X) :
+    tensorOpenHom K (𝟙 ((pullback (ι U)).obj E)) = 𝟙 _ := by
+  rw [tensorOpenHom, Functor.tensorObjHom_id_id]
+
+@[simp]
+lemma tensorOpenHom_comp (K : FiniteLocallyFreeSheaf X)
+    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F)
+    (g : (pullback (ι U)).obj F ⟶ (pullback (ι U)).obj G) :
+    tensorOpenHom K (f ≫ g) = tensorOpenHom K f ≫ tensorOpenHom K g := by
+  rw [tensorOpenHom, tensorOpenHom, tensorOpenHom, Functor.tensorObjHom_comp_tensorObjHom,
+    Category.comp_id]
+
+/-- Tensoring the restriction of a morphism `f` on `X` is restricting `K ◁ f`. -/
+@[simp]
+lemma tensorOpenHom_map (K : FiniteLocallyFreeSheaf X) (f : E ⟶ F) :
+    tensorOpenHom K ((pullback (ι U)).map f) = (pullback (ι U)).map (K ◁ f) := by
+  rw [tensorOpenHom, ← CategoryTheory.Functor.map_id, Functor.tensorObjHom_map_map, id_tensorHom]
+
+instance (K : FiniteLocallyFreeSheaf X) (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F)
+    [IsIso f] : IsIso (tensorOpenHom K f) := by
+  rw [tensorOpenHom]
+  infer_instance
+
+@[simp]
+lemma tensorOpenHom_inv (K : FiniteLocallyFreeSheaf X)
+    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) [IsIso f] :
+    tensorOpenHom K (inv f) = inv (tensorOpenHom K f) := by
+  apply IsIso.eq_inv_of_hom_inv_id
+  rw [← tensorOpenHom_comp, IsIso.hom_inv_id, tensorOpenHom_id]
+
+/-- Tensor an isomorphism `E|_U ≅ F|_U` on an open with a finite locally free sheaf `K` on `X`. -/
+def tensorOpenIso (K : FiniteLocallyFreeSheaf X)
+    (e : (pullback (ι U)).obj E ≅ (pullback (ι U)).obj F) :
+    (pullback (ι U)).obj (K ⊗ E) ≅ (pullback (ι U)).obj (K ⊗ F) :=
+  (pullback (ι U)).tensorObjIso (pullback (ι U)) (Iso.refl _) e
+
+@[simp]
+lemma tensorOpenIso_hom (K : FiniteLocallyFreeSheaf X)
+    (e : (pullback (ι U)).obj E ≅ (pullback (ι U)).obj F) :
+    (tensorOpenIso K e).hom = tensorOpenHom K e.hom := by
+  rw [tensorOpenIso, Functor.tensorObjIso_hom, Iso.refl_hom, tensorOpenHom]
+
+@[simp]
+lemma tensorOpenIso_inv (K : FiniteLocallyFreeSheaf X)
+    (e : (pullback (ι U)).obj E ≅ (pullback (ι U)).obj F) :
+    (tensorOpenIso K e).inv = tensorOpenHom K e.inv := by
+  rw [tensorOpenIso, Functor.tensorObjIso_inv, Iso.refl_inv, tensorOpenHom]
+
+/-- `tensorOpenHom` is natural in the sheaf one tensors with. -/
+@[reassoc]
+lemma map_whiskerRight_comp_tensorOpenHom (u : K ⟶ L)
+    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
+    (pullback (ι U)).map (u ▷ E) ≫ tensorOpenHom L f =
+      tensorOpenHom K f ≫ (pullback (ι U)).map (u ▷ F) := by
+  rw [tensorOpenHom, tensorOpenHom, ← tensorHom_id, ← tensorHom_id,
+    Functor.map_tensorHom_comp_tensorObjHom, Functor.tensorObjHom_comp_map_tensorHom]
+  simp only [CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id]
+
+/-- Tensoring with `K ⊗ L` is tensoring with `L` and then with `K`, up to the associators. -/
+@[reassoc]
+lemma tensorOpenHom_tensor (K L : FiniteLocallyFreeSheaf X)
+    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
+    tensorOpenHom (K ⊗ L) f ≫ (pullback (ι U)).map (α_ K L F).hom =
+      (pullback (ι U)).map (α_ K L E).hom ≫ tensorOpenHom K (tensorOpenHom L f) := by
+  rw [tensorOpenHom, tensorOpenHom, tensorOpenHom,
+    ← Functor.tensorObjHom_tensorObjHom_comp_map_associator, Functor.tensorObjHom_id_id]
+
+/-- Tensoring with the structure sheaf does nothing, up to the left unitors. -/
+@[reassoc]
+lemma tensorOpenHom_unit (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
+    tensorOpenHom (𝟙_ (FiniteLocallyFreeSheaf X)) f ≫ (pullback (ι U)).map (λ_ F).hom =
+      (pullback (ι U)).map (λ_ E).hom ≫ f := by
+  rw [tensorOpenHom, ← Functor.Monoidal.η_ε, Functor.tensorObjHom_η_comp_ε_comp_map_leftUnitor]
+
+/-- Tensoring with a sheaf on `X` commutes with restriction to a smaller open. -/
+@[simp]
+lemma restrictOpenHom_tensorOpenHom {V : X.Opens} (h : V ≤ U) (K : FiniteLocallyFreeSheaf X)
+    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
+    restrictOpenHom h (tensorOpenHom K f) = tensorOpenHom K (restrictOpenHom h f) := by
+  have hK := restrictOpenHom_id h K
+  rw [restrictOpenHom_def] at hK
+  dsimp only at hK
+  rw [restrictOpenHom_def, restrictOpenHom_def, tensorOpenHom, tensorOpenHom, ← hK,
+    Functor.map_tensorObjHom]
+  exact Functor.app_comp_tensorObjHom_comp_app _ _ _ _
+
+/-- Tensoring commutes with pullback along `g : X' ⟶ X`, up to the tensor comparisons of `g^*`. -/
+@[reassoc]
+lemma pullbackOpenHom_tensorOpenHom {X' : Scheme.{u}} (g : X' ⟶ X) {V : X'.Opens}
+    (hle : V ≤ g ⁻¹ᵁ U) (K : FiniteLocallyFreeSheaf X)
+    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
+    Scheme.Hom.pullbackOpenHom g hle (tensorOpenHom K f) ≫
+        (pullback (ι V)).map (δ (pullback g) K F) =
+      (pullback (ι V)).map (δ (pullback g) K E) ≫
+        tensorOpenHom ((pullback g).obj K) (Scheme.Hom.pullbackOpenHom g hle f) := by
+  have hK := Scheme.Hom.pullbackOpenHom_id g hle K
+  rw [Scheme.Hom.pullbackOpenHom_def] at hK
+  dsimp only at hK
+  rw [Scheme.Hom.pullbackOpenHom_def, Scheme.Hom.pullbackOpenHom_def, tensorOpenHom,
+    tensorOpenHom, ← hK, Functor.map_tensorObjHom]
+  dsimp only
+  rw [Functor.app_comp_tensorObjHom_comp_app, Functor.tensorObjHom_comp_comp, Category.assoc,
+    Category.assoc, ← CategoryTheory.Functor.map_comp, Functor.Monoidal.μ_δ,
+    (pullback (ι V)).map_id, Category.comp_id]
+
+end TensorOpenHom
 
 end FiniteLocallyFreeSheaf
 

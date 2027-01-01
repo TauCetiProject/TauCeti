@@ -5,15 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Derivation.Basic
-public import TauCeti.RingTheory.DifferentialPolynomial.Basic
-public import Mathlib.RingTheory.Derivation.Lie
-public import Mathlib.LinearAlgebra.Matrix.Defs
+public import TauCeti.RingTheory.DifferentialPolynomial.Taylor
 import Mathlib.Algebra.TrivSqZeroExt.Basic
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.RingTheory.Derivation.Adjoin
+import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
 # Classical screening derivations of differential polynomials
@@ -51,6 +48,8 @@ elements generate all differential polynomials.
   `Sᵢ yⱼ = A j i` characterise it.
 * `TauCeti.DifferentialPolynomial.lift_add_smul`: the screening derivation is the first-order change
   of a differential polynomial under `yⱼ ↦ yⱼ + A j i • t`.
+* `TauCeti.DifferentialPolynomial.mapCoeffsPowerSeries_screening_formalTaylor`: the screening
+  derivations on Taylor expansions.
 * `TauCeti.DifferentialPolynomial.kerSubalgebra_screening`: the kernel of the screening derivation.
 * `TauCeti.DifferentialPolynomial.lift_screeningKerGen_injective`: the generators of the kernel and
   their derivatives are algebraically independent.
@@ -169,11 +168,9 @@ variable {A i} in
 values `A j i` on the indeterminates. -/
 theorem eq_screening {S : Derivation k (DifferentialPolynomial k ι) (DifferentialPolynomial k ι)}
     (hX : ∀ j, S (X (j, 0)) = C (A j i))
-    (hS : ∀ P, S (deriv k ι P) = chargeDeriv k i (S P)) : S = screening A i := by
-  refine MvPolynomial.derivation_ext fun ⟨j, n⟩ ↦ ?_
-  induction n with
-  | zero => rw [hX, screening_X_zero]
-  | succ n ih => rw [← deriv_X (j, n), hS, ih, screening_deriv]
+    (hS : ∀ P, S (deriv k ι P) = chargeDeriv k i (S P)) : S = screening A i :=
+  derivation_ext_of_deriv (chargeDeriv k i) hS (screening_deriv A i) fun j ↦ by
+    rw [hX, screening_X_zero]
 
 variable {A i} in
 /-- **Screening is the infinitesimal change under a simple gauge transformation.** If `D t = yᵢ t`
@@ -264,6 +261,33 @@ theorem lie_screening_deriv :
     rw [Derivation.commutator_apply, screening_deriv, chargeDeriv_apply, add_sub_cancel_left,
       _root_.smul_apply, smul_eq_mul]
 
+open scoped PowerSeries in
+variable {i} in
+/-- **Screening derivations on Taylor expansions.** Let `s` be the power series over the
+differential polynomials with `s' = yᵢ s` and `s(0) = 1`, where `yᵢ` stands for its Taylor
+expansion. The coefficientwise extension of the screening derivation `Sᵢ` carries the Taylor
+expansion of `P` to `s` times the Taylor expansion of `Sᵢ P`. -/
+theorem mapCoeffsPowerSeries_screening_formalTaylor [Algebra ℚ k]
+    {s : (DifferentialPolynomial k ι)⟦X⟧}
+    (hs : PowerSeries.derivative s = (deriv k ι).formalTaylor (X (i, 0)) * s)
+    (hs0 : PowerSeries.constantCoeff s = 1) (P : DifferentialPolynomial k ι) :
+    (screening A i).mapCoeffsPowerSeries ((deriv k ι).formalTaylor P) =
+      s * (deriv k ι).formalTaylor (screening A i P) := by
+  have hS (n : ℕ) : screening A i ((deriv k ι)^[n] P) =
+      (chargeDeriv k i)^[n] (screening A i P) :=
+    Function.Semiconj.iterate_right (screening_deriv A i) n P
+  ext1 n
+  have h := congrArg PowerSeries.constantCoeff (iterate_apply_mul_lift
+    (D := (PowerSeries.derivative.restrictScalars k :
+      Derivation k (DifferentialPolynomial k ι)⟦X⟧ (DifferentialPolynomial k ι)⟦X⟧))
+    (y := fun j ↦ (deriv k ι).formalTaylor (X (j, 0))) hs n (screening A i P))
+  simp only [lift_formalTaylor, map_mul, hs0, one_mul, Derivation.constantCoeff_formalTaylor] at h
+  simp only [Derivation.coeff_mapCoeffsPowerSeries, Derivation.coeff_formalTaylor, map_rat_smul, hS,
+    ← h, Derivation.coe_restrictScalars]
+  -- What remains is Taylor's formula for the coefficients of a power series.
+  exact (PowerSeries.coeff_eq_smul_constantCoeff_of_derivative_eq (G := fun f ↦ f) (fun _ ↦ rfl) _
+    n).symm
+
 end Ring
 
 /-! ### The kernel of the screening derivation -/
@@ -324,28 +348,15 @@ theorem lift_screeningKerGen_injective :
   let δ : Derivation k E E := mkDerivation k fun o ↦
     o.elim (X none ^ 2 - X (some (i, 0))) fun p ↦ X (some (p.1, p.2 + 1))
   have hδ : δ (X none) = X none ^ 2 - X (some (i, 0)) := mkDerivation_X _ _ _
-  have hδn (j : ι) (n : ℕ) : δ^[n] (X (some (j, 0))) = X (some (j, n)) := by
-    induction n with
-    | zero => rfl
-    | succ n ih => rw [Function.iterate_succ_apply', ih]; exact mkDerivation_X _ _ _
   -- The substitution has a left inverse with values in this extension.
   let y : ι → E := fun j ↦ if j = i then 2 * X none else X (some (j, 0)) + A j i • X none
   have hy : y i = 2 * X none := ite_eq_left rfl
-  let Ψ : DifferentialPolynomial k ι →ₐ[k] E := lift δ y
-  have hΨ (j : ι) : Ψ (screeningKerGen A i j) = X (some (j, 0)) := by
-    rcases eq_or_ne j i with rfl | hj
-    · rw [lift_screeningKerGen_self A δ hy, hδ, sub_sub_cancel]
-    · rw [lift_screeningKerGen_of_ne A δ hy hj, sub_eq_iff_eq_add]
-      exact ite_eq_right hj
-  have hrename : (rename some : _ →ₐ[k] E) = lift δ fun j ↦ X (some (j, 0)) :=
-    MvPolynomial.algHom_ext fun p ↦ by rw [rename_X, lift_X, hδn]
-  refine .of_comp (f := Ψ) ?_
-  have : Ψ ∘ lift (deriv k ι) (screeningKerGen A i) = (rename some : _ →ₐ[k] E) := by
-    funext P
-    rw [Function.comp_apply, map_lift _ Ψ (lift_deriv _ _), hrename]
-    simp only [hΨ]
-  rw [this]
-  exact rename_injective _ (Option.some_injective _)
+  refine lift_injective_of_forall_eq_X (Option.some_injective _) (fun p ↦ mkDerivation_X _ _ _)
+    (lift δ y) (lift_deriv δ y) fun j ↦ ?_
+  rcases eq_or_ne j i with rfl | hj
+  · rw [lift_screeningKerGen_self A δ hy, hδ, sub_sub_cancel]
+  · rw [lift_screeningKerGen_of_ne A δ hy hj, sub_eq_iff_eq_add]
+    exact ite_eq_right hj
 
 variable {A i}
 

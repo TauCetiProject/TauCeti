@@ -41,9 +41,10 @@ for every `δ > 0`. So `U(a, ·)` is recessive and `V(a, ·)` is dominant along 
 
 For `Re a > −½` the Laplace form DLMF 12.5.1 of `U` may be taken along any ray `arg t = θ` with
 `|θ| < π/4`, where `e^{−t²/2}` still decays. Both sides are entire in `z`, so the rotated form
-holds for every `z`. Watson's lemma along the ray gives the expansion in `|arg z + θ| < π/2`, and
-two rays, near `θ = ±π/4`, cover the sector `|arg z| ≤ 3π/4 − δ`. The recurrence DLMF 12.8.1 in
-the form `G(a − 1, z) = G(a, z) + (a + ½) z^{−2} G(a + 1, z)`, for
+holds for every `z`. Watson's lemma along the ray gives the expansion in
+`|arg z + θ| ≤ π/2 − η` for every `η > 0`, and finitely many of these sectors cover the sector
+`|arg z| ≤ 3π/4 − δ`. The recurrence DLMF 12.8.1 in the form
+`G(a − 1, z) = G(a, z) + (a + ½) z^{−2} G(a + 1, z)`, for
 `G(a, z) = e^{z²/4} z^{a+½} U(a, z)`, carries the expansion to every `a`. The expansion of `V`
 follows from the connection formula DLMF 12.2.20, in which the term in `U(a, z)` is
 exponentially small in the smaller sector.
@@ -53,6 +54,9 @@ exponentially small in the smaller sector.
 * `TauCeti.parabolicCylinderU_eq_rotated_integral`: the Laplace form of `U` along the ray
   `arg t = θ`, `|θ| < π/4`, for `Re a > −½` and every complex `z`, with absolute convergence
   `TauCeti.integrableOn_parabolicCylinderU_rotated_integrand`.
+* `TauCeti.parabolicCylinderU_normalized_recurrence` and
+  `TauCeti.parabolicCylinderU_sum_recurrence`: parameter shifts for the normalized function
+  and its truncated expansion.
 * `TauCeti.hasAsymptoticExpansion_parabolicCylinderU` and
   `TauCeti.isBigO_parabolicCylinderU_sub_sum`: the expansion DLMF 12.9.1 of `U`.
 * `TauCeti.hasAsymptoticExpansion_parabolicCylinderV` and
@@ -311,7 +315,7 @@ private theorem parabolicCylinderU_coeff_succ (x : ℂ) (s : ℕ) :
 
 /-- The recurrence DLMF 12.8.1 for `G(a, z) = e^{z²/4} z^{a+½} U(a, z)`:
 `G(a, z) = G(a + 1, z) + (a + 3/2) z^{−2} G(a + 2, z)`. -/
-private theorem parabolicCylinderU_normalized_recurrence (a : ℂ) {z : ℂ} (hz : z ≠ 0) :
+theorem parabolicCylinderU_normalized_recurrence (a : ℂ) {z : ℂ} (hz : z ≠ 0) :
     cexp (z ^ 2 / 4) * z ^ (a + 1 / 2) * parabolicCylinderU a z =
       cexp (z ^ 2 / 4) * z ^ (a + 1 + 1 / 2) * parabolicCylinderU (a + 1) z +
         (a + 3 / 2) * (z ^ 2)⁻¹ *
@@ -324,6 +328,27 @@ private theorem parabolicCylinderU_normalized_recurrence (a : ℂ) {z : ℂ} (hz
   linear_combination -(cexp (z ^ 2 / 4) * z ^ (a + 1 / 2)) * hU -
     (a + 3 / 2) * cexp (z ^ 2 / 4) * z ^ (a + 1 / 2) * parabolicCylinderU (a + 2) z *
       inv_mul_cancel₀ (pow_ne_zero 2 hz)
+
+/-- The first `N + 1` terms of DLMF 12.9.1 obey the normalized recurrence, with only
+`N` terms at `a + 2` because that sum is multiplied by `z⁻²`. -/
+theorem parabolicCylinderU_sum_recurrence (a z : ℂ) (N : ℕ) :
+    (∑ s ∈ Finset.range (N + 1), (z ^ (2 * s))⁻¹ •
+      ((-1) ^ s * (ascPochhammer ℂ (2 * s)).eval (1 / 2 + a) / (s ! * 2 ^ s))) =
+    (∑ s ∈ Finset.range (N + 1), (z ^ (2 * s))⁻¹ •
+      ((-1) ^ s * (ascPochhammer ℂ (2 * s)).eval (1 / 2 + (a + 1)) / (s ! * 2 ^ s))) +
+    (a + 3 / 2) * (z ^ 2)⁻¹ * ∑ s ∈ Finset.range N, (z ^ (2 * s))⁻¹ •
+      ((-1) ^ s * (ascPochhammer ℂ (2 * s)).eval (1 / 2 + (a + 2)) / (s ! * 2 ^ s)) := by
+  have hc (s : ℕ) := parabolicCylinderU_coeff_succ (1 / 2 + (a + 1)) s
+  rw [show 1 / 2 + (a + 1) - 1 = 1 / 2 + a by ring,
+    show 1 / 2 + (a + 1) + 1 = 1 / 2 + (a + 2) by ring] at hc
+  rw [Finset.sum_range_succ' _ N, Finset.sum_range_succ' _ N, Finset.mul_sum, add_right_comm,
+    ← Finset.sum_add_distrib]
+  congr 1
+  · refine Finset.sum_congr rfl fun s _ => ?_
+    rw [hc, smul_eq_mul, smul_eq_mul, smul_eq_mul, show 2 * (s + 1) = 2 + 2 * s by ring,
+      pow_add, mul_inv]
+    ring
+  · simp
 
 /-- Downward step in the parameter: the expansions at `a + 1` and `a + 2` give the one at `a`. -/
 private theorem hasAsymptoticExpansion_parabolicCylinderU_of_add_one {S : Set ℂ} {a : ℂ}
@@ -355,17 +380,7 @@ private theorem hasAsymptoticExpansion_parabolicCylinderU_of_add_one {S : Set �
     · filter_upwards [h0] with z hz
       rw [parabolicCylinderU_normalized_recurrence a hz, mul_sub, sub_add_sub_comm]
       congr 1
-      have hc (s : ℕ) := parabolicCylinderU_coeff_succ (1 / 2 + (a + 1)) s
-      rw [show 1 / 2 + (a + 1) - 1 = 1 / 2 + a by ring,
-        show 1 / 2 + (a + 1) + 1 = 1 / 2 + (a + 2) by ring] at hc
-      rw [Finset.sum_range_succ' _ N, Finset.sum_range_succ' _ N, Finset.mul_sum, add_right_comm,
-        ← Finset.sum_add_distrib]
-      congr 1
-      · refine Finset.sum_congr rfl fun s _ => ?_
-        rw [hc, smul_eq_mul, smul_eq_mul, smul_eq_mul, show 2 * (s + 1) = 2 + 2 * s by ring,
-          pow_add, mul_inv]
-        ring
-      · simp
+      exact (parabolicCylinderU_sum_recurrence a z N).symm
 
 /-- **The expansion of `U` for large argument** (DLMF 12.9.1): for every complex `a` and every
 `δ > 0`, as `z → ∞` in `|arg z| ≤ 3π/4 − δ`,
@@ -380,29 +395,10 @@ theorem hasAsymptoticExpansion_parabolicCylinderU (a : ℂ) {δ : ℝ} (hδ : 0 
   induction n using Nat.strong_induction_on generalizing a with
   | _ n ih =>
   rcases lt_or_ge (-1 / 2) a.re with ha | ha
-  · -- the two rays `θ = ±(π/4 - ε/2)` cover the sector
-    set ε := min δ (π / 2)
-    have hε : 0 < ε := lt_min hδ (by positivity)
-    have hεδ : ε ≤ δ := min_le_left _ _
-    have hεπ : ε ≤ π / 2 := min_le_right _ _
-    have hθ : |π / 4 - ε / 2| < π / 4 := abs_lt.2 ⟨by linarith, by linarith⟩
-    have h₁ := hasAsymptoticExpansion_parabolicCylinderU_ray ha hθ (half_pos hε)
-    have h₂ := hasAsymptoticExpansion_parabolicCylinderU_ray ha
-      (θ := -(π / 4 - ε / 2)) (by rwa [abs_neg]) (half_pos hε)
-    have hcover : cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ 3 * π / 4 - δ} ≤
-        cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z + (π / 4 - ε / 2)| ≤ π / 2 - ε / 2} ⊔
-          cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z + -(π / 4 - ε / 2)| ≤ π / 2 - ε / 2} := by
-      rw [← inf_sup_left, sup_principal]
-      refine inf_le_inf_left _ (principal_mono.2 fun z (hz : |arg z| ≤ 3 * π / 4 - δ) => ?_)
-      have := abs_le.1 hz
-      rcases le_total (arg z) 0 with h | h
-      · left
-        rw [mem_ofPred_eq, abs_le]
-        constructor <;> linarith
-      · right
-        rw [mem_ofPred_eq, abs_le]
-        constructor <;> linarith
-    exact .of_isBigO fun N => ((h₁.isBigO N).sup (h₂.isBigO N)).mono hcover
+  · -- the sectors around the rays `|θ| < π/4` cover the sector
+    rw [show 3 * π / 4 - δ = π / 4 + π / 2 - δ by ring]
+    exact .of_forall_abs_add_le (by positivity) (half_pos Real.pi_pos) hδ fun θ hθ η hη =>
+      hasAsymptoticExpansion_parabolicCylinderU_ray ha hθ hη
   · have hn1 : 1 ≤ n := by
       by_contra h0
       rw [show n = 0 by omega, Nat.cast_zero] at hn

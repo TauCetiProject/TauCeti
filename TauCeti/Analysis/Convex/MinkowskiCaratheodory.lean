@@ -10,9 +10,11 @@ public import Mathlib.Analysis.Convex.Intrinsic
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.Convex.Extreme
 public import TauCeti.Analysis.Convex.Recession.Basic
--- Proof-only: Carathéodory's theorem, nontrivial support, closed salient cones, rays to the
--- relative frontier, and the dimension drop for convex subsets of the relative frontier.
+-- Proof-only: Carathéodory's theorem, extreme points outside the interior, nontrivial support,
+-- closed salient cones, rays to the relative frontier, and the dimension drop for convex subsets of
+-- the relative frontier.
 import Mathlib.Analysis.Convex.Caratheodory
+import Mathlib.Analysis.Convex.Strict.Extreme
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Analysis.Convex.Cone.Salient
 import TauCeti.Analysis.Convex.Exposed
@@ -48,6 +50,8 @@ vector span of `K` (`IsCompact.exists_finset_subset_extremePoints_card_le_mem_co
   extreme point if and only if it contains no line.
 * `IsCompact.convexHull_extremePoints`: a compact convex set in finite dimension is the convex hull
   of its extreme points.
+* `IsCompact.convexHull_frontier`: a compact convex set in a nontrivial space is the convex hull of
+  its frontier.
 * `IsCompact.exists_finset_subset_extremePoints_card_le_mem_convexHull`: each of its points is in
   the convex hull of at most `dim K + 1` extreme points.
 
@@ -226,6 +230,20 @@ theorem IsCompact.convexHull_extremePoints {K : Set V} (hK : IsCompact K) (hKc :
     rw [hrec]
     exact fun v hv hv0 ↦ (hv0 hv).elim)
   simpa [hrec] using hKc.convexHull_extremePoints_add_recessionCone hK.isClosed hline
+
+omit [FiniteDimensional ℝ V] in
+/-- A compact convex set in a nontrivial Hausdorff real topological vector space is the convex hull
+of its frontier. In infinite dimension such a set has empty interior and is its own frontier. -/
+theorem IsCompact.convexHull_frontier [Nontrivial V] {K : Set V} (hK : IsCompact K)
+    (hKc : Convex ℝ K) : convexHull ℝ (frontier K) = K := by
+  rcases (interior K).eq_empty_or_nonempty with hint | ⟨x, hx⟩
+  · rw [hK.isClosed.frontier_eq, hint, sdiff_empty, hKc.convexHull_eq]
+  have := hK.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
+  have := FiniteDimensional.of_locallyCompactSpace (E := V) ℝ
+  refine (convexHull_min hK.isClosed.frontier_subset hKc).antisymm ?_
+  conv_lhs => rw [← hK.convexHull_extremePoints hKc]
+  exact convexHull_mono fun x hx ↦ ⟨subset_closure hx.1,
+    (disjoint_interior_extremePoints K).notMem_of_mem_right hx⟩
 
 /-- **The Minkowski–Carathéodory theorem** (Simon, Theorem 8.11; Hiriart-Urruty–Lemaréchal I,
 Chapter III, Theorem 2.3.4). Every point of a compact convex set `K` in a finite-dimensional

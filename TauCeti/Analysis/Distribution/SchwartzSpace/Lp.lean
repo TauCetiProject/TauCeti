@@ -19,8 +19,8 @@ import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
-import TauCeti.Topology.ContinuousMap.Bounded.ZeroAtInfty
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
+import TauCeti.Topology.ContinuousMap.Bounded.Tendsto
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 /-!
@@ -264,7 +264,7 @@ theorem toLpTop_mem_closure_range_schwartz_toLp_top_iff {μ : Measure E}
     have hmem : f ∈ closure (Set.range fun g : 𝓢(E, F) ↦ g.toBoundedContinuousFunction) := by
       rwa [hiso.isUniformInducing.isInducing.closure_eq_preimage_closure_image, Set.mem_preimage,
         him]
-    refine BoundedContinuousFunction.tendsto_cocompact_of_mem_closure ?_ hmem
+    refine closure_minimal ?_ (isClosed_setOf_tendsto (cocompact E) 0) hmem
     rintro _ ⟨g, rfl⟩
     exact g.toZeroAtInfty.zero_at_infty'
   · intro hf

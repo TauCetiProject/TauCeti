@@ -59,12 +59,16 @@ affine form of Ferrand's pinching along the conductor. When that element is a no
 * `Subring.mem_conductor_iff`: `b ∈ c(A, B)` exactly when `b * x ∈ A` for every `x : B`.
 * `Subring.le_conductor_iff`: an ideal of `B` lies in `c(A, B)` exactly when it is contained
   in `A`.
+* `Subring.span_singleton_lt_comap_conductor`: in a proper subring, a conductor element regular
+  in the ambient ring generates a strictly smaller ideal than the contracted conductor.
 * `Subring.conductor_toSubring_adjoin_singleton`: for `A = R<x>` the ambient conductor is
   Mathlib's `conductor R x`.
 * `Subring.image_comap_subtype_conductor`: the image of the contracted conductor is the
   ambient conductor, so the ambient conductor is a common ideal of `A` and `B`.
 * `Subring.awayMap_subtype_bijective_of_mem_conductor`: for `t ∈ A` lying in `c(A, B)`, the map
   `A_t → B_t` is bijective.
+* `Subalgebra.comap_conductor_eq_colon` identifies the contraction of the ambient conductor
+  to the base ring with the colon ideal of the subalgebra by the whole algebra.
 * `TauCeti.Algebra.comap_conductor_range`: the conductor of `B` over `A` is the contraction of
   the ambient conductor of the image of `A`.
 * `TauCeti.Algebra.map_conductor`: conversely, the extension of the conductor of `B` over `A` to
@@ -147,6 +151,23 @@ theorem conductor_eq_top_iff : A.conductor = ⊤ ↔ A = ⊤ := by
 theorem conductor_top : (⊤ : Subring B).conductor = ⊤ :=
   conductor_eq_top_iff.mpr rfl
 
+/-- In a proper subring, a conductor element that is a non-zero-divisor in the ambient ring
+generates a strictly smaller ideal than the contraction of the conductor. -/
+theorem span_singleton_lt_comap_conductor (hA : A ≠ ⊤) {x : A}
+    (hx : (x : B) ∈ nonZeroDivisors B) (hmem : (x : B) ∈ A.conductor) :
+    Ideal.span {x} < A.conductor.comap A.subtype := by
+  refine lt_of_le_not_ge (Ideal.span_singleton_le_iff_mem _ |>.mpr hmem) ?_
+  intro hle
+  apply hA
+  refine eq_top_iff.mpr fun y _ ↦ ?_
+  have hxy := A.conductor.mul_mem_right y hmem
+  let z : A := ⟨x * y, conductor_subset hxy⟩
+  have hz : z ∈ Ideal.span {x} := hle (Ideal.mem_comap.mpr hxy)
+  obtain ⟨w, hw⟩ := Ideal.mem_span_singleton.mp hz
+  have he : (x : B) * y = x * (w : B) := congrArg Subtype.val hw
+  rw [(mul_cancel_left_mem_nonZeroDivisors hx).mp he]
+  exact w.property
+
 /-- The ambient conductor of a subring of a field is zero exactly when the subring is proper. In
 particular a proper subring has zero conductor, even when the field is finite over it. -/
 @[simp]
@@ -190,6 +211,14 @@ theorem awayMap_subtype_bijective_of_mem_conductor (ht : (t : B) ∈ A.conductor
   exact IsLocalization.Away.map_bijective_of_mem_ideal S Q hker hrange ht
 
 end Subring
+
+/-- The contraction of the ambient conductor consists of the scalars taking all of
+the algebra into the subalgebra. -/
+theorem Subalgebra.comap_conductor_eq_colon {R B : Type*} [CommRing R] [CommRing B]
+    [Algebra R B] (S : Subalgebra R B) :
+    S.toSubring.conductor.comap (algebraMap R B) = S.toSubmodule.colon Set.univ := by
+  ext r
+  simp [Submodule.mem_colon, Algebra.smul_def]
 
 namespace TauCeti.Algebra
 

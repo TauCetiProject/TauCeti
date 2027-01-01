@@ -589,6 +589,36 @@ theorem alphaArcBoundary_alphaBoundary_point_right
   rw [(isDomainBetween_iff.mp hD).1]
   simp [hi]
 
+/-- The boundary of the `α`-part of a domain from `x` to `y` has coefficient `-1` at `p` exactly
+when `p` is a point of `x` which is not used by `y`. -/
+theorem alphaArcBoundary_alphaBoundary_eq_neg_one_iff (hD : H.IsDomainBetween x y D)
+    {p : Point} : H.alphaArcBoundary (H.alphaBoundary D) p = -1 ↔
+      H.point x (H.alpha p) = p ∧ H.point x (H.alpha p) ≠ H.point y (H.alpha p) := by
+  classical
+  refine ⟨fun h => ?_, fun ⟨h₁, h₂⟩ => h₁ ▸ hD.alphaArcBoundary_alphaBoundary_point_left h₂⟩
+  rw [(isDomainBetween_iff.mp hD).1, Pi.sub_apply, H.generatorChain_apply,
+    H.generatorChain_apply] at h
+  split_ifs at h with h₁ h₂ h₃
+  · omega
+  · omega
+  · exact ⟨h₃, fun e => h₁ (e.symm.trans h₃)⟩
+  · omega
+
+/-- The boundary of the `α`-part of a domain from `x` to `y` has coefficient `1` at `p` exactly
+when `p` is a point of `y` which is not used by `x`. -/
+theorem alphaArcBoundary_alphaBoundary_eq_one_iff (hD : H.IsDomainBetween x y D) {p : Point} :
+    H.alphaArcBoundary (H.alphaBoundary D) p = 1 ↔
+      H.point y (H.alpha p) = p ∧ H.point x (H.alpha p) ≠ H.point y (H.alpha p) := by
+  classical
+  refine ⟨fun h => ?_, fun ⟨h₁, h₂⟩ => h₁ ▸ hD.alphaArcBoundary_alphaBoundary_point_right h₂⟩
+  rw [(isDomainBetween_iff.mp hD).1, Pi.sub_apply, H.generatorChain_apply,
+    H.generatorChain_apply] at h
+  split_ifs at h with h₁ h₂
+  · omega
+  · exact ⟨h₁, fun e => h₂ (e.trans h₁)⟩
+  · omega
+  · omega
+
 end IsDomainBetween
 
 variable (H) in

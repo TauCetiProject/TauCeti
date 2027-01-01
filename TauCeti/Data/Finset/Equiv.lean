@@ -17,6 +17,9 @@ Relabelling indices transports complements and the range of a family restricted 
 For `s ⊆ t ⊆ u`, the difference `u \ s` is the disjoint union of `u \ t` and `t \ s`
 (`Equiv.Finset.sdiffSum`).
 
+The elements of a finset can be numbered by some `Fin m`, with maps defined on the whole types
+(`Finset.exists_fin_leftInvOn`).
+
 Two ordered pairs of finite subsets with equal individual and intersection cardinalities
 lie in the same permutation orbit. This gives the
 pair transitivity used to show that intersection counts of fixed-cardinality subsets
@@ -90,6 +93,18 @@ noncomputable def embeddingOfNonempty {α : Type*} (s : Finset α) (hne : s.None
   let he := Function.Embedding.exists_of_card_eq_finset ((Fintype.card_fin _).trans
     h.choose_spec.symm)
   ⟨h.choose, he.choose, he.choose_spec⟩
+
+/-- The elements of a finset `s` can be numbered by some `Fin m`: there are maps `g : α → Fin m` and
+`h : Fin m → α`, defined on the whole types, such that `h (g a) = a` for every `a ∈ s`. -/
+theorem exists_fin_leftInvOn {α : Type*} (s : Finset α) :
+    ∃ (m : ℕ) (g : α → Fin m) (h : Fin m → α), Set.LeftInvOn h g s := by
+  classical
+  rcases isEmpty_or_nonempty α with _ | ⟨⟨a₀⟩⟩
+  · exact ⟨0, isEmptyElim, Fin.elim0, fun a ↦ isEmptyElim a⟩
+  · let e := (insert a₀ s).equivFin
+    refine ⟨_, fun a ↦ e (if ha : a ∈ insert a₀ s then ⟨a, ha⟩ else ⟨a₀, by simp⟩),
+      fun i ↦ e.symm i, fun a ha ↦ ?_⟩
+    simp [mem_coe.1 ha]
 
 variable {α : Type*} [DecidableEq α]
 

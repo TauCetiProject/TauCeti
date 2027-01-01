@@ -46,6 +46,8 @@ degree by degree from `Scheme.Modules.pushforwardBaseChange_horiz_comp`.
   morphism `g^* f_* ⟶ f'_* g'^*` of graded quasicoherent algebras of a commutative square;
 * `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.pushforwardBaseChange_app_hom_hom_hom`:
   in degree `n` it is `Scheme.Modules.pushforwardBaseChange`;
+* `GradedQuasicoherentAlgebra.pullback_map_pushforwardBaseChange_app_comp_counit`:
+  its compatibility with the counits of the pullback--pushforward adjunctions;
 * `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.isIso_pushforwardBaseChange` and
   `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.pushforwardBaseChangeIso`: **flat base
   change**, for a cartesian square with `g` flat.
@@ -120,6 +122,18 @@ theorem pushforwardBaseChange_app_hom_hom_hom (w : CommSq g' f' f g)
     eqToHom_refl, Category.id_comp]
   -- The remaining identity is stated in the unfolded sheaf category.
   erw [Category.comp_id]
+
+/-- Evaluation `f'^* f'_* g'^* A ⟶ g'^* A` after the pullback of the base change morphism is the
+pullback of evaluation `f^* f_* A ⟶ A`, through the comparison `f'^* g^* ≅ g'^* f^*` of composite
+pullbacks: the counit form of the mate correspondence defining `pushforwardBaseChange`. -/
+@[reassoc]
+theorem pullback_map_pushforwardBaseChange_app_comp_counit (w : CommSq g' f' f g)
+    (A : GradedQuasicoherentAlgebra X) :
+    (pullback f').map ((pushforwardBaseChange w).app A) ≫
+        (pullbackPushforwardAdjunction f').counit.app ((pullback g').obj A) =
+      (pullbackCompIsoOfCommSq w).inv.app ((pushforward f).obj A) ≫
+        (pullback g').map ((pullbackPushforwardAdjunction f).counit.app A) :=
+  mateEquiv_counit _ _ _ _
 
 /-- **Flat base change for graded quasicoherent algebras**, objectwise: for a cartesian square with
 `g` flat, the base change morphism `g^* f_* A ⟶ f'_* g'^* A` is an isomorphism, since it is the

@@ -19,14 +19,17 @@ import TauCeti.CategoryTheory.Preadditive.ModCat.ULift.Flat
 # Closure properties of flat modules over a ring
 
 Flatness of left modules over a ring `A` (`TauCeti.Module.BalancedFlat`) is stable under
-retracts and linear equivalences, direct sums, and extensions. In a short exact sequence
+direct sums and extensions, besides retracts and linear equivalences
+(`TauCeti.Module.BalancedFlat.of_retract`). In a short exact sequence
 `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` with `M₃` flat, `M₂` is flat exactly when `M₁` is ([Lam-LMR, (4.13)]).
 If `g : M ⟶ N` is surjective with `N` flat, then `ker g ∩ I • M = I • ker g` for every left
 ideal `I`, the formula of [Lam-LMR, (4.14)] (stated there for right modules and a flat `M`).
 
-Each statement is deduced from the corresponding statement for modules over the one-object
-category `SingleObj Aᵐᵒᵖ`, through the equivalence `TauCeti.moduleCatEquivModCat A` and the
-comparison `TauCeti.Module.balancedFlat_iff_flat_singleObj` of the two notions of flatness.
+Closure under retracts and linear equivalences comes from the equational criterion, in
+`TauCeti.RingTheory.Flat.Balanced.Basic`. The statements on universe lifts, direct sums, exact
+sequences and `ker g ∩ I • M` are deduced from those for modules over the one-object category
+`SingleObj Aᵐᵒᵖ`, through the equivalence `TauCeti.moduleCatEquivModCat A` and the comparison
+`TauCeti.Module.balancedFlat_iff_flat_singleObj` of the two notions of flatness.
 Modules in different universes are first lifted to a common one: flatness is invariant under
 `ULift` (`TauCeti.Module.BalancedFlat.ulift_iff`), by the corresponding statement
 `TauCeti.ModCat.flat_uliftFunctor_obj_iff` for modules over a preadditive category.
@@ -34,8 +37,6 @@ Modules in different universes are first lifted to a common one: flatness is inv
 ## Main results
 
 * `TauCeti.Module.BalancedFlat.ulift_iff`: a module is flat exactly when its universe lift is.
-* `TauCeti.Module.BalancedFlat.of_retract`, `TauCeti.Module.BalancedFlat.of_linearEquiv`: a
-  retract of a flat module is flat.
 * `TauCeti.Module.BalancedFlat.directSum_iff`: a direct sum is flat exactly when every summand is.
 * `TauCeti.Module.balancedFlat_iff_of_exact`: two out of three in an exact sequence with flat
   last term.
@@ -59,8 +60,7 @@ open scoped DirectSum
 
 namespace TauCeti.Module
 
-variable {A : Type u} [Ring A] {M : Type v} {N : Type w} [AddCommGroup M] [Module A M]
-  [AddCommGroup N] [Module A N]
+variable {A : Type u} [Ring A] {M : Type v} [AddCommGroup M] [Module A M]
 
 namespace BalancedFlat
 
@@ -90,28 +90,6 @@ theorem ulift_iff : BalancedFlat A (ULift.{w} M) ↔ BalancedFlat A M := by
 /-- The universe lift of a flat module is flat. -/
 instance ulift [BalancedFlat A M] : BalancedFlat A (ULift.{w} M) :=
   ulift_iff.2 inferInstance
-
-/-- A retract of a flat module is flat. -/
-theorem of_retract [BalancedFlat A M] (i : N →ₗ[A] M) (r : M →ₗ[A] N)
-    (h : r ∘ₗ i = LinearMap.id) : BalancedFlat A N := by
-  -- Lift both modules to the common universe `max v w`.
-  let i' : ULift.{v} N →ₗ[A] ULift.{w} M :=
-    ULift.moduleEquiv.symm.toLinearMap ∘ₗ i ∘ₗ ULift.moduleEquiv.toLinearMap
-  let r' : ULift.{w} M →ₗ[A] ULift.{v} N :=
-    ULift.moduleEquiv.symm.toLinearMap ∘ₗ r ∘ₗ ULift.moduleEquiv.toLinearMap
-  have := balancedFlat_iff_flat_singleObj.1 (inferInstance : BalancedFlat A (ULift.{w} M))
-  let e : Retract (ModuleCat.of A (ULift.{v} N)) (ModuleCat.of A (ULift.{w} M)) :=
-    ⟨ModuleCat.ofHom i', ModuleCat.ofHom r',
-      ModuleCat.hom_ext (LinearMap.ext fun x ↦ congrArg ULift.up (LinearMap.congr_fun h x.down))⟩
-  exact ulift_iff.{v}.1 (balancedFlat_iff_flat_singleObj.2 (ModCat.Flat.of_retract (e.map _)))
-
-/-- A module linearly equivalent to a flat module is flat. -/
-theorem of_linearEquiv [BalancedFlat A M] (e : N ≃ₗ[A] M) : BalancedFlat A N :=
-  of_retract e.toLinearMap e.symm.toLinearMap (LinearMap.ext e.symm_apply_apply)
-
-/-- Flatness is invariant under linear equivalence. -/
-theorem equiv_iff (e : M ≃ₗ[A] N) : BalancedFlat A M ↔ BalancedFlat A N :=
-  ⟨fun _ ↦ of_linearEquiv e.symm, fun _ ↦ of_linearEquiv e⟩
 
 section DirectSum
 

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Analysis.InnerProductSpace.Convex
 public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # A closest-scalar prescription that fails subadditivity
@@ -133,9 +134,7 @@ theorem norm_b_sub_eq_norm_one_add_I : ‖b 0 - b 2‖ = ‖(1 + Complex.I : ℂ
 
 /-- The first and third coordinates of `b` are separated by `Real.sqrt 2`. -/
 theorem norm_b_sub : ‖b 0 - b 2‖ = Real.sqrt 2 := by
-  rw [norm_b_sub_eq_norm_one_add_I]
-  simpa only [Complex.ofReal_one, one_mul, one_pow, one_add_one_eq_two] using
-    Complex.norm_add_mul_I 1 1
+  rw [norm_b_sub_eq_norm_one_add_I, Complex.norm_one_add_I]
 
 /-- The scaled distance from `b` to the diagonal of `(1 + Complex.I) / 2` is `Real.sqrt 2`. -/
 theorem scaledNorm_sub_diagonal_b :

@@ -9,6 +9,7 @@ public import TauCeti.Probability.FiniteGroup.ConjInvariant
 public import TauCeti.Probability.MarkovChain.Examples.RandomTransposition.Basic
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Orthogonality
 import TauCeti.RepresentationTheory.Symmetric.Specht.Extremes
+import TauCeti.RepresentationTheory.Symmetric.Specht.StandardBasis
 import TauCeti.RepresentationTheory.Symmetric.Specht.Transposition
 
 /-!
@@ -152,6 +153,27 @@ theorem sum_measureReal_randomTransposition_mul_spechtChar (μ : n.Partition) :
   · simp
   · field_simp
 
+/-- The normalized complex character average of the shuffle is its content eigenvalue. -/
+theorem sum_measureReal_randomTransposition_mul_spechtChar_div (μ : n.Partition) :
+    (∑ σ, ((randomTransposition n).real {σ} : ℂ) * (spechtChar μ σ : ℂ)) /
+      (spechtChar μ 1 : ℂ) = (randomTranspositionEigenvalue μ : ℂ) := by
+  have h := congrArg ((↑) : ℝ → ℂ) (sum_measureReal_randomTransposition_mul_spechtChar μ)
+  push_cast at h
+  rw [h, mul_div_cancel_left₀ _ (by exact_mod_cast (spechtChar_one_pos μ).ne')]
+
+/-- The expected character after `t` shuffles is the degree times the `t`-th power of the
+content eigenvalue. -/
+theorem sum_measureReal_mconvolutionPower_randomTransposition_mul_spechtChar (μ : n.Partition)
+    (t : ℕ) :
+    ∑ σ, (((randomTransposition n).mconvolutionPower t).real {σ} : ℂ) * spechtChar μ σ =
+      (spechtChar μ 1 : ℂ) * (randomTranspositionEigenvalue μ : ℂ) ^ t := by
+  have h := Measure.sum_measureReal_mconvolutionPower_mul_irreducibleCharacter
+    (randomTransposition n) randomTransposition_singleton_conj
+    (partitionEquivIrreducibleIndex n μ) t
+  simp only [irreducibleCharacter_partitionEquivIrreducibleIndex,
+    sum_measureReal_randomTransposition_mul_spechtChar_div] at h
+  exact h
+
 open scoped Classical in
 /-- The character sum of the upper bound lemma for the law of a random transposition, read as a sum
 over the partitions of `n`: the term of the Specht character `χ^μ` is `(χ^μ(1))² r_μ^(2t)`, and the
@@ -167,26 +189,11 @@ private theorem sum_irreducibleCharacter_randomTransposition_eq (t : ℕ) :
   have hχ : irreducibleCharacter ℂ (partitionEquivIrreducibleIndex n μ) =
       fun σ ↦ (spechtChar μ σ : ℂ) :=
     funext (irreducibleCharacter_partitionEquivIrreducibleIndex μ)
-  -- The trivial character is the Specht character of shape `(n)`.
-  have hone : irreducibleCharacter ℂ (partitionEquivIrreducibleIndex n μ) = 1 ↔
-      μ = Nat.Partition.indiscrete n := by
-    have h1 : irreducibleCharacter ℂ (partitionEquivIrreducibleIndex n
-        (Nat.Partition.indiscrete n)) = 1 := by
-      funext σ
-      simp
-    rw [← h1, (irreducibleCharacter_injective ℂ).eq_iff,
-      (partitionEquivIrreducibleIndex n).injective.eq_iff]
-  have hdeg : (characterDegree ℂ (partitionEquivIrreducibleIndex n μ) : ℝ) = spechtChar μ 1 := by
-    have h := irreducibleCharacter_one ℂ (partitionEquivIrreducibleIndex n μ)
-    simp only [hχ] at h
-    exact_mod_cast h.symm
-  have hr : (∑ σ, ((randomTransposition n).real {σ} : ℂ) * (spechtChar μ σ : ℂ)) /
-      (spechtChar μ 1 : ℂ) = (randomTranspositionEigenvalue μ : ℂ) := by
-    have h := congrArg ((↑) : ℝ → ℂ) (sum_measureReal_randomTransposition_mul_spechtChar μ)
-    push_cast at h
-    rw [h, mul_div_cancel_left₀ _ (by exact_mod_cast (spechtChar_one_pos μ).ne')]
-  simp only [ne_eq, hone]
-  simp only [hχ, hr, hdeg, Complex.norm_real, Real.norm_eq_abs, pow_mul, sq_abs]
+  simp only [ne_eq, irreducibleCharacter_partitionEquivIrreducibleIndex_eq_one_iff]
+  simp only [hχ, sum_measureReal_randomTransposition_mul_spechtChar_div,
+    characterDegree_partitionEquivIrreducibleIndex, Complex.norm_real, Real.norm_eq_abs,
+    pow_mul, sq_abs]
+  rw [spechtChar_one, finrank_spechtModule, Int.cast_natCast]
 
 /-- **Plancherel's identity for random transpositions.** For `n ≥ 1`, the law `P` of a random
 transposition of `n` cards and every `t`,

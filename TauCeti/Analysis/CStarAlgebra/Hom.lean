@@ -11,7 +11,10 @@ public import Mathlib.Topology.MetricSpace.Equicontinuity
 public import TauCeti.Analysis.CStarAlgebra.Spectrum.Basic
 public import TauCeti.Analysis.Normed.Algebra.Spectrum
 import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Algebra.Star.Basic
+import TauCeti.Analysis.CStarAlgebra.Completion
 import TauCeti.Topology.UniformSpace.Equicontinuity.Cauchy
+import TauCeti.Topology.Algebra.PointwiseTopology.StarAlgHom
 
 /-!
 # Topological properties of C⋆-algebra homomorphisms and equivalences
@@ -33,10 +36,10 @@ therefore passes from a set to the closure of the `⋆`-subalgebra it generates
 (`NonUnitalStarAlgHom.tendsto_of_dense_adjoin`): it suffices to check it on generators.
 
 Contractivity (`NonUnitalStarAlgHom.dist_apply_le`, or
-`NonUnitalStarAlgHom.norm_apply_le_add_norm_sub` for norms) also shows that a sequence of them
-that is pointwise Cauchy on a dense set converges pointwise to a `⋆`-homomorphism
-(`NonUnitalStarAlgHom.exists_tendsto_of_cauchySeq`), and that pointwise convergence passes to
-convergent arguments (`NonUnitalStarAlgHom.tendsto_apply_of_tendsto`).
+`NonUnitalStarAlgHom.norm_apply_le_add_norm_sub` for norms) also shows that a family of them
+that is pointwise Cauchy on generators converges pointwise to a `⋆`-homomorphism
+(`NonUnitalStarAlgHom.exists_forall_tendsto_of_cauchy_on_generators`), and that pointwise
+convergence passes to convergent arguments (`NonUnitalStarAlgHom.tendsto_apply_of_tendsto`).
 These are the limit steps of approximate intertwining arguments.
 
 If a `⋆`-homomorphism `Φ` carries a `⋆`-algebra `X` bijectively onto a C⋆-algebra, then every
@@ -52,8 +55,9 @@ algebra homomorphisms shrink quasispectra give
 (`NonUnitalStarAlgHom.eNorm_apply_sq_le_spectralRadius_star_mul_self`). On a Banach star algebra
 (more generally, one with summable geometric series) the spectral radius is at most the norm, so
 `‖φ a‖ ^ 2 ≤ ‖star a * a‖` (`NonUnitalStarAlgHom.norm_apply_sq_le_norm_star_mul_self`). Hence
-`φ` is contractive when the involution is isometric
-(`NonUnitalStarAlgHom.norm_apply_le_of_normedStarGroup`). Some completeness is needed: on the
+`φ` is contractive when the involution is isometric, even into an incomplete C⋆-normed algebra,
+by applying this bound in its completion (`NonUnitalStarAlgHom.norm_apply_le_of_normedStarGroup`).
+Some completeness of the source is needed: on the
 polynomials with the supremum norm on `[0, 1]`, evaluation at `2` is a `⋆`-homomorphism into `ℂ`
 sending the unit vectors `X ^ n` to `2 ^ n`.
 
@@ -252,22 +256,51 @@ theorem norm_apply_le_add_norm_sub (φ : F) (x y : A) : ‖φ y‖ ≤ ‖φ x�
   (norm_le_insert' (φ y) (φ x)).trans <| add_le_add le_rfl <| by
     simpa only [dist_eq_norm] using dist_apply_le φ y x
 
-/-- A sequence of `⋆`-homomorphisms between C⋆-algebras that is pointwise Cauchy on a dense set
+open scoped TauCeti.PointwiseTopology in
+/-- A family of `⋆`-homomorphisms between C⋆-algebras that is pointwise Cauchy on a dense set
 converges pointwise on the whole source, and the pointwise limit is a `⋆`-homomorphism. -/
-theorem exists_tendsto_of_cauchySeq {f : ℕ → F} {S : Set A} (hS : Dense S)
-    (hf : ∀ a ∈ S, CauchySeq fun n ↦ f n a) :
-    ∃ θ : A →⋆ₙₐ[ℂ] B, ∀ a, Tendsto (fun n ↦ f n a) atTop (𝓝 (θ a)) := by
-  have hc (x : A) : CauchySeq fun n ↦ f n x :=
-    (LipschitzWith.uniformEquicontinuous _ 1 fun n ↦ LipschitzWith.mk_one
-      (dist_apply_le (f n))).equicontinuous x |>.cauchy_map_of_mem_closure hf (hS x)
-  choose g hg using fun x ↦ cauchySeq_tendsto_of_complete (hc x)
-  have hlim := tendsto_pi_nhds.mpr hg
-  have hlin : Tendsto (fun n x ↦ (f n : A →ₗ[ℂ] B) x) atTop (𝓝 g) := by
-    simpa only [LinearMap.coe_ofClass] using hlim
-  exact ⟨{ linearMapOfTendsto g (fun n ↦ (f n : A →ₗ[ℂ] B)) hlin, mulHomOfTendsto g f hlim with
-      map_zero' := map_zero (linearMapOfTendsto g _ hlin)
-      map_star' x := tendsto_nhds_unique (hg (star x)) (by simpa [map_star] using (hg x).star) },
-    fun a ↦ by simpa using hg a⟩
+theorem exists_forall_tendsto_of_cauchy_on_dense {ι : Type*} {l : Filter ι}
+    {f : ι → F} {S : Set A} (hS : Dense S) (hf : ∀ a ∈ S, Cauchy (map (fun i ↦ f i a) l)) :
+    ∃ θ : A →⋆ₙₐ[ℂ] B, ∀ a, Tendsto (fun i ↦ f i a) l (𝓝 (θ a)) := by
+  have hc (x : A) : Cauchy (map (fun i ↦ f i x) l) :=
+    (LipschitzWith.uniformEquicontinuous _ 1 fun i ↦ LipschitzWith.mk_one
+      (dist_apply_le (f i))).equicontinuous x |>.cauchy_map_of_mem_closure hf (hS x)
+  have : l.NeBot := (map_neBot_iff _).mp (hc 0).1
+  choose g hg using fun x ↦ cauchy_map_iff_exists_tendsto.mp (hc x)
+  have ht : Tendsto (fun i ↦ ⇑(f i)) l (𝓝 g) := tendsto_pi_nhds.mpr hg
+  obtain ⟨θ, rfl⟩ := (isClosedEmbedding_coeFn (R := ℂ)).isClosed_range.mem_of_tendsto ht
+    (.of_forall fun i ↦ Set.mem_range_self (NonUnitalStarAlgHom.ofClass (f i)))
+  exact ⟨θ, hg⟩
+
+/-- Pointwise Cauchy convergence on generators gives a pointwise limit homomorphism. -/
+theorem exists_forall_tendsto_of_cauchy_on_generators {ι : Type*} {l : Filter ι}
+    {f : ι → F} {s : Set A} (hs : Dense (NonUnitalStarAlgebra.adjoin ℂ s : Set A))
+    (hf : ∀ a ∈ s, Cauchy (map (fun i ↦ f i a) l)) :
+    ∃ θ : A →⋆ₙₐ[ℂ] B, ∀ a, Tendsto (fun i ↦ f i a) l (𝓝 (θ a)) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact ⟨0, fun _ ↦ tendsto_bot⟩
+  -- Extend convergence algebraically before using equicontinuity.
+  have hc (a : A) (ha : a ∈ NonUnitalStarAlgebra.adjoin ℂ s) :
+      Cauchy (map (fun i ↦ f i a) l) := by
+    rw [cauchy_map_iff_exists_tendsto]
+    induction ha using NonUnitalStarAlgebra.adjoin_induction ℂ with
+    | mem x hx => exact cauchy_map_iff_exists_tendsto.mp (hf x hx)
+    | add x y _ _ hx hy =>
+      obtain ⟨b, hb⟩ := hx
+      obtain ⟨c, hc⟩ := hy
+      exact ⟨b + c, by simpa only [map_add] using hb.add hc⟩
+    | zero => exact ⟨0, by simp⟩
+    | mul x y _ _ hx hy =>
+      obtain ⟨b, hb⟩ := hx
+      obtain ⟨c, hc⟩ := hy
+      exact ⟨b * c, by simpa only [map_mul] using hb.mul hc⟩
+    | smul r x _ hx =>
+      obtain ⟨b, hb⟩ := hx
+      exact ⟨r • b, by simpa only [map_smul] using hb.const_smul r⟩
+    | star x _ hx =>
+      obtain ⟨b, hb⟩ := hx
+      exact ⟨star b, by simpa only [map_star] using hb.star⟩
+  exact exists_forall_tendsto_of_cauchy_on_dense hs hc
 
 /-- Pointwise convergence of `⋆`-homomorphisms between C⋆-algebras passes to convergent
 arguments: if `f i` tends to `g` pointwise and `x i` tends to `a`, then `f i (x i)` tends to
@@ -334,26 +367,38 @@ end Algebraic
 section Banach
 
 variable {F A B : Type*} [NonUnitalNormedRing A] [NormedSpace ℂ A] [HasSummableGeomSeries A]
-  [NonUnitalCStarAlgebra B] [FunLike F A B]
+  [NonUnitalNormedRing B] [StarRing B] [CStarRing B] [NormedSpace ℂ B] [IsScalarTower ℂ B B]
+  [StarModule ℂ B] [FunLike F A B]
 
-/-- A `⋆`-homomorphism `φ` from a complex Banach star algebra into a C⋆-algebra, with no
-continuity assumed, satisfies `‖φ a‖ ^ 2 ≤ ‖star a * a‖`. -/
+/-- A star homomorphism into a possibly incomplete C⋆-normed algebra satisfies
+`‖φ a‖ ^ 2 ≤ ‖star a * a‖` if the source has summable geometric series. -/
 theorem norm_apply_sq_le_norm_star_mul_self [Star A] [NonUnitalAlgHomClass F ℂ A B]
     [StarHomClass F A B] (φ : F) (a : A) : ‖φ a‖ ^ 2 ≤ ‖star a * a‖ := by
-  have h := (eNorm_apply_sq_le_spectralRadius_star_mul_self φ a).trans
+  have : SMulCommClass ℂ B B :=
+    ⟨fun c x y => (TauCeti.mul_smul_comm_of_starModule c x y).symm⟩
+  let : NonUnitalCStarAlgebra (UniformSpace.Completion B) :=
+    { toCStarRing := UniformSpace.Completion.cstarRing CStarRing.norm_mul_self_le }
+  let ψ := (UniformSpace.Completion.coeNonUnitalStarAlgHom ℂ (E := B)).comp
+    (NonUnitalStarAlgHom.ofClass φ)
+  have h := (eNorm_apply_sq_le_spectralRadius_star_mul_self ψ a).trans
     (spectralRadius_le_eNorm ℂ _)
   rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_pow, ENNReal.coe_le_coe] at h
-  exact_mod_cast h
+  have h' : ‖ψ a‖ ^ 2 ≤ ‖star a * a‖ := by exact_mod_cast h
+  simpa [ψ] using h'
 
-/-- A `⋆`-homomorphism from a complex Banach star algebra with isometric involution into a
-C⋆-algebra is contractive; no continuity of the homomorphism is assumed. -/
-theorem norm_apply_le_of_normedStarGroup [StarAddMonoid A] [NormedStarGroup A]
-    [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B] (φ : F) (a : A) : ‖φ a‖ ≤ ‖a‖ := by
+end Banach
+
+/-- A star homomorphism from a normed star algebra with summable geometric series and
+isometric involution into a possibly incomplete C⋆-normed algebra is contractive. -/
+theorem norm_apply_le_of_normedStarGroup {F A B : Type*}
+    [NonUnitalNormedRing A] [NormedSpace ℂ A] [HasSummableGeomSeries A]
+    [StarAddMonoid A] [NormedStarGroup A] [NonUnitalNormedRing B] [StarRing B] [CStarRing B]
+    [NormedSpace ℂ B] [IsScalarTower ℂ B B] [StarModule ℂ B]
+    [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
+    (φ : F) (a : A) : ‖φ a‖ ≤ ‖a‖ := by
   refine le_of_pow_le_pow_left₀ two_ne_zero (norm_nonneg a) ?_
   calc ‖φ a‖ ^ 2 ≤ ‖star a * a‖ := norm_apply_sq_le_norm_star_mul_self φ a
     _ ≤ ‖star a‖ * ‖a‖ := norm_mul_le _ _
     _ = ‖a‖ ^ 2 := by rw [norm_star, sq]
-
-end Banach
 
 end NonUnitalStarAlgHom

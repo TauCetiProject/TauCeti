@@ -34,6 +34,8 @@ theory of separating ideals of Banach algebras.
 
 * `IsAlgebraic.exists_isIdempotentElem_aeval_mul_ne_zero`: an algebraic element `x` that is not
   nilpotent has a multiple `p (x) * x` that is a nonzero idempotent.
+* `IsAlgebraic.isNilpotent_of_mem_jacobson`: an algebraic element of the Jacobson radical is
+  nilpotent.
 * `Submodule.exists_isIdempotentElem_ne_zero_mem_of_isAlgebraic`: a left ideal of algebraic
   elements not contained in the Jacobson radical contains a nonzero idempotent.
 * `Submodule.exists_isIdempotentElem_ne_zero_mem`: a finite-dimensional left ideal not contained
@@ -90,6 +92,13 @@ theorem exists_isIdempotentElem_aeval_mul_ne_zero {x : B} (hx : IsAlgebraic K x)
     have h : X ^ k = X ^ k * (a * X ^ k) + b * (X ^ k * g) := by
       linear_combination (-X ^ k : K[X]) * hab
     simpa [he, hxg] using congrArg (aeval x) h
+
+/-- An element of the Jacobson radical that is algebraic over a field is nilpotent. -/
+theorem isNilpotent_of_mem_jacobson {x : B} (hx : IsAlgebraic K x) (h : x ∈ Ring.jacobson B) :
+    IsNilpotent x := by
+  by_contra hnil
+  obtain ⟨p, he, he0⟩ := hx.exists_isIdempotentElem_aeval_mul_ne_zero hnil
+  exact he0 (he.eq_zero_of_mem_jacobson (Ideal.mul_mem_left _ _ h))
 
 end IsAlgebraic
 

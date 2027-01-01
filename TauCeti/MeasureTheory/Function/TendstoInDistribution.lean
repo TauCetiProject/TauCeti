@@ -21,7 +21,7 @@ import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 import TauCeti.MeasureTheory.Measure.Prokhorov
-import TauCeti.Topology.ContinuousMap.Bounded.LipschitzApprox
+import TauCeti.Topology.ContinuousMap.Bounded.Lipschitz.Approx
 
 /-!
 # Filter operations for convergence in distribution
@@ -59,6 +59,8 @@ moment also gives convergence of the moments of a continuous function of the ran
 * `MeasureTheory.TendstoInDistribution.congr_map` — transfer convergence in distribution between
   random variables with eventually equal pushforward laws (possibly on different probability
   spaces).
+* `MeasureTheory.TendstoInDistribution.comp_hasLaw` — replace the points of the probability spaces
+  by random variables with the laws of these spaces.
 * `MeasureTheory.TendstoInDistribution.congr'` — replace random variables eventually almost
   everywhere along the index filter.
 * `MeasureTheory.tendstoInDistribution_of_forall_integral_tendsto` — convergence in distribution on
@@ -177,6 +179,17 @@ protected theorem TendstoInDistribution.congr_map {l : Filter ι}
     refine h.tendsto.congr' ?_
     filter_upwards [hXY] with i hi
     exact Subtype.ext hi
+
+/-- If `X i` converges in distribution to `Z` on the probability spaces `(S i, ν i)`, and the random
+variables `T i` have the laws `ν i`, then `X i ∘ T i` converges in distribution to `Z`. -/
+theorem TendstoInDistribution.comp_hasLaw {l : Filter ι} {S : ι → Type*}
+    [∀ i, MeasurableSpace (S i)] {ν : ∀ i, Measure (S i)} [∀ i, IsProbabilityMeasure (ν i)]
+    {X : ∀ i, S i → E} {Z : Ω' → E} {T : ∀ i, Ω i → S i} (h : TendstoInDistribution X l Z ν μ')
+    (hT : ∀ i, HasLaw (T i) (ν i) (μ i)) :
+    TendstoInDistribution (fun i ω ↦ X i (T i ω)) l Z μ μ' :=
+  have hX (i : ι) := (hasLaw_map (h.forall_aemeasurable i)).fun_comp (hT i)
+  h.congr_map (fun i ↦ (hX i).aemeasurable) h.aemeasurable_limit
+    (.of_forall fun i ↦ (hX i).map_eq.symm) rfl
 
 /-- Convergence in distribution is preserved when the random variables are modified on null sets
 eventually along the index filter and at the limit. Pointwise almost-everywhere measurability of

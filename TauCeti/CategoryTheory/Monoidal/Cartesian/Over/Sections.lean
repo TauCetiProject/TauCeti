@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Points
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # Base change of sections of monoid objects
@@ -14,9 +16,11 @@ Let `G` be a monoid object over `S` and `G'` a monoid object over `S'`, and let 
 over `f : S' ⟶ S`, form a pullback square with the structure morphisms and be compatible with the
 multiplications, so that `G'` is the base change of `G` along `f`. A section `x` of `G` then has a
 base change, the unique section `x'` of `G'` with `x' ≫ g = f ≫ x`, and base change of sections is
-a homomorphism (`CategoryTheory.Over.sectionsPullback`). It is the identity along the identity
-square, and it is functorial for pasting of pullback squares. The base change
-`(Over.pullback t).obj G` with its induced monoid structure is such a square.
+a homomorphism (`CategoryTheory.Over.sectionsPullback`): `x'` is the section that corresponds to the
+composite of `S' ⟶ S` with `x` under `CategoryTheory.Over.sectionsMulEquivOfIsPullback`. Base change
+of sections is the identity along the identity square, and it is functorial for pasting of pullback
+squares. The base change `(Over.pullback t).obj G` with its induced monoid structure is such a
+square.
 
 ## Main definitions
 
@@ -27,12 +31,14 @@ square, and it is functorial for pasting of pullback squares. The base change
 
 ## Main results
 
+* `CategoryTheory.Over.one_left_comp_of_isPullback`: the identity section of `G'` lies over that
+  of `G`.
+* `CategoryTheory.Over.sectionsMulEquivOfIsPullback_sectionsPullback`: as a point of `G` with values
+  in `S'`, the base change of `x` is the composite of `S' ⟶ S` with `x`.
 * `CategoryTheory.Over.eq_sectionsPullback_iff`: the base change `x'` of `x` is characterised by
   `x' ≫ g = f ≫ x`.
 * `CategoryTheory.Over.sectionsPullback_id`, `CategoryTheory.Over.sectionsPullback_comp`: base
   change of sections along the identity square and along a pasted square.
-* `CategoryTheory.Over.mul_left_pullback_fst`: the multiplication of `(Over.pullback t).obj G`
-  lies over that of `G`, so `sectionsPullback` applies to the chosen pullback square.
 * `CategoryTheory.Over.sectionsPullbackAlong_left_fst`,
   `CategoryTheory.Over.sectionsPullbackAlong_comp`: the base change of a section along `t` lies
   over the section, and base change along `t` commutes with postcomposition.
@@ -55,47 +61,42 @@ include hμ in
 /-- If the monoid object `G'` is the base change of the monoid object `G`, compatibly with the
 multiplications, then the identity section of `G'` lies over that of `G`. -/
 theorem one_left_comp_of_isPullback : η[G'].left ≫ g = f ≫ η[G].left := by
-  -- the base change `u` of the identity section of `G` satisfies `1 * u = u`, and `1 * u` lies
-  -- over the product of the image of `1` with the identity section of `G`
-  let u : 𝟙_ (Over S') ⟶ G' :=
-    Over.homMk (hg.lift (f ≫ η[G].left) (𝟙 S') (by have := Over.w η[G]; simp_all))
-      (hg.lift_snd _ _ _)
-  have hu : u.left ≫ g = f ≫ η[G].left := hg.lift_fst _ _ _
-  have h := homMk_mul_left_comp_of_mul_left_comp hg.w hμ (1 : 𝟙_ (Over S') ⟶ G') u
-  have h1 : (Over.homMk (u.left ≫ g) (by simp [hg.w]) : Over.mk ((𝟙_ (Over S')).hom ≫ f) ⟶ G) =
-      1 := by
-    ext
-    simp [hu, Hom.one_def]
-  simp only [h1, _root_.mul_one, _root_.one_mul] at h
-  simpa [hu, Hom.one_def] using congr($(h.symm).left)
+  have h := sectionsMulEquivOfIsPullback_apply_left hg hμ 1
+  rw [map_one] at h
+  simpa [Hom.one_def] using h.symm
 
 /-- **Base change of sections.** Let `G'` be the base change along `f : S' ⟶ S` of a monoid object
 `G` over `S`, with projection `g : G' ⟶ G`. The base change of a section `x` of `G` is the unique
 section `x'` of `G'` with `x' ≫ g = f ≫ x` (`eq_sectionsPullback_iff`), and base change of
 sections is a homomorphism. -/
-noncomputable def sectionsPullback : (𝟙_ (Over S) ⟶ G) →* (𝟙_ (Over S') ⟶ G') where
-  toFun x := Over.homMk (hg.lift (f ≫ x.left) (𝟙 S') (by have := Over.w x; simp_all))
-    (hg.lift_snd _ _ _)
-  map_one' := hom_ext_of_isPullback hg <| by
-    simp [Hom.one_def, one_left_comp_of_isPullback hg hμ]
-  map_mul' x y := hom_ext_of_isPullback hg <| by
-    rw [mul_left_comp_of_mul_left_comp hg.w hμ]
-    simp only [Over.homMk_left, hg.lift_fst, Hom.mul_def, Over.comp_left, ← Category.assoc]
-    congr 1
-    apply pullback.hom_ext <;> simp
+noncomputable def sectionsPullback : (𝟙_ (Over S) ⟶ G) →* (𝟙_ (Over S') ⟶ G') :=
+  (sectionsMulEquivOfIsPullback hg hμ).symm.toMonoidHom.comp
+    ((yonedaMonObj G).map (toUnit (Over.mk f)).op).hom
+
+/-- The base change of a section `x` of `G` corresponds to the composite of `S' ⟶ S` with `x`. This
+is not a `simp` lemma, because `MulEquiv.symm_apply_apply` would no longer apply after the
+rewrite. -/
+theorem sectionsMulEquivOfIsPullback_sectionsPullback (x : 𝟙_ (Over S) ⟶ G) :
+    sectionsMulEquivOfIsPullback hg hμ (sectionsPullback hg hμ x) = toUnit (Over.mk f) ≫ x :=
+  -- `sectionsPullback` is by definition a composite whose last map is the inverse isomorphism, and
+  -- `yonedaMonObj G` maps `toUnit (Over.mk f)` to precomposition with it
+  (MulEquiv.apply_symm_apply _ _).trans (yonedaMonObj_map_hom_apply G _ x)
 
 /-- The base change `x'` of a section `x` satisfies `x' ≫ g = f ≫ x`. -/
 @[reassoc (attr := simp)]
 theorem sectionsPullback_left_comp (x : 𝟙_ (Over S) ⟶ G) :
-    (sectionsPullback hg hμ x).left ≫ g = f ≫ x.left :=
-  hg.lift_fst _ _ _
+    (sectionsPullback hg hμ x).left ≫ g = f ≫ x.left := by
+  rw [← sectionsMulEquivOfIsPullback_apply_left hg hμ,
+    sectionsMulEquivOfIsPullback_sectionsPullback]
+  simp
 
 /-- A section `y` of `G'` is the base change of the section `x` of `G` exactly when
 `y ≫ g = f ≫ x`. -/
 theorem eq_sectionsPullback_iff {x : 𝟙_ (Over S) ⟶ G} {y : 𝟙_ (Over S') ⟶ G'} :
-    y = sectionsPullback hg hμ x ↔ y.left ≫ g = f ≫ x.left :=
-  ⟨fun h ↦ h ▸ sectionsPullback_left_comp hg hμ x,
-    fun h ↦ hom_ext_of_isPullback hg (h.trans (sectionsPullback_left_comp hg hμ x).symm)⟩
+    y = sectionsPullback hg hμ x ↔ y.left ≫ g = f ≫ x.left := by
+  rw [(MulEquiv.eq_symm_apply _).mpr (sectionsMulEquivOfIsPullback_sectionsPullback hg hμ x),
+    eq_sectionsMulEquivOfIsPullback_symm_apply_iff]
+  simp
 
 /-- **Base change of sections along the identity square** is the identity. -/
 @[simp]
@@ -109,10 +110,7 @@ theorem sectionsPullback_comp {S'' : C} {f' : S'' ⟶ S'} {G'' : Over S''} [MonO
     {g' : G''.left ⟶ G'.left} (hg' : IsPullback g' G''.hom G'.hom f')
     (hμ' : μ[G''].left ≫ g' = pullback.map _ _ _ _ g' g' f' hg'.w.symm hg'.w.symm ≫ μ[G'].left)
     (x : 𝟙_ (Over S) ⟶ G) :
-    sectionsPullback (hg'.paste_horiz hg)
-        (by rw [reassoc_of% hμ', hμ, ← Category.assoc]
-            congr 1
-            apply pullback.hom_ext <;> simp) x =
+    sectionsPullback (hg'.paste_horiz hg) (mul_left_comp_paste hg.w hμ hg'.w hμ') x =
       sectionsPullback hg' hμ' (sectionsPullback hg hμ x) :=
   ((eq_sectionsPullback_iff _ _).mpr (by simp)).symm
 
@@ -126,21 +124,6 @@ open scoped CategoryTheory.Obj
 
 variable {C : Type*} [Category* C] [HasPullbacks C] {S S' : C} (t : S' ⟶ S) (G : Over S)
   [MonObj G]
-
-/-- The multiplication of the base change `(Over.pullback t).obj G` of a monoid object `G` lies over
-the multiplication of `G`. -/
-@[reassoc]
-theorem mul_left_pullback_fst :
-    μ[(Over.pullback t).obj G].left ≫ pullback.fst G.hom t =
-      pullback.map _ _ _ _ (pullback.fst G.hom t) (pullback.fst G.hom t) t
-        pullback.condition.symm pullback.condition.symm ≫ μ[G].left := by
-  have h : ((Over.pullback t).map μ[G]).left ≫ pullback.fst G.hom t =
-      pullback.fst (G ⊗ G).hom t ≫ μ[G].left := by
-    simp
-  rw [Functor.obj.μ_def, Over.comp_left, Category.assoc, h, ← Category.assoc]
-  congr 1
-  apply pullback.hom_ext <;> simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd]
-  exacts [Over.μ_pullback_left_fst_fst _ _, Over.μ_pullback_left_fst_snd _ _]
 
 /-- **Base change of sections along a morphism.** Base change of sections of a monoid object `G`
 over `S` along `t : S' ⟶ S`, to sections of `(Over.pullback t).obj G`: the homomorphism

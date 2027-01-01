@@ -25,8 +25,12 @@ semi-free one. A **Brown model** (`TauCeti.BrownModel`) packages such a model:
 * the statement that this map is a quasi-isomorphism, written on elements: every relative cycle is
   a relative boundary.
 
-For a CW complex, Brown's construction gives a model with one generator for each cell
-(`TauCeti.brownModel`), and for the circle the two-cell resolution `TauCeti.loopCellCocycle` is one
+For a CW complex `C` in `B` which contains the path component of `b` and the centres of whose cells
+are all joined to `b` by paths, Brown's construction gives a model with one generator for each cell
+(`TauCeti.brownModel`, in `TauCeti.AlgebraicTopology.DGLocalSystem.Path.SemifreeModel`); for
+example, `C` can be the whole of a path-connected CW complex `B`. When `B` is not path connected, a
+model at `b` only involves the path component of `b`. For the circle the two-cell resolution
+`TauCeti.loopCellCocycle` is a Brown model
 (`TauCeti.loopCellBrownModel`). This file shows that a Brown model does not depend on the choices
 made to build it: any two Brown models of the same space at the same point, for instance those of
 two CW structures or of two choices of paths to the cells, are homologous
@@ -68,6 +72,7 @@ model gives `∂ e_x = ∑_y ε(m_{x,y}) e_y`
 
 * `TauCeti.BrownModel B b H R P ind`: a semi-free model of `C_*(P_b B; R)` over `C_*(Ω_b B; R)` on
   the generators `P` with indices `ind`.
+* `TauCeti.BrownModel.copy M m hm`: the Brown model `M` with its cocycle replaced by an equal one.
 * `TauCeti.BrownModel.changePhantom H M`: the Brown model `M` moved to the phantom parameter `H`.
 * `TauCeti.BrownModel.baseChain M x`: the base chain of the generator `x` of `M`.
 
@@ -170,6 +175,52 @@ theorem cocycle_m_eq_zero_of_le (M : BrownModel B b H R P ind) {x y : P} (h : in
   TwistingCocycle.one_sided_of_nonpos _ M.cocycle.mem_graded
     (fun _ hi ↦ cubicalChainGrading_eq_bot (MooreLoopSpace B b) R hi) x y h
 
+/-- **Copy of a Brown model** with a twisting cocycle `m` equal to its own. It fixes the cocycle of
+the model up to unfolding: when a cocycle met elsewhere, such as the Barraud–Cornea cocycle of a
+Morse function, is only provably that of a Brown model, the results on Brown models apply to it
+through the copy. -/
+-- Exposed so that the cocycle of the copy reduces to `m`: the types of the twisted complexes and
+-- direct maps of the copy depend on it.
+@[expose] def copy (M : BrownModel B b H R P ind)
+    (m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+      (cubicalChainGrading (MooreLoopSpace B b) R)
+      (cubicalChainDifferential (MooreLoopSpace B b) R) P ind)
+    (hm : M.cocycle = m) : BrownModel B b H R P ind where
+  cocycle := m
+  wellFounded := hm ▸ M.wellFounded
+  comparison := M.comparison
+  comparison_mem := M.comparison_mem
+  linearCombination_comparison_m := hm ▸ M.linearCombination_comparison_m
+  exists_differential_eq_and_linearCombination_add_eq :=
+    hm ▸ M.exists_differential_eq_and_linearCombination_add_eq
+
+/-- The cocycle of a copy of a Brown model is the given one. -/
+@[simp]
+theorem copy_cocycle (M : BrownModel B b H R P ind)
+    (m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+      (cubicalChainGrading (MooreLoopSpace B b) R)
+      (cubicalChainDifferential (MooreLoopSpace B b) R) P ind)
+    (hm : M.cocycle = m) : (M.copy m hm).cocycle = m :=
+  (rfl)
+
+/-- The comparison of a copy of a Brown model is that of the original. -/
+@[simp]
+theorem copy_comparison (M : BrownModel B b H R P ind)
+    (m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+      (cubicalChainGrading (MooreLoopSpace B b) R)
+      (cubicalChainDifferential (MooreLoopSpace B b) R) P ind)
+    (hm : M.cocycle = m) : (M.copy m hm).comparison = M.comparison :=
+  (rfl)
+
+/-- A copy of a Brown model is equal to the original. -/
+theorem copy_eq (M : BrownModel B b H R P ind)
+    (m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+      (cubicalChainGrading (MooreLoopSpace B b) R)
+      (cubicalChainDifferential (MooreLoopSpace B b) R) P ind)
+    (hm : M.cocycle = m) : M.copy m hm = M := by
+  subst hm
+  rfl
+
 variable (H) in
 /-- **Changing the phantom parameter of a Brown model.** The same cocycle, with the comparison
 composed with the change of phantom monoid `TauCeti.cubicalChainModuleLeftPhantomEquiv` of the
@@ -211,6 +262,16 @@ theorem changePhantom_comparison {H' : Type uH'} (M : BrownModel B b H' R P ind)
       cubicalChainModuleLeftPhantomEquiv (MooreLoopSpace B b) (MoorePathFrom B b) H' H R
         (M.comparison x) :=
   (rfl)
+
+/-- Moving a Brown model to another phantom parameter (`TauCeti.BrownModel.changePhantom`) does
+not change the augmentations of its comparison. -/
+@[simp]
+theorem augmentation_changePhantom_comparison {H' : Type uH'} (N : BrownModel B b H' R P ind)
+    (x : P) :
+    cubicalChainModuleAugmentation (MoorePathFrom B b) H R ((N.changePhantom H).comparison x) =
+      cubicalChainModuleAugmentation (MoorePathFrom B b) H' R (N.comparison x) := by
+  rw [changePhantom_comparison, cubicalChainModuleLeftPhantomEquiv_apply,
+    cubicalChainModulePhantomEquiv_apply, cubicalChainModuleAugmentation_linearMap]
 
 /-- **Brown models are unique up to homotopy.** Two Brown models `M` and `M'` of the chains on the
 based path space, with generators in any two universes, are homologous: there are continuation

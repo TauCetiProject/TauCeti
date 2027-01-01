@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Prod
+public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 
 /-!
 # Right invariant Haar measures
 
 On a second countable locally compact group whose left Haar measure `μ` is also right invariant,
 every s-finite right invariant measure is a multiple of `μ`
-(`MeasureTheory.Measure.exists_eq_smul_of_isMulRightInvariant`). On any measurable group, an
+(`MeasureTheory.Measure.exists_eq_smul_of_isMulRightInvariant`). So it has the same averages as `μ`
+over every set to which it gives finite nonzero mass
+(`MeasureTheory.Measure.setAverage_eq_of_isMulRightInvariant`). On any measurable group, an
 s-finite measure that is left and right invariant, such as this `μ`, is invariant under inversion
 (`MeasureTheory.Measure.isInvInvariant_of_isMulRightInvariant`), and every s-finite left invariant
 measure `η` satisfies `η K • μ = μ K • η.inv` and `η K • μ = μ K • η` for each set `K`
@@ -122,5 +126,16 @@ theorem exists_eq_smul_of_isMulRightInvariant [SecondCountableTopology G] [μ.Is
   rw [Measure.inv_inv] at h_eq
   refine ⟨(μ V)⁻¹ * ν.inv V, ?_⟩
   rw [← smul_smul, h_eq, smul_smul, ENNReal.inv_mul_cancel hV_pos.ne' hV_fin.ne, one_smul]
+
+/-- On a group with a right invariant left Haar measure `μ`, an s-finite right invariant measure has
+the same averages as `μ` over every set to which it gives finite nonzero mass. -/
+theorem setAverage_eq_of_isMulRightInvariant [SecondCountableTopology G] [μ.IsMulRightInvariant]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (ρ : Measure G) [SFinite ρ]
+    [ρ.IsMulRightInvariant] {s : Set G} (h0 : ρ s ≠ 0) (h1 : ρ s ≠ ∞) (f : G → E) :
+    ⨍ u in s, f u ∂ρ = ⨍ u in s, f u ∂μ := by
+  obtain ⟨d, rfl⟩ := exists_eq_smul_of_isMulRightInvariant μ (ν := ρ)
+  rw [smul_apply, smul_eq_mul] at h0 h1
+  exact TauCeti.setAverage_smul_measure (left_ne_zero_of_mul h0)
+    (fun hd ↦ h1 (hd ▸ ENNReal.top_mul (right_ne_zero_of_mul h0))) f s
 
 end MeasureTheory.Measure

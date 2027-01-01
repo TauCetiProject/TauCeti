@@ -451,9 +451,7 @@ theorem exists_generator_eq_vadd (S : StronglyContinuousSemigroup X)
   obtain ⟨T', hT'gen, hT'bound⟩ :=
     (ContractionSemigroup.isMDissipative_generator C)
       |>.exists_stronglyContinuousSemigroup_generator_eq_vadd
-        (by
-          rw [C.toStronglyContinuousSemigroup.generator_domain]
-          exact C.toStronglyContinuousSemigroup.dense_domain) B'
+        C.toStronglyContinuousSemigroup.dense_generator_domain B'
   let U := GrowthRenorm.unliftSemigroup S hb T'
   have hUgen : U.generator =
       (B : X →ₗ[ℝ] X) +ᵥ LinearPMap.subScalar S.generator omega := by

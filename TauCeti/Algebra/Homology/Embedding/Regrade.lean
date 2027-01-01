@@ -9,8 +9,11 @@ public import Mathlib.Algebra.Homology.CochainComplexOpposite
 public import Mathlib.Algebra.Homology.Embedding.RestrictionHomology
 public import Mathlib.Algebra.Homology.HomotopyCategory.Shift
 public import Mathlib.Tactic.Ring
+public import TauCeti.Algebra.Homology.Embedding.Neg
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Basic
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homology
+import TauCeti.Algebra.Homology.Embedding.Restriction.Homotopy
+import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
 
 /-!
 # Regrading a chain complex as a cochain complex
@@ -40,8 +43,9 @@ of `K` in degree `n - k`.
 
 ## Main definitions and results
 
-* `ComplexShape.embeddingUpIntDownIntSub`, `ComplexShape.embeddingDownIntUpIntSub`: the
-  embeddings `k ↦ n - k` between the complex shapes `up ℤ` and `down ℤ`.
+* `ComplexShape.embeddingUpIntDownIntSub`: the embedding `k ↦ n - k` of the complex shape `up ℤ`
+  in `down ℤ`; the embedding in the other direction is the case `α = ℤ` of
+  `ComplexShape.embeddingDownUpSub`.
 * `ChainComplex.regradeEquivalence`: the equivalence of categories
   `ChainComplex C ℤ ≌ CochainComplex C ℤ` given by `C^k = K_(n-k)` and `d_C = d_K`.
 * `ChainComplex.regradeIsoOfEq`: the regradings by two equal integers `n = n'` are isomorphic,
@@ -54,6 +58,10 @@ of `K` in degree `n - k`.
 * `ChainComplex.regradeHomologyIso`: the homology of the regraded complex in degree `k` is the
   homology of `K` in degree `n - k`, naturally in `K` (`regradeHomologyIso_hom_naturality`), and
   compatibly with the cycles and opcycles of both complexes.
+* `ChainComplex.homotopyEquivalences_restrictionMap_iff`: a morphism of chain complexes is a
+  homotopy equivalence if and only if its regrading is, and
+  `ChainComplex.nonempty_homotopy_id_zero_restriction_iff`: a chain complex is contractible if and
+  only if its regrading is.
 * `ChainComplex.regradeIsoShift`: the regrading is isomorphic to the composite of Mathlib's
   `cochainComplexEquivalence` with the shift by `-n`, through the signs `(-1)^(n k)`
   (`regradeIsoShift_hom_app_f`, `regradeIsoShift_inv_app_f`).
@@ -97,19 +105,15 @@ instance (n : ℤ) : (embeddingUpIntDownIntSub n).IsTruncGE where
 instance (n : ℤ) : (embeddingUpIntDownIntSub n).IsTruncLE where
   mem_prev {i' _} _ := ⟨n - i', by simp⟩
 
-/-- The embedding of the complex shape `down ℤ` in `up ℤ` given by `k ↦ n - k`. Its body is
-exposed so that the inverse regrading has `K_k = C^(n-k)` definitionally. -/
-@[expose, simps]
-def embeddingDownIntUpIntSub (n : ℤ) : (down ℤ).Embedding (up ℤ) where
-  f k := n - k
-  injective_f _ _ h := by simpa using h
-  rel {i j} h := by simp only [up_Rel, down_Rel] at h ⊢; omega
+/-! The embedding of `down ℤ` in `up ℤ` given by `k ↦ n - k` is the case `α = ℤ` of
+`ComplexShape.embeddingDownUpSub`, whose body is exposed so that the inverse regrading has
+`K_k = C^(n-k)` definitionally. -/
 
-instance (n : ℤ) : (embeddingDownIntUpIntSub n).IsTruncGE where
-  rel' {i j} h := by simp only [up_Rel, down_Rel, embeddingDownIntUpIntSub_f] at h ⊢; omega
+instance (n : ℤ) : (embeddingDownUpSub ℤ n).IsTruncGE where
+  rel' {i j} h := by simp only [up_Rel, down_Rel, embeddingDownUpSub_f] at h ⊢; omega
   mem_next {_ k'} _ := ⟨n - k', by simp⟩
 
-instance (n : ℤ) : (embeddingDownIntUpIntSub n).IsTruncLE where
+instance (n : ℤ) : (embeddingDownUpSub ℤ n).IsTruncLE where
   mem_prev {i' _} _ := ⟨n - i', by simp⟩
 
 /-! Mathlib's embeddings `k ↦ -k` are bijective on degrees too, so homotopies restrict along them
@@ -145,7 +149,7 @@ definitionally. -/
 @[expose]
 noncomputable def regradeEquivalence : ChainComplex C ℤ ≌ CochainComplex C ℤ where
   functor := (embeddingUpIntDownIntSub n).restrictionFunctor C
-  inverse := (embeddingDownIntUpIntSub n).restrictionFunctor C
+  inverse := (embeddingDownUpSub ℤ n).restrictionFunctor C
   unitIso := NatIso.ofComponents (fun K ↦ Hom.isoOfComponents (fun k ↦ K.XIsoOfEq (by simp))
     (fun _ _ _ ↦ (K.XIsoOfEq_hom_comp_d _ _).trans (K.d_comp_XIsoOfEq_hom _ _).symm))
     (fun φ ↦ by ext k; exact XIsoOfEq_hom_naturality φ (by simp))
@@ -164,7 +168,7 @@ noncomputable def regradeEquivalence : ChainComplex C ℤ ≌ CochainComplex C �
 
 /-- The inverse of the regrading functor is the restriction along `k ↦ n - k`. -/
 @[simp] theorem regradeEquivalence_inverse :
-    (regradeEquivalence C n).inverse = (embeddingDownIntUpIntSub n).restrictionFunctor C :=
+    (regradeEquivalence C n).inverse = (embeddingDownUpSub ℤ n).restrictionFunctor C :=
   (rfl)
 
 /-- The regrading functor sends `K` to its restriction along `k ↦ n - k`. Unlike
@@ -438,6 +442,40 @@ theorem regradeIsoShift_inv_app_f (K : ChainComplex C ℤ) (k : ℤ) :
   rw [← Int.units_inv_eq_self (k * n).negOnePow]
   rfl
 
+variable {C} in
+/-- **Homotopy equivalences are detected after regrading**: a morphism of chain complexes is a
+homotopy equivalence if and only if the morphism of cochain complexes with the same components
+is. -/
+theorem homotopyEquivalences_restrictionMap_iff {K L : ChainComplex C ℤ} (f : K ⟶ L) :
+    homotopyEquivalences _ _ (restrictionMap f (embeddingUpIntDownIntSub n)) ↔
+      homotopyEquivalences _ _ f := by
+  refine ⟨fun ⟨e, he⟩ ↦ ?_, fun ⟨e, he⟩ ↦ ⟨e.restriction _, by simp [he]⟩⟩
+  -- Regrading back gives `f`, up to the unit of the equivalence of categories.
+  have h : IsIso ((HomotopyCategory.quotient _ _).map (restrictionMap (restrictionMap f
+      (embeddingUpIntDownIntSub n)) (embeddingDownUpSub ℤ n))) := by
+    rw [← he, ← HomotopyEquiv.restriction_hom, isIso_quotient_map_iff_homotopyEquivalences]
+    exact ⟨_, rfl⟩
+  rw [← isIso_quotient_map_iff_homotopyEquivalences]
+  exact (NatIso.isIso_map_iff (Functor.isoWhiskerRight (regradeEquivalence C n).unitIso
+    (HomotopyCategory.quotient _ _)) f).2 h
+
+variable {C} in
+/-- **Contractibility is detected after regrading**: a chain complex is contractible if and only if
+the cochain complex with the same terms is. -/
+theorem nonempty_homotopy_id_zero_restriction_iff (K : ChainComplex C ℤ) :
+    Nonempty (Homotopy (𝟙 (K.restriction (embeddingUpIntDownIntSub n))) 0) ↔
+      Nonempty (Homotopy (𝟙 K) 0) := by
+  refine ⟨fun ⟨h⟩ ↦ ?_, fun ⟨h⟩ ↦ ⟨(Homotopy.ofEq (restrictionMap_id _ _).symm).trans
+    ((h.restriction _).trans (.ofEq (by ext; simp)))⟩⟩
+  -- Regrading back gives `K`, up to the unit of the equivalence of categories.
+  let e : K ≅ (K.restriction (embeddingUpIntDownIntSub n)).restriction (embeddingDownUpSub ℤ n) :=
+    (regradeEquivalence C n).unitIso.app K
+  have h₀ {L L' : CochainComplex C ℤ} :
+      restrictionMap (0 : L ⟶ L') (embeddingDownUpSub ℤ n) = 0 := by ext; simp
+  exact ⟨(Homotopy.ofEq (by simp)).trans
+    ((((h.restriction (embeddingDownUpSub ℤ n)).compRight e.inv).compLeft e.hom).trans
+      (.ofEq (by simp [h₀])))⟩
+
 end Preadditive
 
 end ChainComplex
@@ -529,20 +567,16 @@ include h in
 `i`. -/
 lemma isSplitMono_restrictionDownIntUpInt_iCycles [IsSplitMono (K.iCycles j)] :
     IsSplitMono ((K.restriction embeddingDownIntUpInt).iCycles i) :=
-  IsSplitMono.mk'
-    { retraction := (K.restrictionXIso embeddingDownIntUpInt
-        (show embeddingDownIntUpInt.f i = j by simp; omega)).hom ≫
-          retraction (K.iCycles j) ≫ (K.restrictionDownIntUpIntCyclesIso i j h).inv
-      id := by
-        rw [← restrictionDownIntUpIntCyclesIso_hom_iCycles_assoc K i j h, IsSplitMono.id_assoc,
-          Iso.hom_inv_id] }
+  K.isSplitMono_restriction_iCycles_of_surjective _ (fun n ↦ ⟨-n, by simp⟩)
+    (show embeddingDownIntUpInt.f i = j by simp; omega)
 
 include h in
 /-- If the cycles of `K` are projective in degree `j = -i`, then so are those of `K⁻` in degree
 `i`. -/
 lemma projective_restrictionDownIntUpInt_cycles [Projective (K.cycles j)] :
     Projective ((K.restriction embeddingDownIntUpInt).cycles i) :=
-  Projective.of_iso (K.restrictionDownIntUpIntCyclesIso i j h).symm inferInstance
+  K.projective_restriction_cycles_of_surjective _ (fun n ↦ ⟨-n, by simp⟩)
+    (show embeddingDownIntUpInt.f i = j by simp; omega)
 
 include h in
 /-- If the quotient of `K` by its cycles is projective in degree `j = -i`, then so is that of `K⁻`

@@ -72,7 +72,7 @@ Rank two is genuinely the boundary: the circle is not simply connected.
 
 Simple connectivity of the covering sphere gives the fundamental groups of real projective
 spaces and lens spaces through their covering maps.
-Hatcher, *Algebraic Topology*, Corollary 1.15 gives the classical theorem; the hat-function
+Hatcher, *Algebraic Topology*, Proposition 1.14 gives the classical theorem; the hat-function
 interpolation and finite-span avoidance argument used here is this repository's own arrangement.
 -/
 

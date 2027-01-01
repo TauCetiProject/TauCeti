@@ -65,13 +65,11 @@ variable {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)] {ν : Me
 `S_p(E', F')`. This holds for every coefficient law and every moment. -/
 theorem maskConst_schattenClass_le_of_linearIsometry (W : E →ₗᵢ[𝕜] E') (U : F →ₗᵢ[𝕜] F') :
     maskConst (SchattenClass 𝕜 p E F) M ν s ≤ maskConst (SchattenClass 𝕜 p E' F') M ν s := by
-  let f := SchattenClass.compCompₗ (p := p) U.toContinuousLinearMap
-    (ContinuousLinearMap.adjoint W.toContinuousLinearMap)
-  have hf (X : SchattenClass 𝕜 p E F) : ‖f X‖ = ‖X‖ := eNorm_eq_iff_norm_eq.mp <| by
-    rw [SchattenClass.enorm_eq_schattenGauge, SchattenClass.toContinuousLinearMap_compCompₗ,
-      schattenGauge_linearIsometry_comp_comp_adjoint, SchattenClass.enorm_eq_schattenGauge]
-  simpa using maskConst_le_of_distortion (M := M) (ν := ν) (s := s) f (b := 1) (D := 1) one_pos
-    (fun X ↦ by simp [hf]) (fun X ↦ by simp [hf])
+  have hf (X : SchattenClass 𝕜 p E F) : ‖(U.schattenClassMap W).toLinearMap X‖ = ‖X‖ :=
+    (U.schattenClassMap W).norm_map X
+  simpa using maskConst_le_of_distortion (M := M) (ν := ν) (s := s)
+    (U.schattenClassMap (p := p) W).toLinearMap (b := 1) (D := 1) one_pos
+    (fun X ↦ by rw [hf]; simp) (fun X ↦ by rw [hf]; simp)
 
 variable [IsProbabilityMeasure ν]
 
@@ -167,10 +165,7 @@ infinite. -/
 theorem maskConst_schattenClass_lower_eq_top [ν.IsNegInvariant] (hE : ¬FiniteDimensional 𝕜 E)
     (hF : ¬FiniteDimensional 𝕜 F) (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hs : s ≠ 0) (hp : p = 1 ∨ p = ∞) :
     maskConst (SchattenClass 𝕜 p E F) .lower ν s = ∞ := by
-  have ht : Tendsto (fun n : ℕ ↦ ENNReal.ofReal ((Real.log n - 1) / Real.pi)) atTop (𝓝 ∞) :=
-    ENNReal.tendsto_ofReal_atTop.comp <| (tendsto_atTop_add_const_right _ (-1)
-      (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)).atTop_div_const Real.pi_pos
-  refine top_le_iff.1 (le_of_tendsto' ht fun n ↦ ?_)
+  refine top_le_iff.1 (le_of_tendsto' tendsto_ofReal_log_sub_one_div_pi_atTop fun n ↦ ?_)
   obtain ⟨W⟩ := nonempty_linearIsometry_of_not_finiteDimensional
     (E := EuclideanSpace 𝕜 (Fin n)) hE
   obtain ⟨U⟩ := nonempty_linearIsometry_of_not_finiteDimensional

@@ -55,6 +55,11 @@ that `ν = 0`.
 * `TauCeti.DiagonalizableGroup.HasRealPart.forall_norm_eq_one_iff` and
   `TauCeti.DiagonalizableGroup.HasRealPart.forall_norm_eq_one_iff_eq_zero`: the criterion for
   absolute value `1`.
+* `TauCeti.DiagonalizableGroup.HasRealPart.forall_hasEigenvalue_iff`: over an algebraically closed
+  field, a property holds for `log_q |ι μ|` at all eigenvalues `μ` exactly when it holds for `ν` at
+  the weights of `V`.
+* `TauCeti.DiagonalizableGroup.HasRealPart.forall_isIotaPure_zero_iff_eq_zero`: the same criterion
+  as `ι`-purity of weight `0`.
 
 ## References
 
@@ -251,6 +256,17 @@ theorem forall_norm_eq_one_iff (hq₀ : 0 < q) (hq₁ : q ≠ 1) (h : HasRealPar
   have hz0 : z ≠ 0 := ne_of_mem_of_not_mem hz h0
   rw [Real.logb_eq_iff_rpow_eq hq₀ hq₁ (norm_pos_iff.mpr hz0), Real.rpow_zero, eq_comm]
 
+omit [FiniteDimensional k V] in
+/-- When the weights of the representation generate the character group, as for a faithful
+representation of the torus, a real cocharacter that vanishes at the weights is zero. -/
+private theorem forall_apply_eq_zero_iff_eq_zero
+    (hV : Subgroup.closure {x | weightSpace V π.toCoalgHom x ≠ ⊥} = ⊤) :
+    (∀ x, weightSpace V π.toCoalgHom x ≠ ⊥ → ν (.ofMul x) = 0) ↔ ν = 0 := by
+  refine ⟨fun H ↦ ?_, fun hν x _ ↦ by rw [hν, zero_apply]⟩
+  have := MonoidHom.eq_of_eqOn_dense hV (f := AddMonoidHom.toMultiplicativeRight ν) (g := 1)
+    fun x hx ↦ by simp [H x hx]
+  exact AddMonoidHom.ext fun x ↦ by simpa using DFunLike.congr_fun this x.toMul
+
 /-- When the weights of the representation generate the character group, as for a faithful
 representation of the torus, all eigenvalues of a point with real part `ν` have absolute value `1`
 exactly when `ν = 0`. -/
@@ -258,10 +274,29 @@ theorem forall_norm_eq_one_iff_eq_zero (hq₀ : 0 < q) (hq₁ : q ≠ 1) (h : Ha
     (hV : Subgroup.closure {x | weightSpace V π.toCoalgHom x ≠ ⊥} = ⊤) :
     (∀ z ∈ ((Comodule.basePointsRepresentation (H := H) V s).charpoly.map ι).roots, ‖z‖ = 1) ↔
       ν = 0 := by
-  rw [h.forall_norm_eq_one_iff hq₀ hq₁]
-  refine ⟨fun H ↦ ?_, fun hν x _ ↦ by rw [hν, zero_apply]⟩
-  have := MonoidHom.eq_of_eqOn_dense hV (f := AddMonoidHom.toMultiplicativeRight ν) (g := 1)
-    fun x hx ↦ by simp [H x hx]
-  exact AddMonoidHom.ext fun x ↦ by simpa using DFunLike.congr_fun this x.toMul
+  rw [h.forall_norm_eq_one_iff hq₀ hq₁, forall_apply_eq_zero_iff_eq_zero hV]
+
+/-- Over an algebraically closed field, a property holds for `log_q |ι μ|`, for all eigenvalues `μ`
+of a point with real part `ν`, exactly when it holds for the values of `ν` at the weights of the
+representation. -/
+theorem forall_hasEigenvalue_iff [IsAlgClosed k] (h : HasRealPart ι q π s ν) (P : ℝ → Prop) :
+    (∀ μ, (Comodule.basePointsRepresentation (H := H) V s).HasEigenvalue μ → P (logb q ‖ι μ‖)) ↔
+      ∀ x, weightSpace V π.toCoalgHom x ≠ ⊥ → P (ν (.ofMul x)) := by
+  rw [← h.forall_mem_roots_charpoly_iff, (IsAlgClosed.splits _).roots_map,
+    Multiset.forall_mem_map_iff]
+  simp only [Polynomial.mem_roots (LinearMap.charpoly_monic _).ne_zero,
+    Module.End.hasEigenvalue_iff_isRoot_charpoly]
+
+/-- Over an algebraically closed field, when the weights of the representation generate the
+character group, all eigenvalues of a point with real part `ν` are `ι`-pure of weight `0` exactly
+when `ν = 0`. -/
+theorem forall_isIotaPure_zero_iff_eq_zero [IsAlgClosed k] (h : HasRealPart ι q π s ν)
+    (hV : Subgroup.closure {x | weightSpace V π.toCoalgHom x ≠ ⊥} = ⊤) :
+    (∀ μ, (Comodule.basePointsRepresentation (H := H) V s).HasEigenvalue μ → IsIotaPure ι q 0 μ) ↔
+      ν = 0 := by
+  rw [← forall_apply_eq_zero_iff_eq_zero hV, ← h.forall_hasEigenvalue_iff fun c ↦ c = 0]
+  refine forall₂_congr fun μ hμ ↦ ?_
+  rw [isIotaPure_iff, iotaWeight_def, mul_eq_zero_iff_left two_ne_zero,
+    and_iff_right (Comodule.ne_zero_of_hasEigenvalue_basePointsRepresentation hμ)]
 
 end TauCeti.DiagonalizableGroup.HasRealPart

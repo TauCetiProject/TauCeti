@@ -30,17 +30,16 @@ namespace TauCeti
 
 universe u
 
+private theorem trivial_standard_not_equiv (k : Type u) [CommSemiring k] [Nontrivial k] :
+    IsEmpty ((Representation.trivial k (Equiv.Perm (Fin 3)) k).asModule
+      ≃ₗ[k[Equiv.Perm (Fin 3)]] (standardRepresentation k (Fin 3)).asModule) := by
+  rw [← Representation.isEmpty_equiv_iff, ← not_nonempty_iff]
+  simp [nonempty_equiv_trivial_standardRepresentation_iff]
+
 variable (k : Type u) [Field k] [CharP k 2]
 
 local instance instIsArtinianRingSymmetricThreeCharTwo : IsArtinianRing k[Equiv.Perm (Fin 3)] :=
   IsArtinianRing.of_finite k k[Equiv.Perm (Fin 3)]
-
-omit [CharP k 2] in
-private theorem trivial_standard_not_equiv :
-    IsEmpty ((Representation.trivial k (Equiv.Perm (Fin 3)) k).asModule
-      ≃ₗ[k[Equiv.Perm (Fin 3)]] (standardRepresentation k (Fin 3)).asModule) :=
-  ⟨fun e ↦ not_nonempty_equiv_trivial_standardRepresentation (by simp)
-    ⟨Representation.equivOfAsModuleLinearEquiv e⟩⟩
 
 local instance : Module.Finite k[Equiv.Perm (Fin 3)]
     (standardRepresentation k (Fin 3)).asModule :=

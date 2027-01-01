@@ -74,7 +74,7 @@ of a moment map.
 * `TauCeti.InfinitesimalAction.translation τ`: the action of an abelian Lie algebra on a vector
   space by the constant vector fields of a linear map `τ`.
 * `TauCeti.InfinitesimalAction.affineLine`: the action of `LieAlgebra.AffineLine ℝ` on `ℝ` by
-  affine vector fields `x ↦ u.1 * x + u.2`.
+  affine vector fields `x ↦ u.fst * x + u.snd`.
 
 ## References
 
@@ -442,22 +442,23 @@ end translation
 section affineLine
 
 /-- The standard infinitesimal action of `LieAlgebra.AffineLine ℝ` on `ℝ`, sending the dilation
-`(1, 0)` to `x ↦ x` (`x ∂_x`) and the translation `(0, 1)` to `x ↦ 1` (`∂_x`). -/
+`⟨1, 0⟩` to `x ↦ x` (`x ∂_x`) and the translation `⟨0, 1⟩` to `x ↦ 1` (`∂_x`). -/
 def affineLine : InfinitesimalAction (LieAlgebra.AffineLine ℝ) 𝓘(ℝ, ℝ) ℝ :=
-  let f (u : LieAlgebra.AffineLine ℝ) (x : ℝ) : ℝ := u.1 * x + u.2
+  let f (u : LieAlgebra.AffineLine ℝ) (x : ℝ) : ℝ := u.fst * x + u.snd
   let V (u : LieAlgebra.AffineLine ℝ) : ∀ x : ℝ, TangentSpace 𝓘(ℝ, ℝ) x := f u
   have hV (u x) : NormedSpace.fromTangentSpace (𝕜 := ℝ) x (V u x) = f u x :=
     NormedSpace.fromTangentSpace_apply x (V u x)
   ⟨⟨⟨V, fun _ _ ↦ funext fun x ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) x).injective <| by
-      simp only [Pi.add_apply, map_add, hV, f, Prod.fst_add, Prod.snd_add]; ring⟩,
+      simp only [Pi.add_apply, map_add, hV, f, LieAlgebra.AffineLine.fst_add,
+        LieAlgebra.AffineLine.snd_add]; ring⟩,
     fun _ _ ↦ funext fun x ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) x).injective <| by
       simp only [Pi.smul_apply, map_smul, hV, f, RingHom.id_apply, smul_eq_mul,
-        Prod.smul_fst, Prod.smul_snd]; ring⟩,
+        LieAlgebra.AffineLine.fst_smul, LieAlgebra.AffineLine.snd_smul]; ring⟩,
     fun _ ↦
       contMDiff_vectorSpace_iff_contDiff.2 ((contDiff_const.mul contDiff_id).add contDiff_const),
     fun u v ↦ funext fun x ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) x).injective <| by
-      have hu (w : LieAlgebra.AffineLine ℝ) : HasFDerivAt (f w) (w.1 • .id ℝ ℝ) x := by
-        simpa [f] using ((hasFDerivAt_id x).const_mul w.1).add_const w.2
+      have hu (w : LieAlgebra.AffineLine ℝ) : HasFDerivAt (f w) (w.fst • .id ℝ ℝ) x := by
+        simpa [f] using ((hasFDerivAt_id x).const_mul w.fst).add_const w.snd
       have hmlie : NormedSpace.fromTangentSpace (𝕜 := ℝ) x (mlieBracket 𝓘(ℝ, ℝ) (V u) (V v) x) =
           lieBracket ℝ (f u) (f v) x :=
         (NormedSpace.fromTangentSpace_apply x _).trans (congrFun mlieBracket_eq_lieBracket x)
@@ -467,7 +468,7 @@ def affineLine : InfinitesimalAction (LieAlgebra.AffineLine ℝ) 𝓘(ℝ, ℝ) 
         _root_.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]; ring⟩
 
 @[simp] theorem affineLine_apply (u : LieAlgebra.AffineLine ℝ) (x : ℝ) :
-    affineLine u x = u.1 * x + u.2 := (rfl)
+    affineLine u x = u.fst * x + u.snd := (rfl)
 
 end affineLine
 end InfinitesimalAction

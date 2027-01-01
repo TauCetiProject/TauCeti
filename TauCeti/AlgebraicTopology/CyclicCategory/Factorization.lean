@@ -10,6 +10,7 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.Order.Int.LeastGreatest
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.AlgebraicTopology.CyclicCategory.Relations
 
 /-!
 # Unique factorisation in the cyclic category
@@ -158,6 +159,12 @@ lemma ofSimplex_apply (φ : ⦋m⦌ ⟶ ⦋n⦌) (r : Fin (m + 1)) :
 lemma ofSimplex_apply_of_le (φ : ⦋m⦌ ⟶ ⦋n⦌) {r : ℕ} (hr : r ≤ m) :
     ofSimplex φ r = ((φ.toOrderHom ⟨r, Nat.lt_add_one_of_le hr⟩ : ℕ) : ℤ) :=
   ofSimplex_apply φ ⟨r, _⟩
+
+/-- On `0, …, n`, the coface map `δ i` skips `i`. -/
+lemma ofSimplex_δ_apply_natCast (i : Fin (n + 2)) {r : ℕ} (hr : r ≤ n) :
+    ofSimplex (SimplexCategory.δ i) r = if r < (i : ℕ) then (r : ℤ) else r + 1 := by
+  rw [ofSimplex_eq]
+  exact fromSimplex_map_δ_apply_natCast i hr
 
 @[simp]
 lemma ofSimplex_apply_zero (φ : ⦋m⦌ ⟶ ⦋n⦌) : ofSimplex φ 0 = ((φ.toOrderHom 0 : ℕ) : ℤ) :=

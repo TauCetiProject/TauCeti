@@ -10,17 +10,18 @@ public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
+public import TauCeti.Algebra.Group.Subgroup.Prod
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import TauCeti.Topology.Algebra.Group.Basic
 public import TauCeti.Topology.Algebra.Group.Neighborhood
 public import TauCeti.Topology.Homeomorph.Pi
 import Mathlib.Algebra.Group.Submonoid.Finite
-import Mathlib.Algebra.Group.Submonoid.Membership
-import Mathlib.Data.Set.Countable
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import Mathlib.Topology.UniformSpace.CompleteSeparated
-import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Algebra.Group.Subgroup.Conjugates
+import TauCeti.Algebra.Group.Subgroup.Countable
+import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.IsUniformGroup.Defs
 import TauCeti.GroupTheory.Commutator.Basic
@@ -78,6 +79,10 @@ series of a profinite group.
 * `Subgroup.instIsClosedTopologicalClosure`: the topological closure of a subgroup is closed.
 * `Subgroup.isClosed_center`: the center of a Hausdorff group with separately continuous
   multiplication is closed.
+* `Continuous.isClosed_mul_subgroup_of_isCompact` and its additive form
+  `Continuous.isClosed_add_addSubgroup_of_isCompact` show that the union of the cosets
+  that meet a compact set is closed if the cosets are the fibers of a continuous map
+  to a Hausdorff space.
 * `Subgroup.isClosed_subgroupOf`: a closed subgroup read inside another subgroup is closed there.
 * `Subgroup.locallyCompactSpace_subgroupOf`: a locally compact subgroup read inside a larger
   subgroup is locally compact.
@@ -122,11 +127,16 @@ series of a profinite group.
 * `Subgroup.instCompactSpace_of_isClosed`: a closed subgroup of a compact group is compact.
 * `Subgroup.topContinuousMulEquiv`: the top subgroup is isomorphic to the group as a topological
   group.
+* `IsOpenQuotientMap.comp_subgroupSubtype_top`: an open quotient map on a group is an open quotient
+  map on its top subgroup.
 * `Subgroup.piContinuousMulEquiv`: a product `Subgroup.pi Set.univ H` of subgroups, with the
   subspace topology of the product group, is the product of the subgroups `H i` with their
   subspace topologies; `Subgroup.prodContinuousMulEquiv`: likewise, the product `H₁.prod H₂` of
   two subgroups is `H₁ × H₂` as a topological group, which is `Subgroup.prodEquiv` with
   continuity in both directions.
+* `Subgroup.prodTopSnd`: the projection `K × J → J` on the subgroup `K × J` of `G × J`, which is an
+  open quotient map (`Subgroup.isOpenQuotientMap_prodTopSnd`) with kernel `K`
+  (`Subgroup.kerProdTopSndContinuousMulEquiv`).
 * `Subgroup.isClosed_of_weaklyLocallyCompactSpace`: a weakly locally compact subgroup of a
   `T0` topological group is closed; the additive version is
   `AddSubgroup.isClosed_of_weaklyLocallyCompactSpace`.
@@ -136,15 +146,8 @@ series of a profinite group.
   that normalizes it is closed; the additive version is
   `AddSubgroup.isClosed_sup_of_le_normalizer`.
 * `Subgroup.isCompact_conj_smul`: a conjugate of a compact subgroup is compact.
+* `OpenSubgroup.isOpen_stabilizer_quotient`: every coset has open stabilizer.
 * `Subgroup.isOpen_map_conj_iff`: a conjugate of a subgroup is open exactly when the subgroup is.
-* `Subgroup.maximal_isCompact_iff_exists_eq_conj_smul`: if every compact subgroup is conjugate
-  into a maximal compact subgroup `U`, the maximal compact subgroups are the conjugates of `U`.
-* `Subgroup.maximal_isCompact_comap`: the compact preimage of a maximal compact subgroup under a
-  continuous surjective homomorphism is a maximal compact subgroup;
-  `Subgroup.maximal_isCompact_comap_of_isEmbedding`: likewise for a surjective topological
-  embedding, where compactness of the preimage is automatic.
-* `Subgroup.maximal_isCompact_pi`: a product of maximal compact subgroups is a maximal compact
-  subgroup of the product group.
 * `Subgroup.isClosed_normalizer`: the normalizer of a closed subset is closed.
 * `Subgroup.normalizer_le_normalizer_topologicalClosure`: the normalizer of a set
   normalizes its topological closure.
@@ -181,6 +184,24 @@ series of a profinite group.
 public section
 
 open Set in
+open scoped Pointwise in
+/-- If the fibers of a continuous map to a Hausdorff space are the left cosets of `U`,
+then the union of the cosets that meet a compact set `W` is closed. -/
+@[to_additive /-- If the fibers of a continuous map to a Hausdorff space are the left cosets
+of an additive subgroup `U`, then the union of the cosets that meet a compact set `W`
+is closed. -/]
+theorem Continuous.isClosed_mul_subgroup_of_isCompact {G Y : Type*} [Group G]
+    [TopologicalSpace G] [TopologicalSpace Y] [T2Space Y] {U : Subgroup G} {W : Set G}
+    {q : G → Y} (hq : Continuous q) (hsep : ∀ x y : G, q x = q y ↔ x⁻¹ * y ∈ U)
+    (hw : IsCompact W) : IsClosed (W * (U : Set G)) := by
+  have heq : W * (U : Set G) = q ⁻¹' (q '' W) := by
+    rw [← QuotientGroup.preimage_image_mk_eq_mul]
+    ext x
+    simp only [mem_preimage, mem_image, hsep, QuotientGroup.eq]
+  rw [heq]
+  exact (hw.image hq).isClosed.preimage hq
+
+open Set in
 /-- The orbit under the closure of a subgroup lies in the closure of the orbit. -/
 theorem Subgroup.orbit_topologicalClosure_subset_closure {G X : Type*} [Group G]
     [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [MulAction G X]
@@ -199,20 +220,13 @@ theorem Subgroup.orbit_topologicalClosure_subset_closure {G X : Type*} [Group G]
 
 namespace TauCeti
 
-open Set in
-open scoped Pointwise in
 /-- A separable topological group has a countable dense subgroup. -/
 @[to_additive /-- A separable additive topological group has a countable dense subgroup. -/]
 theorem exists_countable_dense_subgroup (G : Type*) [Group G] [TopologicalSpace G]
     [TopologicalSpace.SeparableSpace G] : ∃ H : Subgroup G, Countable H ∧ Dense (H : Set G) := by
   obtain ⟨D, hc, hd⟩ := TopologicalSpace.exists_countable_dense G
-  refine ⟨Subgroup.closure D, ?_, hd.mono Subgroup.subset_closure⟩
-  have h : (D ∪ D⁻¹).Countable := hc.union (by
-    simpa using hc.image (fun g ↦ g⁻¹))
-  have : Countable (↥(D ∪ D⁻¹)) := h.to_subtype
-  suffices hc : ((Subgroup.closure D).toSubmonoid : Set G).Countable from hc.to_subtype
-  rw [Subgroup.closure_toSubmonoid, Submonoid.closure_eq_image_prod, ← Set.range_list_map_coe]
-  exact (countable_range _).image _
+  exact ⟨Subgroup.closure D, (Subgroup.countable_closure hc).to_subtype,
+    hd.mono Subgroup.subset_closure⟩
 
 /-- The closure of the normal closure of a set is a normal subgroup. -/
 instance instNormal_topologicalClosure_normalClosure {G : Type*} [Group G]
@@ -302,6 +316,15 @@ element to itself. -/]
 theorem coe_topContinuousMulEquiv_symm_apply (g : G) :
     (topContinuousMulEquiv.symm g : G) = g :=
   (rfl)
+
+/-- An open quotient map on `G` is still an open quotient map on `G` as a subgroup of itself. -/
+@[to_additive /-- An open quotient map on `G` is still an open quotient map on `G` as an additive
+subgroup of itself. -/]
+theorem _root_.IsOpenQuotientMap.comp_subgroupSubtype_top {Q : Type*} [Group Q] [TopologicalSpace Q]
+    {f : G →ₜ* Q} (hf : IsOpenQuotientMap f) :
+    IsOpenQuotientMap
+      (f.comp (⟨(⊤ : Subgroup G).subtype, continuous_subtypeVal⟩ : (⊤ : Subgroup G) →ₜ* G)) :=
+  hf.comp (topContinuousMulEquiv (G := G)).toHomeomorph.isOpenQuotientMap
 
 /-- A homomorphism of subgroups is continuous if its values are those of a continuous
 homomorphism of the ambient groups. -/
@@ -465,25 +488,15 @@ theorem isOpen_map_conj_iff [SeparatelyContinuousMul G] (g : G) {H : Subgroup G}
   simp [ConjAct.toConjAct_smul]
 
 omit [IsTopologicalGroup G] in
-open scoped Pointwise in
-/-- **The maximal compact subgroups are the conjugates of one of them.** If `U` is a maximal
-compact subgroup of a group with continuous multiplication and every compact subgroup is conjugate
-into `U`, then the maximal compact subgroups are exactly the conjugates of `U`. -/
-theorem maximal_isCompact_iff_exists_eq_conj_smul [ContinuousMul G] {U : Subgroup G}
-    (hU : Maximal (fun H : Subgroup G ↦ IsCompact (H : Set G)) U)
-    (hconj : ∀ K : Subgroup G, IsCompact (K : Set G) → ∃ g : G, MulAut.conj g • K ≤ U)
-    {K : Subgroup G} :
-    Maximal (fun H : Subgroup G ↦ IsCompact (H : Set G)) K ↔ ∃ g : G, K = MulAut.conj g • U := by
-  constructor
-  · intro hK
-    obtain ⟨g, hg⟩ := hconj K hK.1
-    have hle : K ≤ MulAut.conj g⁻¹ • U := by
-      rwa [map_inv, ← pointwise_smul_subset_iff]
-    exact ⟨g⁻¹, le_antisymm hle (hK.2 (isCompact_conj_smul _ hU.1) hle)⟩
-  · rintro ⟨g, rfl⟩
-    refine ⟨isCompact_conj_smul g hU.1, fun L hL hle ↦ ?_⟩
-    rw [pointwise_smul_subset_iff, ← map_inv] at hle
-    rw [hU.eq_of_le (isCompact_conj_smul _ hL) hle, map_inv, smul_inv_smul]
+/-- Each coset of an open subgroup has open stabilizer. -/
+theorem _root_.OpenSubgroup.isOpen_stabilizer_quotient
+    [ContinuousConstSMul (ConjAct G) G]
+    (U : OpenSubgroup G) (x : G ⧸ (U : Subgroup G)) :
+    IsOpen (MulAction.stabilizer G x : Set G) := by
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
+  rw [TauCeti.stabilizer_quotientGroup_mk, ← Subgroup.toConjAct_smul_eq_mulAut_conj_smul,
+    Subgroup.coe_pointwise_smul]
+  exact U.isOpen.smul (ConjAct.toConjAct g)
 
 /-- The normalizer of a closed subset of a topological group is closed. -/
 @[to_additive /-- The normalizer of a closed subset of a topological additive group is
@@ -574,46 +587,6 @@ omit [IsTopologicalGroup G] [IsTopologicalGroup H] in
 theorem isClosed_map [T2Space H] {S : Subgroup G} (hS : IsCompact (S : Set G))
     (f : G →* H) (hf : Continuous f) : IsClosed (S.map f : Set H) :=
   (isCompact_map hS f hf).isClosed
-
-omit [IsTopologicalGroup G] [IsTopologicalGroup H] in
-/-- If `K` is a maximal compact subgroup of `H` and `f : G →* H` is a continuous surjective
-homomorphism with `f⁻¹(K)` compact, then `f⁻¹(K)` is a maximal compact subgroup of `G`. -/
-theorem maximal_isCompact_comap {f : G →* H} (hf : Continuous f)
-    (hsurj : Function.Surjective f) {K : Subgroup H}
-    (hK : Maximal (fun L : Subgroup H ↦ IsCompact (L : Set H)) K)
-    (hKc : IsCompact (K.comap f : Set G)) :
-    Maximal (fun L : Subgroup G ↦ IsCompact (L : Set G)) (K.comap f) := by
-  refine ⟨hKc, fun L hL hle ↦ map_le_iff_le_comap.1 (hK.2 (isCompact_map hL f hf) fun k hk ↦ ?_)⟩
-  obtain ⟨g, rfl⟩ := hsurj k
-  exact ⟨g, hle hk, rfl⟩
-
-omit [IsTopologicalGroup G] [IsTopologicalGroup H] in
-/-- If `K` is a maximal compact subgroup of `H` and `f : G →* H` is a surjective homomorphism
-which is a topological embedding, then `f⁻¹(K)` is a maximal compact subgroup of `G`. Unlike
-`Subgroup.maximal_isCompact_comap`, compactness of `f⁻¹(K)` is automatic here. -/
-theorem maximal_isCompact_comap_of_isEmbedding {f : G →* H} (hf : Topology.IsEmbedding f)
-    (hsurj : Function.Surjective f) {K : Subgroup H}
-    (hK : Maximal (fun L : Subgroup H ↦ IsCompact (L : Set H)) K) :
-    Maximal (fun L : Subgroup G ↦ IsCompact (L : Set G)) (K.comap f) := by
-  refine maximal_isCompact_comap hf.continuous hsurj hK ?_
-  rw [hf.isCompact_iff, coe_comap, Set.image_preimage_eq _ hsurj]
-  exact hK.1
-
-/-- **A product of maximal compact subgroups is maximal compact**: if `K i` is a maximal compact
-subgroup of `G i` for every `i`, then `∏ i, K i` is a maximal compact subgroup of `∏ i, G i`. The
-index type may be infinite. -/
-theorem maximal_isCompact_pi {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
-    [∀ i, TopologicalSpace (G i)] {K : ∀ i, Subgroup (G i)}
-    (hK : ∀ i, Maximal (fun L : Subgroup (G i) ↦ IsCompact (L : Set (G i))) (K i)) :
-    Maximal (fun L : Subgroup (∀ i, G i) ↦ IsCompact (L : Set (∀ i, G i))) (pi Set.univ K) := by
-  classical
-  refine ⟨?_, fun L hL hle g hg ↦ (mem_pi _).2 fun i _ ↦ ?_⟩
-  · simpa only [coe_pi] using isCompact_univ_pi fun i ↦ (hK i).1
-  · -- The image of `L` in `G i` is compact and contains `K i`, through the elements of the product
-    -- that are trivial away from `i`.
-    refine (hK i).2 (isCompact_map hL (Pi.evalMonoidHom G i) (continuous_apply i))
-      (fun k hk ↦ ?_) (mem_map_of_mem _ hg)
-    exact ⟨Pi.mulSingle i k, hle ((mulSingle_mem_pi i k).2 fun _ ↦ hk), Pi.mulSingle_eq_same i k⟩
 
 /-- A continuous homomorphism to a Hausdorff group maps a subgroup's compact topological
 closure onto the topological closure of its image. -/
@@ -825,6 +798,67 @@ theorem coe_prodContinuousMulEquiv_symm_apply {G₁ G₂ : Type*} [Group G₁] [
     (x : H₁ × H₂) :
     ((prodContinuousMulEquiv H₁ H₂).symm x : G₁ × G₂) = ((x.1 : G₁), (x.2 : G₂)) :=
   (rfl)
+
+section ProdTop
+
+variable {G : Type*} [Group G] [TopologicalSpace G] (K : Subgroup G)
+  (J : Type*) [Group J] [TopologicalSpace J]
+
+/-- The projection `K × J → J` on the subgroup `K × J` of `G × J`, for a subgroup `K` of `G`. -/
+@[to_additive prodTopSnd /-- The projection `K × J → J` on the additive subgroup `K × J` of
+`G × J`, for an additive subgroup `K` of `G`. -/]
+def prodTopSnd : K.prod (⊤ : Subgroup J) →ₜ* J :=
+  (ContinuousMonoidHom.snd G J).comp (TauCeti.ContinuousMonoidHom.subgroupSubtype _)
+
+variable {K J} in
+/-- The projection `K × J → J` sends an element to its second component. -/
+@[to_additive (attr := simp) prodTopSnd_apply /-- The projection `K × J → J` sends an element to
+its second component. -/]
+theorem prodTopSnd_apply (x : K.prod (⊤ : Subgroup J)) : K.prodTopSnd J x = (x : G × J).2 :=
+  (rfl)
+
+/-- The projection `K × J → J` is an open quotient map, for every subgroup `K` of `G`. -/
+@[to_additive isOpenQuotientMap_prodTopSnd /-- The projection `K × J → J` is an open quotient map,
+for every additive subgroup `K` of `G`. -/]
+theorem isOpenQuotientMap_prodTopSnd : IsOpenQuotientMap (K.prodTopSnd J) := by
+  have h : ⇑(K.prodTopSnd J) =
+      (topContinuousMulEquiv (G := J)).toHomeomorph ∘ Prod.snd ∘
+        (K.prodContinuousMulEquiv ⊤).toHomeomorph :=
+    funext fun x ↦ by simp
+  rw [h]
+  exact (Homeomorph.isOpenQuotientMap _).comp
+    (isOpenQuotientMap_snd.comp (Homeomorph.isOpenQuotientMap _))
+
+/-- The kernel of the projection `K × J → J` is `K`: this is `Subgroup.kerSndEquiv` with continuity
+in both directions. -/
+@[to_additive kerProdTopSndContinuousAddEquiv /-- The kernel of the projection `K × J → J` is `K`:
+this is `AddSubgroup.kerSndEquiv` with continuity in both directions. -/]
+def kerProdTopSndContinuousMulEquiv :
+    (K.prodTopSnd J : K.prod (⊤ : Subgroup J) →* J).ker ≃ₜ* K where
+  toMulEquiv := kerSndEquiv prodTopSnd_apply fun _ ↦ by simp [mem_prod]
+  continuous_toFun := continuous_induced_rng.2 <|
+    (continuous_fst.comp (continuous_subtypeVal.comp continuous_subtypeVal)).congr fun x ↦
+      (coe_kerSndEquiv_apply prodTopSnd_apply _ x).symm
+  continuous_invFun := continuous_induced_rng.2 <| continuous_induced_rng.2 <|
+    (continuous_subtypeVal.prodMk continuous_const).congr fun k ↦
+      (coe_kerSndEquiv_symm_apply prodTopSnd_apply _ k).symm
+
+/-- The isomorphism from the kernel of `K × J → J` to `K` is the first projection. -/
+@[to_additive (attr := simp) coe_kerProdTopSndContinuousAddEquiv_apply /-- The isomorphism from the
+kernel of `K × J → J` to `K` is the first projection. -/]
+theorem coe_kerProdTopSndContinuousMulEquiv_apply
+    (x : (K.prodTopSnd J : K.prod (⊤ : Subgroup J) →* J).ker) :
+    (K.kerProdTopSndContinuousMulEquiv J x : G) = x.val.val.1 :=
+  coe_kerSndEquiv_apply prodTopSnd_apply _ x
+
+/-- The isomorphism from `K` to the kernel of `K × J → J` sends `k` to `(k, 1)`. -/
+@[to_additive (attr := simp) coe_kerProdTopSndContinuousAddEquiv_symm_apply /-- The isomorphism from
+`K` to the kernel of `K × J → J` sends `k` to `(k, 0)`. -/]
+theorem coe_kerProdTopSndContinuousMulEquiv_symm_apply (k : K) :
+    (((K.kerProdTopSndContinuousMulEquiv J).symm k).val : G × J) = (↑k, 1) :=
+  coe_kerSndEquiv_symm_apply prodTopSnd_apply _ k
+
+end ProdTop
 
 end Subgroup
 

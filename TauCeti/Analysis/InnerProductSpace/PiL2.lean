@@ -148,6 +148,7 @@ Borel measurable structure on the scalar field.
   extracts the `i`-th coordinate inner product.
 * `PiLp.norm_sq_eq_sum_inner`: the squared norm of an element of a finite Hilbert sum is the sum
   of the inner products of its components with themselves.
+* `PiLp.norm_sum_inner_le`: the Cauchy-Schwarz inequality for two finite families of vectors.
 * `PiLp.adjoint_singleCLM`, `PiLp.adjoint_proj`: the coordinate inclusion into a Hilbert sum and
   the coordinate projection are adjoint to each other.
 * `LinearIsometry.adjoint_piLpExtendByZero_apply`: the adjoint of the zero extension along an
@@ -1244,6 +1245,15 @@ omit [DecidableEq ι] in
 components with themselves: `‖x‖² = ∑ᵢ ⟪xᵢ, xᵢ⟫`. -/
 theorem norm_sq_eq_sum_inner (x : PiLp 2 F) : (‖x‖ : 𝕜) ^ 2 = ∑ i, ⟪x i, x i⟫_𝕜 :=
   (inner_self_eq_norm_sq_to_K x).symm.trans (PiLp.inner_apply x x)
+
+omit [DecidableEq ι] in
+/-- The Cauchy-Schwarz inequality for finite families of vectors:
+`‖∑ᵢ ⟪uᵢ, vᵢ⟫‖ ≤ (∑ᵢ ‖uᵢ‖²)^(1/2) (∑ᵢ ‖vᵢ‖²)^(1/2)`, where the right side is written with the norms
+of `u` and `v` in the finite Hilbert sum. -/
+theorem norm_sum_inner_le (u v : ∀ i, F i) :
+    ‖∑ i, ⟪u i, v i⟫_𝕜‖ ≤ ‖WithLp.toLp 2 u‖ * ‖WithLp.toLp 2 v‖ := by
+  simpa only [PiLp.inner_apply] using
+    norm_inner_le_norm (𝕜 := 𝕜) (WithLp.toLp 2 u) (WithLp.toLp 2 v)
 
 section Adjoint
 

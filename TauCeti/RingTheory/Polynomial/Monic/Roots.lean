@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 public import TauCeti.RingTheory.Polynomial.Roots
 import Mathlib.RingTheory.Coprime.Lemmas
+import TauCeti.Algebra.Polynomial.Splits
 
 /-!
 # Counting roots of a monic polynomial by its factorizations
@@ -35,6 +36,8 @@ summing to at least `p.natDegree` forces `p` to equal the corresponding product.
   root multiplicities.
 * `Polynomial.Monic.eq_prod_X_sub_C_pow_of_le_rootMultiplicity`: a monic polynomial over a field
   is determined by distinct roots whose multiplicity lower bounds sum to at least its degree.
+* `Polynomial.Monic.eq_of_aroots_eq`: monic polynomials which split in an extension are equal if
+  they have the same roots there, with multiplicity.
 * `Polynomial.Monic.exists_mul_eq_isCoprime_of_isRoot`: a monic polynomial over a field with two
   distinct roots is a product of coprime monic factors which separates them.
 -/
@@ -111,6 +114,16 @@ theorem eq_prod_X_sub_C_pow_of_le_rootMultiplicity {K ι : Type*} [Field K] [Fin
   have hdvd : q ∣ p := Fintype.prod_dvd_of_coprime hcop fun l ↦
     (pow_dvd_pow _ (hmult l)).trans (pow_rootMultiplicity_dvd p (z l))
   exact eq_of_monic_of_dvd_of_natDegree_le hqmon hp hdvd (hqdeg ▸ hm)
+
+/-- Two monic polynomials over `R` which split over a domain `K` containing `R` are equal if they
+have the same roots in `K`, counted with multiplicity. -/
+theorem eq_of_aroots_eq {R K : Type*} [CommRing R] [CommRing K] [IsDomain K] [Algebra R K]
+    [FaithfulSMul R K] {p q : R[X]} (hp : p.Monic) (hq : q.Monic)
+    (hps : (p.map (algebraMap R K)).Splits) (hqs : (q.map (algebraMap R K)).Splits)
+    (h : p.aroots K = q.aroots K) : p = q :=
+  map_injective _ (FaithfulSMul.algebraMap_injective R K)
+    (hps.eq_of_roots_eq_of_leadingCoeff_eq hqs (by simpa only [aroots_def] using h)
+      ((hp.map _).leadingCoeff.trans (hq.map _).leadingCoeff.symm))
 
 /-- A monic polynomial over a field with distinct roots `a` and `b` is a product of coprime monic
 factors, one vanishing at `a` and the other at `b`. -/

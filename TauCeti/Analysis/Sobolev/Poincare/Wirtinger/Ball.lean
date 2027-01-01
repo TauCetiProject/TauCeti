@@ -133,7 +133,7 @@ private theorem eLpNorm_sub_setAverage_ball_le_of_lt (h : HasWeakFDerivOn μ Ω 
   · rw [← ofReal_wirtinger_const (μ := μ) (x := x) hs]
     gcongr
     exact (diam_ball ht.le).trans (by gcongr)
-  · exact h.eLpNorm_fderiv_normed_convolution_ball_le (φ k) hB hp hp' hkr
+  · exact h.eLpNorm_fderiv_normed_convolution_ball_le (φ k) hB hp hkr
 
 /-- The case `p < ∞` of the Poincaré–Wirtinger inequality on balls. -/
 private theorem eLpNorm_sub_setAverage_ball_le_of_ne_top (h : HasWeakFDerivOn μ Ω u Du)

@@ -25,11 +25,16 @@ It also gives a norm-ball version of the tube lemma for properties near a compac
 
 * `IsCompact.exists_pos_forall_norm_lt`: a property holding near each point of `{0} × K`
   holds on a uniform norm-ball times `K`.
+* `IsCompact.exists_pos_forall_le_of_eventually`: a property of fibre vectors holding up to a
+  positive length near each point of a compact set holds up to one positive length on all of it.
 * `IsCompact.exists_eventually_norm_le`: a function continuous at every point of a compact fiber
   is uniformly bounded on nearby fibers, which remain in any open set containing the original
   fiber.
 * `IsCompact.exists_pos_forall_norm_sub_le`: a function continuous at the points of the graph of a
   map over a compact set is uniformly continuous there, in the fibre direction.
+* `ContinuousOn.exists_forall_norm_le_of_isCompact`: a family of functions, jointly continuous on
+  `K × L` for compact `K` and `L`, and vanishing outside `L` for the parameters in `K`, is uniformly
+  bounded over `K`.
 * `IsCompact.exists_forall_norm_le_of_eventually_eq_zero`: a function continuous on `K × X`, with
   `K` compact, vanishing outside `K × L` for a compact `L ⊆ X`, is bounded on `K × X`.
 * `IsCompact.exists_forall_le_and_one_le_mul_of_continuousOn`: a real function continuous and
@@ -71,6 +76,20 @@ theorem IsCompact.exists_pos_forall_norm_lt {K : Set P} (hK : IsCompact K)
     ∃ r > 0, ∀ ⦃x : H⦄, ‖x‖ < r → ∀ y ∈ K, Q x y := by
   simpa using Metric.eventually_nhds_iff.1 (hK.eventually_forall_of_forall_eventually hQ)
 
+/-- Let `ℓ` measure the lengths of fibre vectors, for instance by norms or seminorms. A property of
+fibre vectors that holds up to a positive length locally on the base holds up to one positive length
+over a compact set. -/
+theorem IsCompact.exists_pos_forall_le_of_eventually {W : P → Type*} {ℓ : ∀ b, W b → ℝ}
+    {K : Set P} (hK : IsCompact K) {Q : ∀ b, W b → Prop}
+    (h : ∀ b ∈ K, ∃ r > 0, ∀ᶠ y in 𝓝 b, ∀ v : W y, ℓ y v ≤ r → Q y v) :
+    ∃ r > 0, ∀ b ∈ K, ∀ v : W b, ℓ b v ≤ r → Q b v := by
+  obtain ⟨⟨r, hr⟩, hK'⟩ := hK.exists_forall_of_forall_exists_eventually (α := Ioi (0 : ℝ))
+    (r := (· ≥ ·)) (p := fun r y ↦ ∀ v : W y, ℓ y v ≤ (r : ℝ) → Q y v)
+    (fun _ _ hab _ hy v hv ↦ hy v (hv.trans hab)) fun b hb ↦ by
+      obtain ⟨r, hr, hev⟩ := h b hb
+      exact ⟨⟨r, hr⟩, nhdsWithin_le_nhds hev⟩
+  exact ⟨r, hr, hK'⟩
+
 /-- A function continuous at every point of `{x₀} × K`, with `K` compact, is uniformly bounded
 on `{x} × K` for `x` near `x₀`. These nearby fibers also lie in any open set `W` containing
 the original fiber. -/
@@ -100,6 +119,19 @@ theorem IsCompact.exists_pos_forall_norm_sub_le {M E G : Type*} [PseudoMetricSpa
   rw [← dist_eq_norm]
   exact (h p hp y (by rw [dist_eq_norm]; linarith)).le
 
+/-- A family of functions `g t`, jointly continuous on `K × L` for compact sets `K` of parameters
+and `L` of points, such that `g t` vanishes outside `L` for every `t ∈ K`, is uniformly bounded over
+`K`. -/
+theorem ContinuousOn.exists_forall_norm_le_of_isCompact {K : Set P} {L : Set X} {g : P → X → H}
+    (hg : ContinuousOn (Function.uncurry g) (K ×ˢ L)) (hK : IsCompact K) (hL : IsCompact L)
+    (h0 : ∀ t ∈ K, ∀ x ∉ L, g t x = 0) : ∃ C : ℝ≥0, ∀ t ∈ K, ∀ x, ‖g t x‖ ≤ C := by
+  obtain ⟨C, hC⟩ := (hK.prod hL).exists_bound_of_continuousOn hg
+  refine ⟨C.toNNReal, fun t ht x ↦ ?_⟩
+  by_cases hx : x ∈ L
+  · exact (hC (t, x) ⟨ht, hx⟩).trans (Real.le_coe_toNNReal C)
+  · rw [h0 t ht x hx, norm_zero]
+    exact NNReal.coe_nonneg _
+
 /-- A function `Y` continuous on `K × X`, with `K` compact, and vanishing at `(t, x)` for `x`
 outside a compact subset of `X`, is bounded on `K × X`. -/
 theorem IsCompact.exists_forall_norm_le_of_eventually_eq_zero {K : Set P} (hK : IsCompact K)
@@ -108,13 +140,9 @@ theorem IsCompact.exists_forall_norm_le_of_eventually_eq_zero {K : Set P} (hK : 
     ∃ C, ∀ t ∈ K, ∀ x, ‖Y (t, x)‖ ≤ C := by
   obtain ⟨s, hs, hsY⟩ := mem_comap.1 hYc
   obtain ⟨L, hL, hLs⟩ := mem_cocompact.1 hs
-  obtain ⟨C, hC⟩ := (hK.prod hL).exists_bound_of_continuousOn
-    (hY.mono (prod_mono subset_rfl (subset_univ L)))
-  refine ⟨max C 0, fun t ht x ↦ ?_⟩
-  by_cases hx : x ∈ L
-  · exact (hC (t, x) ⟨ht, hx⟩).trans (le_max_left _ _)
-  · rw [show Y (t, x) = 0 from hsY (hLs hx), norm_zero]
-    exact le_max_right _ _
+  obtain ⟨C, hC⟩ := ContinuousOn.exists_forall_norm_le_of_isCompact (g := Function.curry Y)
+    (hY.mono (prod_mono subset_rfl (subset_univ L))) hK hL fun t _ x hx ↦ hsY (hLs hx)
+  exact ⟨C, hC⟩
 
 /-- A real function `w` that is continuous and positive on a compact set `K` is bounded above and
 away from zero there: there is `Λ ≥ 0` with `w ≤ Λ` and `1 ≤ Λ w` on `K`. -/

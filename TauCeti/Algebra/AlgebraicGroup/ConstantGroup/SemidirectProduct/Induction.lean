@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.RestrictActing
+public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.MapNormal
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.FiniteIndex
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Pi
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
 
 /-!
 # Induction for semidirect products with finite constant groups
@@ -41,6 +44,8 @@ is `[Γ : Δ]` times the rank of `M`.
 * `TauCeti.ConstantGroup.finrank_induced_restrictActing`: the rank of an induced representation.
 * `TauCeti.ConstantGroup.inducedInlHom_bijective`: the restriction of an induced representation to
   `Spec H` is the direct sum of the conjugates.
+* `TauCeti.ConstantGroup.weightSpace_induced_restrictActing_ne_bot_iff`: the weights of an induced
+  representation, for a homomorphism from a diagonalizable group to `Spec H`.
 
 ## References
 
@@ -139,6 +144,17 @@ theorem mapDomain_coordinateInlConj {A : Type u} [CommRing A] [Algebra R A] (γ 
   rw [BialgHom.mapDomain_apply_apply, ofConv_semidirectPoint_apply, pointsAction_apply_apply,
     coordinateInlConj_apply, map_inv]
 
+omit [Finite Γ] in
+/-- The homomorphism `n ↦ γ n γ⁻¹` from `Spec H` to `Spec H ⋊ Δ_R`, followed by a homomorphism
+`Spec H ⋊ Δ_R → Spec H' ⋊ Δ_R` given by a `Δ`-equivariant homomorphism `f : Spec H → Spec H'`, is
+`n ↦ f (γ n γ⁻¹)`. -/
+@[reassoc]
+theorem mapNormal_comp_coordinateInlConj {H' : _root_.CommHopfAlgCat.{u} R} {ρ' : Δ →* Aut H'}
+    {φ : H' ⟶ H} (h : ∀ δ, (ρ' δ).asIso.hom ≫ φ = φ ≫ (ρ.comp j δ).asIso.hom) (γ : Γ) :
+    mapNormal φ h ≫ coordinateInlConj ρ j γ =
+      (action ρ').coordinateInl ≫ φ ≫ (ρ γ⁻¹).asIso.hom := by
+  rw [coordinateInlConj, mapNormal_comp_coordinateInl_assoc]
+
 /-- The relation `γ n = (γ n γ⁻¹) γ` in `Spec H ⋊ Γ_R`, for the universal point `n` of `Spec H`. -/
 theorem mapValue_semidirectPoint_inr_mul_mapDomain_coordinateInl (γ : Γ) :
     AlgHom.mapValue (Algebra.ofId R H) (semidirectPoint ρ R (SemidirectProduct.inr γ)) *
@@ -222,6 +238,48 @@ theorem inducedInlHom_bijective {ι : Type*} [Fintype ι] [DecidableEq ι] {t : 
       Corestrict (M := M) (coordinateInlConj ρ j (t i)).hom.toCoalgHom
     Function.Bijective (inducedInlHom ρ j M t) :=
   inducedPiHom_bijective (isRightTransversal_restrictActing ρ j ht) _ _ _
+
+variable (M) in
+/-- **The weights of an induced representation.** Let a homomorphism `D(X) → Spec H` be given, and
+let `t i` be representatives of the right cosets of the image of `Δ` in `Γ`. The weights of `D(X)`
+on the representation induced from `M` are the weights on `M` of the conjugates of this homomorphism
+by the `t i`. -/
+theorem weightSpace_induced_restrictActing_ne_bot_iff {X ι : Type*} {t : ι → Γ}
+    (ht : Function.Bijective fun p : Δ × ι ↦ j p.1 * t p.2) (π : H →ₗc[R] MonoidAlgebra R X)
+    (x : X) :
+    DiagonalizableGroup.weightSpace (induced (restrictActing ρ j).hom.toCoalgHom M)
+        (π.comp (action ρ).coordinateInl.hom.toCoalgHom) x ≠ ⊥ ↔
+      ∃ i, DiagonalizableGroup.weightSpace M
+        (π.comp (coordinateInlConj ρ j (t i)).hom.toCoalgHom) x ≠ ⊥ := by
+  classical
+  have : Finite ι :=
+    .of_surjective _ (Prod.snd_surjective.comp (Equiv.ofBijective _ ht).symm.surjective)
+  have := Fintype.ofFinite ι
+  let := Corestrict (M := induced (restrictActing ρ j).hom.toCoalgHom M)
+    (action ρ).coordinateInl.hom.toCoalgHom
+  let c (i : ι) := Corestrict (M := M) (coordinateInlConj ρ j (t i)).hom.toCoalgHom
+  let := pi (fun _ : ι ↦ M) c
+  have hb := inducedInlHom_bijective ρ (M := M) ht
+  rw [← DiagonalizableGroup.weightSpace_corestrict,
+    ← (Submodule.map_injective_of_injective hb.injective).ne_iff' (Submodule.map_bot _),
+    ← DiagonalizableGroup.weightSpace_eq_map_of_surjective π (inducedInlHom ρ j M t) hb.surjective,
+    DiagonalizableGroup.weightSpace_pi_ne_bot_iff c π x]
+  simp only [c, DiagonalizableGroup.weightSpace_corestrict]
+
+include hj in
+/-- **A representation contributes its weights to the induced representation.** Let `Δ → Γ` be
+injective. Every weight of `D(X) → Spec H` on a representation `M` of `Spec H ⋊ Δ_R` is a weight on
+the representation of `Spec H ⋊ Γ_R` induced from `M`. -/
+theorem weightSpace_induced_restrictActing_ne_bot {X : Type*} {π : H →ₗc[R] MonoidAlgebra R X}
+    {x : X} (hx : DiagonalizableGroup.weightSpace M
+      (π.comp (action (ρ.comp j)).coordinateInl.hom.toCoalgHom) x ≠ ⊥) :
+    DiagonalizableGroup.weightSpace (induced (restrictActing ρ j).hom.toCoalgHom M)
+      (π.comp (action ρ).coordinateInl.hom.toCoalgHom) x ≠ ⊥ := by
+  obtain ⟨T, hT, h1⟩ := j.range.exists_isComplement_right 1
+  refine (weightSpace_induced_restrictActing_ne_bot_iff ρ M (t := ((↑) : T → Γ))
+    (hT.comp ((MonoidHom.ofInjective hj).toEquiv.prodCongr (.refl T)).bijective) π x).mpr
+      ⟨⟨1, h1⟩, ?_⟩
+  rwa [coordinateInlConj_one]
 
 end Induced
 

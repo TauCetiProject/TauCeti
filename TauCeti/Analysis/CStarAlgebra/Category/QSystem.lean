@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Category.Dimension
 public import TauCeti.Analysis.CStarAlgebra.Category.Monoidal.Basic
-public import TauCeti.Analysis.Complex.Sqrt.OfReal
+public import TauCeti.Analysis.RCLike.Sqrt
 public import TauCeti.CategoryTheory.Dagger.QSystem.Rescale
+import TauCeti.Analysis.CStarAlgebra.Category.Order
 import TauCeti.CategoryTheory.Monoidal.Mon
 
 /-!
@@ -26,9 +27,11 @@ tensor unit are scalars, then a nonzero Q-system with unit `i` has `i†i = d` f
 isometric unit and `m m† = d`.
 
 The copairing `m†i` bounds the intrinsic dimension of a dagger Frobenius object `Q` by
-`(‖i‖ ‖m‖) ^ 2`, and by `‖i‖ ^ 2` for a Q-system.
+`(‖i‖ ‖m‖) ^ 2`, and by `‖i‖ ^ 2` for a Q-system. If the self-duality with this copairing is
+standard then it computes the intrinsic dimension, so the two bounds are equalities, the first when
+`m m†` is a scalar.
 
-The invertible scalar `√d` is `Complex.ofRealSqrtUnit`.
+The invertible scalar `√d` is `RCLike.ofRealSqrtUnit ℂ`.
 
 ## Main declarations
 
@@ -44,6 +47,15 @@ The invertible scalar `√d` is `Complex.ofRealSqrtUnit`.
 * `TauCeti.CStarCategory.one_le_norm_one`: the unit of a nonzero Q-system has norm at least `1`.
 * `TauCeti.CStarCategory.intrinsicDimension_le_norm_one_mul_norm_mul_sq`,
   `TauCeti.CStarCategory.intrinsicDimension_le_norm_one_sq`: the bounds for intrinsic dimension.
+* `TauCeti.CStarCategory.intrinsicDimension_eq_norm_one_mul_norm_mul_sq_of_isStandard`,
+  `TauCeti.CStarCategory.intrinsicDimension_eq_norm_one_sq_of_isStandard`: these bounds are
+  equalities when the self-duality is standard, and in the first case `m m†` is a scalar.
+* `TauCeti.CStarCategory.one_comp_dagger_one_eq_intrinsicDimension_smul_id_of_isStandard`:
+  `i†i = d` for the intrinsic dimension `d` of a Q-system whose self-duality is standard, if the
+  endomorphisms of the tensor unit are scalars.
+* `TauCeti.CStarCategory.dagger_mul_comp_mul_eq_intrinsicDimension_smul_id_of_isStandard`:
+  `m m† = d` for the intrinsic dimension `d` of a dagger Frobenius object whose self-duality is
+  standard, if `i†i = 1` and `m m†` is a scalar.
 
 ## References
 
@@ -72,32 +84,36 @@ variable {C : Type*} [Category* C] [MonoidalCategory C] [DaggerCategory C] [Prea
 rescaled by `√d`, is a Q-system. -/
 theorem DaggerFrobeniusObj.isQSystem_rescale_sqrt [DaggerFrobeniusObj Q]
     (hm : dagger μ[Q] ≫ μ[Q] = (d : ℂ) • 𝟙 Q) :
-    @IsQSystem _ _ _ _ Q (h.rescale (Complex.ofRealSqrtUnit hd)) :=
-  DaggerFrobeniusObj.isQSystem_rescale Q _ (by rw [hm, Complex.star_ofRealSqrtUnit_mul_self])
+    @IsQSystem _ _ _ _ Q (h.rescale (RCLike.ofRealSqrtUnit ℂ hd)) :=
+  DaggerFrobeniusObj.isQSystem_rescale Q _ (by
+    rw [hm, RCLike.star_ofRealSqrtUnit_mul_self, RCLike.ofReal_eq_complex_ofReal])
 
 /-- From the unit-isometric to the separable convention: if `i†i = 1`, then after rescaling by `√d`
 one has `i†i = d`. -/
 theorem rescale_sqrt_one_comp_dagger_rescale_sqrt_one (hi : η[Q] ≫ dagger η[Q] = 𝟙 (𝟙_ C)) :
-    (h.rescale (Complex.ofRealSqrtUnit hd)).one ≫
-        dagger (h.rescale (Complex.ofRealSqrtUnit hd)).one =
+    (h.rescale (RCLike.ofRealSqrtUnit ℂ hd)).one ≫
+        dagger (h.rescale (RCLike.ofRealSqrtUnit ℂ hd)).one =
       (d : ℂ) • 𝟙 (𝟙_ C) := by
-  rw [rescale_one_comp_dagger_rescale_one, hi, mul_comm, Complex.star_ofRealSqrtUnit_mul_self]
+  rw [rescale_one_comp_dagger_rescale_one, hi, mul_comm,
+    RCLike.star_ofRealSqrtUnit_mul_self, RCLike.ofReal_eq_complex_ofReal]
 
 /-- From the separable to the unit-isometric convention: a Q-system rescaled by `(√d)⁻¹` has
 `m m† = d`. -/
 theorem IsQSystem.dagger_rescale_sqrt_inv_mul_comp_rescale_sqrt_inv_mul [IsQSystem Q] :
-    dagger (h.rescale (Complex.ofRealSqrtUnit hd)⁻¹).mul ≫
-        (h.rescale (Complex.ofRealSqrtUnit hd)⁻¹).mul =
+    dagger (h.rescale (RCLike.ofRealSqrtUnit ℂ hd)⁻¹).mul ≫
+        (h.rescale (RCLike.ofRealSqrtUnit ℂ hd)⁻¹).mul =
       (d : ℂ) • 𝟙 Q := by
-  rw [IsQSystem.dagger_rescale_inv_mul_comp_rescale_inv_mul, Complex.star_ofRealSqrtUnit_mul_self]
+  rw [IsQSystem.dagger_rescale_inv_mul_comp_rescale_inv_mul,
+    RCLike.star_ofRealSqrtUnit_mul_self, RCLike.ofReal_eq_complex_ofReal]
 
 /-- From the separable to the unit-isometric convention: if `i†i = d`, then after rescaling by
 `(√d)⁻¹` the unit is an isometry. -/
 theorem rescale_sqrt_inv_one_comp_dagger_eq_id (hi : η[Q] ≫ dagger η[Q] = (d : ℂ) • 𝟙 (𝟙_ C)) :
-    (h.rescale (Complex.ofRealSqrtUnit hd)⁻¹).one ≫
-        dagger (h.rescale (Complex.ofRealSqrtUnit hd)⁻¹).one =
+    (h.rescale (RCLike.ofRealSqrtUnit ℂ hd)⁻¹).one ≫
+        dagger (h.rescale (RCLike.ofRealSqrtUnit ℂ hd)⁻¹).one =
       𝟙 (𝟙_ C) :=
-  rescale_inv_one_comp_dagger_eq_id Q _ (by rw [hi, Complex.star_ofRealSqrtUnit_mul_self])
+  rescale_inv_one_comp_dagger_eq_id Q _ (by
+    rw [hi, RCLike.star_ofRealSqrtUnit_mul_self, RCLike.ofReal_eq_complex_ofReal])
 
 end Sqrt
 
@@ -126,11 +142,11 @@ with `m m† = d` for some `d > 0`, rescaled by `√d`, is a Q-system. The Frobe
 assumed. -/
 theorem isQSystem_rescale_sqrt {d : ℝ} (hd : 0 < d)
     (hm : dagger μ[Q] ≫ μ[Q] = (d : ℂ) • 𝟙 Q) :
-    @IsQSystem _ _ _ _ Q (h.rescale (Complex.ofRealSqrtUnit hd)) :=
+    @IsQSystem _ _ _ _ Q (h.rescale (RCLike.ofRealSqrtUnit ℂ hd)) :=
   @IsQSystem.of_dagger_mul_comp_mul _ _ _ _ Q (h.rescale _) _ _ _ _
     (fun _ => dagger_comp_self_eq_zero.1)
     (dagger_rescale_mul_comp_rescale_mul_eq_id Q _
-      (by rw [hm, Complex.star_ofRealSqrtUnit_mul_self]))
+      (by rw [hm, RCLike.star_ofRealSqrtUnit_mul_self, RCLike.ofReal_eq_complex_ofReal]))
 
 omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] [DaggerMonoidalCategory C] in
 /-- The multiplication of a nonzero Q-system has norm `1`. -/
@@ -179,6 +195,61 @@ theorem intrinsicDimension_le_norm_one_sq [IsQSystem Q] :
   · rw [intrinsicDimension_eq_zero_of_isZero hQ]
     positivity
   · simpa [norm_mul_eq_one Q hQ] using intrinsicDimension_le_norm_one_mul_norm_mul_sq Q
+
+/-! ### Standard dagger Frobenius objects -/
+
+variable {Q}
+
+omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
+/-- Let `Q` be a dagger Frobenius object with multiplication `m` and unit `i` whose self-duality is
+standard, and suppose that `m m†` is a scalar. Then `Q` has intrinsic dimension
+`(‖i‖ ‖m‖) ^ 2`. -/
+theorem intrinsicDimension_eq_norm_one_mul_norm_mul_sq_of_isStandard [DaggerFrobeniusObj Q]
+    (hs : (DaggerFrobeniusObj.exactPairing Q).IsStandard) {c : ℂ}
+    (hm : dagger μ[Q] ≫ μ[Q] = c • 𝟙 Q) :
+    intrinsicDimension Q = (‖η[Q]‖ * ‖μ[Q]‖) ^ 2 := by
+  have hm' : dagger μ[Q] ≫ dagger (dagger μ[Q]) = (‖μ[Q]‖ : ℂ) ^ 2 • 𝟙 Q := by
+    rw [dagger_dagger, dagger_comp_self_eq_norm_sq_smul_id_of_eq_smul hm]
+  rw [hs.intrinsicDimension_eq_norm_coevaluation_sq, DaggerFrobeniusObj.exactPairing_coevaluation,
+    norm_comp_sq_of_comp_dagger_eq_smul_id hm']
+  simp [mul_pow, mul_comm]
+
+omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
+/-- The intrinsic dimension of a Q-system with unit `i` whose self-duality is standard is
+`‖i‖ ^ 2`. -/
+theorem intrinsicDimension_eq_norm_one_sq_of_isStandard [IsQSystem Q]
+    (hs : (DaggerFrobeniusObj.exactPairing Q).IsStandard) :
+    intrinsicDimension Q = ‖η[Q]‖ ^ 2 := by
+  by_cases hQ : IsZero Q
+  · rw [intrinsicDimension_eq_zero_of_isZero hQ, hQ.eq_of_tgt η[Q] 0]
+    simp
+  · simpa [norm_mul_eq_one Q hQ] using
+      intrinsicDimension_eq_norm_one_mul_norm_mul_sq_of_isStandard hs (c := 1) (by simp)
+
+omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
+/-- If the endomorphisms of the tensor unit are scalars, then a Q-system with unit `i` whose
+self-duality is standard has `i†i = d`, where `d` is its intrinsic dimension. -/
+theorem one_comp_dagger_one_eq_intrinsicDimension_smul_id_of_isStandard [IsQSystem Q]
+    (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C))))
+    (hs : (DaggerFrobeniusObj.exactPairing Q).IsStandard) :
+    η[Q] ≫ dagger η[Q] = (intrinsicDimension Q : ℂ) • 𝟙 (𝟙_ C) := by
+  rw [self_comp_dagger_eq_norm_sq_smul_id _ hC, intrinsicDimension_eq_norm_one_sq_of_isStandard hs]
+  norm_cast
+
+omit [MonoidalLinear ℂ C] in
+/-- Let `Q` be a dagger Frobenius object with multiplication `m` and unit `i` whose self-duality is
+standard. If `i†i = 1` and `m m†` is a scalar, then that scalar is the intrinsic dimension of
+`Q`. -/
+theorem dagger_mul_comp_mul_eq_intrinsicDimension_smul_id_of_isStandard [DaggerFrobeniusObj Q]
+    (hs : (DaggerFrobeniusObj.exactPairing Q).IsStandard) (hi : η[Q] ≫ dagger η[Q] = 𝟙 (𝟙_ C))
+    {c : ℂ} (hm : dagger μ[Q] ≫ μ[Q] = c • 𝟙 Q) :
+    dagger μ[Q] ≫ μ[Q] = (intrinsicDimension Q : ℂ) • 𝟙 Q := by
+  by_cases h₀ : IsZero (𝟙_ C)
+  · exact (MonObj.one_eq_zero_iff.1 (h₀.eq_of_src η[Q] 0)).eq_of_src _ _
+  · have hi' : ‖η[Q]‖ ^ 2 = 1 := by rw [← norm_self_comp_dagger, hi, norm_id h₀]
+    rw [dagger_comp_self_eq_norm_sq_smul_id_of_eq_smul hm,
+      intrinsicDimension_eq_norm_one_mul_norm_mul_sq_of_isStandard hs hm, mul_pow, hi', one_mul]
+    norm_cast
 
 end
 

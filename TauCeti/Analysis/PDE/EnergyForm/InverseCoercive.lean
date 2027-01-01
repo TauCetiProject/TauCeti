@@ -40,6 +40,13 @@ predicate be applied to inverse-coercive coefficients, with constants depending 
   namespace, `exists_uniformlyEllipticOn_setIntegral_sub_setIntegral_le_energyFormH1` for weak
   supersolutions with that right-hand side.
 
+Without normalizing, almost-everywhere bounds on all three coefficients become pointwise bounds:
+
+* `TauCeti.PDE.IsUniformlyEllipticAE.exists_uniformlyEllipticOn_and_bounds_and_energyFormH1_eq`:
+  if `‖b‖ ≤ β`, `|c| ≤ γ` and `δ ≤ c` almost everywhere on `Ω`, there are coefficients
+  `(a', b', c')` with the same energy form on `H¹(Ω)` satisfying the ellipticity and all these
+  bounds at every point of `Ω`, with the same constants.
+
 The normalization transfers the drift-free diagonal lower bounds to inverse-coercive `a`, for a
 drift vanishing almost everywhere and almost everywhere bounds on the mass coefficient:
 
@@ -243,6 +250,56 @@ theorem exists_uniformlyEllipticOn_setIntegral_sub_setIntegral_le_energyFormH1
   simp only [heq, Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
     ← mul_sub]
   exact mul_le_mul_of_nonneg_left (hu v hv) (inv_nonneg.2 h.pos.le)
+
+/-! ### Pointwise bounds on all coefficients -/
+
+/-- **From almost-everywhere to pointwise bounds on the coefficients.** Let `a`, `b`, `c` be
+measurable on `Ω`, with `a` inverse-coercive with constants `λ, Λ`, and `‖b‖ ≤ β`, `|c| ≤ γ` and
+`δ ≤ c` almost everywhere on `Ω`. Then there are measurable coefficients `a'`, `b'`, `c'` with the
+same energy form on `H¹(Ω)` which satisfy these bounds at every point of `Ω`, with the same
+constants; for `a'` this is the pointwise operator-bound predicate. With `δ = 0` the sign condition
+`0 ≤ c` is kept, and `δ = -γ` imposes no condition beyond `|c| ≤ γ`. -/
+theorem exists_uniformlyEllipticOn_and_bounds_and_energyFormH1_eq {beta gamma delta : ℝ}
+    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
+    (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma)
+    (hc_lower : ∀ᵐ x ∂mu.restrict Omega, delta ≤ c x) :
+    ∃ (a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (b' : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
+      (c' : EuclideanSpace ℝ ι → ℝ),
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a' lam Lam ∧
+      AEStronglyMeasurable a' (mu.restrict Omega) ∧
+      AEStronglyMeasurable b' (mu.restrict Omega) ∧
+      AEStronglyMeasurable c' (mu.restrict Omega) ∧
+      (∀ x ∈ Omega, ‖b' x‖ ≤ beta) ∧ (∀ x ∈ Omega, ‖c' x‖ ≤ gamma) ∧
+      (∀ x ∈ Omega, delta ≤ c' x) ∧
+      ∀ u v : W1p mu Omega 2, energyFormH1 a' b' c' u v = energyFormH1 a b c u v := by
+  obtain ⟨a', haa', h'⟩ := h.exists_ae_eq_uniformlyEllipticOn
+  have hell := h'.mono_set (subset_univ (Omega : Set (EuclideanSpace ℝ ι)))
+  obtain hempty | hne := (Omega : Set (EuclideanSpace ℝ ι)).eq_empty_or_nonempty
+  · have hnot : ∀ x, x ∉ Omega := fun x hx ↦ (hempty.subset hx).elim
+    exact ⟨a', b, c, hell, ha.congr haa', hb, hc, fun x hx ↦ (hnot x hx).elim,
+      fun x hx ↦ (hnot x hx).elim, fun x hx ↦ (hnot x hx).elim,
+      energyFormH1_congr_ae haa'.symm .rfl .rfl⟩
+  -- On a nonempty `Ω` the bounds hold somewhere, so the sets of admissible values are nonempty.
+  have : (ae (mu.restrict Omega)).NeBot :=
+    ae_restrict_neBot.2 (Omega.isOpen.measure_pos mu hne).ne'
+  have hb_mem : ∀ᵐ x ∂mu.restrict Omega, b x ∈ Metric.closedBall 0 beta :=
+    hb_bound.mono fun _ hx ↦ mem_closedBall_zero_iff.2 hx
+  have hc_mem : ∀ᵐ x ∂mu.restrict Omega, c x ∈ Ici delta ∩ Metric.closedBall 0 gamma := by
+    filter_upwards [hc_lower, hc_bound] with x h₁ h₂
+    exact ⟨h₁, mem_closedBall_zero_iff.2 h₂⟩
+  obtain ⟨b', hb', hb'_mem, hbb'⟩ := hb.exists_stronglyMeasurable_range_subset
+    Metric.isClosed_closedBall.measurableSet (hb_mem.exists.imp' b fun _ hx ↦ hx) hb_mem
+  obtain ⟨c', hc', hc'_mem, hcc'⟩ := hc.exists_stronglyMeasurable_range_subset
+    (measurableSet_Ici.inter Metric.isClosed_closedBall.measurableSet)
+    (hc_mem.exists.imp' c fun _ hx ↦ hx) hc_mem
+  exact ⟨a', b', c', hell, ha.congr haa', hb'.aestronglyMeasurable, hc'.aestronglyMeasurable,
+    fun x _ ↦ mem_closedBall_zero_iff.1 (hb'_mem x),
+    fun x _ ↦ mem_closedBall_zero_iff.1 (hc'_mem x).2, fun x _ ↦ (hc'_mem x).1,
+    energyFormH1_congr_ae haa'.symm hbb'.symm hcc'.symm⟩
 
 /-! ### Diagonal lower bounds without drift -/
 

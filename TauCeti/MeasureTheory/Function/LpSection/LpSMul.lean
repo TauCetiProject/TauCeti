@@ -57,6 +57,7 @@ into `Lᵖ` sections.
 * The `IsBoundedSMul` instance, and `TauCeti.LpSection.lpSMulL`: multiplication as a continuous
   bilinear map, Mathlib's `ContinuousLinearMap.lsmul` for this action, with the composition laws
   `TauCeti.LpSection.lpSMulL_mul` and `TauCeti.LpSection.lpSMulL_one`.
+* `TauCeti.LpSection.norm_lpSMulL_le_essSup`: `‖M_φ‖ ≤ ess sup ‖φ‖`.
 * `TauCeti.LpSection.inner_lpSMul_left`, `inner_lpSMul_right` and `adjoint_lpSMulL`:
   `M_φ† = M_{star φ}`.
 * `TauCeti.LpSection.lpSMulRight`: multiplication `g ↦ g • σ` of scalar `Lᵖ` functions with an
@@ -195,6 +196,15 @@ above. Its value at `φ` is the multiplication operator `M_φ`, of norm at most 
 abbrev lpSMulL [Fact (1 ≤ p)] :
     Lp 𝕜 ∞ μ →L[𝕜] LpSection 𝕜 F E p μ →L[𝕜] LpSection 𝕜 F E p μ :=
   ContinuousLinearMap.lsmul 𝕜 (Lp 𝕜 ∞ μ)
+
+/-- **The norm of a multiplication operator** is at most the essential supremum of the function:
+`‖M_φ‖ ≤ ess sup ‖φ‖`. The essential supremum of an `L^∞` function is finite, so its real value
+loses nothing. -/
+theorem norm_lpSMulL_le_essSup [Fact (1 ≤ p)] :
+    ‖lpSMulL 𝕜 F E p μ φ‖ ≤ (essSup (fun x ↦ ‖φ x‖ₑ) μ).toReal := by
+  refine (ContinuousLinearMap.opNorm_lsmul_apply_le φ).trans_eq ?_
+  rw [Lp.norm_def, eLpNorm_exponent_top (Lp.aestronglyMeasurable φ),
+    eLpNormEssSup_eq_essSup_eNorm]
 
 /-- **Composition of multiplication operators**: `M_{φ ψ} = M_φ ∘ M_ψ`. -/
 @[simp]

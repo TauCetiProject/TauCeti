@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.Hill.Floquet
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
@@ -42,7 +43,7 @@ formulas `TauCeti.IsHillSolution.eq_cos_add_sin_div_sub_integral` and
 
 public section
 
-open Set MeasureTheory
+open Filter Set MeasureTheory
 open scoped Real
 
 namespace TauCeti
@@ -183,5 +184,42 @@ theorem hillDiscriminant_growth (hQ : Continuous Q) :
   refine ⟨differentiable_hillDiscriminant hQ, C, fun lam hlam ↦ ?_⟩
   -- `Complex.sqrt lam` is by definition the principal power `lam ^ 2⁻¹`.
   simpa only [Complex.sqrt, one_div] using hC lam hlam
+
+/-- On the negative real axis, the real part of the discriminant eventually dominates
+half the growing exponential in the free discriminant. -/
+theorem eventually_exp_div_two_le_hillDiscriminant_re (hQ : Continuous Q) :
+    ∀ᶠ lam : ℝ in atBot, Real.exp (π * √(-lam)) / 2 ≤ (hillDiscriminant Q lam).re := by
+  obtain ⟨C, -, hC⟩ := norm_hillDiscriminant_sub_two_mul_cos_le hQ
+  have hsqrt : Tendsto (fun lam : ℝ ↦ √(-lam)) atBot atTop :=
+    Real.tendsto_sqrt_atTop.comp tendsto_neg_atBot_atTop
+  filter_upwards [hsqrt.eventually_ge_atTop (max 1 (2 * C))] with lam hlam
+  set t := √(-lam) with t_def
+  have ht : 1 ≤ t := le_of_max_le_left hlam
+  have htC : 2 * C ≤ t := le_of_max_le_right hlam
+  have hneg : 1 ≤ -lam := Real.one_le_sqrt.mp ht
+  have hlam0 : lam ≤ 0 := by linarith
+  have hnorm : 1 ≤ ‖(lam : ℂ)‖ := by
+    simpa only [Complex.norm_real, Real.norm_eq_abs, abs_of_nonpos hlam0] using hneg
+  have h := hC lam hnorm
+  have hcos : Complex.cos (π * Complex.sqrt lam) = (Real.cosh (π * t) : ℂ) := by
+    rw [Complex.sqrt_ofReal_of_nonpos hlam0, ← mul_assoc, Complex.cos_mul_I, Complex.ofReal_cosh]
+    push_cast
+    rw [t_def]
+  rw [hcos, Complex.sqrt_ofReal_of_nonpos hlam0] at h
+  simp only [Complex.mul_im, Complex.ofReal_re, Complex.I_im, mul_one, Complex.ofReal_im,
+    Complex.I_re, mul_zero, add_zero, norm_mul, Complex.norm_real, Complex.norm_I,
+    Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)] at h
+  -- `Re Δ ≥ 2 cosh(πt) - C e^{πt}/t ≥ e^{πt}/2`.
+  have hre : 2 * Real.cosh (π * t) - (hillDiscriminant Q lam).re ≤
+      C * Real.exp (π * t) / t := by
+    refine le_trans ?_ h
+    have := Complex.abs_re_le_norm (hillDiscriminant Q lam - 2 * (Real.cosh (π * t) : ℂ))
+    simp only [Complex.sub_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+      mul_zero, sub_zero, Complex.re_ofNat, Complex.im_ofNat] at this
+    linarith [neg_abs_le ((hillDiscriminant Q lam).re - 2 * Real.cosh (π * t))]
+  have hCt : C * Real.exp (π * t) / t ≤ Real.exp (π * t) / 2 := by
+    rw [div_le_iff₀ (by linarith)]
+    nlinarith [Real.exp_pos (π * t)]
+  linarith [Real.exp_le_two_mul_cosh (π * t)]
 
 end TauCeti

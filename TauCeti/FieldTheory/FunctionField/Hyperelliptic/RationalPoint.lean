@@ -170,17 +170,17 @@ theorem exists_ord_sub_pos_of_sq_eq (h2 : (2 : k) ≠ 0) {f : k[X]} (hf : Square
     (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) {a b : k}
     (hb : b ≠ 0) (hab : b ^ 2 = f.eval a) :
     letI : FiniteDimensional (RatFunc k) F :=
-      (finiteDimensional_and_isSeparable_of_sq_eq h2 hf hdeg hgen hy).1
+      (finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy).1
     ∃ P : Place k F, P.restrict k (RatFunc k) = adicOfIrreducible (irreducible_X_sub_C a) ∧
       P.degree = 1 ∧ ramificationIdx (RatFunc k) P = 1 ∧
       0 < P.ord (algebraMap (RatFunc k) F RatFunc.X - algebraMap k F a) ∧
       0 < P.ord (y - algebraMap k F b) := by
-  obtain ⟨_, _⟩ := finiteDimensional_and_isSeparable_of_sq_eq h2 hf hdeg hgen hy
+  obtain ⟨_, _⟩ := finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy
   obtain ⟨σ, P, hPQ, hPD, hne⟩ := exists_smul_ne_ord_sub_pos h2 hf hdeg hgen hy hb hab
   have hfa : ¬X - C a ∣ f := by
     rw [dvd_iff_isRoot, IsRoot, ← hab]
     exact pow_ne_zero 2 hb
-  have he := ramificationIdx_eq_one_of_restrict_eq h2 hf hgen hy (irreducible_X_sub_C a) hfa hPQ
+  have he := ramificationIdx_eq_one_of_restrict_eq h2 hgen hy (irreducible_X_sub_C a) hfa hPQ
   refine ⟨P, hPQ, degree_eq_one_of_smul_ne (finrank_ratFunc_eq_two_of_sq_eq hf hdeg hgen hy)
     (degree_adicOfIrreducible_X_sub_C a) σ hPQ hne, he, ?_, hPD⟩
   have hxa : algebraMap (RatFunc k) F RatFunc.X - algebraMap k F a =

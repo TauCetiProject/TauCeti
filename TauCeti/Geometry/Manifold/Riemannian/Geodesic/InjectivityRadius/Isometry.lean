@@ -10,8 +10,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Rescale
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Exponential
 
@@ -108,11 +106,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [RiemannianBundle (fun x : N ↦ TangentSpace J x)]
   {f : M → N} {p : M} {r : ℝ}
 
-private theorem mem_ball_zero_iff_linearIsometryEquiv
-    (e : TangentSpace I p ≃ₗᵢ[ℝ] TangentSpace J (f p)) (v : TangentSpace I p) :
-    e v ∈ Metric.ball 0 r ↔ v ∈ Metric.ball 0 r := by
-  simp only [mem_ball_zero_iff, LinearIsometryEquiv.norm_map]
-
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [FiniteDimensional ℝ F] [IsManifold J ∞ N] [T2Space N]
@@ -144,32 +137,17 @@ theorem isNormalDomain_ball_and_injOn_of_isNormalDomain_ball
     (hN : IsNormalDomain J N (f p) (Metric.ball 0 r)) :
     IsNormalDomain I M p (Metric.ball 0 r) ∧
       InjOn f (riemannianExp I M p '' Metric.ball 0 r) := by
-  have hr : 0 < r := by simpa using hN.zero_mem
-  obtain ⟨e, he⟩ := hf.exists_linearIsometryEquiv_eq_mfderiv p
-  have heB := mem_ball_zero_iff_linearIsometryEquiv (r := r) e
-  have hcomm : riemannianExp J N (f p) ∘ e = f ∘ riemannianExp I M p := by
-    funext v
-    exact (congrArg (riemannianExp J N (f p)) (he v)).trans (hf.riemannianExp_mfderiv hp v)
-  have hinj : InjOn (f ∘ riemannianExp I M p) (Metric.ball 0 r) := by
-    rw [← hcomm]
-    exact fun u hu v hv huv ↦ e.injective (hN.injOn ((heB u).2 hu) ((heB v).2 hv) huv)
-  have hdom : expDomain I M p = univ := expDomain_eq_univ_iff.2 hp
-  refine ⟨⟨Metric.isOpen_ball, Metric.mem_ball_self hr,
-    (convex_ball _ _).starConvex (Metric.mem_ball_self hr), by rw [hdom]; exact subset_univ _,
-    fun u hu v hv huv ↦ hinj hu hv (congrArg f huv), ?_⟩, ?_⟩
-  · rintro ⟨v, hv⟩
-    have He : IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace I p) 𝓘(ℝ, TangentSpace J (f p)) ∞ e v := by
-      simpa only [ContinuousLinearEquiv.coe_toDiffeomorph,
-        LinearIsometryEquiv.coe_toContinuousLinearEquiv] using
-        e.toContinuousLinearEquiv.toDiffeomorph.isLocalDiffeomorph v
-    have H := IsLocalDiffeomorphAt.comp (hf := He)
-      (hg := hN.isLocalDiffeomorphOn ⟨e v, (heB v).2 hv⟩)
-    rw [hcomm] at H
-    exact H.of_comp_left
-      (hf.isLocalDiffeomorph (n := ∞) (by simp) le_rfl (riemannianExp I M p v))
-      (continuousAt_riemannianExp (by rw [hdom]; trivial))
-  · rintro _ ⟨u, hu, rfl⟩ _ ⟨v, hv, rfl⟩ h
-    exact congrArg (riemannianExp I M p) (hinj hu hv h)
+  have hball : mfderiv I J f p ⁻¹' Metric.ball 0 r = Metric.ball 0 r := by
+    ext v
+    simp only [mem_preimage, mem_ball_zero_iff, hf.norm_mfderiv]
+  have hM := hf.isNormalDomain_preimage_mfderiv hN (by
+    rw [expDomain_eq_univ_iff.2 hp]; exact subset_univ _)
+  rw [hball] at hM
+  refine ⟨hM, ?_⟩
+  rintro _ ⟨u, hu, rfl⟩ _ ⟨v, hv, rfl⟩ h
+  rw [← hball] at hu hv
+  rw [← hf.riemannianExp_mfderiv hp, ← hf.riemannianExp_mfderiv hp] at h
+  exact congrArg (riemannianExp I M p) (hf.mfderiv_injective p (hN.injOn hu hv h))
 
 /-- For a local Riemannian isometry at a geodesically complete source point, a normal ball
 in the target corresponds to a normal ball in the source on whose exponential image the map

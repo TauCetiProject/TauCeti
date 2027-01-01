@@ -9,6 +9,7 @@ public import Mathlib.Topology.Covering.FundamentalGroupCircle
 public import Mathlib.Topology.Instances.AddCircle.Real
 public import Mathlib.Analysis.Convex.Contractible
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
+public import Mathlib.CategoryTheory.SingleObj
 import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
 public import TauCeti.AlgebraicTopology.UniversalCover.AddCircle
@@ -81,6 +82,9 @@ transformation, so `deck ((↑) : 𝕜 → AddCircle p)` acts transitively on ev
   `Circle.expLoop` generates `π₁(Circle, 1)` and has infinite order.
 * `Circle.mapOfEq_toCircle_expLoop`: a loop `γ`, read as a map from the circle, sends the class
   of `Circle.expLoop` to the class of `γ`.
+* `Path.exists_map_eq_mul_inv_of_toCircle`: a functor from a fundamental groupoid to a group that
+  kills the class of a loop is a coboundary on the paths that factor through the loop, read as a map
+  from the circle.
 * `Circle.mapOfEq_toCircle`: a loop `γ`, read as a map from the circle, induces on fundamental
   groups the homomorphism sending a class of degree `k` to the `k`-th power of the class of `γ`.
 * `Circle.bijective_mapOfEq_toCircle_of_zpowers_eq_top`: a loop generating an infinite
@@ -599,6 +603,53 @@ theorem mapOfEq_toCircle_expLoop {X : Type*} [TopologicalSpace X] {x : X} (γ : 
     simpa using γ.toCircle_exp t
   conv_rhs => rw [← h, Path.Homotopic.Quotient.mk_cast, Path.Homotopic.Quotient.mk_map]
   exact FundamentalGroup.mapOfEq_apply _ _ _
+
+open CategoryTheory unitInterval in
+/-- **A group-valued functor that kills a loop is a coboundary along the loop.** Let `G` be a
+functor from the fundamental groupoid of `X` to a group that sends the class of a loop `p` to `1`.
+Then on the paths that factor through `p`, read as a map from the circle, the value of `G` is
+`d b * (d a)⁻¹` for a function `d` on the circle, where `a` and `b` are the points of the circle at
+which the path starts and ends. -/
+theorem _root_.Path.exists_map_eq_mul_inv_of_toCircle {X : Type*} [TopologicalSpace X] {x : X}
+    {M : Type*} [Group M] (p : Path x x) {G : FundamentalGroupoid X ⥤ SingleObj M}
+    (hp : G.map (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk p)).asHom = (1 : M)) :
+    ∃ d : Circle → M, ∀ {y z : X} (q : Path y z) (u : C(I, Circle)),
+      (∀ t, q t = p.toCircle (u t)) →
+        G.map (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk q)) =
+          d (u 1) * (d (u 0))⁻¹ := by
+  -- The value of `G` on the class of a path depends only on the points of the path.
+  have hG {y z y' z' : X} (q : Path y z) (q' : Path y' z') (h : ∀ t, q t = q' t) :
+      (G.map (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk q)) : M) =
+        G.map (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk q')) := by
+    obtain rfl : y = y' := q.source.symm.trans ((h 0).trans q'.source)
+    obtain rfl : z = z' := q.target.symm.trans ((h 1).trans q'.target)
+    rw [Path.ext (funext h)]
+  let K := FundamentalGroupoid.map p.toCircle ⋙ G
+  -- By definition, `K` is `G` on the image of a path under `p.toCircle`.
+  have hK {a b : Circle} (v : Path a b) :
+      K.map (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk v)) =
+        G.map (FundamentalGroupoid.fromPath
+          (Path.Homotopic.Quotient.mk (v.map p.toCircle.continuous))) := rfl
+  -- The functor `K` kills the generator of the fundamental group of the circle, so every loop.
+  have hexp : FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk expLoop) ∈
+      (K.mapEnd (.mk 1)).ker := by
+    refine MonoidHom.mem_ker.2 (End.ext ?_)
+    rw [Functor.mapEnd_apply_asHom, End.one_asHom, SingleObj.id_as_one, ← hp,
+      Path.Homotopic.Quotient.asHom_fromPath, Path.Homotopic.Quotient.asHom_fromPath, hK]
+    exact hG _ p fun t ↦ by simp [p.toCircle_exp]
+  have hloop (g : FundamentalGroup Circle 1) : K.map g.asHom = (1 : M) := by
+    have hg : g ∈ (K.mapEnd (.mk 1)).ker :=
+      Subgroup.zpowers_le.2 hexp (zpowers_fromPath_expLoop ▸ Subgroup.mem_top g)
+    rw [← Functor.mapEnd_apply_asHom, MonoidHom.mem_ker.1 hg, End.one_asHom, SingleObj.id_as_one]
+  let τ (a : Circle) : FundamentalGroupoid.mk (1 : Circle) ⟶ .mk a :=
+    FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (PathConnectedSpace.somePath 1 a))
+  refine ⟨fun a ↦ K.map (τ a), fun q u h ↦ ?_⟩
+  let v : Path (u 0) (u 1) := ⟨u, rfl, rfl⟩
+  have hv := hloop (.of (τ (u 0) ≫
+    FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk v) ≫ inv (τ (u 1))))
+  rw [K.map_comp, K.map_comp, K.map_inv, SingleObj.comp_as_mul, SingleObj.comp_as_mul,
+    SingleObj.inv_as_inv, mul_assoc, inv_mul_eq_one, hK] at hv
+  exact (hG q (v.map p.toCircle.continuous) h).trans (eq_mul_inv_of_mul_eq hv.symm)
 
 /-- **A loop, read as a map from the circle, induces the power map of its class.** The loop `γ`,
 read as a map from the circle by `Path.toCircle`, induces on fundamental groups the composite of

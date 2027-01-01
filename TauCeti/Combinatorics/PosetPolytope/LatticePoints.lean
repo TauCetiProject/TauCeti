@@ -29,6 +29,8 @@ lattice points of the two dilates.
 
 * `TauCeti.mem_smul_orderPolytope`, `TauCeti.mem_smul_chainPolytope`: the inequalities that cut out
   the dilates by a real number `c ≥ 0`, including `c = 0`.
+* `TauCeti.comp_mem_smul_chainPolytope_iff`: the dilates of the chain polytope depend only on which
+  pairs of elements are comparable.
 * `TauCeti.transfer_mem_smul_chainPolytope_iff`: transfer matches the dilates of the two polytopes.
 * `TauCeti.ncard_intCast_mem_smul_orderPolytope`: the number of lattice points of
   `m • orderPolytope P` is the number of monotone maps `P →o Fin (m + 1)`.
@@ -83,6 +85,17 @@ theorem mem_smul_chainPolytope [LE P] {c : ℝ} (hc : 0 ≤ c) {g : P → ℝ} :
   · rw [Set.mem_smul_set_iff_inv_smul_mem₀ hc.ne', mem_chainPolytope]
     simp only [Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum, inv_mul_le_iff₀ hc, mul_one,
       mul_nonneg_iff_of_pos_left (inv_pos.2 hc)]
+
+/-- **The dilates of the chain polytope depend only on comparability**: relabelling the coordinates
+along a bijection that preserves and reflects comparability identifies the dilates of the two chain
+polytopes by a real number `c`. -/
+theorem comp_mem_smul_chainPolytope_iff {Q : Type*} [LE P] [LE Q] (σ : P ≃ Q)
+    (hσ : ∀ x y, Relation.SymmGen (· ≤ ·) (σ x) (σ y) ↔ Relation.SymmGen (· ≤ ·) x y)
+    {c : ℝ} {g : Q → ℝ} : g ∘ σ ∈ c • chainPolytope P ↔ g ∈ c • chainPolytope Q := by
+  simp only [Set.mem_smul_set]
+  refine (σ.arrowCongr (.refl ℝ)).exists_congr fun f ↦ ?_
+  rw [← comp_mem_chainPolytope_iff σ hσ, ← σ.surjective.injective_comp_right.eq_iff]
+  simp [Function.comp_def, funext_iff]
 
 /-- The transfer map matches the dilates of the two polytopes by a real number `c ≥ 0`. -/
 theorem transfer_mem_smul_chainPolytope_iff [PartialOrder P] [Finite P] {c : ℝ} (hc : 0 ≤ c)

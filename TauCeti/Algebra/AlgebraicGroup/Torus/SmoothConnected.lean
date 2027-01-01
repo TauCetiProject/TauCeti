@@ -23,7 +23,8 @@ affine group over a field implies smoothness, so every torus is smooth.
 * `TauCeti.torusCommHopfAlgProperty.geometricallyConnected`: every torus is geometrically
   connected.
 * `TauCeti.torusCommHopfAlgProperty.geometricallyReduced`: every torus is geometrically reduced.
-* `TauCeti.torusCommHopfAlgProperty.smooth`: every torus is smooth.
+* `TauCeti.torusCommHopfAlgProperty.smooth`: every torus is smooth. The instance
+  `TauCeti.TorusCommHopfAlgCat.instSmooth` records this for the coordinate algebra.
 
 ## References
 
@@ -77,5 +78,10 @@ theorem torusCommHopfAlgProperty.smooth
     (hH : torusCommHopfAlgProperty k H) :
     smoothCommHopfAlgProperty k H.obj :=
   smoothCommHopfAlgProperty_of_geometricallyReduced k H.obj hH.geometricallyReduced
+
+/-- The coordinate algebra of a torus is smooth. -/
+instance TorusCommHopfAlgCat.instSmooth {k : Type u} [Field k] (T : TorusCommHopfAlgCat.{u} k) :
+    Algebra.Smooth k T.obj.obj :=
+  (smoothCommHopfAlgProperty_iff _).1 (T.property.smooth k T.obj)
 
 end TauCeti
