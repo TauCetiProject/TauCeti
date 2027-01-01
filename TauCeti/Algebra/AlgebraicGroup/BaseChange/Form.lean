@@ -67,16 +67,6 @@ section Cocycle
 
 variable [Algebra.IsIntegral k L]
 
-/-- The value at `σ` of the cocycle of the underlying isomorphism of algebras. -/
-private theorem formCocycle_ofIso_apply (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H)
-    (σ : Gal(L/k)) (x : L ⊗[k] H) :
-    ((CommHopfAlgCat.ofIso e.symm).toAlgEquiv : L ⊗[k] H ≃ₐ[L] L ⊗[k] H₁).formCocycle σ x =
-      e.hom.hom (σ • (e.inv.hom (σ⁻¹ • x) : L ⊗[k] H₁) : L ⊗[k] H₁) := by
-  have h (y : L ⊗[k] H) : ((CommHopfAlgCat.ofIso e.symm).toAlgEquiv : L ⊗[k] H ≃ₐ[L] L ⊗[k] H₁) y =
-      e.inv.hom y := CommHopfAlgCat.ofIso_apply e.symm y
-  rw [AlgEquiv.formCocycle_apply, AlgEquiv.symm_apply_eq, h, h]
-  exact (e.hom_inv_id_apply _).symm
-
 /-- The cocycle of the underlying isomorphism of algebras takes values in the automorphisms of the
 Hopf algebra. -/
 private theorem formCocycle_mem_range (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H)
@@ -91,8 +81,10 @@ private theorem formCocycle_mem_range (e : baseChange (K := L) H₁ ≅ baseChan
       inv_hom_id := by
         rw [Category.assoc, reassoc_of% ofHom_scalarConj_comp_eq_id e.hom_inv_id, e.inv_hom_id] }
   refine ⟨a, AlgEquiv.ext fun x ↦ ?_⟩
-  rw [autToAlgEquivHom_apply, formCocycle_ofIso_apply, CommHopfAlgCat.hom_comp,
-    BialgHom.comp_apply, hom_ofHom, BialgHom.scalarConj_apply]
+  rw [autToAlgEquivHom_apply, CommHopfAlgCat.hom_comp, BialgHom.comp_apply, hom_ofHom,
+    BialgHom.scalarConj_apply, AlgEquiv.formCocycle_apply]
+  -- By definition `CommHopfAlgCat.ofIso e.symm` is `e.inv`, with inverse `e.hom`.
+  rfl
 
 /-- **The cocycle of a form.** An isomorphism `ψ : G_L ≃ G₁_L`, with coordinate map
 `e : L ⊗[k] H₁ ≅ L ⊗[k] H`, gives the cocycle `σ ↦ ψ⁻¹ ∘ σ(ψ)`. Its value at `σ` is represented in
@@ -114,7 +106,9 @@ theorem formCocycle_asIso_hom_apply (e : baseChange (K := L) H₁ ≅ baseChange
     (σ : Gal(L/k)) (x : L ⊗[k] H) :
     (e.formCocycle σ).asIso.hom.hom x =
       e.hom.hom (σ • (e.inv.hom (σ⁻¹ • x) : L ⊗[k] H₁) : L ⊗[k] H₁) := by
-  rw [← autToAlgEquivHom_apply, autToAlgEquivHom_formCocycle, formCocycle_ofIso_apply]
+  rw [← autToAlgEquivHom_apply, autToAlgEquivHom_formCocycle, AlgEquiv.formCocycle_apply]
+  -- By definition `CommHopfAlgCat.ofIso e.symm` is `e.inv`, with inverse `e.hom`.
+  rfl
 
 /-- The value at `σ` of the cocycle of a form is represented by the composite of `σ(e)⁻¹`
 and `e`, the pullback along `σ(ψ)⁻¹ ∘ ψ`. -/
@@ -218,30 +212,31 @@ theorem mk_formCocycle_eq_iff {e : baseChange (K := L) H₁ ≅ baseChange (K :=
     rw [← formCocycle_mapIso_trans i f, ← ha, formCocycle_trans_asIso, inv_inv, smul_inv']
 
 /-- **Closed subgroups of a form.** Let `I` cut out a closed subgroup of `G` over `k` whose base
-change to `L` is preserved by the values of the cocycle of a form `G₁`. Then the corresponding
-closed subgroup of `G₁_L` is defined over `k`, in a unique way. -/
+change to `L` is mapped into itself by the values of the cocycle of a form `G₁`. Then the
+corresponding closed subgroup of `G₁_L` is defined over `k`, in a unique way. -/
 theorem existsUnique_baseChangeHopfIdeal_eq_comapOfSurjective
     (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H) (I : HopfIdeal k H)
-    (hI : ∀ (σ : Gal(L/k)) (x : baseChange (K := L) H),
-      (e.formCocycle σ).asIso.hom.hom x ∈ baseChangeHopfIdeal (K := L) I ↔
-        x ∈ baseChangeHopfIdeal (K := L) I) :
+    (hI : ∀ (σ : Gal(L/k)), ∀ x ∈ baseChangeHopfIdeal (K := L) I,
+      (e.formCocycle σ).asIso.hom.hom x ∈ baseChangeHopfIdeal (K := L) I) :
     ∃! J : HopfIdeal k H₁, baseChangeHopfIdeal (K := L) J =
       (baseChangeHopfIdeal (K := L) I).comapOfSurjective e.hom.hom
         (ConcreteCategory.bijective_of_isIso e.hom).2 := by
-  refine (existsUnique_baseChangeHopfIdeal_eq_iff _).2 fun σ ↦ HopfIdeal.ext fun y ↦ ?_
-  -- Membership is tested on `σ • z`, and `e (σ • z)` is the value of the cocycle at `σ • e z`.
-  obtain ⟨z, rfl⟩ : ∃ z : L ⊗[k] H₁, σ • z = y := ⟨σ⁻¹ • y, ScalarAut.smul_inv_smul_tensor σ y⟩
-  have hz : (e.formCocycle σ).asIso.hom.hom (σ • (e.hom.hom z : L ⊗[k] H)) =
-      e.hom.hom (σ • z : L ⊗[k] H₁) := by
-    rw [formCocycle_asIso_hom_apply, ScalarAut.inv_smul_smul_tensor]
-    exact congrArg (fun w : L ⊗[k] H₁ ↦ e.hom.hom (σ • w)) (e.hom_inv_id_apply z)
-  have hσ (J : CommHopfAlgCat.{v} k) (I' : HopfIdeal L (baseChange (K := L) J))
+  have hσ (σ : Gal(L/k)) (J : CommHopfAlgCat.{v} k) (I' : HopfIdeal L (baseChange (K := L) J))
       (x : L ⊗[k] J) : σ • x ∈ mapBaseChangeHopfIdeal σ I' ↔ x ∈ I' := by
     rw [← ScalarAut.tensorProductMap_eq_smul]
     exact mem_mapBaseChangeHopfIdeal_map_iff σ I' x
-  rw [hσ, HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_comapOfSurjective, ← hz, hI,
-    ← hσ H (baseChangeHopfIdeal (K := L) I) (e.hom.hom z),
-    mapBaseChangeHopfIdeal_baseChangeHopfIdeal]
+  -- The preimage of `I` is stable under `σ`, as `e (σ • z)` is the value of the cocycle at
+  -- `σ • e z`.
+  have h (σ : Gal(L/k)) (z : L ⊗[k] H₁) (hz : e.hom.hom z ∈ baseChangeHopfIdeal (K := L) I) :
+      e.hom.hom (σ • z : L ⊗[k] H₁) ∈ baseChangeHopfIdeal (K := L) I := by
+    have hI' := hI σ (σ • (e.hom.hom z : L ⊗[k] H)) <| by
+      rwa [← mapBaseChangeHopfIdeal_baseChangeHopfIdeal σ I, hσ]
+    rw [formCocycle_asIso_hom_apply, ScalarAut.inv_smul_smul_tensor] at hI'
+    exact congrArg (fun w : L ⊗[k] H₁ ↦ e.hom.hom (σ • w)) (e.hom_inv_id_apply z) ▸ hI'
+  refine (existsUnique_baseChangeHopfIdeal_eq_iff _).2 fun σ ↦ HopfIdeal.ext fun y ↦ ?_
+  obtain ⟨z, rfl⟩ : ∃ z : L ⊗[k] H₁, σ • z = y := ⟨σ⁻¹ • y, ScalarAut.smul_inv_smul_tensor σ y⟩
+  rw [hσ, HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_comapOfSurjective]
+  exact ⟨h σ z, fun hz ↦ ScalarAut.inv_smul_smul_tensor σ z ▸ h σ⁻¹ _ hz⟩
 
 end CategoryTheory.Iso
 
