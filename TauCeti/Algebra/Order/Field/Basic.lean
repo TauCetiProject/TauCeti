@@ -215,6 +215,19 @@ public section
 
 namespace TauCeti
 
+/-- For `0 < x` there is `e > 0` with `e * p ≤ x` and, if `0 < y`, also `e * q ≤ y`.
+The factors `p` and `q` may have either sign. -/
+theorem exists_pos_mul_le {K : Type*} [Semifield K] [LinearOrder K] [IsStrictOrderedRing K]
+    {x y p q : K} (hx : 0 < x) : ∃ e > 0, e * p ≤ x ∧ (0 < y → e * q ≤ y) := by
+  obtain ⟨r, hr, hrx, hry⟩ : ∃ r > 0, r ≤ x ∧ (0 < y → r ≤ y) := by
+    by_cases hy : 0 < y
+    · exact ⟨min x y, lt_min hx hy, min_le_left _ _, fun _ ↦ min_le_right _ _⟩
+    · exact ⟨x, hx, le_rfl, fun h ↦ absurd h hy⟩
+  obtain ⟨e, he, h⟩ := exists_pos_mul_lt hr (max p q)
+  rw [mul_comm] at h
+  exact ⟨e, he, (mul_le_mul_of_nonneg_left (le_max_left _ _) he.le).trans (h.le.trans hrx),
+    fun hy ↦ (mul_le_mul_of_nonneg_left (le_max_right _ _) he.le).trans (h.le.trans (hry hy))⟩
+
 /-- Translating by `a⁻¹ - 1` and scaling by a positive `a` preserves the strict unit bound. -/
 theorem mul_add_inv_sub_one_lt_one_iff {R : Type*} [Field R] [LinearOrder R]
     [IsStrictOrderedRing R] {a : R} (ha : 0 < a) (t : R) :
