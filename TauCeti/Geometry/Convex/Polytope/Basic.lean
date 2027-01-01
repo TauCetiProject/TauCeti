@@ -17,7 +17,6 @@ import Mathlib.Analysis.Convex.Between
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Analysis.Convex.Exposed.Hull
 import TauCeti.Analysis.Convex.Extreme
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
 import TauCeti.Geometry.Convex.ConvexSpace.Module

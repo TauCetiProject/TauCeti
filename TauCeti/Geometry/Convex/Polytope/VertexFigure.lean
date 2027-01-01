@@ -9,7 +9,6 @@ public import Mathlib.Topology.Algebra.Module.LocallyConvex
 public import TauCeti.Analysis.Convex.Exposed.Face
 public import TauCeti.Geometry.Convex.Polytope.Basic
 
-import Mathlib.Analysis.Convex.Segment
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 import Mathlib.LinearAlgebra.AffineSpace.Ordered
