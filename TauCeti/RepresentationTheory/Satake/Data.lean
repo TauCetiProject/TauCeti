@@ -95,14 +95,10 @@ theorem borelSubgroupContinuousMulEquiv_mem_borelLevel_iff (b : D.pair.borelSubg
 
 /-- The intersection of the Borel with the level is compact in the Borel's own topology. -/
 theorem isCompact_borelLevel :
-    IsCompact (D.borelLevel : Set (WithConv (H.obj.quotient D.pair.borel →ₐ[k] k))) := by
-  have h : Topology.IsClosedEmbedding
-      (quotientPointsHom H.obj D.pair.borel (CommAlgCat.of k k)) := by
-    rw [coe_quotientPointsHom]
-    exact BialgHom.isClosedEmbedding_mapDomain_of_surjective
-      (_root_.CommHopfAlgCat.mkQuotient_surjective H.obj D.pair.borel)
-  exact h.isProperMap.isCompact_preimage (D.model.coe_integralPointsCompactOpenSubgroup ▸
-    D.model.integralPointsCompactOpenSubgroup.isCompact)
+    IsCompact (D.borelLevel : Set (WithConv (H.obj.quotient D.pair.borel →ₐ[k] k))) :=
+  (PointTopology.isClosedEmbedding_quotientPointsHom k H.obj D.pair.borel).isProperMap
+    |>.isCompact_preimage (D.model.coe_integralPointsCompactOpenSubgroup ▸
+      D.model.integralPointsCompactOpenSubgroup.isCompact)
 
 end SatakeData
 
