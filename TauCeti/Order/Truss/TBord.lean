@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.Truss.Bordism
+public import TauCeti.Order.Truss.Invertible
 public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
+public import Mathlib.CategoryTheory.Skeletal
 
 /-!
 # The category of 1-trusses and bordisms
@@ -17,8 +19,9 @@ whose morphisms are the bordisms between them. Composition is relational composi
 (`OneTruss.isBordism_le`). Every finite nonempty 1-truss is isomorphic to exactly one coordinate
 1-truss by a unique isomorphism (`OneTruss.isoCoord`, `OneTruss.nonempty_iso_coord_iff`), which is
 how an arbitrary finite nonempty 1-truss is read as an object of `TBord`: the objects are unique
-representatives of the 1-trusses up to isomorphism of 1-trusses. Invertible bordisms are
-characterized in `TauCeti.Order.Truss.Invertible`, which also shows that `TBord` is skeletal.
+representatives of the 1-trusses up to isomorphism of 1-trusses. By the characterization of
+invertible bordisms in `TauCeti.Order.Truss.Invertible`, `TBord` is
+skeletal: isomorphic objects are equal, and the only automorphism of an object is the identity.
 
 * `TBord.Hom.ext_singFun`: a morphism of `TBord` is determined by its singular function, and
   `TBord.singFun_id`, `TBord.singFun_comp` say that singular functions compose covariantly;
@@ -26,11 +29,15 @@ characterized in `TauCeti.Order.Truss.Invertible`, which also shows that `TBord`
 * `TBord.isTerminalTrivialClosed`: the trivial closed 1-truss `𝕋(1, 0)`, a single point, is
   terminal. `TBord.isInitialTrivialOpen`: the trivial open 1-truss `𝕋(1, 1)`, a single open
   interval, is initial.
+* `TBord.isIso_iff_isInvertible`: a morphism of `TBord` is an isomorphism if and only if its
+  underlying bordism is invertible. `TBord.skeletal`: isomorphic objects of `TBord` are equal,
+  `TBord.eq_of_isIso`: there is at most one isomorphism between two objects, and
+  `TBord.eq_id_of_isIso`: an automorphism of `TBord` is the identity.
 
 ## References
 
 * C. Dorn and C. L. Douglas, *Framed combinatorial topology*, arXiv:2112.14700, Chapter 2:
-  Observation 2.44, Notation 2.45 and Observation 2.46.
+  Observation 2.44, Notation 2.45, Observation 2.46 and Remark 2.47.
 -/
 
 public section
@@ -203,6 +210,49 @@ noncomputable def isInitialTrivialOpen : IsInitial trivialOpen :=
     (fun Y => ⟨_, (⟨fun a => isEmptyElim a, fun a => isEmptyElim a, fun a => isEmptyElim a⟩ :
       trivialOpen.truss.IsSingFun Y.truss isEmptyElim).isBordism⟩)
     fun _ _ => Hom.ext_singFun <| funext isEmptyElim
+
+end TBord
+
+/-! ### `TBord` is skeletal -/
+
+namespace TBord
+
+variable {X Y : TBord}
+
+/-- A morphism of `TBord` is an isomorphism if and only if its underlying bordism is
+invertible, that is, has a two-sided inverse bordism for relational composition. -/
+lemma isIso_iff_isInvertible (f : X ⟶ Y) : IsIso f ↔ f.isBordism.IsInvertible := by
+  rw [OneTruss.IsBordism.isInvertible_iff]
+  constructor
+  · intro _
+    refine ⟨(inv f).rel, (inv f).isBordism, ?_, ?_⟩
+    · rw [← comp_rel, ← id_rel, IsIso.hom_inv_id]
+    · rw [← comp_rel, ← id_rel, IsIso.inv_hom_id]
+  · rintro ⟨R', h', hc, hc'⟩
+    exact ⟨⟨⟨R', h'⟩, hom_ext ((comp_rel f ⟨R', h'⟩).trans (hc.trans (id_rel X).symm)),
+      hom_ext ((comp_rel ⟨R', h'⟩ f).trans (hc'.trans (id_rel Y).symm))⟩⟩
+
+/-- An isomorphism of `TBord` is the bordism of an isomorphism of the underlying 1-trusses. -/
+lemma exists_iso_rel_of_isIso (f : X ⟶ Y) [IsIso f] :
+    ∃ φ : X.truss.Iso Y.truss, f.rel = φ.rel := by
+  exact f.isBordism.exists_iso_rel_of_isInvertible ((isIso_iff_isInvertible f).1 ‹_›)
+
+/-- **`TBord` is skeletal.** Any two isomorphic objects of `TBord`, the category of nonempty
+coordinate 1-trusses and bordisms, are equal. -/
+theorem skeletal : Skeletal TBord := by
+  rintro X Y ⟨e⟩
+  obtain ⟨φ, _⟩ := exists_iso_rel_of_isIso e.hom
+  have := (OneTruss.nonempty_iso_coord_coord_iff (n := X.card) (d := X.dim)).1 ⟨φ⟩
+  exact TBord.ext this.1 this.2
+
+/-- There is at most one isomorphism between two objects of `TBord`. -/
+lemma eq_of_isIso (f g : X ⟶ Y) [IsIso f] [IsIso g] : f = g :=
+  hom_ext (f.isBordism.eq_of_isInvertible g.isBordism ((isIso_iff_isInvertible f).1 ‹_›)
+    ((isIso_iff_isInvertible g).1 ‹_›))
+
+/-- The only automorphism of an object of `TBord` is the identity. -/
+lemma eq_id_of_isIso (f : X ⟶ X) [IsIso f] : f = 𝟙 X :=
+  eq_of_isIso f (𝟙 X)
 
 end TBord
 

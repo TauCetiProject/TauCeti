@@ -5,16 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Order.Truss.TBord
-public import Mathlib.CategoryTheory.Skeletal
+public import TauCeti.Order.Truss.Bordism
 
 /-!
 # Invertible bordisms of 1-trusses
 
 An isomorphism `φ` of 1-trusses determines the relation `φ a ⊴ b`. For a nonempty source this
 relation is a bordism. For arbitrary 1-trusses these are exactly the invertible bordisms, and an
-invertible bordism determines a unique isomorphism. Consequently `TBord` is skeletal: isomorphic
-objects are equal, and the only automorphism of an object is the identity.
+invertible bordism determines a unique isomorphism.
 
 * `OneTruss.Iso.rel`: the relation `φ a ⊴ b` of an isomorphism `φ`.
 * `OneTruss.Iso.isBordism_rel`: for a nonempty source this relation is a bordism.
@@ -26,9 +24,6 @@ objects are equal, and the only automorphism of an object is the identity.
   `OneTruss.IsBordism.existsUnique_iso_rel_of_isInvertible`: that isomorphism is unique.
   `OneTruss.IsBordism.eq_of_isInvertible`: if the source is finite there is at most one
   invertible bordism.
-* `TBord.skeletal`: isomorphic objects of `TBord` are equal,
-  `TBord.eq_of_isIso`: there is at most one isomorphism between two objects, and
-  `TBord.eq_id_of_isIso`: an automorphism of `TBord` is the identity.
 
 ## References
 
@@ -40,7 +35,7 @@ public section
 
 namespace TauCeti
 
-open CategoryTheory Relation
+open Relation
 
 namespace OneTruss
 
@@ -318,48 +313,5 @@ theorem eq_of_isInvertible [Finite T] {R' : T → S → Prop} (h : t.IsBordism s
 end IsBordism
 
 end OneTruss
-
-/-! ### `TBord` is skeletal -/
-
-namespace TBord
-
-variable {X Y : TBord}
-
-/-- A morphism of `TBord` is an isomorphism if and only if its underlying bordism is
-invertible, that is, has a two-sided inverse bordism for relational composition. -/
-lemma isIso_iff_isInvertible (f : X ⟶ Y) : IsIso f ↔ f.isBordism.IsInvertible := by
-  rw [OneTruss.IsBordism.isInvertible_iff]
-  constructor
-  · intro _
-    refine ⟨(inv f).rel, (inv f).isBordism, ?_, ?_⟩
-    · rw [← comp_rel, ← id_rel, IsIso.hom_inv_id]
-    · rw [← comp_rel, ← id_rel, IsIso.inv_hom_id]
-  · rintro ⟨R', h', hc, hc'⟩
-    exact ⟨⟨⟨R', h'⟩, hom_ext ((comp_rel f ⟨R', h'⟩).trans (hc.trans (id_rel X).symm)),
-      hom_ext ((comp_rel ⟨R', h'⟩ f).trans (hc'.trans (id_rel Y).symm))⟩⟩
-
-/-- An isomorphism of `TBord` is the bordism of an isomorphism of the underlying 1-trusses. -/
-lemma exists_iso_rel_of_isIso (f : X ⟶ Y) [IsIso f] :
-    ∃ φ : X.truss.Iso Y.truss, f.rel = φ.rel := by
-  exact f.isBordism.exists_iso_rel_of_isInvertible ((isIso_iff_isInvertible f).1 ‹_›)
-
-/-- **`TBord` is skeletal.** Any two isomorphic objects of `TBord`, the category of nonempty
-coordinate 1-trusses and bordisms, are equal. -/
-theorem skeletal : Skeletal TBord := by
-  rintro X Y ⟨e⟩
-  obtain ⟨φ, _⟩ := exists_iso_rel_of_isIso e.hom
-  have := (OneTruss.nonempty_iso_coord_coord_iff (n := X.card) (d := X.dim)).1 ⟨φ⟩
-  exact TBord.ext this.1 this.2
-
-/-- There is at most one isomorphism between two objects of `TBord`. -/
-lemma eq_of_isIso (f g : X ⟶ Y) [IsIso f] [IsIso g] : f = g :=
-  hom_ext (f.isBordism.eq_of_isInvertible g.isBordism ((isIso_iff_isInvertible f).1 ‹_›)
-    ((isIso_iff_isInvertible g).1 ‹_›))
-
-/-- The only automorphism of an object of `TBord` is the identity. -/
-lemma eq_id_of_isIso (f : X ⟶ X) [IsIso f] : f = 𝟙 X :=
-  eq_of_isIso f (𝟙 X)
-
-end TBord
 
 end TauCeti
