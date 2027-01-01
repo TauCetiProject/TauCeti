@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 
@@ -138,21 +137,6 @@ structure Pinning (R : Type u) [CommRing R] (H : CommHopfAlgCat.{u} R)
 namespace Pinning
 
 variable [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum R)]
-
-section
-
-variable (p : Pinning R H r) {S : Type*} [CommRing S] [Algebra R S]
-
-/-- The subgroup of points of the Borel selected by the pinning. -/
-noncomputable abbrev borelPoints : Subgroup (WithConv (H →ₐ[R] S)) :=
-  CommHopfAlgCat.quotientPointsSubgroup H p.borel (CommAlgCat.of R S)
-
-/-- A point lies in the pinned Borel precisely when it vanishes on its defining ideal. -/
-theorem mem_borelPoints_iff (g : WithConv (H →ₐ[R] S)) :
-    g ∈ p.borelPoints ↔ ∀ f : H, f ∈ p.borel → g.ofConv f = 0 :=
-  CommHopfAlgCat.mem_quotientPointsSubgroup_iff H p.borel (CommAlgCat.of R S) g
-
-end
 
 /-- A pinned group over a field is connected, because it is reductive. -/
 theorem connectedSpace {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]

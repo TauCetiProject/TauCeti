@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Cocharacter
 
@@ -274,16 +275,5 @@ theorem torusPoints_mem_quotientPointsSubgroup {A : Type*} [CommRing A] [Algebra
   rw [torusPoints_apply, (T.mem_definingIdeal f).mp (h hf), map_zero]
 
 end SplitMaximalTorus.RootModel
-
-/-- Every point given by the model of the pinned torus lies in the pinned Borel. -/
-@[simp↓]
-theorem Pinning.torusPoints_mem_borelPoints {R : Type u} [CommRing R]
-    [ConnectedSpace (PrimeSpectrum R)] {L : _root_.CommHopfAlgCat.{u} R}
-    [Algebra.Smooth R L] {n : ℕ} (p : Pinning R L n)
-    {S : Type*} [CommRing S] [Algebra R S]
-    {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
-    {P : RootDatum ι X Y} {b : P.Base} (M : p.torus.RootModel p.borel b)
-    (t : Multiplicative X →* Sˣ) : M.torusPoints t ∈ p.borelPoints :=
-  M.torusPoints_mem_quotientPointsSubgroup p.borel_le_torus t
 
 end TauCeti

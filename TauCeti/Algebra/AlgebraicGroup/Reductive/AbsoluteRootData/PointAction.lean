@@ -69,16 +69,17 @@ theorem torusPointAction_comp_weightEquiv_symm
     (t : Multiplicative X →* (AlgebraicClosure k)ˣ) :
     b.torusPointAction σ (t.comp e.weightEquiv.symm.toAddEquiv.toMultiplicative.toMonoidHom) =
       (a.torusPointAction σ t).comp e.weightEquiv.symm.toAddEquiv.toMultiplicative.toMonoidHom := by
-  apply MonoidHom.ext
-  intro y
-  obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective y
-  apply Units.ext
-  -- The multiplicative type tag changes the group law notation but not the underlying map.
-  have hf (w : X') :
-      e.weightEquiv.symm.toAddEquiv.toMultiplicative.toMonoidHom (.ofAdd w) =
-        .ofAdd (e.weightEquiv.symm w) := rfl
-  simp only [torusPointAction_apply, MonoidHom.comp_apply, hf, ← h,
-    RootPairing.Equiv.weightEquiv_autCongr, LinearEquiv.symm_trans_apply,
+  let φ := Field.absoluteGaloisGroup.toAlgEquiv (k := k)
+  refine Representation.diagonalizablePointsAction_comp_of_apply
+    ((Q.weightRepresentation b).comp φ.symm.toMonoidHom)
+    ((P.weightRepresentation a).comp φ.symm.toMonoidHom)
+    e.weightEquiv.symm.toLinearMap (φ σ) ?_ t
+  intro x
+  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, map_inv,
+    MulEquiv.symm_apply_apply, RootPairing.weightRepresentation_apply, ← h,
+    LinearEquiv.coe_toLinearMap, ← RootPairing.Equiv.weightHom_apply_eq_smul,
+    RootPairing.Equiv.weightHom_apply,
+    LinearEquiv.coe_inv, RootPairing.Equiv.weightEquiv_autCongr, LinearEquiv.symm_trans_apply,
     LinearEquiv.symm_symm, LinearEquiv.symm_apply_apply]
 
 end MonoidHom
