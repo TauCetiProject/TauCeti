@@ -23,7 +23,13 @@ pair of definition. Its morphisms can be computed using `AdicSpace.ofPairHomEqui
 `Spa(K, K°)` has exactly one point. A continuous ring map `f : L →+* Ω` of such fields induces
 `AdicSpace.comapOfNormedField f : Spa(Ω, Ω°) ⟶ Spa(L, L°)`, contravariantly functorial in `f`
 (`AdicSpace.comapOfNormedField_id`, `AdicSpace.comapOfNormedField_comp`,
-`AdicSpace.comapOfNormedField_comp_comapOfNormedField`). The whole space
+`AdicSpace.comapOfNormedField_comp_comapOfNormedField`).
+For a Huber pair `S = (K, K⁺)` on such a field,
+`AdicSpace.fieldPairRestriction S : Spa(K, K°) ⟶ Spa(K, K⁺)` is induced by the identity of `K`.
+For maps of Huber field pairs,
+`fieldPairRestriction_naturality` relates the induced map to the one on maximal pairs.
+`fieldPairRestriction_eq_comapOfPair` identifies restriction with the map of affinoids.
+The whole space
 `AdicSpace.normedFieldCompleteAffinoidOpen K` is a complete affinoid open of `Spa(K, K°)`, and on
 these charts the map of affinoid opens induced by `f` is `AdicSpace.comapOfNormedField f`.
 -/
@@ -49,6 +55,31 @@ variable {L Ω E : Type u}
   [NontriviallyNormedField Ω] [IsUltrametricDist Ω] [CompleteSpace Ω]
   [NontriviallyNormedField E] [IsUltrametricDist E] [CompleteSpace E]
 
+/-- The restriction from `Spa(L, L°)` to the spectrum of a Huber pair on the same field. -/
+noncomputable def fieldPairRestriction (S : Pair L) :
+    ofNormedField L ⟶
+      ofPair S (isSheafyForEveryPresentation_of_isStronglyNoetherian S.isRingOfIntegralElements) :=
+  comapOfPair _ _ S.toPowerBounded
+
+/-- Restriction is induced by the canonical map to the power-bounded pair. -/
+theorem fieldPairRestriction_eq_comapOfPair (S : Pair L) :
+    fieldPairRestriction S = comapOfPair
+      (isSheafyForEveryPresentation_of_isStronglyNoetherian S.isRingOfIntegralElements)
+      (isSheafyForEveryPresentation_of_isStronglyNoetherian
+        (Pair.powerBounded L).isRingOfIntegralElements) S.toPowerBounded := (rfl)
+
+/-- Restricting the maximal pair leaves its spectrum unchanged. -/
+@[simp]
+theorem fieldPairRestriction_powerBounded :
+    fieldPairRestriction (Pair.powerBounded L) = 𝟙 _ := by
+  simp [fieldPairRestriction]
+
+/-- The ring map of the restriction is the identity on the field. -/
+@[simp]
+theorem ofPairHomEquiv_fieldPairRestriction (S : Pair L) :
+    (ofPairHomEquiv _ _ (fieldPairRestriction S)).toRingHom = RingHom.id L := by
+  simp [fieldPairRestriction]
+
 /-- A map between adic spectra of fields detects equality of maps to a field spectrum. -/
 theorem ofNormedField_comp_right_inj (v : ofNormedField Ω ⟶ ofNormedField E)
     {f g : ofNormedField E ⟶ ofNormedField L} : v ≫ f = v ≫ g ↔ f = g := by
@@ -68,6 +99,16 @@ noncomputable instance (L : Type u) [NontriviallyNormedField L] [IsUltrametricDi
 noncomputable def comapOfNormedField (f : L →+* Ω) (hf : Continuous f) :
     ofNormedField Ω ⟶ ofNormedField L :=
   comapOfPair _ _ (Pair.powerBoundedHom f hf)
+
+/-- For a morphism of Huber pairs on complete nontrivially normed ultrametric fields,
+restriction from the maximal pairs commutes with the induced maps of spectra. -/
+@[reassoc]
+theorem fieldPairRestriction_naturality {S : Pair L} {T : Pair Ω} (φ : Pair.Hom S T) :
+    fieldPairRestriction T ≫ comapOfPair _ _ φ =
+      comapOfNormedField φ.toRingHom φ.continuous_toRingHom ≫ fieldPairRestriction S := by
+  rw [fieldPairRestriction_eq_comapOfPair, fieldPairRestriction_eq_comapOfPair]
+  unfold comapOfNormedField
+  rw [← comapOfPair_comp, ← comapOfPair_comp, φ.toPowerBounded_naturality]
 
 /-- The ring map underlying `comapOfNormedField f` is `f`. -/
 @[simp]

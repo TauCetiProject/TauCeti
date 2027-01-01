@@ -11,6 +11,7 @@ import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Analysis.MomentProblem.SupportFromMoments
 import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Haviland's theorem
@@ -28,6 +29,7 @@ polynomial `p` that is nonnegative on `K`.
 ## Main statements
 
 * `TauCeti.haviland`: **Haviland's theorem**.
+* `IsClosed.haviland_of_forall_eval_pos`: it suffices to test strictly positive polynomials.
 * `TauCeti.exists_measure_of_isAdapted` gives a measure carried by `K` that represents `L` on
   a polynomial subspace `P` whose restrictions to `K` are adapted. It suffices to test `L` on
   polynomials in `P` that are nonnegative on `K`.
@@ -37,6 +39,8 @@ polynomial `p` that is nonnegative on `K`.
   set `K ⊆ ℝ^ι`, for finite `ι`, form an adapted subspace of `C(K, ℝ)`.
 * `TauCeti.IsMomentFunctional.mono`, `TauCeti.IsMomentFunctional.nonneg`: a `K`-moment functional
   is a `K'`-moment functional for `K ⊆ K'`, and is nonnegative on polynomials nonnegative on `K`.
+* `TauCeti.isMomentFunctional_iff_forall_monomial`: it suffices to test a representing measure on
+  monomials.
 * `TauCeti.isMomentFunctional_empty_iff`: the only `∅`-moment functional is `0`.
 * `TauCeti.isMomentFunctional_aeval_iff`: evaluation at `a` is a `K`-moment functional exactly when
   `a ∈ K`, for countable `ι`.
@@ -78,6 +82,24 @@ theorem isMomentFunctional_iff : IsMomentFunctional K L ↔
     ∃ μ : Measure (ι → ℝ), μ Kᶜ = 0 ∧
       ∀ p : MvPolynomial ι ℝ, Integrable (fun x ↦ eval x p) μ ∧ ∫ x, eval x p ∂μ = L p :=
   Iff.rfl
+
+/-- `L` is a `K`-moment functional exactly when some measure carried by `K` makes every monomial
+`x^a` integrable, with integral `L (x^a)`. -/
+theorem isMomentFunctional_iff_forall_monomial : IsMomentFunctional K L ↔
+    ∃ μ : Measure (ι → ℝ), μ Kᶜ = 0 ∧ ∀ a : ι →₀ ℕ,
+      Integrable (fun x ↦ a.prod fun i n ↦ x i ^ n) μ ∧
+        ∫ x, a.prod (fun i n ↦ x i ^ n) ∂μ = L (monomial a 1) := by
+  rw [isMomentFunctional_iff]
+  refine exists_congr fun μ ↦ and_congr_right fun _ ↦
+    ⟨fun h a ↦ by simpa [eval_monomial] using h (monomial a 1), fun h p ↦ ?_⟩
+  induction p using MvPolynomial.induction_on' with
+  | monomial a c =>
+    have hc : monomial a c = c • monomial a (1 : ℝ) := by rw [smul_monomial, smul_eq_mul, mul_one]
+    simp only [hc, map_smul, smul_eval, eval_monomial, one_mul, smul_eq_mul]
+    exact ⟨(h a).1.const_mul c, by rw [integral_const_mul, (h a).2]⟩
+  | add p q hp hq =>
+    simp only [map_add]
+    exact ⟨hp.1.add hq.1, by rw [integral_add hp.1 hq.1, hp.2, hq.2]⟩
 
 namespace IsMomentFunctional
 
@@ -199,6 +221,20 @@ theorem haviland [Finite ι] (hK : IsClosed K) (L : MvPolynomial ι ℝ →ₗ[�
     (by rw [Submodule.map_top]; exact isAdapted_range_toContinuousMapOnAlgHom hK)
     L (fun p _ ↦ hL p)
   exact ⟨μ, hμK, fun p ↦ hμ p trivial⟩
+
+/-- **Haviland's theorem with strict tests.** Nonnegativity of `L` on polynomials strictly
+positive on `K` suffices for a representing measure. This form applies directly to positivity
+certificates that need strict positivity, even when `L 1 = 0`. -/
+theorem _root_.IsClosed.haviland_of_forall_eval_pos [Finite ι] (hK : IsClosed K)
+    (hL : ∀ p : MvPolynomial ι ℝ, (∀ x ∈ K, 0 < eval x p) → 0 ≤ L p) :
+    IsMomentFunctional K L := by
+  apply (haviland hK L).mp
+  intro p hp
+  refine le_of_forall_pos_le_add_smul (𝕜 := ℝ) (z := L 1) fun ε hε ↦ ?_
+  have h := hL (p + ε • 1) fun x hx ↦ by
+    simpa [Algebra.smul_def, MvPolynomial.algebraMap_eq] using
+      add_pos_of_nonneg_of_pos (hp x hx) hε
+  simpa using h
 
 /-- **Stochel's theorem.** A functional on polynomials has a representing measure on a
 closed set if and only if each even-degree truncation does. The measures need not be

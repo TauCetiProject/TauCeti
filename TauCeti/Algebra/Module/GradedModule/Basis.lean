@@ -14,7 +14,9 @@ import TauCeti.Algebra.Module.GradedModule.Finite.Rank
 /-!
 # Counting homogeneous basis vectors
 
-A homogeneous basis restricts to a basis in each degree. Consequently the dimension of a
+A homogeneous basis restricts to a basis in each degree, and an element lies in a homogeneous piece
+exactly when only basis vectors of that degree occur in it
+(`TauCeti.InternalGrading.mem_piece_iff_repr`). Consequently the dimension of a
 homogeneous piece counts basis vectors of that degree, and the graded dimension of a finite
 homogeneous basis is the sum of its degree monomials; it is defined for every internal grading
 of a finite-dimensional vector space (`TauCeti.InternalGrading.hasFiniteLaurentSupport`). The
@@ -63,6 +65,13 @@ theorem piece_eq_span_basis (p : ι) :
   · apply Submodule.span_le.2
     rintro _ ⟨a, ha, rfl⟩
     exact ha ▸ hb a
+
+/-- An element has degree `p` exactly when each of its nonzero coordinates in a homogeneous basis is
+at a basis vector of degree `p`. -/
+theorem mem_piece_iff_repr {p : ι} {x : M} :
+    x ∈ G.piece p ↔ ∀ a, b.repr x a ≠ 0 → d a = p := by
+  rw [b.eq_span_image_fiber_of_mem hb p, b.mem_span_image]
+  simp [Set.subset_def]
 
 /-- The basis vectors of a given degree form a basis of that homogeneous piece. -/
 def basisPiece (p : ι) : Module.Basis {a // d a = p} R (G.piece p) :=

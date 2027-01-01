@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FittingIdeal.Prod
-public import TauCeti.RingTheory.FittingIdeal.ValuationRing
+public import TauCeti.RingTheory.FittingIdeal.PruferDomain
 public import TauCeti.RingTheory.Valuation.AddValuation
+
+import TauCeti.RingTheory.FractionalIdeal.Divisibility
 
 /-!
 # Fargues's degree of a finitely presented torsion module
@@ -56,11 +58,12 @@ torsion, such as `V` itself, has `Fitt₀ = 0` and degree `⊤`.
   `deg (V ⧸ (x)) = v x`.
 * `AddValuation.fittingDegree_pi_quotient_span_singleton`: for `v` nonnegative on `V`,
   `deg (∏ i, V ⧸ (x i)) = ∑ i, v (x i)`.
-* `AddValuation.fittingDegree_eq_add_of_exact`: over a valuation ring, for `v` nonnegative on `V`,
-  `deg B = deg A + deg C` for a short exact sequence `0 → A → B → C → 0` of finitely presented
-  modules.
-* `AddValuation.fittingDegree_le_add_of_exact`: over a valuation ring, for `v` nonnegative on `V`,
-  `deg B ≤ deg A + deg C` for an exact sequence `A → B → C → 0`, with no injectivity on the left.
+* `AddValuation.fittingDegree_eq_add_of_exact`: over a Bézout domain, such as a valuation ring,
+  for `v` nonnegative on `V`, `deg B = deg A + deg C` for a short exact sequence
+  `0 → A → B → C → 0` of finite modules.
+* `AddValuation.fittingDegree_le_add_of_exact`: over a Bézout ring, such as a valuation ring, for
+  `v` nonnegative on `V`, `deg B ≤ deg A + deg C` for an exact sequence `A → B → C → 0` of finite
+  modules with `B` finitely presented, with no injectivity on the left.
 * `AddValuation.fittingDegree_le_of_surjective`: over a Bézout ring, for `v` nonnegative on `V`,
   a quotient has degree at most that of the module.
 * `AddValuation.fittingDegree_eq_zero_iff`: for `v` nonnegative on `V` and vanishing only at
@@ -267,45 +270,50 @@ theorem fittingDegree_ne_top_iff (hsupp : ∀ x, v x = ⊤ → x = 0)
   rw [hd, ← fittingIdeal_zero_ne_bot_iff_isTorsion, hx, Ne, Ne, Ideal.span_singleton_eq_bot]
   exact not_congr ⟨hsupp x, fun h ↦ h ▸ v.map_zero⟩
 
-end IsBezout
+variable {A B C : Type*} [AddCommGroup A] [Module V A] [Module.Finite V A] [AddCommGroup B]
+  [Module V B] [AddCommGroup C] [Module V C] [Module.Finite V C] {i : A →ₗ[V] B} {q : B →ₗ[V] C}
 
-section ValuationRing
-
-variable [IsDomain V] [ValuationRing V]
-
-variable {A B C : Type*} [AddCommGroup A] [Module V A] [AddCommGroup B] [Module V B]
-  [AddCommGroup C] [Module V C] {i : A →ₗ[V] B} {q : B →ₗ[V] C}
-
-/-- **Fargues's degree is additive.** Over a valuation ring with an additive valuation `v`
-nonnegative on it, `deg B = deg A + deg C` for a short exact sequence `0 → A → B → C → 0` of
-finitely presented modules. -/
-theorem fittingDegree_eq_add_of_exact (hv : ∀ x, 0 ≤ v x) [Module.FinitePresentation V A]
-    [Module.Finite V B] [Module.FinitePresentation V C] (hi : Function.Injective i)
+/-- **Fargues's degree is subadditive along right exact sequences.** Over a Bézout ring, such as a
+valuation ring, with an additive valuation `v` nonnegative on it, `deg B ≤ deg A + deg C` for an
+exact sequence `A → B → C → 0` of finite modules with `B` finitely presented. Over a Bézout domain,
+when `A → B` is injective, this is an equality (`AddValuation.fittingDegree_eq_add_of_exact`). In
+general it is not: for the zero map `A → B` and `q` the identity of `B = C`, it reads
+`deg C ≤ deg A + deg C`. -/
+theorem fittingDegree_le_add_of_exact (hv : ∀ x, 0 ≤ v x) [Module.FinitePresentation V B]
     (hq : Function.Surjective q) (hiq : Function.Exact i q) :
-    v.fittingDegree B = v.fittingDegree A + v.fittingDegree C := by
-  obtain ⟨a, ha, hda⟩ := v.exists_fittingIdeal_eq_span_and_fittingDegree_eq (M := A)
-  obtain ⟨c, hc, hdc⟩ := v.exists_fittingIdeal_eq_span_and_fittingDegree_eq (M := C)
-  rw [hda, hdc, ← v.map_mul]
-  refine v.fittingDegree_eq_of_fittingIdeal_eq_span hv ?_
-  rw [fittingIdeal_eq_mul_of_exact_of_finitePresentation hi hq hiq, ha, hc,
-    Ideal.span_singleton_mul_span_singleton]
-
-/-- **Fargues's degree is subadditive along right exact sequences.** Over a valuation ring with an
-additive valuation `v` nonnegative on it, `deg B ≤ deg A + deg C` for an exact sequence
-`A → B → C → 0` of finite modules with `B` and `C` finitely presented. When `A → B` is injective
-this is an equality (`AddValuation.fittingDegree_eq_add_of_exact`). In general it is not: for the
-zero map `A → B` and `q` the identity of `B = C`, it reads `deg C ≤ deg A + deg C`. -/
-theorem fittingDegree_le_add_of_exact (hv : ∀ x, 0 ≤ v x) [Module.Finite V A]
-    [Module.FinitePresentation V B] [Module.FinitePresentation V C] (hq : Function.Surjective q)
-    (hiq : Function.Exact i q) :
     v.fittingDegree B ≤ v.fittingDegree A + v.fittingDegree C := by
   have := isPrincipal_fittingIdeal (V := V) (M := B) 0
-  refine v.fittingDegree_le_add_of_fittingIdeal_mul_le hv ?_
-  -- `B` is an extension of `C` by the image of `A`, a quotient of `A`.
-  have hex : Function.Exact (range i).subtype q := fun b ↦ (hiq b).trans (by simp)
-  rw [fittingIdeal_eq_mul_of_exact_of_finitePresentation (Submodule.injective_subtype _) hq hex]
-  exact Ideal.mul_mono_left (fittingIdeal_le_of_surjective i.surjective_rangeRestrict 0)
+  exact v.fittingDegree_le_add_of_fittingIdeal_mul_le hv (fittingIdeal_mul_le_of_exact hq hiq 0 0)
 
-end ValuationRing
+/-- **Fargues's degree is additive.** Over a Bézout domain, such as a valuation ring, with an
+additive valuation `v` nonnegative on it, `deg B = deg A + deg C` for a short exact sequence
+`0 → A → B → C → 0` of finite modules. -/
+theorem fittingDegree_eq_add_of_exact [IsDomain V] (hv : ∀ x, 0 ≤ v x) [Module.Finite V B]
+    (hi : Function.Injective i) (hq : Function.Surjective q) (hiq : Function.Exact i q) :
+    v.fittingDegree B = v.fittingDegree A + v.fittingDegree C := by
+  have hmul := fittingIdeal_zero_eq_mul_of_exact_of_isPruferDomain hi hq hiq
+  by_cases hAC : (fittingIdeal V A 0).IsPrincipal ∧ (fittingIdeal V C 0).IsPrincipal
+  · obtain ⟨⟨a, ha⟩, ⟨c, hc⟩⟩ := hAC
+    rw [v.fittingDegree_eq_of_fittingIdeal_eq_span hv ha,
+      v.fittingDegree_eq_of_fittingIdeal_eq_span hv hc, ← v.map_mul]
+    refine v.fittingDegree_eq_of_fittingIdeal_eq_span hv ?_
+    rw [hmul, ha, hc]
+    exact Ideal.span_singleton_mul_span_singleton a c
+  have htop : v.fittingDegree A + v.fittingDegree C = ⊤ := by
+    rcases not_and_or.1 hAC with h | h <;> simp [v.fittingDegree_eq_top_of_not_isPrincipal h]
+  rw [htop]
+  by_contra hB
+  obtain ⟨x, hx⟩ : (fittingIdeal V B 0).IsPrincipal :=
+    not_imp_comm.1 v.fittingDegree_eq_top_of_not_isPrincipal hB
+  have hx₀ : x ≠ 0 := by
+    rintro rfl
+    exact hB ((v.fittingDegree_eq_of_fittingIdeal_eq_span hv hx).trans v.map_zero)
+  -- A factor of a nonzero principal ideal is invertible, so it is finitely generated.
+  have hfac {I J : Ideal V} (h : I * J = Ideal.span {x}) : I.IsPrincipal :=
+    IsBezout.isPrincipal_of_FG I <| I.fg_of_isUnit (IsFractionRing.injective V (FractionRing V)) <|
+      Ideal.isUnit_coeIdeal_of_mul_eq_span_singleton (mem_nonZeroDivisors_of_ne_zero hx₀) h
+  exact hAC ⟨hfac (hmul.symm.trans hx), hfac ((mul_comm _ _).trans (hmul.symm.trans hx))⟩
+
+end IsBezout
 
 end AddValuation

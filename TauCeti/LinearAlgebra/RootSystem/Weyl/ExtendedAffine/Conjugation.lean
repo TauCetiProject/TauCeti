@@ -55,6 +55,8 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
   affine reflection `s_{αᵢ,c}` to `s_{α_{g i},c}`.
 * `RootPairing.range_coweightAffineHom_le_normalizer_affineWeylGroup`: the automorphisms of `P`
   normalize the affine Weyl group.
+* `RootPairing.mul_mul_inv_mul_inv_mem_affineWeylGroup_subgroupOf`: a twisted conjugate of `w` by an
+  element of the affine Weyl group lies in the same coset of the affine Weyl group as `w`.
 * `RootPairing.conjExtendedAffineWeylGroup_apply_zero`,
   `RootPairing.coe_conjExtendedAffineWeylGroup_of_eq_constVAdd`: an automorphism `g` acts on
   translation parts by `g`, and carries the translation by `x` to the translation by `g x`.
@@ -63,7 +65,9 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
 * `RootPairing.iterate_eq_conjExtendedAffineWeylGroup_pow`: the iterates of the conjugation by `g`
   are the conjugations by the powers of `g`.
 * `RootPairing.mem_periodicPts_of_eq_conjExtendedAffineWeylGroup`: every element of the extended
-  affine Weyl group is periodic under conjugation by an automorphism of finite order.
+  affine Weyl group is periodic under conjugation by an automorphism of finite order;
+  `RootPairing.mem_periodicPts_conjExtendedAffineWeylGroup` is the case of a finite root system,
+  where every automorphism has finite order.
 * `RootPairing.twistedNorm_apply_zero_sub_sum_mem_corootSpan`: if `σ` acts on the translation parts
   modulo `ℤΦ^∨` as an automorphism `δ` of `P`, the translation part of the `n`-th twisted norm of
   `w` is, modulo `ℤΦ^∨`, the sum of the translates `δⁱ (w 0)` for `i < n`. This holds in the
@@ -177,6 +181,25 @@ theorem coe_conjExtendedAffineWeylGroup_apply (g : P.Aut) (f : P.extendedAffineW
       P.coweightAffineHom g * f * (P.coweightAffineHom g)⁻¹ :=
   (rfl)
 
+/-- **Twisted conjugation by the affine Weyl group preserves its cosets.** For `g` in the affine
+Weyl group and an automorphism `δ` of the root pairing, the twisted conjugate `g w (δ g δ⁻¹)⁻¹` of
+an element `w` of the extended affine Weyl group lies in the same coset of the affine Weyl group as
+`w`. -/
+theorem mul_mul_inv_mul_inv_mem_affineWeylGroup_subgroupOf (δ : P.Aut)
+    {g : P.extendedAffineWeylGroup}
+    (hg : g ∈ P.affineWeylGroup.subgroupOf P.extendedAffineWeylGroup)
+    (w : P.extendedAffineWeylGroup) :
+    g * w * (P.conjExtendedAffineWeylGroup δ g)⁻¹ * w⁻¹ ∈
+      P.affineWeylGroup.subgroupOf P.extendedAffineWeylGroup := by
+  have h : P.conjExtendedAffineWeylGroup δ g ∈
+      P.affineWeylGroup.subgroupOf P.extendedAffineWeylGroup := by
+    rw [Subgroup.mem_subgroupOf] at hg ⊢
+    rw [coe_conjExtendedAffineWeylGroup_apply]
+    exact (Subgroup.mem_normalizer_iff.mp
+      (P.range_coweightAffineHom_le_normalizer_affineWeylGroup ⟨δ, rfl⟩) g.val).mp hg
+  simpa only [mul_assoc] using mul_mem hg
+    (P.normal_affineWeylGroup_subgroupOf_extendedAffineWeylGroup.conj_mem _ (inv_mem h) w)
+
 /-- The element `g f g⁻¹` acts on `g x` as `f` acts on `x`, followed by `g`. -/
 theorem conjExtendedAffineWeylGroup_apply_coweightEquiv_symm (g : P.Aut)
     (f : P.extendedAffineWeylGroup) (x : N) :
@@ -234,6 +257,14 @@ theorem mem_periodicPts_of_eq_conjExtendedAffineWeylGroup
   refine Function.mk_mem_periodicPts hn ?_
   rw [Function.IsPeriodicPt, Function.IsFixedPt, iterate_eq_conjExtendedAffineWeylGroup_pow hσ, h,
     map_one, MulAut.one_apply]
+
+/-- Every element of the extended affine Weyl group of a finite root system is periodic under
+conjugation by an automorphism. -/
+theorem mem_periodicPts_conjExtendedAffineWeylGroup [Finite ι] [P.IsRootSystem] (g : P.Aut)
+    (f : P.extendedAffineWeylGroup) :
+    f ∈ Function.periodicPts (P.conjExtendedAffineWeylGroup g).toMonoidHom :=
+  have := P.finite_aut
+  P.mem_periodicPts_of_eq_conjExtendedAffineWeylGroup (isOfFinOrder_of_finite g) (fun _ ↦ rfl) f
 
 variable {P} in
 /-- **The translation part of a twisted norm.** If `σ` acts on the translation parts modulo the

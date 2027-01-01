@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import TauCeti.Algebra.Category.ModuleCat.AB
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence
-public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Splitting
+public import TauCeti.Algebra.Homology.DG.Module.Right.Shifted
 public import TauCeti.Algebra.Homology.ShortComplex.Colimit
 
 /-!
@@ -95,11 +95,7 @@ noncomputable def rowFiniteIndexGradedPieceSingleX (x : {x // ind x = p}) (n : �
       (rowFiniteIndexGradedPieceComplex ind hM p).X n :=
   (rowFiniteIndexGradedPieceComplexXEquiv hM p n).symm.toLinearMap ∘ₗ
     ((Finsupp.lsingle x ∘ₗ (ℳ (n + p)).subtype).codRestrict _ fun α ↦
-      (mem_rowFiniteTotalGrading_iff ℳ _).2 fun y ↦ by
-        by_cases hy : y = x
-        · subst hy
-          simp [y.property]
-        · simp [Finsupp.single_eq_of_ne hy]) ∘ₗ
+      single_mem_rowFiniteTotalGrading ℳ _ (by simp [x.property])) ∘ₗ
     (shiftedModuleComplexXEquiv hM p n).toLinearMap
 
 /-- `rowFiniteIndexGradedPieceSingleX` inserts an element at `x`. -/

@@ -27,7 +27,8 @@ a property of objects of `X.Modules`; Mathlib's `SheafOfModules.isQuasicoherent`
 property for the underlying category of sheaves of modules, whose category structure typeclass
 search does not identify with that of `X.Modules`. They show that the complexes with
 quasi-coherent cohomology sheaves form a triangulated subcategory of the derived category of
-`𝒪_X`-modules, closed under coproducts.
+`𝒪_X`-modules, closed under coproducts. In particular a fibre product of quasi-coherent sheaves is
+quasi-coherent (`AlgebraicGeometry.Scheme.Modules.isQuasicoherent_limitsPullback`).
 
 ## Implementation notes
 
@@ -144,5 +145,15 @@ quasi-coherent; in particular so are coproducts of `u`-small families. -/
 instance (J : Type w) [Category.{w'} J] [EssentiallySmall.{u} J] :
     (isQuasicoherent X).IsClosedUnderColimitsOfShape J :=
   inferInstanceAs ((SheafOfModules.isQuasicoherent X.ringCatSheaf).IsClosedUnderColimitsOfShape J)
+
+variable {X}
+
+/-- Fibre products of quasi-coherent `𝒪_X`-modules are quasi-coherent. -/
+instance isQuasicoherent_limitsPullback {M N P : X.Modules} [hM : M.IsQuasicoherent]
+    [hN : N.IsQuasicoherent] [hP : P.IsQuasicoherent] (f : M ⟶ P) (g : N ⟶ P) :
+    (Limits.pullback f g : X.Modules).IsQuasicoherent :=
+  (isQuasicoherent X).prop_of_isLimit_kernelFork
+    (Abelian.PullbackToBiproductIsKernel.isLimitPullbackToBiproduct f g)
+    ((isQuasicoherent X).prop_biprod hM hN) hP
 
 end AlgebraicGeometry.Scheme.Modules

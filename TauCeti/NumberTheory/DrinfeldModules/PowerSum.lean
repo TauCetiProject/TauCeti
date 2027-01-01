@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.DrinfeldModules.CarlitzProduct
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.Data.Fintype.BigOperators
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.Irreducible
 import TauCeti.FieldTheory.Finite.PowerSums
 import TauCeti.FieldTheory.RatFunc.Basic
@@ -83,10 +84,7 @@ theorem powerSum_zero_left (k : ℕ) : powerSum F 0 k = 1 := by
 
 @[simp]
 theorem powerSum_zero_right (d : ℕ) : powerSum F d 0 = if d = 0 then 1 else 0 := by
-  let _ := Fintype.ofFinite F
-  have h : (Fintype.card F : RatFunc F) = 0 := by
-    rw [← map_natCast (algebraMap F (RatFunc F)), Nat.cast_card_eq_zero, map_zero]
-  simp [powerSum_def, card_monicsOfDegree, Nat.card_eq_fintype_card, h, zero_pow_eq]
+  simp [powerSum_def, card_monicsOfDegree, zero_pow_eq]
 
 open IsDedekindDomain.HeightOneSpectrum in
 /-- At each irreducible of degree `d`, the sum `S_d(k)` has a pole of order `k`

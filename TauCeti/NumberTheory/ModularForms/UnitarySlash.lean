@@ -8,6 +8,8 @@ module
 public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
+import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 import TauCeti.Analysis.Complex.UpperHalfPlane.Rotation
 import TauCeti.NumberTheory.ModularForms.Basic
 
@@ -41,6 +43,10 @@ there. The Hilbert modular analogue is `TauCeti.HilbertModularForm.unitarySlash`
   multiplies the value at `i` by `e^{ikθ}`.
 * `TauCeti.unitarySlash_toSL2R_apply_I`: the value at `i` of the slash by the standard section
   `UpperHalfPlane.toSL2R` is `y^{k/2} f(z)`.
+* `TauCeti.im_rpow_mul_norm_unitarySlash`: `y^{k/2} |f|` is equivariant under the unitary slash.
+* `TauCeti.norm_unitarySlash_apply_I`: the absolute value at `i` of the slash by `g` is
+  `y^{k/2} |f(z)|`, for `z = g • i`.
+* `TauCeti.continuous_unitarySlash`: the unitary slash preserves continuity.
 -/
 
 public noncomputable section
@@ -61,18 +67,22 @@ theorem unitarySlash_def (k : ℤ) (g : GL (Fin 2) ℝ) (f : ℍ → ℂ) :
     unitarySlash k g f = ((|g.det.val| ^ (1 - (k : ℝ) / 2) : ℝ) : ℂ) • (f ∣[k] g) :=
   (rfl)
 
+/-- The exponents of the determinant in the unitary normalization and in Mathlib's slash add up to
+`k/2`. -/
+private theorem rpow_one_sub_mul_zpow_sub_one (k : ℤ) {x : ℝ} (hx : 0 < x) :
+    x ^ (1 - (k : ℝ) / 2) * x ^ (k - 1) = x ^ ((k : ℝ) / 2) := by
+  rw [← Real.rpow_intCast, ← Real.rpow_add hx]
+  congr 1
+  push_cast
+  ring
+
 /-- For `det g > 0` the unitary slash is `z ↦ (det g)^{k/2} j(g, z)^{-k} f(g • z)`. -/
 theorem unitarySlash_apply_of_det_pos (k : ℤ) {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val)
     (f : ℍ → ℂ) (z : ℍ) :
     unitarySlash k g f z =
       ((g.det.val ^ ((k : ℝ) / 2) : ℝ) : ℂ) * denom g z ^ (-k) * f (g • z) := by
-  have h : g.det.val ^ ((k : ℝ) / 2) = g.det.val ^ (1 - (k : ℝ) / 2) * g.det.val ^ (k - 1) := by
-    rw [← Real.rpow_intCast, ← Real.rpow_add hg]
-    congr 1
-    push_cast
-    ring
   rw [unitarySlash_def, Pi.smul_apply, smul_eq_mul, ModularForm.slash_apply_of_det_pos k hg,
-    abs_of_pos hg, h]
+    abs_of_pos hg, ← rpow_one_sub_mul_zpow_sub_one k hg]
   push_cast
   ring
 
@@ -167,5 +177,45 @@ theorem unitarySlash_toSL2R_apply_I (k : ℤ) (z : ℍ) (f : ℍ → ℂ) :
     simp [denom, mapGL_coe_matrix]
   rw [unitarySlash_apply_of_det_pos k (by simp), hI, hden]
   simp
+
+/-- **Equivariance of `y^{k/2} |f|`**: its value for the unitary slash of `f` by `g`, at `τ`, is its
+value for `f` at `g • τ`. This holds for either sign of `det g`. -/
+theorem im_rpow_mul_norm_unitarySlash (k : ℤ) (g : GL (Fin 2) ℝ) (f : ℍ → ℂ) (τ : ℍ) :
+    τ.im ^ ((k : ℝ) / 2) * ‖unitarySlash k g f τ‖ =
+      (g • τ).im ^ ((k : ℝ) / 2) * ‖f (g • τ)‖ := by
+  have hn : 0 < ‖denom g τ‖ := norm_pos_iff.mpr (denom_ne_zero g τ)
+  have hdet : 0 < |g.det.val| := abs_pos.mpr g.det.ne_zero
+  have him : (g • τ).im = |g.det.val| * τ.im / ‖denom g τ‖ ^ 2 := by
+    rw [im_smul_eq_div_normSq, Complex.normSq_eq_norm_sq]
+  have hpow : (‖denom g τ‖ ^ 2) ^ ((k : ℝ) / 2) = ‖denom g τ‖ ^ k := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hn.le, ← Real.rpow_intCast]
+    congr 1
+    push_cast
+    ring
+  have hnorm : ‖unitarySlash k g f τ‖ = |g.det.val| ^ (1 - (k : ℝ) / 2) *
+      (‖f (g • τ)‖ * |g.det.val| ^ (k - 1) * ‖denom g τ‖ ^ (-k)) := by
+    simp only [unitarySlash_def, Pi.smul_apply, smul_eq_mul, ModularForm.slash_apply, norm_mul,
+      norm_zpow, norm_σ, Complex.norm_real, Real.norm_eq_abs, abs_abs,
+      abs_of_pos (Real.rpow_pos_of_pos hdet _)]
+  rw [hnorm, him, Real.div_rpow (by positivity) (by positivity), hpow,
+    Real.mul_rpow hdet.le τ.im_pos.le, ← rpow_one_sub_mul_zpow_sub_one k hdet, _root_.zpow_neg]
+  ring
+
+/-- The absolute value at `i` of the unitary slash by `g` is `y^{k/2} |f(z)|` with `z = g • i` and
+`y = Im z`. This holds for either sign of `det g`. -/
+theorem norm_unitarySlash_apply_I (k : ℤ) (g : GL (Fin 2) ℝ) (f : ℍ → ℂ) :
+    ‖unitarySlash k g f UpperHalfPlane.I‖ =
+      (g • UpperHalfPlane.I).im ^ ((k : ℝ) / 2) * ‖f (g • UpperHalfPlane.I)‖ := by
+  simpa only [I_im, Real.one_rpow, one_mul] using
+    im_rpow_mul_norm_unitarySlash k g f UpperHalfPlane.I
+
+/-- The unitary slash of a continuous function is continuous. -/
+theorem continuous_unitarySlash (k : ℤ) (g : GL (Fin 2) ℝ) {f : ℍ → ℂ} (hf : Continuous f) :
+    Continuous (unitarySlash k g f) := by
+  have h : f ∣[k] g = fun τ ↦ σ g (f (g • τ)) * |g.det.val| ^ (k - 1) * denom g τ ^ (-k) :=
+    funext fun τ ↦ ModularForm.slash_apply ..
+  rw [unitarySlash_def, h]
+  exact ((((σ g).continuous.comp (hf.comp (continuous_const_smul g))).mul continuous_const).mul
+    (mdifferentiable_denom_zpow g (-k)).continuous).const_smul _
 
 end TauCeti

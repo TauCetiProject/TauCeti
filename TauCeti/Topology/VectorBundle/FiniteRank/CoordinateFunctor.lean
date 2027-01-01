@@ -15,8 +15,11 @@ import TauCeti.Topology.Algebra.Module.Equiv.Pi
 A `TauCeti.CoordinateFunctor 𝕜 𝕜'` sends each standard coordinate space `Fin n → 𝕜` to a
 coordinate space `Fin (rank n) → 𝕜'`, and each continuous linear map between coordinate spaces to
 a continuous linear map between their images. It preserves identities and composition, and its
-action on maps is continuous. This is the classical notion of a continuous functor on
-finite-dimensional vector spaces (Milnor–Stasheff, §3), written in coordinates.
+action on maps is continuous. This is a covariant version, written in coordinates, of the continuous
+functors on finite-dimensional vector spaces of Milnor–Stasheff, §3. Their functors act only on
+isomorphisms; here all continuous linear maps are acted on, which gives the action on bundle maps
+below. This is more restrictive: the dual space, one of their examples, acts on isomorphisms by
+`f ↦ (f⁻¹)^*`, which does not extend continuously to all linear maps.
 
 Such a functor acts chartwise on finite-rank bundle cores. `CoordinateFunctor.mapCore` keeps the
 charts of a core and applies the functor to its transition maps; functoriality is exactly what

@@ -19,6 +19,7 @@ import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.OfFn
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Algebra.BigOperators.GroupWithZero.Finset
 import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.Logic.Equiv.Fin.Rotate
@@ -34,6 +35,9 @@ Successive differences along a finite sequence sum to the difference of its endp
 including the empty edge sequence. Reversing every difference reverses the endpoint difference.
 The differences below an index `j` sum to the difference between `j` and `0`
 (`Fin.sum_filter_castSucc_lt_succ_sub_castSucc`).
+When `b ≤ a`, a product (sum) over the steps `k.castSucc → k.succ` from `a` to `b` is empty
+(`Fin.prod_filter_le_castSucc_and_succ_le_eq_one_of_le`, additively
+`Fin.sum_filter_le_castSucc_and_succ_le_eq_zero_of_le`).
 Sums over consecutive natural intervals along nondecreasing boundaries concatenate into
 the sum over the interval between the first and last boundaries (`Fin.sum_univ_sum_Ico`).
 Around a cycle, where the successor of the last index is the first one, the increments
@@ -80,9 +84,15 @@ Along a divisibility chain `d₀ ∣ d₁ ∣ ⋯`, the product of the first `k`
 product of the entries at any `k` distinct positions. This is what makes the leading `k × k`
 minors of a diagonal matrix with chained entries the smallest ones in divisibility.
 
-A tuple is determined by its leading partial sums `∑_{j < k} a j`, and in a canonically ordered
-monoid each of them is at most the total. These are the facts about the dominance order of
-exponent vectors (compare leading partial sums) that triangular expansions in Hecke rings use.
+A tuple is determined by its leading partial sums `∑_{j < k} a j`. In a canonically ordered
+monoid each leading partial sum is at most the total. These are the facts about the dominance order
+of exponent vectors (compare leading partial sums) that triangular expansions in Hecke rings use.
+
+In a commutative monoid with zero and cancellation by nonzero factors, a tuple of nonzero
+entries is determined by its leading partial products (`Fin.eq_of_forall_prod_castLE_eq₀`).
+In a commutative group with zero, the product of the first `m` quotients `f (j + 1) / f j`
+is `f m / f 0` if `f` does not vanish from `0` through `m` (`Fin.prod_castLE_div₀`).
+These identities are used to recover and prescribe parameters of bidiagonal products.
 
 A product over the pairs `Fin 2 → α` is the double product over their two entries, and a
 product over the triples `Fin 3 → α` is the triple product over their three entries. More
@@ -254,6 +264,18 @@ theorem sum_filter_castSucc_lt_succ_sub_castSucc {G : Type*} [AddCommGroup G] {n
   · simp
   · simpa only [castSucc_lt_succ_iff, ← Finset.filter_ge_eq_Iic] using sum_Iic_sub k f
 
+open Finset in
+/-- When `b ≤ a`, no `k : Fin n` has `a ≤ k.castSucc` and `k.succ ≤ b`, so a product over such
+`k` (the steps `k.castSucc → k.succ` from `a` to `b`) is `1`. -/
+@[to_additive /-- When `b ≤ a`, no `k : Fin n` has `a ≤ k.castSucc` and `k.succ ≤ b`, so a sum
+over such `k` (the steps `k.castSucc → k.succ` from `a` to `b`) is `0`. -/]
+theorem prod_filter_le_castSucc_and_succ_le_eq_one_of_le {M : Type*} [CommMonoid M] {n : ℕ}
+    {a b : Fin (n + 1)} (hba : b ≤ a) (g : Fin n → M) :
+    ∏ k : Fin n with a ≤ k.castSucc ∧ k.succ ≤ b, g k = 1 :=
+  prod_eq_one fun _ hk ↦
+    have hk := (mem_filter.mp hk).2
+    (castSucc_lt_succ.not_ge (hk.2.trans (hba.trans hk.1))).elim
+
 /-- Reversed successive differences telescope to the reversed endpoint difference. -/
 theorem sum_univ_castSucc_sub_succ {G : Type*} [AddCommGroup G] {n : ℕ}
     (f : Fin (n + 1) → G) :
@@ -392,6 +414,30 @@ theorem eq_of_forall_sum_castLE_eq {M : Type*} [AddCommMonoid M] [IsLeftCancelAd
   simp only [sum_univ_castSucc, castLE_castSucc] at h₁
   rw [h i i.isLt.le] at h₁
   exact (congrArg a (Fin.ext rfl)).trans ((add_left_cancel h₁).trans (congrArg b (Fin.ext rfl)))
+
+/-- **A tuple without zero entries is determined by its leading partial products.** If the products
+of the first `k` entries of `a` and `b` agree for every `k ≤ n` and no entry of `a` vanishes, then
+`a = b`. -/
+theorem eq_of_forall_prod_castLE_eq₀ {M : Type*} [CommMonoidWithZero M] [IsLeftCancelMulZero M]
+    {n : ℕ} {a b : Fin n → M} (h0 : ∀ i, a i ≠ 0)
+    (h : ∀ (k : ℕ) (hk : k ≤ n), ∏ j : Fin k, a (castLE hk j) = ∏ j : Fin k, b (castLE hk j)) :
+    a = b := by
+  funext i
+  have : Nontrivial M := ⟨_, _, h0 i⟩
+  have h₁ := h (i + 1) i.isLt
+  simp only [prod_univ_castSucc, castLE_castSucc] at h₁
+  rw [← h i i.isLt.le] at h₁
+  have hi : castLE i.isLt (last i) = i := Fin.ext (by simp)
+  simpa only [hi] using mul_left_cancel₀ (Finset.prod_ne_zero_iff.2 fun _ _ ↦ h0 _) h₁
+
+/-- **Telescoping product** in a commutative group with zero, for the leading partial products of
+the tuple `j ↦ f (j + 1) / f j` on `Fin n`: if `f` does not vanish on `0, …, m`, then the product of
+the first `m` entries is `f m / f 0`. -/
+theorem prod_castLE_div₀ {G₀ : Type*} [CommGroupWithZero G₀] {m n : ℕ} (h : m ≤ n) {f : ℕ → G₀}
+    (hf : ∀ i ≤ m, f i ≠ 0) :
+    ∏ j : Fin m, f (castLE h j + 1) / f (castLE h j) = f m / f 0 := by
+  simp only [val_castLE]
+  rw [prod_univ_eq_prod_range (fun i ↦ f (i + 1) / f i), Finset.prod_range_div₀ hf]
 
 /-- A product over `Fin i` through `Fin.castLE` is the product over the indices of `Fin n` below
 `i`. -/

@@ -1,0 +1,118 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
+public import TauCeti.Geometry.Lie.Subgroup.Embedded
+public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
+public import TauCeti.Topology.Algebra.PointTopology.Separation
+import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
+
+/-!
+# Lie structures on the real points of an affine group
+
+For a real coordinate Hopf algebra, use the point topology on the full group of real points.
+A model specifies Lie charts, smoothness of regular functions and a maximal compact subgroup.
+The closed-subgroup theorem supplies the Lie structure on this subgroup. Its inclusion
+induces an injective map of real Lie algebras into the complexified Lie algebra of the group; see
+`TauCeti.Geometry.Lie.Subgroup.ComplexDifferential`.
+
+The map from complex regular functions to smooth functions on the real group is determined by
+evaluation. Both the real group and the maximal compact subgroup retain every component.
+
+See Buzzard–Gee §3.2 and Adams–Vogan, _Contragredient representations and characterizing
+the local Langlands correspondence_, Proposition 4.6 and Definition 6.6.
+-/
+
+public noncomputable section
+
+open TauCeti.Lie WithConv Manifold
+open scoped ContDiff Manifold TensorProduct
+
+namespace TauCeti.RealPoints
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+universe u
+
+/-- Real points with their point topology, including all connected components. -/
+abbrev points (H : Type*) [Semiring H] [Algebra ℝ H] := WithConv (H →ₐ[ℝ] ℝ)
+
+variable (H : Type*) [Semiring H] [HopfAlgebra ℝ H]
+
+/-- Lie structures on the real points and a full maximal compact subgroup.
+The real regular functions must be smooth in the chosen charts. -/
+structure Model where
+  /-- The real vector space modelling the full group. -/
+  E : Type u
+  [normed : NormedAddCommGroup E]
+  [space : NormedSpace ℝ E]
+  [finite : FiniteDimensional ℝ E]
+  [charts : ChartedSpace E (points H)]
+  [lie : LieGroup 𝓘(ℝ, E) ∞ (points H)]
+  /-- Regular functions restrict to smooth real functions. -/
+  smooth (a : H) : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) ∞ fun g : points H ↦ g.ofConv a
+  /-- The maximal compact subgroup. -/
+  K : Subgroup (points H)
+  /-- Maximality among all compact subgroups in the point topology. -/
+  maximal : Maximal (fun U : Subgroup (points H) ↦ IsCompact (U : Set (points H))) K
+
+variable {H} (m : Model H)
+
+namespace Model
+
+attribute [instance] normed space finite charts lie
+
+instance : CompleteSpace m.E := FiniteDimensional.completeSpace ℝ m.E
+
+/-- Model the maximal compact subgroup on its Lie algebra. -/
+abbrev compactModel :=
+  ↥(lieSubalgebraOfSubgroup (I := 𝓘(ℝ, m.E)) m.K).toSubmodule
+
+/-- The subgroup is closed in the full group, hence carries an embedded Lie structure. -/
+def embeddedLieSubgroupData : EmbeddedLieSubgroupData 𝓘(ℝ, m.E) m.K m.compactModel :=
+  EmbeddedLieSubgroupData.ofIsClosed m.maximal.prop.isClosed
+
+instance : CompactSpace m.K := isCompact_iff_compactSpace.mp m.maximal.prop
+
+instance : ChartedSpace m.compactModel m.K := m.embeddedLieSubgroupData.chartedSpace
+
+instance : LieGroup 𝓘(ℝ, m.compactModel) ∞ m.K := m.embeddedLieSubgroupData.lieGroup
+
+/-- The complexified Lie algebra of the group of real points. -/
+abbrev complexLieAlgebra := ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, m.E) (points H)
+
+private def evalReal : H →ₐ[ℝ] C^∞⟮𝓘(ℝ, m.E), points H; ℝ⟯ where
+  toFun a := ⟨fun g ↦ g.ofConv a, m.smooth a⟩
+  map_zero' := ContMDiffMap.ext fun g ↦ map_zero g.ofConv
+  map_one' := ContMDiffMap.ext fun g ↦ map_one g.ofConv
+  map_add' a b := ContMDiffMap.ext fun g ↦ map_add g.ofConv a b
+  map_mul' a b := ContMDiffMap.ext fun g ↦ map_mul g.ofConv a b
+  commutes' a := ContMDiffMap.ext fun g ↦ g.ofConv.commutes a
+
+/-- Restriction of complex regular functions to the real group. -/
+def eval : ℂ ⊗[ℝ] H →ₐ[ℂ] C^∞⟮𝓘(ℝ, m.E), points H; 𝓘(ℝ, ℂ), ℂ⟯ :=
+  Algebra.TensorProduct.liftEquivRight ℝ ℂ H _ (ContMDiffMap.ofReal.comp m.evalReal)
+
+@[simp]
+theorem eval_tmul (z : ℂ) (a : H) (g : points H) :
+    m.eval (z ⊗ₜ[ℝ] a) g = z * (g.ofConv a : ℂ) := by
+  -- The underlying real function in evalReal is evaluation at the point.
+  have h : m.evalReal a g = g.ofConv a := rfl
+  simp [eval, h]
+
+/-- Values on real regular functions already determine the complex restriction map. -/
+theorem eval_unique (f : ℂ ⊗[ℝ] H →ₐ[ℂ] C^∞⟮𝓘(ℝ, m.E), points H; 𝓘(ℝ, ℂ), ℂ⟯)
+    (hf : ∀ (a : H) (g : points H), f (1 ⊗ₜ[ℝ] a) g = (g.ofConv a : ℂ)) :
+    f = m.eval := by
+  apply (Algebra.TensorProduct.liftEquivRight ℝ ℂ H _).symm.injective
+  ext a g
+  exact (hf a g).trans (by simp)
+
+end Model
+
+end TauCeti.RealPoints

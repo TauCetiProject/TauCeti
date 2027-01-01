@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.Occupation.Approximation
-public import TauCeti.Probability.Process.SkorokhodSpace.PathInf
+public import TauCeti.Probability.Process.SkorokhodSpace.Path.Inf
 
 /-!
 # The occupation approximation of the height process

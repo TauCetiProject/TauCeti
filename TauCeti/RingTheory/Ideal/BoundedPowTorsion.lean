@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
+public import TauCeti.Algebra.Module.Torsion.BoundedPow
 public import TauCeti.RingTheory.Ideal.ArtinRees
 
 import Mathlib.RingTheory.Finiteness.Small
@@ -95,7 +96,8 @@ variable {R : Type u} [CommRing R]
 /-- An element `f` of `R` has *bounded power torsion* if for every finitely generated `R`-module
 `N` the `f`-power torsion of `N` is killed by a single power of `f`: there is `c` such that
 `f ^ k • y = 0` for some `k` implies `f ^ c • y = 0`. Every element of a noetherian ring has
-this property; it implies the Artin–Rees property of `(f)`. -/
+this property; it implies the Artin–Rees property of `(f)`. The condition on a
+single module is `TauCeti.Module.HasBoundedPowTorsion`. -/
 def HasBoundedPowTorsion (f : R) : Prop :=
   ∀ (N : Type u) [AddCommGroup N] [Module R N] [Module.Finite R N],
     ∃ c : ℕ, ∀ (y : N) (k : ℕ), f ^ k • y = 0 → f ^ c • y = 0
@@ -106,6 +108,13 @@ theorem hasBoundedPowTorsion_iff (f : R) :
     HasBoundedPowTorsion f ↔ ∀ (N : Type u) [AddCommGroup N] [Module R N] [Module.Finite R N],
       ∃ c : ℕ, ∀ (y : N) (k : ℕ), f ^ k • y = 0 → f ^ c • y = 0 :=
   Iff.rfl
+
+/-- `f` has bounded power torsion exactly when every finitely generated `R`-module has bounded
+`f`-power torsion in the sense of `TauCeti.Module.HasBoundedPowTorsion`. -/
+theorem hasBoundedPowTorsion_iff_forall_module {f : R} :
+    HasBoundedPowTorsion f ↔ ∀ (N : Type u) [AddCommGroup N] [Module R N] [Module.Finite R N],
+      Module.HasBoundedPowTorsion N f := by
+  simp only [hasBoundedPowTorsion_iff, Module.hasBoundedPowTorsion_iff]
 
 /-- If `f` has bounded power torsion, then the `f`-power torsion of every finitely generated
 module, in any universe, is killed by a single power of `f`. -/
@@ -135,20 +144,10 @@ theorem HasBoundedPowTorsion.isArtinRees {f : R} (hf : HasBoundedPowTorsion f) :
   rw [pow_add, mul_smul]
   exact Submodule.smul_mem_pointwise_smul _ _ _ hy
 
-/-- Every element of a noetherian ring has bounded power torsion: the submodules killed by
-`f ^ k` form an increasing chain in a noetherian module, which stabilizes. -/
+/-- Every element of a noetherian ring has bounded power torsion. -/
 theorem hasBoundedPowTorsion_of_isNoetherianRing [IsNoetherianRing R] (f : R) :
-    HasBoundedPowTorsion f := by
-  intro N _ _ _
-  let chain : ℕ →o Submodule R N :=
-    ⟨fun k ↦ Submodule.torsionBy R N (f ^ k), fun i j hij ↦
-      Submodule.torsionBy_le_torsionBy_of_dvd _ _ (pow_dvd_pow f hij)⟩
-  obtain ⟨c, hc⟩ := monotone_stabilizes_iff_noetherian.mpr inferInstance chain
-  refine ⟨c, fun y k hy ↦ ?_⟩
-  have hyk : y ∈ chain k := Submodule.mem_torsionBy_iff _ _ |>.mpr hy
-  rcases le_total c k with hck | hkc
-  · exact (Submodule.mem_torsionBy_iff _ _).mp ((hc k hck).ge hyk)
-  · exact (Submodule.mem_torsionBy_iff _ _).mp (chain.monotone hkc hyk)
+    HasBoundedPowTorsion f :=
+  hasBoundedPowTorsion_iff_forall_module.mpr fun _ _ _ _ ↦ .of_isNoetherian f
 
 /-- **Bounded power torsion passes to finite algebras.** If `f` has bounded power torsion in `R`
 and `S` is a finite `R`-algebra, then the image of `f` has bounded power torsion in `S`: a finitely

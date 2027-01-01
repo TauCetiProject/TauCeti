@@ -34,7 +34,6 @@ theorem eulerIntersectionNumber_twistingSheafClass (k : Type u) [Field k] {ι : 
     [Unique ι] (n : ℤ) :
     LineBundleClass.eulerIntersectionNumber k (fun _ : ι ↦ twistingSheafClass k n) = n := by
   have := isNoetherian_of_finiteType (projectiveLine k ↘ Spec (.of k))
-  have : (projectiveLine k).IsSeparated := .of_isSeparated (projectiveLine k ↘ Spec (.of k))
   rw [LineBundleClass.eulerIntersectionNumber_eq_eulerDegree k
     (isCurveOver k).topologicalKrullDim_eq_one.le, eulerDegree_twistingSheafClass]
 

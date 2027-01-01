@@ -15,6 +15,8 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.ExpDecay
 -- Proof-only: the layer-cake formula for a power and the power integral on `(0, a)`.
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+-- Proof-only: transfer a lower integral bound to the Bochner integral.
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 -- Proof-only: the integrability of indicators of bounded intervals.
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 -- Proof-only: a subsequence of functions with vanishing integrals tends to `0` a.e.
@@ -101,6 +103,8 @@ maximal operators, such as maximal martingale transforms, into `Lᵖ` bounds.
 
 ## Main statements
 
+* `MeasureTheory.Integrable.integrable_and_integral_le_of_forall_measure_superlevel_le` —
+  comparison of integrals by superlevel measures, with transfer of integrability;
 * `TauCeti.lintegral_mul_eq_lintegral_setLIntegral_ofReal_le` — the integral of a function
   against a weight, as the integral over the levels of its integrals over the superlevel sets of
   the weight;
@@ -182,6 +186,23 @@ open scoped ENNReal NNReal symmDiff
 namespace TauCeti
 
 variable {α : Type*} [MeasurableSpace α]
+
+/-- For almost everywhere nonnegative functions on possibly different measure spaces,
+domination of strict superlevel measures by weak superlevel measures transfers integrability
+and orders the integrals. -/
+theorem _root_.MeasureTheory.Integrable.integrable_and_integral_le_of_forall_measure_superlevel_le
+    {β : Type*} [MeasurableSpace β] {m : Measure α} {n : Measure β} {f : α → ℝ} {g : β → ℝ}
+    (hn : Integrable g n) (hf : AEMeasurable f m) (hf0 : 0 ≤ᵐ[m] f) (hg0 : 0 ≤ᵐ[n] g)
+    (h : ∀ s > 0, m {x | s < f x} ≤ n {y | s ≤ g y}) :
+    Integrable f m ∧ ∫ x, f x ∂m ≤ ∫ y, g y ∂n := by
+  have hle : ∫⁻ x, ENNReal.ofReal (f x) ∂m ≤ ∫⁻ y, ENNReal.ofReal (g y) ∂n := by
+    rw [lintegral_eq_lintegral_meas_lt m hf0 hf,
+      lintegral_eq_lintegral_meas_le n hg0 hn.aemeasurable]
+    exact setLIntegral_mono' measurableSet_Ioi h
+  rw [integral_eq_lintegral_of_nonneg_ae hg0 hn.aestronglyMeasurable,
+    ← ENNReal.coe_toNNReal_eq_toReal]
+  exact MeasureTheory.integrable_and_integral_le_of_lintegral_ofReal_le hf.aestronglyMeasurable
+    hf0 (hle.trans_eq (ENNReal.coe_toNNReal hn.lintegral_lt_top.ne).symm)
 
 /-- **Weighted layer cake.** The integral of `h` against a weight `Φ` is the integral, over the
 levels `t > 0`, of the integrals of `h` over the superlevel sets of `Φ`:

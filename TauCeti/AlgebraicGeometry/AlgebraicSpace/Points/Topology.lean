@@ -37,6 +37,11 @@ the functor of points of a scheme `X` it recovers the topological space of `X`.
 
 * `TauCeti.AlgebraicGeometry.Spaces.pointSet.continuous_iff`: a function on `|F|` is continuous if
   and only if its composite with `U → |F|` is continuous for every morphism `h_U ⟶ F`.
+* `TauCeti.AlgebraicGeometry.Spaces.pointSet.isHomeomorph_map_of_isIso`: an isomorphism of
+  presheaves induces a homeomorphism on points.
+* `TauCeti.AlgebraicGeometry.Spaces.pointSet.isOpenMap_map_of_forall_pullback_snd` and
+  `TauCeti.AlgebraicGeometry.Spaces.pointSet.isClosedMap_map_of_forall_pullback_snd`: being open or
+  closed on points is implied by the same for the base changes to schemes.
 * `TauCeti.AlgebraicGeometry.Spaces.pointSet.isOpenMap_map`: a morphism whose base changes to
   schemes are universally open, for instance étale, is open on points.
 * `TauCeti.AlgebraicGeometry.Spaces.pointSet.isOpenEmbedding_map`: a representable open immersion
@@ -77,6 +82,12 @@ theorem isOpen_iff {W : Set (pointSet F)} :
   unfold instTopologicalSpacePointSet
   simp only [isOpen_iSup_iff, isOpen_coinduced]
 
+/-- A set of points of `F` is closed if and only if its inverse image in every scheme `U` with a
+morphism `h_U ⟶ F` is closed. -/
+theorem isClosed_iff {W : Set (pointSet F)} :
+    IsClosed W ↔ ∀ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), IsClosed (ofHom a ⁻¹' W) := by
+  simp only [← isOpen_compl_iff, isOpen_iff, Set.preimage_compl]
+
 @[continuity, fun_prop]
 theorem continuous_ofHom (a : yoneda.obj U ⟶ F) : Continuous (ofHom a) :=
   continuous_def.2 fun _ hW ↦ isOpen_iff.1 hW U a
@@ -93,23 +104,25 @@ theorem continuous_map (f : F ⟶ G) : Continuous (map f) :=
   continuous_iff.2 fun _ a ↦ by
     simpa only [Function.comp_def, map_ofHom] using continuous_ofHom (a ≫ f)
 
-/-- A morphism `f : F ⟶ G` representable by schemes whose base changes are universally open is open
-on points. The inverse image in a scheme `T` of the image of `W` is the image of the inverse image
-of `W` in `F ×_G T`. -/
-theorem isOpenMap_map {f : F ⟶ G} (hf : MorphismProperty.presheaf @UniversallyOpen f) :
-    IsOpenMap (map f) := by
-  refine fun W hW ↦ isOpen_iff.2 fun T g ↦ ?_
-  have := hf.property_snd g
-  have hW' : ofHom g ⁻¹' (map f '' W) = hf.rep.snd g '' (ofHom (hf.rep.fst g) ⁻¹' W) := by
-    ext t
-    constructor
-    · rintro ⟨q, hq, hqt⟩
-      obtain ⟨w, rfl, rfl⟩ := exists_ofHom_eq_apply_eq (hf.rep.isPullback g) hqt
-      exact ⟨w, hq, rfl⟩
-    · rintro ⟨w, hw, rfl⟩
-      exact ⟨_, hw, by rw [map_ofHom, hf.rep.w g, ofHom_yoneda_map_comp]⟩
-  rw [hW']
-  exact (hf.rep.snd g).isOpenMap _ (isOpen_iff.1 hW _ _)
+end pointSet
+
+/-- The topological space of points `|F|`, as a functor on presheaves on schemes. For an algebraic
+space `F` the topology is the quotient topology of any étale atlas (Stacks, Definition 66.4.7
+(03BY)). -/
+def points : SchemePresheaf.{u} ⥤ TopCat.{u + 1} where
+  obj F := .of (pointSet F)
+  map f := TopCat.ofHom ⟨pointSet.map f, pointSet.continuous_map f⟩
+  map_comp f g := by
+    ext p
+    exact congrFun (pointSet.map_comp f g) p
+
+namespace pointSet
+
+variable {F G : SchemePresheaf.{u}} {U : Scheme.{u}}
+
+/-- An isomorphism of presheaves on schemes induces a homeomorphism on points. -/
+theorem isHomeomorph_map_of_isIso (f : F ⟶ G) [IsIso f] : IsHomeomorph (map f) :=
+  (TopCat.isIso_iff_isHomeomorph (points.map f)).1 inferInstance
 
 /-- The topological space of a scheme `X` is that of its functor of points (Stacks, Lemma 66.4.2
 (03BV) and Lemma 66.4.6 (03BX)). -/
@@ -139,6 +152,83 @@ theorem map_comp_homeomorphOfScheme (a : yoneda.obj U ⟶ F) :
     map a ∘ homeomorphOfScheme U = ofHom a := by
   ext u
   simp
+
+/-- The map on points induced by a morphism of schemes `g` is `g`, up to the identifications of the
+points of schemes with those of their functors of points. -/
+theorem map_yoneda_map_eq {X Y : Scheme.{u}} (g : X ⟶ Y) :
+    map (yoneda.map g) = homeomorphOfScheme Y ∘ g ∘ (homeomorphOfScheme X).symm := by
+  ext p
+  obtain ⟨x, rfl⟩ := (homeomorphOfScheme X).surjective p
+  rw [map_yoneda_map_homeomorphOfScheme, Function.comp_apply, Function.comp_apply,
+    Homeomorph.symm_apply_apply]
+
+/-- A morphism of schemes is closed exactly when it is closed on the points of the functors of
+points. -/
+@[simp]
+theorem isClosedMap_map_yoneda_map_iff {X Y : Scheme.{u}} {g : X ⟶ Y} :
+    IsClosedMap (map (yoneda.map g)) ↔ IsClosedMap g := by
+  rw [map_yoneda_map_eq]
+  refine ⟨fun h ↦ ?_, fun h ↦ (homeomorphOfScheme Y).isClosedMap.comp
+    (h.comp (homeomorphOfScheme X).symm.isClosedMap)⟩
+  convert (homeomorphOfScheme Y).symm.isClosedMap.comp
+    (h.comp (homeomorphOfScheme X).isClosedMap) using 1
+  ext x
+  simp only [Function.comp_apply, Homeomorph.symm_apply_apply]
+
+/-- A morphism of schemes is open exactly when it is open on the points of the functors of
+points. -/
+@[simp]
+theorem isOpenMap_map_yoneda_map_iff {X Y : Scheme.{u}} {g : X ⟶ Y} :
+    IsOpenMap (map (yoneda.map g)) ↔ IsOpenMap g := by
+  rw [map_yoneda_map_eq, Homeomorph.comp_isOpenMap_iff, Homeomorph.comp_isOpenMap_iff']
+
+/-- A morphism of schemes which is a topological quotient map induces one on the points of the
+functors of points. -/
+theorem isQuotientMap_map_yoneda_map {X Y : Scheme.{u}} {g : X ⟶ Y} (hg : IsQuotientMap g) :
+    IsQuotientMap (map (yoneda.map g)) := by
+  rw [map_yoneda_map_eq]
+  exact (homeomorphOfScheme Y).isQuotientMap.comp
+    (hg.comp (homeomorphOfScheme X).symm.isQuotientMap)
+
+/-- The points of the functor of points of a scheme `X` form a compact space exactly when `X` is
+quasi-compact. -/
+@[simp]
+theorem compactSpace_yoneda_obj_iff {X : Scheme.{u}} :
+    CompactSpace (pointSet (yoneda.obj X)) ↔ CompactSpace X :=
+  ⟨fun _ ↦ (homeomorphOfScheme X).symm.compactSpace, fun _ ↦ (homeomorphOfScheme X).compactSpace⟩
+
+instance compactSpace_yoneda_obj (X : Scheme.{u}) [CompactSpace X] :
+    CompactSpace (pointSet (yoneda.obj X)) :=
+  compactSpace_yoneda_obj_iff.2 ‹_›
+
+/-- A morphism `f : F ⟶ G` is closed on points if all its base changes to schemes are. -/
+theorem isClosedMap_map_of_forall_pullback_snd {f : F ⟶ G}
+    (h : ∀ ⦃T : Scheme.{u}⦄ (t : yoneda.obj T ⟶ G), IsClosedMap (map (pullback.snd f t))) :
+    IsClosedMap (map f) := fun W hW ↦ isClosed_iff.2 fun T t ↦ by
+  -- The inverse image in `T` of the image of `W` is the image of the inverse image of `W` in
+  -- `F ×_G T`.
+  rw [← map_comp_homeomorphOfScheme, Set.preimage_comp,
+    preimage_map_image_map (.of_hasPullback f t)]
+  exact (h t _ (hW.preimage (continuous_map _))).preimage (homeomorphOfScheme T).continuous
+
+/-- A morphism `f : F ⟶ G` is open on points if all its base changes to schemes are. -/
+theorem isOpenMap_map_of_forall_pullback_snd {f : F ⟶ G}
+    (h : ∀ ⦃T : Scheme.{u}⦄ (t : yoneda.obj T ⟶ G), IsOpenMap (map (pullback.snd f t))) :
+    IsOpenMap (map f) := fun W hW ↦ isOpen_iff.2 fun T t ↦ by
+  -- The inverse image in `T` of the image of `W` is the image of the inverse image of `W` in
+  -- `F ×_G T`.
+  rw [← map_comp_homeomorphOfScheme, Set.preimage_comp,
+    preimage_map_image_map (.of_hasPullback f t)]
+  exact (h t _ (hW.preimage (continuous_map _))).preimage (homeomorphOfScheme T).continuous
+
+/-- A morphism `f : F ⟶ G` representable by schemes whose base changes are universally open is open
+on points. -/
+theorem isOpenMap_map {f : F ⟶ G} (hf : MorphismProperty.presheaf @UniversallyOpen f) :
+    IsOpenMap (map f) := isOpenMap_map_of_forall_pullback_snd fun T t ↦ by
+  have := hf.property_snd t
+  rw [← (hf.rep.isPullback t).isoPullback_inv_snd, map_comp]
+  exact (isOpenMap_map_yoneda_map_iff.2 (hf.rep.snd t).isOpenMap).comp
+    (isHomeomorph_map_of_isIso _).isOpenMap
 
 /-- A morphism `a : h_U ⟶ F` whose base changes to schemes are universally open, for instance étale,
 induces an open map `U → |F|`. -/
@@ -191,16 +281,6 @@ theorem isOpen_iff (ha : EtaleAtlas a) {W : Set (pointSet F)} :
   ha.isOpenQuotientMap.isQuotientMap.isOpen_preimage.symm
 
 end EtaleAtlas
-
-/-- The topological space of points `|F|`, as a functor on presheaves on schemes. For an algebraic
-space `F` the topology is the quotient topology of any étale atlas (Stacks, Definition 66.4.7
-(03BY)). -/
-def points : SchemePresheaf.{u} ⥤ TopCat.{u + 1} where
-  obj F := .of (pointSet F)
-  map f := TopCat.ofHom ⟨pointSet.map f, pointSet.continuous_map f⟩
-  map_comp f g := by
-    ext p
-    exact congrFun (pointSet.map_comp f g) p
 
 /-- The points of `F`, with their topology, are those of `points.obj F`. -/
 def pointsHomeomorph (F : SchemePresheaf.{u}) : points.obj F ≃ₜ pointSet F :=

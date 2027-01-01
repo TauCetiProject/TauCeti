@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Analysis.InnerProductSpace.DouglasFactorization
+import TauCeti.Analysis.InnerProductSpace.Gram.Factor
 import TauCeti.Analysis.Real.Inequalities
 
 /-!
@@ -20,6 +21,9 @@ the measure.
 Since `‖C^{1/2} x‖² = ⟪C x, x⟫`, Douglas's lemma describes the range by quadratic forms. It
 contains `y` exactly when `|⟪y, x⟫|² ≤ K ⟪C x, x⟫` for some `K` and every `x`, and
 `C₁^{1/2} E ⊆ C₂^{1/2} E` exactly when `⟪C₁ x, x⟫ ≤ K ⟪C₂ x, x⟫` for some `K` and every `x`.
+For the Gram operator `K† K` of an operator `K`, the range of `(K† K)^{1/2}` is the range of `K†`;
+in the regularization of ill-posed equations `K x = y` this makes the source condition
+`x = (K† K)^{1/2} w` the same as `x = K† z`.
 
 ## Main definitions
 
@@ -35,6 +39,8 @@ contains `y` exactly when `|⟪y, x⟫|² ≤ K ⟪C x, x⟫` for some `K` and e
   `sqrtRange C` as a bound by the quadratic form of `C`.
 * `ContinuousLinearMap.IsPositive.sqrtRange_le_sqrtRange_iff`: inclusion of two such ranges as a
   bound between the quadratic forms.
+* `ContinuousLinearMap.sqrtRange_adjoint_comp_self`: the range of `(K† K)^{1/2}` is the range of
+  `K†`.
 
 ## References
 
@@ -134,5 +140,20 @@ theorem sqrtRange_le_sqrtRange_iff (h₁ : C₁.IsPositive) (h₂ : C₂.IsPosit
   exact Real.exists_le_mul_iff_exists_sq_le_mul_sq (fun _ ↦ norm_nonneg _) fun _ ↦ norm_nonneg _
 
 end IsPositive
+
+/-- The range of the square root `(K† K)^{1/2}` of the Gram operator of a bounded operator
+`K : E → F` between Hilbert spaces is the range of `K†`. -/
+@[simp]
+theorem sqrtRange_adjoint_comp_self {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    [CompleteSpace F] (K : E →L[𝕜] F) : (adjoint K ∘L K).sqrtRange = (adjoint K).range := by
+  -- `‖((K† K)^{1/2})† x‖ = ‖(K†)† x‖ = ‖K x‖`, so Douglas's lemma gives both inclusions.
+  have hnorm (x : E) : ‖adjoint (cfc Real.sqrt (adjoint K ∘L K)) x‖ = ‖adjoint (adjoint K) x‖ := by
+    rw [IsSelfAdjoint.cfc.adjoint_eq, adjoint_adjoint]
+    exact adjoint_comp_self_eq_adjoint_comp_self_iff.1
+      K.isPositive_adjoint_comp_self.adjoint_comp_cfc_sqrt x
+  rw [sqrtRange_def]
+  exact le_antisymm (range_le_range_iff_exists_norm_adjoint_le.2 ⟨1, fun x ↦ (hnorm x).trans_le
+    (one_mul _).ge⟩) (range_le_range_iff_exists_norm_adjoint_le.2 ⟨1, fun x ↦ (hnorm x).ge.trans
+    (one_mul _).ge⟩)
 
 end ContinuousLinearMap

@@ -41,6 +41,10 @@ is controllable.
   submodule lying in `ker C`.
 * `Matrix.unobservableSubspace_eq_iInf_fin_card`: the powers `A ^ k` with `k < Fintype.card n`
   already determine the unobservable subspace.
+* `Matrix.mul_pow_mul_eq_of_forall_lt_add`: over a commutative ring, two realizations have
+  the same Markov parameters `C * A ^ k * B` for every `k` if they agree for
+  `k < Fintype.card σ₁ + Fintype.card σ₂`, where `σ₁` and `σ₂` index the states.
+  The input and output types may be infinite.
 * `Matrix.ker_vecMulLinear_transpose_ctrbMatrix`: the kernel of
   `(ctrbMatrix Aᵀ Cᵀ).vecMulLinear` is the unobservable subspace of `(A, C)`.
 * `Matrix.isObservable_iff_free_outputs_eq_zero`: observability is equivalent to the only state
@@ -178,6 +182,31 @@ theorem unobservableSubspace_eq_iInf_fin_card (A : Matrix n n R) (C : Matrix p n
         sum_mulVec, Matrix.mul_smul, Matrix.smul_mul, smul_mulVec, Matrix.mul_assoc, ← pow_add,
         hkd, hlt, smul_zero, Finset.sum_const_zero, add_zero] at hmul
       exact hmul
+
+/-- Over a commutative ring, two realizations of dimensions `d₁` and `d₂` have identical
+Markov parameters if the first `d₁ + d₂` agree. The input and output index types need
+not be finite. -/
+theorem mul_pow_mul_eq_of_forall_lt_add [CommRing K] {m : Type*} {σ₁ : Type*} {σ₂ : Type*}
+    [Fintype σ₁] [DecidableEq σ₁] [Fintype σ₂] [DecidableEq σ₂]
+    (A₁ : Matrix σ₁ σ₁ K) (B₁ : Matrix σ₁ m K) (C₁ : Matrix p σ₁ K)
+    (A₂ : Matrix σ₂ σ₂ K) (B₂ : Matrix σ₂ m K) (C₂ : Matrix p σ₂ K)
+    (h : ∀ k < Fintype.card σ₁ + Fintype.card σ₂, C₁ * A₁ ^ k * B₁ = C₂ * A₂ ^ k * B₂) :
+    ∀ k : ℕ, C₁ * A₁ ^ k * B₁ = C₂ * A₂ ^ k * B₂ := by
+  set A := fromBlocks A₁ 0 0 A₂
+  set B := fromRows B₁ B₂
+  set C := fromCols C₁ (-C₂)
+  have hk (k : ℕ) : C * A ^ k * B = C₁ * A₁ ^ k * B₁ - C₂ * A₂ ^ k * B₂ := by
+    simp [A, B, C, fromBlocks_diagonal_pow, fromCols_mul_fromBlocks, fromCols_mul_fromRows,
+      sub_eq_add_neg]
+  have hmem (j : m) : B.col j ∈ unobservableSubspace A C := by
+    rw [unobservableSubspace_eq_iInf_fin_card, Submodule.mem_iInf]
+    intro k
+    rw [LinearMap.mem_ker, mulVecLin_apply, ← col_mul_eq_mulVec_col, hk,
+      h k (by simpa using k.isLt), sub_self, col_zero, Pi.zero_apply]
+  intro k
+  rw [← sub_eq_zero, ← hk]
+  refine col_injective <| funext fun j ↦ ?_
+  rw [col_mul_eq_mulVec_col, (mem_unobservableSubspace.1 (hmem j)) k, col_zero, Pi.zero_apply]
 
 /-- The kernel of `(ctrbMatrix Aᵀ Cᵀ).vecMulLinear` is the unobservable subspace of `(A, C)`. -/
 @[simp]

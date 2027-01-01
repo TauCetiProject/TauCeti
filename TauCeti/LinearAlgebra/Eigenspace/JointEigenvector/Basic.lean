@@ -74,7 +74,9 @@ components of `M_k(Γ₁(N))`.
   eigenspaces in the sum of its intersections with them; here no commutation, finiteness or
   distinctness of the eigenvalue functions is assumed.
 * `Submodule.inf_iSup_eigenspace_algebraMap`: the same for one endomorphism over a commutative ring
-  and eigenvalues in a field contained in it.
+  and eigenvalues in a field contained in it. Hence, if such a submodule lies in the sum of these
+  eigenspaces, it is contained in every submodule that contains its eigenvectors for these
+  eigenvalues (`Submodule.le_of_forall_mem_eigenspace_algebraMap`).
 * `iInf_eigenspace_eq_of_iSup_eq_top`, `iInf_eigenspace_eq_bot_of_iSup_eq_top`: if spanning
   summands carry pairwise distinct joint scalars of any family of endomorphisms, every summand is
   a joint eigenspace, and every other joint eigenspace is zero.
@@ -432,6 +434,18 @@ theorem _root_.Submodule.inf_iSup_eigenspace_algebraMap {k K V κ : Type*} [Fiel
   simpa [heig, ← Submodule.restrictScalars_iSup, ← Submodule.restrictScalars_inf] using
     (p.restrictScalars k).inf_iSup_iInf_eigenspace (f := fun _ : Unit ↦ f.restrictScalars k)
       (fun _ ↦ hp) fun j _ ↦ μ j
+
+/-- **Testing an invariant submodule on eigenvectors.** Let `K` be a commutative algebra over a
+field `k`. Let `p` be mapped into itself by an endomorphism `f`, and contained in a sum of
+eigenspaces of `f` with eigenvalues `μ j` in `k`. If `N` contains all eigenvectors of `f` in `p` for
+these eigenvalues, then it contains `p`. -/
+theorem _root_.Submodule.le_of_forall_mem_eigenspace_algebraMap {k K V κ : Type*} [Field k]
+    [CommRing K] [Algebra k K] [AddCommGroup V] [Module K V] {f : Module.End K V}
+    {p N : Submodule K V} (hp : Set.MapsTo f p p) {μ : κ → k}
+    (h : p ≤ ⨆ j, f.eigenspace (algebraMap k K (μ j)))
+    (hN : ∀ j, ∀ x ∈ p, x ∈ f.eigenspace (algebraMap k K (μ j)) → x ∈ N) : p ≤ N := by
+  rw [← inf_eq_left.mpr h, p.inf_iSup_eigenspace_algebraMap hp]
+  exact iSup_le fun j x hx ↦ hN j x hx.1 hx.2
 
 end InvariantSubmodule
 

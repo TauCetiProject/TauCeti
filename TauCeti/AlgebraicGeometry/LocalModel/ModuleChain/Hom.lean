@@ -26,6 +26,8 @@ The homomorphisms `P → Q` over `R` form an `R`-module, and the endomorphisms o
 * `TauCeti.ELDatum.PeriodicSystem.Hom.ofTransition`: a homomorphism from its compatibility with the
   transition maps and the periodicity isomorphisms.
 * `TauCeti.ELDatum.PeriodicSystem.Iso.ofBijective`: a bijective homomorphism as an isomorphism.
+* `TauCeti.ELDatum.PeriodicSystem.Iso.ofHom`: the isomorphism given by two homomorphisms which are
+  inverse to each other.
 * `TauCeti.ELDatum.PeriodicSystem.Iso.unitsHomEquiv`: the automorphisms of a periodic system are the
   units of its endomorphism algebra.
 * `TauCeti.ELDatum.PeriodicSystem.Hom.baseChange`: extension of scalars of homomorphisms.
@@ -199,6 +201,37 @@ theorem toHom_ofBijective (f : P.Hom Q) (hf : ∀ Λ, Function.Bijective (f.hom 
   ext
   simp
 
+/-- The isomorphism of periodic systems given by two homomorphisms which are inverse to each
+other. -/
+noncomputable def ofHom (f : P.Hom Q) (f' : Q.Hom P) (h : f'.comp f = .id P)
+    (h' : f.comp f' = .id Q) : P.Iso Q :=
+  .ofBijective f fun Λ ↦ Function.bijective_iff_has_inverse.2
+    ⟨f'.hom Λ, fun m ↦ by simpa using congr(($h).hom Λ m),
+      fun m ↦ by simpa using congr(($h').hom Λ m)⟩
+
+@[simp]
+theorem ofHom_equiv_apply (f : P.Hom Q) (f' : Q.Hom P) (h : f'.comp f = .id P)
+    (h' : f.comp f' = .id Q) (Λ : D.Lattice) (m : P.obj Λ) :
+    (ofHom f f' h h').equiv Λ m = f.hom Λ m :=
+  ofBijective_equiv_apply ..
+
+@[simp]
+theorem ofHom_equiv_symm_apply (f : P.Hom Q) (f' : Q.Hom P) (h : f'.comp f = .id P)
+    (h' : f.comp f' = .id Q) (Λ : D.Lattice) (m : Q.obj Λ) :
+    ((ofHom f f' h h').equiv Λ).symm m = f'.hom Λ m :=
+  ((ofHom f f' h h').equiv Λ).injective <| by simpa using congr(($h').hom Λ m).symm
+
+@[simp]
+theorem toHom_ofHom (f : P.Hom Q) (f' : Q.Hom P) (h : f'.comp f = .id P) (h' : f.comp f' = .id Q) :
+    (ofHom f f' h h').toHom = f :=
+  toHom_ofBijective _ _
+
+@[simp]
+theorem toHom_symm_ofHom (f : P.Hom Q) (f' : Q.Hom P) (h : f'.comp f = .id P)
+    (h' : f.comp f' = .id Q) : (ofHom f f' h h').symm.toHom = f' := by
+  ext Λ m
+  simp
+
 end Iso
 
 section Algebra
@@ -324,11 +357,10 @@ theorem toHom_injective : Function.Injective (toHom : P.Iso Q → P.Hom Q) := fu
 variable (P) in
 /-- The automorphisms of a periodic system are the units of its endomorphism ring. -/
 noncomputable def unitsHomEquiv : (P.Hom P)ˣ ≃* P.Iso P where
-  toFun u := .ofBijective u.val fun Λ ↦ Function.bijective_iff_has_inverse.2
-    ⟨(u⁻¹).val.hom Λ, fun m ↦ by simp [← Hom.mul_hom_apply], fun m ↦ by simp [← Hom.mul_hom_apply]⟩
+  toFun u := .ofHom u.val (u⁻¹).val u.inv_mul u.mul_inv
   invFun e := ⟨e.toHom, e⁻¹.toHom, e.toHom_comp_toHom_symm, e.toHom_symm_comp_toHom⟩
-  left_inv u := Units.ext <| toHom_ofBijective ..
-  right_inv e := toHom_injective <| toHom_ofBijective ..
+  left_inv u := Units.ext <| toHom_ofHom ..
+  right_inv e := toHom_injective <| toHom_ofHom ..
   map_mul' u u' := toHom_injective <| by ext; simp
 
 @[simp]
@@ -350,12 +382,14 @@ variable (S : Type v) [CommRing S] [Algebra O S] [Algebra R S] [IsScalarTower O 
 
 variable {S} in
 /-- A homomorphism out of the extension of scalars of a periodic system is determined by its values
-on the tensors `1 ⊗ m`. This is the uniqueness of `Hom.liftBaseChange`. -/
+on the vectors `1 ⊗ m`. This is the uniqueness of `Hom.liftBaseChange`. -/
+@[ext high]
 theorem baseChange_hom_ext {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{v, w'} D S}
     {f g : (P.baseChange S).Hom Q}
-    (h : ∀ Λ (m : P.obj Λ), f.hom Λ (1 ⊗ₜ[R] m) = g.hom Λ (1 ⊗ₜ[R] m)) : f = g :=
+    (h : ∀ Λ (m : P.obj Λ), f.hom Λ (P.toBaseChange S Λ m) = g.hom Λ (P.toBaseChange S Λ m)) :
+    f = g :=
   Hom.ext <| funext fun Λ ↦ Representation.IntertwiningMap.toLinearMap_injective _ _ <|
-    baseChange_linearMap_ext (h Λ)
+    baseChange_linearMap_ext fun m ↦ by simpa [toBaseChange_apply] using h Λ m
 
 /-- Homomorphisms of periodic systems extend along maps of base rings. -/
 @[expose, simps -isSimp]
@@ -378,13 +412,18 @@ theorem Hom.baseChange_hom_tmul {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSys
   -- The component is `(f.hom Λ).baseChange S` by definition (`Hom.baseChange_hom`).
   (f.hom Λ).baseChange_tmul S s m
 
+@[simp]
+theorem Hom.baseChange_hom_toBaseChange {P : PeriodicSystem.{u, w} D R}
+    {Q : PeriodicSystem.{u, w'} D R} (f : P.Hom Q) (Λ : D.Lattice) (m : P.obj Λ) :
+    (f.baseChange S).hom Λ (P.toBaseChange S Λ m) = Q.toBaseChange S Λ (f.hom Λ m) := by
+  rw [toBaseChange_apply, toBaseChange_apply, baseChange_hom_tmul]
+
 /-- Extension of scalars preserves identity homomorphisms. -/
 @[simp]
 theorem Hom.baseChange_id (P : PeriodicSystem.{u, w} D R) :
-    (Hom.id P).baseChange S = .id (P.baseChange S) :=
-  -- The tensor `1 ⊗ₜ m` is an element of `(P.baseChange S).obj Λ` by definition (`baseChange_obj`),
-  -- here and in the proof of `Iso.toHom_baseChange`.
-  baseChange_hom_ext fun Λ m ↦ (Hom.id P).baseChange_hom_tmul S Λ 1 m
+    (Hom.id P).baseChange S = .id (P.baseChange S) := by
+  ext Λ m
+  simp
 
 /-- Extension of scalars preserves composition of homomorphisms. -/
 @[simp]
@@ -396,26 +435,21 @@ theorem Hom.baseChange_comp {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.
 
 @[simp]
 theorem Hom.baseChange_zero {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R} :
-    (0 : P.Hom Q).baseChange S = 0 :=
-  -- Here and in the lemmas on `f + g`, `-f` and `r • f` below, `1 ⊗ₜ m` lies in
-  -- `(P.baseChange S).obj Λ` only by definition, so `zero_hom`, `add_hom` etc. cannot be rewritten
-  -- at it. The operations on homomorphisms are the operations on their values by definition.
-  baseChange_hom_ext fun Λ m ↦
-    ((0 : P.Hom Q).baseChange_hom_tmul S Λ 1 m).trans (tmul_zero _ _)
+    (0 : P.Hom Q).baseChange S = 0 := by
+  ext Λ m
+  simp
 
 @[simp]
 theorem Hom.baseChange_add {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
-    (f g : P.Hom Q) : (f + g).baseChange S = f.baseChange S + g.baseChange S :=
-  baseChange_hom_ext fun Λ m ↦
-    ((f + g).baseChange_hom_tmul S Λ 1 m).trans <| (tmul_add _ _ _).trans <|
-      congr_arg₂ (· + ·) (f.baseChange_hom_tmul S Λ 1 m).symm (g.baseChange_hom_tmul S Λ 1 m).symm
+    (f g : P.Hom Q) : (f + g).baseChange S = f.baseChange S + g.baseChange S := by
+  ext Λ m
+  simp
 
 @[simp]
 theorem Hom.baseChange_neg {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
-    (f : P.Hom Q) : (-f).baseChange S = -f.baseChange S :=
-  baseChange_hom_ext fun Λ m ↦
-    ((-f).baseChange_hom_tmul S Λ 1 m).trans <| (tmul_neg _ _).trans <|
-      congrArg Neg.neg (f.baseChange_hom_tmul S Λ 1 m).symm
+    (f : P.Hom Q) : (-f).baseChange S = -f.baseChange S := by
+  ext Λ m
+  simp
 
 @[simp]
 theorem Hom.baseChange_sub {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
@@ -425,11 +459,9 @@ theorem Hom.baseChange_sub {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{
 /-- Extension of scalars of homomorphisms is semilinear over `R → S`. -/
 @[simp]
 theorem Hom.baseChange_smul {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
-    (r : R) (f : P.Hom Q) : (r • f).baseChange S = algebraMap R S r • f.baseChange S :=
-  baseChange_hom_ext fun Λ m ↦
-    ((r • f).baseChange_hom_tmul S Λ 1 m).trans <| (tmul_smul _ _ _).trans <|
-      (algebraMap_smul S r _).symm.trans <|
-        congr_arg (algebraMap R S r • ·) (f.baseChange_hom_tmul S Λ 1 m).symm
+    (r : R) (f : P.Hom Q) : (r • f).baseChange S = algebraMap R S r • f.baseChange S := by
+  ext Λ m
+  simp
 
 @[simp]
 theorem Hom.baseChange_one {P : PeriodicSystem.{u, w} D R} : (1 : P.Hom P).baseChange S = 1 :=
@@ -488,9 +520,9 @@ theorem Hom.tensorProductEnd_tmul {P : PeriodicSystem.{u, w} D R} (s : S) (f : P
 /-- The homomorphism underlying the extension of scalars of an isomorphism. -/
 @[simp]
 theorem Iso.toHom_baseChange {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
-    (e : P.Iso Q) : (e.baseChange S).toHom = e.toHom.baseChange S :=
-  baseChange_hom_ext fun Λ m ↦ (e.baseChange_equiv_tmul S Λ 1 m).trans
-    (e.toHom.baseChange_hom_tmul S Λ 1 m).symm
+    (e : P.Iso Q) : (e.baseChange S).toHom = e.toHom.baseChange S := by
+  ext Λ m
+  simp
 
 variable {S}
 
@@ -544,6 +576,11 @@ noncomputable def Hom.liftBaseChange : (P.baseChange S).Hom Q where
 theorem Hom.liftBaseChange_hom_tmul (Λ : D.Lattice) (s : S) (m : P.obj Λ) :
     (Hom.liftBaseChange g g_action g_map).hom Λ (s ⊗ₜ[R] m) = s • g Λ m :=
   liftBaseChangeComponent_tmul g g_action Λ s m
+
+@[simp]
+theorem Hom.liftBaseChange_hom_toBaseChange (Λ : D.Lattice) (m : P.obj Λ) :
+    (Hom.liftBaseChange g g_action g_map).hom Λ (P.toBaseChange S Λ m) = g Λ m := by
+  rw [toBaseChange_apply, liftBaseChange_hom_tmul, one_smul]
 
 end Lift
 

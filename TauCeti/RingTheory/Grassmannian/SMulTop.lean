@@ -11,7 +11,7 @@ import TauCeti.Algebra.Module.Projective.Preimage
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.RingTheory.Flat.QuotientIdeal
+import TauCeti.RingTheory.Flat.Quotient.Ideal
 import TauCeti.RingTheory.Grassmannian.BaseChange
 import TauCeti.RingTheory.Ideal.TensorProduct
 

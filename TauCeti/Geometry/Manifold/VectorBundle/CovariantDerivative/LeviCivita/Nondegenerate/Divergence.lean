@@ -36,6 +36,9 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   bilinear forms, and its defining formula.
 * `divergenceBilinearTensor_apply_eq_sum_dualBasis`, `divergenceBilinearTensor_apply_eq_sum_div`:
   its values in a basis and the dual basis, and in an orthogonal basis.
+* `divergenceBilinearTensor_congr`, `divergenceBilinearTensor_congr_of_eventuallyEq`: the
+  divergence at a point depends only on the connection on vector fields differentiable there, and on
+  the field near that point.
 * `divergenceBilinearTensor_const_smul`, `divergenceBilinearTensor_add`,
   `divergenceBilinearTensor_sub`: compatibility with constant scaling, and with sums and differences
   of differentiable fields.
@@ -55,7 +58,7 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 public section
 
 open Bundle FiberBundle Module
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 noncomputable section
 
@@ -117,6 +120,15 @@ theorem divergenceBilinearTensor_congr
     (h : ∀ ⦃Y : Π y : M, TangentSpace I y⦄, MDiffAt (T% Y) x → cov Y x = cov' Y x) :
     g.divergenceBilinearTensor cov b x = g.divergenceBilinearTensor cov' b x := by
   rw [divergenceBilinearTensor, divergenceBilinearTensor, cov.derivBilinearTensor_congr h]
+
+variable {b} in
+/-- The divergence of a field of bilinear forms at `x` depends only on the field near `x`. -/
+theorem divergenceBilinearTensor_congr_of_eventuallyEq
+    {b' : (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ}
+    (h : ∀ᶠ y in 𝓝 x, b y = b' y) :
+    g.divergenceBilinearTensor cov b x = g.divergenceBilinearTensor cov b' x := by
+  rw [divergenceBilinearTensor, divergenceBilinearTensor,
+    cov.derivBilinearTensor_congr_of_eventuallyEq h]
 
 /-- The divergence of `b` vanishes at a point where `b` is parallel. -/
 theorem divergenceBilinearTensor_eq_zero_of_derivBilinearTensor_eq_zero

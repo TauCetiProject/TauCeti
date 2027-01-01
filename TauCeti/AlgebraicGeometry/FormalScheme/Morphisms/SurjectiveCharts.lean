@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.Codimension
 public import TauCeti.AlgebraicGeometry.FormalScheme.Dimension
 import TauCeti.Data.ENat.Lattice
 import TauCeti.RingTheory.CohenMacaulay.Codimension
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # Codimension at closed points of formal schemes
@@ -70,6 +71,16 @@ theorem ofSpfMap_of_surjective {A B : Type u} [CommRing A] [TopologicalSpace A]
     (hs : Function.Surjective φ) : HasSurjectiveCharts (ofSpfMap φ hφ) := by
   refine ⟨fun z ↦ ⟨A, _, _, _, _, B, _, _, _, _, φ, hφ, 𝟙 _, 𝟙 _, hs, ?_, ?_, by simp,
     z, rfl⟩⟩ <;> rw [forgetToLocallyRingedSpace.map_id] <;> infer_instance
+
+/-- Composition with an open immersion preserves the existence of surjective charts. -/
+theorem comp_of_isOpenImmersion {Y : FormalScheme.{u}} (hf : HasSurjectiveCharts f) (j : X ⟶ Y)
+    [LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map j)] :
+    HasSurjectiveCharts (f ≫ j) := by
+  refine ⟨fun z ↦ ?_⟩
+  obtain ⟨A, _, _, _, _, B, _, _, _, _, φ, hφ, k, i, hs, hk, hi, he, hz⟩ := hf.exists_chart z
+  refine ⟨A, _, _, _, _, B, _, _, _, _, φ, hφ, k, i ≫ j, hs, hk, ?_, by simp [reassoc_of% he], hz⟩
+  rw [forgetToLocallyRingedSpace.map_comp]
+  infer_instance
 
 variable [X.IsLocallyNoetherian]
 
@@ -142,9 +153,8 @@ variable [X.IsCohenMacaulay] [CompactSpace Z] [Nonempty Z]
 theorem exists_isClosed_localCodim_eq_codim (hf : HasSurjectiveCharts f) :
     ∃ z : Z, IsClosed ({z} : Set Z) ∧ localCodim f z = codim f := by
   obtain ⟨z, hz⟩ := ciInf_mem (localCodim f)
-  obtain ⟨w, hw, hc⟩ := isClosed_closure.exists_closed_singleton
-    ⟨z, subset_closure (Set.mem_singleton z)⟩
-  have hle := hf.localCodim_le_of_specializes (specializes_iff_mem_closure.mpr hw)
+  obtain ⟨w, hw, hc⟩ := exists_specializes_isClosed_singleton z
+  have hle := hf.localCodim_le_of_specializes hw
   exact ⟨w, hc, le_antisymm (hle.trans_eq (hz.trans (codim_def f).symm))
     (codim_le_localCodim f w)⟩
 

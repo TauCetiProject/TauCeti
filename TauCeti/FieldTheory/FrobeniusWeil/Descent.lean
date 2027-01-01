@@ -25,7 +25,7 @@ example a nonarchimedean local field or an algebraic closure of one, and let `V`
 finite-dimensional vector space over `A` with an `A`-linear action of the Frobenius–Weil group. If
 the action of the geometric Galois group `Gal(Ω / Q)` is continuous, then the action factors
 uniquely through the product of the Weil groups of the `F i`, along the specialization map
-`TauCeti.frobeniusWeilGroup.toWeilGroup`.
+`TauCeti.frobeniusWeilGroup.toWeilSubgroup`.
 
 Continuity is only assumed on the geometric Galois group, and `V` need not contain a lattice that
 is stable under the Frobenius–Weil group: with one factor, the unramified character that sends a
@@ -36,10 +36,10 @@ the kernel of the specialization map.
 
 ## Main results
 
-* `TauCeti.frobeniusWeilGroup.ker_toWeilGroup_le_ker`: the kernel of the specialization map acts
+* `TauCeti.frobeniusWeilGroup.ker_toWeilSubgroup_le_ker`: the kernel of the specialization map acts
   trivially on `V`.
-* `TauCeti.frobeniusWeilGroup.existsUnique_comp_toWeilGroup_eq`: the action on `V` factors uniquely
-  through the product of the Weil groups.
+* `TauCeti.frobeniusWeilGroup.existsUnique_comp_toWeilSubgroup_eq`: the action on `V` factors
+  uniquely through the product of the Weil groups.
 
 ## References
 
@@ -72,30 +72,28 @@ variable {k : Type*} [Field k] [Fintype k] {ι : Type*} [DecidableEq ι] [Finite
 /-- **The kernel of the specialization map acts trivially** on every finite-dimensional
 representation of the Frobenius–Weil group, over a field with the topology of a valuation, on which
 the geometric Galois group acts continuously. -/
-theorem ker_toWeilGroup_le_ker (L : CoordinateLift k F κ Q Ω E)
+theorem ker_toWeilSubgroup_le_ker (L : CoordinateLift k F κ Q Ω E)
     (ρ : Representation A (frobeniusWeilGroup k F κ Q Ω) V)
     (hρ : ∀ v, Continuous fun τ : Ω ≃ₐ[Q] Ω ↦ ρ (ofGeometric k F κ Q Ω τ) v) :
-    (toWeilGroup L).ker ≤ MonoidHom.ker ρ := by
+    (toWeilSubgroup L).ker ≤ MonoidHom.ker ρ := by
   have : IsAlgClosure Q Ω := ⟨inferInstance, inferInstance⟩
   have : Normal Q Ω := IsAlgClosure.normal Q Ω
   have : (ofGeometric k F κ Q Ω).range.Normal := range_ofGeometric k F κ Q Ω ▸ inferInstance
   intro σ hσ
-  have (i : ι) := (algebraicClosure.isAlgClosure k (E i)).isAlgClosed
-  have (i : ι) : Infinite (algebraicClosure k (E i)) := IsAlgClosed.instInfinite
-  obtain ⟨τ, rfl⟩ := ker_toWeilGroup_le_range_ofGeometric L hσ
+  obtain ⟨τ, rfl⟩ := ker_toWeilSubgroup_le_range_ofGeometric L hσ
   refine ρ.apply_eq_one_of_forall_isOpen_normal_map hρ fun U hU hN ↦ ?_
-  obtain ⟨u, hu, h⟩ := ker_toWeilGroup_le_map_ofGeometric L hU hσ
+  obtain ⟨u, hu, h⟩ := ker_toWeilSubgroup_le_map_ofGeometric L hU hσ
   rwa [← ofGeometric_injective k F κ Q Ω h]
 
 /-- **Rational descent along the Frobenius–Weil group.** Let `ρ` be a finite-dimensional
 representation of the Frobenius–Weil group over a field `A` with the topology of a valuation, whose
 restriction to the geometric Galois group is continuous. Then `ρ` factors uniquely through the
 specialization map to the product of the Weil groups. -/
-theorem existsUnique_comp_toWeilGroup_eq (L : CoordinateLift k F κ Q Ω E)
+theorem existsUnique_comp_toWeilSubgroup_eq (L : CoordinateLift k F κ Q Ω E)
     (ρ : Representation A (frobeniusWeilGroup k F κ Q Ω) V)
     (hρ : ∀ v, Continuous fun τ : Ω ≃ₐ[Q] Ω ↦ ρ (ofGeometric k F κ Q Ω τ) v) :
-    ∃! ρ' : Representation A (∀ i, weilGroup k (F i) (E i)) V, ρ'.comp (toWeilGroup L) = ρ :=
-  (MonoidHom.existsUnique_comp_eq_iff_ker_le ρ (toWeilGroup L) (toWeilGroup_surjective L)).2
-    (ker_toWeilGroup_le_ker L ρ hρ)
+    ∃! ρ' : Representation A (∀ i, weilSubgroup k (F i) (E i)) V, ρ'.comp (toWeilSubgroup L) = ρ :=
+  (MonoidHom.existsUnique_comp_eq_iff_ker_le ρ (toWeilSubgroup L) (toWeilSubgroup_surjective L)).2
+    (ker_toWeilSubgroup_le_ker L ρ hρ)
 
 end TauCeti.frobeniusWeilGroup

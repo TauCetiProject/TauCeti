@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
 /-!
@@ -48,6 +49,9 @@ domain (`Subgroup.lintegral_quotientVolume`, `Subgroup.integral_quotientVolume`)
 * `Subgroup.instIsLocallyFiniteMeasureQuotientVolume`: the measure is locally finite.
 * `Subgroup.ae_quotientMk_iff`: a property holds almost everywhere on `Γ \ ℍ` exactly when its
   lift holds almost everywhere on `ℍ`.
+* `Subgroup.aestronglyMeasurable_of_comp_quotientMk`,
+  `Subgroup.locallyIntegrable_of_comp_quotientMk`: a function on `Γ \ ℍ` is almost everywhere
+  strongly measurable, or locally integrable, if its lift to `ℍ` is.
 * `Subgroup.quotientVolume_univ_eq_withCenter_index_mul`: for `Γ` of finite index, the total mass is
   `[SL(2, ℤ) : ±Γ] · π / 3`, which is `[SL(2, ℤ) : Γ] · π / 3` when `-I ∈ Γ`
   (`Subgroup.quotientVolume_univ_eq_index_mul_of_neg_one_mem`).
@@ -213,6 +217,64 @@ theorem ae_quotientMk_iff {p : orbitRel.Quotient Γ ℍ → Prop} :
   refine measure_mono_null (fun x hx ↦ ?_) (nonpos_iff_eq_zero.mp
     ((Γ.quotientVolume_image_quotientMk_le _).trans_eq h))
   induction x using Quotient.inductionOn with | _ z => exact ⟨z, hx, rfl⟩
+
+/-- A function on `Γ \ ℍ` is almost everywhere strongly measurable for `Γ.quotientVolume` if its
+lift to `ℍ` is so for the invariant measure. -/
+theorem aestronglyMeasurable_of_comp_quotientMk {E : Type*} [TopologicalSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] {f : orbitRel.Quotient Γ ℍ → E}
+    (hf : AEStronglyMeasurable fun z ↦ f (Quotient.mk (orbitRel Γ ℍ) z)) :
+    AEStronglyMeasurable f Γ.quotientVolume := by
+  classical
+  -- The null set on which the lift differs from a strongly measurable `g` has a null image `A` in
+  -- `Γ \ ℍ`. Off the preimage of `A` the lift is strongly measurable, hence so is `f` off `A`.
+  obtain ⟨g, hg, hfg⟩ := hf
+  obtain ⟨Z, hZ, hZm, hZ0⟩ := exists_measurable_superset_of_null (ae_iff.1 hfg)
+  have hAm := Γ.measurableSet_image_quotientMk hZm
+  set A := Quotient.mk (orbitRel Γ ℍ) '' Z
+  have hA0 : Γ.quotientVolume A = 0 :=
+    nonpos_iff_eq_zero.1 ((Γ.quotientVolume_image_quotientMk_le Z).trans_eq hZ0)
+  -- Replace `f` by a constant on the null set `A`.
+  let e : E := g UpperHalfPlane.I
+  have hlift : A.piecewise (fun _ ↦ e) f ∘ Quotient.mk (orbitRel Γ ℍ) =
+      (Quotient.mk (orbitRel Γ ℍ) ⁻¹' A).piecewise (fun _ ↦ e) g := by
+    funext z
+    by_cases hz : Quotient.mk (orbitRel Γ ℍ) z ∈ A
+    · simp [hz]
+    · have : f (Quotient.mk (orbitRel Γ ℍ) z) = g z := by
+        by_contra h
+        exact hz (mem_image_of_mem _ (hZ h))
+      simp [hz, this]
+  have hmeas : StronglyMeasurable (A.piecewise (fun _ ↦ e) f) := by
+    have h : StronglyMeasurable
+        ((Quotient.mk (orbitRel Γ ℍ) ⁻¹' A).piecewise (fun _ ↦ e) g) :=
+      stronglyMeasurable_const.piecewise (measurable_quotient_mk'' hAm) hg
+    rw [← hlift] at h
+    exact stronglyMeasurable_from_quotient.2 h
+  refine ⟨_, hmeas, ?_⟩
+  filter_upwards [compl_mem_ae_iff.2 hA0] with x hx
+  exact (piecewise_eq_of_notMem _ _ _ hx).symm
+
+/-- A function on `Γ \ ℍ` is locally integrable for `Γ.quotientVolume` if its lift to `ℍ` is so for
+the invariant measure. -/
+theorem locallyIntegrable_of_comp_quotientMk {E : Type*} [TopologicalSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] [ContinuousENorm E]
+    {f : orbitRel.Quotient Γ ℍ → E}
+    (hf : LocallyIntegrable fun z ↦ f (Quotient.mk (orbitRel Γ ℍ) z)) :
+    LocallyIntegrable f Γ.quotientVolume := by
+  intro x
+  induction x using Quotient.inductionOn with | _ z =>
+  obtain ⟨U, hU, hfU⟩ := hf z
+  refine ⟨_, isOpenQuotientMap_quotientMk.isOpenMap.image_mem_nhds hU,
+    (Γ.aestronglyMeasurable_of_comp_quotientMk hf.aestronglyMeasurable).restrict, ?_⟩
+  -- The image in `Γ \ ℍ` of a subset of `ℍ` has at most its hyperbolic area.
+  have hle : Γ.quotientVolume.restrict (Quotient.mk (orbitRel Γ ℍ) '' U) ≤
+      (volume.restrict U).map (Quotient.mk (orbitRel Γ ℍ)) := Measure.le_iff.2 fun A hA ↦ by
+    rw [Measure.restrict_apply hA, Measure.map_apply measurable_quotient_mk'' hA,
+      Measure.restrict_apply (measurable_quotient_mk'' hA), ← image_preimage_inter]
+    exact Γ.quotientVolume_image_quotientMk_le _
+  rw [hasFiniteIntegral_def]
+  exact (lintegral_mono' hle le_rfl).trans_lt ((lintegral_map_le _
+    measurable_quotient_mk''.aemeasurable).trans_lt hfU.2)
 
 /-- **The area of `Γ \ ℍ`** is the covolume of the effective image of `Γ` in `PSL(2, ℝ)`. -/
 theorem quotientVolume_univ :
