@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Matrix.Hermitian
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 import TauCeti.Probability.Independence.Matrix
+import TauCeti.Probability.Moments.LinearForms
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import TauCeti.Probability.Moments.SubGaussian.Net
 
@@ -30,7 +31,7 @@ A matrix whose entries are independent, sub-Gaussian with variance proxy `K²` a
 moment `1` has such rows, with proxy `K²`
 (`ProbabilityTheory.iIndepFun.measureReal_gram_sub_smul_one_gt_le_of_entries`), using the
 row lemmas `ProbabilityTheory.iIndepFun.hasSubgaussianMGF_matrix_dotProduct` and
-`ProbabilityTheory.iIndepFun.integral_matrix_dotProduct_sq`.
+`TauCeti.integral_matrix_dotProduct_sq_of_pairwise_indepFun`.
 
 The matrix norms in this file are Euclidean operator norms. Singular values include zero
 values when the matrix has fewer rows than columns; a negative lower bound does not imply
@@ -316,8 +317,9 @@ theorem measureReal_gram_sub_smul_one_gt_le_of_entries {K : ℝ≥0}
   -- Every unit linear form of a row has variance proxy `K²` and second moment `1`.
   have hiso (i : m) (x : EuclideanSpace ℝ n) (hx : ‖x‖ = 1) :
       ∫ ω, (A ω i ⬝ᵥ x) ^ 2 ∂P = 1 := by
-    rw [hindep.integral_matrix_dotProduct_sq i (fun j ↦ (hsub i j).memLp 2)
-      (fun j ↦ (hsub i j).integral_eq_zero)]
+    rw [TauCeti.integral_matrix_dotProduct_sq_of_pairwise_indepFun i (fun j ↦ (hsub i j).memLp 2)
+      (fun j ↦ (hsub i j).integral_eq_zero) fun j k hjk ↦
+        hindep.indepFun (i := (i, j)) (j := (i, k)) (by simpa using hjk)]
     simp only [hvar, mul_one, ← EuclideanSpace.real_norm_sq_eq, hx, one_pow]
   simpa only [NNReal.coe_pow] using hrows.measureReal_gram_sub_smul_one_gt_le
     (fun i _ hx ↦ hindep.hasSubgaussianMGF_matrix_dotProduct i (hsub i) hx) hiso ht

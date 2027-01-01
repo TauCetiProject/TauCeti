@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
+import TauCeti.Probability.Moments.LinearForms
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import TauCeti.Probability.Moments.SubGaussian.SquaredSum
 public import Mathlib.Analysis.CStarAlgebra.Matrix
@@ -111,8 +112,9 @@ theorem measureReal_norm_toEuclideanLin_lt_le [DecidableEq n]
   calc
     _ = ∑ _i : m, v := by simp [nsmul_eq_mul]
     _ ≤ _ := sum_le_sum fun i _ ↦ by
-      rw [hind.integral_matrix_dotProduct_sq i (fun j ↦ (hA i j).memLp 2)
-        (fun j ↦ (hA i j).integral_eq_zero)]
+      rw [TauCeti.integral_matrix_dotProduct_sq_of_pairwise_indepFun i (fun j ↦ (hA i j).memLp 2)
+        (fun j ↦ (hA i j).integral_eq_zero) fun j k hjk ↦
+          hind.indepFun (i := (i, j)) (j := (i, k)) (by simpa using hjk)]
       calc
         v = ∑ j, x j ^ 2 * v := by rw [← sum_mul, hxi, one_mul]
         _ ≤ _ := sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left (hvar i j) (sq_nonneg _)
