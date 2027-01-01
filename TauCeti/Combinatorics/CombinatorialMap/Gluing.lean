@@ -118,16 +118,14 @@ private theorem boundary_pow_eq_iff (hp : M.faceDegree η = F.faceDegree r) (j k
   simp only [← zpow_natCast, zpow_apply_eq_zpow_apply_iff_minimalPeriod_dvd,
     Perm.inv_def, minimalPeriod_symm, ← CombinatorialMap.faceDegree_def, hp]
 
-/-- Every surviving dart has a prescribed opposite when the marked faces have the same finite
-positive degree and each hole dart has its opposite outside the hole. -/
-theorem exists_pair (hp : M.faceDegree η = F.faceDegree r)
-    (hη : η ∈ periodicPts M.facePerm)
+/-- Every surviving dart has a prescribed opposite when both marked faces are finite and each
+hole dart has its opposite outside the hole. The two face degrees may differ. -/
+theorem exists_pair (hη : η ∈ periodicPts M.facePerm) (hr : r ∈ periodicPts F.facePerm)
     (hg : ∀ d, M.facePerm.SameCycle η d → M.α d ∈ M.offFace η)
     (a : M.offFace η ⊕ F.offFace r) : ∃ b, GluingPair M η F r a b := by
   classical
   have hη' : η ∈ periodicPts (↑(M.facePerm⁻¹) : D → D) := by
     simpa only [← minimalPeriod_pos_iff_mem_periodicPts, Perm.inv_def, minimalPeriod_symm] using hη
-  have hr := F.faceDegree_pos_iff.mp (hp ▸ M.faceDegree_pos_iff.mpr hη)
   have hostDart (j : ℕ) : M.α ((M.facePerm⁻¹ ^ j) η) ∈ M.offFace η :=
     hg _ (SameCycle.of_inv ((SameCycle.refl _ _).pow_right (n := j)))
   cases a with
@@ -166,16 +164,20 @@ theorem right_unique (hp : M.faceDegree η = F.faceDegree r)
   cases hab <;> cases hac <;>
     grind [CombinatorialMap.α_α, Subtype.ext, Equiv.injective]
 
-/-- When the marked face degrees agree, every prescribed pair consists of distinct darts.
-This also applies when both degrees are zero. -/
-theorem ne (hp : M.faceDegree η = F.faceDegree r) (h : GluingPair M η F r a b) : a ≠ b := by
+/-- Every prescribed pair consists of distinct darts if the filling boundary degree divides the
+hole degree. This includes an infinite hole, whose degree is zero. -/
+theorem ne (hp : F.faceDegree r ∣ M.faceDegree η) (h : GluingPair M η F r a b) : a ≠ b := by
   rintro rfl
   cases h with
   | host h => exact M.α_free _ h
   | filling h => exact F.α_free _ h
   | fold j k hj hk h =>
     have he := M.α.injective (hj.trans hk.symm)
-    exact F.α_free _ (h.trans ((boundary_pow_eq_iff hp j k).mp he).symm)
+    have hfill : (F.facePerm ^ j) r = (F.facePerm ^ k) r := by
+      simp only [← zpow_natCast, zpow_apply_eq_zpow_apply_iff_minimalPeriod_dvd,
+        Perm.inv_def, minimalPeriod_symm, ← CombinatorialMap.faceDegree_def] at he ⊢
+      exact (Int.natCast_dvd_natCast.mpr hp).trans he
+    exact F.α_free _ (h.trans hfill.symm)
 
 end GluingPair
 
@@ -214,8 +216,7 @@ private theorem exists_pair_of_isGluing (h : IsGluing M η F r G iM iF)
     (a : M.offFace η ⊕ F.offFace r) :
     ∃ b, GluingPair M η F r a b := by
   obtain ⟨p, hM, hF⟩ := h.simple
-  exact GluingPair.exists_pair (hM.faceDegree_eq.trans hF.faceDegree_eq.symm)
-    hM.mem_periodicPts h.genuine a
+  exact GluingPair.exists_pair hM.mem_periodicPts hF.mem_periodicPts h.genuine a
 
 /-- The images of two surviving darts are opposite exactly when they form a prescribed pair. -/
 theorem edge_iff (h : IsGluing M η F r G iM iF) {a b : M.offFace η ⊕ F.offFace r} :
@@ -332,7 +333,7 @@ theorem exists_isGluing (M : CombinatorialMap D) (η : D) (F : CombinatorialMap 
     ∃ G : CombinatorialMap (M.offFace η ⊕ F.offFace r), IsGluing M η F r G Sum.inl Sum.inr := by
   classical
   have hp := hM.faceDegree_eq.trans hF.faceDegree_eq.symm
-  have htotal := GluingPair.exists_pair hp hM.mem_periodicPts hg
+  have htotal := GluingPair.exists_pair hM.mem_periodicPts hF.mem_periodicPts hg
   choose edge hedge using htotal
   have hinv : Involutive edge := fun a ↦
     GluingPair.right_unique hp (hedge (edge a)) (hedge a).symm
@@ -345,7 +346,7 @@ theorem exists_isGluing (M : CombinatorialMap D) (η : D) (F : CombinatorialMap 
   have hα : IsPerfectMatching α := by
     refine isPerfectMatching_iff.mpr ⟨hinv.toPerm_involutive, fun a ↦ ?_⟩
     rw [Involutive.coe_toPerm]
-    exact (GluingPair.ne hp (hedge a)).symm
+    exact (GluingPair.ne (hp.symm.dvd) (hedge a)).symm
   let N := CombinatorialMap.ofFacePerm φ α hα
   refine ⟨N, ⟨⟨p, hM, hF⟩, hg, ?_, ?_, ?_, ?_⟩⟩
   · simpa only [Sum.elim_inl_inr] using bijective_id

@@ -242,6 +242,9 @@ theorem preimage_faceOf_singleton (d : D) :
 /-- The darts outside the face of `r`, whether that face is finite or infinite. -/
 def offFace (r : D) : Set D := {d | ¬ M.facePerm.SameCycle r d}
 
+/-- The surviving darts are the complement of the marked face, even when that face is infinite. -/
+theorem offFace_def (r : D) : M.offFace r = {d | M.facePerm.SameCycle r d}ᶜ := (rfl)
+
 /-- A dart outside the face of `r` lies in a different cycle of the face permutation. -/
 theorem mem_offFace {r d : D} : d ∈ M.offFace r ↔ ¬ M.facePerm.SameCycle r d := Iff.rfl
 
