@@ -93,6 +93,17 @@ instance etale_hom_left {S : Scheme.{u}} {X Y : FiniteEtaleScheme S} (f : X ⟶ 
     infer_instance
   exact Etale.of_comp f.hom.left Y.obj.hom
 
+/-- A morphism `X ⟶ Y` of finite étale `S`-schemes gives an inclusion of their images in `S`. -/
+theorem range_hom_subset_of_hom {S : Scheme.{u}} {X Y : FiniteEtaleScheme S} (f : X ⟶ Y) :
+    Set.range X.obj.hom ⊆ Set.range Y.obj.hom := by
+  rintro _ ⟨x, rfl⟩
+  exact ⟨f.hom.left x, by rw [← Scheme.Hom.comp_apply, Over.w]⟩
+
+/-- Isomorphic finite étale `S`-schemes have the same image in `S`. -/
+theorem range_hom_eq_of_iso {S : Scheme.{u}} {X Y : FiniteEtaleScheme S} (e : X ≅ Y) :
+    Set.range X.obj.hom = Set.range Y.obj.hom :=
+  (range_hom_subset_of_hom e.hom).antisymm (range_hom_subset_of_hom e.inv)
+
 /-- Bundle a finite étale object over `S`. Keeping `X` itself as the underlying object lets
 instance synthesis recover structures such as `MonObj X`. -/
 abbrev ofOver {S : Scheme.{u}} (X : Over S) [IsFinite X.hom] [Etale X.hom] :

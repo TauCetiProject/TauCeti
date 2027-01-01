@@ -155,9 +155,8 @@ noncomputable def fixedPointsFiberEquiv (hx₀ : φ x₀ = x₀) (hκ : κ.comp 
       let q : {q : orbitRel.Quotient (fixedSubgroup ((MulAut.conj b).toMonoidHom.comp σ))
           (φ.innerTwist b).fixedPoints //
           SubMulAction.orbitRelQuotientMap _ q = Quotient.mk (orbitRel G X) x₀} :=
-        ⟨Quotient.mk _ ⟨z • x₀, hfix⟩, by
-          rw [SubMulAction.orbitRelQuotientMap_mk]
-          exact orbitRel.Quotient.quotient_smul_eq⟩
+        ⟨Quotient.mk _ ⟨z • x₀, hfix⟩,
+          (SubMulAction.orbitRelQuotientMap_mk_eq_mk_iff _).mpr ⟨z, rfl⟩⟩
       obtain ⟨p, y, s, hq, hp, hs, hc⟩ := (exists_fiber_class hx₀ hκ hrange q).choose_spec
       exact ⟨q, Subtype.ext (hc.trans
         ((twistedConjClassesMk_eq_mk_iff_quotientMk_eq hκ hinj hrange hp rfl hs ht).mpr hq.symm))⟩
@@ -188,9 +187,8 @@ theorem coe_fixedPointsFiberEquiv_symm_mk {y : G} (hp : (p : X) = y • x₀) {t
     ((fixedPointsFiberEquiv hx₀ hκ hinj hrange b).symm ⟨TwistedConjClasses.mk τ t, h⟩).val =
       Quotient.mk _ p := by
   have hq : SubMulAction.orbitRelQuotientMap _ (Quotient.mk _ p) =
-      Quotient.mk (orbitRel G X) x₀ := by
-    rw [SubMulAction.orbitRelQuotientMap_mk, hp]
-    exact orbitRel.Quotient.quotient_smul_eq
+      Quotient.mk (orbitRel G X) x₀ :=
+    (SubMulAction.orbitRelQuotientMap_mk_eq_mk_iff _).mpr ⟨y, hp⟩
   exact congrArg Subtype.val <| show (fixedPointsFiberEquiv hx₀ hκ hinj hrange b).symm _ =
     ⟨Quotient.mk _ p, hq⟩ from (Equiv.symm_apply_eq _).mpr <| Subtype.ext
       (coe_fixedPointsFiberEquiv_mk hx₀ hκ hinj hrange hp ht hq).symm

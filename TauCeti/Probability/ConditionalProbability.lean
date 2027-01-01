@@ -91,7 +91,8 @@ elementary coupling bound between a law and its conditioning.
 * `ProbabilityTheory.cond_congr_ae`
 * `ProbabilityTheory.cond_smul` — invariance under positive finite rescaling
 * `ProbabilityTheory.measure_smul_cond` — recovering the restriction from the conditional measure
-* `ProbabilityTheory.cond_prod_cond` — products of conditional measures
+* `ProbabilityTheory.cond_prod_cond` and `ProbabilityTheory.cond_prod_cond_real_apply` — products
+  of conditional measures
 * `ProbabilityTheory.cond_apply₀` and `ProbabilityTheory.cond_real_apply`
 * `ProbabilityTheory.cond_apply_of_subset` and `ProbabilityTheory.cond_real_of_subset`
 * `ProbabilityTheory.cond_apply_singleton` — the conditional mass of a point
@@ -189,6 +190,16 @@ theorem cond_apply₀ {μ : Measure Ω} {s : Set Ω} (hs : NullMeasurableSet s �
 theorem cond_real_apply {μ : Measure Ω} {s : Set Ω} (hs : NullMeasurableSet s μ) (t : Set Ω) :
     (cond μ s).real t = μ.real (s ∩ t) / μ.real s := by
   simp [measureReal_def, cond_apply₀ hs, div_eq_mul_inv, mul_comm]
+
+/-- Given null-measurable events `s` and `t`, the real mass of `u` for the product of the two
+conditional measures is the real mass of `s ×ˢ t ∩ u` divided by the product of the real masses of
+`s` and `t`. The set `u` need not be measurable. -/
+theorem cond_prod_cond_real_apply {μ : Measure Ω} {ν : Measure β} [SFinite μ] [SFinite ν]
+    {s : Set Ω} {t : Set β} (hs : NullMeasurableSet s μ) (ht : NullMeasurableSet t ν)
+    (u : Set (Ω × β)) :
+    (μ[|s].prod ν[|t]).real u = (μ.prod ν).real (s ×ˢ t ∩ u) / (μ.real s * ν.real t) := by
+  simp [cond_prod_cond, Measure.prod_restrict, measureReal_def,
+    Measure.restrict_apply₀' (hs.prod ht), inter_comm u, div_eq_inv_mul, mul_assoc, mul_left_comm]
 
 /-- On a subset of the conditioning event, the conditional mass is the original mass scaled by the
 inverse mass of the conditioning event. Neither set needs to be measurable. -/
