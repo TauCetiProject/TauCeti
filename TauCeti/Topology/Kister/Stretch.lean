@@ -27,6 +27,8 @@ ball, and it is isotopic to the identity through radial maps, continuously in `g
 ## References
 
 * J. M. Kister, *Microbundles are fibre bundles*, Ann. of Math. 80 (1964), 190–199, Theorem 1.
+* Ported from `Novikov/Microbundle/Kister.lean` of
+  <https://github.com/FireflySentinel/novikov-conjecture> at commit `e7d14b0`, by Alex Gu.
 -/
 
 @[expose] public section

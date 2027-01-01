@@ -27,6 +27,8 @@ trivial bundles is a homeomorphism onto an open set, as in Kister's theorem.
 ## References
 
 * J. M. Kister, *Microbundles are fibre bundles*, Ann. of Math. 80 (1964), 190–199.
+* Ported from `Novikov/Microbundle/Germ.lean` of
+  <https://github.com/FireflySentinel/novikov-conjecture> at commit `e7d14b0`, by Alex Gu.
 -/
 
 public section
