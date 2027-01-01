@@ -190,7 +190,8 @@ theorem _root_.TauCeti.crossedCocycleFunctor.IsPolystable.evalCocycle_eq_iff_exi
     evalCocycle (hφ := hφ) c = evalCocycle c' ↔ ∃ g : 𝐏[k, H].obj (.of k k), g • c = c' := by
   refine ⟨fun h ↦ ?_, fun ⟨g, hg⟩ ↦ hg ▸ (evalCocycle_smul g c).symm⟩
   have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  obtain ⟨n, δ, hδ, hstab⟩ := hc.exists_hasClosedGaugeOrbit_and_forall_smul_eq
+  obtain ⟨n, δ, hδ, hstab⟩ :=
+    isPolystable_iff_exists_hasClosedGaugeOrbit_and_forall_smul_eq.1 hc
   refine (exists_smul_eq_iff_forall_exists_smul_apply_eq (φ := fun R ↦ (φ R).comp η)
     (hφ := fun _ _ f γ x ↦ hφ f (η γ) x)).2 fun m κ ↦ ?_
   -- The tuple `κ` is a part of a tuple at which both crossed cocycles have a closed orbit.

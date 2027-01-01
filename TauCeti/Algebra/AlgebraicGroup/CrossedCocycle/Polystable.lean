@@ -38,8 +38,9 @@ each gauge transformation that fixes the values of `c` at `δ` fixes `c`.
 * `WithConv.isPolystable_smul_iff`: the condition is invariant under gauge transformations.
 * `Function.Surjective.isPolystable_comap_iff`: the condition is preserved and reflected by the
   restriction along a surjective homomorphism.
-* `TauCeti.crossedCocycleFunctor.IsPolystable.exists_hasClosedGaugeOrbit_and_forall_smul_eq` and
-  `TauCeti.crossedCocycleFunctor.isPolystable_iff_exists_hasClosedGaugeOrbit_and_forall_smul_eq`:
+* `TauCeti.crossedCocycleFunctor.IsPolystable.exists_hasClosedGaugeOrbit_and_determinesStabilizer`:
+  for `H` Noetherian, one tuple with a closed orbit determines the stabilizer.
+* `TauCeti.crossedCocycleFunctor.isPolystable_iff_exists_hasClosedGaugeOrbit_and_forall_smul_eq`:
   the criterion with one tuple.
 * `TauCeti.crossedCocycleFunctor.isPolystable_iff_hasClosedGaugeOrbit`: for a finitely generated
   group, the polystable crossed cocycles are those with a closed gauge orbit.
@@ -140,18 +141,20 @@ theorem _root_.Function.Surjective.isPolystable_comap_iff {Δ : Type*} [Group Δ
     simpa using congrArg (c ·) (DFunLike.congr_fun hlift w)
 
 /-- Let `H` be Noetherian. For a polystable crossed cocycle `c` there is a tuple `δ` such that the
-orbit of `c ∘ δ` is closed, and such that each gauge transformation that fixes the values of `c` at
-`δ` fixes `c`. Here `k` can be an arbitrary ring. Over an algebraically closed field and for `H` of
-finite type this is an equivalence, by
-`isPolystable_iff_exists_hasClosedGaugeOrbit_and_forall_smul_eq`. -/
-theorem IsPolystable.exists_hasClosedGaugeOrbit_and_forall_smul_eq [IsNoetherianRing H]
+orbit of `c ∘ δ` is closed, and such that `δ` determines the stabilizer of `c`: each gauge
+transformation over a commutative `k`-algebra that fixes the values of `c` at `δ` fixes `c`. Here
+`k` can be an arbitrary ring. Over an algebraically closed field and for `H` of finite type,
+`isPolystable_iff_exists_hasClosedGaugeOrbit_and_forall_smul_eq` is a converse, which uses only
+rational gauge transformations. -/
+theorem IsPolystable.exists_hasClosedGaugeOrbit_and_determinesStabilizer [IsNoetherianRing H]
     (hc : IsPolystable φ hφ c) :
     ∃ (n : ℕ) (δ : Fin n → Γ),
       HasClosedGaugeOrbit 𝐏[k, H] φ hφ (𝟙 _) (θ := q.comp (FreeGroup.lift δ))
         (c.comap (FreeGroup.lift δ)) ∧
-      ∀ g : 𝐏[k, H].obj (.of k k), (∀ i, (g • c) (δ i) = c (δ i)) → g • c = c := by
-  obtain ⟨n, δ, hδ, hstab⟩ := exists_hasClosedGaugeOrbit_and_determinesStabilizer c hc
-  exact ⟨n, δ, hδ, fun g hg ↦ hstab.smul_eq (Set.forall_mem_range.2 hg)⟩
+      DeterminesStabilizer 𝐏[k, H] (fun R ↦ (φ R).comp q) (fun _ _ f γ n ↦ hφ f (q γ) n) c
+        (Set.range δ) :=
+  crossedCocycleFunctor.exists_hasClosedGaugeOrbit_and_determinesStabilizer c
+    (isPolystable_iff.1 hc)
 
 /-- **Polystability for finitely generated groups.** A crossed cocycle of
 a finitely generated group is polystable if and only if its gauge orbit is closed. -/
@@ -192,12 +195,13 @@ theorem isPolystable_iff_exists_hasClosedGaugeOrbit_and_forall_smul_eq : IsPolys
         (c.comap (FreeGroup.lift δ)) ∧
       ∀ g : 𝐏[k, H].obj (.of k k), (∀ i, (g • c) (δ i) = c (δ i)) → g • c = c := by
   have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  refine ⟨fun hc ↦ hc.exists_hasClosedGaugeOrbit_and_forall_smul_eq, ?_⟩
-  rintro ⟨n, δ, hδ, hstab⟩ m ε
-  have h := hδ.comapOfEq_lift hstab (ε := Fin.append δ ε) (t := Fin.castAdd m)
-    (funext (Fin.append_left δ ε)) rfl
-  rw [CrossedCocycle.comapOfEq_rfl] at h
-  exact ⟨n + m, Fin.append δ ε, Fin.natAdd n, funext (Fin.append_right δ ε), h⟩
+  refine ⟨fun hc ↦ ?_, fun ⟨n, δ, hδ, hstab⟩ m ε ↦ ?_⟩
+  · obtain ⟨n, δ, hδ, hstab⟩ := hc.exists_hasClosedGaugeOrbit_and_determinesStabilizer
+    exact ⟨n, δ, hδ, fun g hg ↦ hstab.smul_eq (Set.forall_mem_range.2 hg)⟩
+  · have h := hδ.comapOfEq_lift hstab (ε := Fin.append δ ε) (t := Fin.castAdd m)
+      (funext (Fin.append_left δ ε)) rfl
+    rw [CrossedCocycle.comapOfEq_rfl] at h
+    exact ⟨n + m, Fin.append δ ε, Fin.natAdd n, funext (Fin.append_right δ ε), h⟩
 
 end Field
 
