@@ -31,9 +31,8 @@ inverse, such as the compression of the inverse of an operator that nearly commu
 idempotent (`ContinuousLinearMap.isInvertible_compress_self`).
 
 A defect bounded at every vector, `‖v - T (S v)‖ ≤ η ‖v‖` with `η < 1`, already forces `S` to be
-injective. Neither map needs to be continuous, and `S` only needs to be additive. With `S` a finite
-sample or coefficient map on a space of functions and `T` a reconstruction, this bounds the
-dimension of the space by the number of samples.
+injective, with no continuity or linearity needed (`TauCeti.injective_of_norm_sub_le_mul` in
+`TauCeti.Analysis.Normed.Group.RelativeApproximation`).
 
 Applied to a vector `x`, the defect is controlled by a bound on `A x` alone:
 `‖x - R (A x)‖ ≤ (1 + C b) ‖x‖` when `‖R‖ ≤ C` and `‖A x‖ ≤ b ‖x‖`. Gluing theorems use this
@@ -56,8 +55,6 @@ for the component `ξ - Q (D ξ)` of `ξ` along the kernel of `D`, with `Q` a ri
   its distance to the approximate inverse.
 * `ContinuousLinearMap.isUnit_and_norm_inverse_sub_le`: invertibility and the residual bound
   on a finite-dimensional normed space.
-* `TauCeti.injective_of_norm_sub_le_mul`: an additive map `S` with an approximate left inverse
-  `T`, `‖v - T (S v)‖ ≤ η ‖v‖` with `η < 1` on the whole space, is injective.
 
 The matrix forms are in `TauCeti.Analysis.Matrix.ApproximateInverse`.
 
@@ -196,23 +193,6 @@ theorem isUnit_and_norm_inverse_sub_le {𝕜 E : Type*} [NontriviallyNormedField
 end ContinuousLinearMap
 
 namespace TauCeti
-
-/-- **A global contraction certifies injectivity.** Let `S : V → W` be additive, for instance
-linear, and let `T : W → V` be any map; no continuity and no norm on `W` are assumed. If
-`‖v - T (S v)‖ ≤ η ‖v‖` for every `v` in the normed group `V`, with `η < 1`, then `S` is
-injective.
-
-The bound must hold on all of `V`. With `S` a linear map to a finite-dimensional space, such as
-finitely many samples or coefficients of a function, this makes `V` finite-dimensional of
-dimension at most that of `W` (`FiniteDimensional.of_injective`,
-`LinearMap.finrank_le_finrank_of_injective`). -/
-theorem injective_of_norm_sub_le_mul {V W F : Type*} [NormedAddCommGroup V] [AddZeroClass W]
-    [FunLike F V W] [AddMonoidHomClass F V W] {S : F} {T : W → V} {η : ℝ} (hη : η < 1)
-    (h : ∀ v, ‖v - T (S v)‖ ≤ η * ‖v‖) : Function.Injective S := by
-  have hT : T 0 = 0 := by simpa using h 0
-  refine (injective_iff_map_eq_zero S).2 fun v hv ↦ norm_le_zero_iff.1 ?_
-  have hv' : ‖v‖ ≤ η * ‖v‖ := by simpa [hv, hT] using h v
-  nlinarith [norm_nonneg v]
 
 /-- **Frames near a given frame.** Suppose geometric series of endomorphisms of norm less than one
 converge on `G`. Let `φ₀ i : G ≃ V i` be a family of isomorphisms and let `T i` be endomorphisms

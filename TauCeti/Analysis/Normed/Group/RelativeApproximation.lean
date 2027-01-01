@@ -25,6 +25,11 @@ The pointwise estimate `TauCeti.one_sub_mul_norm_le_and_norm_le_one_add_mul_norm
 bounds `‖x‖` above and below
 when `x` is within a relative error of `y`.
 
+A defect bounded at every vector, `‖v - T (S v)‖ ≤ η ‖v‖` with `η < 1`, forces an additive map
+`S` to be injective (`TauCeti.injective_of_norm_sub_le_mul`). Neither map needs to be continuous.
+With `S` a finite sample or coefficient map on a space of functions and `T` a reconstruction,
+this bounds the dimension of the space by the number of samples.
+
 These estimates turn a piecewise approximation of a differentiable map by linear maps, with
 small relative error, into bi-Lipschitz bounds on each piece; the decomposition into injective
 pieces used by the area formula is built this way.
@@ -45,6 +50,23 @@ theorem one_sub_mul_norm_le_and_norm_le_one_add_mul_norm {G : Type*} [Seminormed
   have h1 := norm_le_norm_add_norm_sub' x y
   have h2 := norm_le_norm_add_norm_sub x y
   constructor <;> linarith
+
+/-- **A global contraction certifies injectivity.** Let `S : V → W` be additive, for instance
+linear, and let `T : W → V` be any map; no continuity and no norm on `W` are assumed. If
+`‖v - T (S v)‖ ≤ η ‖v‖` for every `v` in the normed group `V`, with `η < 1`, then `S` is
+injective.
+
+The bound must hold on all of `V`. With `S` a linear map to a finite-dimensional space, such as
+finitely many samples or coefficients of a function, this makes `V` finite-dimensional of
+dimension at most that of `W` (`FiniteDimensional.of_injective`,
+`LinearMap.finrank_le_finrank_of_injective`). -/
+theorem injective_of_norm_sub_le_mul {V W F : Type*} [NormedAddCommGroup V] [AddZeroClass W]
+    [FunLike F V W] [AddMonoidHomClass F V W] {S : F} {T : W → V} {η : ℝ} (hη : η < 1)
+    (h : ∀ v, ‖v - T (S v)‖ ≤ η * ‖v‖) : Function.Injective S := by
+  have hT : T 0 = 0 := by simpa using h 0
+  refine (injective_iff_map_eq_zero S).2 fun v hv ↦ norm_le_zero_iff.1 ?_
+  have hv' : ‖v‖ ≤ η * ‖v‖ := by simpa [hv, hT] using h v
+  nlinarith [norm_nonneg v]
 
 section AddGroup
 
