@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Limits.Types.Coproducts
 public import Mathlib.CategoryTheory.Limits.Types.Pushouts
 public import Mathlib.CategoryTheory.MorphismProperty.TransfiniteComposition
 public import TauCeti.Topology.Category.TopCat.Limits.Basic
+import TauCeti.Data.Set.Image
 
 /-!
 # Closed embeddings in `TopCat`
@@ -113,14 +114,11 @@ theorem isClosedEmbedding_of_isPushout (sq : IsPushout g f f' g') (hf : IsClosed
   have hinj := injective_of_isPushout sq hf.injective
   refine .of_continuous_injective_isClosedMap f'.hom.continuous hinj fun Z hZ ↦ ?_
   have hpre : g' ⁻¹' (f' '' Z) = f '' (g ⁻¹' Z) := by
-    ext a'
-    constructor
-    · rintro ⟨b, hb, hba⟩
-      obtain ⟨a, rfl, rfl⟩ :=
-        (inl_eq_inr_iff_of_isPushout sq.flip hf.injective a' b).1 hba.symm
-      exact ⟨a, hb, rfl⟩
-    · rintro ⟨a, ha, rfl⟩
-      exact ⟨g a, ha, by rw [← ConcreteCategory.comp_apply, sq.w, ConcreteCategory.comp_apply]⟩
+    refine hinj.preimage_image_eq_image_preimage (fun a ↦ ?_) ?_ Z
+    · rw [← ConcreteCategory.comp_apply, sq.w, ConcreteCategory.comp_apply]
+    · rintro a' ⟨b, hba⟩
+      obtain ⟨a, ha, -⟩ := (inl_eq_inr_iff_of_isPushout sq.flip hf.injective a' b).1 hba.symm
+      exact ⟨a, ha⟩
   rw [isClosed_iff_of_isPushout sq, hinj.preimage_image, hpre]
   exact ⟨hZ, hf.isClosedMap _ (hZ.preimage g.hom.continuous)⟩
 
