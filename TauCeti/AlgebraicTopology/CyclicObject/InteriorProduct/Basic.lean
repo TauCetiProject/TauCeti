@@ -62,9 +62,10 @@ So if the sequence `HHₙ₊₁ ⟶ HHₙ ⟶ HHₙ₋₁` given by `e` is exact
   Goodwillie's formula `I e B = c I`.
 * `TauCeti.CyclicObject.InteriorProduct.epi_homologyMap_toCyclic`,
   `TauCeti.CyclicObject.InteriorProduct.epi_homologyMap_comp_homologyMap_toCyclic`,
-  `TauCeti.CyclicObject.InteriorProduct.eq_zero_of_comp_homologyMap_eq_zero_of_comp_homologyMap_toCyclic_eq_zero`: the three properties
-  above. For cyclic modules, `TauCeti.CyclicObject.InteriorProduct.eq_zero_of_homologyMap_eq_zero_of_homologyMap_toCyclic_eq_zero`
-  states the third one on elements.
+  `InteriorProduct.eq_zero_of_comp_homologyMap_eq_zero_of_comp_toCyclic_eq_zero`: the three
+  properties above. For cyclic modules,
+  `InteriorProduct.eq_zero_of_homologyMap_eq_zero_of_toCyclic_eq_zero` states the third one on
+  elements.
 * `TauCeti.CyclicObject.InteriorProduct.mono_homologyMap_of_isZero`,
   `TauCeti.CyclicObject.InteriorProduct.epi_homologyMap_of_isZero`,
   `TauCeti.CyclicObject.InteriorProduct.isIso_homologyMap_of_isZero`: the map `e : HHₙ₊₁ ⟶ HHₙ` is a
@@ -387,7 +388,7 @@ include hX hD in
 the Lie derivative of an interior product `e` is the multiplication by an invertible scalar. Then a
 morphism to `HHₙ₊₁` is zero if its composites with `e : HHₙ₊₁ ⟶ HHₙ` and with the map
 `I : HHₙ₊₁ ⟶ HCₙ₊₁` of Connes' `SBI` sequence are zero. -/
-theorem eq_zero_of_comp_homologyMap_eq_zero_of_comp_homologyMap_toCyclic_eq_zero (hc : IsUnit c) {A : C}
+theorem eq_zero_of_comp_homologyMap_eq_zero_of_comp_toCyclic_eq_zero (hc : IsUnit c) {A : C}
     (f : A ⟶ ((alternatingFaceMapComplex C).obj X.toSimplicial).homology (n + 1))
     (he : f ≫ D.loweringHom.homologyMap n = 0)
     (hI : f ≫ (X.mixedComplexHomologyIso (n + 1)).inv ≫
@@ -428,7 +429,7 @@ theorem mono_homologyMap_of_isZero (hc : IsUnit c)
     h.of_epi (D.loweringHom.homologyMap (n + 1) ≫
       (X.mixedComplexHomologyIso (n + 1)).inv ≫ homologyMap X.mixedComplex.toCyclic (n + 1 : ℕ))
   exact Preadditive.mono_of_cancel_zero _ fun f hf ↦
-    D.eq_zero_of_comp_homologyMap_eq_zero_of_comp_homologyMap_toCyclic_eq_zero n hX hD hc f hf
+    D.eq_zero_of_comp_homologyMap_eq_zero_of_comp_toCyclic_eq_zero n hX hD hc f hf
       (hHC.eq_of_tgt _ _)
 
 include hX hD in
@@ -469,9 +470,9 @@ variable {S : Type w} [Ring S] {X : CyclicObject (ModuleCat.{w} S)} (D : X.Inter
 
 include hX hD in
 /-- **Detection by the interior product and `I`, on elements.** For a cyclic module, under the
-hypotheses of `eq_zero_of_comp_homologyMap_eq_zero_of_comp_homologyMap_toCyclic_eq_zero`, a class of `HHₙ₊₁` which is annihilated by `e`
-and by `I` is zero. -/
-theorem eq_zero_of_homologyMap_eq_zero_of_homologyMap_toCyclic_eq_zero (hc : IsUnit c)
+hypotheses of `eq_zero_of_comp_homologyMap_eq_zero_of_comp_toCyclic_eq_zero`, a class of `HHₙ₊₁`
+which is annihilated by `e` and by `I` is zero. -/
+theorem eq_zero_of_homologyMap_eq_zero_of_toCyclic_eq_zero (hc : IsUnit c)
     {z : ((alternatingFaceMapComplex _).obj X.toSimplicial).homology (n + 1)}
     (he : D.loweringHom.homologyMap n z = 0)
     (hI : homologyMap X.mixedComplex.toCyclic (n + 1 : ℕ)
@@ -483,7 +484,7 @@ theorem eq_zero_of_homologyMap_eq_zero_of_homologyMap_toCyclic_eq_zero (hc : IsU
     rw [ModuleCat.homSelfLinearEquiv_symm_apply, ModuleCat.ofHom_toSpanSingleton_comp, hg,
       LinearMap.toSpanSingleton_zero, ModuleCat.ofHom_zero]
   exact (LinearEquiv.map_eq_zero_iff _).1
-    (D.eq_zero_of_comp_homologyMap_eq_zero_of_comp_homologyMap_toCyclic_eq_zero n hX hD hc _ (hz _ he)
+    (D.eq_zero_of_comp_homologyMap_eq_zero_of_comp_toCyclic_eq_zero n hX hD hc _ (hz _ he)
       (hz _ ((ModuleCat.comp_apply _ _ _).trans hI)))
 
 end ModuleCat

@@ -18,8 +18,8 @@ import TauCeti.Algebra.Homology.TotalComplex.Basic
 
 Let `K` be a chain complex of flat modules over a commutative ring, indexed by `ℕ`. If `K` is exact
 in the degrees at most `n`, then `K ⊗ L` is exact in degree `n` for every chain complex `L`. For a
-module in place of `L` this is
-`ChainComplex.exactAt_mapHomologicalComplex_tensorRight_of_exactAt`. If the homology of `K` is flat, this follows from the Künneth theorem
+module in place of `L` this is `ChainComplex.exactAt_mapHomologicalComplex_tensorRight_of_exactAt`.
+If the homology of `K` is flat, the statement follows from the Künneth theorem
 (`ChainComplex.isIso_homologyKunneth_of_flat_homology_left`); here nothing is assumed about the
 homology of `K` in the degrees above `n`.
 

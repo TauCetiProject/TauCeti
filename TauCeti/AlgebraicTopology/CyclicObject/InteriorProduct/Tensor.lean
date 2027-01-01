@@ -275,8 +275,8 @@ private lemma injective_cyclicHomologyCross (h : r + q = n) :
     rw [← map_eq_zero_iff _ (ha n).1,
       ← D.homologyMap_alexanderWhitney_comp_homologyMap_tensorRight_apply Y n z, hz]
     exact homologyMap_tensorRight_homologyCross D hX (by omega) h L o y
-  exact (D.tensorRight Y).eq_zero_of_homologyMap_eq_zero_of_homologyMap_toCyclic_eq_zero n (X.tensorObj Y).isUnit_natCast_succ_end
-    (lieDerivative_tensorRight_eq_smul Y D hD) hc he hy
+  exact (D.tensorRight Y).eq_zero_of_homologyMap_eq_zero_of_toCyclic_eq_zero n
+    (X.tensorObj Y).isUnit_natCast_succ_end (lieDerivative_tensorRight_eq_smul Y D hD) hc he hy
 
 include hc hD hX ho in
 private lemma surjective_cyclicHomologyCross (h : r + q = n) :
@@ -311,7 +311,8 @@ private lemma surjective_cyclicHomologyCross (h : r + q = n) :
   obtain ⟨y, hy⟩ := hx
   rw [LinearMap.comp_apply, TensorProduct.mk_apply] at hy
   refine ⟨y, ?_⟩
-  rw [cyclicHomologyCross_apply_of_homologyMap_alexanderWhitney_eq X Y h (z := (D.tensorRight Y).loweringHom.homologyMap n x)]
+  rw [cyclicHomologyCross_apply_of_homologyMap_alexanderWhitney_eq X Y h
+    (z := (D.tensorRight Y).loweringHom.homologyMap n x)]
   · simp only [ModuleCat.comp_apply]
   · rw [← D.homologyMap_alexanderWhitney_comp_homologyMap_tensorRight_apply Y n x]
     exact hy.symm

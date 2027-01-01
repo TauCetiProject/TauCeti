@@ -52,8 +52,8 @@ variable (X Y : CyclicObject C)
 
 /-- The degreewise tensor product of two cyclic objects. -/
 -- The body is exposed and unfolds at implicit transparency because the types of the operators need
--- it: `tensorObj_δ`, `tensorObj_σ` and `tensorObj_t_asHom` are statements about morphisms between the
--- objects `X.toSimplicial _⦋n⦌ ⊗ Y.toSimplicial _⦋n⦌`, and so is every map out of
+-- it: `tensorObj_δ`, `tensorObj_σ` and `tensorObj_t_asHom` are statements about morphisms between
+-- the objects `X.toSimplicial _⦋n⦌ ⊗ Y.toSimplicial _⦋n⦌`, and so is every map out of
 -- `(X.tensorObj Y).toSimplicial _⦋n⦌` which is a tensor product.
 @[expose, implicit_reducible]
 def tensorObj : CyclicObject C where
