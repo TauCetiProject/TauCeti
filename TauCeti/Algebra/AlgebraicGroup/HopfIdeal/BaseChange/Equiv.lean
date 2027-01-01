@@ -19,6 +19,8 @@ ideals of `K₂ ⊗[k] H`. This file shows that it is an order isomorphism. No `
 
 * `TauCeti.CommHopfAlgCat.mem_mapScalarsHopfIdeal_algEquiv_iff`: membership in the transported Hopf
   ideal is tested by applying `e.symm ⊗ id`.
+* `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_algEquiv_le_iff`: transport preserves and reflects
+  containment.
 * `TauCeti.CommHopfAlgCat.mapScalarsHopfIdealOrderIso`: transport of Hopf ideals along a
   `k`-algebra equivalence as an order isomorphism.
 
@@ -73,6 +75,13 @@ theorem mapScalarsHopfIdealOrderIso_apply (e : K₁ ≃ₐ[k] K₂)
     (I : HopfIdeal K₁ (baseChange (K := K₁) H)) :
     mapScalarsHopfIdealOrderIso (H := H) e I = mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I :=
   (rfl)
+
+/-- Transport along a `k`-algebra equivalence preserves and reflects containment of Hopf ideals. -/
+@[simp]
+theorem mapScalarsHopfIdeal_algEquiv_le_iff (e : K₁ ≃ₐ[k] K₂)
+    (I J : HopfIdeal K₁ (baseChange (K := K₁) H)) :
+    mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I ≤ mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) J ↔ I ≤ J :=
+  mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_iff (.of_bijective e.bijective)
 
 /-- The inverse of `mapScalarsHopfIdealOrderIso` is transport along `e.symm`. -/
 @[simp]

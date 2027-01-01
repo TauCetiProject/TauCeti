@@ -110,8 +110,8 @@ private theorem exists_parabolicDefiningHopfIdeal_comp_eq_aux
   have hP (σ : L ≃ₐ[k] L) : parabolicDefiningHopfIdeal
       ((ε.comp πL).cocharacter (ψ (l.scalarConjCocharacter σ))) =
         CommHopfAlgCat.baseChangeHopfIdeal (K := L) I := by
-    rw [hc, ← AlgEquiv.mapBaseChangeHopfIdeal_parabolicDefiningHopfIdeal, ← hI]
-    exact CommHopfAlgCat.mapBaseChangeHopfIdeal_baseChangeHopfIdeal σ I
+    rw [hc, ← AlgEquiv.mapScalarsHopfIdeal_parabolicDefiningHopfIdeal, ← hI]
+    exact CommHopfAlgCat.mapScalarsHopfIdeal_baseChangeHopfIdeal (σ : L →ₐ[k] L) I
   have hl : (l₀.comp π).baseChangeCocharacter L = (ε.comp πL).cocharacter
       (∏ σ : L ≃ₐ[k] L, ψ (l.scalarConjCocharacter σ)) := by
     rw [baseChangeCocharacter_comp, ← cocharacter_comp]
@@ -130,8 +130,8 @@ private theorem exists_parabolicDefiningHopfIdeal_comp_eq_aux
     refine leviDefiningHopfIdeal_cocharacter_prod_eq
       (H := FiniteTypeCommHopfAlgCat.baseChange (K := L) H) Finset.univ_nonempty
       (fun σ _ ↦ hP σ) fun σ _ ↦ ?_
-    rw [hc, ← AlgEquiv.mapBaseChangeHopfIdeal_leviDefiningHopfIdeal, ← hM]
-    exact CommHopfAlgCat.mapBaseChangeHopfIdeal_baseChangeHopfIdeal σ M
+    rw [hc, ← AlgEquiv.mapScalarsHopfIdeal_leviDefiningHopfIdeal, ← hM]
+    exact CommHopfAlgCat.mapScalarsHopfIdeal_baseChangeHopfIdeal (σ : L →ₐ[k] L) M
 
 end BialgHom
 

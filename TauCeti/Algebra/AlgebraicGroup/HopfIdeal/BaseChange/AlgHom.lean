@@ -30,6 +30,8 @@ automorphism of `S` or of `S'`.
   `f : S →ₐ[k] S'`.
 * `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_toIdeal`: the underlying ideal is the image under
   `f ⊗ id`.
+* `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_le_iff`: it is the smallest Hopf ideal containing the
+  image of `I` under `f ⊗ id`.
 * `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective` and
   `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso`: if `f` is a
   structure map, this is the base change `baseChangeHopfIdeal` up to the tower comparison.
@@ -134,6 +136,8 @@ theorem mapScalarsHopfIdeal_toIdeal (f : S →ₐ[k] S') (I : HopfIdeal S (baseC
   let _ : Algebra S S' := f.toRingHom.toAlgebra
   have : IsScalarTower k S S' := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
   let t := TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k S H S'
+  -- `e` has the same underlying functions as `t`, and `f` is the structure map of `S'` over `S`,
+  -- both by definition
   let e : S' ⊗[S] (S ⊗[k] H) ≃+* S' ⊗[k] H := t.toAlgEquiv.toRingEquiv
   have he : (t.symm.toBialgHom : S' ⊗[k] H →+* S' ⊗[S] (S ⊗[k] H)) = e.symm :=
     RingHom.ext fun _ ↦ rfl
@@ -152,11 +156,18 @@ theorem map_mem_mapScalarsHopfIdeal (f : S →ₐ[k] S') {I : HopfIdeal S (baseC
   rw [← HopfIdeal.mem_toIdeal, mapScalarsHopfIdeal_toIdeal]
   exact Ideal.mem_map_of_mem _ (HopfIdeal.mem_toIdeal.mpr hx)
 
+/-- **The universal property of base change along `f`**: `mapScalarsHopfIdeal f I` is the smallest
+Hopf ideal of `S' ⊗[k] H` containing the image of `I` under `f ⊗ id`. -/
+theorem mapScalarsHopfIdeal_le_iff {f : S →ₐ[k] S'} {I : HopfIdeal S (baseChange (K := S) H)}
+    {J : HopfIdeal S' (baseChange (K := S') H)} :
+    mapScalarsHopfIdeal f I ≤ J ↔ ∀ x ∈ I, Algebra.TensorProduct.map f (AlgHom.id k H) x ∈ J := by
+  rw [← HopfIdeal.toIdeal_le_toIdeal, mapScalarsHopfIdeal_toIdeal, Ideal.map_le_iff_le_comap]
+  simp only [le_iff_mem_imp_mem, Ideal.mem_comap, HopfIdeal.mem_toIdeal, RingHom.coe_coe]
+
 /-- Base change of Hopf ideals along an algebra homomorphism is monotone. -/
 theorem mapScalarsHopfIdeal_mono (f : S →ₐ[k] S') :
-    Monotone (mapScalarsHopfIdeal (H := H) f) := fun I J h ↦ by
-  rw [← HopfIdeal.toIdeal_le_toIdeal, mapScalarsHopfIdeal_toIdeal, mapScalarsHopfIdeal_toIdeal]
-  exact Ideal.map_mono (HopfIdeal.toIdeal_le_toIdeal.mpr h)
+    Monotone (mapScalarsHopfIdeal (H := H) f) := fun _ _ h ↦
+  mapScalarsHopfIdeal_le_iff.mpr fun _ hx ↦ map_mem_mapScalarsHopfIdeal f (h hx)
 
 /-- Base change along the identity fixes every Hopf ideal. -/
 @[simp]
@@ -249,9 +260,23 @@ theorem map_mem_mapScalarsHopfIdeal_iff {f : S →ₐ[k] S'} (hf : f.toRingHom.F
     BialgEquiv.symm_apply_apply]
   exact one_tmul_mem_baseChangeHopfIdeal_iff I x
 
+/-- Let `S'` carry the `S`-algebra structure with structure map `f`. Under the inverse tower
+comparison, the base change to `S'` of the point of `G_S` given by `g ∈ G(S)` is the point of
+`G_{S'}` given by `f(g)`. -/
+private theorem mapDomain_baseChangeTowerBialgEquiv_symm_pointsBaseChange [Algebra S S']
+    [IsScalarTower k S S'] (f : S →ₐ[k] S') (hf : ∀ s : S, algebraMap S S' s = f s)
+    (g : WithConv (H →ₐ[k] S)) :
+    BialgHom.mapDomain
+        (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k S H S').symm.toBialgHom
+        (AlgHom.pointsBaseChange S' (AlgHom.baseChangePointsMulEquiv g)) =
+      AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue f g) := by
+  ext h
+  simp [hf]
+
 /-- **Base change commutes with conjugation.** The base change along `f : S →ₐ[k] S'` of the
 conjugate of a closed subgroup of `G_S` by `g ∈ G(S)` is the conjugate of its base change by
 `f(g) ∈ G(S')`. -/
+@[simp]
 theorem mapScalarsHopfIdeal_conjugate (f : S →ₐ[k] S') (I : HopfIdeal S (baseChange (K := S) H))
     (g : WithConv (H →ₐ[k] S)) :
     mapScalarsHopfIdeal f (I.conjugate (AlgHom.baseChangePointsMulEquiv g)) =
@@ -259,36 +284,9 @@ theorem mapScalarsHopfIdeal_conjugate (f : S →ₐ[k] S') (I : HopfIdeal S (bas
         (AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue f g)) := by
   let _ : Algebra S S' := f.toRingHom.toAlgebra
   have : IsScalarTower k S S' := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
-  let γ : WithConv (S ⊗[k] H →ₐ[S] S) := AlgHom.baseChangePointsMulEquiv g
-  let t := TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k S H S'
-  -- over `S`, this is the compatibility of conjugation with the base change `S → S'`
-  have h : baseChangeHopfIdeal (K := S') (I.conjugate γ) =
-      (baseChangeHopfIdeal (K := S') I).conjugate (AlgHom.pointsBaseChange S' γ) := by
-    rw [HopfIdeal.conjugate_eq_comapOfSurjective]
-    refine (baseChangeHopfIdeal_comapOfSurjective (K := S') I
-      (_root_.CommHopfAlgCat.ofHom (HopfAlgebra.pointConjugationBialgEquiv γ).toBialgHom)
-      (HopfAlgebra.pointConjugationBialgEquiv_surjective γ)).trans (HopfIdeal.ext fun y ↦ ?_)
-    rw [HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_conjugate,
-      HopfAlgebra.pointConjugationAlgHom_pointsBaseChange]
-    refine iff_of_eq (congrArg (· ∈ baseChangeHopfIdeal (K := S') I) ?_)
-    induction y using TensorProduct.inductionOn with
-    | tmul a b =>
-      rw [baseChangeMap_apply_tmul, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-        ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, BialgHom.coe_toAlgHom,
-        _root_.CommHopfAlgCat.hom_ofHom]
-    | add x y hx hy => simp only [map_add, hx, hy]
-  have hg : AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue f g) =
-      toConv ((AlgHom.pointsBaseChange S' γ).ofConv.comp t.symm.toBialgHom.toAlgHom) := by
-    refine ofConv_injective (AlgHom.ext fun y ↦ ?_)
-    induction y using TensorProduct.inductionOn with
-    | tmul a b =>
-      have ht : t.symm (a ⊗ₜ[k] b) = a ⊗ₜ[S] ((1 : S) ⊗ₜ[k] b) :=
-        TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul k S H S' a b
-      rw [ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom, BialgEquiv.coe_toBialgHom, ht]
-      simp [γ, RingHom.algebraMap_toAlgebra]
-    | add x y hx hy => simpa only [map_add] using congrArg₂ (· + ·) hx hy
   rw [mapScalarsHopfIdeal_eq_comapOfSurjective f fun _ ↦ rfl,
-    mapScalarsHopfIdeal_eq_comapOfSurjective f fun _ ↦ rfl, h, hg]
-  exact (HopfIdeal.conjugate_comapOfSurjective _ _ _ _).symm
+    mapScalarsHopfIdeal_eq_comapOfSurjective f fun _ ↦ rfl, baseChangeHopfIdeal_conjugate,
+    ← mapDomain_baseChangeTowerBialgEquiv_symm_pointsBaseChange f fun _ ↦ rfl,
+    BialgHom.mapDomain_apply, HopfIdeal.conjugate_comapOfSurjective]
 
 end TauCeti.CommHopfAlgCat

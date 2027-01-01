@@ -94,22 +94,18 @@ theorem exists_mapValue_frobenius_mul_eq {K : Type u} [Field K] [Algebra R K] [A
   have hcoe (r : R) : (algebraMap R 𝒪[Breve E] r : Breve E) = algebraMap R (Breve E) r := by
     rw [IsScalarTower.algebraMap_apply R 𝒪[E] 𝒪[Breve E], Valuation.HasExtension.val_algebraMap,
       ← hR, ← IsScalarTower.algebraMap_apply K E (Breve E), ← IsScalarTower.algebraMap_apply R K]
+  -- the inclusion: `ι b` is the underlying element of `b` by definition
   let ι : 𝒪[Breve E] →ₐ[R] Breve E := { 𝒪[Breve E].subtype with commutes' := hcoe }
-  let O : Subalgebra R (Breve E) :=
-    { 𝒪[Breve E].toSubsemiring with algebraMap_mem' := fun a ↦ hcoe a ▸ Subtype.property _ }
-  have hc (a : 𝒢) : c.ofConv (e (1 ⊗ₜ[R] a)) ∈ 𝒪[Breve E] :=
-    (IntegralModel.mem_mrange_pointsMap_iff e O).mp
-      ((IntegralModel.mem_mrange_pointsMap_iff_of_adjoin_eq_top e O hs).mpr hc) a
   -- the points of `G` and of `𝒢` with values in `Breve E` are the same
   let r := e.restrictPointsMulEquiv (Breve E)
-  let y : WithConv (𝒢 →ₐ[R] 𝒪[Breve E]) := toConv
-    { (r c).ofConv.toRingHom.codRestrict 𝒪[Breve E] fun a ↦
-        (e.restrictPointsMulEquiv_apply c a) ▸ hc a with
-      commutes' := fun a ↦ Subtype.ext (((r c).ofConv.commutes a).trans (hcoe a).symm) }
+  -- integrality on the generators gives integrality on `𝒢`, so `c` comes from `y ∈ 𝒢(𝒪[Breve E])`
+  have hcι := (IntegralModel.mem_mrange_pointsMap_iff_of_adjoin_eq_top e ι.range hs).mpr
+    fun a ha ↦ ⟨⟨_, hc a ha⟩, rfl⟩
+  obtain ⟨y, hy⟩ := (AlgHom.mem_mrange_mapValue_iff (φ := ι) (f := r c)
+    Subtype.val_injective).mpr fun a ↦ by
+      rw [e.restrictPointsMulEquiv_apply]
+      exact (IntegralModel.mem_mrange_pointsMap_iff e ι.range).mp hcι a
   obtain ⟨x, hx⟩ := exists_inv_mul_mapValue_integerFrobenius_eq 𝒢 h𝒢 y⁻¹
-  have hy : AlgHom.mapValue ι y = r c := by
-    rw [AlgHom.mapValue_apply]
-    exact ofConv_injective (AlgHom.ext fun _ ↦ rfl)
   have hι (b : 𝒪[Breve E]) : ι (integerFrobenius E b) = frobenius E (ι b) :=
     coe_integerFrobenius_apply b
   have hφ : r (AlgHom.mapValue ((frobenius E : Breve E →ₐ[E] Breve E).restrictScalars K)

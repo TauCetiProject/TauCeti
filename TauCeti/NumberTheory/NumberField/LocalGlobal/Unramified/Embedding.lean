@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LocalField.Unramified.Completion
 public import TauCeti.NumberTheory.LocalField.Unramified.Lattice
 public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
@@ -26,8 +25,6 @@ image of `L_w` is a finite unramified extension of `K_v` in `Ω`, and it contain
 * `AlgHom.exists_finiteUnramifiedSubextension_of_notMem_ramifiedSupport`: at a place outside the
   ramified support of `L/K`, every embedding of `L` over `K` in an extension field of `K_v` has
   image in a finite unramified extension of `K_v`.
-* `TauCeti.NumberField.nonempty_algHom_breve_of_notMem_ramifiedSupport`: at such a place, `L` embeds
-  over `K` in the completed maximal unramified extension of `K_v`.
 
 ## References
 
@@ -71,24 +68,3 @@ theorem exists_finiteUnramifiedSubextension_of_notMem_ramifiedSupport {K L Ω : 
       ⟨inferInstance, hle⟩⟩, fun x ↦ ⟨_, (hφ x).symm⟩⟩
 
 end AlgHom
-
-namespace TauCeti.NumberField
-
-open MaxUnramifiedCompletion
-
-/-- **A number field embeds in the completed maximal unramified extension at an unramified place.**
-Let `L/K` be an extension of number fields and `v` a finite place of `K` outside its ramified
-support. Then there is a `K`-embedding of `L` into the completion of the maximal unramified
-extension of `K_v`. -/
-theorem nonempty_algHom_breve_of_notMem_ramifiedSupport {K L : Type*} [Field K] [NumberField K]
-    [Field L] [NumberField L] [Algebra K L] {v : HeightOneSpectrum (𝓞 K)}
-    (hv : v ∉ ramifiedSupport K L) :
-    Nonempty (L →ₐ[K] Breve (v.adicCompletion K)) := by
-  let φ : L →ₐ[K] AlgebraicClosure (v.adicCompletion K) := IsAlgClosed.lift
-  obtain ⟨M, hM⟩ := φ.exists_finiteUnramifiedSubextension_of_notMem_ramifiedSupport hv
-  exact ⟨((IsScalarTower.toAlgHom (v.adicCompletion K) (Unramified (v.adicCompletion K))
-    (Breve (v.adicCompletion K))).restrictScalars K).comp
-      (φ.codRestrict ((Unramified (v.adicCompletion K)).toSubalgebra.restrictScalars K)
-        fun x ↦ M.le_maximalUnramifiedExtension (hM x))⟩
-
-end TauCeti.NumberField

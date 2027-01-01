@@ -56,63 +56,32 @@ universe u
 
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
 
-/-- Base change along `f : K →ₐ[k] L` and base change along an algebra structure on `L` over `K`
-given by `f` have the same Borel subgroups. -/
-private theorem isBorel_mapScalarsHopfIdeal_iff_baseChange {K L : Type u} [Field K] [Field L]
-    [Algebra k K] [Algebra k L] [Algebra K L] [IsScalarTower k K L]
-    {f : K →ₐ[k] L} (hf : ∀ x, algebraMap K L x = f x)
-    (B : HopfIdeal K (CommHopfAlgCat.baseChange (K := K) H)) :
+/-- **Borel subgroups are detected after any extension of fields.** A closed subgroup of `G_K` is a
+Borel subgroup exactly when its base change along a homomorphism `f : K → L` of extensions of `k`
+is a Borel subgroup of `G_L`. -/
+@[simp]
+theorem isBorel_mapScalarsHopfIdeal_iff {K L : Type u} [Field K] [Field L] [Algebra k K]
+    [Algebra k L] (f : K →ₐ[k] L) {B : HopfIdeal K (CommHopfAlgCat.baseChange (K := K) H)} :
     IsBorel L (CommHopfAlgCat.baseChange (K := L) H) (CommHopfAlgCat.mapScalarsHopfIdeal f B) ↔
-      IsBorel L (CommHopfAlgCat.baseChange (K := L) (CommHopfAlgCat.baseChange (K := K) H))
-        (CommHopfAlgCat.baseChangeHopfIdeal (K := L) B) := by
-  rw [← isBorelOver_iff_isBorel, ← isBorelOver_iff_isBorel, ← IsBorelOver.comapOfIso_iff _
-    (CommHopfAlgCat.baseChangeTowerIso (E := K) k L H).symm]
-  refine iff_of_eq (congrArg _ (HopfIdeal.ext fun y ↦ ?_))
-  rw [CommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective f hf, HopfIdeal.mem_comapOfSurjective,
-    HopfIdeal.mem_comapOfSurjective, Iso.symm_hom, CommHopfAlgCat.hom_baseChangeTowerIso_inv]
+      IsBorel K (CommHopfAlgCat.baseChange (K := K) H) B := by
+  let _ : Algebra K L := f.toRingHom.toAlgebra
+  have : IsScalarTower k K L := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  have h : IsBorelOver L (CommHopfAlgCat.baseChange (K := L) H)
+      (CommHopfAlgCat.mapScalarsHopfIdeal f B) ↔
+        IsBorelOver L (CommHopfAlgCat.baseChange (K := L) (CommHopfAlgCat.baseChange (K := K) H))
+          (CommHopfAlgCat.baseChangeHopfIdeal (K := L) B) := by
+    rw [CommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso f fun _ ↦ rfl]
+    exact IsBorelOver.comapOfIso_iff _ (CommHopfAlgCat.baseChangeTowerIso (E := K) k L H).symm
+  rw [← isBorelOver_iff_isBorel, h]
+  exact ⟨fun hB ↦ hB.isBorel_of_baseChange, fun hB ↦ hB.isBorelOver.baseChange L⟩
 
 /-- The base change of a Borel subgroup of `G_K` along a homomorphism `f : K → L` of extensions of
 `k` is a Borel subgroup of `G_L`. -/
 theorem IsBorel.mapScalarsHopfIdeal {K L : Type u} [Field K] [Field L] [Algebra k K] [Algebra k L]
     (f : K →ₐ[k] L) {B : HopfIdeal K (CommHopfAlgCat.baseChange (K := K) H)}
     (hB : IsBorel K (CommHopfAlgCat.baseChange (K := K) H) B) :
-    IsBorel L (CommHopfAlgCat.baseChange (K := L) H) (CommHopfAlgCat.mapScalarsHopfIdeal f B) := by
-  let _ : Algebra K L := f.toRingHom.toAlgebra
-  have : IsScalarTower k K L := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
-  exact (isBorel_mapScalarsHopfIdeal_iff_baseChange (fun _ ↦ rfl) B).mpr
-    (hB.isBorelOver.baseChange L).isBorel
-
-/-- **Borel subgroups are detected after any extension of fields.** A closed subgroup of `G_K` is a
-Borel subgroup exactly when its base change along a homomorphism `f : K → L` of extensions of `k`
-is a Borel subgroup of `G_L`. -/
-theorem isBorel_mapScalarsHopfIdeal_iff {K L : Type u} [Field K] [Field L] [Algebra k K]
-    [Algebra k L] (f : K →ₐ[k] L) {B : HopfIdeal K (CommHopfAlgCat.baseChange (K := K) H)} :
-    IsBorel L (CommHopfAlgCat.baseChange (K := L) H) (CommHopfAlgCat.mapScalarsHopfIdeal f B) ↔
-      IsBorel K (CommHopfAlgCat.baseChange (K := K) H) B := by
-  refine ⟨fun hB ↦ ?_, fun hB ↦ hB.mapScalarsHopfIdeal f⟩
-  -- Compare the algebraic closures of `K` and `L`.
-  let i : K →ₐ[k] AlgebraicClosure K := IsScalarTower.toAlgHom k K _
-  let g : L →ₐ[k] AlgebraicClosure L := IsScalarTower.toAlgHom k L _
-  let _ : Algebra K (AlgebraicClosure L) := (g.comp f).toRingHom.toAlgebra
-  have : IsScalarTower k K (AlgebraicClosure L) :=
-    .of_algebraMap_eq fun c ↦ ((g.comp f).commutes c).symm
-  let j : AlgebraicClosure K →ₐ[K] AlgebraicClosure L := IsAlgClosed.lift
-  let _ : Algebra (AlgebraicClosure K) (AlgebraicClosure L) := j.toRingHom.toAlgebra
-  have hj : (j.restrictScalars k).comp i = g.comp f := AlgHom.ext fun x ↦ j.commutes x
-  have : IsScalarTower k (AlgebraicClosure K) (AlgebraicClosure L) :=
-    .of_algebraMap_eq fun c ↦ ((j.restrictScalars k).commutes c).symm
-  have h := hB.mapScalarsHopfIdeal g
-  rw [CommHopfAlgCat.mapScalarsHopfIdeal_mapScalarsHopfIdeal, ← hj,
-    ← CommHopfAlgCat.mapScalarsHopfIdeal_mapScalarsHopfIdeal,
-    isBorel_mapScalarsHopfIdeal_iff_baseChange (fun _ ↦ rfl), ← isBorelOver_iff_isBorel,
-    isBorelOver_iff_isBorelOverAlgClosed] at h
-  have h' := isBorelOver_iff_isBorelOverAlgClosed.mpr
-    ((isBorelOverAlgClosed_baseChangeHopfIdeal_iff (K := AlgebraicClosure L)
-      (H := .of (AlgebraicClosure K) (CommHopfAlgCat.baseChange (K := AlgebraicClosure K) H))
-      _).mp h)
-  rw [isBorelOver_iff_isBorel, isBorel_mapScalarsHopfIdeal_iff_baseChange (fun _ ↦ rfl),
-    ← isBorelOver_iff_isBorel, isBorelOver_iff_isBorelOverAlgClosed] at h'
-  exact (isBorel_iff_isBorelOverAlgClosed_baseChange K _ B).mpr h'
+    IsBorel L (CommHopfAlgCat.baseChange (K := L) H) (CommHopfAlgCat.mapScalarsHopfIdeal f B) :=
+  (isBorel_mapScalarsHopfIdeal_iff f).mpr hB
 
 /-- **Descent of a Borel subgroup along one automorphism.** Let `Ω / E` be an extension of fields
 and `φ` an automorphism of `Ω` over `E` with fixed field `E`, and let `B` be a Borel subgroup of

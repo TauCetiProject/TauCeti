@@ -7,19 +7,24 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 
 /-!
 # Conjugation by a base-changed point
 
 Let `G = Spec H` be an affine group over `R`, let `g` be an `R`-point of `G`, and let `S` be a
 commutative `R`-algebra. Conjugation by the extended point `AlgHom.pointsBaseChange S g` of `G_S` is
-the base change of conjugation by `g`. The analogous statements for translations are in
-`TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation`.
+the base change of conjugation by `g`. So the base change of the conjugate `g N g⁻¹` of a closed
+subgroup `N` of `G` is the conjugate of `N_S` by the extended point. The analogous statements for
+translations are in `TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation`.
 
 ## Main results
 
 * `TauCeti.HopfAlgebra.pointConjugationAlgHom_pointsBaseChange`: the coordinate map of conjugation
   by `g` over `S` is the base change of the one over `R`.
+* `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_conjugate`: base change of closed subgroups commutes
+  with conjugation by a point.
 
 ## References
 
@@ -70,3 +75,32 @@ theorem pointConjugationAlgHom_pointsBaseChange_tmul (g : WithConv (H →ₐ[R] 
   rw [pointConjugationAlgHom_pointsBaseChange, Algebra.TensorProduct.map_tmul, AlgHom.id_apply]
 
 end TauCeti.HopfAlgebra
+
+namespace TauCeti.CommHopfAlgCat
+
+universe u v w
+
+/-- **Base change of closed subgroups commutes with conjugation.** The base change to `S` of the
+conjugate by `g ∈ G(R)` of the closed subgroup cut out by `I` is the conjugate of its base change by
+the extended point. -/
+@[simp]
+theorem baseChangeHopfIdeal_conjugate {R : Type u} {S : Type w} [CommRing R] [CommRing S]
+    [Algebra R S] {H : _root_.CommHopfAlgCat.{v} R} (I : HopfIdeal R H)
+    (g : WithConv (H →ₐ[R] R)) :
+    baseChangeHopfIdeal (K := S) (I.conjugate g) =
+      (baseChangeHopfIdeal (K := S) I).conjugate (AlgHom.pointsBaseChange S g) := by
+  rw [HopfIdeal.conjugate_eq_comapOfSurjective]
+  refine (baseChangeHopfIdeal_comapOfSurjective (K := S) I
+    (_root_.CommHopfAlgCat.ofHom (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom)
+    (HopfAlgebra.pointConjugationBialgEquiv_surjective g)).trans (HopfIdeal.ext fun y ↦ ?_)
+  rw [HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_conjugate,
+    HopfAlgebra.pointConjugationAlgHom_pointsBaseChange]
+  refine iff_of_eq (congrArg (· ∈ baseChangeHopfIdeal (K := S) I) ?_)
+  induction y using TensorProduct.inductionOn with
+  | tmul a b =>
+    rw [baseChangeMap_apply_tmul, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+      ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, BialgHom.coe_toAlgHom,
+      _root_.CommHopfAlgCat.hom_ofHom]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+end TauCeti.CommHopfAlgCat

@@ -142,7 +142,7 @@ private theorem exists_mem_congruenceSubgroup_inv_mul_mem (h𝔪 : (maximalIdeal
     rw [← hD, LinearMap.sub_comp, LinearMap.id_comp]
     simp [sub_eq_neg_add]
   rw [ker_congruenceCotangentHom] at hker
-  exact hker
+  simpa only [Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv] using hker
 
 /-- A solution of `x⁻¹ φ(x) = y` modulo `𝔪 ^ (n + 1)` is congruent modulo `𝔪 ^ (n + 1)` to a
 solution modulo `𝔪 ^ (n + 2)`. -/
