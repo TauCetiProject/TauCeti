@@ -210,6 +210,11 @@ theorem IsSigma00.substBoundN {m n s : ℕ} {φ : BoundedFormula L2 α β m s} (
     (σ : Fin m → L2.Term (α ⊕ Fin n)) : (φ.substBoundN σ).IsSigma00 := by
   induction h generalizing n <;> simp [*]
 
+/-- Exchanging the last two bound number variables preserves boundedness. -/
+theorem IsSigma00.swapLast {n s : ℕ} {φ : BoundedFormula L2 α β (n + 2) s} (h : φ.IsSigma00) :
+    φ.swapLast.IsSigma00 := by
+  rw [swapLast_def]; exact h.substBoundN _
+
 /-- Substituting a term for `Fin.last n` preserves `IsSigma00`. -/
 theorem IsSigma00.substLast {n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s} (h : φ.IsSigma00)
     (t : L2.Term (α ⊕ Fin n)) : (φ.substLast t).IsSigma00 := by
@@ -409,6 +414,11 @@ theorem IsArithLevel.substBoundN {b : Bool} {k m n s : ℕ} {φ : BoundedFormula
   | lift _ ih => exact .lift (ih σ)
   | exN _ ih => simpa using .exN (ih (Term.liftSubst σ))
   | allN _ ih => simpa using .allN (ih (Term.liftSubst σ))
+
+/-- Exchanging the last two bound number variables preserves the arithmetical hierarchy level. -/
+theorem IsArithLevel.swapLast {b : Bool} {k n s : ℕ} {φ : BoundedFormula L2 α β (n + 2) s}
+    (h : φ.IsArithLevel b k) : φ.swapLast.IsArithLevel b k := by
+  rw [swapLast_def]; exact h.substBoundN _
 
 /-- Substituting a term for `Fin.last n` preserves `IsArithLevel`. -/
 theorem IsArithLevel.substLast {b : Bool} {k n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s}
@@ -753,10 +763,7 @@ def boundExN : {n s : ℕ} → BoundedFormula L2 α β n s → BoundedFormula L2
     if φ.IsSigma00 then φ.liftN
     else
       peelMatch true φ (fun ψ _ =>
-        L2.exLtN (&(Fin.last n))
-          ((boundExN ψ).substBoundN
-            (Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc)) (&(Fin.last (n + 1))))
-              (&(Fin.last n).castSucc)))) φ.liftN
+        L2.exLtN (&(Fin.last n)) (boundExN ψ).swapLast) φ.liftN
 termination_by _ _ φ => sizeOf φ
 
 /-- On a `Σ⁰₀` formula, `boundExN` simply weakens the bound number context by one variable. -/
@@ -769,10 +776,7 @@ quantifier by a bounded existential `< &(Fin.last n)` and swaps the last two bou
 variables inside `boundExN ψ`. -/
 @[simp] theorem boundExN_exN_of_not_isSigma00 {n s : ℕ}
     {ψ : BoundedFormula L2 α β (n + 1) s} (h : ¬ (∃ⁿ ψ).IsSigma00) :
-    boundExN (∃ⁿ ψ) = L2.exLtN (&(Fin.last n))
-      ((boundExN ψ).substBoundN
-        (Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc)) (&(Fin.last (n + 1))))
-          (&(Fin.last n).castSucc))) := by
+    boundExN (∃ⁿ ψ) = L2.exLtN (&(Fin.last n)) (boundExN ψ).swapLast := by
   conv_lhs => rw [boundExN]
   rw [ite_eq_right fun hs => absurd hs h, peelMatch_true_exN]
 
@@ -794,9 +798,8 @@ outermost witness by `u` and passes `u` to `boundExN ψ`. -/
     (boundExN (∃ⁿ ψ)).Realize M v (Fin.snoc xs u) V Xs ↔
       ∃ y : N, L2.lt y u ∧ (boundExN ψ).Realize M v (Fin.snoc (Fin.snoc xs y) u) V Xs := by
   rw [boundExN_exN_of_not_isSigma00 h]
-  simp only [L2.realize_exLtN, realize_substBoundN_snoc_snoc,
-    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
-    Fin.snoc_last, Fin.snoc_castSucc]
+  simp only [L2.realize_exLtN, realize_swapLast, FirstOrder.Language.Term.realize_var,
+    Function.comp_apply, Sum.elim_inr, Fin.snoc_last]
 
 /-- Applying `boundExN` to any `Σ⁰₁` formula yields a `Σ⁰₀` formula. -/
 theorem IsArithLevel.isSigma00_boundExN {n s : ℕ} {φ : BoundedFormula L2 α β n s}
@@ -805,7 +808,7 @@ theorem IsArithLevel.isSigma00_boundExN {n s : ℕ} {φ : BoundedFormula L2 α �
     (fun h0 => by rw [boundExN_of_isSigma00 h0]; exact h0.liftN)
     (fun _ h0 ih => by
       rw [boundExN_exN_of_not_isSigma00 h0]
-      exact (isSigma00_exLtN_iff _).mpr (ih.substBoundN _))
+      exact (isSigma00_exLtN_iff _).mpr ih.swapLast)
 
 end BoundExN
 
