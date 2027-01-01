@@ -104,12 +104,14 @@ theorem toCompletion_apply (π : ContRepresentation R G V) (v : V) : π.toComple
 
 /-- The embedding of a representation on a Hausdorff space into its completion is injective. -/
 theorem toCompletion_injective [T0Space V] (π : ContRepresentation R G V) :
-    Function.Injective π.toCompletion :=
-  Completion.coe_injective V
+    Function.Injective π.toCompletion := by
+  rw [funext π.toCompletion_apply]
+  exact Completion.coe_injective V
 
 /-- The image of `π` in its completion is dense. -/
-theorem denseRange_toCompletion (π : ContRepresentation R G V) : DenseRange π.toCompletion :=
-  Completion.denseRange_coe
+theorem denseRange_toCompletion (π : ContRepresentation R G V) : DenseRange π.toCompletion := by
+  rw [funext π.toCompletion_apply]
+  exact Completion.denseRange_coe
 
 /-- A representation on a Hausdorff space is topologically irreducible if its completion is. -/
 theorem isTopologicallyIrreducible_of_completion [T0Space V] {π : ContRepresentation R G V}
@@ -157,7 +159,7 @@ they agree on the image of `π`. -/
 theorem _root_.ContIntertwiningMap.completion_ext {U : Type*} [AddCommGroup U] [TopologicalSpace U]
     [IsTopologicalAddGroup U] [T2Space U] [Module R U] {σ : ContRepresentation R G U}
     {f f' : π.completion →ⁱL σ} (h : ∀ v : V, f v = f' v) : f = f' :=
-  ContIntertwiningMap.ext <| ContinuousLinearMap.ext_completion h
+  ContIntertwiningMap.ext <| ContinuousLinearMap.ext_completion fun v ↦ by simpa using h v
 
 end Uniform
 

@@ -86,7 +86,7 @@ theorem unitarilyEquivalent_of_intertwiningMap_ne_zero {U : Type*} [AddCommGroup
   -- The joint image of `σ` in the direct sum, and its closure `Z`.
   let J : U →ₗ[ℂ] WithLp 2 (V × W) :=
     (WithLp.linearEquiv 2 ℂ (V × W)).symm.toLinearMap ∘ₗ a.toLinearMap.prod b.toLinearMap
-  have hJ (u : U) : J u = WithLp.toLp 2 (a u, b u) := rfl
+  have hJ (u : U) : J u = WithLp.toLp 2 (a u, b u) := by simp [J]
   have hJη (g : G) (u : U) : J (σ g u) = η g (J u) := by
     simp [hJ, η, a.isIntertwining, b.isIntertwining, toRepresentation_apply]
   let Z := J.rangeClosure
@@ -100,8 +100,9 @@ theorem unitarilyEquivalent_of_intertwiningMap_ne_zero {U : Type*} [AddCommGroup
       isIntertwining' g := LinearMap.ext fun u ↦ Subtype.ext <| by
         simp only [LinearMap.comp_apply, toRepresentation_apply]
         rw [coe_subrepresentation_apply, J.coe_toRangeClosure, J.coe_toRangeClosure, hJη] }
-  have hf' (u : U) : (f u : WithLp 2 (V × W)) = J u := J.coe_toRangeClosure u
-  have hfd : DenseRange f := J.denseRange_toRangeClosure
+  have hfJ : ⇑f = J.toRangeClosure := Representation.IntertwiningMap.coe_mk _ _ _ _
+  have hf' (u : U) : (f u : WithLp 2 (V × W)) = J u := by rw [hfJ, J.coe_toRangeClosure]
+  have hfd : DenseRange f := hfJ ▸ J.denseRange_toRangeClosure
   let p : ζ →ⁱL π :=
     { toContinuousLinearMap := (WithLp.fstL 2 ℂ V W).comp Z.subtypeL
       isIntertwining' g := ContinuousLinearMap.ext fun z ↦ by simp [ζ, η] }

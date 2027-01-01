@@ -84,14 +84,16 @@ theorem toHilbertCompletion_apply (hB : IsInvariantSesqForm ρ B) (v : V) :
 
 /-- The embedding into the Hilbert completion is injective. -/
 theorem toHilbertCompletion_injective (hB : IsInvariantSesqForm ρ B) :
-    Function.Injective hB.toHilbertCompletion :=
-  hB.contRepresentation.toCompletion_injective.comp hB.equivContRepresentation.injective
+    Function.Injective hB.toHilbertCompletion := by
+  rw [funext hB.toHilbertCompletion_apply]
+  exact (Completion.coe_injective _).comp (PairingSpace.equiv B).injective
 
 /-- The image of `ρ` in its Hilbert completion is dense. -/
 theorem denseRange_toHilbertCompletion (hB : IsInvariantSesqForm ρ B) :
-    DenseRange hB.toHilbertCompletion :=
-  hB.contRepresentation.denseRange_toCompletion.comp
-    hB.equivContRepresentation.surjective.denseRange hB.contRepresentation.toCompletion.continuous
+    DenseRange hB.toHilbertCompletion := by
+  rw [funext hB.toHilbertCompletion_apply]
+  exact Completion.denseRange_coe.comp (PairingSpace.equiv B).surjective.denseRange
+    (Completion.continuous_coe _)
 
 /-- The Hilbert completion is unitary. -/
 theorem isUnitary_hilbertCompletion (hB : IsInvariantSesqForm ρ B) :
@@ -123,6 +125,8 @@ theorem existsUnique_hilbertCompletion_equiv {W : Type*} [NormedAddCommGroup W]
   simpa only [hilbertCompletion_eq_completion, (PairingSpace.equiv B).surjective.forall, hJ']
     using this
 
+/- The carrier `ContinuousLinearMap.HilbertCompletion` does not unfold outside its module, so the two
+representations can only be compared through an equivalence, not by an equality. -/
 /-- **Comparison with the Hilbert completion of a bounded form.** For a bounded positive definite
 form `B` on a normed space and a representation `π` by bounded operators preserving `B`, the
 representation `ContinuousLinearMap.hilbertCompletionHom` is unitarily equivalent to the Hilbert

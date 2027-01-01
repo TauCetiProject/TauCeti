@@ -77,6 +77,7 @@ Hence a dense admissible subrepresentation contains every smooth vector.
 public section
 
 open TauCeti Topology
+open Representation.IntertwiningMap (mem_range mem_range')
 open scoped ContRepresentation
 
 namespace ContRepresentation
@@ -162,21 +163,27 @@ theorem _root_.Representation.IntertwiningMap.map_invariants_eq_of_denseRange
   rw [f.toLinearMap_res] at hle
   rw [← invariants_toRepresentation, toRepresentation_restrict]
   refine le_antisymm hle fun v hv ↦ ?_
-  -- Averaging over `K` maps the `K`-invariants of `σ` onto those of the image `S` of `f`.
-  let p := f.codRestrict f.range fun u ↦ ⟨u, rfl⟩
-  have hp : Function.Surjective p := fun ⟨_, u, hu⟩ ↦
-    ⟨u, Subtype.ext ((f.codRestrict_apply_coe _ _ u).trans hu)⟩
+  -- Averaging over `K` maps the `K`-invariants of `σ` onto those of the image of `f`.
+  let p := f.codRestrict f.range fun u ↦
+    Subrepresentation.mem_toSubmodule.2 ((mem_range _ _ f _).2 ⟨u, rfl⟩)
+  have hpf (u : U) : (p u : V) = f u := f.codRestrict_apply_coe _ _ u
+  have hp : Function.Surjective p := fun w ↦ by
+    obtain ⟨u, hu⟩ := (mem_range _ _ f w).1 (Subrepresentation.mem_toSubmodule.1 w.property)
+    exact ⟨u, Subtype.ext ((hpf u).trans hu)⟩
   have := Representation.IsSmooth.of_surjective p hp
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   have : Representation.IsSmooth (σ.comp K.subtype) := .comp continuous_subtypeVal
   have hpK := (p.res K.subtype).invariantsMap_surjective (hK.hasUnitProOrder_of_algebra ℚ)
     (by rwa [p.coe_res])
   have := Module.Finite.of_surjective _ hpK
-  have hvS := invariants_restrict_le_of_dense (S := f.range) hf hK
+  have hd : Dense (f.range : Set V) := Dense.mono (fun w ↦ (mem_range' _ _ f w).2) hf
+  have hvS := invariants_restrict_le_of_dense hd hK
     (by rwa [← invariants_toRepresentation, toRepresentation_restrict])
-  obtain ⟨u, hu⟩ := hpK ⟨⟨v, hvS⟩, fun k ↦ Subtype.ext (hv k)⟩
-  have hu' : p u = ⟨v, hvS⟩ := by simpa using congrArg Subtype.val hu
-  exact ⟨u, u.property, (f.codRestrict_apply_coe _ _ u).symm.trans (congrArg Subtype.val hu')⟩
+  obtain ⟨w, hw, rfl⟩ :=
+    (Representation.map_subtype_invariants_toRepresentation_comp f.range K.subtype).ge ⟨hv, hvS⟩
+  obtain ⟨u, hu⟩ := hpK ⟨w, hw⟩
+  have hu' : p u = w := by simpa using congrArg Subtype.val hu
+  exact ⟨u, u.property, by rw [f.toLinearMap_apply, ← hpf, hu', Submodule.subtype_apply]⟩
 
 /-- **The invariants of the completion.** Let `π` be smooth and `K` a compact subgroup. If the
 `K`-invariants of `π` form a finite-dimensional space, for instance if `π` is admissible and `K` is
@@ -201,8 +208,8 @@ theorem _root_.Representation.IntertwiningMap.range_eq_smoothVectors
     {σ : Representation 𝕜 G U} [Representation.IsAdmissible σ]
     (f : σ.IntertwiningMap π.toRepresentation) (hf : DenseRange f) :
     f.range = π.toRepresentation.smoothVectors := by
-  refine le_antisymm ?_ fun v hv ↦ ?_
-  · rintro _ ⟨u, rfl⟩
+  refine le_antisymm (fun v hv ↦ ?_) fun v hv ↦ ?_
+  · obtain ⟨u, rfl⟩ := (mem_range _ _ f v).1 hv
     exact f.apply_mem_smoothVectors (Representation.IsSmooth.mem_smoothVectors u)
   obtain ⟨K, hK, hKv⟩ :=
     Representation.mem_smoothVectors_iff_exists_isCompact_openSubgroup.1 hv
@@ -211,7 +218,7 @@ theorem _root_.Representation.IntertwiningMap.range_eq_smoothVectors
     mem_invariants_restrict.2 fun k hk ↦ Representation.mem_stabilizer.1 (hKv hk)
   rw [← f.map_invariants_eq_of_denseRange hf hK] at hv'
   obtain ⟨u, -, hu⟩ := hv'
-  exact ⟨u, hu⟩
+  exact (mem_range _ _ f v).2 ⟨u, hu⟩
 
 /-- **A dense admissible subrepresentation is the space of smooth vectors.** In particular a
 representation of a locally profinite group on a normed space has at most one dense admissible
@@ -312,21 +319,24 @@ theorem IsTopologicallyIrreducible.isIrreducible_of_denseRange (h : π.IsTopolog
   -- The closure of the image of `T` in `V` is invariant and nonzero, so the image is dense.
   let g := f.comp T.subtype
   have hg (t : T.toSubmodule) : g t = f t := by simp [g]
+  have hgπ (x : G) {w : V} (hw : w ∈ g.range.toSubmodule) : π x w ∈ g.range.toSubmodule := by
+    simpa only [toRepresentation_apply] using g.range.apply_mem_toSubmodule x hw
   have hgd : DenseRange g := by
-    refine Submodule.dense_iff_topologicalClosure_eq_top.2
-      ((((isTopologicallyIrreducible_iff_forall_closed_invariant π).1 h).2 _
-        g.range.toSubmodule.isClosed_topologicalClosure fun x v hv ↦
-          map_mem_closure (π x).continuous hv fun w hw ↦
-            g.range.apply_mem_toSubmodule x hw).resolve_left fun h0 ↦ hT ?_)
+    have hd : Dense (g.range.toSubmodule : Set V) :=
+      Submodule.dense_iff_topologicalClosure_eq_top.2
+        ((((isTopologicallyIrreducible_iff_forall_closed_invariant π).1 h).2 _
+          g.range.toSubmodule.isClosed_topologicalClosure fun x v hv ↦
+            map_mem_closure (π x).continuous hv fun _ ↦ hgπ x).resolve_left fun h0 ↦ hT ?_)
+    · exact hd.mono fun w hw ↦ (mem_range' _ _ g w).1 (Subrepresentation.mem_toSubmodule.1 hw)
     refine eq_bot_iff.2 fun t ht ↦ (Submodule.mem_bot 𝕜).2 (hinj ?_)
     rw [map_zero, ← hg ⟨t, ht⟩]
-    exact (Submodule.mem_bot 𝕜).1
-      (h0.le (g.range.toSubmodule.le_topologicalClosure ⟨⟨t, ht⟩, rfl⟩))
+    exact (Submodule.mem_bot 𝕜).1 (h0.le (g.range.toSubmodule.le_topologicalClosure
+      (Subrepresentation.mem_toSubmodule.2 ((mem_range _ _ g _).2 ⟨_, rfl⟩))))
   -- So both images are the space of smooth vectors.
   have hgf : g.range = f.range :=
     (g.range_eq_smoothVectors hgd).trans (f.range_eq_smoothVectors hf).symm
   refine eq_top_iff.2 fun u _ ↦ ?_
-  obtain ⟨t, ht⟩ : f u ∈ g.range := hgf ▸ ⟨u, rfl⟩
+  obtain ⟨t, ht⟩ := (mem_range _ _ g (f u)).1 (hgf ▸ (mem_range _ _ f _).2 ⟨u, rfl⟩)
   exact hinj ((hg t).symm.trans ht) ▸ t.property
 
 /-- A representation of a locally profinite group on a normed space that contains an admissible
@@ -346,8 +356,8 @@ theorem isTopologicallyIrreducible_iff_of_denseRange {U : Type*} [AddCommGroup U
   let _ : NormedSpace ℝ (UniformSpace.Completion V) := NormedSpace.restrictScalars ℝ 𝕜 _
   have hπ : ∀ x, Continuous fun g ↦ π.completion g x := continuous_apply_of_dense hFd <| by
     rintro _ ⟨u, rfl⟩
-    exact ((σ.isLocallyConstant_orbit u).comp F).continuous.congr fun g ↦
-      F.isIntertwining _ _ g u
+    exact ((σ.isLocallyConstant_orbit u).comp F).continuous.congr fun g ↦ by
+      rw [Function.comp_apply, F.isIntertwining, toRepresentation_apply]
   exact isTopologicallyIrreducible_of_isIrreducible_smoothVectors hπ
     ((F.equivSmoothVectors hFinj hFd).isIrreducible h)
 
@@ -370,7 +380,7 @@ theorem mem_smoothVectors_completion_iff [Representation.IsAdmissible π.toRepre
     {x : UniformSpace.Completion V} :
     x ∈ π.completion.toRepresentation.smoothVectors ↔ ∃ v : V, v = x := by
   rw [← π.toCompletion.toIntertwiningMap.range_eq_smoothVectors π.denseRange_toCompletion,
-    Representation.IntertwiningMap.mem_range]
+    mem_range]
   simp
 
 /-- The equivalence of an admissible representation `π` of a locally profinite group with the smooth
