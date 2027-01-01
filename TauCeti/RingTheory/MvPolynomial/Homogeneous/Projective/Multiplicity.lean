@@ -61,12 +61,19 @@ open scoped LinearAlgebra.Projectivization
 
 open TauCeti
 
-variable {k : Type*} [Field k] {n : ℕ}
-
 attribute [local instance] MvPolynomial.gradedAlgebra
 
 section Chart
 
+private theorem aeval_comp_X_dehomogenize {k A : Type*} [CommSemiring k] [CommSemiring A]
+    [Algebra k A] {n : ℕ} (ψ : MvPolynomial (Fin (n + 1)) k →ₐ[k] A) {i : Fin (n + 1)}
+    {z : A} (hz : ψ (X i) * z = 1)
+    (f : MvPolynomial (Fin (n + 1)) k) :
+    aeval (fun j ↦ z * ψ (X (i.succAbove j))) (dehomogenize i f) =
+      aeval (z • fun j ↦ ψ (X j)) f :=
+  f.aeval_mul_dehomogenize i (x := fun j ↦ ψ (X j)) ((mul_comm _ _).trans hz)
+
+variable {k : Type*} [CommRing k] {n : ℕ}
 variable {I : Ideal (MvPolynomial (Fin (n + 1)) k)}
   (hI : I.IsHomogeneous (homogeneousSubmodule (Fin (n + 1)) k))
   {A : Type*} [CommSemiring A] [Algebra k A] (ψ : MvPolynomial (Fin (n + 1)) k →ₐ[k] A)
@@ -141,12 +148,6 @@ private theorem linearChartLift_toLinearChart (hℓ : ℓ.IsHomogeneous 1) {w : 
     linearChartLift hI ψ hψ hℓ hw hi (toLinearChart I ℓ i f) = aeval (w • fun j ↦ ψ (X j)) f := by
   simp [linearChartLift, toLinearChart_apply]
 
-private theorem aeval_comp_X_dehomogenize {z : A} (hz : ψ (X i) * z = 1)
-    (f : MvPolynomial (Fin (n + 1)) k) :
-    aeval (fun j ↦ z * ψ (X (i.succAbove j))) (dehomogenize i f) =
-      aeval (z • fun j ↦ ψ (X j)) f :=
-  f.aeval_mul_dehomogenize i (x := fun j ↦ ψ (X j)) ((mul_comm _ _).trans hz)
-
 /-- The map `x ↦ ψ(x) / ψ(x_i)` on the standard chart `x_i = 1`. -/
 private noncomputable def standardChartLift (hℓ : ℓ.IsHomogeneous 1) {z : A}
     (hz : ψ (X i) * z = 1) (hψℓ : ψ ℓ = 1) : StandardChart I ℓ i →ₐ[k] A :=
@@ -216,8 +217,14 @@ private theorem exists_chartEquiv (hℓ : ℓ.IsHomogeneous 1) :
   · simp [hG, hF, ← mul_assoc, hFz]
   · simp [hF, hG, ← mul_assoc, hGw]
 
+end Chart
+
+variable {k : Type*} [Field k] {n : ℕ}
+
 /-- Evaluation at a point of the standard chart `x_i = 1` that is a zero of `I` and not of `ℓ`. -/
-private theorem exists_standardChart_eval {a : Fin n → k} (ha : i.insertNth 1 a ∈ zeroLocus k I)
+private theorem exists_standardChart_eval {I : Ideal (MvPolynomial (Fin (n + 1)) k)}
+    {ℓ : MvPolynomial (Fin (n + 1)) k} {i : Fin (n + 1)}
+    {a : Fin n → k} (ha : i.insertNth 1 a ∈ zeroLocus k I)
     (hℓa : eval (i.insertNth 1 a) ℓ ≠ 0) :
     ∃ ε : StandardChart I ℓ i →ₐ[k] k,
       ∀ f, ε (toStandardChart I ℓ i f) = eval (i.insertNth 1 a) f := by
@@ -226,8 +233,6 @@ private theorem exists_standardChart_eval {a : Fin n → k} (ha : i.insertNth 1 
     ⟨aeval a, fun _ hf ↦ RingHom.mem_ker.mpr (mem_zeroLocus_map_dehomogenize_iff.mpr ha _ hf),
       by simpa [aeval_eq_eval] using hℓa.isUnit⟩, fun f ↦ ?_⟩
   simp [toStandardChart_apply, aeval_eq_eval]
-
-end Chart
 
 /-- **Independence of the chart.** Let `I` be a homogeneous ideal, let `x_i` be a coordinate and `ℓ`
 a linear form, neither of them vanishing at `v`. The multiplicity for the dehomogenized ideal of the
