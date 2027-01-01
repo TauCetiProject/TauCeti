@@ -139,10 +139,13 @@ theorem finite_inr (hf : f.Finite) : (inr f g).Finite := by
   have : Module.Finite B A₁ := hf
   -- `inr f g` is the algebra map of the base change `A₂ ⊗[B] A₁` of `A₁` to `A₂`, followed by
   -- swapping the two factors.
-  have h : (inr f g).toRingHom = (Algebra.TensorProduct.comm B A₂ A₁).toRingHom.comp
-      (algebraMap A₂ (A₂ ⊗[B] A₁)) := rfl
-  change RingHom.Finite _
-  rw [h]
+  have h (x : A₂) :
+      inr f g x = Algebra.TensorProduct.comm B A₂ A₁ (algebraMap A₂ (A₂ ⊗[B] A₁) x) := by
+    rw [inr_apply, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
+      Algebra.TensorProduct.comm_tmul]
+  have hcomp : (inr f g).toRingHom = (Algebra.TensorProduct.comm B A₂ A₁).toRingHom.comp
+      (algebraMap A₂ (A₂ ⊗[B] A₁)) := RingHom.ext h
+  rw [AlgHom.Finite, hcomp]
   exact (Algebra.TensorProduct.comm B A₂ A₁).toRingEquiv.finite.comp
     (RingHom.finite_algebraMap.mpr inferInstance)
 
