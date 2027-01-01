@@ -158,8 +158,8 @@ theorem mapDomain_normMap_pointsHom_scalarMap (hq : IsDiscrNondegenerate q) (c :
 theorem scalarMap_normMap_T (hq : IsDiscrNondegenerate q) :
     (scalarMap b).hom ((normMap hq b).hom (LaurentPolynomial.T 1)) =
       (LaurentPolynomial.T (2 : ℕ) : R[T;T⁻¹]) :=
-  MultiplicativeGroup.apply_apply_T_of_mapDomain_pointsHom_eq_pow _ _ fun _ _ _ ↦
-    mapDomain_normMap_pointsHom_scalarMap b hq
+  MultiplicativeGroup.apply_apply_T_of_mapDomain_pointsHom_eq_zpow _ _ fun _ _ _ c ↦ by
+    rw [zpow_natCast, mapDomain_normMap_pointsHom_scalarMap b hq c]
 
 /-- **The scalars are central in `GSpin(q)`**, for every quadratic form. -/
 theorem isCentralPoint_scalarMap :

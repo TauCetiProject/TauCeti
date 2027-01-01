@@ -150,14 +150,14 @@ theorem isCentral_kernelHopfIdeal_noncommCoprod [Coalgebra.IsCocomm R K]
   refine isCentralPoint_of_mapDomain_noncommCoprod_eq_one f g hfg hg ?_
   exact (BialgHom.mapDomain_apply _ _).trans ((mapPointsFunctor_app_eq_one_iff _ A x).mpr hx)
 
-/-- The product of `f` and `g`, restricted along an isomorphism `Y' ≅ Y`, is the product of `f` and
-the restriction of `g`. -/
+/-- The product of `f` and `g`, restricted along isomorphisms `X' ≅ X` and `Y' ≅ Y`, is the product
+of the restrictions of `f` and `g`. -/
 @[reassoc (attr := simp)]
-theorem noncommCoprod_comp_tensorProductCongr_refl_hom {L' : CommHopfAlgCat.{u} R}
-    (e : L ≅ L') :
-    f.noncommCoprod g hfg ≫ (CommHopfAlgCat.tensorProductCongr (Iso.refl K) e).hom =
-      f.noncommCoprod (g ≫ e.hom) (by
-        rw [hom_comp, BialgHom.mapDomain_comp]
+theorem noncommCoprod_comp_tensorProductCongr_hom {K' L' : CommHopfAlgCat.{u} R}
+    (e₁ : K ≅ K') (e₂ : L ≅ L') :
+    f.noncommCoprod g hfg ≫ (CommHopfAlgCat.tensorProductCongr e₁ e₂).hom =
+      (f ≫ e₁.hom).noncommCoprod (g ≫ e₂.hom) (by
+        rw [hom_comp, hom_comp, BialgHom.mapDomain_comp, BialgHom.mapDomain_comp]
         exact commute_mapDomain_of_includeLeft_includeRight hfg _ _) := by
   refine hom_ext_of_apply_points (fun _ ↦ id) (fun _ ↦ Function.injective_id) fun A x ↦ ?_
   simp only [id_eq, ← BialgHom.mapDomain_apply]
@@ -165,7 +165,6 @@ theorem noncommCoprod_comp_tensorProductCongr_refl_hom {L' : CommHopfAlgCat.{u} 
     mapDomain_noncommCoprod, mapDomain_noncommCoprod, pointsMulEquiv_apply, pointsMulEquiv_apply]
   simp only [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, CommHopfAlgCat.hom_comp,
     CommHopfAlgCat.tensorProductCongr_hom_hom, Bialgebra.TensorProduct.map_comp_includeLeft,
-    Bialgebra.TensorProduct.map_comp_includeRight, Iso.refl_hom, BialgHom.comp_assoc,
-    hom_id_eq_bialgHom_id, BialgHom.comp_id]
+    Bialgebra.TensorProduct.map_comp_includeRight, BialgHom.comp_assoc]
 
 end CommHopfAlgCat.Hom

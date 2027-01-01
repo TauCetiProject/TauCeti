@@ -284,8 +284,8 @@ theorem mapDomain_mapDomain_kernelCover {A : Type w} [CommRing A] [Algebra R A]
     (x : WithConv (R[T;T⁻¹] ⊗[R] _root_.CommHopfAlgCat.quotient H (kernelHopfIdeal χ) →ₐ[R] A)) :
     BialgHom.mapDomain χ.hom (BialgHom.mapDomain (kernelCover χ s hc).hom x) =
       (AffineGroup.Product.pointsMulEquiv x).1 ^ n := by
-  rw [mapDomain_kernelCover, map_mul, mapDomain_pointsHom_eq_pow χ.hom s.hom h, map_pow,
-    MulEquiv.symm_apply_apply, mul_eq_left]
+  rw [mapDomain_kernelCover, map_mul, mapDomain_pointsHom_eq_zpow χ.hom s.hom h, zpow_natCast,
+    map_pow, MulEquiv.symm_apply_apply, mul_eq_left]
   exact mapDomain_mapDomain_mkQuotient_kernelHopfIdeal_eq_one χ _
 
 /-- A point `(c, k)` of `𝔾_m × ker χ` is determined by `c` and `s(c) k`. -/
@@ -309,7 +309,7 @@ theorem exists_mapDomain_kernelCover_eq {A : Type w} [CommRing A] [Algebra R A]
       BialgHom.mapDomain (kernelCover χ s hc).hom x = g := by
   set a := Cocharacter.pointsHom A s.hom (pointsMulEquiv c)
   have hk : BialgHom.mapDomain χ.hom (a⁻¹ * g) = 1 := by
-    rw [map_mul, map_inv, hg, mapDomain_pointsHom_eq_pow χ.hom s.hom h, map_pow,
+    rw [map_mul, map_inv, hg, mapDomain_pointsHom_eq_zpow χ.hom s.hom h, zpow_natCast, map_pow,
       MulEquiv.symm_apply_apply, inv_mul_cancel]
   rw [BialgHom.mapDomain_apply] at hk
   have hk' := (mapPointsFunctor_app_eq_one_iff χ (CommAlgCat.of R A) _).mp hk

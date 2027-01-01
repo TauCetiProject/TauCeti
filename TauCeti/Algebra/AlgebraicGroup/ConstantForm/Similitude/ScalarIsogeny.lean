@@ -371,9 +371,9 @@ theorem pointsMulEquiv_mapDomain_scalarMap (c : WithConv (R[T;T⁻¹] →ₐ[R] 
 theorem scalarMap_multiplierCoordinateMap_T :
     (scalarMap R n C).hom ((multiplierCoordinateMap R n C).hom (LaurentPolynomial.T 1)) =
       (LaurentPolynomial.T (2 : ℕ) : R[T;T⁻¹]) :=
-  MultiplicativeGroup.apply_apply_T_of_mapDomain_pointsHom_eq_pow _ _ fun A _ _ c ↦ by
+  MultiplicativeGroup.apply_apply_T_of_mapDomain_pointsHom_eq_zpow _ _ fun A _ _ c ↦ by
     obtain ⟨c, rfl⟩ := (MultiplicativeGroup.pointsMulEquiv (R := R)).surjective c
-    rw [MulEquiv.eq_symm_apply, Cocharacter.pointsHom_pointsMulEquiv, Units.ext_iff,
+    rw [zpow_natCast, MulEquiv.eq_symm_apply, Cocharacter.pointsHom_pointsMulEquiv, Units.ext_iff,
       ← MultiplicativeGroup.ofConv_T_one, BialgHom.mapDomain_apply_apply,
       ← multiplierPoints_pointsMulEquiv, pointsMulEquiv_mapDomain_scalarMap,
       multiplierPoints_scalarMulPoints]
@@ -526,9 +526,9 @@ private theorem kernelCover_comp_kernelProductIso_hom :
     MultiplicativeGroup.kernelCover (multiplierCoordinateMap R n C) (scalarMap R n C)
         (isCentralPoint_scalarMap R n C) ≫ (kernelProductIso R n C).hom = scalarMulMap R n C := by
   rw [MultiplicativeGroup.kernelCover_def, kernelProductIso,
-    _root_.CommHopfAlgCat.Hom.noncommCoprod_comp_tensorProductCongr_refl_hom, scalarMulMap_def]
-  -- The proof that the values commute depends on the second homomorphism, so `rw` fails here.
-  simp only [mkQuotient_comp_kernelIso_hom]
+    _root_.CommHopfAlgCat.Hom.noncommCoprod_comp_tensorProductCongr_hom, scalarMulMap_def]
+  -- The proof that the values commute depends on both homomorphisms, so `rw` fails here.
+  simp only [Iso.refl_hom, Category.comp_id, mkQuotient_comp_kernelIso_hom]
 
 open Polynomial in
 /-- **`𝔾_m × G_C` is the double cover of `GSim(C)` adjoining a square root of the multiplier**:
