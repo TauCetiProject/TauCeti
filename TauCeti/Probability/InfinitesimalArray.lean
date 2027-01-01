@@ -35,6 +35,8 @@ The truncation `x 1{|x| ≤ 1}` used with infinitesimal arrays is `Real.truncate
 
 ## Main results
 
+* `TauCeti.IsInfinitesimalArray.eventually_measureReal_map_norm_gt_le`: uniform tail bounds for the
+  laws of an infinitesimal array in a seminormed group.
 * `TauCeti.isInfinitesimalArray_iff_charFun`: the characteristic-function form of
   infinitesimality for arrays of almost everywhere measurable variables.
 
@@ -71,6 +73,26 @@ theorem isInfinitesimalArray_iff {μ : ∀ n, Measure (Ω n)} {X : ∀ n, Fin (m
     IsInfinitesimalArray μ X ↔
       ∀ ε > 0, Tendsto (fun n ↦ ⨆ j, μ n {ω | ε < ‖X n j ω‖}) atTop (𝓝 0) :=
   Iff.rfl
+
+/-- For an infinitesimal array of almost everywhere measurable random variables in a seminormed
+group with measurable open sets, and for `ε > 0` and `η > 0`, eventually every law in the row
+assigns real-valued mass at most `η` to the tail `ε < ‖x‖`. -/
+theorem IsInfinitesimalArray.eventually_measureReal_map_norm_gt_le
+    [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : ∀ n, Measure (Ω n)} {X : ∀ n, Fin (m n) → Ω n → E}
+    (hinf : IsInfinitesimalArray μ X)
+    (hX : ∀ n j, AEMeasurable (X n j) (μ n)) {ε η : ℝ} (hε : 0 < ε) (hη : 0 < η) :
+    ∀ᶠ n in atTop, ∀ j, ((μ n).map (X n j)).real {x | ε < ‖x‖} ≤ η := by
+  have ht := (isInfinitesimalArray_iff.1 hinf) ε hε
+  have hev := ht.eventually (Iio_mem_nhds (ENNReal.ofReal_pos.2 hη))
+  filter_upwards [hev] with n hn j
+  have hle : ((μ n).map (X n j)) {x | ε < ‖x‖} ≤ ⨆ k, μ n {ω | ε < ‖X n k ω‖} := by
+    rw [Measure.map_apply_of_aemeasurable (hX n j)
+      (measurableSet_lt measurable_const continuous_norm.measurable)]
+    exact le_iSup (fun k ↦ μ n {ω | ε < ‖X n k ω‖}) j
+  have := ENNReal.toReal_mono ENNReal.ofReal_ne_top (hle.trans hn.le)
+  rw [ENNReal.toReal_ofReal hη.le] at this
+  exact this
 
 /-- **The characteristic-function form of infinitesimality** (Kallenberg, Lemma 6.6): an array of
 almost everywhere measurable variables in a finite-dimensional real inner product space on
