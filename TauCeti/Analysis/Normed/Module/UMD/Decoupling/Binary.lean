@@ -17,9 +17,10 @@ sums obtained by feeding it the current sign of the first or the second word tim
 fixed vector. A single direction of comparison suffices because the operator can also
 be tested with the two histories interchanged.
 
-At every exponent a cube bound gives this comparison with the same constant. Conversely, for
-an input vector of nonzero seminorm the comparison gives both randomized cube bounds with that
-constant, hence a real-sign UMD bound with its square.
+At every exponent, a cube bound with constant `C` gives the same comparison with constant
+`C` for operators over any normed field. Conversely, if the operators are linear over ℝ or ℂ
+and the input vector has nonzero seminorm, the comparison gives both randomized cube bounds
+with constant `C` and hence a real-sign UMD bound with constant `C²`.
 
 Fixing the coordinatewise product of the signs turns the first sum into a deterministic
 sign transform of the second. Apply `CubeBound.eLpNorm_sum_units_smul_le` on each such
@@ -45,8 +46,11 @@ variable {𝕜 X Y : Type*} [NormedField 𝕜]
   [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
   {p : ℝ≥0∞} {C : ℝ≥0} {x : X}
 
-/-- Compare the two current signs along a fixed vector, allowing the same operator
-to see both pasts. The first word supplies the input on the left. -/
+/-- For two independent uniform Boolean words of length `n`, let each operator `T k` depend
+on the first `k` bits of both words. Apply `T k` to `x` or `-x` according to the current bit
+of the first word. The Lᵖ seminorm of the sum is at most `C` times the Lᵖ seminorm of the
+sum obtained using the second word's current bits with the same operators. The same `C`
+must work for every length `n` and every such family `T`. -/
 def BinaryDecouplingBound (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 X]
     (Y : Type*) [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
     (x : X) (p : ℝ≥0∞) (C : ℝ≥0) : Prop :=
