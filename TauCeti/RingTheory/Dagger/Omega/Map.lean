@@ -423,6 +423,8 @@ section MapEquiv
 variable {K A B : Type*} [CommRing K] [CommRing A] [Algebra K A] [CommRing B] [Algebra K B]
 
 attribute [local instance] RingHomInvPair.of_ringEquiv in
+-- Stated with `e.toRingEquiv.symm` rather than `e.symm.toRingEquiv` so that
+-- `RingHomInvPair.of_ringEquiv` synthesizes the `RingHomCompTriple` instance for `.comp`.
 private theorem mapSemilinear_comp_symm (e : A ≃ₐ[K] B) :
     ((mapSemilinear (RingHom.id K) (e.toRingEquiv : A →+* B)
       (e.toAlgHom.comp_algebraMap.trans (RingHom.comp_id _).symm)
@@ -431,15 +433,25 @@ private theorem mapSemilinear_comp_symm (e : A ≃ₐ[K] B) :
       (e.symm.toAlgHom.comp_algebraMap.trans (RingHom.comp_id _).symm)
       (ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective _ _ _ e.symm.surjective)) :
       Omega K B →ₗ[B] Omega K B) = LinearMap.id :=
-  hom_ext fun b ↦
-    (congrArg _ (mapSemilinear_d _ _ _ _ b)).trans <|
-      (mapSemilinear_d _ _ _ _ (e.symm b)).trans (congrArg (d K B) (e.apply_symm_apply b))
+  hom_ext fun b ↦ by
+    rw [LinearMap.comp_apply, LinearMap.id_apply]
+    -- `mapSemilinear_d` is applied via `congrArg`/`trans` because the `hg` proof compares
+    -- `(e.toRingEquiv : A →+* B)` with `e.toAlgHom.toRingHom` (`AlgEquiv.toRingEquiv_toRingHom`),
+    -- which `rw` rejects at implicit transparency.
+    refine (congrArg _ (mapSemilinear_d _ _ _ _ b)).trans ?_
+    refine (mapSemilinear_d _ _ _ _ ((e.toRingEquiv.symm : B →+* A) b)).trans ?_
+    rw [← RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+      ← RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, e.toRingEquiv.apply_symm_apply]
 
 attribute [local instance] RingHomInvPair.of_ringEquiv in
 /-- The semilinear isomorphism of universally finite differentials induced by a `K`-algebra
 equivalence over any commutative ring `K`. -/
 noncomputable def mapEquiv (e : A ≃ₐ[K] B) :
     Omega K A ≃ₛₗ[(e.toRingEquiv : A →+* B)] Omega K B :=
+  -- `e.symm.toRingEquiv` is definitionally `e.toRingEquiv.symm` (`AlgEquiv.toRingEquiv_symm`)
+  -- and `e.symm.symm` is definitionally `e` (`AlgEquiv.symm_symm`), which identifies the
+  -- `RingHomInvPair` instances and aligns `mapSemilinear_comp_symm e` and
+  -- `mapSemilinear_comp_symm e.symm`.
   LinearEquiv.ofLinearMap
     (mapSemilinear (RingHom.id K) (e.toRingEquiv : A →+* B)
       (e.toAlgHom.comp_algebraMap.trans (RingHom.comp_id _).symm)
@@ -606,6 +618,8 @@ theorem map_comp [IsDaggerAlgebra K B] [IsDaggerAlgebra K C] (g' : B →ₐ[K] C
     map (g'.comp g) = (map g').comp (map g) := by
   simp only [map_eq_mapSemilinear]
   let : RingHomCompTriple g.toRingHom g'.toRingHom (g'.comp g).toRingHom := ⟨rfl⟩
+  -- `(RingHom.id K).comp (RingHom.id K)` is definitionally `RingHom.id K`, and the kernel proofs
+  -- agree by proof irrelevance.
   exact mapSemilinear_comp (f := RingHom.id K) (f' := RingHom.id K) _ _ _ _
 
 /-- Pointwise functoriality of `map` under composition of `K`-algebra homomorphisms. -/
@@ -626,8 +640,8 @@ theorem map_apply_symm_apply [IsDaggerAlgebra K A] [IsDaggerAlgebra K B] (e : A 
 @[simp]
 theorem map_symm_apply_apply [IsDaggerAlgebra K A] [IsDaggerAlgebra K B] (e : A ≃ₐ[K] B)
     (ω : Omega K A) :
-    map e.symm.toAlgHom (map e.toAlgHom ω) = ω :=
-  map_apply_symm_apply e.symm ω
+    map e.symm.toAlgHom (map e.toAlgHom ω) = ω := by
+  rw [← map_comp_apply, AlgEquiv.symm_comp, map_id_apply]
 
 attribute [local instance] RingHomInvPair.of_ringEquiv in
 /-- `mapEquiv e` acts as `map e.toAlgHom` when the target is a `K`-dagger algebra. -/
