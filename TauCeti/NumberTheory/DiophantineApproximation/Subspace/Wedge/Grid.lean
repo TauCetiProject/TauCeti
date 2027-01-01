@@ -243,9 +243,8 @@ private theorem eventually_abs_logb_le {S₀ : Finset (FinitePlace K)}
 vectors of a triangular correction of them span a subspace containing it. -/
 private theorem approxSpan_le_span_image_of_sub_mem_span {S₀ : Finset (FinitePlace K)}
     {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
-    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
-    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val)) (c : AbsoluteValue K ℝ → ι → ℝ) {Q : ℝ}
-    (hQ : 0 < Q) {x y : Fin (Fintype.card ι) → ι → K} (hx : LinearIndependent K x)
+    (c : AbsoluteValue K ℝ → ι → ℝ) {Q : ℝ} (hQ : 0 ≤ Q)
+    {x y : Fin (Fintype.card ι) → ι → K} (hx : LinearIndependent K x)
     (hxΛ : ∀ l, x l ∈ approxModule S₀ L c Q)
     (hxB : ∀ l : Fin (Fintype.card ι), (fun j ↦ mixedEmbedding K (x l j)) ∈
       (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) l • approxBody L c Q)
@@ -255,7 +254,7 @@ private theorem approxSpan_le_span_image_of_sub_mem_span {S₀ : Finset (FiniteP
   have hIio : {j : Fin (Fintype.card ι) | (j : ℕ) < k} = Set.Iio ⟨k, hkN⟩ := by
     ext j
     simp [Fin.lt_def]
-  rw [approxSpan_eq_span_image hLinf hLfin c hQ hx hxΛ hxB, hIio,
+  rw [approxSpan_eq_span_image c hQ hx hxΛ hxB, hIio,
     Submodule.span_image_Iio_eq_span_image_Iio _ fun j _ ↦ hspan j]
   exact Submodule.span_mono (Set.image_mono fun j hj ↦
     Fin.lt_def.2 (lt_of_lt_of_le (Set.mem_ofPred.1 hj) hRk))
@@ -308,7 +307,7 @@ private theorem exists_jump_plucker_mem_approxDomain [LinearOrder ι] :
   refine ⟨k, hRk, hkN, (pow_le_pow_of_le_one (div_pos (hμ _ (by omega)) (hμ k hkN)).le
       (div_le_one_of_le₀ (hmono (by simp; omega) (by simpa using hkN) (by omega)) (hμ k hkN).le)
       (Nat.sub_le _ (finrank K (approxSpan S₀ L c Q)))).trans hjump, y, σ, hspan,
-    approxSpan_le_span_image_of_sub_mem_span hLinf hLfin c hQ0 hx hxΛ hxB hspan hRk hkN,
+    approxSpan_le_span_image_of_sub_mem_span c hQ0.le hx hxΛ hxB hspan hRk hkN,
     hmem k (Fintype.card ι - k)⟩
 
 /-- **Finitely many wedge domains of negative weight above a level** (Bombieri–Gubler

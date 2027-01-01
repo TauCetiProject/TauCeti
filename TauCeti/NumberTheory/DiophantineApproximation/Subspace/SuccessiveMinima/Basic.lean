@@ -41,12 +41,10 @@ theorem exists_linearIndependent_mem_smul_successiveMinimum_approx
       ∀ l, x l ∈ approxModule S₀ L c Q ∧ (fun j ↦ mixedEmbedding K (x l j)) ∈
         (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) l • approxBody L c Q := by
   let _ := discreteTopology_mixedImage_approxModule hLfin c Q
-  let _ := isZLattice_mixedImage_approxModule hLfin c hQ.ne'
-  obtain ⟨B, hcoe, hB⟩ := exists_convexBody_eq_approxBody hLinf c hQ
-  obtain ⟨x, hx, hxB⟩ :=
-    (approxModule S₀ L c Q).exists_linearIndependent_mem_smul_successiveMinimum hB
-  rw [hcoe] at hxB
-  exact ⟨x, hx, hxB⟩
+  refine Submodule.exists_linearIndependent_mem_smul_successiveMinimum
+    (isBounded_approxBody hLinf c Q) (isClosed_approxBody L c Q)
+    (absorbent_nhds_zero (approxBody_mem_nhds_zero L c hQ)) ?_
+  rw [span_approxModule_eq_top S₀ L c hQ.ne', finrank_top, finrank_fintype_fun_eq_card]
 
 /-- Below `card ι`, the successive minima over `K` of an approximation domain of positive level,
 with forms independent at the infinite places and at `S₀`, are positive. -/
@@ -70,6 +68,7 @@ theorem monotoneOn_successiveMinimum_approx (S₀ : Finset (FinitePlace K))
       (Set.Iio (Fintype.card ι)) := by
   have h := Submodule.monotoneOn_successiveMinimum (Λ := approxModule S₀ L c Q)
     (absorbent_nhds_zero (approxBody_mem_nhds_zero L c hQ))
-  rwa [span_approxModule_eq_top S₀ L c hQ.ne', finrank_top, finrank_fintype_fun_eq_card] at h
+  refine h.mono fun l hl ↦ lt_rank_of_lt_finrank ?_
+  rwa [span_approxModule_eq_top S₀ L c hQ.ne', finrank_top, finrank_fintype_fun_eq_card]
 
 end TauCeti.NumberField

@@ -168,13 +168,15 @@ namespace Submodule
 open NumberField
 open scoped nonZeroDivisors
 
-variable {K : Type*} [Field K] [NumberField K]
+variable {K : Type*} [Field K] [CharZero K] [Algebra.IsAlgebraic ℚ K]
 
-/-- Every vector `x` in the `K`-span of an `𝓞 K`-submodule `M` of a `K`-vector space has a nonzero
-integer multiple in `M`, as `K` is the localization of `𝓞 K` at the nonzero integers. -/
+/-- Let `K` be an algebraic extension of `ℚ`, not necessarily finite. Every vector `x` in the
+`K`-span of an `𝓞 K`-submodule `M` of a `K`-vector space has a nonzero integer multiple in `M`, as
+`K` is the localization of `𝓞 K` at the nonzero integers. -/
 theorem exists_zsmul_mem_of_mem_span {V : Type*} [AddCommGroup V] [Module K V] [Module (𝓞 K) V]
     [IsScalarTower (𝓞 K) K V] {M : Submodule (𝓞 K) V} {x : V} (hx : x ∈ span K (M : Set V)) :
     ∃ m : ℤ, m ≠ 0 ∧ m • x ∈ M := by
+  have := IsIntegralClosure.isLocalization ℤ ℚ K (𝓞 K)
   obtain ⟨y, hy, z, rfl⟩ :=
     (IsLocalization.mem_span_iff (Algebra.algebraMapSubmonoid (𝓞 K) ℤ⁰)).mp hx
   obtain ⟨m, hm, hmz⟩ := Submonoid.mem_map.mp z.property

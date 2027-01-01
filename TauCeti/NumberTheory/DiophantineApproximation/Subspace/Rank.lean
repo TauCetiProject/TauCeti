@@ -16,12 +16,12 @@ import TauCeti.Algebra.Order.BigOperators.Min
 In one direction no hypothesis is needed: for all forms and every real level, every successive
 minimum over `K` of an approximation domain below the rank of its span is at most one. For a
 positive level and forms linearly independent at the infinite places and at the places of `S₀`,
-the converse holds as well: the rank of the span is exactly the number of minima at most one, and
-any family realizing the minima (one exists by
-`TauCeti.NumberField.exists_linearIndependent_mem_smul_successiveMinimum_approx`) spans the domain
-with its first `r` vectors, where `r` is this rank. These statements let arguments about the
-dimensions and spans of domains use the geometry of their successive minima without choosing a
-new basis.
+the converse holds as well: the rank of the span is exactly the number of minima at most one. For a
+nonnegative level, any family realizing the minima spans the domain with its first `r` vectors,
+where `r` is this rank; for independent forms and a positive level one exists by
+`TauCeti.NumberField.exists_linearIndependent_mem_smul_successiveMinimum_approx`. These
+statements let arguments about the dimensions and spans of domains use the geometry of their
+successive minima without choosing a new basis.
 
 Equivalently, below the ambient dimension a successive minimum is at most one exactly when its
 index is below the rank (`TauCeti.NumberField.successiveMinimum_approx_le_one_iff`); these minima
@@ -88,10 +88,14 @@ theorem finrank_approxSpan {S₀ : Finset (FinitePlace K)}
         (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) l ≤ 1).card := by
   classical
   let _ := discreteTopology_mixedImage_approxModule hLfin c Q
-  let _ := isZLattice_mixedImage_approxModule hLfin c hQ.ne'
-  obtain ⟨B, hcoe, hB⟩ := exists_convexBody_eq_approxBody hLinf c hQ
-  rw [approxSpan_eq_span_mixedEmbedding c hQ.le, ← hcoe]
-  exact Submodule.finrank_span_setOf_mem (Λ := approxModule S₀ L c Q) hB
+  have hn : finrank K (Submodule.span K (approxModule S₀ L c Q : Set (ι → K))) =
+      Fintype.card ι := by
+    rw [span_approxModule_eq_top S₀ L c hQ.ne', finrank_top, finrank_fintype_fun_eq_card]
+  have h0 := approxBody_mem_nhds_zero L c hQ
+  rw [approxSpan_eq_span_mixedEmbedding c hQ.le]
+  exact Submodule.finrank_span_setOf_mem (Λ := approxModule S₀ L c Q)
+    (isBounded_approxBody hLinf c Q) (isClosed_approxBody L c Q)
+    ((convex_approxBody L c Q).starConvex (mem_of_mem_nhds h0)) (absorbent_nhds_zero h0) hn
     (t := (1 : ℝ)) zero_lt_one
 
 /-- Below `#ι`, a successive minimum over `K` of an approximation domain of positive level is at
@@ -104,33 +108,34 @@ theorem successiveMinimum_approx_le_one_iff {S₀ : Finset (FinitePlace K)}
     (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) l ≤ 1 ↔
       l < finrank K (approxSpan S₀ L c Q) := by
   let _ := discreteTopology_mixedImage_approxModule hLfin c Q
-  let _ := isZLattice_mixedImage_approxModule hLfin c hQ.ne'
-  obtain ⟨B, hcoe, hB⟩ := exists_convexBody_eq_approxBody hLinf c hQ
-  rw [approxSpan_eq_span_mixedEmbedding c hQ.le, ← hcoe]
-  exact Submodule.successiveMinimum_le_iff_lt_finrank_span hB
-    (hl.trans_eq (Submodule.finrank_span_eq_card_of_isZLattice _).symm) one_pos
+  have hn : finrank K (Submodule.span K (approxModule S₀ L c Q : Set (ι → K))) =
+      Fintype.card ι := by
+    rw [span_approxModule_eq_top S₀ L c hQ.ne', finrank_top, finrank_fintype_fun_eq_card]
+  have h0 := approxBody_mem_nhds_zero L c hQ
+  rw [approxSpan_eq_span_mixedEmbedding c hQ.le]
+  exact Submodule.successiveMinimum_le_iff_lt_finrank_span
+    (isBounded_approxBody hLinf c Q) (isClosed_approxBody L c Q)
+    ((convex_approxBody L c Q).starConvex (mem_of_mem_nhds h0)) (absorbent_nhds_zero h0)
+    (hl.trans_eq hn.symm) one_pos
 
 open scoped Classical in
 /-- A family realizing the successive minima spans an approximation domain with its first
-`r` vectors, where `r` is the rank of the domain. -/
+`r` vectors, where `r` is the rank of the domain. The forms need not be independent, and the level
+may be zero. -/
 theorem approxSpan_eq_span_image {S₀ : Finset (FinitePlace K)}
     {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
-    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
-    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val))
-    (c : AbsoluteValue K ℝ → ι → ℝ) {Q : ℝ} (hQ : 0 < Q)
+    (c : AbsoluteValue K ℝ → ι → ℝ) {Q : ℝ} (hQ : 0 ≤ Q)
     {x : Fin (Fintype.card ι) → ι → K} (hx : LinearIndependent K x)
     (hxΛ : ∀ l, x l ∈ approxModule S₀ L c Q)
     (hxB : ∀ l : Fin (Fintype.card ι), (fun j ↦ mixedEmbedding K (x l j)) ∈
       (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) l • approxBody L c Q) :
     approxSpan S₀ L c Q =
       Submodule.span K (x '' {l | l.val < finrank K (approxSpan S₀ L c Q)}) := by
-  classical
-  let _ := discreteTopology_mixedImage_approxModule hLfin c Q
-  let _ := isZLattice_mixedImage_approxModule hLfin c hQ.ne'
-  obtain ⟨B, hcoe, hB⟩ := exists_convexBody_eq_approxBody hLinf c hQ
-  rw [← hcoe] at hxB
-  rw [approxSpan_eq_span_mixedEmbedding c hQ.le, ← hcoe]
-  exact Submodule.span_setOf_mem_eq_span_image hB (t := (1 : ℝ)) zero_lt_one hx hxΛ hxB
+  have h0 : 0 ∈ approxBody L c Q := mem_approxBody.2 fun w i ↦ by
+    simpa using Real.rpow_nonneg hQ _
+  rw [approxSpan_eq_span_mixedEmbedding c hQ]
+  exact Submodule.span_setOf_mem_eq_span_image ((convex_approxBody L c Q).starConvex h0)
+    ((Submodule.rank_le _).trans_eq rank_fun') (t := (1 : ℝ)) zero_lt_one hx hxΛ hxB
 
 /-- **A jump among the successive minima beyond the rank** (Bombieri–Gubler (7.41)). Let the
 approximation domain at a positive level span a nonzero proper subspace, of rank `R`, and let
