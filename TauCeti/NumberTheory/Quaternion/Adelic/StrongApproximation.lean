@@ -423,6 +423,8 @@ private theorem ker_le_of_isDomain [IsDomain ℍ[F,(a : F),(b : F)]] {v₀ : Hei
   have hn := (range_le_normalizer (a := a) (b := b) v₀).trans
     (Subgroup.normalizer_le_normalizer_topologicalClosure _)
   have hcl := (normOneRationalSplit a b v₀).isClosed_topologicalClosure
+  have hc := compactSpace_orbitRelQuotient_rationalUnitsMulIdeles a b
+  rw [rationalUnitsMulIdeles, unitsMap_mapAlgHom] at hc
   -- the conjugates of the closure form a closed set, so they exhaust the units of reduced norm `1`
   have hconj (x) (hx : x ∈ (Units.map (normFormMonoidHom (algebraMap F 𝔸[F] a) 0
       (algebraMap F 𝔸[F] b))).ker) :
