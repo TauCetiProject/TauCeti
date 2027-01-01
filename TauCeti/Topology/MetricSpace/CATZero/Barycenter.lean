@@ -27,14 +27,19 @@ the `1`-Lipschitz bound for nearest points, `IsMinOn.dist_le_dist_of_isMinOn`.
 
 ## Main results
 
+* `TauCeti.sum_mul_dist_sq_le_of_dist_sq_le`: the weighted CN inequality in a pseudometric space,
+  from the CN inequalities of the points `x i`.
 * `TauCeti.IsCATZeroSpace.sum_mul_dist_sq_le_of_dist_eq_half`: the weighted CN inequality, that
   is midpoint `(∑ i ∈ s, w i)`-strong convexity of `y ↦ ∑ i ∈ s, w i * d(y, x i)²`.
+* `TauCeti.IsCATZeroSpace.existsUnique_isMinOn_sum_mul_dist_sq`: existence and uniqueness on a
+  nonempty complete geodesically convex set for positive total weight.
 * `IsMinOn.sum_mul_dist_le_of_isMinOn`: if `b` minimizes `∑ i ∈ s, w i * d(·, x i)²` and `b'`
   minimizes `∑ i ∈ s, w i * d(·, x' i)²` on a geodesically convex set containing both, then
   `(∑ i ∈ s, w i) * d(b, b') ≤ ∑ i ∈ s, w i * d(x i, x' i)`.
 
 ## References
 
+* J. Jost, *Nonpositive Curvature: Geometric and Analytic Aspects*, 1997, Thm 3.2.1, p. 65.
 * K.-T. Sturm, *Probability measures on metric spaces of nonpositive curvature*, in *Heat
   Kernels and Analysis on Manifolds, Graphs, and Metric Spaces*, Contemp. Math. 338 (2003),
   357--390; Thm 6.3, p. 25 (page numbers of the author's preprint on his web page), which proves
@@ -45,10 +50,29 @@ public section
 
 open Finset
 
-variable {ι X : Type*} [PseudoMetricSpace X] [TauCeti.IsCATZeroSpace X] {s : Finset ι}
-  {w : ι → ℝ}
+variable {ι X : Type*} [PseudoMetricSpace X] {s : Finset ι} {w : ι → ℝ}
 
 namespace TauCeti
+
+/-- **Summing CN inequalities.** In a pseudometric space, let `w i ≥ 0` be weights on points `x i`
+indexed by a finite set `s`, and suppose that `m` satisfies the CN inequality for `q, q'` at every
+point `x i`. Then
+`∑ wᵢ d(m, xᵢ)² ≤ (∑ wᵢ d(q, xᵢ)²)/2 + (∑ wᵢ d(q', xᵢ)²)/2 - ((∑ wᵢ)/4) d(q, q')²`. -/
+theorem sum_mul_dist_sq_le_of_dist_sq_le (hw : ∀ i ∈ s, 0 ≤ w i) (x : ι → X) {q q' m : X}
+    (hm : ∀ i ∈ s, dist (x i) m ^ 2 ≤
+      (dist (x i) q ^ 2 + dist (x i) q' ^ 2) / 2 - dist q q' ^ 2 / 4) :
+    ∑ i ∈ s, w i * dist m (x i) ^ 2 ≤ (∑ i ∈ s, w i * dist q (x i) ^ 2) / 2 +
+      (∑ i ∈ s, w i * dist q' (x i) ^ 2) / 2 - (∑ i ∈ s, w i) / 4 * dist q q' ^ 2 := by
+  have key : ∀ i ∈ s, w i * dist m (x i) ^ 2 ≤
+      w i * dist q (x i) ^ 2 / 2 + w i * dist q' (x i) ^ 2 / 2 - w i / 4 * dist q q' ^ 2 := by
+    intro i hi
+    have h := hm i hi
+    rw [dist_comm (x i) m, dist_comm (x i) q, dist_comm (x i) q'] at h
+    nlinarith [hw i hi]
+  refine (sum_le_sum key).trans_eq ?_
+  simp only [sum_sub_distrib, sum_add_distrib, sum_div, sum_mul]
+
+variable [IsCATZeroSpace X]
 
 /-- **The weighted CN inequality.** In a CAT(0) space, let `m` be a metric midpoint of `q, q'`,
 and let `w i ≥ 0` be weights on points `x i` indexed by a finite set `s`. Then
@@ -57,19 +81,28 @@ and let `w i ≥ 0` be weights on points `x i` indexed by a finite set `s`. Then
 theorem IsCATZeroSpace.sum_mul_dist_sq_le_of_dist_eq_half (hw : ∀ i ∈ s, 0 ≤ w i) (x : ι → X)
     {q q' m : X} (h₁ : dist q m = dist q q' / 2) (h₂ : dist m q' = dist q q' / 2) :
     ∑ i ∈ s, w i * dist m (x i) ^ 2 ≤ (∑ i ∈ s, w i * dist q (x i) ^ 2) / 2 +
-      (∑ i ∈ s, w i * dist q' (x i) ^ 2) / 2 - (∑ i ∈ s, w i) / 4 * dist q q' ^ 2 := by
-  have key : ∀ i ∈ s, w i * dist m (x i) ^ 2 ≤
-      w i * dist q (x i) ^ 2 / 2 + w i * dist q' (x i) ^ 2 / 2 - w i / 4 * dist q q' ^ 2 := by
-    intro i hi
-    have h := IsCATZeroSpace.dist_sq_le_of_dist_eq_half h₁ h₂ (x i)
-    rw [dist_comm (x i) m, dist_comm (x i) q, dist_comm (x i) q'] at h
-    nlinarith [hw i hi]
-  refine (sum_le_sum key).trans_eq ?_
-  simp only [sum_sub_distrib, sum_add_distrib, sum_div, sum_mul]
+      (∑ i ∈ s, w i * dist q' (x i) ^ 2) / 2 - (∑ i ∈ s, w i) / 4 * dist q q' ^ 2 :=
+  sum_mul_dist_sq_le_of_dist_sq_le hw x fun i _ ↦
+    IsCATZeroSpace.dist_sq_le_of_dist_eq_half h₁ h₂ (x i)
+
+/-- **Existence and uniqueness of weighted barycenters.** In a CAT(0) space, let `w i ≥ 0` be
+weights with positive sum on points `x i`, indexed by a finite set `s`. Then
+`y ↦ ∑ wᵢ d(y, xᵢ)²` has exactly one minimizer on every nonempty, complete and geodesically convex
+set `C`. The points `x i` need not belong to `C`. -/
+theorem IsCATZeroSpace.existsUnique_isMinOn_sum_mul_dist_sq {ι X : Type*} [MetricSpace X]
+    [IsCATZeroSpace X] {C : Set X} (hC : IsComplete C) (hne : C.Nonempty)
+    (hconv : IsGeodesicallyConvexSet C) {s : Finset ι} {w : ι → ℝ} (hw : ∀ i ∈ s, 0 ≤ w i)
+    (hpos : 0 < ∑ i ∈ s, w i) (x : ι → X) :
+    ∃! b, b ∈ C ∧ IsMinOn (fun y ↦ ∑ i ∈ s, w i * dist y (x i) ^ 2) C b :=
+  existsUnique_isMinOn_of_midpoint hC hne hconv
+    (ContinuousOn.lowerSemicontinuousOn (by fun_prop)) hpos
+    fun _ _ _ _ _ _ h₁ h₂ ↦ sum_mul_dist_sq_le_of_dist_eq_half hw x h₁ h₂
 
 end TauCeti
 
 open TauCeti
+
+variable [IsCATZeroSpace X]
 
 /-- **Weighted barycenters are Lipschitz in the points.** In a CAT(0) space, let `w i ≥ 0` be
 weights indexed by a finite set `s`, and let `C` be a geodesically convex set. If `b ∈ C`

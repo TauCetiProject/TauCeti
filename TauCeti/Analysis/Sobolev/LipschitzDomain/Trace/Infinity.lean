@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GlobalExtension
 import TauCeti.Analysis.Sobolev.W1p.BoundedContinuous
 import TauCeti.Analysis.Sobolev.W1p.Infinity
+import TauCeti.Analysis.Sobolev.W1p.Locality
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -153,6 +154,7 @@ theorem W1p.eq_of_restrictL_comp_eq_id
   obtain ⟨f, hf, hu⟩ := exists_continuousOn_ae_eq_of_restrictL_comp_eq_id hX u
   exact Lp.ext ((hT u f hf hu).trans (hT' u f hf hu).symm)
 
+omit [Fact (1 ≤ q)] in
 open scoped ContDiff Gradient in
 /-- **The trace at the infinite exponent commutes with smooth bounded multiplication.** On an open
 set `Ω` with a bounded linear extension operator from `W^{1,∞}(Ω)` to `W^{1,∞}` of the whole
@@ -161,25 +163,25 @@ restriction. Then `T (ψ u) = ψ T u` almost everywhere for `σ`, for every smoo
 together with its gradient on `Ω`. -/
 theorem W1p.apply_contDiffSMul_ae_of_restrictL_comp_eq_id
     (hX : (W1p.restrictL le_top).comp X = ContinuousLinearMap.id ℝ (W1p mu Ω ∞))
-    {T : W1p mu Ω ∞ →L[ℝ] Lp ℝ q σ}
+    {T : W1p mu Ω ∞ → Lp ℝ q σ}
     (hT : ∀ (u : W1p mu Ω ∞) (f : F → ℝ), ContinuousOn f (closure (Ω : Set F)) →
       W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f → T u =ᵐ[σ] f)
-    {ψ : F → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M) (hψM : ∀ x ∈ Ω, |ψ x| ≤ M)
+    {ψ : F → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψM : ∀ x ∈ Ω, |ψ x| ≤ M)
     (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : W1p mu Ω ∞) :
-    T (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[σ] fun x ↦ ψ x * T u x := by
+    T (W1p.contDiffSMul ψ hψ hψM hgM u) =ᵐ[σ] fun x ↦ ψ x * T u x := by
   obtain ⟨f, hf, hu⟩ := exists_continuousOn_ae_eq_of_restrictL_comp_eq_id hX u
-  have hprod := Filter.EventuallyEq.trans (W1p.value_contDiffSMul_ae hψ hM hψM hgM u)
+  have hprod := Filter.EventuallyEq.trans (W1p.value_contDiffSMul_ae hψ hψM hgM u)
     (Filter.EventuallyEq.rfl.smul hu)
   exact (hT _ _ (hψ.continuous.continuousOn.mul hf) hprod).trans
     (Filter.EventuallyEq.rfl.mul (hT u f hf hu).symm)
 
 /-- **The trace at the infinite exponent does not increase the essential supremum.** On an open
 set `Ω` with a bounded linear extension operator from `W^{1,∞}(Ω)` to `W^{1,∞}` of the whole
-space, let `T : W^{1,∞}(Ω) → L^∞(σ)`, for a measure `σ` carried by `closure Ω`, send every
-function continuous up to the boundary to its restriction. Then `‖T u‖ ≤ ‖u‖_{L^∞(Ω)}`. -/
+space, let `T : W^{1,∞}(Ω) → L^∞(σ)` send every function continuous up to the boundary to its
+restriction. Then `‖T u‖ ≤ ‖u‖_{L^∞(Ω)}`. -/
 theorem W1p.norm_apply_le_of_restrictL_comp_eq_id
     (hX : (W1p.restrictL le_top).comp X = ContinuousLinearMap.id ℝ (W1p mu Ω ∞))
-    (hσ : ∀ᵐ x ∂σ, x ∈ closure (Ω : Set F)) {T : W1p mu Ω ∞ →L[ℝ] Lp ℝ ∞ σ}
+    {T : W1p mu Ω ∞ →L[ℝ] Lp ℝ ∞ σ}
     (hT : ∀ (u : W1p mu Ω ∞) (f : F → ℝ), ContinuousOn f (closure (Ω : Set F)) →
       W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f → T u =ᵐ[σ] f)
     (u : W1p mu Ω ∞) :
@@ -196,7 +198,8 @@ theorem W1p.norm_apply_le_of_restrictL_comp_eq_id
     closure_minimal ((Ω.isOpen.subset_closure_of_ae_le
       (t := {x | ‖f x‖ ≤ ‖W1p.value u‖}) hbound).trans hc.closure_subset) hc
   apply Lp.norm_le_of_ae_bound_top (norm_nonneg _)
-  filter_upwards [hT u f hf.continuous.continuousOn hu, hσ] with x hx hxc
+  filter_upwards [hT u f hf.continuous.continuousOn hu,
+    W1p.ae_mem_closure_of_forall_value_ae_eq (b := id) hT] with x hx hxc
   rw [hx]
   exact hclosure hxc
 
@@ -320,16 +323,16 @@ with its gradient on the domain. -/
 theorem W1p.frontierTraceTop_contDiffSMul_ae
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E))))
-    {ψ : WithLp 2 (ℝ × E) → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    {ψ : WithLp 2 (ℝ × E) → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (u : W1p volume Ω ∞) :
-    W1p.frontierTraceTop hΩ hb (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[
+    W1p.frontierTraceTop hΩ hb (W1p.contDiffSMul ψ hψ hψM hgM u) =ᵐ[
       (μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
         (frontier (Ω : Set (WithLp 2 (ℝ × E))))]
       fun x ↦ ψ x * W1p.frontierTraceTop hΩ hb u x := by
   obtain ⟨_, hX⟩ := exists_restrictL_comp_eq_id_of_isLipschitzDomainWith hΩ hb
   exact W1p.apply_contDiffSMul_ae_of_restrictL_comp_eq_id hX
-    (fun _ _ hf hu ↦ W1p.frontierTraceTop_ae_eq_of_continuousOn hΩ hb hf hu) hψ hM hψM hgM u
+    (fun _ _ hf hu ↦ W1p.frontierTraceTop_ae_eq_of_continuousOn hΩ hb hf hu) hψ hψM hgM u
 
 /-- Taking the boundary trace does not increase the essential supremum of the value. -/
 theorem W1p.norm_frontierTraceTop_le
@@ -338,7 +341,6 @@ theorem W1p.norm_frontierTraceTop_le
     ‖W1p.frontierTraceTop hΩ hb u‖ ≤ ‖W1p.value u‖ := by
   obtain ⟨_, hX⟩ := exists_restrictL_comp_eq_id_of_isLipschitzDomainWith hΩ hb
   exact W1p.norm_apply_le_of_restrictL_comp_eq_id hX
-    ((ae_restrict_mem isClosed_frontier.measurableSet).mono fun _ hx ↦ frontier_subset_closure hx)
     (fun _ _ hf hu ↦ W1p.frontierTraceTop_ae_eq_of_continuousOn hΩ hb hf hu) u
 
 /-- The `L∞` trace has operator norm at most one in the Sobolev norm. -/
@@ -544,15 +546,15 @@ open scoped ContDiff Gradient in
 trace of `u`, for every smooth `ψ` bounded together with its gradient on `Ω`. -/
 theorem W1p.frontierTraceTopOfIsLipschitzDomain_contDiffSMul_ae
     (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) {ψ : F → ℝ} {M : ℝ}
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M) (hψM : ∀ x ∈ Ω, |ψ x| ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ) (hψM : ∀ x ∈ Ω, |ψ x| ≤ M)
     (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : W1p mu Ω ∞) :
-    W1p.frontierTraceTopOfIsLipschitzDomain hΩ hb (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[
+    W1p.frontierTraceTopOfIsLipschitzDomain hΩ hb (W1p.contDiffSMul ψ hψ hψM hgM u) =ᵐ[
       (μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (Ω : Set F))]
       fun x ↦ ψ x * W1p.frontierTraceTopOfIsLipschitzDomain hΩ hb u x := by
   obtain ⟨_, hX⟩ := exists_restrictL_comp_eq_id_of_isLipschitzDomain (mu := mu) hΩ hb
   exact W1p.apply_contDiffSMul_ae_of_restrictL_comp_eq_id hX
     (fun _ _ hf hu ↦ W1p.frontierTraceTopOfIsLipschitzDomain_ae_eq_of_continuousOn hΩ hb hf hu)
-    hψ hM hψM hgM u
+    hψ hψM hgM u
 
 /-- Taking the boundary trace does not increase the essential supremum of the value. -/
 theorem W1p.norm_frontierTraceTopOfIsLipschitzDomain_le (hΩ : (Ω : Set F).IsLipschitzDomain E)
@@ -560,7 +562,6 @@ theorem W1p.norm_frontierTraceTopOfIsLipschitzDomain_le (hΩ : (Ω : Set F).IsLi
     ‖W1p.frontierTraceTopOfIsLipschitzDomain hΩ hb u‖ ≤ ‖W1p.value u‖ := by
   obtain ⟨_, hX⟩ := exists_restrictL_comp_eq_id_of_isLipschitzDomain (mu := mu) hΩ hb
   exact W1p.norm_apply_le_of_restrictL_comp_eq_id hX
-    ((ae_restrict_mem isClosed_frontier.measurableSet).mono fun _ hx ↦ frontier_subset_closure hx)
     (fun _ _ hf hu ↦ W1p.frontierTraceTopOfIsLipschitzDomain_ae_eq_of_continuousOn hΩ hb hf hu) u
 
 /-- The `L∞` trace has operator norm at most one in the Sobolev norm. -/

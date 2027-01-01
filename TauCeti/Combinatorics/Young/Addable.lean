@@ -169,6 +169,11 @@ theorem isAddable_iff_rowLen {i j : ℕ} :
     exact hj.trans_lt ((hrow i' rfl).trans_le (μ.rowLen_anti _ _ (by simp only at hi; omega)))
   · exact hj.trans_le (μ.rowLen_anti _ _ hi)
 
+/-- The cell just past the end of the first row is addable to every diagram, including the empty
+one. -/
+theorem isAddable_zero_rowLen_zero (μ : YoungDiagram) : IsAddable μ (0, μ.rowLen 0) :=
+  isAddable_iff_rowLen.mpr ⟨rfl, fun _ h ↦ absurd h (Nat.succ_ne_zero _).symm⟩
+
 /-- Transposition exchanges the addable cells of `μ` and `μ.transpose`. -/
 @[simp]
 theorem isAddable_transpose : IsAddable μ.transpose c ↔ IsAddable μ c.swap := by

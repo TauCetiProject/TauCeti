@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Ring
+public import Mathlib.Algebra.Module.Equiv.Defs
 
 /-!
 # Graded rings from bi-additive products
@@ -25,6 +26,10 @@ multiplication, and no graded class records its associativity. It is enough to c
 homogeneous elements (`TauCeti.DirectSum.mul_assoc_of_gradedMonoid_mk`). Likewise a family of
 additive maps which preserves the homogeneous products preserves the product of the direct sum
 (`TauCeti.DirectSum.map_mul_of_forall_gMul`).
+
+Transporting a homogeneous element along an equality of degrees changes neither the element of the
+graded monoid (`TauCeti.DirectSum.gradedMonoid_mk_cast`) nor that of the direct sum
+(`TauCeti.DirectSum.of_cast`).
 
 ## Main definitions
 
@@ -51,6 +56,27 @@ public section
 open scoped DirectSum
 
 namespace TauCeti.DirectSum
+
+section Cast
+
+variable {R ι : Type*} [Semiring R] {A : ι → Type*} [∀ i, AddCommMonoid (A i)]
+  [∀ i, Module R (A i)] {i j : ι}
+
+/-- Transporting a homogeneous element along an equality of degrees does not change it as an
+element of the graded monoid. -/
+-- Not `@[simp]`, like the next lemma: `LinearEquiv.cast_apply` rewrites the left-hand side.
+theorem gradedMonoid_mk_cast (h : i = j) (a : A i) :
+    GradedMonoid.mk j (LinearEquiv.cast (R := R) h a) = GradedMonoid.mk i a := by
+  subst h
+  rw [LinearEquiv.cast_apply, cast_eq]
+
+/-- Transporting a homogeneous element along an equality of degrees does not change it as an
+element of the direct sum. -/
+theorem of_cast [DecidableEq ι] (h : i = j) (a : A i) :
+    _root_.DirectSum.of A j (LinearEquiv.cast (R := R) h a) = _root_.DirectSum.of A i a :=
+  _root_.DirectSum.of_eq_of_gradedMonoid_eq (gradedMonoid_mk_cast h a)
+
+end Cast
 
 section OfOne
 

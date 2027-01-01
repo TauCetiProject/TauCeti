@@ -246,9 +246,10 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isZero_exteriorPower_relativeDiffere
     {X S : Scheme.{u}} (f : X ⟶ S) {n p : ℕ} [SmoothOfRelativeDimension n f] (hp : n < p) :
     IsZero ((SheafOfModules.exteriorPower X.sheaf p).obj f.relativeDifferentials) := by
   have := SmoothOfRelativeDimension.smooth n f
-  rw [← f.relativeDifferentialsBundle_obj, ← FiniteLocallyFreeSheaf.exteriorPower_obj_obj]
-  exact (FiniteLocallyFreeSheaf.isZero_obj_iff_forall_rank_eq_zero _).2 fun x ↦ by
-    rw [f.rank_exteriorPower_relativeDifferentialsBundle_apply n, Nat.choose_eq_zero_of_lt hp]
+  rw [← f.relativeDifferentialsBundle_obj,
+    FiniteLocallyFreeSheaf.isZero_exteriorPower_obj_iff_forall_rank_lt]
+  intro x
+  rwa [f.rank_relativeDifferentialsBundle_apply n]
 
 variable (X)
 

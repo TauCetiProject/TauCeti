@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Complex.Conformal.Jordan.Unbounded
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.PolygonalDomain
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Vertex
+import TauCeti.Analysis.Complex.Conformal.AnalyticCorner
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
-import TauCeti.Analysis.Complex.Conformal.LocalFrontier
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
 
 /-!
@@ -72,7 +72,7 @@ private theorem vertex_mem_frontier_of_corner {ι : Type*} (e : ι → ℝ)
     (i : ι) : v i ∈ frontier U := by
   obtain ⟨ρ, hρ, b, hb, hU⟩ := hcorner i
   have he₁ := he i
-  refine mem_frontier_of_forall_mem_iff_abs_arg_lt hρ hb ?_ ?_ hU
+  refine (HasAnalyticCornerAt.of_forall_mem_iff_abs_arg_lt hρ hb hU).mem_frontier ⟨?_, ?_⟩
   · nlinarith [Real.pi_pos, he₁.1]
   · nlinarith [Real.pi_pos, he₁.2]
 

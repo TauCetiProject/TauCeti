@@ -140,10 +140,10 @@ theorem W1p.hyperplaneTrace_apply_ae_of_continuous (hp : p ≠ ∞) (a : ℝ)
       W1p.hyperplaneTrace hp a u y = f (WithLp.toLp 2 (a, y)) := by
   have key (n : ℕ) : ∀ᵐ y ∂(volume : Measure E), ‖WithLp.toLp 2 (a, y)‖ < n →
       W1p.hyperplaneTrace hp a u y = f (WithLp.toLp 2 (a, y)) := by
-    obtain ⟨ψ, M, hψ, -, hone, hψc, -, hM, hψM, hgM⟩ :=
+    obtain ⟨ψ, M, hψ, -, hone, hψc, -, -, hψM, hgM⟩ :=
       (isCompact_closedBall (0 : WithLp 2 (ℝ × E)) n).exists_contDiff_cutoff_with_bounds
         isOpen_univ (subset_univ _)
-    have hv := W1p.value_contDiffSMul_ae hψ hM (fun x _ => hψM x) (fun x _ => hgM x) u
+    have hv := W1p.value_contDiffSMul_ae hψ (fun x _ => hψM x) (fun x _ => hgM x) u
     simp only [Opens.coe_top, Measure.restrict_univ] at hv
     have hcut := hyperplaneTrace_apply_ae_of_hasCompactSupport hp a (hψ.continuous.mul hf)
       hψc.mul_right
@@ -239,20 +239,20 @@ open scoped ContDiff in
 `y` is `ψ (φ y, y)` times that of `u`, for every smooth `ψ` bounded together with its gradient on
 the region. -/
 theorem W1p.normalEpigraphTrace_contDiffSMul_ae {φ : C(E, ℝ)} {K : NNReal} (hp : p ≠ (∞ : ℝ≥0∞))
-    (hφ : LipschitzWith K φ) {ψ : WithLp 2 (ℝ × E) → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hφ : LipschitzWith K φ) {ψ : WithLp 2 (ℝ × E) → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ normalEpigraph φ, |ψ x| ≤ M) (hgM : ∀ x ∈ normalEpigraph φ, ‖∇ ψ x‖ ≤ M)
     (u : W1p (volume : Measure (WithLp 2 (ℝ × E))) (normalEpigraph φ) p) :
     ∀ᵐ y ∂(volume : Measure E),
-      W1p.normalEpigraphTrace hp hφ (W1p.contDiffSMul ψ hψ hM hψM hgM u) y =
+      W1p.normalEpigraphTrace hp hφ (W1p.contDiffSMul ψ hψ hψM hgM u) y =
         ψ (normalGraphEmbedding φ y) * W1p.normalEpigraphTrace hp hφ u y := by
   have hcl : {x : WithLp 2 (ℝ × E) | φ x.snd ≤ x.fst} ⊆
       closure (normalEpigraph φ : Set (WithLp 2 (ℝ × E))) := fun x hx => by
     rw [coe_normalEpigraph, closure_eq_self_union_frontier, frontier_setOf_lt_fst φ.continuous]
     exact (lt_or_eq_of_le hx).imp id Eq.symm
-  exact W1p.apply_contDiffSMul_ae_of_denseRange
+  exact W1p.apply_contDiffSMul_ae_of_denseRange (ContinuousLinearMap.continuous _)
     (W1p.denseRange_restrictL_ofTestFunctionₗ_normalEpigraph hp hφ)
     φ.continuous.normalGraphEmbedding.aemeasurable
     (fun _ _ hf hv => W1p.normalEpigraphTrace_apply_ae_of_continuousOn hp hφ (hf.mono hcl) hv)
-    (ae_of_all _ fun y => hcl (by simp)) hψ hM hψM hgM u
+    hψ hψM hgM u
 
 end TauCeti

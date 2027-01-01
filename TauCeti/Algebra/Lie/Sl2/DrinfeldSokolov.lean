@@ -14,7 +14,7 @@ import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Derivation.BaseChange
 import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
 import TauCeti.LinearAlgebra.Eigenspace.Smul
-import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Basis
 
 /-!
 # The Drinfeld–Sokolov normal form for the exponential gauge action
@@ -65,6 +65,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 
 ## Main results
 
+* `Lie.Derivation.ofDerivation_sliceConnection`: a derivation of the coefficients acts on the
+  connections `f + ∑ j, q j ⊗ p j` through the coefficients `q`.
 * `IsSl2Triple.ker_ad_e_le_layer_zero`: the centralizer of `e` has nonnegative weights.
 * `IsSl2Triple.sliceConnection_sub_mem_layer_zero`: a connection `δ + a` in the slice has `a - f` of
   nonnegative weight.
@@ -75,8 +77,18 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 * `IsSl2Triple.map_ad_f_layer_two_sup_ker_ad_e`, `IsSl2Triple.disjoint_map_ad_f_ker_ad_e` and
   `IsSl2Triple.map_ad_f_positiveNilradical_sup_ker_ad_e`: the slice decomposition, which for a
   principal triple reads `𝔟 = [f, 𝔫] ⊕ ker (ad e)`.
-* `IsSl2Triple.mem_baseChange_layer_add_two_of_lie_mem`: on positive weights, bracketing with `f`
-  lowers the weight by at most `2`, so a lower bound for the weight of `⁅y, f⁆` gives one for `y`.
+* `IsSl2Triple.eq_of_lie_f_eq`: bracketing with `f` is injective on positive weights.
+* `IsSl2Triple.mem_baseChange_layer_add_two_of_lie_mem`: on positive weights, a lower bound `i`
+  for the weight of `⁅y, f⁆` gives the lower bound `i + 2` for the weight of `y`.
+* `IsSl2Triple.exists_mem_layer_inf_range_ad_e_add_lie_mem_ker_ad_e`: an element of weight at least
+  `i` is carried into `ker (ad e)` by adding `⁅y, f⁆` for some `y ∈ [e, 𝔤]` of weight at least
+  `i + 2`.
+* `IsSl2Triple.mem_baseChange_layer_add_two_of_mem_range_ad_e_of_lie_mem`: on `B ⊗ [e, 𝔤]` the bound
+  for the weight of `y` by that of `⁅y, f⁆` holds without the assumption that `y` has positive
+  weight.
+* `IsSl2Triple.exists_mem_baseChange_layer_inf_range_ad_e_add_mem_ker_ad_e`: `B ⊗ ker (ad e)` is
+  transverse to the image of every operator which agrees with `x ↦ ⁅x, f⁆` up to terms which do not
+  lower the weight.
 * `IsSl2Triple.exists_add_lie_sub_sub_mem_ker_ad_e`: `B ⊗ ker (ad e)` is transverse to the image of
   `x ↦ ⁅x, f⁆ - δ x - c x`, for every derivation `δ` of `B` and every scalar `c`.
 * `IsSl2Triple.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e`: the normal form for an
@@ -104,6 +116,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
   differential algebra.
 * `TauCeti.baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero`: for the principal
   grading, `B ⊗ H` has nonnegative weights.
+* `RootPairing.Base.mem_ofEigenspaceAd_twoWeylVector_flip_layer_two_of_mem_rootSpace`: for the
+  principal grading, the root vectors of the positive roots have weight at least `2`.
 * `TauCeti.existsUnique_mem_positiveNilradical_expGauge_sub_mem_ker_ad_e`: the Drinfeld–Sokolov
   normal form.
 * `TauCeti.normalFormGauge_mem_positiveNilradical`,
@@ -154,22 +168,27 @@ theorem map_sliceConnection (g : B →ₐ[K] B') (f : 𝔤) (p : ν → 𝔤) (q
       (sliceConnection f p fun j ↦ g (q j) : B' ⊗[K] 𝔤) := by
   simp [sliceConnection]
 
+/-- A derivation of the coefficients acts on the connections in the slice through the
+coordinates. -/
+theorem _root_.Lie.Derivation.ofDerivation_sliceConnection (D : Derivation K B B) (f : 𝔤)
+    (p : ν → 𝔤) (q : ν → B) :
+    Lie.Derivation.ofDerivation 𝔤 D (sliceConnection f p q) = ∑ j, D (q j) ⊗ₜ p j := by
+  simp [sliceConnection, Lie.Derivation.ofDerivation_apply]
+
 /-- For a family `p` in a submodule `P`, the difference of `f + ∑ j, q j ⊗ p j` and `f` lies in the
 scalar extension of `P`. -/
 theorem sliceConnection_sub_mem_baseChange {P : Submodule K 𝔤} (f : 𝔤) {p : ν → 𝔤}
     (hp : ∀ j, p j ∈ P) (q : ν → B) : sliceConnection f p q - 1 ⊗ₜ[K] f ∈ P.baseChange B := by
   rw [sliceConnection_def, add_sub_cancel_left]
-  exact sum_mem fun j _ ↦ Submodule.tmul_mem_baseChange_of_mem _ (hp j)
+  exact Submodule.sum_tmul_mem_baseChange hp q
 
 /-- If `B` is flat over `K` and `p` is a basis of a submodule, the coefficients `q j ∈ B` are
 determined by the element `f + ∑ j, q j ⊗ p j`. -/
 theorem sliceConnection_injective [Module.Flat K B] {P : Submodule K 𝔤} (f : 𝔤)
     (p : Module.Basis ν K P) : Function.Injective
-      fun q : ν → B ↦ (sliceConnection f (fun j ↦ (p j : 𝔤)) q : B ⊗[K] 𝔤) := fun q q' h ↦ by
-  have h : ∑ j, q j ⊗ₜ[K] (p j : 𝔤) = ∑ j, q' j ⊗ₜ[K] (p j : 𝔤) := by
-    simpa [sliceConnection_def] using h
-  exact (Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange p
-    (sum_mem fun j _ ↦ Submodule.tmul_mem_baseChange_of_mem _ (p j).property)).unique rfl h
+      fun q : ν → B ↦ (sliceConnection f (fun j ↦ (p j : 𝔤)) q : B ⊗[K] 𝔤) := by
+  simp only [sliceConnection_def]
+  exact (add_right_injective _).comp p.sum_tmul_coe_injective
 
 end SliceConnection
 
@@ -196,19 +215,6 @@ theorem sliceConnection_sub_mem_layer_zero (t : IsSl2Triple h e f) {ν B : Type*
     sliceConnection f p q - 1 ⊗ₜ f ∈
       ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B :=
   sliceConnection_sub_mem_baseChange f (fun j ↦ t.ker_ad_e_le_layer_zero (hp j)) q
-
-omit [CharZero K] [FiniteDimensional K 𝔤] in
-/-- The nilnegative element has weight at least `-2`. -/
-theorem f_mem_ofEigenspaceAd_layer_neg_two (t : IsSl2Triple h e f) :
-    f ∈ (LieFiltration.ofEigenspaceAd K h).layer (-2) := by
-  refine LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h le_rfl ?_
-  simp [t.lie_lie_smul_f K]
-
-omit [CharZero K] [FiniteDimensional K 𝔤] in
-/-- The nilpositive element has weight at least `2`. -/
-theorem e_mem_ofEigenspaceAd_layer_two (t : IsSl2Triple h e f) :
-    e ∈ (LieFiltration.ofEigenspaceAd K h).layer 2 :=
-  LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h le_rfl (by simp [t.lie_h_e_smul K])
 
 /-- The elements of positive weight of `B ⊗ 𝔤` are `ad`-nilpotent. -/
 theorem isNilpotent_ad_of_mem_baseChange_layer (t : IsSl2Triple h e f) {B : Type*}
@@ -275,6 +281,75 @@ theorem disjoint_map_ad_f_ker_ad_e (t : IsSl2Triple h e f) (p : Submodule K 𝔤
     Disjoint (p.map (ad K 𝔤 f)) (ad K 𝔤 e).ker :=
   t.symm.isCompl_range_ad_e_ker_ad_f.disjoint.mono_left LinearMap.map_le_range
 
+/-- **Transversality of the slice, existence in `[e, 𝔤]`.** In
+`IsSl2Triple.exists_mem_layer_add_lie_mem_ker_ad_e` the element `y` can be chosen in `[e, 𝔤]`. -/
+theorem exists_mem_layer_inf_range_ad_e_add_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {i : ℤ}
+    {b : 𝔤} (hb : b ∈ (LieFiltration.ofEigenspaceAd K h).layer i) :
+    ∃ y ∈ (LieFiltration.ofEigenspaceAd K h).layer (i + 2) ⊓ (ad K 𝔤 e).range,
+      b + ⁅y, f⁆ ∈ (ad K 𝔤 e).ker := by
+  obtain ⟨y, hy, hby⟩ := t.exists_mem_layer_add_lie_mem_ker_ad_e hb
+  -- Split off the part of `y` in the centralizer of `f`.
+  obtain ⟨y', hy', z, hz, rfl⟩ :=
+    Submodule.mem_sup.1 (t.ofEigenspaceAd_layer_le_inf_range_ad_e_sup_ker_ad_f _ hy)
+  rw [LinearMap.mem_ker, ad_apply] at hz
+  exact ⟨y', hy', by rwa [add_lie, ← lie_skew z f, hz, neg_zero, add_zero] at hby⟩
+
+/-- **A lower bound for the weight of `⁅y, f⁆` gives one for `y`, on `[e, 𝔤]`.** If
+`y ∈ B ⊗ [e, 𝔤]` and `⁅y, f⁆` has weight at least `i`, then `y` has weight at least `i + 2`. -/
+theorem mem_baseChange_layer_add_two_of_mem_range_ad_e_of_lie_mem (t : IsSl2Triple h e f)
+    {B : Type*} [CommRing B] [Algebra K B] {i : ℤ} {y : B ⊗[K] 𝔤}
+    (hy : y ∈ (ad K 𝔤 e).range.baseChange B)
+    (hyf : ⁅y, (1 : B) ⊗ₜ[K] f⁆ ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B) :
+    y ∈ ((LieFiltration.ofEigenspaceAd K h).layer (i + 2)).baseChange B := by
+  -- Correct `⁅y, f⁆` into the centralizer of `e` by some `z ∈ B ⊗ [e, 𝔤]` of weight `≥ i + 2`.
+  obtain ⟨z, hz, hyz⟩ := Submodule.exists_mem_baseChange_add_lie_mem
+    (fun _ ↦ t.exists_mem_layer_inf_range_ad_e_add_lie_mem_ker_ad_e) hyf
+  rw [← add_lie] at hyz
+  rw [eq_neg_of_add_eq_zero_left (Submodule.eq_zero_of_mem_baseChange_of_lie_mem
+    (fun _ ↦ t.eq_zero_of_mem_range_ad_e_of_lie_mem_ker_ad_e)
+    (add_mem hy (Submodule.baseChange_mono B inf_le_right hz)) hyz)]
+  exact neg_mem (Submodule.baseChange_mono B inf_le_left hz)
+
+/-- **Transversality of the slice for operators with leading term `⁅·, f⁆`.** Let `T` be an additive
+map on `B ⊗ 𝔤` such that `T x - ⁅x, f⁆` has weight at least `i` whenever `x` has. Every `y` of
+weight at least `i` becomes an element of `B ⊗ ker (ad e)` after adding `T x` for some `x` in
+`B ⊗ [e, 𝔤]` of weight at least `i + 2`. -/
+theorem exists_mem_baseChange_layer_inf_range_ad_e_add_mem_ker_ad_e (t : IsSl2Triple h e f)
+    {B : Type*} [CommRing B] [Algebra K B] (T : B ⊗[K] 𝔤 →+ B ⊗[K] 𝔤)
+    (hT : ∀ i, ∀ x ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B,
+      T x - ⁅x, (1 : B) ⊗ₜ[K] f⁆ ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B)
+    {i : ℤ} {y : B ⊗[K] 𝔤}
+    (hy : y ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B) :
+    ∃ x ∈ ((LieFiltration.ofEigenspaceAd K h).layer (i + 2) ⊓ (ad K 𝔤 e).range).baseChange B,
+      y + T x ∈ (ad K 𝔤 e).ker.baseChange B := by
+  obtain ⟨-, N, -, hN⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
+  -- Solving for `⁅x, f⁆` instead of `T x` leaves an error of larger weight, so the weight can be
+  -- raised to `N`.
+  suffices key : ∀ (m : ℕ) (i : ℤ), N ≤ i + m →
+      ∀ y ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B,
+        ∃ x ∈ ((LieFiltration.ofEigenspaceAd K h).layer (i + 2) ⊓ (ad K 𝔤 e).range).baseChange B,
+          y + T x ∈ (ad K 𝔤 e).ker.baseChange B from
+    key (N - i).toNat i (by omega) y hy
+  intro m
+  induction m with
+  | zero =>
+    intro i hi y hy
+    have hbot := (LieFiltration.ofEigenspaceAd K h).antitone (by simpa using hi)
+    rw [hN, le_bot_iff] at hbot
+    rw [hbot, Submodule.baseChange_bot, Submodule.mem_bot] at hy
+    exact ⟨0, zero_mem _, by rw [hy, map_zero, zero_add]; exact zero_mem _⟩
+  | succ m ih =>
+    intro i hi y hy
+    obtain ⟨x, hx, hxy⟩ := Submodule.exists_mem_baseChange_add_lie_mem
+      (fun _ ↦ t.exists_mem_layer_inf_range_ad_e_add_lie_mem_ker_ad_e) hy
+    obtain ⟨z, hz, hxz⟩ := ih (i + 2) (by push_cast at hi; omega) _
+      (hT _ x (Submodule.baseChange_mono B inf_le_left hx))
+    refine ⟨x + z, add_mem hx (Submodule.baseChange_mono B (inf_le_inf_right _
+      (LieFiltration.antitone _ (by omega))) hz), ?_⟩
+    convert add_mem hxy hxz using 1
+    rw [map_add]
+    abel
+
 /-- **Transversality of the slice for differential operators.** Let `δ` be a derivation of a
 commutative `K`-algebra `B`, and let `c ∈ B`. Every element of `B ⊗ 𝔤` becomes an element of
 `B ⊗ ker (ad e)` after adding `⁅x, f⁆ - δ x - c x` for some `x`. The operator `δ + c` preserves the
@@ -283,71 +358,45 @@ theorem exists_add_lie_sub_sub_mem_ker_ad_e (t : IsSl2Triple h e f) {B : Type*} 
     [Algebra K B] (δ : Derivation K B B) (c : B) (y : B ⊗[K] 𝔤) :
     ∃ x : B ⊗[K] 𝔤, y + ⁅x, (1 : B) ⊗ₜ[K] f⁆ - Lie.Derivation.ofDerivation 𝔤 δ x - c • x ∈
       (ad K 𝔤 e).ker.baseChange B := by
-  obtain ⟨M, N, hM, hN⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
-  -- Solving for `δ + c = 0` leaves an error of larger weight, so the weight can be raised to `N`.
-  suffices key : ∀ (m : ℕ) (i : ℤ), N ≤ i + m →
-      ∀ y ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B, ∃ x : B ⊗[K] 𝔤,
-        y + ⁅x, (1 : B) ⊗ₜ[K] f⁆ - Lie.Derivation.ofDerivation 𝔤 δ x - c • x ∈
-          (ad K 𝔤 e).ker.baseChange B from
-    key (N - M).toNat M (by omega) y (by rw [hM, Submodule.baseChange_top]; exact Submodule.mem_top)
-  intro m
-  induction m with
-  | zero =>
-    intro i hi y hy
-    have hbot := (LieFiltration.ofEigenspaceAd K h).antitone (by simpa using hi)
-    rw [hN, le_bot_iff] at hbot
-    rw [hbot, Submodule.baseChange_bot, Submodule.mem_bot] at hy
-    exact ⟨0, by
-      simp only [hy, zero_lie, map_zero, smul_zero, add_zero, sub_zero, zero_mem]⟩
-  | succ m ih =>
-    intro i hi y hy
-    obtain ⟨x, hx, hxy⟩ := Submodule.exists_mem_baseChange_add_lie_mem
-      (fun _ ↦ t.exists_mem_layer_add_lie_mem_ker_ad_e) hy
-    obtain ⟨z, hz⟩ := ih (i + 2) (by push_cast at hi ⊢; omega) _
-      (neg_mem (add_mem (Lie.Derivation.ofDerivation_mem_baseChange δ hx)
-        (Submodule.smul_mem _ c hx)))
-    refine ⟨x + z, ?_⟩
-    convert add_mem hxy hz using 1
-    rw [add_lie, map_add, smul_add]
-    abel
+  obtain ⟨M, -, hM, -⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
+  let T : B ⊗[K] 𝔤 →+ B ⊗[K] 𝔤 := AddMonoidHom.mk'
+    (fun x ↦ ⁅x, (1 : B) ⊗ₜ[K] f⁆ - Lie.Derivation.ofDerivation 𝔤 δ x - c • x)
+    fun x y ↦ by rw [add_lie, map_add, smul_add]; abel
+  obtain ⟨x, -, hx⟩ := t.exists_mem_baseChange_layer_inf_range_ad_e_add_mem_ker_ad_e T
+    (fun i x hx ↦ by
+      convert neg_mem (add_mem (Lie.Derivation.ofDerivation_mem_baseChange δ hx)
+        (Submodule.smul_mem _ c hx)) using 1
+      simp only [T, AddMonoidHom.mk'_apply]
+      abel)
+    (i := M) (y := y) (by rw [hM, Submodule.baseChange_top]; exact Submodule.mem_top)
+  refine ⟨x, ?_⟩
+  simpa only [T, AddMonoidHom.mk'_apply, add_sub_assoc] using hx
 
 /-- **Transversality of the slice, uniqueness.** An element `y` of positive weight vanishes if
 `⁅y, f⁆` lies in the centralizer of `e`. -/
 theorem eq_zero_of_mem_layer_one_of_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {y : 𝔤}
     (hy : y ∈ (LieFiltration.ofEigenspaceAd K h).layer 1) (hyf : ⁅y, f⁆ ∈ (ad K 𝔤 e).ker) :
-    y = 0 := by
-  -- `⁅f, y⁆` lies in `[f, 𝔤] ⊓ ker (ad e) = ⊥`, so `y` is killed by `f`.
-  have hfy : y ∈ (ad K 𝔤 f).ker := by
-    refine Submodule.disjoint_def.1 (t.disjoint_map_ad_f_ker_ad_e ⊤) _ ⟨y, trivial, rfl⟩ ?_
-    rwa [ad_apply, ← lie_skew, neg_mem_iff]
-  -- The kernel of `ad f` has nonpositive weights.
-  have hle : (ad K 𝔤 f).ker ≤ ⨆ j ∈ {j : ℤ | j ≤ 0}, (ad K 𝔤 h).eigenspace (j : K) := by
-    rw [ad_eq_toEnd, t.ker_toEnd_f_eq_iSup_inf_eigenspace]
-    exact iSup_le fun n ↦ inf_le_right.trans (le_iSup₂_of_le (-n : ℤ) (by simp) (by simp))
-  have hind := (ad K 𝔤 h).eigenspaces_iSupIndep.comp (f := fun z : ℤ ↦ (z : K))
-    Int.cast_injective
-  have hdisj := hind.disjoint_biSup_biSup (s := {j | 1 ≤ j}) (t := {j | j ≤ 0})
-    (Set.disjoint_left.2 fun j hj hj' ↦ by simp at hj hj'; omega)
-  rw [LieFiltration.ofEigenspaceAd_layer] at hy
-  exact Submodule.disjoint_def.1 hdisj y hy (hle hfy)
+    y = 0 :=
+  t.eq_zero_of_mem_range_ad_e_of_lie_mem_ker_ad_e (t.ofEigenspaceAd_layer_one_le_range_ad_e hy) hyf
 
-/-- **Bracketing with `f` lowers positive weights by at most `2`.** If `y ∈ B ⊗ 𝔤` has positive
-weight and `⁅y, f⁆` has weight at least `i`, then `y` has weight at least `i + 2`. -/
+/-- **Bracketing with `f` is injective on positive weights.** -/
+theorem eq_of_lie_f_eq (t : IsSl2Triple h e f) {x y : 𝔤}
+    (hx : x ∈ (LieFiltration.ofEigenspaceAd K h).layer 1)
+    (hy : y ∈ (LieFiltration.ofEigenspaceAd K h).layer 1) (hxy : ⁅x, f⁆ = ⁅y, f⁆) : x = y :=
+  sub_eq_zero.1 <| t.eq_zero_of_mem_layer_one_of_lie_mem_ker_ad_e (sub_mem hx hy) <| by
+    rw [sub_lie, hxy, sub_self]
+    exact zero_mem _
+
+/-- **A lower bound for the weight of `⁅y, f⁆` gives one for `y`, on positive weights.** If
+`y ∈ B ⊗ 𝔤` has positive weight and `⁅y, f⁆` has weight at least `i`, then `y` has weight at least
+`i + 2`. -/
 theorem mem_baseChange_layer_add_two_of_lie_mem (t : IsSl2Triple h e f) {B : Type*} [CommRing B]
     [Algebra K B] {i : ℤ} {y : B ⊗[K] 𝔤}
     (hy : y ∈ ((LieFiltration.ofEigenspaceAd K h).layer 1).baseChange B)
     (hyf : ⁅y, (1 : B) ⊗ₜ[K] f⁆ ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B) :
-    y ∈ ((LieFiltration.ofEigenspaceAd K h).layer (i + 2)).baseChange B := by
-  obtain hi | hi := le_total (i + 2) 1
-  · exact Submodule.baseChange_mono B (LieFiltration.antitone _ hi) hy
-  -- Correct `⁅y, f⁆` into the centralizer of `e` by some `z` of weight at least `i + 2`.
-  obtain ⟨z, hz, hyz⟩ := Submodule.exists_mem_baseChange_add_lie_mem
-    (fun _ ↦ t.exists_mem_layer_add_lie_mem_ker_ad_e) hyf
-  rw [← add_lie] at hyz
-  rw [eq_neg_of_add_eq_zero_left (Submodule.eq_zero_of_mem_baseChange_of_lie_mem
-    (fun _ ↦ t.eq_zero_of_mem_layer_one_of_lie_mem_ker_ad_e)
-    (add_mem hy (Submodule.baseChange_mono B (LieFiltration.antitone _ hi) hz)) hyz)]
-  exact neg_mem hz
+    y ∈ ((LieFiltration.ofEigenspaceAd K h).layer (i + 2)).baseChange B :=
+  t.mem_baseChange_layer_add_two_of_mem_range_ad_e_of_lie_mem
+    (Submodule.baseChange_mono B t.ofEigenspaceAd_layer_one_le_range_ad_e hy) hyf
 
 /-- **The Drinfeld–Sokolov normal form for an arbitrary `sl₂` triple.** Let `(h, e, f)` be an `sl₂`
 triple in a finite-dimensional Lie algebra `𝔤` over a field of characteristic zero, and let `δ` be a
@@ -576,10 +625,8 @@ theorem map_normalFormGauge (t : IsSl2Triple h e f) (g : B →ₐ[K] B')
       t.normalFormGauge δ' (ExtendScalars.map g LieHom.id a) := by
   refine t.eq_normalFormGauge δ' (ExtendScalars.map_mem_baseChange g (fun _ h ↦ h)
     (t.normalFormGauge_mem_layer_two δ a)) ?_
-  have h := ExtendScalars.map_mem_baseChange (f := LieHom.id) (q := (ad K 𝔤 e).ker) g
-    (fun _ h ↦ h) (t.normalForm_sub_mem_ker_ad_e δ ha)
-  rwa [map_sub, ExtendScalars.map_apply_tmul, map_one, LieHom.id_apply,
-    t.map_normalForm_eq_expGauge g hg] at h
+  rw [← t.map_normalForm_eq_expGauge g hg]
+  exact ExtendScalars.map_sub_one_tmul_mem_baseChange g (t.normalForm_sub_mem_ker_ad_e δ ha)
 
 /-- **Naturality of the normal form.** A map `g : B → B'` of differential algebras carries the
 normal form of `a` to the normal form of the image of `a`. -/
@@ -712,12 +759,18 @@ theorem ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical :
   refine le_antisymm (LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun j hj ↦
     le_iSup₂_of_le j (by omega) le_rfl) (iSup₂_le fun j hj ↦ ?_)
   obtain rfl | hj := (Int.add_one_le_of_lt hj).eq_or_lt
-  · rw [eigenspace_ad_twoWeylVector_flip_eq_bot b fun n hn ↦ ?_]
-    · exact bot_le
-    · have : ((1 : ℤ) : K) = ((2 * n : ℤ) : K) := by simpa using hn
-      have := Int.cast_injective this
-      omega
+  · rw [zero_add, Int.cast_one, b.eigenspace_ad_twoWeylVector_flip_one_eq_bot]
+    exact bot_le
   · exact LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer _ (by omega)
+
+/-- For the principal grading, the root vectors of the positive roots have weight at least `2`. -/
+theorem _root_.RootPairing.Base.mem_ofEigenspaceAd_twoWeylVector_flip_layer_two_of_mem_rootSpace
+    {α : H.root} (hα : α ∈ posRoots (rootSystem H) b) {x : 𝔤}
+    (hx : x ∈ LieAlgebra.rootSpace H (α : H → K)) :
+    x ∈ (LieFiltration.ofEigenspaceAd K
+      ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layer 2 := by
+  rw [ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical]
+  exact mem_positiveNilradical_of_mem_rootSpace H b hα hx
 
 /-- **The Drinfeld–Sokolov normal form.** Let `(2ρ^∨, e, f)` be a principal `sl₂` triple of a split
 semisimple Lie algebra `𝔤` with Borel subalgebra `𝔟` and positive nilradical `𝔫`, and let `δ` be a

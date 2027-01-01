@@ -7,17 +7,15 @@ module
 
 public import TauCeti.GroupTheory.DoubleCoset.Identity
 public import TauCeti.RepresentationTheory.Induction.Mackey.Hom
-import TauCeti.CategoryTheory.Linear.FullyFaithful
 import TauCeti.RepresentationTheory.Coinduced
-import TauCeti.RepresentationTheory.FiniteIndex
 
 /-!
 # The identity component of the Mackey Hom decomposition
 
 The representative chosen for the identity double coset need not be `1`. It lies in `H`, so
 its Mackey subgroup is all of `H`, and the conjugation twist is removed by the action of that
-representative on the target. This identifies the actual identity component of
-`Rep.indHomMackeyLinearEquiv` with `Hom_H(A, B)` over any commutative ring.
+representative on the target. For `H` of finite index in `G`, this identifies the actual
+identity component of `Rep.indHomMackeyLinearEquiv` with `Hom_H(A, B)` over any commutative ring.
 
 Under this identification induction of a morphism has identity component the original morphism.
 In particular the same holds for the native finite-dimensional induced-endomorphism map over
@@ -93,9 +91,9 @@ theorem mackeyHomSelfLinearEquiv_symm_apply (hs : s ∈ H) (A B : Rep.{u} k H)
   exact (inv_self_apply B.ρ ⟨s, hs⟩ _).symm.trans
     (congrArg (B.ρ (⟨s, hs⟩ : H)⁻¹) h.symm)
 
-section Finite
+section FiniteIndex
 
-variable [Finite G]
+variable [H.FiniteIndex]
 
 /-- On an induced morphism, the raw identity component includes precisely the inverse action
 of the chosen representative. -/
@@ -104,19 +102,19 @@ theorem indHomMackeyLinearEquiv_indMap_apply (A B : Rep.{u} k H) (f : A ⟶ B)
     (indHomMackeyLinearEquiv A B (indMap H.subtype f) D).hom a =
       B.ρ (⟨D.out, hs⟩ : H)⁻¹ (f.hom a) := by
   classical
-  let := Fintype.ofFinite (DoubleCoset.Quotient (H : Set G) (H : Set G))
-  rw [indHomMackeyLinearEquiv_apply]
-  rw [resCoindHomEquiv_symm_hom_apply, hom_comp,
-    IntertwiningMap.comp_apply, homDirectSumLinearEquiv_apply,
-    hom_comp, IntertwiningMap.comp_apply, indResHomEquiv_hom_apply]
-  rw [indMap_hom_mk]
+  -- `simp` stops at the inverse adjunction on the subgroup indexed by `D.out`.
+  rw [indHomMackeyLinearEquiv_apply, resCoindHomEquiv_symm_hom_apply]
+  rw [hom_comp, IntertwiningMap.comp_apply, homDirectSumLinearEquiv_apply]
+  rw [hom_comp, IntertwiningMap.comp_apply, indResHomEquiv_hom_apply, indMap_hom_mk]
   have hdecomp := mackeyDecomposition_hom_hom_apply_mk B D (⟨D.out, hs⟩ : H) 1
     (f.hom a)
   simp only [Subgroup.coe_one, mul_inv_cancel, one_mul] at hdecomp
-  rw [hdecomp]
-  rw [DirectSum.lof_apply]
-  rw [indCoindIso_hom_hom_apply]
-  exact congrFun (indToCoind_mk 1 _) 1 |>.trans (indToCoindAux_self 1 _)
+  calc
+    _ = indToCoindAux (res (mackeyToH D.out H H) B) 1
+        (B.ρ (⟨D.out, hs⟩ : H)⁻¹ (f.hom a)) 1 := by
+      rw [hdecomp, DirectSum.lof_apply, indCoindIso_hom_hom_apply]
+      exact congrFun (indToCoind_mk 1 _) 1
+    _ = _ := indToCoindAux_self 1 _
 
 /-- Removing the inner conjugation identifies the actual identity component of an induced
 morphism with the original morphism. This works for the chosen representative, even when it
@@ -157,7 +155,7 @@ theorem indHomMackeyIdentityComponent_indMap (A B : Rep.{u} k H) (f : A ⟶ B) :
     indHomMackeyIdentityComponent A B (indMap H.subtype f) = f :=
   mackeyHomSelfLinearEquiv_indMap A B f _ _
 
-end Finite
+end FiniteIndex
 
 end Rep
 
@@ -209,7 +207,7 @@ theorem mackeyHomSelfLinearEquiv_symm_apply (hs : s ∈ H) (A B : FDRep k H)
 
 end
 
-variable [Field k] [Finite G]
+variable [Field k] [H.FiniteIndex]
 
 /-- The identity double-coset projection of the actual finite-dimensional Mackey Hom
 isomorphism, with its component identified with `Hom_H(A, B)`. -/

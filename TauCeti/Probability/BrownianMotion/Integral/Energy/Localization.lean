@@ -78,17 +78,12 @@ theorem ae_accumulatedEnergy_lt_top (hH : LocallyBrownianIntegrable ℱ P H) :
   simpa only [nnvolume.accumulatedEnergy_eq_setLIntegral_Ioc] using hfinite
 
 /-- Positive integer closed energy levels yield a native localizing sequence on the raw
-filtration. The stopping times are increasing everywhere and tend to infinity almost surely. -/
+filtration. -/
 theorem isLocalizingSequence_energyLocalizer (hH : LocallyBrownianIntegrable ℱ P H) :
-    IsLocalizingSequence ℱ (fun n : ℕ ↦ nnvolume.energyLocalizer H ((n : ℝ≥0) + 1)) P where
-  isStoppingTime n := hH.isStronglyPredictable.isStoppingTime_energyLocalizer nnvolume _
-  mono := Eventually.of_forall fun ω ↦ (nnvolume.monotone_energyLocalizer H ω).comp
-    (fun _ _ hij ↦ add_le_add (Nat.cast_le.mpr hij) le_rfl)
-  tendsto_top := by
-    filter_upwards [hH.ae_accumulatedEnergy_lt_top] with ω hω
-    apply (nnvolume.tendsto_energyLocalizer H ω hω).comp
-    exact tendsto_atTop_mono (fun n ↦ le_add_of_nonneg_right zero_le_one)
-      tendsto_natCast_atTop_atTop
+    IsLocalizingSequence ℱ (fun n : ℕ ↦ nnvolume.energyLocalizer H ((n : ℝ≥0) + 1)) P :=
+  hH.isStronglyPredictable.isLocalizingSequence_energyLocalizer nnvolume
+    hH.ae_accumulatedEnergy_lt_top (Nat.mono_cast.add_const 1)
+    (tendsto_atTop_mono (fun _ ↦ le_add_of_nonneg_right zero_le_one) tendsto_natCast_atTop_atTop)
 
 /-- On one sample-full event and each finite horizon, the closed-level stopped cutoffs
 eventually recover the original integrand everywhere on that horizon. -/

@@ -1008,8 +1008,7 @@ and
 By the trace characterization of `H¹_Γ(Ω)` for admissible `Γ`, the Dirichlet condition on the
 trace is the condition `u - g ∈ H¹_Γ(Ω)` of the weak formulation. -/
 theorem existsUnique_frontierTraceOfIsLipschitzDomain_ae_eq_forall_energyFormH1_eq
-    {E'' : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E''] [MeasurableSpace E'']
-    [BorelSpace E'']
+    {E'' : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E'']
     (hA : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
     (hc : MemLp c ⊤ (mu.restrict Omega)) (hb0 : b =ᵐ[mu.restrict Omega] 0)

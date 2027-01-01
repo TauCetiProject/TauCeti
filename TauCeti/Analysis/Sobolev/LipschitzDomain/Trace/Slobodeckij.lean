@@ -114,14 +114,14 @@ the local chart trace, read at the tangential coordinate, is at most `C ‖u‖�
 norm. -/
 private theorem exists_slobodeckijEnergy_lipschitzChartTrace_comp_le (hp1 : 1 < p)
     (hp : p ≠ ⊤) (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder a b) :
     ∃ C : ℝ≥0, ∀ u : W1p volume Ω p,
       slobodeckijEnergy ((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
           (frontier (Ω : Set (WithLp 2 (ℝ × E))) ∩ e ⁻¹' normalCylinder a b))
         (1 - 1 / p.toReal - 1 / p.toReal) p
-        (fun x ↦ W1p.lipschitzChartTrace hp h ψ hψ hM hψM hgM hs u (e x).snd) ≤
+        (fun x ↦ W1p.lipschitzChartTrace hp h ψ hψ hψM hgM hs u (e x).snd) ≤
       C * ‖u‖ₑ ^ p.toReal := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans hp1).ne'
   have hq : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp hp1.le
@@ -147,7 +147,7 @@ private theorem exists_slobodeckijEnergy_lipschitzChartTrace_comp_le (hp1 : 1 < 
   rw [mul_assoc, ← ENNReal.mul_rpow_of_nonneg _ _ hq0, mul_assoc]
   gcongr
   rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (by positivity)]
-  exact ENNReal.ofReal_le_ofReal (W1p.norm_lipschitzChartLocalizeL_le h hψ hM hψM hgM hs u)
+  exact ENNReal.ofReal_le_ofReal (W1p.norm_lipschitzChartLocalizeL_le h hψ hψM hgM hs u)
 
 /-- **One piece of the trace.** On a bounded Lipschitz domain the boundary energy of the frontier
 version of a local chart trace is at most `C ‖u‖ᵖ` for the `W^{1,p}(Ω)` norm. -/
@@ -155,13 +155,13 @@ private theorem exists_slobodeckijEnergy_lipschitzChartFrontierTrace_le (hp1 : 1
     (hp : p ≠ ⊤) (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E))))
     (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder a b) :
     ∃ C : ℝ≥0, ∀ u : W1p volume Ω p,
       slobodeckijEnergy ((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
           (frontier (Ω : Set (WithLp 2 (ℝ × E))))) (1 - 1 / p.toReal - 1 / p.toReal) p
-        (W1p.lipschitzChartFrontierTrace hp h ψ hψ hM hψM hgM hs u) ≤ C * ‖u‖ₑ ^ p.toReal := by
+        (W1p.lipschitzChartFrontierTrace hp h ψ hψ hψM hgM hs u) ≤ C * ‖u‖ₑ ^ p.toReal := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans hp1).ne'
   have hq0 : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   set σ := (μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
@@ -179,8 +179,8 @@ private theorem exists_slobodeckijEnergy_lipschitzChartFrontierTrace_le (hp1 : 1
     ((e.isometry.antilipschitzWith.isBounded_preimage (isBounded_normalCylinder a b)).subset hs)
   obtain ⟨δ, hδ, hδs⟩ := hcpt.exists_cthickening_subset_open
     ((isOpen_normalCylinder a b).preimage e.continuous) hs
-  obtain ⟨C, hC⟩ := exists_slobodeckijEnergy_lipschitzChartTrace_comp_le hp1 hp h hψ hM hψM hgM hs
-  set T := W1p.lipschitzChartFrontierTrace hp h ψ hψ hM hψM hgM hs
+  obtain ⟨C, hC⟩ := exists_slobodeckijEnergy_lipschitzChartTrace_comp_le hp1 hp h hψ hψM hgM hs
+  set T := W1p.lipschitzChartFrontierTrace hp h ψ hψ hψM hgM hs
   have hr := kernel_exponent_nonneg (E := E) (p := p) hp
   set A : ℝ≥0∞ := 2 * ((ENNReal.ofReal δ ^ ((finrank ℝ (WithLp 2 (ℝ × E)) : ℝ) +
     (1 - 1 / p.toReal - 1 / p.toReal) * p.toReal))⁻¹ * σ univ)
@@ -193,17 +193,17 @@ private theorem exists_slobodeckijEnergy_lipschitzChartFrontierTrace_le (hp1 : 1
   refine ⟨(C + A * ‖T‖ₑ ^ p.toReal).toNNReal, fun u ↦ ?_⟩
   rw [ENNReal.coe_toNNReal hB]
   have hchart : T u =ᵐ[σ.restrict (e ⁻¹' normalCylinder a b)]
-      fun x ↦ W1p.lipschitzChartTrace hp h ψ hψ hM hψM hgM hs u (e x).snd := by
+      fun x ↦ W1p.lipschitzChartTrace hp h ψ hψ hψM hgM hs u (e x).snd := by
     rw [hpatch]
     filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_left
-      (W1p.lipschitzChartFrontierTrace_ae_eq hp h hψ hM hψM hgM hs u),
+      (W1p.lipschitzChartFrontierTrace_ae_eq hp h hψ hψM hgM hs u),
       ae_restrict_mem (measurableSet_frontier_inter_preimage_normalCylinder _ e a b)] with x hx hxP
     rw [hx, indicator_of_mem hxP]
   calc _ ≤ slobodeckijEnergy (σ.restrict (e ⁻¹' normalCylinder a b))
           (1 - 1 / p.toReal - 1 / p.toReal) p (T u) + A * ∫⁻ x, ‖T u x‖ₑ ^ p.toReal ∂σ :=
         slobodeckijEnergy_le_restrict_add_measure_univ hp0 hp hr hδs
           (Lp.aestronglyMeasurable _).eNorm
-          (W1p.lipschitzChartFrontierTrace_ae_eq_zero_of_notMem_tsupport hp h hψ hM hψM hgM hs u)
+          (W1p.lipschitzChartFrontierTrace_ae_eq_zero_of_notMem_tsupport hp h hψ hψM hgM hs u)
     _ ≤ C * ‖u‖ₑ ^ p.toReal + A * (‖T‖ₑ ^ p.toReal * ‖u‖ₑ ^ p.toReal) := by
         rw [slobodeckijEnergy_congr_ae hchart, hpatch]
         gcongr
@@ -223,12 +223,12 @@ theorem W1p.exists_boundaryEnergy_frontierTrace_le (hp1 : 1 < p) (hp : p ≠ ⊤
   have hp0 : p ≠ 0 := (zero_lt_one.trans hp1).ne'
   have hq0 : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   obtain ⟨t, e, φ, a, b, ψ, M, hchart, hψ, hsum⟩ := hΩ.exists_lipschitzChart_cutoffs_frontier hb
-  choose hψ hM hψM hgM hs using hψ
+  choose hψ _ hψM hgM hs using hψ
   choose C hC using fun i ↦ exists_slobodeckijEnergy_lipschitzChartFrontierTrace_le hp1 hp hΩ hb
-    (hchart i) (hψ i) (hM i) (fun x _ ↦ hψM i x) (fun x _ ↦ hgM i x) (hs i)
+    (hchart i) (hψ i) (fun x _ ↦ hψM i x) (fun x _ ↦ hgM i x) (hs i)
   have : IsFiniteMeasure (boundaryMeasure (Ω : Set (WithLp 2 (ℝ × E)))) :=
     hΩ.isFiniteMeasure_boundaryMeasure (Bornology.IsBounded.isCompact_frontier hb)
-  have hsplit := W1p.frontierTrace_eq_sum_lipschitzChartFrontierTrace hp hΩ hb hchart hψ hM
+  have hsplit := W1p.frontierTrace_eq_sum_lipschitzChartFrontierTrace hp hΩ hb hchart hψ
     (fun i x _ ↦ hψM i x) (fun i x _ ↦ hgM i x) hs hsum
   refine ⟨‖W1p.frontierTrace hp hΩ hb‖₊ + ∑ i, C i ^ (1 / p.toReal), fun u ↦ ?_⟩
   rw [ENNReal.coe_add, add_mul]
@@ -236,7 +236,7 @@ theorem W1p.exists_boundaryEnergy_frontierTrace_le (hp1 : 1 < p) (hp : p ≠ ⊤
   rw [boundaryEnergy_eq_slobodeckijEnergy hp0 hp
     (by rw [boundaryMeasure_withLp_real_prod]; exact Lp.aestronglyMeasurable _),
     boundaryMeasure_withLp_real_prod]
-  set F := fun i ↦ W1p.lipschitzChartFrontierTrace hp (hchart i) (ψ i) (hψ i) (hM i)
+  set F := fun i ↦ W1p.lipschitzChartFrontierTrace hp (hchart i) (ψ i) (hψ i)
     (fun x _ ↦ hψM i x) (fun x _ ↦ hgM i x) (hs i) u
   have hT : W1p.frontierTrace hp hΩ hb u =ᵐ[(μHE[finrank ℝ E] :
       Measure (WithLp 2 (ℝ × E))).restrict (frontier (Ω : Set (WithLp 2 (ℝ × E))))]

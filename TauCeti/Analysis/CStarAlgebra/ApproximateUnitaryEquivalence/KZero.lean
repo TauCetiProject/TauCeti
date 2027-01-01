@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.ApproximateUnitaryEquivalence.Matrix
-public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.KZero
+public import TauCeti.Analysis.CStarAlgebra.ApproximateUnitaryEquivalence.Unitization
+public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Unitization.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Projection.Perturbation
 
@@ -18,7 +19,9 @@ projection monoid and on its Grothendieck group `ProjectionKZero`, by finite mat
 and perturbation of close projections.
 
 The source algebra and the homomorphisms may be nonunital. For unital source algebras,
-`ProjectionKZero` is operator `K₀`. The nonunital operator `K₀` construction uses unitization.
+`ProjectionKZero` is operator `K₀`. For arbitrary C⋆-algebras, applying the projection
+result to the unital extensions gives equality on operator `K₀` (`UnitizationKZero`) when
+the implementing unitaries are in the minimal unitization or in the unital target.
 -/
 
 public section
@@ -27,7 +30,11 @@ open scoped CStarAlgebra
 
 namespace TauCeti.ApproximatelyUnitarilyEquivalent
 
-variable {A B : Type*} [NonUnitalCStarAlgebra A] [CStarAlgebra B]
+variable {A B : Type*} [NonUnitalCStarAlgebra A]
+
+section Unital
+
+variable [CStarAlgebra B]
   {φ ψ : A →⋆ₙₐ[ℂ] B}
 
 /-- Approximately unitarily equivalent maps induce equal maps on the projection monoid. -/
@@ -79,5 +86,25 @@ theorem projectionKZero_map_eq (h : ApproximatelyUnitarilyEquivalent φ ψ) :
   apply Algebra.GrothendieckAddGroup.addHom_ext
   intro x
   rw [ProjectionKZero.map_of, ProjectionKZero.map_of, h.projectionMonoid_map_eq]
+
+end Unital
+
+/-- Approximate unitary equivalence with unitaries of the minimal unitization preserves
+the induced homomorphism on operator K₀, even for nonunital source and target. -/
+theorem unitizationKZero_map_eq_of_unitization [NonUnitalCStarAlgebra B] {φ ψ : A →⋆ₙₐ[ℂ] B}
+    (h : ApproximatelyUnitarilyEquivalent ((Unitization.inrNonUnitalStarAlgHom ℂ B).comp φ)
+      ((Unitization.inrNonUnitalStarAlgHom ℂ B).comp ψ)) :
+    UnitizationKZero.map φ = UnitizationKZero.map ψ := by
+  have heq := (starMap_iff_unitization.mpr h).projectionKZero_map_eq
+  refine AddMonoidHom.ext fun x ↦ Subtype.ext ?_
+  rw [UnitizationKZero.coe_map, UnitizationKZero.coe_map]
+  exact DFunLike.congr_fun heq x.val
+
+/-- Approximately unitarily equivalent maps into a unital target induce the same operator
+K₀-map, even for nonunital sources and homomorphisms. -/
+theorem unitizationKZero_map_eq [CStarAlgebra B] {φ ψ : A →⋆ₙₐ[ℂ] B}
+    (h : ApproximatelyUnitarilyEquivalent φ ψ) :
+    UnitizationKZero.map φ = UnitizationKZero.map ψ :=
+  (unitization_iff.mpr h).unitizationKZero_map_eq_of_unitization
 
 end TauCeti.ApproximatelyUnitarilyEquivalent

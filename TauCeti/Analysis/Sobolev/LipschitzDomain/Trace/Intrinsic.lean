@@ -333,17 +333,16 @@ open scoped ContDiff Gradient in
 trace of `u`, for every smooth `ψ` bounded together with its gradient on `Ω`. -/
 theorem W1p.frontierTraceOfIsLipschitzDomain_contDiffSMul_ae (hp : p ≠ ⊤)
     (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) {ψ : F → ℝ} {M : ℝ}
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M) (hψM : ∀ x ∈ Ω, |ψ x| ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ) (hψM : ∀ x ∈ Ω, |ψ x| ≤ M)
     (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : W1p mu Ω p) :
-    W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[
+    W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb (W1p.contDiffSMul ψ hψ hψM hgM u) =ᵐ[
       (μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (Ω : Set F))]
       fun x => ψ x * W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb u x :=
-  W1p.apply_contDiffSMul_ae_of_denseRange
+  W1p.apply_contDiffSMul_ae_of_denseRange (ContinuousLinearMap.continuous _)
     (W1p.denseRange_restrictL_ofTestFunctionₗ_top_of_isLipschitzDomain hp hΩ hb)
     aemeasurable_id
     (fun _ _ hf hu => W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn hp hΩ hb hf hu)
-    ((ae_restrict_mem isClosed_frontier.measurableSet).mono fun _ hx => frontier_subset_closure hx)
-    hψ hM hψM hgM u
+    hψ hψM hgM u
 
 /-- **The kernel of the trace is `W^{1,p}_0(Ω)`.** -/
 theorem W1p.ker_frontierTraceOfIsLipschitzDomain (hp : p ≠ ⊤)

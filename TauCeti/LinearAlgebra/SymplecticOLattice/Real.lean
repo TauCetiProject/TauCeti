@@ -12,8 +12,8 @@ public import TauCeti.Geometry.Symplectic.AlmostComplex
 # Real symplectic spaces of integral symplectic lattices
 
 Extending the ambient rational pairing to the reals gives a symplectic form. This form is
-preserved when restricting to a full star-suborder or equipping an integer symplectic lattice
-with the scalar-order action.
+preserved by a change of the ring acting on the lattice, in particular when restricting to a full
+star-suborder or equipping an integer symplectic lattice with the scalar-order action.
 -/
 
 public section
@@ -40,6 +40,14 @@ theorem realForm_toBilinForm : L.realForm.toBilinForm = L.pairing.baseChange ℝ
 theorem realForm_eq_of_pairing_eq {O' : Type*} [Ring O'] [StarRing O'] [Module O' V]
     (M : SymplecticOLattice O' V) (h : M.pairing = L.pairing) : M.realForm = L.realForm :=
   SymplecticForm.toBilinForm_injective (by simp [h])
+
+/-- The real symplectic form is unchanged by a change of order. -/
+@[simp]
+theorem realForm_changeOrder {O' : Type*} [Ring O'] [StarRing O'] [Module O' V] (f : O' → O)
+    (hf : ∀ (a : O') (x : V), f a • x = a • x)
+    (hstar : ∀ (a : O') (x : V), star (f a) • x = star a • x) :
+    (L.changeOrder f hf hstar).realForm = L.realForm :=
+  L.realForm_eq_of_pairing_eq _ (by simp)
 
 section StarOrder
 
