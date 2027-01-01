@@ -60,6 +60,8 @@ increasing rearrangement of `λ` are `1`.
   1995, Chapter V, §3.
 * W. Casselman, *The unramified principal series of `p`-adic groups I. The spherical function*,
   Compositio Math. 40 (1980), 387–406.
+* C. Birkbeck, https://github.com/TauCetiProject/TauCeti/pull/77689, for the sum over the left cosets
+  of `GL_n(R)` in Iwasawa coordinates, as used in `finsum_mem_eq_finsum_constantTermNat_mul`.
 -/
 
 public section
