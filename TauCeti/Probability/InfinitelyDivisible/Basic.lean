@@ -372,8 +372,8 @@ theorem charFun_ne_zero_of_tendsto {μ : ℕ → ProbabilityMeasure E} {μ₀ : 
   have hc : Continuous fun s ↦ ((‖charFun (μ₀ : Measure E) s‖ ^ (2 / (n + 1 : ℝ)) : ℝ) : ℂ) :=
     continuous_ofReal.comp
       (continuous_charFun_of_opensMeasurableSpace.norm.rpow_const fun _ ↦ Or.inr hp)
-  obtain ⟨ρ₀, ⟨hρ₀, -⟩, -⟩ := exists_probabilityMeasure_of_tendsto_charFun hc.continuousAt
-    fun s ↦ by
+  obtain ⟨ρ₀, ⟨hρ₀, -⟩, -⟩ := exists_probabilityMeasure_of_tendsto_charFun (l := atTop)
+    hc.continuousAt fun s ↦ by
       refine Tendsto.congr (fun k ↦ (hρ k s).symm) ?_
       exact (continuous_ofReal.tendsto _).comp
         ((((tendstoLocallyUniformly_charFun h).tendstoLocallyUniformlyOn (s := Set.univ)).tendsto_at
@@ -412,7 +412,7 @@ theorem isInfinitelyDivisible_of_tendsto {μ : ℕ → ProbabilityMeasure ℝ}
   have hχ : Continuous fun t ↦ cexp (distLog (charFun (μ₀ : Measure ℝ)) t / n) :=
     ((continuous_distLog continuous_charFun_of_opensMeasurableSpace (by simp)
       hne₀).div_const _).cexp
-  obtain ⟨ν₀, ⟨hν₀, -⟩, -⟩ := exists_probabilityMeasure_of_tendsto_charFun
+  obtain ⟨ν₀, ⟨hν₀, -⟩, -⟩ := exists_probabilityMeasure_of_tendsto_charFun (l := atTop)
     (μ := fun k ↦ ⟨ν k, hν k⟩) hχ.continuousAt fun t ↦ by
       simp only [ProbabilityMeasure.coe_mk, hroot]
       exact (((hlog.tendstoLocallyUniformlyOn (s := Set.univ)).tendsto_at

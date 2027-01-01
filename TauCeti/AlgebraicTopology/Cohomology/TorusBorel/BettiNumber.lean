@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
 import TauCeti.AlgebraicTopology.Cellular.Lacunary
 import TauCeti.AlgebraicTopology.Cohomology.Fibration.FiberBundle
+import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.Associated.Map
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 
 /-!
@@ -134,28 +135,15 @@ theorem bettiNumber_torusBorel_of_trivial
     (hT : ∀ (t : ι → sphere (0 : ℂ) 1) (v : M), t • v = v) :
     bettiNumber k (TotalSpace M (TorusBorel ι n M)) m = ∑ x ∈ Finset.antidiagonal m,
       bettiNumber k (ι → ComplexProjectiveSpace n) x.1 * bettiNumber k M x.2 := by
-  classical
-  have (q : ℕ) : Module.Finite k Hk[q, ι → ComplexProjectiveSpace n] :=
-    (TopCat.finite_singularCohomology_iff (k := k) _ q).2
-      (finite_singularHomology_of_finiteCWType _ (ModuleCat.of k k) q)
-  -- A basis of `H^q(M; k)` in the degrees `q ≤ m`, where it is finite-dimensional.
-  let b (q : ℕ) : Fin (finrank k Hk[q, M]) → Hk[q, M] :=
-    if h : Module.Finite k Hk[q, M] then ⇑(finBasis k Hk[q, M]) else 0
-  -- The Leray–Hirsch map is an isomorphism from a sum of copies of the cohomology of the base. Its
-  -- coefficients `𝟙_ (ModuleCat k)` are `ModuleCat.of k k` by definition.
-  have hbij := lerayHirsch_torusBorel_bijective_of_trivial (n := n) hT m hM b (fun d hd ↦ by
-    have := finite_singularCohomology k hM d hd
-    simp only [b, this, ↓reduceDIte]
-    exact ⟨(finBasis k Hk[d, M]).linearIndependent, (finBasis k Hk[d, M]).span_eq.ge⟩) m le_rfl
-  have hdim := (LinearEquiv.ofBijective _ hbij).finrank_eq
-  let _ : Fintype {x : ℕ × ℕ // x.1 + x.2 = m} :=
-    Fintype.subtype (Finset.antidiagonal m) fun _ ↦ Finset.mem_antidiagonal
-  rw [finrank_directSum, Fintype.sum_sigma] at hdim
-  rw [← finrank_singularCohomology_eq_bettiNumber, ← Finset.Nat.sum_antidiagonal_swap,
-    Finset.sum_subtype (p := fun x : ℕ × ℕ ↦ x.1 + x.2 = m) _ fun _ ↦ Finset.mem_antidiagonal]
-  refine hdim.symm.trans (Finset.sum_congr rfl fun x _ ↦ ?_)
-  refine (Fin.sum_const _ (finrank k Hk[x.val.2, ι → ComplexProjectiveSpace n])).trans ?_
-  rw [smul_eq_mul, mul_comm, finrank_singularCohomology_eq_bettiNumber,
-    finrank_singularCohomology_eq_bettiNumber, Prod.fst_swap, Prod.snd_swap]
+  obtain ⟨x₀⟩ : Nonempty (ET ι n) := ⟨fun _ ↦ ⟨EuclideanSpace.single 0 1, by simp⟩⟩
+  refine bettiNumber_totalSpace_eq_sum_of_surjective hM
+    ((MapFiber.totalSpaceHomeomorph (ι → sphere (0 : ℂ) 1) (torusModelProj ι n)).symm x₀)
+    (fun d _ ↦ finite_singularHomology_of_finiteCWType _ (ModuleCat.of k k) d) fun d _ y ↦ ?_
+  -- The projection `[x, v] ↦ v` splits the fibre inclusion.
+  rw [← torusBorelFiberInclusion_eq_fiberInclusion]
+  exact ⟨_, TopCat.singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id
+    (f := TopCat.ofHom (torusBorelSndOfTrivial n hT)) (by
+      rw [← TopCat.ofHom_comp, torusBorelSndOfTrivial_comp_torusBorelFiberInclusion,
+        TopCat.ofHom_id]) y⟩
 
 end TauCeti.ComplexProjectiveSpace
