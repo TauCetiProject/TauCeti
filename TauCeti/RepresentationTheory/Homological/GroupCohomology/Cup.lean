@@ -53,6 +53,92 @@ open scoped TensorProduct
 
 namespace TauCeti.groupCohomology
 
+-- The blocks of a tuple of length p + q + 1 used by the two terms of the Leibniz rule:
+-- cupLeftFront and cupLeftBack for degrees (p + 1, q), cupRightFront and cupRightBack for
+-- degrees (p, q + 1).
+private abbrev cupLeftFront {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) : Fin (p + 1) → α :=
+  fun i ↦ g (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q i))
+
+private abbrev cupLeftBack {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) : Fin q → α :=
+  fun j ↦ g (Fin.cast (Nat.add_right_comm p 1 q) (Fin.natAdd (p + 1) j))
+
+private abbrev cupRightFront {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) : Fin p → α :=
+  fun i ↦ g (Fin.cast (Nat.add_assoc p q 1).symm (Fin.castAdd (q + 1) i))
+
+private abbrev cupRightBack {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) : Fin (q + 1) → α :=
+  fun j ↦ g (Fin.cast (Nat.add_assoc p q 1).symm (Fin.natAdd p j))
+
+private theorem cup_succ_left {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) :
+    (fun i : Fin p ↦ g (Fin.succ ⟨i.val, by have := i.isLt; omega⟩)) =
+      (fun i : Fin p ↦ cupLeftFront (p := p) (q := q) g i.succ) :=
+  rfl
+
+private theorem cup_succ_right {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) :
+    (fun j : Fin q ↦ g (Fin.succ ⟨p + j.val, by have := j.isLt; omega⟩)) =
+      cupLeftBack (p := p) (q := q) g := by
+  funext z
+  apply congrArg g
+  apply Fin.ext
+  simp only [Fin.val_succ, Fin.val_cast, Fin.val_natAdd]
+  omega
+
+private theorem cup_contractNth_left_left {α : Type*} {p q : ℕ} [Mul α]
+    (g : Fin (p + q + 1) → α) (ii : Fin p) :
+    (fun i : Fin p ↦ (Fin.contractNth (Fin.castAdd q ii).castSucc (· * ·) g)
+      ⟨i.val, by have := i.isLt; omega⟩) =
+        Fin.contractNth ii.castSucc (· * ·) (cupLeftFront (p := p) (q := q) g) :=
+  funext fun z ↦ Fin.contractNth_castSucc_castAdd_apply_castAdd (op := (· * ·)) g ii z
+
+private theorem cup_contractNth_left_right {α : Type*} {p q : ℕ} [Mul α]
+    (g : Fin (p + q + 1) → α) (ii : Fin p) :
+    (fun j : Fin q ↦ (Fin.contractNth (Fin.castAdd q ii).castSucc (· * ·) g)
+      ⟨p + j.val, by have := j.isLt; omega⟩)
+    = cupLeftBack (p := p) (q := q) g :=
+  funext fun z ↦ Fin.contractNth_castSucc_castAdd_apply_natAdd (op := (· * ·)) g ii z
+
+private theorem cup_contractNth_right_left {α : Type*} {p q : ℕ} [Mul α]
+    (g : Fin (p + q + 1) → α) (jj : Fin q) :
+    (fun i : Fin p ↦ (Fin.contractNth (Fin.natAdd p jj).castSucc (· * ·) g)
+      ⟨i.val, by have := i.isLt; omega⟩) = cupRightFront (p := p) (q := q) g :=
+  funext fun z ↦ Fin.contractNth_castSucc_natAdd_apply_castAdd (op := (· * ·)) g jj z
+
+private theorem cup_contractNth_right_right {α : Type*} {p q : ℕ} [Mul α]
+    (g : Fin (p + q + 1) → α) (jj : Fin q) :
+    (fun j : Fin q ↦ (Fin.contractNth (Fin.natAdd p jj).castSucc (· * ·) g)
+      ⟨p + j.val, by have := j.isLt; omega⟩)
+    = Fin.contractNth jj.castSucc (· * ·) (cupRightBack (p := p) (q := q) g) :=
+  funext fun z ↦ Fin.contractNth_castSucc_natAdd_apply_natAdd (op := (· * ·)) g jj z
+
+private theorem cup_init_left {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) :
+    (fun i : Fin p ↦ (Fin.init g) ⟨i.val, by have := i.isLt; omega⟩) =
+      cupRightFront (p := p) (q := q) g :=
+  rfl
+
+private theorem cup_init_right {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) :
+    (fun j : Fin q ↦ (Fin.init g) ⟨p + j.val, by have := j.isLt; omega⟩) =
+      Fin.init (cupRightBack (p := p) (q := q) g) :=
+  rfl
+
+private theorem cup_prefix_succ {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) :
+    (fun i : Fin (p + 1) ↦ g ⟨i.val, by have := i.isLt; omega⟩) =
+      cupLeftFront (p := p) (q := q) g :=
+  rfl
+
+private theorem cup_suffix_after_succ {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) :
+    (fun j : Fin q ↦ g ⟨p + 1 + j.val, by have := j.isLt; omega⟩) =
+      cupLeftBack (p := p) (q := q) g :=
+  rfl
+
+private theorem cup_prefix {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) :
+    (fun i : Fin p ↦ g ⟨i.val, by have := i.isLt; omega⟩) =
+      cupRightFront (p := p) (q := q) g :=
+  rfl
+
+private theorem cup_suffix {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) :
+    (fun j : Fin (q + 1) ↦ g ⟨p + j.val, by have := j.isLt; omega⟩) =
+      cupRightBack (p := p) (q := q) g :=
+  rfl
+
 section Monoid
 
 variable {k G : Type u} [CommRing k] [Monoid G] {M N P P' : Rep.{u} k G}
@@ -105,6 +191,30 @@ theorem cupCochain_comp (μ : M ⊗ N ⟶ P) (f : P ⟶ P') {p q n : ℕ} (h : p
 
 /-! ### The differential -/
 
+-- The last term of d φ ∪ ψ and the leading term of (-1) ^ p • φ ∪ d ψ cancel.
+private theorem d_cupCochain_boundary {p q : ℕ} (μ : M ⊗ N ⟶ P)
+    (φ : (Fin p → G) → M) (ψ : (Fin q → G) → N) (g : Fin (p + q + 1) → G) :
+    (-1 : k) ^ (p + 1) •
+        μ.hom (φ (Fin.init (cupLeftFront g)) ⊗ₜ[k]
+          N.ρ (List.ofFn (cupLeftFront g)).prod (ψ (cupLeftBack g))) +
+      (-1 : k) ^ p •
+        μ.hom (φ (cupRightFront g) ⊗ₜ[k] N.ρ (List.ofFn (cupRightFront g)).prod
+          (N.ρ (cupRightBack g 0) (ψ fun j : Fin q ↦ cupRightBack g j.succ))) = 0 := by
+  have e1 : Fin.init (cupLeftFront g) = cupRightFront g :=
+    funext fun z ↦ congrArg g (Fin.ext (by dsimp [Fin.init]))
+  have e2 : (fun j : Fin q ↦ cupRightBack g j.succ) = cupLeftBack g :=
+    funext fun z ↦ congrArg g (Fin.ext (by dsimp; omega))
+  have e3 : cupLeftFront g (Fin.last p) = cupRightBack g 0 :=
+    congrArg g (Fin.ext (by dsimp))
+  have hprod : (List.ofFn (cupLeftFront g)).prod =
+      (List.ofFn (cupRightFront g)).prod * cupRightBack g 0 := by
+    rw [List.ofFn_succ']
+    simp only [List.concat_eq_append, List.prod_append, List.prod_singleton, e3]
+    rw [← e1]
+    rfl
+  rw [e1, e2, hprod, map_mul, mul_apply_eq_comp, pow_succ]
+  simp
+
 /-- **The graded Leibniz rule** for the cup product of inhomogeneous cochains:
 `d (φ ∪ ψ) = d φ ∪ ψ + (-1) ^ p • φ ∪ d ψ`. -/
 theorem d_cupCochain (μ : M ⊗ N ⟶ P) {p q n : ℕ} (h : p + q = n)
@@ -117,113 +227,44 @@ theorem d_cupCochain (μ : M ⊗ N ⟶ P) {p q n : ℕ} (h : p + q = n)
             φ (inhomogeneousCochains.d N q ψ) := by
   subst h
   funext g
-  -- The blocks of g used by d φ ∪ ψ (XL and YL) and by φ ∪ d ψ (XR and YR).
-  let XL : Fin (p + 1) → G := fun i ↦
-    g (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q i))
-  let YL : Fin q → G := fun j ↦
-    g (Fin.cast (Nat.add_right_comm p 1 q) (Fin.natAdd (p + 1) j))
-  let XR : Fin p → G := fun i ↦
-    g (Fin.cast (Nat.add_assoc p q 1).symm (Fin.castAdd (q + 1) i))
-  let YR : Fin (q + 1) → G := fun j ↦
-    g (Fin.cast (Nat.add_assoc p q 1).symm (Fin.natAdd p j))
-  have hsign : ∀ z : P, (-1 : ℤ) ^ p • z = (-1 : k) ^ p • z := by
-    intro z
+  have hsign (z : P) : (-1 : ℤ) ^ p • z = (-1 : k) ^ p • z := by
     rw [← Int.cast_smul_eq_zsmul k]
     simp
-  have eTL : (fun i : Fin p ↦ Fin.tail g ⟨i.val, by have := i.isLt; omega⟩) =
-      (fun i : Fin p ↦ XL i.succ) := by
-    funext z
-    dsimp [XL, YL, XR, YR, Fin.tail, Fin.init]; rfl
-  have eTR : (fun j : Fin q ↦ Fin.tail g ⟨p + j.val, by have := j.isLt; omega⟩) =
-      YL := by
-    funext z
-    dsimp [XL, YL, XR, YR, Fin.tail, Fin.init]
-    apply congr_arg g; apply Fin.ext; dsimp; omega
-  have eLL (ii : Fin p) : (fun i : Fin p ↦ (Fin.contractNth (Fin.castAdd q ii).castSucc (· * ·)
-      g)
-      ⟨i.val, by have := i.isLt; omega⟩) =
-      Fin.contractNth ii.castSucc (· * ·) XL :=
-    funext fun z ↦ Fin.contractNth_castSucc_castAdd_apply_castAdd (op := (· * ·)) g ii z
-  have eLR (i : Fin p) : (fun j : Fin q ↦ (Fin.contractNth (Fin.castAdd q i).castSucc (· * ·) g)
-      ⟨p
-      + j.val, by have := j.isLt; omega⟩) =
-      YL :=
-    funext fun z ↦ Fin.contractNth_castSucc_castAdd_apply_natAdd (op := (· * ·)) g i z
-  have eRL (j : Fin q) : (fun i : Fin p ↦ (Fin.contractNth (Fin.natAdd p j).castSucc (· * ·) g)
-      ⟨i.val, by have := i.isLt; omega⟩) =
-      XR :=
-    funext fun z ↦ Fin.contractNth_castSucc_natAdd_apply_castAdd (op := (· * ·)) g j z
-  have eRR (jj : Fin q) :
-      (fun j : Fin q ↦ (Fin.contractNth (Fin.natAdd p jj).castSucc (· * ·) g)
-        ⟨p + j.val, by have := j.isLt; omega⟩) =
-      Fin.contractNth jj.castSucc (· * ·) YR :=
-    funext fun z ↦ Fin.contractNth_castSucc_natAdd_apply_natAdd (op := (· * ·)) g jj z
-  have eFL : (fun i : Fin p ↦ (Fin.init g) ⟨i.val, by have := i.isLt; omega⟩) =
-      XR := by
-    funext z
-    dsimp [XL, YL, XR, YR, Fin.tail, Fin.init]; rfl
-  have eFR : (fun j : Fin q ↦ (Fin.init g) ⟨p + j.val, by have := j.isLt; omega⟩) =
-      Fin.init YR := by
-    funext z
-    dsimp [XL, YL, XR, YR, Fin.tail, Fin.init]; rfl
-  have hXL : (fun i : Fin (p + 1) ↦ g ⟨i.val, by have := i.isLt; omega⟩) =
-      XL := by
-    funext z
-    dsimp [XL, YL, XR, YR, Fin.tail, Fin.init]; rfl
-  have hYL : (fun j : Fin q ↦ g ⟨p + 1 + j.val, by have := j.isLt; omega⟩) =
-      YL := by
-    funext z
-    dsimp [XL, YL, XR, YR, Fin.tail, Fin.init]; rfl
-  have hXR : (fun i : Fin p ↦ g ⟨i.val, by have := i.isLt; omega⟩) =
-      XR := by
-    funext z
-    dsimp [XL, YL, XR, YR, Fin.tail, Fin.init]; rfl
-  have hYR : (fun j : Fin (q + 1) ↦ g ⟨p + j.val, by have := j.isLt; omega⟩) =
-      YR := by
-    funext z
-    dsimp [XL, YL, XR, YR, Fin.tail, Fin.init]; rfl
-  have e0 : XL 0 = g 0 := congrArg g (Fin.ext (by rfl))
-  have hp : (List.ofFn XL).prod =
-      g 0 * (List.ofFn fun i : Fin p ↦ XL i.succ).prod := by
+  -- Separate the first entry of the first p + 1 entries of g.
+  have e0 : cupLeftFront (p := p) (q := q) g 0 = g 0 := congrArg g (Fin.ext rfl)
+  have hp : (List.ofFn (cupLeftFront (p := p) (q := q) g)).prod =
+      g 0 * (List.ofFn fun i : Fin p ↦ cupLeftFront g i.succ).prod := by
     rw [List.ofFn_succ, List.prod_cons, e0]
-  have hboundary :
-      (-1 : k) ^ (p + 1) •
-          μ.hom (φ (Fin.init XL) ⊗ₜ[k] N.ρ (List.ofFn XL).prod (ψ YL)) +
-        (-1 : k) ^ p •
-          μ.hom (φ XR ⊗ₜ[k] N.ρ (List.ofFn XR).prod
-            (N.ρ (YR 0) (ψ fun j : Fin q ↦ YR j.succ))) = 0 := by
-    have e1 : Fin.init XL = XR :=
-      funext fun z ↦ congrArg g (Fin.ext (by dsimp [Fin.init]))
-    have e2 : (fun j : Fin q ↦ YR j.succ) = YL :=
-      funext fun z ↦ congrArg g (Fin.ext (by dsimp; omega))
-    have e3 : XL (Fin.last p) = YR 0 :=
-      congrArg g (Fin.ext (by dsimp))
-    have hprod : (List.ofFn XL).prod = (List.ofFn XR).prod * YR 0 := by
-      rw [List.ofFn_succ']
-      simp only [List.concat_eq_append, List.prod_append, List.prod_singleton, e3]
-      rw [← e1]
-      rfl
-    rw [e1, e2, hprod, map_mul, mul_apply_eq_comp, pow_succ]
-    simp
+  -- Evaluate both sides on g and split g into the blocks read by the right-hand side.
   rw [Pi.add_apply, Pi.smul_apply, hsign]
   simp only [cupCochain_apply]
-  rw [hXL, hYL, hXR, hYR]
+  rw [cup_prefix_succ g, cup_suffix_after_succ g, cup_prefix g, cup_suffix g]
+  -- Expand the differentials and split the sum into contractions in the first and second blocks.
   simp only [inhomogeneousCochains.d_hom_apply, Fin.sum_univ_castSucc,
     Fin.contractNth_last]
   rw [Fin.sum_univ_add]
-  simp only [cupCochain_apply, eLL, eLR, eRL, eRR, eFL, eFR,
+  -- Restrict each term to its block. Contractions in the first p + 1 entries give the
+  -- contractions of d φ ∪ ψ; those in the last q + 1 entries give the contractions of φ ∪ d ψ.
+  -- The last term of d (φ ∪ ψ) is the last term of φ ∪ d ψ.
+  simp only [cupCochain_apply, cup_contractNth_left_left g, cup_contractNth_left_right g,
+    cup_contractNth_right_left g, cup_contractNth_right_right g, cup_init_left g,
+    cup_init_right g, cup_succ_left g, cup_succ_right g,
     List.prod_ofFn_contractNth,
     TensorProduct.add_tmul, TensorProduct.tmul_add, TensorProduct.sum_tmul,
     TensorProduct.tmul_sum, ← TensorProduct.smul_tmul', TensorProduct.tmul_smul,
     map_add, map_sum, map_smul, Fin.val_castSucc, Fin.val_castAdd, Fin.val_natAdd,
     Fin.val_last]
-  conv_lhs => erw [eTL, eTR]
+  -- Match the leading terms: by equivariance of μ, the action of g 0 combines with the
+  -- product over the next p entries to give the leading term of d φ ∪ ψ.
   rw [Rep.ρ_hom_tmul, ← mul_apply_eq_comp, ← map_mul, ← hp, ← e0]
+  -- Collect the signs of the terms in φ ∪ d ψ.
   simp only [smul_add, Finset.smul_sum, smul_smul, ← pow_add]
   have hs₁ (j : Fin q) : p + ((j : ℕ) + 1) = p + (j : ℕ) + 1 := by omega
   have hs₂ : p + (q + 1) = p + q + 1 := by omega
   simp only [hs₁, hs₂]
-  linear_combination (norm := module) -hboundary
+  -- Cancel the two remaining boundary terms: the last term of d φ ∪ ψ and the leading term
+  -- of (-1) ^ p • φ ∪ d ψ.
+  linear_combination (norm := module) -d_cupCochain_boundary μ φ ψ g
 
 end Monoid
 
