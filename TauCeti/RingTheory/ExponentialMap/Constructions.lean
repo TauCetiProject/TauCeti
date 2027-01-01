@@ -394,9 +394,12 @@ private noncomputable def quotientAlgHom : A ⧸ I →ₐ[R] (A ⧸ I)[X] :=
 
 private theorem quotientAlgHom_mk (a : A) :
     φ.quotientAlgHom I hI (Ideal.Quotient.mk I a) = (φ a).map (Ideal.Quotient.mk I) := by
-  rw [← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply, quotientAlgHom,
-    Ideal.Quotient.liftₐ_comp, AlgHom.comp_apply, coe_mapAlgHom, coe_toAlgHom,
-    ← AlgHom.toRingHom_eq_coe, Ideal.Quotient.mkₐ_toRingHom]
+  rw [quotientAlgHom, Ideal.Quotient.liftₐ_apply]
+  -- `liftₐ_apply` passes the kernel condition, stated for the algebra hom, as the proof argument
+  -- of `lift` for the underlying ring hom, so `rw [Ideal.Quotient.lift_mk]` finds no
+  -- type-correct match. `exact` closes the goal by unfolding the ring-hom coercion of
+  -- `(mapAlgHom (mkₐ R I)).comp φ.toAlgHom` to `Polynomial.map (Ideal.Quotient.mk I) ∘ φ`.
+  exact Ideal.Quotient.lift_mk _ _ _
 
 private theorem coeff_quotientAlgHom_mk (n : ℕ) (a : A) :
     (φ.quotientAlgHom I hI (Ideal.Quotient.mk I a)).coeff n =
