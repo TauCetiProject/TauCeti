@@ -15,7 +15,8 @@ A full chain through a prescribed ideal consists of a lower chain ending
 there and a full chain in its quotient. In particular a nonempty full chain
 can be built by choosing a nonzero heredity ideal and continuing in the
 quotient. The length formula gives induction on the number of layers even
-when the ring has no chain condition on ideals.
+when the ring has no chain condition on ideals. It shows that a ring with a full
+heredity chain has nilpotent Jacobson radical.
 
 ## References
 
@@ -128,5 +129,33 @@ theorem _root_.TauCeti.HasHeredityChain.induction_on (h : HasHeredityChain A)
     obtain ⟨K, hk, hh, t, h₁, h₂, hn⟩ := (exists_hereditySeries_length_succ_iff B n).mp hex
     exact step B K hk hh (hasHeredityChain_iff.mpr ⟨t, h₁, h₂⟩)
       (ih _ ⟨t, h₁, h₂, hn⟩)
+
+/-- The Jacobson radical of a ring with a full heredity chain is nilpotent. In particular a
+semilocal ring with a full heredity chain is semiprimary. -/
+theorem _root_.TauCeti.HasHeredityChain.isNilpotent_jacobson (h : HasHeredityChain A) :
+    IsNilpotent (Ring.jacobson A) := by
+  refine h.induction_on (motive := fun B _ ↦ IsNilpotent (Ring.jacobson B)) ?_ ?_
+  · intro B _ _
+    exact ⟨1, Subsingleton.elim _ _⟩
+  · rintro B _ K - hK - ⟨n, hn⟩
+    let f := Quotient.mkRingHom K
+    have : RingHomSurjective f := ⟨Quotient.mkRingHom_surjective K⟩
+    have hpow (k : ℕ) : Ring.jacobson B ^ k ≤ (Ring.jacobson (B ⧸ K) ^ k).comap f := by
+      induction k with
+      | zero => simp [Submodule.pow_zero, Ideal.one_eq_top]
+      | succ k ih =>
+        rw [Submodule.pow_succ, Submodule.pow_succ, Ideal.mul_le]
+        intro a ha b hb
+        rw [Ideal.mem_comap, map_mul]
+        exact Ideal.mul_mem_mul (ih ha) (Ring.le_comap_jacobson f hb)
+    have hle : Ring.jacobson B ^ (n + 1) ≤ K.asIdeal := fun a ha ↦ by
+      have h₀ : f a ∈ Ring.jacobson (B ⧸ K) ^ (n + 1) := hpow (n + 1) ha
+      rw [Submodule.pow_succ, hn, Submodule.zero_eq_bot, Submodule.bot_mul, Submodule.mem_bot,
+        Quotient.coe_mkRingHom, Quotient.eq_zero_iff_mem] at h₀
+      exact mem_asIdeal.mpr h₀
+    -- The radical is nilpotent modulo `K`, and `K` squeezes one further factor to zero.
+    refine ⟨n + 1 + 1 + (n + 1), bot_unique ?_⟩
+    rw [Submodule.pow_add _ n.succ_ne_zero, Submodule.pow_succ]
+    exact (Ideal.mul_mono (Ideal.mul_mono_left hle) hle).trans_eq hK.radical
 
 end TwoSidedIdeal

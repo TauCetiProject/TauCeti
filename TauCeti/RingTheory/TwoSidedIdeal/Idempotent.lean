@@ -24,7 +24,7 @@ gives the result for heredity ideals without any nilpotence assumption.
 
 For an idempotent ideal `I`, the ideal correspondence for `A ⧸ I` restricts to
 an order isomorphism between idempotent ideals of the quotient and those of
-`A` containing `I`.
+`A` containing `I`. Sums of idempotent ideals are idempotent.
 -/
 
 public section
@@ -94,6 +94,17 @@ theorem exists_isIdempotentElem_span_eq_of_mul_eq_bot (J : TwoSidedIdeal A)
     _ ≤ K.asIdeal := by
       rw [Ideal.mul_sup, Ideal.sup_mul, hJIJ, sup_bot_eq]
       exact Ideal.mul_le_left.trans Ideal.mul_le_right
+
+/-- The sum of two idempotent two-sided ideals is idempotent. -/
+theorem asIdeal_sup_mul_self {I J : TwoSidedIdeal A}
+    (hi : I.asIdeal * I.asIdeal = I.asIdeal) (hj : J.asIdeal * J.asIdeal = J.asIdeal) :
+    (I ⊔ J).asIdeal * (I ⊔ J).asIdeal = (I ⊔ J).asIdeal := by
+  refine le_antisymm Ideal.mul_le_left fun x hx ↦ ?_
+  obtain ⟨y, hy, z, hz, rfl⟩ := mem_sup.mp (mem_asIdeal.mp hx)
+  have hI := asIdeal_le_asIdeal.mpr (le_sup_left : I ≤ I ⊔ J)
+  have hJ := asIdeal_le_asIdeal.mpr (le_sup_right : J ≤ I ⊔ J)
+  exact Ideal.add_mem _ (Ideal.mul_mono hI hI (hi.ge (mem_asIdeal.mpr hy)))
+    (Ideal.mul_mono hJ hJ (hj.ge (mem_asIdeal.mpr hz)))
 
 /-- An idempotent lower ideal and an idempotent layer give an idempotent
 upper ideal. Projectivity and the radical condition play no role here. -/

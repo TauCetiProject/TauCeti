@@ -32,7 +32,7 @@ with `A ⧸ J` for `I ≤ J`.
   with kernel `I` (`TwoSidedIdeal.Quotient.ker_mk`).
 * `TwoSidedIdeal.Quotient.mkRingHom` and `TwoSidedIdeal.Quotient.mkₐ`: the quotient map as a unital
   ring homomorphism and as an algebra homomorphism, when `A` is unital, with kernel `I`
-  (`TwoSidedIdeal.Quotient.ker_mkₐ`).
+  (`TwoSidedIdeal.Quotient.ker_mkRingHom`, `TwoSidedIdeal.Quotient.ker_mkₐ`).
 * `TwoSidedIdeal.Quotient.lift` and `TwoSidedIdeal.Quotient.factor`: universal descent of nonunital
   ring homomorphisms through `A ⧸ I` and canonical maps between quotients.
 * `TwoSidedIdeal.Quotient.opEquiv`: the canonical ring isomorphism `(A ⧸ I)ᵐᵒᵖ ≃+* Aᵐᵒᵖ ⧸ I.op`,
@@ -527,6 +527,15 @@ def mkRingHom (I : TwoSidedIdeal A) : A →+* A ⧸ I :=
 
 @[simp]
 theorem coe_mkRingHom (I : TwoSidedIdeal A) : ⇑(mkRingHom I) = mk I := (rfl)
+
+theorem mkRingHom_surjective (I : TwoSidedIdeal A) : Function.Surjective (mkRingHom I) :=
+  mk_surjective I
+
+/-- The kernel of the unital quotient map, as a left ideal. -/
+@[simp]
+theorem ker_mkRingHom (I : TwoSidedIdeal A) : RingHom.ker (mkRingHom I) = I.asIdeal := by
+  ext x
+  rw [RingHom.mem_ker, coe_mkRingHom, eq_zero_iff_mem, mem_asIdeal]
 
 @[simp]
 theorem mk_one (I : TwoSidedIdeal A) : mk I (1 : A) = 1 := (rfl)
