@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 public import Mathlib.Analysis.Convex.Basic
+import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 
@@ -28,6 +29,9 @@ algebras with a real continuous functional calculus (`IsStrictlyPositive.add_non
 (`TauCeti.convex_setOf_isStrictlyPositive`).
 
 ## Main declarations
+
+* `TauCeti.CStarAlgebra.norm_mul_sq_le_of_nonneg_of_le`: control of `S * y` by `T * y` for
+  `0 ≤ S ≤ T`.
 
 * `TauCeti.isOrderedModule_of_cfc`: a star-ordered algebra with a continuous functional calculus
   over a star-ordered scalar semiring `R` is an ordered `R`-module.
@@ -151,3 +155,28 @@ theorem CStarAlgebra.star_mul_self_mul_self_le {A : Type*} [NonUnitalCStarAlgebr
   rw [CStarRing.norm_self_mul_star, ← sq] at h
   simpa only [mul_assoc] using h
 
+
+namespace TauCeti.CStarAlgebra
+
+variable {E : Type*} [NonUnitalCStarAlgebra E] [PartialOrder E] [StarOrderedRing E]
+
+/-- If `0 ≤ S ≤ T`, the norm of `S * y` is controlled by the norm of `S` and the action of
+`T` on `y`. -/
+theorem norm_mul_sq_le_of_nonneg_of_le {S T : E} (hS : 0 ≤ S) (hST : S ≤ T)
+    (y : E) : ‖S * y‖ ^ 2 ≤ ‖S‖ * (‖y‖ * ‖T * y‖) := by
+  have h₁ : ‖S * y‖ ≤ ‖CFC.sqrt S‖ * ‖CFC.sqrt S * y‖ := by
+    conv_lhs => rw [← CFC.sqrt_mul_sqrt_self S hS, mul_assoc]
+    exact norm_mul_le _ _
+  have h₂ : ‖CFC.sqrt S * y‖ ^ 2 = ‖star y * S * y‖ :=
+    (CFC.norm_star_mul_mul_self_of_nonneg y hS).symm
+  have h₃ : ‖star y * S * y‖ ≤ ‖star y * T * y‖ :=
+    CStarAlgebra.norm_le_norm_of_le_of_nonneg (star_left_conjugate_le_conjugate hST y)
+      (star_left_conjugate_nonneg hS y)
+  have h₄ : ‖star y * T * y‖ ≤ ‖y‖ * ‖T * y‖ := by
+    rw [mul_assoc, ← norm_star y]
+    exact norm_mul_le _ _
+  refine (pow_le_pow_left₀ (norm_nonneg _) h₁ 2).trans ?_
+  rw [mul_pow, CFC.norm_sqrt _ hS, Real.sq_sqrt (norm_nonneg _), h₂]
+  exact mul_le_mul_of_nonneg_left (h₃.trans h₄) (norm_nonneg _)
+
+end TauCeti.CStarAlgebra

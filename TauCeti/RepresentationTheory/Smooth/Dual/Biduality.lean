@@ -147,6 +147,16 @@ theorem smoothDualEval_injective [Module.Projective A V] (hG : TauCeti.HasCofina
   apply eval_apply_injective A
   simp only [← ρ.smoothBidualInvariantsEquiv_eval U hU, hvw]
 
+/-- For a smooth representation on a projective module, every nonzero vector has a nonzero value
+under some smooth linear form, if compact open subgroups of invertible pro-order form a
+neighbourhood basis of the identity. -/
+theorem exists_mem_smoothVectors_dual_apply_ne_zero [Module.Projective A V]
+    (hG : TauCeti.HasCofinalUnitProOrder A G) {v : V} (hv : v ≠ 0) :
+    ∃ l ∈ ρ.dual.smoothVectors, l v ≠ 0 := by
+  by_contra! h0
+  refine hv (ρ.smoothDualEval_injective hG (Subtype.ext (LinearMap.ext fun l ↦ ?_)))
+  simpa using h0 _ l.property
+
 /-- A smooth representation over a commutative ring is isomorphic to its smooth bidual by
 evaluation exactly when its fixed module under each compact open subgroup of invertible pro-order
 is reflexive, provided these subgroups form a neighbourhood basis of `1`. -/
