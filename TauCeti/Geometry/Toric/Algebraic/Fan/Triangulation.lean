@@ -12,15 +12,16 @@ import TauCeti.Geometry.Toric.Algebraic.Fan.ConvexSupport
 /-!
 # Triangulations of cones
 
-A triangulation of a cone `C` is a fan of simplicial cones with support `C`. It decomposes the
-lattice points of `C` into the lattice points of simplicial cones, which can be enumerated by
-half-open parallelepipeds; this is how the generating functions of the solutions of linear
-homogeneous Diophantine systems are computed.
+A triangulation of a cone `C` is a fan of simplicial cones with support `C`. The relative interiors
+of its cones partition `C`, by `TauCeti.Toric.Fan.existsUnique_mem_intrinsicInterior`, so every
+lattice point of `C` lies in the relative interior of exactly one of these simplicial cones. The
+lattice points in the relative interior of a simplicial cone can be enumerated by a half-open
+parallelepiped; this is how the generating functions of the solutions of linear homogeneous
+Diophantine systems are computed.
 
-Results on arbitrary fans apply to a triangulation of `C` through the equality of its support with
-`C`. The relative interiors of its cones partition `C`, by
-`TauCeti.Toric.Fan.existsUnique_mem_intrinsicInterior`. Every ray of a salient cone `C` belongs to
-it, by `TauCeti.Toric.Fan.toPointedCone_mem_cones_of_support_eq`. By
+Other results on arbitrary fans also apply to a triangulation of `C` through the equality of its
+support with `C`. Every ray of a salient cone `C` belongs to it, by
+`TauCeti.Toric.Fan.toPointedCone_mem_cones_of_support_eq`. By
 `TauCeti.Toric.Fan.isSubdivision_ofCone_iff`, the triangulations of a toric cone are the simplicial
 subdivisions of its fan of faces.
 
@@ -68,18 +69,10 @@ namespace IsTriangulation
 theorem mem_iff (h : Φ.IsTriangulation C) : x ∈ C ↔ ∃ σ ∈ Φ.cones, x ∈ σ := by
   rw [← SetLike.mem_coe, ← h.support_eq, Φ.mem_support]
 
-/-- The cones of a triangulation of `C` are contained in `C`. -/
-theorem le (h : Φ.IsTriangulation C) (hσ : σ ∈ Φ.cones) : σ ≤ C :=
-  fun _ hx ↦ h.mem_iff.2 ⟨σ, hσ, hx⟩
-
 /-- A triangulation has at least one cone. -/
-theorem nonempty_cones (h : Φ.IsTriangulation C) : Φ.cones.Nonempty :=
+theorem nonempty_cones (h : Φ.IsTriangulation C) : Nonempty Φ.cones :=
   let ⟨σ, hσ, _⟩ := h.mem_iff.1 C.zero_mem
-  ⟨σ, hσ⟩
-
-/-- The zero cone belongs to every triangulation. -/
-theorem bot_mem (h : Φ.IsTriangulation C) : ⊥ ∈ Φ.cones :=
-  Φ.bot_mem h.nonempty_cones.choose_spec
+  ⟨⟨σ, hσ⟩⟩
 
 /-- A cone of a triangulation of `C` is maximal for inclusion if and only if it has the dimension
 of `C`. -/

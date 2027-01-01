@@ -42,17 +42,17 @@ public section
 namespace TauCeti.Toric.Fan
 
 variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N →+ V} (Φ : Fan i)
-  {σ : PointedCone ℝ V} {x : V} [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V]
+  {σ : PointedCone ℝ V} {x : V} [TopologicalSpace V] [ContinuousSMul ℝ V]
 
 /-- The relative interiors of distinct cones of a fan are disjoint. -/
-theorem pairwiseDisjoint_intrinsicInterior :
+theorem pairwiseDisjoint_intrinsicInterior [ContinuousAdd V] :
     Φ.cones.PairwiseDisjoint fun σ ↦ intrinsicInterior ℝ (σ : Set V) :=
   fun _ hσ _ hτ hne ↦ Set.disjoint_left.2 fun _ hxσ hxτ ↦ hne <|
     have hx := Submodule.mem_inf.2 ⟨intrinsicInterior_subset hxσ, intrinsicInterior_subset hxτ⟩
     ((Φ.inf_isFaceOf_left hσ hτ).eq_of_mem_intrinsicInterior hx hxσ).symm.trans
       ((Φ.inf_isFaceOf_right hσ hτ).eq_of_mem_intrinsicInterior hx hxτ)
 
-variable [T2Space V]
+variable [IsTopologicalAddGroup V] [T2Space V]
 
 /-- A cone of a fan is the least cone of the fan containing `x` if and only if `x` lies in its
 relative interior. -/

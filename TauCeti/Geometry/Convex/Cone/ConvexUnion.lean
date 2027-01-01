@@ -21,17 +21,19 @@ closed under addition, since `x + y` is twice the midpoint of `x` and `y` and ea
 under positive scaling. This is the form in which the support of a fan with convex support is
 closed under addition.
 
-If moreover the family is finite and its members are finitely generated, then near a point `x` of
-the union only the cones containing `x` matter: for every `y` in the union, one of these cones
-contains `t • x + y` for some `t ≥ 0`, and so reaches from `x` in the direction of `y`.
+Over an ordered field, suppose that the union is convex, the family is finite and its members are
+finitely generated. Then near a point `x` of the union only the cones containing `x` matter: for
+every `y` in the union, one of these cones contains `t • x + y` for some `t ≥ 0`, and so reaches
+from `x` in the direction of `y`.
 
 ## Main declarations
 
-* `Convex.exists_add_mem_of_biUnion_pointedCone`: if the union of a family of pointed cones is
-  convex, then the sum of two points of the union lies in some member of the family.
-* `Convex.exists_mem_and_smul_add_mem_of_biUnion_pointedCone`: if the family is finite and its
-  members are finitely generated, then for points `x` and `y` of the union some member contains both
-  `x` and `t • x + y`, for some `t ≥ 0`.
+* `Convex.exists_add_mem_of_biUnion_pointedCone`: over an ordered semifield, if the union of a
+  family of pointed cones is convex, then the sum of two points of the union lies in some member of
+  the family.
+* `Convex.exists_mem_and_smul_add_mem_of_biUnion_pointedCone`: over an ordered field, if the union
+  of a finite family of finitely generated pointed cones is convex, then for points `x` and `y` of
+  the union some member contains both `x` and `t • x + y`, for some `t ≥ 0`.
 
 ## References
 
