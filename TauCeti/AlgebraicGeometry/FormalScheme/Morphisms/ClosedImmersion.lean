@@ -361,8 +361,8 @@ theorem le_annihilator_kernel_pushforward_map_pullback_map {F G : Y.Modules} (φ
   -- the preimage in `F` of the kernel of `ψ` is mapped by `φ` into `𝒥 G`, the kernel of `η.app G`
   let l : Limits.pullback (η.app F) (kernel.ι ψ) ⟶ kernel (η.app G) :=
     kernel.lift _ (pullback.fst _ _ ≫ φ) <| by
-      rw [Category.assoc, show φ ≫ η.app G = η.app F ≫ ψ from η.naturality φ,
-        pullback.condition_assoc, kernel.condition, comp_zero]
+      have hη : η.app F ≫ ψ = φ ≫ η.app G := (pullbackPushforwardAdjunction i).unit_naturality φ
+      rw [Category.assoc, ← hη, pullback.condition_assoc, kernel.condition, comp_zero]
   have : Mono l := inferInstance
   exact (le_annihilator_kernel_unit_app i h).trans <|
     (SheafOfModules.annihilator_le_of_mono (R := Y.sheaf) l).trans

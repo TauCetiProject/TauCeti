@@ -202,6 +202,8 @@ theorem map_ιOfLE_isFinitePresentation_cohK0EquivCohSupported [X.IsLocallyNoeth
   refine AbelianK0.hom_ext fun G ↦ ?_
   rw [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, cohK0EquivCohSupported_of,
     AbelianK0.map_of, cohK0Pushforward_of]
+  -- both underlying modules are `(Modules.pushforward i).obj G.obj`: on the left because `ιOfLE`
+  -- keeps the underlying object by definition, on the right by `Coh.pushforward_obj_obj`
   exact AbelianK0.of_congr (ObjectProperty.isoMk _ (Iso.refl _))
 
 end
@@ -217,6 +219,7 @@ theorem of_mem_range_cohK0Pushforward [X.IsLocallyNoetherian] [EssentiallySmall.
   refine ⟨(cohK0EquivCohSupported.{w, u + 1} i rfl).symm (.of F'), ?_⟩
   rw [← map_ιOfLE_isFinitePresentation_cohK0EquivCohSupported.{w, u + 1, w''} i rfl,
     AddEquiv.apply_symm_apply, AbelianK0.map_of]
+  -- `ιOfLE` keeps the underlying object by definition, so both underlying modules are `F.obj`
   exact AbelianK0.of_congr (ObjectProperty.isoMk _ (Iso.refl _))
 
 /-! ### Changing the closed formal subscheme -/

@@ -133,6 +133,23 @@ theorem cohK0CokerPushforward_mk (k : W ⟶ X) [IsClosedImmersion k] (hk : p ≫
       ((cohK0Pushforward i y : CohK0 X) : CohK0Coker k) :=
   (rfl)
 
+/-- Direct image along the identity is the identity on the cokernels. -/
+@[simp]
+theorem cohK0CokerPushforward_id (h : p ≫ 𝟙 Y = p) :
+    cohK0CokerPushforward p (𝟙 Y) p h = AddMonoidHom.id (CohK0Coker p) :=
+  QuotientAddGroup.addMonoidHom_ext _ <| AddMonoidHom.ext fun y ↦ by simp
+
+/-- Direct images on the cokernels are compatible with composition of closed immersions. -/
+@[simp]
+theorem cohK0CokerPushforward_cohK0CokerPushforward [Z.IsLocallyNoetherian]
+    [EssentiallySmall.{w₂} Z.Coh] (k : W ⟶ X) [IsClosedImmersion k] (hk : p ≫ i = k)
+    (j : X ⟶ Z) [IsClosedImmersion j] (l : W ⟶ Z) [IsClosedImmersion l] (hl : k ≫ j = l)
+    (x : CohK0Coker p) :
+    (cohK0CokerPushforward k j l hl (cohK0CokerPushforward p i k hk x : CohK0Coker k) :
+      CohK0Coker l) = cohK0CokerPushforward p (i ≫ j) l (by rw [← Category.assoc, hk, hl]) x := by
+  induction x using QuotientAddGroup.induction_on with | H y => ?_
+  simp
+
 variable {𝒦 : X.IdealSheafData} [CompactSpace W]
 
 omit [X.IsLocallyNoetherian] [EssentiallySmall.{w'} X.Coh] in
@@ -170,9 +187,11 @@ private theorem mk_of_pullback_eq_add (h𝒦 : 𝒦 * ker i = ⊥)
     refine of_mem_range_cohK0Pushforward_of_formallySupported_pushforward p i hW _ ?_
     refine 𝒦.formallySupported.prop_of_iso
       (PreservesKernel.iso (Coh.ι Y ⋙ Modules.pushforward i) _).symm ?_
-    have : Mono S.f.hom := inferInstanceAs (Mono ((Coh.ι X).map S.f))
+    have : Mono S.f.hom := by
+      rw [← ObjectProperty.ι_map]
+      infer_instance
     refine IdealSheafData.formallySupported_of_pow_le_annihilator (n := 1) ?_
-    rw [pow_one]
+    rw [pow_one, Functor.comp_map, ObjectProperty.ι_map, Coh.pullback_map_hom]
     exact Modules.le_annihilator_kernel_pushforward_map_pullback_map i S.f.hom
       (h𝒦.trans_le bot_le)
   have h : (.of ((Coh.pullback i).obj S.X₂) : CohK0 Y) - (.of ((Coh.pullback i).obj S.X₁) +
@@ -212,8 +231,9 @@ theorem cohK0PullbackToCoker_cohK0Pushforward_self (y : CohK0 Y) :
   refine AbelianK0.hom_ext fun G ↦ ?_
   rw [AddMonoidHom.comp_apply, cohK0Pushforward_of, cohK0PullbackToCoker_of,
     QuotientAddGroup.mk'_apply]
-  exact congrArg _ (AbelianK0.of_congr
-    (asIso ((Coh.pullbackPushforwardAdjunction i).counit.app G)))
+  have h := AbelianK0.of_congr.{w₁} (asIso ((Coh.pullbackPushforwardAdjunction i).counit.app G))
+  rw [Functor.comp_obj, Functor.id_obj] at h
+  rw [h]
 
 /-- The restriction to `Y` of a class from `W` vanishes modulo `W`. -/
 @[simp]
@@ -225,6 +245,7 @@ theorem cohK0PullbackToCoker_cohK0Pushforward_comp_eq_zero [EssentiallySmall.{w}
 
 /-- The restriction to `Y` of a class from a closed formal subscheme `Z` of the other component
 `V(𝒦)` vanishes modulo the intersection. -/
+@[simp]
 theorem cohK0PullbackToCoker_cohK0Pushforward_eq_zero_of_le_ker [Z.IsLocallyNoetherian]
     [EssentiallySmall.{w₂} Z.Coh] (j : Z ⟶ X) [IsClosedImmersion j] (hj : 𝒦 ≤ ker j)
     (z : CohK0 Z) :
@@ -260,13 +281,15 @@ theorem cohK0Pushforward_coprod_surjective (hmul : ker i₁ * ker i₂ = ⊥) :
   have : Epi η.hom := by
     rw [Coh.pullbackPushforwardAdjunction_unit_app_hom]
     exact Modules.epi_pullbackPushforwardAdjunction_unit_app i₁ E.obj
+  rw [← ObjectProperty.ι_map] at this
   have : Epi η := (Coh.ι X).epi_of_epi_map this
   have hη : ker i₂ ≤ SheafOfModules.annihilator (R := X.sheaf) (kernel η).obj := by
     have h := Modules.le_annihilator_kernel_unit_app i₁ (F := E.obj) (𝒦 := ker i₂)
       ((mul_comm _ _).trans_le (hmul.trans_le bot_le))
-    rw [← Coh.pullbackPushforwardAdjunction_unit_app_hom] at h
-    exact h.trans_eq (SheafOfModules.annihilator_eq_of_iso (R := X.sheaf)
-      (PreservesKernel.iso (Coh.ι X) η)).symm
+    rw [← Coh.pullbackPushforwardAdjunction_unit_app_hom, ← ObjectProperty.ι_map] at h
+    rw [← ObjectProperty.ι_obj, SheafOfModules.annihilator_eq_of_iso (R := X.sheaf)
+      (PreservesKernel.iso (Coh.ι X) η)]
+    exact h
   -- the kernel `𝒥₁ E` of `E ⟶ i₁_* i₁^* E` is a direct image from `X₂`
   obtain ⟨G, ⟨e⟩⟩ := (Coh.essImage_pushforward_iff i₂).mpr hη
   refine ⟨(.of ((Coh.pullback i₁).obj E), .of G), ?_⟩
@@ -293,7 +316,7 @@ private theorem exists_cohK0Pushforward_leftInverse (hmul : ker i₂ * ker i₁ 
     (IdealSheafData.formallySupported_anti (le_top.trans_eq hsup.symm))
   refine ⟨e.comp r, fun y ↦ ?_, fun j _ hj z ↦ ?_⟩
   · simp [e, r]
-  · simp [r, cohK0PullbackToCoker_cohK0Pushforward_eq_zero_of_le_ker _ _ _ _ j hj z]
+  · simp [r, hj]
 
 /-- If `X` is the disjoint union of two closed formal subschemes `X₁` and `X₂`, then
 `K′₀(X₁) × K′₀(X₂) → K′₀(X)` is bijective. -/
@@ -334,7 +357,7 @@ noncomputable def cohK0CokerUnionEquiv : CohK0Coker k ≃+ CohK0Coker p₁ × Co
     obtain ⟨y₁, y₂⟩ := y
     induction y₁ using QuotientAddGroup.induction_on with | H y₁ => ?_
     induction y₂ using QuotientAddGroup.induction_on with | H y₂ => ?_
-    simp [f, g, r₁, r₂, cohK0PullbackToCoker_cohK0Pushforward_eq_zero_of_le_ker _ _ _ _ _ le_rfl]
+    simp [f, g, r₁, r₂]
   have hg : Function.Surjective g := by
     intro x
     induction x using QuotientAddGroup.induction_on with | H x => ?_
@@ -344,15 +367,22 @@ noncomputable def cohK0CokerUnionEquiv : CohK0Coker k ≃+ CohK0Coker p₁ × Co
     obtain ⟨y, rfl⟩ := hg x
     exact congrArg g (hfg y)) (AddMonoidHom.ext hfg)
 
+/-- The components of the decomposition are the restrictions to `X₁` and `X₂`. -/
+@[simp]
+theorem cohK0CokerUnionEquiv_mk (x : CohK0 X) :
+    cohK0CokerUnionEquiv i₁ i₂ p₁ p₂ k hk₁ hk₂ hmul hW (x : CohK0Coker k) =
+      (cohK0PullbackToCoker p₁ i₁ ((mul_comm _ _).trans hmul) (hk₁ ▸ hW) x,
+        cohK0PullbackToCoker p₂ i₂ hmul (hk₂ ▸ (congrArg _ (sup_comm _ _)).trans_le hW) x) :=
+  (rfl)
+
 /-- The decomposition sends the class of `E` to the classes of its restrictions to the
 components. -/
-@[simp]
 theorem cohK0CokerUnionEquiv_mk_of (E : X.Coh) :
     cohK0CokerUnionEquiv i₁ i₂ p₁ p₂ k hk₁ hk₂ hmul hW
         ((.of E : CohK0 X) : CohK0Coker k) =
       (((.of ((Coh.pullback i₁).obj E) : CohK0 X₁) : CohK0Coker p₁),
         ((.of ((Coh.pullback i₂).obj E) : CohK0 X₂) : CohK0Coker p₂)) := by
-  simp [cohK0CokerUnionEquiv]
+  simp
 
 /-- The inverse of the decomposition is the sum of the direct images from the components. -/
 @[simp]
@@ -383,9 +413,12 @@ noncomputable def cohK0CokerPullback (f : Y' ⟶ Y) [Flat f] (h : ker p' ≤ (ke
       exact AddSubgroup.mem_comap.mpr
         ((QuotientAddGroup.eq_zero_iff (cohK0Pullback f (cohK0Pushforward p x : CohK0 Y))).mp
           (DFunLike.congr_fun this x))
-    refine AbelianK0.hom_ext fun G ↦ (QuotientAddGroup.eq_zero_iff _).mpr ?_
-    rw [cohK0Pushforward_of, cohK0Pullback_of]
-    exact of_mem_range_cohK0Pushforward p' _ <| IdealSheafData.formallySupported_anti h _ <|
+    refine AbelianK0.hom_ext fun G ↦ ?_
+    rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, cohK0Pushforward_of, cohK0Pullback_of,
+      QuotientAddGroup.mk'_apply, zero_apply, QuotientAddGroup.eq_zero_iff]
+    refine of_mem_range_cohK0Pushforward p' _ ?_
+    rw [Coh.pullback_obj_obj, Coh.pushforward_obj_obj]
+    exact IdealSheafData.formallySupported_anti h _ <|
       IdealSheafData.formallySupported_extension_pullback
         (IdealSheafData.formallySupported_pushforward_of_pow_le_ker (n := 1) (pow_one _).le G.obj) f
 
