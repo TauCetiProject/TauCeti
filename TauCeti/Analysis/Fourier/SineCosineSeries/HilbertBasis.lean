@@ -9,18 +9,24 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import TauCeti.Analysis.Fourier.SineCosineSeries.Basic
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
+import TauCeti.Analysis.PDE.Spectrum.Interval.SineBasis
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Cosine.Transfer
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
 import TauCeti.MeasureTheory.Function.L2Space.Integral
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # Sine and cosine Hilbert bases on the unit interval
 
-The sine and cosine completeness theorems in `TauCeti.Analysis.Fourier.SineCosineSeries.Basic`
-give two real Hilbert bases of `L²(0,1)`. The cosine basis includes the constant mode.
+We pull back `TauCeti.PDE.sineHilbertBasis` along `TauCeti.PDE.lineEquiv`, indexing the
+vectors by their positive frequencies. The cosine basis includes the constant mode.
 Differentiation interchanges the two families up to a signed frequency factor.
+
+`TauCeti.chebyshevCosineHilbertBasis` gives the cosine basis on `(0, π]`. Here we use its
+orthogonality integral and the cosine completeness theorem on `(0, 1)` directly. This avoids
+transporting the angular measure and rescaling the L² norm by `√π`.
 -/
 
 public section
@@ -113,57 +119,72 @@ theorem setIntegral_sineCosineMode_mul_sineCosineMode (m n : ℕ) (hm : ¬ c →
     field_simp
   · simp [hmn]
 
-private def sineCosineVector (m : {m : ℕ // ¬ c → 0 < m}) : Lp ℝ 2 ν :=
-  (sineCosineMode_memLp c m).toLp _
+private def cosineVector (m : ℕ) : Lp ℝ 2 ν :=
+  (sineCosineMode_memLp True m).toLp _
 
-private theorem coeFn_sineCosineVector (m : {m : ℕ // ¬ c → 0 < m}) :
-    ⇑(sineCosineVector c m) =ᵐ[ν] sineCosineMode c m :=
+private theorem coeFn_cosineVector (m : ℕ) :
+    ⇑(cosineVector m) =ᵐ[ν] sineCosineMode True m :=
   MemLp.coeFn_toLp _
 
-private theorem orthonormal_sineCosineVector : Orthonormal ℝ (sineCosineVector c) := by
-  classical
+private theorem orthonormal_cosineVector : Orthonormal ℝ cosineVector := by
   refine orthonormal_iff_ite.mpr fun m n ↦ ?_
-  rw [L2.inner_eq_integral_mul (coeFn_sineCosineVector c n)]
-  have h := setIntegral_sineCosineMode_mul_sineCosineMode c m n m.property
-  simp only [Subtype.val_inj] at h
-  rw [← h]
-  exact integral_congr_ae ((coeFn_sineCosineVector c m).mono fun t ht ↦
-    congrArg (· * sineCosineMode c n t) ht)
+  rw [L2.inner_eq_integral_mul (coeFn_cosineVector n),
+    ← setIntegral_sineCosineMode_mul_sineCosineMode True m n (by simp)]
+  exact integral_congr_ae ((coeFn_cosineVector m).mono fun t ht ↦
+    congrArg (· * sineCosineMode True n t) ht)
 
-private theorem orthogonal_span_sineCosineVector_eq_bot :
-    (Submodule.span ℝ (range (sineCosineVector c)))ᗮ = ⊥ := by
+private theorem orthogonal_span_cosineVector_eq_bot :
+    (Submodule.span ℝ (range cosineVector))ᗮ = ⊥ := by
   refine (Submodule.eq_bot_iff _).mpr fun g hg ↦ ?_
-  have hi := (Lp.memLp g).integrable one_le_two
-  have hz (m : ℕ) (hm : ¬ c → 0 < m) :
-      ∫ t in Ioo (0 : ℝ) 1, g t * (if c then cos (m * π * t) else sin (m * π * t)) = 0 := by
-    have h := (Submodule.mem_orthogonal _ _).mp hg _
-      (Submodule.subset_span ⟨⟨m, hm⟩, rfl⟩)
-    rw [real_inner_comm, L2.inner_eq_integral_mul (coeFn_sineCosineVector c ⟨m, hm⟩)] at h
-    have hne : (if m = 0 then (1 : ℝ) else √2) ≠ 0 := by split <;> positivity
-    simp only [sineCosineMode_def, mul_left_comm _ (if m = 0 then (1 : ℝ) else √2),
-      integral_const_mul, mul_eq_zero, hne, false_or] at h
-    exact h
   rw [Lp.ext_iff]
   refine Filter.EventuallyEq.trans ?_ (Lp.coeFn_zero ℝ 2 ν).symm
-  by_cases hc : c
-  · apply ae_eq_zero_of_forall_setIntegral_mul_cos_eq_zero hi
-    intro m
-    simpa [hc] using hz m (by simp [hc])
-  · apply ae_eq_zero_of_forall_setIntegral_mul_sin_eq_zero hi
-    intro m hm
-    simpa [hc] using hz m (fun _ ↦ hm)
+  apply ae_eq_zero_of_forall_setIntegral_mul_cos_eq_zero ((Lp.memLp g).integrable one_le_two)
+  intro m
+  have h := Submodule.inner_right_of_mem_orthogonal
+    (Submodule.subset_span (mem_range_self m)) hg
+  rw [real_inner_comm, L2.inner_eq_integral_mul (coeFn_cosineVector m)] at h
+  have hne : (if m = 0 then (1 : ℝ) else √2) ≠ 0 := by split <;> positivity
+  simp only [sineCosineMode_def, ite_true, mul_left_comm _ (if m = 0 then (1 : ℝ) else √2),
+    integral_const_mul, mul_eq_zero, hne, false_or] at h
+  simpa using h
 
 /-- The normalized cosine or sine Hilbert basis on the unit interval. Only the cosine
 basis has a vector of frequency zero. -/
 def sineCosineHilbertBasis : HilbertBasis {m : ℕ // ¬ c → 0 < m} ℝ (Lp ℝ 2 ν) :=
-  HilbertBasis.mkOfOrthogonalEqBot (orthonormal_sineCosineVector c)
-    (orthogonal_span_sineCosineVector_eq_bot c)
+  if hc : c then
+    (HilbertBasis.mkOfOrthogonalEqBot orthonormal_cosineVector
+      orthogonal_span_cosineVector_eq_bot).reindex
+        (Equiv.subtypeUnivEquiv fun _ ↦ by simp [hc]).symm
+  else
+    ((PDE.sineHilbertBasis (zero_lt_one : (0 : ℝ) < 1)).mapₗᵢ
+      (Lp.compMeasurePreservingₗᵢEquiv ℝ PDE.measurePreserving_lineEquiv_restrict
+        PDE.measurePreserving_lineEquiv_symm_restrict
+        (Filter.Eventually.of_forall PDE.lineEquiv.apply_symm_apply))).reindex
+      { toFun := fun k ↦ ⟨k + 1, fun _ ↦ k.succ_pos⟩
+        invFun := fun m ↦ m.val.pred
+        left_inv := Nat.pred_succ
+        right_inv := fun m ↦ Subtype.ext (Nat.succ_pred_eq_of_pos (m.property hc)) }
 
 /-- The trigonometric representative of an interval basis vector. -/
 theorem coeFn_sineCosineHilbertBasis (m : {m : ℕ // ¬ c → 0 < m}) :
     ⇑(sineCosineHilbertBasis c m) =ᵐ[ν] sineCosineMode c m := by
-  rw [sineCosineHilbertBasis, HilbertBasis.coe_mkOfOrthogonalEqBot]
-  exact coeFn_sineCosineVector c m
+  unfold sineCosineHilbertBasis
+  split_ifs with hc
+  · rw [HilbertBasis.reindex_apply, Equiv.symm_symm, Equiv.subtypeUnivEquiv_apply,
+      HilbertBasis.coe_mkOfOrthogonalEqBot]
+    filter_upwards [coeFn_cosineVector m] with t ht
+    simp only [ht, sineCosineMode_def, ite_eq_left hc, ite_true]
+  · rw [HilbertBasis.reindex_apply, HilbertBasis.mapₗᵢ_apply]
+    refine (Lp.coeFn_compMeasurePreservingₗᵢEquiv ..).trans ?_
+    have hm := m.property hc
+    rw [Equiv.coe_fn_symm_mk]
+    have h := PDE.measurePreserving_lineEquiv_restrict.quasiMeasurePreserving.ae_eq_comp
+      (PDE.sineHilbertBasis_ae_eq (zero_lt_one : (0 : ℝ) < 1) m.val.pred)
+    filter_upwards [h] with t ht
+    rw [ht]
+    simp only [Function.comp_apply, PDE.lineEquiv_apply_zero, sub_zero, div_one,
+      ← Nat.cast_succ, Nat.succ_pred_eq_of_pos hm, sineCosineMode_def, ite_eq_right hc,
+      ite_eq_right hm.ne']
 
 /-- The Fourier coefficient of a function on the interval is its integral against the mode. -/
 theorem sineCosineHilbertBasis_repr_apply (f : Lp ℝ 2 ν) (m : {m : ℕ // ¬ c → 0 < m}) :
