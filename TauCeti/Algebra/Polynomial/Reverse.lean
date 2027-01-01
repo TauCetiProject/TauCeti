@@ -22,7 +22,9 @@ import TauCeti.Algebra.Polynomial.Taylor
 
 Reflection at a fixed degree bound preserves the multiplicity of each invertible root,
 replacing that root by its inverse. For a nonzero polynomial, the multiplicity of zero in
-the reflection is exactly the difference between the degree bound and the actual degree.
+the reflection is exactly the difference between the degree bound and the actual degree; over a
+semiring, this difference is the least exponent of the reflection
+(`Polynomial.natTrailingDegree_reflect`).
 These statements apply to formal reversals after coefficient specialization, even when
 specialization lowers the degree or annihilates the entire polynomial.
 
@@ -471,13 +473,11 @@ theorem isRoot_reflect_inv_iff [DivisionSemiring R] (p : R[X]) {N : ℕ} (hN : p
     (p.reflect N).IsRoot t⁻¹ ↔ p.IsRoot t := by
   simpa only [IsRoot.def, eval₂_id] using p.eval₂_inv_reflect_eq_zero_iff (RingHom.id R) ht hN
 
-/-- The excess of a reflection bound over the degree of a nonzero polynomial is exactly
-the multiplicity of zero in its reflection. -/
+/-- The least exponent of the reflection of a nonzero polynomial at a bound `N` on its degree is the
+excess of `N` over the degree. -/
 @[simp]
-theorem rootMultiplicity_reflect_zero [Ring R] (p : R[X]) (hp : p ≠ 0) {N : ℕ}
-    (hN : p.natDegree ≤ N) :
-    (p.reflect N).rootMultiplicity 0 = N - p.natDegree := by
-  rw [rootMultiplicity_eq_natTrailingDegree']
+theorem natTrailingDegree_reflect [Semiring R] (p : R[X]) (hp : p ≠ 0) {N : ℕ}
+    (hN : p.natDegree ≤ N) : (p.reflect N).natTrailingDegree = N - p.natDegree := by
   apply le_antisymm
   · apply natTrailingDegree_le_of_ne_zero
     rw [coeff_reflect, revAt_le (Nat.sub_le _ _), Nat.sub_sub_self hN]
@@ -486,6 +486,14 @@ theorem rootMultiplicity_reflect_zero [Ring R] (p : R[X]) (hp : p ≠ 0) {N : �
     intro k hk
     rw [coeff_reflect, revAt_le (by omega)]
     exact coeff_eq_zero_of_natDegree_lt (by omega)
+
+/-- The excess of a reflection bound over the degree of a nonzero polynomial is exactly
+the multiplicity of zero in its reflection. -/
+@[simp]
+theorem rootMultiplicity_reflect_zero [Ring R] (p : R[X]) (hp : p ≠ 0) {N : ℕ}
+    (hN : p.natDegree ≤ N) :
+    (p.reflect N).rootMultiplicity 0 = N - p.natDegree := by
+  rw [rootMultiplicity_eq_natTrailingDegree', natTrailingDegree_reflect p hp hN]
 
 /-- Reversal preserves multiplicity at nonzero roots, replacing each root by its inverse. -/
 @[simp]

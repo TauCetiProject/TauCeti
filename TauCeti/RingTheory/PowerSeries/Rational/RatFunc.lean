@@ -35,6 +35,8 @@ rational series is rational whenever it is a power series.
   the unique rational function with Laurent expansion `f`.
 * `PowerSeries.IsRational.ratFunc_eq_div_iff`: for `Q ≠ 0`, the value of `f` is `P / Q` if and
   only if `f * Q = P`.
+* `PowerSeries.IsRational.ratFunc_eq_C_mul_X_zpow_mul_iff`: the values of `f` and `g` agree up to
+  a scalar `c` and a power `X ^ (r - s)` if and only if `X ^ s * f = c X ^ r * g`.
 * `PowerSeries.IsRational.of_mul`, `PowerSeries.IsRational.ratFunc_eq_div_of_mul`: if `g ≠ 0` and
   `g * h` are rational, then `h` is rational, and its value is the quotient of their values.
 
@@ -167,6 +169,24 @@ theorem ratFunc_smul (hf : IsRational f) (c : K) : (hf.smul c).ratFunc = c • h
 @[simp]
 theorem ratFunc_pow (hf : IsRational f) (n : ℕ) : (hf.pow n).ratFunc = hf.ratFunc ^ n :=
   (ratFunc_eq_iff _).2 (by simp)
+
+/-- An identity between the values of two rational series, up to a scalar and an integral power
+`X ^ (r - s)`, is the identity between the series with the denominator `X ^ s` cleared. -/
+theorem ratFunc_eq_C_mul_X_zpow_mul_iff (hf : IsRational f) (hg : IsRational g) (c : K)
+    (r s : ℕ) :
+    hf.ratFunc = RatFunc.C c * RatFunc.X ^ (r - s : ℤ) * hg.ratFunc ↔
+      X ^ s * f = C c * (X ^ r * g) := by
+  have hX : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.X_ne_zero
+  have hl : ((isRational_X.pow s).mul hf).ratFunc = RatFunc.X ^ s * hf.ratFunc := by
+    rw [ratFunc_mul (isRational_X.pow s) hf, ratFunc_pow isRational_X, ratFunc_X]
+  have hr : ((isRational_C c).mul ((isRational_X.pow r).mul hg)).ratFunc =
+      RatFunc.C c * (RatFunc.X ^ r * hg.ratFunc) := by
+    rw [ratFunc_mul (isRational_C c) ((isRational_X.pow r).mul hg),
+      ratFunc_mul (isRational_X.pow r) hg, ratFunc_pow isRational_X, ratFunc_X, ratFunc_C]
+  rw [← ratFunc_inj ((isRational_X.pow s).mul hf)
+    ((isRational_C c).mul ((isRational_X.pow r).mul hg)), hl, hr, zpow_sub₀ hX, zpow_natCast,
+    zpow_natCast]
+  field_simp
 
 /-! ### Exact quotients -/
 

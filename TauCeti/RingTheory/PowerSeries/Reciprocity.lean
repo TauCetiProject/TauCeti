@@ -26,7 +26,8 @@ rational functions, and Popoviciu's reciprocity says that `G(x) = -F(1/x)`
 (`TauCeti.ratFunc_negSeries`, in `TauCeti.RingTheory.PowerSeries.Rational.Reciprocity`). This file
 proves the form with denominators cleared, over every ring: if `Q * F` is the polynomial `P`, then
 the product of the reflection `x ^ d Q(1/x)` and `G` is the negative of the reflection
-`x ^ d P(1/x)`. The reflection of a polynomial at `d` is `Polynomial.reflect d`.
+`x ^ d P(1/x)`. Over a semiring, the sum of these two is `0`. The reflection of a polynomial at `d`
+is `Polynomial.reflect d`.
 
 For `Q = (1 - X) ^ (p + 1)` the recurrence says that the forward difference of order `p + 1` of `f`
 vanishes. This holds for the values of a polynomial of degree at most `p`, and the reciprocity
@@ -38,6 +39,10 @@ computes the generating function of its values at the negative integers.
 
 ## Main results
 
+* `TauCeti.X_pow_mul_mk_eq_X_pow_mul_negSeries_iff`: an equality of shifts of the series `F` of `f`
+  and `G` of `g` is a relation `f(n) = g(m - n)`.
+* `TauCeti.coe_reflect_mul_negSeries_add_coe_reflect`: Popoviciu's reciprocity over a semiring, with
+  denominators cleared.
 * `TauCeti.coe_reflect_mul_negSeries`: Popoviciu's reciprocity, with denominators cleared.
   `TauCeti.exists_coe_mul_mk_eq_and_coe_reflect_mul_negSeries_eq`: the polynomial `P` exists, with
   degree less than `d`.
@@ -51,15 +56,19 @@ computes the generating function of its values at the negative integers.
   Lemma 3.15.11.
 * M. Beck and R. Sanyal, *Combinatorial Reciprocity Theorems* (2018), Theorem 4.1.6, p. 111.
 * The definition of `TauCeti.negSeries`, the statement of `TauCeti.coe_reflect_mul_negSeries` and
-  the plan of its proof are adapted from AxiomMath/EnumerativeCombinatorics (Colin Defant,
-  Apache 2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`: `negSeries` in
-  `EnumerativeCombinatorics/Definitions.lean` and
-  `negSeries_mul_reflect_natDegree_eq_neg_reflect` in
-  `EnumerativeCombinatorics/RationalSeries/Reciprocity.lean`. The existence of `P` in
+  the plan of the proof of `TauCeti.coe_reflect_mul_negSeries_add_coe_reflect`, which implies it,
+  are adapted from AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache 2.0), commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`: `negSeries` in
+  `EnumerativeCombinatorics/Definitions.lean` and `negSeries_mul_reflect_natDegree_eq_neg_reflect`
+  in `EnumerativeCombinatorics/RationalSeries/Reciprocity.lean`. The existence of `P` in
   `TauCeti.exists_coe_mul_mk_eq_and_coe_reflect_mul_negSeries_eq` is adapted from
   `exists_degree_lt_natDegree_mk_mul_eq_of_satisfiesRecurrenceInt` in the same file. The statement
   of `TauCeti.one_sub_X_pow_mul_negSeries_eval` is adapted from `mk_eval_neg_mul_one_sub_X_pow` in
-  `EnumerativeCombinatorics/PPartition/Reciprocity.lean`.
+  `EnumerativeCombinatorics/PPartition/Reciprocity.lean`. The statement of
+  `TauCeti.X_pow_mul_mk_eq_X_pow_mul_negSeries_iff` generalises a step of
+  `symm_ite_iff_of_forall_eq_zero` in
+  `EnumerativeCombinatorics/RationalSeries/RecurrenceSymmetry.lean`, there for `g` a multiple of
+  `f`.
 -/
 
 public section
@@ -128,6 +137,34 @@ theorem map_negSeries {S : Type*} [Semiring S] (φ : R →+* S) (f : ℤ → R) 
   ext n
   cases n <;> simp
 
+/-- Let `s ≥ 1`, let `f` vanish at the integers strictly between `-s` and `0`, and let `g` vanish at
+the integers `n` with `0 ≤ n < r`. Then `X ^ s * ∑_{n ≥ 0} f(n) Xⁿ = X ^ r * ∑_{n ≥ 1} g(-n) Xⁿ` if
+and only if `f(n) = g(r - s - n)` for every integer `n > -s`. -/
+theorem X_pow_mul_mk_eq_X_pow_mul_negSeries_iff {f g : ℤ → R} {r s : ℕ} (hs : 1 ≤ s)
+    (hf : ∀ n : ℤ, -s < n → n < 0 → f n = 0) (hg : ∀ n : ℤ, 0 ≤ n → n < r → g n = 0) :
+    X ^ s * mk (fun n : ℕ ↦ f n) = X ^ r * negSeries g ↔
+      ∀ n : ℤ, -s < n → f n = g (r - s - n) := by
+  have hl (k : ℕ) (hk : 1 ≤ k) : coeff k (X ^ s * mk (fun n : ℕ ↦ f n)) = f (k - s) := by
+    rw [coeff_X_pow_mul']
+    split_ifs with h
+    · rw [coeff_mk, Nat.cast_sub h]
+    · exact (hf _ (by omega) (by omega)).symm
+  have hr (k : ℕ) (hk : 1 ≤ k) : coeff k (X ^ r * negSeries g) = g (r - k) := by
+    rw [coeff_X_pow_mul', coeff_negSeries]
+    split_ifs with h h0
+    · exact (hg _ (by omega) (by omega)).symm
+    · rw [Nat.cast_sub h, neg_sub]
+    · exact (hg _ (by omega) (by omega)).symm
+  constructor
+  · intro h n hn
+    obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k - s := ⟨(n + s).toNat, by omega⟩
+    rw [sub_sub_sub_cancel_right, ← hl k (by omega), ← hr k (by omega), h]
+  · intro h
+    ext k
+    obtain rfl | hk := Nat.eq_zero_or_pos k
+    · simp [Nat.one_le_iff_ne_zero.1 hs]
+    · rw [hl k hk, hr k hk, h _ (by omega), sub_sub_sub_cancel_right]
+
 /-- Multiplication by a reflected polynomial: the terms of the coefficient of `X ^ n` are
 `Qᵢ f(-n + d - i)`, for the indices `i ≤ d` at which the argument of `f` is negative. -/
 private theorem coeff_coe_reflect_mul_negSeries {Q : R[X]} {d : ℕ} (hQ : Q.natDegree ≤ d)
@@ -140,6 +177,35 @@ private theorem coeff_coe_reflect_mul_negSeries {Q : R[X]} {d : ℕ} (hQ : Q.nat
   rw [Nat.succ_sub_one, Polynomial.coeff_reflect, Polynomial.revAt_le (Nat.sub_le d i),
     Nat.sub_sub_self hi, coeff_X_pow_mul', coeff_negSeries]
   split_ifs <;> first | omega | simp | (congr 2; omega)
+
+/-- **Popoviciu's reciprocity over a semiring**, with denominators cleared. Let `Q` be a polynomial
+of degree at most `d` and let `f` be a function on `ℤ` with `∑_{i ≤ d} Qᵢ f(n + d - i) = 0` for
+every integer `n`. If `Q * ∑_{n ≥ 0} f(n) Xⁿ` is the polynomial `P`, then the product of the
+reflection `x ^ d Q(1/x)` and `∑_{n ≥ 1} f(-n) Xⁿ` is an additive inverse of the reflection
+`x ^ d P(1/x)`. -/
+theorem coe_reflect_mul_negSeries_add_coe_reflect {Q P : R[X]} {d : ℕ} {f : ℤ → R}
+    (hQ : Q.natDegree ≤ d)
+    (hf : ∀ n : ℤ, ∑ i ∈ range (d + 1), Q.coeff i * f (n + d - i) = 0)
+    (hP : (Q : R⟦X⟧) * mk (fun n : ℕ ↦ f n) = P) :
+    (Q.reflect d : R⟦X⟧) * negSeries f + (P.reflect d : R⟦X⟧) = 0 := by
+  ext n
+  -- The coefficient of `X ^ n` in `x ^ d P(1/x)` consists of the terms of the recurrence at `-n`
+  -- in which the argument of `f` is nonnegative.
+  have hPn : (P.reflect d).coeff n =
+      ∑ i ∈ range (d + 1), if d < n + i then 0 else Q.coeff i * f (-n + d - i) := by
+    rw [Polynomial.coeff_reflect, ← Polynomial.coeff_coe, ← hP]
+    obtain hn | hn := le_or_gt n d
+    · rw [Polynomial.revAt_le hn, coeff_coe_mul_eq_sum _ _ (Nat.lt_succ_of_le hQ)]
+      refine sum_congr rfl fun i _ ↦ ?_
+      rw [coeff_X_pow_mul', coeff_mk]
+      split_ifs <;> first | omega | simp | (congr 2; omega)
+    · rw [Polynomial.revAt_eq_self_of_lt hn, sum_eq_zero fun i _ ↦ ite_eq_left (by omega)]
+      exact (coeff_coe_mul_mk_eq_zero_iff hQ _).2 (sum_coeff_mul_natCast_eq_zero fun m ↦ hf m)
+        n hn.le
+  rw [map_add, Polynomial.coeff_coe, hPn, coeff_coe_reflect_mul_negSeries hQ, ← sum_add_distrib,
+    map_zero]
+  refine (sum_congr rfl fun i _ ↦ ?_).trans (hf (-n))
+  split_ifs <;> simp
 
 end Semiring
 
@@ -164,25 +230,8 @@ most `d` and let `f` be a function on `ℤ` with `∑_{i ≤ d} Qᵢ f(n + d - i
 theorem coe_reflect_mul_negSeries {Q P : R[X]} {d : ℕ} {f : ℤ → R} (hQ : Q.natDegree ≤ d)
     (hf : ∀ n : ℤ, ∑ i ∈ range (d + 1), Q.coeff i * f (n + d - i) = 0)
     (hP : (Q : R⟦X⟧) * mk (fun n : ℕ ↦ f n) = P) :
-    (Q.reflect d : R⟦X⟧) * negSeries f = -(P.reflect d : R⟦X⟧) := by
-  ext n
-  -- The coefficient of `X ^ n` in `x ^ d P(1/x)` consists of the terms of the recurrence at `-n`
-  -- in which the argument of `f` is nonnegative.
-  have hPn : (P.reflect d).coeff n =
-      ∑ i ∈ range (d + 1), if d < n + i then 0 else Q.coeff i * f (-n + d - i) := by
-    rw [Polynomial.coeff_reflect, ← Polynomial.coeff_coe, ← hP]
-    obtain hn | hn := le_or_gt n d
-    · rw [Polynomial.revAt_le hn, coeff_coe_mul_eq_sum _ _ (Nat.lt_succ_of_le hQ)]
-      refine sum_congr rfl fun i _ ↦ ?_
-      rw [coeff_X_pow_mul', coeff_mk]
-      split_ifs <;> first | omega | simp | (congr 2; omega)
-    · rw [Polynomial.revAt_eq_self_of_lt hn, sum_eq_zero fun i _ ↦ ite_eq_left (by omega)]
-      exact (coeff_coe_mul_mk_eq_zero_iff hQ _).2 (sum_coeff_mul_natCast_eq_zero fun m ↦ hf m)
-        n hn.le
-  rw [map_neg, Polynomial.coeff_coe, hPn, coeff_coe_reflect_mul_negSeries hQ,
-    eq_neg_iff_add_eq_zero, ← sum_add_distrib]
-  refine (sum_congr rfl fun i _ ↦ ?_).trans (hf (-n))
-  split_ifs <;> simp
+    (Q.reflect d : R⟦X⟧) * negSeries f = -(P.reflect d : R⟦X⟧) :=
+  eq_neg_of_add_eq_zero_left (coe_reflect_mul_negSeries_add_coe_reflect hQ hf hP)
 
 /-- Popoviciu's reciprocity, with denominators cleared and the numerators provided. Let `Q` be a
 polynomial of degree at most `d` and let `f` be a function on `ℤ` with
