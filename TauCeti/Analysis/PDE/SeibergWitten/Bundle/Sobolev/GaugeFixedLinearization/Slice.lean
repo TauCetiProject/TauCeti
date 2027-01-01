@@ -340,7 +340,7 @@ theorem exists_antilipschitzWith_sobolevGaugeAdjoint_sobolevMonopoleMapDeriv (h'
     (V := fun x : X ↦ (Trivial X ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b) x →L[ℝ]
       DensityBundle I₀ X x)
   have ht : r - 1 + (1 : ℕ) = r := by simp
-  exact exists_antilipschitzWith_prod_of_components (P₀.sobolevSpaceProdEquiv P₃' P₃ (r - 1))
+  exact (P₀.sobolevSpaceProdEquiv P₃' P₃ (r - 1)).exists_antilipschitzWith_prod_of_components
     (s.exists_antilipschitzWith_sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ ht hinj)
     (s.fst_sobolevSpaceProdEquiv_sobolevGaugeFixedLinearizationL hs P₁ P₂ P₀ P₁' P₃' P₃ P₄ hA' hr
       ht.le ψ)

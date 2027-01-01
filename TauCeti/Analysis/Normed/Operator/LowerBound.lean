@@ -54,7 +54,7 @@ below and `e` identifies the target of `L₁` with a product `Y₀ × Y₁`, the
   `S`, for families `T` and `T'` with the same limit.
 * `ContinuousLinearMap.eventually_norm_comp_le_of_range_subset_prod`: the same for a family
   `T (y, z)` on a product, compared with its restriction to the slice `z = z₀`.
-* `TauCeti.exists_antilipschitzWith_prod_of_components`: regrouping the components.
+* `ContinuousLinearEquiv.exists_antilipschitzWith_prod_of_components`: regrouping the components.
 -/
 
 public section
@@ -209,7 +209,7 @@ variable {𝕜 Y Y₀ Y₁ Y₃ Y₄ : Type*} [NontriviallyNormedField 𝕜]
 /-- **Regrouping the components of a map bounded below.** If `L = (L₁, L₂)` is bounded below and
 `e` identifies the target of `L₁` with `Y₀ × Y₁`, then `q ↦ (S q, D q)` is bounded below, where
 `S q = (e (L₁ q)).1` and `D q = ((e (L₁ q)).2, L₂ q)`. -/
-theorem TauCeti.exists_antilipschitzWith_prod_of_components (e : Y₃ ≃L[𝕜] Y₀ × Y₁)
+theorem ContinuousLinearEquiv.exists_antilipschitzWith_prod_of_components (e : Y₃ ≃L[𝕜] Y₀ × Y₁)
     {L : Y →L[𝕜] Y₃ × Y₄} {S : Y → Y₀} {D : Y → Y₁ × Y₄} (hL : ∃ K, AntilipschitzWith K L)
     (hS : ∀ q, (e (L q).1).1 = S q) (hD : ∀ q, D q = ((e (L q).1).2, (L q).2)) :
     ∃ K, AntilipschitzWith K fun q ↦ (S q, D q) := by
