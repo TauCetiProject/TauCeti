@@ -19,8 +19,10 @@ import TauCeti.Dynamics.BirkhoffSum.Basic
 
 Complements `Mathlib.Dynamics.BirkhoffSum.Average` with function-level and pointwise expressions
 for `birkhoffAverage`, its value at periodic points, a reindexed form of its pointwise limit, the
-fact that Birkhoff averages of points of a convex set stay in that set, and the action of an affine
-self-map of a convex set on Birkhoff averages, requiring no normed structure or measure theory.
+fact that Birkhoff averages of positive length of points of a convex set stay in that set, and the
+action of an affine self-map of a convex set on Birkhoff averages of positive length, requiring no
+normed structure or measure theory. By definition `birkhoffAverage R T f n x` carries the factor
+`(n : R)⁻¹`, so it is `0` when `n` vanishes in `R`.
 An affine self-map of a convex set `K` is a map `T : K → K` with
 `T (a • x + b • y) = a • T x + b • T y` in `E` for `x, y ∈ K` and `a, b ≥ 0` with `a + b = 1`,
 as in `TauCeti.Analysis.Convex.AffineOn`.
@@ -31,14 +33,14 @@ as in `TauCeti.Analysis.Convex.AffineOn`.
   `(n : R)⁻¹ • ∑ k ∈ Finset.range n, f ∘ T^[k]`.
 * `TauCeti.birkhoffAverage_apply_eq_sum_smul` — expresses `birkhoffAverage R T f n x` as
   `∑ k ∈ Finset.range n, (n : R)⁻¹ • f (T^[k] x)`.
-* `TauCeti.tendsto_inv_add_smul_birkhoffSum` — if the Birkhoff averages at `x` converge, so do
-  the Birkhoff sums `birkhoffSum T f M x` divided by `M + N` instead of `M`.
+* `TauCeti.tendsto_inv_add_smul_birkhoffSum` — if the Birkhoff averages over `ℝ` at `x` converge, so
+  do the Birkhoff sums `birkhoffSum T f M x` divided by `M + N` instead of `M`.
 * `Function.IsPeriodicPt.birkhoffAverage_mul` — at a point of period `m`, the Birkhoff averages
-  of length `m * n` are all the average over one period.
+  of length `m * n` with `(n : R) ≠ 0` are all the average over one period.
 * `Convex.birkhoffAverage_mem` — if `g (f^[k] x)` lies in a convex set `C` for every `k < n` and
   `n ≠ 0`, then `birkhoffAverage 𝕜 f g n x ∈ C`.
 * `TauCeti.apply_birkhoffAverage_of_affine` — an affine self-map `T` of a convex set sends the
-  Birkhoff average of the orbit of `x` to the Birkhoff average of the orbit of `T x`.
+  Birkhoff average of length `n ≠ 0` of the orbit of `x` to that of the orbit of `T x`.
 -/
 
 public section
@@ -61,7 +63,7 @@ theorem birkhoffAverage_apply_eq_sum_smul {R Ω M : Type*} [DivisionSemiring R]
     birkhoffAverage R T f n x = ∑ k ∈ Finset.range n, (n : R)⁻¹ • f (T^[k] x) := by
   rw [birkhoffAverage, birkhoffSum, Finset.smul_sum]
 
-/-- If the Birkhoff averages of `f` at `x` converge to `c`, so do the Birkhoff sums
+/-- If the Birkhoff averages of `f` over `ℝ` at `x` converge to `c`, so do the Birkhoff sums
 `birkhoffSum T f M x` divided by `M + N` for a fixed `N`. -/
 theorem tendsto_inv_add_smul_birkhoffSum {Ω M : Type*} [AddCommMonoid M] [Module ℝ M]
     [TopologicalSpace M] [ContinuousSMul ℝ M] {T : Ω → Ω} {f : Ω → M} {x : Ω} {c : M} (N : ℕ)
@@ -77,8 +79,9 @@ theorem tendsto_inv_add_smul_birkhoffSum {Ω M : Type*} [AddCommMonoid M] [Modul
   congr 1
   field_simp
 
-/-- At a point of period `m`, the Birkhoff average of length `m * n`, for `n ≠ 0`, is the
-Birkhoff average over one period. -/
+/-- At a point of period `m`, the Birkhoff average of length `m * n`, for `(n : R) ≠ 0`, is the
+Birkhoff average over one period. If `(n : R) = 0`, the average of length `m * n` is `0`, because
+its factor `((m * n : ℕ) : R)⁻¹` is. -/
 theorem _root_.Function.IsPeriodicPt.birkhoffAverage_mul {R α M : Type*} [DivisionSemiring R]
     [AddCommMonoid M] [Module R M] {f : α → α} {m : ℕ} {x : α} (hx : Function.IsPeriodicPt f m x)
     (g : α → M) {n : ℕ} (hn : (n : R) ≠ 0) :

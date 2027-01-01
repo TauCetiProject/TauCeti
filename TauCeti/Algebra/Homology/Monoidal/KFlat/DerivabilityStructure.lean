@@ -314,17 +314,9 @@ theorem exists_isKFlat_quasiIso_comp_eq
     simp [hrs]
   have h : Q.map (t ≫ r₀) ≫ c' ≫ f = Q.map (t ≫ s₀) ≫ c := by
     simp only [Functor.map_comp, Category.assoc, h₀]
-  refine ⟨W, t ≫ r₀, t ≫ s₀, hW, inferInstance, h, ?_⟩
-  -- From here on, the replacement `I(L)`, an object of the homotopy category, is identified with
-  -- the class `(quotient _ _).obj I(L).as` of its underlying complex, and the same for `L'`. The
-  -- two are equal by definition, but not syntactically.
-  apply ((kInjectiveReplacementAdjunction C).homEquiv _ _).symm.injective
-  rw [Adjunction.homEquiv_naturality_right_symm, Adjunction.homEquiv_counit,
-    Adjunction.homEquiv_counit, Qh_map_quotient_map_comp_counit, Qh_map_quotient_map_comp_counit]
-  -- `(quotientCompQhIso C).hom.app W` starts at `(quotient _ _ ⋙ Qh).obj W`, which is
-  -- `Qh.obj ((quotient _ _).obj W)` by `Functor.comp_obj`.
-  simpa only [c, c', Functor.map_comp, Category.assoc] using
-    (quotientCompQhIso C).hom.app W ≫= h
+  refine ⟨W, t ≫ r₀, t ≫ s₀, hW, inferInstance, h,
+    (quotient_map_comp_kInjectiveReplacement_map_eq_iff f _ _).2 ?_⟩
+  simpa only [c, c', Functor.map_comp, Category.assoc] using h
 
 end DerivedCategory
 

@@ -114,6 +114,11 @@ theorem ofInt_ofAdd (n : ℤ) :
       (gen : zHat.{u}) ^ n := by
   rw [gen, ← map_zpow, ← ofAdd_zsmul, smul_eq_mul, mul_one]
 
+/-- The canonical homomorphism from `ℤ` sends `1` to the generator. -/
+theorem ofInt_ofAdd_one :
+    (ofInt : Multiplicative ℤ →* zHat.{u}) (Multiplicative.ofAdd 1) = (gen : zHat.{u}) :=
+  (rfl)
+
 /-- The image of `ℤ` is dense in the profinite integers. -/
 theorem denseRange_ofInt : DenseRange (ofInt : Multiplicative ℤ →* zHat.{u}) := by
   rw [DenseRange, coe_ofInt, ← Function.comp_def, ULift.up_surjective.range_comp]
