@@ -29,7 +29,8 @@ isomorphisms: there the sequence becomes `j^* F ≅ j^* F ⟶ 0` and `0 ⟶ i^* 
 
 The same argument shows that `F` is supported on `Z` if and only if `j^* F = 0`.
 
-The coefficients are a category `A` as in Mathlib's theory of sheaves on the small étale site, for
+The coefficients are a concrete Grothendieck abelian category `A` whose forgetful functor preserves
+limits and filtered colimits, reflects isomorphisms and sends étale sheaves to étale sheaves, for
 instance modules over a ring in `Type u`. There is no finiteness condition on the schemes.
 
 ## Main declarations
