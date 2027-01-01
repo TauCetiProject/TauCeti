@@ -13,6 +13,7 @@ import Mathlib.FieldTheory.PurelyInseparable.Tower
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.LocalProperties.Reduced
 import Mathlib.RingTheory.PolynomialAlgebra
+import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.FieldTheory.PurelyInseparable.BaseChange
 import TauCeti.FieldTheory.Separable.BaseChange
@@ -87,9 +88,10 @@ private theorem ramificationIdx_mul_finInsepDegree_of_not_isAlgebraic
   obtain ⟨p, hp, hpP⟩ := Algebra.IsAlgebraic.isAlgebraic (R := F')
     (algebraMap F'[X] P.ResidueField X)
   have hpP : algebraMap F'[X] P.ResidueField p = 0 := by
-    rwa [← IsScalarTower.coe_toAlgHom' F', aeval_algHom_apply, aeval_X_left_apply] at hpP
+    rwa [← algebraMap_eq_aeval] at hpP
   have hmem : algebraMap F'[X] (Localization.AtPrime P) p ∈ IsLocalRing.maximalIdeal _ := by
-    rwa [← IsLocalRing.residue_eq_zero_iff]
+    rwa [← IsLocalRing.residue_eq_zero_iff, ← IsLocalRing.ResidueField.algebraMap_eq,
+      ← IsScalarTower.algebraMap_apply]
   obtain ⟨n, hn⟩ := Ring.KrullDimLE.isNilpotent_iff_mem_maximalIdeal.2 hmem
   have hreg := (Module.Flat.isSMulRegular_of_nonZeroDivisors (M := Localization.AtPrime P)
     (mem_nonZeroDivisors_of_ne_zero hp)).pow n
