@@ -510,8 +510,8 @@ end Twist
 section Faithful
 
 variable {k E L G V : Type*} [CommSemiring k] [Field E] [Algebra k E] [CommRing L] [Algebra k L]
-  [Monoid G] [AddCommMonoid V] [Module k V] {ρ : Representation k G V}
-  {α : E →ₐ[k] IntertwiningMap ρ ρ}
+  [Monoid G] [AddCommMonoid V] [Module k V] (ρ : Representation k G V)
+  (α : E →ₐ[k] IntertwiningMap ρ ρ)
 
 /-- **The coefficient ring acts faithfully on a joint eigenspace**, if `V` is nonzero, `E` is a
 field and the evaluation `L ⊗[k] E → L` at `φ` is the projection onto a direct factor: the joint
@@ -545,7 +545,7 @@ evaluation `L ⊗[k] E → L` at `φ` is the projection onto a direct factor. Ne
 theorem nontrivial_baseChangeJointEigenspace [Nontrivial V] [Nontrivial L]
     (φ : E →ₐ[k] L) [φ.IsBaseChangeFactor] :
     Nontrivial (ρ.baseChangeJointEigenspace α φ).toSubmodule := by
-  have := faithfulSMul_baseChangeJointEigenspace (ρ := ρ) (α := α) φ
+  have := ρ.faithfulSMul_baseChangeJointEigenspace α φ
   by_contra h
   have := not_nontrivial_iff_subsingleton.1 h
   exact zero_ne_one (eq_of_smul_eq_smul (α := (ρ.baseChangeJointEigenspace α φ).toSubmodule)
@@ -574,7 +574,7 @@ theorem nonempty_equiv_baseChangeJointEigenspace_iff [Nontrivial V]
   refine ⟨fun ⟨f⟩ ↦ AlgHom.ext fun e ↦ ?_, fun h ↦ h ▸ ⟨.refl _⟩⟩
   let : Module E V := Module.compHom V α.toRingHom
   have : IsScalarTower k E V := α.isScalarTower_compHom
-  have := faithfulSMul_baseChangeJointEigenspace (ρ := ρ) (α := α) φ
+  have := ρ.faithfulSMul_baseChangeJointEigenspace α φ
   refine eq_of_smul_eq_smul (α := (ρ.baseChangeJointEigenspace α φ).toSubmodule) fun x ↦
     f.toLinearEquiv.injective (Subtype.ext ?_)
   -- The vector `f x` lies in both joint eigenspaces, so `e` acts on it as `φ e` and as `ψ e`.
