@@ -32,7 +32,7 @@ separating over the residue field of `V`. But the coordinates of `λ(a) u λ(a)�
 
 public section
 
-open Polynomial WithConv TauCeti TauCeti.Cocharacter IsLocalRing
+open WithConv TauCeti TauCeti.Cocharacter IsLocalRing
 
 universe u
 
@@ -40,39 +40,6 @@ namespace TauCeti.Cocharacter
 
 variable {R : Type u} [CommRing R] {H : Type u} [CommRing H] [HopfAlgebra R H]
   {l : H →ₐc[R] LaurentPolynomial R}
-
-/-- **Conjugates of a unipotent point are not all integral.** Let `V` be a proper valuation subring
-of an algebraically closed field `L`. If `u ∈ U(λ)(L)` is not `1`, then
-for some `a ∈ Lˣ` the point `λ(a) u λ(a)⁻¹` has a coordinate outside `V`. -/
-private theorem exists_conj_pointsHom_apply_notMem {L : Type*} [Field L] [IsAlgClosed L]
-    [Algebra R L] {V : ValuationSubring L} (hV : V ≠ ⊤)
-    {u : WithConv (H →ₐ[R] L)} (hu : u ∈ unipotent L l) (hu1 : u ≠ 1) :
-    ∃ a : Lˣ, ∃ h : H, (pointsHom L l a * u * (pointsHom L l a)⁻¹).ofConv h ∉ V := by
-  by_cases hRV : ∀ r, algebraMap R L r ∈ V
-  swap
-  · obtain ⟨r, hr⟩ := not_forall.mp hRV
-    exact ⟨1, algebraMap R H r, by simpa using hr⟩
-  let P : parabolic L l := ⟨u, unipotent_le_parabolic hu⟩
-  have h0 (h : H) : ((extend L l P).ofConv h).coeff 0 = algebraMap R L (Coalgebra.counit h) :=
-    coeff_zero_extend_of_mem_unipotent hu h
-  obtain ⟨h, hh⟩ : ∃ h, u.ofConv h ≠ algebraMap R L (Coalgebra.counit h) := by
-    by_contra! hc
-    exact hu1 (by ext h; simpa using hc h)
-  have hE1 : ((extend L l P).ofConv h).eval 1 = u.ofConv h := by
-    simpa using congrArg (fun x : WithConv (H →ₐ[R] L) ↦ x.ofConv h)
-      (toConv_aeval_one_comp_extend P)
-  obtain ⟨b, hb⟩ := SetLike.exists_notMem_of_ne_top V hV
-    (Set.eq_univ_of_forall ValuationSubring.mem_top)
-  -- The polynomial `a ↦ h(λ(a) u λ(a)⁻¹)` is not constant, so it takes the value `b`.
-  obtain ⟨a, ha⟩ := IsAlgClosed.eval_surjective (p := (extend L l P).ofConv h) (fun hd ↦ hh <| by
-    rw [← hE1, eq_C_of_natDegree_eq_zero hd, eval_C, h0]) b
-  beta_reduce at ha
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    exact hb (by rw [← ha, ← coeff_zero_eq_eval_zero, h0]; exact hRV _)
-  refine ⟨Units.mk0 a ha0, h, ?_⟩
-  rw [← toConv_aeval_unit_comp_extend P]
-  simpa [ha] using hb
 
 /-- **Separation spreads from the closed fibre.** Let `f` be a parabolic semi-invariant function for
 the cocharacter `λ` of a smooth affine group over a local ring `R`. If `f` is separating over the
@@ -101,7 +68,9 @@ theorem IsParabolicSemiInvariant.isSeparatingParabolicSemiInvariant_of_forall_is
     rw [IsScalarTower.algebraMap_eq R V (ResidueField V), ResidueField.algebraMap_eq]
     infer_instance
   have : IsAbsolutelyIntegrallyClosed V := .of_isIntegrallyClosed_of_isAlgClosed (K := L)
-  obtain ⟨a, h₀, ha⟩ := exists_conj_pointsHom_apply_notMem hVtop hu hu1
+  obtain ⟨a, h₀, ha⟩ := exists_conj_pointsHom_apply_notMem (S := V)
+    ((Set.ne_univ_iff_exists_notMem _).mpr (SetLike.exists_notMem_of_ne_top V hVtop
+      (Set.eq_univ_of_forall ValuationSubring.mem_top))) hu hu1
   have hP : (pointsHom L l.oppositeCocharacter a)⁻¹ ∈ parabolic L l := by
     rw [pointsHom_oppositeCocharacter, map_inv, inv_inv]
     exact levi_le_parabolic (pointsHom_mem_levi a)
