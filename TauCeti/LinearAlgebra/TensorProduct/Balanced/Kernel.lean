@@ -46,7 +46,7 @@ theorem ker_rTensor_of_comp_comp_eq_self (f : M →ₗ[Sᵐᵒᵖ] N) (g : N →
   refine le_antisymm (fun z hz => ?_) (Submodule.map₂_le.2 ?_)
   · simpa only [LinearMap.mem_ker.1 hz, map_zero, sub_zero] using rem_mem z
   · intro m hm v _
-    have h : f m = 0 := hm
-    rw [LinearMap.mem_ker, mk_apply, rTensor_tmul, h, zero_tmul]
+    rw [LinearMap.mem_ker, LinearMap.restrictScalars_apply] at hm
+    rw [LinearMap.mem_ker, mk_apply, rTensor_tmul, hm, zero_tmul]
 
 end TauCeti.BalancedTensorProduct
