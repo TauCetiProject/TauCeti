@@ -118,6 +118,15 @@ theorem antidiagonal_comp_map {H' : Type*} [Semiring H'] [Bialgebra R H']
   subst hf
   exact BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext' fun h a ↦ by simp
 
+/-- The homomorphisms `D(X) → G × D(Y)` are natural in the group `D(X)`: the composite with the
+homomorphism `D(X') → D(X)` given by `q : X → X'` is the homomorphism for `D(X') → G` and
+`D(X') → D(Y)`. -/
+theorem mapDomainBialgHom_comp_antidiagonal {X' : Type*} [CommGroup X'] (q : X →* X') :
+    (MonoidAlgebra.mapDomainBialgHom R q).comp (antidiagonal ε p) =
+      antidiagonal ((MonoidAlgebra.mapDomainBialgHom R q).comp ε) (q.comp p) :=
+  BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext' fun h a ↦ by
+    simp [← MonoidHom.comp_inv, MonoidAlgebra.mapDomainBialgHom_comp]
+
 /-- If `D(X) → D(Y)` is a closed immersion, then so is `D(X) → G × D(Y)`. -/
 theorem antidiagonal_surjective (hp : Function.Surjective p) :
     Function.Surjective (antidiagonal ε p) := by

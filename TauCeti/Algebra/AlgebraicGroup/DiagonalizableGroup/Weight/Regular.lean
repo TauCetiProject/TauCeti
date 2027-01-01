@@ -45,6 +45,8 @@ the regular representation are then finite in number, and with `x` all powers of
   weights of the regular comodules.
 * `TauCeti.DiagonalizableGroup.single_mem_weightSpace`: on the functions on `D(Y)`, the basis
   element `y` has weight `q y` for the homomorphism `D(X) → D(Y)` given by `q : Y → X`.
+* `TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom`: the functions on `D(Y)` of
+  weight `x` are the linear combinations of the `y` with `q y = x`.
 * `BialgHom.eq_unitBialgHom_comp_counitBialgHom_of_finite`: for cancellative torsion-free `X`,
   every homomorphism from `D(X)` to a finite group scheme is trivial.
 -/
@@ -123,6 +125,25 @@ theorem single_mem_weightSpace {Y : Type*} [Monoid X] [Monoid Y] (q : Y →* X) 
   rw [← mul_one r, ← MonoidAlgebra.smul_single']
   refine Submodule.smul_mem _ r (mem_weightSpace.mpr ?_)
   simp
+
+omit [Nontrivial R] in
+/-- For the homomorphism `D(X) → D(Y)` given by `q : Y → X`, the functions on `D(Y)` of weight `x`
+are the linear combinations of the `y ∈ Y` with `q y = x`. -/
+theorem weightSpace_mapDomainBialgHom {Y : Type*} [Monoid X] [Monoid Y] (q : Y →* X) (x : X) :
+    weightSpace (MonoidAlgebra R Y) (MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom x =
+      MonoidAlgebra.supported R R (q ⁻¹' {x}) := by
+  refine le_antisymm ?_ ?_
+  · -- An element of weight `y` for `D(Y)` itself is a multiple of `y`.
+    rw [← CoalgHom.comp_id (MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom,
+      weightSpace_mapDomainBialgHom_comp, iSup₂_le_iff]
+    intro y hy f hf
+    rw [MonoidAlgebra.supported_eq_span_single,
+      ← CoalgHom.id_apply (R := R) (A := MonoidAlgebra R Y) f,
+      map_eq_counit_smul_single_of_mem_weightSpace _ hf]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨y, hy, rfl⟩)
+  · rw [MonoidAlgebra.supported_eq_span_single, Submodule.span_le]
+    rintro _ ⟨y, rfl, rfl⟩
+    exact single_mem_weightSpace q y 1
 
 section TrivialHom
 

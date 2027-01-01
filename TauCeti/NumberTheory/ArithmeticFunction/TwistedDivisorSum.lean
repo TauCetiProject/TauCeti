@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Data.PNat.Defs
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.NumberTheory.LSeries.Dirichlet
 public import TauCeti.NumberTheory.ArithmeticFunction.HeckeEigensequence
@@ -69,6 +71,30 @@ The convention follows Diamond--Shurman, *A First Course in Modular Forms*, Chap
 -/
 
 public section
+
+namespace TauCeti
+
+variable (R : Type*) [Semiring R] {V : Type*} [AddCommGroup V] [Module R V] {M L : ℕ}
+
+/-- Sum a periodic weight minus its simultaneous reflection over the factor pairs
+of each positive integer. -/
+def oddDivisorSumLinearMap (M L : ℕ) :
+    Matrix (ZMod M) (ZMod L) V →ₗ[R] (ℕ+ → V) where
+  toFun F n := ∑ p ∈ (n : ℕ).divisorsAntidiagonal,
+    (F p.1 p.2 - F (-↑p.1) (-↑p.2))
+  map_add' F G := by
+    funext n
+    simp only [Pi.add_apply, Matrix.add_apply, add_sub_add_comm, Finset.sum_add_distrib]
+  map_smul' a F := by
+    funext n
+    simp [smul_sub, Finset.smul_sum]
+
+@[simp]
+lemma oddDivisorSumLinearMap_apply (F : Matrix (ZMod M) (ZMod L) V) (n : ℕ+) :
+    oddDivisorSumLinearMap R M L F n = ∑ p ∈ (n : ℕ).divisorsAntidiagonal,
+      (F p.1 p.2 - F (-↑p.1) (-↑p.2)) := (rfl)
+
+end TauCeti
 
 namespace DirichletCharacter
 

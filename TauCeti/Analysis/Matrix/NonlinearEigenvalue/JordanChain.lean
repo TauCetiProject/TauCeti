@@ -23,6 +23,8 @@ These partial multiplicities control the principal part of the inverse at an eig
 
 * `TauCeti.isJordanChain_congr` and `TauCeti.IsJordanChain.truncate` allow replacing the
   unused tail and shortening a chain, with analogous results for left chains.
+* `TauCeti.isJordanChain_coeff_taylorSeries_iff` describes chains by analytic vector functions
+  `x` for which `F x` vanishes to high order.
 * `TauCeti.isCompleteJordanSystem_congr` allows replacing all unused tails.
 * `TauCeti.IsCompleteJordanSystem.antitone` orders the partial multiplicities, which are
   intrinsic by `TauCeti.IsCompleteJordanSystem.length_unique`.
@@ -41,7 +43,7 @@ public noncomputable section
 
 namespace TauCeti
 
-open Matrix PowerSeries
+open Filter Matrix PowerSeries Topology
 open scoped PowerSeries
 
 variable {𝕜 n m : Type*} [NontriviallyNormedField 𝕜]
@@ -152,6 +154,64 @@ theorem isJordanChain_iff_dvd_mulVec :
   simp only [X_pow_dvd_iff, he]
   exact ⟨fun h ↦ ⟨h.pos, h.head_ne_zero, fun r i hi ↦ congrFun (h.coeff_eq_zero i hi) r⟩,
     fun ⟨hk, hv, h⟩ ↦ ⟨hk, hv, fun i hi ↦ funext fun r ↦ h r i hi⟩⟩
+
+/-- The Taylor coefficients at `a` of an analytic vector function `x` form a Jordan chain of
+length `k` for `F` exactly when `k` is positive, `x a` is nonzero and `F x` vanishes to order at
+least `k` at `a`. -/
+theorem isJordanChain_coeff_taylorSeries_iff
+    (hF : ∀ r c, AnalyticAt 𝕜 (fun z ↦ F z r c) a) {x : 𝕜 → n → 𝕜}
+    (hx : ∀ c, AnalyticAt 𝕜 (fun z ↦ x z c) a) :
+    IsJordanChain F a k (fun i c ↦ coeff i (taylorSeries (fun z ↦ x z c) a)) ↔
+      0 < k ∧ x a ≠ 0 ∧ ∀ r, k ≤ analyticOrderAt (fun z ↦ (F z *ᵥ x z) r) a := by
+  have hmk (c : n) : (PowerSeries.mk fun i ↦ coeff i (taylorSeries (fun z ↦ x z c) a)) =
+      taylorSeries (fun z ↦ x z c) a := by
+    ext i
+    rw [coeff_mk]
+  simp only [isJordanChain_iff_dvd_mulVec, hmk, coeff_zero_eq_constantCoeff_apply,
+    constantCoeff_taylorSeries, ← taylorSeries_mulVec (hF _) hx,
+    (AnalyticAt.matrix_mulVec_apply hF hx _).X_pow_dvd_taylorSeries_iff]
+
+/-- The conjugated Taylor coefficients of an analytic row `x` form a left chain of length
+`k` exactly when `k` is positive, `x a` is nonzero and `x G` vanishes to order at least `k`. -/
+theorem isLeftJordanChain_coeff_taylorSeries_iff [StarAddMonoid 𝕜] {G : 𝕜 → Matrix n m 𝕜}
+    (hG : ∀ r c, AnalyticAt 𝕜 (fun z ↦ G z r c) a) {x : 𝕜 → n → 𝕜}
+    (hx : ∀ r, AnalyticAt 𝕜 (fun z ↦ x z r) a) :
+    IsLeftJordanChain G a k (fun i r ↦ star (coeff i (taylorSeries (fun z ↦ x z r) a))) ↔
+      0 < k ∧ x a ≠ 0 ∧ ∀ c, k ≤ analyticOrderAt (fun z ↦ (x z ᵥ* G z) c) a := by
+  simpa only [isLeftJordanChain_iff, Pi.star_def, star_star, mulVec_transpose] using
+    (isJordanChain_coeff_taylorSeries_iff (F := fun z ↦ (G z)ᵀ) (k := k) (fun r c ↦ hG c r) hx)
+
+/-- If column `c` of `V` agrees near `a` with `∑ i < k, (z - a) ^ i • u i` for a Jordan
+chain `u` of length `k`, then the entries of column `c` of `F V` vanish to order at least `k`. -/
+theorem IsJordanChain.le_analyticOrderAt_mul_apply {u : ℕ → n → 𝕜}
+    (h : IsJordanChain F a k u) (hF : ∀ r c, AnalyticAt 𝕜 (fun z ↦ F z r c) a)
+    {ι : Type*} {V : 𝕜 → Matrix n ι 𝕜} {c : ι}
+    (hV : ∀ᶠ z in 𝓝 a, ∀ r, V z r c = ∑ i ∈ Finset.range k, (z - a) ^ i * u i r) (r : m) :
+    k ≤ analyticOrderAt (fun z ↦ (F z * V z) r c) a := by
+  have heq (r) : (fun z ↦ V z r c) =ᶠ[𝓝 a] fun z ↦ ∑ i ∈ Finset.range k, (z - a) ^ i * u i r :=
+    hV.mono fun _ hz ↦ hz r
+  have hp (r) : AnalyticAt 𝕜 (fun z ↦ V z r c) a := by
+    refine AnalyticAt.congr ?_ (heq r).symm
+    fun_prop
+  have hch := (isJordanChain_congr (w := fun i r ↦ coeff i (taylorSeries (fun z ↦ V z r c) a))
+    fun i hi ↦ funext fun r ↦ by
+      rw [taylorSeries_congr (heq r), coeff_taylorSeries_sum_range a _ hi]).mp h
+  simpa only [Matrix.mul_apply, mulVec, dotProduct] using
+    ((isJordanChain_coeff_taylorSeries_iff hF hp).mp hch).2.2 r
+
+/-- If row `c` of `W` agrees near `a` with the polynomial whose coefficients are the conjugates
+of a left Jordan chain `u` of length `k`, then the entries of row `c` of `W G` vanish to order at
+least `k` at `a`. -/
+theorem IsLeftJordanChain.le_analyticOrderAt_mul_apply [StarAddMonoid 𝕜]
+    {G : 𝕜 → Matrix n m 𝕜} {u : ℕ → n → 𝕜}
+    (h : IsLeftJordanChain G a k u) (hG : ∀ r c, AnalyticAt 𝕜 (fun z ↦ G z r c) a)
+    {ι : Type*} {W : 𝕜 → Matrix ι n 𝕜} {c : ι}
+    (hW : ∀ᶠ z in 𝓝 a, ∀ r, W z c r = ∑ i ∈ Finset.range k, (z - a) ^ i * star (u i r))
+    (r : m) :
+    k ≤ analyticOrderAt (fun z ↦ (W z * G z) c r) a := by
+  simpa only [← transpose_mul, transpose_apply] using
+    (isLeftJordanChain_iff.mp h).le_analyticOrderAt_mul_apply
+      (V := fun z ↦ (W z)ᵀ) (c := c) (fun i j ↦ hG j i) hW r
 
 variable [DecidableEq n] {A : 𝕜 → Matrix n n 𝕜}
 
