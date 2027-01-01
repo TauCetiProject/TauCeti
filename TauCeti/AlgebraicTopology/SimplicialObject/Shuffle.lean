@@ -352,9 +352,8 @@ lemma ιTensorObj_shuffle_f_one_one :
     ext j; fin_cases j <;> rfl
   have h₁ : SimplexCategory.toMk₁ ((1 : Fin 2).succ.castSucc) = SimplexCategory.σ 0 := by
     ext j; fin_cases j <;> rfl
-  rw [ιTensorObj_shuffle_f_one_right, Fin.sum_univ_two, h₀, h₁, Fin.val_zero, Fin.val_one,
-    add_zero, pow_one, neg_one_smul, pow_succ, pow_one, neg_one_mul, neg_neg, one_smul,
-    neg_add_eq_sub, SimplicialObject.σ_def B 0, SimplicialObject.σ_def B 1]
+  rw [ιTensorObj_shuffle_f_one_right, Fin.sum_univ_two, h₀, h₁, sub_eq_neg_add]
+  simp [SimplicialObject.σ_def]
 
 section Braiding
 
