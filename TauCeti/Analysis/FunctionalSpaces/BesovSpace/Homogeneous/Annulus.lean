@@ -32,6 +32,10 @@ Without the corrections `Qⱼ` the series need not converge when `s` exceeds `n 
 dimension of `E`, because the pieces `uⱼ` may then grow as `j → -∞`. The seminorm of
 `\dot B^s_{p,q}` does not see the corrections.
 
+A finite sum needs no corrections. If `t` has `N` elements and `2^{js} ‖uⱼ‖_p ≤ B` for `j ∈ t`, then
+`∑_{j ∈ t} uⱼ` lies in `\dot B^s_{p,q}`, with seminorm at most `C B N^{1/q}`
+(`TauCeti.HomogeneousBesovSpace.exists_toDistr_eq_sum_and_norm_le_of_annulus`).
+
 ## The argument
 
 * *High frequencies.* The pieces with `j ≥ 0` have a convergent sum by the inhomogeneous theorem.
@@ -197,5 +201,81 @@ theorem exists_hasSum_sub_toDistr_and_norm_le_of_annulus (s : ℝ) {a : ℝ} (ha
   calc ‖K • W‖ = K * ‖W‖ := by rw [norm_smul, Real.norm_of_nonneg hK]
     _ ≤ K * (2 * L * ‖w‖) := by gcongr
     _ = K * (2 * L) * ‖w‖ := by ring
+
+/-- The sequence equal to `B ≥ 0` on a finite set of `N` integers and to `0` off it has norm at most
+`B N^{1/q}` in `ℓ^q(ℤ)`. -/
+private theorem exists_lp_eq_ite_and_norm_le (t : Finset ℤ) {B : ℝ} (hB : 0 ≤ B) (q : ℝ≥0∞)
+    [Fact (1 ≤ q)] : ∃ w : lp (fun _ : ℤ ↦ ℝ) q, (∀ j, w j = if j ∈ t then B else 0) ∧
+      ‖w‖ ≤ B * (t.card : ℝ) ^ q.toReal⁻¹ := by
+  have hq : 0 < q := zero_lt_one.trans_le Fact.out
+  have hw (j : ℤ) : (∑ i ∈ t, lp.single q i B : lp (fun _ : ℤ ↦ ℝ) q) j =
+      if j ∈ t then B else 0 := by
+    simp only [FunLike.coe_sum, Finset.sum_apply, lp.coeFn_single, Finset.sum_pi_single]
+  refine ⟨∑ i ∈ t, lp.single q i B, hw, ?_⟩
+  rcases eq_or_ne q ∞ with rfl | hq'
+  · simp only [ENNReal.toReal_top, inv_zero, Real.rpow_zero, mul_one]
+    refine lp.norm_le_of_forall_le hB fun j ↦ ?_
+    rw [hw]
+    split_ifs <;> simp [abs_of_nonneg, hB]
+  · have hr : 0 < q.toReal := ENNReal.toReal_pos hq.ne' hq'
+    refine le_of_eq ((Real.rpow_left_inj (norm_nonneg _) (by positivity) hr.ne').1 ?_)
+    rw [lp.norm_sum_single hr, Finset.sum_const, nsmul_eq_mul,
+      Real.mul_rpow hB (by positivity), ← Real.rpow_mul (Nat.cast_nonneg _),
+      inv_mul_cancel₀ hr.ne', Real.rpow_one, Real.norm_of_nonneg hB, mul_comm]
+
+/-- **Finite sums of pieces with spectra in dyadic annuli.** Let `s : ℝ`, `a > 0` and `b : ℝ`.
+There is `C`, depending only on `F`, `φ`, `a`, `b` and `s`, with the following property. Let
+`1 ≤ p, q ≤ ∞`, and let `uⱼ ∈ Lᵖ`, `j ∈ t`, be finitely many functions whose Fourier transforms
+vanish outside the closed ball of radius `2^j b` and on the open ball of radius `2^j a`. If
+`2^{js} ‖uⱼ‖_p ≤ B` for every `j ∈ t`, then `∑_{j ∈ t} uⱼ` is an element of `\dot B^s_{p,q}` of
+seminorm at most `C B N^{1/q}`, where `N` is the number of elements of `t`. A finite sum needs no
+corrections with spectrum at the origin, unlike the series of
+`TauCeti.HomogeneousBesovSpace.exists_hasSum_sub_toDistr_and_norm_le_of_annulus`. -/
+theorem exists_toDistr_eq_sum_and_norm_le_of_annulus (s : ℝ) {a : ℝ} (ha : 0 < a) (b : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {q : ℝ≥0∞} [Fact (1 ≤ q)] (t : Finset ℤ)
+      (u : ℤ → Lp F p (volume : Measure E)) {B : ℝ}, 0 ≤ B →
+      (∀ j ∈ t, IsVanishingOn (𝓕 (u j : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (2 ^ j * b))ᶜ) →
+      (∀ j ∈ t, IsVanishingOn (𝓕 (u j : 𝓢'(E, F)) : 𝓢'(E, F)) (ball 0 (2 ^ j * a))) →
+      (∀ j ∈ t, 2 ^ (s * j) * ‖u j‖ ≤ B) →
+      ∃ v : HomogeneousBesovSpace F φ s p q, v.toDistr = ∑ j ∈ t, (u j : 𝓢'(E, F)) ∧
+        ‖v‖ ≤ C * (B * (t.card : ℝ) ^ q.toReal⁻¹) := by
+  obtain ⟨C, hC⟩ := exists_hasSum_sub_toDistr_and_norm_le_of_annulus (F := F) φ s ha b
+  refine ⟨max C 0, le_max_right _ _, fun {p} _ {q} _ t u B hB hb ha' hu ↦ ?_⟩
+  have hzero (S : Set E) : IsVanishingOn (𝓕 ((0 : Lp F p (volume : Measure E)) : 𝓢'(E, F)) :
+      𝓢'(E, F)) S := fun ψ _ ↦ by simp
+  -- Extend the family by zero, and dominate its weighted norms by `B` on `t` and `0` off `t`.
+  set u' : ℤ → Lp F p (volume : Measure E) := fun j ↦ if j ∈ t then u j else 0 with hu'
+  obtain ⟨w, hwj, hwn⟩ := exists_lp_eq_ite_and_norm_le t hB q
+  obtain ⟨v, Q, hQ, hsum, hvn⟩ := hC u' w
+    (fun j ↦ by by_cases hj : j ∈ t <;> simp only [hu', hj, ite_true, ite_false, hb, hzero])
+    (fun j ↦ by by_cases hj : j ∈ t <;> simp only [hu', hj, ite_true, ite_false, ha', hzero])
+    fun j ↦ by
+      rw [hwj]
+      by_cases hj : j ∈ t
+      · simpa only [hu', hj, ite_true] using hu j hj
+      · simp [hu', hj]
+  -- The corrections `Qⱼ` have no homogeneous blocks, so `v` has the blocks of `∑_{j ∈ t} uⱼ`.
+  have hfin : HasSum (fun j ↦ (u' j : 𝓢'(E, F))) (∑ j ∈ t, (u j : 𝓢'(E, F))) := by
+    have h : HasSum (fun j ↦ (u' j : 𝓢'(E, F))) (∑ j ∈ t, (u' j : 𝓢'(E, F))) :=
+      hasSum_sum_of_ne_finset_zero fun j hj ↦ by simp [hu', hj]
+    have ht : ∑ j ∈ t, (u' j : 𝓢'(E, F)) = ∑ j ∈ t, (u j : 𝓢'(E, F)) :=
+      Finset.sum_congr rfl fun j hj ↦ by simp only [hu', hj, ite_true]
+    rwa [ht] at h
+  have hblock (k : ℤ) : homogeneousLittlewoodPaleyBlock F φ k (∑ j ∈ t, (u j : 𝓢'(E, F))) =
+      v.block k := by
+    rw [coe_block]
+    refine (hfin.map (homogeneousLittlewoodPaleyBlock F φ k) (map_continuous _)).unique ?_
+    refine (hsum.map (homogeneousLittlewoodPaleyBlock F φ k) (map_continuous _)).congr_fun
+      fun j ↦ ?_
+    rw [Function.comp_apply, Function.comp_apply, map_sub,
+      homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_zero φ (hQ j), sub_zero]
+  obtain ⟨v', hv', hvn'⟩ := exists_toDistr_eq_and_norm_le_of_homogeneousLittlewoodPaleyBlock_eq
+    (s := s) v.block (lp.toNorm v.weightedBlocks) hblock fun k ↦ by
+      rw [lp.coe_toNorm, norm_weightedBlocks_apply]
+  refine ⟨v', hv', hvn'.trans ?_⟩
+  rw [lp.norm_toNorm, norm_weightedBlocks]
+  calc ‖v‖ ≤ C * ‖w‖ := hvn
+    _ ≤ max C 0 * (B * (t.card : ℝ) ^ q.toReal⁻¹) :=
+        mul_le_mul (le_max_left _ _) hwn (norm_nonneg _) (le_max_right _ _)
 
 end TauCeti.HomogeneousBesovSpace
