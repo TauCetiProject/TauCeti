@@ -59,14 +59,21 @@ theorem range_inl_mul_range_eq_univ (h : Function.Surjective (T.rightHom.comp φ
     sup_comm, ← Subgroup.comap_map_eq, ← MonoidHom.range_comp,
     MonoidHom.range_eq_top_of_surjective _ h, Subgroup.comap_top, Subgroup.coe_top]
 
+/-- If a map into an extension is surjective on the quotient, then every element of the extension
+is a product of a kernel element and an element of the image. -/
+theorem exists_inl_mul_eq (h : Function.Surjective (T.rightHom.comp φ)) (e : E') :
+    ∃ (n : N) (x : E), T.inl n * φ x = e := by
+  obtain ⟨_, ⟨n, rfl⟩, _, ⟨x, rfl⟩, h⟩ :=
+    (T.range_inl_mul_range_eq_univ φ h).symm ▸ Set.mem_univ e
+  exact ⟨n, x, h⟩
+
 /-- Two homomorphisms out of an extension are equal if they agree on the kernel and after
 composition with a homomorphism whose image maps onto the quotient. -/
 theorem hom_ext_of_surjective_comp {H : Type*} [Monoid H]
     (h : Function.Surjective (T.rightHom.comp φ)) {F F' : E' →* H}
     (hinl : F.comp T.inl = F'.comp T.inl) (hcomp : F.comp φ = F'.comp φ) : F = F' := by
   ext t
-  obtain ⟨_, ⟨n, rfl⟩, _, ⟨x, rfl⟩, rfl⟩ :=
-    (T.range_inl_mul_range_eq_univ φ h).symm ▸ Set.mem_univ t
+  obtain ⟨n, x, rfl⟩ := T.exists_inl_mul_eq φ h t
   simpa using congr($(DFunLike.congr_fun hinl n) * $(DFunLike.congr_fun hcomp x))
 
 end GroupExtension
