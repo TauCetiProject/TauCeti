@@ -137,6 +137,7 @@ theorem finite_support_apply_mul_out {A : Type*} [Zero A] {K : Subgroup G}
 
 /-- A sum over the cosets of a subgroup of the trivial group has one term: the sum of `f (g * u)` is
 `f g`. -/
+@[simp]
 theorem finsum_apply_mul_out_bot {A : Type*} [AddCommMonoid A] (L : Subgroup (⊥ : Subgroup G))
     (f : G → A) (g : G) : ∑ᶠ u : (⊥ : Subgroup G) ⧸ L, f (g * u.out) = f g := by
   have hu (u : (⊥ : Subgroup G) ⧸ L) : (u.out : G) = 1 := mem_bot.1 u.out.property

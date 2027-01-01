@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
@@ -51,20 +52,22 @@ Combining the symmetrizing right factor over a valuation pair
 * `Valuation.isMulCommutative_heckeAlgebraLevel_integralGL_integer`: the Hecke algebra of level
   `integralGL v.integer F n` over a commutative ring is commutative, for a valuation `v` of `F`.
 
+For a valuation ring `R` with fraction field `K` the file also has:
+
+* `TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup`: the Iwasawa decomposition for a
+  standard parabolic subgroup, and
+  `HeckeRing.GLn.leviSubgroup_mul_unitriangularSubgroup_mul_integralGL_eq_univ`: the same
+  decomposition as `GL_m(K) = M N GL_m(R)`, for the parabolic subgroup `M N`.
+* `HeckeRing.GLn.range_inclusion_mul_unitriangularSubgroup_mul_integralGL_eq_univ`: the Iwasawa
+  decomposition `M = M' (N' ∩ M) M(R)` of a standard Levi subgroup `M`, for a ranking `b'` with a
+  finer partition, with Levi subgroup `M'` and block upper unitriangular group `N'`.
+
 For the ring of integers of a valuation the file also has:
 
 * `HeckeRing.GLn.mem_integralGL_integer_iff`, `HeckeRing.GLn.diagGL_mem_integralGL_integer_iff`:
   membership in `integralGL v.integer F n` in terms of the entries.
 * `Valuation.exists_eq_mul_diagGL_mul_mem_integralGL`, `Valuation.map_eq_of_mul_diagGL_mul_eq`: the
   Iwasawa decomposition, and the uniqueness of the valuations of its diagonal entries.
-
-For a valuation ring `R` with fraction field `F` the file also has these Iwasawa decompositions:
-
-* `HeckeRing.GLn.leviSubgroup_mul_unitriangularSubgroup_mul_integralGL_eq_univ`:
-  `GL_m(F) = M N GL_m(R)` for a standard parabolic subgroup `M N`.
-* `HeckeRing.GLn.range_inclusion_mul_unitriangularSubgroup_mul_integralGL_eq_univ`:
-  `M = M' (N' ∩ M) M(R)` for a standard Levi subgroup `M` and a ranking `b'` with a finer partition,
-  with Levi subgroup `M'` and block upper unitriangular group `N'`.
 
 ## References
 
@@ -252,6 +255,18 @@ theorem diagGL_mem_integralGL_integer_iff {m F : Type*} [Fintype m] [DecidableEq
   rw [Pi.inv_apply, Units.val_inv_eq_inv_val, map_inv₀,
     inv_le_one₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 (t i).ne_zero)), ← le_antisymm_iff]
 
+/-- **The Iwasawa decomposition** for a standard parabolic subgroup of `GL_m(K)`, where `K` is the
+fraction field of a valuation ring `R`: every `g` is `k * p` with `k ∈ GL_m(R)` and `p` block upper
+triangular. -/
+theorem _root_.TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup (R : Type*) {K : Type*}
+    [CommRing R] [IsDomain R] [ValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
+    {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] (b : m → α) (g : GL m K) :
+    ∃ k ∈ integralGL R K m, ∃ p ∈ blockTriangularGroup K b, g = k * p := by
+  obtain ⟨k, hk⟩ := ValuationRing.exists_mul_map_blockTriangular R b (g⁻¹ : GL m K).val
+  exact ⟨GeneralLinearGroup.map (algebraMap R K) k, ⟨k, rfl⟩,
+    (g⁻¹ * GeneralLinearGroup.map (algebraMap R K) k)⁻¹,
+    inv_mem (mem_blockTriangularGroup_iff.2 hk), by group⟩
+
 /-- **The Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪)` for the ring of integers `𝒪` of a
 valuation of a field `F`: every `g` is `u * t * k` with `u` upper unitriangular, `t` diagonal and
 `k ∈ GL_m(𝒪)`. -/
@@ -277,10 +292,8 @@ theorem leviSubgroup_mul_unitriangularSubgroup_mul_integralGL_eq_univ {m α F R 
       (integralGL R F m : Set (GL m F)) = Set.univ := by
   rw [← coe_blockTriangularGroup_eq_mul]
   refine Set.eq_univ_of_forall fun g ↦ ?_
-  obtain ⟨k, hk⟩ := ValuationRing.exists_mul_map_blockTriangular R b g.val
-  exact Set.mem_mul.2 ⟨g * GeneralLinearGroup.map (algebraMap R F) k,
-    mem_blockTriangularGroup_iff.2 (by simpa using hk), _, inv_mem ⟨k, rfl⟩,
-    mul_inv_cancel_right _ _⟩
+  obtain ⟨k, hk, p, hp, h⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup R b g⁻¹
+  exact Set.mem_mul.2 ⟨p⁻¹, inv_mem hp, k⁻¹, inv_mem hk, by rw [← _root_.mul_inv_rev, ← h, inv_inv]⟩
 
 /-- **The Iwasawa decomposition in a standard Levi subgroup**: `M = M' (N' ∩ M) M(R)` for a
 valuation ring `R` with fraction field `F`, where `M` and `M'` are the groups of block diagonal

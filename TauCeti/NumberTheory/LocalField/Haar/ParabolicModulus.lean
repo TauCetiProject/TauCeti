@@ -55,6 +55,7 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
 * `Units.blockModulusChar_id`: for the upper triangular subgroup the character is
   `TauCeti.borelModulusChar` of the diagonal entries, and `Units.blockModulusChar_id_diagGL` is
   its value at the diagonal matrices `ϖ ^ a`.
+* `Units.blockModulusChar_const`: for a constant ranking the character is trivial.
 * `Units.blockModulusChar_eq_one_of_mem_range_map`: the character is trivial on `P ∩ GL_m(𝒪)`.
 * `Units.isSmoothCharacter_blockModulusChar`: the character is smooth.
 
@@ -201,6 +202,13 @@ theorem blockModulusChar_eq_one_of_mem_unitriangularSubgroup {β : Type*} [Linea
     blockModulusChar F b u p = 1 := by
   simp [blockModulusChar_apply, blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup p hp]
 
+/-- For a constant ranking the parabolic subgroup is the whole group, and its modulus character is
+trivial. -/
+@[simp]
+theorem blockModulusChar_const (c : α) (u : Aˣ) : blockModulusChar F (fun _ : m ↦ c) u = 1 := by
+  ext1 p
+  simp [blockModulusChar_apply]
+
 /-- The modulus character of a standard parabolic subgroup `P`, and its square roots, are trivial on
 `P ∩ GL_m(𝒪)`: the integral matrices in `P` with integral inverse. -/
 theorem blockModulusChar_eq_one_of_mem_range_map (u : Aˣ) {p : blockTriangularGroup F b}
@@ -211,7 +219,8 @@ theorem blockModulusChar_eq_one_of_mem_range_map (u : Aˣ) {p : blockTriangularG
   have hk := (comap_generalLinearGroupMap_blockTriangularGroup_of_injective b
     (FaithfulSMul.algebraMap_injective 𝒪[F] F)).le hP
   have hv : normalizedValuation F (blockRadicalAdDet F b ⟨_, hP⟩) = 1 := by
-    rw [← (algebraMap 𝒪[F] F).map_blockRadicalAdDet ⟨k, hk⟩, normalizedValuation_eq_one_iff]
+    rw [← (algebraMap 𝒪[F] F).map_blockRadicalAdDet (p := ⟨k, hk⟩) rfl,
+      normalizedValuation_eq_one_iff]
     exact (Valuation.integer.integers (valuation F)).one_of_isUnit (Units.isUnit _)
   rw [blockModulusChar_apply, hv, toAdd_one, neg_zero, zpow_zero]
 

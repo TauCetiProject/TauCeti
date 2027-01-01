@@ -154,8 +154,7 @@ theorem normalizedLeviDescent_const_apply (c : α) (s : Aˣ)
     (f : (integralGL 𝒪[F] F m).HeckeFunctionAlgebra A) (g : leviSubgroup (fun _ : m ↦ c) F) :
     normalizedLeviDescent (fun _ ↦ c) s f g = f g := by
   rw [normalizedLeviDescent, leviDescentAlgHom_apply, leviDescent_const_apply, halfModulus_apply,
-    Units.blockModulusChar_apply, blockRadicalAdDet_const]
-  simp
+    Units.blockModulusChar_const, _root_.one_apply, Units.val_one, one_mul]
 
 /-- **Normalized descent between standard Levi subgroups**, as a homomorphism of algebras. Let `b'`
 be a ranking finer than `b`, with Levi subgroups `M' ≤ M`. This is the descent from `M` to `M'`

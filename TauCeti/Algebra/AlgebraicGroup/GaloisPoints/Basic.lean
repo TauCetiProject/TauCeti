@@ -42,6 +42,8 @@ fixed points are the rational points `G(k)`.
 
 ## Main results
 
+* `TauCeti.GaloisPoints.isEmbedding_map_of_surjective`: the inclusion of a closed subgroup is a
+  topological embedding on points.
 * `TauCeti.GaloisPoints.mapValue_toAlgHom_mapValue_restrictNormalHom`: extension of scalars
   `G(L) → G(M)` is equivariant along the restriction `Gal(M/K) → Gal(L/K)`.
 * `TauCeti.GaloisPoints.isOpen_stabilizer_of_map`: for `L/k` algebraic, a point has open stabilizer

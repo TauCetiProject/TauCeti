@@ -12,8 +12,8 @@ public import TauCeti.Probability.Renewal.Measure
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Multichoose
 import TauCeti.MeasureTheory.Group.Convolution.Nat
-import TauCeti.MeasureTheory.Measure.NatCast
 import TauCeti.Probability.Distributions.Sibuya.Tail
+import TauCeti.Probability.Renewal.Lattice.Renewal
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -95,30 +95,24 @@ theorem renewalMeasure_sibuyaMeasure_singleton (hα : α ∈ Icc 0 1) (n : ℕ) 
     sum_sibuyaWeightReal_mul_multichoose]
   simp
 
-/-- The renewal measure of Sibuya gaps on `ℝ≥0` is the image of the one on `ℕ`. -/
-private theorem renewalMeasure_map_natCast_sibuyaMeasure (α : ℝ) :
-    ((sibuyaMeasure α).map (Nat.cast : ℕ → ℝ≥0)).renewalMeasure =
-      (sibuyaMeasure α).renewalMeasure.map (Nat.cast : ℕ → ℝ≥0) := by
-  simpa only [Nat.coe_castAddMonoidHom] using
-    (Measure.map_renewalMeasure (sibuyaMeasure α) (Nat.castAddMonoidHom ℝ≥0)
-      (measurable_of_countable _)).symm
-
 /-- The renewal masses of Sibuya gaps at the integers, as multiset coefficients. -/
 theorem renewalMeasure_map_natCast_sibuyaMeasure_real_singleton (hα : α ∈ Icc 0 1) (n : ℕ) :
     ((sibuyaMeasure α).map (Nat.cast : ℕ → ℝ≥0)).renewalMeasure.real {(n : ℝ≥0)} =
       _root_.Ring.multichoose α n := by
-  rw [renewalMeasure_map_natCast_sibuyaMeasure, measureReal_def, Measure.map_natCast_singleton,
-    renewalMeasure_sibuyaMeasure_singleton hα,
+  have h := Measure.renewalMeasure_map_natCast_mul_singleton (sibuyaMeasure α) one_pos n
+  simp only [mul_one] at h
+  rw [measureReal_def, h, renewalMeasure_sibuyaMeasure_singleton hα,
     ENNReal.toReal_ofReal (Ring.multichoose_nonneg hα.1 n)]
 
-/-- The cumulative renewal masses of Sibuya gaps, as multiset coefficients. -/
-theorem renewalMeasure_map_natCast_sibuyaMeasure_real_Iic (hα : α ∈ Icc 0 1) (n : ℕ) :
-    ((sibuyaMeasure α).map (Nat.cast : ℕ → ℝ≥0)).renewalMeasure.real (Iic (n : ℝ≥0)) =
-      _root_.Ring.multichoose (α + 1) n := by
-  rw [renewalMeasure_map_natCast_sibuyaMeasure,
-    map_measureReal_apply (measurable_of_countable _) measurableSet_Iic,
-    Nat.preimage_Iic zero_le, Nat.floor_natCast, ← Finset.coe_Iic, ← Nat.range_succ_eq_Iic,
-    measureReal_def, ← sum_measure_singleton]
+/-- The cumulative renewal masses of Sibuya gaps, as multiset coefficients:
+`U([0, x]) = Ring.multichoose (α + 1) ⌊x⌋₊`. This is one more than the renewal function at `x`, by
+`MeasureTheory.Measure.renewalMeasure_Iic`. -/
+theorem renewalMeasure_map_natCast_sibuyaMeasure_real_Iic (hα : α ∈ Icc 0 1) (x : ℝ≥0) :
+    ((sibuyaMeasure α).map (Nat.cast : ℕ → ℝ≥0)).renewalMeasure.real (Iic x) =
+      _root_.Ring.multichoose (α + 1) ⌊x⌋₊ := by
+  have h := Measure.renewalMeasure_map_natCast_mul_Iic (sibuyaMeasure α) one_pos x
+  simp only [mul_one, div_one] at h
+  rw [measureReal_def, h, ← Finset.coe_Iic, ← Nat.range_succ_eq_Iic, ← sum_measure_singleton]
   simp only [renewalMeasure_sibuyaMeasure_singleton hα]
   rw [← ENNReal.ofReal_sum_of_nonneg fun k _ ↦ Ring.multichoose_nonneg hα.1 k,
     ENNReal.toReal_ofReal (Finset.sum_nonneg fun k _ ↦ Ring.multichoose_nonneg hα.1 k),
@@ -136,21 +130,18 @@ theorem renewalMeasure_map_natCast_sibuyaMeasure_real_singleton_eq_Gamma_div (h�
 theorem renewalMeasure_map_natCast_sibuyaMeasure_real_Iic_eq_Gamma_div (hα : α ∈ Icc 0 1) (n : ℕ) :
     ((sibuyaMeasure α).map (Nat.cast : ℕ → ℝ≥0)).renewalMeasure.real (Iic (n : ℝ≥0)) =
       Real.Gamma (n + 1 + α) / (Real.Gamma (1 + α) * n.factorial) := by
-  rw [renewalMeasure_map_natCast_sibuyaMeasure_real_Iic hα, Real.multichoose_eq_Gamma_div
-    (Real.ne_neg_natCast_of_pos (add_pos_of_nonneg_of_pos hα.1 one_pos)), add_comm α 1,
-    add_right_comm, add_comm 1 (n : ℝ)]
+  rw [renewalMeasure_map_natCast_sibuyaMeasure_real_Iic hα, Nat.floor_natCast,
+    Real.multichoose_eq_Gamma_div
+      (Real.ne_neg_natCast_of_pos (add_pos_of_nonneg_of_pos hα.1 one_pos)),
+    add_comm α 1, add_right_comm, add_comm 1 (n : ℝ)]
 
 /-! ### The lattice span -/
 
 /-- For `0 < α`, the greatest lattice span of the Sibuya law is `1`. -/
 theorem isGreatest_setOf_isLatticeSpan_map_natCast_sibuyaMeasure (hα : 0 < α) :
     IsGreatest {b | ((sibuyaMeasure α).map (Nat.cast : ℕ → ℝ≥0)).IsLatticeSpan b} 1 := by
-  refine Measure.IsLatticeSpan.isGreatest_of_measure_singleton_pos ⟨one_pos, ?_⟩ ?_
-  · simpa only [mul_one] using
-      ae_map_mem_range (countable_range (Nat.cast : ℕ → ℝ≥0)).measurableSet
-        (measurable_of_countable _).aemeasurable (μ := sibuyaMeasure α)
-  · rw [← Nat.cast_one, Measure.map_natCast_singleton]
-    simpa using hα
+  simpa using Measure.isGreatest_setOf_isLatticeSpan_map_natCast_mul (ν := sibuyaMeasure α)
+    (by simpa using hα) one_pos
 
 /-! ### The strong renewal asymptotic -/
 

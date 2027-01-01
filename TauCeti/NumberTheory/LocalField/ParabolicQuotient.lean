@@ -11,7 +11,6 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSystem
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
@@ -26,7 +25,6 @@ parabolic induction from `P` is exact.
 
 ## Main results
 
-* `TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup`: the Iwasawa decomposition.
 * `TauCeti.exists_mem_integralGL_mk_eq`: `GL m 𝒪[F]` is transitive on `GL m F ⧸ P`.
 * `TauCeti.compactSpace_quotient_blockTriangularGroup`: `GL m F ⧸ P` is compact.
 * `TauCeti.compactSpace_quotient_glTitsSystem_subgroupB`: the full flag variety, described by the
@@ -39,17 +37,6 @@ open HeckeRing.GLn Matrix ValuativeRel
 
 namespace TauCeti
 
-/-- **The Iwasawa decomposition** for a standard parabolic subgroup of `GL m F`: every `g` is
-`k * p` with `k ∈ GL m 𝒪[F]` and `p` block upper triangular. -/
-theorem exists_mem_integralGL_mul_mem_blockTriangularGroup {F : Type*} [Field F] [ValuativeRel F]
-    {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] (b : m → α) (g : GL m F) :
-    ∃ k ∈ integralGL 𝒪[F] F m, ∃ p ∈ blockTriangularGroup F b, g = k * p := by
-  have hg := (leviSubgroup_mul_unitriangularSubgroup_mul_integralGL_eq_univ (R := 𝒪[F]) b).superset
-    (Set.mem_univ g⁻¹)
-  rw [← coe_blockTriangularGroup_eq_mul] at hg
-  obtain ⟨p, hp, k, hk, h⟩ := Set.mem_mul.1 hg
-  exact ⟨k⁻¹, inv_mem hk, p⁻¹, inv_mem hp, by rw [← _root_.mul_inv_rev, h, inv_inv]⟩
-
 /-- The group `GL m 𝒪[F]` is transitive on the partial flag variety `GL m F ⧸ P`. -/
 theorem exists_mem_integralGL_mk_eq {F : Type*} [Field F] [ValuativeRel F] {m α : Type*}
     [Fintype m] [DecidableEq m] [LinearOrder α] (b : m → α)
@@ -57,7 +44,7 @@ theorem exists_mem_integralGL_mk_eq {F : Type*} [Field F] [ValuativeRel F] {m α
     ∃ k ∈ integralGL 𝒪[F] F m, (k : GL m F ⧸ blockTriangularGroup F b) = x := by
   induction x using QuotientGroup.induction_on with
   | H g =>
-    obtain ⟨k, hk, p, hp, rfl⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup b g
+    obtain ⟨k, hk, p, hp, rfl⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup 𝒪[F] b g
     exact ⟨k, hk, (QuotientGroup.mk_mul_of_mem k hp).symm⟩
 
 /-- **The partial flag varieties of `GL m F` are compact** for a nonarchimedean local field `F`:
@@ -69,7 +56,7 @@ instance compactSpace_quotient_blockTriangularGroup {F : Type*} [Field F] [Valua
   refine QuotientGroup.compactSpace_of_isCompact_mul_eq_univ
     (isCompact_iff_compactSpace.2 (compactSpace_integralGL_integer F m)) ?_
   refine Set.eq_univ_of_forall fun g ↦ ?_
-  obtain ⟨k, hk, p, hp, rfl⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup b g
+  obtain ⟨k, hk, p, hp, rfl⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup 𝒪[F] b g
   exact Set.mul_mem_mul hk hp
 
 /-- The full flag variety `GLₙ₊₁(F) ⧸ B`, in its description by the Tits system, is compact. -/

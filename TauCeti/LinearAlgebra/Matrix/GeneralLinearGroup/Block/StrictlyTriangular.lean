@@ -115,15 +115,12 @@ theorem blockRadicalAdDet_eq_prod (p : blockTriangularGroup R b) :
     GeneralLinearGroup.val_det_apply, coe_diagBlock, InvMemClass.coe_inv]
 
 open BlockTriangularGroup in
-/-- The determinant of the adjoint action commutes with ring homomorphisms. -/
+/-- The determinant of the adjoint action commutes with ring homomorphisms: if `q` is the image of
+`p` under `f : R →+* S`, then the determinant of `q` is the image of that of `p`. -/
 theorem _root_.RingHom.map_blockRadicalAdDet {S : Type*} [CommRing S] (f : R →+* S)
-    (p : blockTriangularGroup R b) :
-    Units.map f (blockRadicalAdDet R b p) = blockRadicalAdDet S b
-      ⟨GeneralLinearGroup.map f p, mem_blockTriangularGroup_iff.2 <| by
-        simpa using (mem_blockTriangularGroup_iff.1 p.property).map f⟩ := by
-  suffices H : ∀ q : blockTriangularGroup S b, (q : GL m S) = GeneralLinearGroup.map f p →
-      Units.map f (blockRadicalAdDet R b p) = blockRadicalAdDet S b q from H _ rfl
-  intro q hq
+    {p : blockTriangularGroup R b} {q : blockTriangularGroup S b}
+    (hq : (q : GL m S) = GeneralLinearGroup.map f p) :
+    Units.map f (blockRadicalAdDet R b p) = blockRadicalAdDet S b q := by
   have hdet (a : α) : Units.map f (GeneralLinearGroup.det (diagBlock b a p)) =
       GeneralLinearGroup.det (diagBlock b a q) := by
     rw [← GeneralLinearGroup.map_det]
