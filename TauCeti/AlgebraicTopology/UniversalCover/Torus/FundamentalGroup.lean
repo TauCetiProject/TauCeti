@@ -31,6 +31,8 @@ given by the degrees of the two coordinate loops (`TauCeti.torusFundamentalGroup
   `AddCircle.piFundamentalGroupMulEquivZero`: the basepoint-`0` specialisations.
 * `AddCircle.piFundamentalGroupMulEquivZero_torusLoop`: the straight loop `TauCeti.torusLoop p n`
   winding `n i` times around the `i`-th circle is sent to `n`.
+* `AddCircle.piFundamentalGroupMulEquivZero_mapOfEq_smulVecHom`: integral matrices act on
+  winding vectors by matrix multiplication.
 * `TauCeti.torusFundamentalGroupMulEquiv`: `π₁(S¹ × S¹, x) ≃* ℤ × ℤ`, and
   `TauCeti.torusFundamentalGroupMulEquiv_fromPath`: a loop goes to the degrees of its
   coordinate loops.
@@ -191,6 +193,31 @@ theorem piFundamentalGroupMulEquivZero_torusLoop {ι : Type*} {p : ι → ℝ} (
   -- memberships, which `rw` and `simp` cannot see as the endpoint equations `cast` expects.
   exact congrArg Path.Homotopic.Quotient.mk
     (Path.ext (funext fun t => (TauCeti.torusLoop_apply p n t i).symm))
+
+/-- An integral matrix between tori with a common nonzero period acts on the fundamental
+groups by multiplying the column of winding numbers. -/
+theorem piFundamentalGroupMulEquivZero_mapOfEq_smulVecHom {ι κ : Type*} [Fintype ι]
+    {p : ℝ} (hp : p ≠ 0) (A : Matrix κ ι ℤ) (g : FundamentalGroup (ι → AddCircle p) 0) :
+    piFundamentalGroupMulEquivZero (fun _ : κ ↦ hp)
+        (FundamentalGroup.mapOfEq (ContinuousMap.ofClass (A.smulVecHom (AddCircle p)))
+          (by ext; simp) g) =
+      fun i ↦ Multiplicative.ofAdd
+        (A.mulVec (fun j ↦ (piFundamentalGroupMulEquivZero (fun _ : ι ↦ hp) g j).toAdd) i) := by
+  let n := fun j ↦ (piFundamentalGroupMulEquivZero (fun _ : ι ↦ hp) g j).toAdd
+  have hg : g = FundamentalGroup.fromPath
+      (Path.Homotopic.Quotient.mk (TauCeti.torusLoop (fun _ ↦ p) n)) := by
+    apply (piFundamentalGroupMulEquivZero (fun _ ↦ hp)).injective
+    simp only [piFundamentalGroupMulEquivZero_torusLoop, n, ofAdd_toAdd]
+  have hloop : (((TauCeti.torusLoop (fun _ ↦ p) n).map
+      (ContinuousMap.ofClass (A.smulVecHom (AddCircle p))).continuous).cast
+      (by simp) (by simp)) =
+      TauCeti.torusLoop (fun _ ↦ p) (A.mulVec n) := by
+    apply Path.ext
+    -- Casting endpoints leaves the underlying path unchanged, and mapping composes it.
+    exact funext fun t ↦ DFunLike.congr_fun (A.smulVecHom_comp_torusLoop p n) t
+  rw [hg, ContinuousMap.mapOfEq_fromPath_mk, hloop,
+    piFundamentalGroupMulEquivZero_torusLoop, piFundamentalGroupMulEquivZero_torusLoop]
+  simp only [toAdd_ofAdd]
 
 end AddCircle
 

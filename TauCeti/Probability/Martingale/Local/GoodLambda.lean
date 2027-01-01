@@ -10,6 +10,7 @@ public import Mathlib.Probability.Process.LocalProperty
 import TauCeti.MeasureTheory.Integral.Bochner.Markov
 import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.MeasureTheory.Measure.GoodLambda
+import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.Local.SquareCompensator
 import TauCeti.Probability.Martingale.RightContinuousFiltration
@@ -79,12 +80,11 @@ private theorem stronglyAdapted_and_martingale_rightCont (hZ : Martingale Z 𝓕
       ∀ᵐ ω ∂P, IsRightContinuous fun t ↦ ‖Z t ω‖ ^ 2 - V t ω := by
   have hNc : ∀ᵐ ω ∂P, Continuous fun t ↦ ‖Z t ω‖ ^ 2 - V t ω := by
     filter_upwards [hZc, hVc] with ω h1 h2 using (h1.norm.pow 2).sub h2
-  refine ⟨fun t ↦ ?_, hZ.rightCont fun s ↦ hZc.mono fun _ h ↦ h.continuousWithinAt,
+  refine ⟨fun t ↦ (hZ.stronglyAdapted.adapted_of_martingale_norm_sq_sub hN t).stronglyMeasurable,
+    hZ.rightCont fun s ↦ hZc.mono fun _ h ↦ h.continuousWithinAt,
     hZc.mono fun _ h ↦ h.isRightContinuous,
     hN.rightCont fun s ↦ hNc.mono fun _ h ↦ h.continuousWithinAt,
     hNc.mono fun _ h ↦ h.isRightContinuous⟩
-  simpa only [Pi.sub_def, Pi.pow_apply, sub_sub_cancel] using
-    ((hZ.stronglyMeasurable t).norm.pow 2).sub (hN.stronglyMeasurable t)
 
 /-- The first good-`λ` estimate for a square integrable martingale `Z`: with `‖Z‖² - V` a martingale
 and `0 ≤ k < k'`, `P(sup ‖Z‖ > k', V_T ≤ c²) ≤ c² / (k' - k)² P(sup ‖Z‖ > k)`, the suprema over

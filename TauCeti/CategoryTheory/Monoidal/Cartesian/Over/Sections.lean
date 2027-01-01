@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Points
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
@@ -38,8 +39,6 @@ square.
   `x' ≫ g = f ≫ x`.
 * `CategoryTheory.Over.sectionsPullback_id`, `CategoryTheory.Over.sectionsPullback_comp`: base
   change of sections along the identity square and along a pasted square.
-* `CategoryTheory.Over.mul_left_pullback_fst`: the multiplication of `(Over.pullback t).obj G`
-  lies over that of `G`, so `sectionsPullback` applies to the chosen pullback square.
 * `CategoryTheory.Over.sectionsPullbackAlong_left_fst`,
   `CategoryTheory.Over.sectionsPullbackAlong_comp`: the base change of a section along `t` lies
   over the section, and base change along `t` commutes with postcomposition.
@@ -111,8 +110,7 @@ theorem sectionsPullback_comp {S'' : C} {f' : S'' ⟶ S'} {G'' : Over S''} [MonO
     {g' : G''.left ⟶ G'.left} (hg' : IsPullback g' G''.hom G'.hom f')
     (hμ' : μ[G''].left ≫ g' = pullback.map _ _ _ _ g' g' f' hg'.w.symm hg'.w.symm ≫ μ[G'].left)
     (x : 𝟙_ (Over S) ⟶ G) :
-    sectionsPullback (hg'.paste_horiz hg)
-        (by rw [reassoc_of% hμ', hμ, pullback.map_comp_assoc]) x =
+    sectionsPullback (hg'.paste_horiz hg) (mul_left_comp_paste hg.w hμ hg'.w hμ') x =
       sectionsPullback hg' hμ' (sectionsPullback hg hμ x) :=
   ((eq_sectionsPullback_iff _ _).mpr (by simp)).symm
 
@@ -126,21 +124,6 @@ open scoped CategoryTheory.Obj
 
 variable {C : Type*} [Category* C] [HasPullbacks C] {S S' : C} (t : S' ⟶ S) (G : Over S)
   [MonObj G]
-
-/-- The multiplication of the base change `(Over.pullback t).obj G` of a monoid object `G` lies over
-the multiplication of `G`. -/
-@[reassoc]
-theorem mul_left_pullback_fst :
-    μ[(Over.pullback t).obj G].left ≫ pullback.fst G.hom t =
-      pullback.map _ _ _ _ (pullback.fst G.hom t) (pullback.fst G.hom t) t
-        pullback.condition.symm pullback.condition.symm ≫ μ[G].left := by
-  have h : ((Over.pullback t).map μ[G]).left ≫ pullback.fst G.hom t =
-      pullback.fst (G ⊗ G).hom t ≫ μ[G].left := by
-    simp
-  rw [Functor.obj.μ_def, Over.comp_left, Category.assoc, h, ← Category.assoc]
-  congr 1
-  apply pullback.hom_ext <;> simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd]
-  exacts [Over.μ_pullback_left_fst_fst _ _, Over.μ_pullback_left_fst_snd _ _]
 
 /-- **Base change of sections along a morphism.** Base change of sections of a monoid object `G`
 over `S` along `t : S' ⟶ S`, to sections of `(Over.pullback t).obj G`: the homomorphism

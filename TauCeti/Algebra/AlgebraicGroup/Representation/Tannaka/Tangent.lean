@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.GroupFunctor
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.TensorDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
@@ -51,6 +52,8 @@ representations over a noetherian base. Over a field this recovers the classical
   derivations at the identity, as `B`-modules.
 * `TauCeti.Tannaka.tensorDerivationsLinearEquivDerivation_symm_apply_one_tmul`: the tensor
   derivation of a derivation, on `1 ⊗ m`.
+* `TauCeti.Tannaka.lid_comp_tensorDerivationsLinearEquivDerivation_symm`: for `B = k`, the tensor
+  derivation of a derivation acts on `M` by the differential of the representation.
 * `TauCeti.Tannaka.dualNumberPoint_tensorDerivationsLinearEquivDerivation_apply`: the derivation
   of a tensor derivation `D`, through the point reconstructed from `1 + ε D`.
 * `TauCeti.Tannaka.tensorDerivationsLinearEquivDerivation_lie` and
@@ -332,5 +335,25 @@ theorem tensorDerivationsLieEquivDerivation_symm_apply
     (tensorDerivationsLieEquivDerivation k H B).symm x =
       (tensorDerivationsLinearEquivDerivation k H B).symm x :=
   (rfl)
+
+/-- **Tensor derivations over the base ring are differentials of representations.** Under the
+isomorphism `k ⊗ M ≃ M`, the tensor derivation of a tangent vector `x` at the identity acts on a
+finitely generated comodule `M` by the differential of `M` at `x`. -/
+theorem lid_comp_tensorDerivationsLinearEquivDerivation_symm
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H k)) (M : Type u) [AddCommGroup M] [Module k M]
+    [Module.Finite k M] [Comodule k H M] :
+    (TensorProduct.lid k M).toLinearMap ∘ₗ
+        ((tensorDerivationsLinearEquivDerivation k H k).symm x).val (.of (R := k) (C := H) M) =
+      Comodule.differential (R := k) (H := H) (M := M) x ∘ₗ
+        (TensorProduct.lid k M).toLinearMap := by
+  refine LinearMap.ext_one_tmul fun m ↦ ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, one_smul]
+  refine (congrArg (TensorProduct.lid k M)
+    (tensorDerivationsLinearEquivDerivation_symm_apply_one_tmul x (.of (R := k) (C := H) M)
+      m)).trans ?_
+  rw [Comodule.differential_apply]
+  induction Comodule.coact (R := k) (C := H) m using TensorProduct.inductionOn with
+  | tmul n a => simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
+  | add y z hy hz => simp only [map_add, hy, hz]
 
 end TauCeti.Tannaka

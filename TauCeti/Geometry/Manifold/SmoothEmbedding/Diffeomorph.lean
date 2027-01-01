@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Geometry.Manifold.Immersion.Basic
 public import TauCeti.Geometry.Manifold.Immersion.Differential
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import TauCeti.Geometry.Manifold.Immersion.Interior
 
 /-!
 # Composing smooth embeddings with diffeomorphisms
@@ -169,6 +170,32 @@ theorem _root_.Diffeomorph.isSmoothEmbedding_comp (Φ : N ≃ₘ^n⟮J, K⟯ P) 
   ⟨Φ.isImmersion_comp hn h.isImmersion, Φ.toHomeomorph.isEmbedding.comp h.isEmbedding⟩
 
 end ChangeOfModel
+
+section Boundaryless
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+  {E E' H G M N : Type*}
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Nontrivial E]
+  [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [FiniteDimensional 𝕜 E']
+  [TopologicalSpace H] [TopologicalSpace G]
+  {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 E' G}
+  [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace G N]
+  {n : ℕ∞ω} [IsManifold I n M] [IsManifold J n N]
+
+/-- A `C^n` diffeomorphism between manifolds without boundary is a smooth embedding, also when
+their models differ, if `1 ≤ n`, the dimension is positive and the model of the target is
+finite-dimensional. The models may have a boundary: this applies to a manifold without boundary
+whose charts are read in a half-space. -/
+theorem _root_.Diffeomorph.isSmoothEmbedding_of_boundarylessManifold [BoundarylessManifold I M]
+    [BoundarylessManifold J N] (Φ : M ≃ₘ^n⟮I, J⟯ N) (hn : 1 ≤ n) : IsSmoothEmbedding I J n Φ := by
+  refine ⟨isImmersion_iff_forall_isImmersionAt.2 fun x ↦ ?_, Φ.toHomeomorph.isEmbedding⟩
+  refine Φ.contMDiff.contMDiffOn.isImmersionAt_of_injective_mfderiv_of_isInteriorPoint isOpen_univ
+    (mem_univ x) hn BoundarylessManifold.isInteriorPoint BoundarylessManifold.isInteriorPoint ?_
+  have hn' : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
+  rw [← Φ.mfderivToContinuousLinearEquiv_coe hn']
+  exact (Φ.mfderivToContinuousLinearEquiv hn' x).injective
+
+end Boundaryless
 
 section RangeEq
 

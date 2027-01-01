@@ -406,9 +406,8 @@ private theorem setLIntegral_eNorm_stochasticIntegralL2_sub_sq_rel (hM : IsSquar
       rw [ht, hs]
     have h₂ : ∫⁻ q in Ioc s t ×ˢ A, ‖toL2Predictable E 𝓕 ν W q‖ₑ ^ 2 ∂ν =
         ∫⁻ q in Ioc s t ×ˢ A, ‖W q.1 q.2‖ₑ ^ 2 ∂ν := by
-      refine lintegral_congr_ae (ae_restrict_of_ae ?_)
-      filter_upwards [ae_eq_of_ae_eq_trim (coeFn_toL2Predictable W)] with q hq
-      rw [hq, uncurry]
+      rw [toL2Predictable_apply]
+      exact W.isStronglyPredictable.setLIntegral_eNorm_toL2Predictable_sq (W.memLp 2 ν) _
     rw [stochasticIntegralL2_toL2Predictable hM hν, h₁, h₂]
     exact h W
 
@@ -469,8 +468,8 @@ theorem eNorm_stochasticIntegralL2_doleansMeasureOfMono_sq {ι Ω E F G : Type*}
     (V : L2Predictable E 𝓕 (P.doleansMeasureOfMono A)) :
     ‖stochasticIntegralL2 B hM (P.doleansMeasureOfMono A) V‖ₑ ^ 2 =
       ∫⁻ ω, ∫⁻ t, ‖V (t, ω)‖ₑ ^ 2 ∂stieltjesMeasureOfMono (A · ω) ∂P := by
-  have hA (t : ι) : Measurable (A t) := (hMA.stronglyMeasurable_of_sub
-    (fun t ↦ ((hM.martingale.stronglyMeasurable t).norm.pow 2).mono (𝓕.le t)) t).measurable
+  have hA (t : ι) : Measurable (A t) :=
+    (hM.martingale.stronglyAdapted.adapted_of_martingale_norm_sq_sub hMA t).mono (𝓕.le t) le_rfl
   have hV : StronglyMeasurable V := (Lp.stronglyMeasurable V).mono 𝓕.predictable_le_prod
   have h := norm_stochasticIntegralL2_apply hM hB
     (Measure.doleansMeasureOfMono_singleton_bot_prod P A univ)
