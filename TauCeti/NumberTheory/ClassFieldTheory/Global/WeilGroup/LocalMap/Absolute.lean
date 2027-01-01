@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Relative
+import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IdentityComponent
 
 /-!
 # The local Weil maps of the global Weil group
@@ -54,6 +55,8 @@ arithmetically: uniformizers correspond to arithmetic Frobenius lifts.
   maps `W_{L/K} → C_K` to the idele class group of `K`.
 * `AlgHom.exists_localWeilMap_eq_conj`: if the embeddings `j` and `j'` differ by the image of an
   element of `W_K`, their local Weil maps are conjugate.
+* `AlgHom.exists_forall_localWeilMap_eq_conj`: the local Weil maps of any two embeddings are
+  conjugate.
 
 ## References
 
@@ -229,5 +232,22 @@ theorem _root_.AlgHom.exists_localWeilMap_eq_conj
     simpa using h g
   rw [eq_inv_mul_of_mul_eq (eq_mul_inv_of_mul_eq hg.symm)]
   group
+
+/-- **The local Weil maps of any two embeddings are conjugate.** For all embeddings `j` and `j'` of
+`Kˢ` in `(K_v)ˢ` there is an element `z` of `W_K` with image `σ` in the absolute Galois group, such
+that `j = j' ∘ σ` and `j'.localWeilMap` is the conjugate of `j.localWeilMap` by `z`. So the
+restriction of a homomorphism `W_K → H` to the place `v` is well defined up to conjugation. -/
+theorem _root_.AlgHom.exists_forall_localWeilMap_eq_conj
+    (j j' : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K)) :
+    ∃ z : GlobalWeilGroup K, (∀ x, j' (globalWeilToAbsolute K z x) = j x) ∧
+      ∀ g, j'.localWeilMap g = z * j.localWeilMap g * z⁻¹ := by
+  obtain ⟨σ, rfl⟩ := j'.exists_comp_eq_of_normal j
+  -- `W_K` maps onto the absolute Galois group.
+  obtain ⟨y, rfl⟩ := globalWeilToAbsolute_surjective K σ
+  have hy (x : SeparableClosure K) : j' (globalWeilToAbsolute K y x) =
+      j'.comp (globalWeilToAbsolute K y : SeparableClosure K →ₐ[K] SeparableClosure K) x := by
+    rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+  obtain ⟨z, hz, h⟩ := AlgHom.exists_localWeilMap_eq_conj y hy
+  exact ⟨z, fun x ↦ by rw [hz, hy], h⟩
 
 end TauCeti.ClassFieldTheory
