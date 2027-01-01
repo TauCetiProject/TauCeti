@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
 public import TauCeti.AlgebraicTopology.Singular.Torus.Lattice
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
-import TauCeti.Algebra.Module.Equiv.IntLinear
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.DegreeOne
 import TauCeti.LinearAlgebra.FreeModule.Int
 
@@ -87,16 +86,12 @@ its Kronecker pairing with the first homology `H₁(E / L; ℤ) = L`. -/
 def orbitRelQuotientFirstCohomologyEquiv :
     (TopCat.of (AddAction.orbitRel.Quotient L E)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M 1
       ≃+ (L →+ M) :=
-  -- `LinearEquiv.toAddEquiv` would synthesize `AddCommGroup.toIntModule` on `L →ₗ[ℤ] M`, not the
-  -- `LinearMap.module` of its type; the structure instance takes the fields directly.
   -- The source of `L.orbitRelQuotientFirstHomologyEquiv` is the homology of `singularChains ℤ`,
   -- where a value of the singular homology functor at `𝟙_ (ModuleCat ℤ)` is expected. The two are
   -- equal by definition: `𝟙_ (ModuleCat ℤ)` is `ModuleCat.of ℤ ℤ`, and
   -- `TauCeti.singularHomologyFunctor_obj_obj` is `rfl`.
-  AddEquiv.trans
-    { (TopCat.of _).singularCohomologyOneLinearEquivOfHomologyLinearEquiv M
-        L.orbitRelQuotientFirstHomologyEquiv with }
-    intLinearMapAddEquivAddMonoidHom
+  (TopCat.of _).singularCohomologyOneAddEquivOfHomologyLinearEquiv M
+    L.orbitRelQuotientFirstHomologyEquiv
 
 /-- The homomorphism of a class `α ∈ H¹(E / L; M)` takes `l ∈ L` to the Kronecker pairing of `α`
 with the homology class corresponding to `l`. -/
@@ -105,12 +100,10 @@ theorem orbitRelQuotientFirstCohomologyEquiv_apply
       ℤ M 1) (l : L) :
     L.orbitRelQuotientFirstCohomologyEquiv M α l =
       (TopCat.of (AddAction.orbitRel.Quotient L E)).singularKronecker ℤ 1 α
-        (L.orbitRelQuotientFirstHomologyEquiv.symm l) := by
-  rw [orbitRelQuotientFirstCohomologyEquiv, AddEquiv.trans_apply,
-    intLinearMapAddEquivAddMonoidHom_apply_apply]
+        (L.orbitRelQuotientFirstHomologyEquiv.symm l) :=
   -- `L.orbitRelQuotientFirstHomologyEquiv` is read on the singular homology functor, as in the
   -- definition of `orbitRelQuotientFirstCohomologyEquiv`
-  exact (TopCat.of _).singularCohomologyOneLinearEquivOfHomologyLinearEquiv_apply M
+  (TopCat.of _).singularCohomologyOneAddEquivOfHomologyLinearEquiv_apply M
     L.orbitRelQuotientFirstHomologyEquiv α l
 
 /-- The Kronecker pairing of the class of a homomorphism `χ : L → M` with a homology class `c` is
@@ -120,13 +113,11 @@ theorem singularKronecker_orbitRelQuotientFirstCohomologyEquiv_symm (χ : L →+
     (c : ((singularChains ℤ).obj (TopCat.of (AddAction.orbitRel.Quotient L E))).homology 1) :
     (TopCat.of (AddAction.orbitRel.Quotient L E)).singularKronecker ℤ 1
         ((L.orbitRelQuotientFirstCohomologyEquiv M).symm χ) c =
-      χ (L.orbitRelQuotientFirstHomologyEquiv c) := by
-  rw [orbitRelQuotientFirstCohomologyEquiv, AddEquiv.symm_trans_apply]
+      χ (L.orbitRelQuotientFirstHomologyEquiv c) :=
   -- `L.orbitRelQuotientFirstHomologyEquiv` is read on the singular homology functor, as in the
   -- definition of `orbitRelQuotientFirstCohomologyEquiv`
-  exact ((TopCat.of _).singularKronecker_singularCohomologyOneLinearEquivOfHomologyLinearEquiv_symm
-    M L.orbitRelQuotientFirstHomologyEquiv (intLinearMapAddEquivAddMonoidHom.symm χ) c).trans
-      (intLinearMapAddEquivAddMonoidHom_symm_apply_apply χ _)
+  (TopCat.of _).singularKronecker_singularCohomologyOneAddEquivOfHomologyLinearEquiv_symm M
+    L.orbitRelQuotientFirstHomologyEquiv χ c
 
 /-- **Evaluation on loops.** The class of a homomorphism `χ : L → M` takes the value `χ l` on
 the homology class of a loop `γ` in `E / L`, where `l = Γ 1 - Γ 0` is the period displacement of
