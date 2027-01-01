@@ -50,7 +50,8 @@ theorem extEuler_standardQuotient_properCostandard (i j : I) [Decidable (i = j)]
   split
   next hij =>
     subst i
-    rw [(standardProperCostandardHomLinearEquiv (hι j).mono k).finrank_eq,
+    have := (hι j).mono
+    rw [(standardProperCostandardHomLinearEquiv ι j k).finrank_eq,
       (ModuleCat.homLinearEquiv (S := k) (M := D.L j) (N := D.L j)).finrank_eq]
     simp
   next hij =>

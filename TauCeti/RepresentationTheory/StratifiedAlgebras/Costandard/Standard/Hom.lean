@@ -56,8 +56,9 @@ of the simple. -/
 noncomputable def standardCostandardHomEquiv (hd : HasDivisionStandardEnds D)
     (hι : ∀ k, IsEssentialMono (ι k)) (i : I) :
     (standardQuotient D.P i ⟶ costandard E i) ≃+ (D.L i ⟶ D.L i) :=
+  have := (hι i).mono
   (Linear.homCongr ℤ (Iso.refl _) (hd.properCostandardIsoCostandard hι i).symm).toAddEquiv.trans
-    (standardProperCostandardHomEquiv (hι i).mono)
+    (standardProperCostandardHomEquiv ι i)
 
 /-- The inverse is composition with the head projection and the socle inclusion. -/
 @[simp]

@@ -52,18 +52,18 @@ variable {I : Type w} {Λ : Type w'}
 variable {R : Type u} [Ring R] {D : LabelledCovers.{u, v} R I}
   {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i} [∀ i, Injective (E i)]
 
-variable [s : Preorder I] [Preorder Λ] {ρ : I → Λ}
+variable (ι) (s : Preorder I) [r : Preorder I] [Preorder Λ] {ρ : I → Λ}
 
 /-- The preorder on `Λ` bounds the projected essential relation of `r` if `ρ` is
 monotone for the competing prestandardly stratified preorder `s` on `I` and
 the proper costandards for `r` and `s` are isomorphic at each label. Each mark
 `ι i : D.L i ⟶ E i` must itself be an injective-envelope inclusion. -/
 theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_properCostandard
-    (hs : IsPrestandardlyStratified D) (hι : ∀ i, IsEssentialMono (ι i))
-    (hρ : Monotone ρ) (r : Preorder I)
-    (e : ∀ i, Nonempty ((letI := r.toLT; properCostandard ι i) ≅
+    (hs : letI := s; IsPrestandardlyStratified D) (hι : ∀ i, IsEssentialMono (ι i))
+    (hρ : letI := s; Monotone ρ)
+    (e : ∀ i, Nonempty (properCostandard ι i ≅
       (letI := s.toLT; properCostandard ι i))) :
-    letI := r; stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
+    stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
   let := s
   obtain ⟨hΔ, hC⟩ := (stratumEssentialLE_le_iff D (inferInstance : Preorder Λ)).mp
     (stratumEssentialLE_le D ι hρ (fun i ↦ ⟨ι i, (hι i).mono⟩))

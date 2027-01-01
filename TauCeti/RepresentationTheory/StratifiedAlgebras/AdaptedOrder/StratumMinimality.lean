@@ -44,18 +44,19 @@ universe u v w w'
 variable {I : Type w} {Λ : Type w'}
 variable {R : Type u} [Ring R] {D : LabelledCovers.{u, v} R I}
   {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i} [∀ i, Injective (E i)]
-variable [s : Preorder I] [Preorder Λ] {ρ : I → Λ}
+variable (ι) (s : Preorder I) [r : Preorder I] [Preorder Λ] {ρ : I → Λ}
 
 /-- The preorder on `Λ` bounds the projected essential relation of `r` if `ρ` is
 monotone for the competing adapted preorder `s` on `I` and
 the standards for `r` and `s` are isomorphic at each label. Each ambient module
 is an injective envelope of its simple, independently of the marks. -/
 theorem IsAdapted.stratumEssentialLE_le_of_iso_standardQuotient
-    (hs : IsAdapted D) (ht : ∀ i, ∃ t : D.L i ⟶ E i, IsEssentialMono t)
-    (hρ : Monotone ρ) (r : Preorder I)
-    (e : ∀ i, Nonempty ((letI := r.toLE; standardQuotient D.P i) ≅
+    (hs : letI := s; IsAdapted D)
+    (ht : ∀ i, ∃ t : D.L i ⟶ E i, IsEssentialMono t)
+    (hρ : letI := s; Monotone ρ)
+    (e : ∀ i, Nonempty (standardQuotient D.P i ≅
       (letI := s.toLE; standardQuotient D.P i))) :
-    letI := r; stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
+    stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
   let := s
   have hΔ := ((stratumEssentialLE_le_iff D (inferInstance : Preorder Λ)).mp
     (stratumEssentialLE_le D ι hρ (fun i ↦ (ht i).imp fun _ h ↦ h.mono))).1

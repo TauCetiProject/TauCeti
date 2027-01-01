@@ -60,13 +60,12 @@ theorem hom_standardQuotient_properCostandard_eq_zero
   · exact zero_of_comp_mono (properCostandardι ι j)
       (D.hom_eq_zero_of_supportedOn (ht h).choose_spec (supportedOn_standardQuotient D i) h _)
 
-variable [Injective (E i)] (hi : Mono (ι i))
+variable (ι i) [Injective (E i)] [Mono (ι i)]
 
 /-- With a monic mark in an injective module, the diagonal Hom group from the standard
 to the proper costandard is the additive group of endomorphisms of the labelled simple. -/
 noncomputable def standardProperCostandardHomEquiv :
     (standardQuotient D.P i ⟶ properCostandard ι i) ≃+ (D.L i ⟶ D.L i) := by
-  letI := hi
   let e : (D.L i ⟶ D.L i) →+ (standardQuotient D.P i ⟶ properCostandard ι i) :=
     { toFun := fun a ↦ standardHead D i le_rfl ≫ a ≫ properCostandardSocle ι i
       map_zero' := by simp
@@ -88,24 +87,24 @@ noncomputable def standardProperCostandardHomEquiv :
 and the socle inclusion. -/
 @[simp]
 theorem standardProperCostandardHomEquiv_symm_apply (a : D.L i ⟶ D.L i) :
-    (standardProperCostandardHomEquiv hi).symm a =
+    (standardProperCostandardHomEquiv ι i).symm a =
       standardHead D i le_rfl ≫ a ≫ properCostandardSocle ι i :=
   by rfl
 
 /-- The diagonal equivalence recovers the endomorphism between the head and socle maps. -/
 @[simp]
 theorem standardProperCostandardHomEquiv_apply_standardHead_comp (a : D.L i ⟶ D.L i) :
-    standardProperCostandardHomEquiv hi
+    standardProperCostandardHomEquiv ι i
       (standardHead D i le_rfl ≫ a ≫ properCostandardSocle ι i) = a := by
-  rw [← standardProperCostandardHomEquiv_symm_apply hi, AddEquiv.apply_symm_apply]
+  rw [← standardProperCostandardHomEquiv_symm_apply ι i, AddEquiv.apply_symm_apply]
 
 /-- The induced simple endomorphism recovers the original map via the head and socle. -/
 @[reassoc (attr := simp)]
 theorem standardHead_comp_standardProperCostandardHomEquiv_comp
     (f : standardQuotient D.P i ⟶ properCostandard ι i) :
-    standardHead D i le_rfl ≫ standardProperCostandardHomEquiv hi f ≫
+    standardHead D i le_rfl ≫ standardProperCostandardHomEquiv ι i f ≫
       properCostandardSocle ι i = f := by
-  rw [← standardProperCostandardHomEquiv_symm_apply hi, AddEquiv.symm_apply_apply]
+  rw [← standardProperCostandardHomEquiv_symm_apply ι i, AddEquiv.symm_apply_apply]
 
 variable (k : Type*) [Semiring k] [Linear k (ModuleCat.{v} R)]
 
@@ -113,20 +112,20 @@ variable (k : Type*) [Semiring k] [Linear k (ModuleCat.{v} R)]
 its proper costandard is linearly equivalent to the endomorphism space of the simple. -/
 noncomputable def standardProperCostandardHomLinearEquiv :
     (standardQuotient D.P i ⟶ properCostandard ι i) ≃ₗ[k] (D.L i ⟶ D.L i) := by
-  refine LinearEquiv.symm ((standardProperCostandardHomEquiv hi).symm.toLinearEquiv ?_)
+  refine LinearEquiv.symm ((standardProperCostandardHomEquiv ι i).symm.toLinearEquiv ?_)
   intro r a
   simp
 
 @[simp]
 theorem standardProperCostandardHomLinearEquiv_apply
     (f : standardQuotient D.P i ⟶ properCostandard ι i) :
-    standardProperCostandardHomLinearEquiv hi k f = standardProperCostandardHomEquiv hi f :=
+    standardProperCostandardHomLinearEquiv ι i k f = standardProperCostandardHomEquiv ι i f :=
   by rfl
 
 @[simp]
 theorem standardProperCostandardHomLinearEquiv_symm_apply (a : D.L i ⟶ D.L i) :
-    (standardProperCostandardHomLinearEquiv hi k).symm a =
+    (standardProperCostandardHomLinearEquiv ι i k).symm a =
       standardHead D i le_rfl ≫ a ≫ properCostandardSocle ι i :=
-  standardProperCostandardHomEquiv_symm_apply hi a
+  standardProperCostandardHomEquiv_symm_apply ι i a
 
 end TauCeti.StratifiedAlgebras
