@@ -12,8 +12,9 @@ import Mathlib.LinearAlgebra.LinearIndependent.Basic
 /-!
 # Character separation and vanishing
 
-A subgroup of rational points of a split group of multiplicative type is dense
-when each nonidentity character takes a value different from one on the subgroup.
+A subgroup of rational points of a group of multiplicative type is dense when each
+nonidentity character over a splitting extension takes a value different from one
+on the subgroup.
 -/
 
 public section
@@ -22,10 +23,10 @@ open scoped TensorProduct
 
 namespace TauCeti.MultiplicativeType
 
-/-- If each nonidentity character over a splitting field detects a point of a subgroup,
-a regular function vanishing on that subgroup is zero. -/
+/-- If the group splits over `L` and every nonidentity character over `L` takes a value
+other than one on the subgroup `S`, a regular function vanishing on `S` is zero. -/
 theorem eq_zero_of_forall_apply_eq_zero_of_character_separation
-    {k L H : Type*} [Field k] [Field L] [Algebra k L] [CommRing H] [HopfAlgebra k H]
+    {k L H : Type*} [Field k] [CommRing L] [IsDomain L] [Algebra k L] [CommRing H] [HopfAlgebra k H]
     (hsplit : SplitsOver k L H) (S : Subgroup (WithConv (H →ₐ[k] k)))
     (hsep : ∀ χ : CharacterGroup k L H, χ ≠ 1 → ∃ b : S,
       χ.characterValue L (AlgHom.pointsBaseChange L b.val) ≠ 1)

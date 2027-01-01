@@ -24,7 +24,9 @@ An injective homomorphism of commutative semirings induces a dense map on prime 
 For a reduced source ring, the converse holds. These facts supply the coordinate-ring criterion for
 dominance used in dominant affine group quotients. Since a continuous map with dense range
 carries preconnectedness to its target, connectedness of prime spectra descends along a
-homomorphism with nil kernel, and in particular along an injective one.
+homomorphism with nil kernel, and in particular along an injective one. A family of
+homomorphisms to a domain also has dense prime kernels if evaluation on the family detects
+zero (`PrimeSpectrum.denseRange_comap_bot_of_forall_map_eq_zero`).
 
 A subset of the prime spectrum containing every minimal prime is dense, since every point of an
 open set specializes from a minimal prime in that open set
@@ -141,6 +143,20 @@ theorem bijOn_closure_image_comap_irreducibleComponents
 end RingHom
 
 namespace PrimeSpectrum
+
+/-- A family of homomorphisms to a domain gives a dense family of prime kernels if the
+only element vanishing at every homomorphism is zero. -/
+theorem denseRange_comap_bot_of_forall_map_eq_zero
+    {ι R K : Type*} [CommSemiring R] [CommSemiring K] [IsDomain K] (f : ι → R →+* K)
+    (h : ∀ a : R, (∀ i, f i a = 0) → a = 0) :
+    DenseRange (fun i ↦ comap (f i) (⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum K)) := by
+  let x (i : ι) : PrimeSpectrum R := comap (f i) ⟨⊥, Ideal.isPrime_bot⟩
+  have hvan : vanishingIdeal (Set.range x) = ⊥ := by
+    refine le_antisymm (fun a ha ↦ Ideal.mem_bot.mpr (h a fun i ↦ ?_)) bot_le
+    have hm := (mem_vanishingIdeal _ _).mp ha (x i) (Set.mem_range_self i)
+    simpa [x, Ideal.mem_comap] using hm
+  exact dense_iff_closure_eq.mpr (by
+    rw [← zeroLocus_vanishingIdeal_eq_closure, hvan, zeroLocus_bot])
 
 open TopologicalSpace
 

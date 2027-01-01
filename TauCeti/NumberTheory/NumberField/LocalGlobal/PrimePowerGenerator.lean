@@ -23,9 +23,9 @@ open scoped NumberField Pointwise
 namespace IsDedekindDomain.HeightOneSpectrum
 
 open Classical in
-/-- At a prime of a number field, the valuation of a conjugate of a generator of
-its nth power is the valuation of the generator when the automorphism stabilizes
-the prime and is one otherwise. -/
+/-- If `a` generates the `n`th power of the prime ideal `w.asIdeal`, the valuation of
+its conjugate by `σ` at `w` is `WithZero.exp (-(n : ℤ))` when `σ` stabilizes that ideal
+and is one otherwise. -/
 theorem valuation_algEquiv_algebraMap_eq_ite_of_span_singleton_eq_pow
     {k L : Type*} [Field k] [Field L] [NumberField L] [Algebra k L]
     (w : HeightOneSpectrum (𝓞 L)) {a : 𝓞 L} {n : ℕ}

@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.ComplexConjugation.AlgebraicClosu
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.NeatPoint
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.PrimeWeilPoint
-public import TauCeti.RingTheory.Spectrum.Prime.RationalPoints
+public import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Decomposition
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Density
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.GaloisNorm
@@ -26,8 +26,7 @@ import Mathlib.NumberTheory.NumberField.ClassNumber
 
 For a rational torus satisfying the lattice form of the Serre condition and split at
 a prime, the positive powers of its rational Weil points at that prime are Zariski
-dense. The torsion order of a splitting field gives an exponent whose powers
-are all neat.
+dense. A uniform neat exponent for the torus makes all those powers neat.
 
 The norm construction follows Mark Kisin, Keerthi Madapusi Pera and Sug Woo Shin,
 *Honda-Tate theory for Shimura varieties*, Lemma 2.2.10.
@@ -120,9 +119,7 @@ private theorem exists_primeWeilPoint_characterValue_pow_ne_one
   have he : (e χ).toAdd ≠ 0 := by
     intro h
     exact hχ (e.injective (Multiplicative.toAdd.injective (by simpa using h)))
-  obtain ⟨j, hj⟩ : ∃ j, (e χ).toAdd j ≠ 0 := by
-    by_contra! h
-    exact he (Finsupp.ext h)
+  obtain ⟨j, hj⟩ := Finsupp.support_nonempty_iff.mpr he
   let ψ : CharacterGroup ℚ L H.obj →* Multiplicative ℤ :=
     (FunLike.evalAddMonoidHom (ULift (Fin r) →₀ ℤ) j).toMultiplicative.comp e.toMonoidHom
   let ν := (MonoidHom.intDualMulEquiv (X := CharacterGroup ℚ L H.obj) ψ).toAdd
@@ -131,7 +128,7 @@ private theorem exists_primeWeilPoint_characterValue_pow_ne_one
     rw [MonoidHom.toAdd_intDualMulEquiv_apply_ofMul]
     -- The dual pairing at χ evaluates its coordinate at j.
     change (e χ).toAdd j ≠ 0
-    exact hj
+    exact Finsupp.mem_support_iff.mp hj
   let ι : L →ₐ[ℚ] PadicAlgCl p := IsAlgClosed.lift
   let w := ι.toRingHom.padicPrime p
   let n := classNumber L
@@ -142,16 +139,12 @@ private theorem exists_primeWeilPoint_characterValue_pow_ne_one
   have hadiv : a ∣ (p : 𝓞 L) ^ n := Ideal.mem_span_singleton.mp <| by
     rw [ha]
     exact Ideal.pow_mem_pow (ι.toRingHom.natCast_p_mem_padicPrime p) n
-  have hap : a ≠ 0 := by
-    obtain ⟨b, hb⟩ := hadiv
-    intro ha0
-    have hp0 : (p : 𝓞 L) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
-    rw [ha0, zero_mul] at hb
-    exact pow_ne_zero n hp0 hb
+  have hp0 : (p : 𝓞 L) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  have hap : a ≠ 0 := ne_zero_of_dvd_ne_zero (pow_ne_zero n hp0) hadiv
   have hau : algebraMap (𝓞 L) L a ≠ 0 := by
     simpa using (IsFractionRing.injective (𝓞 L) L).ne hap
   let u := Units.mk0 (algebraMap (𝓞 L) L a) hau
-  have hu : (u : L) = algebraMap (𝓞 L) L a := rfl
+  have hu : (u : L) = algebraMap (𝓞 L) L a := Units.val_mk0 hau
   refine ⟨galoisNorm ℚ (pointOfCocharacter hsplit u (.ofAdd ν)), ?_, ?_⟩
   · exact (isPrimeWeilPoint_iff_isPrimeUnit_of_multiplicativeType
       (hT.multiplicativeType ℚ H) hc hS).2
@@ -159,13 +152,12 @@ private theorem exists_primeWeilPoint_characterValue_pow_ne_one
   · exact characterValue_pow_galoisNorm_pointOfCocharacter_ne_one p hsplit hlocal w
       (classNumber_pos L) ha u hu ν χ hν m hm
 
-/-- On a rational torus satisfying the lattice Serre condition and split at p,
-a function vanishing on all mth powers of rational p-Weil points is zero for
-every positive m. -/
+/-- Let a rational torus split over `ℚ_[p]` for a prime `p` and satisfy the lattice
+Serre condition for complex conjugation `c`. For `m > 0`, a regular function that
+vanishes on all `m`th powers of rational `p`-Weil points is zero. -/
 theorem eq_zero_of_forall_primeWeilPoint_pow_apply_eq_zero
-    {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
     {H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ} (p : ℕ) [Fact p.Prime]
-    (hL : splitTorusCommHopfAlgProperty L (FiniteTypeCommHopfAlgCat.baseChange (K := L) H))
+    (hT : torusCommHopfAlgProperty ℚ H)
     (hp : splitTorusCommHopfAlgProperty ℚ_[p]
       (FiniteTypeCommHopfAlgCat.baseChange (K := ℚ_[p]) H))
     {c : Gal(AlgebraicClosure ℚ/ℚ)} (hc : c ∈ NumberField.complexConjugations (AlgebraicClosure ℚ))
@@ -174,7 +166,8 @@ theorem eq_zero_of_forall_primeWeilPoint_pow_apply_eq_zero
     (m : ℕ) (hm : 0 < m) {f : H.obj}
     (hf : ∀ γ : WithConv (H.obj →ₐ[ℚ] ℚ), IsPrimeWeilPoint p γ → (γ ^ m).ofConv f = 0) :
     f = 0 := by
-  have hT := torusCommHopfAlgProperty.of_baseChange ℚ L H hL
+  obtain ⟨L, hL⟩ := hT.exists_finiteGalois_split
+  have : NumberField (L : Type) := {}
   have : Coalgebra.IsCocomm ℚ H.obj := hT.isCocomm ℚ H
   have : Fact (1 < p) := ⟨(Fact.out : p.Prime).one_lt⟩
   have hgeom := (DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
@@ -185,26 +178,15 @@ theorem eq_zero_of_forall_primeWeilPoint_pow_apply_eq_zero
   · intro χ hχ
     obtain ⟨γ, hγ, h⟩ := exists_primeWeilPoint_characterValue_pow_ne_one p hL hp hc hS m hm χ hχ
     refine ⟨⟨γ ^ m, ?_⟩, h⟩
-    exact ⟨γ, mem_primeWeilPointSubgroup.mpr hγ, rfl⟩
-  · rintro ⟨_, γ, hγ, rfl⟩
+    exact Subgroup.mem_map.mpr ⟨γ, mem_primeWeilPointSubgroup.mpr hγ, powMonoidHom_apply _ _⟩
+  · intro s
+    obtain ⟨γ, hγ, heq⟩ := Subgroup.mem_map.mp s.property
+    rw [← heq, powMonoidHom_apply]
     exact hf γ (mem_primeWeilPointSubgroup.mp hγ)
 
-/-- The torsion order of a splitting number field is an exponent making each
-rational point of a group split by that field neat over the complex numbers. -/
-theorem isNeatPoint_mapValue_pow_torsionOrder_of_splitsOver
-    {L H : Type*} [Field L] [NumberField L] [CommRing H] [_root_.HopfAlgebra ℚ H]
-    (hsplit : SplitsOver ℚ L H) (γ : WithConv (H →ₐ[ℚ] ℚ)) :
-    IsNeatPoint (AlgHom.mapValue (Algebra.ofId ℚ ℂ) (γ ^ NumberField.Units.torsionOrder L)) := by
-  let ι : L →ₐ[ℚ] ℂ := IsAlgClosed.lift
-  let _ : Algebra L ℂ := ι.toRingHom.toAlgebra
-  have : IsScalarTower ℚ L ℂ := .of_algebraMap_eq fun a ↦ (ι.commutes a).symm
-  simpa only [AlgHom.mapValue_mapValue_ofId, map_pow] using
-    isNeatPoint_mapValue_pow_torsionOrder (K := ℂ) hsplit
-      (AlgHom.mapValue (Algebra.ofId ℚ L) γ)
-
-/-- For a rational torus satisfying the lattice Serre condition and split at p,
-the p-Weil points have neat mth powers forming a Zariski-dense subgroup for
-some positive m. -/
+/-- Let a rational torus split over `ℚ_[p]` for a prime `p` and satisfy the lattice
+Serre condition for complex conjugation `c`. For some positive exponent, the powers of
+the rational `p`-Weil points are neat over `ℂ` and detect zero regular functions. -/
 theorem exists_pow_isNeatPoint_dense
     {H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ} (hT : torusCommHopfAlgProperty ℚ H)
     (p : ℕ) [Fact p.Prime]
@@ -218,15 +200,13 @@ theorem exists_pow_isNeatPoint_dense
         IsNeatPoint (AlgHom.mapValue (Algebra.ofId ℚ ℂ) (γ ^ m))) ∧
       ∀ f : H.obj, (∀ γ : WithConv (H.obj →ₐ[ℚ] ℚ), IsPrimeWeilPoint p γ →
         (γ ^ m).ofConv f = 0) → f = 0 := by
-  obtain ⟨L, hL⟩ := hT.exists_finiteGalois_split
-  have : NumberField (L : Type) := {}
-  exact ⟨NumberField.Units.torsionOrder L, NumberField.Units.torsionOrder_pos L,
-    fun γ _ ↦ isNeatPoint_mapValue_pow_torsionOrder_of_splitsOver hL.span_groupLike_eq_top γ,
-    fun _ ↦ eq_zero_of_forall_primeWeilPoint_pow_apply_eq_zero p hL hp hc hS _
-      (NumberField.Units.torsionOrder_pos L)⟩
+  obtain ⟨m, hm, hneat⟩ := (hT.multiplicativeType ℚ H).exists_pos_forall_isNeatPoint_pow ℂ
+  exact ⟨m, hm, fun γ _ ↦ by simpa only [map_pow] using hneat γ,
+    fun _ ↦ eq_zero_of_forall_primeWeilPoint_pow_apply_eq_zero p hT hp hc hS m hm⟩
 
-/-- Positive powers of the rational prime Weil points form a dense family of points of
-the rational spectrum. The case `m = 1` gives density of the whole Weil subgroup. -/
+/-- Let a rational torus split over `ℚ_[p]` for a prime `p` and satisfy the lattice
+Serre condition for complex conjugation `c`. For `m > 0`, the `m`th powers of rational
+`p`-Weil points form a dense family in `PrimeSpectrum H.obj`. -/
 theorem denseRange_primeWeilPoint_pow
     {H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ} (p : ℕ) [Fact p.Prime]
     (hT : torusCommHopfAlgProperty ℚ H)
@@ -238,10 +218,8 @@ theorem denseRange_primeWeilPoint_pow
     DenseRange (fun γ : {g : WithConv (H.obj →ₐ[ℚ] ℚ) // IsPrimeWeilPoint p g} ↦
       PrimeSpectrum.comap (γ.val ^ m).ofConv.toRingHom
         (⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum ℚ)) := by
-  obtain ⟨L, hL⟩ := hT.exists_finiteGalois_split
-  have : NumberField (L : Type) := {}
   refine PrimeSpectrum.denseRange_comap_bot_of_forall_map_eq_zero _ (fun f hf ↦ ?_)
-  exact eq_zero_of_forall_primeWeilPoint_pow_apply_eq_zero p hL hp hc hS m hm
+  exact eq_zero_of_forall_primeWeilPoint_pow_apply_eq_zero p hT hp hc hS m hm
     (fun γ hγ ↦ hf ⟨γ, hγ⟩)
 
 end TauCeti.HopfAlgebra

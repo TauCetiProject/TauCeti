@@ -20,15 +20,15 @@ group acts trivially on the characters defined over the number field extension.
 public section
 
 open IsDedekindDomain NumberField
-open scoped AdicCompletionExtension NumberField Pointwise TensorProduct TensorProduct
+open scoped AdicCompletionExtension NumberField Pointwise TensorProduct
 
 namespace TauCeti.MultiplicativeType
 
 variable {k L H : Type*} [Field k] [NumberField k] [Field L] [NumberField L] [Algebra k L]
   [CommRing H] [HopfAlgebra k H]
 
-/-- At a split place, every geometric character over the splitting field is fixed by the
-decomposition group. -/
+/-- If the group splits over the completion at `v` and `w` lies above `v`, every
+character defined over `L` is fixed by automorphisms stabilizing `w`. -/
 theorem smul_characterGroup_eq_self_of_splitsOver_adicCompletion
     {v : HeightOneSpectrum (𝓞 k)} {w : HeightOneSpectrum (𝓞 L)}
     [w.asIdeal.LiesOver v.asIdeal] (hv : SplitsOver k (v.adicCompletion k) H)
@@ -51,8 +51,8 @@ theorem smul_characterGroup_eq_self_of_splitsOver_adicCompletion
     Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq] using
     congrArg (GroupLike.val (R := E) (A := E ⊗[k] H)) he
 
-/-- At a prime where a group over the rationals splits, the decomposition group of a
-place above that prime in a splitting number field acts trivially on characters. -/
+/-- If the group splits over `ℚ_[p]` for a prime `p` and `w` lies over `p`, every
+character defined over `L` is fixed by automorphisms stabilizing `w`. -/
 theorem smul_characterGroup_eq_self_of_splitsOver_padic
     {L H : Type*} [Field L] [NumberField L] [CommRing H] [HopfAlgebra ℚ H]
     (p : ℕ) [Fact p.Prime] (w : HeightOneSpectrum (𝓞 L))
@@ -62,10 +62,14 @@ theorem smul_characterGroup_eq_self_of_splitsOver_padic
     (σ : MulAction.stabilizer (L ≃ₐ[ℚ] L) w.asIdeal) (χ : CharacterGroup ℚ L H) :
     (σ : L ≃ₐ[ℚ] L) • χ = χ := by
   let v := (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ⟨p, Fact.out⟩
+  -- Padic.adicCompletionEquiv uses the adic-completion ℚ-algebra, whereas
+  -- instance search would select the characteristic-zero ℚ-algebra.
   let _ : Algebra ℚ (v.adicCompletion ℚ) :=
     HeightOneSpectrum.instAlgebraAdicCompletion (𝓞 ℚ) ℚ v
   let e : ℚ_[p] ≃+* v.adicCompletion ℚ :=
     RingEquiv.ofClass (Padic.adicCompletionEquiv (𝓞 ℚ) ⟨p, Fact.out⟩)
+  -- Transport the p-adic algebra through e. Uniqueness of the rational algebra map
+  -- gives the compatible scalar tower.
   let _ : Algebra ℚ_[p] (v.adicCompletion ℚ) := e.toRingHom.toAlgebra
   have : IsScalarTower ℚ ℚ_[p] (v.adicCompletion ℚ) := .of_algebraMap_eq fun x ↦
     DFunLike.congr_fun
