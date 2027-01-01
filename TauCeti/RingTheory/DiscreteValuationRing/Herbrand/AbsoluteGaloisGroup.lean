@@ -113,10 +113,13 @@ integrand no longer refers to `M`; at `t = 0` the index `[G_K : G_K^0 G_L]` is t
 
 ## References
 
-* [J.-P. Serre, *Corps Locaux*][serre1968], Chapter IV, §3, Proposition 14.
+* [J.-P. Serre, *Corps Locaux*][serre1968], Chapter IV, §3, Proposition 14, and, for the
+  integral formula for `ψ_{L/K}`, Chapter IV, §1, Proposition 2.
 * J.-P. Serre, *Sur les corps locaux à corps résiduel algébriquement clos*, Bull. Soc. Math.
   France 89 (1961), n° 3.1, the paragraph after Proposition 3, for the upper filtration of an
-  infinite Galois extension as the limit of the finite ones.
+  infinite Galois extension as the limit of the finite ones, and n° 3.1, Proposition 4 and the
+  remark after it (p. 128), for the integral formula for `ψ_{L/K}`, stated there for totally
+  ramified extensions.
 -/
 
 public section
@@ -537,7 +540,10 @@ ring with perfect residue field, let `L ≤ M` with `M` finite Galois, and let
 
 for every real `u`, where `G_L` is the subgroup of `G_K` fixing `L` and `f = f(L/K)` is the degree
 over the residue field of `O ∩ K` of the residue field of the integer ring of `L`, read as the fixed
-ring of `Gal(M/L)` in `O ∩ M`. -/
+ring of `Gal(M/L)` in `O ∩ M`.
+
+See Serre, *Corps Locaux*, Chapter IV, §1, Proposition 2, and Serre, *Sur les corps locaux à corps
+résiduel algébriquement clos*, n° 3.1, Proposition 4 and the remark after it (p. 128). -/
 theorem herbrandFun_inverseHerbrandFun_eq_integral_index_sup_fixingSubgroup_div_finrank (u : ℝ) :
     herbrandFun ((IntermediateField.restrict hLM).fixingSubgroup.subgroupOf
           ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K))
