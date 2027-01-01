@@ -12,17 +12,19 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Specializat
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
-# Weyl transformations of the cocharacters of a dual torus
+# Weyl transformations of a torus and cocharacters of its dual
 
 Weights in one Weyl orbit give conjugate cocharacters of the dual group.
 For a fixed Weyl transformation, a single point of the dual group over the base
 ring acts on all these cocharacters. Its action on the dual torus is specified
 on the character lattice, so the same point works over every extension algebra.
 
-Conversely, over an algebraically closed field, suppose a given automorphism of
-the character lattice acts by precomposition on all rational torus points in the
-same way as conjugation by a group element over a nonzero extension algebra.
-Then that automorphism is a Weyl transformation.
+We also compare two identifications of the original torus with a fixed torus
+over an extension field. The two pullbacks of characters differ by a lattice
+automorphism. If conjugation over the extension realizes this automorphism
+on rational torus points, then over an algebraically closed base field one
+Weyl element relates the pullbacks of every character. This makes the Weyl
+orbit of a weight independent of the conjugacy used to transport it.
 -/
 
 public section

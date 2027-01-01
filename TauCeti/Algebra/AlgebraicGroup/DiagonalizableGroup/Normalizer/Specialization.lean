@@ -16,6 +16,10 @@ Let `D(X)` be a reduced closed diagonalizable subgroup of a finite type group
 over an algebraically closed field. A prescribed automorphism of `X` belongs
 to the rational Weyl group if conjugation over a nonzero extension algebra
 realizes it on the images of all rational points of `D(X)`.
+
+For instance, two identifications of a maximal torus over an extension field
+can differ by conjugation over that field. Specialization detects the resulting
+automorphism of the entire character lattice in the Weyl group over the base field.
 -/
 
 public section
