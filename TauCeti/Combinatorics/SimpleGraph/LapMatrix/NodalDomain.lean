@@ -868,6 +868,7 @@ private theorem domainCoeff_eq_of_adj_of_eq_zero [Fintype V] (hM : G.IsGeneraliz
     exact sum_congr rfl fun u _ ↦ (mul_domainCoeff_mul_eq hM α hz hx hzx u).symm
   -- The neighbours where `ψ` is negative, `x` among them, contribute a negative sum.
   have hneg : (M *ᵥ ψ⁻) z < 0 := by
+    simp only [mulVec, dotProduct]
     refine sum_neg' (fun u _ ↦ ?_) ⟨x, mem_univ x, ?_⟩
     · rcases eq_or_ne z u with rfl | hu
       · simp [hz]
