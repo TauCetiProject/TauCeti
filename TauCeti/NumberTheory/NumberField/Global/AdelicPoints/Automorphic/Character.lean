@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Form
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HarishChandra
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 public import TauCeti.RepresentationTheory.Automorphic.CharacterTwist
-import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.RepresentationTheory.Automorphic.CentralCharacter.ExponentialPolynomial
 import TauCeti.RepresentationTheory.Automorphic.FiniteDimensional
@@ -28,8 +28,9 @@ points have open kernel, and it has moderate growth, because `|η(χ(x))|` is a 
 idele norm of `χ(x)`. Hence it is an automorphic form, and multiplication by it is an automorphism
 of the space of automorphic forms.
 
-The logarithm `log |χ(x)|` of the idele norm of `χ(x)` is an additive character of `G(𝔸_K)`. It and
-all polynomials in it are automorphic forms too: the translates of `P(log |χ(x)|)` span a
+The logarithm `log |χ(x)|` of the idele norm of `χ(x)` is an additive character of `G(𝔸_K)`, the
+pairing of the Harish-Chandra map `TauCeti.AdelicPoints.harishChandra` with `χ`. It and all
+polynomials in it are automorphic forms too: the translates of `P(log |χ(x)|)` span a
 finite-dimensional space, and `|log t| ≤ t⁻¹ + t`.
 
 ## Main definitions
@@ -139,37 +140,46 @@ theorem _root_.GroupLike.rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeChar
     (QuotientGroup.eq_one_iff _).2 (χ.characterValue_mem_principalSubgroup hg), map_one]
 
 /-- The logarithm `log |χ(x)|` of the idele norm of the value of a rational character `χ` of `G`, as
-a smooth function of finite level. -/
+a smooth function of finite level. It is the pairing of the Harish-Chandra map with `χ`. -/
 def _root_.GroupLike.logIdeleNorm (χ : GroupLike K H) : smoothFunctions K H :=
-  ⟨fun p ↦ (Real.log (ideleNorm (χ.characterValue (AdeleRing (𝓞 K) K)
-      ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm p)) : ℝ≥0) : ℂ),
+  ⟨fun p ↦ ((harishChandra K H
+      ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm p)).toAdd χ : ℂ),
     adelicSmoothFunctions.ofReal_comp_mem_of_map_mul_eq_add
-      (fun p q ↦ by simp only [map_mul, NNReal.log_units_mul])
-      (by simpa only [Function.comp_def, ideleClassNorm_mk] using
+      (fun p q ↦ by rw [map_mul, map_mul, toAdd_mul, RealCharacterSpace.add_apply])
+      (by simpa only [Function.comp_def, harishChandra_apply, ideleClassNorm_mk] using
         continuous_log_ideleClassNorm.comp <| QuotientGroup.continuous_mk.comp <|
           χ.continuous_characterValue.comp <|
             map_continuous (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm)⟩
+
+/-- The value of `log |χ(x)|` is the pairing of the Harish-Chandra map with `χ`. -/
+theorem _root_.GroupLike.logIdeleNorm_apply_eq_harishChandra (χ : GroupLike K H)
+    (p : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H) :
+    χ.logIdeleNorm.val p = (harishChandra K H
+      ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm p)).toAdd χ :=
+  (rfl)
 
 @[simp]
 theorem _root_.GroupLike.logIdeleNorm_apply (χ : GroupLike K H)
     (p : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H) :
     χ.logIdeleNorm.val p = Real.log (ideleNorm (χ.characterValue (AdeleRing (𝓞 K) K)
-      ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm p)) : ℝ≥0) :=
-  (rfl)
+      ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm p)) : ℝ≥0) := by
+  rw [GroupLike.logIdeleNorm_apply_eq_harishChandra, harishChandra_apply]
 
 /-- The function `log |χ(x)|` is an additive character. -/
 theorem _root_.GroupLike.logIdeleNorm_apply_mul (χ : GroupLike K H)
     (p q : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H) :
     χ.logIdeleNorm.val (p * q) = χ.logIdeleNorm.val p + χ.logIdeleNorm.val q := by
-  simp only [GroupLike.logIdeleNorm_apply, map_mul, NNReal.log_units_mul, Complex.ofReal_add]
+  simp only [GroupLike.logIdeleNorm_apply_eq_harishChandra, map_mul, toAdd_mul,
+    RealCharacterSpace.add_apply, Complex.ofReal_add]
 
 /-- The function `log |χ(x)|` vanishes at the rational points. -/
 theorem _root_.GroupLike.logIdeleNorm_apply_eq_zero_of_mem (χ : GroupLike K H)
     {g : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H}
     (hg : g ∈ rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H) : χ.logIdeleNorm.val g = 0 := by
-  rw [GroupLike.logIdeleNorm_apply, ← ideleClassNorm_mk, (QuotientGroup.eq_one_iff _).2
-    (χ.characterValue_mem_principalSubgroup hg), map_one]
-  simp
+  rw [← SetLike.mem_coe, coe_rationalSubgroupOfInfinitePlacesFinite] at hg
+  obtain ⟨_, ⟨γ, rfl⟩, rfl⟩ := hg
+  rw [GroupLike.logIdeleNorm_apply_eq_harishChandra, ContinuousMulEquiv.symm_apply_apply,
+    harishChandra_diagonal, toAdd_one, RealCharacterSpace.zero_apply, Complex.ofReal_zero]
 
 /-- A polynomial in the logarithm of the idele norm of `χ` has the value `P(log |χ(x)|)`. -/
 @[simp]
