@@ -40,8 +40,8 @@ instance by `(ζ + X) ^ a - 1` for an `a`-th root of unity `ζ`, where `a` is a 
   simple pole in these quotients.
 * `TauCeti.LaurentSeries.exists_eq_single_add_and_constantCoeff_eq`,
   `TauCeti.LaurentSeries.exists_eq_ofPowerSeries_of_isRoot_cyclotomic`: the residue and the constant
-  term after division by `(ζ + X) ^ a - 1`, over a `ℚ`-algebra if `ζ ^ a = 1`, and for a root `ζ` of
-  `Φ_m` with `m ∤ a`, where there is no pole.
+  term after division by `(ζ + X) ^ a - 1`, over a `ℚ`-algebra if `ζ ^ a = 1` and `a ≠ 0`; and, if
+  `m` is a unit, for a root `ζ` of `Φ_m` with `m ∤ a`, where there is no pole.
 * `TauCeti.LaurentSeries.exists_ringInverse_rescale_log_eq`: the inverse of `log (1 + X / ζ)` is
   `ζ / X + 1 / 2 + O(X)`.
 -/

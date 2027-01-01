@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Derivative
+public import TauCeti.RingTheory.MvPowerSeries.BaseChange
 public import TauCeti.RingTheory.QCalculus.Plethystic.Admissible
 public import TauCeti.RingTheory.QCalculus.Plethystic.PolylogSum
 import Mathlib.Data.Finsupp.WellFounded
@@ -110,10 +111,10 @@ noncomputable def plethysticPotential (L : MvPowerSeries σ ℤ[T;T⁻¹]) : MvP
 Its coefficients with `n ≠ 0` are the exponents in the discriminant, see
 `plethysticDiscriminant`. -/
 noncomputable def plethysticDiscriminantExponent :
-    MvPowerSeries σ ℤ[T;T⁻¹] →+ MvPowerSeries σ K :=
-  let e : ℤ[T;T⁻¹] →+ K := (LaurentPolynomial.eval₂ (Int.castRingHom K) 1).toAddMonoidHom
-  AddMonoidHom.compLeft
-    (e - (AddMonoidHom.mulLeft 2).comp (e.comp (derivative (R := ℤ)).toAddMonoidHom)) (σ →₀ ℕ)
+    MvPowerSeries σ ℤ[T;T⁻¹] →ₗ[ℤ] MvPowerSeries σ K :=
+  let e : ℤ[T;T⁻¹] →ₗ[ℤ] K :=
+    (LaurentPolynomial.eval₂ (Int.castRingHom K) 1).toAddMonoidHom.toIntLinearMap
+  mapLinearMap σ (e - LinearMap.mulLeft ℤ 2 ∘ₗ e ∘ₗ derivative)
 
 /-- The *discriminant* `δ(t)` of a family `L` of integral Laurent polynomials: the power series over
 `K` with constant coefficient `1` and `log δ = ∑ (n ≠ 0), (L_n(1) - 2 L_n'(1)) Li₁(t ^ n)`, see
@@ -134,8 +135,7 @@ theorem coeff_plethysticDiscriminantExponent (L : MvPowerSeries σ ℤ[T;T⁻¹]
     coeff n (plethysticDiscriminantExponent K L) =
       LaurentPolynomial.eval₂ (Int.castRingHom K) 1 (coeff n L) -
         2 * LaurentPolynomial.eval₂ (Int.castRingHom K) 1 (derivative (coeff n L)) :=
-  -- A power series is the function of its coefficients, and `compLeft` acts on the values.
-  (rfl)
+  (coeff_mapLinearMap _ L n).trans (by simp)
 
 omit [Algebra ℚ K] in
 /-- For a monomial `p t ^ k` the exponent series is the monomial `(p(1) - 2 p'(1)) t ^ k`. -/

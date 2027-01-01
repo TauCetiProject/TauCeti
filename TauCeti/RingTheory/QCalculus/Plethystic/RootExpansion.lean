@@ -172,7 +172,7 @@ private theorem two_mul_coeff_one_termNum (hu : (u : K⟦X⟧) = PowerSeries.C (
 
 /-- **The terms of the logarithm at a root of unity.** The term for `r` has a simple pole if
 `m ∣ r`, and no pole otherwise. -/
-private theorem exists_map_term_eq {m : ℕ} (hm : m ≠ 0)
+private theorem exists_map_term_eq {m : ℕ}
     (hζ : (Polynomial.cyclotomic m K).IsRoot (ζ : K))
     (hq : ∀ r : ℕ+, ψ r (q : R) = (q : R) ^ (r : ℕ))
     (hL : ∀ n, plethysticCoeff ψ (q : R) F n =
@@ -194,6 +194,10 @@ private theorem exists_map_term_eq {m : ℕ} (hm : m ≠ 0)
             (map (LaurentPolynomial.eval₂ (Int.castRingHom K) (ζ ^ r)) L))) else 0 := by
   rcases r.eq_zero_or_pos with rfl | hr
   · exact ⟨0, by simp, by simp⟩
+  rcases eq_or_ne m 0 with rfl | hm
+  · -- The constant polynomial `Φ_0 = 1` has a root only over the zero ring.
+    have := subsingleton_of_zero_eq_one (by simpa using hζ.symm : (0 : K) = 1)
+    exact ⟨0, by ext; exact Subsingleton.elim _ _, Subsingleton.elim _ _⟩
   obtain ⟨u, hu⟩ : IsUnit (PowerSeries.C (ζ : K) + PowerSeries.X) :=
     PowerSeries.isUnit_iff_constantCoeff.2 (by simp)
   have hu' : Units.map ((PowerSeries.constantCoeff : K⟦X⟧ →+* K) : K⟦X⟧ →* K) u = ζ := by
@@ -269,7 +273,7 @@ theorem exists_map_logOf_eq_plethysticPotential_add (hF : constantCoeff F = 1)
           (1 / 2 : ℚ) • expand m hm (logOf (plethysticDiscriminant K L)) +
           logOf (plethysticRootUnit L hm ζ) := by
   have hm' : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hm
-  choose g hg hg0 using exists_map_term_eq (F := F) (σ := σ) hm hζ hq hL hφ
+  choose g hg hg0 using exists_map_term_eq (F := F) (σ := σ) hζ hq hL hφ
   let G : MvPowerSeries σ K⟦X⟧ := fun n ↦ ∑ r ∈ n.degree.divisors, g n r
   have hG (n : σ →₀ ℕ) : coeff n G = ∑ r ∈ n.degree.divisors, g n r := coeff_apply _ _
   have hV (n : σ →₀ ℕ) : coeff n (((m : ℚ) ^ 2)⁻¹ • expand m hm (plethysticPotential K L)) =

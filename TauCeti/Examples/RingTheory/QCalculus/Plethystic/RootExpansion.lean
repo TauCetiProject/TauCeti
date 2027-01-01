@@ -17,7 +17,7 @@ import TauCeti.RingTheory.MvPowerSeries.Log
 
 For a given admissible power series over `ℚ(q)`, we check the conditions of the expansion on the
 action, on the root of unity and on the substitution. Then we compute the potential and the
-discriminant of two families with one plethystic coefficient.
+discriminant of two families with one plethystic coefficient, at an exponent `k ≠ 0`.
 
 * For the family `L = t ^ k`, the potential is `Li₂(t ^ k)` and the discriminant is
   `(1 - t ^ k)⁻¹`.
@@ -55,18 +55,18 @@ example {σ K : Type*} [Field K] [Algebra ℚ K] {F : MvPowerSeries σ (RatFunc 
 
 variable {σ K : Type*} [CommRing K] [Algebra ℚ K] {k : σ →₀ ℕ}
 
-/-- The potential of the family `L = t ^ k` is `Li₂(t ^ k)`. -/
+/-- For `k ≠ 0`, the potential of the family `L = t ^ k` is `Li₂(t ^ k)`. -/
 example (hk : k ≠ 0) : plethysticPotential K (monomial k (1 : ℤ[T;T⁻¹])) =
     (rationalPolylogSeries 2).subst (monomial k (1 : K)) := by
   rw [plethysticPotential_monomial hk, map_one, map_one, one_mul]
 
-/-- The potential of the family `L = q t ^ k` is also `Li₂(t ^ k)`. -/
+/-- For `k ≠ 0`, the potential of the family `L = q t ^ k` is also `Li₂(t ^ k)`. -/
 example (hk : k ≠ 0) : plethysticPotential K (monomial k (T 1 : ℤ[T;T⁻¹])) =
     (rationalPolylogSeries 2).subst (monomial k (1 : K)) := by
   rw [plethysticPotential_monomial hk, LaurentPolynomial.eval₂_T, one_zpow, Units.val_one, map_one,
     one_mul]
 
-/-- The discriminant of the family `L = t ^ k` is the inverse of `1 - t ^ k`. -/
+/-- For `k ≠ 0`, the discriminant of the family `L = t ^ k` is the inverse of `1 - t ^ k`. -/
 theorem plethysticDiscriminant_monomial_one_mul (hk : k ≠ 0) :
     plethysticDiscriminant K (monomial k (1 : ℤ[T;T⁻¹])) * (1 - monomial k 1) = 1 := by
   have h : constantCoeff (1 - monomial k (1 : K)) = 1 := by
@@ -75,7 +75,7 @@ theorem plethysticDiscriminant_monomial_one_mul (hk : k ≠ 0) :
   rw [logOf_mul (by simp) h, logOf_plethysticDiscriminant_monomial hk]
   simp
 
-/-- The discriminant of the family `L = q t ^ k` is `1 - t ^ k`. -/
+/-- For `k ≠ 0`, the discriminant of the family `L = q t ^ k` is `1 - t ^ k`. -/
 theorem plethysticDiscriminant_monomial_T_one (hk : k ≠ 0) :
     plethysticDiscriminant K (monomial k (T 1 : ℤ[T;T⁻¹])) = 1 - monomial k 1 := by
   have h : constantCoeff (1 - monomial k (1 : K)) = 1 := by
