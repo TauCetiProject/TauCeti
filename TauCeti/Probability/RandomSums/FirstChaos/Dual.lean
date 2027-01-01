@@ -464,7 +464,7 @@ theorem summable_dualTerm_of_forall_not_antilipschitzWith (hp : p ≠ 1) {K : �
     (φ : StrongDual 𝕜 (firstChaos h.coord X)) : Summable fun i ↦ h.dualTerm q i φ := by
   have hp1 : 1 < p := (Fact.out : 1 ≤ p).lt_of_ne' hp
   have hq : q ≠ ∞ := ((ENNReal.HolderConjugate.lt_top_iff_one_lt q p).2 hp1).ne
-  exact Submodule.summable_of_bounded_subsums _ hq hX
+  exact Lp.summable_of_bounded_subsums_of_forall_not_antilipschitzWith hq hX
     ⟨K * ‖φ‖, fun t ↦ (h.norm_sum_dualTerm_le t (.inl hp) φ).trans (by gcongr; exact hK t)⟩
 
 end BiorthogonalAt

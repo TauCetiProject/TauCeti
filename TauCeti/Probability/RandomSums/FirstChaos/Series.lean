@@ -124,7 +124,7 @@ theorem summable_chaosTerm_iff_bounded [CompleteSpace E]
     obtain ⟨C, hC⟩ := (summable_iff_cauchySeq_finset.1 h).exists_norm_sum_le
     exact ⟨C, fun n ↦ hC (Finset.range n)⟩
   · rintro ⟨C, hC⟩
-    refine Submodule.summable_of_bounded_subsums _ hp hE ⟨C, fun s ↦ ?_⟩
+    refine Lp.summable_of_bounded_subsums_of_forall_not_antilipschitzWith hp hE ⟨C, fun s ↦ ?_⟩
     refine le_trans ?_ (hC (s.sup id).succ)
     simp only [← Submodule.norm_coe, Submodule.coe_sum, coe_chaosTerm]
     exact hi.monotone_norm_sum_compLp_toSpanSingleton hmean x s.subset_range_sup_succ
