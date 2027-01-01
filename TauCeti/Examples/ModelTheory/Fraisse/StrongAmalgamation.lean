@@ -48,13 +48,7 @@ private theorem graphRoot_range :
     range graphRoot = {0} := by
   let := (⊥ : SimpleGraph (Fin 1)).structure
   let := (⊤ : SimpleGraph (Fin 2)).structure
-  ext x
-  constructor
-  · rintro ⟨y, rfl⟩
-    rw [graphRoot_apply, mem_singleton_iff]
-  · intro hx
-    rw [mem_singleton_iff] at hx
-    exact ⟨0, (graphRoot_apply 0).trans hx.symm⟩
+  exact Set.range_eq_singleton graphRoot_apply
 
 -- Two edges sharing a root amalgamate freely in three vertices. Their images meet exactly in
 -- the root, and the two new vertices are not adjacent.
@@ -89,16 +83,8 @@ theorem graph_check : (
     rw [hu]
     simp
   · rw [Language.graph.range_freeAmalgamInlEmbedding_inter_range_freeAmalgamInrEmbedding]
-    ext x
-    constructor
-    · rintro ⟨y, rfl⟩
+    exact Set.range_eq_singleton fun y => by
       rw [Embedding.comp_apply, Language.graph.freeAmalgamInlEmbedding_apply, graphRoot_apply]
-      exact mem_singleton _
-    · intro hx
-      rw [mem_singleton_iff] at hx
-      refine ⟨0, ?_⟩
-      rw [Embedding.comp_apply, Language.graph.freeAmalgamInlEmbedding_apply, graphRoot_apply]
-      exact hx.symm
 
 attribute [local instance] orderStructure
 
@@ -136,13 +122,7 @@ theorem linearOrder_check :
     OrderEmbedding.coe_ofStrictMono (HomClass.strictMono orderRoot)
   have hr : range o = ({0} : Set (Fin 2)) := by
     rw [ho]
-    ext x
-    rw [mem_singleton_iff]
-    constructor
-    · rintro ⟨y, rfl⟩
-      exact orderRoot_apply y
-    · intro hx
-      exact ⟨0, (orderRoot_apply 0).trans hx.symm⟩
+    exact Set.range_eq_singleton orderRoot_apply
   refine ⟨?_, ?_, ?_⟩
   · have hcomp : Nat.card {c : Fin 2 // c ∉ range o} = 1 := by
       rw [hr, Nat.card_eq_fintype_card]

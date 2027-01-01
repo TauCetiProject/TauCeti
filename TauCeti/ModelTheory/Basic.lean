@@ -9,6 +9,7 @@ public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.ModelTheory.Basic
 import Mathlib.Basic.Countable.Basic
 import Mathlib.Data.Fin.Tuple.Reflection
+import TauCeti.Logic.Embedding.Finite
 
 /-!
 # Basic facts about first-order languages
@@ -32,6 +33,8 @@ Additions to Mathlib's `Mathlib.ModelTheory.Basic`.
 * `FirstOrder.Language.Embedding.comp_comp_eq_of_comp_eq` and
   `FirstOrder.Language.Equiv.comp_toEmbedding_comp_eq_comp_toEmbedding_comp`: commuting squares
   of embeddings are preserved by postcomposition and transport across isomorphisms.
+* `FirstOrder.Language.empty.exists_comp_eq_of_nonempty_embedding`: an empty-language
+  embedding from a finite base extends along another if its target embeds into the first.
 
 ## Main definitions
 
@@ -168,6 +171,21 @@ theorem Equiv.comp_toEmbedding_comp_eq_comp_toEmbedding_comp
   have hx := DFunLike.congr_fun h (eM x)
   simpa only [Embedding.comp_apply, Language.Equiv.coe_toEmbedding,
     Language.Equiv.symm_apply_apply] using hx
+
+/-- If the base `M` is finite and `P` embeds into `N`, an empty-language embedding
+`f : M ↪[Language.empty] N` extends along `g : M ↪[Language.empty] P`. -/
+theorem empty.exists_comp_eq_of_nonempty_embedding {M N P : Type*} [Finite M]
+    [Language.empty.Structure M] [Language.empty.Structure N] [Language.empty.Structure P]
+    (f : M ↪[Language.empty] N) (g : M ↪[Language.empty] P) (h : Nonempty (P ↪ N)) :
+    ∃ k : P ↪[Language.empty] N, k.comp g = f := by
+  obtain ⟨k, hk⟩ := f.toEmbedding.exists_trans_eq_of_nonempty_embedding g.toEmbedding h
+  refine ⟨StrongHomClass.toEmbedding k, ?_⟩
+  apply Embedding.ext
+  intro x
+  rw [Embedding.comp_apply, StrongHomClass.toEmbedding_toFun]
+  -- A language embedding and its underlying function embedding act identically.
+  change k (g.toEmbedding x) = f.toEmbedding x
+  exact congrArg (fun e : M ↪ N => e x) hk
 
 end Language
 

@@ -8,7 +8,6 @@ module
 public import Mathlib.ModelTheory.Fraisse
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Fintype.EquivFin
-import TauCeti.Logic.Embedding.Finite
 public import TauCeti.ModelTheory.Basic
 public import TauCeti.ModelTheory.Fraisse.Representative
 
@@ -32,8 +31,6 @@ strong amalgamation.
 
 ## Main results
 
-* `FirstOrder.Language.Embedding.exists_comp_eq_empty_of_nonempty_embedding`: an embedding
-  of the second factor into the first can extend the embedding from their finite base.
 * `FirstOrder.Language.StrongAmalgamation.amalgamation`: strong amalgamation implies amalgamation.
 * `FirstOrder.Language.strongAmalgamation_representativeClass_iff`: strong amalgamation of an
   isomorphism closure is equivalent to strong amalgamation of the representatives.
@@ -133,21 +130,6 @@ theorem strongAmalgamation_representativeClass_iff :
         simp only [Embedding.comp_apply, Language.Equiv.coe_toEmbedding, Function.comp_apply]
       rw [hcoN, hcoP, EquivLike.range_comp, EquivLike.range_comp, hinter, ← hbase]
 
-/-- For two empty-language embeddings from a finite base, if the second factor embeds into
-the first, that embedding can be chosen to extend the first embedding along the second. -/
-theorem Embedding.exists_comp_eq_empty_of_nonempty_embedding {M N P : Type*} [Finite M]
-    [Language.empty.Structure M] [Language.empty.Structure N] [Language.empty.Structure P]
-    (f : M ↪[Language.empty] N) (g : M ↪[Language.empty] P) (h : Nonempty (P ↪ N)) :
-    ∃ k : P ↪[Language.empty] N, k.comp g = f := by
-  obtain ⟨k, hk⟩ := f.toEmbedding.exists_trans_eq_of_nonempty_embedding g.toEmbedding h
-  refine ⟨StrongHomClass.toEmbedding k, ?_⟩
-  apply Embedding.ext
-  intro x
-  rw [Embedding.comp_apply, StrongHomClass.toEmbedding_toFun]
-  -- A language embedding and its underlying function embedding act identically.
-  change k (g.toEmbedding x) = f.toEmbedding x
-  exact congrArg (fun e : M ↪ N => e x) hk
-
 namespace empty
 
 /-- In the empty language, the structure with `k` elements belongs to the class of finite
@@ -177,10 +159,10 @@ theorem amalgamation_card_le (m : ℕ) :
   let _ := Fintype.ofFinite N
   let _ := Fintype.ofFinite P
   rcases le_total (Fintype.card P) (Fintype.card N) with hPN | hNP
-  · obtain ⟨h, hh⟩ := f.exists_comp_eq_empty_of_nonempty_embedding g
+  · obtain ⟨h, hh⟩ := exists_comp_eq_of_nonempty_embedding f g
       (Function.Embedding.nonempty_of_card_le hPN)
     exact ⟨N, Embedding.refl _ _, h, hN0, hh.symm⟩
-  · obtain ⟨h, hh⟩ := g.exists_comp_eq_empty_of_nonempty_embedding f
+  · obtain ⟨h, hh⟩ := exists_comp_eq_of_nonempty_embedding g f
       (Function.Embedding.nonempty_of_card_le hNP)
     exact ⟨P, h, Embedding.refl _ _, hP0, hh⟩
 
