@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
@@ -24,7 +25,8 @@ off another set, compare the measures of the two sets.
 
 On a finite measure space an almost everywhere bound `|f| ≤ c` bounds every moment of `f`.
 Conversely, for `c ≥ 0`, if the even powers of `f` are integrable and `∫ f ^ (2n) ≤ M c ^ (2n)` for
-all `n`, then `|f| ≤ c` almost everywhere.
+all `n`, then `|f| ≤ c` almost everywhere. With a weight `w ≥ 0`, if `∫ f ^ (2n) w ≤ M c ^ (2n)` for
+all `n`, then `|f| ≤ c` almost everywhere where `w ≠ 0`.
 
 ## Main results
 
@@ -39,6 +41,9 @@ all `n`, then `|f| ≤ c` almost everywhere.
   `|f| ≤ c` almost everywhere.
 * `TauCeti.measure_lt_abs_eq_zero_of_integral_pow_le`: `μ {c < |f|} = 0` when `0 ≤ c`, the even
   powers of `f` are integrable and `∫ f ^ (2n) ≤ M c ^ (2n)` for all `n`.
+* `TauCeti.ae_abs_le_of_integral_pow_mul_le`: `|f| ≤ c` almost everywhere on `{w ≠ 0}` when `0 ≤ c`,
+  `0 ≤ w` almost everywhere, the products `f ^ (2n) w` are integrable and
+  `∫ f ^ (2n) w ≤ M c ^ (2n)` for all `n`.
 * `TauCeti.measureReal_singleton_mul_le_integral`: `μ {x} g(x) ≤ ∫ g dμ` for an integrable `g` that
   is nonnegative almost everywhere.
 
@@ -166,5 +171,29 @@ theorem measure_lt_abs_eq_zero_of_integral_pow_le {f : Ω → ℝ} {c M : ℝ}
     exact ⟨k, by linarith⟩
   rw [this, measure_iUnion_null_iff]
   exact fun k ↦ hγ _ (lt_add_of_pos_right c (by positivity))
+
+/-- **Markov's inequality for weighted even moments.** Let `w ≥ 0` almost everywhere and `0 ≤ c`. If
+`∫ f^{2n} w dμ ≤ M c^{2n}` for all `n`, with `f^{2n} w` integrable, then `|f| ≤ c` almost everywhere
+on the set where `w ≠ 0`. -/
+theorem ae_abs_le_of_integral_pow_mul_le {f w : Ω → ℝ} {c M : ℝ} (hc : 0 ≤ c) (hw : 0 ≤ᵐ[μ] w)
+    (hf : ∀ n : ℕ, Integrable (fun x ↦ f x ^ (2 * n) * w x) μ)
+    (hM : ∀ n : ℕ, ∫ x, f x ^ (2 * n) * w x ∂μ ≤ M * c ^ (2 * n)) :
+    ∀ᵐ x ∂μ, w x ≠ 0 → |f x| ≤ c := by
+  have hwm : AEMeasurable (fun x ↦ ENNReal.ofReal (w x)) μ := by
+    simpa using (hf 0).aemeasurable.ennreal_ofReal
+  have hwt : ∀ᵐ x ∂μ, ENNReal.ofReal (w x) < ⊤ := .of_forall fun _ ↦ ENNReal.ofReal_lt_top
+  have hsmul (n : ℕ) : (fun x ↦ (ENNReal.ofReal (w x)).toReal • f x ^ (2 * n)) =ᵐ[μ]
+      fun x ↦ f x ^ (2 * n) * w x := by
+    filter_upwards [hw] with x hx
+    rw [ENNReal.toReal_ofReal hx, smul_eq_mul, mul_comm]
+  -- apply the unweighted statement to the measure `w μ`
+  have h : ∀ᵐ x ∂μ.withDensity fun x ↦ ENNReal.ofReal (w x), |f x| ≤ c := by
+    simpa only [ae_iff, not_le] using measure_lt_abs_eq_zero_of_integral_pow_le hc
+      (fun n ↦ (integrable_withDensity_iff_integrable_smul₀' hwm hwt).2 <|
+        (hf n).congr (hsmul n).symm)
+      (fun n ↦ (integral_withDensity_eq_integral_toReal_smul₀ hwm hwt _).trans_le <|
+        (integral_congr_ae (hsmul n)).trans_le (hM n))
+  filter_upwards [(ae_withDensity_iff' hwm).1 h, hw] with x hx hx0 hne
+  exact hx (ENNReal.ofReal_pos.2 (hx0.lt_of_ne' hne)).ne'
 
 end TauCeti
