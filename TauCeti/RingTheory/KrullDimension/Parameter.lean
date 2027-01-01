@@ -134,9 +134,7 @@ theorem ringKrullDim_quotient_eq_one_of_mem_minimalPrimes_span_range (k : Type*)
       rw [← Set.encard_add_encard_compl {i}, Set.encard_singleton, add_comm, ← h] at hι
       have hfin := ne_top_of_le_ne_top (height_ne_top hq.1.1.ne_top) (le_self_add.trans hι)
       exact ((ENat.add_one_le_iff hfin).1 hι).not_ge hle
-    refine (WithBot.one_le_iff_pos _).2 (not_le.1 fun h0 ↦ hlt.ne ?_)
-    have : Ring.KrullDimLE 0 (A ⧸ q) := Ring.krullDimLE_iff.2 h0
-    have : q.IsMaximal := Quotient.maximal_of_isField q Ring.KrullDimLE.isField_of_isDomain
-    exact this.eq_of_le ‹p.IsMaximal›.ne_top hqp
+    exact (le_add_of_nonneg_left ringKrullDim_nonneg_of_nontrivial).trans
+      (TauCeti.ringKrullDim_quotient_add_one_le_of_lt hlt)
 
 end Ideal

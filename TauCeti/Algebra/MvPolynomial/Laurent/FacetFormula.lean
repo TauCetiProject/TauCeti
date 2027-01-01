@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.Algebra.MvPolynomial.Laurent.PlaceWeight
 public import TauCeti.Algebra.MvPolynomial.Laurent.TorusMultiplicity
+public import TauCeti.RingTheory.Length.LocalMultiplicity
 import TauCeti.Algebra.MvPolynomial.Laurent.Zeros
 import TauCeti.FieldTheory.FunctionField.AffineModel.OrderOfVanishing
 import TauCeti.FieldTheory.FunctionField.Place.Degree
@@ -69,23 +70,19 @@ variable {k K : Type*} [Field k]
 
 /-- The **degree of the ends of a curve** in the direction of an integer vector `ν`: for an ideal
 `I` of the Laurent ring, the sum over the one-dimensional components `V(q)` of `V(I)` of the
-multiplicity of the component, the length of the local ring of `V(I)` at its generic point, times
-the number `AlgHom.endDegree` of places of its function field with weight in the direction `ν`.
-Components of other dimensions are left out. -/
+multiplicity `Ideal.localMultiplicity I q` of the component times the number `AlgHom.endDegree` of
+places of its function field with weight in the direction `ν`. Components of other dimensions are
+left out. -/
 noncomputable def _root_.Ideal.curveEndDegree (I : Ideal (LaurentRing k K)) (ν : K → ℤ) : ℕ :=
   ∑ᶠ (q : PrimeSpectrum (LaurentRing k K))
     (_ : q.asIdeal ∈ I.minimalPrimes ∧ ringKrullDim (LaurentRing k K ⧸ q.asIdeal) = 1),
-    (Module.length (Localization.AtPrime q.asIdeal) (Localization.AtPrime q.asIdeal ⧸
-      I.map (algebraMap _ (Localization.AtPrime q.asIdeal)))).toNat *
-    (IsScalarTower.toAlgHom k (LaurentRing k K)
+    (I.localMultiplicity q).toNat * (IsScalarTower.toAlgHom k (LaurentRing k K)
       (FractionRing (LaurentRing k K ⧸ q.asIdeal))).endDegree ν
 
 theorem _root_.Ideal.curveEndDegree_def (I : Ideal (LaurentRing k K)) (ν : K → ℤ) :
     I.curveEndDegree ν = ∑ᶠ (q : PrimeSpectrum (LaurentRing k K))
       (_ : q.asIdeal ∈ I.minimalPrimes ∧ ringKrullDim (LaurentRing k K ⧸ q.asIdeal) = 1),
-      (Module.length (Localization.AtPrime q.asIdeal) (Localization.AtPrime q.asIdeal ⧸
-        I.map (algebraMap _ (Localization.AtPrime q.asIdeal)))).toNat *
-      (IsScalarTower.toAlgHom k (LaurentRing k K)
+      (I.localMultiplicity q).toNat * (IsScalarTower.toAlgHom k (LaurentRing k K)
         (FractionRing (LaurentRing k K ⧸ q.asIdeal))).endDegree ν :=
   (rfl)
 
@@ -96,9 +93,7 @@ theorem _root_.Ideal.curveEndDegree_eq_sum_of_finite {I : Ideal (LaurentRing k K
     (hI : {q : PrimeSpectrum (LaurentRing k K) | q.asIdeal ∈ I.minimalPrimes ∧
       ringKrullDim (LaurentRing k K ⧸ q.asIdeal) = 1}.Finite) (ν : K → ℤ) :
     I.curveEndDegree ν = ∑ q ∈ hI.toFinset,
-      (Module.length (Localization.AtPrime q.asIdeal) (Localization.AtPrime q.asIdeal ⧸
-        I.map (algebraMap _ (Localization.AtPrime q.asIdeal)))).toNat *
-      (IsScalarTower.toAlgHom k (LaurentRing k K)
+      (I.localMultiplicity q).toNat * (IsScalarTower.toAlgHom k (LaurentRing k K)
         (FractionRing (LaurentRing k K ⧸ q.asIdeal))).endDegree ν :=
   (I.curveEndDegree_def ν).trans <|
     finsum_cond_eq_sum_of_cond_iff _ fun _ ↦ hI.mem_toFinset.symm
@@ -169,9 +164,7 @@ private theorem toNat_torusMultiplicity_eq_sum [IsAlgClosed k]
         ringKrullDim (LaurentRing k K ⧸ q.asIdeal) = 1}.Finite) :
     ((torusMultiplicity f x).toNat : ℤ) =
       ∑ q ∈ hI.toFinset,
-        ((Module.length (Localization.AtPrime q.asIdeal) (Localization.AtPrime q.asIdeal ⧸
-          (Ideal.span (f '' {i}ᶜ)).map
-            (algebraMap _ (Localization.AtPrime q.asIdeal)))).toNat : ℤ) *
+        (((Ideal.span (f '' {i}ᶜ)).localMultiplicity q).toNat : ℤ) *
         ∑ᶠ (P : Place k (FractionRing (LaurentRing k K ⧸ q.asIdeal)))
           (_ : ∀ g : LaurentRing k K, P.valuation (IsScalarTower.toAlgHom k (LaurentRing k K)
               (FractionRing (LaurentRing k K ⧸ q.asIdeal)) g) ≤ 1 ∧
@@ -190,6 +183,7 @@ private theorem toNat_torusMultiplicity_eq_sum [IsAlgClosed k]
     rw [sup_comm, ← Set.image_singleton]
     exact (Submodule.span_image_sup_span_image_compl f {i}).symm
   rw [← hspan, ← torusMultiplicity_def] at h
+  simp only [← Ideal.localMultiplicity_def] at h
   -- restriction to a component is the structure map of the algebra `FractionRing (_ ⧸ q)`
   simp only [← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_apply] at h
   simp only [IsScalarTower.coe_toAlgHom']
@@ -234,8 +228,7 @@ private theorem finsum_mul_curveEndDegree [Finite K] {I : Ideal (LaurentRing k K
       ringKrullDim (LaurentRing k K ⧸ q.asIdeal) = 1}.Finite) (m : (K → ℤ) → ℤ) :
     ∑ᶠ (ν : K → ℤ) (_ : IsPrimitive ν), m ν * (I.curveEndDegree ν : ℤ) =
       ∑ q ∈ hI.toFinset,
-        ((Module.length (Localization.AtPrime q.asIdeal) (Localization.AtPrime q.asIdeal ⧸
-          I.map (algebraMap _ (Localization.AtPrime q.asIdeal)))).toNat : ℤ) *
+        ((I.localMultiplicity q).toNat : ℤ) *
         ∑ᶠ (ν : K → ℤ) (_ : IsPrimitive ν), m ν * ((IsScalarTower.toAlgHom k
           (LaurentRing k K) (FractionRing (LaurentRing k K ⧸ q.asIdeal))).endDegree ν : ℤ) := by
   classical
