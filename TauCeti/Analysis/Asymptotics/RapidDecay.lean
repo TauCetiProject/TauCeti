@@ -40,6 +40,8 @@ an element of the smooth noncommutative torus (`TauCeti.SmoothNoncommutativeToru
   decay if `|H|` is bounded on compact sets.
 * `TauCeti.HasRapidDecay.tendsto_zero`: a function of rapid decay tends to zero along every filter
   along which `|H|` tends to infinity.
+* `TauCeti.exists_mul_mul_pow_le_of_forall`: rapid decay in two variables, each up to powers of the
+  other one, gives rapid decay in their product.
 * `TauCeti.hasRapidDecay_const_iff`: if `|H|` is unbounded, the only constant function of rapid
   decay is zero.
 -/
@@ -279,5 +281,57 @@ theorem hasRapidDecay_const_iff [NormedAddGroup V] (hH : ¬ BddAbove (Set.range 
     simpa using hC x
   · rintro rfl
     exact hasRapidDecay_zero
+
+/-- **Combining rapid decay in two variables.** Let `x, y ≥ 0` and `z ≥ 1`, and suppose that `a` is
+at most a constant times `x⁻ᴺ` for every `N`, up to powers of `y` and `z`, and at most a constant
+times `y⁻ᴺ` for every `N`, up to powers of `z` and a *fixed* power of `x y`. Then `a` is at most a
+constant times `(x y)⁻ᴿ` for every `R`, up to powers of `z`. -/
+theorem exists_mul_mul_pow_le_of_forall {a x y z : X → ℝ} (hx : ∀ s, 0 ≤ x s) (hy : ∀ s, 0 ≤ y s)
+    (hz : ∀ s, 1 ≤ z s) {B : ℕ}
+    (h₁ : ∀ N : ℕ, ∃ (C : ℝ) (A : ℕ), ∀ s, a s * x s ^ N ≤ C * (y s * z s) ^ A)
+    (h₂ : ∀ N : ℕ, ∃ (C : ℝ) (A : ℕ), ∀ s, a s * y s ^ N ≤ C * z s ^ A * (x s * y s) ^ B)
+    (R : ℕ) : ∃ (C : ℝ) (A : ℕ), 0 ≤ C ∧ ∀ s, a s * (x s * y s) ^ R ≤ C * z s ^ A := by
+  obtain ⟨C₀, A₀, h₀⟩ := h₂ 0
+  obtain ⟨C₁, A₁, h₁⟩ := h₁ (2 * R + B)
+  obtain ⟨C₂, A₂, h₂⟩ := h₂ (2 * R + B + A₁)
+  refine ⟨|C₀| + (|C₁| + |C₂|), A₀ + (A₁ + A₂), by positivity, fun s ↦ ?_⟩
+  have hz0 := zero_lt_one.trans_le (hz s)
+  have hxy := mul_nonneg (hx s) (hy s)
+  rcases le_total (a s) 0 with ha | ha
+  · exact (mul_nonpos_of_nonpos_of_nonneg ha (by positivity)).trans (by positivity)
+  rcases hxy.eq_or_lt with h0 | h0
+  · -- if `x y = 0`, the second bound for `N = 0` suffices
+    calc a s * (x s * y s) ^ R ≤ a s * 1 := by
+          gcongr; exact pow_le_one₀ hxy (h0.symm.le.trans zero_le_one)
+      _ ≤ C₀ * z s ^ A₀ * (x s * y s) ^ B := by simpa using h₀ s
+      _ ≤ |C₀| * z s ^ A₀ * 1 := by
+          gcongr
+          exacts [le_abs_self _, pow_le_one₀ hxy (h0.symm.le.trans zero_le_one)]
+      _ ≤ _ := by
+          rw [mul_one]
+          gcongr
+          exacts [le_add_of_nonneg_right (by positivity), hz s, Nat.le_add_right _ _]
+  have hx0 := pos_of_mul_pos_left h0 (hy s)
+  have hy0 := pos_of_mul_pos_right h0 (hx s)
+  suffices a s * (x s * y s) ^ R ≤ (|C₁| + |C₂|) * z s ^ (A₁ + A₂) from this.trans <|
+    mul_le_mul (le_add_of_nonneg_left (abs_nonneg C₀))
+      (pow_le_pow_right₀ (hz s) (Nat.le_add_left _ _)) (by positivity) (by positivity)
+  have h₁ : a s * x s ^ (2 * R + B) ≤ |C₁| * (y s * z s) ^ A₁ :=
+    (h₁ s).trans (by gcongr; exact le_abs_self _)
+  have h₂ : a s * y s ^ (2 * R + B + A₁) ≤ |C₂| * z s ^ A₂ * (x s * y s) ^ B :=
+    (h₂ s).trans (by gcongr; exact le_abs_self _)
+  -- the square of the left hand side
+  have key : (a s * (x s * y s) ^ R) ^ 2 * (x s ^ B * y s ^ (B + A₁)) ≤
+      (|C₁| * |C₂| * z s ^ (A₁ + A₂)) * (x s ^ B * y s ^ (B + A₁)) := by
+    calc _ = (a s * x s ^ (2 * R + B)) * (a s * y s ^ (2 * R + B + A₁)) := by ring
+      _ ≤ (|C₁| * (y s * z s) ^ A₁) * (|C₂| * z s ^ A₂ * (x s * y s) ^ B) := by gcongr
+      _ = _ := by ring
+  refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 ?_
+  refine (le_of_mul_le_mul_right key (by positivity)).trans ?_
+  have hz1 : z s ^ (A₁ + A₂) ≤ (z s ^ (A₁ + A₂)) ^ 2 :=
+    le_self_pow₀ (one_le_pow₀ (hz s)) two_ne_zero
+  rw [mul_pow]
+  exact mul_le_mul (by nlinarith [abs_nonneg C₁, abs_nonneg C₂]) hz1 (by positivity)
+    (by positivity)
 
 end TauCeti

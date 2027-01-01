@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RegularCharacter
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.UpperUnitriangular
 public import TauCeti.RepresentationTheory.Whittaker.Function
+import Mathlib.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Translation
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
 
@@ -46,14 +47,17 @@ expresses `W_φ` on `GLₙ₋₁` as a Whittaker coefficient of `c_φ`.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_comp_mul_right`: `φ ↦ W_φ` commutes with right
   translation.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_upperUnitriangularGroupMap_mul`: `W_φ` is left
-  invariant under `N(K)`, and
-  `TauCeti.GlobalNumberFields.whittakerCoefficient_leftCornerGL_map_zero_mul_eq_of_mk_eq`:
-  `W_φ([[γ, 0], [0, 1]] g)` depends only on the coset of `γ` in `Nₙ(K) \ GLₙ(K)`.
+  invariant under `N(K)`. So `W_φ([[γ, 0], [0, 1]] g)` depends only on the coset of `γ` in
+  `Nₙ(K) \ GLₙ(K)`, by
+  `TauCeti.UpperUnitriangularQuotient.apply_leftCornerGL_map_zero_mul_eq_of_mk_eq`.
 * `TauCeti.GlobalNumberFields.continuous_whittakerCoefficient`: `W_φ` is continuous when `ψ` and `φ`
   are.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_add`,
   `TauCeti.GlobalNumberFields.whittakerCoefficient_smul`: for continuous `ψ`, `φ ↦ W_φ` is linear on
   continuous functions.
+* `TauCeti.GlobalNumberFields.norm_sum_mul_whittakerCoefficient_le`: a bound for a linear
+  combination of values of `φ`, uniform under left translation by a fundamental domain, holds for
+  the same linear combination of values of `W_φ`.
 * `TauCeti.GlobalNumberFields.lastColumnCoefficient_leftCornerGL_one_mul`:
   `c_φ([[1, y], [0, 1]] g) = ψ(yₙ₋₁) c_φ(g)`. Right translation, linearity and continuity are stated
   for `c_φ` as for `W_φ`.
@@ -175,24 +179,6 @@ theorem whittakerCoefficient_upperUnitriangularGroupMap_mul
     UpperUnitriangularGroup.adjacentChar_map_eq_one (a := 1) hK fun _ ↦ one_mem _,
     Circle.coe_one, one_mul]
 
-/-- If `φ` is left invariant under `N(K)`, then `W_φ([[γ, 0], [0, 1]] g)`, for `γ ∈ GLₙ(K)`, depends
-only on the coset of `γ` in `Nₙ(K) \ GLₙ(K)`. -/
-theorem whittakerCoefficient_leftCornerGL_map_zero_mul_eq_of_mk_eq
-    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
-    (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
-      φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g) {γ δ : GL (Fin n) K}
-    (h : (Quotient.mk _ γ : UpperUnitriangularQuotient (Fin n) K) = Quotient.mk _ δ)
-    (g : GL (Fin (n + 1)) 𝔸[K]) :
-    whittakerCoefficient ψ φ
-        (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) γ) 0 * g) =
-      whittakerCoefficient ψ φ
-        (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) δ) 0 * g) := by
-  obtain ⟨u, hu, rfl⟩ := UpperUnitriangularQuotient.mk_eq_mk_iff.1 h
-  rw [← whittakerCoefficient_upperUnitriangularGroupMap_mul hK hφ
-    (UpperUnitriangularGroup.lastColumnEquiv (⟨u, hu⟩, 0))
-    (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) δ) 0 * g), ← mul_assoc]
-  simp [Function.comp_def, ← Pi.zero_def]
-
 /-- **Right translation**: the Whittaker coefficient of `x ↦ φ(x h)` at `g` is `W_φ(g h)`. -/
 @[simp]
 theorem whittakerCoefficient_comp_mul_right (ψ : AddChar 𝔸[K] Circle)
@@ -271,6 +257,38 @@ theorem whittakerCoefficient_sub (hψ : Continuous ψ) {φ₁ φ₂ : GL (Fin (n
     whittakerCoefficient ψ (φ₁ - φ₂) = whittakerCoefficient ψ φ₁ - whittakerCoefficient ψ φ₂ := by
   rw [sub_eq_add_neg, whittakerCoefficient_add hψ h₁ h₂.neg, whittakerCoefficient_neg,
     ← sub_eq_add_neg]
+
+/-- **The Whittaker coefficient preserves bounds of linear combinations.** If a linear combination
+of values `φ (u xⱼ)` is bounded by `B` for all `u` in the fundamental domain of `N(K)` in `N(𝔸)`,
+then the same linear combination of the values `W_φ(xⱼ)` is bounded by `B`. -/
+theorem norm_sum_mul_whittakerCoefficient_le (hψ : Continuous ψ) (hφ : Continuous φ) {κ : Type*}
+    (s : Finset κ) (c : κ → ℂ) (x : κ → GL (Fin (n + 1)) 𝔸[K]) {B : ℝ}
+    (hB : ∀ u ∈ upperUnitriangularFundamentalDomain K (Fin (n + 1)),
+      ‖∑ j ∈ s, c j * φ (u * x j)‖ ≤ B) :
+    ‖∑ j ∈ s, c j * whittakerCoefficient ψ φ (x j)‖ ≤ B := by
+  obtain ⟨C, hC, hsub⟩ :=
+    exists_isCompact_upperUnitriangularFundamentalDomain_subset K (Fin (n + 1))
+  set 𝓕 := upperUnitriangularFundamentalDomain K (Fin (n + 1))
+  have hint (g) := ((continuous_integrand hψ hφ g).continuousOn.integrableOn_compact
+    (μ := haar) hC).mono_set hsub
+  have h𝓕 := isFundamentalDomain_upperUnitriangularFundamentalDomain (m := Fin (n + 1)) K haar
+  have hsum : ∑ j ∈ s, c j * whittakerCoefficient ψ φ (x j) = ⨍ u in 𝓕, ∑ j ∈ s,
+      c j * ((UpperUnitriangularGroup.adjacentChar ψ 1 u : ℂ)⁻¹ * φ (u * x j)) ∂haar := by
+    rw [setAverage_eq, integral_finsetSum _ fun j _ ↦ (hint (x j)).const_mul (c j), Finset.smul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [whittakerCoefficient_def, setAverage_eq, integral_const_mul, mul_smul_comm]
+  rw [hsum, ← mem_closedBall_zero_iff]
+  refine Convex.set_average_mem (convex_closedBall (0 : ℂ) B) Metric.isClosed_closedBall
+    (h𝓕.measure_ne_zero (NeZero.ne haar))
+    (measure_upperUnitriangularFundamentalDomain_ne_top K haar)
+    ((ae_restrict_mem (measurableSet_upperUnitriangularFundamentalDomain K _)).mono fun u hu ↦ ?_)
+    (integrable_finsetSum _ fun j _ ↦ (hint (x j)).const_mul (c j))
+  have : ∑ j ∈ s, c j * ((UpperUnitriangularGroup.adjacentChar ψ 1 u : ℂ)⁻¹ * φ (u * x j)) =
+      (UpperUnitriangularGroup.adjacentChar ψ 1 u : ℂ)⁻¹ * ∑ j ∈ s, c j * φ (u * x j) := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ ↦ mul_left_comm _ _ _
+  rw [mem_closedBall_zero_iff, this, norm_mul, norm_inv, Circle.norm_coe, inv_one, one_mul]
+  exact hB u hu
 
 /-- On `GL₁` the group `N` is trivial, and the Whittaker coefficient of `φ` is `φ`. -/
 @[simp]

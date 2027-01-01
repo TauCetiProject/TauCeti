@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Mul
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.EntriesAndInv
+public import TauCeti.NumberTheory.Height.Affine
 public import TauCeti.NumberTheory.Height.ScalarSum
 import Mathlib.NumberTheory.Height.MvPolynomial
 import TauCeti.NumberTheory.NumberField.AdjoinPair
@@ -61,6 +63,9 @@ computed from its maximal minors (`Submodule.relativeSubspaceHeight`).
   `L / K` is the `[L : K]`-th power of the entry height over `K`.
 * `Matrix.mulHeight_map_intCast_eq`: over `ℚ`, an integer matrix with coprime entries has entry
   height the largest absolute value of its entries.
+* `Matrix.GeneralLinearGroup.exists_row_eq_mulHeight₁_entriesAndInv_le`: a nonzero vector `ξ` is a
+  row of an invertible matrix `γ` such that the entries of `γ` and `γ⁻¹` have height at most the
+  square of the affine height of `ξ`.
 
 ## References
 
@@ -672,6 +677,73 @@ theorem logHeight_map_intCast_eq {A : Matrix m n ℤ}
   rw [logHeight_eq_log_mulHeight, mulHeight_map_intCast_eq hA]
 
 end IntCast
+
+/-! ### Completing a vector to an invertible matrix -/
+
+section RowCompletion
+
+variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
+
+/-- The product of two matrices that differ from the identity in the row `j` only. -/
+private theorem updateRow_one_mul_updateRow_one {j : n} {ξ η : n → K}
+    (h : ξ + ξ j • (η - Pi.single j 1) = Pi.single j 1) :
+    (1 : Matrix n n K).updateRow j ξ * (1 : Matrix n n K).updateRow j η = 1 := by
+  have h1 (a : n → K) : (1 : Matrix n n K).updateRow j a =
+      1 + vecMulVec (Pi.single j 1) (a - Pi.single j 1) := by
+    ext k l
+    rcases eq_or_ne k j with rfl | hk
+    · simp [vecMulVec_apply, Matrix.one_apply, Pi.single_apply, eq_comm]
+    · simp [vecMulVec_apply, hk]
+  have h2 : ξ ᵥ* (1 : Matrix n n K).updateRow j η = Pi.single j 1 := by
+    rw [h1, vecMul_add, vecMul_one, vecMul_vecMulVec, dotProduct_single_one, h]
+  rw [updateRow_mul, h2, one_mul, updateRow_idem, h1, sub_self, vecMulVec_zero, add_zero]
+
+/-- **Completing a row with controlled height.** A nonzero vector `ξ` is the `i`-th row of an
+invertible matrix `γ` such that every entry of `γ` and of `γ⁻¹` has height at most the square of the
+affine height of `ξ`. -/
+theorem GeneralLinearGroup.exists_row_eq_mulHeight₁_entriesAndInv_le [AdmissibleAbsValues K]
+    {ξ : n → K} (hξ : ξ ≠ 0) (i : n) :
+    ∃ γ : GL n K, γ.val.row i = ξ ∧ ∀ s, mulHeight₁ (γ.entriesAndInv s) ≤ mulHeightAff ξ ^ 2 := by
+  obtain ⟨j, hj⟩ := Function.ne_iff.1 hξ
+  rw [Pi.zero_apply] at hj
+  let σ : n ≃ n := Equiv.swap i j
+  -- the identity matrix with row `j` replaced by `ξ`, and its inverse, before permuting the rows
+  let η (l : n) : K := if l = j then (ξ j)⁻¹ else -((ξ j)⁻¹ * ξ l)
+  have hmul : (1 : Matrix n n K).updateRow j ξ * (1 : Matrix n n K).updateRow j η = 1 :=
+    updateRow_one_mul_updateRow_one <| by
+      ext l
+      rcases eq_or_ne l j with rfl | h
+      · simp [η, hj, mul_sub]
+      · simp [η, h, hj]
+  have hH := one_le_mulHeightAff ξ
+  have hent (k : n) : mulHeight₁ (ξ k) ≤ mulHeightAff ξ := mulHeight₁_le_mulHeightAff ξ k
+  have hent2 (k : n) : mulHeight₁ (ξ k) ≤ mulHeightAff ξ ^ 2 :=
+    (hent k).trans (le_self_pow₀ hH two_ne_zero)
+  have h01 (k l : n) : mulHeight₁ ((1 : Matrix n n K) k l) ≤ mulHeightAff ξ ^ 2 := by
+    rcases eq_or_ne k l with rfl | h <;> simp [*, one_le_pow₀]
+  have hmul' : ((1 : Matrix n n K).updateRow j ξ).submatrix σ id *
+      ((1 : Matrix n n K).updateRow j η).submatrix id σ = 1 := by
+    rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, hmul, submatrix_one_equiv]
+  refine ⟨⟨_, _, hmul', mul_eq_one_comm.1 hmul'⟩, ?_, ?_⟩
+  · ext l
+    simp [Matrix.row_apply, σ]
+  · rintro (⟨k, l⟩ | ⟨k, l⟩)
+    · rw [GeneralLinearGroup.entriesAndInv_inl]
+      simp only [submatrix_apply, updateRow_apply]
+      split_ifs
+      exacts [hent2 _, h01 _ _]
+    · rw [GeneralLinearGroup.entriesAndInv_inr]
+      simp only [Units.inv_mk, submatrix_apply, updateRow_apply, η]
+      split_ifs
+      · rw [mulHeight₁_inv]
+        exact hent2 _
+      · rw [mulHeight₁_neg, sq]
+        refine (mulHeight₁_mul_le _ _).trans ?_
+        rw [mulHeight₁_inv]
+        exact mul_le_mul (hent _) (hent _) (mulHeight₁_nonneg _) (zero_le_one.trans hH)
+      · exact h01 _ _
+
+end RowCompletion
 
 /-! ### Examples -/
 

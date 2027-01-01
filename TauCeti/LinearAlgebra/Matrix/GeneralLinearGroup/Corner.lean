@@ -55,10 +55,12 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
 * `TauCeti.leftCornerGL_zero`: `L(a, 0)` is the stabilization `a ⊕ 1`, and
   `TauCeti.rightCornerGL_zero`: `R(b, 0)` is the extension `1 ⊕ b`.
 * `TauCeti.transvectionUnit_succ_eq_rightCornerGL`,
+  `TauCeti.transvectionUnit_castSucc_eq_leftCornerGL`,
   `TauCeti.transvectionUnit_castSucc_last_eq_leftCornerGL`,
   `TauCeti.transvectionUnit_zero_succ_eq_rightCornerGL`: an elementary matrix whose two indices
-  avoid `0` is `R(e, 0)` for an elementary matrix `e` of size `n`, one of the last column is
-  `L(1, y)`, and one of the first row is `R(1, p)`.
+  avoid `0` is `R(e, 0)` for an elementary matrix `e` of size `n`, one whose two indices avoid the
+  last index is `L(e, 0)`, one of the last column is `L(1, y)`, and one of the first row is
+  `R(1, p)`.
 * `TauCeti.transvectionWeylElement_succ_eq_rightCornerGL`: the same for the signed Weyl word
   exchanging two indices other than `0`.
 * `TauCeti.leftCornerGL_mem_elementarySubgroup`, `TauCeti.rightCornerGL_mem_elementarySubgroup`:
@@ -403,6 +405,16 @@ theorem transvectionUnit_succ_eq_rightCornerGL {i j : Fin n} (hij : i ≠ j) (t 
   induction k using Fin.cases <;> induction l using Fin.cases <;>
     simp [coe_transvectionUnit_eq_one_add_single, Matrix.one_apply, Matrix.single_apply,
       Fin.succ_ne_zero, (Fin.succ_ne_zero _).symm]
+
+/-- An elementary matrix at two of the first `n` indices is the left corner matrix of the
+elementary matrix of size `n` at those indices. -/
+theorem transvectionUnit_castSucc_eq_leftCornerGL {i j : Fin n} (hij : i ≠ j) (t : A) :
+    transvectionUnit (Fin.castSucc_injective n |>.ne hij) t =
+      leftCornerGL (transvectionUnit hij t) 0 := by
+  ext k l
+  induction k using Fin.lastCases <;> induction l using Fin.lastCases <;>
+    simp [coe_transvectionUnit_eq_one_add_single, Matrix.one_apply, Matrix.single_apply,
+      Fin.castSucc_ne_last, (Fin.castSucc_ne_last _).symm]
 
 /-- The signed Weyl word at two of the last `n` indices is the right corner matrix of the signed
 Weyl word of size `n` at those indices. -/

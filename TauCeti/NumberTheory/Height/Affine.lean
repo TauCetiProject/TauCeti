@@ -55,6 +55,8 @@ scalar heights of the coordinates.
   The second fails for `Height.mulHeight`.
 * `Height.mulHeightAff_le_prod_mulHeight₁`: for finite `ι`, the affine height is at most
   `∏ i, mulHeight₁ (x i)`; `Height.logHeightAff_le_sum_logHeight₁` is its logarithmic form.
+* `Height.exists_mulHeightAff_le_mulHeight₁_pow_card`: the affine height is at most the power
+  `card ι` of the height of some coordinate.
 * `Height.mulHeight_le_prod_mulHeight₁` and `Height.logHeight_le_sum_logHeight₁` give the
   corresponding projective bounds by comparing projective and affine heights.
 * `Height.mulHeightAff_comp_le`, `Height.mulHeightAff_comp_equiv`: monotonicity under
@@ -401,6 +403,13 @@ lemma mulHeightAff_le_prod_mulHeight₁ [Fintype ι] (x : ι → K) :
     _ = ∏ i, mulHeight₁ (x i) := by
       rw [mulHeight_fun_prod_eq (by simp)]
       simp only [mulHeight₁_eq_mulHeight]
+
+/-- Some coordinate `x j` satisfies `mulHeightAff x ≤ mulHeight₁ (x j) ^ card ι`. -/
+lemma exists_mulHeightAff_le_mulHeight₁_pow_card [Fintype ι] [Nonempty ι] (x : ι → K) :
+    ∃ j, mulHeightAff x ≤ mulHeight₁ (x j) ^ Fintype.card ι := by
+  obtain ⟨j, hj⟩ := Finite.exists_max fun j ↦ mulHeight₁ (x j)
+  exact ⟨j, (mulHeightAff_le_prod_mulHeight₁ x).trans <|
+    (Finset.prod_le_prod₀ (fun i _ ↦ mulHeight₁_nonneg (x i)) fun i _ ↦ hj i).trans_eq (by simp)⟩
 
 /-- The affine logarithmic height is at most the sum of the scalar logarithmic heights. -/
 lemma logHeightAff_le_sum_logHeight₁ [Fintype ι] (x : ι → K) :
