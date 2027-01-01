@@ -15,7 +15,6 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Sheaf
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Basic
-import TauCeti.FieldTheory.FunctionField.Divisor.Equiv
 
 /-!
 # Divisors on a scheme of dimension at most one and divisors of its function field
