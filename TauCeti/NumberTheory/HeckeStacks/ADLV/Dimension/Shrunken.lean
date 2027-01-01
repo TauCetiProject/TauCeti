@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Shrunken
-public import TauCeti.NumberTheory.HeckeStacks.ADLV.Dimension.Recurrence
+public import TauCeti.NumberTheory.HeckeStacks.ADLV.Dimension.Advantage
 
 /-!
 # Dimensions in the shrunken Weyl chambers, for `GL_n`
@@ -24,9 +24,13 @@ least `1`, and at least `2` if `(i, j)` is an inversion of `y⁻¹`. This file c
 
 The finite factors of `w = x t_λ y` and of `c t_γ` are `y x` and `c`, so the last two terms are
 He's difference of the virtual dimensions of `X_w(b)` and `X_{c t_γ}(b)`, in which the terms that
-depend on `b` cancel (`RootPairing.Base.virtualDimension_sub_virtualDimension`). The results below
-are stated with the lengths and not with `RootPairing.Base.virtualDimension`. For more general
-fields and the same `c` and `γ`,
+depend on `b` cancel (`RootPairing.Base.virtualDimension_sub_virtualDimension`). So the inequality
+says that `w` has dimension advantage over `c t_γ` (`TauCeti.ADLV.HasDimensionAdvantage`). The
+inequalities below are stated with the lengths and not with `RootPairing.Base.virtualDimension`. The
+vector `γ` dominates the double-flat vector of `w`
+(`TauCeti.GeneralLinear.dominates_doubleFlatVector_shrunkenComparisonCocharacter`). If `k` is
+algebraically closed and the power of the Frobenius is nontrivial, then `c t_γ` is cordial
+(`TauCeti.ADLV.isCordial_inr_mul_inl`). For more general fields and the same `c` and `γ`,
 `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_shrunken_of_nonempty` says that `X_w(b)` is
 nonempty if `X_{c t_γ}(b)` is nonempty.
 
@@ -53,6 +57,7 @@ which arise in the proof are He's lower bounds for the dimensions of the fibres.
   inequality for given `m`, `r`, `γ` and `τ`.
 * `TauCeti.ADLV.exists_forall_dimension_add_le_dimension_wittIwahoriLocus_of_shrunken`: the
   inequality for shrunken elements.
+* `TauCeti.ADLV.hasDimensionAdvantage_of_shrunken`: **`x t_λ y ⇒ c t_γ`**, for shrunken elements.
 
 ## References
 
@@ -193,5 +198,36 @@ theorem exists_forall_dimension_add_le_dimension_wittIwahoriLocus_of_shrunken (h
   have hlen := length_mul_shrunkenFactorizationPerm_add_length (x := x) hlam hy
   simp only [hMR, ← shrunkenComparisonFinitePart_def] at hN h
   exact ⟨N, by omega, h⟩
+
+omit [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component] in
+/-- **Reduction of a shrunken element to a dominant one.** Let `w = x t_λ y` be shrunken in dominant
+normal form: `λ` is nonincreasing, not constant on the inversions of `y⁻¹`, and for all `i < j` with
+`x i < x j` the difference `λ i - λ j` is at least `1`, and at least `2` if `(i, j)` is an inversion
+of `y⁻¹`. Let `c` be the permutation `TauCeti.GeneralLinear.shrunkenComparisonFinitePart x y λ` and
+let `γ` be the nonincreasing vector `TauCeti.GeneralLinear.shrunkenComparisonCocharacter x y λ`.
+Then `w` has dimension advantage over `c t_γ`. -/
+theorem hasDimensionAdvantage_of_shrunken
+    [DecidableEq (diagonalRootDatum.{0} (n + 1)).rationalRootSystem.Component] {q : ℕ}
+    (hlam : Antitone lam) (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → lam i ≠ lam j)
+    (hx : ∀ i j, i < j → x i < x j → (if y⁻¹ j < y⁻¹ i then 2 else 1) ≤ lam i - lam j) :
+    HasDimensionAdvantage.{w} p q k (inr x * inl (fun i ↦ .ofAdd (lam i)) * inr y)
+      (inr (shrunkenComparisonFinitePart x y lam) *
+        inl fun i ↦ .ofAdd (shrunkenComparisonCocharacter x y lam i)) := by
+  obtain ⟨N, hN, h⟩ :=
+    exists_forall_dimension_add_le_dimension_wittIwahoriLocus_of_shrunken.{0, w} (p := p) (k := k)
+      hlam hy hx
+  have h₁ :=
+    ncard_inversions_finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_mul_inr.{0}
+      (a := fun i ↦ .ofAdd (lam i)) (fun _ _ hij ↦ Multiplicative.ofAdd_le.2 (hlam hij)) x
+      fun i j hij h ↦ Multiplicative.ofAdd.injective.ne (hy i j hij h)
+  have h₂ :=
+    ncard_inversions_finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl.{0}
+      (a := fun i ↦ .ofAdd (shrunkenComparisonCocharacter x y lam i))
+      (fun _ _ hij ↦ Multiplicative.ofAdd_le.2 (antitone_shrunkenComparisonCocharacter x y lam hij))
+      (shrunkenComparisonFinitePart x y lam) 1
+  refine hasDimensionAdvantage_iff_forall_exists_natCast_le.2 fun b d hd ↦
+    ⟨d + N, ?_, by omega⟩
+  push_cast
+  exact (add_le_add_left hd _).trans (h q b)
 
 end TauCeti.ADLV

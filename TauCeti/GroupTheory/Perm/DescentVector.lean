@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Algebra.Group.End
 public import Mathlib.Data.Int.Order.Basic
+public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.Order.Prod.Lex.Basic
 
 /-!
@@ -29,6 +31,7 @@ descents of `w`.
 
 * `Equiv.Perm.antitone_descentVector` and `Equiv.Perm.descentVector_ne`: the descent vector of `w`
   is nonincreasing, and not constant on the inversions of `w`.
+* `Equiv.Perm.descentVector_sub_le`: the descent vector drops by at most `1` in each step.
 * `Equiv.Perm.antitone_sub_descentVector` and `Equiv.Perm.sub_descentVector_ne`: subtraction of the
   descent vector from a nonincreasing vector.
 -/
@@ -67,6 +70,38 @@ theorem antitone_descentVector : Antitone w.descentVector :=
   antitone_iff_forall_lt.2 fun i j hij ↦ by
     have := Prod.Lex.toLex_lt_toLex.1 (w.strictMono_descentVector hij)
     omega
+
+/-- The descent vector drops by at most `1` in each step, so by at most `j - i` from `i` to `j`. -/
+theorem descentVector_sub_le {i j : Fin (n + 1)} (hij : i ≤ j) :
+    w.descentVector i - w.descentVector j ≤ j - i := by
+  have h : Monotone fun k : Fin (n + 1) ↦ w.descentVector k + k := by
+    refine Fin.monotone_iff_le_succ.2 fun k ↦ ?_
+    simp only [descentVector_succ, Fin.val_castSucc, Fin.val_succ, Nat.cast_add, Nat.cast_one]
+    split_ifs <;> omega
+  have := h hij
+  dsimp only at this
+  omega
+
+/-- For the descent vector `r` of `w`, the sum of the first `m` entries of `i ↦ r i - r (n - i)` is
+at most `m (n + 1 - m)`, the sum of the first `m` entries of `(n, n - 2, …, -n)`. -/
+theorem prefixSum_descentVector_sub_rev_le {m : ℕ} (hm : m ≤ n + 1) :
+    TauCeti.prefixSum m (fun i ↦ w.descentVector i - w.descentVector i.rev) ≤
+      m * (n + 1 - m) := by
+  rw [TauCeti.prefixSum_eq_sum_castLE hm, Finset.sum_sub_distrib,
+    ← Equiv.sum_comp Fin.revPerm fun j : Fin m ↦ w.descentVector (j.castLE hm).rev,
+    ← Finset.sum_sub_distrib]
+  refine (Finset.sum_le_card_nsmul _ _ (n + 1 - m : ℤ) fun j _ ↦ ?_).trans_eq (by simp)
+  -- the difference of the two indices is `n + 1 - m`
+  refine (w.descentVector_sub_le (Fin.le_def.2 ?_)).trans_eq ?_ <;>
+    simp only [Fin.revPerm_apply, Fin.val_rev, Fin.val_castLE] <;> omega
+
+/-- The descent vector of the identity is zero. -/
+@[simp]
+theorem descentVector_one : (1 : Perm (Fin (n + 1))).descentVector = 0 := by
+  ext i
+  induction i using Fin.induction with
+  | zero => simp
+  | succ k ih => simp [descentVector_succ, ih, k.castSucc_lt_succ.not_gt]
 
 variable {w}
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Adjoint.ProjectiveGeneralLinear
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.GeneralLinearGroup
-public import TauCeti.NumberTheory.HeckeStacks.ADLV.Shrunken
+public import TauCeti.NumberTheory.HeckeStacks.ADLV.Shrunken.Basic
 import TauCeti.RingTheory.Valuation.StrictlyHenselian
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.ResidueField

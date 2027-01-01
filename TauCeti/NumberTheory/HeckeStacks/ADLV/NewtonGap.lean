@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Dominance.SmoothAverage
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Levi.Kottwitz
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Levi.ParabolicAlcove
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
-public import TauCeti.NumberTheory.HeckeStacks.ADLV.DoubleFlat
+public import TauCeti.NumberTheory.HeckeStacks.ADLV.DoubleFlat.Basic
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.ConvexHull
 
