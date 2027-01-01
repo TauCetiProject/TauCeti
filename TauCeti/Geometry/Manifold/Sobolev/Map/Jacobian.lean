@@ -30,6 +30,10 @@ differential of a map `f : M → N`. This file studies the Jacobian
   the weak differential, almost everywhere, and
   `TauCeti.HasWeakMFDerivMap.orientedJacobianAlong_ae_eq_mfderiv`: for a `C¹` map it is almost
   everywhere the Jacobian of `mfderiv f`.
+* `TauCeti.HasWeakMFDerivMap.pullbackAlong_riemannianVolumeForm_ae_eq`: `f^♯ vol_N = J_f vol_M`
+  almost everywhere, where the pullback and the Jacobian may be formed with different weak
+  differentials of `f`. For one family `Df` the identity holds at every point
+  (`TauCeti.pullbackAlong_riemannianVolumeForm_apply`).
 * `TauCeti.HasWeakMFDerivMap.orientedJacobianAlong_comp_ae_eq`: `J_{g ∘ f} = J_g(f) J_f` almost
   everywhere, for a `C¹` map `g` and arbitrary weak differentials of `f` and `g ∘ f`.
 * `TauCeti.IsSobolevMap.memLpLocM_orientedJacobianAlong`: for `f` in `W^{1,p}_loc(M, N)`, `J_f` is
@@ -105,6 +109,16 @@ theorem HasWeakMFDerivMap.orientedJacobianAlong_ae_eq_mfderiv (h : HasWeakMFDeri
       orientedJacobianAlong oM oN f fun x ↦ mfderiv I J f x :=
   have := FiniteDimensional.completeSpace ℝ E'
   h.orientedJacobianAlong_ae_eq hf.hasWeakMFDerivMap_mfderiv hf.continuous
+
+/-- **Pullback of the volume form.** For weak differentials `Df` and `Df'` of a continuous map `f`,
+the pullback of the Riemannian volume form of `N` along `Df` is almost everywhere the Jacobian of
+`Df'` times the volume form of `M`. -/
+theorem HasWeakMFDerivMap.pullbackAlong_riemannianVolumeForm_ae_eq
+    (h : HasWeakMFDerivMap I J f Df) (h' : HasWeakMFDerivMap I J f Df') (hf : Continuous f) :
+    ∀ᶠ x in Manifold.ae I M, RoughForm.pullbackAlong f Df (riemannianVolumeForm oN) x =
+      orientedJacobianAlong oM oN f Df' x • riemannianVolumeForm oM x :=
+  (h.orientedJacobianAlong_ae_eq h' hf).mono fun _ hx ↦
+    pullbackAlong_riemannianVolumeForm_apply_eq_smul_iff.2 hx
 
 variable [I.Boundaryless] [J.Boundaryless]
 

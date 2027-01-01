@@ -78,15 +78,6 @@ theorem le_nonpositiveConjInvariantCore_iff {D : Submodule ℝ E} (hD : P ≤ D.
       D ≤ (Units.conjLinear ℝ s).nonpositiveWeightSpace ⊔ P.linearLieSubalgebra.toSubmodule :=
   le_conjInvariantCore_iff hD
 
-/-- The normalizer of a subgroup preserves its Lie algebra under conjugation. -/
-theorem normalizer_le_conjStabilizer_linearLieSubalgebra (P : Subgroup Eˣ) :
-    normalizer (P : Set Eˣ) ≤ P.linearLieSubalgebra.toSubmodule.conjStabilizer := by
-  have h (g : Eˣ) (hg : g ∈ normalizer (P : Set Eˣ)) (x : E) (hx : x ∈ P.linearLieSubalgebra) :
-      Units.conjLinear ℝ g x ∈ P.linearLieSubalgebra := by
-    rw [Units.conjLinear_apply]
-    exact conj_mem_linearLieSubalgebra_of_mem_normalizer hg hx
-  exact fun g hg ↦ Submodule.mem_conjStabilizer_iff.mpr ⟨h g hg, h _ (inv_mem hg)⟩
-
 /-- The core contains the Lie algebra of `P`. -/
 theorem linearLieSubalgebra_le_nonpositiveConjInvariantCore (s : Eˣ) (P : Subgroup Eˣ) :
     P.linearLieSubalgebra.toSubmodule ≤ nonpositiveConjInvariantCore s P :=
