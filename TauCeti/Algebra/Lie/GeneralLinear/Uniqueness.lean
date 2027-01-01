@@ -551,16 +551,16 @@ private theorem bijective_prodFst [LieModule.IsIrreducible R (Matrix n n R) M]
     (hv' : IsGlHighestWeightVector mu v') :
     Function.Bijective (LieSubmodule.lieSpan R (Matrix n n R) {(v, v')}).prodFst :=
   ⟨injective_prodFst hv hv',
-    (LieSubmodule.lieSpan R (Matrix n n R) {(v, v')}).prodFst_surjective_of_mem_of_ne_zero
-      (LieSubmodule.subset_lieSpan rfl) hv.ne_zero⟩
+    (LieSubmodule.lieSpan R (Matrix n n R) {(v, v')}).prodFst_surjective_iff.mpr
+      ⟨(v, v'), LieSubmodule.subset_lieSpan rfl, hv.ne_zero⟩⟩
 
 private theorem bijective_prodSnd [LieModule.IsIrreducible R (Matrix n n R) M]
     [LieModule.IsIrreducible R (Matrix n n R) M'] (hv : IsGlHighestWeightVector mu v)
     (hv' : IsGlHighestWeightVector mu v') :
     Function.Bijective (LieSubmodule.lieSpan R (Matrix n n R) {(v, v')}).prodSnd :=
   ⟨injective_prodSnd hv hv',
-    (LieSubmodule.lieSpan R (Matrix n n R) {(v, v')}).prodSnd_surjective_of_mem_of_ne_zero
-      (LieSubmodule.subset_lieSpan rfl) hv'.ne_zero⟩
+    (LieSubmodule.lieSpan R (Matrix n n R) {(v, v')}).prodSnd_surjective_iff.mpr
+      ⟨(v, v'), LieSubmodule.subset_lieSpan rfl, hv'.ne_zero⟩⟩
 
 /-! ### The classification -/
 
@@ -627,7 +627,7 @@ theorem finrank_le_of_isGlHighestWeightVector [LieModule.IsIrreducible R (Matrix
   let D := LieSubmodule.lieSpan R (Matrix n n R) {(v, v')}
   have hinj : Function.Injective D.prodSnd := injective_prodSnd hv hv'
   have hsurj : Function.Surjective D.prodFst :=
-    D.prodFst_surjective_of_mem_of_ne_zero (LieSubmodule.subset_lieSpan rfl) hv.ne_zero
+    D.prodFst_surjective_iff.mpr ⟨(v, v'), LieSubmodule.subset_lieSpan rfl, hv.ne_zero⟩
   have hfin : Module.rank R D < Cardinal.aleph0 :=
     Cardinal.lift_lt_aleph0.mp
       ((D.prodSnd.toLinearMap.lift_rank_le_of_injective hinj).trans_lt

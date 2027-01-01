@@ -218,8 +218,11 @@ private theorem diagonalComapInr_eq_bot [LieModule.IsIrreducible K L M]
   refine (IsSimpleOrder.eq_bot_or_eq_top _).resolve_right fun hr => ?_
   have hw_mem : ((0, w) : M × N) ∈ LieSubmodule.lieSpan K L {((v, w) : M × N)} :=
     mem_diagonalComapInr.mp (hr ▸ LieSubmodule.mem_top w)
-  exact lieSpan_diagonal_ne_top hv hw (eq_top_of_comap_inl_eq_top_of_comap_inr_eq_top
-    (comap_lieSpan_diagonal_inl_eq_top_of_mem hv.ne_zero hw_mem) hr)
+  have hv_mem : ((v, 0) : M × N) ∈ LieSubmodule.lieSpan K L {((v, w) : M × N)} := by
+    simpa using sub_mem (LieSubmodule.subset_lieSpan (Set.mem_singleton (v, w))) hw_mem
+  exact lieSpan_diagonal_ne_top hv hw
+    ((LieSubmodule.eq_top_iff_comap_inl_and_comap_inr _).mpr
+      ⟨(LieSubmodule.comap_inl_eq_top_iff _).mpr ⟨v, hv.ne_zero, hv_mem⟩, hr⟩)
 
 private theorem bijective_diagonalFst [LieModule.IsIrreducible K L M]
     [LieModule.IsIrreducible K L N] (hv : IsHighestWeightVector b lam v)
@@ -240,20 +243,22 @@ private theorem bijective_diagonalFst [LieModule.IsIrreducible K L M]
     rw [diagonalComapInr_eq_bot hv hw] at hmem
     have h2 : ((p : M × N) - q).2 = 0 := by simpa using hmem
     exact Subtype.ext (sub_eq_zero.mp (Prod.ext_iff.mpr ⟨h1, h2⟩))
-  · exact (LieSubmodule.lieSpan K L {(v, w)}).prodFst_surjective_of_mem_of_ne_zero
-      (LieSubmodule.subset_lieSpan rfl) hv.ne_zero
+  · exact (LieSubmodule.lieSpan K L {(v, w)}).prodFst_surjective_iff.mpr
+      ⟨(v, w), LieSubmodule.subset_lieSpan rfl, hv.ne_zero⟩
 
 private theorem bijective_diagonalSnd [LieModule.IsIrreducible K L M]
     [LieModule.IsIrreducible K L N] (hv : IsHighestWeightVector b lam v)
     (hw : IsHighestWeightVector b lam w) :
     Function.Bijective (LieSubmodule.lieSpan K L {(v, w)}).prodSnd := by
-  refine ⟨?_, (LieSubmodule.lieSpan K L {(v, w)}).prodSnd_surjective_of_mem_of_ne_zero
-    (LieSubmodule.subset_lieSpan rfl) hw.ne_zero⟩
+  refine ⟨?_, (LieSubmodule.lieSpan K L {(v, w)}).prodSnd_surjective_iff.mpr
+    ⟨(v, w), LieSubmodule.subset_lieSpan rfl, hw.ne_zero⟩⟩
   intro p q hpq
-  have hp := prodComm_mem_lieSpan_diagonal p.property
-  have hq := prodComm_mem_lieSpan_diagonal q.property
-  have hswap : (⟨(p : M × N).swap, hp⟩ : LieSubmodule.lieSpan K L {(w, v)}) =
-      ⟨(q : M × N).swap, hq⟩ :=
+  have hmem {r : M × N} (hr : r ∈ LieSubmodule.lieSpan K L {(v, w)}) :
+      r.swap ∈ LieSubmodule.lieSpan K L {(w, v)} := by
+    have hs : ({(w, v)} : Set (N × M)) = Prod.swap '' {(v, w)} := by simp
+    rwa [hs, mem_lieSpan_image_swap_iff, Prod.swap_swap]
+  have hswap : (⟨(p : M × N).swap, hmem p.property⟩ : LieSubmodule.lieSpan K L {(w, v)}) =
+      ⟨(q : M × N).swap, hmem q.property⟩ :=
     (bijective_diagonalFst hw hv).1 (by simpa using hpq)
   exact Subtype.ext (Prod.swap_injective (congrArg Subtype.val hswap))
 

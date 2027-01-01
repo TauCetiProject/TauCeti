@@ -39,14 +39,12 @@ ideals (`LieIdeal.prodEquivOfIsCompl`), and combining automorphisms on complemen
 
 ## Main definitions
 
-* `TauCeti.LieModuleHom.fst` and `TauCeti.LieModuleHom.snd`: the two projections.
-* `TauCeti.LieModuleHom.inl` and `TauCeti.LieModuleHom.inr`: the two inclusions.
-* `TauCeti.LieModuleHom.prod`: the pairing of two morphisms with the same domain.
-* `TauCeti.LieModuleHom.prodEquiv`: pairing is a linear equivalence onto the morphisms into the
-  product.
+* `LieModuleHom.fst` and `LieModuleHom.snd`: the two projections.
+* `LieModuleHom.inl` and `LieModuleHom.inr`: the two inclusions.
+* `LieModuleHom.prod`: the pairing of two morphisms with the same domain.
+* `LieModuleHom.prodEquiv`: pairing is a linear equivalence onto the morphisms into the product.
+* `LieModuleEquiv.prodComm`: swapping the factors is an equivalence.
 * `LieSubmodule.prodFst` and `LieSubmodule.prodSnd`: the projections of a product Lie submodule.
-  A nonzero coordinate guarantees surjectivity onto an irreducible factor.
-* `TauCeti.LieModuleEquiv.prodComm`: swapping the factors is an equivalence.
 * `TauCeti.lie_prod_apply`: the componentwise bracket on a product.
 * `LieHom.prodRepresentation`: the product of two explicit Lie representations.
 * `LieHom.piRepresentation`: the product of a family of explicit Lie representations.
@@ -58,6 +56,11 @@ ideals (`LieIdeal.prodEquivOfIsCompl`), and combining automorphisms on complemen
 
 ## Main results
 
+* `LieSubmodule.eq_top_iff_comap_inl_and_comap_inr`: a product Lie submodule is `⊤` precisely when
+  its preimages along both inclusions are `⊤`.
+* `LieSubmodule.comap_inl_eq_top_iff`, `LieSubmodule.comap_inr_eq_top_iff`,
+  `LieSubmodule.prodFst_surjective_iff`, and `LieSubmodule.prodSnd_surjective_iff`: criteria for
+  containment of, or surjectivity onto, an irreducible factor.
 * `LieHom.mem_range_prod_iff_exists_mem_ker`: a pair with first coordinate `f x` lies in the
   joint image precisely when the difference of the second coordinates lies in the image of `ker f`.
 * `LieHom.prod_surjective_iff`: the joint map is surjective precisely when both maps are
@@ -66,13 +69,16 @@ ideals (`LieIdeal.prodEquivOfIsCompl`), and combining automorphisms on complemen
 
 public section
 
-namespace TauCeti
-
 universe u v w w₁
 
-variable {R : Type u} {L : Type v} {M : Type w} {N : Type w₁}
-variable [CommRing R] [LieRing L] [AddCommGroup M] [Module R M] [LieRingModule L M]
-  [AddCommGroup N] [Module R N] [LieRingModule L N]
+/-! ### Product of two Lie modules -/
+
+namespace TauCeti
+
+section LieRingModule
+
+variable {L : Type v} {M : Type w} {N : Type w₁}
+variable [LieRing L] [AddCommGroup M] [LieRingModule L M] [AddCommGroup N] [LieRingModule L N]
 
 namespace Prod
 
@@ -83,7 +89,8 @@ instance instLieRingModule : LieRingModule L (M × N) where
   lie_add x p q := Prod.ext (lie_add x p.1 q.1) (lie_add x p.2 q.2)
   leibniz_lie x y p := Prod.ext (leibniz_lie x y p.1) (leibniz_lie x y p.2)
 
-instance instLieModule [LieAlgebra R L] [LieModule R L M] [LieModule R L N] :
+instance instLieModule {R : Type u} [CommRing R] [LieAlgebra R L]
+    [Module R M] [LieModule R L M] [Module R N] [LieModule R L N] :
     LieModule R L (M × N) where
   smul_lie t x p := Prod.ext (smul_lie t x p.1) (smul_lie t x p.2)
   lie_smul t x p := Prod.ext (lie_smul t x p.1) (lie_smul t x p.2)
@@ -91,7 +98,17 @@ instance instLieModule [LieAlgebra R L] [LieModule R L M] [LieModule R L N] :
 end Prod
 
 @[simp]
-theorem lie_prod_apply (x : L) (p : M × N) : ⁅x, p⁆ = (⁅x, p.1⁆, ⁅x, p.2⁆) := rfl
+theorem lie_prod_apply (x : L) (p : M × N) : ⁅x, p⁆ = (⁅x, p.1⁆, ⁅x, p.2⁆) := (rfl)
+
+end LieRingModule
+
+end TauCeti
+
+section LieModuleMorphisms
+
+variable {R : Type u} {L : Type v} {M : Type w} {N : Type w₁}
+variable [CommRing R] [LieRing L] [AddCommGroup M] [Module R M] [LieRingModule L M]
+  [AddCommGroup N] [Module R N] [LieRingModule L N]
 
 namespace LieModuleHom
 
@@ -107,18 +124,18 @@ def snd : M × N →ₗ⁅R,L⁆ N :=
 
 /-- The inclusion of the first factor into a product of Lie modules. -/
 def inl : M →ₗ⁅R,L⁆ M × N :=
-  { LinearMap.inl R M N with map_lie' := by simp [lie_prod_apply] }
+  { LinearMap.inl R M N with map_lie' := by simp [TauCeti.lie_prod_apply] }
 
 /-- The inclusion of the second factor into a product of Lie modules. -/
 def inr : N →ₗ⁅R,L⁆ M × N :=
-  { LinearMap.inr R M N with map_lie' := by simp [lie_prod_apply] }
+  { LinearMap.inr R M N with map_lie' := by simp [TauCeti.lie_prod_apply] }
 
 variable {R L M N}
 variable {P : Type*} [AddCommGroup P] [Module R P] [LieRingModule L P]
 
 /-- Pair two morphisms of Lie modules with the same domain. -/
 def prod (f : P →ₗ⁅R,L⁆ M) (g : P →ₗ⁅R,L⁆ N) : P →ₗ⁅R,L⁆ M × N :=
-  { LinearMap.prod f g with map_lie' := by simp [lie_prod_apply] }
+  { LinearMap.prod f g with map_lie' := by simp [TauCeti.lie_prod_apply] }
 
 @[simp] theorem fst_apply (p : M × N) : fst R L M N p = p.1 := (rfl)
 
@@ -129,8 +146,7 @@ def prod (f : P →ₗ⁅R,L⁆ M) (g : P →ₗ⁅R,L⁆ N) : P →ₗ⁅R,L⁆
 @[simp] theorem inr_apply (n : N) : inr R L M N n = (0, n) := (rfl)
 
 @[simp] theorem prod_apply (f : P →ₗ⁅R,L⁆ M) (g : P →ₗ⁅R,L⁆ N) (p : P) :
-    prod f g p = (f p, g p) := by
-  exact LinearMap.prod_apply (f : P →ₗ[R] M) (g : P →ₗ[R] N) p
+    prod f g p = (f p, g p) := (rfl)
 
 @[simp]
 theorem fst_prod (f : P →ₗ⁅R,L⁆ M) (g : P →ₗ⁅R,L⁆ N) :
@@ -178,136 +194,118 @@ end LieModuleHom
 
 namespace LieModuleEquiv
 
+variable (R L M N) in
 /-- Swapping the factors is an equivalence of product Lie modules. -/
 def prodComm : (M × N) ≃ₗ⁅R,L⁆ (N × M) where
   __ := LinearEquiv.prodComm R M N
-  map_lie' := by simp [lie_prod_apply]
+  map_lie' := by simp [TauCeti.lie_prod_apply]
 
 @[simp]
-theorem prodComm_apply (p : M × N) : prodComm (R := R) (L := L) p = p.swap :=
-  LinearEquiv.prodComm_apply R M N p
+theorem prodComm_apply (p : M × N) : prodComm R L M N p = p.swap := (rfl)
 
 @[simp]
-theorem coe_prodComm_apply (p : M × N) :
-    ((prodComm (R := R) (L := L) : (M × N) ≃ₗ⁅R,L⁆ (N × M)) :
-      M × N →ₗ⁅R,L⁆ N × M) p = p.swap :=
-  prodComm_apply p
+theorem prodComm_symm : (prodComm R L M N).symm = prodComm R L N M :=
+  LieModuleEquiv.ext _ _ fun _ ↦ (prodComm R L M N).symm_apply_eq.2 (by simp)
 
 end LieModuleEquiv
 
-/-- Swapping the factors of a product of Lie modules sends the Lie submodule spanned by `(v, w)` to
-the Lie submodule spanned by `(w, v)`. -/
-@[simp]
-theorem map_lieSpan_diagonal_prodComm {v : M} {w : N} :
-    (LieSubmodule.lieSpan R L {((v, w) : M × N)}).map
-        ((LieModuleEquiv.prodComm (R := R) (L := L) : (M × N) ≃ₗ⁅R,L⁆ (N × M)) :
-          M × N →ₗ⁅R,L⁆ N × M) =
-      LieSubmodule.lieSpan R L {((w, v) : N × M)} := by
-  apply le_antisymm
-  · rw [LieSubmodule.map_le_iff_le_comap, LieSubmodule.lieSpan_le]
-    rintro _ rfl
-    exact LieSubmodule.subset_lieSpan (by simp)
-  · rw [LieSubmodule.lieSpan_le]
-    rintro _ rfl
-    exact (LieSubmodule.mem_map _).mpr
-      ⟨(v, w), LieSubmodule.subset_lieSpan rfl, by simp⟩
+end LieModuleMorphisms
 
-/-- Swapping the components of a pair in the Lie submodule spanned by `(v, w)` gives a pair in the
-Lie submodule spanned by `(w, v)`. -/
-theorem prodComm_mem_lieSpan_diagonal {v : M} {w : N}
-    {p : M × N} (hp : p ∈ LieSubmodule.lieSpan R L {((v, w) : M × N)}) :
-    p.swap ∈ LieSubmodule.lieSpan R L {((w, v) : N × M)} := by
-  have hmap := LieSubmodule.mem_map_of_mem
-    (f := ((LieModuleEquiv.prodComm (R := R) (L := L) : (M × N) ≃ₗ⁅R,L⁆ (N × M)) :
-      M × N →ₗ⁅R,L⁆ N × M)) hp
-  rw [map_lieSpan_diagonal_prodComm] at hmap
-  simpa using hmap
-
-/-- A Lie submodule of a product that contains both factors whole is the whole product. -/
-theorem eq_top_of_comap_inl_eq_top_of_comap_inr_eq_top {S : LieSubmodule R L (M × N)}
-    (hl : S.comap (LieModuleHom.inl R L M N) = ⊤)
-    (hr : S.comap (LieModuleHom.inr R L M N) = ⊤) :
-    S = ⊤ := by
-  refine eq_top_iff.mpr fun p _ ↦ ?_
-  have hp1 : p.1 ∈ S.comap (LieModuleHom.inl R L M N) := by
-    rw [hl]; exact LieSubmodule.mem_top _
-  have hp2 : p.2 ∈ S.comap (LieModuleHom.inr R L M N) := by
-    rw [hr]; exact LieSubmodule.mem_top _
-  have h1 : ((p.1, 0) : M × N) ∈ S := by
-    simpa only [LieSubmodule.mem_comap, LieModuleHom.inl_apply] using hp1
-  have h2 : ((0, p.2) : M × N) ∈ S := by
-    simpa only [LieSubmodule.mem_comap, LieModuleHom.inr_apply] using hp2
-  have hsum : ((p.1, 0) : M × N) + (0, p.2) = p := by
-    rw [Prod.mk_add_mk, add_zero, zero_add]
-  exact hsum ▸ add_mem h1 h2
-
-/-- If `v ≠ 0` and the Lie submodule spanned by `(v, w)` contains `(0, w)`, then it contains
-`(v, 0)`, hence — by irreducibility of `M` — the whole first factor. -/
-theorem comap_lieSpan_diagonal_inl_eq_top_of_mem [LieModule.IsIrreducible R L M]
-    {v : M} {w : N} (hv : v ≠ 0)
-    (hw : ((0, w) : M × N) ∈ LieSubmodule.lieSpan R L {((v, w) : M × N)}) :
-    (LieSubmodule.lieSpan R L {((v, w) : M × N)}).comap (LieModuleHom.inl R L M N) = ⊤ := by
-  have hvw : ((v, w) : M × N) ∈ LieSubmodule.lieSpan R L {((v, w) : M × N)} :=
-    LieSubmodule.subset_lieSpan rfl
-  have hv' : ((v, 0) : M × N) ∈ LieSubmodule.lieSpan R L {((v, w) : M × N)} := by
-    have hsub := sub_mem hvw hw
-    rwa [Prod.mk_sub_mk, sub_zero, sub_self] at hsub
-  refine (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun hbot ↦ hv ?_
-  have hmem : v ∈
-      (LieSubmodule.lieSpan R L {((v, w) : M × N)}).comap (LieModuleHom.inl R L M N) := by
-    simpa only [LieSubmodule.mem_comap, LieModuleHom.inl_apply] using hv'
-  rw [hbot] at hmem
-  simpa using hmem
-
-end TauCeti
+/-! ### Lie submodules of a product -/
 
 namespace LieSubmodule
-
-universe u v w w₁
 
 variable {R : Type u} {L : Type v} {M : Type w} {N : Type w₁}
 variable [CommRing R] [LieRing L] [AddCommGroup M] [Module R M] [LieRingModule L M]
   [AddCommGroup N] [Module R N] [LieRingModule L N]
 
+/-- A Lie submodule of a product is the whole product if and only if its preimages along both
+factor inclusions are the whole factors. -/
+theorem eq_top_iff_comap_inl_and_comap_inr (S : LieSubmodule R L (M × N)) :
+    S = ⊤ ↔ S.comap (LieModuleHom.inl R L M N) = ⊤ ∧ S.comap (LieModuleHom.inr R L M N) = ⊤ := by
+  constructor
+  · rintro rfl
+    constructor <;> ext <;> simp
+  · rintro ⟨hl, hr⟩
+    refine eq_top_iff.mpr fun p _ ↦ ?_
+    have h1 : LieModuleHom.inl R L M N p.1 ∈ S := mem_comap.mp (hl ▸ mem_top p.1)
+    have h2 : LieModuleHom.inr R L M N p.2 ∈ S := mem_comap.mp (hr ▸ mem_top p.2)
+    simpa using add_mem h1 h2
+
+/-- A product Lie submodule contains the whole irreducible first factor if and only if it contains
+`(m, 0)` for some nonzero `m`. -/
+theorem comap_inl_eq_top_iff [LieModule.IsIrreducible R L M] (S : LieSubmodule R L (M × N)) :
+    S.comap (LieModuleHom.inl R L M N) = ⊤ ↔ ∃ m : M, m ≠ 0 ∧ (m, (0 : N)) ∈ S := by
+  rw [LieSubmodule.eq_top_iff_exists_mem_ne_zero]
+  simp [LieSubmodule.mem_comap, and_comm]
+
+/-- A product Lie submodule contains the whole irreducible second factor if and only if it contains
+`(0, n)` for some nonzero `n`. -/
+theorem comap_inr_eq_top_iff [LieModule.IsIrreducible R L N] (S : LieSubmodule R L (M × N)) :
+    S.comap (LieModuleHom.inr R L M N) = ⊤ ↔ ∃ n : N, n ≠ 0 ∧ ((0 : M), n) ∈ S := by
+  rw [LieSubmodule.eq_top_iff_exists_mem_ne_zero]
+  simp [LieSubmodule.mem_comap, and_comm]
+
 /-- The first projection of a Lie submodule of a product. -/
 def prodFst (S : LieSubmodule R L (M × N)) : S →ₗ⁅R,L⁆ M :=
-  (TauCeti.LieModuleHom.fst R L M N).comp S.incl
+  (LieModuleHom.fst R L M N).comp S.incl
 
 /-- The second projection of a Lie submodule of a product. -/
 def prodSnd (S : LieSubmodule R L (M × N)) : S →ₗ⁅R,L⁆ N :=
-  (TauCeti.LieModuleHom.snd R L M N).comp S.incl
+  (LieModuleHom.snd R L M N).comp S.incl
 
 @[simp]
 theorem prodFst_apply (S : LieSubmodule R L (M × N)) (p : S) :
     S.prodFst p = (p : M × N).1 := by
-  simp only [prodFst, LieModuleHom.comp_apply, incl_apply, TauCeti.LieModuleHom.fst_apply]
+  simp only [prodFst, LieModuleHom.comp_apply, incl_apply, LieModuleHom.fst_apply]
 
 @[simp]
 theorem prodSnd_apply (S : LieSubmodule R L (M × N)) (p : S) :
     S.prodSnd p = (p : M × N).2 := by
-  simp only [prodSnd, LieModuleHom.comp_apply, incl_apply, TauCeti.LieModuleHom.snd_apply]
+  simp only [prodSnd, LieModuleHom.comp_apply, incl_apply, LieModuleHom.snd_apply]
 
-/-- A Lie submodule of a product projects onto an irreducible first factor if it contains a pair
-with nonzero first coordinate. -/
-theorem prodFst_surjective_of_mem_of_ne_zero [LieModule.IsIrreducible R L M]
-    (S : LieSubmodule R L (M × N)) {m : M} {n : N} (hmn : (m, n) ∈ S) (hm : m ≠ 0) :
-    Function.Surjective S.prodFst := by
-  refine (LieModuleHom.range_eq_top _).mp ?_
-  refine (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun hbot => hm ?_
-  have hmem : m ∈ LieModuleHom.range S.prodFst := ⟨⟨(m, n), hmn⟩, by simp⟩
-  simpa only [hbot, mem_bot] using hmem
+/-- A Lie submodule of a product projects onto an irreducible first factor if and only if it
+contains a pair with nonzero first coordinate. -/
+theorem prodFst_surjective_iff [LieModule.IsIrreducible R L M] (S : LieSubmodule R L (M × N)) :
+    Function.Surjective S.prodFst ↔ ∃ p ∈ S, p.1 ≠ 0 := by
+  rw [S.prodFst.surjective_iff_exists_ne_zero]
+  simp
 
-/-- A Lie submodule of a product projects onto an irreducible second factor if it contains a pair
-with nonzero second coordinate. -/
-theorem prodSnd_surjective_of_mem_of_ne_zero [LieModule.IsIrreducible R L N]
-    (S : LieSubmodule R L (M × N)) {m : M} {n : N} (hmn : (m, n) ∈ S) (hn : n ≠ 0) :
-    Function.Surjective S.prodSnd := by
-  refine (LieModuleHom.range_eq_top _).mp ?_
-  refine (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun hbot => hn ?_
-  have hmem : n ∈ LieModuleHom.range S.prodSnd := ⟨⟨(m, n), hmn⟩, by simp⟩
-  simpa only [hbot, mem_bot] using hmem
+/-- A Lie submodule of a product projects onto an irreducible second factor if and only if it
+contains a pair with nonzero second coordinate. -/
+theorem prodSnd_surjective_iff [LieModule.IsIrreducible R L N] (S : LieSubmodule R L (M × N)) :
+    Function.Surjective S.prodSnd ↔ ∃ p ∈ S, p.2 ≠ 0 := by
+  rw [S.prodSnd.surjective_iff_exists_ne_zero]
+  simp
 
 end LieSubmodule
+
+namespace TauCeti
+
+variable {R : Type u} {L : Type v} {M : Type w} {N : Type w₁}
+variable [CommRing R] [LieRing L] [AddCommGroup M] [Module R M] [LieRingModule L M]
+  [AddCommGroup N] [Module R N] [LieRingModule L N]
+
+/-- Swapping the factors of a product of Lie modules sends the Lie submodule spanned by `s` to the
+Lie submodule spanned by `Prod.swap '' s`. -/
+@[simp]
+theorem map_lieSpan_prodComm (s : Set (M × N)) :
+    (LieSubmodule.lieSpan R L s).map
+        (LieModuleEquiv.prodComm R L M N : M × N →ₗ⁅R,L⁆ N × M) =
+      LieSubmodule.lieSpan R L (Prod.swap '' s) := by
+  rw [LieSubmodule.map_lieSpan, Set.image_congr (g := Prod.swap) fun _ _ ↦ by simp]
+
+/-- A pair lies in the Lie submodule spanned by `Prod.swap '' s` if and only if its swapped pair
+lies in the Lie submodule spanned by `s`. -/
+@[simp]
+theorem mem_lieSpan_image_swap_iff {s : Set (M × N)} {q : N × M} :
+    q ∈ LieSubmodule.lieSpan R L (Prod.swap '' s) ↔ q.swap ∈ LieSubmodule.lieSpan R L s := by
+  rw [← map_lieSpan_prodComm, LieSubmodule.mem_map_equiv]
+  simp
+
+end TauCeti
+
+/-! ### Range and surjectivity of paired Lie homomorphisms -/
 
 namespace LieHom
 
@@ -352,9 +350,9 @@ theorem prod_surjective_iff {R D L₁ L₂ : Type*} [CommRing R] [LieRing D] [Li
     apply (mem_range_prod_iff_exists_mem_ker f g x b).mpr
     exact LieIdeal.mem_map_of_surjective hg (by rw [h]; exact LieSubmodule.mem_top _)
 
-attribute [local instance 100] LieRing.ofAssociativeRing
+/-! ### Product and family representations -/
 
-universe u v w w₁
+attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {R : Type u} {L : Type v} {M : Type w} {N : Type w₁}
 variable [CommRing R] [LieRing L] [LieAlgebra R L]
@@ -401,20 +399,12 @@ function space. For a finite index type, this product representation is canonica
 the corresponding finite direct-sum representation. -/
 def piRepresentation (rho : (j : I) → L →ₗ⁅R⁆ Module.End R (V j)) :
     L →ₗ⁅R⁆ Module.End R ((j : I) → V j) where
-  toFun x :=
-    { toFun := fun m j ↦ rho j x (m j)
-      map_add' := fun m n ↦ by ext j; exact (rho j x).map_add (m j) (n j)
-      map_smul' := fun r m ↦ by ext j; exact (rho j x).map_smul r (m j) }
-  map_add' x y := by ext m j; exact LinearMap.congr_fun (map_add (rho j) x y) (m j)
-  map_smul' r x := by ext m j; exact LinearMap.congr_fun (map_smul (rho j) r x) (m j)
+  toFun x := LinearMap.piMap fun j ↦ rho j x
+  map_add' x y := by ext m j; simp
+  map_smul' r x := by ext m j; simp
   map_lie' {x y} := by
     ext m j
-    -- The action is a nested linear-map structure literal; expose its coordinatewise
-    -- composition so that the corresponding coordinate representation law applies.
-    change rho j ⁅x, y⁆ (m j) =
-      rho j x (rho j y (m j)) - rho j y (rho j x (m j))
-    simpa only [LieRing.of_associative_ring_bracket, mul_apply_eq_comp,
-      LinearMap.sub_apply] using LinearMap.congr_fun (map_lie (rho j) x y) (m j)
+    simp [LieRing.of_associative_ring_bracket]
 
 /-- A product representation acts coordinatewise. -/
 @[simp, grind =]
@@ -429,23 +419,10 @@ coordinates. -/
 theorem ker_piRepresentation (rho : (j : I) → L →ₗ⁅R⁆ Module.End R (V j)) :
     (piRepresentation rho).ker = ⨅ j, (rho j).ker := by
   classical
-  apply le_antisymm
-  · refine le_iInf fun j x hx ↦ ?_
-    rw [LieHom.mem_ker] at hx ⊢
-    apply LinearMap.ext
-    intro v
-    have h := congrArg (fun f : Module.End R ((j : I) → V j) ↦
-      f (Function.update 0 j v) j) hx
-    simpa [piRepresentation_apply] using h
-  · intro x hx
-    rw [LieHom.mem_ker]
-    apply LinearMap.ext
-    intro m
-    funext j
-    have hxj : x ∈ (rho j).ker := (iInf_le (fun k ↦ (rho k).ker) j) hx
-    rw [LieHom.mem_ker] at hxj
-    simpa only [piRepresentation_apply, LinearMap.zero_apply, Pi.zero_apply] using
-      LinearMap.congr_fun hxj (m j)
+  ext x
+  simp only [LieSubmodule.mem_iInf, mem_ker_iff_forall_apply_eq_zero, funext_iff,
+    piRepresentation_apply, Pi.zero_apply]
+  exact ⟨fun h j v ↦ by simpa using h (Pi.single j v) j, fun h m j ↦ h j (m j)⟩
 
 /-- A family product representation is faithful exactly when its coordinate kernels have trivial
 intersection. -/
@@ -457,6 +434,8 @@ theorem piRepresentation_injective_iff
 end Pi
 
 end LieHom
+
+/-! ### Complementary ideals and product equivalences of Lie algebras -/
 
 namespace LieIdeal
 
@@ -551,8 +530,14 @@ theorem prodCongr_symm (e₁ : L₁ ≃ₗ⁅R⁆ L₂) (e₂ : L₃ ≃ₗ⁅R�
 /-- Combine automorphisms of two complementary ideals `I` and `J` into an automorphism of `L`. -/
 noncomputable def ofIsCompl {I J : LieIdeal R L} (h : IsCompl I J)
     (θI : I ≃ₗ⁅R⁆ I) (θJ : J ≃ₗ⁅R⁆ J) : L ≃ₗ⁅R⁆ L :=
-  ((LieIdeal.prodEquivOfIsCompl I J h).symm.trans (θI.prodCongr θJ)).trans
-    (LieIdeal.prodEquivOfIsCompl I J h)
+  (LieIdeal.prodEquivOfIsCompl I J h).conj (θI.prodCongr θJ)
+
+/-- The inverse of `ofIsCompl` combines the inverses of its factors. -/
+@[simp]
+theorem ofIsCompl_symm {I J : LieIdeal R L} (h : IsCompl I J)
+    (θI : I ≃ₗ⁅R⁆ I) (θJ : J ≃ₗ⁅R⁆ J) :
+    (ofIsCompl h θI θJ).symm = ofIsCompl h θI.symm θJ.symm := by
+  simp [ofIsCompl]
 
 /-- `ofIsCompl` acts as `θI` on `I`. -/
 @[simp]
