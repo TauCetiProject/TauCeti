@@ -27,6 +27,8 @@ computes the effect of a change of base point between two coset spaces.
   `f H' ≤ H`, as a map equivariant along `f`.
 * `MonoidHom.mapCoset`: the induced map between coset spaces, equivariant
   for compatible changes of the acting monoids.
+* `Subgroup.quotientMapOfLEMulActionHom`: for `H ≤ K`, the projection `G ⧸ H → G ⧸ K` as a map
+  equivariant for an action on `G` that descends to both quotients.
 * `Subgroup.quotientHomEquivFixedPoints`: evaluation at the base coset is a bijection between
   `G ⧸ H →[G] S` and the fixed points of `H` in `S`.
 
@@ -38,6 +40,9 @@ computes the effect of a change of base point between two coset spaces.
   image the orbit of `s`, and it is injective exactly when `H` is the stabilizer of `s`.
 * `Subgroup.quotientMapₑ_injective`, `Subgroup.quotientMapₑ_surjective`: criteria for the map of
   coset spaces induced by a homomorphism to be injective and surjective.
+* `Subgroup.quotientMapₑ_injective_iff`: the induced map is injective exactly when `f⁻¹(H) ≤ H'`.
+* `Subgroup.mk_mem_range_quotientMapₑ_iff`: if `H` lies in the range of `f`, then the image of the
+  induced map consists of the cosets of the elements of the range of `f`.
 * `Subgroup.quotientHomEquivFixedPoints_symm_apply_mk`: the inverse of the evaluation sends a
   fixed point `s` to the map `x H ↦ x • s`.
 * `Subgroup.quotientHomEquivFixedPoints_comp`: the evaluation is natural in `S`.
@@ -118,6 +123,28 @@ theorem quotientMapₑ_injective {G' : Type*} [Group G'] {H' : Subgroup G'} {f :
   induction x using QuotientGroup.induction_on
   induction y using QuotientGroup.induction_on
   simpa only [quotientMapOfLE_apply_mk] using hxy
+
+/-- The induced map of coset spaces is injective exactly when the preimage of `H` lies in `H'`. -/
+theorem quotientMapₑ_injective_iff {G' : Type*} [Group G'] {H' : Subgroup G'} {f : G' →* G}
+    (h : H' ≤ H.comap f) : Function.Injective (H.quotientMapₑ f h) ↔ H.comap f ≤ H' := by
+  refine ⟨fun hinj g hg ↦ ?_, quotientMapₑ_injective h⟩
+  have hg' : ((1 : G') : G' ⧸ H') = g := hinj <| by
+    rw [quotientMapₑ_mk, quotientMapₑ_mk, QuotientGroup.eq]
+    simpa using hg
+  simpa using QuotientGroup.eq.1 hg'
+
+/-- If `H` lies in the range of `f`, then the coset of `x` modulo `H` comes from `G' ⧸ H'` exactly
+when `x` lies in the range of `f`. -/
+theorem mk_mem_range_quotientMapₑ_iff {G' : Type*} [Group G'] {H' : Subgroup G'} {f : G' →* G}
+    (h : H' ≤ H.comap f) (hH : H ≤ f.range) {x : G} :
+    (x : G ⧸ H) ∈ Set.range (H.quotientMapₑ f h) ↔ x ∈ f.range := by
+  constructor
+  · rintro ⟨q, hq⟩
+    induction q using QuotientGroup.induction_on with | H g =>
+    rw [quotientMapₑ_mk, QuotientGroup.eq] at hq
+    exact (f.range.mul_mem_cancel_left (inv_mem ⟨g, rfl⟩)).1 (hH hq)
+  · rintro ⟨g, rfl⟩
+    exact ⟨g, quotientMapₑ_mk f h g⟩
 
 /-- The induced map of coset spaces is surjective when the image of `f` meets every coset of `H`. -/
 theorem quotientMapₑ_surjective {G' : Type*} [Group G'] {H' : Subgroup G'} {f : G' →* G}
@@ -201,6 +228,21 @@ theorem quotientMapOfLE_smul {M : Type*} [Monoid M] [MulAction M G] {L L' : Subg
     (q : G ⧸ L) : quotientMapOfLE h (m • q) = m • quotientMapOfLE h q := by
   induction q using QuotientGroup.induction_on
   simp only [MulAction.Quotient.smul_mk, quotientMapOfLE_apply_mk]
+
+variable (M : Type*) [Monoid M] [MulAction M G] {L L' : Subgroup G}
+  [MulAction.QuotientAction M L] [MulAction.QuotientAction M L']
+
+/-- For `L ≤ L'`, the projection `G ⧸ L → G ⧸ L'` as an equivariant map, for an action of `M` on `G`
+that descends to both quotients. -/
+def quotientMapOfLEMulActionHom (h : L ≤ L') : G ⧸ L →[M] G ⧸ L' where
+  toFun := quotientMapOfLE h
+  map_smul' := quotientMapOfLE_smul h
+
+/-- The underlying map of `quotientMapOfLEMulActionHom` is `quotientMapOfLE`. -/
+@[simp]
+theorem coe_quotientMapOfLEMulActionHom (h : L ≤ L') :
+    ⇑(quotientMapOfLEMulActionHom M h) = quotientMapOfLE h :=
+  (rfl)
 
 end Subgroup
 

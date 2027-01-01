@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 import TauCeti.Analysis.Convex.DualHull
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
 import TauCeti.Geometry.Lie.Subgroup.Differential
-import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Restrict
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity.Presymplectic
@@ -144,9 +143,7 @@ private theorem exists_isConvexChart_and_map_nhds_eq [IP.Boundaryless] [T2Space 
         -- `μ y` read on `ET`, the model space of `GroupLieAlgebra IT T`, is `μ y` by definition.
         (fun _ _ ↦ rfl) fun τ hτ ↦ himage.ge (h.mem_criticalPoints_iff.1 hτ)
   -- The number of weights is half of `dim P - dim K = 2 dim T`.
-  have hdim := Subgroup.finrank_add_finrank_of_ker_eq ⟨π, h.contMDiff_hom⟩ rfl h.surjective_hom
-    h.surjective_groupLieAlgebraMap d
-  obtain rfl : n = finrank ℝ ET := by have := h.finrank_eq; omega
+  obtain rfl : n = finrank ℝ ET := by have := h.finrank_eq_finrank_ker_add d; omega
   -- Through a left inverse `r` of `i`, the cone is the annihilator of `dπ(𝔤_x)` plus a weight cone.
   obtain ⟨r, hr⟩ := ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional hi
   refine ⟨hU, fun k ↦ (β k).comp r, fun ξ hξ hexp k ↦ ?_, hnhds.trans ?_⟩

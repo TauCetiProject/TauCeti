@@ -50,6 +50,7 @@ Over a reduced semiring, `Polynomial.natDegree_X_mul_mul_le` bounds the degree o
 polynomial, and `Polynomial.natDegree_one_sub_C_mul_le` bounds the degree of `1 - C a * p` by that
 of `p`; in particular `Polynomial.natDegree_one_sub_C_mul_X_le` shows that `1 - t X` has degree at
 most one.
+`Polynomial.natDegree_one_sub_X_pow_pow_le` bounds the degree of `(1 - X ^ N) ^ k` by `N * k`.
 `Polynomial.degree_sub_smul_lt` lowers the degree of `p` below `q.natDegree` by subtracting a
 scalar multiple of `q` matching the coefficient of `X ^ q.natDegree`;
 `Polynomial.Monic.degree_sub_C_coeff_mul_lt` and `Polynomial.natDegree_sub_smul_le` are its
@@ -283,6 +284,12 @@ theorem natDegree_one_sub_C_mul_X_pow {a : R} (ha : a ≠ 0) (n : ℕ) :
 /-- The linear polynomial `1 - t X` has degree at most one. -/
 theorem natDegree_one_sub_C_mul_X_le (t : R) : (1 - C t * X).natDegree ≤ 1 :=
   (natDegree_one_sub_C_mul_le t X).trans natDegree_X_le
+
+/-- The polynomial `(1 - X ^ N) ^ k` has degree at most `N * k`. -/
+theorem natDegree_one_sub_X_pow_pow_le (N k : ℕ) :
+    ((1 - X ^ N : R[X]) ^ k).natDegree ≤ N * k :=
+  mul_comm N k ▸ natDegree_pow_le_of_le k
+    ((natDegree_sub_le _ _).trans (max_le (by simp) (natDegree_X_pow_le N)))
 
 /-- Subtracting from a polynomial `p` (of degree at most that of `q`) a scalar multiple `c • q`
 whose degree-`q.natDegree` coefficient matches that of `p` leaves degree strictly below

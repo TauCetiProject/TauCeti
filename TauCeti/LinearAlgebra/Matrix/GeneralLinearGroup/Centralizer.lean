@@ -132,6 +132,7 @@ The class sizes are read off the centralizer orders by orbit-stabilizer
   `b ≠ 0` — a non-semisimple element — is the scalar-unipotent subgroup, of order `q (q - 1)`, and
   its conjugacy class has `q² - 1` elements.
 * `TauCeti.ncard_carrier_mk_scalar`: the conjugacy class of a scalar matrix is a single point.
+* `TauCeti.zpowers_scalar_le_centralizer`: the powers of a scalar matrix lie in every centralizer.
 
 ## References
 
@@ -457,6 +458,11 @@ import conjugacy theory for it. -/
 theorem ncard_carrier_mk_scalar (u : kˣ) :
     (ConjClasses.mk (Matrix.GeneralLinearGroup.scalar ι u)).carrier.ncard = 1 :=
   ConjClasses.ncard_carrier_mk_of_mem_center (scalar_mem_center u)
+
+/-- The powers of a scalar matrix lie in the centralizer of every set of invertible matrices. -/
+theorem zpowers_scalar_le_centralizer (u : kˣ) (S : Set (GL ι k)) :
+    Subgroup.zpowers (Matrix.GeneralLinearGroup.scalar ι u) ≤ Subgroup.centralizer S :=
+  (Subgroup.zpowers_le.2 (scalar_mem_center u)).trans (Subgroup.center_le_centralizer S)
 
 end Central
 
