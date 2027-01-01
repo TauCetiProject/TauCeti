@@ -541,18 +541,18 @@ strictly below `G`. -/
 theorem _root_.IsChain.exists_isNonloop_forall_notMem {C : Finset M.Flat}
     (hC : IsChain (· ≤ ·) (C : Set M.Flat)) {G : M.Flat} (hG : G ≠ ⊥) :
     ∃ i ∈ G, M.IsNonloop i ∧ ∀ F ∈ C, F < G → i ∉ F := by
-  -- Take an element of `G` outside the largest flat of `C` below `G`, or outside the flat of loops.
-  have hS : IsChain (· ≤ ·) (insert ⊥ {F ∈ (C : Set M.Flat) | F < G}) :=
-    (hC.mono (Set.sep_subset _ _)).insert fun _ _ _ ↦ .inl bot_le
-  obtain ⟨g, hgS, hg⟩ := hS.exists_isGreatest ((C.finite_toSet.sep _).insert ⊥)
-    (Set.insert_nonempty _ _)
-  have hgG : g < G := by
-    rcases hgS with rfl | ⟨-, hgG⟩
-    exacts [bot_lt_iff_ne_bot.2 hG, hgG]
+  -- Take an element of `G` outside the supremum of the flats of `C` below `G`, which contains the
+  -- loops and is either `⊥` or the largest of these flats.
+  have hgG : sSup {F ∈ (C : Set M.Flat) | F < G} < G := by
+    rcases (hC.mono (Set.sep_subset _ _)).sSup_eq_bot_or_mem (C.finite_toSet.sep (· < G)) with
+      h | h
+    · rw [h]
+      exact bot_lt_iff_ne_bot.2 hG
+    · exact h.2
   obtain ⟨i, hiG, hig⟩ := exists_mem_notMem_of_lt hgG
-  refine ⟨i, hiG, isNonloop_of_not_isLoop (G.coe_subset_ground hiG) fun hi ↦ ?_,
-    fun F hF hFG hiF ↦ hig (hg (Set.mem_insert_of_mem _ ⟨hF, hFG⟩) hiF)⟩
-  exact hig (hg (Set.mem_insert _ _) (mem_bot.2 hi))
+  refine ⟨i, hiG, isNonloop_of_not_isLoop (G.coe_subset_ground hiG) fun hi ↦
+    hig ((bot_le : ⊥ ≤ sSup {F ∈ (C : Set M.Flat) | F < G}) (mem_bot.2 hi)),
+    fun F hF hFG hiF ↦ hig (le_sSup (show F ∈ {F ∈ (C : Set M.Flat) | F < G} from ⟨hF, hFG⟩) hiF)⟩
 
 /-- A flat lies strictly between the least and the greatest flat exactly when its underlying set is
 neither the set of loops nor the ground set. -/
