@@ -170,15 +170,21 @@ private theorem exists_surjective_ballCuspOrbit_of_siegelSet
   refine ⟨⟨ξ, hξ⟩, Quotient.sound' (orbitRel_apply.2 ⟨⟨γ⁻¹, inv_mem hγ⟩, Subtype.ext ?_⟩)⟩
   rw [SubMulAction.val_smul, ← hb, Subgroup.smul_def, inv_smul_smul]
 
-/-- **A discrete subgroup covered by finitely many Siegel sets has finitely many cusp classes.** -/
+/-- **Finiteness of the cusp classes of a discrete subgroup covered by Siegel sets.** Let `Σ` be a
+Siegel set over a compact set and `Ξ` a finite set such that the translates `γ ξ Σ` with `γ ∈ Γ` and
+`ξ ∈ Ξ` cover the ball. If `Γ` meets the Heisenberg group of `ξ • b₀` nontrivially for every
+`ξ ∈ Ξ`, where `b₀` is the pole of the Siegel domain, then `Γ` has finitely many cusp classes. -/
 theorem finite_ballCuspOrbit_of_siegelSet
     (hN : ∀ ξ ∈ Ξ, Γ ⊓ heisenbergSubgroup (ξ • siegelPole e) ≠ ⊥) : Finite Γ.BallCuspOrbit := by
   obtain ⟨f, hf⟩ := exists_surjective_ballCuspOrbit_of_siegelSet e hΩ hc hΞ hcover hN
   have := hΞ.to_subtype
   exact .of_surjective f hf
 
-/-- **The number of cusp classes is at most the number of Siegel sets** needed to cover the
-quotient. -/
+/-- **A bound for the number of cusp classes of a discrete subgroup covered by Siegel sets.** Let
+`Σ` be a Siegel set over a compact set and `Ξ` a finite set such that the translates `γ ξ Σ` with
+`γ ∈ Γ` and `ξ ∈ Ξ` cover the ball. If `Γ` meets the Heisenberg group of `ξ • b₀` nontrivially for
+every `ξ ∈ Ξ`, where `b₀` is the pole of the Siegel domain, then `Γ` has at most `|Ξ|` cusp
+classes. -/
 theorem natCard_ballCuspOrbit_le_of_siegelSet
     (hN : ∀ ξ ∈ Ξ, Γ ⊓ heisenbergSubgroup (ξ • siegelPole e) ≠ ⊥) :
     Nat.card Γ.BallCuspOrbit ≤ Ξ.ncard := by
@@ -186,9 +192,11 @@ theorem natCard_ballCuspOrbit_le_of_siegelSet
   have := hΞ.to_subtype
   exact Nat.card_le_card_of_surjective f hf
 
-/-- **The unipotent part of the stabilizer of a cusp point is a lattice.** If the translates of the
-Siegel sets `ξ Σ`, for `ξ ∈ Ξ`, cover the ball and `Γ` meets the Heisenberg group of every `ξ • b₀`
-in a lattice, it meets the Heisenberg group of every cusp point in a lattice. -/
+/-- **The unipotent part of the stabilizer of a cusp point is a lattice.** Let `Σ` be a Siegel set
+over a compact set and `Ξ` a finite set such that the translates `γ ξ Σ` with `γ ∈ Γ` and `ξ ∈ Ξ`
+cover the ball. If `Γ` meets the Heisenberg group of `ξ • b₀` in a lattice for every `ξ ∈ Ξ`, where
+`b₀` is the pole of the Siegel domain, it meets the Heisenberg group of every cusp point in a
+lattice. -/
 theorem isLattice_subgroupOf_heisenbergSubgroup_of_siegelSet
     [MeasurableSpace (ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ)]
     [BorelSpace (ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ)]
