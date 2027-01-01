@@ -46,6 +46,10 @@ subcategory exactly when it is a twist of `σ` by a character of `G` that is tri
 * `Representation.isotypicProjectorOfNormal_eq_one_iff`,
   `Representation.isotypicProjectorOfNormal_eq_zero_iff`: the projection is the identity, or zero,
   exactly when the first, or the second, summand is everything.
+* `Representation.isotypicProjectorOfNormal_mul_isotypicProjectorOfNormal_eq_zero`,
+  `TauCeti.SmoothCenter.isotypicIdempotentOfNormal_mul_isotypicIdempotentOfNormal_eq_zero`: the
+  projections and the idempotents of `σ` and `σ'` are orthogonal if there is no nonzero
+  `N`-equivariant map from `σ'` to `σ`.
 * `Representation.isotypicProjectorOfNormal_charTwist`,
   `TauCeti.SmoothCenter.isotypicIdempotentOfNormal_charTwist`: the projection and the idempotent are
   the same for the twists of `σ` by the characters that are trivial on `N`.
@@ -118,10 +122,22 @@ theorem isotypicProjectorOfNormal_eq_one_iff :
   simp [DFunLike.ext_iff, SetLike.ext_iff]
 
 /-- The projection is zero exactly on the representations that are their own reject for the
-restriction of `σ` to `N`. -/
+restriction of `σ` to `N`, that is, without nonzero `N`-equivariant maps to `σ`
+(`Representation.rejectOfNormal_eq_top_iff`). -/
 theorem isotypicProjectorOfNormal_eq_zero_iff :
     ρ.isotypicProjectorOfNormal σ hN = 0 ↔ ρ.rejectOfNormal σ N = ⊤ := by
   simp [DFunLike.ext_iff, SetLike.ext_iff]
+
+/-- **Orthogonality of the projections** for two representations `σ` and `σ'` of `G` that are
+compact and admissible on `N`: their product is zero if there is no nonzero `N`-equivariant map from
+`σ'` to `σ`. -/
+@[simp]
+theorem isotypicProjectorOfNormal_mul_isotypicProjectorOfNormal_eq_zero {W' : Type*}
+    [AddCommGroup W'] [Module 𝕜 W'] (σ' : Representation 𝕜 G W')
+    [HasCompactMatrixCoefficients (σ'.comp N.subtype)] [IsAdmissible (σ'.comp N.subtype)]
+    [Subsingleton (IntertwiningMap (σ'.comp N.subtype) (σ.comp N.subtype))] :
+    ρ.isotypicProjectorOfNormal σ hN * ρ.isotypicProjectorOfNormal σ' hN = 0 :=
+  IntertwiningMap.ext <| LinearMap.ext fun v ↦ by simp
 
 variable {σ} in
 /-- The projection depends only on the restriction of `σ` to `N`. -/
@@ -178,6 +194,23 @@ theorem isIdempotentElem_isotypicIdempotentOfNormal :
   simp only [ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply,
     isotypicIdempotentOfNormal_app_hom_hom]
   exact congr($(isIdempotentElem_isotypicProjectorOfNormal V.obj.ρ σ hN) v)
+
+/-- **Orthogonality of the idempotents** of two representations `σ` and `σ'` of `G` that are compact
+and admissible on `N`: their product is zero if there is no nonzero `N`-equivariant map from `σ'` to
+`σ`. Under the assumptions of
+`Representation.exists_ne_zero_comp_subtype_iff_exists_equiv_charTwist`, this means for irreducible
+`σ` and `σ'` that they are not twists of each other by a character that is trivial on `N`. -/
+@[simp]
+theorem isotypicIdempotentOfNormal_mul_isotypicIdempotentOfNormal_eq_zero {W' : Type*}
+    [AddCommGroup W'] [Module 𝕜 W'] (σ' : Representation 𝕜 G W')
+    [HasCompactMatrixCoefficients (σ'.comp N.subtype)] [IsAdmissible (σ'.comp N.subtype)]
+    [Subsingleton (IntertwiningMap (σ'.comp N.subtype) (σ.comp N.subtype))] :
+    isotypicIdempotentOfNormal.{w} σ hN * isotypicIdempotentOfNormal σ' hN = 0 := by
+  ext V v
+  rw [mul_comm, CatCenter.mul_app]
+  simp only [ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply,
+    isotypicIdempotentOfNormal_app_hom_hom]
+  exact congr($(isotypicProjectorOfNormal_mul_isotypicProjectorOfNormal_eq_zero V.obj.ρ σ hN σ') v)
 
 variable {σ} in
 /-- The idempotent depends only on the restriction of `σ` to `N`. -/

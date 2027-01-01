@@ -37,6 +37,8 @@ a character.
 * `Representation.isotypicComponentSubrepOfNormal_charTwist`,
   `Representation.rejectOfNormal_charTwist`: they are the same for the twists of `σ` by the
   characters that are trivial on `N`.
+* `Representation.rejectOfNormal_eq_top_iff`: the reject is everything exactly when there is no
+  nonzero `N`-equivariant map from `ρ` to `σ`.
 * `Representation.isotypicComponentSubrepOfNormal_eq_top_iff_exists_equiv_charTwist`: an irreducible
   representation is its own isotypic component for `σ|_N` exactly when it is a twist of `σ` by a
   character that is trivial on `N`.
@@ -150,6 +152,14 @@ theorem isotypicComponentSubrepOfNormal_charTwist {χ : G →* kˣ} (hχ : N ≤
 theorem rejectOfNormal_charTwist {χ : G →* kˣ} (hχ : N ≤ χ.ker) :
     ρ.rejectOfNormal (charTwist χ σ) N = ρ.rejectOfNormal σ N :=
   ρ.rejectOfNormal_eq_of_equiv (.ofEq (charTwist_comp_subtype_of_le_ker χ σ hχ))
+
+variable {ρ} in
+/-- The reject is everything exactly when there is no nonzero `N`-equivariant map from `ρ` to
+`σ`. -/
+theorem rejectOfNormal_eq_top_iff :
+    ρ.rejectOfNormal σ N = ⊤ ↔
+      ∀ f : IntertwiningMap (ρ.comp N.subtype) (σ.comp N.subtype), f = 0 := by
+  simp [← reject_eq_top_iff, SetLike.ext_iff]
 
 variable {ρ} in
 /-- An irreducible representation `ρ` is its own isotypic component for the restriction of `σ` to
