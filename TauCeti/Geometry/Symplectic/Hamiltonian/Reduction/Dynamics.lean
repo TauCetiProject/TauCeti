@@ -165,7 +165,7 @@ theorem existsUnique_contMDiff_comp_coe_eq_comp_quotientMk (hm : m ≤ ∞) {f :
 Banach space, is the reduced function of a `G`-invariant `C^k` map `f` on `M`:
 `f ∘ i = f' ∘ π`. The value `c` need not be fixed by the coadjoint action. -/
 theorem exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk [I.Boundaryless]
-    [CompactSpace G] [T2Space G] [SigmaCompactSpace M]
+    [CompactSpace G] [SigmaCompactSpace M]
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V] {k : ℕ∞}
     {f' : MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
       (h.levelSubMulAction c) → V} :
@@ -215,7 +215,7 @@ is every value for a commutative group, so that `G_c = G` preserves the level `�
 `G` need not be compact: its action is only assumed proper. Then every `C^k` map `f'` on the
 reduced space `μ⁻¹(c) / G`, with values in a Banach space, is the reduced function of a
 `G`-invariant `C^k` map `f` on `M`: `f ∘ i = f' ∘ π`. -/
-theorem exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk_of_forall [T2Space G]
+theorem exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk_of_forall
     [SigmaCompactSpace M] (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g c = c)
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V] {k : ℕ∞}
     {f' : MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)

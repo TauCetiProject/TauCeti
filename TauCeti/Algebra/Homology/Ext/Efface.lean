@@ -16,6 +16,9 @@ In an abelian category each positive Ext class vanishes after pullback by some e
 and after pushforward by some monomorphism. The maps are constructed from representatives of
 the class in the derived category.
 
+Hence `Extⁿ⁺¹(X, Y) = 0` if every epimorphism onto `X` is dominated by one whose kernel `K` has
+`Extⁿ(K, Y) = 0` (`CategoryTheory.Abelian.Ext.eq_zero_of_forall_exists_epi`).
+
 A property `P` of objects, for instance being a vector bundle on a scheme, *effaces* `Ext` with
 coefficients in `T` (`CategoryTheory.ObjectProperty.EffacesExt`) if the epimorphism can be taken
 from an object of `P` for classes in `Ext(X, Y)` with `X` in `P` and `Y` in `T`. This holds
@@ -64,6 +67,22 @@ theorem exists_epi_mk₀_comp_eq_zero (e : Ext.{w} X Y (n + 1)) :
   -- In this roof the pullback is computed by precomposing with the map from the cycles.
   rw [← Q_map_single_map C 0 f, ← hl, Q.map_comp, assoc, IsIso.hom_inv_id_assoc]
   simpa only [Q.map_comp, Q.map_zero] using congrArg Q.map hzero
+
+/-- `Extⁿ⁺¹(X, Y) = 0` if every epimorphism `p : E ⟶ X` is dominated by an epimorphism
+`q ≫ p : P ⟶ X` whose kernel `K` has `Extⁿ(K, Y) = 0`. -/
+theorem eq_zero_of_forall_exists_epi
+    (h : ∀ (E : C) (p : E ⟶ X) [Epi p], ∃ (P : C) (q : P ⟶ E),
+      Epi (q ≫ p) ∧ ∀ y : Ext.{w} (kernel (q ≫ p)) Y n, y = 0)
+    (x : Ext.{w} X Y (n + 1)) : x = 0 := by
+  obtain ⟨E, p, _, hx⟩ := exists_epi_mk₀_comp_eq_zero x
+  obtain ⟨P, q, _, hK⟩ := h E p
+  -- The complex `kernelSequence (q ≫ p)` is this one, by definition.
+  have hS : (ShortComplex.mk (kernel.ι (q ≫ p)) (q ≫ p) (kernel.condition _)).ShortExact :=
+    TauCeti.kernelSequence_shortExact _
+  have hx' : (Ext.mk₀ (q ≫ p)).comp x (zero_add _) = 0 := by
+    rw [← Ext.mk₀_comp_mk₀_assoc, hx, Ext.comp_zero]
+  obtain ⟨y, rfl⟩ := Ext.contravariant_sequence_exact₃ hS _ x hx' (add_comm 1 n)
+  rw [hK y, Ext.comp_zero]
 
 /-- A positive Ext class pushes forward to zero along a monomorphism. -/
 theorem exists_mono_comp_mk₀_eq_zero (e : Ext.{w} X Y (n + 1)) :
