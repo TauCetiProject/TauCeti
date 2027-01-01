@@ -1,0 +1,134 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Convolution
+public import TauCeti.MeasureTheory.Function.MemLpLoc
+import Mathlib.MeasureTheory.Function.Holder
+import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreserving
+import TauCeti.Analysis.Convolution.Basic
+
+/-!
+# Convolutions of functions with conjugate exponents
+
+On a commutative topological group, the convolution of `f ∈ Lᵖ` and `g ∈ L^q`, for conjugate
+exponents `1 ≤ p, q ≤ ∞`, is continuous. One of the two exponents is finite, say `q`. Then the
+translates of `g` move continuously in `L^q`, and Hölder's inequality pairs them continuously with
+the fixed function `f`.
+
+If `f` has compact support, then the values of the convolution on a compact set of observation
+points only involve the values of `g` on a compact set, so it is enough that `g` is locally `L^q`.
+This applies to kernels with an integrable singularity and no decay at infinity, such as the
+logarithmic and Riesz kernels.
+
+## Main declarations
+
+* `MeasureTheory.MemLp.continuous_convolution`: the convolution of `f ∈ Lᵖ` and `g ∈ L^q` is
+  continuous.
+* `HasCompactSupport.convolutionExists_of_memLpLoc`: for `f ∈ Lᵖ` with compact support and `g`
+  locally `L^q`, the convolution exists at every point.
+* `HasCompactSupport.continuous_convolution_of_memLpLoc`: under the same hypotheses it is
+  continuous.
+
+The cutoff of the second factor outside a compact set follows the proof of
+`TauCeti.continuous_cauchyTransform_of_memLp` in `TauCeti.Analysis.Complex.Pompeiu.Pointwise`, the
+analogous result for the Cauchy transform in the plane.
+-/
+
+public section
+
+open MeasureTheory Set TauCeti Topology
+open scoped Convolution ENNReal
+
+variable {𝕜 G E E' F : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F]
+  [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G] [MeasurableSpace G]
+  [BorelSpace G] {μ : Measure G} [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
+  {p q : ℝ≥0∞} [p.HolderConjugate q] {f : G → E} {g : G → E'}
+
+namespace MeasureTheory
+
+variable [μ.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure μ]
+
+/-- The case of a finite exponent `q`: the translates of `g` move continuously in `L^q`. -/
+private theorem MemLp.continuous_convolution_of_ne_top (L : E →L[𝕜] E' →L[𝕜] F) (hq : q ≠ ∞)
+    (hf : MemLp f p μ) (hg : MemLp g q μ) : Continuous (f ⋆[L, μ] g) := by
+  have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
+  have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
+  let T : G → C(G, G) := fun x ↦ ⟨(x - ·), by fun_prop⟩
+  have hT : Continuous T := ContinuousMap.continuous_of_continuous_uncurry T <| by
+    dsimp only [T, Function.uncurry_apply_pair, ContinuousMap.coe_mk]
+    fun_prop
+  have htrans : Continuous fun x ↦
+      Lp.compMeasurePreserving (T x) (μ.measurePreserving_sub_left x) (hg.toLp g) :=
+    continuous_const.compMeasurePreservingLp hT μ.measurePreserving_sub_left hq
+  refine (continuous_integral.comp
+    ((L.holderL μ p q 1 (hf.toLp f)).continuous.comp htrans)).congr fun x ↦ integral_congr_ae ?_
+  filter_upwards [L.coeFn_holder (r := 1) (hf.toLp f)
+    (Lp.compMeasurePreserving (T x) (μ.measurePreserving_sub_left x) (hg.toLp g)),
+    hf.coeFn_toLp, (hg.comp_measurePreserving (μ.measurePreserving_sub_left x)).coeFn_toLp]
+    with t ht hft hgt
+  simp only [Function.comp_apply, ContinuousLinearMap.holderL_apply_apply]
+  rw [ht, hft]
+  exact congrArg (L (f t)) hgt
+
+/-- **Continuity of the convolution for conjugate exponents.** If `f ∈ Lᵖ` and `g ∈ L^q` with
+`1/p + 1/q = 1` and `1 ≤ p, q ≤ ∞`, then `f ⋆[L] g` is continuous. -/
+theorem MemLp.continuous_convolution (L : E →L[𝕜] E' →L[𝕜] F) (hf : MemLp f p μ)
+    (hg : MemLp g q μ) : Continuous (f ⋆[L, μ] g) := by
+  by_cases hq : q = ∞
+  · have hp : p ≠ ∞ := by
+      rw [(ENNReal.HolderConjugate.eq_top_iff_eq_one q p).1 hq]
+      exact ENNReal.one_ne_top
+    rw [← convolution_flip]
+    exact hg.continuous_convolution_of_ne_top L.flip hp hf
+  · exact hf.continuous_convolution_of_ne_top L hq hg
+
+end MeasureTheory
+
+namespace HasCompactSupport
+
+/-- For observation points in a compact set, only the values of `g` on some compact set enter the
+convolution with a compactly supported function, so `g` may be cut off outside it. -/
+private theorem exists_isCompact_forall_sub_mem (hfc : HasCompactSupport f) {W : Set G}
+    (hW : IsCompact W) : ∃ S : Set G, IsCompact S ∧ MeasurableSet S ∧
+      ∀ x ∈ W, ∀ t ∈ Function.support f, x - t ∈ S :=
+  ⟨closure ((fun z : G × G ↦ z.1 - z.2) '' W ×ˢ tsupport f),
+    ((hW.prod hfc.isCompact).image continuous_sub).closure, isClosed_closure.measurableSet,
+    fun _ hx _ ht ↦ subset_closure (mem_image_of_mem _ (mk_mem_prod hx (subset_tsupport f ht)))⟩
+
+omit [NormedSpace ℝ F] in
+/-- The convolution of a compactly supported `Lᵖ` function and a locally `L^q` function, for
+conjugate exponents, exists at every point. -/
+theorem convolutionExists_of_memLpLoc (L : E →L[𝕜] E' →L[𝕜] F) (hfc : HasCompactSupport f)
+    (hf : MemLp f p μ) (hg : MemLpLoc q univ g μ) : ConvolutionExists f g L μ := by
+  intro x
+  obtain ⟨S, hS, hSm, h⟩ := hfc.exists_isCompact_forall_sub_mem (isCompact_singleton (x := x))
+  have hgS : MemLp (S.indicator g) q μ :=
+    (memLp_indicator_iff_restrict hSm.nullMeasurableSet).2 (memLpLoc_iff.1 hg S (subset_univ S) hS)
+  refine (memLp_one_iff_integrable.1 (L.memLp_of_bilin 1 hf
+    (hgS.comp_measurePreserving (μ.measurePreserving_sub_left x)))).congr (.of_forall fun t ↦ ?_)
+  by_cases ht : f t = 0
+  · simp [ht]
+  · simp only [Function.comp_apply, indicator_of_mem (h x rfl t ht)]
+
+/-- **Continuity of the convolution with a locally `L^q` function.** If `f ∈ Lᵖ` has compact
+support and `g` is locally `L^q`, with `1/p + 1/q = 1` and `1 ≤ p, q ≤ ∞`, then `f ⋆[L] g` is
+continuous. -/
+theorem continuous_convolution_of_memLpLoc [WeaklyLocallyCompactSpace G]
+    [μ.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure μ] (L : E →L[𝕜] E' →L[𝕜] F)
+    (hfc : HasCompactSupport f) (hf : MemLp f p μ) (hg : MemLpLoc q univ g μ) :
+    Continuous (f ⋆[L, μ] g) := by
+  refine continuous_iff_continuousAt.2 fun w ↦ ?_
+  obtain ⟨W, hW, hwW⟩ := exists_compact_mem_nhds w
+  obtain ⟨S, hS, hSm, h⟩ := hfc.exists_isCompact_forall_sub_mem hW
+  have hgS : MemLp (S.indicator g) q μ :=
+    (memLp_indicator_iff_restrict hSm.nullMeasurableSet).2 (memLpLoc_iff.1 hg S (subset_univ S) hS)
+  exact ((hf.continuous_convolution L hgS).continuousOn.congr fun x hx ↦
+    (convolution_indicator_eq_of_forall_sub_mem L (h x hx)).symm).continuousAt hwW
+
+end HasCompactSupport
