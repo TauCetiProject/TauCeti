@@ -11,10 +11,10 @@ public import TauCeti.Topology.Algebra.PointTopology.Scheme.AbelianScheme
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Uniformization
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Calculus.ContDiff.VanishingOnAxes
-import TauCeti.Analysis.Normed.Module.FiniteDimension.LocallyCompact
 import TauCeti.Topology.Algebra.Group.ChartExponential.Analytic
 import TauCeti.Topology.Algebra.Group.ChartExponential.Factorization
 import TauCeti.Topology.Algebra.Group.ChartExponential.Lattice
+import TauCeti.Topology.Algebra.Module.FiniteDimension.LocallyCompact
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Chart
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.GroupScheme
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Proper
@@ -128,9 +128,9 @@ continuous near `1`, on a locally compact `A(ℂ)`, the product read in the char
 theorem exists_norm_mul_sub_sub_le_of_chart [LocallyCompactSpace (Points (R := ℂ) A.hom)] :
     ∃ C : ℝ, ∀ᶠ x : V × V in 𝓝 0, ‖φ (ψ x.1 * ψ x.2) - x.1 - x.2‖ ≤ C * ‖x.1‖ * ‖x.2‖ := by
   -- `V` is finite-dimensional, hence complete, so the analytic product is `C²`
-  have : FiniteDimensional ℝ V :=
-    finiteDimensional_of_eventually_leftInverse hψ.continuousAt (by rwa [hψ1]) hφψ
-  have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
+  have : FiniteDimensional ℂ V :=
+    finiteDimensional_of_eventually_leftInverse ℂ hψ.continuousAt (by rwa [hψ1]) hφψ
+  have : CompleteSpace V := FiniteDimensional.completeSpace ℂ V
   exact ContDiffAt.exists_norm_comp_add_sub_sub_le_mul_norm_mul_norm
     (G := Additive (Points (R := ℂ) A.hom)) (φ := fun x ↦ φ (Additive.toMul x))
     (ψ := fun v ↦ Additive.ofMul (ψ v))
