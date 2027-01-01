@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.Primitive
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
+public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Flat.Equalizer
 public import TauCeti.Algebra.Coalgebra.BaseChange
 
 /-!
@@ -15,12 +17,31 @@ public import TauCeti.Algebra.Coalgebra.BaseChange
 If `a` is a `(g, h)`-skew-primitive element of an `R`-coalgebra `C`, then `1 ⊗ a` is a
 `(1 ⊗ g, 1 ⊗ h)`-skew-primitive element of the scalar extension `A ⊗[R] C`, for any commutative
 `R`-algebra `A`. In particular primitive elements of a bialgebra stay primitive after extension
-of scalars. No flatness is needed.
+of scalars. No flatness is needed for this.
+
+If `A` is flat over the ring `R` and the counits of `g` and `h` are one, every skew-primitive
+element of `A ⊗[R] C` arises in this way: the map `A ⊗[R] P → A ⊗[R] C`, for `P` the module of
+skew-primitive elements, is injective with image the skew-primitive elements of `A ⊗[R] C`. The
+skew-primitive elements are the equalizer of two linear maps, and base change along a flat algebra
+preserves equalizers. For a commutative Hopf algebra `H` over a field `k`, this says that the
+homomorphisms to `𝔾ₐ` of the group with coordinate ring `H` are compatible with extension of the
+ground field: `A ⊗[k] P(H) = P(A ⊗[k] H)` for every `k`-algebra `A`.
 
 ## Main declarations
 
 * `Coalgebra.IsSkewPrimitiveElem.one_tmul`: base change of a skew-primitive element.
 * `Bialgebra.IsPrimitiveElem.one_tmul`: base change of a primitive element.
+* `Coalgebra.skewPrimitive_eq_eqLocus`: the skew-primitive elements as an equalizer.
+* `Coalgebra.baseChange_skewPrimitive`, `Coalgebra.skewPrimitiveBaseChangeEquiv`: flat base change
+  of the module of skew-primitive elements.
+* `Bialgebra.baseChange_primitive`, `Bialgebra.primitiveBaseChangeEquiv`: flat base change of the
+  module of primitive elements of a bialgebra.
+
+## References
+
+* B. Conrad, *The structure of solvable groups over general fields*, Autour des schémas en
+  groupes II, Panoramas et Synthèses 46, Soc. Math. France (2015), 159–192, proof of
+  Proposition 4.1.
 -/
 
 public section
@@ -53,3 +74,93 @@ theorem one_tmul (ha : IsPrimitiveElem R a) : IsPrimitiveElem A ((1 : A) ⊗ₜ[
   Coalgebra.IsSkewPrimitiveElem.one_tmul ha
 
 end Bialgebra.IsPrimitiveElem
+
+/-! ### Flat base change -/
+
+namespace Coalgebra
+
+variable {R A C : Type*} [CommRing R] [CommRing A] [Algebra R A] [AddCommGroup C] [Module R C]
+  [Coalgebra R C] {g h : C}
+
+/-- If the counits of `g` and `h` are one, the `(g, h)`-skew-primitive elements form the equalizer
+of the comultiplication and of the linear map `x ↦ g ⊗ x + x ⊗ h`. -/
+theorem skewPrimitive_eq_eqLocus (hg : counit (R := R) g = 1) (hh : counit (R := R) h = 1) :
+    skewPrimitive R g h = LinearMap.eqLocus (comul (R := R) (A := C))
+      (TensorProduct.mk R C C g + (TensorProduct.mk R C C).flip h) := by
+  ext a
+  simp [isSkewPrimitiveElem_iff_comul_eq_tmul_add_tmul hg hh]
+
+variable (A) in
+/-- **Flat base change of skew-primitive elements.** If `A` is a flat `R`-algebra and the counits
+of `g` and `h` are one, the `(1 ⊗ g, 1 ⊗ h)`-skew-primitive elements of `A ⊗[R] C` are the
+`A`-linear combinations of the `1 ⊗ a` for `(g, h)`-skew-primitive `a`. -/
+theorem baseChange_skewPrimitive [Module.Flat R A] (hg : counit (R := R) g = 1)
+    (hh : counit (R := R) h = 1) :
+    (skewPrimitive R g h).baseChange A = skewPrimitive A ((1 : A) ⊗ₜ[R] g) ((1 : A) ⊗ₜ[R] h) := by
+  have hg' : counit (R := A) ((1 : A) ⊗ₜ[R] g) = 1 := by simp [hg]
+  have hh' : counit (R := A) ((1 : A) ⊗ₜ[R] h) = 1 := by simp [hh]
+  set e := TensorProduct.AlgebraTensorModule.distribBaseChange R A C C
+  -- Up to the identification `e`, the two maps for `A ⊗[R] C` are the base changes of those
+  -- for `C`.
+  have h₁ : comul (R := A) (A := A ⊗[R] C) =
+      e.toLinearMap ∘ₗ (comul (R := R) (A := C)).baseChange A :=
+    TauCeti.Coalgebra.baseChange_comul A
+  have h₂ : TensorProduct.mk A (A ⊗[R] C) (A ⊗[R] C) ((1 : A) ⊗ₜ[R] g) +
+      (TensorProduct.mk A (A ⊗[R] C) (A ⊗[R] C)).flip ((1 : A) ⊗ₜ[R] h) =
+      e.toLinearMap ∘ₗ
+        (TensorProduct.mk R C C g + (TensorProduct.mk R C C).flip h).baseChange A := by
+    ext x
+    simp [e]
+  rw [skewPrimitive_eq_eqLocus hg hh, LinearMap.eqLocus_eq_ker_sub, ← LinearMap.ker_baseChange,
+    skewPrimitive_eq_eqLocus hg' hh', h₁, h₂, LinearMap.baseChange_sub]
+  ext y
+  simp [sub_eq_zero, - map_add, e.injective.eq_iff]
+
+variable (A) in
+/-- **Flat base change of skew-primitive elements**, as a linear equivalence: if `A` is a flat
+`R`-algebra and the counits of `g` and `h` are one, then `a ⊗ x ↦ a ⊗ x` identifies `A ⊗[R] P` with
+the `(1 ⊗ g, 1 ⊗ h)`-skew-primitive elements of `A ⊗[R] C`, where `P` is the module of
+`(g, h)`-skew-primitive elements of `C`. -/
+noncomputable def skewPrimitiveBaseChangeEquiv [Module.Flat R A] (hg : counit (R := R) g = 1)
+    (hh : counit (R := R) h = 1) :
+    A ⊗[R] skewPrimitive R g h ≃ₗ[A] skewPrimitive A ((1 : A) ⊗ₜ[R] g) ((1 : A) ⊗ₜ[R] h) :=
+  (Submodule.toBaseChange.toLinearEquiv A _).trans
+    (LinearEquiv.ofEq _ _ (baseChange_skewPrimitive A hg hh))
+
+@[simp]
+theorem coe_skewPrimitiveBaseChangeEquiv_tmul [Module.Flat R A] (hg : counit (R := R) g = 1)
+    (hh : counit (R := R) h = 1) (a : A) (x : skewPrimitive R g h) :
+    (skewPrimitiveBaseChangeEquiv A hg hh (a ⊗ₜ x) : A ⊗[R] C) = a ⊗ₜ (x : C) :=
+  (rfl)
+
+end Coalgebra
+
+namespace Bialgebra
+
+variable {R A H : Type*} [CommRing R] [CommRing A] [Algebra R A] [Ring H] [Bialgebra R H]
+
+variable (A) in
+/-- **Flat base change of primitive elements.** If `A` is a flat `R`-algebra, for instance any
+algebra over a field, the primitive elements of the scalar extension `A ⊗[R] H` of a bialgebra are
+the `A`-linear combinations of the `1 ⊗ a` for primitive `a`. -/
+theorem baseChange_primitive [Module.Flat R A] :
+    (Coalgebra.skewPrimitive R (1 : H) 1).baseChange A =
+      Coalgebra.skewPrimitive A (1 : A ⊗[R] H) 1 :=
+  Coalgebra.baseChange_skewPrimitive A counit_one counit_one
+
+variable (A) in
+/-- **Flat base change of primitive elements**, as a linear equivalence: if `A` is a flat
+`R`-algebra, then `a ⊗ x ↦ a ⊗ x` identifies `A ⊗[R] P(H)` with the primitive elements of
+`A ⊗[R] H`, where `P(H)` is the module of primitive elements of the bialgebra `H`. -/
+noncomputable def primitiveBaseChangeEquiv [Module.Flat R A] :
+    A ⊗[R] Coalgebra.skewPrimitive R (1 : H) 1 ≃ₗ[A]
+      Coalgebra.skewPrimitive A (1 : A ⊗[R] H) 1 :=
+  Coalgebra.skewPrimitiveBaseChangeEquiv A counit_one counit_one
+
+@[simp]
+theorem coe_primitiveBaseChangeEquiv_tmul [Module.Flat R A] (a : A)
+    (x : Coalgebra.skewPrimitive R (1 : H) 1) :
+    (primitiveBaseChangeEquiv A (a ⊗ₜ x) : A ⊗[R] H) = a ⊗ₜ (x : H) :=
+  (rfl)
+
+end Bialgebra
