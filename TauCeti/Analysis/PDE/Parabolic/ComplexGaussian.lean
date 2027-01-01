@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential
 import Mathlib.Analysis.Complex.RealDeriv
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.NonIntegrable
@@ -22,16 +23,19 @@ For a complex number `z`, the function
 (principal branch of the power) solves the heat equation `∂ₜG = ∂ₓ²G` on the line wherever
 `1 - 4 z t` lies in the slit plane, with initial values `G(0, x) = exp (z x²)`
 (`TauCeti.PDE.complexGaussianHeatSolution`, `TauCeti.PDE.hasDerivAt_complexGaussianHeatSolution`).
-For real `z = a` this is the real Gaussian solution `TauCeti.PDE.gaussianHeatSolution`, which blows
-up at `t = 1 / (4 a)`. For `Im z ≠ 0` the number `1 - 4 z t` never leaves the slit plane, so `G` is
-a solution for all real times.
+For real `z = a` and `4 a t ≤ 1` this is the real Gaussian solution
+`TauCeti.PDE.gaussianHeatSolution`, which for `a > 0` blows up at `t = 1 / (4 a)`; its real part is
+the real solution at every time (`TauCeti.PDE.complexGaussianHeatSolution_ofReal`,
+`TauCeti.PDE.re_complexGaussianHeatSolution_ofReal`, in the file of the real solution, whose
+calculus is derived from the complex one). For `Im z ≠ 0` the number `1 - 4 z t` never leaves the
+slit plane, so `G` is a solution for all real times.
 
 ## The step bound in Tychonoff's representation is sharp
 
 A solution with `|u(t, x)| ≤ C exp (a x²)` is the heat flow of each earlier slice over time steps
 `τ` with `4 a τ < 1` (`TauCeti.PDE.eq_heatCauchyPotential_of_growth`). The choice
 `z = a (1 + i)`, `a > 0`, shows that this bound on the step cannot be relaxed. The real part
-`u = Re G` is a smooth solution on all of `ℝ²` with
+`u = Re G` is a jointly continuous solution on all of `ℝ²`, smooth in `x` at each time, with
 
 `|u(t, x)| ≤ 2^(1/4) exp (a x²)` for all `t` and `x`
 
@@ -39,8 +43,10 @@ A solution with `|u(t, x)| ≤ C exp (a x²)` is the heat flow of each earlier s
 `a (1 - 8 a t) x² / |1 - 4 z t|²`, at most `a x²`, and `|1 - 4 z t|² ≥ 1 / 2`. Its initial value
 `exp (a y²) cos (a y²)` is not integrable against the heat kernel `K_τ(x - ·)` once `4 a τ ≥ 1`,
 because `cos (a y²)` is not integrable at infinity
-(`TauCeti.not_integrableOn_Ioi_cos_mul_sq`). So for such steps the heat potential of `u(0, ·)`
-vanishes identically, while `u(τ, 0) = Re (1 - 4 z τ)^(-1/2) > 0`
+(`TauCeti.not_integrableOn_Ioi_cos_mul_sq`); for a general `z` the same holds once
+`4 Re z · τ ≥ 1` (`TauCeti.PDE.not_integrable_heatKernel_mul_re_complexGaussianHeatSolution`). So for
+such steps the heat potential of `u(0, ·)` vanishes identically, while
+`u(τ, 0) = Re (1 - 4 z τ)^(-1/2) > 0`
 (`TauCeti.PDE.heatCauchyPotential_re_complexGaussianHeatSolution_eq_zero`,
 `TauCeti.PDE.exists_abs_le_mul_exp_ne_heatCauchyPotential`).
 
@@ -64,8 +70,9 @@ open scoped ContDiff
 variable {z : ℂ} {a t : ℝ}
 
 /-- The complex Gaussian solution `G(t, x) = (1 - 4 z t)^(-1/2) exp (z x² / (1 - 4 z t))` of the
-heat equation `∂ₜu = ∂ₓ²u` on the line, with initial values `exp (z x²)`. It solves the equation
-where `1 - 4 z t` lies in the slit plane; elsewhere its values carry no meaning. -/
+heat equation `∂ₜu = ∂ₓ²u` on the line, with initial values `exp (z x²)`. The heat equation is
+proved here where `1 - 4 z t` lies in the slit plane, which for `Im z ≠ 0` is every real time; only
+`1 - 4 z t = 0` is a genuine singularity. -/
 def complexGaussianHeatSolution (z : ℂ) (t x : ℝ) : ℂ :=
   (1 - 4 * z * t) ^ (-(1 / 2) : ℂ) * cexp (z * x ^ 2 / (1 - 4 * z * t))
 
@@ -180,8 +187,7 @@ theorem hasDerivAt_complexGaussianHeatSolution (hw : 1 - 4 * z * t ∈ slitPlane
     ring
   rw [iteratedDeriv_two_complexGaussianHeatSolution]
   convert (hP.mul hE.cexp).comp_ofReal using 1
-  · funext s
-    rfl
+  · exact funext fun s ↦ complexGaussianHeatSolution_def z s x
   rw [complexGaussianHeatSolution_def, cpow_sub _ _ hw0, cpow_one]
   field_simp
   ring
@@ -195,86 +201,77 @@ theorem continuousOn_complexGaussianHeatSolution (z : ℂ) :
   have hlin : Continuous fun q : ℝ × ℝ ↦ 1 - 4 * z * (q.1 : ℂ) := by fun_prop
   have hx : Continuous fun q : ℝ × ℝ ↦ z * (q.2 : ℂ) ^ 2 := by fun_prop
   refine ContinuousAt.continuousWithinAt ?_
+  simp only [Function.uncurry_def, complexGaussianHeatSolution_def]
   exact (hlin.continuousAt.cpow continuousAt_const hp).mul
     ((hx.continuousAt.div hlin.continuousAt (slitPlane_ne_zero hp)).cexp)
-
-/-- The second spatial derivative of the real part is the real part of `∂ₓ²G`. -/
-theorem iteratedDeriv_two_re_complexGaussianHeatSolution (z : ℂ) (t x : ℝ) :
-    iteratedDeriv 2 (fun y ↦ (complexGaussianHeatSolution z t y).re) x =
-      (iteratedDeriv 2 (complexGaussianHeatSolution z t) x).re := by
-  -- Real parts commute with derivatives, through the continuous linear map `reCLM`.
-  have hre {f : ℝ → ℂ} (hf : Differentiable ℝ f) :
-      deriv (fun y ↦ (f y).re) = fun y ↦ (deriv f y).re :=
-    funext fun y ↦ (reCLM.hasFDerivAt.comp_hasDerivAt y (hf y).hasDerivAt).deriv
-  have h1 : Differentiable ℝ (complexGaussianHeatSolution z t) :=
-    (contDiff_complexGaussianHeatSolution z t (n := 1)).differentiable one_ne_zero
-  have h2 := (contDiff_complexGaussianHeatSolution z t (n := 2)).differentiable_iteratedDeriv 1
-    (by norm_num)
-  rw [iteratedDeriv_one] at h2
-  rw [iteratedDeriv_succ, iteratedDeriv_one, hre h1, hre h2, iteratedDeriv_succ,
-    iteratedDeriv_one]
 
 /-- **The heat equation for the real part.** Where `1 - 4 z t` lies in the slit plane,
 `∂ₜ Re G(t, x) = ∂ₓ² Re G(t, x)`. -/
 theorem hasDerivAt_re_complexGaussianHeatSolution (hw : 1 - 4 * z * t ∈ slitPlane) (x : ℝ) :
     HasDerivAt (fun s ↦ (complexGaussianHeatSolution z s x).re)
       (iteratedDeriv 2 (fun y ↦ (complexGaussianHeatSolution z t y).re) x) t := by
-  rw [iteratedDeriv_two_re_complexGaussianHeatSolution]
+  -- Real parts commute with iterated derivatives, through the continuous linear map `reCLM`.
+  have hre : iteratedDeriv 2 (fun y ↦ (complexGaussianHeatSolution z t y).re) x =
+      (iteratedDeriv 2 (complexGaussianHeatSolution z t) x).re :=
+    reCLM.iteratedDeriv_comp_left (contDiff_complexGaussianHeatSolution z t (n := 2)).contDiffAt
+      le_rfl
+  rw [hre]
   exact reCLM.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_complexGaussianHeatSolution hw x)
 
-/-- **The initial value has a divergent heat integral.** For `a ≥ 0` and `4 a t ≥ 1`, the datum
-`exp (a y²) cos (a y²)` of `Re G` with `z = a (1 + i)` is not integrable against `K_t(x - ·)`, so
-its heat potential vanishes at every `x`. -/
-theorem heatCauchyPotential_re_complexGaussianHeatSolution_eq_zero (ha : 0 ≤ a)
-    (hat : 1 ≤ 4 * a * t) (x : ℝ) :
-    heatCauchyPotential (fun y ↦ (complexGaussianHeatSolution (a * (1 + I)) 0 y).re) t x = 0 := by
-  have ha : 0 < a := lt_of_le_of_ne ha fun h ↦ by rw [← h] at hat; linarith
-  have ht : 0 < t := by nlinarith
-  set g : ℝ → ℝ := fun y ↦ (complexGaussianHeatSolution (a * (1 + I)) 0 y).re with hg
-  have hg' (y : ℝ) : g y = Real.exp (a * y ^ 2) * Real.cos (a * y ^ 2) := by
-    simp only [hg]
-    rw [re_complexGaussianHeatSolution_zero]
-    simp
-  rw [heatCauchyPotential_eq_integral g ht]
-  refine integral_undef ?_
-  simp only [smul_eq_mul]
+/-- **The initial value has a divergent heat integral.** For `t > 0` and `4 Re z · t ≥ 1`, the
+datum `exp (Re z · y²) cos (Im z · y²)` of `Re G` is not integrable against `K_t(x - ·)`: on
+`y > 0` with `x ≥ 0` the product `K_t(x - y) exp (Re z · y²)` is bounded below by a positive
+constant, and `cos (Im z · y²)` is not integrable at infinity. -/
+theorem not_integrable_heatKernel_mul_re_complexGaussianHeatSolution (ht : 0 < t)
+    (hzt : 1 ≤ 4 * z.re * t) (x : ℝ) :
+    ¬ Integrable fun y ↦ heatKernel t (x - y) * (complexGaussianHeatSolution z 0 y).re := by
+  simp only [re_complexGaussianHeatSolution_zero]
   -- It suffices to treat `x ≥ 0`: reflecting `y ↦ -y` replaces `x` by `-x`.
   wlog hx : 0 ≤ x generalizing x
   · intro h
     refine this (-x) (by linarith) ?_
     refine h.comp_neg.congr (Eventually.of_forall fun y ↦ ?_)
-    simp only [hg', even_two.neg_pow]
+    simp only [even_two.neg_pow]
     congr 1
     rw [← heatKernel_neg]
     congr 1
     ring
   intro h
-  -- On `y > 0`, `K_t(x - y) exp (a y²) ≥ c := (4 π t)^(-1/2) exp (-x² / (4 t))`.
+  -- On `y > 0`, `K_t(x - y) exp (Re z · y²) ≥ c := (4 π t)^(-1/2) exp (-x² / (4 t))`.
   set c : ℝ := (4 * Real.pi * t) ^ (-(1 : ℝ) / 2) * Real.exp (-x ^ 2 / (4 * t)) with hc
   have hc0 : 0 < c := by positivity
-  refine not_integrableOn_Ioi_cos_mul_sq (a := 0) ha.ne' ?_
+  refine not_integrableOn_Ioi_cos_mul_sq (a := 0) (b := z.im) ?_
   refine Integrable.mono' ((h.integrableOn (s := Ioi 0)).norm.const_mul c⁻¹)
-    (by fun_prop : Continuous fun y : ℝ ↦ Real.cos (a * y ^ 2)).aestronglyMeasurable ?_
+    (by fun_prop : Continuous fun y : ℝ ↦ Real.cos (z.im * y ^ 2)).aestronglyMeasurable ?_
   refine (ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall fun y hy ↦ ?_)
   have hy0 : 0 < y := hy
-  have hK : c ≤ heatKernel t (x - y) * Real.exp (a * y ^ 2) := by
+  have hK : c ≤ heatKernel t (x - y) * Real.exp (z.re * y ^ 2) := by
     rw [heatKernel_real_apply, hc, mul_assoc ((4 * Real.pi * t) ^ (-(1 : ℝ) / 2))]
     refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg (by positivity) _)
     rw [← Real.exp_add, Real.exp_le_exp]
-    have hq : -(x - y) ^ 2 / (4 * t) + a * y ^ 2 - (-x ^ 2 / (4 * t)) =
-        (2 * x * y + (4 * a * t - 1) * y ^ 2) / (4 * t) := by
+    have hq : -(x - y) ^ 2 / (4 * t) + z.re * y ^ 2 - (-x ^ 2 / (4 * t)) =
+        (2 * x * y + (4 * z.re * t - 1) * y ^ 2) / (4 * t) := by
       field_simp
       ring
-    have : 0 ≤ (2 * x * y + (4 * a * t - 1) * y ^ 2) / (4 * t) := by
+    have : 0 ≤ (2 * x * y + (4 * z.re * t - 1) * y ^ 2) / (4 * t) := by
       apply div_nonneg _ (by positivity)
       nlinarith [sq_nonneg y]
     linarith
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, hg', ← mul_assoc, abs_mul,
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, ← mul_assoc, abs_mul,
     abs_of_pos (mul_pos (heatKernel_pos ht _) (Real.exp_pos _)), le_inv_mul_iff₀ hc0]
   exact mul_le_mul_of_nonneg_right hK (abs_nonneg _)
 
+/-- For `t > 0` and `4 Re z · t ≥ 1`, the heat potential of the datum of `Re G` vanishes at every
+`x`, as the junk value of the divergent integral
+`TauCeti.PDE.not_integrable_heatKernel_mul_re_complexGaussianHeatSolution`. -/
+theorem heatCauchyPotential_re_complexGaussianHeatSolution_eq_zero (ht : 0 < t)
+    (hzt : 1 ≤ 4 * z.re * t) (x : ℝ) :
+    heatCauchyPotential (fun y ↦ (complexGaussianHeatSolution z 0 y).re) t x = 0 := by
+  rw [heatCauchyPotential_eq_integral _ ht]
+  exact integral_undef (not_integrable_heatKernel_mul_re_complexGaussianHeatSolution ht hzt x)
+
 /-- **The step bound in Tychonoff's representation is sharp.** For every `a ≥ 0` there is a
-smooth solution `u` of the heat equation on `ℝ²` with `|u(t, x)| ≤ 2^(1/4) exp (a x²)` everywhere
+jointly continuous solution `u` of the heat equation on `ℝ²`, smooth in `x` at each time, with `|u(t, x)| ≤ 2^(1/4) exp (a x²)` everywhere
 which, for no `t` with `4 a t ≥ 1`, is the heat flow `heatCauchyPotential (u 0) t` of its initial
 values. Thus `TauCeti.PDE.eq_heatCauchyPotential_of_growth` fails without its hypothesis
 `4 a (t - s) < 1`. The solution is the real part of `TauCeti.PDE.complexGaussianHeatSolution` with
@@ -297,7 +294,8 @@ theorem exists_abs_le_mul_exp_ne_heatCauchyPotential (ha : 0 ≤ a) :
     fun t x ↦ hasDerivAt_re_complexGaussianHeatSolution (hw t) x,
     fun t x ↦ (abs_re_le_norm _).trans (norm_complexGaussianHeatSolution_le ha t x),
     fun t hat ↦ ?_⟩
-  rw [heatCauchyPotential_re_complexGaussianHeatSolution_eq_zero ha hat]
+  have ht : 0 < t := pos_of_mul_pos_right (by linarith : 0 < 4 * a * t) (by positivity)
+  rw [heatCauchyPotential_re_complexGaussianHeatSolution_eq_zero ht (by simpa [hz] using hat)]
   -- `u(t, 0) = Re (1 - 4 z t)^(-1/2)`, the real part of the inverse of a principal square root
   -- of a point of the slit plane, which is positive.
   have hsqrt := (cpow_one_half_re_pos_iff _).2 (hw t)

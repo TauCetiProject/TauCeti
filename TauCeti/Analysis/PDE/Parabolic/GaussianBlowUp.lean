@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import TauCeti.Analysis.PDE.MaximumPrinciple.Parabolic.Tychonoff
+public import TauCeti.Analysis.PDE.Parabolic.ComplexGaussian
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 
 /-!
 # The heat equation with Gaussian initial values
@@ -21,8 +23,13 @@ For a real `a`, the Cauchy problem `∂ₜu = ∂ₓ²u`, `u(0, x) = exp (a x²)
 
 `G(t, x) = (1 - 4 a t)^(-1/2) exp (a x² / (1 - 4 a t))`, `4 a t < 1`
 
-(`TauCeti.PDE.gaussianHeatSolution`, `TauCeti.PDE.hasDerivAt_gaussianHeatSolution`). This file
-proves that it is the only solution in Tychonoff's class, and draws two consequences.
+(`TauCeti.PDE.gaussianHeatSolution`, `TauCeti.PDE.hasDerivAt_gaussianHeatSolution`). It is the
+real part of the complex Gaussian solution `TauCeti.PDE.complexGaussianHeatSolution` with `z = a`
+at every time, and equal to it for `4 a t ≤ 1`
+(`TauCeti.PDE.re_complexGaussianHeatSolution_ofReal`,
+`TauCeti.PDE.complexGaussianHeatSolution_ofReal`); its calculus is obtained from the complex one by
+taking real parts. This file proves that it is the only solution in Tychonoff's class, and draws two
+consequences.
 
 * **Uniqueness.** On `[0, T) × ℝ`, every continuous solution, `C²` in space, with
   `|u(t, x)| ≤ C exp (b x²)` for some `C` and `b` is `G`
@@ -81,6 +88,42 @@ theorem gaussianHeatSolution_def (a t x : ℝ) :
     gaussianHeatSolution a 0 x = exp (a * x ^ 2) := by
   simp [gaussianHeatSolution_def]
 
+/-- For real `a`, the complex Gaussian solution is a complex power of the real number `1 - 4 a t`
+times a real exponential. -/
+private theorem complexGaussianHeatSolution_ofReal_eq (a t x : ℝ) :
+    complexGaussianHeatSolution a t x =
+      ((1 - 4 * a * t : ℝ) : ℂ) ^ ((-(1 / 2 : ℝ) : ℝ) : ℂ) *
+        (exp (a * x ^ 2 / (1 - 4 * a * t)) : ℂ) := by
+  rw [complexGaussianHeatSolution_def, Complex.ofReal_exp]
+  push_cast
+  rfl
+
+/-- The real part of the complex Gaussian solution with `z = a` real is the real Gaussian solution
+at every time, by the definition `x ^ y = Re (x ^ y)` of real powers through complex ones. -/
+theorem re_complexGaussianHeatSolution_ofReal (a t x : ℝ) :
+    (complexGaussianHeatSolution a t x).re = gaussianHeatSolution a t x := by
+  rw [complexGaussianHeatSolution_ofReal_eq, Complex.re_mul_ofReal, ← rpow_def,
+    gaussianHeatSolution_def]
+
+/-- For `4 a t ≤ 1` the complex Gaussian solution with `z = a` real is the real Gaussian solution.
+For `4 a t > 1` the complex one is purely imaginary, and only its real part
+(`TauCeti.PDE.re_complexGaussianHeatSolution_ofReal`) agrees with the real one. -/
+theorem complexGaussianHeatSolution_ofReal (h : 4 * a * t ≤ 1) (x : ℝ) :
+    complexGaussianHeatSolution a t x = gaussianHeatSolution a t x := by
+  rw [complexGaussianHeatSolution_ofReal_eq, ← Complex.ofReal_cpow (by linarith),
+    ← Complex.ofReal_mul, gaussianHeatSolution_def]
+
+/-- For `4 a t < 1` the number `1 - 4 a t` lies in the slit plane. -/
+private theorem one_sub_mul_mem_slitPlane (h : 4 * a * t < 1) :
+    1 - 4 * (a : ℂ) * t ∈ Complex.slitPlane := by
+  rw [show 1 - 4 * (a : ℂ) * t = ((1 - 4 * a * t : ℝ) : ℂ) by push_cast; ring]
+  exact Complex.ofReal_mem_slitPlane.2 (by linarith)
+
+/-- The real Gaussian solution as the real part of the complex one, as functions of space. -/
+private theorem gaussianHeatSolution_eq_re_comp (a t : ℝ) :
+    gaussianHeatSolution a t = Complex.reCLM ∘ complexGaussianHeatSolution a t :=
+  funext fun x ↦ (re_complexGaussianHeatSolution_ofReal a t x).symm
+
 /-- The solution is positive on the region `4 a t < 1`. -/
 theorem gaussianHeatSolution_pos (h : 4 * a * t < 1) (x : ℝ) :
     0 < gaussianHeatSolution a t x := by
@@ -90,20 +133,16 @@ theorem gaussianHeatSolution_pos (h : 4 * a * t < 1) (x : ℝ) :
 /-- Each time slice of the solution is smooth in space. -/
 theorem contDiff_gaussianHeatSolution (a t : ℝ) {n : WithTop ℕ∞} :
     ContDiff ℝ n (gaussianHeatSolution a t) := by
-  unfold gaussianHeatSolution
-  fun_prop
+  rw [gaussianHeatSolution_eq_re_comp]
+  exact Complex.reCLM.contDiff.comp (contDiff_complexGaussianHeatSolution a t)
 
 /-- The solution is jointly continuous on the region `4 a t < 1`. -/
 theorem continuousOn_gaussianHeatSolution (a : ℝ) :
     ContinuousOn (Function.uncurry (gaussianHeatSolution a)) {p : ℝ × ℝ | 4 * a * p.1 < 1} := by
-  intro p hp
-  rw [mem_ofPred_eq] at hp
-  have hs : 1 - 4 * a * p.1 ≠ 0 := by linarith
-  have hlin : Continuous fun q : ℝ × ℝ ↦ 1 - 4 * a * q.1 := by fun_prop
-  refine ContinuousAt.continuousWithinAt ?_
-  exact (hlin.continuousAt.rpow_const (Or.inl hs)).mul
-    ((((continuous_const.mul (continuous_snd.pow 2)).continuousAt).div hlin.continuousAt
-      hs).rexp)
+  refine (Complex.reCLM.continuous.comp_continuousOn
+    ((continuousOn_complexGaussianHeatSolution a).mono fun p hp ↦ ?_)).congr fun p _ ↦ ?_
+  · exact one_sub_mul_mem_slitPlane hp
+  · exact (re_complexGaussianHeatSolution_ofReal a p.1 p.2).symm
 
 /-- **The Gaussian bound.** If `0 < m ≤ 1 - 4 a t`, then
 `|G(t, x)| ≤ m^(-1/2) exp (|a| x² / m)`. On a time interval `[0, T']` with `4 a T' < 1`, the
@@ -124,15 +163,12 @@ theorem abs_gaussianHeatSolution_le (hm : 0 < m) (hmt : m ≤ 1 - 4 * a * t) (x 
 theorem hasDerivAt_gaussianHeatSolution_space (a t x : ℝ) :
     HasDerivAt (gaussianHeatSolution a t)
       (2 * a * x / (1 - 4 * a * t) * gaussianHeatSolution a t x) x := by
-  have h : HasDerivAt (fun y ↦ a * y ^ 2 / (1 - 4 * a * t)) (2 * a * x / (1 - 4 * a * t)) x := by
-    convert ((hasDerivAt_pow 2 x).const_mul a).div_const (1 - 4 * a * t) using 1
-    ring
-  have hfun : gaussianHeatSolution a t =
-      fun y ↦ (1 - 4 * a * t) ^ (-(1 / 2 : ℝ)) * exp (a * y ^ 2 / (1 - 4 * a * t)) :=
-    funext (gaussianHeatSolution_def a t)
-  rw [hfun]
-  convert h.exp.const_mul ((1 - 4 * a * t) ^ (-(1 / 2 : ℝ))) using 1
-  ring
+  have h := Complex.reCLM.hasFDerivAt.comp_hasDerivAt x
+    (hasDerivAt_complexGaussianHeatSolution_space a t x)
+  rw [← gaussianHeatSolution_eq_re_comp, Complex.reCLM_apply,
+    show 2 * (a : ℂ) * x / (1 - 4 * a * t) = ((2 * a * x / (1 - 4 * a * t) : ℝ) : ℂ) by
+      push_cast; ring, Complex.re_ofReal_mul, re_complexGaussianHeatSolution_ofReal] at h
+  exact h
 
 /-- The spatial second derivative
 `∂ₓ²G(t, x) = (2 a / (1 - 4 a t) + (2 a x / (1 - 4 a t))²) G(t, x)`. -/
@@ -140,35 +176,20 @@ theorem iteratedDeriv_two_gaussianHeatSolution (a t x : ℝ) :
     iteratedDeriv 2 (gaussianHeatSolution a t) x =
       (2 * a / (1 - 4 * a * t) + (2 * a * x / (1 - 4 * a * t)) ^ 2) *
         gaussianHeatSolution a t x := by
-  have hd : deriv (gaussianHeatSolution a t) =
-      fun y ↦ 2 * a * y / (1 - 4 * a * t) * gaussianHeatSolution a t y :=
-    funext fun y ↦ (hasDerivAt_gaussianHeatSolution_space a t y).deriv
-  have h2 : HasDerivAt (fun y ↦ 2 * a * y / (1 - 4 * a * t) * gaussianHeatSolution a t y)
-      ((2 * a / (1 - 4 * a * t) + (2 * a * x / (1 - 4 * a * t)) ^ 2) *
-        gaussianHeatSolution a t x) x := by
-    convert (((hasDerivAt_id' x).const_mul (2 * a)).div_const (1 - 4 * a * t)).mul
-      (hasDerivAt_gaussianHeatSolution_space a t x) using 1
-    ring
-  rw [iteratedDeriv_succ, iteratedDeriv_one, hd, h2.deriv]
+  rw [gaussianHeatSolution_eq_re_comp, Complex.reCLM.iteratedDeriv_comp_left
+    (contDiff_complexGaussianHeatSolution a t (n := 2)).contDiffAt le_rfl, Complex.reCLM_apply,
+    iteratedDeriv_two_complexGaussianHeatSolution,
+    show 2 * (a : ℂ) / (1 - 4 * a * t) + (2 * a * x / (1 - 4 * a * t)) ^ 2 =
+      ((2 * a / (1 - 4 * a * t) + (2 * a * x / (1 - 4 * a * t)) ^ 2 : ℝ) : ℂ) by push_cast; ring,
+    Complex.re_ofReal_mul, Function.comp_apply, Complex.reCLM_apply,
+    re_complexGaussianHeatSolution_ofReal]
 
 /-- **The heat equation.** On the region `4 a t < 1`, `∂ₜG(t, x) = ∂ₓ²G(t, x)`. -/
 theorem hasDerivAt_gaussianHeatSolution (h : 4 * a * t < 1) (x : ℝ) :
     HasDerivAt (fun s ↦ gaussianHeatSolution a s x)
       (iteratedDeriv 2 (gaussianHeatSolution a t) x) t := by
-  have hs : (0 : ℝ) < 1 - 4 * a * t := by linarith
-  have hlin : HasDerivAt (fun s ↦ 1 - 4 * a * s) (-(4 * a)) t := by
-    simpa using ((hasDerivAt_id' t).const_mul (4 * a)).const_sub 1
-  have hP := hlin.rpow_const (p := -(1 / 2 : ℝ)) (Or.inl hs.ne')
-  have hE : HasDerivAt (fun s ↦ a * x ^ 2 / (1 - 4 * a * s))
-      (4 * a ^ 2 * x ^ 2 / (1 - 4 * a * t) ^ 2) t := by
-    convert (hasDerivAt_const t (a * x ^ 2)).div hlin hs.ne' using 1
-    ring
-  rw [iteratedDeriv_two_gaussianHeatSolution]
-  convert hP.mul hE.exp using 1
-  · exact funext fun s ↦ gaussianHeatSolution_def a s x
-  rw [gaussianHeatSolution_def, rpow_sub_one hs.ne']
-  field_simp
-  ring
+  simpa only [re_complexGaussianHeatSolution_ofReal] using
+    hasDerivAt_re_complexGaussianHeatSolution (one_sub_mul_mem_slitPlane h) x
 
 /-- **Blow-up.** For `a > 0`, `G(t, 0) = (1 - 4 a t)^(-1/2)` tends to `∞` as `t` increases to
 `1 / (4 a)`. -/

@@ -31,10 +31,9 @@ integrable at infinity either. Since `sin² t / t = t sinc² t` for `t ≠ 0`, t
 of `∫ |ξ| sinc² ξ dξ`, which keeps the indicator of an interval out of `H^{1/2}(ℝ)`.
 
 The Fresnel integrand `cos (b t²)`, `b ≠ 0`, has a convergent improper integral on `(a, ∞)` but is
-not integrable there either. The function `2 t cos² (b t²)` has the explicit primitive
-`(b t² + sin (b t²) cos (b t²)) / (2 b)`, which grows like `t² / 2`, while on `(a, R]` it is at most
-`2 R |cos (b t²)|`; integrability of `cos (b t²)` would bound the primitive by a multiple of `R`.
-This makes the heat integral of the datum `exp (a y²) cos (a y²)` diverge at times `t ≥ 1 / (4 a)`.
+not integrable there either. The substitution `t = √s` turns it into `s^(-1/2) cos (b s) / 2`, which
+dominates `|cos (b s) / (b s)|` up to a constant factor for `s ≥ 1`, so this reduces to
+`cos t / t`. This makes the heat integral of the datum `exp (a y²) cos (a y²)` diverge at times `t ≥ 1 / (4 a)`.
 
 ## Main results
 
@@ -42,8 +41,7 @@ This makes the heat integral of the datum `exp (a y²) cos (a y²)` diverge at t
 * `TauCeti.not_integrableOn_Ioi_deriv_sinc`: the derivative of `sinc` is not integrable on
   `(a, ∞)`.
 * `TauCeti.not_integrableOn_Ioi_sin_sq_div`: `sin² t / t` is not integrable on `(a, ∞)`.
-* `TauCeti.not_integrableOn_Ioi_cos_mul_sq`: `cos (b t²)` is not integrable on `(a, ∞)` for
-  `b ≠ 0`.
+* `TauCeti.not_integrableOn_Ioi_cos_mul_sq`: `cos (b t²)` is not integrable on `(a, ∞)`.
 -/
 
 public section
@@ -162,79 +160,43 @@ theorem not_integrableOn_Ioi_sin_sq_div {a : ℝ} :
           exact mul_le_mul_of_nonneg_left (add_le_add_left hsc _) (by positivity)
 
 
-/-- For `0 < b` and `0 ≤ a ≤ R`, `(R² - a²) / 2 - 1 / b ≤ 2 R ∫_a^R |cos (b t²)|`. The function
-`2 t cos² (b t²)`, at most `2 R |cos (b t²)|` on `[a, R]`, has the primitive
-`(b t² + sin (b t²) cos (b t²)) / (2 b)`. -/
-private theorem sub_div_two_sub_inv_le_mul_integral_abs_cos_mul_sq {a b R : ℝ} (hb : 0 < b)
-    (ha : 0 ≤ a) (haR : a ≤ R) :
-    (R ^ 2 - a ^ 2) / 2 - 1 / b ≤ 2 * R * ∫ t in a..R, |Real.cos (b * t ^ 2)| := by
-  set F : ℝ → ℝ := fun t => (b * t ^ 2 + Real.sin (b * t ^ 2) * Real.cos (b * t ^ 2)) / (2 * b)
-  have hF (t : ℝ) : HasDerivAt F (2 * t * Real.cos (b * t ^ 2) ^ 2) t := by
-    have hq : HasDerivAt (fun t : ℝ => b * t ^ 2) (b * (2 * t)) t := by
-      simpa using (hasDerivAt_pow 2 t).const_mul b
-    convert ((hq.add (hq.sin.mul hq.cos)).div_const (2 * b)) using 1
-    rw [eq_div_iff (by positivity)]
-    linear_combination (2 * b * t) * Real.sin_sq_add_cos_sq (b * t ^ 2)
-  have hcont : Continuous fun t : ℝ => 2 * t * Real.cos (b * t ^ 2) ^ 2 := by fun_prop
-  have h1 : ∫ t in a..R, 2 * t * Real.cos (b * t ^ 2) ^ 2 = F R - F a :=
-    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hF t)
-      (hcont.intervalIntegrable _ _)
-  have h2 : ∫ t in a..R, 2 * t * Real.cos (b * t ^ 2) ^ 2 ≤
-      ∫ t in a..R, 2 * R * |Real.cos (b * t ^ 2)| := by
-    refine intervalIntegral.integral_mono_on haR (hcont.intervalIntegrable _ _)
-      ((by fun_prop : Continuous fun t : ℝ => 2 * R * |Real.cos (b * t ^ 2)|).intervalIntegrable
-        _ _) fun t ht => ?_
-    have hc := Real.abs_cos_le_one (b * t ^ 2)
-    have ht0 : 0 ≤ t := ha.trans ht.1
-    rw [← sq_abs (Real.cos _)]
-    have : 2 * t * |Real.cos (b * t ^ 2)| ^ 2 ≤ 2 * t * |Real.cos (b * t ^ 2)| :=
-      mul_le_mul_of_nonneg_left (by nlinarith [abs_nonneg (Real.cos (b * t ^ 2))])
-        (by positivity)
-    exact this.trans (mul_le_mul_of_nonneg_right (by linarith [ht.2]) (abs_nonneg _))
-  -- `F R - F a ≥ (R² - a²) / 2 - 1 / b`, since `|sin x cos x| ≤ 1`.
-  have hsc (x : ℝ) : |Real.sin x * Real.cos x| ≤ 1 := by
-    rw [abs_mul]
-    nlinarith [Real.abs_sin_le_one x, Real.abs_cos_le_one x, abs_nonneg (Real.sin x),
-      abs_nonneg (Real.cos x)]
-  have hR := (abs_le.1 (hsc (b * R ^ 2))).1
-  have ha' := (abs_le.1 (hsc (b * a ^ 2))).2
-  have hFR : F R - F a = (R ^ 2 - a ^ 2) / 2 +
-      (Real.sin (b * R ^ 2) * Real.cos (b * R ^ 2) -
-        Real.sin (b * a ^ 2) * Real.cos (b * a ^ 2)) / (2 * b) := by
-    simp only [F]
-    field_simp
-    ring
-  have hdiv : -2 / (2 * b) ≤ (Real.sin (b * R ^ 2) * Real.cos (b * R ^ 2) -
-      Real.sin (b * a ^ 2) * Real.cos (b * a ^ 2)) / (2 * b) :=
-    div_le_div_of_nonneg_right (by linarith) (by positivity)
-  have h2b : -2 / (2 * b) = -(1 / b) := by field_simp
-  rw [intervalIntegral.integral_const_mul] at h2
-  linarith
-
-/-- `cos (b t²)` is not integrable on `(a, ∞)` for `b ≠ 0`, although its improper integral, a
+/-- `cos (b t²)` is not integrable on `(a, ∞)`, although for `b ≠ 0` its improper integral, a
 Fresnel integral, converges. -/
-theorem not_integrableOn_Ioi_cos_mul_sq {a b : ℝ} (hb : b ≠ 0) :
+theorem not_integrableOn_Ioi_cos_mul_sq {a b : ℝ} :
     ¬ IntegrableOn (fun t : ℝ => Real.cos (b * t ^ 2)) (Ioi a) := by
-  wlog ha : 0 ≤ a generalizing a
-  · exact fun h => this le_rfl (h.mono_set (Ioi_subset_Ioi (not_le.1 ha).le))
-  wlog hb' : 0 < b generalizing b
-  · intro h
-    refine this (neg_ne_zero.2 hb) (neg_pos.2 (lt_of_le_of_ne (not_lt.1 hb') hb)) ?_
-    simpa only [neg_mul, Real.cos_neg] using h
+  wlog hb : 0 < b generalizing b
+  · rcases (not_lt.1 hb).eq_or_lt with rfl | hb
+    · simp [integrableOn_const_iff]
+    · intro h
+      exact this (neg_pos.2 hb) (by simpa only [neg_mul, Real.cos_neg] using h)
   intro h
-  set M := ∫ t in Ioi a, |Real.cos (b * t ^ 2)|
-  have hM₀ : 0 ≤ M := setIntegral_nonneg measurableSet_Ioi fun _ _ => abs_nonneg _
-  -- Integrability bounds `∫_a^R |cos (b t²)|` by `M`, so `(R² - a²) / 2 - 1 / b ≤ 2 R M`.
-  have key (R : ℝ) (haR : a ≤ R) : (R ^ 2 - a ^ 2) / 2 - 1 / b ≤ 2 * R * M := by
-    have h3 : ∫ t in a..R, |Real.cos (b * t ^ 2)| ≤ M := by
-      rw [intervalIntegral.integral_of_le haR]
-      exact setIntegral_mono_set h.abs (Eventually.of_forall fun _ => abs_nonneg _)
-        (Eventually.of_forall fun _ hx => Ioc_subset_Ioi_self hx)
-    exact (sub_div_two_sub_inv_le_mul_integral_abs_cos_mul_sq hb' ha haR).trans
-      (mul_le_mul_of_nonneg_left h3 (by linarith))
-  -- Taking `R = 4 M + a + 1 + 1 / b` contradicts the bound.
-  have hb1 : 0 < 1 / b := by positivity
-  have := key (4 * M + a + 1 + 1 / b) (by linarith)
-  nlinarith
+  have h0 : IntegrableOn (fun t : ℝ => Real.cos (b * t ^ 2)) (Ioi 0) := by
+    rw [← Ioc_union_Ioi_eq_Ioi (le_max_right a 0)]
+    exact ((by fun_prop : Continuous fun t : ℝ => Real.cos (b * t ^ 2)).integrableOn_Icc.mono_set
+      Ioc_subset_Icc_self).union (h.mono_set (Ioi_subset_Ioi (le_max_left a 0)))
+  -- Substituting `t = √s`, `s ^ (-1/2) cos (b s)` is integrable on `(0, ∞)`.
+  have h1 : IntegrableOn (fun s : ℝ => s ^ (-(1 / 2) : ℝ) * Real.cos (b * s)) (Ioi 0) := by
+    refine (integrableOn_Ioi_comp_rpow_iff' _ (p := 2) two_ne_zero).1
+      (h0.congr_fun (fun t ht => ?_) measurableSet_Ioi)
+    have ht : 0 < t := ht
+    rw [smul_eq_mul, ← Real.rpow_mul ht.le, Real.rpow_two, ← mul_assoc, ← Real.rpow_add ht]
+    norm_num
+  -- On `(1, ∞)` it dominates `|cos (b s) / (b s)|` up to the factor `b`, contradicting the
+  -- non-integrability of `cos u / u` on `(b, ∞)`.
+  refine not_integrableOn_Ioi_cos_div (a := b * 1)
+    ((integrableOn_Ioi_comp_mul_left_iff (fun u => Real.cos u / u) 1 hb).1 ?_)
+  refine Integrable.mono' ((h1.mono_set (Ioi_subset_Ioi zero_le_one)).norm.const_mul b⁻¹)
+    (by fun_prop : Measurable fun s : ℝ => Real.cos (b * s) / (b * s)).aestronglyMeasurable ?_
+  refine (ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall fun s hs => ?_)
+  have hs : 1 < s := hs
+  have hs0 : 0 < s := one_pos.trans hs
+  have hle : s ^ (-1 : ℝ) ≤ s ^ (-(1 / 2) : ℝ) :=
+    Real.rpow_le_rpow_of_exponent_le hs.le (by norm_num)
+  rw [Real.rpow_neg_one] at hle
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_div, abs_mul, abs_mul, abs_of_pos hb,
+    abs_of_pos hs0, abs_of_pos (Real.rpow_pos_of_pos hs0 _), div_eq_mul_inv, mul_inv,
+    mul_comm (|Real.cos (b * s)|), ← mul_assoc, mul_assoc b⁻¹]
+  exact (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hle (abs_nonneg _))
+    (by positivity)).trans_eq (mul_assoc _ _ _).symm
 
 end TauCeti
