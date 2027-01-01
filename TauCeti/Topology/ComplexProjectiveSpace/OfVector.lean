@@ -28,6 +28,8 @@ vector that is nonzero almost surely, such as a standard Gaussian vector.
 
 * `TauCeti.ComplexProjectiveSpace.ofVector_coe`: on unit vectors the ray map is the projection.
 * `TauCeti.ComplexProjectiveSpace.ofVector_smul`: nonzero multiples of a vector span the same line.
+* `TauCeti.ComplexProjectiveSpace.ofVector_eq_ofVector_iff`: two nonzero vectors span the same line
+  exactly when one is a complex multiple of the other.
 * `TauCeti.ComplexProjectiveSpace.ofVector_toLinearIsometryEquiv`: the ray map is equivariant for
   the unitary group on nonzero vectors.
 * `TauCeti.ComplexProjectiveSpace.continuousAt_ofVector`: the ray map is continuous away from the
@@ -91,6 +93,26 @@ theorem ofVector_smul {c : ℂ} (hc : c ≠ 0) (v : EuclideanSpace ℂ (Fin (n +
   · have hr' : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr.ne'
     rw [← Complex.coe_smul, smul_smul, ofVector_smul_coe (mul_ne_zero hc hr'),
       ofVector_smul_coe hr']
+
+/-- **Two nonzero vectors span the same line exactly when they are proportional.** Both hypotheses
+are needed, since `ofVector n 0 = [e₀]` is a convention. -/
+@[simp]
+theorem ofVector_eq_ofVector_iff {v w : EuclideanSpace ℂ (Fin (n + 1))} (hv : v ≠ 0) (hw : w ≠ 0) :
+    ofVector n v = ofVector n w ↔ ∃ c : ℂ, c • w = v := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · -- Write both vectors as positive multiples of unit vectors, which differ by a phase `u`.
+    obtain ⟨r, hr, x, rfl⟩ := (eq_zero_or_exists_eq_smul_coe_sphere v).resolve_left hv
+    obtain ⟨s, hs, y, rfl⟩ := (eq_zero_or_exists_eq_smul_coe_sphere w).resolve_left hw
+    have hr' : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr.ne'
+    have hs' : (s : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hs.ne'
+    rw [← Complex.coe_smul, ← Complex.coe_smul, ofVector_smul_coe hr', ofVector_smul_coe hs',
+      mk_eq_mk_iff] at h
+    obtain ⟨u, rfl⟩ := h
+    refine ⟨r * u * (s : ℂ)⁻¹, ?_⟩
+    rw [← Complex.coe_smul, ← Complex.coe_smul, Sphere.coe_sphere_smul, smul_smul, smul_smul,
+      inv_mul_cancel_right₀ hs']
+  · rintro ⟨c, rfl⟩
+    exact ofVector_smul (left_ne_zero_of_smul hv) w
 
 /-- **The ray map is equivariant for the unitary group**: the line of `A v` is the image under `A`
 of the line of `v`. The hypothesis `v ≠ 0` is needed, since `ofVector n 0 = [e₀]` is not fixed by
