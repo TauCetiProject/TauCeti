@@ -110,27 +110,13 @@ theorem isLocalDiffeomorph_of_smul_eq [LieGroup I n G] {φ : Y → X} {b : Y →
     IsLocalDiffeomorph J' J n φ := by
   have hb :=
     contMDiff_label_of_smul_eq hΦ (contMDiff_of_contMDiff_smul_slice hΨ.contMDiff) hφ hb h
-  -- The sheared swap `(y, t) ↦ (t * (b y)⁻¹, y)`, after which the slice map of `τ` is the swapped
-  -- slice map of `σ` after `φ × id`.
-  let S : (Y × G) ≃ₘ^n⟮J'.prod I, I.prod J'⟯ (G × Y) :=
-    { toFun := fun p ↦ (p.2 * (b p.1)⁻¹, p.1)
-      invFun := fun p ↦ (p.2, p.1 * b p.2)
-      left_inv := fun p ↦ by simp
-      right_inv := fun p ↦ by simp
-      contMDiff_toFun :=
-        (contMDiff_snd.mul ((contMDiff_inv I n).comp (hb.comp contMDiff_fst))).prodMk contMDiff_fst
-      contMDiff_invFun := contMDiff_snd.prodMk (contMDiff_fst.mul (hb.comp contMDiff_snd)) }
-  have hSp (p : Y × G) : S p = (p.2 * (b p.1)⁻¹, p.1) := rfl
-  have hcomp : ((fun p : G × X ↦ p.1 • σ p.2) ∘ Prod.swap) ∘ Prod.map φ (id : G → G) =
-      (fun p : G × Y ↦ p.1 • τ p.2) ∘ S := by
-    funext p
-    simp [hSp, mul_smul, ← h]
-  have hswap := (Diffeomorph.prodComm J I X G n).isLocalDiffeomorph
-  rw [Diffeomorph.coe_prodComm] at hswap
-  have hid : IsLocalDiffeomorph (J'.prod I) (J.prod I) n (Prod.map φ (id : G → G)) := fun p ↦
-    .of_comp_left (by rw [hcomp]; exact (S.isLocalDiffeomorph p).comp (hg := hΨ (S p)))
-      ((hswap _).comp (hg := hΦ _)) (hφ.prodMap continuous_id).continuousAt
-  exact fun y ↦ (hid (y, 1)).fst_of_prodMap
+  -- Undoing the labels turns `τ` into `σ ∘ φ`, whose slice map is that of `σ` after `id × φ`.
+  have hσφ := hΨ.smul_slice_refine (τ := σ ∘ φ) (φ := id) (b := fun y ↦ (b y)⁻¹)
+    (Diffeomorph.refl J' Y n).isLocalDiffeomorph ((contMDiff_inv I n).comp hb)
+    fun y ↦ by simp [← h]
+  have hid : IsLocalDiffeomorph (I.prod J') (I.prod J) n (Prod.map (id : G → G) φ) := fun p ↦
+    .of_comp_left (hσφ p) (hΦ _) (continuous_id.prodMap hφ).continuousAt
+  exact fun y ↦ (hid (1, y)).snd_of_prodMap
 
 /-- **The common refinement of two families of slices refines the second along its projection.**
 Let the slice map of `σ : X → M` be a `C^n` local diffeomorphism, let `τ : Y → M` be continuous, for
