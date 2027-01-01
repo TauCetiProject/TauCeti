@@ -66,7 +66,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {ω : SmoothTwoForm I M} {H : M → ℝ} {J₀ : SmoothAlmostComplexStructure I M}
 
 /-- The field `J₀ X_H` is linear in `H`. -/
-private theorem apply_hamiltonianVectorField_const_smul (ε : ℝ) :
+theorem apply_hamiltonianVectorField_const_smul (ε : ℝ) :
     (fun x ↦ J₀ x (ω.hamiltonianVectorField (ε • H) x)) =
       ε • fun x ↦ J₀ x (ω.hamiltonianVectorField H x) := by
   funext x
