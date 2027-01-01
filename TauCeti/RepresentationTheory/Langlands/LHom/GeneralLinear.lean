@@ -61,10 +61,11 @@ L-homomorphism `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` from `GL₁` to `GL_n
   `TauCeti.Langlands.LHom.determinantZPow_comp_determinantZPow`,
   `TauCeti.Langlands.LHom.determinantZPow_comap`, `TauCeti.Langlands.LHom.smul_determinantZPow`:
   the identity, composition, pull-back and conjugation for `det ^ k`.
-* `TauCeti.Langlands.LHom.exists_hom_eq_hom_determinantZPow`,
-  `TauCeti.Langlands.LHom.exists_det_generalLinearHom_eq`: over a domain, every L-homomorphism from
-  the L-group of `GL_n` to that of `GL₁` is `(t, w) ↦ (det(t) ^ k χ(w), w)`, for an integer `k` and
-  `χ = detCharacter φ`.
+* `TauCeti.Langlands.LHom.exists_hom_eq_hom_determinantZPow`: over a domain, every L-homomorphism
+  from the L-group of `GL_n` to that of `GL₁` is a power of the determinant on `GL_n`.
+* `TauCeti.Langlands.LHom.exists_det_generalLinearHom_eq`: over a domain, the determinant of every
+  L-homomorphism `φ` from the L-group of `GL_n` to that of `GL_m` is `(t, w) ↦ det(t) ^ k χ(w)`, for
+  an integer `k` and `χ = detCharacter φ`.
 * `TauCeti.Langlands.LHom.generalLinearHom_diagonalZPow_apply`: the map
   `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` on points.
 * `TauCeti.Langlands.LHom.determinantZPow_comp_diagonalZPow`,
@@ -340,19 +341,22 @@ theorem exists_hom_eq_hom_determinantZPow [IsDomain E]
   rw [determinantZPow_hom, ← hk, GeneralLinear.coordinateBialgHomOfGroupLike_mapGroupLike,
     _root_.CommHopfAlgCat.hom_ofHom]
 
-/-- **The L-homomorphisms from the L-group of `GL_n` to that of `GL₁` on points**: over a domain,
-every one of them is `(t, w) ↦ det(t) ^ k χ(w)`, for an integer `k` and the character
-`χ(w) = φ(1, w)` of `W`, which is `detCharacter φ`. -/
+/-- **The determinant of an L-homomorphism from the L-group of `GL_n` to that of `GL_m`**: over a
+domain it is `(t, w) ↦ det(t) ^ k χ(w)`, for an integer `k` and the character `χ(w) = det φ(1, w)`
+of `W`, which is `detCharacter φ`. For `m = 1` this describes all L-homomorphisms to the L-group of
+`GL₁` on points. -/
 theorem exists_det_generalLinearHom_eq [IsDomain E]
     (φ : LHom (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E n))
-      (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E 1))) :
+      (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E m))) :
     ∃ k : ℤ, ∀ t w, GeneralLinearGroup.det (φ.generalLinearHom (t, w)) =
       GeneralLinearGroup.det t ^ k * φ.detCharacter w := by
-  obtain ⟨k, hk⟩ := φ.exists_hom_eq_hom_determinantZPow
+  obtain ⟨k, hk⟩ := GeneralLinear.exists_eq_determinantGroupLike_zpow
+    (φ.hom.hom.mapGroupLike (GeneralLinear.determinantGroupLike E m))
   refine ⟨k, fun t w ↦ ?_⟩
   have h : GeneralLinearGroup.det (φ.generalLinearHom (t, 1)) = GeneralLinearGroup.det t ^ k := by
-    rw [generalLinearHom_mk_one, hk, ← generalLinearHom_mk_one,
-      det_generalLinearHom_determinantZPow_apply]
+    rw [generalLinearHom_mk_one, ← GeneralLinear.characterValue_determinantGroupLike,
+      GroupLike.characterValue_mapDomain, hk, GroupLike.characterValue_zpow,
+      GeneralLinear.characterValue_determinantGroupLike, MulEquiv.apply_symm_apply]
   rw [detCharacter_apply, ← h, ← map_mul, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
 
 /-! ### Powers of the determinant on the diagonal -/

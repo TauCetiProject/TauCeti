@@ -54,24 +54,24 @@ variable {K : Type} [Field K] [NumberField K] {v : HeightOneSpectrum (𝓞 K)}
 variable (v) in
 /-- **The Frobenius elements at a finite place `v` in the global Weil group**: the conjugates of the
 images of the arithmetic Frobenius lifts in `W_{K_v}` under the local Weil maps `W_{K_v} → W_K`. -/
-def globalWeilFrobeniusSet : Set (GlobalWeilGroup K) :=
-  {w | ∃ (j : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
-    (g : WeilGroup (v.adicCompletion K)), weilDegree _ g = .ofAdd 1 ∧ IsConj (j.localWeilMap g) w}
+noncomputable def globalWeilFrobeniusSet : Set (GlobalWeilGroup K) :=
+  Group.conjugatesOfSet (⋃ j : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K),
+    j.localWeilMap '' {g | weilDegree _ g = .ofAdd 1})
 
 /-- Membership in the set of Frobenius elements at `v`. -/
 theorem mem_globalWeilFrobeniusSet {w : GlobalWeilGroup K} :
     w ∈ globalWeilFrobeniusSet v ↔
       ∃ (j : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
         (g : WeilGroup (v.adicCompletion K)),
-        weilDegree _ g = .ofAdd 1 ∧ IsConj (j.localWeilMap g) w :=
-  .rfl
+        weilDegree _ g = .ofAdd 1 ∧ IsConj (j.localWeilMap g) w := by
+  simp [globalWeilFrobeniusSet, Group.mem_conjugatesOfSet_iff]
 
 /-- The local Weil maps send arithmetic Frobenius lifts to Frobenius elements at `v`. -/
 theorem _root_.AlgHom.localWeilMap_mem_globalWeilFrobeniusSet
     (j : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
     {g : WeilGroup (v.adicCompletion K)} (hg : weilDegree _ g = .ofAdd 1) :
     j.localWeilMap g ∈ globalWeilFrobeniusSet v :=
-  ⟨j, g, hg, .refl _⟩
+  mem_globalWeilFrobeniusSet.2 ⟨j, g, hg, .refl _⟩
 
 variable (v) in
 /-- **There are Frobenius elements at every finite place.** -/
@@ -84,9 +84,9 @@ theorem globalWeilFrobeniusSet_nonempty : (globalWeilFrobeniusSet v).Nonempty :=
 @[simp]
 theorem conj_mem_globalWeilFrobeniusSet_iff {w : GlobalWeilGroup K} (z : GlobalWeilGroup K) :
     z * w * z⁻¹ ∈ globalWeilFrobeniusSet v ↔ w ∈ globalWeilFrobeniusSet v := by
-  have h : IsConj w (z * w * z⁻¹) := isConj_iff.2 ⟨z, rfl⟩
-  exact ⟨fun ⟨j, g, hg, hw⟩ ↦ ⟨j, g, hg, hw.trans h.symm⟩,
-    fun ⟨j, g, hg, hw⟩ ↦ ⟨j, g, hg, hw.trans h⟩⟩
+  rw [globalWeilFrobeniusSet]
+  exact ⟨fun h ↦ by simpa [mul_assoc] using Group.conj_mem_conjugatesOfSet (c := z⁻¹) h,
+    Group.conj_mem_conjugatesOfSet⟩
 
 /-- **The image of a Frobenius element at `v` in the idele class group is the class of a
 uniformizer** of `K_v`. The uniformizer depends on the Frobenius element. -/
@@ -94,7 +94,7 @@ theorem exists_globalWeilToIdeleClass_eq_of_mem_globalWeilFrobeniusSet {w : Glob
     (hw : w ∈ globalWeilFrobeniusSet v) :
     ∃ ϖ : (v.adicCompletion K)ˣ, Valued.v (ϖ : v.adicCompletion K) = WithZero.exp (-1) ∧
       globalWeilToIdeleClass K w = IdeleClassGroup.ofAdicCompletion (𝓞 K) K v ϖ := by
-  obtain ⟨j, g, hg, hw⟩ := hw
+  obtain ⟨j, g, hg, hw⟩ := mem_globalWeilFrobeniusSet.1 hw
   obtain ⟨ϖ, hϖ⟩ := surjective_weilArtinMap (v.adicCompletion K)
     (g : TopologicalAbelianization (WeilGroup (v.adicCompletion K)))
   refine ⟨ϖ, ?_, ?_⟩

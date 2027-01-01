@@ -101,8 +101,9 @@ theorem exists_eq_determinantGroupLike_zpow [IsDomain R] {n : ℕ}
 theorem determinantGroupLike_zpow_injective [Nontrivial R] (n : ℕ) [NeZero n] :
     Function.Injective fun k : ℤ ↦ determinantGroupLike R n ^ k := by
   intro k l h
-  refine Multiplicative.ofAdd.injective <| MonoidAlgebra.single_left_injective (one_ne_zero (α := R))
-    (injective_determinantCoordinateMap (NeZero.pos n) ?_)
+  refine Multiplicative.ofAdd.injective <|
+    MonoidAlgebra.single_left_injective (one_ne_zero (α := R))
+      (injective_determinantCoordinateMap (NeZero.pos n) ?_)
   rw [determinantCoordinateMap_single, determinantCoordinateMap_single]
   exact congrArg (fun g : GroupLike R (coordinateHopfAlgebra R n) ↦ (1 : R) • g.val) h
 
