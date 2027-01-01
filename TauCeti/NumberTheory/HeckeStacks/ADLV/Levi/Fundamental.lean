@@ -816,7 +816,7 @@ theorem exists_twistedConjugate_eq_mul_iwahoriWeylLift_of_forall_ite_le {α : Ty
       ∃ a ∈ leviSubgroup ν L ⊓ (iwahori (Fin n) O).map (GeneralLinearGroup.map (algebraMap O L)),
         (GeneralLinearGroup.map σ).twistedConjugate x g = a * iwahoriWeylLift u w := by
   obtain ⟨g₁, hg₁, y, hy, h₁⟩ := exists_twistedConjugate_eq_mul_of_mem_doubleCoset
-    (map_iwahori_eq_of_residue_eq_pow (Fin n) hσ hφ hπ.maximalIdeal_eq hφπ).ge hx
+    (map_map_algebraMap_iwahori_of_residue_eq_pow (Fin n) hσ hφ hπ.maximalIdeal_eq hφπ).ge hx
   rw [← iwahoriStep_zero] at hg₁ hy ⊢
   obtain ⟨g₂, hg₂, a, ha, h₂⟩ := exists_twistedConjugate_eq_levi_mul hσ hf hφ hπ hφπ
     (hu ▸ IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ) hν

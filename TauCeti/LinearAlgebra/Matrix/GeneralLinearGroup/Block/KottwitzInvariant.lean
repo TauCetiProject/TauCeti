@@ -30,8 +30,8 @@ determinant.
   the block.
 * `TauCeti.sum_toAdd_leviKottwitzHom`: the sum of the components is the Kottwitz homomorphism of
   `GL_m(R)`.
-* `TauCeti.leviKottwitzHom_leviSubgroupMap`: it is invariant under endomorphisms of `R` that
-  preserve `v`.
+* `TauCeti.leviKottwitzHom_leviSubgroupMap`: it is compatible with ring homomorphisms that
+  preserve the valuations.
 * `TauCeti.leviKottwitzHom_eq_one_of_mem_range`: it is trivial on the matrices that are integral
   together with their inverse.
 * `TauCeti.toAdd_leviKottwitzHom_iwahoriWeylLift`: its value at the lift of an element of the
@@ -82,10 +82,10 @@ theorem sum_toAdd_leviKottwitzHom (g : leviSubgroup ν R) :
 
 variable {v}
 
-/-- An endomorphism of `R` which preserves `v` preserves the Kottwitz homomorphism. -/
-theorem leviKottwitzHom_leviSubgroupMap {σ : R →+* R} (hv : ∀ x, v (σ x) = v x)
-    (g : leviSubgroup ν R) :
-    leviKottwitzHom v ν (leviSubgroupMap ν σ g) = leviKottwitzHom v ν g := by
+/-- A ring homomorphism which preserves the valuations preserves the Kottwitz homomorphism. -/
+theorem leviKottwitzHom_leviSubgroupMap {S : Type*} [CommRing S] {v' : Valuation S ℤᵐ⁰}
+    {f : R →+* S} (hv : ∀ x, v' (f x) = v x) (g : leviSubgroup ν R) :
+    leviKottwitzHom v' ν (leviSubgroupMap ν f g) = leviKottwitzHom v ν g := by
   ext a
   rw [toAdd_leviKottwitzHom_apply, toAdd_leviKottwitzHom_apply, coe_leviSubgroupMap,
     GeneralLinearGroup.val_map_apply, toSquareBlock_def, det_map_toSquareBlockProp,

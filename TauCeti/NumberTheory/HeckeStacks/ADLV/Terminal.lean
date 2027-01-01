@@ -308,7 +308,7 @@ theorem mk_eq_mk_iwahoriWeylLift_of_isTwistedTerminal {x : GL (Fin (n + 1)) L}
   obtain ⟨g, hwg, hg⟩ :=
     exists_twistedReduces_forall_affineDeligneLusztigPoints_nonempty_iff hσ hf hφ hπ hφπ hu w
   rw [← hg, ← affineDeligneLusztigPoints_iwahoriWeylLift_nonempty_iff_of_twistedReduces
-    (map_iwahori_eq_of_residue_eq_pow (Fin _) hσ hφ hπ.maximalIdeal_eq hφπ)
+    (map_map_algebraMap_iwahori_of_residue_eq_pow (Fin _) hσ hφ hπ.maximalIdeal_eq hφπ)
     hπ.maximalIdeal_eq hu (by rw [hu, hσ, hφπ]) hwg (isTwistedTerminal_iff.1 hw _ hwg),
     ← mk_mem_occurringClasses_iff]
   exact mem_occurringClasses_iff.2 ⟨x, hx, rfl⟩

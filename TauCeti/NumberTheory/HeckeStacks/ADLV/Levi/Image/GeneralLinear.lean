@@ -81,16 +81,16 @@ open scoped Isocrystal
 
 namespace TauCeti.ADLV
 
-/-- If the entrywise action of `σ` preserves the subgroup `I` of `GL_m(L)`, then it preserves the
-intersection of `I` with a block diagonal Levi subgroup. -/
+/-- If the entrywise action of an injective endomorphism `σ` preserves the subgroup `I` of
+`GL_m(L)`, then it preserves the intersection of `I` with a block diagonal Levi subgroup. -/
 theorem map_leviLevel_leviSubgroup {m α : Type*} [Fintype m] [DecidableEq m] {ν : m → α}
-    {L : Type*} [Field L] {σ : L →+* L} {I : Subgroup (GL m L)}
+    {L : Type*} [CommRing L] {σ : L →+* L} (hσ : Injective σ) {I : Subgroup (GL m L)}
     (hI : I.map (GeneralLinearGroup.map σ) = I) :
     (leviLevel I (leviSubgroup ν L) 1).map (leviSubgroupMap ν σ) =
       leviLevel I (leviSubgroup ν L) 1 :=
   map_leviLevel hI (subtype_comp_leviSubgroupMap ν σ)
     (fun _ ha ↦ by
-      rwa [← Subgroup.mem_comap, comap_generalLinearGroupMap_leviSubgroup _ σ.injective] at ha)
+      rwa [← Subgroup.mem_comap, comap_generalLinearGroupMap_leviSubgroup _ hσ] at ha)
     (map_one _)
 
 /-- Let `J` be an ideal of `O` in the Jacobson radical, let `I` be the image in `GL_m(L)` of the
@@ -183,7 +183,7 @@ theorem toCell_surjective_iwahoriWeylLift :
     Surjective (TwistedProduct.toCell : TwistedProduct (GeneralLinearGroup.map σ)
       (iwahoriWeylLift u w) (inf_le_right : leviSubgroup ν L ⊓ I ≤ I) → _) := by
   refine TwistedProduct.toCell_surjective_iff.mpr fun y hy ↦ ?_
-  rw [twistedCell_eq_doubleCoset (map_iwahori_eq_of_residue_eq_pow (Fin n) hσ hφ
+  rw [twistedCell_eq_doubleCoset (map_map_algebraMap_iwahori_of_residue_eq_pow (Fin n) hσ hφ
     hπ.maximalIdeal_eq hφπ)] at hy
   obtain ⟨g, hg, a, ha, h⟩ := exists_twistedConjugate_eq_mul_iwahoriWeylLift_of_forall_ite_le hσ hf
     hφ hπ hφπ hu (fun i j ↦ by rw [hν, hν]) hc hy
@@ -214,8 +214,8 @@ theorem affineDeligneLusztigPoints_nonempty_iff_exists_leviSubgroup {b : GL (Fin
           .mk (GeneralLinearGroup.map σ) b ∧
         (affineDeligneLusztigPoints (leviSubgroupMap ν σ) K c
           ⟨iwahoriWeylLift u w, iwahoriWeylLift_mem_leviSubgroup u hν⟩).Nonempty :=
-  have hI := map_iwahori_eq_of_residue_eq_pow (Fin n) hσ hφ hπ.maximalIdeal_eq hφπ
-  affineDeligneLusztigPoints_nonempty_iff_exists_levi hI (map_leviLevel_leviSubgroup hI)
+  have hI := map_map_algebraMap_iwahori_of_residue_eq_pow (Fin n) hσ hφ hπ.maximalIdeal_eq hφπ
+  affineDeligneLusztigPoints_nonempty_iff_exists_levi hI (map_leviLevel_leviSubgroup σ.injective hI)
     (subtype_comp_leviSubgroupMap ν σ) (by simp)
     (toCell_surjective_map_conj_one hσ hf hφ hπ hφπ hu hν hc)
 
@@ -242,8 +242,9 @@ theorem affineDeligneLusztigPoints_eq_iUnion_smul_image_leviMap_leviSubgroup :
         (fun p ↦ j • h i • leviMap I (leviSubgroup ν L) 1 p) ''
           affineDeligneLusztigPoints (leviSubgroupMap ν σ) K (B i)
             ⟨iwahoriWeylLift u w, iwahoriWeylLift_mem_leviSubgroup u hν⟩ :=
-  have hI := map_iwahori_eq_of_residue_eq_pow (Fin n) hσ hφ hπ.maximalIdeal_eq hφπ
-  affineDeligneLusztigPoints_eq_iUnion_smul_image_leviMap hI (map_leviLevel_leviSubgroup hI)
+  have hI := map_map_algebraMap_iwahori_of_residue_eq_pow (Fin n) hσ hφ hπ.maximalIdeal_eq hφπ
+  affineDeligneLusztigPoints_eq_iUnion_smul_image_leviMap hI
+    (map_leviLevel_leviSubgroup σ.injective hI)
     (subtype_comp_leviSubgroupMap ν σ) (by simp) hB
     (toCell_surjective_map_conj_one hσ hf hφ hπ hφπ hu hν hc)
     fun c hcb hX ↦ hcov c hcb (leviKottwitzHom_eq_of_nonempty_iwahori hσ hπ hφπ hX)
@@ -261,18 +262,18 @@ theorem leviOrbitMap_leviSubgroup_bijective
     (hinj : Injective fun i ↦ TwistedConjClasses.mk (leviSubgroupMap ν σ) (B i)) :
     Bijective (leviOrbitMap (w := iwahoriWeylLift u w)
       (w₀ := ⟨iwahoriWeylLift u w, iwahoriWeylLift_mem_leviSubgroup u hν⟩)
-      (map_iwahori_eq_of_residue_eq_pow (Fin n) hσ hφ hπ.maximalIdeal_eq hφπ).le
-      (map_leviLevel_leviSubgroup
-        (map_iwahori_eq_of_residue_eq_pow (Fin n) hσ hφ hπ.maximalIdeal_eq hφπ)).ge
+      (map_map_algebraMap_iwahori_of_residue_eq_pow (Fin n) hσ hφ hπ.maximalIdeal_eq hφπ).le
+      (map_leviLevel_leviSubgroup σ.injective
+        (map_map_algebraMap_iwahori_of_residue_eq_pow (Fin n) hσ hφ hπ.maximalIdeal_eq hφπ)).ge
       (subtype_comp_leviSubgroupMap ν σ) (by simp) hB) :=
-  have hI := map_iwahori_eq_of_residue_eq_pow (Fin n) hσ hφ hπ.maximalIdeal_eq hφπ
+  have hI := map_map_algebraMap_iwahori_of_residue_eq_pow (Fin n) hσ hφ hπ.maximalIdeal_eq hφπ
   ⟨leviOrbitMap_injective _ _ _ _ _
       (by
         rw [Subgroup.map_conj_one]
         exact fun _ hi _ hm _ hm' ↦ exists_mul_mul_inv_eq_of_mem_twistedCell
           (ringJacobson_eq_maximalIdeal O).ge (iwahoriWeylLift_mem_leviSubgroup u hν) hi hm hm')
       hinj,
-    leviOrbitMap_surjective hI (map_leviLevel_leviSubgroup hI) _ _ hB
+    leviOrbitMap_surjective hI (map_leviLevel_leviSubgroup σ.injective hI) _ _ hB
       (toCell_surjective_map_conj_one hσ hf hφ hπ hφπ hu hν hc) fun c hcb hX ↦
         hcov c hcb (leviKottwitzHom_eq_of_nonempty_iwahori hσ hπ hφπ hX)⟩
 
@@ -310,8 +311,9 @@ theorem leviOrbitMap_leviSubgroup_bijective_wittVector (hu : (u : K(p, k)) = p)
     (hinj : Injective fun i ↦ TwistedConjClasses.mk (leviSubgroupMap ν φ(p, k)) (B i)) :
     Bijective (leviOrbitMap (w := iwahoriWeylLift u w)
       (w₀ := ⟨iwahoriWeylLift u w, iwahoriWeylLift_mem_leviSubgroup u hν⟩)
-      (map_frobenius_iwahori_wittVector (Fin n) p k).le
-      (map_leviLevel_leviSubgroup (map_frobenius_iwahori_wittVector (Fin n) p k)).ge
+      (map_map_algebraMap_iwahori_wittVector (Fin n) p k).le
+      (map_leviLevel_leviSubgroup φ(p, k).injective
+        (map_map_algebraMap_iwahori_wittVector (Fin n) p k)).ge
       (subtype_comp_leviSubgroupMap ν φ(p, k)) (by simp) hB) :=
   leviOrbitMap_leviSubgroup_bijective (φ := _root_.WittVector.frobenius) (f := 1)
     (_root_.WittVector.FractionRing.frobenius_algebraMap p k) one_ne_zero
@@ -360,8 +362,9 @@ theorem leviOrbitMap_leviSubgroup_bijective_breve (hπ : Irreducible π)
       TwistedConjClasses.mk (leviSubgroupMap ν (frobenius E : Breve E →+* Breve E)) (B i)) :
     Bijective (leviOrbitMap (w := iwahoriWeylLift u w)
       (w₀ := ⟨iwahoriWeylLift u w, iwahoriWeylLift_mem_leviSubgroup u hν⟩)
-      (map_frobenius_iwahori_breve (Fin n) E).le
-      (map_leviLevel_leviSubgroup (map_frobenius_iwahori_breve (Fin n) E)).ge
+      (map_map_algebraMap_iwahori_breve (Fin n) E).le
+      (map_leviLevel_leviSubgroup (frobenius E : Breve E →+* Breve E).injective
+        (map_map_algebraMap_iwahori_breve (Fin n) E)).ge
       (subtype_comp_leviSubgroupMap ν (frobenius E : Breve E →+* Breve E)) (by simp) hB) := by
   refine of_integer_breve (E := E) fun hσ hf hφ h ↦ ?_
   obtain ⟨ϖ, hϖ, hφϖ, hϖπ⟩ := h hπ
