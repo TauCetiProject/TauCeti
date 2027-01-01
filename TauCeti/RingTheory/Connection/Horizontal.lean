@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.Span.Basic
+
 public import TauCeti.RingTheory.Connection.Basic
 
 /-!
@@ -34,6 +36,8 @@ provides the `R`-module structure on horizontal sections and horizontal maps:
   statement for semilinear maps.
 * `TauCeti.ModuleConnection.IsHorizontal.of_comp_injective`, `.of_comp_surjective`: cancellation
   criteria for horizontality.
+* `TauCeti.ModuleConnection.IsHorizontal.span_horizontal_eq_top_of_surjective`: horizontal
+  spanning descends along a surjective horizontal map.
 
 ## References
 
@@ -157,5 +161,19 @@ theorem IsHorizontal.sub {c : ModuleConnection d M} {c' : ModuleConnection d N}
   simpa only [sub_eq_add_neg] using hf.add hg.neg
 
 end Neg
+
+/-- A surjective horizontal map carries a horizontally generated connection to a
+horizontally generated connection. -/
+theorem IsHorizontal.span_horizontal_eq_top_of_surjective
+    {R A Ω M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [AddCommMonoid Ω] [Module A Ω] [Module R Ω]
+    [AddCommMonoid M] [Module A M] [AddCommMonoid N] [Module A N]
+    {d : Derivation R A Ω} {c : ModuleConnection d M} {c' : ModuleConnection d N}
+    {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (hs : Function.Surjective f)
+    (h : Submodule.span A {m : M | c m = 0} = ⊤) :
+    Submodule.span A {n : N | c' n = 0} = ⊤ := by
+  have he := Submodule.span_image_eq_top_of_surjective h hs
+  refine top_le_iff.mp (he ▸ Submodule.span_mono (Set.image_subset_iff.2 fun m hm ↦ ?_))
+  exact ((isSemilinearHorizontal_id_iff c c' f).mpr hf).apply_eq_zero hm
 
 end TauCeti.ModuleConnection

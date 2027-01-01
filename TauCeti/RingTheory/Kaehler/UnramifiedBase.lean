@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Etale.Kaehler
 public import Mathlib.RingTheory.Unramified.Basic
 import TauCeti.RingTheory.Kaehler.BaseChange
 
@@ -24,6 +25,8 @@ characteristic `p` this allows every base ring whose image lies in `A ^ p`.
   bijective when `d` over `R` vanishes on the image of `S`.
 * `KaehlerDifferential.map_bijective_of_formallyUnramified_base`: this holds when `S/R` is formally
   unramified, and `KaehlerDifferential.equivOfFormallyUnramifiedBase` is the resulting equivalence.
+* `KaehlerDifferential.liftBaseChange_map_bijective_of_formallyEtale`: the comparison
+  remains bijective after a formally étale pullback.
 
 ## References
 
@@ -35,6 +38,8 @@ public section
 noncomputable section
 
 namespace KaehlerDifferential
+
+section UnramifiedBase
 
 variable (R S A : Type*) [CommRing R] [CommRing S] [CommRing A]
   [Algebra R S] [Algebra R A] [Algebra S A] [IsScalarTower R S A]
@@ -76,5 +81,25 @@ theorem equivOfFormallyUnramifiedBase_symm_D (a : A) :
     (equivOfFormallyUnramifiedBase R S A).symm (D S A a) = D R A a := by
   rw [LinearEquiv.symm_apply_eq]
   simp
+
+end UnramifiedBase
+
+variable (R S A B : Type*) [CommRing R] [CommRing S] [CommRing A] [CommRing B]
+  [Algebra R S] [Algebra R A] [Algebra A B] [Algebra R B] [Algebra S B]
+  [IsScalarTower R A B] [IsScalarTower R S B]
+
+/-- If `S/R` is formally unramified and `B/A` is formally étale, the canonical map
+`B ⊗[A] Ω[A⁄R] → Ω[B⁄S]` is bijective for the compatible scalar towers through
+`A` and `S`. -/
+theorem liftBaseChange_map_bijective_of_formallyEtale
+    [Algebra.FormallyUnramified R S] [Algebra.FormallyEtale A B] :
+    Function.Bijective ((map R S A B).liftBaseChange B) := by
+  have he : (map R S B B).comp (mapBaseChange R A B) =
+      (map R S A B).liftBaseChange B :=
+    TauCeti.kaehlerBaseChange_linearMap_ext fun a ↦ by simp
+  rw [← he]
+  refine (map_bijective_of_formallyUnramified_base R S B).comp ?_
+  rw [TauCeti.mapBaseChange_eq_liftBaseChange]
+  exact isBaseChange_of_formallyEtale R A B
 
 end KaehlerDifferential
