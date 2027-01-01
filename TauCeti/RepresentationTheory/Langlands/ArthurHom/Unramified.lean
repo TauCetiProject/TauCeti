@@ -77,7 +77,7 @@ theorem isUnramified_iff {ψ : ArthurLHom ρ η} :
 theorem isUnramified_iff_ker_weilDegree_le {ψ : ArthurLHom ρ η} :
     ψ.IsUnramified ↔ (weilDegree L).ker ≤ ψ.weil.ker := by
   rw [ker_weilDegree, ← range_inertiaToWeil, MonoidHom.range_le_ker_iff, MonoidHom.ext_iff]
-  exact isUnramified_iff
+  simp only [isUnramified_iff, MonoidHom.comp_apply, one_apply]
 
 /-- Conjugation does not affect whether an Arthur homomorphism is unramified. -/
 @[simp]

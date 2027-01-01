@@ -25,12 +25,13 @@ The points of `G` act on these homomorphisms by conjugation. As `SL₂` maps to 
 element `N_ψ` is an element of the Lie algebra of `G`, and its orbit under `G(k)` depends only on
 the conjugacy class of `ψ`.
 
-If `Q` is finite, then `G ⋊ Q` is an affine group, and `ψ` gives an Arthur homomorphism
-`TauCeti.Langlands.ArthurHom` with values in it (`TauCeti.Langlands.ArthurLHom.toArthurHom`). So the
-results on the weights of `TauCeti.Langlands.ArthurHom` apply to `ψ`. The present structure keeps
-the two coordinates of the values, in `G(k)` and in `Q`, which are needed to speak of the component
-of an element and of conjugation by `G(k)` alone. It has one factor `SL₂` and no condition of
-continuity, unlike `TauCeti.Langlands.ArthurParameter`.
+If `Q` is finite and `k` is an infinite field, then `G ⋊ Q` is an affine group, and `ψ` gives an
+Arthur homomorphism `TauCeti.Langlands.ArthurHom` with values in it
+(`TauCeti.Langlands.ArthurLHom.toArthurHom`). So in this case the results on the weights of
+`TauCeti.Langlands.ArthurHom` apply to `ψ`. The present structure keeps the two coordinates of the
+values, in `G(k)` and in `Q`, which are needed to speak of the component of an element and of
+conjugation by `G(k)` alone. It has one factor `SL₂` and no condition of continuity, unlike
+`TauCeti.Langlands.ArthurParameter`.
 
 ## Main definitions
 
@@ -199,10 +200,10 @@ end Comp
 def ofWeil (φ : W →* LGroup ρ k) (hφ : ∀ w, (φ w).right = η w) : ArthurLHom ρ η where
   weil := φ
   right_weil := hφ
-  sl2 := (ArthurHom.ofWeil (1 : W →* WithConv (H →ₐ[k] k))).sl2
+  sl2 := CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H))
   commute_weil_algebraicHom w s := by
-    rw [LGroup.algebraicHom_apply, ← ArthurHom.sl2Points_apply]
-    simp
+    rw [LGroup.algebraicHom_unitBialgHom_comp_counitBialgHom, one_apply]
+    exact .one_right _
 
 section OfWeil
 
@@ -217,13 +218,11 @@ theorem weil_ofWeil : (ofWeil φ hφ).weil = φ :=
 @[simp]
 theorem sl2_ofWeil : (ofWeil φ hφ).sl2 =
     CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H)) :=
-  ArthurHom.sl2_ofWeil _
+  (rfl)
 
 /-- The Arthur homomorphism of `φ` is trivial on the points of `SL₂`. -/
-theorem algebraicHom_sl2_ofWeil : LGroup.algebraicHom ρ (ofWeil φ hφ).sl2 = 1 :=
-  MonoidHom.ext fun s ↦ by
-    rw [LGroup.algebraicHom_apply, ofWeil, ← ArthurHom.sl2Points_apply]
-    simp
+theorem algebraicHom_sl2_ofWeil : LGroup.algebraicHom ρ (ofWeil φ hφ).sl2 = 1 := by
+  rw [sl2_ofWeil, LGroup.algebraicHom_unitBialgHom_comp_counitBialgHom]
 
 /-- The Arthur homomorphism of `φ` takes the value `φ w` at `(w, s)`. -/
 @[simp]
@@ -327,14 +326,6 @@ section FiniteForm
 
 variable {Q : Type u} [Group Q] [Finite Q] {ρ : Q →* Aut H} {η : W →* Q}
 
-/-- In the finite form `G ⋊ Q`, the homomorphism from `SL₂(k)` given by `f : SL₂ → G` is the one
-given by the composite `SL₂ → G → G ⋊ Q`. -/
-theorem toFiniteForm_algebraicHom (f : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) (s : SL(2, k)) :
-    LGroup.toFiniteForm (MonoidHom.comp_id ρ) (LGroup.algebraicHom ρ f s) =
-      (ArthurHom.ofSl2 W ((ConstantGroup.action ρ).coordinateInl ≫ f)).sl2Points s := by
-  rw [LGroup.algebraicHom_apply, LGroup.toFiniteForm_inl, ← ArthurHom.map_ofSl2,
-    ArthurHom.sl2Points_map_apply, ArthurHom.sl2Points_ofSl2_apply]
-
 /-- **The Arthur homomorphism with values in the affine group `G ⋊ Q`**, for a finite group `Q` and
 an infinite field `k`. Over such a field `SL₂(k)` is dense in `SL₂`, so that the values of `ψ` on
 `W` centralize the homomorphism `SL₂ → G ⋊ Q` of affine groups. -/
@@ -345,40 +336,42 @@ def toArthurHom [Infinite k] (ψ : ArthurLHom ρ η) :
   weil_smul_sl2 w := by
     refine SpecialLinear.hom_ext_of_forall_mapDomain_apply fun s ↦ ?_
     have h := (ψ.commute_weil_algebraicHom w s).map (LGroup.toFiniteForm (MonoidHom.comp_id ρ))
-    rw [toFiniteForm_algebraicHom (W := W), ArthurHom.sl2Points_ofSl2_apply] at h
+    rw [LGroup.toFiniteForm_algebraicHom] at h
     rw [CommHopfAlgCat.Hom.mapDomain_smul_apply_self, MonoidHom.comp_apply]
-    exact mul_inv_eq_of_eq_mul h
+    exact mul_inv_eq_of_eq_mul h.eq
 
 section ToArthurHom
 
 variable [Infinite k] (ψ : ArthurLHom ρ η)
 
 /-- The restriction to `W` of the Arthur homomorphism with values in `G ⋊ Q`. -/
+@[simp]
 theorem weil_toArthurHom :
     ψ.toArthurHom.weil = (LGroup.toFiniteForm (MonoidHom.comp_id ρ)).comp ψ.weil :=
   (rfl)
 
 /-- The restriction to `SL₂` of the Arthur homomorphism with values in `G ⋊ Q`. -/
+@[simp]
 theorem sl2_toArthurHom :
     ψ.toArthurHom.sl2 = (ConstantGroup.action ρ).coordinateInl ≫ ψ.sl2 :=
   (rfl)
 
 /-- The values on `W × SL₂(k)` of the Arthur homomorphism with values in `G ⋊ Q`. -/
+@[simp]
 theorem toMonoidHom_toArthurHom :
     ψ.toArthurHom.toMonoidHom = (LGroup.toFiniteForm (MonoidHom.comp_id ρ)).comp ψ.toMonoidHom :=
   MonoidHom.ext fun x ↦ by
-    rw [ArthurHom.toMonoidHom_apply, MonoidHom.comp_apply, toMonoidHom_apply, map_mul,
-      toFiniteForm_algebraicHom (W := W), ArthurHom.sl2Points_ofSl2_apply,
-      ArthurHom.sl2Points_apply, weil_toArthurHom, sl2_toArthurHom, MonoidHom.comp_apply]
+    simp only [MonoidHom.comp_apply, toMonoidHom_apply, map_mul, LGroup.toFiniteForm_algebraicHom,
+      ArthurHom.toMonoidHom_apply, ArthurHom.sl2Points_apply, weil_toArthurHom, sl2_toArthurHom]
 
 /-- The nilpotent element of the Arthur homomorphism with values in `G ⋊ Q` is the image of `N_ψ`
 under the inclusion of the Lie algebra of `G`. -/
+@[simp]
 theorem nilpotent_toArthurHom :
     ψ.toArthurHom.nilpotent =
       derivationComp (B := k) (ConstantGroup.action ρ).coordinateInl.hom ψ.nilpotent := by
-  rw [nilpotent_def, ← ArthurHom.nilpotent_map, ArthurHom.map_ofSl2]
-  rw [ArthurHom.nilpotent_def, ArthurHom.nilpotent_def, ArthurHom.differential_apply,
-    ArthurHom.differential_apply, sl2_toArthurHom, ArthurHom.sl2_ofSl2]
+  simp only [nilpotent_def, ArthurHom.nilpotent_def, ArthurHom.differential_apply, sl2_toArthurHom,
+    ArthurHom.sl2_ofSl2, CommHopfAlgCat.hom_comp, derivationComp_comp, LinearMap.comp_apply]
 
 end ToArthurHom
 
