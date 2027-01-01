@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.TwoWeylCocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
 import TauCeti.Algebra.AlgebraicGroup.Borel.KillingForm
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
@@ -50,8 +51,6 @@ out by `I`.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_parabolic_cocharacter_iff`: a point `x_i(a)`
-  lies in `P(ψ)` if and only if `0 ≤ ⟨α_i, ψ⟩` or `a = 0`.
 * `TauCeti.SplitMaximalTorus.RootGroups.isBorelCandidate_parabolicDefiningHopfIdeal_cocharacter_iff`:
   over a field, `P(ψ)` is smooth, connected and solvable if and only if `ψ` is regular.
 * `TauCeti.SplitMaximalTorus.RootGroups.isBorelOver_parabolicDefiningHopfIdeal_cocharacter_iff`:
@@ -86,17 +85,6 @@ section Tangent
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
   {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
   (D : T.RootGroups P)
-
-/-- **The root groups in a dynamic parabolic subgroup.** The point `x_i(a)` lies in `P(ψ)` exactly
-when `0 ≤ ⟨α_i, ψ⟩` or `a = 0`. -/
-@[simp]
-theorem rootPoints_mem_parabolic_cocharacter_iff {A : Type*} [CommRing A] [Algebra R A]
-    (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) (i : ι) (a : A) :
-    D.rootPoints i (.ofAdd a) ∈ parabolic A (T.coordinateMap.hom.cocharacter ψ) ↔
-      0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ ∨ a = 0 := by
-  rw [rootPoints_ofAdd]
-  exact (D.hasConjugationWeight i).mapDomain_mem_parabolic_cocharacter_iff
-    (D.rootHom_surjective i) ψ a
 
 /-- **The root vectors in the Lie algebra of a dynamic parabolic subgroup**: over a nonzero ring,
 `X_i` is tangent to `P(ψ)` exactly when `⟨α_i, ψ⟩ ≥ 0`. -/

@@ -32,6 +32,8 @@ The main points are:
 * Over an ordered field, if a nonnegative integer combination `x` of simple roots plus a simple
   root `α` lies in the span of `J`, then `α ∈ J` and `x` lies in the span of `J`
   (`RootPairing.Base.mem_and_mem_span_of_add_root_mem_span`).
+* The negative of a simple root `α_j` is positive or a root of `M_J` exactly when `j ∈ J`
+  (`TauCeti.isPos_reflectionPerm_self_or_mem_leviRoots_iff`), so the roots of `P_J` determine `J`.
 * The reflections in the roots of `M_J` permute these roots
   (`TauCeti.reflectionPerm_mem_leviRoots_iff`).
 * The coroots of the roots of `M_J` are the coroots in the span of the simple coroots of `J`
@@ -178,6 +180,18 @@ theorem _root_.RootPairing.leviRoots_flip [Fintype ι] [IsDomain R] [P.IsAnisotr
     exact mem_leviRoots.mpr h
 
 variable [CharZero R]
+
+variable {P b J} in
+/-- The negative `-α_j` of a simple root is positive or a root of the Levi subgroup of `J` exactly
+when `j ∈ J`: it is not positive, and it lies in the span of `J` exactly when `α_j` does. So the
+roots of the standard parabolic subgroup `P_J` determine `J`. -/
+theorem isPos_reflectionPerm_self_or_mem_leviRoots_iff (j : b.support) :
+    b.IsPos (P.reflectionPerm j j) ∨ P.reflectionPerm j j ∈ leviRoots P b J ↔ j ∈ J := by
+  have hpos : ¬ b.IsPos (P.reflectionPerm j j) :=
+    (Base.IsPos.neg_iff_not (b := b) (j : ι)).not.mpr
+      (not_not.mpr (Base.isPos_of_mem_support j.property))
+  rw [or_iff_right hpos, mem_leviRoots, root_reflectionPerm, reflection_apply_self, neg_mem_iff,
+    ← mem_leviRoots, coe_mem_leviRoots_iff]
 
 /-- The **roots of the unipotent radical** of the standard parabolic subgroup of a set `J` of
 simple roots: the positive roots outside the span of the simple roots of `J`. Their number is the
