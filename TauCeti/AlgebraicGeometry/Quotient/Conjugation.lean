@@ -103,8 +103,11 @@ theorem conjugationQuotientMap_comp_eqToHom :
       Spec.map (CommRingCat.ofHom S.val.toRingHom) ≫
           eqToHom (congrArg (fun U : Subalgebra R H ↦ Spec (CommRingCat.of U)) h) =
         Spec.map (CommRingCat.ofHom T.val.toRingHom) := by
-    subst T
-    simp
+    simpa using
+      (eqToHom_naturality
+        (f := fun _ : Subalgebra R H ↦ Spec (CommRingCat.of H))
+        (g := fun U : Subalgebra R H ↦ Spec (CommRingCat.of U))
+        (fun U ↦ Spec.map (CommRingCat.ofHom U.val.toRingHom)) h)
   rw [conjugationQuotientMap_def, ComoduleAlgebra.AffineQuotient.projection_def]
   exact transport _ _ ((conjugationInvariants_def R H).symm.trans
     (conjugationInvariants_eq_classFunctions R H))

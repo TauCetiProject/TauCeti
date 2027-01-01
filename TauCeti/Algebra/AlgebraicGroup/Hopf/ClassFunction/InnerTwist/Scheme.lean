@@ -14,8 +14,10 @@ public import TauCeti.AlgebraicGeometry.Quotient.Conjugation
 
 When the automorphisms of the splitting field have fixed field the base field, the
 class-function pullback gives an isomorphism of the affine conjugation quotients over the base
-field. The evaluation formula for class functions gives its action on the quotient image of
-a geometric point. Semisimplicity is preserved by `TauCeti.HopfAlgebra.IsSemisimplePoint.mapDomain`.
+field. Its inverse is induced by the inverse pullback. The isomorphism respects identity
+and composition and is invariant under precomposition by inner conjugation. The evaluation
+formula gives its action on the quotient image of any geometric point. The existing
+`TauCeti.HopfAlgebra.IsSemisimplePoint.mapDomain` applies to the transported semisimple points.
 -/
 
 public section
@@ -62,6 +64,63 @@ theorem conjugationQuotientInnerTwistIso_hom_left (he : IsInnerTwist e) :
     TauCeti.AlgebraicGeometry.overSpecIsoOfAlgEquiv_inv_left]
   -- The left projections of the comparison isomorphisms are the two equality transports.
   rfl
+
+/-- Under the identifications with spectra of class functions, the inverse underlying
+morphism is the spectrum of the inverse descended pullback, when the splitting-field
+automorphisms have fixed field `k`. -/
+@[simp]
+theorem conjugationQuotientInnerTwistIso_inv_left (he : IsInnerTwist e) :
+    (conjugationQuotientInnerTwistIso he).inv.left =
+      eqToHom (conjugationQuotient_eq_spec_classFunctions k H') ≫
+        Spec.map (CommRingCat.ofHom (classFunctionsInnerTwistEquiv he.symm).toRingHom) ≫
+        eqToHom (conjugationQuotient_eq_spec_classFunctions k H).symm := by
+  rw [← classFunctionsInnerTwistEquiv_symm he]
+  simp [conjugationQuotientInnerTwistIso, Over.isoMk,
+    TauCeti.AlgebraicGeometry.overSpecIsoOfAlgEquiv_hom_left]
+  -- The left projections of the comparison isomorphisms are the two equality transports.
+  rfl
+
+/-- If the splitting-field automorphisms have fixed field `k`, the identity twist induces
+the identity isomorphism of conjugation quotients. -/
+@[simp]
+theorem conjugationQuotientInnerTwistIso_refl :
+    conjugationQuotientInnerTwistIso (isInnerTwist_refl L H) = Iso.refl _ := by
+  apply Iso.ext
+  apply Over.OverMorphism.ext
+  simp [classFunctionsInnerTwistEquiv_refl]
+
+/-- If the splitting-field automorphisms have fixed field `k`, the isomorphism of
+conjugation quotients for a composite of two inner twists is the composite of their
+quotient isomorphisms. -/
+theorem conjugationQuotientInnerTwistIso_trans
+    {H'' : _root_.CommHopfAlgCat.{u} k}
+    {e' : baseChange (K := L) H'' ≅ baseChange (K := L) H'}
+    (he : IsInnerTwist e) (he' : IsInnerTwist e') :
+    conjugationQuotientInnerTwistIso (he.trans he') =
+      conjugationQuotientInnerTwistIso he ≪≫ conjugationQuotientInnerTwistIso he' := by
+  apply Iso.ext
+  apply Over.OverMorphism.ext
+  simp only [Iso.trans_hom, Over.comp_left, conjugationQuotientInnerTwistIso_hom_left,
+    Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  rw [classFunctionsInnerTwistEquiv_trans he he', ← Spec.map_comp_assoc]
+  have hcomp :
+      ((classFunctionsInnerTwistEquiv he').trans (classFunctionsInnerTwistEquiv he)).toRingHom =
+        (classFunctionsInnerTwistEquiv he).toRingHom.comp
+          (classFunctionsInnerTwistEquiv he').toRingHom :=
+    AlgEquiv.toRingHom_trans _ _
+  rw [hcomp, CommRingCat.ofHom_comp]
+
+/-- If the splitting-field automorphisms have fixed field `k`, precomposing an inner
+twist of groups by conjugation by an `L`-point does not change the induced quotient
+isomorphism. On coordinate algebras the conjugation is postcomposed. -/
+theorem conjugationQuotientInnerTwistIso_trans_conjIso (he : IsInnerTwist e)
+    (g : GaloisPoints k H L) :
+    conjugationQuotientInnerTwistIso ((isInnerTwist_conjIso g).trans he) =
+      conjugationQuotientInnerTwistIso he := by
+  apply Iso.ext
+  apply Over.OverMorphism.ext
+  rw [conjugationQuotientInnerTwistIso_hom_left, conjugationQuotientInnerTwistIso_hom_left,
+    classFunctionsInnerTwistEquiv_trans_conjIso he g]
 
 /-- If the splitting-field automorphisms have fixed field `k`, projecting an `L`-algebra
 point of an inner twist and then applying the quotient isomorphism gives the projection of

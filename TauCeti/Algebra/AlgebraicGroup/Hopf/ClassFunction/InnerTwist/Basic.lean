@@ -14,9 +14,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Equiv
 
 If the automorphisms of the splitting field over the base field have fixed field the base
 field, an inner twist induces an isomorphism of the base-field algebras of class functions.
-Its scalar extension is the pullback of geometric class functions along the twist. Consequently
-the affine conjugacy quotients of the two groups are canonically isomorphic. The isomorphism is
-compatible with identities and composition of twists and is invariant under inner conjugation.
+On scalar extensions of base-field class functions, it agrees with the geometric pullback.
+The descended pullbacks respect identity, inversion and composition and are invariant under
+inner conjugation. They induce the affine conjugation quotient isomorphisms constructed in
+`TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.InnerTwist.Scheme`.
 
 We use `TauCeti.HopfAlgebra.classFunctionsBaseChangeEquiv` and `AlgEquiv.galoisDescend`.
 See M. Kisin and R. Zhou, *Independence of ℓ for Frobenius conjugacy classes attached to
@@ -85,6 +86,14 @@ theorem eq_classFunctionsInnerTwistEquiv (he : IsInnerTwist e)
   exact Algebra.TensorProduct.includeRight_injective
     (A := L) (algebraMap k L).injective
     ((ha f).trans (one_tmul_classFunctionsInnerTwistEquiv_apply he f).symm)
+
+/-- If the splitting-field automorphisms have fixed field `k`, the inverse of the
+descended class-function pullback is the pullback of the inverse inner twist. -/
+@[simp]
+theorem classFunctionsInnerTwistEquiv_symm (he : IsInnerTwist e) :
+    (classFunctionsInnerTwistEquiv he).symm = classFunctionsInnerTwistEquiv he.symm := by
+  simp only [classFunctionsInnerTwistEquiv, AlgEquiv.symm_galoisDescend,
+    Iso.tensorClassFunctionsEquiv_symm]
 
 /-- If the splitting-field automorphisms have fixed field `k`, the identity twist induces
 the identity on the algebra of class functions. -/
