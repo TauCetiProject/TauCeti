@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
-public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Epsilon
+public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Epsilon.Basic
 public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Inversion
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.EvenFunctions
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
