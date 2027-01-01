@@ -164,14 +164,19 @@ private theorem X_inr_tmul_one_mul (j : ℕ) (x : 𝔼) : (X ((), Sum.inr j) ⊗
   refine LinearMap.ext fun p ↦ ?_
   rw [LinearMap.mulLeft_apply, ncoeff_neg_natCast_sub_one_gammaField_apply]
 
+private theorem X_inr_tmul_bosonVar_mul (i j : ℕ) (x : 𝔼) :
+    (X ((), Sum.inr i) ⊗ₜ bosonVar j : 𝔼) * x =
+      ((gammaField (R := R) ())[[-(i : ℤ) - 1]]).rTensor _ ((1 ⊗ₜ bosonVar j : 𝔼) * x) := by
+  rw [← X_inr_tmul_one_mul, ← mul_assoc, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+
 private theorem one_tmul_bosonVar_mul (B : LinearMap.BilinForm R R) (j : ℕ) (x : 𝔼) :
     (1 ⊗ₜ bosonVar j : 𝔼) * x =
       (HeisenbergFockSpace.modeOperator B (-(j : ℤ) - 1) 1).lTensor 𝔐 x := by
   rw [HeisenbergFockSpace.modeOperator_neg_natCast_sub_one, LinearMap.lTensor_def,
     ← LinearMap.mulLeft_one, ← LinearMap.mulLeft_tmul, LinearMap.mulLeft_apply]
 
-/-- The nonnegative modes of `γ(z)`, which differentiate in the beta variables, kill a product of
-symbols of `f` and `h`. -/
+/-- If a nonnegative mode of `γ(z)`, which differentiates in the beta variables, kills `p`, then it
+kills the product of a symbol of `f` or `h` with `p`. -/
 private theorem ncoeff_gammaField_rTensor_symbol_mul {x : Fin 3 × ℕ} (hx : x.1 ≠ 0) (i : ℕ) {p : 𝔼}
     (hp : ((gammaField (R := R) ())[[(i : ℤ)]]).rTensor _ p = 0) :
     ((gammaField (R := R) ())[[(i : ℤ)]]).rTensor _ (symbol x * p) = 0 := by
@@ -188,9 +193,8 @@ private theorem ncoeff_gammaField_rTensor_symbol_mul {x : Fin 3 × ℕ} (hx : x.
         refine LinearMap.ext fun q ↦ ?_
         simp only [LinearMap.comp_apply, ncoeff_gammaField]
         exact gammaMode_comm ..
-      rw [← one_mul (bosonVar _), ← mul_one (X _), ← Algebra.TensorProduct.tmul_mul_tmul, mul_assoc,
-        X_inr_tmul_one_mul, ← LinearMap.rTensor_comp_apply, hc, LinearMap.rTensor_comp_apply, hb,
-        map_zero]
+      rw [X_inr_tmul_bosonVar_mul, ← LinearMap.rTensor_comp_apply, hc,
+        LinearMap.rTensor_comp_apply, hb, map_zero]
     rw [Fin.mk_one, symbol_one, Finset.sum_mul, map_sum]
     exact Finset.sum_eq_zero fun m _ ↦ h m
   · simpa [symbol_two] using hb j
@@ -276,8 +280,7 @@ private theorem bosonComponent_normalOrder_gammaField_bosonField (B : LinearMap.
           (X ((), Sum.inr i) ⊗ₜ bosonVar (j - i)) * bosonComponent D p else 0 := by
     split_ifs with hi
     · rw [show -(j : ℤ) - 1 + i = -((j - i : ℕ) : ℤ) - 1 by omega, bosonComponent_rTensor,
-        bosonComponent_lTensor_neg, ← one_tmul_bosonVar_mul, ← X_inr_tmul_one_mul, ← mul_assoc,
-        Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
+        bosonComponent_lTensor_neg, ← one_tmul_bosonVar_mul, ← X_inr_tmul_bosonVar_mul]
     · rw [show -(j : ℤ) - 1 + i = ((i - j - 1 : ℕ) : ℤ) by omega, bosonComponent_rTensor,
         bosonComponent_lTensor_natCast, hp, map_zero, map_zero]
   have hfilter : (Finset.range (P + (j + 1))).filter (· < j + 1) = Finset.range (j + 1) := by
@@ -315,12 +318,12 @@ private theorem HasLeadingComponent.currentMode_two (h : HasLeadingComponent d p
   obtain ⟨D, rfl⟩ : ∃ D', D = D' + 1 := ⟨D - 1, by omega⟩
   rw [currentMode, slFinTwoBasis_two,
     slTwoWakimotoAlgebra_field_slTwoWakimotoCurrent_singleSubSingle]
-  simp only [map_add, map_smul, Pi.add_apply, Pi.smul_apply, LinearMap.add_apply,
-    LinearMap.smul_apply, ncoeff_rTensor, ncoeff_lTensor, HeisenbergFockSpace.ncoeff_bosonField]
   -- The term with `:γ(z)β(z):` preserves the degree, so only the boson contributes.
-  rw [bosonComponent_rTensor, bosonComponent_lTensor_neg, h (D + 1) (by omega), h D (by omega),
-    ite_eq_right (by omega), map_zero, smul_zero, zero_add, symbol_two,
-    one_tmul_bosonVar_mul (slTwoWakimotoForm k)]
+  have h0 : bosonComponent (D + 1) p = 0 := by rw [h _ (by omega), ite_eq_right (by omega)]
+  simp only [map_add, map_smul, Pi.add_apply, Pi.smul_apply, LinearMap.add_apply,
+    LinearMap.smul_apply, ncoeff_rTensor, ncoeff_lTensor, HeisenbergFockSpace.ncoeff_bosonField,
+    bosonComponent_rTensor, h0, map_zero, smul_zero, zero_add]
+  rw [bosonComponent_lTensor_neg, ← one_tmul_bosonVar_mul, ← symbol_two, h D (by omega)]
   simp only [add_left_inj]
   split_ifs <;> simp
 
@@ -331,11 +334,12 @@ private theorem HasLeadingComponent.currentMode_one (h : HasLeadingComponent d p
   obtain ⟨D, rfl⟩ : ∃ D', D = D' + 1 := ⟨D - 1, by omega⟩
   rw [currentMode, slFinTwoBasis_one,
     slTwoWakimotoAlgebra_field_slTwoWakimotoCurrent_single_one_zero]
+  -- The terms without the boson preserve the degree, so only `:γ(z)b(z):` contributes.
+  have h0 : bosonComponent (D + 1) p = 0 := by rw [h _ (by omega), ite_eq_right (by omega)]
   simp only [map_add, map_neg, map_smul, Pi.add_apply, Pi.neg_apply, Pi.smul_apply,
     LinearMap.add_apply, LinearMap.neg_apply, LinearMap.smul_apply, ncoeff_rTensor,
-    bosonComponent_rTensor, h (D + 1) (by omega)]
-  rw [ite_eq_right (by omega), map_zero, map_zero, neg_zero, smul_zero, zero_add, zero_add,
-    bosonComponent_normalOrder_gammaField_bosonField, h D (by omega)]
+    bosonComponent_rTensor, h0, map_zero, neg_zero, smul_zero, zero_add]
+  rw [bosonComponent_normalOrder_gammaField_bosonField, h D (by omega)]
   · simp only [add_left_inj]
     split_ifs <;> simp
   · rw [h _ (by omega), ite_eq_right (by omega)]
@@ -417,16 +421,12 @@ vertex subalgebra of the free field algebra `M ⊗ π`. -/
 theorem slTwoWakimotoHom_injective (k : R)
     (hk : a • Φ = -(k • LieAlgebra.SpecialLinear.traceForm R (Fin 2))) :
     Function.Injective (slTwoWakimotoHom hΦ hΦs k hk) := by
-  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
-  have hmem := (span_range_standardMonomial_smul_vacuum (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a)
-    (slFinTwoBasis R).span_eq.ge (ofLex (α := Fin 3 × ℕ)).surjective).ge
-      (Submodule.mem_top (x := v))
-  obtain ⟨r, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hmem
-  suffices r = 0 by simp [this]
-  refine linearIndependent_iff.1 (linearIndependent_prod_currentMode k) r ?_
-  rw [Finsupp.linearCombination_apply, ← hv, map_finsuppSum]
-  refine Finsupp.sum_congr fun α _ ↦ ?_
-  rw [map_smul, standardMonomial_def, slTwoWakimotoHom_prod_smul_vacuum]
+  refine LinearMap.injective_of_linearIndependent
+    (f := (slTwoWakimotoHom hΦ hΦs k hk).toLinearMap)
+    (span_range_standardMonomial_smul_vacuum (slFinTwoBasis R).span_eq.ge
+      (ofLex (α := Fin 3 × ℕ)).surjective) ?_
+  simpa only [Function.comp_def, FormalVertexAxioms.Hom.coe_toLinearMap, standardMonomial_def,
+    slTwoWakimotoHom_prod_smul_vacuum] using linearIndependent_prod_currentMode k
 
 variable (hΦ hΦs) in
 /-- **The Wakimoto homomorphism embeds the critical center of `sl₂` in the Heisenberg factor**: the
