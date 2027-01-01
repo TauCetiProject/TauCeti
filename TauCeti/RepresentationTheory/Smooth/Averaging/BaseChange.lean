@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Contraction
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.BaseChange
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.Projection.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
+import TauCeti.RepresentationTheory.NormInvariants
 
 /-!
 # Scalar extension of smooth invariants at invertible pro-order
@@ -29,6 +31,13 @@ map `Representation.coinvariantsAverage` from the coinvariants over `A` to the i
 integral coinvariants (`Representation.coinvariantsAverage_eq_zero_iff`). It follows that
 taking coinvariants of integral smooth representations preserves injections up to torsion
 (`Representation.IntertwiningMap.isOfFinAddOrder_of_coinvariantsMap_eq_zero`).
+
+For a finite group `G`, with the discrete topology, and `B = ℚ` the average is the map
+`Representation.rationalAverage` from the integral coinvariants to `V ⊗ ℚ`
+(`Representation.rationalAverage_eq_comm_coinvariantsAverage`), which sends the class of `v` to
+`|G|⁻¹ ∑ g, ρ g v` (`Representation.rationalAverage_mk`). Its values are invariant
+(`Representation.rationalAverage_mem_invariants`). On the dual of a representation it is
+described by the pairing with `V` (`Representation.dualTensorHom_rationalAverage_mk`).
 -/
 
 public section
@@ -210,5 +219,65 @@ theorem IntertwiningMap.isOfFinAddOrder_of_coinvariantsMap_eq_zero {K V W : Type
     Module.Flat.lTensor_preserves_injective_linearMap f.toLinearMap hf
   have h := σ.coinvariantsAverage_map hK (ρ := ρ) f c
   rwa [hc, map_zero, eq_comm, map_eq_zero_iff _ hinj, coinvariantsAverage_eq_zero_iff] at h
+
+/-! ### Rational averages for finite groups -/
+
+section RationalAverage
+
+variable {G V : Type*} [Group G] [AddCommGroup V] (ρ : Representation ℤ G V)
+
+/-- **The rational average** of an integral representation `V` of a finite group `G`, as a map from
+the coinvariants to `V ⊗ ℚ`. It sends the class of `v` to `|G|⁻¹ ∑ g, ρ g v`. This is
+`Representation.coinvariantsAverage` for the discrete topology on `G`, with the factors of the
+tensor product exchanged. -/
+noncomputable def rationalAverage [Finite G] : ρ.Coinvariants →+ V ⊗[ℤ] ℚ :=
+  letI : TopologicalSpace G := ⊥
+  haveI : DiscreteTopology G := ⟨rfl⟩
+  (_root_.TensorProduct.comm ℤ ℚ V).toAddMonoidHom.comp
+    (ρ.coinvariantsAverage (TauCeti.hasUnitProOrder_of_algebra ℚ)).toAddMonoidHom
+
+/-- **The rational average is `Representation.coinvariantsAverage`** for the discrete topology on
+`G`, with the factors of the tensor product exchanged. So it is natural in the representation
+(`Representation.coinvariantsAverage_map`), and its kernel is the torsion of the coinvariants
+(`Representation.coinvariantsAverage_eq_zero_iff`). -/
+theorem rationalAverage_eq_comm_coinvariantsAverage [Finite G] [t : TopologicalSpace G]
+    [DiscreteTopology G] (c : ρ.Coinvariants) :
+    ρ.rationalAverage c = _root_.TensorProduct.comm ℤ ℚ V
+      (ρ.coinvariantsAverage (TauCeti.hasUnitProOrder_of_algebra ℚ) c) := by
+  obtain rfl := DiscreteTopology.eq_bot (t := t)
+  -- This is now the definition of `rationalAverage`.
+  rfl
+
+/-- The rational average of the class of `v` is `|G|⁻¹ ∑ g, ρ g v`. -/
+@[simp]
+theorem rationalAverage_mk [Fintype G] (v : V) :
+    ρ.rationalAverage (Coinvariants.mk ρ v) = ρ.norm v ⊗ₜ (Nat.card G : ℚ)⁻¹ := by
+  let : TopologicalSpace G := ⊥
+  have : DiscreteTopology G := ⟨rfl⟩
+  let : Invertible (Fintype.card G : ℚ) := invertibleOfNonzero (by simp)
+  rw [rationalAverage_eq_comm_coinvariantsAverage, coinvariantsAverage_mk,
+    smoothAverage_eq_averageMap, averageMap_eq_invOf_card_smul_norm, norm_baseChange]
+  simp [TensorProduct.smul_tmul']
+
+/-- The rational average takes values in the invariants of `G` on `V ⊗ ℚ`. -/
+theorem rationalAverage_mem_invariants [Finite G] (c : ρ.Coinvariants) :
+    ρ.rationalAverage c ∈ (ρ.tprod (Representation.trivial ℤ G ℚ)).invariants := by
+  obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective ρ c
+  let _ := Fintype.ofFinite G
+  rw [rationalAverage_mk]
+  exact tmul_mem_invariants_tprod (fun g ↦ ρ.self_norm_apply g v)
+    fun g ↦ Representation.trivial_apply ℤ g _
+
+/-- **The rational average on the dual representation.** The average of a functional `l` on `V`
+pairs with `v` as the average of the integers `l (ρ g v)`. -/
+theorem dualTensorHom_rationalAverage_mk [Fintype G] (l : Module.Dual ℤ V) (v : V) :
+    dualTensorHom ℤ V ℚ (ρ.dual.rationalAverage (Coinvariants.mk _ l)) v =
+      (∑ g : G, l (ρ g v) : ℤ) / Nat.card G := by
+  rw [rationalAverage_mk, dualTensorHom_apply, Representation.norm, LinearMap.sum_apply,
+    LinearMap.sum_apply, zsmul_eq_mul, div_eq_mul_inv, ← Equiv.sum_comp (Equiv.inv G)]
+  simp only [Equiv.inv_apply, dual_apply, inv_inv, Module.Dual.transpose_apply,
+    LinearMap.comp_apply]
+
+end RationalAverage
 
 end Representation
