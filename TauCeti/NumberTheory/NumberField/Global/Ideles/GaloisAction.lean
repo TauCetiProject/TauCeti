@@ -66,7 +66,8 @@ from that of the `S`-ideles and the `S`-units.
   idele class group of `L`.
 * `IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_smul`: the finite coordinates of `σ • x`.
 * `IsDedekindDomain.HeightOneSpectrum.smul_ofAdicCompletion`: `σ` sends an idele concentrated at
-  one finite place to an idele concentrated at the image of this place.
+  one finite place to an idele concentrated at the image of this place, and
+  `NumberField.IdeleClassGroup.smul_ofAdicCompletion`: the same for idele classes.
 * `IsDedekindDomain.HeightOneSpectrum.restrictNormalHom_smul_ofAdicCompletion`: the decomposition
   group of `w` acts on the ideles concentrated at `w` as the Galois group of `L_w/K_v`.
 * `NumberField.IdeleClassGroup.restrictNormalHom_smul_ofAdicCompletion`: the same for the idele
@@ -348,6 +349,15 @@ theorem _root_.IsDedekindDomain.HeightOneSpectrum.restrictNormalHom_smul_ofAdicC
   refine congrArg _ (Units.ext ?_)
   rw [Units.coe_map, AlgEquiv.smul_units_def, Units.coe_map]
   exact (decompositionHom_apply_eq_adicCompletionCongr g (u : w.adicCompletion L)).symm
+
+/-- **The action on idele classes concentrated at one finite place.** The idele-class form of
+`IsDedekindDomain.HeightOneSpectrum.smul_ofAdicCompletion`. -/
+theorem _root_.NumberField.IdeleClassGroup.smul_ofAdicCompletion (u : (w.adicCompletion L)ˣ) :
+    σ • IdeleClassGroup.ofAdicCompletion (𝓞 L) L w u =
+      IdeleClassGroup.ofAdicCompletion (𝓞 L) L w'
+        (Units.map (adicCompletionCongr w w' σ.toRingEquiv h).toMonoidHom u) := by
+  rw [IdeleClassGroup.ofAdicCompletion_apply, ideleClass_smul_mk,
+    HeightOneSpectrum.smul_ofAdicCompletion σ h u, IdeleClassGroup.ofAdicCompletion_apply]
 
 open scoped AdicCompletionExtension in
 /-- **The decomposition group acts on the idele classes concentrated at `w` through `L_w`.** The

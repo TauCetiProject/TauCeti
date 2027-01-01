@@ -24,6 +24,9 @@ import TauCeti.MeasureTheory.Measure.Count.MeasurePreserving
 The product of a countable subgroup and a measurable set is measurable
 (`Subgroup.measurableSet_coe_mul`).
 
+A subgroup that contains a measurable subgroup of countable index is measurable
+(`Subgroup.measurableSet_of_countable_quotient`).
+
 A measurable embedding carries the graph of a family of subgroups to the graph
 of their images (`Subgroup.measurableSet_mem_map_of_measurableSet`). This applies
 to stabilizers of measures and to other subgroups that depend on a parameter.
@@ -37,6 +40,10 @@ that measure.
 
 A measure on `G` that is invariant under inversion and under left multiplication by `H` is invariant
 under right multiplication by `H` (`Subgroup.smulInvariantMeasure_op_of_isInvInvariant`).
+
+The bijection between `H` and its opposite subgroup is an isomorphism of measurable spaces
+(`Subgroup.measurableEquivOp`). It turns the action of `H.op` on `G` into right multiplication by
+`H` (`Subgroup.measurableEquivOp_smul`).
 
 `Subgroup.measurable_quotientMk_out_mul` gives the measurability of `H b ↦ H (b * g)`, from the
 right cosets of `H` in `K` to those in `G`.
@@ -57,6 +64,20 @@ theorem measurableSet_coe_mul {G : Type*} [Group G] [MeasurableSpace G]
     MeasurableSet ((H : Set G) * s) := by
   rw [H.coe_mul_eq_iUnion_smul]
   exact .iUnion fun h ↦ hs.const_smul h
+
+/-- If `H ≤ K`, `H` is measurable and `H` has countable index in `K`, then `K` is measurable: it is
+a countable union of translates of `H`. -/
+@[to_additive /-- If `H ≤ K`, `H` is measurable and `H` has countable index in `K`, then `K` is
+measurable: it is a countable union of translates of `H`. -/]
+theorem measurableSet_of_countable_quotient {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] {H K : Subgroup G} [Countable (K ⧸ H.subgroupOf K)] (hHK : H ≤ K)
+    (hH : MeasurableSet (H : Set G)) : MeasurableSet (K : Set G) := by
+  convert MeasurableSet.iUnion fun q : K ⧸ H.subgroupOf K ↦ hH.const_smul (q.out : G)
+  ext x
+  simp only [Set.mem_iUnion, Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul, SetLike.mem_coe]
+  refine ⟨fun hx ↦ ⟨QuotientGroup.mk ⟨x, hx⟩, ?_⟩, fun ⟨q, hq⟩ ↦ ?_⟩
+  · exact mem_subgroupOf.1 (QuotientGroup.eq.1 (QuotientGroup.out_eq' _))
+  · exact (K.mul_mem_cancel_left (inv_mem q.out.property)).1 (hHK hq)
 
 variable {G Y Ω : Type*} [Group G] [MeasurableSpace G] [Group Y] [MeasurableSpace Y]
   [MeasurableSpace Ω]
@@ -94,6 +115,30 @@ theorem measurable_subgroupOfEquivOfLe_symm {H K : Subgroup G} (h : H ≤ K) :
     funext fun a ↦ Subtype.ext (Subtype.ext (subgroupOfEquivOfLe_symm_apply_coe_coe h a))
   rw [h_eq]
   exact (measurable_subtypeVal.subtype_mk (h := fun a : H ↦ h a.property)).subtype_mk
+
+/-- The bijection `Subgroup.equivOp` between a subgroup `H` and its opposite, as an isomorphism of
+measurable spaces. -/
+@[to_additive /-- The bijection `AddSubgroup.equivOp` between an additive subgroup `H` and its
+opposite, as an isomorphism of measurable spaces. -/]
+def measurableEquivOp (H : Subgroup G) : H ≃ᵐ H.op where
+  toEquiv := H.equivOp
+  measurable_toFun := (measurable_mul_op.comp measurable_subtypeVal).subtype_mk
+  measurable_invFun := (measurable_mul_unop.comp measurable_subtypeVal).subtype_mk
+
+@[to_additive (attr := simp)]
+theorem measurableEquivOp_apply (H : Subgroup G) (h : H) :
+    H.measurableEquivOp h = H.equivOp h := (rfl)
+
+@[to_additive (attr := simp)]
+theorem measurableEquivOp_symm_apply (H : Subgroup G) (h : H.op) :
+    H.measurableEquivOp.symm h = H.equivOp.symm h := (rfl)
+
+/-- The element of `H.op` that corresponds to `h : H` acts on `G` as right multiplication by `h`. -/
+@[to_additive /-- The element of `H.op` that corresponds to `h : H` acts on `G` as right addition of
+`h`. -/]
+theorem measurableEquivOp_smul (H : Subgroup G) (h : H) (g : G) :
+    H.measurableEquivOp h • g = g * h := by
+  rw [measurableEquivOp_apply, Subgroup.smul_def, equivOp_apply_coe, op_smul_eq_mul]
 
 /-- For `g : G`, the map from the right cosets of `H.subgroupOf K` in `K` to the right cosets of `H`
 in `G` that sends the coset of `b` to the coset of `b * g` (`Subgroup.quotientMk_out_mul`) is

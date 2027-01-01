@@ -73,9 +73,11 @@ def map (T : SkewSemistandardYoungTableau inner outer) (f : ℕ → ℕ) (hf : M
 the columns strictly increasing. -/
 theorem map_lt_map_of_pairwise_knuthReadingWord {T : SkewSemistandardYoungTableau inner outer}
     {f : ℕ → ℕ} (hT : T.knuthReadingWord.Pairwise fun a b => b < a → f b < f a) ⦃i₁ i₂ j : ℕ⦄
-    (hi : i₁ < i₂) (h₁ : (i₁, j) ∉ inner) (h₂ : (i₂, j) ∈ outer) : f (T i₁ j) < f (T i₂ j) :=
-  rel_of_pairwise_knuthReadingWord hT hi h₁ (outer.up_left_mem hi.le le_rfl h₂)
-    (fun h => h₁ (inner.up_left_mem hi.le le_rfl h)) h₂ (T.col_strict hi h₁ h₂)
+    (hi : i₁ < i₂) (h₁ : (i₁, j) ∉ inner) (h₂ : (i₂, j) ∈ outer) : f (T i₁ j) < f (T i₂ j) := by
+  have h₁' := outer.up_left_mem hi.le le_rfl h₂
+  have h₂' : (i₂, j) ∉ inner := fun h => h₁ (inner.up_left_mem hi.le le_rfl h)
+  exact pairwise_pair.mp (hT.sublist (T.pair_sublist_knuthReadingWord (c := (i₂, j)) (d := (i₁, j))
+    (by simp [h₂, h₂']) (by simp [h₁, h₁']) (.inl hi))) (T.col_strict hi h₁ h₂)
 
 section
 
@@ -126,12 +128,12 @@ theorem content_map : (T.map f hf hcol).content = T.content.mapDomain f := by
 
 /-- Relabelling by the identity changes nothing. -/
 @[simp]
-theorem map_id : T.map id monotone_id (fun _ _ _ => T.col_strict) = T := by
+protected theorem map_id : T.map id monotone_id (fun _ _ _ => T.col_strict) = T := by
   rw [← knuthReadingWord_inj, knuthReadingWord_map, List.map_id]
 
 /-- Relabelling twice is relabelling by the composite. -/
 @[simp]
-theorem map_map {g : ℕ → ℕ} (hg : Monotone g)
+protected theorem map_map {g : ℕ → ℕ} (hg : Monotone g)
     (hcol' : ∀ ⦃i₁ i₂ j : ℕ⦄, i₁ < i₂ → (i₁, j) ∉ inner → (i₂, j) ∈ outer →
       g (T.map f hf hcol i₁ j) < g (T.map f hf hcol i₂ j)) :
     (T.map f hf hcol).map g hg hcol' = T.map (g ∘ f) (hg.comp hf) fun i₁ i₂ j hi h₁ h₂ => by

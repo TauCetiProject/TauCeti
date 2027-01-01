@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 public import TauCeti.RingTheory.PowerSeries.PiTopology
 import Mathlib.Algebra.BigOperators.Intervals
-import TauCeti.RingTheory.PowerSeries.Inverse
+import TauCeti.RingTheory.PowerSeries.Inverse.Basic
 import TauCeti.RingTheory.QCalculus.FormalProduct
 
 /-!
