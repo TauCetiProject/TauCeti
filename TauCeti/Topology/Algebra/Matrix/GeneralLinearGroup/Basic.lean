@@ -48,6 +48,8 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
   isomorphism of topological groups.
 * `Matrix.GeneralLinearGroup.transposeContinuousMulEquiv`: transpose `GL n A ≃ₜ* (GL n A)ᵐᵒᵖ` as an
   isomorphism of topological groups.
+* `Matrix.GeneralLinearGroup.mapContinuousMulEquiv`: change of scalars `GL n R ≃ₜ* GL n S` along a
+  ring isomorphism continuous in both directions, as an isomorphism of topological groups.
 * `Matrix.GeneralLinearGroup.piContinuousMulEquiv`: a continuous `K`-algebra splitting
   `e : A ≃A[K] (∀ i, R i)` induces `GL n A ≃ₜ* (∀ i, GL n (R i))`,
   `Matrix.GeneralLinearGroup.mapEquiv` followed by `Matrix.GeneralLinearGroup.piEquiv` as an
@@ -265,6 +267,31 @@ theorem continuous_mapEquiv {R S : Type*} [CommRing R] [TopologicalSpace R] [Com
     [TopologicalSpace S] (f : R ≃+* S) (hf : Continuous f) : Continuous (mapEquiv n f) :=
   (Continuous.generalLinearGroup_map (n := n) hf).congr fun g ↦
     (DFunLike.congr_fun (toMonoidHom_mapEquiv n f) g).symm
+
+variable (n) in
+/-- Change of scalars along a ring isomorphism `f` that is continuous in both directions is an
+isomorphism of topological groups `GL n R ≃ₜ* GL n S`: the continuous version of
+`Matrix.GeneralLinearGroup.mapEquiv`. -/
+def mapContinuousMulEquiv {R S : Type*} [CommRing R] [TopologicalSpace R] [CommRing S]
+    [TopologicalSpace S] (f : R ≃+* S) (hf : Continuous f) (hf' : Continuous f.symm) :
+    GL n R ≃ₜ* GL n S where
+  toMulEquiv := mapEquiv n f
+  continuous_toFun := continuous_mapEquiv f hf
+  continuous_invFun := continuous_mapEquiv f.symm hf'
+
+/-- As a map, `mapContinuousMulEquiv n f` is `Matrix.GeneralLinearGroup.mapEquiv n f`. -/
+@[simp]
+theorem mapContinuousMulEquiv_apply {R S : Type*} [CommRing R] [TopologicalSpace R] [CommRing S]
+    [TopologicalSpace S] (f : R ≃+* S) (hf : Continuous f) (hf' : Continuous f.symm) (g : GL n R) :
+    mapContinuousMulEquiv n f hf hf' g = mapEquiv n f g :=
+  (rfl)
+
+/-- The inverse of change of scalars along `f` is change of scalars along `f.symm`. -/
+@[simp]
+theorem symm_mapContinuousMulEquiv {R S : Type*} [CommRing R] [TopologicalSpace R] [CommRing S]
+    [TopologicalSpace S] (f : R ≃+* S) (hf : Continuous f) (hf' : Continuous f.symm) :
+    (mapContinuousMulEquiv n f hf hf').symm = mapContinuousMulEquiv n f.symm hf' hf :=
+  (rfl)
 
 /-- **A splitting of the coefficients splits the general linear group topologically.** A
 continuous `K`-algebra isomorphism `e : A ≃A[K] (∀ i, R i)` induces an isomorphism of topological
