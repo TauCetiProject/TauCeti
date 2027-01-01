@@ -32,8 +32,8 @@ power of another one can be tested on their components.
 * `AlgHom.apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single`: for the action of any finite
   product of rings, the conditions `u v = 0` and `⋀ ^ k u = 0` in terms of the components of `u` and
   `v`, if `v` is `1` outside one index.
-* `AlgHom.exteriorPower_map_apply_single_eq_zero_iff`: the exterior power of the action of one
-  component of an element, in terms of an eigenspace.
+* `AlgHom.exteriorPower_map_apply_single_eq_zero_iff_actionEigenspace`: the exterior power of the
+  action of one component of an element, in terms of an eigenspace.
 -/
 
 public section
@@ -121,7 +121,7 @@ variable {W R A L Z ι : Type*} [CommRing A] [AddCommGroup L] [Module A L] [Comm
 the `ψ i` split `W` over `R`, then for an element `y` of the product, `⋀ ^ k` of the action of its
 component `y i` vanishes if and only if `⋀ ^ k` of the action of `y`, restricted to the eigenspace
 at `ψ i`, vanishes. -/
-theorem AlgHom.exteriorPower_map_apply_single_eq_zero_iff
+theorem AlgHom.exteriorPower_map_apply_single_eq_zero_iff_actionEigenspace
     (ρ : (∀ i, S i) →ₐ[R] Module.End A L) {θ : W →+* Module.End A L}
     (hθ : ∀ w, θ w = ρ fun j ↦ algebraMap R (S j) (ψ j w))
     (hψ : Function.Surjective (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId R (ι → R))

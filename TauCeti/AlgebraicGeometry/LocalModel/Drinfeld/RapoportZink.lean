@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LocalModel.Drinfeld.Eisenstein
 public import TauCeti.LinearAlgebra.Eigenspace.Action
 public import TauCeti.RingTheory.AdjoinRoot.Pi
-public import TauCeti.RingTheory.TensorProduct.FractionRing
+public import TauCeti.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.TensorProduct.Generators
 
 import TauCeti.AlgebraicGeometry.LocalModel.Eisenstein.Polynomial
@@ -255,8 +255,9 @@ theorem range_le_and_exteriorPower_map_eq_zero_iff_actionEigenspace
   rw [← hroot, hρ₁, hρ₂, hρ', hρ', map_mul,
     ρ'.apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single _ hv]
   simp only [hu, hv₀, ← map_mul]
-  simp only [hmk, ρ'.apply_single_eq_zero_iff hW hψ,
-    ρ'.exteriorPower_map_apply_single_eq_zero_iff hW hψ, Polynomial.aeval_algHom_apply]
+  simp only [hmk, ρ'.apply_single_eq_zero_iff_forall_mem_actionEigenspace hW hψ,
+    ρ'.exteriorPower_map_apply_single_eq_zero_iff_actionEigenspace hW hψ,
+    Polynomial.aeval_algHom_apply]
 
 /-- **Comparison with the Eisenstein points.** Let `O` be the pushout of `R` and
 `B = W[X] ⧸ (Q)` over `Z`, identified by `E` with the product of the rings `R[X] ⧸ (ψ i Q)`, and let
@@ -320,8 +321,8 @@ variable {Z W B B' D R : Type u} [CommRing Z] [CommRing W] [CommRing B] [CommRin
   {a : ι → R[X]} (ha : ∀ i, (a i).Monic) (hdvd : ∀ i ≠ i₀, a i ∣ Q.map (ψ i : W →+* R))
   (hdvd₀ : a i₀ * (X - C (algebraMap B R hB.root)) ∣ Q.map (ψ i₀ : W →+* R))
 
--- The algebra structure of `R` over `B ⊗[Z] R` given by `x ⊗ r ↦ φ₀(x) r`. The priority is low since
--- the instance also applies to algebras over `B ⊗[Z] R` such as `(B ⊗[Z] R) ⊗[B] B'`.
+-- The algebra structure of `R` over `B ⊗[Z] R` given by `x ⊗ r ↦ φ₀(x) r`. The priority is low
+-- since the instance also applies to algebras over `B ⊗[Z] R` such as `(B ⊗[Z] R) ⊗[B] B'`.
 attribute [local instance low] compositumTensorProductAlgebra
   isScalarTower_left_compositumTensorProductAlgebra
   isScalarTower_right_compositumTensorProductAlgebra

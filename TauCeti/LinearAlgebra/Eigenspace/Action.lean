@@ -37,9 +37,10 @@ belongs to the factor `S i`. The action of the factor `S i` on `V` can be tested
 * `AlgHom.apply_single_one_mem_actionEigenspace`,
   `AlgHom.apply_single_one_eq_self_of_mem_actionEigenspace`: for a product of algebras `S i`, the
   idempotent of the factor `S i` maps into the eigenspace at `ψ i`, and is the identity there.
-* `AlgHom.apply_single_eq_apply_of_mem_actionEigenspace`, `AlgHom.apply_single_eq_zero_iff`: an
-  element of the product acts on the eigenspace at `ψ i` through its component in `S i`, and this
-  component acts as zero on `V` if and only if the element acts as zero on the eigenspace.
+* `AlgHom.apply_single_eq_apply_of_mem_actionEigenspace`,
+  `AlgHom.apply_single_eq_zero_iff_forall_mem_actionEigenspace`: an element of the product acts on
+  the eigenspace at `ψ i` through its component in `S i`, and this component acts as zero on `V` if
+  and only if the element acts as zero on the eigenspace.
 -/
 
 public section
@@ -151,7 +152,7 @@ theorem apply_single_eq_apply_of_mem_actionEigenspace (y : ∀ i, S i) {l : L}
 
 /-- If the `ψ i` split `W` over `R`, then the component `y i` of an element `y` of the product acts
 as zero on `L` if and only if `y` acts as zero on the eigenspace at `ψ i`. -/
-theorem apply_single_eq_zero_iff (y : ∀ i, S i) :
+theorem apply_single_eq_zero_iff_forall_mem_actionEigenspace (y : ∀ i, S i) :
     ρ (Pi.single i (y i)) = 0 ↔
       ∀ l ∈ θ.actionEigenspace ((algebraMap R A).comp (ψ i : W →+* R)), ρ y l = 0 := by
   refine ⟨fun H l hl ↦ ?_, fun H ↦ LinearMap.ext fun l ↦ ?_⟩
