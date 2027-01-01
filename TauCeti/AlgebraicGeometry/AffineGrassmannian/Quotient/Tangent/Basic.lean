@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Points
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Negative
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Sheaf
 import TauCeti.Algebra.TrivSqZeroExt.Basic
+import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.BigCell.Basic
 
 /-!
 # Tangent spaces of the loop Grassmannian
@@ -21,9 +22,10 @@ This file computes the tangent space of `Gr_G` at the class of a loop `g`, the s
 `Ad(g) Lie(G)(t⁻¹R[t⁻¹])`, the Lie algebra of `g L⁻⁻G g⁻¹`. This holds for every `G`, smooth or not.
 
 A point of the sheaf `Gr_G` over `R[ε]` is only locally the class of a loop. The proof finds loops
-in `L⁻⁻G` locally and glues them, since `L⁻⁻G → Gr_G` is injective. It gives, more generally, that a
-point of `Gr_G(R)` that is the base point modulo an ideal of square zero is the class of a strictly
-negative loop over `R` itself.
+in `L⁻⁻G` locally and glues them, since `L⁻⁻G → Gr_G` is injective
+(`TauCeti.HopfAlgebra.injOn_loopGrassmannianClass_negativeLoopSubgroup`). It gives, more generally,
+that a point of `Gr_G(R)` that is the base point modulo an ideal of square zero is the class of a
+strictly negative loop over `R` itself.
 
 ## Main definitions
 
@@ -32,8 +34,6 @@ negative loop over `R` itself.
 
 ## Main results
 
-* `TauCeti.HopfAlgebra.injOn_loopGrassmannianClass_negativeLoopSubgroup`: `L⁻⁻G → Gr_G` is
-  injective.
 * `TauCeti.HopfAlgebra.exists_mem_negativeLoopSubgroup_loopGrassmannianClass_eq`: strictly
   negative loops lift the base point along extensions by ideals of square zero.
 * `TauCeti.HopfAlgebra.smul_loopGrassmannianDeformation`: translation by a loop acts on
@@ -72,14 +72,6 @@ noncomputable section
 section Lifting
 
 variable {k : Type u} [CommRing k] {H : Type v} [Semiring H] [_root_.HopfAlgebra k H]
-
-/-- **`L⁻⁻G → Gr_G` is injective**: strictly negative loops over `R` with the same class in
-`Gr_G(R)` are equal. -/
-theorem injOn_loopGrassmannianClass_negativeLoopSubgroup (R : Type u) [CommRing R] [Algebra k R] :
-    Set.InjOn loopGrassmannianClass (SetLike.coe (negativeLoopSubgroup k H R)) := fun _ hg _ hg' h ↦
-  (inv_mul_mem_range_positiveLoopToLoop_iff_of_mem_negativeLoopSubgroup
-    (R := CommAlgCat.of k R) hg hg').1
-      (mem_range_positiveLoopToLoop_app_iff.2 (loopGrassmannianClass_eq_iff.1 h))
 
 /-- Let `y` be a point over `R` that is the base point modulo an ideal `I` of square zero. If the
 image of `y` over `S` is the class of a loop, then it is the class of a strictly negative loop. -/

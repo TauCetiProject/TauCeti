@@ -173,6 +173,14 @@ theorem compLinearMap_lie_eq_compAlternatingMap_lie {L' M' N' : Type*} [LieRing 
   ext v
   simp [← h', hf, apply_update (fun _ ↦ ⇑g), hg]
 
+/-- Composing with a map `f` of values that commutes with the action of `x` commutes with the action
+of `x` on alternating maps. Only this one element `x` has to commute with `f`. -/
+theorem lie_compAlternatingMap {N' : Type*} [AddCommGroup N'] [Module R N'] [LieRingModule L N']
+    [LieModule R L N'] {f : N →ₗ[R] N'} {x : L} (hf : ∀ n, f ⁅x, n⁆ = ⁅x, f n⁆)
+    (ω : M [⋀^ι]→ₗ[R] N) : ⁅x, f.compAlternatingMap ω⁆ = f.compAlternatingMap ⁅x, ω⁆ := by
+  ext v
+  simp [hf]
+
 /-- The action commutes with reindexing the arguments. -/
 @[simp]
 theorem lie_domDomCongr {ι' : Type*} [Fintype ι'] [DecidableEq ι'] (x : L)

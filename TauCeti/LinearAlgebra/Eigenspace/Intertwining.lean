@@ -13,7 +13,9 @@ public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 If `X : E →ₗ[K] F` intertwines `A` on `E` with `B` on `F`, where `E` is finite-dimensional and `K`
 is algebraically closed, then the range of `X` lies in the sum of the maximal generalized
 eigenspaces of `B` for the eigenvalues of `A`
-(`Module.End.range_le_biSup_maxGenEigenspace_of_comp_eq`).
+(`Module.End.range_le_biSup_maxGenEigenspace_of_comp_eq`). This holds over any commutative ring and
+with no finiteness assumption if the maximal generalized eigenspaces of `A` span `E`
+(`Module.End.range_le_biSup_maxGenEigenspace_of_iSup_eq_top`).
 
 If instead `X` is surjective, over any commutative ring and with no finiteness assumption, and the
 maximal generalized eigenspaces of `A` for the scalars in a set `S` span `E`, then those of `B` for
@@ -51,6 +53,21 @@ theorem biSup_maxGenEigenspace_eq_top_of_surjective_of_comp_eq {A : End R M} {B 
   simp only [Submodule.map_iSup]
   exact iSup₂_mono fun μ _ ↦ map_genEigenspace_le X h μ ⊤
 
+/-- Let `X : M →ₗ[R] N` intertwine an endomorphism `A` of `M`, whose maximal generalized eigenspaces
+span `M`, with an endomorphism `B` of `N`. If a set `S` contains every eigenvalue of `A`, then the
+range of `X` lies in the sum of the maximal generalized eigenspaces of `B` for the scalars in
+`S`. -/
+theorem range_le_biSup_maxGenEigenspace_of_iSup_eq_top {A : End R M} {B : End R N} {X : M →ₗ[R] N}
+    (h : B ∘ₗ X = X ∘ₗ A) (hA : ⨆ μ, A.maxGenEigenspace μ = ⊤) {S : Set R}
+    (hS : ∀ μ, A.HasEigenvalue μ → μ ∈ S) :
+    LinearMap.range X ≤ ⨆ μ ∈ S, B.maxGenEigenspace μ := by
+  rw [LinearMap.range_eq_map, ← hA, Submodule.map_iSup]
+  refine iSup_le fun μ ↦ ?_
+  by_cases hμ : A.maxGenEigenspace μ = ⊥
+  · simp [hμ]
+  · exact (map_genEigenspace_le X h μ ⊤).trans
+      (le_biSup B.maxGenEigenspace (hS μ (HasUnifEigenvalue.lt zero_lt_one hμ)))
+
 end CommRing
 
 variable {K E F : Type*} [Field K] [IsAlgClosed K] [AddCommGroup E] [Module K E]
@@ -62,13 +79,8 @@ of `A`, then the range of `X` lies in the sum of the maximal generalized eigensp
 scalars in `S`. -/
 theorem range_le_biSup_maxGenEigenspace_of_comp_eq {A : End K E} {B : End K F} {X : E →ₗ[K] F}
     (h : B ∘ₗ X = X ∘ₗ A) {S : Set K} (hS : ∀ μ, A.HasEigenvalue μ → μ ∈ S) :
-    LinearMap.range X ≤ ⨆ μ ∈ S, B.maxGenEigenspace μ := by
-  rw [LinearMap.range_eq_map, ← iSup_maxGenEigenspace_eq_top A, Submodule.map_iSup]
-  refine iSup_le fun μ ↦ ?_
-  by_cases hμ : A.maxGenEigenspace μ = ⊥
-  · simp [hμ]
-  · exact (map_genEigenspace_le X h μ ⊤).trans
-      (le_biSup B.maxGenEigenspace (hS μ (HasUnifEigenvalue.lt zero_lt_one hμ)))
+    LinearMap.range X ≤ ⨆ μ ∈ S, B.maxGenEigenspace μ :=
+  range_le_biSup_maxGenEigenspace_of_iSup_eq_top h (iSup_maxGenEigenspace_eq_top A) hS
 
 /-- Let `X : E →ₗ[K] F` be a nonzero linear map from a finite-dimensional space over an
 algebraically closed field, with `A (X w) = X (B w) + z • X w` for all `w`. Then `z = a - b` for

@@ -623,11 +623,12 @@ private theorem exists_isFredholm_and_index_piecewise {c : Puncture → ℝ}
     rw [hindw, hind, Finset.sum_insert hq,
       orbitConleyZehnderIndex_congr _ _ _
         (contDiff_uncurry_positiveEndHamiltonian ((hHs q).of_le (by norm_num)))
-        (continuous_iff_continuousAt.2 fun t ↦ (hy q t).continuousAt) hHq rfl,
+        (continuous_iff_continuousAt.2 fun t ↦ (hy q t).continuousAt)
+        (fun t ↦ congrArg (fun G ↦ hamiltonianVectorField _ (G t)) hHq) rfl,
       orbitConleyZehnderIndex_congr _ _ _
         (contDiff_uncurry_positiveEndHamiltonian (H := fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2)
           (q := q) (contDiff_uncurry_mul_norm_sq ℂ _))
-        continuous_const hGq
+        continuous_const (fun t ↦ congrArg (fun G ↦ hamiltonianVectorField _ (G t)) hGq)
         (Finset.piecewise_eq_of_notMem _ _ _ hq),
       orbitConleyZehnderIndex_zero_positiveEndHamiltonian_div_two_mul_norm_sq_of_mem_Ioo
         ⟨hc₀ q, hc q⟩]

@@ -47,6 +47,11 @@ of these `V_i` has dimension at least `d(n)`.
 
 ## Main results
 
+* `Representation.IsAbsolutelyIrreducible.forall_trace_mul_apply_eq_zero_iff`: an endomorphism `f`
+  with `tr (f * ρ g) = 0` for every `g` is zero, if `ρ` is absolutely irreducible.
+* `Representation.IsAbsolutelyIrreducible.apply_eq_smul_one_iff_character_mul`: whether an element
+  acts by a given scalar on an absolutely irreducible representation can be read off from the
+  character.
 * `Representation.eq_zero_of_forall_sum_apply_eq_zero_of_isAbsolutelyIrreducible`: matrix
   coefficients of pairwise inequivalent absolutely irreducible representations are linearly
   independent.
@@ -82,6 +87,28 @@ variable {k G : Type*} [Field k] {ι : Type*} {V : ι → Type*} [∀ i, AddComm
 section Monoid
 
 variable [Monoid G]
+
+/-- **The trace pairing against an absolutely irreducible representation is nondegenerate.** An
+endomorphism `f` is zero as soon as all the products `f * ρ g` have zero trace, since the operators
+`ρ g` span all endomorphisms. -/
+theorem IsAbsolutelyIrreducible.forall_trace_mul_apply_eq_zero_iff {W : Type*} [AddCommGroup W]
+    [Module k W] {ρ : Representation k G W} (hρ : ρ.IsAbsolutelyIrreducible) {f : Module.End k W} :
+    (∀ g, LinearMap.trace k W (f * ρ g) = 0) ↔ f = 0 := by
+  refine ⟨fun hf ↦ ?_, fun hf g ↦ by simp [hf]⟩
+  have := hρ.finiteDimensional
+  -- `x ↦ trace (f * x)` vanishes on the operators, which span everything.
+  have hL : LinearMap.trace k W ∘ₗ LinearMap.mulLeft k f = 0 :=
+    LinearMap.ext_on_range hρ.span_range_eq_top fun g ↦ by simpa using hf g
+  exact LinearMap.forall_trace_mul_eq_zero_iff.mp fun x ↦ by simpa using LinearMap.congr_fun hL x
+
+/-- **Scalar operators are detected by the character.** An element `z` acts on an absolutely
+irreducible representation by the scalar `c` exactly when `χ (z * g) = c * χ g` for every `g`, where
+`χ` is the character. For central `z` this reads off the central character from `χ`. -/
+theorem IsAbsolutelyIrreducible.apply_eq_smul_one_iff_character_mul {W : Type*} [AddCommGroup W]
+    [Module k W] {ρ : Representation k G W} (hρ : ρ.IsAbsolutelyIrreducible) {z : G} {c : k} :
+    ρ z = c • (1 : Module.End k W) ↔ ∀ g, ρ.character (z * g) = c * ρ.character g := by
+  rw [← sub_eq_zero, ← hρ.forall_trace_mul_apply_eq_zero_iff]
+  simp [character, sub_mul, sub_eq_zero]
 
 open scoped MonoidAlgebra in
 /-- **Matrix coefficients of absolutely irreducible representations are linearly independent.**
@@ -124,13 +151,8 @@ theorem sum_finrank_sq_le_finrank_of_isAbsolutelyIrreducible [Fintype ι]
   -- Absolute irreducibility makes the operators span all of `End_k (V i)`, so the nondegeneracy of
   -- the endomorphism trace pairing is exactly the hypothesis of the general character lemma.
   have hnd (i : ι) (f : Module.End k (V i)) (_ : f ∈ Submodule.span k (Set.range (ρ i)))
-      (hf : ∀ g, LinearMap.trace k (V i) (f * ρ i g) = 0) : f = 0 := by
-    have := hfd i
-    -- `x ↦ trace (f * x)` vanishes on the operators, which span everything.
-    have hL : LinearMap.trace k (V i) ∘ₗ LinearMap.mulLeft k f = 0 :=
-      LinearMap.ext_on_range (hρ i).span_range_eq_top fun g ↦ by simpa using hf g
-    exact LinearMap.forall_trace_mul_eq_zero_iff.mp fun x ↦ by
-      simpa using LinearMap.congr_fun hL x
+      (hf : ∀ g, LinearMap.trace k (V i) (f * ρ i g) = 0) : f = 0 :=
+    (hρ i).forall_trace_mul_apply_eq_zero_iff.1 hf
   have hcoeff (i : ι) (φ : Module.Dual k (Module.End k (V i))) :
       (fun g ↦ φ (ρ i g)) ∈ W :=
     (ρ i).mem_of_character_mul_mem_of_nondegenerate (hnd i) (hW i) φ

@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Geometry.Manifold.IntegralCurve.ExistUnique
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
+import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.ODE.ScalarLinear
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -58,6 +59,8 @@ field pointing out of a domain `{f ≤ c}` along its boundary are shown never to
 * `IsMIntegralCurve.antitone_comp`: `f` is antitone along `γ`.
 * `IsMIntegralCurve.lt_of_mvfderiv_apply_lt_zero`: `f` strictly decreases along `γ` after a time
   at which `df(v) < 0`.
+* `IsMIntegralCurve.comap_nhds_le_nhds_of_mvfderiv_apply_lt_zero`: `γ` passes close to `γ s` only
+  at times close to `s`, when `df(v) < 0` at `γ s`.
 * `IsMIntegralCurve.antitone_comp_of_ne_zero`,
   `IsMIntegralCurve.lt_of_mvfderiv_apply_lt_zero_of_ne_zero`: the same when the field is
   `C¹` at its zeros on `γ` and `f` is differentiable with `df(v) ≤ 0` elsewhere on `γ`.
@@ -122,6 +125,17 @@ theorem lt_of_mvfderiv_apply_lt_zero (hγ : IsMIntegralCurve γ v)
     · linarith [hzt.1]
     · linarith
   exact (hγ.antitone_comp hf hvf hzt.2.le).trans_lt hzs
+
+/-- **An integral curve descending through a point passes close to it only at nearby times.** If
+`f` is differentiable along an integral curve `γ` of `v`, `df(v) ≤ 0` along `γ` and `df(v) < 0` at
+`γ s`, then `γ t → γ s` forces `t → s`. -/
+theorem comap_nhds_le_nhds_of_mvfderiv_apply_lt_zero (hγ : IsMIntegralCurve γ v)
+    (hf : ∀ t, MDifferentiableAt I 𝓘(ℝ) f (γ t))
+    (hvf : ∀ t, mvfderiv I f (γ t) (v (γ t)) ≤ 0) {s : ℝ}
+    (hs : mvfderiv I f (γ s) (v (γ s)) < 0) : comap γ (𝓝 (γ s)) ≤ 𝓝 s :=
+  ((comap_mono (hf s).continuousAt.le_comap).trans_eq comap_comap).trans <|
+    (hγ.antitone_comp hf hvf).comap_nhds_le_nhds_of_hasDerivAt_neg
+      (TauCeti.Manifold.hasDerivAt_comp_curve (hf s) (hγ s)) hs
 
 /-- **Monotonicity along an integral curve, away from the zeros of the field.** Let `v` be
 `C¹` at the zeros it has on its integral curve `γ`. If `f` is differentiable with `df(v) ≤ 0`

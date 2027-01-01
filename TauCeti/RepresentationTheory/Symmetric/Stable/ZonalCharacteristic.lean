@@ -5,15 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Enumerative.Partition.Scale
+public import TauCeti.Combinatorics.Young.HookLength.Jack
 public import TauCeti.RepresentationTheory.Character.Spherical
 public import TauCeti.RepresentationTheory.Symmetric.MatchingGelfandPair
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedHallInner
+import TauCeti.Combinatorics.Young.HookLength.Scale
 import TauCeti.Data.Nat.Factorial.NatCast
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.RepresentationTheory.Character.Spherical.Integral
 import TauCeti.RepresentationTheory.Character.Spherical.Orthogonality
 import TauCeti.RepresentationTheory.CharacterTable.Cyclotomic.FieldOfValues
 import TauCeti.RepresentationTheory.HeckeAlgebra.FixedDimension
+import TauCeti.RepresentationTheory.Symmetric.Specht.HookLength
+import TauCeti.RepresentationTheory.Symmetric.Specht.PerfectMatching
 
 /-!
 # The zonal characteristic
@@ -37,12 +42,15 @@ The image of the spherical function `ω` of a representation `ρ` of the permuta
 
 for `g_μ` of coset type `μ`. If `ρ` is the Specht module of the shape `2 λ`, for a partition `λ` of
 `n`, this is the zonal symmetric function `Z_λ`. For irreducible representations the functions `Z_ρ`
-are orthogonal, with `⟨Z_ρ, Z_ρ⟩_2 = (2 n)! dim(ρ^K) / dim ρ`. The coordinate of `Z_ρ` at
-`p_(type g)` is the spherical scalar `|K g K / K| ω(g)`. For irreducible `ρ` it is an algebraic
-integer: it is the eigenvalue of the double coset operator `[K g K]` on `ρ^K` if this fixed space is
-a line, and it vanishes if the fixed space is zero. Since the characters of a symmetric group are
-integer-valued, the coordinates are in fact integers, for every representation `ρ` over a field of
-characteristic zero such that `ρ^K` has dimension at most one.
+are orthogonal, with `⟨Z_ρ, Z_ρ⟩_2 = (2 n)! dim(ρ^K) / dim ρ`. For the Specht module of the shape
+`2 λ` the hook-length formula turns this norm into the hook product
+`h(2 λ) = c_λ(2) c'_λ(2) = ∏_{s ∈ λ} (2 a(s) + l(s) + 1) (2 a(s) + l(s) + 2)`.
+
+The coordinate of `Z_ρ` at `p_(type g)` is the spherical scalar `|K g K / K| ω(g)`. For irreducible
+`ρ` it is an algebraic integer: it is the eigenvalue of the double coset operator `[K g K]` on `ρ^K`
+if this fixed space is a line, and it vanishes if the fixed space is zero. Since the characters of a
+symmetric group are integer-valued, the coordinates are in fact integers, for every representation
+`ρ` over a field of characteristic zero such that `ρ^K` has dimension at most one.
 
 The bijection `|K|⁻¹ ch'` is linear only: the convolution of bi-invariant functions on a fixed
 permutation group does not correspond to the product of symmetric functions, which changes the
@@ -59,12 +67,17 @@ degree.
 
 * `TauCeti.PerfectMatching.cosetTypeCharacteristic_indicator_doubleCoset`:
   `ch'(1_(K g K)) = |K g K| p_(type g)`.
+* `TauCeti.PerfectMatching.cosetTypeCharacteristic_mul_mul`: `ch'` is unchanged by translating its
+  argument on both sides by elements of `K`.
 * `TauCeti.PerfectMatching.jackHallInner_zonalCharacteristic`,
   `TauCeti.PerfectMatching.jackHallInner_zonalCharacteristic_map_conj`: the isometry, for the
   bilinear pairing and for the pairing twisted by a star ring structure, such as the Hermitian
   pairing over `ℂ`.
 * `TauCeti.PerfectMatching.zonalSymmetricFunction_eq_sum`: the power-sum expansion of `Z_ρ`.
 * `TauCeti.PerfectMatching.jackHallInner_zonalSymmetricFunction`: the orthogonality relations.
+* `TauCeti.PerfectMatching.jackHallInner_zonalSymmetricFunction_spechtModuleℂ_scale_two`: the
+  zonal symmetric functions `Z_λ` of the Specht modules `S^{2 λ}` are orthogonal with
+  `⟨Z_λ, Z_λ⟩_2 = c_λ(2) c'_λ(2)`.
 * `TauCeti.PerfectMatching.isIntegral_stablePsumPartBasis_repr_zonalSymmetricFunction`,
   `TauCeti.PerfectMatching.zonalSymmetricFunction_mem_range_stableSymmetricMap`,
   `TauCeti.PerfectMatching.zonalSymmetricFunction_spechtModuleℂ_mem_range`: integrality.
@@ -72,7 +85,7 @@ degree.
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter VII.2,
-  (2.7)–(2.16), pp. 403–406.
+  (2.7)–(2.16), pp. 403–406, and pp. 406–408 for the norm of `Z_λ` as a hook product.
 -/
 
 public section
@@ -109,6 +122,17 @@ theorem cosetTypeCharacteristic_apply (f : Perm α → R) :
 theorem cosetTypeCharacteristic_single (g : Perm α) (r : R) :
     D.cosetTypeCharacteristic hα R (Pi.single g r) = r • stablePsumPart R (D.cosetType hα g) :=
   Fintype.linearCombination_apply_single ..
+
+/-- Translating a function on both sides by elements of the centralizer `K` of `D` does not change
+its characteristic `ch'`, since the coset type is `K`-bi-invariant. -/
+theorem cosetTypeCharacteristic_mul_mul (F : Perm α → R) {l l' : Perm α}
+    (hl : l ∈ centralizer {D.val}) (hl' : l' ∈ centralizer {D.val}) :
+    D.cosetTypeCharacteristic hα R (fun x ↦ F (l * x * l')) =
+      D.cosetTypeCharacteristic hα R F := by
+  rw [cosetTypeCharacteristic_apply, cosetTypeCharacteristic_apply]
+  exact Fintype.sum_equiv ((Equiv.mulRight l').trans (Equiv.mulLeft l)) _ _ fun x ↦ by
+    simp [mul_assoc,
+      ← Subgroup.biInvariant_iff.1 (D.biInvariant_cosetType hα) ⟨l, hl⟩ ⟨l', hl'⟩ x]
 
 /-- The characteristic `ch'` of a function of the coset type, collected by coset types. -/
 theorem cosetTypeCharacteristic_comp_cosetType (F : n.Partition → R) :
@@ -493,6 +517,38 @@ theorem jackHallInner_zonalSymmetricFunction_spechtModuleℂ (μ ν : (2 * n).Pa
   have := FDRep.isIrreducible_of_simple (spechtModuleℂ ν)
   rw [jackHallInner_zonalSymmetricFunction]
   simp only [← nonempty_fdRepIso_iff, spechtModuleℂ_iso_iff]
+
+open YoungDiagram in
+/-- **The norms of the zonal symmetric functions are hook products.** For partitions `λ` and `ρ` of
+`n`, the zonal symmetric functions of the complex Specht modules of the doubled shapes `2λ` and `2ρ`
+satisfy
+
+`⟨Z_λ, Z_ρ⟩_2 = δ_(λρ) c_λ(2) c'_λ(2) = δ_(λρ) ∏_{s ∈ λ} (2 a(s) + l(s) + 1) (2 a(s) + l(s) + 2)`,
+
+the product of Stanley's lower and upper hook lengths of `λ` at the parameter `α = 2`, which is the
+product `h(2λ)` of the hook lengths of `2λ`. -/
+theorem jackHallInner_zonalSymmetricFunction_spechtModuleℂ_scale_two (l l' : n.Partition) :
+    jackHallInner ℂ 2
+        (DirectSum.of _ n
+          (D.zonalSymmetricFunction (Fintype.card_fin _) (spechtModuleℂ (l.scale 2)).ρ))
+        (DirectSum.of _ n
+          (D.zonalSymmetricFunction (Fintype.card_fin _) (spechtModuleℂ (l'.scale 2)).ρ)) =
+      if l = l' then
+        (ofPartition l).jackLowerHookProduct (2 : ℂ) * (ofPartition l).jackUpperHookProduct 2
+      else 0 := by
+  have heven : ∀ r ∈ (l.scale 2).parts, Even r := by
+    simp
+  rw [jackHallInner_zonalSymmetricFunction_spechtModuleℂ, D.finrank_invariants_spechtModuleℂ,
+    ite_eq_left heven]
+  simp only [(Nat.Partition.scale_injective two_ne_zero).eq_iff]
+  refine if_congr Iff.rfl ?_ rfl
+  -- By the hook-length formula, `(2 n)! / dim S^{2λ}` is the product of the hook lengths of `2λ`.
+  rw [finrank_spechtModuleℂ, cast_finrank_spechtModule_eq_factorial_div_prod_hookLength,
+    Nat.cast_one, mul_one, div_div_cancel₀ (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _))]
+  -- Cast the identity `h(2λ) = c_λ(2) c'_λ(2)` between natural numbers to `ℂ`.
+  simpa only [map_prod, map_mul, map_jackLowerHookProduct, map_jackUpperHookProduct, map_ofNat,
+    Nat.coe_castRingHom] using
+    congr(Nat.castRingHom ℂ $(prod_hookLength_ofPartition_scale_two l))
 
 end Specht
 

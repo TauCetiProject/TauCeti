@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
@@ -59,6 +60,8 @@ This file defines `Complex.struveH`, `Complex.struveL` and `Complex.lommelKernel
   `Complex.deriv_struveH`, `Complex.deriv_struveL`), and the recurrences
   that follow from them (DLMF 11.4.23–11.4.26), such as
   `𝐇_{ν−1} + 𝐇_{ν+1} = (2ν/z) 𝐇_ν + (z/2)^ν / (√π Γ(ν + 3/2))`;
+* for `z ≠ 0`, `𝐇_ν(z)` and `𝐋_ν(z)` are entire functions of the order `ν`
+  (`Complex.differentiable_struveH_left`, `Complex.differentiable_struveL_left`);
 * Struve's equation and the modified Struve equation (DLMF §11.2(ii)) on the slit plane
   (`Complex.struveH_ode`, `Complex.struveL_ode`).
 * the Lommel kernel `(z/2)^{a+b} 𝐅₁₂(a + 1, b + 1; σ (z/2)²)` shared with the Lommel functions:
@@ -410,6 +413,27 @@ theorem analyticOnNhd_struveH (ν : ℂ) : AnalyticOnNhd ℂ (struveH ν) slitPl
 theorem analyticOnNhd_struveL (ν : ℂ) : AnalyticOnNhd ℂ (struveL ν) slitPlane :=
   fun _ hz => analyticAt_struveL ν hz
 
+private theorem differentiable_struveAux_left (σ : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ fun ν => struveAux σ ν z := fun ν => by
+  have hpow : DifferentiableAt ℂ (fun ν : ℂ => (z / 2) ^ (ν + 1)) ν :=
+    (by fun_prop : DifferentiableAt ℂ (fun ν : ℂ => ν + 1) ν).const_cpow
+      (.inl (div_ne_zero hz two_ne_zero))
+  exact hpow.mul ((analyticAt_const (v := (3 / 2 : ℂ))).regularizedHGFun_one_pair
+    (by fun_prop : AnalyticAt ℂ (fun ν : ℂ => ν + 3 / 2) ν)
+    (analyticAt_const (v := σ * (z / 2) ^ 2))).differentiableAt
+
+/-- For `z ≠ 0`, `𝐇_ν(z)` is an entire function of the order `ν`. -/
+theorem differentiable_struveH_left {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ fun ν => struveH ν z := by
+  rw [struveH_eq_struveAux]
+  exact differentiable_struveAux_left _ hz
+
+/-- For `z ≠ 0`, `𝐋_ν(z)` is an entire function of the order `ν`. -/
+theorem differentiable_struveL_left {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ fun ν => struveL ν z := by
+  rw [struveL_eq_struveAux]
+  exact differentiable_struveAux_left _ hz
+
 private theorem analyticAt_struveAux_natCast_sub_one (σ : ℂ) (n : ℕ) (z : ℂ) :
     AnalyticAt ℂ (struveAux σ (n - 1)) z := by
   have h : struveAux σ (n - 1) = fun w => (w / 2) ^ n * (𝐅 ((n : ℂ) - 1)) (σ * (w / 2) ^ 2) := by
@@ -586,12 +610,10 @@ theorem struveL_eq_mul_struveH_I_mul (ν : ℂ) {z : ℂ} (harg : arg (I * z) = 
   have hIs0 : I * z / 2 ≠ 0 := div_ne_zero (mul_ne_zero I_ne_zero hz) two_ne_zero
   -- the principal logarithm turns by `iπ/2`
   have hlog : log (I * z / 2) = log (z / 2) + π / 2 * I := by
-    have h2 : ((2 : ℝ) : ℂ) = 2 := by norm_num
-    apply Complex.ext
-    · simp [log_re]
-    · rw [log_im, add_im, log_im, ← h2, arg_div_ofReal _ two_pos, arg_div_ofReal _ two_pos,
-        harg]
-      simp
+    rw [mul_div_assoc]
+    apply log_I_mul hs0
+    rw [← ofReal_ofNat, arg_div_ofReal _ two_pos]
+    linarith [arg_le_pi (I * z)]
   have hsq : -(I * z / 2) ^ 2 = (z / 2) ^ 2 := by
     rw [div_pow, div_pow, mul_pow, I_sq]
     ring

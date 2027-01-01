@@ -113,7 +113,7 @@ lemma squareCoproduct_map (X : ι → C) {π π' : Arrow C} (τ : π ⟶ π') :
       (fun x : FunctorObjIndex f π.hom ↦ 𝟙 (X x.i)) := (rfl)
 
 /-- A map of arrows sends the summand of a square to the summand of the composite square. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 lemma ι_squareCoproduct_map (X : ι → C) {π π' : Arrow C} (τ : π ⟶ π')
     (x : FunctorObjIndex f π.hom) :
     Sigma.ι (fun x : FunctorObjIndex f π.hom ↦ X x.i) x ≫ (squareCoproduct f X).map τ =
