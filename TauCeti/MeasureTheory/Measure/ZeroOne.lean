@@ -25,13 +25,9 @@ carrier: a measurable map *into* a countably separated space, in particular into
 space, is almost surely constant, because countably many sets separate its values and its preimage
 of each of them has mass `0` or `1`.
 
-The carrier itself needs no Borel structure, so this applies to a space that carries a measurable
-map into a countably separated space without being standard Borel — for instance
-`ProbabilityMeasure α` for a countably generated `α`, which
-`TauCeti.MeasureTheory.IsZeroOneMeasure.exists_eq_dirac_probabilityMeasure` evaluates into a
-countable power of `ℝ≥0∞`.
-
 In particular, a nonzero zero-one measure on a countably separated space is a Dirac mass.
+This applies to `ProbabilityMeasure α` for countably generated `α`, since evaluations on a
+countable generating algebra separate probability measures.
 
 ## Main results
 

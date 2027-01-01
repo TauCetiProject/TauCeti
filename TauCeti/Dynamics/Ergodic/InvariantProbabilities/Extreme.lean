@@ -20,9 +20,8 @@ it is an extreme point of this set
 (`TauCeti.ergodic_iff_mem_extremePoints_invariantProbabilities`). In particular the unique
 invariant probability of a uniquely ergodic map is ergodic (`TauCeti.UniquelyErgodic.ergodic`),
 and the Dirac mass at a fixed point of a measurable map is an ergodic invariant probability
-(`TauCeti.ergodic_dirac_of_isFixedPt`). For the identity map, every probability measure is
-invariant, and the ergodic ones are the zero-one measures
-(`TauCeti.invariantProbabilities_id`, `TauCeti.ergodic_id_iff_isZeroOneMeasure`).
+(`TauCeti.ergodic_dirac_of_isFixedPt`). For the identity map, the ergodic probability
+measures are the zero-one measures (`TauCeti.ergodic_id_iff_isZeroOneMeasure`).
 -/
 
 public section
@@ -66,11 +65,6 @@ theorem ergodic_dirac_of_isFixedPt (hT : Measurable T) {x : X} (hx : Function.Is
     Ergodic T (Measure.dirac x) where
   toMeasurePreserving := ⟨hT, by rw [Measure.map_dirac' hT, hx.eq]⟩
   aeconst_set _ hs _ := eventuallyEmptyOrUniv_ae_dirac hs
-
-/-- Every probability measure is invariant under the identity map. -/
-@[simp]
-theorem invariantProbabilities_id : invariantProbabilities (id : X → X) = univ :=
-  eq_univ_of_forall fun _ ↦ mem_invariantProbabilities.2 (.id _)
 
 /-- A probability measure, or the zero measure, is ergodic for the identity map if and only if it
 takes only the values `0` and `1` on measurable sets. -/
