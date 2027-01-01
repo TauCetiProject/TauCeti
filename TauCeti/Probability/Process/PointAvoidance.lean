@@ -103,11 +103,11 @@ theorem ae_forall_edist_pos_of_measure_edist_le
     have h1 : ((⌊(b - a) * m⌋₊ + 1 : ℕ) : ℝ≥0) ≤ (b - a + 1) * m := by
       rw [add_mul, one_mul, Nat.cast_add, Nat.cast_one]
       exact add_le_add (Nat.floor_le zero_le) (by exact_mod_cast hm)
+    have hrate : (m : ℝ≥0) * ((m : ℝ≥0)⁻¹ ^ (γ : ℝ)) ^ p = (m : ℝ≥0) ^ (-(γ * p - 1)) := by
+      rw [← NNReal.rpow_mul, NNReal.inv_rpow, neg_sub, NNReal.rpow_sub hm'.ne',
+        NNReal.rpow_one, div_eq_mul_inv]
     calc _ ≤ (b - a + 1) * m * (C * (K * (m : ℝ≥0)⁻¹ ^ (γ : ℝ)) ^ p) := by gcongr
-      _ = _ := by
-        rw [NNReal.mul_rpow, ← NNReal.rpow_mul, NNReal.inv_rpow, ← NNReal.rpow_neg, neg_sub,
-          NNReal.rpow_sub hm'.ne', NNReal.rpow_one, NNReal.rpow_neg, div_eq_mul_inv]
-        ring
+      _ = _ := by rw [NNReal.mul_rpow, ← hrate]; ring
   filter_upwards [hY, ae_all_iff.2 fun K : ℕ ↦ measure_eq_zero_iff_ae_notMem.1 (hnull K)]
     with ω ⟨K, hK⟩ h t ht
   obtain ⟨k, hk⟩ := exists_nat_ge K
