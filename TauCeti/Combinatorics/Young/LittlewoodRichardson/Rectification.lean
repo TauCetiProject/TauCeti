@@ -309,6 +309,15 @@ end SkewStandardYoungTableau
 
 namespace LRTableau
 
+/-- **The standardization of a Littlewood–Richardson tableau of content `ν` rectifies to the
+row-superstandard tableau** of shape `ν`. -/
+@[simp]
+theorem rectify_standardize (L : LRTableau inner outer ν) :
+    L.val.standardize.toSemistandard.rectify = ⟨ν, ((SkewStandardYoungTableau.botEquiv ν).symm
+      (StandardYoungTableau.rowSuperstandard ν)).toSemistandard⟩ :=
+  (SkewSemistandardYoungTableau.rectify_standardize_eq_iff_isLatticeWord L.property.1).mpr
+    L.property.2
+
 /-- **Standardization of Littlewood–Richardson tableaux**: standardization is a bijection from the
 Littlewood–Richardson tableaux of shape `outer / inner` and content `ν` onto the standard tableaux
 of shape `outer / inner` that rectify to the row-superstandard tableau of shape `ν`. -/
@@ -317,9 +326,7 @@ noncomputable def standardizeEquiv (inner outer ν : YoungDiagram) :
       T.toSemistandard.rectify = ⟨ν, ((SkewStandardYoungTableau.botEquiv ν).symm
         (StandardYoungTableau.rowSuperstandard ν)).toSemistandard⟩} :=
   Equiv.ofBijective
-    (fun L => ⟨L.val.standardize,
-      (SkewSemistandardYoungTableau.rectify_standardize_eq_iff_isLatticeWord L.property.1).mpr
-        L.property.2⟩)
+    (fun L => ⟨L.val.standardize, L.rectify_standardize⟩)
     ⟨fun L L' h => Subtype.ext <| SkewSemistandardYoungTableau.eq_of_standardize_eq_of_content_eq
         (congrArg Subtype.val h) (DFunLike.coe_injective (L.property.1.trans L'.property.1.symm)),
       fun T => (T.val.exists_lrTableau_standardize_eq T.property).imp fun _ h => Subtype.ext h⟩
@@ -330,6 +337,15 @@ theorem coe_standardizeEquiv_apply (L : LRTableau inner outer ν) :
     (standardizeEquiv inner outer ν L : SkewStandardYoungTableau inner outer) =
       L.val.standardize :=
   (rfl)
+
+/-- The Littlewood–Richardson tableau that `TauCeti.LRTableau.standardizeEquiv` recovers from a
+standard tableau `T` has standardization `T`. -/
+@[simp]
+theorem standardize_standardizeEquiv_symm (T : {T : SkewStandardYoungTableau inner outer //
+      T.toSemistandard.rectify = ⟨ν, ((SkewStandardYoungTableau.botEquiv ν).symm
+        (StandardYoungTableau.rowSuperstandard ν)).toSemistandard⟩}) :
+    ((standardizeEquiv inner outer ν).symm T).val.standardize = T.val := by
+  rw [← coe_standardizeEquiv_apply, Equiv.apply_symm_apply]
 
 end LRTableau
 

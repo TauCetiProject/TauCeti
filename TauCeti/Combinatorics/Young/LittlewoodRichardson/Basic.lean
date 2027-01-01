@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.RobinsonSchensted
-public import TauCeti.Combinatorics.Young.SkewTableau.Basic
+public import TauCeti.Combinatorics.Young.SkewTableau.Kostka
 
 /-!
 # Littlewood–Richardson tableaux
@@ -48,8 +48,7 @@ first letter `m > i` would be read before any `m - 1`. Consequently
 * `TauCeti.LRTableau.rowCount_eq_zero_of_lt`, `TauCeti.LRTableau.sum_range_rowCount_of_lt`: row
   `r` holds no letter above `r`, so the letters below `x > r` fill it.
 * `TauCeti.LRTableau.card_eq`: a Littlewood–Richardson tableau of shape `ν / λ` and content `μ`
-  forces `|ν| = |λ| + |μ|`; more generally any semistandard tableau of that shape and content does
-  (`TauCeti.SkewSemistandardYoungTableau.card_eq_of_content_eq`).
+  forces `|ν| = |λ| + |μ|`.
 * `TauCeti.natCard_lrTableau_bot_left`: `c^ν_{∅ μ}` is `1` if `ν = μ` and `0` otherwise.
 * `TauCeti.natCard_lrTableau_bot_right`: `c^ν_{λ ∅}` is `1` if `ν = λ` and `0` otherwise.
 
@@ -112,23 +111,6 @@ theorem isLatticeWord_readingWord_iff (T : SkewSemistandardYoungTableau inner ou
     have h₂ := h k x
     rw [sum_range_succ] at h₂
     omega
-
-/-- **The sizes add up for a skew tableau whose content is a diagram**: a semistandard tableau of
-shape `outer / inner` containing each letter `k` exactly `μ.rowLen k` times forces
-`|outer| = |inner| + |μ|`, as its content counts its cells. -/
-theorem card_eq_of_content_eq {μ : YoungDiagram} (T : SkewSemistandardYoungTableau inner outer)
-    (h : ⇑T.content = μ.rowLen) : outer.card = inner.card + μ.card := by
-  have hle : inner.card ≤ outer.card :=
-    Finset.card_le_card (YoungDiagram.cells_subset_iff.mpr T.le)
-  have hsum : (T.content.sum fun _ m => m) = μ.card := by
-    have hs : T.content.support ⊆ Finset.range (μ.colLen 0) := by
-      intro k hk
-      rw [Finsupp.mem_support_iff, h] at hk
-      exact Finset.mem_range.mpr (YoungDiagram.rowLen_pos_iff.mp (Nat.pos_of_ne_zero hk))
-    rw [Finsupp.sum_of_support_subset _ hs _ fun _ _ => rfl, h]
-    exact (YoungDiagram.card_eq_sum_range_rowLen μ le_rfl).symm
-  have := T.sum_content
-  omega
 
 end SkewSemistandardYoungTableau
 
