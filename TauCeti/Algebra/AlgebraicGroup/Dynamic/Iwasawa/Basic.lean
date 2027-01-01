@@ -35,8 +35,10 @@ example the ring of integers of a nonarchimedean local field. Let `G` be a smoot
 `R` with connected fibres, and let `λ` be a cocharacter of `G` over `R` whose dynamic subgroup
 `P(λ)` is a parabolic subgroup of `G`. Then `G(K) = G(R) P(λ)(K)`
 (`TauCeti.Cocharacter.exists_mapValue_ofId_mul_eq`,
-`TauCeti.Cocharacter.integralPoints_mul_parabolic_eq_univ`). More generally, it is enough that `λ`
-has a separating parabolic semi-invariant function
+`TauCeti.Cocharacter.integralPoints_mul_parabolic_eq_univ`), and hence
+`G(K) = U(λ)(K) Z(λ)(K) G(R)`
+(`TauCeti.Cocharacter.exists_eq_unipotent_mul_levi_mul_integralPoints`). More generally, for
+`G(K) = G(R) P(λ)(K)` it is enough that `λ` has a separating parabolic semi-invariant function
 (`TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.exists_mapValue_ofId_mul_eq`).
 
 If `R` is the ring of integers of a nonarchimedean local field and `G` is a reductive group scheme,
@@ -273,5 +275,21 @@ theorem integralPoints_mul_parabolic_eq_univ [IsDomain R] [IsDiscreteValuationRi
   refine Set.mul_mem_mul (IntegralModel.mem_integralPoints_iff_exists.mpr
     ⟨w, by simp [AlgHom.pointsBaseChange_def]⟩)
     ((baseChangePointsMulEquiv_mem_parabolic_iff l q).mpr hq)
+
+/-- **Iwasawa decomposition**, with the dynamic Levi subgroup: if `P(λ)` is a parabolic subgroup of
+`G`, then `G(K) = U(λ)(K) Z(λ)(K) G(R)`. -/
+theorem exists_eq_unipotent_mul_levi_mul_integralPoints [IsDomain R] [IsDiscreteValuationRing R]
+    [HenselianLocalRing R] [Finite (ResidueField R)] {K : Type u} [Field K] [Algebra R K]
+    [IsFractionRing R K] [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))]
+    [ConnectedSpace (PrimeSpectrum (ResidueField R ⊗[R] H))]
+    (hl : HopfIdeal.IsParabolicOver R (.of R H) (parabolicDefiningHopfIdeal l))
+    (g : WithConv (K ⊗[R] H →ₐ[K] K)) :
+    ∃ (n : unipotent K (l.baseChangeCocharacter K)) (m : levi K (l.baseChangeCocharacter K))
+      (k : IntegralModel.integralPoints R K H), g = n * m * k := by
+  obtain ⟨k, hk, p, hp, h⟩ :=
+    (integralPoints_mul_parabolic_eq_univ K hl).symm.subset (Set.mem_univ g⁻¹)
+  obtain ⟨n, hn, m, hm, h'⟩ := exists_mem_unipotent_mem_levi (inv_mem hp)
+  refine ⟨⟨n, hn⟩, ⟨m, hm⟩, ⟨k⁻¹, inv_mem hk⟩, ?_⟩
+  rw [← inv_inv g, ← h, ← h', mul_inv_rev]
 
 end TauCeti.Cocharacter

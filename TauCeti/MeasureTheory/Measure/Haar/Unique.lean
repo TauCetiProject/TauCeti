@@ -62,6 +62,10 @@ a single set of positive finite measure are equal.
   the positive part of a continuous function for two Haar measures, regular or not, differ by the
   scalar factor. The additive version is
   `MeasureTheory.Measure.lintegral_ofReal_eq_addHaarScalarFactor_mul_of_continuous`.
+* `MeasureTheory.measure_mul_lintegral_subgroup_eq`: on a measurable compact subgroup `K` of a
+  topological group `G`, a finite left-invariant measure is proportional to the restriction to `K`
+  of a left-invariant measure of `G` that is finite on compact sets. The additive version is
+  `MeasureTheory.measure_mul_lintegral_addSubgroup_eq`.
 
 All of the `MeasureTheory.Measure` results above have additive versions.
 -/
@@ -277,5 +281,32 @@ theorem lintegral_ofReal_eq_haarScalarFactor_mul_of_continuous {G : Type*} [Grou
     measure_isHaarMeasure_eq_smul_of_isOpen μ ν (isOpen_lt continuous_const hf')
 
 end MeasureTheory.Measure
+
+/-- **Integrals over a compact subgroup.** Let `K` be a measurable compact subgroup of `G`, let `κ`
+be a finite left-invariant measure on `K`, and let `μ` be a left-invariant measure on `G` that is
+finite on compact sets. Then `κ` and the restriction of `μ` to `K` are proportional:
+`μ(K) ∫_K f dκ = κ(K) ∫_K f dμ`. -/
+@[to_additive measure_mul_lintegral_addSubgroup_eq
+/-- **Integrals over a compact additive subgroup.** Let `K` be a measurable compact additive
+subgroup of `G`, let `κ` be a finite left-invariant measure on `K`, and let `μ` be a left-invariant
+measure on `G` that is finite on compact sets. Then `κ` and the restriction of `μ` to `K` are
+proportional: `μ(K) ∫_K f dκ = κ(K) ∫_K f dμ`. -/]
+theorem MeasureTheory.measure_mul_lintegral_subgroup_eq {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G] {μ : Measure G}
+    [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ] {K : Subgroup G} [CompactSpace K]
+    {κ : Measure K} [κ.IsMulLeftInvariant] [IsFiniteMeasure κ] (hK : MeasurableSet (K : Set G))
+    (f : G → ℝ≥0∞) : μ K * ∫⁻ k : K, f k ∂κ = κ .univ * ∫⁻ x in K, f x ∂μ := by
+  have hμ : ∀ g : G → ℝ≥0∞, ∫⁻ x in K, g x ∂μ = ∫⁻ k : K, g k ∂μ.comap ((↑) : K → G) :=
+    fun g ↦ (lintegral_subtype_comap hK g).symm
+  have hμK : μ K = μ.comap ((↑) : K → G) .univ := by simpa using hμ 1
+  have : IsFiniteMeasure (μ.comap ((↑) : K → G)) :=
+    ⟨hμK ▸ (isCompact_iff_compactSpace.2 ‹_›).measure_lt_top⟩
+  have : (μ.comap K.subtype).IsMulLeftInvariant := .comap μ (.subtypeVal hK)
+  rw [K.coe_subtype] at this
+  -- Both measures on `K` are multiples of a Haar measure on `K`.
+  rw [hμ, hμK, isMulInvariant_eq_smul_of_compactSpace κ haar,
+    isMulInvariant_eq_smul_of_compactSpace (μ.comap ((↑) : K → G)) haar]
+  simp only [lintegral_smul_measure, smul_apply, ENNReal.smul_def, smul_eq_mul]
+  ring
 
 end

@@ -14,7 +14,6 @@ public import TauCeti.NumberTheory.LocalField.TateZeta.Basic
 public import TauCeti.NumberTheory.LocalField.Units.FormMeasure
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Congruence
-import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Iwasawa
 import TauCeti.MeasureTheory.Integral.Bochner.Set
@@ -115,13 +114,8 @@ theorem lintegral_iwasawa {f : GL (Fin 2) F → ℝ≥0∞} (hf : Measurable f) 
     ∫⁻ k, ∫⁻ t, ∫⁻ n, f (t * n * k) ∂finTwoMeasure μ ∂ν ∂κ =
       κ univ * ν ((integralGL 𝒪[F] F (Fin 2)).subgroupOf (diagonalTorus F 2)) * μ 𝒪[F] /
         η (integralGL 𝒪[F] F (Fin 2)) * ∫⁻ g, f g ∂η := by
-  have := (modularCharacter_eq_one_iff_isMulRightInvariant η).1
-    GeneralLinearGroup.modularCharacter_eq_one
-  have := (modularCharacter_eq_one_iff_isMulRightInvariant (finTwoMeasure μ)).1
-    UpperUnitriangularGroup.modularCharacter_eq_one
   have : LocallyCompactSpace (diagonalTorus F 2) :=
     (isClosed_diagonalTorus (k := F) (n := 2)).locallyCompactSpace
-  have : ν.IsMulRightInvariant := by open scoped IsMulCommutative in infer_instance
   have hT (t : diagonalTorus F 2) :
       ∃ s : Fin 2 → Fˣ, GeneralLinearGroup.diagonal s = (t : GL (Fin 2) F) :=
     mem_diagonalTorus_iff_exists_diagGL.1 t.property
@@ -137,8 +131,8 @@ theorem lintegral_iwasawa {f : GL (Fin 2) F → ℝ≥0∞} (hf : Measurable f) 
   rw [← hO]
   refine lintegral_iwasawa_eq_of_isOpen (i := (diagonalTorus F 2).subtype)
     (w := fun t ↦ normalizedAbsoluteValue F ((s t 1 / s t 0 : Fˣ) : F)) η
-    (isClosed_upperUnitriangularGroup _ _) (isOpen_integralGL_integer F (Fin 2))
-    continuous_subtypeVal (fun g ↦ ?_) (fun t f _ ↦ ?_) (fun t n h ↦ ?_) hf
+    (isOpen_integralGL_integer F (Fin 2)) continuous_subtypeVal (fun g ↦ ?_) (fun t f _ ↦ ?_)
+    (fun t n h ↦ ?_) hf
   · obtain ⟨u, hu, t, k, hk, rfl⟩ := (valuation F).exists_eq_mul_diagGL_mul_mem_integralGL g
     exact ⟨⟨u, hu⟩, ⟨_, mem_diagonalTorus_iff_exists_diagGL.2 ⟨t, rfl⟩⟩, ⟨k, hk⟩, rfl⟩
   · simp only [Subgroup.subtype_apply, ← hs t]

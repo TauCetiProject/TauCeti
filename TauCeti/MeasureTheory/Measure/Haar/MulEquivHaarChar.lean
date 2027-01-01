@@ -21,6 +21,8 @@ preimages and images.
   its measure (`MeasureTheory.Measure.measure_image_eq_mulEquivHaarChar_mul`).
 * The factor for the right Haar measure `m.inv` is the same as for the left Haar measure `m`
   (`MeasureTheory.mulEquivHaarChar_smul_map_inv`).
+* For a regular Haar measure `m`, `mulEquivHaarChar φ * ∫ f (φ x) dm(x) = ∫ f dm`
+  (`MeasureTheory.Measure.mulEquivHaarChar_mul_lintegral_comp`).
 -/
 
 public section
@@ -67,3 +69,15 @@ theorem MeasureTheory.mulEquivHaarChar_smul_map_inv (φ : V ≃ₜ* V) :
     simp [Function.comp_def]
   conv_rhs => rw [← mulEquivHaarChar_smul_map m φ]
   rw [hcomm, Measure.inv_def, Measure.inv_def, Measure.map_smul _ measurable_inv.aemeasurable]
+
+/-- **Change of variables along a continuous automorphism** for a regular Haar measure:
+`mulEquivHaarChar φ * ∫ f (φ x) dm(x) = ∫ f dm`. -/
+@[to_additive addEquivAddHaarChar_mul_lintegral_comp
+/-- **Change of variables along a continuous additive automorphism** for a regular additive Haar
+measure: `addEquivAddHaarChar φ * ∫ f (φ x) dm(x) = ∫ f dm`. -/]
+theorem MeasureTheory.Measure.mulEquivHaarChar_mul_lintegral_comp (φ : V ≃ₜ* V) (f : V → ℝ≥0∞) :
+    mulEquivHaarChar φ * ∫⁻ x, f (φ x) ∂m = ∫⁻ x, f x ∂m := by
+  have h : ∫⁻ x, f x ∂map φ m = ∫⁻ x, f (φ x) ∂m :=
+    lintegral_map_equiv f φ.toHomeomorph.toMeasurableEquiv
+  nth_rw 2 [← mulEquivHaarChar_smul_map m φ]
+  rw [lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul, h]

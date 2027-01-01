@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
@@ -30,8 +31,8 @@ universal conjugation of negative degree are zero, and in the dynamic unipotent 
 moreover those at the constant coefficients are given by the counit. These values depend
 continuously on the point, so `P(λ)(A)` and `U(λ)(A)` are closed in `G(A)` if `A` is T1, and so is
 the dynamic Levi subgroup `Z(λ)(A)`, the intersection of `P(λ)(A)` and `P(-λ)(A)`. Over rings,
-`P(λ)` and `U(λ)` are closed subgroup schemes, and `P(λ)(A)` and `U(λ)(A)` are locally compact if
-the spaces of `A`-points of these schemes are.
+`P(λ)`, `U(λ)` and `Z(λ)` are closed subgroup schemes, and `P(λ)(A)`, `U(λ)(A)` and `Z(λ)(A)` are
+locally compact if the spaces of `A`-points of these schemes are.
 
 The limit homomorphism `P(λ)(A) → Z(λ)(A)` evaluates points at the constant coefficients of
 universal conjugation, so it is continuous, and the inclusion of `Z(λ)(A)` is a continuous section.
@@ -67,7 +68,8 @@ subgroups of `GL m R`.
   `P(λ)(A)`, `Z(λ)(A)` and `U(λ)(A)` are closed in `G(A)` if `A` is T1.
 * `BialgHom.locallyCompactSpace_unipotent`: `U(λ)(A)` is locally compact if the points of the
   coordinate ring of `U(λ)` are.
-* `BialgHom.locallyCompactSpace_parabolic`: the same for the dynamic parabolic `P(λ)`.
+* `BialgHom.locallyCompactSpace_parabolic`, `BialgHom.locallyCompactSpace_levi`: the same for the
+  dynamic parabolic `P(λ)` and the dynamic Levi subgroup `Z(λ)`.
 * `BialgHom.isOpenQuotientMap_continuousLimitToLevi`: the limit homomorphism is an open quotient map
   if the multiplication of `G(A)` is separately continuous.
 * `TauCeti.Cocharacter.tendsto_pointsHom_mul_mul_inv_nhds_limit`: `λ(t) g λ(t)⁻¹` tends to the limit
@@ -183,6 +185,16 @@ instance locallyCompactSpace_parabolic {R H A : Type*} [CommRing R] [CommRing H]
     LocallyCompactSpace (parabolic A l) := by
   rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal]
   exact locallyCompactSpace_quotientPointsSubgroup A (.of R H) (parabolicDefiningHopfIdeal l)
+
+/-- The points of a dynamic Levi subgroup are a locally compact subgroup of the ambient points if
+the points of its coordinate ring are a locally compact space. The ambient group need not be of
+finite type. -/
+instance locallyCompactSpace_levi {R H A : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+    [CommRing A] [Algebra R A] [TopologicalSpace A] (l : H →ₐc[R] LaurentPolynomial R)
+    [LocallyCompactSpace (WithConv ((H ⧸ (leviDefiningHopfIdeal l).toIdeal) →ₐ[R] A))] :
+    LocallyCompactSpace (levi A l) := by
+  rw [← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R A)]
+  exact locallyCompactSpace_quotientPointsSubgroup A (.of R H) (leviDefiningHopfIdeal l)
 
 end BialgHom
 

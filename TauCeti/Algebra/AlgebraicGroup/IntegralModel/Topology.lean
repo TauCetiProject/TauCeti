@@ -33,6 +33,8 @@ point topology.
 * `TauCeti.IntegralModel.isCompact_integralPoints`, `TauCeti.IntegralModel.isOpen_integralPoints`:
   for `O → K` injective, the integral points of a Hopf algebra over `O` are compact when the image
   of `O` in `K` is, and open when this image is and the algebra is of finite type.
+* `TauCeti.IntegralModel.compactSpace_integralPoints`: the integral points of a Hopf algebra over
+  the valuation ring of a nonarchimedean local field are a compact group.
 * `TauCeti.IntegralModel.isCompact_range_pointsMap`, `TauCeti.IntegralModel.isOpen_range_pointsMap`:
   the points of a model with values in a compact, respectively open, subalgebra form a compact,
   respectively open, subset of the points of the generic fibre.
@@ -140,6 +142,14 @@ theorem isCompact_integralPoints {O K : Type*} [CommRing O] [CommRing K] [Algebr
     IsCompact (integralPoints O K A : Set (WithConv (K ⊗[O] A →ₐ[K] K))) := by
   rw [integralPoints_eq_range_pointsMap_bot, MonoidHom.coe_range]
   exact isCompact_range_pointsMap _ _ (by rwa [Algebra.coe_bot])
+
+/-- The integral points of a commutative Hopf algebra over the valuation ring `𝒪[E]` of a
+nonarchimedean local field `E` are a compact group. -/
+instance compactSpace_integralPoints {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
+    [IsNonarchimedeanLocalField E] (A : Type*) [CommRing A] [HopfAlgebra 𝒪[E] A] :
+    CompactSpace (integralPoints 𝒪[E] E A) :=
+  isCompact_iff_compactSpace.1 <|
+    isCompact_integralPoints A (isCompact_range isClosedEmbedding_ofId_integer.continuous)
 
 end IntegralPoints
 
