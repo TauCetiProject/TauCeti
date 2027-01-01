@@ -188,16 +188,20 @@ def map (G : C ⥤ D) (κ : F ⋙ G ≅ G.op ⋙ F')
     { carrier := G.obj V.carrier
       form := G.mapIso V.form ≪≫ κ.app (op V.carrier)
       app_comp_map_form := by
-        have h := κ.hom.naturality V.form.hom.op
-        dsimp at h
-        dsimp
+        have h : G.map (F.map V.form.hom.op) ≫ κ.hom.app (op V.carrier) =
+            κ.hom.app (op (F.obj (op V.carrier))) ≫ F'.map (G.map V.form.hom).op := by
+          simpa only [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op] using
+            κ.hom.naturality V.form.hom.op
+        simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, op_comp]
         rw [F'.map_comp, ← reassoc_of% hκ, ← h, ← G.map_comp_assoc,
           V.app_comp_map_form] }
   map {V W} f := homMk (V := ⟨G.obj V.carrier, _, _⟩) (W := ⟨G.obj W.carrier, _, _⟩)
       (G.map f.hom) (by
-    have h := κ.hom.naturality f.hom.op
-    dsimp at h
-    dsimp
+    have h : G.map (F.map f.hom.op) ≫ κ.hom.app (op V.carrier) =
+        κ.hom.app (op W.carrier) ≫ F'.map (G.map f.hom).op := by
+      simpa only [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op] using
+        κ.hom.naturality f.hom.op
+    simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom]
     rw [Category.assoc, ← h, ← G.map_comp_assoc, ← G.map_comp_assoc, Category.assoc,
       f.hom_comp_form_comp_map])
   map_id V := hom_ext (G.map_id V.carrier)
