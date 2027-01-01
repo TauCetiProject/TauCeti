@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Units.Decomposition
-public import TauCeti.Topology.Algebra.Group.GeneratedByCompactSubgroups
+public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 
 /-!
 # Compact elements of the multiplicative group of a local field

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import TauCeti.Topology.Algebra.Group.GeneratedByCompactSubgroups
+public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DetSection
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal

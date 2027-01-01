@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
-public import TauCeti.Topology.Algebra.Group.GeneratedByCompactSubgroups
+public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 
 /-!
 # Unramified characters as points of a diagonalizable group

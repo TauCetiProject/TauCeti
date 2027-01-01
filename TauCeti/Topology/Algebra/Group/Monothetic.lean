@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.SubmonoidClosure
-public import TauCeti.Topology.Algebra.Group.GeneratedByCompactSubgroups
+public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 import Mathlib.Topology.LocallyFinite
 
 /-!

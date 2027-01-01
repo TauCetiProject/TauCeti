@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.FixedCocharacter
 public import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 public import TauCeti.NumberTheory.LocalField.CharacterValuation
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
-public import TauCeti.Topology.Algebra.Group.GeneratedByCompactSubgroups
+public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Topology
 import TauCeti.Topology.Algebra.Group.DiscreteCoordinates

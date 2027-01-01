@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.SplitTorus
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Topology
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.DVRExtension.Basic
-public import TauCeti.Topology.Algebra.Group.GeneratedByCompactSubgroups
+public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SeparablyClosed

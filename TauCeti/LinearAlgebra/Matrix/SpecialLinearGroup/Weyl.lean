@@ -14,9 +14,9 @@ The three-transvection Weyl word exchanges two coordinate root subgroups. Its tw
 off-diagonal entries are a unit and the negative inverse unit. The word lies in the elementary
 subgroup, and conjugation by it exchanges opposite transvections with the corresponding square
 scale factors and inverts the two-coordinate unit diagonal matrix
-(`Matrix.SpecialLinearGroup.transvectionWeylUnit_mul_diag2nUnit_mul_inv`). The word is not central
-(`Matrix.SpecialLinearGroup.transvectionWeylUnit_notMem_center`), and it has finite order
-(`Matrix.SpecialLinearGroup.isOfFinOrder_transvectionWeylUnit`).
+(`Matrix.SpecialLinearGroup.transvectionWeylUnit_mul_diag2nUnit_mul_inv`). The word has finite
+order (`Matrix.SpecialLinearGroup.isOfFinOrder_transvectionWeylUnit`), and over a nontrivial ring it
+is not central (`Matrix.SpecialLinearGroup.transvectionWeylUnit_notMem_center`).
 -/
 
 public section

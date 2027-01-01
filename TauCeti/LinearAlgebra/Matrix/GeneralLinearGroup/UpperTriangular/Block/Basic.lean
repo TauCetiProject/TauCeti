@@ -46,8 +46,8 @@ When a group `G` acts on `R` by ring automorphisms, `TauCeti.glMapMulAut` preser
 * `TauCeti.BlockTriangularGroup.diagBlocks`: the homomorphism to the product of the general
   linear groups of the diagonal blocks, with `TauCeti.BlockTriangularGroup.diagBlocks_surjective`
   and `TauCeti.BlockTriangularGroup.mem_ker_diagBlocks_iff`.
-* `TauCeti.leviProjection_comp_blockDiagonalHom_surjective`: every element of the Levi subgroup is
-  block diagonal with invertible blocks.
+* `TauCeti.leviProjection_blockDiagonalHom`: the Levi projection of a block diagonal matrix is the
+  element of the Levi subgroup with the same blocks.
 * `TauCeti.BlockTriangularGroup.reindex`: the isomorphism of block triangular groups given by a
   relabelling of the indices.
 * `TauCeti.BlockTriangularGroup.det_diagBlock_inclusion`: for a monotone ranking, the determinants
@@ -223,19 +223,20 @@ theorem coe_blockDiagonalHom (g : (a : α) → GL {i // b i = a} R) :
         (blockDiagonal' fun a => (g a : Matrix {i // b i = a} {i // b i = a} R)) := by
   simp [blockDiagonalHom]
 
+/-- The Levi projection of the block diagonal matrix with the blocks `g a` is the element of the
+Levi subgroup with these blocks. -/
+@[simp]
+theorem _root_.TauCeti.leviProjection_blockDiagonalHom (g : (a : α) → GL {i // b i = a} R) :
+    leviProjection b R (blockDiagonalHom R b g) = (leviSubgroupMulEquiv R b).symm g := by
+  rw [blockDiagonalHom_def, MonoidHom.comp_apply, leviProjection_inclusion,
+    MulEquiv.coe_toMonoidHom]
+
 /-- The block diagonal embedding is a section of the diagonal blocks. -/
 @[simp]
 theorem diagBlocks_blockDiagonalHom (g : (a : α) → GL {i // b i = a} R) :
     diagBlocks R b (blockDiagonalHom R b g) = g := by
-  rw [← leviSubgroupMulEquiv_leviProjection, blockDiagonalHom_def, MonoidHom.comp_apply,
-    leviProjection_inclusion, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply]
-
-/-- **Every element of the Levi subgroup is block diagonal with invertible blocks**: the
-homomorphism from `∏ₐ GL {i // b i = a} R` to the Levi subgroup that sends a family of blocks to the
-block diagonal matrix is surjective. -/
-theorem _root_.TauCeti.leviProjection_comp_blockDiagonalHom_surjective :
-    Function.Surjective ((leviProjection b R).comp (blockDiagonalHom R b)) := fun g ↦
-  ⟨leviSubgroupMulEquiv R b g, by simp [blockDiagonalHom_def]⟩
+  rw [← leviSubgroupMulEquiv_leviProjection, leviProjection_blockDiagonalHom,
+    MulEquiv.apply_symm_apply]
 
 /-- The diagonal blocks of the invertible block triangular matrices are arbitrary. -/
 theorem diagBlocks_surjective : Function.Surjective (diagBlocks R b) :=
