@@ -29,11 +29,13 @@ small, and then so can the conditional entropy `H(η | b)`
 the bound `h(T, join_N ξ) ≤ h(T, ξ)` of `TauCeti.partitionEntropyRate_iteratedPartitionLabel_le`,
 and the finite-partition formula `TauCeti.measureEntropy_eq_iSup_fin` then give the theorem.
 
-The approximation, for a finite measure, and the rate bound, for an invariant probability measure,
-hold for any increasing sequence of labels whose σ-algebras generate
-(`TauCeti.exists_measure_ne_comp_le_of_monotone`,
-`TauCeti.partitionEntropyRate_le_of_monotone_comap`); the two-sided theorem in
-`TauCeti/Dynamics/Ergodic/MeasureEntropy/TwoSidedGenerator.lean` applies them to windows.
+The approximation and a bound on entropy rates also hold for increasing sequences of measurable
+labels whose σ-algebras generate modulo `μ`-null sets. For a finite measure, every measurable label
+into a nonempty finite type with measurable singletons is approximated through them
+(`TauCeti.exists_measure_ne_comp_le_of_monotone`). For an invariant probability measure and
+countable labels `ζ N` with `h(T, ζ N) ≤ c`, every measurable finite label `η` has `h(T, η) ≤ c`
+(`TauCeti.partitionEntropyRate_le_of_monotone_comap`). The two-sided theorem in
+`TauCeti/Dynamics/Ergodic/MeasureEntropy/TwoSidedGenerator.lean` applies the bound to windows.
 
 ## Main results
 
