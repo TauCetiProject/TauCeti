@@ -9,7 +9,9 @@ public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 import TauCeti.GroupTheory.DoubleCoset.RightCoset
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
 # Right coset decompositions of the double coset of `diag(π, 1)`
@@ -28,7 +30,8 @@ The representatives are the lower triangular matrices `x_c = !![π, 0; c, 1] = �
 (`TauCeti.lowerTriRep`). The computation rests on conjugation by `η`: for `w ∈ GL₂(R)`, the matrix
 `η w η⁻¹` has entries `w₀₀, ϖ w₀₁, w₁₀ / ϖ, w₁₁`, so it lies in `K₀(I)` exactly when
 `w₁₀ ∈ ϖ I` (`TauCeti.diagGL_mul_map_mul_inv_mem_map_GL2K0_iff`). In particular
-`U ∩ η⁻¹ U η` is cut out by `w₁₀ ∈ ϖ ρ R`.
+`U ∩ η⁻¹ U η` is cut out by `w₁₀ ∈ ϖ ρ R`. As `η⁻¹` is `diag(1, π)` up to a scalar, this says that
+`K₀(I) ∩ g K₀(I) g⁻¹ = K₀(ϖ I)` for `g = diag(1, π)` (`TauCeti.mackeySubgroup_diagonal_map_GL2K0`).
 
 If `ϖ ∣ ρ` and the residues modulo `ϖ` of a family `α i` enumerate `R ⧸ ϖ`, then `U η U` is
 the disjoint union of the right cosets `U x_{ρ α i}`, for `U` the image of `K₀(ρ)`
@@ -174,6 +177,29 @@ theorem diagGL_mul_map_mul_inv_mem_map_GL2K0_iff (hπ : algebraMap R K ϖ = π) 
   · rintro ⟨c, hc, h10⟩
     obtain ⟨w', h, h'10, -⟩ := exists_map_eq_diagGL_mul_map_mul_inv hπ h10
     exact ⟨w', GL2K0.mem_iff.mpr (h'10 ▸ hc), h⟩
+
+/-- **`K₀(ϖ I)` as an intersection of conjugates.** For `g = diag(1, π)`, the image of `K₀(I)` in
+`GL₂(K)` meets its conjugate by `g` in the image of `K₀(ϖ I)`. -/
+theorem mackeySubgroup_diagonal_map_GL2K0 (hπ : algebraMap R K ϖ = π) (I : Ideal R) :
+    mackeySubgroup (GeneralLinearGroup.diagonal ![1, π])
+        ((GL2K0 I).map (GeneralLinearGroup.map (algebraMap R K)))
+        ((GL2K0 I).map (GeneralLinearGroup.map (algebraMap R K))) =
+      (GL2K0 (Ideal.span {ϖ} * I)).map (GeneralLinearGroup.map (algebraMap R K)) := by
+  -- `diag(1, π)⁻¹` is `diag(π, 1)` up to a scalar, so both conjugate in the same way.
+  have hdiag : GeneralLinearGroup.scalar (Fin 2) π⁻¹ * GeneralLinearGroup.diagonal ![π, 1] =
+      (GeneralLinearGroup.diagonal ![1, π])⁻¹ := by
+    rw [eq_inv_iff_mul_eq_one, mul_assoc, diagGL_fin_two_mul_swap, ← map_mul, mul_one,
+      inv_mul_cancel, map_one]
+  have hconj := GeneralLinearGroup.forall_conj_eq_iff_exists_scalar_mul_eq.2 ⟨_, hdiag⟩
+  simp only [inv_inv] at hconj
+  ext u
+  rw [mem_mackeySubgroup_iff, hconj]
+  constructor
+  · rintro ⟨⟨w, -, rfl⟩, hw⟩
+    exact ⟨w, GL2K0.mem_iff.2 ((diagGL_mul_map_mul_inv_mem_map_GL2K0_iff hπ I w).1 hw), rfl⟩
+  · rintro ⟨w, hw, rfl⟩
+    exact ⟨⟨w, GL2K0_mono Ideal.mul_le_right hw, rfl⟩,
+      (diagGL_mul_map_mul_inv_mem_map_GL2K0_iff hπ I w).2 (GL2K0.mem_iff.1 hw)⟩
 
 /-- **Conjugation into `K₁(I)`.** For `w ∈ GL₂(R)`, the conjugate `diag(π, 1) w diag(π, 1)⁻¹` lies
 in the image of `K₁(I)` in `GL₂(K)` exactly when the lower left entry of `w` lies in `ϖ I` and its
