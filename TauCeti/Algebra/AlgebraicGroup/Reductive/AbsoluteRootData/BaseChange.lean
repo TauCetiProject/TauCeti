@@ -72,15 +72,10 @@ private theorem isMaximalTorus_baseChange_torus :
       (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure K)
         (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)).obj
       (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure K)
-        (CommHopfAlgCat.baseChangeHopfIdeal (K := K) D.torus)) := by
-  let φ : AlgebraicClosure k →ₐ[k] AlgebraicClosure K := IsAlgClosed.lift
-  let _ : Algebra (AlgebraicClosure k) (AlgebraicClosure K) := φ.toRingHom.toAlgebra
-  have : IsScalarTower k (AlgebraicClosure k) (AlgebraicClosure K) := .of_algHom φ
-  exact (HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff (E := K)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := K) D.torus)) :=
+  (HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff (E := K)
     (AlgebraicClosure K)).mpr <|
-      (HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff
-        (E := AlgebraicClosure k) (AlgebraicClosure K)).mp <|
-          D.isMaximalTorus_baseChange.baseChange (AlgebraicClosure K)
+      D.isMaximalTorus_baseChange.baseChange_of_baseChange_of_isAlgClosed (AlgebraicClosure K)
 
 /-- The base change of the torus of an absolute root datum splits over the compositum of `K` with a
 splitting field. -/
