@@ -119,11 +119,7 @@ theorem IsBorelOverAlgClosed.baseChange {H : FiniteTypeCommHopfAlgCat.{u, u} k}
   obtain ⟨_, hmin⟩ := (isBorelOverAlgClosed_iff k H I).mp hI
   -- Pass to the reduction `G_red` of `G`, which contains every Borel candidate.
   let R := reduction k H
-  have hRI : R ≤ I := by
-    have : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H I) :=
-      (smoothCommHopfAlgProperty_iff _).mp hmin.prop.smooth
-    have : _root_.IsReduced (H ⧸ I.toIdeal) := isReduced_of_smooth k _
-    exact reduction_le_of_isReduced_quotient k H I
+  have hRI : R ≤ I := hmin.prop.reduction_le
   have hred := (hI.map_of_le hRI).baseChange_of_isReduced (K := K)
   -- Over `K`, the base change of `G_red` still contains every Borel candidate of `G_K`.
   let qK :=

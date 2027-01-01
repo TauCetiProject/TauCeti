@@ -17,10 +17,10 @@ import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Descent
 
 Let `E` be a nonarchimedean local field of any characteristic, let `k` be a field with a
 homomorphism to `E`, for instance `k = E` or a number field with a completion `E`, and let `P` be a
-parabolic subgroup of a smooth connected affine group `G` over `k`, for instance of a reductive
-group. Let `N` be a normal closed subgroup of `P` over `k` whose base change to an algebraic closure
-of `k` is the unipotent radical of `P` there. This file proves that the modular character of the
-locally compact group `P(E)` is
+parabolic subgroup of a connected affine group `G` of finite type over `k`, for instance of a
+reductive group. Let `N` be a normal closed subgroup of `P` over `k` whose base change to an
+algebraic closure of `k` is the unipotent radical of `P` there. This file proves that the modular
+character of the locally compact group `P(E)` is
 
 `δ_P(p) = |det (Ad p | Lie N)|_E`,
 
@@ -60,13 +60,14 @@ universe u
 namespace TauCeti.LocalIntegration
 
 variable {k E : Type u} [Field k] [Field E] [Algebra k E] [ValuativeRel E] [TopologicalSpace E]
-  [IsNonarchimedeanLocalField E] {G : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.Smooth k G]
+  [IsNonarchimedeanLocalField E] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
   {P : HopfIdeal k G}
 
 /-- **The modular character of a parabolic subgroup** over a nonarchimedean local field `E` of any
-characteristic is `|det (Ad p | Lie N)|_E`. Here `P` is a parabolic subgroup of a smooth connected
-affine group over a field `k` with a homomorphism to `E`, and `N` is a normal closed subgroup of `P`
-whose base change to an algebraic closure of `k` is the unipotent radical of `P` there. -/
+characteristic is `|det (Ad p | Lie N)|_E`. Here `P` is a parabolic subgroup of a connected affine
+group of finite type over a field `k` with a homomorphism to `E`, and `N` is a normal closed
+subgroup of `P` whose base change to an algebraic closure of `k` is the unipotent radical of `P`
+there. -/
 theorem modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_of_baseChangeHopfIdeal_eq
     (hP : HopfIdeal.IsParabolic k G.obj P)
     (hG : geometricallyConnectedCommHopfAlgProperty k G.obj)
@@ -85,8 +86,9 @@ theorem modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_of_baseChangeHop
     hP.det_adjointRepresentation_eq_of_baseChangeHopfIdeal_eq hG hN hrad]
 
 /-- **The modular character of a parabolic subgroup** over a nonarchimedean local field `E` is
-`|det (Ad p | Lie R_u(P))|_E`, for a parabolic subgroup `P` of a smooth connected affine group over
-a perfect field `k` with a homomorphism to `E`, for instance `k = E` of characteristic zero. -/
+`|det (Ad p | Lie R_u(P))|_E`, for a parabolic subgroup `P` of a connected affine group of finite
+type over a perfect field `k` with a homomorphism to `E`, for instance `k = E` of characteristic
+zero. -/
 theorem modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_unipotentRadical
     [PerfectField k] (hP : HopfIdeal.IsParabolic k G.obj P)
     (hG : geometricallyConnectedCommHopfAlgProperty k G.obj)

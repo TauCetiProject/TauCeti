@@ -44,9 +44,9 @@ assume that a Borel subgroup of `G` is its own normalizer on rational points, an
 is false without this hypothesis. For example, let `W` be trivial, let `B'` be a Borel
 subgroup of `SL₂`, and let `G = (SL₂ × SL₂) ⋊ ℤ/2`, where `ℤ/2` exchanges the factors. The parabolic
 subgroups `SL₂ × B'` and `B' × SL₂` both contain the Borel subgroup `B' × B'`, and they are
-conjugate but not equal. For smooth connected `G` the hypothesis holds by Chevalley's normalizer
+conjugate but not equal. For connected `G` the hypothesis holds by Chevalley's normalizer
 theorem
-(`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_smooth_of_connectedSpace`).
+(`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_connectedSpace`).
 For `GLₙ₊₁`, `TauCeti.RepresentationTheory.Langlands.LGroup.Parabolic.GeneralLinear` states the
 results without it. The same hypothesis appears in
 `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_iff`.

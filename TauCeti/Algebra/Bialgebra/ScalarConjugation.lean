@@ -60,6 +60,15 @@ theorem scalarConj_apply (σ : K ≃ₐ[k] K) (f : K ⊗[k] A →ₐc[K] K ⊗[k
     f.scalarConj σ x = σ • f (σ⁻¹ • x) :=
   f.toAlgHom.scalarConj_apply σ x
 
+/-- A morphism of scalar-extended bialgebras is surjective exactly when its conjugate by a scalar
+automorphism is. -/
+@[simp]
+theorem scalarConj_surjective_iff (σ : K ≃ₐ[k] K) {f : K ⊗[k] A →ₐc[K] K ⊗[k] B} :
+    Function.Surjective (f.scalarConj σ) ↔ Function.Surjective f := by
+  have h : ⇑(f.scalarConj σ) = MulAction.toPerm σ ∘ f ∘ MulAction.toPerm σ⁻¹ :=
+    funext (scalarConj_apply σ f)
+  rw [h, Equiv.comp_surjective, Equiv.surjective_comp]
+
 /-- Scalar conjugation acts on the values of the original algebra's elements. -/
 @[simp]
 theorem scalarConj_one_tmul (σ : K ≃ₐ[k] K) (f : K ⊗[k] A →ₐc[K] K ⊗[k] B) (a : A) :

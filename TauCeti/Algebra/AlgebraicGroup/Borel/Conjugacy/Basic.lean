@@ -24,7 +24,7 @@ of all finite-type affine groups, it suffices to prove it for smooth connected g
 The smooth connected conjugacy theorem is a hypothesis here, not a conclusion.
 
 The construction uses `HopfIdeal.identityComponent_le_of_le` and
-`HopfIdeal.reduction_le_of_isReduced_quotient`; transfer uses
+`HopfIdeal.IsBorelCandidate.reduction_le`; transfer uses
 `HopfIdeal.exists_conjugate_eq_comapOfSurjective`.
 
 ## References
@@ -79,13 +79,8 @@ theorem exists_conjugate_eq_of_isBorelOverAlgClosed_of_smooth_connected
   let _ : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H N) :=
     (smoothCommHopfAlgProperty_iff _).mp
       (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _)
-  have hP : ∀ B : HopfIdeal k H, IsBorelCandidate k H B → P ≤ B := by
-    intro B hB
-    let _ : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H B) :=
-      (smoothCommHopfAlgProperty_iff _).mp hB.smooth
-    let _ : IsReduced (H ⧸ B.toIdeal) := isReduced_of_smooth k _
-    exact identityComponent_le_of_le (reduction_le_of_isReduced_quotient k H B)
-      hB.geometricallyConnected
+  have hP : ∀ B : HopfIdeal k H, IsBorelCandidate k H B → P ≤ B := fun B hB ↦
+    identityComponent_le_of_le hB.reduction_le hB.geometricallyConnected
   exact exists_conjugate_eq_of_isBorelOverAlgClosed_of_quotient P
     (hconj _ N.smooth_identityComponent N.geometricallyConnected_identityComponent)
     hI hJ (hP I ((isBorelOverAlgClosed_iff _ _ _).mp hI).2.prop)

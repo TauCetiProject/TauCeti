@@ -14,10 +14,10 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.AdjointDeterminant
 /-!
 # The adjoint determinant of a parabolic subgroup
 
-Let `P` be a parabolic subgroup of a smooth connected affine group `G` over a field `k` of any
-characteristic, for instance of a reductive group. Let `N` be a normal closed subgroup of `P` over
-`k` whose base change to an algebraic closure of `k` is the unipotent radical of `P` there. This
-file proves
+Let `P` be a parabolic subgroup of a connected affine group `G` of finite type over a field `k` of
+any characteristic, for instance of a reductive group. Let `N` be a normal closed subgroup of `P`
+over `k` whose base change to an algebraic closure of `k` is the unipotent radical of `P` there.
+This file proves
 
 `det (Ad p | Lie P) = det (Ad p | Lie N)`
 
@@ -55,12 +55,13 @@ namespace TauCeti.HopfIdeal.IsParabolic
 universe u w
 
 variable {k : Type u} [Field k] {A : Type w} [CommRing A] [Algebra k A]
-  {G : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.Smooth k G] {P : HopfIdeal k G}
+  {G : FiniteTypeCommHopfAlgCat.{u, u} k} {P : HopfIdeal k G}
 
 /-- **The adjoint determinant of a parabolic subgroup is computed on its unipotent radical**, over
-an arbitrary field. Let `P` be a parabolic subgroup of a smooth connected affine group and let `N`
-be a normal closed subgroup of `P` whose base change to an algebraic closure is the unipotent
-radical of `P` there. Then `det (Ad p | Lie P) = det (Ad p | Lie N)` for every point `p` of `P`. -/
+an arbitrary field. Let `P` be a parabolic subgroup of a connected affine group of finite type and
+let `N` be a normal closed subgroup of `P` whose base change to an algebraic closure is the
+unipotent radical of `P` there. Then `det (Ad p | Lie P) = det (Ad p | Lie N)` for every point `p`
+of `P`. -/
 theorem det_adjointRepresentation_eq_of_baseChangeHopfIdeal_eq (hP : IsParabolic k G.obj P)
     (hG : geometricallyConnectedCommHopfAlgProperty k G.obj)
     {N : HopfIdeal k (FiniteTypeCommHopfAlgCat.quotient G P)} (hN : N.IsNormal)
@@ -77,7 +78,7 @@ theorem det_adjointRepresentation_eq_of_baseChangeHopfIdeal_eq (hP : IsParabolic
 
 /-- **The adjoint determinant of a parabolic subgroup is computed on its unipotent radical**, over a
 perfect field: `det (Ad p | Lie P) = det (Ad p | Lie R_u(P))` for every point `p` of a parabolic
-subgroup `P` of a smooth connected affine group. -/
+subgroup `P` of a connected affine group of finite type. -/
 theorem det_adjointRepresentation_eq_unipotentRadical [PerfectField k]
     (hP : IsParabolic k G.obj P) (hG : geometricallyConnectedCommHopfAlgProperty k G.obj)
     (p : WithConv (FiniteTypeCommHopfAlgCat.quotient G P →ₐ[k] A)) :

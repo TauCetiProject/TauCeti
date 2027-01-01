@@ -54,9 +54,9 @@ semisimple point of `G` is conjugate to a point of `T`, because the powers of a 
 point are dense in a torus.
 
 That the `T`-fixed cosets correspond bijectively to the Borel subgroups containing `T` needs
-`N_G(B) = B` (Milne, Theorem 17.48) and is not proved here. For smooth connected groups, the
+`N_G(B) = B` (Milne, Theorem 17.48) and is not proved here. For connected groups, the
 equality `N_G(B) = B` on rational points is
-`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_smooth_of_connectedSpace`.
+`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_connectedSpace`.
 
 Coordinate rings reverse arrows: a closed subgroup is cut out by a Hopf ideal, a larger subgroup
 has a smaller ideal, and `I.conjugate g` cuts out `g T g⁻¹` when `I` cuts out `T`.

@@ -212,7 +212,6 @@ theorem forall_isParabolic_constantTerm_eq_zero_iff (hG : reductiveCommHopfAlgPr
     (∀ P : HopfIdeal K G, HopfIdeal.IsParabolic K G.obj P → P ≠ ⊥ → constantTerm P f = 0) ↔
       ∀ P : HopfIdeal K G, HopfIdeal.IsMaximalParabolic K G.obj P → constantTerm P f = 0 := by
   refine ⟨fun h P hP ↦ h P hP.isParabolic hP.ne_bot, fun h P hP hP' ↦ ?_⟩
-  have := hG.smooth
   obtain ⟨Q, hQP, hQ⟩ := hP.exists_isMaximalParabolic_le hP' hG.geometricallyConnected
   exact constantTerm_eq_zero_of_isParabolic hP hQP hf (fun γ _ ↦ hinv γ) (h Q hQ)
 

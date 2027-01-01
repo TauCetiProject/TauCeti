@@ -17,9 +17,9 @@ among the parabolic subgroups of `G` other than `G`. On defining Hopf ideals inc
 and `G` is cut out by `⊥`, so this is minimality among the nonzero Hopf ideals that define parabolic
 subgroups.
 
-In a smooth connected affine group over any field, for instance a reductive group, every proper
-parabolic subgroup `P` is contained in a maximal one. The reason is that parabolic subgroups are
-smooth and connected (`TauCeti.HopfIdeal.IsParabolic.geometricallyConnected`), and a smooth
+In a connected affine group of finite type over any field, for instance a reductive group, every
+proper parabolic subgroup `P` is contained in a maximal one. The reason is that parabolic subgroups
+are smooth and connected (`TauCeti.HopfIdeal.IsParabolic.geometricallyConnected`), and a smooth
 connected closed subgroup has larger dimension than every smooth closed subgroup properly contained
 in it.
 
@@ -105,12 +105,12 @@ theorem isMaximalParabolic_conjugate_iff (I : HopfIdeal k H) (g : WithConv (H �
 
 end Conjugation
 
-variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.Smooth k G]
+variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
   {P : HopfIdeal k G}
 
-/-- **Every proper parabolic subgroup is contained in a maximal one**, for a smooth
-geometrically connected affine group over any field, for instance a reductive group. On defining
-Hopf ideals, inclusions are reversed and the whole group is `⊥`. -/
+/-- **Every proper parabolic subgroup is contained in a maximal one**, for a
+geometrically connected affine group of finite type over any field, for instance a reductive group.
+On defining Hopf ideals, inclusions are reversed and the whole group is `⊥`. -/
 theorem IsParabolic.exists_isMaximalParabolic_le (hP : IsParabolic k G.obj P) (hP' : P ≠ ⊥)
     (hG : geometricallyConnectedCommHopfAlgProperty k G.obj) :
     ∃ Q ≤ P, IsMaximalParabolic k G.obj Q := by

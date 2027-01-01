@@ -42,8 +42,8 @@ the upper-triangular Borel subgroup and applies the classification of reduced cl
 containing it, `GeneralLinear.exists_unique_standardWeight_eq`.
 
 That every parabolic subgroup, standard or not, is its own normalizer on rational points holds for
-all smooth connected groups; see
-`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_le_of_smooth_of_connectedSpace`.
+all connected groups; see
+`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_le_of_connectedSpace`.
 
 ## Main declarations
 

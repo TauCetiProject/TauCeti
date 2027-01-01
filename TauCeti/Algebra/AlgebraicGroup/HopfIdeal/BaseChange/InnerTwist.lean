@@ -16,22 +16,19 @@ Let `G` and `G'` be affine groups over a commutative ring `k`, let `L` be a comm
 and let `ψ : G_L ≃ G'_L` be an inner twist. For a closed subgroup `P` of `G'_L` and an automorphism
 `σ` of `L` over `k`, the subgroups `σ(ψ⁻¹(P))` and `ψ⁻¹(σ(P))` of `G_L` are conjugate under `G(L)`.
 Hence `P ↦ ψ⁻¹(P)` respects the action of the automorphisms of `L` on conjugacy classes of closed
-subgroups, and the class of `P` is stable exactly when the class of `ψ⁻¹(P)` is. In particular, the
-class of `ψ⁻¹(P)` is stable if `P` is defined over `k`, although `ψ⁻¹(P)` need not be.
+subgroups, and the class of `P` is Galois-stable exactly when the class of `ψ⁻¹(P)` is. In
+particular, the class of `ψ⁻¹(P)` is Galois-stable if `P` is defined over `k`, although `ψ⁻¹(P)`
+need not be.
 
 In coordinates `ψ` is an isomorphism `e` from the coordinate algebra of `G'_L` to that of `G_L`, and
 `ψ⁻¹(P)` is cut out by the inverse image of the Hopf ideal of `P` under `e.inv`.
 
 ## Main results
 
-* `TauCeti.CommHopfAlgCat.exists_conjugate_comapOfSurjective_inv_eq_iff`: closed subgroups are
-  conjugate exactly when their inverse images under an isomorphism are.
-* `TauCeti.CommHopfAlgCat.exists_conjugate_comapOfSurjective_inv_eq_iff_of_conjugate_eq`: two closed
-  subgroups have inverse images conjugate to the same subgroup exactly when they are conjugate.
 * `TauCeti.GaloisPoints.mapBaseChangeHopfIdeal_comapOfSurjective_inv`: if `σ(ψ) = ψ ∘ Ad(g)`, then
   `σ(ψ⁻¹(P)) = g⁻¹ ψ⁻¹(σ(P)) g`.
-* `TauCeti.GaloisPoints.IsInnerTwist.hasStableConjugacyClass_comapOfSurjective_inv_iff`: an inner
-  twist preserves and reflects stability of conjugacy classes of closed subgroups.
+* `TauCeti.GaloisPoints.IsInnerTwist.hasGaloisStableConjugacyClass_comapOfSurjective_inv_iff`: an
+  inner twist preserves and reflects Galois stability of conjugacy classes of closed subgroups.
 
 ## References
 
@@ -41,38 +38,6 @@ In coordinates `ψ` is an isomorphism `e` from the coordinate algebra of `G'_L` 
 public section
 
 open CategoryTheory
-
-namespace TauCeti.CommHopfAlgCat
-
-/-- Under an isomorphism of affine groups, two closed subgroups are conjugate by a rational point
-exactly when their inverse images are. -/
-theorem exists_conjugate_comapOfSurjective_inv_eq_iff {R : Type*} [CommRing R]
-    {H K : _root_.CommHopfAlgCat R} (e : H ≅ K) (I J : HopfIdeal R H) :
-    (∃ g : WithConv (K →ₐ[R] R),
-      (I.comapOfSurjective e.inv.hom (ConcreteCategory.bijective_of_isIso e.inv).2).conjugate g =
-        J.comapOfSurjective e.inv.hom (ConcreteCategory.bijective_of_isIso e.inv).2) ↔
-      ∃ g : WithConv (H →ₐ[R] R), I.conjugate g = J := by
-  refine ⟨fun h ↦ ?_, HopfIdeal.exists_conjugate_eq_comapOfSurjective I J _ _⟩
-  simpa only [comapOfSurjective_inv_hom] using HopfIdeal.exists_conjugate_eq_comapOfSurjective _ _
-    e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2 h
-
-/-- Let `φ : G ≃ G'` be an isomorphism of affine groups, let `P₁` and `P₂` be closed subgroups of
-`G'`, and let `Q` be a closed subgroup of `G` conjugate to `φ⁻¹(P₁)`. Then `Q` is conjugate to
-`φ⁻¹(P₂)` exactly when `P₁` and `P₂` are conjugate. -/
-theorem exists_conjugate_comapOfSurjective_inv_eq_iff_of_conjugate_eq {R : Type*} [CommRing R]
-    {H K : _root_.CommHopfAlgCat R} (e : H ≅ K) {P₁ P₂ : HopfIdeal R H} {Q : HopfIdeal R K}
-    {x : WithConv (K →ₐ[R] R)}
-    (hx : (P₁.comapOfSurjective e.inv.hom
-      (ConcreteCategory.bijective_of_isIso e.inv).2).conjugate x = Q) :
-    (∃ g : WithConv (K →ₐ[R] R),
-      (P₂.comapOfSurjective e.inv.hom (ConcreteCategory.bijective_of_isIso e.inv).2).conjugate g =
-        Q) ↔
-      ∃ g : WithConv (H →ₐ[R] R), P₁.conjugate g = P₂ := by
-  rw [← exists_conjugate_comapOfSurjective_inv_eq_iff e, ← hx]
-  simp only [← HopfIdeal.smul_eq_conjugate, ← MulAction.mem_orbit_iff]
-  rw [MulAction.smul_mem_orbit_iff, MulAction.mem_orbit_symm]
-
-end TauCeti.CommHopfAlgCat
 
 namespace TauCeti.GaloisPoints
 
@@ -106,20 +71,20 @@ theorem mapBaseChangeHopfIdeal_comapOfSurjective_inv {σ : L ≃ₐ[k] L} {g : G
   rw [HopfIdeal.mem_comapOfSurjective, HopfIdeal.conjugate_eq_comapOfSurjective,
     HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_comapOfSurjective, hinv, BialgHom.comp_apply]
 
-/-- **An inner twist `ψ : G_L ≃ G'_L` preserves and reflects stability of conjugacy classes**: the
-class of a closed subgroup `P` of `G'_L` is stable under the automorphisms of `L` over `k` exactly
-when the class of the closed subgroup `ψ⁻¹(P)` of `G_L` is. -/
-theorem IsInnerTwist.hasStableConjugacyClass_comapOfSurjective_inv_iff (he : IsInnerTwist e)
+/-- **An inner twist `ψ : G_L ≃ G'_L` preserves and reflects Galois stability of conjugacy
+classes**: the class of a closed subgroup `P` of `G'_L` is stable under the automorphisms of `L`
+over `k` exactly when the class of the closed subgroup `ψ⁻¹(P)` of `G_L` is. -/
+theorem IsInnerTwist.hasGaloisStableConjugacyClass_comapOfSurjective_inv_iff (he : IsInnerTwist e)
     (P : HopfIdeal L (baseChange (K := L) H')) :
     (P.comapOfSurjective e.inv.hom
-        (ConcreteCategory.bijective_of_isIso e.inv).2).HasStableConjugacyClass ↔
-      P.HasStableConjugacyClass := by
-  rw [HopfIdeal.hasStableConjugacyClass_iff, HopfIdeal.hasStableConjugacyClass_iff]
+        (ConcreteCategory.bijective_of_isIso e.inv).2).HasGaloisStableConjugacyClass ↔
+      P.HasGaloisStableConjugacyClass := by
+  rw [HopfIdeal.hasGaloisStableConjugacyClass_iff, HopfIdeal.hasGaloisStableConjugacyClass_iff]
   refine forall_congr' fun σ ↦ ?_
   obtain ⟨g, hg⟩ := isInnerTwist_iff.mp he σ
   rw [mapBaseChangeHopfIdeal_comapOfSurjective_inv hg,
-    ← exists_conjugate_comapOfSurjective_inv_eq_iff e]
-  simp only [← HopfIdeal.smul_eq_conjugate, ← MulAction.mem_orbit_iff]
-  exact MulAction.smul_mem_orbit_iff _ _ _
+    ← exists_conjugate_comapOfSurjective_inv_eq_iff e,
+    ← HopfIdeal.mem_orbit_iff_exists_conjugate_eq, ← HopfIdeal.mem_orbit_iff_exists_conjugate_eq,
+    ← HopfIdeal.smul_eq_conjugate, MulAction.smul_mem_orbit_iff]
 
 end TauCeti.GaloisPoints

@@ -12,13 +12,13 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 /-!
 # Parabolic subgroups are connected
 
-Let `G` be a smooth connected affine group over a field of any characteristic. This file proves that
-every parabolic subgroup `P` of `G` is geometrically connected.
+Let `G` be a connected affine group of finite type over a field of any characteristic. This file
+proves that every parabolic subgroup `P` of `G` is geometrically connected.
 
 Over an algebraically closed field, the identity component `P°` contains a Borel subgroup `B` of
 `G`, since `B` is connected. A rational point `p` of `P` normalizes `P°`, and a closed subgroup
 containing a Borel subgroup is its own normalizer on rational points
-(`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_le_of_smooth_of_connectedSpace`),
+(`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_le_of_connectedSpace`),
 so `p` lies in `P°`. As `P` is reduced, `P = P°`. Over an arbitrary field the statement descends
 from an algebraic closure.
 
@@ -50,9 +50,9 @@ universe u
 variable {k : Type u} [Field k]
 
 /-- **Parabolic subgroups are connected**, over an algebraically closed field. Here `P` is a
-parabolic subgroup of a smooth connected affine group; the group need not be reductive. -/
+parabolic subgroup of a connected affine group of finite type; the group need not be smooth. -/
 theorem IsParabolicOverAlgClosed.geometricallyConnected {G : FiniteTypeCommHopfAlgCat.{u, u} k}
-    [Algebra.Smooth k G] [ConnectedSpace (PrimeSpectrum G)] {P : HopfIdeal k G}
+    [ConnectedSpace (PrimeSpectrum G)] {P : HopfIdeal k G}
     (hP : IsParabolicOverAlgClosed k G P) :
     geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient G.obj P) := by
   have := hP.isAlgClosed
@@ -63,21 +63,21 @@ theorem IsParabolicOverAlgClosed.geometricallyConnected {G : FiniteTypeCommHopfA
   -- A rational point of `P` normalizes `P°`, so it lies in `P°`.
   have hP₀ : P.identityComponent ≤ P := by
     refine le_of_quotientPointsSubgroup_le (K := k) fun p hp ↦ ?_
-    refine (hB.conjugate_eq_self_iff_of_le_of_smooth_of_connectedSpace hB₀ p).mp ?_
+    refine (hB.conjugate_eq_self_iff_of_le_of_connectedSpace hB₀ p).mp ?_
     rw [← identityComponent_conjugate, conjugate_eq_self_of_mem_quotientPointsSubgroup P hp]
   have h := P.geometricallyConnected_identityComponent
   rwa [le_antisymm hP₀ P.le_identityComponent] at h
 
 /-- **Parabolic subgroups are geometrically connected**, over any field. Here `P` is a parabolic
-subgroup of a smooth geometrically connected affine group; the group need not be reductive. -/
-theorem IsParabolic.geometricallyConnected {H : _root_.CommHopfAlgCat.{u} k} [Algebra.Smooth k H]
+subgroup of a geometrically connected affine group of finite type; the group need not be smooth. -/
+theorem IsParabolic.geometricallyConnected {H : _root_.CommHopfAlgCat.{u} k}
+    [Algebra.FiniteType k H]
     (hH : geometricallyConnectedCommHopfAlgProperty k H) {P : HopfIdeal k H}
     (hP : IsParabolic k H P) :
     geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient H P) := by
   let K := AlgebraicClosure k
   let G : FiniteTypeCommHopfAlgCat.{u, u} K := FiniteTypeCommHopfAlgCat.baseChange (K := K)
     ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
-  have : Algebra.Smooth K G := Algebra.Smooth.baseChange k H K
   have : ConnectedSpace (PrimeSpectrum G) := hH.connectedSpace_algebraicClosureBaseChange
   have h := ((isParabolic_iff_isParabolicOverAlgClosed_baseChange k H P).mp
     hP).geometricallyConnected (G := G)
