@@ -8,8 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.LocalModel.Drinfeld.Eisenstein
 public import TauCeti.LinearAlgebra.Eigenspace.Action
 public import TauCeti.RingTheory.AdjoinRoot.Pi
+public import TauCeti.RingTheory.TensorProduct.FractionRing
 public import TauCeti.RingTheory.TensorProduct.Generators
-public import TauCeti.RingTheory.TensorProduct.Maps
 
 import TauCeti.AlgebraicGeometry.LocalModel.Eisenstein.Polynomial
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
@@ -320,9 +320,11 @@ variable {Z W B B' D R : Type u} [CommRing Z] [CommRing W] [CommRing B] [CommRin
   {a : ι → R[X]} (ha : ∀ i, (a i).Monic) (hdvd : ∀ i ≠ i₀, a i ∣ Q.map (ψ i : W →+* R))
   (hdvd₀ : a i₀ * (X - C (algebraMap B R hB.root)) ∣ Q.map (ψ i₀ : W →+* R))
 
-attribute [local instance] Algebra.TensorProduct.mulLeftAlgebra
-  Algebra.TensorProduct.isScalarTower_mulLeftAlgebra_left
-  Algebra.TensorProduct.isScalarTower_mulLeftAlgebra_right
+-- The algebra structure of `R` over `B ⊗[Z] R` given by `x ⊗ r ↦ φ₀(x) r`. The priority is low since
+-- the instance also applies to algebras over `B ⊗[Z] R` such as `(B ⊗[Z] R) ⊗[B] B'`.
+attribute [local instance low] compositumTensorProductAlgebra
+  isScalarTower_left_compositumTensorProductAlgebra
+  isScalarTower_right_compositumTensorProductAlgebra
 
 /-- The isomorphism of `B ⊗[Z] R` with the product of the rings `R[X] ⧸ (ψ i Q)`, for
 `B = W[X] ⧸ (Q)` and maps `ψ i` which split `W` over `R`. -/
@@ -373,7 +375,7 @@ private theorem algebraMap_rapoportZink_eq_eval {y : B ⊗[Z] R} {f : R[X]}
         AdjoinRoot.mk _ (C r * g.map (ψ i₀ : W →+* R)) := by
       simp [Algebra.smul_def]
     rw [h, hθ, Polynomial.eval_mul, Polynomial.eval_C, hmap,
-      Algebra.TensorProduct.algebraMap_mulLeftAlgebra_tmul, mul_comm]
+      algebraMap_compositumTensorProductAlgebra_tmul, Algebra.algebraMap_self_apply, mul_comm]
 
 omit [Module.Finite B B'] [Module.Projective B B'] [IsScalarTower Z B R] [DecidableEq ι] in
 include hψ in

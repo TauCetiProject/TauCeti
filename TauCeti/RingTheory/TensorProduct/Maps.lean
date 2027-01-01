@@ -103,8 +103,6 @@ ones, so the public `LinearMap.baseChange` API applies.
   be commutative.
 * `Algebra.TensorProduct.mulLeft_map`, `Algebra.TensorProduct.mulLeft_map_includeRight`:
   naturality of tensor multiplication and cancellation of an inserted middle factor `1`.
-* `Algebra.TensorProduct.mulLeftAlgebra`: the algebra structure over `S ⊗[R] B` of a commutative
-  `S`-algebra `B`, given by `Algebra.TensorProduct.mulLeft`.
 * `Algebra.TensorProduct.map_rTensor_eq_rTensor_lTensor`: `g ⊗ φ` after `f ⊗ id` is
   `(g ∘ f) ⊗ id` after `id ⊗ φ`, for algebra maps `g, φ` and a linear map `f`.
 * `Algebra.TensorProduct.map_baseChange_apply`: `φ ⊗ id` after the base change of a linear map
@@ -694,47 +692,6 @@ theorem mulLeft_map_includeRight (x : S ⊗[R] B) :
   induction x using TensorProduct.inductionOn with
   | tmul s b => simp [algebraMap_apply, tmul_mul_tmul]
   | add x y hx hy => simp only [map_add, hx, hy]
-
-section MulLeftAlgebra
-
-variable (R S B : Type*) [CommSemiring R] [CommSemiring S] [CommSemiring B] [Algebra R S]
-  [Algebra R B] [Algebra S B] [IsScalarTower R S B]
-
-/-- The algebra structure of `B` over `S ⊗[R] B` given by the multiplication map `s ⊗ b ↦ s b`, for
-a commutative `S`-algebra `B`. It is not a global instance, since it could conflict with other
-algebra structures of `B` over `S ⊗[R] B`, and is meant to be used with
-`attribute [local instance]`. -/
-@[instance_reducible]
-noncomputable def mulLeftAlgebra : Algebra (S ⊗[R] B) B :=
-  (mulLeft : S ⊗[R] B →ₐ[S] B).toRingHom.toAlgebra
-
-attribute [local instance] mulLeftAlgebra rightAlgebra
-
-variable {R S B}
-
-/-- The structure map of `Algebra.TensorProduct.mulLeftAlgebra` is
-`Algebra.TensorProduct.mulLeft`. -/
-theorem algebraMap_mulLeftAlgebra_apply (x : S ⊗[R] B) :
-    algebraMap (S ⊗[R] B) B x = mulLeft x := (rfl)
-
-/-- The structure map of `Algebra.TensorProduct.mulLeftAlgebra` is `s ⊗ b ↦ s b`. -/
-@[simp]
-theorem algebraMap_mulLeftAlgebra_tmul (s : S) (b : B) :
-    algebraMap (S ⊗[R] B) B (s ⊗ₜ b) = algebraMap S B s * b := by
-  rw [algebraMap_mulLeftAlgebra_apply, mulLeft_tmul]
-
-/-- The composite `S → S ⊗[R] B → B` is the structure map of the `S`-algebra `B`. -/
-theorem isScalarTower_mulLeftAlgebra_left : IsScalarTower S (S ⊗[R] B) B :=
-  .of_algebraMap_eq fun s ↦ by
-    rw [algebraMap_apply, algebraMap_mulLeftAlgebra_tmul, mul_one, Algebra.algebraMap_self_apply]
-
-/-- The composite `B → S ⊗[R] B → B` is the identity. -/
-theorem isScalarTower_mulLeftAlgebra_right : IsScalarTower B (S ⊗[R] B) B :=
-  .of_algebraMap_eq fun b ↦ by
-    rw [right_algebraMap_apply, algebraMap_mulLeftAlgebra_tmul, map_one, one_mul,
-      Algebra.algebraMap_self_apply]
-
-end MulLeftAlgebra
 
 /-- The multiplication map `B ⊗[R] S →ₐ[S] B`, `b ⊗ t ↦ b * t`, for an `S`-algebra `B` which
 need not be commutative. -/

@@ -45,9 +45,10 @@ using `Subalgebra.LinearDisjoint.include_range` and transport along the fraction
 
 ## Main declarations
 
-* `TauCeti.compositumTensorProductAlgebra`: a field `F'` receiving `F` and `k'` over `k`, as an
-  algebra over `F ⊗[k] k'` by multiplication, with its value on pure tensors
-  (`TauCeti.algebraMap_compositumTensorProductAlgebra_tmul`) and its two scalar towers.
+* `TauCeti.compositumTensorProductAlgebra`: a commutative semiring `F'`, for instance a field,
+  receiving `F` and `k'` over `k`, as an algebra over `F ⊗[k] k'` by multiplication, with its value
+  on pure tensors (`TauCeti.algebraMap_compositumTensorProductAlgebra_tmul`) and its two scalar
+  towers.
 * `TauCeti.adjoin_range_right_eq_top_of_isFractionRing_tensorProduct`: the two factors generate
   the fraction field of `F ⊗[k] K`.
 * `TauCeti.linearDisjoint_of_isFractionRing_tensorProduct`: the images of `F` and `K` in a
@@ -88,13 +89,14 @@ attribute [local instance] Algebra.TensorProduct.rightAlgebra
 
 section Compositum
 
-variable {k F k' F' : Type*} [Field k] [Field F] [Field k'] [Field F']
+variable {k F k' F' : Type*} [CommSemiring k] [CommSemiring F] [CommSemiring k'] [CommSemiring F']
   [Algebra k F] [Algebra k k'] [Algebra k F'] [Algebra F F'] [Algebra k' F']
   [IsScalarTower k F F'] [IsScalarTower k k' F']
 
 variable (k F k' F') in
-/-- A field `F'` containing `F` and `k'` over `k`, as an algebra over `F ⊗[k] k'` by
-multiplication `a ⊗ c ↦ a * c`. -/
+/-- A commutative algebra `F'` over `F` and `k'`, compatibly over `k`, as an algebra over
+`F ⊗[k] k'` by multiplication `a ⊗ c ↦ a * c`. The main case is a field `F'` which contains fields
+`F` and `k'` over `k`. -/
 noncomputable abbrev compositumTensorProductAlgebra : Algebra (F ⊗[k] k') F' :=
   (Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k F F')
     (IsScalarTower.toAlgHom k k' F')).toRingHom.toAlgebra
