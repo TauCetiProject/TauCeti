@@ -89,6 +89,9 @@ For `μ ≪ ν` and a threshold `C`, splitting a set at the level `C` of `dμ/d�
   `μ + ν`, `κ`-almost everywhere, and, if `a < 1` or `μ ≪ ν`, the one relative to `μ + ν` in terms
   of `dμ/dν`, `(μ + ν)`-almost everywhere.
 * `MeasureTheory.Measure.rnDeriv_le_of_le_smul`: `dμ/dν ≤ c` almost everywhere if `μ ≤ c • ν`.
+* `TauCeti.MeasureTheory.ae_norm_neg_toReal_rnDeriv_smul_le_of_le_smul`: if `ν ≤ Λ • μ` and the
+  field `η` has norm at most one `ν`-almost everywhere, then `|-(dν/dμ) η| ≤ Λ` holds `μ`-almost
+  everywhere.
 * `MeasureTheory.Measure.eLpNorm_rnDeriv_top_le_iff`: for σ-finite `ν` and `μ ≪ ν` admitting a
   Lebesgue decomposition with respect to `ν`, `‖dμ/dν‖_∞ ≤ c` if and only if `μ ≤ c • ν`.
 * `MeasureTheory.Measure.rnDeriv_le_rnDeriv_of_le`: `dμ₁/dν ≤ dμ₂/dν` almost everywhere if
@@ -209,6 +212,20 @@ theorem rnDeriv_le_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {c : ℝ≥0
   refine ae_le_of_forall_setLIntegral_le_of_sigmaFinite (μ.measurable_rnDeriv ν) fun s _ _ ↦ ?_
   rw [setLIntegral_const, ← smul_eq_mul, ← smul_apply]
   exact (setLIntegral_rnDeriv_le s).trans (h s)
+
+/-- If `μ` is σ-finite, `ν ≤ Λ μ` and the field `η` has norm at most one `ν`-almost everywhere, then
+`h = -(dν/dμ) η` has norm at most `Λ` at `μ`-almost every point. -/
+theorem _root_.TauCeti.MeasureTheory.ae_norm_neg_toReal_rnDeriv_smul_le_of_le_smul {F : α → Type*}
+    [∀ x, NormedAddCommGroup (F x)] [∀ x, NormedSpace ℝ (F x)] {μ ν : Measure α} [SigmaFinite μ]
+    {Λ : ℝ≥0} (hν : ν ≤ Λ • μ) {η : (x : α) → F x} (hη : ∀ᵐ x ∂ν, ‖η x‖ ≤ 1) :
+    ∀ᵐ x ∂μ, ‖-(ν.rnDeriv μ x).toReal • η x‖ ≤ Λ := by
+  filter_upwards [rnDeriv_le_of_le_smul (μ := ν) (c := Λ) (by rwa [ENNReal.smul_def] at hν),
+    ae_rnDeriv_eq_zero_of_measure_eq_zero (ν := μ) (ae_iff.1 hη)] with x hx h0
+  by_cases h1 : ‖η x‖ ≤ 1
+  · rw [norm_smul, norm_neg, Real.norm_of_nonneg ENNReal.toReal_nonneg]
+    exact (mul_le_of_le_one_right ENNReal.toReal_nonneg h1).trans
+      (ENNReal.toReal_mono ENNReal.coe_ne_top hx)
+  · simp [h0 h1]
 
 /-- **The essential supremum of a density is the least domination constant.** For `ν` σ-finite
 and `μ ≪ ν` admitting a Lebesgue decomposition with respect to `ν`, the `L^∞(ν)` norm of the
