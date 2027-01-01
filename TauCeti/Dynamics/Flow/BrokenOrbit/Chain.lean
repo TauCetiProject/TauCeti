@@ -23,7 +23,8 @@ examples are
   (`TauCeti.Dynamics.Flow.BrokenOrbit.Space`);
 * the solutions of the Floer equation, where `X` is a space of maps on the cylinder, `φ` the
   translation flow, `Y` the space of loops, and `A` the action functional
-  (`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification`).
+  (`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification`, and
+  `TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Compactification` for free loops).
 
 A *chain of orbits* from `p` to `q` (`Flow.IsOrbitChain`) is a sequence of ends
 `p = y 0, y 1, …, y k = q`, consecutive ones distinct, with an orbit from `y j` to `y (j + 1)` for
@@ -37,10 +38,10 @@ The hypotheses on the levels vary with the result. Splitting, compactness and th
 that no level is the value of `A` at an end in `P`. Compactness also assumes that `P` is finite and
 that every sequence of records of single orbits (`Flow.unbrokenRecords`) has a subsequence
 converging to the record of a chain (`Flow.IsConnectingRelation.isSeqCompact_brokenRecords`); it
-is then compact for countably many levels and a compact Hausdorff first-countable `X`
-(`Flow.IsConnectingRelation.isCompact_brokenRecords`). The description of the boundary, and the
-uniqueness of the chain of a record, assume that the levels *separate* the values at the ends in
-`P`: some level lies strictly between any two different ones.
+is then compact for countably many levels if `X` is Hausdorff and all orbits lie in a compact
+first-countable subset of `X` (`Flow.IsConnectingRelation.isCompact_brokenRecords`). The
+description of the boundary, and the uniqueness of the chain of a record, assume that the levels
+*separate* the values at the ends in `P`: some level lies strictly between any two different ones.
 
 ## Main definitions
 
@@ -603,13 +604,26 @@ theorem isSeqCompact_brokenRecords : IsSeqCompact (brokenRecords φ f A R c p q)
     ((hlima.comp hη.tendsto_atTop).prodMk_nhds hlimb)).congr fun n ↦
       concatLevelRecords_levelSplitHomeomorph h.1.le h.2.le (hc r hr) _
 
-variable [T2Space X] [FirstCountableTopology X] [Countable ι]
-
-/-- **The space of records is compact**, for a compact Hausdorff first-countable space `X` and
-countably many levels, none of them the value at an end in the finite set `P`, if every sequence of
-records of single orbits has a subsequence converging to the record of a chain. -/
-theorem isCompact_brokenRecords [CompactSpace X] : IsCompact (brokenRecords φ f A R c p q) :=
-  (hR.isSeqCompact_brokenRecords hc hP hconv).isSeqClosed.isClosed.isCompact
+/-- **The space of records is compact**, for a Hausdorff space `X` and countably many levels, none
+of them the value at an end in the finite set `P`, if all orbits lie in a compact first-countable
+subset `K` and every sequence of records of single orbits has a subsequence converging to the
+record of a chain. -/
+theorem isCompact_brokenRecords [T2Space X] [Countable ι] {K : Set X} [FirstCountableTopology K]
+    (hK : IsCompact K) (hRK : ∀ a b x, R a b x → x ∈ K) :
+    IsCompact (brokenRecords φ f A R c p q) := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  -- The records are families of points of `K`.
+  let g : (c ⁻¹' Ioo (A q) (A p) → K) → c ⁻¹' Ioo (A q) (A p) → X := fun w i ↦ w i
+  have hg : Continuous g := by fun_prop
+  have hsub : brokenRecords φ f A R c p q ⊆ range g := by
+    rintro w ⟨-, k, y, z, hb, -, -, hw⟩
+    refine ⟨fun i ↦ ⟨w i, ?_⟩, rfl⟩
+    obtain ⟨-, j, t, ht⟩ := hw i
+    exact hRK _ _ _ (ht ▸ hR.flow (hb.rel j) t)
+  rw [← image_preimage_eq_of_subset hsub]
+  -- In the compact first-countable space of all such families they form a closed set.
+  exact ((hR.isSeqCompact_brokenRecords hc hP hconv).isSeqClosed.preimage
+    hg.seqContinuous).isClosed.isCompact.image hg
 
 end Compact
 
