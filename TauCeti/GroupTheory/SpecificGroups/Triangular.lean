@@ -123,10 +123,35 @@ def reflect (g : TriangularGroup) : TriangularGroup := ⟨g.d, g.b, g.a, g.τ⟩
 /-- The reflected coordinates in the order `(a, b, d, τ)`. -/
 theorem reflect_apply (g : TriangularGroup) : reflect g = ⟨g.d, g.b, g.a, g.τ⟩ := (rfl)
 
+/-- Reflection exchanges the `(1, 2)` entry with the `(2, 3)` entry. -/
+@[simp] theorem reflect_a (g : TriangularGroup) : (reflect g).a = g.d := (rfl)
+
+/-- Reflection fixes the `(1, 3)` entry. -/
+@[simp] theorem reflect_b (g : TriangularGroup) : (reflect g).b = g.b := (rfl)
+
+/-- Reflection exchanges the `(2, 3)` entry with the `(1, 2)` entry. -/
+@[simp] theorem reflect_d (g : TriangularGroup) : (reflect g).d = g.a := (rfl)
+
+/-- Reflection fixes the logarithmic dilation. -/
+@[simp] theorem reflect_τ (g : TriangularGroup) : (reflect g).τ = g.τ := (rfl)
+
 /-- Anti-diagonal reflection reverses multiplication. -/
-theorem reflect_mul (g h : TriangularGroup) :
+@[simp] theorem reflect_mul (g h : TriangularGroup) :
     reflect (g * h) = reflect h * reflect g := by
-  ext <;> simp [reflect, add_comm, mul_comm]
+  ext <;> simp [add_comm, mul_comm]
+
+/-- Anti-diagonal reflection is an involution. -/
+@[simp] theorem reflect_reflect (g : TriangularGroup) : reflect (reflect g) = g := by
+  ext <;> simp
+
+/-- Anti-diagonal reflection fixes the identity. -/
+@[simp] theorem reflect_one : reflect (1 : TriangularGroup) = 1 := by
+  ext <;> simp
+
+/-- Anti-diagonal reflection commutes with inversion. -/
+@[simp] theorem reflect_inv (g : TriangularGroup) : reflect g⁻¹ = (reflect g)⁻¹ := by
+  apply eq_inv_of_mul_eq_one_right
+  rw [← reflect_mul, inv_mul_cancel, reflect_one]
 
 /-- The matrix `[[1, a, b], [0, e^τ, d], [0, 0, 1]]` of `(a, b, d, τ)`. -/
 def toMatrix (g : TriangularGroup) : Matrix (Fin 3) (Fin 3) ℝ :=

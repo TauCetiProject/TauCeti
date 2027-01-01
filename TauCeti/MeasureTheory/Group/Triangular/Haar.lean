@@ -98,13 +98,17 @@ private theorem measurePreserving_leftCoordinates (g : TriangularGroup) :
       congr 2
       ring
 
+private theorem measurePreserving_coordsHomeomorph_symm :
+    MeasurePreserving coordsHomeomorph.symm
+      (volume.withDensity fun p ↦ ENNReal.ofReal (Real.exp (-p.1.1))) haar :=
+  ⟨coordsHomeomorph.symm.measurable, haar_def.symm⟩
+
 /-- Left translations preserve the measure with density `exp (-τ)`. -/
 instance : haar.IsMulLeftInvariant := by
   refine ⟨fun g ↦ ?_⟩
-  have hcoords := coordsHomeomorph.symm.continuous.measurable.measurePreserving
-    (volume.withDensity fun p : (ℝ × ℝ) × (ℝ × ℝ) ↦ ENNReal.ofReal (Real.exp (-p.1.1)))
-  exact (hcoords.of_semiconj (measurePreserving_leftCoordinates g) (fun p ↦ by
-    ext <;> simp [add_comm, add_left_comm, add_assoc]) (measurable_const_mul g)).map_eq
+  exact (measurePreserving_coordsHomeomorph_symm.of_semiconj
+    (measurePreserving_leftCoordinates g) (fun p ↦ by
+      ext <;> simp [add_comm, add_left_comm, add_assoc]) (measurable_const_mul g)).map_eq
 
 private theorem measurePreserving_reflect : MeasurePreserving reflect haar haar := by
   let e := Equiv.prodProdProdComm ℝ ℝ ℝ ℝ
@@ -119,11 +123,9 @@ private theorem measurePreserving_reflect : MeasurePreserving reflect haar haar 
       (volume.withDensity fun p ↦ ENNReal.ofReal (Real.exp (-p.1.1))) := by
     simpa only [Function.comp_def, e, Equiv.prodProdProdComm_apply] using
       he.withDensity_comp hw.aemeasurable
-  have hcoords : MeasurePreserving coordsHomeomorph.symm _ haar :=
-    ⟨coordsHomeomorph.symm.measurable, haar_def.symm⟩
   have hforward : MeasurePreserving coordsHomeomorph haar _ :=
     ⟨coordsHomeomorph.measurable, map_coordsHomeomorph_haar⟩
-  convert hcoords.comp (hweighted.comp hforward) using 1
+  convert measurePreserving_coordsHomeomorph_symm.comp (hweighted.comp hforward) using 1
   funext g
   simp only [Function.comp_apply, e, Equiv.prodProdProdComm_apply, coordsHomeomorph_apply,
     coordsHomeomorph_symm_apply, reflect_apply]
@@ -132,7 +134,7 @@ private theorem measurePreserving_reflect : MeasurePreserving reflect haar haar 
 instance : haar.IsMulRightInvariant := by
   refine ⟨fun g ↦ ?_⟩
   exact (measurePreserving_reflect.of_semiconj (measurePreserving_mul_left haar (reflect g))
-    (fun h ↦ by rw [reflect_mul]; simp only [reflect_apply]) (measurable_mul_const g)).map_eq
+    (fun h ↦ by simp only [reflect_mul, reflect_reflect]) (measurable_mul_const g)).map_eq
 
 /-- The measure with density `exp (-τ)` is a Haar measure of the triangular group. -/
 instance : haar.IsHaarMeasure where
