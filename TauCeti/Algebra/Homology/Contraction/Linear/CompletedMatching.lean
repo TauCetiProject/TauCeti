@@ -43,9 +43,13 @@ version for finitely supported chains.
 
 ## Main results
 
+* `TauCeti.IsAcyclicMatching.eq_homotopy_iff`: the homotopy applied to `c` is the unique chain on
+  the generators matched with one of smaller degree whose boundary agrees with `c` on their
+  partners.
 * `TauCeti.IsAcyclicMatching.homotopy_apply_eq_zero`: the homotopy raises the degree by at most one.
-* `TauCeti.IsAcyclicMatching.contraction_incl_apply_eq_zero`: the inclusion of the critical
-  generators does not raise the degree.
+* `TauCeti.IsAcyclicMatching.contraction_incl_apply_eq_zero`: if every critical generator has degree
+  less than `q`, the inclusion of the chains on the critical generators takes values in the chains
+  supported in degrees less than `q`.
 
 ## References
 
@@ -61,7 +65,7 @@ open Polynomial
 
 namespace TauCeti
 
-variable {σ R W : Type*} [CommRing R] [Preorder W]
+variable {σ R W : Type*} [CommRing R] [LT W]
 
 /-- **An acyclic matching** of the generators `σ` of the completed complex of a matrix
 `g : σ → σ →₀ R[X]`, with degree `d : σ → ℕ`. The involution `m` sends each generator to its
@@ -196,13 +200,15 @@ private theorem coeff_pivot_apply {D : σ} (hD : d D < d (m D)) {n : ℕ} {c : �
     · rw [map_zero, mul_zero]
   rw [pivot_apply_of_lt hg hD, completedLinearCombination_apply_eq_sum hg _ D
     (s := insert (m D) (hg D).toFinset)
-    fun C hC ↦ Finset.mem_insert_of_mem ((hg D).mem_toFinset.2 hC), map_sum,
-    Finset.sum_eq_single_of_mem (m D) (Finset.mem_insert_self _ _) fun C _ hC ↦ by
-      rw [PowerSeries.coeff_mul]
-      exact Finset.sum_eq_zero fun p hp ↦ hterm C p hp fun h ↦ (hC h).elim,
-    PowerSeries.coeff_mul, Finset.sum_eq_single_of_mem (0, n) (by simp) fun p hp hne ↦
-      hterm _ p hp fun _ h₀ ↦ hne (Prod.ext h₀ (by simpa [h₀] using hp)),
-    Polynomial.coeff_coe, raise_apply, h.involutive, ite_eq_left hD]
+    fun C hC ↦ Finset.mem_insert_of_mem ((hg D).mem_toFinset.2 hC), map_sum]
+  -- Of the generators, only the partner `m D` contributes.
+  rw [Finset.sum_eq_single_of_mem (m D) (Finset.mem_insert_self _ _) fun C _ hC ↦ by
+    rw [PowerSeries.coeff_mul]
+    exact Finset.sum_eq_zero fun p hp ↦ hterm C p hp fun h ↦ (hC h).elim]
+  -- Of the coefficients of its entry, only the constant one contributes.
+  rw [PowerSeries.coeff_mul, Finset.sum_eq_single_of_mem (0, n) (by simp) fun p hp hne ↦
+    hterm _ p hp fun _ h₀ ↦ hne (Prod.ext h₀ (by simpa [h₀] using hp))]
+  rw [Polynomial.coeff_coe, raise_apply, h.involutive, ite_eq_left hD]
 
 /-- The pivot of an acyclic matching is triangular for the ranking, so it is bijective. -/
 private theorem bijective_pivot [WellFoundedLT W] : Function.Bijective (pivot hg d m) := by
@@ -217,7 +223,7 @@ private theorem bijective_pivot [WellFoundedLT W] : Function.Bijective (pivot hg
   let F : (σ × ℕ → R) →+ (σ × ℕ → R) :=
     (e.toAddMonoidHom.comp (pivot hg d m).toAddMonoidHom).comp e.symm.toAddMonoidHom
   have hF : Function.Bijective F := by
-    refine F.bijective_of_forall_lt_eq_zero (fun p ↦ ρ p.1 p.2) 
+    refine F.bijective_of_forall_lt_eq_zero (fun p ↦ ρ p.1 p.2)
       (fun p ↦ DistribMulAction.toAddEquiv R (u p)) fun b p hb ↦ ?_
     have hFb : F b p = PowerSeries.coeff p.2 (pivot hg d m (e.symm b) p.1) := rfl
     rw [hFb, DistribMulAction.toAddEquiv_apply, Units.smul_def, smul_eq_mul]
@@ -239,7 +245,7 @@ variable [WellFoundedLT W]
 
 /-- **The contracting homotopy of an acyclic matching**: restrict a completed chain to the
 generators matched with one of larger degree, and take the unique chain on their partners whose
-boundary has this restriction. -/
+boundary has this restriction (`TauCeti.IsAcyclicMatching.eq_homotopy_iff`). -/
 noncomputable def homotopy : Module.End (PowerSeries R) (σ → PowerSeries R) :=
   raise R d m ∘ₗ (LinearEquiv.ofBijective _ (h.bijective_pivot hg)).symm ∘ₗ lowerPart R d m
 
@@ -249,10 +255,8 @@ private theorem homotopy_apply (c : σ → PowerSeries R) : h.homotopy hg c =
 
 private theorem lowerPart_boundary_homotopy (c : σ → PowerSeries R) :
     lowerPart R d m (completedLinearCombination g hg (h.homotopy hg c)) = lowerPart R d m c := by
-  rw [homotopy_apply, ← lowerPart_pivot]
-  have := (LinearEquiv.ofBijective _ (h.bijective_pivot hg)).apply_symm_apply (lowerPart R d m c)
-  rw [LinearEquiv.ofBijective_apply] at this
-  rw [this, lowerPart_lowerPart]
+  rw [homotopy_apply, ← lowerPart_pivot, LinearEquiv.apply_ofBijective_symm_apply,
+    lowerPart_lowerPart]
 
 private theorem homotopy_boundary_raise {c : σ → PowerSeries R} (hc : lowerPart R d m c = c) :
     h.homotopy hg (completedLinearCombination g hg (raise R d m c)) = raise R d m c := by
@@ -264,8 +268,7 @@ private theorem homotopy_boundary_raise {c : σ → PowerSeries R} (hc : lowerPa
     split_ifs with hD
     · rfl
     · rw [pivot_apply_of_not_lt hg hD, ← hc, lowerPart_apply, ite_eq_right hD]
-  rw [homotopy_apply, ← hpivot]
-  exact congrArg _ ((LinearEquiv.ofBijective _ (h.bijective_pivot hg)).symm_apply_apply c)
+  rw [homotopy_apply, ← hpivot, LinearEquiv.ofBijective_symm_apply_apply]
 
 private theorem lowerPart_homotopy (c : σ → PowerSeries R) :
     lowerPart R d m (h.homotopy hg c) = 0 := lowerPart_raise _
@@ -273,6 +276,44 @@ private theorem lowerPart_homotopy (c : σ → PowerSeries R) :
 private theorem homotopy_eq_zero {c : σ → PowerSeries R} (hc : lowerPart R d m c = 0) :
     h.homotopy hg c = 0 := by
   rw [homotopy_apply, hc, map_zero, map_zero]
+
+/-- The homotopy takes values in the chains on the generators matched with one of smaller degree. -/
+theorem homotopy_apply_of_not_lt {C : σ} (hC : ¬d (m C) < d C) (c : σ → PowerSeries R) :
+    h.homotopy hg c C = 0 := by
+  rw [homotopy_apply, raise_apply, ite_eq_right hC]
+
+/-- The boundary of the homotopy applied to `c` agrees with `c` on the generators matched with one
+of larger degree. -/
+theorem completedLinearCombination_homotopy_apply_of_lt {D : σ} (hD : d D < d (m D))
+    (c : σ → PowerSeries R) : completedLinearCombination g hg (h.homotopy hg c) D = c D := by
+  have := congrFun (h.lowerPart_boundary_homotopy hg c) D
+  rwa [lowerPart_apply, lowerPart_apply, ite_eq_left hD, ite_eq_left hD] at this
+
+/-- **The characterization of the homotopy of an acyclic matching.** The homotopy applied to `c` is
+the unique completed chain on the generators matched with one of smaller degree whose boundary
+agrees with `c` on the generators matched with one of larger degree. -/
+theorem eq_homotopy_iff {x c : σ → PowerSeries R} :
+    x = h.homotopy hg c ↔ (∀ C, ¬d (m C) < d C → x C = 0) ∧
+      ∀ D, d D < d (m D) → completedLinearCombination g hg x D = c D := by
+  refine ⟨?_, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  · rintro rfl
+    exact ⟨fun C hC ↦ h.homotopy_apply_of_not_lt hg hC c,
+      fun D hD ↦ h.completedLinearCombination_homotopy_apply_of_lt hg hD c⟩
+  -- The chain `x` is the raise of its shift to the lower partners, and the pivot sends this shift
+  -- to the restriction of `c`.
+  have hx : raise R d m (lower R d m x) = x := by
+    ext1 C
+    rw [raise_apply, lower_apply, h.involutive]
+    split_ifs with hC
+    · rfl
+    · exact (h₁ C hC).symm
+  have hp : pivot hg d m (lower R d m x) = lowerPart R d m c := by
+    ext1 D
+    rw [lowerPart_apply]
+    split_ifs with hD
+    · rw [pivot_apply_of_lt hg hD, hx, h₂ D hD]
+    · rw [pivot_apply_of_not_lt hg hD, lower_apply, ite_eq_right hD]
+  rw [homotopy_apply, ← hp, LinearEquiv.ofBijective_symm_apply_apply, hx]
 
 omit [WellFoundedLT W] in
 /-- A completed chain is the sum of its parts on the critical generators, on the generators matched
@@ -291,8 +332,8 @@ private theorem eq_critical_add (c : σ → PowerSeries R) :
   · simp [h₀]
   · rcases hC h₀ with h₁ | h₁ <;> simp [h₀, h₁]
 
-/-- The complement `1 - (D h + h D)` of the homotopy kills the chains on matched generators, before
-and after. -/
+/-- The projection `1 - i₀ p₀` to the chains on the matched generators vanishes when sandwiched
+between two copies of the complement `1 - (D h + h D)` of the homotopy. -/
 private theorem complement_comp_complement :
     (LinearMap.id - (completedLinearCombination g hg ∘ₗ h.homotopy hg +
         h.homotopy hg ∘ₗ completedLinearCombination g hg)) ∘ₗ
@@ -300,17 +341,23 @@ private theorem complement_comp_complement :
         LinearMap.funLeft (PowerSeries R) _ (↑)) ∘ₗ
       (LinearMap.id - (completedLinearCombination g hg ∘ₗ h.homotopy hg +
         h.homotopy hg ∘ₗ completedLinearCombination g hg)) = 0 := by
-  ext1 c
-  set D := completedLinearCombination g hg
-  simp only [LinearMap.comp_apply, LinearMap.sub_apply (LinearMap.id), LinearMap.id_apply]
-  rw [h.eq_critical_add, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply]
-  have h₁ : lowerPart R d m (c - (D (h.homotopy hg c) + h.homotopy hg (D c))) = 0 := by
-    rw [map_sub, map_add, h.lowerPart_boundary_homotopy hg, h.lowerPart_homotopy hg, add_zero,
+  set ψ := LinearMap.id - (completedLinearCombination g hg ∘ₗ h.homotopy hg +
+    h.homotopy hg ∘ₗ completedLinearCombination g hg)
+  have hψ (c : σ → PowerSeries R) : ψ c = c - (completedLinearCombination g hg (h.homotopy hg c) +
+      h.homotopy hg (completedLinearCombination g hg c)) := rfl
+  -- The complement kills the part on the generators matched with one of larger degree.
+  have h₁ (c : σ → PowerSeries R) : lowerPart R d m (ψ c) = 0 := by
+    rw [hψ, map_sub, map_add, h.lowerPart_boundary_homotopy hg, h.lowerPart_homotopy hg, add_zero,
       sub_self]
-  rw [h₁, zero_add, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    h.homotopy_eq_zero hg (lowerPart_raise _),
-    h.homotopy_boundary_raise hg (c := lower R d m _) (lowerPart_lowerPart _),
-    map_zero, zero_add, sub_self, LinearMap.zero_apply]
+  -- The complement kills the chains on the generators matched with one of smaller degree.
+  have h₂ (c : σ → PowerSeries R) : ψ (raise R d m (lower R d m c)) = 0 := by
+    rw [hψ, h.homotopy_eq_zero hg (lowerPart_raise _),
+      h.homotopy_boundary_raise hg (c := lower R d m c) (lowerPart_lowerPart _), map_zero, zero_add,
+      sub_self]
+  ext1 c
+  simp only [LinearMap.comp_apply, LinearMap.sub_apply LinearMap.id, LinearMap.id_apply,
+    LinearMap.zero_apply]
+  rw [h.eq_critical_add, h₁, zero_add, h₂]
 
 /-- **An acyclic matching contracts the completed complex onto the critical generators.** If the
 completed map `D` squares to zero, it contracts onto the compression of `D - D h D` to the chains on
@@ -344,16 +391,27 @@ theorem contraction_homotopy
     (h.contraction hg hd).homotopy = h.homotopy hg := by
   rw [contraction, LinearSpecialContraction.ofHomotopy_homotopy]
 
-omit [WellFoundedLT W] in
-/-- A component of the boundary of a completed chain vanishes if the chain vanishes in the degree
-above. -/
-theorem completedLinearCombination_apply_eq_zero {c : σ → PowerSeries R} {D : σ}
-    (hc : ∀ C, d C = d D + 1 → c C = 0) : completedLinearCombination g hg c D = 0 := by
-  rw [completedLinearCombination_apply]
-  refine finsum_eq_zero_of_forall_eq_zero fun C ↦ ?_
-  by_cases hC : g C D = 0
-  · rw [hC, Polynomial.coe_zero, zero_mul]
-  · rw [hc C (h.degree_eq hC), mul_zero]
+/-- The inclusion of the contraction extends a chain on the critical generators by zero and applies
+the complement `1 - (D h + h D)` of the homotopy. -/
+@[simp]
+theorem contraction_incl
+    (hd : completedLinearCombination g hg ∘ₗ completedLinearCombination g hg = 0) :
+    (h.contraction hg hd).incl =
+      (LinearMap.id - (completedLinearCombination g hg ∘ₗ h.homotopy hg +
+        h.homotopy hg ∘ₗ completedLinearCombination g hg)) ∘ₗ
+        Function.ExtendByZero.linearMap (PowerSeries R) _ ((↑) : {C | m C = C} → σ) := by
+  rw [contraction, LinearSpecialContraction.ofHomotopy_incl]
+
+/-- The projection of the contraction applies the complement `1 - (D h + h D)` of the homotopy and
+restricts to the critical generators. -/
+@[simp]
+theorem contraction_proj
+    (hd : completedLinearCombination g hg ∘ₗ completedLinearCombination g hg = 0) :
+    (h.contraction hg hd).proj =
+      LinearMap.funLeft (PowerSeries R) (PowerSeries R) ((↑) : {C | m C = C} → σ) ∘ₗ
+        (LinearMap.id - (completedLinearCombination g hg ∘ₗ h.homotopy hg +
+          h.homotopy hg ∘ₗ completedLinearCombination g hg)) := by
+  rw [contraction, LinearSpecialContraction.ofHomotopy_proj]
 
 /-- **The homotopy of an acyclic matching raises the degree by at most one**: on a chain supported
 in degrees less than `q` it is supported in degrees less than `q + 1`. -/
@@ -361,8 +419,7 @@ theorem homotopy_apply_eq_zero {c : σ → PowerSeries R} {q : ℕ} (hc : ∀ C,
     (hC : q + 1 ≤ d C) : h.homotopy hg c C = 0 := by
   classical
   set x := (LinearEquiv.ofBijective _ (h.bijective_pivot hg)).symm (lowerPart R d m c)
-  have hpx : pivot hg d m x = lowerPart R d m c :=
-    (LinearEquiv.ofBijective _ (h.bijective_pivot hg)).apply_symm_apply _
+  have hpx : pivot hg d m x = lowerPart R d m c := LinearEquiv.apply_ofBijective_symm_apply _ _
   -- The part of `x` in degrees at least `q` is killed by the pivot.
   have hx₀ : restrictProj (PowerSeries R) (fun C ↦ q ≤ d C) x = 0 := by
     refine (h.bijective_pivot hg).1 ?_
@@ -376,13 +433,13 @@ theorem homotopy_apply_eq_zero {c : σ → PowerSeries R} {q : ℕ} (hc : ∀ C,
           rw [hpx, lowerPart_apply, hc D hq, ite_self]
         rw [pivot_apply_of_lt hg hD] at h₀
         rw [← h₀, ← sub_eq_zero, ← Pi.sub_apply, ← map_sub, ← map_sub]
-        refine h.completedLinearCombination_apply_eq_zero hg fun C hC ↦ ?_
+        refine completedLinearCombination_apply_eq_zero hg h.degree_eq fun C hC ↦ ?_
         rw [raise_apply]
         split_ifs with h₁
         · have h₂ := h.degree_partner (C := C) (by rintro h₂; simp [h₂] at h₁)
           rw [Pi.sub_apply, restrictProj_apply, ite_eq_left (by lia), sub_self]
         · rfl
-      · refine h.completedLinearCombination_apply_eq_zero hg fun C hC ↦ ?_
+      · refine completedLinearCombination_apply_eq_zero hg h.degree_eq fun C hC ↦ ?_
         rw [raise_apply, restrictProj_apply]
         split_ifs <;> first | rfl | lia
     · rw [pivot_apply_of_not_lt hg hD, restrictProj_apply]
@@ -407,17 +464,18 @@ theorem contraction_incl_apply_eq_zero
       Function.ExtendByZero.linearMap (PowerSeries R) _ ((↑) : {C | m C = C} → σ) c D = 0 := by
     rw [Function.ExtendByZero.linearMap_val_apply, dite_eq_right]
     exact fun h₁ ↦ absurd (hq D h₁) hD.not_gt
-  rw [contraction, LinearSpecialContraction.ofHomotopy_incl, LinearMap.comp_apply,
-    LinearMap.sub_apply LinearMap.id, LinearMap.add_apply, LinearMap.comp_apply,
-    LinearMap.comp_apply, h.homotopy_eq_zero hg (lowerPart_extendByZero c), map_zero, zero_add,
-    LinearMap.id_apply, Pi.sub_apply, h₀ C hC, zero_sub, neg_eq_zero]
+  simp only [contraction_incl, LinearMap.comp_apply, LinearMap.sub_apply LinearMap.id,
+    LinearMap.add_apply, LinearMap.id_apply, Pi.sub_apply]
+  rw [h.homotopy_eq_zero hg (lowerPart_extendByZero c), map_zero, zero_add, h₀ C hC, zero_sub,
+    neg_eq_zero]
   cases q with
   | zero =>
     rw [show Function.ExtendByZero.linearMap (PowerSeries R) _ (↑) c = 0 from
       funext fun D ↦ h₀ D (Nat.zero_le _), map_zero, map_zero, Pi.zero_apply]
   | succ q =>
     exact h.homotopy_apply_eq_zero hg
-      (fun D hD ↦ h.completedLinearCombination_apply_eq_zero hg fun E hE ↦ h₀ E (by lia)) hC
+      (fun D hD ↦ completedLinearCombination_apply_eq_zero hg h.degree_eq fun E hE ↦ h₀ E (by lia))
+      hC
 
 end Contraction
 

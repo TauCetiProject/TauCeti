@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Plumbing.Weight.Polarization
 public import TauCeti.LowDimTopology.Plumbing.Weight.Sublevel
 public import TauCeti.LowDimTopology.Plumbing.DiagonalDominance
 public import TauCeti.Combinatorics.SimpleGraph.Acyclic
-public import Mathlib.Order.Prod.Lex.Basic
 
 /-!
 # The weight function of a plumbing tree with at most one bad vertex
@@ -38,6 +36,8 @@ These moves are the computation sequences of Laufer and Némethi, in both direct
 
 * `TauCeti.PlumbingGraph.finite_setOf_apply_eq_and_characteristicWeight_le`: the sublevel sets of
   the weight on the fibres of the coordinate at `b` are finite.
+* `TauCeti.PlumbingGraph.exists_apply_eq_and_characteristicWeight_lt`: each fibre has an increasing
+  point; this holds for every connected plumbing graph with at most one bad vertex.
 * `TauCeti.PlumbingGraph.exists_characteristicWeight_sub_single_le`: descending from a point above
   an increasing one.
 * `TauCeti.PlumbingGraph.characteristicWeight_le_of_forall_lt_add_single`: an increasing point has
@@ -68,7 +68,7 @@ variable {V : Type*} [DecidableEq V] [Fintype V] (P : PlumbingGraph V)
 
 section Fibre
 
-variable {P} {b : V}
+variable {b : V}
 
 /-- **Properness of the weight on the fibres of a coordinate.** If the plumbing graph is connected
 and every vertex other than `b` has framing at most minus its degree, then `χ_k` has finite sublevel
@@ -110,15 +110,36 @@ theorem finite_setOf_apply_eq_and_characteristicWeight_le
   simp only [Set.mem_ofPred_eq]
   linarith
 
+/-- On each fibre of the coordinate at `b` of a connected plumbing graph in which every vertex
+other than `b` has framing at most minus its degree, there is a lattice point at which every
+increment of `χ_k` in a direction other than `b` is positive. -/
+theorem exists_apply_eq_and_characteristicWeight_lt (hconn : P.toSimpleGraph.Preconnected)
+    (hP : ∀ v ≠ b, P.weight v + P.toSimpleGraph.degree v ≤ 0) (k : P.characteristicVectors)
+    (c : ℤ) : ∃ x : V → ℤ, x b = c ∧
+      ∀ v ≠ b, P.characteristicWeight k x < P.characteristicWeight k (x + Pi.single v 1) := by
+  -- A minimum of the weight on the fibre with the largest coordinate sum will do.
+  let x₀ : V → ℤ := Pi.single b c
+  have hfin := P.finite_setOf_apply_eq_and_characteristicWeight_le hconn hP k c
+    (P.characteristicWeight k x₀)
+  obtain ⟨x, ⟨hxb, hx₀⟩, hx⟩ := Set.exists_min_image _
+    (fun x ↦ toLex (P.characteristicWeight k x, -∑ i, x i)) hfin ⟨x₀, by simp [x₀]⟩
+  refine ⟨x, hxb, fun v hvb ↦ ?_⟩
+  by_contra! hle
+  have h := hx (x + Pi.single v 1) ⟨by simpa [hvb.symm] using hxb, hle.trans hx₀⟩
+  simp only [Prod.Lex.toLex_le_toLex, Pi.add_apply, sum_add_distrib, sum_pi_single', mem_univ,
+    ite_true] at h
+  lia
+
 end Fibre
 
 section Tree
 
-variable {P} {b : V} (hT : P.toSimpleGraph.IsTree)
+variable {b : V} (hT : P.toSimpleGraph.IsTree)
   (hP : ∀ v ≠ b, P.weight v + P.toSimpleGraph.degree v ≤ 0)
 include hT hP
 
-/-- The combinatorial estimate behind `exists_lt_of_le_of_ne`: a nonzero effective `d` vanishing at
+/-- The combinatorial estimate behind `exists_characteristicWeight_sub_single_le`: a nonzero
+effective `d` vanishing at
 `b` has a vertex `v` in its support at which the pairing of `d - E_v` with `E_v` is at most `1`, and
 at most `0` if `v` is adjacent to `b`. -/
 private theorem exists_sum_mul_intersectionMatrix_le {d : V → ℤ} (hd : 0 ≤ d) (hdb : d b = 0)
@@ -183,7 +204,7 @@ theorem exists_characteristicWeight_sub_single_le {x y : V → ℤ}
     (hxy : x ≤ y) (hb : x b = y b) (hne : x ≠ y) : ∃ v ≠ b, x v < y v ∧
       P.characteristicWeight k (y - Pi.single v 1) + (if P.toSimpleGraph.Adj b v then 1 else 0) ≤
         P.characteristicWeight k y := by
-  obtain ⟨v, hvb, hv, hsum⟩ := exists_sum_mul_intersectionMatrix_le hT hP (d := y - x)
+  obtain ⟨v, hvb, hv, hsum⟩ := P.exists_sum_mul_intersectionMatrix_le hT hP (d := y - x)
     (sub_nonneg.2 hxy) (by simp [hb]) (sub_ne_zero.2 hne.symm)
   refine ⟨v, hvb, by rw [Pi.sub_apply] at hv; lia, ?_⟩
   have h := P.characteristicWeight_add_single_sub_sub k x (y - Pi.single v 1) v
@@ -207,7 +228,7 @@ theorem characteristicWeight_le_of_forall_lt_add_single {x y : V → ℤ}
   | _ n ih =>
     rcases eq_or_ne x y with rfl | hne
     · rfl
-    obtain ⟨v, hvb, hv, h⟩ := exists_characteristicWeight_sub_single_le hT hP k hx hxy hb hne
+    obtain ⟨v, hvb, hv, h⟩ := P.exists_characteristicWeight_sub_single_le hT hP k hx hxy hb hne
     have hle : x ≤ y - Pi.single v 1 := fun i ↦ by
       rcases eq_or_ne i v with rfl | hi
       · simpa using Int.le_sub_one_of_lt hv
@@ -221,23 +242,6 @@ theorem characteristicWeight_le_of_forall_lt_add_single {x y : V → ℤ}
       lia
     · split_ifs at h <;> lia
 
-/-- On each fibre of the coordinate at `b` there is a lattice point at which every increment of
-`χ_k` in a direction other than `b` is positive: a minimum of the weight on the fibre with the
-largest coordinate sum. -/
-theorem exists_apply_eq_and_characteristicWeight_lt (c : ℤ) : ∃ x : V → ℤ, x b = c ∧
-    ∀ v ≠ b, P.characteristicWeight k x < P.characteristicWeight k (x + Pi.single v 1) := by
-  let x₀ : V → ℤ := Pi.single b c
-  have hfin := finite_setOf_apply_eq_and_characteristicWeight_le hT.connected.preconnected hP k c
-    (P.characteristicWeight k x₀)
-  obtain ⟨x, ⟨hxb, hx₀⟩, hx⟩ := Set.exists_min_image _
-    (fun x ↦ toLex (P.characteristicWeight k x, -∑ i, x i)) hfin ⟨x₀, by simp [x₀]⟩
-  refine ⟨x, hxb, fun v hvb ↦ ?_⟩
-  by_contra! hle
-  have h := hx (x + Pi.single v 1) ⟨by simpa [hvb.symm] using hxb, hle.trans hx₀⟩
-  simp only [Prod.Lex.toLex_le_toLex, Pi.add_apply, sum_add_distrib, sum_pi_single', mem_univ,
-    ite_true] at h
-  lia
-
 /-- **The minimal lattice points of the fibres.** On each fibre `x_b = c` of the coordinate at `b`
 there is a lattice point `x` at which every increment of `χ_k` in a direction other than `b` is
 positive, and which is reached from every point of the fibre without increasing the weight: if
@@ -247,13 +251,14 @@ theorem exists_forall_characteristicWeight_add_single_le (c : ℤ) : ∃ x : V �
     (∀ v ≠ b, P.characteristicWeight k x < P.characteristicWeight k (x + Pi.single v 1)) ∧
     ∀ y : V → ℤ, y b = c → ¬x ≤ y → ∃ v ≠ b, y v < x v ∧
       P.characteristicWeight k (y + Pi.single v 1) ≤ P.characteristicWeight k y := by
-  obtain ⟨m, hmb, hm⟩ := exists_apply_eq_and_characteristicWeight_lt hT hP k c
+  obtain ⟨m, hmb, hm⟩ :=
+    P.exists_apply_eq_and_characteristicWeight_lt hT.connected.preconnected hP k c
   let Y : Set (V → ℤ) := {x | (x b = c ∧
     ∀ v ≠ b, P.characteristicWeight k x < P.characteristicWeight k (x + Pi.single v 1)) ∧ x ≤ m}
   have hfin : Y.Finite :=
-    (finite_setOf_apply_eq_and_characteristicWeight_le hT.connected.preconnected hP k c
+    (P.finite_setOf_apply_eq_and_characteristicWeight_le hT.connected.preconnected hP k c
       (P.characteristicWeight k m)).subset fun x hx ↦
-        ⟨hx.1.1, characteristicWeight_le_of_forall_lt_add_single hT hP k hx.1.2 hx.2
+        ⟨hx.1.1, P.characteristicWeight_le_of_forall_lt_add_single hT hP k hx.1.2 hx.2
           (hx.1.1.trans hmb.symm)⟩
   obtain ⟨x, hxY, hmin⟩ := hfin.exists_minimal ⟨m, ⟨hmb, hm⟩, le_rfl⟩
   refine ⟨x, hxY.1.1, hxY.1.2, fun y hyb hxy ↦ ?_⟩

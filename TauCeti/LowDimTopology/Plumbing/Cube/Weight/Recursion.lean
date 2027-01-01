@@ -42,7 +42,8 @@ that the two opposite codimension-one faces in a direction never both carry a po
   expressing the weight of an enlarged cube as the maximum of the two faces in the new direction.
 * `TauCeti.PlumbingGraph.characteristicCubeWeight_insert_eq_of_le` and
   `TauCeti.PlumbingGraph.characteristicCubeWeight_sub_single_insert_eq_of_le`: criteria for a cube
-  to keep its weight when it is enlarged by a direction, upwards or downwards.
+  to keep its weight when it is enlarged by a direction, upwards from its base or downwards from its
+  opposite vertex.
 * `TauCeti.PlumbingGraph.min_characteristicFaceExponent_eq_zero`: in any direction, the smaller of
   the lower- and upper-face exponents is zero.
 
@@ -139,9 +140,11 @@ variable {P k}
 
 /-- If the weight does not increase in the direction `v` from the base of a cube, adjoining `v` to
 the directions of the cube does not change its weight. -/
-theorem characteristicCubeWeight_insert_eq_of_le {y : V → ℤ} {E : Finset V} {v : V} (hv : v ∉ E)
+theorem characteristicCubeWeight_insert_eq_of_le {y : V → ℤ} {E : Finset V} {v : V}
     (h : P.characteristicWeight k (y + Pi.single v 1) ≤ P.characteristicWeight k y) :
     P.characteristicCubeWeight k y (insert v E) = P.characteristicCubeWeight k y E := by
+  by_cases hv : v ∈ E
+  · rw [Finset.insert_eq_of_mem hv]
   rw [characteristicCubeWeight_insert_eq_max _ _ _ hv, max_eq_left]
   rw [characteristicCubeWeight_le_iff]
   intro z hz
@@ -153,14 +156,12 @@ theorem characteristicCubeWeight_insert_eq_of_le {y : V → ℤ} {E : Finset V} 
     (fun i ↦ by rcases hz i with h | h <;> lia) (by rcases hz v with h | h <;> [lia; tauto])
   lia
 
-/-- Let `t` be the vertex of a cube furthest from its base in the directions other than `b`. If the
-weight does not increase from `t` in the direction `-v`, and drops if `v` is adjacent to `b`, then
-extending the cube in the direction `-v` does not change its weight. -/
-theorem characteristicCubeWeight_sub_single_insert_eq_of_le {y : V → ℤ} {E : Finset V} {v b : V}
-    (hv : v ∉ E) (hvb : v ≠ b)
-    (h : P.characteristicWeight k (cubeVertex y (E.erase b) - Pi.single v 1) +
-        (if P.toSimpleGraph.Adj b v then 1 else 0) ≤
-      P.characteristicWeight k (cubeVertex y (E.erase b))) :
+/-- If the weight does not increase in the direction `-v` from the vertex `t` of a cube furthest
+from its base, extending the cube in the direction `-v` does not change its weight. -/
+theorem characteristicCubeWeight_sub_single_insert_eq_of_le {y : V → ℤ} {E : Finset V} {v : V}
+    (hv : v ∉ E)
+    (h : P.characteristicWeight k (cubeVertex y E - Pi.single v 1) ≤
+      P.characteristicWeight k (cubeVertex y E)) :
     P.characteristicCubeWeight k (y - Pi.single v 1) (insert v E) =
       P.characteristicCubeWeight k y E := by
   rw [characteristicCubeWeight_insert_eq_max _ _ _ hv, sub_add_cancel, max_eq_right]
@@ -170,23 +171,16 @@ theorem characteristicCubeWeight_sub_single_insert_eq_of_le {y : V → ℤ} {E :
     simpa using (add_mem_cubeVertices_add_iff (m := Pi.single v 1)).2 hz
   refine le_trans ?_ (P.characteristicWeight_le_characteristicCubeWeight k hz')
   rw [mem_cubeVertices_iff_forall] at hz
-  set t := cubeVertex y (E.erase b) with ht
-  -- Compare the increment at `z` with the one at `t - E_v`, up to the coordinate at `b`.
+  -- The increment in the direction `v` at `z` is at least the one at `t - E_v`.
   have h₁ := P.characteristicWeight_add_single_sub_le_of_apply_eq k (x := z)
-    (y := t - Pi.single v 1 + Pi.single b 1) (v := v) (fun i ↦ by
+    (y := cubeVertex y E - Pi.single v 1) (v := v) (fun i ↦ by
       have := hz i
-      by_cases hib : i = b <;> by_cases hiv : i = v <;> by_cases hi : i ∈ E <;>
-        simp_all [cubeVertex_apply] <;> lia) (by
+      -- Only the case of a direction `i ≠ v` of the cube is not closed by simplification.
+      by_cases hiv : i = v <;> by_cases hi : i ∈ E <;> simp_all [cubeVertex_apply]
+      lia) (by
       have := hz v
       simp_all [cubeVertex_apply])
-  have h₂ := P.characteristicWeight_add_single_sub_sub k (t - Pi.single v 1)
-    (t - Pi.single v 1 + Pi.single b 1) v
-  have h₃ : ∑ i, ((t - Pi.single v 1 : V → ℤ) i - (t - Pi.single v 1 + Pi.single b 1 : V → ℤ) i) *
-      P.intersectionMatrix i v = -if P.toSimpleGraph.Adj b v then 1 else 0 := by
-    rw [Finset.sum_eq_single_of_mem b (Finset.mem_univ b) fun i _ hi ↦ by simp [hi],
-      intersectionMatrix_apply_of_ne _ hvb.symm]
-    split_ifs <;> simp
-  rw [h₃, sub_add_cancel] at h₂
+  rw [sub_add_cancel] at h₁
   lia
 
 end Enlarge
