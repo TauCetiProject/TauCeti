@@ -7,9 +7,11 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Lattice
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Concentrated
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Convergence
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.FirstPage
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.QuasiIso
 public import TauCeti.Topology.Sheaves.Cech.Colimit
+public import TauCeti.Topology.Sheaves.Cech.Hypercohomology
 import TauCeti.Algebra.Category.ModuleCat.AB
 
 /-!
@@ -59,12 +61,29 @@ the first page with Čech cohomology this connecting map is the map
 `TauCeti.CategoryTheory.cechHypercohomologyδ_comp_cechHypercohomologyIsoOfIsZero_hom`). In the
 classical indexing, `d₁ : E₁^{s,t} ⟶ E₁^{s+1,t}` is induced by `d : P^s ⟶ P^{s+1}`.
 
+The spectral sequence is that of the colimit over covers of the spectral objects of the
+internal-degree filtrations (`TauCeti.Topology.cechHypercohomologySpectralObject`), whose abutment
+in degree `n` is the Čech hypercohomology of `P`
+(`TauCeti.Topology.cechHypercohomologySpectralObjectAbutmentIso`). When `P` vanishes below a fixed
+degree `b` at every open, it converges strongly, in every total degree, to this filtered abutment
+(`TauCeti.Topology.cechHypercohomologySpectralSequenceStrongConvergence`). The bounds are uniform
+in the cover: in total degree `n`, the total Čech complex of `σ^{≥ s} P` vanishes for `s > n`,
+and `σ^{≥ s} P = P` for `s ≤ b`, so the filtration of the abutment in degree `n` is finite, with
+graded pieces at the internal degrees from `b` to `n`. A lower bound common to all opens is
+needed: without it a diagonal can be infinite.
+
 ## Main definitions
 
 * `TauCeti.Topology.cechHypercohomologySpectralSequence X A P`: the colimit over point-neighborhood
   covers of the spectral sequences of the internal-degree filtrations of total Čech complexes.
 * `TauCeti.Topology.cechHypercohomologySpectralSequenceFirstPageXIso P p q t ht`: its first page
   at `(p, q)` is the degree `t` Čech cohomology of the terms of `P` in the internal degree `-q-1`.
+* `TauCeti.Topology.cechHypercohomologySpectralObject P`: the colimit over covers of the spectral
+  objects of the internal-degree filtrations, whose spectral sequence it is.
+* `TauCeti.Topology.cechHypercohomologySpectralObjectAbutmentIso P n`: the abutment of this
+  spectral object is Čech hypercohomology.
+* `TauCeti.Topology.cechHypercohomologySpectralSequenceStrongConvergence P hP`: for a presheaf of
+  complexes vanishing below a fixed degree, strong convergence to Čech hypercohomology.
 
 ## Main results
 
@@ -200,5 +219,65 @@ theorem cechHypercohomologySpectralSequence_page_two_d_eq (t : ℕ)
     Functor.mapIso_hom, Functor.mapIso_inv, Functor.map_comp, Category.assoc]
 
 end FirstDifferential
+
+/-! ### Strong convergence -/
+
+section Convergence
+
+variable {X A} (P : (Opens X)ᵒᵖ ⥤ CochainComplex A ℤ)
+
+/-- The **spectral object of Čech hypercohomology** of a presheaf of integer-graded complexes on a
+topological space: the colimit over point-neighborhood covers of the spectral objects of the
+filtrations by internal degree of the total Čech complexes. The internal-degree spectral sequence
+`cechHypercohomologySpectralSequence X A P` is its spectral sequence
+(`TauCeti.CategoryTheory.cechTotalSpectralSequenceIso`). -/
+abbrev cechHypercohomologySpectralObject : Abelian.SpectralObject A EInt :=
+  TauCeti.CategoryTheory.cechHypercohomologySpectralObject (presheafStupidFiltration P)
+    PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h)
+
+/-- The abutment in degree `n` of the spectral object of Čech hypercohomology of `P` is the Čech
+hypercohomology of `P` in degree `n`. -/
+def cechHypercohomologySpectralObjectAbutmentIso (n : ℤ) :
+    (cechHypercohomologySpectralObject P).abutment n ≅
+      (TauCeti.Topology.cechHypercohomology X A n).obj P :=
+  TauCeti.CategoryTheory.cechHypercohomologySpectralObjectAbutmentIso
+      (isZero_presheafStupidFiltration_obj_bot P) n ≪≫
+    (TauCeti.Topology.cechHypercohomology X A n).mapIso (asIso (presheafStupidFiltrationι P ⊤))
+
+/-- The identification `cechHypercohomologySpectralObjectAbutmentIso` of the abutment with Čech
+hypercohomology is the identification of the abutment with the Čech hypercohomology of the piece
+at `⊤` of the filtration by internal degree, followed by the inclusion of that piece into `P`. -/
+lemma cechHypercohomologySpectralObjectAbutmentIso_hom (n : ℤ) :
+    (cechHypercohomologySpectralObjectAbutmentIso P n).hom =
+      (TauCeti.CategoryTheory.cechHypercohomologySpectralObjectAbutmentIso
+          (isZero_presheafStupidFiltration_obj_bot P) n).hom ≫
+        (TauCeti.Topology.cechHypercohomology X A n).map (presheafStupidFiltrationι P ⊤) :=
+  (rfl)
+
+/-- **Strong convergence of the internal-degree spectral sequence of Čech hypercohomology.** For a
+presheaf `P` of integer-graded complexes on a topological space that vanishes below a fixed degree
+`b` at every open, the internal-degree spectral sequence, with `E₁^{s,t} = H^t(X; P^s)`
+(`cechHypercohomologySpectralSequenceFirstPageXIso`), converges strongly in every total degree to
+the filtered abutment of the spectral object of Čech hypercohomology, whose underlying object in
+degree `n` is the Čech hypercohomology `H^n(X; P)` (`cechHypercohomologySpectralObjectAbutmentIso`).
+-/
+def cechHypercohomologySpectralSequenceStrongConvergence {b : ℤ}
+    (hP : ∀ U q, q < b → IsZero ((P.obj U).X q)) :
+    (cechHypercohomologySpectralSequence X A P).StrongConvergence
+      (TauCeti.BidegreeAssignment.cohomological 2) Set.univ
+      (cechHypercohomologySpectralObject P).filteredAbutment :=
+  cechTotalSpectralSequenceStrongConvergence P PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) hP
+
+/-- Over a ring, the internal-degree spectral sequence of Čech hypercohomology of every presheaf of
+complexes of modules vanishing below a fixed degree converges strongly: filtered colimits of
+modules are exact. -/
+example (R : Type u) [Ring R] (P : (Opens X)ᵒᵖ ⥤ CochainComplex (ModuleCat.{u} R) ℤ) {b : ℤ}
+    (hP : ∀ U q, q < b → IsZero ((P.obj U).X q)) :
+    (cechHypercohomologySpectralSequence X (ModuleCat.{u} R) P).StrongConvergence
+      (TauCeti.BidegreeAssignment.cohomological 2) Set.univ
+      (cechHypercohomologySpectralObject P).filteredAbutment :=
+  cechHypercohomologySpectralSequenceStrongConvergence P hP
+
+end Convergence
 
 end TauCeti.Topology

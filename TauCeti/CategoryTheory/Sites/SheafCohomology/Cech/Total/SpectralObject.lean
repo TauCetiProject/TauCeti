@@ -49,7 +49,9 @@ is the pagewise filtered colimit of the fixed-family spectral sequences.
   (`TauCeti.CategoryTheory.isZero_presheafStupidFiltration_obj_obj_X`).
 * `TauCeti.CategoryTheory.presheafStupidFiltrationι P a`: the inclusion of a piece of that
   filtration into `P`, an isomorphism in the degrees `≥ -a`
-  (`TauCeti.CategoryTheory.isIso_presheafStupidFiltrationι_app_f`).
+  (`TauCeti.CategoryTheory.isIso_presheafStupidFiltrationι_app_f`), and an isomorphism at `⊤`
+  and, when `P` vanishes below `b`, at every `a ≥ -b`
+  (`TauCeti.CategoryTheory.isIso_presheafStupidFiltrationι_of_le`).
 * `TauCeti.CategoryTheory.cokernelPresheafStupidFiltrationEvalIso P q`: the graded piece
   `σ^{≥ -q-1} P / σ^{≥ -q} P` of that filtration has the degree `-q-1` terms of `P`.
 * `TauCeti.CategoryTheory.presheafStupidFiltrationGradedPieceSequence P q`: the sequence of graded
@@ -174,6 +176,32 @@ lemma isZero_presheafStupidFiltration_obj_obj_X (P : Cᵒᵖ ⥤ CochainComplex 
   (CochainComplex.isZero_stupidFiltration_X (K := P.obj X) hi).of_iso
     ((HomologicalComplex.eval A _ i).mapIso
       (eqToIso (CochainComplex.filtrationFunctor_obj_coe _ _ n)))
+
+omit [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A] in
+/-- The inclusion of the piece at `⊤` of the filtration by internal degree into the presheaf is
+an isomorphism. -/
+instance isIso_presheafStupidFiltrationι_top (P : Cᵒᵖ ⥤ CochainComplex A ℤ) :
+    IsIso (presheafStupidFiltrationι P ⊤) :=
+  have (X : Cᵒᵖ) : IsIso ((presheafStupidFiltrationι P ⊤).app X) := by
+    rw [presheafStupidFiltrationι_app]
+    exact CochainComplex.isIso_filtrationFunctorArrow_top _ _
+  NatIso.isIso_of_isIso_app _
+
+omit [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A] in
+/-- For a presheaf of complexes vanishing below `b`, the inclusion of the piece `σ^{≥ -n} P` of
+the filtration by internal degree into `P` is an isomorphism when `n ≥ -b`: both vanish in the
+degrees `< -n`. -/
+lemma isIso_presheafStupidFiltrationι_of_le (P : Cᵒᵖ ⥤ CochainComplex A ℤ) {b : ℤ}
+    (hP : ∀ X q, q < b → IsZero ((P.obj X).X q)) {n : ℤ} (hn : -b ≤ n) :
+    IsIso (presheafStupidFiltrationι P n) := by
+  have (X : Cᵒᵖ) : IsIso ((presheafStupidFiltrationι P n).app X) := by
+    have (i : ℤ) : IsIso (((presheafStupidFiltrationι P n).app X).f i) := by
+      by_cases hi : -n ≤ i
+      · exact isIso_presheafStupidFiltrationι_app_f P X hi
+      · exact ⟨0, (isZero_presheafStupidFiltration_obj_obj_X P X (by lia)).eq_of_src _ _,
+          (hP X i (by lia)).eq_of_src _ _⟩
+    exact HomologicalComplex.Hom.isIso_of_components _
+  exact NatIso.isIso_of_isIso_app _
 
 /-! ### The graded pieces of the filtration by internal degree -/
 
