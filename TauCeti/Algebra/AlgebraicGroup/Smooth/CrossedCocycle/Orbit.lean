@@ -50,6 +50,8 @@ The names without a namespace are in `CategoryTheory.Functor.CorepresentableBy`.
 * `exists_completeOrthogonalIdempotents_crossedCocycle`: the orbits are the open sets of a
   complete family of orthogonal idempotents.
 * `faithfullyFlat_lift_crossedCocycleOrbitHom`: the orbit map is faithfully flat over its orbit.
+* `faithfullyFlat_range_crossedCocycleOrbitHom`: over an algebraically closed field, the
+  coordinate ring of the group is faithfully flat over the image of the orbit map on rings.
 * `TauCeti.CrossedCocycle.exists_forall_exists_smul_mapCocycle_eq_map`: for smooth `G` over an
   algebraically closed field `k` and `Γ` of order invertible in `k`, all members of a family of
   crossed cocycles with a connected base, at points of the base with values in an algebraically
@@ -300,6 +302,17 @@ theorem exists_completeOrthogonalIdempotents_crossedCocycle
     exact Finset.le_sup (f := U) (Finset.mem_univ q) hq
   · rw [basicOpen_isIdempotentElemEquivClopens_symm]
     exact (range_comap_crossedCocycleOrbitHom_out e c).symm
+
+omit hΓ in
+/-- Over an algebraically closed field the orbit map of a smooth affine group
+is faithfully flat onto its image when the acting group has invertible order. -/
+theorem faithfullyFlat_range_crossedCocycleOrbitHom
+    (h : IsUnit (Nat.card Γ : k)) (c : CrossedCocycle (pointsAction ρ k)) :
+    (crossedCocycleOrbitHom e c).range.val.toRingHom.FaithfullyFlat := by
+  exact RingHom.faithfullyFlat_algebraMap_iff.mpr
+    ((crossedCocycleOrbitHom e c).faithfullyFlat_range_of_flat_of_isClosed
+      (e.smooth_crossedCocycleOrbitHom h c).flat
+      (e.isClopen_range_comap_crossedCocycleOrbitHom h.ne_zero c).isClosed)
 
 end IsAlgClosed
 

@@ -11,8 +11,11 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 public import TauCeti.RingTheory.Spectrum.Prime.Topology
 
+import Mathlib.Algebra.Algebra.Epi
+import Mathlib.Algebra.Algebra.Subalgebra.Operations
 import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
 import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.Flat.Stability
 import Mathlib.Tactic.Algebraize
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.RingHom.Flat
@@ -67,6 +70,8 @@ faithful flatness of its finite-type stages.
   whose prime-spectrum map hits every maximal ideal is faithfully flat.
 * `RingHom.FaithfullyFlat.isLocalizationAway_lift`: a flat ring homomorphism whose image on prime
   spectra is the basic open set `D(a)` is faithfully flat over the localization at `a`.
+* `AlgHom.faithfullyFlat_range_of_flat_of_isClosed`: a flat algebra map with closed image
+  on prime spectra is faithfully flat over its range.
 * `RingHom.FaithfullyFlat.of_forall_finite_exists_restrict`: faithful flatness is detected on
   subrings containing any prescribed finite sets, by `RingHom.Flat.of_forall_finite_exists_restrict`
   and a finite equation `1 = ∑ cᵢ f(mᵢ)` for a maximal ideal `m`.
@@ -404,6 +409,42 @@ end TauCeti
 
 
 namespace AlgHom
+
+/-- If an algebra map is flat and its image on prime spectra is closed, the target
+is faithfully flat over the range of the map. -/
+public theorem faithfullyFlat_range_of_flat_of_isClosed {R A B : Type*}
+    [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    (f : A →ₐ[R] B) (hf : f.toRingHom.Flat)
+    (hc : IsClosed (Set.range (PrimeSpectrum.comap f.toRingHom))) :
+    Module.FaithfullyFlat f.range B := by
+  let : Algebra A B := f.toAlgebra
+  let : Algebra A f.range := f.rangeRestrict.toAlgebra
+  -- The algebra map from the range is the ring map of f.range.val. The two local
+  -- algebra structures above use f and its range restriction as their structure maps.
+  have hfac : (algebraMap f.range B).comp f.rangeRestrict.toRingHom = f.toRingHom :=
+    (AlgHom.comp_toRingHom f.range.val f.rangeRestrict).symm.trans
+      (congrArg (fun g : A →ₐ[R] B ↦ g.toRingHom) (AlgHom.val_comp_rangeRestrict f))
+  have : IsScalarTower A f.range B := IsScalarTower.of_algebraMap_eq' hfac.symm
+  have : Module.Flat A B := hf
+  have : Algebra.IsEpi A f.range :=
+    Algebra.isEpi_of_surjective_algebraMap A f.range f.rangeRestrict_surjective
+  have : Module.Flat f.range B :=
+    Module.Flat.of_linearEquiv (TensorProduct.lid' A f.range B).symm
+  apply Module.FaithfullyFlat.of_comap_surjective
+  intro p
+  have hp : PrimeSpectrum.comap f.rangeRestrict.toRingHom p ∈
+      Set.range (PrimeSpectrum.comap f.toRingHom) := by
+    have hker : RingHom.ker f.rangeRestrict.toRingHom = RingHom.ker f.toRingHom :=
+      AlgHom.ker_rangeRestrict f
+    rw [← hc.closure_eq, PrimeSpectrum.closure_range_comap, ← hker,
+      ← range_comap_of_surjective _ f.rangeRestrict.toRingHom
+        f.rangeRestrict_surjective]
+    exact Set.mem_range_self p
+  obtain ⟨q, hq⟩ := hp
+  refine ⟨q, PrimeSpectrum.comap_injective_of_surjective f.rangeRestrict.toRingHom
+    f.rangeRestrict_surjective ?_⟩
+  rw [← PrimeSpectrum.comap_comp_apply, hfac]
+  exact hq
 
 /-- The product of the principal localizations of a finite Zariski cover is a faithfully flat,
 finitely presented algebra extension. -/
