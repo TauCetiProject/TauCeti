@@ -300,6 +300,15 @@ theorem orderLeftIdeal_le_iff {N : ℤ} {I : Submodule UK UK} :
   rw [orderLeftIdeal_def, Submodule.span_le, Set.image_subset_iff]
   rfl
 
+/-- `I_N` annihilates a vector `m` of a module over `U(ĝ) / (ι K - a)` exactly when the currents of
+order at least `N` kill `m`. -/
+theorem forall_mem_orderLeftIdeal_smul_eq_zero_iff {M : Type*} [AddCommGroup M] [Module UK M]
+    {N : ℤ} {m : M} :
+    (∀ x ∈ orderLeftIdeal Φ hΦ hΦs a N, x • m = 0) ↔
+      ∀ u ∈ orderSubmodule R L N, envelopingι c a u • m = 0 := by
+  simpa only [IsMemLE.le_iff_mem_imp_mem, LinearMap.mem_ker, LinearMap.toSpanSingleton_apply] using
+    orderLeftIdeal_le_iff (I := LinearMap.ker (LinearMap.toSpanSingleton UK M m))
+
 variable (Φ hΦ hΦs a)
 
 /-- The left ideals `I_N` decrease as `N` grows. -/

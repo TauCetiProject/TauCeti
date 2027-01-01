@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Current.CoordinateAction
 public import TauCeti.Algebra.Lie.Current.Field
+public import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 
 /-!
 # The vacuum module of a residue central extension
@@ -188,14 +189,14 @@ variable {M : Type*} [AddCommGroup M]
 of nonnegative order. -/
 def vacuumLift (m : M) (hm : ∀ u ∈ orderSubmodule R L 0, envelopingι c a u • m = 0) :
     VacuumModule Φ hΦ hΦs a →ₗ[UK] M :=
-  (orderLeftIdeal Φ hΦ hΦs a 0).liftQ (LinearMap.toSpanSingleton UK M m)
-    (orderLeftIdeal_le_iff.2 fun u hu ↦ hm u hu)
+  (Ideal.quotientLinearMapEquiv _ M).symm
+    ⟨m, forall_mem_orderLeftIdeal_smul_eq_zero_iff.2 hm⟩
 
 /-- The lift sends `u |0⟩` to `u m`. -/
 theorem vacuumLift_smul_vacuum (m : M)
     (hm : ∀ u ∈ orderSubmodule R L 0, envelopingι c a u • m = 0) (u : UK) :
     vacuumLift m hm (u • vacuum Φ hΦ hΦs a) = u • m := by
-  rw [← mk_eq_smul_vacuum, vacuumLift, Submodule.liftQ_apply, LinearMap.toSpanSingleton_apply]
+  rw [← mk_eq_smul_vacuum, vacuumLift, Ideal.quotientLinearMapEquiv_symm_apply_mk]
 
 /-- The lift sends the vacuum to `m`. -/
 @[simp]
@@ -216,18 +217,15 @@ theorem vacuumModule_hom_ext {f g : VacuumModule Φ hΦ hΦs a →ₗ[UK] M}
 evaluation at the vacuum identifies the `U`-linear maps `V → M` with the vectors of `M` killed by
 the currents of nonnegative order. -/
 def vacuumHomEquiv : (VacuumModule Φ hΦ hΦs a →ₗ[UK] M) ≃
-    {m : M // ∀ u ∈ orderSubmodule R L 0, envelopingι c a u • m = 0} where
-  toFun f := ⟨f (vacuum Φ hΦ hΦs a), fun u hu ↦ by
-    rw [← map_smul, envelopingι_smul_vacuum hu, map_zero]⟩
-  invFun m := vacuumLift m.val m.property
-  left_inv f := vacuumModule_hom_ext (vacuumLift_vacuum _ _)
-  right_inv m := Subtype.ext (vacuumLift_vacuum _ _)
+    {m : M // ∀ u ∈ orderSubmodule R L 0, envelopingι c a u • m = 0} :=
+  (Ideal.quotientLinearMapEquiv _ M).trans <|
+    Equiv.subtypeEquivRight fun _ ↦ forall_mem_orderLeftIdeal_smul_eq_zero_iff
 
 /-- The universal property evaluates at the vacuum. -/
 @[simp]
 theorem vacuumHomEquiv_apply_coe (f : VacuumModule Φ hΦ hΦs a →ₗ[UK] M) :
     (vacuumHomEquiv f : M) = f (vacuum Φ hΦ hΦs a) :=
-  (rfl)
+  Ideal.coe_quotientLinearMapEquiv_apply _ M f
 
 /-- The inverse of the universal property is `vacuumLift`. -/
 @[simp]

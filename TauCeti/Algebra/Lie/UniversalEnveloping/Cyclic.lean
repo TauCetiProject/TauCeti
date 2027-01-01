@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
+public import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 import TauCeti.Algebra.Algebra.Tower
 
 /-!
@@ -199,14 +200,13 @@ variable {J} {N : Type w} [AddCommGroup N] [Module (_root_.UniversalEnvelopingAl
 /-- The `U(L)`-linear map `U(L) ⧸ J → N` sending the canonical generator to a vector `v` annihilated
 by the left ideal `J`. -/
 noncomputable def cyclicLift (v : N) (hv : ∀ u ∈ J, u • v = 0) : CyclicModule J →ₗ[U] N :=
-  Submodule.liftQ J (LinearMap.toSpanSingleton U N v) fun u hu => by
-    rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, hv u hu]
+  (Ideal.quotientLinearMapEquiv J N).symm ⟨v, hv⟩
 
 /-- The lift sends the class of `u` to `u • v`. -/
 @[simp]
 theorem cyclicLift_cyclicMk (v : N) (hv : ∀ u ∈ J, u • v = 0) (u : U) :
     cyclicLift v hv (cyclicMk J u) = u • v :=
-  (Submodule.liftQ_apply _ _ _).trans (LinearMap.toSpanSingleton_apply _ _ _ u)
+  Ideal.quotientLinearMapEquiv_symm_apply_mk J N _ u
 
 /-- The lift sends the canonical generator to `v`. -/
 @[simp]
@@ -216,7 +216,7 @@ theorem cyclicLift_cyclicGenerator (v : N) (hv : ∀ u ∈ J, u • v = 0) :
 
 /-- `U(L)`-linear maps out of the cyclic module are determined by their value on the canonical
 generator. -/
-@[ext]
+@[ext high]
 theorem cyclicModule_hom_ext {f g : CyclicModule J →ₗ[U] N}
     (h : f (cyclicGenerator J) = g (cyclicGenerator J)) : f = g :=
   LinearMap.ext_on (span_cyclicGenerator_eq_top J) (Set.eqOn_singleton.2 h)
@@ -225,18 +225,14 @@ theorem cyclicModule_hom_ext {f g : CyclicModule J →ₗ[U] N}
 canonical generator identifies the `U(L)`-linear maps `U(L) ⧸ J → N` with the vectors of `N`
 annihilated by `J`. -/
 noncomputable def cyclicModuleHomEquiv :
-    (CyclicModule J →ₗ[U] N) ≃ {v : N // ∀ u ∈ J, u • v = 0} where
-  toFun f := ⟨f (cyclicGenerator J), fun u hu => by
-    rw [← map_smul, smul_cyclicGenerator, (cyclicMk_eq_zero_iff J).2 hu, map_zero]⟩
-  invFun v := cyclicLift v.val v.property
-  left_inv _ := cyclicModule_hom_ext (cyclicLift_cyclicGenerator _ _)
-  right_inv _ := Subtype.ext (cyclicLift_cyclicGenerator _ _)
+    (CyclicModule J →ₗ[U] N) ≃ {v : N // ∀ u ∈ J, u • v = 0} :=
+  Ideal.quotientLinearMapEquiv J N
 
 /-- The universal property evaluates at the canonical generator. -/
 @[simp]
 theorem cyclicModuleHomEquiv_apply_coe (f : CyclicModule J →ₗ[U] N) :
     (cyclicModuleHomEquiv f : N) = f (cyclicGenerator J) :=
-  (rfl)
+  Ideal.coe_quotientLinearMapEquiv_apply J N f
 
 /-- The inverse of the universal property is `cyclicLift`. -/
 @[simp]
