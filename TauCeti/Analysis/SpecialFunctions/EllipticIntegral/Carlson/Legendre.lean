@@ -258,7 +258,7 @@ theorem ofReal_legendreE_eq_carlsonRF_sub_carlsonRD {φ k : ℝ} (hφ : |φ| ≤
   have hk' : k ^ 2 * sin |φ| ^ 2 < 1 := by rcases abs_choice φ with h | h <;> simpa [h] using hk
   have hs : sin |φ| ≠ 0 := (sin_pos_of_pos_of_lt_pi hφ0 (by linarith [pi_pos])).ne'
   rw [carlsonRF_eq_of_pos hφ0 hφ hk', carlsonRD_eq_of_pos hφ0 hφ hk',
-    legendreE_eq_legendreF_sub (abs_nonneg φ) hφ hk']
+    legendreE_eq_legendreF_sub (by rwa [abs_abs]) hk']
   norm_cast
   field_simp
 

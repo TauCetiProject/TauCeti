@@ -189,16 +189,8 @@ theorem sq_mul_integral_sq_div_sqrt_eq_legendreF_sub_legendreE {φ k : ℝ}
     (hφ : |φ| ≤ π / 2) (hk : k ^ 2 * sin φ ^ 2 < 1) :
     k ^ 2 * (∫ t in (0 : ℝ)..sin φ, t ^ 2 / √((1 - t ^ 2) * (1 - k ^ 2 * t ^ 2))) =
       legendreF φ k - legendreE φ k := by
-  have h : legendreE φ k = legendreF φ k -
-      k ^ 2 * ∫ θ in (0 : ℝ)..φ, (1 - k ^ 2 * sin θ ^ 2) ^ (-1 / 2 : ℝ) * sin θ ^ 2 := by
-    rcases le_total 0 φ with h₀ | h₀
-    · exact legendreE_eq_legendreF_sub h₀ ((le_abs_self _).trans hφ) hk
-    have he := legendreE_eq_legendreF_sub (neg_nonneg.mpr h₀)
-      ((neg_le_abs _).trans hφ) (k := k) (by rwa [sin_neg, neg_sq])
-    rw [legendreE_neg, legendreF_neg,
-      integral_comp_sin_sq_neg (fun s ↦ (1 - k ^ 2 * s) ^ (-1 / 2 : ℝ) * s)] at he
-    linarith
-  rw [h, sub_sub_cancel, integral_comp_sin_eq_integral_rpow (E := ℝ) (a := 0)
+  rw [legendreE_eq_legendreF_sub hφ hk, sub_sub_cancel,
+    integral_comp_sin_eq_integral_rpow (E := ℝ) (a := 0)
     (abs_zero.trans_le pi_div_two_pos.le) hφ
     (fun t ↦ (1 - k ^ 2 * t ^ 2) ^ (-1 / 2 : ℝ) * t ^ 2), sin_zero]
   congr 1

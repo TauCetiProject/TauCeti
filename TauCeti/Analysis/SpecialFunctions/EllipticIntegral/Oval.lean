@@ -87,14 +87,15 @@ theorem integral_upper_eq_integral_algebraic (hm : 0 < m) (hm' : m < 1) (w : ℝ
         √((1 - t ^ 2) * (1 - (1 - m) * t ^ 2)) := by
   let f := fun t : ℝ ↦ 1 / (1 - (1 - m) * t ^ 2)
   let f' := fun t : ℝ ↦ 2 * ((1 - m) * t / (1 - (1 - m) * t ^ 2) ^ 2)
+  have hden : ∀ t ∈ Icc (0 : ℝ) 1, 0 < 1 - (1 - m) * t ^ 2 :=
+    fun t ht ↦ one_sub_mul_pos (sub_lt_self 1 hm) (sq_nonneg t) (pow_le_one₀ ht.1 ht.2)
   have hf : ContinuousOn f (uIcc 0 1) := by
     rw [uIcc_of_le zero_le_one]
-    exact continuousOn_const.div (by fun_prop) fun _ ht ↦
-      (one_sub_mul_sq_pos (sub_lt_self 1 hm) (pow_le_one₀ ht.1 ht.2)).ne'
+    exact continuousOn_const.div (by fun_prop) fun t ht ↦ (hden t ht).ne'
   have hd : ∀ t ∈ Ioo (min (0 : ℝ) 1) (max (0 : ℝ) 1), HasDerivAt f (f' t) t := by
     simp only [min_eq_left zero_le_one, max_eq_right zero_le_one]
     intro t ht
-    have hne := (one_sub_mul_sq_pos (sub_lt_self 1 hm) (pow_le_one₀ ht.1.le ht.2.le)).ne'
+    have hne := (hden t (Ioo_subset_Icc_self ht)).ne'
     dsimp [f, f']
     convert (hasDerivAt_const t (1 : ℝ)).fun_div
       (((hasDerivAt_pow 2 t).const_mul (1 - m)).const_sub 1) hne using 1
@@ -111,7 +112,7 @@ theorem integral_upper_eq_integral_algebraic (hm : 0 < m) (hm' : m < 1) (w : ℝ
   rw [← h]
   apply integral_congr_Ioo_of_le zero_le_one
   intro t ht
-  have hd' := one_sub_mul_sq_pos (sub_lt_self 1 hm) (pow_le_one₀ ht.1.le ht.2.le)
+  have hd' := hden t (Ioo_subset_Icc_self ht)
   have ht₀ := ht.1
   have := sub_pos.mpr hm'
   dsimp only [Function.comp_apply, f, f']
@@ -168,11 +169,8 @@ theorem intervalIntegrable_lower (hm' : m < 1) {w : ℝ → ℝ}
     ((integral_lower_eq_legendreK (m := 0) le_rfl).trans_ne
       (legendreK_pos (by norm_num)).ne')
   simp only [zero_mul, sub_zero, mul_one] at h
-  have hpos : ∀ x ∈ Icc (0 : ℝ) 1, 0 < 1 - m * x := by
-    intro x hx
-    rcases hx.1.eq_or_lt with h₀ | h₀
-    · simp [← h₀]
-    exact sub_pos.mpr ((mul_lt_of_lt_one_left h₀ hm').trans_le hx.2)
+  have hpos : ∀ x ∈ Icc (0 : ℝ) 1, 0 < 1 - m * x :=
+    fun _ hx ↦ one_sub_mul_pos hm' hx.1 hx.2
   have hc : ContinuousOn (fun x ↦ w x / √(1 - m * x)) (uIcc 0 1) := by
     rw [uIcc_of_le zero_le_one]
     exact hw.div (by fun_prop) fun x hx ↦ (sqrt_pos.mpr (hpos x hx)).ne'
@@ -202,7 +200,7 @@ theorem integral_lower_pos (hm' : m < 1) {w : ℝ → ℝ}
   intro x hx
   have hx₀ := hx.1
   have hx₁ := sub_pos.mpr hx.2
-  have := sub_pos.mpr ((mul_lt_of_lt_one_left hx₀ hm').trans hx.2)
+  have := one_sub_mul_pos hm' hx.1.le hx.2.le
   exact div_pos (hpos x hx) (by positivity)
 
 /-- Positivity of the upper half-integral with positive weight on the open interval. -/

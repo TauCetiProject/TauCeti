@@ -52,7 +52,8 @@ We prove the basic theory in the amplitude:
   `legendreK 0 = legendreEc 0 = π / 2`;
 * the characteristic `α2 = 0`: `legendrePi φ k 0 = legendreF φ k`.
 * on `[0, π / 2]`, the integrals of the second and third kinds in terms of the first
-  (`legendreE_eq_legendreF_sub`, `legendrePi_eq_legendreF_add`).
+  (`legendreE_eq_legendreF_sub` also covers negative amplitudes down to `-π / 2`,
+  and `legendrePi_eq_legendreF_add` covers the third kind).
 
 The conventions (modulus rather than parameter, argument order `(φ, k)` and `(φ, k, α2)`) are
 those of DLMF Chapter 19 and of B. Braams' `lean-codes` formalization of B. C. Carlson's
@@ -438,12 +439,19 @@ theorem legendreE_zero_modulus (φ : ℝ) : legendreE φ 0 = φ := by
   simp [legendreE_def]
 
 /-- The integral of the second kind in terms of the first:
-`E(φ, k) = F(φ, k) - k² ∫₀^φ sin² θ (1 - k² sin² θ)^(-1/2) dθ` for `0 ≤ φ ≤ π / 2` and
+`E(φ, k) = F(φ, k) - k² ∫₀^φ sin² θ (1 - k² sin² θ)^(-1/2) dθ` for `|φ| ≤ π / 2` and
 `k² sin² φ < 1`. -/
-theorem legendreE_eq_legendreF_sub {φ k : ℝ} (hφ0 : 0 ≤ φ) (hφ : φ ≤ π / 2)
+theorem legendreE_eq_legendreF_sub {φ k : ℝ} (hφ : |φ| ≤ π / 2)
     (hk : k ^ 2 * sin φ ^ 2 < 1) :
     legendreE φ k = legendreF φ k -
       k ^ 2 * ∫ θ in (0 : ℝ)..φ, (1 - k ^ 2 * sin θ ^ 2) ^ (-1 / 2 : ℝ) * sin θ ^ 2 := by
+  wlog hφ0 : 0 ≤ φ generalizing φ
+  · have h := this (φ := -φ) (by rwa [abs_neg]) (by rwa [sin_neg, neg_sq])
+      (neg_nonneg.mpr (le_of_not_ge hφ0))
+    rw [legendreE_neg, legendreF_neg,
+      integral_comp_sin_sq_neg (fun s ↦ (1 - k ^ 2 * s) ^ (-1 / 2 : ℝ) * s)] at h
+    linarith
+  rw [abs_of_nonneg hφ0] at hφ
   have hX := continuousOn_legendreF_integrand hφ0 hφ hk
   have hX2 : ContinuousOn (fun θ ↦ (1 - k ^ 2 * sin θ ^ 2) ^ (-1 / 2 : ℝ) * sin θ ^ 2)
       (uIcc 0 φ) := hX.mul (continuous_sin.pow 2).continuousOn
