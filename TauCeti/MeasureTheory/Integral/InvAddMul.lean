@@ -13,8 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Analysis.Real.Sqrt.Image
-import TauCeti.Analysis.SpecialFunctions.Sqrt
+import TauCeti.MeasureTheory.Function.Jacobian.OneDim
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
@@ -30,8 +29,6 @@ integration over `x` is done in polar coordinates, and folding gives the integra
 ## Main results
 
 * `TauCeti.lintegral_Ioi_inv_mul_comp_inv_add_mul`: this substitution, for lower integrals.
-* `TauCeti.lintegral_Ioi_one_eq_lintegral_Ioi_comp_sqrt_one_add_sq`: the substitution
-  `u = √(1 + r²)`.
 * `TauCeti.lintegral_lintegral_Ioi_inv_mul_comp_inv_add_mul_one_add_sq`: the image of `a⁻¹ da dx` on
   `a > 0` under `(a⁻¹ + a (1 + x²)) / 2` is `2π du` on `u > 1`.
 * `TauCeti.lintegral_realUnitsMultHaar_comp_mul_inv_add_mul_one_add_sq`: the image of `|a|⁻¹ da dx`
@@ -83,33 +80,20 @@ theorem lintegral_Ioi_inv_mul_comp_inv_add_mul {h : ℝ → ℝ≥0∞} {c : ℝ
   field_simp
   ring
 
-/-- The substitution `u = √(1 + r²)` from `r > 0` to `u > 1`. -/
-theorem lintegral_Ioi_one_eq_lintegral_Ioi_comp_sqrt_one_add_sq (h : ℝ → ℝ≥0∞) :
-    ∫⁻ u in Ioi (1 : ℝ), h u =
-      ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r / √(1 + r ^ 2)) * h √(1 + r ^ 2) := by
-  have himage : (fun r : ℝ ↦ √(1 + r ^ 2)) '' Ioi 0 = Ioi 1 := by
-    simpa [add_comm] using image_sqrt_sq_add_sq_Ioi 1
-  have hinj : InjOn (fun r : ℝ ↦ √(1 + r ^ 2)) (Ioi 0) := fun r hr s hs hrs ↦
-    (pow_left_inj₀ (le_of_lt hr) (le_of_lt hs) two_ne_zero).1
-      (by linarith [(sqrt_inj (by positivity) (by positivity)).1 hrs])
-  rw [← himage, lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioi
-    (fun r _ ↦ (hasDerivAt_sqrt_one_add_sq r).hasDerivWithinAt) hinj]
-  refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
-  rw [abs_of_pos (by positivity)]
-
 /-- The image of `a⁻¹ da dx` on `a > 0` under `(a⁻¹ + a (1 + x²)) / 2` is `2π du` on `u > 1`. -/
 theorem lintegral_lintegral_Ioi_inv_mul_comp_inv_add_mul_one_add_sq {h : ℝ → ℝ≥0∞}
     (hh : Measurable h) :
     ∫⁻ x : ℝ, ∫⁻ a in Ioi (0 : ℝ), ENNReal.ofReal a⁻¹ * h ((a⁻¹ + a * (1 + x ^ 2)) / 2) =
       ENNReal.ofReal (2 * π) * ∫⁻ u in Ioi (1 : ℝ), h u := by
+  have hsub := setLIntegral_Ioi_sqrt_eq_setLIntegral_Ioi_comp_sqrt_sq_add 1 h
+  simp only [sqrt_one, add_comm _ (1 : ℝ)] at hsub
   rw [lintegral_congr fun x : ℝ ↦
       lintegral_Ioi_inv_mul_comp_inv_add_mul (h := h) (by positivity : 0 < 1 + x ^ 2),
     lintegral_lintegral (f := fun x w : ℝ ↦
       ENNReal.ofReal (√(1 + x ^ 2 + w ^ 2))⁻¹ * h √(1 + x ^ 2 + w ^ 2)) (by fun_prop),
     ← Measure.volume_eq_prod, ← lintegral_comp_polarCoord_symm, polarCoord_target,
     Measure.volume_eq_prod, setLIntegral_prod _ (by fun_prop),
-    lintegral_Ioi_one_eq_lintegral_Ioi_comp_sqrt_one_add_sq,
-    ← lintegral_const_mul _ (by fun_prop)]
+    hsub, ← lintegral_const_mul _ (by fun_prop)]
   refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
   have hsq (θ : ℝ) : 1 + (r * cos θ) ^ 2 + (r * sin θ) ^ 2 = 1 + r ^ 2 := by
     linear_combination r ^ 2 * sin_sq_add_cos_sq θ

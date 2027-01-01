@@ -210,7 +210,8 @@ private theorem smul_map_skewCoord_ofComplexUnits
   have h2 := hd _ hm
   rw [lintegral_congr (lintegral_cutoff_orbit hβ w hh), lintegral_const,
     lintegral_realUnitsMultHaar_comp_mul_inv_add_mul_one_add_sq hw hh] at h2
-  rw [lintegral_smul_measure, lintegral_smul_measure, lintegral_map hh measurable_skewCoord_coe_units,
+  rw [lintegral_smul_measure, lintegral_smul_measure,
+    lintegral_map hh measurable_skewCoord_coe_units,
     lintegral_orbitalMeasure_eq_lintegral_mul μ ν _ hf, smul_eq_mul, smul_eq_mul, ← h2]
   generalize (haar : Measure SO₂) univ = c
   rw [mul_comm _ c]

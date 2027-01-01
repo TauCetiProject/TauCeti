@@ -64,8 +64,8 @@ it is the difference of the boundary values at the two points with `T² + X² = 
 ## References
 
 * H. Jacquet and R. P. Langlands, *Automorphic Forms on GL(2)*, Lecture Notes in Mathematics 114,
-  Springer (1970), §16, for the matching of orbital integrals between `GL₂` and a quaternion algebra.
-  The formula for `φ` is not taken from there.
+  Springer (1970), §16, for the matching of orbital integrals between `GL₂` and a quaternion
+  algebra. The formula for `φ` is not taken from there.
 -/
 
 public section

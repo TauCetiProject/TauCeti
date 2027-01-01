@@ -75,10 +75,10 @@ theorem exists_eq_upperRightHom_mul_diagonal_mul_rotation (g : GL (Fin 2) ℝ) :
   let z : ℂ := ⟨g 1 1, -g 1 0⟩
   let w : Circle := Circle.exp z.arg
   have hw : (‖z‖ : ℂ) * w = z := by rw [Circle.coe_exp, Complex.norm_mul_exp_arg_mul_I]
-  have hr : ‖z‖ * (w : ℂ).re = g 1 1 := by simpa using congrArg Complex.re hw
+  have hr : ‖z‖ * (w : ℂ).re = g 1 1 := by simpa [z] using congrArg Complex.re hw
   have hi : -(‖z‖ * (w : ℂ).im) = g 1 0 := by
     rw [neg_eq_iff_eq_neg]
-    simpa using congrArg Complex.im hw
+    simpa [z] using congrArg Complex.im hw
   let k : GLSpecialOrthogonal (Fin 2) ℝ :=
     ⟨_, GLSpecialOrthogonal.mem_iff_exists_circleRotation.2 ⟨w, rfl⟩⟩
   obtain ⟨u, hu⟩ : ∃ u : GL (Fin 2) ℝ, u = g * (k : GL (Fin 2) ℝ)⁻¹ := ⟨_, rfl⟩
