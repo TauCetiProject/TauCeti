@@ -123,16 +123,6 @@ theorem smallEtaleTotalDirectImageBaseChangeMap_id :
   intro K
   simp [smallEtaleDerivedAdjunction_id_counit_app, Category.assoc]
 
-instance (h : f ≫ 𝟙 Y = 𝟙 X ≫ f) :
-    IsIso (f.smallEtaleTotalDirectImageBaseChangeMap (Λ := Λ) (𝟙 Y) f (𝟙 X) h) := by
-  rw [smallEtaleTotalDirectImageBaseChangeMap_id_base]
-  infer_instance
-
-instance (h : 𝟙 X ≫ f = f ≫ 𝟙 Y) :
-    IsIso (smallEtaleTotalDirectImageBaseChangeMap (Λ := Λ) (𝟙 Y) f (𝟙 X) f h) := by
-  rw [smallEtaleTotalDirectImageBaseChangeMap_id]
-  infer_instance
-
 end Hom
 
 end AlgebraicGeometry.Scheme
