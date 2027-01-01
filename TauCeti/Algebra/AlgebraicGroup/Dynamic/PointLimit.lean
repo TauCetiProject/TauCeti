@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.WeightSpace
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
+import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
 /-!
 # Limits of points along a cocharacter
@@ -32,6 +34,14 @@ and only if `λ` pairs nonnegatively with each of these weights.
 ## Main results
 
 * `BialgHom.IsCocharacterLimit.unique`: the limit is unique.
+* `BialgHom.IsCocharacterLimit.algHom_comp` and `BialgHom.IsCocharacterLimit.comp_algHom`: limits
+  are natural in the algebra of values and in the scheme on which `G` acts.
+* `BialgHom.isCocharacterLimit_corestrict_iff`: limits for the action through a homomorphism.
+* `BialgHom.IsCocharacterLimit.pointAct_pointsHom_eq`: the values of `λ` fix each limit along `λ`.
+* `BialgHom.IsCocharacterLimit.pointAct`: if `p` has the limit `q` along `λ` and `g` is in
+  `P(λ⁻¹)`, then the limit of `p · g` is the translate of `q` by the limit of `g`.
+* `BialgHom.IsCocharacterLimit.eq_of_oppositeCocharacter`: a point with limits along `λ` and along
+  `λ⁻¹` is equal to both.
 * `BialgHom.isCocharacterLimit_conjCocharacter_iff`: limits along a conjugate cocharacter.
 * `BialgHom.IsCocharacterLimit.ker_orbitAlgHom_le`: the limit of a rational point lies in the
   closure of its orbit.
@@ -84,6 +94,116 @@ theorem IsCocharacterLimit.unique (h : IsCocharacterLimit l p q) (h' : IsCochara
   ext1 a
   exact toLaurent_injective (DFunLike.congr_fun (hF.trans hF'.symm) a)
 
+/-- The value at `T = u` of the family `p · λ(T)` is `p · λ(u)`. -/
+theorem laurentEval_comp_pointAct_genericPoint (l : H →ₐc[R] LaurentPolynomial R) (p : A →ₐ[R] S)
+    (u : Sˣ) :
+    ((laurentEval (R := S) u).restrictScalars R).comp
+        (((IsScalarTower.toAlgHom R S (LaurentPolynomial S)).comp p).pointAct (genericPoint S l)) =
+      p.pointAct (pointsHom S l u) := by
+  rw [AlgHom.comp_pointAct, mapValue_laurentEval_genericPoint]
+  congr 1
+  ext
+  simp
+
+/-- Limits along a cocharacter are natural in the algebra of values. -/
+theorem IsCocharacterLimit.algHom_comp {T : Type*} [CommSemiring T] [Algebra R T] (φ : S →ₐ[R] T)
+    (h : IsCocharacterLimit l p q) : IsCocharacterLimit l (φ.comp p) (φ.comp q) := by
+  obtain ⟨F, hF, rfl⟩ := isCocharacterLimit_iff.mp h
+  refine isCocharacterLimit_iff.mpr ⟨(Polynomial.mapAlgHom φ).comp F, ?_, ?_⟩
+  · have hφ : (toLaurentAlg.restrictScalars R).comp (Polynomial.mapAlgHom φ) =
+        (AddMonoidAlgebra.mapAlgHom ℤ φ).comp (toLaurentAlg.restrictScalars R) := by
+      ext a <;> simp
+    have hC : (AddMonoidAlgebra.mapAlgHom ℤ φ).comp
+        (IsScalarTower.toAlgHom R S (LaurentPolynomial S)) =
+          (IsScalarTower.toAlgHom R T (LaurentPolynomial T)).comp φ := by
+      ext a : 1; simp
+    rw [← AlgHom.comp_assoc, hφ, AlgHom.comp_assoc, hF, AlgHom.comp_pointAct, ← AlgHom.comp_assoc,
+      hC, AlgHom.comp_assoc, mapValue_genericPoint]
+  · ext a; simp
+
+/-- An equivariant algebra map `φ : B → A` induces a map from the points of `A` to those of `B` that
+preserves limits along cocharacters. -/
+theorem IsCocharacterLimit.comp_algHom {B : Type*} [Semiring B] [Algebra R B]
+    [ComoduleAlgebra R H B] (h : IsCocharacterLimit l p q) {φ : B →ₐ[R] A}
+    (hφ : ∀ b : B, Comodule.coact (R := R) (C := H) (φ b) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) b)) :
+    IsCocharacterLimit l (p.comp φ) (q.comp φ) := by
+  obtain ⟨F, hF, rfl⟩ := isCocharacterLimit_iff.mp h
+  refine isCocharacterLimit_iff.mpr ⟨F.comp φ, ?_, (AlgHom.comp_assoc _ _ _).symm⟩
+  rw [← AlgHom.comp_assoc, hF, ← AlgHom.comp_assoc, AlgHom.pointAct_comp _ _ hφ]
+
+/-- **Limits and restriction of the action.** Let a second monoid scheme `Spec K` act through a
+homomorphism to `Spec H`, given by `f : H → K`. The limits along a cocharacter of `Spec K` are the
+limits along its image in `Spec H`. -/
+theorem isCocharacterLimit_corestrict_iff {K : Type*} [Semiring K] [Bialgebra R K]
+    (f : H →ₐc[R] K) (l : K →ₐc[R] LaurentPolynomial R) :
+    (letI := Corestrict (A := A) f
+     IsCocharacterLimit l p q) ↔ IsCocharacterLimit (l.comp f) p q := by
+  let := Corestrict (A := A) f
+  rw [isCocharacterLimit_iff, isCocharacterLimit_iff, pointAct_corestrict,
+    genericPoint_eq_pointsHom, genericPoint_eq_pointsHom, pointsHom_comp]
+
+/-- The translates of `p` by the values of `λ` have the same limit along `λ` as `p`. -/
+theorem IsCocharacterLimit.pointAct_pointsHom (h : IsCocharacterLimit l p q) (u : Sˣ) :
+    IsCocharacterLimit l (p.pointAct (pointsHom S l u)) q := by
+  obtain ⟨F, hF, rfl⟩ := isCocharacterLimit_iff.mp h
+  let ρ : S[X] →ₐ[R] S[X] := (aeval (C (u : S) * X)).restrictScalars R
+  refine isCocharacterLimit_iff.mpr ⟨ρ.comp F, ?_, ?_⟩
+  · have hρ : (toLaurentAlg.restrictScalars R).comp ρ =
+        ((LaurentPolynomial.rescale S u).restrictScalars R).comp
+          (toLaurentAlg.restrictScalars R) := by
+      ext a <;> simp [ρ]
+    have hC : ((LaurentPolynomial.rescale S u).restrictScalars R).comp
+        (IsScalarTower.toAlgHom R S (LaurentPolynomial S)) =
+          IsScalarTower.toAlgHom R S (LaurentPolynomial S) := by
+      ext a : 1; simp
+    rw [← AlgHom.comp_assoc, hρ, AlgHom.comp_assoc, hF, AlgHom.comp_pointAct,
+      mapValue_rescale_genericPoint, AlgHom.pointAct_mul, AlgHom.comp_pointAct,
+      ← AlgHom.comp_assoc, hC, constPoint_apply, AlgHom.mapValue_apply]
+  · rw [← AlgHom.comp_assoc]
+    congr 1
+    ext <;> simp [ρ]
+
+/-- The limit of `p` along `λ` is fixed by the values of `λ`. -/
+theorem IsCocharacterLimit.pointAct_pointsHom_eq (h : IsCocharacterLimit l p q) (u : Sˣ) :
+    q.pointAct (pointsHom S l u) = q := by
+  refine IsCocharacterLimit.unique ?_ (h.pointAct_pointsHom u)
+  obtain ⟨F, hF, rfl⟩ := isCocharacterLimit_iff.mp h
+  refine isCocharacterLimit_iff.mpr
+    ⟨F.pointAct (AlgHom.mapValue (IsScalarTower.toAlgHom R S S[X]) (pointsHom S l u)), ?_, ?_⟩
+  · have hc : AlgHom.mapValue (toLaurentAlg.restrictScalars R)
+        (AlgHom.mapValue (IsScalarTower.toAlgHom R S S[X]) (pointsHom S l u)) =
+          constPoint S (pointsHom S l u) := by
+      ext; simp
+    rw [AlgHom.comp_pointAct, hF, hc, ← AlgHom.pointAct_mul,
+      ← (constPoint_pointsHom_commute_genericPoint (l := l) u).eq, AlgHom.pointAct_mul,
+      AlgHom.comp_pointAct, constPoint_apply, AlgHom.mapValue_apply]
+  · rw [AlgHom.comp_pointAct]
+    congr 1
+    ext; simp
+
+/-- The limit of `p` along `λ` is fixed by `λ`. -/
+theorem IsCocharacterLimit.pointAct_genericPoint (h : IsCocharacterLimit l p q) :
+    ((IsScalarTower.toAlgHom R S (LaurentPolynomial S)).comp q).pointAct (genericPoint S l) =
+      (IsScalarTower.toAlgHom R S (LaurentPolynomial S)).comp q := by
+  rw [genericPoint_eq_pointsHom]
+  exact (h.algHom_comp _).pointAct_pointsHom_eq _
+
+/-- The point `q` is its own limit along `λ` exactly when `λ` fixes `q`. -/
+theorem isCocharacterLimit_self_iff :
+    IsCocharacterLimit l q q ↔
+      ((IsScalarTower.toAlgHom R S (LaurentPolynomial S)).comp q).pointAct (genericPoint S l) =
+        (IsScalarTower.toAlgHom R S (LaurentPolynomial S)).comp q := by
+  refine ⟨fun h ↦ h.pointAct_genericPoint, fun h ↦ isCocharacterLimit_iff.mpr
+    ⟨(IsScalarTower.toAlgHom R S S[X]).comp q, ?_, ?_⟩⟩
+  · rw [h]
+    ext a; simp
+  · ext a; simp
+
+/-- A limit along `λ` is its own limit along `λ`. -/
+theorem IsCocharacterLimit.self (h : IsCocharacterLimit l p q) : IsCocharacterLimit l q q :=
+  isCocharacterLimit_self_iff.mpr h.pointAct_genericPoint
+
 end Limit
 
 section Closure
@@ -108,6 +228,107 @@ theorem IsCocharacterLimit.ker_orbitAlgHom_le {x y : A →ₐ[R] R} (h : IsCocha
   simp [RingHom.mem_ker, h0]
 
 end Closure
+
+section Opposite
+
+variable {R H A S : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H] [Semiring A]
+  [Algebra R A] [ComoduleAlgebra R H A] [CommSemiring S] [Algebra R S]
+  {l : H →ₐc[R] LaurentPolynomial R} {p q r : A →ₐ[R] S}
+
+/-- `λ` fixes `q` exactly when `λ⁻¹` does. -/
+@[simp]
+theorem isCocharacterLimit_oppositeCocharacter_self_iff :
+    IsCocharacterLimit l.oppositeCocharacter q q ↔ IsCocharacterLimit l q q := by
+  suffices h : ∀ l : H →ₐc[R] LaurentPolynomial R, IsCocharacterLimit l q q →
+      IsCocharacterLimit l.oppositeCocharacter q q from
+    ⟨fun hq ↦ l.oppositeCocharacter_oppositeCocharacter ▸ h _ hq, h l⟩
+  intro l hq
+  have hq := hq.pointAct_genericPoint
+  rw [isCocharacterLimit_self_iff, genericPoint_oppositeCocharacter]
+  conv_lhs => rw [← hq, ← AlgHom.pointAct_mul, mul_inv_cancel, AlgHom.pointAct_one]
+
+/-- **Limits and the dynamic parabolic subgroup.** If `q` is the limit of `p` along `λ`, and `g` is
+in `P(λ⁻¹)`, so that `λ(t)⁻¹ g λ(t)` has a limit `g₀`, then `q · g₀` is the limit of `p · g`. -/
+theorem IsCocharacterLimit.pointAct (h : IsCocharacterLimit l p q)
+    (g : parabolic S l.oppositeCocharacter) :
+    IsCocharacterLimit l (p.pointAct g.val) (q.pointAct (limit S l.oppositeCocharacter g)) := by
+  obtain ⟨F, hF, rfl⟩ := isCocharacterLimit_iff.mp h
+  refine isCocharacterLimit_iff.mpr ⟨F.pointAct (extend S l.oppositeCocharacter g), ?_, ?_⟩
+  · rw [AlgHom.comp_pointAct, hF, ← ofPolyPoint_def, ofPolyPoint_extend, conjugate_apply,
+      genericPoint_oppositeCocharacter, inv_inv, ← AlgHom.pointAct_mul, mul_assoc,
+      mul_inv_cancel_left, AlgHom.pointAct_mul, AlgHom.comp_pointAct, constPoint_apply,
+      AlgHom.mapValue_apply]
+  · rw [AlgHom.comp_pointAct, ← evalZeroPoint_def, limit_apply]
+
+/-- A point with limits along `λ` and along `λ⁻¹` is equal to both limits. -/
+theorem IsCocharacterLimit.eq_of_oppositeCocharacter (h : IsCocharacterLimit l p q)
+    (h' : IsCocharacterLimit l.oppositeCocharacter p r) : p = q := by
+  obtain ⟨F, hF, rfl⟩ := isCocharacterLimit_iff.mp h
+  obtain ⟨F', hF', -⟩ := isCocharacterLimit_iff.mp h'
+  let i : LaurentPolynomial S →ₐ[R] LaurentPolynomial S :=
+    LaurentPolynomial.invert.toAlgHom.restrictScalars R
+  -- The translates of `p` by `λ⁻¹(t)` are those by `λ(t)`, with `t` replaced by `t⁻¹`.
+  have hi : i.comp ((toLaurentAlg.restrictScalars R).comp F) =
+      (toLaurentAlg.restrictScalars R).comp F' := by
+    rw [hF, hF', AlgHom.comp_pointAct, mapValue_invert_genericPoint, ← AlgHom.comp_assoc]
+    congr 2
+    ext a : 1
+    simp [i]
+  have h1 : ((laurentEval (R := S) 1).restrictScalars R).comp
+      ((toLaurentAlg.restrictScalars R).comp F) = p := by
+    rw [hF, laurentEval_comp_pointAct_genericPoint, map_one, AlgHom.pointAct_one]
+  ext a
+  have hC : (F a).toLaurent = LaurentPolynomial.C ((F a).coeff 0) := by
+    ext n
+    have hn : (F a).toLaurent.coeff n = (F' a).toLaurent.coeff (-n) := by
+      simpa [i] using congrArg (·.coeff (-n)) (DFunLike.congr_fun hi a)
+    rcases lt_trichotomy n 0 with h0 | rfl | h0
+    · rw [exists_toLaurent_eq_iff.mp ⟨_, rfl⟩ n h0]
+      simp [h0.ne]
+    · simpa using LaurentPolynomial.coeff_toLaurent_natCast (F a) 0
+    · rw [hn, exists_toLaurent_eq_iff.mp ⟨_, rfl⟩ (-n) (by omega)]
+      simp [h0.ne']
+  rw [← DFunLike.congr_fun h1 a]
+  simp [hC, coeff_zero_eq_eval_zero]
+
+/-- Let `q` be the limit of `p` along `λ`, and let `p = q · a v` with `a ∈ P(λ)` and `v ∈ U(λ⁻¹)`.
+Then `v⁻¹` moves `p` to its limit: the point `p · v⁻¹ = q · a` has limits along `λ` and `λ⁻¹`. -/
+theorem IsCocharacterLimit.pointAct_inv_eq (h : IsCocharacterLimit l p q)
+    {a v : WithConv (H →ₐ[R] S)} (ha : a ∈ parabolic S l)
+    (hv : v ∈ unipotent S l.oppositeCocharacter) (hp : q.pointAct (a * v) = p) :
+    p.pointAct v⁻¹ = q := by
+  obtain ⟨hv', hv1⟩ := mem_unipotent_iff.mp (inv_mem hv)
+  have hpa : p.pointAct v⁻¹ = q.pointAct a := by
+    rw [← hp, ← AlgHom.pointAct_mul, mul_inv_cancel_right]
+  have h₁ : IsCocharacterLimit l (q.pointAct a) q := by
+    simpa only [hv1, AlgHom.pointAct_one, hpa] using h.pointAct ⟨v⁻¹, hv'⟩
+  rw [hpa]
+  exact h₁.eq_of_oppositeCocharacter <|
+    (isCocharacterLimit_oppositeCocharacter_self_iff.mpr h.self).pointAct
+      ⟨a, by rwa [l.oppositeCocharacter_oppositeCocharacter]⟩
+
+end Opposite
+
+section Infinite
+
+variable {R H A F : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [Semiring A] [Algebra R A]
+  [ComoduleAlgebra R H A] [Field F] [Infinite F] [Algebra R F] {l : H →ₐc[R] LaurentPolynomial R}
+  {p q : A →ₐ[R] F}
+
+/-- Over an infinite field, a function that does not vanish at the limit of `p` along `λ` does not
+vanish at some translate `p · λ(t)`. -/
+theorem IsCocharacterLimit.exists_pointAct_pointsHom_apply_ne_zero (h : IsCocharacterLimit l p q)
+    {a : A} (ha : q a ≠ 0) : ∃ t : Fˣ, p.pointAct (pointsHom F l t) a ≠ 0 := by
+  obtain ⟨P, hP, rfl⟩ := isCocharacterLimit_iff.mp h
+  have hP0 : X * P a ≠ 0 := mul_ne_zero X_ne_zero fun h0 ↦ ha (by simp [h0])
+  obtain ⟨t, ht⟩ : ∃ t, (X * P a).eval t ≠ 0 :=
+    not_forall.mp fun h0 ↦ hP0 (Polynomial.funext fun t ↦ by rw [h0, eval_zero])
+  rw [eval_mul, eval_X, mul_ne_zero_iff] at ht
+  refine ⟨Units.mk0 t ht.1, ?_⟩
+  rw [← laurentEval_comp_pointAct_genericPoint, ← hP]
+  simpa using ht.2
+
+end Infinite
 
 section Conjugate
 

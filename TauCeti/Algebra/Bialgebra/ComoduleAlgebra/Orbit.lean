@@ -25,7 +25,8 @@ comodule `A`.
 
 ## Main results
 
-* `TauCeti.ComoduleAlgebra.comp_orbitAlgHom`: the value of the orbit map at a point of `G`.
+* `TauCeti.ComoduleAlgebra.comp_orbitAlgHom`: the value of the orbit map at a point of `G`;
+  `WithConv.ofConv_comp_orbitAlgHom` is the case of a point over the base.
 * `TauCeti.ComoduleAlgebra.orbitAlgHom_apply`: the orbit map is a matrix coefficient.
 * `TauCeti.ComoduleAlgebra.counitAlgHom_comp_orbitAlgHom`: the value of the orbit map at the unit
   point is the given point.
@@ -68,6 +69,12 @@ theorem comp_orbitAlgHom {S : Type*} [CommSemiring S] [Algebra R S] (φ : H →�
     φ.comp (orbitAlgHom H q) = ((Algebra.ofId R S).comp q).pointAct (toConv φ) := by
   rw [orbitAlgHom_def, AlgHom.comp_pointAct, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id,
     ← AlgHom.comp_assoc, Algebra.comp_ofId]
+
+/-- The value of the orbit map of `q` at a point `g` of `G` over the base is the translate of `q` by
+`g`. -/
+theorem _root_.WithConv.ofConv_comp_orbitAlgHom (g : WithConv (H →ₐ[R] R)) (q : A →ₐ[R] R) :
+    g.ofConv.comp (orbitAlgHom H q) = q.pointAct g := by
+  rw [comp_orbitAlgHom, toConv_ofConv, Algebra.ofId_self, AlgHom.id_comp]
 
 /-- The orbit map is the matrix coefficient of the linear form `q`. -/
 theorem orbitAlgHom_apply (q : A →ₐ[R] R) (a : A) :

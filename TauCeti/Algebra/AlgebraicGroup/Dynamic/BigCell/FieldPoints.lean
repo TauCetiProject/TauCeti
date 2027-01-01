@@ -20,6 +20,8 @@ Let `λ` be a cocharacter of a smooth affine group `G` over a commutative ring `
 `U(λ) × P(-λ) → G` is an open immersion, and its image is the big cell. For points with values in a
 field `F` this has the following consequences.
 
+* `BialgHom.exists_forall_ne_zero_exists_unipotent_mul_parabolic_eq`: each point `u q` of the big
+  cell has a principal open neighbourhood in `G` whose field-valued points are in the big cell.
 * `BialgHom.exists_unipotent_mul_parabolic_eq_of_injective`: a point of `G(F)`
   that is injective on functions, that is, a generic point of `G`, lies in the big cell.
 * `BialgHom.exists_unipotent_mul_parabolic_eq_mul_mapValue`: if `F` is an algebra over an
@@ -48,7 +50,7 @@ variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H] [Algebra.Smo
 
 /-- Every point `u q` of the big cell with values in a nontrivial ring has a principal open
 neighbourhood `f` in `G` whose field-valued points lie in the big cell. -/
-private theorem exists_forall_exists_mul_eq (l : H →ₐc[R] LaurentPolynomial R)
+theorem exists_forall_ne_zero_exists_unipotent_mul_parabolic_eq (l : H →ₐc[R] LaurentPolynomial R)
     {B : Type*} [CommRing B] [Nontrivial B] [Algebra R B]
     {u q : WithConv (H →ₐ[R] B)} (hu : u ∈ unipotent B l)
     (hq : q ∈ parabolic B l.oppositeCocharacter) :
@@ -70,7 +72,8 @@ theorem exists_unipotent_mul_parabolic_eq_of_injective (l : H →ₐc[R] Laurent
     ∃ u ∈ unipotent F l, ∃ q ∈ parabolic F l.oppositeCocharacter, u * q = x := by
   have : Nontrivial H := x.ofConv.toRingHom.domain_nontrivial
   have : Nontrivial R := (algebraMap R H).domain_nontrivial
-  obtain ⟨f, hf, h⟩ := l.exists_forall_exists_mul_eq (F := F) (B := R) (one_mem _) (one_mem _)
+  obtain ⟨f, hf, h⟩ := l.exists_forall_ne_zero_exists_unipotent_mul_parabolic_eq (F := F) (B := R)
+    (one_mem _) (one_mem _)
   exact h x fun h0 ↦ hf (by rw [(map_eq_zero_iff _ hx).mp h0, map_zero])
 
 /-- **Translates of generic points lie in the big cell.** Let `x` be a point of `G` with values in
@@ -105,7 +108,7 @@ theorem exists_unipotent_mul_parabolic_eq_of_mapValue (l : H →ₐc[R] LaurentP
     (hq : q ∈ parabolic B l.oppositeCocharacter) (hx : u * q = AlgHom.mapValue φ x) :
     ∃ u' ∈ unipotent F l, ∃ q' ∈ parabolic F l.oppositeCocharacter, u' * q' = x ∧
       AlgHom.mapValue φ u' = u ∧ AlgHom.mapValue φ q' = q := by
-  obtain ⟨f, hf, h⟩ := l.exists_forall_exists_mul_eq (F := F) hu hq
+  obtain ⟨f, hf, h⟩ := l.exists_forall_ne_zero_exists_unipotent_mul_parabolic_eq (F := F) hu hq
   obtain ⟨u', hu', q', hq', h'⟩ := h x fun h0 ↦ hf (by rw [hx]; simp [h0])
   refine ⟨u', hu', q', hq', h', ?_⟩
   have := Subgroup.mul_injective_of_disjoint (disjoint_unipotent_parabolic_oppositeCocharacter l)

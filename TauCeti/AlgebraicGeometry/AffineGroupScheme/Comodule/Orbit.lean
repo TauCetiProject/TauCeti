@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Flat
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Proper
+import TauCeti.Topology.Maps.IsOpenMap
 
 /-!
 # Orbits of sections for an affine group scheme
@@ -48,6 +49,9 @@ The section of `q` is `AlgHom.toSection q`.
 * `TauCeti.ComoduleAlgebra.faithfullyFlat_range_orbitAlgHom`: over a field, if the orbit is closed,
   `H` and `A` are of finite type, and `H` is geometrically reduced, then `H` is faithfully flat over
   the image of the orbit map.
+* `TauCeti.ComoduleAlgebra.isOpenMap_rangeFactorization_comap_orbitAlgHom`: under the same
+  assumptions on `H` and `A`, the orbit map is open onto the orbit. The orbit does not need to be
+  closed.
 
 ## References
 
@@ -141,39 +145,76 @@ theorem left_apply_mem_orbitClosure_iff_ker_le {k H A : Type u} [Field k] [CommR
   rw [SetLike.coe_subset_coe, PrimeSpectrum.comap_asIdeal,
     Ideal.eq_bot_of_prime (IsLocalRing.closedPoint k).asIdeal, ← RingHom.ker_eq_comap_bot]
 
-/-- **Closed orbits and faithful flatness.** Let `G = Spec H` be a geometrically reduced affine
-group of finite type over a field `k`, and let `X = Spec A` be of finite type. If the orbit of the
-rational point `x` of `X` is closed, then `H` is faithfully flat over the image of the orbit map
-`A → H` of `x`. This image is the coordinate ring of the orbit. -/
-theorem faithfullyFlat_range_orbitAlgHom {k H A : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
-    [CommRing A] [Algebra k A] [ComoduleAlgebra k H A] [Algebra.FiniteType k H]
-    [Algebra.FiniteType k A] [Algebra.IsGeometricallyReduced k H]
-    {x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]} {q : A →ₐ[k] k}
-    (hq : toUnit 𝐗[k, k] ≫ x = (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom q).op)
-    (hx : IsClosed (SchemeAction.orbit 𝐆[k, H] x)) :
-    Module.FaithfullyFlat (orbitAlgHom H q).range H := by
+section Factorization
+
+variable {k H A : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [CommRing A] [Algebra k A]
+  [ComoduleAlgebra k H A] [Algebra.FiniteType k H] [Algebra.FiniteType k A]
+  [Algebra.IsGeometricallyReduced k H]
+
+/-- The spectrum of the orbit map `A → H` of `q` is a flat surjection of finite presentation onto
+the orbit scheme, followed by the immersion of the orbit scheme into `Spec A`. -/
+private theorem exists_flat_comp_isImmersion_eq_specMap_orbitAlgHom (q : A →ₐ[k] k) :
+    ∃ (Y : Scheme.{u}) (t : Spec (.of H) ⟶ Y) (i : Y ⟶ Spec (.of A)),
+      Flat t ∧ Surjective t ∧ LocallyOfFinitePresentation t ∧ IsImmersion i ∧
+        (IsClosed (SchemeAction.orbit 𝐆[k, H] q.toSection) → IsClosedImmersion i) ∧
+        t ≫ i = Spec.map (CommRingCat.ofHom (orbitAlgHom H q : A →+* H)) := by
   have : GeometricallyReduced 𝐆[k, H].hom :=
     (morphismProperty_hopfSpec_obj_X_hom_iff k @GeometricallyReduced (.of k H)).2
       (inferInstanceAs (GeometricallyReduced (Spec.algebraMap k H)))
+  let x := q.toSection
   -- The schemes of `G` and `X` are `Spec H` and `Spec A` by definition.
   let i : SchemeAction.orbitScheme 𝐆[k, H] x ⟶ Spec (.of A) := SchemeAction.orbitι 𝐆[k, H] x
-  have : IsClosedImmersion i := (SchemeAction.isClosedImmersion_orbitι_iff 𝐆[k, H] x).mpr hx
   let t : Spec (.of H) ⟶ SchemeAction.orbitScheme 𝐆[k, H] x := SchemeAction.toOrbit 𝐆[k, H] x
   have : Flat t := SchemeAction.flat_toOrbit 𝐆[k, H] x
   have : Surjective t := inferInstanceAs (Surjective (SchemeAction.toOrbit 𝐆[k, H] x))
+  have : LocallyOfFinitePresentation t :=
+    SchemeAction.locallyOfFinitePresentation_toOrbit 𝐆[k, H] x
   -- Compose the orbit projection with the inverse of `G`, to remove the antipode.
   let S : H ≃+* H := (HopfAlgebra.antipodeAlgEquiv (R := k) (A := H)).toRingEquiv
   have hS : (S : H →+* H).comp ((HopfAlgebra.antipodeAlgHom k H).comp (orbitAlgHom H q) : A →+* H) =
       (orbitAlgHom H q : A →+* H) :=
     RingHom.ext fun a ↦ by simp [S]
-  refine (orbitAlgHom H q).faithfullyFlat_range_of_comp_eq
-    (Spec.map S.toCommRingCatIso.hom ≫ t) i ?_
+  refine ⟨_, Spec.map S.toCommRingCatIso.hom ≫ t, i, inferInstance, inferInstance, inferInstance,
+    inferInstanceAs (IsImmersion (SchemeAction.orbitι 𝐆[k, H] x)),
+    (SchemeAction.isClosedImmersion_orbitι_iff 𝐆[k, H] x).mpr, ?_⟩
   have ht : t ≫ i = Spec.map (CommRingCat.ofHom
       ((HopfAlgebra.antipodeAlgHom k H).comp (orbitAlgHom H q) : A →+* H)) := by
     refine (SchemeAction.toOrbit_ι 𝐆[k, H] x).trans ?_
-    rw [orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom hq, algSpec_map_left_ofAlgHom]
+    rw [orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom q.toUnit_comp_toSection,
+      algSpec_map_left_ofAlgHom]
   rw [Category.assoc, ht, ← Spec.map_comp]
   exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f)) hS
+
+/-- **Closed orbits and faithful flatness.** Let `G = Spec H` be a geometrically reduced affine
+group of finite type over a field `k`, and let `X = Spec A` be of finite type. If the orbit of the
+rational point `x` of `X` is closed, then `H` is faithfully flat over the image of the orbit map
+`A → H` of `x`. This image is the coordinate ring of the orbit. -/
+theorem faithfullyFlat_range_orbitAlgHom
+    {x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]} {q : A →ₐ[k] k}
+    (hq : toUnit 𝐗[k, k] ≫ x = (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom q).op)
+    (hx : IsClosed (SchemeAction.orbit 𝐆[k, H] x)) :
+    Module.FaithfullyFlat (orbitAlgHom H q).range H := by
+  obtain rfl : x = q.toSection := (cancel_epi (toUnit 𝐗[k, k])).1
+    (hq.trans q.toUnit_comp_toSection.symm)
+  obtain ⟨_, t, i, _, _, -, -, hi, h⟩ := exists_flat_comp_isImmersion_eq_specMap_orbitAlgHom
+    (H := H) q
+  have := hi hx
+  exact (orbitAlgHom H q).faithfullyFlat_range_of_comp_eq t i h
+
+/-- **The orbit map is open onto the orbit.** Let `G = Spec H` be a geometrically reduced affine
+group of finite type over a field `k`, and let `X = Spec A` be of finite type. The orbit map
+`G → X` of a rational point of `X` is open onto its image, with the topology induced from `X`. The
+orbit does not need to be closed. -/
+theorem isOpenMap_rangeFactorization_comap_orbitAlgHom (q : A →ₐ[k] k) :
+    IsOpenMap (Set.rangeFactorization (PrimeSpectrum.comap (orbitAlgHom H q : A →+* H))) := by
+  obtain ⟨Y, t, i, _, _, _, _, -, h⟩ := exists_flat_comp_isImmersion_eq_specMap_orbitAlgHom
+    (H := H) q
+  have hti : i ∘ t = PrimeSpectrum.comap (orbitAlgHom H q : A →+* H) :=
+    funext fun P ↦ (Scheme.Hom.comp_apply t i P).symm.trans <|
+      (congrArg (fun f : Spec (.of H) ⟶ Spec (.of A) ↦ f P) h).trans (Spec.map_apply _ _)
+  exact hti ▸ t.isOpenMap.rangeFactorization_comp i.isEmbedding
+
+end Factorization
 
 noncomputable section
 
