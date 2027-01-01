@@ -15,7 +15,9 @@ import TauCeti.Geometry.Manifold.SmoothEmbedding.DefiningEquation
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension.Basic
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.Evaluation
 import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Bidegree
+import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Compactness
 import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Evaluation
+import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Existence
 import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Intersection
 import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Recognition
 import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Regularity
@@ -23,19 +25,20 @@ import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Regularity
 /-!
 # Smooth transverse rulings of `S² × S²` by pseudoholomorphic spheres
 
-Let `S² = OnePoint ℂ` be the Riemann sphere and let `J` be an almost complex structure on `S² × S²`
-tamed by the split form `pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)`. Suppose that there are `J`-holomorphic
-spheres `u` and `v` of bidegrees `(1, 0)` and `(0, 1)`, and that all `J`-holomorphic spheres of
-these two bidegrees are embedded. Then through each point passes exactly one sphere of each class
+Let `S² = OnePoint ℂ` be the Riemann sphere, let `0 < a`, and let `J` be an almost complex structure
+on `S² × S²` tamed by the split form `pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)`. Then there are
+`J`-holomorphic spheres `u` and `v` of bidegrees `(1, 0)` and `(0, 1)`, and all `J`-holomorphic
+spheres of these two bidegrees are embedded
+(`TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Existence`). So through each point passes
+exactly one sphere of each class
 (`TauCeti.isPartition_setOf_range_mk_mem_bidegreeMarkedSphereModuli`). This file proves that the two
 partitions are smooth transverse rulings
 (`TauCeti.exists_isTransverseRulingPair_of_mk_mem_bidegreeMarkedSphereModuli`): there are smooth
 submersions `p` and `q` from `S² × S²` onto `S²` such that every sphere of bidegree `(1, 0)`
 parametrizes a fibre of `p`, and every sphere of bidegree `(0, 1)` a fibre of `q`. Since a sphere of
-each class passes through every point (`TauCeti.exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq`),
-every fibre arises in this way. So the map that sends `(s, t)` to the intersection point of the
-sphere of bidegree `(1, 0)` through `v t` and the sphere of bidegree `(0, 1)` through `u s` is a
-diffeomorphism
+each class passes through every point, every fibre arises in this way. So the map that sends
+`(s, t)` to the intersection point of the sphere of bidegree `(1, 0)` through `v t` and the sphere
+of bidegree `(0, 1)` through `u s` is a diffeomorphism
 (`TauCeti.exists_diffeomorph_range_inter_range_eq_singleton_of_mk_mem`), and every closed form that
 tames `J` is symplectomorphic to a split form
 (`TauCeti.exists_diffeomorph_mpullback_eq_prod_smul_fubiniStudyForm_of_mk_mem`).
@@ -55,8 +58,7 @@ near `y'` with `y` fixed. The value of `V x` at `y'` depends smoothly on `x`
 bidegree `(0, 1)`, which does not contain `x₀`. If `p₂` is the label on `v₂`, then
 `p = p ∘ v₂ ∘ p₂`, where `p₂` is smooth at `x₀` and `p` is smooth at `v₂ (p₂ x₀)`.
 
-That the spheres are embedded, and that they exist, are hypotheses here. The smooth dependence of
-the rulings on a parameter of `J` is not treated.
+The smooth dependence of the rulings on a parameter of `J` is not treated.
 
 ## Main results
 
@@ -465,27 +467,22 @@ section Rulings
 
 variable {a : ℝ}
   (hJ : ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)).Tames J)
-  (hemb : ∀ (u : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)) (z : OnePoint ℂ),
-    Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J 1 0 →
-      Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ u)
-  (hemb' : ∀ (u : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)) (z : OnePoint ℂ),
-    Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J 0 1 →
-      Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ u)
   (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J 1 0)
   (hv : Quotient.mk _ (v, w) ∈ bidegreeMarkedSphereModuli J 0 1)
 
-include hJ hemb hemb' hu hv
+include hJ hu hv
 
 /-- **The pseudoholomorphic spheres of the ruling classes form two smooth transverse rulings.** Let
 `J` be an almost complex structure on `S² × S²` tamed by the split form
-`pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)`, let `u` and `v` be `J`-holomorphic spheres of bidegree `(1, 0)`
-and `(0, 1)`, and suppose that all `J`-holomorphic spheres of these two bidegrees are embedded. Then
-there is a pair of transverse rulings `q, p : S² × S² → S²` such that
+`pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)`, and let `u` and `v` be `J`-holomorphic spheres of bidegree
+`(1, 0)` and `(0, 1)`; for `0 < a` such spheres exist, by
+`TauCeti.exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_pos`. Then there is a pair of
+transverse rulings `q, p : S² × S² → S²` such that
 
 * `q` is inverse to `u` along `u`, and `p` is inverse to `v` along `v`;
 * every `J`-holomorphic sphere of bidegree `(1, 0)` parametrizes a leaf of `p`, and every one of
   bidegree `(0, 1)` a leaf of `q` (every leaf arises in this way, since a sphere of each class
-  passes through every point by `TauCeti.exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq`);
+  passes through every point);
 * the leaves of both rulings are `J`-complex. -/
 theorem exists_isTransverseRulingPair_of_mk_mem_bidegreeMarkedSphereModuli :
     ∃ q p : OnePoint ℂ × OnePoint ℂ → OnePoint ℂ,
@@ -502,8 +499,14 @@ theorem exists_isTransverseRulingPair_of_mk_mem_bidegreeMarkedSphereModuli :
   have h₂ : (1 : ℤ) + 0 = 1 := add_zero 1
   have h₁' : (0 : ℤ) * 1 = 0 := zero_mul 1
   have h₂' : (0 : ℤ) + 1 = 1 := zero_add 1
-  have hcov := exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq h₁ hemb hJ h₂ ⟨_, hu⟩
-  have hcov' := exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq h₁' hemb' hJ h₂' ⟨_, hv⟩
+  have ha := pos_of_mk_mem_bidegreeMarkedSphereModuli hJ hu
+  rw [h₂, Int.cast_one, one_mul] at ha
+  have hcov := exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_pos ha hJ h₁ h₂
+  have hcov' := exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_pos ha hJ h₁' h₂'
+  have hemb (f : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)) (y : OnePoint ℂ) :=
+    isSmoothEmbedding_of_mk_mem_bidegreeMarkedSphereModuli (u := f) (z := y) hJ h₁ h₂
+  have hemb' (f : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)) (y : OnePoint ℂ) :=
+    isSmoothEmbedding_of_mk_mem_bidegreeMarkedSphereModuli (u := f) (z := y) hJ h₁' h₂'
   obtain ⟨p, hp⟩ := exists_isLeafLabel h₁ h₂ hemb hemb' hcov hv
   obtain ⟨q, hq⟩ := exists_isLeafLabel h₁' h₂' hemb' hemb hcov' hu
   refine ⟨q, p, hp.isTransverseRulingPair h₁ h₂ hemb hemb' hv hcov' hu hcov hq, fun s ↦ ?_,
@@ -516,11 +519,10 @@ theorem exists_isTransverseRulingPair_of_mk_mem_bidegreeMarkedSphereModuli :
     exact hp.eq_of_mem_range h₁ h₂ hemb hemb' hv hf ⟨y, hy⟩ ⟨y, hy⟩
 
 /-- **The product diffeomorphism by intersections.** Let `J` be an almost complex structure on
-`S² × S²` tamed by the split form `pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)`, let `u` and `v` be
-`J`-holomorphic spheres of bidegree `(1, 0)` and `(0, 1)`, and suppose that all `J`-holomorphic
-spheres of these two bidegrees are embedded. Then sending `(s, t)` to the intersection point of the
-sphere of bidegree `(1, 0)` through `v t` with the sphere of bidegree `(0, 1)` through `u s` is a
-diffeomorphism of `S² × S²`. -/
+`S² × S²` tamed by the split form `pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)`, and let `u` and `v` be
+`J`-holomorphic spheres of bidegree `(1, 0)` and `(0, 1)`. Then sending `(s, t)` to the intersection
+point of the sphere of bidegree `(1, 0)` through `v t` with the sphere of bidegree `(0, 1)` through
+`u s` is a diffeomorphism of `S² × S²`. -/
 theorem exists_diffeomorph_range_inter_range_eq_singleton_of_mk_mem :
     ∃ F : (OnePoint ℂ × OnePoint ℂ) ≃ₘ⟮𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)⟯
         (OnePoint ℂ × OnePoint ℂ),
@@ -529,18 +531,17 @@ theorem exists_diffeomorph_range_inter_range_eq_singleton_of_mk_mem :
         Quotient.mk _ (g, y') ∈ bidegreeMarkedSphereModuli J 0 1 → f y = v t → g y' = u s →
           range f ∩ range g = {F (s, t)} := by
   obtain ⟨q, p, h, -, -, hP, hQ, -, -⟩ :=
-    exists_isTransverseRulingPair_of_mk_mem_bidegreeMarkedSphereModuli hJ hemb hemb' hu hv
+    exists_isTransverseRulingPair_of_mk_mem_bidegreeMarkedSphereModuli hJ hu hv
   refine ⟨h.intersectionDiffeomorph (hP _ _ hu z) (hQ _ _ hv w),
     fun s t f g y y' hf hg hfy hgy ↦ ?_⟩
   rw [(hP _ _ hf y).range_eq, (hQ _ _ hg y').range_eq, hfy, hgy, inter_comm]
   exact h.preimage_inter_preimage_eq_singleton _ _ _ s t
 
 /-- **Recognition of `S² × S²` from its pseudoholomorphic spheres.** Let `J` be an almost complex
-structure on `S² × S²` tamed by the split form `pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)`, let `u` and `v`
-be `J`-holomorphic spheres of bidegree `(1, 0)` and `(0, 1)`, and suppose that all `J`-holomorphic
-spheres of these two bidegrees are embedded. Then every closed form `Ω` taming `J` is
-symplectomorphic to the split form `pr₁^*(b • ω_FS) + pr₂^*(c • ω_FS)` for the areas `b = ∫ u^* Ω`
-and `c = ∫ v^* Ω`, where the Fubini–Study form `ω_FS` has area one. -/
+structure on `S² × S²` tamed by the split form `pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)`, and let `u` and
+`v` be `J`-holomorphic spheres of bidegree `(1, 0)` and `(0, 1)`. Then every closed form `Ω` taming
+`J` is symplectomorphic to the split form `pr₁^*(b • ω_FS) + pr₂^*(c • ω_FS)` for the areas
+`b = ∫ u^* Ω` and `c = ∫ v^* Ω`, where the Fubini–Study form `ω_FS` has area one. -/
 theorem exists_diffeomorph_mpullback_eq_prod_smul_fubiniStudyForm_of_mk_mem
     {Ω : SmoothTwoForm (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ)} (hΩc : Ω.IsClosed)
     (hΩ : Ω.Tames J) :
@@ -556,7 +557,7 @@ theorem exists_diffeomorph_mpullback_eq_prod_smul_fubiniStudyForm_of_mk_mem
           (SmoothForm.mpullback v (mk_mem_bidegreeMarkedSphereModuli_iff.1 hv).1 Ω).val •
             OnePoint.fubiniStudyForm) := by
   obtain ⟨q, p, h, -, -, hP, hQ, hJp, hJq⟩ :=
-    exists_isTransverseRulingPair_of_mk_mem_bidegreeMarkedSphereModuli hJ hemb hemb' hu hv
+    exists_isTransverseRulingPair_of_mk_mem_bidegreeMarkedSphereModuli hJ hu hv
   exact h.exists_diffeomorph_mpullback_eq_prod_smul_fubiniStudyForm (hP _ _ hu z) (hQ _ _ hv w)
     hΩc hΩ hJp hJq (mk_mem_bidegreeMarkedSphereModuli_iff.1 hu).2.1
     (mk_mem_bidegreeMarkedSphereModuli_iff.1 hv).2.1

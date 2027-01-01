@@ -12,10 +12,13 @@ public import TauCeti.Geometry.Symplectic.Manifold.ExceptionalImage
 import TauCeti.Analysis.Complex.RiemannSurface.Genus
 import TauCeti.Geometry.Manifold.LocallyEquiconnected
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Nearby
+import TauCeti.Geometry.Symplectic.JHolomorphic.UniformConvergence
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Family.Orientation
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Family.Total
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Family
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.NegativeCurve
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Regularity
+import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.Topology.Homotopy.LocallyEquiconnected.Nearby
 
 /-!
@@ -33,6 +36,9 @@ classes when `t` varies a little.
 * A map close in `C¹` to an embedding of a compact manifold is an embedding, and close maps are
   homotopic. So these spheres are embedded and have the class of `C`
   (`TauCeti.EmbeddedPseudoholomorphicCurve.eventually_exists_homologyClass_eq`).
+* For pseudoholomorphic maps uniform convergence implies convergence in `C¹`. So for `t` near `t₀`
+  every `J_t`-holomorphic map which is uniformly close to an embedded one is an embedding
+  (`TauCeti.eventually_isSmoothEmbedding_of_isPseudoholomorphic_freezeSmooth`).
 * The orientation of `X` by `J_t`, and with it the intersection form, does not depend on `t`. So for
   a class `A` with `A · A ≥ -1` the times at which `A` is the class of an embedded sphere form an
   open set (`TauCeti.isOpen_setOf_exists_genus_eq_zero_homologyClass_eq`).
@@ -101,6 +107,65 @@ theorem SmoothEmbedding.eventually_exists_isPseudoholomorphic_freezeSmooth (hχ 
     (u := fun τ ↦ ⟨V τ, (V τ).contMDiff.continuous⟩) hVt
   filter_upwards [hV, hemb, hhom] with τ hτ hτe hτh
   exact ⟨⟨V τ, hτe⟩, hτ, hτh⟩
+
+omit [T2Space X] [CompactSpace X] [T2Space S] [ConnectedSpace S] in
+/-- **Embedded curves are open in the compact-open topology, in families.** Let `J_τ` be a smooth
+family of almost complex structures on `X` parametrized by `τ` in a finite-dimensional complex
+vector space `W`, and let `u₀` be a smooth embedding of a compact Riemann surface in `X`. Then for
+`τ` near `τ₀` every `C¹` `J_τ`-holomorphic map which is uniformly close to `u₀` is an embedding:
+for pseudoholomorphic maps, uniform convergence implies convergence in `C¹`. -/
+theorem eventually_isSmoothEmbedding_of_isPseudoholomorphic_freezeSmooth
+    [TopologicalSpace.MetrizableSpace X] {u₀ : C(S, X)}
+    (hu₀ : Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ) I ∞ u₀) :
+    ∀ᶠ p : W × C(S, X) in 𝓝 (τ₀, u₀), ContMDiff 𝓘(ℝ, ℂ) I 1 p.2 →
+      IsPseudoholomorphic (ofComplexManifold ℂ S) (J.freezeSmooth p.1) p.2 →
+        Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ) I ∞ p.2 := by
+  have : LocallyCompactSpace S := ChartedSpace.locallyCompactSpace ℂ S
+  have : IsManifold 𝓘(ℝ, ℂ) ∞ S := .restrictScalars ℝ ‹IsManifold 𝓘(ℂ) ∞ S›
+  set A : Set (W × C(S, X)) := {p | ContMDiff 𝓘(ℝ, ℂ) I ∞ p.2 ∧
+    IsPseudoholomorphic (ofComplexManifold ℂ S) (J.freezeSmooth p.1) p.2}
+  -- A `J_τ`-holomorphic map `u` is the curve `x ↦ (τ, u x)` for the total structure on `W × X`.
+  let Γ : W × C(S, X) → C(S, W × X) := fun p ↦ (ContinuousMap.const S p.1).prodMk p.2
+  have hΓ : Continuous Γ := ContinuousMap.continuous_prodMk_const
+  have hΓA : Tendsto Γ (𝓝[A] (τ₀, u₀)) (𝓝[{v | ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, W).prod I) ∞ v ∧
+      IsPseudoholomorphic (ofComplexManifold ℂ S) (J.totalStructure (ofComplexManifold W W)) v}]
+        (Γ (τ₀, u₀))) :=
+    tendsto_nhdsWithin_iff.2 ⟨hΓ.continuousAt.tendsto.mono_left nhdsWithin_le_nhds,
+      eventually_mem_nhdsWithin.mono fun p hp ↦ ⟨contMDiff_const.prodMk hp.1,
+        (J.isPseudoholomorphic_prodMk_totalStructure_iff _ p.1).2 hp.2⟩⟩
+  have hsnd (p : W × C(S, X)) (x : S) (z : ℂ) :
+      fderiv ℝ (extChartAt I (u₀ x) ∘ p.2 ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) z =
+        ContinuousLinearMap.snd ℝ W E ∘L fderiv ℝ (extChartAt (𝓘(ℝ, W).prod I) (τ₀, u₀ x) ∘
+          Γ p ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) z := by
+    have he : extChartAt (𝓘(ℝ, W).prod I) (τ₀, u₀ x) ∘ Γ p ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm =
+        fun z ↦ (p.1, (extChartAt I (u₀ x) ∘ p.2 ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) z) := by
+      funext z
+      simp [Γ]
+    rw [he]
+    by_cases hd : DifferentiableAt ℝ
+      (extChartAt I (u₀ x) ∘ p.2 ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) z
+    · rw [(differentiableAt_const _).fderiv_prodMk hd, ContinuousLinearMap.snd_comp_prod]
+    · rw [fderiv_zero_of_not_differentiableAt hd, fderiv_zero_of_not_differentiableAt
+        fun h ↦ hd h.snd, ContinuousLinearMap.comp_zero]
+  suffices ∀ᶠ p in 𝓝[A] (τ₀, u₀), Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ) I ∞ p.2 from
+    (eventually_nhdsWithin_iff.1 this).mono fun p hp h₁ h₂ ↦ hp ⟨h₂.contMDiff h₁, h₂⟩
+  refine eventually_isSmoothEmbedding (u := fun p : W × C(S, X) ↦ p.2) (by simp) hu₀
+    (eventually_mem_nhdsWithin.mono fun p hp ↦ hp.1) (fun x ↦ ?_)
+    fun x ↦ ⟨x, mem_chart_source ℂ x, ?_⟩
+  · exact (ContinuousEval.continuous_eval.tendsto (u₀, x)).comp
+      ((((continuous_snd.tendsto (τ₀, u₀)).mono_left nhdsWithin_le_nhds).comp
+        tendsto_fst).prodMk_nhds tendsto_snd)
+  · have h := (tendsto_fderiv_extChartAt_comp_of_isPseudoholomorphic
+      (J.totalStructure (ofComplexManifold W W)) (Γ (τ₀, u₀)) (y := (τ₀, u₀ x))
+      (mem_extChartAt_target (I := 𝓘(ℝ, ℂ)) x) (by
+        rw [extChartAt_to_inv]
+        exact mem_extChartAt_source (I := 𝓘(ℝ, W).prod I) (τ₀, u₀ x))).comp
+      (hΓA.prodMap (tendsto_id (α := ℂ)))
+    have h₀ := hsnd (τ₀, u₀) x (extChartAt 𝓘(ℝ, ℂ) x x)
+    dsimp only at h₀
+    simp only [hsnd, h₀]
+    exact ((ContinuousLinearMap.compL ℝ ℂ (W × E) E
+      (ContinuousLinearMap.snd ℝ W E)).continuous.tendsto _).comp h
 
 end Regular
 

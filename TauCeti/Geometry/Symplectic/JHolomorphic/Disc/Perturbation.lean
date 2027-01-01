@@ -11,11 +11,16 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.FDeriv.Antilipschitz
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Geometry.Symplectic.Floer.Graph.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Fibrewise
+import TauCeti.Topology.MetricSpace.HausdorffDimension
+import TauCeti.Topology.MetricSpace.ImageCoverage
 
 /-!
 # Perturbing a pseudoholomorphic disc through pseudoholomorphic discs
@@ -37,7 +42,11 @@ records these properties of a family. By the last two properties the family is l
 transversality arguments away from the centre, and for removing critical points by a dimension
 count. In particular every critical `J`-holomorphic disc is a `C¹` limit of `J`-holomorphic discs
 immersed at the centre. For `z ≠ a` the map `v ↦ u_v(z)` is a submersion
-(`TauCeti.IsCauchyRiemannPerturbation.surjective_fderiv`).
+(`TauCeti.IsCauchyRiemannPerturbation.surjective_fderiv`), if `dim V > 2` the disc `u_v` is immersed
+for a dense set of parameters `v`
+(`TauCeti.IsCauchyRiemannPerturbation.exists_mem_forall_fderiv_ne_zero`), and if `du(a) = 0` some
+disc `u_v` with `v` small passes through `u(a)` a second time near `a`
+(`TauCeti.IsCauchyRiemannPerturbation.exists_apply_eq_center`).
 
 ## Proof
 
@@ -72,7 +81,7 @@ public section
 
 noncomputable section
 
-open Complex Metric Set Function Filter
+open Complex Metric Module Set Function Filter
 open scoped Topology
 
 namespace TauCeti
@@ -704,6 +713,18 @@ theorem differentiableAt (h : IsCauchyRiemannPerturbation J u a r c Φ) {v : V} 
     {z : ℂ} (hz : z ∈ ball a r) : DifferentiableAt ℝ (Φ v) z :=
   ((h.contDiffAt hv hz).comp z (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt one_ne_zero
 
+/-- **Elliptic regularity of the perturbed discs.** If `J` is of class `C^ℓ` on an open set `Ω`,
+with `J(x)² = -1` there, then the perturbed discs with values in `Ω` are of class `C^ℓ`. -/
+theorem contDiffOn_apply [FiniteDimensional ℝ V] (h : IsCauchyRiemannPerturbation J u a r c Φ)
+    {ℓ : ℕ∞} {Ω : Set V} (hΩ : IsOpen Ω) (hJ : ContDiffOn ℝ ℓ J Ω)
+    (hsq : ∀ x ∈ Ω, ∀ w, J x (J x w) = -w) {v : V} (hv : v ∈ ball 0 r)
+    (hΦ : MapsTo (Φ v) (ball a r) Ω) : ContDiffOn ℝ ℓ (Φ v) (ball a r) :=
+  contDiffOn_of_fderiv_apply_I_eq isOpen_ball hΩ hJ
+    (fun _ hz ↦ ((h.contDiffAt hv hz).comp _
+      (contDiffAt_const.prodMk contDiffAt_id)).contDiffWithinAt) hΦ (fun _ hz ↦ hsq _ (hΦ hz))
+    fun z hz ↦ by
+      rw [eq_neg_of_add_eq_zero_left (h.cauchyRiemann v hv z hz), map_neg, hsq _ (hΦ hz), neg_neg]
+
 /-- Away from the centre, the perturbed point moves in every direction. -/
 theorem surjective_fderiv [FiniteDimensional ℝ V] (h : IsCauchyRiemannPerturbation J u a r c Φ)
     (hc : 0 < c) {v : V} (hv : v ∈ ball 0 r) {z : ℂ} (hz : z ∈ ball a r) (hza : z ≠ a) :
@@ -720,6 +741,81 @@ theorem surjective_fderiv [FiniteDimensional ℝ V] (h : IsCauchyRiemannPerturba
       exact (le_of_eq (by ring)).trans (h.le_norm_sub v hv v' hv' z hz))
   exact (LinearMap.injective_iff_surjective
     (f := (fderiv ℝ (fun v ↦ Φ v z) v : V →ₗ[ℝ] V))).1 hanti.injective
+
+/-- Arbitrarily close to every perturbation there is an immersed one: the critical points of the
+perturbed discs depend on two real parameters, so if `dim V > 2` they are absent for a dense set of
+perturbations. The perturbed discs are assumed to be of class `C²`, which follows from elliptic
+regularity (`TauCeti.IsCauchyRiemannPerturbation.contDiffOn_apply`). -/
+theorem exists_mem_forall_fderiv_ne_zero
+    (h : IsCauchyRiemannPerturbation J u a r c Φ) (hc : 0 < c) (hV : 2 < finrank ℝ V)
+    (hΦ : ∀ v ∈ ball (0 : V) r, ContDiffOn ℝ 2 (Φ v) (ball a r)) {O : Set V} (hO : IsOpen O)
+    (hOne : O.Nonempty) (hOr : O ⊆ ball 0 r) : ∃ v ∈ O, ∀ z ∈ ball a r, fderiv ℝ (Φ v) z ≠ 0 := by
+  have hdim := dimH_setOf_exists_mem_eq_le (f := fun v z ↦ fderiv ℝ (Φ v) z 1) (O := O)
+    (K := ball a r) (y := 0) hc
+    (fun v hv v' hv' z hz ↦ by
+      simpa only [dist_eq_norm] using h.le_norm_fderiv_sub v (hOr hv) v' (hOr hv') z hz)
+    fun v hv z hz _ ↦ by
+      -- The first derivative of the perturbed disc is itself differentiable.
+      have hd : DifferentiableAt ℝ (fun z ↦ fderiv ℝ (Φ v) z 1) z :=
+        (((hΦ v (hOr hv)).contDiffAt (isOpen_ball.mem_nhds hz)).fderiv_right
+          (m := 1) (by norm_num)).differentiableAt one_ne_zero |>.clm_apply
+            (differentiableAt_const _)
+      obtain ⟨L, hL⟩ := hd.hasFDerivAt.isBigO_sub.bound
+      exact ⟨L, mem_nhdsWithin_of_mem_nhds (hL.mono fun z' hz' ↦ by
+        simpa only [dist_eq_norm] using hz')⟩
+  have hlt : dimH (ball a r) < finrank ℝ V := by
+    refine (dimH_mono (subset_univ _)).trans_lt ?_
+    rw [Real.dimH_univ_eq_finrank, finrank_real_complex]
+    exact_mod_cast hV
+  obtain ⟨v, hvO, hv⟩ := (dense_compl_of_dimH_lt_finrank (hdim.trans_lt hlt)).inter_open_nonempty
+    O hO hOne
+  exact ⟨v, hvO, fun z hz h0 ↦ hv ⟨hvO, z, hz, by rw [h0, _root_.zero_apply]⟩⟩
+
+/-- If `u` is critical at `a`, some arbitrarily small perturbation passes a second time through
+`u a`, at a point arbitrarily close to `a`. -/
+theorem exists_apply_eq_center [FiniteDimensional ℝ V]
+    (h : IsCauchyRiemannPerturbation J u a r c Φ) (hc : 0 < c) (hu : fderiv ℝ u a = 0) {R : ℝ}
+    (hR : 0 < R) (hRr : R ≤ r) {δ : ℝ} (hδ : 0 < δ) (hδr : δ < r) :
+    ∃ z ∈ ball a R, z ≠ a ∧ ∃ v ∈ ball (0 : V) δ, Φ v z = u a := by
+  have hr : 0 < r := hR.trans_le hRr
+  have hua : DifferentiableAt ℝ u a := by
+    have := h.differentiableAt (mem_ball_self hr) (mem_ball_self hr)
+    rwa [show Φ 0 = u from funext h.zero_apply] at this
+  -- As `du(a) = 0`, the value `u z` approaches `u a` faster than linearly.
+  have hsmall := hua.hasFDerivAt.isLittleO.bound (show 0 < c * δ / 2 by positivity)
+  obtain ⟨z, ⟨hz, hzR⟩, hza⟩ := ((hsmall.and (ball_mem_nhds a hR)).filter_mono
+    (nhdsWithin_le_nhds (s := {a}ᶜ)) |>.and self_mem_nhdsWithin).exists
+  replace hza : z ≠ a := hza
+  simp only [hu, _root_.zero_apply, sub_zero] at hz
+  have hzr : z ∈ ball a r := ball_subset_ball hRr hzR
+  have hza0 : 0 < ‖z - a‖ := norm_pos_iff.2 (sub_ne_zero.2 hza)
+  have hsub : closedBall (0 : V) δ ⊆ ball 0 r := closedBall_subset_ball hδr
+  refine ⟨z, hzR, hza, ?_⟩
+  -- The perturbed values `Φ v z`, for `‖v‖ < δ`, fill the ball of radius `c δ |z - a|` about `u z`.
+  have hfill : ball (u z) (c * ‖z - a‖ * δ) ⊆ (fun v ↦ Φ v z) '' ball 0 δ := by
+    have hopen : IsOpen ((fun v ↦ Φ v z) '' ball 0 δ) := by
+      refine isOpen_iff_mem_nhds.2 ?_
+      rintro _ ⟨v, hv, rfl⟩
+      have hv' := hsub (ball_subset_closedBall hv)
+      have hd := (((h.contDiffAt hv' hzr).comp v (f := fun v ↦ (v, z))
+        (contDiffAt_id.prodMk contDiffAt_const))).hasStrictFDerivAt_fderiv one_ne_zero
+      have hmap := hd.map_nhds_eq_of_surj
+        (LinearMap.range_eq_top.2 (h.surjective_fderiv hc hv' hzr hza))
+      exact hmap ▸ image_mem_map (isOpen_ball.mem_nhds hv)
+    have hcont : ContinuousOn (fun v ↦ Φ v z) (closedBall 0 δ) := fun v hv ↦
+      ((h.contDiffAt (hsub hv) hzr).continuousAt.comp (f := fun v ↦ (v, z))
+        (by fun_prop)).continuousWithinAt
+    have := ball_subset_image_of_mul_dist_le hδ (mul_pos hc hza0) (isCompact_closedBall _ _) hcont
+      hopen (fun v hv ↦ by
+        simpa only [dist_eq_norm, mul_right_comm] using
+          h.le_norm_sub v (hsub hv) 0 (mem_ball_self hr) z hzr) (convex_ball _ _).isPreconnected
+    simpa only [h.zero_apply] using this
+  obtain ⟨v, hv, hvz⟩ := hfill (show u a ∈ _ by
+    rw [mem_ball, dist_comm, dist_eq_norm]
+    refine hz.trans_lt ?_
+    have : 0 < c * ‖z - a‖ * δ := by positivity
+    linarith)
+  exact ⟨v, hv, hvz⟩
 
 /-- The perturbed disc stays in a given neighbourhood of the centre near the centre. -/
 theorem exists_pos_forall_mem (h : IsCauchyRiemannPerturbation J u a r c Φ) (hr : 0 < r)

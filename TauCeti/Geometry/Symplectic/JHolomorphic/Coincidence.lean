@@ -15,6 +15,7 @@ import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Geometry.Symplectic.JHolomorphic.CriticalPoint
+import TauCeti.Topology.DerivedSet
 import TauCeti.Topology.Separation.Hausdorff
 
 /-!
@@ -247,27 +248,17 @@ private theorem eventually_mem_image_snd_derivedSet [FiniteDimensional ℝ V]
     ((hu₀.contDiffAt (hU.mem_nhds ha₀)).differentiableAt two_ne_zero).hasFDerivAt.eventually_ne
       (((fderiv ℝ u₀ a₀ : ℂ →ₗ[ℝ] V).injective_iff_antilipschitz.1 hinj).imp fun _ h ↦ h.2)
   obtain ⟨φ, hφ, hφ₀, hφu⟩ := exists_analyticAt_eventuallyEq_comp_of_frequently_mem_image hU hΩ ha₀
-    hu₀ hJ hu₀Ω hsq hCR₀ hdu₀ hU₁ hb₀ hu₁ hCR₁ fun T hT ↦ by
-      rw [frequently_nhdsWithin_iff]
-      refine (continuous_snd.tendsto (a₀, b₀)).frequently
-        (((accPt_iff_frequently.1 hacc).and_eventually
-          ((continuous_fst.tendsto (a₀, b₀)).eventually
-            (Filter.Eventually.and hT (eventually_nhdsWithin_iff.1 hne)))).mono ?_)
-      rintro ⟨z, ζ⟩ ⟨⟨hq, -, hzζ⟩, hzT, hz⟩
-      refine ⟨⟨z, hzT, hzζ⟩, fun hζ : ζ = b₀ ↦ ?_⟩
-      subst hζ
-      exact hz (fun h : z = a₀ ↦ hq (Prod.ext h rfl)) (hzζ.trans h₀.symm)
+    hu₀ hJ hu₀Ω hsq hCR₀ hdu₀ hU₁ hb₀ hu₁ hCR₁ fun T hT ↦
+      frequently_mem_image_of_accPt (C := {q ∈ W | u₀ q.1 = u₁ q.2}) (fun q hq ↦ hq.2) hacc
+        ((eventually_nhdsWithin_iff.1 hne).mono fun z hz h ↦
+          by_contra fun hza ↦ hz hza (h.trans h₀.symm)) hT
   -- The points `(φ ζ, ζ)` are coincidences in `W`, and accumulate at each other.
   have hgraph : ∀ᶠ ζ in 𝓝 b₀, (φ ζ, ζ) ∈ {q ∈ W | u₀ q.1 = u₁ q.2} := by
     have hc : ContinuousAt (fun ζ ↦ (φ ζ, ζ)) b₀ := hφ.continuousAt.prodMk continuousAt_id
     filter_upwards [hφu, hc.eventually_mem (hW.mem_nhds (by rwa [hφ₀]))] with ζ h₁ h₂
     exact ⟨h₂, h₁.symm⟩
   filter_upwards [hgraph.eventually_nhds, hφ.eventually_analyticAt] with ζ hζ hφζ
-  refine ⟨(φ ζ, ζ), ⟨accPt_iff_frequently_nhdsNE.2 ?_, hζ.self_of_nhds.1⟩, rfl⟩
-  have ht : Tendsto (fun ζ ↦ (φ ζ, ζ)) (𝓝[≠] ζ) (𝓝[≠] (φ ζ, ζ)) :=
-    tendsto_nhdsWithin_iff.2 ⟨(hφζ.continuousAt.prodMk continuousAt_id).tendsto.mono_left
-      nhdsWithin_le_nhds, eventually_mem_nhdsWithin.mono fun _ h h' ↦ h (congrArg Prod.snd h')⟩
-  exact ht.frequently (hζ.filter_mono nhdsWithin_le_nhds).frequently
+  exact ⟨(φ ζ, ζ), ⟨accPt_prodMk_of_eventually_mem hφζ.continuousAt hζ, hζ.self_of_nhds.1⟩, rfl⟩
 
 /-- **A compact set of coincidences is finite.** Let `u₀` and `u₁` be `J`-holomorphic discs, of
 class `C²` on `U` and of class `C¹` on `U₁`, and let `S` be the set of pairs `(z, ζ)` in an open set
