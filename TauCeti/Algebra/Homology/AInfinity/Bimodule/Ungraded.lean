@@ -173,19 +173,20 @@ theorem ungradedBimoduleComp_zero_left (j : ℕ) (b : Fin 0 → B) (a : Fin j �
 
 /-- The operations `m_{n,1,j}` with the right inputs fixed to `a`, as a family of multilinear maps
 in the left inputs. The differential and product terms of the bimodule relations in the left
-inputs are `TauCeti.ungradedStasheffDiff` and `TauCeti.ungradedStasheffMul` of this family. -/
-noncomputable def ungradedBimoduleLeftFamily
+inputs are `TauCeti.ungradedStasheffDiff` and `TauCeti.ungradedStasheffMul` of this family. The
+construction applies to any family of maps multilinear in left and right inputs. -/
+noncomputable def ungradedBimoduleLeftFamily {V : Type*} [AddCommGroup V] [Module R V]
     (act : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
-      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] N))) (j : ℕ) (a : Fin j → A)
-    (n : ℕ) : MultilinearMap (RingHom.id R) (fun _ : Fin n => B) (M →ₗ[R] N) where
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) V)) (j : ℕ) (a : Fin j → A)
+    (n : ℕ) : MultilinearMap (RingHom.id R) (fun _ : Fin n => B) V where
   toFun b := act n j b a
   map_update_add' b l x y := by simp
   map_update_smul' b l c x := by simp
 
 @[simp]
-theorem ungradedBimoduleLeftFamily_apply
+theorem ungradedBimoduleLeftFamily_apply {V : Type*} [AddCommGroup V] [Module R V]
     (act : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
-      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] N))) (j : ℕ) (a : Fin j → A)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) V)) (j : ℕ) (a : Fin j → A)
     (n : ℕ) (b : Fin n → B) : ungradedBimoduleLeftFamily act j a n b = act n j b a :=
   (rfl)
 
