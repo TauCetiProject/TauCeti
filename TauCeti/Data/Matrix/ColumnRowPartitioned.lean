@@ -32,6 +32,8 @@ products with a vector are read off with `Fin.append`, `Fin.castAdd` and `Fin.na
   products `A₁ v` and `A₂ v`.
 * `Matrix.reindex_fromCols_mulVec`: placing the columns of `B₁` before those of `B₂` sends `v` to
   `B₁ v₁ + B₂ v₂`, for the two parts `v₁` and `v₂` of `v`.
+* `Matrix.vecMul_of_append`: a row vector `v` times the matrix `[B₁ | B₂]`, whose columns are those
+  of `B₁` followed by those of `B₂`, is `v B₁` followed by `v B₂`.
 * `Matrix.reindex_fromBlocks_mulVec`: the product of a `2 × 2` block matrix with a vector.
 * `Matrix.reindex_fromBlocks_zero_zero_mulVec_append`: a block diagonal matrix acts blockwise on
   a concatenated vector.
@@ -100,6 +102,14 @@ theorem reindex_fromCols_mulVec [Semiring R] {m : Type*} {n₁ n₂ : ℕ}
   rw [reindex_apply, submatrix_mulVec_equiv, Equiv.symm_symm, Equiv.refl_symm, Equiv.coe_refl,
     Function.comp_id, fromCols_mulVec]
   simp only [Function.comp_def, finSumFinEquiv_apply_left, finSumFinEquiv_apply_right]
+
+/-- Multiplying a row vector `v` by the matrix `[B₁ | B₂]`, whose columns are those of `B₁` followed
+by those of `B₂`, gives `v B₁` followed by `v B₂`. -/
+theorem vecMul_of_append [NonUnitalNonAssocSemiring R] {m : Type*} [Fintype m] {n₁ n₂ : ℕ}
+    (v : m → R) (B₁ : Matrix m (Fin n₁) R) (B₂ : Matrix m (Fin n₂) R) :
+    v ᵥ* (of fun i ↦ Fin.append (B₁ i) (B₂ i)) = Fin.append (v ᵥ* B₁) (v ᵥ* B₂) := by
+  ext j
+  refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) j <;> simp [vecMul, dotProduct]
 
 /-- The product of the `2 × 2` block matrix with blocks `A`, `B`, `C`, `D`, indexed by
 `Fin (m₁ + m₂)` and `Fin (n₁ + n₂)`, with a vector `v` whose first `n₁` and last `n₂` entries are

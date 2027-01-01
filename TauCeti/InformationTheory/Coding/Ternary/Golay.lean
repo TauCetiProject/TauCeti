@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Coding.GeneratorParityCheck
-public import TauCeti.InformationTheory.Coding.Weight.Divisibility
-public import TauCeti.InformationTheory.Coding.Weight.Enumerator
+public import TauCeti.InformationTheory.Coding.Ternary.SelfDual
 public import TauCeti.LinearAlgebra.Matrix.Rank
+
+import TauCeti.Data.Matrix.ColumnRowPartitioned
 
 /-!
 # The extended ternary Golay code
@@ -16,7 +17,9 @@ public import TauCeti.LinearAlgebra.Matrix.Rank
 The extended ternary Golay code is the row space of the systematic matrix `[I₆ | A]`
 over `ZMod 3` displayed below. Its first six coordinates recover the message, and the same
 matrix is a parity-check matrix. The code is Euclidean self-dual with parameters `[12,6,6]`.
-Its weight distribution is 1, 264, 440, and 24 at weights 0, 6, 9, and 12, respectively.
+Its weight distribution is 1, 264, 440, and 24 at weights 0, 6, 9, and 12, respectively. It follows
+from the absence of words of weight three by
+`Submodule.IsSelfDual.weightDistribution_ternary_of_card_eq_twelve`.
 Every weight is divisible by three, and its homogeneous enumerator is
 `X^12 + 264 X^6 Y^6 + 440 X^3 Y^9 + 24 Y^12`.
 Self-duality and divisibility of the weights by three provide the code data for constructing
@@ -84,6 +87,24 @@ theorem vecMul_generator_castAdd (a : Fin 6 → ZMod 3) (i : Fin 6) :
   rw [vecMul_generator]
   fin_cases i <;> rfl
 
+/-- The right half `A` of the generator `[I₆ | A]`. -/
+def block : Matrix (Fin 6) (Fin 6) (ZMod 3) := generator.submatrix id (Fin.natAdd 6)
+
+/-- The block consists of the last six columns of the generator. -/
+theorem block_def : block = generator.submatrix id (Fin.natAdd 6) := (rfl)
+
+/-- The square of the block of the generator is `-1`. -/
+@[simp]
+theorem block_mul_self : block * block = -1 := by decide
+
+/-- Encoding a message appends its product with the block of the generator. -/
+theorem vecMul_generator_eq_append (a : Fin 6 → ZMod 3) :
+    a ᵥ* generator = Fin.append a (a ᵥ* block) := by
+  have h : generator = of fun i ↦
+      Fin.append ((1 : Matrix (Fin 6) (Fin 6) (ZMod 3)) i) (block i) := by decide
+  rw [h]
+  exact (vecMul_of_append a 1 block).trans (by rw [vecMul_one])
+
 /-- Encoding is injective because the generator is systematic. -/
 theorem vecMul_generator_injective : Function.Injective (fun a ↦ a ᵥ* generator) := by
   intro a b h
@@ -145,24 +166,36 @@ theorem euclideanDual_code : code.euclideanDual = code :=
 theorem checkedBy_generator : generator.checkedBy = code := by
   rw [Matrix.checkedBy_eq_euclideanDual_generatedBy, ← code_def, euclideanDual_code]
 
-/-- Every word has weight zero, six, nine, or twelve. -/
-theorem hammingNorm_mem {x : Fin 12 → ZMod 3} (hx : x ∈ code) :
-    hammingNorm x ∈ ({0, 6, 9, 12} : Finset ℕ) := by
+/-- No multiple of a row of the generator has weight three. -/
+private theorem hammingNorm_smul_row_ne_three :
+    ∀ (c : ZMod 3) (i : Fin 6), hammingNorm (c • generator.row i) ≠ 3 := by
+  decide
+
+/-- No codeword has weight three: one of its halves would have weight at most one, and exchanging
+the halves and negating one of them gives a codeword again, because the square of `block` is
+`-1`. -/
+private theorem hammingNorm_ne_three {x : Fin 12 → ZMod 3} (hx : x ∈ code) :
+    hammingNorm x ≠ 3 := by
+  -- A message of weight at most one is encoded as a multiple of a row of the generator.
+  have hsmall {a : Fin 6 → ZMod 3} (ha : hammingNorm a ≤ 1) :
+      hammingNorm (Fin.append a (a ᵥ* block)) ≠ 3 := by
+    obtain ha | ha := Nat.le_one_iff_eq_zero_or_eq_one.mp ha
+    · rw [hammingNorm_eq_zero.mp ha, Matrix.zero_vecMul, hammingNorm_append, hammingNorm_zero]
+      decide
+    · obtain ⟨i, c, -, rfl⟩ := hammingNorm_eq_one_iff_exists_eq_single.mp ha
+      rw [← vecMul_generator_eq_append, Matrix.single_vecMul]
+      exact hammingNorm_smul_row_ne_three c i
   obtain ⟨a, rfl⟩ := mem_code_iff.mp hx
-  exact (by decide +kernel : ∀ a : Fin 6 → ZMod 3,
-    hammingNorm (a ᵥ* generator) ∈ ({0, 6, 9, 12} : Finset ℕ)) a
-
-private theorem message_count_six :
-    Fintype.card {a : Fin 6 → ZMod 3 // hammingNorm (a ᵥ* generator) = 6} = 264 := by
-  decide +kernel
-
-private theorem message_count_nine :
-    Fintype.card {a : Fin 6 → ZMod 3 // hammingNorm (a ᵥ* generator) = 9} = 440 := by
-  decide +kernel
-
-private theorem message_count_twelve :
-    Fintype.card {a : Fin 6 → ZMod 3 // hammingNorm (a ᵥ* generator) = 12} = 24 := by
-  decide +kernel
+  rw [vecMul_generator_eq_append]
+  intro h
+  have hadd := h
+  rw [hammingNorm_append] at hadd
+  by_cases ha : hammingNorm a ≤ 1
+  · exact hsmall ha h
+  · refine hsmall (a := a ᵥ* block) (by omega) ?_
+    rw [Matrix.vecMul_vecMul, block_mul_self, Matrix.vecMul_neg, Matrix.vecMul_one,
+      hammingNorm_append, hammingNorm_neg]
+    omega
 
 /-- The full weight distribution of the extended ternary Golay code. -/
 @[simp]
@@ -170,33 +203,21 @@ theorem weightDistribution_code (w : ℕ) :
     (code : Set (Fin 12 → ZMod 3)).weightDistribution w =
       if w = 0 then 1 else if w = 6 then 264 else if w = 9 then 440
       else if w = 12 then 24 else 0 := by
-  classical
-  by_cases h0 : w = 0
-  · subst w
-    simp [Set.weightDistribution_zero code.zero_mem]
-  have hc : (code : Set (Fin 12 → ZMod 3)).weightDistribution w =
-      Fintype.card {a : Fin 6 → ZMod 3 // hammingNorm (a ᵥ* generator) = w} := by
-    rw [Set.weightDistribution_def, ← Nat.card_eq_fintype_card]
-    exact Nat.card_congr
-      ((Equiv.subtypeSubtypeEquivSubtypeInter (fun x ↦ x ∈ code)
-        (fun x ↦ hammingNorm x = w)).symm.trans
-        (encodingEquiv.toEquiv.subtypeEquiv (fun x ↦ by simp)).symm)
-  rw [hc]
-  by_cases h6 : w = 6
-  · subst w
-    simpa using message_count_six
-  by_cases h9 : w = 9
-  · subst w
-    simpa using message_count_nine
-  by_cases h12 : w = 12
-  · subst w
-    simpa using message_count_twelve
-  simp only [h0, h6, h9, h12, ↓reduceIte]
-  apply Fintype.card_eq_zero_iff.mpr
-  refine ⟨fun ⟨a, ha⟩ ↦ ?_⟩
-  have h := hammingNorm_mem (mem_code_iff.mpr ⟨a, rfl⟩)
-  simp only [ha, Finset.mem_insert, Finset.mem_singleton] at h
-  tauto
+  have h3 : (code : Set (Fin 12 → ZMod 3)).weightDistribution 3 = 0 := by
+    by_contra h
+    obtain ⟨x, hx, hx3⟩ := (Set.weightDistribution_ne_zero_iff (Set.toFinite _)).mp h
+    exact hammingNorm_ne_three hx hx3
+  have h := isSelfDual_code.weightDistribution_ternary_of_card_eq_twelve (by simp) w
+  rw [h3] at h
+  split_ifs at h ⊢ <;> omega
+
+/-- Every word has weight zero, six, nine, or twelve. -/
+theorem hammingNorm_mem {x : Fin 12 → ZMod 3} (hx : x ∈ code) :
+    hammingNorm x ∈ ({0, 6, 9, 12} : Finset ℕ) := by
+  have h := (Set.weightDistribution_ne_zero_iff (Set.toFinite _)).mpr ⟨x, hx, rfl⟩
+  rw [weightDistribution_code] at h
+  simp only [Finset.mem_insert, Finset.mem_singleton]
+  split_ifs at h <;> omega
 
 /-- Every weight of the extended ternary Golay code is divisible by three. -/
 theorem three_dvd_hammingNorm {x : Fin 12 → ZMod 3} (hx : x ∈ code) :
