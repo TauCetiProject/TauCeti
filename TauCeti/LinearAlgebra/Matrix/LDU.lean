@@ -48,7 +48,9 @@ how membership in the big cell is read off a Bruhat normal form.
 * `Matrix.BlockUnitriangular`: block triangular with identity diagonal blocks, characterized by
   `Matrix.blockUnitriangular_iff`, and for a linear order of the blocks by
   `Matrix.blockUnitriangular_iff_forall_le`. For a strictly increasing ranking it means upper
-  unitriangular (`Matrix.blockUnitriangular_iff_isUpperUnitriangular`).
+  unitriangular (`Matrix.blockUnitriangular_iff_isUpperUnitriangular`). A transvection is block
+  unitriangular exactly when its off-diagonal entry lies above the diagonal blocks or is zero
+  (`Matrix.blockUnitriangular_transvection_iff`).
 * `Matrix.IsInCornerBlock`: matrices supported on the `(s, t)` block of a labelling `ε`, stable
   under block-diagonal multiplication (`Matrix.IsInCornerBlock.mul_mul`).
 
@@ -165,6 +167,13 @@ theorem blockUnitriangular_of_apply_eq_one_apply_of_not_lt {α : Type*} [Preorde
   rw [h r s (not_lt_of_gt hsr), one_apply_ne]
   exact fun hrs => (ne_of_lt hsr) (congrArg b hrs.symm)
 
+/-- A matrix `1 + t Eₚq` whose off-diagonal entry lies in a block column strictly later than its
+block row is block unitriangular. -/
+theorem blockUnitriangular_one_add_single {S : Type*} [NonAssocSemiring S] {α : Type*} [Preorder α]
+    {b : m → α} {p q : m} (hpq : b p < b q) (t : S) : (1 + single p q t).BlockUnitriangular b :=
+  blockUnitriangular_of_apply_eq_one_apply_of_not_lt fun r s hrs ↦ by
+    rw [Matrix.add_apply, single_apply_of_ne (h := by rintro ⟨rfl, rfl⟩; exact hrs hpq), add_zero]
+
 /-- For a linear order of the blocks, a matrix is block unitriangular exactly when it agrees with
 the identity matrix at every entry whose column block does not come after its row block. -/
 theorem blockUnitriangular_iff_forall_le {α : Type*} [LinearOrder α] {b : m → α} :
@@ -185,6 +194,18 @@ theorem blockUnitriangular_iff_isUpperUnitriangular {ι α : Type*} [LinearOrder
     ⟨fun hM i ↦ (hM rfl).trans (one_apply_eq i), fun hM i j hij ↦ ?_⟩
   obtain rfl := hb.injective hij
   rw [hM, one_apply_eq]
+
+/-- For a linear order of the blocks, a transvection is block unitriangular exactly when its
+off-diagonal entry lies in a block column strictly later than its block row or is zero. -/
+@[simp]
+theorem blockUnitriangular_transvection_iff {S : Type*} [CommRing S] {α : Type*} [LinearOrder α]
+    {b : m → α} {p q : m} {t : S} :
+    (transvection p q t).BlockUnitriangular b ↔ b p < b q ∨ t = 0 := by
+  refine ⟨fun ht ↦ or_iff_not_imp_left.2 fun hpq ↦ ?_, ?_⟩
+  · simpa [transvection] using blockUnitriangular_iff_forall_le.1 ht p q (not_lt.1 hpq)
+  · rintro (hpq | rfl)
+    · exact blockUnitriangular_one_add_single hpq t
+    · simp
 
 /-- Restricting a block unitriangular matrix along an injective map of indices keeps it block
 unitriangular for the restricted ranking. -/
