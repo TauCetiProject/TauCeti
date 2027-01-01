@@ -16,7 +16,8 @@ import TauCeti.Analysis.Calculus.Deriv.Second
 Stretching the wall-normal coordinate by the reciprocal of the square root of viscosity
 turns isotropic diffusion into order-one normal diffusion and small tangential diffusion.
 We keep the normal pressure derivative unweighted, so the scaled system makes sense even
-at zero viscosity, where the normal equation reduces to pressure independence of height.
+at zero viscosity, where the normal equation reduces to `P_y = 0`. For differentiable vertical
+pressure profiles this implies that pressure is independent of height.
 -/
 
 public section
@@ -37,6 +38,17 @@ noncomputable def stationaryNavierStokesResidual (a b d : ℝ) (w : ℝ × ℝ �
    d * transport (fun t ↦ (w t).2) + deriv (fun y ↦ p (z.1, y)) z.2,
    deriv (fun x ↦ (w (x, z.2)).1) z.1 + deriv (fun y ↦ (w (z.1, y)).2) z.2)
 
+/-- Evaluate the two momentum equations and the divergence constraint at a point. -/
+theorem stationaryNavierStokesResidual_apply (a b d : ℝ) (w : ℝ × ℝ → ℝ × ℝ)
+    (p : ℝ × ℝ → ℝ) (z : ℝ × ℝ) :
+    stationaryNavierStokesResidual a b d w p z =
+      let transport := fun f : ℝ × ℝ → ℝ ↦
+        (w z).1 * deriv (fun x ↦ f (x, z.2)) z.1 + (w z).2 * deriv (fun y ↦ f (z.1, y)) z.2 -
+          a * deriv (deriv fun x ↦ f (x, z.2)) z.1 - b * deriv (deriv fun y ↦ f (z.1, y)) z.2
+      (transport (fun t ↦ (w t).1) + deriv (fun x ↦ p (x, z.2)) z.1,
+       d * transport (fun t ↦ (w t).2) + deriv (fun y ↦ p (z.1, y)) z.2,
+       deriv (fun x ↦ (w (x, z.2)).1) z.1 + deriv (fun y ↦ (w (z.1, y)).2) z.2) := (rfl)
+
 /-- Under normal dilation, tangential momentum and divergence pull back unchanged, while
 the weighted normal momentum residual acquires one factor of the dilation. -/
 theorem stationaryNavierStokesResidual_normalDilationMap (a b d : ℝ)
@@ -47,7 +59,7 @@ theorem stationaryNavierStokesResidual_normalDilationMap (a b d : ℝ)
       (r.1, c * r.2.1, r.2.2) := by
   have hdiv (f : ℝ → ℝ) : (deriv fun t ↦ f t / c) = fun t ↦ deriv f t / c :=
     funext fun _ ↦ deriv_div_const c
-  simp only [stationaryNavierStokesResidual, normalDilationMap_apply, smul_eq_mul,
+  simp only [stationaryNavierStokesResidual_apply, normalDilationMap_apply, smul_eq_mul,
     inv_mul_eq_div, hdiv]
   rw [deriv_deriv_comp_mul_left c (fun t ↦ (w (x, t)).1),
     deriv_deriv_comp_mul_left c (fun t ↦ (w (x, t)).2),
