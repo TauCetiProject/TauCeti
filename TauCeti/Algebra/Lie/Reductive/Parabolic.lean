@@ -74,7 +74,7 @@ theorem ofEigenspaceAd_layer_one_le_of_layer_zero_le
   rw [map_add, LinearMap.add_apply, h₂, zero_add] at h₁
   rw [map_add, h₁, h₃, add_zero]
 
-/-- **A criterion for minimality of a parabolic subalgebra.** Let `L` be a reductive Lie algebra, in
+/-- **A criterion for equality of two nested parabolic subalgebras.** Let `L` be a reductive Lie algebra, in
 the form that its radical is central, and let `ad y` be diagonalizable with integer eigenvalues.
 Suppose that `L_{≥ 0}(y) ≤ L_{≥ 0}(x)` and that `y` is congruent modulo `L_{≥ 1}(x)` to an element
 `z` which commutes with the centralizer of `x`. Then `L_{≥ 0}(y) = L_{≥ 0}(x)`. In applications `z`

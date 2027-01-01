@@ -412,10 +412,10 @@ section LimitBialgHom
 variable {K : Type w} [CommRing K] [Bialgebra R K]
 
 /-- **The limit of a homomorphism into a dynamic parabolic subgroup.** Let `f` present a
-homomorphism `K → G` of affine monoids over `R` whose image lies in `P(l)`. The limit
-`lim_{t → 0} l(t) f(y) l(t)⁻¹` of its values is again a homomorphism `K → G`, the composite of
-`K → P(l)` and the limit morphism `P(l) → G`, whose image lies in `Z(l)`. This is its coordinate
-map. -/
+homomorphism `Spec K → G` of affine monoids over `R` whose image lies in `P(l)`. The limit
+`lim_{t → 0} l(t) f(y) l(t)⁻¹` of its values is again a homomorphism `Spec K → G`, the composite of
+`Spec K → P(l)` and the limit morphism `P(l) → G`, whose image lies in `Z(l)`. This is its
+coordinate map. -/
 noncomputable def limitBialgHom (l : H →ₐc[R] LaurentPolynomial R) (f : H →ₐc[R] K)
     (hf : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker f.toAlgHom.toRingHom) :
     H →ₐc[R] K :=
@@ -437,9 +437,22 @@ theorem leviDefiningHopfIdeal_le_ker_limitBialgHom (l : H →ₐc[R] LaurentPoly
     (hf : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker f.toAlgHom.toRingHom) :
     (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker (limitBialgHom l f hf).toAlgHom.toRingHom := by
   intro x hx
-  rw [BialgHom.mem_ker_toAlgHom_toRingHom, limitBialgHom, BialgHom.comp_apply,
-    BialgHom.mem_ker_toAlgHom_toRingHom.mp
-      (leviDefiningHopfIdeal_le_ker_parabolicLimitCoordinateMap l hx), map_zero]
+  rw [BialgHom.mem_ker_toAlgHom_toRingHom, limitBialgHom_apply]
+  exact BialgHom.mem_ker_toAlgHom_toRingHom.mp
+    (hf (coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal l hx))
+
+/-- On points, the limit of a homomorphism `f` into `P(l)` sends `y` to the dynamic limit
+`lim_{t → 0} l(t) f(y) l(t)⁻¹` of the point `f(y)` of `P(l)`. -/
+theorem mapDomain_limitBialgHom (l : H →ₐc[R] LaurentPolynomial R) (f : H →ₐc[R] K)
+    (hf : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker f.toAlgHom.toRingHom)
+    {A : Type*} [CommRing A] [Algebra R A] (y : WithConv (K →ₐ[R] A)) :
+    BialgHom.mapDomain (limitBialgHom l f hf) y =
+      limit A l ⟨BialgHom.mapDomain f y, (mem_parabolic_iff_toIdeal_le_ker l _).mpr fun x hx ↦ by
+        rw [RingHom.mem_ker]
+        simp [BialgHom.mem_ker_toAlgHom_toRingHom.mp (hf hx)]⟩ := by
+  ext h
+  rw [BialgHom.mapDomain_apply_apply, limitBialgHom_apply, limit_apply_eq_coeff_conjugate,
+    coeff_conjugate, BialgHom.mapDomain_apply_apply]
 
 /-- A homomorphism into `Z(l)` is its own limit. -/
 theorem limitBialgHom_eq_self {l : H →ₐc[R] LaurentPolynomial R} {f : H →ₐc[R] K}

@@ -122,14 +122,6 @@ variable {R H₁ H₂ Q : Type*} [CommSemiring R]
 variable [CommSemiring H₁] [CommSemiring H₂] [_root_.Bialgebra R H₁] [_root_.Bialgebra R H₂]
 variable [Semiring Q] [_root_.Bialgebra R Q]
 
-/-- The point given by the trivial homomorphism is trivial. -/
-private theorem toConv_unitBialgHom_comp_counitBialgHom {K : Type*} [CommSemiring K]
-    [_root_.Bialgebra R K] :
-    toConv ((_root_.Bialgebra.unitBialgHom R K).comp
-      (_root_.Bialgebra.counitBialgHom R Q)).toAlgHom = 1 := by
-  rw [← BialgHom.id_comp ((_root_.Bialgebra.unitBialgHom R K).comp _),
-    ← BialgHom.mapDomain_toConv_toAlgHom, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom]
-
 /-- **The product of two homomorphisms with commuting images is a homomorphism.** Here `f` and `g`
 present homomorphisms from an affine monoid `Spec K` to `Spec Q`, and it is enough that `f y₂` and
 `g y₁` commute for the universal pair of points `(y₁, y₂)` of `Spec K`. -/
@@ -144,9 +136,7 @@ theorem exists_toConv_toAlgHom_eq_mul {K : Type*} [CommSemiring K] [_root_.Bialg
   refine ⟨BialgHom.ofAlgHom (toConv f.toAlgHom * toConv g.toAlgHom).ofConv
     (toConv_injective ?_) (toConv_injective ?_), by ext x; rfl⟩
   · rw [← AlgHom.mapValue_apply, map_mul, BialgHom.mapValue_counitAlgHom,
-      BialgHom.mapValue_counitAlgHom, one_mul]
-    -- The unit of the convolution product on `Q →ₐ[R] R` is the counit.
-    rfl
+      BialgHom.mapValue_counitAlgHom, one_mul, TauCeti.Bialgebra.toConv_counitAlgHom]
   · rw [AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.map_comp_includeLeft,
       Algebra.TensorProduct.map_comp_includeRight, ← AlgHom.mapValue_apply,
       ← AlgHom.mapValue_apply, ← AlgHom.mapValue_apply]
@@ -181,10 +171,12 @@ theorem existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq {f : Q →ₐc
   simp only [map_mul, AlgHom.mapValue_apply, ← BialgHom.comp_toAlgHom] at hl hr
   rw [← BialgHom.comp_assoc, ← BialgHom.comp_assoc, projectLeft_comp_includeLeft,
     projectLeft_comp_includeRight, BialgHom.unitBialgHom_comp_counitBialgHom_comp,
-    toConv_unitBialgHom_comp_counitBialgHom, mul_one] at hl
+    ← ofConv_toConv ((_root_.Bialgebra.unitBialgHom _ _).comp _), ← BialgHom.convOne_def,
+    BialgHom.toAlgHom_convOne, mul_one] at hl
   rw [← BialgHom.comp_assoc, ← BialgHom.comp_assoc, projectRight_comp_includeLeft,
     projectRight_comp_includeRight, BialgHom.unitBialgHom_comp_counitBialgHom_comp,
-    toConv_unitBialgHom_comp_counitBialgHom, one_mul] at hr
+    ← ofConv_toConv ((_root_.Bialgebra.unitBialgHom _ _).comp _), ← BialgHom.convOne_def,
+    BialgHom.toAlgHom_convOne, one_mul] at hr
   refine ⟨φ, ⟨BialgHom.coe_toAlgHom_injective (toConv_injective hl),
     BialgHom.coe_toAlgHom_injective (toConv_injective hr)⟩, fun φ' hφ' ↦ ?_⟩
   have h' := mapDomain_projectLeft_mul_projectRight φ' (toConv (AlgHom.id R (H₁ ⊗[R] H₂)))

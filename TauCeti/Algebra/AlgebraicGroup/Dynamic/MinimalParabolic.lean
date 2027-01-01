@@ -222,10 +222,9 @@ theorem IsMinimalDynamicParabolic.leviDefiningHopfIdeal_cocharacter_eq_centraliz
 maximal split torus of a smooth connected affine group over a field, and let `ψ` be a regular
 cocharacter of `S`, so that `Z(ψ) = Z_G(S)`. Then every cocharacter of `Z(ψ)` is central in `Z(ψ)`.
 -/
-theorem IsMaximalSplitTorus.isAnisotropicModCenter_levi {σ : Type u}
-    {π : H →ₐc[k] MonoidAlgebra k (Multiplicative (σ →₀ ℤ))} {hπ : Function.Surjective π}
-    (hS : IsMaximalSplitTorus k (.of k H) (kerOfSurjective π hπ))
-    {ψ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ}
+theorem IsMaximalSplitTorus.isAnisotropicModCenter_levi {X : Type u} [CommGroup X]
+    {π : H →ₐc[k] MonoidAlgebra k X} {hπ : Function.Surjective π}
+    (hS : IsMaximalSplitTorus k (.of k H) (kerOfSurjective π hπ)) {ψ : X →* Multiplicative ℤ}
     (hψ : ∀ χ ∈ Derivation.nontrivialAdjointWeights π, DiagonalizableGroup.pairing χ ψ ≠ 0) :
     (BialgHom.id k
       (H ⧸ (leviDefiningHopfIdeal (π.cocharacter ψ)).toIdeal)).IsAnisotropicModCenter := by
