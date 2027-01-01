@@ -6,11 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.CategoryTheory.Pi.Basic
+import Mathlib.Algebra.Category.ModuleCat.Products
+import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
-# Modules over a finite product of rings
+# Extension of scalars and products
+
+## Products of modules
+
+Let `S` be an `R`-algebra which is finitely presented as an `R`-module. Then `S ⊗[R] -` commutes
+with arbitrary products, by `TensorProduct.piRightHom_bijective_of_finitePresentation`, so
+extension of scalars along `R → S` preserves the products of any family of modules
+(`ModuleCat.preservesLimitsOfShape_discrete_extendScalars_algebraMap`).
+
+## Modules over a finite product of rings
 
 Let `πᵢ : C →+* Bᵢ` be a finite family of maps of commutative rings exhibiting `C` as the product
 `∏ Bᵢ`, that is with `RingHom.pi π : C →+* ∀ i, Bᵢ` bijective. Then a `C`-module `M` is the
@@ -26,6 +38,8 @@ families of quasi-coherent modules on the pieces.
 
 ## Main declarations
 
+* `ModuleCat.preservesLimitsOfShape_discrete_extendScalars_algebraMap`: extension of scalars to an
+  algebra which is a finitely presented module preserves products.
 * `ModuleCat.bijective_pi_extendScalars_one_tmul`: `m ↦ (1 ⊗ m)ᵢ` is bijective.
 * `ModuleCat.fullyFaithfulPi'ExtendScalars`: `M ↦ (Bᵢ ⊗_C M)ᵢ` is fully faithful.
 * `ModuleCat.isEquivalence_pi'ExtendScalars`: it is an equivalence of categories.
@@ -35,10 +49,53 @@ public section
 
 universe w u
 
-open CategoryTheory
+open CategoryTheory Limits
 open scoped ChangeOfRings TensorProduct
 
 namespace ModuleCat
+
+section Products
+
+universe v t
+
+/-- If `S` is finitely presented as an `R`-module, extension of scalars from `R` to `S` preserves
+the products of arbitrary families of modules. Flatness of `S` is not needed. -/
+theorem preservesLimitsOfShape_discrete_extendScalars_algebraMap (R : Type u) (S : Type v)
+    [CommRing R] [CommRing S] [Algebra R S] [Module.FinitePresentation R S] (ι : Type w) :
+    PreservesLimitsOfShape (Discrete ι) (extendScalars.{u, v, max w t} (algebraMap R S)) := by
+  let F := extendScalars.{u, v, max w t} (algebraMap R S)
+  suffices ∀ M : ι → ModuleCat.{max w t} R, PreservesLimit (Discrete.functor M) F from
+    preservesLimitsOfShape_of_discrete F
+  intro M
+  let P : ModuleCat.{max w t} R := of R (∀ i, M i)
+  let p (i : ι) : P ⟶ M i := ofHom (LinearMap.proj i)
+  -- `S ⊗[R] ∏ᵢ Mᵢ ≅ ∏ᵢ S ⊗[R] Mᵢ`, where the second product is that of the extensions of scalars.
+  let e : of S (S ⊗[R] P) ≅ of S (∀ i, F.obj (M i)) :=
+    (LinearEquiv.ofBijective _
+      (TensorProduct.piRightHom_bijective_of_finitePresentation (N := S) S)).toModuleIso ≪≫
+    (LinearEquiv.piCongrRight fun i ↦
+      (extendScalarsAlgebraMapIso (S := S) (M i)).symm.toLinearEquiv).toModuleIso
+  have he (i : ι) : e.hom ≫ ofHom (LinearMap.proj i) =
+      ofHom ((p i).hom.baseChange S) ≫ (extendScalarsAlgebraMapIso (S := S) (M i)).inv := by
+    refine hom_ext <| LinearMap.ext fun x ↦ ?_
+    simp only [e, p, Iso.trans_hom, hom_comp, hom_ofHom, LinearEquiv.toModuleIso_hom,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply,
+      LinearMap.proj_apply, LinearEquiv.piCongrRight_apply, LinearMap.baseChange_eq_lTensor]
+    rw [TensorProduct.piRightHom_apply_eq_lTensor_proj, Iso.toLinearEquiv_apply, Iso.symm_hom]
+  refine preservesLimit_of_preserves_limit_cone (productConeIsLimit.{u, w, t} M) <|
+    (isLimitMapConeFanMkEquiv _ _ _).symm <|
+      (productConeIsLimit.{v, w, max v t} fun i ↦ F.obj (M i)).ofIsoLimit <|
+        Fan.ext (extendScalarsAlgebraMapIso P ≪≫ e).symm fun i ↦ (Iso.eq_inv_comp _).2 ?_
+  have h : (extendScalarsAlgebraMapIso P ≪≫ e).hom ≫ ofHom (LinearMap.proj i) = F.map (p i) := by
+    rw [Iso.trans_hom, Category.assoc, he, ← extendScalarsAlgebraMapIso_hom_naturality_assoc,
+      Iso.hom_inv_id, Category.comp_id]
+  -- Mathlib has no lemma for the projections of `productCone`: they are the linear projections by
+  -- definition
+  have hπ : (productCone fun i ↦ F.obj (M i)).proj i = ofHom (LinearMap.proj i) := rfl
+  rw [hπ, fan_mk_proj]
+  exact h
+
+end Products
 
 variable {ι : Type w} {C : Type u} [CommRing C] {B : ι → Type u} [∀ i, CommRing (B i)]
   {π : ∀ i, C →+* B i}

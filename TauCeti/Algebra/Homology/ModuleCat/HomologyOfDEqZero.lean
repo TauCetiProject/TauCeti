@@ -19,8 +19,10 @@ both do (`HomologicalComplex.homologyEquivOfDEqZero`); each sends the class of a
 `e z` or its class
 (`HomologicalComplex.homologyEquivQuotOfOutgoingDEqZero_homologyπ`,
 `HomologicalComplex.coe_homologyEquivOfIncomingDEqZero_homologyπ`,
-`HomologicalComplex.homologyEquivOfDEqZero_homologyπ`). For `e` the identity, the homology is the
-kernel of the outgoing differential when the incoming one vanishes
+`HomologicalComplex.homologyEquivOfDEqZero_homologyπ`). A chain map to a complex whose adjacent
+differentials both vanish is surjective in that degree if it is so on homology
+(`HomologicalComplex.surjective_f_of_surjective_homologyMap`). For `e` the identity, the homology
+is the kernel of the outgoing differential when the incoming one vanishes
 (`HomologicalComplex.homologyLinearEquivKerOfIncomingDEqZero`), and the cokernel of the incoming
 differential when the outgoing one vanishes
 (`HomologicalComplex.homologyLinearEquivQuotOfOutgoingDEqZero`); both are described on homology
@@ -99,6 +101,24 @@ lemma homologyEquivOfDEqZero_homologyπ (hij : K.d i j = 0) (hjk : K.d j k = 0)
     (z : K.cycles j) :
     K.homologyEquivOfDEqZero hi hk e hij hjk (K.homologyπ j z) = e (K.iCycles j z) := by
   simp [homologyEquivOfDEqZero]
+
+variable {K} in
+include hi hk in
+/-- If both differentials of `L` adjacent to degree `j` vanish, a chain map to `L` which is
+surjective on homology in degree `j` is surjective in degree `j`. -/
+lemma surjective_f_of_surjective_homologyMap {L : HomologicalComplex (ModuleCat R) c} (φ : K ⟶ L)
+    (hij : L.d i j = 0) (hjk : L.d j k = 0) (h : Function.Surjective (homologyMap φ j)) :
+    Function.Surjective (φ.f j) := by
+  let e := L.homologyEquivOfDEqZero hi hk (.refl R (L.X j)) hij hjk
+  intro y
+  obtain ⟨x, hx⟩ := h (e.symm y)
+  obtain ⟨z, rfl⟩ := K.moduleCat_homologyπ_surjective j x
+  refine ⟨K.iCycles j z, e.symm.injective ?_⟩
+  rw [← hx, LinearEquiv.symm_apply_eq]
+  have h₁ := ConcreteCategory.congr_hom (homologyπ_naturality φ j) z
+  have h₂ := ConcreteCategory.congr_hom (cyclesMap_i φ j) z
+  simp only [ConcreteCategory.comp_apply] at h₁ h₂
+  rw [h₁, L.homologyEquivOfDEqZero_homologyπ, h₂, LinearEquiv.refl_apply]
 
 /-- **Homology with zero incoming differential.** If the incoming differential `K.d i j` vanishes,
 the homology in degree `j` is the kernel of the outgoing differential `K.d j k`, by the

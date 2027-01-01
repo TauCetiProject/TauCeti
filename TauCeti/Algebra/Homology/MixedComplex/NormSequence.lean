@@ -41,6 +41,8 @@ with multiplication by `u`, which acts on `HC(M)` as `S`.
 * `TauCeti.MixedComplex.periodicCyclicPrincipalPart`: the principal part `CP(M) ⟶ CC(M)[2]`, and
   `TauCeti.MixedComplex.periodicCyclicHomologyPrincipalPart`, the induced map
   `HP_n(M) ⟶ HC_{n - 2}(M)`.
+* `TauCeti.MixedComplex.periodicCyclicRegularPart`: the regular part `CP(M)_n ⟶ CC⁻(M)_n`, a
+  retraction of the canonical map in each degree.
 * `TauCeti.MixedComplex.normShortComplex`: the short complex `CC⁻(M) ⟶ CP(M) ⟶ CC(M)[2]`, and
   `TauCeti.MixedComplex.normShortComplexSplitting`, its splitting in each degree into regular part
   and principal part.
@@ -266,14 +268,30 @@ private lemma stageRegularPart_π (n : ℤ) (r i : ℕ) :
 
 variable [HasColimitsOfShape ℕ C]
 
-/-- The regular part of a Laurent series, a retraction of `CC⁻(M)_n ⟶ CP(M)_n`. -/
-private noncomputable def regularPart (n : ℤ) : M.periodicCyclic.X n ⟶ M.negativeCyclic.X n :=
+/-- The regular part `CP(M)_n ⟶ CC⁻(M)_n` of a Laurent series, a retraction of the canonical map
+`CC⁻(M)_n ⟶ CP(M)_n`: it forgets the coefficients of `u ^ i` for `i < 0`. It need not commute
+with the differentials. -/
+noncomputable def periodicCyclicRegularPart (n : ℤ) :
+    M.periodicCyclic.X n ⟶ M.negativeCyclic.X n :=
   M.periodicCyclicXDesc (M.stageRegularPart n) fun r ↦ by simp [stageRegularPart]
 
-private lemma negativeCyclicToPeriodicCyclic_f_regularPart (n : ℤ) :
-    M.negativeCyclicToPeriodicCyclic.f n ≫ M.regularPart n = 𝟙 _ := by
-  rw [negativeCyclicToPeriodicCyclic_def, HomologicalComplex.comp_f, Category.assoc, regularPart,
-    toPeriodicCyclic_f_periodicCyclicXDesc, stageRegularPart, HomologicalComplex.inv_hom_id_f]
+/-- The coefficient of `u ^ i` of the regular part is, on the stage `r`, the coefficient of `u ^ i`
+there, which has index `i + r`. -/
+@[reassoc (attr := simp)]
+lemma toPeriodicCyclic_f_periodicCyclicRegularPart_π (r : ℕ) (n : ℤ) (i : ℕ) :
+    (M.toPeriodicCyclic r).f n ≫ M.periodicCyclicRegularPart n ≫ M.negativeCyclicπ n i =
+      M.periodicCyclicStageπ r n (i + r) ≫
+        (M.complex.XIsoOfEq (by push_cast; omega)).hom := by
+  rw [periodicCyclicRegularPart, toPeriodicCyclic_f_periodicCyclicXDesc_assoc]
+  exact M.stageRegularPart_π n r i
+
+/-- The regular part of a power series is the power series itself. -/
+@[reassoc (attr := simp)]
+lemma negativeCyclicToPeriodicCyclic_f_periodicCyclicRegularPart (n : ℤ) :
+    M.negativeCyclicToPeriodicCyclic.f n ≫ M.periodicCyclicRegularPart n = 𝟙 _ := by
+  rw [negativeCyclicToPeriodicCyclic_def, HomologicalComplex.comp_f, Category.assoc,
+    periodicCyclicRegularPart, toPeriodicCyclic_f_periodicCyclicXDesc, stageRegularPart,
+    HomologicalComplex.inv_hom_id_f]
 
 variable [HasCoproductsOfShape ℕ C]
 
@@ -373,34 +391,27 @@ sum of its regular part and its principal part. The two maps of the splitting ne
 commute with the differentials. -/
 noncomputable def normShortComplexSplitting (n : ℤ) :
     (M.normShortComplex.map (HomologicalComplex.eval C _ n)).Splitting where
-  r := M.regularPart n
+  r := M.periodicCyclicRegularPart n
   s := M.principalPartι n
-  f_r := M.negativeCyclicToPeriodicCyclic_f_regularPart n
+  f_r := M.negativeCyclicToPeriodicCyclic_f_periodicCyclicRegularPart n
   s_g := M.principalPartι_principalPart n
   id := M.periodicCyclicX_hom_ext fun r ↦ by
     simp only [ShortComplex.map_X₂, ShortComplex.map_f, ShortComplex.map_g,
       HomologicalComplex.eval_obj, HomologicalComplex.eval_map]
-    rw [Preadditive.comp_add, regularPart, toPeriodicCyclic_f_periodicCyclicXDesc_assoc,
+    rw [Preadditive.comp_add, periodicCyclicRegularPart,
+      toPeriodicCyclic_f_periodicCyclicXDesc_assoc,
       toPeriodicCyclic_f_periodicCyclicPrincipalPart_f_assoc, Category.comp_id,
       periodicCyclicStagePrincipalPart_f, stageRegularPart_add_principalPart]
 
-private lemma normShortComplexSplitting_r (n : ℤ) :
-    (M.normShortComplexSplitting n).r = M.regularPart n := by
+/-- The retraction of the splitting is the regular part. -/
+@[simp]
+lemma normShortComplexSplitting_r (n : ℤ) :
+    (M.normShortComplexSplitting n).r = M.periodicCyclicRegularPart n := by
   rw [normShortComplexSplitting]
 
 private lemma normShortComplexSplitting_s (n : ℤ) :
     (M.normShortComplexSplitting n).s = M.principalPartι n := by
   rw [normShortComplexSplitting]
-
-/-- The retraction `CP(M)_n ⟶ CC⁻(M)_n` of the splitting takes the regular part: its coefficient of
-`u ^ i` on the stage `r` is the coefficient of `u ^ i` there, which has index `i + r`. -/
-@[reassoc (attr := simp)]
-lemma toPeriodicCyclic_f_normShortComplexSplitting_r_π (r : ℕ) (n : ℤ) (i : ℕ) :
-    (M.toPeriodicCyclic r).f n ≫ (M.normShortComplexSplitting n).r ≫ M.negativeCyclicπ n i =
-      M.periodicCyclicStageπ r n (i + r) ≫
-        (M.complex.XIsoOfEq (by push_cast; omega)).hom := by
-  rw [normShortComplexSplitting_r, regularPart, toPeriodicCyclic_f_periodicCyclicXDesc_assoc]
-  exact M.stageRegularPart_π n r i
 
 /-- The section `CC(M)_{n - 2} ⟶ CP(M)_n` of the splitting sends the column of `u ^ (-i)` to the
 coefficient of `u ^ (-(i + 1))`, the lowest one of the stage `i + 1`. -/
