@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Basic
 import TauCeti.Analysis.Complex.ClosedHalfPlane
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.LaplaceTransform.OneAddSqKernel
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.SlitPlane
 
@@ -153,10 +154,6 @@ private theorem cos_add_sign_mul_I_mul_sin {s : ℂ} (hs : s = 1 ∨ s = -1) (z 
   · rw [show (-1 : ℂ) * I * z = -z * I by ring, Complex.exp_mul_I, Complex.cos_neg,
       Complex.sin_neg]
     ring
-
-/-- For a sign `s = ±1`, `(s i)² = −1`. -/
-private theorem sign_mul_I_sq {s : ℂ} (hs : s = 1 ∨ s = -1) : (s * I) ^ 2 = -1 := by
-  rcases hs with rfl | rfl <;> simp
 
 /-- For a sign `s = ±1`, `e^{s i z} (g(z) + s i f(z)) = −Ci(z) − s i si(z)`: both signs of the
 relation behind DLMF 6.7.12. -/

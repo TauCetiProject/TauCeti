@@ -49,6 +49,8 @@ so that `Spec H` is an affine monoid scheme. The antipode makes them automorphis
 * `TauCeti.Comodule.tildeEnd_trivial`: every point acts by the identity on a trivial comodule.
 * `TauCeti.Comodule.tildeEnd_one`, `TauCeti.Comodule.tildeEnd_mul`: the action laws.
 * `TauCeti.Comodule.modulesPullHom_tildeEnd`: compatibility with restriction of the test scheme.
+* `TauCeti.Comodule.tildeEnd_corestrict`: a point acts on a corestricted comodule through its image
+  under the homomorphism of affine monoid schemes.
 * `TauCeti.Comodule.tildeEnd_naturality`: a morphism of comodules commutes with the actions.
 * `TauCeti.Comodule.tildeAction_app_hom_hom`, `TauCeti.Comodule.tildeAction_app_inv_hom`: the
   automorphism of a point `g`, and its inverse, are the endomorphisms given by `g` and `g⁻¹`.
@@ -157,6 +159,21 @@ theorem modulesPullHom_tildeEnd {T' : Over (Spec (.of R))} (f : T' ⟶ T)
   refine modulesPullHom_pullbackTildeMap f.left (Over.w f) fun v ↦ ?_
   rw [schemePointsSectionsMulEquiv_precomp, endOfPoint_one_tmul, endOfPoint_one_tmul,
     rTensor_pointCochain]
+
+/-- **Corestriction.** For a comodule `V` over `A` and a homomorphism `π : A ⟶ H`, a point `g` of
+`Spec H` acts on the corestricted comodule as its image under `Spec π` acts on `V`. -/
+@[simp]
+theorem tildeEnd_corestrict {A : Type u} [CommRing A] [Bialgebra R A] (V : Type u) [AddCommGroup V]
+    [Module R V] [Comodule R A V] (π : A →ₐc[R] H)
+    (g : T ⟶ (Spec (.of H)).asOver (Spec (.of R))) :
+    (letI : Comodule R H V := Corestrict π.toCoalgHom
+     tildeEnd V g) =
+      tildeEnd V (g ≫ (Spec.map (CommRingCat.ofHom (π : A →ₐ[R] H).toRingHom)).asOver
+        (Spec (.of R))) := by
+  let := T.hom.sectionsAlgebra ⊤
+  rw [tildeEnd_eq_pullbackTildeMap, tildeEnd_eq_pullbackTildeMap,
+    schemePointsSectionsMulEquiv_mapDomain, BialgHom.mapDomain_apply, ofConv_toConv]
+  exact congrArg T.hom.pullbackTildeMap (endOfPoint_corestrict π _)
 
 variable {V} in
 /-- The action of points is functorial in the comodule. -/
