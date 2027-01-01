@@ -29,7 +29,7 @@ include he in
 theorem exists_equiv_euclideanConeMk_one :
     ∃ f : Z ≃ W, ∀ z, e (EuclideanCone.mk 1 z) = EuclideanCone.mk 1 (f z) := by
   have h (z : Z) : ∃ w, e (EuclideanCone.mk 1 z) = EuclideanCone.mk 1 w := by
-    rw [← radius_eq_one_iff, ← dist_vertex_left, ← he, e.dist_eq]
+    rw [← radius_eq_iff_exists_mk zero_lt_one, ← dist_vertex_left, ← he, e.dist_eq]
     simp
   choose f hf using h
   refine ⟨Equiv.ofBijective f ⟨?_, ?_⟩, hf⟩
@@ -41,7 +41,8 @@ theorem exists_equiv_euclideanConeMk_one :
     have hd : dist vertex x = 1 := by
       rw [← e.dist_eq, he, hx]
       simp
-    obtain ⟨z, rfl⟩ := radius_eq_one_iff.mp ((dist_vertex_left x).symm.trans hd)
+    obtain ⟨z, rfl⟩ := (radius_eq_iff_exists_mk zero_lt_one).mp
+      ((dist_vertex_left x).symm.trans hd)
     exact ⟨z, ((mk_eq_mk_iff zero_lt_one).mp ((hf z).symm.trans hx)).2⟩
 
 include he in
