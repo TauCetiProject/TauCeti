@@ -258,7 +258,7 @@ theorem mem_sectorSet_sqrtExampleDelineation_one_iff {z : Set.Ioi (0 : ℝ) × �
 /-- **The sign formula on sector `1`.** The exponent of the sign formula for `X² - y` on the
 sector `-√y < t < 0` is `1`: of the root positions `0` and `2` of `X² - y`, only the simple
 root at `2` lies above the sector. -/
-theorem sum_multiplicity_sqrtExampleDelineation_zero :
+theorem sum_filter_one_le_castSucc_multiplicity_sqrtExampleDelineation_zero :
     ∑ i : Fin sqrtExampleDelineation.count with 1 ≤ i.castSucc,
       sqrtExampleDelineation.multiplicity 0 i = 1 := by
   rw [sum_filter, ← (finCongr sqrtExampleDelineation_count).symm.sum_comp, Fin.sum_univ_three]
@@ -266,17 +266,19 @@ theorem sum_multiplicity_sqrtExampleDelineation_zero :
 
 /-- **The sign on sector `1`.** On the sector `-√y < t < 0` the member `X² - y` has the sign
 `sign 1 * (-1) ^ 1 = -1` given by its leading coefficient and the exponent
-`TauCeti.sum_multiplicity_sqrtExampleDelineation_zero`; indeed `t² - y < 0` there. -/
+`TauCeti.sum_filter_one_le_castSucc_multiplicity_sqrtExampleDelineation_zero`; indeed
+`t² - y < 0` there. -/
 theorem sign_eval_sqrtExampleFamily_zero_of_mem_sectorSet_one {z : Set.Ioi (0 : ℝ) × ℝ}
     (hz : z ∈ sectorSet sqrtExampleDelineation.root 1) :
     SignType.sign ((sqrtExampleFamily 0 z.1).eval z.2) = -1 := by
   rw [sqrtExampleDelineation.sign_eval_of_mem_sectorSet hz, sqrtExampleFamily_zero,
-    leadingCoeff_X_pow_sub_C two_pos, sum_multiplicity_sqrtExampleDelineation_zero]
+    leadingCoeff_X_pow_sub_C two_pos,
+    sum_filter_one_le_castSucc_multiplicity_sqrtExampleDelineation_zero]
   simp
 
 /-- For `t < 0`, the exponent of the sign formula for `X²` at `t` is `2`: its only root `0` lies
 above `t`, with multiplicity `2`. -/
-theorem sum_rootMultiplicity_X_sq_of_neg {t : ℝ} (ht : t < 0) :
+theorem sum_filter_lt_rootMultiplicity_X_sq_of_neg {t : ℝ} (ht : t < 0) :
     ∑ r ∈ (X ^ 2 : ℝ[X]).roots.toFinset with t < r, (X ^ 2 : ℝ[X]).rootMultiplicity r = 2 := by
   classical
   rw [roots_X_pow, Multiset.toFinset_nsmul _ _ two_ne_zero, Multiset.toFinset_singleton,
@@ -290,7 +292,7 @@ theorem sign_eval_X_sq_of_neg {t : ℝ} (ht : t < 0) :
     rw [roots_X_pow, Multiset.toFinset_nsmul _ _ two_ne_zero, Multiset.toFinset_singleton,
       mem_singleton]
     exact ht.ne
-  rw [sign_eval_of_notMem_roots_toFinset _ hnot, sum_rootMultiplicity_X_sq_of_neg ht,
+  rw [sign_eval_of_notMem_roots_toFinset _ hnot, sum_filter_lt_rootMultiplicity_X_sq_of_neg ht,
     leadingCoeff_X_pow]
   simp
 
