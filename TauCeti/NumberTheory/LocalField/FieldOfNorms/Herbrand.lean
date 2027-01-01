@@ -37,7 +37,9 @@ namespace IntermediateField.IsArithmeticallyProfinite
 variable {K : Type*} [Field K] {L : IntermediateField K (AlgebraicClosure K)}
   {O : ValuationSubring (AlgebraicClosure K)}
 
-private theorem finiteIndex_filtration_sup_fixingSubgroup (h : L.IsArithmeticallyProfinite O)
+/-- For an APF extension, the join of each step of the bundled absolute upper ramification
+filtration with the fixing subgroup of `L` has finite index in the absolute Galois group. -/
+theorem finiteIndex_filtration_sup_fixingSubgroup (h : L.IsArithmeticallyProfinite O)
     (hO : O.decompositionSubgroup K = ⊤) :
     ∀ t, (O.absoluteUpperRamificationFiltration hO t ⊔ L.fixingSubgroup).FiniteIndex := by
   simpa only [absoluteUpperRamificationFiltration_apply] using h.finiteIndex_sup_fixingSubgroup
@@ -53,9 +55,7 @@ variable (h : L.IsArithmeticallyProfinite O) (hO : O.decompositionSubgroup K = �
 /-- The APF Herbrand order automorphism agrees with the subgroup construction, with finite
 index supplied by the APF hypothesis. -/
 theorem herbrandPsiOrderIso_eq :
-    letI : ∀ t, (O.absoluteUpperRamificationFiltration hO t ⊔ L.fixingSubgroup).FiniteIndex :=
-      fun t ↦ (O.absoluteUpperRamificationFiltration_apply hO t).symm ▸
-        h.finiteIndex_sup_fixingSubgroup t
+    letI := h.finiteIndex_filtration_sup_fixingSubgroup hO
     h.herbrandPsiOrderIso hO =
       (O.absoluteUpperRamificationFiltration hO).herbrandPsiOrderIso L.fixingSubgroup :=
   (rfl)
