@@ -33,7 +33,7 @@ coordinates.
 
 * `Derivation.ext_of_span_kaehlerD_eq_top`: derivations agreeing on a family whose differentials
   span `Ω[A⁄R]` are equal.
-* `TauCeti.KaehlerDifferential.exists_forall_D_eq_sum_smul`: if `Ω[A⁄R]` is finite and projective,
+* `KaehlerDifferential.exists_forall_D_eq_sum_smul`: if `Ω[A⁄R]` is finite and projective,
   the universal derivation is `d a = ∑ i, X_i a • d f_i` for finitely many fixed `f_i` and `X_i`.
 * `Derivation.apply_eq_sum_smul_of_forall_D_eq_sum_smul`,
   `Derivation.sum_lie_smul_eq_of_forall_D_eq_sum_smul`: the same formula for every derivation.
@@ -97,7 +97,7 @@ end Derivation
 finitely many elements `fᵢ` of `A` and derivations `Xᵢ` of `A` into itself such that
 `d a = ∑ᵢ Xᵢ a • d fᵢ` in `Ω[A⁄R]` for every `a`. By the universal property the same formula holds
 for every derivation of `A`, see `Derivation.apply_eq_sum_smul_of_forall_D_eq_sum_smul`. -/
-theorem TauCeti.KaehlerDifferential.exists_forall_D_eq_sum_smul (R A : Type*) [CommRing R]
+theorem KaehlerDifferential.exists_forall_D_eq_sum_smul (R A : Type*) [CommRing R]
     [CommRing A] [Algebra R A] [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]] :
     ∃ (n : ℕ) (f : Fin n → A) (X : Fin n → Derivation R A A),
       ∀ a, KaehlerDifferential.D R A a = ∑ i, X i a • KaehlerDifferential.D R A (f i) := by
