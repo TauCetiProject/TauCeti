@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Lifting
+import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
 import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.Gluing
 
@@ -33,8 +34,6 @@ sheaves form the essential image of `i_*`.
   `AlgebraicGeometry.Scheme.Hom.isCoverDense_smallEtaleBaseChange`: base change along a closed
   immersion is locally full and cover-dense.
 * `AlgebraicGeometry.Scheme.Hom.fullyFaithfulSmallEtalePushforward`: `i_*` is fully faithful.
-* `AlgebraicGeometry.Scheme.Hom.isIso_smallEtaleAdjunction_counit`: `i^* i_* F ⟶ F` is an
-  isomorphism.
 * `CategoryTheory.Sheaf.IsSupportedOn`: sheaves supported on a closed subscheme.
 * `CategoryTheory.Sheaf.isSupportedOn_iff_essImage`: these are the sheaves in the essential image
   of `i_*`.
@@ -70,20 +69,18 @@ private theorem exists_isOpenImmersion_graph {U V : Scheme.{u}} (p : U ⟶ X) (q
     rw [reassoc_of% hc₁, pullback.condition])
   have hs₁ : s ≫ pullback.fst _ i = c := pullback.lift_fst _ _ _
   have hs₂ : s ≫ pullback.snd _ i = pullback.snd p i := pullback.lift_snd _ _ _
-  -- `s` is a section of the projection to `U_Z`, and `U_Z` and `(U ×_X V)_Z` are étale over `Z`
-  have : Mono s := by
-    let r : pullback (pullback.fst p q ≫ p) i ⟶ pullback p i := pullback.lift
-      (pullback.fst _ i ≫ pullback.fst p q) (pullback.snd _ i)
-      ((Category.assoc _ _ _).trans pullback.condition)
-    have hr : s ≫ r = 𝟙 _ := pullback.hom_ext
-      (by rw [Category.assoc, pullback.lift_fst, reassoc_of% hs₁, hc₁, Category.id_comp])
-      (by rw [Category.assoc, pullback.lift_snd, hs₂, Category.id_comp])
-    exact (SplitMono.mk r hr).mono
-  have : AlgebraicGeometry.Etale s := by
-    have : AlgebraicGeometry.Etale (s ≫ pullback.snd (pullback.fst p q ≫ p) i) :=
-      hs₂ ▸ inferInstance
-    exact .of_comp s (pullback.snd _ i)
-  exact ⟨c, s, .of_etale_of_universallyInjective s, hc₁, pullback.lift_snd _ _ _, hs₁, hs₂⟩
+  -- `s` is a section of the projection `r` to `U_Z`, which is étale
+  let r : pullback (pullback.fst p q ≫ p) i ⟶ pullback p i := pullback.lift
+    (pullback.fst _ i ≫ pullback.fst p q) (pullback.snd _ i)
+    ((Category.assoc _ _ _).trans pullback.condition)
+  have hr : s ≫ r = 𝟙 _ := pullback.hom_ext
+    (by rw [Category.assoc, pullback.lift_fst, reassoc_of% hs₁, hc₁, Category.id_comp])
+    (by rw [Category.assoc, pullback.lift_snd, hs₂, Category.id_comp])
+  have : AlgebraicGeometry.Etale r := by
+    have : AlgebraicGeometry.Etale (r ≫ pullback.snd p i) :=
+      (pullback.lift_snd _ _ _ : r ≫ pullback.snd p i = _) ▸ inferInstance
+    exact .of_comp r (pullback.snd p i)
+  exact ⟨c, s, s.isOpenImmersion_of_comp_eq_id hr, hc₁, pullback.lift_snd _ _ _, hs₁, hs₂⟩
 
 /-- Let `t : P ⟶ U` be a morphism of `X`-schemes and `c : U_Z ⟶ P` a morphism which lifts to an open
 immersion `s : U_Z ⟶ P_Z`. If `W` is an open subscheme of `P` with trace the image of `s`, then the
@@ -164,13 +161,8 @@ base changes of étale `X`-schemes. -/
 instance isCoverDense_smallEtaleBaseChange [IsClosedImmersion i] :
     i.smallEtaleBaseChange.IsCoverDense (smallEtaleTopology Z) where
   is_cover V := by
-    have hV := i.isBasis_essImage_smallEtaleBaseChange_of_isAffineOpen (fun U hU V _ v _ ↦ by
-      have : IsAffine U := hU
-      have : IsClosedImmersion (i ∣_ U) :=
-        IsZariskiLocalAtTarget.restrict (P := @IsClosedImmersion) inferInstance U
-      obtain ⟨W, w, g, _, hw, hg⟩ := exists_etale_isPullback_SpecMap_of_surjective
-        (i ∣_ U).appTop.hom ((i ∣_ U).app_surjective ⊤ (isAffineOpen_top U)) v
-      exact ⟨W, w, g, hw, hg⟩) V
+    have hV := i.isBasis_essImage_smallEtaleBaseChange_of_isAffineOpen
+      (fun _ hU _ _ v _ ↦ i.exists_etale_isPullback_SpecMap_morphismRestrict hU v) V
     rw [mem_smallEtaleTopology_iff]
     intro x
     obtain ⟨(W : V.left.Opens), ⟨U, ⟨e⟩⟩, hxW, -⟩ :=
@@ -195,11 +187,6 @@ instance full_smallEtalePushforward : (i.smallEtalePushforward A).Full :=
 
 instance faithful_smallEtalePushforward : (i.smallEtalePushforward A).Faithful :=
   (i.fullyFaithfulSmallEtalePushforward A).faithful
-
-/-- For a closed immersion `i`, the counit `i^* i_* F ⟶ F` is an isomorphism. -/
-instance isIso_smallEtaleAdjunction_counit [(i.smallEtalePushforward A).IsRightAdjoint] :
-    IsIso (i.smallEtaleAdjunction A).counit :=
-  inferInstance
 
 end FullyFaithful
 

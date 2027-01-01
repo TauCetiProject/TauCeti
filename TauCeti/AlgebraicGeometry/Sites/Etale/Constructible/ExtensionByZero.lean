@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Constructible
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ExtensionByZero
 public import TauCeti.AlgebraicGeometry.Sites.Etale.FiniteLisse.Products
 public import TauCeti.AlgebraicGeometry.Sites.Etale.GeometricPoint
+import TauCeti.AlgebraicGeometry.Sites.Etale.OpenClosed
 public import TauCeti.CategoryTheory.Sites.Point.ConstantSheaf
 
 /-!

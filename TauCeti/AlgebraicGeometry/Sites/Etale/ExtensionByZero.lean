@@ -29,8 +29,7 @@ limits. Its geometric stalks are computed as follows: at `s ≫ j` for a geometr
 `Y` not factoring through `j` it is zero when the coefficient category has zero morphisms (the
 latter for every étale `j`). For sheaves of
 `Λ`-modules, `j_!` preserves short exact sequences. Restricting back along an étale monomorphism
-recovers the sheaf, `j^* j_! ≅ 𝟭`, so `j_!` is fully faithful; and for every étale `j`, the
-pullback of `j_! F` along a morphism whose image avoids the image of `j` is zero.
+recovers the sheaf, `j^* j_! ≅ 𝟭`, so `j_!` is fully faithful.
 
 ## Main declarations
 
@@ -47,8 +46,6 @@ pullback of `j_! F` along a morphism whose image avoids the image of `j` is zero
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroCompSmallEtalePullbackIso` and
   `AlgebraicGeometry.Scheme.Hom.fullyFaithfulSmallEtaleExtensionByZero`: `j^* j_! ≅ 𝟭` for an
   étale monomorphism `j`, so `j_!` is fully faithful.
-* `AlgebraicGeometry.Scheme.Hom.isZero_smallEtalePullback_smallEtaleExtensionByZero_obj`: the
-  pullback of `j_! F` to a scheme mapping into the complement of the image of `j` is zero.
 
 ## References
 
@@ -163,17 +160,17 @@ noncomputable def smallEtaleExtensionByZeroCompSmallEtalePullbackIso :
   Functor.sheafPullbackComp' j.smallEtaleMapCompSmallEtaleBaseChangeIso A _ _ _ ≪≫
     Functor.sheafPullbackId' (Iso.refl _) A _
 
-/-- The unit `F ⟶ j^* j_! F` of `j_! ⊣ j^*` is an isomorphism for an étale monomorphism `j`. -/
-instance isIso_smallEtaleExtensionByZeroAdjunction_unit :
-    IsIso (j.smallEtaleExtensionByZeroAdjunction A).unit :=
-  (j.smallEtaleExtensionByZeroAdjunction A).isIso_unit_of_iso
-    (j.smallEtaleExtensionByZeroCompSmallEtalePullbackIso A)
-
 /-- **Extension by zero is fully faithful** along an étale monomorphism `j`. -/
 noncomputable def fullyFaithfulSmallEtaleExtensionByZero :
     (j.smallEtaleExtensionByZero A).FullyFaithful :=
   (j.smallEtaleExtensionByZeroAdjunction A).fullyFaithfulLOfCompIsoId
     (j.smallEtaleExtensionByZeroCompSmallEtalePullbackIso A)
+
+instance full_smallEtaleExtensionByZero : (j.smallEtaleExtensionByZero A).Full :=
+  (j.fullyFaithfulSmallEtaleExtensionByZero A).full
+
+instance faithful_smallEtaleExtensionByZero : (j.smallEtaleExtensionByZero A).Faithful :=
+  (j.fullyFaithfulSmallEtaleExtensionByZero A).faithful
 
 end Restriction
 
@@ -186,28 +183,5 @@ theorem shortExact_map_smallEtaleExtensionByZero {Λ : Type u} [Ring Λ]
   hT.map_of_exact _
 
 end Mono
-
-/-- **Extension by zero vanishes off the image.** For an étale `j : X ⟶ Y` and a morphism
-`g : Z ⟶ Y` whose image is disjoint from the image of `j`, the pullback along `g` of the extension
-by zero `j_! F` of an étale sheaf of `Λ`-modules is zero: all its stalks vanish. -/
-theorem isZero_smallEtalePullback_smallEtaleExtensionByZero_obj {Z : Scheme.{u}} (g : Z ⟶ Y)
-    (hg : Disjoint (Set.range g) (Set.range j)) {Λ : Type u} [Ring Λ]
-    [(j.smallEtaleMap.sheafPushforwardContinuous (ModuleCat.{u} Λ) (smallEtaleTopology X)
-      (smallEtaleTopology Y)).IsRightAdjoint]
-    (F : Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) :
-    IsZero ((g.smallEtalePullback (ModuleCat.{u} Λ)).obj
-      ((j.smallEtaleExtensionByZero (ModuleCat.{u} Λ)).obj F)) := by
-  set G := (g.smallEtalePullback (ModuleCat.{u} Λ)).obj
-    ((j.smallEtaleExtensionByZero (ModuleCat.{u} Λ)).obj F)
-  have hG (Ω : Type u) [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ Z) :
-      IsZero ((TauCeti.AlgebraicGeometry.Scheme.etaleStalk Λ s).obj G) :=
-    IsZero.of_iso (j.isZero_sheafFiber_smallEtaleExtensionByZero_obj_of_notMem_range _
-        (fun hs ↦ Set.disjoint_left.mp hg ⟨s default, rfl⟩
-          ((Scheme.Hom.comp_apply s g default).symm ▸ hs)) F)
-      ((g.smallEtalePullbackCompEtaleStalkIso Λ s).app _)
-  have : IsIso (0 : G ⟶ G) :=
-    TauCeti.AlgebraicGeometry.Scheme.isIso_of_forall_isIso_etaleStalk _ fun Ω _ _ s ↦
-      (hG Ω s).isIso (hG Ω s) _
-  exact ((isIsoZero_iff_source_target_isZero G G).mp this).1
 
 end AlgebraicGeometry.Scheme.Hom

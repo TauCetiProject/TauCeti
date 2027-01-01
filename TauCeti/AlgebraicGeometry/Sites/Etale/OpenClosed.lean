@@ -36,7 +36,7 @@ instance modules over a ring in `Type u`. There is no finiteness condition on th
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Hom.isZero_smallEtalePullback_smallEtalePushforward_obj`,
-  `AlgebraicGeometry.Scheme.Hom.isZero_smallEtalePullback_smallEtaleExtensionByZero`:
+  `AlgebraicGeometry.Scheme.Hom.isZero_smallEtalePullback_smallEtaleExtensionByZero_obj`:
   `j^* i_* = 0` and `i^* j_! = 0` if the images of `i` and `j` are disjoint.
 * `AlgebraicGeometry.Scheme.openClosedShortComplex`,
   `AlgebraicGeometry.Scheme.openClosedShortComplexFunctor`: the short complex
@@ -98,7 +98,7 @@ theorem isZero_smallEtalePullback_smallEtalePushforward_obj
 
 /-- If the images of `i` and of the étale morphism `j` are disjoint, then `i^* j_! = 0`, for
 coefficients in any category with zero morphisms. -/
-theorem isZero_smallEtalePullback_smallEtaleExtensionByZero
+theorem isZero_smallEtalePullback_smallEtaleExtensionByZero_obj
     [(i.smallEtalePushforward A).IsRightAdjoint]
     [(j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology U)
       (smallEtaleTopology X)).IsRightAdjoint]
@@ -108,34 +108,6 @@ theorem isZero_smallEtalePullback_smallEtaleExtensionByZero
     (j.isZero_smallEtalePullback_smallEtalePushforward_obj i hij) F
 
 end Vanishing
-
-/-- For an étale monomorphism `j`, the restriction to `U` of the counit `j_! j^* F ⟶ F` is an
-isomorphism. -/
-instance isIso_smallEtalePullback_map_smallEtaleExtensionByZeroAdjunction_counit_app [Mono j]
-    (A : Type*) [Category* A] [(j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology U)
-      (smallEtaleTopology X)).IsRightAdjoint] (F : Sheaf (smallEtaleTopology X) A) :
-    IsIso ((j.smallEtalePullback A).map
-      ((j.smallEtaleExtensionByZeroAdjunction A).counit.app F)) := by
-  have h := (j.smallEtaleExtensionByZeroAdjunction A).right_triangle_components F
-  have : IsIso ((j.smallEtaleExtensionByZeroAdjunction A).unit.app
-      ((j.smallEtalePullback A).obj F) ≫ (j.smallEtalePullback A).map
-        ((j.smallEtaleExtensionByZeroAdjunction A).counit.app F)) := by
-    rw [h]
-    exact IsIso.id _
-  exact IsIso.of_isIso_comp_left ((j.smallEtaleExtensionByZeroAdjunction A).unit.app _) _
-
-/-- For a closed immersion `i`, the inverse image along `i` of the unit `F ⟶ i_* i^* F` is an
-isomorphism. -/
-instance isIso_smallEtalePullback_map_smallEtaleAdjunction_unit_app [IsClosedImmersion i]
-    (A : Type*) [Category* A] [(i.smallEtalePushforward A).IsRightAdjoint]
-    (F : Sheaf (smallEtaleTopology X) A) :
-    IsIso ((i.smallEtalePullback A).map ((i.smallEtaleAdjunction A).unit.app F)) := by
-  have h := (i.smallEtaleAdjunction A).left_triangle_components F
-  have : IsIso ((i.smallEtalePullback A).map ((i.smallEtaleAdjunction A).unit.app F) ≫
-      (i.smallEtaleAdjunction A).counit.app ((i.smallEtalePullback A).obj F)) := by
-    rw [h]
-    exact IsIso.id _
-  exact IsIso.of_isIso_comp_right _ ((i.smallEtaleAdjunction A).counit.app _)
 
 end Hom
 
@@ -207,8 +179,8 @@ theorem shortExact_openClosedShortComplex (F : Sheaf (smallEtaleTopology X) A) :
   · let T := (openClosedShortComplex j i hij.disjoint F).map (j.smallEtalePullback A)
     have h₃ : IsZero T.X₃ :=
       j.isZero_smallEtalePullback_smallEtalePushforward_obj i hij.disjoint _
-    have hf : IsIso T.f :=
-      j.isIso_smallEtalePullback_map_smallEtaleExtensionByZeroAdjunction_counit_app A F
+    have hf : IsIso T.f := inferInstanceAs (IsIso ((j.smallEtalePullback A).map
+      ((j.smallEtaleExtensionByZeroAdjunction A).counit.app F)))
     have hg : T.g = 0 := h₃.eq_of_tgt _ _
     exact
       { exact := (T.exact_iff_epi hg).2 inferInstance
@@ -216,8 +188,9 @@ theorem shortExact_openClosedShortComplex (F : Sheaf (smallEtaleTopology X) A) :
         epi_g := ⟨fun _ _ _ ↦ h₃.eq_of_src _ _⟩ }
   · let T := (openClosedShortComplex j i hij.disjoint F).map (i.smallEtalePullback A)
     have h₁ : IsZero T.X₁ :=
-      j.isZero_smallEtalePullback_smallEtaleExtensionByZero i hij.disjoint _
-    have hg : IsIso T.g := i.isIso_smallEtalePullback_map_smallEtaleAdjunction_unit_app A F
+      j.isZero_smallEtalePullback_smallEtaleExtensionByZero_obj i hij.disjoint _
+    have hg : IsIso T.g := inferInstanceAs (IsIso ((i.smallEtalePullback A).map
+      ((i.smallEtaleAdjunction A).unit.app F)))
     have hf : T.f = 0 := h₁.eq_of_src _ _
     exact
       { exact := (T.exact_iff_mono hf).2 inferInstance
